@@ -134,7 +134,7 @@ func _verify_presenter_source() -> void:
 	var source: String = FileAccess.get_file_as_string("res://scripts/ui/stage_clear_result_scroll_presenter.gd")
 	_expect(source.find("static func get_scroll_draw_context") >= 0, "scroll presenter should expose scroll draw context assembly")
 	_expect(source.find("static func get_scroll_draw_apply_result") >= 0, "scroll presenter should expose scroll draw apply payloads")
-	_expect(source.find("StageClearResultScrollDrawHelper.draw_cyber_scroll_frame") >= 0, "scroll presenter should delegate frame drawing")
+	_expect(source.find("StageClearResultScrollDrawHelper.draw_traditional_scroll_frame") >= 0, "scroll presenter should delegate traditional frame drawing")
 	_expect(source.find("StageClearResultScrollContentDrawHelper.draw_scroll_contents") >= 0, "scroll presenter should delegate content drawing")
 	_expect(source.find("StageClearResultScrollState.clamp_region_offset") >= 0, "scroll presenter should own draw-time offset clamping")
 	_expect(source.find("CONTENT_REVEAL_START") >= 0, "scroll presenter should name the content reveal threshold")
@@ -155,10 +155,10 @@ func _verify_scene_delegates_scroll_presenter() -> void:
 	_expect(scene_handler_source.find("static func apply_scroll_state_result") >= 0, "scroll scene handler should apply scroll state payloads in one helper")
 	_expect(source.find("func _apply_scroll_state_result") < 0, "result scene should not keep scroll state apply fanout wrappers")
 	_expect(source.find("func _draw_scroll") < 0, "result scene should not keep scroll draw fanout wrappers")
-	_expect(source.find("StageClearResultScrollDrawHelper.draw_cyber_scroll_frame") < 0, "result scene should not draw scroll frames directly")
+	_expect(source.find("StageClearResultScrollDrawHelper.draw_traditional_scroll_frame") < 0, "result scene should not draw scroll frames directly")
 	_expect(source.find("StageClearResultScrollContentDrawHelper.draw_scroll_contents") < 0, "result scene should not draw scroll content directly")
-	_expect(source.find("func _draw_cyber_scroll") < 0, "result scene should not keep cyber-scroll draw sequencing wrappers")
-	_expect(source.find("func _draw_cyber_scroll_contents") < 0, "result scene should not keep cyber-scroll content wrappers")
+	_expect(source.find("func _draw_traditional_scroll") < 0, "result scene should not keep traditional-scroll draw sequencing wrappers")
+	_expect(source.find("func _draw_traditional_scroll_contents") < 0, "result scene should not keep traditional-scroll content wrappers")
 
 
 func _expect(condition: bool, message: String) -> void:

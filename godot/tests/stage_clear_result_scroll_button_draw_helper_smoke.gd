@@ -24,6 +24,9 @@ func _verify_helper_contract() -> void:
 	_expect(source.find("StageClearResultInteractionState.get_scroll_button_layout") >= 0, "scroll button drawing should use interaction-state layout")
 	_expect(source.find("StageClearResultShapeHelper.draw_panel") >= 0, "scroll button drawing should delegate panel drawing")
 	_expect(source.find("StageClearResultTextLayoutHelper.draw_centered_text") >= 0, "scroll button drawing should delegate text drawing")
+	_expect(source.find("static func _draw_scroll_button") >= 0, "all result actions should share one wooden button renderer")
+	_expect(source.find("plaza_hovered and not plaza_disabled") >= 0, "disabled plaza state should suppress hover without switching to a gray UI family")
+	_expect(source.find("0.92 if disabled else 1.0") >= 0, "disabled plaza should remain visibly part of the same wooden button set")
 	_expect(StageClearResultScrollButtonDrawHelper != null, "scroll button draw helper preload should resolve")
 
 	var layout: Dictionary = StageClearResultScrollButtonDrawHelper.draw_scroll_buttons(
@@ -58,6 +61,7 @@ func _verify_scene_delegates_scroll_button_draw() -> void:
 		"result scene should delegate opened-scroll content drawing through the scroll scene handler and presenter"
 	)
 	_expect(content_source.find("StageClearResultScrollButtonDrawHelper.draw_scroll_buttons") >= 0, "scroll content helper should delegate scroll button drawing")
+	_expect(content_source.find("const PLAZA_BUTTON_DISABLED := false") >= 0, "active production plaza route should render its scroll button as enabled")
 	_expect(source.find("func _draw_scroll_buttons") < 0, "result scene should not keep scroll button drawing wrappers")
 	_expect(
 		draw_scene_handler_source.find("StageClearResultScrollSceneHandler.draw_scroll") >= 0

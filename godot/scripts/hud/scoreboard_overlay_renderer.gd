@@ -1,8 +1,11 @@
 extends RefCounted
 
+const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
 const ScoreboardOverlayFrameRenderer := preload("res://scripts/hud/scoreboard_overlay_frame_renderer.gd")
 const ScoreboardOverlayHeaderRenderer := preload("res://scripts/hud/scoreboard_overlay_header_renderer.gd")
 const ScoreboardOverlayScorePanelRenderer := preload("res://scripts/hud/scoreboard_overlay_score_panel_renderer.gd")
+const ScoreboardOverlayFooterRenderer := preload("res://scripts/hud/scoreboard_overlay_footer_renderer.gd")
+const ScoreboardOverlayVictoryRenderer := preload("res://scripts/hud/scoreboard_overlay_victory_renderer.gd")
 
 const DIM_ALPHA := 180.0 / 255.0
 const SHADOW_OPENING_SLICE_COUNT := 36
@@ -10,10 +13,18 @@ const SHADOW_FEATHER_STEPS := 6
 const STAGE_LIGHT_BAND_STEPS := 5
 const PLAYER_RESULT_DRAW_SIZE := Vector2(160.0, 160.0)
 const BOSS_VISUAL_CENTER_Y_OFFSET := 25.0
+const SCROLL_BOARD_ASPECT := 680.0 / 380.0
+const SCROLL_UNFURL_DURATION := 0.28
+const SCROLL_CONTENT_REVEAL_START := 0.20
+const SCROLL_CONTENT_REVEAL_DURATION := 0.18
+const FINAL_LOSER_ALPHA_SCALE := 0.65
+const ROUND_TRAILING_ALPHA_SCALE := 0.82
 
 var frame_renderer: Object = ScoreboardOverlayFrameRenderer.new()
 var header_renderer: Object = ScoreboardOverlayHeaderRenderer.new()
 var score_panel_renderer: Object = ScoreboardOverlayScorePanelRenderer.new()
+var footer_renderer: Object = ScoreboardOverlayFooterRenderer.new()
+var victory_renderer: Object = ScoreboardOverlayVictoryRenderer.new()
 
 
 func draw(
@@ -31,19 +42,51 @@ func draw(
 
 	var alpha: float = _get_overlay_alpha(hud_state, fade_in_duration)
 	var animation_frame: float = _get_animation_frame_time(hud_state)
-	var board_width: float = min(680.0, gameplay_width - 40.0)
-	var board_height: float = min(380.0, gameplay_height - 80.0)
-	var board_x: float = (gameplay_width - board_width) * 0.5
-	var board_y: float = (gameplay_height - board_height) * 0.5
-	var inner_x: float = board_x + 24.0
-	var inner_y: float = board_y + 24.0
-	var inner_w: float = board_width - 48.0
-	var inner_h: float = board_height - 48.0
-	var header_x: float = board_x + 34.0
-	var header_y: float = board_y + 32.0
-	var header_w: float = inner_w - 20.0
-	var header_h: float = 60.0
-	var center_x: float = board_x + board_width * 0.5
+	var board_size: Vector2 = _resolve_scroll_board_size(gameplay_width, gameplay_height)
+	var board_rect := Rect2(
+		Vector2(
+			(gameplay_width - board_size.x) * 0.5,
+			(gameplay_height - board_size.y) * 0.5
+		),
+		board_size
+	)
+	var scoreboard_timer: float = _get_scoreboard_timer(hud_state)
+	var scroll_open_progress: float = _resolve_scroll_open_progress(scoreboard_timer)
+	var content_alpha: float = alpha * _resolve_scroll_content_alpha(scoreboard_timer)
+	var scroll_draw_size := Vector2(
+		board_rect.size.x * scroll_open_progress,
+		board_rect.size.y * lerpf(0.90, 1.0, scroll_open_progress)
+	)
+	var scroll_draw_rect := Rect2(board_rect.get_center() - scroll_draw_size * 0.5, scroll_draw_size)
+	var scoring_side: String = _get_scoring_side(hud_state)
+	var player_points: int = int(hud_state.get_player_points())
+	var boss_points: int = int(hud_state.get_boss_points())
+	var emphasis_side: String = resolve_emphasis_side(scoring_side, player_points, boss_points)
+	var overtime_mode: bool = resolve_overtime_mode(hud_state, player_points, boss_points)
+	var victory_goal: int = resolve_victory_goal(hud_state, player_points, boss_points, win_goal)
+	var overtime_entry: bool = (
+		overtime_mode
+		and player_points == MatchScoreState.DEUCE_TRIGGER
+		and boss_points == MatchScoreState.DEUCE_TRIGGER
+	)
+	var match_finished: bool = _is_match_finished(hud_state)
+	var player_stage_clear: bool = is_player_stage_clear(hud_state)
+	var player_alpha_scale: float = resolve_score_column_alpha_scale(
+		resolve_player_alpha_scale(hud_state),
+		"player",
+		emphasis_side
+	)
+	var boss_alpha_scale: float = resolve_score_column_alpha_scale(
+		resolve_boss_alpha_scale(hud_state),
+		"boss",
+		emphasis_side
+	)
+	var player_name: String = header_renderer.resolve_player_name(draw_context)
+	var battle_textures: Dictionary = draw_context.get("textures", {}) as Dictionary
+	var brush_digit_texture: Texture2D = battle_textures.get(
+		"scoreboard_overlay_hwangyeok_digits_texture",
+		null
+	) as Texture2D
 
 	var sample_start: int = _perf_begin(perf_logger)
 	_draw_shadow_backdrop(canvas, hud_state, draw_context, gameplay_width, gameplay_height, alpha)
@@ -52,45 +95,200 @@ func draw(
 	_draw_stage_light_beams(canvas, hud_state, draw_context, gameplay_width, gameplay_height, alpha, animation_frame)
 	_perf_end(perf_logger, "scoreboard.overlay.light", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	frame_renderer.draw(canvas, Rect2(board_x, board_y, board_width, board_height), alpha)
-	canvas.draw_rect(Rect2(inner_x, inner_y, inner_w, inner_h), _rgb(5.0, 8.0, 22.0, alpha))
+	if alpha > 0.001 and player_stage_clear:
+		victory_renderer.draw_celebration_back(canvas, board_rect, alpha, scoreboard_timer)
+	_perf_end(perf_logger, "scoreboard.overlay.celebration", sample_start)
+	sample_start = _perf_begin(perf_logger)
+	frame_renderer.draw(canvas, scroll_draw_rect, alpha)
 	_perf_end(perf_logger, "scoreboard.overlay.frame", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	header_renderer.draw(canvas, Rect2(header_x, header_y, header_w, header_h), alpha)
+	if alpha > 0.001 and player_stage_clear:
+		victory_renderer.draw_backflash(canvas, board_rect, alpha, scoreboard_timer)
+	_perf_end(perf_logger, "scoreboard.overlay.victory_flash", sample_start)
+	sample_start = _perf_begin(perf_logger)
+	if content_alpha > 0.001:
+		header_renderer.draw(
+			canvas,
+			board_rect,
+			content_alpha,
+			emphasis_side,
+			player_points + boss_points,
+			draw_context,
+			player_alpha_scale,
+			boss_alpha_scale
+		)
 	_perf_end(perf_logger, "scoreboard.overlay.header", sample_start)
 
-	var score_area_x: float = header_x + 5.0
-	var score_area_y: float = header_y + header_h + 15.0
-	var score_area_w: float = header_w - 10.0
-	var score_area_h: float = inner_h - header_h - 70.0
-	var score_area_rect: Rect2 = Rect2(score_area_x, score_area_y, score_area_w, score_area_h)
 	sample_start = _perf_begin(perf_logger)
-	score_panel_renderer.draw(
-		canvas,
-		score_area_rect,
-		center_x,
-		animation_frame,
-		hud_state.get_player_points(),
-		hud_state.get_boss_points(),
-		alpha
-	)
+	if content_alpha > 0.001:
+		score_panel_renderer.draw(
+			canvas,
+			board_rect,
+			player_points,
+			boss_points,
+			content_alpha,
+			emphasis_side,
+			player_alpha_scale,
+			boss_alpha_scale,
+			match_finished,
+			brush_digit_texture
+		)
 	_perf_end(perf_logger, "scoreboard.overlay.score_panel", sample_start)
 
 	sample_start = _perf_begin(perf_logger)
-	var footer_rect: Rect2 = Rect2(header_x + 5.0, inner_y + inner_h - 52.0, header_w - 10.0, 36.0)
-	canvas.draw_rect(footer_rect, _rgb(10.0, 25.0, 55.0, alpha))
-	canvas.draw_rect(footer_rect, _rgb(60.0, 130.0, 210.0, alpha), false, 2.0)
-	_draw_text_centered(canvas, footer_rect.get_center(), "FIRST TO %d" % win_goal, 17, _rgb(100.0, 180.0, 255.0, 1.0), alpha)
+	if alpha > 0.001 and player_stage_clear:
+		victory_renderer.draw(
+			canvas,
+			board_rect,
+			alpha,
+			draw_context,
+			player_name,
+			scoreboard_timer
+		)
+	_perf_end(perf_logger, "scoreboard.overlay.victory", sample_start)
+
+	sample_start = _perf_begin(perf_logger)
+	if content_alpha > 0.001:
+		footer_renderer.draw(
+			canvas,
+			board_rect,
+			content_alpha,
+			overtime_mode,
+			victory_goal,
+			overtime_entry,
+			scoreboard_timer
+		)
 	_perf_end(perf_logger, "scoreboard.overlay.footer", sample_start)
 
 
-func _draw_text_centered(canvas: Node2D, center: Vector2, text: String, font_size: int, color: Color, alpha: float) -> void:
-	var font: Font = ThemeDB.fallback_font
-	if font == null:
-		return
-	var text_size: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
-	var baseline: Vector2 = Vector2(center.x - text_size.x * 0.5, center.y + text_size.y * 0.35)
-	canvas.draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, _alpha_color(color, alpha))
+func _resolve_scroll_board_size(gameplay_width: float, gameplay_height: float) -> Vector2:
+	var board_width: float = max(1.0, min(700.0, gameplay_width - 30.0))
+	var board_height: float = board_width / SCROLL_BOARD_ASPECT
+	var max_height: float = max(1.0, gameplay_height - 70.0)
+	if board_height > max_height:
+		board_height = max_height
+		board_width = board_height * SCROLL_BOARD_ASPECT
+	return Vector2(board_width, board_height)
+
+
+func _resolve_scroll_open_progress(timer: float) -> float:
+	return _smoothstep01(timer / SCROLL_UNFURL_DURATION)
+
+
+func _resolve_scroll_content_alpha(timer: float) -> float:
+	return _smoothstep01(
+		(timer - SCROLL_CONTENT_REVEAL_START) / SCROLL_CONTENT_REVEAL_DURATION
+	)
+
+
+func _smoothstep01(value: float) -> float:
+	var t: float = clamp(value, 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
+
+
+func _get_scoreboard_timer(hud_state) -> float:
+	if hud_state != null and hud_state.has_method("get_timer"):
+		return max(0.0, float(hud_state.get_timer()))
+	return 0.0
+
+
+func is_player_stage_clear(hud_state) -> bool:
+	if hud_state == null:
+		return false
+	if not hud_state.has_method("has_pending_game_reset") or not bool(hud_state.has_pending_game_reset()):
+		return false
+	if _get_scoring_side(hud_state) != "player":
+		return false
+	if not hud_state.has_method("get_player_points") or not hud_state.has_method("get_boss_points"):
+		return false
+	return int(hud_state.get_player_points()) > int(hud_state.get_boss_points())
+
+
+func resolve_leading_side(player_points: int, boss_points: int) -> String:
+	if player_points > boss_points:
+		return "player"
+	if boss_points > player_points:
+		return "boss"
+	return ""
+
+
+func resolve_emphasis_side(last_scoring_side: String, player_points: int, boss_points: int) -> String:
+	if last_scoring_side == "player" or last_scoring_side == "boss":
+		return last_scoring_side
+	return resolve_leading_side(player_points, boss_points)
+
+
+func resolve_score_column_alpha_scale(
+	base_alpha_scale: float,
+	column_side: String,
+	emphasis_side: String
+) -> float:
+	if column_side == emphasis_side:
+		return 1.0
+	return clampf(base_alpha_scale, 0.0, 1.0)
+
+
+func resolve_overtime_mode(hud_state, player_points: int, boss_points: int) -> bool:
+	if hud_state != null and hud_state.has_method("is_deuce_mode"):
+		return bool(hud_state.is_deuce_mode())
+	if hud_state != null and hud_state.has_method("get_deuce_mode"):
+		return bool(hud_state.get_deuce_mode())
+	# Compatibility fallback for old scoreboard snapshots. Scores never decrease
+	# inside a match, so both sides crossing the trigger also remains latched.
+	return (
+		player_points >= MatchScoreState.DEUCE_TRIGGER
+		and boss_points >= MatchScoreState.DEUCE_TRIGGER
+	)
+
+
+func resolve_victory_goal(
+	hud_state,
+	player_points: int,
+	boss_points: int,
+	_win_goal: int = MatchScoreState.WIN_GOAL
+) -> int:
+	if not resolve_overtime_mode(hud_state, player_points, boss_points):
+		return MatchScoreState.WIN_GOAL
+	if hud_state != null and hud_state.has_method("get_deuce_goal"):
+		return clampi(
+			int(hud_state.get_deuce_goal()),
+			MatchScoreState.DEUCE_GOAL_BASE,
+			MatchScoreState.DEUCE_GOAL_MAX
+		)
+	return MatchScoreState.resolve_deuce_goal(mini(player_points, boss_points))
+
+
+func resolve_player_alpha_scale(hud_state) -> float:
+	var leading_side: String = _get_leading_side_from_state(hud_state)
+	if leading_side != "boss":
+		return 1.0
+	return FINAL_LOSER_ALPHA_SCALE if _is_match_finished(hud_state) else ROUND_TRAILING_ALPHA_SCALE
+
+
+func resolve_boss_alpha_scale(hud_state) -> float:
+	var leading_side: String = _get_leading_side_from_state(hud_state)
+	if leading_side != "player":
+		return 1.0
+	return FINAL_LOSER_ALPHA_SCALE if _is_match_finished(hud_state) else ROUND_TRAILING_ALPHA_SCALE
+
+
+func _get_leading_side_from_state(hud_state) -> String:
+	if hud_state == null:
+		return ""
+	if not hud_state.has_method("get_player_points") or not hud_state.has_method("get_boss_points"):
+		return ""
+	return resolve_leading_side(
+		int(hud_state.get_player_points()),
+		int(hud_state.get_boss_points())
+	)
+
+
+func _is_match_finished(hud_state) -> bool:
+	return (
+		hud_state != null
+		and hud_state.has_method("has_pending_game_reset")
+		and bool(hud_state.has_pending_game_reset())
+	)
 
 
 func _draw_shadow_backdrop(
@@ -101,7 +299,7 @@ func _draw_shadow_backdrop(
 	gameplay_height: float,
 	alpha: float
 ) -> void:
-	var scoring_side: String = _get_scoring_side(hud_state)
+	var scoring_side: String = _get_result_focus_side(hud_state)
 	if scoring_side != "player" and scoring_side != "boss":
 		_draw_shadow_rect(canvas, Rect2(0.0, 0.0, gameplay_width, gameplay_height), DIM_ALPHA * alpha)
 		return
@@ -139,21 +337,22 @@ func _draw_shadow_backdrop(
 
 
 func _get_scoring_side(hud_state) -> String:
+	var last_scoring_side := ""
 	if hud_state != null and hud_state.has_method("get_last_scoring_side"):
-		var side: String = str(hud_state.get_last_scoring_side())
-		if side == "player" or side == "boss":
-			return side
+		last_scoring_side = str(hud_state.get_last_scoring_side())
 	var player_points: int = 0
 	var boss_points: int = 0
 	if hud_state != null and hud_state.has_method("get_player_points"):
 		player_points = int(hud_state.get_player_points())
 	if hud_state != null and hud_state.has_method("get_boss_points"):
 		boss_points = int(hud_state.get_boss_points())
-	if player_points > boss_points:
-		return "player"
-	if boss_points > player_points:
-		return "boss"
-	return ""
+	return resolve_emphasis_side(last_scoring_side, player_points, boss_points)
+
+
+func _get_result_focus_side(hud_state) -> String:
+	# The result window celebrates the side that won this rally, even when that
+	# side still trails in the accumulated match score.
+	return _get_scoring_side(hud_state)
 
 
 func _draw_stage_light_beams(
@@ -165,7 +364,7 @@ func _draw_stage_light_beams(
 	alpha: float,
 	animation_frame: float
 ) -> void:
-	var scoring_side: String = _get_scoring_side(hud_state)
+	var scoring_side: String = _get_result_focus_side(hud_state)
 	if scoring_side != "player" and scoring_side != "boss":
 		return
 

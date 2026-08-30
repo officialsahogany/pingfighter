@@ -63,8 +63,8 @@ func _verify_direct_scroll_geometry() -> void:
 		1.0,
 		StageClearResultScrollState.SCROLL_REGION_RECT
 	)
-	_expect(base_rect.position == Vector2(340.0, 96.0), "scroll geometry helper should build the authored base position")
-	_expect(base_rect.size == Vector2(1240.0, 904.0), "scroll geometry helper should build the authored scroll size")
+	_expect(base_rect.position == Vector2(220.0, 120.0), "scroll geometry helper should build the traditional-scroll base position")
+	_expect(base_rect.size == Vector2(1480.0, 830.0), "scroll geometry helper should preserve the traditional-scroll aspect ratio")
 	var full_rect := StageClearResultScrollState.get_full_rect(
 		1.0,
 		Vector2(80.0, -40.0),

@@ -1,50 +1,81 @@
 extends RefCounted
 
+const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+
+const SCROLL_TEXTURE_PATH := "res://assets/sprites/hud/round_result_hwangyeokjeon_scroll_imagegen_v1.png"
+const SCROLL_SHADOW_COLOR := Color(0.015, 0.010, 0.018, 0.42)
+const FALLBACK_PAPER_COLOR := Color(0.91, 0.82, 0.64, 1.0)
+const FALLBACK_INK_COLOR := Color(0.11, 0.07, 0.04, 1.0)
+
+var _scroll_texture: Texture2D = null
+
+
+func _init() -> void:
+	# ScoreboardRenderer is created by the battle boot warmup plan, so this
+	# synchronous cache fill happens before the first visible round result.
+	_scroll_texture = ProjectResourceLoader.load_texture(
+		SCROLL_TEXTURE_PATH,
+		"Round-result Hwangyeokjeon scroll texture is missing: %s",
+		"Failed to load round-result Hwangyeokjeon scroll texture: %s"
+	)
+
 
 func draw(canvas: Node2D, rect: Rect2, alpha: float) -> void:
-	if canvas == null:
+	if canvas == null or rect.size.x <= 2.0 or rect.size.y <= 2.0 or alpha <= 0.001:
 		return
-	var x: float = rect.position.x
-	var y: float = rect.position.y
-	var w: float = rect.size.x
-	var h: float = rect.size.y
-	var thickness: float = 18.0
 
-	canvas.draw_rect(Rect2(x + 5.0, y + 5.0, w + 10.0, h + 10.0), Color(0.0, 0.0, 0.0, 80.0 / 255.0 * alpha))
-	canvas.draw_rect(rect, _rgb(5.0, 15.0, 35.0, alpha))
-	canvas.draw_rect(Rect2(x, y, w, thickness), _rgb(40.0, 80.0, 140.0, alpha))
-	canvas.draw_rect(Rect2(x, y + h - thickness, w, thickness), _rgb(31.0, 62.0, 108.0, alpha))
-	canvas.draw_rect(Rect2(x, y, thickness, h), _rgb(45.0, 88.0, 148.0, alpha))
-	canvas.draw_rect(Rect2(x + w - thickness, y, thickness, h), _rgb(28.0, 58.0, 105.0, alpha))
-	canvas.draw_line(Vector2(x, y), Vector2(x + w - 1.0, y), _rgb(90.0, 140.0, 200.0, alpha), 2.0)
-	canvas.draw_line(Vector2(x, y), Vector2(x, y + h - 1.0), _rgb(90.0, 140.0, 200.0, alpha), 2.0)
-	canvas.draw_line(Vector2(x + 1.0, y + h - 1.0), Vector2(x + w, y + h - 1.0), _rgb(10.0, 35.0, 80.0, alpha), 3.0)
-	canvas.draw_line(Vector2(x + w - 1.0, y + 1.0), Vector2(x + w - 1.0, y + h), _rgb(10.0, 35.0, 80.0, alpha), 3.0)
-	_draw_corner_bolts(canvas, x, y, w, h, thickness, alpha)
+	var draw_alpha: float = clamp(alpha, 0.0, 1.0)
+	_draw_scroll_shadow(canvas, rect, draw_alpha)
+	if _scroll_texture != null:
+		canvas.draw_texture_rect(
+			_scroll_texture,
+			rect,
+			false,
+			Color(1.0, 1.0, 1.0, draw_alpha)
+		)
+		return
+
+	_draw_fallback_scroll(canvas, rect, draw_alpha)
 
 
-func _draw_corner_bolts(
-	canvas: Node2D,
-	x: float,
-	y: float,
-	w: float,
-	h: float,
-	thickness: float,
-	alpha: float
-) -> void:
-	var bolt_positions: Array[Vector2] = [
-		Vector2(x + thickness * 0.5, y + thickness * 0.5),
-		Vector2(x + w - thickness * 0.5, y + thickness * 0.5),
-		Vector2(x + thickness * 0.5, y + h - thickness * 0.5),
-		Vector2(x + w - thickness * 0.5, y + h - thickness * 0.5),
-	]
-	for bolt_pos in bolt_positions:
-		canvas.draw_circle(bolt_pos, 8.0, _rgb(40.0, 45.0, 50.0, alpha))
-		canvas.draw_circle(bolt_pos, 6.0, _rgb(60.0, 65.0, 70.0, alpha))
-		canvas.draw_line(bolt_pos + Vector2(-4.0, 0.0), bolt_pos + Vector2(4.0, 0.0), _rgb(50.0, 55.0, 60.0, alpha), 2.0)
-		canvas.draw_line(bolt_pos + Vector2(0.0, -4.0), bolt_pos + Vector2(0.0, 4.0), _rgb(50.0, 55.0, 60.0, alpha), 2.0)
-		canvas.draw_circle(bolt_pos + Vector2(-2.0, -2.0), 2.0, _rgb(90.0, 95.0, 100.0, alpha))
+func get_scroll_texture() -> Texture2D:
+	return _scroll_texture
 
 
-func _rgb(r: float, g: float, b: float, alpha: float) -> Color:
-	return Color(r / 255.0, g / 255.0, b / 255.0, clamp(alpha, 0.0, 1.0))
+func _draw_scroll_shadow(canvas: Node2D, rect: Rect2, alpha: float) -> void:
+	var shadow_rect := Rect2(
+		rect.position + Vector2(8.0, 11.0),
+		rect.size + Vector2(2.0, 2.0)
+	).grow(7.0)
+	canvas.draw_rect(
+		shadow_rect,
+		Color(
+			SCROLL_SHADOW_COLOR.r,
+			SCROLL_SHADOW_COLOR.g,
+			SCROLL_SHADOW_COLOR.b,
+			SCROLL_SHADOW_COLOR.a * alpha
+		),
+		true
+	)
+
+
+func _draw_fallback_scroll(canvas: Node2D, rect: Rect2, alpha: float) -> void:
+	var paper_rect := rect.grow(-rect.size.y * 0.07)
+	canvas.draw_rect(
+		paper_rect,
+		Color(FALLBACK_PAPER_COLOR.r, FALLBACK_PAPER_COLOR.g, FALLBACK_PAPER_COLOR.b, alpha)
+	)
+	canvas.draw_rect(
+		paper_rect,
+		Color(FALLBACK_INK_COLOR.r, FALLBACK_INK_COLOR.g, FALLBACK_INK_COLOR.b, alpha),
+		false,
+		3.0
+	)
+	var roll_radius: float = max(5.0, rect.size.y * 0.055)
+	for roll_x in [paper_rect.position.x, paper_rect.end.x]:
+		canvas.draw_line(
+			Vector2(roll_x, rect.position.y + roll_radius),
+			Vector2(roll_x, rect.end.y - roll_radius),
+			Color(FALLBACK_INK_COLOR.r, FALLBACK_INK_COLOR.g, FALLBACK_INK_COLOR.b, alpha),
+			roll_radius * 1.4
+		)

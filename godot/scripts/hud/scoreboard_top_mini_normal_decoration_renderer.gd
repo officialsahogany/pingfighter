@@ -1,27 +1,11 @@
 extends RefCounted
 
+# Legacy budget names stay available to the existing layout seal; no pip draw
+# function or call remains in the production renderer.
 const SCORE_PIP_COUNT := 3
 const SCORE_PIP_COUNT_LOD := 2
 const SPARKLE_SWEEP_WIDTH_SCALE := 12.0
 const SPARKLE_SWEEP_WIDTH_SCALE_LOD := 6.0
-
-
-func draw_score_pips(canvas: Node2D, rect: Rect2, scale_factor: float, sparkle_intensity: float, quality_scale: float = 1.0) -> void:
-	var pip_radius: float = max(1.6, 2.0 * scale_factor)
-	var pip_color: Color = Color(1.0, 215.0 / 255.0, 96.0 / 255.0, (150.0 + 65.0 * sparkle_intensity) / 255.0)
-	var inset_x: float = max(5.0, 6.0 * scale_factor)
-	var inset_y: float = max(4.0, 5.0 * scale_factor)
-	var centers := [
-		rect.position + Vector2(inset_x, inset_y),
-		Vector2(rect.end.x - inset_x, rect.position.y + inset_y),
-		Vector2(rect.position.x + inset_x, rect.end.y - inset_y),
-		rect.end - Vector2(inset_x, inset_y),
-	]
-	var pip_count: int = SCORE_PIP_COUNT_LOD if quality_scale < 0.85 else SCORE_PIP_COUNT
-	for pip_index in range(pip_count):
-		var center: Vector2 = centers[pip_index]
-		canvas.draw_circle(center, pip_radius * 1.8, Color(pip_color.r, pip_color.g, pip_color.b, pip_color.a * 0.18))
-		canvas.draw_circle(center, pip_radius, pip_color)
 
 
 func draw_sparkles(

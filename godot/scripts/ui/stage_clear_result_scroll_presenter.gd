@@ -75,7 +75,7 @@ static func draw_scroll(
 	result["drawn"] = true
 	result["full_rect"] = full_rect
 	result["visible_rect"] = visible_rect
-	StageClearResultScrollDrawHelper.draw_cyber_scroll_frame(
+	StageClearResultScrollDrawHelper.draw_traditional_scroll_frame(
 		canvas,
 		scroll_texture,
 		full_rect,

@@ -17,7 +17,7 @@ var ember_renderer: Object = ScoreboardTopMiniDeuceEmberRenderer.new()
 
 
 func draw(canvas: CanvasItem, rect: Rect2, scale_factor: float, t: float, quality_scale: float = 1.0, stakes: Dictionary = {}) -> float:
-	var pulse: float = sin(t * 8.0) * 0.3 + 0.7
+	var pulse: float = get_pulse(t)
 	var lod_active: bool = quality_scale < 0.85
 	var stakes_boost: float = _get_stakes_global_boost(stakes)
 	_draw_glow(canvas, rect, scale_factor, pulse, lod_active, stakes)
@@ -27,6 +27,83 @@ func draw(canvas: CanvasItem, rect: Rect2, scale_factor: float, t: float, qualit
 	if not lod_active:
 		ember_renderer.draw(canvas, rect, scale_factor, t, 1.0 + _get_player_stakes_strength(stakes) * 0.22)
 	return pulse + stakes_boost
+
+
+func get_pulse(t: float) -> float:
+	return sin(t * 8.0) * 0.3 + 0.7
+
+
+# Overlay variant for the baked A/B frame. Every primitive is bounded by the
+# panel rect; the low-alpha fire sits above the atlas digits without painting
+# over the lacquer, meoricho, tassel, or outer chrome.
+func draw_panel_overlay(
+	canvas: CanvasItem,
+	panel_rect: Rect2,
+	scale_factor: float,
+	t: float,
+	quality_scale: float = 1.0,
+	alpha_multiplier: float = 1.0
+) -> void:
+	var lod_active: bool = quality_scale < 0.85
+	var band_count: int = 2 if lod_active else 3
+	var band_height: float = panel_rect.size.y / float(band_count)
+	for band_index in range(band_count):
+		var ratio: float = (float(band_index) + 0.5) / float(band_count)
+		var wave: float = sin(t * 11.0 + ratio * 7.0) * 0.08
+		var color: Color = _get_fire_gradient_color(ratio, wave)
+		color.a = (0.055 + ratio * 0.035) * maxf(0.0, alpha_multiplier)
+		var band_y: float = panel_rect.position.y + float(band_index) * band_height
+		var draw_height: float = (
+			panel_rect.end.y - band_y
+			if band_index == band_count - 1
+			else band_height + 0.5
+		)
+		canvas.draw_rect(
+			Rect2(
+				panel_rect.position.x,
+				band_y,
+				panel_rect.size.x,
+				draw_height
+			),
+			color
+		)
+
+	var layer_count: int = 1 if lod_active else 2
+	for layer_index in range(layer_count):
+		var points: PackedVector2Array = _build_contained_panel_flame_points(
+			panel_rect,
+			scale_factor,
+			t,
+			layer_index,
+			10 if lod_active else 7
+		)
+		var flame_color: Color = _get_flame_layer_color(layer_index + 1)
+		flame_color.a *= (0.30 if layer_index == 0 else 0.22) * maxf(0.0, alpha_multiplier)
+		canvas.draw_colored_polygon(points, flame_color)
+	if not lod_active:
+		ember_renderer.draw_inside(canvas, panel_rect.grow(-1.0), scale_factor, t, alpha_multiplier)
+
+
+func _build_contained_panel_flame_points(
+	panel_rect: Rect2,
+	scale_factor: float,
+	t: float,
+	layer_index: int,
+	step_size: int
+) -> PackedVector2Array:
+	var baseline_y: float = panel_rect.end.y - maxf(0.5, scale_factor * 0.5)
+	var max_lift: float = panel_rect.size.y * (0.34 - float(layer_index) * 0.07)
+	var points := PackedVector2Array([Vector2(panel_rect.position.x, baseline_y)])
+	var width_steps: int = maxi(1, int(ceil(panel_rect.size.x / float(step_size))))
+	for step_index in range(width_steps + 1):
+		var ratio: float = float(step_index) / float(width_steps)
+		var x: float = lerpf(panel_rect.position.x, panel_rect.end.x, ratio)
+		var wave: float = 0.50 + sin(t * (13.0 + float(layer_index) * 3.0) + ratio * 18.0) * 0.24
+		wave += sin(t * 21.0 + ratio * 31.0 + float(layer_index)) * 0.13
+		var y: float = clampf(baseline_y - max_lift * wave, panel_rect.position.y + 0.5, baseline_y)
+		points.append(Vector2(x, y))
+	points.append(Vector2(panel_rect.end.x, baseline_y))
+	return points
 
 
 func _draw_glow(canvas: CanvasItem, rect: Rect2, scale_factor: float, pulse: float, lod_active: bool, stakes: Dictionary = {}) -> void:

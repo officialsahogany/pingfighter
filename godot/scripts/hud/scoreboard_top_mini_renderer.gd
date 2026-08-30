@@ -1,10 +1,38 @@
 extends RefCounted
 
+const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
+const BattleCoreTexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
+const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const ScoreboardTopMiniDeuceRenderer := preload("res://scripts/hud/scoreboard_top_mini_deuce_renderer.gd")
 const ScoreboardTopMiniNormalRenderer := preload("res://scripts/hud/scoreboard_top_mini_normal_renderer.gd")
 
+const BOARD_ASPECT := 3.585
+
 var deuce_renderer: Object = ScoreboardTopMiniDeuceRenderer.new()
 var normal_renderer: Object = ScoreboardTopMiniNormalRenderer.new()
+
+
+func peek_hwangyeok_textures() -> Dictionary:
+	return {
+		"frame": ProjectResourceLoader.get_cached_texture(
+			BattleCoreTexturePaths.SCOREBOARD_TOP_MINI_HWANGYEOK_FRAME_TEXTURE_PATH
+		),
+		"glow": ProjectResourceLoader.get_cached_texture(
+			BattleCoreTexturePaths.SCOREBOARD_TOP_MINI_HWANGYEOK_GLOW_TEXTURE_PATH
+		),
+		"digits": ProjectResourceLoader.get_cached_texture(
+			BattleCoreTexturePaths.SCOREBOARD_TOP_MINI_HWANGYEOK_DIGITS_TEXTURE_PATH
+		),
+	}
+
+
+func are_hwangyeok_textures_ready() -> bool:
+	var textures: Dictionary = peek_hwangyeok_textures()
+	return (
+		textures.get("frame", null) is Texture2D
+		and textures.get("glow", null) is Texture2D
+		and textures.get("digits", null) is Texture2D
+	)
 
 
 func draw(
@@ -25,8 +53,9 @@ func draw(
 		return
 
 	var scale_factor: float = game_size.x / gameplay_width
-	var box_width: float = max(96.0, floor(146.0 * scale_factor))
-	var box_height: float = max(30.0, floor(38.0 * scale_factor))
+	var box_height: float = max(30.0, floor(41.0 * scale_factor))
+	box_height = min(box_height, game_offset.y * 0.86)
+	var box_width: float = box_height * BOARD_ASPECT
 	var box_rect := Rect2(
 		game_offset.x + (game_size.x - box_width) * 0.5,
 		max(2.0, (game_offset.y - box_height) * 0.5),
@@ -44,7 +73,13 @@ func draw(
 		)
 		sparkle_intensity = sin(sparkle_progress * PI)
 
-	var is_deuce := deuce_mode or (player_score >= 4 and boss_score >= 4 and player_score == boss_score)
+	# deuce_mode 플래그가 배선되지 않은 호출자를 위한 폴백. 발동선은 룰 정본에서
+	# 읽어야 한다(리터럴 4를 두면 7점제에서 4:4에 듀스 연출이 잘못 뜬다).
+	var is_deuce := deuce_mode or (
+		player_score >= MatchScoreState.DEUCE_TRIGGER
+		and boss_score >= MatchScoreState.DEUCE_TRIGGER
+		and player_score == boss_score
+	)
 	if is_deuce:
 		deuce_renderer.draw(canvas, box_rect, scale_factor, t, sparkle_intensity, player_score, boss_score, quality_scale, stakes)
 	else:

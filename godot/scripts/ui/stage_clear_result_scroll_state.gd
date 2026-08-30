@@ -7,13 +7,13 @@ const PHASE_VISIBLE := "visible"
 
 # 상자 개봉 이벤트가 인게임 전리품 페이즈로 이관되어 결과화면은 정산 스크롤로
 # 바로 진행한다 — 개봉 여운용이던 1.10s 딜레이를 짧은 호흡만 남기고 축소.
-const SCROLL_DELAY := 0.35
+const SCROLL_DELAY := 0.18
 const SCROLL_UNFURL_DURATION := 0.95
 
-# Extended downward (was 850) so the acquired-item list has room for the
-# separate active / passive / mythic bands without cramping the cards.
-const SCROLL_REGION_RECT := Rect2(Vector2(340.0, 96.0), Vector2(1240.0, 904.0))
-const SCROLL_CONTENT_MARGIN := Vector4(70.0, 90.0, 70.0, 76.0)
+# Match the authored 1601:897 traditional scroll without stretching it. The
+# wider side margins keep settlement content clear of both rolled handles.
+const SCROLL_REGION_RECT := Rect2(Vector2(220.0, 120.0), Vector2(1480.0, 830.0))
+const SCROLL_CONTENT_MARGIN := Vector4(220.0, 135.0, 220.0, 95.0)
 const SCROLL_DRAG_VIEW_MARGIN := 72.0
 
 

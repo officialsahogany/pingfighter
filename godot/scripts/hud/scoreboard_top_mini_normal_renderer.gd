@@ -1,16 +1,26 @@
 extends RefCounted
 
+const BattleCoreTexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
+const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const ScoreboardTopMiniDigitAtlasRenderer := preload("res://scripts/hud/scoreboard_top_mini_digit_atlas_renderer.gd")
 const ScoreboardTopMiniNormalChromeRenderer := preload("res://scripts/hud/scoreboard_top_mini_normal_chrome_renderer.gd")
 const ScoreboardTopMiniTextRenderer := preload("res://scripts/hud/scoreboard_top_mini_text_renderer.gd")
 
-const PLAYER_NORMAL_COLOR := Color(100.0 / 255.0, 180.0 / 255.0, 1.0)
-const BOSS_NORMAL_COLOR := Color(1.0, 100.0 / 255.0, 100.0 / 255.0)
-const COLON_NORMAL_COLOR := Color(1.0, 1.0, 220.0 / 255.0)
+# The approved reference puts saturation on the bloom edge, while the solid
+# stroke stays near the bright end of each palette.
+const PLAYER_NORMAL_BODY_COLOR := Color(208.0 / 255.0, 240.0 / 255.0, 240.0 / 255.0)
+const PLAYER_NORMAL_GLOW_COLOR := Color(75.0 / 255.0, 131.0 / 255.0, 209.0 / 255.0)
+const BOSS_NORMAL_BODY_COLOR := Color(240.0 / 255.0, 208.0 / 255.0, 208.0 / 255.0)
+const BOSS_NORMAL_GLOW_COLOR := Color(237.0 / 255.0, 76.0 / 255.0, 76.0 / 255.0)
+const OPPORTUNITY_BODY_COLOR := Color(1.0, 236.0 / 255.0, 174.0 / 255.0)
 const OPPORTUNITY_SCORE_COLOR := Color(1.0, 222.0 / 255.0, 86.0 / 255.0)
 const OPPORTUNITY_GLOW_COLOR := Color(1.0, 176.0 / 255.0, 34.0 / 255.0)
-const DANGER_SCORE_COLOR := Color(1.0, 72.0 / 255.0, 76.0 / 255.0)
 const DANGER_GLOW_COLOR := Color(1.0, 34.0 / 255.0, 30.0 / 255.0)
+# Compatibility names retained for the existing stakes seal.
+const PLAYER_NORMAL_COLOR := PLAYER_NORMAL_BODY_COLOR
+const BOSS_NORMAL_COLOR := BOSS_NORMAL_BODY_COLOR
 
+var atlas_renderer: Object = ScoreboardTopMiniDigitAtlasRenderer.new()
 var chrome_renderer: Object = ScoreboardTopMiniNormalChromeRenderer.new()
 var text_renderer: Object = ScoreboardTopMiniTextRenderer.new()
 
@@ -19,26 +29,137 @@ func draw(
 	canvas: Node2D,
 	rect: Rect2,
 	scale_factor: float,
-	sparkle_progress: float,
+	_sparkle_progress: float,
 	sparkle_intensity: float,
 	player_score: int,
 	boss_score: int,
 	quality_scale: float = 1.0,
-	stakes: Dictionary = {}
+	stakes: Dictionary = {},
+	textures: Dictionary = {}
 ) -> void:
-	chrome_renderer.draw_background(canvas, rect, scale_factor, sparkle_intensity, quality_scale, stakes)
+	if textures.is_empty():
+		textures = _peek_hwangyeok_textures()
+	var frame_texture: Texture2D = textures.get("frame", null) as Texture2D
+	var glow_texture: Texture2D = textures.get("glow", null) as Texture2D
+	var digit_texture: Texture2D = textures.get("digits", null) as Texture2D
+	var texture_ready: bool = frame_texture != null and glow_texture != null and digit_texture != null
+	var status_color: Color = _get_frame_status_color(stakes)
+	chrome_renderer.draw_background(
+		canvas,
+		rect,
+		scale_factor,
+		0.0,
+		quality_scale,
+		stakes,
+		textures if texture_ready else {},
+		status_color,
+		0.0,
+		_get_stakes_peak_strength(stakes)
+	)
 
 	var layout: Dictionary = _get_score_layout(rect, scale_factor)
-	var digit_height: float = _get_digit_height(
-		layout.get("player_rect", Rect2()),
-		layout.get("boss_rect", Rect2()),
+	var score_layout := {
+		"player_rect": _get_score_pulse_rect(
+			layout.get("player_rect", Rect2()),
+			sparkle_intensity
+		),
+		"boss_rect": _get_score_pulse_rect(
+			layout.get("boss_rect", Rect2()),
+			sparkle_intensity
+		),
+	}
+	if texture_ready:
+		var core_alpha: float = 0.88 + 0.12 * clampf(
+			sparkle_intensity + _get_stakes_peak_strength(stakes) * 0.28,
+			0.0,
+			1.0
+		)
+		atlas_renderer.draw_number(
+			canvas,
+			digit_texture,
+			score_layout.get("player_rect", Rect2()),
+			player_score,
+			_get_player_score_color(stakes),
+			_get_player_glow_color(stakes),
+			0.82 + sparkle_intensity * 0.45 + _get_player_stakes_strength(stakes) * 0.28,
+			core_alpha,
+			quality_scale
+		)
+		atlas_renderer.draw_number(
+			canvas,
+			digit_texture,
+			score_layout.get("boss_rect", Rect2()),
+			boss_score,
+			_get_boss_score_color(stakes),
+			_get_boss_glow_color(stakes),
+			0.82 + sparkle_intensity * 0.45 + _get_boss_stakes_strength(stakes) * 0.18,
+			core_alpha,
+			quality_scale
+		)
+	else:
+		_draw_segment_fallback(
+			canvas,
+			score_layout,
+			player_score,
+			boss_score,
+			sparkle_intensity,
+			stakes
+		)
+
+
+func _peek_hwangyeok_textures() -> Dictionary:
+	return {
+		"frame": ProjectResourceLoader.get_cached_texture(
+			BattleCoreTexturePaths.SCOREBOARD_TOP_MINI_HWANGYEOK_FRAME_TEXTURE_PATH
+		),
+		"glow": ProjectResourceLoader.get_cached_texture(
+			BattleCoreTexturePaths.SCOREBOARD_TOP_MINI_HWANGYEOK_GLOW_TEXTURE_PATH
+		),
+		"digits": ProjectResourceLoader.get_cached_texture(
+			BattleCoreTexturePaths.SCOREBOARD_TOP_MINI_HWANGYEOK_DIGITS_TEXTURE_PATH
+		),
+	}
+
+
+func _get_score_layout(rect: Rect2, _scale_factor: float = 1.0) -> Dictionary:
+	return {
+		"player_rect": Rect2(
+			rect.position + Vector2(rect.size.x * 0.133, rect.size.y * 0.225),
+			Vector2(rect.size.x * (0.442 - 0.133), rect.size.y * (0.789 - 0.225))
+		),
+		"boss_rect": Rect2(
+			rect.position + Vector2(rect.size.x * 0.558, rect.size.y * 0.225),
+			Vector2(rect.size.x * (0.865 - 0.558), rect.size.y * (0.789 - 0.225))
+		),
+	}
+
+
+func _get_score_pulse_rect(panel_rect: Rect2, sparkle_intensity: float) -> Rect2:
+	var pulse_scale: float = 1.0 + clampf(sparkle_intensity, 0.0, 1.0) * 0.018
+	var pulse_size: Vector2 = panel_rect.size * pulse_scale
+	return Rect2(panel_rect.get_center() - pulse_size * 0.5, pulse_size)
+
+
+func _draw_segment_fallback(
+	canvas: Node2D,
+	layout: Dictionary,
+	player_score: int,
+	boss_score: int,
+	sparkle_intensity: float,
+	stakes: Dictionary
+) -> void:
+	var player_rect: Rect2 = layout.get("player_rect", Rect2())
+	var boss_rect: Rect2 = layout.get("boss_rect", Rect2())
+	var digit_height: float = _get_fallback_digit_height(
+		player_rect,
+		boss_rect,
 		player_score,
 		boss_score
 	)
 	var pulse: float = 0.82 + sparkle_intensity * 0.45
 	text_renderer.draw_segment_number(
 		canvas,
-		layout.get("player_rect", Rect2()).get_center(),
+		player_rect.get_center(),
 		player_score,
 		digit_height,
 		_get_player_score_color(stakes),
@@ -46,18 +167,9 @@ func draw(
 		pulse + _get_player_stakes_strength(stakes) * 0.28,
 		1.0
 	)
-	text_renderer.draw_segment_colon(
-		canvas,
-		layout.get("colon_center", rect.get_center()),
-		digit_height,
-		COLON_NORMAL_COLOR,
-		_get_colon_glow_color(stakes),
-		0.50 + sparkle_intensity * 0.35 + _get_stakes_peak_strength(stakes) * 0.12,
-		1.0
-	)
 	text_renderer.draw_segment_number(
 		canvas,
-		layout.get("boss_rect", Rect2()).get_center(),
+		boss_rect.get_center(),
 		boss_score,
 		digit_height,
 		_get_boss_score_color(stakes),
@@ -66,27 +178,15 @@ func draw(
 		1.0
 	)
 
-	chrome_renderer.draw_sparkles(canvas, rect, scale_factor, sparkle_progress, sparkle_intensity, quality_scale)
 
-
-func _get_score_layout(rect: Rect2, scale_factor: float) -> Dictionary:
-	var side_pad: float = max(8.0, 9.0 * scale_factor)
-	var top_pad: float = max(5.0, 5.0 * scale_factor)
-	var center_gap: float = max(28.0, 28.0 * scale_factor)
-	var score_width: float = (rect.size.x - side_pad * 2.0 - center_gap) * 0.5
-	var score_height: float = rect.size.y - top_pad * 2.0
-	var player_rect := Rect2(rect.position.x + side_pad, rect.position.y + top_pad, score_width, score_height)
-	var boss_rect := Rect2(rect.end.x - side_pad - score_width, rect.position.y + top_pad, score_width, score_height)
-	return {
-		"player_rect": player_rect,
-		"boss_rect": boss_rect,
-		"colon_center": Vector2(rect.get_center().x, rect.get_center().y + max(0.0, scale_factor * 0.35)),
-	}
-
-
-func _get_digit_height(player_rect: Rect2, boss_rect: Rect2, player_score: int, boss_score: int) -> float:
-	var digit_height: float = min(player_rect.size.y * 0.76, boss_rect.size.y * 0.76)
-	var min_digit_height: float = max(18.0, min(player_rect.size.y, boss_rect.size.y) * 0.52)
+func _get_fallback_digit_height(
+	player_rect: Rect2,
+	boss_rect: Rect2,
+	player_score: int,
+	boss_score: int
+) -> float:
+	var digit_height: float = minf(player_rect.size.y, boss_rect.size.y) * 0.88
+	var min_digit_height: float = maxf(12.0, minf(player_rect.size.y, boss_rect.size.y) * 0.52)
 	while digit_height > min_digit_height:
 		var player_size: Vector2 = text_renderer.get_segment_number_size(player_score, digit_height)
 		var boss_size: Vector2 = text_renderer.get_segment_number_size(boss_score, digit_height)
@@ -96,28 +196,31 @@ func _get_digit_height(player_rect: Rect2, boss_rect: Rect2, player_score: int, 
 	return digit_height
 
 
+func _get_frame_status_color(stakes: Dictionary) -> Color:
+	if _get_player_stakes_strength(stakes) > 0.0:
+		return OPPORTUNITY_SCORE_COLOR
+	if _get_boss_stakes_strength(stakes) > 0.0:
+		return BOSS_NORMAL_GLOW_COLOR
+	return PLAYER_NORMAL_GLOW_COLOR
+
+
 func _get_player_score_color(stakes: Dictionary) -> Color:
-	return OPPORTUNITY_SCORE_COLOR if _get_player_stakes_strength(stakes) > 0.0 else PLAYER_NORMAL_COLOR
+	return OPPORTUNITY_BODY_COLOR if _get_player_stakes_strength(stakes) > 0.0 else PLAYER_NORMAL_BODY_COLOR
 
 
 func _get_player_glow_color(stakes: Dictionary) -> Color:
-	return OPPORTUNITY_GLOW_COLOR if _get_player_stakes_strength(stakes) > 0.0 else PLAYER_NORMAL_COLOR
+	return OPPORTUNITY_GLOW_COLOR if _get_player_stakes_strength(stakes) > 0.0 else PLAYER_NORMAL_GLOW_COLOR
 
 
-func _get_boss_score_color(stakes: Dictionary) -> Color:
-	return DANGER_SCORE_COLOR if _get_boss_stakes_strength(stakes) > 0.0 else BOSS_NORMAL_COLOR
+func _get_boss_score_color(_stakes: Dictionary) -> Color:
+	# Keep the solid stroke on the approved bright body color in both states.
+	# Boss danger is carried by the saturated digit bloom and whole-board B mask,
+	# rather than a misleading no-op body-color branch.
+	return BOSS_NORMAL_BODY_COLOR
 
 
 func _get_boss_glow_color(stakes: Dictionary) -> Color:
-	return DANGER_GLOW_COLOR if _get_boss_stakes_strength(stakes) > 0.0 else BOSS_NORMAL_COLOR
-
-
-func _get_colon_glow_color(stakes: Dictionary) -> Color:
-	if _get_player_stakes_strength(stakes) > 0.0:
-		return OPPORTUNITY_GLOW_COLOR
-	if _get_boss_stakes_strength(stakes) > 0.0:
-		return DANGER_GLOW_COLOR
-	return COLON_NORMAL_COLOR
+	return DANGER_GLOW_COLOR if _get_boss_stakes_strength(stakes) > 0.0 else BOSS_NORMAL_GLOW_COLOR
 
 
 func _get_player_stakes_strength(stakes: Dictionary) -> float:
@@ -133,4 +236,4 @@ func _get_stakes_peak_strength(stakes: Dictionary) -> float:
 	var boss_strength: float = _get_boss_stakes_strength(stakes)
 	if player_strength > 0.0 and boss_strength > 0.0:
 		return 1.0
-	return max(player_strength * 0.78, boss_strength * 0.48)
+	return maxf(player_strength * 0.78, boss_strength * 0.48)

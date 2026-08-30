@@ -1,19 +1,23 @@
 extends RefCounted
 
+const BattleCoreTexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
+const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const ScoreboardTopMiniDeuceEffectRenderer := preload("res://scripts/hud/scoreboard_top_mini_deuce_effect_renderer.gd")
+const ScoreboardTopMiniDigitAtlasRenderer := preload("res://scripts/hud/scoreboard_top_mini_digit_atlas_renderer.gd")
+const ScoreboardTopMiniNormalChromeRenderer := preload("res://scripts/hud/scoreboard_top_mini_normal_chrome_renderer.gd")
 const ScoreboardTopMiniTextRenderer := preload("res://scripts/hud/scoreboard_top_mini_text_renderer.gd")
 
-const DEUCE_DEFAULT_DIGIT_COLOR := Color(1.0, 1.0, 230.0 / 255.0)
-const DEUCE_DEFAULT_GLOW_COLOR := Color(1.0, 100.0 / 255.0, 0.0)
-const OPPORTUNITY_SCORE_COLOR := Color(1.0, 230.0 / 255.0, 92.0 / 255.0)
+const OVERTIME_LABEL_TEXT := "연장전!"
+const DEUCE_BODY_COLOR := Color(1.0, 176.0 / 255.0, 84.0 / 255.0)
+const DEUCE_GLOW_COLOR := Color(1.0, 92.0 / 255.0, 18.0 / 255.0)
+const DEUCE_FRAME_GLOW_COLOR := Color(1.0, 128.0 / 255.0, 34.0 / 255.0)
+const OPPORTUNITY_BODY_COLOR := Color(1.0, 232.0 / 255.0, 154.0 / 255.0)
 const OPPORTUNITY_GLOW_COLOR := Color(1.0, 180.0 / 255.0, 28.0 / 255.0)
-# Danger digit must stay LEGIBLE on the red/orange deuce ember background --
-# a dark saturated red digit reads as red-on-red and disappears. Keep the digit
-# fill bright (luminance matched to the gold opportunity digit) and carry the
-# "danger" urgency through the deep-red glow below, not the digit fill.
-const DANGER_SCORE_COLOR := Color(1.0, 150.0 / 255.0, 130.0 / 255.0)
+const DANGER_BODY_COLOR := Color(1.0, 190.0 / 255.0, 150.0 / 255.0)
 const DANGER_GLOW_COLOR := Color(1.0, 32.0 / 255.0, 24.0 / 255.0)
 
+var atlas_renderer: Object = ScoreboardTopMiniDigitAtlasRenderer.new()
+var chrome_renderer: Object = ScoreboardTopMiniNormalChromeRenderer.new()
 var effect_renderer: Object = ScoreboardTopMiniDeuceEffectRenderer.new()
 var text_renderer: Object = ScoreboardTopMiniTextRenderer.new()
 
@@ -27,82 +31,207 @@ func draw(
 	player_score: int,
 	boss_score: int,
 	quality_scale: float = 1.0,
-	stakes: Dictionary = {}
+	stakes: Dictionary = {},
+	textures: Dictionary = {}
 ) -> void:
+	if textures.is_empty():
+		textures = _peek_hwangyeok_textures()
 	var lod_active: bool = quality_scale < 0.85
-	var pulse: float = effect_renderer.draw(canvas, rect, scale_factor, t, quality_scale, stakes)
+	var frame_texture: Texture2D = textures.get("frame", null) as Texture2D
+	var glow_texture: Texture2D = textures.get("glow", null) as Texture2D
+	var digit_texture: Texture2D = textures.get("digits", null) as Texture2D
+	var texture_ready: bool = frame_texture != null and glow_texture != null and digit_texture != null
+	var pulse: float = effect_renderer.get_pulse(t) + _get_stakes_glow_bonus(stakes)
+	var glow_strength: float = maxf(0.7, pulse + sparkle_intensity * 0.4)
 
-	var deuce_label_y: float = max(10.0 * scale_factor, rect.position.y - 12.0 * scale_factor)
+	if texture_ready:
+		chrome_renderer.draw_background(
+			canvas,
+			rect,
+			scale_factor,
+			0.0,
+			quality_scale,
+			stakes,
+			textures,
+			DEUCE_FRAME_GLOW_COLOR,
+			0.0
+		)
+		_draw_textured_deuce(
+			canvas,
+			rect,
+			scale_factor,
+			t,
+			player_score,
+			boss_score,
+			quality_scale,
+			stakes,
+			digit_texture,
+			pulse,
+			glow_strength
+		)
+	else:
+		pulse = effect_renderer.draw(canvas, rect, scale_factor, t, quality_scale, stakes)
+		_draw_segment_fallback(
+			canvas,
+			rect,
+			scale_factor,
+			t,
+			player_score,
+			boss_score,
+			stakes,
+			pulse,
+			glow_strength
+		)
+
+	var deuce_label_y: float = maxf(10.0 * scale_factor, rect.position.y - 12.0 * scale_factor)
 	text_renderer.draw_score_text(
 		canvas,
 		Vector2(rect.get_center().x, deuce_label_y),
-		"DEUCE!",
-		max(10, int(11.0 * scale_factor)),
+		OVERTIME_LABEL_TEXT,
+		maxi(10, int(11.0 * scale_factor)),
 		Color(1.0, 1.0, 230.0 / 255.0),
 		Color(100.0 / 255.0, 30.0 / 255.0, 5.0 / 255.0, 0.95),
-		Color(1.0, 100.0 / 255.0, 0.0),
+		DEUCE_GLOW_COLOR,
 		pulse if not lod_active else 0.0
 	)
 
-	var center_pos := rect.get_center() + Vector2(sin(t * 20.0), cos(t * 25.0) * 0.5) * scale_factor * _get_stakes_jitter_multiplier(stakes, quality_scale)
-	var score_center_pos := center_pos + Vector2(0.0, max(2.0, 3.0 * scale_factor))
-	var layout: Dictionary = _get_score_layout(rect, scale_factor, score_center_pos)
-	var digit_height: float = _get_digit_height(
+
+func _peek_hwangyeok_textures() -> Dictionary:
+	return {
+		"frame": ProjectResourceLoader.get_cached_texture(
+			BattleCoreTexturePaths.SCOREBOARD_TOP_MINI_HWANGYEOK_FRAME_TEXTURE_PATH
+		),
+		"glow": ProjectResourceLoader.get_cached_texture(
+			BattleCoreTexturePaths.SCOREBOARD_TOP_MINI_HWANGYEOK_GLOW_TEXTURE_PATH
+		),
+		"digits": ProjectResourceLoader.get_cached_texture(
+			BattleCoreTexturePaths.SCOREBOARD_TOP_MINI_HWANGYEOK_DIGITS_TEXTURE_PATH
+		),
+	}
+
+
+func _draw_textured_deuce(
+	canvas: Node2D,
+	rect: Rect2,
+	scale_factor: float,
+	t: float,
+	player_score: int,
+	boss_score: int,
+	quality_scale: float,
+	stakes: Dictionary,
+	digit_texture: Texture2D,
+	pulse: float,
+	glow_strength: float
+) -> void:
+	var center_offset := Vector2(sin(t * 20.0), cos(t * 25.0) * 0.5)
+	center_offset *= scale_factor * _get_stakes_jitter_multiplier(stakes, quality_scale)
+	var layout: Dictionary = _get_score_layout(rect, scale_factor)
+	var core_alpha: float = 0.88 + 0.12 * clampf(pulse, 0.0, 1.0)
+	atlas_renderer.draw_number(
+		canvas,
+		digit_texture,
 		layout.get("player_rect", Rect2()),
-		layout.get("boss_rect", Rect2()),
 		player_score,
-		boss_score
+		_get_player_score_color(stakes),
+		_get_player_glow_color(stakes),
+		glow_strength,
+		core_alpha,
+		quality_scale,
+		center_offset
 	)
-	var glow_strength: float = max(0.7, pulse + sparkle_intensity * 0.4 + _get_stakes_glow_bonus(stakes))
+	atlas_renderer.draw_number(
+		canvas,
+		digit_texture,
+		layout.get("boss_rect", Rect2()),
+		boss_score,
+		_get_boss_score_color(stakes),
+		_get_boss_glow_color(stakes),
+		glow_strength,
+		core_alpha,
+		quality_scale,
+		center_offset
+	)
+
+	# Reuse the existing deuce effect/ember owners, but their textured-board
+	# variant is geometrically confined to each panel bay.
+	effect_renderer.draw_panel_overlay(
+		canvas,
+		layout.get("player_rect", Rect2()),
+		scale_factor,
+		t,
+		quality_scale,
+		1.0 + _get_player_stakes_strength(stakes) * 0.18
+	)
+	effect_renderer.draw_panel_overlay(
+		canvas,
+		layout.get("boss_rect", Rect2()),
+		scale_factor,
+		t + 0.19,
+		quality_scale,
+		1.0 + _get_boss_stakes_strength(stakes) * 0.12
+	)
+
+
+func _draw_segment_fallback(
+	canvas: Node2D,
+	rect: Rect2,
+	scale_factor: float,
+	t: float,
+	player_score: int,
+	boss_score: int,
+	stakes: Dictionary,
+	pulse: float,
+	glow_strength: float
+) -> void:
+	var center_offset := Vector2(sin(t * 20.0), cos(t * 25.0) * 0.5)
+	center_offset *= scale_factor * _get_stakes_jitter_multiplier(stakes)
+	var layout: Dictionary = _get_score_layout(rect, scale_factor)
+	var player_rect: Rect2 = layout.get("player_rect", Rect2())
+	var boss_rect: Rect2 = layout.get("boss_rect", Rect2())
+	var digit_height: float = _get_fallback_digit_height(player_rect, boss_rect, player_score, boss_score)
 	text_renderer.draw_segment_number(
 		canvas,
-		layout.get("player_rect", Rect2()).get_center(),
+		player_rect.get_center() + center_offset,
 		player_score,
 		digit_height,
 		_get_player_score_color(stakes),
 		_get_player_glow_color(stakes),
-		glow_strength,
-		1.0
-	)
-	text_renderer.draw_segment_colon(
-		canvas,
-		layout.get("colon_center", center_pos),
-		digit_height,
-		Color(1.0, 220.0 / 255.0, 150.0 / 255.0),
-		_get_colon_glow_color(stakes),
-		glow_strength,
+		maxf(pulse, glow_strength),
 		1.0
 	)
 	text_renderer.draw_segment_number(
 		canvas,
-		layout.get("boss_rect", Rect2()).get_center(),
+		boss_rect.get_center() + center_offset,
 		boss_score,
 		digit_height,
 		_get_boss_score_color(stakes),
 		_get_boss_glow_color(stakes),
-		glow_strength,
+		maxf(pulse, glow_strength),
 		1.0
 	)
 
 
-func _get_score_layout(rect: Rect2, scale_factor: float, center_pos: Vector2) -> Dictionary:
-	var side_pad: float = max(8.0, 9.0 * scale_factor)
-	var top_pad: float = max(5.0, 5.0 * scale_factor)
-	var center_gap: float = max(28.0, 28.0 * scale_factor)
-	var score_width: float = (rect.size.x - side_pad * 2.0 - center_gap) * 0.5
-	var score_height: float = rect.size.y - top_pad * 2.0
-	var player_rect := Rect2(rect.position.x + side_pad, rect.position.y + top_pad, score_width, score_height)
-	var boss_rect := Rect2(rect.end.x - side_pad - score_width, rect.position.y + top_pad, score_width, score_height)
+func _get_score_layout(rect: Rect2, _scale_factor: float = 1.0) -> Dictionary:
 	return {
-		"player_rect": Rect2(player_rect.position + center_pos - rect.get_center(), player_rect.size),
-		"boss_rect": Rect2(boss_rect.position + center_pos - rect.get_center(), boss_rect.size),
-		"colon_center": center_pos,
+		"player_rect": Rect2(
+			rect.position + Vector2(rect.size.x * 0.133, rect.size.y * 0.225),
+			Vector2(rect.size.x * (0.442 - 0.133), rect.size.y * (0.789 - 0.225))
+		),
+		"boss_rect": Rect2(
+			rect.position + Vector2(rect.size.x * 0.558, rect.size.y * 0.225),
+			Vector2(rect.size.x * (0.865 - 0.558), rect.size.y * (0.789 - 0.225))
+		),
 	}
 
 
-func _get_digit_height(player_rect: Rect2, boss_rect: Rect2, player_score: int, boss_score: int) -> float:
-	var digit_height: float = min(player_rect.size.y * 0.78, boss_rect.size.y * 0.78)
-	var min_digit_height: float = max(18.0, min(player_rect.size.y, boss_rect.size.y) * 0.54)
+func _get_fallback_digit_height(
+	player_rect: Rect2,
+	boss_rect: Rect2,
+	player_score: int,
+	boss_score: int
+) -> float:
+	var digit_height: float = minf(player_rect.size.y, boss_rect.size.y) * 0.88
+	var min_digit_height: float = maxf(12.0, minf(player_rect.size.y, boss_rect.size.y) * 0.54)
 	while digit_height > min_digit_height:
 		var player_size: Vector2 = text_renderer.get_segment_number_size(player_score, digit_height)
 		var boss_size: Vector2 = text_renderer.get_segment_number_size(boss_score, digit_height)
@@ -113,27 +242,19 @@ func _get_digit_height(player_rect: Rect2, boss_rect: Rect2, player_score: int, 
 
 
 func _get_player_score_color(stakes: Dictionary) -> Color:
-	return OPPORTUNITY_SCORE_COLOR if _get_player_stakes_strength(stakes) > 0.0 else DEUCE_DEFAULT_DIGIT_COLOR
+	return OPPORTUNITY_BODY_COLOR if _get_player_stakes_strength(stakes) > 0.0 else DEUCE_BODY_COLOR
 
 
 func _get_player_glow_color(stakes: Dictionary) -> Color:
-	return OPPORTUNITY_GLOW_COLOR if _get_player_stakes_strength(stakes) > 0.0 else DEUCE_DEFAULT_GLOW_COLOR
+	return OPPORTUNITY_GLOW_COLOR if _get_player_stakes_strength(stakes) > 0.0 else DEUCE_GLOW_COLOR
 
 
 func _get_boss_score_color(stakes: Dictionary) -> Color:
-	return DANGER_SCORE_COLOR if _get_boss_stakes_strength(stakes) > 0.0 else DEUCE_DEFAULT_DIGIT_COLOR
+	return DANGER_BODY_COLOR if _get_boss_stakes_strength(stakes) > 0.0 else DEUCE_BODY_COLOR
 
 
 func _get_boss_glow_color(stakes: Dictionary) -> Color:
-	return DANGER_GLOW_COLOR if _get_boss_stakes_strength(stakes) > 0.0 else DEUCE_DEFAULT_GLOW_COLOR
-
-
-func _get_colon_glow_color(stakes: Dictionary) -> Color:
-	if _get_player_stakes_strength(stakes) > 0.0:
-		return OPPORTUNITY_GLOW_COLOR
-	if _get_boss_stakes_strength(stakes) > 0.0:
-		return DANGER_GLOW_COLOR
-	return Color(1.0, 160.0 / 255.0, 30.0 / 255.0)
+	return DANGER_GLOW_COLOR if _get_boss_stakes_strength(stakes) > 0.0 else DEUCE_GLOW_COLOR
 
 
 func _get_stakes_glow_bonus(stakes: Dictionary) -> float:
@@ -159,4 +280,4 @@ func _get_stakes_peak_strength(stakes: Dictionary) -> float:
 	var boss_strength: float = _get_boss_stakes_strength(stakes)
 	if player_strength > 0.0 and boss_strength > 0.0:
 		return 1.0
-	return max(player_strength * 0.72, boss_strength * 0.42)
+	return maxf(player_strength * 0.72, boss_strength * 0.42)

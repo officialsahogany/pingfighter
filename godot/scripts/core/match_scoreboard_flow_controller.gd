@@ -21,6 +21,7 @@ func update_scoreboard(delta: float, deps: Dictionary, callbacks: Dictionary, co
 		_call_callback(callbacks, "reset_ball")
 		var round_state: Object = deps.get("round_state", null)
 		if round_state != null and round_state.has_method("prepare_serve_after_scoreboard"):
+			_queue_deuce_entry_announcement(scoreboard_state, round_state)
 			round_state.prepare_serve_after_scoreboard()
 		_start_stage4_pending_destruction(deps)
 		_start_pending_pandora_legacy_selection(deps)
@@ -30,6 +31,21 @@ func _call_callback(callbacks: Dictionary, key: String) -> void:
 	var callback: Callable = callbacks.get(key, Callable())
 	if callback.is_valid():
 		callback.call()
+
+
+func _queue_deuce_entry_announcement(scoreboard_state: Object, round_state: Object) -> void:
+	if (
+		scoreboard_state == null
+		or not scoreboard_state.has_method("is_deuce_entry_result")
+		or not bool(scoreboard_state.is_deuce_entry_result())
+		or round_state == null
+		or not round_state.has_method("queue_deuce_entry_announcement")
+	):
+		return
+	if scoreboard_state.has_method("get_deuce_goal"):
+		round_state.queue_deuce_entry_announcement(int(scoreboard_state.get_deuce_goal()))
+	else:
+		round_state.queue_deuce_entry_announcement()
 
 
 func _call_callback_bool(callbacks: Dictionary, key: String) -> bool:
