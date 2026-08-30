@@ -20,7 +20,7 @@ func _initialize() -> void:
 	if cycle_registry != null:
 		(cycle_registry.get("instances") as Dictionary).clear()
 	if _failures.is_empty():
-		print("tower_feedback13_q3_seal: production_question_arrival=1 production_controller_calls_gt0=1 typing_frame=1 click_skip=1 click_advance=1 dialogue_to_exchange=1 premature_exchange_red=1 unarmed_release_red=1 pool_seeds=128 question_bitmap=1 taiji_scene_bitmap=1 static_hud_lod=1 high_refresh_lod=1 drawer_capture_manifest=10 bitmap_removed_production_fallback=2 n2_regression_gate=1")
+		print("tower_feedback13_q3_seal: production_question_arrival=1 arrival_fade_opaque=1 stale_fade_counterproof=1 click_fade_restart_red=1 settled_fade_clear=1 production_controller_pair_exact=1 production_controller_calls_gt0=1 typing_frame=1 click_skip=1 click_advance=1 dialogue_to_exchange=1 decision_fade_clear=1 premature_exchange_red=1 unarmed_release_red=1 pool_seeds=128 question_bitmap=1 taiji_scene_bitmap=1 static_hud_lod=1 high_refresh_lod=1 drawer_capture_manifest=10 bitmap_removed_production_fallback=2 n2_regression_gate=1")
 		print("tower_feedback13_question_node_integration_smoke: ok")
 		quit(0)
 		return
@@ -34,6 +34,10 @@ func _verify_production_input_sequence(fixture: Object, bundle: Dictionary) -> v
 	if not bool(bundle.get("arrived", false)):
 		return
 	var flow: Object = bundle.get("flow", null)
+	_expect(
+		is_equal_approx(float(flow.get_fullscreen_fade_alpha()), 1.0),
+		"fresh production node arrival must begin with one opaque transition fade"
+	)
 	var background: Dictionary = flow.get_retained_noncombat_node_background_resolution()
 	_expect(
 		str(background.get("source", "")) == "bitmap"
@@ -64,7 +68,28 @@ func _verify_production_input_sequence(fixture: Object, bundle: Dictionary) -> v
 		< str(partial_dialogue.get("full_text", "")).length(),
 		"selective update must advance a strict typewriter prefix"
 	)
+	# Counterproof for the old dark capture: 0.4 transition progress produces
+	# exactly a 0.6 black veil, and the production pointer pair must not restart
+	# or otherwise mutate that fade. The live frame owner, not input, clears it.
+	flow.set_node_modal_fade_progress_for_qa(0.4)
+	var stale_fade_before := float(flow.get_fullscreen_fade_alpha())
+	var controller_calls_before := int(bundle.get("production_controller_call_count", 0))
 	fixture.send_pointer_pair(bundle, Vector2(380.0, 590.0))
+	var stale_fade_after := float(flow.get_fullscreen_fade_alpha())
+	_expect(
+		is_equal_approx(stale_fade_before, 0.6)
+		and is_equal_approx(stale_fade_after, stale_fade_before),
+		"production reveal input must leave the deliberate 0.6 stale-fade counterproof unchanged"
+	)
+	_expect(
+		int(bundle.get("production_controller_call_count", 0)) - controller_calls_before == 2,
+		"one production pointer pair must call the input controller once per edge"
+	)
+	flow.set_node_modal_fade_progress_for_qa(1.0)
+	_expect(
+		float(flow.get_fullscreen_fade_alpha()) <= 0.001,
+		"settled production node-modal fade must be fully clear"
+	)
 	var skipped: Dictionary = fixture.presentation(flow)
 	_expect(
 		int(skipped.get("dialogue_index", -1)) == 0
@@ -86,6 +111,10 @@ func _verify_production_input_sequence(fixture: Object, bundle: Dictionary) -> v
 		"production input route must reach the exchange decision after all six lines"
 	)
 	var decision: Dictionary = fixture.presentation(flow)
+	_expect(
+		float(flow.get_fullscreen_fade_alpha()) <= 0.001,
+		"exchange decision must preserve the fully clear production fade"
+	)
 	var source_id := str(decision.get("source_id", ""))
 	var target_id := str(decision.get("target_id", ""))
 	fixture.send_key_pair(bundle, KEY_LEFT)
