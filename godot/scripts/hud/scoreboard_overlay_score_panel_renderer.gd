@@ -2,6 +2,7 @@ extends RefCounted
 
 const SCOREBOARD_FONT: Font = preload("res://assets/fonts/NanumSquareB.ttf")
 const ScoreboardTopMiniDigitAtlasRenderer := preload("res://scripts/hud/scoreboard_top_mini_digit_atlas_renderer.gd")
+const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const BattleCoreTexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
@@ -21,6 +22,20 @@ const SCORE_INK_BLEED_ALPHA := 0.035
 const SCORE_INK_BODY_ALPHA := 0.985
 const SCORE_INK_CORE_ALPHA := 0.08
 const SCORE_INK_BLEED_GROW_TO_CAP := 0.006
+const DEDUCTION_PHASE_MINUS_REVEAL := "minus_reveal"
+const DEDUCTION_PHASE_SCORE_MIRAGE := "score_mirage"
+const DEDUCTION_PHASE_REVEAL := "deduction_reveal"
+const MIRAGE_SLICE_COUNT := 10
+const MIRAGE_SLICE_COUNT_LOD := 6
+const MINUS_SLICE_COUNT := 9
+const MINUS_SLICE_COUNT_LOD := 5
+const FIRE_DEEP := Color(0.49, 0.045, 0.016, 1.0)
+const FIRE_BODY := Color(0.93, 0.20, 0.025, 1.0)
+const FIRE_HOT := Color(1.0, 0.67, 0.17, 1.0)
+const WATER_DEEP := Color(0.025, 0.17, 0.39, 1.0)
+const WATER_BODY := Color(0.02, 0.49, 0.76, 1.0)
+const WATER_LIGHT := Color(0.42, 0.86, 1.0, 1.0)
+const REWARD_CAPTION_INK := Color(0.47, 0.055, 0.025, 1.0)
 const SCORE_OPTICAL_OFFSETS_AT_REFERENCE := {
 	0: Vector2(0.0, 0.0),
 	1: Vector2(0.0, 0.0),
@@ -36,6 +51,9 @@ const SCORE_OPTICAL_OFFSETS_AT_REFERENCE := {
 }
 
 var _digit_atlas_layout_renderer: Object = ScoreboardTopMiniDigitAtlasRenderer.new()
+var _last_deduction_lod_trace := "inactive"
+var _last_deduction_lod_reason := "none"
+var _last_deduction_phase := ""
 
 
 func draw(
@@ -48,7 +66,9 @@ func draw(
 	player_alpha_scale: float = 1.0,
 	boss_alpha_scale: float = 1.0,
 	match_finished: bool = false,
-	brush_digit_texture: Texture2D = null
+	brush_digit_texture: Texture2D = null,
+	deduction_presentation: Dictionary = {},
+	draw_context: Dictionary = {}
 ) -> void:
 	if canvas == null or alpha <= 0.001:
 		return
@@ -59,30 +79,615 @@ func draw(
 	var boss_alpha: float = alpha * clampf(boss_alpha_scale, 0.0, 1.0)
 	_draw_panel_atmosphere(canvas, player_rect, player_alpha, emphasis_side == "player", false)
 	_draw_panel_atmosphere(canvas, boss_rect, boss_alpha, emphasis_side == "boss", true)
-	_draw_center_divider(canvas, board_rect, alpha)
-	var shared_score_y_offset: float = board_rect.size.y * SCORE_BASELINE_Y_RATIO
-	_draw_ink_score(
-		canvas,
-		player_rect,
-		player_score,
-		player_alpha,
-		emphasis_side == "player",
-		Vector2(0.0, shared_score_y_offset),
-		digit_texture
-	)
-	_draw_ink_score(
-		canvas,
-		boss_rect,
-		boss_score,
-		boss_alpha,
-		emphasis_side == "boss",
-		Vector2(0.0, shared_score_y_offset),
-		digit_texture
-	)
+	var deduction_active: bool = bool(deduction_presentation.get("active", false))
+	if deduction_active:
+		_draw_deduction_presentation(
+			canvas,
+			board_rect,
+			player_rect,
+			boss_rect,
+			player_score,
+			boss_score,
+			player_alpha,
+			boss_alpha,
+			emphasis_side,
+			digit_texture,
+			deduction_presentation,
+			draw_context
+		)
+	else:
+		_last_deduction_lod_trace = "inactive"
+		_last_deduction_lod_reason = "none"
+		_last_deduction_phase = ""
+		_draw_center_divider(canvas, board_rect, alpha)
+		var shared_score_y_offset: float = board_rect.size.y * SCORE_BASELINE_Y_RATIO
+		_draw_ink_score(
+			canvas,
+			player_rect,
+			player_score,
+			player_alpha,
+			emphasis_side == "player",
+			Vector2(0.0, shared_score_y_offset),
+			digit_texture
+		)
+		_draw_ink_score(
+			canvas,
+			boss_rect,
+			boss_score,
+			boss_alpha,
+			emphasis_side == "boss",
+			Vector2(0.0, shared_score_y_offset),
+			digit_texture
+		)
 	if emphasis_side == "player":
 		_draw_victory_seal(canvas, player_rect, player_alpha, match_finished)
 	elif emphasis_side == "boss":
 		_draw_victory_seal(canvas, boss_rect, boss_alpha, match_finished)
+
+
+func get_last_deduction_lod_trace() -> String:
+	return _last_deduction_lod_trace
+
+
+func get_last_deduction_lod_reason() -> String:
+	return _last_deduction_lod_reason
+
+
+func get_last_deduction_phase() -> String:
+	return _last_deduction_phase
+
+
+func _draw_deduction_presentation(
+	canvas: Node2D,
+	board_rect: Rect2,
+	player_rect: Rect2,
+	boss_rect: Rect2,
+	player_score: int,
+	boss_score: int,
+	player_alpha: float,
+	boss_alpha: float,
+	emphasis_side: String,
+	digit_texture: Texture2D,
+	presentation: Dictionary,
+	draw_context: Dictionary
+) -> void:
+	var phase: String = str(presentation.get("phase", ""))
+	var progress: float = clampf(float(presentation.get("progress", 0.0)), 0.0, 1.0)
+	var elapsed: float = maxf(0.0, float(presentation.get("elapsed", 0.0)))
+	var static_lod: bool = _resolve_deduction_static_lod(draw_context)
+	_last_deduction_phase = phase
+	_last_deduction_lod_trace = "reduced-visible" if static_lod else "full"
+	var shared_score_y_offset: float = board_rect.size.y * SCORE_BASELINE_Y_RATIO
+	match phase:
+		DEDUCTION_PHASE_MINUS_REVEAL:
+			_draw_ink_score(
+				canvas,
+				player_rect,
+				player_score,
+				player_alpha,
+				emphasis_side == "player",
+				Vector2(0.0, shared_score_y_offset),
+				digit_texture
+			)
+			_draw_ink_score(
+				canvas,
+				boss_rect,
+				boss_score,
+				boss_alpha,
+				emphasis_side == "boss",
+				Vector2(0.0, shared_score_y_offset),
+				digit_texture
+			)
+			_draw_brush_minus(canvas, board_rect, _smoothstep01(progress))
+		DEDUCTION_PHASE_SCORE_MIRAGE:
+			_draw_mirage_score(
+				canvas,
+				player_rect,
+				player_score,
+				player_alpha,
+				emphasis_side == "player",
+				Vector2(0.0, shared_score_y_offset),
+				digit_texture,
+				progress,
+				elapsed,
+				static_lod
+			)
+			_draw_mirage_score(
+				canvas,
+				boss_rect,
+				boss_score,
+				boss_alpha,
+				emphasis_side == "boss",
+				Vector2(0.0, shared_score_y_offset),
+				digit_texture,
+				progress,
+				elapsed + 0.37,
+				static_lod
+			)
+			_draw_mirage_minus(canvas, board_rect, progress, elapsed, static_lod)
+		DEDUCTION_PHASE_REVEAL:
+			_draw_deduction_reveal(
+				canvas,
+				board_rect,
+				maxi(0, int(presentation.get("reward_amount", 0))),
+				progress,
+				elapsed,
+				digit_texture,
+				static_lod
+			)
+		_:
+			_draw_center_divider(canvas, board_rect, maxf(player_alpha, boss_alpha))
+			_draw_ink_score(
+				canvas,
+				player_rect,
+				player_score,
+				player_alpha,
+				emphasis_side == "player",
+				Vector2(0.0, shared_score_y_offset),
+				digit_texture
+			)
+			_draw_ink_score(
+				canvas,
+				boss_rect,
+				boss_score,
+				boss_alpha,
+				emphasis_side == "boss",
+				Vector2(0.0, shared_score_y_offset),
+				digit_texture
+			)
+
+
+func _resolve_deduction_static_lod(draw_context: Dictionary) -> bool:
+	_last_deduction_lod_reason = "none"
+	if bool(draw_context.get("pillar_hud_static_lod", false)):
+		_last_deduction_lod_reason = "static_hud"
+		return true
+	if BattleRenderQuality.is_fps_cap_lod_active():
+		_last_deduction_lod_reason = "fps_cap"
+		return true
+	if BattleRenderQuality.is_high_refresh_lod_active():
+		_last_deduction_lod_reason = "high_refresh"
+		return true
+	return false
+
+
+func _draw_brush_minus(canvas: CanvasItem, board_rect: Rect2, alpha: float) -> void:
+	if alpha <= 0.001:
+		return
+	var center := Vector2(
+		board_rect.get_center().x,
+		board_rect.position.y + board_rect.size.y * 0.515
+	)
+	var size := Vector2(
+		clampf(board_rect.size.y * 0.112, 38.0, 46.0),
+		clampf(board_rect.size.y * 0.030, 9.0, 12.0)
+	)
+	canvas.draw_colored_polygon(
+		_build_brush_minus_polygon(center, size + Vector2(4.0, 3.0)),
+		Color(SCORE_INK_COLOR.r, SCORE_INK_COLOR.g, SCORE_INK_COLOR.b, 0.055 * alpha)
+	)
+	canvas.draw_colored_polygon(
+		_build_brush_minus_polygon(center, size),
+		Color(SCORE_INK_COLOR.r, SCORE_INK_COLOR.g, SCORE_INK_COLOR.b, 0.94 * alpha)
+	)
+	canvas.draw_colored_polygon(
+		_build_brush_minus_polygon(center + Vector2(-0.5, 0.2), size * Vector2(0.84, 0.43)),
+		Color(0.025, 0.012, 0.007, 0.16 * alpha)
+	)
+
+
+func _build_brush_minus_polygon(center: Vector2, size: Vector2) -> PackedVector2Array:
+	var half := size * 0.5
+	return PackedVector2Array([
+		center + Vector2(-half.x, -half.y * 0.35),
+		center + Vector2(-half.x * 0.72, -half.y),
+		center + Vector2(half.x * 0.76, -half.y * 0.72),
+		center + Vector2(half.x, -half.y * 0.12),
+		center + Vector2(half.x * 0.70, half.y * 0.88),
+		center + Vector2(-half.x * 0.82, half.y),
+	])
+
+
+func _draw_mirage_score(
+	canvas: CanvasItem,
+	panel_rect: Rect2,
+	value: int,
+	alpha: float,
+	is_leading: bool,
+	center_offset: Vector2,
+	digit_texture: Texture2D,
+	progress: float,
+	elapsed: float,
+	static_lod: bool
+) -> void:
+	if digit_texture == null or _digit_atlas_layout_renderer == null or alpha <= 0.001:
+		return
+	var layout: Dictionary = build_score_number_layout(panel_rect, value, center_offset)
+	var draw_rects: Array = layout.get("draw_rects", [])
+	var source_scale: float = resolve_brush_digit_source_scale(digit_texture)
+	var body_source_rects: Array = _scale_source_rects(
+		layout.get("body_source_rects", []),
+		source_scale
+	)
+	var core_source_rects: Array = _scale_source_rects(
+		layout.get("core_source_rects", []),
+		source_scale
+	)
+	var slice_count: int = MIRAGE_SLICE_COUNT_LOD if static_lod else MIRAGE_SLICE_COUNT
+	var main_color: Color = SCORE_WINNER_INK_COLOR if is_leading else SCORE_INK_COLOR
+	for digit_index in range(mini(draw_rects.size(), body_source_rects.size())):
+		var destination_rect: Rect2 = draw_rects[digit_index] as Rect2
+		var body_source_rect: Rect2 = body_source_rects[digit_index] as Rect2
+		var core_source_rect: Rect2 = core_source_rects[digit_index] as Rect2
+		var destination_slice_height: float = destination_rect.size.y / float(slice_count)
+		var source_slice_height: float = body_source_rect.size.y / float(slice_count)
+		for slice_index in range(slice_count):
+			var stagger: float = (
+				float((slice_index * 3 + digit_index * 2) % slice_count)
+				/ float(slice_count)
+				* 0.18
+			)
+			var local_progress: float = clampf(
+				(progress - stagger) / maxf(0.001, 1.0 - stagger),
+				0.0,
+				1.0
+			)
+			var remaining: float = 1.0 - _smoothstep01(local_progress)
+			if remaining <= 0.002:
+				continue
+			var wave: float = sin(
+				elapsed * 7.0 + float(slice_index) * 1.73 + float(digit_index) * 0.81
+			)
+			var offset := Vector2(
+				wave * destination_rect.size.y * 0.026 * local_progress,
+				-destination_rect.size.y * 0.052 * local_progress
+			)
+			var destination_slice := Rect2(
+				Vector2(
+					destination_rect.position.x,
+					destination_rect.position.y + destination_slice_height * float(slice_index)
+				) + offset,
+				Vector2(destination_rect.size.x, destination_slice_height + 0.35)
+			)
+			var body_source_slice := Rect2(
+				Vector2(
+					body_source_rect.position.x,
+					body_source_rect.position.y + source_slice_height * float(slice_index)
+				),
+				Vector2(body_source_rect.size.x, source_slice_height)
+			)
+			var core_source_slice := Rect2(
+				Vector2(
+					core_source_rect.position.x,
+					core_source_rect.position.y + source_slice_height * float(slice_index)
+				),
+				Vector2(core_source_rect.size.x, source_slice_height)
+			)
+			var haze_alpha: float = sin(local_progress * PI) * remaining * alpha * 0.13
+			if haze_alpha > 0.002:
+				canvas.draw_texture_rect_region(
+					digit_texture,
+					Rect2(
+						destination_slice.position + Vector2(-wave * 3.5, -2.0),
+						destination_slice.size
+					),
+					body_source_slice,
+					Color(MIST_INK_COLOR.r, MIST_INK_COLOR.g, MIST_INK_COLOR.b, haze_alpha),
+					false,
+					true
+				)
+			canvas.draw_texture_rect_region(
+				digit_texture,
+				destination_slice,
+				body_source_slice,
+				Color(main_color.r, main_color.g, main_color.b, SCORE_INK_BODY_ALPHA * alpha * remaining),
+				false,
+				true
+			)
+			canvas.draw_texture_rect_region(
+				digit_texture,
+				destination_slice,
+				core_source_slice,
+				Color(main_color.r * 0.82, main_color.g * 0.82, main_color.b * 0.82, SCORE_INK_CORE_ALPHA * alpha * remaining),
+				false,
+				true
+			)
+
+
+func _draw_mirage_minus(
+	canvas: CanvasItem,
+	board_rect: Rect2,
+	progress: float,
+	elapsed: float,
+	static_lod: bool
+) -> void:
+	var center := Vector2(
+		board_rect.get_center().x,
+		board_rect.position.y + board_rect.size.y * 0.515
+	)
+	var width: float = clampf(board_rect.size.y * 0.112, 38.0, 46.0)
+	var height: float = clampf(board_rect.size.y * 0.030, 9.0, 12.0)
+	var slice_count: int = MINUS_SLICE_COUNT_LOD if static_lod else MINUS_SLICE_COUNT
+	var slice_width: float = width / float(slice_count)
+	for slice_index in range(slice_count):
+		var stagger: float = float((slice_index * 2) % slice_count) / float(slice_count) * 0.16
+		var local_progress: float = clampf(
+			(progress - stagger) / maxf(0.001, 1.0 - stagger),
+			0.0,
+			1.0
+		)
+		var remaining: float = 1.0 - _smoothstep01(local_progress)
+		if remaining <= 0.002:
+			continue
+		var wave: float = sin(elapsed * 7.4 + float(slice_index) * 1.61)
+		var x0: float = center.x - width * 0.5 + float(slice_index) * slice_width
+		var offset := Vector2(wave * 3.0 * local_progress, -height * 1.8 * local_progress)
+		var segment := PackedVector2Array([
+			Vector2(x0 - 0.4, center.y - height * 0.34) + offset,
+			Vector2(x0 + slice_width + 0.4, center.y - height * (0.46 + wave * 0.06)) + offset,
+			Vector2(x0 + slice_width, center.y + height * (0.42 - wave * 0.05)) + offset,
+			Vector2(x0, center.y + height * 0.48) + offset,
+		])
+		var haze_alpha: float = sin(local_progress * PI) * remaining * 0.12
+		if haze_alpha > 0.002:
+			var ghost := PackedVector2Array()
+			for point in segment:
+				ghost.append(point + Vector2(-wave * 3.0, -2.0))
+			canvas.draw_colored_polygon(
+				ghost,
+				Color(MIST_INK_COLOR.r, MIST_INK_COLOR.g, MIST_INK_COLOR.b, haze_alpha)
+			)
+		canvas.draw_colored_polygon(
+			segment,
+			Color(SCORE_INK_COLOR.r, SCORE_INK_COLOR.g, SCORE_INK_COLOR.b, 0.94 * remaining)
+		)
+
+
+func _draw_deduction_reveal(
+	canvas: CanvasItem,
+	board_rect: Rect2,
+	reward_amount: int,
+	progress: float,
+	elapsed: float,
+	digit_texture: Texture2D,
+	static_lod: bool
+) -> void:
+	var eased: float = 1.0 - pow(1.0 - clampf(progress, 0.0, 1.0), 3.0)
+	if eased <= 0.001:
+		return
+	var center := Vector2(
+		board_rect.get_center().x,
+		board_rect.position.y + board_rect.size.y * 0.475
+	)
+	var radius: float = board_rect.size.y * 0.195 * lerpf(0.80, 1.0, eased)
+	_draw_fire_water_wreath(canvas, center, radius, eased, elapsed, static_lod)
+	var reward_rect := Rect2(
+		center - Vector2(board_rect.size.x * 0.145, board_rect.size.y * 0.20),
+		Vector2(board_rect.size.x * 0.29, board_rect.size.y * 0.40)
+	)
+	_draw_ink_score(
+		canvas,
+		reward_rect,
+		reward_amount,
+		eased,
+		false,
+		Vector2.ZERO,
+		digit_texture
+	)
+	_draw_reward_caption(
+		canvas,
+		Vector2(
+			center.x,
+			board_rect.position.y + board_rect.size.y * 0.720
+		),
+		board_rect.size.y,
+		eased
+	)
+
+
+func _draw_fire_water_wreath(
+	canvas: CanvasItem,
+	center: Vector2,
+	radius: float,
+	alpha: float,
+	elapsed: float,
+	static_lod: bool
+) -> void:
+	var segment_count: int = 12 if static_lod else 18
+	var flow: float = elapsed * 1.7
+	_draw_element_ribbon(
+		canvas,
+		center,
+		radius,
+		radius * 0.24,
+		PI * 0.55,
+		PI * 1.45,
+		flow,
+		segment_count,
+		Color(FIRE_DEEP.r, FIRE_DEEP.g, FIRE_DEEP.b, 0.80 * alpha)
+	)
+	_draw_element_ribbon(
+		canvas,
+		center,
+		radius * 0.91,
+		radius * 0.105,
+		PI * 0.60,
+		PI * 1.40,
+		flow + 1.2,
+		segment_count,
+		Color(FIRE_BODY.r, FIRE_BODY.g, FIRE_BODY.b, 0.91 * alpha)
+	)
+	_draw_element_ribbon(
+		canvas,
+		center,
+		radius * 0.82,
+		radius * 0.045,
+		PI * 0.64,
+		PI * 1.36,
+		flow + 2.1,
+		segment_count,
+		Color(FIRE_HOT.r, FIRE_HOT.g, FIRE_HOT.b, 0.88 * alpha)
+	)
+	_draw_element_ribbon(
+		canvas,
+		center,
+		radius,
+		radius * 0.24,
+		-PI * 0.45,
+		PI * 0.45,
+		-flow,
+		segment_count,
+		Color(WATER_DEEP.r, WATER_DEEP.g, WATER_DEEP.b, 0.80 * alpha)
+	)
+	_draw_element_ribbon(
+		canvas,
+		center,
+		radius * 0.91,
+		radius * 0.105,
+		-PI * 0.40,
+		PI * 0.40,
+		-flow - 1.2,
+		segment_count,
+		Color(WATER_BODY.r, WATER_BODY.g, WATER_BODY.b, 0.91 * alpha)
+	)
+	_draw_element_ribbon(
+		canvas,
+		center,
+		radius * 0.82,
+		radius * 0.045,
+		-PI * 0.36,
+		PI * 0.36,
+		-flow - 2.1,
+		segment_count,
+		Color(WATER_LIGHT.r, WATER_LIGHT.g, WATER_LIGHT.b, 0.88 * alpha)
+	)
+	_draw_fire_tongues(canvas, center, radius, alpha, elapsed, static_lod)
+	_draw_water_drops(canvas, center, radius, alpha, elapsed, static_lod)
+
+
+func _draw_element_ribbon(
+	canvas: CanvasItem,
+	center: Vector2,
+	radius: float,
+	thickness: float,
+	start_angle: float,
+	end_angle: float,
+	flow: float,
+	segment_count: int,
+	color: Color
+) -> void:
+	var points := PackedVector2Array()
+	for segment_index in range(segment_count + 1):
+		var t: float = float(segment_index) / float(segment_count)
+		var angle: float = lerpf(start_angle, end_angle, t)
+		var ripple: float = sin(angle * 4.0 + flow) * radius * 0.025
+		points.append(center + Vector2.from_angle(angle) * (radius + thickness * 0.5 + ripple))
+	for segment_index in range(segment_count, -1, -1):
+		var t: float = float(segment_index) / float(segment_count)
+		var angle: float = lerpf(start_angle, end_angle, t)
+		var ripple: float = sin(angle * 4.0 + flow) * radius * 0.025
+		points.append(center + Vector2.from_angle(angle) * (radius - thickness * 0.5 + ripple))
+	canvas.draw_colored_polygon(points, color)
+
+
+func _draw_fire_tongues(
+	canvas: CanvasItem,
+	center: Vector2,
+	radius: float,
+	alpha: float,
+	elapsed: float,
+	static_lod: bool
+) -> void:
+	var tongue_count: int = 2 if static_lod else 4
+	for tongue_index in range(tongue_count):
+		var lane: float = (float(tongue_index) + 0.5) / float(tongue_count)
+		var angle: float = lerpf(PI * 0.67, PI * 1.33, lane)
+		var radial := Vector2.from_angle(angle)
+		var tangent := Vector2(-radial.y, radial.x)
+		var flutter: float = sin(elapsed * 4.2 + float(tongue_index) * 1.9)
+		var base: Vector2 = center + radial * radius * 0.96
+		var length: float = radius * (0.24 + 0.035 * flutter)
+		var half_width: float = radius * 0.075
+		var points := PackedVector2Array([
+			base - tangent * half_width,
+			base + radial * length * 0.43 - tangent * half_width * 0.50,
+			base + radial * length + tangent * flutter * half_width * 0.28,
+			base + radial * length * 0.40 + tangent * half_width * 0.48,
+			base + tangent * half_width,
+		])
+		var color: Color = FIRE_HOT if tongue_index % 2 == 0 else FIRE_BODY
+		canvas.draw_colored_polygon(points, Color(color.r, color.g, color.b, 0.82 * alpha))
+
+
+func _draw_water_drops(
+	canvas: CanvasItem,
+	center: Vector2,
+	radius: float,
+	alpha: float,
+	elapsed: float,
+	static_lod: bool
+) -> void:
+	var drop_count: int = 2 if static_lod else 4
+	for drop_index in range(drop_count):
+		var lane: float = (float(drop_index) + 0.5) / float(drop_count)
+		var angle: float = lerpf(-PI * 0.34, PI * 0.34, lane)
+		var radial := Vector2.from_angle(angle)
+		var tangent := Vector2(-radial.y, radial.x)
+		var bob: float = sin(elapsed * 3.7 + float(drop_index) * 2.2)
+		var drop_center: Vector2 = center + radial * radius * (1.10 + bob * 0.025)
+		var drop_length: float = radius * 0.14
+		var drop_width: float = radius * 0.055
+		var points := PackedVector2Array([
+			drop_center + radial * drop_length,
+			drop_center + tangent * drop_width,
+			drop_center - radial * drop_length * 0.58,
+			drop_center - tangent * drop_width,
+		])
+		canvas.draw_colored_polygon(
+			points,
+			Color(WATER_BODY.r, WATER_BODY.g, WATER_BODY.b, 0.78 * alpha)
+		)
+		canvas.draw_circle(
+			drop_center + tangent * drop_width * 0.20 - radial * drop_length * 0.10,
+			maxf(1.0, drop_width * 0.28),
+			Color(WATER_LIGHT.r, WATER_LIGHT.g, WATER_LIGHT.b, 0.82 * alpha)
+		)
+
+
+func _draw_reward_caption(
+	canvas: CanvasItem,
+	center: Vector2,
+	board_height: float,
+	alpha: float
+) -> void:
+	var font: Font = SCOREBOARD_FONT if SCOREBOARD_FONT != null else ThemeDB.fallback_font
+	if font == null:
+		return
+	var text := "무혼 획득!"
+	var font_size: int = int(clampf(roundf(board_height * 0.052), 17.0, 21.0))
+	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
+	var baseline := Vector2(
+		center.x - text_size.x * 0.5,
+		center.y + (font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5
+	)
+	canvas.draw_string(
+		font,
+		baseline + Vector2(1.0, 1.0),
+		text,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1.0,
+		font_size,
+		Color(INK_COLOR.r, INK_COLOR.g, INK_COLOR.b, 0.19 * alpha)
+	)
+	canvas.draw_string(
+		font,
+		baseline,
+		text,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1.0,
+		font_size,
+		Color(REWARD_CAPTION_INK.r, REWARD_CAPTION_INK.g, REWARD_CAPTION_INK.b, 0.94 * alpha)
+	)
 
 
 func _get_score_field_rect(board_rect: Rect2, boss_side: bool) -> Rect2:
@@ -263,7 +868,7 @@ func _draw_center_divider(canvas: Node2D, board_rect: Rect2, alpha: float) -> vo
 
 
 func _draw_ink_score(
-	canvas: Node2D,
+	canvas: CanvasItem,
 	panel_rect: Rect2,
 	value: int,
 	alpha: float,
@@ -491,6 +1096,11 @@ func _draw_stamp_flecks(canvas: Node2D, rect: Rect2, alpha: float) -> void:
 
 func _snap_to_half_pixel(point: Vector2) -> Vector2:
 	return Vector2(floorf(point.x) + 0.5, floorf(point.y) + 0.5)
+
+
+func _smoothstep01(value: float) -> float:
+	var t: float = clampf(value, 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
 
 
 func _mirror_points(points: PackedVector2Array, center_x: float) -> PackedVector2Array:

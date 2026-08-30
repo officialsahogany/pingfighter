@@ -87,6 +87,7 @@ func draw(
 		"scoreboard_overlay_hwangyeok_digits_texture",
 		null
 	) as Texture2D
+	var deduction_presentation: Dictionary = _resolve_deduction_presentation(hud_state)
 
 	var sample_start: int = _perf_begin(perf_logger)
 	_draw_shadow_backdrop(canvas, hud_state, draw_context, gameplay_width, gameplay_height, alpha)
@@ -131,7 +132,9 @@ func draw(
 			player_alpha_scale,
 			boss_alpha_scale,
 			match_finished,
-			brush_digit_texture
+			brush_digit_texture,
+			deduction_presentation,
+			draw_context
 		)
 	_perf_end(perf_logger, "scoreboard.overlay.score_panel", sample_start)
 
@@ -159,6 +162,47 @@ func draw(
 			scoreboard_timer
 		)
 	_perf_end(perf_logger, "scoreboard.overlay.footer", sample_start)
+
+
+func get_last_deduction_lod_trace() -> String:
+	if score_panel_renderer != null and score_panel_renderer.has_method("get_last_deduction_lod_trace"):
+		return str(score_panel_renderer.get_last_deduction_lod_trace())
+	return "inactive"
+
+
+func get_last_deduction_lod_reason() -> String:
+	if score_panel_renderer != null and score_panel_renderer.has_method("get_last_deduction_lod_reason"):
+		return str(score_panel_renderer.get_last_deduction_lod_reason())
+	return "none"
+
+
+func get_last_deduction_phase() -> String:
+	if score_panel_renderer != null and score_panel_renderer.has_method("get_last_deduction_phase"):
+		return str(score_panel_renderer.get_last_deduction_phase())
+	return ""
+
+
+func _resolve_deduction_presentation(hud_state: Object) -> Dictionary:
+	if (
+		hud_state == null
+		or not hud_state.has_method("is_victory_margin_transform_active")
+		or not bool(hud_state.is_victory_margin_transform_active())
+	):
+		return {}
+	if (
+		not hud_state.has_method("get_victory_margin_phase")
+		or not hud_state.has_method("get_victory_margin_phase_progress")
+		or not hud_state.has_method("get_victory_margin_reward_amount")
+		or not hud_state.has_method("get_victory_margin_elapsed")
+	):
+		return {}
+	return {
+		"active": true,
+		"phase": str(hud_state.get_victory_margin_phase()),
+		"progress": clampf(float(hud_state.get_victory_margin_phase_progress()), 0.0, 1.0),
+		"reward_amount": maxi(0, int(hud_state.get_victory_margin_reward_amount())),
+		"elapsed": maxf(0.0, float(hud_state.get_victory_margin_elapsed())),
+	}
 
 
 func _resolve_scroll_board_size(gameplay_width: float, gameplay_height: float) -> Vector2:

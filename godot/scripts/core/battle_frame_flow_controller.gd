@@ -18,18 +18,16 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 			_call(callbacks, "resume_skill_cooldowns")
 		_call(callbacks, "hide_skill_orb_tooltip_overlay")
 		_clear_skill_orb_tooltip_pause()
+		if (
+			scoreboard_state.has_method("is_victory_margin_transform_active")
+			and bool(scoreboard_state.is_victory_margin_transform_active())
+		):
+			if scoreboard_state.has_method("update_victory_margin_transform"):
+				scoreboard_state.update_victory_margin_transform(delta)
+			_call(callbacks, "queue_redraw")
+			return
 		_sync_victory_power_loss_rumble(deps, scoreboard_state)
 		_call_delta(callbacks, "update_effects", delta)
-		return
-
-	var victory_margin_state = deps.get("victory_margin_muhon_presentation_state", null)
-	if (
-		victory_margin_state != null
-		and victory_margin_state.has_method("is_active")
-		and bool(victory_margin_state.is_active())
-	):
-		victory_margin_state.update(delta)
-		_call(callbacks, "queue_redraw")
 		return
 
 	var victory_highlight_state = deps.get("victory_highlight_playback_state", null)

@@ -384,34 +384,42 @@ func _try_start_victory_presentation(
 	reset_game_callback: Callable
 ) -> bool:
 	_prepare_tower_ascent_vertical_slice(registry, owner)
-	if _try_start_victory_margin_muhon_presentation(registry, owner, reset_game_callback):
+	if _try_start_victory_margin_transform(registry, owner, reset_game_callback):
 		return true
+	_release_final_victory_scoreboard_handoff(registry)
 	return _try_start_victory_highlight_or_loot(registry, owner, reset_game_callback)
 
 
-func _try_start_victory_margin_muhon_presentation(
+func _release_final_victory_scoreboard_handoff(registry: Object) -> void:
+	var scoreboard_state: Object = _get_instance(registry, "scoreboard_state")
+	if (
+		scoreboard_state != null
+		and scoreboard_state.has_method("release_final_victory_handoff")
+	):
+		scoreboard_state.release_final_victory_handoff()
+
+
+func _try_start_victory_margin_transform(
 	registry: Object,
 	owner: Object,
 	reset_game_callback: Callable
 ) -> bool:
 	if not TowerAscentFeatureFlags.is_vertical_slice_enabled():
 		return false
-	var presentation: Object = _get_instance(
-		registry,
-		"victory_margin_muhon_presentation_state"
-	)
 	var flow_owner: Object = _get_instance(registry, "tower_ascent_flow_owner")
 	var scoreboard_state: Object = _get_instance(registry, "scoreboard_state")
 	if (
-		presentation == null
-		or not presentation.has_method("start")
-		or flow_owner == null
+		flow_owner == null
 		or not flow_owner.has_method("apply_victory_margin_reward")
 		or scoreboard_state == null
 		or not scoreboard_state.has_method("get_player_points")
+		or not scoreboard_state.has_method("start_victory_margin_transform")
 	):
 		return false
-	if presentation.has_method("is_active") and bool(presentation.is_active()):
+	if (
+		scoreboard_state.has_method("is_victory_margin_transform_active")
+		and bool(scoreboard_state.is_victory_margin_transform_active())
+	):
 		return false
 	var player_points := int(scoreboard_state.get_player_points())
 	var boss_points := (
@@ -428,15 +436,13 @@ func _try_start_victory_margin_muhon_presentation(
 	if not bool(reward_result.get("accepted", false)):
 		return false
 	var reward_amount := int(reward_result.get("amount", player_points - boss_points))
-	var finish_callback := Callable(self, "_finish_victory_margin_muhon_presentation").bind(
+	var finish_callback := Callable(self, "_finish_victory_margin_transform").bind(
 		registry,
 		reset_game_callback,
 		owner
 	)
-	return bool(presentation.start(
+	return bool(scoreboard_state.start_victory_margin_transform(
 		registry,
-		player_points,
-		boss_points,
 		reward_amount,
 		finish_callback
 	))
@@ -470,7 +476,7 @@ func _try_start_victory_highlight_or_loot(
 	return _try_start_victory_loot_phase(registry, owner, reset_game_callback)
 
 
-func _finish_victory_margin_muhon_presentation(
+func _finish_victory_margin_transform(
 	registry: Object,
 	reset_game_callback: Callable,
 	owner: Object

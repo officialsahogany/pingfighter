@@ -57,7 +57,7 @@ func handle_unhandled_input(
 		return
 	if _handle_online_match_input(event, owner, registry, module_getter):
 		return
-	if _handle_victory_margin_muhon_input(event, owner, module_getter):
+	if _handle_victory_margin_transform_input(event, owner, module_getter):
 		return
 	if _handle_victory_highlight_input(event, owner, module_getter):
 		return
@@ -188,29 +188,43 @@ func _handle_victory_highlight_input(
 	return true
 
 
-func _handle_victory_margin_muhon_input(
+func _handle_victory_margin_transform_input(
 	event: InputEvent,
 	owner: Object,
 	module_getter: Callable
 ) -> bool:
-	var presentation: Object = _get_module(
-		module_getter,
-		"victory_margin_muhon_presentation_state"
-	)
+	var scoreboard_state: Object = _get_module(module_getter, "scoreboard_state")
 	if (
-		presentation == null
-		or not presentation.has_method("is_active")
-		or not bool(presentation.is_active())
+		scoreboard_state == null
+		or not scoreboard_state.has_method("is_victory_margin_transform_active")
+		or not bool(scoreboard_state.is_victory_margin_transform_active())
 	):
 		return false
 	if event is InputEventKey:
 		var key_event := event as InputEventKey
 		if key_event.keycode == KEY_F9 or key_event.physical_keycode == KEY_F9:
 			return false
-	if presentation.has_method("handle_input") and bool(presentation.handle_input(event)):
+	if (
+		_is_victory_margin_skip_press(event)
+		and scoreboard_state.has_method("handle_victory_margin_input")
+		and bool(scoreboard_state.handle_victory_margin_input(event))
+	):
 		_queue_redraw(owner)
 	_mark_handled(owner)
 	return true
+
+
+func _is_victory_margin_skip_press(event: InputEvent) -> bool:
+	if event is InputEventKey:
+		var key_event := event as InputEventKey
+		return key_event.pressed and not key_event.echo
+	if event is InputEventMouseButton:
+		return (event as InputEventMouseButton).pressed
+	if event is InputEventScreenTouch:
+		return (event as InputEventScreenTouch).pressed
+	if event is InputEventJoypadButton:
+		return (event as InputEventJoypadButton).pressed
+	return false
 
 
 func _handle_tower_ascent_flow_input(

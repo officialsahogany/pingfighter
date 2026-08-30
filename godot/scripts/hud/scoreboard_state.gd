@@ -15,6 +15,19 @@ const SCOREBOARD_FINAL_VICTORY_TOTAL_DURATION := (
 )
 const TOP_MINI_SCORE_SPARKLE_DURATION := 0.16
 
+const VICTORY_MARGIN_PHASE_MINUS_REVEAL := "minus_reveal"
+const VICTORY_MARGIN_PHASE_SCORE_MIRAGE := "score_mirage"
+const VICTORY_MARGIN_PHASE_DEDUCTION_REVEAL := "deduction_reveal"
+const VICTORY_MARGIN_MINUS_REVEAL_DURATION := 1.5
+const VICTORY_MARGIN_SCORE_MIRAGE_DURATION := 1.0
+const VICTORY_MARGIN_DEDUCTION_REVEAL_DURATION := 1.25
+const VICTORY_MARGIN_DEDUCTION_REVEAL_START := (
+	VICTORY_MARGIN_MINUS_REVEAL_DURATION + VICTORY_MARGIN_SCORE_MIRAGE_DURATION
+)
+const VICTORY_MARGIN_TOTAL_DURATION := (
+	VICTORY_MARGIN_DEDUCTION_REVEAL_START + VICTORY_MARGIN_DEDUCTION_REVEAL_DURATION
+)
+
 var active: bool = false
 var timer: float = 0.0
 var animation_frame: int = 0
@@ -26,9 +39,18 @@ var deuce_goal: int = MatchScoreState.DEUCE_GOAL_BASE
 var pending_game_reset: bool = false
 var last_scoring_side: String = ""
 var top_mini_score_sparkle_timer: float = 0.0
+var _victory_margin_transform_active := false
+var _victory_margin_elapsed := 0.0
+var _victory_margin_reward_amount := 0
+var _victory_margin_finish_callback := Callable()
+var _victory_margin_game_audio: Object = null
+var _victory_margin_reward_audio_played := false
+var _victory_margin_finish_emitted := false
+var _final_victory_handoff_pending := false
 
 
 func reset() -> void:
+	_reset_victory_margin_transform()
 	active = false
 	timer = 0.0
 	animation_frame = 0
@@ -51,6 +73,7 @@ func start(
 	new_deuce_mode: bool = false,
 	new_deuce_goal: int = MatchScoreState.DEUCE_GOAL_BASE
 ) -> void:
+	_reset_victory_margin_transform()
 	player_points = new_player_points
 	boss_points = new_boss_points
 	win_goal = max(1, new_win_goal)
@@ -70,6 +93,8 @@ func start(
 func update_scoreboard(delta: float) -> int:
 	if not active:
 		return UPDATE_NONE
+	if _victory_margin_transform_active or _final_victory_handoff_pending:
+		return UPDATE_NONE
 
 	timer += delta
 	animation_frame = int(floor(timer * 60.0))
@@ -77,11 +102,143 @@ func update_scoreboard(delta: float) -> int:
 		return UPDATE_NONE
 
 	var result: int = UPDATE_RESET_GAME if pending_game_reset else UPDATE_START_SERVE
+	if (
+		result == UPDATE_RESET_GAME
+		and last_scoring_side == "player"
+		and player_points > boss_points
+	):
+		# The process-side scoreboard driver defers this result until the next
+		# physics tick. Hold the fully settled scroll through that handoff so the
+		# in-place deduction transform cannot expose a blank render frame.
+		_final_victory_handoff_pending = true
+		timer = get_total_duration()
+		animation_frame = int(floor(timer * 60.0))
+		return result
 	active = false
 	timer = 0.0
 	animation_frame = 0
 	pending_game_reset = false
 	return result
+
+
+func start_victory_margin_transform(
+	registry: Object,
+	reward_amount: int,
+	finish_callback: Callable
+) -> bool:
+	if (
+		not _final_victory_handoff_pending
+		or _victory_margin_transform_active
+		or last_scoring_side != "player"
+		or player_points <= boss_points
+		or reward_amount != player_points - boss_points
+	):
+		return false
+	_final_victory_handoff_pending = false
+	_victory_margin_transform_active = true
+	_victory_margin_elapsed = 0.0
+	_victory_margin_reward_amount = reward_amount
+	_victory_margin_finish_callback = finish_callback
+	_victory_margin_game_audio = _get_instance(registry, "game_audio")
+	_victory_margin_reward_audio_played = false
+	_victory_margin_finish_emitted = false
+	# Reactivate the same scoreboard at its fully settled final-victory frame.
+	# The scroll, plaque, footer, actor result pose, and score snapshot therefore
+	# remain continuous while only the score-panel contents transform.
+	timer = SCOREBOARD_FINAL_VICTORY_TOTAL_DURATION
+	animation_frame = int(floor(timer * 60.0))
+	pending_game_reset = true
+	active = true
+	return true
+
+
+func release_final_victory_handoff() -> bool:
+	if not _final_victory_handoff_pending:
+		return false
+	_final_victory_handoff_pending = false
+	active = false
+	timer = 0.0
+	animation_frame = 0
+	pending_game_reset = false
+	return true
+
+
+func update_victory_margin_transform(delta: float) -> void:
+	if not _victory_margin_transform_active:
+		return
+	_victory_margin_elapsed = minf(
+		VICTORY_MARGIN_TOTAL_DURATION,
+		_victory_margin_elapsed + maxf(0.0, delta)
+	)
+	if _victory_margin_elapsed >= VICTORY_MARGIN_DEDUCTION_REVEAL_START:
+		_play_victory_margin_reward_audio_once()
+	if _victory_margin_elapsed >= VICTORY_MARGIN_TOTAL_DURATION:
+		_finish_victory_margin_transform_once()
+
+
+func handle_victory_margin_input(event: InputEvent) -> bool:
+	if not _victory_margin_transform_active or not _is_victory_margin_skip_press(event):
+		return false
+	_victory_margin_elapsed = VICTORY_MARGIN_TOTAL_DURATION
+	_play_victory_margin_reward_audio_once()
+	_finish_victory_margin_transform_once()
+	return true
+
+
+func is_victory_margin_transform_active() -> bool:
+	return _victory_margin_transform_active
+
+
+func is_final_victory_handoff_pending() -> bool:
+	return _final_victory_handoff_pending
+
+
+func get_victory_margin_phase() -> String:
+	if _victory_margin_elapsed < VICTORY_MARGIN_MINUS_REVEAL_DURATION:
+		return VICTORY_MARGIN_PHASE_MINUS_REVEAL
+	if _victory_margin_elapsed < VICTORY_MARGIN_DEDUCTION_REVEAL_START:
+		return VICTORY_MARGIN_PHASE_SCORE_MIRAGE
+	return VICTORY_MARGIN_PHASE_DEDUCTION_REVEAL
+
+
+func get_victory_margin_phase_progress() -> float:
+	match get_victory_margin_phase():
+		VICTORY_MARGIN_PHASE_MINUS_REVEAL:
+			return clampf(
+				_victory_margin_elapsed / VICTORY_MARGIN_MINUS_REVEAL_DURATION,
+				0.0,
+				1.0
+			)
+		VICTORY_MARGIN_PHASE_SCORE_MIRAGE:
+			return clampf(
+				(
+					_victory_margin_elapsed
+					- VICTORY_MARGIN_MINUS_REVEAL_DURATION
+				) / VICTORY_MARGIN_SCORE_MIRAGE_DURATION,
+				0.0,
+				1.0
+			)
+		_:
+			return clampf(
+				(
+					_victory_margin_elapsed
+					- VICTORY_MARGIN_DEDUCTION_REVEAL_START
+				) / VICTORY_MARGIN_DEDUCTION_REVEAL_DURATION,
+				0.0,
+				1.0
+			)
+
+
+func get_victory_margin_reward_amount() -> int:
+	return _victory_margin_reward_amount
+
+
+func get_victory_margin_elapsed() -> float:
+	return _victory_margin_elapsed
+
+
+func was_victory_margin_reward_audio_played() -> bool:
+	return _victory_margin_reward_audio_played
 
 
 func trigger_top_mini_sparkle() -> void:
@@ -115,6 +272,8 @@ func get_animation_frame() -> int:
 
 
 func get_animation_frame_time() -> float:
+	if _victory_margin_transform_active:
+		return (timer + _victory_margin_elapsed) * 60.0
 	return timer * 60.0
 
 
@@ -160,3 +319,61 @@ func get_last_scoring_side() -> String:
 
 func get_top_mini_score_sparkle_timer() -> float:
 	return top_mini_score_sparkle_timer
+
+
+func _play_victory_margin_reward_audio_once() -> void:
+	if _victory_margin_reward_audio_played:
+		return
+	_victory_margin_reward_audio_played = true
+	if (
+		_victory_margin_game_audio != null
+		and _victory_margin_game_audio.has_method("play_starpoint_collect")
+	):
+		_victory_margin_game_audio.play_starpoint_collect()
+
+
+func _finish_victory_margin_transform_once() -> void:
+	if _victory_margin_finish_emitted:
+		return
+	_victory_margin_finish_emitted = true
+	_final_victory_handoff_pending = false
+	_victory_margin_transform_active = false
+	active = false
+	timer = 0.0
+	animation_frame = 0
+	pending_game_reset = false
+	var callback := _victory_margin_finish_callback
+	_victory_margin_finish_callback = Callable()
+	_victory_margin_game_audio = null
+	if callback.is_valid():
+		callback.call()
+
+
+func _reset_victory_margin_transform() -> void:
+	_final_victory_handoff_pending = false
+	_victory_margin_transform_active = false
+	_victory_margin_elapsed = 0.0
+	_victory_margin_reward_amount = 0
+	_victory_margin_finish_callback = Callable()
+	_victory_margin_game_audio = null
+	_victory_margin_reward_audio_played = false
+	_victory_margin_finish_emitted = false
+
+
+func _is_victory_margin_skip_press(event: InputEvent) -> bool:
+	if event is InputEventKey:
+		var key_event := event as InputEventKey
+		return key_event.pressed and not key_event.echo
+	if event is InputEventMouseButton:
+		return (event as InputEventMouseButton).pressed
+	if event is InputEventScreenTouch:
+		return (event as InputEventScreenTouch).pressed
+	if event is InputEventJoypadButton:
+		return (event as InputEventJoypadButton).pressed
+	return false
+
+
+func _get_instance(registry: Object, key: String) -> Object:
+	if registry == null or not registry.has_method("get_instance"):
+		return null
+	return registry.get_instance(key)

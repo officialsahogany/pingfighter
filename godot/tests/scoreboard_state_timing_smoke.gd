@@ -58,7 +58,21 @@ func _verify_final_victory_scoreboard_keeps_celebration_hold() -> void:
 		int(scoreboard.update_scoreboard(0.02)) == ScoreboardState.UPDATE_RESET_GAME,
 		"player final victory should hand off after the full three-second hold"
 	)
-	_expect(not scoreboard.is_active(), "player final victory should clear after replay handoff")
+	_expect(scoreboard.is_active(), "player final victory should retain its settled scroll until physics handoff")
+	_expect(
+		scoreboard.is_final_victory_handoff_pending(),
+		"player final victory should mark the process-to-physics handoff pending"
+	)
+	_expect(
+		int(scoreboard.update_scoreboard(1.0)) == ScoreboardState.UPDATE_NONE,
+		"pending final victory should not repeat its reset result"
+	)
+	_expect(scoreboard.release_final_victory_handoff(), "fallback should release the pending final-victory hold once")
+	_expect(not scoreboard.is_active(), "released final victory should clear after replay handoff")
+	_expect(
+		not scoreboard.release_final_victory_handoff(),
+		"released final-victory hold should remain one-shot"
+	)
 
 
 func _verify_final_defeat_keeps_regular_result_hold() -> void:

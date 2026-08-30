@@ -8295,15 +8295,17 @@ This section is intentionally long; use search to find the nearest owner.
   rotating frame textures, and shared fallback frame width.
 - `scripts/hud/scoreboard_state.gd`
   Owns scoreboard overlay timing, scoreboard animation frame state, pending
-  game-reset handoff, and top mini-scoreboard sparkle timing. It is the
-  single source for overlay draw-time status; the round-end overlay uses the
-  Python scoreboard's 15-frame fade-in and 90-frame hold cadence, with
-  continuous idle-process frame values for high-refresh LED pulse animation
-  while physics-frame gameplay remains paused. Top mini-scoreboard sparkle
-  timers are also stepped from idle process so score flashes and deuce
-  pulses redraw smoothly on high-refresh displays. Match score rules live
-  in `match_score_state.gd`, and score-event sound playback is routed
-  through `match_flow_controller.gd` / `game_audio.gd`.
+  game-reset handoff, and top mini-scoreboard sparkle timing. It also owns the
+  final-victory margin transformation on that same settled scoreboard:
+  1.5-second minus reveal, score-mirage disappearance, deduction reveal,
+  one-shot reward audio, valid-skip recognition, reset cancellation, and an
+  opaque completion callback. `battle_scene_input_controller.gd` owns event
+  consumption, while `battle_scene_match_flow_driver.gd` owns the subsequent
+  highlight-before-loot routing. No second scoreboard state or overlay may be
+  created for that beat. The ordinary round-end overlay keeps its 15-frame
+  fade-in and 90-frame hold cadence, while the final-player-win hold and
+  in-place transformation keep the scroll and victory plaque settled. Match
+  score rules remain in `match_score_state.gd`.
 - `scripts/hud/scoreboard_renderer.gd`
   Owns the public scoreboard draw API and delegates visual bodies to
   focused scoreboard helpers. The scene drawer passes score/state snapshots
@@ -8343,17 +8345,26 @@ This section is intentionally long; use search to find the nearest owner.
   `battle_resources.gd` prewarms the selected portrait into `battle_textures`;
   the victory renderer performs no draw-time loads.
 - `scripts/hud/scoreboard_overlay_frame_renderer.gd`
-  Owns the full-screen score overlay frame chrome: metal frame bands,
-  bevel lines, drop shadow, corner bolts, and frame color helpers.
+  Owns the full-screen Hwangyeokjeon result-scroll texture, its shadow,
+  fallback paper treatment, and the scroll-only draw boundary.
 - `scripts/hud/scoreboard_overlay_header_renderer.gd`
   Owns the full-screen score overlay header: header panel chrome, player /
   boss logo orbs, glow halos, the PLAYER label, and the localized Stage 1
   boss name resolved from `stage1_boss_variant`. `stage_boss_variant` remains
   a separate compatibility key and is not used for Stage 1 identity.
 - `scripts/hud/scoreboard_overlay_score_panel_renderer.gd`
-  Owns the full-screen score overlay score panel: score-area split, LED
-  score placement, continuous score glow / pulse timing, and VS plate
-  drawing.
+  Owns the full-screen score overlay score panel: split ink fields, brush-atlas
+  score placement, scorer/winner hierarchy, and the in-place victory-margin
+  minus, mirage, fire/water deduction-number, and acquisition-copy layers.
+- Feedback14 J1 retired-path ledger:
+  `scripts/core/victory_margin_muhon_presentation_state.gd` plus its `.uid`,
+  `scripts/hud/victory_margin_muhon_presentation_renderer.gd` plus its `.uid`,
+  `tests/feedback13_v1_victory_margin_presentation_smoke.gd` plus its `.uid`,
+  `tools/feedback13_v1_victory_margin_visual_qa.gd` plus its `.uid`, and
+  `tools/run_feedback13_v1_victory_margin_vulkan_qa.ps1` are retired in favor
+  of the scoreboard-owned J1 production path and replacement seals. The V1
+  path owned no dedicated bitmap asset, so no bitmap is retired; shared Muhon
+  and scoreboard resources remain live.
 - `scripts/hud/scoreboard_top_mini_renderer.gd`
   Owns the top mini-scoreboard canvas entry point, geometry, sparkle
   timing normalization, deuce-mode selection, and delegation to normal /

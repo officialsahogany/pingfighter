@@ -187,3 +187,21 @@ func draw_overlay(
 		draw_context,
 		perf_logger
 	)
+
+
+func get_last_deduction_lod_trace() -> String:
+	if overlay_renderer != null and overlay_renderer.has_method("get_last_deduction_lod_trace"):
+		return str(overlay_renderer.get_last_deduction_lod_trace())
+	return "inactive"
+
+
+func get_last_deduction_lod_reason() -> String:
+	if overlay_renderer != null and overlay_renderer.has_method("get_last_deduction_lod_reason"):
+		return str(overlay_renderer.get_last_deduction_lod_reason())
+	return "none"
+
+
+func get_last_deduction_phase() -> String:
+	if overlay_renderer != null and overlay_renderer.has_method("get_last_deduction_phase"):
+		return str(overlay_renderer.get_last_deduction_phase())
+	return ""
