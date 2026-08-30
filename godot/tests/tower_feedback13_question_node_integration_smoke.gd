@@ -16,6 +16,9 @@ func _initialize() -> void:
 	_verify_production_input_sequence(fixture, bundle)
 	_verify_pool_distribution_and_lod_context(fixture, bundle)
 	fixture.end_contract(setup_token)
+	var cycle_registry: Object = bundle.get("registry", null)
+	if cycle_registry != null:
+		(cycle_registry.get("instances") as Dictionary).clear()
 	if _failures.is_empty():
 		print("tower_feedback13_q3_seal: production_question_arrival=1 production_controller_calls_gt0=1 typing_frame=1 click_skip=1 click_advance=1 dialogue_to_exchange=1 premature_exchange_red=1 unarmed_release_red=1 pool_seeds=128 question_bitmap=1 taiji_scene_bitmap=1 static_hud_lod=1 high_refresh_lod=1 drawer_capture_manifest=10 bitmap_removed_production_fallback=2 n2_regression_gate=1")
 		print("tower_feedback13_question_node_integration_smoke: ok")

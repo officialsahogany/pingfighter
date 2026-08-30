@@ -27,6 +27,8 @@ class DrawHarness:
 	extends Node2D
 
 	var fixture: Object = null
+	var ball_active := false
+	var ball_visual_type := ""
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, Vector2(VIEW_SIZE)), Color("08111f"), true)
@@ -257,17 +259,17 @@ func _verify_manifest_contract(status: Dictionary) -> bool:
 	var runtime_contract := runtime_value as Dictionary
 	var import_policy := import_value as Dictionary
 	return (
-		manifest.get("source_size", []) == [2364, 788]
+		manifest.get("source_size", []) == [2364.0, 788.0]
 		and str(manifest.get("sha256", "")) == EXPECTED_SHEET_SHA256
 		and int(alpha.get("threshold", -1)) == 4
-		and alpha.get("content_bbox", []) == [183, 129, 1996, 534]
+		and alpha.get("content_bbox", []) == [183.0, 129.0, 1996.0, 534.0]
 		and int(alpha.get("content_pixel_count", -1)) == 591808
 		and int(alpha.get("edge_alpha_pixels", -1)) == 0
 		and int(geometry.get("cols", 0)) == 1
 		and int(geometry.get("rows", 0)) == 1
 		and int(geometry.get("frames", 0)) == 1
-		and geometry.get("source_rect", []) == [0, 0, 2364, 788]
-		and geometry.get("alpha_content_bbox", []) == [183, 129, 1996, 534]
+		and geometry.get("source_rect", []) == [0.0, 0.0, 2364.0, 788.0]
+		and geometry.get("alpha_content_bbox", []) == [183.0, 129.0, 1996.0, 534.0]
 		and str(geometry.get("source_facing", "")) == "right"
 		and str(geometry.get("left_wave_transform", ""))
 		== "horizontal_mirror_about_front_anchor"

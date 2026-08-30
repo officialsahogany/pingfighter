@@ -131,6 +131,12 @@ env:
     res://tests/feedback12_r4_chosik_ready_glow_contract_smoke.gd
     res://tests/feedback12_r5_soul_slot_state_contract_smoke.gd
     res://tests/feedback12_r6_laurel_leaf_projection_smoke.gd
+    res://tests/feedback13_v1_victory_margin_presentation_smoke.gd
+    res://tests/feedback13_v2_alice_mirror_modular_fx_smoke.gd
+    res://tests/feedback13_v3_upgrade_modal_interaction_smoke.gd
+    res://tests/feedback13_v4_upgrade_success_flame_smoke.gd
+    res://tests/feedback13_v5_poungui_modular_skill_fx_smoke.gd
+    res://tests/feedback13_v6_yangui_wave_sheet_boundary_smoke.gd
     res://tests/tower_reward_pick_unique_upgrade_gate_smoke.gd
     res://tests/tower_reward_pick_upgrade_rework_smoke.gd
     res://tests/tower_victory_margin_muhon_reward_smoke.gd

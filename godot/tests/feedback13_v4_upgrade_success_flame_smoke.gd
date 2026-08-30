@@ -390,14 +390,14 @@ func _verify_flame_manifest(status: Dictionary) -> bool:
 		and not source.has("path")
 		and str(source.get("filename", ""))
 		== "v4_upgrade_success_flame_3piece_recandidate_a_alpha_clean.png"
-		and source.get("size", []) == [1975, 933]
+		and source.get("size", []) == [1975.0, 933.0]
 		and str(source.get("sha256", "")).to_upper() == EXPECTED_SOURCE_SHA256
-		and atlas.get("size", []) == [2400, 800]
+		and atlas.get("size", []) == [2400.0, 800.0]
 		and str(atlas.get("sha256", "")).to_upper() == EXPECTED_RUNTIME_SHA256
 		and int(atlas.get("cols", 0)) == 3
 		and int(atlas.get("rows", 0)) == 1
 		and int(atlas.get("frames", 0)) == 3
-		and atlas.get("cell_size", []) == [800, 800]
+		and atlas.get("cell_size", []) == [800.0, 800.0]
 		and atlas.get("frame_roles", []) == [
 			"lower_crescent",
 			"flame_crown",
@@ -405,26 +405,26 @@ func _verify_flame_manifest(status: Dictionary) -> bool:
 		]
 		and status.get("flame_piece_roles", []) == atlas.get("frame_roles", [])
 		and isolation.get("source_segments_half_open", []) == [
-			[0, 741],
-			[741, 1291],
-			[1291, 1975],
+			[0.0, 741.0],
+			[741.0, 1291.0],
+			[1291.0, 1975.0],
 		]
 		and isolation.get("source_crops", []) == [
-			[70, 185, 660, 611],
-			[751, 77, 531, 675],
-			[1300, 145, 608, 633],
+			[70.0, 185.0, 660.0, 611.0],
+			[751.0, 77.0, 531.0, 675.0],
+			[1300.0, 145.0, 608.0, 633.0],
 		]
 		and isolation.get("destination_rects", []) == [
-			[70, 94, 660, 611],
-			[934, 62, 531, 675],
-			[1696, 83, 608, 633],
+			[70.0, 94.0, 660.0, 611.0],
+			[934.0, 62.0, 531.0, 675.0],
+			[1696.0, 83.0, 608.0, 633.0],
 		]
 		and isolation.get("alpha_bboxes_in_cell", []) == [
-			[70, 94, 660, 611],
-			[134, 62, 531, 675],
-			[96, 83, 608, 633],
+			[70.0, 94.0, 660.0, 611.0],
+			[134.0, 62.0, 531.0, 675.0],
+			[96.0, 83.0, 608.0, 633.0],
 		]
-		and isolation.get("edge_alpha_pixels_per_cell", []) == [0, 0, 0]
+		and isolation.get("edge_alpha_pixels_per_cell", []) == [0.0, 0.0, 0.0]
 		and int(isolation.get("source_segments_overlap_pixels", -1)) == 0
 		and str(isolation.get("pixel_transfer", ""))
 		== "lossless_rgba_crop_and_copy_without_resampling"

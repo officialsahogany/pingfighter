@@ -398,7 +398,7 @@ func _verify_anchor_manifest(modal: Dictionary) -> bool:
 	if (
 		str(manifest.get("placement", "")) != "uniform_aspect_fit"
 		or not (source_size_value is Array)
-		or (source_size_value as Array) != [1536, 1024]
+		or (source_size_value as Array) != [1536.0, 1024.0]
 		or str(draw_policy.get("bitmap_chrome", "")) != "single_source"
 		or str(draw_policy.get("procedural_shells", ""))
 		!= "resource_load_fallback_only"

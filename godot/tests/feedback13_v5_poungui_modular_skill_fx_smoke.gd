@@ -265,9 +265,9 @@ func _verify_identity_manifest(status: Dictionary) -> bool:
 		and int(atlas.get("rows", 0)) == 1
 		and int(atlas.get("frames", 0)) == 4
 		and atlas_size_value is Array
-		and (atlas_size_value as Array) == [2048, 512]
+		and (atlas_size_value as Array) == [2048.0, 512.0]
 		and cell_size_value is Array
-		and (cell_size_value as Array) == [512, 512]
+		and (cell_size_value as Array) == [512.0, 512.0]
 		and frame_roles_value is Array
 		and (frame_roles_value as Array) == [
 			"cotton_throw",
@@ -278,7 +278,7 @@ func _verify_identity_manifest(status: Dictionary) -> bool:
 		and status.get("identity_frame_roles", []) == frame_roles_value
 		and int(isolation.get("source_segments_overlap_pixels", -1)) == 0
 		and edge_alpha_value is Array
-		and (edge_alpha_value as Array) == [0, 0, 0, 0]
+		and (edge_alpha_value as Array) == [0.0, 0.0, 0.0, 0.0]
 		and str(runtime.get("prewarm_owner", "")).contains("stage3_teddy_skill_fx_host.gd")
 		and not str(runtime.get("blend", "")).is_empty()
 		and not str(runtime.get("fallback_source", "")).is_empty()

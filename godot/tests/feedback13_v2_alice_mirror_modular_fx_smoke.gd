@@ -86,6 +86,7 @@ func _run() -> void:
 		var judgment_before: Dictionary = fixture.get_judgment_snapshot()
 		canvas.queue_redraw()
 		await process_frame
+		canvas.queue_redraw()
 		await process_frame
 		status = fixture.get_fx_status()
 		_expect(bool(status.get("active", false)), "production BattleSceneDrawer route must activate the modular host")
@@ -202,7 +203,7 @@ func _verify_identity_manifest(status: Dictionary) -> bool:
 		and int(atlas.get("rows", 0)) == 1
 		and int(atlas.get("frames", 0)) == 3
 		and cell_size_value is Array
-		and (cell_size_value as Array) == [724, 724]
+		and (cell_size_value as Array) == [724.0, 724.0]
 		and frame_roles_value is Array
 		and (frame_roles_value as Array) == ["wave", "shard", "crack"]
 		and status.get("identity_frame_roles", []) == frame_roles_value
