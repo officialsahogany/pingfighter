@@ -202,6 +202,18 @@ func get_serve_attempt_count() -> int:
 	return _serve_attempt_count
 
 
+func suppress_primary_pointer_until_release() -> bool:
+	if not _active or _fixture_mode:
+		return false
+	if (
+		_input_reader == null
+		or not _input_reader.has_method("suppress_primary_pointer_until_release")
+	):
+		return false
+	_input_reader.suppress_primary_pointer_until_release()
+	return true
+
+
 func get_wind_model() -> Dictionary:
 	return _wind_model.duplicate(true)
 

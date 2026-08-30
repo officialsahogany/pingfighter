@@ -144,6 +144,14 @@ func is_lingpet_guardian_enhance_cutin_active(module_getter: Callable) -> bool:
 	)
 
 
+func is_lingpet_companion_click_reaction_active(module_getter: Callable) -> bool:
+	return _module_bool(
+		module_getter,
+		"lingpet_egg_runtime",
+		"is_companion_click_reaction_active"
+	)
+
+
 func is_tower_ascent_flow_active(module_getter: Callable) -> bool:
 	return (
 		TowerAscentFeatureFlags.is_vertical_slice_enabled()

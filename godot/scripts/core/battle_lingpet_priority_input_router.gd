@@ -40,6 +40,13 @@ func handle_input(
 	if _call_modal_gate_bool(module_getter, "is_lingpet_guardian_enhance_cutin_active"):
 		_handle_guardian_enhance_cutin_input(event, owner, registry, module_getter)
 		return true
+	if _call_modal_gate_bool(module_getter, "is_lingpet_companion_click_reaction_active"):
+		return _handle_companion_click_reaction_input(
+			event,
+			owner,
+			registry,
+			module_getter
+		)
 	return false
 
 
@@ -90,6 +97,36 @@ func _handle_guardian_enhance_cutin_input(
 		runtime.cancel_guardian_enhance_cutin(registry)
 		_queue_redraw(owner)
 		_mark_handled(owner)
+
+
+func _handle_companion_click_reaction_input(
+	event: InputEvent,
+	owner: Object,
+	registry: Object,
+	module_getter: Callable
+) -> bool:
+	var should_skip := false
+	if event is InputEventMouseButton:
+		var mouse_event := event as InputEventMouseButton
+		should_skip = mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT
+	elif event is InputEventKey:
+		var key_event := event as InputEventKey
+		should_skip = (
+			key_event.pressed
+			and not key_event.echo
+			and (
+				key_event.keycode == KEY_ESCAPE
+				or key_event.physical_keycode == KEY_ESCAPE
+			)
+		)
+	if not should_skip:
+		return false
+	var runtime := _get_module(module_getter, "lingpet_egg_runtime")
+	if runtime != null and runtime.has_method("skip_companion_click_reaction"):
+		runtime.skip_companion_click_reaction(registry)
+	_queue_redraw(owner)
+	_mark_handled(owner)
+	return true
 
 
 func _handle_acquire_cutin_input(

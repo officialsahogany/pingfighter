@@ -40,9 +40,18 @@ func handle_companion_input(
 ) -> bool:
 	if _handle_guardian_toggle(event, owner, registry, module_getter):
 		return true
-	if _handle_companion_click(event, owner, registry, module_getter):
+	if handle_companion_click_input(event, owner, registry, module_getter):
 		return true
 	return false
+
+
+func handle_companion_click_input(
+	event: InputEvent,
+	owner: Object,
+	registry: Object,
+	module_getter: Callable
+) -> bool:
+	return _handle_companion_click(event, owner, registry, module_getter)
 
 
 func _handle_guardian_toggle(

@@ -101,8 +101,16 @@ func draw(
 			border_color = Color(80.0 / 255.0, 80.0 / 255.0, 80.0 / 255.0, 180.0 / 255.0)
 		socket_renderer.draw_socket(canvas, slot_pos, icon_radius, socket_overlap, bg_color, border_color)
 
-		if is_active and not is_on_cooldown and not static_hud_lod:
-			socket_renderer.draw_ready_glow(canvas, slot_pos, icon_radius + socket_overlap * scale_factor, t, float(i) * 0.6, skill_color)
+		if is_active and not is_on_cooldown:
+			socket_renderer.draw_ready_glow(
+				canvas,
+				slot_pos,
+				icon_radius + socket_overlap * scale_factor,
+				t,
+				float(i) * 0.6,
+				skill_color,
+				static_hud_lod
+			)
 
 		var icon_texture: Texture2D = _resolve_skill_icon_texture(skill_name, skill_icons)
 		var icon_size: float = icon_radius * 2.0 + 2.0 * scale_factor

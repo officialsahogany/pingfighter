@@ -55,6 +55,8 @@ try {
         $exitCode -ne 0 `
         -or $seriousErrors.Count -gt 0 `
         -or -not $outputText.Contains("feedback12_r4_chosik_ready_glow_visual_qa: captures=2") `
+        -or -not $outputText.Contains("feedback12_r4_chosik_ready_glow_visual_qa: production_path=stage1_pillar_scene_drawer") `
+        -or -not $outputText.Contains("feedback12_r4_chosik_ready_glow_visual_qa: high_refresh_static_lod=1") `
         -or -not $outputText.Contains("feedback12_r4_chosik_ready_glow_visual_qa: ok") `
         -or -not (Test-Path -LiteralPath $readyCapture -PathType Leaf) `
         -or -not (Test-Path -LiteralPath $unavailableCapture -PathType Leaf)

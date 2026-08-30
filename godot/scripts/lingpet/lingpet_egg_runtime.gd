@@ -3694,6 +3694,15 @@ func is_companion_click_reaction_active() -> bool:
 	return _companion_click_reaction_state.is_active()
 
 
+func skip_companion_click_reaction(_registry: Object = null) -> bool:
+	if not _companion_click_reaction_state.is_active():
+		return false
+	# A skip owns the whole presentation, not merely its current animation frame.
+	# Resetting the state makes the very next click eligible for ordinary input.
+	_companion_click_reaction_state.reset()
+	return true
+
+
 func refill_guardian_duration_for_stage_transition() -> bool:
 	return bool(_guardian_duration_lifecycle.refill_for_stage_transition())
 

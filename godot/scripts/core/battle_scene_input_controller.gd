@@ -205,6 +205,14 @@ func _handle_tower_ascent_flow_input(
 	# only input-driven overlays here; timer-only welcome overlays must keep the
 	# Tower flow's ordinary input ownership.
 	var modal_gate := _get_module(module_getter, "battle_scene_modal_gate_controller")
+	var companion_click_reaction_active := (
+		modal_gate != null
+		and modal_gate.has_method("is_lingpet_companion_click_reaction_active")
+		and bool(modal_gate.call(
+			"is_lingpet_companion_click_reaction_active",
+			module_getter
+		))
+	)
 	var priority_overlay_active := (
 		modal_gate != null
 		and (
@@ -239,6 +247,7 @@ func _handle_tower_ascent_flow_input(
 					module_getter
 				))
 			)
+			or companion_click_reaction_active
 		)
 	)
 	if priority_overlay_active:
@@ -252,7 +261,20 @@ func _handle_tower_ascent_flow_input(
 				module_getter,
 				context
 			)):
+				if companion_click_reaction_active:
+					_suppress_tower_route_pointer_if_left_press(event, flow_owner)
 				return true
+	# The Tower map owns ordinary clicks, but a click that actually hits the
+	# field companion starts its reaction exclusively. Resolve that hit before
+	# the Tower flow can select a node or launch its route ball.
+	if _lingpet_input_router.handle_companion_click_input(
+		event,
+		owner,
+		registry,
+		module_getter
+	):
+		_suppress_tower_route_pointer_if_left_press(event, flow_owner)
+		return true
 	if flow_owner.has_method("handle_input"):
 		var phase_name := (
 			str(flow_owner.get_phase_name())
@@ -272,6 +294,19 @@ func _handle_tower_ascent_flow_input(
 	_queue_redraw(owner)
 	_mark_handled(owner)
 	return true
+
+
+func _suppress_tower_route_pointer_if_left_press(
+	event: InputEvent,
+	flow_owner: Object
+) -> void:
+	if not (event is InputEventMouseButton):
+		return
+	var mouse_event := event as InputEventMouseButton
+	if not mouse_event.pressed or mouse_event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if flow_owner.has_method("suppress_route_primary_pointer_until_release"):
+		flow_owner.suppress_route_primary_pointer_until_release()
 
 
 func _handle_victory_loot_input(

@@ -7,8 +7,14 @@ const BattleLingpetPriorityInputRouter := preload(
 const BattleSceneInputController := preload(
 	"res://scripts/core/battle_scene_input_controller.gd"
 )
+const BattleSceneModalGateController := preload(
+	"res://scripts/core/battle_scene_modal_gate_controller.gd"
+)
 const BattleSceneOverlayInputController := preload(
 	"res://scripts/core/battle_scene_overlay_input_controller.gd"
+)
+const TowerAscentRouteServeRuntime := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_serve_runtime.gd"
 )
 
 const PRE_DECOMPOSITION_OWNER_COMMIT := "55ca58260"
@@ -36,6 +42,7 @@ class FakeModalGate:
 	var guardian_spring_confirmation_active := false
 	var overflow_active := false
 	var guardian_enhance_active := false
+	var companion_click_reaction_active := false
 	var grip_active := false
 	var tutorial_active := false
 	var character_debug_open := false
@@ -63,6 +70,9 @@ class FakeModalGate:
 
 	func is_lingpet_guardian_enhance_cutin_active(_module_getter: Callable) -> bool:
 		return guardian_enhance_active
+
+	func is_lingpet_companion_click_reaction_active(_module_getter: Callable) -> bool:
+		return companion_click_reaction_active
 
 	func is_grip_style_selection_active(_module_getter: Callable) -> bool:
 		return grip_active
@@ -151,12 +161,36 @@ class FakeLingpetRuntime:
 	extends RefCounted
 
 	var guardian_enhance_cancel_count := 0
+	var companion_click_reaction_active := false
+	var companion_click_reaction_skip_count := 0
+	var companion_click_begin_count := 0
+	var companion_click_accept := false
+	var companion_click_positions: Array[Vector2] = []
 
 	func is_acquire_cutin_awaiting_dismiss() -> bool:
 		return false
 
 	func cancel_guardian_enhance_cutin(_registry: Object = null) -> bool:
 		guardian_enhance_cancel_count += 1
+		return true
+
+	func is_companion_click_reaction_active() -> bool:
+		return companion_click_reaction_active
+
+	func skip_companion_click_reaction(_registry: Object = null) -> bool:
+		companion_click_reaction_skip_count += 1
+		companion_click_reaction_active = false
+		return true
+
+	func try_begin_companion_click_reaction(
+		playfield_pos: Vector2,
+		_registry: Object = null
+	) -> bool:
+		companion_click_begin_count += 1
+		companion_click_positions.append(playfield_pos)
+		if not companion_click_accept:
+			return false
+		companion_click_reaction_active = true
 		return true
 
 
@@ -200,6 +234,7 @@ class FakeTowerFlowOwner:
 	var handle_count := 0
 	var node_select_count := 0
 	var ball_launch_count := 0
+	var route_pointer_suppress_count := 0
 	var confirmation_handle_count := 0
 	var confirmation_active := false
 
@@ -213,6 +248,10 @@ class FakeTowerFlowOwner:
 			if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
 				node_select_count += 1
 				ball_launch_count += 1
+
+	func suppress_route_primary_pointer_until_release() -> bool:
+		route_pointer_suppress_count += 1
+		return true
 
 	func has_pending_guardian_spring_confirmation() -> bool:
 		return confirmation_active
@@ -274,6 +313,205 @@ class FakeRegistry:
 		return null
 
 
+class RouteOwner:
+	extends Node
+
+	var selected_character_type := "smasher"
+	var player_pos := Vector2(250.0, 700.0)
+	var player_speed := 0.0
+	var player_paddle_width := 155.0
+	var player_paddle_height := 50.0
+	var gameplay_frame_counter := 0
+	var ball_pos := Vector2(380.0, 665.0)
+	var ball_vel := Vector2.ZERO
+	var ball_active := false
+	var ball_size := 28.6
+	var redraw_count := 0
+
+	func get_viewport_rect() -> Rect2:
+		return Rect2(Vector2.ZERO, Vector2(1280.0, 720.0))
+
+	func request_battle_redraw() -> void:
+		redraw_count += 1
+
+
+class RouteRoundState:
+	extends RefCounted
+
+	var waiting := true
+
+	func is_waiting_for_serve() -> bool:
+		return waiting
+
+	func set_player_serves(_value: bool) -> void:
+		pass
+
+	func reset_round_wait() -> void:
+		waiting = true
+
+
+class RouteBallDriver:
+	extends RefCounted
+
+	var round_state: RouteRoundState
+	var reset_count := 0
+	var serve_count := 0
+
+	func _init(state: RouteRoundState) -> void:
+		round_state = state
+
+	func reset_ball(owner: Object, _registry: Object) -> void:
+		reset_count += 1
+		owner.ball_active = false
+		owner.ball_vel = Vector2.ZERO
+
+	func serve_ball(owner: Object, _registry: Object) -> void:
+		serve_count += 1
+		round_state.waiting = false
+		owner.ball_active = true
+		owner.ball_vel = Vector2(0.0, -8.7)
+
+
+class RouteInputReader:
+	extends RefCounted
+
+	var snapshot := {
+		"left_pressed": false,
+		"right_pressed": false,
+		"direction": 0.0,
+		"mouse_left_pressed": false,
+		"mouse_left_just_pressed": false,
+	}
+	var _suppress_primary_pointer_until_release := false
+	var _cached_snapshot: Dictionary = {}
+	var _cache_valid := false
+
+	func get_snapshot() -> Dictionary:
+		if _cache_valid:
+			return _cached_snapshot.duplicate(true)
+		var raw_pressed := bool(snapshot.get("mouse_left_pressed", false))
+		if _suppress_primary_pointer_until_release and not raw_pressed:
+			_suppress_primary_pointer_until_release = false
+		_cached_snapshot = snapshot.duplicate(true)
+		if _suppress_primary_pointer_until_release:
+			_cached_snapshot["mouse_left_pressed"] = false
+			_cached_snapshot["mouse_left_just_pressed"] = false
+		_cache_valid = true
+		return _cached_snapshot.duplicate(true)
+
+	func suppress_primary_pointer_until_release() -> void:
+		_suppress_primary_pointer_until_release = true
+		_cache_valid = false
+
+	func advance_frame() -> void:
+		_cache_valid = false
+
+
+class RouteMotionStepper:
+	extends RefCounted
+
+	func step(
+		ball_pos: Vector2,
+		_movement: Vector2,
+		ball_vel: Vector2,
+		_context: Dictionary
+	) -> Dictionary:
+		return {"ball_pos": ball_pos, "ball_vel": ball_vel}
+
+
+class RoutePaddleBounceState:
+	extends RefCounted
+
+	func get_initial_speed(ball_velocity: Vector2) -> float:
+		return ball_velocity.length()
+
+	func resolve_velocity(
+		ball_velocity: Vector2,
+		_hit_pos: float,
+		_is_player: bool,
+		_incoming_dx: float,
+		_outgoing_direction: float,
+		_speed: float,
+		_angle_rad: float,
+		_drive_activated: bool,
+		_accel_scale: float,
+		_vertical_bounce_count: int,
+		_ball_physics: Object,
+		_drive_bounce_state: Object,
+		_current_drive_speed_increase: float,
+		_current_spin_strength: float,
+		_min_ball_speed: float,
+		_max_ball_speed: float
+	) -> Dictionary:
+		return {"ball_vel": ball_velocity}
+
+
+class RouteMovementState:
+	extends RefCounted
+
+	func update_horizontal(
+		_delta: float,
+		player_pos: Vector2,
+		player_speed: float,
+		_direction: float,
+		_play_left: float,
+		_play_right: float,
+		_paddle_width: float,
+		_config: Dictionary = {}
+	) -> Dictionary:
+		return {"player_pos": player_pos, "player_speed": player_speed}
+
+
+class RoutePlayerControlContext:
+	extends RefCounted
+
+	func build_player_control_config(_character_type: String = "smasher") -> Dictionary:
+		return {}
+
+
+class RoutePlayerControlConfigBuilder:
+	extends RefCounted
+
+	func build_config(
+		_owner: Object,
+		_registry: Object,
+		_character_type: String,
+		_context: Object
+	) -> Dictionary:
+		return {
+			"play_left": 0.0,
+			"play_right": 760.0,
+			"paddle_width": 155.0,
+		}
+
+
+class RouteFlowOwner:
+	extends RefCounted
+
+	var route_runtime: Object
+	var targets: Array[Dictionary] = []
+	var handle_count := 0
+
+	func _init(runtime: Object) -> void:
+		route_runtime = runtime
+
+	func is_active() -> bool:
+		return true
+
+	func get_phase_name() -> String:
+		return "ROUTE_AIM"
+
+	func handle_input(_event: InputEvent) -> bool:
+		handle_count += 1
+		return true
+
+	func suppress_route_primary_pointer_until_release() -> bool:
+		return bool(route_runtime.suppress_primary_pointer_until_release())
+
+	func update_selective(delta: float, _owner: Object = null) -> void:
+		route_runtime.update(delta, targets)
+
+
 func _init() -> void:
 	_verify_production_wiring_and_canonical_order()
 	_verify_pause_beats_character_info()
@@ -284,6 +522,8 @@ func _init() -> void:
 	_verify_pre_overflow_insertion_swallow_contract()
 	_verify_guardian_spring_priority_routes()
 	_verify_guardian_enhance_cutin_blocks_tower_flow()
+	_verify_companion_click_reaction_excludes_tower_flow()
+	_verify_companion_click_suppresses_live_route_poll()
 	call_deferred("_finish")
 
 
@@ -304,11 +544,32 @@ func _verify_production_wiring_and_canonical_order() -> void:
 	var scene_input_source := FileAccess.get_file_as_string(
 		"res://scripts/core/battle_scene_input_controller.gd"
 	)
+	var modal_gate_source := FileAccess.get_file_as_string(
+		"res://scripts/core/battle_scene_modal_gate_controller.gd"
+	)
 	var overlay_source := FileAccess.get_file_as_string(
 		"res://scripts/core/battle_scene_overlay_input_controller.gd"
 	)
 	var lingpet_source := FileAccess.get_file_as_string(
 		"res://scripts/core/battle_lingpet_priority_input_router.gd"
+	)
+	var lingpet_interaction_source := FileAccess.get_file_as_string(
+		"res://scripts/core/battle_lingpet_interaction_input_router.gd"
+	)
+	var lingpet_runtime_source := FileAccess.get_file_as_string(
+		"res://scripts/lingpet/lingpet_egg_runtime.gd"
+	)
+	var tower_flow_source := FileAccess.get_file_as_string(
+		"res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd"
+	)
+	var tower_route_source := FileAccess.get_file_as_string(
+		"res://scripts/tower_ascent/tower_ascent_route_serve_runtime.gd"
+	)
+	var smasher_input_source := FileAccess.get_file_as_string(
+		"res://scripts/characters/smasher_input_reader.gd"
+	)
+	var blacksmith_input_source := FileAccess.get_file_as_string(
+		"res://scripts/characters/blacksmith_input_reader.gd"
 	)
 	var guardian_spring_router_source := FileAccess.get_file_as_string(
 		"res://scripts/core/guardian_spring_chosik_swap_input_router.gd"
@@ -350,8 +611,9 @@ func _verify_production_wiring_and_canonical_order() -> void:
 			"_handle_pre_overflow_modal_input(",
 			"is_lingpet_overflow_choice_active",
 			"is_lingpet_guardian_enhance_cutin_active",
+			"is_lingpet_companion_click_reaction_active",
 		],
-		"Lingpet route must keep acquisition, the X1 seam, overflow, and enhancement order"
+		"Lingpet route must keep acquisition, the X1 seam, overflow, enhancement, and field reaction order"
 	)
 	_expect_tokens_in_order(
 		guided_source,
@@ -381,6 +643,45 @@ func _verify_production_wiring_and_canonical_order() -> void:
 	_expect(
 		scene_input_source.contains("is_guardian_spring_chosik_swap_active"),
 		"Tower flow whitelist must delegate active Spring swap input to the overlay facade"
+	)
+	_expect(
+		modal_gate_source.contains("func is_lingpet_companion_click_reaction_active(")
+		and modal_gate_source.contains("\"is_companion_click_reaction_active\""),
+		"modal gate must expose the live lingpet companion click-reaction state"
+	)
+	_expect(
+		scene_input_source.contains("is_lingpet_companion_click_reaction_active"),
+		"Tower flow whitelist must delegate active companion reaction skip input"
+	)
+	_expect(
+		scene_input_source.find("_lingpet_input_router.handle_companion_click_input(")
+		< scene_input_source.find("flow_owner.handle_input(routed_event)"),
+		"Tower flow must resolve a companion hit before selecting a node or launching the route ball"
+	)
+	_expect(
+		lingpet_interaction_source.contains("func handle_companion_click_input("),
+		"lingpet interaction router must expose the narrow Tower hit-test seam"
+	)
+	var skip_method_start := lingpet_runtime_source.find(
+		"func skip_companion_click_reaction("
+	)
+	var skip_method_end := lingpet_runtime_source.find("\nfunc ", skip_method_start + 1)
+	var skip_method_body := (
+		lingpet_runtime_source.substr(skip_method_start, skip_method_end - skip_method_start)
+		if skip_method_start >= 0 and skip_method_end > skip_method_start
+		else ""
+	)
+	_expect(
+		skip_method_body.contains("_companion_click_reaction_state.reset()"),
+		"reaction skip must completely reset playback so the next click has no dead frame"
+	)
+	_expect(
+		scene_input_source.contains("suppress_route_primary_pointer_until_release")
+		and tower_flow_source.contains("func suppress_route_primary_pointer_until_release(")
+		and tower_route_source.contains("func suppress_primary_pointer_until_release(")
+		and smasher_input_source.contains("func suppress_primary_pointer_until_release(")
+		and blacksmith_input_source.contains("func suppress_primary_pointer_until_release("),
+		"accepted companion clicks must reach the live ROUTE_AIM raw-pointer suppression owner"
 	)
 	_expect(
 		scene_input_source.contains("is_guardian_spring_confirmation_active")
@@ -679,6 +980,217 @@ func _verify_guardian_enhance_cutin_blocks_tower_flow() -> void:
 		and escape_flow_owner.ball_launch_count == 0,
 		"active Guardian enhancement Escape must not select a node or launch a route ball"
 	)
+
+
+func _verify_companion_click_reaction_excludes_tower_flow() -> void:
+	var registry := _base_registry()
+	var modal_gate := BattleSceneModalGateController.new()
+	var flow_owner := FakeTowerFlowOwner.new()
+	var lingpet_runtime := FakeLingpetRuntime.new()
+	var input_controller := BattleSceneInputController.new()
+	var owner := FakeOwner.new()
+	registry.instances["battle_scene_modal_gate_controller"] = modal_gate
+	registry.instances["tower_ascent_flow_owner"] = flow_owner
+	registry.instances["lingpet_egg_runtime"] = lingpet_runtime
+	registry.instances["battle_scene_overlay_input_controller"] = (
+		BattleSceneOverlayInputController.new()
+	)
+
+	# Each event enters with the live reaction active. The real modal wrapper and
+	# production input facade must route every skip click away from the Tower.
+	for click_index in range(3):
+		lingpet_runtime.companion_click_reaction_active = true
+		input_controller.handle_unhandled_input(
+			_left_mouse_press(Vector2(620.0 + float(click_index), 350.0)),
+			owner,
+			registry,
+			Callable(registry, "get_instance"),
+			{}
+		)
+	_expect(
+		lingpet_runtime.companion_click_reaction_skip_count == 3,
+		"three active-reaction clicks must each enter the reaction skip owner"
+	)
+	_expect(
+		flow_owner.handle_count == 0,
+		"active-reaction clicks must never touch the Tower flow"
+	)
+	_expect(
+		flow_owner.node_select_count == 0 and flow_owner.ball_launch_count == 0,
+		"active-reaction clicks must select zero nodes and launch zero route balls"
+	)
+	_expect(
+		lingpet_runtime.companion_click_begin_count == 0,
+		"active-reaction skip clicks must not re-enter the start hit test"
+	)
+	_expect(
+		flow_owner.route_pointer_suppress_count == 3,
+		"each active-reaction left click must suppress the matching raw Tower edge"
+	)
+
+	# A guardian hit starts exactly once and returns before the backing Tower
+	# event can consume the same click.
+	lingpet_runtime.companion_click_accept = true
+	input_controller.handle_unhandled_input(
+		_left_mouse_press(Vector2(640.0, 360.0)),
+		owner,
+		registry,
+		Callable(registry, "get_instance"),
+		{}
+	)
+	_expect(
+		lingpet_runtime.companion_click_begin_count == 1,
+		"the starting guardian hit must be tested and accepted exactly once"
+	)
+	_expect(
+		lingpet_runtime.companion_click_reaction_skip_count == 3,
+		"the starting click must not double-consume through the active-reaction skip route"
+	)
+	_expect(
+		flow_owner.handle_count == 0
+		and flow_owner.node_select_count == 0
+		and flow_owner.ball_launch_count == 0,
+		"the starting guardian hit must be exclusive from Tower node and ball input"
+	)
+	_expect(
+		flow_owner.route_pointer_suppress_count == 4,
+		"the starting guardian hit must suppress exactly one raw Tower pointer edge"
+	)
+
+	# Once playback has ended, the first non-guardian click resumes normal Tower
+	# selection/launch ownership without a dead click.
+	lingpet_runtime.companion_click_reaction_active = false
+	lingpet_runtime.companion_click_accept = false
+	input_controller.handle_unhandled_input(
+		_left_mouse_press(Vector2(640.0, 360.0)),
+		owner,
+		registry,
+		Callable(registry, "get_instance"),
+		{}
+	)
+	_expect(flow_owner.handle_count == 1, "the first post-reaction click must reach the Tower flow")
+	_expect(flow_owner.node_select_count == 1, "the first post-reaction click must select a Tower node")
+	_expect(flow_owner.ball_launch_count == 1, "the first post-reaction click must launch the route ball")
+
+	# Escape has the same active-reaction skip/consume contract and must not add
+	# a Tower dispatch after the successful post-reaction control leg.
+	lingpet_runtime.companion_click_reaction_active = true
+	input_controller.handle_unhandled_input(
+		_key_press(KEY_ESCAPE),
+		owner,
+		registry,
+		Callable(registry, "get_instance"),
+		{}
+	)
+	_expect(
+		lingpet_runtime.companion_click_reaction_skip_count == 4,
+		"active-reaction Escape must enter the same reaction skip owner"
+	)
+	_expect(
+		flow_owner.handle_count == 1
+		and flow_owner.node_select_count == 1
+		and flow_owner.ball_launch_count == 1,
+		"active-reaction Escape must leave the Tower flow untouched"
+	)
+	_expect(
+		flow_owner.route_pointer_suppress_count == 4,
+		"Escape must not create a synthetic primary-pointer suppression"
+	)
+
+
+func _verify_companion_click_suppresses_live_route_poll() -> void:
+	var owner := RouteOwner.new()
+	var registry := FakeRegistry.new()
+	var round_state := RouteRoundState.new()
+	var ball_driver := RouteBallDriver.new(round_state)
+	var input_reader := RouteInputReader.new()
+	var lingpet_runtime := FakeLingpetRuntime.new()
+	var route_runtime := TowerAscentRouteServeRuntime.new()
+	var flow_owner := RouteFlowOwner.new(route_runtime)
+	registry.instances = {
+		"round_flow_state": round_state,
+		"battle_scene_ball_update_driver": ball_driver,
+		"ball_motion_stepper": RouteMotionStepper.new(),
+		"paddle_bounce_state": RoutePaddleBounceState.new(),
+		"ball_physics": RefCounted.new(),
+		"smasher_input_reader": input_reader,
+		"player_movement_state": RouteMovementState.new(),
+		"battle_update_context": RoutePlayerControlContext.new(),
+		"battle_scene_player_control_config_builder": RoutePlayerControlConfigBuilder.new(),
+		"battle_scene_modal_gate_controller": BattleSceneModalGateController.new(),
+		"battle_scene_overlay_input_controller": BattleSceneOverlayInputController.new(),
+		"lingpet_egg_runtime": lingpet_runtime,
+		"tower_ascent_flow_owner": flow_owner,
+	}
+	var begin_result: Dictionary = route_runtime.begin(owner, registry)
+	_expect(
+		bool(begin_result.get("accepted", false)),
+		"live route suppression fixture must acquire the production serve dependencies"
+	)
+	# Consume the entry arm before publishing a real held-pointer edge.
+	flow_owner.update_selective(1.0, owner)
+
+	# Pre-sample false in this simulated physics frame. The accepted click must
+	# invalidate that cache before the route runtime reads the held raw pointer.
+	input_reader.advance_frame()
+	input_reader.get_snapshot()
+	input_reader.snapshot["mouse_left_pressed"] = true
+	input_reader.snapshot["mouse_left_just_pressed"] = true
+	lingpet_runtime.companion_click_accept = true
+	BattleSceneInputController.new().handle_unhandled_input(
+		_left_mouse_press(Vector2(640.0, 360.0)),
+		owner,
+		registry,
+		Callable(registry, "get_instance"),
+		{}
+	)
+	# ROUTE_AIM polls on the following physics tick, after the event has already
+	# been marked handled. The until-release latch must survive that frame edge.
+	input_reader.advance_frame()
+	flow_owner.update_selective(1.0 / 60.0, owner)
+	_expect(
+		lingpet_runtime.companion_click_begin_count == 1,
+		"production controller must accept the route-time guardian hit exactly once"
+	)
+	_expect(
+		ball_driver.serve_count == 0
+		and route_runtime.get_serve_attempt_count() == 0
+		and not owner.ball_active,
+		"accepted guardian click must leave the actual route update at zero serves"
+	)
+
+	# A held pointer remains suppressed; release clears the latch, and the very
+	# next rejected guardian click must launch through the production route poll.
+	flow_owner.update_selective(1.0 / 60.0, owner)
+	_expect(
+		ball_driver.serve_count == 0,
+		"held accepted pointer must remain suppressed until release"
+	)
+	input_reader.snapshot["mouse_left_pressed"] = false
+	input_reader.snapshot["mouse_left_just_pressed"] = false
+	input_reader.advance_frame()
+	flow_owner.update_selective(1.0 / 60.0, owner)
+	lingpet_runtime.companion_click_reaction_active = false
+	lingpet_runtime.companion_click_accept = false
+	input_reader.snapshot["mouse_left_pressed"] = true
+	input_reader.snapshot["mouse_left_just_pressed"] = true
+	input_reader.advance_frame()
+	BattleSceneInputController.new().handle_unhandled_input(
+		_left_mouse_press(Vector2(640.0, 360.0)),
+		owner,
+		registry,
+		Callable(registry, "get_instance"),
+		{}
+	)
+	flow_owner.update_selective(1.0 / 60.0, owner)
+	_expect(
+		ball_driver.serve_count == 1
+		and route_runtime.get_serve_attempt_count() == 1
+		and owner.ball_active,
+		"first post-release click must launch through the actual route update"
+	)
+	route_runtime.cancel()
+	owner.free()
 
 
 func _base_registry() -> FakeRegistry:

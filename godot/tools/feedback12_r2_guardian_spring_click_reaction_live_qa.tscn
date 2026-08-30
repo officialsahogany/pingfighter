@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/feedback12_r2_guardian_spring_click_reaction_live_qa.gd" id="1_r2qa"]
+
+[node name="Feedback12R2GuardianSpringClickReactionLiveQA" type="Node"]
+script = ExtResource("1_r2qa")

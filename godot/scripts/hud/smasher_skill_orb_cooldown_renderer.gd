@@ -5,6 +5,18 @@ const COOLDOWN_RING_SEGMENTS := 14
 const COOLDOWN_RING_SEGMENTS_STATIC_LOD := 14
 const FILLED_RECOVERY_SEGMENTS := 18
 const FILLED_RECOVERY_HALO_LAYERS := 3
+const FILLED_RECOVERY_STATIC_LOD_HALO_LAYERS := 1
+const FILLED_RECOVERY_BASE_DRAW_CALL_COUNT := 3
+const FILLED_RECOVERY_HALO_DRAW_CALL_CAP := FILLED_RECOVERY_HALO_LAYERS + 2
+const FILLED_RECOVERY_STATIC_LOD_HALO_DRAW_CALL_CAP := (
+	FILLED_RECOVERY_STATIC_LOD_HALO_LAYERS + 1
+)
+const FILLED_RECOVERY_DRAW_CALL_CAP := (
+	FILLED_RECOVERY_BASE_DRAW_CALL_COUNT + FILLED_RECOVERY_HALO_DRAW_CALL_CAP
+)
+const FILLED_RECOVERY_STATIC_LOD_DRAW_CALL_CAP := (
+	FILLED_RECOVERY_BASE_DRAW_CALL_COUNT + FILLED_RECOVERY_STATIC_LOD_HALO_DRAW_CALL_CAP
+)
 
 
 func draw(
@@ -97,32 +109,75 @@ func draw_filled_recovery(
 		inner_fill,
 		Color(skill_color.r * 0.24, skill_color.g * 0.34, skill_color.b * 0.42, 0.20)
 	)
-	if static_hud_lod:
-		return
-	var pulse := 0.5 + 0.5 * sin(time_seconds * 4.6 + phase_offset)
+	_draw_filled_recovery_halo(
+		canvas,
+		center,
+		radius,
+		end_angle,
+		time_seconds,
+		phase_offset,
+		skill_color,
+		static_hud_lod
+	)
+
+
+func _draw_filled_recovery_halo(
+	canvas: CanvasItem,
+	center: Vector2,
+	radius: float,
+	end_angle: float,
+	time_seconds: float,
+	phase_offset: float,
+	skill_color: Color,
+	static_hud_lod: bool
+) -> void:
+	var render_time: float = 0.0 if static_hud_lod else time_seconds
+	var pulse := 0.5 if static_hud_lod else 0.5 + 0.5 * sin(render_time * 4.6 + phase_offset)
 	var light_angle := end_angle - 0.08
 	var light_center := center + Vector2.from_angle(light_angle) * radius * 0.62
-	for layer_index in range(FILLED_RECOVERY_HALO_LAYERS):
-		var layer_ratio := float(layer_index) / float(FILLED_RECOVERY_HALO_LAYERS - 1)
+	var halo_layer_count: int = (
+		FILLED_RECOVERY_STATIC_LOD_HALO_LAYERS
+		if static_hud_lod
+		else FILLED_RECOVERY_HALO_LAYERS
+	)
+	for layer_index in range(halo_layer_count):
+		var layer_ratio: float = (
+			0.5
+			if halo_layer_count <= 1
+			else float(layer_index) / float(halo_layer_count - 1)
+		)
 		var drift := Vector2(
-			cos(time_seconds * 1.4 + phase_offset + layer_ratio * 3.1),
-			sin(time_seconds * 1.1 + phase_offset + layer_ratio * 2.3)
+			cos(render_time * 1.4 + phase_offset + layer_ratio * 3.1),
+			sin(render_time * 1.1 + phase_offset + layer_ratio * 2.3)
 		) * (1.2 + layer_ratio * 1.8)
-		canvas.draw_circle(
+		_draw_filled_recovery_halo_circle(
+			canvas,
 			light_center + drift,
 			7.0 - layer_ratio * 3.8 + pulse * 0.8,
 			Color(skill_color.r, skill_color.g, skill_color.b, 0.045 + layer_ratio * 0.045)
 		)
-	canvas.draw_circle(
-		light_center,
-		2.6 + pulse * 0.7,
-		Color(skill_color.r, skill_color.g, skill_color.b, 0.34)
-	)
-	canvas.draw_circle(
+	if not static_hud_lod:
+		_draw_filled_recovery_halo_circle(
+			canvas,
+			light_center,
+			2.6 + pulse * 0.7,
+			Color(skill_color.r, skill_color.g, skill_color.b, 0.34)
+		)
+	_draw_filled_recovery_halo_circle(
+		canvas,
 		light_center,
 		1.1 + pulse * 0.25,
 		Color(0.90, 0.99, 1.0, 0.86)
 	)
+
+
+func _draw_filled_recovery_halo_circle(
+	canvas: CanvasItem,
+	center: Vector2,
+	radius: float,
+	color: Color
+) -> void:
+	canvas.draw_circle(center, radius, color)
 
 
 func _build_sector_points(

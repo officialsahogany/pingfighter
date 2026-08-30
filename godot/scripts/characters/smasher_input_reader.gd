@@ -7,6 +7,7 @@ var _last_action_pressed := false
 var _last_middle_pressed := false
 var _last_secondary_action_pressed := false
 var _last_mouse_left_pressed := false
+var _suppress_primary_pointer_until_release := false
 var _same_frame_snapshot: Dictionary = {}
 var _same_frame_snapshot_key := -1
 
@@ -24,11 +25,21 @@ func get_snapshot() -> Dictionary:
 	var right_pressed: bool = Input.is_action_pressed("ui_right") or Input.is_key_pressed(KEY_D) or GamepadInput.is_right_pressed()
 	var down_pressed: bool = Input.is_action_pressed("ui_down") or Input.is_key_pressed(KEY_S) or GamepadInput.is_down_pressed()
 	var up_pressed: bool = Input.is_action_pressed("ui_up") or Input.is_key_pressed(KEY_W) or GamepadInput.is_up_pressed()
+	var primary_pointer_pressed: bool
+	if _is_mobile_runtime():
+		primary_pointer_pressed = MobileTouchControls.is_touch_accept_pressed()
+	else:
+		primary_pointer_pressed = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	if _suppress_primary_pointer_until_release and not primary_pointer_pressed:
+		_suppress_primary_pointer_until_release = false
+	var effective_primary_pointer_pressed := (
+		primary_pointer_pressed and not _suppress_primary_pointer_until_release
+	)
 	var action_pressed: bool = (
 		Input.is_action_pressed("ui_accept")
 		or Input.is_key_pressed(KEY_SPACE)
 		or Input.is_key_pressed(KEY_X)
-		or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		or effective_primary_pointer_pressed
 		or GamepadInput.is_primary_action_pressed()
 	)
 	var action_just_pressed: bool = action_pressed and not _last_action_pressed
@@ -38,12 +49,7 @@ func get_snapshot() -> Dictionary:
 	# emulate_mouse_from_touch가 모든 터치를 합성 LMB로 바꾸므로 화면 ACCEPT
 	# 채널만, 데스크톱은 raw LMB만 포인터 소스다. action_pressed의 기존 raw
 	# LMB 합성은 그대로 둔다(스매셔 액션 계약 무변).
-	var primary_pointer_pressed: bool
-	if _is_mobile_runtime():
-		primary_pointer_pressed = MobileTouchControls.is_touch_accept_pressed()
-	else:
-		primary_pointer_pressed = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-	var mouse_left_pressed: bool = primary_pointer_pressed
+	var mouse_left_pressed: bool = effective_primary_pointer_pressed
 	var mouse_left_just_pressed: bool = mouse_left_pressed and not _last_mouse_left_pressed
 	_last_mouse_left_pressed = mouse_left_pressed
 	var middle_pressed: bool = Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE) or GamepadInput.is_firearm_reset_pressed()
@@ -78,6 +84,12 @@ func get_snapshot() -> Dictionary:
 	}
 	_same_frame_snapshot_key = frame_key
 	return _same_frame_snapshot.duplicate(true)
+
+
+func suppress_primary_pointer_until_release() -> void:
+	_suppress_primary_pointer_until_release = true
+	_last_mouse_left_pressed = false
+	_same_frame_snapshot_key = -1
 
 
 func _get_snapshot_frame_key() -> int:

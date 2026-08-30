@@ -51,14 +51,18 @@ try {
     })
     $blockedCapture = Join-Path $OutputDir "feedback12_r5_blocked_29_999_2020x1246.png"
     $readyCapture = Join-Path $OutputDir "feedback12_r5_ready_30_000_2020x1246.png"
+    $coolingFillOnlyCapture = Join-Path $OutputDir "feedback12_r5_ctrl_cooling_fill_only_2020x1246.png"
     $coolingCapture = Join-Path $OutputDir "feedback12_r5_ctrl_cooling_2020x1246.png"
     if (
         $exitCode -ne 0 `
         -or $seriousErrors.Count -gt 0 `
-        -or -not $outputText.Contains("feedback12_r5_soul_slot_state_visual_qa: captures=3") `
+        -or -not $outputText.Contains("feedback12_r5_soul_slot_state_visual_qa: captures=4") `
+        -or -not $outputText.Contains("feedback12_r5_soul_slot_state_visual_qa: production_path=stage1_pillar_scene_drawer") `
+        -or -not $outputText.Contains("feedback12_r5_soul_slot_state_visual_qa: high_refresh_static_lod=1") `
         -or -not $outputText.Contains("feedback12_r5_soul_slot_state_visual_qa: ok") `
         -or -not (Test-Path -LiteralPath $blockedCapture -PathType Leaf) `
         -or -not (Test-Path -LiteralPath $readyCapture -PathType Leaf) `
+        -or -not (Test-Path -LiteralPath $coolingFillOnlyCapture -PathType Leaf) `
         -or -not (Test-Path -LiteralPath $coolingCapture -PathType Leaf)
     ) {
         Write-Host "Feedback12 R5 visual QA log preserved for triage: $logPath"

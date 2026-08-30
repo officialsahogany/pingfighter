@@ -377,6 +377,12 @@ func get_route_aim_targets() -> Array[Dictionary]:
 func get_route_aim_gauge_model() -> Dictionary:
 	return _route_serve_runtime.get_aim_gauge_model()
 
+
+func suppress_route_primary_pointer_until_release() -> bool:
+	if not _active or _phase != PHASE_ROUTE_AIM:
+		return false
+	return bool(_route_serve_runtime.suppress_primary_pointer_until_release())
+
 func get_skipped_boss_ids() -> Array[String]:
 	return _run_state.get_skipped_boss_ids()
 
