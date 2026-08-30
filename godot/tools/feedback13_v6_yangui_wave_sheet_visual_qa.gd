@@ -29,6 +29,8 @@ class CaptureHarness:
 
 	var fixture: Object = null
 	var draw_effect_enabled := true
+	var ball_active := false
+	var ball_visual_type := ""
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, Vector2(VIEW_SIZE)), Color("08111f"), true)
