@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cq0lj3nii55a"
-path="res://.godot/imported/yangui_hoechun_wave_right_facing_imagegen_v1.png-89ec5258899d3897e96a3099c86eac19.ctex"
+path.bptc="res://.godot/imported/yangui_hoechun_wave_right_facing_imagegen_v1.png-89ec5258899d3897e96a3099c86eac19.bptc.ctex"
+path.astc="res://.godot/imported/yangui_hoechun_wave_right_facing_imagegen_v1.png-89ec5258899d3897e96a3099c86eac19.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/sprites/effects/yangui_hoechun_wave_right_facing_imagegen_v1.png"
-dest_files=["res://.godot/imported/yangui_hoechun_wave_right_facing_imagegen_v1.png-89ec5258899d3897e96a3099c86eac19.ctex"]
+dest_files=["res://.godot/imported/yangui_hoechun_wave_right_facing_imagegen_v1.png-89ec5258899d3897e96a3099c86eac19.bptc.ctex", "res://.godot/imported/yangui_hoechun_wave_right_facing_imagegen_v1.png-89ec5258899d3897e96a3099c86eac19.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

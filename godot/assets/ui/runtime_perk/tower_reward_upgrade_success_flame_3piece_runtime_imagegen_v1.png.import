@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cleasr4tj160l"
-path="res://.godot/imported/tower_reward_upgrade_success_flame_3piece_runtime_imagegen_v1.png-e3ff3940bffa4c5b61c1038876342d42.ctex"
+path.bptc="res://.godot/imported/tower_reward_upgrade_success_flame_3piece_runtime_imagegen_v1.png-e3ff3940bffa4c5b61c1038876342d42.bptc.ctex"
+path.astc="res://.godot/imported/tower_reward_upgrade_success_flame_3piece_runtime_imagegen_v1.png-e3ff3940bffa4c5b61c1038876342d42.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/runtime_perk/tower_reward_upgrade_success_flame_3piece_runtime_imagegen_v1.png"
-dest_files=["res://.godot/imported/tower_reward_upgrade_success_flame_3piece_runtime_imagegen_v1.png-e3ff3940bffa4c5b61c1038876342d42.ctex"]
+dest_files=["res://.godot/imported/tower_reward_upgrade_success_flame_3piece_runtime_imagegen_v1.png-e3ff3940bffa4c5b61c1038876342d42.bptc.ctex", "res://.godot/imported/tower_reward_upgrade_success_flame_3piece_runtime_imagegen_v1.png-e3ff3940bffa4c5b61c1038876342d42.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
