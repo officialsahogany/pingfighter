@@ -45,10 +45,11 @@
   },
   "runtime_contract": {
     "prewarm_owner": "res://scripts/stages/stage3/stage3_teddy_skill_fx_host.gd::prewarm_assets",
-    "draw_owner": "res://scripts/stages/stage3/stage3_teddy_skill_fx_host.gd::sync_skill_context",
+    "draw_owner": "res://scripts/stages/stage3/stage3_teddy_skill_fx_host.gd::sync_effect",
     "blend": "canvas_item_mix_alpha_with_skill_shader_materials",
-    "fallback_owner": "res://scripts/stages/stage3/stage3_teddy_skill_fx_host.gd",
-    "fallback_source": "procedural_cotton_bomb_arm_and_heart_images"
+    "fallback_owner": "res://scripts/stages/stage3/stage3_variant_boss_renderer.gd::draw",
+    "fallback_trigger": "approved_identity_atlas_unavailable_or_invalid",
+    "fallback_source": "legacy_procedural_cotton_throw_cotton_bomb_deadly_hug_and_heart_beam_canvas_layers"
   },
   "import_policy": {
     "compress_mode": 2,

@@ -41,11 +41,13 @@ try {
     $outputText = ($output | Out-String)
     $seriousErrors = @($output | Where-Object { Test-GodotSeriousErrorLine -Line $_.ToString() })
     $markers = @(
-        "feedback13_v5_poungui_modular_skill_fx_visual_qa: captures=4",
+        "feedback13_v5_poungui_modular_skill_fx_visual_qa: captures=8",
         "feedback13_v5_poungui_modular_skill_fx_visual_qa: production_drawer=true production_controller=true",
         "feedback13_v5_poungui_modular_skill_fx_visual_qa: judgment_mutation=false",
         "feedback13_v5_poungui_modular_skill_fx_visual_qa: approved_bitmap_promoted=true",
-        "feedback13_v5_poungui_modular_skill_fx_visual_qa: static_hud_captures=2 high_refresh_captures=2",
+        "feedback14_h1_poungui_visual_qa: healthy_legacy_calls=0 pre_fix_overlap_calls=4",
+        "feedback14_h1_poungui_visual_qa: pre_fix_overlap_modular_host_visible=true",
+        "feedback13_v5_poungui_modular_skill_fx_visual_qa: static_hud_captures=4 high_refresh_captures=4",
         "feedback13_v5_poungui_modular_skill_fx_visual_qa: ok"
     )
     $missingMarker = $markers | Where-Object { -not $outputText.Contains($_) } | Select-Object -First 1

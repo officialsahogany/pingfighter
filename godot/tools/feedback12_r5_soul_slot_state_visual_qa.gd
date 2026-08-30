@@ -7,8 +7,8 @@ const Stage1PillarSceneDrawer := preload(
 )
 const Stage1PillarUiLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 const SmasherSkillOrbRenderer := preload("res://scripts/hud/smasher_skill_orb_renderer.gd")
-const SmasherSkillOrbCooldownRenderer := preload(
-	"res://scripts/hud/smasher_skill_orb_cooldown_renderer.gd"
+const SOUL_ICON: Texture2D = preload(
+	"res://assets/sprites/skills/soul_summon_art_skill_orb_imagegen_v1.png"
 )
 
 const VIEW_SIZE := Vector2i(2020, 1246)
@@ -17,7 +17,13 @@ const ORB_RADIUS := 121.0
 const ORB_SCALE := 2.2
 const COOLDOWN_RADIUS := 55.0
 const SOUL_ID := CommonSkillCatalog.SOUL_SUMMON_ART_ID
-const FILL_ONLY_STYLE := "filled_recovery"
+const SKILL_IDS := [
+	SOUL_ID,
+	"feedback14_h4_peer_1",
+	"feedback14_h4_peer_2",
+	"feedback14_h4_peer_3",
+	"feedback14_h4_peer_4",
+]
 
 
 class FakeRegistry:
@@ -30,31 +36,14 @@ class FakeRegistry:
 		return null
 
 
-class FillOnlyCooldownRenderer:
-	extends SmasherSkillOrbCooldownRenderer
-
-	func _draw_filled_recovery_halo(
-		_canvas: CanvasItem,
-		_center: Vector2,
-		_radius: float,
-		_end_angle: float,
-		_time_seconds: float,
-		_phase_offset: float,
-		_skill_color: Color,
-		_static_hud_lod: bool
-	) -> void:
-		pass
-
-
 class ProductionSoulSlotHudDrawer:
 	extends RefCounted
 
 	var slot_ready := false
 	var cooldown_ratio := 0.0
 	var sample_time := 0.0
-	var suppress_cooling_halo := false
 	var static_hud_lod := false
-	var slot_center := Vector2.ZERO
+	var slot_centers: Array[Vector2] = []
 	var renderer: Object = SmasherSkillOrbRenderer.new()
 	var layout: Object = Stage1PillarUiLayout.new()
 
@@ -69,19 +58,32 @@ class ProductionSoulSlotHudDrawer:
 		_time_seconds: float
 	) -> void:
 		static_hud_lod = bool(context.get("pillar_hud_static_lod", false))
+		var ready_overrides: Dictionary = {}
+		var cooldown_ratios: Dictionary = {}
+		var skill_costs: Dictionary = {}
+		var skill_colors: Dictionary = {}
+		var cooldown_seconds: Dictionary = {}
+		var skill_icons: Dictionary = {}
+		for skill_id: String in SKILL_IDS:
+			ready_overrides[skill_id] = slot_ready
+			cooldown_ratios[skill_id] = cooldown_ratio
+			skill_costs[skill_id] = 0.0
+			skill_colors[skill_id] = CommonSkillCatalog.SOUL_SUMMON_ART_COLOR
+			cooldown_seconds[skill_id] = 0.0
+			skill_icons[skill_id] = SOUL_ICON
 		var orb_context: Dictionary = layout.build_skill_orb_context({
 			"selected_character_type": "smasher",
 			"pillar_hud_static_lod": static_hud_lod,
 			"special_gauge": 100.0,
-			"skill_ready_overrides": {SOUL_ID: slot_ready},
-			"skill_cooldown_remaining_ratios": {SOUL_ID: cooldown_ratio},
-			"skill_cooldown_visual_styles": {SOUL_ID: FILL_ONLY_STYLE},
+			"skill_icons": skill_icons,
+			"skill_ready_overrides": ready_overrides,
+			"skill_cooldown_remaining_ratios": cooldown_ratios,
 			"skill_config_snapshot": {
-				"max_slots": 1,
-				"equipped_skills": [SOUL_ID],
-				"skill_costs": {SOUL_ID: 0.0},
-				"skill_colors": {SOUL_ID: CommonSkillCatalog.SOUL_SUMMON_ART_COLOR},
-				"cooldown_seconds": {SOUL_ID: 0.0},
+				"max_slots": SKILL_IDS.size(),
+				"equipped_skills": SKILL_IDS.duplicate(),
+				"skill_costs": skill_costs,
+				"skill_colors": skill_colors,
+				"cooldown_seconds": cooldown_seconds,
 			},
 		}, null)
 		var positions: Array[Vector2] = renderer.get_slot_positions(
@@ -90,10 +92,7 @@ class ProductionSoulSlotHudDrawer:
 			ORB_SCALE,
 			orb_context
 		)
-		if not positions.is_empty():
-			slot_center = positions[0]
-		if suppress_cooling_halo:
-			renderer.slot_renderer.cooldown_renderer = FillOnlyCooldownRenderer.new()
+		slot_centers = positions
 		renderer.draw_orbs(
 			canvas,
 			ORB_CLUSTER_CENTER,
@@ -110,7 +109,6 @@ class CaptureCanvas:
 	var slot_ready := false
 	var cooldown_ratio := 0.0
 	var sample_time := 0.0
-	var suppress_cooling_halo := false
 	var scene_drawer: Object = Stage1PillarSceneDrawer.new()
 	var hud_drawer := ProductionSoulSlotHudDrawer.new()
 	var registry := FakeRegistry.new()
@@ -129,7 +127,6 @@ class CaptureCanvas:
 		hud_drawer.slot_ready = slot_ready
 		hud_drawer.cooldown_ratio = cooldown_ratio
 		hud_drawer.sample_time = sample_time
-		hud_drawer.suppress_cooling_halo = suppress_cooling_halo
 		scene_drawer.draw_pillar_hud_overlay(
 			self,
 			{
@@ -185,28 +182,19 @@ func _run() -> void:
 	root.add_child(viewport)
 	var blocked_result: Dictionary = await _capture_case(viewport, false, 0.000033, 0.25)
 	var ready_result: Dictionary = await _capture_case(viewport, true, 0.0, 1.37)
-	var cooling_fill_only_result: Dictionary = await _capture_case(
-		viewport,
-		false,
-		0.72,
-		0.83,
-		true
-	)
 	var cooling_result: Dictionary = await _capture_case(viewport, false, 0.72, 0.83)
 	Engine.set("max_fps", original_max_fps)
 	BattleRenderQuality.reset_cache_for_test()
 	var blocked: Image = blocked_result.get("image", null)
 	var ready: Image = ready_result.get("image", null)
-	var cooling_fill_only: Image = cooling_fill_only_result.get("image", null)
 	var ctrl_cooling: Image = cooling_result.get("image", null)
-	if blocked == null or ready == null or cooling_fill_only == null or ctrl_cooling == null:
+	if blocked == null or ready == null or ctrl_cooling == null:
 		viewport.queue_free()
 		quit(1)
 		return
 	if (
 		not bool(blocked_result.get("static_hud_lod", false))
 		or not bool(ready_result.get("static_hud_lod", false))
-		or not bool(cooling_fill_only_result.get("static_hud_lod", false))
 		or not bool(cooling_result.get("static_hud_lod", false))
 	):
 		push_error("feedback12 R5 captures did not traverse the static-LOD pillar scene path")
@@ -215,64 +203,81 @@ func _run() -> void:
 		return
 	var blocked_path := output_dir.path_join("feedback12_r5_blocked_29_999_2020x1246.png")
 	var ready_path := output_dir.path_join("feedback12_r5_ready_30_000_2020x1246.png")
-	var cooling_fill_only_path := output_dir.path_join(
-		"feedback12_r5_ctrl_cooling_fill_only_2020x1246.png"
+	var cooling_path := output_dir.path_join(
+		"feedback14_h4_uniform_cooldown_rings_2020x1246.png"
 	)
-	var cooling_path := output_dir.path_join("feedback12_r5_ctrl_cooling_2020x1246.png")
 	if (
 		blocked.save_png(blocked_path) != OK
 		or ready.save_png(ready_path) != OK
-		or cooling_fill_only.save_png(cooling_fill_only_path) != OK
 		or ctrl_cooling.save_png(cooling_path) != OK
 	):
 		push_error("failed to save feedback12 R5 captures")
 		viewport.queue_free()
 		quit(1)
 		return
-	var slot_center: Vector2 = cooling_result.get("slot_center", Vector2.ZERO)
+	var slot_centers: Array = cooling_result.get("slot_centers", [])
+	if slot_centers.size() != SKILL_IDS.size():
+		push_error(
+			"uniform-ring capture expected %d slot centers, got %d"
+			% [SKILL_IDS.size(), slot_centers.size()]
+		)
+		viewport.queue_free()
+		quit(1)
+		return
+	var soul_slot_center: Vector2 = slot_centers[0]
 	var ready_contrast_pixels := _count_luminance_advantage(
 		blocked,
 		ready,
-		slot_center,
+		soul_slot_center,
 		52.0,
 		0.08
 	)
-	var cooling_delta_pixels := _count_color_delta(
-		blocked,
-		ctrl_cooling,
-		slot_center,
-		67.0,
-		0.045
-	)
-	var cooling_halo_pixels := _count_ctrl_cooling_halo_pixels(
-		cooling_fill_only,
-		ctrl_cooling,
-		slot_center,
-		COOLDOWN_RADIUS,
-		0.72
-	)
+	var cooling_delta_pixels := 0
+	var ring_pixel_counts: Array[int] = []
+	var min_ring_pixels := 2147483647
+	var max_ring_pixels := 0
+	for slot_center_value: Variant in slot_centers:
+		var slot_center: Vector2 = slot_center_value
+		cooling_delta_pixels += _count_color_delta(
+			blocked,
+			ctrl_cooling,
+			slot_center,
+			67.0,
+			0.045
+		)
+		var ring_pixels := _count_cooldown_ring_pixels(
+			ctrl_cooling,
+			slot_center,
+			COOLDOWN_RADIUS - 6.0,
+			COOLDOWN_RADIUS + 8.0
+		)
+		ring_pixel_counts.append(ring_pixels)
+		min_ring_pixels = mini(min_ring_pixels, ring_pixels)
+		max_ring_pixels = maxi(max_ring_pixels, ring_pixels)
 	if ready_contrast_pixels < 850:
 		push_error("30-percent ready contrast was too weak: %d pixels" % ready_contrast_pixels)
 		viewport.queue_free()
 		quit(1)
 		return
-	if cooling_delta_pixels < 260:
-		push_error("Ctrl filled-recovery state was not visually distinct: %d pixels" % cooling_delta_pixels)
+	if cooling_delta_pixels < 1000:
+		push_error("Ctrl cooldown rings were not visually distinct: %d pixels" % cooling_delta_pixels)
 		viewport.queue_free()
 		quit(1)
 		return
-	if cooling_halo_pixels < 3:
+	var allowed_ring_spread := maxi(24, int(ceil(float(max_ring_pixels) * 0.15)))
+	if min_ring_pixels < 500 or max_ring_pixels - min_ring_pixels > allowed_ring_spread:
 		push_error(
-			"static-LOD Ctrl cooling halo pixels were zero or too weak: %d"
-			% cooling_halo_pixels
+			"Soul/peer cooldown rings diverged: counts=%s allowed_spread=%d"
+			% [ring_pixel_counts, allowed_ring_spread]
 		)
 		viewport.queue_free()
 		quit(1)
 		return
 	print("feedback12_r5_soul_slot_state_visual_qa: ready_contrast_pixels=%d" % ready_contrast_pixels)
 	print("feedback12_r5_soul_slot_state_visual_qa: cooling_delta_pixels=%d" % cooling_delta_pixels)
-	print("feedback12_r5_soul_slot_state_visual_qa: cooling_halo_pixels=%d" % cooling_halo_pixels)
-	print("feedback12_r5_soul_slot_state_visual_qa: captures=4")
+	print("feedback12_r5_soul_slot_state_visual_qa: uniform_ring_pixel_counts=%s" % [ring_pixel_counts])
+	print("feedback12_r5_soul_slot_state_visual_qa: uniform_ring_slots=5")
+	print("feedback12_r5_soul_slot_state_visual_qa: captures=3")
 	print("feedback12_r5_soul_slot_state_visual_qa: production_path=stage1_pillar_scene_drawer")
 	print("feedback12_r5_soul_slot_state_visual_qa: high_refresh_static_lod=1")
 	print("feedback12_r5_soul_slot_state_visual_qa: output_dir=%s" % output_dir)
@@ -285,14 +290,12 @@ func _capture_case(
 	viewport: SubViewport,
 	ready: bool,
 	cooldown_ratio: float,
-	sample_time: float,
-	suppress_cooling_halo: bool = false
+	sample_time: float
 ) -> Dictionary:
 	var canvas := CaptureCanvas.new()
 	canvas.slot_ready = ready
 	canvas.cooldown_ratio = cooldown_ratio
 	canvas.sample_time = sample_time
-	canvas.suppress_cooling_halo = suppress_cooling_halo
 	viewport.add_child(canvas)
 	canvas.queue_redraw()
 	await process_frame
@@ -301,7 +304,7 @@ func _capture_case(
 	var image := viewport.get_texture().get_image()
 	var result := {
 		"image": image,
-		"slot_center": canvas.hud_drawer.slot_center,
+		"slot_centers": canvas.hud_drawer.slot_centers.duplicate(),
 		"static_hud_lod": canvas.hud_drawer.static_hud_lod,
 	}
 	viewport.remove_child(canvas)
@@ -351,26 +354,25 @@ func _count_color_delta(
 	return count
 
 
-func _count_ctrl_cooling_halo_pixels(
-	fill_only: Image,
-	cooling: Image,
+func _count_cooldown_ring_pixels(
+	image: Image,
 	slot_center: Vector2,
-	radius: float,
-	cooldown_ratio: float
+	inner_radius: float,
+	outer_radius: float
 ) -> int:
-	var end_angle := -PI * 0.5 + TAU * clampf(cooldown_ratio, 0.0, 1.0)
-	var light_center := slot_center + Vector2.from_angle(end_angle - 0.08) * radius * 0.62
-	var sample_radius := 5.0
 	var count := 0
-	for y in range(int(light_center.y - sample_radius), int(light_center.y + sample_radius) + 1):
-		for x in range(int(light_center.x - sample_radius), int(light_center.x + sample_radius) + 1):
-			if Vector2(float(x), float(y)).distance_to(light_center) > sample_radius:
+	for y in range(int(slot_center.y - outer_radius), int(slot_center.y + outer_radius) + 1):
+		for x in range(int(slot_center.x - outer_radius), int(slot_center.x + outer_radius) + 1):
+			var distance := Vector2(float(x), float(y)).distance_to(slot_center)
+			if distance < inner_radius or distance > outer_radius:
 				continue
-			var fill_only_color := fill_only.get_pixel(x, y)
-			var cooling_color := cooling.get_pixel(x, y)
+			var color := image.get_pixel(x, y)
 			if (
-				cooling_color.get_luminance() >= 0.45
-				and cooling_color.get_luminance() - fill_only_color.get_luminance() >= 0.08
+				color.b >= 0.72
+				and color.g >= 0.68
+				and color.r >= 0.42
+				and color.b - color.r >= 0.12
+				and color.g - color.r >= 0.08
 			):
 				count += 1
 	return count

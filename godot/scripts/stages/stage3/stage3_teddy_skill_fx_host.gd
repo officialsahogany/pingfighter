@@ -94,6 +94,7 @@ var _visible_piece_counts := {
 var _active_skills: Array[String] = []
 var _built := false
 var _lod_reason := "none"
+var _force_resource_fallback_for_tests := false
 
 
 func _notification(what: int) -> void:
@@ -156,7 +157,8 @@ func prewarm_node_pipeline() -> void:
 
 
 func sync_effect(context: Dictionary, shake_offset: Vector2 = Vector2.ZERO) -> void:
-	if not _built:
+	if not is_modular_route_ready():
+		reset_host()
 		return
 	if str(context.get("stage_boss_variant", "")) != "teddy_bear":
 		reset_host()
@@ -240,6 +242,21 @@ func reset_host() -> void:
 		_heart_projectile_sprite.visible = false
 
 
+func set_force_resource_fallback_for_tests(enabled: bool) -> void:
+	_force_resource_fallback_for_tests = enabled
+	if enabled:
+		reset_host()
+
+
+func is_modular_route_ready() -> bool:
+	return (
+		_assets_prewarmed
+		and _built
+		and _approved_identity_textures_promoted
+		and not _force_resource_fallback_for_tests
+	)
+
+
 func get_pipeline_status() -> Dictionary:
 	var particle_amounts := {
 		"cotton_throw": _cotton_particles.amount if _cotton_particles != null else 0,
@@ -279,10 +296,12 @@ func get_pipeline_status() -> Dictionary:
 		"identity_frame_roles": IDENTITY_FRAME_ROLES.duplicate(),
 		"identity_frame_regions": IDENTITY_FRAME_REGIONS.duplicate(),
 		"approved_identity_textures_promoted": _approved_identity_textures_promoted,
+		"modular_route_ready": is_modular_route_ready(),
+		"force_resource_fallback_for_tests": _force_resource_fallback_for_tests,
 		"texture_piece_source": (
 			"approved_imagegen_v1"
 			if _approved_identity_textures_promoted
-			else "procedural_resource_load_fallback"
+			else "procedural_host_staging_suppressed"
 		),
 	}
 

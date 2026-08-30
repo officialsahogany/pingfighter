@@ -72,6 +72,19 @@ var _prewarm_step_index := 0
 var _prewarm_done := false
 var _modular_fx_host: Node2D = Stage3AliceMirrorFxHost.new()
 var _host_attachment_pending := false
+var _background_render_route := "prewarm_pending"
+var _force_legacy_identity_overlap_for_tests := false
+var _frame_layer_invocations := {
+	"background_base": 0,
+	"legacy_identity_bitmap": 0,
+	"legacy_procedural": 0,
+	"boss_glow_background": 0,
+	"boss_glow_foreground": 0,
+	"overlay": 0,
+	"flip_mask": 0,
+	"banner": 0,
+	"speech": 0,
+}
 
 
 func _notification(what: int) -> void:
@@ -122,11 +135,16 @@ func is_prewarmed() -> bool:
 func reset() -> void:
 	if _modular_fx_host != null and is_instance_valid(_modular_fx_host):
 		_modular_fx_host.reset_host()
+	_background_render_route = "reset"
+	_force_legacy_identity_overlap_for_tests = false
+	_reset_frame_layer_invocations()
 
 
 func draw_background(canvas: CanvasItem, context: Dictionary) -> bool:
-	_sync_modular_fx_host(canvas, context)
+	_reset_frame_layer_invocations()
+	var modular_ready := _sync_modular_fx_host(canvas, context)
 	if not _is_active(context) or not _prewarm_done:
+		_background_render_route = "inactive" if _prewarm_done else "prewarm_pending"
 		return false
 	var phase := float(context.get("stage3_alice_mirror_phase", 0.0)) * 2.0
 	var red := clampf(40.0 + 30.0 * sin(phase * 0.03), 10.0, 70.0) / 255.0
@@ -137,9 +155,28 @@ func draw_background(canvas: CanvasItem, context: Dictionary) -> bool:
 		Color(red, green, blue, 1.0),
 		true
 	)
-	# Approved bitmap pieces are the primary identity layer. The original
-	# procedural bands/shards remain the resource-load failure fallback only.
-	if not _modular_fx_host.draw_identity_background(canvas, context):
+	_record_frame_layer_invocation("background_base")
+	# Feedback14 H2: the shader field and shimmer particles are the healthy
+	# primary. The former cloud/crystal bitmap is retained only as the first
+	# resource-failure fallback; the original procedural recipe is second-tier.
+	if modular_ready:
+		_background_render_route = "modular_shader_particles_primary"
+		if (
+			_force_legacy_identity_overlap_for_tests
+			and _modular_fx_host.draw_identity_background(canvas, context)
+		):
+			_background_render_route = "pre_fix_modular_plus_identity_bitmap_for_tests"
+			_record_frame_layer_invocation("legacy_identity_bitmap")
+	elif (
+		_modular_fx_host != null
+		and is_instance_valid(_modular_fx_host)
+		and _modular_fx_host.draw_identity_background(canvas, context)
+	):
+		_background_render_route = "identity_bitmap_resource_fallback"
+		_record_frame_layer_invocation("legacy_identity_bitmap")
+	else:
+		_background_render_route = "procedural_resource_fallback"
+		_record_frame_layer_invocation("legacy_procedural")
 		_draw_wave_bands(canvas, phase)
 		_draw_mirror_shards(canvas, phase)
 		_draw_concentric_waves(canvas, phase)
@@ -167,6 +204,7 @@ func draw_boss_glow(
 	var center := boss_pos + Vector2(paddle_size.x * 0.5, paddle_size.y * 0.55 + 40.0) + shake_offset
 	var alpha := intensity / 255.0
 	if foreground:
+		_record_frame_layer_invocation("boss_glow_foreground")
 		# Bind the white wash to Alice's authored head, torso, sleeves, and
 		# skirt instead of reading as one detached circular lamp.
 		canvas.draw_circle(center + Vector2(0.0, -46.0), 25.0, Color(1.0, 1.0, 1.0, alpha * 0.58))
@@ -175,6 +213,7 @@ func draw_boss_glow(
 		canvas.draw_circle(center + Vector2(24.0, -16.0), 10.0, Color(1.0, 1.0, 1.0, alpha * 0.42))
 		canvas.draw_circle(center + Vector2(0.0, 16.0), 35.0, Color(1.0, 1.0, 1.0, alpha * 0.38))
 	else:
+		_record_frame_layer_invocation("boss_glow_background")
 		canvas.draw_circle(center + Vector2(0.0, -17.0), 68.0, Color(0.72, 0.94, 1.0, alpha * 0.34))
 		canvas.draw_circle(center + Vector2(0.0, -18.0), 49.0, Color(1.0, 1.0, 1.0, alpha * 0.42))
 	return true
@@ -193,6 +232,7 @@ func draw_overlay(canvas: CanvasItem, context: Dictionary) -> bool:
 		return false
 	var ratio := clampf(float(context.get("stage3_alice_mirror_ratio", 0.0)), 0.0, 1.0)
 	var phase := float(context.get("stage3_alice_mirror_phase", 0.0))
+	_record_frame_layer_invocation("overlay")
 	_draw_vignette(canvas, ratio)
 	_draw_edge_plates(canvas, ratio)
 	_draw_filled_cracks(canvas, ratio)
@@ -206,13 +246,16 @@ func draw_post_playfield(canvas: CanvasItem, context: Dictionary) -> bool:
 	var ratio := clampf(float(context.get("stage3_alice_mirror_ratio", 0.0)), 0.0, 1.0)
 	var mask_alpha := get_flip_mask_alpha(ratio)
 	if mask_alpha > 0.001:
+		_record_frame_layer_invocation("flip_mask")
 		canvas.draw_rect(
 			Rect2(Vector2.ZERO, Vector2(WIDTH, HEIGHT)),
 			Color(0.88, 0.98, 1.0, mask_alpha),
 			true
 		)
-	_draw_banner(canvas, context)
-	_draw_speech(canvas, context)
+	if _draw_banner(canvas, context):
+		_record_frame_layer_invocation("banner")
+	if _draw_speech(canvas, context):
+		_record_frame_layer_invocation("speech")
 	return true
 
 
@@ -267,25 +310,68 @@ func get_budget_snapshot() -> Dictionary:
 
 func get_modular_fx_status() -> Dictionary:
 	if _modular_fx_host == null or not is_instance_valid(_modular_fx_host):
-		return {}
-	return _modular_fx_host.get_pipeline_status()
+		return {
+			"background_render_route": _background_render_route,
+			"force_legacy_identity_overlap_for_tests": (
+				_force_legacy_identity_overlap_for_tests
+			),
+			"frame_layer_invocations": _frame_layer_invocations.duplicate(true),
+		}
+	var status: Dictionary = _modular_fx_host.get_pipeline_status()
+	status["background_render_route"] = _background_render_route
+	status["force_legacy_identity_overlap_for_tests"] = (
+		_force_legacy_identity_overlap_for_tests
+	)
+	status["frame_layer_invocations"] = _frame_layer_invocations.duplicate(true)
+	return status
+
+
+func set_modular_fx_force_resource_fallback_for_tests(enabled: bool) -> void:
+	if (
+		_modular_fx_host != null
+		and is_instance_valid(_modular_fx_host)
+		and _modular_fx_host.has_method("set_force_modular_resource_failure_for_tests")
+	):
+		_modular_fx_host.set_force_modular_resource_failure_for_tests(enabled)
+
+
+func set_force_legacy_identity_overlap_for_tests(enabled: bool) -> void:
+	_force_legacy_identity_overlap_for_tests = enabled
 
 
 func clear_transient_canvas_items() -> void:
 	reset()
 
 
-func _sync_modular_fx_host(canvas: CanvasItem, context: Dictionary) -> void:
+func _sync_modular_fx_host(canvas: CanvasItem, context: Dictionary) -> bool:
 	if not _prewarm_done:
-		return
+		return false
 	if _modular_fx_host == null or not is_instance_valid(_modular_fx_host):
 		_modular_fx_host = Stage3AliceMirrorFxHost.new()
 		_modular_fx_host.prewarm_node_pipeline()
 		_host_attachment_pending = false
+	if (
+		_modular_fx_host.has_method("is_modular_route_ready")
+		and not bool(_modular_fx_host.is_modular_route_ready())
+	):
+		_modular_fx_host.reset_host()
+		return false
 	if _modular_fx_host.get_parent() == null and not _host_attachment_pending and canvas is Node:
 		_host_attachment_pending = true
 		(canvas as Node).call_deferred("add_child", _modular_fx_host)
 	_modular_fx_host.sync_effect(context)
+	return true
+
+
+func _reset_frame_layer_invocations() -> void:
+	for layer_id in _frame_layer_invocations:
+		_frame_layer_invocations[layer_id] = 0
+
+
+func _record_frame_layer_invocation(layer_id: String) -> void:
+	_frame_layer_invocations[layer_id] = int(
+		_frame_layer_invocations.get(layer_id, 0)
+	) + 1
 
 
 func get_geometry_fingerprint() -> int:
@@ -390,30 +476,31 @@ func _draw_sparkles(canvas: CanvasItem, ratio: float, phase: float) -> void:
 		sparkle_index += 1
 
 
-func _draw_banner(canvas: CanvasItem, context: Dictionary) -> void:
+func _draw_banner(canvas: CanvasItem, context: Dictionary) -> bool:
 	var timer := float(context.get("stage3_alice_mirror_banner_timer", 0.0))
 	var alpha := get_banner_alpha(timer)
 	if alpha <= 0.0 or _font == null:
-		return
+		return false
 	var text := str(context.get("stage3_alice_mirror_banner_text", ""))
 	if text.is_empty():
-		return
+		return false
 	var font_size := get_copy_font_size(text, true)
 	canvas.draw_rect(Rect2(0.0, 276.0, WIDTH, 128.0), Color(0.01, 0.01, 0.04, 0.64 * alpha), true)
 	canvas.draw_rect(Rect2(92.0, 292.0, WIDTH - 184.0, 96.0), Color(0.16, 0.06, 0.28, 0.76 * alpha), true)
 	canvas.draw_rect(Rect2(126.0, 303.0, WIDTH - 252.0, 74.0), Color(0.06, 0.32, 0.42, 0.52 * alpha), true)
 	canvas.draw_string(_font, Vector2(96.0, 358.0) + Vector2(3.0, 3.0), text, HORIZONTAL_ALIGNMENT_CENTER, BANNER_MAX_TEXT_WIDTH, font_size, Color(0.0, 0.0, 0.0, 0.78 * alpha))
 	canvas.draw_string(_font, Vector2(96.0, 358.0), text, HORIZONTAL_ALIGNMENT_CENTER, BANNER_MAX_TEXT_WIDTH, font_size, Color(0.96, 1.0, 1.0, alpha))
+	return true
 
 
-func _draw_speech(canvas: CanvasItem, context: Dictionary) -> void:
+func _draw_speech(canvas: CanvasItem, context: Dictionary) -> bool:
 	var timer := float(context.get("stage3_alice_mirror_speech_timer", 0.0))
 	var alpha := get_speech_alpha(timer)
 	if alpha <= 0.0 or _font == null:
-		return
+		return false
 	var text := str(context.get("stage3_alice_mirror_speech_text", ""))
 	if text.is_empty():
-		return
+		return false
 	var font_size := get_copy_font_size(text, false)
 	var boss_pos := _as_vector2(
 		context.get("boss_draw_pos", context.get("boss_pos", Vector2(330.0, 25.0))),
@@ -434,6 +521,7 @@ func _draw_speech(canvas: CanvasItem, context: Dictionary) -> void:
 	canvas.draw_colored_polygon(_speech_tail_points, Color(0.72, 0.24, 0.62, 0.92 * alpha))
 	canvas.draw_string(_font, Vector2(bubble_x + 12.0, bubble_y + 38.0) + Vector2(2.0, 2.0), text, HORIZONTAL_ALIGNMENT_CENTER, SPEECH_MAX_TEXT_WIDTH, font_size, Color(0.0, 0.0, 0.0, 0.78 * alpha))
 	canvas.draw_string(_font, Vector2(bubble_x + 12.0, bubble_y + 38.0), text, HORIZONTAL_ALIGNMENT_CENTER, SPEECH_MAX_TEXT_WIDTH, font_size, Color(1.0, 0.96, 1.0, alpha))
+	return true
 
 
 func _prewarm_font_and_copy() -> void:

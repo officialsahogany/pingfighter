@@ -244,6 +244,18 @@ func get_fx_status() -> Dictionary:
 	return actor_renderer.alice_mirror_presentation.get_modular_fx_status()
 
 
+func set_force_resource_fallback_for_tests(enabled: bool) -> void:
+	actor_renderer.alice_mirror_presentation.set_modular_fx_force_resource_fallback_for_tests(
+		enabled
+	)
+
+
+func set_force_legacy_overlap_for_tests(enabled: bool) -> void:
+	actor_renderer.alice_mirror_presentation.set_force_legacy_identity_overlap_for_tests(
+		enabled
+	)
+
+
 func get_judgment_snapshot() -> Dictionary:
 	var alice: Object = controller.alice_state
 	return {

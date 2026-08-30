@@ -37,6 +37,13 @@ func _run() -> void:
 	var status: Dictionary = fixture.get_fx_status()
 	_expect(bool(status.get("assets_prewarmed", false)), "production Stage 3 prewarm must build the modular texture pieces")
 	_expect(bool(status.get("shader_ready", false)), "production Stage 3 prewarm must load the mirror shader")
+	_expect(
+		bool(status.get("prewarm_complete", false))
+		and str(status.get("shader_load_route", "")) == "dynamic_resource"
+		and str(status.get("shader_path", ""))
+		== "res://shaders/stage3_alice_mirror_field.gdshader",
+		"Alice mirror shader must load dynamically during the production prewarm"
+	)
 	_expect(bool(status.get("children_built", false)), "production Stage 3 prewarm must allocate shader/particle children off the visible frame")
 	_expect(
 		bool(status.get("approved_identity_textures_promoted", false))
@@ -45,7 +52,12 @@ func _run() -> void:
 		and status.get("identity_grid", Vector2i.ZERO) == Vector2i(3, 1)
 		and status.get("identity_cell_size", Vector2i.ZERO) == Vector2i(724, 724)
 		and int(status.get("identity_frame_count", 0)) == 3,
-		"approved wave/shard/crack atlas must own all three runtime identity pieces"
+		"approved wave/shard/crack atlas must prewarm all three fallback pieces"
+	)
+	_expect(
+		str(status.get("identity_bitmap_runtime_role", ""))
+		== "resource_load_failure_fallback",
+		"Alice identity atlas must be classified as fallback-only"
 	)
 	var atlas_path := str(status.get("identity_atlas_path", ""))
 	var source_image := Image.new()
@@ -89,6 +101,14 @@ func _run() -> void:
 		canvas.queue_redraw()
 		await process_frame
 		status = fixture.get_fx_status()
+		var frame_layers: Dictionary = status.get("frame_layer_invocations", {})
+		_expect(
+			str(status.get("background_render_route", ""))
+			== "modular_shader_particles_primary"
+			and int(frame_layers.get("legacy_identity_bitmap", -1)) == 0
+			and int(frame_layers.get("legacy_procedural", -1)) == 0,
+			"healthy production draw must invoke zero legacy Alice identity layers"
+		)
 		_expect(bool(status.get("active", false)), "production BattleSceneDrawer route must activate the modular host")
 		_expect(bool(status.get("visible", false)), "active mirror host must remain visible under forced LOD")
 		_expect(int(status.get("particle_amount", 0)) > 0, "forced LOD must retain nonzero mirror shimmer particles")
@@ -207,9 +227,20 @@ func _verify_identity_manifest(status: Dictionary) -> bool:
 		and frame_roles_value is Array
 		and (frame_roles_value as Array) == ["wave", "shard", "crack"]
 		and status.get("identity_frame_roles", []) == frame_roles_value
-		and str(runtime.get("prewarm_owner", "")).contains("stage3_alice_mirror_fx_host.gd")
+		and str(runtime.get("prewarm_owner", ""))
+		== "res://scripts/stages/stage3/stage3_alice_mirror_fx_host.gd::prewarm_assets"
+		and str(runtime.get("primary_owner", ""))
+		== "res://scripts/stages/stage3/stage3_alice_mirror_fx_host.gd::sync_effect"
+		and str(runtime.get("draw_owner", ""))
+		== "res://scripts/stages/stage3/stage3_alice_mirror_presentation.gd::draw_background"
+		and str(runtime.get("runtime_role", "")) == "resource_load_failure_fallback"
+		and str(runtime.get("fallback_owner", ""))
+		== "res://scripts/stages/stage3/stage3_alice_mirror_presentation.gd"
+		and str(runtime.get("fallback_trigger", ""))
+		== "modular_shader_or_particle_resource_unavailable"
 		and not str(runtime.get("blend", "")).is_empty()
-		and not str(runtime.get("fallback_source", "")).is_empty()
+		and str(runtime.get("fallback_source", ""))
+		== "identity_bitmap_then_procedural_wave_bands_mirror_shards_and_concentric_waves"
 		and int(import_policy.get("compress_mode", -1)) == 2
 		and bool(import_policy.get("compress_high_quality", false))
 		and bool(import_policy.get("fix_alpha_border", false))

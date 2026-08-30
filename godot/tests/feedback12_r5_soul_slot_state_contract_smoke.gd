@@ -13,14 +13,13 @@ const Stage1PillarHudSceneDrawer := preload(
 )
 const Stage1PillarUiLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 const SmasherSkillOrbRenderer := preload("res://scripts/hud/smasher_skill_orb_renderer.gd")
-const SmasherSkillOrbCooldownRenderer := preload(
-	"res://scripts/hud/smasher_skill_orb_cooldown_renderer.gd"
+const SmasherSkillOrbSlotRenderer := preload(
+	"res://scripts/hud/smasher_skill_orb_slot_renderer.gd"
 )
 const LingpetRuntimeSmoke := preload("res://tests/lingpet_egg_runtime_smoke.gd")
 
 const SOUL_SUMMON_ART_ID := "soul_summon_art"
-const FILL_ONLY_STYLE := "filled_recovery"
-const PROBE_SKILL_ID := "feedback12_r5_fill_only_probe"
+const PROBE_SKILL_ID := "feedback12_r5_cooldown_ring_peer"
 const POOL_MAX := 60.0
 const RAW_BLOCKED_RATIO := 0.29999
 const RAW_READY_RATIO := 0.30
@@ -132,37 +131,31 @@ class FakeSocketRenderer:
 		pass
 
 
+class IconlessSlotRenderer:
+	extends SmasherSkillOrbSlotRenderer
+
+	func _resolve_skill_icon_texture(_skill_name: String, _skill_icons: Dictionary) -> Texture2D:
+		return null
+
+
 class FakeCooldownRenderer:
 	extends RefCounted
 
 	var generic_draw_calls := 0
-	var filled_recovery_calls := 0
-	var last_filled_ratio := -1.0
-	var filled_recovery_static_lod_values: Array[bool] = []
+	var cooldown_ratios: Array[float] = []
+	var static_lod_values: Array[bool] = []
 
 	func draw(
 		_canvas: CanvasItem,
 		_center: Vector2,
 		_radius: float,
-		_cooldown_ratio: float,
-		_pillar_drawer: Variant,
-		_static_hud_lod: bool = false
-	) -> void:
-		generic_draw_calls += 1
-
-	func draw_filled_recovery(
-		_canvas: CanvasItem,
-		_center: Vector2,
-		_radius: float,
 		cooldown_ratio: float,
-		_time_seconds: float,
-		_phase_offset: float,
-		_skill_color: Color,
+		_pillar_drawer: Variant,
 		static_hud_lod: bool = false
 	) -> void:
-		filled_recovery_calls += 1
-		last_filled_ratio = cooldown_ratio
-		filled_recovery_static_lod_values.append(static_hud_lod)
+		generic_draw_calls += 1
+		cooldown_ratios.append(cooldown_ratio)
+		static_lod_values.append(static_hud_lod)
 
 
 class FakeSymbolRenderer:
@@ -179,20 +172,6 @@ class FakeSymbolRenderer:
 		is_active: bool
 	) -> void:
 		active_states.append(is_active)
-
-
-class FilledRecoveryHaloDrawCallProbe:
-	extends SmasherSkillOrbCooldownRenderer
-
-	var draw_calls := 0
-
-	func _draw_filled_recovery_halo_circle(
-		_canvas: CanvasItem,
-		_center: Vector2,
-		_radius: float,
-		_color: Color
-	) -> void:
-		draw_calls += 1
 
 
 class FakeDualSkillState:
@@ -295,8 +274,7 @@ func _init() -> void:
 	_verify_raw_resummon_boundary()
 	_verify_lifecycle_and_ctrl_use_the_same_boundary()
 	_verify_scene_drawer_layout_and_soul_slot_state()
-	_verify_fill_only_ctrl_cooling_branch()
-	_verify_filled_recovery_draw_call_budget_lockstep()
+	_verify_uniform_ctrl_cooling_ring_branch()
 	_verify_dual_guardian_suffix_parity()
 	_verify_shared_owner_source_contract()
 
@@ -366,27 +344,40 @@ func _verify_scene_drawer_layout_and_soul_slot_state() -> void:
 	_cleanup_runtime(ready_fixture.get("runtime", null))
 
 
-func _verify_fill_only_ctrl_cooling_branch() -> void:
+func _verify_uniform_ctrl_cooling_ring_branch() -> void:
+	var retired_context_key := "skill_cooldown_" + "visual_styles"
+	var retired_style_token := "filled_" + "recovery"
 	var layout := Stage1PillarUiLayout.new()
 	var orb_context: Dictionary = layout.build_skill_orb_context({
 		"selected_character_type": "smasher",
 		"pillar_hud_static_lod": false,
 		"special_gauge": 100.0,
-		"skill_ready_overrides": {PROBE_SKILL_ID: false},
-		"skill_cooldown_remaining_ratios": {PROBE_SKILL_ID: 0.625},
-		"skill_cooldown_visual_styles": {PROBE_SKILL_ID: FILL_ONLY_STYLE},
+		"skill_ready_overrides": {
+			SOUL_SUMMON_ART_ID: false,
+			PROBE_SKILL_ID: false,
+		},
+		"skill_cooldown_remaining_ratios": {
+			SOUL_SUMMON_ART_ID: 0.625,
+			PROBE_SKILL_ID: 0.625,
+		},
 		"skill_config_snapshot": {
-			"max_slots": 1,
-			"equipped_skills": [PROBE_SKILL_ID],
-			"skill_costs": {PROBE_SKILL_ID: 0.0},
-			"skill_colors": {PROBE_SKILL_ID: Color(0.32, 0.86, 0.68)},
-			"cooldown_seconds": {PROBE_SKILL_ID: 0.0},
+			"max_slots": 2,
+			"equipped_skills": [SOUL_SUMMON_ART_ID, PROBE_SKILL_ID],
+			"skill_costs": {SOUL_SUMMON_ART_ID: 0.0, PROBE_SKILL_ID: 0.0},
+			"skill_colors": {
+				SOUL_SUMMON_ART_ID: Color(0.32, 0.86, 0.68),
+				PROBE_SKILL_ID: Color(0.32, 0.86, 0.68),
+			},
+			"cooldown_seconds": {SOUL_SUMMON_ART_ID: 0.0, PROBE_SKILL_ID: 0.0},
 		},
 	}, null)
-	var styles: Dictionary = _get_dict(orb_context.get("skill_cooldown_visual_styles", {}))
-	_expect(str(styles.get(PROBE_SKILL_ID, "")) == FILL_ONLY_STYLE, "layout must preserve the fill-only Ctrl cooling style")
+	_expect(
+		not orb_context.has(retired_context_key),
+		"layout must retire the per-skill cooldown-style context"
+	)
 
 	var renderer := SmasherSkillOrbRenderer.new()
+	renderer.slot_renderer = IconlessSlotRenderer.new()
 	var socket := FakeSocketRenderer.new()
 	var cooldown := FakeCooldownRenderer.new()
 	var symbol := FakeSymbolRenderer.new()
@@ -395,122 +386,60 @@ func _verify_fill_only_ctrl_cooling_branch() -> void:
 	renderer.slot_renderer.symbol_renderer = symbol
 	var canvas := Node2D.new()
 	renderer.draw_orbs(canvas, Vector2.ZERO, 55.0, 0.25, 1.0, orb_context)
-	_expect(cooldown.filled_recovery_calls == 1, "filled_recovery style must call the fill-only Ctrl cooling primitive")
-	_expect(cooldown.generic_draw_calls == 0, "Soul-style Ctrl cooling must bypass the generic arc cooldown renderer")
-	_expect(is_equal_approx(cooldown.last_filled_ratio, 0.625), "fill-only Ctrl cooling must receive the exact state ratio")
-	_expect(symbol.active_states.size() == 1 and not bool(symbol.active_states[0]), "cooling slot must remain visually inactive")
+	_expect(
+		cooldown.generic_draw_calls == 2,
+		"Soul and peer cooldowns must both call the shared ring renderer"
+	)
+	_expect(
+		cooldown.cooldown_ratios == [0.625, 0.625],
+		"Soul and peer cooldown rings must receive the same state ratio"
+	)
+	_expect(
+		cooldown.static_lod_values == [false, false],
+		"normal HUD rendering must forward the same LOD mode to both cooldown rings"
+	)
+	_expect(
+		symbol.active_states == [false, false],
+		"Soul and peer slots must both remain inactive while cooling"
+	)
 	orb_context["pillar_hud_static_lod"] = true
 	renderer.draw_orbs(canvas, Vector2.ZERO, 55.0, 0.25, 1.0, orb_context)
 	_expect(
-		cooldown.filled_recovery_calls == 2,
-		"static HUD LOD must keep the fill-only Ctrl cooling primitive"
+		cooldown.generic_draw_calls == 4,
+		"static HUD LOD must keep both cooldowns on the shared ring renderer"
 	)
 	_expect(
-		cooldown.filled_recovery_static_lod_values == [false, true],
-		"the live slot path must forward static HUD LOD to the Ctrl cooling renderer"
+		cooldown.static_lod_values == [false, false, true, true],
+		"the shared slot path must forward static HUD LOD equally to Soul and peer rings"
 	)
 	canvas.free()
 
-	var cooldown_source := FileAccess.get_file_as_string("res://scripts/hud/smasher_skill_orb_cooldown_renderer.gd")
-	var slot_source := FileAccess.get_file_as_string("res://scripts/hud/smasher_skill_orb_slot_renderer.gd")
-	var fill_body: String = _extract_function_body(cooldown_source, "func draw_filled_recovery(")
-	var halo_body: String = _extract_function_body(
-		cooldown_source,
-		"func _draw_filled_recovery_halo("
+	var scene_source := FileAccess.get_file_as_string(
+		"res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd"
 	)
-	var halo_circle_body: String = _extract_function_body(
-		cooldown_source,
-		"func _draw_filled_recovery_halo_circle("
+	var layout_source := FileAccess.get_file_as_string(
+		"res://scripts/hud/stage1_pillar_ui_layout.gd"
 	)
-	var compact_body: String = _compact_whitespace(fill_body)
-	_expect(slot_source.find("draw_filled_recovery(") >= 0, "Soul-style cooldown branch must call draw_filled_recovery")
-	_expect(not fill_body.is_empty(), "cooldown renderer must own a dedicated fill-only recovery primitive")
-	_expect(
-		fill_body.find("draw_circle(") >= 0 or fill_body.find("draw_colored_polygon(") >= 0,
-		"Ctrl cooling must be composed from filled circles or filled polygons"
+	var slot_source := FileAccess.get_file_as_string(
+		"res://scripts/hud/smasher_skill_orb_slot_renderer.gd"
 	)
-	for forbidden_token in ["draw_arc(", "draw_line(", "draw_polyline(", "draw_multiline(", "draw_dashed_line("]:
+	var cooldown_source := FileAccess.get_file_as_string(
+		"res://scripts/hud/smasher_skill_orb_cooldown_renderer.gd"
+	)
+	for source: String in [scene_source, layout_source, slot_source]:
 		_expect(
-			fill_body.find(forbidden_token) < 0,
-			"fill-only Ctrl cooling must not use an arc, outline, or dash primitive: %s" % forbidden_token
+			source.find(retired_context_key) < 0,
+			"production HUD chain must not retain the retired cooldown-style context"
 		)
-	_expect(compact_body.find(", false") < 0, "fill-only Ctrl cooling must not request an unfilled primitive")
 	_expect(
-		compact_body.find("if static_hud_lod: return") < 0,
-		"static HUD LOD must not return before the Ctrl cooling halo"
-	)
-	_expect(
-		halo_body.find("_draw_filled_recovery_halo_circle(") >= 0,
-		"Ctrl cooling halo primitives must route through the draw-call budget probe"
+		slot_source.find(retired_style_token) < 0
+			and cooldown_source.find(retired_style_token) < 0,
+		"production renderers must not retain the retired Soul-only style"
 	)
 	_expect(
-		halo_body.find("canvas.draw_circle(") < 0
-			and halo_circle_body.count("canvas.draw_circle(") == 1,
-		"the Ctrl cooling halo budget probe must own exactly one canvas call per operation"
+		slot_source.find("cooldown_renderer.draw(") >= 0,
+		"skill slots must terminate at the shared cooldown ring renderer"
 	)
-	_expect(
-		fill_body.count("canvas.draw_circle(") == 1
-			and fill_body.count("canvas.draw_colored_polygon(") == 2,
-		"filled recovery base calls must stay in lockstep with its circle-plus-two-polygons cap"
-	)
-
-
-func _verify_filled_recovery_draw_call_budget_lockstep() -> void:
-	var probe := FilledRecoveryHaloDrawCallProbe.new()
-	var canvas := Node2D.new()
-	probe._draw_filled_recovery_halo(
-		canvas,
-		Vector2(100.0, 100.0),
-		24.0,
-		1.75,
-		0.83,
-		0.0,
-		Color(0.32, 0.86, 0.68),
-		false
-	)
-	_expect(
-		probe.draw_calls == SmasherSkillOrbCooldownRenderer.FILLED_RECOVERY_HALO_DRAW_CALL_CAP,
-		"normal Ctrl cooling halo calls must stay in lockstep with its GRT-043 cap"
-	)
-	var normal_halo_draw_calls: int = probe.draw_calls
-	probe.draw_calls = 0
-	probe._draw_filled_recovery_halo(
-		canvas,
-		Vector2(100.0, 100.0),
-		24.0,
-		1.75,
-		0.83,
-		0.0,
-		Color(0.32, 0.86, 0.68),
-		true
-	)
-	_expect(
-		probe.draw_calls
-			== SmasherSkillOrbCooldownRenderer.FILLED_RECOVERY_STATIC_LOD_HALO_DRAW_CALL_CAP,
-		"static-LOD Ctrl cooling halo calls must stay in lockstep with its GRT-043 cap"
-	)
-	_expect(
-		probe.draw_calls <= 2 and probe.draw_calls < normal_halo_draw_calls,
-		"static-LOD Ctrl cooling halo must use at most two calls and remain cheaper than normal"
-	)
-	_expect(
-		SmasherSkillOrbCooldownRenderer.FILLED_RECOVERY_STATIC_LOD_HALO_LAYERS
-			< SmasherSkillOrbCooldownRenderer.FILLED_RECOVERY_HALO_LAYERS,
-		"static-LOD Ctrl cooling must reduce halo layers"
-	)
-	_expect(
-		SmasherSkillOrbCooldownRenderer.FILLED_RECOVERY_BASE_DRAW_CALL_COUNT == 3,
-		"filled recovery must seal its base circle plus two filled polygons as three calls"
-	)
-	_expect(
-		SmasherSkillOrbCooldownRenderer.FILLED_RECOVERY_DRAW_CALL_CAP == 8,
-		"normal filled recovery total draw-call cap must remain eight"
-	)
-	_expect(
-		SmasherSkillOrbCooldownRenderer.FILLED_RECOVERY_STATIC_LOD_DRAW_CALL_CAP == 5,
-		"static-LOD filled recovery total draw-call cap must remain five"
-	)
-	canvas.free()
 
 
 func _verify_dual_guardian_suffix_parity() -> void:
@@ -588,7 +517,6 @@ func _verify_shared_owner_source_contract() -> void:
 	_expect(runtime_slot_body.find("get_toggle_slot_state(") >= 0, "egg runtime must expose the lifecycle-owned guardian toggle slot state")
 	_expect(input_body.find("try_toggle_guardian_stow") >= 0, "Ctrl input must stay routed through the real guardian lifecycle toggle")
 	_expect(scene_source.find("get_guardian_toggle_slot_state") >= 0, "pillar scene drawer must read the real guardian toggle slot state")
-	_expect(scene_source.find("skill_cooldown_visual_styles") >= 0, "pillar scene drawer must mark Soul recovery as fill-only")
 	var second_snapshot_body := _extract_function_body(snapshot_source, "func _build_second_skill_state_snapshot(")
 	_expect(second_snapshot_body.find("\"_1\"") >= 0, "runtime snapshot builder must preserve the second guardian active suffix")
 
@@ -671,13 +599,16 @@ func _assert_soul_slot_context(
 ) -> void:
 	var ready_overrides: Dictionary = _get_dict(context.get("skill_ready_overrides", {}))
 	var cooldown_ratios: Dictionary = _get_dict(context.get("skill_cooldown_remaining_ratios", {}))
-	var visual_styles: Dictionary = _get_dict(context.get("skill_cooldown_visual_styles", {}))
+	var retired_context_key := "skill_cooldown_" + "visual_styles"
 	_expect(ready_overrides.has(SOUL_SUMMON_ART_ID), "%s Soul slot must carry a production ready override" % label)
 	_expect(bool(ready_overrides.get(SOUL_SUMMON_ART_ID, not expected_ready)) == expected_ready, "%s Soul slot readiness must match the real toggle predicate" % label)
 	_expect(cooldown_ratios.has(SOUL_SUMMON_ART_ID), "%s Soul slot must carry a production Ctrl cooling ratio" % label)
 	var cooldown_ratio := float(cooldown_ratios.get(SOUL_SUMMON_ART_ID, -1.0))
 	_expect((cooldown_ratio > 0.0) == expected_cooling, "%s Soul slot cooling must stop exactly when the real gate opens" % label)
-	_expect(str(visual_styles.get(SOUL_SUMMON_ART_ID, "")) == FILL_ONLY_STYLE, "%s Soul slot must select fill-only cooling" % label)
+	_expect(
+		not context.has(retired_context_key),
+		"%s Soul slot must use the same cooldown-ring context as every peer" % label
+	)
 
 
 func _get_guardian_toggle_slot_state(runtime: Object) -> Dictionary:
@@ -739,13 +670,6 @@ func _extract_function_body(source: String, signature: String) -> String:
 	if finish < 0:
 		finish = source.length()
 	return source.substr(start, finish - start)
-
-
-func _compact_whitespace(value: String) -> String:
-	var compact := value.replace("\r", " ").replace("\n", " ").replace("\t", " ")
-	while compact.find("  ") >= 0:
-		compact = compact.replace("  ", " ")
-	return compact
 
 
 func _get_dict(value: Variant) -> Dictionary:

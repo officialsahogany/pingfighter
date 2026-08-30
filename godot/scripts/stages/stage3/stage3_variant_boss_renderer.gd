@@ -16,6 +16,14 @@ var status_overlay_renderer: Object = StatusEffectOverlayRenderer.new()
 var _teddy_skill_fx_host: Node2D = Stage3TeddySkillFxHost.new()
 var _teddy_skill_fx_host_attachment_pending := false
 var _teddy_skill_fx_prewarmed := false
+var _teddy_skill_fx_render_route := "prewarm_pending"
+var _force_teddy_legacy_overlap_for_tests := false
+var _legacy_skill_layer_invocations := {
+	"cotton_throw": 0,
+	"cotton_bomb": 0,
+	"deadly_hug": 0,
+	"heart_beam": 0,
+}
 
 
 func _notification(what: int) -> void:
@@ -40,6 +48,9 @@ func prewarm_assets_step() -> bool:
 func reset() -> void:
 	if _teddy_skill_fx_host != null and is_instance_valid(_teddy_skill_fx_host):
 		_teddy_skill_fx_host.reset_host()
+	_teddy_skill_fx_render_route = "reset"
+	_force_teddy_legacy_overlap_for_tests = false
+	_reset_legacy_skill_layer_invocations()
 
 
 func clear_transient_canvas_items() -> void:
@@ -47,8 +58,9 @@ func clear_transient_canvas_items() -> void:
 
 
 func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2 = Vector2.ZERO) -> void:
+	_reset_legacy_skill_layer_invocations()
 	var variant := str(context.get("stage_boss_variant", ""))
-	_sync_teddy_skill_fx_host(canvas, context, shake_offset)
+	_teddy_skill_fx_render_route = _sync_teddy_skill_fx_host(canvas, context, shake_offset)
 	if variant == "alice":
 		_draw_alice_size_shift(canvas, context, shake_offset)
 		_draw_alice_rabbits(canvas, context, shake_offset)
@@ -57,11 +69,19 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2 = Vecto
 		return
 	if variant != "teddy_bear":
 		return
-	_draw_deadly_hug(canvas, context, shake_offset)
+	if (
+		_teddy_skill_fx_render_route == "legacy_resource_load_fallback"
+		or _force_teddy_legacy_overlap_for_tests
+	):
+		_draw_legacy_deadly_hug_fallback(canvas, context, shake_offset)
 	_draw_ghost_curve(canvas, context, shake_offset)
-	_draw_cotton_bombs(canvas, context, shake_offset)
-	_draw_cotton_throw(canvas, context, shake_offset)
-	_draw_heart_beam(canvas, context, shake_offset)
+	if (
+		_teddy_skill_fx_render_route == "legacy_resource_load_fallback"
+		or _force_teddy_legacy_overlap_for_tests
+	):
+		_draw_legacy_cotton_bomb_fallback(canvas, context, shake_offset)
+		_draw_legacy_cotton_throw_fallback(canvas, context, shake_offset)
+		_draw_legacy_heart_beam_fallback(canvas, context, shake_offset)
 	_draw_teddy(canvas, context, shake_offset)
 	_draw_player_slow(canvas, context, shake_offset)
 	_draw_whiteout(canvas, context)
@@ -100,20 +120,48 @@ func draw_status_overlays(
 
 func get_teddy_skill_fx_status() -> Dictionary:
 	if _teddy_skill_fx_host == null or not is_instance_valid(_teddy_skill_fx_host):
-		return {}
-	return _teddy_skill_fx_host.get_pipeline_status()
+		return {
+			"render_route": _teddy_skill_fx_render_route,
+			"legacy_skill_layer_invocations": _legacy_skill_layer_invocations.duplicate(true),
+			"legacy_skill_layer_invocation_total": _legacy_skill_layer_invocation_total(),
+		}
+	var status: Dictionary = _teddy_skill_fx_host.get_pipeline_status()
+	status["render_route"] = _teddy_skill_fx_render_route
+	status["force_legacy_overlap_for_tests"] = _force_teddy_legacy_overlap_for_tests
+	status["legacy_skill_layer_invocations"] = _legacy_skill_layer_invocations.duplicate(true)
+	status["legacy_skill_layer_invocation_total"] = _legacy_skill_layer_invocation_total()
+	return status
+
+
+func set_teddy_skill_fx_force_resource_fallback_for_tests(enabled: bool) -> void:
+	if (
+		_teddy_skill_fx_host != null
+		and is_instance_valid(_teddy_skill_fx_host)
+		and _teddy_skill_fx_host.has_method("set_force_resource_fallback_for_tests")
+	):
+		_teddy_skill_fx_host.set_force_resource_fallback_for_tests(enabled)
+
+
+func set_teddy_skill_fx_force_legacy_overlap_for_tests(enabled: bool) -> void:
+	_force_teddy_legacy_overlap_for_tests = enabled
 
 
 func _sync_teddy_skill_fx_host(
 	canvas: CanvasItem,
 	context: Dictionary,
 	shake_offset: Vector2
-) -> void:
+) -> String:
 	if not _teddy_skill_fx_prewarmed:
-		return
+		return "prewarm_pending"
 	if str(context.get("stage_boss_variant", "")) != "teddy_bear":
 		_teddy_skill_fx_host.reset_host()
-		return
+		return "inactive_variant"
+	if (
+		_teddy_skill_fx_host.has_method("is_modular_route_ready")
+		and not bool(_teddy_skill_fx_host.is_modular_route_ready())
+	):
+		_teddy_skill_fx_host.reset_host()
+		return "legacy_resource_load_fallback"
 	if (
 		_teddy_skill_fx_host.get_parent() == null
 		and not _teddy_skill_fx_host_attachment_pending
@@ -122,6 +170,84 @@ func _sync_teddy_skill_fx_host(
 		_teddy_skill_fx_host_attachment_pending = true
 		(canvas as Node).call_deferred("add_child", _teddy_skill_fx_host)
 	_teddy_skill_fx_host.sync_effect(context, shake_offset)
+	return "approved_modular_host"
+
+
+func _reset_legacy_skill_layer_invocations() -> void:
+	for skill_id in _legacy_skill_layer_invocations:
+		_legacy_skill_layer_invocations[skill_id] = 0
+
+
+func _legacy_skill_layer_invocation_total() -> int:
+	var total := 0
+	for value: Variant in _legacy_skill_layer_invocations.values():
+		total += int(value)
+	return total
+
+
+func _record_legacy_skill_layer_invocation(skill_id: String) -> void:
+	_legacy_skill_layer_invocations[skill_id] = int(
+		_legacy_skill_layer_invocations.get(skill_id, 0)
+	) + 1
+
+
+func _draw_legacy_cotton_throw_fallback(
+	canvas: CanvasItem,
+	context: Dictionary,
+	shake_offset: Vector2
+) -> void:
+	if (
+		float(context.get("stage3_teddy_cotton_throw_windup_ratio", 0.0)) <= 0.0
+		and _as_array(context.get("stage3_teddy_cotton_projectiles", [])).is_empty()
+	):
+		return
+	_record_legacy_skill_layer_invocation("cotton_throw")
+	_draw_cotton_throw(canvas, context, shake_offset)
+
+
+func _draw_legacy_cotton_bomb_fallback(
+	canvas: CanvasItem,
+	context: Dictionary,
+	shake_offset: Vector2
+) -> void:
+	if (
+		float(context.get("stage3_teddy_cotton_bomb_windup_ratio", 0.0)) <= 0.0
+		and _as_array(context.get("stage3_teddy_cotton_bombs", [])).is_empty()
+		and _as_array(context.get("stage3_teddy_cotton_fragments", [])).is_empty()
+	):
+		return
+	_record_legacy_skill_layer_invocation("cotton_bomb")
+	_draw_cotton_bombs(canvas, context, shake_offset)
+
+
+func _draw_legacy_deadly_hug_fallback(
+	canvas: CanvasItem,
+	context: Dictionary,
+	shake_offset: Vector2
+) -> void:
+	if (
+		not bool(context.get("stage3_teddy_hug_rush_active", false))
+		and float(context.get("stage3_teddy_hug_ratio", 0.0)) <= 0.0
+	):
+		return
+	_record_legacy_skill_layer_invocation("deadly_hug")
+	_draw_deadly_hug(canvas, context, shake_offset)
+
+
+func _draw_legacy_heart_beam_fallback(
+	canvas: CanvasItem,
+	context: Dictionary,
+	shake_offset: Vector2
+) -> void:
+	var projectile: Variant = context.get("stage3_teddy_heart_projectile", {})
+	if (
+		(not (projectile is Dictionary) or (projectile as Dictionary).is_empty())
+		and _as_array(context.get("stage3_teddy_heart_trail", [])).is_empty()
+		and _as_array(context.get("stage3_teddy_heart_particles", [])).is_empty()
+	):
+		return
+	_record_legacy_skill_layer_invocation("heart_beam")
+	_draw_heart_beam(canvas, context, shake_offset)
 
 
 func _draw_alice(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:

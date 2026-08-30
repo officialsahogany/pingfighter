@@ -64,6 +64,11 @@ func _run() -> void:
 			await process_frame
 			var status: Dictionary = fixture.get_fx_status()
 			_expect(
+				str(status.get("render_route", "")) == "approved_modular_host"
+				and int(status.get("legacy_skill_layer_invocation_total", -1)) == 0,
+				"healthy production draw must invoke zero legacy Poungui skill layers"
+			)
+			_expect(
 				bool(status.get("assets_prewarmed", false))
 				and bool(status.get("shader_ready", false))
 				and int(status.get("texture_piece_count", 0)) == 5
@@ -279,9 +284,17 @@ func _verify_identity_manifest(status: Dictionary) -> bool:
 		and int(isolation.get("source_segments_overlap_pixels", -1)) == 0
 		and edge_alpha_value is Array
 		and (edge_alpha_value as Array) == [0.0, 0.0, 0.0, 0.0]
-		and str(runtime.get("prewarm_owner", "")).contains("stage3_teddy_skill_fx_host.gd")
+		and str(runtime.get("prewarm_owner", ""))
+		== "res://scripts/stages/stage3/stage3_teddy_skill_fx_host.gd::prewarm_assets"
+		and str(runtime.get("draw_owner", ""))
+		== "res://scripts/stages/stage3/stage3_teddy_skill_fx_host.gd::sync_effect"
+		and str(runtime.get("fallback_owner", ""))
+		== "res://scripts/stages/stage3/stage3_variant_boss_renderer.gd::draw"
+		and str(runtime.get("fallback_trigger", ""))
+		== "approved_identity_atlas_unavailable_or_invalid"
 		and not str(runtime.get("blend", "")).is_empty()
-		and not str(runtime.get("fallback_source", "")).is_empty()
+		and str(runtime.get("fallback_source", ""))
+		== "legacy_procedural_cotton_throw_cotton_bomb_deadly_hug_and_heart_beam_canvas_layers"
 		and int(import_policy.get("compress_mode", -1)) == 2
 		and bool(import_policy.get("compress_high_quality", false))
 		and bool(import_policy.get("fix_alpha_border", false))

@@ -10,8 +10,6 @@ const EXPRESSION_NEUTRAL := "neutral"
 const EXPRESSION_HAPPY := "happy"
 const EXPRESSION_SAD := "sad"
 const EXPRESSION_PAINED := "pained"
-const SOUL_SUMMON_COOLDOWN_VISUAL_STYLE := "filled_recovery"
-
 const VISION_STATE_KEYS := {
 	CommonSkillCatalog.DALJI_VISION_CHAIN_TOP_ID: "dalji_vision_chosik_state",
 	CommonSkillCatalog.GAKSITAL_VISION_FAN_THROW_ID: "gaksital_vision_chosik_state",
@@ -315,7 +313,6 @@ func _draw_stage1_pillar_ui(
 	ui_context["skill_config_snapshot"] = skill_config_snapshot
 	var vision_cooldown_ratios: Dictionary = {}
 	var vision_ready_overrides: Dictionary = {}
-	var cooldown_visual_styles: Dictionary = {}
 	for vision_skill_id: String in VISION_STATE_KEYS:
 		if not _skill_snapshot_has_skill(skill_config_snapshot, vision_skill_id):
 			continue
@@ -341,12 +338,8 @@ func _draw_stage1_pillar_ui(
 			vision_ready_overrides[CommonSkillCatalog.SOUL_SUMMON_ART_ID] = bool(
 				soul_slot_state.get("ready", false)
 			)
-			cooldown_visual_styles[CommonSkillCatalog.SOUL_SUMMON_ART_ID] = (
-				SOUL_SUMMON_COOLDOWN_VISUAL_STYLE
-			)
 	ui_context["skill_cooldown_remaining_ratios"] = vision_cooldown_ratios
 	ui_context["skill_ready_overrides"] = vision_ready_overrides
-	ui_context["skill_cooldown_visual_styles"] = cooldown_visual_styles
 	ui_context["cleanse_status_active"] = cleanse_status_active
 	ui_context["special_gauge"] = float(context.get("special_gauge", 0.0))
 	ui_context["gauge_max"] = float(context.get("gauge_max", 500.0))

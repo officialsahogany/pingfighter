@@ -76,6 +76,7 @@ func _run() -> void:
 		var skill_id := str(spec.get("skill", ""))
 		canvas.context = fixture.build_skill_context(skill_id, layout)
 		var judgment_before: Dictionary = fixture.get_judgment_snapshot()
+		fixture.set_force_resource_fallback_for_tests(false)
 		Engine.max_fps = int(spec.get("max_fps", 48))
 		canvas.queue_redraw()
 		for _frame_index in range(18):
@@ -85,6 +86,8 @@ func _run() -> void:
 		if (
 			active_skills != [skill_id]
 			or str(status.get("lod_reason", "")) != str(spec.get("lod", ""))
+			or str(status.get("render_route", "")) != "approved_modular_host"
+			or int(status.get("legacy_skill_layer_invocation_total", -1)) != 0
 			or not bool(status.get("inside_tree", false))
 			or not bool(status.get("approved_identity_textures_promoted", false))
 			or str(status.get("texture_piece_source", "")) != "approved_imagegen_v1"
@@ -113,6 +116,53 @@ func _run() -> void:
 			skill_id,
 			spec.get("lod", ""),
 		])
+		fixture.set_force_legacy_overlap_for_tests(true)
+		canvas.queue_redraw()
+		for _frame_index in range(4):
+			await process_frame
+		var overlap_status: Dictionary = fixture.get_fx_status()
+		var overlap_invocations: Dictionary = overlap_status.get(
+			"legacy_skill_layer_invocations",
+			{}
+		)
+		if (
+			str(overlap_status.get("render_route", "")) != "approved_modular_host"
+			or int(overlap_status.get("legacy_skill_layer_invocation_total", 0)) != 1
+			or int(overlap_invocations.get(skill_id, 0)) != 1
+			or not bool(overlap_status.get("active", false))
+			or not bool(overlap_status.get("visible", false))
+			or not bool(overlap_status.get("modular_route_ready", false))
+			or not bool(overlap_status.get("force_legacy_overlap_for_tests", false))
+			or fixture.get_judgment_snapshot() != judgment_before
+		):
+			_fail("feedback14 H1 pre-fix overlap seal failed for %s" % skill_id, old_max_fps)
+			return
+		var overlap_image: Image = viewport.get_texture().get_image()
+		var overlap_path := output_dir.path_join(
+			"%s_pre_fix_overlap_reference.png" % str(spec.get("name", skill_id))
+		)
+		var overlap_control_delta := _image_difference(control_image, overlap_image)
+		var route_delta := _image_difference(image, overlap_image)
+		print("feedback14_h1_pixel_delta: skill=%s control=%.6f route=%.6f" % [
+			skill_id,
+			overlap_control_delta,
+			route_delta,
+		])
+		if (
+			overlap_image == null
+			or overlap_image.is_empty()
+			or overlap_image.get_size() != VIEW_SIZE
+			or overlap_control_delta < 0.00015
+			or route_delta < 0.00005
+			or overlap_image.save_png(overlap_path) != OK
+		):
+			_fail("feedback14 H1 overlap capture failed for %s" % skill_id, old_max_fps)
+			return
+		print("feedback14_h1_overlap_capture: %s skill=%s" % [
+			overlap_path,
+			skill_id,
+		])
+		fixture.set_force_legacy_overlap_for_tests(false)
 		canvas.context = fixture.build_inactive_context(layout)
 		canvas.queue_redraw()
 		await process_frame
@@ -129,11 +179,13 @@ func _run() -> void:
 	viewport.queue_free()
 	Engine.max_fps = old_max_fps
 	await process_frame
-	print("feedback13_v5_poungui_modular_skill_fx_visual_qa: captures=4")
+	print("feedback13_v5_poungui_modular_skill_fx_visual_qa: captures=8")
 	print("feedback13_v5_poungui_modular_skill_fx_visual_qa: production_drawer=true production_controller=true")
 	print("feedback13_v5_poungui_modular_skill_fx_visual_qa: judgment_mutation=false")
 	print("feedback13_v5_poungui_modular_skill_fx_visual_qa: approved_bitmap_promoted=true")
-	print("feedback13_v5_poungui_modular_skill_fx_visual_qa: static_hud_captures=2 high_refresh_captures=2")
+	print("feedback14_h1_poungui_visual_qa: healthy_legacy_calls=0 pre_fix_overlap_calls=4")
+	print("feedback14_h1_poungui_visual_qa: pre_fix_overlap_modular_host_visible=true")
+	print("feedback13_v5_poungui_modular_skill_fx_visual_qa: static_hud_captures=4 high_refresh_captures=4")
 	print("feedback13_v5_poungui_modular_skill_fx_visual_qa: ok")
 	quit(0)
 

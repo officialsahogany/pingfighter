@@ -2,7 +2,8 @@ extends Node2D
 
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
-const MIRROR_FIELD_SHADER := preload("res://shaders/stage3_alice_mirror_field.gdshader")
+const MIRROR_FIELD_SHADER_PATH := "res://shaders/stage3_alice_mirror_field.gdshader"
+const FORCE_SHADER_LOAD_FAILURE_ENV := "FEEDBACK14_H2_FORCE_SHADER_LOAD_FAILURE"
 
 const HOST_NAME := "Stage3AliceMirrorFxHost"
 const FULL_PARTICLE_AMOUNT := 28
@@ -26,7 +27,9 @@ static var _diamond_texture: Texture2D = null
 static var _identity_atlas_texture: Texture2D = null
 static var _identity_piece_textures: Array[Texture2D] = []
 static var _approved_identity_textures_promoted := false
-static var _assets_prewarmed := false
+static var _mirror_field_shader: Shader = null
+static var _shader_load_route := "not_started"
+static var _prewarm_complete := false
 
 var envelope := 0.0:
 	set(value):
@@ -42,11 +45,24 @@ var _last_activation_serial := -1
 var _active := false
 var _built := false
 var _lod_reason := "none"
+var _force_modular_resource_failure_for_tests := false
 
 
 static func prewarm_assets() -> void:
-	if _assets_prewarmed:
+	if _prewarm_complete:
 		return
+	_mirror_field_shader = null
+	_shader_load_route = "missing_or_invalid"
+	if OS.get_environment(FORCE_SHADER_LOAD_FAILURE_ENV) == "1":
+		_shader_load_route = "forced_failure_for_tests"
+	elif ResourceLoader.exists(MIRROR_FIELD_SHADER_PATH, "Shader"):
+		var shader_resource: Resource = ResourceLoader.load(
+			MIRROR_FIELD_SHADER_PATH,
+			"Shader"
+		)
+		if shader_resource is Shader:
+			_mirror_field_shader = shader_resource as Shader
+			_shader_load_route = "dynamic_resource"
 	_identity_atlas_texture = null
 	if OS.get_environment("FEEDBACK13_V2_BITMAP_ROUTE_REVERSE") != "1":
 		_identity_atlas_texture = ProjectResourceLoader.load_imported_texture(
@@ -82,7 +98,7 @@ static func prewarm_assets() -> void:
 			var alpha := clampf((11.5 - distance) / 3.0, 0.0, 1.0)
 			diamond_image.set_pixel(x, y, Color(0.78, 0.96, 1.0, alpha))
 	_diamond_texture = ImageTexture.create_from_image(diamond_image)
-	_assets_prewarmed = MIRROR_FIELD_SHADER is Shader
+	_prewarm_complete = true
 
 
 func draw_identity_background(canvas: CanvasItem, context: Dictionary) -> bool:
@@ -131,6 +147,9 @@ func prewarm_node_pipeline() -> void:
 
 func sync_effect(context: Dictionary) -> void:
 	prewarm_node_pipeline()
+	if not is_modular_route_ready():
+		reset_host()
+		return
 	var next_active := (
 		str(context.get("stage_boss_variant", "")) == "alice"
 		and bool(context.get("stage3_alice_mirror_active", false))
@@ -185,10 +204,37 @@ func reset_host() -> void:
 		_shimmer_particles.emitting = false
 
 
+func set_force_modular_resource_failure_for_tests(enabled: bool) -> void:
+	_force_modular_resource_failure_for_tests = enabled
+	if enabled:
+		reset_host()
+
+
+func is_modular_route_ready() -> bool:
+	return (
+		_prewarm_complete
+		and _mirror_field_shader != null
+		and _built
+		and _white_texture != null
+		and _diamond_texture != null
+		and _field_material != null
+		and _field_material.shader == _mirror_field_shader
+		and _field_sprite != null
+		and _field_sprite.texture == _white_texture
+		and _shimmer_particles != null
+		and _shimmer_particles.texture == _diamond_texture
+		and _shimmer_particles.process_material is ParticleProcessMaterial
+		and not _force_modular_resource_failure_for_tests
+	)
+
+
 func get_pipeline_status() -> Dictionary:
 	return {
-		"assets_prewarmed": _assets_prewarmed,
-		"shader_ready": MIRROR_FIELD_SHADER is Shader,
+		"assets_prewarmed": _prewarm_complete,
+		"prewarm_complete": _prewarm_complete,
+		"shader_ready": _mirror_field_shader != null,
+		"shader_path": MIRROR_FIELD_SHADER_PATH,
+		"shader_load_route": _shader_load_route,
 		"texture_piece_ready": _diamond_texture != null,
 		"identity_atlas_path": IDENTITY_ATLAS_PATH,
 		"identity_manifest_path": IDENTITY_MANIFEST_PATH,
@@ -198,16 +244,21 @@ func get_pipeline_status() -> Dictionary:
 		"identity_frame_count": IDENTITY_FRAME_COUNT,
 		"identity_frame_roles": IDENTITY_FRAME_ROLES.duplicate(),
 		"identity_bitmap_piece_count": _identity_piece_textures.size(),
+		"identity_bitmap_runtime_role": "resource_load_failure_fallback",
 		"children_built": _built,
 		"active": _active,
 		"visible": visible,
 		"particle_amount": _shimmer_particles.amount if _shimmer_particles != null else 0,
 		"lod_reason": _lod_reason,
+		"modular_route_ready": is_modular_route_ready(),
+		"force_modular_resource_failure_for_tests": (
+			_force_modular_resource_failure_for_tests
+		),
 		"approved_identity_textures_promoted": _approved_identity_textures_promoted,
 		"texture_piece_source": (
 			"approved_imagegen_v1"
 			if _approved_identity_textures_promoted
-			else "procedural_resource_load_fallback"
+			else "identity_bitmap_unavailable"
 		),
 	}
 
@@ -215,8 +266,15 @@ func get_pipeline_status() -> Dictionary:
 func _build_children() -> void:
 	if _built:
 		return
+	if (
+		not _prewarm_complete
+		or _mirror_field_shader == null
+		or _white_texture == null
+		or _diamond_texture == null
+	):
+		return
 	_field_material = ShaderMaterial.new()
-	_field_material.shader = MIRROR_FIELD_SHADER
+	_field_material.shader = _mirror_field_shader
 	_field_material.set_shader_parameter("envelope", 0.0)
 	_field_sprite = Sprite2D.new()
 	_field_sprite.name = "MirrorFieldShaderPiece"

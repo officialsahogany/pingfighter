@@ -58,6 +58,9 @@ var _built := false
 var _active := false
 var _last_serial := -1
 var _last_burst_serial := -1
+# Lifetime counters intentionally survive reset_host() so modal reentry is observable.
+var _activation_tween_start_count := 0
+var _burst_restart_count := 0
 var _last_cut := "off"
 var _lod_reason := "none"
 
@@ -151,7 +154,7 @@ func sync_effect(model: Dictionary) -> void:
 				target_rect.size.y * 0.48,
 				1.0
 			)
-	if serial != _last_serial:
+	if not _active or serial != _last_serial:
 		_last_serial = serial
 		_last_burst_serial = -1
 		_active = true
@@ -159,6 +162,7 @@ func sync_effect(model: Dictionary) -> void:
 	if cut == "burst" and _last_burst_serial != serial and _burst_particles != null:
 		_last_burst_serial = serial
 		_burst_particles.restart()
+		_burst_restart_count += 1
 		_burst_particles.emitting = true
 	_last_cut = cut
 	_active = true
@@ -194,7 +198,10 @@ func get_pipeline_status() -> Dictionary:
 		"visible": visible,
 		"serial": _last_serial,
 		"cut": _last_cut,
+		"envelope": envelope,
+		"activation_tween_start_count": _activation_tween_start_count,
 		"particle_amount": _burst_particles.amount if _burst_particles != null else 0,
+		"burst_restart_count": _burst_restart_count,
 		"lod_reason": _lod_reason,
 		"inside_tree": is_inside_tree(),
 		"parent_name": str(get_parent().name) if get_parent() != null else "",
@@ -361,6 +368,7 @@ func _begin_activation_tween() -> void:
 	if not is_inside_tree():
 		return
 	_activation_tween = create_tween()
+	_activation_tween_start_count += 1
 	_activation_tween.set_parallel(true)
 	_activation_tween.tween_property(self, "envelope", 1.0, 0.22).set_trans(
 		Tween.TRANS_QUAD

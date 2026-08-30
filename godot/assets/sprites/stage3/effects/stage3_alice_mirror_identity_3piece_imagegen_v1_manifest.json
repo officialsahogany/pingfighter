@@ -11,10 +11,13 @@
   },
   "runtime_contract": {
     "prewarm_owner": "res://scripts/stages/stage3/stage3_alice_mirror_fx_host.gd::prewarm_assets",
+    "primary_owner": "res://scripts/stages/stage3/stage3_alice_mirror_fx_host.gd::sync_effect",
     "draw_owner": "res://scripts/stages/stage3/stage3_alice_mirror_presentation.gd::draw_background",
+    "runtime_role": "resource_load_failure_fallback",
     "blend": "canvas_item_mix_alpha_with_per_piece_tint",
     "fallback_owner": "res://scripts/stages/stage3/stage3_alice_mirror_presentation.gd",
-    "fallback_source": "procedural_wave_bands_mirror_shards_and_concentric_waves"
+    "fallback_trigger": "modular_shader_or_particle_resource_unavailable",
+    "fallback_source": "identity_bitmap_then_procedural_wave_bands_mirror_shards_and_concentric_waves"
   },
   "import_policy": {
     "compress_mode": 2,

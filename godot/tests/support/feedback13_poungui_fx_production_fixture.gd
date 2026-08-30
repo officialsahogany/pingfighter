@@ -246,6 +246,18 @@ func get_fx_status() -> Dictionary:
 	return actor_renderer.variant_boss_renderer.get_teddy_skill_fx_status()
 
 
+func set_force_resource_fallback_for_tests(enabled: bool) -> void:
+	actor_renderer.variant_boss_renderer.set_teddy_skill_fx_force_resource_fallback_for_tests(
+		enabled
+	)
+
+
+func set_force_legacy_overlap_for_tests(enabled: bool) -> void:
+	actor_renderer.variant_boss_renderer.set_teddy_skill_fx_force_legacy_overlap_for_tests(
+		enabled
+	)
+
+
 func get_judgment_snapshot() -> Dictionary:
 	var teddy: Object = controller.teddy_bear_state
 	return {

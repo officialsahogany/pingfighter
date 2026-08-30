@@ -11378,3 +11378,24 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   Existing battle match/input/physics/draw modules only route the facade; the
   legacy result/plaza path remains the fallback until a later atomic production
   promotion.
+
+## 2026-08-31 Feedback14 Poungui FX cleanup
+
+- `scripts/stages/stage3/stage3_teddy_skill_fx_host.gd` is the sole healthy-path
+  draw owner for Poungui's cotton throw, cotton bomb, deadly hug, and heart beam
+  presentation. `stage3_variant_boss_renderer.gd` retains those four legacy
+  canvas recipes only as an atlas/resource-load fallback; a healthy frame must
+  invoke none of them. Ghost-curve, player-slow, and whiteout layers remain
+  independent renderer-owned effects and are not part of this ownership move.
+
+## 2026-08-31 Feedback14 Alice mirror identity cleanup
+
+- `scripts/stages/stage3/stage3_alice_mirror_fx_host.gd` is the sole
+  healthy-path owner for Alice's mirror-field shader and shimmer particles. It
+  dynamically prewarms the shader and exposes resource readiness before the
+  presentation selects a route.
+- `scripts/stages/stage3/stage3_alice_mirror_presentation.gd` retains the former
+  three-piece cloud/crystal bitmap only as the first resource-failure fallback,
+  with the procedural wave/shard/ring recipe as the second fallback. Base fill,
+  both boss glows, overlay, flip mask, banner, and speech remain independent
+  presentation layers; no route may mutate Alice's judgment state.

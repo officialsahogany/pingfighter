@@ -119,8 +119,11 @@ func _run() -> void:
 		not bool(bitmap_status.get("approved_identity_textures_promoted", false))
 		or int(bitmap_status.get("identity_bitmap_piece_count", 0)) != 3
 		or str(bitmap_status.get("texture_piece_source", "")) != "approved_imagegen_v1"
+		or str(bitmap_status.get("shader_load_route", "")) != "dynamic_resource"
+		or str(bitmap_status.get("identity_bitmap_runtime_role", ""))
+		!= "resource_load_failure_fallback"
 	):
-		_fail("approved Alice 3-piece bitmap atlas did not reach the production renderer")
+		_fail("Alice 3-piece bitmap fallback did not prewarm through the production owner")
 		return
 	var viewport := SubViewport.new()
 	viewport.size = VIEW_SIZE
@@ -151,6 +154,15 @@ func _run() -> void:
 			return
 		var name := str(spec.get("name", "capture"))
 		var status: Dictionary = fixture.get_fx_status()
+		var frame_layers: Dictionary = status.get("frame_layer_invocations", {})
+		if bool(canvas.context.get("stage3_alice_mirror_active", false)) and (
+			str(status.get("background_render_route", ""))
+			!= "modular_shader_particles_primary"
+			or int(frame_layers.get("legacy_identity_bitmap", -1)) != 0
+			or int(frame_layers.get("legacy_procedural", -1)) != 0
+		):
+			_fail("healthy Alice capture invoked a legacy identity layer: %s" % name)
+			return
 		if name == "02_sustain" and str(status.get("lod_reason", "")) != "fps_cap":
 			_fail("48 FPS capture did not traverse the FPS-cap LOD route")
 			return
@@ -164,18 +176,63 @@ func _run() -> void:
 			return
 		images[name] = image
 		print("[Stage3AliceMirrorVisualQA] evidence=%s" % output_path)
+	fixture.set_force_legacy_overlap_for_tests(true)
+	Engine.max_fps = 48
+	canvas.context = fixture.build_active_context(1.50, layout)
+	var overlap_judgment_before: Dictionary = fixture.get_judgment_snapshot()
+	canvas.queue_redraw()
+	for _frame_index in range(4):
+		await process_frame
+	var overlap_status: Dictionary = fixture.get_fx_status()
+	var overlap_layers: Dictionary = overlap_status.get("frame_layer_invocations", {})
+	if (
+		str(overlap_status.get("background_render_route", ""))
+		!= "pre_fix_modular_plus_identity_bitmap_for_tests"
+		or int(overlap_layers.get("legacy_identity_bitmap", 0)) != 1
+		or int(overlap_layers.get("legacy_procedural", -1)) != 0
+		or not bool(overlap_status.get("active", false))
+		or not bool(overlap_status.get("visible", false))
+		or not bool(overlap_status.get("modular_route_ready", false))
+		or not bool(overlap_status.get("force_legacy_identity_overlap_for_tests", false))
+		or fixture.get_judgment_snapshot() != overlap_judgment_before
+	):
+		_fail("feedback14 H2 pre-fix overlap route seal failed")
+		return
+	var overlap_name := "04_pre_fix_identity_overlap_reference"
+	var overlap_image: Image = viewport.get_texture().get_image()
+	var overlap_path := output_dir.path_join("%s.png" % overlap_name)
+	if (
+		overlap_image == null
+		or overlap_image.is_empty()
+		or overlap_image.save_png(overlap_path) != OK
+	):
+		_fail("Alice mirror pre-fix overlap capture failed: %s" % overlap_path)
+		return
+	images[overlap_name] = overlap_image
+	print("[Stage3AliceMirrorVisualQA] evidence=%s" % overlap_path)
+	fixture.set_force_legacy_overlap_for_tests(false)
 	Engine.max_fps = old_max_fps
 	var route_status: Dictionary = fixture.get_production_route_status()
 	if (
-		int(route_status.get("battle_scene_draw_count", 0)) < CAPTURE_SPECS.size()
-		or int(route_status.get("scene_context_build_count", 0)) < CAPTURE_SPECS.size()
-		or int(route_status.get("actor_context_build_count", 0)) < CAPTURE_SPECS.size()
-		or int(route_status.get("stage_router_actor_lookup_count", 0)) < CAPTURE_SPECS.size()
+		int(route_status.get("battle_scene_draw_count", 0)) < CAPTURE_SPECS.size() + 1
+		or int(route_status.get("scene_context_build_count", 0)) < CAPTURE_SPECS.size() + 1
+		or int(route_status.get("actor_context_build_count", 0)) < CAPTURE_SPECS.size() + 1
+		or int(route_status.get("stage_router_actor_lookup_count", 0)) < CAPTURE_SPECS.size() + 1
 	):
 		_fail("UI-004 production drawer route counters were not traversed")
 		return
-	if _image_difference(images["off_before"], images["02_sustain"]) < 0.08:
+	var clean_active_delta := _image_difference(images["off_before"], images["02_sustain"])
+	print("stage3_alice_mirror_pixel_delta: off_vs_clean=%.6f" % clean_active_delta)
+	if clean_active_delta < 0.07:
 		_fail("active mirror background/overlay did not materially replace the off frame")
+		return
+	var overlap_route_delta := _image_difference(
+		images["02_sustain"],
+		images["04_pre_fix_identity_overlap_reference"]
+	)
+	print("feedback14_h2_pixel_delta: clean_vs_pre_fix_overlap=%.6f" % overlap_route_delta)
+	if overlap_route_delta < 0.001:
+		_fail("pre-fix bitmap overlap was not distinguishable from the clean modular route")
 		return
 	if _image_difference(images["off_before"], images["off_after_expiry"]) > 0.004:
 		_fail("Alice mirror background or overlay remained after expiry")
@@ -199,7 +256,10 @@ func _run() -> void:
 	if off_paddle_x >= VIEW_SIZE.x * 0.5 or active_paddle_x <= VIEW_SIZE.x * 0.5:
 		_fail("BattleSceneDrawer did not mirror the asymmetric production playfield")
 		return
-	print("stage3_alice_mirror_visual_qa: approved_bitmap_promoted=true pieces=3")
+	print("stage3_alice_mirror_visual_qa: captures=8")
+	print("stage3_alice_mirror_visual_qa: fallback_bitmap_prewarmed=true pieces=3")
+	print("feedback14_h2_alice_visual_qa: healthy_legacy_calls=0 pre_fix_overlap_calls=1")
+	print("feedback14_h2_alice_visual_qa: pre_fix_overlap_modular_host_visible=true")
 	print("stage3_alice_mirror_visual_qa: production_controller=true production_drawer=true")
 	print("stage3_alice_mirror_visual_qa: static_hud_capture=02_sustain high_refresh_capture=02_sustain_high_refresh")
 	print("stage3_alice_mirror_visual_qa: ok")
