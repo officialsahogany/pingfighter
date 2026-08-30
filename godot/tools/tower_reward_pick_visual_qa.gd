@@ -1,9 +1,13 @@
 extends SceneTree
 
+const BattleSceneDrawer := preload("res://scripts/core/battle_scene_drawer.gd")
+const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
+const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const RuntimePerkCatalog := preload(
 	"res://scripts/characters/runtime_perk_catalog.gd"
 )
+const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
 const RuntimePerkIconRenderer := preload(
 	"res://scripts/hud/runtime_perk_icon_renderer.gd"
 )
@@ -19,8 +23,12 @@ const TowerRewardPickLocalization := preload(
 const TowerRewardPickState := preload(
 	"res://scripts/tower_ascent/tower_reward_pick_state.gd"
 )
+const VictoryLootPhaseState := preload(
+	"res://scripts/core/victory_loot_phase_state.gd"
+)
 
 const GAME_SIZE := Vector2i(2020, 1246)
+const COMPACT_GAME_SIZE := Vector2i(760, 750)
 const OUTPUT_DIR := "res://.godot/codex_captures/tower_reward_pick"
 
 
@@ -227,6 +235,84 @@ class CaptureOfferBuilder:
 		return offer.duplicate(true)
 
 
+class CaptureReadiness:
+	extends RefCounted
+
+	func is_intro_or_warmup_blocking(
+		_module_getter: Callable,
+		_battle_initialized: bool,
+		_stage_landing_intro_started: bool
+	) -> bool:
+		return false
+
+
+class ProductionRendererProxy:
+	extends RefCounted
+
+	var renderer := RuntimePerkOverlayRenderer.new()
+	var reward_pick_draw_count := 0
+
+	func prewarm_traditional_choice_assets() -> void:
+		renderer.prewarm_traditional_choice_assets()
+
+	func prewarm_tower_reward_upgrade_success_fx() -> void:
+		renderer.prewarm_tower_reward_upgrade_success_fx()
+
+	func build_tower_reward_status_interaction_model(
+		runtime_state: Object,
+		catalog: Object,
+		snapshot: Dictionary,
+		panel_rect: Rect2,
+		reward_hover_preview: Dictionary = {}
+	) -> Dictionary:
+		return renderer.build_tower_reward_status_interaction_model(
+			runtime_state,
+			catalog,
+			snapshot,
+			panel_rect,
+			reward_hover_preview
+		)
+
+	func draw_tower_reward_pick(
+		canvas: CanvasItem,
+		view_model: Dictionary,
+		runtime_state: Object,
+		catalog: Object,
+		icon_renderer: Object,
+		view_size: Vector2,
+		snapshot: Dictionary,
+		mouse_pos: Vector2
+	) -> void:
+		reward_pick_draw_count += 1
+		renderer.draw_tower_reward_pick(
+			canvas,
+			view_model,
+			runtime_state,
+			catalog,
+			icon_renderer,
+			view_size,
+			snapshot,
+			mouse_pos
+		)
+
+
+class ProductionRewardCanvas:
+	extends Node2D
+
+	var registry: Object
+	var view_size := Vector2.ZERO
+	var production_draw_count := 0
+	var drawer := BattleSceneDrawer.new()
+
+	func _init(new_registry: Object, new_view_size: Vector2) -> void:
+		registry = new_registry
+		view_size = new_view_size
+
+	func _draw() -> void:
+		production_draw_count += 1
+		drawer.draw(self, registry, {"view_size": view_size})
+
+
 class RewardCanvas:
 	extends Node2D
 
@@ -349,6 +435,28 @@ func _run() -> void:
 		2
 	):
 		return
+	var previous_max_fps := int(Engine.max_fps)
+	Engine.max_fps = BattleRenderQuality.FPS_CAP_LOD_MAX_FPS
+	BattleRenderQuality.reset_cache_for_test()
+	if not BattleRenderQuality.is_fps_cap_lod_active():
+		_restore_static_lod_max_fps(previous_max_fps)
+		_capture_fixture_error("Dowsing capture could not activate the FPS-cap static LOD")
+		return
+	if not await _capture_dowsing_five_card_production(
+		GAME_SIZE,
+		"dowsing_five_card_2020x1246_static_lod.png",
+		output_dir
+	):
+		_restore_static_lod_max_fps(previous_max_fps)
+		return
+	if not await _capture_dowsing_five_card_production(
+		COMPACT_GAME_SIZE,
+		"dowsing_five_card_760x750_static_lod.png",
+		output_dir
+	):
+		_restore_static_lod_max_fps(previous_max_fps)
+		return
+	_restore_static_lod_max_fps(previous_max_fps)
 	if not await _capture_z16_upgrade_and_replacement_states(output_dir):
 		return
 	LanguageSettings.set_test_locale_override("")
@@ -356,7 +464,8 @@ func _run() -> void:
 	print("tower_reward_pick_visual_qa: stable_slot_captures=3")
 	print("tower_reward_pick_visual_qa: legacy_captures=10")
 	print("tower_reward_pick_visual_qa: z16_captures=5")
-	print("tower_reward_pick_visual_qa: captures=15")
+	print("tower_reward_pick_visual_qa: dowsing_static_lod_captures=2 production_route=true")
+	print("tower_reward_pick_visual_qa: captures=17")
 	print("tower_reward_pick_visual_qa: ok")
 	quit(0)
 
@@ -497,6 +606,157 @@ func _capture_offer(
 	get_root().remove_child(viewport)
 	viewport.queue_free()
 	await process_frame
+	return true
+
+
+func _capture_dowsing_five_card_production(
+	view_size_value: Vector2i,
+	file_name: String,
+	output_dir: String
+) -> bool:
+	if not BattleRenderQuality.is_fps_cap_lod_active():
+		return _capture_fixture_error("Dowsing five-card capture escaped static LOD")
+	var view_size := Vector2(view_size_value)
+	var flow := CaptureFlowOwner.new()
+	var renderer_proxy := ProductionRendererProxy.new()
+	var icon_renderer := RuntimePerkIconRenderer.new()
+	var registry := CaptureRegistry.new()
+	var runtime_state := RuntimePerkState.new()
+	runtime_state.runtime_skill_levels = {
+		"common_swiftness": 2,
+		"megingjord": 1,
+		"dowsing_goggles": 3,
+	}
+	var choices := _build_dowsing_five_card_choices()
+	var offer_builder := CaptureOfferBuilder.new()
+	offer_builder.offer = {
+		"accepted": true,
+		"boss_slot_id": "floor_01_dalji",
+		"offer_generation": 0,
+		"requested_card_count": 5,
+		"choices": choices,
+	}
+	registry.instances = {
+		"battle_scene_readiness_controller": CaptureReadiness.new(),
+		"battle_view_layout": BattleViewLayout.new(),
+		"tower_ascent_flow_owner": flow,
+		"runtime_perk_state": runtime_state,
+		"runtime_perk_catalog": RuntimePerkCatalog.new(),
+		"runtime_perk_overlay_renderer": renderer_proxy,
+		"runtime_perk_icon_renderer": icon_renderer,
+	}
+	var reward_state := TowerRewardPickState.new()
+	reward_state.set("_offer_builder", offer_builder)
+	if not reward_state.start(CaptureOwner.new(), registry, Callable()):
+		return _capture_fixture_error("five-card Dowsing production fixture could not start")
+	reward_state.update(1.0)
+	if not _verify_dowsing_five_card_layout(reward_state, view_size):
+		reward_state.reset()
+		return false
+	var loot_state := VictoryLootPhaseState.new()
+	loot_state.active = true
+	loot_state.set("_reward_pick_state", reward_state)
+	registry.instances["victory_loot_phase_state"] = loot_state
+	var viewport := SubViewport.new()
+	viewport.size = view_size_value
+	viewport.transparent_bg = false
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	get_root().add_child(viewport)
+	var canvas := ProductionRewardCanvas.new(registry, view_size)
+	viewport.add_child(canvas)
+	canvas.queue_redraw()
+	for _frame_index in range(8):
+		await process_frame
+	if canvas.production_draw_count <= 0 or renderer_proxy.reward_pick_draw_count <= 0:
+		reward_state.reset()
+		get_root().remove_child(viewport)
+		viewport.queue_free()
+		return _capture_fixture_error(
+			"UI-004 five-card capture did not traverse BattleSceneDrawer and reward renderer"
+		)
+	var image: Image = viewport.get_texture().get_image()
+	var output_path := output_dir.path_join(file_name)
+	if (
+		image == null
+		or image.is_empty()
+		or image.get_size() != view_size_value
+		or image.save_png(output_path) != OK
+	):
+		reward_state.reset()
+		get_root().remove_child(viewport)
+		viewport.queue_free()
+		return _capture_fixture_error("five-card Dowsing capture failed: %s" % output_path)
+	print(
+		"[TowerRewardPickVisualQA] %s production_draws=%d renderer_draws=%d max_fps=%d"
+		% [
+			output_path,
+			canvas.production_draw_count,
+			renderer_proxy.reward_pick_draw_count,
+			int(Engine.max_fps),
+		]
+	)
+	reward_state.reset()
+	get_root().remove_child(viewport)
+	viewport.queue_free()
+	await process_frame
+	return true
+
+
+func _restore_static_lod_max_fps(previous_max_fps: int) -> void:
+	Engine.max_fps = previous_max_fps
+	BattleRenderQuality.reset_cache_for_test()
+
+
+func _verify_dowsing_five_card_layout(reward_state: Object, view_size: Vector2) -> bool:
+	var model: Dictionary = reward_state.build_view_model(view_size)
+	var model_choices: Array = model.get("choices", [])
+	var layout_value: Variant = model.get("layout", {})
+	var layout: Dictionary = layout_value if layout_value is Dictionary else {}
+	var card_size_value: Variant = layout.get("card_size", Vector2.ZERO)
+	var card_size: Vector2 = card_size_value if card_size_value is Vector2 else Vector2.ZERO
+	var card_gap := float(layout.get("card_gap", -1.0))
+	var total_width := float(layout.get("total_width", -1.0))
+	var expected_card_width := 324.0 if is_equal_approx(view_size.x, 2020.0) else 129.0
+	var expected_gap := 24.0 if is_equal_approx(view_size.x, 2020.0) else 10.0
+	var expected_total_width := 1716.0 if is_equal_approx(view_size.x, 2020.0) else 685.0
+	if (
+		model_choices.size() != 5
+		or not bool((model_choices[4] as Dictionary).get("is_dowsing_goggles_bonus", false))
+		or str((model_choices[4] as Dictionary).get("bonus_source_item", "")) != "dowsing_goggles"
+		or str((model_choices[4] as Dictionary).get("offer_lane", "")) != "dowsing_bonus"
+		or not bool((model_choices[4] as Dictionary).get("offer_protected", false))
+		or not is_equal_approx(card_size.x, expected_card_width)
+		or not is_equal_approx(card_gap, expected_gap)
+		or not is_equal_approx(total_width, expected_total_width)
+	):
+		return _capture_fixture_error(
+			"UI-002 Dowsing five-card stamp or width/gap contract failed at %dx%d"
+			% [int(view_size.x), int(view_size.y)]
+		)
+	var rects: Array = reward_state.get_card_rects(view_size)
+	if rects.size() != 5:
+		return _capture_fixture_error("Dowsing five-card layout did not expose five rects")
+	for index in range(rects.size()):
+		if not (rects[index] is Rect2):
+			return _capture_fixture_error("Dowsing five-card layout emitted a non-Rect2 slot")
+		var rect := rects[index] as Rect2
+		if (
+			not rect.has_area()
+			or rect.position.x < 0.0
+			or rect.position.y < 0.0
+			or rect.end.x > view_size.x
+			or rect.end.y > view_size.y
+		):
+			return _capture_fixture_error("Dowsing five-card rect escaped the capture viewport")
+		if reward_state.get_card_index_at(rect.get_center(), view_size) != index:
+			return _capture_fixture_error("Dowsing five-card hit-index routing drifted")
+		if index > 0:
+			var previous_rect := rects[index - 1] as Rect2
+			if previous_rect.intersects(rect) or not is_equal_approx(
+				rect.position.x - previous_rect.end.x,
+				card_gap
+			):
+				return _capture_fixture_error("Dowsing five-card spacing overlapped or drifted")
 	return true
 
 
@@ -742,6 +1002,25 @@ func _build_general_choices() -> Array[Dictionary]:
 		}, "fusion", 3),
 		_finalize_choice(catalog.get_perk_data("megingjord"), "supreme", 5),
 	]
+
+
+func _build_dowsing_five_card_choices() -> Array[Dictionary]:
+	var choices := _build_general_choices()
+	var catalog := RuntimePerkCatalog.new()
+	var bonus_choice := _finalize_choice(
+		catalog.get_perk_data("item_luck"),
+		"mugong",
+		2
+	)
+	bonus_choice["is_dowsing_goggles_bonus"] = true
+	bonus_choice["bonus_source_item"] = "dowsing_goggles"
+	bonus_choice["offer_lane"] = "dowsing_bonus"
+	bonus_choice["offer_protected"] = true
+	choices.append(bonus_choice)
+	for index in range(choices.size()):
+		choices[index]["reward_pick_slot_index"] = index
+		choices[index]["reward_pick_offer_generation"] = 0
+	return choices
 
 
 func _build_vision_choices() -> Array[Dictionary]:

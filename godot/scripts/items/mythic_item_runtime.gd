@@ -565,9 +565,18 @@ func get_dowsing_goggles_bonus_perk_chance_pct() -> float:
 	return dowsing_runtime.get_goggles_bonus_perk_chance_pct(self)
 
 
-func get_runtime_perk_choice_count_bonus(owner: Object = null, registry: Object = null) -> int:
+func get_runtime_perk_choice_count_bonus(
+	owner: Object = null,
+	registry: Object = null,
+	roll_unit_override: Variant = null
+) -> int:
 	_ensure_helpers_ready()
-	return dowsing_runtime.get_runtime_perk_choice_count_bonus(self, owner, registry)
+	return dowsing_runtime.get_runtime_perk_choice_count_bonus(
+		self,
+		owner,
+		registry,
+		roll_unit_override
+	)
 
 
 func was_dowsing_goggles_bonus_triggered() -> bool:

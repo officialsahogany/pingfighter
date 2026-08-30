@@ -46,7 +46,8 @@ try {
     $stableSlotMarker = "tower_reward_pick_visual_qa: stable_slot_captures=3"
     $legacyCaptureMarker = "tower_reward_pick_visual_qa: legacy_captures=10"
     $z16CaptureMarker = "tower_reward_pick_visual_qa: z16_captures=5"
-    $captureMarker = "tower_reward_pick_visual_qa: captures=15"
+    $dowsingCaptureMarker = "tower_reward_pick_visual_qa: dowsing_static_lod_captures=2 production_route=true"
+    $captureMarker = "tower_reward_pick_visual_qa: captures=17"
     $chosikHoverMarker = "tower_reward_pick_visual_qa: chosik_hover_target=five_orb_hud mugong_ledger_landing=-1"
     if (
         $exitCode -ne 0 `
@@ -55,6 +56,7 @@ try {
         -or -not $outputText.Contains($stableSlotMarker) `
         -or -not $outputText.Contains($legacyCaptureMarker) `
         -or -not $outputText.Contains($z16CaptureMarker) `
+        -or -not $outputText.Contains($dowsingCaptureMarker) `
         -or -not $outputText.Contains($captureMarker) `
         -or -not $outputText.Contains($chosikHoverMarker)
     ) {
@@ -65,7 +67,7 @@ try {
         if ($seriousErrors.Count -gt 0) {
             throw "$qaPath emitted a Godot error despite exit code 0"
         }
-        throw "$qaPath did not emit its ten legacy plus five Z16 capture markers"
+        throw "$qaPath did not emit its ten legacy, five Z16, and two Dowsing capture markers"
     }
     Remove-Item -LiteralPath $logPath -Force
     if (-not (Get-ChildItem -LiteralPath $logDir -Force)) {

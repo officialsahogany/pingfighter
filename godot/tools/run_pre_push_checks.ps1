@@ -129,6 +129,8 @@ $focusedSmoke = @(
     "res://tests/tower_ascent_boss_floor_contract_smoke.gd",
     "res://tests/tower_reward_pick_smoke.gd",
     "res://tests/tower_reward_pick_v3_offer_smoke.gd",
+    "res://tests/tower_reward_pick_fusion_weight_smoke.gd",
+    "res://tests/tower_reward_pick_dowsing_goggles_smoke.gd",
     "res://tests/tower_reward_runtime_mutations_smoke.gd",
     "res://tests/tower_reward_pick_upgrade_renderer_smoke.gd",
     "res://tests/feedback12_r3_victory_reward_freeze_smoke.gd",

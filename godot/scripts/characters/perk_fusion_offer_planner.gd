@@ -3,6 +3,8 @@ extends RefCounted
 const PerkFusionLocalization := preload("res://scripts/characters/perk_fusion_localization.gd")
 
 const FUSION_CARD_ID := "perk_fusion"
+# Default-on Tower rewards build Fusion directly. This chance remains only for
+# the explicit vertical-slice-OFF legacy campaign QA route.
 const APPEARANCE_CHANCE := 0.35
 const ICON_VARIANT_COUNT := 5
 

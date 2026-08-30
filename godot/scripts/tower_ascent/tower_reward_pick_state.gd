@@ -28,6 +28,7 @@ const BattleRenderQuality := preload(
 	"res://scripts/core/battle_render_quality.gd"
 )
 
+const MAX_CARD_COUNT := TowerRewardPickOfferBuilder.CARD_COUNT + 1
 const VIEW_SIZE := Vector2(760.0, 750.0)
 const CONTINUE_SIZE := Vector2(220.0, 42.0)
 const CONTINUE_BOTTOM_MARGIN := 34.0
@@ -143,7 +144,7 @@ func start(
 		else {}
 	)
 	choices.assign(_dictionary_array(offer.get("choices", [])))
-	if choices.is_empty() or choices.size() > TowerRewardPickOfferBuilder.CARD_COUNT:
+	if choices.is_empty() or choices.size() > MAX_CARD_COUNT:
 		reset()
 		return false
 	spent_flags.clear()
@@ -1395,7 +1396,7 @@ func _purchase_refresh(index: int, choice: Dictionary, cost: int) -> void:
 		_status_text = str(next_offer.get("reason", "reward_pick_refresh_failed"))
 		return
 	var next_choices := _dictionary_array(next_offer.get("choices", []))
-	if next_choices.is_empty() or next_choices.size() > TowerRewardPickOfferBuilder.CARD_COUNT:
+	if next_choices.is_empty() or next_choices.size() > MAX_CARD_COUNT:
 		_status_text = "reward_pick_refresh_invalid_offer"
 		return
 	_pending_slot_index = index
@@ -1432,7 +1433,7 @@ func _build_offer_for_generation(generation: int) -> Dictionary:
 
 func _install_refreshed_offer(offer: Dictionary, generation: int) -> void:
 	var refreshed_choices := _dictionary_array(offer.get("choices", []))
-	if refreshed_choices.is_empty() or refreshed_choices.size() > TowerRewardPickOfferBuilder.CARD_COUNT:
+	if refreshed_choices.is_empty() or refreshed_choices.size() > MAX_CARD_COUNT:
 		return
 	_offer = offer.duplicate(true)
 	choices.assign(refreshed_choices)

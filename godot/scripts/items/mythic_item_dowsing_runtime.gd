@@ -48,14 +48,22 @@ func get_goggles_bonus_perk_chance_pct(runtime: Object) -> float:
 func get_runtime_perk_choice_count_bonus(
 	runtime: Object,
 	owner: Object = null,
-	registry: Object = null
+	registry: Object = null,
+	roll_unit_override: Variant = null
 ) -> int:
 	runtime.dowsing_goggles_bonus_triggered = false
 	var chance_pct: float = get_goggles_bonus_perk_chance_pct(runtime)
 	if chance_pct <= 0.0:
 		runtime._sync_owner(owner, registry)
 		return 0
-	if randf() * 100.0 >= chance_pct:
+	# Tower reward-pick injects its offer-owned RNG draw here. A null override
+	# preserves the legacy open-next-choice global-RNG behavior byte-for-byte.
+	var roll_unit: float = (
+		randf()
+		if roll_unit_override == null
+		else clampf(float(roll_unit_override), 0.0, 1.0)
+	)
+	if chance_pct < 100.0 and roll_unit * 100.0 >= chance_pct:
 		runtime._sync_owner(owner, registry)
 		return 0
 	runtime.dowsing_goggles_bonus_triggered = true

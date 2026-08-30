@@ -18,6 +18,9 @@ const TowerAscentUnlockFilter := preload(
 const RuntimePerkCharacterContext := preload(
 	"res://scripts/characters/runtime_perk_character_context.gd"
 )
+const RuntimePerkChoiceOfferModifiers := preload(
+	"res://scripts/characters/runtime_perk_choice_offer_modifiers.gd"
+)
 const TowerRewardPickLocalization := preload(
 	"res://scripts/tower_ascent/tower_reward_pick_localization.gd"
 )
@@ -27,6 +30,7 @@ const TowerAscentTuning := preload(
 
 const OFFER_VERSION := "tower_reward_pick_v3"
 const CARD_COUNT := 4
+const FUSION_REMAINDER_WEIGHT := 5
 const BAG_EXPANSION_CHOICE_ID := "tower_bag_expansion"
 const REFRESH_CHOICE_ID := "common_refresh"
 const TEMP_MUGONG_COST := 2
@@ -46,6 +50,7 @@ const TEMP_SUPREME_ENRAGED_BONUS := 0.05
 const TEMP_SUPREME_GATEKEEPER_BONUS := 0.04
 
 var _character_context: Object = RuntimePerkCharacterContext.new()
+var _choice_offer_modifiers: Object = RuntimePerkChoiceOfferModifiers.new()
 var _perk_candidate_policy: Object = TowerAscentPerkCandidatePolicy.new()
 
 
@@ -72,6 +77,44 @@ func build_offer(
 		offer_generation,
 		OFFER_VERSION,
 	]
+	var dowsing_runtime := _get_registry_instance(registry, "mythic_item_runtime")
+	var dowsing_chance_pct := 0.0
+	if (
+		dowsing_runtime != null
+		and dowsing_runtime.has_method("get_dowsing_goggles_bonus_perk_chance_pct")
+	):
+		dowsing_chance_pct = clampf(
+			float(dowsing_runtime.call("get_dowsing_goggles_bonus_perk_chance_pct")),
+			0.0,
+			100.0
+		)
+	var dowsing_roll_performed := dowsing_chance_pct > 0.0
+	var dowsing_roll := 1.0
+	if dowsing_roll_performed:
+		dowsing_roll = (
+			float(roll_overrides.get("dowsing", 1.0))
+			if roll_overrides.has("dowsing")
+			else _rng_for(seed_key, "dowsing_roll").randf()
+		)
+	var dowsing_bonus_card_count := 0
+	if (
+		dowsing_runtime != null
+		and dowsing_runtime.has_method("get_runtime_perk_choice_count_bonus")
+	):
+		dowsing_bonus_card_count = clampi(
+			int(dowsing_runtime.call(
+				"get_runtime_perk_choice_count_bonus",
+				owner,
+				registry,
+				dowsing_roll
+			)),
+			0,
+			1
+		)
+	var target_card_count: int = int(_choice_offer_modifiers.build_target_choice_count(
+		CARD_COUNT,
+		dowsing_bonus_card_count
+	))
 	var choices: Array[Dictionary] = []
 	var seen: Dictionary = {}
 
@@ -99,7 +142,7 @@ func build_offer(
 		if roll_overrides.has("supreme")
 		else _rng_for(seed_key, "supreme_roll").randf()
 	)
-	var supreme_rolled := choices.size() < CARD_COUNT
+	var supreme_rolled: bool = choices.size() < target_card_count
 	if supreme_rolled and supreme_roll < supreme_chance:
 		var supreme := _build_supreme_choice(
 			owner,
@@ -111,7 +154,7 @@ func build_offer(
 		if not supreme.is_empty():
 			_append_choice(choices, seen, supreme, TEMP_SUPREME_COST, "supreme")
 
-	var refresh_roll_performed := choices.size() < CARD_COUNT
+	var refresh_roll_performed: bool = choices.size() < target_card_count
 	var refresh_roll := 1.0
 	if refresh_roll_performed:
 		refresh_roll = (
@@ -139,10 +182,10 @@ func build_offer(
 	var chosik_pool: Array[Dictionary] = basic_pools.get("chosik", [])
 	var extra_pool: Array[Dictionary] = basic_pools.get("extras", [])
 	var has_mugong_candidate := not mugong_pool.is_empty()
-	var chosik_roll_performed := (
+	var chosik_roll_performed: bool = (
 		not chosik_pool.is_empty()
 		and has_mugong_candidate
-		and choices.size() <= CARD_COUNT - 2
+		and choices.size() <= target_card_count - 2
 	)
 	var chosik_roll := 1.0
 	if chosik_roll_performed:
@@ -164,7 +207,7 @@ func build_offer(
 	# Reward-pick upgrades now belong to the in-place owned-Mugong ledger. Keep
 	# one genuinely new Mugong on the board whenever stock exists, regardless of
 	# Chosik or special-card reservations.
-	if not mugong_pool.is_empty() and choices.size() < CARD_COUNT:
+	if not mugong_pool.is_empty() and choices.size() < target_card_count:
 		var required_mugong: Dictionary = mugong_pool.pop_front()
 		_append_choice(
 			choices,
@@ -176,17 +219,29 @@ func build_offer(
 	var remainder_pool: Array[Dictionary] = []
 	remainder_pool.append_array(mugong_pool)
 	remainder_pool.append_array(extra_pool)
-	_shuffle_with_rng(remainder_pool, _rng_for(seed_key, "remainder_order"))
+	_shuffle_reward_remainder_with_rng(
+		remainder_pool,
+		_rng_for(seed_key, "remainder_order")
+	)
 	for basic in remainder_pool:
-		if choices.size() >= CARD_COUNT:
+		if choices.size() >= target_card_count:
 			break
 		var kind := str(basic.get("reward_pick_kind", "mugong"))
 		var cost := resolve_basic_reward_pick_cost(basic)
 		_append_choice(choices, seen, basic, cost, kind)
+	var dowsing_bonus_card_index := -1
+	var dowsing_bonus_update: Dictionary = _choice_offer_modifiers.build_dowsing_bonus_state_update(
+		choices,
+		dowsing_bonus_card_count,
+		target_card_count
+	)
+	if bool(dowsing_bonus_update.get("accepted", false)):
+		choices.assign(dowsing_bonus_update.get("current_choices", choices))
+		dowsing_bonus_card_index = int(dowsing_bonus_update.get("bonus_card_index", -1))
 
 	# Late runs can exhaust ordinary Mugong while retaining only Fusion or another
 	# protected lane. A smaller non-empty board is safer than dropping the entire
-	# reward phase because the four-card target cannot be filled.
+	# reward phase because the current card target cannot be filled.
 	if choices.is_empty():
 		return {
 			"accepted": false,
@@ -221,9 +276,16 @@ func build_offer(
 		"refresh_roll": refresh_roll,
 		"refresh_chance": TEMP_REFRESH_CHANCE,
 		"refresh_offered": _count_kind(choices, "refresh") > 0,
-		"requested_card_count": CARD_COUNT,
+		"dowsing_roll_performed": dowsing_roll_performed,
+		"dowsing_roll": dowsing_roll,
+		"dowsing_chance_pct": dowsing_chance_pct,
+		"dowsing_bonus_card_count": dowsing_bonus_card_count,
+		"dowsing_bonus_card_index": dowsing_bonus_card_index,
+		"requested_card_count": target_card_count,
 		"actual_card_count": choices.size(),
-		"card_count_policy": "fixed" if choices.size() == CARD_COUNT else "available_stock",
+		"card_count_policy": (
+			"fixed" if choices.size() == target_card_count else "available_stock"
+		),
 		"choices": choices,
 	}
 
@@ -608,6 +670,45 @@ func _shuffle_with_rng(values: Array[Dictionary], rng: RandomNumberGenerator) ->
 		var held := values[index]
 		values[index] = values[swap_index]
 		values[swap_index] = held
+
+
+func _shuffle_reward_remainder_with_rng(
+	values: Array[Dictionary],
+	rng: RandomNumberGenerator
+) -> void:
+	var has_weighted_fusion := false
+	for value: Dictionary in values:
+		if _reward_remainder_weight(value) > 1:
+			has_weighted_fusion = true
+			break
+	if not has_weighted_fusion:
+		_shuffle_with_rng(values, rng)
+		return
+
+	var remaining: Array[Dictionary] = []
+	remaining.assign(values)
+	values.clear()
+	while remaining.size() > 1:
+		var total_weight := 0
+		for value: Dictionary in remaining:
+			total_weight += _reward_remainder_weight(value)
+		var weight_roll := rng.randi_range(1, total_weight)
+		var picked_index := 0
+		for index in range(remaining.size()):
+			weight_roll -= _reward_remainder_weight(remaining[index])
+			if weight_roll <= 0:
+				picked_index = index
+				break
+		values.append(remaining[picked_index])
+		remaining.remove_at(picked_index)
+	if not remaining.is_empty():
+		values.append(remaining[0])
+
+
+static func _reward_remainder_weight(choice: Dictionary) -> int:
+	if str(choice.get("reward_pick_kind", "mugong")) == "fusion":
+		return FUSION_REMAINDER_WEIGHT
+	return 1
 
 
 func _rng_for(seed_key: String, domain: String) -> RandomNumberGenerator:
