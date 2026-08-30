@@ -23,7 +23,6 @@ func clear_transient_canvas_items() -> void:
 func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2 = Vector2.ZERO) -> void:
 	var variant := str(context.get("stage_boss_variant", ""))
 	if variant == "alice":
-		_draw_alice_mirror(canvas, context)
 		_draw_alice_size_shift(canvas, context, shake_offset)
 		_draw_alice_rabbits(canvas, context, shake_offset)
 		_draw_alice(canvas, context, shake_offset)
@@ -120,21 +119,6 @@ func _draw_alice(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2)
 	_draw_alice_ellipse(canvas, mirror_center, Vector2(14.0, 19.0), Color("c59b46"))
 	_draw_alice_ellipse(canvas, mirror_center, Vector2(10.0, 15.0), Color("cfe2ff"))
 	canvas.draw_line(mirror_center + Vector2(-6.0, -8.0), mirror_center + Vector2(5.0, 5.0), Color(1.0, 1.0, 1.0, 0.8), 2.0, true)
-
-
-func _draw_alice_mirror(canvas: CanvasItem, context: Dictionary) -> void:
-	var ratio := clampf(float(context.get("stage3_alice_mirror_ratio", 0.0)), 0.0, 1.0)
-	if ratio <= 0.0:
-		return
-	var phase := float(context.get("stage3_alice_mirror_phase", 0.0))
-	var border := Color(0.68, 0.82, 1.0, 0.30 + ratio * 0.55)
-	canvas.draw_rect(Rect2(Vector2(3.0, 3.0), Vector2(WIDTH - 6.0, HEIGHT - 6.0)), Color(0.22, 0.35, 0.70, 0.08 * ratio), true)
-	canvas.draw_rect(Rect2(Vector2(5.0, 5.0), Vector2(WIDTH - 10.0, HEIGHT - 10.0)), border, false, 5.0, true)
-	for index in range(9):
-		var x := fmod(phase * (0.7 + index * 0.05) + index * 97.0, WIDTH)
-		var y := 80.0 + fmod(index * 113.0, HEIGHT - 160.0)
-		canvas.draw_line(Vector2(x - 18.0, y - 12.0), Vector2(x, y), Color(0.85, 0.93, 1.0, 0.38 * ratio), 2.0, true)
-		canvas.draw_line(Vector2(x, y), Vector2(x + 12.0, y + 20.0), Color(0.85, 0.93, 1.0, 0.30 * ratio), 2.0, true)
 
 
 func _draw_alice_size_shift(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:

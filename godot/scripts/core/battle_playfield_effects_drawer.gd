@@ -43,6 +43,49 @@ func draw_actors(
 	_perf_end(perf_logger, "actors.renderer_draw", draw_start)
 
 
+func draw_stage_foreground_overlay(
+	canvas: CanvasItem,
+	registry: Object,
+	draw_context: Dictionary,
+	actor_context: Dictionary,
+	perf_logger: Object = null
+) -> bool:
+	var current_stage := int(draw_context.get("current_stage", 1))
+	var actor_renderer: Object = _get_stage_instance(
+		registry,
+		current_stage,
+		"actor_renderer",
+		"stage1_actor_renderer"
+	)
+	if actor_renderer == null or not actor_renderer.has_method("draw_stage_foreground_overlay"):
+		return false
+	return bool(actor_renderer.draw_stage_foreground_overlay(canvas, actor_context, perf_logger))
+
+
+func draw_stage_post_playfield(
+	canvas: CanvasItem,
+	registry: Object,
+	actor_context: Dictionary,
+	surface: Dictionary,
+	perf_logger: Object = null
+) -> bool:
+	var current_stage := int(actor_context.get("current_stage", 1))
+	var actor_renderer: Object = _get_stage_instance(
+		registry,
+		current_stage,
+		"actor_renderer",
+		"stage1_actor_renderer"
+	)
+	if actor_renderer == null or not actor_renderer.has_method("draw_stage_post_playfield"):
+		return false
+	return bool(actor_renderer.draw_stage_post_playfield(
+		canvas,
+		actor_context,
+		surface,
+		perf_logger
+	))
+
+
 # 신비의 주사위 패들 오라: 플레이어 렌더 직후의 팬아웃에서 분리형 스크린
 # 호스트를 컨트롤러 구동으로 동기화한다(호스트 자체 _process 금지 계약).
 func draw_tower_route_player(

@@ -181,6 +181,7 @@ func _draw_transformed_playfield_scene(canvas: CanvasItem, registry: Object, sur
 		# FX, arena art, and the live ball, so restore only the named route slices.
 		_draw_tower_ascent_playfield_flow_only(canvas, registry, width, height)
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_stage_post_playfield_presentation(canvas, registry, surface)
 
 
 func _should_draw_tower_battle_playfield(registry: Object) -> bool:
@@ -390,6 +391,27 @@ func _draw_playfield_scene(
 		height,
 		pillar_width
 	)
+
+
+func _draw_stage_post_playfield_presentation(
+	canvas: CanvasItem,
+	registry: Object,
+	surface: Dictionary
+) -> void:
+	var context_owner: Object = _get_context_owner(canvas, surface)
+	if (
+		int(BattleSceneOwnerReader.get_value(context_owner, "current_stage", 1)) != 3
+		or str(BattleSceneOwnerReader.get_value(context_owner, "stage_boss_variant", "")) != "alice"
+		or not bool(BattleSceneOwnerReader.get_value(
+			context_owner,
+			"stage3_alice_mirror_active",
+			false
+		))
+	):
+		return
+	var playfield_drawer: Object = _get_instance(registry, "battle_playfield_scene_drawer")
+	if playfield_drawer != null and playfield_drawer.has_method("draw_stage_post_playfield"):
+		playfield_drawer.draw_stage_post_playfield(canvas, registry, surface)
 
 
 func _draw_hud_overlays(canvas: CanvasItem, registry: Object, _view_size: Vector2, _layout: Dictionary) -> void:

@@ -30,6 +30,15 @@ class FakeOwner:
 		return values.get(str(property), null)
 
 
+class FakeAudio:
+	extends RefCounted
+
+	var mirror_calls := 0
+
+	func play_stage3_dollcurse() -> void:
+		mirror_calls += 1
+
+
 func _init() -> void:
 	_run_leg(_verify_molewang_first_hit_result)
 	_run_leg(_verify_molewang_gauge_gain)
@@ -136,11 +145,41 @@ func _verify_alice_result() -> void:
 	state.alice_state.boss_special_gauge = 450.0
 	state.alice_state.size_shift_cooldown = 99.0
 	state.alice_state.rabbit_cooldown = 99.0
-	state.register_boss_hit(Vector2(4.0, -8.0), context, {})
+	var audio := FakeAudio.new()
+	var gameplay_rng_before: int = state.alice_state.rng.state
+	var presentation_rng_before: int = state.alice_state.presentation_rng.state
+	state.register_boss_hit(Vector2(4.0, -8.0), context, {"audio": audio})
 	var snapshot: Dictionary = state.get_snapshot()
 
 	_expect(bool(snapshot.get("stage3_alice_mirror_active", false)), "Alice hit must activate the real mirror state")
 	_expect(float(snapshot.get("mirror_cooldown", 0.0)) > 0.0, "Alice mirror activation must arm its real cooldown")
+	_expect(int(snapshot.get("stage3_alice_mirror_activation_serial", 0)) == 1, "Alice mirror must publish exactly one activation serial")
+	_expect(float(snapshot.get("stage3_alice_mirror_banner_timer", 0.0)) > 0.0, "Alice mirror must arm one activation banner")
+	_expect(float(snapshot.get("stage3_alice_mirror_speech_timer", 0.0)) > 0.0, "Alice mirror must arm one speech bubble")
+	_expect(not str(snapshot.get("stage3_alice_mirror_banner_text", "")).is_empty(), "Alice mirror banner copy must be localized before draw")
+	_expect(not str(snapshot.get("stage3_alice_mirror_speech_text", "")).is_empty(), "Alice mirror speech copy must be localized before draw")
+	_expect(audio.mirror_calls == 1, "Alice mirror must play its one-shot exactly once per activation")
+	_expect(state.alice_state.rng.state == gameplay_rng_before, "Alice presentation must not consume authoritative gameplay RNG")
+	_expect(state.alice_state.presentation_rng.state != presentation_rng_before, "Alice speech selection must consume only the presentation RNG")
+	var first_dialogue_index := int(snapshot.get("stage3_alice_mirror_dialogue_index", -1))
+	var first_banner_timer := float(snapshot.get("stage3_alice_mirror_banner_timer", 0.0))
+	state.register_boss_hit(Vector2(4.0, -8.0), context, {"audio": audio})
+	var repeated_snapshot: Dictionary = state.get_snapshot()
+	_expect(int(repeated_snapshot.get("stage3_alice_mirror_activation_serial", 0)) == 1, "active mirror hits must not relatch the banner or dialogue")
+	_expect(int(repeated_snapshot.get("stage3_alice_mirror_dialogue_index", -1)) == first_dialogue_index, "active mirror hits must not reroll presentation copy")
+	_expect(is_equal_approx(float(repeated_snapshot.get("stage3_alice_mirror_banner_timer", 0.0)), first_banner_timer), "active mirror hits must not restart the banner timer")
+	_expect(audio.mirror_calls == 1, "active mirror hits must not replay the one-shot")
+	state.update(0.10, context, {"audio": audio})
+	var updated_snapshot: Dictionary = state.get_snapshot()
+	_expect(float(updated_snapshot.get("stage3_alice_mirror_banner_timer", 0.0)) < first_banner_timer, "mirror banner timer must advance instead of restarting each frame")
+	_expect(audio.mirror_calls == 1, "mirror updates must never replay the activation sound")
+	var deterministic_state := Stage3BossVariantSkillState.new()
+	deterministic_state.update(0.0, context, {})
+	deterministic_state.alice_state.boss_special_gauge = 450.0
+	deterministic_state.alice_state.size_shift_cooldown = 99.0
+	deterministic_state.alice_state.rabbit_cooldown = 99.0
+	deterministic_state.register_boss_hit(Vector2(4.0, -8.0), context, {"audio": FakeAudio.new()})
+	_expect(int(deterministic_state.get_snapshot().get("stage3_alice_mirror_dialogue_index", -1)) == first_dialogue_index, "fixed presentation seeds must reproduce the dialogue sequence")
 	_expect(state.active_variant == "alice", "Alice active_variant must survive update -> hit")
 
 

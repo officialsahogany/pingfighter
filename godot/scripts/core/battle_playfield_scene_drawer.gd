@@ -38,6 +38,7 @@ var _mythic_draw_field_effects_accepts_draw_context: int = -1
 var _method_argument_count_cache: Dictionary = {}
 var _method_accepts_argument_count_cache: Dictionary = {}
 var _character_runtime: Object = PlayerCharacterRuntime.new()
+var _post_playfield_actor_context: Dictionary = {}
 
 
 func draw_tower_route_playfield_border(
@@ -172,6 +173,7 @@ func draw(
 			actor_context = draw_context_builder.build_actor_context(draw_context, draw_deps)
 		_perf_end(perf_logger, "context.actor", context_step_start)
 		_perf_end(perf_logger, "context.build_all", context_start)
+	_post_playfield_actor_context = actor_context
 	var highlight_recorder: Object = _get_instance(registry, "victory_highlight_recorder")
 	if highlight_recorder != null and highlight_recorder.has_method("capture_visual"):
 		highlight_recorder.capture_visual(actor_context, draw_context)
@@ -351,6 +353,15 @@ func draw(
 	_end_horizontal_timer_gauge_frame(registry)
 	_perf_end(perf_logger, "31.timer_stack_end", sample_start)
 	sample_start = _perf_begin(perf_logger)
+	effects_drawer.draw_stage_foreground_overlay(
+		canvas,
+		registry,
+		draw_context,
+		actor_context,
+		perf_logger
+	)
+	_perf_end(perf_logger, "31b.stage_foreground_overlay", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	overlay_drawer.draw_skill_banners(canvas, registry, draw_context_builder, draw_context, draw_deps, width, height)
 	_perf_end(perf_logger, "32.skill_banners", sample_start)
 	sample_start = _perf_begin(perf_logger)
@@ -365,6 +376,23 @@ func draw(
 	_perf_end(perf_logger, "35.tower_ascent_flow", sample_start)
 	_perf_end(perf_logger, "00.playfield_frame_total", frame_start)
 	_perf_remember_context(perf_logger, draw_context)
+
+
+func draw_stage_post_playfield(
+	canvas: CanvasItem,
+	registry: Object,
+	surface: Dictionary
+) -> bool:
+	if _post_playfield_actor_context.is_empty():
+		return false
+	var perf_logger: Object = _get_instance(registry, "battle_perf_logger")
+	return effects_drawer.draw_stage_post_playfield(
+		canvas,
+		registry,
+		_post_playfield_actor_context,
+		surface,
+		perf_logger
+	)
 
 
 func _draw_perk_fusion_byproduct_effects(

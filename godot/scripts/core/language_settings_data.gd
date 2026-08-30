@@ -6127,6 +6127,10 @@ const QUALITY_PREFIXES_RU := {
 
 const TEXT := {
 	LANGUAGE_KOREAN: {
+		"stage3.alice.mirror.banner": "경화수월!",
+		"stage3.alice.mirror.speech.0": "경화수월의 경지로 들라..",
+		"stage3.alice.mirror.speech.1": "실상과 허상이 뒤바뀌리라..",
+		"stage3.alice.mirror.speech.2": "어느 쪽이 참인지 알겠느냐..?",
 		"hud.serve_wait.boss_turn_format": "%s 차례",
 		"hud.serve_wait.preparing": "준비중..",
 		"hud.serve_wait.ready": "준비 완료",
@@ -6320,6 +6324,10 @@ const TEXT := {
 		"tutorial.viper.jetpack.gamepad": "A / X 홀드 - 체공",
 	},
 	LANGUAGE_ENGLISH: {
+		"stage3.alice.mirror.banner": "Flowers in a Mirror, Moon on Water!",
+		"stage3.alice.mirror.speech.0": "Enter the realm of mirror and moon..",
+		"stage3.alice.mirror.speech.1": "Truth and illusion shall trade places..",
+		"stage3.alice.mirror.speech.2": "Can you tell which side is real..?",
 		"hud.serve_wait.boss_turn_format": "%s Serve",
 		"hud.serve_wait.preparing": "Preparing...",
 		"hud.serve_wait.ready": "Ready",
@@ -6513,6 +6521,10 @@ const TEXT := {
 		"tutorial.viper.jetpack.gamepad": "Hold A / X - Stay airborne",
 	},
 	LANGUAGE_CHINESE: {
+		"stage3.alice.mirror.banner": "镜花水月!",
+		"stage3.alice.mirror.speech.0": "踏入镜花水月之境吧..",
+		"stage3.alice.mirror.speech.1": "实相与幻象将彼此倒转..",
+		"stage3.alice.mirror.speech.2": "你可分得清哪边是真..?",
 		"hud.serve_wait.boss_turn_format": "%s Serve",
 		"hud.serve_wait.preparing": "Preparing...",
 		"hud.serve_wait.ready": "Ready",
@@ -6706,6 +6718,10 @@ const TEXT := {
 		"tutorial.viper.jetpack.gamepad": "按住 A / X - 滞空",
 	},
 	LANGUAGE_JAPANESE: {
+		"stage3.alice.mirror.banner": "鏡花水月!",
+		"stage3.alice.mirror.speech.0": "鏡花水月の境地へ入るがよい..",
+		"stage3.alice.mirror.speech.1": "実相と幻が入れ替わる..",
+		"stage3.alice.mirror.speech.2": "どちらが真か見抜けるか..?",
 		"hud.serve_wait.boss_turn_format": "%s Serve",
 		"hud.serve_wait.preparing": "Preparing...",
 		"hud.serve_wait.ready": "Ready",
@@ -6899,6 +6915,10 @@ const TEXT := {
 		"tutorial.viper.jetpack.gamepad": "A / X 長押し - 滞空",
 	},
 	LANGUAGE_SPANISH: {
+		"stage3.alice.mirror.banner": "¡Flores en el espejo, luna en el agua!",
+		"stage3.alice.mirror.speech.0": "Entra en el reino del espejo y la luna..",
+		"stage3.alice.mirror.speech.1": "La verdad y la ilusión cambiarán de lugar..",
+		"stage3.alice.mirror.speech.2": "¿Puedes distinguir qué lado es real..?",
 		"hud.serve_wait.boss_turn_format": "%s Serve",
 		"hud.serve_wait.preparing": "Preparing...",
 		"hud.serve_wait.ready": "Ready",
@@ -7092,6 +7112,10 @@ const TEXT := {
 		"tutorial.viper.jetpack.gamepad": "Mantén A / X - Mantente en el aire",
 	},
 	LANGUAGE_PORTUGUESE_BRAZIL: {
+		"stage3.alice.mirror.banner": "Flor no Espelho, Lua na Água!",
+		"stage3.alice.mirror.speech.0": "Entre no reino do espelho e da lua..",
+		"stage3.alice.mirror.speech.1": "Verdade e ilusão trocarão de lugar..",
+		"stage3.alice.mirror.speech.2": "Consegue dizer qual lado é real..?",
 		"hud.serve_wait.boss_turn_format": "%s Serve",
 		"hud.serve_wait.preparing": "Preparing...",
 		"hud.serve_wait.ready": "Ready",
@@ -7285,6 +7309,10 @@ const TEXT := {
 		"tutorial.viper.jetpack.gamepad": "Segure A / X - Fique no ar",
 	},
 	LANGUAGE_RUSSIAN: {
+		"stage3.alice.mirror.banner": "Цветок в зеркале, луна в воде!",
+		"stage3.alice.mirror.speech.0": "Войди в царство зеркала и луны..",
+		"stage3.alice.mirror.speech.1": "Явь и иллюзия поменяются местами..",
+		"stage3.alice.mirror.speech.2": "Сумеешь понять, какая сторона истинна..?",
 		"hud.serve_wait.boss_turn_format": "%s Serve",
 		"hud.serve_wait.preparing": "Preparing...",
 		"hud.serve_wait.ready": "Ready",

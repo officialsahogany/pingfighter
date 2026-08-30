@@ -102,7 +102,22 @@ const EXPECTED_LOCALIZED_NAMES := {
 	},
 }
 const EXPECTED_SKILL_COUNT := 13
-const EXPECTED_LEG_COUNT := 7
+const EXPECTED_LEG_COUNT := 8
+const ALICE_MIRROR_COPY := {
+	"ko": ["경화수월!", "경화수월의 경지로 들라..", "실상과 허상이 뒤바뀌리라..", "어느 쪽이 참인지 알겠느냐..?"],
+	"en": ["Flowers in a Mirror, Moon on Water!", "Enter the realm of mirror and moon..", "Truth and illusion shall trade places..", "Can you tell which side is real..?"],
+	"zh": ["镜花水月!", "踏入镜花水月之境吧..", "实相与幻象将彼此倒转..", "你可分得清哪边是真..?"],
+	"ja": ["鏡花水月!", "鏡花水月の境地へ入るがよい..", "実相と幻が入れ替わる..", "どちらが真か見抜けるか..?"],
+	"es": ["¡Flores en el espejo, luna en el agua!", "Entra en el reino del espejo y la luna..", "La verdad y la ilusión cambiarán de lugar..", "¿Puedes distinguir qué lado es real..?"],
+	"pt-BR": ["Flor no Espelho, Lua na Água!", "Entre no reino do espelho e da lua..", "Verdade e ilusão trocarão de lugar..", "Consegue dizer qual lado é real..?"],
+	"ru": ["Цветок в зеркале, луна в воде!", "Войди в царство зеркала и луны..", "Явь и иллюзия поменяются местами..", "Сумеешь понять, какая сторона истинна..?"],
+}
+const ALICE_MIRROR_COPY_KEYS: Array[String] = [
+	"stage3.alice.mirror.banner",
+	"stage3.alice.mirror.speech.0",
+	"stage3.alice.mirror.speech.1",
+	"stage3.alice.mirror.speech.2",
+]
 
 var _failures: Array[String] = []
 var _leg_count := 0
@@ -114,6 +129,7 @@ func _init() -> void:
 	_verify_additional_hud_skills_are_in_scope()
 	_verify_tooltip_fallback_consumes_the_live_label()
 	_verify_all_seven_locales()
+	_verify_alice_mirror_presentation_copy()
 	_verify_legacy_labels_left_production_sources()
 	_verify_display_only_source_contract()
 	_verify_korean_copy_has_no_em_dash()
@@ -203,6 +219,24 @@ func _verify_all_seven_locales() -> void:
 		for source_name_value in expected.keys():
 			var source_name := str(source_name_value)
 			_expect(LanguageSettings.translate_text(source_name) == str(expected.get(source_name, "")), "%s must use the approved %s localization" % [source_name, locale])
+	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
+
+
+func _verify_alice_mirror_presentation_copy() -> void:
+	_leg_count += 1
+	var em_dash := String.chr(0x2014)
+	var en_dash := String.chr(0x2013)
+	var unicode_ellipsis := String.chr(0x2026)
+	for locale in LanguageSettings.get_language_options():
+		LanguageSettings.set_test_locale_override(locale)
+		var expected: Array = ALICE_MIRROR_COPY.get(locale, [])
+		_expect(expected.size() == ALICE_MIRROR_COPY_KEYS.size(), "%s must define all four Alice mirror copy entries" % locale)
+		for copy_index in range(ALICE_MIRROR_COPY_KEYS.size()):
+			var actual := LanguageSettings.translate(ALICE_MIRROR_COPY_KEYS[copy_index])
+			_expect(actual == str(expected[copy_index]), "%s Alice mirror copy %d must match the approved localization" % [locale, copy_index])
+			_expect(not actual.contains(em_dash) and not actual.contains(en_dash), "%s Alice mirror copy must not use dash punctuation" % locale)
+			_expect(not actual.contains(unicode_ellipsis) and not actual.contains("..."), "%s Alice mirror copy must not use ellipsis variants" % locale)
+			_expect(not actual.replace("..", "").contains("."), "%s Alice mirror pauses must use exactly two periods" % locale)
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 
 

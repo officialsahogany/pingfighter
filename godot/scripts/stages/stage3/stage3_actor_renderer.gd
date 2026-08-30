@@ -6,12 +6,16 @@ const Stage3PlayfieldRenderer := preload("res://scripts/stages/stage3/stage3_pla
 const Stage3MenheraBossActorRenderer := preload("res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd")
 const Stage3MenheraSkillEffectRenderer := preload("res://scripts/stages/stage3/stage3_menhera_skill_effect_renderer.gd")
 const Stage3VariantBossRenderer := preload("res://scripts/stages/stage3/stage3_variant_boss_renderer.gd")
+const Stage3AliceMirrorPresentation := preload(
+	"res://scripts/stages/stage3/stage3_alice_mirror_presentation.gd"
+)
 
 var playfield_renderer: Object = Stage3PlayfieldRenderer.new()
 var player_renderer: Object = Stage1PlayerActorRenderer.new()
 var boss_renderer: Object = Stage3MenheraBossActorRenderer.new()
 var skill_effect_renderer: Object = Stage3MenheraSkillEffectRenderer.new()
 var variant_boss_renderer: Object = Stage3VariantBossRenderer.new()
+var alice_mirror_presentation: Object = Stage3AliceMirrorPresentation.new()
 var commando_firearm_renderer: Object = Stage1CommandoFirearmRenderer.new()
 var _prewarm_assets_done: bool = false
 var _prewarm_step_index: int = 0
@@ -40,9 +44,12 @@ func prewarm_assets_step() -> bool:
 			if not _prewarm_renderer_step(variant_boss_renderer):
 				return false
 		4:
-			if not _prewarm_renderer_step(skill_effect_renderer):
+			if not _prewarm_renderer_step(alice_mirror_presentation):
 				return false
 		5:
+			if not _prewarm_renderer_step(skill_effect_renderer):
+				return false
+		6:
 			if not _prewarm_renderer_step(commando_firearm_renderer):
 				return false
 		_:
@@ -50,7 +57,7 @@ func prewarm_assets_step() -> bool:
 			_prewarm_step_index = 0
 			return true
 	_prewarm_step_index += 1
-	if _prewarm_step_index > 5:
+	if _prewarm_step_index > 6:
 		_prewarm_assets_done = true
 		_prewarm_step_index = 0
 		return true
@@ -64,6 +71,8 @@ func reset() -> void:
 		boss_renderer.reset()
 	if variant_boss_renderer != null and variant_boss_renderer.has_method("reset"):
 		variant_boss_renderer.reset()
+	if alice_mirror_presentation != null and alice_mirror_presentation.has_method("reset"):
+		alice_mirror_presentation.reset()
 
 
 func draw(canvas: CanvasItem, context: Dictionary, perf_logger: Object = null) -> void:
@@ -77,6 +86,9 @@ func draw(canvas: CanvasItem, context: Dictionary, perf_logger: Object = null) -
 		playfield_renderer.draw(canvas, context, shake_offset)
 	_perf_end(perf_logger, "actors.stage3.playfield", sample_start)
 	sample_start = _perf_begin(perf_logger)
+	alice_mirror_presentation.draw_background(canvas, context)
+	_perf_end(perf_logger, "actors.stage3.alice_mirror_background", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	skill_effect_renderer.draw(canvas, context, shake_offset)
 	_perf_end(perf_logger, "actors.stage3.skill_effect", sample_start)
 	sample_start = _perf_begin(perf_logger)
@@ -84,7 +96,9 @@ func draw(canvas: CanvasItem, context: Dictionary, perf_logger: Object = null) -
 	_perf_end(perf_logger, "actors.stage3.player", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	if str(context.get("stage_boss_variant", "yeonmyo")) in ["teddy_bear", "alice"]:
+		alice_mirror_presentation.draw_boss_glow(canvas, context, shake_offset, false)
 		variant_boss_renderer.draw(canvas, context, shake_offset)
+		alice_mirror_presentation.draw_boss_glow(canvas, context, shake_offset, true)
 	else:
 		boss_renderer.draw(canvas, context, shake_offset)
 	_perf_end(perf_logger, "actors.stage3.boss", sample_start)
@@ -94,6 +108,40 @@ func draw(canvas: CanvasItem, context: Dictionary, perf_logger: Object = null) -
 	sample_start = _perf_begin(perf_logger)
 	_draw_kuromi_awakening_overlay(canvas, context)
 	_perf_end(perf_logger, "actors.stage3.awakening_overlay", sample_start)
+
+
+func draw_stage_foreground_overlay(
+	canvas: CanvasItem,
+	context: Dictionary,
+	perf_logger: Object = null
+) -> bool:
+	var sample_start := _perf_begin(perf_logger)
+	var drew := bool(alice_mirror_presentation.draw_overlay(canvas, context))
+	_perf_end(perf_logger, "actors.stage3.alice_mirror_overlay", sample_start)
+	return drew
+
+
+func draw_stage_post_playfield(
+	canvas: CanvasItem,
+	context: Dictionary,
+	surface: Dictionary,
+	perf_logger: Object = null
+) -> bool:
+	if not _is_alice_mirror_context(context):
+		return false
+	var render_scale := maxf(0.001, float(surface.get("render_scale", 1.0)))
+	var game_offset := _as_vector2(surface.get("game_offset", Vector2.ZERO), Vector2.ZERO)
+	var shake_offset := _as_vector2(surface.get("shake_offset", Vector2.ZERO), Vector2.ZERO)
+	var sample_start := _perf_begin(perf_logger)
+	canvas.draw_set_transform(
+		game_offset + shake_offset * render_scale,
+		0.0,
+		Vector2(render_scale, render_scale)
+	)
+	var drew := bool(alice_mirror_presentation.draw_post_playfield(canvas, context))
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_perf_end(perf_logger, "actors.stage3.alice_mirror_post_playfield", sample_start)
+	return drew
 
 
 func clear_transient_canvas_items() -> void:
@@ -116,6 +164,13 @@ func _as_vector2(value: Variant, fallback: Vector2) -> Vector2:
 	if value is Vector2:
 		return value
 	return fallback
+
+
+func _is_alice_mirror_context(context: Dictionary) -> bool:
+	return (
+		str(context.get("stage_boss_variant", "")) == "alice"
+		and bool(context.get("stage3_alice_mirror_active", false))
+	)
 
 
 func _perf_begin(perf_logger: Object) -> int:

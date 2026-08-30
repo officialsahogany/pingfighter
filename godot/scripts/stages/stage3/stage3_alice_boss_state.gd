@@ -3,6 +3,7 @@ extends RefCounted
 const PlayerKnockbackImmunity := preload("res://scripts/stages/common/player_knockback_immunity.gd")
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
 const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 const STAGE_ID := 3
 const VARIANT_ID := "alice"
@@ -18,6 +19,20 @@ const MIRROR_DURATION_SEC := 180.0 / LEGACY_FPS
 const MIRROR_COOLDOWN_SEC := 900.0 / LEGACY_FPS
 const MIRROR_INITIAL_COOLDOWN_SEC := MIRROR_COOLDOWN_SEC
 const MIRROR_FADE_SEC := 30.0 / LEGACY_FPS
+const MIRROR_BANNER_DURATION_SEC := 0.85
+const MIRROR_SPEECH_DURATION_SEC := 120.0 / LEGACY_FPS
+const MIRROR_PRESENTATION_SEED := 0x0A11CE
+const MIRROR_BANNER_KEY := "stage3.alice.mirror.banner"
+const MIRROR_SPEECH_KEYS: Array[String] = [
+	"stage3.alice.mirror.speech.0",
+	"stage3.alice.mirror.speech.1",
+	"stage3.alice.mirror.speech.2",
+]
+const MIRROR_SPEECH_FALLBACKS: Array[String] = [
+	"경화수월의 경지로 들라..",
+	"실상과 허상이 뒤바뀌리라..",
+	"어느 쪽이 참인지 알겠느냐..?",
+]
 
 const SIZE_SHIFT_COST := 70.0
 const SIZE_SHIFT_CHANCE := 0.12
@@ -39,6 +54,7 @@ const RABBIT_PERCH_DURATION_SEC := 120.0 / LEGACY_FPS
 const RABBIT_HOMING_PER_FRAME := 0.02
 
 var rng := RandomNumberGenerator.new()
+var presentation_rng := RandomNumberGenerator.new()
 var boss_special_gauge := 0.0
 var hit_timer := 0.0
 var status := "charging"
@@ -47,6 +63,12 @@ var mirror_active := false
 var mirror_timer := 0.0
 var mirror_cooldown := 0.0
 var mirror_elapsed := 0.0
+var mirror_banner_timer := 0.0
+var mirror_speech_timer := 0.0
+var mirror_activation_serial := 0
+var mirror_dialogue_index := -1
+var mirror_banner_text := ""
+var mirror_speech_text := ""
 
 var size_shift_active := false
 var size_shift_timer := 0.0
@@ -66,12 +88,15 @@ var rabbit_burst_particles: Array = []
 
 func _init() -> void:
 	rng.seed = 33043
+	presentation_rng.seed = MIRROR_PRESENTATION_SEED
 
 
 func reset() -> void:
 	boss_special_gauge = 0.0
 	size_shift_pity_failures = 0
 	rabbit_pity_failures = 0
+	mirror_activation_serial = 0
+	presentation_rng.seed = MIRROR_PRESENTATION_SEED
 	_reset_round_effects()
 	mirror_cooldown = MIRROR_INITIAL_COOLDOWN_SEC
 	size_shift_cooldown = SIZE_SHIFT_INITIAL_COOLDOWN_SEC
@@ -88,6 +113,11 @@ func _reset_round_effects(deps: Dictionary = {}) -> void:
 	mirror_active = false
 	mirror_timer = 0.0
 	mirror_elapsed = 0.0
+	mirror_banner_timer = 0.0
+	mirror_speech_timer = 0.0
+	mirror_dialogue_index = -1
+	mirror_banner_text = ""
+	mirror_speech_text = ""
 	size_shift_active = false
 	size_shift_timer = 0.0
 	size_shift_scale = 1.0
@@ -203,6 +233,15 @@ func handle_score_event(_scoring_side: String, _score_result: Dictionary, _deps:
 
 
 func _activate_mirror(deps: Dictionary) -> void:
+	mirror_activation_serial += 1
+	mirror_banner_timer = MIRROR_BANNER_DURATION_SEC
+	mirror_speech_timer = MIRROR_SPEECH_DURATION_SEC
+	mirror_dialogue_index = presentation_rng.randi_range(0, MIRROR_SPEECH_KEYS.size() - 1)
+	mirror_banner_text = LanguageSettings.translate(MIRROR_BANNER_KEY, "경화수월!")
+	mirror_speech_text = LanguageSettings.translate(
+		MIRROR_SPEECH_KEYS[mirror_dialogue_index],
+		MIRROR_SPEECH_FALLBACKS[mirror_dialogue_index]
+	)
 	mirror_active = true
 	mirror_timer = MIRROR_DURATION_SEC
 	mirror_elapsed = 0.0
@@ -213,6 +252,8 @@ func _activate_mirror(deps: Dictionary) -> void:
 
 
 func _update_mirror(step: float) -> void:
+	mirror_banner_timer = maxf(0.0, mirror_banner_timer - step)
+	mirror_speech_timer = maxf(0.0, mirror_speech_timer - step)
 	if not mirror_active:
 		return
 	mirror_elapsed += step
@@ -425,6 +466,12 @@ func get_actor_draw_context(copy_arrays: bool = false) -> Dictionary:
 		"stage3_alice_mirror_active": mirror_active,
 		"stage3_alice_mirror_ratio": _get_mirror_fade_ratio(),
 		"stage3_alice_mirror_phase": mirror_elapsed * LEGACY_FPS,
+		"stage3_alice_mirror_banner_timer": mirror_banner_timer,
+		"stage3_alice_mirror_speech_timer": mirror_speech_timer,
+		"stage3_alice_mirror_activation_serial": mirror_activation_serial,
+		"stage3_alice_mirror_dialogue_index": mirror_dialogue_index,
+		"stage3_alice_mirror_banner_text": mirror_banner_text,
+		"stage3_alice_mirror_speech_text": mirror_speech_text,
 		"stage3_alice_size_shift_ratio": size_shift_timer / SIZE_SHIFT_DURATION_SEC,
 		"stage3_alice_size_shift_scale": size_shift_scale if size_shift_active else 1.0,
 		"stage3_alice_rabbit_windup_ratio": rabbit_windup / RABBIT_WINDUP_SEC,
