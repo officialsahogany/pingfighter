@@ -514,6 +514,7 @@ func update_selective(delta: float, owner: Object = null) -> void:
 			_node_modal_kind == "taiji_elder"
 			and _node_modal_state.has_taiji_elder_presentation()
 		):
+			_node_modal_state.advance_taiji_elder_dialogue_typing(maxf(0.0, delta))
 			_node_modal_state.advance_taiji_elder_result(maxf(0.0, delta))
 			_complete_taiji_elder_presentation_if_ready()
 		if _node_modal_kind in ["guardian_spring", "fallen_monk"]:

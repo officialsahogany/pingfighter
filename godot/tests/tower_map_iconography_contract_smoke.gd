@@ -19,8 +19,12 @@ const NONCOMBAT_ICON_CASES := [
 	{"kind": "fallen_monk", "filename": "node_fallen_monk_imagegen_v1.png"},
 	{"kind": "guardian_spring", "filename": "node_guardian_spring_imagegen_v1.png"},
 	{"kind": "rest", "filename": "node_rest_imagegen_v1.png"},
+	{"kind": "question", "filename": "node_question_imagegen_v1.png"},
 	{"kind": "map_hint", "filename": "map_hint_imagegen_v1.png"},
 ]
+const QUESTION_ICON_IMPORT_PATH := (
+	"res://assets/sprites/tower/map_icons/node_question_imagegen_v1.png.import"
+)
 
 var _failures: Array[String] = []
 
@@ -28,6 +32,7 @@ var _failures: Array[String] = []
 func _init() -> void:
 	_verify_deterministic_path_contract()
 	_verify_promoted_noncombat_icons_hide_names()
+	_verify_question_icon_import_contract()
 	_verify_every_ported_boss_has_one_unique_icon_and_hides_its_name()
 	_verify_boss_lookup_cache_bypasses_noncombat_draws()
 	_verify_missing_asset_negative_cache_and_label_fallback()
@@ -102,6 +107,80 @@ func _verify_promoted_noncombat_icons_hide_names() -> void:
 			str(presentation.get("fallback_label", "")).is_empty(),
 			"%s must replace the name string when its approved icon exists" % kind
 		)
+		if kind == "question":
+			var texture := presentation.get("icon_texture", null) as Texture2D
+			_expect(
+				texture != null and texture.get_size() == Vector2(256.0, 256.0),
+				"question candidate B must retain the canonical 256x256 runtime geometry"
+			)
+			_verify_question_icon_alpha(expected_path)
+
+
+func _verify_question_icon_alpha(path: String) -> void:
+	var image := Image.load_from_file(ProjectSettings.globalize_path(path))
+	_expect(image != null and not image.is_empty(), "question candidate B source PNG must decode")
+	if image == null or image.is_empty():
+		return
+	_expect(
+		image.get_format() == Image.FORMAT_RGBA8,
+		"question candidate B must retain its alpha-bearing RGBA8 source"
+	)
+	var edge_alpha_count := 0
+	for x in range(image.get_width()):
+		if image.get_pixel(x, 0).a > 0.01:
+			edge_alpha_count += 1
+		if image.get_pixel(x, image.get_height() - 1).a > 0.01:
+			edge_alpha_count += 1
+	for y in range(1, image.get_height() - 1):
+		if image.get_pixel(0, y).a > 0.01:
+			edge_alpha_count += 1
+		if image.get_pixel(image.get_width() - 1, y).a > 0.01:
+			edge_alpha_count += 1
+	_expect(edge_alpha_count == 0, "question candidate B must keep every runtime edge transparent")
+	_expect(
+		image.get_pixel(0, 0).a <= 0.01
+		and image.get_pixel(image.get_width() - 1, image.get_height() - 1).a <= 0.01,
+		"question candidate B must not retain a baked checkerboard in its corners"
+	)
+
+
+func _verify_question_icon_import_contract() -> void:
+	var config := ConfigFile.new()
+	_expect(
+		config.load(QUESTION_ICON_IMPORT_PATH) == OK,
+		"question candidate B must commit its editor-generated .png.import sidecar"
+	)
+	var remap_path := str(config.get_value("remap", "path", ""))
+	var metadata: Dictionary = config.get_value("remap", "metadata", {})
+	var dest_files_value: Variant = config.get_value("deps", "dest_files", [])
+	var dest_files: Array = dest_files_value if dest_files_value is Array else []
+	_expect(
+		remap_path.begins_with("res://.godot/imported/node_question_imagegen_v1.png-")
+		and remap_path.ends_with(".ctex"),
+		"question candidate B sidecar must declare its generated .ctex remap"
+	)
+	_expect(
+		str(config.get_value("remap", "importer", "")) == "texture"
+		and str(config.get_value("remap", "type", "")) == "CompressedTexture2D"
+		and str(config.get_value("deps", "source_file", ""))
+		== TowerAscentMapIconography.NODE_ICON_PATH_BY_KIND["question"]
+		and dest_files.size() == 1
+		and str(dest_files[0]) == remap_path,
+		"question sidecar importer, source, dest_files, and remap must form one exact export chain"
+	)
+	var ctex := FileAccess.open(remap_path, FileAccess.READ)
+	_expect(
+		ctex != null and ctex.get_length() > 0,
+		"question candidate B remap .ctex must exist and be nonempty"
+	)
+	_expect(
+		int(config.get_value("params", "compress/mode", -1)) == 0
+		and not bool(metadata.get("vram_texture", true))
+		and not bool(config.get_value("params", "mipmaps/generate", true))
+		and bool(config.get_value("params", "process/fix_alpha_border", false))
+		and int(config.get_value("params", "process/size_limit", -1)) == 0,
+		"256x256 alpha icon must use lossless 2D import, fixed alpha border, no mipmaps or size clamp"
+	)
 
 
 func _verify_every_ported_boss_has_one_unique_icon_and_hides_its_name() -> void:

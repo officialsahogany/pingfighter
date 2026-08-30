@@ -5,6 +5,13 @@ const SOURCE_PROCEDURAL := "procedural"
 const FALLBACK_STAGE_BACKGROUND := "stage_background"
 const REST_CAMP_PROCEDURAL_PATH := "procedural://tower/noncombat/rest_camp"
 const TAIJI_ELDER_PROCEDURAL_PATH := "procedural://tower/noncombat/taiji_elder"
+const TAIJI_ELDER_BITMAP_PATH := (
+	"res://assets/sprites/tower/noncombat/taiji_elder_dialogue_scene_imagegen_v1.png"
+)
+# Fullscreen still backgrounds up to 1.6 megapixels retain the established
+# lossless 2D texture policy used by the 1254x1254 noncombat arenas. Larger
+# sheets must move to the repository's prewarmed VRAM-compressed policy.
+const LOSSLESS_BACKGROUND_PIXEL_LIMIT := 1_600_000
 const NODE_BACKGROUND_SPECS := {
 	"shop": {
 		"source": SOURCE_BITMAP,
@@ -29,8 +36,10 @@ const NODE_BACKGROUND_SPECS := {
 		"path": REST_CAMP_PROCEDURAL_PATH,
 	},
 	"taiji_elder": {
-		"source": SOURCE_PROCEDURAL,
-		"path": TAIJI_ELDER_PROCEDURAL_PATH,
+		"source": SOURCE_BITMAP,
+		"path": TAIJI_ELDER_BITMAP_PATH,
+		"fallback_source": SOURCE_PROCEDURAL,
+		"fallback_path": TAIJI_ELDER_PROCEDURAL_PATH,
 	},
 }
 
@@ -96,10 +105,21 @@ func prewarm_node_kind(node_kind: String) -> Dictionary:
 	else:
 		var texture := _load_bitmap_once(path)
 		resolution["texture"] = texture
-		resolution["ready"] = texture != null
-		resolution["fallback_to_stage_background"] = texture == null
-		resolution["fallback_kind"] = FALLBACK_STAGE_BACKGROUND if texture == null else ""
-		resolution["reason"] = "missing_asset" if texture == null else "texture_ready"
+		if texture != null:
+			resolution["ready"] = true
+			resolution["reason"] = "texture_ready"
+		else:
+			var fallback_source := str(spec.get("fallback_source", ""))
+			if fallback_source == SOURCE_PROCEDURAL:
+				resolution["source"] = SOURCE_PROCEDURAL
+				resolution["fallback_source"] = SOURCE_PROCEDURAL
+				resolution["fallback_path"] = str(spec.get("fallback_path", ""))
+				resolution["ready"] = true
+				resolution["reason"] = "procedural_fallback"
+			else:
+				resolution["fallback_to_stage_background"] = true
+				resolution["fallback_kind"] = FALLBACK_STAGE_BACKGROUND
+				resolution["reason"] = "missing_asset"
 
 	var elapsed_usec := maxi(0, Time.get_ticks_usec() - started_usec)
 	resolution["cold_prewarm_usec"] = elapsed_usec

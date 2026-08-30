@@ -143,6 +143,8 @@ const KEY_TAIJI_ELDER_RESULT_ACCEPT := "tower_ascent.node_modal.taiji_elder.resu
 const KEY_TAIJI_ELDER_RESULT_DECLINE := "tower_ascent.node_modal.taiji_elder.result.decline"
 const KEY_TAIJI_ELDER_UNAVAILABLE_SOURCE := "tower_ascent.node_modal.taiji_elder.unavailable.source"
 const KEY_TAIJI_ELDER_UNAVAILABLE_TARGET := "tower_ascent.node_modal.taiji_elder.unavailable.target"
+const KEY_QUESTION_TITLE := "tower_ascent.node_modal.question.title"
+const KEY_QUESTION_DESCRIPTION := "tower_ascent.node_modal.question.description"
 
 const NODE_TITLE_KEYS := {
 	"shop": "tower_ascent.node_modal.shop.title",
@@ -151,6 +153,7 @@ const NODE_TITLE_KEYS := {
 	"guardian_spring": "tower_ascent.node_modal.guardian_spring.title",
 	"rest": "tower_ascent.node_modal.rest.title",
 	"taiji_elder": KEY_TAIJI_ELDER_TITLE,
+	"question": KEY_QUESTION_TITLE,
 	"common_shell": "tower_ascent.node_modal.common_shell.title",
 }
 const NODE_DESCRIPTION_KEYS := {
@@ -160,11 +163,14 @@ const NODE_DESCRIPTION_KEYS := {
 	"guardian_spring": "tower_ascent.node_modal.guardian_spring.description",
 	"rest": "tower_ascent.node_modal.rest.description",
 	"taiji_elder": KEY_TAIJI_ELDER_DESCRIPTION,
+	"question": KEY_QUESTION_DESCRIPTION,
 	"common_shell": "tower_ascent.node_modal.common_shell.description",
 }
 
 const TEXT_BY_LOCALE := {
 	LanguageSettings.LANGUAGE_KOREAN: {
+		KEY_QUESTION_TITLE: "의문의 장소",
+		KEY_QUESTION_DESCRIPTION: "무엇이 기다리는지 알 수 없습니다.",
 		KEY_TAIJI_ELDER_TITLE: "태극노인",
 		KEY_TAIJI_ELDER_DESCRIPTION: "태극노인이 무공의 교환을 제안합니다.",
 		KEY_TAIJI_ELDER_DIALOGUE_AGE: "내 나이가 여든이 넘었는데",
@@ -317,6 +323,8 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.common_shell.description": "전투가 멎은 사이, 다음 행로를 정비합니다.",
 	},
 	LanguageSettings.LANGUAGE_ENGLISH: {
+		KEY_QUESTION_TITLE: "Mysterious Place",
+		KEY_QUESTION_DESCRIPTION: "You cannot tell what awaits here.",
 		KEY_TAIJI_ELDER_TITLE: "Taiji Elder",
 		KEY_TAIJI_ELDER_DESCRIPTION: "The Taiji Elder offers to exchange martial arts.",
 		KEY_TAIJI_ELDER_DIALOGUE_AGE: "I have lived past eighty.",
@@ -418,6 +426,8 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "This does not seem to be an ordinary campfire",
 	},
 	LanguageSettings.LANGUAGE_CHINESE: {
+		KEY_QUESTION_TITLE: "神秘之地",
+		KEY_QUESTION_DESCRIPTION: "无法得知这里等待着什么。",
 		KEY_TAIJI_ELDER_TITLE: "太极老人",
 		KEY_TAIJI_ELDER_DESCRIPTION: "太极老人提出交换武功。",
 		KEY_TAIJI_ELDER_DIALOGUE_AGE: "我已年过八十。",
@@ -519,6 +529,8 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "这似乎不是普通的篝火",
 	},
 	LanguageSettings.LANGUAGE_JAPANESE: {
+		KEY_QUESTION_TITLE: "謎の場所",
+		KEY_QUESTION_DESCRIPTION: "何が待っているのか分かりません。",
 		KEY_TAIJI_ELDER_TITLE: "太極老人",
 		KEY_TAIJI_ELDER_DESCRIPTION: "太極老人が武功の交換を持ちかけます。",
 		KEY_TAIJI_ELDER_DIALOGUE_AGE: "わしも八十を越えた。",
@@ -620,6 +632,8 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "普通の焚き火ではないようだ",
 	},
 	LanguageSettings.LANGUAGE_SPANISH: {
+		KEY_QUESTION_TITLE: "Lugar misterioso",
+		KEY_QUESTION_DESCRIPTION: "No se sabe qué aguarda aquí.",
 		KEY_TAIJI_ELDER_TITLE: "Anciano del Taiji",
 		KEY_TAIJI_ELDER_DESCRIPTION: "El Anciano del Taiji propone intercambiar artes marciales.",
 		KEY_TAIJI_ELDER_DIALOGUE_AGE: "Ya he pasado de los ochenta años.",
@@ -695,6 +709,8 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "No parece una hoguera corriente",
 	},
 	LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: {
+		KEY_QUESTION_TITLE: "Lugar misterioso",
+		KEY_QUESTION_DESCRIPTION: "Não se sabe o que aguarda aqui.",
 		KEY_TAIJI_ELDER_TITLE: "Ancião do Taiji",
 		KEY_TAIJI_ELDER_DESCRIPTION: "O Ancião do Taiji propõe uma troca de artes marciais.",
 		KEY_TAIJI_ELDER_DIALOGUE_AGE: "Já passei dos oitenta anos.",
@@ -770,6 +786,8 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "Esta não parece ser uma fogueira comum",
 	},
 	LanguageSettings.LANGUAGE_RUSSIAN: {
+		KEY_QUESTION_TITLE: "Таинственное место",
+		KEY_QUESTION_DESCRIPTION: "Невозможно узнать, что здесь ожидает.",
 		KEY_TAIJI_ELDER_TITLE: "Старец Тайцзи",
 		KEY_TAIJI_ELDER_DESCRIPTION: "Старец Тайцзи предлагает обмен боевыми искусствами.",
 		KEY_TAIJI_ELDER_DIALOGUE_AGE: "Мне уже больше восьмидесяти лет.",

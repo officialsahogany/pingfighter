@@ -410,6 +410,9 @@ func configure_taiji_elder_presentation(offer_snapshot: Dictionary) -> bool:
 		),
 		TowerAscentNodeModalLocalization.text(
 			TowerAscentNodeModalLocalization.KEY_TAIJI_ELDER_RESULT_DECLINE
+		),
+		TowerAscentNodeModalLocalization.text(
+			TowerAscentNodeModalLocalization.KEY_TAIJI_ELDER_TITLE
 		)
 	)
 	_invalidate_layout_cache()
@@ -443,6 +446,12 @@ func is_taiji_elder_result_phase() -> bool:
 func advance_taiji_elder_dialogue() -> bool:
 	return has_taiji_elder_presentation() and bool(
 		_taiji_elder_presentation.advance_dialogue()
+	)
+
+
+func advance_taiji_elder_dialogue_typing(delta: float) -> bool:
+	return has_taiji_elder_presentation() and bool(
+		_taiji_elder_presentation.advance_dialogue_typing(delta)
 	)
 
 

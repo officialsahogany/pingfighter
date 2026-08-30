@@ -1,5 +1,9 @@
 extends RefCounted
 
+const TowerRpgDialogueState := preload(
+	"res://scripts/tower_ascent/tower_rpg_dialogue_state.gd"
+)
+
 const PHASE_CLOSED := "closed"
 const PHASE_DIALOGUE := "dialogue"
 const PHASE_DECISION := "decision"
@@ -31,6 +35,7 @@ var _selection := 1
 var _pressed_decision := -1
 var _dialogue_pointer_armed := false
 var _offer_snapshot: Dictionary = {}
+var _rpg_dialogue: Object = TowerRpgDialogueState.new()
 
 
 func configure(
@@ -39,7 +44,8 @@ func configure(
 	dialogue_lines: Array = [],
 	question: String = "",
 	accept_result: String = "",
-	decline_result: String = ""
+	decline_result: String = "",
+	speaker_name: String = ""
 ) -> void:
 	reset()
 	_enabled = enabled
@@ -47,6 +53,7 @@ func configure(
 		return
 	_offer_snapshot = offer_snapshot.duplicate(true)
 	_dialogue_lines.assign(_string_array(dialogue_lines))
+	_rpg_dialogue.configure(speaker_name, _dialogue_lines)
 	_question = question
 	_accept_result = accept_result
 	_decline_result = decline_result
@@ -73,6 +80,7 @@ func reset() -> void:
 	_pressed_decision = -1
 	_dialogue_pointer_armed = false
 	_offer_snapshot.clear()
+	_rpg_dialogue.reset()
 
 
 func is_enabled() -> bool:
@@ -98,13 +106,23 @@ func advance_dialogue() -> bool:
 		_phase = PHASE_DECISION
 		_confirmation_ready_pending = true
 		return true
-	if _dialogue_index < _dialogue_lines.size() - 1:
-		_dialogue_index += 1
+	var activation: String = str(_rpg_dialogue.activate())
+	_dialogue_index = int(_rpg_dialogue.get_line_index())
+	if activation in [
+		TowerRpgDialogueState.ACTIVATION_SKIPPED_TYPING,
+		TowerRpgDialogueState.ACTIVATION_ADVANCED_LINE,
+	]:
 		return true
-	_phase = PHASE_DECISION
-	_confirmation_ready_pending = true
-	_pressed_decision = -1
-	return true
+	if activation == TowerRpgDialogueState.ACTIVATION_COMPLETED:
+		_phase = PHASE_DECISION
+		_confirmation_ready_pending = true
+		_pressed_decision = -1
+		return true
+	return false
+
+
+func advance_dialogue_typing(delta: float) -> bool:
+	return is_dialogue_phase() and bool(_rpg_dialogue.advance_typing(delta))
 
 
 func take_confirmation_ready() -> bool:
@@ -120,7 +138,7 @@ func begin_dialogue_press(
 ) -> bool:
 	_dialogue_pointer_armed = (
 		is_dialogue_phase()
-		and _scale_rect(DIALOGUE_RECT, view_size).has_point(position)
+		and _rpg_dialogue.get_input_rect(view_size).has_point(position)
 	)
 	return _dialogue_pointer_armed
 
@@ -129,10 +147,10 @@ func release_dialogue_press(
 	position: Vector2,
 	view_size: Vector2 = BASE_VIEW_SIZE
 ) -> bool:
-	var activated := (
+	var activated: bool = bool(
 		is_dialogue_phase()
 		and _dialogue_pointer_armed
-		and _scale_rect(DIALOGUE_RECT, view_size).has_point(position)
+		and _rpg_dialogue.get_input_rect(view_size).has_point(position)
 	)
 	_dialogue_pointer_armed = false
 	return activated
@@ -233,6 +251,7 @@ func build_visual_model(actions: Array, view_size: Vector2 = BASE_VIEW_SIZE) -> 
 	var current_dialogue := ""
 	if is_dialogue_phase() and _dialogue_index < _dialogue_lines.size():
 		current_dialogue = _dialogue_lines[_dialogue_index]
+	var rpg_dialogue_model: Dictionary = _rpg_dialogue.build_visual_model(view_size)
 	var result := _offer_snapshot.duplicate(true)
 	result.merge({
 		"enabled": true,
@@ -240,6 +259,8 @@ func build_visual_model(actions: Array, view_size: Vector2 = BASE_VIEW_SIZE) -> 
 		"dialogue_index": _dialogue_index,
 		"dialogue_lines": _dialogue_lines.duplicate(),
 		"current_dialogue": current_dialogue,
+		"visible_dialogue": str(rpg_dialogue_model.get("visible_text", "")),
+		"rpg_dialogue": rpg_dialogue_model,
 		"question": _question,
 		"result_text": _result_text,
 		"result_accepted": _result_accepted,
@@ -251,7 +272,10 @@ func build_visual_model(actions: Array, view_size: Vector2 = BASE_VIEW_SIZE) -> 
 		"dialogue_pointer_armed": _dialogue_pointer_armed,
 		"source_card_rect": _scale_rect(SOURCE_CARD_RECT, view_size),
 		"target_card_rect": _scale_rect(TARGET_CARD_RECT, view_size),
-		"dialogue_rect": _scale_rect(DIALOGUE_RECT, view_size),
+		"dialogue_rect": rpg_dialogue_model.get(
+			"dialogue_box_rect",
+			_scale_rect(DIALOGUE_RECT, view_size)
+		),
 		"question_rect": _scale_rect(QUESTION_RECT, view_size),
 		"accept_rect": _scale_rect(ACCEPT_RECT, view_size),
 		"decline_rect": _scale_rect(DECLINE_RECT, view_size),
@@ -270,6 +294,8 @@ func get_debug_state() -> Dictionary:
 		"result_accepted": _result_accepted,
 		"route_ready": _route_ready,
 		"confirmation_ready_pending": _confirmation_ready_pending,
+		"typing": _rpg_dialogue.is_typing(),
+		"visible_character_count": _rpg_dialogue.visible_character_count(),
 	}
 
 
@@ -279,6 +305,7 @@ func export_state() -> Dictionary:
 	return {
 		"phase": _phase,
 		"dialogue_index": _dialogue_index,
+		"rpg_dialogue_state": _rpg_dialogue.export_state(),
 		"selection": _selection,
 		"result_accepted": _result_accepted,
 		"result_elapsed_sec": _result_elapsed_sec,
@@ -302,6 +329,14 @@ func restore_state(value: Variant) -> bool:
 		0,
 		maxi(0, _dialogue_lines.size() - 1)
 	)
+	if state.has("rpg_dialogue_state"):
+		if not _rpg_dialogue.restore_state(state.get("rpg_dialogue_state", {})):
+			return false
+	else:
+		# Current saves own the exact typewriter prefix. Older in-version fixtures
+		# restore their stored line as fully revealed so no extra click is inserted.
+		_rpg_dialogue.restore_legacy_line(_dialogue_index, true)
+	_dialogue_index = int(_rpg_dialogue.get_line_index())
 	_selection = clampi(int(state.get("selection", 1)), 0, 1)
 	_result_accepted = bool(state.get(
 		"result_accepted",

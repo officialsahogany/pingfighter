@@ -11,6 +11,7 @@ const NODE_ICON_PATH_BY_KIND := {
 	"fallen_monk": ICON_ROOT + "/node_fallen_monk_imagegen_v1.png",
 	"guardian_spring": ICON_ROOT + "/node_guardian_spring_imagegen_v1.png",
 	"rest": ICON_ROOT + "/node_rest_imagegen_v1.png",
+	"question": ICON_ROOT + "/node_question_imagegen_v1.png",
 	"map_hint": ICON_ROOT + "/map_hint_imagegen_v1.png",
 }
 const BOSS_ICON_PATH_FORMAT := ICON_ROOT + "/boss_%s_imagegen_v1.png"
@@ -19,6 +20,16 @@ var _boss_id_by_node_id: Dictionary = {}
 var _boss_registry_resolve_count := 0
 var _texture_by_path: Dictionary = {}
 var _load_attempt_by_path: Dictionary = {}
+var _resource_exists_override: Callable
+var _resource_load_override: Callable
+
+
+func _init(
+	resource_exists_override: Callable = Callable(),
+	resource_load_override: Callable = Callable()
+) -> void:
+	_resource_exists_override = resource_exists_override
+	_resource_load_override = resource_load_override
 
 
 func resolve_icon_path(kind: String, boss_id: String = "") -> String:
@@ -101,8 +112,17 @@ func _load_texture_once(path: String) -> Texture2D:
 		return cached_texture as Texture2D if cached_texture is Texture2D else null
 	_load_attempt_by_path[path] = int(_load_attempt_by_path.get(path, 0)) + 1
 	var texture: Texture2D = null
-	if ResourceLoader.exists(path, "Texture2D"):
-		var loaded_resource: Resource = ResourceLoader.load(path, "Texture2D")
+	var resource_exists := (
+		bool(_resource_exists_override.call(path))
+		if _resource_exists_override.is_valid()
+		else ResourceLoader.exists(path, "Texture2D")
+	)
+	if resource_exists:
+		var loaded_resource: Resource = (
+			_resource_load_override.call(path)
+			if _resource_load_override.is_valid()
+			else ResourceLoader.load(path, "Texture2D")
+		)
 		if loaded_resource is Texture2D:
 			texture = loaded_resource as Texture2D
 	_texture_by_path[path] = texture

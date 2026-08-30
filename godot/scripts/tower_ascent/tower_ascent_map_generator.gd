@@ -16,7 +16,7 @@ const TowerAuditionBuildConfig := preload(
 	"res://scripts/tower_ascent/tower_audition_build_config.gd"
 )
 
-const GENERATOR_VERSION := "tower_map_v18_taiji_elder_service"
+const GENERATOR_VERSION := "tower_map_v19_question_event_pool"
 const TOWER_FLOOR_COUNT := 12
 const STANDARD_CLEAR_FLOOR := TowerAuditionBuildConfig.STANDARD_CLEAR_FLOOR
 const HUMAN_REALM_PHASE_ID := "phase_01_human_realm"
@@ -34,6 +34,14 @@ const NONCOMBAT_NODE_KINDS := [
 	"guardian_spring",
 	"rest",
 	"taiji_elder",
+	"question",
+]
+const GENERATED_NONCOMBAT_NODE_KINDS := [
+	"shop",
+	"training",
+	"fallen_monk",
+	"guardian_spring",
+	"question",
 ]
 const FLOOR_ONE_EXPANSION_ROW_ROLES: Array[String] = [
 	"npc_separator",
@@ -1528,7 +1536,10 @@ func _draw_unique_noncombat_kinds(
 ) -> Array[String]:
 	var result: Array[String] = []
 	var available: Array[String] = []
-	available.assign(NONCOMBAT_NODE_KINDS)
+	# Rest and Taiji Elder are registered question-event outcomes. The map must
+	# expose only the concealed question node until its production arrival path
+	# resolves one of those events.
+	available.assign(GENERATED_NONCOMBAT_NODE_KINDS)
 	for _lane_index in range(mini(lane_count, available.size())):
 		var total_weight := 0
 		for node_kind in available:
@@ -1582,4 +1593,6 @@ func _label_for_kind(node_kind: String) -> String:
 			return "모닥불"
 		"taiji_elder":
 			return "태극노인"
+		"question":
+			return "?"
 	return "노드"

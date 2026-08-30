@@ -14,7 +14,7 @@ const TowerAscentNodeArrivalTestFixture := preload(
 	"res://tests/tower_ascent_node_arrival_test_fixture.gd"
 )
 var _failures: Array[String] = []
-var _initial_route_seed := TowerAscentNodeArrivalTestFixture.find_initial_route_seed(
+var _initial_route_seed := TowerAscentNodeArrivalTestFixture.find_initial_question_route_seed(
 	"rest"
 )
 
@@ -114,7 +114,7 @@ func _verify_campfire_three_choices_lock_and_rest_restore() -> void:
 		"node_modal_kind": "rest",
 		"registry": registry,
 	}), "campfire fixture must enter through the real tower flow")
-	_expect(TowerAscentNodeArrivalTestFixture.advance_to_node_modal(flow, "rest", owner), "campfire fixture must arrive through the real map route")
+	_expect(TowerAscentNodeArrivalTestFixture.advance_to_node_modal(flow, "question", owner, "rest"), "campfire fixture must arrive through the concealed question route")
 	var dormant_model: Dictionary = flow.get_node_modal_view_model()
 	var before_premature_snapshot := flow.export_persistable_snapshot()
 	_expect(_contains_text(dormant_model, "걸음을 가까이 다가가자 모닥불에 불이 타오르기 시작한다") and _contains_text(dormant_model, "평범한 모닥불은 아닌 듯 하다"), "real arrived modal must retain both exact campfire intro lines")
@@ -180,7 +180,7 @@ func _verify_banana_and_campfire_choices_through_real_flow() -> void:
 		"node_modal_kind": "rest",
 		"registry": banana_registry,
 	}), "banana campfire fixture must enter through the real tower flow")
-	_expect(TowerAscentNodeArrivalTestFixture.advance_to_node_modal(banana_flow, "rest", banana_owner), "banana campfire fixture must arrive through the real map route")
+	_expect(TowerAscentNodeArrivalTestFixture.advance_to_node_modal(banana_flow, "question", banana_owner, "rest"), "banana campfire fixture must arrive through the concealed question route")
 	var rng_before: Dictionary = banana_flow.export_snapshot().get("gameplay_rng_state", {}).duplicate(true)
 	_open_campfire_menu(banana_flow, banana_owner)
 	var rng_after: Dictionary = banana_flow.export_snapshot().get("gameplay_rng_state", {}).duplicate(true)
@@ -245,7 +245,7 @@ func _verify_banana_and_campfire_choices_through_real_flow() -> void:
 		"node_modal_kind": "rest",
 		"registry": pickup_registry,
 	}), "pickup campfire fixture must enter through the real tower flow")
-	_expect(TowerAscentNodeArrivalTestFixture.advance_to_node_modal(pickup_flow, "rest", pickup_owner), "pickup campfire fixture must arrive through the real map route")
+	_expect(TowerAscentNodeArrivalTestFixture.advance_to_node_modal(pickup_flow, "question", pickup_owner, "rest"), "pickup campfire fixture must arrive through the concealed question route")
 	_open_campfire_menu(pickup_flow, pickup_owner)
 	var picked_up: Dictionary = pickup_flow.execute_node_action("rest:take_campfire", "campfire-pickup:pick")
 	_expect(bool(picked_up.get("applied", false)), "campfire pickup must commit through the real node action path")

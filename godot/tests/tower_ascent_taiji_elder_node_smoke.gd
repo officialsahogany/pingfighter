@@ -70,7 +70,7 @@ const LOCALIZATION_KEYS: Array[String] = [
 ]
 
 var _failures: Array[String] = []
-var _initial_route_seed := TowerAscentNodeArrivalTestFixture.find_initial_route_seed(
+var _initial_route_seed := TowerAscentNodeArrivalTestFixture.find_initial_question_route_seed(
 	NODE_KIND
 )
 
@@ -124,12 +124,12 @@ func _initialize() -> void:
 	_verify_core_determinism_domains_atomicity_and_fail_safes()
 	_verify_source_type_exclusions()
 	_verify_direct_localization_keys()
-	_verify_map_localization_and_art_gap()
+	_verify_map_localization_and_promoted_art()
 	LanguageSettings.set_test_locale_override("")
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	PerkConversionFlags.debug_set_enabled(conversion_was_enabled)
 	if _failures.is_empty():
-		print("tower_taiji_elder_n3_node_seal: arrival=1 pair_deterministic=1 pools_sorted=1 authority_rng_unchanged=1 rng_domains_independent=1 ko_copy=6 locales=7 map_locales=7 yes_atomic=1 owner_raw_projection=1 failure_retry=2 decline_noop=1 result_hold=2 result_hold_persist=1 fresh_runtime_restore=1 fresh_owner_raw_projection=1 history_restore=1 pair_no_reroll=1 decline_build_noop=1 zero_pool=2 restore_mid_modal=1 legacy_missing_fields=1 pointer_pairs=2 duplicate_noop=1 source_exclusions=9 fusion_hidden=1 icon_unmapped_fallback=1")
+		print("tower_taiji_elder_n3_node_seal: arrival=1 pair_deterministic=1 pools_sorted=1 authority_rng_unchanged=1 rng_domains_independent=1 ko_copy=6 locales=7 map_locales=7 yes_atomic=1 owner_raw_projection=1 failure_retry=2 decline_noop=1 result_hold=2 result_hold_persist=1 fresh_runtime_restore=1 fresh_owner_raw_projection=1 history_restore=1 pair_no_reroll=1 decline_build_noop=1 zero_pool=2 restore_mid_modal=1 legacy_missing_fields=1 pointer_pairs=4 typing_skip=2 duplicate_noop=1 source_exclusions=9 fusion_hidden=1 icon_unmapped_fallback=1")
 		print("tower_ascent_taiji_elder_node_smoke: ok")
 		quit(0)
 		return
@@ -321,9 +321,16 @@ func _verify_pointer_dialogue_single_step() -> void:
 	mouse_release.position = dialogue_point
 	mouse_release.pressed = false
 	flow.handle_input(mouse_release)
-	_expect(int(_presentation(flow).get("dialogue_index", -1)) == 1, "one mouse press-release pair must advance exactly one Taiji line")
+	_expect(
+		int(_presentation(flow).get("dialogue_index", -1)) == 0
+		and not bool((_presentation(flow).get("rpg_dialogue", {}) as Dictionary).get("typing", true)),
+		"first mouse pair must reveal the current Taiji line without advancing"
+	)
 	flow.handle_input(mouse_release)
-	_expect(int(_presentation(flow).get("dialogue_index", -1)) == 1, "unarmed mouse release must not advance another Taiji line")
+	_expect(int(_presentation(flow).get("dialogue_index", -1)) == 0, "unarmed mouse release must not advance a Taiji line")
+	flow.handle_input(mouse_press)
+	flow.handle_input(mouse_release)
+	_expect(int(_presentation(flow).get("dialogue_index", -1)) == 1, "second mouse pair must advance exactly one Taiji line")
 
 	var touch_press := InputEventScreenTouch.new()
 	touch_press.index = 0
@@ -336,9 +343,16 @@ func _verify_pointer_dialogue_single_step() -> void:
 	touch_release.position = dialogue_point
 	touch_release.pressed = false
 	flow.handle_input(touch_release)
-	_expect(int(_presentation(flow).get("dialogue_index", -1)) == 2, "one touch press-release pair must advance exactly one Taiji line")
+	_expect(
+		int(_presentation(flow).get("dialogue_index", -1)) == 1
+		and not bool((_presentation(flow).get("rpg_dialogue", {}) as Dictionary).get("typing", true)),
+		"first touch pair must reveal the current Taiji line without advancing"
+	)
 	flow.handle_input(touch_release)
-	_expect(int(_presentation(flow).get("dialogue_index", -1)) == 2, "unarmed touch release must not advance another Taiji line")
+	_expect(int(_presentation(flow).get("dialogue_index", -1)) == 1, "unarmed touch release must not advance a Taiji line")
+	flow.handle_input(touch_press)
+	flow.handle_input(touch_release)
+	_expect(int(_presentation(flow).get("dialogue_index", -1)) == 2, "second touch pair must advance exactly one Taiji line")
 
 
 func _verify_legacy_snapshot_without_taiji_fields_restores() -> void:
@@ -353,7 +367,7 @@ func _verify_legacy_snapshot_without_taiji_fields_restores() -> void:
 	var target_index := -1
 	var targets: Array[Dictionary] = original.get_route_aim_targets()
 	for index in range(targets.size()):
-		if str(targets[index].get("kind", "")) == NODE_KIND:
+		if str(targets[index].get("kind", "")) == "question":
 			target_index = index
 			break
 	_expect(target_index >= 0, "legacy compatibility fixture must expose a Taiji route target")
@@ -521,18 +535,27 @@ func _verify_direct_localization_keys() -> void:
 			_expect(not str(locale_text.get(key, "")).contains(String.chr(0x2014)), "Taiji copy must not introduce an em dash for locale %s" % locale)
 
 
-func _verify_map_localization_and_art_gap() -> void:
-	var map_key := "tower_ascent.map_overlay.node.taiji_elder"
+func _verify_map_localization_and_promoted_art() -> void:
+	var map_key := "tower_ascent.map_overlay.node.question"
 	for locale in LanguageSettings.SUPPORTED_LANGUAGES:
 		var locale_text: Dictionary = TowerAscentMapOverlayLocalization.TEXT_BY_LOCALE.get(locale, {})
 		_expect(locale_text.has(map_key) and not str(locale_text.get(map_key, "")).is_empty(), "Taiji map label must have a direct non-fallback translation for locale %s" % locale)
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
-	_expect(str(TowerAscentMapOverlayLocalization.TEXT_BY_LOCALE.get(LanguageSettings.LANGUAGE_KOREAN, {}).get(map_key, "")) == "태극노인", "Taiji map label must preserve exact Korean copy")
-	_expect(TowerAscentMapOverlayLocalization.node_kind_label(NODE_KIND) == "태극노인", "map node kind must route to the direct Taiji label key")
+	_expect(str(TowerAscentMapOverlayLocalization.TEXT_BY_LOCALE.get(LanguageSettings.LANGUAGE_KOREAN, {}).get(map_key, "")) == "의문의 장소", "question map label must preserve exact Korean copy")
+	_expect(TowerAscentMapOverlayLocalization.node_kind_label("question") == "의문의 장소", "map node kind must conceal Taiji behind the direct question label key")
 	var iconography := TowerAscentMapIconography.new()
-	_expect(iconography.resolve_icon_path(NODE_KIND).is_empty(), "Taiji icon must remain intentionally unmapped until art routing supplies a bitmap")
-	var fallback: Dictionary = iconography.resolve_presentation(NODE_KIND, "", "태극노인")
-	_expect(str(fallback.get("icon_path", "")).is_empty() and fallback.get("icon_texture", null) == null and str(fallback.get("fallback_label", "")) == "태극노인", "missing Taiji bitmap must retain the exact label fallback")
+	_expect(
+		iconography.resolve_icon_path("question").ends_with(
+			"/node_question_imagegen_v1.png"
+		),
+		"question icon must resolve approved candidate B"
+	)
+	var promoted: Dictionary = iconography.resolve_presentation("question", "", "?")
+	_expect(
+		promoted.get("icon_texture", null) is Texture2D
+		and str(promoted.get("fallback_label", "")).is_empty(),
+		"approved question bitmap must suppress the procedural ? label"
+	)
 
 
 func _build_fixture(
@@ -584,7 +607,7 @@ func _advance_to_taiji_modal_with_rng_seal(flow: Object, owner: Object) -> Dicti
 	var target_index := -1
 	var targets: Array[Dictionary] = flow.get_route_aim_targets()
 	for index in range(targets.size()):
-		if str(targets[index].get("kind", "")) == NODE_KIND:
+		if str(targets[index].get("kind", "")) == "question":
 			target_index = index
 			break
 	if target_index < 0:
@@ -636,6 +659,18 @@ func _pair(snapshot: Dictionary) -> Dictionary:
 
 
 func _press_accept(flow: Object, owner: Object) -> void:
+	var dialogue_value: Variant = _presentation(flow).get("rpg_dialogue", {})
+	var needs_typing_skip := (
+		dialogue_value is Dictionary
+		and bool((dialogue_value as Dictionary).get("typing", false))
+	)
+	_send_accept_pair(flow)
+	if needs_typing_skip:
+		_send_accept_pair(flow)
+	flow.update_selective(0.01, owner)
+
+
+func _send_accept_pair(flow: Object) -> void:
 	var press := InputEventKey.new()
 	press.keycode = KEY_ENTER
 	press.physical_keycode = KEY_ENTER
@@ -646,7 +681,6 @@ func _press_accept(flow: Object, owner: Object) -> void:
 	release.physical_keycode = KEY_ENTER
 	release.pressed = false
 	flow.handle_input(release)
-	flow.update_selective(0.01, owner)
 
 
 func _advance_all_dialogue(flow: Object, owner: Object) -> void:

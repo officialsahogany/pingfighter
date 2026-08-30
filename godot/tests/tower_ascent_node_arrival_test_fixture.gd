@@ -6,6 +6,9 @@ const TowerAscentTuning := preload(
 const TowerAscentMapGenerator := preload(
 	"res://scripts/tower_ascent/tower_ascent_map_generator.gd"
 )
+const TowerAscentQuestionNodePool := preload(
+	"res://scripts/tower_ascent/tower_ascent_question_node_pool.gd"
+)
 
 # GRT-054 형제: 발사 비행 예산은 생산 발사 속도에서 파생한다. 고정 1.5초는
 # 구 522px/s 시절 값이라 재감속(274px/s, 피드백3 7항) 때 단일 스텝 이동이
@@ -75,10 +78,38 @@ static func find_initial_route_seed_with_combat_exit(expected_kind: String) -> i
 	return 0
 
 
+static func find_initial_question_route_seed(expected_modal_kind: String) -> int:
+	var generator := TowerAscentMapGenerator.new()
+	for map_seed in range(1, 2049):
+		var graph: Dictionary = generator.generate_tower(map_seed)
+		if graph.is_empty():
+			continue
+		var phases: Array = graph.get("phases", [])
+		if phases.is_empty():
+			continue
+		var phase: Dictionary = phases[0]
+		var node_by_id: Dictionary = {}
+		for node_variant in phase.get("nodes", []):
+			if node_variant is Dictionary:
+				var node := node_variant as Dictionary
+				node_by_id[str(node.get("id", ""))] = node
+		for node_id_variant in phase.get("initial_route_candidate_ids", []):
+			var node_id := str(node_id_variant)
+			var node: Dictionary = node_by_id.get(node_id, {})
+			if str(node.get("kind", "")) != "question":
+				continue
+			var pool := TowerAscentQuestionNodePool.new()
+			pool.begin_run(map_seed)
+			if str(pool.resolve_node(node_id).get("modal_kind", "")) == expected_modal_kind:
+				return map_seed
+	return 0
+
+
 static func advance_to_node_modal(
 	flow: Object,
 	expected_kind: String,
-	owner: Object = null
+	owner: Object = null,
+	expected_modal_kind: String = expected_kind
 ) -> bool:
 	if flow == null or not flow.has_method("get_phase_name"):
 		return false
@@ -105,5 +136,5 @@ static func advance_to_node_modal(
 	flow.update_selective(1.0, owner)
 	return (
 		str(flow.get_phase_name()) == "NODE_MODAL"
-		and str(flow.get_node_modal_kind()) == expected_kind
+		and str(flow.get_node_modal_kind()) == expected_modal_kind
 	)

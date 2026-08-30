@@ -48,6 +48,9 @@ const WeatherEventRenderer := preload(
 const TowerShopNodeModalState := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_state.gd"
 )
+const TowerRpgDialogueRenderer := preload(
+	"res://scripts/tower_ascent/tower_rpg_dialogue_renderer.gd"
+)
 
 const ROUTE_AIM_GAUGE_FAN_PATH := (
 	"res://assets/sprites/tower/route_aim_gauge_fan_imagegen_v1.png"
@@ -188,6 +191,10 @@ var _path_cached_dot_count := 0
 var _path_cached_dot_gap := 0.0
 var _path_cached_brush_segment_count := 0
 var _map_iconography := TowerAscentMapIconography.new()
+var _map_icon_bitmap_draw_count_by_kind: Dictionary = {}
+var _map_icon_fallback_draw_count_by_kind: Dictionary = {}
+var _noncombat_bitmap_draw_count_by_kind: Dictionary = {}
+var _noncombat_procedural_draw_count_by_kind: Dictionary = {}
 var _map_cloud_layer := TowerAscentMapCloudLayer.new()
 var _route_wind_vane_atlas_texture: Texture2D = null
 var _training_dummy_texture: Texture2D = null
@@ -589,6 +596,11 @@ func draw_fullscreen_node_modal(
 			_draw_node_modal_backdrop(canvas, viewport_rect, node_kind)
 	else:
 		_draw_noncombat_node_background_model(canvas, background_model)
+	render_context["taiji_elder_scene_bitmap_ready"] = (
+		node_kind == "taiji_elder"
+		and str(background_model.get("source", "")) == "bitmap"
+		and background_model.get("texture", null) is Texture2D
+	)
 	model["render_context"] = render_context
 	_draw_node_modal(canvas, model)
 
@@ -666,6 +678,10 @@ func _draw_noncombat_node_background_model(
 		var texture := model.get("texture", null) as Texture2D
 		var source_rect: Rect2 = model.get("source_rect", Rect2())
 		if texture != null and target_rect.size.x > 0.0 and target_rect.size.y > 0.0:
+			_increment_draw_count(
+				_noncombat_bitmap_draw_count_by_kind,
+				str(model.get("kind", "unknown"))
+			)
 			canvas.draw_texture_rect_region(
 				texture,
 				target_rect,
@@ -676,6 +692,10 @@ func _draw_noncombat_node_background_model(
 			)
 		return
 	if str(model.get("source", "")) == "procedural":
+		_increment_draw_count(
+			_noncombat_procedural_draw_count_by_kind,
+			str(model.get("kind", "unknown"))
+		)
 		_draw_node_modal_backdrop(
 			canvas,
 			target_rect,
@@ -1429,11 +1449,29 @@ func build_map_icon_presentation(node: Dictionary) -> Dictionary:
 
 
 func get_map_icon_cache_debug_state() -> Dictionary:
-	return _map_iconography.get_debug_state()
+	var state: Dictionary = _map_iconography.get_debug_state()
+	state["bitmap_draw_count_by_kind"] = (
+		_map_icon_bitmap_draw_count_by_kind.duplicate(true)
+	)
+	state["fallback_draw_count_by_kind"] = (
+		_map_icon_fallback_draw_count_by_kind.duplicate(true)
+	)
+	return state
+
+
+func get_noncombat_background_draw_debug_state() -> Dictionary:
+	return {
+		"bitmap_draw_count_by_kind": _noncombat_bitmap_draw_count_by_kind.duplicate(true),
+		"procedural_draw_count_by_kind": (
+			_noncombat_procedural_draw_count_by_kind.duplicate(true)
+		),
+	}
 
 
 func clear_map_icon_cache() -> void:
 	_map_iconography.clear_cache()
+	_map_icon_bitmap_draw_count_by_kind.clear()
+	_map_icon_fallback_draw_count_by_kind.clear()
 
 
 func invalidate_map_icon_node_cache(node_id: String = "") -> void:
@@ -2204,6 +2242,7 @@ func _draw_fullscreen_map_node(
 		)
 	var icon_presentation := build_map_icon_presentation(node)
 	var icon_texture_value: Variant = icon_presentation.get("icon_texture", null)
+	_record_map_icon_draw(node, icon_presentation, icon_texture_value is Texture2D)
 	if icon_texture_value is Texture2D:
 		var icon_inset := art_rect.size.x * 0.08
 		canvas.draw_texture_rect(
@@ -3473,6 +3512,7 @@ func _draw_map_node(
 	canvas.draw_circle(position, radius, CINNABAR_DARK if active or selected else INK, false, 2.0 if active or current or selected else 1.0)
 	var icon_presentation := build_map_icon_presentation(node)
 	var icon_texture_value: Variant = icon_presentation.get("icon_texture", null)
+	_record_map_icon_draw(node, icon_presentation, icon_texture_value is Texture2D)
 	if icon_texture_value is Texture2D:
 		var icon_size := Vector2.ONE * radius * 1.55
 		canvas.draw_texture_rect(
@@ -3539,6 +3579,22 @@ func _draw_map_node(
 			12,
 			text_color
 		)
+
+
+func _record_map_icon_draw(
+	node: Dictionary,
+	presentation: Dictionary,
+	drew_bitmap: bool
+) -> void:
+	var kind := str(node.get("kind", "unknown"))
+	if drew_bitmap:
+		_increment_draw_count(_map_icon_bitmap_draw_count_by_kind, kind)
+	elif not str(presentation.get("fallback_label", "")).is_empty():
+		_increment_draw_count(_map_icon_fallback_draw_count_by_kind, kind)
+
+
+func _increment_draw_count(counts: Dictionary, key: String) -> void:
+	counts[key] = int(counts.get(key, 0)) + 1
 
 
 func _map_icon_modulate(
@@ -4568,18 +4624,14 @@ func _draw_taiji_elder_presentation(
 	)
 	var phase := str(presentation.get("phase", "dialogue"))
 	if phase == "dialogue":
-		_draw_taiji_elder_figure(canvas, content_scale, content_offset)
-		var dialogue_rect: Rect2 = presentation.get("dialogue_rect", Rect2())
-		canvas.draw_rect(dialogue_rect, Color(0.025, 0.035, 0.050, 0.94), true)
-		canvas.draw_rect(dialogue_rect, Color("d8c77f"), false, 2.0 * content_scale)
-		_draw_taiji_elder_wrapped_text(
-			canvas,
-			str(presentation.get("current_dialogue", "")),
-			dialogue_rect.grow(-14.0 * content_scale),
-			maxi(11, int(round(19.0 * content_scale))),
-			Color("fff7db"),
-			3
-		)
+		var dialogue_value: Variant = presentation.get("rpg_dialogue", {})
+		if dialogue_value is Dictionary:
+			TowerRpgDialogueRenderer.draw(
+				canvas,
+				dialogue_value as Dictionary,
+				bool(render_context.get("node_modal_static_hud_lod", false)),
+				bool(render_context.get("taiji_elder_scene_bitmap_ready", false))
+			)
 		return
 	var source_card_value: Variant = presentation.get("source_card", {})
 	var target_card_value: Variant = presentation.get("target_card", {})

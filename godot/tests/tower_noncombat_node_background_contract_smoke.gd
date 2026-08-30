@@ -7,7 +7,23 @@ const TowerNoncombatNodeBackgroundCatalog := preload(
 	"res://scripts/tower_ascent/tower_noncombat_node_background_catalog.gd"
 )
 
-const BITMAP_NODE_KINDS := ["shop", "training", "fallen_monk", "guardian_spring"]
+const BITMAP_NODE_KINDS := [
+	"shop",
+	"training",
+	"fallen_monk",
+	"guardian_spring",
+	"taiji_elder",
+]
+const BITMAP_GEOMETRY_BY_KIND := {
+	"shop": Vector2i(1254, 1254),
+	"training": Vector2i(1254, 1254),
+	"fallen_monk": Vector2i(1254, 1254),
+	"guardian_spring": Vector2i(1254, 1254),
+	"taiji_elder": Vector2i(1672, 941),
+}
+const TAIJI_ELDER_IMPORT_PATH := (
+	"res://assets/sprites/tower/noncombat/taiji_elder_dialogue_scene_imagegen_v1.png.import"
+)
 
 var _failures: Array[String] = []
 var _cold_prewarm_max_usec := 0
@@ -15,6 +31,7 @@ var _cold_prewarm_max_usec := 0
 
 func _init() -> void:
 	_verify_unique_owner_contract_and_promoted_art()
+	_verify_taiji_elder_import_contract()
 	_verify_missing_asset_fallback()
 	_verify_flow_owner_prewarm_bridge_and_order()
 	_verify_snapshot_restore_rewarms_before_surface_use()
@@ -54,12 +71,15 @@ func _verify_unique_owner_contract_and_promoted_art() -> void:
 		_expect(str(first.get("reason", "")) == "texture_ready", "%s must classify the promoted asset" % kind)
 		_expect(texture != null, "%s must load a Texture2D" % kind)
 		if texture != null:
-			_expect(texture.get_width() == 1254 and texture.get_height() == 1254, "%s must retain the approved 1254x1254 geometry" % kind)
+			_expect(
+				Vector2i(texture.get_size()) == BITMAP_GEOMETRY_BY_KIND[kind],
+				"%s must retain its approved source geometry" % kind
+			)
 		_expect(bool(second.get("cache_hit", false)), "%s repeated prewarm must reuse the cached texture" % kind)
 		_expect(int(second.get("cold_prewarm_usec", -1)) == 0, "%s cached prewarm must perform no cold work" % kind)
 
 	var rest_path := catalog.resolve_declared_path("rest")
-	_expect(rest_path == TowerNoncombatNodeBackgroundCatalog.REST_CAMP_PROCEDURAL_PATH, "rest must retain R4's procedural camp instead of adding a fifth bitmap")
+	_expect(rest_path == TowerNoncombatNodeBackgroundCatalog.REST_CAMP_PROCEDURAL_PATH, "rest must retain R4's procedural camp as its distinct route")
 	_expect(not declared_paths.has(rest_path), "rest must retain a distinct resolved background identity")
 	var rest: Dictionary = catalog.prewarm_node_kind("rest")
 	_expect(bool(rest.get("ready", false)), "the existing procedural rest camp must be immediately ready")
@@ -88,6 +108,61 @@ func _verify_unique_owner_contract_and_promoted_art() -> void:
 	_expect(renderer_source.find("shop_arena_background_imagegen_v1.png") < 0, "renderers must not know background path literals")
 
 
+func _verify_taiji_elder_import_contract() -> void:
+	var source_image := Image.load_from_file(ProjectSettings.globalize_path(
+		TowerNoncombatNodeBackgroundCatalog.TAIJI_ELDER_BITMAP_PATH
+	))
+	_expect(
+		source_image != null
+		and not source_image.is_empty()
+		and source_image.get_format() == Image.FORMAT_RGB8,
+		"Taiji candidate C must retain its opaque RGB8 source"
+	)
+	if source_image != null and not source_image.is_empty():
+		_expect(
+			source_image.get_width() * source_image.get_height()
+			<= TowerNoncombatNodeBackgroundCatalog.LOSSLESS_BACKGROUND_PIXEL_LIMIT,
+			"Taiji candidate C must stay inside the documented 1.6MP lossless background budget"
+		)
+	var config := ConfigFile.new()
+	_expect(
+		config.load(TAIJI_ELDER_IMPORT_PATH) == OK,
+		"Taiji candidate C must commit its editor-generated .png.import sidecar"
+	)
+	var remap_path := str(config.get_value("remap", "path", ""))
+	var metadata: Dictionary = config.get_value("remap", "metadata", {})
+	var dest_files_value: Variant = config.get_value("deps", "dest_files", [])
+	var dest_files: Array = dest_files_value if dest_files_value is Array else []
+	_expect(
+		remap_path.begins_with(
+			"res://.godot/imported/taiji_elder_dialogue_scene_imagegen_v1.png-"
+		)
+		and remap_path.ends_with(".ctex"),
+		"Taiji candidate C sidecar must declare its generated .ctex remap"
+	)
+	_expect(
+		str(config.get_value("remap", "importer", "")) == "texture"
+		and str(config.get_value("remap", "type", "")) == "CompressedTexture2D"
+		and str(config.get_value("deps", "source_file", ""))
+		== TowerNoncombatNodeBackgroundCatalog.TAIJI_ELDER_BITMAP_PATH
+		and dest_files.size() == 1
+		and str(dest_files[0]) == remap_path,
+		"Taiji sidecar importer, source, dest_files, and remap must form one exact export chain"
+	)
+	var ctex := FileAccess.open(remap_path, FileAccess.READ)
+	_expect(
+		ctex != null and ctex.get_length() > 0,
+		"Taiji candidate C remap .ctex must exist and be nonempty"
+	)
+	_expect(
+		int(config.get_value("params", "compress/mode", -1)) == 0
+		and not bool(metadata.get("vram_texture", true))
+		and not bool(config.get_value("params", "mipmaps/generate", true))
+		and int(config.get_value("params", "process/size_limit", -1)) == 0,
+		"1.573MP Taiji still must use the documented lossless noncombat-background import policy"
+	)
+
+
 func _verify_missing_asset_fallback() -> void:
 	var missing_catalog := TowerNoncombatNodeBackgroundCatalog.new(
 		func(_path: String) -> bool: return false,
@@ -102,6 +177,21 @@ func _verify_missing_asset_fallback() -> void:
 	var debug_state: Dictionary = missing_catalog.get_debug_state()
 	_expect(int(debug_state.get("filesystem_probe_count", -1)) == 1, "a cached missing bitmap must execute one existence probe")
 	_expect(int(debug_state.get("resource_load_count", -1)) == 0, "a missing bitmap must not call the resource loader")
+
+	var taiji_first: Dictionary = missing_catalog.prewarm_node_kind("taiji_elder")
+	var taiji_second: Dictionary = missing_catalog.prewarm_node_kind("taiji_elder")
+	_expect(
+		bool(taiji_first.get("ready", false))
+		and str(taiji_first.get("source", ""))
+		== TowerNoncombatNodeBackgroundCatalog.SOURCE_PROCEDURAL
+		and not bool(taiji_first.get("fallback_to_stage_background", true))
+		and str(taiji_first.get("reason", "")) == "procedural_fallback",
+		"reverse leg: a missing Taiji bitmap must restore the retained procedural scene"
+	)
+	_expect(
+		bool(taiji_second.get("cache_hit", false)),
+		"reverse leg: the missing Taiji bitmap must keep one bounded negative lookup"
+	)
 
 
 func _verify_flow_owner_prewarm_bridge_and_order() -> void:

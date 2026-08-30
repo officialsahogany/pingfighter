@@ -17,6 +17,7 @@ const REENTRY_PROGRESS_FIELDS: Array[String] = [
 	"guardian_state",
 	"rest_state",
 	"rest_history",
+	"question_node_pool_state",
 	"taiji_elder_state",
 	"taiji_elder_history",
 	"ending_state",
@@ -94,6 +95,7 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 	var current_stage := int(context.get("current_stage", _get_owner_int(owner, "current_stage", 1)))
 	_map_seed = requested_map_seed
 	_map_seed_available = true
+	_question_node_pool.begin_run(_map_seed)
 	_node_modal_kind = _normalize_node_modal_kind(str(context.get(
 		"node_modal_kind",
 		"guardian_spring"
@@ -177,6 +179,7 @@ func _capture_reentry_progress() -> Dictionary:
 		"guardian_state": _guardian_spring_node.export_state(),
 		"rest_state": _rest_node.export_state(),
 		"rest_history": _rest_node.get_history(),
+		"question_node_pool_state": _question_node_pool.export_state(),
 		"taiji_elder_state": _taiji_elder_node.build_save_snapshot(),
 		"taiji_elder_history": _taiji_elder_node.get_history(),
 		"ending_state": _ending_state.export_state(),
@@ -239,6 +242,11 @@ func _restore_reentry_progress(progress: Dictionary) -> bool:
 		progress.get("rest_history", [])
 	))
 	_add_history_resolution_ids(_rest_node.get_history())
+	if not _question_node_pool.restore_state(
+		progress.get("question_node_pool_state", {}),
+		_map_seed
+	):
+		return false
 	_taiji_elder_node.reset()
 	if progress.has("taiji_elder_state"):
 		var taiji_restore: Dictionary = _taiji_elder_node.restore_save_snapshot(
@@ -660,9 +668,10 @@ func _resolve_route_target(target_id: String) -> void:
 	var target_node := _get_node(target_id)
 	var target_kind := str(target_node.get("kind", ""))
 	if target_kind in TowerAscentMapGenerator.NONCOMBAT_NODE_KINDS:
+		var target_modal_kind := _resolve_modal_kind_for_graph_node(target_node)
 		# Entry is authoritative once the selector commits the target. Warm before
 		# MAP_TRANSITION begins so its arrival frame never performs filesystem IO.
-		_prewarm_noncombat_node_background(target_kind)
+		_prewarm_noncombat_node_background(target_modal_kind)
 	else:
 		# A combat selection restores the stage-owned background before the first
 		# transition frame. The departed noncombat arena must never bleed into battle.

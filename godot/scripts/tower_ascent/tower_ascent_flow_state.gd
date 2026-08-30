@@ -60,6 +60,9 @@ const TowerAscentGuardianSpringNode := preload(
 const TowerAscentRestNode := preload(
 	"res://scripts/tower_ascent/tower_ascent_rest_node.gd"
 )
+const TowerAscentQuestionNodePool := preload(
+	"res://scripts/tower_ascent/tower_ascent_question_node_pool.gd"
+)
 const TowerAscentTaijiElderNode := preload(
 	"res://scripts/tower_ascent/tower_ascent_taiji_elder_node.gd"
 )
@@ -188,6 +191,7 @@ var _training_offer_builder: Object = TowerAscentTrainingOfferBuilder.new()
 var _fallen_monk_node: Object = TowerAscentFallenMonkNode.new()
 var _guardian_spring_node: Object = TowerAscentGuardianSpringNode.new()
 var _rest_node: Object = TowerAscentRestNode.new()
+var _question_node_pool: Object = TowerAscentQuestionNodePool.new()
 var _taiji_elder_node: Object = TowerAscentTaijiElderNode.new()
 var _record_store: Object = TowerAscentRecordStore.new()
 var _ending_state: Object = TowerAscentEndingState.new()
@@ -281,6 +285,7 @@ func _reset_runtime_state() -> void:
 	_fallen_monk_node.reset()
 	_guardian_spring_node.reset()
 	_rest_node.reset()
+	_question_node_pool.reset()
 	_taiji_elder_node.reset()
 	_ending_state.reset()
 	_settlement_state.reset()
@@ -567,11 +572,28 @@ func _normalize_node_modal_kind(value: String) -> String:
 	return "common_shell"
 
 
+func _resolve_modal_kind_for_graph_node(node: Dictionary) -> String:
+	var graph_kind := str(node.get("kind", "")).strip_edges().to_lower()
+	if graph_kind != "question":
+		return _normalize_node_modal_kind(graph_kind)
+	var resolution: Dictionary = _question_node_pool.resolve_node(
+		str(node.get("id", ""))
+	)
+	return _normalize_node_modal_kind(str(resolution.get("modal_kind", "rest")))
+
+
 func _normalize_retained_noncombat_background_kind(value: String) -> String:
 	var normalized := value.strip_edges().to_lower()
 	return (
 		normalized
-		if normalized in TowerAscentMapGenerator.NONCOMBAT_NODE_KINDS
+		if normalized in [
+			"shop",
+			"training",
+			"fallen_monk",
+			"guardian_spring",
+			"rest",
+			"taiji_elder",
+		]
 		else ""
 	)
 

@@ -17,6 +17,7 @@ const KEY_NODE_FALLEN_MONK := "tower_ascent.map_overlay.node.fallen_monk"
 const KEY_NODE_GUARDIAN_SPRING := "tower_ascent.map_overlay.node.guardian_spring"
 const KEY_NODE_REST := "tower_ascent.map_overlay.node.rest"
 const KEY_NODE_TAIJI_ELDER := "tower_ascent.map_overlay.node.taiji_elder"
+const KEY_NODE_QUESTION := "tower_ascent.map_overlay.node.question"
 const KEY_STATE_CURRENT := "tower_ascent.map_overlay.state.current"
 const KEY_STATE_COMPLETED := "tower_ascent.map_overlay.state.completed"
 const KEY_STATE_UNVISITED := "tower_ascent.map_overlay.state.unvisited"
@@ -40,6 +41,7 @@ const TEXT_BY_LOCALE := {
 		KEY_NODE_GUARDIAN_SPRING: "수호의 샘터",
 		KEY_NODE_REST: "모닥불",
 		KEY_NODE_TAIJI_ELDER: "태극노인",
+		KEY_NODE_QUESTION: "의문의 장소",
 		KEY_STATE_CURRENT: "현재",
 		KEY_STATE_COMPLETED: "완료",
 		KEY_STATE_UNVISITED: "미방문",
@@ -49,26 +51,32 @@ const TEXT_BY_LOCALE := {
 	LanguageSettings.LANGUAGE_ENGLISH: {
 		KEY_NODE_REST: "Campfire",
 		KEY_NODE_TAIJI_ELDER: "Taiji Elder",
+		KEY_NODE_QUESTION: "Mysterious Place",
 	},
 	LanguageSettings.LANGUAGE_CHINESE: {
 		KEY_NODE_REST: "篝火",
 		KEY_NODE_TAIJI_ELDER: "太极老人",
+		KEY_NODE_QUESTION: "神秘之地",
 	},
 	LanguageSettings.LANGUAGE_JAPANESE: {
 		KEY_NODE_REST: "焚き火",
 		KEY_NODE_TAIJI_ELDER: "太極老人",
+		KEY_NODE_QUESTION: "謎の場所",
 	},
 	LanguageSettings.LANGUAGE_SPANISH: {
 		KEY_NODE_REST: "Hoguera",
 		KEY_NODE_TAIJI_ELDER: "Anciano del Taiji",
+		KEY_NODE_QUESTION: "Lugar misterioso",
 	},
 	LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: {
 		KEY_NODE_REST: "Fogueira",
 		KEY_NODE_TAIJI_ELDER: "Ancião do Taiji",
+		KEY_NODE_QUESTION: "Lugar misterioso",
 	},
 	LanguageSettings.LANGUAGE_RUSSIAN: {
 		KEY_NODE_REST: "Костёр",
 		KEY_NODE_TAIJI_ELDER: "Старец Тайцзи",
+		KEY_NODE_QUESTION: "Таинственное место",
 	},
 }
 
@@ -82,6 +90,7 @@ const NODE_KIND_KEYS := {
 	"guardian_spring": KEY_NODE_GUARDIAN_SPRING,
 	"rest": KEY_NODE_REST,
 	"taiji_elder": KEY_NODE_TAIJI_ELDER,
+	"question": KEY_NODE_QUESTION,
 }
 
 

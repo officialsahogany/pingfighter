@@ -149,7 +149,7 @@ func _init() -> void:
 
 
 func _verify_rest_work_return_phase_and_retention() -> void:
-	var map_seed := TowerAscentNodeArrivalTestFixture.find_initial_route_seed("rest")
+	var map_seed := TowerAscentNodeArrivalTestFixture.find_initial_question_route_seed("rest")
 	_expect(
 		map_seed > 0,
 		"no map seed exposes a rest node in the first route row"
@@ -164,7 +164,7 @@ func _verify_rest_work_return_phase_and_retention() -> void:
 		"node_modal_kind": "rest",
 		"run_state": {"chance_gems": 2, "gold": 0, "muhon": 0},
 	}), "rest return phase probe must begin")
-	var rest_target := _find_target(flow.get_route_aim_targets(), "rest")
+	var rest_target := _find_target(flow.get_route_aim_targets(), "question")
 	_expect(
 		not rest_target.is_empty(),
 		"derived first-route fixture must expose its requested rest node"
@@ -173,22 +173,27 @@ func _verify_rest_work_return_phase_and_retention() -> void:
 		return
 	flow.call("_resolve_route_target", str(rest_target.get("id", "")))
 	flow.call("_complete_map_transition")
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.position = Vector2(380.0, 318.0)
+	press.pressed = true
+	flow.handle_input(press)
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.position = press.position
+	release.pressed = false
+	flow.handle_input(release)
+	for _step in range(6):
+		flow.update_selective(0.5)
 	var result: Dictionary = flow.execute_node_action(
-		"rest:restore_chance_gem",
+		"rest:rest",
 		"rest-return-phase-probe:restore"
 	)
 	_expect(bool(result.get("accepted", false)) and bool(result.get("applied", false)), "rest return phase probe must complete its work")
-	print("[TowerNoncombatReturnProbe] phase=%s retained=%s playfield_flow=%s" % [
-		str(flow.get_phase_name()),
-		str(flow.get_retained_noncombat_node_background_kind()),
-		str(TowerAscentScreenSpaceSurfacePolicy.uses_playfield_flow_phase(
-			str(flow.get_phase_name())
-		)),
-	])
-	var escape := InputEventKey.new()
-	escape.pressed = true
-	escape.keycode = KEY_ESCAPE
-	_expect(flow.handle_input(escape), "rest work end input must be consumed")
+	for _step in range(12):
+		flow.update_selective(0.5)
+		if flow.get_phase_name() != "NODE_MODAL":
+			break
 	_expect(flow.get_phase_name() == "ROUTE_AIM", "rest work end must enter ROUTE_AIM")
 	_expect(flow.get_retained_noncombat_node_background_kind() == "rest", "rest work end must retain the rest arena")
 	_expect(TowerAscentScreenSpaceSurfacePolicy.uses_playfield_flow_phase(

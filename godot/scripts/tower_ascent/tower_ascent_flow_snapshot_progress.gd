@@ -44,6 +44,12 @@ func restore_snapshot(
 		return false
 	_map_seed = int(snapshot.get("map_seed", 0))
 	_map_seed_available = true
+	if not _question_node_pool.restore_state(
+		snapshot.get("question_node_pool_state", {}),
+		_map_seed
+	):
+		_reset_runtime_state()
+		return false
 	_header_subtitle = "생성 지도 검증판 · %s" % _run_state.get_run_id()
 	_graph_nodes.assign((nodes_variant as Array).duplicate(true))
 	_graph_edges.assign((edges_variant as Array).duplicate(true))
@@ -180,15 +186,17 @@ func restore_snapshot(
 			if _retained_noncombat_background_kind.is_empty():
 				var current_kind := str(_get_node(_current_node_id).get("kind", ""))
 				_retain_noncombat_node_background(current_kind)
-			_prewarm_noncombat_node_background(selected_kind)
+			_prewarm_noncombat_node_background(
+				_resolve_modal_kind_for_graph_node(selected_node)
+			)
 		else:
 			_clear_retained_noncombat_node_background()
 	elif _phase == PHASE_NODE_MODAL:
 		var current_node := _get_node(_current_node_id)
 		var current_kind := str(current_node.get("kind", ""))
 		if current_kind in TowerAscentMapGenerator.NONCOMBAT_NODE_KINDS:
-			_retain_noncombat_node_background(current_kind)
-			_prewarm_noncombat_node_background(current_kind)
+			_retain_noncombat_node_background(_node_modal_kind)
+			_prewarm_noncombat_node_background(_node_modal_kind)
 	else:
 		_clear_retained_noncombat_node_background()
 	_selector_position = snapshot.get("selector_position", SELECTOR_ORIGIN)
@@ -388,6 +396,7 @@ func export_snapshot() -> Dictionary:
 		"guardian_state": _guardian_state.duplicate(true),
 		"rest_state": _rest_node.export_state(),
 		"rest_history": _rest_node.get_history(),
+		"question_node_pool_state": _question_node_pool.export_state(),
 		"taiji_elder_state": _taiji_elder_node.build_save_snapshot(),
 		"taiji_elder_history": _taiji_elder_node.get_history(),
 		"campfire_presentation_state": (

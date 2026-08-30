@@ -1,5 +1,9 @@
 extends "res://scripts/tower_ascent/tower_ascent_flow_economy_progress.gd"
 
+const BattleRenderQuality := preload(
+	"res://scripts/core/battle_render_quality.gd"
+)
+
 func has_soul_summoning() -> bool:
 	return (
 		TowerAscentFeatureFlags.is_vertical_slice_enabled()
@@ -103,6 +107,7 @@ func get_training_timing_visual_model_for_tests() -> Dictionary:
 
 
 func get_node_modal_render_context() -> Dictionary:
+	var high_refresh_lod := BattleRenderQuality.is_high_refresh_lod_active()
 	var context := {
 		"card_renderer": _get_cached_node_modal_render_module(
 			"runtime_perk_overlay_renderer"
@@ -112,6 +117,11 @@ func get_node_modal_render_context() -> Dictionary:
 		),
 		"active_item_hud_visuals": _get_cached_node_modal_render_module(
 			"active_item_hud_visuals"
+		),
+		"node_modal_high_refresh_lod": high_refresh_lod,
+		"node_modal_static_hud_lod": (
+			BattleRenderQuality.is_fps_cap_lod_active()
+			or high_refresh_lod
 		),
 	}
 	if (

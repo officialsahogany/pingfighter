@@ -46,8 +46,9 @@ const TEMP_NODE_TYPE_WEIGHTS := {
 	"training": 2,
 	"fallen_monk": 1,
 	"guardian_spring": 1,
-	"rest": 2,
-	"taiji_elder": 1,
+	# The concealed question node inherits the combined 2:1 Rest/Taiji map
+	# budget. Event identity is selected independently by its run-local pool.
+	"question": 3,
 }
 
 # TEMP: v1.6 fixes the two-target/one-target layout contract but leaves final
