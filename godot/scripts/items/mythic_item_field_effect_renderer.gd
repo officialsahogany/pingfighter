@@ -63,6 +63,18 @@ func set_yangui_hoechun_field_renderer_for_test(renderer: Object) -> void:
 	_yangui_hoechun_field_renderer = renderer
 
 
+func get_yangui_hoechun_pipeline_status() -> Dictionary:
+	if (
+		_yangui_hoechun_field_renderer == null
+		or not _yangui_hoechun_field_renderer.has_method("get_pipeline_status")
+	):
+		return {}
+	var status_value: Variant = _yangui_hoechun_field_renderer.call("get_pipeline_status")
+	if status_value is Dictionary:
+		return status_value as Dictionary
+	return {}
+
+
 func tear_down_hermes_shoes_fx(free_host: bool = false) -> void:
 	if _hermes_field_renderer != null and _hermes_field_renderer.has_method("tear_down_hermes_shoes_fx"):
 		_hermes_field_renderer.tear_down_hermes_shoes_fx(free_host)

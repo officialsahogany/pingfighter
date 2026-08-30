@@ -1,0 +1,467 @@
+extends SceneTree
+
+const UpgradeFixture := preload(
+	"res://tests/support/feedback13_upgrade_modal_production_fixture.gd"
+)
+
+const VIEW_SIZE := Vector2i(1400, 1050)
+const FLAME_ATLAS_PATH := (
+	"res://assets/ui/runtime_perk/"
+	+ "tower_reward_upgrade_success_flame_3piece_runtime_imagegen_v1.png"
+)
+const FLAME_MANIFEST_PATH := (
+	"res://assets/ui/runtime_perk/"
+	+ "tower_reward_upgrade_success_flame_3piece_runtime_imagegen_v1_manifest.json"
+)
+const EXPECTED_SOURCE_SHA256 := (
+	"78F0614AA1314134BD81402570A80A691024455DE03B1404974BE0EBC96C245B"
+)
+const EXPECTED_RUNTIME_SHA256 := (
+	"CDBAD02AFE8099DFC9937F36185521FB4A69C524150276539E774AA9A59D21F0"
+)
+const EXPECTED_ROLES_BY_CUT := {
+	"ignition": ["lower_crescent"],
+	"wreath": ["lower_crescent", "flame_crown"],
+	"burst": ["flame_crown", "circular_impact"],
+}
+
+var _failures: Array[String] = []
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var old_max_fps := int(Engine.max_fps)
+	var viewport := SubViewport.new()
+	viewport.size = VIEW_SIZE
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	get_root().add_child(viewport)
+	var fixture := UpgradeFixture.new()
+	_expect(
+		fixture.build(viewport, Vector2(VIEW_SIZE)),
+		"production reward-pick fixture must start"
+	)
+	if fixture.reward_state != null:
+		_verify_approved_asset_contract(
+			fixture.renderer_proxy.get_tower_reward_upgrade_success_fx_status()
+		)
+		await _test_three_cut_production_seal(fixture)
+		_test_exact_duration_and_no_retrigger(fixture)
+		await _test_skip_through_production_input(fixture)
+	fixture.dispose()
+	viewport.queue_free()
+	Engine.max_fps = old_max_fps
+	await process_frame
+	if _failures.is_empty():
+		print("feedback13_v4_bitmap_seal: frames=3 grid=3x1 source=approved_imagegen_v1")
+		print("feedback13_v4_upgrade_success_flame_smoke: ok")
+		quit(0)
+		return
+	for failure in _failures:
+		push_error(failure)
+	quit(1)
+
+
+func _test_three_cut_production_seal(fixture: Object) -> void:
+	_expect(
+		fixture.open_upgrade_via_production_input(),
+		"production BattleSceneInputController must open the upgrade modal"
+	)
+	var confirm_center: Vector2 = fixture.get_action_center("confirm")
+	var reverse := OS.get_environment("FEEDBACK13_V4_REVERSE") == "1"
+	var release_target := Vector2(-40.0, -40.0) if reverse else confirm_center
+	fixture.route_mouse_motion(confirm_center)
+	fixture.route_mouse_button(confirm_center, true)
+	fixture.route_mouse_button(release_target, false)
+	var success := _success_model(fixture)
+	_expect(
+		fixture.flow.upgrade_calls == 1
+		and bool(success.get("active", false))
+		and is_equal_approx(float(success.get("duration", 0.0)), 2.0),
+		"production release must start exactly one two-second success presentation"
+	)
+	_expect(
+		str(success.get("cut", "")) == "ignition"
+		and (success.get("target_rect", Rect2()) as Rect2).has_area(),
+		"cut one must ignite around the upgraded production card"
+	)
+	_expect(
+		bool(success.get("approved_flame_texture_promoted", false))
+		and str(success.get("texture_piece_source", ""))
+		== "approved_imagegen_v1",
+		"state builder must read the renderer-owned approved flame source"
+	)
+	var judgment_before := _judgment_snapshot(fixture)
+	Engine.max_fps = 48
+	await _draw_and_expect_lod(fixture, "ignition", "fps_cap")
+	_expect(
+		_judgment_snapshot(fixture) == judgment_before,
+		"ignition rendering must not mutate the production upgrade judgment"
+	)
+	fixture.reward_state.update(0.51)
+	_expect(
+		str(_success_model(fixture).get("cut", "")) == "wreath",
+		"cut two must become the sustained flame wreath"
+	)
+	Engine.max_fps = 144
+	judgment_before = _judgment_snapshot(fixture)
+	await _draw_and_expect_lod(fixture, "wreath", "high_refresh")
+	_expect(
+		_judgment_snapshot(fixture) == judgment_before,
+		"wreath rendering must not mutate the production upgrade judgment"
+	)
+	fixture.reward_state.update(0.94)
+	_expect(
+		str(_success_model(fixture).get("cut", "")) == "burst",
+		"cut three must become the upgrade burst"
+	)
+	fixture.owner.queue_redraw()
+	await process_frame
+	await process_frame
+	var status: Dictionary = fixture.renderer_proxy.get_tower_reward_upgrade_success_fx_status()
+	_expect(
+		str(status.get("cut", "")) == "burst",
+		"production drawer must synchronize the burst cut to the modular host"
+	)
+	_expect(
+		status.get("visible_piece_roles", []) == EXPECTED_ROLES_BY_CUT["burst"],
+		"burst cut must use only the approved crown and circular-impact layers"
+	)
+	var route_status: Dictionary = fixture.get_production_route_status()
+	_expect(
+		int(route_status.get("battle_scene_draw_count", 0)) >= 3
+		and int(route_status.get("battle_scene_input_event_count", 0)) >= 4
+		and bool(route_status.get("approved_flame_texture_promoted", false))
+		and str(route_status.get("success_fx_source", "")) == "approved_imagegen_v1"
+		and str(route_status.get("success_fx_parent_name", "")) == str(fixture.owner.name),
+		"UI-004 must traverse production input and BattleSceneDrawer into the approved host"
+	)
+
+
+func _test_exact_duration_and_no_retrigger(fixture: Object) -> void:
+	var serial := int(_success_model(fixture).get("serial", -1))
+	fixture.reward_state.call("_try_purchase_upgrade")
+	_expect(
+		fixture.flow.upgrade_calls == 1
+		and int(_success_model(fixture).get("serial", -2)) == serial,
+		"active success presentation must reject overlapping upgrade transactions"
+	)
+	fixture.reward_state.update(0.54)
+	_expect(
+		bool(_success_model(fixture).get("active", false)),
+		"presentation must remain active at 1.99 seconds"
+	)
+	fixture.reward_state.update(0.02)
+	_expect(
+		_success_model(fixture).is_empty(),
+		"presentation must finish immediately after the two-second boundary"
+	)
+
+
+func _test_skip_through_production_input(fixture: Object) -> void:
+	var confirm_center: Vector2 = fixture.get_action_center("confirm")
+	fixture.route_mouse_motion(confirm_center)
+	fixture.route_mouse_button(confirm_center, true)
+	fixture.route_mouse_button(confirm_center, false)
+	_expect(
+		fixture.flow.upgrade_calls == 2
+		and bool(_success_model(fixture).get("active", false)),
+		"a later non-overlapping production upgrade must start a fresh presentation"
+	)
+	fixture.route_key(KEY_SPACE)
+	_expect(
+		_success_model(fixture).is_empty()
+		and fixture.flow.upgrade_calls == 2,
+		"BattleSceneInputController key input must skip without retriggering"
+	)
+	fixture.owner.queue_redraw()
+	await process_frame
+	await process_frame
+	var status: Dictionary = fixture.renderer_proxy.get_tower_reward_upgrade_success_fx_status()
+	_expect(
+		not bool(status.get("active", true))
+		and not bool(status.get("visible", true)),
+		"production drawer must hide the modular host after skip"
+	)
+
+
+func _draw_and_expect_lod(
+	fixture: Object,
+	expected_cut: String,
+	expected_reason: String
+) -> void:
+	fixture.owner.queue_redraw()
+	await process_frame
+	await process_frame
+	var status: Dictionary = fixture.renderer_proxy.get_tower_reward_upgrade_success_fx_status()
+	_expect(
+		bool(status.get("assets_prewarmed", false))
+		and bool(status.get("shader_ready", false))
+		and bool(status.get("texture_piece_ready", false))
+		and bool(status.get("children_built", false)),
+		"production host must use its prewarmed texture/shader/particle pipeline"
+	)
+	_expect(
+		bool(status.get("inside_tree", false))
+		and str(status.get("parent_name", "")) == str(fixture.owner.name),
+		"modular host must be attached to the production drawer canvas"
+	)
+	var bitmap_reverse := OS.get_environment("FEEDBACK13_V4_BITMAP_ROUTE_REVERSE") == "1"
+	if bitmap_reverse:
+		_expect(
+			not bool(status.get("approved_flame_texture_promoted", true))
+			and str(status.get("texture_piece_source", ""))
+			== "procedural_resource_load_fallback"
+			and status.get("visible_piece_roles", []) == ["procedural_wreath_fallback"],
+			"bitmap-route removal must retain the procedural resource-load fallback"
+		)
+	else:
+		_expect(
+			bool(status.get("approved_flame_texture_promoted", false))
+			and str(status.get("texture_piece_source", "")) == "approved_imagegen_v1"
+			and status.get("visible_piece_roles", []) == EXPECTED_ROLES_BY_CUT[expected_cut],
+			"%s cut must use its approved atlas role set" % expected_cut
+		)
+	_expect(
+		str(status.get("lod_reason", "")) == expected_reason
+		and int(status.get("particle_amount", 0)) == 14,
+		"forced static/high-refresh LOD must keep a reduced visible flame host"
+	)
+
+
+func _judgment_snapshot(fixture: Object) -> Dictionary:
+	var success := _success_model(fixture)
+	return {
+		"upgrade_calls": fixture.flow.upgrade_calls,
+		"balances": fixture.flow.balances.duplicate(true),
+		"runtime_skill_levels": fixture.runtime_state.runtime_skill_levels.duplicate(true),
+		"success_serial": int(success.get("serial", -1)),
+		"success_elapsed": float(success.get("elapsed", -1.0)),
+		"success_target_level": int(success.get("target_level", -1)),
+	}
+
+
+func _verify_approved_asset_contract(status: Dictionary) -> void:
+	_expect(
+		str(status.get("flame_atlas_path", "")) == FLAME_ATLAS_PATH
+		and str(status.get("flame_manifest_path", "")) == FLAME_MANIFEST_PATH
+		and status.get("flame_atlas_size", Vector2i.ZERO) == Vector2i(2400, 800)
+		and status.get("flame_grid", Vector2i.ZERO) == Vector2i(3, 1)
+		and status.get("flame_cell_size", Vector2i.ZERO) == Vector2i(800, 800)
+		and int(status.get("flame_piece_count", 0)) == 3
+		and int(status.get("texture_piece_count", 0)) == 3
+		and status.get("flame_piece_roles", []) == [
+			"lower_crescent",
+			"flame_crown",
+			"circular_impact",
+		]
+		and status.get("flame_piece_regions", []) == [
+			Rect2(0.0, 0.0, 800.0, 800.0),
+			Rect2(800.0, 0.0, 800.0, 800.0),
+			Rect2(1600.0, 0.0, 800.0, 800.0),
+		],
+		"renderer status must publish the exact approved three-cell atlas contract"
+	)
+	var atlas_image := Image.new()
+	var atlas_load_error := atlas_image.load(FLAME_ATLAS_PATH)
+	_expect(
+		atlas_load_error == OK
+		and atlas_image.get_size() == Vector2i(2400, 800)
+		and FileAccess.get_sha256(FLAME_ATLAS_PATH).to_upper() == EXPECTED_RUNTIME_SHA256,
+		"runtime atlas dimensions and bytes must match the approved offline repack"
+	)
+	if atlas_load_error == OK:
+		_expect(
+			_verify_runtime_atlas_alpha_contract(atlas_image),
+			"each runtime cell must retain its exact alpha bbox with zero edge contamination"
+		)
+	_expect(
+		_verify_imported_texture_contract(FLAME_ATLAS_PATH),
+		"approved flame atlas must have a materialized alpha-safe VRAM import chain"
+	)
+	_expect(
+		_verify_flame_manifest(status),
+		"flame manifest must pin approval provenance, geometry, runtime ownership, and import policy"
+	)
+
+
+func _verify_runtime_atlas_alpha_contract(atlas_image: Image) -> bool:
+	var expected_bboxes := [
+		Rect2i(70, 94, 660, 611),
+		Rect2i(134, 62, 531, 675),
+		Rect2i(96, 83, 608, 633),
+	]
+	for cell_index in range(3):
+		var cell := atlas_image.get_region(Rect2i(cell_index * 800, 0, 800, 800))
+		if cell == null or cell.is_empty():
+			return false
+		if cell.get_used_rect() != expected_bboxes[cell_index]:
+			return false
+		for x in range(800):
+			if cell.get_pixel(x, 0).a > 0.0 or cell.get_pixel(x, 799).a > 0.0:
+				return false
+		for y in range(1, 799):
+			if cell.get_pixel(0, y).a > 0.0 or cell.get_pixel(799, y).a > 0.0:
+				return false
+	return true
+
+
+func _verify_imported_texture_contract(source_path: String) -> bool:
+	var import_config := ConfigFile.new()
+	if import_config.load("%s.import" % source_path) != OK:
+		return false
+	if str(import_config.get_value("remap", "importer", "")) != "texture":
+		return false
+	if str(import_config.get_value("remap", "type", "")) != "CompressedTexture2D":
+		return false
+	if str(import_config.get_value("deps", "source_file", "")) != source_path:
+		return false
+	if int(import_config.get_value("params", "compress/mode", -1)) != 2:
+		return false
+	if not bool(import_config.get_value("params", "compress/high_quality", false)):
+		return false
+	if not bool(import_config.get_value("params", "process/fix_alpha_border", false)):
+		return false
+	if bool(import_config.get_value("params", "mipmaps/generate", true)):
+		return false
+	if int(import_config.get_value("params", "process/size_limit", -1)) != 0:
+		return false
+	var destinations_value: Variant = import_config.get_value("deps", "dest_files", [])
+	if not (destinations_value is Array) or (destinations_value as Array).is_empty():
+		return false
+	var destinations := destinations_value as Array
+	var destination_paths: Array[String] = []
+	for destination_value: Variant in destinations:
+		var destination := str(destination_value)
+		if (
+			destination.is_empty()
+			or not destination.ends_with(".ctex")
+			or not FileAccess.file_exists(destination)
+		):
+			return false
+		destination_paths.append(destination)
+	var remap_paths: Array[String] = []
+	for key_value: Variant in import_config.get_section_keys("remap"):
+		var key := str(key_value)
+		if key == "path" or key.begins_with("path."):
+			var remap_path := str(import_config.get_value("remap", key, ""))
+			if not remap_path.is_empty():
+				remap_paths.append(remap_path)
+	if remap_paths.is_empty():
+		return false
+	for remap_path in remap_paths:
+		if remap_path not in destination_paths or not FileAccess.file_exists(remap_path):
+			return false
+	return true
+
+
+func _verify_flame_manifest(status: Dictionary) -> bool:
+	if not FileAccess.file_exists(FLAME_MANIFEST_PATH):
+		return false
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(FLAME_MANIFEST_PATH))
+	if not (parsed is Dictionary):
+		return false
+	var manifest := parsed as Dictionary
+	var source_value: Variant = manifest.get("approved_source", {})
+	var atlas_value: Variant = manifest.get("runtime_atlas", {})
+	var isolation_value: Variant = manifest.get("offline_isolation", {})
+	var runtime_value: Variant = manifest.get("runtime_contract", {})
+	var import_value: Variant = manifest.get("import_policy", {})
+	if not (
+		source_value is Dictionary
+		and atlas_value is Dictionary
+		and isolation_value is Dictionary
+		and runtime_value is Dictionary
+		and import_value is Dictionary
+	):
+		return false
+	var source := source_value as Dictionary
+	var atlas := atlas_value as Dictionary
+	var isolation := isolation_value as Dictionary
+	var runtime := runtime_value as Dictionary
+	var import_policy := import_value as Dictionary
+	var phase_roles_value: Variant = runtime.get("phase_roles", {})
+	return (
+		str(manifest.get("asset_id", ""))
+		== "tower_reward_upgrade_success_flame_3piece_runtime_imagegen_v1"
+		and str(source.get("approval_slot", "")) == "feedback13_v4_a"
+		and not source.has("path")
+		and str(source.get("filename", ""))
+		== "v4_upgrade_success_flame_3piece_recandidate_a_alpha_clean.png"
+		and source.get("size", []) == [1975, 933]
+		and str(source.get("sha256", "")).to_upper() == EXPECTED_SOURCE_SHA256
+		and atlas.get("size", []) == [2400, 800]
+		and str(atlas.get("sha256", "")).to_upper() == EXPECTED_RUNTIME_SHA256
+		and int(atlas.get("cols", 0)) == 3
+		and int(atlas.get("rows", 0)) == 1
+		and int(atlas.get("frames", 0)) == 3
+		and atlas.get("cell_size", []) == [800, 800]
+		and atlas.get("frame_roles", []) == [
+			"lower_crescent",
+			"flame_crown",
+			"circular_impact",
+		]
+		and status.get("flame_piece_roles", []) == atlas.get("frame_roles", [])
+		and isolation.get("source_segments_half_open", []) == [
+			[0, 741],
+			[741, 1291],
+			[1291, 1975],
+		]
+		and isolation.get("source_crops", []) == [
+			[70, 185, 660, 611],
+			[751, 77, 531, 675],
+			[1300, 145, 608, 633],
+		]
+		and isolation.get("destination_rects", []) == [
+			[70, 94, 660, 611],
+			[934, 62, 531, 675],
+			[1696, 83, 608, 633],
+		]
+		and isolation.get("alpha_bboxes_in_cell", []) == [
+			[70, 94, 660, 611],
+			[134, 62, 531, 675],
+			[96, 83, 608, 633],
+		]
+		and isolation.get("edge_alpha_pixels_per_cell", []) == [0, 0, 0]
+		and int(isolation.get("source_segments_overlap_pixels", -1)) == 0
+		and str(isolation.get("pixel_transfer", ""))
+		== "lossless_rgba_crop_and_copy_without_resampling"
+		and phase_roles_value is Dictionary
+		and (phase_roles_value as Dictionary).get("ignition", [])
+		== EXPECTED_ROLES_BY_CUT["ignition"]
+		and (phase_roles_value as Dictionary).get("wreath", [])
+		== EXPECTED_ROLES_BY_CUT["wreath"]
+		and (phase_roles_value as Dictionary).get("burst", [])
+		== EXPECTED_ROLES_BY_CUT["burst"]
+		and str(runtime.get("prewarm_owner", ""))
+		== "res://scripts/hud/tower_reward_upgrade_success_fx_host.gd::prewarm_assets"
+		and str(runtime.get("draw_owner", ""))
+		== "res://scripts/hud/tower_reward_upgrade_success_fx_host.gd::sync_effect"
+		and not str(runtime.get("blend", "")).is_empty()
+		and str(runtime.get("fallback_source", ""))
+		== "procedural_wreath_and_ember_images"
+		and int(import_policy.get("compress_mode", -1)) == 2
+		and bool(import_policy.get("compress_high_quality", false))
+		and bool(import_policy.get("fix_alpha_border", false))
+		and not bool(import_policy.get("mipmaps_generate", true))
+		and int(import_policy.get("size_limit", -1)) == 0
+		and str(import_policy.get("load_route", ""))
+		== "ProjectResourceLoader.load_imported_texture"
+	)
+
+
+func _success_model(fixture: Object) -> Dictionary:
+	var modal: Dictionary = fixture.get_modal()
+	var success_value: Variant = modal.get("upgrade_success", {})
+	return (
+		(success_value as Dictionary).duplicate(true)
+		if success_value is Dictionary
+		else {}
+	)
+
+
+func _expect(condition: bool, message: String) -> void:
+	if not condition:
+		_failures.append(message)

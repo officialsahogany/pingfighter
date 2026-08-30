@@ -1,0 +1,38 @@
+{
+  "asset_id": "tower_reward_upgrade_chrome_imagegen_v1",
+  "source_size": [1536, 1024],
+  "sha256": "342CD05ED8F189B40D34C163EBA2D3D5C590010EAC82A1CC363F62DBC3BB8E52",
+  "placement": "uniform_aspect_fit",
+  "anchors": {
+    "panel": [8, 8, 1520, 1008],
+    "back_arrow": [62, 34, 112, 112],
+    "left_card": [210, 147, 482, 646],
+    "right_card": [848, 147, 514, 654],
+    "left_card_interior": [232, 174, 438, 580],
+    "right_card_interior": [872, 174, 466, 580],
+    "upgrade_arrow": [704, 426, 132, 130],
+    "checkbox": [642, 806, 214, 58],
+    "back_button": [201, 868, 537, 122],
+    "confirm_button": [783, 868, 581, 122]
+  },
+  "approved_path_draw_policy": {
+    "bitmap_chrome": "single_source",
+    "live_layers": ["icon", "copy", "checkmark", "hover", "press"],
+    "procedural_shells": "resource_load_fallback_only"
+  },
+  "runtime_contract": {
+    "prewarm_owner": "res://scripts/hud/runtime_perk_overlay_renderer.gd::prewarm_traditional_choice_assets",
+    "draw_owner": "res://scripts/hud/runtime_perk_overlay_renderer.gd::draw_tower_reward_upgrade_modal",
+    "blend": "opaque_bitmap_base_with_live_alpha_content_and_interaction_overlays",
+    "fallback_owner": "res://scripts/hud/runtime_perk_overlay_renderer.gd",
+    "fallback_source": "RuntimePerkTraditionalChrome_and_procedural_modal_shells"
+  },
+  "import_policy": {
+    "compress_mode": 2,
+    "compress_high_quality": true,
+    "fix_alpha_border": false,
+    "mipmaps_generate": false,
+    "size_limit": 0,
+    "load_route": "ProjectResourceLoader.load_imported_texture"
+  }
+}

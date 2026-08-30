@@ -1,0 +1,27 @@
+{
+  "asset_id": "stage3_alice_mirror_identity_3piece_imagegen_v1",
+  "source_size": [2172, 724],
+  "sha256": "268D3CACB14939F4CF7DFC64AF1F2CEE514A442616FA8953614B586088A4F189",
+  "atlas": {
+    "cols": 3,
+    "rows": 1,
+    "frames": 3,
+    "cell_size": [724, 724],
+    "frame_roles": ["wave", "shard", "crack"]
+  },
+  "runtime_contract": {
+    "prewarm_owner": "res://scripts/stages/stage3/stage3_alice_mirror_fx_host.gd::prewarm_assets",
+    "draw_owner": "res://scripts/stages/stage3/stage3_alice_mirror_presentation.gd::draw_background",
+    "blend": "canvas_item_mix_alpha_with_per_piece_tint",
+    "fallback_owner": "res://scripts/stages/stage3/stage3_alice_mirror_presentation.gd",
+    "fallback_source": "procedural_wave_bands_mirror_shards_and_concentric_waves"
+  },
+  "import_policy": {
+    "compress_mode": 2,
+    "compress_high_quality": true,
+    "fix_alpha_border": true,
+    "mipmaps_generate": false,
+    "size_limit": 0,
+    "load_route": "ProjectResourceLoader.load_imported_texture"
+  }
+}

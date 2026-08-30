@@ -1,0 +1,41 @@
+{
+  "asset_id": "yangui_hoechun_wave_right_facing_imagegen_v1",
+  "approved_candidate": "v6_yangui_hoechun_golden_qi_wave_recandidate_b_alpha_clean.png",
+  "source_size": [2364, 788],
+  "sha256": "E02C68E4919B49ABBB329AB21BF05209D89284D84C87D5CDD6A6F71F0D873DB0",
+  "alpha_contract": {
+    "threshold": 4,
+    "content_bbox": [183, 129, 1996, 534],
+    "content_pixel_count": 591808,
+    "edge_alpha_pixels": 0
+  },
+  "geometry": {
+    "cols": 1,
+    "rows": 1,
+    "frames": 1,
+    "source_rect": [0, 0, 2364, 788],
+    "alpha_content_bbox": [183, 129, 1996, 534],
+    "source_facing": "right",
+    "left_wave_transform": "horizontal_mirror_about_front_anchor",
+    "front_anchor_uv": [0.9217428088, 0.5],
+    "reference_half_height": 92.0,
+    "reference_draw_length": 320.0,
+    "placement": "aspect_fit_full_3_to_1_source_no_nonuniform_stretch"
+  },
+  "runtime_contract": {
+    "prewarm_owner": "res://scripts/items/mythic_item_yangui_hoechun_field_renderer.gd::_init/prewarm_assets",
+    "draw_owner": "res://scripts/items/mythic_item_field_effect_renderer.gd::draw_field_effects",
+    "production_entry": "BattleSceneDrawer -> BattlePlayfieldSceneDrawer -> MythicItemRuntime.draw_field_effects",
+    "blend": "canvas_item_mix_alpha",
+    "fallback_owner": "res://scripts/items/mythic_item_yangui_hoechun_field_renderer.gd",
+    "fallback_source": "filled_procedural_wedge_on_resource_load_failure_only"
+  },
+  "import_policy": {
+    "compress_mode": 2,
+    "compress_high_quality": true,
+    "fix_alpha_border": true,
+    "mipmaps_generate": false,
+    "size_limit": 0,
+    "load_route": "ProjectResourceLoader.load_imported_texture"
+  }
+}

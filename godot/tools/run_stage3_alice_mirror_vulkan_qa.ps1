@@ -40,11 +40,18 @@ try {
     $output | ForEach-Object { Write-Host $_ }
     $outputText = ($output | Out-String)
     $seriousErrors = @($output | Where-Object { Test-GodotSeriousErrorLine -Line $_.ToString() })
-    if ($exitCode -ne 0 -or $seriousErrors.Count -gt 0 -or -not $outputText.Contains("stage3_alice_mirror_visual_qa: ok")) {
+    $markers = @(
+        "stage3_alice_mirror_visual_qa: approved_bitmap_promoted=true pieces=3",
+        "stage3_alice_mirror_visual_qa: production_controller=true production_drawer=true",
+        "stage3_alice_mirror_visual_qa: static_hud_capture=02_sustain high_refresh_capture=02_sustain_high_refresh",
+        "stage3_alice_mirror_visual_qa: ok"
+    )
+    $missingMarker = $markers | Where-Object { -not $outputText.Contains($_) } | Select-Object -First 1
+    if ($exitCode -ne 0 -or $seriousErrors.Count -gt 0 -or $null -ne $missingMarker) {
         Write-Host "Stage 3 Alice mirror visual QA log preserved for triage: $logPath"
         if ($exitCode -ne 0) { throw "$qaPath failed with exit code $exitCode" }
         if ($seriousErrors.Count -gt 0) { throw "$qaPath emitted a Godot error despite exit code 0" }
-        throw "$qaPath did not emit its ok marker"
+        throw "$qaPath did not emit all Alice mirror seal markers"
     }
     Remove-Item -LiteralPath $logPath -Force
     if (-not (Get-ChildItem -LiteralPath $logDir -Force)) {

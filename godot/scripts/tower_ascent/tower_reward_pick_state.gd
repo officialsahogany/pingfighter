@@ -24,6 +24,9 @@ const TowerCardAbsorptionTargetResolver := preload(
 const RuntimePerkOverflowDescriptions := preload(
 	"res://scripts/characters/runtime_perk_overflow_descriptions.gd"
 )
+const BattleRenderQuality := preload(
+	"res://scripts/core/battle_render_quality.gd"
+)
 
 const VIEW_SIZE := Vector2(760.0, 750.0)
 const CONTINUE_SIZE := Vector2(220.0, 42.0)
@@ -34,6 +37,9 @@ const DISABLED_REASON_INSUFFICIENT_MUHON := "insufficient_muhon"
 const DISABLED_REASON_PERK_SLOT_LIMIT := "perk_slot_limit"
 const UPGRADE_BASE_COST := 3
 const UPGRADE_COST_STEP := 1
+const UPGRADE_SUCCESS_DURATION_SEC := 2.0
+const UPGRADE_SUCCESS_IGNITION_END_SEC := 0.50
+const UPGRADE_SUCCESS_WREATH_END_SEC := 1.45
 const MODE_BOARD := "board"
 const MODE_UPGRADE := "upgrade"
 const MODE_MUGONG_REPLACE := "mugong_replace"
@@ -78,6 +84,13 @@ var _upgrade_purchase_count := 0
 var _mode := MODE_BOARD
 var _upgrade_perk_id := ""
 var _upgrade_show_all_levels := false
+var _upgrade_hover_action := ""
+var _upgrade_pressed_action := ""
+var _upgrade_success_active := false
+var _upgrade_success_elapsed := 0.0
+var _upgrade_success_serial := 0
+var _upgrade_success_target_rect := Rect2()
+var _upgrade_success_target_level := 0
 var _replacement_slot_index := -1
 var _replacement_choice: Dictionary = {}
 var _replacement_candidates: Array[Dictionary] = []
@@ -177,6 +190,7 @@ func reset() -> void:
 	reward_hover_mouse_pos = Vector2(-1.0, -1.0)
 	_current_perk_slot_status.clear()
 	_perk_slot_status_dirty = false
+	_reset_upgrade_success_presentation()
 	_owner = null
 	_registry = null
 	_flow_owner = null
@@ -196,6 +210,9 @@ func _clear_inline_modal() -> void:
 	_mode = MODE_BOARD
 	_upgrade_perk_id = ""
 	_upgrade_show_all_levels = false
+	_upgrade_hover_action = ""
+	_upgrade_pressed_action = ""
+	_reset_upgrade_success_presentation()
 	_replacement_slot_index = -1
 	_replacement_choice.clear()
 	_replacement_candidates.clear()
@@ -227,6 +244,7 @@ func update(delta: float) -> void:
 		_update_auto_finish_hold(delta, had_absorption_effects)
 	else:
 		_reset_auto_finish_hold()
+	_update_upgrade_success_presentation(delta)
 
 
 func handle_input(event: InputEvent, view_size: Vector2 = VIEW_SIZE) -> bool:
@@ -465,6 +483,8 @@ func _open_upgrade_modal(status_cell: Dictionary) -> void:
 		return
 	_upgrade_perk_id = perk_id
 	_upgrade_show_all_levels = false
+	_upgrade_hover_action = ""
+	_upgrade_pressed_action = ""
 	_mode = MODE_UPGRADE
 	_reset_auto_finish_hold()
 	reward_hover_mouse_pos = Vector2(-1.0, -1.0)
@@ -475,23 +495,53 @@ func _handle_upgrade_input(event: InputEvent, view_size: Vector2) -> bool:
 	if modal_model.is_empty():
 		_clear_inline_modal()
 		return true
+	if _upgrade_success_active:
+		if _is_upgrade_success_skip_event(event):
+			_finish_upgrade_success_presentation()
+		return true
 	if event is InputEventKey:
 		var key := event as InputEventKey
 		if key.pressed and not key.echo:
 			if key.keycode == KEY_ESCAPE or key.physical_keycode == KEY_ESCAPE:
 				_clear_inline_modal()
 			elif key.keycode in [KEY_ENTER, KEY_KP_ENTER] or key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]:
-				_try_purchase_upgrade()
+				_try_purchase_upgrade(view_size)
+		return true
+	if event is InputEventMouseMotion:
+		var motion := event as InputEventMouseMotion
+		reward_hover_mouse_pos = motion.position
+		_upgrade_hover_action = _get_upgrade_action_at(
+			motion.position,
+			view_size,
+			modal_model
+		)
 		return true
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
-		if mouse.button_index == MOUSE_BUTTON_LEFT and mouse.pressed:
-			_handle_upgrade_action_at(mouse.position, view_size, modal_model)
+		if mouse.button_index != MOUSE_BUTTON_LEFT:
+			return true
+		reward_hover_mouse_pos = mouse.position
+		var mouse_action := _get_upgrade_action_at(mouse.position, view_size, modal_model)
+		_upgrade_hover_action = mouse_action
+		if mouse.pressed:
+			_upgrade_pressed_action = mouse_action
+			return true
+		var armed_mouse_action := _upgrade_pressed_action
+		_upgrade_pressed_action = ""
+		if not mouse_action.is_empty() and mouse_action == armed_mouse_action:
+			_handle_upgrade_action(mouse_action, view_size)
 		return true
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
+		var touch_action := _get_upgrade_action_at(touch.position, view_size, modal_model)
+		_upgrade_hover_action = touch_action
 		if touch.pressed:
-			_handle_upgrade_action_at(touch.position, view_size, modal_model)
+			_upgrade_pressed_action = touch_action
+			return true
+		var armed_touch_action := _upgrade_pressed_action
+		_upgrade_pressed_action = ""
+		if not touch_action.is_empty() and touch_action == armed_touch_action:
+			_handle_upgrade_action(touch_action, view_size)
 		return true
 	return true
 
@@ -501,21 +551,35 @@ func _handle_upgrade_action_at(
 	view_size: Vector2,
 	modal_model: Dictionary
 ) -> void:
+	_handle_upgrade_action(
+		_get_upgrade_action_at(position, view_size, modal_model),
+		view_size
+	)
+
+
+func _get_upgrade_action_at(
+	position: Vector2,
+	view_size: Vector2,
+	modal_model: Dictionary
+) -> String:
 	if _card_renderer == null or not _card_renderer.has_method("get_tower_reward_upgrade_action_at"):
-		return
-	var action := str(_card_renderer.call(
+		return ""
+	return str(_card_renderer.call(
 		"get_tower_reward_upgrade_action_at",
 		position,
 		view_size,
 		modal_model
 	))
+
+
+func _handle_upgrade_action(action: String, view_size: Vector2 = VIEW_SIZE) -> void:
 	match action:
 		"back_arrow", "back":
 			_clear_inline_modal()
 		"checkbox":
 			_upgrade_show_all_levels = not _upgrade_show_all_levels
 		"confirm":
-			_try_purchase_upgrade()
+			_try_purchase_upgrade(view_size)
 
 
 func _build_upgrade_modal_model(view_size: Vector2 = VIEW_SIZE) -> Dictionary:
@@ -567,6 +631,19 @@ func _build_upgrade_modal_model(view_size: Vector2 = VIEW_SIZE) -> Dictionary:
 		effective_bonus,
 		_upgrade_show_all_levels and upgrade_read_only_reason.is_empty()
 	)
+	var chrome_status: Dictionary = {}
+	if (
+		_card_renderer != null
+		and _card_renderer.has_method("get_tower_reward_upgrade_chrome_status")
+	):
+		var chrome_status_value: Variant = _card_renderer.call(
+			"get_tower_reward_upgrade_chrome_status"
+		)
+		if chrome_status_value is Dictionary:
+			chrome_status = (chrome_status_value as Dictionary).duplicate(true)
+	var approved_chrome_promoted := bool(
+		chrome_status.get("approved_chrome_promoted", false)
+	)
 	var model := {
 		"kind": "upgrade",
 		"perk_id": _upgrade_perk_id,
@@ -581,6 +658,16 @@ func _build_upgrade_modal_model(view_size: Vector2 = VIEW_SIZE) -> Dictionary:
 		"upgrade_read_only_reason": upgrade_read_only_reason,
 		"upgrade_read_only_reason_text": upgrade_read_only_reason_text,
 		"show_all_levels": _upgrade_show_all_levels and upgrade_read_only_reason.is_empty(),
+		"hover_action": _upgrade_hover_action,
+		"pressed_action": _upgrade_pressed_action,
+		"static_hud_lod": BattleRenderQuality.is_fps_cap_lod_active(),
+		"high_refresh_lod": BattleRenderQuality.is_high_refresh_lod_active(),
+		"chrome_asset_status": str(chrome_status.get(
+			"source",
+			"procedural_resource_load_fallback"
+		)),
+		"approved_chrome_promoted": approved_chrome_promoted,
+		"upgrade_success": _build_upgrade_success_model(),
 		"cost": cost,
 		"cards": cards,
 		"slot_status": slot_status,
@@ -688,8 +775,10 @@ func _get_current_upgrade_cost() -> int:
 	return UPGRADE_BASE_COST + _upgrade_purchase_count * UPGRADE_COST_STEP
 
 
-func _try_purchase_upgrade() -> void:
-	var model := _build_upgrade_modal_model()
+func _try_purchase_upgrade(view_size: Vector2 = VIEW_SIZE) -> void:
+	if _upgrade_success_active:
+		return
+	var model := _build_upgrade_modal_model(view_size)
 	if model.is_empty() or not bool(model.get("has_next_level", false)):
 		return
 	if not bool(model.get("affordable", false)):
@@ -711,6 +800,7 @@ func _try_purchase_upgrade() -> void:
 		return
 	choice["id"] = _upgrade_perk_id
 	var target_level := int(model.get("target_level", 0))
+	var success_target_rect := _resolve_upgrade_success_target_rect(model)
 	var cost := int(model.get("cost", _get_current_upgrade_cost()))
 	var result: Dictionary = _flow_owner.call(
 		"apply_reward_pick_upgrade",
@@ -730,6 +820,111 @@ func _try_purchase_upgrade() -> void:
 	_refresh_perk_slot_status_if_needed()
 	_reward_session_id += 1
 	_status_text = TowerRewardPickLocalization.text("upgrade_confirm")
+	_start_upgrade_success_presentation(success_target_rect, target_level)
+
+
+func _resolve_upgrade_success_target_rect(model: Dictionary) -> Rect2:
+	var layout_value: Variant = model.get("layout", {})
+	var layout: Dictionary = layout_value if layout_value is Dictionary else {}
+	var rects_value: Variant = layout.get("card_rects", [])
+	var rects: Array = rects_value if rects_value is Array else []
+	if rects.is_empty():
+		return Rect2()
+	var target_index := 1 if rects.size() > 1 else 0
+	var rect_value: Variant = rects[target_index]
+	return rect_value as Rect2 if rect_value is Rect2 else Rect2()
+
+
+func _start_upgrade_success_presentation(target_rect: Rect2, target_level: int) -> void:
+	if not target_rect.has_area() or _upgrade_success_active:
+		return
+	_upgrade_success_active = true
+	_upgrade_success_elapsed = 0.0
+	_upgrade_success_serial += 1
+	_upgrade_success_target_rect = target_rect
+	_upgrade_success_target_level = target_level
+	_upgrade_hover_action = ""
+	_upgrade_pressed_action = ""
+
+
+func _update_upgrade_success_presentation(delta: float) -> void:
+	if not _upgrade_success_active:
+		return
+	_upgrade_success_elapsed = minf(
+		UPGRADE_SUCCESS_DURATION_SEC,
+		_upgrade_success_elapsed + maxf(0.0, delta)
+	)
+	if _upgrade_success_elapsed >= UPGRADE_SUCCESS_DURATION_SEC:
+		_finish_upgrade_success_presentation()
+
+
+func _finish_upgrade_success_presentation() -> void:
+	_upgrade_success_active = false
+	_upgrade_success_elapsed = 0.0
+	_upgrade_success_target_rect = Rect2()
+	_upgrade_success_target_level = 0
+	_upgrade_pressed_action = ""
+	if (
+		_card_renderer != null
+		and _card_renderer.has_method("reset_tower_reward_upgrade_success_fx")
+	):
+		_card_renderer.call("reset_tower_reward_upgrade_success_fx")
+
+
+func _reset_upgrade_success_presentation() -> void:
+	_finish_upgrade_success_presentation()
+	_upgrade_success_serial = 0
+
+
+func _build_upgrade_success_model() -> Dictionary:
+	if not _upgrade_success_active or not _upgrade_success_target_rect.has_area():
+		return {}
+	var flame_status: Dictionary = {}
+	if (
+		_card_renderer != null
+		and _card_renderer.has_method("get_tower_reward_upgrade_success_fx_status")
+	):
+		var flame_status_value: Variant = _card_renderer.call(
+			"get_tower_reward_upgrade_success_fx_status"
+		)
+		if flame_status_value is Dictionary:
+			flame_status = (flame_status_value as Dictionary).duplicate(true)
+	var cut := "ignition"
+	if _upgrade_success_elapsed >= UPGRADE_SUCCESS_WREATH_END_SEC:
+		cut = "burst"
+	elif _upgrade_success_elapsed >= UPGRADE_SUCCESS_IGNITION_END_SEC:
+		cut = "wreath"
+	return {
+		"active": true,
+		"elapsed": _upgrade_success_elapsed,
+		"duration": UPGRADE_SUCCESS_DURATION_SEC,
+		"progress": _upgrade_success_elapsed / UPGRADE_SUCCESS_DURATION_SEC,
+		"cut": cut,
+		"serial": _upgrade_success_serial,
+		"target_rect": _upgrade_success_target_rect,
+		"target_level": _upgrade_success_target_level,
+		"static_hud_lod": BattleRenderQuality.is_fps_cap_lod_active(),
+		"high_refresh_lod": BattleRenderQuality.is_high_refresh_lod_active(),
+		"approved_flame_texture_promoted": bool(
+			flame_status.get("approved_flame_texture_promoted", false)
+		),
+		"texture_piece_source": str(flame_status.get(
+			"texture_piece_source",
+			"procedural_resource_load_fallback"
+		)),
+	}
+
+
+func _is_upgrade_success_skip_event(event: InputEvent) -> bool:
+	if event is InputEventKey:
+		var key := event as InputEventKey
+		return key.pressed and not key.echo
+	if event is InputEventMouseButton:
+		var mouse := event as InputEventMouseButton
+		return mouse.button_index == MOUSE_BUTTON_LEFT and mouse.pressed
+	if event is InputEventScreenTouch:
+		return (event as InputEventScreenTouch).pressed
+	return false
 
 
 func _grant_upgrade_choice(choice: Dictionary, target_level: int) -> bool:
@@ -1594,6 +1789,11 @@ func _get_runtime_skill_levels() -> Dictionary:
 func _prewarm_card_assets() -> void:
 	if _card_renderer != null and _card_renderer.has_method("prewarm_traditional_choice_assets"):
 		_card_renderer.call("prewarm_traditional_choice_assets")
+	if (
+		_card_renderer != null
+		and _card_renderer.has_method("prewarm_tower_reward_upgrade_success_fx")
+	):
+		_card_renderer.call("prewarm_tower_reward_upgrade_success_fx")
 	if _icon_renderer != null and _icon_renderer.has_method("prewarm_assets"):
 		_icon_renderer.call("prewarm_assets")
 

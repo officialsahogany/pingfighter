@@ -1,0 +1,64 @@
+{
+  "asset_id": "tower_reward_upgrade_success_flame_3piece_runtime_imagegen_v1",
+  "approved_source": {
+    "approval_slot": "feedback13_v4_a",
+    "filename": "v4_upgrade_success_flame_3piece_recandidate_a_alpha_clean.png",
+    "size": [1975, 933],
+    "sha256": "78F0614AA1314134BD81402570A80A691024455DE03B1404974BE0EBC96C245B"
+  },
+  "runtime_atlas": {
+    "size": [2400, 800],
+    "sha256": "CDBAD02AFE8099DFC9937F36185521FB4A69C524150276539E774AA9A59D21F0",
+    "cols": 3,
+    "rows": 1,
+    "frames": 3,
+    "cell_size": [800, 800],
+    "frame_roles": ["lower_crescent", "flame_crown", "circular_impact"]
+  },
+  "offline_isolation": {
+    "alpha_threshold": 4,
+    "source_segments_half_open": [
+      [0, 741],
+      [741, 1291],
+      [1291, 1975]
+    ],
+    "source_crops": [
+      [70, 185, 660, 611],
+      [751, 77, 531, 675],
+      [1300, 145, 608, 633]
+    ],
+    "destination_rects": [
+      [70, 94, 660, 611],
+      [934, 62, 531, 675],
+      [1696, 83, 608, 633]
+    ],
+    "alpha_bboxes_in_cell": [
+      [70, 94, 660, 611],
+      [134, 62, 531, 675],
+      [96, 83, 608, 633]
+    ],
+    "edge_alpha_pixels_per_cell": [0, 0, 0],
+    "source_segments_overlap_pixels": 0,
+    "pixel_transfer": "lossless_rgba_crop_and_copy_without_resampling"
+  },
+  "runtime_contract": {
+    "prewarm_owner": "res://scripts/hud/tower_reward_upgrade_success_fx_host.gd::prewarm_assets",
+    "draw_owner": "res://scripts/hud/tower_reward_upgrade_success_fx_host.gd::sync_effect",
+    "phase_roles": {
+      "ignition": ["lower_crescent"],
+      "wreath": ["lower_crescent", "flame_crown"],
+      "burst": ["flame_crown", "circular_impact"]
+    },
+    "blend": "canvas_item_add_with_upgrade_flame_shader_and_particles",
+    "fallback_owner": "res://scripts/hud/tower_reward_upgrade_success_fx_host.gd",
+    "fallback_source": "procedural_wreath_and_ember_images"
+  },
+  "import_policy": {
+    "compress_mode": 2,
+    "compress_high_quality": true,
+    "fix_alpha_border": true,
+    "mipmaps_generate": false,
+    "size_limit": 0,
+    "load_route": "ProjectResourceLoader.load_imported_texture"
+  }
+}

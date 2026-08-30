@@ -42,6 +42,7 @@ const EFFECTS_CORE_PREWARM_KEYS := [
 	"mythic_item_runtime",
 	"runtime_perk_state",
 	"runtime_perk_catalog",
+	"victory_margin_muhon_presentation_renderer",
 ]
 const EFFECTS_COMMON_CHARACTER_PREWARM_KEYS := [
 	"runtime_perk_state",
@@ -81,6 +82,7 @@ const MATCH_STATE_PREWARM_KEYS := [
 	"ball_intensity",
 	"victory_highlight_playback_state",
 	"victory_highlight_recorder",
+	"victory_margin_muhon_presentation_state",
 	"victory_loot_phase_state",
 	"game_audio",
 	"match_score_event_controller",

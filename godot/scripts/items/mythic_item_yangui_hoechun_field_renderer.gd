@@ -1,8 +1,33 @@
 extends RefCounted
 
+const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
+const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+
 const CORE_LENGTH_PX := 276.0
 const CRESCENT_COUNT := 3
 const CRESCENT_SEGMENTS := 10
+const APPROVED_WAVE_SHEET_PATH := (
+	"res://assets/sprites/effects/yangui_hoechun_wave_right_facing_imagegen_v1.png"
+)
+const APPROVED_WAVE_SHEET_MANIFEST_PATH := (
+	"res://assets/sprites/effects/"
+	+ "yangui_hoechun_wave_right_facing_imagegen_v1_manifest.json"
+)
+const APPROVED_WAVE_SHEET_ENABLED := true
+const APPROVED_WAVE_SHEET_SIZE := Vector2i(2364, 788)
+const WAVE_SHEET_SOURCE_FACING := "right"
+const WAVE_SHEET_LEFT_SIDE_MIRRORED := true
+const WAVE_SHEET_COLUMNS := 1
+const WAVE_SHEET_ROWS := 1
+const WAVE_SHEET_FRAME_COUNT := 1
+const WAVE_SHEET_SOURCE_RECT := Rect2(0.0, 0.0, 2364.0, 788.0)
+const WAVE_SHEET_ALPHA_CONTENT_RECT := Rect2(183.0, 129.0, 1996.0, 534.0)
+# The visible right tip ends at source x=2178 inclusive; the half-open anchor
+# at x=2179 keeps that authored tip on the authoritative gameplay front while
+# retaining the approved source's transparent padding and exact 3:1 aspect.
+const WAVE_SHEET_FRONT_ANCHOR_UV := Vector2(2179.0 / 2364.0, 0.5)
+const WAVE_SHEET_REFERENCE_HALF_HEIGHT := 92.0
+const WAVE_SHEET_DRAW_LENGTH_PX := 320.0
 
 const ROCK_SHADOW := Color("#5a4326")
 const ROCK_DEEP := Color("#7b5a25")
@@ -32,9 +57,103 @@ var _rock_stratum_b: PackedVector2Array = PackedVector2Array([
 var _rock_stratum_c: PackedVector2Array = PackedVector2Array([
 	Vector2(181.0, -48.0), Vector2(242.0, -48.0), Vector2(267.0, -31.0), Vector2(209.0, -25.0),
 ])
+var _wave_sheet_texture: Texture2D = null
+var _wave_sheet_columns := WAVE_SHEET_COLUMNS
+var _wave_sheet_rows := WAVE_SHEET_ROWS
+var _wave_sheet_frame_count := WAVE_SHEET_FRAME_COUNT
+var _wave_sheet_test_override := false
+var _prewarm_attempted := false
+var _last_lod_reason := "normal"
+var _last_draw_routes: Array[String] = []
+var _last_sheet_mirror_by_side := {}
+
+
+func _init() -> void:
+	prewarm_assets()
+
+
+func prewarm_assets() -> void:
+	if _prewarm_attempted:
+		return
+	_prewarm_attempted = true
+	_wave_sheet_texture = null
+	if (
+		not APPROVED_WAVE_SHEET_ENABLED
+		or OS.get_environment("FEEDBACK13_V6_BITMAP_ROUTE_REVERSE") == "1"
+	):
+		return
+	_wave_sheet_texture = ProjectResourceLoader.load_imported_texture(
+		APPROVED_WAVE_SHEET_PATH,
+		"Approved Yangui Hoechun golden qi wave missing: %s",
+		"Approved Yangui Hoechun golden qi wave failed to load: %s"
+	)
+	if (
+		_wave_sheet_texture != null
+		and Vector2i(_wave_sheet_texture.get_size()) != APPROVED_WAVE_SHEET_SIZE
+	):
+		_wave_sheet_texture = null
+
+
+func set_wave_sheet_for_test(
+	texture: Texture2D,
+	columns: int = 1,
+	rows: int = 1,
+	frame_count: int = 1
+) -> void:
+	_wave_sheet_texture = texture
+	_wave_sheet_columns = maxi(1, columns)
+	_wave_sheet_rows = maxi(1, rows)
+	_wave_sheet_frame_count = clampi(
+		frame_count,
+		1,
+		_wave_sheet_columns * _wave_sheet_rows
+	)
+	_wave_sheet_test_override = texture != null
+
+
+func get_pipeline_status() -> Dictionary:
+	var sheet_size := Vector2.ZERO
+	if _wave_sheet_texture != null:
+		sheet_size = _wave_sheet_texture.get_size()
+	return {
+		"prewarm_attempted": _prewarm_attempted,
+		"approved_bitmap_promoted": _is_approved_wave_sheet_ready(),
+		"approved_sheet_path": APPROVED_WAVE_SHEET_PATH,
+		"approved_manifest_path": APPROVED_WAVE_SHEET_MANIFEST_PATH,
+		"approved_sheet_enabled": APPROVED_WAVE_SHEET_ENABLED,
+		"approved_sheet_size": APPROVED_WAVE_SHEET_SIZE,
+		"sheet_ready": _is_wave_sheet_ready(),
+		"sheet_size": sheet_size,
+		"sheet_grid": Vector2i(_wave_sheet_columns, _wave_sheet_rows),
+		"sheet_frame_count": _wave_sheet_frame_count,
+		"source_rect": WAVE_SHEET_SOURCE_RECT,
+		"alpha_content_rect": WAVE_SHEET_ALPHA_CONTENT_RECT,
+		"front_anchor_uv": WAVE_SHEET_FRONT_ANCHOR_UV,
+		"reference_half_height": WAVE_SHEET_REFERENCE_HALF_HEIGHT,
+		"reference_draw_length": WAVE_SHEET_DRAW_LENGTH_PX,
+		"placement": "aspect_fit_full_3_to_1_source_no_nonuniform_stretch",
+		"source_facing": WAVE_SHEET_SOURCE_FACING,
+		"left_side_mirrored": WAVE_SHEET_LEFT_SIDE_MIRRORED,
+		"load_route": "ProjectResourceLoader.load_imported_texture",
+		"bitmap_route_reverse": (
+			OS.get_environment("FEEDBACK13_V6_BITMAP_ROUTE_REVERSE") == "1"
+		),
+		"test_sheet_override": _wave_sheet_test_override,
+		"lod_reason": _last_lod_reason,
+		"draw_routes": _last_draw_routes.duplicate(),
+		"sheet_mirror_by_side": _last_sheet_mirror_by_side.duplicate(true),
+		"fallback": (
+			"filled_procedural_resource_load_fallback"
+			if not _is_wave_sheet_ready()
+			else "none"
+		),
+	}
 
 
 func draw_effect(canvas: CanvasItem, shake_offset: Vector2, context: Dictionary) -> void:
+	_last_lod_reason = _resolve_lod_reason()
+	_last_draw_routes.clear()
+	_last_sheet_mirror_by_side.clear()
 	if canvas == null or not bool(context.get("visible", false)):
 		return
 	var wave_contexts: Array = context.get("waves", [])
@@ -91,7 +210,27 @@ func _draw_wedge(
 	alpha: float
 ) -> void:
 	var baseline_y := front.y - half_height * 0.20
-	_draw_dust_tail(canvas, front.x, baseline_y, side, half_height, phase, alpha)
+	var reduced_lod := _last_lod_reason != "normal"
+	if _is_wave_sheet_ready():
+		_draw_wave_sheet(canvas, front, side, half_height, phase, alpha)
+		_record_draw_route(
+			"sheet_test_override"
+			if _wave_sheet_test_override
+			else "approved_right_facing_bitmap"
+		)
+		_last_sheet_mirror_by_side["left" if side < 0 else "right"] = side < 0
+		return
+	_record_draw_route("filled_procedural_resource_load_fallback")
+	_draw_dust_tail(
+		canvas,
+		front.x,
+		baseline_y,
+		side,
+		half_height,
+		phase,
+		alpha,
+		reduced_lod
+	)
 
 	canvas.draw_colored_polygon(
 		_transform_polygon(_rock_shadow_shape, front.x, baseline_y, side, half_height / 92.0),
@@ -105,6 +244,65 @@ func _draw_wedge(
 	_draw_rock_strata(canvas, front.x, baseline_y, side, half_height, phase, alpha)
 	for crescent_index in range(CRESCENT_COUNT):
 		_draw_crescent(canvas, front.x, baseline_y, side, half_height, phase, alpha, crescent_index)
+
+
+func _draw_wave_sheet(
+	canvas: CanvasItem,
+	front: Vector2,
+	side: int,
+	half_height: float,
+	phase: float,
+	alpha: float
+) -> void:
+	var texture_size := _wave_sheet_texture.get_size()
+	var frame_size := Vector2(
+		texture_size.x / float(_wave_sheet_columns),
+		texture_size.y / float(_wave_sheet_rows)
+	)
+	if frame_size.x <= 0.0 or frame_size.y <= 0.0:
+		return
+	var frame_index := clampi(
+		int(floor(fposmod(phase, TAU) / TAU * float(_wave_sheet_frame_count))),
+		0,
+		_wave_sheet_frame_count - 1
+	)
+	var frame_column := frame_index % _wave_sheet_columns
+	var frame_row: int = frame_index / _wave_sheet_columns
+	var frame_rect := Rect2(
+		Vector2(float(frame_column), float(frame_row)) * frame_size,
+		frame_size
+	)
+	var source_rect := frame_rect
+	if not _wave_sheet_test_override:
+		source_rect = Rect2(
+			frame_rect.position + WAVE_SHEET_SOURCE_RECT.position,
+			WAVE_SHEET_SOURCE_RECT.size
+		)
+	var geometry_scale := maxf(0.001, half_height / WAVE_SHEET_REFERENCE_HALF_HEIGHT)
+	var draw_length := WAVE_SHEET_DRAW_LENGTH_PX * geometry_scale
+	var draw_height := draw_length * source_rect.size.y / source_rect.size.x
+	var baseline_y := front.y - half_height * 0.20
+	var draw_y := baseline_y - draw_height * WAVE_SHEET_FRONT_ANCHOR_UV.y
+	var horizontal_anchor := (
+		0.5
+		if _wave_sheet_test_override
+		else WAVE_SHEET_FRONT_ANCHOR_UV.x
+	)
+	var destination := Rect2(
+		Vector2(front.x - draw_length * horizontal_anchor, draw_y),
+		Vector2(draw_length, draw_height)
+	)
+	if side < 0 and WAVE_SHEET_LEFT_SIDE_MIRRORED:
+		destination = Rect2(
+			Vector2(front.x + draw_length * horizontal_anchor, draw_y),
+			Vector2(-draw_length, draw_height)
+		)
+	canvas.draw_texture_rect_region(
+		_wave_sheet_texture,
+		destination,
+		source_rect,
+		Color(1.0, 1.0, 1.0, alpha)
+	)
 
 
 func _draw_rock_strata(
@@ -229,16 +427,19 @@ func _draw_dust_tail(
 	side: int,
 	half_height: float,
 	phase: float,
-	alpha: float
+	alpha: float,
+	reduced_lod: bool
 ) -> void:
 	var height_scale := half_height / 92.0
-	for dust_index in range(4):
+	var dust_count := 2 if reduced_lod else 4
+	var shard_count := 0 if reduced_lod else 2
+	for dust_index in range(dust_count):
 		var back := CORE_LENGTH_PX + 12.0 + float(dust_index) * 17.0
 		var y := baseline_y - 2.0 - float(dust_index % 3) * 8.0 * height_scale + sin(phase + float(dust_index)) * 2.0
 		var position := Vector2(front_x - float(side) * back, y)
 		var radius := (10.0 - float(dust_index) * 1.25) * height_scale
 		canvas.draw_circle(position, radius, _alpha(ROCK_GOLD, alpha * (0.15 - float(dust_index) * 0.022)))
-	for shard_index in range(2):
+	for shard_index in range(shard_count):
 		var back := CORE_LENGTH_PX + 22.0 + float(shard_index) * 31.0
 		var center := Vector2(
 			front_x - float(side) * back,
@@ -313,6 +514,34 @@ func _transform_polygon(
 
 func _alpha(color: Color, alpha: float) -> Color:
 	return Color(color.r, color.g, color.b, clampf(alpha, 0.0, 1.0))
+
+
+func _is_wave_sheet_ready() -> bool:
+	if _wave_sheet_test_override:
+		return _wave_sheet_texture != null
+	return _is_approved_wave_sheet_ready()
+
+
+func _is_approved_wave_sheet_ready() -> bool:
+	return (
+		APPROVED_WAVE_SHEET_ENABLED
+		and not _wave_sheet_test_override
+		and _wave_sheet_texture != null
+		and Vector2i(_wave_sheet_texture.get_size()) == APPROVED_WAVE_SHEET_SIZE
+	)
+
+
+func _record_draw_route(route: String) -> void:
+	if not _last_draw_routes.has(route):
+		_last_draw_routes.append(route)
+
+
+func _resolve_lod_reason() -> String:
+	if BattleRenderQuality.is_fps_cap_lod_active():
+		return "fps_cap"
+	if BattleRenderQuality.is_high_refresh_lod_active():
+		return "high_refresh"
+	return "normal"
 
 
 func _as_vector2(value: Variant) -> Vector2:

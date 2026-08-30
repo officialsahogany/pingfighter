@@ -4,6 +4,9 @@ const LanguageSettingsData := preload("res://scripts/core/language_settings_data
 const LanguageSettingsLocalePolicy := preload(
 	"res://scripts/core/language_settings_locale_policy.gd"
 )
+const Stage3AliceMirrorFxHost := preload(
+	"res://scripts/stages/stage3/stage3_alice_mirror_fx_host.gd"
+)
 
 const WIDTH := 760.0
 const HEIGHT := 750.0
@@ -67,6 +70,20 @@ var _banner_font_sizes: Dictionary = {}
 var _speech_font_sizes: Dictionary = {}
 var _prewarm_step_index := 0
 var _prewarm_done := false
+var _modular_fx_host: Node2D = Stage3AliceMirrorFxHost.new()
+var _host_attachment_pending := false
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	if _modular_fx_host == null or not is_instance_valid(_modular_fx_host):
+		return
+	var parent := _modular_fx_host.get_parent()
+	if parent != null:
+		parent.remove_child(_modular_fx_host)
+	_modular_fx_host.free()
+	_modular_fx_host = null
 
 
 func prewarm_assets() -> void:
@@ -85,6 +102,8 @@ func prewarm_assets_step() -> bool:
 		2:
 			_prewarm_overlay_geometry()
 		3:
+			_modular_fx_host.prewarm_node_pipeline()
+		4:
 			_speech_tail_points = PackedVector2Array([
 				Vector2.ZERO, Vector2.ZERO, Vector2.ZERO,
 			])
@@ -101,10 +120,12 @@ func is_prewarmed() -> bool:
 
 
 func reset() -> void:
-	pass
+	if _modular_fx_host != null and is_instance_valid(_modular_fx_host):
+		_modular_fx_host.reset_host()
 
 
 func draw_background(canvas: CanvasItem, context: Dictionary) -> bool:
+	_sync_modular_fx_host(canvas, context)
 	if not _is_active(context) or not _prewarm_done:
 		return false
 	var phase := float(context.get("stage3_alice_mirror_phase", 0.0)) * 2.0
@@ -116,9 +137,12 @@ func draw_background(canvas: CanvasItem, context: Dictionary) -> bool:
 		Color(red, green, blue, 1.0),
 		true
 	)
-	_draw_wave_bands(canvas, phase)
-	_draw_mirror_shards(canvas, phase)
-	_draw_concentric_waves(canvas, phase)
+	# Approved bitmap pieces are the primary identity layer. The original
+	# procedural bands/shards remain the resource-load failure fallback only.
+	if not _modular_fx_host.draw_identity_background(canvas, context):
+		_draw_wave_bands(canvas, phase)
+		_draw_mirror_shards(canvas, phase)
+		_draw_concentric_waves(canvas, phase)
 	return true
 
 
@@ -239,6 +263,29 @@ func get_budget_snapshot() -> Dictionary:
 		"overlay_activation_draw_calls": OVERLAY_ACTIVATION_DRAW_CALLS,
 		"overlay_draw_call_cap": OVERLAY_DRAW_CALL_CAP,
 	}
+
+
+func get_modular_fx_status() -> Dictionary:
+	if _modular_fx_host == null or not is_instance_valid(_modular_fx_host):
+		return {}
+	return _modular_fx_host.get_pipeline_status()
+
+
+func clear_transient_canvas_items() -> void:
+	reset()
+
+
+func _sync_modular_fx_host(canvas: CanvasItem, context: Dictionary) -> void:
+	if not _prewarm_done:
+		return
+	if _modular_fx_host == null or not is_instance_valid(_modular_fx_host):
+		_modular_fx_host = Stage3AliceMirrorFxHost.new()
+		_modular_fx_host.prewarm_node_pipeline()
+		_host_attachment_pending = false
+	if _modular_fx_host.get_parent() == null and not _host_attachment_pending and canvas is Node:
+		_host_attachment_pending = true
+		(canvas as Node).call_deferred("add_child", _modular_fx_host)
+	_modular_fx_host.sync_effect(context)
 
 
 func get_geometry_fingerprint() -> int:

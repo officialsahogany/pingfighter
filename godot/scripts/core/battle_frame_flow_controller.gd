@@ -22,6 +22,16 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 		_call_delta(callbacks, "update_effects", delta)
 		return
 
+	var victory_margin_state = deps.get("victory_margin_muhon_presentation_state", null)
+	if (
+		victory_margin_state != null
+		and victory_margin_state.has_method("is_active")
+		and bool(victory_margin_state.is_active())
+	):
+		victory_margin_state.update(delta)
+		_call(callbacks, "queue_redraw")
+		return
+
 	var victory_highlight_state = deps.get("victory_highlight_playback_state", null)
 	if (
 		victory_highlight_state != null

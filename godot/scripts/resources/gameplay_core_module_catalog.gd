@@ -189,6 +189,14 @@ const MODULES := {
 		"path": "res://scripts/core/victory_loot_phase_state.gd",
 		"label": "victory loot phase state",
 	},
+	"victory_margin_muhon_presentation_state": {
+		"path": "res://scripts/core/victory_margin_muhon_presentation_state.gd",
+		"label": "victory margin Muhon presentation state",
+	},
+	"victory_margin_muhon_presentation_renderer": {
+		"path": "res://scripts/hud/victory_margin_muhon_presentation_renderer.gd",
+		"label": "victory margin Muhon presentation renderer",
+	},
 	"tower_ascent_flow_owner": {
 		"path": "res://scripts/tower_ascent/tower_ascent_flow_owner.gd",
 		"label": "tower ascent run-map flow owner",

@@ -1,6 +1,9 @@
 extends RefCounted
 
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
+const Stage3TeddySkillFxHost := preload(
+	"res://scripts/stages/stage3/stage3_teddy_skill_fx_host.gd"
+)
 
 const WIDTH := 760.0
 const HEIGHT := 750.0
@@ -10,22 +13,42 @@ const ELLIPSE_SEGMENTS := 32
 const ALICE_ELLIPSE_SEGMENTS := 24
 
 var status_overlay_renderer: Object = StatusEffectOverlayRenderer.new()
+var _teddy_skill_fx_host: Node2D = Stage3TeddySkillFxHost.new()
+var _teddy_skill_fx_host_attachment_pending := false
+var _teddy_skill_fx_prewarmed := false
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	if _teddy_skill_fx_host == null or not is_instance_valid(_teddy_skill_fx_host):
+		return
+	var parent := _teddy_skill_fx_host.get_parent()
+	if parent != null:
+		parent.remove_child(_teddy_skill_fx_host)
+	_teddy_skill_fx_host.free()
+	_teddy_skill_fx_host = null
 
 
 func prewarm_assets_step() -> bool:
+	if not _teddy_skill_fx_prewarmed:
+		_teddy_skill_fx_host.prewarm_node_pipeline()
+		_teddy_skill_fx_prewarmed = true
 	return true
 
 
 func reset() -> void:
-	pass
+	if _teddy_skill_fx_host != null and is_instance_valid(_teddy_skill_fx_host):
+		_teddy_skill_fx_host.reset_host()
 
 
 func clear_transient_canvas_items() -> void:
-	pass
+	reset()
 
 
 func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2 = Vector2.ZERO) -> void:
 	var variant := str(context.get("stage_boss_variant", ""))
+	_sync_teddy_skill_fx_host(canvas, context, shake_offset)
 	if variant == "alice":
 		_draw_alice_size_shift(canvas, context, shake_offset)
 		_draw_alice_rabbits(canvas, context, shake_offset)
@@ -73,6 +96,32 @@ func draw_status_overlays(
 		shake_offset,
 		{"extra_y_offset": -26.0 if variant == "alice" else -12.0}
 	)
+
+
+func get_teddy_skill_fx_status() -> Dictionary:
+	if _teddy_skill_fx_host == null or not is_instance_valid(_teddy_skill_fx_host):
+		return {}
+	return _teddy_skill_fx_host.get_pipeline_status()
+
+
+func _sync_teddy_skill_fx_host(
+	canvas: CanvasItem,
+	context: Dictionary,
+	shake_offset: Vector2
+) -> void:
+	if not _teddy_skill_fx_prewarmed:
+		return
+	if str(context.get("stage_boss_variant", "")) != "teddy_bear":
+		_teddy_skill_fx_host.reset_host()
+		return
+	if (
+		_teddy_skill_fx_host.get_parent() == null
+		and not _teddy_skill_fx_host_attachment_pending
+		and canvas is Node
+	):
+		_teddy_skill_fx_host_attachment_pending = true
+		(canvas as Node).call_deferred("add_child", _teddy_skill_fx_host)
+	_teddy_skill_fx_host.sync_effect(context, shake_offset)
 
 
 func _draw_alice(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:

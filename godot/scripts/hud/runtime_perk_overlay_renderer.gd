@@ -40,6 +40,9 @@ const TowerRewardPickUpgradeLayout := preload(
 const TowerRewardPickMugongSwapLayout := preload(
 	"res://scripts/tower_ascent/tower_reward_pick_mugong_swap_layout.gd"
 )
+const TowerRewardUpgradeSuccessFxHost := preload(
+	"res://scripts/hud/tower_reward_upgrade_success_fx_host.gd"
+)
 const TowerShopNodeModalState := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_state.gd"
 )
@@ -122,6 +125,15 @@ const STATUS_BADGE_BOTTOM_MARGIN_MIN := 4.0
 const TEXT_CENTER_BASELINE_RATIO := 0.35
 const TRADITIONAL_ORNAMENT_ATLAS_PATH := "res://assets/ui/runtime_perk/runtime_perk_inkwash_ornament_atlas_imagegen_v1.png"
 const TRADITIONAL_CARD_PAPER_TEXTURE_PATH := "res://assets/ui/runtime_perk/runtime_perk_hanji_card_surface_imagegen_v2.png"
+const TOWER_REWARD_UPGRADE_CHROME_PATH := (
+	"res://assets/ui/runtime_perk/"
+	+ "tower_reward_upgrade_chrome_imagegen_v1.png"
+)
+const TOWER_REWARD_UPGRADE_CHROME_SIZE := Vector2i(1536, 1024)
+const TOWER_REWARD_UPGRADE_CHROME_MANIFEST_PATH := (
+	"res://assets/ui/runtime_perk/"
+	+ "tower_reward_upgrade_chrome_imagegen_v1_manifest.json"
+)
 const TITLE_TEXT := "무공 수련!"
 const UNLOCK_SHOWCASE_PANEL_TEXTURE_PATH := "res://assets/sprites/hud/runtime_perk_unlock_showcase_panel_imagegen_v1.png"
 const UNLOCK_SHOWCASE_PANEL_ASPECT := 1939.0 / 811.0
@@ -216,6 +228,10 @@ var _tower_reward_landing_draw_count := 0
 var _tower_reward_material_draw_count := 0
 var _tower_reward_upgrade_layout: Object = TowerRewardPickUpgradeLayout.new()
 var _tower_reward_mugong_swap_layout: Object = TowerRewardPickMugongSwapLayout.new()
+var _last_tower_reward_upgrade_lod_trace := ""
+var _last_tower_reward_upgrade_lod_reason := ""
+var _tower_reward_upgrade_success_fx_host: Node2D = TowerRewardUpgradeSuccessFxHost.new()
+var _tower_reward_upgrade_success_host_attachment_pending := false
 var _tower_active_item_icon_renderer: Object = ActiveItemHudSlotIconRenderer.new()
 # prewarm_assets가 채우는 디스크리트 프리웜 캐시 — draw 핫패스는 조회만
 # 한다(미스 시 절차 폴백, 핫패스 로드 금지 트랩).
@@ -224,6 +240,8 @@ var _mythic_reveal_lightburst_texture: Texture2D = null
 var _mythic_reveal_smoke_texture: Texture2D = null
 var _traditional_ornament_atlas_texture: Texture2D = null
 var _traditional_card_paper_texture: Texture2D = null
+var _tower_reward_upgrade_chrome_texture: Texture2D = null
+var _last_tower_reward_upgrade_chrome_source := "none"
 
 # 하단 능력치 원장 캐시. 행 조립(build_player_stat_rows)은 레지스트리 모듈을
 # 여러 개 훑는 비싼 작업이라 시그니처가 바뀔 때만 다시 만들고, 매 프레임에는
@@ -272,6 +290,17 @@ var _mystic_dice_overlay_renderer: Object = MysticDiceOverlayRenderer.new()
 var _perk_fusion_overlay_renderer: Object = PerkFusionOverlayRenderer.new()
 var _prewarm_assets_step_index := 0
 var _prewarm_assets_complete := false
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	if (
+		_tower_reward_upgrade_success_fx_host != null
+		and is_instance_valid(_tower_reward_upgrade_success_fx_host)
+	):
+		_tower_reward_upgrade_success_fx_host.queue_free()
+	_tower_reward_upgrade_success_fx_host = null
 
 
 func prewarm_assets() -> void:
@@ -338,32 +367,45 @@ func prewarm_assets_step() -> bool:
 				return false
 			_traditional_card_paper_texture = paper_result.get("texture", null) as Texture2D
 		2:
+			if OS.get_environment("FEEDBACK13_V3_BITMAP_ROUTE_REVERSE") == "1":
+				_tower_reward_upgrade_chrome_texture = null
+			else:
+				var upgrade_chrome_result := ProjectResourceLoader.prewarm_texture_threaded_step(
+					TOWER_REWARD_UPGRADE_CHROME_PATH
+				)
+				if not bool(upgrade_chrome_result.get("done", false)):
+					return false
+				_tower_reward_upgrade_chrome_texture = upgrade_chrome_result.get(
+					"texture",
+					null
+				) as Texture2D
+		3:
 			var panel_result := ProjectResourceLoader.prewarm_texture_threaded_step(UNLOCK_SHOWCASE_PANEL_TEXTURE_PATH)
 			if not bool(panel_result.get("done", false)):
 				return false
 			_unlock_showcase_panel_texture = panel_result.get("texture", null) as Texture2D
-		3:
+		4:
 			var lightburst_result := ProjectResourceLoader.prewarm_texture_threaded_step(MYTHIC_REVEAL_LIGHTBURST_PATH)
 			if not bool(lightburst_result.get("done", false)):
 				return false
 			_mythic_reveal_lightburst_texture = lightburst_result.get("texture", null) as Texture2D
-		4:
+		5:
 			var smoke_result := ProjectResourceLoader.prewarm_texture_threaded_step(MYTHIC_REVEAL_SMOKE_PATH)
 			if not bool(smoke_result.get("done", false)):
 				return false
 			_mythic_reveal_smoke_texture = smoke_result.get("texture", null) as Texture2D
-		5:
+		6:
 			if not AngelBlessingRollOverlayHost.prewarm_assets_step():
 				return false
-		6:
-			_mystic_dice_overlay_renderer.prewarm_assets()
 		7:
+			_mystic_dice_overlay_renderer.prewarm_assets()
+		8:
 			if not _perk_fusion_overlay_renderer.prewarm_assets_step():
 				return false
-		8:
+		9:
 			if not PerkFusionColdBootCinematic.prewarm_assets_step():
 				return false
-		9:
+		10:
 			var font: Font = _get_font()
 			if font != null:
 				_prepare_text_caches()
@@ -381,14 +423,15 @@ func get_prewarm_assets_debug_label() -> String:
 	return str({
 		0: "traditional_ornament",
 		1: "traditional_paper",
-		2: "unlock_panel",
-		3: "mythic_lightburst",
-		4: "mythic_smoke",
-		5: "angel_blessing",
-		6: "mystic_dice",
-		7: "fusion_overlay",
-		8: "fusion_cold_boot",
-		9: "text_cache",
+		2: "tower_reward_upgrade_chrome",
+		3: "unlock_panel",
+		4: "mythic_lightburst",
+		5: "mythic_smoke",
+		6: "angel_blessing",
+		7: "mystic_dice",
+		8: "fusion_overlay",
+		9: "fusion_cold_boot",
+		10: "text_cache",
 	}.get(_prewarm_assets_step_index, "done"))
 
 
@@ -405,10 +448,68 @@ func prewarm_traditional_choice_assets() -> void:
 			"Missing traditional perk card paper texture: %s",
 			"Failed to load traditional perk card paper texture: %s"
 		)
+	if (
+		_tower_reward_upgrade_chrome_texture == null
+		and OS.get_environment("FEEDBACK13_V3_BITMAP_ROUTE_REVERSE") != "1"
+	):
+		_tower_reward_upgrade_chrome_texture = ProjectResourceLoader.load_imported_texture(
+			TOWER_REWARD_UPGRADE_CHROME_PATH,
+			"Missing approved Tower reward upgrade chrome: %s",
+			"Failed to load approved Tower reward upgrade chrome: %s"
+		)
 	if _traditional_ornament_atlas_texture != null:
 		_traditional_ornament_atlas_texture.get_size()
 	if _traditional_card_paper_texture != null:
 		_traditional_card_paper_texture.get_size()
+	if _tower_reward_upgrade_chrome_texture != null:
+		_tower_reward_upgrade_chrome_texture.get_size()
+
+
+func get_tower_reward_upgrade_chrome_status() -> Dictionary:
+	var ready := _is_tower_reward_upgrade_chrome_ready()
+	return {
+		"path": TOWER_REWARD_UPGRADE_CHROME_PATH,
+		"manifest_path": TOWER_REWARD_UPGRADE_CHROME_MANIFEST_PATH,
+		"source_size": TOWER_REWARD_UPGRADE_CHROME_SIZE,
+		"placement": "uniform_aspect_fit",
+		"approved_draw_policy": "bitmap_chrome_plus_live_content_only",
+		"approved_chrome_promoted": ready,
+		"source": "approved_imagegen_v1" if ready else "procedural_resource_load_fallback",
+		"last_draw_source": _last_tower_reward_upgrade_chrome_source,
+	}
+
+
+func _is_tower_reward_upgrade_chrome_ready() -> bool:
+	return (
+		_tower_reward_upgrade_chrome_texture != null
+		and Vector2i(_tower_reward_upgrade_chrome_texture.get_size())
+		== TOWER_REWARD_UPGRADE_CHROME_SIZE
+	)
+
+
+func prewarm_tower_reward_upgrade_success_fx() -> void:
+	_ensure_tower_reward_upgrade_success_fx_host()
+	_tower_reward_upgrade_success_fx_host.call("prewarm_node_pipeline")
+
+
+func reset_tower_reward_upgrade_success_fx() -> void:
+	if (
+		_tower_reward_upgrade_success_fx_host != null
+		and is_instance_valid(_tower_reward_upgrade_success_fx_host)
+	):
+		_tower_reward_upgrade_success_fx_host.call("reset_host")
+
+
+func get_tower_reward_upgrade_success_fx_status() -> Dictionary:
+	if (
+		_tower_reward_upgrade_success_fx_host == null
+		or not is_instance_valid(_tower_reward_upgrade_success_fx_host)
+	):
+		return {}
+	var status_value: Variant = _tower_reward_upgrade_success_fx_host.call(
+		"get_pipeline_status"
+	)
+	return status_value as Dictionary if status_value is Dictionary else {}
 
 
 func has_visible_effects(
@@ -2216,6 +2317,8 @@ func draw_tower_reward_pick(
 			icon_renderer,
 			view_size
 		)
+	else:
+		reset_tower_reward_upgrade_success_fx()
 
 
 func build_tower_reward_upgrade_layout(
@@ -2237,7 +2340,8 @@ func build_tower_reward_upgrade_layout(
 		view_size,
 		card_count,
 		show_all_levels,
-		has_next_level
+		has_next_level,
+		_is_tower_reward_upgrade_chrome_ready()
 	)
 
 
@@ -2261,6 +2365,14 @@ func get_tower_reward_upgrade_card_index_at(
 	if layout.is_empty():
 		layout = build_tower_reward_upgrade_layout(view_size, modal_model)
 	return int(_tower_reward_upgrade_layout.get_card_index_at(layout, position))
+
+
+func get_last_tower_reward_upgrade_lod_trace() -> String:
+	return _last_tower_reward_upgrade_lod_trace
+
+
+func get_last_tower_reward_upgrade_lod_reason() -> String:
+	return _last_tower_reward_upgrade_lod_reason
 
 
 func build_tower_reward_mugong_swap_layout(
@@ -2374,13 +2486,55 @@ func draw_tower_reward_upgrade_modal(
 	var layout: Dictionary = _get_dict(modal_model.get("layout", {}))
 	if layout.is_empty():
 		layout = build_tower_reward_upgrade_layout(view_size, modal_model)
+	var approved_chrome_ready := _is_tower_reward_upgrade_chrome_ready()
+	var layout_uses_approved_chrome := (
+		str(layout.get("layout_source", "")) == "approved_imagegen_v1"
+	)
+	if approved_chrome_ready != layout_uses_approved_chrome:
+		layout = build_tower_reward_upgrade_layout(view_size, modal_model)
 	var panel_rect: Rect2 = _get_rect2(layout.get("panel_rect", Rect2()))
 	if not panel_rect.has_area():
 		return false
-	canvas.draw_rect(Rect2(Vector2.ZERO, view_size), Color(0.0, 0.0, 12.0 / 255.0, 0.78))
+	var static_hud_lod := bool(modal_model.get("static_hud_lod", false))
+	var high_refresh_lod := bool(modal_model.get("high_refresh_lod", false))
+	var reduced_lod := static_hud_lod or high_refresh_lod
+	_last_tower_reward_upgrade_lod_trace = "reduced-visible" if reduced_lod else "full"
+	_last_tower_reward_upgrade_lod_reason = (
+		"fps_cap"
+		if static_hud_lod
+		else ("high_refresh" if high_refresh_lod else "normal")
+	)
+	if approved_chrome_ready:
+		_draw_tower_reward_upgrade_approved_modal(
+			canvas,
+			modal_model,
+			icon_renderer,
+			layout,
+			reduced_lod
+		)
+		_last_tower_reward_upgrade_chrome_source = "approved_imagegen_v1"
+		_sync_tower_reward_upgrade_success_fx(canvas, modal_model)
+		return true
+	RuntimePerkTraditionalChrome.draw_backdrop(
+		canvas,
+		view_size,
+		1.0,
+		_traditional_ornament_atlas_texture
+	)
+	_draw_tower_reward_upgrade_atmosphere(canvas, panel_rect, reduced_lod)
 	RuntimePerkTraditionalChrome.draw_status_ledger(canvas, panel_rect, 1.0)
+	_last_tower_reward_upgrade_chrome_source = "procedural_resource_load_fallback"
 	var title := str(modal_model.get("title", ""))
 	if not title.is_empty():
+		var title_scale := float(layout.get("reference_scale", 1.0))
+		RuntimePerkTraditionalChrome.draw_title_plaque(
+			canvas,
+			Rect2(
+				panel_rect.position + Vector2(panel_rect.size.x * 0.22, 30.0 * title_scale),
+				Vector2(panel_rect.size.x * 0.56, 78.0 * title_scale)
+			),
+			1.0
+		)
 		_draw_text_centered(
 			canvas,
 			title,
@@ -2390,7 +2544,9 @@ func draw_tower_reward_upgrade_modal(
 		)
 	_draw_tower_reward_modal_back_arrow(
 		canvas,
-		_get_rect2(layout.get("back_arrow_rect", Rect2()))
+		_get_rect2(layout.get("back_arrow_rect", Rect2())),
+		str(modal_model.get("hover_action", "")) == "back_arrow",
+		str(modal_model.get("pressed_action", "")) == "back_arrow"
 	)
 	var card_rects: Array = _get_array(layout.get("card_rects", []))
 	for index in range(mini(cards.size(), card_rects.size())):
@@ -2405,7 +2561,7 @@ func draw_tower_reward_upgrade_modal(
 		)
 	var arrow_rect: Rect2 = _get_rect2(layout.get("arrow_rect", Rect2()))
 	if arrow_rect.has_area():
-		_draw_tower_reward_upgrade_arrow(canvas, arrow_rect)
+		_draw_tower_reward_upgrade_arrow(canvas, arrow_rect, reduced_lod)
 	_draw_tower_reward_upgrade_checkbox(
 		canvas,
 		_get_rect2(layout.get("checkbox_rect", Rect2())),
@@ -2413,14 +2569,20 @@ func draw_tower_reward_upgrade_modal(
 		str(modal_model.get(
 			"show_all_text",
 			TowerRewardPickLocalization.text("upgrade_show_all")
-		))
+		)),
+		str(modal_model.get("hover_action", "")) == "checkbox",
+		str(modal_model.get("pressed_action", "")) == "checkbox"
 	)
 	_draw_tower_reward_modal_button(
 		canvas,
 		_get_rect2(layout.get("back_button_rect", Rect2())),
 		str(modal_model.get("back_text", TowerRewardPickLocalization.text("upgrade_back"))),
 		true,
-		false
+		false,
+		"",
+		str(modal_model.get("hover_action", "")) == "back",
+		str(modal_model.get("pressed_action", "")) == "back",
+		reduced_lod
 	)
 	var has_next_level := bool(modal_model.get(
 		"has_next_level",
@@ -2454,9 +2616,376 @@ func draw_tower_reward_upgrade_modal(
 		confirm_text,
 		confirm_enabled,
 		true,
-		secondary_text
+		secondary_text,
+		str(modal_model.get("hover_action", "")) == "confirm",
+		str(modal_model.get("pressed_action", "")) == "confirm",
+		reduced_lod
 	)
+	_sync_tower_reward_upgrade_success_fx(canvas, modal_model)
 	return true
+
+
+func _draw_tower_reward_upgrade_approved_modal(
+	canvas: CanvasItem,
+	modal_model: Dictionary,
+	icon_renderer: Object,
+	layout: Dictionary,
+	reduced_lod: bool
+) -> void:
+	var chrome_rect: Rect2 = _get_rect2(layout.get("chrome_rect", Rect2()))
+	if not chrome_rect.has_area():
+		return
+	canvas.draw_texture_rect(
+		_tower_reward_upgrade_chrome_texture,
+		chrome_rect,
+		false
+	)
+	var scale := maxf(0.001, float(layout.get("reference_scale", 1.0)))
+	var origin := _get_vector2(layout.get("reference_origin", Vector2.ZERO))
+	var title := str(modal_model.get("title", ""))
+	if not title.is_empty():
+		_draw_text_centered_fitted(
+			canvas,
+			title,
+			origin + Vector2(768.0, 90.0) * scale,
+			clampi(int(round(30.0 * scale)), 18, 34),
+			Color(1.0, 225.0 / 255.0, 142.0 / 255.0),
+			620.0 * scale,
+			14
+		)
+	_draw_tower_reward_approved_back_overlay(
+		canvas,
+		_get_rect2(layout.get("back_arrow_rect", Rect2())),
+		str(modal_model.get("hover_action", "")) == "back_arrow",
+		str(modal_model.get("pressed_action", "")) == "back_arrow"
+	)
+	var cards: Array = _get_array(modal_model.get("cards", []))
+	var card_rects: Array = _get_array(layout.get("card_rects", []))
+	for index in range(mini(cards.size(), card_rects.size())):
+		if cards[index] is Dictionary and card_rects[index] is Rect2:
+			_draw_tower_reward_upgrade_card_content_only(
+				canvas,
+				cards[index] as Dictionary,
+				card_rects[index] as Rect2,
+				icon_renderer
+			)
+	_draw_tower_reward_approved_checkbox_content(
+		canvas,
+		_get_rect2(layout.get("checkbox_rect", Rect2())),
+		bool(modal_model.get("show_all_levels", false)),
+		str(modal_model.get(
+			"show_all_text",
+			TowerRewardPickLocalization.text("upgrade_show_all")
+		)),
+		str(modal_model.get("hover_action", "")) == "checkbox",
+		str(modal_model.get("pressed_action", "")) == "checkbox"
+	)
+	_draw_tower_reward_approved_button_content(
+		canvas,
+		_get_rect2(layout.get("back_button_rect", Rect2())),
+		str(modal_model.get("back_text", TowerRewardPickLocalization.text("upgrade_back"))),
+		true,
+		"",
+		str(modal_model.get("hover_action", "")) == "back",
+		str(modal_model.get("pressed_action", "")) == "back",
+		reduced_lod
+	)
+	var has_next_level := bool(modal_model.get(
+		"has_next_level",
+		modal_model.get("can_upgrade", true)
+	))
+	var confirm_enabled := bool(modal_model.get(
+		"confirm_enabled",
+		modal_model.get("can_upgrade", true)
+	))
+	var confirm_text := str(modal_model.get(
+		"confirm_text",
+		TowerRewardPickLocalization.text("upgrade_confirm")
+	))
+	var secondary_text := ""
+	if has_next_level:
+		secondary_text = str(modal_model.get(
+			"cost_text",
+			TowerRewardPickLocalization.text(
+				"upgrade_cost",
+				{"amount": maxi(0, int(modal_model.get("cost", 0)))}
+			)
+		))
+	else:
+		confirm_text = str(modal_model.get(
+			"max_rank_text",
+			TowerRewardPickLocalization.text("upgrade_max_rank")
+		))
+	_draw_tower_reward_approved_button_content(
+		canvas,
+		_get_rect2(layout.get("confirm_button_rect", Rect2())),
+		confirm_text,
+		confirm_enabled,
+		secondary_text,
+		str(modal_model.get("hover_action", "")) == "confirm",
+		str(modal_model.get("pressed_action", "")) == "confirm",
+		reduced_lod
+	)
+
+
+func _draw_tower_reward_upgrade_card_content_only(
+	canvas: CanvasItem,
+	card_model: Dictionary,
+	rect: Rect2,
+	icon_renderer: Object
+) -> void:
+	var choice: Dictionary = _get_dict(card_model.get("choice", card_model)).duplicate(true)
+	var display_level := int(card_model.get(
+		"display_level",
+		card_model.get("level", choice.get("next_level", choice.get("level", 1)))
+	))
+	choice["next_level"] = display_level
+	choice["level"] = display_level
+	var compact := rect.size.y < 250.0
+	var icon_size := (
+		clampf(minf(rect.size.x * 0.22, rect.size.y * 0.58), 36.0, 74.0)
+		if compact
+		else clampf(minf(rect.size.x * 0.25, rect.size.y * 0.19), 58.0, 104.0)
+	)
+	var icon_center := (
+		rect.position + Vector2(icon_size * 0.72, rect.size.y * 0.50)
+		if compact
+		else rect.position + Vector2(rect.size.x * 0.5, rect.size.y * 0.20)
+	)
+	_draw_icon(
+		canvas,
+		icon_renderer,
+		choice,
+		Rect2(icon_center - Vector2.ONE * icon_size * 0.5, Vector2.ONE * icon_size),
+		1.0
+	)
+	var name := str(choice.get("name", ""))
+	var name_center := (
+		Vector2(rect.position.x + rect.size.x * 0.64, rect.position.y + rect.size.y * 0.35)
+		if compact
+		else rect.position + Vector2(rect.size.x * 0.5, rect.size.y * 0.36)
+	)
+	_draw_text_centered_fitted(
+		canvas,
+		name,
+		name_center,
+		clampi(int(round(rect.size.x * (0.055 if compact else 0.065))), 12, 24),
+		Color(48.0 / 255.0, 39.0 / 255.0, 29.0 / 255.0),
+		rect.size.x * (0.62 if compact else 0.78),
+		10
+	)
+	var rank_center := (
+		Vector2(name_center.x, rect.position.y + rect.size.y * 0.56)
+		if compact
+		else rect.position + Vector2(rect.size.x * 0.5, rect.size.y * 0.43)
+	)
+	_draw_text_centered(
+		canvas,
+		_level_text(choice),
+		rank_center,
+		clampi(int(round(rect.size.x * 0.045)), 11, 18),
+		Color(112.0 / 255.0, 79.0 / 255.0, 38.0 / 255.0)
+	)
+	if compact:
+		return
+	var content_layout := build_tower_reward_upgrade_card_content_layout(card_model, rect)
+	var font_size := int(content_layout.get("font_size", 12))
+	for row_value: Variant in _get_array(content_layout.get("rows", [])):
+		var row: Dictionary = _get_dict(row_value)
+		var baseline: Vector2 = row.get("baseline", Vector2.ZERO)
+		var row_text := str(row.get("text", ""))
+		_draw_text(
+			canvas,
+			"- %s" % row_text,
+			baseline,
+			font_size,
+			Color(50.0 / 255.0, 42.0 / 255.0, 34.0 / 255.0)
+		)
+		var delta := str(row.get("delta", ""))
+		if delta.is_empty():
+			continue
+		var text_width := _get_text_size(
+			_get_font(),
+			"- %s  " % row_text,
+			font_size
+		).x
+		_draw_text(
+			canvas,
+			delta,
+			baseline + Vector2(text_width, 0.0),
+			font_size,
+			Color(24.0 / 255.0, 112.0 / 255.0, 61.0 / 255.0)
+		)
+
+
+func _draw_tower_reward_approved_back_overlay(
+	canvas: CanvasItem,
+	rect: Rect2,
+	hovered: bool,
+	pressed: bool
+) -> void:
+	if not rect.has_area() or not (hovered or pressed):
+		return
+	var center := rect.get_center()
+	var radius := minf(rect.size.x, rect.size.y) * 0.46
+	canvas.draw_circle(
+		center,
+		radius,
+		Color(0.20, 0.86, 0.80, 0.10 if hovered and not pressed else 0.18)
+	)
+	canvas.draw_arc(center, radius, 0.0, TAU, 36, Color(0.42, 0.96, 0.88, 0.72), 2.0)
+
+
+func _draw_tower_reward_approved_checkbox_content(
+	canvas: CanvasItem,
+	rect: Rect2,
+	checked: bool,
+	label: String,
+	hovered: bool,
+	pressed: bool
+) -> void:
+	if not rect.has_area():
+		return
+	if hovered or pressed:
+		canvas.draw_rect(
+			rect.grow(3.0),
+			Color(0.18, 0.78, 0.72, 0.08 if hovered and not pressed else 0.14),
+			true
+		)
+	var box_size := minf(rect.size.y * 0.68, 32.0)
+	var box := Rect2(
+		Vector2(rect.position.x, rect.get_center().y - box_size * 0.5),
+		Vector2.ONE * box_size
+	)
+	if checked:
+		canvas.draw_line(
+			box.position + Vector2(box.size.x * 0.18, box.size.y * 0.54),
+			box.position + Vector2(box.size.x * 0.42, box.size.y * 0.80),
+			Color(1.0, 224.0 / 255.0, 132.0 / 255.0),
+			3.0
+		)
+		canvas.draw_line(
+			box.position + Vector2(box.size.x * 0.42, box.size.y * 0.80),
+			box.position + Vector2(box.size.x * 0.84, box.size.y * 0.18),
+			Color(1.0, 224.0 / 255.0, 132.0 / 255.0),
+			3.0
+		)
+	_draw_text_fitted(
+		canvas,
+		label,
+		Vector2(box.end.x + 12.0, rect.get_center().y + 7.0),
+		clampi(int(round(rect.size.y * 0.34)), 12, 22),
+		Color(235.0 / 255.0, 219.0 / 255.0, 178.0 / 255.0),
+		maxf(1.0, rect.end.x - box.end.x - 12.0),
+		10
+	)
+
+
+func _draw_tower_reward_approved_button_content(
+	canvas: CanvasItem,
+	rect: Rect2,
+	label: String,
+	enabled: bool,
+	secondary: String,
+	hovered: bool,
+	pressed: bool,
+	reduced_lod: bool
+) -> void:
+	if not rect.has_area():
+		return
+	var overlay_rect := rect.grow(-6.0 if pressed else -3.0)
+	if hovered and enabled:
+		canvas.draw_rect(
+			overlay_rect,
+			Color(0.35, 0.96, 0.86, 0.08 if reduced_lod else 0.13),
+			true
+		)
+	elif pressed and enabled:
+		canvas.draw_rect(overlay_rect, Color(0.01, 0.03, 0.04, 0.24), true)
+	elif not enabled:
+		canvas.draw_rect(overlay_rect, Color(0.02, 0.03, 0.04, 0.38), true)
+	var label_center := rect.get_center() + Vector2(0.0, -7.0 if not secondary.is_empty() else 1.0)
+	_draw_text_centered_fitted(
+		canvas,
+		label,
+		label_center,
+		clampi(int(round(rect.size.y * 0.27)), 13, 25),
+		Color(247.0 / 255.0, 234.0 / 255.0, 198.0 / 255.0, 1.0 if enabled else 0.55),
+		rect.size.x - 32.0,
+		11
+	)
+	if not secondary.is_empty():
+		_draw_text_centered_fitted(
+			canvas,
+			secondary,
+			rect.get_center() + Vector2(0.0, rect.size.y * 0.22),
+			clampi(int(round(rect.size.y * 0.15)), 9, 14),
+			Color(230.0 / 255.0, 205.0 / 255.0, 143.0 / 255.0, 0.92),
+			rect.size.x - 30.0,
+			8
+		)
+
+
+func _sync_tower_reward_upgrade_success_fx(
+	canvas: CanvasItem,
+	modal_model: Dictionary
+) -> void:
+	var success_value: Variant = modal_model.get("upgrade_success", {})
+	var success_model: Dictionary = (
+		success_value as Dictionary
+		if success_value is Dictionary
+		else {}
+	)
+	if success_model.is_empty() or not bool(success_model.get("active", false)):
+		reset_tower_reward_upgrade_success_fx()
+		return
+	_ensure_tower_reward_upgrade_success_fx_host()
+	if (
+		_tower_reward_upgrade_success_fx_host.get_parent() == null
+		and not _tower_reward_upgrade_success_host_attachment_pending
+	):
+		_tower_reward_upgrade_success_host_attachment_pending = true
+		canvas.call_deferred("add_child", _tower_reward_upgrade_success_fx_host)
+	_tower_reward_upgrade_success_fx_host.call("sync_effect", success_model)
+
+
+func _ensure_tower_reward_upgrade_success_fx_host() -> void:
+	if (
+		_tower_reward_upgrade_success_fx_host != null
+		and is_instance_valid(_tower_reward_upgrade_success_fx_host)
+	):
+		return
+	_tower_reward_upgrade_success_fx_host = TowerRewardUpgradeSuccessFxHost.new()
+	_tower_reward_upgrade_success_host_attachment_pending = false
+
+
+func _draw_tower_reward_upgrade_atmosphere(
+	canvas: CanvasItem,
+	panel_rect: Rect2,
+	reduced_lod: bool
+) -> void:
+	var mist_count := 2 if reduced_lod else 5
+	for mist_index in range(mist_count):
+		var ratio := (float(mist_index) + 0.5) / float(mist_count)
+		var mist_y := panel_rect.position.y + panel_rect.size.y * (0.18 + ratio * 0.62)
+		var half_width := panel_rect.size.x * (0.22 + 0.055 * float(mist_index % 3))
+		canvas.draw_line(
+			Vector2(panel_rect.get_center().x - half_width, mist_y),
+			Vector2(panel_rect.get_center().x + half_width, mist_y + 5.0),
+			Color(0.46, 0.73, 0.76, 0.025 if reduced_lod else 0.045),
+			12.0 if reduced_lod else 18.0
+		)
+	var star_count := 4 if reduced_lod else 10
+	for star_index in range(star_count):
+		var side := -1.0 if star_index % 2 == 0 else 1.0
+		var tier := float(star_index / 2)
+		var center := panel_rect.get_center() + Vector2(
+			side * (panel_rect.size.x * 0.42 - fmod(tier * 19.0, 48.0)),
+			-panel_rect.size.y * 0.34 + tier * 48.0
+		)
+		var radius := 2.0 + float(star_index % 3)
+		canvas.draw_line(center - Vector2(radius, 0.0), center + Vector2(radius, 0.0), Color(1.0, 0.78, 0.35, 0.42), 1.0)
+		canvas.draw_line(center - Vector2(0.0, radius), center + Vector2(0.0, radius), Color(1.0, 0.91, 0.62, 0.52), 1.0)
 
 
 func draw_tower_reward_mugong_swap_modal(
@@ -2690,9 +3219,13 @@ func _draw_tower_reward_upgrade_card(
 		)
 
 
-func _draw_tower_reward_upgrade_arrow(canvas: CanvasItem, rect: Rect2) -> void:
+func _draw_tower_reward_upgrade_arrow(
+	canvas: CanvasItem,
+	rect: Rect2,
+	reduced_lod: bool = false
+) -> void:
 	var center := rect.get_center()
-	var pulse: float = 0.5 + 0.5 * sin(float(_get_draw_msec()) * 0.007)
+	var pulse := 0.55 if reduced_lod else 0.5 + 0.5 * sin(float(_get_draw_msec()) * 0.007)
 	var color := Color(1.0, 194.0 / 255.0, 62.0 / 255.0, 0.82 + 0.18 * pulse)
 	var tail_left := Vector2(rect.position.x, center.y)
 	var head_base_x: float = rect.position.x + rect.size.x * 0.56
@@ -2709,7 +3242,9 @@ func _draw_tower_reward_upgrade_checkbox(
 	canvas: CanvasItem,
 	rect: Rect2,
 	checked: bool,
-	label: String
+	label: String,
+	hovered: bool = false,
+	pressed: bool = false
 ) -> void:
 	if not rect.has_area():
 		return
@@ -2718,8 +3253,14 @@ func _draw_tower_reward_upgrade_checkbox(
 		Vector2(rect.position.x, rect.get_center().y - box_size * 0.5),
 		Vector2.ONE * box_size
 	)
-	canvas.draw_rect(box, Color(8.0 / 255.0, 16.0 / 255.0, 25.0 / 255.0, 0.94))
-	canvas.draw_rect(box, Color(213.0 / 255.0, 170.0 / 255.0, 86.0 / 255.0, 0.90), false, 2.0)
+	if pressed:
+		box = box.grow(-2.0)
+	var box_fill := Color(8.0 / 255.0, 16.0 / 255.0, 25.0 / 255.0, 0.94)
+	if hovered:
+		box_fill = Color(20.0 / 255.0, 55.0 / 255.0, 61.0 / 255.0, 0.98)
+	canvas.draw_rect(box.grow(3.0) if hovered and not pressed else box, Color(0.35, 0.86, 0.82, 0.13), true)
+	canvas.draw_rect(box, box_fill)
+	canvas.draw_rect(box, Color(1.0, 211.0 / 255.0, 101.0 / 255.0, 1.0 if hovered else 0.90), false, 2.5 if hovered else 2.0)
 	if checked:
 		canvas.draw_line(
 			box.position + Vector2(box.size.x * 0.18, box.size.y * 0.54),
@@ -2744,13 +3285,20 @@ func _draw_tower_reward_upgrade_checkbox(
 	)
 
 
-func _draw_tower_reward_modal_back_arrow(canvas: CanvasItem, rect: Rect2) -> void:
+func _draw_tower_reward_modal_back_arrow(
+	canvas: CanvasItem,
+	rect: Rect2,
+	hovered: bool = false,
+	pressed: bool = false
+) -> void:
 	if not rect.has_area():
 		return
-	var center := rect.get_center()
-	var radius: float = minf(rect.size.x, rect.size.y) * 0.42
-	canvas.draw_circle(center, radius, Color(12.0 / 255.0, 22.0 / 255.0, 31.0 / 255.0, 0.97))
-	canvas.draw_arc(center, radius, 0.0, TAU, 32, Color(201.0 / 255.0, 157.0 / 255.0, 76.0 / 255.0, 0.95), 2.0)
+	var center := rect.get_center() + (Vector2(0.0, 2.0) if pressed else Vector2.ZERO)
+	var radius: float = minf(rect.size.x, rect.size.y) * (0.37 if pressed else 0.42)
+	if hovered:
+		canvas.draw_circle(center, radius + 7.0, Color(0.32, 0.86, 0.82, 0.15))
+	canvas.draw_circle(center, radius, Color(16.0 / 255.0, 45.0 / 255.0, 52.0 / 255.0, 0.98) if hovered else Color(12.0 / 255.0, 22.0 / 255.0, 31.0 / 255.0, 0.97))
+	canvas.draw_arc(center, radius, 0.0, TAU, 32, Color(1.0, 207.0 / 255.0, 96.0 / 255.0, 1.0 if hovered else 0.95), 3.0 if hovered else 2.0)
 	var left := center - Vector2(radius * 0.50, 0.0)
 	var right := center + Vector2(radius * 0.43, 0.0)
 	canvas.draw_line(left, right, Color(1.0, 232.0 / 255.0, 177.0 / 255.0), 4.0)
@@ -2764,40 +3312,68 @@ func _draw_tower_reward_modal_button(
 	label: String,
 	enabled: bool,
 	primary: bool,
-	secondary: String = ""
+	secondary: String = "",
+	hovered: bool = false,
+	pressed: bool = false,
+	reduced_lod: bool = false
 ) -> void:
 	if not rect.has_area():
 		return
+	var paint_rect := rect.grow(-3.0) if pressed else (rect.grow(2.0) if hovered else rect)
+	if primary and enabled:
+		var glow_layers := 1 if reduced_lod else 3
+		for glow_index in range(glow_layers, 0, -1):
+			canvas.draw_rect(
+				paint_rect.grow(float(glow_index) * 4.0),
+				Color(0.25, 0.92, 0.84, (0.035 if reduced_lod else 0.045) * float(glow_index)),
+				false,
+				2.0
+			)
 	var fill := Color(18.0 / 255.0, 29.0 / 255.0, 39.0 / 255.0, 0.98)
 	if primary:
 		fill = Color(21.0 / 255.0, 91.0 / 255.0, 105.0 / 255.0, 0.98)
+	if hovered and enabled:
+		fill = fill.lightened(0.14)
+	if pressed and enabled:
+		fill = fill.darkened(0.10)
 	if not enabled:
 		fill = Color(34.0 / 255.0, 40.0 / 255.0, 46.0 / 255.0, 0.94)
-	canvas.draw_rect(rect, fill, true)
+	var chamfer := minf(12.0, paint_rect.size.y * 0.18)
+	var button_shape := PackedVector2Array([
+		paint_rect.position + Vector2(chamfer, 0.0),
+		Vector2(paint_rect.end.x - chamfer, paint_rect.position.y),
+		Vector2(paint_rect.end.x, paint_rect.position.y + chamfer),
+		paint_rect.end - Vector2(0.0, chamfer),
+		paint_rect.end - Vector2(chamfer, 0.0),
+		Vector2(paint_rect.position.x + chamfer, paint_rect.end.y),
+		Vector2(paint_rect.position.x, paint_rect.end.y - chamfer),
+		paint_rect.position + Vector2(0.0, chamfer),
+	])
+	canvas.draw_colored_polygon(button_shape, fill)
 	canvas.draw_rect(
-		rect,
-		Color(218.0 / 255.0, 168.0 / 255.0, 74.0 / 255.0, 0.92 if enabled else 0.42),
+		paint_rect,
+		Color(1.0, 208.0 / 255.0, 96.0 / 255.0, 1.0 if hovered and enabled else (0.92 if enabled else 0.42)),
 		false,
-		2.5
+		3.2 if hovered else 2.5
 	)
-	var label_center := rect.get_center() + Vector2(0.0, -7.0 if not secondary.is_empty() else 1.0)
+	var label_center := paint_rect.get_center() + Vector2(0.0, -7.0 if not secondary.is_empty() else 1.0)
 	_draw_text_centered_fitted(
 		canvas,
 		label,
 		label_center,
 		clampi(int(round(rect.size.y * 0.31)), 13, 25),
 		Color(247.0 / 255.0, 234.0 / 255.0, 198.0 / 255.0, 1.0 if enabled else 0.55),
-		rect.size.x - 24.0,
+		paint_rect.size.x - 24.0,
 		11
 	)
 	if not secondary.is_empty():
 		_draw_text_centered_fitted(
 			canvas,
 			secondary,
-			rect.get_center() + Vector2(0.0, rect.size.y * 0.22),
-			clampi(int(round(rect.size.y * 0.17)), 9, 14),
+			paint_rect.get_center() + Vector2(0.0, paint_rect.size.y * 0.22),
+			clampi(int(round(paint_rect.size.y * 0.17)), 9, 14),
 			Color(230.0 / 255.0, 205.0 / 255.0, 143.0 / 255.0, 0.92),
-			rect.size.x - 20.0,
+			paint_rect.size.x - 20.0,
 			8
 		)
 

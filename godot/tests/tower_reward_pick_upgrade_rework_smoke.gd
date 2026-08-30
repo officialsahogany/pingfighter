@@ -677,11 +677,17 @@ func _click_upgrade_layout_action(
 
 
 func _click_at(state: Object, position: Vector2) -> void:
+	var was_upgrade_modal := str(state.get("_mode")) == "upgrade"
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = true
 	event.position = position
 	state.handle_input(event, VIEW_SIZE)
+	if not was_upgrade_modal:
+		return
+	var release := event.duplicate(true) as InputEventMouseButton
+	release.pressed = false
+	state.handle_input(release, VIEW_SIZE)
 
 
 func _press_key(state: Object, keycode: Key) -> void:

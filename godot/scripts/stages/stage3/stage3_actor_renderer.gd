@@ -145,6 +145,7 @@ func draw_stage_post_playfield(
 
 
 func clear_transient_canvas_items() -> void:
+	_clear_renderer_transients(alice_mirror_presentation)
 	_clear_renderer_transients(player_renderer)
 	_clear_renderer_transients(boss_renderer)
 	_clear_renderer_transients(variant_boss_renderer)
