@@ -39,6 +39,17 @@ GRT entries still win for their runtime domains.
 - Seal: `boss_skill_card_cooldown_contract_smoke` must cover every boss with
   a "no-contact N frames -> cooldown decreased" leg and a reversal RED.
 
+## UI-005 — Card-shaped UI follows the reward-pick card spec
+
+- Every mugong/chosik card surface (upgrade modal, Taiji exchange, fallen
+  monk, tower reward pick) uses ONE canonical card spec: the reward-pick
+  card's design, size, frame, and large-icon-over-nameplate layout
+  (reference capture: `D:\tmp\fb14_ref\image6.png`).
+- New card UIs reuse the shared card builder/constants instead of inventing
+  a sibling layout; deviations need an explicit control-tower approval.
+- Icons on cards are large-format (about half the card width or more),
+  never small medallions floating in empty parchment.
+
 ## UI-004 — Verify through production entry points under LOD
 
 - Decoration and input seals must pass through the production drawer or
