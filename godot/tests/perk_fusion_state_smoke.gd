@@ -3,6 +3,7 @@ extends SceneTree
 const PerkFusionCatalog := preload("res://scripts/characters/perk_fusion_catalog.gd")
 const PerkFusionState := preload("res://scripts/characters/perk_fusion_state.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
 
 var _failures: Array[String] = []
 var _catalog := RuntimePerkCatalog.new()
@@ -11,6 +12,7 @@ var _fusion_catalog := PerkFusionCatalog.new()
 
 func _init() -> void:
 	_test_classification_and_candidates()
+	_test_acquisition_only_source_exclusion()
 	_test_record_creation_and_deep_copy()
 	_test_next_fusion_tokens_are_atomic_and_persistent()
 	_test_restore_self_heal_revision_and_reset()
@@ -87,6 +89,36 @@ func _test_classification_and_candidates() -> void:
 			typeof(classification.get("penalty_hookable", null)) == TYPE_BOOL,
 			"catalog entry %s should have a boolean penalty_hookable decision" % perk_id
 		)
+
+
+func _test_acquisition_only_source_exclusion() -> void:
+	var banana_data: Dictionary = _catalog.get_perk_data("banana_master")
+	_expect(bool(banana_data.get("exclude_from_perk_fusion", false)), "Banana Master should declare fusion-source exclusion")
+	var classification: Dictionary = _fusion_catalog.classify_perk("banana_master", _catalog, 1)
+	_expect(bool(classification.get("fusion_excluded", false)), "fusion catalog should preserve Banana Master exclusion")
+	_expect(not bool(classification.get("is_candidate_class", true)), "excluded Banana Master must not be a fusion candidate class")
+
+	var runtime_state := RuntimePerkState.new()
+	runtime_state.runtime_skill_levels = {
+		"banana_master": 1,
+		"item_luck": 3,
+	}
+	var candidates: Array = runtime_state.get_perk_fusion_candidate_ids(_catalog)
+	_expect(candidates.count("item_luck") == 1, "maxed item_luck control should remain a real fusion source")
+	_expect(candidates.count("banana_master") == 0, "owned Banana Master must expose zero fusion-source candidates")
+
+	var levels_before := runtime_state.runtime_skill_levels.duplicate(true)
+	var snapshot_before := runtime_state.get_perk_fusion_snapshot().duplicate(true)
+	var revision_before := runtime_state.get_perk_fusion_revision()
+	var rejected: Dictionary = runtime_state.commit_perk_fusion(
+		["banana_master", "item_luck"],
+		{},
+		_catalog
+	)
+	_expect(rejected.is_empty(), "direct Banana Master fusion commit must be rejected")
+	_expect(runtime_state.runtime_skill_levels == levels_before, "rejected Banana Master fusion must preserve source levels byte-for-byte")
+	_expect(runtime_state.get_perk_fusion_snapshot() == snapshot_before, "rejected Banana Master fusion must preserve the fusion snapshot")
+	_expect(runtime_state.get_perk_fusion_revision() == revision_before, "rejected Banana Master fusion must not advance revision")
 
 
 func _test_record_creation_and_deep_copy() -> void:

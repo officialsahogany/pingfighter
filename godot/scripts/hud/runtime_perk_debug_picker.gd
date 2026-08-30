@@ -20,6 +20,7 @@ const TAB_DEFINITIONS := [
 	{"id": "vision_mugong", "label": "비전초식", "kind": "vision_mugong"},
 	{"id": "mugong", "label": "무공", "kind": "mugong"},
 	{"id": "peerless_mugong", "label": "절세무공", "kind": "peerless_mugong"},
+	{"id": "instant", "label": "즉시효과", "kind": "instant"},
 ]
 const TOOLTIP_MAX_WIDTH := 380.0
 const TOOLTIP_MIN_WIDTH := 280.0
@@ -255,6 +256,8 @@ func _handle_tab_key(key_event: InputEventKey) -> bool:
 			_select_tab(4)
 		KEY_6, KEY_KP_6:
 			_select_tab(5)
+		KEY_7, KEY_KP_7:
+			_select_tab(6)
 		KEY_TAB:
 			var direction := -1 if key_event.shift_pressed else 1
 			_select_tab(posmod(selected_tab_index + direction, TAB_DEFINITIONS.size()))
@@ -279,6 +282,11 @@ func _get_entries_for_tab(all_entries: Array, tab_index: int) -> Array:
 
 func _entry_matches_tab(entry: Dictionary, definition: Dictionary) -> bool:
 	var kind: String = str(definition.get("kind", ""))
+	var is_instant: bool = bool(entry.get("is_instant", false))
+	if kind == "instant":
+		return is_instant
+	if is_instant:
+		return false
 	var is_peerless: bool = _is_peerless_mugong_entry(entry)
 	var is_chosik: bool = _is_chosik_entry(entry)
 	var is_vision_mugong: bool = _is_vision_mugong_entry(entry)

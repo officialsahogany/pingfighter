@@ -1157,8 +1157,8 @@ const CONVERTED_MYTHIC_PERKS := {
 
 # Exact-grant catalog for perks that must never enter any general offer surface.
 # Keep this dictionary out of get_all_perk_data(), converted mythic candidates,
-# debug pools, shops, field rewards, and fusion enumeration. The campfire banana
-# cooking transaction resolves banana_master only through get_perk_data().
+# shops, field rewards, and fusion enumeration. F4 lists it explicitly for
+# developer grants; campfire cooking resolves banana_master through get_perk_data().
 const ACQUISITION_ONLY_PERKS := {
 	"banana_master": {
 		"name": "바나나의달인",
@@ -1170,6 +1170,7 @@ const ACQUISITION_ONLY_PERKS := {
 		"rarity": "mythic",
 		"effective_level_exempt": true,
 		"acquisition_only": true,
+		"exclude_from_perk_fusion": true,
 		"acquisition_source": "tower_campfire_banana_cooking",
 	},
 }
@@ -1801,6 +1802,7 @@ func get_debug_perk_entries(_character_type: String = "") -> Array:
 	_append_debug_pool_entries(entries, SOLDIER_PERKS, "soldier")
 	_append_debug_pool_entries(entries, CONVERTED_PERKS, "converted")
 	_append_debug_pool_entries(entries, CONVERTED_MYTHIC_PERKS, "converted_mythic")
+	_append_debug_pool_entries(entries, ACQUISITION_ONLY_PERKS, "acquisition_only")
 	_append_debug_pool_entries(entries, INSTANT_PERKS, "instant")
 	var gold_choice: Dictionary = GOLD_CHOICE.duplicate(true)
 	gold_choice["id"] = "convert_to_gold"
@@ -2107,8 +2109,9 @@ func _debug_sort_key(entry: Dictionary) -> String:
 		"soldier": "3",
 		"converted": "4",
 		"converted_mythic": "5",
-		"instant": "6",
-		"training": "7",
+		"acquisition_only": "6",
+		"instant": "7",
+		"training": "8",
 	}
 	return "%s:%s" % [str(group_order.get(group, "9")), str(entry.get("id", ""))]
 
