@@ -11369,6 +11369,17 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   `offer.price_gold` unchanged into display, payload, and the gold transaction.
   Stage-entry prewarm is orchestrated by `tower_ascent_flow_map_progress.gd` and
   a missing approved member must retain the complete prior v1 presentation.
+- `scripts/tower_ascent/tower_reward_card_spec.gd` owns the shared canonical
+  Mugong / Chosik reward-card aspect, the at-most-three-column fitted grid, the
+  centered single-card geometry, and the Taiji Elder / Fallen Monk two-card row
+  constants. `tower_reward_pick_upgrade_layout.gd`,
+  `tower_taiji_elder_presentation_state.gd`, and
+  `tower_ascent_node_modal_state.gd` consume that geometry and keep their draw
+  and hit rectangles identical. `scripts/hud/runtime_perk_overlay_renderer.gd`
+  remains the shared paint owner: its reward-card base, medallion, nameplate,
+  rank, hover / press treatment, and icon renderer route are used by reward
+  pick, upgrade, Taiji Elder, and Fallen Monk surfaces. Other compact tower
+  service cards do not opt into this profile.
 - `scripts/tower_ascent/tower_ascent_feature_flags.gd`,
   `tower_ascent_map_generator.gd`, `tower_ascent_boss_registry.gd`,
   `tower_ascent_route_candidate_policy.gd`, `tower_ascent_enraged_policy.gd`,

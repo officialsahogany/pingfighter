@@ -1,5 +1,7 @@
 extends RefCounted
 
+const RewardCardSpec = preload("res://scripts/tower_ascent/tower_reward_card_spec.gd")
+
 const REFERENCE_SIZE := Vector2(1400.0, 1050.0)
 const REFERENCE_PANEL_RECT := Rect2(149.0, 79.0, 1123.0, 916.0)
 const REFERENCE_BACK_ARROW_RECT := Rect2(180.0, 108.0, 82.0, 82.0)
@@ -56,50 +58,31 @@ func build_layout(
 	var columns := 1
 	var rows := 1
 	if show_all_levels:
-		var gap: float = ALL_LEVEL_CARD_GAP * scale
-		var min_card_width: float = maxf(92.0, ALL_LEVEL_MIN_CARD_WIDTH * scale)
-		columns = clampi(
-			int(floor((card_band_rect.size.x + gap) / (min_card_width + gap))),
-			1,
-			card_count
-		)
+		columns = mini(RewardCardSpec.MAX_GRID_COLUMNS, card_count)
 		rows = ceili(float(card_count) / float(columns))
-		var card_width: float = (
-			card_band_rect.size.x - gap * float(max(0, columns - 1))
-		) / float(columns)
-		var row_gap: float = gap
-		var card_height: float = (
-			card_band_rect.size.y - row_gap * float(max(0, rows - 1))
-		) / float(rows)
-		for index in range(card_count):
-			var row: int = index / columns
-			var column: int = index % columns
-			var remaining: int = card_count - row * columns
-			var row_columns: int = mini(columns, remaining)
-			var row_width: float = card_width * float(row_columns) + gap * float(max(0, row_columns - 1))
-			var row_left: float = card_band_rect.get_center().x - row_width * 0.5
-			card_rects.append(Rect2(
-				Vector2(
-					row_left + float(column) * (card_width + gap),
-					card_band_rect.position.y + float(row) * (card_height + row_gap)
-				),
-				Vector2(card_width, card_height)
-			))
+		card_rects = RewardCardSpec.build_grid_rects(
+			card_band_rect,
+			card_count,
+			columns,
+			rows,
+			ALL_LEVEL_CARD_GAP * scale
+		)
 	else:
 		var visible_count: int = 2 if has_next_level and card_count > 1 else 1
 		columns = visible_count
-		var gap: float = COMPARE_CARD_GAP * scale if visible_count > 1 else 0.0
-		var card_width: float = minf(
-			COMPARE_CARD_WIDTH * scale,
-			(card_band_rect.size.x - gap * float(max(0, visible_count - 1))) / float(visible_count)
-		)
-		var total_width: float = card_width * float(visible_count) + gap * float(max(0, visible_count - 1))
-		var left: float = card_band_rect.get_center().x - total_width * 0.5
-		for index in range(visible_count):
-			card_rects.append(Rect2(
-				Vector2(left + float(index) * (card_width + gap), card_band_rect.position.y),
-				Vector2(card_width, card_band_rect.size.y)
+		if visible_count == 1:
+			card_rects.append(RewardCardSpec.build_centered_rect(
+				card_band_rect,
+				COMPARE_CARD_WIDTH * scale
 			))
+		else:
+			card_rects = RewardCardSpec.build_grid_rects(
+				card_band_rect,
+				visible_count,
+				visible_count,
+				1,
+				COMPARE_CARD_GAP * scale
+			)
 	var arrow_rect := Rect2()
 	if not show_all_levels and card_rects.size() == 2:
 		var left_rect: Rect2 = card_rects[0]
@@ -115,12 +98,17 @@ func build_layout(
 	return {
 		"layout_source": "procedural_reference",
 		"content_only_chrome": false,
+		"canonical_reward_card_spec": true,
 		"reference_scale": scale,
 		"reference_origin": origin,
 		"panel_rect": panel_rect,
 		"back_arrow_rect": _transform_rect(REFERENCE_BACK_ARROW_RECT, origin, scale),
 		"card_band_rect": card_band_rect,
 		"card_rects": card_rects,
+		"transition_card_rect": RewardCardSpec.build_centered_rect(
+			card_band_rect,
+			COMPARE_CARD_WIDTH * scale
+		),
 		"columns": columns,
 		"rows": rows,
 		"arrow_rect": arrow_rect,
@@ -146,37 +134,44 @@ func _build_approved_chrome_layout(
 	var card_rects: Array[Rect2] = []
 	var columns := 1
 	var rows := 1
+	var source_band: Rect2 = APPROVED_CHROME_LEFT_CARD_RECT.merge(
+		APPROVED_CHROME_RIGHT_CARD_RECT
+	)
 	if show_all_levels:
-		columns = mini(2, card_count)
+		columns = mini(RewardCardSpec.MAX_GRID_COLUMNS, card_count)
 		rows = ceili(float(card_count) / float(columns))
-		var source_interiors: Array[Rect2] = [
-			APPROVED_CHROME_LEFT_CARD_INTERIOR,
-			APPROVED_CHROME_RIGHT_CARD_INTERIOR,
-		]
-		var row_gap := 10.0
-		for index in range(card_count):
-			var column: int = index % columns
-			var row: int = index / columns
-			var interior: Rect2 = source_interiors[column]
-			var card_height: float = (
-				interior.size.y - row_gap * float(maxi(0, rows - 1))
-			) / float(rows)
-			var source_rect := Rect2(
-				interior.position + Vector2(0.0, float(row) * (card_height + row_gap)),
-				Vector2(interior.size.x, card_height)
-			)
+		for source_rect: Rect2 in RewardCardSpec.build_grid_rects(
+			source_band,
+			card_count,
+			columns,
+			rows,
+			ALL_LEVEL_CARD_GAP
+		):
 			card_rects.append(_transform_rect(source_rect, origin, scale))
 	else:
 		var visible_count := 2 if has_next_level and card_count > 1 else 1
 		columns = visible_count
-		var source_cards: Array[Rect2] = [
-			APPROVED_CHROME_LEFT_CARD_RECT,
-			APPROVED_CHROME_RIGHT_CARD_RECT,
-		]
-		for index in range(visible_count):
-			card_rects.append(_transform_rect(source_cards[index], origin, scale))
-	var source_band: Rect2 = APPROVED_CHROME_LEFT_CARD_RECT.merge(
-		APPROVED_CHROME_RIGHT_CARD_RECT
+		if visible_count == 1:
+			card_rects.append(_transform_rect(
+				RewardCardSpec.build_centered_rect(
+					source_band,
+					(source_band.size.x - APPROVED_CHROME_ARROW_RECT.size.x) * 0.5
+				),
+				origin,
+				scale
+			))
+		else:
+			for source_rect: Rect2 in RewardCardSpec.build_grid_rects(
+				source_band,
+				visible_count,
+				visible_count,
+				1,
+				APPROVED_CHROME_ARROW_RECT.size.x
+			):
+				card_rects.append(_transform_rect(source_rect, origin, scale))
+	var transition_source_rect := RewardCardSpec.build_centered_rect(
+		source_band,
+		(source_band.size.x - APPROVED_CHROME_ARROW_RECT.size.x) * 0.5
 	)
 	return {
 		"layout_source": "approved_imagegen_v1",
@@ -193,6 +188,10 @@ func _build_approved_chrome_layout(
 		),
 		"card_band_rect": _transform_rect(source_band, origin, scale),
 		"card_rects": card_rects,
+		"transition_card_rect": _transform_rect(transition_source_rect, origin, scale),
+		"cover_baked_card_band": true,
+		"draw_card_shells": true,
+		"canonical_reward_card_spec": true,
 		"columns": columns,
 		"rows": rows,
 		"arrow_rect": (

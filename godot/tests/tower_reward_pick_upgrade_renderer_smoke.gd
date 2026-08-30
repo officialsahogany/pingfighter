@@ -10,6 +10,12 @@ const TowerRewardPickLocalization := preload(
 const TowerRewardPickState := preload(
 	"res://scripts/tower_ascent/tower_reward_pick_state.gd"
 )
+const TowerRewardPickUpgradeLayout := preload(
+	"res://scripts/tower_ascent/tower_reward_pick_upgrade_layout.gd"
+)
+const TowerRewardCardSpec := preload(
+	"res://scripts/tower_ascent/tower_reward_card_spec.gd"
+)
 
 const REFERENCE_VIEW := Vector2(1400.0, 1050.0)
 
@@ -118,6 +124,14 @@ func _verify_upgrade_compare_layout_and_hit_rects() -> void:
 		_expect(current_rect.end.x < next_rect.position.x, "comparison cards must leave room for the gold arrow")
 		_expect(panel.encloses(current_rect) and panel.encloses(next_rect), "comparison cards must stay inside the frame")
 		_expect(
+			is_equal_approx(
+				current_rect.size.x / current_rect.size.y,
+				TowerRewardCardSpec.CANONICAL_ASPECT
+			)
+			and current_rect.size.is_equal_approx(next_rect.size),
+			"collapsed comparison must use two equal canonical reward-card shells"
+		)
+		_expect(
 			renderer.get_tower_reward_upgrade_card_index_at(
 				current_rect.position + Vector2.ONE,
 				REFERENCE_VIEW,
@@ -155,6 +169,57 @@ func _verify_upgrade_compare_layout_and_hit_rects() -> void:
 
 func _verify_all_level_and_max_rank_layouts() -> void:
 	var renderer := RuntimePerkOverlayRenderer.new()
+	var three_cards: Array[Dictionary] = []
+	for level in range(1, 4):
+		three_cards.append(_level_card(level, "level"))
+	var three_modal := {
+		"cards": three_cards,
+		"show_all_levels": true,
+		"can_upgrade": true,
+		"max_level": 3,
+	}
+	var three_layout: Dictionary = renderer.build_tower_reward_upgrade_layout(
+		REFERENCE_VIEW,
+		three_modal
+	)
+	var three_rects: Array = three_layout.get("card_rects", []) as Array
+	_expect(
+		three_rects.size() == 3
+		and int(three_layout.get("columns", 0)) == 3
+		and int(three_layout.get("rows", 0)) == 1,
+		"three-rank all-level mode must paint one canonical left-to-right row"
+	)
+	if three_rects.size() == 3:
+		var first: Rect2 = three_rects[0]
+		var second: Rect2 = three_rects[1]
+		var third: Rect2 = three_rects[2]
+		_expect(
+			first.position.x < second.position.x
+			and second.position.x < third.position.x
+			and is_equal_approx(first.position.y, second.position.y)
+			and is_equal_approx(second.position.y, third.position.y),
+			"rank one, two, and three cards must read left-to-right without wrapping"
+		)
+		for rect_value: Variant in three_rects:
+			var rect := rect_value as Rect2
+			_expect(
+				is_equal_approx(
+					rect.size.x / rect.size.y,
+					TowerRewardCardSpec.CANONICAL_ASPECT
+				),
+				"all-level shells must preserve the canonical reward-card aspect"
+			)
+	_expect(
+		bool(three_layout.get("canonical_reward_card_spec", false)),
+		"show-all mode must publish the canonical reward-card geometry contract"
+	)
+	if str(three_layout.get("layout_source", "")) == "approved_imagegen_v1":
+		_expect(
+			bool(three_layout.get("cover_baked_card_band", false))
+			and bool(three_layout.get("draw_card_shells", false)),
+			"show-all mode must replace the baked comparison pair with canonical live card shells"
+		)
+
 	var all_cards: Array[Dictionary] = []
 	for level in range(1, 6):
 		all_cards.append(_level_card(level, "level"))
@@ -171,7 +236,12 @@ func _verify_all_level_and_max_rank_layouts() -> void:
 	var all_rects: Array = all_layout.get("card_rects", []) as Array
 	var card_band: Rect2 = all_layout.get("card_band_rect", Rect2())
 	var checkbox: Rect2 = all_layout.get("checkbox_rect", Rect2())
-	_expect(all_rects.size() == 5, "all-level mode must enumerate the catalog maximum instead of hardcoding three")
+	_expect(
+		all_rects.size() == 5
+		and int(all_layout.get("columns", 0)) == 3
+		and int(all_layout.get("rows", 0)) == 2,
+		"five-rank all-level mode must enumerate the catalog maximum in a three-column wrapped grid"
+	)
 	for index in range(all_rects.size()):
 		var rect: Rect2 = all_rects[index]
 		_expect(card_band.encloses(rect), "all-level card %d must stay inside the computed card band" % index)
@@ -189,14 +259,30 @@ func _verify_all_level_and_max_rank_layouts() -> void:
 		REFERENCE_VIEW,
 		max_modal
 	)
+	var max_rects: Array = max_layout.get("card_rects", []) as Array
 	_expect(
-		(max_layout.get("card_rects", []) as Array).size() == 1,
+		max_rects.size() == 1,
 		"maximum rank must show one read-only current card"
 	)
 	_expect(
 		not (max_layout.get("arrow_rect", Rect2()) as Rect2).has_area(),
 		"maximum rank must omit the comparison arrow and phantom next card"
 	)
+	if max_rects.size() == 1:
+		var max_rect := max_rects[0] as Rect2
+		var max_band: Rect2 = max_layout.get("card_band_rect", Rect2())
+		var transition_rect: Rect2 = max_layout.get("transition_card_rect", Rect2())
+		_expect(
+			is_equal_approx(max_rect.get_center().x, max_band.get_center().x)
+			and max_rect.is_equal_approx(transition_rect),
+			"maximum-rank current card must replace the empty pair with the centered canonical card"
+		)
+	if str(max_layout.get("layout_source", "")) == "approved_imagegen_v1":
+		_expect(
+			bool(max_layout.get("cover_baked_card_band", false))
+			and bool(max_layout.get("draw_card_shells", false)),
+			"maximum-rank mode must cover both baked slots and paint one live shell"
+		)
 
 
 func _verify_wrapped_replacement_layout_and_hit_rects() -> void:
@@ -424,6 +510,10 @@ func _verify_delta_rows_and_card_row_budget() -> void:
 		)
 		var content_rect: Rect2 = content.get("content_rect", Rect2())
 		_expect(bool(content.get("fits", false)), "five-card all-level text must fit its computed row budget")
+		_expect(
+			bool(content.get("fits_horizontal", false)),
+			"comparison values and green deltas must fit inside the canonical card width"
+		)
 		_expect(float(content.get("last_baseline_y", INF)) <= content_rect.end.y, "last comparison baseline must stay inside the card")
 
 

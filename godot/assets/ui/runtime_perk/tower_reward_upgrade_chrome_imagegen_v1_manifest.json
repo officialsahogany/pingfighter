@@ -17,13 +17,14 @@
   },
   "approved_path_draw_policy": {
     "bitmap_chrome": "single_source",
-    "live_layers": ["icon", "copy", "checkmark", "hover", "press"],
-    "procedural_shells": "resource_load_fallback_only"
+    "live_layers": ["card_shell", "icon", "copy", "upgrade_arrow", "checkmark", "hover", "press"],
+    "procedural_shells": "canonical_live_all_modes",
+    "baked_card_band": "covered_all_modes"
   },
   "runtime_contract": {
     "prewarm_owner": "res://scripts/hud/runtime_perk_overlay_renderer.gd::prewarm_traditional_choice_assets",
     "draw_owner": "res://scripts/hud/runtime_perk_overlay_renderer.gd::draw_tower_reward_upgrade_modal",
-    "blend": "opaque_bitmap_base_with_live_alpha_content_and_interaction_overlays",
+    "blend": "opaque_bitmap_base_with_covered_card_band_and_live_canonical_cards",
     "fallback_owner": "res://scripts/hud/runtime_perk_overlay_renderer.gd",
     "fallback_source": "RuntimePerkTraditionalChrome_and_procedural_modal_shells"
   },

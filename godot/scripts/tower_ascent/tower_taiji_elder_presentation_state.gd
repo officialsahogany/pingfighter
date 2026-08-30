@@ -3,6 +3,9 @@ extends RefCounted
 const TowerRpgDialogueState := preload(
 	"res://scripts/tower_ascent/tower_rpg_dialogue_state.gd"
 )
+const TowerRewardCardSpec := preload(
+	"res://scripts/tower_ascent/tower_reward_card_spec.gd"
+)
 
 const PHASE_CLOSED := "closed"
 const PHASE_DIALOGUE := "dialogue"
@@ -10,8 +13,8 @@ const PHASE_DECISION := "decision"
 const PHASE_RESULT := "result"
 
 const BASE_VIEW_SIZE := Vector2(760.0, 750.0)
-const SOURCE_CARD_RECT := Rect2(72.0, 212.0, 282.0, 300.0)
-const TARGET_CARD_RECT := Rect2(406.0, 212.0, 282.0, 300.0)
+# Feedback 14 G5: Taiji exchange cards use the same tall reward-card profile as
+# the Fallen Monk offer row through TowerRewardCardSpec's shared owner.
 const DIALOGUE_RECT := Rect2(86.0, 510.0, 588.0, 116.0)
 const QUESTION_RECT := Rect2(126.0, 526.0, 508.0, 48.0)
 const ACCEPT_RECT := Rect2(154.0, 590.0, 204.0, 48.0)
@@ -252,6 +255,17 @@ func build_visual_model(actions: Array, view_size: Vector2 = BASE_VIEW_SIZE) -> 
 	if is_dialogue_phase() and _dialogue_index < _dialogue_lines.size():
 		current_dialogue = _dialogue_lines[_dialogue_index]
 	var rpg_dialogue_model: Dictionary = _rpg_dialogue.build_visual_model(view_size)
+	var reward_card_rects := TowerRewardCardSpec.build_node_row_rects(view_size, 2)
+	var source_card_rect := (
+		reward_card_rects[0] as Rect2
+		if reward_card_rects.size() >= 1
+		else Rect2()
+	)
+	var target_card_rect := (
+		reward_card_rects[1] as Rect2
+		if reward_card_rects.size() >= 2
+		else Rect2()
+	)
 	var result := _offer_snapshot.duplicate(true)
 	result.merge({
 		"enabled": true,
@@ -270,8 +284,9 @@ func build_visual_model(actions: Array, view_size: Vector2 = BASE_VIEW_SIZE) -> 
 		"selection": _selection,
 		"pressed_decision": _pressed_decision,
 		"dialogue_pointer_armed": _dialogue_pointer_armed,
-		"source_card_rect": _scale_rect(SOURCE_CARD_RECT, view_size),
-		"target_card_rect": _scale_rect(TARGET_CARD_RECT, view_size),
+		"canonical_reward_card_spec": true,
+		"source_card_rect": source_card_rect,
+		"target_card_rect": target_card_rect,
 		"dialogue_rect": rpg_dialogue_model.get(
 			"dialogue_box_rect",
 			_scale_rect(DIALOGUE_RECT, view_size)

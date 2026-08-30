@@ -11,6 +11,9 @@ const RuntimePerkCatalog := preload(
 const RuntimePerkOverlayRenderer := preload(
 	"res://scripts/hud/runtime_perk_overlay_renderer.gd"
 )
+const RuntimePerkIconRenderer := preload(
+	"res://scripts/hud/runtime_perk_icon_renderer.gd"
+)
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
 const TowerRewardPickState := preload(
 	"res://scripts/tower_ascent/tower_reward_pick_state.gd"
@@ -223,13 +226,20 @@ var flow: FixtureFlowOwner = null
 var runtime_state: Object = null
 var catalog: Object = null
 var renderer_proxy: NoImportRendererProxy = null
+var real_icon_renderer: Object = null
+var real_icon_prewarm_ids: Array[String] = []
 var reward_state: Object = null
 var loot_state: Object = null
 var input_controller := BattleSceneInputController.new()
 var production_input_event_count := 0
 
 
-func build(parent: Node, requested_view_size: Vector2 = DEFAULT_VIEW_SIZE) -> bool:
+func build(
+	parent: Node,
+	requested_view_size: Vector2 = DEFAULT_VIEW_SIZE,
+	use_real_icons: bool = false,
+	focused_icon_ids: Array[String] = []
+) -> bool:
 	view_size = requested_view_size
 	owner = FixtureOwner.new()
 	owner.view_size = view_size
@@ -243,6 +253,18 @@ func build(parent: Node, requested_view_size: Vector2 = DEFAULT_VIEW_SIZE) -> bo
 	runtime_state.item_perk_level_bonus = 1
 	catalog = RuntimePerkCatalog.new()
 	renderer_proxy = NoImportRendererProxy.new()
+	if use_real_icons:
+		real_icon_renderer = RuntimePerkIconRenderer.new()
+		real_icon_prewarm_ids.clear()
+		for icon_id in focused_icon_ids:
+			var normalized_id := icon_id.strip_edges()
+			if normalized_id.is_empty() or normalized_id in real_icon_prewarm_ids:
+				continue
+			# has_icon() resolves and caches only the requested production texture.
+			# This gives visual QA a focused prewarm without loading the full catalog.
+			if not bool(real_icon_renderer.call("has_icon", normalized_id)):
+				return false
+			real_icon_prewarm_ids.append(normalized_id)
 	var offer_builder := FixtureOfferBuilder.new()
 	var offer_choice: Dictionary = catalog.get_perk_data("common_bulk_up")
 	offer_choice["reward_pick_kind"] = "mugong"
@@ -266,6 +288,12 @@ func build(parent: Node, requested_view_size: Vector2 = DEFAULT_VIEW_SIZE) -> bo
 	if not reward_state.start(owner, registry, Callable()):
 		return false
 	reward_state.update(1.0)
+	# The production state owns the full boot prewarm when a renderer is present.
+	# Install this already-focused QA renderer only after start so the optional
+	# mode cannot accidentally expand its four-ID visual sample to the catalog.
+	if real_icon_renderer != null:
+		registry.instances["runtime_perk_icon_renderer"] = real_icon_renderer
+		reward_state.set("_icon_renderer", real_icon_renderer)
 	loot_state = VictoryLootPhaseState.new()
 	loot_state.active = true
 	loot_state.set("_reward_pick_state", reward_state)
@@ -392,6 +420,12 @@ func get_production_route_status() -> Dictionary:
 			"visible_piece_roles",
 			[]
 		),
+		"real_icon_renderer": real_icon_renderer != null,
+		"reward_state_real_icon_renderer": (
+			reward_state != null
+			and reward_state.get("_icon_renderer") == real_icon_renderer
+		),
+		"real_icon_prewarm_ids": real_icon_prewarm_ids.duplicate(),
 	}
 
 

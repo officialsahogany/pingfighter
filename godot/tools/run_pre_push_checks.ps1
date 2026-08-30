@@ -146,6 +146,7 @@ $focusedSmoke = @(
     "res://tests/feedback13_v5_poungui_modular_skill_fx_smoke.gd",
     "res://tests/feedback14_h1_poungui_legacy_fx_cleanup_smoke.gd",
     "res://tests/feedback13_v6_yangui_wave_sheet_boundary_smoke.gd",
+    "res://tests/feedback14_upgrade_card_ui_smoke.gd",
     "res://tests/tower_reward_pick_unique_upgrade_gate_smoke.gd",
     "res://tests/tower_reward_pick_upgrade_rework_smoke.gd",
     "res://tests/tower_victory_margin_muhon_reward_smoke.gd",

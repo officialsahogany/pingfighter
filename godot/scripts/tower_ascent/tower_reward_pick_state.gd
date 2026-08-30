@@ -91,6 +91,9 @@ var _upgrade_success_elapsed := 0.0
 var _upgrade_success_serial := 0
 var _upgrade_success_target_rect := Rect2()
 var _upgrade_success_target_level := 0
+var _upgrade_success_source_level := 0
+var _upgrade_success_before_card: Dictionary = {}
+var _upgrade_success_after_card: Dictionary = {}
 var _replacement_slot_index := -1
 var _replacement_choice: Dictionary = {}
 var _replacement_candidates: Array[Dictionary] = []
@@ -624,12 +627,17 @@ func _build_upgrade_modal_model(view_size: Vector2 = VIEW_SIZE) -> Dictionary:
 	var slot_accepted := bool(slot_status.get("accepted", false))
 	var cost := _get_current_upgrade_cost()
 	var affordable := int(_get_balances().get("muhon", 0)) >= cost
+	var show_all_levels := (
+		_upgrade_show_all_levels
+		and upgrade_read_only_reason.is_empty()
+		and has_next_level
+	)
 	var cards := _build_upgrade_cards(
 		perk_data,
 		current_level,
 		max_level if upgrade_read_only_reason.is_empty() else current_level,
 		effective_bonus,
-		_upgrade_show_all_levels and upgrade_read_only_reason.is_empty()
+		show_all_levels
 	)
 	var chrome_status: Dictionary = {}
 	if (
@@ -657,7 +665,7 @@ func _build_upgrade_modal_model(view_size: Vector2 = VIEW_SIZE) -> Dictionary:
 		"confirm_enabled": has_next_level and slot_accepted and affordable,
 		"upgrade_read_only_reason": upgrade_read_only_reason,
 		"upgrade_read_only_reason_text": upgrade_read_only_reason_text,
-		"show_all_levels": _upgrade_show_all_levels and upgrade_read_only_reason.is_empty(),
+		"show_all_levels": show_all_levels,
 		"hover_action": _upgrade_hover_action,
 		"pressed_action": _upgrade_pressed_action,
 		"static_hud_lod": BattleRenderQuality.is_fps_cap_lod_active(),
@@ -703,29 +711,35 @@ func _build_upgrade_cards(
 	var result: Array[Dictionary] = []
 	if show_all_levels:
 		for level in range(1, max_level + 1):
-			result.append(_build_upgrade_card(
+			var level_card := _build_upgrade_card(
 				perk_data,
 				level,
 				effective_bonus,
 				"level",
 				level > current_level
-			))
+			)
+			level_card["is_current_level"] = level == current_level
+			result.append(level_card)
 		return result
-	result.append(_build_upgrade_card(
+	var current_card := _build_upgrade_card(
 		perk_data,
 		current_level,
 		effective_bonus,
 		"current",
 		false
-	))
+	)
+	current_card["is_current_level"] = true
+	result.append(current_card)
 	if current_level < max_level:
-		result.append(_build_upgrade_card(
+		var next_card := _build_upgrade_card(
 			perk_data,
 			current_level + 1,
 			effective_bonus,
 			"next",
 			true
-		))
+		)
+		next_card["is_current_level"] = false
+		result.append(next_card)
 	return result
 
 
@@ -800,6 +814,17 @@ func _try_purchase_upgrade(view_size: Vector2 = VIEW_SIZE) -> void:
 		return
 	choice["id"] = _upgrade_perk_id
 	var target_level := int(model.get("target_level", 0))
+	var source_level := int(model.get("base_level", maxi(1, target_level - 1)))
+	var before_card := _find_upgrade_card_for_level(cards, source_level)
+	var after_card := _find_upgrade_card_for_level(cards, target_level)
+	if before_card.is_empty() or after_card.is_empty():
+		return
+	before_card["role"] = "current"
+	before_card["cool_tone"] = false
+	before_card["is_current_level"] = true
+	after_card["role"] = "current"
+	after_card["cool_tone"] = false
+	after_card["is_current_level"] = true
 	var success_target_rect := _resolve_upgrade_success_target_rect(model)
 	var cost := int(model.get("cost", _get_current_upgrade_cost()))
 	var result: Dictionary = _flow_owner.call(
@@ -820,29 +845,61 @@ func _try_purchase_upgrade(view_size: Vector2 = VIEW_SIZE) -> void:
 	_refresh_perk_slot_status_if_needed()
 	_reward_session_id += 1
 	_status_text = TowerRewardPickLocalization.text("upgrade_confirm")
-	_start_upgrade_success_presentation(success_target_rect, target_level)
+	_start_upgrade_success_presentation(
+		success_target_rect,
+		source_level,
+		target_level,
+		before_card,
+		after_card
+	)
+
+
+func _find_upgrade_card_for_level(cards: Array, base_level: int) -> Dictionary:
+	for card_value: Variant in cards:
+		if not (card_value is Dictionary):
+			continue
+		var card := card_value as Dictionary
+		if int(card.get("base_level", 0)) == base_level:
+			return card.duplicate(true)
+	return {}
 
 
 func _resolve_upgrade_success_target_rect(model: Dictionary) -> Rect2:
 	var layout_value: Variant = model.get("layout", {})
 	var layout: Dictionary = layout_value if layout_value is Dictionary else {}
+	var transition_value: Variant = layout.get("transition_card_rect", Rect2())
+	if transition_value is Rect2 and (transition_value as Rect2).has_area():
+		return transition_value as Rect2
 	var rects_value: Variant = layout.get("card_rects", [])
 	var rects: Array = rects_value if rects_value is Array else []
 	if rects.is_empty():
 		return Rect2()
-	var target_index := 1 if rects.size() > 1 else 0
-	var rect_value: Variant = rects[target_index]
+	var rect_value: Variant = rects[0]
 	return rect_value as Rect2 if rect_value is Rect2 else Rect2()
 
 
-func _start_upgrade_success_presentation(target_rect: Rect2, target_level: int) -> void:
-	if not target_rect.has_area() or _upgrade_success_active:
+func _start_upgrade_success_presentation(
+	target_rect: Rect2,
+	source_level: int,
+	target_level: int,
+	before_card: Dictionary,
+	after_card: Dictionary
+) -> void:
+	if (
+		not target_rect.has_area()
+		or _upgrade_success_active
+		or before_card.is_empty()
+		or after_card.is_empty()
+	):
 		return
 	_upgrade_success_active = true
 	_upgrade_success_elapsed = 0.0
 	_upgrade_success_serial += 1
 	_upgrade_success_target_rect = target_rect
 	_upgrade_success_target_level = target_level
+	_upgrade_success_source_level = source_level
+	_upgrade_success_before_card = before_card.duplicate(true)
+	_upgrade_success_after_card = after_card.duplicate(true)
 	_upgrade_hover_action = ""
 	_upgrade_pressed_action = ""
 
@@ -863,6 +920,9 @@ func _finish_upgrade_success_presentation() -> void:
 	_upgrade_success_elapsed = 0.0
 	_upgrade_success_target_rect = Rect2()
 	_upgrade_success_target_level = 0
+	_upgrade_success_source_level = 0
+	_upgrade_success_before_card.clear()
+	_upgrade_success_after_card.clear()
 	_upgrade_pressed_action = ""
 	if (
 		_card_renderer != null
@@ -877,7 +937,12 @@ func _reset_upgrade_success_presentation() -> void:
 
 
 func _build_upgrade_success_model() -> Dictionary:
-	if not _upgrade_success_active or not _upgrade_success_target_rect.has_area():
+	if (
+		not _upgrade_success_active
+		or not _upgrade_success_target_rect.has_area()
+		or _upgrade_success_before_card.is_empty()
+		or _upgrade_success_after_card.is_empty()
+	):
 		return {}
 	var flame_status: Dictionary = {}
 	if (
@@ -894,6 +959,7 @@ func _build_upgrade_success_model() -> Dictionary:
 		cut = "burst"
 	elif _upgrade_success_elapsed >= UPGRADE_SUCCESS_IGNITION_END_SEC:
 		cut = "wreath"
+	var reveal_upgraded := _upgrade_success_elapsed >= UPGRADE_SUCCESS_WREATH_END_SEC
 	return {
 		"active": true,
 		"elapsed": _upgrade_success_elapsed,
@@ -902,7 +968,15 @@ func _build_upgrade_success_model() -> Dictionary:
 		"cut": cut,
 		"serial": _upgrade_success_serial,
 		"target_rect": _upgrade_success_target_rect,
+		"source_level": _upgrade_success_source_level,
 		"target_level": _upgrade_success_target_level,
+		"cards_hidden": true,
+		"display_stage": "upgraded" if reveal_upgraded else "current",
+		"display_card": (
+			_upgrade_success_after_card.duplicate(true)
+			if reveal_upgraded
+			else _upgrade_success_before_card.duplicate(true)
+		),
 		"static_hud_lod": BattleRenderQuality.is_fps_cap_lod_active(),
 		"high_refresh_lod": BattleRenderQuality.is_high_refresh_lod_active(),
 		"approved_flame_texture_promoted": bool(

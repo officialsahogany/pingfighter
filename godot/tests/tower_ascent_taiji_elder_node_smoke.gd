@@ -13,6 +13,9 @@ const RuntimePerkState := preload(
 const TowerAscentFeatureFlags := preload(
 	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
 )
+const TowerRewardCardSpec := preload(
+	"res://scripts/tower_ascent/tower_reward_card_spec.gd"
+)
 const TowerAscentFlowOwner := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_owner.gd"
 )
@@ -197,8 +200,41 @@ func _verify_actual_arrival_pair_rng_copy_and_restore() -> void:
 	var decision := _presentation(restored)
 	_expect(str(decision.get("phase", "")) == "decision", "sixth dialogue must reveal the exchange decision")
 	_expect(str(decision.get("question", "")) == EXPECTED_QUESTION, "decision must preserve the exact Korean question")
-	var actions: Array = restored.get_node_modal_view_model().get("actions", [])
+	_expect(
+		bool(decision.get("canonical_reward_card_spec", false)),
+		"Taiji exchange cards must opt into the canonical reward-card renderer"
+	)
+	var source_card_rect: Rect2 = decision.get("source_card_rect", Rect2())
+	var target_card_rect: Rect2 = decision.get("target_card_rect", Rect2())
+	var card_aspect := source_card_rect.size.x / maxf(1.0, source_card_rect.size.y)
+	_expect(
+		is_equal_approx(card_aspect, TowerRewardCardSpec.CANONICAL_ASPECT),
+		"Taiji exchange cards must use the exact canonical reward-card aspect"
+	)
+	_expect(
+		source_card_rect.size.is_equal_approx(TowerRewardCardSpec.NODE_CARD_SIZE),
+		"Taiji exchange cards must use the shared canonical node-card size"
+	)
+	_expect(
+		source_card_rect.size.is_equal_approx(target_card_rect.size)
+		and is_equal_approx(source_card_rect.position.y, target_card_rect.position.y),
+		"Taiji source and target cards must form one size-matched horizontal row"
+	)
+	_expect(
+		is_equal_approx((source_card_rect.position.x + target_card_rect.end.x) * 0.5, 380.0)
+		and is_equal_approx(target_card_rect.position.x - source_card_rect.end.x, 52.0),
+		"Taiji source and target cards must be centered around the existing exchange gap"
+	)
+	var modal_model: Dictionary = restored.get_node_modal_view_model()
+	var actions: Array = modal_model.get("actions", [])
 	_expect(_action_ids(actions) == [ACTION_ACCEPT, ACTION_DECLINE], "decision actions must be accept then decline")
+	var action_rects: Array = modal_model.get("action_rects", [])
+	_expect(
+		action_rects.size() == 2
+		and (action_rects[0] as Rect2).is_equal_approx(decision.get("accept_rect", Rect2()))
+		and (action_rects[1] as Rect2).is_equal_approx(decision.get("decline_rect", Rect2())),
+		"Taiji card resizing must preserve accept and decline hit-rect identity"
+	)
 	if actions.size() == 2:
 		_expect(str(actions[0].get("label", "")) == EXPECTED_YES and str(actions[1].get("label", "")) == EXPECTED_NO, "decision actions must display exact 네 and 아니오 labels")
 	else:

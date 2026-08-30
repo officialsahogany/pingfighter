@@ -48,6 +48,9 @@ const WeatherEventRenderer := preload(
 const TowerShopNodeModalState := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_state.gd"
 )
+const TowerRewardCardSpec := preload(
+	"res://scripts/tower_ascent/tower_reward_card_spec.gd"
+)
 const TowerRpgDialogueRenderer := preload(
 	"res://scripts/tower_ascent/tower_rpg_dialogue_renderer.gd"
 )
@@ -4222,14 +4225,18 @@ func _draw_node_modal(
 			and card_renderer.has_method("draw_tower_node_card")
 		)
 		if draws_card:
-			if has_pointer_visuals:
-				var visual_state: Dictionary = (
-					interaction_visuals[index] as Dictionary
-					if index < interaction_visuals.size()
-					and interaction_visuals[index] is Dictionary
-					else {}
+			var uses_canonical_reward_card_spec := bool(
+				model.get("canonical_reward_card_spec", false)
+			)
+			if has_pointer_visuals or uses_canonical_reward_card_spec:
+				var visual_state := build_tower_node_card_visual_state(
+					str(model.get("node_kind", "")),
+					uses_canonical_reward_card_spec,
+					interaction_visuals,
+					index,
+					has_pointer_visuals,
+					node_accent
 				)
-				visual_state["node_accent"] = node_accent
 				card_renderer.call(
 					"draw_tower_node_card",
 					canvas,
@@ -4292,6 +4299,33 @@ func _draw_node_modal(
 			<= TOWER_SHOP_FRAME_DRAW_OP_CEILING
 		)
 		_draw_shop_item_tooltip(canvas, model, render_context)
+
+
+static func build_tower_node_card_visual_state(
+	node_kind: String,
+	canonical_reward_card_spec: bool,
+	interaction_visuals: Array,
+	action_index: int,
+	has_pointer_visuals: bool,
+	node_accent: Color
+) -> Dictionary:
+	var result: Dictionary = {}
+	if (
+		has_pointer_visuals
+		and action_index >= 0
+		and action_index < interaction_visuals.size()
+		and interaction_visuals[action_index] is Dictionary
+	):
+		result = (interaction_visuals[action_index] as Dictionary).duplicate(true)
+	if has_pointer_visuals:
+		result["node_accent"] = node_accent
+	if canonical_reward_card_spec and node_kind in ["fallen_monk", "taiji_elder"]:
+		result["canonical_reward_card_spec"] = true
+		result["reward_card_spec"] = {
+			"canonical_base_size": TowerRewardCardSpec.CANONICAL_BASE_SIZE,
+			"node_card_size": TowerRewardCardSpec.NODE_CARD_SIZE,
+		}
+	return result
 
 
 func get_tower_shop_draw_debug_state_for_tests() -> Dictionary:
@@ -4772,6 +4806,14 @@ func _draw_taiji_elder_offer_card(
 	}
 	var card_renderer: Object = render_context.get("card_renderer", null)
 	if card_renderer != null and card_renderer.has_method("draw_tower_node_card"):
+		var visual_state := build_tower_node_card_visual_state(
+			"taiji_elder",
+			true,
+			[],
+			paper_variant,
+			false,
+			Color("d8c77f")
+		)
 		card_renderer.call(
 			"draw_tower_node_card",
 			canvas,
@@ -4780,7 +4822,8 @@ func _draw_taiji_elder_offer_card(
 			false,
 			render_context.get("icon_renderer", null),
 			paper_variant,
-			render_context.get("active_item_hud_visuals", null)
+			render_context.get("active_item_hud_visuals", null),
+			visual_state
 		)
 		return
 	canvas.draw_rect(rect, Color("ead9b5") if mythic else Color("d8c79c"), true)

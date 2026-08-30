@@ -69,6 +69,13 @@ func _test_three_cut_production_seal(fixture: Object) -> void:
 		fixture.open_upgrade_via_production_input(),
 		"production BattleSceneInputController must open the upgrade modal"
 	)
+	var before_modal: Dictionary = fixture.get_modal()
+	var before_layout: Dictionary = before_modal.get("layout", {}) as Dictionary
+	var expected_transition_rect: Rect2 = before_layout.get(
+		"transition_card_rect",
+		Rect2()
+	)
+	var comparison_rects: Array = before_layout.get("card_rects", []) as Array
 	var confirm_center: Vector2 = fixture.get_action_center("confirm")
 	var reverse := OS.get_environment("FEEDBACK13_V4_REVERSE") == "1"
 	var release_target := Vector2(-40.0, -40.0) if reverse else confirm_center
@@ -84,9 +91,34 @@ func _test_three_cut_production_seal(fixture: Object) -> void:
 	)
 	_expect(
 		str(success.get("cut", "")) == "ignition"
-		and (success.get("target_rect", Rect2()) as Rect2).has_area(),
-		"cut one must ignite around the upgraded production card"
+		and (success.get("target_rect", Rect2()) as Rect2).has_area()
+		and (success.get("target_rect", Rect2()) as Rect2).is_equal_approx(
+			expected_transition_rect
+		)
+		and bool(success.get("cards_hidden", false))
+		and str(success.get("display_stage", "")) == "current",
+		"cut one must hide the comparison row and ignite around the centered current card"
 	)
+	var ignition_card: Dictionary = success.get("display_card", {}) as Dictionary
+	_expect(
+		int(success.get("source_level", 0)) == 2
+		and int(success.get("target_level", 0)) == 3
+		and int(ignition_card.get("base_level", 0)) == 2
+		and int(ignition_card.get("display_level", 0)) == 3
+		and str(ignition_card.get("role", "")) == "current"
+		and bool(ignition_card.get("is_current_level", false)),
+		"ignition must snapshot the pre-commit rank and preserve its effective-level values"
+	)
+	if comparison_rects.size() == 2:
+		_expect(
+			not expected_transition_rect.is_equal_approx(comparison_rects[0] as Rect2)
+			and not expected_transition_rect.is_equal_approx(comparison_rects[1] as Rect2)
+			and is_equal_approx(
+				expected_transition_rect.get_center().x,
+				(before_layout.get("card_band_rect", Rect2()) as Rect2).get_center().x
+			),
+			"success presentation must use its centered transition rect instead of either comparison slot"
+		)
 	_expect(
 		bool(success.get("approved_flame_texture_promoted", false))
 		and str(success.get("texture_piece_source", ""))
@@ -101,9 +133,15 @@ func _test_three_cut_production_seal(fixture: Object) -> void:
 		"ignition rendering must not mutate the production upgrade judgment"
 	)
 	fixture.reward_state.update(0.51)
+	var wreath_success := _success_model(fixture)
 	_expect(
-		str(_success_model(fixture).get("cut", "")) == "wreath",
-		"cut two must become the sustained flame wreath"
+		str(wreath_success.get("cut", "")) == "wreath"
+		and str(wreath_success.get("display_stage", "")) == "current"
+		and int((wreath_success.get("display_card", {}) as Dictionary).get(
+			"base_level",
+			0
+		)) == 2,
+		"cut two must sustain the wreath around the same centered current-card snapshot"
 	)
 	Engine.max_fps = 144
 	judgment_before = _judgment_snapshot(fixture)
@@ -113,9 +151,20 @@ func _test_three_cut_production_seal(fixture: Object) -> void:
 		"wreath rendering must not mutate the production upgrade judgment"
 	)
 	fixture.reward_state.update(0.94)
+	var burst_success := _success_model(fixture)
 	_expect(
-		str(_success_model(fixture).get("cut", "")) == "burst",
-		"cut three must become the upgrade burst"
+		str(burst_success.get("cut", "")) == "burst"
+		and str(burst_success.get("display_stage", "")) == "upgraded"
+		and bool(burst_success.get("cards_hidden", false))
+		and int((burst_success.get("display_card", {}) as Dictionary).get(
+			"base_level",
+			0
+		)) == 3
+		and int((burst_success.get("display_card", {}) as Dictionary).get(
+			"display_level",
+			0
+		)) == 4,
+		"cut three must replace the centered current snapshot with the upgraded card by the end"
 	)
 	fixture.owner.queue_redraw()
 	await process_frame
@@ -233,6 +282,7 @@ func _draw_and_expect_lod(
 
 func _judgment_snapshot(fixture: Object) -> Dictionary:
 	var success := _success_model(fixture)
+	var display_card: Dictionary = success.get("display_card", {}) as Dictionary
 	return {
 		"upgrade_calls": fixture.flow.upgrade_calls,
 		"balances": fixture.flow.balances.duplicate(true),
@@ -240,6 +290,10 @@ func _judgment_snapshot(fixture: Object) -> Dictionary:
 		"success_serial": int(success.get("serial", -1)),
 		"success_elapsed": float(success.get("elapsed", -1.0)),
 		"success_target_level": int(success.get("target_level", -1)),
+		"success_target_rect": success.get("target_rect", Rect2()),
+		"success_cards_hidden": bool(success.get("cards_hidden", false)),
+		"success_display_stage": str(success.get("display_stage", "")),
+		"success_display_base_level": int(display_card.get("base_level", -1)),
 	}
 
 

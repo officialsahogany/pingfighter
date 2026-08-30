@@ -9,6 +9,12 @@ const TowerAscentFeatureFlags := preload(
 const TowerAscentFlowOwner := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_owner.gd"
 )
+const TowerAscentNodeModalState := preload(
+	"res://scripts/tower_ascent/tower_ascent_node_modal_state.gd"
+)
+const TowerRewardCardSpec := preload(
+	"res://scripts/tower_ascent/tower_reward_card_spec.gd"
+)
 const TowerAscentNodeArrivalTestFixture := preload(
 	"res://tests/tower_ascent_node_arrival_test_fixture.gd"
 )
@@ -328,6 +334,7 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	_verify_two_card_reward_geometry_and_pointer_identity()
 	_verify_class_only_two_offer_visit_lock_and_snapshot()
 	_verify_offer_pool_exhaustion()
 	_verify_full_slot_swap_cancel_confirm_and_rollback()
@@ -344,6 +351,110 @@ func _init() -> void:
 		for failure in _failures:
 			push_error(failure)
 		quit(1)
+
+
+func _verify_two_card_reward_geometry_and_pointer_identity() -> void:
+	var actions: Array[Dictionary] = [
+		{"id": "fallen_monk:acquire:alpha", "label": "alpha"},
+		{"id": "fallen_monk:acquire:beta", "label": "beta"},
+	]
+	var modal := TowerAscentNodeModalState.new()
+	modal.open("fallen-monk-card-geometry", "fallen_monk", {"muhon": 20}, actions)
+	var model: Dictionary = modal.build_view_model()
+	var rects: Array = model.get("action_rects", [])
+	_expect(
+		bool(model.get("canonical_reward_card_spec", false)),
+		"the two-card Fallen Monk route must opt into the canonical reward-card renderer"
+	)
+	_expect(rects.size() == 3, "two Fallen Monk cards must retain the shared end-work action")
+	if rects.size() == 3:
+		var first_rect := rects[0] as Rect2
+		var second_rect := rects[1] as Rect2
+		var end_work_rect := rects[2] as Rect2
+		var aspect := first_rect.size.x / maxf(1.0, first_rect.size.y)
+		_expect(
+			is_equal_approx(aspect, TowerRewardCardSpec.CANONICAL_ASPECT),
+			"Fallen Monk cards must use the exact canonical reward-card aspect"
+		)
+		_expect(
+			first_rect.size.is_equal_approx(TowerRewardCardSpec.NODE_CARD_SIZE),
+			"Fallen Monk cards must use the shared canonical node-card size"
+		)
+		_expect(
+			first_rect.size.is_equal_approx(second_rect.size)
+			and is_equal_approx(first_rect.position.y, second_rect.position.y),
+			"Fallen Monk choices must form one size-matched horizontal row"
+		)
+		_expect(
+			is_equal_approx((first_rect.position.x + second_rect.end.x) * 0.5, 380.0),
+			"the two-card Fallen Monk row must be centered on the 760px decision surface"
+		)
+		_expect(
+			not first_rect.intersects(second_rect)
+			and is_equal_approx(second_rect.position.x - first_rect.end.x, 52.0),
+			"the two-card Fallen Monk row must preserve the canonical exchange gap"
+		)
+		_expect(
+			end_work_rect.is_equal_approx(TowerAscentNodeModalState.END_WORK_RECT),
+			"Fallen Monk card geometry must not move the shared end-work hit target"
+		)
+		var first_point := first_rect.get_center()
+		var second_point := second_rect.get_center()
+		_expect(
+			modal.update_hover_at_position(first_point)
+			and modal.get_hovered_index() == 0,
+			"the first canonical card rect must remain the hover authority"
+		)
+		var hovered_rects: Array = modal.build_view_model().get("action_rects", [])
+		_expect(
+			hovered_rects == rects,
+			"hover transitions must not mutate Fallen Monk draw or hit geometry"
+		)
+		_expect(
+			modal.begin_pointer_press(second_point)
+			and modal.get_pressed_index() == 1,
+			"the second canonical card rect must retain press identity"
+		)
+		var released := modal.release_pointer_at_position(second_point)
+		_expect(
+			str(released.get("id", "")) == "fallen_monk:acquire:beta",
+			"release inside the pressed canonical rect must return the same Fallen Monk action"
+		)
+	var one_card_modal := TowerAscentNodeModalState.new()
+	one_card_modal.open(
+		"fallen-monk-one-card-geometry",
+		"fallen_monk",
+		{"muhon": 20},
+		[actions[0]]
+	)
+	var one_card_model: Dictionary = one_card_modal.build_view_model()
+	var one_card_rects: Array = one_card_model.get("action_rects", [])
+	_expect(
+		bool(one_card_model.get("canonical_reward_card_spec", false))
+		and one_card_rects.size() == 2
+		and is_equal_approx((one_card_rects[0] as Rect2).get_center().x, 380.0),
+		"a depleted one-card Fallen Monk offer must center the same canonical card"
+	)
+	for untouched_kind in ["shop", "training", "guardian_spring", "rest"]:
+		var untouched := TowerAscentNodeModalState.new()
+		untouched.open("untouched-card-geometry", untouched_kind, {"muhon": 20}, actions)
+		_expect(
+			not bool(untouched.build_view_model().get("canonical_reward_card_spec", false)),
+			"%s must not inherit the Fallen Monk reward-card geometry route" % untouched_kind
+		)
+	var oversized_monk := TowerAscentNodeModalState.new()
+	var oversized_actions := actions.duplicate(true)
+	oversized_actions.append({"id": "fallen_monk:acquire:gamma", "label": "gamma"})
+	oversized_monk.open(
+		"fallen-monk-invalid-card-count",
+		"fallen_monk",
+		{"muhon": 20},
+		oversized_actions
+	)
+	_expect(
+		not bool(oversized_monk.build_view_model().get("canonical_reward_card_spec", false)),
+		"a noncanonical Fallen Monk action count must fail back to the existing generic grid"
+	)
 
 
 func _verify_class_only_two_offer_visit_lock_and_snapshot() -> void:

@@ -230,6 +230,7 @@ var _tower_reward_upgrade_layout: Object = TowerRewardPickUpgradeLayout.new()
 var _tower_reward_mugong_swap_layout: Object = TowerRewardPickMugongSwapLayout.new()
 var _last_tower_reward_upgrade_lod_trace := ""
 var _last_tower_reward_upgrade_lod_reason := ""
+var _last_tower_reward_upgrade_draw_receipt: Dictionary = {}
 var _tower_reward_upgrade_success_fx_host: Node2D = TowerRewardUpgradeSuccessFxHost.new()
 var _tower_reward_upgrade_success_host_attachment_pending := false
 var _tower_active_item_icon_renderer: Object = ActiveItemHudSlotIconRenderer.new()
@@ -1394,6 +1395,17 @@ func draw_tower_node_card(
 			visual_state,
 			text_layout
 		)
+	if bool(visual_state.get("canonical_reward_card_spec", false)):
+		return _draw_tower_node_canonical_reward_card(
+			canvas,
+			action,
+			rect,
+			selected,
+			icon_renderer,
+			paper_variant,
+			visual_state,
+			text_layout
+		)
 	var compact_card := bool(text_layout.get("compact_card", false))
 	var compact_scale := float(text_layout.get("compact_scale", 1.0))
 	var visual_plan := build_tower_node_card_visual_plan(visual_state)
@@ -1689,6 +1701,145 @@ func draw_tower_node_card(
 		canvas.draw_rect(rect.grow(-2.0), Color(0.03, 0.025, 0.02, other_dim_amount), true)
 		_tower_node_feedback_dynamic_layer_draw_count += 1
 	text_layout["bonus_badge_drawn"] = bonus_badge_drawn
+	text_layout["hover_detail_layout"] = detail_layout
+	return text_layout
+
+
+func _draw_tower_node_canonical_reward_card(
+	canvas: CanvasItem,
+	action: Dictionary,
+	rect: Rect2,
+	selected: bool,
+	icon_renderer: Object,
+	paper_variant: int,
+	visual_state: Dictionary,
+	text_layout: Dictionary
+) -> Dictionary:
+	var choice: Dictionary = _get_dict(text_layout.get("choice", {})).duplicate(true)
+	var visual_plan := build_tower_node_card_visual_plan(visual_state)
+	var hover_blend := float(visual_plan.get("hover_blend", 0.0))
+	var pressed := bool(visual_state.get("pressed", false))
+	var success_progress := float(visual_state.get("success_progress", -1.0))
+	var rejection_progress := float(visual_state.get("rejection_progress", -1.0))
+	var content_offset: Vector2 = visual_plan.get("content_offset", Vector2.ZERO)
+	var node_accent := _get_color(visual_state.get(
+		"node_accent",
+		Color(1.0, 0.72, 0.30)
+	))
+	_draw_card(
+		canvas,
+		choice,
+		rect,
+		selected,
+		1.0,
+		icon_renderer,
+		hover_blend,
+		paper_variant
+	)
+	if hover_blend > 0.0 or pressed:
+		var pointer_strength := maxf(hover_blend, 0.58 if pressed else 0.0)
+		canvas.draw_rect(
+			rect.grow(-float(visual_plan.get("border_inset", 4.0))),
+			Color(node_accent, 0.94 * pointer_strength),
+			false,
+			1.5 + 1.5 * hover_blend
+		)
+		_tower_node_feedback_dynamic_layer_draw_count += 1
+	var detail_layout: Dictionary = {}
+	if (
+		hover_blend > 0.0
+		and not _tower_node_strict_receipt_owns_detail_area(
+			action,
+			success_progress,
+			rejection_progress
+		)
+	):
+		detail_layout = build_tower_node_hover_detail_layout(action, rect)
+	var detail_rows: Array = _get_array(detail_layout.get("rows", []))
+	var visible_rows: Array = (
+		detail_rows
+		if not detail_rows.is_empty()
+		else _get_array(text_layout.get("description_rows", []))
+	)
+	var font_size := (
+		int(detail_layout.get("font_size", 11))
+		if not detail_rows.is_empty()
+		else int(text_layout.get("description_font_size", 12))
+	)
+	var first_baseline_y := rect.position.y + rect.size.y * 0.63
+	var row_step := maxf(14.0, rect.size.y * 0.052)
+	for row_index in range(visible_rows.size()):
+		var row_color := Color(0.24, 0.19, 0.14, 0.96)
+		if not detail_rows.is_empty():
+			row_color = Color(0.30, 0.20, 0.10).lerp(node_accent, 0.35)
+			row_color.a = hover_blend
+		_draw_text_centered_fitted(
+			canvas,
+			str(visible_rows[row_index]),
+			Vector2(
+				rect.get_center().x + content_offset.x,
+				first_baseline_y + float(row_index) * row_step + content_offset.y
+			),
+			font_size,
+			row_color,
+			rect.size.x * 0.82,
+			9
+		)
+	if not detail_rows.is_empty():
+		_tower_node_feedback_dynamic_layer_draw_count += detail_rows.size()
+	var enabled := bool(action.get("enabled", true))
+	var reason := str(action.get("unavailable_reason", "")).strip_edges()
+	if not enabled and hover_blend <= 0.0:
+		canvas.draw_rect(rect.grow(-6.0), Color(0.10, 0.09, 0.08, 0.30), true)
+		_draw_text_centered_fitted(
+			canvas,
+			reason,
+			Vector2(rect.get_center().x, rect.end.y - 36.0),
+			11,
+			Color(0.49, 0.12, 0.10),
+			rect.size.x - 28.0,
+			9
+		)
+	if hover_blend <= 0.0:
+		_draw_text_centered_fitted(
+			canvas,
+			str(action.get("cost_text", "")),
+			Vector2(
+				rect.get_center().x + content_offset.x,
+				rect.end.y - 16.0 + content_offset.y
+			),
+			12,
+			Color(0.35, 0.22, 0.09) if enabled else Color(0.35, 0.30, 0.26),
+			rect.size.x - 28.0,
+			9
+		)
+	var receipt_message := str(visual_state.get("receipt_message", "")).strip_edges()
+	if success_progress >= 0.0:
+		_draw_tower_node_success_receipt(
+			canvas,
+			rect,
+			receipt_message,
+			success_progress,
+			node_accent
+		)
+	if rejection_progress >= 0.0 and not receipt_message.is_empty():
+		canvas.draw_rect(rect.grow(-7.0), Color(0.62, 0.10, 0.08, 0.22), false, 3.0)
+		_draw_text_centered_fitted(
+			canvas,
+			receipt_message,
+			Vector2(rect.get_center().x + content_offset.x, rect.end.y - 27.0),
+			11,
+			Color(0.63, 0.08, 0.06),
+			rect.size.x - 28.0,
+			9
+		)
+		_tower_node_feedback_dynamic_layer_draw_count += 2
+	var other_dim_amount := clampf(float(visual_state.get("other_dim_amount", 0.0)), 0.0, 0.12)
+	if other_dim_amount > 0.0:
+		canvas.draw_rect(rect.grow(-2.0), Color(0.03, 0.025, 0.02, other_dim_amount), true)
+		_tower_node_feedback_dynamic_layer_draw_count += 1
+	text_layout["canonical_reward_card_spec"] = true
+	text_layout["medallion_geometry"] = get_card_medallion_geometry(rect)
 	text_layout["hover_detail_layout"] = detail_layout
 	return text_layout
 
@@ -2375,6 +2526,10 @@ func get_last_tower_reward_upgrade_lod_reason() -> String:
 	return _last_tower_reward_upgrade_lod_reason
 
 
+func get_last_tower_reward_upgrade_draw_receipt() -> Dictionary:
+	return _last_tower_reward_upgrade_draw_receipt.duplicate(true)
+
+
 func build_tower_reward_mugong_swap_layout(
 	view_size: Vector2,
 	modal_model: Dictionary
@@ -2450,7 +2605,12 @@ func build_tower_reward_upgrade_card_content_layout(
 			content_rect.size.x,
 			font_size
 		)
-		if packed_rows.size() <= capacity or font_size == 9:
+		var fits_horizontal := _tower_reward_upgrade_rows_fit_width(
+			packed_rows,
+			content_rect.size.x,
+			font_size
+		)
+		if (packed_rows.size() <= capacity and fits_horizontal) or font_size == 9:
 			var baseline_y: float = content_rect.position.y + float(font_size)
 			for row_index in range(packed_rows.size()):
 				(packed_rows[row_index] as Dictionary)["baseline"] = Vector2(
@@ -2463,7 +2623,8 @@ func build_tower_reward_upgrade_card_content_layout(
 				"line_height": line_height,
 				"rows": packed_rows,
 				"row_capacity": capacity,
-				"fits": packed_rows.size() <= capacity,
+				"fits": packed_rows.size() <= capacity and fits_horizontal,
+				"fits_horizontal": fits_horizontal,
 				"last_baseline_y": (
 					baseline_y + float(maxi(0, packed_rows.size() - 1)) * line_height
 				),
@@ -2504,6 +2665,63 @@ func draw_tower_reward_upgrade_modal(
 		if static_hud_lod
 		else ("high_refresh" if high_refresh_lod else "normal")
 	)
+	var card_rects: Array = _get_array(layout.get("card_rects", []))
+	var upgrade_success := _get_dict(modal_model.get("upgrade_success", {}))
+	var upgrade_success_active := bool(upgrade_success.get("active", false))
+	var normal_card_count := 0 if upgrade_success_active else mini(cards.size(), card_rects.size())
+	var transition_card_count := (
+		1
+		if (
+			upgrade_success_active
+			and not _get_dict(upgrade_success.get("display_card", {})).is_empty()
+			and _get_rect2(upgrade_success.get("target_rect", Rect2())).has_area()
+		)
+		else 0
+	)
+	var current_highlight_count := 0
+	var receipt_cards: Array = (
+		[_get_dict(upgrade_success.get("display_card", {}))]
+		if upgrade_success_active
+		else cards
+	)
+	for receipt_card_value: Variant in receipt_cards:
+		if (
+			receipt_card_value is Dictionary
+			and bool((receipt_card_value as Dictionary).get("is_current_level", false))
+		):
+			current_highlight_count += 1
+	var baked_card_band_covered := (
+		approved_chrome_ready
+		and (
+			upgrade_success_active
+			or bool(layout.get("cover_baked_card_band", false))
+		)
+	)
+	var card_shell_count := transition_card_count
+	if not upgrade_success_active:
+		card_shell_count = (
+			normal_card_count
+			if (
+				not approved_chrome_ready
+				or bool(layout.get("draw_card_shells", false))
+			)
+			else 0
+		)
+	var draw_mode := "compare"
+	if upgrade_success_active:
+		draw_mode = "transition_%s" % str(upgrade_success.get("display_stage", "current"))
+	elif bool(modal_model.get("show_all_levels", false)):
+		draw_mode = "show_all"
+	elif not bool(modal_model.get("has_next_level", true)):
+		draw_mode = "max_rank"
+	_last_tower_reward_upgrade_draw_receipt = {
+		"mode": draw_mode,
+		"normal_card_count": normal_card_count,
+		"transition_card_count": transition_card_count,
+		"card_shell_count": card_shell_count,
+		"baked_card_band_covered": baked_card_band_covered,
+		"current_highlight_count": current_highlight_count,
+	}
 	if approved_chrome_ready:
 		_draw_tower_reward_upgrade_approved_modal(
 			canvas,
@@ -2548,19 +2766,33 @@ func draw_tower_reward_upgrade_modal(
 		str(modal_model.get("hover_action", "")) == "back_arrow",
 		str(modal_model.get("pressed_action", "")) == "back_arrow"
 	)
-	var card_rects: Array = _get_array(layout.get("card_rects", []))
-	for index in range(mini(cards.size(), card_rects.size())):
-		if not (cards[index] is Dictionary) or not (card_rects[index] is Rect2):
-			continue
-		_draw_tower_reward_upgrade_card(
-			canvas,
-			cards[index] as Dictionary,
-			card_rects[index] as Rect2,
-			icon_renderer,
-			index
-		)
+	if upgrade_success_active:
+		var display_card := _get_dict(upgrade_success.get("display_card", {}))
+		var target_rect := _get_rect2(upgrade_success.get(
+			"target_rect",
+			layout.get("transition_card_rect", Rect2())
+		))
+		if not display_card.is_empty() and target_rect.has_area():
+			_draw_tower_reward_upgrade_card(
+				canvas,
+				display_card,
+				target_rect,
+				icon_renderer,
+				0
+			)
+	else:
+		for index in range(mini(cards.size(), card_rects.size())):
+			if not (cards[index] is Dictionary) or not (card_rects[index] is Rect2):
+				continue
+			_draw_tower_reward_upgrade_card(
+				canvas,
+				cards[index] as Dictionary,
+				card_rects[index] as Rect2,
+				icon_renderer,
+				index
+			)
 	var arrow_rect: Rect2 = _get_rect2(layout.get("arrow_rect", Rect2()))
-	if arrow_rect.has_area():
+	if arrow_rect.has_area() and not upgrade_success_active:
 		_draw_tower_reward_upgrade_arrow(canvas, arrow_rect, reduced_lod)
 	_draw_tower_reward_upgrade_checkbox(
 		canvas,
@@ -2653,6 +2885,14 @@ func _draw_tower_reward_upgrade_approved_modal(
 			620.0 * scale,
 			14
 		)
+	var upgrade_success := _get_dict(modal_model.get("upgrade_success", {}))
+	var upgrade_success_active := bool(upgrade_success.get("active", false))
+	if upgrade_success_active or bool(layout.get("cover_baked_card_band", false)):
+		_draw_tower_reward_upgrade_dynamic_card_band(
+			canvas,
+			_get_rect2(layout.get("card_band_rect", Rect2())),
+			reduced_lod
+		)
 	_draw_tower_reward_approved_back_overlay(
 		canvas,
 		_get_rect2(layout.get("back_arrow_rect", Rect2())),
@@ -2661,14 +2901,43 @@ func _draw_tower_reward_upgrade_approved_modal(
 	)
 	var cards: Array = _get_array(modal_model.get("cards", []))
 	var card_rects: Array = _get_array(layout.get("card_rects", []))
-	for index in range(mini(cards.size(), card_rects.size())):
-		if cards[index] is Dictionary and card_rects[index] is Rect2:
-			_draw_tower_reward_upgrade_card_content_only(
+	if upgrade_success_active:
+		var display_card := _get_dict(upgrade_success.get("display_card", {}))
+		var target_rect := _get_rect2(upgrade_success.get(
+			"target_rect",
+			layout.get("transition_card_rect", Rect2())
+		))
+		if not display_card.is_empty() and target_rect.has_area():
+			_draw_tower_reward_upgrade_card(
 				canvas,
-				cards[index] as Dictionary,
-				card_rects[index] as Rect2,
-				icon_renderer
+				display_card,
+				target_rect,
+				icon_renderer,
+				0
 			)
+	else:
+		var draw_card_shells := bool(layout.get("draw_card_shells", false))
+		for index in range(mini(cards.size(), card_rects.size())):
+			if not (cards[index] is Dictionary) or not (card_rects[index] is Rect2):
+				continue
+			if draw_card_shells:
+				_draw_tower_reward_upgrade_card(
+					canvas,
+					cards[index] as Dictionary,
+					card_rects[index] as Rect2,
+					icon_renderer,
+					index
+				)
+			else:
+				_draw_tower_reward_upgrade_card_content_only(
+					canvas,
+					cards[index] as Dictionary,
+					card_rects[index] as Rect2,
+					icon_renderer
+				)
+	var arrow_rect := _get_rect2(layout.get("arrow_rect", Rect2()))
+	if arrow_rect.has_area() and not upgrade_success_active:
+		_draw_tower_reward_upgrade_arrow(canvas, arrow_rect, reduced_lod)
 	_draw_tower_reward_approved_checkbox_content(
 		canvas,
 		_get_rect2(layout.get("checkbox_rect", Rect2())),
@@ -2728,6 +2997,32 @@ func _draw_tower_reward_upgrade_approved_modal(
 	)
 
 
+func _draw_tower_reward_upgrade_dynamic_card_band(
+	canvas: CanvasItem,
+	rect: Rect2,
+	reduced_lod: bool
+) -> void:
+	if not rect.has_area():
+		return
+	var fill := Color(5.0 / 255.0, 13.0 / 255.0, 19.0 / 255.0, 0.985)
+	canvas.draw_rect(rect.grow(5.0), fill, true)
+	canvas.draw_rect(
+		rect.grow(2.0),
+		Color(128.0 / 255.0, 94.0 / 255.0, 47.0 / 255.0, 0.76),
+		false,
+		2.0
+	)
+	if reduced_lod:
+		return
+	var center_y := rect.get_center().y
+	canvas.draw_line(
+		Vector2(rect.position.x + 12.0, center_y),
+		Vector2(rect.end.x - 12.0, center_y),
+		Color(77.0 / 255.0, 133.0 / 255.0, 128.0 / 255.0, 0.12),
+		1.0
+	)
+
+
 func _draw_tower_reward_upgrade_card_content_only(
 	canvas: CanvasItem,
 	card_model: Dictionary,
@@ -2742,53 +3037,43 @@ func _draw_tower_reward_upgrade_card_content_only(
 	choice["next_level"] = display_level
 	choice["level"] = display_level
 	var compact := rect.size.y < 250.0
-	var icon_size := (
-		clampf(minf(rect.size.x * 0.22, rect.size.y * 0.58), 36.0, 74.0)
-		if compact
-		else clampf(minf(rect.size.x * 0.25, rect.size.y * 0.19), 58.0, 104.0)
-	)
-	var icon_center := (
-		rect.position + Vector2(icon_size * 0.72, rect.size.y * 0.50)
-		if compact
-		else rect.position + Vector2(rect.size.x * 0.5, rect.size.y * 0.20)
-	)
-	_draw_icon(
-		canvas,
-		icon_renderer,
-		choice,
-		Rect2(icon_center - Vector2.ONE * icon_size * 0.5, Vector2.ONE * icon_size),
-		1.0
-	)
-	var name := str(choice.get("name", ""))
-	var name_center := (
-		Vector2(rect.position.x + rect.size.x * 0.64, rect.position.y + rect.size.y * 0.35)
-		if compact
-		else rect.position + Vector2(rect.size.x * 0.5, rect.size.y * 0.36)
-	)
-	_draw_text_centered_fitted(
-		canvas,
-		name,
-		name_center,
-		clampi(int(round(rect.size.x * (0.055 if compact else 0.065))), 12, 24),
-		Color(48.0 / 255.0, 39.0 / 255.0, 29.0 / 255.0),
-		rect.size.x * (0.62 if compact else 0.78),
-		10
-	)
-	var rank_center := (
-		Vector2(name_center.x, rect.position.y + rect.size.y * 0.56)
-		if compact
-		else rect.position + Vector2(rect.size.x * 0.5, rect.size.y * 0.43)
-	)
-	_draw_text_centered(
-		canvas,
-		_level_text(choice),
-		rank_center,
-		clampi(int(round(rect.size.x * 0.045)), 11, 18),
-		Color(112.0 / 255.0, 79.0 / 255.0, 38.0 / 255.0)
-	)
 	if compact:
+		var icon_size := clampf(minf(rect.size.x * 0.22, rect.size.y * 0.58), 36.0, 74.0)
+		var icon_center := rect.position + Vector2(icon_size * 0.72, rect.size.y * 0.50)
+		_draw_icon(
+			canvas,
+			icon_renderer,
+			choice,
+			Rect2(icon_center - Vector2.ONE * icon_size * 0.5, Vector2.ONE * icon_size),
+			1.0
+		)
+		var name_center := Vector2(
+			rect.position.x + rect.size.x * 0.64,
+			rect.position.y + rect.size.y * 0.35
+		)
+		_draw_text_centered_fitted(
+			canvas,
+			str(choice.get("name", "")),
+			name_center,
+			clampi(int(round(rect.size.x * 0.055)), 12, 24),
+			Color(48.0 / 255.0, 39.0 / 255.0, 29.0 / 255.0),
+			rect.size.x * 0.62,
+			10
+		)
+		_draw_text_centered(
+			canvas,
+			_level_text(choice),
+			Vector2(name_center.x, rect.position.y + rect.size.y * 0.56),
+			clampi(int(round(rect.size.x * 0.045)), 11, 18),
+			Color(112.0 / 255.0, 79.0 / 255.0, 38.0 / 255.0)
+		)
+	else:
+		_draw_tower_reward_upgrade_card_identity(canvas, choice, rect, icon_renderer)
+	if compact:
+		_draw_tower_reward_upgrade_current_highlight(canvas, card_model, rect)
 		return
 	var content_layout := build_tower_reward_upgrade_card_content_layout(card_model, rect)
+	var content_rect: Rect2 = content_layout.get("content_rect", Rect2())
 	var font_size := int(content_layout.get("font_size", 12))
 	for row_value: Variant in _get_array(content_layout.get("rows", [])):
 		var row: Dictionary = _get_dict(row_value)
@@ -2804,18 +3089,141 @@ func _draw_tower_reward_upgrade_card_content_only(
 		var delta := str(row.get("delta", ""))
 		if delta.is_empty():
 			continue
-		var text_width := _get_text_size(
-			_get_font(),
-			"- %s  " % row_text,
-			font_size
-		).x
+		var delta_width := _get_text_size(_get_font(), delta, font_size).x
 		_draw_text(
 			canvas,
 			delta,
-			baseline + Vector2(text_width, 0.0),
+			Vector2(maxf(baseline.x, content_rect.end.x - delta_width), baseline.y),
 			font_size,
 			Color(24.0 / 255.0, 112.0 / 255.0, 61.0 / 255.0)
 		)
+	_draw_tower_reward_upgrade_current_highlight(canvas, card_model, rect)
+
+
+func _draw_tower_reward_upgrade_card_identity(
+	canvas: CanvasItem,
+	choice: Dictionary,
+	rect: Rect2,
+	icon_renderer: Object
+) -> void:
+	var icon_color := _get_color(choice.get(
+		"icon_color",
+		Color(100.0 / 255.0, 150.0 / 255.0, 1.0)
+	))
+	var rarity := str(choice.get("rarity", "common"))
+	var is_premium := (
+		bool(choice.get("is_unique", false))
+		or rarity == "legendary"
+		or rarity == "mythic"
+	)
+	var medallion := get_card_medallion_geometry(rect)
+	var icon_size := float(medallion.get("icon_size", 56.0))
+	var icon_center: Vector2 = medallion.get("center", rect.get_center())
+	var medallion_radius := float(medallion.get(
+		"radius",
+		icon_size * CARD_MEDALLION_RADIUS_RATIO
+	))
+	canvas.draw_circle(
+		icon_center,
+		medallion_radius + CARD_MEDALLION_RIM_PAD,
+		Color(44.0 / 255.0, 31.0 / 255.0, 20.0 / 255.0, 0.94)
+	)
+	canvas.draw_circle(
+		icon_center,
+		medallion_radius + 1.0,
+		Color(17.0 / 255.0, 25.0 / 255.0, 30.0 / 255.0, 0.96)
+	)
+	canvas.draw_arc(
+		icon_center,
+		medallion_radius + 2.0,
+		0.0,
+		TAU,
+		32,
+		Color(188.0 / 255.0, 143.0 / 255.0, 66.0 / 255.0, 0.90),
+		2.0
+	)
+	canvas.draw_arc(
+		icon_center,
+		medallion_radius - 3.0,
+		0.0,
+		TAU,
+		32,
+		Color(icon_color.r, icon_color.g, icon_color.b, 0.48),
+		1.2
+	)
+	var icon_draw_size := icon_size * CARD_ICON_DRAW_SCALE
+	_draw_icon(
+		canvas,
+		icon_renderer,
+		choice,
+		Rect2(
+			icon_center - Vector2.ONE * icon_draw_size * 0.5,
+			Vector2.ONE * icon_draw_size
+		),
+		1.0
+	)
+	RuntimePerkTraditionalChrome.draw_medallion_finish(
+		canvas,
+		icon_center,
+		medallion_radius,
+		bool(choice.get("is_gold_conversion", false)),
+		1.0
+	)
+	var nameplate_h := clampf(rect.size.y * CARD_NAMEPLATE_HEIGHT_RATIO, 27.0, 38.0)
+	var nameplate_y := float(medallion.get(
+		"nameplate_top",
+		rect.position.y + rect.size.y * CARD_NAMEPLATE_TOP_RATIO
+	))
+	var nameplate := Rect2(
+		Vector2(rect.position.x + 18.0, nameplate_y),
+		Vector2(maxf(40.0, rect.size.x - 36.0), nameplate_h)
+	)
+	RuntimePerkTraditionalChrome.draw_nameplate(
+		canvas,
+		nameplate,
+		false,
+		is_premium,
+		1.0
+	)
+	var name_color := (
+		Color(1.0, 218.0 / 255.0, 116.0 / 255.0)
+		if is_premium
+		else Color(235.0 / 255.0, 222.0 / 255.0, 188.0 / 255.0)
+	)
+	_draw_text_centered_fitted(
+		canvas,
+		str(choice.get("name", "")),
+		nameplate.get_center() + Vector2(0.0, 1.0),
+		clampi(int(round(rect.size.x * 0.072)), 13, 24),
+		name_color,
+		nameplate.size.x - 16.0,
+		11
+	)
+	var rank_y := nameplate.end.y + maxf(14.0, rect.size.y * 0.045)
+	_draw_text_centered(
+		canvas,
+		_level_text(choice),
+		Vector2(rect.get_center().x, rank_y),
+		clampi(int(round(rect.size.x * 0.057)), 11, 18),
+		_level_color(choice, is_premium, 1.0)
+	)
+
+
+func _draw_tower_reward_upgrade_current_highlight(
+	canvas: CanvasItem,
+	card_model: Dictionary,
+	rect: Rect2
+) -> void:
+	if not bool(card_model.get("is_current_level", false)):
+		return
+	var border := rect.grow(-maxf(4.0, rect.size.x * 0.018))
+	canvas.draw_rect(border, Color(1.0, 205.0 / 255.0, 91.0 / 255.0, 0.10), true)
+	canvas.draw_rect(border, Color(1.0, 218.0 / 255.0, 116.0 / 255.0, 0.96), false, 3.0)
+	canvas.draw_rect(border.grow(-4.0), Color(92.0 / 255.0, 205.0 / 255.0, 181.0 / 255.0, 0.72), false, 1.5)
+	var seal_center := border.position + Vector2(border.size.x * 0.10, border.size.y * 0.075)
+	var seal_radius := clampf(rect.size.x * 0.026, 4.0, 9.0)
+	canvas.draw_circle(seal_center, seal_radius + 3.0, Color(20.0 / 255.0, 39.0 / 255.0, 43.0 / 255.0, 0.94))
+	canvas.draw_circle(seal_center, seal_radius, Color(1.0, 211.0 / 255.0, 101.0 / 255.0, 0.96))
 
 
 func _draw_tower_reward_approved_back_overlay(
@@ -3152,7 +3560,18 @@ func _pack_tower_reward_upgrade_card_rows(
 		var delta := str(source.get("delta", "")).strip_edges()
 		if text.is_empty() and delta.is_empty():
 			continue
-		var wrapped: Array = _wrap_text_px(text, font_size, max_width, 12)
+		var prefix_width := _get_text_size(_get_font(), "• ", font_size).x
+		var delta_width := _get_text_size(_get_font(), delta, font_size).x
+		var delta_gap := (
+			_get_text_size(_get_font(), "  ", font_size).x
+			if not delta.is_empty()
+			else 0.0
+		)
+		var text_width := maxf(
+			1.0,
+			max_width - prefix_width - delta_width - delta_gap
+		)
+		var wrapped: Array = _wrap_text_px(text, font_size, text_width, 12)
 		if wrapped.is_empty() and not text.is_empty():
 			wrapped.append(text)
 		for line_index in range(wrapped.size()):
@@ -3163,6 +3582,22 @@ func _pack_tower_reward_upgrade_card_rows(
 		if wrapped.is_empty() and not delta.is_empty():
 			packed.append({"text": "", "delta": delta})
 	return packed
+
+
+func _tower_reward_upgrade_rows_fit_width(
+	rows: Array[Dictionary],
+	max_width: float,
+	font_size: int
+) -> bool:
+	var font := _get_font()
+	for row: Dictionary in rows:
+		var line := "• %s" % str(row.get("text", ""))
+		var delta := str(row.get("delta", ""))
+		if not delta.is_empty():
+			line += "  %s" % delta
+		if _get_text_size(font, line, font_size).x > max_width + 0.5:
+			return false
+	return true
 
 
 func _draw_tower_reward_upgrade_card(
@@ -3195,6 +3630,7 @@ func _draw_tower_reward_upgrade_card(
 			2.0
 		)
 	var content_layout := build_tower_reward_upgrade_card_content_layout(card_model, rect)
+	var content_rect: Rect2 = content_layout.get("content_rect", Rect2())
 	var font_size: int = int(content_layout.get("font_size", 12))
 	var text_color := (
 		Color(22.0 / 255.0, 54.0 / 255.0, 65.0 / 255.0)
@@ -3209,14 +3645,15 @@ func _draw_tower_reward_upgrade_card(
 		var delta := str(row.get("delta", ""))
 		if delta.is_empty():
 			continue
-		var text_width: float = _get_text_size(_get_font(), "• %s  " % row_text, font_size).x
+		var delta_width := _get_text_size(_get_font(), delta, font_size).x
 		_draw_text(
 			canvas,
 			delta,
-			baseline + Vector2(text_width, 0.0),
+			Vector2(maxf(baseline.x, content_rect.end.x - delta_width), baseline.y),
 			font_size,
 			Color(24.0 / 255.0, 112.0 / 255.0, 61.0 / 255.0)
 		)
+	_draw_tower_reward_upgrade_current_highlight(canvas, card_model, rect)
 
 
 func _draw_tower_reward_upgrade_arrow(

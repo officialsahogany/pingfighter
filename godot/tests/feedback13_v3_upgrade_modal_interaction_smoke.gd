@@ -6,6 +6,9 @@ const UpgradeFixture := preload(
 const UpgradeLayout := preload(
 	"res://scripts/tower_ascent/tower_reward_pick_upgrade_layout.gd"
 )
+const RewardCardSpec := preload(
+	"res://scripts/tower_ascent/tower_reward_card_spec.gd"
+)
 
 const VIEW_SIZE := Vector2i(1400, 1050)
 const CHROME_MANIFEST_PATH := (
@@ -158,10 +161,41 @@ func _test_production_hover_press_release(fixture: Object) -> void:
 	)
 	fixture.route_mouse_button(checkbox_center, true)
 	fixture.route_mouse_button(checkbox_center, false)
+	modal = fixture.get_modal()
 	_expect(
-		bool(fixture.get_modal().get("show_all_levels", false)),
+		bool(modal.get("show_all_levels", false)),
 		"checkbox release on the same production hit surface must enable all levels"
 	)
+	var all_level_cards: Array = modal.get("cards", []) as Array
+	var all_level_layout: Dictionary = modal.get("layout", {}) as Dictionary
+	var all_level_rects: Array = all_level_layout.get("card_rects", []) as Array
+	var current_level_count := 0
+	for card_value: Variant in all_level_cards:
+		if card_value is Dictionary and bool((card_value as Dictionary).get(
+			"is_current_level",
+			false
+		)):
+			current_level_count += 1
+	_expect(
+		all_level_cards.size() == 5
+		and all_level_rects.size() == 5
+		and int(all_level_layout.get("columns", 0)) == 3
+		and int(all_level_layout.get("rows", 0)) == 2
+		and current_level_count == 1
+		and bool((all_level_cards[1] as Dictionary).get("is_current_level", false)),
+		"show-all must expose every rank in a three-column canonical grid and highlight base rank two"
+	)
+	if all_level_rects.size() >= 3:
+		var level_one_rect := all_level_rects[0] as Rect2
+		var level_two_rect := all_level_rects[1] as Rect2
+		var level_three_rect := all_level_rects[2] as Rect2
+		_expect(
+			level_one_rect.position.x < level_two_rect.position.x
+			and level_two_rect.position.x < level_three_rect.position.x
+			and is_equal_approx(level_one_rect.position.y, level_two_rect.position.y)
+			and is_equal_approx(level_two_rect.position.y, level_three_rect.position.y),
+			"show-all ranks one through three must read left-to-right on the first row"
+		)
 	checkbox_center = fixture.get_action_center("checkbox")
 	fixture.route_mouse_button(checkbox_center, true)
 	fixture.route_mouse_button(checkbox_center, false)
@@ -296,6 +330,24 @@ func _test_read_only_and_effective_level_invariants(fixture: Object) -> void:
 		str(read_only_layout.get("layout_source", "")) == "approved_imagegen_v1",
 		"maximum-rank inspection must retain the approved source-space layout"
 	)
+	var max_rects: Array = read_only_layout.get("card_rects", []) as Array
+	var max_band: Rect2 = read_only_layout.get("card_band_rect", Rect2())
+	var transition_rect: Rect2 = read_only_layout.get(
+		"transition_card_rect",
+		Rect2()
+	)
+	_expect(
+		max_rects.size() == 1
+		and (max_rects[0] as Rect2).is_equal_approx(transition_rect)
+		and is_equal_approx(
+			(max_rects[0] as Rect2).get_center().x,
+			max_band.get_center().x
+		)
+		and not (read_only_layout.get("arrow_rect", Rect2()) as Rect2).has_area()
+		and bool(read_only_layout.get("cover_baked_card_band", false))
+		and bool(read_only_layout.get("draw_card_shells", false)),
+		"maximum rank must cover the baked pair and center one live canonical card without an arrow"
+	)
 
 
 func _verify_imported_texture_contract(source_path: String) -> bool:
@@ -401,9 +453,11 @@ func _verify_anchor_manifest(modal: Dictionary) -> bool:
 		or (source_size_value as Array) != [1536.0, 1024.0]
 		or str(draw_policy.get("bitmap_chrome", "")) != "single_source"
 		or str(draw_policy.get("procedural_shells", ""))
-		!= "resource_load_fallback_only"
+		!= "canonical_live_all_modes"
+		or str(draw_policy.get("baked_card_band", ""))
+		!= "covered_all_modes"
 		or draw_policy.get("live_layers", [])
-		!= ["icon", "copy", "checkmark", "hover", "press"]
+		!= ["card_shell", "icon", "copy", "upgrade_arrow", "checkmark", "hover", "press"]
 		or not str(runtime.get("prewarm_owner", "")).contains(
 			"runtime_perk_overlay_renderer.gd"
 		)
@@ -467,50 +521,53 @@ func _verify_anchor_manifest(modal: Dictionary) -> bool:
 	if (
 		not (card_rects[0] is Rect2)
 		or not (card_rects[1] is Rect2)
-		or not (card_rects[0] as Rect2).is_equal_approx(
-			_transform_source_rect(
-				expected_source_rects["left_card"] as Rect2,
-				origin,
-				scale
-			)
+		or not is_equal_approx(
+			(card_rects[0] as Rect2).size.x / (card_rects[0] as Rect2).size.y,
+			RewardCardSpec.CANONICAL_ASPECT
 		)
-		or not (card_rects[1] as Rect2).is_equal_approx(
-			_transform_source_rect(
-				expected_source_rects["right_card"] as Rect2,
-				origin,
-				scale
-			)
+		or not (card_rects[0] as Rect2).size.is_equal_approx(
+			(card_rects[1] as Rect2).size
 		)
+		or not bool(layout.get("cover_baked_card_band", false))
+		or not bool(layout.get("draw_card_shells", false))
 	):
 		return false
 	var show_all_layout: Dictionary = UpgradeLayout.new().build_layout(
 		Vector2(VIEW_SIZE),
-		2,
+		3,
 		true,
 		true,
 		true
 	)
-	var interior_rects_value: Variant = show_all_layout.get("card_rects", [])
-	if not (interior_rects_value is Array) or (interior_rects_value as Array).size() != 2:
+	var canonical_rects_value: Variant = show_all_layout.get("card_rects", [])
+	if (
+		not (canonical_rects_value is Array)
+		or (canonical_rects_value as Array).size() != 3
+		or int(show_all_layout.get("columns", 0)) != 3
+		or int(show_all_layout.get("rows", 0)) != 1
+		or not bool(show_all_layout.get("canonical_reward_card_spec", false))
+		or not bool(show_all_layout.get("cover_baked_card_band", false))
+		or not bool(show_all_layout.get("draw_card_shells", false))
+	):
 		return false
-	var interior_rects := interior_rects_value as Array
+	var canonical_rects := canonical_rects_value as Array
+	for rect_value: Variant in canonical_rects:
+		if not (rect_value is Rect2):
+			return false
+		var rect := rect_value as Rect2
+		if not is_equal_approx(
+			rect.size.x / rect.size.y,
+			RewardCardSpec.CANONICAL_ASPECT
+		):
+			return false
+	var first := canonical_rects[0] as Rect2
+	var second := canonical_rects[1] as Rect2
+	var third := canonical_rects[2] as Rect2
 	return (
-		interior_rects[0] is Rect2
-		and interior_rects[1] is Rect2
-		and (interior_rects[0] as Rect2).is_equal_approx(
-			_transform_source_rect(
-				expected_source_rects["left_card_interior"] as Rect2,
-				origin,
-				scale
-			)
-		)
-		and (interior_rects[1] as Rect2).is_equal_approx(
-			_transform_source_rect(
-				expected_source_rects["right_card_interior"] as Rect2,
-				origin,
-				scale
-			)
-		)
+		first.position.x < second.position.x
+		and second.position.x < third.position.x
+		and is_equal_approx(first.position.y, second.position.y)
+		and is_equal_approx(second.position.y, third.position.y)
 	)
 
 

@@ -1,0 +1,655 @@
+extends SceneTree
+
+const UpgradeFixture := preload(
+	"res://tests/support/feedback13_upgrade_modal_production_fixture.gd"
+)
+const RuntimePerkOverlayRenderer := preload(
+	"res://scripts/hud/runtime_perk_overlay_renderer.gd"
+)
+const TowerAscentFlowRenderer := preload(
+	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+)
+const TowerAscentNodeModalState := preload(
+	"res://scripts/tower_ascent/tower_ascent_node_modal_state.gd"
+)
+const TowerTaijiElderPresentationState := preload(
+	"res://scripts/tower_ascent/tower_taiji_elder_presentation_state.gd"
+)
+const TowerRewardCardSpec := preload(
+	"res://scripts/tower_ascent/tower_reward_card_spec.gd"
+)
+
+const VIEW_SIZE := Vector2i(1400, 1050)
+const THREE_LEVEL_PERK_ID := "dash_acceleration"
+
+var _failures: Array[String] = []
+
+
+class ProductionRendererProbe:
+	extends RuntimePerkOverlayRenderer
+
+	var remove_reward_draw_route := false
+	var production_draw_calls := 0
+	var production_node_draw_calls := 0
+	var node_draw_receipts: Array[Dictionary] = []
+	var node_visual_states: Array[Dictionary] = []
+
+	func draw_tower_reward_pick(
+		canvas: CanvasItem,
+		view_model: Dictionary,
+		runtime_state: Object,
+		catalog: Object,
+		icon_renderer: Object,
+		view_size: Vector2,
+		snapshot: Dictionary,
+		mouse_pos: Vector2
+	) -> void:
+		if remove_reward_draw_route:
+			return
+		production_draw_calls += 1
+		super.draw_tower_reward_pick(
+			canvas,
+			view_model,
+			runtime_state,
+			catalog,
+			icon_renderer,
+			view_size,
+			snapshot,
+			mouse_pos
+		)
+
+	func draw_tower_node_card(
+		canvas: CanvasItem,
+		action: Dictionary,
+		rect: Rect2,
+		selected: bool,
+		icon_renderer: Object,
+		paper_variant: int = 0,
+		active_item_hud_visuals: Object = null,
+		visual_state: Dictionary = {}
+	) -> Dictionary:
+		if remove_reward_draw_route:
+			return {}
+		production_node_draw_calls += 1
+		node_visual_states.append(visual_state.duplicate(true))
+		var receipt := super.draw_tower_node_card(
+			canvas,
+			action,
+			rect,
+			selected,
+			icon_renderer,
+			paper_variant,
+			active_item_hud_visuals,
+			visual_state
+		)
+		node_draw_receipts.append(receipt.duplicate(true))
+		return receipt
+
+
+class ProductionNodeModalCanvas:
+	extends Node2D
+
+	var flow_renderer: Object = null
+	var model: Dictionary = {}
+	var render_context: Dictionary = {}
+
+	func _draw() -> void:
+		if flow_renderer == null or model.is_empty():
+			return
+		flow_renderer.call("_draw_node_modal", self, model, render_context)
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var old_max_fps := int(Engine.max_fps)
+	Engine.max_fps = 48
+	var viewport := SubViewport.new()
+	viewport.size = VIEW_SIZE
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	get_root().add_child(viewport)
+	var fixture := UpgradeFixture.new()
+	var built := fixture.build(viewport, Vector2(VIEW_SIZE))
+	_expect(built, "production reward-pick fixture must start")
+	if built:
+		var renderer := ProductionRendererProbe.new()
+		renderer.remove_reward_draw_route = (
+			OS.get_environment("FEEDBACK14_UPGRADE_CARD_UI_REMOVED_ROUTE") == "1"
+		)
+		fixture.reward_state.set("_card_renderer", renderer)
+		fixture.registry.instances["runtime_perk_overlay_renderer"] = renderer
+		fixture.runtime_state.runtime_skill_levels[THREE_LEVEL_PERK_ID] = 2
+		fixture.reward_state.set("_perk_slot_status_dirty", true)
+		await _verify_upgrade_modal_production_route(fixture, renderer)
+		await _verify_taiji_and_fallen_monk_card_parity(fixture, renderer)
+	fixture.dispose()
+	viewport.queue_free()
+	Engine.max_fps = old_max_fps
+	await process_frame
+	if _failures.is_empty():
+		print(
+			"feedback14_upgrade_card_ui_seal: off=2 on=3 max=1 "
+			+ "transition=current/wreath/upgraded canonical=upgrade/taiji/fallen "
+			+ "static_lod=visible removed_route_red=1"
+		)
+		print("feedback14_upgrade_card_ui_smoke: ok")
+		quit(0)
+		return
+	for failure in _failures:
+		push_error(failure)
+	quit(1)
+
+
+func _verify_upgrade_modal_production_route(
+	fixture: Object,
+	renderer: ProductionRendererProbe
+) -> void:
+	_expect(
+		fixture.open_upgrade_via_production_input(THREE_LEVEL_PERK_ID),
+		"production BattleSceneInputController must open the three-level upgrade modal"
+	)
+	var compare: Dictionary = fixture.get_modal()
+	if compare.is_empty():
+		return
+	_verify_compare_mode(compare, renderer)
+
+	_activate_action(fixture, "checkbox")
+	var show_all: Dictionary = fixture.get_modal()
+	_verify_show_all_mode(show_all, renderer)
+	await _draw_and_verify_receipt(
+		fixture,
+		renderer,
+		"show_all",
+		3,
+		3,
+		1
+	)
+
+	_activate_action(fixture, "checkbox")
+	compare = fixture.get_modal()
+	_verify_compare_mode(compare, renderer)
+	await _draw_and_verify_receipt(
+		fixture,
+		renderer,
+		"compare",
+		2,
+		2,
+		1
+	)
+
+	var confirm_center: Vector2 = fixture.get_action_center("confirm")
+	fixture.route_mouse_motion(confirm_center)
+	fixture.route_mouse_button(confirm_center, true)
+	fixture.route_mouse_button(confirm_center, false)
+	var success := _success_model(fixture)
+	_expect(
+		fixture.flow.upgrade_calls == 1
+		and bool(success.get("active", false))
+		and bool(success.get("cards_hidden", false)),
+		"upgrade confirmation must commit once and replace the comparison list with the transition card"
+	)
+	_verify_success_stage(success, "ignition", "current", 2)
+	var transition_rect: Rect2 = success.get("target_rect", Rect2())
+	var success_layout: Dictionary = fixture.get_modal().get("layout", {})
+	var card_band: Rect2 = success_layout.get("card_band_rect", Rect2())
+	_expect(
+		transition_rect.has_area()
+		and is_equal_approx(transition_rect.get_center().x, card_band.get_center().x),
+		"the V4 flame target must move from the old right preview to the centered current card"
+	)
+	var calls_before_retrigger: int = fixture.flow.upgrade_calls
+	fixture.reward_state.call("_try_purchase_upgrade", Vector2(VIEW_SIZE))
+	fixture.route_mouse_motion(confirm_center)
+	_expect(
+		fixture.flow.upgrade_calls == calls_before_retrigger
+		and bool(_success_model(fixture).get("active", false)),
+		"the active presentation must lock transactions while non-skip motion preserves it"
+	)
+	await _draw_and_verify_receipt(
+		fixture,
+		renderer,
+		"transition_current",
+		0,
+		1,
+		1
+	)
+
+	fixture.reward_state.update(0.51)
+	success = _success_model(fixture)
+	_verify_success_stage(success, "wreath", "current", 2)
+	fixture.reward_state.update(0.93)
+	success = _success_model(fixture)
+	_verify_success_stage(success, "wreath", "current", 2)
+	fixture.reward_state.update(0.02)
+	success = _success_model(fixture)
+	_verify_success_stage(success, "burst", "upgraded", 3)
+	await _draw_and_verify_receipt(
+		fixture,
+		renderer,
+		"transition_upgraded",
+		0,
+		1,
+		1
+	)
+
+	fixture.route_key(KEY_SPACE)
+	_expect(
+		_success_model(fixture).is_empty()
+		and fixture.flow.upgrade_calls == 1,
+		"the existing key skip policy must finish presentation without retriggering"
+	)
+	var max_rank: Dictionary = fixture.get_modal()
+	_verify_max_rank_mode(max_rank, renderer)
+	_activate_action(fixture, "checkbox")
+	max_rank = fixture.get_modal()
+	_expect(
+		not bool(max_rank.get("show_all_levels", true))
+		and (max_rank.get("cards", []) as Array).size() == 1,
+		"maximum rank must force one centered card even when the sticky show-all control is toggled"
+	)
+	_verify_max_rank_mode(max_rank, renderer)
+	await _draw_and_verify_receipt(
+		fixture,
+		renderer,
+		"max_rank",
+		1,
+		1,
+		1
+	)
+	_expect(
+		renderer.production_draw_calls >= 4,
+		"UI-004 must reach the production reward renderer; removed-route fixture must turn this seal RED"
+	)
+
+
+func _verify_compare_mode(
+	modal: Dictionary,
+	renderer: ProductionRendererProbe
+) -> void:
+	var cards: Array = modal.get("cards", [])
+	var layout: Dictionary = modal.get("layout", {})
+	var rects: Array = layout.get("card_rects", [])
+	_expect(
+		not bool(modal.get("show_all_levels", true))
+		and cards.size() == 2
+		and rects.size() == 2
+		and (layout.get("arrow_rect", Rect2()) as Rect2).has_area(),
+		"checkbox OFF must preserve the current-to-next two-card comparison"
+	)
+	_expect(
+		_count_current_cards(cards) == 1
+		and int((cards[0] as Dictionary).get("base_level", 0)) == 2
+		and int((cards[1] as Dictionary).get("base_level", 0)) == 3,
+		"OFF comparison must identify the owned level without changing the next-level delta card"
+	)
+	_verify_large_medallions(rects, renderer, "upgrade comparison")
+
+
+func _verify_show_all_mode(
+	modal: Dictionary,
+	renderer: ProductionRendererProbe
+) -> void:
+	var cards: Array = modal.get("cards", [])
+	var layout: Dictionary = modal.get("layout", {})
+	var rects: Array = layout.get("card_rects", [])
+	var base_levels: Array[int] = []
+	for card_value: Variant in cards:
+		if card_value is Dictionary:
+			base_levels.append(int((card_value as Dictionary).get("base_level", 0)))
+	_expect(
+		bool(modal.get("show_all_levels", false))
+		and base_levels == [1, 2, 3]
+		and int(layout.get("columns", 0)) == 3
+		and int(layout.get("rows", 0)) == 1,
+		"checkbox ON must project levels 1, 2, and 3 in one logical row"
+	)
+	_expect(
+		rects.size() == 3
+		and _rects_are_one_left_to_right_row(rects),
+		"the three level cards must be equal, non-overlapping, and ordered left to right"
+	)
+	_expect(
+		_count_current_cards(cards) == 1
+		and bool((cards[1] as Dictionary).get("is_current_level", false)),
+		"the owned middle level must retain exactly one current-level highlight"
+	)
+	_expect(
+		str((cards[1] as Dictionary).get("previous_description", "")).length() > 0
+		and str((cards[2] as Dictionary).get("previous_description", "")).length() > 0,
+		"show-all cards must retain the existing value and increase-delta inputs"
+	)
+	for index in range(rects.size()):
+		var rect := rects[index] as Rect2
+		_expect(
+			renderer.get_tower_reward_upgrade_card_index_at(
+				rect.get_center(),
+				Vector2(VIEW_SIZE),
+				modal
+			) == index,
+			"show-all paint rect %d must remain its production hit authority" % index
+		)
+	_verify_large_medallions(rects, renderer, "upgrade show-all")
+
+
+func _verify_success_stage(
+	success: Dictionary,
+	expected_cut: String,
+	expected_stage: String,
+	expected_base_level: int
+) -> void:
+	var display_card: Dictionary = success.get("display_card", {})
+	_expect(
+		bool(success.get("active", false))
+		and bool(success.get("cards_hidden", false))
+		and str(success.get("cut", "")) == expected_cut
+		and str(success.get("display_stage", "")) == expected_stage
+		and int(display_card.get("base_level", 0)) == expected_base_level,
+		"success phase must be %s/%s on base level %d"
+		% [expected_cut, expected_stage, expected_base_level]
+	)
+
+
+func _verify_max_rank_mode(
+	modal: Dictionary,
+	renderer: ProductionRendererProbe
+) -> void:
+	var cards: Array = modal.get("cards", [])
+	var layout: Dictionary = modal.get("layout", {})
+	var rects: Array = layout.get("card_rects", [])
+	var band: Rect2 = layout.get("card_band_rect", Rect2())
+	var confirm_rect: Rect2 = layout.get("confirm_button_rect", Rect2())
+	_expect(
+		not bool(modal.get("has_next_level", true))
+		and cards.size() == 1
+		and rects.size() == 1
+		and _count_current_cards(cards) == 1,
+		"max rank must expose only the owned card"
+	)
+	if rects.size() == 1:
+		var card_rect := rects[0] as Rect2
+		_expect(
+			is_equal_approx(card_rect.get_center().x, band.get_center().x),
+			"max-rank card must be centered instead of leaving an empty right card"
+		)
+		_verify_large_medallions(rects, renderer, "max-rank upgrade")
+	_expect(
+		confirm_rect.has_area()
+		and renderer.get_tower_reward_upgrade_action_at(
+			confirm_rect.get_center(),
+			Vector2(VIEW_SIZE),
+			modal
+		) == "confirm"
+		and not str(modal.get("max_rank_text", "")).is_empty(),
+		"the disabled maximum-rank button must remain in the production action layout"
+	)
+
+
+func _draw_and_verify_receipt(
+	fixture: Object,
+	renderer: ProductionRendererProbe,
+	expected_mode: String,
+	expected_normal_cards: int,
+	expected_shells: int,
+	expected_current_highlights: int
+) -> void:
+	fixture.owner.queue_redraw()
+	await process_frame
+	await process_frame
+	var receipt := renderer.get_last_tower_reward_upgrade_draw_receipt()
+	_expect(
+		str(receipt.get("mode", "")) == expected_mode
+		and int(receipt.get("normal_card_count", -1)) == expected_normal_cards
+		and int(receipt.get("card_shell_count", -1)) == expected_shells
+		and int(receipt.get("current_highlight_count", -1)) == expected_current_highlights,
+		"production draw receipt must seal %s card composition" % expected_mode
+	)
+	_expect(
+		renderer.get_last_tower_reward_upgrade_lod_trace() == "reduced-visible"
+		and renderer.get_last_tower_reward_upgrade_lod_reason() == "fps_cap",
+		"static HUD LOD must keep the complete card composition visible"
+	)
+	var modal: Dictionary = fixture.get_modal()
+	if bool(modal.get("approved_chrome_promoted", false)) and expected_mode in [
+		"compare",
+		"show_all",
+		"max_rank",
+		"transition_current",
+		"transition_upgraded",
+	]:
+		_expect(
+			bool(receipt.get("baked_card_band_covered", false)),
+			"approved chrome %s must cover its baked two-card band before dynamic composition"
+			% expected_mode
+		)
+
+
+func _verify_taiji_and_fallen_monk_card_parity(
+	fixture: Object,
+	renderer: ProductionRendererProbe
+) -> void:
+	var catalog: Object = fixture.catalog
+	var source_choice: Dictionary = catalog.get_perk_data(THREE_LEVEL_PERK_ID)
+	source_choice["id"] = THREE_LEVEL_PERK_ID
+	source_choice["current_level"] = 1
+	source_choice["next_level"] = 2
+	var target_choice: Dictionary = catalog.get_perk_data("megingjord")
+	target_choice["id"] = "megingjord"
+	target_choice["current_level"] = 0
+	target_choice["next_level"] = 1
+
+	var monk_actions: Array[Dictionary] = [
+		_node_card_action("fallen_monk:acquire:source", source_choice),
+		_node_card_action("fallen_monk:acquire:target", target_choice),
+	]
+	var monk := TowerAscentNodeModalState.new()
+	monk.open("feedback14-fallen-card-parity", "fallen_monk", {"muhon": 20}, monk_actions)
+	var monk_model := monk.build_view_model()
+	var monk_rects: Array = monk_model.get("action_rects", [])
+	_expect(
+		bool(monk_model.get("canonical_reward_card_spec", false))
+		and monk_rects.size() >= 2
+		and (monk_rects[0] as Rect2).size.is_equal_approx(
+			TowerRewardCardSpec.NODE_CARD_SIZE
+		),
+		"Fallen Monk production state must request canonical reward cards"
+	)
+
+	var taiji := TowerTaijiElderPresentationState.new()
+	taiji.configure(
+		true,
+		{"source_card": source_choice, "target_card": target_choice},
+		[],
+		"exchange?",
+		"accepted",
+		"declined",
+		"elder"
+	)
+	taiji.advance_dialogue()
+	var taiji_model := taiji.build_visual_model([
+		{"id": "taiji_elder:accept"},
+		{"id": "taiji_elder:decline"},
+	])
+	var source_rect: Rect2 = taiji_model.get("source_card_rect", Rect2())
+	var target_rect: Rect2 = taiji_model.get("target_card_rect", Rect2())
+	_expect(
+		bool(taiji_model.get("canonical_reward_card_spec", false))
+		and source_rect.has_area()
+		and source_rect.size.is_equal_approx(target_rect.size)
+		and source_rect.size.is_equal_approx(TowerRewardCardSpec.NODE_CARD_SIZE)
+		and is_equal_approx(source_rect.position.y, target_rect.position.y)
+		and not source_rect.intersects(target_rect),
+		"Taiji production presentation must expose a matched horizontal canonical-card pair"
+	)
+
+	var first_rect := monk_rects[0] as Rect2 if monk_rects.size() > 0 else Rect2()
+	monk.set_clock_msec_for_tests(1000)
+	monk.update_hover_at_position(first_rect.get_center())
+	monk.begin_pointer_press(first_rect.get_center())
+	monk.set_clock_msec_for_tests(1200)
+	monk_model = monk.build_view_model()
+	var flow_renderer := TowerAscentFlowRenderer.new()
+	var draw_canvas := ProductionNodeModalCanvas.new()
+	draw_canvas.flow_renderer = flow_renderer
+	draw_canvas.render_context = {
+		"card_renderer": renderer,
+		"icon_renderer": null,
+	}
+	fixture.owner.get_parent().add_child(draw_canvas)
+	var receipt_start := renderer.node_draw_receipts.size()
+	draw_canvas.model = monk_model
+	draw_canvas.queue_redraw()
+	await process_frame
+	await process_frame
+	var monk_receipts := renderer.node_draw_receipts.slice(receipt_start)
+	var monk_visuals := renderer.node_visual_states.slice(receipt_start)
+	_expect(
+		monk_receipts.size() == 2,
+		"the production Fallen Monk modal renderer must route both actions through the reward-card owner"
+	)
+	for index in range(monk_receipts.size()):
+		var draw_receipt := monk_receipts[index] as Dictionary
+		var medallion: Dictionary = draw_receipt.get("medallion_geometry", {})
+		_expect(
+			bool(draw_receipt.get("canonical_reward_card_spec", false))
+			and _is_large_medallion(monk_rects[index] as Rect2, medallion),
+			"Fallen Monk production flow must paint canonical reward cards with large medallions"
+		)
+	_expect(
+		monk_visuals.size() >= 1
+		and bool((monk_visuals[0] as Dictionary).get("pressed", false))
+		and float((monk_visuals[0] as Dictionary).get("hover_blend", 0.0)) > 0.0,
+		"Fallen Monk production interaction visuals must carry hover and press into the renderer"
+	)
+
+	receipt_start = renderer.node_draw_receipts.size()
+	draw_canvas.model = {
+		"taiji_elder_presentation": taiji_model,
+		"actions": [
+			{"id": "taiji_elder:accept"},
+			{"id": "taiji_elder:decline"},
+		],
+	}
+	draw_canvas.queue_redraw()
+	await process_frame
+	await process_frame
+	var taiji_receipts := renderer.node_draw_receipts.slice(receipt_start)
+	_expect(
+		taiji_receipts.size() == 2,
+		"the production Taiji presentation renderer must route both exchange cards through the reward-card owner"
+	)
+	var taiji_rects: Array[Rect2] = [source_rect, target_rect]
+	for index in range(taiji_receipts.size()):
+		var draw_receipt := taiji_receipts[index] as Dictionary
+		_expect(
+			bool(draw_receipt.get("canonical_reward_card_spec", false))
+			and _is_large_medallion(
+				taiji_rects[index],
+				draw_receipt.get("medallion_geometry", {})
+			),
+			"Taiji production flow must paint canonical reward cards with large medallions"
+		)
+	draw_canvas.queue_free()
+	_expect(
+		renderer.production_node_draw_calls >= 4,
+		"removed-route reverse fixture must turn the production Fallen/Taiji card routes RED"
+	)
+	var shop_state := TowerAscentFlowRenderer.build_tower_node_card_visual_state(
+		"shop",
+		false,
+		[],
+		0,
+		false,
+		Color.WHITE
+	)
+	_expect(
+		not bool(shop_state.get("canonical_reward_card_spec", false)),
+		"unrelated shop cards must not inherit the Taiji/Fallen reward-card route"
+	)
+
+
+func _verify_large_medallions(
+	rects: Array,
+	renderer: ProductionRendererProbe,
+	label: String
+) -> void:
+	for rect_value: Variant in rects:
+		if not (rect_value is Rect2):
+			_expect(false, "%s must provide Rect2 card geometry" % label)
+			continue
+		var rect := rect_value as Rect2
+		var medallion := renderer.get_card_medallion_geometry(rect)
+		_expect(
+			_is_large_medallion(rect, medallion),
+			"%s must use the canonical large medallion instead of the old 40px icon"
+			% label
+		)
+
+
+func _is_large_medallion(rect: Rect2, medallion: Dictionary) -> bool:
+	var icon_size := float(medallion.get("icon_size", 0.0))
+	var outer_diameter := 2.0 * (float(medallion.get("radius", 0.0)) + 5.0)
+	return (
+		rect.has_area()
+		and icon_size >= rect.size.x * 0.30
+		and outer_diameter >= rect.size.x * 0.35
+	)
+
+
+func _rects_are_one_left_to_right_row(rects: Array) -> bool:
+	if rects.size() != 3:
+		return false
+	for index in range(rects.size()):
+		if not (rects[index] is Rect2):
+			return false
+		var rect := rects[index] as Rect2
+		if not rect.has_area():
+			return false
+		if index == 0:
+			continue
+		var previous := rects[index - 1] as Rect2
+		if (
+			not rect.size.is_equal_approx(previous.size)
+			or not is_equal_approx(rect.position.y, previous.position.y)
+			or rect.position.x <= previous.end.x
+		):
+			return false
+	return true
+
+
+func _count_current_cards(cards: Array) -> int:
+	var result := 0
+	for card_value: Variant in cards:
+		if card_value is Dictionary and bool(
+			(card_value as Dictionary).get("is_current_level", false)
+		):
+			result += 1
+	return result
+
+
+func _activate_action(fixture: Object, action: String) -> void:
+	var center: Vector2 = fixture.get_action_center(action)
+	fixture.route_mouse_motion(center)
+	fixture.route_mouse_button(center, true)
+	fixture.route_mouse_button(center, false)
+
+
+func _success_model(fixture: Object) -> Dictionary:
+	var modal: Dictionary = fixture.get_modal()
+	var value: Variant = modal.get("upgrade_success", {})
+	return (value as Dictionary).duplicate(true) if value is Dictionary else {}
+
+
+func _node_card_action(action_id: String, choice: Dictionary) -> Dictionary:
+	return {
+		"id": action_id,
+		"label": str(choice.get("name", action_id)),
+		"enabled": true,
+		"payload": {"choice": choice.duplicate(true)},
+	}
+
+
+func _expect(condition: bool, message: String) -> void:
+	if not condition:
+		_failures.append(message)

@@ -302,15 +302,49 @@ func _verify_shared_status_click_upgrade_and_session_costs() -> void:
 	_click_upgrade_layout_action(state, modal, "checkbox_rect")
 	modal = _inline_modal(state)
 	var all_level_cards: Array = modal.get("cards", []) as Array
+	var all_level_layout: Dictionary = modal.get("layout", {}) as Dictionary
+	var all_level_rects: Array = all_level_layout.get("card_rects", []) as Array
+	var current_level_count := 0
+	for card_value: Variant in all_level_cards:
+		if card_value is Dictionary and bool((card_value as Dictionary).get(
+			"is_current_level",
+			false
+		)):
+			current_level_count += 1
 	_expect(
 		bool(modal.get("show_all_levels", false))
 		and all_level_cards.size() == 5
 		and int((all_level_cards[0] as Dictionary).get("display_level", 0)) == 2
-		and int((all_level_cards[4] as Dictionary).get("display_level", 0)) == 6,
-		"all-level mode must derive all five cards dynamically from catalog max_level"
+		and int((all_level_cards[4] as Dictionary).get("display_level", 0)) == 6
+		and current_level_count == 1
+		and bool((all_level_cards[1] as Dictionary).get("is_current_level", false))
+		and all_level_rects.size() == 5
+		and int(all_level_layout.get("columns", 0)) == 3
+		and int(all_level_layout.get("rows", 0)) == 2,
+		"all-level mode must derive all five ranks, highlight base rank two, and use the canonical three-column grid"
 	)
-	for _index in range(3):
+	for target_level in [3, 4, 5]:
 		_press_key(state, KEY_ENTER)
+		var success := _upgrade_success_model(state)
+		var display_card: Dictionary = success.get("display_card", {}) as Dictionary
+		_expect(
+			bool(success.get("active", false))
+			and bool(success.get("cards_hidden", false))
+			and str(success.get("display_stage", "")) == "current"
+			and int(success.get("source_level", 0)) == target_level - 1
+			and int(success.get("target_level", 0)) == target_level
+			and int(display_card.get("base_level", 0)) == target_level - 1
+			and (success.get("target_rect", Rect2()) as Rect2).is_equal_approx(
+				all_level_layout.get("transition_card_rect", Rect2()) as Rect2
+			),
+			"each committed upgrade must lock input on the centered pre-upgrade card snapshot"
+		)
+		_press_key(state, KEY_SPACE)
+		_expect(
+			_upgrade_success_model(state).is_empty()
+			and int(runtime.runtime_skill_levels.get("common_bulk_up", 0)) == target_level,
+			"explicit skip must finish one presentation before the next upgrade transaction"
+		)
 	_expect(
 		flow.upgrade_costs == [3, 4, 5]
 		and flow.upgrade_targets == [3, 4, 5],
@@ -329,9 +363,20 @@ func _verify_shared_status_click_upgrade_and_session_costs() -> void:
 	)
 	_click_upgrade_layout_action(state, modal, "checkbox_rect")
 	modal = _inline_modal(state)
+	var max_layout: Dictionary = modal.get("layout", {}) as Dictionary
+	var max_rects: Array = max_layout.get("card_rects", []) as Array
 	_expect(
-		(modal.get("cards", []) as Array).size() == 1,
-		"maximum-rank comparison mode must collapse to the single current card"
+		(modal.get("cards", []) as Array).size() == 1
+		and max_rects.size() == 1
+		and (max_rects[0] as Rect2).is_equal_approx(
+			max_layout.get("transition_card_rect", Rect2()) as Rect2
+		)
+		and is_equal_approx(
+			(max_rects[0] as Rect2).get_center().x,
+			(max_layout.get("card_band_rect", Rect2()) as Rect2).get_center().x
+		)
+		and not (max_layout.get("arrow_rect", Rect2()) as Rect2).has_area(),
+		"maximum-rank comparison mode must collapse to one centered current card without a phantom arrow"
 	)
 	state.reset()
 	flow.begin_new_reward_session()
@@ -700,6 +745,12 @@ func _press_key(state: Object, keycode: Key) -> void:
 
 func _inline_modal(state: Object) -> Dictionary:
 	var value: Variant = state.build_view_model(VIEW_SIZE).get("inline_modal", {})
+	return (value as Dictionary).duplicate(true) if value is Dictionary else {}
+
+
+func _upgrade_success_model(state: Object) -> Dictionary:
+	var modal := _inline_modal(state)
+	var value: Variant = modal.get("upgrade_success", {})
 	return (value as Dictionary).duplicate(true) if value is Dictionary else {}
 
 

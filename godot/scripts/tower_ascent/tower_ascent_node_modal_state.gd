@@ -19,6 +19,9 @@ const TowerCampfirePresentationState := preload(
 const TowerTaijiElderPresentationState := preload(
 	"res://scripts/tower_ascent/tower_taiji_elder_presentation_state.gd"
 )
+const TowerRewardCardSpec := preload(
+	"res://scripts/tower_ascent/tower_reward_card_spec.gd"
+)
 
 const ACTION_END_WORK := "end_work"
 const BASE_VIEW_SIZE := Vector2(760.0, 750.0)
@@ -47,6 +50,7 @@ const LAYOUT_FLAG_SHOP_TRADE_PANELS := "shop_trade_panels"
 const LAYOUT_FLAG_SHOP_STACKED := "shop_stacked"
 const LAYOUT_FLAG_HERO_CARD := "hero_card"
 const LAYOUT_FLAG_PAGE_CONTROLS := "page_controls"
+const LAYOUT_FLAG_FALLEN_MONK_REWARD_CARDS := "fallen_monk_reward_cards"
 const SHOP_CARD_GRID_RECT := Rect2(43.0, 150.0, 674.0, 226.0)
 const SHOP_CARD_GRID_COLUMNS := 3
 const SHOP_CARD_GRID_ROWS := 2
@@ -1109,6 +1113,26 @@ func get_action_rects(
 				else:
 					result.append(Rect2())
 			return result
+		var uses_fallen_monk_reward_cards := bool(layout.get("layout_flags", {}).get(
+			LAYOUT_FLAG_FALLEN_MONK_REWARD_CARDS,
+			false
+		))
+		if uses_fallen_monk_reward_cards:
+			var reward_card_rects: Array = layout.get(
+				"fallen_monk_reward_card_rects",
+				[]
+			)
+			var reward_card_index := 0
+			for action in _actions:
+				if str(action.get("id", "")) == ACTION_END_WORK:
+					result.append(layout.get("end_work_rect", END_WORK_RECT))
+				elif reward_card_index < reward_card_rects.size():
+					result.append(reward_card_rects[reward_card_index] as Rect2)
+					reward_card_index += 1
+				else:
+					result.append(Rect2())
+					reward_card_index += 1
+			return result
 		var card_grid_rect: Rect2 = layout.get("card_grid_rect", CARD_GRID_RECT)
 		var column_gap := float(layout.get("grid_column_gap", GRID_COLUMN_GAP))
 		var row_gap := float(layout.get("grid_row_gap", GRID_ROW_GAP))
@@ -1209,6 +1233,12 @@ func build_view_model(view_size: Vector2 = BASE_VIEW_SIZE) -> Dictionary:
 		"content_scale": layout.get("content_scale", 1.0),
 		"content_offset": layout.get("content_offset", Vector2.ZERO),
 		"layout_flags": layout.get("layout_flags", {}).duplicate(true),
+		"canonical_reward_card_spec": bool(
+			layout.get("layout_flags", {}).get(
+				LAYOUT_FLAG_FALLEN_MONK_REWARD_CARDS,
+				false
+			)
+		),
 		"card_grid_rect": layout.get("card_grid_rect", Rect2()),
 		"shop_owned_items": _shop_owned_items.duplicate(true),
 		"shop_stock_card_rects": (layout.get("shop_stock_card_rects", []) as Array).duplicate(),
@@ -1302,6 +1332,10 @@ func build_screen_layout(
 	))
 	var uses_hero_card := bool(resolved_flags.get(LAYOUT_FLAG_HERO_CARD, false))
 	var uses_page_controls := bool(resolved_flags.get(LAYOUT_FLAG_PAGE_CONTROLS, false))
+	var uses_fallen_monk_reward_cards := bool(resolved_flags.get(
+		LAYOUT_FLAG_FALLEN_MONK_REWARD_CARDS,
+		false
+	))
 	var card_grid_source := CARD_GRID_RECT
 	var card_grid_columns := CARD_GRID_COLUMNS
 	var card_grid_rows := CARD_GRID_ROWS
@@ -1354,6 +1388,12 @@ func build_screen_layout(
 			owned_count,
 			content_scale
 		)
+	var fallen_monk_reward_card_rects: Array[Rect2] = []
+	if uses_fallen_monk_reward_cards:
+		fallen_monk_reward_card_rects = TowerRewardCardSpec.build_node_row_rects(
+			safe_view_size,
+			stock_count
+		)
 	_layout_cache_signature = layout_signature
 	_layout_build_count += 1
 	_layout_cache = {
@@ -1375,6 +1415,7 @@ func build_screen_layout(
 		"card_grid_rows": card_grid_rows,
 		"grid_column_gap": grid_column_gap * content_scale,
 		"grid_row_gap": grid_row_gap * content_scale,
+		"fallen_monk_reward_card_rects": fallen_monk_reward_card_rects,
 		"end_work_rect": _scale_rect(end_work_source, content_scale, content_offset),
 		"shop_stock_card_rects": stacked_stock_card_rects,
 		"shop_owned_slot_rects": stacked_owned_slot_rects,
@@ -1616,6 +1657,11 @@ func _build_layout_flags() -> Dictionary:
 			and _node_kind != "rest"
 		),
 		LAYOUT_FLAG_PAGE_CONTROLS: _uses_paged_cards() and get_page_count() > 1,
+		LAYOUT_FLAG_FALLEN_MONK_REWARD_CARDS: (
+			_node_kind == "fallen_monk"
+			and _card_action_count() > 0
+			and _card_action_count() <= 2
+		),
 	}
 
 
@@ -1628,6 +1674,7 @@ func _resolve_layout_flags(layout_flags: Dictionary) -> Dictionary:
 		LAYOUT_FLAG_SHOP_STACKED,
 		LAYOUT_FLAG_HERO_CARD,
 		LAYOUT_FLAG_PAGE_CONTROLS,
+		LAYOUT_FLAG_FALLEN_MONK_REWARD_CARDS,
 	]:
 		if layout_flags.has(flag):
 			result[flag] = bool(layout_flags.get(flag, false))
