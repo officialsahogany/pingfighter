@@ -125,7 +125,7 @@ static var PROGRESSIONS: Dictionary = {
 		"recharge_reduction_pct": _hold_lane([90.0, 90.0, 90.0]),
 	}},
 	"perk_laurel_shield": {"primary_runtime_lane": "leaf_count", "lanes": {
-		"leaf_count": _lane([1.0, 3.0, 5.0], 1.0, INF, -INF, POLARITY_STRUCTURAL),
+		"leaf_count": _lane([1.0, 2.0, 3.0], 1.0, INF, -INF, POLARITY_STRUCTURAL),
 	}},
 	"dash_spirit": {"primary_runtime_lane": "laser_chance", "lanes": {
 		"laser_chance": _lane([0.0875, 0.203, 0.35], 0.07),

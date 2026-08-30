@@ -710,7 +710,7 @@ func _build_skill(id: String, label: String, active: bool, cooldown: float, tota
 		"status": skill_status,
 		"cooldown_remaining": cooldown,
 		"cooldown_total": total,
-		"progress": 1.0 if active else minf(cooldown_progress, gauge_progress),
+		"progress": 1.0 if active else cooldown_progress,
 		"ready": ready,
 		"activation_gauge_current": boss_special_gauge,
 		"activation_gauge_cost": gauge_cost,

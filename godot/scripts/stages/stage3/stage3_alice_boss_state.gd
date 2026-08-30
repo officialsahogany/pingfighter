@@ -52,6 +52,9 @@ const RABBIT_HIT_RADIUS := 20.0
 const RABBIT_LIFETIME_SEC := 300.0 / LEGACY_FPS
 const RABBIT_PERCH_DURATION_SEC := 120.0 / LEGACY_FPS
 const RABBIT_HOMING_PER_FRAME := 0.02
+const RABBIT_GOLDEN_CHANCE := 0.30
+const RABBIT_NORMAL_BURST_COLORS: Array[Color] = [Color("ffffff"), Color("ffdcdc"), Color("ffc8c8")]
+const RABBIT_GOLDEN_BURST_COLORS: Array[Color] = [Color("ffeb8c"), Color("ffd750"), Color("f0c83c")]
 
 var rng := RandomNumberGenerator.new()
 var presentation_rng := RandomNumberGenerator.new()
@@ -303,6 +306,9 @@ func _launch_rabbits(context: Dictionary, deps: Dictionary) -> void:
 		var angle := base_angle + deg_to_rad(rng.randf_range(-18.0, 18.0))
 		var flight_frames := rng.randf_range(120.0, 180.0)
 		var speed := maxf(distance / flight_frames, RABBIT_BASE_SPEED * 0.8)
+		# Legacy consumes the independent 30% golden roll after angle/flight
+		# and before the projectile presentation/target rolls.
+		var is_golden := rng.randf() < RABBIT_GOLDEN_CHANCE
 		rabbit_projectiles.append({
 			"pos": start + Vector2(rng.randf_range(-15.0, 15.0), 0.0),
 			"vel": Vector2.from_angle(angle) * speed,
@@ -311,6 +317,7 @@ func _launch_rabbits(context: Dictionary, deps: Dictionary) -> void:
 			"size": rng.randf_range(16.0, 22.0),
 			"ear_angle": rng.randf_range(-0.2, 0.2),
 			"target": target + Vector2(rng.randf_range(-30.0, 30.0), 0.0),
+			"golden": is_golden,
 		})
 	_play_audio(deps, "play_lingpet_dwarf_magic_cast")
 
@@ -358,6 +365,7 @@ func _update_rabbits(step: float, context: Dictionary, deps: Dictionary) -> void
 				"taunt_phase": 0.0,
 				"size": rabbit["size"],
 				"direction": -1 if rng.randi_range(0, 1) == 0 else 1,
+				"golden": bool(rabbit.get("golden", false)),
 			})
 			rabbit_projectiles.remove_at(index)
 			_play_audio(deps, "play_lingpet_dwarf_magic_hit")
@@ -378,8 +386,11 @@ func _update_perched_rabbits(step: float, context: Dictionary, deps: Dictionary)
 		var pos := Vector2(player_center.x + float(rabbit.get("offset_x", 0.0)), player_center.y - player_size.y * 0.5 - size)
 		if _is_point_in_smoke(pos, context, deps) or dash_active:
 			if dash_active:
-				_spawn_rabbit_burst(pos)
+				var is_golden := bool(rabbit.get("golden", false))
+				_spawn_rabbit_burst(pos, is_golden)
 				_play_audio(deps, "play_lingpet_dwarf_magic_hit")
+				if is_golden:
+					_spawn_golden_rabbit_muhon(pos, context, deps)
 			perched_rabbits.remove_at(index)
 			continue
 		rabbit["remaining"] = float(rabbit.get("remaining", 0.0)) - step
@@ -414,7 +425,8 @@ func _apply_rabbit_knockback(direction: int, context: Dictionary, deps: Dictiona
 		movement_state.start_knockback(float(direction) * 8.0, 18.0, 0.86, false, true)
 
 
-func _spawn_rabbit_burst(pos: Vector2) -> void:
+func _spawn_rabbit_burst(pos: Vector2, golden: bool = false) -> void:
+	var palette: Array[Color] = RABBIT_GOLDEN_BURST_COLORS if golden else RABBIT_NORMAL_BURST_COLORS
 	for _index in range(10):
 		var velocity := Vector2.from_angle(rng.randf_range(0.0, TAU)) * rng.randf_range(2.0, 6.0)
 		velocity.y -= 2.0
@@ -423,7 +435,15 @@ func _spawn_rabbit_burst(pos: Vector2) -> void:
 			"vel": velocity,
 			"life": rng.randf_range(15.0, 30.0) / LEGACY_FPS,
 			"max_life": 30.0 / LEGACY_FPS,
+			"color": palette[rng.randi_range(0, palette.size() - 1)],
 		})
+
+
+func _spawn_golden_rabbit_muhon(pos: Vector2, context: Dictionary, deps: Dictionary) -> void:
+	var starpoint_state: Object = deps.get("stage3_starpoint_state", null)
+	if starpoint_state == null or not starpoint_state.has_method("spawn_drop_at"):
+		return
+	starpoint_state.spawn_drop_at(pos, deps, context, true, false, "golden_rabbit")
 
 
 func _update_burst_particles(step: float) -> void:
@@ -514,7 +534,7 @@ func _build_skill(id: String, label: String, active: bool, cooldown: float, tota
 		"status": skill_status,
 		"cooldown_remaining": cooldown,
 		"cooldown_total": total,
-		"progress": 1.0 if active else minf(cooldown_progress, gauge_progress),
+		"progress": 1.0 if active else cooldown_progress,
 		"ready": ready,
 		"activation_gauge_current": boss_special_gauge,
 		"activation_gauge_cost": gauge_cost,

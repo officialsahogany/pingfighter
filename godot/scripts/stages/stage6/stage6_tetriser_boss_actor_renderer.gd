@@ -11,6 +11,7 @@ extends RefCounted
 # 초인테트리서 발동 중에는 super_scale로 본체가 커진다(state 4a).
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
 
 const SHEET_DIR := "res://assets/sprites/bosses/stage6_tetriser/"
 const SHEET_PATHS := {
@@ -46,6 +47,7 @@ var _attack_timer := 0.0
 var _prev_hit_active := false
 var _last_msec := 0
 var _time := 0.0
+var status_overlay_renderer: Object = StatusEffectOverlayRenderer.new()
 
 
 func prewarm_assets() -> void:
@@ -98,6 +100,33 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 
 	var state: String = _select_state(context)
 	_draw_frame(canvas, state, _frame_for_state(state, context), center, draw_size)
+	draw_status_overlays(canvas, context, shake_offset, super_scale)
+
+
+func draw_status_overlays(
+	canvas: CanvasItem,
+	context: Dictionary,
+	shake_offset: Vector2 = Vector2.ZERO,
+	visual_scale: float = 1.0
+) -> void:
+	if status_overlay_renderer == null or not status_overlay_renderer.has_method("draw_boss_status_overlays"):
+		return
+	var boss_pos := _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0)), Vector2(330.0, 25.0))
+	var boss_size := _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))
+	var hitbox_height := float(context.get("boss_hitbox_height", boss_size.y))
+	var clamped_visual_scale := maxf(1.0, visual_scale)
+	status_overlay_renderer.draw_boss_status_overlays(
+		canvas,
+		context,
+		boss_pos,
+		boss_size,
+		hitbox_height,
+		shake_offset,
+		{
+			"marker_scale": clamped_visual_scale,
+			"extra_y_offset": -(DRAW_SIZE.y * (clamped_visual_scale - 1.0)) * 0.5,
+		}
+	)
 
 
 func _select_state(context: Dictionary) -> String:

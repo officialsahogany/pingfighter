@@ -251,7 +251,7 @@ const S3_AUTHORED := {
 	"downtown_treasure_map": {"mythic_offer_bonus": [1.875, 4.35, 7.50], "vision_box_chance_bonus": [0.0375, 0.087, 0.15]},
 	"training_mastery": {"training_amplify": [0.25, 0.58, 1.00]},
 	"perk_boost_charge": {"trigger_chance_pct": [9.0, 20.0, 35.0], "free_dash_count": [1.0, 1.0, 1.0], "recharge_reduction_pct": [90.0, 90.0, 90.0]},
-	"perk_laurel_shield": {"leaf_count": [1.0, 3.0, 5.0]},
+	"perk_laurel_shield": {"leaf_count": [1.0, 2.0, 3.0]},
 	"dash_spirit": {"laser_chance": [0.0875, 0.203, 0.35]},
 	"extension_gear": {"duration_bonus": [0.3125, 0.725, 1.25]},
 	"combo_amplifier_chip": {"drive_speed_bonus": [1.125, 2.61, 4.50], "drive_curve_bonus": [0.0375, 0.087, 0.15], "smash_speed_bonus": [0.5625, 1.305, 2.25], "initial_boost_decay_reduction": [0.125, 0.29, 0.50]},
@@ -279,6 +279,10 @@ const S3_AUTHORED := {
 	"soul_burst": {"soul_burst_gauge_cost": [166.0, 137.0, 100.0]},
 	"venom_mist_gauntlet": {"mist_trigger_chance_pct": [14.0, 32.0, 55.0], "mist_duration_sec": [1.375, 3.19, 5.5]},
 	"sage_ring": {"trigger_chance_pct": [5.0, 5.0, 5.0], "perk_level_bonus": [1.0, 2.0, 3.0], "duration_sec": [2.5, 5.8, 10.0]},
+}
+
+const DIRECT_RANK_LANES := {
+	"perk_laurel_shield/leaf_count": true,
 }
 
 var _failures: Array[String] = []
@@ -399,7 +403,8 @@ func _test_authored_curve_and_ceiling() -> void:
 			for level in range(1, 4):
 				_expect_close(RuntimePerkProgression.get_value(perk_id, lane_id, level), float(expected_values[level - 1]), "%s/%s S3 authored Lv.%d" % [perk_id, lane_id, level])
 				_expect_close(RuntimePerkProgression.get_value(perk_id, lane_id, level), _ratio_contract_value(perk_id, lane_id, level), "%s/%s ratio/rounding contract Lv.%d" % [perk_id, lane_id, level])
-			_expect_close(RuntimePerkProgression.get_value(perk_id, lane_id, 3), _legacy_value(perk_id, lane_id, 5), "%s/%s ceiling legacy Lv.5 -> S3 Lv.3" % [perk_id, lane_id])
+			if not _uses_direct_rank_contract(perk_id, lane_id):
+				_expect_close(RuntimePerkProgression.get_value(perk_id, lane_id, 3), _legacy_value(perk_id, lane_id, 5), "%s/%s ceiling legacy Lv.5 -> S3 Lv.3" % [perk_id, lane_id])
 
 
 func _test_overflow_mapping() -> void:
@@ -409,7 +414,11 @@ func _test_overflow_mapping() -> void:
 			var lane_id := str(lane_id_value)
 			for new_level in range(4, 11):
 				var legacy_level := new_level + 2
-				_expect_close(RuntimePerkProgression.get_value(perk_id, lane_id, new_level), _legacy_value(perk_id, lane_id, legacy_level), "%s/%s new Lv.%d == legacy Lv.%d" % [perk_id, lane_id, new_level, legacy_level])
+				var expected := _s3_value(perk_id, lane_id, new_level)
+				var expectation := "%s/%s new Lv.%d follows its authored overflow contract" % [perk_id, lane_id, new_level]
+				if not _uses_direct_rank_contract(perk_id, lane_id):
+					expectation = "%s/%s new Lv.%d == legacy Lv.%d" % [perk_id, lane_id, new_level, legacy_level]
+				_expect_close(RuntimePerkProgression.get_value(perk_id, lane_id, new_level), expected, expectation)
 
 
 func _test_primary_runtime_consumer() -> void:
@@ -539,12 +548,16 @@ func _s3_value(perk_id: String, lane_id: String, level: int) -> float:
 	var values: Array = (S3_AUTHORED[perk_id] as Dictionary)[lane_id]
 	if level <= values.size():
 		return float(values[level - 1])
+	if _uses_direct_rank_contract(perk_id, lane_id):
+		return float(level)
 	return _legacy_value(perk_id, lane_id, level + 2)
 
 
 func _ratio_contract_value(perk_id: String, lane_id: String, level: int) -> float:
 	var key := "%s/%s" % [perk_id, lane_id]
 	var authored: Array = (S3_AUTHORED[perk_id] as Dictionary)[lane_id]
+	if _uses_direct_rank_contract(perk_id, lane_id):
+		return float(authored[level - 1])
 	if STRUCTURAL_LANES.has(key):
 		return float(authored[level - 1])
 	var start_level := int(RATIO_START_LEVELS.get(key, 1))
@@ -563,6 +576,10 @@ func _ratio_contract_value(perk_id: String, lane_id: String, level: int) -> floa
 	if FLOAT_RATIO_LANES.has(key):
 		return ceiling * ratio
 	return _round_positive_contract(ceiling * ratio)
+
+
+func _uses_direct_rank_contract(perk_id: String, lane_id: String) -> bool:
+	return DIRECT_RANK_LANES.has("%s/%s" % [perk_id, lane_id])
 
 
 func _round_positive_contract(value: float) -> float:

@@ -22,6 +22,8 @@ const ZERO_INITIAL_FIXTURE_ENV := "BOSS_SKILL_CARD_ZERO_INITIAL_FIXTURE"
 const AUTO_TRIGGER_BLOCK_FIXTURE_ENV := "BOSS_SKILL_BLOCK_AUTO_TRIGGER_FIXTURE"
 const ZERO_ROUND_RESET_FIXTURE_ENV := "BOSS_SKILL_CARD_ZERO_ROUND_RESET_FIXTURE"
 const VISION_ZERO_ACTIVATION_FIXTURE_ENV := "VISION_ZERO_ACTIVATION_COOLDOWN_FIXTURE"
+const NO_CONTACT_TICK_REMOVAL_FIXTURE_ENV := "BOSS_SKILL_NO_CONTACT_TICK_REMOVAL_FIXTURE"
+const NO_CONTACT_FRAMES := 6
 const EPSILON := 0.0001
 const VALID_CONTRACTS := [
 	"time",
@@ -66,6 +68,9 @@ var _vision_count := 0
 var _vision_round_preserve_count := 0
 var _vision_cooldown_trio_count := 0
 var _hit_trigger_ready_gate_case_count := 0
+var _no_contact_boss_count := 0
+var _no_contact_timed_skill_count := 0
+var _no_contact_excluded_skill_count := 0
 var _contract_counts := {
 	"time": 0,
 	"deferred_time": 0,
@@ -169,6 +174,7 @@ func _init() -> void:
 		quit(1 if not _failures.is_empty() else 0)
 		return
 	_discover_all_producers()
+	_verify_no_contact_per_frame_cooldowns()
 	_verify_hit_trigger_ready_gates()
 	_verify_common_vision_cooldowns()
 	_verify_every_reset_and_update()
@@ -213,6 +219,16 @@ func _init() -> void:
 		"[BossSkillCardCooldownContract] HIT_TRIGGER_READY_GATE_CASES=%d SHARED_PREDICATES=true"
 		% _hit_trigger_ready_gate_case_count
 	)
+	print(
+		"[BossSkillNoContactProgressSeal] BOSSES=%d TIMED_SKILLS=%d EXCLUDED_NON_TIME=%d FRAMES=%d CONTACTS=0 PRODUCTION_ENTRY=true NEGATIVE_FIXTURE_ENV=%s"
+		% [
+			_no_contact_boss_count,
+			_no_contact_timed_skill_count,
+			_no_contact_excluded_skill_count,
+			NO_CONTACT_FRAMES,
+			NO_CONTACT_TICK_REMOVAL_FIXTURE_ENV,
+		]
+	)
 	print("boss_skill_card_cooldown_contract_smoke: ok")
 	quit(0)
 
@@ -241,7 +257,7 @@ func _verify_hit_trigger_ready_gates() -> void:
 	var arachne_card: Dictionary = _skill_map(arachne_path, arachne, arachne_context, background).get("web_trap", {})
 	_expect(not bool(arachne_card.get("ready", true)), "Arachne Web Trap must stay not-ready at zero gauge with zero cooldown")
 	_expect(str(arachne_card.get("status", "")) == "charging", "Arachne Web Trap must read as charging while gauge-starved")
-	_expect(absf(float(arachne_card.get("progress", -1.0))) <= EPSILON, "Arachne Web Trap gauge-starved card progress must be zero")
+	_expect(absf(float(arachne_card.get("progress", -1.0)) - 1.0) <= EPSILON, "Arachne Web Trap full cooldown rail must stay visible while its separate activation gauge is empty")
 	_expect(bool(arachne_card.get("ready", false)) == bool(arachne.can_activate_web_trap()), "Arachne Web Trap card must consume the production activation predicate")
 	_hit_trigger_ready_gate_case_count += 1
 	arachne.boss_special_gauge = Stage2ArachneState.WEB_TRAP_COST
@@ -467,6 +483,15 @@ func _verify_common_vision_cooldowns() -> void:
 func _activate_vision_state(state: Object, skill_id: String, cooldown_seconds: float) -> Dictionary:
 	var owner := FakeVisionOwner.new()
 	var skill_config := FakeVisionSkillConfig.new(skill_id, cooldown_seconds)
+	if skill_id == CommonSkillCatalog.CHEONGRINGWI_VISION_DRAGON_TORRENT_ID:
+		# This contract owns cooldown activation, not bitmap import. A tiny in-memory
+		# texture keeps the focused smoke independent of LFS/import hydration while
+		# still traversing the real Cheongringwi command and activation owner.
+		var fixture_image := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		fixture_image.fill(Color.WHITE)
+		var fixture_texture := ImageTexture.create_from_image(fixture_image)
+		state.set("_rock_texture", fixture_texture)
+		state.set("_rock_debris_texture", fixture_texture)
 	var config := {
 		"ball_active": true,
 		"player_skill_input_locked": false,
@@ -1113,6 +1138,174 @@ func _verify_production_update_owner() -> void:
 	var map_source := FileAccess.get_file_as_string("res://scripts/stages/stage4/stage4_map_state.gd")
 	_expect(_count_occurrences(background_source, "map_state.update(delta, context, deps)") == 1, "Stage 4 background must tick map state exactly once")
 	_expect(_count_occurrences(map_source, "ponk_skill_state.update(delta, event_context, deps)") == 1, "Stage 4 map must tick Ponk state exactly once")
+
+
+func _verify_no_contact_per_frame_cooldowns() -> void:
+	var controller := BattleEffectsUpdateController.new()
+	var remove_teddy_route := OS.get_environment(NO_CONTACT_TICK_REMOVAL_FIXTURE_ENV) == "1"
+	if remove_teddy_route:
+		print("[BossSkillNoContactCounterproof] REMOVED_ROUTE=controller->stage3_boss_skill_state(teddy_bear) EXPECTED_RED=true")
+	for producer in _producers:
+		var path := str(producer.get("path", ""))
+		var producer_id := str(producer.get("id", ""))
+		var stage := int(producer.get("stage", 0))
+		var context := _context_for_path(path)
+		# No score, contact, or proximity event is injected. The ball remains in
+		# open play far below the boss while only the production frame controller
+		# advances the active boss state.
+		context["player_score"] = 0
+		context["boss_hit_count"] = 0
+		context["ball_pos"] = Vector2(380.0, 350.0)
+		var probe := _build_no_contact_production_probe(path, stage)
+		var hud_owner: Object = probe.get("hud_owner", null)
+		var deps: Dictionary = probe.get("deps", {})
+		var background := FakeStage2Background.new()
+		_expect(hud_owner != null, "%s must resolve a production no-contact HUD owner" % producer_id)
+		if hud_owner == null:
+			continue
+
+		# A zero-delta pass selects the Stage 2/3 production variant router without
+		# consuming any cooldown. Every measured frame below still enters through
+		# BattleEffectsUpdateController.update().
+		controller.update(0.0, context, deps)
+		var before_skills := _skill_map(path, hud_owner, context, background)
+		var timed_ids: Array[String] = []
+		var excluded_ids: Array[String] = []
+		for skill_id_value in before_skills.keys():
+			var skill_id := str(skill_id_value)
+			var skill: Dictionary = before_skills[skill_id]
+			var contract := str(skill.get("cooldown_contract", ""))
+			if contract in ["time", "deferred_time"]:
+				timed_ids.append(skill_id)
+			else:
+				excluded_ids.append("%s:%s" % [skill_id, contract])
+		timed_ids.sort()
+		excluded_ids.sort()
+
+		for _frame in range(NO_CONTACT_FRAMES):
+			var frame_deps := deps
+			if remove_teddy_route and producer_id == "stage3_teddy_bear_boss_state":
+				frame_deps = deps.duplicate()
+				frame_deps.erase("stage3_boss_skill_state")
+			controller.update(1.0 / 60.0, context, frame_deps)
+
+		var after_skills := _skill_map(path, hud_owner, context, background)
+		for skill_id in timed_ids:
+			var before_skill: Dictionary = before_skills.get(skill_id, {})
+			var after_skill: Dictionary = after_skills.get(skill_id, {})
+			var before_remaining := float(before_skill.get("cooldown_remaining", -1.0))
+			var after_remaining := float(after_skill.get("cooldown_remaining", -1.0))
+			var before_progress := float(before_skill.get("progress", -1.0))
+			var after_progress := float(after_skill.get("progress", -1.0))
+			var before_total := maxf(EPSILON, float(before_skill.get("cooldown_total", 0.0)))
+			var after_total := maxf(EPSILON, float(after_skill.get("cooldown_total", 0.0)))
+			var expected_before := clampf(1.0 - before_remaining / before_total, 0.0, 1.0)
+			var expected_after := clampf(1.0 - after_remaining / after_total, 0.0, 1.0)
+			_expect(
+				before_remaining > EPSILON,
+				"%s/%s no-contact probe must start with positive cooldown remaining"
+				% [producer_id, skill_id]
+			)
+			_expect(
+				after_remaining < before_remaining - EPSILON,
+				"%s/%s cooldown must decrease across %d no-contact production frames (%.6f -> %.6f)"
+				% [producer_id, skill_id, NO_CONTACT_FRAMES, before_remaining, after_remaining]
+			)
+			_expect(
+				absf(before_progress - expected_before) <= EPSILON
+					and absf(after_progress - expected_after) <= EPSILON,
+				"%s/%s card progress must publish its per-frame cooldown rail without a contact-fed gate (before %.6f/%.6f after %.6f/%.6f)"
+				% [producer_id, skill_id, before_progress, expected_before, after_progress, expected_after]
+			)
+			_expect(
+				after_progress > before_progress + EPSILON,
+				"%s/%s card progress must advance across %d no-contact production frames (%.6f -> %.6f)"
+				% [producer_id, skill_id, NO_CONTACT_FRAMES, before_progress, after_progress]
+			)
+		_no_contact_boss_count += 1
+		_no_contact_timed_skill_count += timed_ids.size()
+		_no_contact_excluded_skill_count += excluded_ids.size()
+		print(
+			"[BossSkillNoContactAudit] boss=%s stage=%d route=%s timed=%s excluded=%s frames=%d contacts=0"
+			% [
+				producer_id,
+				stage,
+				_no_contact_route_label(stage, path),
+				str(timed_ids),
+				str(excluded_ids),
+				NO_CONTACT_FRAMES,
+			]
+		)
+		var cleanup_owner: Object = probe.get("cleanup_owner", null)
+		if cleanup_owner != null and cleanup_owner.has_method("reset"):
+			cleanup_owner.reset()
+	_expect(_no_contact_boss_count == _boss_count, "no-contact audit must cover every discovered boss")
+	_expect(_no_contact_boss_count == 14, "feedback13 no-contact audit must cover the current 14-boss roster")
+
+
+func _build_no_contact_production_probe(path: String, stage: int) -> Dictionary:
+	var state: Object = null
+	var deps := {}
+	var cleanup_owner: Object = null
+	match stage:
+		1:
+			state = _new_state(path, true)
+			deps[_stage1_cooldown_dep_key(path)] = state
+		2:
+			state = Stage2BossVariantState.new()
+			state.reset()
+			deps["stage2_boss_skill_state"] = state
+			deps["stage_background"] = FakeStage2Background.new()
+		3:
+			state = Stage3BossVariantState.new()
+			state.reset()
+			deps["stage3_boss_skill_state"] = state
+		4:
+			state = _new_state(path, true)
+			var map_state := Stage4MapState.new()
+			var stage_background := Stage4PillarBackground.new()
+			deps["stage_background"] = stage_background
+			deps["stage4_map_state"] = map_state
+			deps["stage4_ponk_skill_state"] = state
+			cleanup_owner = stage_background
+		5:
+			state = _new_state(path, true)
+			deps["stage5_hongryun_state"] = state
+		6:
+			state = _new_state(path, true)
+			deps["stage6_tetriser_state"] = state
+		7:
+			state = _new_state(path, true)
+			deps["stage7_akamu_state"] = state
+		8:
+			state = _new_state(path, true)
+			deps["stage8_minotaur_state"] = state
+	return {
+		"hud_owner": state,
+		"deps": deps,
+		"cleanup_owner": cleanup_owner,
+	}
+
+
+func _no_contact_route_label(stage: int, path: String) -> String:
+	match stage:
+		1:
+			return "battle_effects_update_controller->%s" % _stage1_cooldown_dep_key(path)
+		2:
+			return "battle_effects_update_controller->stage2_boss_variant_skill_state"
+		3:
+			return "battle_effects_update_controller->stage3_boss_variant_skill_state"
+		4:
+			return "battle_effects_update_controller->stage4_pillar_background->stage4_map_state->stage4_ponk_skill_state"
+		5:
+			return "battle_effects_update_controller->stage5_hongryun_state"
+		6:
+			return "battle_effects_update_controller->stage6_tetriser_state"
+		7:
+			return "battle_effects_update_controller->stage7_akamu_state"
+		8:
+			return "battle_effects_update_controller->stage8_minotaur_state"
+	return "missing"
 
 
 func _tick_state(path: String, state: Object, context: Dictionary, background: FakeStage2Background, count: int) -> void:

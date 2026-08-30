@@ -4148,9 +4148,10 @@ Keep state transitions and image/geometry cache construction out of the draw
 facade. The facade may expose compatibility properties, but they must delegate
 to these owners rather than recreate mutable mirror state.
 
-### Stage 3 Menhera-tail starpoint boundary
+### Stage 3 shared starpoint boundary
 
-`stage3_starpoint_state.gd` owns the Stage 3 drop and pickup-particle arrays,
+`stage3_starpoint_state.gd` owns the Stage 3 drop and pickup-particle arrays for
+both Menhera-tail and variant-boss producers,
 payload generation, Star Detector bonus recursion/caps, per-frame motion,
 Dowsing attraction, Lingpet Starlight Tracking, player overlap, reward/audio/
 redraw dispatch, modal-safe compaction, visual-host cleanup, and actor draw
@@ -4158,6 +4159,13 @@ snapshots. It borrows the `stage3_boss_skill_state.gd` RNG and must not consume
 it during construction. Preserve the established spawn order: tail position
 rolls, base drop payload, base particles, then detector-bonus offset/payload/
 particles.
+
+`stage3_boss_variant_skill_state.gd` injects this same owner into Alice's
+golden-rabbit update, advances it before the Alice frame, merges its arrays into
+Alice actor/snapshot contexts, and clears the owner at Alice round reset. Alice
+owns only the legacy 30% rabbit classification and dash-destruction trigger;
+variant code must not mirror Starpoint drop, particle, collection, or reward
+state.
 
 `stage3_boss_skill_state.gd` remains the public skill-runtime facade.
 `stage3_boss_skill_update_coordinator.gd` owns tail-hit frame placement,

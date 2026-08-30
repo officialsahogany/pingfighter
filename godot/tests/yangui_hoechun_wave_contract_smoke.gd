@@ -10,6 +10,7 @@ const STEP_SEC := 1.0 / 120.0
 const FIELD_WIDTH := 760.0
 const PADDLE_CENTER_Y := 715.0
 const FOCUSED_TEST_PATH := "res://tests/yangui_hoechun_wave_contract_smoke.gd"
+const REVERSE_DIRECTION_FIXTURE_ENV := "FEEDBACK13_B7_REVERSE_WAVE_DIRECTION_FIXTURE"
 
 var _failed := false
 
@@ -87,6 +88,7 @@ func _init() -> void:
 
 
 func _run() -> void:
+	var direction_results := _seal_outward_direction()
 	var reach_results := _seal_wall_reach_and_speed()
 	var array_results := _seal_multi_wave_and_capacity()
 	var consume_results := _seal_reflection_consumption_and_sweep()
@@ -98,6 +100,10 @@ func _run() -> void:
 		push_error("yangui_hoechun_wave_contract_smoke: failed")
 		quit(1)
 		return
+	print("[YanguiDirectionSeal] left_delta=%.3f right_delta=%.3f outward=true" % [
+		float(direction_results["left_delta"]),
+		float(direction_results["right_delta"]),
+	])
 	print("[YanguiWaveReachSeal] center=%.3fs left_corner=%.3fs right_corner=%.3fs fronts=0/760" % [
 		float(reach_results["center"]),
 		float(reach_results["left_corner"]),
@@ -134,6 +140,24 @@ func _run() -> void:
 	])
 	print("yangui_hoechun_wave_contract_smoke: ok")
 	quit(0)
+
+
+func _seal_outward_direction() -> Dictionary:
+	var runtime: Object = YanguiHoechunRuntime.new()
+	if OS.has_environment(REVERSE_DIRECTION_FIXTURE_ENV):
+		runtime.set_test_wave_direction_multiplier(-1.0)
+	var fake_runtime := FakeRuntime.new()
+	var owner := FakeOwner.new()
+	var registry := FakeRegistry.new()
+	_start_wave(runtime, Vector2(380.0, PADDLE_CENTER_Y))
+	var before := _single_wave(runtime)
+	_advance(runtime, fake_runtime, owner, registry, 0.5)
+	var after := _single_wave(runtime)
+	var left_delta := float(after["left_front_x"]) - float(before["left_front_x"])
+	var right_delta := float(after["right_front_x"]) - float(before["right_front_x"])
+	_expect(left_delta < -0.001, "left Yangui wave x must decrease away from the player")
+	_expect(right_delta > 0.001, "right Yangui wave x must increase away from the player")
+	return {"left_delta": left_delta, "right_delta": right_delta}
 
 
 func _seal_wall_reach_and_speed() -> Dictionary:

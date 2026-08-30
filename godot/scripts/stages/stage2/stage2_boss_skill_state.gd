@@ -441,7 +441,6 @@ func _get_water_cannon_hud_skill(water_phase: String, water_unlocked: bool) -> D
 		progress = 1.0
 	elif not water_unlocked:
 		skill_status = "locked"
-		progress = 0.0
 	elif status == "water_pending":
 		skill_status = "ready"
 		progress = 1.0

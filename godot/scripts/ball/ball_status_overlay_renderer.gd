@@ -41,7 +41,13 @@ func clear() -> void:
 	_fire_weather_active_last_frame = false
 
 
-func draw(canvas: CanvasItem, pos: Vector2, context: Dictionary, ball_render_radius: float) -> void:
+func draw(
+	canvas: CanvasItem,
+	pos: Vector2,
+	context: Dictionary,
+	ball_render_radius: float,
+	_render_alpha: float = 1.0
+) -> void:
 	if bool(context.get("poisoned_ball_overlay_active", false)):
 		_draw_poisoned_ball_overlay(canvas, pos, ball_render_radius)
 	if bool(context.get("viper_knockback_overlay_active", false)):

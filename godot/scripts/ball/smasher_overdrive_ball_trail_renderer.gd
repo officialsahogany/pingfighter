@@ -32,7 +32,14 @@ func clear() -> void:
 	_pulse_clock = 0.0
 
 
-func draw(canvas: CanvasItem, pos: Vector2, fx: Dictionary, ball_vel: Vector2, lod_scale: float) -> void:
+func draw(
+	canvas: CanvasItem,
+	pos: Vector2,
+	fx: Dictionary,
+	ball_vel: Vector2,
+	lod_scale: float,
+	_render_alpha: float = 1.0
+) -> void:
 	if canvas == null:
 		return
 	var active: bool = bool(fx.get("smasher_overdrive_active", false))

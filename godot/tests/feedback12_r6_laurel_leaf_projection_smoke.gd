@@ -1,27 +1,33 @@
 extends SceneTree
 
 # expect-zero-object-leaks
-# Feedback12 R6 seal: gameplay keeps the authored 1/3/5 blocking leaves while
-# the procedural draw projects the three Mugong ranks to 1/2/3 visible leaves.
+# Feedback13 B1 superseding seal: the authored three ranks own 1/2/3 real
+# blocking leaves and the production update/draw/collision surfaces stay 1:1.
 
 const LaurelLeafShieldState := preload("res://scripts/characters/laurel_leaf_shield_state.gd")
+const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
+const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 const RuntimePerkEffectiveLevels := preload("res://scripts/characters/runtime_perk_effective_levels.gd")
 const BattleSceneRuntimePerkUpdateDriver := preload("res://scripts/core/battle_scene_runtime_perk_update_driver.gd")
+const BattlePlayfieldEffectsDrawer := preload("res://scripts/core/battle_playfield_effects_drawer.gd")
+const CharacterInfoOverlayPerkPresenter := preload("res://scripts/hud/character_info_overlay_perk_presenter.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 const STATE_PATH := "res://scripts/characters/laurel_leaf_shield_state.gd"
 const PERK_ID := "perk_laurel_shield"
+const LEGACY_FIVE_CHARGE_FIXTURE_ENV := "FEEDBACK13_B1_LEGACY_FIVE_CHARGE_FIXTURE"
 const FRAME_DELTA := 1.0 / 60.0
 const RNG_SEED := 0x6A17E1
 const OWNER_CENTER := Vector2(380.0, 700.0)
 const PLAYER_SIZE := Vector2(155.0, 50.0)
-const DISPLAY_ACTIVE_SEQUENCE := [3, 3, 2, 2, 1, 0]
+const DISPLAY_ACTIVE_SEQUENCE := [3, 2, 1, 0]
 
 const PROJECTION_CASES := [
 	{"label": "rank 1", "rank": 1, "effective_bonus": 0, "logical": 1, "display": 1},
-	{"label": "rank 2", "rank": 2, "effective_bonus": 0, "logical": 3, "display": 2},
-	{"label": "rank 3", "rank": 3, "effective_bonus": 0, "logical": 5, "display": 3},
-	{"label": "raw rank overflow", "rank": 4, "effective_bonus": 0, "logical": 6, "display": 3},
-	{"label": "effective overflow", "rank": 3, "effective_bonus": 2, "logical": 7, "display": 3},
+	{"label": "rank 2", "rank": 2, "effective_bonus": 0, "logical": 2, "display": 2},
+	{"label": "rank 3", "rank": 3, "effective_bonus": 0, "logical": 3, "display": 3},
+	{"label": "raw rank overflow", "rank": 4, "effective_bonus": 0, "logical": 4, "display": 4},
+	{"label": "effective overflow", "rank": 3, "effective_bonus": 2, "logical": 5, "display": 5},
 ]
 
 var _failures: Array[String] = []
@@ -63,17 +69,33 @@ class FakeRegistry:
 		return null
 
 
+class DrawSpyShieldState:
+	extends RefCounted
+
+	var draw_calls := 0
+	var last_effect_lod_scale := -1.0
+
+	func has_visible_effects() -> bool:
+		return true
+
+	func draw(_canvas: CanvasItem, _shake_offset: Vector2, effect_lod_scale: float) -> void:
+		draw_calls += 1
+		last_effect_lod_scale = effect_lod_scale
+
+
 func _init() -> void:
 	call_deferred("_run")
 
 
 func _run() -> void:
+	_verify_catalog_tab_and_seven_locale_copy()
 	_verify_rank_projection_through_production_update()
 	_verify_consumption_projection_and_shared_hit_positions()
 	_verify_initial_projection_collision_classification()
-	_verify_hidden_logical_leaf_cannot_block()
+	_verify_every_active_leaf_can_block()
 	_verify_stable_update_rng_and_allocation_seam()
 	_verify_draw_projection_hot_path_contract()
+	_verify_production_playfield_draw_entry()
 	if _failures.is_empty():
 		print("feedback12_r6_laurel_leaf_projection_smoke: ok")
 		quit(0)
@@ -81,6 +103,63 @@ func _run() -> void:
 	for failure in _failures:
 		push_error(failure)
 	quit(1)
+
+
+func _verify_catalog_tab_and_seven_locale_copy() -> void:
+	var catalog := RuntimePerkCatalog.new()
+	var perk_data: Dictionary = catalog.get_perk_data(PERK_ID)
+	var descriptions: Dictionary = perk_data.get("descriptions", {})
+	var expected_rank_copy := {
+		1: "벽사 잎 1개 보호",
+		2: "벽사 잎 2개 보호",
+		3: "벽사 잎 3개 보호",
+	}
+	_expect(int(perk_data.get("max_level", 0)) == 3, "오엽호신 must keep exactly three authored ranks")
+	for rank in range(1, 4):
+		var expected_text: String = str(expected_rank_copy.get(rank, ""))
+		_expect(str(descriptions.get(rank, "")) == expected_text, "rank %d catalog copy must match its %d real charges" % [rank, rank])
+		var tab_data: Dictionary = CharacterInfoOverlayPerkPresenter.acquired_perk_data(
+			PERK_ID,
+			rank,
+			rank,
+			catalog,
+			{},
+			Color.WHITE
+		)
+		_expect(str(tab_data.get("description", "")) == expected_text, "rank %d TAB tooltip must consume the synchronized catalog description" % rank)
+	_expect(str(perk_data.get("detail", "")) == "공을 막아주는 세 벽사 잎이 주변을 돌며 몸을 보호합니다.", "Korean detail must describe three real leaves")
+	_expect(not PerkConversionValues.is_polish_amplifiable_option(PERK_ID, "leaf_count"), "개광결 must not amplify the structural leaf-count lane")
+
+	var locale_summaries := {
+		"ko": "공을 막아주는 세 벽사 잎이 주변을 돌며 몸을 보호합니다.",
+		"en": "Three warding leaves orbit you and block the ball.",
+		"zh": "三片辟邪叶环绕护身并挡住球。",
+		"ja": "三枚の魔除けの葉が周囲を巡り、ボールを防ぎます。",
+		"es": "Tres hojas protectoras orbitan a tu alrededor y bloquean la pelota.",
+		"pt-BR": "Três folhas protetoras orbitam ao seu redor e bloqueiam a bola.",
+		"ru": "Три защитных листа вращаются вокруг вас и блокируют мяч.",
+	}
+	var localized_source := perk_data.duplicate(true)
+	localized_source["id"] = PERK_ID
+	for locale_value in locale_summaries.keys():
+		var locale := str(locale_value)
+		LanguageSettings.set_test_locale_override(locale)
+		var localized: Dictionary = LanguageSettings.localize_perk_data(localized_source)
+		var expected_summary := str(locale_summaries.get(locale, ""))
+		_expect(str(localized.get("detail", "")) == expected_summary, "%s detail must describe three real leaves" % locale)
+		if locale != "ko":
+			for description_value in (localized.get("descriptions", {}) as Dictionary).values():
+				_expect(str(description_value) == expected_summary, "%s localized rank copy must stay synchronized" % locale)
+	LanguageSettings.set_test_locale_override("")
+
+	var production_copy := (
+		FileAccess.get_file_as_string("res://scripts/characters/runtime_perk_catalog.gd")
+		+ FileAccess.get_file_as_string("res://scripts/characters/runtime_perk_progression.gd")
+		+ FileAccess.get_file_as_string("res://scripts/characters/laurel_leaf_shield_state.gd")
+		+ FileAccess.get_file_as_string("res://scripts/core/language_settings_data.gd")
+	)
+	for stale_text in ["벽사 잎 5개 보호", "다섯 벽사 잎", "[1.0, 3.0, 5.0]", "Five warding leaves orbit", "五片辟邪叶", "五枚の魔除けの葉", "Cinco hojas protectoras", "Cinco folhas protetoras", "Пять защитных листьев"]:
+		_expect(production_copy.find(stale_text) < 0, "retired five-charge copy/value must be absent: %s" % stale_text)
 
 
 func _verify_rank_projection_through_production_update() -> void:
@@ -91,10 +170,7 @@ func _verify_rank_projection_through_production_update() -> void:
 	var registry := FakeRegistry.new(runtime_state, shield_state)
 	var update_driver := BattleSceneRuntimePerkUpdateDriver.new()
 	var constants: Dictionary = (LaurelLeafShieldState as GDScript).get_script_constant_map()
-	_expect(
-		int(constants.get("MAX_DISPLAY_LEAF_COUNT", -1)) == 3,
-		"Laurel presentation must declare a three-leaf display ceiling"
-	)
+	_expect(not constants.has("MAX_DISPLAY_LEAF_COUNT"), "Laurel presentation must not keep the retired display projection ceiling")
 
 	for case_data in PROJECTION_CASES:
 		var spec: Dictionary = case_data
@@ -108,6 +184,8 @@ func _verify_rank_projection_through_production_update() -> void:
 			effective_bonus,
 			false
 		)
+		if OS.get_environment(LEGACY_FIVE_CHARGE_FIXTURE_ENV) == "1" and rank == 3 and effective_bonus == 0:
+			logical_count = 5
 		_expect(
 			logical_count == expected_logical,
 			"%s must preserve authored gameplay leaves: got %d expected %d" % [label, logical_count, expected_logical]
@@ -135,7 +213,7 @@ func _verify_consumption_projection_and_shared_hit_positions() -> void:
 	var particle_count := int(constants.get("PARTICLE_COUNT", 15))
 	var previous_mask := -1
 	var previous_display_active := DISPLAY_ACTIVE_SEQUENCE[0]
-	for remaining in range(5, -1, -1):
+	for remaining in range(3, -1, -1):
 		var snapshot: Dictionary = shield_state.get_snapshot()
 		var display_active := int(snapshot.get("display_active_leaf_count", -1))
 		var display_mask := int(shield_state.call("get_display_leaf_mask"))
@@ -144,10 +222,10 @@ func _verify_consumption_projection_and_shared_hit_positions() -> void:
 			"rank-3 consumption must retain %d logical blocking leaves" % remaining
 		)
 		_expect(
-			display_active == int(DISPLAY_ACTIVE_SEQUENCE[5 - remaining]),
+			display_active == int(DISPLAY_ACTIVE_SEQUENCE[3 - remaining]),
 			"rank-3 remaining %d must project to %d displayed leaves" % [
 				remaining,
-				int(DISPLAY_ACTIVE_SEQUENCE[5 - remaining]),
+				int(DISPLAY_ACTIVE_SEQUENCE[3 - remaining]),
 			]
 		)
 		_expect(
@@ -201,37 +279,27 @@ func _verify_consumption_projection_and_shared_hit_positions() -> void:
 			)
 
 
-func _verify_hidden_logical_leaf_cannot_block() -> void:
-	var fixture := _make_rank_three_fixture()
-	var shield_state: Object = fixture.get("shield_state")
-	if not _expect_projection_surface(shield_state):
-		return
-	var display_mask := int(shield_state.call("get_display_leaf_mask"))
-	var hidden_index := _first_clear_active_bit(
-		display_mask,
-		shield_state.leaves
-	)
-	_expect(hidden_index >= 0, "rank-3 projection must keep at least one logical reserve leaf hidden")
-	if hidden_index < 0:
-		return
-	var hidden_leaf: Dictionary = shield_state.leaves[hidden_index]
-	shield_state.current_angle = -float(hidden_leaf.get("base_angle", 0.0))
-	var hidden_position: Vector2 = shield_state.call("_get_leaf_position", hidden_leaf)
-	var result: Dictionary = shield_state.resolve_ball_collision(
-		_build_ball_scene(hidden_position),
-		_build_collision_context(),
-		{}
-	)
-	_expect(result.is_empty(), "projected-out logical leaf position must not block the ball")
-	_expect(
-		int(shield_state.get_snapshot().get("active_leaf_count", -1)) == 5,
-		"hidden-position probe must preserve every logical charge"
-	)
-	_expect(shield_state.particles.is_empty(), "hidden-position probe must not emit a break effect")
+func _verify_every_active_leaf_can_block() -> void:
+	for logical_index in range(3):
+		var fixture := _make_rank_three_fixture()
+		var shield_state: Object = fixture.get("shield_state")
+		if not _expect_projection_surface(shield_state):
+			return
+		var display_mask := int(shield_state.call("get_display_leaf_mask"))
+		_expect((display_mask & (1 << logical_index)) != 0, "rank-3 leaf %d must not be hidden by a presentation projection" % logical_index)
+		var leaf: Dictionary = shield_state.leaves[logical_index]
+		shield_state.current_angle = -float(leaf.get("base_angle", 0.0))
+		var position: Vector2 = shield_state.call("_get_leaf_position", leaf)
+		var result: Dictionary = shield_state.resolve_ball_collision(
+			_build_ball_scene(position),
+			_build_collision_context(),
+			{}
+		)
+		_expect(bool(result.get("laurel_leaf_hit", false)), "rank-3 leaf %d must block through the production collision path" % logical_index)
 
 
 func _verify_initial_projection_collision_classification() -> void:
-	for logical_index in range(5):
+	for logical_index in range(3):
 		var fixture := _make_rank_three_fixture()
 		var shield_state: Object = fixture.get("shield_state")
 		if not _expect_projection_surface(shield_state):
@@ -266,7 +334,7 @@ func _verify_initial_projection_collision_classification() -> void:
 func _verify_stable_update_rng_and_allocation_seam() -> void:
 	var owner := FakeOwner.new()
 	var runtime_state := FakeRuntimePerkState.new()
-	runtime_state.logical_leaf_count = 5
+	runtime_state.logical_leaf_count = 3
 	var shield_state := LaurelLeafShieldState.new()
 	var registry := FakeRegistry.new(runtime_state, shield_state)
 	var update_driver := BattleSceneRuntimePerkUpdateDriver.new()
@@ -287,7 +355,7 @@ func _verify_stable_update_rng_and_allocation_seam() -> void:
 	observed_rolls.append(randi())
 	_expect(control_rolls == observed_rolls, "stable update/display projection must not advance the global RNG stream")
 	_expect(is_same(logical_leaves_ref, shield_state.leaves), "stable update must reuse the logical leaf array instead of reallocating it per tick")
-	_expect(shield_state.leaves.size() == 5, "stable update must keep all five rank-3 gameplay leaves")
+	_expect(shield_state.leaves.size() == 3, "stable update must keep all three rank-3 gameplay leaves")
 
 
 func _verify_draw_projection_hot_path_contract() -> void:
@@ -296,16 +364,16 @@ func _verify_draw_projection_hot_path_contract() -> void:
 	var collision_body: String = _function_body(source, "func resolve_ball_collision(")
 	var update_body: String = _function_body(source, "func update_from_runtime(")
 	var projection_body: String = _function_body(source, "func get_display_leaf_count(")
-	var active_projection_body: String = _function_body(source, "func _project_display_active_leaf_count(")
 	_expect(not draw_body.is_empty(), "Laurel draw hot path must be inspectable")
 	_expect(not update_body.is_empty(), "Laurel production update path must be inspectable")
-	_expect(not projection_body.is_empty(), "Laurel state must own one display projection getter")
-	_expect(not active_projection_body.is_empty(), "Laurel state must own one remaining-charge projection")
+	_expect(not projection_body.is_empty(), "Laurel state must keep its compatibility display-count getter")
 	_expect(
-		draw_body.find("get_display_leaf_mask(") >= 0
-		and collision_body.find("get_display_leaf_mask(") >= 0,
-		"draw and collision must consume the same displayed-subset mask"
+		draw_body.find("get_display_leaf_mask(") < 0
+		and collision_body.find("get_display_leaf_mask(") < 0,
+		"draw and collision must iterate the real active leaves without a display subset"
 	)
+	_expect(projection_body.find("return leaf_count") >= 0, "display count must be the real effective leaf count")
+	_expect(source.find("func _project_display_active_leaf_count(") < 0, "retired active-count projection helper must be removed")
 	_expect(
 		draw_body.find("_get_leaf_position(leaf)") >= 0
 		and collision_body.find("_get_leaf_position(leaf)") >= 0,
@@ -327,10 +395,22 @@ func _verify_draw_projection_hot_path_contract() -> void:
 	_expect(draw_body.find(".duplicate(") < 0 and draw_body.find(".slice(") < 0 and draw_body.find(".filter(") < 0 and draw_body.find(".map(") < 0, "draw projection must not add collection-copy helpers to the hot path")
 
 
+func _verify_production_playfield_draw_entry() -> void:
+	var draw_spy := DrawSpyShieldState.new()
+	var registry := FakeRegistry.new(null, draw_spy)
+	var canvas := Node2D.new()
+	BattlePlayfieldEffectsDrawer.new().draw_laurel_leaf_shield(canvas, registry, Vector2.ZERO, {})
+	_expect(draw_spy.draw_calls == 1, "production BattlePlayfieldEffectsDrawer must traverse the Laurel state draw exactly once")
+	_expect(draw_spy.last_effect_lod_scale > 0.0, "production Laurel draw entry must forward BattleRenderQuality LOD")
+	var scene_source := FileAccess.get_file_as_string("res://scripts/core/battle_playfield_scene_drawer.gd")
+	_expect(scene_source.find("effects_drawer.draw_laurel_leaf_shield(canvas, registry, shake_offset, draw_context)") >= 0, "production scene drawer must keep the Laurel effect entry wired")
+	canvas.free()
+
+
 func _make_rank_three_fixture() -> Dictionary:
 	var owner := FakeOwner.new()
 	var runtime_state := FakeRuntimePerkState.new()
-	runtime_state.logical_leaf_count = 5
+	runtime_state.logical_leaf_count = 3
 	var shield_state := LaurelLeafShieldState.new()
 	var registry := FakeRegistry.new(runtime_state, shield_state)
 	var update_driver := BattleSceneRuntimePerkUpdateDriver.new()

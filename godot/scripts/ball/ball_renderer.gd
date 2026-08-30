@@ -69,6 +69,8 @@ func draw_current(
 
 	var visual_type: String = str(context.get("ball_visual_type", "energy"))
 	var draw_as_prism: bool = visual_type == "prism"
+	var visual_size_scale: float = resolve_visual_size_scale(context)
+	var render_radius: float = BALL_RENDER_RADIUS * visual_size_scale
 	var skill_fx_mode: String = _get_skill_fx_mode(context)
 	var render_alpha: float = clampf(float(context.get("ball_render_alpha", 1.0)), 0.0, 1.0)
 	var hit_pulse_event: Dictionary = _get_dict(context.get("hit_pulse_event", {}))
@@ -91,7 +93,7 @@ func draw_current(
 	sample_start = _perf_begin(perf_logger)
 	if draw_as_prism:
 		energy_renderer.hide_node_fx()
-		prism_renderer.draw(canvas, pos, render_alpha)
+		prism_renderer.draw(canvas, pos, visual_size_scale, render_alpha)
 		_perf_end(perf_logger, "ball.visual.prism", sample_start)
 	elif visual_type == "pingpong":
 		energy_renderer.hide_node_fx()
@@ -100,12 +102,13 @@ func draw_current(
 			pos,
 			context.get("pingpong_ball_texture", null),
 			context.get("ball_vel", Vector2.ZERO),
+			visual_size_scale,
 			render_alpha
 		)
 		_perf_end(perf_logger, "ball.visual.pingpong", sample_start)
 	elif bool(context.get("bomb_ball_loaded", false)):
 		energy_renderer.hide_node_fx()
-		bomb_renderer.draw(canvas, pos, render_alpha)
+		bomb_renderer.draw(canvas, pos, visual_size_scale, render_alpha)
 		_perf_end(perf_logger, "ball.visual.bomb", sample_start)
 	else:
 		_draw_energy_ball(
@@ -119,7 +122,8 @@ func draw_current(
 			clamp(float(context.get("effect_lod_scale", 1.0)), 0.25, 1.0),
 			enable_node_fx,
 			render_alpha,
-			contact_deformation
+			contact_deformation,
+			visual_size_scale
 		)
 		_perf_end(perf_logger, "ball.visual.energy", sample_start)
 
@@ -146,7 +150,7 @@ func draw_current(
 	_perf_end(perf_logger, "ball.wheel_rebound_trail", sample_start)
 
 	sample_start = _perf_begin(perf_logger)
-	status_overlay_renderer.draw(canvas, pos, context, BALL_RENDER_RADIUS, render_alpha)
+	status_overlay_renderer.draw(canvas, pos, context, render_radius, render_alpha)
 	_perf_end(perf_logger, "ball.status_overlay", sample_start)
 
 
@@ -155,11 +159,12 @@ func _draw_ground_shadow(canvas: CanvasItem, pos: Vector2, context: Dictionary) 
 		return
 	var lod_scale: float = clamp(float(context.get("effect_lod_scale", 1.0)), 0.25, 1.0)
 	var visual_scale: float = _get_ground_shadow_visual_scale(context)
+	var render_radius: float = BALL_RENDER_RADIUS * resolve_visual_size_scale(context)
 	var ball_vel: Vector2 = _as_vector2(context.get("ball_vel", Vector2.ZERO), Vector2.ZERO)
 	var speed_ratio: float = clamp(ball_vel.length() / 30.0, 0.0, 1.0)
-	var shadow_width: float = BALL_RENDER_RADIUS * (1.54 + speed_ratio * 0.18) * visual_scale
-	var shadow_height: float = BALL_RENDER_RADIUS * (0.33 - speed_ratio * 0.035) * visual_scale
-	var center := pos + Vector2(0.0, BALL_RENDER_RADIUS * 0.56)
+	var shadow_width: float = render_radius * (1.54 + speed_ratio * 0.18) * visual_scale
+	var shadow_height: float = render_radius * (0.33 - speed_ratio * 0.035) * visual_scale
+	var center := pos + Vector2(0.0, render_radius * 0.56)
 	var layer_count: int = GROUND_SHADOW_ALPHAS.size()
 	var alpha_scale: float = 0.80 + lod_scale * 0.20
 	var render_alpha: float = clampf(float(context.get("ball_render_alpha", 1.0)), 0.0, 1.0)
@@ -219,7 +224,8 @@ func _draw_energy_ball(
 	fx_lod_scale: float = 1.0,
 	enable_node_fx: bool = true,
 	visual_alpha: float = 1.0,
-	contact_deformation: Dictionary = {}
+	contact_deformation: Dictionary = {},
+	visual_size_scale: float = 1.0
 ) -> void:
 	energy_renderer.draw(
 		canvas,
@@ -232,8 +238,20 @@ func _draw_energy_ball(
 		enable_node_fx,
 		fx_lod_scale,
 		visual_alpha,
-		contact_deformation
+		contact_deformation,
+		visual_size_scale
 	)
+
+
+func resolve_visual_size_scale(context: Dictionary) -> float:
+	var render_radius: float = maxf(
+		2.0,
+		float(context.get(
+			"ball_render_radius",
+			BALL_RENDER_RADIUS * maxf(4.0, float(context.get("ball_size", 28.6))) / 28.6
+		))
+	)
+	return clampf(render_radius / BALL_RENDER_RADIUS, 4.0 / 28.6, 4.0)
 
 
 func _get_dict(value: Variant) -> Dictionary:

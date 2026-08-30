@@ -1,15 +1,79 @@
 extends SceneTree
 
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 const RuntimePerkIconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
 const RuntimePerkOverlayRenderer := preload("res://scripts/hud/runtime_perk_overlay_renderer.gd")
 const TowerRewardPickLocalization := preload(
 	"res://scripts/tower_ascent/tower_reward_pick_localization.gd"
 )
+const TowerRewardPickState := preload(
+	"res://scripts/tower_ascent/tower_reward_pick_state.gd"
+)
 
 const REFERENCE_VIEW := Vector2(1400.0, 1050.0)
 
 var _failures: Array[String] = []
+
+
+class BadgeRuntimeState:
+	extends RefCounted
+
+	var runtime_skill_levels := {
+		"megingjord": 1,
+		"common_swiftness": 2,
+	}
+
+	func get_snapshot() -> Dictionary:
+		return {
+			"runtime_skill_levels": runtime_skill_levels.duplicate(true),
+			"effective_runtime_skill_levels": runtime_skill_levels.duplicate(true),
+			"pending_skill_choices": 0,
+			"gold_from_perks": 0,
+		}
+
+
+class BadgeFlowOwner:
+	extends RefCounted
+
+	func get_run_state_snapshot() -> Dictionary:
+		return {"muhon": 0, "gold": 0, "chance_gems": 0}
+
+
+class RewardDrawRouteSpy:
+	extends RuntimePerkOverlayRenderer
+
+	var draw_calls := 0
+	var last_status_model: Dictionary = {}
+	var suppress_draw_route := false
+
+	func draw_tower_reward_pick(
+		_canvas: CanvasItem,
+		view_model: Dictionary,
+		runtime_state: Object,
+		catalog: Object,
+		_icon_renderer: Object,
+		_view_size: Vector2,
+		snapshot: Dictionary,
+		_mouse_pos: Vector2
+	) -> void:
+		if suppress_draw_route:
+			return
+		draw_calls += 1
+		var layout_value: Variant = view_model.get("layout", {})
+		var layout: Dictionary = layout_value if layout_value is Dictionary else {}
+		var panel_rect_value: Variant = layout.get("panel_rect", Rect2())
+		var panel_rect: Rect2 = (
+			panel_rect_value as Rect2
+			if panel_rect_value is Rect2
+			else Rect2()
+		)
+		last_status_model = build_tower_reward_status_interaction_model(
+			runtime_state,
+			catalog,
+			snapshot,
+			panel_rect
+		)
 
 
 func _init() -> void:
@@ -20,6 +84,7 @@ func _init() -> void:
 	_verify_folded_fusion_and_effective_projection()
 	_verify_delta_rows_and_card_row_budget()
 	_verify_localization_and_bag_icon_contract()
+	_verify_mythic_status_badge_and_production_draw_route()
 	if _failures.is_empty():
 		print("tower_reward_pick_upgrade_renderer_smoke: ok")
 		quit(0)
@@ -395,6 +460,79 @@ func _verify_localization_and_bag_icon_contract() -> void:
 	))
 	_expect(bag_path.ends_with("item_bag_expansion_perk_icon.png"), "tower_bag_expansion must reuse the retired bag art without reusing its runtime id")
 	_expect(FileAccess.file_exists(bag_path), "tower_bag_expansion icon source must exist")
+
+
+func _verify_mythic_status_badge_and_production_draw_route() -> void:
+	LanguageSettings.set_test_locale_override("ko")
+	var catalog := RuntimePerkCatalog.new()
+	var renderer := RuntimePerkOverlayRenderer.new()
+	var runtime := BadgeRuntimeState.new()
+	var snapshot := runtime.get_snapshot()
+	var status_model: Dictionary = renderer.build_tower_reward_status_interaction_model(
+		runtime,
+		catalog,
+		snapshot.merged({
+			"perk_slot_status": {"count": 2, "limit": 6, "is_full": false},
+			"perk_slot_status_cached": true,
+		}),
+		Rect2(120.0, 760.0, 1160.0, 150.0)
+	)
+	var mythic_cell := _find_cell(
+		status_model.get("cells", []) as Array,
+		"megingjord"
+	)
+	var normal_cell := _find_cell(
+		status_model.get("cells", []) as Array,
+		"common_swiftness"
+	)
+	var mythic_entry: Dictionary = mythic_cell.get("entry", {})
+	var normal_entry: Dictionary = normal_cell.get("entry", {})
+	_expect(
+		renderer.get_status_badge_text(mythic_entry) == "절세무공",
+		"mythic owned card must replace the rank star with the localized 절세무공 tag"
+	)
+	_expect(
+		renderer.get_status_badge_text(normal_entry)
+		== LanguageSettings.format_mugong_level(2, int(normal_entry.get("max_level", 1))),
+		"ordinary owned card must retain its authored Mugong rank star"
+	)
+	var mythic_rect: Rect2 = mythic_cell.get("rect", Rect2())
+	var badge_geometry: Dictionary = renderer.get_status_badge_geometry(
+		mythic_rect,
+		"절세무공"
+	)
+	_expect(
+		mythic_rect.has_area()
+		and mythic_rect.encloses(badge_geometry.get("rect", Rect2())),
+		"the restored mythic tag must stay inside the painted owned-card cell"
+	)
+
+	var route_spy := RewardDrawRouteSpy.new()
+	route_spy.suppress_draw_route = (
+		OS.get_environment("FEEDBACK13_B5_REMOVED_DRAW_ROUTE_FIXTURE") == "1"
+	)
+	var state := TowerRewardPickState.new()
+	state.active = true
+	state.animation_time = 1.0
+	state.set("_runtime_state", runtime)
+	state.set("_catalog", catalog)
+	state.set("_card_renderer", route_spy)
+	state.set("_flow_owner", BadgeFlowOwner.new())
+	state.set("_current_perk_slot_status", {
+		"count": 2,
+		"limit": 6,
+		"is_full": false,
+	})
+	state.draw(null, REFERENCE_VIEW)
+	_expect(
+		route_spy.draw_calls == 1
+		and not _find_cell(
+			route_spy.last_status_model.get("cells", []) as Array,
+			"megingjord"
+		).is_empty(),
+		"TowerRewardPickState.draw must carry the live mythic status cell into the production reward drawer"
+	)
+	LanguageSettings.set_test_locale_override("")
 
 
 func _level_card(level: int, role: String) -> Dictionary:

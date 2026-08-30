@@ -5071,7 +5071,8 @@ This section is intentionally long; use search to find the nearest owner.
   segment collision query. The state injects the animation clock; both live
   runtime and focused geometry tests call this same implementation.
 - `scripts/stages/stage3/stage3_starpoint_state.gd`
-  Owns the Stage 3 Menhera-tail starpoint lifecycle behind the boss-skill host:
+  Owns the shared Stage 3 Menhera-tail and variant-boss Starpoint lifecycle
+  behind the boss-skill host:
   borrowed shared-RNG payload and pickup-particle generation, Star Detector
   bonus recursion and caps, falling motion, Dowsing attraction, Lingpet
   Starlight Tracking, player overlap, reward/audio/redraw dispatch, modal-safe
@@ -5079,6 +5080,12 @@ This section is intentionally long; use search to find the nearest owner.
   Construction consumes no RNG; the host retains tail-hit sequencing, stage
   lifecycle, and public snapshot/context facades while the context builder owns
   read-only merge composition.
+- `scripts/stages/stage3/stage3_boss_variant_skill_state.gd`
+  Routes Alice's golden-rabbit dash reward into the inherited single
+  `stage3_starpoint_state.gd` owner, advances that owner before Alice's frame,
+  merges its arrays into Alice actor/snapshot contexts, and clears it on Alice
+  round reset. It must not introduce variant-local Starpoint arrays or duplicate
+  reward/collection logic.
 - `scripts/stages/stage3/stage3_menhera_skill_effect_renderer.gd`
   Owns the Godot-native Stage 3 skill VFX layer for the Menhera runtime:
   psycho-field overlay, tear drops, curse chest/smoke/explosion, reverse

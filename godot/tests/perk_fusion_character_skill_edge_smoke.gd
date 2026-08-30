@@ -1,11 +1,68 @@
 extends SceneTree
 
 const ActorResultApplier := preload("res://scripts/core/battle_scene_actor_update_result_applier.gd")
+const BattleLingpetInteractionInputRouter := preload("res://scripts/core/battle_lingpet_interaction_input_router.gd")
 const BlacksmithPlayerController := preload("res://scripts/characters/blacksmith_player_controller.gd")
 const BlacksmithThorShieldState := preload("res://scripts/characters/blacksmith_thor_shield_state.gd")
+const CommandoSkillConfig := preload("res://scripts/characters/commando_skill_config.gd")
+const CommonSkillCatalog := preload("res://scripts/characters/common_skill_catalog.gd")
 const OptimusEnergyState := preload("res://scripts/characters/optimus_energy_state.gd")
 const OptimusPlayerController := preload("res://scripts/characters/optimus_player_controller.gd")
 const SmasherPlayerController := preload("res://scripts/characters/smasher_player_controller.gd")
+const SmasherSkillConfig := preload("res://scripts/characters/smasher_skill_config.gd")
+const ViperSkillConfig := preload("res://scripts/characters/viper_skill_config.gd")
+const REMOVED_CHOSIK_ROUTE_FIXTURE_ENV := "FEEDBACK13_B7_REMOVED_CHOSIK_ROUTE_FIXTURE"
+
+const CHOSIK_ROUTE_AUDIT := {
+	"smasher": {
+		"drive": "ball_paddle_edge",
+		"power_smashing": "ball_paddle_edge",
+		"ghost_shot": "ball_paddle_edge",
+		"plasma": "player_controller_edge",
+		"recovery": "player_controller_edge",
+		"cleanse": "player_controller_edge",
+		"shield_kiting": "player_controller_edge",
+		"magnum_grip": "player_controller_edge",
+		"warp_gate": "player_controller_edge",
+		"smasher_wheel": "player_controller_edge",
+		"smasher_overdrive": "ball_contact_edge",
+		"void_phantom": "ball_contact_edge",
+	},
+	"viper": {
+		"shadow_step": "player_controller_edge",
+		"blade_rush": "player_controller_edge",
+		"nerve_strike": "player_controller_edge",
+		"dive_strike": "player_controller_edge",
+		"marshal_kick": "player_controller_edge",
+		"phantom_kick": "player_controller_edge",
+		"dark_blade": "player_controller_edge",
+		"chaos_spear": "player_controller_edge",
+		"core_flip": "player_controller_edge",
+		"dual_glitch": "player_controller_edge",
+		"ignition_aura": "player_controller_edge",
+		"wall_leap_raid": "player_controller_edge",
+	},
+	"soldier": {
+		"supply_drop": "player_controller_edge",
+		"emergency_supply": "player_controller_edge",
+		"net_gun": "player_controller_edge",
+		"fire_support": "player_controller_edge",
+		"bowling_trap": "player_controller_edge",
+		"suicide_drone": "player_controller_edge",
+		"bazooka": "player_controller_edge",
+		"ak47": "player_controller_edge",
+		"commando_pistol": "player_controller_edge",
+	},
+	"optimus": {"optimus_manual_charge": "player_controller_edge"},
+	"blacksmith": {"thor_shield": "player_controller_edge"},
+	"common": {
+		"soul_summon_art": "guardian_toggle_summon_edge",
+		"dalji_vision_chain_top": "actor_vision_edge",
+		"gaksital_vision_fan_throw": "actor_vision_edge",
+		"cheongringwi_vision_dragon_torrent": "actor_vision_edge",
+		"yeonmyo_vision_bonghongwe": "actor_vision_edge",
+	},
+}
 
 var _failures: Array[String] = []
 
@@ -131,6 +188,8 @@ class FakePlasmaState:
 class FakeShieldKitingState:
 	extends RefCounted
 
+	var activated := false
+
 	func update_input(
 		_input_snapshot: Dictionary,
 		_current_msec: int,
@@ -141,16 +200,77 @@ class FakeShieldKitingState:
 	) -> Dictionary:
 		return {
 			"special_gauge": special_gauge,
+			"activated": activated,
 			"movement_locked": true,
 			"locked_player_x": player_pos.x,
 		}
 
 
+class FakeWheelState:
+	extends RefCounted
+
+	var activated := true
+
+	func update_input(
+		_input_snapshot: Dictionary,
+		_current_msec: int,
+		special_gauge: float,
+		_player_pos: Vector2,
+		_config: Dictionary,
+		_deps: Dictionary
+	) -> Dictionary:
+		return {
+			"special_gauge": special_gauge,
+			"activated": activated,
+			"player_speed": 0.0,
+		}
+
+	func is_active() -> bool:
+		return false
+
+
+class FakeGuardianToggleRuntime:
+	extends RefCounted
+
+	var stowed := false
+	var transition_mode := ""
+
+	func try_toggle_guardian_stow(_owner: Object, _registry: Object) -> bool:
+		if stowed:
+			transition_mode = "summon"
+		else:
+			stowed = true
+			transition_mode = "stow"
+		return true
+
+	func get_snapshot() -> Dictionary:
+		return {
+			"guardian_stowed": stowed,
+			"guardian_transition": {
+				"active": not transition_mode.is_empty(),
+				"mode": transition_mode,
+			},
+		}
+
+
+class ModuleHolder:
+	extends RefCounted
+
+	var modules: Dictionary = {}
+
+	func get_module(key: String) -> Object:
+		return modules.get(key, null)
+
+
 func _init() -> void:
+	_verify_all_chosik_route_table()
 	_verify_optimus_manual_charge_edge()
 	_verify_baltor_thor_shield_edges()
 	_verify_plasma_edge_survives_shield_kiting_return()
+	_verify_smasher_wheel_and_shield_edges()
+	_verify_soul_summon_toggle_edge()
 	if _failures.is_empty():
+		print("[YanguiChosikAuditSeal] characters=5 common=5 total=40 routes=complete")
 		print("perk_fusion_character_skill_edge_smoke: ok")
 		quit(0)
 		return
@@ -338,6 +458,129 @@ func _verify_plasma_edge_survives_shield_kiting_return() -> void:
 	)
 	applier.apply_player_result(owner, registry, idle)
 	_expect(runtime_perk_state.reverb_notifications == 1, "post-release Plasma frame must not repeat the edge")
+
+
+func _verify_smasher_wheel_and_shield_edges() -> void:
+	var owner := FakeOwner.new()
+	var runtime_perk_state := FakeRuntimePerkState.new()
+	var registry := FakeRegistry.new()
+	registry.instances["runtime_perk_state"] = runtime_perk_state
+	var input_reader := FakeInputReader.new()
+	var controller := SmasherPlayerController.new()
+	var applier := ActorResultApplier.new()
+
+	var wheel_result: Dictionary = controller.update(
+		0.016,
+		0,
+		owner.player_pos,
+		owner.player_speed,
+		_smasher_config(owner),
+		{
+			"input_reader": input_reader,
+			"smasher_wheel_state": FakeWheelState.new(),
+		}
+	)
+	_assert_skill_edge(wheel_result, "smasher_wheel", "Smasher Wheel")
+	_apply_chosik_result(applier, owner, registry, wheel_result)
+	_expect(runtime_perk_state.reverb_notifications == 1, "Smasher Wheel should notify the shared Chosik edge once")
+
+	var shield_state := FakeShieldKitingState.new()
+	shield_state.activated = true
+	var shield_result: Dictionary = controller.update(
+		0.016,
+		1,
+		owner.player_pos,
+		owner.player_speed,
+		_smasher_config(owner),
+		{
+			"input_reader": input_reader,
+			"smasher_shield_kiting_state": shield_state,
+		}
+	)
+	_assert_skill_edge(shield_result, "shield_kiting", "Shield Kiting")
+	_apply_chosik_result(applier, owner, registry, shield_result)
+	_expect(runtime_perk_state.reverb_notifications == 2, "Shield Kiting should notify the shared Chosik edge once")
+
+
+func _verify_soul_summon_toggle_edge() -> void:
+	var runtime_perk_state := FakeRuntimePerkState.new()
+	var registry := FakeRegistry.new()
+	registry.instances["runtime_perk_state"] = runtime_perk_state
+	var guardian_runtime := FakeGuardianToggleRuntime.new()
+	var holder := ModuleHolder.new()
+	holder.modules["lingpet_egg_runtime"] = guardian_runtime
+	var router := BattleLingpetInteractionInputRouter.new()
+	var owner := FakeOwner.new()
+
+	_expect(
+		router.handle_companion_input(_guardian_toggle_event(), owner, registry, Callable(holder, "get_module")),
+		"Soul Summon Art stow input should traverse the production companion router"
+	)
+	_expect(runtime_perk_state.reverb_notifications == 0, "stowing a Guardian is deactivation and must not trigger Yangui Hoechun")
+	_expect(
+		router.handle_companion_input(_guardian_toggle_event(), owner, registry, Callable(holder, "get_module")),
+		"Soul Summon Art summon input should traverse the production companion router"
+	)
+	_expect(runtime_perk_state.reverb_notifications == 1, "Soul Summon Art resummon should notify the shared Chosik edge once")
+	_expect(
+		router.handle_companion_input(_guardian_toggle_event(), owner, registry, Callable(holder, "get_module")),
+		"Soul Summon Art input during summon presentation should remain consumed"
+	)
+	_expect(runtime_perk_state.reverb_notifications == 1, "consumed input during summon presentation must not repeat the Chosik edge")
+
+
+func _verify_all_chosik_route_table() -> void:
+	_expect(
+		_same_string_set((CHOSIK_ROUTE_AUDIT["smasher"] as Dictionary).keys(), SmasherSkillConfig.SKILL_DATA.keys()),
+		"Smasher Chosik audit must cover every character-specific skill"
+	)
+	_expect(
+		_same_string_set((CHOSIK_ROUTE_AUDIT["viper"] as Dictionary).keys(), ViperSkillConfig.SKILL_DATA.keys()),
+		"Viper Chosik audit must cover every character-specific skill"
+	)
+	_expect(
+		_same_string_set((CHOSIK_ROUTE_AUDIT["soldier"] as Dictionary).keys(), CommandoSkillConfig.SKILL_DATA.keys()),
+		"Commando Chosik audit must cover every character-specific skill"
+	)
+	_expect(
+		_same_string_set((CHOSIK_ROUTE_AUDIT["common"] as Dictionary).keys(), CommonSkillCatalog.get_all_skill_ids()),
+		"common Chosik audit must cover Soul Summon Art and all four Vision arts"
+	)
+	var total := 0
+	for character_id in CHOSIK_ROUTE_AUDIT.keys():
+		var routes: Dictionary = CHOSIK_ROUTE_AUDIT[character_id]
+		total += routes.size()
+		for skill_id in routes.keys():
+			_expect(not str(routes[skill_id]).is_empty(), "%s/%s must declare a production activation owner" % [character_id, skill_id])
+	_expect(total == 40, "five character kits plus five common Chosik entries should audit exactly 40 activation routes")
+
+
+func _guardian_toggle_event() -> InputEventKey:
+	var event := InputEventKey.new()
+	event.pressed = true
+	event.keycode = KEY_CTRL
+	event.physical_keycode = KEY_CTRL
+	return event
+
+
+func _apply_chosik_result(applier: Object, owner: Object, registry: Object, result: Dictionary) -> void:
+	var routed_result := result.duplicate(true)
+	if OS.has_environment(REMOVED_CHOSIK_ROUTE_FIXTURE_ENV):
+		routed_result.erase("activated")
+		routed_result.erase("activated_skill")
+	applier.apply_player_result(owner, registry, routed_result)
+
+
+func _same_string_set(left: Array, right: Array) -> bool:
+	var left_strings: Array[String] = []
+	var right_strings: Array[String] = []
+	for value in left:
+		left_strings.append(str(value))
+	for value in right:
+		right_strings.append(str(value))
+	left_strings.sort()
+	right_strings.sort()
+	return left_strings == right_strings
 
 
 func _optimus_config(owner: FakeOwner) -> Dictionary:

@@ -17,6 +17,35 @@ concrete owner를 위임하는 router이므로 중복 보스로 세지 않는다
 - Stage 7: 아카무
 - Stage 8: 미노타우로스 placeholder
 
+### 피드백13 무접촉 프레임 감사
+
+`time`/`deferred_time` 카드의 `progress`는 발동 게이지나 점수 해금과 합성하지
+않고 오직 쿨다운 레일을 게시한다. 게이지·상호배제·타격 대기까지 포함한 실제 발동
+가능 여부는 계속 `ready`가 production activation predicate와 1:1로 게시하며,
+`activation_gauge_*`도 별도 진단 필드로 유지한다. 따라서 쿨다운이 끝났지만 게이지가
+모자란 카드는 `progress=1`, `ready=false`일 수 있다.
+
+아래 표는 공 접촉·득점 사건 없이 실제 `BattleEffectsUpdateController.update()`를
+6프레임 호출한 감사 결과다. 시간 레일은 33개 전부 감소/증가했고, 비시간 계약 6개는
+종류를 명시한 채 숫자 감소 판정에서 제외했다.
+
+| 층/보스 | production update 종단선 | 무접촉 시간 레일 | 비시간 계약 | 결과 |
+|---|---|---|---|---|
+| 1 달지 | controller → 달지 cooldown state | spinning_top, whip | 없음 | 기존 GREEN |
+| 1 각시탈 | controller → 각시탈 cooldown state | fan_throw, fan_wind | 없음 | 기존 GREEN |
+| 1 포도대장 | controller → 포도대장 cooldown state | arrest_rope, patrol_guards | 없음 | 기존 GREEN |
+| 2 청린귀 | controller → Stage 2 variant router → 청린귀 state | jungle_quake, speed_defense, water_cannon | 없음 | water_cannon 점수-lock의 progress 덮어쓰기 제거 |
+| 2 지굴왕 | controller → Stage 2 variant router → 지굴왕 state | spinning_claw, tunnel_raid | friend_moles(event_cycle) | spinning_claw 게이지 합성 제거 |
+| 2 거미각시 | controller → Stage 2 variant router → 거미각시 state | web_rescue, web_trap | spider_rage(score_latched) | web_trap 게이지 합성 제거 |
+| 3 연묘 | controller → Stage 3 variant router → 연묘 state | curse_chest, psycho_ball, tear_shower | 없음 | 기존 GREEN |
+| 3 포웅귀 | controller → Stage 3 variant router → 포웅귀 state | cotton_bomb, cotton_throw, deadly_hug, heart_beam | 없음 | 4카드 게이지 합성 제거 |
+| 3 옥토선자 | controller → Stage 3 variant router → 옥토선자 state | mirror_world, rabbit_projectile, size_shift | 없음 | 3카드 게이지 합성 제거 |
+| 4 퐁크 | controller → pillar background → map state → Ponk state | magnetic_field, meditation | illusion_ripple(score_latched) | 기존 GREEN |
+| 5 홍련 | controller → Hongryun state | hongryun_fireball | hongryun_inferno(resource_gauge) | 기존 GREEN |
+| 6 테트리서 | controller → Tetriser state | stage6_guard, stage6_tetro_drop, stage6_wall | stage6_super(resource_gauge) | 기존 GREEN |
+| 7 아카무 | controller → Akamu state | stage7_clone, stage7_cloud, stage7_shuriken, stage7_superspeed | 없음 | 기존 GREEN |
+| 8 미노타우로스 | controller → Minotaur state | 없음 | stage8_earthquake(placeholder) | route 감사, 숫자 감소 비대상 |
+
 보스 목록을 별도 상수로 손 관리하지 않는다. 새 stage state가 런타임 HUD payload를
 게시하면 탐색 결과에 자동 진입하며, metadata나 시전 fixture가 없으면 씰이 RED가
 된다. 시전 fixture는 발견된 스킬을 production activation owner로 통과시키는
@@ -43,6 +72,11 @@ adapter일 뿐이며 보스 전수 목록의 원천이 아니다.
   예외에만 `reset`을 게시한다. 생략값은 `preserve`다.
 - `round_transition_reason`: `round_transition_policy=reset`이면 필수인 안정적 근거 ID.
 - `implemented`: `placeholder`이면 반드시 `false`.
+
+시간 카드의 `progress`에는 접촉으로 차는 boss gauge, score unlock, 상호배제 같은
+희소 발동 gate를 `min()`으로 합성하지 않는다. 그런 gate는 `ready`와 선택적
+`activation_gauge_*`에 남겨, 카드의 쿨다운 움직임과 실제 발동 가능 상태를 동시에
+정직하게 게시한다.
 
 기존 렌더러 호환 키(`active`, `cooldown`, `cooldown_progress` 등)는 소비자가
 남아 있는 동안 유지한다. 계약 판정의 정본은 `cooldown_remaining`,
@@ -104,6 +138,12 @@ lock이 아니라 실제 cooldown owner의 잔량을 비교한다.
 Stage 4는 controller → pillar background → map state → Ponk state 한 체인으로
 호출한다. ball/effects 양쪽이 같은 state를 갱신하는 2배속 경로는 금지한다
 (GRT-018).
+
+공 접촉·득점·희소 사건이 전혀 없어도 전투 중인 매 production frame에서
+`time`/`deferred_time` 잔량은 감소하고 카드 `progress`는 증가해야 한다. 점수로
+잠긴 청린귀 물대포나 타격으로 boss gauge를 얻는 지굴왕·거미각시·포웅귀·옥토선자도
+이 쿨다운 레일을 0으로 덮지 않는다. 단, `ready`는 여전히 실제 발동 predicate와
+동일하므로 쿨다운 진행만으로 발동 gate를 우회하지 않는다.
 
 ## 계약 종류
 
@@ -173,6 +213,9 @@ Remove-Item Env:BOSS_SKILL_BLOCK_AUTO_TRIGGER_FIXTURE
 $env:BOSS_SKILL_CARD_ZERO_ROUND_RESET_FIXTURE='1'
 ./tools/run_smoke_tests.ps1 -Tests res://tests/boss_skill_card_cooldown_contract_smoke.gd
 Remove-Item Env:BOSS_SKILL_CARD_ZERO_ROUND_RESET_FIXTURE
+$env:BOSS_SKILL_NO_CONTACT_TICK_REMOVAL_FIXTURE='1'
+./tools/run_smoke_tests.ps1 -Tests res://tests/boss_skill_card_cooldown_contract_smoke.gd
+Remove-Item Env:BOSS_SKILL_NO_CONTACT_TICK_REMOVAL_FIXTURE
 ```
 
 첫 명령은 현재 14보스·39스킬의 required keys, 양수 total, reset 비-ready,
@@ -191,3 +234,10 @@ Remove-Item Env:BOSS_SKILL_CARD_ZERO_ROUND_RESET_FIXTURE
 production activation을 막는다. 레일이 가득 찬 뒤에도 발동하지 않으므로 반드시
 RED여야 한다. 네 번째 명령은 지굴왕 `spinning_claw`의 `reset_round()` 직후 잔량을
 0으로 만드는 test-only 반증이며 반드시 RED여야 한다.
+
+마지막 반증 명령은 포웅귀의 실제
+`BattleEffectsUpdateController → stage3_boss_variant_skill_state` dependency를
+test-only로 제거한다. 무접촉 6프레임 뒤 4개 time cooldown과 card progress가 모두
+정지해 반드시 RED다. 정상 마커는
+`BOSSES=14 TIMED_SKILLS=33 EXCLUDED_NON_TIME=6 FRAMES=6 CONTACTS=0
+PRODUCTION_ENTRY=true`를 출력한다.

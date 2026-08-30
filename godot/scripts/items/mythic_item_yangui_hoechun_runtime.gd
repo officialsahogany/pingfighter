@@ -37,6 +37,7 @@ var _last_reflect_side := 0
 var _last_backstop_wave_id := 0
 var _test_wall_termination_enabled := true
 var _test_proc_rolls: Array[float] = []
+var _test_wave_direction_multiplier := 1.0
 
 
 func update_runtime(runtime: Object, owner: Object, registry: Object, delta: float) -> void:
@@ -78,6 +79,7 @@ func clear_runtime() -> void:
 	_last_reflect_side = 0
 	_last_backstop_wave_id = 0
 	_test_wall_termination_enabled = true
+	_test_wave_direction_multiplier = 1.0
 
 
 func set_test_proc_rolls(rolls: Array) -> void:
@@ -88,6 +90,10 @@ func set_test_proc_rolls(rolls: Array) -> void:
 
 func set_test_wall_termination_enabled(enabled: bool) -> void:
 	_test_wall_termination_enabled = enabled
+
+
+func set_test_wave_direction_multiplier(multiplier: float) -> void:
+	_test_wave_direction_multiplier = -1.0 if multiplier < 0.0 else 1.0
 
 
 func get_active_wave_count() -> int:
@@ -324,8 +330,8 @@ func _wave_sweep_contains_ball(wave: Dictionary, ball_position: Vector2, ball_ra
 	var origin: Vector2 = _as_vector2(wave.get("origin", Vector2.ZERO))
 	var previous_distance := float(wave.get(side_name + "_previous_distance", WAVE_START_OFFSET))
 	var current_distance := float(wave.get(side_name + "_distance", WAVE_START_OFFSET))
-	var previous_front_x := origin.x + float(side) * previous_distance
-	var current_front_x := origin.x + float(side) * current_distance
+	var previous_front_x := _resolve_wave_front_x(origin.x, previous_distance, side)
+	var current_front_x := _resolve_wave_front_x(origin.x, current_distance, side)
 	var min_x := minf(previous_front_x, current_front_x) - WAVE_COLLISION_HALF_WIDTH - ball_radius
 	var max_x := maxf(previous_front_x, current_front_x) + WAVE_COLLISION_HALF_WIDTH + ball_radius
 	var min_y := origin.y - WAVE_HALF_HEIGHT - ball_radius
@@ -406,8 +412,8 @@ func _build_wave_context(wave: Dictionary) -> Dictionary:
 		"wave_active": _wave_has_live_side(wave),
 		"wave_id": int(wave.get("wave_id", 0)),
 		"origin": origin,
-		"left_front_x": origin.x - float(wave.get("left_distance", WAVE_START_OFFSET)),
-		"right_front_x": origin.x + float(wave.get("right_distance", WAVE_START_OFFSET)),
+		"left_front_x": _resolve_wave_front_x(origin.x, float(wave.get("left_distance", WAVE_START_OFFSET)), -1),
+		"right_front_x": _resolve_wave_front_x(origin.x, float(wave.get("right_distance", WAVE_START_OFFSET)), 1),
 		"left_alpha": left_alpha,
 		"right_alpha": right_alpha,
 		"alpha": maxf(left_alpha, right_alpha),
@@ -492,3 +498,10 @@ func _as_vector2(value: Variant) -> Vector2:
 	if value is Vector2:
 		return value
 	return Vector2.ZERO
+
+
+func _resolve_wave_front_x(origin_x: float, distance: float, side: int) -> float:
+	# One signed owner feeds both render context and swept collision. Keeping the
+	# sign here prevents the two branches from crossing when either consumer is
+	# changed independently: left=-1 (x decreases), right=+1 (x increases).
+	return origin_x + float(-1 if side < 0 else 1) * _test_wave_direction_multiplier * distance

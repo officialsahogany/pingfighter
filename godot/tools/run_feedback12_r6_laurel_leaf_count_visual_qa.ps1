@@ -50,15 +50,18 @@ try {
         Test-GodotSeriousErrorLine -Line $_.ToString()
     })
     $captures = @(
-        (Join-Path $OutputDir "feedback12_r6_rank_1_leaves_1_2020x1246.png"),
-        (Join-Path $OutputDir "feedback12_r6_rank_2_leaves_2_2020x1246.png"),
-        (Join-Path $OutputDir "feedback12_r6_rank_3_leaves_3_2020x1246.png")
+        (Join-Path $OutputDir "feedback13_b1_rank_1_leaves_1_standard_2020x1246.png"),
+        (Join-Path $OutputDir "feedback13_b1_rank_2_leaves_2_standard_2020x1246.png"),
+        (Join-Path $OutputDir "feedback13_b1_rank_3_leaves_3_standard_2020x1246.png"),
+        (Join-Path $OutputDir "feedback13_b1_rank_3_leaves_3_static_hud_lod_2020x1246.png"),
+        (Join-Path $OutputDir "feedback13_b1_rank_3_leaves_3_high_refresh_lod_2020x1246.png")
     )
     $missingCapture = @($captures | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
     if (
         $exitCode -ne 0 `
         -or $seriousErrors.Count -gt 0 `
-        -or -not $outputText.Contains("feedback12_r6_laurel_leaf_count_visual_qa: captures=3") `
+        -or -not $outputText.Contains("feedback12_r6_laurel_leaf_count_visual_qa: lod=static_hud/high_refresh") `
+        -or -not $outputText.Contains("feedback12_r6_laurel_leaf_count_visual_qa: captures=5") `
         -or -not $outputText.Contains("feedback12_r6_laurel_leaf_count_visual_qa: ok") `
         -or $missingCapture.Count -gt 0
     ) {

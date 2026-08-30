@@ -5741,7 +5741,8 @@ func _refresh_stats_rows(owner: Object, registry: Object, snapshot: Dictionary, 
 #   태그가 있는 카운트형 무공은 가짜 성급을 막기 위해 태그를 유지한다.
 # - 합일처럼 전용 등급 문구를 가진 계열은 프레젠터가 내려 준 `_level_text`를
 #   그대로 쓴다. 여기서 "합일"을 다시 타이핑하면 다국어가 갈라진다.
-# - 나머지는 성장 경지(1성 ~ 극성)만. 단일 습득형은 명패를 그리지 않는다.
+# - 절세무공은 단일 습득형이어도 정본 등급 태그를 유지한다. 그 밖의 단일
+#   습득형은 명패를 생략하고, 성장형은 1성 ~ 극성을 표시한다.
 func get_status_badge_text(skill: Dictionary) -> String:
 	if str(skill.get("rank_tag", "")).strip_edges() != "":
 		return LanguageSettings.format_mugong_rank(skill, int(skill.get("level", 1)))
@@ -5750,6 +5751,11 @@ func get_status_badge_text(skill: Dictionary) -> String:
 	if STATUS_BADGE_TAG_TREES.has(str(skill.get("tree", ""))):
 		return str(skill.get("_level_text", "")).strip_edges()
 	if int(skill.get("max_level", 1)) <= 1:
+		if str(skill.get("rarity", "")).strip_edges().to_lower() == "mythic":
+			return LanguageSettings.format_mugong_rank(
+				skill,
+				int(skill.get("level", 1))
+			)
 		return ""
 	return LanguageSettings.format_mugong_level(
 		mini(int(skill.get("level", 1)), int(skill.get("max_level", 1))),

@@ -473,7 +473,7 @@ func _verify_hud_skill_key_contract(state: Object) -> void:
 	state.arachne_state.boss_special_gauge = 0.0
 	var gauge_starved_skill := _find_hud_skill(state.get_hud_context(), "web_trap")
 	_expect(str(gauge_starved_skill.get("status", "")) == "charging" and not bool(gauge_starved_skill.get("ready", true)), "zero-cooldown Web Trap must remain charging while its activation gauge is empty")
-	_expect(is_zero_approx(float(gauge_starved_skill.get("progress", -1.0))) and is_zero_approx(float(gauge_starved_skill.get("activation_gauge_progress", -1.0))), "gauge-starved Web Trap must expose zero activation progress instead of a full card")
+	_expect(is_equal_approx(float(gauge_starved_skill.get("progress", -1.0)), 1.0) and is_zero_approx(float(gauge_starved_skill.get("activation_gauge_progress", -1.0))), "gauge-starved Web Trap must keep its completed cooldown visible while publishing the separate empty activation gauge")
 	state.arachne_state.boss_special_gauge = 500.0
 	var ready_skill := _find_hud_skill(state.get_hud_context(), "web_trap")
 	_expect(str(ready_skill.get("status", "")) == "ready" and bool(ready_skill.get("ready", false)) and is_equal_approx(float(ready_skill.get("progress", -1.0)), 1.0), "cooldown, projectile, and gauge gates together must publish Web Trap ready")

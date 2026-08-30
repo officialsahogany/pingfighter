@@ -1,11 +1,15 @@
 extends RefCounted
 
+const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
+
 const WIDTH := 760.0
 const HEIGHT := 750.0
 const HUG_ZONE_WIDTH := 350.0
 const HUG_ZONE_TOP := 600.0
 const ELLIPSE_SEGMENTS := 32
 const ALICE_ELLIPSE_SEGMENTS := 24
+
+var status_overlay_renderer: Object = StatusEffectOverlayRenderer.new()
 
 
 func prewarm_assets_step() -> bool:
@@ -26,6 +30,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2 = Vecto
 		_draw_alice_size_shift(canvas, context, shake_offset)
 		_draw_alice_rabbits(canvas, context, shake_offset)
 		_draw_alice(canvas, context, shake_offset)
+		draw_status_overlays(canvas, context, shake_offset)
 		return
 	if variant != "teddy_bear":
 		return
@@ -37,6 +42,37 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2 = Vecto
 	_draw_teddy(canvas, context, shake_offset)
 	_draw_player_slow(canvas, context, shake_offset)
 	_draw_whiteout(canvas, context)
+	draw_status_overlays(canvas, context, shake_offset)
+
+
+func draw_status_overlays(
+	canvas: CanvasItem,
+	context: Dictionary,
+	shake_offset: Vector2 = Vector2.ZERO
+) -> void:
+	if status_overlay_renderer == null or not status_overlay_renderer.has_method("draw_boss_status_overlays"):
+		return
+	var variant := str(context.get("stage_boss_variant", ""))
+	if variant not in ["teddy_bear", "alice"]:
+		return
+	var boss_pos := _as_vector2(
+		context.get("boss_draw_pos", context.get("boss_pos", Vector2(330.0, 25.0))),
+		Vector2(330.0, 25.0)
+	)
+	var boss_size := _as_vector2(
+		context.get("boss_paddle_size", Vector2(100.0, 40.0)),
+		Vector2(100.0, 40.0)
+	)
+	var hitbox_height := float(context.get("boss_hitbox_height", boss_size.y))
+	status_overlay_renderer.draw_boss_status_overlays(
+		canvas,
+		context,
+		boss_pos,
+		boss_size,
+		hitbox_height,
+		shake_offset,
+		{"extra_y_offset": -26.0 if variant == "alice" else -12.0}
+	)
 
 
 func _draw_alice(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
@@ -141,13 +177,13 @@ func _draw_alice_rabbits(canvas: CanvasItem, context: Dictionary, shake_offset: 
 		var center := _boss_bottom_center(context) + shake_offset
 		for index in range(3):
 			var angle := (1.0 - windup) * PI * 3.0 + index * TAU / 3.0
-			_draw_rabbit(canvas, center + Vector2.from_angle(angle) * 20.0 * windup, 9.0 + 4.0 * (1.0 - windup), 0.0, Color(1.0, 0.82, 0.91, 0.82))
+			_draw_rabbit(canvas, center + Vector2.from_angle(angle) * 20.0 * windup, 9.0 + 4.0 * (1.0 - windup), 0.0, false, Color(1.0, 0.82, 0.91, 0.82))
 	for value in _as_array(context.get("stage3_alice_rabbit_projectiles", [])):
 		if value is Dictionary:
 			var rabbit: Dictionary = value
 			var pos := _as_vector2(rabbit.get("pos", Vector2.ZERO), Vector2.ZERO) + shake_offset
 			pos.y -= absf(sin(float(rabbit.get("hop_phase", 0.0)))) * 8.0
-			_draw_rabbit(canvas, pos, float(rabbit.get("size", 18.0)), float(rabbit.get("ear_angle", 0.0)), Color("fff2f7"))
+			_draw_rabbit(canvas, pos, float(rabbit.get("size", 18.0)), float(rabbit.get("ear_angle", 0.0)), bool(rabbit.get("golden", false)))
 	var player_pos := _as_vector2(context.get("player_pos", Vector2.ZERO), Vector2.ZERO)
 	var player_size := _as_vector2(context.get("player_paddle_size", Vector2(155.0, 50.0)), Vector2(155.0, 50.0))
 	var player_center := player_pos + player_size * 0.5
@@ -156,21 +192,68 @@ func _draw_alice_rabbits(canvas: CanvasItem, context: Dictionary, shake_offset: 
 			var rabbit: Dictionary = value
 			var size := float(rabbit.get("size", 18.0))
 			var pos := Vector2(player_center.x + float(rabbit.get("offset_x", 0.0)), player_pos.y - size - absf(sin(float(rabbit.get("hop_phase", 0.0)))) * 6.0) + shake_offset
-			_draw_rabbit(canvas, pos, size, sin(float(rabbit.get("taunt_phase", 0.0))) * 0.18, Color("fff2f7"))
+			var taunt_phase := float(rabbit.get("taunt_phase", 0.0))
+			var halo_pulse := 1.0 + 0.15 * sin(taunt_phase * 5.0)
+			_draw_rabbit(canvas, pos, size, sin(taunt_phase) * 0.18, bool(rabbit.get("golden", false)), Color.TRANSPARENT, halo_pulse)
 	for value in _as_array(context.get("stage3_alice_rabbit_burst_particles", [])):
 		if value is Dictionary:
 			var particle: Dictionary = value
 			var alpha := clampf(float(particle.get("life", 0.0)) / maxf(0.001, float(particle.get("max_life", 0.5))), 0.0, 1.0)
-			canvas.draw_circle(_as_vector2(particle.get("pos", Vector2.ZERO), Vector2.ZERO) + shake_offset, 3.5, Color(1.0, 0.78, 0.86, alpha))
+			var color: Color = particle.get("color", Color("ffc7db"))
+			color.a = alpha
+			canvas.draw_circle(_as_vector2(particle.get("pos", Vector2.ZERO), Vector2.ZERO) + shake_offset, 3.5, color)
 
 
-func _draw_rabbit(canvas: CanvasItem, center: Vector2, size: float, ear_angle: float, color: Color) -> void:
+func resolve_alice_rabbit_palette(golden: bool) -> Dictionary:
+	if golden:
+		return {
+			"body": Color("ffe164"),
+			"ear_outer": Color("f0c83c"),
+			"ear_inner": Color("ffb464"),
+			"tail": Color("fff5b4"),
+		}
+	return {
+		"body": Color("fffaf5"),
+		"ear_outer": Color("fff5f0"),
+		"ear_inner": Color("ffc8c8"),
+		"tail": Color("ffffff"),
+	}
+
+
+func _draw_rabbit(
+	canvas: CanvasItem,
+	center: Vector2,
+	size: float,
+	ear_angle: float,
+	golden: bool = false,
+	preview_color: Color = Color.TRANSPARENT,
+	halo_pulse: float = 1.0
+) -> void:
 	var body_size := maxf(6.0, size)
-	_draw_alice_ellipse(canvas, center + Vector2(0.0, body_size * 0.18), Vector2(body_size * 0.68, body_size * 0.55), color)
-	_draw_alice_ellipse(canvas, center + Vector2(0.0, -body_size * 0.42), Vector2(body_size * 0.50, body_size * 0.48), color)
+	var palette := resolve_alice_rabbit_palette(golden)
+	var body: Color = palette["body"]
+	var ear_outer: Color = palette["ear_outer"]
+	var ear_inner: Color = palette["ear_inner"]
+	var tail: Color = palette["tail"]
+	if preview_color.a > 0.0:
+		body = preview_color
+		ear_outer = preview_color
+		ear_inner = preview_color
+		tail = preview_color
+	if golden:
+		var glow_radius := (body_size + 6.0) * maxf(0.8, halo_pulse)
+		canvas.draw_circle(center, glow_radius, Color(1.0, 220.0 / 255.0, 90.0 / 255.0, 70.0 / 255.0))
+		canvas.draw_circle(center, maxf(2.0, glow_radius - 4.0), Color(1.0, 235.0 / 255.0, 140.0 / 255.0, 110.0 / 255.0))
+	canvas.draw_circle(center + Vector2(-body_size * 0.62, body_size * 0.20), body_size * 0.25, tail)
+	_draw_alice_ellipse(canvas, center + Vector2(0.0, body_size * 0.18), Vector2(body_size * 0.68, body_size * 0.55), body)
+	_draw_alice_ellipse(canvas, center + Vector2(0.0, -body_size * 0.42), Vector2(body_size * 0.50, body_size * 0.48), body)
 	var ear_dx := sin(ear_angle) * body_size * 0.25
-	_draw_alice_ellipse(canvas, center + Vector2(-body_size * 0.23 + ear_dx, -body_size), Vector2(body_size * 0.20, body_size * 0.55), color)
-	_draw_alice_ellipse(canvas, center + Vector2(body_size * 0.23 - ear_dx, -body_size), Vector2(body_size * 0.20, body_size * 0.55), color)
+	var left_ear_center := center + Vector2(-body_size * 0.23 + ear_dx, -body_size)
+	var right_ear_center := center + Vector2(body_size * 0.23 - ear_dx, -body_size)
+	_draw_alice_ellipse(canvas, left_ear_center, Vector2(body_size * 0.20, body_size * 0.55), ear_outer)
+	_draw_alice_ellipse(canvas, right_ear_center, Vector2(body_size * 0.20, body_size * 0.55), ear_outer)
+	_draw_alice_ellipse(canvas, left_ear_center, Vector2(body_size * 0.09, body_size * 0.40), ear_inner)
+	_draw_alice_ellipse(canvas, right_ear_center, Vector2(body_size * 0.09, body_size * 0.40), ear_inner)
 	canvas.draw_circle(center + Vector2(-body_size * 0.18, -body_size * 0.47), maxf(1.5, body_size * 0.08), Color("4b315a"))
 	canvas.draw_circle(center + Vector2(body_size * 0.18, -body_size * 0.47), maxf(1.5, body_size * 0.08), Color("4b315a"))
 	canvas.draw_circle(center + Vector2(0.0, -body_size * 0.28), maxf(1.4, body_size * 0.07), Color("ff91b8"))

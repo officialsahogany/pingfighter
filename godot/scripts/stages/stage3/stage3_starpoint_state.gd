@@ -27,9 +27,10 @@ const STAR_DETECTOR_BONUS_DROP_OFFSET_CHOICES := [-36.0, -24.0, 24.0, 36.0]
 const MAX_STAGE3_STARPOINT_DROPS := 10
 const MAX_STAGE3_STARPOINT_PARTICLES := 120
 
-# Stage 3 Menhera-tail starpoint lifecycle owner. The shared stage RNG is
-# borrowed and never consumed during construction; spawn calls retain their
-# original position -> drop payload -> particles -> detector-bonus order.
+# Shared Stage 3 starpoint lifecycle owner for Menhera-tail and variant-boss
+# producers. The shared stage RNG is borrowed and never consumed during
+# construction; spawn calls retain their original position -> drop payload ->
+# particles -> detector-bonus order.
 
 var _rng: RandomNumberGenerator
 var _drops: Array = []

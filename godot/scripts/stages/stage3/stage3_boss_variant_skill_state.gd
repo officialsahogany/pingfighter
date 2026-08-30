@@ -22,6 +22,11 @@ func reset_round(deps: Dictionary = {}) -> void:
 		teddy_bear_state.reset_round()
 	elif active_variant == "alice":
 		alice_state.reset_round(deps)
+		var had_starpoints := _starpoint_state != null and bool(_starpoint_state.has_runtime_state())
+		if _starpoint_state != null:
+			_starpoint_state.clear()
+			if had_starpoints:
+				_starpoint_state.hide_all_existing_visual_hosts()
 	else:
 		super.reset_round()
 
@@ -32,7 +37,11 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 	if active_variant == "teddy_bear":
 		return teddy_bear_state.update(delta, context, deps)
 	if active_variant == "alice":
-		return alice_state.update(delta, context, deps)
+		var alice_deps := deps.duplicate(false)
+		alice_deps["stage3_starpoint_state"] = _starpoint_state
+		if int(context.get("current_stage", 3)) == 3:
+			_starpoint_state.update(clampf(delta, 0.0, 0.05) * 60.0, context, alice_deps)
+		return alice_state.update(delta, context, alice_deps)
 	return super.update(delta, context, deps)
 
 
@@ -67,7 +76,9 @@ func get_actor_draw_context(copy_arrays: bool = false) -> Dictionary:
 	if active_variant == "teddy_bear":
 		return teddy_bear_state.get_actor_draw_context(copy_arrays)
 	if active_variant == "alice":
-		return alice_state.get_actor_draw_context(copy_arrays)
+		var alice_context: Dictionary = alice_state.get_actor_draw_context(copy_arrays)
+		alice_context.merge(_starpoint_state.get_actor_draw_context(copy_arrays), true)
+		return alice_context
 	return super.get_actor_draw_context(copy_arrays)
 
 
@@ -108,7 +119,9 @@ func get_snapshot() -> Dictionary:
 	if active_variant == "teddy_bear":
 		return teddy_bear_state.get_snapshot()
 	if active_variant == "alice":
-		return alice_state.get_snapshot()
+		var alice_snapshot: Dictionary = alice_state.get_snapshot()
+		alice_snapshot.merge(_starpoint_state.get_snapshot(), true)
+		return alice_snapshot
 	return super.get_snapshot()
 
 

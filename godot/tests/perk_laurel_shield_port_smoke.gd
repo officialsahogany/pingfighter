@@ -48,7 +48,7 @@ func _init() -> void:
 	var data: Dictionary = catalog.get_perk_data("perk_laurel_shield")
 	_expect(not data.is_empty(), "catalog should register Laurel Leaf")
 	_expect(str(data.get("name", "")) == "오엽호신", "Five-Leaf Ward should use its Korean Mugong display name")
-	_expect(int(data.get("max_level", 0)) == 5, "Laurel Leaf should have five base levels")
+	_expect(int(data.get("max_level", 0)) == 3, "Laurel Leaf should have three authored ranks")
 	_expect(str(data.get("tree", "")) == "common", "Laurel Leaf should live in the common tree")
 	_expect(ProjectResourceLoader.load_texture("res://assets/sprites/perks/perk_laurel_shield_perk_icon.png") != null, "Laurel Leaf perk icon should load")
 	_expect(ProjectResourceLoader.load_audio_stream("res://assets/sounds/leaf.wav") != null, "Laurel Leaf sound should load")

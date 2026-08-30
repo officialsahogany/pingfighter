@@ -3,27 +3,50 @@ extends SceneTree
 const LaurelLeafShieldState := preload(
 	"res://scripts/characters/laurel_leaf_shield_state.gd"
 )
+const BattlePlayfieldEffectsDrawer := preload(
+	"res://scripts/core/battle_playfield_effects_drawer.gd"
+)
 
 const VIEW_SIZE := Vector2i(2020, 1246)
 const SHIELD_CENTER := Vector2(1010.0, 623.0)
 const CAPTURE_CASES := [
-	{"rank": 1, "logical": 1, "display": 1},
-	{"rank": 2, "logical": 3, "display": 2},
-	{"rank": 3, "logical": 5, "display": 3},
+	{"rank": 1, "logical": 1, "display": 1, "max_fps": 0, "static_hud_lod": false, "suffix": "standard"},
+	{"rank": 2, "logical": 2, "display": 2, "max_fps": 0, "static_hud_lod": false, "suffix": "standard"},
+	{"rank": 3, "logical": 3, "display": 3, "max_fps": 0, "static_hud_lod": false, "suffix": "standard"},
+	{"rank": 3, "logical": 3, "display": 3, "max_fps": 60, "static_hud_lod": true, "suffix": "static_hud_lod"},
+	{"rank": 3, "logical": 3, "display": 3, "max_fps": 144, "static_hud_lod": false, "suffix": "high_refresh_lod"},
 ]
+
+
+class CaptureRegistry:
+	extends RefCounted
+
+	var shield_state: Object
+
+	func _init(new_shield_state: Object) -> void:
+		shield_state = new_shield_state
+
+	func get_instance(key: String) -> Object:
+		if key == "laurel_leaf_shield_state":
+			return shield_state
+		return null
 
 
 class CaptureCanvas:
 	extends Node2D
 
 	var logical_leaf_count := 1
+	var static_hud_lod := false
 	var state: Object = null
+	var registry: Object = null
+	var effects_drawer: Object = BattlePlayfieldEffectsDrawer.new()
 
 	func _ready() -> void:
 		seed(0x6A17E1)
 		state = LaurelLeafShieldState.new()
 		state.activate(logical_leaf_count)
 		state.owner_center = SHIELD_CENTER
+		registry = CaptureRegistry.new(state)
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, Vector2(VIEW_SIZE)), Color(0.025, 0.035, 0.055), true)
@@ -34,7 +57,12 @@ class CaptureCanvas:
 				true
 			)
 		draw_circle(SHIELD_CENTER, 76.0, Color(0.08, 0.10, 0.14, 0.96))
-		state.draw(self, Vector2.ZERO, 0.0)
+		effects_drawer.draw_laurel_leaf_shield(
+			self,
+			registry,
+			Vector2.ZERO,
+			{"pillar_hud_static_lod": static_hud_lod}
+		)
 
 
 func _init() -> void:
@@ -66,47 +94,65 @@ func _run() -> void:
 	viewport.transparent_bg = false
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
+	var original_max_fps := Engine.max_fps
 	var gold_pixel_counts: Array[int] = []
 	for case_value in CAPTURE_CASES:
 		var case_data: Dictionary = case_value
-		var image := await _capture_case(viewport, int(case_data.get("logical", 0)))
+		Engine.max_fps = int(case_data.get("max_fps", 0))
+		var image := await _capture_case(
+			viewport,
+			int(case_data.get("logical", 0)),
+			bool(case_data.get("static_hud_lod", false))
+		)
 		if image == null:
+			Engine.max_fps = original_max_fps
 			viewport.queue_free()
 			quit(1)
 			return
 		var display_count := int(case_data.get("display", 0))
 		var capture_path := output_dir.path_join(
-			"feedback12_r6_rank_%d_leaves_%d_2020x1246.png" % [
+			"feedback13_b1_rank_%d_leaves_%d_%s_2020x1246.png" % [
 				int(case_data.get("rank", 0)),
 				display_count,
+				str(case_data.get("suffix", "standard")),
 			]
 		)
 		if image.save_png(capture_path) != OK:
+			Engine.max_fps = original_max_fps
 			push_error("failed to save feedback12 R6 capture: %s" % capture_path)
 			viewport.queue_free()
 			quit(1)
 			return
 		gold_pixel_counts.append(_count_gold_pixels(image))
+	Engine.max_fps = original_max_fps
 	if (
-		gold_pixel_counts.size() != 3
+		gold_pixel_counts.size() != 5
 		or gold_pixel_counts[1] <= gold_pixel_counts[0] * 1.35
 		or gold_pixel_counts[2] <= gold_pixel_counts[1] * 1.18
+		or gold_pixel_counts[3] <= 0
+		or gold_pixel_counts[4] <= 0
 	):
 		push_error("Laurel 1/2/3 presentation did not produce increasing leaf silhouettes: %s" % str(gold_pixel_counts))
 		viewport.queue_free()
 		quit(1)
 		return
 	print("feedback12_r6_laurel_leaf_count_visual_qa: gold_pixels=%s" % str(gold_pixel_counts))
-	print("feedback12_r6_laurel_leaf_count_visual_qa: captures=3")
+	print("feedback12_r6_laurel_leaf_count_visual_qa: lod=static_hud/high_refresh")
+	print("feedback12_r6_laurel_leaf_count_visual_qa: captures=5")
 	print("feedback12_r6_laurel_leaf_count_visual_qa: output_dir=%s" % output_dir)
 	print("feedback12_r6_laurel_leaf_count_visual_qa: ok")
 	viewport.queue_free()
 	quit(0)
 
 
-func _capture_case(viewport: SubViewport, logical_leaf_count: int) -> Image:
+func _capture_case(
+	viewport: SubViewport,
+	logical_leaf_count: int,
+	static_hud_lod: bool
+) -> Image:
 	var canvas := CaptureCanvas.new()
 	canvas.logical_leaf_count = logical_leaf_count
+	canvas.static_hud_lod = static_hud_lod
 	viewport.add_child(canvas)
 	canvas.queue_redraw()
 	await process_frame

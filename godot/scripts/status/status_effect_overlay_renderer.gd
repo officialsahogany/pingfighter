@@ -42,6 +42,24 @@ func draw_boss_status_overlays(
 	boss_health_bar_renderer.draw(canvas, context, boss_pos, boss_paddle_size, boss_hitbox_height, shake_offset)
 
 
+func get_boss_status_marker_count(context: Dictionary) -> int:
+	var marker_count := 0
+	if bool(context.get("active_item_boss_stun_active", false)) and not bool(context.get("active_item_boss_stun_stars_suppressed", false)):
+		marker_count += 1
+	if bool(context.get("active_item_boss_confusion_active", false)):
+		marker_count += 1
+	if bool(context.get("active_item_boss_spider_slow_active", false)):
+		marker_count += 1
+	return marker_count
+
+
+func get_boss_status_marker_scale(
+	boss_paddle_size: Vector2,
+	options: Dictionary = {}
+) -> float:
+	return _boss_marker_scale(boss_paddle_size, options)
+
+
 func draw_player_status_overlays(
 	canvas: CanvasItem,
 	context: Dictionary,
@@ -87,14 +105,15 @@ func _draw_boss_stun_stars(
 	shake_offset: Vector2,
 	options: Dictionary
 ) -> void:
+	var marker_scale := _boss_marker_scale(boss_paddle_size, options)
 	var center := boss_pos + Vector2(
 		boss_paddle_size.x * 0.5,
-		boss_hitbox_height * 0.5 + float(options.get("stun_center_y_offset", -22.0))
+		boss_hitbox_height * 0.5 + float(options.get("stun_center_y_offset", -22.0)) * marker_scale
 	) + shake_offset + Vector2(0.0, float(options.get("extra_y_offset", 0.0)))
 	var angle_base: float = float(Time.get_ticks_msec()) * 0.006
 	for idx in range(3):
 		var angle: float = angle_base + TAU * float(idx) / 3.0
-		_draw_stun_star(canvas, center + Vector2(cos(angle) * 22.0, sin(angle) * 8.0), 8.0)
+		_draw_stun_star(canvas, center + Vector2(cos(angle) * 22.0, sin(angle) * 8.0) * marker_scale, 8.0 * marker_scale)
 
 
 func _draw_player_stun_stars(
@@ -152,6 +171,7 @@ func _draw_boss_confusion_questions(
 	shake_offset: Vector2,
 	options: Dictionary
 ) -> void:
+	var marker_scale := _boss_marker_scale(boss_paddle_size, options)
 	var font: Font = ThemeDB.fallback_font
 	if font == null:
 		return
@@ -159,9 +179,9 @@ func _draw_boss_confusion_questions(
 	var orbit_rotation: float = float(current_msec) * 0.005
 	var orbit_center := Vector2(
 		boss_pos.x + boss_paddle_size.x * 0.5 + shake_offset.x,
-		boss_pos.y + boss_hitbox_height * 0.5 + float(options.get("confusion_center_y_offset", -25.0)) + shake_offset.y + float(options.get("extra_y_offset", 0.0))
+		boss_pos.y + boss_hitbox_height * 0.5 + float(options.get("confusion_center_y_offset", -25.0)) * marker_scale + shake_offset.y + float(options.get("extra_y_offset", 0.0))
 	)
-	var orbit_radius: float = float(options.get("confusion_orbit_radius", 40.0))
+	var orbit_radius: float = float(options.get("confusion_orbit_radius", 40.0)) * marker_scale
 	for idx in range(3):
 		var angle: float = orbit_rotation + float(idx) * TAU / 3.0
 		var center := Vector2(
@@ -172,12 +192,12 @@ func _draw_boss_confusion_questions(
 		var color: Color = Color(1.0, 1.0, 100.0 / 255.0, 1.0)
 		if sin(float(current_msec) * 0.01 + float(idx)) <= 0.0:
 			color = Color(1.0, 200.0 / 255.0, 50.0 / 255.0, 1.0)
-		_draw_centered_question(canvas, font, center, max(18, int(28.0 * size_factor)), color, Color(50.0 / 255.0, 50.0 / 255.0, 0.0, 1.0), Vector2(2.0, 2.0))
+		_draw_centered_question(canvas, font, center, max(14, int(28.0 * size_factor * marker_scale)), color, Color(50.0 / 255.0, 50.0 / 255.0, 0.0, 1.0), Vector2(2.0, 2.0) * marker_scale)
 
 	var center_color: Color = Color(1.0, 1.0, 150.0 / 255.0, 1.0)
 	if sin(float(current_msec) * 0.015) <= 0.0:
 		center_color = Color(1.0, 220.0 / 255.0, 100.0 / 255.0, 1.0)
-	_draw_centered_question(canvas, font, orbit_center, 45, center_color, Color(100.0 / 255.0, 100.0 / 255.0, 50.0 / 255.0, 1.0), Vector2(3.0, 3.0))
+	_draw_centered_question(canvas, font, orbit_center, maxi(20, int(45.0 * marker_scale)), center_color, Color(100.0 / 255.0, 100.0 / 255.0, 50.0 / 255.0, 1.0), Vector2(3.0, 3.0) * marker_scale)
 
 
 func _draw_centered_question(
@@ -213,30 +233,31 @@ func _draw_boss_slow_wave(
 	ratio: float,
 	options: Dictionary
 ) -> void:
+	var marker_scale := _boss_marker_scale(boss_paddle_size, options)
 	var clamped_ratio: float = clamp(ratio, 0.0, 1.0)
 	var intensity: float = 0.45 + 0.55 * clamped_ratio
 	var center := Vector2(
 		boss_pos.x + boss_paddle_size.x * 0.5 + shake_offset.x,
-		boss_pos.y + boss_hitbox_height * 0.5 + float(options.get("slow_center_y_offset", -18.0)) + shake_offset.y + float(options.get("extra_y_offset", 0.0))
+		boss_pos.y + boss_hitbox_height * 0.5 + float(options.get("slow_center_y_offset", -18.0)) * marker_scale + shake_offset.y + float(options.get("extra_y_offset", 0.0))
 	)
 	var time_phase: float = float(Time.get_ticks_msec()) * 0.006
 	for idx in range(4):
 		var wave_ratio: float = float(idx) / 3.0
-		var wave_width: float = 66.0 * (1.0 - wave_ratio * 0.12)
-		var wave_height: float = 18.0 + wave_ratio * 9.0
-		var y_offset: float = -20.0 - float(idx) * 7.0 + sin(time_phase + float(idx) * 0.8) * 2.5
+		var wave_width: float = 66.0 * (1.0 - wave_ratio * 0.12) * marker_scale
+		var wave_height: float = (18.0 + wave_ratio * 9.0) * marker_scale
+		var y_offset: float = (-20.0 - float(idx) * 7.0 + sin(time_phase + float(idx) * 0.8) * 2.5) * marker_scale
 		var alpha: float = (0.20 - wave_ratio * 0.035) * intensity
 		_draw_ellipse_outline(
 			canvas,
 			Rect2(center + Vector2(-wave_width * 0.5, y_offset), Vector2(wave_width, wave_height)),
 			Color(110.0 / 255.0, 170.0 / 255.0, 1.0, alpha),
-			2.0
+			2.0 * marker_scale
 		)
 	canvas.draw_line(
-		center + Vector2(-44.0, -12.0),
-		center + Vector2(44.0, -12.0),
+		center + Vector2(-44.0, -12.0) * marker_scale,
+		center + Vector2(44.0, -12.0) * marker_scale,
 		Color(110.0 / 255.0, 170.0 / 255.0, 1.0, 0.18 * intensity),
-		3.0
+		3.0 * marker_scale
 	)
 
 
@@ -248,22 +269,28 @@ func _draw_boss_cooldown_pause_marker(
 	shake_offset: Vector2,
 	options: Dictionary
 ) -> void:
+	var marker_scale := _boss_marker_scale(boss_paddle_size, options)
 	var center := Vector2(
 		boss_pos.x + boss_paddle_size.x * 0.5 + shake_offset.x,
 		boss_pos.y
 		+ boss_hitbox_height * 0.5
-		+ float(options.get("cooldown_pause_center_y_offset", -30.0))
+		+ float(options.get("cooldown_pause_center_y_offset", -30.0)) * marker_scale
 		+ shake_offset.y
 		+ float(options.get("extra_y_offset", 0.0))
 	)
 	var phase: float = float(Time.get_ticks_msec()) * 0.006
 	var pulse: float = 0.55 + 0.45 * sin(phase)
-	canvas.draw_circle(center, 19.0 + pulse * 3.0, Color(0.56, 0.75, 0.42, 0.16))
-	canvas.draw_circle(center, 16.0, Color(0.12, 0.16, 0.12, 0.62))
-	canvas.draw_arc(center, 18.0, -PI * 0.5 + phase, PI * 1.5 + phase, 32, Color(0.78, 0.95, 0.52, 0.76), 2.5)
+	canvas.draw_circle(center, (19.0 + pulse * 3.0) * marker_scale, Color(0.56, 0.75, 0.42, 0.16))
+	canvas.draw_circle(center, 16.0 * marker_scale, Color(0.12, 0.16, 0.12, 0.62))
+	canvas.draw_arc(center, 18.0 * marker_scale, -PI * 0.5 + phase, PI * 1.5 + phase, 32, Color(0.78, 0.95, 0.52, 0.76), 2.5 * marker_scale)
 	var bar_color := Color(0.84, 1.0, 0.64, 0.92)
-	canvas.draw_rect(Rect2(center + Vector2(-6.0, -8.0), Vector2(4.0, 16.0)), bar_color)
-	canvas.draw_rect(Rect2(center + Vector2(2.0, -8.0), Vector2(4.0, 16.0)), bar_color)
+	canvas.draw_rect(Rect2(center + Vector2(-6.0, -8.0) * marker_scale, Vector2(4.0, 16.0) * marker_scale), bar_color)
+	canvas.draw_rect(Rect2(center + Vector2(2.0, -8.0) * marker_scale, Vector2(4.0, 16.0) * marker_scale), bar_color)
+
+
+func _boss_marker_scale(boss_paddle_size: Vector2, options: Dictionary) -> float:
+	var paddle_scale := maxf(0.01, boss_paddle_size.x) / 100.0
+	return clampf(paddle_scale * float(options.get("marker_scale", 1.0)), 0.70, 2.40)
 
 
 func _draw_ellipse_outline(canvas: CanvasItem, rect: Rect2, color: Color, width: float) -> void:

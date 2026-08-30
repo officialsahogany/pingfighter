@@ -108,7 +108,7 @@ func _test_linear_overflow_values() -> void:
 	_expect_text("dash_jump", 7, "활주 지속 49% 증가")
 	_expect_text("dash_lightweight", 6, "활주 재충전 72% 감소")
 	_expect_text("common_swiftness", 6, "이동속도 36% 증가")
-	_expect_text("perk_laurel_shield", 5, "벽사 잎 7개 보호")
+	_expect_text("perk_laurel_shield", 5, "벽사 잎 5개 보호")
 	# value_max lanes clamp like their runtime consumers.
 	_expect_text("item_recycle", 15, "아이템 유지 확률 90%")
 	_expect_text("perk_boost_charge", 15, "확률 +100%, 발동 시 다음 활주 무료 + 재충전 -90%")

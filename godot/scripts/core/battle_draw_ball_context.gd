@@ -4,6 +4,9 @@ const BattleContextReader := preload("res://scripts/core/battle_context_reader.g
 const BallRenderInterpolation := preload("res://scripts/ball/ball_render_interpolation.gd")
 const ViperAirborneLod := preload("res://scripts/core/viper_airborne_lod.gd")
 
+const DEFAULT_BALL_SIZE := 28.6
+const DEFAULT_BALL_RENDER_RADIUS := 26.6175
+
 
 func build_effects_context(context: Dictionary, deps: Dictionary) -> Dictionary:
 	var ball_effects = deps.get("ball_effects", null)
@@ -49,7 +52,17 @@ func build_draw(context: Dictionary, deps: Dictionary) -> Dictionary:
 	var fire_weather_ball_active: bool = _is_fire_weather_active(context, deps)
 	var lod_active: bool = ViperAirborneLod.is_any_lod_active(context)
 	var lod_scale: float = ViperAirborneLod.effect_scale(context)
+	var ball_size: float = maxf(4.0, float(context.get("ball_size", DEFAULT_BALL_SIZE)))
+	var ball_render_radius: float = maxf(2.0, float(context.get(
+		"ball_render_radius",
+		DEFAULT_BALL_RENDER_RADIUS * ball_size / DEFAULT_BALL_SIZE
+	)))
 	var ball_context := {
+		# Alice size-shift changes the authoritative collision diameter. Keep the
+		# matching render radius in this compact handoff so BallRenderer does not
+		# silently fall back to its fixed default while physics is already scaled.
+		"ball_size": ball_size,
+		"ball_render_radius": ball_render_radius,
 		"drive_ball_active": bool(context.get("drive_ball_active", false)),
 		"perk_fusion_thunder_drive_active": float(context.get("perk_fusion_overload_speed_cap", 0.0)) > 0.0,
 		"power_smashing_freeze_active": power_state != null and power_state.is_freeze_active(),
@@ -75,6 +88,10 @@ func build_draw(context: Dictionary, deps: Dictionary) -> Dictionary:
 		and _should_read_ball_draw_context(mythic_item_runtime)
 	):
 		ball_context.merge(mythic_item_runtime.get_ball_draw_context(), true)
+	# Geometry remains owned by the live ball state, never by a decorative item
+	# overlay snapshot merged above.
+	ball_context["ball_size"] = ball_size
+	ball_context["ball_render_radius"] = ball_render_radius
 	var ball_effects = deps.get("ball_effects", null)
 	if ball_effects != null and ball_effects.has_method("get_hit_pulse_event"):
 		ball_context["hit_pulse_event"] = ball_effects.get_hit_pulse_event()

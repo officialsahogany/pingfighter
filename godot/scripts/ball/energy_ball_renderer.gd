@@ -59,6 +59,8 @@ var _prewarm_runtime_nodes_step_index := 0
 # entry point must set it explicitly too, so a prior phantom draw cannot leak.
 var _draw_alpha := 1.0
 var _draw_deformation: Dictionary = {}
+var _draw_size_scale := 1.0
+var _last_draw_size_scale := 1.0
 
 
 func _init() -> void:
@@ -132,6 +134,8 @@ func _ensure_fx_host(owner: Object = null) -> bool:
 
 func clear() -> void:
 	_draw_deformation = {}
+	_draw_size_scale = 1.0
+	_last_draw_size_scale = 1.0
 	particle_renderer.clear()
 	hide_node_fx()
 
@@ -147,10 +151,17 @@ func draw(
 	enable_node_fx: bool = true,
 	fx_lod_scale: float = 1.0,
 	visual_alpha: float = 1.0,
-	contact_deformation: Dictionary = {}
+	contact_deformation: Dictionary = {},
+	visual_size_scale: float = 1.0
 ) -> void:
 	_draw_alpha = clampf(visual_alpha, 0.0, 1.0)
 	_draw_deformation = contact_deformation if bool(contact_deformation.get("active", false)) else {}
+	_draw_size_scale = clampf(visual_size_scale, 0.1, 4.0)
+	if not is_equal_approx(_draw_size_scale, _last_draw_size_scale):
+		# Particle offsets are authored in ball-local pixels. Do not leave a
+		# previous-size halo behind when Alice changes or restores the diameter.
+		particle_renderer.clear()
+		_last_draw_size_scale = _draw_size_scale
 	var lod_scale: float = clamp(fx_lod_scale, 0.35, 1.0)
 	var lod_radius_scale: float = lerp(0.80, 1.0, lod_scale)
 	var current_time_ms: float = float(Time.get_ticks_msec())
@@ -204,7 +215,7 @@ func draw(
 		ball_ring_color = ball_ring_color.lerp(GHOST_RING_COLOR, 0.72 + skill_strength * 0.14)
 		ball_core_color = ball_core_color.lerp(GHOST_CORE_COLOR, 0.62 + skill_strength * 0.12)
 
-	_draw_body_glow(canvas, pos, pos, BALL_RENDER_RADIUS * 0.88 * pulse * lod_radius_scale, ball_outer_color, 0.11 * BALL_BRIGHTNESS * _draw_alpha)
+	_draw_body_glow(canvas, pos, pos, _scaled_ball_radius() * 0.88 * pulse * lod_radius_scale, ball_outer_color, 0.11 * BALL_BRIGHTNESS * _draw_alpha)
 	_draw_skill_upgrade_aura(canvas, pos, t, ball_vel, skill_mode, skill_strength, ball_ring_color, ball_inner_color, lod_scale)
 	_draw_saturn_ring_stack(
 		canvas,
@@ -225,14 +236,14 @@ func draw(
 		pos,
 		current_time_ms,
 		t,
-		BALL_RENDER_RADIUS,
+		_scaled_ball_radius(),
 		ball_ring_color,
 		ball_inner_color,
 		lod_scale,
 		_draw_alpha
 	)
 
-	var core_size: float = BALL_RENDER_RADIUS * BALL_CORE_SCALE
+	var core_size: float = _scaled_ball_radius() * BALL_CORE_SCALE
 	var core_main: Color = Color(
 		ball_core_color.r * 0.20 + BALL_DIMENSIONAL_CORE_MAIN.r * 0.80,
 		ball_core_color.g * 0.20 + BALL_DIMENSIONAL_CORE_MAIN.g * 0.80,
@@ -252,7 +263,7 @@ func draw(
 		highlight_alpha = 0.30
 		core_spark_alpha = 0.64
 	var chroma_offset: Vector2 = Vector2(cos(t * 2.1), sin(t * 1.7)) * core_size * 0.12
-	_draw_body_glow(canvas, pos, pos, BALL_RENDER_RADIUS * 0.52 * pulse2 * lod_radius_scale, ball_inner_color, 0.30 * BALL_BRIGHTNESS * _draw_alpha)
+	_draw_body_glow(canvas, pos, pos, _scaled_ball_radius() * 0.52 * pulse2 * lod_radius_scale, ball_inner_color, 0.30 * BALL_BRIGHTNESS * _draw_alpha)
 	if lod_scale >= 0.68:
 		_draw_body_glow(canvas, pos + chroma_offset, pos, core_size * 0.70, chroma_cyan_color, chroma_cyan_color.a * BALL_BRIGHTNESS * _draw_alpha)
 		_draw_body_glow(canvas, pos - chroma_offset * 0.75, pos, core_size * 0.56, chroma_violet_color, chroma_violet_color.a * BALL_BRIGHTNESS * _draw_alpha)
@@ -260,7 +271,7 @@ func draw(
 		canvas,
 		pos,
 		pos,
-		BALL_RENDER_RADIUS * BALL_SOLID_CORE_SCALE * core_pulse,
+		_scaled_ball_radius() * BALL_SOLID_CORE_SCALE * core_pulse,
 		ball_inner_color,
 		0.86 * BALL_BRIGHTNESS * _draw_alpha
 	)
@@ -268,20 +279,20 @@ func draw(
 		canvas,
 		pos,
 		pos,
-		BALL_RENDER_RADIUS * BALL_SOLID_CORE_SCALE * 0.64 * core_pulse,
+		_scaled_ball_radius() * BALL_SOLID_CORE_SCALE * 0.64 * core_pulse,
 		core_main,
 		0.98 * BALL_BRIGHTNESS * _draw_alpha
 	)
 	_draw_body_highlight(
 		canvas,
-		pos + Vector2(-BALL_RENDER_RADIUS * 0.16, -BALL_RENDER_RADIUS * 0.16),
+		pos + Vector2(-_scaled_ball_radius() * 0.16, -_scaled_ball_radius() * 0.16),
 		pos,
-		BALL_RENDER_RADIUS * 0.36 * core_pulse,
+		_scaled_ball_radius() * 0.36 * core_pulse,
 		highlight_color,
 		highlight_alpha * BALL_BRIGHTNESS * _draw_alpha
 	)
 	_draw_body_sparkle(canvas, pos, pos, max(4.0, core_size * BALL_CORE_HIGHLIGHT_SCALE), core_main, core_spark_alpha * BALL_BRIGHTNESS * _draw_alpha)
-	_draw_body_sparkle(canvas, pos + Vector2(-BALL_RENDER_RADIUS * 0.12, -BALL_RENDER_RADIUS * 0.12), pos, 3.0, highlight_color, 0.22 * BALL_BRIGHTNESS * _draw_alpha)
+	_draw_body_sparkle(canvas, pos + Vector2(-_scaled_ball_radius() * 0.12, -_scaled_ball_radius() * 0.12), pos, maxf(1.5, 3.0 * _draw_size_scale), highlight_color, 0.22 * BALL_BRIGHTNESS * _draw_alpha)
 	_draw_saturn_ring_stack(
 		canvas,
 		pos,
@@ -298,7 +309,7 @@ func draw(
 	_draw_skill_motion_accents(canvas, pos, t, ball_vel, skill_mode, skill_strength, ball_ring_color, ball_inner_color, lod_scale)
 
 	if lod_scale >= SEVERE_LOD_PARTICLE_DRAW_MIN_SCALE:
-		particle_renderer.draw(canvas, pos, lod_scale, _draw_alpha)
+		particle_renderer.draw(canvas, pos, lod_scale, _draw_alpha, _draw_size_scale)
 	else:
 		particle_renderer.clear()
 	if enable_node_fx:
@@ -432,9 +443,10 @@ func _sync_node_fx(
 	var screen_pos: Vector2 = _get_vector2(node_fx_layout.get("screen_pos", pos), pos)
 	var render_scale: float = max(0.01, float(node_fx_layout.get("render_scale", 1.0)))
 	var screen_hit_pulse_event: Dictionary = _with_hit_pulse_screen_pos(hit_pulse_event, node_fx_layout, render_scale)
+	var size_scaled_render_scale := render_scale * _draw_size_scale
 	host.sync_state(
 		screen_pos,
-		render_scale,
+		size_scaled_render_scale,
 		ball_vel,
 		boost_charging_active,
 		true,
@@ -442,7 +454,7 @@ func _sync_node_fx(
 		skill_fx_mode,
 		fx_lod_scale
 	)
-	_apply_node_fx_deformation(host, render_scale, contact_deformation)
+	_apply_node_fx_deformation(host, size_scaled_render_scale, contact_deformation)
 
 
 func _apply_node_fx_deformation(
@@ -592,7 +604,7 @@ func _draw_saturn_ring_stack(
 			+ velocity_bias
 		)
 		var tilt_scale: float = tilt_base + sin(time_seconds * (0.55 + ring_t * 0.17) + ring_t) * 0.045
-		var ring_radius: float = BALL_RENDER_RADIUS * (radius_mult + skill_radius_boost + speed_pulse * (0.05 + ring_t * 0.02))
+		var ring_radius: float = _scaled_ball_radius() * (radius_mult + skill_radius_boost + speed_pulse * (0.05 + ring_t * 0.02))
 		EnergyBallTextureCache.draw_saturn_ring(
 			canvas,
 			pos,
@@ -626,13 +638,13 @@ func _draw_skill_upgrade_aura(
 		aura_color = POWER_RING_COLOR
 	elif skill_fx_mode == SKILL_FX_GHOST:
 		aura_color = GHOST_RING_COLOR
-	var aura_radius: float = BALL_RENDER_RADIUS * (1.28 + skill_strength * 0.28 + pulse * 0.08)
+	var aura_radius: float = _scaled_ball_radius() * (1.28 + skill_strength * 0.28 + pulse * 0.08)
 	var aura_alpha: float = (0.075 + skill_strength * 0.045) * BALL_BRIGHTNESS * _draw_alpha
 	ImpactFlareTextureCache.draw_glow(canvas, pos, aura_radius, aura_color.lerp(ball_inner_color, 0.18), aura_alpha * lod_scale)
 	if skill_fx_mode == SKILL_FX_POWER:
-		ImpactFlareTextureCache.draw_glow(canvas, pos, BALL_RENDER_RADIUS * (0.72 + pulse * 0.08), POWER_INNER_COLOR, 0.16 * skill_strength * BALL_BRIGHTNESS * _draw_alpha)
+		ImpactFlareTextureCache.draw_glow(canvas, pos, _scaled_ball_radius() * (0.72 + pulse * 0.08), POWER_INNER_COLOR, 0.16 * skill_strength * BALL_BRIGHTNESS * _draw_alpha)
 	elif skill_fx_mode == SKILL_FX_GHOST:
-		ImpactFlareTextureCache.draw_glow(canvas, pos, BALL_RENDER_RADIUS * (1.02 + pulse * 0.10), GHOST_OUTER_COLOR, 0.22 * skill_strength * BALL_BRIGHTNESS * _draw_alpha)
+		ImpactFlareTextureCache.draw_glow(canvas, pos, _scaled_ball_radius() * (1.02 + pulse * 0.10), GHOST_OUTER_COLOR, 0.22 * skill_strength * BALL_BRIGHTNESS * _draw_alpha)
 		_draw_ghost_void_arcs(canvas, pos, time_seconds, skill_strength, aura_color, lod_scale)
 	else:
 		_draw_drive_curve_arc(canvas, pos, time_seconds, skill_strength, ball_ring_color, lod_scale)
@@ -683,7 +695,7 @@ func _draw_skill_velocity_wake(
 		var offset: Vector2 = perp * side * (4.5 + skill_strength * 2.0)
 		var ghost_tail_boost: float = 1.24 if skill_fx_mode == SKILL_FX_GHOST else 1.0
 		var start: Vector2 = pos - direction * tail_len * ghost_tail_boost + offset
-		var finish: Vector2 = pos - direction * BALL_RENDER_RADIUS * 0.22 + offset * 0.35
+		var finish: Vector2 = pos - direction * _scaled_ball_radius() * 0.22 + offset * 0.35
 		var alpha: float = (0.16 - abs(side) * 0.025 + skill_strength * 0.035) * BALL_BRIGHTNESS * _draw_alpha
 		canvas.draw_line(start, finish, Color(color.r, color.g, color.b, alpha), 1.2 + skill_strength * 0.8, true)
 
@@ -693,7 +705,7 @@ func _draw_ghost_void_arcs(canvas: CanvasItem, pos: Vector2, time_seconds: float
 	var arc_count: int = 3 if lod_scale >= 0.82 else 2
 	for i in range(arc_count):
 		var ring_ratio: float = float(i)
-		var radius: float = BALL_RENDER_RADIUS * (1.12 + ring_ratio * 0.18 + skill_strength * 0.08)
+		var radius: float = _scaled_ball_radius() * (1.12 + ring_ratio * 0.18 + skill_strength * 0.08)
 		var start_angle: float = -time_seconds * (2.1 + ring_ratio * 0.35) + ring_ratio * TAU / 3.0
 		var sweep: float = PI * (0.46 + ring_ratio * 0.08)
 		var alpha: float = (0.14 - ring_ratio * 0.026 + skill_strength * 0.035) * BALL_BRIGHTNESS * _draw_alpha
@@ -704,7 +716,7 @@ func _draw_ghost_void_arcs(canvas: CanvasItem, pos: Vector2, time_seconds: float
 
 func _draw_drive_curve_arc(canvas: CanvasItem, pos: Vector2, time_seconds: float, skill_strength: float, color: Color, fx_lod_scale: float = 1.0) -> void:
 	var lod_scale: float = clamp(fx_lod_scale, 0.35, 1.0)
-	var radius: float = BALL_RENDER_RADIUS * (1.34 + skill_strength * 0.10)
+	var radius: float = _scaled_ball_radius() * (1.34 + skill_strength * 0.10)
 	var start_angle: float = time_seconds * 2.9
 	var sweep: float = PI * 0.78
 	_draw_arc_polyline(canvas, pos, radius, start_angle, sweep, Color(color.r, color.g, color.b, 0.24 * skill_strength * BALL_BRIGHTNESS * _draw_alpha), 1.6, lod_scale)
@@ -726,8 +738,8 @@ func _draw_power_smash_crush_lines(
 	for i in range(line_count):
 		var angle: float = time_seconds * 1.8 + float(i) * TAU / float(line_count)
 		var direction := Vector2(cos(angle), sin(angle))
-		var inner: float = BALL_RENDER_RADIUS * (0.72 + 0.04 * sin(time_seconds * 8.0 + float(i)))
-		var outer: float = BALL_RENDER_RADIUS * (1.42 + skill_strength * 0.18)
+		var inner: float = _scaled_ball_radius() * (0.72 + 0.04 * sin(time_seconds * 8.0 + float(i)))
+		var outer: float = _scaled_ball_radius() * (1.42 + skill_strength * 0.18)
 		var alpha: float = (0.14 + skill_strength * 0.05) * BALL_BRIGHTNESS * _draw_alpha
 		canvas.draw_line(
 			pos + direction * inner,
@@ -736,7 +748,11 @@ func _draw_power_smash_crush_lines(
 			1.2 + skill_strength * 0.6,
 			true
 		)
-	ImpactFlareTextureCache.draw_sparkle(canvas, pos, BALL_RENDER_RADIUS * (0.58 + skill_strength * 0.06), ball_inner_color, 0.20 * skill_strength * BALL_BRIGHTNESS * _draw_alpha)
+	ImpactFlareTextureCache.draw_sparkle(canvas, pos, _scaled_ball_radius() * (0.58 + skill_strength * 0.06), ball_inner_color, 0.20 * skill_strength * BALL_BRIGHTNESS * _draw_alpha)
+
+
+func _scaled_ball_radius() -> float:
+	return BALL_RENDER_RADIUS * _draw_size_scale
 
 
 func _draw_arc_polyline(

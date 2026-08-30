@@ -195,6 +195,7 @@ func update(
 		warp_gate_activated = bool(warp_gate_result.get("activated", false))
 
 	var smasher_wheel_state: Object = deps.get("smasher_wheel_state", null)
+	var wheel_activated := false
 	if not recovery_activated and not cleanse_activated and not overdrive_live and not warp_gate_activated and smasher_wheel_state != null and smasher_wheel_state.has_method("update_input"):
 		var wheel_result: Dictionary = smasher_wheel_state.update_input(
 			input_snapshot,
@@ -205,6 +206,7 @@ func update(
 			deps
 		)
 		next_special_gauge = float(wheel_result.get("special_gauge", next_special_gauge))
+		wheel_activated = bool(wheel_result.get("activated", false))
 		if wheel_result.has("player_speed"):
 			next_speed = float(wheel_result.get("player_speed", next_speed))
 
@@ -270,6 +272,8 @@ func update(
 		fusion_skill_edge = "magnum_grip"
 	elif plasma_activated:
 		fusion_skill_edge = "plasma"
+	elif wheel_activated:
+		fusion_skill_edge = "smasher_wheel"
 
 	var shield_kiting_state: Object = deps.get("smasher_shield_kiting_state", null)
 	if not wheel_active and shield_kiting_state != null and shield_kiting_state.has_method("update_input"):
@@ -282,6 +286,8 @@ func update(
 			deps
 		)
 		next_special_gauge = float(shield_result.get("special_gauge", next_special_gauge))
+		if bool(shield_result.get("activated", false)) and fusion_skill_edge.is_empty():
+			fusion_skill_edge = "shield_kiting"
 		if bool(shield_result.get("movement_locked", false)):
 			var locked_x: float = float(shield_result.get("locked_player_x", next_pos.x))
 			next_pos.x = clamp(

@@ -28,18 +28,19 @@ func draw(
 	canvas: CanvasItem,
 	pos: Vector2,
 	fx_lod_scale: float = 1.0,
-	visual_alpha: float = 1.0
+	visual_alpha: float = 1.0,
+	visual_size_scale: float = 1.0
 ) -> void:
 	var lod_scale: float = clamp(fx_lod_scale, 0.35, 1.0)
-	_spawn_particles(lod_scale)
+	_spawn_particles(lod_scale, clampf(visual_size_scale, 0.1, 4.0))
 	_draw_particles(canvas, pos, lod_scale, clampf(visual_alpha, 0.0, 1.0))
 
 
-func _spawn_particles(lod_scale: float) -> void:
+func _spawn_particles(lod_scale: float, visual_size_scale: float) -> void:
 	if randf() >= 0.24 * lod_scale:
 		return
 	var spawn_angle: float = randf_range(0.0, TAU)
-	var spawn_dist: float = BALL_RENDER_RADIUS * randf_range(0.867, 1.445)
+	var spawn_dist: float = BALL_RENDER_RADIUS * visual_size_scale * randf_range(0.867, 1.445)
 	particles.append({
 		"x": cos(spawn_angle) * spawn_dist,
 		"y": sin(spawn_angle) * spawn_dist,
@@ -47,7 +48,7 @@ func _spawn_particles(lod_scale: float) -> void:
 		"vy": randf_range(-1.5, -0.5),
 		"life": float(randi_range(20, 40)),
 		"max_life": 40.0,
-		"size": randf_range(0.42, 1.02),
+		"size": randf_range(0.42, 1.02) * visual_size_scale,
 		"color": ENERGY_BALL_PARTICLE_COLORS[randi_range(0, ENERGY_BALL_PARTICLE_COLORS.size() - 1)]
 	})
 

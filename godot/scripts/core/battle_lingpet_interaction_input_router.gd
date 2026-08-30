@@ -65,8 +65,10 @@ func _handle_guardian_toggle(
 	var runtime: Object = _get_lingpet_runtime(registry, module_getter)
 	if runtime == null or not runtime.has_method("try_toggle_guardian_stow"):
 		return false
+	var transition_before := _get_guardian_transition(runtime)
 	if not bool(runtime.try_toggle_guardian_stow(owner, registry)):
 		return false
+	_notify_soul_summon_activation(runtime, registry, transition_before)
 	_queue_redraw(owner)
 	_mark_handled(owner)
 	return true
@@ -123,6 +125,33 @@ func _consume_guardian_toggle_edge(event: InputEvent) -> bool:
 		_guardian_toggle_button_latched = true
 		return true
 	return false
+
+
+func _notify_soul_summon_activation(
+	runtime: Object,
+	registry: Object,
+	transition_before: Dictionary
+) -> void:
+	# Soul Summon Art is a Chosik only on the stowed -> summon edge. Stowing and
+	# consumed no-op toggles are teardown/input acknowledgement, not activations.
+	var transition := _get_guardian_transition(runtime)
+	if not bool(transition.get("active", false)) or str(transition.get("mode", "")) != "summon":
+		return
+	if bool(transition_before.get("active", false)) and str(transition_before.get("mode", "")) == "summon":
+		return
+	var perk_state: Object = _get_instance(registry, "runtime_perk_state")
+	if perk_state != null and perk_state.has_method("notify_perk_fusion_skill_used"):
+		perk_state.notify_perk_fusion_skill_used()
+
+
+func _get_guardian_transition(runtime: Object) -> Dictionary:
+	if runtime == null or not runtime.has_method("get_snapshot"):
+		return {}
+	var snapshot_value: Variant = runtime.get_snapshot()
+	if not (snapshot_value is Dictionary):
+		return {}
+	var transition_value: Variant = (snapshot_value as Dictionary).get("guardian_transition", {})
+	return transition_value as Dictionary if transition_value is Dictionary else {}
 
 
 func _get_lingpet_runtime(registry: Object, module_getter: Callable) -> Object:

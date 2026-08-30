@@ -895,7 +895,7 @@ func _build_web_trap_skill() -> Dictionary:
 	var gauge_progress := clampf(boss_special_gauge / WEB_TRAP_COST, 0.0, 1.0)
 	skill["ready"] = ready
 	skill["status"] = "casting" if active else ("ready" if ready else "charging")
-	skill["progress"] = 1.0 if active else minf(float(skill["cooldown_progress"]), gauge_progress)
+	skill["progress"] = 1.0 if active else float(skill["cooldown_progress"])
 	skill["activation_gauge_current"] = boss_special_gauge
 	skill["activation_gauge_cost"] = WEB_TRAP_COST
 	skill["activation_gauge_progress"] = gauge_progress

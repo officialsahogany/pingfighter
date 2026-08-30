@@ -4026,6 +4026,14 @@ update 한 경로뿐이어야 한다. ball/effects 양쪽이 같은 state를 갱
 tick부터 한 번씩 줄여야 한다. 0 레일과 끝점 비교는 epsilon 밴드를 사용해 GRT-037의
 float 잔여 영구 정지를 피한다.
 
+**무접촉 카드 진행 규칙 (2026-08-30 증보).** raw cooldown은 매 프레임 줄어도
+카드 `progress`를 `min(cooldown_progress, contact_fed_gauge_progress)`로 게시하거나
+점수-lock에서 0으로 덮으면, 플레이어에게는 타격 순간에만 쿨다운이 움직이는 같은
+결함이다. `time`/`deferred_time` 카드의 progress는 cooldown 레일만 게시한다.
+게이지·점수·상호배제는 production activation predicate와 같은 `ready`에 남기고,
+게이지 진단은 `activation_gauge_*`로 분리한다. 즉 progress=1이어도 ready=false일
+수 있으며, 이것이 발동 gate를 속이지 않으면서 연속 쿨다운을 보여 주는 계약이다.
+
 **발동 분류 규칙.** 모든 보스 카드 payload는 공용 `instant` 또는
 `on_boss_hit` `trigger_type`을 게시한다. 이 값은 표시 metadata일 뿐 발동 분기를
 소유하지 않는다. 실동작 owner가 정본이며 선언이 어긋나면 씰이 RED다. 가득 찬
@@ -4055,3 +4063,7 @@ keys, 양수 total, reset 비-ready, 여러 tick/event의 progress 변화, 실�
 차단해 선언과 실동작 불일치를 RED로 만든다.
 `BOSS_SKILL_CARD_ZERO_ROUND_RESET_FIXTURE=1`은 지굴왕 선조율풍의 라운드 잔량을
 0으로 덮어써 반드시 RED가 되는 반증이다.
+`BOSS_SKILL_NO_CONTACT_TICK_REMOVAL_FIXTURE=1`은 실제 controller에서 포웅귀 Stage 3
+variant dependency를 제거한다. 현재 14보스 중 time/deferred 33개를 무접촉 6프레임
+감사하고 비시간 6개를 명시적으로 제외하며, 제거 시 포웅귀 4카드의 remaining과
+progress가 함께 정지해 반드시 RED다.

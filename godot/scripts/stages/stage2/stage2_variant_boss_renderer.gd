@@ -1,5 +1,7 @@
 extends RefCounted
 
+const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
+
 const ARACHNE_LEG_TEMPLATES := [
 	[0.09, -0.035, 0.30, -0.19, 0.35, 0.13],
 	[0.09, -0.005, 0.33, -0.10, 0.37, 0.22],
@@ -8,6 +10,8 @@ const ARACHNE_LEG_TEMPLATES := [
 ]
 const ARACHNE_LEG_PHASE_OFFSETS := [0.00, 0.50, 0.58, 0.08, 0.16, 0.66, 0.74, 0.24]
 const ARACHNE_SWING_RATIO := 0.40
+
+var status_overlay_renderer: Object = StatusEffectOverlayRenderer.new()
 
 
 func prewarm_assets() -> void:
@@ -21,7 +25,8 @@ func prewarm_assets_step() -> bool:
 func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2 = Vector2.ZERO) -> void:
 	if canvas == null:
 		return
-	match str(context.get("stage_boss_variant", "")):
+	var variant := str(context.get("stage_boss_variant", ""))
+	match variant:
 		"molewang":
 			_draw_tunnel_warning(canvas, context, shake_offset)
 			_draw_tunnel_spikes(canvas, context, shake_offset)
@@ -31,6 +36,32 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2 = Vecto
 		"arachne":
 			_draw_arachne_webs(canvas, context, shake_offset)
 			_draw_arachne(canvas, context, shake_offset)
+	if variant in ["molewang", "arachne"]:
+		draw_status_overlays(canvas, context, shake_offset)
+
+
+func draw_status_overlays(
+	canvas: CanvasItem,
+	context: Dictionary,
+	shake_offset: Vector2 = Vector2.ZERO
+) -> void:
+	if status_overlay_renderer == null or not status_overlay_renderer.has_method("draw_boss_status_overlays"):
+		return
+	var variant := str(context.get("stage_boss_variant", ""))
+	var default_pos := Vector2(315.0, 25.0) if variant == "arachne" else Vector2(330.0, 25.0)
+	var default_size := Vector2(130.0, 52.0) if variant == "arachne" else Vector2(100.0, 40.0)
+	var boss_pos := _as_vector2(context.get("boss_draw_pos", context.get("boss_pos", default_pos)), default_pos)
+	var boss_size := _as_vector2(context.get("boss_paddle_size", default_size), default_size)
+	var hitbox_height := float(context.get("boss_hitbox_height", boss_size.y))
+	status_overlay_renderer.draw_boss_status_overlays(
+		canvas,
+		context,
+		boss_pos,
+		boss_size,
+		hitbox_height,
+		shake_offset,
+		{"extra_y_offset": -8.0 if variant == "arachne" else 0.0}
+	)
 
 
 func _draw_molewang(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:

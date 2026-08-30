@@ -87,7 +87,7 @@ func _verify_helper_derived_stat_queries() -> void:
 	_expect(helper.get_dash_acceleration_level(levels, 0, false) == 1, "helper should own dash acceleration level")
 	_expect_close(helper.get_dash_acceleration_bonus(levels, 0, false), 0.875, "helper should own S3 dash acceleration bonus")
 	_expect_close(helper.get_dash_acceleration_height_bonus(levels, 0, false, 50.0), 43.75, "helper should own S3 dash acceleration height bonus")
-	_expect(helper.get_laurel_leaf_count(levels, 0, false, 3) == 6, "helper should own S3 Laurel leaf total")
+	_expect(helper.get_laurel_leaf_count(levels, 0, false, 3) == 5, "helper should own S3 Laurel leaf total")
 	_expect_close(
 		helper.get_active_item_duration_frames({"item_caffeine": 3}, 1, true, 600.0),
 		2040.0,
@@ -192,7 +192,7 @@ func _verify_state_wrappers_delegate_to_helper() -> void:
 	_expect(state.get_accessory_slot_bonus() == 2, "state accessory wrapper should preserve public behavior")
 	_expect_close(state.get_player_skill_cooldown_seconds(10.0), 9.2, "state cooldown wrapper should preserve public behavior")
 	_expect_close(state.get_dash_acceleration_height_bonus(50.0), 43.75, "state dash acceleration wrapper should preserve S3 public behavior")
-	_expect(state.get_laurel_leaf_count(registry) == 6, "state S3 Laurel wrapper should preserve Sacred Laurel stacking")
+	_expect(state.get_laurel_leaf_count(registry) == 5, "state S3 Laurel wrapper should preserve Sacred Laurel stacking")
 	state.runtime_skill_levels = {"item_caffeine": 3}
 	state.set_item_perk_level_bonus(1)
 	state.set_viper_ignition_aura_active(true)

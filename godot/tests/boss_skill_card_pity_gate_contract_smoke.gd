@@ -402,7 +402,7 @@ func _verify_hud_gate_composition() -> void:
 		_clear_teddy_effects(state)
 		state.set(str(spec.get("cooldown", "")), 0.0)
 		state.boss_special_gauge = float(spec.get("cost", 0.0)) - 1.0
-		_assert_gate_card(_find_skill(state.get_hud_context(), "stage3_boss_skill_hud_skills", str(spec.get("id", ""))), spec, false, (float(spec.get("cost", 0.0)) - 1.0) / float(spec.get("cost", 1.0)))
+		_assert_gate_card(_find_skill(state.get_hud_context(), "stage3_boss_skill_hud_skills", str(spec.get("id", ""))), spec, false, 1.0)
 		state.boss_special_gauge = float(spec.get("cost", 0.0))
 		_assert_gate_card(_find_skill(state.get_hud_context(), "stage3_boss_skill_hud_skills", str(spec.get("id", ""))), spec, true, 1.0)
 		state.set(str(spec.get("cooldown", "")), float(_teddy_total_for(str(spec.get("id", "")))) * 0.5)
@@ -416,7 +416,7 @@ func _verify_hud_gate_composition() -> void:
 		_clear_alice_effects(state)
 		state.set(str(spec.get("cooldown", "")), 0.0)
 		state.boss_special_gauge = float(spec.get("cost", 0.0)) - 1.0
-		_assert_gate_card(_find_skill(state.get_hud_context(), "stage3_boss_skill_hud_skills", str(spec.get("id", ""))), spec, false, (float(spec.get("cost", 0.0)) - 1.0) / float(spec.get("cost", 1.0)))
+		_assert_gate_card(_find_skill(state.get_hud_context(), "stage3_boss_skill_hud_skills", str(spec.get("id", ""))), spec, false, 1.0)
 		state.boss_special_gauge = float(spec.get("cost", 0.0))
 		_assert_gate_card(_find_skill(state.get_hud_context(), "stage3_boss_skill_hud_skills", str(spec.get("id", ""))), spec, true, 1.0)
 		state.set(str(spec.get("cooldown", "")), float(spec.get("total", 1.0)) * 0.5)
@@ -429,7 +429,7 @@ func _assert_gate_card(card: Dictionary, spec: Dictionary, expected_ready: bool,
 	_expect(not card.is_empty(), "%s HUD card must exist" % skill_id)
 	_expect(bool(card.get("ready", false)) == expected_ready, "%s ready must require both cooldown and activation gauge" % skill_id)
 	_expect(str(card.get("status", "")) == ("ready" if expected_ready else "charging"), "%s must reuse existing ready/charging status vocabulary" % skill_id)
-	_expect(absf(float(card.get("progress", -1.0)) - expected_progress) <= EPSILON, "%s fill must be the cooldown/gauge conjunction" % skill_id)
+	_expect(absf(float(card.get("progress", -1.0)) - expected_progress) <= EPSILON, "%s fill must publish the cooldown rail independently of the activation gauge" % skill_id)
 	_expect(absf(float(card.get("activation_gauge_cost", -1.0)) - float(spec.get("cost", 0.0))) <= EPSILON, "%s must publish its derived activation gauge cost" % skill_id)
 	_expect(absf(float(card.get("activation_gauge_progress", -1.0)) - clampf(float(card.get("activation_gauge_current", 0.0)) / float(spec.get("cost", 1.0)), 0.0, 1.0)) <= EPSILON, "%s activation gauge schema must be internally consistent" % skill_id)
 
