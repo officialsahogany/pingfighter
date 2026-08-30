@@ -11364,6 +11364,9 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   exactly-once palm/acquisition handoff. `tower_ascent_flow_renderer.gd` draws
   those projections and reuses the existing acquisition absorption renderer;
   `tower_ascent_guardian_spring_node.gd` remains the business-transaction owner.
+  `tower_ascent_tuning.gd` is the sole Guardian Spring browse-price policy and
+  formula owner; the offer builder only queries it, and the Spring node carries
+  `offer.price_gold` unchanged into display, payload, and the gold transaction.
   Stage-entry prewarm is orchestrated by `tower_ascent_flow_map_progress.gd` and
   a missing approved member must retain the complete prior v1 presentation.
 - `scripts/tower_ascent/tower_ascent_feature_flags.gd`,

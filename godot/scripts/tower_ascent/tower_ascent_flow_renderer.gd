@@ -5299,6 +5299,24 @@ func _draw_guardian_spring_capsules(
 				Color(1.0, 0.91, 0.55, 0.96),
 				3.0
 			)
+		if operation == "browse_candidate":
+			var cost_text := str(action.get("cost_text", "")).strip_edges()
+			if not cost_text.is_empty():
+				var price_rect := Rect2(
+					rect.position + Vector2(rect.size.x * 0.19, rect.size.y * 0.14),
+					Vector2(rect.size.x * 0.62, rect.size.y * 0.10)
+				)
+				canvas.draw_rect(price_rect, Color(0.035, 0.12, 0.105, 0.94), true)
+				canvas.draw_rect(price_rect, Color(0.98, 0.76, 0.31, 0.92), false, 1.5)
+				canvas.draw_string(
+					ThemeDB.fallback_font,
+					price_rect.position + Vector2(0.0, price_rect.size.y * 0.73),
+					cost_text,
+					HORIZONTAL_ALIGNMENT_CENTER,
+					price_rect.size.x,
+					12,
+					Color(1.0, 0.88, 0.48) if active else Color(0.66, 0.61, 0.44)
+				)
 		var label_rect := Rect2(
 			rect.position + Vector2(rect.size.x * 0.12, rect.size.y * 0.78),
 			Vector2(rect.size.x * 0.76, rect.size.y * 0.13)

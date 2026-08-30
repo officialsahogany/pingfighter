@@ -64,14 +64,6 @@ func build_browse_offers(
 	return offers
 
 
-func price_for_roll_count(applied_roll_count: int) -> int:
-	return (
-		TowerAscentTuning.TEMP_SPRING_BROWSE_BASE_PRICE_GOLD
-		+ TowerAscentTuning.TEMP_SPRING_BROWSE_PRICE_PER_ROLL_GOLD
-		* maxi(0, applied_roll_count)
-	)
-
-
 func _build_elite_offer(pet_id: String, roll_count: int, seed_text: String) -> Dictionary:
 	var base_loadout := LingpetCatalog.build_default_loadout(pet_id)
 	var local_state: Object = LingpetGuardianRunState.new()
@@ -129,7 +121,10 @@ func _build_elite_offer(pet_id: String, roll_count: int, seed_text: String) -> D
 		"offer_seed": absi(hash(seed_text)),
 		"roll_count": roll_count,
 		"applied_roll_count": applied_rolls.size(),
-		"price_gold": price_for_roll_count(applied_rolls.size()),
+		"price_gold": TowerAscentTuning.guardian_spring_browse_price_gold(
+			elite_loadout,
+			reward_counts
+		),
 		"applied_rolls": applied_rolls,
 		"reward_counts": reward_counts,
 		"resolved_unlocks": resolved_unlocks,

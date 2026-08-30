@@ -36,7 +36,10 @@ const TowerAscentRunState := preload(
 	"res://scripts/tower_ascent/tower_ascent_run_state.gd"
 )
 
+const S7_REMOVED_PRICE_ROUTE_FIXTURE_ENV := "FEEDBACK13_S7_REMOVED_PRICE_ROUTE_FIXTURE"
+
 var _failures: Array[String] = []
+var _s7_price_seal: Dictionary = {}
 
 
 class Registry:
@@ -94,6 +97,7 @@ class TowerFlowBridge:
 	var discovery_calls: Array[String] = []
 	var modal_state: Object = null
 	var last_released_action: Dictionary = {}
+	var last_browse_purchase_result: Dictionary = {}
 
 	func is_active() -> bool:
 		return true
@@ -127,7 +131,7 @@ class TowerFlowBridge:
 		commit_owner: Object = null,
 		commit_registry: Object = null
 	) -> Dictionary:
-		return spring.commit_browse_purchase(
+		last_browse_purchase_result = spring.commit_browse_purchase(
 			slot_index,
 			run_state,
 			resolution_ids,
@@ -135,6 +139,7 @@ class TowerFlowBridge:
 			commit_owner if commit_owner != null else owner,
 			commit_registry if commit_registry != null else registry
 		)
+		return last_browse_purchase_result.duplicate(true)
 
 	func record_guardian_identity_reveal(
 		pet_id: String,
@@ -169,6 +174,16 @@ func _finish_after_resource_release() -> void:
 		print("tower_guardian_spring_runtime_path_smoke: FIRST_PICK_RNG_ISOLATION_OK")
 		print("tower_guardian_spring_runtime_path_smoke: BROWSE_LOADOUT_CONTROL_OK")
 		print("tower_guardian_spring_runtime_path_smoke: BROWSE_HOVER_NAME_ONLY_CLICK_DETAIL_OK")
+		print(
+			"[GuardianSpringS7PriceProductionSeal] production_input=BattleSceneInputController screen_model=TowerAscentNodeModalState offer_price=%d action_cost_gold=%d payload_cost=%d gold_delta=%d transaction_cost=%d"
+			% [
+				int(_s7_price_seal.get("offer_price", -1)),
+				int(_s7_price_seal.get("action_cost_gold", -1)),
+				int(_s7_price_seal.get("payload_cost", -1)),
+				int(_s7_price_seal.get("gold_delta", -1)),
+				int(_s7_price_seal.get("transaction_cost", -1)),
+			]
+		)
 		print("tower_guardian_spring_runtime_path_smoke: ok")
 		quit(0)
 		return
@@ -327,8 +342,28 @@ func _verify_actual_runtime_and_input_route() -> void:
 	_expect(actions.size() == 3, "elite screen must keep exactly the three guardian offers")
 	_expect(_find_operation(actions, "browse").is_empty(), "elite screen must not retain its own browse action")
 	var candidate := _find_operation(actions, "browse_candidate")
-	var offer: Dictionary = candidate.get("payload", {}).get("offer", {}) as Dictionary
+	var candidate_payload: Dictionary = candidate.get("payload", {}) as Dictionary
+	var offer: Dictionary = candidate_payload.get("offer", {}) as Dictionary
 	_expect(not offer.is_empty(), "real-path seal requires an elite offer")
+	var offer_price := int(offer.get("price_gold", -1))
+	if OS.get_environment(S7_REMOVED_PRICE_ROUTE_FIXTURE_ENV) == "1":
+		print(
+			"[GuardianSpringS7PriceCounterproof] removed=offer.price_gold->action.cost_text/action.cost_gold/payload.cost expected_red=true"
+		)
+		candidate.erase("cost_text")
+		candidate.erase("cost_gold")
+		candidate_payload.erase("cost")
+		candidate["payload"] = candidate_payload
+		var removed_index := actions.find(candidate)
+		if removed_index >= 0:
+			actions[removed_index] = candidate
+	_expect(offer_price > 0, "production offer must publish a positive price_gold")
+	_expect(
+		int(candidate.get("cost_gold", -1)) == offer_price
+		and int(candidate_payload.get("cost", -1)) == offer_price
+		and str(candidate.get("cost_text", "")).contains(str(offer_price)),
+		"offer.price_gold must reach the production Spring action display and payload unchanged"
+	)
 	var browse_modal := TowerAscentNodeModalState.new()
 	browse_modal.open("spring-runtime", "guardian_spring", {"gold": 4000}, actions)
 	browse_modal.configure_guardian_spring_presentation(true)
@@ -350,6 +385,13 @@ func _verify_actual_runtime_and_input_route() -> void:
 	_expect(
 		str(flow.last_released_action.get("payload", {}).get("operation", "")) == "browse_candidate",
 		"production battle press and release resolves the clicked guardian candidate"
+	)
+	var released_payload: Dictionary = flow.last_released_action.get("payload", {}) as Dictionary
+	_expect(
+		int(flow.last_released_action.get("cost_gold", -1)) == offer_price
+		and int(released_payload.get("cost", -1)) == offer_price
+		and str(flow.last_released_action.get("cost_text", "")).contains(str(offer_price)),
+		"production modal press/release must retain the displayed offer price payload"
 	)
 	flow.modal_state = null
 	flow.input_calls = 0
@@ -400,7 +442,23 @@ func _verify_actual_runtime_and_input_route() -> void:
 		"Tower-active Enter must reach actual overlay compare and open confirmation"
 	)
 	_expect(flow.input_calls == 0, "Tower flow must not swallow comparison confirmation input")
+	var gold_before_confirm := int(run_state.export_economy().get("gold", -1))
 	_dispatch_key(input_controller, KEY_ENTER, owner, registry, module_getter)
+	var gold_after_confirm := int(run_state.export_economy().get("gold", -1))
+	var purchase_costs: Dictionary = flow.last_browse_purchase_result.get("costs", {}) as Dictionary
+	var transaction_cost := int(purchase_costs.get("gold", -1))
+	_s7_price_seal = {
+		"offer_price": offer_price,
+		"action_cost_gold": int(candidate.get("cost_gold", -1)),
+		"payload_cost": int(candidate_payload.get("cost", -1)),
+		"gold_delta": gold_before_confirm - gold_after_confirm,
+		"transaction_cost": transaction_cost,
+	}
+	_expect(
+		gold_before_confirm - gold_after_confirm == offer_price
+		and transaction_cost == offer_price,
+		"production overflow confirmation must debit exactly the displayed offer.price_gold"
+	)
 	var new_pet_id := str(offer.get("pet_id", ""))
 	var committed_snapshot: Dictionary = runtime.build_save_snapshot()
 	_expect(str(committed_snapshot.get("pet_id", "")) == new_pet_id, "actual replacement must activate offered guardian")

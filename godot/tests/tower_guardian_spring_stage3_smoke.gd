@@ -9,6 +9,9 @@ const TowerAscentNodeActionTransaction := preload(
 const TowerAscentRunState := preload(
 	"res://scripts/tower_ascent/tower_ascent_run_state.gd"
 )
+const TowerAscentTuning := preload(
+	"res://scripts/tower_ascent/tower_ascent_tuning.gd"
+)
 const TowerGuardianSpringOfferBuilder := preload(
 	"res://scripts/tower_ascent/tower_guardian_spring_offer_builder.gd"
 )
@@ -20,6 +23,7 @@ const LingpetOverflowChoiceState := preload(
 )
 
 var _failures: Array[String] = []
+var _s7_example_prices: Array[int] = []
 
 
 class FakeOwner:
@@ -150,6 +154,10 @@ func _init() -> void:
 	_verify_first_pick_browse_compare_purchase_and_rollback()
 	_verify_existing_compare_modal_and_forget_hooks()
 	if _failures.is_empty():
+		print(
+			"[GuardianSpringS7FormulaSeal] examples=base:%d,leveled_dual:%d,elite_four:%d tuning_owner=TowerAscentTuning builder=lookup_only"
+			% _s7_example_prices
+		)
 		print("tower_guardian_spring_stage3_smoke: ok")
 		quit(0)
 		return
@@ -160,7 +168,67 @@ func _init() -> void:
 
 func _verify_deterministic_candidate_and_elite_contracts() -> void:
 	var builder := TowerGuardianSpringOfferBuilder.new()
-	_expect(builder.price_for_roll_count(0) == 80 and builder.price_for_roll_count(5) == 280, "browse price must derive from the actually applied roll count")
+	var builder_source := FileAccess.get_file_as_string(
+		"res://scripts/tower_ascent/tower_guardian_spring_offer_builder.gd"
+	)
+	_expect(
+		builder_source.find("TowerAscentTuning.guardian_spring_browse_price_gold(") >= 0
+		and builder_source.find("TEMP_SPRING_BROWSE_BASE_PRICE_GOLD") < 0
+		and builder_source.find("func price_for_roll_count(") < 0,
+		"Guardian Spring offer builder must only query the tuning-owned price formula"
+	)
+	var tuning := TowerAscentTuning.new()
+	_expect(
+		tuning.has_method("guardian_spring_browse_price_gold"),
+		"TowerAscentTuning must own the approved S7 Guardian Spring price formula"
+	)
+	if not tuning.has_method("guardian_spring_browse_price_gold"):
+		return
+	var base_price := int(tuning.call(
+		"guardian_spring_browse_price_gold",
+		{
+			"active_skill_id": "active_a",
+			"active_skill_level": 1,
+			"active_slot_count": 1,
+			"passive_skill_id": "passive_a",
+			"passive_skill_level": 1,
+			"passive_slot_count": 1,
+		},
+		{}
+	))
+	var leveled_dual_price := int(tuning.call(
+		"guardian_spring_browse_price_gold",
+		{
+			"active_skill_id": "active_a",
+			"active_skill_level": 3,
+			"active_slot_count": 1,
+			"passive_skill_id": "passive_a",
+			"passive_skill_level": 2,
+			"passive_slot_count": 1,
+		},
+		{}
+	))
+	var elite_four_price := int(tuning.call(
+		"guardian_spring_browse_price_gold",
+		{
+			"active_skill_id": "active_a",
+			"active_skill_level": 4,
+			"second_active_skill_id": "active_b",
+			"second_active_skill_level": 2,
+			"active_slot_count": 2,
+			"passive_skill_id": "passive_a",
+			"passive_skill_level": 3,
+			"second_passive_skill_id": "passive_b",
+			"second_passive_skill_level": 1,
+			"passive_slot_count": 2,
+		},
+		{"mobility_stacks": 2, "defense_stacks": 1, "gauge_stacks": 3}
+	))
+	_s7_example_prices = [base_price, leveled_dual_price, elite_four_price]
+	_expect(
+		_s7_example_prices == [80, 170, 670],
+		"S7 examples must price base/leveled-dual/elite-four guardians at 80/170/670 Gold"
+	)
 	var first_a := builder.build_first_pick_candidates(7721, "spring-07")
 	var first_b := builder.build_first_pick_candidates(7721, "spring-07")
 	_expect(first_a == first_b, "first-pick seed must reproduce the same candidates")
@@ -171,16 +239,29 @@ func _verify_deterministic_candidate_and_elite_contracts() -> void:
 	_expect(browse_a == browse_b, "browse seed must reproduce the same offers")
 	_expect(browse_a == browse_next, "browse reentry sequence must not reroll a map/node offer set")
 	_expect(browse_a.size() == 3 and _unique_pet_count(browse_a) == 3, "browse must expose three unique elite guardians")
-	for floor_and_price in [[0, 1, 120], [5, 5, 280], [99, 10, 480]]:
+	for floor_and_rolls in [[0, 1], [5, 5], [99, 10]]:
 		var offers := builder.build_browse_offers(
 			9001,
 			"spring-price",
-			int(floor_and_price[1]),
-			int(floor_and_price[0])
+			int(floor_and_rolls[1]),
+			int(floor_and_rolls[0])
 		)
 		for offer in offers:
-			_expect(int(offer.get("applied_roll_count", -1)) == int(floor_and_price[1]), "browse roll count must clamp the current floor to 1..10")
-			_expect(int(offer.get("price_gold", -1)) == int(floor_and_price[2]), "browse price must be 80 + 40 times applied rolls")
+			var loadout: Dictionary = offer.get("loadout", {}) as Dictionary
+			var reward_counts: Dictionary = offer.get("reward_counts", {}) as Dictionary
+			var expected_price := int(tuning.call(
+				"guardian_spring_browse_price_gold",
+				loadout,
+				reward_counts
+			))
+			_expect(
+				int(offer.get("applied_roll_count", -1)) == int(floor_and_rolls[1]),
+				"browse roll count must clamp the current floor to 1..10"
+			)
+			_expect(
+				int(offer.get("price_gold", -1)) == expected_price,
+				"browse offer price must query the tuning-owned loadout/stat formula"
+			)
 	var found_second_slot := false
 	for seed_value in range(9100, 9120):
 		for offer in builder.build_browse_offers(seed_value, "spring-slot", 1, 10):
@@ -262,9 +343,20 @@ func _verify_first_pick_browse_compare_purchase_and_rollback() -> void:
 	for action in actions:
 		if str(action.get("payload", {}).get("operation", "")) != "browse_candidate":
 			continue
-		_expect(str(action.get("cost_text", "")).contains("280"), "floor-five elite cards must display 280 Gold")
+		var payload: Dictionary = action.get("payload", {}) as Dictionary
+		var action_offer: Dictionary = payload.get("offer", {}) as Dictionary
+		var action_price := int(action_offer.get("price_gold", -1))
+		_expect(
+			action_price > 0
+			and int(action.get("cost_gold", -1)) == action_price
+			and int(payload.get("cost", -1)) == action_price
+			and str(action.get("cost_text", "")).contains(str(action_price)),
+			"elite cards must carry offer.price_gold into display, normalized cost, and payload"
+		)
 		_expect(bool(action.get("payload", {}).get("choice", {}).get("guardian_full_preview", false)), "elite cards must expose full preview data")
 	_expect(_find_action_with_prefix(actions, "guardian_spring:browse:").is_empty(), "elite-card screen must expose no reroll execution path")
+	var selected_offer: Dictionary = actions[0].get("payload", {}).get("offer", {}) as Dictionary
+	var selected_price := int(selected_offer.get("price_gold", -1))
 	var compare_result := spring.execute_action(
 		str(actions[0].get("id", "")),
 		"spring-s3:compare-open",
@@ -289,6 +381,7 @@ func _verify_first_pick_browse_compare_purchase_and_rollback() -> void:
 	_expect(not bool(reject_result.get("accepted", false)), "failed economy commit must reject the browse purchase")
 	_expect(str(runtime.snapshot.get("pet_id", "")) == old_pet_id, "failed economy commit must roll the active guardian back")
 	_expect(spring.has_pending_browse_compare(), "failed economy commit must restore the pending comparison")
+	var gold_before_purchase := int(run_state.export_economy().get("gold", -1))
 	var commit_result := spring.commit_browse_purchase(
 		0,
 		run_state,
@@ -298,7 +391,10 @@ func _verify_first_pick_browse_compare_purchase_and_rollback() -> void:
 		registry
 	)
 	_expect(bool(commit_result.get("accepted", false)) and bool(commit_result.get("applied", false)), "confirmed browse purchase must commit")
-	_expect(int(run_state.export_economy().get("gold", -1)) == 1720, "confirmed floor-five purchase must debit exactly 280 Gold")
+	_expect(
+		gold_before_purchase - int(run_state.export_economy().get("gold", -1)) == selected_price,
+		"confirmed browse purchase must debit exactly the selected offer.price_gold"
+	)
 	_expect(runtime.replace_calls == 2 and runtime.old_pet_forgotten, "replacement must run once for rollback proof and once for commit while forgetting the old guardian")
 	_expect(not spring.has_pending_browse_compare(), "successful purchase must clear the pending comparison")
 

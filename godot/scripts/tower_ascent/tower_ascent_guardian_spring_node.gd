@@ -824,6 +824,7 @@ func _build_browse_candidate_actions(
 				TowerAscentNodeModalLocalization.KEY_COST_GOLD,
 				{"amount": price}
 			),
+			"cost_gold": price,
 			"enabled": affordable,
 			"disabled_reason": "" if affordable else "insufficient_gold",
 			"unavailable_reason": "" if affordable else TowerAscentNodeModalLocalization.text(

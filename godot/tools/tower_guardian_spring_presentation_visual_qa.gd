@@ -3,6 +3,12 @@ extends SceneTree
 const BattleSceneInputController := preload(
 	"res://scripts/core/battle_scene_input_controller.gd"
 )
+const BattleSceneDrawer := preload(
+	"res://scripts/core/battle_scene_drawer.gd"
+)
+const BattleRenderQuality := preload(
+	"res://scripts/core/battle_render_quality.gd"
+)
 const RuntimePerkIconRenderer := preload(
 	"res://scripts/hud/runtime_perk_icon_renderer.gd"
 )
@@ -23,9 +29,6 @@ const GuardianCodexStore := preload(
 )
 const GuardianSpringChosikSwapOverlayHost := preload(
 	"res://scripts/hud/guardian_spring_chosik_swap_overlay_host.gd"
-)
-const TowerAscentFlowRenderer := preload(
-	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
 )
 const TowerAscentFlowOwner := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_owner.gd"
@@ -62,10 +65,11 @@ const CAPSULE_SOURCE_PATH := "res://assets/sprites/tower/noncombat/guardian_spri
 
 
 class CaptureFlow:
-	extends RefCounted
+	extends TowerAscentFlowOwner
 	var modal_state: Object
 	var render_context: Dictionary
 	var input_calls := 0
+	var fullscreen_draw_calls := 0
 
 	func _init(state_value: Object, context_value: Dictionary) -> void:
 		modal_state = state_value
@@ -77,15 +81,18 @@ class CaptureFlow:
 	func is_active() -> bool:
 		return true
 
-	func handle_input(event: InputEvent) -> void:
+	func handle_input(event: InputEvent) -> bool:
 		input_calls += 1
 		if event is InputEventMouseMotion:
 			modal_state.update_hover_at_position(
 				(event as InputEventMouseMotion).position,
 				Vector2(VIEW_SIZE)
 			)
+		return true
 
-	func get_node_modal_view_model(view_size: Vector2) -> Dictionary:
+	func get_node_modal_view_model(
+		view_size: Vector2 = TowerAscentNodeModalState.BASE_VIEW_SIZE
+	) -> Dictionary:
 		return modal_state.build_view_model(view_size)
 
 	func get_node_modal_kind() -> String:
@@ -93,6 +100,14 @@ class CaptureFlow:
 
 	func get_node_modal_render_context() -> Dictionary:
 		return render_context
+
+	func draw_fullscreen_surface(
+		canvas: CanvasItem,
+		fallback_rect: Rect2 = Rect2(),
+		walker_model: Dictionary = {}
+	) -> void:
+		fullscreen_draw_calls += 1
+		super.draw_fullscreen_surface(canvas, fallback_rect, walker_model)
 
 class CaptureRegistry:
 	extends RefCounted
@@ -108,23 +123,27 @@ class CaptureRegistry:
 class CaptureCanvas:
 	extends Node2D
 	var flow: Object
-	var renderer := TowerAscentFlowRenderer.new()
+	var scene_registry: Object
+	var drawer := BattleSceneDrawer.new()
 	var swap_host: Object = null
 	var runtime_state: Object = null
 	var registry: Object = null
 	var draw_sample_label := ""
 	var draw_samples_by_label: Dictionary = {}
 
-	func _init(flow_value: Object) -> void:
+	func _init(flow_value: Object, registry_value: Object) -> void:
 		flow = flow_value
+		scene_registry = registry_value
 
 	func _draw() -> void:
 		var draw_started_usec := Time.get_ticks_usec()
-		renderer.draw_fullscreen_node_modal(
-			self,
-			flow,
-			Rect2(Vector2.ZERO, Vector2(VIEW_SIZE))
-		)
+		drawer.draw(self, scene_registry, {
+			"width": float(VIEW_SIZE.x),
+			"height": float(VIEW_SIZE.y),
+			"pillar_width": 0.0,
+			"view_size": Vector2(VIEW_SIZE),
+			"context_owner": self,
+		})
 		if not draw_sample_label.is_empty():
 			var samples: Array = draw_samples_by_label.get(draw_sample_label, [])
 			samples.append(maxi(0, Time.get_ticks_usec() - draw_started_usec))
@@ -197,12 +216,12 @@ func _run() -> void:
 	_viewport.transparent_bg = false
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	get_root().add_child(_viewport)
-	_canvas = CaptureCanvas.new(_flow)
-	_viewport.add_child(_canvas)
 	var input_controller := BattleSceneInputController.new()
 	var input_registry := CaptureRegistry.new()
 	input_registry.instances["tower_ascent_flow_owner"] = _flow
 	var input_module_getter := Callable(input_registry, "get_instance")
+	_canvas = CaptureCanvas.new(_flow, input_registry)
+	_viewport.add_child(_canvas)
 
 	var statue_before: Image = await _capture("statue_before.png")
 	var statue_model: Dictionary = modal.build_view_model(Vector2(VIEW_SIZE))
@@ -264,6 +283,33 @@ func _run() -> void:
 	modal.set_status_text("수호령의 기운을 살펴봅니다")
 	var capsule_rects: Array = modal.get_action_rects(Vector2(VIEW_SIZE))
 	modal.update_hover_at_position(Vector2(-20.0, -20.0), Vector2(VIEW_SIZE))
+	var previous_max_fps := int(Engine.get("max_fps"))
+	Engine.set("max_fps", BattleRenderQuality.FPS_CAP_LOD_MAX_FPS)
+	BattleRenderQuality.reset_cache_for_test()
+	if not BattleRenderQuality.is_fps_cap_lod_active():
+		push_error("Guardian Spring price capture failed to force static HUD LOD")
+		quit(1)
+		return
+	var static_lod_draw_calls_before := _flow.fullscreen_draw_calls
+	await _capture("feedback13_s7_price_static_hud_lod.png")
+	if _flow.fullscreen_draw_calls <= static_lod_draw_calls_before:
+		push_error("static HUD LOD capture did not traverse BattleSceneDrawer into the Tower flow")
+		quit(1)
+		return
+	Engine.set("max_fps", BattleRenderQuality.HIGH_REFRESH_LOD_MIN_FPS)
+	BattleRenderQuality.reset_cache_for_test()
+	if not BattleRenderQuality.is_high_refresh_lod_active():
+		push_error("Guardian Spring price capture failed to force high-refresh LOD")
+		quit(1)
+		return
+	var high_refresh_draw_calls_before := _flow.fullscreen_draw_calls
+	await _capture("feedback13_s7_price_high_refresh_lod.png")
+	if _flow.fullscreen_draw_calls <= high_refresh_draw_calls_before:
+		push_error("high-refresh LOD capture did not traverse BattleSceneDrawer into the Tower flow")
+		quit(1)
+		return
+	Engine.set("max_fps", previous_max_fps)
+	BattleRenderQuality.reset_cache_for_test()
 	var browse_idle: Image = await _capture("feedback13_browse_idle.png")
 	var hover_event := InputEventMouseMotion.new()
 	hover_event.position = (capsule_rects[1] as Rect2).get_center()
@@ -364,6 +410,7 @@ func _run() -> void:
 		return
 	swap_flow.call("_refresh_guardian_spring_modal", "")
 	_canvas.flow = swap_flow
+	input_registry.instances["tower_ascent_flow_owner"] = swap_flow
 	var swap_reference: Image = await _capture("chosik_swap_reference.png")
 	var palm_result: Dictionary = swap_flow.execute_node_action(
 		"guardian_spring:palm",
@@ -464,7 +511,8 @@ func _run() -> void:
 		]
 	)
 	print("tower_guardian_spring_presentation_visual_qa: FIRST_VISIT_SAFE_ACTIONS=2 REWARD_IDENTITIES=0")
-	print("tower_guardian_spring_presentation_visual_qa: captures=feedback13_browse_idle.png,feedback13_browse_hover_name_only.png,first_visit_safe_actions.png,palm_ascend_mid.png,palm_reveal.png,palm_confirmation.png,palm_absorb_mid.png,palm_impact.png,prayer_glow_mid.png,prayer_result.png,capsules_t0.png,capsules_t1.png,chosik_swap_dialog.png,chosik_swap_escape_restored.png")
+	print("tower_guardian_spring_presentation_visual_qa: S7_PRICES=80,170,670 STATIC_HUD_LOD=forced HIGH_REFRESH_LOD=forced PRODUCTION_DRAWER_FLOW_RUNTIME_CALLS=%d" % _flow.fullscreen_draw_calls)
+	print("tower_guardian_spring_presentation_visual_qa: captures=feedback13_s7_price_static_hud_lod.png,feedback13_s7_price_high_refresh_lod.png,feedback13_browse_idle.png,feedback13_browse_hover_name_only.png,first_visit_safe_actions.png,palm_ascend_mid.png,palm_reveal.png,palm_confirmation.png,palm_absorb_mid.png,palm_impact.png,prayer_glow_mid.png,prayer_result.png,capsules_t0.png,capsules_t1.png,chosik_swap_dialog.png,chosik_swap_escape_restored.png")
 	swap_flow.call("_reset_runtime_state")
 	swap_registry.instances.clear()
 	swap_codex.clear()
@@ -725,9 +773,9 @@ func _pressed_action(action_name: StringName) -> InputEventAction:
 
 func _capsule_actions() -> Array[Dictionary]:
 	return [
-		_guardian_action("maribo", "마리보", "first_pick", "첫 수호령을 맞이합니다.", "무료", true),
-		_guardian_action("koyora", "코요라", "browse_candidate", "물결탄 Lv.2\n회복의 숨결 Lv.2\n방어 보조", "800 금화", false),
-		_guardian_action("lunabi", "루나비", "browse_candidate", "달빛탄 Lv.3\n월광의 기운 Lv.3\n공격 보조", "900 금화", false),
+		_guardian_action("maribo", "마리보", "browse_candidate", "물결탄 Lv.1\n회복의 숨결 Lv.1", 80, false),
+		_guardian_action("koyora", "코요라", "browse_candidate", "물결탄 Lv.3\n회복의 숨결 Lv.2", 170, false),
+		_guardian_action("lunabi", "루나비", "browse_candidate", "달빛탄 Lv.4 / 별빛탄 Lv.2\n월광의 기운 Lv.3 / 별의 숨결 Lv.1\n기동 2 / 방어 1 / 게이지 3", 670, false),
 		{"id": "end_work", "label": "업무 종료", "enabled": true, "payload": {}},
 	]
 
@@ -737,21 +785,27 @@ func _guardian_action(
 	display_name: String,
 	operation: String,
 	description: String,
-	cost_text: String,
+	cost_gold: int,
 	blind_preview: bool
 ) -> Dictionary:
+	var cost_text := "무료" if cost_gold == 0 else "%d 금화" % cost_gold
+	var offer := {"price_gold": cost_gold}
 	return {
 		"id": "guardian_spring:%s:%s" % [operation, pet_id],
 		"label": display_name,
 		"cost_text": cost_text,
+		"cost_gold": cost_gold,
 		"enabled": true,
 		"payload": {
 			"operation": operation,
 			"pet_id": pet_id,
+			"cost": cost_gold,
+			"offer": offer.duplicate(true),
 			"choice": {
 				"name": display_name,
 				"description": description,
 				"guardian_blind_preview": blind_preview,
+				"guardian_offer": offer.duplicate(true),
 			},
 		},
 	}

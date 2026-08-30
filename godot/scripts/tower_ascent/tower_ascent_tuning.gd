@@ -239,12 +239,54 @@ const TEMP_SPRING_PRAYER_STAT_BONUS_PCT := 3.0
 const TEMP_SPRING_BROWSE_ROLL_MIN := 1
 const TEMP_SPRING_BROWSE_ROLL_MAX := 10
 const TEMP_SPRING_BROWSE_BASE_PRICE_GOLD := 80
-const TEMP_SPRING_BROWSE_PRICE_PER_ROLL_GOLD := 40
+# These absolute browse-price multipliers are a live-feel tuning surface and
+# must be retuned after hands-on play. Keep the policy and all values here.
+const TEMP_SPRING_BROWSE_SKILL_LEVEL_PRICE_GOLD := 30
+const TEMP_SPRING_BROWSE_EXTRA_SKILL_PRICE_GOLD := 40
+const TEMP_SPRING_BROWSE_EXTRA_SLOT_PRICE_GOLD := 60
+const TEMP_SPRING_BROWSE_STAT_STACK_PRICE_GOLD := 35
+const GUARDIAN_SPRING_BROWSE_SKILL_FIELDS := [
+	["active_skill_id", "active_skill_level"],
+	["second_active_skill_id", "second_active_skill_level"],
+	["passive_skill_id", "passive_skill_level"],
+	["second_passive_skill_id", "second_passive_skill_level"],
+]
 const TEMP_PHASE_C_REST_RESTORE_PER_NODE := 1
 
 
 static func guardian_spring_enhance_cost(success_count_at_node: int) -> int:
 	return TEMP_PHASE_C_SPRING_ENHANCE_COST + maxi(0, success_count_at_node)
+
+
+static func guardian_spring_browse_price_gold(
+	loadout: Dictionary,
+	reward_counts: Dictionary
+) -> int:
+	var skill_count := 0
+	var extra_skill_levels := 0
+	for fields_value: Variant in GUARDIAN_SPRING_BROWSE_SKILL_FIELDS:
+		var fields: Array = fields_value as Array
+		var skill_id := str(loadout.get(str(fields[0]), "")).strip_edges()
+		if skill_id.is_empty():
+			continue
+		skill_count += 1
+		extra_skill_levels += maxi(0, int(loadout.get(str(fields[1]), 1)) - 1)
+	var total_slots := (
+		maxi(0, int(loadout.get("active_slot_count", 0)))
+		+ maxi(0, int(loadout.get("passive_slot_count", 0)))
+	)
+	var stat_stacks := (
+		maxi(0, int(reward_counts.get("mobility_stacks", 0)))
+		+ maxi(0, int(reward_counts.get("defense_stacks", 0)))
+		+ maxi(0, int(reward_counts.get("gauge_stacks", 0)))
+	)
+	return (
+		TEMP_SPRING_BROWSE_BASE_PRICE_GOLD
+		+ TEMP_SPRING_BROWSE_SKILL_LEVEL_PRICE_GOLD * extra_skill_levels
+		+ TEMP_SPRING_BROWSE_EXTRA_SKILL_PRICE_GOLD * maxi(skill_count - 2, 0)
+		+ TEMP_SPRING_BROWSE_EXTRA_SLOT_PRICE_GOLD * maxi(total_slots - 2, 0)
+		+ TEMP_SPRING_BROWSE_STAT_STACK_PRICE_GOLD * stat_stacks
+	)
 
 # TEMP: Remaining shell boss slots reuse existing Godot bosses until their
 # content tracks replace the stand-ins. Ported variants route from the boss
