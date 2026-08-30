@@ -19,6 +19,9 @@ const TowerAscentFeatureFlags := preload(
 const TowerAscentFlowOwner := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_owner.gd"
 )
+const TowerAscentFlowRenderer := preload(
+	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+)
 const TowerAscentNodeModalLocalization := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_localization.gd"
 )
@@ -121,6 +124,7 @@ func _run() -> void:
 	_verify_glow_alpha_is_bounded_by_statue_silhouette()
 	_verify_missing_asset_all_or_nothing_fallback()
 	_verify_statue_draw_hit_and_top_corner_counterproof()
+	_verify_live_balance_model_and_spring_header_layout()
 	_verify_staged_ritual_confirmation_prayer_and_exactly_once_dispatch()
 	_verify_production_flow_ritual_route()
 	_verify_capsule_draw_hit_float_and_hover_policy()
@@ -139,9 +143,10 @@ func _finish_after_resource_release() -> void:
 	print("tower_guardian_spring_presentation_smoke: APPROVED_ASSETS_HASH_SIZE_PREWARM_OK")
 	print("tower_guardian_spring_presentation_smoke: GLOW_OUTSIDE_STATUE_PIXELS=%d" % _outside_glow_pixel_count)
 	print("tower_guardian_spring_presentation_smoke: STATUE_DRAW_HIT_TOP_CORNER_RED_OK")
+	print("tower_guardian_spring_presentation_smoke: SPRING_BALANCE_LIVE_REFRESH_OK")
 	print("tower_guardian_spring_presentation_smoke: PALM_3P4_REVEAL_CONFIRM_ABSORB_IMPACT_PRAYER_2S_OK")
 	print("tower_guardian_spring_presentation_smoke: PRODUCTION_FLOW_RITUAL_TRANSACTION_OK")
-	print("tower_guardian_spring_presentation_smoke: CAPSULE_FLOAT_DRAW_HIT_TOOLTIP_OK")
+	print("tower_guardian_spring_presentation_smoke: CAPSULE_FLOAT_DRAW_HIT_HOVER_NAME_ONLY_OK")
 	print("tower_guardian_spring_presentation_smoke: MISSING_ASSET_V1_FALLBACK_OK")
 	print("tower_guardian_spring_presentation_smoke: COLD_PREWARM_USEC=%d" % _cold_prewarm_usec)
 	print("tower_guardian_spring_presentation_smoke: ok")
@@ -272,6 +277,29 @@ func _verify_statue_draw_hit_and_top_corner_counterproof() -> void:
 	presentation = model.get("guardian_spring_presentation", {})
 	_expect(str(presentation.get("phase", "")) == "menu", "statue dialogue advances to menu phase")
 	_expect(model.get("action_rects", []) == presentation.get("action_rects", []), "menu draw and hit rect arrays are byte-identical")
+
+
+func _verify_live_balance_model_and_spring_header_layout() -> void:
+	var modal := TowerAscentNodeModalState.new()
+	modal.open("spring-balance", "guardian_spring", {"gold": 731, "muhon": 12}, _menu_actions())
+	modal.configure_guardian_spring_presentation(true)
+	var model := modal.build_view_model(Vector2(760.0, 750.0))
+	_expect(str(model.get("gold_text", "")).find("731") >= 0, "Spring model reads live gold from the run economy projection")
+	_expect(str(model.get("muhon_text", "")).find("12") >= 0, "Spring model reads live muhon from the run economy projection")
+	modal.set_balances({"gold": 451, "muhon": 11})
+	model = modal.build_view_model(Vector2(760.0, 750.0))
+	_expect(str(model.get("gold_text", "")).find("451") >= 0, "Spring gold refreshes in the same transaction frame")
+	_expect(str(model.get("muhon_text", "")).find("11") >= 0, "Spring muhon refreshes in the same transaction frame")
+	var renderer := TowerAscentFlowRenderer.new()
+	var header: Dictionary = renderer.build_guardian_spring_balance_layout()
+	var entries: Array = header.get("entries", [])
+	_expect(entries.size() == 2, "Spring header exposes exactly gold and muhon")
+	if entries.size() == 2:
+		_expect(str((entries[0] as Dictionary).get("currency", "")) == "gold", "Spring header places gold first")
+		_expect(str((entries[1] as Dictionary).get("currency", "")) == "muhon", "Spring header places muhon second")
+		for entry_value in entries:
+			var rect: Rect2 = (entry_value as Dictionary).get("rect", Rect2())
+			_expect(Rect2(Vector2.ZERO, Vector2(760.0, 750.0)).encloses(rect), "Spring balance entry remains inside the 760x750 canvas")
 
 
 func _verify_staged_ritual_confirmation_prayer_and_exactly_once_dispatch() -> void:
@@ -455,9 +483,27 @@ func _verify_capsule_draw_hit_float_and_hover_policy() -> void:
 	var browse_choice: Dictionary = actions[1].get("payload", {}).get("choice", {})
 	_expect(bool(first_choice.get("guardian_blind_preview", false)), "first pick tooltip is marked blind preview")
 	_expect(str(first_choice.get("description", "")).split("\n", false).size() == 1, "first pick tooltip owns exactly one description line")
-	_expect(not bool(browse_choice.get("guardian_blind_preview", false)), "browse tooltip exposes full guardian details")
-	_expect(str(browse_choice.get("description", "")).split("\n", false).size() == 3, "browse tooltip owns three full detail lines")
-	_expect(str(actions[1].get("cost_text", "")) != "", "browse tooltip retains price copy")
+	_expect(not bool(browse_choice.get("guardian_blind_preview", false)), "browse payload retains click-detail data")
+	_expect(str(browse_choice.get("description", "")).split("\n", false).size() == 3, "browse payload owns three click-detail lines")
+	modal.update_hover_at_position((rects_b[1] as Rect2).get_center())
+	var hovered_model := modal.build_view_model()
+	var hovered_index := int(hovered_model.get("hovered_index", -1))
+	var hovered_actions: Array = hovered_model.get("actions", [])
+	var tooltip := TowerAscentFlowRenderer.new().build_guardian_spring_capsule_tooltip_model(
+		hovered_actions[hovered_index] as Dictionary,
+		hovered_model
+	)
+	_expect(hovered_index == 1, "production modal hover resolves the second browse capsule")
+	_expect(bool(tooltip.get("name_only", false)), "browse hover is explicitly name-only")
+	_expect(str(tooltip.get("name", "")) == "코요라", "browse hover exposes the guardian name")
+	_expect((tooltip.get("detail_lines", []) as Array).is_empty(), "browse hover exposes zero detail lines")
+	_expect(str(tooltip.get("cost_text", "")).is_empty(), "browse hover leaves price to the click detail")
+	var first_tooltip := TowerAscentFlowRenderer.new().build_guardian_spring_capsule_tooltip_model(
+		actions[0],
+		hovered_model
+	)
+	_expect(not bool(first_tooltip.get("name_only", true)), "first-pick blind copy retains its existing one-line policy")
+	_expect((first_tooltip.get("detail_lines", []) as Array).size() == 1, "first-pick hover retains one spoiler-free line")
 
 
 func _verify_localization_and_source_ownership() -> void:
@@ -493,6 +539,14 @@ func _verify_localization_and_source_ownership() -> void:
 	_expect(ritual_source.find("draw_tower_acquisition_absorption") >= 0, "ritual reuses existing Tower Chosik absorption")
 	_expect(ritual_source.find("\"trail_count\": 0") >= 0, "Guardian Spring reduces four fallback glyphs to one head glyph")
 	var rich_start := renderer_source.find("func _draw_guardian_spring_presentation(")
+	var rich_end := renderer_source.find("func _draw_guardian_spring_title(", rich_start)
+	var rich_entry_source := renderer_source.substr(rich_start, rich_end - rich_start)
+	_expect(
+		rich_start >= 0
+		and rich_end > rich_start
+		and rich_entry_source.find("_draw_guardian_spring_balances(canvas, model)") >= 0,
+		"production Spring drawer invokes its live balance header before phase routing"
+	)
 	var rich_source := renderer_source.substr(rich_start, renderer_source.length() - rich_start)
 	_expect(rich_source.find("ResourceLoader") < 0, "guardian draw path performs no resource load")
 	_expect(rich_source.find("FileAccess") < 0, "guardian draw path performs no filesystem probe")

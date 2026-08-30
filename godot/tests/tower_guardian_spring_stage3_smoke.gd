@@ -168,8 +168,8 @@ func _verify_deterministic_candidate_and_elite_contracts() -> void:
 	var browse_a := builder.build_browse_offers(7721, "spring-07", 1, 5)
 	var browse_b := builder.build_browse_offers(7721, "spring-07", 1, 5)
 	var browse_next := builder.build_browse_offers(7721, "spring-07", 2, 5)
-	_expect(browse_a == browse_b, "browse seed and sequence must reproduce the same offers")
-	_expect(browse_a != browse_next, "a new browse sequence must produce a different deterministic offer set")
+	_expect(browse_a == browse_b, "browse seed must reproduce the same offers")
+	_expect(browse_a == browse_next, "browse reentry sequence must not reroll a map/node offer set")
 	_expect(browse_a.size() == 3 and _unique_pet_count(browse_a) == 3, "browse must expose three unique elite guardians")
 	for floor_and_price in [[0, 1, 120], [5, 5, 280], [99, 10, 480]]:
 		var offers := builder.build_browse_offers(
@@ -256,15 +256,15 @@ func _verify_first_pick_browse_compare_purchase_and_rollback() -> void:
 		owner,
 		registry
 	)
-	_expect(bool(browse_result.get("applied", false)), "browse must commit its deterministic reroll sequence")
+	_expect(bool(browse_result.get("applied", false)), "browse must commit its deterministic node offer cache")
 	actions = spring.build_actions("spring-05", 5005, run_state, owner, registry)
-	_expect(actions.size() == 4, "browse must expose three elite cards plus a reroll card")
+	_expect(actions.size() == 3, "browse must expose exactly three cached elite cards")
 	for action in actions:
 		if str(action.get("payload", {}).get("operation", "")) != "browse_candidate":
 			continue
 		_expect(str(action.get("cost_text", "")).contains("280"), "floor-five elite cards must display 280 Gold")
 		_expect(bool(action.get("payload", {}).get("choice", {}).get("guardian_full_preview", false)), "elite cards must expose full preview data")
-	_expect(not _find_action_with_prefix(actions, "guardian_spring:browse:").is_empty(), "elite-card screen must expose a reroll execution path")
+	_expect(_find_action_with_prefix(actions, "guardian_spring:browse:").is_empty(), "elite-card screen must expose no reroll execution path")
 	var compare_result := spring.execute_action(
 		str(actions[0].get("id", "")),
 		"spring-s3:compare-open",

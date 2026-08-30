@@ -9,14 +9,26 @@ const TITLE_FONT: Font = preload("res://assets/fonts/NanumSquareB.ttf")
 
 const PANEL_SIZE := Vector2(590.0, 394.0)
 const CHOICE_SIZE := Vector2(246.0, 126.0)
-const COMPARE_PANEL_SIZE := Vector2(704.0, 664.0)
-const COMPARE_CARD_SIZE := Vector2(314.0, 500.0)
+const COMPARE_PANEL_BASE_SIZE := Vector2(704.0, 664.0)
+const COMPARE_PANEL_WIDTH_SCALE := 1.25
+const COMPARE_PANEL_SIZE := Vector2(
+	COMPARE_PANEL_BASE_SIZE.x * COMPARE_PANEL_WIDTH_SCALE,
+	COMPARE_PANEL_BASE_SIZE.y
+)
+const COMPARE_CARD_SIZE := Vector2(314.0 * COMPARE_PANEL_WIDTH_SCALE, 500.0)
+const COMPARE_BODY_FONT_BONUS := 2
+const COMPARE_SUBTITLE_FONT_SIZE := 13 + COMPARE_BODY_FONT_BONUS
+const COMPARE_SECTION_FONT_SIZE := 13 + COMPARE_BODY_FONT_BONUS
+const COMPARE_STAT_FONT_SIZE := 10 + COMPARE_BODY_FONT_BONUS
+const COMPARE_SKILL_FONT_SIZE := 11 + COMPARE_BODY_FONT_BONUS
+const COMPARE_DESCRIPTION_FONT_SIZE := 10 + COMPARE_BODY_FONT_BONUS
+const COMPARE_BACK_HINT_FONT_SIZE := 11 + COMPARE_BODY_FONT_BONUS
 # The card lists EVERY unlocked active/passive slot, so the block height is derived
 # from the remaining card space instead of a fixed two-block layout.
 const SKILL_LIST_TOP_OFFSET := 257.0
 const SKILL_LIST_BOTTOM_PADDING := 8.0
-const SKILL_ENTRY_BASE_HEIGHT := 45.0
-const SKILL_ENTRY_LINE_HEIGHT := 13.0
+const SKILL_ENTRY_BASE_HEIGHT := 49.0
+const SKILL_ENTRY_LINE_HEIGHT := 15.0
 const SKILL_ENTRY_MAX_DESCRIPTION_LINES := 2
 const ACTION_BUTTON_SIZE := Vector2(160.0, 48.0)
 const CHOICE_REPLACE := 0
@@ -269,7 +281,7 @@ func _draw_comparison(canvas: CanvasItem, snapshot: Dictionary, copy: Dictionary
 	canvas.draw_rect(panel, Color(0.45, 0.90, 0.88, 0.88), false, 2.0)
 	var title_pos := panel.position + Vector2(24.0, 34.0)
 	_draw_text(canvas, title_pos, str(copy.get("compare_title", "Replace Guardian Spirit")), 24, Color(0.82, 1.0, 0.96), true)
-	_draw_text(canvas, title_pos + Vector2(0.0, 25.0), str(copy.get("compare_subtitle", "")), 13, Color(0.68, 0.80, 0.88), false)
+	_draw_text(canvas, title_pos + Vector2(0.0, 27.0), str(copy.get("compare_subtitle", "")), COMPARE_SUBTITLE_FONT_SIZE, Color(0.68, 0.80, 0.88), false)
 	var current_guardian := _get_current_guardian(snapshot)
 	var replacement_guardian := _get_replacement_guardian(snapshot)
 	_draw_comparison_card(
@@ -292,7 +304,7 @@ func _draw_comparison(canvas: CanvasItem, snapshot: Dictionary, copy: Dictionary
 	_draw_text(canvas, arrow_pos, "▶", 22, Color(0.70, 0.98, 0.88), true)
 	_draw_action_button(canvas, layout.get("primary_button", Rect2()), CHOICE_REPLACE, str(copy.get("replace", "Replace")), Color(0.92, 0.48, 0.88, 0.98))
 	_draw_action_button(canvas, layout.get("secondary_button", Rect2()), CHOICE_ABSORB, str(copy.get("cancel_action", "Cancel")), Color(0.48, 0.72, 0.82, 0.92))
-	_draw_text(canvas, panel.end - Vector2(108.0, 13.0), str(copy.get("back_hint", "ESC: Back")), 11, Color(0.56, 0.68, 0.75), false)
+	_draw_text(canvas, panel.end - Vector2(122.0, 15.0), str(copy.get("back_hint", "ESC: Back")), COMPARE_BACK_HINT_FONT_SIZE, Color(0.56, 0.68, 0.75), false)
 
 
 func _draw_comparison_card(
@@ -305,7 +317,7 @@ func _draw_comparison_card(
 ) -> void:
 	canvas.draw_rect(rect, Color(0.072, 0.10, 0.145, 0.99), true)
 	canvas.draw_rect(rect, border, false, 1.7)
-	_draw_text(canvas, rect.position + Vector2(14.0, 23.0), section_label, 13, border, true)
+	_draw_text(canvas, rect.position + Vector2(14.0, 23.0), section_label, COMPARE_SECTION_FONT_SIZE, border, true)
 	var art_rect := Rect2(rect.position + Vector2((rect.size.x - 136.0) * 0.5, 32.0), Vector2(136.0, 112.0))
 	canvas.draw_rect(art_rect, Color(0.025, 0.045, 0.075, 0.96), true)
 	canvas.draw_circle(art_rect.get_center(), art_rect.size.y * 0.42, Color(border.r, border.g, border.b, 0.13))
@@ -319,9 +331,9 @@ func _draw_comparison_card(
 	var stat_rows: Array = info.get("stat_rows", []) as Array
 	for i in range(mini(4, stat_rows.size())):
 		var row: Dictionary = stat_rows[i] as Dictionary
-		_draw_text(canvas, Vector2(rect.position.x + 14.0, y), LanguageSettings.translate_text(str(row.get("label", ""))), 10, Color(0.64, 0.78, 0.86), false)
-		_draw_right_aligned_text(canvas, Vector2(rect.end.x - 14.0, y), str(row.get("value", "")), 10, Color(0.90, 1.0, 0.96))
-		y += 15.0
+		_draw_text(canvas, Vector2(rect.position.x + 14.0, y), LanguageSettings.translate_text(str(row.get("label", ""))), COMPARE_STAT_FONT_SIZE, Color(0.64, 0.78, 0.86), false)
+		_draw_right_aligned_text(canvas, Vector2(rect.end.x - 14.0, y), str(row.get("value", "")), COMPARE_STAT_FONT_SIZE, Color(0.90, 1.0, 0.96))
+		y += 17.0
 	var entries: Array = info.get("skill_entries", []) as Array
 	if entries.is_empty():
 		return
@@ -357,7 +369,7 @@ func _draw_comparison_skill_entry(
 		canvas,
 		Vector2(text_x, top_y + 16.0),
 		LanguageSettings.translate_text("액티브 스킬" if is_active else "패시브"),
-		11,
+		COMPARE_SKILL_FONT_SIZE,
 		Color(0.48, 0.96, 0.86),
 		true
 	)
@@ -365,20 +377,20 @@ func _draw_comparison_skill_entry(
 		canvas,
 		Vector2(text_x, top_y + 31.0),
 		str(entry.get("title", "")),
-		11,
+		COMPARE_SKILL_FONT_SIZE,
 		Color(0.88, 0.97, 1.0) if is_active else Color(0.86, 0.96, 0.88),
 		true
 	)
 	if description_budget <= 0:
 		return
-	var lines := _wrap_text(str(entry.get("description", "")), 10, rect.size.x - 28.0, description_budget)
+	var lines := _wrap_text(str(entry.get("description", "")), COMPARE_DESCRIPTION_FONT_SIZE, rect.size.x - 28.0, description_budget)
 	var y := top_y + SKILL_ENTRY_BASE_HEIGHT
 	for line_value in lines:
 		_draw_text(
 			canvas,
 			Vector2(rect.position.x + 14.0, y),
 			str(line_value),
-			10,
+			COMPARE_DESCRIPTION_FONT_SIZE,
 			Color(0.76, 0.86, 0.93) if is_active else Color(0.78, 0.90, 0.82),
 			false
 		)
@@ -1020,6 +1032,18 @@ func get_phase_for_tests() -> int:
 
 func get_compare_layout_for_tests(view_size: Vector2) -> Dictionary:
 	return _build_compare_layout(view_size).duplicate(true)
+
+
+static func get_compare_typography_for_tests() -> Dictionary:
+	return {
+		"body_font_bonus": COMPARE_BODY_FONT_BONUS,
+		"subtitle": COMPARE_SUBTITLE_FONT_SIZE,
+		"section": COMPARE_SECTION_FONT_SIZE,
+		"stat": COMPARE_STAT_FONT_SIZE,
+		"skill": COMPARE_SKILL_FONT_SIZE,
+		"description": COMPARE_DESCRIPTION_FONT_SIZE,
+		"back_hint": COMPARE_BACK_HINT_FONT_SIZE,
+	}
 
 
 func get_confirm_layout_for_tests(view_size: Vector2) -> Dictionary:

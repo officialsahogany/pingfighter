@@ -1,5 +1,8 @@
 extends SceneTree
 
+const BattleSceneInputController := preload(
+	"res://scripts/core/battle_scene_input_controller.gd"
+)
 const RuntimePerkIconRenderer := preload(
 	"res://scripts/hud/runtime_perk_icon_renderer.gd"
 )
@@ -62,6 +65,7 @@ class CaptureFlow:
 	extends RefCounted
 	var modal_state: Object
 	var render_context: Dictionary
+	var input_calls := 0
 
 	func _init(state_value: Object, context_value: Dictionary) -> void:
 		modal_state = state_value
@@ -69,6 +73,17 @@ class CaptureFlow:
 
 	func get_phase_name() -> String:
 		return "NODE_MODAL"
+
+	func is_active() -> bool:
+		return true
+
+	func handle_input(event: InputEvent) -> void:
+		input_calls += 1
+		if event is InputEventMouseMotion:
+			modal_state.update_hover_at_position(
+				(event as InputEventMouseMotion).position,
+				Vector2(VIEW_SIZE)
+			)
 
 	func get_node_modal_view_model(view_size: Vector2) -> Dictionary:
 		return modal_state.build_view_model(view_size)
@@ -184,6 +199,10 @@ func _run() -> void:
 	get_root().add_child(_viewport)
 	_canvas = CaptureCanvas.new(_flow)
 	_viewport.add_child(_canvas)
+	var input_controller := BattleSceneInputController.new()
+	var input_registry := CaptureRegistry.new()
+	input_registry.instances["tower_ascent_flow_owner"] = _flow
+	var input_module_getter := Callable(input_registry, "get_instance")
 
 	var statue_before: Image = await _capture("statue_before.png")
 	var statue_model: Dictionary = modal.build_view_model(Vector2(VIEW_SIZE))
@@ -244,7 +263,28 @@ func _run() -> void:
 	modal.reveal_guardian_spring_menu()
 	modal.set_status_text("수호령의 기운을 살펴봅니다")
 	var capsule_rects: Array = modal.get_action_rects(Vector2(VIEW_SIZE))
-	modal.update_hover_at_position((capsule_rects[1] as Rect2).get_center(), Vector2(VIEW_SIZE))
+	modal.update_hover_at_position(Vector2(-20.0, -20.0), Vector2(VIEW_SIZE))
+	var browse_idle: Image = await _capture("feedback13_browse_idle.png")
+	var hover_event := InputEventMouseMotion.new()
+	hover_event.position = (capsule_rects[1] as Rect2).get_center()
+	hover_event.global_position = hover_event.position
+	input_controller.handle_unhandled_input(
+		hover_event,
+		_canvas,
+		input_registry,
+		input_module_getter,
+		{}
+	)
+	if _flow.input_calls != 1 or modal.get_hovered_index() != 1:
+		push_error("production Battle input did not route the Spring browse hover")
+		quit(1)
+		return
+	var browse_hover: Image = await _capture("feedback13_browse_hover_name_only.png")
+	var browse_hover_delta_pixels := _count_changed_pixels(browse_idle, browse_hover, 6)
+	if browse_hover_delta_pixels < 250:
+		push_error("Spring browse hover name delta is too weak: %d pixels" % browse_hover_delta_pixels)
+		quit(1)
+		return
 	var actual_capsule_texture: Texture2D = asset_bundle.get("textures", {}).get("capsule", null) as Texture2D
 	var empty_capsule_image := Image.create_empty(1086, 1448, false, Image.FORMAT_RGBA8)
 	empty_capsule_image.fill(Color.TRANSPARENT)
@@ -411,6 +451,7 @@ func _run() -> void:
 	print("tower_guardian_spring_presentation_visual_qa: GLOW_OUTSIDE_SILHOUETTE_PIXELS=%d STRONG_INSIDE_DELTA_PIXELS=%d" % [outside_glow_delta, strong_inside_delta])
 	print("tower_guardian_spring_presentation_visual_qa: CAPSULE_EXTERIOR_STRONG_RATIO=%.4f MEAN_DELTA=%.2f" % [strong_ratio, mean_delta])
 	print("tower_guardian_spring_presentation_visual_qa: CAPSULE_FLOAT_DELTA_PIXELS=%d" % float_delta_pixels)
+	print("tower_guardian_spring_presentation_visual_qa: FEEDBACK13_BROWSE_HOVER_NAME_ONLY_DELTA_PIXELS=%d INPUT_CALLS=%d" % [browse_hover_delta_pixels, _flow.input_calls])
 	print("tower_guardian_spring_presentation_visual_qa: CHOSIK_SWAP_DELTA_PIXELS=%d ESC_RESTORE_DELTA_PIXELS=%d" % [swap_dialog_delta_pixels, swap_restore_delta_pixels])
 	print("tower_guardian_spring_presentation_visual_qa: DIM_CORNER_PIXELS=%d MIN_ICON_TEXT_GAP_PX=%.2f" % [dim_corner_pixels, minimum_icon_text_gap])
 	var ritual_draw_stats := _canvas.get_draw_sample_stats("palm_absorb_mid.png")
@@ -423,7 +464,7 @@ func _run() -> void:
 		]
 	)
 	print("tower_guardian_spring_presentation_visual_qa: FIRST_VISIT_SAFE_ACTIONS=2 REWARD_IDENTITIES=0")
-	print("tower_guardian_spring_presentation_visual_qa: captures=first_visit_safe_actions.png,palm_ascend_mid.png,palm_reveal.png,palm_confirmation.png,palm_absorb_mid.png,palm_impact.png,prayer_glow_mid.png,prayer_result.png,capsules_t0.png,capsules_t1.png,chosik_swap_dialog.png,chosik_swap_escape_restored.png")
+	print("tower_guardian_spring_presentation_visual_qa: captures=feedback13_browse_idle.png,feedback13_browse_hover_name_only.png,first_visit_safe_actions.png,palm_ascend_mid.png,palm_reveal.png,palm_confirmation.png,palm_absorb_mid.png,palm_impact.png,prayer_glow_mid.png,prayer_result.png,capsules_t0.png,capsules_t1.png,chosik_swap_dialog.png,chosik_swap_escape_restored.png")
 	swap_flow.call("_reset_runtime_state")
 	swap_registry.instances.clear()
 	swap_codex.clear()

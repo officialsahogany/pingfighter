@@ -181,17 +181,16 @@ func build_actions(
 	var active_pet_id := str(active_guardian.get("pet_id", ""))
 	if not active_pet_id.is_empty():
 		var browse_offers := _dictionary_array(_state.get("browse_offers", []))
-		if (
-			not browse_offers.is_empty()
-			and str(browse_offers[0].get("node_id", "")) != node_id
+		if not browse_offers.is_empty() and not _browse_offers_match_context(
+			browse_offers,
+			node_id,
+			map_seed
 		):
 			browse_offers.clear()
 			_state["browse_offers"] = []
 			_state["pending_browse_offer"] = {}
 		if not browse_offers.is_empty():
-			var browse_actions := _build_browse_candidate_actions(browse_offers, balances)
-			browse_actions.append(_build_browse_action(runtime != null))
-			return browse_actions
+			return _build_browse_candidate_actions(browse_offers, balances)
 		return [_build_enhance_action(
 			node_id,
 			map_seed,
@@ -423,7 +422,6 @@ func cancel_browse_compare() -> Dictionary:
 	if offer.is_empty():
 		return {"handled": false, "accepted": false}
 	_state["pending_browse_offer"] = {}
-	_state["browse_offers"] = []
 	return {
 		"handled": true,
 		"accepted": true,
@@ -496,7 +494,6 @@ func commit_browse_purchase(
 			registry
 		)
 	_state["pending_browse_offer"] = {}
-	_state["browse_offers"] = []
 	_capture_committed_runtime_snapshot(owner, registry)
 	_pending_rollback.clear()
 	result["record"] = record.duplicate(true)
@@ -855,7 +852,8 @@ func _build_enhance_action(
 	owner: Object,
 	runtime: Object
 ) -> Dictionary:
-	var cost := TowerAscentTuning.TEMP_PHASE_C_SPRING_ENHANCE_COST
+	var sequence := _operation_count(node_id, OP_ENHANCE)
+	var cost := TowerAscentTuning.guardian_spring_enhance_cost(sequence)
 	var candidates: Array = []
 	if runtime != null and runtime.has_method("build_guardian_enhance_live_candidates"):
 		var candidates_value: Variant = runtime.call("build_guardian_enhance_live_candidates", owner)
@@ -884,7 +882,6 @@ func _build_enhance_action(
 				"shortfall": cost - int(balances.get("muhon", 0)),
 			}
 		)
-	var sequence := _operation_count(node_id, OP_ENHANCE)
 	var active_guardian := _dictionary(_state.get("active_guardian", {}))
 	var pet_id := str(active_guardian.get("pet_id", ""))
 	var display_name := str(active_guardian.get(
@@ -1079,14 +1076,26 @@ func _apply_first_pick(context: Dictionary) -> bool:
 
 
 func _apply_browse(context: Dictionary) -> bool:
+	var node_id := str(context.get("node_id", ""))
+	var map_seed := int(context.get("map_seed", 0))
+	var cached_offers := _dictionary_array(_state.get("browse_offers", []))
+	if _browse_offers_match_context(cached_offers, node_id, map_seed):
+		_state["pending_browse_offer"] = {}
+		_last_effect_result = {
+			"accepted": true,
+			"browse_sequence": int(cached_offers[0].get("browse_sequence", 0)),
+			"offer_count": cached_offers.size(),
+			"cached": true,
+		}
+		return true
 	var next_sequence := maxi(0, int(_state.get("browse_sequence", 0))) + 1
 	var floor_number := 1
 	var run_state: Object = context.get("run_state", null)
 	if run_state != null and run_state.has_method("get_revealed_floor"):
 		floor_number = maxi(1, int(run_state.call("get_revealed_floor")))
 	var offers: Array[Dictionary] = _offer_builder.build_browse_offers(
-		int(context.get("map_seed", 0)),
-		str(context.get("node_id", "")),
+		map_seed,
+		node_id,
 		next_sequence,
 		floor_number,
 		_runtime_owned_pet_ids(context.get("registry", null))
@@ -1094,7 +1103,8 @@ func _apply_browse(context: Dictionary) -> bool:
 	if offers.size() != TowerGuardianSpringOfferBuilder.OFFER_COUNT:
 		return false
 	for offer in offers:
-		offer["node_id"] = str(context.get("node_id", ""))
+		offer["node_id"] = node_id
+		offer["map_seed"] = map_seed
 		offer["browse_sequence"] = next_sequence
 	_state["browse_sequence"] = next_sequence
 	_state["browse_offers"] = offers
@@ -1105,6 +1115,22 @@ func _apply_browse(context: Dictionary) -> bool:
 		"offer_count": offers.size(),
 		"floor": floor_number,
 	}
+	return true
+
+
+func _browse_offers_match_context(
+	offers: Array[Dictionary],
+	node_id: String,
+	map_seed: int
+) -> bool:
+	if offers.size() != TowerGuardianSpringOfferBuilder.OFFER_COUNT:
+		return false
+	for offer in offers:
+		if (
+			str(offer.get("node_id", "")) != node_id
+			or int(offer.get("map_seed", 0)) != map_seed
+		):
+			return false
 	return true
 
 

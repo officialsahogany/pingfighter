@@ -4821,6 +4821,7 @@ func _draw_guardian_spring_presentation(
 	)
 	canvas.draw_rect(view_rect, Color(0.015, 0.055, 0.050, 0.18), true)
 	_draw_guardian_spring_title(canvas, model)
+	_draw_guardian_spring_balances(canvas, model)
 	var phase := str(presentation.get("phase", "statue"))
 	if phase in ["ascend", "reveal", "confirm", "absorb", "impact", "prayer"]:
 		if phase == "impact":
@@ -4884,6 +4885,63 @@ func _draw_guardian_spring_title(
 		title_rect.size.x,
 		maxi(16, int(round(28.0 * scale_value))),
 		Color(0.96, 0.91, 0.73)
+	)
+
+
+func build_guardian_spring_balance_layout(
+	content_scale: float = 1.0,
+	content_offset: Vector2 = Vector2.ZERO
+) -> Dictionary:
+	var safe_scale := maxf(0.001, content_scale)
+	var entries: Array[Dictionary] = []
+	for source in [
+		{"currency": "gold", "rect": Rect2(28.0, 24.0, 140.0, 34.0)},
+		{"currency": "muhon", "rect": Rect2(28.0, 62.0, 140.0, 34.0)},
+	]:
+		var entry_rect := _screen_rect(
+			source.get("rect", Rect2()),
+			safe_scale,
+			content_offset
+		)
+		var icon_size := 18.0 * safe_scale
+		var icon_center := Vector2(
+			entry_rect.position.x + 10.0 * safe_scale + icon_size * 0.5,
+			entry_rect.get_center().y
+		)
+		var text_left := icon_center.x + icon_size * 0.5 + 7.0 * safe_scale
+		entries.append({
+			"currency": str(source.get("currency", "")),
+			"rect": entry_rect,
+			"icon_center": icon_center,
+			"icon_size": icon_size,
+			"text_rect": Rect2(
+				Vector2(text_left, entry_rect.position.y),
+				Vector2(maxf(0.0, entry_rect.end.x - text_left), entry_rect.size.y)
+			),
+		})
+	return {"entries": entries}
+
+
+func _draw_guardian_spring_balances(canvas: CanvasItem, model: Dictionary) -> void:
+	var content_scale := maxf(0.001, float(model.get("content_scale", 1.0)))
+	var layout := build_guardian_spring_balance_layout(
+		content_scale,
+		model.get("content_offset", Vector2.ZERO)
+	)
+	var entries: Array = layout.get("entries", [])
+	if entries.size() != 2:
+		return
+	_draw_balance_entry(
+		canvas,
+		entries[0] as Dictionary,
+		str(model.get("gold_text", "")),
+		content_scale
+	)
+	_draw_balance_entry(
+		canvas,
+		entries[1] as Dictionary,
+		str(model.get("muhon_text", "")),
+		content_scale
 	)
 
 
@@ -5273,34 +5331,27 @@ func _draw_guardian_spring_capsule_tooltip(
 	model: Dictionary,
 	render_context: Dictionary
 ) -> void:
-	var payload_value: Variant = action.get("payload", {})
-	var payload: Dictionary = payload_value as Dictionary if payload_value is Dictionary else {}
-	var choice_value: Variant = payload.get("choice", {})
-	var choice: Dictionary = choice_value as Dictionary if choice_value is Dictionary else {}
-	if str(payload.get("operation", "")) not in ["first_pick", "browse_candidate"]:
+	var tooltip := build_guardian_spring_capsule_tooltip_model(action, model)
+	if tooltip.is_empty():
 		return
+	var tooltip_rect: Rect2 = tooltip.get("rect", Rect2())
 	var scale_value := maxf(0.001, float(model.get("content_scale", 1.0)))
-	var offset: Vector2 = model.get("content_offset", Vector2.ZERO)
-	var tooltip_rect := Rect2(
-		offset + Vector2(74.0, 472.0) * scale_value,
-		Vector2(612.0, 128.0) * scale_value
-	)
 	canvas.draw_rect(tooltip_rect, Color(0.015, 0.065, 0.058, 0.94), true)
 	canvas.draw_rect(tooltip_rect, Color(0.82, 0.73, 0.44, 0.88), false, 2.0 * scale_value)
 	var font := ThemeDB.fallback_font
 	canvas.draw_string(
 		font,
 		tooltip_rect.position + Vector2(16.0, 26.0) * scale_value,
-		str(choice.get("name", action.get("label", ""))),
+		str(tooltip.get("name", "")),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		tooltip_rect.size.x - 32.0 * scale_value,
 		maxi(12, int(round(17.0 * scale_value))),
 		Color(0.98, 0.92, 0.72)
 	)
-	var description := str(choice.get("description", "")).strip_edges()
-	var description_lines := description.split("\n", false)
-	var max_description_lines := 1 if bool(choice.get("guardian_blind_preview", false)) else 3
-	for line_index in range(mini(max_description_lines, description_lines.size())):
+	if bool(tooltip.get("name_only", false)):
+		return
+	var description_lines: Array = tooltip.get("detail_lines", [])
+	for line_index in range(description_lines.size()):
 		canvas.draw_string(
 			font,
 			tooltip_rect.position + Vector2(16.0, 52.0 + float(line_index) * 20.0) * scale_value,
@@ -5310,11 +5361,10 @@ func _draw_guardian_spring_capsule_tooltip(
 			maxi(11, int(round(13.0 * scale_value))),
 			Color(0.84, 0.91, 0.83)
 		)
-	var cost_text := str(action.get("cost_text", ""))
 	canvas.draw_string(
 		font,
 		tooltip_rect.position + Vector2(16.0, tooltip_rect.size.y - 13.0 * scale_value),
-		cost_text,
+		str(tooltip.get("cost_text", "")),
 		HORIZONTAL_ALIGNMENT_RIGHT,
 		tooltip_rect.size.x - 32.0 * scale_value,
 		maxi(11, int(round(13.0 * scale_value))),
@@ -5325,6 +5375,39 @@ func _draw_guardian_spring_capsule_tooltip(
 		# Consume the canonical semantic row builder even though the capsule owns
 		# the visual chrome. First-pick blind/full-preview policy remains action data.
 		card_renderer.call("build_tower_node_hover_detail_layout", action, tooltip_rect)
+
+
+func build_guardian_spring_capsule_tooltip_model(
+	action: Dictionary,
+	model: Dictionary
+) -> Dictionary:
+	var payload_value: Variant = action.get("payload", {})
+	var payload: Dictionary = payload_value as Dictionary if payload_value is Dictionary else {}
+	var choice_value: Variant = payload.get("choice", {})
+	var choice: Dictionary = choice_value as Dictionary if choice_value is Dictionary else {}
+	var operation := str(payload.get("operation", ""))
+	if operation not in ["first_pick", "browse_candidate"]:
+		return {}
+	var scale_value := maxf(0.001, float(model.get("content_scale", 1.0)))
+	var offset: Vector2 = model.get("content_offset", Vector2.ZERO)
+	var name_only := operation == "browse_candidate"
+	var tooltip_rect := Rect2(
+		offset + Vector2(74.0, 472.0) * scale_value,
+		Vector2(612.0, 52.0 if name_only else 128.0) * scale_value
+	)
+	var description := str(choice.get("description", "")).strip_edges()
+	var description_lines: Array = Array(description.split("\n", false))
+	var max_description_lines := 1 if bool(choice.get("guardian_blind_preview", false)) else 3
+	return {
+		"rect": tooltip_rect,
+		"name": str(choice.get("name", action.get("label", ""))),
+		"name_only": name_only,
+		"detail_lines": (
+			[] if name_only
+			else description_lines.slice(0, mini(max_description_lines, description_lines.size()))
+		),
+		"cost_text": "" if name_only else str(action.get("cost_text", "")),
+	}
 
 
 func _draw_guardian_spring_capsule_status(

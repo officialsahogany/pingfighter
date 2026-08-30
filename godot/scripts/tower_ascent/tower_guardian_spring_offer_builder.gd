@@ -12,7 +12,7 @@ const TowerAscentTuning := preload(
 )
 
 const FIRST_PICK_SEED_NAMESPACE := "tower_spring_first_pick_v1"
-const BROWSE_SEED_NAMESPACE := "tower_spring_browse_v1"
+const BROWSE_SEED_NAMESPACE := "tower_spring_browse_v2"
 const OFFER_COUNT := 3
 const EXCLUDED_ELITE_REWARD_TYPES := [
 	LingpetEnhancementBuffStore.REWARD_TYPE_DURATION,
@@ -38,21 +38,19 @@ func build_first_pick_candidates(
 func build_browse_offers(
 	map_seed: int,
 	node_id: String,
-	sequence: int,
+	_sequence: int,
 	current_floor: int,
 	excluded_pet_ids: Array = []
 ) -> Array[Dictionary]:
-	var normalized_sequence := maxi(0, sequence)
 	var roll_count := clampi(
 		current_floor,
 		TowerAscentTuning.TEMP_SPRING_BROWSE_ROLL_MIN,
 		TowerAscentTuning.TEMP_SPRING_BROWSE_ROLL_MAX
 	)
-	var seed_text := "%s:%d:%s:%d" % [
+	var seed_text := "%s:%d:%s" % [
 		BROWSE_SEED_NAMESPACE,
 		map_seed,
 		node_id,
-		normalized_sequence,
 	]
 	var offers: Array[Dictionary] = []
 	var pet_ids := _pick_unique_pet_ids(seed_text, excluded_pet_ids)

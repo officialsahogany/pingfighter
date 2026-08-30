@@ -44,9 +44,10 @@ try {
     })
     if (
         $exitCode -ne 0 `
-        -or $seriousErrors.Count -gt 0 `
-        -or -not $outputText.Contains("tower_guardian_spring_stage3_fix_visual_qa: confirm=1 cancel=1 first_pick_dismiss=1") `
-        -or -not $outputText.Contains("tower_guardian_spring_stage3_fix_visual_qa: ok")
+		-or $seriousErrors.Count -gt 0 `
+		-or -not $outputText.Contains("tower_guardian_spring_stage3_fix_visual_qa: confirm=1 cancel=1 first_pick_dismiss=1") `
+		-or -not $outputText.Contains("tower_guardian_spring_stage3_fix_visual_qa: S5_VIEW=760x750 PANEL_WIDTH=732 CARD_WIDTH=328 BODY_FONT_BONUS=2") `
+		-or -not $outputText.Contains("tower_guardian_spring_stage3_fix_visual_qa: ok")
     ) {
         Write-Host "Guardian spring S3-fix visual QA log preserved for triage: $logPath"
         if ($exitCode -ne 0) { throw "$qaPath failed with exit code $exitCode" }

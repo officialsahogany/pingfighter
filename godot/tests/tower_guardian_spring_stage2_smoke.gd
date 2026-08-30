@@ -167,7 +167,13 @@ func _verify_menu_prayer_ramp_lock_and_enhance() -> void:
 	_expect(_find_action_with_prefix(actions, "guardian_spring:prayer:").is_empty(), "prayer must disappear permanently after guardian acquisition")
 	for index in range(2):
 		var enhance := _find_action_with_prefix(actions, "guardian_spring:enhance:")
-		_expect(bool(enhance.get("enabled", false)), "one-Muhon enhancement must stay repeatable")
+		var expected_cost := index + 1
+		_expect(bool(enhance.get("enabled", false)), "node-scoped arithmetic enhancement must stay repeatable while affordable")
+		_expect(
+			int(enhance.get("payload", {}).get("cost", -1)) == expected_cost
+			and str(enhance.get("cost_text", "")).contains(str(expected_cost)),
+			"repeat enhancement display and prepare cost must advance 1, 2"
+		)
 		var result := spring.execute_action(
 			str(enhance.get("id", "")),
 			"spring-s2:enhance:%d" % index,
@@ -182,7 +188,7 @@ func _verify_menu_prayer_ramp_lock_and_enhance() -> void:
 		_expect(bool(result.get("applied", false)), "repeat enhancement must commit")
 		actions = spring.build_actions("spring-02", 1202, run_state, owner, registry)
 	_expect(lingpet_runtime.enhance_calls == 2, "repeat enhancement must execute two isolated random rolls")
-	_expect(int(run_state.export_economy().get("muhon", -1)) == 2, "two encounters must debit one Muhon each")
+	_expect(int(run_state.export_economy().get("muhon", -1)) == 1, "two same-node enhancements must debit 1 then 2 Muhon")
 
 
 func _verify_effective_stat_projection_and_caps() -> void:

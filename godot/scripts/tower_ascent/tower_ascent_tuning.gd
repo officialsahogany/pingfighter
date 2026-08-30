@@ -242,6 +242,10 @@ const TEMP_SPRING_BROWSE_BASE_PRICE_GOLD := 80
 const TEMP_SPRING_BROWSE_PRICE_PER_ROLL_GOLD := 40
 const TEMP_PHASE_C_REST_RESTORE_PER_NODE := 1
 
+
+static func guardian_spring_enhance_cost(success_count_at_node: int) -> int:
+	return TEMP_PHASE_C_SPRING_ENHANCE_COST + maxi(0, success_count_at_node)
+
 # TEMP: Remaining shell boss slots reuse existing Godot bosses until their
 # content tracks replace the stand-ins. Ported variants route from the boss
 # registry itself and must not retain duplicate entries here.

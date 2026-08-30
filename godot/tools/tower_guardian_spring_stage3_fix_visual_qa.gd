@@ -20,7 +20,7 @@ const ProjectResourceLoader := preload(
 	"res://scripts/resources/project_resource_loader.gd"
 )
 
-const VIEW_SIZE := Vector2i(1280, 900)
+const VIEW_SIZE := Vector2i(760, 750)
 const OUTPUT_DIR := "res://.godot/codex_captures/guardian_spring_stage3_fix"
 
 
@@ -180,6 +180,8 @@ func _run() -> void:
 	var runtime := RuntimeFixture.new()
 	var tower_flow := TowerFlowFixture.new()
 	var overflow_host := LingpetOverflowChoiceOverlayHost.new()
+	var feedback13_compare_layout := overflow_host.get_compare_layout_for_tests(Vector2(VIEW_SIZE))
+	var feedback13_typography := LingpetOverflowChoiceOverlayHost.get_compare_typography_for_tests()
 	var acquire_host := LingpetAcquireCutinOverlayHost.new()
 	var registry := Registry.new()
 	var modal_gate := BattleSceneModalGateController.new()
@@ -265,6 +267,14 @@ func _run() -> void:
 	print("[GuardianSpringS3FixVisualQA] cancel=%s" % cancel_path)
 	print("[GuardianSpringS3FixVisualQA] first_pick=%s" % first_pick_path)
 	print("tower_guardian_spring_stage3_fix_visual_qa: confirm=1 cancel=1 first_pick_dismiss=1")
+	print(
+		"tower_guardian_spring_stage3_fix_visual_qa: S5_VIEW=760x750 PANEL_WIDTH=%d CARD_WIDTH=%d BODY_FONT_BONUS=%d"
+		% [
+			int(round((feedback13_compare_layout.get("panel", Rect2()) as Rect2).size.x)),
+			int(round((feedback13_compare_layout.get("current_card", Rect2()) as Rect2).size.x)),
+			int(feedback13_typography.get("body_font_bonus", 0)),
+		]
+	)
 	print("tower_guardian_spring_stage3_fix_visual_qa: ok")
 	canvas.runtime = null
 	canvas.overflow_host = null

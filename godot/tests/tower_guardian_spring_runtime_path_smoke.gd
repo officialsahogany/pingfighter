@@ -23,8 +23,14 @@ const LingpetOverflowChoiceOverlayHost := preload(
 const TowerAscentGuardianSpringNode := preload(
 	"res://scripts/tower_ascent/tower_ascent_guardian_spring_node.gd"
 )
+const TowerAscentFlowRenderer := preload(
+	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+)
 const TowerAscentNodeActionTransaction := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_action_transaction.gd"
+)
+const TowerAscentNodeModalState := preload(
+	"res://scripts/tower_ascent/tower_ascent_node_modal_state.gd"
 )
 const TowerAscentRunState := preload(
 	"res://scripts/tower_ascent/tower_ascent_run_state.gd"
@@ -86,6 +92,8 @@ class TowerFlowBridge:
 	var registry: Object = null
 	var input_calls := 0
 	var discovery_calls: Array[String] = []
+	var modal_state: Object = null
+	var last_released_action: Dictionary = {}
 
 	func is_active() -> bool:
 		return true
@@ -93,8 +101,20 @@ class TowerFlowBridge:
 	func get_phase_name() -> String:
 		return "NODE_MODAL"
 
-	func handle_input(_event: InputEvent) -> void:
+	func handle_input(event: InputEvent) -> void:
 		input_calls += 1
+		if modal_state == null:
+			return
+		if event is InputEventMouseMotion:
+			modal_state.update_hover_at_position((event as InputEventMouseMotion).position)
+		elif event is InputEventMouseButton:
+			var mouse_event := event as InputEventMouseButton
+			if mouse_event.button_index != MOUSE_BUTTON_LEFT:
+				return
+			if mouse_event.pressed:
+				modal_state.begin_pointer_press(mouse_event.position)
+			else:
+				last_released_action = modal_state.release_pointer_at_position(mouse_event.position)
 
 	func has_pending_guardian_spring_browse_compare(pet_id: String = "") -> bool:
 		return spring != null and bool(spring.has_pending_browse_compare(pet_id))
@@ -148,6 +168,7 @@ func _finish_after_resource_release() -> void:
 		print("tower_guardian_spring_runtime_path_smoke: FIRST_PICK_LEVEL_ONE_OK")
 		print("tower_guardian_spring_runtime_path_smoke: FIRST_PICK_RNG_ISOLATION_OK")
 		print("tower_guardian_spring_runtime_path_smoke: BROWSE_LOADOUT_CONTROL_OK")
+		print("tower_guardian_spring_runtime_path_smoke: BROWSE_HOVER_NAME_ONLY_CLICK_DETAIL_OK")
 		print("tower_guardian_spring_runtime_path_smoke: ok")
 		quit(0)
 		return
@@ -177,6 +198,7 @@ func _verify_first_pick_cutin_input_route() -> void:
 		"battle_scene_overlay_input_controller": overlay_input,
 		"lingpet_egg_runtime": runtime,
 	}
+	var module_getter := Callable(modules, "get_module")
 	flow.spring = spring
 	flow.run_state = run_state
 	flow.transaction = transaction
@@ -231,7 +253,6 @@ func _verify_first_pick_cutin_input_route() -> void:
 		"first-pick cut-in must display the selected guardian"
 	)
 	runtime.advance_acquire_cutin(10.0, registry)
-	var module_getter := Callable(modules, "get_module")
 	_dispatch_key(input_controller, KEY_ENTER, owner, registry, module_getter)
 	_expect(runtime.is_acquire_cutin_dismissing(), "Tower-active input must dismiss first-pick cut-in")
 	_expect(flow.input_calls == 0, "Tower flow must not swallow first-pick cut-in input")
@@ -268,6 +289,7 @@ func _verify_actual_runtime_and_input_route() -> void:
 		"battle_scene_overlay_input_controller": overlay_input,
 		"lingpet_egg_runtime": runtime,
 	}
+	var runtime_module_getter := Callable(modules, "get_module")
 	flow.spring = spring
 	flow.run_state = run_state
 	flow.transaction = transaction
@@ -302,11 +324,35 @@ func _verify_actual_runtime_and_input_route() -> void:
 	)
 	_expect(bool(browse_result.get("applied", false)), "browse must build real elite offers")
 	actions = spring.build_actions("spring-runtime", 88051, run_state, owner, registry)
-	_expect(actions.size() == 4, "elite screen must keep three offers plus an explicit reroll card")
-	_expect(not _find_operation(actions, "browse").is_empty(), "elite screen reroll card must be executable")
+	_expect(actions.size() == 3, "elite screen must keep exactly the three guardian offers")
+	_expect(_find_operation(actions, "browse").is_empty(), "elite screen must not retain its own browse action")
 	var candidate := _find_operation(actions, "browse_candidate")
 	var offer: Dictionary = candidate.get("payload", {}).get("offer", {}) as Dictionary
 	_expect(not offer.is_empty(), "real-path seal requires an elite offer")
+	var browse_modal := TowerAscentNodeModalState.new()
+	browse_modal.open("spring-runtime", "guardian_spring", {"gold": 4000}, actions)
+	browse_modal.configure_guardian_spring_presentation(true)
+	browse_modal.reveal_guardian_spring_menu()
+	flow.modal_state = browse_modal
+	var candidate_index := actions.find(candidate)
+	var candidate_rect: Rect2 = browse_modal.get_action_rects()[candidate_index]
+	_dispatch_pointer_motion(input_controller, candidate_rect.get_center(), owner, registry, runtime_module_getter)
+	_expect(browse_modal.get_hovered_index() == candidate_index, "production battle input routes browse hover into the Spring modal")
+	var browse_model := browse_modal.build_view_model()
+	var hover_tooltip := TowerAscentFlowRenderer.new().build_guardian_spring_capsule_tooltip_model(
+		candidate,
+		browse_model
+	)
+	_expect(bool(hover_tooltip.get("name_only", false)), "production browse hover resolves a name-only tooltip")
+	_expect((hover_tooltip.get("detail_lines", []) as Array).is_empty(), "production browse hover contains no guardian detail")
+	_dispatch_pointer_button(input_controller, candidate_rect.get_center(), true, owner, registry, runtime_module_getter)
+	_dispatch_pointer_button(input_controller, candidate_rect.get_center(), false, owner, registry, runtime_module_getter)
+	_expect(
+		str(flow.last_released_action.get("payload", {}).get("operation", "")) == "browse_candidate",
+		"production battle press and release resolves the clicked guardian candidate"
+	)
+	flow.modal_state = null
+	flow.input_calls = 0
 	var compare_result := spring.execute_action(
 		str(candidate.get("id", "")),
 		"spring-runtime:compare:1",
@@ -320,6 +366,10 @@ func _verify_actual_runtime_and_input_route() -> void:
 	)
 	_expect(str(compare_result.get("reason", "")) == "compare_opened", "candidate must open actual overflow compare")
 	_expect(runtime.is_overflow_choice_active(), "actual runtime overflow state must be active")
+	_expect(
+		not (runtime.get_overflow_choice_snapshot().get("replacement_guardian", {}) as Dictionary).is_empty(),
+		"click-only overflow comparison exposes the incoming guardian details"
+	)
 	_expect(flow.discovery_calls.is_empty(), "viewing a comparison must not record first_seen")
 
 	var rollback_before := runtime.build_tower_spring_replace_rollback_snapshot()
@@ -380,21 +430,9 @@ func _verify_actual_runtime_and_input_route() -> void:
 	_expect(not runtime.is_acquire_cutin_active(), "dismiss animation must finish")
 
 	actions = spring.build_actions("spring-runtime", 88051, run_state, owner, registry)
-	browse_action = _find_operation(actions, "browse")
-	browse_result = spring.execute_action(
-		str(browse_action.get("id", "")),
-		"spring-runtime:browse:2",
-		"spring-runtime",
-		88051,
-		run_state,
-		flow.resolution_ids,
-		transaction,
-		owner,
-		registry
-	)
-	_expect(bool(browse_result.get("applied", false)), "second browse must open cancel fixture")
-	actions = spring.build_actions("spring-runtime", 88051, run_state, owner, registry)
-	candidate = _find_operation(actions, "browse_candidate")
+	_expect(_find_operation(actions, "browse").is_empty(), "post-purchase reentry must reuse the cached node offers without a reroll action")
+	candidate = _find_browse_candidate_excluding(actions, new_pet_id)
+	_expect(not candidate.is_empty(), "cached offers retain another guardian for the cancel fixture")
 	compare_result = spring.execute_action(
 		str(candidate.get("id", "")),
 		"spring-runtime:compare:2",
@@ -410,6 +448,12 @@ func _verify_actual_runtime_and_input_route() -> void:
 	_dispatch_key(input_controller, KEY_ESCAPE, owner, registry, module_getter)
 	_expect(not spring.has_pending_browse_compare(), "Tower-active ESC must clear Spring pending compare")
 	_expect(not runtime.is_overflow_choice_active(), "Tower-active ESC must clear runtime overflow gate")
+	actions = spring.build_actions("spring-runtime", 88051, run_state, owner, registry)
+	_expect(
+		_count_operation(actions, "browse_candidate") == 3
+		and _find_operation(actions, "browse").is_empty(),
+		"cancelled comparison keeps the same three cached node offers"
+	)
 	_expect(
 		not modal_gate.is_lingpet_overflow_choice_active(module_getter),
 		"next battle gate evaluation must not see a stale comparison"
@@ -570,6 +614,34 @@ func _find_operation(actions: Array, operation: String) -> Dictionary:
 	return {}
 
 
+func _find_browse_candidate_excluding(actions: Array, excluded_pet_id: String) -> Dictionary:
+	for action_value in actions:
+		if not (action_value is Dictionary):
+			continue
+		var action := action_value as Dictionary
+		var payload_value: Variant = action.get("payload", {})
+		if not (payload_value is Dictionary):
+			continue
+		var payload := payload_value as Dictionary
+		if (
+			str(payload.get("operation", "")) == "browse_candidate"
+			and str(payload.get("pet_id", "")) != excluded_pet_id
+		):
+			return action
+	return {}
+
+
+func _count_operation(actions: Array, operation: String) -> int:
+	var count := 0
+	for action_value in actions:
+		if not (action_value is Dictionary):
+			continue
+		var payload_value: Variant = (action_value as Dictionary).get("payload", {})
+		if payload_value is Dictionary and str((payload_value as Dictionary).get("operation", "")) == operation:
+			count += 1
+	return count
+
+
 func _dispatch_key(
 	controller: Object,
 	keycode: int,
@@ -581,6 +653,35 @@ func _dispatch_key(
 	event.keycode = keycode
 	event.physical_keycode = keycode
 	event.pressed = true
+	controller.handle_unhandled_input(event, owner, registry, module_getter, {})
+
+
+func _dispatch_pointer_motion(
+	controller: Object,
+	position: Vector2,
+	owner: Object,
+	registry: Object,
+	module_getter: Callable
+) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = position
+	event.global_position = position
+	controller.handle_unhandled_input(event, owner, registry, module_getter, {})
+
+
+func _dispatch_pointer_button(
+	controller: Object,
+	position: Vector2,
+	pressed: bool,
+	owner: Object,
+	registry: Object,
+	module_getter: Callable
+) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = position
+	event.global_position = position
+	event.pressed = pressed
 	controller.handle_unhandled_input(event, owner, registry, module_getter, {})
 
 
