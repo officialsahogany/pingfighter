@@ -55,7 +55,6 @@ func begin_vertical_slice(
 		_reset_runtime_state()
 		push_warning("[TowerAscent] begin rejected: audition_clear_resolution_failed")
 		return false
-	_start_tower_node_bgm(_active_registry)
 	if not _enter_route_aim():
 		_reset_runtime_state()
 		push_warning("[TowerAscent] begin rejected: route_aim_failed")

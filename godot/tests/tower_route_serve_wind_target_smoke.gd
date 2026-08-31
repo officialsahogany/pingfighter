@@ -315,7 +315,10 @@ func _verify_route_targets_draw_icons_without_name_strings() -> void:
 
 func _verify_arrival_flash_state_and_filled_renderer() -> void:
 	var failures_before := _failures.size()
+	var gameplay_rng_state := {"seed": 55177, "state": 99173}
+	var gameplay_rng_before: Dictionary = gameplay_rng_state.duplicate(true)
 	var state := TowerAscentRouteArrivalFlashState.new()
+	state.begin_route(gameplay_rng_state)
 	var begin_result: Dictionary = state.begin(
 		"arrival-target",
 		Vector2(380.0, 150.0),
@@ -326,12 +329,62 @@ func _verify_arrival_flash_state_and_filled_renderer() -> void:
 		not bool(state.begin("duplicate-target").get("accepted", false)),
 		"arrival flash must cap itself at one active target"
 	)
+	var begin_snapshot: Dictionary = state.get_debug_snapshot()
+	var begin_particles: Array = state.get_visual_model().get("particles", [])
+	var first_particle_position: Vector2 = (
+		(begin_particles.front() as Dictionary).get("position", Vector2.ZERO)
+	)
+	_expect(
+		int(begin_snapshot.get("particle_count", -1))
+		== TowerAscentRouteArrivalFlashState.PARTICLES_PER_EFFECT
+		and int(begin_snapshot.get("particle_count", -1))
+		<= TowerAscentRouteArrivalFlashState.MAX_PARTICLES,
+		"arrival flash must fill but never exceed its fixed particle budget"
+	)
+	var unique_particle_ids := {}
+	for particle_id_variant in begin_snapshot.get("particle_ids", []):
+		var particle_id := str(particle_id_variant)
+		_expect(
+			not particle_id.is_empty() and not unique_particle_ids.has(particle_id),
+			"arrival particles must keep unique stable IDs"
+		)
+		unique_particle_ids[particle_id] = true
+	var varied_state := TowerAscentRouteArrivalFlashState.new()
+	varied_state.begin_route({"seed": 55177, "state": 99174})
+	varied_state.begin("arrival-target", Vector2(380.0, 150.0), 34.0)
+	_expect(
+		state.get_visual_model().get("particles", [])
+		!= varied_state.get_visual_model().get("particles", []),
+		"independent presentation seeds must vary target sparkle trajectories"
+	)
+	_expect(
+		gameplay_rng_state == gameplay_rng_before,
+		"arrival presentation RNG must leave the gameplay RNG snapshot untouched"
+	)
 	state.advance(0.12)
 	var visual_model: Dictionary = state.get_visual_model()
+	var advanced_particles: Array = visual_model.get("particles", [])
+	_expect(
+		float(visual_model.get("attack", 0.0)) > 0.16
+		and float(visual_model.get("radius_scale", 0.0)) > 1.02
+		and ((advanced_particles.front() as Dictionary).get(
+			"position",
+			Vector2.ZERO
+		) as Vector2).distance_to(first_particle_position) > 0.01,
+		"arrival flash must advance Tween attack/scale and every particle"
+	)
 	var draw_flow := ArrivalFlashDrawFlow.new()
 	draw_flow.visual_model = visual_model
 	var canvas := ArrivalFlashDrawCanvas.new()
-	var effect_count := TowerAscentFlowRenderer.new().debug_draw_route_arrival_flash(
+	var renderer := TowerAscentFlowRenderer.new()
+	var prewarm_debug: Dictionary = renderer.get_route_collision_fx_prewarm_debug_snapshot()
+	_expect(
+		bool(prewarm_debug.get("prewarmed", false))
+		and bool(prewarm_debug.get("halo_shader_ready", false))
+		and bool(prewarm_debug.get("piece_shader_ready", false)),
+		"arrival texture and shader materials must prewarm before draw"
+	)
+	var effect_count := renderer.debug_draw_route_arrival_flash(
 		canvas,
 		draw_flow
 	)
@@ -343,6 +396,11 @@ func _verify_arrival_flash_state_and_filled_renderer() -> void:
 	_expect(
 		canvas.polygon_calls == 8 and canvas.transform_calls == 16,
 		"arrival flash must draw every filled ray without stride LOD"
+	)
+	_expect(
+		str(renderer.get_route_collision_fx_debug_snapshot().get("path", ""))
+		== "fallback",
+		"headless fake-canvas fallback must still invoke the production collision FX owner"
 	)
 	var snapshot: Dictionary = state.get_debug_snapshot()
 	var remaining := (
@@ -358,11 +416,15 @@ func _verify_arrival_flash_state_and_filled_renderer() -> void:
 		"arrival flash must emit one completion edge after about one second"
 	)
 	_expect(
+		int(state.get_debug_snapshot().get("particle_count", -1)) == 0,
+		"arrival particles must self-clean at the one-second completion boundary"
+	)
+	_expect(
 		not state.advance(1.0),
 		"arrival flash completion edge must not repeat after teardown"
 	)
 	if _failures.size() == failures_before:
-		print("M4_ROUTE_TARGET_FILLED_FLASH_STATE_OK duration=1.0 cap=1 rays=8")
+		print("M4_ROUTE_TARGET_FILLED_FLASH_STATE_OK duration=1.0 cap=1 particles=16 rays=8 tween=1")
 
 
 func _verify_production_arrival_flash_locks_and_commits_once() -> void:
@@ -517,7 +579,10 @@ func _verify_production_arrival_flash_locks_and_commits_once() -> void:
 	_expect(flow.is_route_arrival_flash_active(), "cleanup fixture must reach flash")
 	flow.call("_finish_vertical_slice")
 	_expect(
-		not flow.is_route_arrival_flash_active() and flow.can_open_map_overlay(),
+		not flow.is_route_arrival_flash_active()
+		and int(flow.get_route_arrival_flash_debug_snapshot().get("particle_count", -1)) == 0
+		and int(flow.get_route_pickup_feedback_debug_snapshot().get("event_count", -1)) == 0
+		and flow.can_open_map_overlay(),
 		"mid-flash flow finish must clear the lock and restore map availability"
 	)
 	if _failures.size() == failures_before:

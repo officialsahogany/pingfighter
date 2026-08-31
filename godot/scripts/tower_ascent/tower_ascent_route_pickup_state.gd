@@ -151,13 +151,18 @@ func _append_pickup(
 	var position := _find_position(targets, rng)
 	if position == Vector2.INF:
 		return false
+	var amount := (
+		TowerAscentTuning.ROUTE_PICKUP_GOLD_AMOUNT
+		if kind == KIND_GOLD
+		else 1
+	)
 	var pickup := {
 		"id": "route_pickup_%s_%02d" % [kind, index],
 		"kind": kind,
 		"position": position,
 		"draw_radius": TowerAscentTuning.TEMP_ROUTE_PICKUP_DRAW_RADIUS,
 		"hit_radius": TowerAscentTuning.TEMP_ROUTE_PICKUP_HIT_RADIUS,
-		"amount": 1,
+		"amount": amount,
 		"consumed": false,
 	}
 	if not item_name.is_empty():

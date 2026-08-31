@@ -32,6 +32,9 @@ const TowerAscentRouteWindPolicy := preload(
 const TowerAscentRoutePickupState := preload(
 	"res://scripts/tower_ascent/tower_ascent_route_pickup_state.gd"
 )
+const TowerAscentRoutePickupFeedbackState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_pickup_feedback_state.gd"
+)
 const TowerAscentRouteServeRuntime := preload(
 	"res://scripts/tower_ascent/tower_ascent_route_serve_runtime.gd"
 )
@@ -350,6 +353,18 @@ func _run() -> void:
 	canvas.flow = flow
 	canvas.battle_owner = owner
 	canvas.renderer = TowerAscentFlowRenderer.new()
+	var fx_prewarm: Dictionary = canvas.renderer.get_route_collision_fx_prewarm_debug_snapshot()
+	if (
+		not bool(fx_prewarm.get("prewarmed", false))
+		or not bool(fx_prewarm.get("glow_texture_ready", false))
+		or not bool(fx_prewarm.get("burst_texture_ready", false))
+		or not bool(fx_prewarm.get("sparkle_texture_ready", false))
+		or not bool(fx_prewarm.get("halo_shader_ready", false))
+		or not bool(fx_prewarm.get("piece_shader_ready", false))
+	):
+		_fail("route collision texture/shader pipeline did not prewarm before capture")
+		owner.free()
+		return
 	var scale_factor := minf(
 		float(VIEWPORT_SIZE.x) / PLAYFIELD_SIZE.x,
 		float(VIEWPORT_SIZE.y) / PLAYFIELD_SIZE.y
@@ -661,6 +676,17 @@ func _run() -> void:
 		)))
 		owner.free()
 		return
+	var gold_fx_debug: Dictionary = canvas.renderer.get_route_collision_fx_debug_snapshot()
+	if (
+		str(gold_fx_debug.get("path", "")) != "textured"
+		or int(gold_fx_debug.get("textured_draw_count", 0)) < 15
+		or int(gold_fx_debug.get("sparkle_count", 0))
+			< TowerAscentRoutePickupFeedbackState.SPARKLES_PER_EVENT
+		or not bool(gold_fx_debug.get("material_restored", false))
+	):
+		_fail("gold collision did not traverse the textured shader/particle pipeline")
+		owner.free()
+		return
 	if not _drive_ball_through_pickup(flow, owner, round_state, muhon_pickup):
 		_fail("production route ball did not collect the selected Muhon pickup")
 		owner.free()
@@ -679,9 +705,21 @@ func _run() -> void:
 		)))
 		owner.free()
 		return
+	var muhon_fx_debug: Dictionary = canvas.renderer.get_route_collision_fx_debug_snapshot()
+	if (
+		str(muhon_fx_debug.get("path", "")) != "textured"
+		or int(muhon_fx_debug.get("particle_count", 0))
+			> TowerAscentRoutePickupFeedbackState.MAX_PARTICLES
+		or int(muhon_fx_debug.get("sparkle_count", 0))
+			< TowerAscentRoutePickupFeedbackState.SPARKLES_PER_EVENT
+		or not bool(muhon_fx_debug.get("material_restored", false))
+	):
+		_fail("Muhon collision did not keep the textured particle budget/material seal")
+		owner.free()
+		return
 	var economy_after: Dictionary = flow.get_run_state_snapshot()
 	if (
-		int(economy_after.get("gold", -1)) != int(economy_before.get("gold", -1)) + 1
+		int(economy_after.get("gold", -1)) != int(economy_before.get("gold", -1)) + 100
 		or int(economy_after.get("muhon", -1)) != int(economy_before.get("muhon", -1)) + 1
 	):
 		_fail("route currency pickup did not update the production Tower economy immediately")
@@ -844,6 +882,16 @@ func _run() -> void:
 		)))
 		owner.free()
 		return
+	var target_fx_debug: Dictionary = canvas.renderer.get_route_collision_fx_debug_snapshot()
+	if (
+		str(target_fx_debug.get("path", "")) != "textured"
+		or int(target_fx_debug.get("particle_count", 0)) != 16
+		or int(target_fx_debug.get("textured_draw_count", 0)) < 24
+		or not bool(target_fx_debug.get("material_restored", false))
+	):
+		_fail("target collision did not traverse the capped textured flash pipeline")
+		owner.free()
+		return
 	if route_runtime.get_serve_attempt_count() != attempts_before_flash:
 		_fail("target arrival flash allowed a duplicate route serve")
 		owner.free()
@@ -854,6 +902,10 @@ func _run() -> void:
 		flow.update_selective(1.0 / 60.0)
 	if flow.get_phase_name() != "MAP_TRANSITION":
 		_fail("target arrival flash did not complete into map transition")
+		owner.free()
+		return
+	if int(flow.get_route_arrival_flash_debug_snapshot().get("particle_count", -1)) != 0:
+		_fail("target collision particles survived their one-second route transition")
 		owner.free()
 		return
 	pillar_canvas.queue_redraw()
@@ -878,7 +930,8 @@ func _run() -> void:
 			"tower_route_serve_wind_target_visual_qa: ok "
 			+ "wind=%s desired=%s angle=%.3f gold=%d muhon=%d pickups=%d "
 			+ "gold_fragment_hashes=%d muhon_fragment_hashes=%d "
-			+ "target_flash_hashes=%d target_flash_pairs=%d captures=%d"
+			+ "target_flash_hashes=%d target_flash_pairs=%d "
+			+ "pickup_fx_particles=%d target_fx_particles=%d captures=%d"
 		) % [
 			actual_entry_wind,
 			desired_target_id,
@@ -890,6 +943,8 @@ func _run() -> void:
 			int(muhon_fragment_capture.get("distinct_hashes", 0)),
 			int(target_flash_capture.get("distinct_hashes", 0)),
 			int(target_flash_capture.get("changed_pairs", 0)),
+			int(muhon_fx_debug.get("particle_count", 0)),
+			int(target_fx_debug.get("particle_count", 0)),
 			63,
 		]
 	)

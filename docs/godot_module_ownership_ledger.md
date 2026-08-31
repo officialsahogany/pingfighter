@@ -11362,9 +11362,24 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   owns graph consumption, route candidates, selector-ball simulation, movement,
   and idempotent node resolution; `tower_ascent_flow_state.gd` eagerly owns the
   shared state/dependencies and reset utilities. Its eager
+  `tower_ascent_route_pickup_state.gd` dependency owns generated route pickup
+  reward payloads. The gold amount has one policy source,
+  `tower_ascent_tuning.gd::ROUTE_PICKUP_GOLD_AMOUNT` (`100`, GRT-054), and the
+  map/economy/feedback consumers must carry it unchanged; Muhon remains `1`.
+  `tower_ascent_route_pickup_feedback_state.gd` owns the 10-event/140-particle
+  pickup window and `tower_ascent_route_arrival_flash_state.gd` owns the
+  one-effect/16-particle target window, including stable IDs, selective-clock
+  lifetime cleanup, Tween projections, and gameplay-independent presentation
+  RNG. `tower_ascent_route_collision_fx_renderer.gd` owns eager impact-texture
+  and additive-shader prewarm, all-particle rendering, material restoration, and
+  the filled headless fallback; it owns no collision, reward, RNG, or lifetime
+  policy.
+  Its eager
   `tower_node_bgm_controller.gd` dependency solely owns presentation RNG and
-  post-combat prepare, map/NPC retention, combat stop, run-exit stop, and
-  re-entry reroll timing. `scripts/audio/tower_node_bgm_audio.gd` owns the three
+  post-combat prepare, target-commit `MAP_TRANSITION` start, map/NPC retention,
+  combat stop, run-exit stop, and re-entry reroll timing. The route-launch phase
+  keeps the prior battle BGM through flight and the arrival flash.
+  `scripts/audio/tower_node_bgm_audio.gd` owns the three
   OGG metadata specs/player cache, while `game_audio.gd` keeps loop-safe player
   creation plus the shared BGM bus/mute/playback policy. This BGM intentionally
   stays out of gameplay-loop cleanup so node-modal GRT-034/GRT-058 cleanup does

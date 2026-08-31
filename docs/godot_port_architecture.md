@@ -5161,7 +5161,20 @@ lazy construction sites under GRT-003/GRT-042.
 advancing gameplay RNG; `tower_ascent_boss_registry.gd` owns floor pools and
 direct routing for ported variants while the tuning stand-in table retains only
 unported shell slots. The renderer consumes generated state without recreating
-policy.
+policy. `tower_ascent_tuning.gd::ROUTE_PICKUP_GOLD_AMOUNT` is the sole route-gold
+reward authority (`100`, GRT-054). `tower_ascent_route_pickup_state.gd` copies it
+into generated gold payloads, and map progression carries that payload unchanged
+through economy credit and the floating acquisition label; Muhon remains `1`.
+`tower_ascent_route_pickup_feedback_state.gd` and
+`tower_ascent_route_arrival_flash_state.gd` own the capped, stable-ID particle
+windows, selective-clock lifetimes (`0.84s` / `1.0s`), Tween curves, and
+presentation-only RNG seeded from a read-only gameplay snapshot. Their caps are
+10 pickup events with 8 shards plus 6 sparkles each, and one arrival effect with
+16 particles. `tower_ascent_route_collision_fx_renderer.gd` eagerly prewarms
+the glow/burst/sparkle textures and two additive shader materials, then consumes
+every live particle without stride LOD. It restores the caller material after
+draw and retains a filled no-outline fallback for non-CanvasItem fixtures;
+resource preparation and particle construction must never move into `_draw`.
 `battle_scene_match_flow_driver.gd` may enter the flow
 only after victory loot finishes and resumes the unchanged legacy result flow
 when the slice completes or cannot start. The central physics gate keeps normal
@@ -5171,9 +5184,12 @@ drawer are routing/consumer surfaces and must not recreate run-map policy.
 `tower_node_bgm_controller.gd` is the flow-chain dependency that owns the
 presentation-only three-track selection RNG and the prepare/start/retain/stop
 lifecycle for route maps and noncombat node modals. It prewarms exactly one
-selection during the post-victory preparation lane, retains the same player
-across map <-> NPC transitions, stops before combat or run-ending result
-handoffs, and rerolls on the next post-combat prepare. `tower_node_bgm_audio.gd`
+selection during the post-victory preparation lane, but the prior battle BGM
+remains live through `ROUTE_AIM`, selector flight, and the target-arrival flash.
+The prepared node track starts only when that flash commits the target and the
+flow enters `MAP_TRANSITION`. It retains the same player across map <-> NPC
+transitions, stops before combat or run-ending result handoffs, and rerolls on
+the next post-combat prepare. `tower_node_bgm_audio.gd`
 owns only the three OGG specs and their player cache; `game_audio.gd` retains
 player creation, duplicate-before-loop mutation, shared BGM bus/mute/volume,
 and generic prime/play/stop state. Tower BGM is intentionally absent from

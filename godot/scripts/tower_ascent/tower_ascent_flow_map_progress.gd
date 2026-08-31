@@ -583,6 +583,7 @@ func _enter_route_aim(finish_on_empty: bool = false) -> bool:
 	# Feedback owns a dedicated RNG seeded from a read-only snapshot. It never
 	# advances or writes the authoritative placement/reward stream.
 	_route_pickup_feedback_state.begin_route(_gameplay_rng_state)
+	_route_arrival_flash_state.begin_route(_gameplay_rng_state)
 	var result: Dictionary = _route_serve_runtime.begin(
 		_active_owner,
 		_active_registry,
@@ -591,6 +592,7 @@ func _enter_route_aim(finish_on_empty: bool = false) -> bool:
 	if not bool(result.get("accepted", false)):
 		_route_pickup_state.clear_route()
 		_route_pickup_feedback_state.clear()
+		_route_arrival_flash_state.reset()
 		push_warning("[TowerAscent] route aim rejected: %s" % str(result.get("reason", "unknown")))
 	return bool(result.get("accepted", false))
 
@@ -711,9 +713,10 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 		if pickup.is_empty() or bool(pickup.get("consumed", false)):
 			continue
 		var accepted := false
+		var pickup_amount := int(pickup.get("amount", 0))
 		match str(pickup.get("kind", "")):
 			TowerAscentRoutePickupState.KIND_GOLD:
-				var gold_result: Variant = call("collect_gold", int(pickup.get("amount", 1)))
+				var gold_result: Variant = call("collect_gold", pickup_amount)
 				accepted = (
 					gold_result is Dictionary
 					and bool((gold_result as Dictionary).get("accepted", false))
@@ -721,7 +724,7 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 			TowerAscentRoutePickupState.KIND_MUHON:
 				var muhon_result: Variant = call(
 					"collect_muhon",
-					int(pickup.get("amount", 1)),
+					pickup_amount,
 					_active_owner
 				)
 				accepted = (
@@ -752,7 +755,8 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 			]:
 				_route_pickup_feedback_state.spawn(
 					pickup_kind,
-					_vector2(pickup.get("position", Vector2.ZERO))
+					_vector2(pickup.get("position", Vector2.ZERO)),
+					pickup_amount
 				)
 				_play_route_currency_collect_sound()
 
@@ -800,6 +804,7 @@ func _resolve_route_target(target_id: String) -> void:
 			_mark_boss_slot_skipped_in_graph(skipped_slot_id)
 	_route_history.append({"from": _route_source_node_id, "to": target_id})
 	_phase = PHASE_MAP_TRANSITION
+	_start_tower_node_bgm(_active_registry)
 	_map_transition_progress = 0.0
 	_transition_fade_state.begin_map_transition()
 	_selector_launched = false

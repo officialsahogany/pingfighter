@@ -46,6 +46,13 @@ class FakeGameAudio:
 	var stop_calls := 0
 	var current_bgm_id := ""
 
+	func seed_previous_bgm(bgm_id: String) -> FakeTrack:
+		var track := FakeTrack.new(bgm_id)
+		track.playing = true
+		players[bgm_id] = track
+		current_bgm_id = bgm_id
+		return track
+
 	func prewarm_bgm(bgm_id: String) -> bool:
 		prewarm_ids.append(bgm_id)
 		if not players.has(bgm_id):
@@ -204,14 +211,38 @@ func _verify_production_lifecycle_and_rng_isolation() -> void:
 
 	var first_bgm_id := str(first.get("bgm_id", ""))
 	var first_player: FakeTrack = first_audio.get_player(first_bgm_id)
+	var first_previous_player: FakeTrack = first.get("previous_player", null) as FakeTrack
 	_expect(first_audio.prewarm_ids.size() == 1, "combat victory prepare must prewarm one selected track")
-	_expect(first_audio.play_ids.size() == 1, "battle-to-map begin must start one selected track")
-	_expect(first_audio.stop_calls == 0, "node-map begin must not stop the selected track")
+	_expect(first_audio.play_ids.is_empty(), "battle-to-route begin must not start tower node BGM")
+	_expect(first_flow.get_phase_name() == "ROUTE_AIM", "battle-to-route begin must enter the launch screen")
+	_expect(
+		first_previous_player != null
+		and first_previous_player.playing
+		and first_audio.current_bgm_id == str(first.get("previous_bgm_id", "")),
+		"the previous battle BGM must remain live throughout route-launch entry"
+	)
+	_expect(
+		int(first_flow.get_tower_node_bgm_debug_state().get("start_count", -1)) == 0,
+		"route-launch entry must leave the prepared node BGM start count at zero"
+	)
 
-	var noncombat_id := _find_noncombat_node_with_outgoing_route(first_flow)
+	var noncombat_id := _find_route_target(first_flow, true)
 	_expect(not noncombat_id.is_empty(), "fixture map must expose a routed noncombat node")
 	if not noncombat_id.is_empty():
-		first_flow.set("_selected_target_id", noncombat_id)
+		_drive_target_hit_to_map_transition(
+			first_flow,
+			first_audio,
+			noncombat_id,
+			first_previous_player
+		)
+		_expect(first_audio.play_ids.size() == 1, "route-to-map transition must start one selected track")
+		_expect(first_audio.current_bgm_id == first_bgm_id, "node-map entry must replace the previous battle BGM")
+		_expect(first_previous_player != null and not first_previous_player.playing, "node-map entry must stop the retained previous BGM")
+		_expect(first_player != null and first_player.playing, "node-map entry must start the prewarmed node BGM player")
+		_expect(
+			int(first_flow.get_tower_node_bgm_debug_state().get("start_count", -1)) == 1,
+			"the first route-to-map transition must increment the node BGM start count once"
+		)
 		first_flow.call("_complete_map_transition")
 		_expect(first_flow.get_phase_name() == "NODE_MODAL", "production arrival must enter the NPC node modal")
 		_expect(first_audio.play_ids.size() == 1, "map-to-NPC arrival must not restart BGM")
@@ -225,7 +256,8 @@ func _verify_production_lifecycle_and_rng_isolation() -> void:
 	var combat_id := _find_outgoing_combat_node(first_flow)
 	_expect(not combat_id.is_empty(), "NPC return fixture must expose a routed combat node")
 	if not combat_id.is_empty():
-		first_flow.set("_selected_target_id", combat_id)
+		_drive_target_hit_to_map_transition(first_flow, first_audio, combat_id, null, false)
+		_expect(first_audio.play_ids.size() == 1, "NPC-to-map route transition must retain the playing node BGM")
 		first_flow.call("_complete_map_transition")
 	_expect(first_audio.stop_calls == 1, "production combat arrival must stop tower node BGM")
 	_expect(
@@ -239,10 +271,24 @@ func _verify_production_lifecycle_and_rng_isolation() -> void:
 	}
 	_expect(first_flow.prepare_vertical_slice_combat(first.get("owner", null), second_context), "post-combat map re-entry must prepare")
 	_expect(first_audio.prewarm_ids.size() == 2, "post-combat map re-entry must reroll and prewarm again")
-	_expect(first_flow.begin_vertical_slice(first.get("owner", null), Callable(), second_context), "post-combat map re-entry must begin")
-	_expect(first_audio.play_ids.size() == 2, "post-combat map re-entry must start the newly selected cycle")
+	_expect(first_flow.begin_vertical_slice(first.get("owner", null), Callable(), second_context), "post-combat route re-entry must begin")
+	_expect(first_audio.play_ids.size() == 1, "post-combat route re-entry must not start the newly selected cycle early")
+	var second_cycle_target_id := _first_route_target_id(first_flow)
+	_expect(not second_cycle_target_id.is_empty(), "post-combat route re-entry must expose a target")
+	if not second_cycle_target_id.is_empty():
+		_drive_target_hit_to_map_transition(first_flow, first_audio, second_cycle_target_id)
+	_expect(first_audio.play_ids.size() == 2, "post-combat route-to-map transition must start the newly selected cycle")
 	first_flow.call("_finish_vertical_slice", {})
 
+	var second_target_id := _first_route_target_id(second_flow)
+	_expect(not second_target_id.is_empty(), "run-exit fixture must expose a route target")
+	if not second_target_id.is_empty():
+		_drive_target_hit_to_map_transition(
+			second_flow,
+			second_audio,
+			second_target_id,
+			second.get("previous_player", null) as FakeTrack
+		)
 	second_flow.call("_finish_vertical_slice", {})
 	_expect(second_audio.stop_calls == 1, "run exit must stop tower node BGM exactly once")
 	_expect(str(second_flow.get_tower_node_bgm_debug_state().get("selected_bgm_id", "")).is_empty(), "run exit must clear the selected track")
@@ -252,6 +298,8 @@ func _verify_production_lifecycle_and_rng_isolation() -> void:
 
 func _start_seeded_flow(presentation_seed: int) -> Dictionary:
 	var audio := FakeGameAudio.new()
+	var previous_bgm_id := "previous_battle_bgm_%d" % presentation_seed
+	var previous_player := audio.seed_previous_bgm(previous_bgm_id)
 	var registry := FakeRegistry.new()
 	registry.instances = {
 		"game_audio": audio,
@@ -275,21 +323,71 @@ func _start_seeded_flow(presentation_seed: int) -> Dictionary:
 		"registry": registry,
 		"owner": owner,
 		"bgm_id": str(debug.get("selected_bgm_id", "")),
+		"previous_bgm_id": previous_bgm_id,
+		"previous_player": previous_player,
 		"presentation_rng_state": int(debug.get("presentation_rng_state", 0)),
 		"gameplay_rng_state": flow.get_training_gameplay_rng_state_for_tests(),
 	}
 
 
-func _find_noncombat_node_with_outgoing_route(flow: Object) -> String:
-	for node: Dictionary in flow.get_graph_nodes():
-		var node_id := str(node.get("id", ""))
-		if (
+func _find_route_target(flow: Object, require_noncombat: bool) -> String:
+	for target: Dictionary in flow.get_route_aim_targets():
+		var target_id := str(target.get("id", ""))
+		var node: Dictionary = flow.call("_get_node", target_id)
+		var is_noncombat := (
 			str(node.get("kind", "")) in TowerAscentMapGenerator.NONCOMBAT_NODE_KINDS
-			and not node_id.is_empty()
-			and not (flow.call("_outgoing_target_ids", node_id) as Array[String]).is_empty()
-		):
-			return node_id
+		)
+		if not target_id.is_empty() and is_noncombat == require_noncombat:
+			return target_id
 	return ""
+
+
+func _first_route_target_id(flow: Object) -> String:
+	var targets: Array[Dictionary] = flow.get_route_aim_targets()
+	return str(targets.front().get("id", "")) if not targets.is_empty() else ""
+
+
+func _drive_target_hit_to_map_transition(
+	flow: Object,
+	audio: FakeGameAudio,
+	target_id: String,
+	previous_player: FakeTrack = null,
+	physical_launch: bool = true
+) -> void:
+	var target_index := -1
+	var targets: Array[Dictionary] = flow.get_route_aim_targets()
+	for index in range(targets.size()):
+		if str(targets[index].get("id", "")) == target_id:
+			target_index = index
+			break
+	_expect(target_index >= 0, "production route target must be present before launch")
+	if target_index < 0:
+		return
+	if physical_launch:
+		flow.debug_launch_at_target(target_index)
+	else:
+		_expect(
+			bool(flow.call("_begin_route_target_arrival_flash", target_id)),
+			"production arrival boundary must accept the selected route target"
+		)
+	for _frame in range(360):
+		flow.update_selective(1.0 / 60.0)
+		if flow.is_route_arrival_flash_active():
+			break
+	_expect(flow.is_route_arrival_flash_active(), "production route launch must physically hit its target")
+	_expect(flow.get_phase_name() == "ROUTE_AIM", "target flash must remain on the route-launch screen")
+	if previous_player != null:
+		_expect(
+			previous_player.playing and audio.play_ids.is_empty(),
+			"the previous BGM must survive flight and target-flash frames"
+		)
+	var flash_snapshot: Dictionary = flow.get_route_arrival_flash_debug_snapshot()
+	var remaining := (
+		float(flash_snapshot.get("duration_sec", 1.0))
+		- float(flash_snapshot.get("elapsed_sec", 0.0))
+	)
+	flow.update_selective(maxf(0.0, remaining) + 0.001)
+	_expect(flow.get_phase_name() == "MAP_TRANSITION", "target-flash completion must enter the node map transition")
 
 
 func _find_outgoing_combat_node(flow: Object) -> String:

@@ -433,6 +433,17 @@ func _verify_pickup_roll_layout_and_rng() -> void:
 	_expect(bag_count == 1, "route entry must roll exactly one active-item bag")
 	_expect(first.get_roll_count() == 1, "one route entry must consume one pickup roll")
 	for first_index in range(pickups.size()):
+		var pickup_kind := str(pickups[first_index].get("kind", ""))
+		if pickup_kind == TowerAscentRoutePickupState.KIND_GOLD:
+			_expect(
+				int(pickups[first_index].get("amount", 0)) == 100,
+				"every route gold pickup must own the explicit +100 reward contract"
+			)
+		elif pickup_kind == TowerAscentRoutePickupState.KIND_MUHON:
+			_expect(
+				int(pickups[first_index].get("amount", 0)) == 1,
+				"the route Muhon reward must remain +1"
+			)
 		var first_position := _pickup_position(pickups[first_index])
 		_expect(
 			TowerAscentTuning.TEMP_ROUTE_PICKUP_PLACEMENT_RECT.has_point(first_position),
@@ -534,8 +545,22 @@ func _verify_currency_collection_and_double_consume_guard() -> void:
 				currency_ids.append(str(pickup.get("id", "")))
 	flow.call("_collect_route_pickup_contacts", currency_ids)
 	var balances: Dictionary = flow.get_run_state_snapshot()
-	_expect(int(balances.get("gold", 0)) == 10 + gold_count, "gold contacts must update run economy immediately")
+	_expect(
+		int(balances.get("gold", 0)) == 10 + gold_count * 100,
+		"gold contacts must credit +100 each to the run economy immediately"
+	)
 	_expect(int(balances.get("muhon", 0)) == 20 + muhon_count, "Muhon contacts must update run economy immediately")
+	var feedback_models: Array[Dictionary] = feedback_state.get_draw_models()
+	var gold_reward_label_count := 0
+	for feedback_model in feedback_models:
+		if str(feedback_model.get("kind", "")) == TowerAscentRoutePickupState.KIND_GOLD:
+			_expect(
+				int(feedback_model.get("amount", 0)) == 100
+				and str(feedback_model.get("reward_text", "")) == "+100",
+				"accepted gold feedback must project the authoritative +100 pickup label"
+			)
+			gold_reward_label_count += 1
+	_expect(gold_reward_label_count == gold_count, "every gold consume must expose one +100 pickup label")
 	var feedback_snapshot: Dictionary = feedback_state.get_debug_snapshot()
 	_expect(
 		int(feedback_snapshot.get("spawn_count", -1)) == currency_ids.size(),
@@ -558,6 +583,12 @@ func _verify_currency_collection_and_double_consume_guard() -> void:
 		int(feedback_state.get_debug_snapshot().get("spawn_count", -1)) == currency_ids.size()
 		and game_audio.starpoint_collect_calls == currency_ids.size(),
 		"replayed consumed IDs must spawn no VFX and play no sound"
+	)
+	flow.call("_finish_vertical_slice")
+	_expect(
+		state.get_pickups().is_empty()
+		and int(feedback_state.get_debug_snapshot().get("event_count", -1)) == 0,
+		"run/combat exit must clean route pickups and every live feedback particle"
 	)
 
 	var rejected_flow := TowerAscentFlowOwner.new()
@@ -624,11 +655,25 @@ func _verify_currency_feedback_budget_lifetime_and_rng_isolation() -> void:
 		"independent presentation seeds must vary shard trajectories"
 	)
 	var frame_zero_position := _first_feedback_fragment_position(first.get_draw_models())
+	var first_model: Dictionary = first.get_draw_models().front()
+	var first_burst_scale := float(first_model.get("burst_scale", 0.0))
+	var first_sparkle_position: Vector2 = (
+		(first_model.get("sparkles", []) as Array).front().get("position", Vector2.ZERO)
+	)
 	first.advance(1.0 / 60.0)
 	var frame_one_position := _first_feedback_fragment_position(first.get_draw_models())
+	var advanced_model: Dictionary = first.get_draw_models().front()
 	_expect(
 		frame_one_position.distance_to(frame_zero_position) > 0.01,
 		"consecutive 60 Hz frames must show fragment travel"
+	)
+	_expect(
+		float(advanced_model.get("burst_scale", 0.0)) != first_burst_scale
+		and ((advanced_model.get("sparkles", []) as Array).front().get(
+			"position",
+			Vector2.ZERO
+		) as Vector2).distance_to(first_sparkle_position) > 0.01,
+		"pickup feedback must advance its Tween pop and textured sparkle particles"
 	)
 	_expect(
 		gameplay_rng_state == gameplay_rng_before,
@@ -657,6 +702,13 @@ func _verify_currency_feedback_budget_lifetime_and_rng_isolation() -> void:
 		== TowerAscentRoutePickupFeedbackState.MAX_FRAGMENTS,
 		"break feedback must enforce its explicit fragment cap"
 	)
+	_expect(
+		int(capped_snapshot.get("sparkle_count", -1))
+		== TowerAscentRoutePickupFeedbackState.MAX_SPARKLES
+		and int(capped_snapshot.get("particle_count", -1))
+		== TowerAscentRoutePickupFeedbackState.MAX_PARTICLES,
+		"break feedback must cap the complete shard-plus-sparkle particle budget"
+	)
 	var event_ids: Array = capped_snapshot.get("event_ids", [])
 	_expect(
 		not event_ids.is_empty() and int(event_ids.front()) == 4,
@@ -670,11 +722,30 @@ func _verify_currency_feedback_budget_lifetime_and_rng_isolation() -> void:
 			"every live fragment must retain a unique stable ID"
 		)
 		unique_fragment_ids[fragment_id] = true
+	var unique_sparkle_ids := {}
+	for sparkle_id_variant in capped_snapshot.get("sparkle_ids", []):
+		var sparkle_id := str(sparkle_id_variant)
+		_expect(
+			not sparkle_id.is_empty() and not unique_sparkle_ids.has(sparkle_id),
+			"every live sparkle particle must retain a unique stable ID"
+		)
+		unique_sparkle_ids[sparkle_id] = true
 
 	var feedback_flow := PickupFeedbackFlow.new()
 	feedback_flow.feedback_state = capped
 	var canvas := WindCanvas.new()
-	var rendered_count := TowerAscentFlowRenderer.new().debug_draw_route_pickup_feedback(
+	var renderer := TowerAscentFlowRenderer.new()
+	var prewarm_debug: Dictionary = renderer.get_route_collision_fx_prewarm_debug_snapshot()
+	_expect(
+		bool(prewarm_debug.get("prewarmed", false))
+		and bool(prewarm_debug.get("glow_texture_ready", false))
+		and bool(prewarm_debug.get("burst_texture_ready", false))
+		and bool(prewarm_debug.get("sparkle_texture_ready", false))
+		and bool(prewarm_debug.get("halo_shader_ready", false))
+		and bool(prewarm_debug.get("piece_shader_ready", false)),
+		"route collision textures and shader materials must prewarm before draw"
+	)
+	var rendered_count := renderer.debug_draw_route_pickup_feedback(
 		canvas,
 		feedback_flow
 	)
@@ -685,6 +756,12 @@ func _verify_currency_feedback_budget_lifetime_and_rng_isolation() -> void:
 	_expect(
 		canvas.outline_circle_calls == 0,
 		"pickup break feedback must use filled glow/core/shards, not cheap line circles"
+	)
+	var draw_debug: Dictionary = renderer.get_route_collision_fx_debug_snapshot()
+	_expect(
+		str(draw_debug.get("path", "")) == "fallback"
+		and int(draw_debug.get("event_count", -1)) == TowerAscentRoutePickupFeedbackState.MAX_EVENTS,
+		"headless fake-canvas fallback must still invoke the production collision FX owner"
 	)
 
 	capped.advance(TowerAscentRoutePickupFeedbackState.EVENT_LIFETIME_SEC + 0.001)
