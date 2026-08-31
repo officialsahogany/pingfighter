@@ -1334,10 +1334,11 @@ func _verify_k6_outcome_hover_production_route() -> void:
 		)
 		_expect(
 			bool(receipt.get("hover_brightness_visible", false))
-			and bool(receipt.get("hover_border_visible", false))
+			and not bool(receipt.get("hover_border_visible", true))
+			and bool(receipt.get("hover_internal_glow_visible", false))
 			and bool(receipt.get("tooltip_visible", false))
 			and str(receipt.get("tooltip_text", "")) == expected_tooltips[hover_index],
-			"outer Canvas route must paint exact tooltip and hover feedback for outcome %d" % hover_index
+			"outer Canvas route must paint UI-008 hover feedback (glow, no border box) for outcome %d" % hover_index
 		)
 		_expect(
 			str(receipt.get("lod_mode", "")) == "static_hud_lod"
