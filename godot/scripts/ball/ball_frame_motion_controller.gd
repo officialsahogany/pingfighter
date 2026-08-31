@@ -231,6 +231,7 @@ func apply_power_motion(scene: Dictionary, fps_scale: float, context: Dictionary
 			"boost_duration": float(context.get("power_smash_boost_duration", 0.0)),
 			"current_msec": int(context.get("current_msec", Time.get_ticks_msec())),
 			"boss_pos": _get_vector2(context, "boss_pos", Vector2.ZERO),
+			"boss_paddle_width": float(context.get("boss_paddle_width", 100.0)),
 		},
 		deps
 	)

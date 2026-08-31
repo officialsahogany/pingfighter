@@ -20,6 +20,7 @@ const BLACKHOLE_IN_DURATION_MSEC := 400
 const BLACKHOLE_OUT_DURATION_MSEC := 500
 const FINAL_FIRE_SPEED := 18.0
 const FINAL_FIRE_ANGLE_DEG := 40.0
+const DEFAULT_BOSS_PADDLE_WIDTH := 100.0
 const HIDDEN_BALL_POS := Vector2(-1000.0, -1000.0)
 const GHOST_COUNT := 8
 const TRAJECTORY_MAX_POINTS := 24
@@ -291,10 +292,23 @@ func _apply_chaos_phase(ball_pos: Vector2, ball_vel: Vector2, fps_scale: float, 
 
 
 func _schedule_final_teleport(ball_pos: Vector2, arc_strength: float, current_msec: int, context: Dictionary, deps: Dictionary) -> Dictionary:
-	var boss_pos: Vector2 = _get_vector2(context.get("boss_pos", Vector2(FIELD_WIDTH * 0.5, 60.0)), Vector2(FIELD_WIDTH * 0.5, 60.0))
+	# Python Phase 3 anchors its offset to BOSS.centerx. Godot boss_pos is the
+	# paddle's top-left corner, so recover the live center before applying the
+	# same signed distance. The fallback also keeps one meaning: a centered
+	# 100px paddle whose top-left is x=330.
+	var fallback_boss_pos := Vector2(FIELD_WIDTH * 0.5 - DEFAULT_BOSS_PADDLE_WIDTH * 0.5, 60.0)
+	var boss_pos: Vector2 = _get_vector2(context.get("boss_pos", fallback_boss_pos), fallback_boss_pos)
+	var boss_paddle_width: float = max(1.0, float(context.get("boss_paddle_width", DEFAULT_BOSS_PADDLE_WIDTH)))
+	var boss_center_x: float = boss_pos.x + boss_paddle_width * 0.5
 	var final_rng: RandomNumberGenerator = _seeded_rng(start_msec + 99991)
 	var side: float = -1.0 if final_rng.randf() < 0.5 else 1.0
-	var target_x: float = clamp(boss_pos.x + side * final_rng.randf_range(250.0, 400.0), 35.0, FIELD_WIDTH - 35.0)
+	# Keep the original ball-center bounds. The former 35px margin was not a
+	# recorded Godot design decision and compressed edge teleports asymmetrically.
+	var target_x: float = clamp(
+		boss_center_x + side * final_rng.randf_range(250.0, 400.0),
+		BALL_RADIUS,
+		FIELD_WIDTH - BALL_RADIUS
+	)
 	var target_y: float = final_rng.randf_range(200.0, 260.0)
 	var target := Vector2(target_x, target_y)
 	var angle_spread: float = deg_to_rad(FINAL_FIRE_ANGLE_DEG)
