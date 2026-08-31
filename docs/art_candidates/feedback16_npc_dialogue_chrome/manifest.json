@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "candidate_id": "feedback16_npc_dialogue_chrome_c01",
+  "status": "NOT_PROMOTED_APPROVAL_REQUIRED",
+  "baseline": "697c2a85055b97bc33c06eb061693c329121ae86",
+  "approval": {
+    "approved": false,
+    "required_authority": "control_tower",
+    "production_paths_modified": false,
+    "runtime_wiring_modified": false,
+    "godot_import_sidecars_created": false
+  },
+  "reference": {
+    "path": "references/image6_npc_dialogue_chrome_reference.png",
+    "role": "composition and Korean-fantasy material language only",
+    "size": [
+      1957,
+      1087
+    ],
+    "sha256": "282e02e41979faacdc3b73c5aedbb89b3a6181e40fe3c58f0e98c55e61755bf1"
+  },
+  "generator": {
+    "mode": "built_in_imagegen",
+    "prompt_document": "README.md",
+    "generation_outputs": {
+      "combined": "exec-584640fd-6f30-4810-b9f0-345af0131f59.png",
+      "base_with_nameplate": "exec-a2b31bd3-b2f0-409d-a563-036b6d1e4881.png",
+      "advance_marker": "exec-c490d13e-97ce-4680-86b6-5f8c4906ad01.png",
+      "panel": "exec-2822ac42-31a5-4517-85e2-6b9b2ebc02f4.png",
+      "nameplate": "exec-ecb971ea-2fa0-484d-a485-a1b5c60f898e.png"
+    }
+  },
+  "assets": {
+    "panel": {
+      "source_path": "source/npc_dialogue_panel_imagegen_c01_source.png",
+      "source_size": [
+        1870,
+        841
+      ],
+      "source_mode": "RGB",
+      "source_sha256": "6a814ed4eb7d93bbe712c9d4ae19cf4b4761a3e7b8e74f3cb465df73c32cbc96",
+      "alpha_path": "source/npc_dialogue_panel_imagegen_c01_alpha.png",
+      "candidate_path": "candidate/npc_dialogue_panel_imagegen_c01.png",
+      "candidate_size": [
+        1796,
+        548
+      ],
+      "candidate_sha256": "7ecc5acad7234bb3823e1432285c2c2c7ad8254ffba3579b67713d1794ee53fe",
+      "transform": "canonical green chroma cleanup with 16px padding; candidate is bit-identical to alpha output"
+    },
+    "nameplate": {
+      "source_path": "source/npc_dialogue_nameplate_imagegen_c01_source.png",
+      "source_size": [
+        2033,
+        774
+      ],
+      "source_mode": "RGBA",
+      "source_sha256": "c23a07fe94677cdf354eec73a8ba0d04257de7e411bb2d4495a878fccc06748c",
+      "candidate_path": "candidate/npc_dialogue_nameplate_imagegen_c01_768.png",
+      "candidate_size": [
+        768,
+        304
+      ],
+      "candidate_sha256": "006465cb2643d3b57ed1c650829b6e566be796bb792eaa2ff715bbc66337962d",
+      "transform": "alpha-bbox crop plus 16px source padding; premultiplied-alpha fit centered on a 768x304 transparent canvas"
+    },
+    "advance_marker": {
+      "source_path": "source/npc_dialogue_advance_marker_imagegen_c01_source.png",
+      "source_size": [
+        1254,
+        1254
+      ],
+      "source_mode": "RGBA",
+      "source_sha256": "8e7a02e63b8f5649e24cfd8f2b0d739f0f2283b2961c330e7b15b6be7edd132b",
+      "candidate_path": "candidate/npc_dialogue_advance_marker_imagegen_c01_256.png",
+      "candidate_size": [
+        256,
+        256
+      ],
+      "candidate_sha256": "b6ff0a23f7059e1e61791558271cf33e5d0e1b169f15500cf5660c5d0e64d7ce",
+      "transform": "alpha-bbox crop plus 24px source padding; centered square; premultiplied-alpha resize to 256x256"
+    }
+  },
+  "intermediate_sources": {
+    "combined": {
+      "source_path": "source/npc_dialogue_chrome_combined_imagegen_c01_source.png",
+      "source_sha256": "d28f2481cd3b477b738bff3fa3f3d0bb267a34a2d2aceb0262b4565fa8bea19b",
+      "alpha_path": "source/npc_dialogue_chrome_combined_imagegen_c01_alpha.png",
+      "runtime_candidate": false,
+      "reason": "nameplate and marker are baked together"
+    },
+    "base_with_nameplate": {
+      "source_path": "source/npc_dialogue_chrome_base_with_nameplate_imagegen_c01_source.png",
+      "source_sha256": "6a551041eca4939b7adc78731b3ca4ed0a0606f9d16d24a46c73c83fadc6c79e",
+      "alpha_path": "source/npc_dialogue_chrome_base_with_nameplate_imagegen_c01_alpha.png",
+      "runtime_candidate": false,
+      "reason": "nameplate must remain optional for campfire monologue"
+    }
+  },
+  "layout_handoff_760x750": {
+    "panel_target_rect": [
+      48,
+      520,
+      664,
+      170
+    ],
+    "nameplate_target_rect": [
+      60,
+      480,
+      224,
+      58
+    ],
+    "advance_marker_target_rect": [
+      627,
+      640,
+      42,
+      42
+    ],
+    "current_live_name_rect": [
+      72,
+      488,
+      190,
+      48
+    ],
+    "current_live_body_rect": [
+      76,
+      550,
+      608,
+      104
+    ],
+    "current_live_prompt_rect": [
+      620,
+      648,
+      56,
+      28
+    ],
+    "panel_source_slice_margins_left_top_right_bottom": [
+      160,
+      80,
+      160,
+      80
+    ]
+  },
+  "conditional_contract": {
+    "taiji_typing": [
+      "panel",
+      "nameplate"
+    ],
+    "taiji_revealed": [
+      "panel",
+      "nameplate",
+      "advance_marker"
+    ],
+    "campfire_typing": [
+      "panel"
+    ],
+    "campfire_revealed": [
+      "panel",
+      "advance_marker"
+    ]
+  },
+  "runtime_proposal_after_approval": {
+    "production_directory": "godot/assets/ui/npc_dialogue_chrome/",
+    "placement": "nine_patch_or_explicit_slices",
+    "bundle_fallback": "all_or_nothing_procedural",
+    "grt_057": "no flat rect or shadow behind transparent painted margins",
+    "import_contract": {
+      "compress_mode": 2,
+      "compress_high_quality": true,
+      "vram_texture": true,
+      "bptc": true,
+      "astc": true,
+      "mipmaps": false
+    }
+  },
+  "qa": {
+    "report": "qa/qa_report.json",
+    "reproducer": "qa/build_review_artifacts.py",
+    "previews": [
+      "qa/taiji_typing_candidate_preview_760x750.png",
+      "qa/taiji_revealed_candidate_preview_760x750.png",
+      "qa/campfire_revealed_candidate_preview_760x750.png"
+    ],
+    "scope": "art-review composites only; not Godot runtime captures"
+  }
+}

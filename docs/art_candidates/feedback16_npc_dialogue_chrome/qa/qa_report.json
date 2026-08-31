@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "candidate_id": "feedback16_npc_dialogue_chrome_c01",
+  "status": "NOT_PROMOTED_APPROVAL_REQUIRED",
+  "candidate_components": {
+    "panel": {
+      "path": "candidate/npc_dialogue_panel_imagegen_c01.png",
+      "size": [
+        1796,
+        548
+      ],
+      "mode": "RGBA",
+      "sha256": "7ecc5acad7234bb3823e1432285c2c2c7ad8254ffba3579b67713d1794ee53fe",
+      "alpha_bbox": [
+        16,
+        16,
+        1780,
+        532
+      ],
+      "alpha_margins": [
+        16,
+        16,
+        16,
+        16
+      ],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edge_alpha_pixels": 0,
+      "green_spill_alpha_gt_32_pixels": 0
+    },
+    "nameplate": {
+      "path": "candidate/npc_dialogue_nameplate_imagegen_c01_768.png",
+      "size": [
+        768,
+        304
+      ],
+      "mode": "RGBA",
+      "sha256": "006465cb2643d3b57ed1c650829b6e566be796bb792eaa2ff715bbc66337962d",
+      "alpha_bbox": [
+        40,
+        22,
+        709,
+        271
+      ],
+      "alpha_margins": [
+        40,
+        22,
+        59,
+        33
+      ],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edge_alpha_pixels": 0,
+      "green_spill_alpha_gt_32_pixels": 0
+    },
+    "advance_marker": {
+      "path": "candidate/npc_dialogue_advance_marker_imagegen_c01_256.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "sha256": "b6ff0a23f7059e1e61791558271cf33e5d0e1b169f15500cf5660c5d0e64d7ce",
+      "alpha_bbox": [
+        48,
+        47,
+        200,
+        198
+      ],
+      "alpha_margins": [
+        48,
+        47,
+        56,
+        58
+      ],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edge_alpha_pixels": 0,
+      "green_spill_alpha_gt_32_pixels": 0
+    }
+  },
+  "layout_handoff_760x750": {
+    "panel_target_rect": [
+      48,
+      520,
+      664,
+      170
+    ],
+    "nameplate_target_rect": [
+      60,
+      480,
+      224,
+      58
+    ],
+    "advance_marker_target_rect": [
+      627,
+      640,
+      42,
+      42
+    ],
+    "current_live_name_rect": [
+      72,
+      488,
+      190,
+      48
+    ],
+    "current_live_body_rect": [
+      76,
+      550,
+      608,
+      104
+    ],
+    "current_live_prompt_rect": [
+      620,
+      648,
+      56,
+      28
+    ],
+    "panel_source_slice_margin_proposal": [
+      160,
+      80,
+      160,
+      80
+    ],
+    "panel_placement": "nine_patch_or_independent_xy_fit"
+  },
+  "conditional_contract": {
+    "taiji_typing": [
+      "panel",
+      "nameplate"
+    ],
+    "taiji_revealed": [
+      "panel",
+      "nameplate",
+      "advance_marker"
+    ],
+    "campfire_typing": [
+      "panel"
+    ],
+    "campfire_revealed": [
+      "panel",
+      "advance_marker"
+    ]
+  },
+  "qa_previews": [
+    "qa/taiji_typing_candidate_preview_760x750.png",
+    "qa/taiji_revealed_candidate_preview_760x750.png",
+    "qa/campfire_revealed_candidate_preview_760x750.png"
+  ],
+  "preview_scope": "art review composites only; not Godot runtime captures"
+}
