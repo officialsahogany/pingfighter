@@ -23,6 +23,9 @@ const TowerAscentFeatureFlags := preload(
 const TowerAscentFlowOwner := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_owner.gd"
 )
+const TowerAscentRouteArrivalFlashState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_arrival_flash_state.gd"
+)
 const TowerAscentFlowRenderer := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
 )
@@ -183,6 +186,8 @@ class FakeGameAudio:
 	const WALL_HIT_SOUND_COOLDOWN := 0.035
 
 	var wall_hit_calls: Array[Dictionary] = []
+	var paddle_hit_profile_calls: Array[Dictionary] = []
+	var paddle_hit_fallback_calls: Array[float] = []
 	var wall_sound_cooldown := 0.0
 	var update_calls := 0
 	var updated_seconds := 0.0
@@ -206,6 +211,35 @@ class FakeGameAudio:
 			"source_x": source_x,
 		})
 		wall_sound_cooldown = WALL_HIT_SOUND_COOLDOWN
+
+	func play_paddle_hit_profile(
+		source_x: float,
+		ball_speed: float,
+		contact_ratio: float,
+		is_player: bool,
+		drive_activated: bool = false,
+		rally_tier: int = 0
+	) -> void:
+		paddle_hit_profile_calls.append({
+			"source_x": source_x,
+			"ball_speed": ball_speed,
+			"contact_ratio": contact_ratio,
+			"is_player": is_player,
+			"drive_activated": drive_activated,
+			"rally_tier": rally_tier,
+		})
+
+	func play_paddle_hit(source_x: float) -> void:
+		paddle_hit_fallback_calls.append(source_x)
+
+
+class FakeLegacyPaddleGameAudio:
+	extends RefCounted
+
+	var paddle_hit_calls: Array[float] = []
+
+	func play_paddle_hit(source_x: float) -> void:
+		paddle_hit_calls.append(source_x)
 
 
 class CombatSpeedCouplingProbe:
@@ -1149,7 +1183,11 @@ func _verify_live_shell_meta_owner_frame_path() -> void:
 		flow.begin_vertical_slice(
 			owner,
 			Callable(),
-			{"registry": registry, "run_id": "live-shell-meta-route"}
+			{
+				"registry": registry,
+				"run_id": "live-shell-meta-route",
+				"map_seed": 83521,
+			}
 		),
 		"live BattleSceneShell route fixture must enter ROUTE_AIM"
 	)
@@ -1201,6 +1239,12 @@ func _verify_live_shell_meta_owner_frame_path() -> void:
 	input_reader.snapshot["mouse_left_just_pressed"] = false
 	flow.update_selective(_travel_seconds(1.2))
 	_expect(
+		flow.get_phase_name() == "ROUTE_AIM"
+		and flow.is_route_arrival_flash_active(),
+		"live shell target hit must hold ROUTE_AIM through the arrival flash"
+	)
+	flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC)
+	_expect(
 		flow.get_phase_name() == "MAP_TRANSITION",
 		"live shell meta ball state must reach the swept target instead of re-serve looping"
 	)
@@ -1240,7 +1284,11 @@ func _verify_physics_gate_frame_path_moves_serves_and_hits() -> void:
 		"battle_scene_player_control_config_builder": BattleScenePlayerControlConfigBuilder.new(),
 	}
 	_expect(
-		flow.begin_vertical_slice(owner, Callable(), {"registry": registry, "run_id": "gate-frame-route"}),
+		flow.begin_vertical_slice(owner, Callable(), {
+			"registry": registry,
+			"run_id": "gate-frame-route",
+			"map_seed": 83521,
+		}),
 		"production route fixture must enter ROUTE_AIM"
 	)
 	var entry_wind := flow.get_route_wind_model()
@@ -1324,6 +1372,12 @@ func _verify_physics_gate_frame_path_moves_serves_and_hits() -> void:
 	input_reader.snapshot["direction"] = 0.0
 	input_reader.snapshot["mouse_left_just_pressed"] = false
 	flow.update_selective(_travel_seconds(1.2))
+	_expect(
+		flow.get_phase_name() == "ROUTE_AIM"
+		and flow.is_route_arrival_flash_active(),
+		"timed physical target hit must hold ROUTE_AIM through the arrival flash"
+	)
+	flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC)
 	_expect(flow.get_phase_name() == "MAP_TRANSITION", "the timed physical trajectory must resolve the swept target hit")
 	flow.call("_finish_vertical_slice")
 	owner.free()
@@ -1664,8 +1718,10 @@ func _verify_top_wall_and_player_paddle_round_trip() -> void:
 	input_reader.snapshot["action_pressed"] = false
 	input_reader.snapshot["action_just_pressed"] = false
 	input_reader.snapshot["mouse_left_just_pressed"] = false
+	var game_audio := FakeGameAudio.new()
 	var registry := FakeRegistry.new()
 	registry.instances = {
+		"game_audio": game_audio,
 		"round_flow_state": round_state,
 		"battle_scene_ball_update_driver": ball_driver,
 		"ball_motion_stepper": BallMotionStepper.new(),
@@ -1689,6 +1745,11 @@ func _verify_top_wall_and_player_paddle_round_trip() -> void:
 	input_reader.snapshot["action_just_pressed"] = false
 	input_reader.snapshot["mouse_left_just_pressed"] = false
 	var reset_count_after_serve := ball_driver.reset_calls
+	_expect(
+		game_audio.paddle_hit_profile_calls.is_empty()
+		and game_audio.paddle_hit_fallback_calls.is_empty(),
+		"launching and free flight must not emit a paddle-hit sound before contact"
+	)
 	var top_bounced := false
 	for _frame in range(_travel_frames(100)):
 		var before_velocity := owner.ball_vel
@@ -1700,6 +1761,11 @@ func _verify_top_wall_and_player_paddle_round_trip() -> void:
 			break
 	_expect(top_bounced, "the route ball must reflect from the top wall")
 	_expect(ball_driver.reset_calls == reset_count_after_serve and owner.ball_active, "top reflection must preserve the active route attempt")
+	_expect(
+		game_audio.paddle_hit_profile_calls.is_empty()
+		and game_audio.paddle_hit_fallback_calls.is_empty(),
+		"top-wall contact must not be mistaken for a player-paddle audio contact"
+	)
 
 	var paddle_bounced := false
 	for _frame in range(_travel_frames(100)):
@@ -1708,6 +1774,40 @@ func _verify_top_wall_and_player_paddle_round_trip() -> void:
 		if owner.ball_pos.y > 600.0 and before_velocity.y > 0.0 and owner.ball_vel.y < 0.0:
 			paddle_bounced = true
 			_expect(str(result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_FLIGHT, "the player paddle must reflect without completing a miss")
+			_expect(
+				game_audio.paddle_hit_profile_calls.size() == 1,
+				"one confirmed physical player-paddle contact must emit exactly one profiled hit"
+			)
+			_expect(
+				game_audio.paddle_hit_fallback_calls.is_empty(),
+				"the legacy paddle-hit fallback must not double-play when the profile API exists"
+			)
+			if game_audio.paddle_hit_profile_calls.size() == 1:
+				var audio_call: Dictionary = game_audio.paddle_hit_profile_calls[0]
+				var expected_contact_ratio := clampf(
+					(owner.ball_pos.x - (owner.player_pos.x + owner.player_paddle_width * 0.5))
+						/ (owner.player_paddle_width * 0.5),
+					-1.0,
+					1.0
+				)
+				_expect(
+					is_equal_approx(float(audio_call.get("source_x", -1.0)), owner.ball_pos.x),
+					"route paddle audio must reuse the physical impact x for battle panning"
+				)
+				_expect(
+					is_equal_approx(float(audio_call.get("ball_speed", -1.0)), before_velocity.length()),
+					"route paddle audio must receive the incoming physical impact speed"
+				)
+				_expect(
+					is_equal_approx(float(audio_call.get("contact_ratio", -2.0)), expected_contact_ratio),
+					"route paddle audio must receive the signed physical paddle contact ratio"
+				)
+				_expect(
+					bool(audio_call.get("is_player", false))
+					and not bool(audio_call.get("drive_activated", true))
+					and int(audio_call.get("rally_tier", -1)) == 0,
+					"route paddle audio must use the normal player, non-drive, zero-rally profile"
+				)
 			print(
 				"tower_ascent_route_serve_smoke: paddle_speed incoming=%.3f outgoing=%.3f"
 				% [before_velocity.length(), owner.ball_vel.length()]
@@ -1731,6 +1831,38 @@ func _verify_top_wall_and_player_paddle_round_trip() -> void:
 			second_top_bounce = true
 			break
 	_expect(second_top_bounce, "the paddle return must travel back to and reflect from the top wall")
+	_expect(
+		game_audio.paddle_hit_profile_calls.size() == 1,
+		"subsequent free flight and top-wall contact must not duplicate the paddle hit"
+	)
+
+	var legacy_audio := FakeLegacyPaddleGameAudio.new()
+	runtime.set("_game_audio", legacy_audio)
+	owner.ball_pos = Vector2(
+		owner.player_pos.x + owner.player_paddle_width * 0.75,
+		owner.player_pos.y - 10.0
+	)
+	owner.ball_vel = Vector2(0.0, 8.7)
+	owner.ball_active = true
+	_expect(
+		legacy_audio.paddle_hit_calls.is_empty(),
+		"legacy audio must remain silent before a confirmed physical paddle contact"
+	)
+	var fallback_result: Dictionary = runtime.update(1.0 / 60.0, empty_targets)
+	_expect(
+		str(fallback_result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_FLIGHT
+		and owner.ball_vel.y < 0.0,
+		"the fallback leg must cross the real player-paddle reflection branch"
+	)
+	_expect(
+		legacy_audio.paddle_hit_calls.size() == 1,
+		"a confirmed paddle contact must invoke the legacy paddle-hit fallback exactly once"
+	)
+	if legacy_audio.paddle_hit_calls.size() == 1:
+		_expect(
+			is_equal_approx(legacy_audio.paddle_hit_calls[0], owner.ball_pos.x),
+			"the legacy fallback must preserve the physical impact x panning coordinate"
+		)
 	owner.player_pos.x = 0.0
 	owner.ball_pos = Vector2(380.0, 740.0)
 	owner.ball_vel = Vector2(0.0, 8.7)
@@ -1742,6 +1874,10 @@ func _verify_top_wall_and_player_paddle_round_trip() -> void:
 	_expect(str(miss_result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_MISS, "only a bottom-out after missing the player paddle may rearm the route serve")
 	_expect(round_state.waiting and ball_driver.reset_calls == reset_count_after_serve + 1, "bottom-out must return to manual re-serve exactly once")
 	runtime.cancel()
+	print(
+		"tower_ascent_route_serve_smoke: M2_PADDLE_AUDIO_PROFILE_FALLBACK_OK profile=%d fallback=%d"
+		% [game_audio.paddle_hit_profile_calls.size(), legacy_audio.paddle_hit_calls.size()]
+	)
 	owner.free()
 
 

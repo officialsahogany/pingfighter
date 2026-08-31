@@ -18,6 +18,9 @@ const TowerRewardCardSpec := preload(
 const TowerAscentNodeArrivalTestFixture := preload(
 	"res://tests/tower_ascent_node_arrival_test_fixture.gd"
 )
+const TowerAscentRouteArrivalFlashState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_arrival_flash_state.gd"
+)
 const TowerAscentTuning := preload(
 	"res://scripts/tower_ascent/tower_ascent_tuning.gd"
 )
@@ -811,6 +814,14 @@ func _advance_to_fallen_modal_with_rng_seal(flow: Object, owner: Object) -> Dict
 		/ maxf(1.0, TowerAscentTuning.TEMP_ROUTE_AIM_SERVE_SPEED_PER_SECOND),
 		owner
 	)
+	var flash_active: bool = bool(
+		str(flow.get_phase_name()) == "ROUTE_AIM"
+		and flow.is_route_arrival_flash_active()
+	)
+	_expect(flash_active, "fallen monk target hit must hold ROUTE_AIM for the arrival flash")
+	if not flash_active:
+		return {"arrived": false}
+	flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC, owner)
 	if str(flow.get_phase_name()) != "MAP_TRANSITION":
 		return {"arrived": false}
 	var before_snapshot: Dictionary = flow.export_persistable_snapshot()
@@ -835,7 +846,14 @@ func _finish_flow(flow: Object, owner: Object) -> void:
 		flow.debug_advance_to_route_aim()
 	if flow.get_phase_name() == "ROUTE_AIM":
 		flow.debug_launch_at_target(0)
-		flow.update_selective(1.5, owner)
+		flow.update_selective(
+			TowerAscentNodeArrivalTestFixture.REFERENCE_FLIGHT_SECONDS
+			* TowerAscentNodeArrivalTestFixture.REFERENCE_SERVE_SPEED_PER_SECOND
+			/ maxf(1.0, TowerAscentTuning.TEMP_ROUTE_AIM_SERVE_SPEED_PER_SECOND),
+			owner
+		)
+	if flow.is_route_arrival_flash_active():
+		flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC, owner)
 	if flow.get_phase_name() == "MAP_TRANSITION":
 		flow.update_selective(1.0, owner)
 

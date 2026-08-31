@@ -30,6 +30,9 @@ const TowerAscentTrainingOfferBuilder := preload(
 const TowerAscentRouteWindPolicy := preload(
 	"res://scripts/tower_ascent/tower_ascent_route_wind_policy.gd"
 )
+const TowerAscentRouteArrivalFlashState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_arrival_flash_state.gd"
+)
 const TowerAscentNodeModalLocalization := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_localization.gd"
 )
@@ -38,8 +41,11 @@ const LanguageSettings := preload(
 )
 
 var _failures: Array[String] = []
-var _initial_route_seed := TowerAscentNodeArrivalTestFixture.find_initial_route_seed(
-	"training"
+var _initial_route_seed := (
+	TowerAscentNodeArrivalTestFixture.find_initial_route_seed_with_followup_kind(
+		"training",
+		"training"
+	)
 )
 
 
@@ -219,7 +225,7 @@ func _verify_no_storage_offer_repeated_choice_cost_curve_and_snapshot() -> void:
 	var flow := TowerAscentFlowOwner.new()
 	_expect(flow.begin_vertical_slice(owner, Callable(), {
 		"run_id": "training-contract",
-		"map_seed": 42,
+		"map_seed": _initial_route_seed,
 		"node_modal_kind": "training",
 		"run_state": {"muhon": 30, "gold": 0, "chance_gems": 3},
 		"registry": registry,
@@ -302,7 +308,7 @@ func _verify_no_storage_offer_repeated_choice_cost_curve_and_snapshot() -> void:
 	flow.debug_advance_to_route_aim()
 	_expect(
 		_advance_route_to_training_node_modal(flow, owner),
-		"seed 42 must serve through map transition into its adjacent second training node; first=%s phase=%s wind=%s targets=%s"
+		"the deterministic seed must serve into its adjacent second training node; first=%s phase=%s wind=%s targets=%s"
 		% [first_training_node_id, flow.get_phase_name(), flow.get_route_wind_model(), flow.get_route_aim_targets()]
 	)
 	var second_training_node_id := str(flow.get("_current_node_id"))
@@ -877,6 +883,8 @@ func _advance_route_to_training_node_modal(flow: Object, owner: Object) -> bool:
 	flow.debug_launch_at_target(target_index)
 	for _flight_step in range(120):
 		flow.update_selective(0.1, owner)
+		if flow.is_route_arrival_flash_active():
+			flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC, owner)
 		if flow.get_phase_name() == "MAP_TRANSITION":
 			break
 	if flow.get_phase_name() != "MAP_TRANSITION":
@@ -906,6 +914,8 @@ func _finish_flow(flow: Object, owner: Object) -> void:
 	if flow.get_phase_name() == "ROUTE_AIM":
 		flow.debug_launch_at_target(0)
 		flow.update_selective(1.5, owner)
+		if flow.is_route_arrival_flash_active():
+			flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC, owner)
 	if flow.get_phase_name() == "MAP_TRANSITION":
 		flow.update_selective(1.0, owner)
 

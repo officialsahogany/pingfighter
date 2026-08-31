@@ -33,6 +33,9 @@ const TowerAscentNodeArrivalTestFixture := preload(
 const TowerAscentNodeModalLocalization := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_localization.gd"
 )
+const TowerAscentRouteArrivalFlashState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_arrival_flash_state.gd"
+)
 const TowerAscentTuning := preload(
 	"res://scripts/tower_ascent/tower_ascent_tuning.gd"
 )
@@ -95,6 +98,12 @@ class FakeLingpetRuntime:
 	var restore_calls := 0
 	var last_rng_was_isolated := false
 	var fail_next_enhance := false
+	var simulate_acquire_cutin_on_grant := false
+	var acquire_cutin_active := false
+	var acquire_cutin_dismissing := false
+	var acquire_cutin_begin_dismiss_calls := 0
+	var acquire_cutin_normal_complete_calls := 0
+	var acquire_cutin_skip_calls := 0
 
 	func build_save_snapshot() -> Dictionary:
 		return snapshot.duplicate(true)
@@ -121,7 +130,35 @@ class FakeLingpetRuntime:
 		snapshot["owned_pet_ids"] = [pet_id]
 		snapshot["lingpet_slots"] = [pet_id]
 		snapshot["battle_slot_pet_ids"] = [pet_id]
+		if simulate_acquire_cutin_on_grant:
+			acquire_cutin_active = true
 		_publish_owner(owner)
+		return true
+
+	func is_acquire_cutin_active() -> bool:
+		return acquire_cutin_active
+
+	func is_acquire_cutin_awaiting_dismiss() -> bool:
+		return acquire_cutin_active and not acquire_cutin_dismissing
+
+	func begin_acquire_cutin_dismiss(_registry: Object = null) -> bool:
+		if not is_acquire_cutin_awaiting_dismiss():
+			return false
+		acquire_cutin_begin_dismiss_calls += 1
+		acquire_cutin_dismissing = true
+		return true
+
+	func complete_acquire_cutin_for_tests() -> void:
+		acquire_cutin_normal_complete_calls += 1
+		acquire_cutin_active = false
+		acquire_cutin_dismissing = false
+
+	func dismiss_acquire_cutin() -> bool:
+		if not acquire_cutin_active:
+			return false
+		acquire_cutin_skip_calls += 1
+		acquire_cutin_active = false
+		acquire_cutin_dismissing = false
 		return true
 
 	func apply_guardian_enhance_random_roll(
@@ -159,13 +196,18 @@ class FakeRegistry:
 	extends RefCounted
 
 	var instances: Dictionary = {}
+	var get_instance_calls := 0
+	var get_cached_instance_calls := 0
 
 	func get_instance(key: String) -> Object:
+		get_instance_calls += 1
 		var value: Variant = instances.get(key, null)
 		return value as Object if value is Object else null
 
 	func get_cached_instance(key: String) -> Object:
-		return get_instance(key)
+		get_cached_instance_calls += 1
+		var value: Variant = instances.get(key, null)
+		return value as Object if value is Object else null
 
 
 class FakeTowerRevealFlow:
@@ -187,6 +229,8 @@ func _initialize() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	_verify_real_flow_transactions_snapshot_and_display_only_tabs()
 	_verify_insufficient_muhon_and_effect_failure_are_no_ops()
+	_verify_first_pick_cutin_blocks_auto_route_until_full_close()
+	_verify_acquire_cutin_freezes_an_already_restored_route_ball()
 	_verify_auto_route_rng_matches_the_existing_exit()
 	_verify_actual_egg_reveal_routes_to_tower_owner()
 	_verify_flag_off_is_untouched()
@@ -459,6 +503,175 @@ func _verify_insufficient_muhon_and_effect_failure_are_no_ops() -> void:
 	effect_fixture.codex.clear()
 
 
+func _verify_first_pick_cutin_blocks_auto_route_until_full_close() -> void:
+	_verify_first_pick_cutin_close_leg(false)
+	_verify_first_pick_cutin_close_leg(true)
+	print(
+		"tower_ascent_guardian_spring_node_smoke: "
+		+ "M1_CUTIN_ROUTE_LOCK_NORMAL_SKIP_OK"
+	)
+
+
+func _verify_first_pick_cutin_close_leg(skip_close: bool) -> void:
+	var fixture := _build_fixture()
+	fixture.runtime.simulate_acquire_cutin_on_grant = true
+	var owner := FakeOwner.new()
+	var flow := TowerAscentFlowOwner.new()
+	fixture.registry.instances["tower_ascent_flow_owner"] = flow
+	var leg_name := "skip" if skip_close else "normal"
+	_expect(flow.begin_vertical_slice(owner, Callable(), {
+		"run_id": "guardian-spring-cutin-route-lock-%s" % leg_name,
+		"map_seed": _initial_route_seed,
+		"node_modal_kind": "guardian_spring",
+		"run_state": {"muhon": 20, "gold": 0},
+		"registry": fixture.registry,
+	}), "M1 %s leg must enter the real Tower flow" % leg_name)
+	_expect(
+		TowerAscentNodeArrivalTestFixture.advance_to_node_modal(
+			flow,
+			"guardian_spring",
+			owner
+		),
+		"M1 %s leg must arrive at the production guardian spring" % leg_name
+	)
+	var palm_result := flow.execute_node_action(
+		"guardian_spring:palm",
+		"guardian-spring-cutin-route-lock-%s:palm" % leg_name
+	)
+	_expect(bool(palm_result.get("applied", false)), "M1 %s palm must commit" % leg_name)
+	var first_pick := _find_action_with_operation(
+		flow.get_node_modal_view_model().get("actions", []),
+		"first_pick"
+	)
+	_expect(not first_pick.is_empty(), "M1 %s leg must expose a first pick" % leg_name)
+	flow.call("_confirm_node_modal_action", first_pick)
+	_expect(
+		fixture.runtime.acquire_cutin_active,
+		"M1 %s first pick must open the acquisition/click Live2D" % leg_name
+	)
+	var before_lock: Dictionary = flow.export_snapshot()
+	var wind_rolls_before := flow.get_route_wind_roll_count()
+	var pickup_rolls_before := flow.get_route_pickup_roll_count()
+	var route_runtime: Object = flow.get("_route_serve_runtime")
+	var serve_attempts_before := int(route_runtime.get_serve_attempt_count())
+	var instantiating_reads_before: int = fixture.registry.get_instance_calls
+	var cached_reads_before: int = fixture.registry.get_cached_instance_calls
+	for _blocked_frame in range(4):
+		flow.update_selective(0.50, owner)
+	var instantiating_reads_after_update: int = fixture.registry.get_instance_calls
+	var cached_reads_after_update: int = fixture.registry.get_cached_instance_calls
+	var after_lock: Dictionary = flow.export_snapshot()
+	_expect(
+		flow.get_phase_name() == "NODE_MODAL",
+		"M1 %s Live2D must hold NODE_MODAL beyond the old auto-route budget" % leg_name
+	)
+	_expect(
+		flow.get_route_wind_roll_count() == wind_rolls_before
+		and flow.get_route_pickup_roll_count() == pickup_rolls_before
+		and int(route_runtime.get_serve_attempt_count()) == serve_attempts_before,
+		"M1 %s Live2D must lock route RNG, begin, launch, and flight ticks" % leg_name
+	)
+	_expect(
+		after_lock.get("gameplay_rng_state", {})
+		== before_lock.get("gameplay_rng_state", {}),
+		"M1 %s overlay hold must not advance authoritative gameplay RNG" % leg_name
+	)
+	_expect(
+		instantiating_reads_after_update == instantiating_reads_before
+		and cached_reads_after_update >= cached_reads_before + 4,
+		"M1 %s overlay hot path must use cached-only registry reads" % leg_name
+	)
+	if skip_close:
+		_expect(
+			fixture.runtime.dismiss_acquire_cutin(),
+			"M1 skip leg must close through the immediate skip/teardown path"
+		)
+	else:
+		_expect(
+			fixture.runtime.begin_acquire_cutin_dismiss(fixture.registry),
+			"M1 normal leg click must start the dismiss Live2D"
+		)
+		var dismiss_rng_before: Dictionary = flow.export_snapshot().get(
+			"gameplay_rng_state",
+			{}
+		)
+		var dismiss_cached_reads_before: int = fixture.registry.get_cached_instance_calls
+		for _dismiss_frame in range(4):
+			flow.update_selective(0.50, owner)
+		_expect(
+			flow.get_phase_name() == "NODE_MODAL"
+			and flow.get_route_wind_roll_count() == wind_rolls_before
+			and flow.get_route_pickup_roll_count() == pickup_rolls_before
+			and int(route_runtime.get_serve_attempt_count()) == serve_attempts_before
+			and flow.export_snapshot().get("gameplay_rng_state", {}) == dismiss_rng_before
+			and fixture.registry.get_cached_instance_calls
+				>= dismiss_cached_reads_before + 4,
+			"M1 normal dismiss Live2D must keep route input, RNG, and ticks locked"
+		)
+		fixture.runtime.complete_acquire_cutin_for_tests()
+	flow.update_selective(0.10, owner)
+	_expect(
+		flow.get_phase_name() == "NODE_MODAL",
+		"M1 %s close must still preserve one drawable receipt frame" % leg_name
+	)
+	flow.update_selective(0.36, owner)
+	_expect(
+		flow.get_phase_name() == "ROUTE_AIM"
+		and flow.get_route_wind_roll_count() == wind_rolls_before + 1
+		and flow.get_route_pickup_roll_count() == pickup_rolls_before + 1,
+		"M1 %s close must resume route entry exactly once after Live2D ends" % leg_name
+	)
+	_expect(
+		(fixture.runtime.acquire_cutin_skip_calls == 1) == skip_close
+		and (fixture.runtime.acquire_cutin_begin_dismiss_calls == 1) == (not skip_close)
+		and (fixture.runtime.acquire_cutin_normal_complete_calls == 1) == (not skip_close),
+		"M1 %s leg must exercise only its requested close path" % leg_name
+	)
+	_finish_flow(flow, owner)
+	fixture.registry.instances.clear()
+	fixture.codex.clear()
+
+
+func _verify_acquire_cutin_freezes_an_already_restored_route_ball() -> void:
+	var fixture := _build_fixture()
+	var owner := FakeOwner.new()
+	var flow := TowerAscentFlowOwner.new()
+	fixture.registry.instances["tower_ascent_flow_owner"] = flow
+	_expect(flow.begin_vertical_slice(owner, Callable(), {
+		"run_id": "guardian-spring-cutin-restored-route-lock",
+		"map_seed": _initial_route_seed,
+		"registry": fixture.registry,
+	}), "M1 restored-route leg must enter the real Tower flow")
+	var targets: Array[Dictionary] = flow.get_route_aim_targets()
+	_expect(not targets.is_empty(), "M1 restored-route leg must expose a route target")
+	flow.debug_launch_at_target(0)
+	var route_runtime: Object = flow.get("_route_serve_runtime")
+	var position_before: Vector2 = route_runtime.get_ball_position()
+	var attempts_before := int(route_runtime.get_serve_attempt_count())
+	var rng_before: Dictionary = flow.export_snapshot().get("gameplay_rng_state", {})
+	fixture.runtime.acquire_cutin_active = true
+	for _blocked_frame in range(4):
+		flow.update_selective(0.25, owner)
+	_expect(
+		flow.get_phase_name() == "ROUTE_AIM"
+		and route_runtime.is_ball_in_flight()
+		and route_runtime.get_ball_position().is_equal_approx(position_before)
+		and int(route_runtime.get_serve_attempt_count()) == attempts_before
+		and flow.export_snapshot().get("gameplay_rng_state", {}) == rng_before,
+		"M1 active Live2D must freeze an already-restored route ball without relaunch"
+	)
+	fixture.runtime.dismiss_acquire_cutin()
+	flow.update_selective(0.01, owner)
+	_expect(
+		not route_runtime.get_ball_position().is_equal_approx(position_before),
+		"M1 immediate skip close must resume the held route tick"
+	)
+	_finish_flow(flow, owner)
+	fixture.registry.instances.clear()
+	fixture.codex.clear()
+	print("tower_ascent_guardian_spring_node_smoke: M1_RESTORED_ROUTE_TICK_LOCK_OK")
+
+
 func _verify_auto_route_rng_matches_the_existing_exit() -> void:
 	var fixture := _build_fixture()
 	var source_owner := FakeOwner.new()
@@ -630,6 +843,19 @@ func _find_action_with_prefix(actions: Array, prefix: String) -> Dictionary:
 	return {}
 
 
+func _find_action_with_operation(actions: Array, operation: String) -> Dictionary:
+	for raw_action in actions:
+		if (
+			raw_action is Dictionary
+			and str((raw_action as Dictionary).get("payload", {}).get(
+				"operation",
+				""
+			)) == operation
+		):
+			return raw_action as Dictionary
+	return {}
+
+
 func _safe_owner_get(target: Object, key: String, fallback: Variant) -> Variant:
 	var value: Variant = target.get(key)
 	return fallback if value == null else value
@@ -643,6 +869,8 @@ func _finish_flow(flow: Object, owner: Object) -> void:
 	if flow.get_phase_name() == "ROUTE_AIM":
 		flow.debug_launch_at_target(0)
 		flow.update_selective(1.5, owner)
+		if flow.is_route_arrival_flash_active():
+			flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC, owner)
 	if flow.get_phase_name() == "MAP_TRANSITION":
 		flow.update_selective(1.0, owner)
 

@@ -9,6 +9,9 @@ const TowerAscentFeatureFlags := preload(
 const TowerAscentFlowOwner := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_owner.gd"
 )
+const TowerAscentRouteArrivalFlashState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_arrival_flash_state.gd"
+)
 const TowerAscentNodeArrivalTestFixture := preload(
 	"res://tests/tower_ascent_node_arrival_test_fixture.gd"
 )
@@ -129,6 +132,12 @@ func _verify_node_modal_opens_only_after_map_arrival() -> void:
 		return
 	flow.debug_launch_at_target(spring_index)
 	flow.update_selective(1.5)
+	_expect(
+		flow.get_phase_name() == "ROUTE_AIM"
+		and flow.is_route_arrival_flash_active(),
+		"target hit must finish its arrival flash before map movement"
+	)
+	flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC)
 	_expect(flow.get_phase_name() == "MAP_TRANSITION", "target hit must show map movement before node work")
 	var selected_id := flow.get_selected_target_id()
 	flow.update_selective(1.0)

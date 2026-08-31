@@ -1113,6 +1113,7 @@ func _advance_guardian_spring_auto_route(delta: float) -> bool:
 	if (
 		_phase != PHASE_NODE_MODAL
 		or _node_modal_kind != "guardian_spring"
+		or _is_lingpet_acquire_cutin_active()
 		or _node_modal_state.has_active_guardian_spring_ritual()
 		or has_pending_guardian_spring_chosik_swap()
 		or _guardian_spring_node.is_first_pick_pending()
@@ -1131,6 +1132,17 @@ func _advance_guardian_spring_auto_route(delta: float) -> bool:
 	_guardian_spring_auto_route_elapsed_sec = 0.0
 	_guardian_spring_auto_route_update_count = 0
 	return _try_enter_route_aim_from_node_modal()
+
+
+func _is_lingpet_acquire_cutin_active() -> bool:
+	# This predicate is sampled by the selective hot path. An active cut-in can
+	# only belong to an already-instantiated runtime, so never sync-create one.
+	var runtime := _get_cached_registry_instance(_active_registry, "lingpet_egg_runtime")
+	return (
+		runtime != null
+		and runtime.has_method("is_acquire_cutin_active")
+		and bool(runtime.call("is_acquire_cutin_active"))
+	)
 
 
 func has_pending_guardian_spring_browse_compare(pet_id: String = "") -> bool:

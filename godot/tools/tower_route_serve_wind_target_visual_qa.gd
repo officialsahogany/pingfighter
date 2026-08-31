@@ -45,6 +45,10 @@ const PLAYFIELD_SIZE := Vector2(760.0, 750.0)
 const LIVE_TARGET_INDEX := 0
 const SWEEP_FRAME_COUNT := 12
 const SWEEP_COLUMNS := 4
+const PICKUP_FRAGMENT_FRAME_COUNT := 12
+const PICKUP_FRAGMENT_COLUMNS := 4
+const TARGET_FLASH_FRAME_COUNT := 16
+const TARGET_FLASH_COLUMNS := 4
 const AIM_MATCH_TOLERANCE_DEGREES := 0.35
 const LIVE_FLIGHT_LIMIT := 360
 const PIXEL_DIFF_THRESHOLD := 0.06
@@ -643,8 +647,36 @@ func _run() -> void:
 		_fail("production route ball did not collect the selected gold pickup")
 		owner.free()
 		return
+	var gold_fragment_capture: Dictionary = await _capture_pickup_fragment_sequence(
+		flow,
+		canvas,
+		gold_pickup,
+		"gold",
+		output_dir
+	)
+	if not bool(gold_fragment_capture.get("accepted", false)):
+		_fail(str(gold_fragment_capture.get(
+			"reason",
+			"gold pickup fragment sequence did not materialize"
+		)))
+		owner.free()
+		return
 	if not _drive_ball_through_pickup(flow, owner, round_state, muhon_pickup):
 		_fail("production route ball did not collect the selected Muhon pickup")
+		owner.free()
+		return
+	var muhon_fragment_capture: Dictionary = await _capture_pickup_fragment_sequence(
+		flow,
+		canvas,
+		muhon_pickup,
+		"muhon",
+		output_dir
+	)
+	if not bool(muhon_fragment_capture.get("accepted", false)):
+		_fail(str(muhon_fragment_capture.get(
+			"reason",
+			"Muhon pickup fragment sequence did not materialize"
+		)))
 		owner.free()
 		return
 	var economy_after: Dictionary = flow.get_run_state_snapshot()
@@ -776,10 +808,10 @@ func _run() -> void:
 		owner.free()
 		return
 	for _frame in range(LIVE_FLIGHT_LIMIT):
-		if flow.get_phase_name() != "ROUTE_AIM":
-			break
 		flow.update_selective(1.0 / 60.0)
-	if flow.get_phase_name() != "MAP_TRANSITION":
+		if flow.is_route_arrival_flash_active():
+			break
+	if not flow.is_route_arrival_flash_active():
 		_fail("live compensated shot did not reach a physical route target")
 		owner.free()
 		return
@@ -791,7 +823,37 @@ func _run() -> void:
 		owner.free()
 		return
 	if not flow.get_route_pickups().is_empty():
-		_fail("route target resolution did not clear all remaining pickups")
+		_fail("route target collision did not clear all remaining pickups")
+		owner.free()
+		return
+	if bool(BattleSceneOwnerReader.get_value(owner, "ball_active", false)):
+		_fail("route target collision did not hide the selector ball during flash")
+		owner.free()
+		return
+	var attempts_before_flash := int(route_runtime.get_serve_attempt_count())
+	var target_flash_capture: Dictionary = await _capture_target_flash_sequence(
+		flow,
+		canvas,
+		desired_target,
+		output_dir
+	)
+	if not bool(target_flash_capture.get("accepted", false)):
+		_fail(str(target_flash_capture.get(
+			"reason",
+			"target arrival flash sequence did not materialize"
+		)))
+		owner.free()
+		return
+	if route_runtime.get_serve_attempt_count() != attempts_before_flash:
+		_fail("target arrival flash allowed a duplicate route serve")
+		owner.free()
+		return
+	for _frame in range(LIVE_FLIGHT_LIMIT):
+		if flow.get_phase_name() != "ROUTE_AIM":
+			break
+		flow.update_selective(1.0 / 60.0)
+	if flow.get_phase_name() != "MAP_TRANSITION":
+		_fail("target arrival flash did not complete into map transition")
 		owner.free()
 		return
 	pillar_canvas.queue_redraw()
@@ -812,16 +874,23 @@ func _run() -> void:
 		return
 
 	print(
-		"tower_route_serve_wind_target_visual_qa: ok "
-		+ "wind=%s desired=%s angle=%.3f gold=%d muhon=%d pickups=%d captures=%d"
-		% [
+		(
+			"tower_route_serve_wind_target_visual_qa: ok "
+			+ "wind=%s desired=%s angle=%.3f gold=%d muhon=%d pickups=%d "
+			+ "gold_fragment_hashes=%d muhon_fragment_hashes=%d "
+			+ "target_flash_hashes=%d target_flash_pairs=%d captures=%d"
+		) % [
 			actual_entry_wind,
 			desired_target_id,
 			desired_angle,
 			int(economy_after.get("gold", -1)),
 			int(economy_after.get("muhon", -1)),
 			initial_pickups.size(),
-			20,
+			int(gold_fragment_capture.get("distinct_hashes", 0)),
+			int(muhon_fragment_capture.get("distinct_hashes", 0)),
+			int(target_flash_capture.get("distinct_hashes", 0)),
+			int(target_flash_capture.get("changed_pairs", 0)),
+			63,
 		]
 	)
 	flow.call("_finish_vertical_slice")
@@ -852,6 +921,74 @@ func _set_runtime_wind(runtime: Object, model: Dictionary, elapsed: float) -> vo
 		visual_state.update_presentation_wind(1.0 / 60.0)
 	runtime.set("_aim_elapsed_seconds", elapsed)
 	runtime.call("_update_aim_oscillator", 0.0)
+
+
+func _capture_target_flash_sequence(
+	flow: Object,
+	canvas: Node2D,
+	target: Dictionary,
+	output_dir: String
+) -> Dictionary:
+	if not flow.is_route_arrival_flash_active():
+		return {"accepted": false, "reason": "target flash was not active at capture start"}
+	var target_position: Vector2 = target.get("position", Vector2.ZERO)
+	var frame_images: Array[Image] = []
+	var frame_hashes: Dictionary = {}
+	var changed_pairs := 0
+	var previous_frame: Image = null
+	var crop_rect := Rect2(
+		target_position - Vector2(96.0, 96.0),
+		Vector2(192.0, 192.0)
+	)
+	for frame_index in range(TARGET_FLASH_FRAME_COUNT):
+		if not flow.is_route_arrival_flash_active():
+			return {
+				"accepted": false,
+				"reason": "target flash ended before consecutive frame %d" % frame_index,
+			}
+		canvas.queue_redraw()
+		await process_frame
+		var full_image := get_root().get_texture().get_image()
+		var frame_crop := _capture_region(full_image, canvas, crop_rect)
+		if frame_crop == null or frame_crop.is_empty():
+			return {
+				"accepted": false,
+				"reason": "could not crop target flash frame %d" % frame_index,
+			}
+		var frame_output := output_dir.path_join(
+			"route_target_flash_frame_%02d.png" % frame_index
+		)
+		if frame_crop.save_png(frame_output) != OK:
+			return {
+				"accepted": false,
+				"reason": "could not save target flash frame %d" % frame_index,
+			}
+		frame_images.append(frame_crop)
+		frame_hashes[hash(frame_crop.get_data())] = true
+		if previous_frame != null and _count_changed_pixels(previous_frame, frame_crop) > 24:
+			changed_pairs += 1
+		previous_frame = frame_crop
+		if frame_index + 1 < TARGET_FLASH_FRAME_COUNT:
+			flow.update_selective(1.0 / 60.0)
+	var minimum_distinct_frames := TARGET_FLASH_FRAME_COUNT - 2
+	if frame_hashes.size() < minimum_distinct_frames or changed_pairs < minimum_distinct_frames:
+		return {
+			"accepted": false,
+			"reason": (
+				"target flash was not visibly animated across consecutive frames: hashes=%d pairs=%d"
+				% [frame_hashes.size(), changed_pairs]
+			),
+		}
+	var strip := _build_strip(frame_images, TARGET_FLASH_COLUMNS)
+	var strip_output := output_dir.path_join("route_target_flash_strip.png")
+	if strip == null or strip.is_empty() or strip.save_png(strip_output) != OK:
+		return {"accepted": false, "reason": "could not save target flash sequence strip"}
+	return {
+		"accepted": true,
+		"distinct_hashes": frame_hashes.size(),
+		"changed_pairs": changed_pairs,
+		"frame_count": frame_images.size(),
+	}
 
 
 func _first_hitting_angle(
@@ -927,6 +1064,90 @@ func _drive_ball_through_pickup(
 			return true
 	_reset_visual_route_ball(owner, round_state)
 	return false
+
+
+func _capture_pickup_fragment_sequence(
+	flow: Object,
+	canvas: Node2D,
+	pickup: Dictionary,
+	label: String,
+	output_dir: String
+) -> Dictionary:
+	var pickup_position: Vector2 = pickup.get("position", Vector2.ZERO)
+	var feedback_models: Array[Dictionary] = flow.get_route_pickup_feedback_draw_models()
+	var matching_event_found := false
+	for event in feedback_models:
+		var event_center_value: Variant = event.get("center", Vector2.ZERO)
+		var event_center := (
+			event_center_value as Vector2
+			if event_center_value is Vector2
+			else Vector2.ZERO
+		)
+		if (
+			str(event.get("kind", "")) == label
+			and event_center.distance_to(pickup_position) < 0.1
+		):
+			matching_event_found = true
+			break
+	if not matching_event_found:
+		return {
+			"accepted": false,
+			"reason": "%s collection did not spawn a feedback event at the collision point" % label,
+		}
+	var frame_images: Array[Image] = []
+	var frame_hashes: Dictionary = {}
+	var changed_pairs := 0
+	var previous_frame: Image = null
+	var crop_rect := Rect2(
+		pickup_position - Vector2(88.0, 88.0),
+		Vector2(176.0, 176.0)
+	)
+	for frame_index in range(PICKUP_FRAGMENT_FRAME_COUNT):
+		canvas.queue_redraw()
+		await process_frame
+		var full_image := get_root().get_texture().get_image()
+		var frame_crop := _capture_region(full_image, canvas, crop_rect)
+		if frame_crop == null or frame_crop.is_empty():
+			return {
+				"accepted": false,
+				"reason": "could not crop %s fragment frame %d" % [label, frame_index],
+			}
+		var frame_output := output_dir.path_join(
+			"route_%s_fragment_frame_%02d.png" % [label, frame_index]
+		)
+		if frame_crop.save_png(frame_output) != OK:
+			return {
+				"accepted": false,
+				"reason": "could not save %s fragment frame %d" % [label, frame_index],
+			}
+		frame_images.append(frame_crop)
+		frame_hashes[hash(frame_crop.get_data())] = true
+		if previous_frame != null and _count_changed_pixels(previous_frame, frame_crop) > 24:
+			changed_pairs += 1
+		previous_frame = frame_crop
+		flow.update_selective(1.0 / 60.0)
+	var minimum_distinct_frames := PICKUP_FRAGMENT_FRAME_COUNT - 2
+	if frame_hashes.size() < minimum_distinct_frames or changed_pairs < minimum_distinct_frames:
+		return {
+			"accepted": false,
+			"reason": (
+				"%s fragments did not remain visibly animated across consecutive frames: hashes=%d pairs=%d"
+				% [label, frame_hashes.size(), changed_pairs]
+			),
+		}
+	var strip := _build_strip(frame_images, PICKUP_FRAGMENT_COLUMNS)
+	var strip_output := output_dir.path_join("route_%s_fragment_strip.png" % label)
+	if strip == null or strip.is_empty() or strip.save_png(strip_output) != OK:
+		return {
+			"accepted": false,
+			"reason": "could not save %s fragment sequence strip" % label,
+		}
+	return {
+		"accepted": true,
+		"distinct_hashes": frame_hashes.size(),
+		"changed_pairs": changed_pairs,
+		"frame_count": frame_images.size(),
+	}
 
 
 func _pickup_list_has_id(pickups: Array[Dictionary], pickup_id: String) -> bool:

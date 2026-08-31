@@ -126,6 +126,7 @@ func open_map_overlay(
 		not TowerAscentFeatureFlags.is_vertical_slice_enabled()
 		or _map_overlay_active
 		or _floor_reveal_state.is_pending()
+		or _route_arrival_flash_state.is_active()
 	):
 		return false
 	if _map_overlay_closing:
@@ -184,6 +185,7 @@ func can_open_map_overlay() -> bool:
 		TowerAscentFeatureFlags.is_vertical_slice_enabled()
 		and not _map_overlay_active
 		and not _floor_reveal_state.is_pending()
+		and not _route_arrival_flash_state.is_active()
 		and (not _active or _phase in [PHASE_ROUTE_AIM, PHASE_MAP_TRANSITION])
 	)
 
@@ -476,6 +478,14 @@ func update_selective(delta: float, owner: Object = null) -> void:
 		_request_redraw(owner)
 		return
 	if not _active:
+		return
+	# Tower's selective lane runs before the shared modal gate. Respect the
+	# acquisition cut-in here as a nested physical blocker so neither the
+	# guardian-spring auto-route timer nor an already-restored ROUTE_AIM can tick
+	# behind the reveal/click-dismiss overlay (GRT-058). The single active flag
+	# covers animated completion and immediate skip/teardown alike.
+	if _is_lingpet_acquire_cutin_active():
+		_request_redraw(owner)
 		return
 	if _phase == PHASE_ROUTE_AIM:
 		_update_route_serve(maxf(0.0, delta))

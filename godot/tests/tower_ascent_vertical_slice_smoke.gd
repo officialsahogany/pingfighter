@@ -27,6 +27,9 @@ const TowerAscentTuning := preload(
 const TowerAscentNodeArrivalTestFixture := preload(
 	"res://tests/tower_ascent_node_arrival_test_fixture.gd"
 )
+const TowerAscentRouteArrivalFlashState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_arrival_flash_state.gd"
+)
 
 # GRT-054 형제(bc5890dd1 수리의 누락 소비자): 고정 1.5초 비행 예산은
 # 구 522px/s 발사 속도 기준이라 274px/s 재감속 후 표적/천장/바닥에 못
@@ -494,6 +497,12 @@ func _verify_real_shell_boot_prewarm_first_and_second_victory() -> void:
 	if not targets.is_empty():
 		flow.debug_launch_at_target(0)
 		flow.update_selective(_flight_budget_seconds, owner)
+		_expect(
+			flow.get_phase_name() == "ROUTE_AIM"
+			and flow.is_route_arrival_flash_active(),
+			"real-shell target hit must hold ROUTE_AIM for the arrival flash"
+		)
+		flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC, owner)
 		_expect(flow.get_phase_name() == "MAP_TRANSITION", "real-shell selective serve must commit the chosen target")
 		flow.update_selective(1.0, owner)
 		if flow.is_active() and flow.get_phase_name() == "NODE_MODAL":
@@ -601,6 +610,12 @@ func _verify_match_flow_runs_one_fixed_cycle() -> void:
 	var selected_kind := str(flow.get_route_aim_targets()[0].get("kind", ""))
 	flow.debug_launch_at_target(0)
 	flow.update_selective(_flight_budget_seconds, owner)
+	_expect(
+		flow.get_phase_name() == "ROUTE_AIM"
+		and flow.is_route_arrival_flash_active(),
+		"target hit must hold route commitment through the arrival flash"
+	)
+	flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC, owner)
 	_expect(flow.get_phase_name() == "MAP_TRANSITION", "target hit must commit the route and enter MAP_TRANSITION")
 	var committed_snapshot: Dictionary = flow.export_snapshot()
 	_expect(committed_snapshot.completed_nodes.size() == 2, "route selection must add one idempotent node resolution")
@@ -644,6 +659,12 @@ func _verify_snapshot_round_trip_and_required_fields() -> void:
 	_expect(source.export_persistable_snapshot().is_empty(), "route serving must remain an unstable snapshot boundary")
 	source.debug_launch_at_target(0)
 	source.update_selective(_flight_budget_seconds, owner)
+	_expect(
+		source.get_phase_name() == "ROUTE_AIM"
+		and source.is_route_arrival_flash_active(),
+		"snapshot fixture target hit must remain unstable during the arrival flash"
+	)
+	source.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC, owner)
 	_expect(source.get_phase_name() == "MAP_TRANSITION", "snapshot fixture must reach the post-selection stable boundary")
 	var snapshot: Dictionary = source.export_snapshot()
 	_expect(snapshot.pending_rewards.is_empty(), "completed victory loot must clear the pending reward record")

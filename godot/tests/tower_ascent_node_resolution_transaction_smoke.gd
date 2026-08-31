@@ -12,6 +12,9 @@ const TowerAscentFeatureFlags := preload(
 const TowerAscentFlowOwner := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_owner.gd"
 )
+const TowerAscentRouteArrivalFlashState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_arrival_flash_state.gd"
+)
 
 var _failures: Array[String] = []
 
@@ -84,12 +87,19 @@ func _verify_flow_owner_recovers_and_commits_pending_journal() -> void:
 	_expect(
 		source.begin_vertical_slice(null, Callable(), {
 			"run_id": "flow-recovery",
+			"map_seed": 83521,
 			"run_state": {"gold": 30, "muhon": 0, "chance_gems": 0},
 		}),
 		"flow recovery fixture must enter post-combat route serving"
 	)
 	source.debug_launch_at_target(0)
 	source.update_selective(1.5)
+	_expect(
+		source.get_phase_name() == "ROUTE_AIM"
+		and source.is_route_arrival_flash_active(),
+		"flow recovery fixture must defer its route commit during the arrival flash"
+	)
+	source.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC)
 	_expect(source.get_phase_name() == "MAP_TRANSITION", "flow recovery fixture must commit a route before exporting a stable snapshot")
 	var stable_snapshot: Dictionary = source.export_persistable_snapshot()
 	var pending: Dictionary = TowerAscentNodeResolutionTransaction.new().prepare(

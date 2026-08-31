@@ -24,6 +24,9 @@ const TowerAscentRouteWindPolicy := preload(
 const TowerAscentRoutePickupState := preload(
 	"res://scripts/tower_ascent/tower_ascent_route_pickup_state.gd"
 )
+const TowerAscentRoutePickupFeedbackState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_pickup_feedback_state.gd"
+)
 const TowerAscentMapPathGeometry := preload(
 	"res://scripts/tower_ascent/tower_ascent_map_path_geometry.gd"
 )
@@ -175,6 +178,15 @@ const CINNABAR := Color("9e352d")
 const CINNABAR_DARK := Color("63241f")
 const GOLD := Color("bd8c35")
 const SEALED := Color("5e5145")
+const ROUTE_PICKUP_GOLD_AURA := Color("ffd65c")
+const ROUTE_PICKUP_GOLD_BODY := Color("f3a92e")
+const ROUTE_PICKUP_GOLD_CORE := Color("fff6cb")
+const ROUTE_PICKUP_MUHON_AURA := Color("67f6ff")
+const ROUTE_PICKUP_MUHON_BODY := Color("776dff")
+const ROUTE_PICKUP_MUHON_CORE := Color("ddffff")
+const ROUTE_ARRIVAL_FLASH_AURA := Color("ffd96a")
+const ROUTE_ARRIVAL_FLASH_BODY := Color("ffae32")
+const ROUTE_ARRIVAL_FLASH_CORE := Color("fff9dc")
 const MAP_SURROUND_HUMAN := Color(0.018, 0.012, 0.01, 1.0)
 const MAP_SURROUND_IMMORTAL := Color(0.018, 0.03, 0.035, 1.0)
 const MAP_SCROLL_EDGE_INK_SCREEN_PX := 6.0
@@ -206,6 +218,27 @@ var _training_timing_gauge_pointer_texture: Texture2D = null
 var _training_hanji_surface_texture: Texture2D = null
 var _training_ledger_frame_texture: Texture2D = null
 var _route_wind_effect_renderer: Object = WeatherEventRenderer.new()
+var _route_pickup_shard_polygons: Array[PackedVector2Array] = [
+	PackedVector2Array([
+		Vector2(1.0, 0.0),
+		Vector2(0.0, 0.64),
+		Vector2(-1.0, 0.0),
+		Vector2(0.0, -0.64),
+	]),
+	PackedVector2Array([
+		Vector2(1.0, 0.0),
+		Vector2(0.22, 0.68),
+		Vector2(-0.81, 0.59),
+		Vector2(-0.58, -0.42),
+		Vector2(0.31, -0.95),
+	]),
+]
+var _route_arrival_flash_ray_polygon := PackedVector2Array([
+	Vector2(-0.16, -0.52),
+	Vector2(1.0, 0.0),
+	Vector2(-0.16, 0.52),
+	Vector2(-0.42, 0.0),
+])
 
 
 func _init() -> void:
@@ -6972,6 +7005,8 @@ func _draw_route_aim(canvas: Object, flow: Object) -> void:
 			canvas.draw_rect(label_rect, GOLD, false, 1.5)
 			canvas.draw_string(font, label_rect.position + Vector2(0.0, 21.0), fallback_label, HORIZONTAL_ALIGNMENT_CENTER, label_rect.size.x, 16, PAPER)
 	_draw_route_pickups(canvas, flow)
+	_draw_route_pickup_feedback(canvas, flow)
+	_draw_route_arrival_flash(canvas, flow)
 	_draw_route_aim_gauge(canvas, flow)
 	_draw_route_wind_indicator(canvas, flow)
 	canvas.draw_string(font, Vector2(80.0, 42.0), "서브로 다음 행로의 표적을 맞히세요", HORIZONTAL_ALIGNMENT_CENTER, 600.0, 18, PAPER)
@@ -7047,6 +7082,139 @@ func _draw_route_pickups(canvas: Object, flow: Object) -> void:
 
 func debug_draw_route_pickups(canvas: Object, flow: Object) -> void:
 	_draw_route_pickups(canvas, flow)
+
+
+func _draw_route_pickup_feedback(canvas: Object, flow: Object) -> int:
+	if (
+		canvas == null
+		or flow == null
+		or not flow.has_method("get_route_pickup_feedback_draw_models")
+	):
+		return 0
+	var rendered_fragments := 0
+	for event_variant in flow.get_route_pickup_feedback_draw_models():
+		if not event_variant is Dictionary:
+			continue
+		var event: Dictionary = event_variant
+		var center: Vector2 = event.get("center", Vector2.ZERO)
+		var alpha := clampf(float(event.get("alpha", 0.0)), 0.0, 1.0)
+		var flare_radius := maxf(1.0, float(event.get("flare_radius", 8.0)))
+		var is_gold := str(event.get("kind", "")) == TowerAscentRoutePickupFeedbackState.KIND_GOLD
+		var aura_color := ROUTE_PICKUP_GOLD_AURA if is_gold else ROUTE_PICKUP_MUHON_AURA
+		var body_color := ROUTE_PICKUP_GOLD_BODY if is_gold else ROUTE_PICKUP_MUHON_BODY
+		var core_color := ROUTE_PICKUP_GOLD_CORE if is_gold else ROUTE_PICKUP_MUHON_CORE
+		# Filled glow, body and white-hot core form the collision/break flash.
+		canvas.draw_circle(center, flare_radius * 1.65, Color(aura_color, alpha * 0.14))
+		canvas.draw_circle(center, flare_radius, Color(body_color, alpha * 0.48))
+		canvas.draw_circle(center, flare_radius * 0.34, Color(core_color, alpha * 0.95))
+		var fragments_variant: Variant = event.get("fragments", null)
+		if not fragments_variant is Array:
+			continue
+		# Sparse event payloads render every stable shard; there is no index stride LOD.
+		for fragment_variant in fragments_variant as Array:
+			if not fragment_variant is Dictionary:
+				continue
+			var fragment: Dictionary = fragment_variant
+			var fragment_position: Vector2 = fragment.get("position", center)
+			var size := maxf(0.5, float(fragment.get("size", 3.0)))
+			var rotation := float(fragment.get("rotation", 0.0))
+			var shape_variant := clampi(
+				int(fragment.get("shape_variant", 0)),
+				0,
+				_route_pickup_shard_polygons.size() - 1
+			)
+			# Unit shard meshes are prepared with the renderer. The draw lane only
+			# applies a local transform, avoiding both thin-line shards and per-frame
+			# polygon construction while drawing every stable sparse fragment.
+			canvas.draw_set_transform(
+				fragment_position,
+				rotation,
+				Vector2.ONE * size
+			)
+			canvas.draw_colored_polygon(
+				_route_pickup_shard_polygons[shape_variant],
+				Color(body_color, alpha * 0.92)
+			)
+			canvas.draw_circle(
+				Vector2(0.18, 0.0),
+				0.28,
+				Color(core_color, alpha * 0.88)
+			)
+			canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			rendered_fragments += 1
+	return rendered_fragments
+
+
+func debug_draw_route_pickup_feedback(canvas: Object, flow: Object) -> int:
+	return _draw_route_pickup_feedback(canvas, flow)
+
+
+func _draw_route_arrival_flash(canvas: Object, flow: Object) -> int:
+	if (
+		canvas == null
+		or flow == null
+		or not flow.has_method("get_route_arrival_flash_visual_model")
+	):
+		return 0
+	var model: Dictionary = flow.get_route_arrival_flash_visual_model()
+	if model.is_empty() or not bool(model.get("active", false)):
+		return 0
+	var center: Vector2 = model.get("position", Vector2.ZERO)
+	var target_radius := maxf(4.0, float(model.get(
+		"draw_radius",
+		TowerAscentTuning.TEMP_ROUTE_TARGET_DRAW_RADIUS
+	)))
+	var progress := clampf(float(model.get("progress", 0.0)), 0.0, 1.0)
+	var strength := clampf(float(model.get("strength", 0.0)), 0.0, 1.0)
+	var radius_scale := maxf(1.0, float(model.get("radius_scale", 1.0)))
+	var pulse_radius := target_radius * radius_scale * (
+		1.0 + sin(progress * TAU * 5.0) * 0.07
+	)
+	# A filled aura, impact body and white-hot core brighten the actual icon;
+	# no thin ring or crack line stands in for the arrival flash.
+	canvas.draw_circle(
+		center,
+		pulse_radius * 1.38,
+		Color(ROUTE_ARRIVAL_FLASH_AURA, strength * 0.13)
+	)
+	canvas.draw_circle(
+		center,
+		pulse_radius,
+		Color(ROUTE_ARRIVAL_FLASH_BODY, strength * 0.28)
+	)
+	canvas.draw_circle(
+		center,
+		target_radius * 0.72,
+		Color(ROUTE_ARRIVAL_FLASH_CORE, strength * 0.42)
+	)
+	var ray_rotation := float(model.get("ray_rotation", 0.0))
+	for ray_index in range(8):
+		var angle := ray_rotation + TAU * float(ray_index) / 8.0
+		var direction := Vector2(cos(angle), sin(angle))
+		var ray_origin := center + direction * target_radius * (1.12 + progress * 0.34)
+		canvas.draw_set_transform(
+			ray_origin,
+			angle,
+			Vector2(
+				target_radius * (0.72 + strength * 0.42),
+				target_radius * (0.16 + strength * 0.08)
+			)
+		)
+		canvas.draw_colored_polygon(
+			_route_arrival_flash_ray_polygon,
+			Color(ROUTE_ARRIVAL_FLASH_AURA, strength * 0.74)
+		)
+		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	canvas.draw_circle(
+		center,
+		target_radius * 0.22,
+		Color(ROUTE_ARRIVAL_FLASH_CORE, strength * 0.86)
+	)
+	return int(model.get("effect_count", 1))
+
+
+func debug_draw_route_arrival_flash(canvas: Object, flow: Object) -> int:
+	return _draw_route_arrival_flash(canvas, flow)
 
 
 func _draw_route_wind_indicator(canvas: Object, flow: Object) -> void:

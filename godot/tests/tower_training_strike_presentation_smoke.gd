@@ -12,6 +12,9 @@ const TowerAscentMapGenerator := preload(
 const TowerAscentNodeArrivalTestFixture := preload(
 	"res://tests/tower_ascent_node_arrival_test_fixture.gd"
 )
+const TowerAscentRouteArrivalFlashState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_arrival_flash_state.gd"
+)
 const TowerAscentUnlockFilter := preload(
 	"res://scripts/tower_ascent/tower_ascent_unlock_filter.gd"
 )
@@ -431,6 +434,8 @@ func _finish_flow(flow: Object, owner: Object) -> void:
 	if flow.get_phase_name() == "ROUTE_AIM":
 		flow.debug_launch_at_target(0)
 		flow.update_selective(1.5, owner)
+		if flow.is_route_arrival_flash_active():
+			flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC, owner)
 	if flow.get_phase_name() == "MAP_TRANSITION":
 		flow.update_selective(1.0, owner)
 

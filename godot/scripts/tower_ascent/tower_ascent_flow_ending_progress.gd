@@ -324,6 +324,7 @@ func _finish_vertical_slice(encounter: Dictionary = {}) -> void:
 	_map_drag_state.reset_surface()
 	_floor_reveal_state.cancel()
 	_route_serve_runtime.cancel()
+	_route_arrival_flash_state.reset()
 	_modal_lifecycle.leave()
 	_node_modal_state.close()
 	_clear_retained_noncombat_node_background()

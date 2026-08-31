@@ -12,6 +12,9 @@ const TowerAscentFeatureFlags := preload(
 const TowerAscentFlowOwner := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_owner.gd"
 )
+const TowerAscentRouteArrivalFlashState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_arrival_flash_state.gd"
+)
 const TowerAscentRunState := preload(
 	"res://scripts/tower_ascent/tower_ascent_run_state.gd"
 )
@@ -142,6 +145,12 @@ func _advance_to_stable_map_transition(flow: Object) -> void:
 		* TowerAscentNodeArrivalTestFixture.REFERENCE_SERVE_SPEED_PER_SECOND
 		/ maxf(1.0, TowerAscentTuning.TEMP_ROUTE_AIM_SERVE_SPEED_PER_SECOND)
 	)
+	_expect(
+		flow.get_phase_name() == "ROUTE_AIM"
+		and flow.is_route_arrival_flash_active(),
+		"snapshot fixture must remain unstable while the arrival flash is active"
+	)
+	flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC)
 	_expect(flow.get_phase_name() == "MAP_TRANSITION", "snapshot fixture must reach the stable map-transition boundary")
 
 

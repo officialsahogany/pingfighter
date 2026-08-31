@@ -316,12 +316,16 @@ func debug_advance_to_route_aim() -> void:
 
 
 func debug_reenter_route_aim() -> bool:
-	if not _active:
+	if not _active or _route_arrival_flash_state.is_active():
 		return false
 	return _enter_route_aim(true)
 
 func debug_launch_at_target(target_index: int) -> void:
-	if not _active or _phase != PHASE_ROUTE_AIM:
+	if (
+		not _active
+		or _phase != PHASE_ROUTE_AIM
+		or _route_arrival_flash_state.is_active()
+	):
 		return
 	if target_index < 0 or target_index >= _route_aim_targets_cache.size():
 		return
@@ -329,7 +333,11 @@ func debug_launch_at_target(target_index: int) -> void:
 	_route_serve_runtime.debug_serve_toward(_vector2(target.get("position", Vector2.ZERO)))
 
 func debug_launch_miss() -> void:
-	if not _active or _phase != PHASE_ROUTE_AIM:
+	if (
+		not _active
+		or _phase != PHASE_ROUTE_AIM
+		or _route_arrival_flash_state.is_active()
+	):
 		return
 	_route_serve_runtime.debug_serve_miss()
 
@@ -548,6 +556,7 @@ func _enter_route_aim(finish_on_empty: bool = false) -> bool:
 		return false
 	_node_modal_state.close()
 	_map_drag_state.reset_surface()
+	_route_arrival_flash_state.reset()
 	_phase = PHASE_ROUTE_AIM
 	_reset_selector()
 	var wind_roll: Dictionary = TowerAscentRouteWindPolicy.roll_from_gameplay_state(
@@ -567,6 +576,9 @@ func _enter_route_aim(finish_on_empty: bool = false) -> bool:
 		)
 		return false
 	_gameplay_rng_state = _dictionary_copy(pickup_roll.get("gameplay_rng_state", {}))
+	# Feedback owns a dedicated RNG seeded from a read-only snapshot. It never
+	# advances or writes the authoritative placement/reward stream.
+	_route_pickup_feedback_state.begin_route(_gameplay_rng_state)
 	var result: Dictionary = _route_serve_runtime.begin(
 		_active_owner,
 		_active_registry,
@@ -574,10 +586,22 @@ func _enter_route_aim(finish_on_empty: bool = false) -> bool:
 	)
 	if not bool(result.get("accepted", false)):
 		_route_pickup_state.clear_route()
+		_route_pickup_feedback_state.clear()
 		push_warning("[TowerAscent] route aim rejected: %s" % str(result.get("reason", "unknown")))
 	return bool(result.get("accepted", false))
 
 func _update_route_serve(delta: float) -> void:
+	_route_pickup_feedback_state.advance(delta)
+	if _route_arrival_flash_state.is_active():
+		# The ball owner has already finished selection. Keep only its route-local
+		# audio cooldown clock alive while input and physics remain fully locked.
+		_route_serve_runtime.update_finished_selection_audio_maintenance(delta)
+		var arrival_target_id: String = str(
+			_route_arrival_flash_state.get_target_id()
+		)
+		if _route_arrival_flash_state.advance(delta):
+			_resolve_route_target(arrival_target_id)
+		return
 	var result: Dictionary = _route_serve_runtime.update(
 		delta,
 		_route_aim_targets_cache,
@@ -585,7 +609,7 @@ func _update_route_serve(delta: float) -> void:
 	)
 	_collect_route_pickup_contacts(result.get("pickup_ids", []))
 	if str(result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_HIT:
-		_resolve_route_target(str(result.get("target_id", "")))
+		_begin_route_target_arrival_flash(str(result.get("target_id", "")))
 
 
 func get_route_wind_model() -> Dictionary:
@@ -614,6 +638,64 @@ func get_route_pickups() -> Array[Dictionary]:
 
 func get_route_pickup_roll_count() -> int:
 	return _route_pickup_state.get_roll_count()
+
+
+func get_route_pickup_feedback_draw_models() -> Array[Dictionary]:
+	return _route_pickup_feedback_state.get_draw_models()
+
+
+func get_route_pickup_feedback_debug_snapshot() -> Dictionary:
+	return _route_pickup_feedback_state.get_debug_snapshot()
+
+
+func is_route_arrival_flash_active() -> bool:
+	return _route_arrival_flash_state.is_active()
+
+
+func get_route_arrival_flash_visual_model() -> Dictionary:
+	return _route_arrival_flash_state.get_visual_model()
+
+
+func get_route_arrival_flash_debug_snapshot() -> Dictionary:
+	return _route_arrival_flash_state.get_debug_snapshot()
+
+
+func _begin_route_target_arrival_flash(target_id: String) -> bool:
+	if (
+		_route_arrival_flash_state.is_active()
+		or not get_route_target_ids().has(target_id)
+	):
+		return false
+	var arrival_target: Dictionary = {}
+	for target in _route_aim_targets_cache:
+		if str(target.get("id", "")) == target_id:
+			arrival_target = target
+			break
+	if arrival_target.is_empty():
+		return false
+	var begin_result: Dictionary = _route_arrival_flash_state.begin(
+		target_id,
+		_vector2(arrival_target.get("position", Vector2.ZERO)),
+		float(arrival_target.get(
+			"draw_radius",
+			TowerAscentTuning.TEMP_ROUTE_TARGET_DRAW_RADIUS
+		)),
+		bool(arrival_target.get("enraged", false))
+	)
+	if not bool(begin_result.get("accepted", false)):
+		return false
+	_map_drag_state.reset_surface()
+	var target_node := _get_node(target_id)
+	if str(target_node.get("kind", "")) in TowerAscentMapGenerator.NONCOMBAT_NODE_KINDS:
+		# The stage-entry catalog should already be warm; this idempotent lookup
+		# seals that the one-second presentation cannot end on a first-use load.
+		_prewarm_noncombat_node_background(
+			_resolve_modal_kind_for_graph_node(target_node)
+		)
+	_route_serve_runtime.finish_selection()
+	_route_pickup_state.clear_route()
+	_selected_target_id = target_id
+	return true
 
 
 func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
@@ -658,12 +740,29 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 						_active_owner,
 						_active_registry
 					))
-		if accepted:
-			_route_pickup_state.consume(pickup_id)
+		if accepted and _route_pickup_state.consume(pickup_id):
+			var pickup_kind := str(pickup.get("kind", ""))
+			if pickup_kind in [
+				TowerAscentRoutePickupState.KIND_GOLD,
+				TowerAscentRoutePickupState.KIND_MUHON,
+			]:
+				_route_pickup_feedback_state.spawn(
+					pickup_kind,
+					_vector2(pickup.get("position", Vector2.ZERO))
+				)
+				_play_route_currency_collect_sound()
+
+
+func _play_route_currency_collect_sound() -> void:
+	var game_audio := _get_registry_instance(_active_registry, "game_audio")
+	if game_audio != null and game_audio.has_method("play_starpoint_collect"):
+		game_audio.call("play_starpoint_collect")
+
 
 func _resolve_route_target(target_id: String) -> void:
 	if not get_route_target_ids().has(target_id):
 		return
+	_route_arrival_flash_state.reset()
 	_map_drag_state.reset_surface()
 	var target_node := _get_node(target_id)
 	var target_kind := str(target_node.get("kind", ""))
@@ -678,6 +777,7 @@ func _resolve_route_target(target_id: String) -> void:
 		_clear_retained_noncombat_node_background()
 	_route_serve_runtime.finish_selection()
 	_route_pickup_state.clear_route()
+	_route_pickup_feedback_state.clear()
 	_selected_target_id = target_id
 	_floor_reveal_state.begin_if_needed(
 		int(target_node.get("segment_floor", target_node.get("floor", 0))),

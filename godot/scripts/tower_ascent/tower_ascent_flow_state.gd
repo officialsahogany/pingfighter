@@ -28,6 +28,12 @@ const TowerAscentRouteWindPolicy := preload(
 const TowerAscentRoutePickupState := preload(
 	"res://scripts/tower_ascent/tower_ascent_route_pickup_state.gd"
 )
+const TowerAscentRoutePickupFeedbackState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_pickup_feedback_state.gd"
+)
+const TowerAscentRouteArrivalFlashState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_arrival_flash_state.gd"
+)
 const TowerAscentRunState := preload("res://scripts/tower_ascent/tower_ascent_run_state.gd")
 const TowerAscentTuning := preload("res://scripts/tower_ascent/tower_ascent_tuning.gd")
 const TowerAscentNodeResolutionTransaction := preload(
@@ -166,6 +172,8 @@ var _available_route_target_ids: Array[String] = []
 var _route_aim_targets_cache: Array[Dictionary] = []
 var _route_wind_roll_count := 0
 var _route_pickup_state: Object = TowerAscentRoutePickupState.new()
+var _route_pickup_feedback_state: Object = TowerAscentRoutePickupFeedbackState.new()
+var _route_arrival_flash_state: Object = TowerAscentRouteArrivalFlashState.new()
 var _selected_target_id := ""
 var _selector_position := SELECTOR_ORIGIN
 var _selector_velocity := Vector2.ZERO
@@ -238,6 +246,13 @@ func _get_registry_instance(registry: Object, key: String) -> Object:
 				return value as Object
 	return null
 
+
+func _get_cached_registry_instance(registry: Object, key: String) -> Object:
+	if registry == null or not registry.has_method("get_cached_instance"):
+		return null
+	var value: Variant = registry.call("get_cached_instance", key)
+	return value as Object if value is Object and value != null else null
+
 func _make_resolution_id(node_id: String, resolution_kind: String) -> String:
 	return "%s:%s:%s" % [_run_state.get_run_id(), node_id, resolution_kind]
 
@@ -250,6 +265,8 @@ func _reset_selector() -> void:
 func _reset_runtime_state() -> void:
 	_route_serve_runtime.cancel()
 	_route_pickup_state.reset()
+	_route_pickup_feedback_state.reset()
+	_route_arrival_flash_state.reset()
 	_modal_lifecycle.leave()
 	_node_modal_state.close()
 	_active_owner = null

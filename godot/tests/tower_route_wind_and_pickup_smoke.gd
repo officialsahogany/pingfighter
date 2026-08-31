@@ -13,6 +13,9 @@ const TowerAscentFlowRenderer := preload(
 const TowerAscentRoutePickupState := preload(
 	"res://scripts/tower_ascent/tower_ascent_route_pickup_state.gd"
 )
+const TowerAscentRoutePickupFeedbackState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_pickup_feedback_state.gd"
+)
 const TowerAscentRouteServeRuntime := preload(
 	"res://scripts/tower_ascent/tower_ascent_route_serve_runtime.gd"
 )
@@ -29,7 +32,7 @@ const WeatherEventState := preload(
 	"res://scripts/stages/common/weather_event_state.gd"
 )
 
-const EXPECTED_LEG_COUNT := 13
+const EXPECTED_LEG_COUNT := 14
 
 var _failures: Array[String] = []
 var _leg_count := 0
@@ -54,11 +57,21 @@ class WindFlow:
 		return TowerAscentRouteWindPolicy.build_model(1, 2)
 
 
+class PickupFeedbackFlow:
+	extends RefCounted
+
+	var feedback_state: Object = null
+
+	func get_route_pickup_feedback_draw_models() -> Array[Dictionary]:
+		return feedback_state.get_draw_models() if feedback_state != null else []
+
+
 class WindCanvas:
 	extends RefCounted
 
 	var draw_calls := 0
 	var texture_region_calls := 0
+	var outline_circle_calls := 0
 
 	func draw_rect(
 		_rect: Rect2,
@@ -87,6 +100,8 @@ class WindCanvas:
 		_antialiased: bool = false
 	) -> void:
 		draw_calls += 1
+		if not _filled:
+			outline_circle_calls += 1
 
 	func draw_colored_polygon(
 		_points: PackedVector2Array,
@@ -95,6 +110,13 @@ class WindCanvas:
 		_texture: Texture2D = null
 	) -> void:
 		draw_calls += 1
+
+	func draw_set_transform(
+		_position: Vector2,
+		_rotation: float = 0.0,
+		_scale: Vector2 = Vector2.ONE
+	) -> void:
+		pass
 
 	func draw_texture_rect_region(
 		_texture: Texture2D,
@@ -118,6 +140,15 @@ class PickupOwner:
 
 	func request_battle_redraw() -> void:
 		redraw_requests += 1
+
+
+class PickupGameAudio:
+	extends RefCounted
+
+	var starpoint_collect_calls := 0
+
+	func play_starpoint_collect() -> void:
+		starpoint_collect_calls += 1
 
 
 class PickupRegistry:
@@ -145,6 +176,7 @@ func _init() -> void:
 	_verify_pickup_roll_layout_and_rng()
 	_verify_swept_pickup_contact()
 	_verify_currency_collection_and_double_consume_guard()
+	_verify_currency_feedback_budget_lifetime_and_rng_isolation()
 	_verify_active_item_bag_open_and_full_boundaries()
 	_verify_retry_preserves_layout_and_cleanup_owns_clear()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
@@ -470,6 +502,8 @@ func _verify_currency_collection_and_double_consume_guard() -> void:
 	var flow := TowerAscentFlowOwner.new()
 	var owner := PickupOwner.new()
 	var registry := PickupRegistry.new()
+	var game_audio := PickupGameAudio.new()
+	registry.instances["game_audio"] = game_audio
 	_expect(
 		flow.ensure_run_started(owner, {
 			"run_id": "route-pickup-currency",
@@ -480,6 +514,9 @@ func _verify_currency_collection_and_double_consume_guard() -> void:
 	flow.set("_active_owner", owner)
 	flow.set("_active_registry", registry)
 	var state: Object = flow.get("_route_pickup_state")
+	var feedback_state: Object = flow.get("_route_pickup_feedback_state")
+	var gameplay_rng_before: Dictionary = flow.get("_gameplay_rng_state").duplicate(true)
+	feedback_state.begin_route(gameplay_rng_before)
 	_expect(
 		bool(_begin_pickup_state(state, 44331).get("accepted", false)),
 		"currency fixture pickups must roll"
@@ -499,10 +536,170 @@ func _verify_currency_collection_and_double_consume_guard() -> void:
 	var balances: Dictionary = flow.get_run_state_snapshot()
 	_expect(int(balances.get("gold", 0)) == 10 + gold_count, "gold contacts must update run economy immediately")
 	_expect(int(balances.get("muhon", 0)) == 20 + muhon_count, "Muhon contacts must update run economy immediately")
+	var feedback_snapshot: Dictionary = feedback_state.get_debug_snapshot()
+	_expect(
+		int(feedback_snapshot.get("spawn_count", -1)) == currency_ids.size(),
+		"every accepted currency consume must spawn exactly one break event"
+	)
+	_expect(
+		game_audio.starpoint_collect_calls == currency_ids.size(),
+		"every accepted currency consume must play exactly one collection sound"
+	)
+	_expect(
+		flow.get("_gameplay_rng_state") == gameplay_rng_before,
+		"presentation feedback must not advance the authoritative gameplay RNG"
+	)
 	flow.call("_collect_route_pickup_contacts", currency_ids)
 	_expect(
 		flow.get_run_state_snapshot() == balances,
 		"replayed contact IDs must not double-credit route currency"
+	)
+	_expect(
+		int(feedback_state.get_debug_snapshot().get("spawn_count", -1)) == currency_ids.size()
+		and game_audio.starpoint_collect_calls == currency_ids.size(),
+		"replayed consumed IDs must spawn no VFX and play no sound"
+	)
+
+	var rejected_flow := TowerAscentFlowOwner.new()
+	var rejected_owner := PickupOwner.new()
+	var rejected_registry := PickupRegistry.new()
+	var rejected_audio := PickupGameAudio.new()
+	rejected_registry.instances["game_audio"] = rejected_audio
+	_expect(
+		rejected_flow.ensure_run_started(rejected_owner, {"run_id": "route-pickup-rejected"}),
+		"rejected fixture run must start before the feature gate closes"
+	)
+	rejected_flow.set("_active_owner", rejected_owner)
+	rejected_flow.set("_active_registry", rejected_registry)
+	var rejected_state: Object = rejected_flow.get("_route_pickup_state")
+	var rejected_feedback: Object = rejected_flow.get("_route_pickup_feedback_state")
+	_begin_pickup_state(rejected_state, 66221)
+	rejected_feedback.begin_route(rejected_flow.get("_gameplay_rng_state"))
+	var rejected_gold_id := _first_pickup_id(
+		rejected_state.get_pickups(),
+		TowerAscentRoutePickupState.KIND_GOLD
+	)
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(false)
+	rejected_flow.call("_collect_route_pickup_contacts", [rejected_gold_id])
+	_expect(
+		not bool(rejected_state.get_pickup(rejected_gold_id).get("consumed", false)),
+		"a rejected currency award must leave its pickup available"
+	)
+	_expect(
+		int(rejected_feedback.get_debug_snapshot().get("spawn_count", -1)) == 0
+		and rejected_audio.starpoint_collect_calls == 0,
+		"a rejected currency award must spawn no VFX and play no sound"
+	)
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
+	flow.call("_reset_runtime_state")
+	_expect(
+		int(feedback_state.get_debug_snapshot().get("event_count", -1)) == 0,
+		"flow cancel/reset must clean every live currency fragment"
+	)
+
+
+func _verify_currency_feedback_budget_lifetime_and_rng_isolation() -> void:
+	_leg_count += 1
+	var gameplay_rng_state := {"seed": 915731, "state": 771951}
+	var gameplay_rng_before: Dictionary = gameplay_rng_state.duplicate(true)
+	var first := TowerAscentRoutePickupFeedbackState.new()
+	first.begin_route(gameplay_rng_state)
+	first.debug_set_presentation_seed(10101)
+	_expect(
+		bool(first.spawn(
+			TowerAscentRoutePickupFeedbackState.KIND_GOLD,
+			Vector2(320.0, 360.0)
+		).get("accepted", false)),
+		"gold collection feedback must accept a break event"
+	)
+	var second := TowerAscentRoutePickupFeedbackState.new()
+	second.begin_route(gameplay_rng_state)
+	second.debug_set_presentation_seed(20202)
+	second.spawn(
+		TowerAscentRoutePickupFeedbackState.KIND_GOLD,
+		Vector2(320.0, 360.0)
+	)
+	_expect(
+		first.get_draw_models() != second.get_draw_models(),
+		"independent presentation seeds must vary shard trajectories"
+	)
+	var frame_zero_position := _first_feedback_fragment_position(first.get_draw_models())
+	first.advance(1.0 / 60.0)
+	var frame_one_position := _first_feedback_fragment_position(first.get_draw_models())
+	_expect(
+		frame_one_position.distance_to(frame_zero_position) > 0.01,
+		"consecutive 60 Hz frames must show fragment travel"
+	)
+	_expect(
+		gameplay_rng_state == gameplay_rng_before,
+		"presentation seed and fragment updates must leave gameplay RNG input untouched"
+	)
+
+	var capped := TowerAscentRoutePickupFeedbackState.new()
+	capped.begin_route(gameplay_rng_state)
+	for event_index in range(TowerAscentRoutePickupFeedbackState.MAX_EVENTS + 3):
+		capped.spawn(
+			(
+				TowerAscentRoutePickupFeedbackState.KIND_GOLD
+				if event_index % 2 == 0
+				else TowerAscentRoutePickupFeedbackState.KIND_MUHON
+			),
+			Vector2(120.0 + float(event_index) * 20.0, 330.0)
+		)
+	var capped_snapshot: Dictionary = capped.get_debug_snapshot()
+	_expect(
+		int(capped_snapshot.get("event_count", -1))
+		== TowerAscentRoutePickupFeedbackState.MAX_EVENTS,
+		"break feedback must enforce its explicit event cap"
+	)
+	_expect(
+		int(capped_snapshot.get("fragment_count", -1))
+		== TowerAscentRoutePickupFeedbackState.MAX_FRAGMENTS,
+		"break feedback must enforce its explicit fragment cap"
+	)
+	var event_ids: Array = capped_snapshot.get("event_ids", [])
+	_expect(
+		not event_ids.is_empty() and int(event_ids.front()) == 4,
+		"overflow must evict complete oldest events as one contiguous window"
+	)
+	var unique_fragment_ids := {}
+	for fragment_id_variant in capped_snapshot.get("fragment_ids", []):
+		var fragment_id := str(fragment_id_variant)
+		_expect(
+			not fragment_id.is_empty() and not unique_fragment_ids.has(fragment_id),
+			"every live fragment must retain a unique stable ID"
+		)
+		unique_fragment_ids[fragment_id] = true
+
+	var feedback_flow := PickupFeedbackFlow.new()
+	feedback_flow.feedback_state = capped
+	var canvas := WindCanvas.new()
+	var rendered_count := TowerAscentFlowRenderer.new().debug_draw_route_pickup_feedback(
+		canvas,
+		feedback_flow
+	)
+	_expect(
+		rendered_count == TowerAscentRoutePickupFeedbackState.MAX_FRAGMENTS,
+		"the renderer must draw every live sparse shard without stride LOD"
+	)
+	_expect(
+		canvas.outline_circle_calls == 0,
+		"pickup break feedback must use filled glow/core/shards, not cheap line circles"
+	)
+
+	capped.advance(TowerAscentRoutePickupFeedbackState.EVENT_LIFETIME_SEC + 0.001)
+	_expect(
+		int(capped.get_debug_snapshot().get("event_count", -1)) == 0,
+		"all pickup feedback must self-clean at its explicit lifetime boundary"
+	)
+	capped.spawn(
+		TowerAscentRoutePickupFeedbackState.KIND_MUHON,
+		Vector2(380.0, 330.0)
+	)
+	capped.clear()
+	_expect(
+		int(capped.get_debug_snapshot().get("event_count", -1)) == 0,
+		"route cancel/transition cleanup must remove every live fragment immediately"
 	)
 
 
@@ -578,9 +775,13 @@ func _verify_retry_preserves_layout_and_cleanup_owns_clear() -> void:
 	).replace("\r\n", "\n")
 	_expect(
 		map_source.find(
-			"_route_serve_runtime.finish_selection()\n\t_route_pickup_state.clear_route()"
+			(
+				"_route_serve_runtime.finish_selection()\n"
+				+ "\t_route_pickup_state.clear_route()\n"
+				+ "\t_route_pickup_feedback_state.clear()"
+			)
 		) >= 0,
-		"target resolution must clear route pickups at the phase boundary"
+		"target resolution must clear route pickups and fragments at the phase boundary"
 	)
 	state.reset()
 	_expect(state.get_pickups().is_empty(), "route reset must remove all pickups")
@@ -625,6 +826,22 @@ func _first_pickup_id(pickups: Array[Dictionary], kind: String) -> String:
 func _pickup_position(pickup: Dictionary) -> Vector2:
 	var value: Variant = pickup.get("position", Vector2.ZERO)
 	return value as Vector2 if value is Vector2 else Vector2.ZERO
+
+
+func _first_feedback_fragment_position(models: Array[Dictionary]) -> Vector2:
+	if models.is_empty():
+		return Vector2.INF
+	var fragments_variant: Variant = models.front().get("fragments", [])
+	if not fragments_variant is Array or (fragments_variant as Array).is_empty():
+		return Vector2.INF
+	var fragment_variant: Variant = (fragments_variant as Array).front()
+	if not fragment_variant is Dictionary:
+		return Vector2.INF
+	var position_variant: Variant = (fragment_variant as Dictionary).get(
+		"position",
+		Vector2.INF
+	)
+	return position_variant as Vector2 if position_variant is Vector2 else Vector2.INF
 
 
 func _variant_array(value: Variant) -> Array:

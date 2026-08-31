@@ -12,6 +12,9 @@ const TowerAscentFlowRenderer := preload(
 const TowerAscentRouteServeRuntime := preload(
 	"res://scripts/tower_ascent/tower_ascent_route_serve_runtime.gd"
 )
+const TowerAscentRouteArrivalFlashState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_arrival_flash_state.gd"
+)
 const TowerAscentRouteWindPolicy := preload(
 	"res://scripts/tower_ascent/tower_ascent_route_wind_policy.gd"
 )
@@ -20,6 +23,8 @@ const TowerAscentTuning := preload(
 )
 
 var _failures: Array[String] = []
+
+const ROUTE_FLIGHT_FRAME_LIMIT := 360
 
 
 class FakeRouteDrawFlow:
@@ -83,11 +88,82 @@ class FakeRouteDrawCanvas:
 		drawn_strings.append(_text)
 
 
+class ArrivalFlashDrawFlow:
+	extends RefCounted
+
+	var visual_model: Dictionary = {}
+
+	func get_route_arrival_flash_visual_model() -> Dictionary:
+		return visual_model
+
+
+class ArrivalFlashAudioClock:
+	extends RefCounted
+
+	var update_calls := 0
+	var updated_seconds := 0.0
+
+	func update(delta: float) -> void:
+		update_calls += 1
+		updated_seconds += maxf(0.0, delta)
+
+
+class ArrivalFlashRegistry:
+	extends RefCounted
+
+	var game_audio: Object = null
+
+	func get_instance(key: String) -> Variant:
+		return game_audio if key == "game_audio" else null
+
+	func get_cached_instance(key: String) -> Variant:
+		return get_instance(key)
+
+
+class ArrivalFlashDrawCanvas:
+	extends RefCounted
+
+	var filled_circle_calls := 0
+	var outline_circle_calls := 0
+	var polygon_calls := 0
+	var transform_calls := 0
+
+	func draw_circle(
+		_position: Vector2,
+		_radius: float,
+		_color: Color,
+		_filled: bool = true,
+		_width: float = -1.0,
+		_antialiased: bool = false
+	) -> void:
+		if _filled:
+			filled_circle_calls += 1
+		else:
+			outline_circle_calls += 1
+
+	func draw_colored_polygon(
+		_points: PackedVector2Array,
+		_color: Color,
+		_uvs: PackedVector2Array = PackedVector2Array(),
+		_texture: Texture2D = null
+	) -> void:
+		polygon_calls += 1
+
+	func draw_set_transform(
+		_position: Vector2,
+		_rotation: float = 0.0,
+		_scale: Vector2 = Vector2.ONE
+	) -> void:
+		transform_calls += 1
+
+
 func _init() -> void:
 	_verify_entry_roll_is_single_and_frame_stable()
 	_verify_fixed_seed_distribution()
 	_verify_maximum_wind_reachability_and_flight_isolation()
 	_verify_route_targets_draw_icons_without_name_strings()
+	_verify_arrival_flash_state_and_filled_renderer()
+	_verify_production_arrival_flash_locks_and_commits_once()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
 		print("tower_route_serve_wind_target_smoke: ok")
@@ -235,6 +311,219 @@ func _verify_route_targets_draw_icons_without_name_strings() -> void:
 			"icon-backed route targets must not draw node-name text"
 		)
 	flow.call("_finish_vertical_slice")
+
+
+func _verify_arrival_flash_state_and_filled_renderer() -> void:
+	var failures_before := _failures.size()
+	var state := TowerAscentRouteArrivalFlashState.new()
+	var begin_result: Dictionary = state.begin(
+		"arrival-target",
+		Vector2(380.0, 150.0),
+		34.0
+	)
+	_expect(bool(begin_result.get("accepted", false)), "arrival flash must accept one target")
+	_expect(
+		not bool(state.begin("duplicate-target").get("accepted", false)),
+		"arrival flash must cap itself at one active target"
+	)
+	state.advance(0.12)
+	var visual_model: Dictionary = state.get_visual_model()
+	var draw_flow := ArrivalFlashDrawFlow.new()
+	draw_flow.visual_model = visual_model
+	var canvas := ArrivalFlashDrawCanvas.new()
+	var effect_count := TowerAscentFlowRenderer.new().debug_draw_route_arrival_flash(
+		canvas,
+		draw_flow
+	)
+	_expect(effect_count == 1, "arrival renderer must draw the single capped effect")
+	_expect(
+		canvas.filled_circle_calls >= 4 and canvas.outline_circle_calls == 0,
+		"arrival flash must use filled layered light and no cheap outline circles"
+	)
+	_expect(
+		canvas.polygon_calls == 8 and canvas.transform_calls == 16,
+		"arrival flash must draw every filled ray without stride LOD"
+	)
+	var snapshot: Dictionary = state.get_debug_snapshot()
+	var remaining := (
+		TowerAscentRouteArrivalFlashState.DURATION_SEC
+		- float(snapshot.get("elapsed_sec", 0.0))
+	)
+	_expect(
+		not state.advance(maxf(0.0, remaining - 0.002)) and state.is_active(),
+		"arrival flash must stay active until the full one-second presentation"
+	)
+	_expect(
+		state.advance(0.003) and not state.is_active(),
+		"arrival flash must emit one completion edge after about one second"
+	)
+	_expect(
+		not state.advance(1.0),
+		"arrival flash completion edge must not repeat after teardown"
+	)
+	if _failures.size() == failures_before:
+		print("M4_ROUTE_TARGET_FILLED_FLASH_STATE_OK duration=1.0 cap=1 rays=8")
+
+
+func _verify_production_arrival_flash_locks_and_commits_once() -> void:
+	var failures_before := _failures.size()
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
+	var flow := TowerAscentFlowOwner.new()
+	var audio_clock := ArrivalFlashAudioClock.new()
+	var registry := ArrivalFlashRegistry.new()
+	registry.game_audio = audio_clock
+	_expect(
+		flow.begin_vertical_slice(
+			null,
+			Callable(),
+			{
+				"registry": registry,
+				"run_id": "target-arrival-flash",
+				"map_seed": 83521,
+			}
+		),
+		"arrival fixture must enter the production ROUTE_AIM owner"
+	)
+	var targets: Array[Dictionary] = flow.get_route_aim_targets()
+	_expect(not targets.is_empty(), "arrival fixture must expose a route target")
+	if targets.is_empty():
+		flow.call("_finish_vertical_slice")
+		return
+	var target_id := str(targets[0].get("id", ""))
+	var history_before := flow.get_route_history().size()
+	var snapshot_before: Dictionary = flow.export_snapshot()
+	var completed_before: Array = snapshot_before.get("completed_nodes", [])
+	var rng_before: Dictionary = snapshot_before.get("gameplay_rng_state", {}).duplicate(true)
+	var route_runtime: Object = flow.get("_route_serve_runtime")
+	flow.debug_launch_at_target(0)
+	_expect(
+		route_runtime != null and route_runtime.get_serve_attempt_count() == 1,
+		"arrival fixture must launch exactly one selector ball"
+	)
+	for _frame in range(ROUTE_FLIGHT_FRAME_LIMIT):
+		flow.update_selective(1.0 / 60.0)
+		if flow.is_route_arrival_flash_active():
+			break
+	_expect(
+		flow.is_route_arrival_flash_active(),
+		"production target collision must begin the one-second arrival flash"
+	)
+	_expect(
+		flow.get_phase_name() == "ROUTE_AIM",
+		"target collision must remain in ROUTE_AIM until the flash finishes"
+	)
+	_expect(
+		flow.get_selected_target_id() == target_id,
+		"arrival flash must stay anchored to the collided target"
+	)
+	_expect(
+		not flow.is_selector_launched() and flow.get_route_pickups().is_empty(),
+		"arrival flash must hide the ball and clear remaining pickup contacts"
+	)
+	_expect(
+		flow.get_route_history().size() == history_before
+		and (flow.export_snapshot().get("completed_nodes", []) as Array).size()
+			== completed_before.size(),
+		"arrival flash must defer route history and node completion commits"
+	)
+	_expect(
+		flow.export_snapshot().get("gameplay_rng_state", {}) == rng_before,
+		"arrival flash must not advance gameplay RNG"
+	)
+	_expect(
+		not flow.can_open_map_overlay()
+		and not flow.open_map_overlay(null, null, {}),
+		"arrival flash must reject direct map-overlay entry"
+	)
+	var map_event := InputEventKey.new()
+	map_event.pressed = true
+	map_event.keycode = KEY_M
+	_expect(flow.handle_input(map_event), "arrival flash must consume the map toggle input")
+	_expect(
+		not flow.is_map_overlay_active() and flow.get_phase_name() == "ROUTE_AIM",
+		"map toggle must not replace the arrival flash overlay"
+	)
+	flow.debug_launch_at_target(0)
+	flow.debug_launch_miss()
+	_expect(
+		not flow.debug_reenter_route_aim(),
+		"arrival flash must reject route re-entry"
+	)
+	_expect(
+		route_runtime.get_serve_attempt_count() == 1,
+		"arrival flash must reject duplicate target and miss launches"
+	)
+	var audio_calls_before_flash_tick := audio_clock.update_calls
+	var audio_seconds_before_flash_tick := audio_clock.updated_seconds
+	flow.update_selective(0.4)
+	_expect(
+		flow.is_route_arrival_flash_active()
+		and flow.get_route_history().size() == history_before,
+		"arrival flash must keep route commitment locked mid-presentation"
+	)
+	_expect(
+		audio_clock.update_calls == audio_calls_before_flash_tick + 1
+		and is_equal_approx(
+			audio_clock.updated_seconds - audio_seconds_before_flash_tick,
+			0.4
+		),
+		"arrival flash must tick route-audio cooldown exactly once per selective frame"
+	)
+	var flash_snapshot: Dictionary = flow.get_route_arrival_flash_debug_snapshot()
+	var remaining := (
+		TowerAscentRouteArrivalFlashState.DURATION_SEC
+		- float(flash_snapshot.get("elapsed_sec", 0.0))
+	)
+	flow.update_selective(maxf(0.0, remaining - 0.002))
+	_expect(
+		flow.is_route_arrival_flash_active() and flow.get_phase_name() == "ROUTE_AIM",
+		"arrival flash must not transition before its duration boundary"
+	)
+	flow.update_selective(0.003)
+	_expect(
+		flow.get_phase_name() == "MAP_TRANSITION"
+		and not flow.is_route_arrival_flash_active(),
+		"arrival flash completion must enter MAP_TRANSITION exactly once"
+	)
+	_expect(
+		is_zero_approx(flow.get_map_transition_progress()),
+		"the completion frame must not leak surplus delta into map travel"
+	)
+	_expect(
+		flow.get_route_history().size() == history_before + 1
+		and (flow.export_snapshot().get("completed_nodes", []) as Array).size()
+			== completed_before.size() + 1,
+		"flash completion must commit route history and source resolution once"
+	)
+	flow.update_selective(0.0)
+	_expect(
+		flow.get_route_history().size() == history_before + 1,
+		"zero-delta follow-up must not duplicate the route commitment"
+	)
+	flow.call("_finish_vertical_slice")
+	_expect(
+		flow.begin_vertical_slice(
+			null,
+			Callable(),
+			{"run_id": "target-flash-cancel", "map_seed": 83521}
+		),
+		"arrival cleanup fixture must re-enter ROUTE_AIM"
+	)
+	flow.debug_launch_at_target(0)
+	for _frame in range(ROUTE_FLIGHT_FRAME_LIMIT):
+		flow.update_selective(1.0 / 60.0)
+		if flow.is_route_arrival_flash_active():
+			break
+	_expect(flow.is_route_arrival_flash_active(), "cleanup fixture must reach flash")
+	flow.call("_finish_vertical_slice")
+	_expect(
+		not flow.is_route_arrival_flash_active() and flow.can_open_map_overlay(),
+		"mid-flash flow finish must clear the lock and restore map availability"
+	)
+	if _failures.size() == failures_before:
+		print(
+			"M4_ROUTE_TARGET_FLASH_LOCK_OK duration=1.0 commits=1 attempts=1 audio_ticks=1 cleanup=1"
+		)
 
 
 func _expect(condition: bool, message: String) -> void:

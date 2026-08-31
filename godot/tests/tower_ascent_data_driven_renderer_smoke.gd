@@ -6,6 +6,9 @@ const TowerAscentFeatureFlags := preload(
 const TowerAscentFlowOwner := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_owner.gd"
 )
+const TowerAscentRouteArrivalFlashState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_arrival_flash_state.gd"
+)
 const TowerAscentFlowRenderer := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
 )
@@ -72,6 +75,12 @@ func _verify_route_aim_targets_follow_generated_data() -> void:
 			_expect(str(target.get("label", "")) == "수호의 샘터", "noncombat targets must reuse the canonical node display name")
 	flow.debug_launch_at_target(1)
 	flow.update_selective(1.5)
+	_expect(
+		flow.get_phase_name() == "ROUTE_AIM"
+		and flow.is_route_arrival_flash_active(),
+		"generated target hit must hold in ROUTE_AIM for its arrival flash"
+	)
+	flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC)
 	_expect(flow.get_phase_name() == "MAP_TRANSITION", "generated target hit must enter map transition")
 	_expect(flow.get_selected_target_position() != Vector2.ZERO, "map movement must use the generated node coordinate")
 

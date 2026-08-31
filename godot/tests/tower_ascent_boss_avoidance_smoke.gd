@@ -12,6 +12,9 @@ const TowerAscentMapGenerator := preload(
 const TowerAscentRouteCandidatePolicy := preload(
 	"res://scripts/tower_ascent/tower_ascent_route_candidate_policy.gd"
 )
+const TowerAscentRouteArrivalFlashState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_arrival_flash_state.gd"
+)
 const TowerAscentRunState := preload(
 	"res://scripts/tower_ascent/tower_ascent_run_state.gd"
 )
@@ -95,6 +98,8 @@ func _verify_noncombat_choice_does_not_invent_avoided_boss() -> void:
 	flow.debug_advance_to_route_aim()
 	flow.debug_launch_at_target(0)
 	flow.update_selective(1.5)
+	if flow.is_route_arrival_flash_active():
+		flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC)
 	_expect(flow.get_skipped_boss_ids().is_empty(), "passing a noncombat node must not create an avoided boss record")
 
 

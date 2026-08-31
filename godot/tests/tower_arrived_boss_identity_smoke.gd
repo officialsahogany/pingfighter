@@ -34,6 +34,9 @@ const TowerAscentMapGenerator := preload(
 const TowerAscentNodeArrivalTestFixture := preload(
 	"res://tests/tower_ascent_node_arrival_test_fixture.gd"
 )
+const TowerAscentRouteArrivalFlashState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_arrival_flash_state.gd"
+)
 const TowerAscentTuning := preload(
 	"res://scripts/tower_ascent/tower_ascent_tuning.gd"
 )
@@ -319,6 +322,12 @@ func _verify_failed_transition_rearms_real_flow() -> void:
 	flow.debug_launch_at_target(0)
 	flow.update_selective(_arrival_flight_seconds())
 	_expect(
+		flow.get_phase_name() == "ROUTE_AIM"
+		and flow.is_route_arrival_flash_active(),
+		"rearmed selector must hold its target in ROUTE_AIM for the arrival flash"
+	)
+	flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC)
+	_expect(
 		flow.get_phase_name() == "MAP_TRANSITION",
 		"rearmed selector must still confirm a route after transition failure"
 	)
@@ -385,6 +394,12 @@ func _verify_snapshot_restore_repairs_stale_standin() -> void:
 	}), "snapshot repair fixture must begin")
 	source.debug_launch_at_target(0)
 	source.update_selective(_arrival_flight_seconds())
+	_expect(
+		source.get_phase_name() == "ROUTE_AIM"
+		and source.is_route_arrival_flash_active(),
+		"snapshot fixture target hit must hold ROUTE_AIM for the arrival flash"
+	)
+	source.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC)
 	_expect(source.get_phase_name() == "MAP_TRANSITION", "snapshot fixture must reach a stable transition")
 	var snapshot := source.export_persistable_snapshot()
 	_expect(not snapshot.is_empty(), "snapshot fixture must export a stable snapshot")

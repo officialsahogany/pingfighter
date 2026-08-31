@@ -37,6 +37,9 @@ const TowerAscentTuning := preload(
 const TowerAscentNodeArrivalTestFixture := preload(
 	"res://tests/tower_ascent_node_arrival_test_fixture.gd"
 )
+const TowerAscentRouteArrivalFlashState := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_arrival_flash_state.gd"
+)
 
 const NODE_KIND := "taiji_elder"
 const ACTION_ACCEPT := "taiji_elder:accept"
@@ -425,6 +428,15 @@ func _verify_legacy_snapshot_without_taiji_fields_restores() -> void:
 		/ maxf(1.0, TowerAscentTuning.TEMP_ROUTE_AIM_SERVE_SPEED_PER_SECOND),
 		fixture.owner
 	)
+	_expect(
+		original.get_phase_name() == "ROUTE_AIM"
+		and original.is_route_arrival_flash_active(),
+		"legacy snapshot target hit must hold ROUTE_AIM for the arrival flash"
+	)
+	original.update_selective(
+		TowerAscentRouteArrivalFlashState.DURATION_SEC,
+		fixture.owner
+	)
 	_expect(original.get_phase_name() == "MAP_TRANSITION", "legacy compatibility snapshot must be captured at a stable transition boundary")
 	var current: Dictionary = original.export_persistable_snapshot()
 	_expect(current.has("taiji_elder_state") and current.has("taiji_elder_presentation_state"), "current snapshots must own Taiji core and presentation fields")
@@ -666,6 +678,14 @@ func _advance_to_taiji_modal_with_rng_seal(flow: Object, owner: Object) -> Dicti
 		/ maxf(1.0, TowerAscentTuning.TEMP_ROUTE_AIM_SERVE_SPEED_PER_SECOND),
 		owner
 	)
+	var flash_active: bool = bool(
+		str(flow.get_phase_name()) == "ROUTE_AIM"
+		and flow.is_route_arrival_flash_active()
+	)
+	_expect(flash_active, "Taiji target hit must hold ROUTE_AIM for the arrival flash")
+	if not flash_active:
+		return {"arrived": false}
+	flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC, owner)
 	if str(flow.get_phase_name()) != "MAP_TRANSITION":
 		return {"arrived": false}
 	var before: Dictionary = flow.export_persistable_snapshot()

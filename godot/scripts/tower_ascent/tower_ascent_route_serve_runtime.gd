@@ -129,6 +129,12 @@ func finish_selection() -> void:
 	_wind_visual_state.clear_presentation_wind()
 
 
+func update_finished_selection_audio_maintenance(delta: float) -> void:
+	if _active:
+		return
+	_update_route_audio_maintenance(maxf(0.0, delta))
+
+
 func update(
 	delta: float,
 	targets: Array[Dictionary],
@@ -404,16 +410,26 @@ func _advance_live_ball(
 			return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
 		"player_paddle":
 			_set_owner_value("ball_pos", current)
+			var paddle_x := float(step_result.get("paddle_x", 0.0))
+			var paddle_width := maxf(1.0, float(step_result.get("paddle_w", 155.0)))
+			var contact_ratio := clampf(
+				(current.x - (paddle_x + paddle_width * 0.5))
+					/ maxf(0.5, paddle_width * 0.5),
+				-1.0,
+				1.0
+			)
+			var impact_speed := velocity.length()
 			var resolved_velocity := _resolve_player_paddle_bounce(
 				current,
 				velocity,
-				float(step_result.get("paddle_x", 0.0)),
-				maxf(1.0, float(step_result.get("paddle_w", 155.0)))
+				paddle_x,
+				paddle_width
 			)
 			_set_owner_value(
 				"ball_vel",
 				_normalize_route_bounce_velocity(resolved_velocity)
 			)
+			_play_route_paddle_hit(current.x, impact_speed, contact_ratio)
 			return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
 		"player_scored":
 			var impact_speed := velocity.length()
@@ -618,6 +634,27 @@ func _update_route_audio_maintenance(delta: float) -> void:
 func _play_route_wall_hit(impact_speed: float, source_x: float) -> void:
 	if _game_audio != null and _game_audio.has_method("play_wall_hit"):
 		_game_audio.play_wall_hit(impact_speed, source_x)
+
+
+func _play_route_paddle_hit(
+	source_x: float,
+	impact_speed: float,
+	contact_ratio: float
+) -> void:
+	if _game_audio == null:
+		return
+	if _game_audio.has_method("play_paddle_hit_profile"):
+		_game_audio.call(
+			"play_paddle_hit_profile",
+			source_x,
+			impact_speed,
+			contact_ratio,
+			true,
+			false,
+			0
+		)
+	elif _game_audio.has_method("play_paddle_hit"):
+		_game_audio.call("play_paddle_hit", source_x)
 
 
 func _ball_radius() -> float:
