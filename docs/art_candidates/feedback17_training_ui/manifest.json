@@ -1,0 +1,52 @@
+{
+  "candidate_id": "feedback17_training_ui_c01",
+  "feedback_batch": "feedback17_ab1",
+  "status": "approval_pending",
+  "runtime_wiring": false,
+  "generated_buttons": 0,
+  "baseline": "b8eb9655f78cf727fea8c957eb9e11c07c5eb1b4",
+  "generation": {
+    "mode": "built_in_imagegen",
+    "background_output": "exec-d4bf3616-1a8a-4acb-8524-bd6f94013866.png",
+    "chrome_output": "exec-fc8255bc-272d-4070-9e0d-bbc702bc10f0.png",
+    "rejected_chrome_output": {
+      "output": "exec-bacfe3b7-68b6-4a3a-b469-3a4d62d72f48.png",
+      "reason": "stage-frame crest contained a calligraphic glyph"
+    }
+  },
+  "sources": {
+    "background": "source/training_ui_background_imagegen_c01_source.png",
+    "chrome_green": "source/training_ui_chrome_imagegen_c01_source_green.png",
+    "chrome_alpha_full": "source/training_ui_chrome_imagegen_c01_alpha_full.png"
+  },
+  "candidates": {
+    "background": "candidate/training_ui_background_imagegen_c01_1254.png",
+    "card_chrome": "candidate/training_ui_card_chrome_imagegen_c01.png",
+    "stage_panel": "candidate/training_ui_stage_panel_imagegen_c01.png",
+    "stats_panel": "candidate/training_ui_stats_panel_imagegen_c01.png"
+  },
+  "button_reuse": {
+    "asset_id": "hwangyeok_unified_button_v1",
+    "manifest": "godot/assets/ui/unified_buttons/hwangyeok/v1/hwangyeok_unified_button_v1_manifest.json",
+    "preview_atlas": "images/art_candidates/feedback16_q3_unified_buttons/candidate_a_approved_normalized_3x2.png",
+    "states": 6,
+    "nine_patch": true
+  },
+  "runtime_layout_reference": {
+    "base_view_size": [760, 750],
+    "card_grid_rect_xywh": [52, 150, 245, 476],
+    "card_rows": 4,
+    "card_row_gap": 6,
+    "stage_rect_xywh": [312, 150, 405, 210],
+    "stats_rect_xywh": [312, 372, 405, 254],
+    "end_work_rect_xywh": [246, 638, 268, 40]
+  },
+  "promotion_gate": {
+    "requires_control_tower_approval": true,
+    "candidate_family_is_atomic": true,
+    "eventual_import": "VRAM compressed with tracked .png.import sidecars",
+    "eventual_prewarm": "all approved background/chrome members before first visible draw",
+    "missing_bundle_fallback": "complete existing training presentation",
+    "text_policy": "live localized runtime text only"
+  }
+}

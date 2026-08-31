@@ -1,0 +1,187 @@
+{
+  "candidate_id": "feedback17_training_ui_c01",
+  "approval_required": true,
+  "runtime_wiring": false,
+  "generated_buttons": 0,
+  "ui007_reuse": {
+    "asset_id": "hwangyeok_unified_button_v1",
+    "preview_state": "primary_idle",
+    "atlas_path": "images/art_candidates/feedback16_q3_unified_buttons/candidate_a_approved_normalized_3x2.png",
+    "atlas_sha256": "1734ce654748eb5ab945fb9a307e35ca1d9e818ed746a1b666100f9237fe912e"
+  },
+  "source": {
+    "background": {
+      "path": "source/training_ui_background_imagegen_c01_source.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "e46b3f1123d9956da4c2cf31c8d98e74043ab9e74b8a635511ddc857edd1cb56"
+    },
+    "chrome": {
+      "path": "source/training_ui_chrome_imagegen_c01_alpha_full.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "8dd417cbd6aa41d32fa16b844c6f57e9ff8b135d3b855ee322ff1bbef01d1dcb",
+      "measured_component_bboxes_xyxy_exclusive": {
+        "card_1": [
+          56,
+          119,
+          572,
+          347
+        ],
+        "card_2": [
+          55,
+          360,
+          571,
+          588
+        ],
+        "card_3": [
+          56,
+          601,
+          571,
+          830
+        ],
+        "card_4": [
+          55,
+          843,
+          571,
+          1071
+        ],
+        "stage": [
+          619,
+          189,
+          1215,
+          584
+        ],
+        "stats": [
+          618,
+          609,
+          1217,
+          1056
+        ]
+      }
+    }
+  },
+  "components": {
+    "card": {
+      "path": "candidate/training_ui_card_chrome_imagegen_c01.png",
+      "size": [
+        540,
+        252
+      ],
+      "alpha_bbox_xyxy_exclusive": [
+        12,
+        12,
+        528,
+        240
+      ],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "opaque_edge_pixels": 0,
+      "strong_green_pixels_alpha_gt_32": 0,
+      "sha256": "73bf2e0b868c821165f194733f5587f728447150de226a04b0ac2f3cf0ddc1ab"
+    },
+    "stage": {
+      "path": "candidate/training_ui_stage_panel_imagegen_c01.png",
+      "size": [
+        620,
+        419
+      ],
+      "alpha_bbox_xyxy_exclusive": [
+        12,
+        12,
+        608,
+        407
+      ],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "opaque_edge_pixels": 0,
+      "strong_green_pixels_alpha_gt_32": 0,
+      "sha256": "f726e7b8b040e234a0656eae74ce6077a48ec77bdaf012e3a96d7a8d0549f94e"
+    },
+    "stats": {
+      "path": "candidate/training_ui_stats_panel_imagegen_c01.png",
+      "size": [
+        623,
+        471
+      ],
+      "alpha_bbox_xyxy_exclusive": [
+        12,
+        12,
+        611,
+        459
+      ],
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "opaque_edge_pixels": 0,
+      "strong_green_pixels_alpha_gt_32": 0,
+      "sha256": "25450e7d85833a48d000ecc81f71d0308a1e0ccc273ef5e8a7f9845a8ffd2736"
+    }
+  },
+  "runtime_layout_reference": {
+    "base_view_size": [
+      760,
+      750
+    ],
+    "target_rects_xywh": {
+      "card_grid": [
+        52.0,
+        150.0,
+        245.0,
+        476.0
+      ],
+      "stage": [
+        312.0,
+        150.0,
+        405.0,
+        210.0
+      ],
+      "stats": [
+        312.0,
+        372.0,
+        405.0,
+        254.0
+      ],
+      "end_work": [
+        246.0,
+        638.0,
+        268.0,
+        40.0
+      ]
+    },
+    "card_rows": 4,
+    "card_row_gap": 6.0,
+    "preview_policy": "independent X/Y fit to existing immutable production rects"
+  },
+  "previews": [
+    "qa/training_ui_candidate_preview_1254.png",
+    "qa/training_ui_reference_vs_candidate_2508x1254.png",
+    "qa/training_ui_bicheonbo_vs_candidate_card.png",
+    "qa/training_ui_before_runtime_vs_candidate_2508x1254.png"
+  ],
+  "before_runtime_vulkan": {
+    "path": "qa/training_ui_before_runtime_vulkan_2020x1246.png",
+    "size": [
+      2020,
+      1246
+    ],
+    "sha256": "438406a9ab55fb9397b344b1e3f6faae9ea6f9fb25993745ba7d83f4c57dc005",
+    "wrapper": "godot/tools/run_tower_training_relayout_visual_qa.ps1",
+    "terminal": "Tower training relayout Vulkan visual QA passed."
+  }
+}
