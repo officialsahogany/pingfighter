@@ -133,7 +133,10 @@ const FUSION_OFFER_ICON_PATHS := {
 	"perk_fusion_4": "res://assets/sprites/perks/perk_fusion_offer_4.png",
 }
 const FUSION_PAIR_KEY_PREFIX := "perk_fusion_pair:"
-const FUSION_PAIR_DEFAULT_SIZE := Vector2(64.0, 64.0)
+# The reveal screen presents the completed pair at roughly 117 px on the
+# canonical 760x750 canvas. Compose once near that display size so the enlarged
+# reward stays crisp; smaller consumers draw the same cached texture downscaled.
+const FUSION_PAIR_DEFAULT_SIZE := Vector2(120.0, 120.0)
 const PerkFusionIconKey := preload("res://scripts/characters/perk_fusion_icon_key.gd")
 
 const PERK_SHEET_PATHS := {

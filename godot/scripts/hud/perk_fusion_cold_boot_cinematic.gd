@@ -213,7 +213,7 @@ func prepare_committed_icons(record: Dictionary) -> void:
 	if (
 		pair_id.begins_with(PerkFusionIconKey.PREFIX)
 		and bool(_icon_renderer.prepare_fusion_pair_icon(
-			pair_id, Vector2(CORE_FACE_ICON_SPAN, CORE_FACE_ICON_SPAN), true
+			pair_id, RuntimePerkIconRenderer.FUSION_PAIR_DEFAULT_SIZE, true
 		))
 	):
 		_prepared_pair_icon_id = pair_id

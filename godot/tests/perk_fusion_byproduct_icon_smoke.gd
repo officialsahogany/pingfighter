@@ -102,9 +102,26 @@ func _verify_reveal_row_uses_canonical_byproduct_ids() -> void:
 		"byproducts": ["reverb", {"id": "limit_break"}, "reverb", ""],
 	})
 	_expect(ids == ["reverb", "limit_break"], "reveal row should normalize dictionary/string payloads and remove duplicates")
+	var slots: Array[Dictionary] = renderer.bind_ascension_slots({
+		"sources": ["common_bulk_up", "common_swiftness"],
+		"byproducts": ["reverb", {"id": "limit_break"}, "reverb", ""],
+		"byproduct_payloads": {
+			"limit_break": {"eligible_sources": ["common_bulk_up"]},
+		},
+	})
+	_expect(slots.size() == 3, "real S4 reveal should always bind exactly three ascension slots")
+	_expect(
+		slots.size() == 3
+		and str(slots[0].get("icon_id", "")) == "reverb"
+		and str(slots[1].get("icon_id", "")) == "limit_break"
+		and not bool(slots[2].get("occupied", true)),
+		"ascension slots should preserve canonical byproduct IDs and leave the unused shell empty"
+	)
 	var source := FileAccess.get_file_as_string("res://scripts/hud/perk_fusion_overlay_renderer.gd")
 	var reveal_body := _extract_function_body(source, "func _draw_reveal(")
-	_expect(reveal_body.contains("_draw_byproduct_icon_row"), "real S4 reveal should draw the acquired byproduct orb row")
+	var ascension_body := _extract_function_body(source, "func _draw_ascension_reveal(")
+	_expect(reveal_body.contains("_draw_ascension_reveal"), "real S4 reveal should route byproducts into the ascension-card renderer")
+	_expect(ascension_body.contains("_draw_ascension_slot"), "real S4 reveal should draw each acquired byproduct through the shared slot structure")
 	var tooltip_source := FileAccess.get_file_as_string("res://scripts/hud/character_info_overlay_tooltip_presenter.gd")
 	var dual_body := _extract_function_body(tooltip_source, "static func draw_dual_item_tooltip(")
 	_expect(dual_body.contains("breakdown_icon_drawer.call(canvas, icon_id, icon_rect)"), "real fusion tooltip panel should draw icon metadata beside byproduct rows")

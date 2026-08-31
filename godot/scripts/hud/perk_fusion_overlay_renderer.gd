@@ -18,6 +18,18 @@ const PerkFusionColdBootTimelineState := preload("res://scripts/characters/perk_
 const DEFAULT_ANIMATION_DURATION := PerkFusionColdBootTimelineState.TOTAL_ANIMATION_DURATION
 const MAX_RESULT_LINES := 8
 const MAX_LINE_CHARS := 48
+const ASCENSION_SLOT_COUNT := 3
+const ASCENSION_TITLE_FONT_SIZE := 36
+const ASCENSION_SUBTITLE_FONT_SIZE := 18
+const ASCENSION_PAIR_NAME_FONT_SIZE := 26
+const ASCENSION_HEADER_FONT_SIZE := 19
+const ASCENSION_SLOT_NAME_FONT_SIZE := 17
+const ASCENSION_DESCRIPTION_FONT_SIZE := 16
+const ASCENSION_DESCRIPTION_MIN_FONT_SIZE := 13
+const ASCENSION_MAIN_PAIR_MIN_GAP := 8.0
+const ASCENSION_PAIR_HEADER_MIN_GAP := 12.0
+const LEGACY_REVEAL_ICON_MIN_SIZE := 48.0
+const LEGACY_REVEAL_ICON_MAX_SIZE := 76.0
 
 const ASSET_DIR := "res://assets/ui/perk_fusion_modal/"
 const TEXTURE_MANIFEST := {
@@ -65,6 +77,20 @@ var _fallback_font: Font = null
 var _assets_prewarmed := false
 var _textures: Dictionary = {}
 var _prewarm_asset_index := 0
+var _ascension_slots: Array[Dictionary] = []
+var _ascension_slot_draw_models: Array[Dictionary] = []
+var _ascension_cached_layout: Dictionary = {}
+var _ascension_cached_receipt: Dictionary = {}
+var _ascension_model_bound := false
+var _ascension_bound_record_hash := 0
+var _ascension_bound_locale := ""
+var _ascension_bound_catalog_id := 0
+var _ascension_layout_view_size := Vector2(-1.0, -1.0)
+var _ascension_fusion_name := ""
+var _ascension_pair_icon_key := ""
+var _ascension_empty_text_draw_count := 0
+var _ascension_legacy_summary_draw_count := 0
+var _last_reveal_draw_receipt: Dictionary = {}
 
 
 func prewarm_assets() -> void:
@@ -109,7 +135,82 @@ func _texture(texture_key: String) -> Texture2D:
 
 
 func reset() -> void:
-	pass
+	_ascension_slots.clear()
+	_ascension_slot_draw_models.clear()
+	_ascension_cached_layout.clear()
+	_ascension_cached_receipt.clear()
+	_ascension_model_bound = false
+	_ascension_bound_record_hash = 0
+	_ascension_bound_locale = ""
+	_ascension_bound_catalog_id = 0
+	_ascension_layout_view_size = Vector2(-1.0, -1.0)
+	_ascension_fusion_name = ""
+	_ascension_pair_icon_key = ""
+	_ascension_empty_text_draw_count = 0
+	_ascension_legacy_summary_draw_count = 0
+	_last_reveal_draw_receipt = {}
+
+
+# 절차 드로우 화면의 Control.set_* 대응 seam. null을 주면 카드 셸과 설명
+# 박스는 그대로 두고 모든 콘텐츠만 비운다.
+func set_ascension_slot(
+	index: int,
+	name: Variant = null,
+	icon: Variant = null,
+	desc: Variant = null
+) -> void:
+	while _ascension_slots.size() < ASCENSION_SLOT_COUNT:
+		_ascension_slots.append(_empty_ascension_slot(_ascension_slots.size()))
+	if index < 0 or index >= ASCENSION_SLOT_COUNT:
+		return
+	var icon_id := "" if icon == null else str(icon).strip_edges()
+	var occupied := not icon_id.is_empty()
+	_ascension_slots[index] = {
+		"index": index,
+		"occupied": occupied,
+		"name": "" if name == null or not occupied else str(name),
+		"icon_id": icon_id if occupied else "",
+		"description": "" if desc == null or not occupied else str(desc),
+	}
+	_invalidate_ascension_layout_cache()
+
+
+func bind_ascension_slots(record: Dictionary, catalog: Object = null) -> Array[Dictionary]:
+	_bind_ascension_slots(record, catalog)
+	return get_ascension_slots_snapshot()
+
+
+func _bind_ascension_slots(record: Dictionary, catalog: Object) -> void:
+	_ascension_slots.clear()
+	for slot_index in range(ASCENSION_SLOT_COUNT):
+		set_ascension_slot(slot_index, null, null, null)
+	var source_labels := _record_source_labels(record, catalog)
+	var payloads := _as_dict(record.get("byproduct_payloads", {}))
+	var byproduct_ids := _record_byproduct_ids(record)
+	for slot_index in range(mini(ASCENSION_SLOT_COUNT, byproduct_ids.size())):
+		var byproduct_id := byproduct_ids[slot_index]
+		set_ascension_slot(
+			slot_index,
+			PerkFusionLocalization.byproduct_name(byproduct_id),
+			byproduct_id,
+			PerkFusionLocalization.byproduct_detail(
+				byproduct_id,
+				_as_dict(payloads.get(byproduct_id, {})),
+				source_labels
+			)
+		)
+	_ascension_model_bound = true
+	_ascension_bound_record_hash = hash(record)
+	_ascension_bound_locale = LanguageSettings.get_language()
+	_ascension_bound_catalog_id = _catalog_cache_id(catalog)
+
+
+func get_ascension_slots_snapshot() -> Array[Dictionary]:
+	return _ascension_slots.duplicate(true)
+
+
+func get_last_reveal_draw_receipt() -> Dictionary:
+	return _last_reveal_draw_receipt.duplicate(true)
 
 
 func draw(
@@ -124,7 +225,28 @@ func draw(
 	var phase: String = str(fusion_snapshot.get("phase", ""))
 	if phase not in [PHASE_MATERIALS, PHASE_CONFIRM, PHASE_ANIMATION, PHASE_REVEAL]:
 		return
-	var layout: Dictionary = _layout_helper.build_layout(fusion_snapshot, view_size)
+	if phase != PHASE_REVEAL:
+		if not _last_reveal_draw_receipt.is_empty():
+			_last_reveal_draw_receipt = {}
+	var committed_record := _record(fusion_snapshot)
+	var is_ascension_result := (
+		phase in [PHASE_ANIMATION, PHASE_REVEAL]
+		and str(committed_record.get("outcome", "")) == "byproduct"
+	)
+	var layout: Dictionary
+	if is_ascension_result and phase == PHASE_REVEAL:
+		# Production reaches this branch with the model already prepared during
+		# animation. Direct-reveal fixtures build it once here. Either way, steady
+		# reveal frames reuse the cached layout instead of rebuilding arrays and
+		# dictionaries inside CanvasItem._draw().
+		_ensure_ascension_reveal_model(committed_record, catalog, view_size)
+		layout = _ascension_cached_layout
+	else:
+		layout = _layout_helper.build_layout(fusion_snapshot, view_size)
+	if is_ascension_result and phase == PHASE_ANIMATION:
+		# The committed result exists throughout animation. Prepare the immutable
+		# reveal model there so the first reveal frame only issues draw calls.
+		_ensure_ascension_reveal_model(committed_record, catalog, view_size)
 	_draw_shell(canvas, layout, view_size)
 	match phase:
 		PHASE_MATERIALS:
@@ -392,12 +514,33 @@ func _draw_reveal(
 ) -> void:
 	var record: Dictionary = _record(snapshot)
 	var outcome: String = str(record.get("outcome", "success"))
+	if outcome == "byproduct":
+		_draw_ascension_reveal(canvas, record, catalog, layout, icon_renderer)
+		return
+	_draw_standard_reveal(canvas, record, outcome, catalog, layout, icon_renderer)
+
+
+func _draw_standard_reveal(
+	canvas: CanvasItem,
+	record: Dictionary,
+	outcome: String,
+	catalog: Object,
+	layout: Dictionary,
+	icon_renderer: Object
+) -> void:
 	var panel_rect: Rect2 = _as_rect2(layout.get("panel_rect", Rect2()))
 	var outcome_title: String = _outcome_title(outcome)
 	var subtitle: String = PerkFusionLocalization.text("reveal_subtitle")
 	if outcome == "stable":
 		subtitle = PerkFusionLocalization.text("stable_subtitle")
 	_draw_heading(canvas, panel_rect, outcome_title, subtitle)
+	if str(_last_reveal_draw_receipt.get("mode", "")) != "standard":
+		_last_reveal_draw_receipt = {
+			"phase": PHASE_REVEAL,
+			"mode": "standard",
+			"slot_count": 0,
+			"slots": [],
+		}
 
 	var result_rect: Rect2 = _as_rect2(layout.get("result_rect", Rect2()))
 	var sources: Array = _as_array(record.get("sources", []))
@@ -458,6 +601,672 @@ func _draw_reveal(
 		14,
 		Color(0.94, 0.88, 0.74, 1.0)
 	)
+
+
+func _ensure_ascension_reveal_model(
+	record: Dictionary,
+	catalog: Object,
+	view_size: Vector2,
+	provided_layout: Dictionary = {}
+) -> void:
+	var record_hash := hash(record)
+	var locale := LanguageSettings.get_language()
+	var catalog_id := _catalog_cache_id(catalog)
+	var model_changed := (
+		not _ascension_model_bound
+		or record_hash != _ascension_bound_record_hash
+		or locale != _ascension_bound_locale
+		or catalog_id != _ascension_bound_catalog_id
+	)
+	if model_changed:
+		_bind_ascension_slots(record, catalog)
+		var sources := _as_array(record.get("sources", []))
+		var source_names: Array[String] = []
+		for source_value in sources.slice(0, mini(2, sources.size())):
+			source_names.append(_perk_name(catalog, str(source_value)))
+		_ascension_fusion_name = (
+			" + ".join(source_names)
+			if not source_names.is_empty()
+			else PerkFusionLocalization.text("fusion_default")
+		)
+		_ascension_pair_icon_key = PerkFusionIconKey.build(
+			str(record.get("fusion_id", "")),
+			int(record.get("created_revision", 0)),
+			sources
+		)
+	if (
+		not model_changed
+		and not _ascension_cached_layout.is_empty()
+		and _ascension_layout_view_size == view_size
+	):
+		return
+	var reveal_layout := provided_layout
+	if not reveal_layout.has("ascension_card_band_rect"):
+		reveal_layout = _layout_helper.build_layout(
+			{
+				"phase": PHASE_REVEAL,
+				"committed_record": record,
+			},
+			view_size
+		)
+	_prepare_ascension_layout_cache(reveal_layout, view_size)
+
+
+func _prepare_ascension_layout_cache(layout: Dictionary, view_size: Vector2) -> void:
+	var panel_rect := _as_rect2(layout.get("panel_rect", Rect2()))
+	var main_icon_rect := _as_rect2(layout.get("ascension_main_icon_rect", Rect2()))
+	var slot_row_rect := _as_rect2(layout.get("ascension_card_band_rect", Rect2()))
+	var continue_rect := _as_rect2(layout.get("ascension_continue_rect", Rect2()))
+	var source_slot_rects := _as_array(layout.get("ascension_slot_rects", []))
+	var source_slot_sections := _as_array(layout.get("ascension_slot_sections", []))
+	var slot_rects: Array[Rect2] = []
+	var slot_sections: Array[Dictionary] = []
+	var slot_receipts: Array[Dictionary] = []
+	var filled_count := 0
+	var slot_ids: Array[String] = []
+	_ascension_slot_draw_models.clear()
+	for slot_index in range(ASCENSION_SLOT_COUNT):
+		var slot := (
+			_ascension_slots[slot_index]
+			if slot_index < _ascension_slots.size()
+			else _empty_ascension_slot(slot_index)
+		)
+		var card_rect := (
+			_as_rect2(source_slot_rects[slot_index])
+			if slot_index < source_slot_rects.size()
+			else Rect2()
+		)
+		var sections := (
+			_as_dict(source_slot_sections[slot_index])
+			if slot_index < source_slot_sections.size()
+			else {}
+		)
+		var name_rect := _as_rect2(sections.get("name_rect", Rect2()))
+		var icon_rect := _as_rect2(sections.get("icon_rect", Rect2()))
+		var description_rect := _as_rect2(sections.get("description_rect", Rect2()))
+		var description_layout := _build_ascension_description_layout(
+			str(slot.get("description", "")),
+			description_rect.grow(-9.0)
+		)
+		var slot_draw_model := {
+			"name_fit": _fit_text_layout(
+				str(slot.get("name", "")),
+				ASCENSION_SLOT_NAME_FONT_SIZE,
+				maxf(1.0, name_rect.size.x - 12.0),
+				13
+			),
+			"description_layout": description_layout,
+		}
+		_ascension_slot_draw_models.append(slot_draw_model)
+		slot_rects.append(card_rect)
+		slot_sections.append({
+			"name_rect": name_rect,
+			"icon_rect": icon_rect,
+			"description_rect": description_rect,
+		})
+		var receipt := slot.duplicate(true)
+		receipt["card_rect"] = card_rect
+		receipt["name_rect"] = name_rect
+		receipt["icon_rect"] = icon_rect
+		receipt["description_rect"] = description_rect
+		receipt["description_fits"] = bool(description_layout.get("fits", true))
+		receipt["description_line_count"] = int(description_layout.get("line_count", 0))
+		receipt["description_drawn_line_count"] = int(description_layout.get("drawn_line_count", 0))
+		receipt["description_font_size"] = int(description_layout.get("font_size", ASCENSION_DESCRIPTION_FONT_SIZE))
+		slot_receipts.append(receipt)
+		if bool(slot.get("occupied", false)):
+			filled_count += 1
+			slot_ids.append(str(slot.get("icon_id", "")))
+
+	var heading_title := PerkFusionLocalization.text("outcome_byproduct")
+	var heading_subtitle := PerkFusionLocalization.text("reveal_subtitle")
+	var result_rect := _as_rect2(layout.get("result_rect", Rect2()))
+	var legacy_icon_size := clampf(
+		minf(result_rect.size.x, result_rect.size.y) * 0.16,
+		LEGACY_REVEAL_ICON_MIN_SIZE,
+		LEGACY_REVEAL_ICON_MAX_SIZE
+	)
+	var header_icon_rect := _as_rect2(layout.get("ascension_header_icon_rect", Rect2()))
+	var glyph_center := header_icon_rect.get_center()
+	var glyph_radius := minf(header_icon_rect.size.x, header_icon_rect.size.y) * 0.46
+	var glyph_diamond_radius := glyph_radius * 0.38
+	var glyph_diamond := PackedVector2Array([
+		glyph_center + Vector2(0.0, -glyph_diamond_radius),
+		glyph_center + Vector2(glyph_diamond_radius, 0.0),
+		glyph_center + Vector2(0.0, glyph_diamond_radius),
+		glyph_center + Vector2(-glyph_diamond_radius, 0.0),
+	])
+	var glyph_outline := PackedVector2Array([
+		glyph_diamond[0], glyph_diamond[1], glyph_diamond[2],
+		glyph_diamond[3], glyph_diamond[0],
+	])
+	var fusion_name_fit := _fit_text_layout(
+		_ascension_fusion_name,
+		ASCENSION_PAIR_NAME_FONT_SIZE,
+		panel_rect.size.x * 0.76,
+		18
+	)
+	var header_text_fit := _fit_text_layout(
+		PerkFusionLocalization.text("result_byproduct"),
+		ASCENSION_HEADER_FONT_SIZE,
+		panel_rect.size.x * 0.38,
+		14
+	)
+	var pair_name_center := (
+		layout.get("ascension_pair_name_center", panel_rect.get_center()) as Vector2
+	)
+	var header_text_center := (
+		layout.get("ascension_header_text_center", panel_rect.get_center()) as Vector2
+	)
+	var header_glyph_outer_radius := glyph_radius * 1.12
+	var header_glyph_bounds := Rect2(
+		glyph_center - Vector2.ONE * header_glyph_outer_radius,
+		Vector2.ONE * header_glyph_outer_radius * 2.0
+	)
+	var header_text_bounds := _fitted_text_draw_bounds(header_text_fit, header_text_center)
+	var header_content_bounds := header_glyph_bounds.merge(header_text_bounds)
+	var initial_pair_bounds := _fitted_text_draw_bounds(fusion_name_fit, pair_name_center)
+	var pair_top_offset := initial_pair_bounds.position.y - pair_name_center.y
+	var pair_bottom_offset := initial_pair_bounds.end.y - pair_name_center.y
+	var minimum_pair_center_y := (
+		main_icon_rect.end.y + ASCENSION_MAIN_PAIR_MIN_GAP - pair_top_offset
+	)
+	var maximum_pair_center_y := (
+		header_content_bounds.position.y - ASCENSION_PAIR_HEADER_MIN_GAP - pair_bottom_offset
+	)
+	pair_name_center.y = (
+		clampf(pair_name_center.y, minimum_pair_center_y, maximum_pair_center_y)
+		if minimum_pair_center_y <= maximum_pair_center_y
+		else maximum_pair_center_y
+	)
+	var pair_name_bounds := _fitted_text_draw_bounds(fusion_name_fit, pair_name_center)
+	var pair_header_vertical_gap := header_content_bounds.position.y - pair_name_bounds.end.y
+	_ascension_cached_layout = {
+		"panel_rect": panel_rect,
+		"heading_layout": _heading_layout(panel_rect, heading_title, ASCENSION_TITLE_FONT_SIZE),
+		"heading_subtitle_fit": _fit_text_layout(
+			heading_subtitle,
+			ASCENSION_SUBTITLE_FONT_SIZE,
+			panel_rect.size.x * 0.72,
+			maxi(9, ASCENSION_SUBTITLE_FONT_SIZE - 6)
+		),
+		"main_icon_rect": main_icon_rect,
+		"pair_name_center": pair_name_center,
+		"pair_name_bounds": pair_name_bounds,
+		"fusion_name_fit": fusion_name_fit,
+		"header_icon_rect": header_icon_rect,
+		"header_glyph_bounds": header_glyph_bounds,
+		"header_glyph_diamond": glyph_diamond,
+		"header_glyph_outline": glyph_outline,
+		"header_text_center": header_text_center,
+		"header_text_bounds": header_text_bounds,
+		"header_text_fit": header_text_fit,
+		"slot_row_rect": slot_row_rect,
+		"slot_rects": slot_rects,
+		"slot_sections": slot_sections,
+		"continue_rect": continue_rect,
+		"continue_text_fit": _fit_text_layout(
+			PerkFusionLocalization.text("continue"),
+			16,
+			maxf(20.0, continue_rect.size.x - 12.0),
+			12
+		),
+	}
+	_ascension_cached_receipt = {
+		"phase": PHASE_REVEAL,
+		"mode": "ascension",
+		"fusion_name": _ascension_fusion_name,
+		"panel_rect": panel_rect,
+		"result_icon_rect": main_icon_rect,
+		"pair_name_bounds": pair_name_bounds,
+		"header_glyph_bounds": header_glyph_bounds,
+		"header_text_bounds": header_text_bounds,
+		"pair_header_vertical_gap": pair_header_vertical_gap,
+		"slot_row_rect": slot_row_rect,
+		"continue_rect": continue_rect,
+		"slots": slot_receipts,
+		"slot_count": ASCENSION_SLOT_COUNT,
+		"filled_count": filled_count,
+		"empty_count": ASCENSION_SLOT_COUNT - filled_count,
+		"empty_text_draw_count": 0,
+		"legacy_summary_draw_count": 0,
+		"metrics_source": "draw_helper_counters",
+		"legacy_summary_route": "excluded_by_ascension_branch",
+		"slot_ids": slot_ids,
+		# The game-coordinate screen is the canonical 760-wide playfield; outer
+		# pillar/letterbox space in a 2020-wide window is not part of this modal.
+		"card_band_width_ratio": slot_row_rect.size.x / 760.0,
+		"card_band_view_width_ratio": (
+			slot_row_rect.size.x / view_size.x if view_size.x > 0.0 else 0.0
+		),
+		"card_band_panel_width_ratio": (
+			slot_row_rect.size.x / panel_rect.size.x
+			if panel_rect.size.x > 0.0
+			else 0.0
+		),
+		"main_icon_scale_vs_legacy": (
+			minf(main_icon_rect.size.x, main_icon_rect.size.y) / legacy_icon_size
+			if legacy_icon_size > 0.0
+			else 0.0
+		),
+	}
+	_ascension_layout_view_size = view_size
+
+
+func _build_ascension_description_layout(text: String, rect: Rect2) -> Dictionary:
+	if text.is_empty() or not rect.has_area():
+		return {
+			"draw_lines": [],
+			"draw_entries": [],
+			"font_size": ASCENSION_DESCRIPTION_FONT_SIZE,
+			"line_height": float(ASCENSION_DESCRIPTION_FONT_SIZE + 2),
+			"line_count": 0,
+			"drawn_line_count": 0,
+			"fits": true,
+		}
+	var font := _get_font()
+	var chosen_font_size := ASCENSION_DESCRIPTION_MIN_FONT_SIZE
+	var chosen_lines: Array[String] = []
+	var chosen_line_height := maxf(
+		font.get_height(ASCENSION_DESCRIPTION_MIN_FONT_SIZE) + 2.0,
+		float(ASCENSION_DESCRIPTION_MIN_FONT_SIZE + 2)
+	)
+	var fits := false
+	for candidate_font_size in range(
+		ASCENSION_DESCRIPTION_FONT_SIZE,
+		ASCENSION_DESCRIPTION_MIN_FONT_SIZE - 1,
+		-1
+	):
+		var candidate_lines := _wrap_text_pixels(text, candidate_font_size, rect.size.x)
+		var candidate_line_height := maxf(
+			font.get_height(candidate_font_size) + 2.0,
+			float(candidate_font_size + 2)
+		)
+		var width_fits := true
+		for line: String in candidate_lines:
+			if font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, candidate_font_size).x > rect.size.x + 0.5:
+				width_fits = false
+				break
+		chosen_font_size = candidate_font_size
+		chosen_lines = candidate_lines
+		chosen_line_height = candidate_line_height
+		if width_fits and float(candidate_lines.size()) * candidate_line_height <= rect.size.y + 0.5:
+			fits = true
+			break
+	var draw_lines: Array[String] = chosen_lines.duplicate()
+	if not fits:
+		var max_draw_lines := maxi(0, int(floor((rect.size.y + 0.5) / chosen_line_height)))
+		if draw_lines.size() > max_draw_lines:
+			draw_lines.resize(max_draw_lines)
+	var draw_entries: Array[Dictionary] = []
+	var block_height := float(draw_lines.size()) * chosen_line_height
+	var first_line_top := rect.position.y + maxf(0.0, (rect.size.y - block_height) * 0.5)
+	for line_index in range(draw_lines.size()):
+		var line := draw_lines[line_index]
+		var line_size := font.get_string_size(
+			line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, chosen_font_size
+		)
+		var line_top := first_line_top + float(line_index) * chosen_line_height
+		var baseline := Vector2(
+			rect.get_center().x - line_size.x * 0.5,
+			line_top + maxf(0.0, (chosen_line_height - font.get_height(chosen_font_size)) * 0.5)
+			+ font.get_ascent(chosen_font_size)
+		)
+		if (
+			line_size.x <= rect.size.x + 0.5
+			and baseline.y + font.get_descent(chosen_font_size) <= rect.end.y + 0.5
+		):
+			draw_entries.append({"text": line, "baseline": baseline})
+	return {
+		"draw_lines": draw_lines,
+		"draw_entries": draw_entries,
+		"font_size": chosen_font_size,
+		"line_height": chosen_line_height,
+		"line_count": chosen_lines.size(),
+		"drawn_line_count": draw_entries.size(),
+		"fits": fits,
+	}
+
+
+func _invalidate_ascension_layout_cache() -> void:
+	_ascension_slot_draw_models.clear()
+	_ascension_cached_layout.clear()
+	_ascension_cached_receipt.clear()
+	_ascension_layout_view_size = Vector2(-1.0, -1.0)
+	if str(_last_reveal_draw_receipt.get("mode", "")) == "ascension":
+		_last_reveal_draw_receipt = {}
+
+
+func _catalog_cache_id(catalog: Object) -> int:
+	return catalog.get_instance_id() if catalog != null else 0
+
+
+func _draw_ascension_reveal(
+	canvas: CanvasItem,
+	record: Dictionary,
+	catalog: Object,
+	layout: Dictionary,
+	icon_renderer: Object
+) -> void:
+	if _ascension_cached_layout.is_empty():
+		var panel_fallback := _as_rect2(layout.get("panel_rect", Rect2()))
+		_ensure_ascension_reveal_model(
+			record,
+			catalog,
+			Vector2(
+				panel_fallback.size.x + panel_fallback.position.x * 2.0,
+				panel_fallback.size.y + panel_fallback.position.y * 2.0
+			),
+			layout
+		)
+	var cached_layout := _ascension_cached_layout
+	var panel_rect := _as_rect2(cached_layout.get("panel_rect", Rect2()))
+	_draw_heading_prepared(
+		canvas,
+		panel_rect,
+		cached_layout["heading_layout"] as Dictionary,
+		cached_layout["heading_subtitle_fit"] as Dictionary
+	)
+	var main_icon_rect := _as_rect2(cached_layout.get("main_icon_rect", Rect2()))
+	for glow_step in range(3, 0, -1):
+		canvas.draw_rect(
+			main_icon_rect.grow(float(glow_step) * 4.0),
+			Color(GOLD_COLOR, 0.025 + float(4 - glow_step) * 0.018),
+			false,
+			2.0
+		)
+	canvas.draw_rect(main_icon_rect.grow(5.0), Color(0.045, 0.028, 0.018, 0.97), true)
+	canvas.draw_rect(main_icon_rect.grow(5.0), Color(GOLD_COLOR, 0.92), false, 2.2)
+	_draw_perk_icon(
+		canvas,
+		icon_renderer,
+		_ascension_pair_icon_key,
+		main_icon_rect
+	)
+	_draw_fitted_layout_centered(
+		canvas,
+		cached_layout["fusion_name_fit"] as Dictionary,
+		cached_layout.get("pair_name_center", panel_rect.get_center()) as Vector2,
+		Color(0.98, 0.93, 0.82, 1.0)
+	)
+
+	var header_icon_rect := _as_rect2(cached_layout.get("header_icon_rect", Rect2()))
+	_draw_ascension_glyph(
+		canvas,
+		header_icon_rect,
+		cached_layout["header_glyph_diamond"] as PackedVector2Array,
+		cached_layout["header_glyph_outline"] as PackedVector2Array
+	)
+	_draw_fitted_layout_centered(
+		canvas,
+		cached_layout["header_text_fit"] as Dictionary,
+		cached_layout.get("header_text_center", panel_rect.get_center()) as Vector2,
+		Color(0.93, 0.87, 0.75, 1.0)
+	)
+
+	var slot_rects: Array = cached_layout["slot_rects"]
+	var slot_sections: Array = cached_layout["slot_sections"]
+	_ascension_empty_text_draw_count = 0
+	_ascension_legacy_summary_draw_count = 0
+	for slot_index in range(ASCENSION_SLOT_COUNT):
+		var slot: Dictionary = _ascension_slots[slot_index]
+		var draw_model: Dictionary = _ascension_slot_draw_models[slot_index]
+		var card_rect := _as_rect2(slot_rects[slot_index])
+		var sections: Dictionary = slot_sections[slot_index]
+		var slot_text_draw_count := _draw_ascension_slot(
+			canvas,
+			slot,
+			draw_model,
+			card_rect,
+			sections,
+			icon_renderer
+		)
+		if not bool(slot.get("occupied", false)):
+			_ascension_empty_text_draw_count += slot_text_draw_count
+
+	var continue_rect := _as_rect2(cached_layout.get("continue_rect", Rect2()))
+	_draw_fitted_layout_centered(
+		canvas,
+		cached_layout["continue_text_fit"] as Dictionary,
+		continue_rect.get_center(),
+		Color(0.94, 0.88, 0.74, 1.0)
+	)
+	# These values come from the actual draw helpers above. The cached receipt
+	# itself is only constructed when the model or layout key changes.
+	_ascension_cached_receipt["empty_text_draw_count"] = _ascension_empty_text_draw_count
+	_ascension_cached_receipt["legacy_summary_draw_count"] = _ascension_legacy_summary_draw_count
+	_last_reveal_draw_receipt = _ascension_cached_receipt
+
+
+func _draw_ascension_glyph(
+	canvas: CanvasItem,
+	rect: Rect2,
+	diamond: PackedVector2Array,
+	outline: PackedVector2Array
+) -> void:
+	if not rect.has_area():
+		return
+	var center := rect.get_center()
+	var radius := minf(rect.size.x, rect.size.y) * 0.46
+	var blue := Color(0.43, 0.64, 1.0, 0.82)
+	canvas.draw_circle(center, radius * 1.12, Color(0.018, 0.038, 0.09, 0.92))
+	canvas.draw_arc(center, radius, 0.0, TAU, 32, blue, 1.5)
+	canvas.draw_arc(center, radius * 0.63, -PI * 0.78, PI * 0.22, 18, Color(0.58, 0.74, 1.0, 0.76), 1.35)
+	canvas.draw_colored_polygon(diamond, Color(0.20, 0.38, 0.78, 0.54))
+	canvas.draw_polyline(outline, Color(0.68, 0.80, 1.0, 0.88), 1.15)
+	canvas.draw_circle(center, maxf(1.25, radius * 0.10), Color(0.78, 0.87, 1.0, 0.92))
+
+
+func _draw_ascension_slot(
+	canvas: CanvasItem,
+	slot: Dictionary,
+	draw_model: Dictionary,
+	card_rect: Rect2,
+	sections: Dictionary,
+	icon_renderer: Object
+) -> int:
+	if not card_rect.has_area():
+		return 0
+	var occupied := bool(slot.get("occupied", false))
+	var border_color := Color(0.91, 0.69, 0.27, 0.94) if occupied else Color(0.31, 0.27, 0.22, 0.72)
+	var fill_color := Color(0.052, 0.035, 0.024, 0.965) if occupied else Color(0.034, 0.031, 0.028, 0.94)
+	if occupied:
+		canvas.draw_rect(card_rect.grow(5.0), Color(GOLD_COLOR, 0.085), false, 4.0)
+		canvas.draw_rect(card_rect.grow(2.5), Color(GOLD_COLOR, 0.12), false, 2.5)
+	canvas.draw_rect(card_rect, fill_color, true)
+	canvas.draw_rect(card_rect, border_color, false, 1.8 if occupied else 1.2)
+	var name_rect := _as_rect2(sections.get("name_rect", Rect2()))
+	var icon_area_rect := _as_rect2(sections.get("icon_rect", Rect2()))
+	var description_rect := _as_rect2(sections.get("description_rect", Rect2()))
+	canvas.draw_line(
+		Vector2(card_rect.position.x, name_rect.end.y),
+		Vector2(card_rect.end.x, name_rect.end.y),
+		Color(border_color, 0.62),
+		1.0
+	)
+	canvas.draw_rect(
+		description_rect,
+		Color(0.024, 0.021, 0.018, 0.96) if occupied else Color(0.023, 0.022, 0.021, 0.92),
+		true
+	)
+	canvas.draw_rect(description_rect, Color(border_color, 0.68), false, 1.0)
+	if not occupied:
+		return 0
+	var text_draw_count := 0
+	var name_fit: Dictionary = draw_model["name_fit"]
+	if not str(name_fit.get("text", "")).is_empty():
+		_draw_fitted_layout_centered(
+			canvas,
+			name_fit,
+			name_rect.get_center(),
+			Color(1.0, 0.87, 0.55, 1.0)
+		)
+		text_draw_count += 1
+	var icon_size := minf(
+		82.0,
+		minf(icon_area_rect.size.x * 0.62, icon_area_rect.size.y * 0.74)
+	)
+	var icon_rect := Rect2(
+		icon_area_rect.get_center() - Vector2.ONE * icon_size * 0.5,
+		Vector2.ONE * icon_size
+	)
+	canvas.draw_circle(icon_rect.get_center(), icon_size * 0.49, Color(0.032, 0.044, 0.075, 0.94))
+	canvas.draw_circle(icon_rect.get_center(), icon_size * 0.50, Color(GOLD_COLOR, 0.52), false, 1.4)
+	_draw_perk_icon(canvas, icon_renderer, str(slot.get("icon_id", "")), icon_rect)
+	text_draw_count += _draw_cached_ascension_description(
+		canvas,
+		draw_model["description_layout"] as Dictionary,
+		description_rect.grow(-9.0),
+		Color(0.90, 0.84, 0.72, 1.0)
+	)
+	return text_draw_count
+
+
+func _draw_cached_ascension_description(
+	canvas: CanvasItem,
+	description_layout: Dictionary,
+	rect: Rect2,
+	color: Color
+) -> int:
+	var entries: Array = description_layout["draw_entries"]
+	if entries.is_empty() or not rect.has_area():
+		return 0
+	var font_size := int(description_layout.get("font_size", ASCENSION_DESCRIPTION_MIN_FONT_SIZE))
+	var font := _get_font()
+	var draw_count := 0
+	for entry_value: Variant in entries:
+		var entry: Dictionary = entry_value
+		canvas.draw_string(
+			font,
+			entry["baseline"] as Vector2,
+			str(entry["text"]),
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1.0,
+			font_size,
+			color
+		)
+		draw_count += 1
+	return draw_count
+
+
+func _wrap_text_pixels(text: String, font_size: int, max_width: float) -> Array[String]:
+	var result: Array[String] = []
+	var font := _get_font()
+	for paragraph_value in text.split("\n", true):
+		var paragraph := str(paragraph_value).replace("\t", " ").strip_edges()
+		if paragraph.is_empty():
+			result.append("")
+			continue
+		# Prefer authored word boundaries. Besides producing calmer Korean copy,
+		# this keeps signed values and their units together (`-30%`, `+70%`) and
+		# prevents martial terms such as `주화입마` from being split mid-word.
+		var current := ""
+		for word_value: String in paragraph.split(" ", false):
+			var word := str(word_value).strip_edges()
+			if word.is_empty():
+				continue
+			var candidate := word if current.is_empty() else current + " " + word
+			if font.get_string_size(
+				candidate,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1.0,
+				font_size
+			).x <= max_width:
+				current = candidate
+				continue
+			if not current.is_empty():
+				result.append(current)
+				current = ""
+			if font.get_string_size(
+				word,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1.0,
+				font_size
+			).x <= max_width:
+				current = word
+				continue
+			# A long authored enumeration first splits after its middle dots, which
+			# are semantic boundaries without being whitespace. Numeric/unit and
+			# ordinary Korean tokens remain atomic at the production card width.
+			var chunks := _split_oversized_wrap_token(word, font_size, max_width)
+			for chunk_index in range(chunks.size()):
+				if chunk_index + 1 < chunks.size():
+					result.append(chunks[chunk_index])
+				else:
+					current = chunks[chunk_index]
+		if not current.is_empty():
+			result.append(current)
+	return result
+
+
+func _split_oversized_wrap_token(token: String, font_size: int, max_width: float) -> Array[String]:
+	var chunks: Array[String] = []
+	var font := _get_font()
+	var semantic_segments: Array[String] = []
+	var segment := ""
+	for character_index in range(token.length()):
+		var character := token.substr(character_index, 1)
+		segment += character
+		if character == "·":
+			semantic_segments.append(segment)
+			segment = ""
+	if not segment.is_empty():
+		semantic_segments.append(segment)
+	if semantic_segments.size() <= 1:
+		return _split_wrap_segment_by_pixels(token, font_size, max_width)
+	var current := ""
+	for semantic_segment: String in semantic_segments:
+		var candidate := current + semantic_segment
+		if (
+			not current.is_empty()
+			and font.get_string_size(
+				candidate,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1.0,
+				font_size
+			).x > max_width
+		):
+			chunks.append(current)
+			current = ""
+		if font.get_string_size(
+			semantic_segment,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1.0,
+			font_size
+		).x > max_width:
+			chunks.append_array(
+				_split_wrap_segment_by_pixels(semantic_segment, font_size, max_width)
+			)
+		else:
+			current += semantic_segment
+	if not current.is_empty():
+		chunks.append(current)
+	return chunks
+
+
+func _split_wrap_segment_by_pixels(segment: String, font_size: int, max_width: float) -> Array[String]:
+	var chunks: Array[String] = []
+	var font := _get_font()
+	var current := ""
+	for character_index in range(segment.length()):
+		var character := segment.substr(character_index, 1)
+		var candidate := current + character
+		if (
+			not current.is_empty()
+			and font.get_string_size(
+				candidate,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1.0,
+				font_size
+			).x > max_width
+		):
+			chunks.append(current)
+			current = character
+		else:
+			current = candidate
+	if not current.is_empty():
+		chunks.append(current)
+	return chunks
 
 
 func _draw_candidate_card(
@@ -630,8 +1439,30 @@ func _draw_button(canvas: CanvasItem, rect: Rect2, label: String, enabled: bool,
 	)
 
 
-func _draw_heading(canvas: CanvasItem, panel_rect: Rect2, title: String, subtitle: String) -> void:
-	var layout := _heading_layout(panel_rect, title)
+func _draw_heading(
+	canvas: CanvasItem,
+	panel_rect: Rect2,
+	title: String,
+	subtitle: String,
+	title_font_size: int = HEADING_TITLE_FONT_SIZE,
+	subtitle_font_size: int = 13
+) -> void:
+	var layout := _heading_layout(panel_rect, title, title_font_size)
+	var subtitle_fit := _fit_text_layout(
+		subtitle,
+		subtitle_font_size,
+		panel_rect.size.x * 0.72,
+		maxi(9, subtitle_font_size - 6)
+	)
+	_draw_heading_prepared(canvas, panel_rect, layout, subtitle_fit)
+
+
+func _draw_heading_prepared(
+	canvas: CanvasItem,
+	panel_rect: Rect2,
+	layout: Dictionary,
+	subtitle_fit: Dictionary
+) -> void:
 	var title_center: Vector2 = layout.get("title_center", panel_rect.get_center()) as Vector2
 	if _texture("backdrop") == null:
 		_draw_heading_rule_segments(
@@ -651,27 +1482,28 @@ func _draw_heading(canvas: CanvasItem, panel_rect: Rect2, title: String, subtitl
 	var title_fit: Dictionary = layout.get("title_fit", {}) as Dictionary
 	_draw_fitted_layout_centered(canvas, title_fit, title_center + Vector2(1.5, 2.0), Color(0.018, 0.010, 0.006, 0.92))
 	_draw_fitted_layout_centered(canvas, title_fit, title_center, Color(0.94, 0.88, 0.74, 1.0))
-	_draw_text_fitted_centered(
+	_draw_fitted_layout_centered(
 		canvas,
-		subtitle,
+		subtitle_fit,
 		panel_rect.position + Vector2(
 			panel_rect.size.x * 0.5,
 			minf(HEADING_SUBTITLE_CENTER_Y, panel_rect.size.y * HEADING_SUBTITLE_CENTER_Y_FRAC)
 		),
-		13,
-		MUTED_COLOR,
-		panel_rect.size.x * 0.72,
-		9
+		MUTED_COLOR
 	)
 
 
-func _heading_layout(panel_rect: Rect2, title: String) -> Dictionary:
+func _heading_layout(
+	panel_rect: Rect2,
+	title: String,
+	title_font_size: int = HEADING_TITLE_FONT_SIZE
+) -> Dictionary:
 	var title_center := panel_rect.position + Vector2(
 		panel_rect.size.x * 0.5,
 		minf(HEADING_TITLE_CENTER_Y, panel_rect.size.y * HEADING_TITLE_CENTER_Y_FRAC)
 	)
 	var title_max_width := panel_rect.size.x * HEADING_CLEAR_WIDTH_FRAC
-	var title_fit := _fit_text_layout(title, HEADING_TITLE_FONT_SIZE, title_max_width, 14)
+	var title_fit := _fit_text_layout(title, title_font_size, title_max_width, 14)
 	var title_size: Vector2 = title_fit.get("size", Vector2.ZERO) as Vector2
 	var title_left := title_center.x - title_size.x * 0.5
 	var title_right := title_center.x + title_size.x * 0.5
@@ -784,6 +1616,24 @@ func _record(snapshot: Dictionary) -> Dictionary:
 	return _as_dict(snapshot.get("committed_record", {}))
 
 
+func _empty_ascension_slot(index: int) -> Dictionary:
+	return {
+		"index": index,
+		"occupied": false,
+		"name": "",
+		"icon_id": "",
+		"description": "",
+	}
+
+
+func _record_source_labels(record: Dictionary, catalog: Object) -> Dictionary:
+	var labels: Dictionary = {}
+	for source_value: Variant in _as_array(record.get("sources", [])):
+		var source_id := str(source_value)
+		labels[source_id] = _perk_name(catalog, source_id)
+	return labels
+
+
 func _record_byproduct_ids(record: Dictionary) -> Array[String]:
 	var result: Array[String] = []
 	for byproduct_value: Variant in _as_array(record.get("byproducts", [])):
@@ -886,6 +1736,22 @@ func _fit_text_layout(text: String, font_size: int, max_width: float, min_font_s
 		"font_size": fitted_size,
 		"size": font.get_string_size(fitted_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fitted_size),
 	}
+
+
+func _fitted_text_draw_bounds(fit: Dictionary, center: Vector2) -> Rect2:
+	var text := str(fit.get("text", ""))
+	if text.is_empty():
+		return Rect2(center, Vector2.ZERO)
+	var font_size := int(fit.get("font_size", 10))
+	var size: Vector2 = fit.get("size", Vector2.ZERO) as Vector2
+	var font := _get_font()
+	# Keep this baseline formula exactly aligned with
+	# _draw_fitted_layout_centered(), then derive the actual ascent/descent box.
+	var baseline_y := center.y + size.y * 0.34
+	return Rect2(
+		Vector2(center.x - size.x * 0.5, baseline_y - font.get_ascent(font_size)),
+		Vector2(size.x, font.get_ascent(font_size) + font.get_descent(font_size))
+	)
 
 
 func _draw_fitted_layout_centered(
