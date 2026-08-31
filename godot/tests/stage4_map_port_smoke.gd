@@ -693,7 +693,7 @@ func _init() -> void:
 	_expect(str(_get_skill_card(initial_skill_cards, "meditation").get("trigger_type", "")) == BossSkillTriggerClass.TRIGGER_ON_BOSS_HIT, "Stage 4 meditation skill card should expose hit-trigger cooldown metadata")
 	_expect(is_equal_approx(float(_get_skill_card(initial_skill_cards, "meditation").get("cooldown_total", 0.0)), 18.0), "Stage 4 meditation skill card should expose the 18-second cooldown")
 	_expect(str(_get_skill_card(initial_skill_cards, "illusion_ripple").get("name", "")) == "몽환포영", "Stage 4 illusion skill card should expose the Korean label")
-	_expect(str(_get_skill_card(initial_skill_cards, "illusion_ripple").get("status", "")) == "locked", "Stage 4 illusion skill card should stay locked before player four points")
+	_expect(str(_get_skill_card(initial_skill_cards, "illusion_ripple").get("status", "")) == "locked", "Stage 4 illusion skill card should stay locked before its destruction score gate")
 	map_state.reset()
 	destruction.reset()
 	bird_event.reset()
@@ -1200,7 +1200,11 @@ func _init() -> void:
 	}
 	map_state.reset()
 	destruction.reset()
-	map_state.handle_score_event("player", {"player_score": 3, "boss_score": 0}, score_deps)
+	map_state.handle_score_event(
+		"player",
+		{"player_score": Stage4MapState.PLAYER_SCORE_DESTRUCTION_TRIGGER, "boss_score": 0},
+		score_deps
+	)
 	_expect(not destruction.is_destruction_animation_active(), "Stage 4 player-score trigger should wait for the next serve prepare")
 	_expect(map_state.handle_scoreboard_serve_prepare(score_deps), "Stage 4 player-score trigger should start destruction on the next round")
 	_expect(destruction.is_destruction_animation_active(), "Stage 4 score-next-round destruction should activate the shared destruction state machine")
