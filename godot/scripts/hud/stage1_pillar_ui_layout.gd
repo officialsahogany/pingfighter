@@ -85,6 +85,10 @@ func build_skill_orb_context(context: Dictionary, orb_drawer: Object) -> Diction
 			"skill_cooldown_remaining_ratios",
 			{}
 		),
+		"skill_duration_pool_fill_ratios": context.get(
+			"skill_duration_pool_fill_ratios",
+			{}
+		),
 		"cleanse_status_active": bool(context.get("cleanse_status_active", false)),
 		"skill_orb_radius": PLAYER_SKILL_ORB_RADIUS,
 		"gauge_gap": PLAYER_SKILL_ORB_GAUGE_GAP,

@@ -313,6 +313,7 @@ func _draw_stage1_pillar_ui(
 	ui_context["skill_config_snapshot"] = skill_config_snapshot
 	var vision_cooldown_ratios: Dictionary = {}
 	var vision_ready_overrides: Dictionary = {}
+	var duration_pool_fill_ratios: Dictionary = {}
 	for vision_skill_id: String in VISION_STATE_KEYS:
 		if not _skill_snapshot_has_skill(skill_config_snapshot, vision_skill_id):
 			continue
@@ -338,8 +339,15 @@ func _draw_stage1_pillar_ui(
 			vision_ready_overrides[CommonSkillCatalog.SOUL_SUMMON_ART_ID] = bool(
 				soul_slot_state.get("ready", false)
 			)
+			if bool(soul_slot_state.get("guardian_stowed", false)):
+				duration_pool_fill_ratios[CommonSkillCatalog.SOUL_SUMMON_ART_ID] = clampf(
+					float(soul_slot_state.get("duration_pool_ratio", 0.0)),
+					0.0,
+					1.0
+				)
 	ui_context["skill_cooldown_remaining_ratios"] = vision_cooldown_ratios
 	ui_context["skill_ready_overrides"] = vision_ready_overrides
+	ui_context["skill_duration_pool_fill_ratios"] = duration_pool_fill_ratios
 	ui_context["cleanse_status_active"] = cleanse_status_active
 	ui_context["special_gauge"] = float(context.get("special_gauge", 0.0))
 	ui_context["gauge_max"] = float(context.get("gauge_max", 500.0))

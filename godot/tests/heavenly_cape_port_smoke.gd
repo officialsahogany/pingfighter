@@ -125,7 +125,7 @@ func _init() -> void:
 		"slot_base_angle": 155.0,
 		"slot_angle_step": 32.0,
 	})
-	var expected_viper_six_last := Vector2(141.0, 559.0) + Vector2(cos(deg_to_rad(304.0)), sin(deg_to_rad(304.0))) * 107.0
+	var expected_viper_six_last := Vector2(141.0, 559.0) + Vector2(cos(deg_to_rad(292.0)), sin(deg_to_rad(292.0))) * 107.0
 	_expect(viper_six_positions.size() == 6, "Viper Heavenly Cape renderer layout should expose six positions")
 	_expect(_vector_close(_get_vector2_from_array(viper_six_positions, 5), expected_viper_six_last, 0.05), "Viper Heavenly Cape sixth slot should rotate leftward away from the playfield")
 

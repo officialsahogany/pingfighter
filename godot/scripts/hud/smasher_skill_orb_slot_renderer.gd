@@ -28,6 +28,7 @@ const YEONMYO_VISION_BONGHONGWE_ICON: Texture2D = preload(
 
 const TEXTURE_ORB_EDGE_FILL_EXTRA := 2.0
 const TEXTURE_ORB_Y_NUDGE := -1.0
+const STOWED_DURATION_ICON_MODULATE := Color(0.34, 0.34, 0.34, 0.76)
 
 var cooldown_renderer: Object = SmasherSkillOrbCooldownRenderer.new()
 var socket_renderer: Object = SmasherSkillOrbSocketRenderer.new()
@@ -68,6 +69,9 @@ func draw(
 	var cooldown_seconds: Dictionary = context.get("cooldown_seconds", {})
 	var pillar_drawer: Object = context.get("pillar_drawer", null)
 	var static_hud_lod := bool(context.get("pillar_hud_static_lod", false))
+	var duration_pool_fill_ratios: Dictionary = _get_dictionary(
+		context.get("skill_duration_pool_fill_ratios", {})
+	)
 
 	for i in range(equipped_count):
 		var skill_name: String = str(equipped_skills[i])
@@ -111,13 +115,36 @@ func draw(
 		var icon_texture: Texture2D = _resolve_skill_icon_texture(skill_name, skill_icons)
 		var icon_size: float = icon_radius * 2.0 + 2.0 * scale_factor
 		if icon_texture != null:
-			var modulate: Color = Color.WHITE if is_active else Color(0.45, 0.45, 0.45, 0.78)
+			var duration_fill_ratio := -1.0
+			if (
+				skill_name == SOUL_SUMMON_ART_ID
+				and duration_pool_fill_ratios.has(skill_name)
+			):
+				duration_fill_ratio = clampf(
+					float(duration_pool_fill_ratios.get(skill_name, 0.0)),
+					0.0,
+					1.0
+				)
+			var modulate: Color
+			if duration_fill_ratio >= 0.0:
+				# The guardian body is hidden while stowed, but its duration owner is
+				# still live. Keep the full icon dim and reveal the real recovered pool
+				# from bottom to top; the existing ready glow marks the 30% Ctrl gate.
+				modulate = STOWED_DURATION_ICON_MODULATE
+			else:
+				modulate = Color.WHITE if is_active else Color(0.45, 0.45, 0.45, 0.78)
 			var texture_size: float = icon_size + TEXTURE_ORB_EDGE_FILL_EXTRA * scale_factor
 			var texture_rect := Rect2(
 				slot_pos - Vector2(texture_size, texture_size) * 0.5 + Vector2(0.0, TEXTURE_ORB_Y_NUDGE * scale_factor),
 				Vector2(texture_size, texture_size)
 			)
-			canvas.draw_texture_rect(icon_texture, texture_rect, false, modulate)
+			_draw_skill_icon_texture(
+				canvas,
+				icon_texture,
+				texture_rect,
+				modulate,
+				duration_fill_ratio
+			)
 		else:
 			symbol_renderer.draw(canvas, slot_pos, icon_radius, skill_name, skill_color, is_active)
 
@@ -130,6 +157,59 @@ func draw(
 				pillar_drawer,
 				static_hud_lod
 			)
+
+
+func _draw_skill_icon_texture(
+	canvas: CanvasItem,
+	icon_texture: Texture2D,
+	texture_rect: Rect2,
+	modulate: Color,
+	duration_fill_ratio: float
+) -> void:
+	canvas.draw_texture_rect(icon_texture, texture_rect, false, modulate)
+	if duration_fill_ratio <= 0.0:
+		return
+	var fill_rects := build_bottom_up_fill_rects(
+		texture_rect,
+		icon_texture.get_size(),
+		duration_fill_ratio
+	)
+	if fill_rects.is_empty():
+		return
+	canvas.draw_texture_rect_region(
+		icon_texture,
+		fill_rects.get("destination", Rect2()),
+		fill_rects.get("source", Rect2()),
+		Color.WHITE
+	)
+
+
+func build_bottom_up_fill_rects(
+	texture_rect: Rect2,
+	texture_size: Vector2,
+	fill_ratio: float
+) -> Dictionary:
+	var clamped_ratio := clampf(fill_ratio, 0.0, 1.0)
+	if (
+		clamped_ratio <= 0.0
+		or texture_rect.size.x <= 0.0
+		or texture_rect.size.y <= 0.0
+		or texture_size.x <= 0.0
+		or texture_size.y <= 0.0
+	):
+		return {}
+	var destination_height := texture_rect.size.y * clamped_ratio
+	var source_height := texture_size.y * clamped_ratio
+	return {
+		"destination": Rect2(
+			Vector2(texture_rect.position.x, texture_rect.end.y - destination_height),
+			Vector2(texture_rect.size.x, destination_height)
+		),
+		"source": Rect2(
+			Vector2(0.0, texture_size.y - source_height),
+			Vector2(texture_size.x, source_height)
+		),
+	}
 
 
 func _resolve_skill_icon_texture(skill_name: String, skill_icons: Dictionary) -> Texture2D:

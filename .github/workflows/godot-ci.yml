@@ -68,6 +68,7 @@ env:
     res://tests/project_resource_loader_import_preference_smoke.gd
     res://tests/battle_boot_resource_prewarm_smoke.gd
     res://tests/stage2_molewang_boss_port_smoke.gd
+    res://tests/stage2_monkey_banana_visual_contract_smoke.gd
     res://tests/boss_skill_card_cooldown_contract_smoke.gd
     res://tests/boss_skill_card_fill_smoothing_smoke.gd
     res://tests/boss_skill_card_continuous_fill_motion_smoke.gd
@@ -83,6 +84,7 @@ env:
     res://tests/tower_map_iconography_contract_smoke.gd
     res://tests/tower_route_serve_wind_target_smoke.gd
     res://tests/active_item_effect_controller_reset_smoke.gd
+    res://tests/active_item_field_spawn_scheduler_smoke.gd
     res://tests/tower_map_camera_tracking_smoke.gd
     res://tests/tower_fullscreen_map_content_scale_smoke.gd
     res://tests/tower_fullscreen_map_cover_contract_smoke.gd
@@ -131,8 +133,11 @@ env:
     res://tests/tower_reward_pick_upgrade_renderer_smoke.gd
     res://tests/feedback12_r3_victory_reward_freeze_smoke.gd
     res://tests/feedback12_r4_chosik_ready_glow_contract_smoke.gd
+    res://tests/feedback15_n1_heavenly_cape_slot_clearance_smoke.gd
+    res://tests/feedback15_n4_boss_dash_orb_round_fallback_smoke.gd
     res://tests/feedback12_r5_soul_slot_state_contract_smoke.gd
     res://tests/feedback14_h4_soul_cooldown_ring_unification_smoke.gd
+    res://tests/feedback15_n5_guardian_duration_icon_fill_smoke.gd
     res://tests/feedback12_r6_laurel_leaf_projection_smoke.gd
     res://tests/feedback14_j1_scoreboard_deduction_presentation_smoke.gd
     res://tests/feedback13_v2_alice_mirror_modular_fx_smoke.gd

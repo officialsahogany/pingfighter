@@ -11,15 +11,10 @@ const OUTER_GLOW_LAYERS := 2
 const OUTER_GLOW_LAYERS_LOD := 1
 const AMBIENT_PARTICLE_COUNT := 2
 const AMBIENT_PARTICLE_COUNT_LOD := 1
-const COMPACT_FRAME_OUTER_SEGMENTS := 24
-const COMPACT_FRAME_OUTER_SEGMENTS_LOD := 16
+const COMPACT_FRAME_FULL_CIRCLE_LAYERS := 3
 const COMPACT_FRAME_HIGHLIGHT_SEGMENTS := 12
 const COMPACT_FRAME_HIGHLIGHT_SEGMENTS_LOD := 8
-const COMPACT_FRAME_INNER_SEGMENTS := 20
-const COMPACT_FRAME_INNER_SEGMENTS_LOD := 14
-const COMPACT_FRAME_OUTER_SEGMENTS_STATIC_LOD := 10
 const COMPACT_FRAME_HIGHLIGHT_SEGMENTS_STATIC_LOD := 5
-const COMPACT_FRAME_INNER_SEGMENTS_STATIC_LOD := 8
 
 var background_cache: Object = PillarOrbBackgroundCache.new()
 var _static_layer_cache: Object = PillarOrbStaticLayerCache.new()
@@ -129,13 +124,11 @@ func _draw_compact_fallback_frame(
 	var metal_light: Color = _get_color(context, "orb_metal_light", Color(0.70, 0.54, 0.50, 1.0))
 	var gem_core: Color = _get_color(context, "orb_gem_core", Color(0.84, 0.20, 0.20, 1.0))
 	var outer_radius: float = radius + frame_width
-	if bool(context.get("pillar_hud_static_lod", false)):
-		_draw_static_compact_fallback_frame(canvas, center, radius, frame_width, metal_dark, metal_mid, metal_light)
-		return
 	var lod_active: bool = _is_hud_lod_active(context)
-	# 정적 레이어: 풀 퀄리티 변형만 베이크한다. LOD 변형은 세그먼트 수가 달라
-	# 지오메트리가 다르고 이미 충분히 싸므로 즉시 경로를 유지한다.
-	if not lod_active:
+	var static_hud_lod := bool(context.get("pillar_hud_static_lod", false))
+	# 정적 HUD도 프리웜된 풀 퀄리티 원형 베이크를 1회 블릿으로 사용한다.
+	# 캐시 준비 전과 일반 LOD만 아래의 해석 원 즉시 폴백을 유지한다.
+	if static_hud_lod or not lod_active:
 		var cache_key: String = _compact_frame_cache_key(radius, frame_width, metal_dark, metal_mid, metal_light, gem_core)
 		var cached_texture: Texture2D = _static_layer_cache.get_texture(cache_key)
 		if cached_texture == null and not _static_layer_cache.is_pending(cache_key):
@@ -146,13 +139,16 @@ func _draw_compact_fallback_frame(
 		if cached_texture != null:
 			_static_layer_cache.draw_centered(canvas, cached_texture, center)
 			return
-	var outer_segments: int = COMPACT_FRAME_OUTER_SEGMENTS_LOD if lod_active else COMPACT_FRAME_OUTER_SEGMENTS
+	if static_hud_lod:
+		_draw_static_compact_fallback_frame(canvas, center, radius, frame_width, metal_dark, metal_mid, metal_light)
+		return
 	var highlight_segments: int = COMPACT_FRAME_HIGHLIGHT_SEGMENTS_LOD if lod_active else COMPACT_FRAME_HIGHLIGHT_SEGMENTS
-	var inner_segments: int = COMPACT_FRAME_INNER_SEGMENTS_LOD if lod_active else COMPACT_FRAME_INNER_SEGMENTS
-	canvas.draw_circle(center, outer_radius, metal_dark)
-	canvas.draw_arc(center, outer_radius - 2.0, 0.0, TAU, outer_segments, Color(metal_mid.r, metal_mid.g, metal_mid.b, 0.88), max(2.0, frame_width * 0.42))
+	_draw_compact_circle_ops(
+		canvas,
+		center,
+		_build_compact_circle_ops(radius, frame_width, metal_dark, metal_mid, 0.88, 0.42, 0.76, 0.20)
+	)
 	canvas.draw_arc(center, outer_radius - frame_width * 0.52, deg_to_rad(205.0), deg_to_rad(335.0), highlight_segments, Color(1.0, 0.96, 0.86, 0.46), max(1.0, frame_width * 0.26))
-	canvas.draw_arc(center, radius + 1.0, 0.0, TAU, inner_segments, Color(0.08, 0.06, 0.08, 0.76), max(1.0, frame_width * 0.20))
 	for angle_deg in [45.0, 135.0, 225.0, 315.0]:
 		var angle: float = deg_to_rad(angle_deg)
 		var bolt_pos: Vector2 = center + Vector2(cos(angle), sin(angle)) * (radius + frame_width * 0.76)
@@ -171,14 +167,68 @@ func _draw_static_compact_fallback_frame(
 	metal_light: Color
 ) -> void:
 	var outer_radius: float = radius + frame_width
-	canvas.draw_circle(center, outer_radius, metal_dark)
-	canvas.draw_arc(center, outer_radius - 2.0, 0.0, TAU, COMPACT_FRAME_OUTER_SEGMENTS_STATIC_LOD, Color(metal_mid.r, metal_mid.g, metal_mid.b, 0.86), max(2.0, frame_width * 0.38))
+	_draw_compact_circle_ops(
+		canvas,
+		center,
+		_build_compact_circle_ops(radius, frame_width, metal_dark, metal_mid, 0.86, 0.38, 0.68, 0.18)
+	)
 	canvas.draw_arc(center, outer_radius - frame_width * 0.52, deg_to_rad(212.0), deg_to_rad(328.0), COMPACT_FRAME_HIGHLIGHT_SEGMENTS_STATIC_LOD, Color(metal_light.r, metal_light.g, metal_light.b, 0.36), max(1.0, frame_width * 0.22))
-	canvas.draw_arc(center, radius + 1.0, 0.0, TAU, COMPACT_FRAME_INNER_SEGMENTS_STATIC_LOD, Color(0.08, 0.06, 0.08, 0.68), max(1.0, frame_width * 0.18))
 	for angle_deg in [45.0, 135.0, 225.0, 315.0]:
 		var angle: float = deg_to_rad(angle_deg)
 		var bolt_pos: Vector2 = center + Vector2(cos(angle), sin(angle)) * (radius + frame_width * 0.76)
 		canvas.draw_circle(bolt_pos, frame_width * 0.30, metal_mid)
+
+
+func _build_compact_circle_ops(
+	radius: float,
+	frame_width: float,
+	metal_dark: Color,
+	metal_mid: Color,
+	outer_overlay_alpha: float,
+	outer_band_width_factor: float,
+	inner_overlay_alpha: float,
+	inner_band_width_factor: float
+) -> Array:
+	var outer_radius: float = radius + frame_width
+	var outer_band_width: float = max(2.0, frame_width * outer_band_width_factor)
+	var outer_band_inner_radius: float = outer_radius - 2.0 - outer_band_width * 0.5
+	var inner_band_width: float = max(1.0, frame_width * inner_band_width_factor)
+	var inner_band_outer_radius: float = radius + 1.0 + inner_band_width * 0.5
+	return [
+		PillarOrbStaticLayerCache.make_circle(
+			Vector2.ZERO,
+			outer_radius,
+			_opaque_overlay(metal_dark, metal_mid, outer_overlay_alpha)
+		),
+		PillarOrbStaticLayerCache.make_circle(Vector2.ZERO, outer_band_inner_radius, metal_dark),
+		PillarOrbStaticLayerCache.make_circle(
+			Vector2.ZERO,
+			inner_band_outer_radius,
+			_opaque_overlay(metal_dark, Color(0.08, 0.06, 0.08, 1.0), inner_overlay_alpha)
+		),
+	]
+
+
+func _draw_compact_circle_ops(canvas: CanvasItem, center: Vector2, ops: Array) -> void:
+	for op_value in ops:
+		if not (op_value is Dictionary):
+			continue
+		var op: Dictionary = op_value
+		canvas.draw_circle(
+			center + Vector2(op.get("center", Vector2.ZERO)),
+			float(op.get("radius", 0.0)),
+			Color(op.get("color", Color.WHITE))
+		)
+
+
+func _opaque_overlay(base: Color, overlay: Color, weight: float) -> Color:
+	var safe_weight: float = clampf(weight, 0.0, 1.0)
+	return Color(
+		lerpf(base.r, overlay.r, safe_weight),
+		lerpf(base.g, overlay.g, safe_weight),
+		lerpf(base.b, overlay.b, safe_weight),
+		1.0
+	)
 
 
 func _compact_frame_cache_key(
@@ -189,7 +239,7 @@ func _compact_frame_cache_key(
 	metal_light: Color,
 	gem_core: Color
 ) -> String:
-	return "compact_frame|%.2f|%.2f|%s|%s|%s|%s" % [
+	return "compact_frame_round_v2|%.2f|%.2f|%s|%s|%s|%s" % [
 		radius,
 		frame_width,
 		PillarOrbStaticLayerCache.color_key(metal_dark),
@@ -210,12 +260,25 @@ func _build_compact_frame_ops(
 	gem_core: Color
 ) -> Array:
 	var outer_radius: float = radius + frame_width
-	var ops: Array = [
-		PillarOrbStaticLayerCache.make_circle(Vector2.ZERO, outer_radius, metal_dark),
-		PillarOrbStaticLayerCache.make_arc_band(Vector2.ZERO, outer_radius - 2.0, 0.0, TAU, COMPACT_FRAME_OUTER_SEGMENTS, max(2.0, frame_width * 0.42), Color(metal_mid.r, metal_mid.g, metal_mid.b, 0.88)),
-		PillarOrbStaticLayerCache.make_arc_band(Vector2.ZERO, outer_radius - frame_width * 0.52, deg_to_rad(205.0), deg_to_rad(335.0), COMPACT_FRAME_HIGHLIGHT_SEGMENTS, max(1.0, frame_width * 0.26), Color(1.0, 0.96, 0.86, 0.46)),
-		PillarOrbStaticLayerCache.make_arc_band(Vector2.ZERO, radius + 1.0, 0.0, TAU, COMPACT_FRAME_INNER_SEGMENTS, max(1.0, frame_width * 0.20), Color(0.08, 0.06, 0.08, 0.76)),
-	]
+	var ops: Array = _build_compact_circle_ops(
+		radius,
+		frame_width,
+		metal_dark,
+		metal_mid,
+		0.88,
+		0.42,
+		0.76,
+		0.20
+	)
+	ops.append(PillarOrbStaticLayerCache.make_arc_band(
+		Vector2.ZERO,
+		outer_radius - frame_width * 0.52,
+		deg_to_rad(205.0),
+		deg_to_rad(335.0),
+		COMPACT_FRAME_HIGHLIGHT_SEGMENTS,
+		max(1.0, frame_width * 0.26),
+		Color(1.0, 0.96, 0.86, 0.46)
+	))
 	for angle_deg in [45.0, 135.0, 225.0, 315.0]:
 		var angle: float = deg_to_rad(angle_deg)
 		var bolt_pos: Vector2 = Vector2(cos(angle), sin(angle)) * (radius + frame_width * 0.76)

@@ -2,6 +2,7 @@ extends SceneTree
 
 const ActiveItemFieldSpawnController := preload("res://scripts/items/active_item_field_spawn_controller.gd")
 const ActiveItemFieldSpawnScheduler := preload("res://scripts/items/active_item_field_spawn_scheduler.gd")
+const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
 
 var _failures: Array[String] = []
 
@@ -37,6 +38,8 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	_verify_spawn_interval_balance_contract()
+	_verify_runtime_item_luck_multiplier()
 	_verify_due_spawn_consumes_timer()
 	_verify_busy_or_blocked_spawns_do_not_queue()
 	_verify_effective_delay_override()
@@ -51,6 +54,65 @@ func _init() -> void:
 		quit(1)
 
 
+func _verify_spawn_interval_balance_contract() -> void:
+	_expect(
+		ActiveItemFieldSpawnScheduler.SPAWN_DELAY_MIN_MSEC == 32000,
+		"regular active-item minimum spawn delay should be 32 seconds"
+	)
+	_expect(
+		ActiveItemFieldSpawnScheduler.SPAWN_DELAY_MAX_MSEC == 80000,
+		"regular active-item maximum spawn delay should be 80 seconds"
+	)
+	_expect(
+		ActiveItemFieldSpawnScheduler.SPAWN_DELAY_MAX_MSEC
+		> ActiveItemFieldSpawnScheduler.SPAWN_DELAY_MIN_MSEC,
+		"regular active-item spawn delay bounds should remain ordered"
+	)
+
+	var scheduler: Object = ActiveItemFieldSpawnScheduler.new()
+	for _sample_index in range(64):
+		scheduler.reset_spawn_timer()
+		var rolled_delay_msec: int = int(scheduler.next_item_spawn_delay_msec)
+		_expect(
+			rolled_delay_msec >= ActiveItemFieldSpawnScheduler.SPAWN_DELAY_MIN_MSEC
+			and rolled_delay_msec <= ActiveItemFieldSpawnScheduler.SPAWN_DELAY_MAX_MSEC,
+			"rolled regular active-item delay should derive from the owner bounds"
+		)
+
+
+func _verify_runtime_item_luck_multiplier() -> void:
+	var scheduler: Object = ActiveItemFieldSpawnScheduler.new()
+	var base_delays: Array[int] = [
+		ActiveItemFieldSpawnScheduler.SPAWN_DELAY_MIN_MSEC,
+		ActiveItemFieldSpawnScheduler.SPAWN_DELAY_MAX_MSEC,
+	]
+	var no_perk_state: Object = RuntimePerkState.new()
+	no_perk_state.runtime_skill_levels = {}
+	var no_perk_registry := FakeRegistry.new(no_perk_state)
+	for base_delay_msec in base_delays:
+		_expect(
+			int(scheduler.call("_get_effective_spawn_delay_msec", base_delay_msec, no_perk_registry))
+			== base_delay_msec,
+			"an unmodified RuntimePerkState should preserve the rolled base delay"
+		)
+
+	var item_luck_state: Object = RuntimePerkState.new()
+	item_luck_state.runtime_skill_levels = {"item_luck": 1}
+	var item_luck_registry := FakeRegistry.new(item_luck_state)
+	var item_luck_bonus: float = float(item_luck_state.get_runtime_skill_bonus("item_luck"))
+	_expect(is_equal_approx(item_luck_bonus, 0.15), "item_luck Lv.1 fixture should resolve to 15 percent")
+	for base_delay_msec in base_delays:
+		var expected_delay_msec: int = maxi(
+			1,
+			int(round(float(base_delay_msec) * maxf(0.0, 1.0 - item_luck_bonus)))
+		)
+		_expect(
+			int(scheduler.call("_get_effective_spawn_delay_msec", base_delay_msec, item_luck_registry))
+			== expected_delay_msec,
+			"scheduler should apply RuntimePerkState item_luck after rolling the base delay"
+		)
+
+
 func _verify_due_spawn_consumes_timer() -> void:
 	var scheduler: Object = ActiveItemFieldSpawnScheduler.new()
 	var owner := FakeOwner.new()
@@ -63,7 +125,11 @@ func _verify_due_spawn_consumes_timer() -> void:
 		"due scheduler should request a regular field spawn"
 	)
 	_expect(scheduler.last_item_spawn_msec > 0, "due scheduler should keep a current last-spawn timestamp")
-	_expect(scheduler.next_item_spawn_delay_msec >= 20000, "due scheduler should roll the next spawn delay")
+	_expect(
+		scheduler.next_item_spawn_delay_msec >= ActiveItemFieldSpawnScheduler.SPAWN_DELAY_MIN_MSEC
+		and scheduler.next_item_spawn_delay_msec <= ActiveItemFieldSpawnScheduler.SPAWN_DELAY_MAX_MSEC,
+		"due scheduler should roll the next spawn delay from the owner bounds"
+	)
 
 
 func _verify_busy_or_blocked_spawns_do_not_queue() -> void:

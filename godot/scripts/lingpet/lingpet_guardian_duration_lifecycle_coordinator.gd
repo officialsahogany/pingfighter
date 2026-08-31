@@ -149,9 +149,15 @@ func get_toggle_slot_state(
 		return {
 			"ready": false,
 			"cooldown_ratio": 0.0,
+			"duration_pool_ratio": 0.0,
 			"guardian_stowed": false,
 			"transition_active": false,
 		}
+	var duration_pool_ratio := clampf(
+		float(_guardian_run_state.get_duration_pool_ratio()),
+		0.0,
+		1.0
+	)
 	var recovery_ratio := float(
 		_guardian_run_state.get_duration_resummon_cooldown_ratio()
 	)
@@ -161,6 +167,7 @@ func get_toggle_slot_state(
 		return {
 			"ready": false,
 			"cooldown_ratio": maxf(recovery_ratio, transition_remaining),
+			"duration_pool_ratio": duration_pool_ratio,
 			"guardian_stowed": _stowed,
 			"transition_active": true,
 		}
@@ -169,6 +176,7 @@ func get_toggle_slot_state(
 		return {
 			"ready": can_resummon,
 			"cooldown_ratio": 0.0 if can_resummon else recovery_ratio,
+			"duration_pool_ratio": duration_pool_ratio,
 			"guardian_stowed": true,
 			"transition_active": false,
 		}
@@ -182,6 +190,7 @@ func get_toggle_slot_state(
 	return {
 		"ready": summon_hold_ratio <= 0.0,
 		"cooldown_ratio": summon_hold_ratio,
+		"duration_pool_ratio": duration_pool_ratio,
 		"guardian_stowed": false,
 		"transition_active": false,
 	}

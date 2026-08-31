@@ -3,7 +3,7 @@ extends RefCounted
 const SmasherSkillOrbUnderlayRenderer := preload("res://scripts/hud/smasher_skill_orb_underlay_renderer.gd")
 const SmasherSkillOrbSlotRenderer := preload("res://scripts/hud/smasher_skill_orb_slot_renderer.gd")
 
-const HEAVENLY_CAPE_SLOT_START_ANGLE := 144.0
+const HEAVENLY_CAPE_SLOT_START_ANGLE := 132.0
 
 var underlay_renderer: Object = SmasherSkillOrbUnderlayRenderer.new()
 var slot_renderer: Object = SmasherSkillOrbSlotRenderer.new()

@@ -20,7 +20,7 @@ const TEMP_SHOP_REGULAR_ACTIVE_RARITIES := ["common", "rare"]
 const TEMP_SHOP_PREMIUM_ACTIVE_RARITIES := ["legendary", "mythic"]
 
 # Live Tower matches keep the Phase A per-match cap owner, with a practical
-# range for the regular 20-50 second spawn cadence.
+# range for the regular 32-80 second spawn cadence.
 const REGULAR_SPAWN_BUDGET_MIN := 2
 const REGULAR_SPAWN_BUDGET_MAX := 4
 
