@@ -171,6 +171,13 @@ func get_node_modal_render_context() -> Dictionary:
 		context["guardian_spring_presentation_assets"] = (
 			get_guardian_spring_presentation_asset_bundle()
 		)
+	var dialogue_chrome_bundle := get_rpg_dialogue_chrome_asset_bundle()
+	if not dialogue_chrome_bundle.is_empty():
+		# UI-006: every current and future shared RPG-dialogue consumer receives
+		# the same stage-entry, all-or-nothing bundle without a node-kind allowlist.
+		context["rpg_dialogue_chrome_assets"] = (
+			dialogue_chrome_bundle
+		)
 	return context
 
 

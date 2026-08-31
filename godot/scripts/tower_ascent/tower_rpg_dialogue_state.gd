@@ -10,8 +10,10 @@ const BASE_VIEW_SIZE := Vector2(760.0, 750.0)
 const NPC_PORTRAIT_RECT := Rect2(24.0, 72.0, 376.0, 466.0)
 const DIALOGUE_BOX_RECT := Rect2(48.0, 520.0, 664.0, 170.0)
 const NAMEPLATE_RECT := Rect2(72.0, 488.0, 190.0, 48.0)
+const NAMEPLATE_CHROME_RECT := Rect2(60.0, 480.0, 224.0, 58.0)
 const BODY_TEXT_RECT := Rect2(76.0, 550.0, 608.0, 104.0)
 const CONTINUE_PROMPT_RECT := Rect2(620.0, 648.0, 56.0, 28.0)
+const ADVANCE_MARKER_CHROME_RECT := Rect2(627.0, 640.0, 42.0, 42.0)
 const CHARACTERS_PER_SECOND := 30.0
 
 var _speaker_name := ""
@@ -112,8 +114,13 @@ func build_visual_model(view_size: Vector2 = BASE_VIEW_SIZE) -> Dictionary:
 		"npc_portrait_rect": _scale_rect(NPC_PORTRAIT_RECT, view_size),
 		"dialogue_box_rect": _scale_rect(DIALOGUE_BOX_RECT, view_size),
 		"nameplate_rect": _scale_rect(NAMEPLATE_RECT, view_size),
+		"nameplate_chrome_rect": _scale_rect(NAMEPLATE_CHROME_RECT, view_size),
 		"body_text_rect": _scale_rect(BODY_TEXT_RECT, view_size),
 		"continue_prompt_rect": _scale_rect(CONTINUE_PROMPT_RECT, view_size),
+		"advance_marker_chrome_rect": _scale_rect(
+			ADVANCE_MARKER_CHROME_RECT,
+			view_size
+		),
 	}
 
 

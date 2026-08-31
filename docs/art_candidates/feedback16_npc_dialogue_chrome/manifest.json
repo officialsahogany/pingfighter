@@ -1,14 +1,22 @@
 {
   "schema_version": 1,
   "candidate_id": "feedback16_npc_dialogue_chrome_c01",
-  "status": "NOT_PROMOTED_APPROVAL_REQUIRED",
+  "status": "APPROVED_PROMOTED_RUNTIME_WIRED",
   "baseline": "697c2a85055b97bc33c06eb061693c329121ae86",
   "approval": {
-    "approved": false,
+    "approved": true,
+    "approved_candidate": "feedback16_npc_dialogue_chrome_c01",
+    "approved_at": "2026-09-01",
     "required_authority": "control_tower",
-    "production_paths_modified": false,
-    "runtime_wiring_modified": false,
-    "godot_import_sidecars_created": false
+    "production_paths_modified": true,
+    "runtime_wiring_modified": true,
+    "godot_import_sidecars_created": true,
+    "production_directory": "godot/assets/ui/npc_dialogue_chrome/",
+    "production_names": [
+      "npc_dialogue_panel_imagegen_v1.png",
+      "npc_dialogue_nameplate_imagegen_v1.png",
+      "npc_dialogue_advance_marker_imagegen_v1.png"
+    ]
   },
   "reference": {
     "path": "references/image6_npc_dialogue_chrome_reference.png",
@@ -134,12 +142,7 @@
       56,
       28
     ],
-    "panel_source_slice_margins_left_top_right_bottom": [
-      160,
-      80,
-      160,
-      80
-    ]
+    "panel_placement": "independent_xy_fit_approved"
   },
   "conditional_contract": {
     "taiji_typing": [
@@ -159,9 +162,9 @@
       "advance_marker"
     ]
   },
-  "runtime_proposal_after_approval": {
+  "runtime_promotion": {
     "production_directory": "godot/assets/ui/npc_dialogue_chrome/",
-    "placement": "nine_patch_or_explicit_slices",
+    "placement": "independent_xy_fit",
     "bundle_fallback": "all_or_nothing_procedural",
     "grt_057": "no flat rect or shadow behind transparent painted margins",
     "import_contract": {

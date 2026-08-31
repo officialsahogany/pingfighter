@@ -289,7 +289,7 @@ def main() -> None:
     report = {
         "schema_version": 1,
         "candidate_id": "feedback16_npc_dialogue_chrome_c01",
-        "status": "NOT_PROMOTED_APPROVAL_REQUIRED",
+        "status": "APPROVED_PROMOTED_RUNTIME_WIRED",
         "candidate_components": {
             "panel": _image_report(PANEL_CANDIDATE),
             "nameplate": _image_report(NAMEPLATE_CANDIDATE),
@@ -302,8 +302,7 @@ def main() -> None:
             "current_live_name_rect": list(LIVE_NAME_RECT),
             "current_live_body_rect": list(LIVE_BODY_RECT),
             "current_live_prompt_rect": list(LIVE_PROMPT_RECT),
-            "panel_source_slice_margin_proposal": [160, 80, 160, 80],
-            "panel_placement": "nine_patch_or_independent_xy_fit",
+            "panel_placement": "independent_xy_fit_approved",
         },
         "conditional_contract": {
             "taiji_typing": ["panel", "nameplate"],
@@ -336,7 +335,7 @@ def main() -> None:
 
     print("feedback16_npc_dialogue_chrome_candidate_qa: components=3 previews=3")
     print("feedback16_npc_dialogue_chrome_candidate_qa: alpha_edges=clean chroma_spill=0")
-    print("feedback16_npc_dialogue_chrome_candidate_qa: approval_required=1 runtime_wiring=0")
+    print("feedback16_npc_dialogue_chrome_candidate_qa: approval_required=0 runtime_wiring=1")
     print("feedback16_npc_dialogue_chrome_candidate_qa: ok")
 
 

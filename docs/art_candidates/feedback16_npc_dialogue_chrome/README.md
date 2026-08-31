@@ -1,17 +1,18 @@
 # Feedback16 U1 NPC dialogue chrome art candidate C01
 
-> **NOT PROMOTED — CONTROL-TOWER APPROVAL REQUIRED**
+> **APPROVED AND PROMOTED — 2026-09-01**
 >
-> This directory contains review-only art candidates. Nothing here is wired
-> to `res://`, the shared dialogue renderer, an importer, or a prewarm owner.
-> Production continues to use the existing procedural dialogue chrome.
+> The control tower approved `feedback16_npc_dialogue_chrome_c01`. Its three
+> selected layers are promoted under `godot/assets/ui/npc_dialogue_chrome/`,
+> imported as VRAM textures, and wired through the shared dialogue renderer.
+> The prior procedural chrome remains the complete missing-bundle fallback.
 
 ## Contract represented by this candidate
 
 U1's chrome is split into three coordinated bitmap layers so the current live
 dialogue behavior can remain unchanged:
 
-| Layer | Candidate | Conditional use after approval |
+| Layer | Candidate | Approved runtime use |
 | --- | --- | --- |
 | Body panel | `candidate/npc_dialogue_panel_imagegen_c01.png` | Taiji elder and campfire, while typing and revealed |
 | NPC nameplate | `candidate/npc_dialogue_nameplate_imagegen_c01_768.png` | Named NPC dialogue only; omitted for the campfire monologue |
@@ -50,7 +51,7 @@ Machine-readable measurements live in `qa/qa_report.json`.
 - All three candidates have alpha-zero corners, zero nontransparent edge
   pixels, and zero strong-green pixels with alpha greater than 32.
 
-Proposed 760 x 750 placement for the approval review:
+Approved 760 x 750 placement, retained by the runtime:
 
 - panel target rect: `[48, 520, 664, 170]`
 - nameplate visual rect: `[60, 480, 224, 58]`
@@ -59,11 +60,9 @@ Proposed 760 x 750 placement for the approval review:
 - current live body rect: `[76, 550, 608, 104]`
 - current live prompt rect: `[620, 648, 56, 28]`
 
-The panel is intended for 9-patch or explicit slice placement. The initial
-source-margin proposal is left/top/right/bottom `[160, 80, 160, 80]`; the
-center rails may stretch while the corner construction stays stable. These
-margins remain a post-approval runtime measurement, not a production constant
-yet.
+The approved review composites used independent X/Y fitting, and the runtime
+retains that exact placement. No 9-patch source margins are promoted for C01;
+corner and rail integrity are verified by the real Vulkan capture gate.
 
 ## Source and transform provenance
 
@@ -100,10 +99,14 @@ py docs/art_candidates/feedback16_npc_dialogue_chrome/qa/build_review_artifacts.
 
 Expected terminal lines:
 
+The candidate builder remains an art-artifact check. Its approval/wiring marker
+now records the completed promotion, while production import/runtime proof is
+owned by the focused U1 smoke and Vulkan QA.
+
 ```text
 feedback16_npc_dialogue_chrome_candidate_qa: components=3 previews=3
 feedback16_npc_dialogue_chrome_candidate_qa: alpha_edges=clean chroma_spill=0
-feedback16_npc_dialogue_chrome_candidate_qa: approval_required=1 runtime_wiring=0
+feedback16_npc_dialogue_chrome_candidate_qa: approval_required=0 runtime_wiring=1
 feedback16_npc_dialogue_chrome_candidate_qa: ok
 ```
 
@@ -120,9 +123,9 @@ These are deterministic art-review composites on a neutral backdrop. They are
 explicitly **not** Godot runtime captures and do not satisfy the handoff's
 post-promotion Taiji/campfire Vulkan acceptance gate.
 
-## Promotion plan after explicit approval
+## Promotion record
 
-Only after the control tower names C01 (or a replacement) as approved:
+The approved C01 promotion implements the following contract:
 
 1. Promote the three selected assets into a versioned directory under
    `godot/assets/ui/npc_dialogue_chrome/`.
@@ -211,9 +214,9 @@ Text: none. The plate interior must be completely empty.
 Constraints: one nameplate only; no body dialogue panel, no advance marker, no words, pseudo-text, letters, numbers, character, scenery, logo, watermark, cast shadow, floor, or rectangular halo; do not use #00ff00 inside the nameplate.
 ```
 
-## Approval gate
+## Approval record
 
-Approval must explicitly name `feedback16_npc_dialogue_chrome_c01` or a
-replacement. Until then, do not copy these assets into `godot/assets`, create
-production import sidecars, wire the renderer, claim the chrome-display seal,
-or report Taiji/campfire live visual acceptance.
+The 2026-09-01 Batch E session explicitly approved
+`feedback16_npc_dialogue_chrome_c01`. Runtime promotion does not change the
+candidate sources or their hashes; the final focused/Vulkan evidence is owned
+by the isolated implementation commit, not by the review composites above.

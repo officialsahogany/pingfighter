@@ -17,7 +17,9 @@ const GAME_SIZE := Vector2i(2020, 1246)
 const OUTPUT_DIR := "res://.godot/codex_artifacts/feedback13_question_node"
 const NODE_MODAL_SETTLE_SECONDS := 0.28
 # GRT-047: whole-frame floors are measured from the corrected 2020x1246 Vulkan
-# output and paired with a removed-bitmap counterproof.
+# output and paired with a removed-bitmap counterproof. UI-006 intentionally
+# replaces the brighter procedural dialogue frame with a darker, finer bitmap;
+# its chrome is sealed independently by the fixed dialogue ROIs below.
 # The sparse ROUTE_AIM canvas is additionally guarded by the icon ROI below,
 # so lowering a dialogue-authored global count cannot bless a missing bitmap.
 const PIXEL_THRESHOLDS_BY_STATE := {
@@ -32,23 +34,23 @@ const PIXEL_THRESHOLDS_BY_STATE := {
 		"sampled_light_text": 150,
 	},
 	"dialogue_typing": {
-		"sampled_non_dark": 80000,
-		"sampled_gold": 1300,
+		"sampled_non_dark": 64000,
+		"sampled_gold": 820,
 		"sampled_light_text": 1100,
 	},
 	"dialogue_missing_bitmap": {
-		"sampled_non_dark": 78000,
-		"sampled_gold": 1250,
+		"sampled_non_dark": 63000,
+		"sampled_gold": 780,
 		"sampled_light_text": 2200,
 	},
 	"dialogue_revealed": {
-		"sampled_non_dark": 80000,
-		"sampled_gold": 1300,
+		"sampled_non_dark": 64000,
+		"sampled_gold": 820,
 		"sampled_light_text": 1250,
 	},
 	"exchange_decision": {
 		"sampled_non_dark": 77000,
-		"sampled_gold": 900,
+		"sampled_gold": 800,
 		"sampled_light_text": 25000,
 	},
 }
@@ -58,6 +60,13 @@ const BITMAP_REMOVAL_SAMPLE_DELTA_BY_STATE := {
 }
 const QUESTION_TARGET_ROI_SCALE := 0.8
 const QUESTION_TARGET_REMOVAL_STRONG_DELTA_MIN := 1300
+const DIALOGUE_NAMEPLATE_CHROME_ROI := Rect2i(500, 810, 325, 70)
+const DIALOGUE_PANEL_TOP_CHROME_ROI := Rect2i(465, 870, 1090, 30)
+const DIALOGUE_ADVANCE_MARKER_ROI := Rect2i(1425, 1068, 60, 57)
+const DIALOGUE_NAMEPLATE_GOLD_MIN := 1200
+const DIALOGUE_PANEL_TOP_GOLD_MIN := 2800
+const DIALOGUE_TYPING_MARKER_GOLD_MAX := 60
+const DIALOGUE_REVEALED_MARKER_GOLD_MIN := 180
 
 var _failures: Array[String] = []
 var _capture_hashes_by_lod: Dictionary = {}
@@ -293,6 +302,10 @@ func _capture_spec(fixture: Object, spec: Dictionary) -> void:
 		await process_frame
 		return
 	var pixel_report := _analyze_pixels(image)
+	var chrome_report: Dictionary = {}
+	if state_name.begins_with("dialogue_"):
+		chrome_report = _analyze_dialogue_chrome_pixels(image)
+		_verify_dialogue_chrome_pixels(state_name, lod_name, chrome_report)
 	var target_report: Dictionary = {}
 	if is_question_map:
 		target_report = _analyze_question_target_pixels(
@@ -358,7 +371,7 @@ func _capture_spec(fixture: Object, spec: Dictionary) -> void:
 		_fail("could not save %s" % capture_path)
 	else:
 		print(
-			"[Feedback13QuestionVisualCapture] file=%s max_fps=%d static=1 high_refresh=%d non_dark=%d gold=%d light_text=%d target_gold=%d target_light=%d target_ink=%d target_flat=%d changed_from_positive=%d target_changed_from_positive=%d"
+			"[Feedback13QuestionVisualCapture] file=%s max_fps=%d static=1 high_refresh=%d non_dark=%d gold=%d light_text=%d target_gold=%d target_light=%d target_ink=%d target_flat=%d chrome_panel_gold=%d chrome_nameplate_gold=%d chrome_marker_gold=%d changed_from_positive=%d target_changed_from_positive=%d"
 			% [
 				file_name,
 				max_fps,
@@ -370,6 +383,9 @@ func _capture_spec(fixture: Object, spec: Dictionary) -> void:
 				int(target_report.get("light", -1)),
 				int(target_report.get("ink", -1)),
 				int(target_report.get("flat_paper", -1)),
+				int(chrome_report.get("panel_top_gold", -1)),
+				int(chrome_report.get("nameplate_gold", -1)),
+				int(chrome_report.get("marker_gold", -1)),
 				changed_from_positive,
 				target_changed_from_positive,
 			]
@@ -438,6 +454,23 @@ func _verify_production_draw_route(state_name: String, bundle: Dictionary) -> vo
 		or int(procedural_counts.get("taiji_elder", 0)) != 0
 	):
 		_fail("approved Taiji bitmap was not drawn by the production scene pass")
+	if state_name.begins_with("dialogue_"):
+		var receipt: Dictionary = renderer.get_last_rpg_dialogue_draw_receipt()
+		var expected_marker_count := 1 if state_name == "dialogue_revealed" else 0
+		if (
+			str(receipt.get("render_mode", "")) != "bitmap"
+			or not bool(receipt.get("bundle_ready", false))
+			or int(receipt.get("panel_bitmap_draw_count", 0)) != 1
+			or int(receipt.get("nameplate_bitmap_draw_count", 0)) != 1
+			or int(receipt.get("advance_marker_bitmap_draw_count", 0))
+			!= expected_marker_count
+			or int(receipt.get("procedural_chrome_draw_count", 0)) != 0
+			or int(receipt.get("procedural_prompt_draw_count", 0)) != 0
+		):
+			_fail(
+				"UI-006 production dialogue receipt mismatch for %s: %s"
+				% [state_name, str(receipt)]
+			)
 
 
 func _state_matches(state_name: String, presentation: Dictionary) -> bool:
@@ -488,6 +521,42 @@ func _pixels_meet_thresholds(report: Dictionary, thresholds: Dictionary) -> bool
 		if int(report.get(key, 0)) < int(thresholds.get(key, 0)):
 			return false
 	return true
+
+
+func _analyze_dialogue_chrome_pixels(image: Image) -> Dictionary:
+	return {
+		"panel_top_gold": _count_gold_pixels(image, DIALOGUE_PANEL_TOP_CHROME_ROI),
+		"nameplate_gold": _count_gold_pixels(image, DIALOGUE_NAMEPLATE_CHROME_ROI),
+		"marker_gold": _count_gold_pixels(image, DIALOGUE_ADVANCE_MARKER_ROI),
+	}
+
+
+func _verify_dialogue_chrome_pixels(
+	state_name: String,
+	lod_name: String,
+	report: Dictionary
+) -> void:
+	if int(report.get("panel_top_gold", 0)) < DIALOGUE_PANEL_TOP_GOLD_MIN:
+		_fail("UI-006 panel chrome ROI missed for %s/%s: %s" % [state_name, lod_name, str(report)])
+	if int(report.get("nameplate_gold", 0)) < DIALOGUE_NAMEPLATE_GOLD_MIN:
+		_fail("UI-006 nameplate chrome ROI missed for %s/%s: %s" % [state_name, lod_name, str(report)])
+	var marker_gold := int(report.get("marker_gold", 0))
+	if state_name == "dialogue_revealed":
+		if marker_gold < DIALOGUE_REVEALED_MARKER_GOLD_MIN:
+			_fail("UI-006 revealed marker ROI missed for %s: %s" % [lod_name, str(report)])
+	elif marker_gold > DIALOGUE_TYPING_MARKER_GOLD_MAX:
+		_fail("UI-006 typing frame leaked its marker for %s/%s: %s" % [state_name, lod_name, str(report)])
+
+
+func _count_gold_pixels(image: Image, rect: Rect2i) -> int:
+	var bounds := rect.intersection(Rect2i(Vector2i.ZERO, image.get_size()))
+	var result := 0
+	for y in range(bounds.position.y, bounds.end.y):
+		for x in range(bounds.position.x, bounds.end.x):
+			var color := image.get_pixel(x, y)
+			if color.r > 0.45 and color.g > 0.32 and color.b < 0.34:
+				result += 1
+	return result
 
 
 func _analyze_question_target_pixels(image: Image, target: Dictionary) -> Dictionary:

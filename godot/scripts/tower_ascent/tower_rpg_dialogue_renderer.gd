@@ -8,6 +8,10 @@ const HANJI_DEEP := Color("c7b98e")
 const AGED_GOLD := Color("b99348")
 const CINNABAR := Color("8e2f2a")
 
+const CHROME_ASSET_PANEL := "panel"
+const CHROME_ASSET_NAMEPLATE := "nameplate"
+const CHROME_ASSET_ADVANCE_MARKER := "advance_marker"
+
 
 static func build_lod_contract(static_hud_lod: bool) -> Dictionary:
 	return {
@@ -22,10 +26,20 @@ static func draw(
 	canvas: CanvasItem,
 	model: Dictionary,
 	static_hud_lod: bool = false,
-	scene_bitmap_ready: bool = false
-) -> void:
+	scene_bitmap_ready: bool = false,
+	chrome_asset_bundle: Dictionary = {}
+) -> Dictionary:
+	var receipt := {
+		"render_mode": "none",
+		"bundle_ready": false,
+		"panel_bitmap_draw_count": 0,
+		"nameplate_bitmap_draw_count": 0,
+		"advance_marker_bitmap_draw_count": 0,
+		"procedural_chrome_draw_count": 0,
+		"procedural_prompt_draw_count": 0,
+	}
 	if canvas == null or not bool(model.get("enabled", false)):
-		return
+		return receipt
 	var lod := build_lod_contract(static_hud_lod)
 	# The approved dialogue-scene bitmap already owns both the elder and the
 	# moonlit background. Keep this procedure only as the resource-failure leg;
@@ -37,13 +51,82 @@ static func draw(
 			int(lod.get("portrait_aura_layers", 1)),
 			int(lod.get("ambient_mote_count", 0))
 		)
-	_draw_dialogue_chrome(
-		canvas,
-		model.get("dialogue_box_rect", Rect2()),
-		model.get("nameplate_rect", Rect2()),
-		int(lod.get("panel_shadow_layers", 1))
+	var bitmap_bundle_ready := is_chrome_bundle_ready(chrome_asset_bundle)
+	var bitmap_textures: Dictionary = {}
+	var bitmap_textures_value: Variant = chrome_asset_bundle.get("textures", {})
+	if bitmap_textures_value is Dictionary:
+		bitmap_textures = bitmap_textures_value as Dictionary
+	receipt["bundle_ready"] = bitmap_bundle_ready
+	if bitmap_bundle_ready:
+		receipt["render_mode"] = "bitmap"
+		var dialogue_rect: Rect2 = model.get("dialogue_box_rect", Rect2())
+		if dialogue_rect.has_area():
+			canvas.draw_texture_rect(
+				bitmap_textures.get(CHROME_ASSET_PANEL, null) as Texture2D,
+				dialogue_rect,
+				false,
+				Color.WHITE
+			)
+			receipt["panel_bitmap_draw_count"] = 1
+		var live_nameplate_rect: Rect2 = model.get("nameplate_rect", Rect2())
+		var nameplate_chrome_rect: Rect2 = model.get(
+			"nameplate_chrome_rect",
+			Rect2()
+		)
+		if live_nameplate_rect.has_area() and nameplate_chrome_rect.has_area():
+			canvas.draw_texture_rect(
+				bitmap_textures.get(CHROME_ASSET_NAMEPLATE, null) as Texture2D,
+				nameplate_chrome_rect,
+				false,
+				Color.WHITE
+			)
+			receipt["nameplate_bitmap_draw_count"] = 1
+	else:
+		receipt["render_mode"] = "procedural_fallback"
+		_draw_dialogue_chrome(
+			canvas,
+			model.get("dialogue_box_rect", Rect2()),
+			model.get("nameplate_rect", Rect2()),
+			int(lod.get("panel_shadow_layers", 1))
+		)
+		if _variant_rect_has_area(model.get("dialogue_box_rect", Rect2())):
+			receipt["procedural_chrome_draw_count"] = 1
+	_draw_copy(canvas, model, not bitmap_bundle_ready)
+	if not bool(model.get("typing", false)):
+		if bitmap_bundle_ready:
+			var marker_rect: Rect2 = model.get(
+				"advance_marker_chrome_rect",
+				Rect2()
+			)
+			if marker_rect.has_area():
+				canvas.draw_texture_rect(
+					bitmap_textures.get(CHROME_ASSET_ADVANCE_MARKER, null) as Texture2D,
+					marker_rect,
+					false,
+					Color.WHITE
+				)
+				receipt["advance_marker_bitmap_draw_count"] = 1
+		elif _variant_rect_has_area(model.get("continue_prompt_rect", Rect2())):
+			receipt["procedural_prompt_draw_count"] = 1
+	return receipt
+
+
+static func is_chrome_bundle_ready(chrome_asset_bundle: Dictionary) -> bool:
+	if not bool(chrome_asset_bundle.get("ready", false)):
+		return false
+	var textures_value: Variant = chrome_asset_bundle.get("textures", {})
+	if not (textures_value is Dictionary):
+		return false
+	var textures := textures_value as Dictionary
+	return (
+		textures.get(CHROME_ASSET_PANEL, null) is Texture2D
+		and textures.get(CHROME_ASSET_NAMEPLATE, null) is Texture2D
+		and textures.get(CHROME_ASSET_ADVANCE_MARKER, null) is Texture2D
 	)
-	_draw_copy(canvas, model)
+
+
+static func _variant_rect_has_area(rect_value: Variant) -> bool:
+	return rect_value is Rect2 and (rect_value as Rect2).has_area()
 
 
 static func _draw_portrait(
@@ -133,7 +216,11 @@ static func _draw_dialogue_chrome(
 		)
 
 
-static func _draw_copy(canvas: CanvasItem, model: Dictionary) -> void:
+static func _draw_copy(
+	canvas: CanvasItem,
+	model: Dictionary,
+	draw_procedural_prompt: bool
+) -> void:
 	var font := ThemeDB.fallback_font
 	var nameplate: Rect2 = model.get("nameplate_rect", Rect2())
 	var body_rect: Rect2 = model.get("body_text_rect", Rect2())
@@ -156,7 +243,7 @@ static func _draw_copy(canvas: CanvasItem, model: Dictionary) -> void:
 		Color("fff8e2"),
 		3
 	)
-	if not bool(model.get("typing", false)):
+	if draw_procedural_prompt and not bool(model.get("typing", false)):
 		canvas.draw_string(
 			font,
 			prompt_rect.position + Vector2(0.0, prompt_rect.size.y * 0.74),

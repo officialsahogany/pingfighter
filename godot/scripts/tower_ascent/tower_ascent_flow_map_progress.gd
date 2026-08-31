@@ -128,6 +128,10 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 	# guardian-spring node frame. Its catalog is all-or-nothing and the modal keeps
 	# the existing card v1 path when any member is unavailable (GRT-004/GRT-042).
 	prewarm_guardian_spring_presentation_assets()
+	# U1: the shared Taiji/campfire dialogue chrome is a complete three-texture
+	# bundle. Resolve it at Tower entry so neither consumer performs file or
+	# resource work on its first visible line (GRT-028/GRT-057).
+	prewarm_rpg_dialogue_chrome_assets()
 	_route_pickup_state.prewarm_candidates()
 	if restore_existing_progress and not _restore_reentry_progress(existing_progress):
 		_last_prepare_status = {"accepted": false, "reason": "reentry_progress_invalid"}

@@ -222,6 +222,9 @@ func restore_snapshot(
 	_active_owner = owner
 	_active_registry = registry
 	_guardian_spring_node.sync_owner_projection(owner, _run_state, _active_registry)
+	# restore_snapshot bypasses the normal stage-entry prepare path. Rewarm the
+	# shared imported bundle before a restored or later NPC modal can draw.
+	prewarm_rpg_dialogue_chrome_assets()
 	_active = true
 	_prepared = false
 	_prepared_resolution_id = ""

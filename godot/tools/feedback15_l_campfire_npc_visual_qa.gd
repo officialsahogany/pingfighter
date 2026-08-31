@@ -33,6 +33,14 @@ const PIXEL_DELTA_THRESHOLD := 8
 const MAX_STABLE_OUTSIDE_CHANGED_PIXELS := 16
 const DIALOGUE_EXCLUSION_MARGIN := 18.0
 const MENU_EXCLUSION_MARGIN := 16.0
+const CHROME_PANEL_TOP_ROI := Rect2(48.0, 520.0, 664.0, 15.0)
+const CHROME_NAMEPLATE_ROI := Rect2(60.0, 492.0, 224.0, 26.0)
+const CHROME_MARKER_ROI := Rect2(635.0, 655.0, 27.0, 18.0)
+const CHROME_PANEL_TOP_GOLD_MIN := 500
+const CHROME_NAMEPLATE_GOLD_MAX := 0
+const CHROME_TYPING_MARKER_GOLD_MAX := 6
+const CHROME_REVEALED_MARKER_GOLD_MIN := 24
+const CHROME_MARKER_CHANGED_MIN := 120
 
 
 class QaOwner:
@@ -180,6 +188,8 @@ func _run() -> void:
 		return
 	if not await _capture("monologue_partial"):
 		return
+	if not _assert_dialogue_draw_receipt("monologue_partial", false):
+		return
 
 	var dialogue_center := _dialogue_roi.get_center()
 	if not _click(dialogue_center):
@@ -196,6 +206,8 @@ func _run() -> void:
 		_fail("Feedback15 L first dialogue click did not reveal the current line")
 		return
 	if not await _capture("monologue_revealed"):
+		return
+	if not _assert_dialogue_draw_receipt("monologue_revealed", true):
 		return
 
 	if not _click(dialogue_center):
@@ -305,6 +317,16 @@ func _run() -> void:
 		]
 	)
 	print(
+		"feedback15_l_campfire_npc_visual_qa: chrome_panel_gold=%d nameplate_gold=%d marker_typing_gold=%d marker_revealed_gold=%d marker_changed=%d"
+		% [
+			int(metrics.get("chrome_panel_gold", 0)),
+			int(metrics.get("chrome_nameplate_gold", 0)),
+			int(metrics.get("chrome_typing_marker_gold", 0)),
+			int(metrics.get("chrome_revealed_marker_gold", 0)),
+			int(metrics.get("chrome_marker_changed_pixels", 0)),
+		]
+	)
+	print(
 		"feedback15_l_campfire_npc_visual_qa: captures=monologue_partial.png,monologue_revealed.png,menu_idle.png,menu_hover.png,menu_pressed.png"
 	)
 	print("feedback15_l_campfire_npc_visual_qa: ok")
@@ -324,6 +346,23 @@ func _campfire_presentation(model: Dictionary) -> Dictionary:
 func _rpg_dialogue(presentation: Dictionary) -> Dictionary:
 	var value: Variant = presentation.get("rpg_dialogue", {})
 	return value as Dictionary if value is Dictionary else {}
+
+
+func _assert_dialogue_draw_receipt(frame_name: String, revealed: bool) -> bool:
+	var receipt: Dictionary = _flow.get_last_rpg_dialogue_draw_receipt()
+	if (
+		str(receipt.get("render_mode", "")) != "bitmap"
+		or not bool(receipt.get("bundle_ready", false))
+		or int(receipt.get("panel_bitmap_draw_count", 0)) != 1
+		or int(receipt.get("nameplate_bitmap_draw_count", 0)) != 0
+		or int(receipt.get("advance_marker_bitmap_draw_count", 0))
+		!= (1 if revealed else 0)
+		or int(receipt.get("procedural_chrome_draw_count", 0)) != 0
+		or int(receipt.get("procedural_prompt_draw_count", 0)) != 0
+	):
+		_fail("Feedback15 L UI-006 receipt mismatch for %s: %s" % [frame_name, str(receipt)])
+		return false
+	return true
 
 
 func _click(position: Vector2) -> bool:
@@ -418,6 +457,16 @@ func _assert_pixel_seals() -> Dictionary:
 		menu_pressed,
 		_menu_target_roi
 	)
+	var chrome_panel_gold := _count_gold_pixels_in_rect(revealed, CHROME_PANEL_TOP_ROI)
+	var partial_nameplate_gold := _count_gold_pixels_in_rect(partial, CHROME_NAMEPLATE_ROI)
+	var revealed_nameplate_gold := _count_gold_pixels_in_rect(revealed, CHROME_NAMEPLATE_ROI)
+	var partial_marker_gold := _count_gold_pixels_in_rect(partial, CHROME_MARKER_ROI)
+	var revealed_marker_gold := _count_gold_pixels_in_rect(revealed, CHROME_MARKER_ROI)
+	var marker_changed_pixels := _count_changed_pixels_in_rect(
+		partial,
+		revealed,
+		CHROME_MARKER_ROI
+	)
 	print(
 		"[Feedback15LCampfireNpcVisualQA] monologue_roi=%s changed_pixels=%d outside_changed_pixels=%d"
 		% [
@@ -456,6 +505,27 @@ func _assert_pixel_seals() -> Dictionary:
 	if menu_press_changed_pixels <= 0:
 		_fail("Feedback15 L hover/press target row did not change")
 		return {}
+	if chrome_panel_gold < CHROME_PANEL_TOP_GOLD_MIN:
+		_fail("Feedback15 L UI-006 panel chrome ROI missed: %d" % chrome_panel_gold)
+		return {}
+	if (
+		partial_nameplate_gold > CHROME_NAMEPLATE_GOLD_MAX
+		or revealed_nameplate_gold > CHROME_NAMEPLATE_GOLD_MAX
+	):
+		_fail(
+			"Feedback15 L campfire leaked UI-006 nameplate chrome: partial=%d revealed=%d"
+			% [partial_nameplate_gold, revealed_nameplate_gold]
+		)
+		return {}
+	if partial_marker_gold > CHROME_TYPING_MARKER_GOLD_MAX:
+		_fail("Feedback15 L typing frame leaked its advance marker: %d" % partial_marker_gold)
+		return {}
+	if revealed_marker_gold < CHROME_REVEALED_MARKER_GOLD_MIN:
+		_fail("Feedback15 L revealed frame missed its advance marker: %d" % revealed_marker_gold)
+		return {}
+	if marker_changed_pixels < CHROME_MARKER_CHANGED_MIN:
+		_fail("Feedback15 L advance-marker delta was too weak: %d" % marker_changed_pixels)
+		return {}
 	return {
 		"min_nonblank_pixels": min_nonblank_pixels,
 		"monologue_roi_changed_pixels": monologue_roi_changed_pixels,
@@ -463,6 +533,11 @@ func _assert_pixel_seals() -> Dictionary:
 		"menu_target_changed_pixels": menu_target_changed_pixels,
 		"menu_outside_changed_pixels": menu_outside_changed_pixels,
 		"menu_press_changed_pixels": menu_press_changed_pixels,
+		"chrome_panel_gold": chrome_panel_gold,
+		"chrome_nameplate_gold": maxi(partial_nameplate_gold, revealed_nameplate_gold),
+		"chrome_typing_marker_gold": partial_marker_gold,
+		"chrome_revealed_marker_gold": revealed_marker_gold,
+		"chrome_marker_changed_pixels": marker_changed_pixels,
 	}
 
 
@@ -472,6 +547,17 @@ func _count_nonblank_pixels(image: Image) -> int:
 		for x in range(image.get_width()):
 			var color := image.get_pixel(x, y)
 			if maxf(color.r, maxf(color.g, color.b)) > (4.0 / 255.0):
+				result += 1
+	return result
+
+
+func _count_gold_pixels_in_rect(image: Image, rect: Rect2) -> int:
+	var bounds := _pixel_bounds(rect)
+	var result := 0
+	for y in range(bounds.position.y, bounds.end.y):
+		for x in range(bounds.position.x, bounds.end.x):
+			var color := image.get_pixel(x, y)
+			if color.r > 0.45 and color.g > 0.32 and color.b < 0.34:
 				result += 1
 	return result
 

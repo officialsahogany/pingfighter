@@ -204,6 +204,7 @@ var _map_icon_bitmap_draw_count_by_kind: Dictionary = {}
 var _map_icon_fallback_draw_count_by_kind: Dictionary = {}
 var _noncombat_bitmap_draw_count_by_kind: Dictionary = {}
 var _noncombat_procedural_draw_count_by_kind: Dictionary = {}
+var _last_rpg_dialogue_draw_receipt: Dictionary = {}
 var _map_cloud_layer := TowerAscentMapCloudLayer.new()
 var _route_wind_vane_atlas_texture: Texture2D = null
 var _training_dummy_texture: Texture2D = null
@@ -573,6 +574,7 @@ func draw_fullscreen_node_modal(
 	flow: Object,
 	fallback_rect: Rect2 = Rect2()
 ) -> void:
+	_last_rpg_dialogue_draw_receipt = {}
 	if canvas == null or flow == null:
 		return
 	var viewport_rect := resolve_fullscreen_rect(canvas, fallback_rect)
@@ -1476,6 +1478,15 @@ func get_noncombat_background_draw_debug_state() -> Dictionary:
 			_noncombat_procedural_draw_count_by_kind.duplicate(true)
 		),
 	}
+
+
+func get_last_rpg_dialogue_draw_receipt() -> Dictionary:
+	return _last_rpg_dialogue_draw_receipt.duplicate(true)
+
+
+static func _rpg_dialogue_chrome_bundle(render_context: Dictionary) -> Dictionary:
+	var bundle_value: Variant = render_context.get("rpg_dialogue_chrome_assets", {})
+	return bundle_value as Dictionary if bundle_value is Dictionary else {}
 
 
 func clear_map_icon_cache() -> void:
@@ -3934,11 +3945,12 @@ func _draw_campfire_presentation(
 		rpg_dialogue_value is Dictionary
 		and bool((rpg_dialogue_value as Dictionary).get("enabled", false))
 	):
-		TowerRpgDialogueRenderer.draw(
+		_last_rpg_dialogue_draw_receipt = TowerRpgDialogueRenderer.draw(
 			canvas,
 			rpg_dialogue_value as Dictionary,
 			bool(render_context.get("node_modal_static_hud_lod", false)),
-			false
+			false,
+			_rpg_dialogue_chrome_bundle(render_context)
 		)
 		return
 	var dialogue_text := str(presentation.get("dialogue_text", ""))
@@ -4694,11 +4706,12 @@ func _draw_taiji_elder_presentation(
 	if phase == "dialogue":
 		var dialogue_value: Variant = presentation.get("rpg_dialogue", {})
 		if dialogue_value is Dictionary:
-			TowerRpgDialogueRenderer.draw(
+			_last_rpg_dialogue_draw_receipt = TowerRpgDialogueRenderer.draw(
 				canvas,
 				dialogue_value as Dictionary,
 				bool(render_context.get("node_modal_static_hud_lod", false)),
-				bool(render_context.get("taiji_elder_scene_bitmap_ready", false))
+				bool(render_context.get("taiji_elder_scene_bitmap_ready", false)),
+				_rpg_dialogue_chrome_bundle(render_context)
 			)
 		return
 	var source_card_value: Variant = presentation.get("source_card", {})

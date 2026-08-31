@@ -99,6 +99,9 @@ const TowerMapScrollAssetCatalog := preload(
 const TowerGuardianSpringPresentationAssetCatalog := preload(
 	"res://scripts/tower_ascent/tower_guardian_spring_presentation_asset_catalog.gd"
 )
+const TowerRpgDialogueChromeAssetCatalog := preload(
+	"res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd"
+)
 const TowerCardAbsorptionTargetResolver := preload(
 	"res://scripts/tower_ascent/tower_card_absorption_target_resolver.gd"
 )
@@ -235,6 +238,10 @@ var _map_scroll_asset_catalog: Object = TowerMapScrollAssetCatalog.new()
 var _guardian_spring_presentation_asset_catalog: Object = (
 	TowerGuardianSpringPresentationAssetCatalog.new()
 )
+var _rpg_dialogue_chrome_asset_catalog: Object = (
+	TowerRpgDialogueChromeAssetCatalog.new()
+)
+var _rpg_dialogue_chrome_asset_bundle: Dictionary = {}
 var _guardian_spring_absorption_target_resolver: Object = (
 	TowerCardAbsorptionTargetResolver.new()
 )
@@ -397,6 +404,8 @@ func _reset_runtime_state() -> void:
 	_noncombat_node_background_catalog.clear_cache()
 	_map_scroll_asset_catalog.clear_cache()
 	_guardian_spring_presentation_asset_catalog.clear_cache()
+	_rpg_dialogue_chrome_asset_catalog.clear_cache()
+	_rpg_dialogue_chrome_asset_bundle = {}
 	if _renderer != null and _renderer.has_method("invalidate_map_icon_node_cache"):
 		_renderer.invalidate_map_icon_node_cache()
 	_finish_callback = Callable()
@@ -429,6 +438,44 @@ func get_guardian_spring_presentation_asset_bundle() -> Dictionary:
 
 func get_guardian_spring_presentation_asset_debug_state() -> Dictionary:
 	return _guardian_spring_presentation_asset_catalog.get_debug_state()
+
+
+func prewarm_rpg_dialogue_chrome_assets() -> Dictionary:
+	_rpg_dialogue_chrome_asset_bundle = (
+		_rpg_dialogue_chrome_asset_catalog.prewarm_all()
+	)
+	return _rpg_dialogue_chrome_asset_bundle
+
+
+func get_rpg_dialogue_chrome_asset_bundle() -> Dictionary:
+	return _rpg_dialogue_chrome_asset_bundle
+
+
+func get_rpg_dialogue_chrome_asset_debug_state() -> Dictionary:
+	return _rpg_dialogue_chrome_asset_catalog.get_debug_state()
+
+
+func debug_set_rpg_dialogue_chrome_asset_catalog(catalog: Object) -> void:
+	if catalog == null:
+		return
+	_rpg_dialogue_chrome_asset_catalog = catalog
+	_rpg_dialogue_chrome_asset_bundle = {}
+
+
+func get_last_rpg_dialogue_draw_receipt() -> Dictionary:
+	if (
+		_renderer == null
+		or not _renderer.has_method("get_last_rpg_dialogue_draw_receipt")
+	):
+		return {}
+	var receipt_value: Variant = _renderer.call(
+		"get_last_rpg_dialogue_draw_receipt"
+	)
+	return (
+		receipt_value as Dictionary
+		if receipt_value is Dictionary
+		else {}
+	)
 
 
 func get_map_scroll_asset_resolution(asset_key: String) -> Dictionary:

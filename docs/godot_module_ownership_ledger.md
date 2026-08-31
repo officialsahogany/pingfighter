@@ -11456,6 +11456,18 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   `offer.price_gold` unchanged into display, payload, and the gold transaction.
   Stage-entry prewarm is orchestrated by `tower_ascent_flow_map_progress.gd` and
   a missing approved member must retain the complete prior v1 presentation.
+- `scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd` owns the
+  approved three-layer NPC dialogue chrome manifest, exact source dimensions,
+  imported-texture prewarm/cache, and all-or-nothing readiness. Stage entry is
+  orchestrated by `tower_ascent_flow_map_progress.gd`; node-modal render context
+  may expose only that cached bundle. `tower_rpg_dialogue_renderer.gd` remains
+  the sole shared paint owner for Taiji Elder and campfire RPG dialogue: it
+  draws the bitmap panel, optional live-nameplate layer, and revealed-only
+  advance marker when the complete bundle is ready, otherwise the complete
+  prior procedural chrome. Bitmap mode must not leave a procedural fill or
+  shadow behind transparent painted margins (GRT-057), while
+  `tower_rpg_dialogue_state.gd` retains live text, geometry, typewriter, and
+  click-advance ownership.
 - `scripts/tower_ascent/tower_reward_card_spec.gd` owns the shared canonical
   Mugong / Chosik reward-card aspect, the at-most-three-column fitted grid, the
   centered single-card geometry, and the Taiji Elder / Fallen Monk two-card row

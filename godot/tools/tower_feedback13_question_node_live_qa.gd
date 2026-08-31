@@ -37,21 +37,30 @@ const BLACK_CONTROL_LIGHT_MAX := 8
 const INITIAL_PLAYER_POS := Vector2(230.0, 680.0)
 const PIXEL_THRESHOLDS_BY_STATE := {
 	"dialogue_typing": {
-		"sampled_non_dark": 80000,
-		"sampled_gold": 1300,
+		"sampled_non_dark": 64000,
+		"sampled_gold": 820,
 		"sampled_light_text": 1100,
 	},
 	"dialogue_revealed": {
-		"sampled_non_dark": 80000,
-		"sampled_gold": 1300,
+		"sampled_non_dark": 64000,
+		"sampled_gold": 820,
 		"sampled_light_text": 1250,
 	},
 	"exchange_decision": {
 		"sampled_non_dark": 77000,
-		"sampled_gold": 900,
-		"sampled_light_text": 25000,
+		"sampled_gold": 800,
+		# MainScene's 2020-wide capture crops the wider live root; the dedicated
+		# fullscreen visual lane retains the stronger 25k whole-frame floor.
+		"sampled_light_text": 11500,
 	},
 }
+const DIALOGUE_NAMEPLATE_CHROME_ROI := Rect2i(500, 810, 325, 70)
+const DIALOGUE_PANEL_TOP_CHROME_ROI := Rect2i(465, 870, 1090, 30)
+const DIALOGUE_ADVANCE_MARKER_ROI := Rect2i(1425, 1068, 60, 57)
+const DIALOGUE_NAMEPLATE_GOLD_MIN := 1200
+const DIALOGUE_PANEL_TOP_GOLD_MIN := 2800
+const DIALOGUE_TYPING_MARKER_GOLD_MAX := 60
+const DIALOGUE_REVEALED_MARKER_GOLD_MIN := 180
 const CAPTURE_FILE_BY_STATE := {
 	"dialogue_typing": "dialogue_typing_live_2020x1246.png",
 	"dialogue_revealed": "dialogue_revealed_live_2020x1246.png",
@@ -553,6 +562,29 @@ func _capture_state(state_name: String) -> bool:
 			% [state_name, str(report), str(thresholds)]
 		)
 		return false
+	var chrome_report: Dictionary = {}
+	if state_name.begins_with("dialogue_"):
+		chrome_report = _analyze_dialogue_chrome_pixels(image)
+		if not _dialogue_chrome_pixels_are_valid(state_name, chrome_report):
+			_fail(
+				"live UI-006 chrome ROI gate failed for %s: %s"
+				% [state_name, str(chrome_report)]
+			)
+			return false
+		var receipt: Dictionary = _flow.get_last_rpg_dialogue_draw_receipt()
+		var expected_marker_count := 1 if state_name == "dialogue_revealed" else 0
+		if (
+			str(receipt.get("render_mode", "")) != "bitmap"
+			or not bool(receipt.get("bundle_ready", false))
+			or int(receipt.get("panel_bitmap_draw_count", 0)) != 1
+			or int(receipt.get("nameplate_bitmap_draw_count", 0)) != 1
+			or int(receipt.get("advance_marker_bitmap_draw_count", 0))
+			!= expected_marker_count
+			or int(receipt.get("procedural_chrome_draw_count", 0)) != 0
+			or int(receipt.get("procedural_prompt_draw_count", 0)) != 0
+		):
+			_fail("live UI-006 production receipt mismatch for %s: %s" % [state_name, str(receipt)])
+			return false
 	var image_hash := hash(image.get_data())
 	if _capture_hashes.values().has(image_hash):
 		_fail("distinct live states produced duplicate pixels for %s" % state_name)
@@ -564,12 +596,15 @@ func _capture_state(state_name: String) -> bool:
 		_fail("could not save live capture: %s" % output_path)
 		return false
 	print(
-		"tower_feedback13_question_node_live_qa: capture state=%s non_dark=%d gold=%d light_text=%d file=%s"
+		"tower_feedback13_question_node_live_qa: capture state=%s non_dark=%d gold=%d light_text=%d chrome_panel_gold=%d chrome_nameplate_gold=%d chrome_marker_gold=%d file=%s"
 		% [
 			state_name,
 			int(report.get("sampled_non_dark", 0)),
 			int(report.get("sampled_gold", 0)),
 			int(report.get("sampled_light_text", 0)),
+			int(chrome_report.get("panel_top_gold", -1)),
+			int(chrome_report.get("nameplate_gold", -1)),
+			int(chrome_report.get("marker_gold", -1)),
 			output_path,
 		]
 	)
@@ -614,6 +649,38 @@ func _pixels_meet_thresholds(report: Dictionary, thresholds: Dictionary) -> bool
 		if int(report.get(key, 0)) < int(thresholds.get(key, 0)):
 			return false
 	return true
+
+
+func _analyze_dialogue_chrome_pixels(image: Image) -> Dictionary:
+	return {
+		"panel_top_gold": _count_gold_pixels(image, DIALOGUE_PANEL_TOP_CHROME_ROI),
+		"nameplate_gold": _count_gold_pixels(image, DIALOGUE_NAMEPLATE_CHROME_ROI),
+		"marker_gold": _count_gold_pixels(image, DIALOGUE_ADVANCE_MARKER_ROI),
+	}
+
+
+func _dialogue_chrome_pixels_are_valid(state_name: String, report: Dictionary) -> bool:
+	if int(report.get("panel_top_gold", 0)) < DIALOGUE_PANEL_TOP_GOLD_MIN:
+		return false
+	if int(report.get("nameplate_gold", 0)) < DIALOGUE_NAMEPLATE_GOLD_MIN:
+		return false
+	var marker_gold := int(report.get("marker_gold", 0))
+	return (
+		marker_gold >= DIALOGUE_REVEALED_MARKER_GOLD_MIN
+		if state_name == "dialogue_revealed"
+		else marker_gold <= DIALOGUE_TYPING_MARKER_GOLD_MAX
+	)
+
+
+func _count_gold_pixels(image: Image, rect: Rect2i) -> int:
+	var bounds := rect.intersection(Rect2i(Vector2i.ZERO, image.get_size()))
+	var result := 0
+	for y in range(bounds.position.y, bounds.end.y):
+		for x in range(bounds.position.x, bounds.end.x):
+			var color := image.get_pixel(x, y)
+			if color.r > 0.45 and color.g > 0.32 and color.b < 0.34:
+				result += 1
+	return result
 
 
 func _send_pointer_pair(position: Vector2) -> void:

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "candidate_id": "feedback16_npc_dialogue_chrome_c01",
-  "status": "NOT_PROMOTED_APPROVAL_REQUIRED",
+  "status": "APPROVED_PROMOTED_RUNTIME_WIRED",
   "candidate_components": {
     "panel": {
       "path": "candidate/npc_dialogue_panel_imagegen_c01.png",
@@ -128,13 +128,7 @@
       56,
       28
     ],
-    "panel_source_slice_margin_proposal": [
-      160,
-      80,
-      160,
-      80
-    ],
-    "panel_placement": "nine_patch_or_independent_xy_fit"
+    "panel_placement": "independent_xy_fit_approved"
   },
   "conditional_contract": {
     "taiji_typing": [

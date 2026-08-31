@@ -277,6 +277,7 @@ func build_visual_model(
 		# dialogue chrome owns the typewriter while no NPC portrait/nameplate is drawn.
 		rpg_dialogue_model["npc_portrait_rect"] = Rect2()
 		rpg_dialogue_model["nameplate_rect"] = Rect2()
+		rpg_dialogue_model["nameplate_chrome_rect"] = Rect2()
 	var banana_result := _result_action_id == "rest:cook_banana"
 	return {
 		"enabled": true,
