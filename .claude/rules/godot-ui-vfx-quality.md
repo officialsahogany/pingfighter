@@ -68,6 +68,16 @@ GRT entries still win for their runtime domains.
 - New buttons reuse the shared button drawer/spec; one-off button styles
   need explicit control-tower approval.
 
+## UI-008 — Hover/focus indication is never a bare outline box
+
+- Never indicate hover, focus, or selection with a flat rectangular outline
+  (e.g. a yellow border box around a medallion or icon). Sibling rule of
+  GRT-057 and the "no cheap stroke outlines" VFX principle.
+- Indicate state inside the artwork's silhouette instead: glow/brightness
+  lift, scale pulse, underglow, or the existing premium hover styles.
+- Seal: hover capture asserts zero rectangular-corner pixel delta outside
+  the silhouette plus a positive brightness delta inside it.
+
 ## UI-004 — Verify through production entry points under LOD
 
 - Decoration and input seals must pass through the production drawer or
