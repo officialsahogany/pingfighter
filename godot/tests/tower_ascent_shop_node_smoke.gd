@@ -809,9 +809,10 @@ func _verify_source_contract() -> void:
 		"both initial-build and restore inventory consumers must follow the tuning constant"
 	)
 	_expect(
-		card_source.contains('const SHOP_LUCKY_POUCH_GLYPH := "?"')
-		and card_source.contains("SHOP_LUCKY_POUCH_GLYPH"),
-		"the shop card renderer must own a procedural Lucky Pouch question-mark glyph"
+		card_source.contains("lucky_pouch_icon_hq_v1.png")
+		and card_source.contains("_prewarm_shop_lucky_pouch_icon")
+		and not card_source.contains("SHOP_LUCKY_POUCH_GLYPH"),
+		"the shop card renderer must draw the approved Lucky Pouch bitmap (no procedural ? glyph)"
 	)
 
 
