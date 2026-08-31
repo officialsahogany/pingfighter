@@ -96,7 +96,7 @@ func _initialize() -> void:
 	LanguageSettings.set_test_locale_override("")
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
-		print("tower_campfire_n2_seal: choices=3 exact_ko=1 all_three_effects=1 visit_lock=1 gauge_full_once=1 restore=1 banana_gate=1 banana_atomic=1 campfire_full_noop=1 offer_pool=0 locales=7 authority_rng_unchanged=1 result_hold_restore=2 active_inventory=1 selection=1 latest_inventory_export=1 exact_lv1=1 raw_owner_projection=1 failure_external_side_effects=0 snapshot_byte_exact=2 rpg_typewriter=1 first_click_skip=1 second_click_advance=1 outside_click_noop=1 mid_typing_restore=1 ui001_hover=3 ui001_press=3 hover_exit=3 release_outside_noop=3")
+		print("tower_campfire_n2_seal: choices=3 exact_ko=1 all_three_effects=1 visit_lock=1 gauge_full_once=1 restore=1 banana_gate=1 banana_atomic=1 campfire_full_noop=1 offer_pool=0 locales=7 authority_rng_unchanged=1 result_dialogue_restore=2 no_auto=2 active_inventory=1 selection=1 latest_inventory_export=1 exact_lv1=1 raw_owner_projection=1 failure_external_side_effects=0 snapshot_byte_exact=2 rpg_typewriter=1 first_click_skip=1 second_click_advance=1 outside_click_noop=1 mid_typing_restore=1 ui001_hover=3 ui001_press=3 hover_exit=3 release_outside_noop=3")
 		print("tower_ascent_rest_node_smoke: ok")
 		quit(0)
 	else:
@@ -127,6 +127,18 @@ func _verify_campfire_three_choices_lock_and_rest_restore() -> void:
 	_click(flow, Vector2(380.0, 318.0))
 	for _step in range(3):
 		flow.update_selective(0.5, owner)
+	var held_first_dialogue: Dictionary = flow.get_node_modal_view_model().get(
+		"campfire_presentation",
+		{}
+	).get("rpg_dialogue", {})
+	_expect(
+		str(held_first_dialogue.get("visible_text", ""))
+		== str(held_first_dialogue.get("full_text", ""))
+		and not bool(held_first_dialogue.get("typing", true))
+		and str(flow.get_campfire_presentation_debug_state().get("phase", "")) == "intro",
+		"elapsed time must leave the fully revealed first campfire line waiting for input"
+	)
+	_click(flow, Vector2(380.0, 600.0))
 	flow.update_selective(0.1, owner)
 	var typing_presentation: Dictionary = flow.get_node_modal_view_model().get(
 		"campfire_presentation",
@@ -210,11 +222,12 @@ func _verify_campfire_three_choices_lock_and_rest_restore() -> void:
 	var snapshot := flow.export_persistable_snapshot()
 	_expect(not snapshot.is_empty(), "campfire result presentation must be a persistable stable boundary")
 	_expect(snapshot.get("build_state", {}) == build_state_before_rest, "pure rest must not rewrite perk or active-inventory build snapshots")
-	for _step in range(8):
-		flow.update_selective(0.5, owner)
-		if flow.get_phase_name() != "NODE_MODAL":
-			break
-	_expect(flow.get_phase_name() == "ROUTE_AIM", "one campfire result sequence must end at route selection")
+	flow.update_selective(8.0, owner)
+	_expect(
+		flow.get_phase_name() == "NODE_MODAL",
+		"campfire result must remain in the modal without a click"
+	)
+	_advance_campfire_result_to_route(flow, owner)
 	_expect(flow.has_next_battle_full_gauge(), "rest must arm the next-battle full-gauge latch")
 	var restored_owner := FakeOwner.new()
 	var restored := TowerAscentFlowOwner.new()
@@ -538,12 +551,14 @@ func _open_campfire_menu(flow: Object, owner: Object) -> void:
 		flow.update_selective(0.5, owner)
 	_click(flow, Vector2(380.0, 600.0))
 	_click(flow, Vector2(380.0, 600.0))
+	_click(flow, Vector2(380.0, 600.0))
 	_expect(str(flow.get_campfire_presentation_debug_state().get("phase", "")) == "menu", "campfire intro sequence must reach its menu phase")
 
 
 func _advance_campfire_result_to_route(flow: Object, owner: Object) -> void:
-	for _step in range(12):
-		flow.update_selective(0.5, owner)
+	for _step in range(8):
+		_click(flow, Vector2(380.0, 600.0))
+		flow.update_selective(0.01, owner)
 		if flow.get_phase_name() != "NODE_MODAL":
 			break
 	_expect(flow.get_phase_name() == "ROUTE_AIM", "one committed campfire result must end at route selection")

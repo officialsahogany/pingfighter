@@ -139,7 +139,7 @@ func _initialize() -> void:
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	PerkConversionFlags.debug_set_enabled(conversion_was_enabled)
 	if _failures.is_empty():
-		print("tower_taiji_elder_n3_node_seal: arrival=1 pair_deterministic=1 pools_sorted=1 authority_rng_unchanged=1 rng_domains_independent=1 ko_copy=6 card_labels=2x7 map_locales=7 yes_atomic=1 owner_raw_projection=1 failure_retry=2 decline_noop=1 result_hold=2 result_hold_persist=1 fresh_runtime_restore=1 fresh_owner_raw_projection=1 history_restore=1 pair_no_reroll=1 decline_build_noop=1 zero_pool=2 restore_mid_modal=1 legacy_missing_fields=1 pointer_pairs=4 typing_skip=2 duplicate_noop=1 source_exclusions=9 fusion_hidden=1 icon_unmapped_fallback=1")
+		print("tower_taiji_elder_n3_node_seal: arrival=1 pair_deterministic=1 pools_sorted=1 authority_rng_unchanged=1 rng_domains_independent=1 ko_copy=6 card_labels=2x7 map_locales=7 yes_atomic=1 owner_raw_projection=1 failure_retry=2 decline_noop=1 result_dialogue=2 result_no_auto=2 result_click_route=2 result_persist=1 fresh_runtime_restore=1 fresh_owner_raw_projection=1 history_restore=1 pair_no_reroll=1 decline_build_noop=1 zero_pool=2 restore_mid_modal=1 legacy_missing_fields=1 pointer_pairs=4 typing_skip=2 duplicate_noop=1 source_exclusions=9 fusion_hidden=1 icon_unmapped_fallback=1")
 		print("tower_ascent_taiji_elder_node_smoke: ok")
 		quit(0)
 		return
@@ -265,8 +265,12 @@ func _verify_actual_arrival_pair_rng_copy_and_restore() -> void:
 			_expect(int(state.runtime_skill_levels.get(perk_id, 0)) == int(unrelated_before.get(perk_id, 0)), "yes must preserve every unrelated martial art")
 	_expect(_contains_text(restored.get_node_modal_view_model(), EXPECTED_YES_RESULT), "yes result must be visibly presented before route exit")
 	_expect(restored.get_phase_name() == "NODE_MODAL", "yes result must remain in the modal for presentation")
-	restored.update_selective(0.10, owner)
-	_expect(restored.get_phase_name() == "NODE_MODAL" and _contains_text(restored.get_node_modal_view_model(), EXPECTED_YES_RESULT), "yes result must remain visible through the minimum hold")
+	restored.update_selective(8.0, owner)
+	_expect(
+		restored.get_phase_name() == "NODE_MODAL"
+		and _contains_text(restored.get_node_modal_view_model(), EXPECTED_YES_RESULT),
+		"yes result must remain visible indefinitely without input"
+	)
 	var yes_snapshot: Dictionary = restored.export_persistable_snapshot()
 	_expect(not yes_snapshot.is_empty(), "yes result hold must be a persistable stable boundary")
 	var expected_restored_levels := unrelated_before.duplicate(true)
@@ -347,8 +351,12 @@ func _verify_actual_arrival_pair_rng_copy_and_restore() -> void:
 		"decline must leave the persisted runtime build snapshot byte-identical"
 	)
 	_expect(_contains_text(decline_flow.get_node_modal_view_model(), EXPECTED_NO_RESULT), "decline result must preserve exact Korean copy")
-	decline_flow.update_selective(0.10, decline_fixture.owner)
-	_expect(decline_flow.get_phase_name() == "NODE_MODAL" and _contains_text(decline_flow.get_node_modal_view_model(), EXPECTED_NO_RESULT), "decline result must remain visible through the minimum hold")
+	decline_flow.update_selective(8.0, decline_fixture.owner)
+	_expect(
+		decline_flow.get_phase_name() == "NODE_MODAL"
+		and _contains_text(decline_flow.get_node_modal_view_model(), EXPECTED_NO_RESULT),
+		"decline result must remain visible indefinitely without input"
+	)
 	_advance_result_to_route(decline_flow, decline_fixture.owner, "decline")
 
 
@@ -756,11 +764,12 @@ func _advance_all_dialogue(flow: Object, owner: Object) -> void:
 
 
 func _advance_result_to_route(flow: Object, owner: Object, outcome: String) -> void:
-	for _step in range(6):
-		flow.update_selective(0.50, owner)
+	for _step in range(3):
+		_send_accept_pair(flow)
+		flow.update_selective(0.01, owner)
 		if str(flow.get_phase_name()) != "NODE_MODAL":
 			break
-	_expect(str(flow.get_phase_name()) == "ROUTE_AIM", "held %s result must end at route selection" % outcome)
+	_expect(str(flow.get_phase_name()) == "ROUTE_AIM", "clicked %s result must end at route selection" % outcome)
 
 
 func _action_ids(actions: Array) -> Array[String]:

@@ -12,6 +12,15 @@ const CHROME_ASSET_PANEL := "panel"
 const CHROME_ASSET_NAMEPLATE := "nameplate"
 const CHROME_ASSET_ADVANCE_MARKER := "advance_marker"
 
+const NAMEPLATE_REFERENCE_HEIGHT := 48.0
+const NAMEPLATE_HORIZONTAL_PADDING := 10.0
+const NAMEPLATE_VERTICAL_PADDING := 4.0
+const NAMEPLATE_BASE_FONT_SIZE := 22
+const NAMEPLATE_MIN_FONT_SIZE := 9
+# UI-006 base-resolution contract: the inner 190x48 text rect guarantees up to
+# fourteen measured Korean glyphs, shrinking within 22..9 px before drawing.
+const NAMEPLATE_SAFE_KOREAN_GLYPH_COUNT := 14
+
 
 static func build_lod_contract(static_hud_lod: bool) -> Dictionary:
 	return {
@@ -19,6 +28,79 @@ static func build_lod_contract(static_hud_lod: bool) -> Dictionary:
 		"panel_shadow_layers": 1 if static_hud_lod else 3,
 		"portrait_aura_layers": 1 if static_hud_lod else 4,
 		"ambient_mote_count": 0 if static_hud_lod else 9,
+	}
+
+
+static func build_nameplate_text_layout(
+	model: Dictionary,
+	font: Font = null
+) -> Dictionary:
+	var nameplate: Rect2 = model.get("nameplate_rect", Rect2())
+	var copy := str(model.get("speaker_name", "")).strip_edges()
+	if copy.is_empty() or not nameplate.has_area():
+		return {"enabled": false}
+	var safe_font := font if font != null else ThemeDB.fallback_font
+	var scale_value := maxf(0.01, nameplate.size.y / NAMEPLATE_REFERENCE_HEIGHT)
+	var padding := Vector2(
+		NAMEPLATE_HORIZONTAL_PADDING * scale_value,
+		NAMEPLATE_VERTICAL_PADDING * scale_value
+	)
+	var available_rect := Rect2(
+		nameplate.position + padding,
+		Vector2(
+			maxf(1.0, nameplate.size.x - padding.x * 2.0),
+			maxf(1.0, nameplate.size.y - padding.y * 2.0)
+		)
+	)
+	var font_size := maxi(1, int(round(float(NAMEPLATE_BASE_FONT_SIZE) * scale_value)))
+	var min_font_size := maxi(1, int(round(float(NAMEPLATE_MIN_FONT_SIZE) * scale_value)))
+	var text_width := 0.0
+	var ascent := 0.0
+	var descent := 0.0
+	while font_size >= min_font_size:
+		text_width = safe_font.get_string_size(
+			copy,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1.0,
+			font_size
+		).x
+		ascent = safe_font.get_ascent(font_size)
+		descent = safe_font.get_descent(font_size)
+		if (
+			text_width <= available_rect.size.x
+			and ascent + descent <= available_rect.size.y
+		):
+			break
+		font_size -= 1
+	font_size = maxi(min_font_size, font_size)
+	text_width = safe_font.get_string_size(
+		copy,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1.0,
+		font_size
+	).x
+	ascent = safe_font.get_ascent(font_size)
+	descent = safe_font.get_descent(font_size)
+	var glyph_size := Vector2(text_width, ascent + descent)
+	var glyph_rect := Rect2(
+		Vector2(
+			available_rect.position.x + (available_rect.size.x - glyph_size.x) * 0.5,
+			available_rect.position.y + (available_rect.size.y - glyph_size.y) * 0.5
+		),
+		glyph_size
+	)
+	return {
+		"enabled": true,
+		"text": copy,
+		"font_size": font_size,
+		"available_rect": available_rect,
+		"glyph_rect": glyph_rect,
+		"baseline": Vector2(available_rect.position.x, glyph_rect.position.y + ascent),
+		"draw_width": available_rect.size.x,
+		"ascent": ascent,
+		"descent": descent,
+		"fits": available_rect.grow(0.01).encloses(glyph_rect),
+		"safe_korean_glyph_count": NAMEPLATE_SAFE_KOREAN_GLYPH_COUNT,
 	}
 
 
@@ -226,15 +308,17 @@ static func _draw_copy(
 	var body_rect: Rect2 = model.get("body_text_rect", Rect2())
 	var prompt_rect: Rect2 = model.get("continue_prompt_rect", Rect2())
 	var scale_value := maxf(0.5, body_rect.size.x / 608.0)
-	canvas.draw_string(
-		font,
-		nameplate.position + Vector2(0.0, nameplate.size.y * 0.68),
-		str(model.get("speaker_name", "")),
-		HORIZONTAL_ALIGNMENT_CENTER,
-		nameplate.size.x,
-		maxi(14, int(round(22.0 * scale_value))),
-		Color("f5e9bd")
-	)
+	var nameplate_layout := build_nameplate_text_layout(model, font)
+	if bool(nameplate_layout.get("enabled", false)):
+		canvas.draw_string(
+			font,
+			nameplate_layout.get("baseline", nameplate.position),
+			str(nameplate_layout.get("text", "")),
+			HORIZONTAL_ALIGNMENT_CENTER,
+			float(nameplate_layout.get("draw_width", nameplate.size.x)),
+			int(nameplate_layout.get("font_size", NAMEPLATE_BASE_FONT_SIZE)),
+			Color("f5e9bd")
+		)
 	_draw_wrapped_text(
 		canvas,
 		str(model.get("visible_text", "")),

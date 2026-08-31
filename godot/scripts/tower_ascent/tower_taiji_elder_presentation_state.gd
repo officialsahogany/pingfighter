@@ -20,7 +20,6 @@ const QUESTION_RECT := Rect2(126.0, 526.0, 508.0, 48.0)
 const ACCEPT_RECT := Rect2(154.0, 590.0, 204.0, 48.0)
 const DECLINE_RECT := Rect2(402.0, 590.0, 204.0, 48.0)
 const RESULT_RECT := Rect2(86.0, 526.0, 588.0, 102.0)
-const RESULT_HOLD_SEC := 1.5
 const POINTER_SURFACE_SOURCE_CARD := "taiji_elder:source"
 const POINTER_SURFACE_TARGET_CARD := "taiji_elder:target"
 const POINTER_SURFACE_ACCEPT := "taiji_elder:accept"
@@ -36,6 +35,7 @@ var _enabled := false
 var _phase := PHASE_CLOSED
 var _dialogue_lines: Array[String] = []
 var _dialogue_index := 0
+var _speaker_name := ""
 var _question := ""
 var _accept_result := ""
 var _decline_result := ""
@@ -43,7 +43,6 @@ var _source_card_label := ""
 var _target_card_label := ""
 var _result_text := ""
 var _result_accepted := false
-var _result_elapsed_sec := 0.0
 var _route_ready := false
 var _confirmation_ready_pending := false
 var _selection := 1
@@ -71,7 +70,8 @@ func configure(
 		return
 	_offer_snapshot = offer_snapshot.duplicate(true)
 	_dialogue_lines.assign(_string_array(dialogue_lines))
-	_rpg_dialogue.configure(speaker_name, _dialogue_lines)
+	_speaker_name = speaker_name
+	_rpg_dialogue.configure(_speaker_name, _dialogue_lines)
 	_question = question
 	_accept_result = accept_result
 	_decline_result = decline_result
@@ -88,6 +88,7 @@ func reset() -> void:
 	_phase = PHASE_CLOSED
 	_dialogue_lines.clear()
 	_dialogue_index = 0
+	_speaker_name = ""
 	_question = ""
 	_accept_result = ""
 	_decline_result = ""
@@ -95,7 +96,6 @@ func reset() -> void:
 	_target_card_label = ""
 	_result_text = ""
 	_result_accepted = false
-	_result_elapsed_sec = 0.0
 	_route_ready = false
 	_confirmation_ready_pending = false
 	_selection = 1
@@ -122,10 +122,24 @@ func is_result_phase() -> bool:
 	return _enabled and _phase == PHASE_RESULT
 
 
+func is_interactive_dialogue_phase() -> bool:
+	return is_dialogue_phase() or is_result_phase()
+
+
 func advance_dialogue() -> bool:
 	if not is_dialogue_phase():
 		return false
-	if _dialogue_lines.is_empty():
+	return _advance_interactive_dialogue()
+
+
+func advance_result_dialogue() -> bool:
+	if not is_result_phase():
+		return false
+	return _advance_interactive_dialogue()
+
+
+func _advance_interactive_dialogue() -> bool:
+	if _phase == PHASE_DIALOGUE and _dialogue_lines.is_empty():
 		_phase = PHASE_DECISION
 		_confirmation_ready_pending = true
 		return true
@@ -137,8 +151,11 @@ func advance_dialogue() -> bool:
 	]:
 		return true
 	if activation == TowerRpgDialogueState.ACTIVATION_COMPLETED:
-		_phase = PHASE_DECISION
-		_confirmation_ready_pending = true
+		if _phase == PHASE_DIALOGUE:
+			_phase = PHASE_DECISION
+			_confirmation_ready_pending = true
+		elif _phase == PHASE_RESULT:
+			_route_ready = true
 		_pressed_decision = -1
 		_pressed_pointer_surface_id = ""
 		return true
@@ -161,7 +178,7 @@ func begin_dialogue_press(
 	view_size: Vector2 = BASE_VIEW_SIZE
 ) -> bool:
 	_dialogue_pointer_armed = (
-		is_dialogue_phase()
+		is_interactive_dialogue_phase()
 		and _rpg_dialogue.get_input_rect(view_size).has_point(position)
 	)
 	return _dialogue_pointer_armed
@@ -172,7 +189,7 @@ func release_dialogue_press(
 	view_size: Vector2 = BASE_VIEW_SIZE
 ) -> bool:
 	var activated: bool = bool(
-		is_dialogue_phase()
+		is_interactive_dialogue_phase()
 		and _dialogue_pointer_armed
 		and _rpg_dialogue.get_input_rect(view_size).has_point(position)
 	)
@@ -249,7 +266,6 @@ func begin_result(accepted_exchange: bool) -> bool:
 	_phase = PHASE_RESULT
 	_result_accepted = accepted_exchange
 	_result_text = copy
-	_result_elapsed_sec = 0.0
 	_route_ready = false
 	_confirmation_ready_pending = false
 	_pressed_decision = -1
@@ -257,17 +273,15 @@ func begin_result(accepted_exchange: bool) -> bool:
 	_dialogue_pointer_armed = false
 	_offer_snapshot["choice_committed"] = true
 	_offer_snapshot["accepted_exchange"] = accepted_exchange
+	_rpg_dialogue.configure(_speaker_name, [_result_text])
+	_dialogue_index = 0
 	return true
 
 
-func advance_result(delta: float) -> bool:
+func advance_result_typing(delta: float) -> bool:
 	if not is_result_phase() or _route_ready:
 		return false
-	_result_elapsed_sec += minf(0.5, maxf(0.0, delta))
-	if _result_elapsed_sec >= RESULT_HOLD_SEC:
-		_result_elapsed_sec = RESULT_HOLD_SEC
-		_route_ready = true
-	return true
+	return bool(_rpg_dialogue.advance_typing(delta))
 
 
 func take_route_ready() -> bool:
@@ -319,7 +333,11 @@ func build_visual_model(actions: Array, view_size: Vector2 = BASE_VIEW_SIZE) -> 
 	var current_dialogue := ""
 	if is_dialogue_phase() and _dialogue_index < _dialogue_lines.size():
 		current_dialogue = _dialogue_lines[_dialogue_index]
-	var rpg_dialogue_model: Dictionary = _rpg_dialogue.build_visual_model(view_size)
+	var rpg_dialogue_model: Dictionary = (
+		_rpg_dialogue.build_visual_model(view_size)
+		if is_interactive_dialogue_phase()
+		else {}
+	)
 	var reward_card_rects := TowerRewardCardSpec.build_node_row_rects(view_size, 2)
 	var source_card_rect := (
 		reward_card_rects[0] as Rect2
@@ -345,8 +363,6 @@ func build_visual_model(actions: Array, view_size: Vector2 = BASE_VIEW_SIZE) -> 
 		"target_card_label": _target_card_label,
 		"result_text": _result_text,
 		"result_accepted": _result_accepted,
-		"result_elapsed_sec": _result_elapsed_sec,
-		"result_hold_sec": RESULT_HOLD_SEC,
 		"route_ready": _route_ready,
 		"selection": _selection,
 		"pressed_decision": _pressed_decision,
@@ -392,8 +408,8 @@ func export_state() -> Dictionary:
 		"rpg_dialogue_state": _rpg_dialogue.export_state(),
 		"selection": _selection,
 		"result_accepted": _result_accepted,
-		"result_elapsed_sec": _result_elapsed_sec,
 		"route_ready": _route_ready,
+		"rpg_dialogue_scope": _phase if is_interactive_dialogue_phase() else "",
 	}
 
 
@@ -413,12 +429,16 @@ func restore_state(value: Variant) -> bool:
 		0,
 		maxi(0, _dialogue_lines.size() - 1)
 	)
-	if state.has("rpg_dialogue_state"):
+	var stored_dialogue_scope := str(state.get("rpg_dialogue_scope", ""))
+	var can_restore_exact_dialogue := stored_dialogue_scope == restored_phase or (
+		stored_dialogue_scope.is_empty() and restored_phase == PHASE_DIALOGUE
+	)
+	if state.has("rpg_dialogue_state") and can_restore_exact_dialogue:
 		if not _rpg_dialogue.restore_state(state.get("rpg_dialogue_state", {})):
 			return false
 	else:
-		# Current saves own the exact typewriter prefix. Older in-version fixtures
-		# restore their stored line as fully revealed so no extra click is inserted.
+		# Pre-V2 result saves stored the completed intro typewriter while their
+		# result copy advanced by timer. Restore the selected result fully revealed.
 		_rpg_dialogue.restore_legacy_line(_dialogue_index, true)
 	_dialogue_index = int(_rpg_dialogue.get_line_index())
 	_selection = clampi(int(state.get("selection", 1)), 0, 1)
@@ -431,11 +451,6 @@ func restore_state(value: Variant) -> bool:
 		if restored_phase == PHASE_RESULT
 		else ""
 	)
-	_result_elapsed_sec = clampf(
-		float(state.get("result_elapsed_sec", 0.0)),
-		0.0,
-		RESULT_HOLD_SEC
-	) if restored_phase == PHASE_RESULT else 0.0
 	_route_ready = bool(state.get("route_ready", false)) if restored_phase == PHASE_RESULT else false
 	_confirmation_ready_pending = false
 	_pressed_decision = -1

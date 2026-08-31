@@ -162,10 +162,25 @@ func _run() -> void:
 		_fail("Feedback15 L production input did not ignite the campfire")
 		return
 
-	# The retained first line remains timed; the second line is the shared RPG
-	# typewriter contract. Enter it, then advance only a strict visible prefix.
+	# All retained copy uses the shared RPG typewriter. Elapsed time may reveal
+	# line one, but only production input may advance to line two.
 	for _step in range(3):
 		_flow.update_selective(0.5, _owner)
+	var held_first_presentation := _campfire_presentation(_view_model())
+	var held_first_dialogue := _rpg_dialogue(held_first_presentation)
+	var held_first_rect: Rect2 = held_first_dialogue.get("dialogue_box_rect", Rect2())
+	if (
+		str(held_first_presentation.get("phase", "")) != "intro"
+		or bool(held_first_dialogue.get("typing", true))
+		or str(held_first_dialogue.get("visible_text", ""))
+			!= str(held_first_dialogue.get("full_text", ""))
+		or not held_first_rect.has_area()
+	):
+		_fail("Feedback15 L elapsed time did not hold the revealed first line")
+		return
+	if not _click(held_first_rect.get_center()):
+		_fail("Feedback15 L production input did not advance to the second line")
+		return
 	_flow.update_selective(0.1, _owner)
 	var partial_model := _view_model()
 	var partial_presentation := _campfire_presentation(partial_model)

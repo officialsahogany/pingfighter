@@ -444,7 +444,7 @@ func _handle_node_modal_input(event: InputEvent) -> void:
 
 
 func _handle_campfire_owned_input(event: InputEvent, view_size: Vector2) -> bool:
-	if _node_modal_state.is_campfire_intro_dialogue_phase():
+	if _node_modal_state.is_campfire_dialogue_phase():
 		if event is InputEventKey:
 			var key_event := event as InputEventKey
 			if (
@@ -452,7 +452,7 @@ func _handle_campfire_owned_input(event: InputEvent, view_size: Vector2) -> bool
 				and not key_event.echo
 				and key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
 			):
-				_node_modal_state.advance_campfire_intro_dialogue()
+				_node_modal_state.advance_campfire_dialogue()
 		elif event is InputEventMouseButton:
 			var mouse_event := event as InputEventMouseButton
 			if mouse_event.button_index == MOUSE_BUTTON_LEFT:
@@ -465,7 +465,7 @@ func _handle_campfire_owned_input(event: InputEvent, view_size: Vector2) -> bool
 					mouse_event.position,
 					view_size
 				):
-					_node_modal_state.advance_campfire_intro_dialogue()
+					_node_modal_state.advance_campfire_dialogue()
 		elif event is InputEventScreenTouch:
 			var touch_event := event as InputEventScreenTouch
 			if touch_event.pressed:
@@ -477,10 +477,10 @@ func _handle_campfire_owned_input(event: InputEvent, view_size: Vector2) -> bool
 				touch_event.position,
 				view_size
 			):
-				_node_modal_state.advance_campfire_intro_dialogue()
+				_node_modal_state.advance_campfire_dialogue()
 		return true
 	if _node_modal_state.has_campfire_sequence_input_lock():
-		# Intro and result copy own the screen until each retained line has been shown.
+		# A defensive lock remains for transition-only sequence phases without copy.
 		return true
 	if not _node_modal_state.has_campfire_ignition_interaction():
 		return false
@@ -521,7 +521,10 @@ func _handle_campfire_owned_input(event: InputEvent, view_size: Vector2) -> bool
 func _handle_taiji_elder_owned_input(event: InputEvent, view_size: Vector2) -> bool:
 	if _node_modal_state == null or not _node_modal_state.has_taiji_elder_presentation():
 		return false
-	if _node_modal_state.is_taiji_elder_dialogue_phase():
+	if (
+		_node_modal_state.is_taiji_elder_dialogue_phase()
+		or _node_modal_state.is_taiji_elder_result_phase()
+	):
 		if event is InputEventKey:
 			var key_event := event as InputEventKey
 			if (
@@ -529,7 +532,7 @@ func _handle_taiji_elder_owned_input(event: InputEvent, view_size: Vector2) -> b
 				and not key_event.echo
 				and key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
 			):
-				_node_modal_state.advance_taiji_elder_dialogue()
+				_node_modal_state.advance_taiji_elder_interactive_dialogue()
 				_mark_taiji_elder_confirmation_ready_if_requested()
 		elif event is InputEventMouseButton:
 			var mouse_event := event as InputEventMouseButton
@@ -543,7 +546,7 @@ func _handle_taiji_elder_owned_input(event: InputEvent, view_size: Vector2) -> b
 					mouse_event.position,
 					view_size
 				):
-					_node_modal_state.advance_taiji_elder_dialogue()
+					_node_modal_state.advance_taiji_elder_interactive_dialogue()
 					_mark_taiji_elder_confirmation_ready_if_requested()
 		elif event is InputEventScreenTouch:
 			var touch_event := event as InputEventScreenTouch
@@ -556,10 +559,8 @@ func _handle_taiji_elder_owned_input(event: InputEvent, view_size: Vector2) -> b
 				touch_event.position,
 				view_size
 			):
-				_node_modal_state.advance_taiji_elder_dialogue()
+				_node_modal_state.advance_taiji_elder_interactive_dialogue()
 				_mark_taiji_elder_confirmation_ready_if_requested()
-		return true
-	if _node_modal_state.is_taiji_elder_result_phase():
 		return true
 	if not _node_modal_state.is_taiji_elder_decision_phase():
 		return true

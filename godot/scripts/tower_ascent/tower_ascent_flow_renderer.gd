@@ -4703,9 +4703,12 @@ func _draw_taiji_elder_presentation(
 		Color("efe3b6")
 	)
 	var phase := str(presentation.get("phase", "dialogue"))
-	if phase == "dialogue":
+	if phase in ["dialogue", "result"]:
 		var dialogue_value: Variant = presentation.get("rpg_dialogue", {})
-		if dialogue_value is Dictionary:
+		if (
+			dialogue_value is Dictionary
+			and bool((dialogue_value as Dictionary).get("enabled", false))
+		):
 			_last_rpg_dialogue_draw_receipt = TowerRpgDialogueRenderer.draw(
 				canvas,
 				dialogue_value as Dictionary,

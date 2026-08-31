@@ -46,7 +46,8 @@ try {
     $captureNames = @(
         "dialogue_typing_live_2020x1246.png",
         "dialogue_revealed_live_2020x1246.png",
-        "exchange_decision_live_2020x1246.png"
+        "exchange_decision_live_2020x1246.png",
+        "selection_result_revealed_live_2020x1246.png"
     )
     $controlName = "node_modal_arrival_black_control_live_2020x1246.png"
     foreach ($captureName in @($captureNames) + @($controlName)) {
@@ -91,9 +92,9 @@ try {
     $requiredMarkers = @(
         "tower_feedback13_question_node_live_qa: evidence_class=visible_main_scene_cached_production_flow",
         "tower_feedback13_question_node_live_qa: production_path=MainScene._draw>battle_scene_frame_controller>battle_scene_drawer>tower_ascent_flow_owner",
-        "tower_feedback13_question_node_live_qa: phase_route=ROUTE_AIM phase_arrival=NODE_MODAL modal=taiji_elder phase_final=decision",
+        "tower_feedback13_question_node_live_qa: phase_route=ROUTE_AIM phase_arrival=NODE_MODAL modal=taiji_elder phase_final=result",
         "tower_feedback13_question_node_live_qa: fixture_boundary=map_seed_and_runtime_build_only",
-        "tower_feedback13_question_node_live_qa: captures=3",
+        "tower_feedback13_question_node_live_qa: captures=4",
         "tower_feedback13_question_node_live_qa: ok"
     )
     $missingMarkers = @($requiredMarkers | Where-Object { -not $outputText.Contains($_) })
@@ -111,7 +112,7 @@ try {
         "non_dark=[0-9]+ gold=[0-9]+ light_text=[0-9]+"
     )
     $stateMarkersPresent = $true
-    foreach ($stateName in @("dialogue_typing", "dialogue_revealed", "exchange_decision")) {
+    foreach ($stateName in @("dialogue_typing", "dialogue_revealed", "exchange_decision", "dialogue_result_revealed")) {
         if ($outputText -notmatch "tower_feedback13_question_node_live_qa: capture state=$stateName ") {
             $stateMarkersPresent = $false
         }
@@ -154,7 +155,7 @@ try {
 
     Write-Host (
         "Tower Feedback13 question-node MainScene live Vulkan QA passed: " +
-        "captures=3 controls=1 output=$OutputDir log=$logPath"
+        "captures=4 controls=1 output=$OutputDir log=$logPath"
     )
 }
 finally {

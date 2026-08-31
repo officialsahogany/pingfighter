@@ -517,8 +517,8 @@ func update_selective(delta: float, owner: Object = null) -> void:
 			_node_modal_kind == "rest"
 			and _node_modal_state.has_campfire_presentation()
 		):
-			# Campfire timing is presentation-only and owns an independent visual
-			# sequence. It never advances gameplay RNG or authoritative physics.
+			# Only the shared typewriter and flame presentation advance here. Line
+			# and route transitions remain input-owned.
 			_node_modal_state.advance_campfire_presentation(maxf(0.0, delta))
 			_complete_campfire_presentation_if_ready()
 		elif (
@@ -526,7 +526,7 @@ func update_selective(delta: float, owner: Object = null) -> void:
 			and _node_modal_state.has_taiji_elder_presentation()
 		):
 			_node_modal_state.advance_taiji_elder_dialogue_typing(maxf(0.0, delta))
-			_node_modal_state.advance_taiji_elder_result(maxf(0.0, delta))
+			_node_modal_state.advance_taiji_elder_result_typing(maxf(0.0, delta))
 			_complete_taiji_elder_presentation_if_ready()
 		if _node_modal_kind in ["guardian_spring", "fallen_monk"]:
 			_resolve_guardian_spring_chosik_swap_if_ready()

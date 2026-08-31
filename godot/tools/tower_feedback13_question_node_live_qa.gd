@@ -53,6 +53,11 @@ const PIXEL_THRESHOLDS_BY_STATE := {
 		# fullscreen visual lane retains the stronger 25k whole-frame floor.
 		"sampled_light_text": 11500,
 	},
+	"dialogue_result_revealed": {
+		"sampled_non_dark": 64000,
+		"sampled_gold": 820,
+		"sampled_light_text": 1100,
+	},
 }
 const DIALOGUE_NAMEPLATE_CHROME_ROI := Rect2i(500, 810, 325, 70)
 const DIALOGUE_PANEL_TOP_CHROME_ROI := Rect2i(465, 870, 1090, 30)
@@ -65,6 +70,7 @@ const CAPTURE_FILE_BY_STATE := {
 	"dialogue_typing": "dialogue_typing_live_2020x1246.png",
 	"dialogue_revealed": "dialogue_revealed_live_2020x1246.png",
 	"exchange_decision": "exchange_decision_live_2020x1246.png",
+	"dialogue_result_revealed": "selection_result_revealed_live_2020x1246.png",
 }
 
 var _main_node: Node = null
@@ -361,6 +367,38 @@ func _run() -> void:
 		return
 	if not await _capture_state("exchange_decision"):
 		return
+	var accept_rect_value: Variant = presentation.get("accept_rect", Rect2())
+	if not (accept_rect_value is Rect2) or not (accept_rect_value as Rect2).has_area():
+		_fail("production exchange decision exposed no accept input rect")
+		return
+	dispatch_before = _shell_dispatch_count
+	await _send_pointer_pair((accept_rect_value as Rect2).get_center())
+	if _shell_dispatch_count - dispatch_before != 2:
+		_fail("exchange accept pair was not dispatched once per edge")
+		return
+	await _tick_flow()
+	presentation = _presentation()
+	var result_dialogue_value: Variant = presentation.get("rpg_dialogue", {})
+	var result_dialogue := (
+		result_dialogue_value as Dictionary
+		if result_dialogue_value is Dictionary
+		else {}
+	)
+	var result_rect_value: Variant = result_dialogue.get("dialogue_box_rect", Rect2())
+	if (
+		str(presentation.get("phase", "")) != "result"
+		or not (result_rect_value is Rect2)
+		or not (result_rect_value as Rect2).has_area()
+	):
+		_fail("accepted exchange did not enter shared result dialogue: %s" % str(presentation))
+		return
+	dispatch_before = _shell_dispatch_count
+	await _send_pointer_pair((result_rect_value as Rect2).get_center())
+	if _shell_dispatch_count - dispatch_before != 2:
+		_fail("result reveal pair was not dispatched once per edge")
+		return
+	if not await _capture_state("dialogue_result_revealed"):
+		return
 
 	var renderer: Object = _flow.get("_renderer")
 	var background_debug: Dictionary = (
@@ -382,7 +420,7 @@ func _run() -> void:
 	)
 	print(
 		"tower_feedback13_question_node_live_qa: input_dispatch=Input.parse_input_event+MainScene._unhandled_input>battle_scene_input_controller edges=%d pairs=%d"
-		% [_shell_dispatch_count, dialogue_pairs + 1]
+		% [_shell_dispatch_count, dialogue_pairs + 3]
 	)
 	print(
 		"tower_feedback13_question_node_live_qa: black_control_alpha=%.4f stable_alpha=%.4f settle_steps=%d"
@@ -397,12 +435,12 @@ func _run() -> void:
 		]
 	)
 	print(
-		"tower_feedback13_question_node_live_qa: phase_route=ROUTE_AIM phase_arrival=NODE_MODAL modal=taiji_elder phase_final=decision"
+		"tower_feedback13_question_node_live_qa: phase_route=ROUTE_AIM phase_arrival=NODE_MODAL modal=taiji_elder phase_final=result"
 	)
 	print(
 		"tower_feedback13_question_node_live_qa: fixture_boundary=map_seed_and_runtime_build_only"
 	)
-	print("tower_feedback13_question_node_live_qa: captures=3")
+	print("tower_feedback13_question_node_live_qa: captures=4")
 	print("tower_feedback13_question_node_live_qa: ok")
 	print(_output_dir)
 	await _shutdown(0)
@@ -534,6 +572,13 @@ func _state_matches(state_name: String, presentation: Dictionary) -> bool:
 			)
 		"exchange_decision":
 			return phase == "decision"
+		"dialogue_result_revealed":
+			return (
+				phase == "result"
+				and not bool(dialogue.get("typing", true))
+				and str(dialogue.get("visible_text", ""))
+					== str(dialogue.get("full_text", ""))
+			)
 	return false
 
 
@@ -572,7 +617,7 @@ func _capture_state(state_name: String) -> bool:
 			)
 			return false
 		var receipt: Dictionary = _flow.get_last_rpg_dialogue_draw_receipt()
-		var expected_marker_count := 1 if state_name == "dialogue_revealed" else 0
+		var expected_marker_count := 1 if state_name.ends_with("revealed") else 0
 		if (
 			str(receipt.get("render_mode", "")) != "bitmap"
 			or not bool(receipt.get("bundle_ready", false))
@@ -667,7 +712,7 @@ func _dialogue_chrome_pixels_are_valid(state_name: String, report: Dictionary) -
 	var marker_gold := int(report.get("marker_gold", 0))
 	return (
 		marker_gold >= DIALOGUE_REVEALED_MARKER_GOLD_MIN
-		if state_name == "dialogue_revealed"
+		if state_name.ends_with("revealed")
 		else marker_gold <= DIALOGUE_TYPING_MARKER_GOLD_MAX
 	)
 

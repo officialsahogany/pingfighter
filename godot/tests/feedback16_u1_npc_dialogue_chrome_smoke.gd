@@ -241,8 +241,10 @@ func _run() -> void:
 		campfire_state.advance(0.5)
 	_expect(
 		campfire_state.is_intro_dialogue_phase()
+		and not campfire_state.is_menu_phase()
+		and campfire_state.advance_intro_dialogue()
 		and campfire_state.advance(0.10),
-		"campfire fixture must reach and tick the retained RPG monologue state"
+		"campfire elapsed time must hold the first line until a click starts line two"
 	)
 	var campfire_typing_presentation: Dictionary = campfire_state.build_visual_model(
 		[],

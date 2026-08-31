@@ -363,10 +363,32 @@ func is_campfire_intro_dialogue_phase() -> bool:
 	)
 
 
+func is_campfire_dialogue_phase() -> bool:
+	return has_campfire_presentation() and bool(
+		_campfire_presentation.is_dialogue_phase()
+	)
+
+
+func is_campfire_result_dialogue_phase() -> bool:
+	return has_campfire_presentation() and bool(
+		_campfire_presentation.is_result_dialogue_phase()
+	)
+
+
 func advance_campfire_intro_dialogue() -> bool:
 	return has_campfire_presentation() and bool(
 		_campfire_presentation.advance_intro_dialogue()
 	)
+
+
+func advance_campfire_dialogue() -> bool:
+	if not has_campfire_presentation():
+		return false
+	if _campfire_presentation.is_intro_dialogue_phase():
+		return bool(_campfire_presentation.advance_intro_dialogue())
+	if _campfire_presentation.is_result_dialogue_phase():
+		return bool(_campfire_presentation.advance_result_dialogue())
+	return false
 
 
 func begin_campfire_dialogue_press(
@@ -493,6 +515,16 @@ func advance_taiji_elder_dialogue() -> bool:
 	)
 
 
+func advance_taiji_elder_interactive_dialogue() -> bool:
+	if not has_taiji_elder_presentation():
+		return false
+	if _taiji_elder_presentation.is_dialogue_phase():
+		return bool(_taiji_elder_presentation.advance_dialogue())
+	if _taiji_elder_presentation.is_result_phase():
+		return bool(_taiji_elder_presentation.advance_result_dialogue())
+	return false
+
+
 func advance_taiji_elder_dialogue_typing(delta: float) -> bool:
 	return has_taiji_elder_presentation() and bool(
 		_taiji_elder_presentation.advance_dialogue_typing(delta)
@@ -548,9 +580,9 @@ func begin_taiji_elder_result(accepted_exchange: bool) -> bool:
 	return bool(_taiji_elder_presentation.begin_result(accepted_exchange))
 
 
-func advance_taiji_elder_result(delta: float) -> bool:
+func advance_taiji_elder_result_typing(delta: float) -> bool:
 	return has_taiji_elder_presentation() and bool(
-		_taiji_elder_presentation.advance_result(delta)
+		_taiji_elder_presentation.advance_result_typing(delta)
 	)
 
 
