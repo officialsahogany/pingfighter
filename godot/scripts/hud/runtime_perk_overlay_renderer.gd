@@ -50,7 +50,10 @@ const TowerShopNodeModalState := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_state.gd"
 )
 
-const SHOP_LUCKY_POUCH_GLYPH := "?"
+const SHOP_LUCKY_POUCH_FALLBACK_GLYPH := "?"
+const SHOP_LUCKY_POUCH_ICON_PATH := (
+	"res://assets/sprites/items/lucky_pouch_icon_hq_v1.png"
+)
 const CARD_RADIUS := 8.0
 const PANEL_RADIUS := 8.0
 const CHOICE_MODAL_PARTICLE_DRAW_LIMIT := 10
@@ -266,6 +269,8 @@ var _traditional_ornament_atlas_texture: Texture2D = null
 var _traditional_card_paper_texture: Texture2D = null
 var _tower_reward_upgrade_chrome_texture: Texture2D = null
 var _tower_reward_current_owned_stamp_texture: Texture2D = null
+var _shop_lucky_pouch_icon_texture: Texture2D = null
+var _last_shop_lucky_pouch_draw_source := "not_drawn"
 var _last_tower_reward_upgrade_chrome_source := "none"
 
 # 하단 능력치 원장 캐시. 행 조립(build_player_stat_rows)은 레지스트리 모듈을
@@ -1467,12 +1472,39 @@ func _prewarm_tower_shop_choice(
 	choice: Dictionary,
 	active_item_hud_visuals: Object
 ) -> void:
+	if str(choice.get("card_content_kind", "")) == "capsule":
+		_prewarm_shop_lucky_pouch_icon()
 	var item_data_value: Variant = choice.get("item_data", {})
 	if item_data_value is Dictionary and not (item_data_value as Dictionary).is_empty():
 		_tower_active_item_icon_renderer.prewarm_item_icon(
 			item_data_value as Dictionary,
 			active_item_hud_visuals
 		)
+
+
+func _prewarm_shop_lucky_pouch_icon() -> void:
+	if _shop_lucky_pouch_icon_texture != null:
+		return
+	_shop_lucky_pouch_icon_texture = ProjectResourceLoader.load_imported_texture(
+		SHOP_LUCKY_POUCH_ICON_PATH,
+		"Missing approved shop lucky-pouch icon: %s",
+		"Failed to load approved shop lucky-pouch icon: %s"
+	)
+	if _shop_lucky_pouch_icon_texture != null:
+		_shop_lucky_pouch_icon_texture.get_size()
+
+
+func get_shop_lucky_pouch_icon_status() -> Dictionary:
+	return {
+		"path": SHOP_LUCKY_POUCH_ICON_PATH,
+		"ready": _shop_lucky_pouch_icon_texture != null,
+		"source": (
+			"approved_imagegen_v1"
+			if _shop_lucky_pouch_icon_texture != null
+			else "procedural_load_failure_fallback"
+		),
+		"last_draw_source": _last_shop_lucky_pouch_draw_source,
+	}
 
 
 func draw_tower_node_card(
@@ -2481,6 +2513,28 @@ func _draw_tower_supply_symbol(
 		radius,
 		Color(0.16, 0.11, 0.06, 0.92)
 	)
+	if content_kind == "capsule" and _shop_lucky_pouch_icon_texture != null:
+		var icon_size := radius * 1.82
+		canvas.draw_texture_rect(
+			_shop_lucky_pouch_icon_texture,
+			Rect2(center - Vector2.ONE * icon_size * 0.5, Vector2.ONE * icon_size),
+			false
+		)
+		_last_shop_lucky_pouch_draw_source = "approved_imagegen_v1"
+	else:
+		_draw_text_centered_fitted(
+			canvas,
+			SHOP_LUCKY_POUCH_FALLBACK_GLYPH,
+			center + Vector2(0.0, radius * 0.18),
+			maxi(18, int(round(radius * 1.15))),
+			Color(1.0, 0.94, 0.70),
+			radius * 1.2,
+			14
+		)
+		_last_shop_lucky_pouch_draw_source = "procedural_load_failure_fallback"
+	# The shared circular shop frame is always the foreground pass. The approved
+	# transparent pouch replaces only the former glyph, so no-frame and baked-
+	# double-frame variants cannot enter the live path.
 	canvas.draw_arc(
 		center,
 		radius,
@@ -2489,15 +2543,6 @@ func _draw_tower_supply_symbol(
 		24,
 		Color(color, 0.94),
 		2.0
-	)
-	_draw_text_centered_fitted(
-		canvas,
-		SHOP_LUCKY_POUCH_GLYPH,
-		center + Vector2(0.0, radius * 0.18),
-		maxi(18, int(round(radius * 1.15))),
-		Color(1.0, 0.94, 0.70),
-		radius * 1.2,
-		14
 	)
 
 

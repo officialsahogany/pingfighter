@@ -32,6 +32,9 @@ const PERK_ICON_PATHS := {
 	"item_caffeine": "res://assets/sprites/perks/item_caffeine_perk_icon.png",
 	"item_polish": "res://assets/sprites/perks/item_polish_perk_icon.png",
 	"item_recycle": "res://assets/sprites/perks/item_recycle_perk_icon.png",
+	# 모닥불 바나나 요리의 정확 습득형 무공. 승인된 원형 오브는 그리드의
+	# 공용 황동 금테가 전경 패스로 한 번 덮이므로 에셋 자체에 금테를 굽지 않는다.
+	"banana_master": "res://assets/sprites/perks/banana_master_perk_icon.png",
 	"tower_bag_expansion": "res://assets/sprites/perks/item_bag_expansion_perk_icon.png",
 	"common_swiftness": "res://assets/sprites/perks/common_swiftness_perk_icon.png",
 	"common_expansion": "res://assets/sprites/perks/common_expansion_perk_icon.png",
@@ -121,6 +124,10 @@ const PERK_ICON_PATHS := {
 	"weather_adapt": "res://assets/sprites/perks/fusion_byproducts/weather_adapt_orb.png",
 	"mutation_factor": "res://assets/sprites/perks/fusion_byproducts/mutation_factor_orb.png",
 	"twin_roulette": "res://assets/sprites/perks/fusion_byproducts/twin_roulette_orb.png",
+}
+
+const VRAM_COMPRESSED_ICON_PATHS := {
+	"res://assets/sprites/perks/banana_master_perk_icon.png": true,
 }
 
 # 융합 제안 카드 아트: 명시 PNG 경로 테이블(공유 텍스처 캐시 진입).
@@ -765,11 +772,19 @@ func _resolve_skill_icon_id(skill_id: String) -> String:
 func _get_texture(path: String) -> Texture2D:
 	if _texture_cache.has(path):
 		return _texture_cache[path]
-	var texture: Texture2D = ProjectResourceLoader.load_texture(
-		path,
-		"Missing runtime perk icon at %s",
-		"Failed to load runtime perk icon at %s"
-	)
+	var texture: Texture2D = null
+	if bool(VRAM_COMPRESSED_ICON_PATHS.get(path, false)):
+		texture = ProjectResourceLoader.load_imported_texture(
+			path,
+			"Missing VRAM-compressed runtime perk icon at %s",
+			"Failed to load VRAM-compressed runtime perk icon at %s"
+		)
+	else:
+		texture = ProjectResourceLoader.load_texture(
+			path,
+			"Missing runtime perk icon at %s",
+			"Failed to load runtime perk icon at %s"
+		)
 	_texture_cache[path] = texture
 	return texture
 

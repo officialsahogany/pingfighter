@@ -141,8 +141,15 @@ func _run() -> void:
 	if not active_item_visuals.prewarm(_visual_item_data()):
 		_fail("production active-item icon texture did not load")
 		return
+	var card_renderer := RuntimePerkOverlayRenderer.new()
+	card_renderer.prewarm_tower_shop_cells(
+		model.get("actions", []),
+		model.get("shop_owned_items", []),
+		model,
+		active_item_visuals
+	)
 	flow.context = {
-		"card_renderer": RuntimePerkOverlayRenderer.new(),
+		"card_renderer": card_renderer,
 		"active_item_hud_visuals": active_item_visuals,
 	}
 	var canvas := CaptureCanvas.new()
@@ -157,6 +164,14 @@ func _run() -> void:
 	if not _verify_draw_debug(debug, 7):
 		_fail("captured draw path lost product, slot, currency, or draw-budget contract")
 		return
+	var lucky_pouch_status: Dictionary = card_renderer.get_shop_lucky_pouch_icon_status()
+	if (
+		not bool(lucky_pouch_status.get("ready", false))
+		or str(lucky_pouch_status.get("source", "")) != "approved_imagegen_v1"
+		or str(lucky_pouch_status.get("last_draw_source", "")) != "approved_imagegen_v1"
+	):
+		_fail("captured shop did not use the approved Lucky Pouch PNG")
+		return
 
 	var sale_modal := TowerAscentNodeModalState.new()
 	sale_modal.open(
@@ -170,6 +185,12 @@ func _run() -> void:
 	if not _verify_model(sale_model, true):
 		_fail("Feedback17 selected-sale shop structure contract failed")
 		return
+	card_renderer.prewarm_tower_shop_cells(
+		sale_model.get("actions", []),
+		sale_model.get("shop_owned_items", []),
+		sale_model,
+		active_item_visuals
+	)
 	flow.model = sale_model
 	var after_path := output_dir.path_join(OUTPUT_NAME_AFTER)
 	if not await _capture_frame(viewport, canvas, after_path):
@@ -185,6 +206,7 @@ func _run() -> void:
 	print("tower_shop_screen_redesign_visual_qa: sale_select_confirm_50_percent=ok")
 	print("tower_shop_screen_redesign_visual_qa: structure=7+sale+exit")
 	print("tower_shop_screen_redesign_visual_qa: currencies=gold+muhon")
+	print("tower_shop_screen_redesign_visual_qa: lucky_pouch_icon=approved_imagegen_v1")
 	print("tower_shop_screen_redesign_visual_qa: vulkan=ok")
 	print("tower_shop_screen_redesign_visual_qa: ok")
 	quit(0)

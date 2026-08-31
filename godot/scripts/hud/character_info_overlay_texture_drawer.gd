@@ -1,5 +1,8 @@
 extends RefCounted
 
+static var _mugong_seal_rim_trace_enabled_for_tests := false
+static var _mugong_seal_rim_draw_count_for_tests := 0
+
 const CharacterInfoOverlayValueUtils := preload("res://scripts/hud/character_info_overlay_value_utils.gd")
 const PremiumPanelFrame := preload("res://scripts/hud/premium_panel_frame.gd")
 
@@ -542,6 +545,8 @@ static func draw_traditional_plus(canvas: CanvasItem, center: Vector2, half_exte
 # Foreground pass for full-size Mugong art. Repeating only the arcs keeps a
 # texture's glow or opaque edge from erasing the shared slot silhouette.
 static func draw_mugong_seal_rim(canvas: CanvasItem, rect: Rect2, border: Color, border_width: float) -> void:
+	if _mugong_seal_rim_trace_enabled_for_tests:
+		_mugong_seal_rim_draw_count_for_tests += 1
 	var center := rect.get_center()
 	var radius: float = maxf(1.0, minf(rect.size.x, rect.size.y) * 0.5 - 1.0)
 	var inner_radius: float = maxf(1.0, radius - maxf(3.0, rect.size.x * 0.055))
@@ -560,6 +565,15 @@ static func draw_mugong_seal_rim(canvas: CanvasItem, rect: Rect2, border: Color,
 		var angle := TAU * float(etch_index) / 12.0
 		var direction := Vector2(cos(angle), sin(angle))
 		canvas.draw_line(center + direction * (radius - 1.0), center + direction * (radius - 5.0), Color(0.62, 0.44, 0.22, 0.55), 1.0, true)
+
+
+static func set_mugong_seal_rim_trace_enabled_for_tests(enabled: bool) -> void:
+	_mugong_seal_rim_trace_enabled_for_tests = enabled
+	_mugong_seal_rim_draw_count_for_tests = 0
+
+
+static func get_mugong_seal_rim_draw_count_for_tests() -> int:
+	return _mugong_seal_rim_draw_count_for_tests
 
 
 # Tiny procedural line glyphs for section titles and stat rows. Kept as code
