@@ -11474,6 +11474,15 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   shadow behind transparent painted margins (GRT-057), while
   `tower_rpg_dialogue_state.gd` retains live text, geometry, typewriter, and
   click-advance ownership.
+- Campfire action geometry, selected index, hover/press state, and dispatch
+  remain owned by `tower_campfire_presentation_state.gd` and the Tower flow.
+  `tower_ascent_flow_renderer.gd` maps only the selected enabled row to the
+  primary UI-007 role and peer/disabled rows to the secondary role, then draws
+  the approved six-state chrome through
+  `scripts/ui/hwangyeok_unified_button_drawer.gd`; hit rectangles and live
+  localized labels are not transferred to the drawer. Feedback 17 W1/W3 art
+  remains approval-pending under `docs/art_candidates/` and therefore creates
+  no production asset/prewarm ownership yet.
 - `scripts/tower_ascent/tower_reward_card_spec.gd` owns the shared canonical
   Mugong / Chosik reward-card aspect, the at-most-three-column fitted grid, the
   centered single-card geometry, and the Taiji Elder / Fallen Monk two-card row

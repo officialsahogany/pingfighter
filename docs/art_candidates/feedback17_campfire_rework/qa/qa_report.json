@@ -1,0 +1,166 @@
+{
+  "approval_status": "candidate_only_not_promoted",
+  "background": {
+    "path": "candidate/campfire_background_imagegen_c01_760x750.png",
+    "size": [
+      760,
+      750
+    ],
+    "mode": "RGB",
+    "opaque": true,
+    "sha256": "18cb15c93ad441e1f67ac82e5eb1bb386463a829044860cc404c1e344535fcf7"
+  },
+  "body": {
+    "path": "candidate/campfire_body_unlit_imagegen_c01_512.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox_xyxy_exclusive": [
+      16,
+      22,
+      491,
+      488
+    ],
+    "nonzero_alpha_pixels": 83926,
+    "nonzero_edge_alpha_count": 0,
+    "sha256": "463b5dc980640cf559cdab5c529b144979d70ba74fd95ce2bdcf9eafb274a579"
+  },
+  "wisps": {
+    "cyan": {
+      "path": "candidate/campfire_ignition_wisp_cyan_imagegen_c01_256.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox_xyxy_exclusive": [
+        81,
+        19,
+        176,
+        228
+      ],
+      "nonzero_alpha_pixels": 11476,
+      "nonzero_edge_alpha_count": 0,
+      "sha256": "46e124fa105984e28151d55e37c504b8b59480501ad7af05d54c9c1d5d1051ab"
+    },
+    "violet": {
+      "path": "candidate/campfire_ignition_wisp_violet_imagegen_c01_256.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox_xyxy_exclusive": [
+        68,
+        33,
+        192,
+        215
+      ],
+      "nonzero_alpha_pixels": 11525,
+      "nonzero_edge_alpha_count": 0,
+      "sha256": "82fbac2b0eb624db91f843188eff0942ced8e4fab1fdb71c66f092cf224c5467"
+    },
+    "jade": {
+      "path": "candidate/campfire_ignition_wisp_jade_imagegen_c01_256.png",
+      "size": [
+        256,
+        256
+      ],
+      "alpha_bbox_xyxy_exclusive": [
+        23,
+        28,
+        243,
+        202
+      ],
+      "nonzero_alpha_pixels": 12036,
+      "nonzero_edge_alpha_count": 0,
+      "sha256": "c6098daf709c80c0d287105b65076a9bc88387928d11f3849d4428658cae2cca"
+    }
+  },
+  "flame_loop": {
+    "path": "candidate/campfire_five_color_flame_loop_autosprite_c01_4x4_16f_256.png",
+    "size": [
+      1024,
+      1024
+    ],
+    "grid": [
+      4,
+      4
+    ],
+    "frames": 16,
+    "cell_size": [
+      256,
+      256
+    ],
+    "cadence_seconds": 0.08,
+    "blend": "normal_alpha",
+    "sha256": "64279ab54d0138a3cca373de7ad2b5886ba48a77eb8673e16317bf408d6c8384",
+    "all_frames_nonempty": true,
+    "per_frame_edge_alpha_counts": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "frame_center_span_px": [
+      0.2126544966425712,
+      0.23026173157782637
+    ],
+    "adjacent_changed_pixel_counts": [
+      22947,
+      22607,
+      21311,
+      16183,
+      9717,
+      10106,
+      21809,
+      19057,
+      13341,
+      6825,
+      6420,
+      6697,
+      7301,
+      20645,
+      16779,
+      23273
+    ],
+    "adjacent_mean_abs_rgba_differences": [
+      1.6153297424316406,
+      1.1945152282714844,
+      0.9850006103515625,
+      0.5980377197265625,
+      0.6138229370117188,
+      0.46871185302734375,
+      0.9583015441894531,
+      0.8072128295898438,
+      0.5653419494628906,
+      0.3724250793457031,
+      0.3438148498535156,
+      0.41822052001953125,
+      0.4357109069824219,
+      0.7829933166503906,
+      0.5971488952636719,
+      2.500446319580078
+    ],
+    "minimum_adjacent_changed_pixels": 6420,
+    "median_adjacent_changed_pixels": 16183.0,
+    "loop_seam_changed_pixels": 23273,
+    "loop_seam_to_adjacent_median_ratio": 1.438114070320707
+  },
+  "review_states": [
+    "qa/state_01_dormant_760x750.png",
+    "qa/state_02_click_ignition_760x750.png",
+    "qa/state_03_five_color_loop_760x750.png"
+  ]
+}

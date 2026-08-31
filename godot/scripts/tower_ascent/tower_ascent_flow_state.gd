@@ -478,6 +478,23 @@ func get_last_rpg_dialogue_draw_receipt() -> Dictionary:
 	)
 
 
+func get_last_campfire_button_draw_receipts() -> Array[Dictionary]:
+	if (
+		_renderer == null
+		or not _renderer.has_method("get_last_campfire_button_draw_receipts")
+	):
+		return []
+	var receipts_value: Variant = _renderer.call(
+		"get_last_campfire_button_draw_receipts"
+	)
+	var receipts: Array[Dictionary] = []
+	if receipts_value is Array:
+		for receipt_value: Variant in receipts_value:
+			if receipt_value is Dictionary:
+				receipts.append((receipt_value as Dictionary).duplicate(true))
+	return receipts
+
+
 func get_map_scroll_asset_resolution(asset_key: String) -> Dictionary:
 	return _map_scroll_asset_catalog.get_cached_resolution(asset_key)
 

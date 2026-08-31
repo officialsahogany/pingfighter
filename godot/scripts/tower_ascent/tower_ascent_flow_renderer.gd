@@ -60,6 +60,9 @@ const TowerRewardCardSpec := preload(
 const TowerRpgDialogueRenderer := preload(
 	"res://scripts/tower_ascent/tower_rpg_dialogue_renderer.gd"
 )
+const HwangyeokUnifiedButtonDrawer := preload(
+	"res://scripts/ui/hwangyeok_unified_button_drawer.gd"
+)
 
 const ROUTE_AIM_GAUGE_FAN_PATH := (
 	"res://assets/sprites/tower/route_aim_gauge_fan_imagegen_v1.png"
@@ -205,6 +208,8 @@ var _map_icon_fallback_draw_count_by_kind: Dictionary = {}
 var _noncombat_bitmap_draw_count_by_kind: Dictionary = {}
 var _noncombat_procedural_draw_count_by_kind: Dictionary = {}
 var _last_rpg_dialogue_draw_receipt: Dictionary = {}
+var _campfire_unified_button_drawer: Object = HwangyeokUnifiedButtonDrawer.new()
+var _last_campfire_button_draw_receipts: Array[Dictionary] = []
 var _map_cloud_layer := TowerAscentMapCloudLayer.new()
 var _route_wind_vane_atlas_texture: Texture2D = null
 var _training_dummy_texture: Texture2D = null
@@ -226,6 +231,7 @@ func _init() -> void:
 	prewarm_training_dummy_asset()
 	prewarm_training_timing_gauge_assets()
 	prewarm_training_hanji_chrome_assets()
+	_campfire_unified_button_drawer.prewarm_assets()
 
 
 func prewarm_training_hanji_chrome_assets() -> void:
@@ -1482,6 +1488,13 @@ func get_noncombat_background_draw_debug_state() -> Dictionary:
 
 func get_last_rpg_dialogue_draw_receipt() -> Dictionary:
 	return _last_rpg_dialogue_draw_receipt.duplicate(true)
+
+
+func get_last_campfire_button_draw_receipts() -> Array[Dictionary]:
+	var receipts: Array[Dictionary] = []
+	for receipt: Dictionary in _last_campfire_button_draw_receipts:
+		receipts.append(receipt.duplicate(true))
+	return receipts
 
 
 static func _rpg_dialogue_chrome_bundle(render_context: Dictionary) -> Dictionary:
@@ -3839,6 +3852,7 @@ func _draw_campfire_presentation(
 	presentation: Dictionary,
 	render_context: Dictionary
 ) -> void:
+	_last_campfire_button_draw_receipts.clear()
 	var content_scale := maxf(0.001, float(model.get("content_scale", 1.0)))
 	var content_offset: Vector2 = model.get("content_offset", Vector2.ZERO)
 	var font := ThemeDB.fallback_font
@@ -4000,13 +4014,14 @@ func _draw_campfire_presentation(
 						interaction_visuals[action_index] as Dictionary
 					).duplicate(true)
 					visual_state["node_accent"] = Color("f1ba62")
-				_draw_modal_action_row(
+				_draw_campfire_action_row(
 					canvas,
 					action_rect,
 					action,
 					action_index == selected_index,
 					content_scale,
-					visual_state
+					visual_state,
+					bool(render_context.get("node_modal_static_hud_lod", false))
 				)
 		var status_text := str(model.get("status_text", ""))
 		if not status_text.is_empty():
@@ -6967,6 +6982,79 @@ static func build_modal_action_row_visual_plan(
 			0.12
 		),
 	}
+
+
+func _draw_campfire_action_row(
+	canvas: CanvasItem,
+	rect: Rect2,
+	action: Dictionary,
+	selected: bool,
+	content_scale: float = 1.0,
+	visual_state: Dictionary = {},
+	reduced_lod: bool = false
+) -> void:
+	var visual_plan := build_modal_action_row_visual_plan(
+		rect,
+		visual_state,
+		content_scale
+	)
+	var visual_rect: Rect2 = visual_plan.get("visual_rect", rect)
+	var enabled := bool(action.get("enabled", true))
+	var hovered := float(visual_plan.get("hover_blend", 0.0)) > 0.0
+	var pressed := bool(visual_plan.get("pressed", false))
+	var receipt: Dictionary = _campfire_unified_button_drawer.draw_chrome(
+		canvas,
+		visual_rect,
+		enabled,
+		selected and enabled,
+		hovered,
+		pressed,
+		reduced_lod
+	)
+	receipt["action_id"] = str(action.get("id", ""))
+	receipt["label"] = str(action.get("label", ""))
+	receipt["cost_text"] = str(action.get("cost_text", ""))
+	receipt["enabled"] = enabled
+	receipt["selected"] = selected
+	receipt["hit_rect"] = rect
+	receipt["visual_rect"] = visual_rect
+	receipt["live_text"] = true
+	_last_campfire_button_draw_receipts.append(receipt.duplicate(true))
+
+	var label_rect: Rect2 = receipt.get(
+		"label_rect",
+		visual_rect.grow_individual(
+			-34.0 * content_scale,
+			-7.0 * content_scale,
+			-34.0 * content_scale,
+			-7.0 * content_scale
+		)
+	)
+	var text_color := PAPER if enabled else Color(SEALED, 0.86)
+	var cost_width := minf(92.0 * content_scale, label_rect.size.x * 0.28)
+	var label_width := maxf(1.0, label_rect.size.x - cost_width - 8.0 * content_scale)
+	var baseline_y := label_rect.position.y + minf(
+		25.0 * content_scale,
+		label_rect.size.y * 0.70
+	)
+	canvas.draw_string(
+		ThemeDB.fallback_font,
+		Vector2(label_rect.position.x, baseline_y),
+		str(action.get("label", "")),
+		HORIZONTAL_ALIGNMENT_LEFT,
+		label_width,
+		maxi(10, int(round(16.0 * content_scale))),
+		text_color
+	)
+	canvas.draw_string(
+		ThemeDB.fallback_font,
+		Vector2(label_rect.end.x - cost_width, baseline_y),
+		str(action.get("cost_text", "")),
+		HORIZONTAL_ALIGNMENT_RIGHT,
+		cost_width,
+		maxi(9, int(round(14.0 * content_scale))),
+		text_color
+	)
 
 
 func _draw_modal_action_row(

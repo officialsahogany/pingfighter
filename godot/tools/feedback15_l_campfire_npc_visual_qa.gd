@@ -260,11 +260,13 @@ func _run() -> void:
 	_flow.set_node_modal_clock_msec_for_tests(1000)
 	_mouse_motion(Vector2(40.0, 40.0))
 	_flow.set_node_modal_clock_msec_for_tests(1090)
+	_menu_target_roi = target_rect.grow(MENU_EXCLUSION_MARGIN)
 	if not await _capture("menu_idle"):
+		return
+	if not _assert_campfire_button_receipts("menu_idle", target_index, "idle"):
 		return
 
 	var target_center := target_rect.get_center()
-	_menu_target_roi = target_rect.grow(MENU_EXCLUSION_MARGIN)
 	_flow.set_node_modal_clock_msec_for_tests(2000)
 	_mouse_motion(target_center)
 	_flow.set_node_modal_clock_msec_for_tests(2120)
@@ -285,6 +287,8 @@ func _run() -> void:
 		return
 	if not await _capture("menu_hover"):
 		return
+	if not _assert_campfire_button_receipts("menu_hover", target_index, "hover"):
+		return
 
 	if not _mouse_button(target_center, true):
 		_fail("Feedback15 L production menu press was not consumed")
@@ -302,6 +306,8 @@ func _run() -> void:
 		return
 	if not await _capture("menu_pressed"):
 		return
+	if not _assert_campfire_button_receipts("menu_pressed", target_index, "pressed"):
+		return
 	_mouse_button(Vector2(40.0, 40.0), false)
 	if str(_flow.get_campfire_presentation_debug_state().get("phase", "")) != "menu":
 		_fail("Feedback15 L release-outside unexpectedly executed the menu action")
@@ -312,6 +318,10 @@ func _run() -> void:
 		return
 	print("feedback15_l_campfire_npc_visual_qa: evidence=%s" % output_dir)
 	print("feedback15_l_campfire_npc_visual_qa: production_flow=1 production_renderer=1")
+	print(
+		"feedback15_l_campfire_npc_visual_qa: campfire_buttons=unified_nine_patch "
+		+ "states=idle_hover_pressed labels=live"
+	)
 	print(
 		"feedback15_l_campfire_npc_visual_qa: frames=5 size=760x750 min_nonblank_pixels=%d"
 		% int(metrics.get("min_nonblank_pixels", 0))
@@ -361,6 +371,53 @@ func _campfire_presentation(model: Dictionary) -> Dictionary:
 func _rpg_dialogue(presentation: Dictionary) -> Dictionary:
 	var value: Variant = presentation.get("rpg_dialogue", {})
 	return value as Dictionary if value is Dictionary else {}
+
+
+func _rect_equal(a: Rect2, b: Rect2) -> bool:
+	return a.position.is_equal_approx(b.position) and a.size.is_equal_approx(b.size)
+
+
+func _assert_campfire_button_receipts(
+	frame_name: String,
+	target_index: int,
+	expected_target_state: String
+) -> bool:
+	var receipts: Array[Dictionary] = _flow.get_last_campfire_button_draw_receipts()
+	if receipts.size() != 3:
+		_fail(
+			"Feedback15 L %s did not draw exactly three unified campfire rows"
+			% frame_name
+		)
+		return false
+	for receipt: Dictionary in receipts:
+		if (
+			str(receipt.get("route", "")) != "unified_nine_patch"
+			or not bool(receipt.get("nine_patch", false))
+			or not bool(receipt.get("live_text", false))
+		):
+			_fail(
+				"Feedback15 L %s bypassed unified nine-patch/live-label campfire chrome"
+				% frame_name
+			)
+			return false
+	if target_index < 0 or target_index >= receipts.size():
+		_fail("Feedback15 L %s target receipt index is invalid" % frame_name)
+		return false
+	var target_receipt: Dictionary = receipts[target_index]
+	if (
+		str(target_receipt.get("action_id", "")) != "rest:cook_banana"
+		or str(target_receipt.get("state", "")) != expected_target_state
+		or not _rect_equal(
+			target_receipt.get("hit_rect", Rect2()),
+			_menu_target_roi.grow(-MENU_EXCLUSION_MARGIN)
+		)
+	):
+		_fail(
+			"Feedback15 L %s target receipt did not preserve action/state/hit rect"
+			% frame_name
+		)
+		return false
+	return true
 
 
 func _assert_dialogue_draw_receipt(frame_name: String, revealed: bool) -> bool:

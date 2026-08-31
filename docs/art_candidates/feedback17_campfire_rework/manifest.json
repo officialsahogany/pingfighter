@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "candidate_id": "feedback17_w_campfire_rework_c01",
+  "status": "NOT_PROMOTED_APPROVAL_REQUIRED",
+  "approval": {
+    "approved": false,
+    "required_authority": "control_tower",
+    "production_art_paths_modified": false,
+    "w1_runtime_wiring_modified": false,
+    "w3_runtime_wiring_modified": false,
+    "w2_uses_preapproved_ui007_art": true
+  },
+  "references": {
+    "current_menu": {
+      "path": "references/current_campfire_menu.png",
+      "sha256": "cba22818bba6db4c9efcc30f7e759f3551f4b428b5b0f83c6b43d05666ae14d3"
+    },
+    "current_result": {
+      "path": "references/current_campfire_result.png",
+      "sha256": "ce44c7701f78c1837419e31356f0087633e8ac9bda3e374a8f8d14b930eb734d"
+    },
+    "feedback15_style_anchor": "docs/art_candidates/feedback15_campfire"
+  },
+  "assets": {
+    "background": {
+      "generator": "built_in_imagegen",
+      "generation_output": "exec-baad611f-9d6e-437d-ae1a-86415215604b.png",
+      "source_path": "source/campfire_background_imagegen_c01_raw.png",
+      "source_sha256": "9ca4a6456995c671f15fabdf3b47303a5c0cc2691e250a7cec87b0e3c3ba3604",
+      "candidate_path": "candidate/campfire_background_imagegen_c01_760x750.png",
+      "candidate_size": [760, 750],
+      "candidate_mode": "RGB",
+      "candidate_sha256": "18cb15c93ad441e1f67ac82e5eb1bb386463a829044860cc404c1e344535fcf7",
+      "runtime_import_after_approval": "VRAM compressed high quality BPTC and ASTC"
+    },
+    "body": {
+      "generator": "built_in_imagegen",
+      "generation_output": "exec-50af2f27-c2a0-4630-bc7b-3fe77fefc436.png",
+      "source_path": "source/campfire_body_imagegen_c01_raw.png",
+      "source_sha256": "34f81bcbf135a652f750c4021ee96785320b8a75a9bc5fd10015a4fc6b9c7726",
+      "candidate_path": "candidate/campfire_body_unlit_imagegen_c01_512.png",
+      "candidate_size": [512, 512],
+      "candidate_mode": "RGBA",
+      "candidate_sha256": "463b5dc980640cf559cdab5c529b144979d70ba74fd95ce2bdcf9eafb274a579"
+    },
+    "wisps": [
+      {
+        "variant": "cyan",
+        "generation_output": "exec-ca623546-2be7-47dd-9033-3342c85e30ee.png",
+        "candidate_path": "candidate/campfire_ignition_wisp_cyan_imagegen_c01_256.png",
+        "sha256": "46e124fa105984e28151d55e37c504b8b59480501ad7af05d54c9c1d5d1051ab"
+      },
+      {
+        "variant": "violet",
+        "generation_output": "exec-b340300f-85d3-4082-944e-19772e06103d.png",
+        "candidate_path": "candidate/campfire_ignition_wisp_violet_imagegen_c01_256.png",
+        "sha256": "82fbac2b0eb624db91f843188eff0942ced8e4fab1fdb71c66f092cf224c5467"
+      },
+      {
+        "variant": "jade",
+        "generation_output": "exec-1691b7b9-3fb6-40f6-be91-84f9048c9d79.png",
+        "candidate_path": "candidate/campfire_ignition_wisp_jade_imagegen_c01_256.png",
+        "sha256": "c6098daf709c80c0d287105b65076a9bc88387928d11f3849d4428658cae2cca"
+      }
+    ],
+    "flame": {
+      "generator": "autosprite",
+      "asset_id": "cmthoz2dx000du6wjp7rcavfg",
+      "animation_job_id": "wf_af5844d2-8b27-4551-86fa-6773da2cc3c9",
+      "spritesheet_id": "cmthp2a1o0001yw1e17mrr6ik",
+      "job_status": "succeeded",
+      "credits_used": 6,
+      "source_preview_path": "source/campfire_five_color_flame_anchor_autosprite_c01.png",
+      "source_video_path": "source/campfire_five_color_flame_autosprite_c01_video.mp4.bin",
+      "source_video_content_type": "video/mp4",
+      "source_video_sha256": "f05f76183937e5dfe1897fd956f3984866b51ff3600b520d10ad74f1cc6ff647",
+      "source_sheet_path": "source/campfire_five_color_flame_loop_autosprite_c01_sheet.png",
+      "source_atlas_path": "source/campfire_five_color_flame_loop_autosprite_c01_atlas.json",
+      "candidate_path": "candidate/campfire_five_color_flame_loop_autosprite_c01_4x4_16f_256.png",
+      "candidate_sha256": "64279ab54d0138a3cca373de7ad2b5886ba48a77eb8673e16317bf408d6c8384",
+      "source_and_candidate_bit_identical": true,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "frame_count": 16,
+        "cell_size": [256, 256],
+        "read_order": "left_to_right_top_to_bottom"
+      },
+      "requested_settings": {
+        "is_looping": true,
+        "video_tier": "turbo",
+        "duration_sec": 2,
+        "frame_size": 256,
+        "max_frames": 16,
+        "remove_background": "ultra"
+      },
+      "runtime_proposal": {
+        "frame_interval_sec": 0.08,
+        "loop_duration_sec": 1.28,
+        "blend": "normal_alpha",
+        "import_after_approval": "VRAM compressed high quality BPTC and ASTC"
+      }
+    }
+  },
+  "qa": {
+    "report": "qa/qa_report.json",
+    "reproducer": "qa/build_review_artifacts.py",
+    "contact_sheet": "qa/five_color_flame_contact_sheet_4x4_16f.png",
+    "loop_preview": "qa/five_color_flame_loop_c01.gif",
+    "dormant_composite": "qa/state_01_dormant_760x750.png",
+    "ignition_composite": "qa/state_02_click_ignition_760x750.png",
+    "loop_composite": "qa/state_03_five_color_loop_760x750.png"
+  }
+}
