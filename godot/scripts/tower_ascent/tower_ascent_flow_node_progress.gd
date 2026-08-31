@@ -171,6 +171,17 @@ func get_node_modal_render_context() -> Dictionary:
 		context["guardian_spring_presentation_assets"] = (
 			get_guardian_spring_presentation_asset_bundle()
 		)
+	if (
+		_node_modal_kind == "rest"
+		and _node_modal_state != null
+		and _node_modal_state.has_campfire_presentation()
+	):
+		# Draw receives only the stage-entry cached six-texture bundle. Missing one
+		# member keeps both the background and fire on their complete procedural
+		# fallback; the draw frame never probes or decodes resources.
+		context["campfire_presentation_assets"] = (
+			get_campfire_presentation_asset_bundle()
+		)
 	var dialogue_chrome_bundle := get_rpg_dialogue_chrome_asset_bundle()
 	if not dialogue_chrome_bundle.is_empty():
 		# UI-006: every current and future shared RPG-dialogue consumer receives

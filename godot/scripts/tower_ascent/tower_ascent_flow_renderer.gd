@@ -175,6 +175,14 @@ const LAYOUT_FLAG_SHOP_STACKED := "shop_stacked"
 const LAYOUT_FLAG_HERO_CARD := "hero_card"
 const LAYOUT_FLAG_PAGE_CONTROLS := "page_controls"
 const TOWER_SHOP_FRAME_DRAW_OP_CEILING := 180
+const CAMPFIRE_BODY_DRAW_SIZE := Vector2(190.0, 190.0)
+const CAMPFIRE_WISP_DRAW_SIZE := Vector2(72.0, 72.0)
+const CAMPFIRE_FLAME_DRAW_SIZE := Vector2(116.0, 116.0)
+const CAMPFIRE_WISP_STARTS := {
+	"wisp_cyan": Vector2(220.0, 330.0),
+	"wisp_violet": Vector2(545.0, 320.0),
+	"wisp_jade": Vector2(380.0, 160.0),
+}
 
 const INK := Color("30271f")
 const INK_SOFT := Color("665343")
@@ -210,6 +218,7 @@ var _noncombat_procedural_draw_count_by_kind: Dictionary = {}
 var _last_rpg_dialogue_draw_receipt: Dictionary = {}
 var _campfire_unified_button_drawer: Object = HwangyeokUnifiedButtonDrawer.new()
 var _last_campfire_button_draw_receipts: Array[Dictionary] = []
+var _last_campfire_art_draw_receipt: Dictionary = {}
 var _map_cloud_layer := TowerAscentMapCloudLayer.new()
 var _route_wind_vane_atlas_texture: Texture2D = null
 var _training_dummy_texture: Texture2D = null
@@ -1495,6 +1504,10 @@ func get_last_campfire_button_draw_receipts() -> Array[Dictionary]:
 	for receipt: Dictionary in _last_campfire_button_draw_receipts:
 		receipts.append(receipt.duplicate(true))
 	return receipts
+
+
+func get_last_campfire_art_draw_receipt() -> Dictionary:
+	return _last_campfire_art_draw_receipt.duplicate(true)
 
 
 static func _rpg_dialogue_chrome_bundle(render_context: Dictionary) -> Dictionary:
@@ -3880,80 +3893,36 @@ func _draw_campfire_presentation(
 		maxi(16, int(round(32.0 * content_scale))),
 		Color("ffe6a0")
 	)
-	if bool(presentation.get("rainbow_glow", false)):
-		var rainbow_colors := [
-			Color("fa556f"),
-			Color("f4a949"),
-			Color("f7e36c"),
-			Color("65d884"),
-			Color("5ab8ed"),
-			Color("9778e8"),
-		]
-		for rainbow_index in range(rainbow_colors.size()):
-			var ring_color: Color = rainbow_colors[rainbow_index]
-			ring_color.a = 0.34
-			canvas.draw_arc(
-				fire_center,
-				fire_rect.size.x * (0.50 + float(rainbow_index) * 0.07),
-				0.0,
-				TAU,
-				64,
-				ring_color,
-				maxf(2.0, 5.0 * content_scale)
-			)
-	canvas.draw_circle(
-		fire_center,
-		fire_rect.size.x * 0.46,
-		Color(1.0, 0.68, 0.25, 0.08 + 0.05 * intensity)
-	)
-	var log_half := Vector2(39.0, 15.0) * content_scale
-	canvas.draw_line(
-		fire_center - Vector2(log_half.x, -log_half.y),
-		fire_center + Vector2(log_half.x, -log_half.y),
-		Color("6f351e"),
-		maxf(7.0, 12.0 * content_scale)
-	)
-	canvas.draw_line(
-		fire_center - Vector2(log_half.x, log_half.y),
-		fire_center + Vector2(log_half.x, log_half.y),
-		Color("4e2619"),
-		maxf(7.0, 12.0 * content_scale)
-	)
-	for flame_index in range(3):
-		var sway := sin(elapsed_sec * (4.1 + float(flame_index)) + float(flame_index) * 1.7)
-		var flame_x := fire_center.x + (float(flame_index) - 1.0) * 25.0 * content_scale
-		var flame_height := (55.0 + float(flame_index % 2) * 26.0) * content_scale * intensity
-		var flame_width := (27.0 + float(flame_index % 2) * 7.0) * content_scale
-		var flame_base_y := fire_center.y + 9.0 * content_scale
-		var flame_points := PackedVector2Array([
-			Vector2(flame_x - flame_width, flame_base_y),
-			Vector2(flame_x + flame_width, flame_base_y),
-			Vector2(flame_x + sway * 12.0 * content_scale, flame_base_y - flame_height),
-		])
-		canvas.draw_colored_polygon(
-			flame_points,
-			Color("ff7b36") if flame_index != 1 else Color("ffd35d")
+	var campfire_bundle := _campfire_asset_bundle(render_context)
+	if _campfire_bitmap_bundle_ready(campfire_bundle):
+		_last_campfire_art_draw_receipt = _draw_campfire_bitmap_art(
+			canvas,
+			presentation,
+			campfire_bundle,
+			content_scale,
+			content_offset,
+			fire_center
 		)
-	canvas.draw_circle(
-		fire_center - Vector2(0.0, 22.0 * content_scale),
-		maxf(8.0, 16.0 * content_scale),
-		Color("fff1ad")
-	)
-	if str(presentation.get("phase", "")) == "dormant":
-		var interaction_color := (
-			Color("fff3b0")
-			if bool(presentation.get("fire_hovered", false))
-			else Color(0.96, 0.67, 0.28, 0.58)
-		)
-		canvas.draw_arc(
+	else:
+		_draw_campfire_procedural_art(
+			canvas,
+			presentation,
+			content_scale,
+			fire_rect,
 			fire_center,
-			fire_rect.size.x * 0.49,
-			0.0,
-			TAU,
-			64,
-			interaction_color,
-			maxf(2.0, 4.0 * content_scale)
+			intensity,
+			elapsed_sec
 		)
+		_last_campfire_art_draw_receipt = {
+			"render_mode": "procedural_fallback",
+			"bundle_ready": false,
+			"ignition_stage": str(presentation.get("ignition_stage", "dormant")),
+			"body_bitmap_draw_count": 0,
+			"wisp_bitmap_draw_count": 0,
+			"flame_bitmap_draw_count": 0,
+			"procedural_fire_draw_count": 1,
+			"flame_frame_index": -1,
+		}
 	var rpg_dialogue_value: Variant = presentation.get("rpg_dialogue", {})
 	if (
 		rpg_dialogue_value is Dictionary
@@ -4034,6 +4003,273 @@ func _draw_campfire_presentation(
 				maxi(10, int(round(14.0 * content_scale))),
 				Color("ead9bd")
 			)
+
+
+static func _campfire_asset_bundle(render_context: Dictionary) -> Dictionary:
+	var bundle_value: Variant = render_context.get("campfire_presentation_assets", {})
+	return bundle_value as Dictionary if bundle_value is Dictionary else {}
+
+
+static func _campfire_bitmap_bundle_ready(bundle: Dictionary) -> bool:
+	if not bool(bundle.get("ready", false)):
+		return false
+	var textures_value: Variant = bundle.get("textures", {})
+	var contract_value: Variant = bundle.get("runtime_contract", {})
+	if not (textures_value is Dictionary) or not (contract_value is Dictionary):
+		return false
+	var textures := textures_value as Dictionary
+	for asset_key in [
+		"background",
+		"body",
+		"wisp_cyan",
+		"wisp_violet",
+		"wisp_jade",
+		"flame",
+	]:
+		if not (textures.get(asset_key, null) is Texture2D):
+			return false
+	var contract := contract_value as Dictionary
+	return (
+		int(contract.get("flame_columns", 0)) == 4
+		and int(contract.get("flame_rows", 0)) == 4
+		and int(contract.get("flame_frame_count", 0)) == 16
+		and contract.get("flame_cell_size", Vector2i.ZERO) == Vector2i(256, 256)
+		and is_equal_approx(
+			float(contract.get("flame_frame_interval_sec", 0.0)),
+			0.08
+		)
+	)
+
+
+func _draw_campfire_bitmap_art(
+	canvas: CanvasItem,
+	presentation: Dictionary,
+	bundle: Dictionary,
+	content_scale: float,
+	content_offset: Vector2,
+	fire_center: Vector2
+) -> Dictionary:
+	var textures := bundle.get("textures", {}) as Dictionary
+	var body := textures.get("body", null) as Texture2D
+	var flame := textures.get("flame", null) as Texture2D
+	var hovered := bool(presentation.get("fire_hovered", false))
+	var pressed := bool(presentation.get("fire_pressed", false))
+	var body_scale := 0.98 if pressed else (1.04 if hovered else 1.0)
+	var body_size := CAMPFIRE_BODY_DRAW_SIZE * content_scale * body_scale
+	var body_modulate := (
+		Color(1.08, 1.06, 1.0, 1.0)
+		if hovered and not pressed
+		else Color.WHITE
+	)
+	canvas.draw_texture_rect(
+		body,
+		Rect2(fire_center - body_size * 0.5, body_size),
+		false,
+		body_modulate
+	)
+
+	var stage := str(presentation.get("ignition_stage", "dormant"))
+	var wisp_positions: Array[Vector2] = []
+	var wisp_draw_count := 0
+	var wisp_light_draw_count := 0
+	if stage in ["gather", "bloom"]:
+		var linear_progress := clampf(
+			float(presentation.get("wisp_tween_progress", 0.0)),
+			0.0,
+			1.0
+		)
+		var tween_progress := float(Tween.interpolate_value(
+			0.0,
+			1.0,
+			linear_progress,
+			1.0,
+			Tween.TRANS_QUAD,
+			Tween.EASE_IN_OUT
+		))
+		var bloom_progress := clampf(
+			float(presentation.get("ignition_bloom_progress", 0.0)),
+			0.0,
+			1.0
+		)
+		var wisp_alpha := 0.92 * (1.0 - bloom_progress)
+		var wisp_scale := lerpf(1.0, 0.76, tween_progress)
+		for wisp_key_value: Variant in CAMPFIRE_WISP_STARTS.keys():
+			var wisp_key := str(wisp_key_value)
+			var wisp := textures.get(wisp_key, null) as Texture2D
+			var start_canvas: Vector2 = CAMPFIRE_WISP_STARTS[wisp_key]
+			var start_screen := _screen_point(
+				start_canvas,
+				content_scale,
+				content_offset
+			)
+			var wisp_center := start_screen.lerp(fire_center, tween_progress)
+			var wisp_size := CAMPFIRE_WISP_DRAW_SIZE * content_scale * wisp_scale
+			var glow_size := wisp_size * 1.34
+			canvas.draw_texture_rect(
+				wisp,
+				Rect2(wisp_center - glow_size * 0.5, glow_size),
+				false,
+				Color(1.0, 1.0, 1.0, wisp_alpha * 0.18)
+			)
+			canvas.draw_texture_rect(
+				wisp,
+				Rect2(wisp_center - wisp_size * 0.5, wisp_size),
+				false,
+				Color(1.0, 1.0, 1.0, wisp_alpha)
+			)
+			wisp_positions.append(wisp_center)
+			wisp_draw_count += 1
+			wisp_light_draw_count += 1
+
+	var flame_draw_count := 0
+	var flame_frame_index := -1
+	if stage in ["bloom", "loop"]:
+		flame_frame_index = clampi(
+			int(presentation.get("flame_frame_index", 0)),
+			0,
+			15
+		)
+		var bloom_progress := clampf(
+			float(presentation.get("ignition_bloom_progress", 1.0)),
+			0.0,
+			1.0
+		)
+		var bloom_ease := float(Tween.interpolate_value(
+			0.0,
+			1.0,
+			bloom_progress,
+			1.0,
+			Tween.TRANS_BACK,
+			Tween.EASE_OUT
+		))
+		var flame_alpha := bloom_progress if stage == "bloom" else 1.0
+		var flame_scale := lerpf(0.72, 1.0, bloom_ease)
+		if bool(presentation.get("rainbow_glow", false)):
+			flame_scale *= 1.08
+		var flame_size := CAMPFIRE_FLAME_DRAW_SIZE * content_scale * flame_scale
+		var flame_center := fire_center - Vector2(0.0, 22.0 * content_scale)
+		var source_position := Vector2(
+			float(flame_frame_index % 4) * 256.0,
+			float(floori(float(flame_frame_index) / 4.0)) * 256.0
+		)
+		canvas.draw_texture_rect_region(
+			flame,
+			Rect2(flame_center - flame_size * 0.5, flame_size),
+			Rect2(source_position, Vector2(256.0, 256.0)),
+			Color(1.0, 1.0, 1.0, flame_alpha)
+		)
+		flame_draw_count = 1
+
+	return {
+		"render_mode": "bitmap",
+		"bundle_ready": true,
+		"ignition_stage": stage,
+		"body_bitmap_draw_count": 1,
+		"wisp_bitmap_draw_count": wisp_draw_count,
+		"wisp_light_draw_count": wisp_light_draw_count,
+		"wisp_positions": wisp_positions,
+		"flame_bitmap_draw_count": flame_draw_count,
+		"procedural_fire_draw_count": 0,
+		"flame_frame_index": flame_frame_index,
+		"flame_grid": Vector2i(4, 4),
+		"flame_frame_count": 16,
+		"flame_cell_size": Vector2i(256, 256),
+	}
+
+
+func _draw_campfire_procedural_art(
+	canvas: CanvasItem,
+	presentation: Dictionary,
+	content_scale: float,
+	fire_rect: Rect2,
+	fire_center: Vector2,
+	intensity: float,
+	elapsed_sec: float
+) -> void:
+	if bool(presentation.get("rainbow_glow", false)):
+		var rainbow_colors := [
+			Color("fa556f"),
+			Color("f4a949"),
+			Color("f7e36c"),
+			Color("65d884"),
+			Color("5ab8ed"),
+			Color("9778e8"),
+		]
+		for rainbow_index in range(rainbow_colors.size()):
+			var ring_color: Color = rainbow_colors[rainbow_index]
+			ring_color.a = 0.34
+			canvas.draw_arc(
+				fire_center,
+				fire_rect.size.x * (0.50 + float(rainbow_index) * 0.07),
+				0.0,
+				TAU,
+				64,
+				ring_color,
+				maxf(2.0, 5.0 * content_scale)
+			)
+	canvas.draw_circle(
+		fire_center,
+		fire_rect.size.x * 0.46,
+		Color(1.0, 0.68, 0.25, 0.08 + 0.05 * intensity)
+	)
+	var log_half := Vector2(39.0, 15.0) * content_scale
+	canvas.draw_line(
+		fire_center - Vector2(log_half.x, -log_half.y),
+		fire_center + Vector2(log_half.x, -log_half.y),
+		Color("6f351e"),
+		maxf(7.0, 12.0 * content_scale)
+	)
+	canvas.draw_line(
+		fire_center - Vector2(log_half.x, log_half.y),
+		fire_center + Vector2(log_half.x, log_half.y),
+		Color("4e2619"),
+		maxf(7.0, 12.0 * content_scale)
+	)
+	for flame_index in range(3):
+		var sway := sin(
+			elapsed_sec * (4.1 + float(flame_index))
+			+ float(flame_index) * 1.7
+		)
+		var flame_x := (
+			fire_center.x + (float(flame_index) - 1.0) * 25.0 * content_scale
+		)
+		var flame_height := (
+			(55.0 + float(flame_index % 2) * 26.0) * content_scale * intensity
+		)
+		var flame_width := (27.0 + float(flame_index % 2) * 7.0) * content_scale
+		var flame_base_y := fire_center.y + 9.0 * content_scale
+		var flame_points := PackedVector2Array([
+			Vector2(flame_x - flame_width, flame_base_y),
+			Vector2(flame_x + flame_width, flame_base_y),
+			Vector2(
+				flame_x + sway * 12.0 * content_scale,
+				flame_base_y - flame_height
+			),
+		])
+		canvas.draw_colored_polygon(
+			flame_points,
+			Color("ff7b36") if flame_index != 1 else Color("ffd35d")
+		)
+	canvas.draw_circle(
+		fire_center - Vector2(0.0, 22.0 * content_scale),
+		maxf(8.0, 16.0 * content_scale),
+		Color("fff1ad")
+	)
+	if str(presentation.get("phase", "")) == "dormant":
+		var interaction_color := (
+			Color("fff3b0")
+			if bool(presentation.get("fire_hovered", false))
+			else Color(0.96, 0.67, 0.28, 0.58)
+		)
+		canvas.draw_arc(
+			fire_center,
+			fire_rect.size.x * 0.49,
+			0.0,
+			TAU,
+			64,
+			interaction_color,
+			maxf(2.0, 4.0 * content_scale)
+		)
 
 
 func _draw_common_node_backdrop(canvas: CanvasItem, rect: Rect2, accent: Color) -> void:

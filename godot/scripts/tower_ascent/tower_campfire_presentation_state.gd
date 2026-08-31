@@ -17,6 +17,16 @@ const CHOICE_RECTS := [
 	Rect2(132.0, 522.0, 496.0, 52.0),
 	Rect2(132.0, 586.0, 496.0, 52.0),
 ]
+const IGNITION_STAGE_DORMANT := "dormant"
+const IGNITION_STAGE_GATHER := "gather"
+const IGNITION_STAGE_BLOOM := "bloom"
+const IGNITION_STAGE_LOOP := "loop"
+const IGNITION_GATHER_SEC := 0.72
+const IGNITION_BLOOM_SEC := 0.36
+const IGNITION_TOTAL_SEC := IGNITION_GATHER_SEC + IGNITION_BLOOM_SEC
+const FLAME_FRAME_INTERVAL_SEC := 0.08
+const FLAME_FRAME_COUNT := 16
+const FLAME_LOOP_DURATION_SEC := FLAME_FRAME_INTERVAL_SEC * float(FLAME_FRAME_COUNT)
 
 var _enabled := false
 var _phase := PHASE_CLOSED
@@ -24,6 +34,7 @@ var _intro_lines: Array[String] = []
 var _result_lines: Array[String] = []
 var _dialogue_index := 0
 var _elapsed_sec := 0.0
+var _ignition_elapsed_sec := 0.0
 var _result_action_id := ""
 var _fire_hovered := false
 var _fire_pressed := false
@@ -51,6 +62,7 @@ func configure(
 		_result_action_id = restored_id
 		_result_lines = restored_lines
 		_phase = PHASE_RESULT
+		_ignition_elapsed_sec = IGNITION_TOTAL_SEC
 		_configure_result_dialogue()
 
 
@@ -61,6 +73,7 @@ func reset() -> void:
 	_result_lines.clear()
 	_dialogue_index = 0
 	_elapsed_sec = 0.0
+	_ignition_elapsed_sec = 0.0
 	_result_action_id = ""
 	_fire_hovered = false
 	_fire_pressed = false
@@ -113,6 +126,7 @@ func ignite() -> bool:
 	_dialogue_pointer_armed = false
 	_dialogue_index = 0
 	_elapsed_sec = 0.0
+	_ignition_elapsed_sec = 0.0
 	_phase = PHASE_INTRO if not _intro_lines.is_empty() else PHASE_MENU
 	if _phase == PHASE_INTRO:
 		_configure_intro_monologue()
@@ -132,6 +146,7 @@ func begin_result(action_id: String, lines: Array) -> bool:
 	_result_lines = normalized_lines
 	_dialogue_index = 0
 	_elapsed_sec = 0.0
+	_ignition_elapsed_sec = maxf(_ignition_elapsed_sec, IGNITION_TOTAL_SEC)
 	_phase = PHASE_RESULT
 	_fire_hovered = false
 	_fire_pressed = false
@@ -198,10 +213,22 @@ func release_dialogue_press(
 
 
 func advance(delta: float) -> bool:
-	if not is_dialogue_phase():
+	if not _enabled:
 		return false
-	_elapsed_sec += minf(0.5, maxf(0.0, delta))
-	return bool(_rpg_dialogue.advance_typing(delta))
+	var safe_delta := minf(0.5, maxf(0.0, delta))
+	var changed := false
+	if _phase not in [PHASE_CLOSED, PHASE_DORMANT] and safe_delta > 0.0:
+		_ignition_elapsed_sec += safe_delta
+		if _ignition_elapsed_sec >= IGNITION_TOTAL_SEC + FLAME_LOOP_DURATION_SEC:
+			_ignition_elapsed_sec = IGNITION_TOTAL_SEC + fposmod(
+				_ignition_elapsed_sec - IGNITION_TOTAL_SEC,
+				FLAME_LOOP_DURATION_SEC
+			)
+		changed = true
+	if is_dialogue_phase():
+		_elapsed_sec += safe_delta
+		changed = bool(_rpg_dialogue.advance_typing(delta)) or changed
+	return changed
 
 
 func take_route_ready() -> bool:
@@ -291,6 +318,19 @@ func build_visual_model(
 		"fire_hovered": _fire_hovered,
 		"fire_pressed": _fire_pressed,
 		"flame_intensity": _flame_intensity(),
+		"ignition_stage": _ignition_stage(),
+		"ignition_elapsed_sec": _ignition_elapsed_sec,
+		"wisp_tween_progress": clampf(
+			_ignition_elapsed_sec / IGNITION_GATHER_SEC,
+			0.0,
+			1.0
+		),
+		"ignition_bloom_progress": clampf(
+			(_ignition_elapsed_sec - IGNITION_GATHER_SEC) / IGNITION_BLOOM_SEC,
+			0.0,
+			1.0
+		),
+		"flame_frame_index": _flame_frame_index(),
 		"rainbow_glow": banana_result and _phase == PHASE_RESULT and _dialogue_index >= 1,
 		"elapsed_sec": _elapsed_sec,
 		"action_rects": get_action_rects(actions, view_size),
@@ -311,6 +351,13 @@ func get_debug_state() -> Dictionary:
 		"intro_dialogue": is_intro_dialogue_phase(),
 		"result_dialogue": is_result_dialogue_phase(),
 		"typing": is_dialogue_phase() and bool(_rpg_dialogue.is_typing()),
+		"ignition_stage": _ignition_stage(),
+		"ignition_elapsed_sec": _ignition_elapsed_sec,
+		"flame_frame_index": _flame_frame_index(),
+		"wisp_active": _ignition_stage() in [
+			IGNITION_STAGE_GATHER,
+			IGNITION_STAGE_BLOOM,
+		],
 		"visible_character_count": (
 			int(_rpg_dialogue.visible_character_count())
 			if is_dialogue_phase()
@@ -326,6 +373,7 @@ func export_state() -> Dictionary:
 		"phase": _phase,
 		"dialogue_index": _dialogue_index,
 		"elapsed_sec": _elapsed_sec,
+		"ignition_elapsed_sec": _ignition_elapsed_sec,
 		"result_action_id": _result_action_id,
 		"route_ready": _route_ready,
 		"rpg_dialogue_state": _rpg_dialogue.export_state(),
@@ -365,6 +413,19 @@ func restore_state(value: Variant) -> bool:
 		maxi(0, line_count - 1)
 	)
 	_elapsed_sec = maxf(0.0, float(state.get("elapsed_sec", 0.0)))
+	_ignition_elapsed_sec = (
+		0.0
+		if _phase == PHASE_DORMANT
+		else maxf(
+			0.0,
+			float(state.get("ignition_elapsed_sec", IGNITION_TOTAL_SEC))
+		)
+	)
+	if _ignition_elapsed_sec >= IGNITION_TOTAL_SEC + FLAME_LOOP_DURATION_SEC:
+		_ignition_elapsed_sec = IGNITION_TOTAL_SEC + fposmod(
+			_ignition_elapsed_sec - IGNITION_TOTAL_SEC,
+			FLAME_LOOP_DURATION_SEC
+		)
 	_route_ready = bool(state.get("route_ready", false)) if _phase == PHASE_RESULT else false
 	_configure_dialogue_for_phase()
 	if is_dialogue_phase():
@@ -391,12 +452,40 @@ func _flame_intensity() -> float:
 		PHASE_DORMANT:
 			return 0.42 + (0.16 if _fire_hovered else 0.0)
 		PHASE_INTRO:
-			return lerpf(0.62, 1.08, clampf(_elapsed_sec / 0.55, 0.0, 1.0))
+			return lerpf(
+				0.62,
+				1.08,
+				clampf(_ignition_elapsed_sec / IGNITION_TOTAL_SEC, 0.0, 1.0)
+			)
 		PHASE_MENU:
 			return 0.92
 		PHASE_RESULT:
 			return 1.26 if _result_action_id == "rest:cook_banana" else 1.02
 	return 0.0
+
+
+func _ignition_stage() -> String:
+	if _phase in [PHASE_CLOSED, PHASE_DORMANT]:
+		return IGNITION_STAGE_DORMANT
+	if _ignition_elapsed_sec < IGNITION_GATHER_SEC:
+		return IGNITION_STAGE_GATHER
+	if _ignition_elapsed_sec < IGNITION_TOTAL_SEC:
+		return IGNITION_STAGE_BLOOM
+	return IGNITION_STAGE_LOOP
+
+
+func _flame_frame_index() -> int:
+	if _ignition_stage() == IGNITION_STAGE_DORMANT:
+		return -1
+	if _ignition_elapsed_sec < IGNITION_TOTAL_SEC:
+		return 0
+	return posmod(
+		int(floor(
+			(_ignition_elapsed_sec - IGNITION_TOTAL_SEC)
+			/ FLAME_FRAME_INTERVAL_SEC
+		)),
+		FLAME_FRAME_COUNT
+	)
 
 
 func _scale_rect(rect: Rect2, view_size: Vector2) -> Rect2:

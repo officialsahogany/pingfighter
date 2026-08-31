@@ -1,11 +1,12 @@
 # Feedback 17 W campfire rework candidate C01
 
-> **NOT PROMOTED — CONTROL-TOWER APPROVAL REQUIRED**
+> **APPROVED AND PROMOTED — CONTROL-TOWER C01 APPROVAL**
 >
-> W1 and W3 are review-only art candidates. No file in this directory is
-> wired to a `res://` production path, catalog, renderer, import sidecar, or
-> prewarm owner. W2 is a separate code change that reuses the already approved
-> UI-007 unified-button set and does not approve this art.
+> The complete C01 bundle is promoted under
+> `res://assets/sprites/tower/noncombat/campfire_presentation/`. W1 and W3 now
+> use an atomic catalog prewarm, fixed-grid flame playback, and the production
+> Tower flow/renderer. The prior procedural scene remains only as the complete
+> missing-bundle fallback. W2 continues to use the approved UI-007 button set.
 
 ## Scope and references
 
@@ -41,7 +42,7 @@ The AutoSprite MP4 is retained byte-for-byte as
 repository ignores `*.mp4`. Its content is still an MP4; rename a review copy
 to `.mp4` if direct playback is needed.
 
-## Intended W1 runtime contract after approval
+## W1 production runtime contract
 
 - Dormant: draw only the static unlit body in the existing `FIRE_RECT`.
 - Click ignition: keep cyan, violet, and jade/gold wisps as three modular
@@ -55,8 +56,8 @@ to `.mp4` if direct playback is needed.
 - Lifecycle: phase reset, node close, route cancel, scoreboard transition, and
   run reset must stop the loop and clear all three wisps. Re-entry starts from
   dormant frame/state with no detached FX retained.
-- Prewarm/import: after approval, use a small campfire asset catalog owned by
-  the Tower flow state, resolve it before the first visible campfire frame,
+- Prewarm/import: a small campfire asset catalog owned by the Tower flow state
+  resolves the bundle before the first visible campfire frame,
   and pass cached textures to the renderer. The large flame atlas and painted
   background are proposed as VRAM-compressed, high-quality BPTC/ASTC imports;
   no decoding, atlas slicing, or resource lookup belongs in `_draw()`.
@@ -64,7 +65,7 @@ to `.mp4` if direct playback is needed.
   bundle is ready. Do not construct a heavy overlay owner merely to prewarm
   these textures (GRT-042).
 
-## Intended W3 runtime contract after approval
+## W3 production runtime contract
 
 - The approved source must be authored/imported at the exact 760 x 750
   gameplay canvas and drawn once as the campfire scene background.
@@ -167,10 +168,18 @@ Machine-readable detail is in `qa/qa_report.json` and is reproducible with
   This is acceptable for review, but human GIF and eventual Vulkan playback
   remain the approval authority.
 
-## Approval gate
+## Promotion and acceptance
 
-Approval must explicitly name this C01 candidate or a replacement. Only then
-may a later implementation move selected assets into `godot/assets/...`, add
-`.import` sidecars, wire the catalog/renderer/tweens, or claim W1/W3 production
-Vulkan acceptance. Until then, the current procedural production fallback is
-deliberately retained.
+- Control-tower approval covers the complete C01 bundle: dormant body, three
+  wisps, 4x4/16-frame five-color flame, and 760x750 background.
+- All six production textures have VRAM-compressed high-quality BPTC/ASTC
+  `.import` declarations and load as `CompressedTexture2D` in the focused
+  production smoke.
+- Stage entry atomically prewarms the bundle through
+  `tower_campfire_presentation_asset_catalog.gd`; the renderer performs no
+  resource lookup or atlas slicing in its draw path (GRT-042).
+- The painted 760x750 texture owns the production background; no flat fill is
+  retained behind its margins in bitmap mode (GRT-057).
+- Actual production-path Vulkan captures are retained under
+  `docs/qa_evidence/feedback17_campfire_rework/vulkan_760x750/` for dormant,
+  wisp-gather, and five-color loop states.

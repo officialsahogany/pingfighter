@@ -47,13 +47,17 @@ try {
         $exitCode -ne 0 `
         -or $seriousErrors.Count -gt 0 `
         -or -not $outputText.Contains("feedback15_l_campfire_npc_visual_qa: production_flow=1 production_renderer=1") `
-        -or -not $outputText.Contains("feedback15_l_campfire_npc_visual_qa: frames=5 size=760x750") `
+        -or -not $outputText.Contains("feedback15_l_campfire_npc_visual_qa: frames=8 size=760x750") `
+        -or -not $outputText.Contains("campfire_art=bitmap background=bitmap stages=dormant_gather_loop") `
+        -or -not $outputText.Contains("dormant_gather_changed_pixels=") `
+        -or -not $outputText.Contains("gather_loop_changed_pixels=") `
+        -or -not $outputText.Contains("background_anchor_max_delta=") `
         -or -not $outputText.Contains("monologue_roi_changed_pixels=") `
         -or -not $outputText.Contains("monologue_outside_changed_pixels=") `
         -or -not $outputText.Contains("menu_target_changed_pixels=") `
         -or -not $outputText.Contains("menu_outside_changed_pixels=") `
         -or -not $outputText.Contains("menu_press_changed_pixels=") `
-        -or -not $outputText.Contains("feedback15_l_campfire_npc_visual_qa: captures=monologue_partial.png,monologue_revealed.png,menu_idle.png,menu_hover.png,menu_pressed.png") `
+        -or -not $outputText.Contains("feedback15_l_campfire_npc_visual_qa: captures=campfire_dormant.png,campfire_ignition_gather.png,campfire_loop.png,monologue_partial.png,monologue_revealed.png,menu_idle.png,menu_hover.png,menu_pressed.png") `
         -or -not $outputText.Contains("feedback15_l_campfire_npc_visual_qa: ok")
     ) {
         Write-Host "Feedback15 L campfire NPC visual QA log preserved for triage: $logPath"

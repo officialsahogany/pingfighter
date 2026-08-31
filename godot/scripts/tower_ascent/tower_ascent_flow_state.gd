@@ -99,6 +99,9 @@ const TowerMapScrollAssetCatalog := preload(
 const TowerGuardianSpringPresentationAssetCatalog := preload(
 	"res://scripts/tower_ascent/tower_guardian_spring_presentation_asset_catalog.gd"
 )
+const TowerCampfirePresentationAssetCatalog := preload(
+	"res://scripts/tower_ascent/tower_campfire_presentation_asset_catalog.gd"
+)
 const TowerRpgDialogueChromeAssetCatalog := preload(
 	"res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd"
 )
@@ -239,6 +242,10 @@ var _map_scroll_asset_catalog: Object = TowerMapScrollAssetCatalog.new()
 var _guardian_spring_presentation_asset_catalog: Object = (
 	TowerGuardianSpringPresentationAssetCatalog.new()
 )
+var _campfire_presentation_asset_catalog: Object = (
+	TowerCampfirePresentationAssetCatalog.new()
+)
+var _campfire_presentation_asset_bundle: Dictionary = {}
 var _rpg_dialogue_chrome_asset_catalog: Object = (
 	TowerRpgDialogueChromeAssetCatalog.new()
 )
@@ -406,6 +413,8 @@ func _reset_runtime_state() -> void:
 	_noncombat_node_background_catalog.clear_cache()
 	_map_scroll_asset_catalog.clear_cache()
 	_guardian_spring_presentation_asset_catalog.clear_cache()
+	_campfire_presentation_asset_catalog.clear_cache()
+	_campfire_presentation_asset_bundle = {}
 	_rpg_dialogue_chrome_asset_catalog.clear_cache()
 	_rpg_dialogue_chrome_asset_bundle = {}
 	if _renderer != null and _renderer.has_method("invalidate_map_icon_node_cache"):
@@ -415,10 +424,18 @@ func _reset_runtime_state() -> void:
 
 
 func _prewarm_noncombat_node_background(node_kind: String) -> Dictionary:
+	if node_kind.strip_edges().to_lower() == "rest":
+		var campfire_resolution := _get_campfire_background_resolution()
+		if not campfire_resolution.is_empty():
+			return campfire_resolution
 	return _noncombat_node_background_catalog.prewarm_node_kind(node_kind)
 
 
 func get_noncombat_node_background_resolution(node_kind: String) -> Dictionary:
+	if node_kind.strip_edges().to_lower() == "rest":
+		var campfire_resolution := _get_campfire_background_resolution()
+		if not campfire_resolution.is_empty():
+			return campfire_resolution
 	return _noncombat_node_background_catalog.get_cached_resolution(node_kind)
 
 
@@ -440,6 +457,64 @@ func get_guardian_spring_presentation_asset_bundle() -> Dictionary:
 
 func get_guardian_spring_presentation_asset_debug_state() -> Dictionary:
 	return _guardian_spring_presentation_asset_catalog.get_debug_state()
+
+
+func prewarm_campfire_presentation_assets() -> Dictionary:
+	_campfire_presentation_asset_bundle = (
+		_campfire_presentation_asset_catalog.prewarm_all()
+	)
+	return _campfire_presentation_asset_bundle
+
+
+func get_campfire_presentation_asset_bundle() -> Dictionary:
+	return _campfire_presentation_asset_bundle
+
+
+func get_campfire_presentation_asset_debug_state() -> Dictionary:
+	return _campfire_presentation_asset_catalog.get_debug_state()
+
+
+func _get_campfire_background_resolution() -> Dictionary:
+	if not bool(_campfire_presentation_asset_bundle.get("ready", false)):
+		return {}
+	var textures_value: Variant = _campfire_presentation_asset_bundle.get(
+		"textures",
+		{}
+	)
+	if not (textures_value is Dictionary):
+		return {}
+	var background: Texture2D = (textures_value as Dictionary).get(
+		"background",
+		null
+	) as Texture2D
+	if background == null:
+		return {}
+	var resolutions_value: Variant = _campfire_presentation_asset_bundle.get(
+		"resolutions",
+		{}
+	)
+	var background_path := ""
+	if resolutions_value is Dictionary:
+		var background_resolution_value: Variant = (
+			resolutions_value as Dictionary
+		).get("background", {})
+		if background_resolution_value is Dictionary:
+			background_path = str(
+				(background_resolution_value as Dictionary).get("path", "")
+			)
+	return {
+		"kind": "rest",
+		"source": "bitmap",
+		"background_path": background_path,
+		"texture": background,
+		"cached": true,
+		"cache_hit": true,
+		"ready": true,
+		"fallback_to_stage_background": false,
+		"fallback_kind": "",
+		"reason": "campfire_bundle_ready",
+		"cold_prewarm_usec": 0,
+	}
 
 
 func prewarm_rpg_dialogue_chrome_assets() -> Dictionary:
@@ -497,6 +572,22 @@ func get_last_campfire_button_draw_receipts() -> Array[Dictionary]:
 	return receipts
 
 
+func get_last_campfire_art_draw_receipt() -> Dictionary:
+	if (
+		_renderer == null
+		or not _renderer.has_method("get_last_campfire_art_draw_receipt")
+	):
+		return {}
+	var receipt_value: Variant = _renderer.call(
+		"get_last_campfire_art_draw_receipt"
+	)
+	return (
+		(receipt_value as Dictionary).duplicate(true)
+		if receipt_value is Dictionary
+		else {}
+	)
+
+
 func get_map_scroll_asset_resolution(asset_key: String) -> Dictionary:
 	return _map_scroll_asset_catalog.get_cached_resolution(asset_key)
 
@@ -523,6 +614,10 @@ func get_retained_noncombat_node_background_resolution() -> Dictionary:
 	var kind := get_retained_noncombat_node_background_kind()
 	if kind.is_empty():
 		return {}
+	if kind == "rest":
+		var campfire_resolution := _get_campfire_background_resolution()
+		if not campfire_resolution.is_empty():
+			return campfire_resolution
 	return _noncombat_node_background_catalog.get_cached_resolution(kind)
 
 

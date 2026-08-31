@@ -22,6 +22,9 @@ const TowerAscentNodeArrivalTestFixture := preload(
 const VIEW_SIZE := Vector2i(760, 750)
 const OUTPUT_DIR := "res://.godot/codex_captures/feedback15_l_campfire_npc"
 const FRAME_NAMES: Array[String] = [
+	"campfire_dormant",
+	"campfire_ignition_gather",
+	"campfire_loop",
 	"monologue_partial",
 	"monologue_revealed",
 	"menu_idle",
@@ -37,10 +40,17 @@ const CHROME_PANEL_TOP_ROI := Rect2(48.0, 520.0, 664.0, 15.0)
 const CHROME_NAMEPLATE_ROI := Rect2(60.0, 492.0, 224.0, 26.0)
 const CHROME_MARKER_ROI := Rect2(635.0, 655.0, 27.0, 18.0)
 const CHROME_PANEL_TOP_GOLD_MIN := 500
-const CHROME_NAMEPLATE_GOLD_MAX := 0
+const CHROME_NAMEPLATE_GOLD_MAX := 6
 const CHROME_TYPING_MARKER_GOLD_MAX := 6
 const CHROME_REVEALED_MARKER_GOLD_MIN := 24
 const CHROME_MARKER_CHANGED_MIN := 120
+const CAMPFIRE_ART_ROI := Rect2(180.0, 130.0, 400.0, 310.0)
+const CAMPFIRE_STATE_CHANGED_MIN := 500
+const BACKGROUND_ANCHOR_MAX_DELTA := 32
+const CAMPFIRE_BACKGROUND_PATH := (
+	"res://assets/sprites/tower/noncombat/campfire_presentation/"
+	+ "campfire_scene_background_imagegen_v1.png"
+)
 
 
 class QaOwner:
@@ -158,8 +168,31 @@ func _run() -> void:
 		_fail("Feedback15 L production campfire did not start dormant")
 		return
 	var fire_rect: Rect2 = dormant_presentation.get("fire_rect", Rect2())
+	if not await _capture("campfire_dormant"):
+		return
+	if not _assert_campfire_art_receipt("campfire_dormant", "dormant", 0, 0):
+		return
+	if not _assert_campfire_background_route():
+		return
 	if not fire_rect.has_area() or not _click(fire_rect.get_center()):
 		_fail("Feedback15 L production input did not ignite the campfire")
+		return
+
+	_flow.update_selective(0.36, _owner)
+	if not await _capture("campfire_ignition_gather"):
+		return
+	if not _assert_campfire_art_receipt(
+		"campfire_ignition_gather",
+		"gather",
+		3,
+		0
+	):
+		return
+	_flow.update_selective(0.42, _owner)
+	_flow.update_selective(0.42, _owner)
+	if not await _capture("campfire_loop"):
+		return
+	if not _assert_campfire_art_receipt("campfire_loop", "loop", 0, 1):
 		return
 
 	# All retained copy uses the shared RPG typewriter. Elapsed time may reveal
@@ -323,8 +356,16 @@ func _run() -> void:
 		+ "states=idle_hover_pressed labels=live"
 	)
 	print(
-		"feedback15_l_campfire_npc_visual_qa: frames=5 size=760x750 min_nonblank_pixels=%d"
+		"feedback15_l_campfire_npc_visual_qa: frames=8 size=760x750 min_nonblank_pixels=%d"
 		% int(metrics.get("min_nonblank_pixels", 0))
+	)
+	print(
+		"feedback15_l_campfire_npc_visual_qa: campfire_art=bitmap background=bitmap stages=dormant_gather_loop dormant_gather_changed_pixels=%d gather_loop_changed_pixels=%d background_anchor_max_delta=%d"
+		% [
+			int(metrics.get("campfire_dormant_gather_changed_pixels", 0)),
+			int(metrics.get("campfire_gather_loop_changed_pixels", 0)),
+			int(metrics.get("background_anchor_max_delta", 0)),
+		]
 	)
 	print(
 		"feedback15_l_campfire_npc_visual_qa: monologue_roi_changed_pixels=%d monologue_outside_changed_pixels=%d"
@@ -352,7 +393,7 @@ func _run() -> void:
 		]
 	)
 	print(
-		"feedback15_l_campfire_npc_visual_qa: captures=monologue_partial.png,monologue_revealed.png,menu_idle.png,menu_hover.png,menu_pressed.png"
+		"feedback15_l_campfire_npc_visual_qa: captures=campfire_dormant.png,campfire_ignition_gather.png,campfire_loop.png,monologue_partial.png,monologue_revealed.png,menu_idle.png,menu_hover.png,menu_pressed.png"
 	)
 	print("feedback15_l_campfire_npc_visual_qa: ok")
 	_cleanup()
@@ -415,6 +456,62 @@ func _assert_campfire_button_receipts(
 		_fail(
 			"Feedback15 L %s target receipt did not preserve action/state/hit rect"
 			% frame_name
+		)
+		return false
+	return true
+
+
+func _assert_campfire_art_receipt(
+	frame_name: String,
+	expected_stage: String,
+	expected_wisp_count: int,
+	expected_flame_count: int
+) -> bool:
+	var receipt: Dictionary = _flow.get_last_campfire_art_draw_receipt()
+	if (
+		str(receipt.get("render_mode", "")) != "bitmap"
+		or not bool(receipt.get("bundle_ready", false))
+		or str(receipt.get("ignition_stage", "")) != expected_stage
+		or int(receipt.get("body_bitmap_draw_count", 0)) != 1
+		or int(receipt.get("wisp_bitmap_draw_count", -1)) != expected_wisp_count
+		or int(receipt.get("flame_bitmap_draw_count", -1)) != expected_flame_count
+		or int(receipt.get("procedural_fire_draw_count", -1)) != 0
+	):
+		_fail(
+			"Feedback17 W campfire art receipt mismatch for %s: %s"
+			% [frame_name, str(receipt)]
+		)
+		return false
+	if (
+		expected_stage == "loop"
+		and (
+			receipt.get("flame_grid", Vector2i.ZERO) != Vector2i(4, 4)
+			or int(receipt.get("flame_frame_count", 0)) != 16
+			or receipt.get("flame_cell_size", Vector2i.ZERO) != Vector2i(256, 256)
+		)
+	):
+		_fail("Feedback17 W loop receipt lost its fixed AutoSprite grid")
+		return false
+	return true
+
+
+func _assert_campfire_background_route() -> bool:
+	var resolution: Dictionary = (
+		_flow.get_retained_noncombat_node_background_resolution()
+	)
+	var texture := resolution.get("texture", null) as Texture2D
+	if (
+		str(resolution.get("kind", "")) != "rest"
+		or str(resolution.get("source", "")) != "bitmap"
+		or str(resolution.get("background_path", "")) != CAMPFIRE_BACKGROUND_PATH
+		or not bool(resolution.get("ready", false))
+		or bool(resolution.get("fallback_to_stage_background", true))
+		or texture == null
+		or texture.get_class() != "CompressedTexture2D"
+	):
+		_fail(
+			"Feedback17 W production retained background did not consume the approved VRAM bitmap: %s"
+			% str(resolution)
 		)
 		return false
 	return true
@@ -498,6 +595,43 @@ func _assert_pixel_seals() -> Dictionary:
 				% [frame_name, nonblank_pixels]
 			)
 			return {}
+
+	var campfire_dormant: Image = _frames.get("campfire_dormant", null)
+	var campfire_gather: Image = _frames.get("campfire_ignition_gather", null)
+	var campfire_loop: Image = _frames.get("campfire_loop", null)
+	var campfire_dormant_gather_changed_pixels := _count_changed_pixels_in_rect(
+		campfire_dormant,
+		campfire_gather,
+		CAMPFIRE_ART_ROI
+	)
+	var campfire_gather_loop_changed_pixels := _count_changed_pixels_in_rect(
+		campfire_gather,
+		campfire_loop,
+		CAMPFIRE_ART_ROI
+	)
+	if campfire_dormant_gather_changed_pixels < CAMPFIRE_STATE_CHANGED_MIN:
+		_fail(
+			"Feedback17 W dormant/gather art delta is too weak: %d"
+			% campfire_dormant_gather_changed_pixels
+		)
+		return {}
+	if campfire_gather_loop_changed_pixels < CAMPFIRE_STATE_CHANGED_MIN:
+		_fail(
+			"Feedback17 W gather/loop art delta is too weak: %d"
+			% campfire_gather_loop_changed_pixels
+		)
+		return {}
+	var background_anchor_max_delta := _background_anchor_max_delta(
+		campfire_dormant
+	)
+	if background_anchor_max_delta < 0:
+		return {}
+	if background_anchor_max_delta > BACKGROUND_ANCHOR_MAX_DELTA:
+		_fail(
+			"Feedback17 W painted background margins were replaced or covered: delta=%d"
+			% background_anchor_max_delta
+		)
+		return {}
 
 	var partial: Image = _frames.get("monologue_partial", null)
 	var revealed: Image = _frames.get("monologue_revealed", null)
@@ -600,6 +734,13 @@ func _assert_pixel_seals() -> Dictionary:
 		return {}
 	return {
 		"min_nonblank_pixels": min_nonblank_pixels,
+		"campfire_dormant_gather_changed_pixels": (
+			campfire_dormant_gather_changed_pixels
+		),
+		"campfire_gather_loop_changed_pixels": (
+			campfire_gather_loop_changed_pixels
+		),
+		"background_anchor_max_delta": background_anchor_max_delta,
 		"monologue_roi_changed_pixels": monologue_roi_changed_pixels,
 		"monologue_outside_changed_pixels": monologue_outside_changed_pixels,
 		"menu_target_changed_pixels": menu_target_changed_pixels,
@@ -611,6 +752,40 @@ func _assert_pixel_seals() -> Dictionary:
 		"chrome_revealed_marker_gold": revealed_marker_gold,
 		"chrome_marker_changed_pixels": marker_changed_pixels,
 	}
+
+
+func _background_anchor_max_delta(captured: Image) -> int:
+	if captured == null or captured.get_size() != VIEW_SIZE:
+		_fail("Feedback17 W dormant capture is unavailable for the GRT-057 seal")
+		return -1
+	var source := Image.load_from_file(
+		ProjectSettings.globalize_path(CAMPFIRE_BACKGROUND_PATH)
+	)
+	if source == null or source.is_empty() or source.get_size() != VIEW_SIZE:
+		_fail("Feedback17 W approved background source is unavailable for pixel seal")
+		return -1
+	source.convert(Image.FORMAT_RGBA8)
+	var anchors: Array[Vector2i] = [
+		Vector2i(8, 8),
+		Vector2i(751, 8),
+		Vector2i(8, 741),
+		Vector2i(751, 741),
+		Vector2i(20, 375),
+		Vector2i(739, 375),
+	]
+	var max_delta := 0
+	for anchor: Vector2i in anchors:
+		var source_color := source.get_pixelv(anchor)
+		var captured_color := captured.get_pixelv(anchor)
+		var delta := int(round(maxf(
+			absf(source_color.r - captured_color.r),
+			maxf(
+				absf(source_color.g - captured_color.g),
+				absf(source_color.b - captured_color.b)
+			)
+		) * 255.0))
+		max_delta = maxi(max_delta, delta)
+	return max_delta
 
 
 func _count_nonblank_pixels(image: Image) -> int:

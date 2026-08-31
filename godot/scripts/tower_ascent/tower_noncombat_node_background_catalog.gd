@@ -29,8 +29,9 @@ const NODE_BACKGROUND_SPECS := {
 		"source": SOURCE_BITMAP,
 		"path": "res://assets/sprites/tower/noncombat/guardian_spring_arena_background_imagegen_v1.png",
 	},
-	# The approved S3 budget is exactly four bitmaps. Rest keeps R4's existing
-	# campfire procedure instead of inventing a fifth candidate asset.
+	# Feedback 17 W's atomic campfire bundle supersedes this entry when all six
+	# approved textures are warm. This retained procedural spec is the complete
+	# missing-member fallback; it must never sit behind the painted bitmap.
 	"rest": {
 		"source": SOURCE_PROCEDURAL,
 		"path": REST_CAMP_PROCEDURAL_PATH,

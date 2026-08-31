@@ -1,14 +1,25 @@
 {
   "schema_version": 1,
   "candidate_id": "feedback17_w_campfire_rework_c01",
-  "status": "NOT_PROMOTED_APPROVAL_REQUIRED",
+  "status": "APPROVED_PROMOTED",
   "approval": {
-    "approved": false,
+    "approved": true,
     "required_authority": "control_tower",
-    "production_art_paths_modified": false,
-    "w1_runtime_wiring_modified": false,
-    "w3_runtime_wiring_modified": false,
+    "production_art_paths_modified": true,
+    "w1_runtime_wiring_modified": true,
+    "w3_runtime_wiring_modified": true,
     "w2_uses_preapproved_ui007_art": true
+  },
+  "production": {
+    "asset_root": "res://assets/sprites/tower/noncombat/campfire_presentation/",
+    "catalog": "res://scripts/tower_ascent/tower_campfire_presentation_asset_catalog.gd",
+    "prewarm_owner": "res://scripts/tower_ascent/tower_ascent_flow_state.gd",
+    "prewarm_orchestrator": "res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd",
+    "renderer": "res://scripts/tower_ascent/tower_ascent_flow_renderer.gd",
+    "timeline_owner": "res://scripts/tower_ascent/tower_campfire_presentation_state.gd",
+    "bundle_policy": "atomic_all_or_procedural_fallback",
+    "imports": "VRAM compressed high quality BPTC and ASTC",
+    "vulkan_evidence": "docs/qa_evidence/feedback17_campfire_rework/vulkan_760x750/"
   },
   "references": {
     "current_menu": {
@@ -109,6 +120,9 @@
     "loop_preview": "qa/five_color_flame_loop_c01.gif",
     "dormant_composite": "qa/state_01_dormant_760x750.png",
     "ignition_composite": "qa/state_02_click_ignition_760x750.png",
-    "loop_composite": "qa/state_03_five_color_loop_760x750.png"
+    "loop_composite": "qa/state_03_five_color_loop_760x750.png",
+    "production_vulkan_dormant": "../../qa_evidence/feedback17_campfire_rework/vulkan_760x750/campfire_dormant.png",
+    "production_vulkan_gather": "../../qa_evidence/feedback17_campfire_rework/vulkan_760x750/campfire_ignition_gather.png",
+    "production_vulkan_loop": "../../qa_evidence/feedback17_campfire_rework/vulkan_760x750/campfire_loop.png"
   }
 }

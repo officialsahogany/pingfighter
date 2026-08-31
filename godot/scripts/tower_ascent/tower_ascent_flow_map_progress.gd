@@ -128,6 +128,11 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 	# guardian-spring node frame. Its catalog is all-or-nothing and the modal keeps
 	# the existing card v1 path when any member is unavailable (GRT-004/GRT-042).
 	prewarm_guardian_spring_presentation_assets()
+	# W1/W3: the approved campfire background, dormant hearth, three wisps, and
+	# fixed-grid flame atlas are one atomic bundle. Warm the six imported
+	# textures at Tower entry so arrival, click ignition, and the first loop frame
+	# perform no lookup, decode, or atlas work (GRT-042).
+	prewarm_campfire_presentation_assets()
 	# U1: the shared Taiji/campfire dialogue chrome is a complete three-texture
 	# bundle. Resolve it at Tower entry so neither consumer performs file or
 	# resource work on its first visible line (GRT-028/GRT-057).

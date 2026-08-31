@@ -11477,13 +11477,24 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   click-advance ownership.
 - Campfire action geometry, selected index, hover/press state, and dispatch
   remain owned by `tower_campfire_presentation_state.gd` and the Tower flow.
+  The same state owns the presentation-only dormant / three-wisp gather /
+  five-color bloom / fixed-grid loop timeline and resets it on close, cancel,
+  restore, and run reset without advancing gameplay RNG.
+  `tower_campfire_presentation_asset_catalog.gd` owns the approved Feedback 17
+  C01 six-texture manifest, exact dimensions and 4x4/16-frame grid, imported
+  texture cache, and atomic all-or-nothing readiness. Stage-entry prewarm is
+  orchestrated by `tower_ascent_flow_map_progress.gd` through the flow-state
+  owner; the renderer may consume only the cached bundle and retains the prior
+  procedural presentation as the complete missing-member fallback (GRT-042).
+  `tower_ascent_flow_renderer.gd` owns the three modular wisp tweens and the
+  flame atlas draw. `tower_noncombat_node_background_catalog.gd` remains the
+  procedural fallback owner, while bitmap mode draws the approved 760x750
+  background directly with no flat fill behind it (GRT-057).
   `tower_ascent_flow_renderer.gd` maps only the selected enabled row to the
   primary UI-007 role and peer/disabled rows to the secondary role, then draws
   the approved six-state chrome through
   `scripts/ui/hwangyeok_unified_button_drawer.gd`; hit rectangles and live
-  localized labels are not transferred to the drawer. Feedback 17 W1/W3 art
-  remains approval-pending under `docs/art_candidates/` and therefore creates
-  no production asset/prewarm ownership yet.
+  localized labels are not transferred to the drawer.
 - `scripts/tower_ascent/tower_reward_card_spec.gd` owns the shared canonical
   Mugong / Chosik reward-card aspect, the at-most-three-column fitted grid, the
   centered single-card geometry, and the Taiji Elder / Fallen Monk two-card row
