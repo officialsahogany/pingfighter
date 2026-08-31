@@ -178,7 +178,7 @@ func _init() -> void:
 	_verify_currency_collection_and_double_consume_guard()
 	_verify_currency_feedback_budget_lifetime_and_rng_isolation()
 	_verify_active_item_bag_open_and_full_boundaries()
-	_verify_retry_preserves_layout_and_cleanup_owns_clear()
+	_verify_back_exit_preserves_contacts_until_flow_cleanup()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	_expect(
 		_leg_count == EXPECTED_LEG_COUNT,
@@ -823,7 +823,7 @@ func _verify_active_item_bag_open_and_full_boundaries() -> void:
 	)
 
 
-func _verify_retry_preserves_layout_and_cleanup_owns_clear() -> void:
+func _verify_back_exit_preserves_contacts_until_flow_cleanup() -> void:
 	_leg_count += 1
 	var state := TowerAscentRoutePickupState.new()
 	_begin_pickup_state(state, 81031)
@@ -842,11 +842,11 @@ func _verify_retry_preserves_layout_and_cleanup_owns_clear() -> void:
 	for _frame in range(miss_frame_budget):
 		var result: Dictionary = runtime.update(1.0 / 60.0, no_targets, state.get_pickups())
 		status = str(result.get("status", ""))
-		if status == TowerAscentRouteServeRuntime.STATUS_MISS:
+		if status == TowerAscentRouteServeRuntime.STATUS_BACK_EXIT:
 			break
-	_expect(status == TowerAscentRouteServeRuntime.STATUS_MISS, "fixture miss must reach the retry boundary")
-	_expect(state.get_pickups() == original_pickups, "a missed serve must preserve pickup layout")
-	_expect(state.get_roll_count() == 1, "a missed serve must not reroll route pickups")
+	_expect(status == TowerAscentRouteServeRuntime.STATUS_BACK_EXIT, "fixture miss must reach the rear-exit boundary")
+	_expect(state.get_pickups() == original_pickups, "the serve runtime must preserve contacts until the flow owner processes rear exit")
+	_expect(state.get_roll_count() == 1, "rear exit must not reroll route pickups")
 	var map_source := FileAccess.get_file_as_string(
 		"res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd"
 	).replace("\r\n", "\n")

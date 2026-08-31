@@ -1,5 +1,9 @@
 extends "res://scripts/tower_ascent/tower_ascent_flow_state.gd"
 
+const TowerAscentRouteBackExitPolicy := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_back_exit_policy.gd"
+)
+
 const REENTRY_PROGRESS_FIELDS: Array[String] = [
 	"active_phase_index",
 	"current_node_id",
@@ -623,8 +627,30 @@ func _update_route_serve(delta: float) -> void:
 		_route_pickup_state.get_pickups()
 	)
 	_collect_route_pickup_contacts(result.get("pickup_ids", []))
-	if str(result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_HIT:
+	var status := str(result.get("status", ""))
+	if status == TowerAscentRouteServeRuntime.STATUS_HIT:
 		_begin_route_target_arrival_flash(str(result.get("target_id", "")))
+	elif status == TowerAscentRouteServeRuntime.STATUS_BACK_EXIT:
+		_select_route_target_after_back_exit()
+
+
+func _select_route_target_after_back_exit() -> bool:
+	var selection := TowerAscentRouteBackExitPolicy.select_from_gameplay_state(
+		_gameplay_rng_state,
+		get_route_target_ids()
+	)
+	if not bool(selection.get("accepted", false)):
+		push_warning(
+			"[TowerAscent] route back exit rejected: %s"
+			% str(selection.get("reason", "unknown"))
+		)
+		return false
+	# The selected node is gameplay-authoritative. Commit its RNG state before
+	# starting the existing arrival presentation; presentation RNG is read-only.
+	_gameplay_rng_state = _dictionary_copy(
+		selection.get("gameplay_rng_state", {})
+	)
+	return _begin_route_target_arrival_flash(str(selection.get("target_id", "")))
 
 
 func get_route_wind_model() -> Dictionary:

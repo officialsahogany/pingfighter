@@ -604,19 +604,21 @@ func _verify_match_flow_runs_one_fixed_cycle() -> void:
 	_expect(flow.is_selector_launched(), "a missed target must bounce from the top instead of resetting")
 	_expect(flow.get_selector_position().y < 40.0, "the top-wall bounce must clamp the route ball inside the field")
 	flow.update_selective(_flight_budget_seconds, owner)
-	_expect(not flow.is_selector_launched(), "only the later bottom-out may reset for unlimited retries")
-	_expect(flow.get_selector_position().is_equal_approx(flow.get_selector_origin()), "bottom miss reset must restore the selector origin")
-
-	var selected_kind := str(flow.get_route_aim_targets()[0].get("kind", ""))
-	flow.debug_launch_at_target(0)
-	flow.update_selective(_flight_budget_seconds, owner)
 	_expect(
 		flow.get_phase_name() == "ROUTE_AIM"
 		and flow.is_route_arrival_flash_active(),
-		"target hit must hold route commitment through the arrival flash"
+		"rear exit must choose a current node and reuse the arrival flash"
 	)
+	_expect(not flow.is_selector_launched(), "rear exit must finish the selector launch")
+	var selected_target_id := flow.get_selected_target_id()
+	_expect(not selected_target_id.is_empty(), "rear exit must select exactly one current route target")
+	var selected_kind := ""
+	for target in flow.get_route_aim_targets():
+		if str(target.get("id", "")) == selected_target_id:
+			selected_kind = str(target.get("kind", ""))
+			break
 	flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC, owner)
-	_expect(flow.get_phase_name() == "MAP_TRANSITION", "target hit must commit the route and enter MAP_TRANSITION")
+	_expect(flow.get_phase_name() == "MAP_TRANSITION", "rear-exit selection must commit the route and enter MAP_TRANSITION")
 	var committed_snapshot: Dictionary = flow.export_snapshot()
 	_expect(committed_snapshot.completed_nodes.size() == 2, "route selection must add one idempotent node resolution")
 	_expect(committed_snapshot.run_progress.skipped_boss_ids.size() <= 1, "only an unchosen generated boss slot may be recorded as skipped")

@@ -713,7 +713,7 @@ func _init() -> void:
 	_verify_route_wall_audio_and_bounce_normalization()
 	_verify_route_paddle_bounce_excludes_combat_speed_policies()
 	_verify_top_wall_and_player_paddle_round_trip()
-	_verify_real_serve_owner_and_unlimited_retry()
+	_verify_real_serve_owner_and_back_exit_lock()
 	_verify_route_wait_never_auto_serves_and_legacy_still_does()
 	_verify_entry_arm_discards_held_click_and_preserves_phase()
 	_verify_oscillating_gauge_and_mouse_timed_serve()
@@ -1057,7 +1057,11 @@ func _fly_production_angle(
 		var segment_start := runtime.get_ball_position()
 		outcome = runtime.update(1.0 / 60.0, flight_targets)
 		var status := str(outcome.get("status", ""))
-		if not measured_target.is_empty() and status != TowerAscentRouteServeRuntime.STATUS_MISS:
+		if (
+			not measured_target.is_empty()
+			and status != TowerAscentRouteServeRuntime.STATUS_MISS
+			and status != TowerAscentRouteServeRuntime.STATUS_BACK_EXIT
+		):
 			var segment_end := runtime.get_ball_position()
 			var target_position: Vector2 = measured_target.get("position", Vector2.ZERO)
 			var contact_radius := (
@@ -1072,6 +1076,7 @@ func _fly_production_angle(
 		if (
 			status == TowerAscentRouteServeRuntime.STATUS_HIT
 			or status == TowerAscentRouteServeRuntime.STATUS_MISS
+			or status == TowerAscentRouteServeRuntime.STATUS_BACK_EXIT
 		):
 			break
 	if minimum_target_edge_margin < INF:
@@ -1869,10 +1874,15 @@ func _verify_top_wall_and_player_paddle_round_trip() -> void:
 	var miss_result: Dictionary = {}
 	for _frame in range(120):
 		miss_result = runtime.update(1.0 / 60.0, empty_targets)
-		if str(miss_result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_MISS:
+		if str(miss_result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_BACK_EXIT:
 			break
-	_expect(str(miss_result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_MISS, "only a bottom-out after missing the player paddle may rearm the route serve")
-	_expect(round_state.waiting and ball_driver.reset_calls == reset_count_after_serve + 1, "bottom-out must return to manual re-serve exactly once")
+	_expect(str(miss_result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_BACK_EXIT, "a bottom-out behind the player must emit the rear-exit boundary")
+	_expect(not owner.ball_active and ball_driver.reset_calls == reset_count_after_serve, "rear exit must finish the launch without rearming another serve")
+	_expect(
+		str(runtime.update(0.0, empty_targets).get("status", ""))
+		== TowerAscentRouteServeRuntime.STATUS_WAITING,
+		"the finished rear exit must not retrigger on a later frame"
+	)
 	runtime.cancel()
 	print(
 		"tower_ascent_route_serve_smoke: M2_PADDLE_AUDIO_PROFILE_FALLBACK_OK profile=%d fallback=%d"
@@ -1881,7 +1891,7 @@ func _verify_top_wall_and_player_paddle_round_trip() -> void:
 	owner.free()
 
 
-func _verify_real_serve_owner_and_unlimited_retry() -> void:
+func _verify_real_serve_owner_and_back_exit_lock() -> void:
 	var owner := FakeOwner.new()
 	var round_state := FakeRoundState.new()
 	var ball_driver := FakeBallDriver.new(round_state)
@@ -1930,8 +1940,15 @@ func _verify_real_serve_owner_and_unlimited_retry() -> void:
 	input_reader.snapshot["action_just_pressed"] = false
 	input_reader.snapshot["mouse_left_just_pressed"] = false
 	var miss_result: Dictionary = runtime.update(0.1, targets)
-	_expect(str(miss_result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_MISS, "a serve that misses both targets must rearm instead of selecting")
-	_expect(round_state.waiting and ball_driver.reset_calls == 2, "a miss must return to unlimited player re-serve")
+	_expect(str(miss_result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_BACK_EXIT, "a serve that exits behind the player must publish the rear-exit result")
+	_expect(not owner.ball_active and ball_driver.reset_calls == 1, "rear exit must not rearm the shared serve owner")
+	_expect(
+		str(runtime.update(0.0, targets).get("status", ""))
+		== TowerAscentRouteServeRuntime.STATUS_WAITING,
+		"rear-exit publication must be one-shot"
+	)
+	runtime.cancel()
+	_expect(bool(runtime.begin(owner, registry).get("accepted", false)), "a new route phase must reacquire the serve owner after rear exit")
 	input_reader.snapshot["action_pressed"] = false
 	input_reader.snapshot["action_just_pressed"] = false
 	input_reader.snapshot["mouse_left_just_pressed"] = false
@@ -1941,7 +1958,7 @@ func _verify_real_serve_owner_and_unlimited_retry() -> void:
 	var hit_result: Dictionary = runtime.update(_travel_seconds(1.5), targets)
 	_expect(str(hit_result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_HIT, "the real serve trajectory must resolve a swept target hit")
 	_expect(str(hit_result.get("target_id", "")) == "left", "the physical hit, not an aim choice, must select the node")
-	_expect(runtime.get_serve_attempt_count() == 2, "miss and retry must count two actual serve launches")
+	_expect(runtime.get_serve_attempt_count() == 1, "the new route phase must count only its target-directed serve")
 	_expect(not owner.ball_active and owner.ball_vel == Vector2.ZERO, "target resolution must release and hide the route-owned ball")
 	_expect(owner.player_score == 7 and owner.boss_score == 3, "route ball ownership must not emit combat score events")
 	_expect(owner.boss_ai_ticks == 0 and owner.combat_rng_state == 44123, "route ball ownership must not tick boss AI or combat RNG")

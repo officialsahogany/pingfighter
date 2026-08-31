@@ -11420,7 +11420,11 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   and idempotent node resolution; `tower_ascent_flow_state.gd` eagerly owns the
   shared state/dependencies and reset utilities. Its eager
   `tower_ascent_route_pickup_state.gd` dependency owns generated route pickup
-  reward payloads. The gold amount has one policy source,
+  reward payloads. `tower_ascent_route_back_exit_policy.gd` owns the
+  authoritative gameplay-RNG node choice when a selector launch exits behind
+  the player; a single remaining candidate is selected without advancing RNG,
+  and the map owner reuses the normal target-arrival presentation. The gold
+  amount has one policy source,
   `tower_ascent_tuning.gd::ROUTE_PICKUP_GOLD_AMOUNT` (`100`, GRT-054), and the
   map/economy/feedback consumers must carry it unchanged; Muhon remains `1`.
   `tower_ascent_route_pickup_feedback_state.gd` owns the 10-event/140-particle

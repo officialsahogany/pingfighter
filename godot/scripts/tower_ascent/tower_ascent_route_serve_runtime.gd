@@ -21,6 +21,7 @@ const STATUS_WAITING := "waiting"
 const STATUS_FLIGHT := "flight"
 const STATUS_MISS := "miss"
 const STATUS_HIT := "hit"
+const STATUS_BACK_EXIT := "back_exit"
 # 코덱스 리뷰(8/23): 픽스처 비행이 구 522px/s 잔존 리터럴로 날면 생산
 # 속도(더 긴 비행 = 제곱으로 커지는 바람 변위)를 재현하지 못한다. 항상
 # 생산 튜닝에서 파생한다.
@@ -441,8 +442,10 @@ func _advance_live_ball(
 			_play_route_wall_hit(impact_speed, current.x)
 			return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
 		"boss_scored":
-			_prepare_next_serve()
-			return {"status": STATUS_MISS, "pickup_ids": pickup_ids}
+			# The lower edge is the authoritative rear-exit boundary. Finish the
+			# launch here so repeated frames cannot emit another route selection.
+			finish_selection()
+			return {"status": STATUS_BACK_EXIT, "pickup_ids": pickup_ids}
 	_set_owner_value("ball_pos", current)
 	return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
 
@@ -483,11 +486,8 @@ func _update_fixture_flight(
 		_play_route_wall_hit(impact_speed, _fixture_ball_position.x)
 		return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
 	if _fixture_ball_position.y > BattleSceneConfig.HEIGHT:
-		_fixture_ball_active = false
-		_fixture_ball_position = Vector2(BattleSceneConfig.WIDTH * 0.5, BattleSceneConfig.HEIGHT - 85.0)
-		_fixture_ball_velocity = Vector2.ZERO
-		_sync_fixture_to_owner()
-		return {"status": STATUS_MISS, "pickup_ids": pickup_ids}
+		finish_selection()
+		return {"status": STATUS_BACK_EXIT, "pickup_ids": pickup_ids}
 	_sync_fixture_to_owner()
 	return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
 

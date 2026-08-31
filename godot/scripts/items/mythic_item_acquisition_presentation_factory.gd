@@ -64,7 +64,7 @@ static func build(
 		"absorb_particles": absorb_particles,
 		"icon_backdrop": icon_backdrop,
 		"icon_sprite": icon_sprite,
-		"text_band": text_nodes.get("text_band"),
+		"text_band": null,
 		"name_label": text_nodes.get("name_label"),
 		"description_label": text_nodes.get("description_label"),
 	}
@@ -248,13 +248,6 @@ static func _apply_particle_materials(particles: GPUParticles2D, process_materia
 
 
 static func _build_text_nodes(parent: Node2D) -> Dictionary:
-	var text_band := ColorRect.new()
-	text_band.color = Color(0.018, 0.014, 0.035, 0.68)
-	text_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	text_band.z_index = 6
-	text_band.visible = false
-	parent.add_child(text_band)
-
 	var name_label := Label.new()
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -284,7 +277,6 @@ static func _build_text_nodes(parent: Node2D) -> Dictionary:
 	description_label.visible = false
 	parent.add_child(description_label)
 	return {
-		"text_band": text_band,
 		"name_label": name_label,
 		"description_label": description_label,
 	}

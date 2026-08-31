@@ -34,8 +34,8 @@ const BACKPLATE_BASE_SIZE := 620.0
 const ARC_LENGTH := 720.0
 const ARC_THICKNESS := 96.0
 const PROCEDURAL_TEXTURE_PREWARM_ROWS_PER_STEP := 48
-const REVEAL_TEXT_BAND_SIZE := Vector2(560.0, 112.0)
-const REVEAL_TEXT_BAND_TOP := 456.0
+const REVEAL_TEXT_LANE_SIZE := Vector2(560.0, 112.0)
+const REVEAL_TEXT_LANE_TOP := 456.0
 const REVEAL_TEXT_NAME_HEIGHT := 36.0
 const REVEAL_TEXT_PADDING := 16.0
 const REVEAL_TEXT_DESCRIPTION_TOP := 40.0
@@ -98,7 +98,6 @@ var _icon_alpha := 0.0
 var _icon_scale := 0.0
 var _icon_float_offset := 0.0
 var _text_reveal_enabled := false
-var _text_band: ColorRect = null
 var _name_label: Label = null
 var _description_label: Label = null
 
@@ -356,13 +355,6 @@ func _build_node_tree() -> void:
 	_icon_sprite.modulate = Color(1.0, 1.0, 1.0, 0.0)
 	_icon_sprite.z_index = 5
 	add_child(_icon_sprite)
-
-	_text_band = ColorRect.new()
-	_text_band.color = Color(0.018, 0.014, 0.035, 0.68)
-	_text_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_text_band.z_index = 6
-	_text_band.visible = false
-	add_child(_text_band)
 
 	_name_label = Label.new()
 	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -880,8 +872,6 @@ func _release_runtime_resources() -> void:
 		_icon_sprite.texture = null
 		_icon_sprite.material = null
 		_icon_sprite.region_enabled = false
-	if _text_band != null:
-		_text_band.visible = false
 	if _name_label != null:
 		_name_label.text = ""
 		_name_label.visible = false
@@ -901,7 +891,6 @@ func _release_runtime_resources() -> void:
 	_absorb_particles = null
 	_icon_backdrop = null
 	_icon_sprite = null
-	_text_band = null
 	_name_label = null
 	_description_label = null
 	_white_flash_texture = null
@@ -1420,19 +1409,16 @@ func _apply_reveal_text_state() -> void:
 		return
 	var alpha: float = _get_reveal_text_alpha()
 	var float_offset: float = _icon_float_offset if phase == PHASE_REVEAL else 0.0
-	var band_pos := Vector2(
-		(FIELD_WIDTH - REVEAL_TEXT_BAND_SIZE.x) * 0.5,
-		REVEAL_TEXT_BAND_TOP + float_offset
+	var lane_pos := Vector2(
+		(FIELD_WIDTH - REVEAL_TEXT_LANE_SIZE.x) * 0.5,
+		REVEAL_TEXT_LANE_TOP + float_offset
 	)
-	if _text_band != null:
-		_text_band.position = band_pos
-		_text_band.size = REVEAL_TEXT_BAND_SIZE
 	if _name_label != null:
-		_name_label.position = band_pos + Vector2(REVEAL_TEXT_PADDING, 6.0)
-		_name_label.size = Vector2(REVEAL_TEXT_BAND_SIZE.x - REVEAL_TEXT_PADDING * 2.0, REVEAL_TEXT_NAME_HEIGHT)
+		_name_label.position = lane_pos + Vector2(REVEAL_TEXT_PADDING, 6.0)
+		_name_label.size = Vector2(REVEAL_TEXT_LANE_SIZE.x - REVEAL_TEXT_PADDING * 2.0, REVEAL_TEXT_NAME_HEIGHT)
 	if _description_label != null:
-		_description_label.position = band_pos + Vector2(REVEAL_TEXT_PADDING, REVEAL_TEXT_DESCRIPTION_TOP)
-		_description_label.size = Vector2(REVEAL_TEXT_BAND_SIZE.x - REVEAL_TEXT_PADDING * 2.0, REVEAL_TEXT_DESCRIPTION_HEIGHT)
+		_description_label.position = lane_pos + Vector2(REVEAL_TEXT_PADDING, REVEAL_TEXT_DESCRIPTION_TOP)
+		_description_label.size = Vector2(REVEAL_TEXT_LANE_SIZE.x - REVEAL_TEXT_PADDING * 2.0, REVEAL_TEXT_DESCRIPTION_HEIGHT)
 	_set_reveal_text_alpha(alpha)
 
 
@@ -1449,9 +1435,6 @@ func _get_reveal_text_alpha() -> float:
 func _set_reveal_text_alpha(alpha: float) -> void:
 	var clamped_alpha: float = clamp(alpha, 0.0, 1.0)
 	var is_visible: bool = _text_reveal_enabled and clamped_alpha > 0.001
-	if _text_band != null:
-		_text_band.visible = is_visible
-		_text_band.modulate = Color(1.0, 1.0, 1.0, clamped_alpha)
 	if _name_label != null:
 		_name_label.visible = is_visible
 		_name_label.modulate = Color(1.0, 1.0, 1.0, clamped_alpha)
