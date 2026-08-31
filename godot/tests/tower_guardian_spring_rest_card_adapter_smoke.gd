@@ -334,8 +334,22 @@ func _verify_rest_hero_adapter() -> void:
 	_expect(modal.begin_pointer_press(fire_center, BASE_VIEW_SIZE), "centered campfire press must arm ignition")
 	var ignition: Dictionary = modal.release_pointer_at_position(fire_center, BASE_VIEW_SIZE)
 	_expect(str(ignition.get("_modal_control", "")) == "campfire_ignite" and modal.ignite_campfire(), "centered campfire release must ignite the intro sequence")
-	for _step in range(6):
+	for _step in range(3):
 		modal.advance_campfire_presentation(0.5)
+	_expect(
+		modal.is_campfire_intro_dialogue_phase(),
+		"campfire adapter must reach the shared RPG monologue before the menu"
+	)
+	_expect(
+		modal.advance_campfire_intro_dialogue()
+		and modal.is_campfire_intro_dialogue_phase(),
+		"the first RPG activation must reveal the monologue without opening the menu"
+	)
+	_expect(
+		modal.advance_campfire_intro_dialogue()
+		and modal.is_campfire_choice_ready(),
+		"the second RPG activation must open the campfire menu"
+	)
 	var model: Dictionary = modal.build_view_model(BASE_VIEW_SIZE)
 	var flags: Dictionary = model.get("layout_flags", {})
 	_expect(str(model.get("status_text", "")) == "모닥불에서 한 가지를 선택해야 합니다.", "campfire menu must not reuse the generic work-completion status copy")

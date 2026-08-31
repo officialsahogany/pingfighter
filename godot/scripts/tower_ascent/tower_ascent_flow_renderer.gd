@@ -3851,7 +3851,8 @@ func _draw_taiji_elder_backdrop(canvas: CanvasItem, rect: Rect2, accent: Color) 
 func _draw_campfire_presentation(
 	canvas: CanvasItem,
 	model: Dictionary,
-	presentation: Dictionary
+	presentation: Dictionary,
+	render_context: Dictionary
 ) -> void:
 	var content_scale := maxf(0.001, float(model.get("content_scale", 1.0)))
 	var content_offset: Vector2 = model.get("content_offset", Vector2.ZERO)
@@ -3954,6 +3955,18 @@ func _draw_campfire_presentation(
 			interaction_color,
 			maxf(2.0, 4.0 * content_scale)
 		)
+	var rpg_dialogue_value: Variant = presentation.get("rpg_dialogue", {})
+	if (
+		rpg_dialogue_value is Dictionary
+		and bool((rpg_dialogue_value as Dictionary).get("enabled", false))
+	):
+		TowerRpgDialogueRenderer.draw(
+			canvas,
+			rpg_dialogue_value as Dictionary,
+			bool(render_context.get("node_modal_static_hud_lod", false)),
+			false
+		)
+		return
 	var dialogue_text := str(presentation.get("dialogue_text", ""))
 	if not dialogue_text.is_empty():
 		var dialogue_rect := _screen_rect(
@@ -3975,6 +3988,8 @@ func _draw_campfire_presentation(
 	if bool(presentation.get("menu_visible", false)):
 		var actions: Array = model.get("actions", [])
 		var action_rects: Array = presentation.get("action_rects", [])
+		var interaction_visuals: Array = model.get("interaction_visuals", [])
+		var has_pointer_visuals := bool(model.get("has_pointer_visuals", false))
 		var selected_index := int(model.get("selected_index", 0))
 		for action_index in range(actions.size()):
 			if not (actions[action_index] is Dictionary):
@@ -3989,12 +4004,23 @@ func _draw_campfire_presentation(
 				else Rect2()
 			)
 			if action_rect.has_area():
+				var visual_state: Dictionary = {}
+				if (
+					has_pointer_visuals
+					and action_index < interaction_visuals.size()
+					and interaction_visuals[action_index] is Dictionary
+				):
+					visual_state = (
+						interaction_visuals[action_index] as Dictionary
+					).duplicate(true)
+					visual_state["node_accent"] = Color("f1ba62")
 				_draw_modal_action_row(
 					canvas,
 					action_rect,
 					action,
 					action_index == selected_index,
-					content_scale
+					content_scale,
+					visual_state
 				)
 		var status_text := str(model.get("status_text", ""))
 		if not status_text.is_empty():
@@ -4119,7 +4145,8 @@ func _draw_node_modal(
 		_draw_campfire_presentation(
 			canvas,
 			model,
-			campfire_presentation_value as Dictionary
+			campfire_presentation_value as Dictionary,
+			render_context
 		)
 		return
 	var content_scale := maxf(0.001, float(model.get("content_scale", 1.0)))
@@ -6925,50 +6952,111 @@ func _draw_gold_coin_icon(
 	)
 
 
+static func build_modal_action_row_visual_plan(
+	rect: Rect2,
+	visual_state: Dictionary,
+	content_scale: float = 1.0
+) -> Dictionary:
+	var safe_scale := maxf(0.001, content_scale)
+	var hover_blend := clampf(float(visual_state.get("hover_blend", 0.0)), 0.0, 1.0)
+	var pressed := bool(visual_state.get("pressed", false))
+	var content_offset := Vector2(
+		0.0,
+		-5.0 * safe_scale * hover_blend + (2.0 * safe_scale if pressed else 0.0)
+	)
+	return {
+		"hover_blend": hover_blend,
+		"pressed": pressed,
+		"content_offset": content_offset,
+		"visual_rect": Rect2(rect.position + content_offset, rect.size),
+		"pointer_strength": maxf(hover_blend, 0.58 if pressed else 0.0),
+		"border_inset": (6.0 if pressed else 4.0) * safe_scale,
+		"other_dim_amount": clampf(
+			float(visual_state.get("other_dim_amount", 0.0)),
+			0.0,
+			0.12
+		),
+	}
+
+
 func _draw_modal_action_row(
 	canvas: CanvasItem,
 	rect: Rect2,
 	action: Dictionary,
 	selected: bool,
-	content_scale: float = 1.0
+	content_scale: float = 1.0,
+	visual_state: Dictionary = {}
 ) -> void:
+	var visual_plan := build_modal_action_row_visual_plan(
+		rect,
+		visual_state,
+		content_scale
+	)
+	var visual_rect: Rect2 = visual_plan.get("visual_rect", rect)
+	var hover_blend := float(visual_plan.get("hover_blend", 0.0))
+	var pressed := bool(visual_plan.get("pressed", false))
+	var pointer_strength := float(visual_plan.get("pointer_strength", 0.0))
+	var node_accent: Color = visual_state.get("node_accent", Color("f1ba62"))
 	var enabled := bool(action.get("enabled", true))
 	var fill := CINNABAR if selected and enabled else Color(PAPER_DEEP, 0.72)
 	var text_color := PAPER if selected and enabled else INK
 	if not enabled:
 		fill = Color(SEALED, 0.32)
 		text_color = Color(SEALED, 0.84)
-	canvas.draw_rect(rect, fill, true)
+	if pointer_strength > 0.0:
+		canvas.draw_rect(
+			Rect2(
+				visual_rect.position + Vector2(2.0, 3.0) * content_scale,
+				visual_rect.size
+			),
+			Color(0.06, 0.04, 0.02, 0.24 * pointer_strength),
+			true
+		)
+	canvas.draw_rect(visual_rect, fill, true)
 	canvas.draw_rect(
-		rect,
+		visual_rect,
 		CINNABAR_DARK if selected else GOLD,
 		false,
 		(2.0 if selected else 1.0) * content_scale
 	)
+	if pointer_strength > 0.0:
+		canvas.draw_rect(
+			visual_rect.grow(-float(visual_plan.get("border_inset", 4.0))),
+			Color(node_accent, 0.94 * pointer_strength),
+			false,
+			(1.0 + 1.4 * hover_blend + (0.5 if pressed else 0.0)) * content_scale
+		)
 	canvas.draw_string(
 		ThemeDB.fallback_font,
 		Vector2(
-			rect.position.x + 10.0 * content_scale,
-			rect.position.y + minf(25.0 * content_scale, rect.size.y * 0.56)
+			visual_rect.position.x + 10.0 * content_scale,
+			visual_rect.position.y + minf(25.0 * content_scale, visual_rect.size.y * 0.56)
 		),
 		str(action.get("label", "")),
 		HORIZONTAL_ALIGNMENT_LEFT,
-		maxf(52.0 * content_scale, rect.size.x - 102.0 * content_scale),
-		maxi(10, int(round((14.0 if rect.size.x < 400.0 * content_scale else 16.0) * content_scale))),
+		maxf(52.0 * content_scale, visual_rect.size.x - 102.0 * content_scale),
+		maxi(10, int(round((14.0 if visual_rect.size.x < 400.0 * content_scale else 16.0) * content_scale))),
 		text_color
 	)
 	canvas.draw_string(
 		ThemeDB.fallback_font,
 		Vector2(
-			rect.end.x - 88.0 * content_scale,
-			rect.position.y + minf(25.0 * content_scale, rect.size.y * 0.56)
+			visual_rect.end.x - 88.0 * content_scale,
+			visual_rect.position.y + minf(25.0 * content_scale, visual_rect.size.y * 0.56)
 		),
 		str(action.get("cost_text", "")),
 		HORIZONTAL_ALIGNMENT_RIGHT,
 		78.0 * content_scale,
-		maxi(9, int(round((12.0 if rect.size.x < 400.0 * content_scale else 14.0) * content_scale))),
+		maxi(9, int(round((12.0 if visual_rect.size.x < 400.0 * content_scale else 14.0) * content_scale))),
 		text_color
 	)
+	var other_dim_amount := float(visual_plan.get("other_dim_amount", 0.0))
+	if other_dim_amount > 0.0:
+		canvas.draw_rect(
+			visual_rect.grow(-2.0 * content_scale),
+			Color(0.03, 0.025, 0.02, other_dim_amount),
+			true
+		)
 
 
 func _draw_route_aim(canvas: Object, flow: Object) -> void:

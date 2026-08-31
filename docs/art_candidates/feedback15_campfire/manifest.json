@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "candidate_id": "feedback15_campfire_c01",
+  "status": "NOT_PROMOTED_APPROVAL_REQUIRED",
+  "approval": {
+    "approved": false,
+    "required_authority": "control_tower",
+    "production_paths_modified": false,
+    "runtime_wiring_modified": false
+  },
+  "reference_policy": {
+    "primary": {
+      "path": "references/image7_primary_style_reference.png",
+      "role": "deep navy and aged-gold combat UI style",
+      "sha256": "b6195e0f4fa32f6ab67a09a32b5dbf3d22abd2308a63bfdac28d45d25d0fb03d"
+    },
+    "secondary": {
+      "path": "references/image6_campfire_shape_reference.png",
+      "role": "circular medallion and ceremonial brazier shape only",
+      "sha256": "e3f7bc4974018a2921a3596efab92f764af39702cc47bc5e3fabd9b7faf32083"
+    }
+  },
+  "prompts": {
+    "document": "README.md",
+    "background_section": "Built-in imagegen background",
+    "brazier_section": "Built-in imagegen brazier",
+    "flame_section": "AutoSprite flame anchor and motion"
+  },
+  "assets": {
+    "background": {
+      "generator": "built_in_imagegen",
+      "generation_output": "exec-94fd4006-f9c3-47b9-a696-6a7bd451f4a1.png",
+      "source_path": "source/campfire_background_imagegen_c01_source.png",
+      "candidate_path": "candidate/campfire_background_imagegen_c01_1672x941.png",
+      "size": [1672, 941],
+      "mode": "RGB",
+      "sha256": "101f10c7fb6c9519f7b9119d91e76203e13e8ebdbfe594dc045c1670a236bdcc",
+      "transform": "bit_identical_copy"
+    },
+    "brazier": {
+      "generator": "built_in_imagegen",
+      "generation_output": "exec-89857942-9d26-4c76-b6c2-a64e62dd9206.png",
+      "source_path": "source/campfire_brazier_imagegen_c01_source.png",
+      "source_size": [1254, 1254],
+      "source_sha256": "de2410439a02b66e06df4fec7b0804e02797a325e81e52dd9238393b8857b1a8",
+      "candidate_path": "candidate/campfire_brazier_imagegen_c01_512.png",
+      "candidate_size": [512, 512],
+      "candidate_mode": "RGBA",
+      "candidate_sha256": "9609655a7fb76b770f99f117381ef80ca9314001d6f3661b50fbd2124de2310b",
+      "transform": "high_quality_bicubic source scaled to 472x472 at offset 20,20 on transparent 512x512 canvas"
+    },
+    "flame": {
+      "generator": "autosprite",
+      "preview_quality": "ultra",
+      "credits_used": 6,
+      "asset_id": "cmtghoq4d00155w3aut5zdi87",
+      "animation_job_id": "wf_3e7960c4-a192-4c00-ae96-5ce298b092fa",
+      "spritesheet_id": "cmtghqidq000ipufnm3icc5pc",
+      "job_status": "succeeded",
+      "requested_settings": {
+        "is_looping": true,
+        "video_tier": "turbo",
+        "duration_sec": 2,
+        "frame_size": 256,
+        "max_frames": 16,
+        "remove_background": "ultra"
+      },
+      "source_preview_path": "source/campfire_flame_autosprite_preview_c01.png",
+      "source_video_path": "source/campfire_flame_autosprite_c01_video.mp4.bin",
+      "source_video_content_type": "video/mp4",
+      "source_video_duration_sec": 2.041667,
+      "source_video_sha256": "ac6bd656c31831fd83ec1f42754226d9f50051b85ca74877c3931a912886fb48",
+      "source_sheet_path": "source/campfire_flame_autosprite_c01_source_sheet.png",
+      "source_atlas_path": "source/campfire_flame_autosprite_c01_atlas.json",
+      "candidate_path": "candidate/campfire_flame_loop_autosprite_c01_4x4_16f_256.png",
+      "candidate_sha256": "d03f4a76696e95608f359e378c47c4b8ca5ac202c5643451de134d8392de9f7a",
+      "source_and_candidate_bit_identical": true,
+      "autosprite_reported_loop_start": null,
+      "autosprite_reported_loop_end": null,
+      "grid": {
+        "columns": 4,
+        "rows": 4,
+        "frame_count": 16,
+        "cell_size": [256, 256],
+        "read_order": "left_to_right_top_to_bottom"
+      },
+      "runtime_proposal": {
+        "frame_interval_sec": 0.08,
+        "loop_duration_sec": 1.28,
+        "blend": "normal_alpha",
+        "import_contract_after_approval": "VRAM mode 2, high quality, vram_texture true, BPTC and ASTC"
+      }
+    }
+  },
+  "qa": {
+    "report": "qa/qa_report.json",
+    "contact_sheet": "qa/flame_contact_sheet_4x4_16f.png",
+    "sequential_difference": "qa/flame_sequential_frames_00_01_difference.png",
+    "loop_preview": "qa/campfire_flame_loop_c01.gif",
+    "composite_frame_00": "qa/campfire_candidate_composite_frame_00.png",
+    "composite_frame_01": "qa/campfire_candidate_composite_frame_01.png",
+    "reproducer": "qa/build_review_artifacts.py"
+  }
+}

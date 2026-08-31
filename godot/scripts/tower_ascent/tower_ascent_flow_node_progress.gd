@@ -437,6 +437,41 @@ func _handle_node_modal_input(event: InputEvent) -> void:
 
 
 func _handle_campfire_owned_input(event: InputEvent, view_size: Vector2) -> bool:
+	if _node_modal_state.is_campfire_intro_dialogue_phase():
+		if event is InputEventKey:
+			var key_event := event as InputEventKey
+			if (
+				key_event.pressed
+				and not key_event.echo
+				and key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
+			):
+				_node_modal_state.advance_campfire_intro_dialogue()
+		elif event is InputEventMouseButton:
+			var mouse_event := event as InputEventMouseButton
+			if mouse_event.button_index == MOUSE_BUTTON_LEFT:
+				if mouse_event.pressed:
+					_node_modal_state.begin_campfire_dialogue_press(
+						mouse_event.position,
+						view_size
+					)
+				elif _node_modal_state.release_campfire_dialogue_press(
+					mouse_event.position,
+					view_size
+				):
+					_node_modal_state.advance_campfire_intro_dialogue()
+		elif event is InputEventScreenTouch:
+			var touch_event := event as InputEventScreenTouch
+			if touch_event.pressed:
+				_node_modal_state.begin_campfire_dialogue_press(
+					touch_event.position,
+					view_size
+				)
+			elif _node_modal_state.release_campfire_dialogue_press(
+				touch_event.position,
+				view_size
+			):
+				_node_modal_state.advance_campfire_intro_dialogue()
+		return true
 	if _node_modal_state.has_campfire_sequence_input_lock():
 		# Intro and result copy own the screen until each retained line has been shown.
 		return true

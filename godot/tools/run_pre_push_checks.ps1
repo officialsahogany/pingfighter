@@ -181,6 +181,8 @@ $focusedSmoke = @(
     "res://tests/tower_ascent_taiji_elder_node_smoke.gd",
     "res://tests/tower_ascent_question_node_pool_smoke.gd",
     "res://tests/tower_taiji_elder_rpg_dialogue_smoke.gd",
+    "res://tests/tower_ascent_rest_node_smoke.gd",
+    "res://tests/tower_npc_zero_cost_label_policy_smoke.gd",
     "res://tests/tower_feedback13_question_node_integration_smoke.gd",
     "res://tests/tower_ascent_guardian_spring_node_smoke.gd",
     "res://tests/tower_guardian_spring_slot_and_prayer_smoke.gd",

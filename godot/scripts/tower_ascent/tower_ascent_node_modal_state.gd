@@ -357,6 +357,36 @@ func has_campfire_sequence_input_lock() -> bool:
 	)
 
 
+func is_campfire_intro_dialogue_phase() -> bool:
+	return has_campfire_presentation() and bool(
+		_campfire_presentation.is_intro_dialogue_phase()
+	)
+
+
+func advance_campfire_intro_dialogue() -> bool:
+	return has_campfire_presentation() and bool(
+		_campfire_presentation.advance_intro_dialogue()
+	)
+
+
+func begin_campfire_dialogue_press(
+	position: Vector2,
+	view_size: Vector2 = BASE_VIEW_SIZE
+) -> bool:
+	return has_campfire_presentation() and bool(
+		_campfire_presentation.begin_dialogue_press(position, view_size)
+	)
+
+
+func release_campfire_dialogue_press(
+	position: Vector2,
+	view_size: Vector2 = BASE_VIEW_SIZE
+) -> bool:
+	return has_campfire_presentation() and bool(
+		_campfire_presentation.release_dialogue_press(position, view_size)
+	)
+
+
 func ignite_campfire() -> bool:
 	if not has_campfire_presentation():
 		return false
@@ -2070,12 +2100,32 @@ func _dictionary_copy(value: Variant) -> Dictionary:
 	return (value as Dictionary).duplicate(true) if value is Dictionary else {}
 
 
+static func normalize_node_choice_cost_text(source: Dictionary) -> String:
+	var cost_text := str(source.get("cost_text", "")).strip_edges()
+	if cost_text.is_empty():
+		return ""
+	if cost_text == TowerAscentNodeModalLocalization.text(
+		TowerAscentNodeModalLocalization.KEY_COST_FREE
+	):
+		return ""
+	for zero_cost_key in [
+		TowerAscentNodeModalLocalization.KEY_COST_GOLD,
+		TowerAscentNodeModalLocalization.KEY_COST_MUHON,
+	]:
+		if cost_text == TowerAscentNodeModalLocalization.text(
+			zero_cost_key,
+			{"amount": 0}
+		):
+			return ""
+	return cost_text
+
+
 func _normalize_action(source: Dictionary) -> Dictionary:
 	var enabled := bool(source.get("enabled", true))
 	return {
 		"id": str(source.get("id", "")).strip_edges(),
 		"label": str(source.get("label", "")).strip_edges(),
-		"cost_text": str(source.get("cost_text", "")).strip_edges(),
+		"cost_text": normalize_node_choice_cost_text(source),
 		"cost_gold": maxi(0, int(source.get("cost_gold", 0))),
 		"enabled": enabled,
 		"disabled_reason": str(source.get("disabled_reason", "")).strip_edges(),

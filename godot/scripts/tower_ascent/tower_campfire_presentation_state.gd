@@ -1,5 +1,9 @@
 extends RefCounted
 
+const TowerRpgDialogueState := preload(
+	"res://scripts/tower_ascent/tower_rpg_dialogue_state.gd"
+)
+
 const PHASE_CLOSED := "closed"
 const PHASE_DORMANT := "dormant"
 const PHASE_INTRO := "intro"
@@ -15,6 +19,7 @@ const CHOICE_RECTS := [
 ]
 const INTRO_LINE_SECONDS := 1.25
 const RESULT_LINE_SECONDS := 1.35
+const MONOLOGUE_INTRO_INDEX := 1
 
 var _enabled := false
 var _phase := PHASE_CLOSED
@@ -25,7 +30,9 @@ var _elapsed_sec := 0.0
 var _result_action_id := ""
 var _fire_hovered := false
 var _fire_pressed := false
+var _dialogue_pointer_armed := false
 var _route_ready := false
+var _rpg_dialogue: Object = TowerRpgDialogueState.new()
 
 
 func configure(
@@ -39,6 +46,7 @@ func configure(
 	if not _enabled:
 		return
 	_intro_lines = _string_array(intro_lines)
+	_configure_intro_monologue()
 	_phase = PHASE_DORMANT
 	var restored_id := restored_action_id.strip_edges()
 	var restored_lines := _string_array(restored_result_lines)
@@ -58,7 +66,9 @@ func reset() -> void:
 	_result_action_id = ""
 	_fire_hovered = false
 	_fire_pressed = false
+	_dialogue_pointer_armed = false
 	_route_ready = false
+	_rpg_dialogue.reset()
 
 
 func is_enabled() -> bool:
@@ -77,11 +87,21 @@ func is_sequence_input_locked() -> bool:
 	return _enabled and _phase in [PHASE_INTRO, PHASE_RESULT]
 
 
+func is_intro_dialogue_phase() -> bool:
+	return (
+		_enabled
+		and _phase == PHASE_INTRO
+		and _dialogue_index == MONOLOGUE_INTRO_INDEX
+		and _has_intro_monologue()
+	)
+
+
 func ignite() -> bool:
 	if not is_ignition_phase():
 		return false
 	_fire_pressed = false
 	_fire_hovered = false
+	_dialogue_pointer_armed = false
 	_dialogue_index = 0
 	_elapsed_sec = 0.0
 	_phase = PHASE_INTRO if not _intro_lines.is_empty() else PHASE_MENU
@@ -108,9 +128,54 @@ func begin_result(action_id: String, lines: Array) -> bool:
 	return true
 
 
+func advance_intro_dialogue() -> bool:
+	if not is_intro_dialogue_phase():
+		return false
+	var activation: String = str(_rpg_dialogue.activate())
+	if activation in [
+		TowerRpgDialogueState.ACTIVATION_SKIPPED_TYPING,
+		TowerRpgDialogueState.ACTIVATION_ADVANCED_LINE,
+	]:
+		return true
+	if activation == TowerRpgDialogueState.ACTIVATION_COMPLETED:
+		_phase = PHASE_MENU
+		_dialogue_index = 0
+		_elapsed_sec = 0.0
+		_dialogue_pointer_armed = false
+		return true
+	return false
+
+
+func begin_dialogue_press(
+	position: Vector2,
+	view_size: Vector2 = BASE_VIEW_SIZE
+) -> bool:
+	_dialogue_pointer_armed = (
+		is_intro_dialogue_phase()
+		and _rpg_dialogue.get_input_rect(view_size).has_point(position)
+	)
+	return _dialogue_pointer_armed
+
+
+func release_dialogue_press(
+	position: Vector2,
+	view_size: Vector2 = BASE_VIEW_SIZE
+) -> bool:
+	var activated: bool = bool(
+		is_intro_dialogue_phase()
+		and _dialogue_pointer_armed
+		and _rpg_dialogue.get_input_rect(view_size).has_point(position)
+	)
+	_dialogue_pointer_armed = false
+	return activated
+
+
 func advance(delta: float) -> bool:
 	if not _enabled or _phase not in [PHASE_INTRO, PHASE_RESULT]:
 		return false
+	if is_intro_dialogue_phase():
+		_elapsed_sec += minf(0.5, maxf(0.0, delta))
+		return bool(_rpg_dialogue.advance_typing(delta))
 	# Cap one presentation step so a hitch cannot skip retained player copy.
 	_elapsed_sec += minf(0.5, maxf(0.0, delta))
 	var duration := (
@@ -166,6 +231,7 @@ func release_fire_press(position: Vector2, view_size: Vector2 = BASE_VIEW_SIZE) 
 
 func cancel_pointer_press() -> void:
 	_fire_pressed = false
+	_dialogue_pointer_armed = false
 
 
 func get_fire_rect(view_size: Vector2 = BASE_VIEW_SIZE) -> Rect2:
@@ -196,10 +262,21 @@ func build_visual_model(
 	if not _enabled:
 		return {}
 	var dialogue_text := ""
-	if _phase == PHASE_INTRO and _dialogue_index < _intro_lines.size():
+	if (
+		_phase == PHASE_INTRO
+		and _dialogue_index < _intro_lines.size()
+		and not is_intro_dialogue_phase()
+	):
 		dialogue_text = _intro_lines[_dialogue_index]
 	elif _phase == PHASE_RESULT and _dialogue_index < _result_lines.size():
 		dialogue_text = _result_lines[_dialogue_index]
+	var rpg_dialogue_model: Dictionary = {}
+	if is_intro_dialogue_phase():
+		rpg_dialogue_model = _rpg_dialogue.build_visual_model(view_size)
+		# This is an internal monologue over the campfire scene, so the shared RPG
+		# dialogue chrome owns the typewriter while no NPC portrait/nameplate is drawn.
+		rpg_dialogue_model["npc_portrait_rect"] = Rect2()
+		rpg_dialogue_model["nameplate_rect"] = Rect2()
 	var banana_result := _result_action_id == "rest:cook_banana"
 	return {
 		"enabled": true,
@@ -207,6 +284,7 @@ func build_visual_model(
 		"intro_lines": _intro_lines.duplicate(),
 		"result_lines": _result_lines.duplicate(),
 		"dialogue_text": dialogue_text,
+		"rpg_dialogue": rpg_dialogue_model,
 		"dialogue_index": _dialogue_index,
 		"result_action_id": _result_action_id,
 		"menu_visible": _phase == PHASE_MENU,
@@ -218,6 +296,7 @@ func build_visual_model(
 		"elapsed_sec": _elapsed_sec,
 		"action_rects": get_action_rects(actions, view_size),
 		"route_ready": _route_ready,
+		"dialogue_pointer_armed": _dialogue_pointer_armed,
 	}
 
 
@@ -230,6 +309,13 @@ func get_debug_state() -> Dictionary:
 		"route_ready": _route_ready,
 		"intro_line_count": _intro_lines.size(),
 		"result_line_count": _result_lines.size(),
+		"intro_dialogue": is_intro_dialogue_phase(),
+		"typing": is_intro_dialogue_phase() and bool(_rpg_dialogue.is_typing()),
+		"visible_character_count": (
+			int(_rpg_dialogue.visible_character_count())
+			if is_intro_dialogue_phase()
+			else 0
+		),
 	}
 
 
@@ -242,6 +328,7 @@ func export_state() -> Dictionary:
 		"elapsed_sec": _elapsed_sec,
 		"result_action_id": _result_action_id,
 		"route_ready": _route_ready,
+		"rpg_dialogue_state": _rpg_dialogue.export_state(),
 	}
 
 
@@ -278,8 +365,17 @@ func restore_state(value: Variant) -> bool:
 	)
 	_elapsed_sec = maxf(0.0, float(state.get("elapsed_sec", 0.0)))
 	_route_ready = bool(state.get("route_ready", false)) if _phase == PHASE_RESULT else false
+	if is_intro_dialogue_phase():
+		if state.has("rpg_dialogue_state"):
+			if not _rpg_dialogue.restore_state(state.get("rpg_dialogue_state", {})):
+				return false
+		else:
+			# Older saves showed this line in full; keep that behavior without adding
+			# an unexpected typewriter click during an in-version restore.
+			_rpg_dialogue.restore_legacy_line(0, true)
 	_fire_hovered = false
 	_fire_pressed = false
+	_dialogue_pointer_armed = false
 	return true
 
 
@@ -314,3 +410,14 @@ func _string_array(value: Variant) -> Array[String]:
 			if not line.is_empty():
 				result.append(line)
 	return result
+
+
+func _configure_intro_monologue() -> void:
+	if _has_intro_monologue():
+		_rpg_dialogue.configure("", [_intro_lines[MONOLOGUE_INTRO_INDEX]])
+	else:
+		_rpg_dialogue.reset()
+
+
+func _has_intro_monologue() -> bool:
+	return _intro_lines.size() > MONOLOGUE_INTRO_INDEX

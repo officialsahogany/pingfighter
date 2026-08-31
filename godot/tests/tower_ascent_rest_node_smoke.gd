@@ -10,6 +10,9 @@ const TowerAscentFeatureFlags := preload(
 const TowerAscentFlowOwner := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_owner.gd"
 )
+const TowerAscentFlowRenderer := preload(
+	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+)
 const TowerAscentNodeArrivalTestFixture := preload(
 	"res://tests/tower_ascent_node_arrival_test_fixture.gd"
 )
@@ -93,7 +96,7 @@ func _initialize() -> void:
 	LanguageSettings.set_test_locale_override("")
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
-		print("tower_campfire_n2_seal: choices=3 exact_ko=1 all_three_effects=1 visit_lock=1 gauge_full_once=1 restore=1 banana_gate=1 banana_atomic=1 campfire_full_noop=1 offer_pool=0 locales=7 authority_rng_unchanged=1 result_hold_restore=2 active_inventory=1 selection=1 latest_inventory_export=1 exact_lv1=1 raw_owner_projection=1 failure_external_side_effects=0 snapshot_byte_exact=2")
+		print("tower_campfire_n2_seal: choices=3 exact_ko=1 all_three_effects=1 visit_lock=1 gauge_full_once=1 restore=1 banana_gate=1 banana_atomic=1 campfire_full_noop=1 offer_pool=0 locales=7 authority_rng_unchanged=1 result_hold_restore=2 active_inventory=1 selection=1 latest_inventory_export=1 exact_lv1=1 raw_owner_projection=1 failure_external_side_effects=0 snapshot_byte_exact=2 rpg_typewriter=1 first_click_skip=1 second_click_advance=1 outside_click_noop=1 mid_typing_restore=1 ui001_hover=3 ui001_press=3 hover_exit=3 release_outside_noop=3")
 		print("tower_ascent_rest_node_smoke: ok")
 		quit(0)
 	else:
@@ -122,16 +125,84 @@ func _verify_campfire_three_choices_lock_and_rest_restore() -> void:
 	_expect(not bool(premature.get("accepted", true)) and str(premature.get("reason", "")) == "campfire_sequence_incomplete", "a direct action must not bypass the centered campfire ignition and intro")
 	_expect(flow.export_persistable_snapshot() == before_premature_snapshot, "failed campfire action must leave the persistable Tower snapshot byte-identical")
 	_click(flow, Vector2(380.0, 318.0))
-	for _step in range(6):
+	for _step in range(3):
 		flow.update_selective(0.5, owner)
+	flow.update_selective(0.1, owner)
+	var typing_presentation: Dictionary = flow.get_node_modal_view_model().get(
+		"campfire_presentation",
+		{}
+	)
+	var typing_dialogue: Dictionary = typing_presentation.get("rpg_dialogue", {})
+	var typing_prefix := str(typing_dialogue.get("visible_text", ""))
+	var full_monologue := str(typing_dialogue.get("full_text", ""))
+	_expect(
+		bool(typing_dialogue.get("typing", false))
+		and not typing_prefix.is_empty()
+		and typing_prefix.length() < full_monologue.length()
+		and full_monologue == "평범한 모닥불은 아닌 듯 하다",
+		"the second exact monologue must enter the shared RPG typewriter with a strict visible prefix"
+	)
+	_click(flow, Vector2(380.0, 450.0))
+	var outside_dialogue: Dictionary = flow.get_node_modal_view_model().get(
+		"campfire_presentation",
+		{}
+	).get("rpg_dialogue", {})
+	_expect(
+		str(outside_dialogue.get("visible_text", "")) == typing_prefix
+		and bool(outside_dialogue.get("typing", false)),
+		"a click outside the shared RPG dialogue input rect must not reveal or advance the monologue"
+	)
+	var mid_typing_snapshot := flow.export_persistable_snapshot()
+	var mid_typing_owner := FakeOwner.new()
+	var mid_typing_registry := FakeRegistry.new()
+	mid_typing_registry.instances["runtime_perk_state"] = RuntimePerkState.new()
+	mid_typing_registry.instances["active_item_runtime"] = ActiveItemRuntime.new()
+	var mid_typing_flow := TowerAscentFlowOwner.new()
+	_expect(
+		mid_typing_flow.restore_snapshot(
+			mid_typing_snapshot,
+			Callable(),
+			mid_typing_owner,
+			mid_typing_registry
+		),
+		"the real tower snapshot must restore a campfire monologue mid-type"
+	)
+	var restored_dialogue: Dictionary = mid_typing_flow.get_node_modal_view_model().get(
+		"campfire_presentation",
+		{}
+	).get("rpg_dialogue", {})
+	_expect(
+		str(restored_dialogue.get("visible_text", "")) == typing_prefix
+		and bool(restored_dialogue.get("typing", false)),
+		"mid-type restore must retain the exact visible prefix and typing phase"
+	)
+	_click(flow, Vector2(380.0, 600.0))
+	var revealed_presentation: Dictionary = flow.get_node_modal_view_model().get(
+		"campfire_presentation",
+		{}
+	)
+	var revealed_dialogue: Dictionary = revealed_presentation.get("rpg_dialogue", {})
+	_expect(
+		str(revealed_dialogue.get("visible_text", "")) == full_monologue
+		and not bool(revealed_dialogue.get("typing", true))
+		and str(revealed_presentation.get("phase", "")) == "intro",
+		"the first in-box click must reveal the full line without advancing to the menu"
+	)
+	_click(flow, Vector2(380.0, 600.0))
 	var model: Dictionary = flow.get_node_modal_view_model()
 	var build_state_before_rest: Dictionary = flow.export_persistable_snapshot().get("build_state", {}).duplicate(true)
 	var actions: Array = model.get("actions", [])
 	_expect(_find_action(actions, "rest:rest").get("label", "") == "[휴식을 한다]", "campfire rest label must preserve exact Korean copy")
 	_expect(_find_action(actions, "rest:cook_banana").get("label", "") == "[바나나 요리를 한다]", "campfire cooking label must preserve exact Korean copy")
 	_expect(_find_action(actions, "rest:take_campfire").get("label", "") == "[모닥불을 챙긴다]", "campfire pickup label must preserve exact Korean copy")
+	for campfire_action_id in ["rest:rest", "rest:cook_banana", "rest:take_campfire"]:
+		_expect(
+			str(_find_action(actions, campfire_action_id).get("cost_text", "")) == "",
+			"the production campfire modal must hide every zero-cost label"
+		)
 	_expect(not bool(_find_action(actions, "rest:cook_banana").get("enabled", true)), "banana-missing cooking must stay visibly disabled in the real modal")
 	_expect(str(model.get("campfire_presentation", {}).get("phase", "")) == "menu", "centered campfire click and two retained lines must unlock the three-choice menu")
+	_verify_campfire_menu_pointer_feedback(flow, model)
 	var result := flow.execute_node_action("rest:rest", "campfire-rest:pick")
 	_expect(bool(result.get("applied", false)) and flow.get_phase_name() == "NODE_MODAL", "one campfire choice must commit into its result presentation")
 	var result_model: Dictionary = flow.get_node_modal_view_model()
@@ -370,10 +441,103 @@ func _click(flow: Object, position: Vector2) -> void:
 	flow.handle_input(release)
 
 
+func _verify_campfire_menu_pointer_feedback(flow: Object, initial_model: Dictionary) -> void:
+	var presentation: Dictionary = initial_model.get("campfire_presentation", {})
+	var action_rects: Array = presentation.get("action_rects", [])
+	var initial_keyboard_index := int(initial_model.get("keyboard_selected_index", -1))
+	var history_before: Array = flow.get_rest_history().duplicate(true)
+	for action_index in range(3):
+		_expect(
+			action_index < action_rects.size()
+			and action_rects[action_index] is Rect2
+			and (action_rects[action_index] as Rect2).has_area(),
+			"each campfire choice must retain a concrete production hit rect"
+		)
+		if action_index >= action_rects.size() or not (action_rects[action_index] is Rect2):
+			continue
+		var rect := action_rects[action_index] as Rect2
+		var center := rect.get_center()
+		var base_msec := 1000 + action_index * 500
+		flow.set_node_modal_clock_msec_for_tests(base_msec)
+		_mouse_motion(flow, center)
+		flow.set_node_modal_clock_msec_for_tests(base_msec + 120)
+		var hover_model: Dictionary = flow.get_node_modal_view_model()
+		var hover_visuals: Array = hover_model.get("interaction_visuals", [])
+		var hover_visual: Dictionary = (
+			hover_visuals[action_index] as Dictionary
+			if action_index < hover_visuals.size()
+			and hover_visuals[action_index] is Dictionary
+			else {}
+		)
+		var hover_plan := TowerAscentFlowRenderer.build_modal_action_row_visual_plan(
+			rect,
+			hover_visual,
+			float(hover_model.get("content_scale", 1.0))
+		)
+		_expect(
+			is_equal_approx(float(hover_visual.get("hover_blend", 0.0)), 1.0)
+			and bool(hover_model.get("has_pointer_visuals", false))
+			and (hover_plan.get("visual_rect", rect) as Rect2).position.y < rect.position.y
+			and float(hover_plan.get("pointer_strength", 0.0)) > 0.0,
+			"campfire choice %d must consume the full UI-001 hover blend in its production row plan" % action_index
+		)
+		_mouse_button(flow, center, true)
+		var pressed_model: Dictionary = flow.get_node_modal_view_model()
+		var pressed_visuals: Array = pressed_model.get("interaction_visuals", [])
+		var pressed_visual: Dictionary = (
+			pressed_visuals[action_index] as Dictionary
+			if action_index < pressed_visuals.size()
+			and pressed_visuals[action_index] is Dictionary
+			else {}
+		)
+		var pressed_plan := TowerAscentFlowRenderer.build_modal_action_row_visual_plan(
+			rect,
+			pressed_visual,
+			float(pressed_model.get("content_scale", 1.0))
+		)
+		_expect(
+			bool(pressed_visual.get("pressed", false))
+			and float(pressed_plan.get("border_inset", 0.0)) > float(hover_plan.get("border_inset", 0.0))
+			and (pressed_plan.get("visual_rect", rect) as Rect2).position.y > (hover_plan.get("visual_rect", rect) as Rect2).position.y,
+			"campfire choice %d must add the UI-001 press inset and downward response" % action_index
+		)
+		_mouse_button(flow, Vector2(40.0, 40.0), false)
+		_expect(
+			flow.get_rest_history() == history_before
+			and str(flow.get_campfire_presentation_debug_state().get("phase", "")) == "menu",
+			"press-inside/release-outside must not execute campfire choice %d" % action_index
+		)
+		_mouse_motion(flow, Vector2(40.0, 40.0))
+		flow.set_node_modal_clock_msec_for_tests(base_msec + 210)
+		var exited_model: Dictionary = flow.get_node_modal_view_model()
+		_expect(
+			not bool(exited_model.get("has_pointer_visuals", true))
+			and (exited_model.get("interaction_visuals", []) as Array).is_empty()
+			and int(exited_model.get("keyboard_selected_index", -1)) == initial_keyboard_index,
+			"campfire choice %d hover-out must settle cleanly without changing keyboard selection" % action_index
+		)
+
+
+func _mouse_motion(flow: Object, position: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = position
+	flow.handle_input(motion)
+
+
+func _mouse_button(flow: Object, position: Vector2, pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = position
+	event.pressed = pressed
+	flow.handle_input(event)
+
+
 func _open_campfire_menu(flow: Object, owner: Object) -> void:
 	_click(flow, Vector2(380.0, 318.0))
-	for _step in range(6):
+	for _step in range(3):
 		flow.update_selective(0.5, owner)
+	_click(flow, Vector2(380.0, 600.0))
+	_click(flow, Vector2(380.0, 600.0))
 	_expect(str(flow.get_campfire_presentation_debug_state().get("phase", "")) == "menu", "campfire intro sequence must reach its menu phase")
 
 

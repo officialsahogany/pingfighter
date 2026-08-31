@@ -980,11 +980,15 @@ func build_tower_node_hover_detail_layout(
 			TowerAscentNodeModalLocalization.KEY_HOVER_CURRENT_RESULT,
 			{"current": current_text, "result": result_text}
 		))
-	if not target_text.is_empty() or not cost_text.is_empty():
+	if not target_text.is_empty() and not cost_text.is_empty():
 		source_rows.append(TowerAscentNodeModalLocalization.text(
 			TowerAscentNodeModalLocalization.KEY_HOVER_TARGET_COST,
 			{"target": target_text, "cost": cost_text}
 		))
+	elif not target_text.is_empty():
+		source_rows.append(target_text)
+	elif not cost_text.is_empty():
+		source_rows.append(cost_text)
 	if not reason_text.is_empty():
 		source_rows.append(TowerAscentNodeModalLocalization.text(
 			TowerAscentNodeModalLocalization.KEY_HOVER_REJECTION,

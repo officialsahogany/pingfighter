@@ -1,0 +1,57 @@
+{
+  "candidate_status": "NOT_PROMOTED_APPROVAL_REQUIRED",
+  "generated_artifact_check": {
+    "background": {
+      "size": [1672, 941],
+      "mode": "RGB",
+      "sha256": "101f10c7fb6c9519f7b9119d91e76203e13e8ebdbfe594dc045c1670a236bdcc"
+    },
+    "brazier": {
+      "size": [512, 512],
+      "mode": "RGBA",
+      "alpha_bbox": [32, 22, 480, 478],
+      "alpha_edge_pixels": 0,
+      "sha256": "9609655a7fb76b770f99f117381ef80ca9314001d6f3661b50fbd2124de2310b"
+    },
+    "flame": {
+      "size": [1024, 1024],
+      "mode": "RGBA",
+      "columns": 4,
+      "rows": 4,
+      "frame_count": 16,
+      "cell_size": [256, 256],
+      "read_order": "left_to_right_top_to_bottom",
+      "nonempty_frame_count": 16,
+      "alpha_edge_pixels_total": 0,
+      "alpha_centroid_x_span_px": 1.2288,
+      "alpha_centroid_y_span_px": 3.958,
+      "adjacent_changed_pixels_min": 13528,
+      "adjacent_changed_pixels_median": 14269,
+      "adjacent_changed_pixels": [14067, 14082, 14308, 14386, 14269, 14429, 13871, 14848, 13741, 14295, 13611, 14704, 13803, 14307, 13528],
+      "seam_changed_pixels_15_to_0": 15192,
+      "seam_to_adjacent_median_ratio": 1.064686,
+      "sha256": "d03f4a76696e95608f359e378c47c4b8ca5ac202c5643451de134d8392de9f7a"
+    },
+    "gif": {
+      "frame_count": 16,
+      "size": [256, 256],
+      "duration_msec_per_frame": 80,
+      "loop": 0
+    },
+    "runtime_composite_proof": {
+      "flame_rect": [741, 235, 931, 425],
+      "frame_00_to_01_changed_pixels": 8967,
+      "changed_pixels_outside_flame_rect": 0
+    }
+  },
+  "checks": {
+    "exact_4x4_16f": true,
+    "all_frames_nonempty": true,
+    "all_cell_edges_transparent": true,
+    "all_adjacent_frames_different": true,
+    "frame_15_to_0_is_close_to_adjacent_delta_band": true,
+    "composite_change_is_local_to_flame": true,
+    "human_runtime_playback_approved": false
+  },
+  "approval_note": "Automated candidate QA passed. Human control-tower visual approval is still required before promotion or runtime wiring."
+}
