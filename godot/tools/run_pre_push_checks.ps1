@@ -327,6 +327,7 @@ $focusedSmoke = @(
     "res://tests/smasher_dash_spirit_laser_geometry_smoke.gd",
     "res://tests/smasher_power_smash_screen_shake_parity_smoke.gd",
     "res://tests/smasher_ghost_shot_teleport_anchor_smoke.gd",
+    "res://tests/smasher_ghost_shot_read_failure_smoke.gd",
     "res://tests/wall_leap_entry_gate_smoke.gd",
     "res://tests/wall_leap_mount_arbitration_smoke.gd",
     "res://tests/wall_leap_ball_passthrough_smoke.gd",

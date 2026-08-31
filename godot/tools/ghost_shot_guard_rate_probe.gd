@@ -75,10 +75,12 @@ func _run_batch(builder: Object, mode: String, mode_index: int, dash_enabled: bo
 		var trials: int = int(bucket["trials"])
 		var guards: int = int(bucket["guards"])
 		var dash_starts: int = int(bucket["dash_starts"])
+		var read_failures: int = int(bucket["read_failures"])
 		var guard_rate := 0.0 if trials <= 0 else 100.0 * float(guards) / float(trials)
 		var dash_rate := 0.0 if trials <= 0 else 100.0 * float(dash_starts) / float(trials)
+		var read_failure_rate := 0.0 if trials <= 0 else 100.0 * float(read_failures) / float(trials)
 		print(
-			"GUARD_RATE mode=%s dash=%s clamp=%s guard=%.1f%% (%d/%d) dash_started=%.1f%%"
+			"GUARD_RATE mode=%s dash=%s clamp=%s guard=%.1f%% (%d/%d) dash_started=%.1f%% read_failed=%.1f%%"
 			% [
 				mode,
 				"on" if dash_enabled else "off",
@@ -87,6 +89,7 @@ func _run_batch(builder: Object, mode: String, mode_index: int, dash_enabled: bo
 				guards,
 				trials,
 				dash_rate,
+				read_failure_rate,
 			]
 		)
 
@@ -127,11 +130,12 @@ func _run_trial(
 	var ai_context: Dictionary = _make_ai_context(builder, mode, dash_enabled, boss_paddle_width)
 	var scheduled_target := Vector2.ZERO
 	var dash_started := false
+	var read_failure_started := false
 	var released := false
 
 	for frame in range(PREAMBLE_FRAME_LIMIT):
 		# Production battle_frame_flow_controller updates the boss before the ball.
-		_update_ai_frame(ai_context, ball_context, boss_pos, boss_vel, boss_paddle_width)
+		_update_ai_frame(ai_context, ball_context, boss_pos, boss_vel, boss_paddle_width, power_state)
 		var boss_result: Dictionary = boss.update(DELTA, boss_pos, boss_vel, ai_context)
 		boss_pos = _vector2(boss_result.get("boss_pos", boss_pos), boss_pos)
 		boss_vel = float(boss_result.get("boss_vel", boss_vel))
@@ -170,13 +174,14 @@ func _run_trial(
 	var motion_stepper: Object = BallMotionStepper.new()
 	var guarded := false
 	for _frame in range(FLIGHT_FRAME_LIMIT):
-		_update_ai_frame(ai_context, ball_context, boss_pos, boss_vel, boss_paddle_width)
+		_update_ai_frame(ai_context, ball_context, boss_pos, boss_vel, boss_paddle_width, power_state)
 		ai_context["ball_pos"] = ball_pos
 		ai_context["ball_vel"] = ball_vel
 		var boss_result: Dictionary = boss.update(DELTA, boss_pos, boss_vel, ai_context)
 		boss_pos = _vector2(boss_result.get("boss_pos", boss_pos), boss_pos)
 		boss_vel = float(boss_result.get("boss_vel", boss_vel))
 		dash_started = dash_started or bool(boss.boss_dash_active)
+		read_failure_started = read_failure_started or bool(boss.prediction_state.kick_read_failure_active)
 
 		var collision_context: Dictionary = ai_context.duplicate()
 		collision_context["height"] = FIELD_HEIGHT
@@ -208,6 +213,7 @@ func _run_trial(
 		"released": true,
 		"guarded": guarded,
 		"dash_started": dash_started,
+		"read_failure_started": read_failure_started,
 		"clamped": (
 			is_equal_approx(scheduled_target.x, BALL_RADIUS)
 			or is_equal_approx(scheduled_target.x, FIELD_WIDTH - BALL_RADIUS)
@@ -240,6 +246,8 @@ func _make_ai_context(
 		"boss_dash_chain_enabled": dash_tokens > 1,
 		"boss_dash_chain_trigger_chance": dash_chance,
 		"boss_dash_stun_seconds": 0.60,
+		"boss_ghost_shot_read_failure_chance": builder._get_ghost_shot_read_failure_chance(mode),
+		"ghost_shot_read_event_id": 0,
 		"ball_active": true,
 		"waiting_for_serve": false,
 		"player_serves": true,
@@ -304,12 +312,14 @@ func _update_ai_frame(
 	ball_context: Dictionary,
 	boss_pos: Vector2,
 	boss_vel: float,
-	boss_paddle_width: float
+	boss_paddle_width: float,
+	power_state: Object
 ) -> void:
 	ai_context["ball_pos"] = _vector2(ball_context.get("ball_pos", Vector2.ZERO), Vector2.ZERO)
 	ai_context["ball_vel"] = _vector2(ball_context.get("ball_vel", Vector2.ZERO), Vector2.ZERO)
 	ai_context["boss_center_x"] = boss_pos.x + boss_paddle_width * 0.5
 	ai_context["boss_vel_x"] = boss_vel
+	ai_context["ghost_shot_read_event_id"] = int(power_state.get_ghost_shot_read_event_id())
 
 
 func _new_bucket() -> Dictionary:
@@ -317,6 +327,7 @@ func _new_bucket() -> Dictionary:
 		"trials": 0,
 		"guards": 0,
 		"dash_starts": 0,
+		"read_failures": 0,
 	}
 
 
@@ -326,6 +337,8 @@ func _record_bucket(bucket: Dictionary, result: Dictionary) -> void:
 		bucket["guards"] = int(bucket["guards"]) + 1
 	if bool(result.get("dash_started", false)):
 		bucket["dash_starts"] = int(bucket["dash_starts"]) + 1
+	if bool(result.get("read_failure_started", false)):
+		bucket["read_failures"] = int(bucket["read_failures"]) + 1
 
 
 func _vector2(value: Variant, fallback: Vector2) -> Vector2:

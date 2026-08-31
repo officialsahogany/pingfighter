@@ -50,6 +50,9 @@ var kick_read_event_id: int = 0
 # 연계 킥만 따로 세는 두 번째 단조 serial. 밀린 이벤트를 몰아 굴릴 때 연계 가산을
 # 연계였던 굴림에만 붙이기 위해 필요하다.
 var kick_read_chained_event_id: int = 0
+# 빙혼비격 최종 발사는 킥과 독립된 단조 serial/확률을 쓴다. 소비 뒤의 회피
+# 기하·흠칫·매 프레임 재검증·만료는 아래의 같은 read-failure rail을 공유한다.
+var ghost_shot_read_event_id: int = 0
 var kick_read_failure_active := false
 var kick_read_failure_offset: float = 0.0
 # 흠칫 창은 여기서 소유한다. boss_ai_state가 별도 타이머를 들면 도달 가능성
@@ -73,6 +76,10 @@ func acknowledge_kick_read_events(context: Dictionary) -> void:
 		return
 	kick_read_event_id = maxi(kick_read_event_id, int(context.get("viper_kick_read_event_id", kick_read_event_id)))
 	kick_read_chained_event_id = maxi(kick_read_chained_event_id, int(context.get("viper_kick_read_chained_event_id", kick_read_chained_event_id)))
+	ghost_shot_read_event_id = maxi(
+		ghost_shot_read_event_id,
+		int(context.get("ghost_shot_read_event_id", ghost_shot_read_event_id))
+	)
 
 
 # 흠칫 창은 물리 프레임당 정확히 한 번만 깎여야 한다(two-update-path 트랩).
@@ -111,6 +118,7 @@ func predict_future_x(
 		acknowledge_kick_read_events(context)
 		return clamp(future_x, min_center, max_center)
 	_observe_kick_read_event(context, boss_paddle_width, ball_pos, ball_vel, fps_scale, future_x)
+	_observe_ghost_shot_read_event(context, boss_paddle_width, ball_pos, ball_vel, fps_scale, future_x)
 	if kick_read_failure_active:
 		# ⚠️매 프레임 재검증. 래치는 '무는 순간'의 궤도로 검증됐지만 궤도는 이벤트
 		# 없이도 다시 쓰인다(팬텀 킥, 다른 무공, 벽 반사). 재검증이 없으면
@@ -199,6 +207,69 @@ func _observe_kick_read_event(
 		# 여기서 접근 판정을 건드리면 일반 실수 굴림이 킥마다 추가로 돌아
 		# "전역 실수율은 건드리지 않는다"는 계약이 깨진다.
 		return
+	_try_read_failure_opportunity(
+		context,
+		boss_paddle_width,
+		ball_pos,
+		ball_vel,
+		fps_scale,
+		arrival_x,
+		pending,
+		chance,
+		true
+	)
+
+
+# 빙혼비격은 final fire-on-arrive 한 번만 별도 serial을 발행한다. 이벤트/확률
+# namespace만 독립이고, 기회 도달성부터 실제 회피 목표까지는 킥 레일과 동일하다.
+func _observe_ghost_shot_read_event(
+	context: Dictionary,
+	boss_paddle_width: float,
+	ball_pos: Vector2,
+	ball_vel: Vector2,
+	fps_scale: float,
+	arrival_x: float
+) -> void:
+	var event_id: int = int(context.get("ghost_shot_read_event_id", 0))
+	if event_id == ghost_shot_read_event_id:
+		return
+	var pending: int = event_id - ghost_shot_read_event_id
+	ghost_shot_read_event_id = event_id
+	if event_id <= 0 or pending <= 0:
+		return
+	var chance: float = clamp(
+		float(context.get("boss_ghost_shot_read_failure_chance", 0.0)),
+		0.0,
+		1.0
+	)
+	if chance <= 0.0:
+		# Junior remains a strict no-op: consuming the serial must not reset the
+		# normal approach decision and grant an extra ordinary mistake roll.
+		return
+	_try_read_failure_opportunity(
+		context,
+		boss_paddle_width,
+		ball_pos,
+		ball_vel,
+		fps_scale,
+		arrival_x,
+		pending,
+		chance,
+		false
+	)
+
+
+func _try_read_failure_opportunity(
+	context: Dictionary,
+	boss_paddle_width: float,
+	ball_pos: Vector2,
+	ball_vel: Vector2,
+	fps_scale: float,
+	arrival_x: float,
+	pending: int,
+	chance: float,
+	is_kick_event: bool
+) -> void:
 	var miss_threshold: float = (
 		boss_paddle_width * 0.5
 		+ float(context.get("hitbox_padding", 5.0))
@@ -218,16 +289,23 @@ func _observe_kick_read_event(
 	# 확률도 두 기회의 합집합(26.1%)이 아니라 마지막 굴림 하나(16%)로 접힌다.
 	# 궤도가 바뀌었으니 회피 기하만 새 궤도에 맞춰 다시 잡고 굴림은 건너뛴다.
 	if kick_read_failure_active:
-		_roll_pending_kick_reads(context, 0, chance)
+		if is_kick_event:
+			_roll_pending_kick_reads(context, 0, chance)
 		if reachable:
 			kick_read_failure_offset = magnitude * evasion_dir
 		# 도달 불가로 바뀌었으면 래치는 위쪽 매 프레임 재검증이 해제한다 —
 		# 여기서 유지해봤자 armed인 채로 막히는 거짓 약속이 된다.
 		return
 	if not reachable:
-		_roll_pending_kick_reads(context, 0, chance)
+		if is_kick_event:
+			_roll_pending_kick_reads(context, 0, chance)
 		return
-	if not _roll_pending_kick_reads(context, pending, chance):
+	var won: bool = (
+		_roll_pending_kick_reads(context, pending, chance)
+		if is_kick_event
+		else _roll_pending_plain_read_failures(pending, chance)
+	)
+	if not won:
 		return
 	_arm_kick_read_failure(magnitude * evasion_dir)
 
@@ -256,6 +334,14 @@ func _roll_pending_kick_reads(context: Dictionary, pending: int, chained_chance:
 	var budget: int = mini(pending, KICK_READ_MAX_PENDING_ROLLS)
 	for roll_index in range(budget):
 		var chance: float = chained_chance if roll_index < pending_chained else plain_chance
+		if randf() < chance:
+			return true
+	return false
+
+
+func _roll_pending_plain_read_failures(pending: int, chance: float) -> bool:
+	var budget: int = mini(pending, KICK_READ_MAX_PENDING_ROLLS)
+	for _roll_index in range(budget):
 		if randf() < chance:
 			return true
 	return false

@@ -46,6 +46,13 @@ const LIMIT_BOSS_KICK_READ_FAILURE_CHANCE: float = 0.12
 const MYTHIC_BOSS_KICK_READ_FAILURE_CHANCE: float = 0.08
 # 쉐도우 백스텝에서 곧바로 이어진 마샬 킥은 보스가 한 번 더 읽어야 해서 가산.
 const BOSS_KICK_READ_FAILURE_CHAIN_BONUS: float = 0.04
+# Ghost shot has an independent tuning handle even though it reuses the kick
+# read-failure geometry and lifecycle rail. Junior's ordinary miss envelope is
+# already wide enough, so its special chance remains a strict zero.
+const JUNIOR_BOSS_GHOST_SHOT_READ_FAILURE_CHANCE: float = 0.0
+const CHAMPION_BOSS_GHOST_SHOT_READ_FAILURE_CHANCE: float = 0.65
+const LIMIT_BOSS_GHOST_SHOT_READ_FAILURE_CHANCE: float = 0.90
+const MYTHIC_BOSS_GHOST_SHOT_READ_FAILURE_CHANCE: float = 1.00
 const BASE_BOSS_ACCEL: float = 0.798
 const BASE_BOSS_DECEL: float = 0.798
 const BASE_BOSS_MAX_SPEED: float = 6.3175
@@ -130,6 +137,12 @@ func _build_base_context(owner: Object, registry: Object, current_stage: int, ch
 		"boss_mistake_speed_scale": boss_mistake_profile["boss_mistake_speed_scale"],
 		"boss_kick_read_failure_chance": boss_mistake_profile["boss_kick_read_failure_chance"],
 		"boss_kick_read_failure_chain_bonus": boss_mistake_profile["boss_kick_read_failure_chain_bonus"],
+		"boss_ghost_shot_read_failure_chance": _get_ghost_shot_read_failure_chance(ai_mode),
+		"ghost_shot_read_event_id": (
+			int(power_state.get_ghost_shot_read_event_id())
+			if power_state != null and power_state.has_method("get_ghost_shot_read_event_id")
+			else 0
+		),
 		"ball_active": bool(_get_owner_value(owner, "ball_active", false)),
 		"lingpet_puppet_grab_active": bool(_get_owner_value(owner, "lingpet_puppet_grab_active", false)),
 		"lingpet_sand_prison_clamp_active": bool(_get_owner_value(owner, "lingpet_sand_prison_clamp_active", false)),
@@ -246,6 +259,18 @@ func _get_boss_paddle_scale(ai_mode: String) -> float:
 			return LIMIT_BOSS_PADDLE_SCALE
 		_:
 			return 1.0
+
+
+func _get_ghost_shot_read_failure_chance(ai_mode: String) -> float:
+	match _normalize_league_mode(ai_mode):
+		"junior":
+			return JUNIOR_BOSS_GHOST_SHOT_READ_FAILURE_CHANCE
+		"limit":
+			return LIMIT_BOSS_GHOST_SHOT_READ_FAILURE_CHANCE
+		"mythic":
+			return MYTHIC_BOSS_GHOST_SHOT_READ_FAILURE_CHANCE
+		_:
+			return CHAMPION_BOSS_GHOST_SHOT_READ_FAILURE_CHANCE
 
 
 func _get_stage_boss_mistake_chance(current_stage: int, ai_mode: String) -> float:

@@ -24,6 +24,10 @@ var drive_cutin_state: Object = SmasherDriveCutinState.new()
 # smasher_ghost_possession_state.gd.
 var ghost_possession_state: Object = SmasherGhostPossessionState.new()
 var _runtime_perk_modal_pause_started_msec := -1
+# Final ghost-shot fire opportunities use their own monotonic namespace. Do
+# not rewind this in reset(): the boss prediction consumer may retain the last
+# observed serial across round teardown, and rewinding would create an ABA.
+var ghost_shot_read_event_id: int = 0
 
 
 func reset(clear_text: bool = true) -> void:
@@ -182,6 +186,9 @@ func apply_ghost_shot_motion(scene: Dictionary, fps_scale: float, context: Dicti
 	)
 	if bool(result.get("finish_power_motion", false)):
 		runtime_state.finish_motion()
+		# This result exists only on the real fire-on-arrive frame. Performance
+		# teleports use fire_on_arrive=false and never reach this publication point.
+		ghost_shot_read_event_id += 1
 		# The ghost ball has been fired at the boss. Possession stays hidden
 		# through the boss return, then pops on the player-side counter.
 		ghost_possession_state.notify_ball_fired()
@@ -284,6 +291,10 @@ func is_ghost_shot_motion_active() -> bool:
 
 func has_ghost_shot_pending_teleport() -> bool:
 	return ghost_state.has_pending_teleport()
+
+
+func get_ghost_shot_read_event_id() -> int:
+	return ghost_shot_read_event_id
 
 
 func scatter_ghost_shot_from_boss(origin: Vector2) -> void:
