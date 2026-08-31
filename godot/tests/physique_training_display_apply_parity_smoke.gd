@@ -155,13 +155,13 @@ func _verify_display_apply_matrix() -> void:
 
 func _verify_dash_duration_label_localization() -> void:
 	var expected_labels := {
-		LanguageSettings.LANGUAGE_KOREAN: "활주 지속",
-		LanguageSettings.LANGUAGE_ENGLISH: "Glide Duration",
-		LanguageSettings.LANGUAGE_CHINESE: "滑步持续时间",
-		LanguageSettings.LANGUAGE_JAPANESE: "滑走持続時間",
-		LanguageSettings.LANGUAGE_SPANISH: "Duración del deslizamiento",
-		LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: "Duração do deslize",
-		LanguageSettings.LANGUAGE_RUSSIAN: "Длительность скольжения",
+		LanguageSettings.LANGUAGE_KOREAN: "활주 거리",
+		LanguageSettings.LANGUAGE_ENGLISH: "Glide Distance",
+		LanguageSettings.LANGUAGE_CHINESE: "滑步距离",
+		LanguageSettings.LANGUAGE_JAPANESE: "滑走距離",
+		LanguageSettings.LANGUAGE_SPANISH: "Distancia de deslizamiento",
+		LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: "Distância de deslize",
+		LanguageSettings.LANGUAGE_RUSSIAN: "Дистанция скольжения",
 	}
 	var expected_mugong_summaries := {
 		LanguageSettings.LANGUAGE_ENGLISH: "glide distance",
@@ -176,7 +176,7 @@ func _verify_dash_duration_label_localization() -> void:
 		var description := str(_catalog.build_card("physique_dash_distance", 0).get("description", ""))
 		_expect(
 			description.contains(str(expected_labels.get(locale, ""))),
-			"%s dash-duration card must use the localized duration label: %s" % [locale, description]
+			"%s dash-distance card must use the localized distance label: %s" % [locale, description]
 		)
 		var mugong: Dictionary = RuntimePerkCatalog.new().get_perk_data("dash_jump")
 		if locale == LanguageSettings.LANGUAGE_KOREAN:

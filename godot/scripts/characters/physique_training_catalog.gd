@@ -76,8 +76,8 @@ const DATA := {
 	"physique_dash_distance": {
 		"name": "비천보 수련", "source_perk_id": "dash_jump",
 		"stat_key": "dash_distance_bonus_pct", "amount": DASH_DISTANCE_AMOUNT,
-		"max_count": UNLIMITED_COUNT, "weight": 1.0, "value_label": "활주 지속", "unit": "%",
-		"detail": "활주가 이어지는 시간이 늘어 더 멀리 나아갑니다. 무공 슬롯을 쓰지 않습니다.",
+		"max_count": UNLIMITED_COUNT, "weight": 1.0, "value_label": "활주 거리", "unit": "%",
+		"detail": "활주 거리가 늘어 더 멀리 나아갑니다. 무공 슬롯을 쓰지 않습니다.",
 	},
 	"physique_move_speed": {
 		"name": "유운보 수련", "source_perk_id": "common_swiftness",
