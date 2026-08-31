@@ -155,7 +155,8 @@ class FixedOfferBuilder:
 		_context: Dictionary,
 		_owner: Object,
 		_registry: Object,
-		_roll_overrides: Dictionary = {}
+		_roll_overrides: Dictionary = {},
+		_reroll_counter: int = 0
 	) -> Dictionary:
 		var choices: Array[Dictionary] = []
 		for index in range(4):
@@ -278,8 +279,8 @@ func _verify_exact_once_reentry_snapshot_and_display() -> void:
 	)
 	var reward_state: Object = (fixture.loot as Object).get("_reward_pick_state")
 	var model: Dictionary = reward_state.build_view_model(LIVE_VIEW_SIZE)
-	_expect(str(model.get("balance_text", "")) == "무혼 : 10개", "reward-pick opening balance must include pickup income plus margin")
-	_expect(str(model.get("acquisition_text", "")) == "무혼 +4 (점수차 보상)", "reward-pick header must show one Korean acquisition line without an em dash")
+	_expect(str(model.get("balance_text", "")) == "10", "reward-pick opening HUD must show the post-margin Muhon count only")
+	_expect(not model.has("acquisition_text"), "reward-pick header must leave score-margin acquisition copy to the final scoreboard")
 	var renderer := RuntimePerkOverlayRenderer.new()
 	var layout: Dictionary = model.get("layout", {})
 	var title_pos: Vector2 = layout.get("title_pos", Vector2.ZERO)
@@ -294,12 +295,8 @@ func _verify_exact_once_reentry_snapshot_and_display() -> void:
 		balance_rows,
 		str(model.get("acquisition_text", ""))
 	)
-	_expect(balance_rows.size() == 1 and acquisition_rows.size() == 1, "live reward header must fit one balance row and one acquisition row")
-	if acquisition_rows.size() == 1:
-		_expect(
-			Rect2(Vector2.ZERO, LIVE_VIEW_SIZE).encloses((acquisition_rows[0] as Dictionary).get("rect", Rect2())),
-			"victory-margin acquisition row must stay inside the live viewport"
-		)
+	_expect(balance_rows.size() == 1, "live reward header must retain one icon-and-count row")
+	_expect(acquisition_rows.is_empty(), "live reward header must render no duplicate acquisition row")
 	reward_state.call("_finish")
 	var flow: Object = fixture.flow
 	_expect(flow.get_phase_name() == "ROUTE_AIM", "reward-pick continue must commit combat and begin route serving")

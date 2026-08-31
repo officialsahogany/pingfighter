@@ -5880,6 +5880,27 @@ This section is intentionally long; use search to find the nearest owner.
   1.15x player-hit speed bonus, height-based gauge bonus,
   `jetpack_enhance` airborne gauge bonus, 3-gold skill reward, Chaos
   Spear airborne activation gating, and round/game reset cleanup.
+- `scripts/characters/runtime_perk_hud_activation_state.gd`,
+  `scripts/characters/runtime_perk_activation_notifier.gd`,
+  `scripts/hud/runtime_perk_hud_activation_fx_host.gd`, and
+  `shaders/runtime_perk_hud_activation_aura.gdshader`
+  Own the Feedback16 T3 runtime-perk HUD activation presentation contract.
+  The state retains a bounded, epoch-qualified event receipt stream; the
+  notifier rejects perks without a raw owned level and bridges actual gameplay
+  success seams without estimating activation from display state. The source
+  owners remain authoritative for causality: sensor auto-dash and Ragnarok stun
+  arm, item-luck's accelerated due-window plus successful portal queue,
+  caffeine-adjusted duration application, post-clamp gauge increase, and
+  successful recycle retention. `runtime_perk_hud_strip_renderer.gd` maps both
+  ordinary ids and fusion `sources` to one projected cell. The retained host
+  owns the boot-prewarmed deterministic textures, shader materials, fixed-seed
+  pooled particles, and tweens; `battle_scene_drawer.gd` owns attachment,
+  stale/freed-host recovery, modal/fullscreen consumption, and teardown, while
+  `battle_scene_shell.gd` / `battle_scene_frame_controller.gd` provide
+  cache-only cleanup for skipped battle draws, cutins, and later blocking
+  overlays. No-event idle stays behind the cached epoch/generation/serial and
+  active-count gate; static/high-refresh LOD keeps a reduced visible burst, and
+  presentation randomness never advances gameplay RNG (GRT-043).
 - `scripts/characters/runtime_perk_catalog.gd`,
   `scripts/characters/runtime_perk_state.gd`,
   `scripts/characters/runtime_perk_character_context.gd`,

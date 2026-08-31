@@ -17,6 +17,7 @@ var next_item_spawn_delay_msec: int = 0
 var regular_spawn_budget: int = -1
 var regular_spawns_consumed: int = 0
 var regular_spawn_budget_generation: int = 0
+var _last_due_used_item_luck_window := false
 
 
 func _init() -> void:
@@ -24,11 +25,13 @@ func _init() -> void:
 
 
 func reset() -> void:
+	_last_due_used_item_luck_window = false
 	_reset_regular_spawn_budget()
 	reset_spawn_timer()
 
 
 func reset_spawn_timer() -> void:
+	_last_due_used_item_luck_window = false
 	last_item_spawn_msec = Time.get_ticks_msec()
 	next_item_spawn_delay_msec = _roll_spawn_delay_msec()
 
@@ -54,6 +57,7 @@ func consume_regular_spawn_due(
 	has_spawned_items: bool,
 	has_pending_spawn_or_portals: bool
 ) -> bool:
+	_last_due_used_item_luck_window = false
 	if _is_regular_spawn_budget_exhausted():
 		return false
 	if is_item_spawn_blocked(owner):
@@ -68,14 +72,30 @@ func consume_regular_spawn_due(
 	if last_item_spawn_msec <= 0:
 		last_item_spawn_msec = now_msec
 		return false
-	if now_msec - last_item_spawn_msec < _get_effective_spawn_delay_msec(next_item_spawn_delay_msec, registry):
+	var elapsed_msec: int = now_msec - last_item_spawn_msec
+	var base_delay_msec: int = maxi(1, next_item_spawn_delay_msec)
+	var effective_delay_msec: int = _get_effective_spawn_delay_msec(
+		base_delay_msec,
+		registry
+	)
+	if elapsed_msec < effective_delay_msec:
 		return false
+	_last_due_used_item_luck_window = (
+		effective_delay_msec < base_delay_msec
+		and elapsed_msec < base_delay_msec
+	)
 
 	last_item_spawn_msec = now_msec
 	next_item_spawn_delay_msec = _roll_spawn_delay_msec()
 	if regular_spawn_budget >= 0:
 		regular_spawns_consumed += 1
 	return true
+
+
+func consume_last_due_used_item_luck_window() -> bool:
+	var result := _last_due_used_item_luck_window
+	_last_due_used_item_luck_window = false
+	return result
 
 
 func get_regular_spawn_budget_state() -> Dictionary:

@@ -308,6 +308,12 @@ func _draw_battle_scene() -> void:
 		drawer.draw(self, gameplay_modules)
 
 
+func _suspend_battle_scene_retained_hud() -> void:
+	var drawer: Object = _get_cached_module("battle_scene_drawer")
+	if drawer != null and drawer.has_method("suspend_runtime_perk_activation_fx"):
+		drawer.suspend_runtime_perk_activation_fx(gameplay_modules)
+
+
 func _draw_battle_playfield_scene() -> void:
 	var drawer: Object = _get_module("battle_scene_drawer")
 	if drawer != null and drawer.has_method("draw_playfield_underlay"):
@@ -351,6 +357,10 @@ func _get_frame_callbacks() -> Dictionary:
 		"is_battle_initialized": Callable(self, "_is_battle_initialized"),
 		"is_stage_landing_intro_started": Callable(self, "_is_stage_landing_intro_started"),
 		"draw_battle_scene": Callable(self, "_draw_battle_scene"),
+		"suspend_battle_scene_retained_hud": Callable(
+			self,
+			"_suspend_battle_scene_retained_hud"
+		),
 		"draw_battle_playfield_scene": Callable(self, "_draw_battle_playfield_scene"),
 		"draw_battle_pillar_overlay": Callable(self, "_draw_battle_pillar_overlay"),
 		"draw_mobile_touch_controls": Callable(self, "_draw_mobile_touch_controls"),

@@ -7,6 +7,9 @@ const ActiveItemSlotCooldownState := preload("res://scripts/items/active_item_sl
 const GamepadInput := preload("res://scripts/core/gamepad_input.gd")
 const GuardianEggAccessPolicy := preload("res://scripts/lingpet/guardian_egg_access_policy.gd")
 const LingpetCollectionState := preload("res://scripts/lingpet/lingpet_collection_state.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 const DEFAULT_COOLDOWN_MSEC := ActiveItemCatalog.DEFAULT_COOLDOWN_MSEC
 const SLOT_KEY_CODES := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9]
@@ -380,6 +383,12 @@ func _try_use_slot(
 		_mark_alchemy_notice(item_data, now_msec)
 		active_item_slots[slot_index] = item_data
 		_play_alchemy_feedback(registry)
+		RuntimePerkActivationNotifier.notify(
+			registry,
+			"item_recycle",
+			"slot_retained",
+			{"item_id": _get_item_identity(item_data), "slot_index": slot_index}
+		)
 	elif consumable:
 		active_item_slots.remove_at(slot_index)
 		_select_slot(registry, max(0, min(slot_index, active_item_slots.size() - 1)))
@@ -522,7 +531,15 @@ func _apply_active_item_use_gauge_bonus(owner: Object, registry: Object) -> void
 		return
 	var current_gauge: float = float(BattleSceneOwnerReader.get_value(owner, "special_gauge", 0.0))
 	var gauge_max: float = max(1.0, float(BattleSceneOwnerReader.get_value(owner, "special_gauge_max", 500.0)))
-	owner.set("special_gauge", min(gauge_max, current_gauge + gauge_bonus))
+	var next_gauge: float = minf(gauge_max, current_gauge + gauge_bonus)
+	owner.set("special_gauge", next_gauge)
+	if next_gauge > current_gauge:
+		RuntimePerkActivationNotifier.notify(
+			registry,
+			"item_gauge_mastery",
+			"gauge_increased",
+			{"amount": next_gauge - current_gauge}
+		)
 	var feedback: Object = _get_instance(registry, "battle_feedback_state")
 	if feedback != null and feedback.has_method("trigger_gauge_flash"):
 		feedback.trigger_gauge_flash()

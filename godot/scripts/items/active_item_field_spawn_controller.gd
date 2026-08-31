@@ -6,6 +6,9 @@ const ActiveItemFieldSpawnPool := preload("res://scripts/items/active_item_field
 const ActiveItemFieldSpawnPortals := preload("res://scripts/items/active_item_field_spawn_portals.gd")
 const ActiveItemFieldSpawnQueue := preload("res://scripts/items/active_item_field_spawn_queue.gd")
 const ActiveItemFieldSpawnScheduler := preload("res://scripts/items/active_item_field_spawn_scheduler.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 const MILK_BOTTLE_BREAK_EFFECT_DURATION_SEC := 0.56
 const MILK_BOTTLE_BREAK_SHARD_COUNT := 9
@@ -179,8 +182,17 @@ func _update_spawn_timer(owner: Object, registry: Object, perf_logger: Object = 
 	_perf_end(perf_logger, "physics.callback.active_items.field_spawn.spawn_timer.scheduler", sample_start)
 	if spawn_due:
 		sample_start = _perf_begin(perf_logger)
-		_queue_item_after_portal(owner, registry, perf_logger)
+		var queued: bool = _queue_item_after_portal(owner, registry, perf_logger)
 		_perf_end(perf_logger, "physics.callback.active_items.field_spawn.spawn_timer.queue_regular", sample_start)
+		var item_luck_caused_due: bool = bool(
+			spawn_scheduler.consume_last_due_used_item_luck_window()
+		)
+		if queued and item_luck_caused_due:
+			RuntimePerkActivationNotifier.notify(
+				registry,
+				"item_luck",
+				"regular_spawn_queued"
+			)
 
 
 func _update_dimension_gate(owner: Object, registry: Object, perf_logger: Object = null) -> void:
@@ -239,15 +251,15 @@ func _update_field_items(
 		)
 
 
-func _queue_item_after_portal(owner: Object = null, registry: Object = null, perf_logger: Object = null) -> void:
-	spawn_queue.queue_item_after_portal(
+func _queue_item_after_portal(owner: Object = null, registry: Object = null, perf_logger: Object = null) -> bool:
+	return bool(spawn_queue.queue_item_after_portal(
 		owner,
 		registry,
 		spawn_pool,
 		field_item_motion,
 		spawn_portals,
 		perf_logger
-	)
+	))
 
 
 func _queue_dimension_gate_item(owner: Object = null, registry: Object = null, perf_logger: Object = null) -> void:

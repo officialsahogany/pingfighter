@@ -21,11 +21,12 @@ func activate(
 	if active or owner == null:
 		return false
 
+	var duration_multiplier: float = _duration_bonus.get_multiplier(registry)
 	state_applier.apply_magnet_field_state(
 		target,
 		runtime.start_state(
 			player_center_reader.get_player_center(owner),
-			_duration_bonus.get_multiplier(registry)
+			duration_multiplier
 		)
 	)
 	effect_feedback.play_first_audio(registry, ["play_active_item"])
@@ -36,5 +37,6 @@ func activate(
 		FEEDBACK_SHAKE_AMOUNT,
 		FEEDBACK_SHAKE_DURATION
 	)
+	_duration_bonus.notify_applied(registry, duration_multiplier, "magnet_field")
 
 	return true

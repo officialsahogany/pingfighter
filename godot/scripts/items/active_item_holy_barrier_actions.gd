@@ -15,9 +15,10 @@ func activate(
 	state_applier: Object,
 	effect_feedback: Object
 ) -> bool:
+	var duration_multiplier: float = _duration_bonus.get_multiplier(registry)
 	state_applier.apply_holy_barrier_state(
 		target,
-		runtime.start_state(_duration_bonus.get_multiplier(registry))
+		runtime.start_state(duration_multiplier)
 	)
 	effect_feedback.trigger_registry_feedback(
 		registry,
@@ -27,5 +28,6 @@ func activate(
 		FEEDBACK_SHAKE_DURATION
 	)
 	effect_feedback.play_first_audio(registry, ["play_active_item"])
+	_duration_bonus.notify_applied(registry, duration_multiplier, "holy_barrier")
 
 	return true

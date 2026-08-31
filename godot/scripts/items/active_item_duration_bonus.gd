@@ -1,6 +1,7 @@
 extends RefCounted
 
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
+const RuntimePerkActivationNotifier := preload("res://scripts/characters/runtime_perk_activation_notifier.gd")
 
 const CAFFEINE_SKILL_ID := "item_caffeine"
 const CAFFEINE_DURATION_BONUS_PER_LEVEL := 0.30
@@ -24,6 +25,20 @@ func scale_frames(base_duration_frames: float, registry: Object) -> float:
 	if base_duration_frames <= 0.0:
 		return 0.0
 	return max(1.0, float(int(base_duration_frames * get_multiplier(registry))))
+
+
+func notify_applied(registry: Object, multiplier: float, active_item_id: String) -> bool:
+	if multiplier <= 1.0:
+		return false
+	return RuntimePerkActivationNotifier.notify(
+		registry,
+		CAFFEINE_SKILL_ID,
+		"duration_extended",
+		{
+			"active_item_id": active_item_id,
+			"multiplier": multiplier,
+		}
+	)
 
 
 func _get_instance(registry: Object, key: String) -> Object:

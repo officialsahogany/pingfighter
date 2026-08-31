@@ -1,0 +1,76 @@
+extends RefCounted
+
+# The HUD consumes authoritative gameplay activations from this bounded log. The
+# raw owned-level dictionary is deliberately checked here so callers cannot make
+# an effective/UI-only perk look activated.
+const MAX_RETAINED_EVENTS := 16
+
+static var _next_state_epoch := 0
+
+var _state_epoch := 0
+var _generation := 0
+var _latest_serial := 0
+var _events: Array[Dictionary] = []
+var _cached_snapshot: Dictionary = {
+	"generation": 0,
+	"latest_serial": 0,
+	"events": [],
+}
+
+
+func _init() -> void:
+	_next_state_epoch += 1
+	_state_epoch = _next_state_epoch
+	_rebuild_snapshot()
+
+
+func notify_activation(
+	perk_id: String,
+	event_kind: String,
+	raw_skill_levels: Dictionary,
+	metadata: Dictionary = {},
+	occurred_msec: int = -1
+) -> bool:
+	var normalized_perk_id := perk_id.strip_edges()
+	if normalized_perk_id.is_empty():
+		return false
+	if int(raw_skill_levels.get(normalized_perk_id, 0)) <= 0:
+		return false
+
+	_latest_serial += 1
+	var event_time_msec := occurred_msec
+	if event_time_msec < 0:
+		event_time_msec = Time.get_ticks_msec()
+	_events.append({
+		"perk_id": normalized_perk_id,
+		"serial": _latest_serial,
+		"occurred_msec": event_time_msec,
+		"event_kind": event_kind.strip_edges(),
+		"metadata": metadata.duplicate(true),
+	})
+	while _events.size() > MAX_RETAINED_EVENTS:
+		_events.pop_front()
+	_rebuild_snapshot()
+	return true
+
+
+# This is a cached read-only-by-contract view. Consumers must not mutate it.
+# Rebuilding happens only on an activation or reset, never in the draw path.
+func get_snapshot() -> Dictionary:
+	return _cached_snapshot
+
+
+func reset() -> void:
+	_generation += 1
+	_latest_serial = 0
+	_events.clear()
+	_rebuild_snapshot()
+
+
+func _rebuild_snapshot() -> void:
+	_cached_snapshot = {
+		"state_epoch": _state_epoch,
+		"generation": _generation,
+		"latest_serial": _latest_serial,
+		"events": _events.duplicate(true),
+	}

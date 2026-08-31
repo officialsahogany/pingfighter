@@ -1,5 +1,7 @@
 extends RefCounted
 
+const RuntimePerkActivationNotifier := preload("res://scripts/characters/runtime_perk_activation_notifier.gd")
+
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
 
@@ -84,6 +86,11 @@ func try_apply_player_hit(
 		deps,
 		float(constants.get("charge_shake_amount", 0.08)),
 		float(constants.get("charge_shake_intensity", 2.4))
+	)
+	RuntimePerkActivationNotifier.notify(
+		runtime._get_dict(deps).get("registry", null),
+		"ragnarok_hammer",
+		"stun_shot_armed"
 	)
 	return {
 		"ball_vel": next_ball_vel,

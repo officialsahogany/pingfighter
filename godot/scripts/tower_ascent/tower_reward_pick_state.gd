@@ -67,7 +67,6 @@ var _icon_renderer: Object = null
 var _chosik_tooltip_renderer: Object = null
 var _finish_callback: Callable = Callable()
 var _offer: Dictionary = {}
-var _victory_margin_reward: Dictionary = {}
 var _status_text := ""
 var _layout: Object = RuntimePerkChoiceLayout.new()
 var _offer_builder: Object = TowerRewardPickOfferBuilder.new()
@@ -140,12 +139,6 @@ func start(
 	_track_offered_vision(offer)
 	_upgrade_purchase_count = 0
 	_clear_inline_modal()
-	var margin_reward_value: Variant = context.get("victory_margin_reward", {})
-	_victory_margin_reward = (
-		(margin_reward_value as Dictionary).duplicate(true)
-		if margin_reward_value is Dictionary
-		else {}
-	)
 	choices.assign(_dictionary_array(offer.get("choices", [])))
 	if choices.is_empty() or choices.size() > MAX_CARD_COUNT:
 		reset()
@@ -184,7 +177,6 @@ func reset() -> void:
 	spent_flags.clear()
 	purchase_absorption_effects.clear()
 	_offer.clear()
-	_victory_margin_reward.clear()
 	_status_text = ""
 	_finish_callback = Callable()
 	_pending_external_kind = ""
@@ -383,11 +375,7 @@ func build_view_model(
 	return {
 		"title": TowerRewardPickLocalization.text("title"),
 		"continue_text": TowerRewardPickLocalization.text("continue"),
-		"balance_text": TowerRewardPickLocalization.text(
-			"balance",
-			{"amount": int(balances.get("muhon", 0))}
-		),
-		"acquisition_text": _get_victory_margin_reward_text(),
+		"balance_text": str(int(balances.get("muhon", 0))),
 		"spent_text": TowerRewardPickLocalization.text("spent"),
 		"status_text": _status_text,
 		"choices": model_choices,
@@ -430,16 +418,6 @@ func _build_inline_modal_model(view_size: Vector2) -> Dictionary:
 	if _mode == MODE_MUGONG_REPLACE:
 		return _build_mugong_replace_modal_model(view_size)
 	return {}
-
-
-func _get_victory_margin_reward_text() -> String:
-	var amount := maxi(0, int(_victory_margin_reward.get("amount", 0)))
-	if amount <= 0:
-		return ""
-	return TowerRewardPickLocalization.text(
-		"victory_margin_reward",
-		{"amount": amount}
-	)
 
 
 func get_card_rects(view_size: Vector2 = VIEW_SIZE) -> Array:

@@ -124,11 +124,25 @@ func _verify_prewarmer_offscreen_position() -> void:
 			prewarmer._angel_blessing_fx_host.get_parent() == prewarmer,
 			"prewarmer's Angel Dice host must inherit the offscreen transform"
 		)
+	_expect(
+		prewarmer._runtime_perk_activation_fx_host != null
+			and is_instance_valid(prewarmer._runtime_perk_activation_fx_host),
+		"prewarmer should own a runtime-perk activation FX host so its aura, texture, particles, and tween PSOs compile off-screen"
+	)
+	if (
+		prewarmer._runtime_perk_activation_fx_host != null
+		and is_instance_valid(prewarmer._runtime_perk_activation_fx_host)
+	):
+		_expect(
+			prewarmer._runtime_perk_activation_fx_host.get_parent() == prewarmer,
+			"prewarmer's runtime-perk activation FX host must be a direct child so its retained slots inherit the offscreen transform"
+		)
 	prewarmer.queue_free()
 
 
 func _verify_second_pass_warmup_scope() -> void:
 	var prewarmer := BattlePsoPrewarmer.new()
+	get_root().add_child(prewarmer)
 	_expect(prewarmer.has_method("_prewarm_pillar_overlay_primitives"), "prewarmer should cover pillar overlay primitives and frame textures")
 	_expect(prewarmer.has_method("_prewarm_skill_icon_textures"), "prewarmer should cover real skill icon texture draws")
 	_expect(prewarmer.has_method("_prewarm_timer_stack_primitives"), "prewarmer should cover timer-stack first-use primitives")
@@ -150,6 +164,7 @@ func _verify_second_pass_warmup_scope() -> void:
 	_expect(prewarmer.has_method("_prewarm_stage4_awaken_aura_shader_state"), "prewarmer should cover Stage 4 awaken-aura shader states")
 	_expect(prewarmer.has_method("_prewarm_angel_blessing_modal_shader_state"), "prewarmer should cover the Angel Dice modal shader/particle state")
 	_expect(prewarmer.has_method("_prewarm_angel_blessing_absorb_shader_state"), "prewarmer should cover the Angel Dice absorb particle state")
+	_expect(prewarmer.has_method("_prewarm_runtime_perk_hud_activation_shader_state"), "prewarmer should cover the runtime-perk HUD activation aura/particle state")
 	_expect(prewarmer.has_method("_prewarm_draw_step"), "prewarmer should stage warmup families across multiple draw frames")
 	_expect(prewarmer._weather_renderer != null, "prewarmer should own a weather renderer for weather PSO warmup")
 	_expect(prewarmer._status_orb_renderer != null, "prewarmer should own the pillar status orb renderer for real HUD warmup")
@@ -192,6 +207,12 @@ func _verify_second_pass_warmup_scope() -> void:
 			and draw_step_body.find("22:") >= 0
 			and draw_step_body.find("_prewarm_angel_blessing_absorb_shader_state") >= 0,
 		"PSO prewarmer should render Angel Dice modal and absorb states before its staged draw loop finishes"
+	)
+	_expect(
+		BattlePsoPrewarmer.WARMUP_DRAW_STEPS >= 25
+			and draw_step_body.find("24:") >= 0
+			and draw_step_body.find("_prewarm_runtime_perk_hud_activation_shader_state") >= 0,
+		"PSO prewarmer should dispatch the runtime-perk HUD activation warmup as its 25th staged draw step"
 	)
 	_expect(source.find("compact_fallback_frame") >= 0, "prewarmer should exercise the compact boss-dash fallback frame")
 	_expect(source.find("VIPER_SKILL_ICON_PATHS") >= 0, "prewarmer should draw selected-character skill icon texture families")
@@ -303,6 +324,36 @@ func _verify_second_pass_warmup_scope() -> void:
 			and angel_absorb_body.find("sync_state") >= 0
 			and angel_absorb_body.find("\"active\": true") >= 0,
 		"PSO prewarmer should issue both live Angel host render families off-screen"
+	)
+	var runtime_perk_activation_body: String = _function_body(
+		source,
+		"func _prewarm_runtime_perk_hud_activation_shader_state"
+	)
+	_expect(
+		source.find("RuntimePerkHudActivationFxHost.prewarm_assets()") >= 0
+			and runtime_perk_activation_body.find(
+				"_runtime_perk_activation_fx_host.prewarm_pipeline_for_boot"
+			) >= 0,
+		"PSO prewarmer should prewarm runtime-perk activation assets and issue its live host pipeline off-screen"
+	)
+	var activation_host: Object = prewarmer._runtime_perk_activation_fx_host
+	var activation_before: Dictionary = activation_host.get_pipeline_status()
+	prewarmer._prewarm_draw_step(24)
+	var activation_after: Dictionary = activation_host.get_pipeline_status()
+	_expect(
+		int(activation_after.get("event_trigger_count", 0))
+		== int(activation_before.get("event_trigger_count", 0)) + 1,
+		"actual PSO step 24 must trigger the retained activation host once"
+	)
+	_expect(
+		int(activation_after.get("particle_restart_count", 0))
+		== int(activation_before.get("particle_restart_count", 0)) + 1,
+		"actual PSO step 24 must compile the live activation particle restart path"
+	)
+	_expect(
+		int(activation_after.get("tween_start_count", 0))
+		== int(activation_before.get("tween_start_count", 0)) + 1,
+		"actual PSO step 24 must compile the live activation tween path"
 	)
 	prewarmer.free()
 

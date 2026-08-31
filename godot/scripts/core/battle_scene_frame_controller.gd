@@ -381,11 +381,13 @@ func draw(
 	var view_size: Vector2 = _get_view_size(owner)
 	var online_runtime := _get_online_match_runtime(module_getter)
 	if online_runtime != null and bool(online_runtime.draw(canvas, registry, view_size, callbacks)):
+		_suspend_battle_scene_retained_hud(callbacks)
 		_perf_end(perf_logger, "draw.frame.online_match", total_start)
 		_perf_end(perf_logger, "draw.frame.total", total_start)
 		return
 	var match_event_driver: Object = _get_match_event_driver(module_getter)
 	if _is_stage_transition_loading_active(match_event_driver):
+		_suspend_battle_scene_retained_hud(callbacks)
 		if match_event_driver.has_method("draw_stage_transition_loading"):
 			var transition_start: int = _perf_begin(perf_logger)
 			if bool(match_event_driver.draw_stage_transition_loading(
@@ -409,11 +411,13 @@ func draw(
 	if intro_frame != null and intro_frame.has_method("draw_intro_or_boot"):
 		var intro_start: int = _perf_begin(perf_logger)
 		if bool(intro_frame.draw_intro_or_boot(canvas, owner, registry, module_getter, callbacks, view_size)):
+			_suspend_battle_scene_retained_hud(callbacks)
 			_perf_end(perf_logger, "draw.frame.intro_or_boot", intro_start)
 			_perf_end(perf_logger, "draw.frame.total", total_start)
 			return
 		_perf_end(perf_logger, "draw.frame.intro_or_boot", intro_start)
 	elif _is_intro_or_warmup_blocking(module_getter, callbacks):
+		_suspend_battle_scene_retained_hud(callbacks)
 		var black_start: int = _perf_begin(perf_logger)
 		_draw_black(canvas, view_size)
 		_perf_end(perf_logger, "draw.frame.black", black_start)
@@ -422,6 +426,7 @@ func draw(
 
 	var result_screen: Object = _get_stage_clear_result_screen(module_getter)
 	if _is_stage_clear_result_active(result_screen):
+		_suspend_battle_scene_retained_hud(callbacks)
 		if result_screen.has_method("draw"):
 			var result_start: int = _perf_begin(perf_logger)
 			result_screen.draw(canvas, owner, registry, view_size)
@@ -522,8 +527,22 @@ func draw(
 		character_info_hint.draw(canvas, owner, registry, view_size)
 		_perf_end(perf_logger, "draw.frame.character_info_tutorial", character_info_hint_start)
 
-	_draw_skill_cutin_if_active(canvas, registry, module_getter, view_size, perf_logger)
-	_draw_drive_cutin_if_active(canvas, registry, module_getter, view_size, perf_logger)
+	_draw_skill_cutin_if_active(
+		canvas,
+		registry,
+		module_getter,
+		view_size,
+		callbacks,
+		perf_logger
+	)
+	_draw_drive_cutin_if_active(
+		canvas,
+		registry,
+		module_getter,
+		view_size,
+		callbacks,
+		perf_logger
+	)
 	_draw_lingpet_acquire_cutin_if_active(canvas, registry, view_size, perf_logger)
 	_draw_lingpet_overflow_choice_if_active(canvas, registry, view_size, perf_logger)
 	_draw_guardian_spring_chosik_swap_if_active(
@@ -555,6 +574,11 @@ func draw(
 
 	var overlay_frame: Object = _get_overlay_frame_controller(module_getter)
 	if overlay_frame != null and overlay_frame.has_method("draw"):
+		if (
+			overlay_frame.has_method("has_blocking_activity")
+			and bool(overlay_frame.has_blocking_activity(module_getter))
+		):
+			_suspend_battle_scene_retained_hud(callbacks)
 		var overlay_start: int = _perf_begin(perf_logger)
 		overlay_frame.draw(canvas, owner, registry, module_getter, view_size)
 		_perf_end(perf_logger, "draw.frame.overlay", overlay_start)
@@ -629,6 +653,7 @@ func _draw_skill_cutin_if_active(
 	registry: Object,
 	module_getter: Callable,
 	view_size: Vector2,
+	callbacks: Dictionary,
 	perf_logger: Object
 ) -> void:
 	if registry == null or not registry.has_method("get_cached_instance"):
@@ -640,6 +665,7 @@ func _draw_skill_cutin_if_active(
 	if overlay_frame != null and overlay_frame.has_method("has_blocking_activity"):
 		if bool(overlay_frame.has_blocking_activity(module_getter)):
 			return
+	_suspend_battle_scene_retained_hud(callbacks)
 	var cutin_host: Variant = registry.get_cached_instance("skill_cutin_overlay_host")
 	if typeof(cutin_host) != TYPE_OBJECT or cutin_host == null:
 		return
@@ -666,6 +692,7 @@ func _draw_drive_cutin_if_active(
 	registry: Object,
 	module_getter: Callable,
 	view_size: Vector2,
+	callbacks: Dictionary,
 	perf_logger: Object
 ) -> void:
 	if registry == null or not registry.has_method("get_cached_instance"):
@@ -698,6 +725,8 @@ func _draw_drive_cutin_if_active(
 	var draw_drive_now: bool = drive_active and not blocking
 	var draw_shield_now: bool = (not draw_drive_now) and shield_active and not blocking
 	var draw_now: bool = draw_drive_now or draw_shield_now
+	if draw_now:
+		_suspend_battle_scene_retained_hud(callbacks)
 
 	var cutin_host: Variant = registry.get_cached_instance("skill_cutin_overlay_host")
 	var has_cutin_host: bool = typeof(cutin_host) == TYPE_OBJECT and cutin_host != null
@@ -1176,6 +1205,10 @@ func _call(callbacks: Dictionary, key: String) -> void:
 	var callback: Callable = callbacks.get(key, Callable())
 	if callback.is_valid():
 		callback.call()
+
+
+func _suspend_battle_scene_retained_hud(callbacks: Dictionary) -> void:
+	_call(callbacks, "suspend_battle_scene_retained_hud")
 
 
 func _has_callback(callbacks: Dictionary, key: String) -> bool:

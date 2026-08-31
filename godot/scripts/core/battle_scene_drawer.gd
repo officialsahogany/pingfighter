@@ -12,6 +12,16 @@ const TowerAscentScreenSpaceSurfacePolicy := preload(
 const TowerAscentMapHintRenderer := preload(
 	"res://scripts/tower_ascent/tower_ascent_map_hint_renderer.gd"
 )
+const CharacterInfoOverlayPerkPresenter := preload(
+	"res://scripts/hud/character_info_overlay_perk_presenter.gd"
+)
+const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
+const BattleSceneModalGateController := preload(
+	"res://scripts/core/battle_scene_modal_gate_controller.gd"
+)
+const RuntimePerkHudActivationFxHost := preload(
+	"res://scripts/hud/runtime_perk_hud_activation_fx_host.gd"
+)
 
 const BACKGROUND_COLOR := Color(0.02, 0.02, 0.05)
 const TOWER_PLAYFIELD_ONLY_NONCOMBAT_PHASES := [
@@ -27,6 +37,28 @@ var _arity_cache: Dictionary = {}
 # 소유, 투영 cache_signature/리비전 키로 무효화).
 var hud_strip_renderer: Object = preload("res://scripts/hud/runtime_perk_hud_strip_renderer.gd").new()
 var _tower_ascent_map_hint_renderer: Object = TowerAscentMapHintRenderer.new()
+var _perk_hud_activation_fx_host: Node2D = RuntimePerkHudActivationFxHost.new()
+var _perk_hud_activation_modal_gate: Object = BattleSceneModalGateController.new()
+var _perk_hud_activation_fx_host_rebuild_pending := false
+var _perk_hud_activation_fx_host_rebuild_seed_snapshot: Dictionary = {}
+
+
+func _init() -> void:
+	# The service catalog constructs the drawer during boot. Build the fixed six-
+	# slot pool here, never from the first activation or immediate-mode draw.
+	_perk_hud_activation_fx_host.prepare()
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	_perk_hud_activation_fx_host_rebuild_pending = false
+	_perk_hud_activation_fx_host_rebuild_seed_snapshot = {}
+	if is_instance_valid(_perk_hud_activation_fx_host):
+		# The drawer owns this Node whether it is still unattached or has already
+		# become a canvas child. RefCounted destruction must release it explicitly.
+		_perk_hud_activation_fx_host.free()
+	_perk_hud_activation_fx_host = null
 
 
 func draw(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void:
@@ -66,11 +98,12 @@ func draw(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void
 	_draw_post_playfield_pillar_hud(canvas, registry, view_size, layout)
 	_perf_end(perf_logger, "draw.scene.post_pillar_hud", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	_draw_perk_hud_strip(canvas, registry, view_size, layout)
+	var perk_hud_hover: Variant = _draw_perk_hud_strip(canvas, registry, view_size, layout)
 	_perf_end(perf_logger, "draw.scene.perk_hud_strip", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	if not reward_pick_external_modal_active:
 		_draw_hud_overlays(canvas, registry, view_size, layout)
+		_draw_perk_hud_strip_tooltip(canvas, registry, view_size, perk_hud_hover)
 	_perf_end(perf_logger, "draw.scene.hud_overlays", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	_draw_tower_reward_pick(canvas, registry, view_size)
@@ -91,9 +124,9 @@ func draw(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void
 # 좌측 레터박스 퍽 스트립: 게이트는 levels OR 표시 투영 엔트리 — 일반 퍽
 # 레벨이 비어도 신비의 주사위 전용 투영이 스트립을 열 수 있어야 하므로
 # 레벨-공백 조기 반환을 두지 않는다.
-func _draw_perk_hud_strip(canvas: CanvasItem, registry: Object, view_size: Vector2, layout: Dictionary) -> void:
+func _draw_perk_hud_strip(canvas: CanvasItem, registry: Object, view_size: Vector2, layout: Dictionary) -> Variant:
 	if hud_strip_renderer == null or not hud_strip_renderer.has_method("draw"):
-		return
+		return null
 	var perk_state: Object = _get_instance(registry, "runtime_perk_state")
 	var levels: Dictionary = {}
 	var display_projection: Dictionary = {}
@@ -104,12 +137,284 @@ func _draw_perk_hud_strip(canvas: CanvasItem, registry: Object, view_size: Vecto
 		if perk_state.has_method("get_perk_fusion_display_projection"):
 			display_projection = perk_state.get_perk_fusion_display_projection()
 	if not bool(hud_strip_renderer.has_visible_entries(levels, display_projection)):
-		return
+		_suspend_perk_hud_activation_fx(perk_state)
+		return null
 	var perk_catalog: Object = _get_instance(registry, "runtime_perk_catalog")
 	var perk_icon_renderer: Object = _get_instance(registry, "runtime_perk_icon_renderer")
 	var game_offset: Vector2 = _get_vector2(layout, "game_offset", Vector2.ZERO)
 	var game_size: Vector2 = _get_vector2(layout, "game_size", view_size)
-	hud_strip_renderer.draw(canvas, levels, perk_catalog, perk_icon_renderer, game_offset, game_size, display_projection)
+	var pointer_position: Vector2 = hud_strip_renderer.POINTER_OUTSIDE_VIEW
+	var viewport := canvas.get_viewport() if canvas != null else null
+	if viewport != null:
+		pointer_position = viewport.get_mouse_position()
+	var hover_receipt: Variant = hud_strip_renderer.draw(
+		canvas,
+		levels,
+		perk_catalog,
+		perk_icon_renderer,
+		game_offset,
+		game_size,
+		display_projection,
+		pointer_position
+	)
+	_update_perk_hud_activation_fx(
+		canvas,
+		registry,
+		perk_state,
+		levels,
+		perk_catalog,
+		display_projection,
+		game_offset,
+		game_size
+	)
+	if hover_receipt is Dictionary:
+		(hover_receipt as Dictionary)["levels"] = levels
+		(hover_receipt as Dictionary)["perk_catalog"] = perk_catalog
+		(hover_receipt as Dictionary)["perk_state"] = perk_state
+		(hover_receipt as Dictionary)["pointer_position"] = pointer_position
+	return hover_receipt
+
+
+func _update_perk_hud_activation_fx(
+	canvas: CanvasItem,
+	registry: Object,
+	perk_state: Object,
+	levels: Dictionary,
+	perk_catalog: Object,
+	display_projection: Dictionary,
+	game_offset: Vector2,
+	game_size: Vector2
+) -> void:
+	var activation_snapshot := _get_perk_hud_activation_snapshot(perk_state)
+	if (
+		_perk_hud_activation_fx_host == null
+		or not is_instance_valid(_perk_hud_activation_fx_host)
+	):
+		_request_perk_hud_activation_fx_host_rebuild(activation_snapshot)
+		return
+	if not _perk_hud_activation_fx_host_rebuild_seed_snapshot.is_empty():
+		var seed_snapshot := _perk_hud_activation_fx_host_rebuild_seed_snapshot
+		_perk_hud_activation_fx_host_rebuild_seed_snapshot = {}
+		_perk_hud_activation_fx_host.suspend(seed_snapshot)
+	if not bool(_perk_hud_activation_fx_host.needs_layout_sync(activation_snapshot)):
+		return
+	if _is_perk_hud_activation_fx_blocked(registry, perk_state):
+		_perk_hud_activation_fx_host.suspend(activation_snapshot)
+		return
+	_sync_perk_hud_activation_fx(
+		canvas,
+		activation_snapshot,
+		levels,
+		perk_catalog,
+		display_projection,
+		game_offset,
+		game_size
+	)
+
+
+func _sync_perk_hud_activation_fx(
+	canvas: CanvasItem,
+	snapshot: Dictionary,
+	levels: Dictionary,
+	perk_catalog: Object,
+	display_projection: Dictionary,
+	game_offset: Vector2,
+	game_size: Vector2
+) -> void:
+	if (
+		_perk_hud_activation_fx_host == null
+		or not is_instance_valid(_perk_hud_activation_fx_host)
+	):
+		_request_perk_hud_activation_fx_host_rebuild(snapshot)
+		return
+	var entries: Array = hud_strip_renderer.get_strip_entries_cached(
+		levels,
+		perk_catalog,
+		display_projection
+	)
+	var strip_layout: Dictionary = hud_strip_renderer.get_strip_layout(
+		entries.size(),
+		game_offset,
+		game_size
+	)
+	if entries.is_empty() or not bool(strip_layout.get("visible", false)):
+		_perk_hud_activation_fx_host.suspend(snapshot)
+		return
+	_perk_hud_activation_fx_host.request_attach(canvas)
+	_perk_hud_activation_fx_host.sync_from_snapshot(
+		snapshot,
+		entries,
+		strip_layout,
+		hud_strip_renderer,
+		BattleRenderQuality.is_fps_cap_lod_active(),
+		BattleRenderQuality.is_high_refresh_lod_active()
+	)
+
+
+func _suspend_perk_hud_activation_fx(perk_state: Object) -> void:
+	if (
+		_perk_hud_activation_fx_host == null
+		or not is_instance_valid(_perk_hud_activation_fx_host)
+	):
+		return
+	_perk_hud_activation_fx_host.suspend(_get_perk_hud_activation_snapshot(perk_state))
+
+
+func _request_perk_hud_activation_fx_host_rebuild(seed_snapshot: Dictionary = {}) -> void:
+	if _perk_hud_activation_fx_host_rebuild_seed_snapshot.is_empty():
+		_perk_hud_activation_fx_host_rebuild_seed_snapshot = seed_snapshot
+	if _perk_hud_activation_fx_host_rebuild_pending:
+		return
+	_perk_hud_activation_fx_host_rebuild_pending = true
+	Callable(self, "_rebuild_perk_hud_activation_fx_host").call_deferred()
+
+
+func _rebuild_perk_hud_activation_fx_host() -> void:
+	_perk_hud_activation_fx_host_rebuild_pending = false
+	if (
+		_perk_hud_activation_fx_host != null
+		and is_instance_valid(_perk_hud_activation_fx_host)
+	):
+		return
+	_perk_hud_activation_fx_host = RuntimePerkHudActivationFxHost.new()
+	_perk_hud_activation_fx_host.prepare()
+
+
+func _is_perk_hud_activation_fx_blocked(registry: Object, perk_state: Object) -> bool:
+	if (
+		_perk_hud_activation_modal_gate != null
+		and _perk_hud_activation_modal_gate.should_block_battle_physics(
+			Callable(self, "_get_cached_instance_for_modal_gate").bind(registry)
+		)
+	):
+		return true
+	var scoreboard_state: Object = _get_cached_instance(registry, "scoreboard_state")
+	if _object_bool_method(scoreboard_state, "is_active"):
+		return true
+	var round_state: Object = _get_cached_instance(registry, "round_flow_state")
+	if _object_bool_method(round_state, "is_waiting_for_serve"):
+		return true
+	for module_key in ["pause_menu_overlay", "character_info_overlay"]:
+		if _object_bool_method(_get_cached_instance(registry, module_key), "is_active"):
+			return true
+	if perk_state != null:
+		for method_name in [
+			"is_choice_active",
+			"is_perk_fusion_modal_active",
+			"is_unlock_showcase_active",
+			"is_angel_blessing_modal_active",
+		]:
+			if _object_bool_method(perk_state, method_name):
+				return true
+	var loot_state: Object = _get_cached_instance(registry, "victory_loot_phase_state")
+	if _object_bool_method(loot_state, "is_reward_pick_active"):
+		return true
+	return _is_tower_fullscreen_surface_active(registry)
+
+
+func _is_tower_fullscreen_surface_active(registry: Object) -> bool:
+	var flow_owner: Object = _get_cached_instance(registry, "tower_ascent_flow_owner")
+	if flow_owner == null or not flow_owner.has_method("get_phase_name"):
+		return false
+	if (
+		flow_owner.has_method("is_map_overlay_closing")
+		and bool(flow_owner.is_map_overlay_closing())
+	):
+		return true
+	var phase_name := str(flow_owner.get_phase_name())
+	var transition_visual_model: Dictionary = (
+		flow_owner.get_map_transition_visual_model()
+		if flow_owner.has_method("get_map_transition_visual_model")
+		else {}
+	)
+	return TowerAscentScreenSpaceSurfacePolicy.uses_screen_space_flow_phase(
+		phase_name,
+		transition_visual_model
+	)
+
+
+func _get_cached_instance_for_modal_gate(key: String, registry: Object) -> Object:
+	return _get_cached_instance(registry, key)
+
+
+func _object_bool_method(target: Object, method_name: String) -> bool:
+	return (
+		target != null
+		and is_instance_valid(target)
+		and target.has_method(method_name)
+		and bool(target.call(method_name))
+	)
+
+
+func _get_perk_hud_activation_snapshot(perk_state: Object) -> Dictionary:
+	if (
+		perk_state != null
+		and perk_state.has_method("get_runtime_perk_hud_activation_snapshot")
+	):
+		var snapshot_value: Variant = perk_state.get_runtime_perk_hud_activation_snapshot()
+		if snapshot_value is Dictionary:
+			return snapshot_value
+	return {}
+
+
+func get_perk_hud_activation_fx_status_for_test() -> Dictionary:
+	if (
+		_perk_hud_activation_fx_host == null
+		or not is_instance_valid(_perk_hud_activation_fx_host)
+	):
+		return {}
+	return _perk_hud_activation_fx_host.get_pipeline_status()
+
+
+func suspend_runtime_perk_activation_fx(registry: Object) -> void:
+	var perk_state: Object = _get_cached_instance(registry, "runtime_perk_state")
+	_suspend_perk_hud_activation_fx(perk_state)
+
+
+func _draw_perk_hud_strip_tooltip(
+	canvas: CanvasItem,
+	registry: Object,
+	view_size: Vector2,
+	hover_receipt: Variant
+) -> void:
+	if not (hover_receipt is Dictionary):
+		return
+	var receipt: Dictionary = hover_receipt
+	var perk_state: Object = receipt.get("perk_state", null)
+	var perk_catalog: Object = receipt.get("perk_catalog", null)
+	if perk_state == null or perk_catalog == null:
+		return
+	# Snapshot and canonical presented-entry construction are deliberately lazy:
+	# the strip rect hit above must succeed before either large structure exists.
+	var runtime_snapshot: Variant = null
+	if perk_state.has_method("get_snapshot"):
+		runtime_snapshot = perk_state.get_snapshot()
+	var presented_entries: Array = CharacterInfoOverlayPerkPresenter.build_acquired_perks(
+		receipt.get("levels", {}) as Dictionary,
+		perk_catalog,
+		perk_state,
+		runtime_snapshot
+	)
+	var tooltip_model: Dictionary = hud_strip_renderer.build_hover_tooltip_model(
+		receipt,
+		presented_entries
+	)
+	if tooltip_model.is_empty():
+		return
+	var info_overlay: Object = _get_cached_instance(registry, "character_info_overlay")
+	if info_overlay == null:
+		info_overlay = _get_instance(registry, "character_info_overlay")
+	if info_overlay == null or not info_overlay.has_method("_draw_tooltip"):
+		return
+	var perk_icon_renderer: Object = _get_instance(registry, "runtime_perk_icon_renderer")
+	info_overlay._draw_tooltip(
+		canvas,
+		tooltip_model,
+		receipt.get("pointer_position", Vector2.ZERO) as Vector2,
+		view_size,
+		ThemeDB.fallback_font,
+		perk_icon_renderer
+	)
 
 
 func draw_playfield_underlay(canvas: CanvasItem, registry: Object, config: Dictionary = {}) -> void:

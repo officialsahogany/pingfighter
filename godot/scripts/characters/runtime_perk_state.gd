@@ -59,6 +59,7 @@ const RuntimePerkAngelBlessingRuntimeState := preload("res://scripts/characters/
 const RuntimePerkStageStartItemGrantState := preload("res://scripts/characters/runtime_perk_stage_start_item_grant_state.gd")
 const RuntimePerkChosikEventState := preload("res://scripts/characters/runtime_perk_chosik_event_state.gd")
 const RuntimePerkHyeonmunCharyeokRuntimeState := preload("res://scripts/characters/runtime_perk_hyeonmun_charyeok_runtime_state.gd")
+const RuntimePerkHudActivationState := preload("res://scripts/characters/runtime_perk_hud_activation_state.gd")
 const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 
 const STARPOINT_PER_SKILL_CHOICE := 1
@@ -273,6 +274,7 @@ var _angel_blessing_runtime_state: Object = RuntimePerkAngelBlessingRuntimeState
 var _stage_start_item_grant_state: Object = RuntimePerkStageStartItemGrantState.new()
 var _chosik_event_state: Object = RuntimePerkChosikEventState.new()
 var _hyeonmun_charyeok_runtime_state: Object = RuntimePerkHyeonmunCharyeokRuntimeState.new()
+var _hud_activation_state: Object = RuntimePerkHudActivationState.new()
 var _hyeonmun_charyeok_state: Object:
 	get:
 		return _hyeonmun_charyeok_runtime_state.get_state()
@@ -1111,6 +1113,7 @@ func reset() -> void:
 	_stage_start_item_grant_state.reset()
 	_chosik_event_state.reset()
 	_hyeonmun_charyeok_runtime_state.reset_state()
+	_hud_activation_state.reset()
 	_display_projection_state.invalidate()
 	_display_projection_state.reset_modal_preview_cache()
 	_reset_state.reset_from_runtime_state(self)
@@ -1637,6 +1640,23 @@ func apply_unlock_save_snapshot(snapshot: Dictionary, owner: Object = null, regi
 
 func get_runtime_skill_level(skill_id: String) -> int:
 	return _effective_stat_queries.get_runtime_skill_level_from_runtime_state(self, skill_id)
+
+
+func notify_runtime_perk_activated(
+	perk_id: String,
+	event_kind: String = "",
+	metadata: Dictionary = {}
+) -> bool:
+	return _hud_activation_state.notify_activation(
+		perk_id,
+		event_kind,
+		runtime_skill_levels,
+		metadata
+	)
+
+
+func get_runtime_perk_hud_activation_snapshot() -> Dictionary:
+	return _hud_activation_state.get_snapshot()
 
 
 func try_proc_hyeonmun_charyeok(context: Dictionary = {}, deps: Dictionary = {}) -> Dictionary:

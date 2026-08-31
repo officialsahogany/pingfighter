@@ -57,9 +57,10 @@ func activate_doping_potion(
 		1.0,
 		float(item_data.get("duration", DOPING_POTION_DURATION_FRAMES))
 	)
+	var duration_multiplier: float = max(0.0, _duration_bonus.get_multiplier(registry))
 	var duration_frames: float = max(
 		1.0,
-		float(int(base_duration * max(0.0, _duration_bonus.get_multiplier(registry))))
+		float(int(base_duration * duration_multiplier))
 	)
 	var player_center: Vector2 = _read_player_center(
 		player_center_reader,
@@ -78,6 +79,7 @@ func activate_doping_potion(
 	})
 	effect_feedback.trigger_registry_feedback(registry, true, false, 0.025, 0.95)
 	effect_feedback.play_first_audio(registry, ["play_drink", "play_active_item"])
+	_duration_bonus.notify_applied(registry, duration_multiplier, "doping_potion")
 	return true
 
 

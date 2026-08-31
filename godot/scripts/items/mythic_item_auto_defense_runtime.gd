@@ -2,6 +2,7 @@ extends RefCounted
 
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
+const RuntimePerkActivationNotifier := preload("res://scripts/characters/runtime_perk_activation_notifier.gd")
 
 const ITEM_SENSOR := "sensor"
 const SENSOR_DEFAULT_COOLDOWN_SEC := 15.0
@@ -188,6 +189,12 @@ func notify_sensor_auto_dash_started(
 		runtime.sensor_last_dash_direction = 1.0
 	runtime.sensor_auto_dash_center = player_center
 	runtime.sensor_auto_dash_effect_timer_frames = SENSOR_AUTO_DASH_EFFECT_FRAMES
+	RuntimePerkActivationNotifier.notify(
+		registry,
+		ITEM_SENSOR,
+		"auto_dash_started",
+		{"direction": runtime.sensor_last_dash_direction}
+	)
 	runtime.poseidon_runtime.try_trigger_vortex(
 		runtime,
 		owner,

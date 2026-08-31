@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Seals the Vampire-Survivors-style acquired-perk strip (2026-07-09 request): a top-left
-# row of small perk icons showing the current build during battle. Guards:
+# vertical stack of large perk icons showing the current build during battle. Guards:
 #  - build_strip_entries() excludes active-skill unlock perks (5-orb HUD, not perks) and
 #    keeps owned passive perks with their icon color,
 #  - the entries are cached and only rebuilt when the levels dict changes.
@@ -114,13 +114,13 @@ func _test_left_letterbox_fit_guard() -> void:
 	_expect(not bool(vertical_letterbox_only.get("visible", true)), "game_offset.x=0 must hide the strip instead of drawing over the full playfield")
 	var partial_side_letterbox: Dictionary = renderer.get_strip_layout(
 		3,
-		Vector2(30.0, 24.0),
+		Vector2(63.0, 24.0),
 		Vector2(760.0, 750.0)
 	)
 	_expect(not bool(partial_side_letterbox.get("visible", true)), "a side letterbox narrower than one complete icon column must hide the strip")
 	var exact_fit: Dictionary = renderer.get_strip_layout(
 		3,
-		Vector2(38.0, 24.0),
+		Vector2(64.0, 24.0),
 		Vector2(760.0, 750.0)
 	)
 	_expect(bool(exact_fit.get("visible", false)), "the strip may appear once margins plus one complete icon column fit")
@@ -128,7 +128,7 @@ func _test_left_letterbox_fit_guard() -> void:
 	var icon_size := float(exact_fit.get("icon_size", 0.0))
 	var strip_right := float(exact_fit.get("strip_right", 999.0))
 	_expect(strip_left >= 0.0 and strip_left + icon_size <= strip_right + 0.001, "visible strip geometry must fit inside its guarded letterbox span")
-	_expect(strip_right < 38.0, "visible strip geometry must end before the 760x750 playfield begins")
+	_expect(strip_right < 64.0, "visible strip geometry must end before the 760x750 playfield begins")
 
 
 func _expect(condition: bool, message: String) -> void:

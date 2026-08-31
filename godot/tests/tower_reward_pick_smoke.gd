@@ -690,9 +690,10 @@ func _verify_seven_locale_copy_contract() -> void:
 			var copy := str(entries.get(locale, ""))
 			_expect(not copy.is_empty(), "reward-pick copy must include %s for %s" % [locale, key])
 			_expect(copy.find("—") < 0, "reward-pick copy must not use an em dash: %s/%s" % [key, locale])
+	_expect(not TowerRewardPickLocalization.TEXT.has("balance"), "reward balance label copy must stay retired")
 	_expect(
-		TowerRewardPickLocalization.TEXT.balance.ko == "무혼 : {amount}개",
-		"Korean reward balance must keep the icon-colon-count copy contract"
+		not TowerRewardPickLocalization.TEXT.has("victory_margin_reward"),
+		"score-margin acquisition copy must stay on the final scoreboard instead of the reward header"
 	)
 
 
@@ -708,7 +709,7 @@ func _verify_reward_balance_row_budget() -> void:
 		LIVE_VIEW_SIZE,
 		layout.get("title_pos", Vector2.ZERO),
 		minf(float(layout.get("layout_scale", 1.0)), 1.0),
-		"무혼 : 7개"
+		"7"
 	)
 	_expect(rows.size() == 1, "2020x1246 reward layout must append exactly one Muhon balance row")
 	if rows.size() == 1:
@@ -719,12 +720,13 @@ func _verify_reward_balance_row_budget() -> void:
 		_expect(Rect2(Vector2.ZERO, LIVE_VIEW_SIZE).encloses(rect), "reward balance row must remain inside the live viewport")
 		_expect(rect.has_point(icon_center), "reward balance icon must be derived inside the appended row")
 		_expect(text_rect.position.x > icon_center.x, "reward balance copy must follow the Muhon icon")
+		_expect(str(row.get("text", "")) == "7", "reward balance row must contain the count only")
 		_expect(int(row.get("font_size", 0)) == int(RuntimePerkOverlayRenderer.TOWER_REWARD_BALANCE_FONT_SIZE), "live reward balance must use the enlarged base font")
 	var undersized_rows := renderer.build_tower_reward_balance_rows(
 		Vector2(220.0, 80.0),
 		Vector2(110.0, 40.0),
 		0.58,
-		"무혼 : 1234567개"
+		"1234567"
 	)
 	_expect(undersized_rows.size() == 0, "undersized reward layout must append zero clipped balance rows")
 
@@ -3091,8 +3093,8 @@ func _verify_victory_highlight_reward_pick_route_sequence() -> void:
 	_expect(flow.margin_reward_calls == 1, "victory presentation must apply the measured score margin before reward-pick open")
 	_expect(loot.is_reward_pick_active(), "flag ON must replace the chest phase with the four-card reward pick")
 	var opening_model: Dictionary = (loot.get("_reward_pick_state") as Object).build_view_model()
-	_expect(str(opening_model.get("balance_text", "")) == "무혼 : 14개", "reward-pick opening balance must include the +4 victory margin")
-	_expect(str(opening_model.get("acquisition_text", "")) == "무혼 +4 (점수차 보상)", "reward-pick header must show the localized victory-margin acquisition line")
+	_expect(str(opening_model.get("balance_text", "")) == "14", "reward-pick opening HUD must show the post-margin Muhon count only")
+	_expect(not opening_model.has("acquisition_text"), "reward-pick header must not repeat the score-margin acquisition copy")
 	_expect(flow.begin_calls == 0, "route serving must wait until the reward pick is continued")
 	var reward_state: Object = loot.get("_reward_pick_state")
 	reward_state.call("_finish")

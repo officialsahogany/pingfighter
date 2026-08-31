@@ -2,17 +2,23 @@ extends RefCounted
 
 const PerkFusionIconKey := preload("res://scripts/characters/perk_fusion_icon_key.gd")
 
-# Vampire-Survivors-style acquired-perk strip (2026-07-09 request): a compact row of
-# small perk icons in the top-left letterbox margin, above the gold HUD, showing the
-# player's current passive-perk build at a glance during battle.
+# Vampire-Survivors-style acquired-perk strip (2026-07-09 request): a vertical stack
+# of large perk icons in the top-left letterbox margin, showing the player's current
+# passive-perk build at a glance during battle.
 #
 # Excludes active-skill unlock perks (they live in the 5-orb skill HUD and do not
 # consume a perk slot) so the strip mirrors the "현재 퍽" list.
 
-const ICON_SIZE_BASE := 26.0
+const LEGACY_ICON_SIZE_BASE := 26.0
+const ICON_SIZE_BASE := LEGACY_ICON_SIZE_BASE * 2.0
 const GAP_BASE := 4.0
 const MARGIN_BASE := 6.0
-const GOLD_HUD_TOP_MARGIN := 8.0
+# Stage1PillarUiRenderer's currency band begins at +8 and is 40 source pixels
+# tall. Start the vertical stack after that shared top band so the second cell
+# cannot clip the gold/Muhon HUD while keeping the strip in the upper-left.
+const CURRENCY_BAND_BOTTOM_BASE := 48.0
+const TOP_MARGIN_BASE := CURRENCY_BAND_BOTTOM_BASE + GAP_BASE
+const POINTER_OUTSIDE_VIEW := Vector2(-1.0e20, -1.0e20)
 
 var _cache_hash := 0
 var _cache_ready := false
@@ -138,15 +144,11 @@ func get_strip_layout(entry_count: int, game_offset: Vector2, game_size: Vector2
 			"required_letterbox_width": icon_size + margin * 2.0,
 			"available_letterbox_width": maxf(0.0, game_offset.x),
 		}
-	var columns: int = clampi(
-		int(floor((available_width + gap) / (icon_size + gap))),
-		1,
-		entry_count
-	)
-	var rows: int = int(ceil(float(entry_count) / float(columns)))
+	# Feedback16 T2: one stable column. Do not opportunistically reflow into a row
+	# when a wide desktop letterbox happens to have room for several cells.
+	var columns := 1
+	var rows := entry_count
 	var grid_height: float = float(rows) * icon_size + float(maxi(0, rows - 1)) * gap
-	var gold_top: float = game_offset.y + GOLD_HUD_TOP_MARGIN * scale
-	var bottom_y: float = gold_top - gap - 2.0 * scale
 	return {
 		"visible": true,
 		"scale": scale,
@@ -157,8 +159,135 @@ func get_strip_layout(entry_count: int, game_offset: Vector2, game_size: Vector2
 		"strip_right": strip_right,
 		"columns": columns,
 		"rows": rows,
-		"top_y": maxf(4.0, bottom_y - grid_height),
+		"grid_height": grid_height,
+		"top_y": maxf(4.0, game_offset.y + TOP_MARGIN_BASE * scale),
 	}
+
+
+func get_strip_entry_rect(layout: Dictionary, entry_index: int) -> Rect2:
+	if not bool(layout.get("visible", false)) or entry_index < 0:
+		return Rect2()
+	var rows := int(layout.get("rows", 0))
+	if entry_index >= rows:
+		return Rect2()
+	var icon_size := float(layout.get("icon_size", ICON_SIZE_BASE))
+	var gap := float(layout.get("gap", GAP_BASE))
+	var strip_left := float(layout.get("strip_left", MARGIN_BASE))
+	var top_y := float(layout.get("top_y", TOP_MARGIN_BASE))
+	return Rect2(
+		Vector2(strip_left, top_y + float(entry_index) * (icon_size + gap)),
+		Vector2(icon_size, icon_size)
+	)
+
+
+func resolve_hovered_entry(entries: Array, layout: Dictionary, pointer_position: Vector2) -> Variant:
+	if not bool(layout.get("visible", false)):
+		return null
+	var strip_right := float(layout.get("strip_right", 0.0))
+	for entry_index in range(entries.size()):
+		var rect := get_strip_entry_rect(layout, entry_index)
+		if rect.size == Vector2.ZERO or rect.end.x > strip_right + 0.001:
+			continue
+		if rect.has_point(pointer_position):
+			return {
+				"entry": entries[entry_index],
+				"index": entry_index,
+				"rect": rect,
+			}
+	return null
+
+
+# Gameplay activations retain their canonical source id even after two source
+# cards become one fusion card. Prefer the ordinary exact match, then route a
+# fused source to the single projected slot that visually owns it.
+func resolve_activation_slot_index(perk_id: String, entries: Array) -> int:
+	var normalized_id := perk_id.strip_edges()
+	if normalized_id.is_empty():
+		return -1
+	for entry_index in range(entries.size()):
+		var entry_value: Variant = entries[entry_index]
+		if not (entry_value is Dictionary):
+			continue
+		var entry: Dictionary = entry_value
+		if str(entry.get("id", "")) == normalized_id:
+			return entry_index
+	for entry_index in range(entries.size()):
+		var entry_value: Variant = entries[entry_index]
+		if not (entry_value is Dictionary):
+			continue
+		var entry: Dictionary = entry_value
+		var sources_value: Variant = entry.get("sources", [])
+		if sources_value is Array and normalized_id in (sources_value as Array):
+			return entry_index
+	return -1
+
+
+# Pure bridge between the compact strip receipt and the canonical character-info
+# presentation. The drawer invokes this only after a hit, so snapshot/presenter
+# work stays completely out of the hover-out hot path.
+func build_hover_tooltip_model(hover_receipt: Dictionary, presented_entries: Array) -> Dictionary:
+	var hovered_entry_value: Variant = hover_receipt.get("entry", {})
+	if not (hovered_entry_value is Dictionary):
+		return {}
+	var hovered_entry: Dictionary = hovered_entry_value
+	var hovered_id := str(hovered_entry.get("id", ""))
+	var hovered_draw_id := str(hovered_entry.get("draw_id", hovered_id))
+	if hovered_id.is_empty():
+		return {}
+	for presented_value: Variant in presented_entries:
+		if not (presented_value is Dictionary):
+			continue
+		var presented: Dictionary = presented_value
+		var presented_id := str(presented.get("id", ""))
+		var presented_draw_id := str(presented.get("_draw_id", presented_id))
+		if presented_id != hovered_id and presented_draw_id != hovered_draw_id:
+			continue
+		var color: Color = Color(0.62, 0.76, 1.0)
+		var color_value: Variant = presented.get(
+			"_draw_color",
+			presented.get("icon_color", hovered_entry.get("color", color))
+		)
+		if color_value is Color:
+			color = color_value
+		var result := {
+			"anchor_rect": hover_receipt.get("rect", Rect2()),
+			"body": str(presented.get("description", "")),
+			"color": color,
+			"subtitle": str(presented.get("_level_text", "")),
+			"title": str(presented.get("name", hovered_id)),
+		}
+		var fusion_sections_value: Variant = presented.get("fusion_sections", [])
+		if str(presented.get("tree", "")) == "fusion" and fusion_sections_value is Array:
+			var compact_sections := _compact_fusion_option_sections(fusion_sections_value as Array)
+			if compact_sections.size() == 3:
+				result["tooltip_kind"] = "fusion"
+				result["fusion_sections"] = compact_sections
+		return result
+	return {}
+
+
+func _compact_fusion_option_sections(sections: Array) -> Array:
+	if sections.size() != 3:
+		return []
+	var compact: Array = []
+	for section_value: Variant in sections:
+		if not (section_value is Dictionary):
+			return []
+		var section: Dictionary = section_value
+		# T4 is an option summary, not the longer lore tooltip. Retain source
+		# identity/current stats and outcome change/byproduct rows only.
+		compact.append({
+			"body": "",
+			"eyebrow": str(section.get("eyebrow", "")),
+			"icon_id": str(section.get("icon_id", "")),
+			"kind": str(section.get("kind", "")),
+			"rows": (section.get("rows", []) as Array).duplicate(true),
+			"source_id": str(section.get("source_id", "")),
+			"stats": str(section.get("stats", "")),
+			"subtitle": str(section.get("subtitle", "")),
+			"title": str(section.get("title", "")),
+		})
+	return compact
 
 
 func draw(
@@ -168,44 +297,60 @@ func draw(
 	icon_renderer: Object,
 	game_offset: Vector2,
 	game_size: Vector2,
-	display_projection: Dictionary = {}
-) -> void:
+	display_projection: Dictionary = {},
+	pointer_position: Vector2 = POINTER_OUTSIDE_VIEW
+) -> Variant:
 	if canvas == null or icon_renderer == null or not icon_renderer.has_method("draw_icon"):
-		return
+		return null
 	if not has_visible_entries(levels, display_projection):
-		return
+		return null
 	var entries: Array = get_strip_entries_cached(levels, catalog, display_projection)
 	if entries.is_empty():
-		return
+		return null
 
 	var layout := get_strip_layout(entries.size(), game_offset, game_size)
 	if not bool(layout.get("visible", false)):
-		return
+		return null
 	var scale := float(layout.get("scale", 1.0))
-	var icon_size := float(layout.get("icon_size", ICON_SIZE_BASE))
-	var gap := float(layout.get("gap", GAP_BASE))
-	# Span the left letterbox margin (window edge → playfield edge), above the gold HUD.
-	var strip_left := float(layout.get("strip_left", MARGIN_BASE))
+	# Span the left letterbox margin (window edge → playfield edge).
 	var strip_right := float(layout.get("strip_right", game_offset.x - MARGIN_BASE))
-	var cols := int(layout.get("columns", 1))
-	var top_y := float(layout.get("top_y", 4.0))
 	var border_width: float = max(1.0, 1.2 * scale)
 	var icon_inset: float = 2.0 * scale
+	var hover_receipt: Variant = resolve_hovered_entry(entries, layout, pointer_position)
+	var hovered_index := (
+		int((hover_receipt as Dictionary).get("index", -1))
+		if hover_receipt is Dictionary
+		else -1
+	)
 
 	for i in range(entries.size()):
 		var entry: Dictionary = entries[i]
-		var col: int = i % cols
-		var row: int = i / cols
-		var rect := Rect2(
-			Vector2(strip_left + float(col) * (icon_size + gap), top_y + float(row) * (icon_size + gap)),
-			Vector2(icon_size, icon_size)
-		)
+		var rect := get_strip_entry_rect(layout, i)
 		if rect.end.x > strip_right + 0.001:
 			continue
 		var color: Color = entry.get("color", Color.WHITE) if entry.get("color") is Color else Color.WHITE
-		canvas.draw_rect(rect, Color(6.0 / 255.0, 9.0 / 255.0, 16.0 / 255.0, 0.82))
-		canvas.draw_rect(rect, Color(color.r, color.g, color.b, 0.62), false, border_width)
+		var hovered := i == hovered_index
+		canvas.draw_rect(
+			rect,
+			Color(10.0 / 255.0, 15.0 / 255.0, 26.0 / 255.0, 0.96)
+			if hovered
+			else Color(6.0 / 255.0, 9.0 / 255.0, 16.0 / 255.0, 0.82)
+		)
+		if hovered:
+			canvas.draw_rect(
+				rect.grow(2.0 * scale),
+				Color(color.r, color.g, color.b, 0.34),
+				false,
+				maxf(1.0, 2.0 * scale)
+			)
+		canvas.draw_rect(
+			rect,
+			Color(color.r, color.g, color.b, 0.96 if hovered else 0.62),
+			false,
+			maxf(border_width, 2.0 * scale) if hovered else border_width
+		)
 		icon_renderer.draw_icon(canvas, str(entry.get("draw_id", entry.get("id", ""))), rect.grow(-icon_inset), 1.0, true)
+	return hover_receipt
 
 
 func _fusion_pair_draw_id(fusion_id: String, fusion_revision: int, sources: Array) -> String:

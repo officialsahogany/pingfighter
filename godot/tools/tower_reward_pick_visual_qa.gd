@@ -529,10 +529,10 @@ func _capture_offer(
 		renderer.set_training_stat_preview_draw_msec_for_tests(200)
 	var opening_model: Dictionary = reward_state.build_view_model(Vector2(GAME_SIZE))
 	if (
-		str(opening_model.get("balance_text", "")) != "무혼 : 11개"
-		or str(opening_model.get("acquisition_text", "")) != "무혼 +4 (점수차 보상)"
+		str(opening_model.get("balance_text", "")) != "11"
+		or opening_model.has("acquisition_text")
 	):
-		push_error("reward-pick capture must include the +4 margin in both balance and acquisition rows")
+		push_error("reward-pick capture must show only the post-margin Muhon count beside its icon")
 		quit(1)
 		return false
 	if blocked_purchase_index >= 0:

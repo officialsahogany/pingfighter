@@ -24,6 +24,7 @@ extends Node2D
 #   - Stage 4 Ponk illusion-ripple screen-read shader and BackBufferCopy path
 #   - Stage 4 Ponk awaken-aura additive sprite shader and mote particles
 #   - Angel Dice modal halo/ambient particles and post-confirm absorb particles
+#   - Runtime perk HUD activation aura shader, light fragments, and burst particles
 #
 # Deliberately out of scope:
 #   - character_info / perk_debug overlay UI
@@ -57,7 +58,7 @@ const OFFSCREEN_POSITION := Vector2(-100000.0, -100000.0)
 # Draw one warmup family per frame so the driver never has to compile every
 # boot PSO candidate in a single visible transition frame. Keep two extra
 # frames after the last draw to let the render server flush before freeing.
-const WARMUP_DRAW_STEPS := 24
+const WARMUP_DRAW_STEPS := 25
 const POST_WARMUP_FLUSH_FRAMES := 2
 const LIFETIME_FRAMES := WARMUP_DRAW_STEPS + POST_WARMUP_FLUSH_FRAMES
 const HWANGYEOK_ONLY_NODE_NAME := "HwangyeokBuildingPsoPrewarmer"
@@ -74,6 +75,9 @@ const DefeatContinueColorRestoreFxHost := preload("res://scripts/effects/defeat_
 const Stage4PonkIllusionRippleFxHost := preload("res://scripts/stages/stage4/stage4_ponk_illusion_ripple_fx_host.gd")
 const Stage4PonkAwakenAuraFxHost := preload("res://scripts/stages/stage4/stage4_ponk_awaken_aura_fx_host.gd")
 const AngelBlessingRollOverlayHost := preload("res://scripts/hud/angel_blessing_roll_overlay_host.gd")
+const RuntimePerkHudActivationFxHost := preload(
+	"res://scripts/hud/runtime_perk_hud_activation_fx_host.gd"
+)
 
 var _frames_remaining: int = LIFETIME_FRAMES
 var _warmup_step_index: int = 0
@@ -92,6 +96,7 @@ var _defeat_color_restore_fx_host: Node = null
 var _stage4_illusion_ripple_fx_host: Node = null
 var _stage4_awaken_aura_fx_host: Node = null
 var _angel_blessing_fx_host: Node = null
+var _runtime_perk_activation_fx_host: Node = null
 var _stage7_art_texture_draws_issued: int = 0
 var _hwangyeok_only: bool = false
 var _hwangyeok_render_viewport: SubViewport = null
@@ -288,6 +293,7 @@ func _ready() -> void:
 	Stage4PonkIllusionRippleFxHost.prewarm_assets()
 	Stage4PonkAwakenAuraFxHost.prewarm_assets()
 	AngelBlessingRollOverlayHost.prewarm_assets()
+	RuntimePerkHudActivationFxHost.prewarm_assets()
 	_boost_fx_host = DashTokenBoostFxHost.new()
 	_boost_fx_host.name = "BoostFxHost_pso"
 	add_child(_boost_fx_host)
@@ -316,6 +322,10 @@ func _ready() -> void:
 	_angel_blessing_fx_host.name = "AngelBlessingRollOverlayHost_pso"
 	add_child(_angel_blessing_fx_host)
 	_angel_blessing_fx_host.prepare()
+	_runtime_perk_activation_fx_host = RuntimePerkHudActivationFxHost.new()
+	_runtime_perk_activation_fx_host.name = "RuntimePerkActivationFxHost_pso"
+	add_child(_runtime_perk_activation_fx_host)
+	_runtime_perk_activation_fx_host.prepare()
 	queue_redraw()
 
 
@@ -395,6 +405,21 @@ func _prewarm_draw_step(step_index: int) -> void:
 			_prewarm_angel_blessing_absorb_shader_state()
 		23:
 			_prewarm_stage7_akamu_pillar_field_textures()
+		24:
+			_prewarm_runtime_perk_hud_activation_shader_state()
+
+
+func _prewarm_runtime_perk_hud_activation_shader_state() -> void:
+	if (
+		_runtime_perk_activation_fx_host == null
+		or not is_instance_valid(_runtime_perk_activation_fx_host)
+	):
+		return
+	_runtime_perk_activation_fx_host.prewarm_pipeline_for_boot(
+		Rect2(Vector2(24.0, 24.0), Vector2(52.0, 52.0))
+	)
+
+
 func _run_hwangyeok_retained_draw_step() -> void:
 	var cache_status := PlazaAssetLoader.get_building_prewarm_status(
 		PlazaAssetLoader.HWANGYEOK_BUILDING_ASSET_SET_ID

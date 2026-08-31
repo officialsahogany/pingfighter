@@ -18,12 +18,14 @@ func activate_vitamin_pill(
 	if active:
 		return false
 
+	var duration_multiplier: float = _duration_bonus.get_multiplier(registry)
 	state_applier.apply_vitamin_pill_state(target, _timed_effects.start_vitamin_pill(
 		player_center,
-		_duration_bonus.get_multiplier(registry)
+		duration_multiplier
 	))
 	effect_feedback.trigger_registry_feedback(registry, true, false, 0.025, 0.9)
 	effect_feedback.play_first_audio(registry, ["play_drink", "play_active_item"])
+	_duration_bonus.notify_applied(registry, duration_multiplier, "vitamin_pill")
 	return true
 
 
@@ -41,14 +43,16 @@ func activate_strange_vial(
 	if active:
 		state_applier.apply_strange_vial_state(target, _timed_effects.clear_strange_vial())
 
+	var duration_multiplier: float = _duration_bonus.get_multiplier(registry)
 	state_applier.apply_strange_vial_state(target, _timed_effects.start_strange_vial(
 		enlarge,
 		player_center,
-		_duration_bonus.get_multiplier(registry)
+		duration_multiplier
 	))
 	_sync_owner_state(target, owner, registry, paddle_sync)
 	effect_feedback.trigger_registry_feedback(registry, true, false, 0.032, 1.05)
 	effect_feedback.play_first_audio(registry, ["play_drink", "play_active_item"])
+	_duration_bonus.notify_applied(registry, duration_multiplier, "strange_vial")
 	return true
 
 
@@ -64,11 +68,13 @@ func activate_long_boost(
 	if active:
 		return false
 
+	var duration_multiplier: float = _duration_bonus.get_multiplier(registry)
 	state_applier.apply_long_boost_state(target, _timed_effects.start_long_boost(
-		_duration_bonus.get_multiplier(registry)
+		duration_multiplier
 	))
 	_sync_owner_state(target, owner, registry, paddle_sync)
 	effect_feedback.play_first_audio(registry, ["play_active_item", "play_drink"])
+	_duration_bonus.notify_applied(registry, duration_multiplier, "long_boost")
 	return true
 
 
