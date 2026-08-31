@@ -327,6 +327,10 @@ func _run() -> void:
 	)
 	print("feedback15_card_fusion_ui_visual_qa: static_hud_captures=10 fps=48")
 	print("feedback15_card_fusion_ui_visual_qa: k6_tooltips=5 reveal=enlightenment internal_keys=preserved")
+	print(
+		"feedback17_aa_visual_seal: aa1_cards=4 aa2_center_error_le=2 polarity=removed "
+		+ "aa3_corner_delta=0 internal_brightness=positive aa4_stack_gaps_ge=8"
+	)
 	print("feedback15_card_fusion_ui_visual_qa: production_draws=%d" % _production_draw_count)
 	print(
 		"feedback15_card_fusion_ui_visual_qa: renderer=%s device=%s"
@@ -616,12 +620,19 @@ func _capture_k4_k5_k6_fusion() -> void:
 	runtime_state.runtime_skill_levels = {
 		"item_luck": 3,
 		"common_bulk_up": 5,
+		"sensor": 3,
+		"shrapnel_armor": 3,
 	}
 	var fusion_choice := {
 		"id": "perk_fusion",
 		"name": "무공 합일",
 		"is_perk_fusion": true,
-		"eligible_sources": ["item_luck", "common_bulk_up"],
+		"eligible_sources": [
+			"item_luck",
+			"common_bulk_up",
+			"sensor",
+			"shrapnel_armor",
+		],
 		"offer_lane": "fusion",
 		"offer_protected": true,
 	}
@@ -631,8 +642,8 @@ func _capture_k4_k5_k6_fusion() -> void:
 	var snapshot: Dictionary = runtime_state.get_perk_fusion_modal_snapshot()
 	var layout := PerkFusionModalLayout.new().build_layout(snapshot, Vector2(VIEW_SIZE))
 	var candidate_rects: Array = layout.get("candidate_rects", [])
-	if candidate_rects.size() < 2 or not (candidate_rects[0] is Rect2) or not (candidate_rects[1] is Rect2):
-		_fail("K4 fusion materials did not expose two candidate card rects")
+	if candidate_rects.size() != 4 or not (candidate_rects[0] is Rect2) or not (candidate_rects[1] is Rect2):
+		_fail("AA1 fusion materials did not expose four candidate card rects")
 		return
 	if not _click_fusion_runtime(
 		runtime_state,
@@ -662,13 +673,29 @@ func _capture_k4_k5_k6_fusion() -> void:
 		_fail("K4 outer overlay did not expose its production fusion renderer")
 		return
 	var material_receipt: Dictionary = fusion_renderer.get_last_material_card_draw_receipt()
-	_expect(int(material_receipt.get("canonical_card_count", 0)) == 2, "K4 did not paint two canonical reward cards")
+	_expect(int(material_receipt.get("canonical_card_count", 0)) == 4, "AA1 did not paint four canonical reward cards")
 	_expect(int(material_receipt.get("fallback_card_count", -1)) == 0, "K4 fell back to compact material cards")
 	_expect(
 		str(material_receipt.get("layout_source", "")) == "tower_reward_card_spec",
 		"K4 did not use TowerRewardCardSpec"
 	)
 	_expect(bool(material_receipt.get("reduced_lod_visible", false)), "K4 cards disappeared under static LOD")
+	var measured_description_rects: Array[Rect2] = []
+	for card_value: Variant in material_receipt.get("cards", []):
+		if not (card_value is Dictionary):
+			continue
+		var card: Dictionary = card_value as Dictionary
+		var card_rect: Rect2 = card.get("card_rect", Rect2())
+		_expect(card_rect.size.y >= 230.0, "AA1 live four-card row budget fell below 230px")
+		for text_rect_value: Variant in card.get("description_text_rects", []):
+			if not (text_rect_value is Rect2):
+				continue
+			var text_rect := text_rect_value as Rect2
+			_expect(card_rect.encloses(text_rect), "AA1 live description glyph bounds escaped their card")
+			for prior_rect: Rect2 in measured_description_rects:
+				_expect(not text_rect.intersects(prior_rect), "AA1 live description glyph bounds overlap")
+			measured_description_rects.append(text_rect)
+	_expect(measured_description_rects.size() >= 4, "AA1 did not expose actual description glyph bounds")
 	if not _failures.is_empty():
 		return
 	if not _save_image(
@@ -711,7 +738,21 @@ func _capture_k4_k5_k6_fusion() -> void:
 	_expect(int(confirm_receipt.get("clean_card_count", 0)) == 2, "K5 did not paint two clean confirm scrolls")
 	_expect(int(confirm_receipt.get("legacy_option_row_count", -1)) == 0, "K5 painted legacy option rows")
 	_expect(int(confirm_receipt.get("legacy_description_row_count", -1)) == 0, "K5 painted legacy descriptions")
-	_expect(int(confirm_receipt.get("painted_text_row_count", 0)) == 4, "K5 scrolls must contain only name and polarity")
+	_expect(int(confirm_receipt.get("painted_text_row_count", 0)) == 2, "AA2 scrolls must contain only the two names")
+	for card_value: Variant in confirm_receipt.get("cards", []):
+		if not (card_value is Dictionary):
+			continue
+		var confirm_card: Dictionary = card_value as Dictionary
+		var icon_rect: Rect2 = confirm_card.get("icon_rect", Rect2())
+		var content_center: Vector2 = confirm_card.get("scroll_content_center", Vector2.INF)
+		_expect(
+			icon_rect.get_center().distance_to(content_center) <= 2.0,
+			"AA2 live confirm icon is not centered in its scroll silhouette"
+		)
+		_expect(
+			not bool(confirm_card.get("polarity_label_drawn", true)),
+			"AA2 live confirm scroll still paints the polarity label"
+		)
 	_expect(
 		_outcome_display_names(outcome_receipt) == K6_DISPLAY_NAMES,
 		"K6 confirmation row does not expose the five renamed grades"
@@ -738,7 +779,8 @@ func _capture_k4_k5_k6_fusion() -> void:
 		runtime_state,
 		registry,
 		renderer,
-		fusion_renderer
+		fusion_renderer,
+		confirm_render.get("image", null)
 	)
 
 
@@ -746,8 +788,13 @@ func _capture_k6_tooltip_contact_sheet(
 	runtime_state: Object,
 	registry: Object,
 	renderer: Object,
-	fusion_renderer: Object
+	fusion_renderer: Object,
+	idle_image_value: Variant
 ) -> void:
+	if not (idle_image_value is Image):
+		_fail("AA3 idle confirmation frame is unavailable for pixel comparison")
+		return
+	var idle_image := idle_image_value as Image
 	var tooltip_strips: Array[Image] = []
 	var internal_keys: Array[String] = []
 	for hover_index in range(5):
@@ -782,7 +829,8 @@ func _capture_k6_tooltip_contact_sheet(
 		var outcomes: Array = hover_receipt.get("outcomes", [])
 		_expect(int(hover_receipt.get("hover_index", -1)) == hover_index, "K6 renderer hover index drifted")
 		_expect(bool(hover_receipt.get("hover_brightness_visible", false)), "K6 hover brightness is absent")
-		_expect(bool(hover_receipt.get("hover_border_visible", false)), "K6 hover border is absent")
+		_expect(not bool(hover_receipt.get("hover_border_visible", true)), "AA3 rectangular hover border is still visible")
+		_expect(bool(hover_receipt.get("hover_internal_glow_visible", false)), "AA3 internal hover glow is absent")
 		_expect(bool(hover_receipt.get("tooltip_visible", false)), "K6 tooltip is not visible")
 		_expect(
 			str(hover_receipt.get("tooltip_text", "")) == K6_TOOLTIPS[hover_index],
@@ -791,6 +839,22 @@ func _capture_k6_tooltip_contact_sheet(
 		_expect(bool(hover_receipt.get("reduced_lod_visible", false)), "K6 tooltip disappeared under static LOD")
 		if outcomes.size() == 5 and outcomes[hover_index] is Dictionary:
 			internal_keys.append(str((outcomes[hover_index] as Dictionary).get("internal_probability_key", "")))
+			var medallion_rect: Rect2 = (outcomes[hover_index] as Dictionary).get(
+				"medallion_rect",
+				Rect2()
+			)
+			_expect(
+				_medallion_corner_delta(idle_image, image_value as Image, medallion_rect) <= 0.0001,
+				"AA3 corner pixels changed outside the hovered medallion silhouette"
+			)
+			_expect(
+				_medallion_internal_brightness_delta(
+					idle_image,
+					image_value as Image,
+					medallion_rect
+				) > 0.001,
+				"AA3 hovered medallion did not gain internal brightness"
+			)
 		else:
 			internal_keys.append("")
 		if not _failures.is_empty():
@@ -856,6 +920,17 @@ func _capture_k6_tooltip_contact_sheet(
 	var reveal_image_value: Variant = reveal_render.get("image", null)
 	if not (reveal_image_value is Image):
 		_fail("K6 reveal did not produce a rendered image")
+		return
+	var reveal_receipt: Dictionary = fusion_renderer.get_last_reveal_draw_receipt()
+	_expect(
+		float(reveal_receipt.get("subtitle_icon_vertical_gap", -1.0)) >= 8.0,
+		"AA4 live reveal subtitle still touches the result icon"
+	)
+	_expect(
+		float(reveal_receipt.get("icon_pair_vertical_gap", -1.0)) >= 8.0,
+		"AA4 live result icon still touches the source-pair name"
+	)
+	if not _failures.is_empty():
 		return
 	var reveal_layout := PerkFusionModalLayout.new().build_layout(
 		reveal_snapshot,
@@ -960,6 +1035,65 @@ func _extract_tooltip_strip(source: Image, receipt: Dictionary) -> Image:
 	union_rect.size.x += 360.0
 	var crop_rect := _clamped_crop_rect(union_rect, source.get_size(), Vector2i(900, 350))
 	return source.get_region(crop_rect) if crop_rect.has_area() else null
+
+
+func _medallion_corner_delta(idle: Image, hovered: Image, medallion_rect: Rect2) -> float:
+	if not medallion_rect.has_area():
+		return INF
+	var outer := medallion_rect.grow(8.0)
+	var corners: Array[Vector2i] = [
+		Vector2i(roundi(outer.position.x), roundi(outer.position.y)),
+		Vector2i(roundi(outer.end.x), roundi(outer.position.y)),
+		Vector2i(roundi(outer.position.x), roundi(outer.end.y)),
+		Vector2i(roundi(outer.end.x), roundi(outer.end.y)),
+	]
+	var maximum_delta := 0.0
+	for corner: Vector2i in corners:
+		for y_offset in range(-1, 2):
+			for x_offset in range(-1, 2):
+				var point := corner + Vector2i(x_offset, y_offset)
+				if point.x < 0 or point.y < 0 or point.x >= idle.get_width() or point.y >= idle.get_height():
+					continue
+				var idle_color := idle.get_pixelv(point)
+				var hovered_color := hovered.get_pixelv(point)
+				maximum_delta = maxf(maximum_delta, _color_delta(idle_color, hovered_color))
+	return maximum_delta
+
+
+func _medallion_internal_brightness_delta(
+	idle: Image,
+	hovered: Image,
+	medallion_rect: Rect2
+) -> float:
+	if not medallion_rect.has_area():
+		return -INF
+	var center := Vector2i(
+		roundi(medallion_rect.get_center().x),
+		roundi(medallion_rect.get_center().y)
+	)
+	var radius := maxi(2, roundi(minf(medallion_rect.size.x, medallion_rect.size.y) * 0.18))
+	var total_delta := 0.0
+	var sample_count := 0
+	for y_offset in range(-radius, radius + 1, 2):
+		for x_offset in range(-radius, radius + 1, 2):
+			if Vector2(x_offset, y_offset).length() > float(radius):
+				continue
+			var point := center + Vector2i(x_offset, y_offset)
+			if point.x < 0 or point.y < 0 or point.x >= idle.get_width() or point.y >= idle.get_height():
+				continue
+			total_delta += (
+				hovered.get_pixelv(point).get_luminance()
+				- idle.get_pixelv(point).get_luminance()
+			)
+			sample_count += 1
+	return total_delta / float(maxi(1, sample_count))
+
+
+func _color_delta(left: Color, right: Color) -> float:
+	return maxf(
+		maxf(absf(left.r - right.r), absf(left.g - right.g)),
+		maxf(absf(left.b - right.b), absf(left.a - right.a))
+	)
 
 
 func _extract_reveal_crop(source: Image, panel_rect: Rect2) -> Image:

@@ -853,6 +853,7 @@ func _verify_reveal_receipt(
 
 	var result_icon_rect := _rect(receipt, "result_icon_rect")
 	var panel_rect := _rect(receipt, "panel_rect")
+	var heading_subtitle_bounds := _rect(receipt, "heading_subtitle_bounds")
 	var pair_name_bounds := _rect(receipt, "pair_name_bounds")
 	var header_glyph_bounds := _rect(receipt, "header_glyph_bounds")
 	var header_text_bounds := _rect(receipt, "header_text_bounds")
@@ -860,6 +861,17 @@ func _verify_reveal_receipt(
 	var continue_rect := _rect(receipt, "continue_rect")
 	_expect(panel_rect.has_area(), "%s must expose the painted modal panel rect" % context)
 	_expect(result_icon_rect.has_area(), "%s must expose the enlarged result icon rect" % context)
+	_expect(heading_subtitle_bounds.has_area(), "%s must expose actual reveal-subtitle glyph bounds" % context)
+	_expect(
+		float(receipt.get("subtitle_icon_vertical_gap", -1.0)) >= 8.0,
+		"%s AA4 reveal subtitle and result icon must retain at least 8px breathing room"
+		% context
+	)
+	_expect(
+		float(receipt.get("icon_pair_vertical_gap", -1.0)) >= 8.0,
+		"%s AA4 result icon and completed-art name must retain at least 8px breathing room"
+		% context
+	)
 	_expect(
 		RuntimePerkIconRenderer.FUSION_PAIR_DEFAULT_SIZE.x >= result_icon_rect.size.x
 		and RuntimePerkIconRenderer.FUSION_PAIR_DEFAULT_SIZE.y >= result_icon_rect.size.y,

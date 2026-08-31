@@ -60,6 +60,7 @@ try {
         "feedback15_card_fusion_ui_visual_qa: production_routes=reward_victory_input+drawer taiji_modal_state+fullscreen_drawer fusion_runtime_input+outer_overlay",
         "feedback15_card_fusion_ui_visual_qa: static_hud_captures=10 fps=48",
         "feedback15_card_fusion_ui_visual_qa: k6_tooltips=5 reveal=enlightenment internal_keys=preserved",
+        "feedback17_aa_visual_seal: aa1_cards=4 aa2_center_error_le=2 polarity=removed aa3_corner_delta=0 internal_brightness=positive aa4_stack_gaps_ge=8",
         "feedback15_card_fusion_ui_visual_qa: renderer=mobile device=",
         "feedback15_card_fusion_ui_visual_qa: output_dir=",
         "feedback15_card_fusion_ui_visual_qa: ok"

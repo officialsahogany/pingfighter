@@ -1836,19 +1836,38 @@ func _draw_tower_node_canonical_reward_card(
 		else int(text_layout.get("description_font_size", 12))
 	)
 	var first_baseline_y := rect.position.y + rect.size.y * 0.63
-	var row_step := maxf(14.0, rect.size.y * 0.052)
+	# GRT-021 / AA1: the live Korean maximum-level summaries can wrap to
+	# multiple rows. Derive the step from the same font that paints those rows;
+	# a fixed 14px step let adjacent glyph bounds touch even after the four-card
+	# layout received more vertical room.
+	var canonical_description_font := _get_font()
+	var row_step := maxf(
+		14.0,
+		canonical_description_font.get_height(font_size) + 2.0
+		if canonical_description_font != null
+		else 14.0
+	)
+	var description_text_rects: Array[Rect2] = []
 	for row_index in range(visible_rows.size()):
 		var row_color := Color(0.24, 0.19, 0.14, 0.96)
 		if not detail_rows.is_empty():
 			row_color = Color(0.30, 0.20, 0.10).lerp(node_accent, 0.35)
 			row_color.a = hover_blend
+		var row_center := Vector2(
+			rect.get_center().x + content_offset.x,
+			first_baseline_y + float(row_index) * row_step + content_offset.y
+		)
+		description_text_rects.append(_centered_fitted_text_bounds(
+			str(visible_rows[row_index]),
+			row_center,
+			font_size,
+			rect.size.x * 0.82,
+			9
+		))
 		_draw_text_centered_fitted(
 			canvas,
 			str(visible_rows[row_index]),
-			Vector2(
-				rect.get_center().x + content_offset.x,
-				first_baseline_y + float(row_index) * row_step + content_offset.y
-			),
+			row_center,
 			font_size,
 			row_color,
 			rect.size.x * 0.82,
@@ -1910,6 +1929,7 @@ func _draw_tower_node_canonical_reward_card(
 	text_layout["canonical_reward_card_spec"] = true
 	text_layout["medallion_geometry"] = get_card_medallion_geometry(rect)
 	text_layout["hover_detail_layout"] = detail_layout
+	text_layout["description_text_rects"] = description_text_rects
 	return text_layout
 
 
@@ -8216,15 +8236,71 @@ func _draw_text_centered_fitted(
 	max_width: float,
 	min_font_size: int = 10
 ) -> void:
+	var draw_layout := _centered_fitted_text_layout(
+		text,
+		center,
+		font_size,
+		max_width,
+		min_font_size
+	)
+	if draw_layout.is_empty():
+		return
+	var font: Font = draw_layout.get("font", null)
+	canvas.draw_string(
+		font,
+		draw_layout.get("baseline", center),
+		str(draw_layout.get("text", "")),
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1.0,
+		int(draw_layout.get("font_size", font_size)),
+		color
+	)
+
+
+func _centered_fitted_text_bounds(
+	text: String,
+	center: Vector2,
+	font_size: int,
+	max_width: float,
+	min_font_size: int = 10
+) -> Rect2:
+	return _get_rect2(_centered_fitted_text_layout(
+		text,
+		center,
+		font_size,
+		max_width,
+		min_font_size
+	).get("bounds", Rect2()))
+
+
+func _centered_fitted_text_layout(
+	text: String,
+	center: Vector2,
+	font_size: int,
+	max_width: float,
+	min_font_size: int
+) -> Dictionary:
 	text = LanguageSettings.translate_text(text)
 	var font: Font = _get_font()
 	if font == null or text == "" or max_width <= 0.0:
-		return
+		return {}
 	var fit: Dictionary = _get_fitted_text(font, text, font_size, min_font_size, max_width)
 	var fitted_text: String = str(fit.get("text", ""))
 	var fitted_size: int = int(fit.get("font_size", font_size))
+	if fitted_text.is_empty():
+		return {}
 	var measured: Vector2 = _get_text_size(font, fitted_text, fitted_size)
-	canvas.draw_string(font, center - Vector2(measured.x * 0.5, -measured.y * 0.35), fitted_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fitted_size, color)
+	var baseline := center - Vector2(measured.x * 0.5, -measured.y * 0.35)
+	return {
+		"font": font,
+		"text": fitted_text,
+		"font_size": fitted_size,
+		"baseline": baseline,
+		"bounds": Rect2(
+			Vector2(baseline.x, baseline.y - font.get_ascent(fitted_size)),
+			Vector2(measured.x, font.get_height(fitted_size))
+		),
+	}
 
 
 func _draw_text_right(canvas: CanvasItem, text: String, right_baseline: Vector2, font_size: int, color: Color) -> void:

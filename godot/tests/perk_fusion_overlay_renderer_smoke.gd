@@ -227,14 +227,16 @@ func _run() -> void:
 			"perk_fusion_k4_seal: reward_card_spec=1 canonical_painter=2 "
 			+ "outer_route=1 self_painter=1 large_icons=2 nameplates=2 "
 			+ "production_cap7_min_width=1 pointer_hits=7 dense_heading_clearance=1 compact_420=1 "
+			+ "aa1_four_card_row_budget=1 aa1_text_rects_nonoverlap=1 aa1_corner_hits=4 "
 			+ "pointer_hover_out=1 pointer_press=1 navigation_focus=1 "
 			+ "premium_buttons=4 static_lod=visible removed_route_red=1"
 		)
 		print(
 			"perk_fusion_k6_hover_seal: medallions=5 labels=5 tooltips=5 "
-			+ "hover_border=5 hover_brightness=5 static_lod=visible "
+			+ "hover_border=0 internal_glow=5 hover_brightness=5 static_lod=visible "
 			+ "copy_truncation=two_dots removed_hover_red=1"
 		)
+		print("feedback17_aa_seal: aa1=green aa2=green aa3=green aa4=ascension_receipt")
 		print(
 			"feedback16_q2_seal: localized_max_summary=2 polarity_source=max "
 			+ "production_cap7_summaries=7 static_lod=visible removed_summary_red=1"
@@ -654,6 +656,65 @@ func _verify_canonical_material_card_draw_route() -> void:
 			"production painter receipt must contain visible max-polarity summary rows"
 		)
 
+	# AA1: exercise the reported four-material production path. The same layout
+	# rects feed drawing and hit testing (GRT-022), while exact fitted glyph
+	# bounds from the canonical painter prove the lower rows stay inside their
+	# own cards (GRT-021).
+	var four_candidate_ids := ["alpha", "beta", "gamma", "delta"]
+	var four_snapshot := {
+		"phase": "materials",
+		"candidate_ids": four_candidate_ids,
+		"selected_source_ids": [],
+		"highlight_index": 0,
+	}
+	runtime_state.fusion_snapshot = four_snapshot
+	draw_canvas.catalog = material_catalog
+	await _draw_until_material_receipt(draw_canvas, renderer, 4)
+	var four_receipt := renderer.get_last_material_card_draw_receipt()
+	var four_cards: Array = _array(four_receipt.get("cards", []))
+	_expect(
+		int(four_receipt.get("card_count", 0)) == 4
+		and int(four_receipt.get("canonical_card_count", 0)) == 4,
+		"AA1 must paint all four reported materials through the production canonical painter"
+	)
+	var all_description_bounds: Array[Rect2] = []
+	var four_layout := PerkFusionModalLayout.new().build_layout(
+		four_snapshot,
+		Vector2(760.0, 750.0)
+	)
+	for candidate_index in range(four_cards.size()):
+		var four_card: Dictionary = four_cards[candidate_index]
+		var four_card_rect := _rect(four_card.get("card_rect", Rect2()))
+		_expect(
+			four_card_rect.size.y >= 230.0,
+			"AA1 four-card row budget must retain at least 230px per canonical card"
+		)
+		_expect(
+			PerkFusionModalLayout.new().get_candidate_index_at(
+				four_snapshot,
+				four_card_rect.position + Vector2(3.0, 3.0),
+				Vector2(760.0, 750.0)
+			) == candidate_index,
+			"AA1 card top-corner hit must resolve through the shared production layout"
+		)
+		for text_rect_value: Variant in _array(four_card.get("description_text_rects", [])):
+			var text_rect := _rect(text_rect_value)
+			_expect(
+				text_rect.has_area() and four_card_rect.encloses(text_rect),
+				"AA1 actual fitted description glyph bounds must stay inside their card"
+			)
+			for prior_rect: Rect2 in all_description_bounds:
+				_expect(
+					not text_rect.intersects(prior_rect),
+					"AA1 actual description glyph bounds must not overlap across four cards"
+				)
+			all_description_bounds.append(text_rect)
+	_expect(
+		bool(four_layout.get("dense_material_grid", false))
+		and all_description_bounds.size() >= 4,
+		"AA1 four-material layout must select the expanded row budget and paint measured text"
+	)
+
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 	var live_catalog := RuntimePerkCatalog.new()
 	var live_candidate_ids := ["sensor", "shrapnel_armor"]
@@ -892,6 +953,23 @@ func _verify_pointer_and_button_visual_routes() -> void:
 		and int(compact_confirm_receipt.get("premium_button_route_count", 0)) == 2,
 		"actual 420x560 Canvas must preserve K5 clean scrolls and premium footer buttons"
 	)
+	for card_value: Variant in _array(compact_confirm_receipt.get("cards", [])):
+		var confirm_card: Dictionary = card_value if card_value is Dictionary else {}
+		var icon_rect := _rect(confirm_card.get("icon_rect", Rect2()))
+		var content_center: Vector2 = confirm_card.get(
+			"scroll_content_center",
+			Vector2.INF
+		) as Vector2
+		_expect(
+			icon_rect.has_area()
+			and icon_rect.get_center().distance_to(content_center) <= 2.0,
+			"AA2 confirm icon center must match the scroll content center within 2px"
+		)
+		_expect(
+			not bool(confirm_card.get("polarity_label_drawn", true))
+			and int(confirm_card.get("painted_text_row_count", 0)) == 1,
+			"AA2 confirm scroll must omit the bottom polarity label"
+		)
 
 	draw_canvas.renderer = null
 	draw_canvas.painter = null
@@ -997,9 +1075,10 @@ func _verify_outcome_grade_hover_draw_route() -> void:
 		)
 		_expect(
 			bool(receipt.get("hover_brightness_visible", false))
-			and bool(receipt.get("hover_border_visible", false))
+			and not bool(receipt.get("hover_border_visible", true))
+			and bool(receipt.get("hover_internal_glow_visible", false))
 			and bool(receipt.get("tooltip_visible", false)),
-			"hovered outcome %d must paint brightness, border, and tooltip" % hover_index
+			"hovered outcome %d must paint internal brightness and tooltip without a rectangular border" % hover_index
 		)
 		_expect(
 			str(receipt.get("tooltip_text", "")) == expected_tooltips[hover_index]
@@ -1020,8 +1099,9 @@ func _verify_outcome_grade_hover_draw_route() -> void:
 	_expect(
 		int(cleared_receipt.get("hover_index", 99)) == -1
 		and not bool(cleared_receipt.get("tooltip_visible", true))
-		and not bool(cleared_receipt.get("hover_border_visible", true)),
-		"moving outside outcome medallions must clear tooltip and hover border"
+		and not bool(cleared_receipt.get("hover_border_visible", true))
+		and not bool(cleared_receipt.get("hover_internal_glow_visible", true)),
+		"moving outside outcome medallions must clear tooltip and internal glow"
 	)
 	(snapshot["outcome_preview"] as Dictionary)["core_stabilize_armed"] = true
 	snapshot["outcome_hover_index"] = 0

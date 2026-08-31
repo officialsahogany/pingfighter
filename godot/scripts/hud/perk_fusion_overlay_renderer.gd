@@ -27,7 +27,7 @@ const ASCENSION_HEADER_FONT_SIZE := 19
 const ASCENSION_SLOT_NAME_FONT_SIZE := 17
 const ASCENSION_DESCRIPTION_FONT_SIZE := 16
 const ASCENSION_DESCRIPTION_MIN_FONT_SIZE := 13
-const ASCENSION_MAIN_PAIR_MIN_GAP := 8.0
+const ASCENSION_MAIN_PAIR_MIN_GAP := 14.0
 const ASCENSION_PAIR_HEADER_MIN_GAP := 12.0
 const LEGACY_REVEAL_ICON_MIN_SIZE := 48.0
 const LEGACY_REVEAL_ICON_MAX_SIZE := 76.0
@@ -54,9 +54,9 @@ const MUTED_COLOR := Color(0.84, 0.78, 0.66, 1.0)
 const SCROLL_TITLE_INK_COLOR := Color(0.17, 0.10, 0.055, 1.0)
 const SCROLL_DETAIL_INK_COLOR := Color(0.29, 0.18, 0.10, 0.96)
 const SCROLL_OPTION_INK_COLOR := Color(0.21, 0.125, 0.065, 1.0)
-const CONFIRM_SCROLL_ICON_WIDTH_RATIO := 0.62
-const CONFIRM_SCROLL_ICON_HEIGHT_RATIO := 0.46
-const CONFIRM_SCROLL_ICON_CENTER_Y_RATIO := 0.34
+const CONFIRM_SCROLL_ICON_WIDTH_RATIO := 0.54
+const CONFIRM_SCROLL_ICON_HEIGHT_RATIO := 0.36
+const CONFIRM_SCROLL_ICON_CENTER_Y_RATIO := 0.50
 const CONFIRM_SCROLL_MEDALLION_RADIUS_RATIO := 0.57
 const CONFIRM_SCROLL_MEDALLION_OUTER_PADDING := 4.0
 const CONFIRM_SCROLL_MEDALLION_SAFE_CLEARANCE := 2.0
@@ -695,24 +695,14 @@ func _draw_confirm_source_scroll(
 	var icon_rect: Rect2 = icon_geometry.get("icon_rect", Rect2())
 	_draw_perk_icon(canvas, icon_renderer, perk_id, icon_rect)
 	var name := _perk_name(catalog, perk_id)
-	var polarity := PerkFusionLocalization.text("max_level")
 	_draw_text_fitted_centered(
 		canvas,
 		name,
-		Vector2(content_rect.get_center().x, content_rect.position.y + content_rect.size.y * 0.72),
+		Vector2(content_rect.get_center().x, content_rect.position.y + content_rect.size.y * 0.82),
 		17,
 		SCROLL_TITLE_INK_COLOR,
 		maxf(8.0, content_rect.size.x - 16.0),
 		10
-	)
-	_draw_text_fitted_centered(
-		canvas,
-		polarity,
-		Vector2(content_rect.get_center().x, content_rect.position.y + content_rect.size.y * 0.88),
-		13,
-		SCROLL_DETAIL_INK_COLOR,
-		maxf(8.0, content_rect.size.x - 16.0),
-		9
 	)
 	var receipt := {
 		"route": "clean_confirm_scroll",
@@ -721,8 +711,10 @@ func _draw_confirm_source_scroll(
 		"perk_id": perk_id,
 		"card_rect": rect,
 		"content_rect": content_rect,
-		"painted_text_rows": [name, polarity],
-		"painted_text_row_count": 2,
+		"painted_text_rows": [name],
+		"painted_text_row_count": 1,
+		"polarity_label_drawn": false,
+		"scroll_content_center": content_rect.get_center(),
 		"legacy_option_row_count": 0,
 		"legacy_description_row_count": 0,
 		"source_preview_present": not preview.is_empty(),
@@ -893,6 +885,7 @@ func _draw_probabilities(
 		"hover_index": hover_index,
 		"hover_brightness_visible": hover_index >= 0,
 		"hover_border_visible": bool(hover_receipt.get("hover_border_visible", false)),
+		"hover_internal_glow_visible": bool(hover_receipt.get("hover_internal_glow_visible", false)),
 		"tooltip_visible": bool(hover_receipt.get("tooltip_visible", false)),
 		"tooltip_text": str(hover_receipt.get("tooltip_text", "")),
 		"tooltip_rows": _as_array(hover_receipt.get("tooltip_rows", [])),
@@ -913,8 +906,13 @@ func _draw_outcome_hover_feedback(
 ) -> Dictionary:
 	if not medallion_rect.has_area() or tooltip_text.is_empty():
 		return {}
-	canvas.draw_rect(medallion_rect.grow(4.0), Color(accent, 0.98), false, 3.0)
-	canvas.draw_rect(medallion_rect.grow(8.0), Color(accent, 0.24), false, 2.0)
+	# UI-008: pointer feedback stays inside the medallion silhouette. The former
+	# rectangular outlines leaked into transparent corners and read as a debug
+	# focus box in the live capture.
+	var glow_center := medallion_rect.get_center()
+	var glow_radius := minf(medallion_rect.size.x, medallion_rect.size.y) * 0.34
+	canvas.draw_circle(glow_center, glow_radius, Color(accent, 0.13))
+	canvas.draw_circle(glow_center, glow_radius * 0.62, Color(1.0, 0.94, 0.70, 0.10))
 	var tooltip_layout := _build_outcome_tooltip_layout(
 		tooltip_text,
 		probability_rect,
@@ -940,7 +938,12 @@ func _draw_outcome_hover_feedback(
 		)
 	return {
 		"tooltip_visible": true,
-		"hover_border_visible": true,
+		"hover_border_visible": false,
+		"hover_internal_glow_visible": true,
+		"hover_internal_glow_rect": Rect2(
+			glow_center - Vector2.ONE * glow_radius,
+			Vector2.ONE * glow_radius * 2.0
+		),
 		"tooltip_text": tooltip_text,
 		"tooltip_rows": tooltip_rows,
 		"tooltip_rect": tooltip_rect,
@@ -1366,18 +1369,35 @@ func _prepare_ascension_layout_cache(layout: Dictionary, view_size: Vector2) -> 
 	)
 	var pair_name_bounds := _fitted_text_draw_bounds(fusion_name_fit, pair_name_center)
 	var pair_header_vertical_gap := header_content_bounds.position.y - pair_name_bounds.end.y
+	var heading_subtitle_fit := _fit_text_layout(
+		heading_subtitle,
+		ASCENSION_SUBTITLE_FONT_SIZE,
+		panel_rect.size.x * 0.72,
+		maxi(9, ASCENSION_SUBTITLE_FONT_SIZE - 6)
+	)
+	var heading_subtitle_center := Vector2(
+		panel_rect.get_center().x,
+		panel_rect.position.y + minf(
+			HEADING_SUBTITLE_CENTER_Y,
+			panel_rect.size.y * HEADING_SUBTITLE_CENTER_Y_FRAC
+		)
+	)
+	var heading_subtitle_bounds := _fitted_text_draw_bounds(
+		heading_subtitle_fit,
+		heading_subtitle_center
+	)
+	var subtitle_icon_vertical_gap := main_icon_rect.position.y - heading_subtitle_bounds.end.y
+	var icon_pair_vertical_gap := pair_name_bounds.position.y - main_icon_rect.end.y
 	_ascension_cached_layout = {
 		"panel_rect": panel_rect,
 		"heading_layout": _heading_layout(panel_rect, heading_title, ASCENSION_TITLE_FONT_SIZE),
-		"heading_subtitle_fit": _fit_text_layout(
-			heading_subtitle,
-			ASCENSION_SUBTITLE_FONT_SIZE,
-			panel_rect.size.x * 0.72,
-			maxi(9, ASCENSION_SUBTITLE_FONT_SIZE - 6)
-		),
+		"heading_subtitle_fit": heading_subtitle_fit,
+		"heading_subtitle_bounds": heading_subtitle_bounds,
 		"main_icon_rect": main_icon_rect,
 		"pair_name_center": pair_name_center,
 		"pair_name_bounds": pair_name_bounds,
+		"subtitle_icon_vertical_gap": subtitle_icon_vertical_gap,
+		"icon_pair_vertical_gap": icon_pair_vertical_gap,
 		"fusion_name_fit": fusion_name_fit,
 		"header_icon_rect": header_icon_rect,
 		"header_glyph_bounds": header_glyph_bounds,
@@ -1404,6 +1424,9 @@ func _prepare_ascension_layout_cache(layout: Dictionary, view_size: Vector2) -> 
 		"panel_rect": panel_rect,
 		"result_icon_rect": main_icon_rect,
 		"pair_name_bounds": pair_name_bounds,
+		"heading_subtitle_bounds": heading_subtitle_bounds,
+		"subtitle_icon_vertical_gap": subtitle_icon_vertical_gap,
+		"icon_pair_vertical_gap": icon_pair_vertical_gap,
 		"header_glyph_bounds": header_glyph_bounds,
 		"header_text_bounds": header_text_bounds,
 		"pair_header_vertical_gap": pair_header_vertical_gap,

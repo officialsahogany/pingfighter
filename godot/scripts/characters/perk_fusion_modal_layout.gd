@@ -31,12 +31,12 @@ const OUTCOME_MEDALLION_MAX_SPAN := 110.0
 const ASCENSION_SLOT_COUNT := 3
 const ASCENSION_CARD_BAND_WIDTH_RATIO := 0.64
 const ASCENSION_CARD_HEIGHT_RATIO := 0.39
-const ASCENSION_CARD_TOP_RATIO := 0.50
+const ASCENSION_CARD_TOP_RATIO := 0.51
 const ASCENSION_CARD_GAP := 12.0
 const ASCENSION_NAME_RATIO := 0.15
 const ASCENSION_ICON_RATIO := 0.40
 const ASCENSION_DESCRIPTION_RATIO := 0.45
-const ASCENSION_MAIN_ICON_SIZE_RATIO := 0.17
+const ASCENSION_MAIN_ICON_SIZE_RATIO := 0.16
 const ASCENSION_CONTINUE_HEIGHT := 36.0
 const ASCENSION_CONTINUE_BOTTOM_MARGIN := 15.0
 
@@ -46,7 +46,7 @@ func build_layout(snapshot: Dictionary, view_size: Vector2) -> Dictionary:
 	var candidate_ids: Array = _as_array(snapshot.get("candidate_ids", []))
 	var candidate_count: int = candidate_ids.size()
 	var dense_material_grid := (
-		str(snapshot.get("phase", "")) == "materials" and candidate_count > 6
+		str(snapshot.get("phase", "")) == "materials" and candidate_count >= 4
 	)
 	var outer_margin: float = minf(PANEL_MARGIN, maxf(0.0, minf(safe_view.x, safe_view.y) * 0.12))
 	var panel_max_height := (
@@ -222,7 +222,7 @@ func _build_ascension_reveal_layout(panel_rect: Rect2, _view_size: Vector2) -> D
 	var main_icon_rect := Rect2(
 		Vector2(
 			panel_rect.get_center().x - main_icon_size * 0.5,
-			panel_rect.position.y + panel_rect.size.y * 0.205
+			panel_rect.position.y + panel_rect.size.y * 0.215
 		),
 		Vector2.ONE * main_icon_size
 	)
