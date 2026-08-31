@@ -175,7 +175,10 @@ func _collect_pngs_missing_import(root_path: String) -> Array[String]:
 			continue
 		var path := "%s/%s" % [root_path, entry]
 		if dir.current_is_dir():
-			results.append_array(_collect_pngs_missing_import(path))
+			# .gdignore 디렉터리는 Godot이 임포트하지 않는 아트소스 트리다 —
+			# 사이드카가 정책상 존재하지 않으므로 스캔에서 제외한다.
+			if not FileAccess.file_exists("%s/.gdignore" % path):
+				results.append_array(_collect_pngs_missing_import(path))
 		elif entry.ends_with(".png") and not FileAccess.file_exists("%s.import" % path):
 			results.append(path)
 		entry = dir.get_next()
