@@ -249,6 +249,7 @@ $focusedSmoke = @(
     "res://tests/perk_fusion_icon_runtime_smoke.gd",
     "res://tests/perk_fusion_overlay_renderer_smoke.gd",
     "res://tests/feedback15_ascension_result_redesign_smoke.gd",
+    "res://tests/perk_fusion_confirm_readability_smoke.gd",
     "res://tests/perk_fusion_result_icon_prepare_smoke.gd",
     "res://tests/perk_fusion_value_hooks_smoke.gd",
     "res://tests/mystic_dice_state_smoke.gd",

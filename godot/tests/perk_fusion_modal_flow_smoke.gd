@@ -10,6 +10,8 @@ func _init() -> void:
 	_verify_material_cancel_restores_exact_choices()
 	_verify_selection_requires_exactly_two_sources()
 	_verify_confirm_cancel_and_commit_contract()
+	_verify_confirm_outcome_hover_contract()
+	_verify_pointer_visual_state_contract()
 	_verify_committed_record_animation_and_reveal_contract()
 	_verify_timed_reveal_transition_runs_once()
 
@@ -98,6 +100,161 @@ func _verify_confirm_cancel_and_commit_contract() -> void:
 	_expect(bool(duplicate_commit.get("already_requested", false)), "a repeated commit request should report idempotency")
 	_expect(not flow.begin_committed_result({}), "an empty committed record should not enter animation")
 	_expect(flow.get_phase() == PerkFusionModalFlow.PHASE_CONFIRM, "an empty committed record should leave confirm intact")
+
+
+func _verify_confirm_outcome_hover_contract() -> void:
+	var flow := _started_flow(["source_b", "source_a"])
+	_expect(
+		int(flow.get_snapshot().get("outcome_hover_index", 99)) == -1,
+		"materials snapshot must start with no outcome hover"
+	)
+	_expect(
+		not flow.set_outcome_hover_index(2)
+		and int(flow.get_snapshot().get("outcome_hover_index", 99)) == -1,
+		"outcome hover must remain inactive outside confirm"
+	)
+	flow.select_source_at(0)
+	flow.select_source_at(1)
+	flow.confirm_current()
+	for outcome_index in range(5):
+		_expect(
+			flow.set_outcome_hover_index(outcome_index)
+			and int(flow.get_snapshot().get("outcome_hover_index", -1)) == outcome_index,
+			"confirm flow must publish hovered outcome index %d" % outcome_index
+		)
+	_expect(
+		flow.set_outcome_hover_index(-1)
+		and int(flow.get_snapshot().get("outcome_hover_index", 99)) == -1,
+		"moving outside all medallions must clear confirm hover"
+	)
+	flow.set_outcome_hover_index(3)
+	flow.cancel_current()
+	_expect(
+		flow.get_phase() == PerkFusionModalFlow.PHASE_MATERIALS
+		and int(flow.get_snapshot().get("outcome_hover_index", 99)) == -1,
+		"confirm cancel must clear outcome hover while returning to materials"
+	)
+	flow.confirm_current()
+	flow.set_outcome_hover_index(4)
+	flow.confirm_current()
+	flow.begin_committed_result({"outcome": "byproduct", "byproducts": ["one", "two", "three"]})
+	_expect(
+		flow.get_phase() == PerkFusionModalFlow.PHASE_ANIMATION
+		and int(flow.get_snapshot().get("outcome_hover_index", 99)) == -1,
+		"committed phase transition must clear the confirm-only hover"
+	)
+	flow.reset()
+	_expect(
+		int(flow.get_snapshot().get("outcome_hover_index", 99)) == -1,
+		"reset must clear outcome hover"
+	)
+
+
+func _verify_pointer_visual_state_contract() -> void:
+	var flow := _started_flow(["source_c", "source_a", "source_b"])
+	var idle_state: Dictionary = flow.get_snapshot().get(
+		"pointer_visual_state",
+		{}
+	) as Dictionary
+	_expect(
+		int(idle_state.get("hover_candidate_index", 99)) == -1
+		and int(idle_state.get("pressed_candidate_index", 99)) == -1
+		and str(idle_state.get("hover_action", "x")).is_empty()
+		and str(idle_state.get("pressed_action", "x")).is_empty()
+		and bool(flow.get_snapshot().get("navigation_focus_active", false)),
+		"materials must start with idle pointer visuals and visible navigation focus"
+	)
+	flow.set_navigation_focus_active(false)
+	flow.set_pointer_visual_state({
+		"hover_candidate_index": 1,
+		"pressed_candidate_index": 1,
+		"hover_action": "back",
+		"pressed_action": "back",
+	})
+	var pressed_card: Dictionary = flow.get_snapshot().get(
+		"pointer_visual_state",
+		{}
+	) as Dictionary
+	_expect(
+		int(pressed_card.get("hover_candidate_index", -1)) == 1
+		and int(pressed_card.get("pressed_candidate_index", -1)) == 1
+		and str(pressed_card.get("hover_action", "")) == "back"
+		and str(pressed_card.get("pressed_action", "")) == "back"
+		and not bool(flow.get_snapshot().get("navigation_focus_active", true)),
+		"flow snapshot must carry production card and Back hover/press state"
+	)
+	flow.set_pointer_visual_state({
+		"hover_candidate_index": -1,
+		"pressed_candidate_index": -1,
+		"hover_action": "",
+		"pressed_action": "",
+	})
+	var hover_out: Dictionary = flow.get_snapshot().get(
+		"pointer_visual_state",
+		{}
+	) as Dictionary
+	_expect(
+		int(hover_out.get("hover_candidate_index", 99)) == -1
+		and int(hover_out.get("pressed_candidate_index", 99)) == -1,
+		"flow snapshot must preserve material hover-out instead of stale highlight"
+	)
+	flow.move_highlight(1)
+	var navigation_snapshot: Dictionary = flow.get_snapshot()
+	var navigation_pointer: Dictionary = navigation_snapshot.get(
+		"pointer_visual_state",
+		{}
+	) as Dictionary
+	_expect(
+		bool(navigation_snapshot.get("navigation_focus_active", false))
+		and int(navigation_snapshot.get("highlight_index", -1)) == 1
+		and int(navigation_pointer.get("hover_candidate_index", 99)) == -1,
+		"keyboard/gamepad navigation must restore focus while keeping pointer hover clear"
+	)
+	flow.select_source_at(0)
+	flow.select_source_at(1)
+	flow.set_pointer_visual_state({
+		"hover_action": "confirm",
+		"pressed_action": "confirm",
+	})
+	var material_confirm: Dictionary = flow.get_snapshot().get(
+		"pointer_visual_state",
+		{}
+	) as Dictionary
+	_expect(
+		str(material_confirm.get("hover_action", "")) == "confirm"
+		and str(material_confirm.get("pressed_action", "")) == "confirm",
+		"two-source materials snapshot must carry Confirm hover/press state"
+	)
+	flow.confirm_current()
+	var entered_confirm: Dictionary = flow.get_snapshot().get(
+		"pointer_visual_state",
+		{}
+	) as Dictionary
+	_expect(
+		str(flow.get_phase()) == PerkFusionModalFlow.PHASE_CONFIRM
+		and int(entered_confirm.get("hover_candidate_index", 99)) == -1
+		and str(entered_confirm.get("pressed_action", "x")).is_empty(),
+		"phase transition must clear material pointer state"
+	)
+	flow.set_pointer_visual_state({
+		"hover_action": "back",
+		"pressed_action": "back",
+	})
+	_expect(
+		str((flow.get_snapshot().get("pointer_visual_state", {}) as Dictionary).get(
+			"pressed_action",
+			""
+		)) == "back",
+		"confirm snapshot must carry Reselect press state"
+	)
+	flow.cancel_current()
+	_expect(
+		str((flow.get_snapshot().get("pointer_visual_state", {}) as Dictionary).get(
+			"pressed_action",
+			"x"
+		)).is_empty(),
+		"Reselect transition must clear confirm pointer state"
+	)
 
 
 func _verify_committed_record_animation_and_reveal_contract() -> void:

@@ -18,6 +18,7 @@ func _init() -> void:
 	_verify_revision_cache_and_fusion_diff()
 	_verify_canonical_snapshot_keys_only()
 	_verify_outputs_are_deep_copies()
+	_verify_result_grade_projection_counts_and_internal_keys()
 
 	LanguageSettings.set_test_locale_override("")
 	if _failures.is_empty():
@@ -229,6 +230,66 @@ func _verify_outputs_are_deep_copies() -> void:
 		not ((snapshot["records"] as Array)[0].get("option_penalties", {}) as Dictionary).is_empty(),
 		"projection output must not alias nested input record payloads"
 	)
+
+
+func _verify_result_grade_projection_counts_and_internal_keys() -> void:
+	var cases: Array[Dictionary] = [
+		{"outcome": "side_effect", "byproducts": [], "grade": "주화입마"},
+		{"outcome": "success", "byproducts": [], "grade": "평정"},
+		{"outcome": "stable", "byproducts": [], "grade": "평정"},
+		{"outcome": "byproduct", "byproducts": ["reverb"], "grade": "작은 깨달음"},
+		{
+			"outcome": "byproduct",
+			"byproducts": ["reverb", "golden_trajectory"],
+			"grade": "큰 깨달음",
+		},
+		{
+			"outcome": "byproduct",
+			"byproducts": ["reverb", "golden_trajectory", "static_field"],
+			"grade": "득도",
+		},
+	]
+	for case: Dictionary in cases:
+		var raw_outcome := str(case.get("outcome", ""))
+		var raw_byproducts: Array = (case.get("byproducts", []) as Array).duplicate(true)
+		var raw_record := {
+			"fusion_id": "fusion_grade",
+			"sources": ["beta", "alpha"],
+			"outcome": raw_outcome,
+			"byproducts": raw_byproducts.duplicate(true),
+			"byproduct_payloads": {},
+		}
+		var projection := _projector.build(
+			{"alpha": 5, "beta": 5},
+			{"fusion_revision": 9, "records": [raw_record]},
+			_catalog
+		)
+		var fusion := _find_entry(projection.get("entries", []) as Array, "fusion_grade")
+		var record_payload: Dictionary = fusion.get("record_payload", {}) as Dictionary
+		var expected_grade := str(case.get("grade", ""))
+		_expect(
+			str(fusion.get("result_grade_name", "")) == expected_grade
+			and str(fusion.get("summary", "")).contains(expected_grade),
+			"projection summary and grade field must use count-based display grade %s"
+			% expected_grade
+		)
+		_expect(
+			not str(fusion.get("result_grade_tooltip", "")).is_empty(),
+			"projection must expose the localized tooltip for grade %s" % expected_grade
+		)
+		_expect(
+			str(fusion.get("outcome", "")) == raw_outcome
+			and str(record_payload.get("outcome", "")) == raw_outcome
+			and fusion.get("byproducts", []) == raw_byproducts
+			and record_payload.get("byproducts", []) == raw_byproducts,
+			"display-grade projection must not rename internal outcome or byproduct keys for %s"
+			% raw_outcome
+		)
+		_expect(
+			str(raw_record.get("outcome", "")) == raw_outcome
+			and raw_record.get("byproducts", []) == raw_byproducts,
+			"display-grade projection must not mutate its raw record input"
+		)
 
 
 func _verify_canonical_snapshot_keys_only() -> void:

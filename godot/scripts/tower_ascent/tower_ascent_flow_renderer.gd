@@ -4679,13 +4679,20 @@ func _draw_taiji_elder_presentation(
 		if target_card_value is Dictionary
 		else {}
 	)
+	var pointer_visuals_value: Variant = presentation.get("pointer_visuals", {})
+	var pointer_visuals: Dictionary = (
+		pointer_visuals_value as Dictionary
+		if pointer_visuals_value is Dictionary
+		else {}
+	)
 	_draw_taiji_elder_offer_card(
 		canvas,
 		source_card,
 		presentation.get("source_card_rect", Rect2()),
 		render_context,
 		false,
-		0
+		0,
+		pointer_visuals.get("taiji_elder:source", {})
 	)
 	_draw_taiji_elder_offer_card(
 		canvas,
@@ -4693,7 +4700,20 @@ func _draw_taiji_elder_presentation(
 		presentation.get("target_card_rect", Rect2()),
 		render_context,
 		true,
-		1
+		1,
+		pointer_visuals.get("taiji_elder:target", {})
+	)
+	_draw_taiji_elder_card_label(
+		canvas,
+		presentation.get("source_card_rect", Rect2()),
+		str(presentation.get("source_card_label", "")),
+		content_scale
+	)
+	_draw_taiji_elder_card_label(
+		canvas,
+		presentation.get("target_card_rect", Rect2()),
+		str(presentation.get("target_card_label", "")),
+		content_scale
 	)
 	var exchange_center := _screen_point(
 		Vector2(380.0, 364.0),
@@ -4736,12 +4756,25 @@ func _draw_taiji_elder_presentation(
 		var selected := int(presentation.get("selection", 1))
 		for action_index in range(mini(actions.size(), action_rects.size())):
 			if actions[action_index] is Dictionary and action_rects[action_index] is Rect2:
-				_draw_modal_action_row(
+				var action := actions[action_index] as Dictionary
+				var action_visual_value: Variant = pointer_visuals.get(
+					str(action.get("id", "")),
+					{}
+				)
+				var action_visual: Dictionary = (
+					action_visual_value as Dictionary
+					if action_visual_value is Dictionary
+					else {}
+				)
+				_draw_taiji_elder_decision_button(
 					canvas,
 					action_rects[action_index] as Rect2,
-					actions[action_index] as Dictionary,
+					action,
 					action_index == selected,
-					content_scale
+					content_scale,
+					render_context,
+					action_visual,
+					action_index == 0
 				)
 		return
 	var result_rect: Rect2 = presentation.get("result_rect", Rect2())
@@ -4755,6 +4788,64 @@ func _draw_taiji_elder_presentation(
 		Color("fff7db"),
 		3
 	)
+
+
+func _draw_taiji_elder_card_label(
+	canvas: CanvasItem,
+	card_rect_value: Variant,
+	label: String,
+	content_scale: float
+) -> Dictionary:
+	var copy := label.strip_edges()
+	if copy.is_empty() or not (card_rect_value is Rect2):
+		return {}
+	var card_rect := card_rect_value as Rect2
+	if not card_rect.has_area():
+		return {}
+	var safe_scale := maxf(0.001, content_scale)
+	var label_height := 28.0 * safe_scale
+	var label_gap := 8.0 * safe_scale
+	var label_rect := Rect2(
+		Vector2(
+			card_rect.position.x,
+			card_rect.position.y - label_gap - label_height
+		),
+		Vector2(card_rect.size.x, label_height)
+	)
+	canvas.draw_rect(label_rect, Color(0.025, 0.035, 0.050, 0.94), true)
+	canvas.draw_rect(
+		label_rect,
+		Color(0.85, 0.75, 0.45, 0.88),
+		false,
+		maxf(1.0, 1.5 * safe_scale)
+	)
+	var font := ThemeDB.fallback_font
+	var font_size := maxi(10, int(round(15.0 * safe_scale)))
+	var baseline := label_rect.position + Vector2(0.0, label_rect.size.y * 0.71)
+	canvas.draw_string_outline(
+		font,
+		baseline,
+		copy,
+		HORIZONTAL_ALIGNMENT_CENTER,
+		label_rect.size.x,
+		font_size,
+		maxi(2, int(round(3.0 * safe_scale))),
+		Color(0.015, 0.020, 0.028, 0.96)
+	)
+	canvas.draw_string(
+		font,
+		baseline,
+		copy,
+		HORIZONTAL_ALIGNMENT_CENTER,
+		label_rect.size.x,
+		font_size,
+		Color("fff1c2")
+	)
+	return {
+		"text": copy,
+		"rect": label_rect,
+		"card_rect": card_rect,
+	}
 
 
 func _draw_taiji_elder_figure(
@@ -4790,7 +4881,8 @@ func _draw_taiji_elder_offer_card(
 	rect_value: Variant,
 	render_context: Dictionary,
 	mythic: bool,
-	paper_variant: int
+	paper_variant: int,
+	pointer_visual_state: Dictionary = {}
 ) -> void:
 	if not (rect_value is Rect2) or not (rect_value as Rect2).has_area():
 		return
@@ -4809,9 +4901,9 @@ func _draw_taiji_elder_offer_card(
 		var visual_state := build_tower_node_card_visual_state(
 			"taiji_elder",
 			true,
-			[],
-			paper_variant,
-			false,
+			[pointer_visual_state],
+			0,
+			not pointer_visual_state.is_empty(),
 			Color("d8c77f")
 		)
 		card_renderer.call(
@@ -4826,16 +4918,77 @@ func _draw_taiji_elder_offer_card(
 			visual_state
 		)
 		return
-	canvas.draw_rect(rect, Color("ead9b5") if mythic else Color("d8c79c"), true)
-	canvas.draw_rect(rect, Color("d8a945") if mythic else Color("4f4535"), false, 3.0)
+	var hover_blend := clampf(float(pointer_visual_state.get("hover_blend", 0.0)), 0.0, 1.0)
+	var pressed := bool(pointer_visual_state.get("pressed", false))
+	var paint_rect := rect.grow(-3.0) if pressed else rect.grow(3.0 * hover_blend)
+	var fill := Color("ead9b5") if mythic else Color("d8c79c")
+	if hover_blend > 0.0:
+		fill = fill.lightened(0.10 * hover_blend)
+	if pressed:
+		fill = fill.darkened(0.08)
+	canvas.draw_rect(paint_rect, fill, true)
+	canvas.draw_rect(
+		paint_rect,
+		Color("d8a945") if mythic else Color("4f4535"),
+		false,
+		3.0 + hover_blend
+	)
 	canvas.draw_string(
 		ThemeDB.fallback_font,
-		rect.position + Vector2(10.0, 36.0),
+		paint_rect.position + Vector2(10.0, 36.0),
 		str(action.get("label", "")),
 		HORIZONTAL_ALIGNMENT_CENTER,
-		rect.size.x - 20.0,
+		paint_rect.size.x - 20.0,
 		16,
 		INK
+	)
+
+
+func _draw_taiji_elder_decision_button(
+	canvas: CanvasItem,
+	rect: Rect2,
+	action: Dictionary,
+	selected: bool,
+	content_scale: float,
+	render_context: Dictionary,
+	pointer_visual_state: Dictionary,
+	primary: bool
+) -> void:
+	var hover_blend := clampf(float(pointer_visual_state.get("hover_blend", 0.0)), 0.0, 1.0)
+	var hovered := hover_blend > 0.0
+	var pressed := bool(pointer_visual_state.get("pressed", false))
+	var card_renderer: Object = render_context.get("card_renderer", null)
+	if (
+		card_renderer != null
+		and card_renderer.has_method("_draw_tower_reward_modal_button")
+	):
+		card_renderer.call(
+			"_draw_tower_reward_modal_button",
+			canvas,
+			rect,
+			str(action.get("label", "")),
+			bool(action.get("enabled", true)),
+			primary,
+			"",
+			hovered,
+			pressed,
+			bool(render_context.get("node_modal_static_hud_lod", false))
+		)
+		if selected and not hovered and not pressed:
+			canvas.draw_rect(
+				rect.grow(-5.0 * content_scale),
+				Color(1.0, 0.86, 0.47, 0.82),
+				false,
+				1.5 * content_scale
+			)
+		return
+	var fallback_rect := rect.grow(-3.0) if pressed else rect
+	_draw_modal_action_row(
+		canvas,
+		fallback_rect,
+		action,
+		selected or hovered,
+		content_scale
 	)
 
 

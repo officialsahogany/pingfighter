@@ -48,11 +48,27 @@ func _init() -> void:
 		_expect(((sections[1] as Dictionary).get("rows", []) as Array).is_empty(), "the untouched source must not inherit the other Mugong's side effect")
 		var outcome: Dictionary = sections[2] as Dictionary
 		_expect(str(outcome.get("kind", "")) == "outcome", "third card should be the dedicated side-effect/byproduct outcome card")
+		_expect(
+			str(outcome.get("result_grade_name", "")) == "주화입마"
+			and str(outcome.get("title", "")) == "주화입마"
+			and str(outcome.get("result_grade_tooltip", ""))
+			== "확률은 낮지만 합일 과정에서 흐름이 어긋나 영구적인 손상을 입을 수도 있습니다"
+			and str(outcome.get("body", ""))
+			== "확률은 낮지만 합일 과정에서 흐름이 어긋나 영구적인 손상을 입을 수도 있습니다",
+			"character-info outcome card must use the shared exact 주화입마 display projection"
+		)
 		var outcome_rows: Array = outcome.get("rows", []) as Array
 		_expect(outcome_rows.size() == 2, "outcome card should separate one side-effect summary and one byproduct detail")
 		var byproduct_row: Dictionary = outcome_rows[1] as Dictionary if outcome_rows.size() > 1 else {}
 		_expect(str(byproduct_row.get("icon_id", "")) == "reverb", "byproduct detail should carry its canonical orb icon id")
 		_expect(str(byproduct_row.get("text", "")).contains("잔향") and str(byproduct_row.get("text", "")).contains("3초") and str(byproduct_row.get("text", "")).contains("70%"), "byproduct card should show Reverb's current localized duration and move-speed bonus")
+		_expect(
+			str(byproduct_row.get("text", "")).contains(" · ")
+			and not str(byproduct_row.get("text", "")).contains(String.chr(0x2014)),
+			"character-info byproduct rows must use the canonical middle-dot separator"
+		)
+
+	_verify_count_based_outcome_sections(catalog)
 
 	var packed := CharacterInfoOverlayPerkPresenter.pack_fusion_hover_body(
 		str(fusion.get("detail", "")),
@@ -98,6 +114,78 @@ func _verify_source_card(
 	_expect(str(section.get("title", "")) == expected_title, "%s card should use the catalog name" % expected_title)
 	_expect(str(section.get("body", "")) == expected_body, "%s card should reuse the catalog detail verbatim" % expected_title)
 	_expect(str(section.get("stats", "")) == expected_stats, "%s card should reuse its current-level catalog stats" % expected_title)
+
+
+func _verify_count_based_outcome_sections(catalog: Object) -> void:
+	var byproduct_ids: Array[String] = ["reverb", "golden_trajectory", "static_field"]
+	var cases: Array[Dictionary] = [
+		{
+			"outcome": "success", "count": 0,
+			"name": "평정",
+			"tooltip": "무난히 합일이 이루어졌으나 큰 깨달음이나 진전이 없어 상승무공을 깨우치지 못할수도 있습니다",
+		},
+		{
+			"outcome": "byproduct", "count": 1,
+			"name": "작은 깨달음",
+			"tooltip": "운기의 흐름을 깨우쳐 상승무공 1개를 체득합니다",
+		},
+		{
+			"outcome": "byproduct", "count": 2,
+			"name": "큰 깨달음",
+			"tooltip": "하늘의 이치를 깨우쳐 상승무공 2개를 체득합니다",
+		},
+		{
+			"outcome": "byproduct", "count": 3,
+			"name": "득도",
+			"tooltip": "삼라만상의 이치를 깨우쳐 상승무공 3개를 체득합니다",
+		},
+	]
+	for case: Dictionary in cases:
+		var count := int(case.get("count", 0))
+		var entry := _fusion_entry_fixture()
+		entry["id"] = "fusion_grade_%d" % count
+		entry["fusion_id"] = entry["id"]
+		var record: Dictionary = (entry.get("record_payload", {}) as Dictionary).duplicate(true)
+		record["fusion_id"] = entry["id"]
+		record["outcome"] = str(case.get("outcome", ""))
+		record["option_penalties"] = {}
+		record["deleted_options"] = {}
+		record["byproducts"] = byproduct_ids.slice(0, count)
+		record["byproduct_payloads"] = {}
+		entry["record_payload"] = record
+		var acquired := CharacterInfoOverlayPerkPresenter.build_acquired_perks_from_projection(
+			[entry],
+			catalog,
+			{},
+			Color.CORNFLOWER_BLUE,
+			Color.GOLD
+		)
+		var presented: Dictionary = acquired[0] as Dictionary if acquired.size() == 1 else {}
+		var sections: Array = presented.get("fusion_sections", []) as Array
+		var outcome_section: Dictionary = sections[2] as Dictionary if sections.size() == 3 else {}
+		var expected_name := str(case.get("name", ""))
+		var expected_tooltip := str(case.get("tooltip", ""))
+		_expect(
+			str(outcome_section.get("title", "")) == expected_name
+			and str(outcome_section.get("result_grade_name", "")) == expected_name
+			and str(outcome_section.get("body", "")) == expected_tooltip
+			and str(outcome_section.get("result_grade_tooltip", "")) == expected_tooltip,
+			"character-info outcome must use count-based grade %s and its exact tooltip"
+			% expected_name
+		)
+		_expect(
+			not expected_name.contains(String.chr(0x2014))
+			and not expected_tooltip.contains(String.chr(0x2014))
+			and not expected_name.contains("...")
+			and not expected_tooltip.contains("..."),
+			"character-info grade %s must obey visible copy punctuation rules"
+			% expected_name
+		)
+		_expect(
+			str(record.get("outcome", "")) == str(case.get("outcome", ""))
+			and record.get("byproducts", []) == byproduct_ids.slice(0, count),
+			"character-info display must not rewrite internal outcome or byproduct ids"
+		)
 
 
 func _fusion_entry_fixture() -> Dictionary:

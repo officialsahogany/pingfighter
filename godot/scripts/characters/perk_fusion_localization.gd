@@ -2,6 +2,7 @@ extends RefCounted
 
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const PerkFusionLocalizationData := preload("res://scripts/characters/perk_fusion_localization_data.gd")
+const PerkFusionOutcomeRules := preload("res://scripts/characters/perk_fusion_outcome_rules.gd")
 
 const EN := {
 	"card_name": "Perk Fusion",
@@ -18,13 +19,23 @@ const EN := {
 	"irreversible": "Once confirmed, this choice cannot be undone.",
 	"reselect": "Reselect Materials",
 	"commit": "Commit Fusion",
-	"prob_success": "Preserved",
+	"prob_success": "Equanimity",
 	"prob_side": "Qi Deviation",
 	"prob_core_stable": "Core-stabilized",
 	"prob_byproduct": "Superior Martial Art",
 	"prob_byproduct_count": "Superior Martial Art +%d",
 	"prob_rare_slot": "Rare slot %d%%",
-	"animation_title": "Fusing...",
+	"grade_qi_deviation": "Qi Deviation",
+	"grade_equanimity": "Equanimity",
+	"grade_small_insight": "Minor Insight",
+	"grade_great_insight": "Great Insight",
+	"grade_enlightenment": "Enlightenment",
+	"grade_qi_deviation_tooltip": "Though unlikely, the flow can falter during fusion and cause permanent damage",
+	"grade_equanimity_tooltip": "The fusion settles without major insight or progress, so no Superior Martial Art may awaken",
+	"grade_small_insight_tooltip": "By grasping the flow of qi circulation, you acquire 1 Superior Martial Art",
+	"grade_great_insight_tooltip": "By grasping the principles of heaven, you acquire 2 Superior Martial Arts",
+	"grade_enlightenment_tooltip": "By grasping the principles of all creation, you acquire 3 Superior Martial Arts",
+	"animation_title": "Fusing..",
 	"animation_subtitle": "Calculating the committed result.",
 	"material_a": "Material A",
 	"material_b": "Material B",
@@ -43,7 +54,7 @@ const EN := {
 	"option_change": "%s · %s: %s → %s (%s%% adverse)",
 	"option_deleted": "%s · %s: removed",
 	"byproduct_line": "Superior Martial Art: %s",
-	"byproduct_with_detail": "Superior Martial Art: %s — %s",
+	"byproduct_with_detail": "Superior Martial Art: %s · %s",
 	"byproduct_targets": "Eligible materials: %s",
 	"result_change_summary": "Adjusted %d option(s) · removed %d",
 	"result_byproduct_summary": "Superior Martial Arts: %s",
@@ -85,13 +96,23 @@ const KO := {
 	"irreversible": "확정하면 이번 선택으로 돌아갈 수 없습니다.",
 	"reselect": "무공 다시 선택",
 	"commit": "합일",
-	"prob_success": "유지",
+	"prob_success": "평정",
 	"prob_side": "주화입마",
 	"prob_core_stable": "합일 안정화",
 	"prob_byproduct": "상승무공",
 	"prob_byproduct_count": "상승무공 +%d개",
 	"prob_rare_slot": "희귀 슬롯 %d%%",
-	"animation_title": "합일 중...",
+	"grade_qi_deviation": "주화입마",
+	"grade_equanimity": "평정",
+	"grade_small_insight": "작은 깨달음",
+	"grade_great_insight": "큰 깨달음",
+	"grade_enlightenment": "득도",
+	"grade_qi_deviation_tooltip": "확률은 낮지만 합일 과정에서 흐름이 어긋나 영구적인 손상을 입을 수도 있습니다",
+	"grade_equanimity_tooltip": "무난히 합일이 이루어졌으나 큰 깨달음이나 진전이 없어 상승무공을 깨우치지 못할수도 있습니다",
+	"grade_small_insight_tooltip": "운기의 흐름을 깨우쳐 상승무공 1개를 체득합니다",
+	"grade_great_insight_tooltip": "하늘의 이치를 깨우쳐 상승무공 2개를 체득합니다",
+	"grade_enlightenment_tooltip": "삼라만상의 이치를 깨우쳐 상승무공 3개를 체득합니다",
+	"animation_title": "합일 중..",
 	"animation_subtitle": "확정된 결과를 계산하고 있습니다.",
 	"material_a": "무공 A",
 	"material_b": "무공 B",
@@ -110,7 +131,7 @@ const KO := {
 	"option_change": "%s · %s: %s → %s (실제 %s%% 약화)",
 	"option_deleted": "%s · %s: 삭제",
 	"byproduct_line": "상승무공: %s",
-	"byproduct_with_detail": "상승무공: %s — %s",
+	"byproduct_with_detail": "상승무공: %s · %s",
 	"byproduct_targets": "적용 가능 재료: %s",
 	"result_change_summary": "옵션 약화 %d개 · 삭제 %d개",
 	"result_byproduct_summary": "상승무공: %s",
@@ -328,6 +349,20 @@ static func format(key: String, values: Array) -> String:
 	return text(key) % values
 
 
+static func result_grade_display_name(
+	outcome: String,
+	byproduct_count: int = 0
+) -> String:
+	return text(_result_grade_key(outcome, byproduct_count))
+
+
+static func result_grade_tooltip(
+	outcome: String,
+	byproduct_count: int = 0
+) -> String:
+	return text("%s_tooltip" % _result_grade_key(outcome, byproduct_count))
+
+
 static func byproduct_name(byproduct_id: String) -> String:
 	var locale := LanguageSettings.get_language()
 	var names: Dictionary
@@ -464,15 +499,9 @@ static func record_detail_lines(record: Dictionary, source_labels: Dictionary = 
 
 static func result_log_lines(record: Dictionary, source_labels: Dictionary = {}) -> Array[String]:
 	var lines: Array[String] = []
-	match str(record.get("outcome", "success")):
-		"stable":
-			lines.append(text("result_stable"))
-		"side_effect":
-			lines.append(text("result_side"))
-		"byproduct":
-			lines.append(text("result_byproduct"))
-		_:
-			lines.append(text("result_success"))
+	var outcome := str(record.get("outcome", PerkFusionOutcomeRules.OUTCOME_SUCCESS))
+	var byproducts := _as_array(record.get("byproducts", []))
+	lines.append(result_grade_display_name(outcome, byproducts.size()))
 	var changed_count := _nested_option_count(_as_dictionary(record.get("option_penalties", {})))
 	var deleted_count := _deleted_option_count(_as_dictionary(record.get("deleted_options", {})))
 	if changed_count > 0 or deleted_count > 0:
@@ -581,9 +610,24 @@ static func tooltip_stat_lines(
 		)
 		var byproduct_text := byproduct_name(byproduct_id)
 		if not detail.is_empty():
-			byproduct_text += " — " + detail
+			byproduct_text += " · " + detail
 		lines.append(STAT_BYPRODUCT_PREFIX + byproduct_text)
 	return lines
+
+
+static func _result_grade_key(outcome: String, byproduct_count: int) -> String:
+	match outcome:
+		PerkFusionOutcomeRules.OUTCOME_SIDE_EFFECT:
+			return "grade_qi_deviation"
+		PerkFusionOutcomeRules.OUTCOME_BYPRODUCT:
+			match clampi(byproduct_count, 0, 3):
+				1:
+					return "grade_small_insight"
+				2:
+					return "grade_great_insight"
+				3:
+					return "grade_enlightenment"
+	return "grade_equanimity"
 
 
 static func _as_dictionary(value: Variant) -> Dictionary:

@@ -4,6 +4,7 @@ const PerkFusionModalLayout := preload("res://scripts/characters/perk_fusion_mod
 const PerkFusionLocalization := preload("res://scripts/characters/perk_fusion_localization.gd")
 const PerkFusionIconKey := preload("res://scripts/characters/perk_fusion_icon_key.gd")
 const PerkFusionOutcomeRules := preload("res://scripts/characters/perk_fusion_outcome_rules.gd")
+const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const KOREAN_UI_FONT: Font = preload("res://assets/fonts/NanumSquareB.ttf")
@@ -69,8 +70,7 @@ const HEADING_SUBTITLE_CENTER_Y := 126.0
 const HEADING_TITLE_CENTER_Y_FRAC := 0.110
 const HEADING_SUBTITLE_CENTER_Y_FRAC := 0.183
 const HEADING_CLEAR_WIDTH_FRAC := 0.66
-const PROBABILITY_MEDALLION_SPAN := 110.0
-const PROBABILITY_COLUMN_COUNT := 5
+const PROBABILITY_COLUMN_COUNT := PerkFusionModalLayout.OUTCOME_MEDALLION_COUNT
 
 var _layout_helper: Object = PerkFusionModalLayout.new()
 var _fallback_font: Font = null
@@ -91,6 +91,9 @@ var _ascension_pair_icon_key := ""
 var _ascension_empty_text_draw_count := 0
 var _ascension_legacy_summary_draw_count := 0
 var _last_reveal_draw_receipt: Dictionary = {}
+var _last_material_card_draw_receipt: Dictionary = {}
+var _last_confirm_draw_receipt: Dictionary = {}
+var _last_outcome_hover_draw_receipt: Dictionary = {}
 
 
 func prewarm_assets() -> void:
@@ -149,6 +152,9 @@ func reset() -> void:
 	_ascension_empty_text_draw_count = 0
 	_ascension_legacy_summary_draw_count = 0
 	_last_reveal_draw_receipt = {}
+	_last_material_card_draw_receipt.clear()
+	_last_confirm_draw_receipt.clear()
+	_last_outcome_hover_draw_receipt.clear()
 
 
 # 절차 드로우 화면의 Control.set_* 대응 seam. null을 주면 카드 셸과 설명
@@ -213,13 +219,29 @@ func get_last_reveal_draw_receipt() -> Dictionary:
 	return _last_reveal_draw_receipt.duplicate(true)
 
 
+func get_last_material_card_draw_receipt() -> Dictionary:
+	return _last_material_card_draw_receipt.duplicate(true)
+
+
+func get_last_confirm_draw_receipt() -> Dictionary:
+	return _last_confirm_draw_receipt.duplicate(true)
+
+
+func get_last_outcome_hover_draw_receipt() -> Dictionary:
+	return _last_outcome_hover_draw_receipt.duplicate(true)
+
+
 func draw(
 	canvas: CanvasItem,
 	fusion_snapshot: Dictionary,
 	catalog: Object,
 	view_size: Vector2,
-	icon_renderer: Object = null
+	icon_renderer: Object = null,
+	card_renderer: Object = null
 ) -> void:
+	_last_material_card_draw_receipt.clear()
+	_last_confirm_draw_receipt.clear()
+	_last_outcome_hover_draw_receipt.clear()
 	if canvas == null or fusion_snapshot.is_empty() or view_size.x <= 1.0 or view_size.y <= 1.0:
 		return
 	var phase: String = str(fusion_snapshot.get("phase", ""))
@@ -250,9 +272,23 @@ func draw(
 	_draw_shell(canvas, layout, view_size)
 	match phase:
 		PHASE_MATERIALS:
-			_draw_materials(canvas, fusion_snapshot, catalog, layout, icon_renderer)
+			_draw_materials(
+				canvas,
+				fusion_snapshot,
+				catalog,
+				layout,
+				icon_renderer,
+				card_renderer
+			)
 		PHASE_CONFIRM:
-			_draw_confirm(canvas, fusion_snapshot, catalog, layout, icon_renderer)
+			_draw_confirm(
+				canvas,
+				fusion_snapshot,
+				catalog,
+				layout,
+				icon_renderer,
+				card_renderer
+			)
 		PHASE_ANIMATION:
 			_draw_animation(canvas, fusion_snapshot, catalog, layout)
 		PHASE_REVEAL:
@@ -276,31 +312,61 @@ func _draw_materials(
 	snapshot: Dictionary,
 	catalog: Object,
 	layout: Dictionary,
-	icon_renderer: Object
+	icon_renderer: Object,
+	card_renderer: Object = null
 ) -> void:
 	var panel_rect: Rect2 = _as_rect2(layout.get("panel_rect", Rect2()))
 	_draw_heading(canvas, panel_rect, PerkFusionLocalization.text("materials_title"), PerkFusionLocalization.text("materials_subtitle"))
 	var candidate_ids: Array = _as_array(snapshot.get("candidate_ids", []))
 	var selected_sources: Array = _selected_sources(snapshot)
-	var highlighted_index: int = int(snapshot.get("highlight_index", 0))
+	var pointer_visual_state := _as_dict(snapshot.get("pointer_visual_state", {}))
+	var highlight_index := int(snapshot.get("highlight_index", -1))
+	var navigation_focus_active := bool(snapshot.get("navigation_focus_active", true))
+	var hover_candidate_index := int(pointer_visual_state.get("hover_candidate_index", -1))
+	var pressed_candidate_index := int(pointer_visual_state.get("pressed_candidate_index", -1))
 	var candidate_rects: Array = _as_array(layout.get("candidate_rects", []))
 	var visible_indices: Array = _as_array(layout.get("visible_candidate_indices", []))
+	var card_receipts: Array[Dictionary] = []
+	var canonical_card_count := 0
+	var fallback_card_count := 0
+	var lod_contract := _material_card_lod_contract()
 	for index_value in visible_indices:
 		var candidate_index: int = int(index_value)
 		if candidate_index < 0 or candidate_index >= candidate_ids.size() or candidate_index >= candidate_rects.size():
 			continue
 		var perk_id: String = str(candidate_ids[candidate_index])
 		var selected_order: int = selected_sources.find(perk_id)
-		_draw_candidate_card(
+		var card_receipt := _draw_material_candidate_card(
 			canvas,
 			perk_id,
 			_as_rect2(candidate_rects[candidate_index]),
-			candidate_index == highlighted_index,
+			candidate_index == hover_candidate_index,
+			navigation_focus_active and candidate_index == highlight_index,
+			candidate_index == pressed_candidate_index,
 			selected_order,
 			catalog,
 			icon_renderer,
-			{}
+			card_renderer,
+			candidate_index,
+			lod_contract
 		)
+		card_receipts.append(card_receipt)
+		if bool(card_receipt.get("canonical_reward_card_spec", false)):
+			canonical_card_count += 1
+		else:
+			fallback_card_count += 1
+	_last_material_card_draw_receipt = {
+		"layout_source": str(layout.get("candidate_card_spec", "")),
+		"card_count": card_receipts.size(),
+		"canonical_card_count": canonical_card_count,
+		"fallback_card_count": fallback_card_count,
+		"cards": card_receipts,
+		"highlight_index": highlight_index,
+		"navigation_focus_active": navigation_focus_active,
+		"pointer_visual_state": pointer_visual_state.duplicate(true),
+		"lod_mode": str(lod_contract.get("mode", "normal")),
+		"reduced_lod_visible": bool(lod_contract.get("reduced", false)),
+	}
 	var page_count: int = int(layout.get("page_count", 1))
 	if page_count > 1:
 		var grid_rect: Rect2 = _as_rect2(layout.get("grid_rect", Rect2()))
@@ -311,14 +377,153 @@ func _draw_materials(
 			12,
 			MUTED_COLOR
 		)
-	_draw_button(canvas, _as_rect2(layout.get("back_rect", Rect2())), PerkFusionLocalization.text("cancel"), false, false)
-	_draw_button(
+	var hover_action := str(pointer_visual_state.get("hover_action", ""))
+	var pressed_action := str(pointer_visual_state.get("pressed_action", ""))
+	var back_receipt := _draw_button(
+		canvas,
+		_as_rect2(layout.get("back_rect", Rect2())),
+		PerkFusionLocalization.text("cancel"),
+		true,
+		false,
+		"back",
+		card_renderer,
+		hover_action == "back",
+		pressed_action == "back",
+		bool(lod_contract.get("reduced", false))
+	)
+	var confirm_receipt := _draw_button(
 		canvas,
 		_as_rect2(layout.get("confirm_rect", Rect2())),
 		PerkFusionLocalization.text("confirm") if selected_sources.size() == 2 else PerkFusionLocalization.format("selected", [selected_sources.size()]),
 		selected_sources.size() == 2,
-		true
+		true,
+		"confirm",
+		card_renderer,
+		hover_action == "confirm",
+		pressed_action == "confirm",
+		bool(lod_contract.get("reduced", false))
 	)
+	_last_material_card_draw_receipt["button_receipts"] = [back_receipt, confirm_receipt]
+	_last_material_card_draw_receipt["premium_button_route_count"] = (
+		int(bool(back_receipt.get("premium_button_route", false)))
+		+ int(bool(confirm_receipt.get("premium_button_route", false)))
+	)
+
+
+func _draw_material_candidate_card(
+	canvas: CanvasItem,
+	perk_id: String,
+	rect: Rect2,
+	hovered: bool,
+	navigation_focused: bool,
+	pressed: bool,
+	selected_order: int,
+	catalog: Object,
+	icon_renderer: Object,
+	card_renderer: Object,
+	candidate_index: int,
+	lod_contract: Dictionary
+) -> Dictionary:
+	var focus_visible := hovered or navigation_focused
+	if card_renderer != null and card_renderer.has_method("draw_tower_node_card"):
+		var visual_state := {
+			"canonical_reward_card_spec": true,
+			"hover_blend": 1.0 if focus_visible else 0.0,
+			"pressed": pressed,
+			"node_accent": GOLD_COLOR if selected_order >= 0 else ACCENT_COLOR,
+			"static_hud_lod": bool(lod_contract.get("static_hud_lod", false)),
+			"high_refresh_lod": bool(lod_contract.get("high_refresh_lod", false)),
+		}
+		var receipt_value: Variant = card_renderer.call(
+			"draw_tower_node_card",
+			canvas,
+			_build_material_card_action(perk_id, catalog),
+			rect,
+			selected_order >= 0,
+			icon_renderer,
+			0,
+			null,
+			visual_state
+		)
+		if receipt_value is Dictionary:
+			var canonical_receipt: Dictionary = (receipt_value as Dictionary).duplicate(true)
+			if bool(canonical_receipt.get("canonical_reward_card_spec", false)):
+				canonical_receipt["candidate_index"] = candidate_index
+				canonical_receipt["perk_id"] = perk_id
+				canonical_receipt["card_rect"] = rect
+				canonical_receipt["card_renderer_routed"] = true
+				canonical_receipt["hovered"] = hovered
+				canonical_receipt["navigation_focused"] = navigation_focused
+				canonical_receipt["focus_visible"] = focus_visible
+				canonical_receipt["pressed"] = pressed
+				canonical_receipt["lod_mode"] = str(lod_contract.get("mode", "normal"))
+				_draw_selected_order_badge(canvas, rect, selected_order)
+				return canonical_receipt
+
+	# Missing or deliberately removed canonical painter remains crash-safe, but
+	# the receipt is non-canonical so the focused production seal turns RED.
+	_draw_candidate_card(
+		canvas,
+		perk_id,
+		rect,
+		focus_visible,
+		selected_order,
+		catalog,
+		icon_renderer,
+		{}
+	)
+	if pressed:
+		canvas.draw_rect(rect.grow(-4.0), Color(ACCENT_COLOR, 0.82), false, 3.0)
+	return {
+		"canonical_reward_card_spec": false,
+		"candidate_index": candidate_index,
+		"perk_id": perk_id,
+		"card_rect": rect,
+		"card_renderer_routed": false,
+		"hovered": hovered,
+		"navigation_focused": navigation_focused,
+		"focus_visible": focus_visible,
+		"pressed": pressed,
+		"lod_mode": str(lod_contract.get("mode", "normal")),
+	}
+
+
+func _build_material_card_action(perk_id: String, catalog: Object) -> Dictionary:
+	var choice: Dictionary = {}
+	if catalog != null and catalog.has_method("get_perk_data"):
+		var data_value: Variant = catalog.call("get_perk_data", perk_id)
+		if data_value is Dictionary:
+			choice = (data_value as Dictionary).duplicate(true)
+	choice["id"] = perk_id
+	choice["icon_id"] = perk_id
+	choice["name"] = _perk_name(catalog, perk_id)
+	choice["description"] = ""
+	choice["detail"] = ""
+	choice["level_text"] = PerkFusionLocalization.text("max_level")
+	choice["hide_hover_detail"] = true
+	choice["tower_node_strict_text_budget"] = true
+	return {
+		"id": "perk_fusion:material:%s" % perk_id,
+		"label": str(choice.get("name", perk_id)),
+		"enabled": true,
+		"cost_text": "",
+		"payload": {"choice": choice},
+	}
+
+
+func _material_card_lod_contract() -> Dictionary:
+	var static_hud_lod := BattleRenderQuality.is_fps_cap_lod_active()
+	var high_refresh_lod := BattleRenderQuality.is_high_refresh_lod_active()
+	return {
+		"mode": (
+			"static_hud_lod"
+			if static_hud_lod
+			else ("high_refresh_lod" if high_refresh_lod else "normal")
+		),
+		"static_hud_lod": static_hud_lod,
+		"high_refresh_lod": high_refresh_lod,
+		"reduced": static_hud_lod or high_refresh_lod,
+	}
 
 
 func _draw_confirm(
@@ -326,29 +531,62 @@ func _draw_confirm(
 	snapshot: Dictionary,
 	catalog: Object,
 	layout: Dictionary,
-	icon_renderer: Object
+	icon_renderer: Object,
+	card_renderer: Object = null
 ) -> void:
 	var panel_rect: Rect2 = _as_rect2(layout.get("panel_rect", Rect2()))
 	_draw_heading(canvas, panel_rect, PerkFusionLocalization.text("confirm_title"), PerkFusionLocalization.text("confirm_subtitle"))
 	var selected_sources: Array = _selected_sources(snapshot)
 	var source_previews: Array = _as_array(snapshot.get("source_previews", []))
 	var pair_rects: Array = _as_array(layout.get("pair_rects", []))
+	var card_receipts: Array[Dictionary] = []
+	var painted_text_rows: Array[String] = []
+	var legacy_option_row_count := 0
+	var legacy_description_row_count := 0
+	var clean_card_count := 0
+	var preserved_preview_option_count := 0
+	var lod_contract := _material_card_lod_contract()
+	var pointer_visual_state := _as_dict(snapshot.get("pointer_visual_state", {}))
 	for pair_index in range(mini(2, mini(selected_sources.size(), pair_rects.size()))):
 		var source_id := str(selected_sources[pair_index])
-		_draw_candidate_card(
+		var source_preview := _find_source_preview(source_previews, source_id)
+		var card_receipt := _draw_confirm_source_scroll(
 			canvas,
 			source_id,
 			_as_rect2(pair_rects[pair_index]),
-			true,
 			pair_index,
 			catalog,
 			icon_renderer,
-			_find_source_preview(source_previews, source_id),
+			source_preview,
 			"scroll_left" if pair_index == 0 else "scroll_right",
-			false
+			lod_contract
 		)
+		card_receipts.append(card_receipt)
+		if bool(card_receipt.get("clean_confirm_card", false)):
+			clean_card_count += 1
+		legacy_option_row_count += int(card_receipt.get("legacy_option_row_count", 0))
+		legacy_description_row_count += int(card_receipt.get("legacy_description_row_count", 0))
+		preserved_preview_option_count += int(card_receipt.get("source_preview_option_count", 0))
+		for row_value in _as_array(card_receipt.get("painted_text_rows", [])):
+			painted_text_rows.append(str(row_value))
+	_last_confirm_draw_receipt = {
+		"route": "clean_confirm_scrolls" if clean_card_count == card_receipts.size() else "legacy_confirm_preview",
+		"card_count": card_receipts.size(),
+		"clean_card_count": clean_card_count,
+		"cards": card_receipts,
+		"painted_text_rows": painted_text_rows,
+		"painted_text_row_count": painted_text_rows.size(),
+		"legacy_option_row_count": legacy_option_row_count,
+		"legacy_description_row_count": legacy_description_row_count,
+		"source_preview_count": source_previews.size(),
+		"source_preview_option_count": preserved_preview_option_count,
+		"source_preview_data_preserved": source_previews.size() >= card_receipts.size(),
+		"pointer_visual_state": pointer_visual_state.duplicate(true),
+		"lod_mode": str(lod_contract.get("mode", "normal")),
+		"reduced_lod_visible": bool(lod_contract.get("reduced", false)),
+	}
 	var probability_rect: Rect2 = _as_rect2(layout.get("probability_rect", Rect2()))
-	_draw_probabilities(canvas, probability_rect, snapshot)
+	_draw_probabilities(canvas, probability_rect, snapshot, layout)
 	_draw_text_centered(
 		canvas,
 		PerkFusionLocalization.text("irreversible"),
@@ -359,26 +597,152 @@ func _draw_confirm(
 		13,
 		Color(0.90, 0.32, 0.22, 1.0)
 	)
-	_draw_button(canvas, _as_rect2(layout.get("back_rect", Rect2())), PerkFusionLocalization.text("reselect"), true, false)
-	_draw_button(canvas, _as_rect2(layout.get("confirm_rect", Rect2())), PerkFusionLocalization.text("commit"), true, true)
+	var hover_action := str(pointer_visual_state.get("hover_action", ""))
+	var pressed_action := str(pointer_visual_state.get("pressed_action", ""))
+	var back_receipt := _draw_button(
+		canvas,
+		_as_rect2(layout.get("back_rect", Rect2())),
+		PerkFusionLocalization.text("reselect"),
+		true,
+		false,
+		"back",
+		card_renderer,
+		hover_action == "back",
+		pressed_action == "back",
+		bool(lod_contract.get("reduced", false))
+	)
+	var confirm_receipt := _draw_button(
+		canvas,
+		_as_rect2(layout.get("confirm_rect", Rect2())),
+		PerkFusionLocalization.text("commit"),
+		true,
+		true,
+		"confirm",
+		card_renderer,
+		hover_action == "confirm",
+		pressed_action == "confirm",
+		bool(lod_contract.get("reduced", false))
+	)
+	_last_confirm_draw_receipt["button_receipts"] = [back_receipt, confirm_receipt]
+	_last_confirm_draw_receipt["premium_button_route_count"] = (
+		int(bool(back_receipt.get("premium_button_route", false)))
+		+ int(bool(confirm_receipt.get("premium_button_route", false)))
+	)
 
 
-func _draw_probabilities(canvas: CanvasItem, rect: Rect2, snapshot: Dictionary) -> void:
+func _draw_confirm_source_scroll(
+	canvas: CanvasItem,
+	perk_id: String,
+	rect: Rect2,
+	pair_index: int,
+	catalog: Object,
+	icon_renderer: Object,
+	preview: Dictionary,
+	frame_texture_key: String,
+	lod_contract: Dictionary
+) -> Dictionary:
+	if not rect.has_area():
+		return {}
+	var frame_texture: Texture2D = _texture(frame_texture_key)
+	if frame_texture != null:
+		canvas.draw_texture_rect(frame_texture, rect, false)
+	else:
+		canvas.draw_rect(rect, Color(0.91, 0.79, 0.57, 0.98), true)
+		canvas.draw_rect(rect, Color(0.38, 0.24, 0.11, 0.92), false, 2.0)
+	var content_rect := _scroll_content_rect(rect, frame_texture_key)
+	var icon_size := clampf(
+		minf(content_rect.size.x * 0.62, content_rect.size.y * 0.52),
+		42.0,
+		88.0
+	)
+	icon_size = minf(icon_size, minf(content_rect.size.x, content_rect.size.y))
+	var icon_center := Vector2(
+		content_rect.get_center().x,
+		content_rect.position.y + content_rect.size.y * 0.31
+	)
+	var medallion_radius := icon_size * 0.57
+	canvas.draw_circle(icon_center, medallion_radius + 4.0, Color(0.16, 0.09, 0.04, 0.96))
+	canvas.draw_circle(icon_center, medallion_radius, Color(0.035, 0.025, 0.018, 0.98))
+	canvas.draw_arc(icon_center, medallion_radius + 1.0, 0.0, TAU, 36, Color(0.49, 0.31, 0.12, 0.94), 2.0)
+	var icon_rect := Rect2(icon_center - Vector2.ONE * icon_size * 0.5, Vector2.ONE * icon_size)
+	_draw_perk_icon(canvas, icon_renderer, perk_id, icon_rect)
+	var name := _perk_name(catalog, perk_id)
+	var polarity := PerkFusionLocalization.text("max_level")
+	_draw_text_fitted_centered(
+		canvas,
+		name,
+		Vector2(content_rect.get_center().x, content_rect.position.y + content_rect.size.y * 0.72),
+		17,
+		SCROLL_TITLE_INK_COLOR,
+		maxf(8.0, content_rect.size.x - 16.0),
+		10
+	)
+	_draw_text_fitted_centered(
+		canvas,
+		polarity,
+		Vector2(content_rect.get_center().x, content_rect.position.y + content_rect.size.y * 0.88),
+		13,
+		SCROLL_DETAIL_INK_COLOR,
+		maxf(8.0, content_rect.size.x - 16.0),
+		9
+	)
+	return {
+		"route": "clean_confirm_scroll",
+		"clean_confirm_card": true,
+		"pair_index": pair_index,
+		"perk_id": perk_id,
+		"card_rect": rect,
+		"content_rect": content_rect,
+		"icon_rect": icon_rect,
+		"icon_medallion_radius": medallion_radius,
+		"painted_text_rows": [name, polarity],
+		"painted_text_row_count": 2,
+		"legacy_option_row_count": 0,
+		"legacy_description_row_count": 0,
+		"source_preview_present": not preview.is_empty(),
+		"source_preview_option_count": _as_array(preview.get("options", [])).size(),
+		"lod_mode": str(lod_contract.get("mode", "normal")),
+		"static_hud_lod": bool(lod_contract.get("static_hud_lod", false)),
+	}
+
+
+func _draw_probabilities(
+	canvas: CanvasItem,
+	rect: Rect2,
+	snapshot: Dictionary,
+	layout: Dictionary
+) -> void:
 	var probabilities: Dictionary = _get_probabilities(snapshot)
 	var preview: Dictionary = _as_dict(snapshot.get("outcome_preview", {}))
 	var core_stabilize_armed := bool(preview.get("core_stabilize_armed", false))
-	var medallion_span := _probability_medallion_span(rect)
 	var column_width := rect.size.x / float(PROBABILITY_COLUMN_COUNT)
 	var label_y := rect.position.y + minf(18.0, rect.size.y * 0.10)
-	var medallion_center_y := rect.position.y + rect.size.y * 0.46
 	var percent_y := rect.end.y - minf(22.0, rect.size.y * 0.10)
-	var labels: Array[String] = [
-		PerkFusionLocalization.text("prob_core_stable" if core_stabilize_armed else "prob_side"),
-		PerkFusionLocalization.text("prob_success"),
-		PerkFusionLocalization.format("prob_byproduct_count", [1]),
-		PerkFusionLocalization.format("prob_byproduct_count", [2]),
-		PerkFusionLocalization.format("prob_byproduct_count", [3]),
+	var display_outcomes: Array[String] = [
+		PerkFusionOutcomeRules.OUTCOME_STABLE if core_stabilize_armed else PerkFusionOutcomeRules.OUTCOME_SIDE_EFFECT,
+		PerkFusionOutcomeRules.OUTCOME_SUCCESS,
+		PerkFusionOutcomeRules.OUTCOME_BYPRODUCT,
+		PerkFusionOutcomeRules.OUTCOME_BYPRODUCT,
+		PerkFusionOutcomeRules.OUTCOME_BYPRODUCT,
 	]
+	var byproduct_counts: Array[int] = [0, 0, 1, 2, 3]
+	var labels: Array[String] = []
+	var tooltip_texts: Array[String] = []
+	for column in range(PROBABILITY_COLUMN_COUNT):
+		labels.append(PerkFusionLocalization.result_grade_display_name(
+			display_outcomes[column],
+			byproduct_counts[column]
+		))
+		tooltip_texts.append(PerkFusionLocalization.result_grade_tooltip(
+			display_outcomes[column],
+			byproduct_counts[column]
+		))
+	if core_stabilize_armed:
+		# The armed core replaces the side-effect lane; it is not the ordinary
+		# equanimity grade. Keep the established preview copy and describe the
+		# stabilizer itself instead of reusing the equanimity tooltip.
+		labels[0] = PerkFusionLocalization.text("prob_core_stable")
+		tooltip_texts[0] = PerkFusionLocalization.byproduct_detail("core_stabilize")
 	var keys: Array[String] = [
 		PerkFusionOutcomeRules.OUTCOME_SIDE_EFFECT,
 		PerkFusionOutcomeRules.OUTCOME_SUCCESS,
@@ -395,9 +759,27 @@ func _draw_probabilities(canvas: CanvasItem, rect: Rect2, snapshot: Dictionary) 
 		"medallion_byproduct",
 		"medallion_byproduct",
 	]
+	var medallion_rects: Array = _as_array(layout.get("outcome_medallion_rects", []))
+	if medallion_rects.size() != PROBABILITY_COLUMN_COUNT:
+		medallion_rects = PerkFusionModalLayout.build_outcome_medallion_rects(rect)
+	var hover_index := int(snapshot.get("outcome_hover_index", -1))
+	if hover_index < 0 or hover_index >= PROBABILITY_COLUMN_COUNT:
+		hover_index = -1
+	var outcome_receipts: Array[Dictionary] = []
+	var probability_values: Array[float] = []
+	var rare_slot_labels: Array[String] = []
+	var hovered_medallion_rect := Rect2()
+	var hovered_color := Color.WHITE
 	for column in range(PROBABILITY_COLUMN_COUNT):
 		var percent: float = _as_percent(float(probabilities.get(keys[column], 0.0)))
-		var center_x: float = rect.position.x + column_width * (float(column) + 0.5)
+		probability_values.append(percent)
+		var medallion_rect := (
+			_as_rect2(medallion_rects[column])
+			if column < medallion_rects.size()
+			else Rect2()
+		)
+		var center_x := medallion_rect.get_center().x
+		var hovered := column == hover_index
 		_draw_text_fitted_centered(
 			canvas,
 			labels[column],
@@ -409,6 +791,7 @@ func _draw_probabilities(canvas: CanvasItem, rect: Rect2, snapshot: Dictionary) 
 		)
 		if column >= 2:
 			var rare_slot_label := _rare_slot_probability_label(preview, column - 1)
+			rare_slot_labels.append(rare_slot_label)
 			if not rare_slot_label.is_empty():
 				_draw_text_fitted_centered(
 					canvas,
@@ -419,15 +802,22 @@ func _draw_probabilities(canvas: CanvasItem, rect: Rect2, snapshot: Dictionary) 
 					maxf(1.0, column_width - 4.0),
 					7
 				)
-		var medallion_rect := Rect2(
-			Vector2(center_x, medallion_center_y) - Vector2.ONE * medallion_span * 0.5,
-			Vector2.ONE * medallion_span
-		)
+		else:
+			rare_slot_labels.append("")
 		var medallion_texture: Texture2D = _texture(texture_keys[column])
 		if medallion_texture != null:
-			canvas.draw_texture_rect(medallion_texture, medallion_rect, false)
+			canvas.draw_texture_rect(
+				medallion_texture,
+				medallion_rect,
+				false,
+				Color(1.18, 1.12, 0.96, 1.0) if hovered else Color.WHITE
+			)
 		else:
-			_draw_probability_medallion_fallback(canvas, medallion_rect, colors[column])
+			_draw_probability_medallion_fallback(
+				canvas,
+				medallion_rect,
+				colors[column].lightened(0.22) if hovered else colors[column]
+			)
 		_draw_text_centered(
 			canvas,
 			"%d%%" % int(round(percent)),
@@ -435,13 +825,169 @@ func _draw_probabilities(canvas: CanvasItem, rect: Rect2, snapshot: Dictionary) 
 			clampi(int(round(column_width * 0.22)), 15, 22),
 			Color.WHITE
 		)
+		outcome_receipts.append({
+			"index": column,
+			"internal_probability_key": keys[column],
+			"display_outcome": display_outcomes[column],
+			"byproduct_count": byproduct_counts[column],
+			"display_name": labels[column],
+			"tooltip_text": tooltip_texts[column],
+			"medallion_rect": medallion_rect,
+			"percent": percent,
+			"rare_slot_label": rare_slot_labels[column],
+			"hovered": hovered,
+		})
+		if hovered:
+			hovered_medallion_rect = medallion_rect
+			hovered_color = colors[column]
+	var lod_contract := _material_card_lod_contract()
+	var hover_receipt: Dictionary = {}
+	if hover_index >= 0:
+		hover_receipt = _draw_outcome_hover_feedback(
+			canvas,
+			hovered_medallion_rect,
+			rect,
+			labels[hover_index],
+			tooltip_texts[hover_index],
+			hovered_color,
+			lod_contract
+		)
+	_last_outcome_hover_draw_receipt = {
+		"route": "layout_outcome_medallions",
+		"hit_rect_source": "perk_fusion_modal_layout",
+		"medallion_count": medallion_rects.size(),
+		"medallion_rects": medallion_rects,
+		"outcomes": outcome_receipts,
+		"internal_probability_keys": keys,
+		"probability_values": probability_values,
+		"rare_slot_labels": rare_slot_labels,
+		"display_names": labels,
+		"hover_index": hover_index,
+		"hover_brightness_visible": hover_index >= 0,
+		"hover_border_visible": bool(hover_receipt.get("hover_border_visible", false)),
+		"tooltip_visible": bool(hover_receipt.get("tooltip_visible", false)),
+		"tooltip_text": str(hover_receipt.get("tooltip_text", "")),
+		"tooltip_rows": _as_array(hover_receipt.get("tooltip_rows", [])),
+		"tooltip_rect": _as_rect2(hover_receipt.get("tooltip_rect", Rect2())),
+		"lod_mode": str(lod_contract.get("mode", "normal")),
+		"reduced_lod_visible": bool(lod_contract.get("reduced", false)),
+	}
 
 
-func _probability_medallion_span(rect: Rect2) -> float:
-	return minf(
-		PROBABILITY_MEDALLION_SPAN,
-		minf(rect.size.y * 0.58, rect.size.x * 0.15)
+func _draw_outcome_hover_feedback(
+	canvas: CanvasItem,
+	medallion_rect: Rect2,
+	probability_rect: Rect2,
+	_display_name: String,
+	tooltip_text: String,
+	accent: Color,
+	lod_contract: Dictionary
+) -> Dictionary:
+	if not medallion_rect.has_area() or tooltip_text.is_empty():
+		return {}
+	canvas.draw_rect(medallion_rect.grow(4.0), Color(accent, 0.98), false, 3.0)
+	canvas.draw_rect(medallion_rect.grow(8.0), Color(accent, 0.24), false, 2.0)
+	var tooltip_layout := _build_outcome_tooltip_layout(
+		tooltip_text,
+		probability_rect,
+		medallion_rect.get_center().x
 	)
+	var tooltip_rect: Rect2 = tooltip_layout.get("rect", Rect2())
+	var tooltip_rows: Array = _as_array(tooltip_layout.get("rows", []))
+	var font_size := int(tooltip_layout.get("font_size", 11))
+	canvas.draw_rect(tooltip_rect, Color(0.035, 0.023, 0.015, 0.98), true)
+	canvas.draw_rect(tooltip_rect, Color(accent, 0.92), false, 2.0)
+	for row_index in range(tooltip_rows.size()):
+		_draw_text_fitted_centered(
+			canvas,
+			str(tooltip_rows[row_index]),
+			Vector2(
+				tooltip_rect.get_center().x,
+				tooltip_rect.position.y + 15.0 + float(row_index) * 15.0
+			),
+			font_size,
+			Color(0.96, 0.91, 0.81, 1.0),
+			maxf(8.0, tooltip_rect.size.x - 20.0),
+			9
+		)
+	return {
+		"tooltip_visible": true,
+		"hover_border_visible": true,
+		"tooltip_text": tooltip_text,
+		"tooltip_rows": tooltip_rows,
+		"tooltip_rect": tooltip_rect,
+		"static_hud_lod": bool(lod_contract.get("static_hud_lod", false)),
+	}
+
+
+func _build_outcome_tooltip_layout(
+	tooltip_text: String,
+	probability_rect: Rect2,
+	anchor_x: float
+) -> Dictionary:
+	var tooltip_width := minf(420.0, maxf(180.0, probability_rect.size.x - 8.0))
+	var font_size := 12
+	var rows := _wrap_outcome_tooltip_rows(
+		tooltip_text,
+		font_size,
+		maxf(8.0, tooltip_width - 20.0)
+	)
+	while rows.size() > 4 and font_size > 9:
+		font_size -= 1
+		rows = _wrap_outcome_tooltip_rows(
+			tooltip_text,
+			font_size,
+			maxf(8.0, tooltip_width - 20.0)
+		)
+	var tooltip_height := maxf(36.0, 14.0 + float(rows.size()) * 15.0)
+	var tooltip_x := clampf(
+		anchor_x - tooltip_width * 0.5,
+		probability_rect.position.x,
+		probability_rect.end.x - tooltip_width
+	)
+	return {
+		"rect": Rect2(
+			Vector2(
+				tooltip_x,
+				maxf(8.0, probability_rect.position.y - tooltip_height - 8.0)
+			),
+			Vector2(tooltip_width, tooltip_height)
+		),
+		"rows": rows,
+		"font_size": font_size,
+	}
+
+
+func _wrap_outcome_tooltip_rows(
+	text_value: String,
+	font_size: int,
+	max_width: float
+) -> Array[String]:
+	var result: Array[String] = []
+	var words := text_value.split(" ", false)
+	var current := ""
+	var font := _get_font()
+	for word_value in words:
+		var word := str(word_value)
+		var candidate := word if current.is_empty() else "%s %s" % [current, word]
+		if (
+			current.is_empty()
+			or font.get_string_size(
+				candidate,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1.0,
+				font_size
+			).x <= max_width
+		):
+			current = candidate
+			continue
+		result.append(current)
+		current = word
+	if not current.is_empty():
+		result.append(current)
+	if result.is_empty() and not text_value.is_empty():
+		result.append(text_value)
+	return result
 
 
 func _draw_probability_medallion_fallback(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
@@ -529,7 +1075,10 @@ func _draw_standard_reveal(
 	icon_renderer: Object
 ) -> void:
 	var panel_rect: Rect2 = _as_rect2(layout.get("panel_rect", Rect2()))
-	var outcome_title: String = _outcome_title(outcome)
+	var outcome_title: String = _outcome_title(
+		outcome,
+		_record_byproduct_ids(record).size()
+	)
 	var subtitle: String = PerkFusionLocalization.text("reveal_subtitle")
 	if outcome == "stable":
 		subtitle = PerkFusionLocalization.text("stable_subtitle")
@@ -1280,9 +1829,9 @@ func _draw_candidate_card(
 	preview: Dictionary = {},
 	frame_texture_key: String = "",
 	show_state_border: bool = true
-) -> void:
+) -> Dictionary:
 	if rect.size.x <= 1.0 or rect.size.y <= 1.0:
-		return
+		return {}
 	var selected: bool = selected_order >= 0
 	var decorated_selected := selected and show_state_border
 	var decorated_highlighted := highlighted and show_state_border
@@ -1299,7 +1848,7 @@ func _draw_candidate_card(
 			canvas.draw_rect(rect.grow(4.0), Color(border_color.r, border_color.g, border_color.b, 0.20), false, 3.0)
 		canvas.draw_rect(rect, border_color, false, 2.5 if decorated_highlighted or decorated_selected else 1.4)
 	if not preview.is_empty():
-		_draw_candidate_preview(
+		return _draw_candidate_preview(
 			canvas,
 			perk_id,
 			_scroll_content_rect(rect, frame_texture_key),
@@ -1308,7 +1857,6 @@ func _draw_candidate_card(
 			icon_renderer,
 			frame_texture != null
 		)
-		return
 	var icon_size: float = clampf(minf(rect.size.y - 30.0, rect.size.x * 0.34), 24.0, 60.0)
 	var icon_rect := Rect2(rect.position + Vector2(12.0, maxf(8.0, (rect.size.y - icon_size) * 0.5)), Vector2(icon_size, icon_size))
 	canvas.draw_rect(icon_rect, Color(0.045, 0.028, 0.018, 0.96), true)
@@ -1318,10 +1866,34 @@ func _draw_candidate_card(
 	var max_name_width: float = maxf(8.0, rect.end.x - name_x - 10.0)
 	_draw_text_fitted(canvas, _perk_name(catalog, perk_id), Vector2(name_x, rect.position.y + rect.size.y * 0.49), 17, Color.WHITE, max_name_width)
 	_draw_text_fitted(canvas, PerkFusionLocalization.text("max_level"), Vector2(name_x, rect.position.y + rect.size.y * 0.72), 12, MUTED_COLOR, max_name_width)
-	if selected:
-		var badge_center := rect.position + Vector2(rect.size.x - 17.0, 17.0)
-		canvas.draw_circle(badge_center, 12.0, GOLD_COLOR)
-		_draw_text_centered(canvas, str(selected_order + 1), badge_center + Vector2(0.0, -1.0), 13, Color(0.10, 0.08, 0.02, 1.0))
+	_draw_selected_order_badge(canvas, rect, selected_order)
+	return {
+		"route": "compact_candidate_card",
+		"perk_id": perk_id,
+		"card_rect": rect,
+		"painted_text_rows": [
+			_perk_name(catalog, perk_id),
+			PerkFusionLocalization.text("max_level"),
+		],
+	}
+
+
+func _draw_selected_order_badge(
+	canvas: CanvasItem,
+	rect: Rect2,
+	selected_order: int
+) -> void:
+	if selected_order < 0:
+		return
+	var badge_center := rect.position + Vector2(rect.size.x - 17.0, 17.0)
+	canvas.draw_circle(badge_center, 12.0, GOLD_COLOR)
+	_draw_text_centered(
+		canvas,
+		str(selected_order + 1),
+		badge_center + Vector2(0.0, -1.0),
+		13,
+		Color(0.10, 0.08, 0.02, 1.0)
+	)
 
 
 func _candidate_state_border_visible(highlighted: bool, selected_order: int, enabled: bool) -> bool:
@@ -1344,7 +1916,7 @@ func _draw_candidate_preview(
 	catalog: Object,
 	icon_renderer: Object,
 	painted_scroll: bool = false
-) -> void:
+) -> Dictionary:
 	var colors := _candidate_preview_colors(painted_scroll)
 	var icon_size := clampf(rect.size.y * 0.27, 32.0, 46.0)
 	var icon_rect := Rect2(rect.position + Vector2(12.0, 10.0), Vector2(icon_size, icon_size))
@@ -1363,6 +1935,10 @@ func _draw_candidate_preview(
 	var option_lines: Array[String] = []
 	for option_value: Variant in _as_array(preview.get("options", [])):
 		var option: Dictionary = _as_dict(option_value)
+		var display_text := str(option.get("display_text", "")).strip_edges()
+		if not display_text.is_empty():
+			option_lines.append(display_text)
+			continue
 		var option_key := str(option.get("option_key", option.get("key", ""))).strip_edges()
 		if option_key.is_empty():
 			continue
@@ -1379,7 +1955,13 @@ func _draw_candidate_preview(
 	var option_step := 17.0 if painted_scroll else 16.0
 	var option_font_size := 12 if painted_scroll else 11
 	var max_lines := maxi(1, int(floor((rect.end.y - line_y - 8.0) / option_step)))
-	for line_index in range(mini(max_lines, option_lines.size())):
+	var visible_option_count := mini(max_lines, option_lines.size())
+	var painted_text_rows: Array[String] = [
+		_perk_name(catalog, perk_id),
+		level_label,
+	]
+	for line_index in range(visible_option_count):
+		painted_text_rows.append(option_lines[line_index])
 		_draw_text_fitted(
 			canvas,
 			option_lines[line_index],
@@ -1389,6 +1971,19 @@ func _draw_candidate_preview(
 			rect.size.x - 24.0,
 			8
 		)
+	return {
+		"route": "legacy_confirm_preview",
+		"clean_confirm_card": false,
+		"perk_id": perk_id,
+		"card_rect": rect,
+		"icon_rect": icon_rect,
+		"painted_text_rows": painted_text_rows,
+		"painted_text_row_count": painted_text_rows.size(),
+		"legacy_option_row_count": visible_option_count if not _as_array(preview.get("options", [])).is_empty() else 0,
+		"legacy_description_row_count": visible_option_count if _as_array(preview.get("options", [])).is_empty() else 0,
+		"source_preview_present": true,
+		"source_preview_option_count": _as_array(preview.get("options", [])).size(),
+	}
 
 
 func _candidate_preview_colors(painted_scroll: bool) -> Dictionary:
@@ -1413,30 +2008,121 @@ func _find_source_preview(previews: Array, source_id: String) -> Dictionary:
 	return {}
 
 
-func _draw_button(canvas: CanvasItem, rect: Rect2, label: String, enabled: bool, primary: bool) -> void:
+func _draw_button(
+	canvas: CanvasItem,
+	rect: Rect2,
+	label: String,
+	enabled: bool,
+	primary: bool,
+	action: String,
+	card_renderer: Object = null,
+	hovered: bool = false,
+	pressed: bool = false,
+	reduced_lod: bool = false
+) -> Dictionary:
 	if rect.size.x <= 1.0 or rect.size.y <= 1.0:
-		return
+		return {}
+	var premium_button_route := _paint_premium_button(
+		canvas,
+		rect,
+		label,
+		enabled,
+		primary,
+		card_renderer,
+		hovered,
+		pressed,
+		reduced_lod
+	)
+	if premium_button_route:
+		return {
+			"action": action,
+			"enabled": enabled,
+			"hovered": hovered,
+			"pressed": pressed,
+			"premium_button_route": true,
+			"reduced_lod": reduced_lod,
+		}
+	var paint_rect := rect.grow(-3.0) if pressed else (rect.grow(2.0) if hovered else rect)
 	var fill: Color = Color(0.11, 0.075, 0.045, 0.98)
 	var border: Color = Color(0.56, 0.43, 0.23, 0.82)
 	if primary:
 		fill = Color(0.12, 0.22, 0.18, 0.98) if enabled else Color(0.075, 0.05, 0.035, 0.96)
 		border = ACCENT_COLOR if enabled else Color(0.34, 0.27, 0.18, 0.7)
+	if hovered and enabled:
+		fill = fill.lightened(0.14)
+		border = border.lightened(0.10)
+	if pressed and enabled:
+		fill = fill.darkened(0.10)
 	var button_texture: Texture2D = _texture("button_primary" if primary else "button_plate")
 	if button_texture != null:
 		var modulate := Color.WHITE if enabled or not primary else Color(0.46, 0.42, 0.35, 0.80)
-		canvas.draw_texture_rect(button_texture, rect, false, modulate)
+		if hovered and enabled:
+			modulate = Color(1.12, 1.08, 0.96, modulate.a)
+		if pressed and enabled:
+			modulate = Color(0.86, 0.84, 0.78, modulate.a)
+		canvas.draw_texture_rect(button_texture, paint_rect, false, modulate)
+		canvas.draw_rect(
+			paint_rect,
+			Color(border, 1.0 if hovered and enabled else border.a),
+			false,
+			3.0 if hovered and enabled else 2.0
+		)
 	else:
-		canvas.draw_rect(rect, fill, true)
-		canvas.draw_rect(rect, border, false, 2.0)
+		canvas.draw_rect(paint_rect, fill, true)
+		canvas.draw_rect(
+			paint_rect,
+			border,
+			false,
+			3.0 if hovered and enabled else 2.0
+		)
 	_draw_text_fitted_centered(
 		canvas,
 		label,
-		rect.get_center(),
+		paint_rect.get_center(),
 		14,
 		Color.WHITE if enabled or not primary else MUTED_COLOR,
-		maxf(20.0, rect.size.x - 30.0),
+		maxf(20.0, paint_rect.size.x - 30.0),
 		10
 	)
+	return {
+		"action": action,
+		"enabled": enabled,
+		"hovered": hovered,
+		"pressed": pressed,
+		"premium_button_route": false,
+		"reduced_lod": reduced_lod,
+	}
+
+
+func _paint_premium_button(
+	canvas: CanvasItem,
+	rect: Rect2,
+	label: String,
+	enabled: bool,
+	primary: bool,
+	card_renderer: Object,
+	hovered: bool,
+	pressed: bool,
+	reduced_lod: bool
+) -> bool:
+	if (
+		card_renderer == null
+		or not card_renderer.has_method("_draw_tower_reward_modal_button")
+	):
+		return false
+	card_renderer.call(
+		"_draw_tower_reward_modal_button",
+		canvas,
+		rect,
+		label,
+		enabled,
+		primary,
+		"",
+		hovered,
+		pressed,
+		reduced_lod
+	)
+	return true
 
 
 func _draw_heading(
@@ -1688,17 +2374,8 @@ func _result_lines(record: Dictionary, outcome: String, catalog: Object = null) 
 	return lines
 
 
-func _outcome_title(outcome: String) -> String:
-	match outcome:
-		"stable":
-			return PerkFusionLocalization.text("outcome_stable")
-		"success":
-			return PerkFusionLocalization.text("outcome_success")
-		"side_effect":
-			return PerkFusionLocalization.text("outcome_side")
-		"byproduct":
-			return PerkFusionLocalization.text("outcome_byproduct")
-	return PerkFusionLocalization.text("outcome_complete")
+func _outcome_title(outcome: String, byproduct_count: int = 0) -> String:
+	return PerkFusionLocalization.result_grade_display_name(outcome, byproduct_count)
 
 
 func _perk_name(catalog: Object, perk_id: String) -> String:
@@ -1825,7 +2502,7 @@ func _draw_text_centered(canvas: CanvasItem, text: String, center: Vector2, font
 
 
 func _ellipsize(text: String, font_size: int, max_width: float) -> String:
-	var suffix := "..."
+	var suffix := ".."
 	var output: String = text
 	var font := _get_font()
 	while not output.is_empty():
@@ -1846,7 +2523,7 @@ func _get_font() -> Font:
 func _limit_line(text: String, max_chars: int) -> String:
 	if text.length() <= max_chars:
 		return text
-	return text.left(maxi(1, max_chars - 3)) + "..."
+	return text.left(maxi(1, max_chars - 2)) + ".."
 
 
 func _as_percent(value: float) -> float:

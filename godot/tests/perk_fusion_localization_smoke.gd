@@ -15,6 +15,48 @@ func _init() -> void:
 		"prob_success", "prob_side", "prob_byproduct", "prob_byproduct_count", "prob_rare_slot", "animation_title",
 		"prob_core_stable", "continue", "outcome_success", "result_side", "result_byproduct",
 		"level_fusion", "max_level",
+		"grade_qi_deviation", "grade_equanimity", "grade_small_insight",
+		"grade_great_insight", "grade_enlightenment",
+		"grade_qi_deviation_tooltip", "grade_equanimity_tooltip",
+		"grade_small_insight_tooltip", "grade_great_insight_tooltip",
+		"grade_enlightenment_tooltip",
+	]
+	var grade_cases: Array[Dictionary] = [
+		{
+			"outcome": "side_effect", "count": 0,
+			"name_key": "grade_qi_deviation",
+			"tooltip_key": "grade_qi_deviation_tooltip",
+			"ko_name": "주화입마",
+			"ko_tooltip": "확률은 낮지만 합일 과정에서 흐름이 어긋나 영구적인 손상을 입을 수도 있습니다",
+		},
+		{
+			"outcome": "success", "count": 0,
+			"name_key": "grade_equanimity",
+			"tooltip_key": "grade_equanimity_tooltip",
+			"ko_name": "평정",
+			"ko_tooltip": "무난히 합일이 이루어졌으나 큰 깨달음이나 진전이 없어 상승무공을 깨우치지 못할수도 있습니다",
+		},
+		{
+			"outcome": "byproduct", "count": 1,
+			"name_key": "grade_small_insight",
+			"tooltip_key": "grade_small_insight_tooltip",
+			"ko_name": "작은 깨달음",
+			"ko_tooltip": "운기의 흐름을 깨우쳐 상승무공 1개를 체득합니다",
+		},
+		{
+			"outcome": "byproduct", "count": 2,
+			"name_key": "grade_great_insight",
+			"tooltip_key": "grade_great_insight_tooltip",
+			"ko_name": "큰 깨달음",
+			"ko_tooltip": "하늘의 이치를 깨우쳐 상승무공 2개를 체득합니다",
+		},
+		{
+			"outcome": "byproduct", "count": 3,
+			"name_key": "grade_enlightenment",
+			"tooltip_key": "grade_enlightenment_tooltip",
+			"ko_name": "득도",
+			"ko_tooltip": "삼라만상의 이치를 깨우쳐 상승무공 3개를 체득합니다",
+		},
 	]
 	var native_locales: Array[String] = [
 		LanguageSettings.LANGUAGE_CHINESE,
@@ -34,9 +76,63 @@ func _init() -> void:
 	}
 	for locale: String in LanguageSettings.SUPPORTED_LANGUAGES:
 		LanguageSettings.set_test_locale_override(locale)
+		var direct_ui_table: Dictionary
+		if locale == LanguageSettings.LANGUAGE_KOREAN:
+			direct_ui_table = PerkFusionLocalization.KO
+		elif locale == LanguageSettings.LANGUAGE_ENGLISH:
+			direct_ui_table = PerkFusionLocalization.EN
+		else:
+			direct_ui_table = PerkFusionLocalization.OVERRIDES.get(locale, {}) as Dictionary
 		for key: String in required_keys:
 			var localized := PerkFusionLocalization.text(key)
 			_expect(localized != "" and localized != key, "%s should resolve fusion localization key %s" % [locale, key])
+			_expect(direct_ui_table.has(key), "%s should own fusion localization key %s without fallback" % [locale, key])
+		for grade_case: Dictionary in grade_cases:
+			var grade_name := PerkFusionLocalization.result_grade_display_name(
+				str(grade_case.get("outcome", "")),
+				int(grade_case.get("count", 0))
+			)
+			var grade_tooltip := PerkFusionLocalization.result_grade_tooltip(
+				str(grade_case.get("outcome", "")),
+				int(grade_case.get("count", 0))
+			)
+			_expect(
+				grade_name == PerkFusionLocalization.text(str(grade_case.get("name_key", "")))
+				and grade_tooltip == PerkFusionLocalization.text(str(grade_case.get("tooltip_key", ""))),
+				"%s result-grade helpers must resolve the count-specific direct keys" % locale
+			)
+			_expect(
+				not grade_name.contains(String.chr(0x2014))
+				and not grade_tooltip.contains(String.chr(0x2014))
+				and not grade_name.contains("...")
+				and not grade_tooltip.contains("...")
+				and not grade_name.contains(String.chr(0x2026))
+				and not grade_tooltip.contains(String.chr(0x2026)),
+				"%s result-grade copy must avoid em dashes and noncanonical ellipses" % locale
+			)
+			if locale == LanguageSettings.LANGUAGE_KOREAN:
+				_expect(
+					grade_name == str(grade_case.get("ko_name", ""))
+					and grade_tooltip == str(grade_case.get("ko_tooltip", "")),
+					"Korean result-grade name and tooltip must preserve the requested literal for %s"
+					% str(grade_case.get("name_key", ""))
+				)
+		var animation_title := PerkFusionLocalization.text("animation_title")
+		_expect(
+			animation_title.ends_with("..")
+			and not animation_title.contains("...")
+			and not animation_title.contains(String.chr(0x2026)),
+			"%s fusion animation title must use the canonical two-dot ellipsis" % locale
+		)
+		var byproduct_detail_line := PerkFusionLocalization.format(
+			"byproduct_with_detail",
+			["name", "detail"]
+		)
+		_expect(
+			byproduct_detail_line.contains(" · ")
+			and not byproduct_detail_line.contains(String.chr(0x2014)),
+			"%s visible byproduct detail must use the middle-dot separator" % locale
+		)
 		var expected_terms: Dictionary = concept_terms.get(locale, {}) as Dictionary
 		_expect(PerkFusionLocalization.text("prob_side") == str(expected_terms.get("side", "")), "%s should present side effects as the qi-deviation concept" % locale)
 		_expect(PerkFusionLocalization.text("prob_byproduct") == str(expected_terms.get("byproduct", "")), "%s should present byproducts as the superior-martial-art concept" % locale)
@@ -166,6 +262,17 @@ func _init() -> void:
 			if codepoint > 127 and codepoint != 0x2192:
 				_expect(fallback_font != null and fallback_font.has_char(codepoint), "%s fusion copy should be covered by the selected fallback font at U+%04X" % [locale, codepoint])
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
+	_expect(
+		PerkFusionLocalization.result_grade_display_name("stable", 3) == "평정"
+		and PerkFusionLocalization.result_grade_tooltip("stable", 3)
+		== "무난히 합일이 이루어졌으나 큰 깨달음이나 진전이 없어 상승무공을 깨우치지 못할수도 있습니다",
+		"stable internal outcomes must project to the same 평정 display grade regardless of stray counts"
+	)
+	_expect(
+		PerkFusionLocalization.result_grade_display_name("byproduct", 0) == "평정"
+		and PerkFusionLocalization.result_grade_display_name("byproduct", 4) == "득도",
+		"count helper must fail closed at zero and cap beneficial display grades at three"
+	)
 	_expect(LanguageSettings.translate_text("퍽") == "무공", "Korean perk noun should display as 무공")
 	_expect(LanguageSettings.translate_text("퍽 융합") == "무공 합일", "Korean fusion noun should display as 무공 합일")
 	_expect(LanguageSettings.translate_text("신화 퍽") == "절세무공", "Korean mythic perk tier should display as 절세무공")
@@ -177,8 +284,7 @@ func _init() -> void:
 	_expect(PerkFusionLocalization.text("card_name") == "무공 합일", "Korean fusion card should use 무공 합일")
 	_expect(PerkFusionLocalization.text("commit") == "합일", "Korean fusion action button should use 합일")
 	_expect(PerkFusionLocalization.text("level_fusion") == "합일", "Korean fusion badge should use 합일")
-	_expect(PerkFusionLocalization.text("prob_success") == "유지", "Korean preserved-outcome probability should use the requested 유지 label")
-	_expect(PerkFusionLocalization.format("prob_byproduct_count", [3]) == "상승무공 +3개", "Korean probability label should expose the exact Superior Martial Art count")
+	_expect(PerkFusionLocalization.text("prob_success") == "평정", "Korean preserved-outcome probability should use the renamed 평정 label")
 	_expect(PerkFusionLocalization.text("max_level") == "극성", "Korean fusion candidate max badge should use 극성")
 	_expect(LanguageSettings.format_mugong_level(1, 5) == "1성", "Korean first Mugong rank should display as 1성")
 	_expect(LanguageSettings.format_mugong_level(2, 5) == "2성", "Korean second Mugong rank should display as 2성")

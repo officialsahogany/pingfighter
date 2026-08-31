@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PerkFusionColdBootTimelineState := preload("res://scripts/characters/perk_fusion_cold_boot_timeline_state.gd")
+const PerkFusionModalLayout := preload("res://scripts/characters/perk_fusion_modal_layout.gd")
 
 const PHASE_INACTIVE := "inactive"
 const PHASE_MATERIALS := "materials"
@@ -18,6 +19,14 @@ var _origin_choices: Array = []
 var _candidate_ids: Array[String] = []
 var _selected_source_ids: Array[String] = []
 var _highlight_index := 0
+var _navigation_focus_active := true
+var _outcome_hover_index := -1
+var _pointer_visual_state: Dictionary = {
+	"hover_candidate_index": -1,
+	"pressed_candidate_index": -1,
+	"hover_action": "",
+	"pressed_action": "",
+}
 var _committed_record: Dictionary = {}
 var _animation_remaining := 0.0
 var _commit_request_emitted := false
@@ -57,6 +66,9 @@ func get_snapshot() -> Dictionary:
 		"candidate_ids": _candidate_ids.duplicate(),
 		"selected_source_ids": _selected_source_ids.duplicate(),
 		"highlight_index": _highlight_index,
+		"navigation_focus_active": _navigation_focus_active,
+		"outcome_hover_index": _outcome_hover_index,
+		"pointer_visual_state": _pointer_visual_state.duplicate(true),
 		"committed_record": _committed_record.duplicate(true),
 		"animation_remaining": _animation_remaining,
 		"commit_request_emitted": _commit_request_emitted,
@@ -68,6 +80,8 @@ func get_snapshot() -> Dictionary:
 func move_highlight(direction: int) -> bool:
 	if _phase != PHASE_MATERIALS or _candidate_ids.is_empty() or direction == 0:
 		return false
+	_clear_pointer_visual_state()
+	_navigation_focus_active = true
 	_highlight_index = posmod(_highlight_index + direction, _candidate_ids.size())
 	return true
 
@@ -75,7 +89,56 @@ func move_highlight(direction: int) -> bool:
 func set_highlight(index: int) -> bool:
 	if _phase != PHASE_MATERIALS or index < 0 or index >= _candidate_ids.size():
 		return false
+	_clear_pointer_visual_state()
 	_highlight_index = index
+	return true
+
+
+func set_outcome_hover_index(index: int) -> bool:
+	var next_index := -1
+	if (
+		_phase == PHASE_CONFIRM
+		and index >= 0
+		and index < PerkFusionModalLayout.OUTCOME_MEDALLION_COUNT
+	):
+		next_index = index
+	if next_index == _outcome_hover_index:
+		return false
+	_outcome_hover_index = next_index
+	return true
+
+
+func set_pointer_visual_state(value: Dictionary) -> bool:
+	var next_state := _empty_pointer_visual_state()
+	if _phase == PHASE_MATERIALS:
+		var hover_candidate_index := int(value.get("hover_candidate_index", -1))
+		if hover_candidate_index >= 0 and hover_candidate_index < _candidate_ids.size():
+			next_state["hover_candidate_index"] = hover_candidate_index
+		var pressed_candidate_index := int(value.get("pressed_candidate_index", -1))
+		if (
+			pressed_candidate_index >= 0
+			and pressed_candidate_index < _candidate_ids.size()
+		):
+			next_state["pressed_candidate_index"] = pressed_candidate_index
+	if _phase in [PHASE_MATERIALS, PHASE_CONFIRM]:
+		var hover_action := str(value.get("hover_action", ""))
+		if _is_pointer_action_enabled(hover_action):
+			next_state["hover_action"] = hover_action
+		var pressed_action := str(value.get("pressed_action", ""))
+		if _is_pointer_action_enabled(pressed_action):
+			next_state["pressed_action"] = pressed_action
+	if next_state == _pointer_visual_state:
+		return false
+	_pointer_visual_state = next_state
+	return true
+
+
+func set_navigation_focus_active(value: bool) -> bool:
+	if value:
+		_clear_pointer_visual_state()
+	if value == _navigation_focus_active:
+		return false
+	_navigation_focus_active = value
 	return true
 
 
@@ -102,6 +165,7 @@ func select_source_at(index: int) -> bool:
 
 
 func confirm_current() -> Dictionary:
+	_clear_pointer_visual_state()
 	match _phase:
 		PHASE_MATERIALS:
 			if _selected_source_ids.size() != 2:
@@ -110,6 +174,8 @@ func confirm_current() -> Dictionary:
 					"blocked_reason": "requires_two_sources",
 				}
 			_phase = PHASE_CONFIRM
+			_outcome_hover_index = -1
+			_clear_pointer_visual_state()
 			_commit_request_emitted = false
 			return {
 				"consumed": true,
@@ -132,6 +198,8 @@ func confirm_current() -> Dictionary:
 			}
 		PHASE_ANIMATION:
 			_phase = PHASE_REVEAL
+			_outcome_hover_index = -1
+			_clear_pointer_visual_state()
 			_animation_remaining = 0.0
 			# 스킵은 어느 비트에서든 확정 코어 리빌(SETTLE)로 점프한다.
 			_pending_cold_boot_events.append_array(_cold_boot_timeline.skip_to_settle())
@@ -157,6 +225,7 @@ func confirm_current() -> Dictionary:
 
 
 func cancel_current() -> Dictionary:
+	_clear_pointer_visual_state()
 	match _phase:
 		PHASE_MATERIALS:
 			var restored_choices: Array = _origin_choices.duplicate(true)
@@ -168,6 +237,8 @@ func cancel_current() -> Dictionary:
 			}
 		PHASE_CONFIRM:
 			_phase = PHASE_MATERIALS
+			_outcome_hover_index = -1
+			_clear_pointer_visual_state()
 			_commit_request_emitted = false
 			return {
 				"consumed": true,
@@ -187,6 +258,8 @@ func begin_committed_result(record: Dictionary) -> bool:
 	_animation_remaining = DEFAULT_ANIMATION_DURATION
 	_finish_request_emitted = false
 	_phase = PHASE_ANIMATION
+	_outcome_hover_index = -1
+	_clear_pointer_visual_state()
 	_cold_boot_timeline.begin(_committed_record)
 	return true
 
@@ -199,6 +272,8 @@ func update(delta_seconds: float) -> Dictionary:
 	if _animation_remaining > 0.0:
 		return {"entered_reveal": false}
 	_phase = PHASE_REVEAL
+	_outcome_hover_index = -1
+	_clear_pointer_visual_state()
 	# 자연 완주도 SETTLE로 수렴 — float 드리프트로 마지막 비트에 걸쳐 있어도
 	# reveal 전이와 함께 홀드 상태로 정렬한다(advance가 이미 settle을 냈다면
 	# skip은 빈 배열이라 중복 이벤트 없음).
@@ -216,6 +291,9 @@ func reset() -> void:
 	_candidate_ids.clear()
 	_selected_source_ids.clear()
 	_highlight_index = 0
+	_navigation_focus_active = true
+	_outcome_hover_index = -1
+	_clear_pointer_visual_state()
 	_committed_record.clear()
 	_animation_remaining = 0.0
 	_commit_request_emitted = false
@@ -230,6 +308,30 @@ func consume_cold_boot_events() -> Array[String]:
 	var events: Array[String] = _pending_cold_boot_events.duplicate()
 	_pending_cold_boot_events.clear()
 	return events
+
+
+func _empty_pointer_visual_state() -> Dictionary:
+	return {
+		"hover_candidate_index": -1,
+		"pressed_candidate_index": -1,
+		"hover_action": "",
+		"pressed_action": "",
+	}
+
+
+func _clear_pointer_visual_state() -> void:
+	_pointer_visual_state = _empty_pointer_visual_state()
+
+
+func _is_pointer_action_enabled(action: String) -> bool:
+	if action == "back":
+		return _phase in [PHASE_MATERIALS, PHASE_CONFIRM]
+	if action != "confirm":
+		return false
+	return (
+		_phase == PHASE_CONFIRM
+		or (_phase == PHASE_MATERIALS and _selected_source_ids.size() == 2)
+	)
 
 
 func _normalize_candidate_ids(candidate_ids: Array) -> Array[String]:

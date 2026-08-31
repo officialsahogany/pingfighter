@@ -54,6 +54,8 @@ const EXPECTED_YES := "네"
 const EXPECTED_NO := "아니오"
 const EXPECTED_YES_RESULT := "끌끌.. 그대의 여정에 도움이 되었기를..."
 const EXPECTED_NO_RESULT := "이런.. 그대가 이 절세무공의 강함을 느껴보길 원했건만 .."
+const EXPECTED_SOURCE_CARD_LABEL := "나의 무공"
+const EXPECTED_TARGET_CARD_LABEL := "태극노인의 무공"
 const LOCALIZATION_KEYS: Array[String] = [
 	"tower_ascent.node_modal.taiji_elder.title",
 	"tower_ascent.node_modal.taiji_elder.description",
@@ -70,6 +72,8 @@ const LOCALIZATION_KEYS: Array[String] = [
 	"tower_ascent.node_modal.taiji_elder.result.decline",
 	"tower_ascent.node_modal.taiji_elder.unavailable.source",
 	"tower_ascent.node_modal.taiji_elder.unavailable.target",
+	"tower_ascent.node_modal.taiji_elder.card_label.source",
+	"tower_ascent.node_modal.taiji_elder.card_label.target",
 ]
 
 var _failures: Array[String] = []
@@ -132,7 +136,7 @@ func _initialize() -> void:
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	PerkConversionFlags.debug_set_enabled(conversion_was_enabled)
 	if _failures.is_empty():
-		print("tower_taiji_elder_n3_node_seal: arrival=1 pair_deterministic=1 pools_sorted=1 authority_rng_unchanged=1 rng_domains_independent=1 ko_copy=6 locales=7 map_locales=7 yes_atomic=1 owner_raw_projection=1 failure_retry=2 decline_noop=1 result_hold=2 result_hold_persist=1 fresh_runtime_restore=1 fresh_owner_raw_projection=1 history_restore=1 pair_no_reroll=1 decline_build_noop=1 zero_pool=2 restore_mid_modal=1 legacy_missing_fields=1 pointer_pairs=4 typing_skip=2 duplicate_noop=1 source_exclusions=9 fusion_hidden=1 icon_unmapped_fallback=1")
+		print("tower_taiji_elder_n3_node_seal: arrival=1 pair_deterministic=1 pools_sorted=1 authority_rng_unchanged=1 rng_domains_independent=1 ko_copy=6 card_labels=2x7 map_locales=7 yes_atomic=1 owner_raw_projection=1 failure_retry=2 decline_noop=1 result_hold=2 result_hold_persist=1 fresh_runtime_restore=1 fresh_owner_raw_projection=1 history_restore=1 pair_no_reroll=1 decline_build_noop=1 zero_pool=2 restore_mid_modal=1 legacy_missing_fields=1 pointer_pairs=4 typing_skip=2 duplicate_noop=1 source_exclusions=9 fusion_hidden=1 icon_unmapped_fallback=1")
 		print("tower_ascent_taiji_elder_node_smoke: ok")
 		quit(0)
 		return
@@ -200,6 +204,11 @@ func _verify_actual_arrival_pair_rng_copy_and_restore() -> void:
 	var decision := _presentation(restored)
 	_expect(str(decision.get("phase", "")) == "decision", "sixth dialogue must reveal the exchange decision")
 	_expect(str(decision.get("question", "")) == EXPECTED_QUESTION, "decision must preserve the exact Korean question")
+	_expect(
+		str(decision.get("source_card_label", "")) == EXPECTED_SOURCE_CARD_LABEL
+		and str(decision.get("target_card_label", "")) == EXPECTED_TARGET_CARD_LABEL,
+		"decision must expose the exact Korean source and Taiji Elder card labels"
+	)
 	_expect(
 		bool(decision.get("canonical_reward_card_spec", false)),
 		"Taiji exchange cards must opt into the canonical reward-card renderer"
@@ -560,6 +569,8 @@ func _verify_direct_localization_keys() -> void:
 		LOCALIZATION_KEYS[10]: EXPECTED_NO,
 		LOCALIZATION_KEYS[11]: EXPECTED_YES_RESULT,
 		LOCALIZATION_KEYS[12]: EXPECTED_NO_RESULT,
+		LOCALIZATION_KEYS[15]: EXPECTED_SOURCE_CARD_LABEL,
+		LOCALIZATION_KEYS[16]: EXPECTED_TARGET_CARD_LABEL,
 	}
 	var korean: Dictionary = TowerAscentNodeModalLocalization.TEXT_BY_LOCALE.get(LanguageSettings.LANGUAGE_KOREAN, {})
 	for key in korean_expected:

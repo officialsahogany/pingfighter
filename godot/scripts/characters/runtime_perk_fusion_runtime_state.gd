@@ -248,6 +248,19 @@ func handle_modal_input_from_runtime_state(
 		flow.move_highlight(int(resolution.get("move", 0)))
 	if resolution.has("highlight_index") and int(resolution.get("highlight_index", -1)) >= 0:
 		flow.set_highlight(int(resolution.get("highlight_index", -1)))
+	if resolution.has("outcome_hover_index"):
+		flow.set_outcome_hover_index(int(resolution.get("outcome_hover_index", -1)))
+	if resolution.has("pointer_visual_state"):
+		var pointer_value: Variant = resolution.get("pointer_visual_state", {})
+		flow.set_pointer_visual_state(
+			pointer_value if pointer_value is Dictionary else {}
+		)
+	if resolution.has("navigation_focus_active"):
+		flow.set_navigation_focus_active(
+			bool(resolution.get("navigation_focus_active", false))
+		)
+	if bool(resolution.get("toggle_highlighted", false)):
+		flow.toggle_highlighted_source()
 	if resolution.has("select_index"):
 		flow.select_source_at(int(resolution.get("select_index", -1)))
 	if bool(resolution.get("cancel", false)):

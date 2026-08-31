@@ -442,18 +442,14 @@ static func _build_fusion_outcome_section(
 	var payloads: Dictionary = record.get("byproduct_payloads", {}) as Dictionary
 	var changed_count := _nested_fusion_record_count(record.get("option_penalties", {}))
 	var deleted_count := _deleted_fusion_record_count(record.get("deleted_options", {}))
-	var title_key := "outcome_complete"
-	var body_key := "result_success"
-	match outcome:
-		"stable":
-			title_key = "outcome_stable"
-			body_key = "result_stable"
-		"side_effect":
-			title_key = "outcome_side"
-			body_key = "result_side"
-		"byproduct":
-			title_key = "outcome_byproduct"
-			body_key = "result_byproduct"
+	var result_grade_name := str(localization.result_grade_display_name(
+		outcome,
+		byproducts.size()
+	))
+	var result_grade_tooltip := str(localization.result_grade_tooltip(
+		outcome,
+		byproducts.size()
+	))
 	var rows: Array = []
 	if changed_count > 0 or deleted_count > 0:
 		rows.append({
@@ -471,28 +467,25 @@ static func _build_fusion_outcome_section(
 		))
 		var row_text := str(localization.byproduct_name(byproduct_id))
 		if not detail.is_empty():
-			row_text += " — " + detail
+			row_text += " · " + detail
 		rows.append({
 			"text": row_text,
 			"tone": "byproduct",
 			"icon_id": byproduct_id,
 		})
-	var eyebrow_key := "outcome_complete"
-	if not byproducts.is_empty():
-		eyebrow_key = "prob_byproduct"
-	elif outcome == "side_effect" or changed_count > 0 or deleted_count > 0:
-		eyebrow_key = "prob_side"
 	var outcome_icon_id := fusion_draw_id
 	if byproducts.size() == 1:
 		var only_byproduct: Variant = byproducts[0]
 		outcome_icon_id = str(only_byproduct.get("id", "")) if only_byproduct is Dictionary else str(only_byproduct)
 	return {
 		"kind": "outcome",
-		"eyebrow": str(localization.text(eyebrow_key)),
+		"result_grade_name": result_grade_name,
+		"result_grade_tooltip": result_grade_tooltip,
+		"eyebrow": str(localization.text("outcome_complete")),
 		"icon_id": outcome_icon_id,
-		"title": str(localization.text(title_key)),
+		"title": result_grade_name,
 		"subtitle": "",
-		"body": str(localization.text(body_key)),
+		"body": result_grade_tooltip,
 		"stats": "",
 		"rows": rows,
 	}
@@ -670,7 +663,7 @@ static func _byproduct_icon_id_for_line(line: String, localization: Object) -> S
 	for byproduct_id_value: Variant in PerkFusionByproductCatalog.DATA.keys():
 		var byproduct_id := str(byproduct_id_value)
 		var localized_name := str(localization.byproduct_name(byproduct_id))
-		if line == localized_name or line.begins_with(localized_name + " —"):
+		if line == localized_name or line.begins_with(localized_name + " ·"):
 			return byproduct_id
 	return ""
 

@@ -24,6 +24,9 @@ const TowerRewardPickLocalization := preload(
 const TowerRewardPickState := preload(
 	"res://scripts/tower_ascent/tower_reward_pick_state.gd"
 )
+const TowerCardAbsorptionTargetResolver := preload(
+	"res://scripts/tower_ascent/tower_card_absorption_target_resolver.gd"
+)
 const TowerAscentTuning := preload(
 	"res://scripts/tower_ascent/tower_ascent_tuning.gd"
 )
@@ -369,13 +372,32 @@ class FakeCardRenderer:
 
 	var prewarm_calls := 0
 	var draw_calls := 0
+	var enable_status_interaction_model := false
 	var last_catalog: Object = null
 	var last_snapshot: Dictionary = {}
 	var last_mouse_pos := Vector2.ZERO
 	var last_view_size := Vector2.ZERO
+	var status_renderer := RuntimePerkOverlayRenderer.new()
 
 	func prewarm_traditional_choice_assets() -> void:
 		prewarm_calls += 1
+
+	func build_tower_reward_status_interaction_model(
+		runtime_state: Object,
+		catalog: Object,
+		snapshot: Dictionary,
+		panel_rect: Rect2,
+		reward_hover_preview: Dictionary = {}
+	) -> Dictionary:
+		if not enable_status_interaction_model:
+			return {}
+		return status_renderer.build_tower_reward_status_interaction_model(
+			runtime_state,
+			catalog,
+			snapshot,
+			panel_rect,
+			reward_hover_preview
+		)
 
 	func draw_tower_reward_pick(
 		_canvas: CanvasItem,
@@ -548,6 +570,13 @@ class FakeFusionEffectiveLevelRuntime:
 		return 1 if perk_id == "dash_amplification" else 0
 
 
+class RemovedManualFinishGuardRewardPickState:
+	extends TowerRewardPickState
+
+	func _is_finish_blocked_by_purchase_absorption() -> bool:
+		return false
+
+
 class RewardHoverDrawProbe:
 	extends Node2D
 
@@ -599,6 +628,24 @@ func _init() -> void:
 func _run() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	PerkConversionFlags.debug_set_enabled(true)
+	if OS.get_environment("FEEDBACK15_K1_PURCHASE_ONLY") == "1":
+		_verify_stable_four_card_multi_buy_and_fusion_return()
+		TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
+		PerkConversionFlags.debug_set_enabled(false)
+		if _failures.is_empty():
+			print(
+				"tower_reward_pick_k1_purchase_seal: input=mouse grant=2 "
+				+ "flights=2 target=actual_post_purchase_cells overlap=enabled "
+				+ "manual_skip=blocked(space/escape/mouse/touch) "
+				+ "finish_after_flight=1 removed_guard_red=1"
+			)
+			print("tower_reward_pick_smoke: ok")
+			quit(0)
+			return
+		for failure in _failures:
+			push_error(failure)
+		quit(1)
+		return
 	_verify_seven_locale_copy_contract()
 	_verify_reward_balance_row_budget()
 	_verify_flag_on_training_candidates_exclude_retired_expansion()
@@ -1443,23 +1490,32 @@ func _verify_stable_four_card_multi_buy_and_fusion_return() -> void:
 	var runtime := FakeRuntimeState.new()
 	var flow := FakeFlowOwner.new()
 	var card_renderer := FakeCardRenderer.new()
+	card_renderer.enable_status_interaction_model = true
 	var icon_renderer := FakeIconRenderer.new()
 	var registry := _build_registry(runtime, FakeSkillConfig.new(), flow)
 	registry.instances["runtime_perk_overlay_renderer"] = card_renderer
 	registry.instances["runtime_perk_icon_renderer"] = icon_renderer
 	var offer_builder := FakeOfferBuilder.new()
+	var first_mugong := _card("mugong", "z_mugong_one", 1)
+	first_mugong["reward_pick_mugong_acquisition"] = true
+	var second_mugong := _card("mugong", "m_mugong_two", 2)
+	second_mugong["reward_pick_mugong_acquisition"] = true
 	offer_builder.offer = {
 		"accepted": true,
 		"boss_slot_id": "floor_01_dalji",
 		"vision_unlock_id": "",
 		"choices": [
-			_card("training", "training_one", 1),
-			_card("mugong", "mugong_one", 2),
+			first_mugong,
+			second_mugong,
 			_card("fusion", "fusion_one", 3),
 			_card("supreme", "supreme_one", 5),
 		],
 	}
-	var state := TowerRewardPickState.new()
+	var state: Object = (
+		RemovedManualFinishGuardRewardPickState.new()
+		if OS.get_environment("FEEDBACK15_K1_REMOVED_MANUAL_FINISH_GUARD") == "1"
+		else TowerRewardPickState.new()
+	)
 	state.set("_offer_builder", offer_builder)
 	_expect(state.start(FakeOwner.new(), registry, Callable(self, "_on_finish")), "reward state must start from the production registry boundary")
 	state.update(1.0)
@@ -1471,7 +1527,14 @@ func _verify_stable_four_card_multi_buy_and_fusion_return() -> void:
 		var rect := rects[index] as Rect2
 		_expect(state.get_card_index_at(rect.position + Vector2(3.0, 3.0)) == index, "card top-corner hit test must match the drawn rectangle at slot %d" % index)
 
-	state.call("_purchase", 0)
+	var first_click := InputEventMouseButton.new()
+	first_click.button_index = MOUSE_BUTTON_LEFT
+	first_click.pressed = true
+	first_click.position = (rects[0] as Rect2).get_center()
+	_expect(
+		state.handle_input(first_click),
+		"production reward input must route the first card click to purchase"
+	)
 	_expect(int(flow.balances.get("muhon", -1)) == 9 and state.spent_flags[0], "first purchase must debit one and mark only its stable slot")
 	var absorbing_model: Dictionary = state.build_view_model()
 	var absorbing_choices: Array = absorbing_model.get("choices", [])
@@ -1483,11 +1546,57 @@ func _verify_stable_four_card_multi_buy_and_fusion_return() -> void:
 	absorbing_model = state.build_view_model()
 	absorbing_effects = absorbing_model.get("purchase_absorption_effects", [])
 	_expect(float((absorbing_effects[0] as Dictionary).get("progress", 0.0)) > 0.0, "absorption must advance on the reward-state update clock")
-	state.call("_purchase", 0)
+	state.handle_input(first_click)
 	_expect(int(flow.balances.get("muhon", -1)) == 9 and state.choices.size() == 4, "re-clicking a spent card must neither debit nor shrink the array")
-	state.call("_purchase", 1)
+	var second_click := InputEventMouseButton.new()
+	second_click.button_index = MOUSE_BUTTON_LEFT
+	second_click.pressed = true
+	second_click.position = (rects[1] as Rect2).get_center()
+	_expect(
+		state.handle_input(second_click),
+		"production reward input must allow the second purchase while the first flight is active"
+	)
 	_expect(int(flow.balances.get("muhon", -1)) == 7 and state.spent_flags[1], "second purchase must remain available in the same visit")
 	_expect(state.purchase_absorption_effects.size() == 2, "another remaining card must be purchasable while the first absorption is playing")
+	absorbing_model = state.build_view_model()
+	absorbing_effects = absorbing_model.get("purchase_absorption_effects", [])
+	var interaction_model: Dictionary = absorbing_model.get(
+		"status_interaction_model",
+		{}
+	)
+	var cells: Array = interaction_model.get("cells", [])
+	var first_effect: Dictionary = {}
+	var second_effect: Dictionary = {}
+	for effect_value: Variant in absorbing_effects:
+		if not (effect_value is Dictionary):
+			continue
+		var effect := effect_value as Dictionary
+		if int(effect.get("slot_index", -1)) == 0:
+			first_effect = effect
+		elif int(effect.get("slot_index", -1)) == 1:
+			second_effect = effect
+	var first_cell: Dictionary = {}
+	var second_cell: Dictionary = {}
+	for cell_value: Variant in cells:
+		if not (cell_value is Dictionary):
+			continue
+		var cell := cell_value as Dictionary
+		if str(cell.get("canonical_id", "")) == "z_mugong_one":
+			first_cell = cell
+		elif str(cell.get("canonical_id", "")) == "m_mugong_two":
+			second_cell = cell
+	_expect(
+		runtime.apply_calls == 2
+		and absorbing_effects.size() == 2
+		and int(first_cell.get("index", -1)) == 1
+		and int(second_cell.get("index", -1)) == 0,
+		"two production purchases must grant twice and expose the post-purchase sorted ledger cells"
+	)
+	_expect(
+		_absorption_effect_targets_cell(first_effect, first_cell)
+		and _absorption_effect_targets_cell(second_effect, second_cell),
+		"both overlapping production flights must target their actual filled ledger cells"
+	)
 	state.update(1.0)
 	var emptied_model: Dictionary = state.build_view_model()
 	var emptied_choices: Array = emptied_model.get("choices", [])
@@ -1506,11 +1615,73 @@ func _verify_stable_four_card_multi_buy_and_fusion_return() -> void:
 	var model: Dictionary = state.build_view_model()
 	var supreme_model: Dictionary = (model.get("choices", []) as Array)[3]
 	_expect(not bool(supreme_model.get("reward_pick_enabled", true)), "an unaffordable remaining card must disable without disappearing")
+	var continue_receipt: Dictionary = model.get("continue_button_receipt", {})
+	_expect(
+		not bool(model.get("continue_enabled", true))
+		and str(model.get("continue_blocked_reason", ""))
+		== TowerRewardPickState.PURCHASE_ABSORPTION_FINISH_BLOCK_REASON
+		and bool(continue_receipt.get("blocked", false))
+		and int(continue_receipt.get("active_flight_count", 0)) == 1,
+		"active fusion-return flight must expose a disabled Continue receipt"
+	)
 	var renderer_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd")
 	_expect(renderer_source.find("CommonStarpointVisualHost.draw_muhon_fallback") >= 0, "purchase absorption must reuse the shared Muhon flame composition")
 	_expect(renderer_source.find("if spent:") >= 0 and renderer_source.find("continue") >= 0, "spent cards must leave empty renderer slots after absorption")
-	state.call("_finish")
-	_expect(not state.active and _finish_calls == 1 and flow.finalize_calls == 1, "continue must finalize exactly once after external modal return")
+
+	var space_press := InputEventKey.new()
+	space_press.keycode = KEY_SPACE
+	space_press.pressed = true
+	var escape_press := InputEventKey.new()
+	escape_press.keycode = KEY_ESCAPE
+	escape_press.pressed = true
+	var continue_mouse := InputEventMouseButton.new()
+	continue_mouse.button_index = MOUSE_BUTTON_LEFT
+	continue_mouse.pressed = true
+	continue_mouse.position = state.get_continue_rect().get_center()
+	var continue_touch := InputEventScreenTouch.new()
+	continue_touch.pressed = true
+	continue_touch.position = state.get_continue_rect().get_center()
+	var blocked_inputs: Array[InputEvent] = [
+		space_press,
+		escape_press,
+		continue_mouse,
+		continue_touch,
+	]
+	var blocked_input_labels: Array[String] = ["Space", "Escape", "mouse", "touch"]
+	for input_index in range(blocked_inputs.size()):
+		var effects_before := var_to_bytes(state.purchase_absorption_effects)
+		_expect(
+			state.handle_input(blocked_inputs[input_index]),
+			"%s Continue input must be consumed during an active flight"
+			% blocked_input_labels[input_index]
+		)
+		_expect(
+			state.active
+			and _finish_calls == 0
+			and flow.finalize_calls == 0
+			and var_to_bytes(state.purchase_absorption_effects) == effects_before,
+			"%s Continue input must not finish or skip an active flight"
+			% blocked_input_labels[input_index]
+		)
+		if not state.active:
+			return
+
+	state.update(TowerRewardPickState.TEMP_REWARD_PICK_ABSORB_DURATION_SEC)
+	model = state.build_view_model()
+	continue_receipt = model.get("continue_button_receipt", {})
+	_expect(
+		state.purchase_absorption_effects.is_empty()
+		and bool(model.get("continue_enabled", false))
+		and str(model.get("continue_blocked_reason", "")).is_empty()
+		and bool(continue_receipt.get("enabled", false))
+		and not bool(continue_receipt.get("blocked", true)),
+		"Continue must re-enable immediately after every flight retires"
+	)
+	_expect(
+		state.handle_input(continue_mouse),
+		"production mouse Continue must remain usable after the flight"
+	)
+	_expect(not state.active and _finish_calls == 1 and flow.finalize_calls == 1, "Continue must finalize exactly once after the fusion-return flight completes")
 
 
 func _verify_slot_limit_rechecks_each_purchase() -> void:
@@ -2989,6 +3160,21 @@ func _card(kind: String, choice_id: String, cost: int) -> Dictionary:
 		"reward_pick_kind": kind,
 		"reward_pick_cost": cost,
 	}
+
+
+func _absorption_effect_targets_cell(effect: Dictionary, cell: Dictionary) -> bool:
+	if effect.is_empty() or cell.is_empty():
+		return false
+	var rect_value: Variant = cell.get("rect", Rect2())
+	if not (rect_value is Rect2):
+		return false
+	return (
+		str(effect.get("destination_kind", ""))
+			== TowerCardAbsorptionTargetResolver.DESTINATION_MUGONG_SLOT
+		and str(effect.get("target_key", "")) == str(cell.get("target_key", ""))
+		and (effect.get("target_pos", Vector2.ZERO) as Vector2)
+			.is_equal_approx((rect_value as Rect2).get_center())
+	)
 
 
 func _reward_perk_card(

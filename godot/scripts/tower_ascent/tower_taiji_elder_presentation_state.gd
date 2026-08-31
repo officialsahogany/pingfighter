@@ -21,6 +21,16 @@ const ACCEPT_RECT := Rect2(154.0, 590.0, 204.0, 48.0)
 const DECLINE_RECT := Rect2(402.0, 590.0, 204.0, 48.0)
 const RESULT_RECT := Rect2(86.0, 526.0, 588.0, 102.0)
 const RESULT_HOLD_SEC := 1.5
+const POINTER_SURFACE_SOURCE_CARD := "taiji_elder:source"
+const POINTER_SURFACE_TARGET_CARD := "taiji_elder:target"
+const POINTER_SURFACE_ACCEPT := "taiji_elder:accept"
+const POINTER_SURFACE_DECLINE := "taiji_elder:decline"
+const POINTER_SURFACE_IDS: Array[String] = [
+	POINTER_SURFACE_SOURCE_CARD,
+	POINTER_SURFACE_TARGET_CARD,
+	POINTER_SURFACE_ACCEPT,
+	POINTER_SURFACE_DECLINE,
+]
 
 var _enabled := false
 var _phase := PHASE_CLOSED
@@ -29,6 +39,8 @@ var _dialogue_index := 0
 var _question := ""
 var _accept_result := ""
 var _decline_result := ""
+var _source_card_label := ""
+var _target_card_label := ""
 var _result_text := ""
 var _result_accepted := false
 var _result_elapsed_sec := 0.0
@@ -36,6 +48,7 @@ var _route_ready := false
 var _confirmation_ready_pending := false
 var _selection := 1
 var _pressed_decision := -1
+var _pressed_pointer_surface_id := ""
 var _dialogue_pointer_armed := false
 var _offer_snapshot: Dictionary = {}
 var _rpg_dialogue: Object = TowerRpgDialogueState.new()
@@ -48,7 +61,9 @@ func configure(
 	question: String = "",
 	accept_result: String = "",
 	decline_result: String = "",
-	speaker_name: String = ""
+	speaker_name: String = "",
+	source_card_label: String = "",
+	target_card_label: String = ""
 ) -> void:
 	reset()
 	_enabled = enabled
@@ -60,6 +75,8 @@ func configure(
 	_question = question
 	_accept_result = accept_result
 	_decline_result = decline_result
+	_source_card_label = source_card_label
+	_target_card_label = target_card_label
 	if bool(_offer_snapshot.get("choice_committed", false)):
 		begin_result(bool(_offer_snapshot.get("accepted_exchange", false)))
 	else:
@@ -74,6 +91,8 @@ func reset() -> void:
 	_question = ""
 	_accept_result = ""
 	_decline_result = ""
+	_source_card_label = ""
+	_target_card_label = ""
 	_result_text = ""
 	_result_accepted = false
 	_result_elapsed_sec = 0.0
@@ -81,6 +100,7 @@ func reset() -> void:
 	_confirmation_ready_pending = false
 	_selection = 1
 	_pressed_decision = -1
+	_pressed_pointer_surface_id = ""
 	_dialogue_pointer_armed = false
 	_offer_snapshot.clear()
 	_rpg_dialogue.reset()
@@ -120,6 +140,7 @@ func advance_dialogue() -> bool:
 		_phase = PHASE_DECISION
 		_confirmation_ready_pending = true
 		_pressed_decision = -1
+		_pressed_pointer_surface_id = ""
 		return true
 	return false
 
@@ -166,6 +187,7 @@ func move_selection(direction: int) -> bool:
 	var changed := next_selection != _selection
 	_selection = next_selection
 	_pressed_decision = -1
+	_pressed_pointer_surface_id = ""
 	return changed
 
 
@@ -176,16 +198,35 @@ func get_selected_action_id() -> String:
 
 
 func begin_pointer_press(position: Vector2, view_size: Vector2 = BASE_VIEW_SIZE) -> bool:
-	_pressed_decision = _decision_index_at(position, view_size) if is_decision_phase() else -1
-	return _pressed_decision >= 0
+	_pressed_pointer_surface_id = get_pointer_surface_id_at(position, view_size)
+	match _pressed_pointer_surface_id:
+		POINTER_SURFACE_ACCEPT:
+			_pressed_decision = 0
+		POINTER_SURFACE_DECLINE:
+			_pressed_decision = 1
+		_:
+			_pressed_decision = -1
+	return not _pressed_pointer_surface_id.is_empty()
 
 
 func release_pointer_press(position: Vector2, view_size: Vector2 = BASE_VIEW_SIZE) -> String:
+	var pressed_surface_id := _pressed_pointer_surface_id
+	_pressed_pointer_surface_id = ""
 	if not is_decision_phase():
 		_pressed_decision = -1
 		return ""
+	# Exchange cards are inspectable press surfaces, never transaction actions.
+	# Dragging a card press onto a decision button must remain a mutation-free no-op.
+	if pressed_surface_id in [POINTER_SURFACE_SOURCE_CARD, POINTER_SURFACE_TARGET_CARD]:
+		_pressed_decision = -1
+		return ""
+	var release_surface_id := get_pointer_surface_id_at(position, view_size)
 	var release_index := _decision_index_at(position, view_size)
-	var activated := release_index >= 0 and release_index == _pressed_decision
+	var activated := (
+		release_index >= 0
+		and release_index == _pressed_decision
+		and release_surface_id == pressed_surface_id
+	)
 	_pressed_decision = -1
 	if not activated:
 		return ""
@@ -195,6 +236,7 @@ func release_pointer_press(position: Vector2, view_size: Vector2 = BASE_VIEW_SIZ
 
 func cancel_pointer_press() -> void:
 	_pressed_decision = -1
+	_pressed_pointer_surface_id = ""
 	_dialogue_pointer_armed = false
 
 
@@ -211,6 +253,7 @@ func begin_result(accepted_exchange: bool) -> bool:
 	_route_ready = false
 	_confirmation_ready_pending = false
 	_pressed_decision = -1
+	_pressed_pointer_surface_id = ""
 	_dialogue_pointer_armed = false
 	_offer_snapshot["choice_committed"] = true
 	_offer_snapshot["accepted_exchange"] = accepted_exchange
@@ -248,6 +291,28 @@ func get_action_rects(actions: Array, view_size: Vector2 = BASE_VIEW_SIZE) -> Ar
 	return result
 
 
+func get_pointer_surface_id_at(
+	position: Vector2,
+	view_size: Vector2 = BASE_VIEW_SIZE
+) -> String:
+	if not is_decision_phase():
+		return ""
+	var reward_card_rects := TowerRewardCardSpec.build_node_row_rects(view_size, 2)
+	if reward_card_rects.size() >= 1 and reward_card_rects[0].has_point(position):
+		return POINTER_SURFACE_SOURCE_CARD
+	if reward_card_rects.size() >= 2 and reward_card_rects[1].has_point(position):
+		return POINTER_SURFACE_TARGET_CARD
+	if _scale_rect(ACCEPT_RECT, view_size).has_point(position):
+		return POINTER_SURFACE_ACCEPT
+	if _scale_rect(DECLINE_RECT, view_size).has_point(position):
+		return POINTER_SURFACE_DECLINE
+	return ""
+
+
+func get_pressed_pointer_surface_id() -> String:
+	return _pressed_pointer_surface_id
+
+
 func build_visual_model(actions: Array, view_size: Vector2 = BASE_VIEW_SIZE) -> Dictionary:
 	if not _enabled:
 		return {}
@@ -276,6 +341,8 @@ func build_visual_model(actions: Array, view_size: Vector2 = BASE_VIEW_SIZE) -> 
 		"visible_dialogue": str(rpg_dialogue_model.get("visible_text", "")),
 		"rpg_dialogue": rpg_dialogue_model,
 		"question": _question,
+		"source_card_label": _source_card_label,
+		"target_card_label": _target_card_label,
 		"result_text": _result_text,
 		"result_accepted": _result_accepted,
 		"result_elapsed_sec": _result_elapsed_sec,
@@ -283,6 +350,7 @@ func build_visual_model(actions: Array, view_size: Vector2 = BASE_VIEW_SIZE) -> 
 		"route_ready": _route_ready,
 		"selection": _selection,
 		"pressed_decision": _pressed_decision,
+		"pressed_pointer_surface_id": _pressed_pointer_surface_id,
 		"dialogue_pointer_armed": _dialogue_pointer_armed,
 		"canonical_reward_card_spec": true,
 		"source_card_rect": source_card_rect,
@@ -306,6 +374,7 @@ func get_debug_state() -> Dictionary:
 		"phase": _phase,
 		"dialogue_index": _dialogue_index,
 		"selection": _selection,
+		"pressed_pointer_surface_id": _pressed_pointer_surface_id,
 		"result_accepted": _result_accepted,
 		"route_ready": _route_ready,
 		"confirmation_ready_pending": _confirmation_ready_pending,
@@ -370,6 +439,7 @@ func restore_state(value: Variant) -> bool:
 	_route_ready = bool(state.get("route_ready", false)) if restored_phase == PHASE_RESULT else false
 	_confirmation_ready_pending = false
 	_pressed_decision = -1
+	_pressed_pointer_surface_id = ""
 	_dialogue_pointer_armed = false
 	return true
 

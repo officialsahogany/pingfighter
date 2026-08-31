@@ -118,6 +118,7 @@ var _training_timing_strike_started := false
 var _guardian_spring_presentation: Object = TowerGuardianSpringPresentationState.new()
 var _campfire_presentation: Object = TowerCampfirePresentationState.new()
 var _taiji_elder_presentation: Object = TowerTaijiElderPresentationState.new()
+var _taiji_hovered_surface_id := ""
 var _pointer_position := Vector2(-1.0, -1.0)
 var _training_stats_hovered := false
 var _shop_owned_items: Array[Dictionary] = []
@@ -155,6 +156,7 @@ func open(
 	_pressed_page_direction = 0
 	_hover_transitions.clear()
 	_interaction_receipt.clear()
+	_taiji_hovered_surface_id = ""
 	_pointer_position = Vector2(-1.0, -1.0)
 	_training_stats_hovered = false
 	_shop_owned_items.clear()
@@ -181,6 +183,7 @@ func close() -> void:
 	_status_text = ""
 	_hover_transitions.clear()
 	_interaction_receipt.clear()
+	_taiji_hovered_surface_id = ""
 	_pointer_position = Vector2(-1.0, -1.0)
 	_training_stats_hovered = false
 	_shop_owned_items.clear()
@@ -399,6 +402,7 @@ func restore_campfire_presentation_state(value: Variant) -> bool:
 
 func configure_taiji_elder_presentation(offer_snapshot: Dictionary) -> bool:
 	var enabled := _node_kind == "taiji_elder" and not offer_snapshot.is_empty()
+	_clear_taiji_pointer_hover()
 	_taiji_elder_presentation.configure(
 		enabled,
 		offer_snapshot,
@@ -417,6 +421,12 @@ func configure_taiji_elder_presentation(offer_snapshot: Dictionary) -> bool:
 		),
 		TowerAscentNodeModalLocalization.text(
 			TowerAscentNodeModalLocalization.KEY_TAIJI_ELDER_TITLE
+		),
+		TowerAscentNodeModalLocalization.text(
+			TowerAscentNodeModalLocalization.KEY_TAIJI_ELDER_SOURCE_CARD_LABEL
+		),
+		TowerAscentNodeModalLocalization.text(
+			TowerAscentNodeModalLocalization.KEY_TAIJI_ELDER_TARGET_CARD_LABEL
 		)
 	)
 	_invalidate_layout_cache()
@@ -504,6 +514,7 @@ func begin_taiji_elder_result(accepted_exchange: bool) -> bool:
 	if not has_taiji_elder_presentation():
 		return false
 	cancel_pointer_press()
+	_clear_taiji_pointer_hover()
 	return bool(_taiji_elder_presentation.begin_result(accepted_exchange))
 
 
@@ -786,6 +797,8 @@ func update_hover_at_position(
 	view_size: Vector2 = BASE_VIEW_SIZE
 ) -> bool:
 	_pointer_position = position
+	if has_taiji_elder_presentation():
+		return _update_taiji_pointer_hover(position, view_size)
 	if has_campfire_ignition_interaction():
 		_hovered_index = -1
 		_hovered_page_direction = 0
@@ -828,6 +841,37 @@ func update_hover_at_position(
 	if not next_action_id.is_empty():
 		_set_hover_target(next_action_id, 1.0, now_msec, HOVER_ENTER_MSEC)
 	return true
+
+
+func _update_taiji_pointer_hover(position: Vector2, view_size: Vector2) -> bool:
+	_training_stats_hovered = false
+	_hovered_owned_index = -1
+	_hovered_page_direction = 0
+	var next_surface_id := str(
+		_taiji_elder_presentation.get_pointer_surface_id_at(position, view_size)
+	)
+	if next_surface_id == _taiji_hovered_surface_id:
+		return false
+	var now_msec := _now_msec()
+	if not _taiji_hovered_surface_id.is_empty():
+		_set_hover_target(
+			_taiji_hovered_surface_id,
+			0.0,
+			now_msec,
+			HOVER_EXIT_MSEC
+		)
+	_taiji_hovered_surface_id = next_surface_id
+	_hovered_index = _find_action_index_by_id(next_surface_id)
+	if not next_surface_id.is_empty():
+		_set_hover_target(next_surface_id, 1.0, now_msec, HOVER_ENTER_MSEC)
+	return true
+
+
+func _clear_taiji_pointer_hover() -> void:
+	_taiji_hovered_surface_id = ""
+	_hovered_index = -1
+	for surface_id in TowerTaijiElderPresentationState.POINTER_SURFACE_IDS:
+		_hover_transitions.erase(surface_id)
 
 
 func begin_pointer_press(
@@ -1292,9 +1336,18 @@ func build_view_model(view_size: Vector2 = BASE_VIEW_SIZE) -> Dictionary:
 			view_size
 		)
 	if has_taiji_elder_presentation():
-		result["taiji_elder_presentation"] = (
+		var taiji_presentation: Dictionary = (
 			_taiji_elder_presentation.build_visual_model(_actions, view_size)
 		)
+		var taiji_interaction := _build_taiji_pointer_interaction_model()
+		taiji_presentation["pointer_visuals"] = taiji_interaction.get("visuals", {})
+		taiji_presentation["has_pointer_visuals"] = bool(
+			taiji_interaction.get("has_pointer_visuals", false)
+		)
+		taiji_presentation["hovered_pointer_surface_id"] = _taiji_hovered_surface_id
+		result["taiji_elder_presentation"] = taiji_presentation
+		if bool(taiji_interaction.get("has_pointer_visuals", false)):
+			result["has_pointer_visuals"] = true
 	return result
 
 
@@ -1820,6 +1873,55 @@ func _replace_actions(actions: Array) -> void:
 			else ""
 		),
 	}))
+
+
+func _build_taiji_pointer_interaction_model() -> Dictionary:
+	var now_msec := _now_msec()
+	_prune_hover_transitions(now_msec)
+	var pressed_surface_id := str(
+		_taiji_elder_presentation.get_pressed_pointer_surface_id()
+	)
+	var visuals: Dictionary = {}
+	var card_hover_blends := {
+		TowerTaijiElderPresentationState.POINTER_SURFACE_SOURCE_CARD: 0.0,
+		TowerTaijiElderPresentationState.POINTER_SURFACE_TARGET_CARD: 0.0,
+	}
+	for surface_id in TowerTaijiElderPresentationState.POINTER_SURFACE_IDS:
+		var hover_blend := _hover_blend(surface_id, now_msec)
+		var pressed := surface_id == pressed_surface_id
+		if card_hover_blends.has(surface_id):
+			card_hover_blends[surface_id] = hover_blend
+		if hover_blend <= 0.0 and not pressed:
+			continue
+		visuals[surface_id] = {
+			"hover_blend": hover_blend,
+			"pressed": pressed,
+		}
+	var strongest_card_hover := maxf(
+		float(card_hover_blends.get(
+			TowerTaijiElderPresentationState.POINTER_SURFACE_SOURCE_CARD,
+			0.0
+		)),
+		float(card_hover_blends.get(
+			TowerTaijiElderPresentationState.POINTER_SURFACE_TARGET_CARD,
+			0.0
+		))
+	)
+	if strongest_card_hover > 0.0:
+		for card_surface_id in [
+			TowerTaijiElderPresentationState.POINTER_SURFACE_SOURCE_CARD,
+			TowerTaijiElderPresentationState.POINTER_SURFACE_TARGET_CARD,
+		]:
+			var card_hover_blend := float(card_hover_blends.get(card_surface_id, 0.0))
+			if card_hover_blend >= strongest_card_hover:
+				continue
+			var card_visual: Dictionary = visuals.get(card_surface_id, {})
+			card_visual["other_dim_amount"] = 0.10 * strongest_card_hover
+			visuals[card_surface_id] = card_visual
+	return {
+		"visuals": visuals,
+		"has_pointer_visuals": not visuals.is_empty(),
+	}
 
 
 func _build_interaction_model() -> Dictionary:

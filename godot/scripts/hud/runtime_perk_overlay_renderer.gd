@@ -231,6 +231,7 @@ var _tower_reward_mugong_swap_layout: Object = TowerRewardPickMugongSwapLayout.n
 var _last_tower_reward_upgrade_lod_trace := ""
 var _last_tower_reward_upgrade_lod_reason := ""
 var _last_tower_reward_upgrade_draw_receipt: Dictionary = {}
+var _last_tower_reward_absorption_draw_receipt: Dictionary = {}
 var _tower_reward_upgrade_success_fx_host: Node2D = TowerRewardUpgradeSuccessFxHost.new()
 var _tower_reward_upgrade_success_host_attachment_pending := false
 var _tower_active_item_icon_renderer: Object = ActiveItemHudSlotIconRenderer.new()
@@ -567,7 +568,8 @@ func draw(
 			runtime_state.get_perk_fusion_modal_snapshot(),
 			catalog,
 			view_size,
-			icon_renderer
+			icon_renderer,
+			self
 		)
 		_perf_end(perf_logger, "hud.perk_overlay.perk_fusion_modal", sample_start)
 		return
@@ -2305,6 +2307,52 @@ func draw_tower_reward_pick(
 		snapshot
 	)
 	var absorption_by_slot: Dictionary = _tower_reward_absorption_by_slot(view_model)
+	var absorption_target_keys: Dictionary = {}
+	var absorption_target_key_list: Array[String] = []
+	var absorption_trail_counts: Array[int] = []
+	var absorption_static_hud_lod := false
+	var absorption_high_refresh_lod := false
+	var continue_enabled := bool(view_model.get("continue_enabled", true))
+	var continue_blocked_reason := str(view_model.get(
+		"continue_blocked_reason",
+		""
+	))
+	for effect_value: Variant in _get_array(
+		view_model.get("purchase_absorption_effects", [])
+	):
+		var effect := _get_dict(effect_value)
+		var target_key := str(effect.get("target_key", ""))
+		if (
+			bool(effect.get("blank_destination_cell", false))
+			and not target_key.is_empty()
+		):
+			absorption_target_keys[target_key] = true
+			if target_key not in absorption_target_key_list:
+				absorption_target_key_list.append(target_key)
+		absorption_trail_counts.append(int(effect.get("trail_count", 3)))
+		absorption_static_hud_lod = (
+			absorption_static_hud_lod
+			or bool(effect.get("static_hud_lod", false))
+		)
+		absorption_high_refresh_lod = (
+			absorption_high_refresh_lod
+			or bool(effect.get("high_refresh_lod", false))
+		)
+	var absorption_draw_sequence: Array[String] = []
+	_last_tower_reward_absorption_draw_receipt = {
+		"flight_count": 0,
+		"blanked_target_count": 0,
+		"blanked_target_keys": [],
+		"target_keys": absorption_target_key_list.duplicate(),
+		"overlay_after_ledger": false,
+		"draw_sequence": absorption_draw_sequence,
+		"static_hud_lod": absorption_static_hud_lod,
+		"high_refresh_lod": absorption_high_refresh_lod,
+		"trail_counts": absorption_trail_counts,
+		"continue_enabled": continue_enabled,
+		"continue_blocked": not continue_enabled,
+		"continue_blocked_reason": continue_blocked_reason,
+	}
 	var selected_index := int(view_model.get("selected_index", 0))
 	RuntimePerkTraditionalChrome.draw_backdrop(
 		canvas,
@@ -2347,6 +2395,7 @@ func draw_tower_reward_pick(
 	for acquisition_row in acquisition_rows:
 		_draw_tower_reward_acquisition_row(canvas, acquisition_row, alpha)
 	_sync_choice_visual_selection(choices, selected_index)
+	var deferred_absorptions: Array[Dictionary] = []
 	for index in range(mini(choices.size(), rects.size())):
 		if not (choices[index] is Dictionary) or not (rects[index] is Rect2):
 			continue
@@ -2357,18 +2406,12 @@ func draw_tower_reward_pick(
 		var absorption: Dictionary = _get_dict(absorption_by_slot.get(index, {}))
 		if spent:
 			if not absorption.is_empty():
-				var animated_rect: Rect2 = _build_tower_reward_absorbing_rect(rect, absorption)
-				_draw_tower_reward_absorption(canvas, rect, absorption)
-				_draw_card(
-					canvas,
-					choice,
-					animated_rect,
-					false,
-					1.0,
-					icon_renderer,
-					_choice_visual_blend(index),
-					index
-				)
+				deferred_absorptions.append({
+					"choice": choice,
+					"rect": rect,
+					"effect": absorption,
+					"choice_index": index,
+				})
 			continue
 		_draw_card(
 			canvas,
@@ -2414,7 +2457,11 @@ func draw_tower_reward_pick(
 		board_mouse_pos,
 		int(view_model.get("reward_session_id", -1)),
 		reward_hover_preview,
-		_get_dict(view_model.get("status_interaction_model", {})),
+		(
+			_get_dict(view_model.get("status_interaction_model", {}))
+			if reward_hover_preview.is_empty()
+			else {}
+		),
 		str(view_model.get(
 			"status_title",
 			TowerRewardPickLocalization.text("owned_upgrade_title")
@@ -2426,7 +2473,38 @@ func draw_tower_reward_pick(
 		str(view_model.get(
 			"status_max_rank_text",
 			TowerRewardPickLocalization.text("upgrade_max_rank")
-		))
+		)),
+		absorption_target_keys
+	)
+	absorption_draw_sequence.append("ledger")
+	for deferred_value: Dictionary in deferred_absorptions:
+		var deferred_choice := _get_dict(deferred_value.get("choice", {}))
+		var source_rect := _get_rect2(deferred_value.get("rect", Rect2()))
+		var absorption := _get_dict(deferred_value.get("effect", {}))
+		var choice_index := int(deferred_value.get("choice_index", -1))
+		var animated_rect := _build_tower_reward_absorbing_rect(
+			source_rect,
+			absorption
+		)
+		_draw_tower_reward_absorption(canvas, source_rect, absorption)
+		_draw_card(
+			canvas,
+			deferred_choice,
+			animated_rect,
+			false,
+			1.0,
+			icon_renderer,
+			_choice_visual_blend(choice_index),
+			choice_index
+		)
+		absorption_draw_sequence.append("flight:%d" % choice_index)
+	_last_tower_reward_absorption_draw_receipt["flight_count"] = (
+		deferred_absorptions.size()
+	)
+	_last_tower_reward_absorption_draw_receipt["overlay_after_ledger"] = (
+		not deferred_absorptions.is_empty()
+		and not absorption_draw_sequence.is_empty()
+		and absorption_draw_sequence[0] == "ledger"
 	)
 	_draw_stats_band(
 		canvas,
@@ -2440,8 +2518,18 @@ func draw_tower_reward_pick(
 		rects
 	)
 	var continue_rect := _get_rect2(view_model.get("continue_rect", Rect2()))
-	canvas.draw_rect(continue_rect, Color(0.34, 0.12, 0.08, 0.96 * alpha), true)
-	canvas.draw_rect(continue_rect, Color(0.91, 0.70, 0.31, alpha), false, 2.0)
+	var continue_fill := (
+		Color(0.34, 0.12, 0.08, 0.96 * alpha)
+		if continue_enabled
+		else Color(0.12, 0.10, 0.08, 0.88 * alpha)
+	)
+	var continue_border := (
+		Color(0.91, 0.70, 0.31, alpha)
+		if continue_enabled
+		else Color(0.42, 0.38, 0.30, 0.72 * alpha)
+	)
+	canvas.draw_rect(continue_rect, continue_fill, true)
+	canvas.draw_rect(continue_rect, continue_border, false, 2.0)
 	canvas.draw_string(
 		font,
 		continue_rect.position + Vector2(0.0, 28.0),
@@ -2449,7 +2537,11 @@ func draw_tower_reward_pick(
 		HORIZONTAL_ALIGNMENT_CENTER,
 		continue_rect.size.x,
 		18,
-		Color(0.98, 0.92, 0.76, alpha)
+		(
+			Color(0.98, 0.92, 0.76, alpha)
+			if continue_enabled
+			else Color(0.58, 0.56, 0.50, 0.82 * alpha)
+		)
 	)
 	canvas.draw_string(
 		font,
@@ -2528,6 +2620,10 @@ func get_last_tower_reward_upgrade_lod_reason() -> String:
 
 func get_last_tower_reward_upgrade_draw_receipt() -> Dictionary:
 	return _last_tower_reward_upgrade_draw_receipt.duplicate(true)
+
+
+func get_last_tower_reward_absorption_draw_receipt() -> Dictionary:
+	return _last_tower_reward_absorption_draw_receipt.duplicate(true)
 
 
 func build_tower_reward_mugong_swap_layout(
@@ -5815,7 +5911,8 @@ func _draw_status_panel(
 	interaction_model: Dictionary = {},
 	title_text: String = "",
 	upgrade_cta_text: String = "",
-	max_rank_text: String = ""
+	max_rank_text: String = "",
+	absorption_target_keys: Dictionary = {}
 ) -> void:
 	RuntimePerkTraditionalChrome.draw_status_ledger(canvas, rect)
 
@@ -5923,10 +6020,32 @@ func _draw_status_panel(
 		var skill: Dictionary = _get_dict(
 			cell.get("entry", grid_entries[idx] if idx < grid_entries.size() else {})
 		)
-		if bool(skill.get("_empty_slot", false)):
+		var absorption_target_key := str(cell.get("target_key", ""))
+		var is_absorption_destination := (
+			not absorption_target_key.is_empty()
+			and bool(absorption_target_keys.get(absorption_target_key, false))
+		)
+		if bool(skill.get("_empty_slot", false)) or is_absorption_destination:
 			# Empty slot: a recessed talisman board and seal, not a modern plus button.
 			RuntimePerkTraditionalChrome.draw_talisman_slot(canvas, slot_rect, false, Color.WHITE)
 			RuntimePerkTraditionalChrome.draw_empty_seal(canvas, slot_rect.get_center(), min(slot_rect.size.x, slot_rect.size.y) * 0.22)
+			if is_absorption_destination:
+				_last_tower_reward_absorption_draw_receipt["blanked_target_count"] = (
+					int(_last_tower_reward_absorption_draw_receipt.get(
+						"blanked_target_count",
+						0
+					)) + 1
+				)
+				var blanked_keys: Array = _get_array(
+					_last_tower_reward_absorption_draw_receipt.get(
+						"blanked_target_keys",
+						[]
+					)
+				)
+				blanked_keys.append(absorption_target_key)
+				_last_tower_reward_absorption_draw_receipt["blanked_target_keys"] = (
+					blanked_keys
+				)
 			if bool(skill.get("_reward_hover_landing_slot", false)):
 				_draw_tower_reward_landing_preview(canvas, slot_rect, reward_hover_fade)
 			continue

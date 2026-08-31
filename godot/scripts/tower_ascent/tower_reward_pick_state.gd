@@ -44,6 +44,9 @@ const UPGRADE_SUCCESS_WREATH_END_SEC := 1.45
 const MODE_BOARD := "board"
 const MODE_UPGRADE := "upgrade"
 const MODE_MUGONG_REPLACE := "mugong_replace"
+const PURCHASE_ABSORPTION_CONCURRENCY_POLICY := "overlap"
+const PURCHASE_ABSORPTION_SKIP_POLICY := "no_manual_skip"
+const PURCHASE_ABSORPTION_FINISH_BLOCK_REASON := "purchase_absorption_active"
 
 var active := false
 var animation_time := 0.0
@@ -324,7 +327,7 @@ func draw(canvas: CanvasItem, view_size: Vector2 = VIEW_SIZE) -> void:
 		_card_renderer.call(
 			"draw_tower_reward_pick",
 			canvas,
-			build_view_model(view_size),
+			build_view_model(view_size, snapshot),
 			_runtime_state,
 			_catalog,
 			_icon_renderer,
@@ -334,9 +337,32 @@ func draw(canvas: CanvasItem, view_size: Vector2 = VIEW_SIZE) -> void:
 		)
 
 
-func build_view_model(view_size: Vector2 = VIEW_SIZE) -> Dictionary:
+func build_view_model(
+	view_size: Vector2 = VIEW_SIZE,
+	runtime_snapshot: Dictionary = {}
+) -> Dictionary:
 	var balances := _get_balances()
 	var layout := _build_reward_layout(view_size)
+	var status_interaction_model: Dictionary = {}
+	if not purchase_absorption_effects.is_empty():
+		# A purchase mutates the ledger before its flight starts. Refresh here as
+		# well as in update() so an input-triggered draw cannot use the previous
+		# slot order for the destination.
+		_refresh_perk_slot_status_if_needed()
+		status_interaction_model = _get_status_interaction_model(
+			view_size,
+			runtime_snapshot
+		)
+	var purchase_absorption_models := _build_purchase_absorption_view_models(
+		view_size,
+		status_interaction_model
+	)
+	var continue_enabled := not _is_finish_blocked_by_purchase_absorption()
+	var continue_blocked_reason := (
+		""
+		if continue_enabled
+		else PURCHASE_ABSORPTION_FINISH_BLOCK_REASON
+	)
 	var model_choices: Array[Dictionary] = []
 	for index in range(choices.size()):
 		var choice := choices[index].duplicate(true)
@@ -368,7 +394,20 @@ func build_view_model(view_size: Vector2 = VIEW_SIZE) -> Dictionary:
 		"spent_flags": spent_flags.duplicate(),
 		"selected_index": selected_index,
 		"animation_time": animation_time,
-		"purchase_absorption_effects": _build_purchase_absorption_view_models(view_size),
+		"purchase_absorption_effects": purchase_absorption_models,
+		"purchase_absorption_policy": {
+			"concurrency": PURCHASE_ABSORPTION_CONCURRENCY_POLICY,
+			"skip": PURCHASE_ABSORPTION_SKIP_POLICY,
+		},
+		"continue_enabled": continue_enabled,
+		"continue_blocked_reason": continue_blocked_reason,
+		"continue_button_receipt": {
+			"enabled": continue_enabled,
+			"blocked": not continue_enabled,
+			"blocked_reason": continue_blocked_reason,
+			"active_flight_count": purchase_absorption_effects.size(),
+		},
+		"status_interaction_model": status_interaction_model,
 		"layout": layout,
 		"card_rects": get_card_rects(view_size),
 		"continue_rect": get_continue_rect(view_size),
@@ -440,7 +479,10 @@ func get_continue_rect(view_size: Vector2 = VIEW_SIZE) -> Rect2:
 	)
 
 
-func _get_status_interaction_model(view_size: Vector2) -> Dictionary:
+func _get_status_interaction_model(
+	view_size: Vector2,
+	runtime_snapshot: Dictionary = {}
+) -> Dictionary:
 	if (
 		_card_renderer == null
 		or not _card_renderer.has_method("build_tower_reward_status_interaction_model")
@@ -455,7 +497,11 @@ func _get_status_interaction_model(view_size: Vector2) -> Dictionary:
 		"build_tower_reward_status_interaction_model",
 		_runtime_state,
 		_catalog,
-		_build_reward_runtime_snapshot(),
+		(
+			runtime_snapshot
+			if not runtime_snapshot.is_empty()
+			else _build_reward_runtime_snapshot()
+		),
 		panel_rect,
 		{}
 	)
@@ -1681,8 +1727,14 @@ func _get_purchase_absorption_for_slot(index: int) -> Dictionary:
 	return {}
 
 
-func _build_purchase_absorption_view_models(view_size: Vector2) -> Array[Dictionary]:
+func _build_purchase_absorption_view_models(
+	view_size: Vector2,
+	ledger_interaction_model: Dictionary = {}
+) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
+	var static_hud_lod := BattleRenderQuality.is_fps_cap_lod_active()
+	var high_refresh_lod := BattleRenderQuality.is_high_refresh_lod_active()
+	var trail_count := 1 if static_hud_lod or high_refresh_lod else 3
 	for effect in purchase_absorption_effects:
 		var slot_index := int(effect.get("slot_index", -1))
 		if (
@@ -1697,7 +1749,8 @@ func _build_purchase_absorption_view_models(view_size: Vector2) -> Array[Diction
 			choices[slot_index],
 			_owner,
 			_registry,
-			view_size
+			view_size,
+			ledger_interaction_model
 		)
 		if not (target_value is Dictionary):
 			continue
@@ -1707,10 +1760,21 @@ func _build_purchase_absorption_view_models(view_size: Vector2) -> Array[Diction
 		var duration: float = maxf(0.001, float(effect.get("duration", TEMP_REWARD_PICK_ABSORB_DURATION_SEC)))
 		result.append({
 			"slot_index": slot_index,
+			"choice_id": str(choices[slot_index].get("id", "")),
 			"progress": clampf(float(effect.get("elapsed", 0.0)) / duration, 0.0, 1.0),
 			"target_pos": target.get("target_pos", Vector2.ZERO),
 			"target_slot_index": int(target.get("slot_index", -1)),
+			"target_cell_index": int(target.get("target_cell_index", -1)),
+			"target_key": str(target.get("target_key", "")),
+			"target_rect": target.get("target_rect", Rect2()),
 			"destination_kind": str(target.get("destination_kind", "")),
+			"blank_destination_cell": (
+				str(target.get("destination_kind", ""))
+				== TowerCardAbsorptionTargetResolver.DESTINATION_MUGONG_SLOT
+			),
+			"static_hud_lod": static_hud_lod,
+			"high_refresh_lod": high_refresh_lod,
+			"trail_count": trail_count,
 		})
 	return result
 
@@ -1728,6 +1792,8 @@ func _select_next_available_slot(purchased_index: int) -> void:
 func _finish() -> void:
 	if not active or _mode != MODE_BOARD or is_external_modal_active():
 		return
+	if _is_finish_blocked_by_purchase_absorption():
+		return
 	var result: Dictionary = _flow_owner.call(
 		"finalize_reward_pick",
 		_offered_vision_boss_slot_id
@@ -1739,6 +1805,10 @@ func _finish() -> void:
 	reset()
 	if callback.is_valid():
 		callback.call()
+
+
+func _is_finish_blocked_by_purchase_absorption() -> bool:
+	return not purchase_absorption_effects.is_empty()
 
 
 func _capture_runtime_snapshot() -> void:

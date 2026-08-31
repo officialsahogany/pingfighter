@@ -1,5 +1,8 @@
 extends SceneTree
 
+const LanguageSettings := preload(
+	"res://scripts/core/language_settings.gd"
+)
 const UpgradeFixture := preload(
 	"res://tests/support/feedback13_upgrade_modal_production_fixture.gd"
 )
@@ -12,8 +15,8 @@ const TowerAscentFlowRenderer := preload(
 const TowerAscentNodeModalState := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_state.gd"
 )
-const TowerTaijiElderPresentationState := preload(
-	"res://scripts/tower_ascent/tower_taiji_elder_presentation_state.gd"
+const TowerAscentNodeModalLocalization := preload(
+	"res://scripts/tower_ascent/tower_ascent_node_modal_localization.gd"
 )
 const TowerRewardCardSpec := preload(
 	"res://scripts/tower_ascent/tower_reward_card_spec.gd"
@@ -29,10 +32,13 @@ class ProductionRendererProbe:
 	extends RuntimePerkOverlayRenderer
 
 	var remove_reward_draw_route := false
+	var remove_taiji_pointer_draw_route := false
 	var production_draw_calls := 0
 	var production_node_draw_calls := 0
 	var node_draw_receipts: Array[Dictionary] = []
 	var node_visual_states: Array[Dictionary] = []
+	var node_action_ids: Array[String] = []
+	var premium_button_calls: Array[Dictionary] = []
 
 	func draw_tower_reward_pick(
 		canvas: CanvasItem,
@@ -70,8 +76,17 @@ class ProductionRendererProbe:
 	) -> Dictionary:
 		if remove_reward_draw_route:
 			return {}
+		var routed_visual_state := visual_state
+		if (
+			remove_taiji_pointer_draw_route
+			and str(action.get("id", "")) in ["taiji_elder:source", "taiji_elder:target"]
+		):
+			routed_visual_state = visual_state.duplicate(true)
+			routed_visual_state.erase("hover_blend")
+			routed_visual_state.erase("pressed")
 		production_node_draw_calls += 1
-		node_visual_states.append(visual_state.duplicate(true))
+		node_action_ids.append(str(action.get("id", "")))
+		node_visual_states.append(routed_visual_state.duplicate(true))
 		var receipt := super.draw_tower_node_card(
 			canvas,
 			action,
@@ -80,10 +95,46 @@ class ProductionRendererProbe:
 			icon_renderer,
 			paper_variant,
 			active_item_hud_visuals,
-			visual_state
+			routed_visual_state
 		)
 		node_draw_receipts.append(receipt.duplicate(true))
 		return receipt
+
+	func _draw_tower_reward_modal_button(
+		canvas: CanvasItem,
+		rect: Rect2,
+		label: String,
+		enabled: bool,
+		primary: bool,
+		secondary: String = "",
+		hovered: bool = false,
+		pressed: bool = false,
+		reduced_lod: bool = false
+	) -> void:
+		var routed_hovered := hovered
+		var routed_pressed := pressed
+		if remove_taiji_pointer_draw_route:
+			routed_hovered = false
+			routed_pressed = false
+		premium_button_calls.append({
+			"label": label,
+			"enabled": enabled,
+			"primary": primary,
+			"hovered": routed_hovered,
+			"pressed": routed_pressed,
+			"reduced_lod": reduced_lod,
+		})
+		super._draw_tower_reward_modal_button(
+			canvas,
+			rect,
+			label,
+			enabled,
+			primary,
+			secondary,
+			routed_hovered,
+			routed_pressed,
+			reduced_lod
+		)
 
 
 class ProductionNodeModalCanvas:
@@ -97,6 +148,31 @@ class ProductionNodeModalCanvas:
 		if flow_renderer == null or model.is_empty():
 			return
 		flow_renderer.call("_draw_node_modal", self, model, render_context)
+
+
+class ProductionFlowRendererProbe:
+	extends TowerAscentFlowRenderer
+
+	var remove_taiji_label_draw_route := false
+	var taiji_label_draw_receipts: Array[Dictionary] = []
+
+	func _draw_taiji_elder_card_label(
+		canvas: CanvasItem,
+		card_rect_value: Variant,
+		label: String,
+		content_scale: float
+	) -> Dictionary:
+		if remove_taiji_label_draw_route:
+			return {}
+		var receipt := super._draw_taiji_elder_card_label(
+			canvas,
+			card_rect_value,
+			label,
+			content_scale
+		)
+		if not receipt.is_empty():
+			taiji_label_draw_receipts.append(receipt.duplicate(true))
+		return receipt
 
 
 func _init() -> void:
@@ -113,10 +189,14 @@ func _run() -> void:
 	var fixture := UpgradeFixture.new()
 	var built := fixture.build(viewport, Vector2(VIEW_SIZE))
 	_expect(built, "production reward-pick fixture must start")
+	_verify_taiji_card_label_locale_coverage()
 	if built:
 		var renderer := ProductionRendererProbe.new()
 		renderer.remove_reward_draw_route = (
 			OS.get_environment("FEEDBACK14_UPGRADE_CARD_UI_REMOVED_ROUTE") == "1"
+		)
+		renderer.remove_taiji_pointer_draw_route = (
+			OS.get_environment("FEEDBACK15_TAIJI_HOVER_REMOVED_ROUTE") == "1"
 		)
 		fixture.reward_state.set("_card_renderer", renderer)
 		fixture.registry.instances["runtime_perk_overlay_renderer"] = renderer
@@ -132,7 +212,8 @@ func _run() -> void:
 		print(
 			"feedback14_upgrade_card_ui_seal: off=2 on=3 max=1 "
 			+ "transition=current/wreath/upgraded canonical=upgrade/taiji/fallen "
-			+ "static_lod=visible removed_route_red=1"
+			+ "taiji_hover_press=cards/buttons taiji_labels=2x7 taiji_copy=two_dots "
+			+ "static_lod=visible removed_route_red=3"
 		)
 		print("feedback14_upgrade_card_ui_smoke: ok")
 		quit(0)
@@ -456,23 +537,29 @@ func _verify_taiji_and_fallen_monk_card_parity(
 		"Fallen Monk production state must request canonical reward cards"
 	)
 
-	var taiji := TowerTaijiElderPresentationState.new()
-	taiji.configure(
-		true,
-		{"source_card": source_choice, "target_card": target_choice},
-		[],
-		"exchange?",
-		"accepted",
-		"declined",
-		"elder"
-	)
-	taiji.advance_dialogue()
-	var taiji_model := taiji.build_visual_model([
-		{"id": "taiji_elder:accept"},
-		{"id": "taiji_elder:decline"},
-	])
+	var taiji_actions: Array[Dictionary] = [
+		{"id": "taiji_elder:accept", "label": "yes", "enabled": true},
+		{"id": "taiji_elder:decline", "label": "no", "enabled": true},
+	]
+	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
+	var taiji := TowerAscentNodeModalState.new()
+	taiji.open("feedback15-taiji-pointer-parity", "taiji_elder", {}, taiji_actions)
+	taiji.configure_taiji_elder_presentation({
+		"source_card": source_choice,
+		"target_card": target_choice,
+		"dialogue_lines": [],
+		"question": "exchange?",
+	})
+	taiji.advance_taiji_elder_dialogue()
+	var taiji_full_model := taiji.build_view_model()
+	var taiji_model: Dictionary = taiji_full_model.get("taiji_elder_presentation", {})
 	var source_rect: Rect2 = taiji_model.get("source_card_rect", Rect2())
 	var target_rect: Rect2 = taiji_model.get("target_card_rect", Rect2())
+	_expect(
+		str(taiji_model.get("source_card_label", "")) == "나의 무공"
+		and str(taiji_model.get("target_card_label", "")) == "태극노인의 무공",
+		"Taiji production presentation must carry both exact Korean card labels"
+	)
 	_expect(
 		bool(taiji_model.get("canonical_reward_card_spec", false))
 		and source_rect.has_area()
@@ -482,6 +569,11 @@ func _verify_taiji_and_fallen_monk_card_parity(
 		and not source_rect.intersects(target_rect),
 		"Taiji production presentation must expose a matched horizontal canonical-card pair"
 	)
+	_expect(
+		(taiji_model.get("pointer_visuals", {}) as Dictionary).is_empty()
+		and not bool(taiji_model.get("has_pointer_visuals", true)),
+		"idle Taiji state must preserve the no-allocation pointer-visual fast path"
+	)
 
 	var first_rect := monk_rects[0] as Rect2 if monk_rects.size() > 0 else Rect2()
 	monk.set_clock_msec_for_tests(1000)
@@ -489,12 +581,16 @@ func _verify_taiji_and_fallen_monk_card_parity(
 	monk.begin_pointer_press(first_rect.get_center())
 	monk.set_clock_msec_for_tests(1200)
 	monk_model = monk.build_view_model()
-	var flow_renderer := TowerAscentFlowRenderer.new()
+	var flow_renderer := ProductionFlowRendererProbe.new()
+	flow_renderer.remove_taiji_label_draw_route = (
+		OS.get_environment("FEEDBACK15_TAIJI_LABEL_REMOVED_ROUTE") == "1"
+	)
 	var draw_canvas := ProductionNodeModalCanvas.new()
 	draw_canvas.flow_renderer = flow_renderer
 	draw_canvas.render_context = {
 		"card_renderer": renderer,
 		"icon_renderer": null,
+		"node_modal_static_hud_lod": true,
 	}
 	fixture.owner.get_parent().add_child(draw_canvas)
 	var receipt_start := renderer.node_draw_receipts.size()
@@ -523,21 +619,55 @@ func _verify_taiji_and_fallen_monk_card_parity(
 		"Fallen Monk production interaction visuals must carry hover and press into the renderer"
 	)
 
+	taiji.set_clock_msec_for_tests(2000)
+	taiji.update_hover_at_position(source_rect.get_center())
+	taiji.set_clock_msec_for_tests(2120)
+	_expect(
+		taiji.begin_pointer_press(source_rect.get_center()),
+		"Taiji source-card press must be consumed as a visual-only surface"
+	)
+	taiji_full_model = taiji.build_view_model()
 	receipt_start = renderer.node_draw_receipts.size()
-	draw_canvas.model = {
-		"taiji_elder_presentation": taiji_model,
-		"actions": [
-			{"id": "taiji_elder:accept"},
-			{"id": "taiji_elder:decline"},
-		],
-	}
+	var action_id_start := renderer.node_action_ids.size()
+	var button_start := renderer.premium_button_calls.size()
+	var label_receipt_start := flow_renderer.taiji_label_draw_receipts.size()
+	draw_canvas.model = taiji_full_model
 	draw_canvas.queue_redraw()
 	await process_frame
 	await process_frame
 	var taiji_receipts := renderer.node_draw_receipts.slice(receipt_start)
+	var taiji_action_ids := renderer.node_action_ids.slice(action_id_start)
+	var taiji_visuals := renderer.node_visual_states.slice(receipt_start)
+	var label_receipts := flow_renderer.taiji_label_draw_receipts.slice(
+		label_receipt_start
+	)
+	var source_draw_visual := _find_node_visual(
+		taiji_action_ids,
+		taiji_visuals,
+		"taiji_elder:source"
+	)
+	var target_draw_visual := _find_node_visual(
+		taiji_action_ids,
+		taiji_visuals,
+		"taiji_elder:target"
+	)
 	_expect(
 		taiji_receipts.size() == 2,
 		"the production Taiji presentation renderer must route both exchange cards through the reward-card owner"
+	)
+	_expect(
+		label_receipts.size() == 2,
+		"the production Taiji Canvas route must draw exactly two upper card labels"
+	)
+	_verify_taiji_label_receipt(
+		_find_taiji_label_receipt(label_receipts, "나의 무공"),
+		"나의 무공",
+		source_rect
+	)
+	_verify_taiji_label_receipt(
+		_find_taiji_label_receipt(label_receipts, "태극노인의 무공"),
+		"태극노인의 무공",
+		target_rect
 	)
 	var taiji_rects: Array[Rect2] = [source_rect, target_rect]
 	for index in range(taiji_receipts.size()):
@@ -550,7 +680,95 @@ func _verify_taiji_and_fallen_monk_card_parity(
 			),
 			"Taiji production flow must paint canonical reward cards with large medallions"
 		)
+	_expect(
+		float(source_draw_visual.get("hover_blend", 0.0)) >= 0.99
+		and bool(source_draw_visual.get("pressed", false))
+		and float(target_draw_visual.get("other_dim_amount", 0.0)) > 0.0,
+		"Taiji source-card hover and press must reach the canonical reward-card renderer"
+	)
+	_expect(
+		_all_button_calls_reduced(renderer.premium_button_calls.slice(button_start)),
+		"Taiji premium buttons must preserve their complete static-LOD composition"
+	)
+	_expect(
+		taiji.release_pointer_at_position(source_rect.get_center()).is_empty(),
+		"Taiji source-card release must return no action"
+	)
+
+	taiji.set_clock_msec_for_tests(2200)
+	taiji.update_hover_at_position(target_rect.get_center())
+	taiji.set_clock_msec_for_tests(2320)
+	taiji.begin_pointer_press(target_rect.get_center())
+	taiji_full_model = taiji.build_view_model()
+	action_id_start = renderer.node_action_ids.size()
+	receipt_start = renderer.node_visual_states.size()
+	draw_canvas.model = taiji_full_model
+	draw_canvas.queue_redraw()
+	await process_frame
+	await process_frame
+	target_draw_visual = _find_node_visual(
+		renderer.node_action_ids.slice(action_id_start),
+		renderer.node_visual_states.slice(receipt_start),
+		"taiji_elder:target"
+	)
+	_expect(
+		float(target_draw_visual.get("hover_blend", 0.0)) >= 0.99
+		and bool(target_draw_visual.get("pressed", false)),
+		"Taiji target-card hover and press must reach the canonical reward-card renderer"
+	)
+	_expect(
+		taiji.release_pointer_at_position(target_rect.get_center()).is_empty(),
+		"Taiji target-card release must return no action"
+	)
+
+	var decline_rect: Rect2 = taiji_model.get("decline_rect", Rect2())
+	taiji.set_clock_msec_for_tests(2400)
+	taiji.update_hover_at_position(decline_rect.get_center())
+	taiji.set_clock_msec_for_tests(2520)
+	taiji.begin_pointer_press(decline_rect.get_center())
+	button_start = renderer.premium_button_calls.size()
+	draw_canvas.model = taiji.build_view_model()
+	draw_canvas.queue_redraw()
+	await process_frame
+	await process_frame
+	var decline_button_call := _find_premium_button_call(
+		renderer.premium_button_calls.slice(button_start),
+		false
+	)
+	_expect(
+		bool(decline_button_call.get("hovered", false))
+		and bool(decline_button_call.get("pressed", false))
+		and bool(decline_button_call.get("reduced_lod", false)),
+		"Taiji No button must invoke the premium hover/border/press contract under static LOD"
+	)
+	_expect(
+		taiji.release_pointer_at_position(Vector2(10.0, 10.0)).is_empty(),
+		"Taiji No-button release outside its armed rect must return no action"
+	)
+
+	var accept_rect: Rect2 = taiji_model.get("accept_rect", Rect2())
+	taiji.set_clock_msec_for_tests(2600)
+	taiji.update_hover_at_position(accept_rect.get_center())
+	taiji.set_clock_msec_for_tests(2720)
+	taiji.begin_pointer_press(accept_rect.get_center())
+	button_start = renderer.premium_button_calls.size()
+	draw_canvas.model = taiji.build_view_model()
+	draw_canvas.queue_redraw()
+	await process_frame
+	await process_frame
+	var accept_button_call := _find_premium_button_call(
+		renderer.premium_button_calls.slice(button_start),
+		true
+	)
+	_expect(
+		bool(accept_button_call.get("hovered", false))
+		and bool(accept_button_call.get("pressed", false))
+		and bool(accept_button_call.get("reduced_lod", false)),
+		"Taiji Yes button must invoke the premium hover/border/press contract under static LOD"
+	)
+	taiji.cancel_pointer_press()
 	draw_canvas.queue_free()
+	LanguageSettings.set_test_locale_override("")
 	_expect(
 		renderer.production_node_draw_calls >= 4,
 		"removed-route reverse fixture must turn the production Fallen/Taiji card routes RED"
@@ -567,6 +785,121 @@ func _verify_taiji_and_fallen_monk_card_parity(
 		not bool(shop_state.get("canonical_reward_card_spec", false)),
 		"unrelated shop cards must not inherit the Taiji/Fallen reward-card route"
 	)
+
+
+func _verify_taiji_card_label_locale_coverage() -> void:
+	var label_keys: Array[String] = [
+		TowerAscentNodeModalLocalization.KEY_TAIJI_ELDER_SOURCE_CARD_LABEL,
+		TowerAscentNodeModalLocalization.KEY_TAIJI_ELDER_TARGET_CARD_LABEL,
+	]
+	var result_accept_key := (
+		TowerAscentNodeModalLocalization.KEY_TAIJI_ELDER_RESULT_ACCEPT
+	)
+	_expect(
+		LanguageSettings.SUPPORTED_LANGUAGES.size() == 7,
+		"Taiji card-label coverage must follow the canonical seven locales"
+	)
+	for locale in LanguageSettings.SUPPORTED_LANGUAGES:
+		var locale_text: Dictionary = (
+			TowerAscentNodeModalLocalization.TEXT_BY_LOCALE.get(locale, {})
+		)
+		LanguageSettings.set_test_locale_override(locale)
+		for key in label_keys:
+			var direct_text := str(locale_text.get(key, ""))
+			_expect(
+				locale_text.has(key) and not direct_text.is_empty(),
+				"Taiji card label %s must have a direct translation for %s"
+				% [key, locale]
+			)
+			_expect(
+				TowerAscentNodeModalLocalization.text(key) == direct_text,
+				"Taiji card label %s must resolve through the active %s locale"
+				% [key, locale]
+			)
+			_expect(
+				not direct_text.contains(String.chr(0x2014)),
+				"Taiji card label %s must not contain an em dash for %s"
+				% [key, locale]
+			)
+		var result_accept_text := str(locale_text.get(result_accept_key, ""))
+		_expect(
+			locale_text.has(result_accept_key)
+			and TowerAscentNodeModalLocalization.text(result_accept_key)
+			== result_accept_text,
+			"Taiji result acceptance copy must resolve directly for %s" % locale
+		)
+		_expect(
+			result_accept_text.ends_with("..")
+			and not result_accept_text.contains("...")
+			and not result_accept_text.contains(String.chr(0x2026))
+			and not result_accept_text.contains(String.chr(0x2014)),
+			"Taiji result acceptance copy must use two dots and no em dash for %s"
+			% locale
+		)
+	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
+	_expect(
+		TowerAscentNodeModalLocalization.text(label_keys[0]) == "나의 무공"
+		and TowerAscentNodeModalLocalization.text(label_keys[1]) == "태극노인의 무공",
+		"Korean Taiji card labels must preserve the requested literals"
+	)
+	LanguageSettings.set_test_locale_override("")
+
+
+func _find_taiji_label_receipt(receipts: Array, expected_text: String) -> Dictionary:
+	for receipt_value in receipts:
+		if (
+			receipt_value is Dictionary
+			and str((receipt_value as Dictionary).get("text", "")) == expected_text
+		):
+			return (receipt_value as Dictionary).duplicate(true)
+	return {}
+
+
+func _verify_taiji_label_receipt(
+	receipt: Dictionary,
+	expected_text: String,
+	expected_card_rect: Rect2
+) -> void:
+	var label_rect: Rect2 = receipt.get("rect", Rect2())
+	var card_rect: Rect2 = receipt.get("card_rect", Rect2())
+	_expect(
+		str(receipt.get("text", "")) == expected_text
+		and label_rect.has_area()
+		and card_rect.is_equal_approx(expected_card_rect)
+		and is_equal_approx(label_rect.get_center().x, expected_card_rect.get_center().x)
+		and label_rect.end.y <= expected_card_rect.position.y,
+		"Taiji label '%s' must be drawn centered above its actual card rect"
+		% expected_text
+	)
+
+
+func _find_node_visual(action_ids: Array, visuals: Array, action_id: String) -> Dictionary:
+	for index in range(mini(action_ids.size(), visuals.size())):
+		if str(action_ids[index]) == action_id and visuals[index] is Dictionary:
+			return (visuals[index] as Dictionary).duplicate(true)
+	return {}
+
+
+func _find_premium_button_call(calls: Array, primary: bool) -> Dictionary:
+	for call_value: Variant in calls:
+		if call_value is Dictionary and bool((call_value as Dictionary).get(
+			"primary",
+			false
+		)) == primary:
+			return (call_value as Dictionary).duplicate(true)
+	return {}
+
+
+func _all_button_calls_reduced(calls: Array) -> bool:
+	if calls.is_empty():
+		return false
+	for call_value: Variant in calls:
+		if (
+			not (call_value is Dictionary)
+			or not bool((call_value as Dictionary).get("reduced_lod", false))
+		):
+			return false
+	return true
 
 
 func _verify_large_medallions(

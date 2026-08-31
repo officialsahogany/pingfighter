@@ -213,6 +213,7 @@ func _build_fusion_entry(candidate: Dictionary, live_source_options: Dictionary 
 	var source_names: Array = candidate.get("source_names", []) as Array
 	var outcome: String = str(record.get("outcome", "success"))
 	var byproducts: Array = _array_or_empty(record.get("byproducts", []))
+	var byproduct_count := byproducts.size()
 	return {
 		"type": "fusion",
 		"id": str(candidate.get("fusion_id", "")),
@@ -232,7 +233,15 @@ func _build_fusion_entry(candidate: Dictionary, live_source_options: Dictionary 
 		),
 		"byproducts": byproducts.duplicate(true),
 		"byproduct_payloads": _dictionary_or_empty(record.get("byproduct_payloads", {})),
-		"summary": _build_summary(source_names, outcome, byproducts.size()),
+		"result_grade_name": PerkFusionLocalization.result_grade_display_name(
+			outcome,
+			byproduct_count
+		),
+		"result_grade_tooltip": PerkFusionLocalization.result_grade_tooltip(
+			outcome,
+			byproduct_count
+		),
+		"summary": _build_summary(source_names, outcome, byproduct_count),
 		# Preserve the complete normalized record so future display-affecting
 		# fields participate in cache invalidation and before/after diffing.
 		"record_payload": record.duplicate(true),
@@ -268,16 +277,10 @@ func _build_ordinary_entry(
 
 
 func _build_summary(source_names: Array, outcome: String, byproduct_count: int) -> String:
-	var outcome_label: String
-	match outcome:
-		"stable":
-			outcome_label = PerkFusionLocalization.text("label_stable")
-		"side_effect":
-			outcome_label = PerkFusionLocalization.text("label_side")
-		"byproduct":
-			outcome_label = PerkFusionLocalization.text("label_byproduct")
-		_:
-			outcome_label = PerkFusionLocalization.text("label_success")
+	var outcome_label := PerkFusionLocalization.result_grade_display_name(
+		outcome,
+		byproduct_count
+	)
 	var summary := PerkFusionLocalization.format("summary", [str(source_names[0]), str(source_names[1]), outcome_label])
 	if byproduct_count > 0:
 		summary += PerkFusionLocalization.format("summary_byproducts", [byproduct_count])

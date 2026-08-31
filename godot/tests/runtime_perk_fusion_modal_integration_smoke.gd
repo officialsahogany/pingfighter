@@ -5,8 +5,18 @@ const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.g
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkFusionModalLayout := preload("res://scripts/characters/perk_fusion_modal_layout.gd")
 const PerkFusionByproductCatalog := preload("res://scripts/characters/perk_fusion_byproduct_catalog.gd")
+const PerkFusionOutcomeRules := preload("res://scripts/characters/perk_fusion_outcome_rules.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const PerkFusionOverlayRenderer := preload("res://scripts/hud/perk_fusion_overlay_renderer.gd")
 
 var _failures: Array[String] = []
+
+
+class UnlockAllStore:
+	extends RefCounted
+
+	func is_unlocked(_content_type: String, _content_id: String) -> bool:
+		return true
 
 
 class RegistryStub:
@@ -15,6 +25,7 @@ class RegistryStub:
 	var state: Object
 	var catalog: Object
 	var mythic_runtime: Object
+	var unlock_store := UnlockAllStore.new()
 
 
 	func _init(state_value: Object, catalog_value: Object, mythic_value: Object = null) -> void:
@@ -31,6 +42,8 @@ class RegistryStub:
 				return catalog
 			"mythic_item_runtime":
 				return mythic_runtime
+			"tower_ascent_unlock_store":
+				return unlock_store
 		return null
 
 
@@ -155,14 +168,101 @@ class FusionOverlayRendererProbe:
 	func prewarm_assets() -> void:
 		pass
 
-	func draw(_canvas: CanvasItem, snapshot: Dictionary, catalog: Object, view_size: Vector2, _icon_renderer: Object) -> void:
+	func draw(
+		_canvas: CanvasItem,
+		snapshot: Dictionary,
+		catalog: Object,
+		view_size: Vector2,
+		_icon_renderer: Object,
+		_card_renderer: Object = null
+	) -> void:
 		draw_calls += 1
 		last_snapshot = snapshot.duplicate(true)
 		last_catalog = catalog
 		last_view_size = view_size
 
 
+class K6OutcomeHoverRendererProbe:
+	extends PerkFusionOverlayRenderer
+
+	var remove_hover_route := false
+
+	func _draw_outcome_hover_feedback(
+		canvas: CanvasItem,
+		medallion_rect: Rect2,
+		probability_rect: Rect2,
+		display_name: String,
+		tooltip_text: String,
+		accent: Color,
+		lod_contract: Dictionary
+	) -> Dictionary:
+		if remove_hover_route:
+			return {"removed_hover_route": true}
+		return super._draw_outcome_hover_feedback(
+			canvas,
+			medallion_rect,
+			probability_rect,
+			display_name,
+			tooltip_text,
+			accent,
+			lod_contract
+		)
+
+
+class K4PointerRendererProbe:
+	extends PerkFusionOverlayRenderer
+
+	var remove_premium_button_route := false
+
+	func _paint_premium_button(
+		canvas: CanvasItem,
+		rect: Rect2,
+		label: String,
+		enabled: bool,
+		primary: bool,
+		card_renderer: Object,
+		hovered: bool,
+		pressed: bool,
+		reduced_lod: bool
+	) -> bool:
+		if remove_premium_button_route:
+			return false
+		return super._paint_premium_button(
+			canvas,
+			rect,
+			label,
+			enabled,
+			primary,
+			card_renderer,
+			hovered,
+			pressed,
+			reduced_lod
+		)
+
+
+class K6ProductionCanvas:
+	extends Node2D
+
+	var outer_renderer: Object
+	var runtime_state: Object
+	var catalog: Object
+	var view_size := Vector2(760.0, 750.0)
+
+	func _draw() -> void:
+		if outer_renderer == null or runtime_state == null:
+			return
+		outer_renderer.draw(self, runtime_state, catalog, view_size)
+
+
 func _init() -> void:
+	if OS.get_environment("FEEDBACK15_K6_HOVER_ROUTE_ONLY") == "1":
+		await _verify_k6_outcome_hover_production_route()
+		_finish_test_run()
+		return
+	if OS.get_environment("FEEDBACK15_K4_POINTER_ROUTE_ONLY") == "1":
+		await _verify_k4_pointer_production_route()
+		_finish_test_run()
+		return
 	_verify_material_cancel_is_a_noop()
 	_verify_s2_commit_and_s4_next_modal_boundary()
 	_verify_low_count_rare_promotion_commits_through_s2()
@@ -177,6 +277,12 @@ func _init() -> void:
 	_verify_real_input_router_full_modal_roundtrip()
 	_verify_real_router_cancel_paths_and_reset_release()
 	await _verify_real_overlay_draw_routes_fusion_modal()
+	await _verify_k4_pointer_production_route()
+	await _verify_k6_outcome_hover_production_route()
+	_finish_test_run()
+
+
+func _finish_test_run() -> void:
 
 	if _failures.is_empty():
 		print("runtime_perk_fusion_modal_integration_smoke: ok")
@@ -271,12 +377,12 @@ func _verify_modal_preview_matches_commit_catalog_for_non_default_max_levels() -
 	var state := RuntimePerkState.new()
 	var catalog := LimitBreakCatalogStub.new()
 	var registry := RegistryStub.new(state, catalog)
-	state.runtime_skill_levels = {
-		"common_swiftness": 5,
-		"sensor": 5,
-		"test_alloy_core": 3,
-		"test_alloy_lattice": 3,
-	}
+	state.runtime_skill_levels = _maxed_runtime_levels(catalog, [
+		"common_swiftness",
+		"sensor",
+		"test_alloy_core",
+		"test_alloy_lattice",
+	])
 	var grant_record: Dictionary = state.commit_perk_fusion(
 		["common_swiftness", "sensor"],
 		{
@@ -328,12 +434,12 @@ func _verify_commit_authority_and_preview_cache_across_catalog_swaps() -> void:
 	var catalog_a := LimitBreakCatalogStub.new()
 	var registry_a := RegistryStub.new(state, catalog_a)
 	var registry_real := RegistryStub.new(state, RuntimePerkCatalog.new())
-	state.runtime_skill_levels = {
-		"common_swiftness": 5,
-		"sensor": 5,
-		"test_alloy_core": 3,
-		"test_alloy_lattice": 3,
-	}
+	state.runtime_skill_levels = _maxed_runtime_levels(catalog_a, [
+		"common_swiftness",
+		"sensor",
+		"test_alloy_core",
+		"test_alloy_lattice",
+	])
 	var preowned_byproducts: Array = []
 	for byproduct_id: String in PerkFusionByproductCatalog.GENERAL_IDS + PerkFusionByproductCatalog.RARE_IDS:
 		if byproduct_id != "limit_break":
@@ -448,16 +554,19 @@ func _verify_result_box_dowsing_finish_is_transactionally_idempotent() -> void:
 	catalog.mythic_jackpot_offer_chance = 0.0
 	var full_slot_roll := RollProbe.new(0.0)
 	catalog.set_full_chosik_swap_offer_roll_for_tests(Callable(full_slot_roll, "next_roll"))
-	state.runtime_skill_levels = {
-		"item_luck": 5,
-		"common_bulk_up": 5,
-		"dash_lightweight": 5,
-		"dash_module_control": 5,
-		"unlock_magnum_grip": 1,
-		"unlock_plasma": 1,
-		"unlock_recovery_skill": 1,
-		"common_swiftness": 1,
-	}
+	state.runtime_skill_levels = _maxed_runtime_levels(catalog, [
+		"item_luck",
+		"common_bulk_up",
+		"dash_lightweight",
+		"dash_module_control",
+		"unlock_magnum_grip",
+		"unlock_plasma",
+		"unlock_recovery_skill",
+		"item_gauge_mastery",
+	])
+	# Keep one ordinary owned upgrade below max so the production opener has a
+	# base lane before protected/full-slot lanes and fusion injection are added.
+	state.runtime_skill_levels["item_gauge_mastery"] = 1
 	state.pending_skill_choices = 2
 	# 결정적 RNG seam: 실 open 경로가 스스로 융합 카드를 노출해야 한다 —
 	# _try_inject 직접 호출 fallback은 실 배선 미관통을 은닉하므로 금지.
@@ -619,12 +728,12 @@ func _verify_core_stabilizer_preview_matches_committed_result() -> void:
 	var state := RuntimePerkState.new()
 	var catalog := RuntimePerkCatalog.new()
 	var registry := RegistryStub.new(state, catalog)
-	state.runtime_skill_levels = {
-		"item_luck": 5,
-		"common_bulk_up": 5,
-		"sensor": 5,
-		"shrapnel_armor": 5,
-	}
+	state.runtime_skill_levels = _maxed_runtime_levels(catalog, [
+		"item_luck",
+		"common_bulk_up",
+		"sensor",
+		"shrapnel_armor",
+	])
 	var token_record: Dictionary = state.commit_perk_fusion(
 		["item_luck", "common_bulk_up"],
 		{"outcome": "byproduct", "byproducts": ["core_stabilize"]},
@@ -669,10 +778,20 @@ func _verify_real_input_router_full_modal_roundtrip() -> void:
 	var first_layout: Dictionary = layout_helper.build_layout(state.get_perk_fusion_modal_snapshot(), view_size)
 	var first_rects: Array = first_layout.get("candidate_rects", []) as Array
 	_expect(first_rects.size() >= 2, "roundtrip fixture should expose at least two material rects")
-	var consumed: bool = state.handle_input(_mouse_click((first_rects[0] as Rect2).get_center()), null, registry, view_size)
+	var consumed: bool = _click_material_card(
+		state,
+		registry,
+		(first_rects[0] as Rect2).get_center(),
+		view_size
+	)
 	_expect(consumed, "the real input router must consume events while the fusion modal is active")
 	var second_layout: Dictionary = layout_helper.build_layout(state.get_perk_fusion_modal_snapshot(), view_size)
-	state.handle_input(_mouse_click(((second_layout.get("candidate_rects", []) as Array)[1] as Rect2).get_center()), null, registry, view_size)
+	_click_material_card(
+		state,
+		registry,
+		((second_layout.get("candidate_rects", []) as Array)[1] as Rect2).get_center(),
+		view_size
+	)
 	state.handle_input(_key_press(KEY_ENTER), null, registry, view_size)
 	_expect(str(state._perk_fusion_modal_flow.get_phase()) == "confirm", "router mouse picks + Enter should reach the confirm card (both materials selected)")
 	state.handle_input(_rt_axis(0.90), null, registry, view_size)
@@ -705,9 +824,19 @@ func _verify_real_router_cancel_paths_and_reset_release() -> void:
 
 	state.choose_selected(null, registry, view_size)
 	var layout: Dictionary = layout_helper.build_layout(state.get_perk_fusion_modal_snapshot(), view_size)
-	state.handle_input(_mouse_click(((layout.get("candidate_rects", []) as Array)[0] as Rect2).get_center()), null, registry, view_size)
+	_click_material_card(
+		state,
+		registry,
+		((layout.get("candidate_rects", []) as Array)[0] as Rect2).get_center(),
+		view_size
+	)
 	layout = layout_helper.build_layout(state.get_perk_fusion_modal_snapshot(), view_size)
-	state.handle_input(_mouse_click(((layout.get("candidate_rects", []) as Array)[1] as Rect2).get_center()), null, registry, view_size)
+	_click_material_card(
+		state,
+		registry,
+		((layout.get("candidate_rects", []) as Array)[1] as Rect2).get_center(),
+		view_size
+	)
 	state.handle_input(_key_press(KEY_ENTER), null, registry, view_size)
 	_expect(str(state._perk_fusion_modal_flow.get_phase()) == "confirm", "cancel-path fixture should reach the confirm card")
 	state.handle_input(_key_press(KEY_ESCAPE), null, registry, view_size)
@@ -733,7 +862,10 @@ func _verify_real_router_cancel_paths_and_reset_release() -> void:
 	_expect(reset_state.is_perk_fusion_modal_active(), "reset fixture should hold an armed RT latch inside the open modal")
 	reset_state.reset()
 	_expect(not reset_state.is_perk_fusion_modal_active(), "new-run reset() must release the fusion modal flow")
-	reset_state.runtime_skill_levels = {"item_luck": 5, "common_bulk_up": 5}
+	reset_state.runtime_skill_levels = _maxed_runtime_levels(
+		reset_fixture["catalog"],
+		["item_luck", "common_bulk_up"]
+	)
 	reset_state.pending_skill_choices = 1
 	reset_state.choice_active = true
 	reset_state.animation_time = 10.0
@@ -748,6 +880,541 @@ func _verify_real_router_cancel_paths_and_reset_release() -> void:
 			and (reset_state.get_perk_fusion_snapshot().get("records", []) as Array).size() == 1,
 		"reset must clear the RT latch so the next run's first RT press commits"
 	)
+
+
+# Feedback15 K4: pointer and navigation input enter through RuntimePerkState,
+# flow snapshots feed the production overlay, and all four action buttons reuse
+# the premium reward-modal painter. Mouse release must not select a card twice.
+func _verify_k4_pointer_production_route() -> void:
+	var old_max_fps := int(Engine.max_fps)
+	Engine.max_fps = 48
+	var fixture: Dictionary = _build_fixture(1)
+	var state: Object = fixture["state"]
+	var registry: Object = fixture["registry"]
+	var catalog: Object = fixture["catalog"]
+	var view_size := Vector2(760.0, 750.0)
+	var layout_helper := PerkFusionModalLayout.new()
+	state.choose_selected(null, registry, view_size)
+	var layout: Dictionary = layout_helper.build_layout(
+		state.get_perk_fusion_modal_snapshot(),
+		view_size
+	)
+	var candidate_rects: Array = layout.get("candidate_rects", []) as Array
+	_expect(candidate_rects.size() >= 2, "K4 production route requires two material cards")
+	if candidate_rects.size() < 2:
+		Engine.max_fps = old_max_fps
+		return
+
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(760, 750)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(viewport)
+	var fusion_renderer := K4PointerRendererProbe.new()
+	fusion_renderer.remove_premium_button_route = (
+		OS.get_environment("FEEDBACK15_K4_REMOVED_PREMIUM_BUTTON_ROUTE") == "1"
+	)
+	var outer_renderer := RuntimePerkOverlayRenderer.new()
+	outer_renderer.set("_perk_fusion_overlay_renderer", fusion_renderer)
+	var draw_canvas := K6ProductionCanvas.new()
+	draw_canvas.outer_renderer = outer_renderer
+	draw_canvas.runtime_state = state
+	draw_canvas.catalog = catalog
+	draw_canvas.view_size = view_size
+	viewport.add_child(draw_canvas)
+
+	var pointer_position: Vector2 = (candidate_rects[1] as Rect2).get_center()
+	_expect(
+		state.handle_input(_mouse_motion(pointer_position), null, registry, view_size),
+		"K4 material pointer motion must be consumed by RuntimePerkState"
+	)
+	var pointer_snapshot: Dictionary = state.get_perk_fusion_modal_snapshot()
+	var pointer_state: Dictionary = pointer_snapshot.get("pointer_visual_state", {}) as Dictionary
+	_expect(
+		not bool(pointer_snapshot.get("navigation_focus_active", true))
+		and int(pointer_state.get("hover_candidate_index", -1)) == 1,
+		"production mouse motion must publish material hover and suppress navigation focus"
+	)
+	await _redraw_k4_material(draw_canvas, fusion_renderer)
+	var pointer_card := _k4_card_receipt(
+		fusion_renderer.get_last_material_card_draw_receipt(),
+		1
+	)
+	_expect(
+		bool(pointer_card.get("hovered", false))
+		and bool(pointer_card.get("focus_visible", false))
+		and not bool(pointer_card.get("navigation_focused", true)),
+		"production Canvas must paint pointer hover through the canonical card visual state"
+	)
+
+	state.handle_input(_key_press(KEY_RIGHT), null, registry, view_size)
+	var key_snapshot: Dictionary = state.get_perk_fusion_modal_snapshot()
+	var key_pointer: Dictionary = key_snapshot.get("pointer_visual_state", {}) as Dictionary
+	var key_highlight := int(key_snapshot.get("highlight_index", -1))
+	_expect(
+		bool(key_snapshot.get("navigation_focus_active", false))
+		and int(key_pointer.get("hover_candidate_index", 99)) == -1,
+		"keyboard navigation must clear stale pointer hover and restore navigation focus"
+	)
+	await _redraw_k4_material(draw_canvas, fusion_renderer)
+	var key_card := _k4_card_receipt(
+		fusion_renderer.get_last_material_card_draw_receipt(),
+		key_highlight
+	)
+	_expect(
+		bool(key_card.get("navigation_focused", false))
+		and bool(key_card.get("focus_visible", false))
+		and not bool(key_card.get("hovered", true)),
+		"keyboard highlight must remain visibly focused on the production Canvas"
+	)
+
+	state.handle_input(_mouse_motion(pointer_position), null, registry, view_size)
+	state.handle_input(_gamepad_right(), null, registry, view_size)
+	var gamepad_snapshot: Dictionary = state.get_perk_fusion_modal_snapshot()
+	var gamepad_pointer: Dictionary = gamepad_snapshot.get("pointer_visual_state", {}) as Dictionary
+	var gamepad_highlight := int(gamepad_snapshot.get("highlight_index", -1))
+	_expect(
+		bool(gamepad_snapshot.get("navigation_focus_active", false))
+		and int(gamepad_pointer.get("hover_candidate_index", 99)) == -1,
+		"gamepad navigation must clear stale pointer hover and restore navigation focus"
+	)
+	await _redraw_k4_material(draw_canvas, fusion_renderer)
+	_expect(
+		bool(_k4_card_receipt(
+			fusion_renderer.get_last_material_card_draw_receipt(),
+			gamepad_highlight
+		).get("navigation_focused", false)),
+		"gamepad highlight must remain visibly focused on the production Canvas"
+	)
+
+	state.handle_input(_key_press(KEY_SPACE), null, registry, view_size)
+	state.handle_input(_key_press(KEY_RIGHT), null, registry, view_size)
+	state.handle_input(_key_press(KEY_SPACE), null, registry, view_size)
+	_expect(
+		(state.get_perk_fusion_modal_snapshot().get("selected_source_ids", []) as Array).size() == 2,
+		"keyboard Space navigation must select two highlighted materials"
+	)
+	state.handle_input(_key_press(KEY_SPACE), null, registry, view_size)
+	_expect(
+		(state.get_perk_fusion_modal_snapshot().get("selected_source_ids", []) as Array).size() == 1,
+		"keyboard Space must deselect a highlighted card even when two are selected"
+	)
+	state.handle_input(_key_press(KEY_SPACE), null, registry, view_size)
+	state.handle_input(_key_press(KEY_ENTER), null, registry, view_size)
+	_expect(
+		str(state.get_perk_fusion_modal_snapshot().get("phase", "")) == "confirm",
+		"keyboard Enter must enter confirm only after Space restored two selections"
+	)
+	state.handle_input(_key_press(KEY_ESCAPE), null, registry, view_size)
+	state.handle_input(_gamepad_confirm(), null, registry, view_size)
+	_expect(
+		(state.get_perk_fusion_modal_snapshot().get("selected_source_ids", []) as Array).size() == 1,
+		"gamepad face-confirm must deselect a highlighted card at two selections"
+	)
+	state.handle_input(_gamepad_confirm(), null, registry, view_size)
+	state.handle_input(_rt_axis(0.90), null, registry, view_size)
+	_expect(
+		str(state.get_perk_fusion_modal_snapshot().get("phase", "")) == "confirm",
+		"gamepad RT must enter confirm only after face-confirm restored two selections"
+	)
+	state.handle_input(_rt_axis(0.10), null, registry, view_size)
+	state.handle_input(_key_press(KEY_ESCAPE), null, registry, view_size)
+	state.handle_input(_gamepad_confirm(), null, registry, view_size)
+	state.handle_input(_gamepad_right(), null, registry, view_size)
+	state.handle_input(_gamepad_confirm(), null, registry, view_size)
+	_expect(
+		(state.get_perk_fusion_modal_snapshot().get("selected_source_ids", []) as Array).is_empty(),
+		"navigation selection proof must return to an empty material selection for pointer checks"
+	)
+
+	state.handle_input(_mouse_motion(Vector2(-10.0, -10.0)), null, registry, view_size)
+	var hover_out_snapshot: Dictionary = state.get_perk_fusion_modal_snapshot()
+	_expect(
+		not bool(hover_out_snapshot.get("navigation_focus_active", true))
+		and int((hover_out_snapshot.get("pointer_visual_state", {}) as Dictionary).get(
+			"hover_candidate_index",
+			99
+		)) == -1,
+		"production pointer hover-out must clear card hover without reviving navigation focus"
+	)
+	await _redraw_k4_material(draw_canvas, fusion_renderer)
+	var hover_out_cards: Array = fusion_renderer.get_last_material_card_draw_receipt().get(
+		"cards",
+		[]
+	) as Array
+	for card_value: Variant in hover_out_cards:
+		var card: Dictionary = card_value if card_value is Dictionary else {}
+		_expect(
+			not bool(card.get("focus_visible", true)),
+			"hover-out must leave no material card visually focused"
+		)
+
+	var first_center: Vector2 = (candidate_rects[0] as Rect2).get_center()
+	var selected_before := (state.get_perk_fusion_modal_snapshot().get(
+		"selected_source_ids",
+		[]
+	) as Array).size()
+	state.handle_input(_mouse_button(first_center, true), null, registry, view_size)
+	var first_down: Dictionary = state.get_perk_fusion_modal_snapshot()
+	var selected_after_down := (first_down.get("selected_source_ids", []) as Array).size()
+	_expect(
+		selected_after_down == selected_before
+		and int((first_down.get("pointer_visual_state", {}) as Dictionary).get(
+			"pressed_candidate_index",
+			-1
+		)) == 0,
+		"material mouse-down must arm press state without mutating selection"
+	)
+	await _redraw_k4_material(draw_canvas, fusion_renderer)
+	_expect(
+		bool(_k4_card_receipt(
+			fusion_renderer.get_last_material_card_draw_receipt(),
+			0
+		).get("pressed", false)),
+		"production Canvas must paint material mouse-down as pressed"
+	)
+	state.handle_input(_mouse_motion(Vector2(-10.0, -10.0)), null, registry, view_size)
+	state.handle_input(_mouse_button(Vector2(-10.0, -10.0), false), null, registry, view_size)
+	_expect(
+		(state.get_perk_fusion_modal_snapshot().get("selected_source_ids", []) as Array).size()
+			== selected_before,
+		"dragging out of an armed material card must not mutate selection"
+	)
+	state.handle_input(_mouse_button(first_center, true), null, registry, view_size)
+	state.handle_input(_mouse_button(first_center, false), null, registry, view_size)
+	var first_up: Dictionary = state.get_perk_fusion_modal_snapshot()
+	_expect(
+		(first_up.get("selected_source_ids", []) as Array).size() == selected_before + 1
+		and int((first_up.get("pointer_visual_state", {}) as Dictionary).get(
+			"pressed_candidate_index",
+			99
+		)) == -1,
+		"same-card material release must select once and clear press"
+	)
+
+	var second_center: Vector2 = (candidate_rects[1] as Rect2).get_center()
+	state.handle_input(_mouse_button(second_center, true), null, registry, view_size)
+	state.handle_input(_mouse_button(second_center, false), null, registry, view_size)
+	_expect(
+		(state.get_perk_fusion_modal_snapshot().get("selected_source_ids", []) as Array).size() == 2,
+		"two production pointer clicks must select exactly two materials"
+	)
+
+	layout = layout_helper.build_layout(state.get_perk_fusion_modal_snapshot(), view_size)
+	var materials_back: Rect2 = layout.get("back_rect", Rect2()) as Rect2
+	state.handle_input(_mouse_motion(materials_back.get_center()), null, registry, view_size)
+	state.handle_input(_mouse_button(materials_back.get_center(), true), null, registry, view_size)
+	await _redraw_k4_material(draw_canvas, fusion_renderer)
+	_expect(
+		_k4_button_has_state(
+			fusion_renderer.get_last_material_card_draw_receipt(),
+			"back",
+			true,
+			true
+		),
+		"materials Back must paint premium hover and press through the production Canvas"
+	)
+	state.handle_input(_mouse_motion(Vector2(-10.0, -10.0)), null, registry, view_size)
+	state.handle_input(_mouse_button(Vector2(-10.0, -10.0), false), null, registry, view_size)
+	_expect(
+		str(state.get_perk_fusion_modal_snapshot().get("phase", "")) == "materials",
+		"dragging out of materials Back must cancel activation"
+	)
+
+	layout = layout_helper.build_layout(state.get_perk_fusion_modal_snapshot(), view_size)
+	var materials_confirm: Rect2 = layout.get("confirm_rect", Rect2()) as Rect2
+	state.handle_input(_mouse_motion(materials_confirm.get_center()), null, registry, view_size)
+	state.handle_input(_mouse_button(materials_confirm.get_center(), true), null, registry, view_size)
+	await _redraw_k4_material(draw_canvas, fusion_renderer)
+	_expect(
+		str(state.get_perk_fusion_modal_snapshot().get("phase", "")) == "materials"
+		and _k4_button_has_state(
+			fusion_renderer.get_last_material_card_draw_receipt(),
+			"confirm",
+			true,
+			true
+		),
+		"materials Confirm down must paint premium press before activation"
+	)
+	state.handle_input(_mouse_button(materials_confirm.get_center(), false), null, registry, view_size)
+	_expect(
+		str(state.get_perk_fusion_modal_snapshot().get("phase", "")) == "confirm",
+		"materials Confirm must activate exactly once on matching release"
+	)
+
+	layout = layout_helper.build_layout(state.get_perk_fusion_modal_snapshot(), view_size)
+	var reselect_rect: Rect2 = layout.get("back_rect", Rect2()) as Rect2
+	state.handle_input(_mouse_motion(reselect_rect.get_center()), null, registry, view_size)
+	state.handle_input(_mouse_button(reselect_rect.get_center(), true), null, registry, view_size)
+	await _redraw_k4_confirm(draw_canvas, fusion_renderer)
+	_expect(
+		str(state.get_perk_fusion_modal_snapshot().get("phase", "")) == "confirm"
+		and _k4_button_has_state(
+			fusion_renderer.get_last_confirm_draw_receipt(),
+			"back",
+			true,
+			true
+		),
+		"confirm Reselect down must paint premium press before activation"
+	)
+	state.handle_input(_mouse_button(reselect_rect.get_center(), false), null, registry, view_size)
+	_expect(
+		str(state.get_perk_fusion_modal_snapshot().get("phase", "")) == "materials",
+		"confirm Reselect must activate exactly once on matching release"
+	)
+	state.handle_input(_key_press(KEY_ENTER), null, registry, view_size)
+	_expect(
+		str(state.get_perk_fusion_modal_snapshot().get("phase", "")) == "confirm",
+		"selected materials must survive Reselect and re-enter confirm"
+	)
+
+	layout = layout_helper.build_layout(state.get_perk_fusion_modal_snapshot(), view_size)
+	var commit_rect: Rect2 = layout.get("confirm_rect", Rect2()) as Rect2
+	var revision_before := int(state.get_perk_fusion_revision())
+	state.handle_input(_mouse_motion(commit_rect.get_center()), null, registry, view_size)
+	state.handle_input(_mouse_button(commit_rect.get_center(), true), null, registry, view_size)
+	await _redraw_k4_confirm(draw_canvas, fusion_renderer)
+	_expect(
+		str(state.get_perk_fusion_modal_snapshot().get("phase", "")) == "confirm"
+		and int(state.get_perk_fusion_revision()) == revision_before
+		and _k4_button_has_state(
+			fusion_renderer.get_last_confirm_draw_receipt(),
+			"confirm",
+			true,
+			true
+		),
+		"confirm Commit down must paint premium press without committing early"
+	)
+	state.handle_input(_mouse_button(commit_rect.get_center(), false), null, registry, view_size)
+	_expect(
+		str(state.get_perk_fusion_modal_snapshot().get("phase", "")) == "animation"
+		and int(state.get_perk_fusion_revision()) == revision_before + 1
+		and (state.get_perk_fusion_snapshot().get("records", []) as Array).size() == 1,
+		"confirm Commit release must commit exactly once"
+	)
+	print(
+		"perk_fusion_k4_production_pointer_seal: "
+		+ "input=RuntimePerkState.handle_input flow_snapshot=1 "
+		+ "outer_canvas=RuntimePerkOverlayRenderer pointer_hover_out=1 "
+		+ "pointer_press_release=1 keyboard_focus=1 gamepad_focus=1 "
+		+ "premium_buttons=4 static_lod=visible removed_route_red=1"
+	)
+
+	draw_canvas.outer_renderer = null
+	draw_canvas.runtime_state = null
+	draw_canvas.catalog = null
+	draw_canvas.queue_free()
+	viewport.queue_free()
+	outer_renderer.set("_perk_fusion_overlay_renderer", null)
+	outer_renderer = null
+	fusion_renderer = null
+	state = null
+	registry = null
+	catalog = null
+	fixture.clear()
+	Engine.max_fps = old_max_fps
+	await process_frame
+
+
+# Feedback15 K6: actual mouse motion enters through RuntimePerkState.handle_input,
+# while painting enters through RuntimePerkOverlayRenderer.draw on a real
+# CanvasItem. Medallion clicks are informational only and must never emit the
+# one-shot confirm commit.
+func _verify_k6_outcome_hover_production_route() -> void:
+	var old_max_fps := int(Engine.max_fps)
+	Engine.max_fps = 48
+	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
+	var fixture: Dictionary = _build_fixture(1)
+	var state: Object = fixture["state"]
+	var registry: Object = fixture["registry"]
+	var catalog: Object = fixture["catalog"]
+	var view_size := Vector2(760.0, 750.0)
+	var layout_helper := PerkFusionModalLayout.new()
+	state.choose_selected(null, registry, view_size)
+	var layout: Dictionary = layout_helper.build_layout(
+		state.get_perk_fusion_modal_snapshot(),
+		view_size
+	)
+	var candidate_rects: Array = layout.get("candidate_rects", []) as Array
+	_expect(candidate_rects.size() >= 2, "K6 production route requires two material cards")
+	if candidate_rects.size() >= 2:
+		_click_material_card(
+			state,
+			registry,
+			(candidate_rects[0] as Rect2).get_center(),
+			view_size
+		)
+		layout = layout_helper.build_layout(state.get_perk_fusion_modal_snapshot(), view_size)
+		candidate_rects = layout.get("candidate_rects", []) as Array
+		_click_material_card(
+			state,
+			registry,
+			(candidate_rects[1] as Rect2).get_center(),
+			view_size
+		)
+		state.handle_input(_key_press(KEY_ENTER), null, registry, view_size)
+	var confirm_snapshot: Dictionary = state.get_perk_fusion_modal_snapshot()
+	_expect(
+		str(confirm_snapshot.get("phase", "")) == "confirm",
+		"K6 production route fixture must reach the confirm phase"
+	)
+	layout = layout_helper.build_layout(confirm_snapshot, view_size)
+	var medallion_rects: Array = layout.get("outcome_medallion_rects", []) as Array
+	_expect(medallion_rects.size() == 5, "K6 confirm layout must own five outcome medallions")
+	var initial_revision := int(state.get_perk_fusion_revision())
+	var initial_records: Array = (
+		state.get_perk_fusion_snapshot().get("records", []) as Array
+	).duplicate(true)
+	var initial_weights: Dictionary = (
+		confirm_snapshot.get("outcome_preview", {}) as Dictionary
+	).get("weights", {}).duplicate(true)
+	var expected_names: Array[String] = [
+		"주화입마",
+		"평정",
+		"작은 깨달음",
+		"큰 깨달음",
+		"득도",
+	]
+	var expected_tooltips: Array[String] = [
+		"확률은 낮지만 합일 과정에서 흐름이 어긋나 영구적인 손상을 입을 수도 있습니다",
+		"무난히 합일이 이루어졌으나 큰 깨달음이나 진전이 없어 상승무공을 깨우치지 못할수도 있습니다",
+		"운기의 흐름을 깨우쳐 상승무공 1개를 체득합니다",
+		"하늘의 이치를 깨우쳐 상승무공 2개를 체득합니다",
+		"삼라만상의 이치를 깨우쳐 상승무공 3개를 체득합니다",
+	]
+	var expected_keys: Array[String] = [
+		PerkFusionOutcomeRules.OUTCOME_SIDE_EFFECT,
+		PerkFusionOutcomeRules.OUTCOME_SUCCESS,
+		PerkFusionOutcomeRules.OUTCOME_BYPRODUCT_COUNT_1,
+		PerkFusionOutcomeRules.OUTCOME_BYPRODUCT_COUNT_2,
+		PerkFusionOutcomeRules.OUTCOME_BYPRODUCT_COUNT_3,
+	]
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(760, 750)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(viewport)
+	var fusion_renderer := K6OutcomeHoverRendererProbe.new()
+	fusion_renderer.remove_hover_route = (
+		OS.get_environment("FEEDBACK15_K6_REMOVED_OUTCOME_HOVER_ROUTE") == "1"
+	)
+	var outer_renderer := RuntimePerkOverlayRenderer.new()
+	outer_renderer.set("_perk_fusion_overlay_renderer", fusion_renderer)
+	var draw_canvas := K6ProductionCanvas.new()
+	draw_canvas.outer_renderer = outer_renderer
+	draw_canvas.runtime_state = state
+	draw_canvas.catalog = catalog
+	draw_canvas.view_size = view_size
+	viewport.add_child(draw_canvas)
+	for hover_index in range(medallion_rects.size()):
+		var medallion_rect: Rect2 = medallion_rects[hover_index] as Rect2
+		var motion_consumed: bool = state.handle_input(
+			_mouse_motion(medallion_rect.get_center()),
+			null,
+			registry,
+			view_size
+		)
+		var hovered_snapshot: Dictionary = state.get_perk_fusion_modal_snapshot()
+		_expect(
+			motion_consumed
+			and int(hovered_snapshot.get("outcome_hover_index", -1)) == hover_index,
+			"RuntimePerkState.handle_input must publish outcome hover %d" % hover_index
+		)
+		for _redraw_attempt in range(4):
+			draw_canvas.queue_redraw()
+			await process_frame
+			if int(fusion_renderer.get_last_outcome_hover_draw_receipt().get("hover_index", -1)) == hover_index:
+				break
+		var receipt: Dictionary = fusion_renderer.get_last_outcome_hover_draw_receipt()
+		var receipt_names: Array = receipt.get("display_names", []) as Array
+		var receipt_keys: Array = receipt.get("internal_probability_keys", []) as Array
+		_expect(
+			receipt_names == expected_names
+			and receipt_keys == expected_keys,
+			"outer Canvas route must retain five renamed labels and internal keys"
+		)
+		_expect(
+			bool(receipt.get("hover_brightness_visible", false))
+			and bool(receipt.get("hover_border_visible", false))
+			and bool(receipt.get("tooltip_visible", false))
+			and str(receipt.get("tooltip_text", "")) == expected_tooltips[hover_index],
+			"outer Canvas route must paint exact tooltip and hover feedback for outcome %d" % hover_index
+		)
+		_expect(
+			str(receipt.get("lod_mode", "")) == "static_hud_lod"
+			and bool(receipt.get("reduced_lod_visible", false)),
+			"static HUD LOD must keep the K6 hover feedback visible"
+		)
+		var click_consumed: bool = state.handle_input(
+			_mouse_click(medallion_rect.get_center()),
+			null,
+			registry,
+			view_size
+		)
+		var after_click: Dictionary = state.get_perk_fusion_modal_snapshot()
+		_expect(
+			click_consumed
+			and str(after_click.get("phase", "")) == "confirm"
+			and not bool(after_click.get("commit_request_emitted", true))
+			and int(state.get_perk_fusion_revision()) == initial_revision
+			and (state.get_perk_fusion_snapshot().get("records", []) as Array) == initial_records,
+			"outcome medallion click must not commit or mutate result records"
+		)
+		_expect(
+			((after_click.get("outcome_preview", {}) as Dictionary).get("weights", {}) as Dictionary) == initial_weights,
+			"outcome hover and click must not mutate probability weights"
+		)
+	state.handle_input(_mouse_motion(Vector2(-10.0, -10.0)), null, registry, view_size)
+	_expect(
+		int(state.get_perk_fusion_modal_snapshot().get("outcome_hover_index", 99)) == -1,
+		"moving outside the medallions must clear the confirm hover"
+	)
+	draw_canvas.queue_redraw()
+	await process_frame
+	var cleared_receipt: Dictionary = fusion_renderer.get_last_outcome_hover_draw_receipt()
+	_expect(
+		int(cleared_receipt.get("hover_index", 99)) == -1
+		and not bool(cleared_receipt.get("tooltip_visible", true)),
+		"outer Canvas route must remove the tooltip after hover-out"
+	)
+	state.handle_input(_key_press(KEY_ESCAPE), null, registry, view_size)
+	state.handle_input(
+		_mouse_motion((medallion_rects[0] as Rect2).get_center()),
+		null,
+		registry,
+		view_size
+	)
+	var materials_snapshot: Dictionary = state.get_perk_fusion_modal_snapshot()
+	_expect(
+		str(materials_snapshot.get("phase", "")) == "materials"
+		and int(materials_snapshot.get("outcome_hover_index", 99)) == -1,
+		"non-confirm phases must reject stale outcome hit targets"
+	)
+	draw_canvas.queue_redraw()
+	await process_frame
+	_expect(
+		fusion_renderer.get_last_outcome_hover_draw_receipt().is_empty(),
+		"non-confirm outer draws must not retain an outcome tooltip receipt"
+	)
+	print(
+		"perk_fusion_k6_production_hover_seal: input=RuntimePerkState.handle_input "
+		+ "outer_canvas=RuntimePerkOverlayRenderer medallions=5 tooltips=5 "
+		+ "hover_out=1 no_click_commit=1 non_confirm=1 static_lod=visible "
+		+ "removed_hover_red=1"
+	)
+	draw_canvas.outer_renderer = null
+	draw_canvas.runtime_state = null
+	draw_canvas.catalog = null
+	draw_canvas.queue_free()
+	viewport.queue_free()
+	outer_renderer.set("_perk_fusion_overlay_renderer", null)
+	outer_renderer = null
+	fusion_renderer = null
+	state = null
+	registry = null
+	catalog = null
+	fixture.clear()
+	LanguageSettings.set_test_locale_override("")
+	Engine.max_fps = old_max_fps
+	await process_frame
 
 
 # 코덱스 보강 #1(렌더 팬아웃): 실 CanvasItem draw 시그널 안에서 프로덕션
@@ -775,6 +1442,7 @@ func _verify_real_overlay_draw_routes_fusion_modal() -> void:
 		probe.queue_redraw()
 		await process_frame
 	probe.queue_free()
+	await process_frame
 	_expect(_overlay_draw_ran, "the live overlay draw pass should have executed")
 	_expect(fusion_probe.draw_calls >= 1, "the real overlay draw should route the frame into the fusion modal renderer")
 	_expect(str(fusion_probe.last_snapshot.get("phase", "")) == "materials", "the fusion renderer should consume the real modal snapshot")
@@ -786,6 +1454,17 @@ func _verify_real_overlay_draw_routes_fusion_modal() -> void:
 			str(label_value) == "hud.perk_overlay.snapshot" or str(label_value) == "hud.perk_overlay.perk_fusion_modal",
 			"fusion-modal frame must not mid-draw the standard card path (unexpected label: %s)" % str(label_value)
 		)
+	_overlay_renderer.set("_perk_fusion_overlay_renderer", null)
+	_overlay_renderer = null
+	_overlay_state = null
+	_overlay_catalog = null
+	_overlay_perf_probe = null
+	_overlay_draw_ran = false
+	fusion_probe = null
+	state = null
+	registry = null
+	fixture.clear()
+	await process_frame
 
 
 func _on_overlay_probe_draw(probe: Control) -> void:
@@ -805,7 +1484,10 @@ func _build_fixture(pending_count: int, source: String = "battle_starpoint", myt
 	var state := RuntimePerkState.new()
 	var catalog := RuntimePerkCatalog.new()
 	var registry := RegistryStub.new(state, catalog, mythic_runtime)
-	state.runtime_skill_levels = {"item_luck": 5, "common_bulk_up": 5}
+	state.runtime_skill_levels = _maxed_runtime_levels(
+		catalog,
+		["item_luck", "common_bulk_up"]
+	)
 	state.pending_skill_choices = pending_count
 	state.choice_active = true
 	state.animation_time = 10.0
@@ -821,10 +1503,26 @@ func _build_fixture(pending_count: int, source: String = "battle_starpoint", myt
 
 
 func _select_pair_and_enter_confirm(state: Object) -> void:
-	state._perk_fusion_modal_flow.select_source_at(0)
-	state._perk_fusion_modal_flow.select_source_at(1)
-	var action: Dictionary = state._perk_fusion_modal_flow.confirm_current()
+	var flow: Object = state._perk_fusion_modal_flow
+	_expect(flow != null, "fusion fixture must open its modal flow before selecting materials")
+	if flow == null:
+		return
+	flow.select_source_at(0)
+	flow.select_source_at(1)
+	var action: Dictionary = flow.confirm_current()
 	_expect(bool(action.get("entered_confirm", false)), "two materials should enter confirmation without committing")
+
+
+func _maxed_runtime_levels(catalog: Object, perk_ids: Array) -> Dictionary:
+	var result: Dictionary = {}
+	for perk_id_value: Variant in perk_ids:
+		var perk_id := str(perk_id_value)
+		var max_level := 1
+		if catalog != null and catalog.has_method("get_perk_data"):
+			var perk_data: Dictionary = catalog.get_perk_data(perk_id)
+			max_level = maxi(1, int(perk_data.get("max_level", max_level)))
+		result[perk_id] = max_level
+	return result
 
 
 func _success_rolls() -> Dictionary:
@@ -897,6 +1595,53 @@ func _preview_option_count(previews: Array, perk_id: String) -> int:
 	return 0
 
 
+func _redraw_k4_material(draw_canvas: CanvasItem, renderer: Object) -> void:
+	for _attempt in range(4):
+		draw_canvas.queue_redraw()
+		await process_frame
+		if int(renderer.get_last_material_card_draw_receipt().get("card_count", 0)) >= 2:
+			return
+
+
+func _redraw_k4_confirm(draw_canvas: CanvasItem, renderer: Object) -> void:
+	for _attempt in range(4):
+		draw_canvas.queue_redraw()
+		await process_frame
+		if (renderer.get_last_confirm_draw_receipt().get("button_receipts", []) as Array).size() == 2:
+			return
+
+
+func _k4_card_receipt(draw_receipt: Dictionary, candidate_index: int) -> Dictionary:
+	for receipt_value: Variant in draw_receipt.get("cards", []) as Array:
+		if not receipt_value is Dictionary:
+			continue
+		var receipt: Dictionary = receipt_value
+		if int(receipt.get("candidate_index", -1)) == candidate_index:
+			return receipt
+	return {}
+
+
+func _k4_button_has_state(
+	draw_receipt: Dictionary,
+	action: String,
+	hovered: bool,
+	pressed: bool
+) -> bool:
+	for receipt_value: Variant in draw_receipt.get("button_receipts", []) as Array:
+		if not receipt_value is Dictionary:
+			continue
+		var receipt: Dictionary = receipt_value
+		if str(receipt.get("action", "")) != action:
+			continue
+		return (
+			bool(receipt.get("enabled", false))
+			and bool(receipt.get("hovered", false)) == hovered
+			and bool(receipt.get("pressed", false)) == pressed
+			and bool(receipt.get("premium_button_route", false))
+		)
+	return false
+
+
 func _rt_axis(value: float) -> InputEventJoypadMotion:
 	var event := InputEventJoypadMotion.new()
 	event.axis = JOY_AXIS_TRIGGER_RIGHT
@@ -912,10 +1657,59 @@ func _mouse_click(position: Vector2) -> InputEventMouseButton:
 	return event
 
 
+func _click_material_card(
+	state: Object,
+	registry: Object,
+	position: Vector2,
+	view_size: Vector2
+) -> bool:
+	var down_consumed: bool = state.handle_input(
+		_mouse_button(position, true),
+		null,
+		registry,
+		view_size
+	)
+	var up_consumed: bool = state.handle_input(
+		_mouse_button(position, false),
+		null,
+		registry,
+		view_size
+	)
+	return down_consumed and up_consumed
+
+
+func _mouse_button(position: Vector2, pressed: bool) -> InputEventMouseButton:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = pressed
+	event.position = position
+	return event
+
+
+func _mouse_motion(position: Vector2) -> InputEventMouseMotion:
+	var event := InputEventMouseMotion.new()
+	event.position = position
+	return event
+
+
 func _key_press(keycode: Key) -> InputEventKey:
 	var event := InputEventKey.new()
 	event.pressed = true
 	event.keycode = keycode
+	return event
+
+
+func _gamepad_right() -> InputEventJoypadButton:
+	var event := InputEventJoypadButton.new()
+	event.button_index = JOY_BUTTON_DPAD_RIGHT
+	event.pressed = true
+	return event
+
+
+func _gamepad_confirm() -> InputEventJoypadButton:
+	var event := InputEventJoypadButton.new()
+	event.button_index = JOY_BUTTON_A
+	event.pressed = true
 	return event
 
 

@@ -231,20 +231,36 @@ func presentation(flow: Object) -> Dictionary:
 
 
 func send_pointer_pair(bundle: Dictionary, position: Vector2) -> void:
+	send_pointer_press(bundle, position)
+	send_pointer_release(bundle, position)
+
+
+func send_pointer_motion(bundle: Dictionary, position: Vector2) -> void:
+	if OS.get_environment("FEEDBACK15_TAIJI_HOVER_REMOVED_ROUTE") == "1":
+		return
+	var motion := InputEventMouseMotion.new()
+	motion.position = position
+	_route_production_input(bundle, motion)
+
+
+func send_pointer_press(bundle: Dictionary, position: Vector2) -> void:
 	var press := InputEventMouseButton.new()
 	press.button_index = MOUSE_BUTTON_LEFT
 	press.position = position
 	press.pressed = true
 	_route_production_input(bundle, press)
-	send_unarmed_pointer_release(bundle, position)
 
 
-func send_unarmed_pointer_release(bundle: Dictionary, position: Vector2) -> void:
+func send_pointer_release(bundle: Dictionary, position: Vector2) -> void:
 	var release := InputEventMouseButton.new()
 	release.button_index = MOUSE_BUTTON_LEFT
 	release.position = position
 	release.pressed = false
 	_route_production_input(bundle, release)
+
+
+func send_unarmed_pointer_release(bundle: Dictionary, position: Vector2) -> void:
+	send_pointer_release(bundle, position)
 
 
 func send_key_pair(bundle: Dictionary, keycode: Key) -> void:

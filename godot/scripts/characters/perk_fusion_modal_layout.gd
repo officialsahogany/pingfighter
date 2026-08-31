@@ -1,19 +1,28 @@
 extends RefCounted
 
+const TowerRewardCardSpec := preload(
+	"res://scripts/tower_ascent/tower_reward_card_spec.gd"
+)
+
 const PANEL_MAX_SIZE := Vector2(720.0, 690.0)
 const PANEL_MARGIN := 12.0
 const CONTENT_MARGIN := 22.0
 const GRID_GAP := 10.0
 const MIN_CARD_WIDTH := 132.0
-const MAX_COLUMNS := 4
+const MAX_COLUMNS := TowerRewardCardSpec.MAX_GRID_COLUMNS
 const MAX_ROWS := 3
 const BUTTON_GAP := 10.0
 const BUTTON_MAX_WIDTH := 200.0
 const BUTTON_MAX_HEIGHT := 54.0
 const HEADER_MAX_HEIGHT := 150.0
 const FOOTER_MAX_HEIGHT := 140.0
+const DENSE_MATERIAL_PANEL_MAX_HEIGHT := 726.0
+const DENSE_MATERIAL_HEADER_MAX_HEIGHT := 144.0
+const DENSE_MATERIAL_FOOTER_MAX_HEIGHT := 92.0
 const PAIR_MAX_GAP := 140.0
 const PAIR_MAX_HEIGHT := 170.0
+const OUTCOME_MEDALLION_COUNT := 5
+const OUTCOME_MEDALLION_MAX_SPAN := 110.0
 
 # 상승무공 발현(S4) 전용 세로 보상 레이아웃. 외곽 셸은 모든 합일 결과가
 # 공유하되, 세 장의 카드는 패널 폭 64%(760 플레이필드의 약 61%)를 쓰는 한
@@ -34,15 +43,29 @@ const ASCENSION_CONTINUE_BOTTOM_MARGIN := 15.0
 
 func build_layout(snapshot: Dictionary, view_size: Vector2) -> Dictionary:
 	var safe_view := Vector2(maxf(1.0, view_size.x), maxf(1.0, view_size.y))
+	var candidate_ids: Array = _as_array(snapshot.get("candidate_ids", []))
+	var candidate_count: int = candidate_ids.size()
+	var dense_material_grid := (
+		str(snapshot.get("phase", "")) == "materials" and candidate_count > 6
+	)
 	var outer_margin: float = minf(PANEL_MARGIN, maxf(0.0, minf(safe_view.x, safe_view.y) * 0.12))
+	var panel_max_height := (
+		DENSE_MATERIAL_PANEL_MAX_HEIGHT if dense_material_grid else PANEL_MAX_SIZE.y
+	)
 	var panel_size := Vector2(
 		minf(PANEL_MAX_SIZE.x, maxf(1.0, safe_view.x - outer_margin * 2.0)),
-		minf(PANEL_MAX_SIZE.y, maxf(1.0, safe_view.y - outer_margin * 2.0))
+		minf(panel_max_height, maxf(1.0, safe_view.y - outer_margin * 2.0))
 	)
 	var panel_rect := Rect2((safe_view - panel_size) * 0.5, panel_size)
 	var inner_margin: float = minf(CONTENT_MARGIN, panel_size.x * 0.08)
-	var header_height: float = minf(HEADER_MAX_HEIGHT, panel_size.y * 0.24)
-	var footer_height: float = minf(FOOTER_MAX_HEIGHT, panel_size.y * 0.22)
+	var header_height: float = minf(
+		DENSE_MATERIAL_HEADER_MAX_HEIGHT if dense_material_grid else HEADER_MAX_HEIGHT,
+		panel_size.y * 0.24
+	)
+	var footer_height: float = minf(
+		DENSE_MATERIAL_FOOTER_MAX_HEIGHT if dense_material_grid else FOOTER_MAX_HEIGHT,
+		panel_size.y * 0.22
+	)
 	var grid_rect := Rect2(
 		panel_rect.position + Vector2(inner_margin, header_height),
 		Vector2(
@@ -51,8 +74,6 @@ func build_layout(snapshot: Dictionary, view_size: Vector2) -> Dictionary:
 		)
 	)
 
-	var candidate_ids: Array = _as_array(snapshot.get("candidate_ids", []))
-	var candidate_count: int = candidate_ids.size()
 	var column_capacity: int = clampi(
 		int(floor((grid_rect.size.x + GRID_GAP) / (MIN_CARD_WIDTH + GRID_GAP))),
 		1,
@@ -66,23 +87,20 @@ func build_layout(snapshot: Dictionary, view_size: Vector2) -> Dictionary:
 	var page_end: int = mini(candidate_count, page_start + page_size)
 	var visible_count: int = maxi(0, page_end - page_start)
 	var rows: int = maxi(1, ceili(float(maxi(1, visible_count)) / float(columns)))
-	var card_width: float = maxf(1.0, (grid_rect.size.x - GRID_GAP * float(columns - 1)) / float(columns))
-	var card_height: float = maxf(1.0, (grid_rect.size.y - GRID_GAP * float(rows - 1)) / float(rows))
+	var visible_card_rects: Array[Rect2] = TowerRewardCardSpec.build_grid_rects(
+		grid_rect,
+		visible_count,
+		columns,
+		rows,
+		GRID_GAP
+	)
 	var candidate_rects: Array = []
 	for _candidate_index in range(candidate_count):
 		candidate_rects.append(Rect2())
 	var visible_candidate_indices: Array[int] = []
 	for candidate_index in range(page_start, page_end):
 		var local_index: int = candidate_index - page_start
-		var column: int = local_index % columns
-		var row: int = floori(float(local_index) / float(columns))
-		candidate_rects[candidate_index] = Rect2(
-			grid_rect.position + Vector2(
-				float(column) * (card_width + GRID_GAP),
-				float(row) * (card_height + GRID_GAP)
-			),
-			Vector2(card_width, card_height)
-		)
+		candidate_rects[candidate_index] = visible_card_rects[local_index]
 		visible_candidate_indices.append(candidate_index)
 
 	var button_height: float = minf(BUTTON_MAX_HEIGHT, maxf(1.0, footer_height - 8.0))
@@ -115,17 +133,24 @@ func build_layout(snapshot: Dictionary, view_size: Vector2) -> Dictionary:
 		Vector2(grid_rect.position.x, probability_y),
 		Vector2(grid_rect.size.x, maxf(1.0, grid_rect.end.y - probability_y))
 	)
+	var outcome_medallion_rects := build_outcome_medallion_rects(probability_rect)
 
 	var result := {
 		"panel_rect": panel_rect,
 		"grid_rect": grid_rect,
 		"candidate_rects": candidate_rects,
 		"visible_candidate_indices": visible_candidate_indices,
+		"candidate_card_spec": "tower_reward_card_spec",
+		"candidate_card_aspect": TowerRewardCardSpec.CANONICAL_ASPECT,
+		"candidate_columns": columns,
+		"candidate_rows": rows,
+		"dense_material_grid": dense_material_grid,
 		"page_index": page_index,
 		"page_count": maxi(1, ceili(float(maxi(1, candidate_count)) / float(page_size))),
 		"page_size": page_size,
 		"pair_rects": pair_rects,
 		"probability_rect": probability_rect,
+		"outcome_medallion_rects": outcome_medallion_rects,
 		"result_rect": grid_rect,
 		"back_rect": back_rect,
 		"confirm_rect": confirm_rect,
@@ -254,6 +279,44 @@ func get_candidate_index_at(snapshot: Dictionary, position: Vector2, view_size: 
 
 func hit_test_candidate(snapshot: Dictionary, position: Vector2, view_size: Vector2) -> int:
 	return get_candidate_index_at(snapshot, position, view_size)
+
+
+func get_outcome_medallion_index_at(
+	snapshot: Dictionary,
+	position: Vector2,
+	view_size: Vector2
+) -> int:
+	if str(snapshot.get("phase", "")) != "confirm":
+		return -1
+	var layout := build_layout(snapshot, view_size)
+	var medallion_rects: Array = _as_array(layout.get("outcome_medallion_rects", []))
+	for medallion_index in range(medallion_rects.size()):
+		var medallion_rect := _as_rect2(medallion_rects[medallion_index])
+		if medallion_rect.has_area() and medallion_rect.has_point(position):
+			return medallion_index
+	return -1
+
+
+static func build_outcome_medallion_rects(probability_rect: Rect2) -> Array[Rect2]:
+	var result: Array[Rect2] = []
+	if not probability_rect.has_area():
+		return result
+	var column_width := probability_rect.size.x / float(OUTCOME_MEDALLION_COUNT)
+	var medallion_span := minf(
+		OUTCOME_MEDALLION_MAX_SPAN,
+		minf(probability_rect.size.y * 0.58, probability_rect.size.x * 0.15)
+	)
+	var center_y := probability_rect.position.y + probability_rect.size.y * 0.46
+	for medallion_index in range(OUTCOME_MEDALLION_COUNT):
+		var center_x := (
+			probability_rect.position.x
+			+ column_width * (float(medallion_index) + 0.5)
+		)
+		result.append(Rect2(
+			Vector2(center_x, center_y) - Vector2.ONE * medallion_span * 0.5,
+			Vector2.ONE * medallion_span
+		))
+	return result
 
 
 func get_action_at(snapshot: Dictionary, position: Vector2, view_size: Vector2) -> String:
