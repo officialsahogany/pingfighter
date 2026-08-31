@@ -73,6 +73,8 @@ func _init() -> void:
 		"boss_pos": Vector2(350.0, 25.0),
 		"boss_vel": -2.5,
 		"boss_collision_cooldown": 0.8,
+		"lingpet_puppet_grab_active": true,
+		"stage2_molewang_tunnel_scripted_active": true,
 		"battle_textures": {
 			"viper_player_sprite_texture": _make_texture(),
 		},
@@ -115,9 +117,12 @@ func _init() -> void:
 	_expect(context.get("player_paddle_size", Vector2.ZERO) == Vector2(1.0, 66.0), "owner context should clamp player paddle size")
 	_expect(context.get("boss_pos", Vector2.ZERO) == Vector2(350.0, 25.0), "owner context should copy boss position")
 	_expect_close(float(context.get("boss_vel", 0.0)), -2.5, "owner context should copy boss velocity")
+	_expect_close(float(context.get("boss_y", 0.0)), 25.0, "owner context should publish the canonical boss home band")
 	_expect_close(float(context.get("boss_collision_cooldown", 0.0)), 0.8, "owner context should copy boss cooldown")
 	_expect_close(float(context.get("boss_paddle_width", 0.0)), 100.0, "owner context should include boss paddle width")
 	_expect_close(float(context.get("boss_hitbox_height", 0.0)), 40.0, "owner context should include boss hitbox height")
+	_expect(bool(context.get("lingpet_puppet_grab_active", false)), "owner context should copy the competing puppet scripted-paddle flag")
+	_expect(bool(context.get("stage2_molewang_tunnel_scripted_active", false)), "owner context should copy Molewang tunnel scripted-paddle ownership")
 
 	var default_context: Dictionary = builder.build_context(FakeOwner.new({}), FakeRegistry.new(), "smasher", {})
 	_expect(bool(default_context.get("waiting_for_serve", false)), "missing round state should default to waiting for serve")

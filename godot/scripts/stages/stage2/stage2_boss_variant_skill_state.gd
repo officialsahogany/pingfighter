@@ -18,6 +18,8 @@ func reset() -> void:
 
 
 func reset_round() -> void:
+	if active_variant != "molewang" and molewang_state != null and molewang_state.has_scripted_boss_ownership():
+		molewang_state.reset_round()
 	if active_variant == "molewang":
 		molewang_state.reset_round()
 	elif active_variant == "arachne":
@@ -26,8 +28,28 @@ func reset_round() -> void:
 		super.reset_round()
 
 
+func cancel(owner: Object = null) -> Dictionary:
+	if (
+		molewang_state != null
+		and molewang_state.has_method("cancel")
+		and (active_variant == "molewang" or molewang_state.has_scripted_boss_ownership())
+	):
+		return molewang_state.cancel(owner)
+	return {}
+
+
 func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Dictionary:
-	if not _select_explicit_variant(context):
+	var route_selected := _select_explicit_variant(context)
+	# A route change must first release Molewang's displaced live paddle. This
+	# check is ownership-based rather than active_variant-based so a sibling
+	# selection performed by another entry point cannot strand the old owner.
+	if (
+		molewang_state != null
+		and molewang_state.has_scripted_boss_ownership()
+		and (not route_selected or active_variant != "molewang")
+	):
+		return molewang_state.update(0.0, context, deps)
+	if not route_selected:
 		return {}
 	if active_variant == "molewang":
 		return molewang_state.update(delta, context, deps)
@@ -38,6 +60,10 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 
 func register_boss_hit(ball_vel: Vector2, context: Dictionary, deps: Dictionary = {}) -> Dictionary:
 	if not _select_explicit_variant(context):
+		return {}
+	if active_variant != "molewang" and molewang_state != null and molewang_state.has_scripted_boss_ownership():
+		# The effects update owns the context-backed release. Do not let the new
+		# sibling consume this transition-frame boss contact first.
 		return {}
 	if active_variant == "molewang":
 		return molewang_state.register_boss_hit(ball_vel, context, deps)

@@ -69,6 +69,8 @@ const DEFAULT_VALUES: Dictionary = {
 	# scripted by the lingpet skill, so the boss AI must not move it. Ball
 	# collision stays live, and the puppet rope can break when touched.
 	"lingpet_puppet_grab_active": false,
+	# Stage 2 Molewang tunnel raid owns the live boss paddle while scripted.
+	"stage2_molewang_tunnel_scripted_active": false,
 	"lingpet_sand_prison_clamp_active": false,
 	"lingpet_sand_prison_cage_left": 0.0,
 	"lingpet_sand_prison_cage_right": 760.0,

@@ -175,7 +175,7 @@ func cancel(owner: Object = null, _registry: Object = null) -> void:
 
 
 func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = {}) -> bool:
-	if owner == null:
+	if owner == null or _is_external_boss_script_active(owner, launch_context):
 		return false
 	_active_skill_level = _get_active_skill_level(launch_context)
 	_retries_remaining = _get_max_retries_for_level(_active_skill_level)
@@ -276,6 +276,13 @@ func _advance_phase(owner: Object = null, registry: Object = null) -> void:
 				# Snapshot lock-on hit check: did the boss stay within reach of
 				# the point we aimed for at launch?
 				var arrival_center: Vector2 = _get_current_boss_center(owner)
+				# Molewang can claim the live paddle after these strings launch but
+				# before they arrive. Abort before the HIT ownership write so the two
+				# scripted movers can never own the same boss in one frame.
+				if _is_external_boss_script_active(owner):
+					_active = false
+					_clear_visuals()
+					return
 				if arrival_center.distance_to(_predicted_target_center) <= hit_tolerance():
 					# HIT — commit the grab. Re-capture origin to the actual
 					# arrival position so the post-kiss RETURN puts the boss back
@@ -762,6 +769,13 @@ func _get_owner_value(owner: Object, key: String, fallback: Variant) -> Variant:
 	if owner != null and owner.get(key) != null:
 		return owner.get(key)
 	return fallback
+
+
+func _is_external_boss_script_active(owner: Object, launch_context: Dictionary = {}) -> bool:
+	return (
+		bool(launch_context.get("stage2_molewang_tunnel_scripted_active", false))
+		or bool(_get_owner_value(owner, "stage2_molewang_tunnel_scripted_active", false))
+	)
 
 
 func _get_owner_vector2(owner: Object, key: String, fallback: Vector2) -> Vector2:

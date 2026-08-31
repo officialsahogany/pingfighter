@@ -25,6 +25,22 @@ concrete owner를 위임하는 router이므로 중복 보스로 세지 않는다
 `activation_gauge_*`도 별도 진단 필드로 유지한다. 따라서 쿨다운이 끝났지만 게이지가
 모자란 카드는 `progress=1`, `ready=false`일 수 있다.
 
+### 피드백16 지굴왕 땅굴파기 readiness
+
+지굴왕 `tunnel_raid` 카드의 `ready`는 런타임 발동 owner인
+`stage2_molewang_boss_state.gd`의 `can_activate_tunnel(context)` 결과를 그대로
+게시한다. 즉 쿨다운이 0 이하이고, 보스 게이지가 500 이상이며, 할퀴기 시전이
+비활성이고, 공이 활성 상태이고, serve 대기 중이 아니며, 링펫 꼭두각시 같은 다른
+scripted boss owner가 없어야 한다. HUD만 이 gate 일부를 생략해 ready를 먼저
+표시하거나 production update만 별도 조건을 더하는 이중 predicate는 금지한다.
+
+`tunnel_raid.progress`는 계속 8초 cooldown 레일만 나타낸다. 보스 게이지는
+`activation_gauge_current`, `activation_gauge_cost`,
+`activation_gauge_progress`로 따로 게시한다. 따라서 8초가 모두 흘렀어도 게이지가
+499이거나, serve 대기/공 비활성/할퀴기 시전/경쟁 owner 상태이면
+`progress=1`, `ready=false`가 정상이다. 이 분리는 발동이 드문 자원 스킬의 쿨다운
+진행을 숨기지 않으면서 카드가 실제 발동 가능성을 과장하지 않게 한다.
+
 아래 표는 공 접촉·득점 사건 없이 실제 `BattleEffectsUpdateController.update()`를
 6프레임 호출한 감사 결과다. 시간 레일은 33개 전부 감소/증가했고, 비시간 계약 6개는
 종류를 명시한 채 숫자 감소 판정에서 제외했다.
@@ -35,7 +51,7 @@ concrete owner를 위임하는 router이므로 중복 보스로 세지 않는다
 | 1 각시탈 | controller → 각시탈 cooldown state | fan_throw, fan_wind | 없음 | 기존 GREEN |
 | 1 포도대장 | controller → 포도대장 cooldown state | arrest_rope, patrol_guards | 없음 | 기존 GREEN |
 | 2 청린귀 | controller → Stage 2 variant router → 청린귀 state | jungle_quake, speed_defense, water_cannon | 없음 | water_cannon 점수-lock의 progress 덮어쓰기 제거 |
-| 2 지굴왕 | controller → Stage 2 variant router → 지굴왕 state | spinning_claw, tunnel_raid | friend_moles(event_cycle) | spinning_claw 게이지 합성 제거 |
+| 2 지굴왕 | controller → Stage 2 variant router → 지굴왕 state | spinning_claw, tunnel_raid | friend_moles(event_cycle) | 게이지 합성 제거, tunnel_raid shared predicate 봉인 |
 | 2 거미각시 | controller → Stage 2 variant router → 거미각시 state | web_rescue, web_trap | spider_rage(score_latched) | web_trap 게이지 합성 제거 |
 | 3 연묘 | controller → Stage 3 variant router → 연묘 state | curse_chest, psycho_ball, tear_shower | 없음 | 기존 GREEN |
 | 3 포웅귀 | controller → Stage 3 variant router → 포웅귀 state | cotton_bomb, cotton_throw, deadly_hug, heart_beam | 없음 | 4카드 게이지 합성 제거 |

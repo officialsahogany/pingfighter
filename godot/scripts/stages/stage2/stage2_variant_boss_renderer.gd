@@ -28,11 +28,11 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2 = Vecto
 	var variant := str(context.get("stage_boss_variant", ""))
 	match variant:
 		"molewang":
-			_draw_tunnel_warning(canvas, context, shake_offset)
-			_draw_tunnel_spikes(canvas, context, shake_offset)
+			_draw_tunnel_mounds(canvas, context, shake_offset)
 			_draw_friend_mole_particles(canvas, context, shake_offset)
 			_draw_friend_moles(canvas, context, shake_offset)
 			_draw_molewang(canvas, context, shake_offset)
+			_draw_tunnel_particles(canvas, context, shake_offset)
 		"arachne":
 			_draw_arachne_webs(canvas, context, shake_offset)
 			_draw_arachne(canvas, context, shake_offset)
@@ -51,6 +51,8 @@ func draw_status_overlays(
 	var default_pos := Vector2(315.0, 25.0) if variant == "arachne" else Vector2(330.0, 25.0)
 	var default_size := Vector2(130.0, 52.0) if variant == "arachne" else Vector2(100.0, 40.0)
 	var boss_pos := _as_vector2(context.get("boss_draw_pos", context.get("boss_pos", default_pos)), default_pos)
+	if variant == "molewang" and bool(context.get("molewang_tunnel_active", false)):
+		boss_pos = _as_vector2(context.get("molewang_tunnel_scripted_boss_pos", boss_pos), boss_pos)
 	var boss_size := _as_vector2(context.get("boss_paddle_size", default_size), default_size)
 	var hitbox_height := float(context.get("boss_hitbox_height", boss_size.y))
 	status_overlay_renderer.draw_boss_status_overlays(
@@ -65,16 +67,20 @@ func draw_status_overlays(
 
 
 func _draw_molewang(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
-	var boss_pos := _as_vector2(context.get("boss_draw_pos", context.get("boss_pos", Vector2(330.0, 25.0))), Vector2(330.0, 25.0)) + shake_offset
+	var boss_pos := _as_vector2(context.get("boss_draw_pos", context.get("boss_pos", Vector2(330.0, 25.0))), Vector2(330.0, 25.0))
 	var boss_size := _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))
+	var tunnel_active := bool(context.get("molewang_tunnel_active", false))
+	if tunnel_active:
+		boss_pos = _as_vector2(context.get("molewang_tunnel_scripted_boss_pos", boss_pos), boss_pos)
+	boss_pos += shake_offset
 	# GRT-052: the Python procedural frame placed its ground line 18 px below
 	# the live paddle bottom. Anchor that absolute bottom-line gap to Godot's
 	# current hitbox instead of copying the old sprite-center offset.
 	var center := boss_pos + Vector2(boss_size.x * 0.5, boss_size.y + 18.0)
 	var hit_progress := clampf(float(context.get("molewang_hit_emerge_progress", 0.0)), 0.0, 1.0)
 	var claw_active := bool(context.get("molewang_spinning_claw_active", false))
-	var tunnel_active := bool(context.get("molewang_tunnel_active", false))
 	var tunnel_phase := str(context.get("molewang_tunnel_phase", "idle"))
+	var tunnel_progress := clampf(float(context.get("molewang_tunnel_progress", 0.0)), 0.0, 1.0)
 	var emerge := 0.0
 	if hit_progress > 0.0:
 		var elapsed := 1.0 - hit_progress
@@ -82,12 +88,26 @@ func _draw_molewang(canvas: CanvasItem, context: Dictionary, shake_offset: Vecto
 	if claw_active:
 		emerge = 1.0
 	if tunnel_active:
-		emerge = 1.0
-		if tunnel_phase == "warn":
-			emerge = 1.0 - clampf(float(context.get("molewang_tunnel_progress", 0.0)), 0.0, 1.0)
-		elif tunnel_phase == "return":
-			emerge = 1.0 - clampf(float(context.get("molewang_tunnel_progress", 0.0)), 0.0, 1.0)
-	_draw_ground_mound(canvas, center)
+		match tunnel_phase:
+			"dig":
+				emerge = 1.0 - _ease_out_cubic(tunnel_progress)
+			"travel":
+				emerge = 0.0
+			"emerge":
+				emerge = _ease_out_cubic(tunnel_progress)
+			"return":
+				if tunnel_progress < 0.24:
+					emerge = 1.0 - _ease_out_cubic(tunnel_progress / 0.24)
+				elif tunnel_progress > 0.72:
+					emerge = _ease_out_cubic((tunnel_progress - 0.72) / 0.28)
+				else:
+					emerge = 0.0
+			_:
+				emerge = 0.0
+	var mound_intensity := 1.0
+	if tunnel_active:
+		mound_intensity = 1.35 if tunnel_phase in ["dig", "emerge"] else 0.88
+	_draw_ground_mound(canvas, center, 1.0 + mound_intensity * 0.08, mound_intensity)
 	if emerge <= 0.04:
 		return
 	var body_height := 62.0 * emerge
@@ -102,16 +122,162 @@ func _draw_molewang(canvas: CanvasItem, context: Dictionary, shake_offset: Vecto
 		canvas.draw_circle(eye, 2.2, Color("16100b"))
 	_draw_nose(canvas, Vector2(center.x, face_y + 11.0))
 	_draw_crown(canvas, Vector2(center.x, center.y - body_height - 18.0))
+	if tunnel_active and tunnel_phase == "emerge":
+		var impact_alpha := clampf((1.0 - tunnel_progress) * 1.8, 0.0, 1.0)
+		_draw_ground_arc(canvas, center + Vector2(0.0, 3.0), 30.0 + tunnel_progress * 50.0, 6.0 + tunnel_progress * 7.0, Color(0.95, 0.70, 0.32, impact_alpha), 3.0)
 	if claw_active:
 		_draw_claw(canvas, center, int(context.get("molewang_spinning_claw_direction", 1)), float(context.get("molewang_spinning_claw_progress", 0.0)))
 
 
-func _draw_ground_mound(canvas: CanvasItem, center: Vector2) -> void:
+func _draw_ground_mound(canvas: CanvasItem, center: Vector2, scale: float = 1.0, intensity: float = 1.0) -> void:
+	var safe_scale := maxf(0.1, scale)
+	var fill_color := Color("6f5030")
+	fill_color.a = clampf(0.52 + intensity * 0.30, 0.0, 1.0)
 	canvas.draw_colored_polygon(PackedVector2Array([
-		center + Vector2(-34.0, 6.0), center + Vector2(-24.0, -2.0), center + Vector2(0.0, -8.0),
-		center + Vector2(25.0, -2.0), center + Vector2(35.0, 6.0), center + Vector2(0.0, 11.0),
-	]), Color("6f5030"))
-	canvas.draw_arc(center + Vector2(0.0, 2.0), 26.0, PI, TAU, 20, Color("ba8751"), 3.0)
+		center + Vector2(-34.0, 6.0) * safe_scale, center + Vector2(-24.0, -2.0) * safe_scale, center + Vector2(0.0, -8.0) * safe_scale,
+		center + Vector2(25.0, -2.0) * safe_scale, center + Vector2(35.0, 6.0) * safe_scale, center + Vector2(0.0, 11.0) * safe_scale,
+	]), fill_color)
+	var rim_color := Color("ba8751")
+	rim_color.a = clampf(0.40 + intensity * 0.38, 0.0, 1.0)
+	_draw_ground_arc(canvas, center + Vector2(0.0, 2.0), 26.0 * safe_scale, 8.0 * safe_scale, rim_color, 2.0 + intensity)
+
+
+func _draw_tunnel_mounds(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
+	if not bool(context.get("molewang_tunnel_active", false)):
+		return
+	var phase := str(context.get("molewang_tunnel_phase", "idle"))
+	var progress := clampf(float(context.get("molewang_tunnel_progress", 0.0)), 0.0, 1.0)
+	var mound_count := 0
+	var mound_values: Variant = context.get("molewang_tunnel_mounds", null)
+	if mound_values is Array:
+		for value in mound_values:
+			if not (value is Dictionary):
+				continue
+			var mound: Dictionary = value
+			var age := maxf(0.0, float(mound.get("age", 0.0)))
+			var life := maxf(0.001, float(mound.get("life", 0.45)))
+			var life_ratio := clampf(age / life, 0.0, 1.0)
+			var envelope := clampf(life_ratio * 7.0, 0.0, 1.0) * clampf((1.0 - life_ratio) * 2.8, 0.0, 1.0)
+			var intensity := clampf(float(mound.get("intensity", 1.0)), 0.1, 2.0) * envelope
+			if intensity <= 0.01:
+				continue
+			var pos := _as_vector2(mound.get("pos", Vector2.ZERO), Vector2.ZERO) + shake_offset
+			_draw_travel_mound(canvas, pos, intensity, life_ratio, mound_count)
+			mound_count += 1
+	var boss_pos := _as_vector2(
+		context.get("molewang_tunnel_scripted_boss_pos", context.get("boss_pos", Vector2(330.0, 25.0))),
+		Vector2(330.0, 25.0)
+	)
+	var boss_size := _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)), Vector2(100.0, 40.0))
+	var ground_center := boss_pos + Vector2(boss_size.x * 0.5, boss_size.y + 18.0) + shake_offset
+	if phase == "travel" and mound_count == 0:
+		var vibration := 0.70 + sin(progress * TAU * 9.0) * 0.10
+		_draw_travel_mound(canvas, ground_center, vibration, progress, 0)
+	if phase == "emerge":
+		_draw_tunnel_impact(canvas, ground_center, progress)
+
+
+func _draw_travel_mound(canvas: CanvasItem, center: Vector2, intensity: float, age_ratio: float, index: int) -> void:
+	var pulse := 1.0 + sin(age_ratio * TAU * 4.0 + float(index) * 1.71) * 0.08
+	var width := (23.0 + intensity * 15.0) * pulse
+	var height := 4.0 + intensity * 6.0
+	var shadow := Color(0.14, 0.08, 0.035, clampf(intensity * 0.34, 0.0, 0.55))
+	canvas.draw_colored_polygon(PackedVector2Array([
+		center + Vector2(-width, 5.0),
+		center + Vector2(-width * 0.55, -height * 0.30),
+		center + Vector2(0.0, -height),
+		center + Vector2(width * 0.58, -height * 0.26),
+		center + Vector2(width, 5.0),
+		center + Vector2(0.0, 10.0),
+	]), shadow)
+	var dirt := Color(0.43, 0.26, 0.11, clampf(intensity * 0.58, 0.0, 0.88))
+	_draw_ground_arc(canvas, center + Vector2(0.0, 2.0), width * 0.72, height * 0.72, dirt, 2.0 + intensity * 1.3)
+	var tremor := 5.0 + intensity * 7.0
+	var tremor_color := Color(0.86, 0.61, 0.27, clampf(intensity * 0.42, 0.0, 0.68))
+	canvas.draw_line(center + Vector2(-width - tremor, 2.0), center + Vector2(-width - 3.0, 0.0), tremor_color, 1.6)
+	canvas.draw_line(center + Vector2(width + 3.0, 0.0), center + Vector2(width + tremor, 2.0), tremor_color, 1.6)
+
+
+func _draw_tunnel_impact(canvas: CanvasItem, center: Vector2, progress: float) -> void:
+	var impact := clampf(1.0 - progress, 0.0, 1.0)
+	var ring_radius := lerpf(24.0, 92.0, _ease_out_cubic(progress))
+	_draw_ground_arc(canvas, center + Vector2(0.0, 4.0), ring_radius, ring_radius * 0.18, Color(0.96, 0.72, 0.34, impact * 0.78), 4.0 - progress * 2.0)
+	_draw_ground_arc(canvas, center + Vector2(0.0, 6.0), ring_radius * 0.72, ring_radius * 0.12, Color(0.48, 0.25, 0.08, impact * 0.70), 3.0)
+	var crack_length := 20.0 + progress * 42.0
+	var crack_color := Color(0.19, 0.10, 0.04, impact * 0.82)
+	canvas.draw_polyline(PackedVector2Array([
+		center + Vector2(-8.0, 5.0), center + Vector2(-crack_length * 0.42, 10.0), center + Vector2(-crack_length, 7.0),
+	]), crack_color, 2.2)
+	canvas.draw_polyline(PackedVector2Array([
+		center + Vector2(8.0, 5.0), center + Vector2(crack_length * 0.48, 9.0), center + Vector2(crack_length, 5.0),
+	]), crack_color, 2.2)
+
+
+func _draw_tunnel_particles(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
+	var particle_values: Variant = context.get("molewang_tunnel_particles", null)
+	if not (particle_values is Array):
+		return
+	for value in particle_values:
+		if not (value is Dictionary):
+			continue
+		var particle: Dictionary = value
+		var age := maxf(0.0, float(particle.get("age", 0.0)))
+		var life := maxf(0.001, float(particle.get("life", 0.45)))
+		var ratio := clampf(age / life, 0.0, 1.0)
+		var alpha := clampf((1.0 - ratio) * 1.4, 0.0, 1.0)
+		if alpha <= 0.01:
+			continue
+		var pos := _as_vector2(particle.get("pos", Vector2.ZERO), Vector2.ZERO) + shake_offset
+		var velocity := _as_vector2(particle.get("vel", Vector2.ZERO), Vector2.ZERO)
+		var size := maxf(0.8, float(particle.get("size", 3.0)))
+		var color_value: Variant = particle.get("color", Color("9b632e"))
+		var color: Color = color_value if color_value is Color else Color("9b632e")
+		color.a *= alpha
+		match str(particle.get("kind", "dirt")):
+			"dust":
+				var cloud_size := size * (1.25 + ratio)
+				canvas.draw_circle(pos, cloud_size, Color(color, color.a * 0.20))
+				canvas.draw_circle(pos + Vector2(-cloud_size * 0.55, cloud_size * 0.12), cloud_size * 0.68, Color(color, color.a * 0.32))
+				canvas.draw_circle(pos + Vector2(cloud_size * 0.48, cloud_size * 0.18), cloud_size * 0.58, Color(color, color.a * 0.28))
+				canvas.draw_circle(pos + Vector2(0.0, -cloud_size * 0.25), cloud_size * 0.48, color)
+			"debris":
+				var direction := velocity.normalized() if velocity.length_squared() > 0.001 else Vector2.UP
+				var side := direction.orthogonal()
+				canvas.draw_circle(pos + Vector2(1.5, 2.0), size * 0.90, Color(0.08, 0.04, 0.02, color.a * 0.35))
+				canvas.draw_colored_polygon(PackedVector2Array([
+					pos + direction * size,
+					pos + side * size * 0.65,
+					pos - direction * size * 0.75,
+					pos - side * size * 0.65,
+				]), color)
+			"spark":
+				var trail_direction := velocity.normalized() if velocity.length_squared() > 0.001 else Vector2.UP
+				canvas.draw_line(pos, pos - trail_direction * size * 3.0, color, maxf(1.0, size * 0.45))
+			_:
+				canvas.draw_circle(pos, size, color)
+				canvas.draw_circle(pos + Vector2(-size * 0.22, -size * 0.25), size * 0.28, Color(1.0, 0.80, 0.45, color.a * 0.72))
+
+
+func _ease_out_cubic(value: float) -> float:
+	var remaining := 1.0 - clampf(value, 0.0, 1.0)
+	return 1.0 - remaining * remaining * remaining
+
+
+func _draw_ground_arc(
+	canvas: CanvasItem,
+	center: Vector2,
+	half_width: float,
+	height: float,
+	color: Color,
+	line_width: float
+) -> void:
+	var points := PackedVector2Array()
+	points.resize(17)
+	for point_index in range(points.size()):
+		var ratio := float(point_index) / float(points.size() - 1)
+		var angle := PI + ratio * PI
+		points[point_index] = center + Vector2(cos(angle) * half_width, sin(angle) * height)
+	canvas.draw_polyline(points, color, line_width)
 
 
 func _draw_nose(canvas: CanvasItem, center: Vector2) -> void:

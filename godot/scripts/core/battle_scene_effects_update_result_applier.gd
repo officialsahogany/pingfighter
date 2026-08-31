@@ -29,6 +29,11 @@ func apply_effects_result(owner: Object, result: Dictionary) -> void:
 			"boss_vel",
 			_get_owner_value(owner, "boss_vel", 0.0)
 		)))
+	if result.has("stage2_molewang_tunnel_scripted_active"):
+		owner.set("stage2_molewang_tunnel_scripted_active", bool(result.get(
+			"stage2_molewang_tunnel_scripted_active",
+			false
+		)))
 	if result.has("boss_paddle_width"):
 		owner.set("boss_paddle_width", maxf(1.0, float(result.get("boss_paddle_width", 100.0))))
 	if result.has("boss_hitbox_height"):

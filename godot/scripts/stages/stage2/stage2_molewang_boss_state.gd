@@ -2,6 +2,8 @@ extends RefCounted
 
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
 const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
+const PlayerKnockbackImmunity := preload("res://scripts/stages/common/player_knockback_immunity.gd")
+const Stage2CollisionGeometry := preload("res://scripts/stages/stage2/stage2_collision_geometry.gd")
 
 const STAGE_ID := 2
 const VARIANT_ID := "molewang"
@@ -10,11 +12,16 @@ const GAUGE_GAIN_ON_HIT := 60.0
 const TUNNEL_COST := 500.0
 const TUNNEL_COOLDOWN_SEC := 8.0
 const TUNNEL_INITIAL_COOLDOWN_SEC := TUNNEL_COOLDOWN_SEC
-const TUNNEL_WARN_SEC := 30.0 / 60.0
-const TUNNEL_STRIKE_SEC := 40.0 / 60.0
+const TUNNEL_DIG_SEC := 30.0 / 60.0
+const TUNNEL_TRAVEL_SEC := 40.0 / 60.0
+const TUNNEL_EMERGE_SEC := 40.0 / 60.0
 const TUNNEL_RETURN_SEC := 60.0 / 60.0
-const TUNNEL_SPIKE_INTERVAL_SEC := 4.0 / 60.0
-const TUNNEL_MAX_SPIKES := 10
+const TUNNEL_MOUND_INTERVAL_SEC := 4.0 / 60.0
+const TUNNEL_MAX_MOUNDS := 10
+const TUNNEL_PLAYER_HIT_IFRAMES := 36.0
+const TUNNEL_PLAYER_STUN_FRAMES := 60.0
+const TUNNEL_PLAYER_KNOCKBACK_SPEED := 14.0
+const BOSS_HOME_Y := 25.0
 const SPINNING_CLAW_COST := 60.0
 const SPINNING_CLAW_COOLDOWN_SEC := 20.0
 const SPINNING_CLAW_INITIAL_COOLDOWN_SEC := SPINNING_CLAW_COOLDOWN_SEC
@@ -38,9 +45,23 @@ var tunnel_active := false
 var tunnel_phase := "idle"
 var tunnel_timer := 0.0
 var tunnel_target_x := 380.0
-var tunnel_spike_accumulator := 0.0
-var tunnel_spikes: Array = []
+var tunnel_mound_accumulator := 0.0
+var tunnel_mounds: Array = []
+var tunnel_particles: Array = []
+var tunnel_travel_pulse_count := 0
 var tunnel_strike_applied := false
+var tunnel_player_hit_consumed := false
+var tunnel_home_pos := Vector2(330.0, BOSS_HOME_Y)
+var tunnel_scripted_pos := Vector2(330.0, BOSS_HOME_Y)
+var tunnel_travel_start_pos := Vector2(330.0, BOSS_HOME_Y)
+var tunnel_emerge_pos := Vector2(330.0, 660.0)
+var tunnel_player_hit_iframes_remaining := 0.0
+var _owns_boss := false
+var _release_pending := false
+var _release_adopts_context_position := false
+var _last_tunnel_ball_active := false
+var _last_tunnel_waiting_for_serve := true
+var _last_competing_boss_script_active := false
 var spinning_claw_timer := 0.0
 var spinning_claw_cooldown := 0.0
 var spinning_claw_direction := 1
@@ -54,21 +75,35 @@ var friend_moles_spawn_timer := 0.0
 var friend_moles: Array = []
 var friend_mole_particles: Array = []
 var status := "charging"
+var tunnel_fx_rng := RandomNumberGenerator.new()
+var collision_geometry := Stage2CollisionGeometry.new()
 
 
 func _init() -> void:
 	rng.seed = 22041
+	tunnel_fx_rng.seed = 22042
 
 
 func reset() -> void:
+	if _owns_boss:
+		cancel(null)
+	if _release_pending:
+		_release_adopts_context_position = true
 	boss_special_gauge = 0.0
 	tunnel_cooldown = TUNNEL_INITIAL_COOLDOWN_SEC
 	tunnel_active = false
 	tunnel_phase = "idle"
 	tunnel_timer = 0.0
-	tunnel_spike_accumulator = 0.0
-	tunnel_spikes.clear()
+	tunnel_mound_accumulator = 0.0
+	tunnel_mounds.clear()
+	tunnel_particles.clear()
+	tunnel_travel_pulse_count = 0
 	tunnel_strike_applied = false
+	tunnel_player_hit_consumed = false
+	tunnel_player_hit_iframes_remaining = 0.0
+	_last_tunnel_ball_active = false
+	_last_tunnel_waiting_for_serve = true
+	_last_competing_boss_script_active = false
 	spinning_claw_timer = 0.0
 	spinning_claw_cooldown = SPINNING_CLAW_INITIAL_COOLDOWN_SEC
 	hit_emerge_timer = 0.0
@@ -84,12 +119,24 @@ func reset() -> void:
 
 
 func reset_round() -> void:
+	if _owns_boss:
+		cancel(null)
+	if _release_pending:
+		_release_adopts_context_position = true
 	boss_special_gauge = 0.0
 	tunnel_active = false
 	tunnel_phase = "idle"
 	tunnel_timer = 0.0
-	tunnel_spikes.clear()
+	tunnel_mound_accumulator = 0.0
+	tunnel_mounds.clear()
+	tunnel_particles.clear()
+	tunnel_travel_pulse_count = 0
 	tunnel_strike_applied = false
+	tunnel_player_hit_consumed = false
+	tunnel_player_hit_iframes_remaining = 0.0
+	_last_tunnel_ball_active = false
+	_last_tunnel_waiting_for_serve = true
+	_last_competing_boss_script_active = false
 	spinning_claw_timer = 0.0
 	hit_emerge_timer = 0.0
 	_stop_friend_moles()
@@ -100,26 +147,30 @@ func reset_round() -> void:
 
 
 func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Dictionary:
+	var pending_release := _consume_pending_release(context)
+	if not pending_release.is_empty():
+		status = _resolve_status()
+		return pending_release
 	if int(context.get("current_stage", STAGE_ID)) != STAGE_ID or str(context.get("stage_boss_variant", "")) != VARIANT_ID:
+		if _owns_boss:
+			cancel(null)
+			return _consume_pending_release(context)
 		return {}
+	_record_tunnel_activation_context(context)
 	var step := clampf(delta, 0.0, 0.05)
 	tunnel_cooldown = maxf(0.0, tunnel_cooldown - step)
 	spinning_claw_cooldown = maxf(0.0, spinning_claw_cooldown - step)
 	spinning_claw_timer = maxf(0.0, spinning_claw_timer - step)
 	hit_emerge_timer = maxf(0.0, hit_emerge_timer - step)
-	_update_spikes(step)
+	tunnel_player_hit_iframes_remaining = maxf(0.0, tunnel_player_hit_iframes_remaining - step * 60.0)
+	_update_tunnel_fx(step)
 	_update_friend_moles_cycle(context)
 	var result := _update_friend_moles(step, context, deps)
 	if tunnel_active:
 		result.merge(_update_tunnel(step, context, deps), true)
-	elif (
-		tunnel_cooldown <= 0.0
-		and spinning_claw_timer <= 0.0
-		and boss_special_gauge >= TUNNEL_COST
-		and bool(context.get("ball_active", false))
-		and not bool(context.get("waiting_for_serve", false))
-	):
+	elif can_activate_tunnel(context):
 		_activate_tunnel(context, deps)
+		result.merge(_build_scripted_boss_result(true), true)
 	status = _resolve_status()
 	return result
 
@@ -151,7 +202,9 @@ func register_boss_hit(ball_vel: Vector2, context: Dictionary, deps: Dictionary 
 	return result
 
 
-func handle_score_event(scoring_side: String, score_result: Dictionary, _deps: Dictionary = {}) -> void:
+func handle_score_event(scoring_side: String, score_result: Dictionary, deps: Dictionary = {}) -> void:
+	if _owns_boss:
+		cancel(deps.get("owner", null))
 	_stop_friend_moles()
 	if scoring_side == "player" and int(score_result.get("player_score", 0)) == 4 and not friend_moles_triggered:
 		friend_moles_pending = true
@@ -159,7 +212,8 @@ func handle_score_event(scoring_side: String, score_result: Dictionary, _deps: D
 
 func get_boss_ai_context(_stage_background: Object = null) -> Dictionary:
 	return {
-		"stage2_boss_movement_locked": false,
+		"stage2_boss_movement_locked": _owns_boss,
+		"stage2_molewang_tunnel_scripted_active": _owns_boss,
 		"stage2_water_cannon_phase": "idle",
 		"stage2_boss_skill_status": status,
 		"stage2_speed_defense_active": false,
@@ -170,7 +224,7 @@ func get_boss_ai_context(_stage_background: Object = null) -> Dictionary:
 	}
 
 
-func get_hud_context(_stage_background: Object = null, _context: Dictionary = {}) -> Dictionary:
+func get_hud_context(_stage_background: Object = null, context: Dictionary = {}) -> Dictionary:
 	return {
 		"stage2_boss_skill_hud_active": true,
 		"stage2_boss_skill_hud_boss_name": str(
@@ -182,7 +236,7 @@ func get_hud_context(_stage_background: Object = null, _context: Dictionary = {}
 		"stage2_boss_skill_hud_boss_gauge_max": GAUGE_MAX,
 		"stage2_boss_skill_hud_boss_gauge_progress": get_boss_gauge_progress(),
 		"stage2_boss_skill_hud_skills": [
-			_build_skill("tunnel_raid", "지맥잠행", tunnel_active, tunnel_cooldown, TUNNEL_COOLDOWN_SEC, Color(0.72, 0.43, 0.20)),
+			_build_tunnel_skill(context),
 			_build_spinning_claw_skill(),
 			_build_skill("friend_moles", "지굴원군", friend_moles_active, _get_friend_moles_hud_cooldown_sec(), float(FRIEND_MOLES_COOLDOWN_TICKS) / float(PHYSICS_TICKS_PER_SECOND), Color(0.94, 0.72, 0.16), "event_cycle"),
 		],
@@ -201,8 +255,24 @@ func get_pressure_snapshot(_context: Dictionary = {}) -> Dictionary:
 func can_activate_spinning_claw() -> bool:
 	return (
 		not tunnel_active
+		and not _owns_boss
 		and spinning_claw_cooldown <= 0.0
 		and boss_special_gauge >= SPINNING_CLAW_COST
+	)
+
+
+func can_activate_tunnel(context: Dictionary) -> bool:
+	var ball_active := bool(context.get("ball_active", _last_tunnel_ball_active))
+	var waiting_for_serve := bool(context.get("waiting_for_serve", _last_tunnel_waiting_for_serve))
+	return (
+		not tunnel_active
+		and not _owns_boss
+		and tunnel_cooldown <= 0.0
+		and spinning_claw_timer <= 0.0
+		and boss_special_gauge >= TUNNEL_COST
+		and ball_active
+		and not waiting_for_serve
+		and not _is_competing_boss_script_active(context)
 	)
 
 
@@ -211,10 +281,13 @@ func get_actor_draw_context() -> Dictionary:
 		"stage_boss_variant": VARIANT_ID,
 		"molewang_tunnel_active": tunnel_active,
 		"molewang_tunnel_phase": tunnel_phase,
-		"molewang_tunnel_warning_active": tunnel_active and tunnel_phase == "warn",
+		"molewang_tunnel_warning_active": tunnel_active and tunnel_phase == "dig",
 		"molewang_tunnel_progress": _phase_progress(),
 		"molewang_tunnel_target_x": tunnel_target_x,
-		"molewang_tunnel_spikes": tunnel_spikes.duplicate(true),
+		"molewang_tunnel_scripted_boss_pos": tunnel_scripted_pos,
+		"molewang_tunnel_mounds": tunnel_mounds.duplicate(true),
+		"molewang_tunnel_particles": tunnel_particles.duplicate(true),
+		"molewang_tunnel_spikes": [],
 		"molewang_spinning_claw_active": spinning_claw_timer > 0.0,
 		"molewang_spinning_claw_progress": 1.0 - spinning_claw_timer / SPINNING_CLAW_DURATION_SEC if spinning_claw_timer > 0.0 else 0.0,
 		"molewang_spinning_claw_direction": spinning_claw_direction,
@@ -226,6 +299,10 @@ func get_actor_draw_context() -> Dictionary:
 
 func get_status() -> String:
 	return status
+
+
+func has_scripted_boss_ownership() -> bool:
+	return tunnel_active or _owns_boss or _release_pending
 
 
 func is_speed_defense_active() -> bool:
@@ -264,94 +341,361 @@ func defer_water_cannon_after_rock_spawn(_delay_sec: float = 7.0) -> void:
 	pass
 
 
+func cancel(owner: Object = null) -> Dictionary:
+	var had_ownership := _owns_boss or tunnel_active or _release_pending
+	tunnel_active = false
+	tunnel_phase = "idle"
+	tunnel_timer = 0.0
+	tunnel_mound_accumulator = 0.0
+	tunnel_travel_pulse_count = 0
+	tunnel_strike_applied = false
+	tunnel_player_hit_consumed = false
+	tunnel_player_hit_iframes_remaining = 0.0
+	tunnel_mounds.clear()
+	tunnel_particles.clear()
+	status = "charging"
+	if not had_ownership:
+		return {}
+	_owns_boss = true
+	_release_pending = true
+	_release_adopts_context_position = false
+	if owner == null:
+		return {}
+	var result := _build_release_boss_result()
+	owner.set("boss_pos", result["boss_pos"])
+	owner.set("boss_vel", 0.0)
+	owner.set("stage2_molewang_tunnel_scripted_active", false)
+	_owns_boss = false
+	_release_pending = false
+	_release_adopts_context_position = false
+	return result
+
+
 func _activate_tunnel(context: Dictionary, deps: Dictionary) -> void:
 	boss_special_gauge = 0.0
 	tunnel_active = true
-	tunnel_phase = "warn"
+	tunnel_phase = "dig"
 	tunnel_timer = 0.0
-	tunnel_spike_accumulator = 0.0
-	tunnel_spikes.clear()
+	tunnel_mound_accumulator = 0.0
+	tunnel_mounds.clear()
+	tunnel_particles.clear()
+	tunnel_travel_pulse_count = 0
 	tunnel_strike_applied = false
-	var player_pos := _as_vector2(context.get("player_pos", Vector2.ZERO), Vector2.ZERO)
-	var player_size := _as_vector2(context.get("player_paddle_size", Vector2(155.0, 50.0)), Vector2(155.0, 50.0))
-	tunnel_target_x = player_pos.x + player_size.x * 0.5
+	tunnel_player_hit_consumed = false
+	tunnel_player_hit_iframes_remaining = 0.0
+	var live_boss_pos := _as_vector2(context.get("boss_pos", tunnel_home_pos), tunnel_home_pos)
+	var home_y := float(context.get("boss_y", BOSS_HOME_Y))
+	tunnel_home_pos = Vector2(live_boss_pos.x, home_y)
+	tunnel_scripted_pos = tunnel_home_pos
+	tunnel_travel_start_pos = tunnel_home_pos
+	tunnel_emerge_pos = _resolve_tunnel_emerge_pos(context)
+	tunnel_target_x = tunnel_emerge_pos.x + float(context.get("boss_paddle_width", 100.0)) * 0.5
 	tunnel_cooldown = TUNNEL_COOLDOWN_SEC
+	_owns_boss = true
+	_release_pending = false
+	_release_adopts_context_position = false
+	_spawn_tunnel_mound(_boss_ground_point(context), 0.85)
+	_spawn_tunnel_particles(_boss_ground_point(context), 8, "dust", Color("a66a32"), 1.5, 4.0, 3.0, 7.0)
+	_spawn_tunnel_particles(_boss_ground_point(context), 6, "debris", Color("75451f"), 2.5, 6.0, 2.0, 5.0)
 	_play_audio(deps, "play_stage2_molewang_tunnel_start")
 
 
 func _update_tunnel(step: float, context: Dictionary, deps: Dictionary) -> Dictionary:
 	tunnel_timer += step
+	var result := _build_scripted_boss_result(true)
 	match tunnel_phase:
-		"warn":
-			if tunnel_timer >= TUNNEL_WARN_SEC:
-				var player_pos := _as_vector2(context.get("player_pos", Vector2.ZERO), Vector2.ZERO)
-				var player_size := _as_vector2(context.get("player_paddle_size", Vector2(155.0, 50.0)), Vector2(155.0, 50.0))
-				tunnel_target_x = player_pos.x + player_size.x * 0.5
-				tunnel_phase = "charge"
+		"dig":
+			var dig_ratio := clampf(tunnel_timer / TUNNEL_DIG_SEC, 0.0, 1.0)
+			var boss_height := float(context.get("boss_hitbox_height", 40.0))
+			tunnel_scripted_pos = tunnel_home_pos + Vector2(0.0, boss_height * 0.70 * _ease_in_out(dig_ratio))
+			if tunnel_timer >= TUNNEL_DIG_SEC:
+				tunnel_emerge_pos = _resolve_tunnel_emerge_pos(context)
+				tunnel_target_x = tunnel_emerge_pos.x + float(context.get("boss_paddle_width", 100.0)) * 0.5
+				tunnel_travel_start_pos = tunnel_scripted_pos
+				tunnel_phase = "travel"
 				tunnel_timer = 0.0
-		"charge":
-			tunnel_spike_accumulator += step
-			while tunnel_spike_accumulator >= TUNNEL_SPIKE_INTERVAL_SEC and tunnel_spikes.size() < TUNNEL_MAX_SPIKES:
-				tunnel_spike_accumulator -= TUNNEL_SPIKE_INTERVAL_SEC
-				_spawn_tunnel_spike(context)
-				_play_audio(deps, "play_stage2_molewang_tunnel_spike")
-			if tunnel_spikes.size() >= TUNNEL_MAX_SPIKES:
-				tunnel_phase = "strike"
+				tunnel_mound_accumulator = 0.0
+		"travel":
+			var travel_ratio := clampf(tunnel_timer / TUNNEL_TRAVEL_SEC, 0.0, 1.0)
+			tunnel_scripted_pos = tunnel_travel_start_pos.lerp(tunnel_emerge_pos, _ease_in_out(travel_ratio))
+			tunnel_mound_accumulator += step
+			while tunnel_mound_accumulator >= TUNNEL_MOUND_INTERVAL_SEC and tunnel_travel_pulse_count < TUNNEL_MAX_MOUNDS:
+				tunnel_mound_accumulator -= TUNNEL_MOUND_INTERVAL_SEC
+				_spawn_tunnel_travel_pulse(context, deps)
+			if tunnel_timer >= TUNNEL_TRAVEL_SEC:
+				while tunnel_travel_pulse_count < TUNNEL_MAX_MOUNDS:
+					_spawn_tunnel_travel_pulse(context, deps)
+				tunnel_scripted_pos = tunnel_emerge_pos
+				tunnel_phase = "emerge"
 				tunnel_timer = 0.0
-		"strike":
+				result.merge(_enter_tunnel_emerge(context, deps), true)
+		"emerge":
+			tunnel_scripted_pos = tunnel_emerge_pos
 			if not tunnel_strike_applied:
-				tunnel_strike_applied = true
-				_apply_tunnel_strike(context, deps)
-				_play_audio(deps, "play_stage2_molewang_tunnel_impact")
-			if tunnel_timer >= TUNNEL_STRIKE_SEC:
+				result.merge(_enter_tunnel_emerge(context, deps), true)
+			else:
+				# The visible paddle remains a hostile overlap throughout emerge.
+				# Re-check the live AABB so the explicit repeat-hit i-frame branch is
+				# production-reachable instead of being dead state after the entry hit.
+				result.merge(_apply_tunnel_emergence_hit(context, deps), true)
+			if tunnel_timer >= TUNNEL_EMERGE_SEC:
 				tunnel_phase = "return"
 				tunnel_timer = 0.0
+				_spawn_tunnel_particles(_boss_ground_point(context), 10, "dust", Color("875126"), 1.5, 4.5, 2.0, 5.0)
 		"return":
+			var return_ratio := clampf(tunnel_timer / TUNNEL_RETURN_SEC, 0.0, 1.0)
+			tunnel_scripted_pos = tunnel_emerge_pos.lerp(tunnel_home_pos, _ease_in_out(return_ratio))
 			if tunnel_timer >= TUNNEL_RETURN_SEC:
-				tunnel_active = false
-				tunnel_phase = "idle"
-				tunnel_timer = 0.0
-	return {}
+				return _finish_tunnel()
+	result.merge(_build_scripted_boss_result(true), true)
+	return result
 
 
-func _spawn_tunnel_spike(context: Dictionary) -> void:
-	var boss_pos := _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0)), Vector2(330.0, 25.0))
-	var player_pos := _as_vector2(context.get("player_pos", Vector2(302.5, 700.0)), Vector2(302.5, 700.0))
-	var ratio := float(tunnel_spikes.size() + 1) / float(TUNNEL_MAX_SPIKES)
-	tunnel_spikes.append({
-		"pos": Vector2(lerpf(boss_pos.x + 50.0, tunnel_target_x, ratio) + rng.randf_range(-6.0, 6.0), lerpf(boss_pos.y + 40.0, player_pos.y + 25.0, ratio)),
-		"height": rng.randf_range(30.0, 65.0),
-		"width": rng.randf_range(5.0, 8.0),
-		"age": 0.0,
-		"life": 63.0 / 60.0,
-	})
+func _spawn_tunnel_travel_pulse(context: Dictionary, deps: Dictionary) -> void:
+	tunnel_travel_pulse_count += 1
+	var pulse_ratio := float(tunnel_travel_pulse_count) / float(TUNNEL_MAX_MOUNDS)
+	var pulse_pos := tunnel_travel_start_pos.lerp(tunnel_emerge_pos, _ease_in_out(pulse_ratio))
+	var boss_width := float(context.get("boss_paddle_width", 100.0))
+	var boss_height := float(context.get("boss_hitbox_height", 40.0))
+	var ground_pos := pulse_pos + Vector2(boss_width * 0.5, boss_height)
+	_spawn_tunnel_mound(ground_pos, 0.55 + pulse_ratio * 0.45)
+	_spawn_tunnel_particles(ground_pos, 5, "dust", Color("96602d"), 1.0, 3.5, 1.5, 4.0)
+	_play_audio(deps, "play_stage2_molewang_tunnel_spike")
 
 
-func _update_spikes(step: float) -> void:
-	for idx in range(tunnel_spikes.size() - 1, -1, -1):
-		var spike: Dictionary = tunnel_spikes[idx]
-		spike["age"] = float(spike.get("age", 0.0)) + step
-		if float(spike["age"]) >= float(spike.get("life", 1.0)):
-			tunnel_spikes.remove_at(idx)
-		else:
-			tunnel_spikes[idx] = spike
+func _enter_tunnel_emerge(context: Dictionary, deps: Dictionary) -> Dictionary:
+	if tunnel_strike_applied:
+		return {}
+	tunnel_strike_applied = true
+	var impact_pos := _boss_ground_point(context)
+	_spawn_tunnel_mound(impact_pos, 1.35)
+	_spawn_tunnel_particles(impact_pos, 18, "dust", Color("bd7a38"), 2.0, 6.5, 3.0, 8.0)
+	_spawn_tunnel_particles(impact_pos, 18, "debris", Color("6f4225"), 3.0, 8.5, 2.5, 7.5)
+	_spawn_tunnel_particles(impact_pos, 4, "spark", Color("f1bd5c"), 4.5, 9.0, 1.5, 3.0)
+	var feedback: Object = deps.get("feedback", null)
+	if feedback != null and feedback.has_method("max_screen_shake"):
+		feedback.max_screen_shake(0.10, 4.0)
+	_play_audio(deps, "play_stage2_molewang_tunnel_impact")
+	return _apply_tunnel_emergence_hit(context, deps)
 
 
-func _apply_tunnel_strike(context: Dictionary, deps: Dictionary) -> void:
-	var player_pos := _as_vector2(context.get("player_pos", Vector2.ZERO), Vector2.ZERO)
-	var player_size := _as_vector2(context.get("player_paddle_size", Vector2(155.0, 50.0)), Vector2(155.0, 50.0))
-	var player_center_x := player_pos.x + player_size.x * 0.5
-	var distance := absf(player_center_x - tunnel_target_x)
-	if distance >= 160.0:
-		return
-	var direction := 1.0 if player_center_x >= tunnel_target_x else -1.0
+func _apply_tunnel_emergence_hit(context: Dictionary, deps: Dictionary) -> Dictionary:
+	var boss_size := Vector2(
+		maxf(1.0, float(context.get("boss_paddle_width", 100.0))),
+		maxf(1.0, float(context.get("boss_hitbox_height", 40.0)))
+	)
+	var boss_rect := Rect2(tunnel_scripted_pos, boss_size)
+	var player_rects: Array[Rect2] = collision_geometry.get_player_interaction_rects_from_context(
+		context,
+		deps,
+		Vector2(155.0, 50.0)
+	)
+	var hit_rect := Rect2()
+	for player_rect in player_rects:
+		if boss_rect.intersects(player_rect):
+			hit_rect = player_rect
+			break
+	if hit_rect.size.x <= 0.0 or hit_rect.size.y <= 0.0:
+		return {"molewang_tunnel_emerged": true}
+	if tunnel_player_hit_consumed:
+		if tunnel_player_hit_iframes_remaining > 0.0:
+			return {
+				"molewang_tunnel_player_hit": false,
+				"molewang_tunnel_player_hit_blocked_by_iframes": true,
+			}
+		return {
+			"molewang_tunnel_player_hit": false,
+			"molewang_tunnel_player_hit_blocked_by_single_strike": true,
+		}
+	if tunnel_player_hit_iframes_remaining > 0.0:
+		return {
+			"molewang_tunnel_player_hit": false,
+			"molewang_tunnel_player_hit_blocked_by_iframes": true,
+		}
+	tunnel_player_hit_consumed = true
+	tunnel_player_hit_iframes_remaining = TUNNEL_PLAYER_HIT_IFRAMES
+	var hit_result := {"molewang_tunnel_player_hit": true}
+	if PlayerKnockbackImmunity.is_cleanse_immune(deps, context):
+		hit_result["molewang_tunnel_player_hit_blocked_by_cleanse"] = true
+		return hit_result
+	if PlayerKnockbackImmunity.try_block_player_stun(deps, context, "molewang_tunnel_raid"):
+		hit_result["molewang_tunnel_player_hit_blocked_by_armor"] = true
+		return hit_result
+	var player_center_x := hit_rect.position.x + hit_rect.size.x * 0.5
+	var boss_center_x := tunnel_scripted_pos.x + boss_size.x * 0.5
+	var direction := 1.0 if player_center_x >= boss_center_x else -1.0
+	var status_effect_state: Object = deps.get("status_effect_state", null)
+	if status_effect_state != null and status_effect_state.has_method("apply_status"):
+		status_effect_state.apply_status(
+			"player",
+			"stun",
+			TUNNEL_PLAYER_STUN_FRAMES,
+			{"source": "molewang_tunnel_raid", "cleansable": true},
+			"molewang_tunnel_raid"
+		)
 	var movement_state: Object = deps.get("movement_state", null)
 	if movement_state != null and movement_state.has_method("start_knockback"):
-		movement_state.start_knockback(direction * (14.0 if distance < 100.0 else 7.0), 18.0)
-	if distance < 100.0:
-		var status_effect_state: Object = deps.get("status_effect_state", null)
-		if status_effect_state != null and status_effect_state.has_method("apply_status"):
-			status_effect_state.apply_status("player", "stun", 60.0, {"cleansable": true}, "molewang_tunnel_raid")
+		movement_state.start_knockback(
+			direction * TUNNEL_PLAYER_KNOCKBACK_SPEED,
+			18.0,
+			0.90,
+			true,
+			true
+		)
+	hit_result["molewang_tunnel_player_stunned"] = true
+	hit_result["molewang_tunnel_player_knockback_vel"] = direction * TUNNEL_PLAYER_KNOCKBACK_SPEED
+	return hit_result
+
+
+func _resolve_tunnel_emerge_pos(context: Dictionary) -> Vector2:
+	var player_pos := _as_vector2(context.get("player_pos", Vector2(302.5, 700.0)), Vector2(302.5, 700.0))
+	var player_size := _as_vector2(context.get("player_paddle_size", Vector2(155.0, 50.0)), Vector2(155.0, 50.0))
+	var boss_width := maxf(1.0, float(context.get("boss_paddle_width", 100.0)))
+	var boss_height := maxf(1.0, float(context.get("boss_hitbox_height", 40.0)))
+	var play_left := float(context.get("play_left", 0.0))
+	var play_right := float(context.get("play_right", 760.0))
+	var field_height := float(context.get("height", 750.0))
+	var target_x := player_pos.x + player_size.x * 0.5 - boss_width * 0.5
+	var target_y := player_pos.y - boss_height * 0.65
+	return Vector2(
+		clampf(target_x, play_left, play_right - boss_width),
+		clampf(target_y, BOSS_HOME_Y, field_height - boss_height)
+	)
+
+
+func _boss_ground_point(context: Dictionary) -> Vector2:
+	return tunnel_scripted_pos + Vector2(
+		float(context.get("boss_paddle_width", 100.0)) * 0.5,
+		float(context.get("boss_hitbox_height", 40.0))
+	)
+
+
+func _spawn_tunnel_mound(pos: Vector2, intensity: float) -> void:
+	tunnel_mounds.append({
+		"pos": pos,
+		"age": 0.0,
+		"life": 1.25,
+		"intensity": intensity,
+	})
+	while tunnel_mounds.size() > TUNNEL_MAX_MOUNDS:
+		tunnel_mounds.pop_front()
+
+
+func _spawn_tunnel_particles(
+	pos: Vector2,
+	count: int,
+	kind: String,
+	color: Color,
+	min_speed: float,
+	max_speed: float,
+	min_size: float,
+	max_size: float
+) -> void:
+	for _index in range(count):
+		var angle := tunnel_fx_rng.randf_range(PI * 1.08, PI * 1.92)
+		var speed := tunnel_fx_rng.randf_range(min_speed, max_speed)
+		tunnel_particles.append({
+			"kind": kind,
+			"pos": pos + Vector2(tunnel_fx_rng.randf_range(-12.0, 12.0), tunnel_fx_rng.randf_range(-3.0, 3.0)),
+			"vel": Vector2(cos(angle) * speed, sin(angle) * speed),
+			"size": tunnel_fx_rng.randf_range(min_size, max_size),
+			"age": 0.0,
+			"life": tunnel_fx_rng.randf_range(0.35, 0.75),
+			"color": color,
+		})
+	while tunnel_particles.size() > 96:
+		tunnel_particles.pop_front()
+
+
+func _update_tunnel_fx(step: float) -> void:
+	for index in range(tunnel_mounds.size() - 1, -1, -1):
+		var mound: Dictionary = tunnel_mounds[index]
+		mound["age"] = float(mound.get("age", 0.0)) + step
+		if float(mound["age"]) >= float(mound.get("life", 1.0)):
+			tunnel_mounds.remove_at(index)
+		else:
+			tunnel_mounds[index] = mound
+	var frame_step := step * 60.0
+	for index in range(tunnel_particles.size() - 1, -1, -1):
+		var particle: Dictionary = tunnel_particles[index]
+		particle["age"] = float(particle.get("age", 0.0)) + step
+		if float(particle["age"]) >= float(particle.get("life", 0.5)):
+			tunnel_particles.remove_at(index)
+			continue
+		var velocity := _as_vector2(particle.get("vel", Vector2.ZERO), Vector2.ZERO)
+		particle["pos"] = _as_vector2(particle.get("pos", Vector2.ZERO), Vector2.ZERO) + velocity * frame_step
+		velocity.y += 0.18 * frame_step
+		velocity *= pow(0.94, frame_step)
+		particle["vel"] = velocity
+		tunnel_particles[index] = particle
+
+
+func _finish_tunnel() -> Dictionary:
+	tunnel_active = false
+	tunnel_phase = "idle"
+	tunnel_timer = 0.0
+	tunnel_scripted_pos = tunnel_home_pos
+	_owns_boss = false
+	_release_pending = false
+	_release_adopts_context_position = false
+	return _build_release_boss_result()
+
+
+func _consume_pending_release(context: Dictionary) -> Dictionary:
+	if not _release_pending:
+		return {}
+	if not context.has("boss_pos") and not context.has("boss_y"):
+		return {}
+	if _release_adopts_context_position:
+		var reset_boss_pos := _as_vector2(context.get("boss_pos", tunnel_home_pos), tunnel_home_pos)
+		tunnel_home_pos = Vector2(reset_boss_pos.x, float(context.get("boss_y", reset_boss_pos.y)))
+	tunnel_scripted_pos = tunnel_home_pos
+	_owns_boss = false
+	_release_pending = false
+	_release_adopts_context_position = false
+	return _build_release_boss_result()
+
+
+func _build_scripted_boss_result(active: bool) -> Dictionary:
+	return {
+		"boss_pos": tunnel_scripted_pos,
+		"boss_vel": 0.0,
+		"stage2_molewang_tunnel_scripted_active": active,
+	}
+
+
+func _build_release_boss_result() -> Dictionary:
+	return {
+		"boss_pos": tunnel_home_pos,
+		"boss_vel": 0.0,
+		"stage2_molewang_tunnel_scripted_active": false,
+	}
+
+
+func _ease_in_out(value: float) -> float:
+	var normalized := clampf(value, 0.0, 1.0)
+	return normalized * normalized * (3.0 - 2.0 * normalized)
+
+
+func _is_competing_boss_script_active(context: Dictionary) -> bool:
+	if context.has("lingpet_puppet_grab_active") or context.has("stage2_molewang_tunnel_scripted_active"):
+		return (
+			bool(context.get("lingpet_puppet_grab_active", false))
+			or bool(context.get("stage2_molewang_tunnel_scripted_active", false))
+		)
+	var owner: Object = context.get("owner", null) as Object
+	if owner == null:
+		return _last_competing_boss_script_active
+	return (
+		bool(owner.get("lingpet_puppet_grab_active"))
+		or bool(owner.get("stage2_molewang_tunnel_scripted_active"))
+	)
+
+
+func _record_tunnel_activation_context(context: Dictionary) -> void:
+	_last_tunnel_ball_active = bool(context.get("ball_active", false))
+	_last_tunnel_waiting_for_serve = bool(context.get("waiting_for_serve", true))
+	_last_competing_boss_script_active = _is_competing_boss_script_active(context)
 
 
 func _update_friend_moles_cycle(context: Dictionary) -> void:
@@ -545,12 +889,12 @@ func _resolve_status() -> String:
 
 func _phase_progress() -> float:
 	match tunnel_phase:
-		"warn":
-			return clampf(tunnel_timer / TUNNEL_WARN_SEC, 0.0, 1.0)
-		"charge":
-			return clampf(float(tunnel_spikes.size()) / float(TUNNEL_MAX_SPIKES), 0.0, 1.0)
-		"strike":
-			return clampf(tunnel_timer / TUNNEL_STRIKE_SEC, 0.0, 1.0)
+		"dig":
+			return clampf(tunnel_timer / TUNNEL_DIG_SEC, 0.0, 1.0)
+		"travel":
+			return clampf(tunnel_timer / TUNNEL_TRAVEL_SEC, 0.0, 1.0)
+		"emerge":
+			return clampf(tunnel_timer / TUNNEL_EMERGE_SEC, 0.0, 1.0)
 		"return":
 			return clampf(tunnel_timer / TUNNEL_RETURN_SEC, 0.0, 1.0)
 	return 0.0
@@ -558,9 +902,9 @@ func _phase_progress() -> float:
 
 func _get_speech() -> String:
 	if tunnel_active:
-		return "지맥잠행!"
+		return "땅굴파기!"
 	if spinning_claw_timer > 0.0:
-		return "선조율풍!"
+		return "할퀴기!"
 	if friend_moles_active:
 		return "친구들! 도와줘!"
 	return ""
@@ -611,7 +955,7 @@ func _build_spinning_claw_skill() -> Dictionary:
 	var active := spinning_claw_timer > 0.0
 	var skill := _build_skill(
 		"spinning_claw",
-		"선조율풍",
+		"할퀴기",
 		active,
 		spinning_claw_cooldown,
 		SPINNING_CLAW_COOLDOWN_SEC,
@@ -627,6 +971,24 @@ func _build_spinning_claw_skill() -> Dictionary:
 	skill["activation_gauge_current"] = boss_special_gauge
 	skill["activation_gauge_cost"] = SPINNING_CLAW_COST
 	skill["activation_gauge_progress"] = gauge_progress
+	return skill
+
+
+func _build_tunnel_skill(context: Dictionary) -> Dictionary:
+	var skill := _build_skill(
+		"tunnel_raid",
+		"땅굴파기",
+		tunnel_active,
+		tunnel_cooldown,
+		TUNNEL_COOLDOWN_SEC,
+		Color(0.72, 0.43, 0.20)
+	)
+	var ready := can_activate_tunnel(context)
+	skill["ready"] = ready
+	skill["status"] = "casting" if tunnel_active else ("ready" if ready else "charging")
+	skill["activation_gauge_current"] = boss_special_gauge
+	skill["activation_gauge_cost"] = TUNNEL_COST
+	skill["activation_gauge_progress"] = clampf(boss_special_gauge / TUNNEL_COST, 0.0, 1.0)
 	return skill
 
 

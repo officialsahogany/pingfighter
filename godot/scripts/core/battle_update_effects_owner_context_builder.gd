@@ -9,6 +9,7 @@ const PLAY_LEFT: float = 0.0
 const PLAY_RIGHT: float = WIDTH
 const BOSS_PADDLE_WIDTH: float = 100.0
 const BOSS_HITBOX_HEIGHT: float = 40.0
+const BOSS_Y: float = 25.0
 const GAUGE_MAX: float = 500.0
 
 
@@ -48,9 +49,12 @@ func build_context(owner: Object, registry: Object, character_type: String, dash
 		),
 		"boss_pos": _get_owner_vector2(owner, "boss_pos", Vector2.ZERO),
 		"boss_vel": float(_get_owner_value(owner, "boss_vel", 0.0)),
+		"boss_y": BOSS_Y,
 		"boss_collision_cooldown": float(_get_owner_value(owner, "boss_collision_cooldown", 0.0)),
 		"boss_paddle_width": max(1.0, float(_get_owner_value(owner, "boss_paddle_width", BOSS_PADDLE_WIDTH))),
 		"boss_hitbox_height": max(1.0, float(_get_owner_value(owner, "boss_hitbox_height", BOSS_HITBOX_HEIGHT))),
+		"lingpet_puppet_grab_active": bool(_get_owner_value(owner, "lingpet_puppet_grab_active", false)),
+		"stage2_molewang_tunnel_scripted_active": bool(_get_owner_value(owner, "stage2_molewang_tunnel_scripted_active", false)),
 		"lingpet_star_coil_freeze_boss_skill_cd": bool(_get_owner_value(owner, "lingpet_star_coil_freeze_boss_skill_cd", false)),
 		"commando_suicide_drone_ball_boost_active": bool(_get_owner_value(owner, "commando_suicide_drone_ball_boost_active", false)),
 		"commando_suicide_drone_ball_restore_speed": float(_get_owner_value(owner, "commando_suicide_drone_ball_restore_speed", 0.0)),

@@ -4061,7 +4061,7 @@ keys, 양수 total, reset 비-ready, 여러 tick/event의 progress 변화, 실�
 그림자분신 초기값을 0으로 되돌려 즉시-ready와 progress 정지를 모두 RED로 만든다.
 `BOSS_SKILL_BLOCK_AUTO_TRIGGER_FIXTURE=1`은 가득 찬 `instant` 카드의 자동 발동을
 차단해 선언과 실동작 불일치를 RED로 만든다.
-`BOSS_SKILL_CARD_ZERO_ROUND_RESET_FIXTURE=1`은 지굴왕 선조율풍의 라운드 잔량을
+`BOSS_SKILL_CARD_ZERO_ROUND_RESET_FIXTURE=1`은 지굴왕 할퀴기의 라운드 잔량을
 0으로 덮어써 반드시 RED가 되는 반증이다.
 `BOSS_SKILL_NO_CONTACT_TICK_REMOVAL_FIXTURE=1`은 실제 controller에서 포웅귀 Stage 3
 variant dependency를 제거한다. 현재 14보스 중 time/deferred 33개를 무접촉 6프레임

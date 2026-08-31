@@ -13,6 +13,7 @@ class FakeOwner:
 	var selected_character_type := "viper"
 	var drive_text_timer_frames := 12.0
 	var special_gauge := 100.0
+	var stage2_molewang_tunnel_scripted_active := false
 	var applied_marker := false
 
 
@@ -115,13 +116,18 @@ func _verify_direct_apply() -> void:
 	applier.apply_effects_result(owner, {
 		"drive_text_timer_frames": 33.0,
 		"special_gauge": 250.0,
+		"stage2_molewang_tunnel_scripted_active": true,
 	})
 	_expect(abs(owner.drive_text_timer_frames - 33.0) <= 0.001, "effects result should update Drive text timer")
 	_expect(abs(owner.special_gauge - 250.0) <= 0.001, "effects result should update special gauge when provided")
+	_expect(owner.stage2_molewang_tunnel_scripted_active, "effects result should claim Molewang scripted-paddle ownership")
 
 	applier.apply_effects_result(owner, {"drive_text_timer_frames": 44.0})
 	_expect(abs(owner.drive_text_timer_frames - 44.0) <= 0.001, "effects result should keep updating Drive text timer")
 	_expect(abs(owner.special_gauge - 250.0) <= 0.001, "missing special gauge should not overwrite owner gauge")
+	_expect(owner.stage2_molewang_tunnel_scripted_active, "missing tunnel owner flag should preserve the current owner state")
+	applier.apply_effects_result(owner, {"stage2_molewang_tunnel_scripted_active": false})
+	_expect(not owner.stage2_molewang_tunnel_scripted_active, "explicit tunnel release should clear scripted-paddle ownership")
 
 
 func _verify_driver_uses_registered_applier() -> void:

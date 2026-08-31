@@ -80,6 +80,7 @@ func build_common_snapshot() -> Dictionary:
 		"commando_suicide_drone_ball_restore_speed": 0.0,
 		"commando_suicide_drone_ball_boosted_speed": 0.0,
 		"lingpet_puppet_grab_active": false,
+		"stage2_molewang_tunnel_scripted_active": false,
 		"lingpet_sand_prison_clamp_active": false,
 		"lingpet_sand_prison_cage_left": 0.0,
 		"lingpet_sand_prison_cage_right": 760.0,

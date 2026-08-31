@@ -27,11 +27,11 @@ const TARGETS := {
 		"boss_name": "지굴왕",
 		"source_path": "res://scripts/stages/stage2/stage2_molewang_boss_state.gd",
 		"skills": {
-			"tunnel_raid": "지맥잠행",
-			"spinning_claw": "선조율풍",
+			"tunnel_raid": "땅굴파기",
+			"spinning_claw": "할퀴기",
 			"friend_moles": "지굴원군",
 		},
-		"legacy_labels": ["땅굴 습격", "회전발톱", "친구두더지"],
+		"legacy_labels": ["땅굴 습격", "회전발톱", "친구두더지", "지맥잠행", "선조율풍"],
 	},
 	"alice": {
 		"stage": 3,
@@ -60,49 +60,58 @@ const TARGETS := {
 const EXPECTED_LOCALIZED_NAMES := {
 	"ko": {
 		"거미줄발사": "거미줄발사", "실공묶기": "실공묶기", "연쇄거미줄발사": "연쇄거미줄발사",
-		"지맥잠행": "지맥잠행", "선조율풍": "선조율풍", "지굴원군": "지굴원군",
+		"땅굴파기": "땅굴파기", "할퀴기": "할퀴기", "지굴원군": "지굴원군",
 		"경화수월": "경화수월", "여의변화": "여의변화", "옥토비탄": "옥토비탄",
 		"면운산화": "면운산화", "면화폭뢰": "면화폭뢰", "사혼포옹": "사혼포옹", "심광충파": "심광충파",
 	},
 	"en": {
 		"거미줄발사": "Web Shot", "실공묶기": "Silken Ball Bind", "연쇄거미줄발사": "Chain Web Shot",
-		"지맥잠행": "Earthvein Burrow", "선조율풍": "Whirling Claw Gale", "지굴원군": "Burrow Reinforcements",
+		"땅굴파기": "Tunnel Dig", "할퀴기": "Claw Swipe", "지굴원군": "Burrow Reinforcements",
 		"경화수월": "Flowers in a Mirror, Moon on Water", "여의변화": "Willed Transformation", "옥토비탄": "Jade Rabbit Missile",
 		"면운산화": "Cottoncloud Scatterbloom", "면화폭뢰": "Cottonflower Thunderbomb", "사혼포옹": "Dead Soul Embrace", "심광충파": "Heartlight Shockwave",
 	},
 	"zh": {
 		"거미줄발사": "蛛网发射", "실공묶기": "蛛丝缚球", "연쇄거미줄발사": "连锁蛛网发射",
-		"지맥잠행": "地脉潜行", "선조율풍": "旋爪律风", "지굴원군": "地窟援军",
+		"땅굴파기": "挖地道", "할퀴기": "爪击", "지굴원군": "地窟援军",
 		"경화수월": "镜花水月", "여의변화": "如意变化", "옥토비탄": "玉兔飞弹",
 		"면운산화": "绵云散花", "면화폭뢰": "绵花爆雷", "사혼포옹": "死魂抱拥", "심광충파": "心光冲波",
 	},
 	"ja": {
 		"거미줄발사": "クモの巣発射", "실공묶기": "糸でボール縛り", "연쇄거미줄발사": "連続クモの巣発射",
-		"지맥잠행": "地脈潜行", "선조율풍": "旋爪律風", "지굴원군": "地窟援軍",
+		"땅굴파기": "穴掘り", "할퀴기": "ひっかき", "지굴원군": "地窟援軍",
 		"경화수월": "鏡花水月", "여의변화": "如意変化", "옥토비탄": "玉兎飛弾",
 		"면운산화": "綿雲散花", "면화폭뢰": "綿花爆雷", "사혼포옹": "死魂抱擁", "심광충파": "心光衝波",
 	},
 	"es": {
 		"거미줄발사": "Disparo de telaraña", "실공묶기": "Atadura de bola con hilo", "연쇄거미줄발사": "Disparo encadenado de telaraña",
-		"지맥잠행": "Acecho por la vena terrestre", "선조율풍": "Vendaval de garra giratoria", "지굴원군": "Refuerzos de la madriguera",
+		"땅굴파기": "Excavar túnel", "할퀴기": "Zarpazo", "지굴원군": "Refuerzos de la madriguera",
 		"경화수월": "Flores en el espejo, luna en el agua", "여의변화": "Transformación a voluntad", "옥토비탄": "Proyectil del Conejo de Jade",
 		"면운산화": "Floración de nube de algodón", "면화폭뢰": "Trueno explosivo de algodón", "사혼포옹": "Abrazo del alma muerta", "심광충파": "Onda de choque del corazón",
 	},
 	"pt-BR": {
 		"거미줄발사": "Disparo de Teia", "실공묶기": "Amarra de Bola com Fio", "연쇄거미줄발사": "Disparo em Cadeia de Teia",
-		"지맥잠행": "Esgueira pela Veia da Terra", "선조율풍": "Vendaval da Garra Giratória", "지굴원군": "Reforços da Toca",
+		"땅굴파기": "Escavar Túnel", "할퀴기": "Golpe de Garra", "지굴원군": "Reforços da Toca",
 		"경화수월": "Flor no Espelho, Lua na Água", "여의변화": "Transformação à Vontade", "옥토비탄": "Projétil do Coelho de Jade",
 		"면운산화": "Florescer da Nuvem de Algodão", "면화폭뢰": "Trovão Explosivo de Algodão", "사혼포옹": "Abraço da Alma Morta", "심광충파": "Onda de Choque do Coração",
 	},
 	"ru": {
 		"거미줄발사": "Выстрел паутиной", "실공묶기": "Опутывание мяча нитью", "연쇄거미줄발사": "Цепной выстрел паутиной",
-		"지맥잠행": "Ход земной жилой", "선조율풍": "Вихрь вращающихся когтей", "지굴원군": "Подземное подкрепление",
+		"땅굴파기": "Рытьё туннеля", "할퀴기": "Удар когтями", "지굴원군": "Подземное подкрепление",
 		"경화수월": "Цветок в зеркале, луна в воде", "여의변화": "Преображение по воле", "옥토비탄": "Снаряд Нефритового Кролика",
 		"면운산화": "Россыпь хлопковых облаков", "면화폭뢰": "Хлопковая гром-бомба", "사혼포옹": "Объятие мёртвой души", "심광충파": "Ударная волна света сердца",
 	},
 }
+const EXPECTED_MOLEWANG_SPEECH := {
+	"ko": {"땅굴파기!": "땅굴파기!", "할퀴기!": "할퀴기!"},
+	"en": {"땅굴파기!": "Tunnel Dig!", "할퀴기!": "Claw Swipe!"},
+	"zh": {"땅굴파기!": "挖地道！", "할퀴기!": "爪击！"},
+	"ja": {"땅굴파기!": "穴掘り！", "할퀴기!": "ひっかき！"},
+	"es": {"땅굴파기!": "¡Excavar túnel!", "할퀴기!": "¡Zarpazo!"},
+	"pt-BR": {"땅굴파기!": "Escavar Túnel!", "할퀴기!": "Golpe de Garra!"},
+	"ru": {"땅굴파기!": "Рытьё туннеля!", "할퀴기!": "Удар когтями!"},
+}
 const EXPECTED_SKILL_COUNT := 13
-const EXPECTED_LEG_COUNT := 8
+const EXPECTED_LEG_COUNT := 9
 const ALICE_MIRROR_COPY := {
 	"ko": ["경화수월!", "경화수월의 경지로 들라..", "실상과 허상이 뒤바뀌리라..", "어느 쪽이 참인지 알겠느냐..?"],
 	"en": ["Flowers in a Mirror, Moon on Water!", "Enter the realm of mirror and moon..", "Truth and illusion shall trade places..", "Can you tell which side is real..?"],
@@ -126,6 +135,7 @@ var _leg_count := 0
 func _init() -> void:
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 	_verify_production_hud_ids_and_labels()
+	_verify_molewang_speech_copy()
 	_verify_additional_hud_skills_are_in_scope()
 	_verify_tooltip_fallback_consumes_the_live_label()
 	_verify_all_seven_locales()
@@ -179,6 +189,18 @@ func _verify_production_hud_ids_and_labels() -> void:
 	_expect(total_skill_count == EXPECTED_SKILL_COUNT, "production HUD contexts must expose all 13 approved skill ids")
 
 
+func _verify_molewang_speech_copy() -> void:
+	_leg_count += 1
+	var state := Stage2MolewangBossState.new()
+	state.tunnel_active = true
+	var context: Dictionary = state.get_hud_context()
+	_expect(str(context.get("stage2_boss_skill_hud_speech", "")) == "땅굴파기!", "tunnel_raid speech must expose 땅굴파기 through the live HUD context")
+	state.tunnel_active = false
+	state.spinning_claw_timer = 0.1
+	context = state.get_hud_context()
+	_expect(str(context.get("stage2_boss_skill_hud_speech", "")) == "할퀴기!", "spinning_claw speech must expose 할퀴기 through the live HUD context")
+
+
 func _verify_additional_hud_skills_are_in_scope() -> void:
 	_leg_count += 1
 	var arachne_skills := _skills_by_id(Stage2ArachneBossState.new().get_hud_context(), 2)
@@ -219,6 +241,11 @@ func _verify_all_seven_locales() -> void:
 		for source_name_value in expected.keys():
 			var source_name := str(source_name_value)
 			_expect(LanguageSettings.translate_text(source_name) == str(expected.get(source_name, "")), "%s must use the approved %s localization" % [source_name, locale])
+		var expected_speech: Dictionary = EXPECTED_MOLEWANG_SPEECH.get(locale, {}) as Dictionary
+		_expect(expected_speech.size() == 2, "%s must define both Molewang skill speech translations" % locale)
+		for speech_source_value in expected_speech.keys():
+			var speech_source := str(speech_source_value)
+			_expect(LanguageSettings.translate_text(speech_source) == str(expected_speech.get(speech_source, "")), "%s must use the approved %s speech localization" % [speech_source, locale])
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 
 
@@ -260,7 +287,9 @@ func _verify_display_only_source_contract() -> void:
 		for skill_id_value in (target.get("skills", {}) as Dictionary).keys():
 			var skill_id := str(skill_id_value)
 			_expect(source.contains('"%s"' % skill_id), "%s compatibility id must remain in its production owner" % skill_id)
-	_expect(FileAccess.get_file_as_string(str(TARGETS["molewang"].get("source_path", ""))).contains('return "선조율풍!"'), "Molewang speech copy must not reintroduce the old spinning-claw name")
+	var molewang_source := FileAccess.get_file_as_string(str(TARGETS["molewang"].get("source_path", "")))
+	_expect(molewang_source.contains('return "땅굴파기!"'), "Molewang tunnel speech must retain the approved display copy")
+	_expect(molewang_source.contains('return "할퀴기!"'), "Molewang claw speech must retain the approved display copy")
 
 
 func _verify_korean_copy_has_no_em_dash() -> void:

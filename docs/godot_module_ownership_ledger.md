@@ -4065,12 +4065,37 @@ This section is intentionally long; use search to find the nearest owner.
   Variant states implement the same update, contact, AI, HUD, actor-context,
   reset, and score-event surface consumed by the production battle modules.
 - `scripts/stages/stage2/stage2_molewang_boss_state.gd`
-  Owns Molewang's frozen-Python-parity gameplay kit: hit-gauge routing,
-  Tunnel Raid sequence and locked-target strike, Spinning Claw contact
-  activation, and the two-round golden friend-mole event. Tunnel Raid keeps
-  the shared boss AI mobile because the frozen Python call path has no
-  tunnel-phase movement lock; only its boss presentation tunnels while the
-  warning endpoint retargets the live player (GRT-052/GRT-053).
+  Owns Molewang's hit-gauge routing, Spinning Claw contact activation, the
+  two-round golden friend-mole event, and the complete Tunnel Raid scripted
+  boss-paddle lifecycle. Tunnel Raid uses the ordered `dig -> travel -> emerge
+  -> return` phases. On every owned tick it publishes the live `boss_pos`, a
+  zero `boss_vel`, and `stage2_molewang_tunnel_scripted_active`; its AI context
+  maps that ownership to the existing `stage2_boss_movement_locked` gate.
+  Because the displaced value is the production boss paddle, ordinary ball
+  collision, live-position post-hit snap, and boss collision-cooldown reload
+  remain owned by the shared collision path (GRT-025).
+
+  The same owner captures the home transform and `boss_y` band, restores it on
+  natural completion, and retains ownership across `cancel(null)` until a later
+  context-backed update can publish the deferred release. An ordinary deferred
+  cancel restores the captured home X; only reset/reset-round cleanup may adopt
+  the already-recentered snapshot X. It also owns the single-consumption
+  emergence AABB player hit, 36-frame hit immunity,
+  cleanse/armor gates, stun/knockback result, and the presentation-only tunnel
+  mounds/dirt arrays. Dirt randomness uses an RNG independent of gameplay RNG;
+  retained mounds and particles are capped. `tunnel_raid` HUD readiness must
+  call the same `can_activate_tunnel(context)` predicate as production update:
+  cooldown ready, gauge 500, Spinning Claw inactive, ball active, not waiting
+  for serve, and no competing scripted boss owner. Puppet Grab performs the
+  reciprocal launch and in-flight ownership check before it can claim the same
+  paddle. Cooldown `progress` remains
+  cooldown-only while `activation_gauge_*` reports the separate resource gate.
+
+  The frozen Python route remains provenance for the old presentation-only
+  tunnel and had no shared-AI movement lock. Feedback16 explicitly authorizes
+  this live-paddle state machine as an intentional Godot design divergence; do
+  not rewrite that historical provenance as if Python already moved collision
+  ownership (GRT-052/GRT-053).
 - `scripts/stages/stage2/stage2_variant_boss_renderer.gd`
   Owns original-procedural Stage 2 variant boss and skill presentation. The
   Stage 2 actor renderer remains the production draw-order owner and delegates

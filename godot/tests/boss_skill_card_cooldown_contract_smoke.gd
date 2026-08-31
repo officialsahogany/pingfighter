@@ -272,6 +272,64 @@ func _verify_hit_trigger_ready_gates() -> void:
 	var mole_path := "res://scripts/stages/stage2/stage2_molewang_boss_state.gd"
 	var mole: Object = _new_state(mole_path)
 	var mole_context := _context_for_path(mole_path)
+	mole.tunnel_cooldown = 0.0
+	mole.spinning_claw_timer = 0.0
+	mole.boss_special_gauge = Stage2MolewangState.TUNNEL_COST - 1.0
+	var tunnel_card: Dictionary = _skill_map(mole_path, mole, mole_context, background).get("tunnel_raid", {})
+	_expect(not bool(tunnel_card.get("ready", true)), "Molewang Tunnel Raid must stay not-ready below its 500 gauge gate")
+	_expect(str(tunnel_card.get("status", "")) == "charging", "Molewang Tunnel Raid must read as charging while gauge-starved")
+	_expect(absf(float(tunnel_card.get("progress", -1.0)) - 1.0) <= EPSILON, "Molewang Tunnel Raid full cooldown rail must remain visible while its activation gauge is short")
+	_expect(absf(float(tunnel_card.get("activation_gauge_progress", -1.0)) - 0.998) <= EPSILON, "Molewang Tunnel Raid must publish its independent activation gauge")
+	_expect(bool(tunnel_card.get("ready", false)) == bool(mole.can_activate_tunnel(mole_context)), "Molewang Tunnel Raid card must consume the production activation predicate")
+	_hit_trigger_ready_gate_case_count += 1
+	mole.boss_special_gauge = Stage2MolewangState.TUNNEL_COST
+	mole_context["waiting_for_serve"] = true
+	tunnel_card = _skill_map(mole_path, mole, mole_context, background).get("tunnel_raid", {})
+	_expect(not bool(tunnel_card.get("ready", true)), "Molewang Tunnel Raid must stay not-ready during serve wait")
+	_expect(not mole.can_activate_tunnel(mole_context), "Molewang Tunnel Raid scheduler predicate must reject serve wait")
+	_hit_trigger_ready_gate_case_count += 1
+	mole_context["waiting_for_serve"] = false
+	mole_context["ball_active"] = false
+	tunnel_card = _skill_map(mole_path, mole, mole_context, background).get("tunnel_raid", {})
+	_expect(not bool(tunnel_card.get("ready", true)), "Molewang Tunnel Raid must stay not-ready while the ball is inactive")
+	_expect(not mole.can_activate_tunnel(mole_context), "Molewang Tunnel Raid scheduler predicate must reject an inactive ball")
+	_hit_trigger_ready_gate_case_count += 1
+	mole_context["ball_active"] = true
+	mole.spinning_claw_timer = 0.1
+	tunnel_card = _skill_map(mole_path, mole, mole_context, background).get("tunnel_raid", {})
+	_expect(not bool(tunnel_card.get("ready", true)), "Molewang Tunnel Raid must stay not-ready while Spinning Claw is active")
+	_expect(not mole.can_activate_tunnel(mole_context), "Molewang Tunnel Raid scheduler predicate must reject an active Spinning Claw")
+	_hit_trigger_ready_gate_case_count += 1
+	mole.spinning_claw_timer = 0.0
+	tunnel_card = _skill_map(mole_path, mole, mole_context, background).get("tunnel_raid", {})
+	_expect(bool(tunnel_card.get("ready", false)), "Molewang Tunnel Raid must become ready when every scheduler gate holds")
+	_expect(bool(tunnel_card.get("ready", false)) == bool(mole.can_activate_tunnel(mole_context)), "Molewang Tunnel Raid ready publication must equal its live scheduler predicate")
+	# The pillar HUD context intentionally omits ball/serve fields. The card must
+	# therefore reuse the last production update snapshot instead of falling back
+	# to a permanently-false approximation of the scheduler predicate.
+	mole.boss_special_gauge = Stage2MolewangState.TUNNEL_COST - 1.0
+	mole.update(0.0, mole_context, {})
+	mole.boss_special_gauge = Stage2MolewangState.TUNNEL_COST
+	var sparse_hud_card: Dictionary = _skill_map(mole_path, mole, {}, background).get("tunnel_raid", {})
+	_expect(bool(sparse_hud_card.get("ready", false)), "Molewang Tunnel Raid sparse pillar HUD must reuse the last live-ready ball/serve snapshot")
+	mole_context["waiting_for_serve"] = true
+	mole.boss_special_gauge = Stage2MolewangState.TUNNEL_COST - 1.0
+	mole.update(0.0, mole_context, {})
+	mole.boss_special_gauge = Stage2MolewangState.TUNNEL_COST
+	sparse_hud_card = _skill_map(mole_path, mole, {}, background).get("tunnel_raid", {})
+	_expect(not bool(sparse_hud_card.get("ready", true)), "Molewang Tunnel Raid sparse pillar HUD must preserve the last live serve-wait block")
+	mole_context["waiting_for_serve"] = false
+	mole.boss_special_gauge = Stage2MolewangState.TUNNEL_COST - 1.0
+	mole.update(0.0, mole_context, {})
+	mole.boss_special_gauge = Stage2MolewangState.TUNNEL_COST
+	var tunnel_update: Dictionary = mole.update(0.0, mole_context, {})
+	_expect(
+		mole.tunnel_active
+		and bool(tunnel_update.get("stage2_molewang_tunnel_scripted_active", false)),
+		"Molewang Tunnel Raid ready state must traverse the production per-frame scheduler"
+	)
+	_hit_trigger_ready_gate_case_count += 1
+	mole = _new_state(mole_path)
 	mole.spinning_claw_cooldown = 0.0
 	mole.boss_special_gauge = 0.0
 	var mole_card: Dictionary = _skill_map(mole_path, mole, mole_context, background).get("spinning_claw", {})
@@ -286,6 +344,7 @@ func _verify_hit_trigger_ready_gates() -> void:
 	_hit_trigger_ready_gate_case_count += 1
 	var mole_source := FileAccess.get_file_as_string(mole_path)
 	_expect(_count_occurrences(mole_source, "can_activate_spinning_claw()") == 3, "Molewang Spinning Claw activation and card must share one predicate owner")
+	_expect(_count_occurrences(mole_source, "can_activate_tunnel(") == 3, "Molewang Tunnel Raid scheduler and card must share one predicate owner")
 
 	var stage3_path := "res://scripts/stages/stage3/stage3_boss_skill_state.gd"
 	var stage3: Object = _new_state(stage3_path)
