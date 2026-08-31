@@ -2,6 +2,9 @@ extends RefCounted
 
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 const ITEM_KNEE_PADS := "knee_pads"
 const FLASH_DURATION_FRAMES := 30.0
@@ -53,6 +56,13 @@ func try_apply_player_hit(
 	start_effect(runtime, ball_pos, deps)
 	var registry: Object = runtime._get_dict(deps).get("registry", null)
 	runtime.audio_router.play_knee_pads_audio(runtime, registry)
+	if next_gauge > special_gauge:
+		RuntimePerkActivationNotifier.notify_from_deps(
+			deps,
+			ITEM_KNEE_PADS,
+			"half_dash_hit_gauge_increased",
+			{"amount": next_gauge - special_gauge}
+		)
 	return {
 		"special_gauge": next_gauge,
 		"activated": true,

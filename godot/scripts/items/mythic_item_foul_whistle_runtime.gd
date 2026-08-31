@@ -2,6 +2,9 @@ extends RefCounted
 
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 const ITEM_FOUL_WHISTLE := "foul_whistle"
 const TOTAL_FRAMES := 120.0
@@ -40,6 +43,12 @@ func try_trigger(runtime: Object, loss_type: String = "round", audio_source: Var
 		return false
 	runtime.foul_whistle_state.start(loss_type)
 	runtime.audio_router.play_foul_whistle_audio(runtime, audio_source)
+	RuntimePerkActivationNotifier.notify_runtime_state(
+		runtime.runtime_perk_state_ref,
+		ITEM_FOUL_WHISTLE,
+		"score_negated",
+		{"loss_type": loss_type}
+	)
 	return true
 
 

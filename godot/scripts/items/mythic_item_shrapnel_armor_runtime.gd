@@ -2,6 +2,9 @@ extends RefCounted
 
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 const ITEM_SHRAPNEL_ARMOR := "shrapnel_armor"
 const MAX_TRIGGER_CHANCE_PCT := 100.0
@@ -130,6 +133,12 @@ func try_proc_player_hit(
 	runtime.audio_router.apply_ragnarok_feedback(runtime, deps, 0.045, 1.8)
 	runtime.gauge_feedback.trigger_gauge_flash(runtime, deps)
 	runtime._sync_owner(deps_dict.get("owner", null), deps_dict.get("registry", null))
+	RuntimePerkActivationNotifier.notify_from_deps(
+		deps,
+		ITEM_SHRAPNEL_ARMOR,
+		"shards_fired",
+		{"shard_count": shard_count}
+	)
 	return {
 		"activated": true,
 		"special_gauge": float(spend_result.get("special_gauge", current_special_gauge)),

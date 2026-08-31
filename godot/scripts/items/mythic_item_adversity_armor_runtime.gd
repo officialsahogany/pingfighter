@@ -2,6 +2,9 @@ extends RefCounted
 
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 const ITEM_ADVERSITY_ARMOR := "adversity_armor"
 const MAX_TRIGGER_CHANCE_PCT := 100.0
@@ -120,6 +123,11 @@ func on_round_start(runtime: Object, owner: Object, registry: Object) -> void:
 	runtime.audio_router.play_adversity_armor_activate_audio(runtime, registry)
 	runtime.audio_router.apply_ragnarok_feedback(runtime, {"registry": registry}, 0.05, 1.7)
 	runtime._sync_owner(owner, registry)
+	RuntimePerkActivationNotifier.notify(
+		registry,
+		ITEM_ADVERSITY_ARMOR,
+		"invincible_barrier_created"
+	)
 	if owner != null and owner.has_method("request_battle_redraw"):
 		owner.request_battle_redraw()
 	elif owner != null and owner.has_method("queue_redraw"):

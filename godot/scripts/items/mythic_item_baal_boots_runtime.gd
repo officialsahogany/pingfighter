@@ -1,5 +1,9 @@
 extends RefCounted
 
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
+
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
 
@@ -203,6 +207,12 @@ func begin_absorb(
 		absorb_center,
 		sand_absorbed_total,
 		float(constants.get("telegraph_frames", 48.0)) + float(constants.get("absorb_frames", 150.0))
+	)
+	RuntimePerkActivationNotifier.notify(
+		registry,
+		"baal_boots",
+		"weather_absorbed",
+		{"weather_type": active_weather_type}
 	)
 
 	if weather.has_method("force_end_weather_event"):

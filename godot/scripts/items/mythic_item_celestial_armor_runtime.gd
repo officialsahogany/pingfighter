@@ -2,6 +2,9 @@ extends RefCounted
 
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 const ITEM_CELESTIAL_ARMOR := "celestial_armor"
 const MAX_TRIGGER_CHANCE_PCT := 100.0
@@ -82,6 +85,12 @@ func try_consume_immunity(
 		source,
 		normalized_effect_type,
 		PAIRED_PROC_WINDOW_FRAMES
+	)
+	RuntimePerkActivationNotifier.notify_from_deps(
+		deps,
+		ITEM_CELESTIAL_ARMOR,
+		"immunity_consumed",
+		{"source": source, "effect_type": normalized_effect_type}
 	)
 	runtime.audio_router.apply_ragnarok_feedback(
 		runtime,

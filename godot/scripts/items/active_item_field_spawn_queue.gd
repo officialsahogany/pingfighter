@@ -1,5 +1,9 @@
 extends RefCounted
 
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
+
 var _method_argument_count_cache: Dictionary = {}
 
 
@@ -117,6 +121,11 @@ func _queue_lucky_coin_bonus_after_portal(
 	_perf_end(perf_logger, "physics.callback.active_items.field_spawn.queue.lucky.portal_queue", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	_play_lucky_coin_spawn_audio(registry)
+	RuntimePerkActivationNotifier.notify(
+		registry,
+		"lucky_coin",
+		"bonus_item_spawn_queued"
+	)
 	_perf_end(perf_logger, "physics.callback.active_items.field_spawn.queue.lucky.audio", sample_start)
 	return true
 

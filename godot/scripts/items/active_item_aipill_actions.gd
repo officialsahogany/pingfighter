@@ -2,6 +2,9 @@ extends RefCounted
 
 const ActiveItemAipillBehavior := preload("res://scripts/items/active_item_aipill_behavior.gd")
 const ActiveItemAipillRuntime := preload("res://scripts/items/active_item_aipill_runtime.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 var _behavior: Object = ActiveItemAipillBehavior.new()
 var _runtime: Object = ActiveItemAipillRuntime.new()
@@ -11,6 +14,7 @@ func activate(target: Object, registry: Object, state_applier: Object, effect_fe
 	state_applier.apply_aipill_state(target, _runtime.start_state())
 	effect_feedback.trigger_registry_feedback(registry, true, false, 0.035, 1.1)
 	effect_feedback.play_first_audio(registry, ["play_active_item"])
+	RuntimePerkActivationNotifier.notify(registry, "neural_helmet", "aipill_activated")
 	return true
 
 

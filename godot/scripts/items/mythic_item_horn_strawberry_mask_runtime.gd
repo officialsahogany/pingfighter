@@ -2,6 +2,9 @@ extends RefCounted
 
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 const ITEM_HORN_STRAWBERRY_MASK := "horn_strawberry_mask"
 const ROLL_TRANSFORM_DURATION := "transform_duration"
@@ -75,6 +78,11 @@ func try_transform(runtime: Object, owner: Object, registry: Object = null) -> b
 	if owner != null:
 		owner.set("special_gauge", next_gauge)
 	state.begin_transform()
+	RuntimePerkActivationNotifier.notify(
+		registry,
+		ITEM_HORN_STRAWBERRY_MASK,
+		"transformation_started"
+	)
 	_play_horn_strawberry_audio(runtime, registry, "_play_horn_strawberry_change_audio")
 	_trigger_feedback(runtime, registry)
 	return true

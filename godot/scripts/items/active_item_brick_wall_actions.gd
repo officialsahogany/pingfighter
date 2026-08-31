@@ -1,5 +1,9 @@
 extends RefCounted
 
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
+
 const FEEDBACK_SHAKE_AMOUNT := 0.025
 const FEEDBACK_SHAKE_DURATION := 0.85
 
@@ -37,6 +41,11 @@ func activate(
 		FEEDBACK_SHAKE_DURATION
 	)
 	effect_feedback.play_first_audio(registry, ["play_active_item"])
+	RuntimePerkActivationNotifier.notify(
+		registry,
+		"master",
+		"brick_wall_installation_started"
+	)
 
 	return true
 

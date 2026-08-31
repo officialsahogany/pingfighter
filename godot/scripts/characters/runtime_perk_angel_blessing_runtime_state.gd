@@ -6,6 +6,9 @@ const RuntimePerkAngelBlessingStageLifecycle := preload("res://scripts/character
 const RuntimePerkAngelBlessingModalFlow := preload("res://scripts/characters/runtime_perk_angel_blessing_modal_flow.gd")
 const RuntimePerkAngelBlessingAcquisitionLifecycle := preload("res://scripts/characters/runtime_perk_angel_blessing_acquisition_lifecycle.gd")
 const RuntimePerkRuntimeStateAccess := preload("res://scripts/characters/runtime_perk_runtime_state_access.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 const PERK_ID := RuntimePerkAngelBlessingState.PERK_ID
 const POLICY_CURRENT_STAGE := RuntimePerkAngelBlessingModalFlow.POLICY_CURRENT_STAGE
@@ -202,6 +205,15 @@ func update_acquisition_from_runtime_state(
 		update_result["pending_roll"] = pending_roll
 		update_result["roll_result"] = roll_result
 		if bool(roll_result.get("rolled", false)):
+			RuntimePerkActivationNotifier.notify_runtime_state(
+				runtime_state,
+				PERK_ID,
+				"stage_blessing_rolled",
+				{
+					"stage": int(roll_result.get("active_stage", stage)),
+					"roll_face": int(roll_result.get("roll_face", 0)),
+				}
+			)
 			_modal_flow.queue_reveal_from_roll_result(
 				roll_result,
 				str(pending_roll.get("reason", "first_acquisition"))

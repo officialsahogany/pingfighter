@@ -2,6 +2,9 @@ extends RefCounted
 
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 const ITEM_SOUL_BURST := "soul_burst"
 const DEFAULT_GAUGE_COST := 160.0
@@ -66,6 +69,12 @@ func try_consume_dash(
 		}
 	var gauge_cost: float = get_gauge_cost(runtime)
 	trigger_effect(runtime, player_center, direction, registry)
+	RuntimePerkActivationNotifier.notify(
+		registry,
+		ITEM_SOUL_BURST,
+		"full_dash_started",
+		{"gauge_cost": gauge_cost}
+	)
 	return {
 		"activated": true,
 		"soul_burst_dash": true,

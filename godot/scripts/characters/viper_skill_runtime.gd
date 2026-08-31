@@ -5,6 +5,9 @@ const ChaosSpearFxHost := preload("res://scripts/characters/viper_chaos_spear_fx
 const EmpStrikeFxHost := preload("res://scripts/characters/viper_emp_strike_fx_host.gd")
 const ViperSkillAudioRouter := preload("res://scripts/characters/viper_skill_audio_router.gd")
 const ViperSkillActivationRuntime := preload("res://scripts/characters/viper_skill_activation_runtime.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 const ViperSkillBladeEffectRenderer := preload("res://scripts/characters/viper_skill_blade_effect_renderer.gd")
 const ViperSkillBladeBallMotionRuntime := preload("res://scripts/characters/viper_skill_blade_ball_motion_runtime.gd")
 const ViperSkillBladeMotionRuntime := preload("res://scripts/characters/viper_skill_blade_motion_runtime.gd")
@@ -323,7 +326,34 @@ func open_marshal_kick_window(from_shadow_step_chain: bool = false, from_core_fl
 func _clear_marshal_ready_window() -> void: marshal_ready = false; marshal_ready_frames = 0.0; marshal_ready_from_shadow_step_chain = false; marshal_ready_from_core_flip_chain = false
 func _clear_double_marshal_ready_window() -> void: double_marshal_ready = false; double_marshal_ready_frames = 0.0
 func _clear_marshal_first_hit_pending() -> void: marshal_first_hit_pending = false; marshal_first_hit_delay_frames = 0.0
-func try_activate_before_movement(delta: float, player_pos: Vector2, special_gauge: float, config: Dictionary, deps: Dictionary) -> Dictionary: return ViperSkillActivationRuntime.try_activate_before_movement(self, delta, player_pos, special_gauge, config, deps, _get_activation_runtime_constants())
+func try_activate_before_movement(delta: float, player_pos: Vector2, special_gauge: float, config: Dictionary, deps: Dictionary) -> Dictionary:
+	var result: Dictionary = ViperSkillActivationRuntime.try_activate_before_movement(
+		self,
+		delta,
+		player_pos,
+		special_gauge,
+		config,
+		deps,
+		_get_activation_runtime_constants()
+	)
+	if not bool(result.get("activated", false)):
+		return result
+	var skill_name := str(result.get("skill_name", ""))
+	if skill_name == BLADE_RUSH or skill_name == DARK_BLADE:
+		RuntimePerkActivationNotifier.notify_from_deps(
+			deps,
+			"blade_amp",
+			"blood_shadow_slash_started" if skill_name == DARK_BLADE else "air_blade_started",
+			{"skill_name": skill_name}
+		)
+	if skill_name in [NERVE_STRIKE, DIVE_STRIKE, CHAOS_SPEAR, DUAL_GLITCH]:
+		RuntimePerkActivationNotifier.notify_from_deps(
+			deps,
+			"four_poisons",
+			"chosik_effect_applied",
+			{"skill_name": skill_name}
+		)
+	return result
 func _get_activation_runtime_constants() -> Dictionary: return {"shadow_step": SHADOW_STEP, "marshal_kick": MARSHAL_KICK, "phantom_kick": PHANTOM_KICK, "blade_rush": BLADE_RUSH, "dark_blade": DARK_BLADE, "nerve_strike": NERVE_STRIKE, "chaos_spear": CHAOS_SPEAR, "core_flip": CORE_FLIP, "dive_strike": DIVE_STRIKE, "dual_glitch": DUAL_GLITCH, "ignition_aura": IGNITION_AURA, "shadow_step_ready_frames": SHADOW_STEP_READY_FRAMES, "shadow_step_kick_ready_frames": SHADOW_STEP_KICK_READY_FRAMES, "shadow_step_phantom_frames": SHADOW_STEP_PHANTOM_FRAMES, "chaos_cmd_window_msec": CHAOS_CMD_WINDOW_MSEC, "chaos_cmd_buffer_max": CHAOS_CMD_BUFFER_MAX, "chaos_cooldown_seconds": 30.0, "core_flip_ready_window_msec": CORE_FLIP_READY_WINDOW_MSEC, "core_flip_input_frame_gap": CORE_FLIP_INPUT_FRAME_GAP, "core_flip_input_max_age_frames": CORE_FLIP_INPUT_MAX_AGE_FRAMES, "core_flip_fallback_cost": 120.0, "core_flip_start_shake_amount": CORE_FLIP_START_SHAKE_AMOUNT, "core_flip_start_shake_intensity": CORE_FLIP_START_SHAKE_INTENSITY, "core_flip_apex_offset_y": CORE_FLIP_APEX_OFFSET_Y, "dual_glitch_window_msec": DUAL_GLITCH_CMD_WINDOW_MSEC, "dual_glitch_max_key_gap_msec": DUAL_GLITCH_MAX_KEY_GAP_MSEC, "dual_glitch_active_frames": DUAL_GLITCH_ACTIVE_FRAMES, "dual_glitch_duration_pct_values": FOUR_POISONS_DUAL_GLITCH_DURATION_PCT_BY_LEVEL, "dual_glitch_duration_pct_cap": FOUR_POISONS_DUAL_GLITCH_DURATION_PCT_CAP, "dual_glitch_duration_pct_per_extra": FOUR_POISONS_DUAL_GLITCH_DURATION_PCT_PER_EXTRA_LEVEL, "dual_glitch_clone_hp_values": FOUR_POISONS_DUAL_GLITCH_CLONE_HP_BY_LEVEL, "dual_glitch_clone_hp_cap": FOUR_POISONS_DUAL_GLITCH_CLONE_HP_CAP, "dual_glitch_cooldown_seconds": 40.0, "nerve_window_start_frames": NERVE_STRIKE_WINDOW_START_FRAMES, "nerve_window_end_frames": NERVE_STRIKE_WINDOW_END_FRAMES, "nerve_dark_blade_split_frames": NERVE_STRIKE_DARK_BLADE_SPLIT_FRAMES, "nerve_fallback_cost": 90.0, "nerve_cooldown_base": 35.0, "ignition_hold_required_msec": IGNITION_HOLD_REQUIRED_MSEC, "ignition_duration_frames": IGNITION_DURATION_FRAMES, "ignition_gauge_cost": IGNITION_GAUGE_COST, "ignition_particle_limit": IGNITION_PARTICLE_LIMIT, "ignition_charge_particle_limit": IGNITION_CHARGE_PARTICLE_LIMIT, "ignition_fallback_cooldown_seconds": 70.0, "dive_gauge_cost": DIVE_GAUGE_COST, "dive_hold_required_msec": DIVE_HOLD_REQUIRED_MSEC, "dive_charge_particle_limit": DIVE_CHARGE_PARTICLE_LIMIT, "dive_min_airborne_height": 20.0, "debug_emp": DEBUG_EMP}
 func observe_after_movement(delta: float, before_player_pos: Vector2, _after_player_pos: Vector2, deps: Dictionary) -> void:
 	if dual_glitch_state in ["spawn", "active", "fade"]:

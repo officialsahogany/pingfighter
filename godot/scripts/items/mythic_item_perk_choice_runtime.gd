@@ -2,6 +2,9 @@ extends RefCounted
 
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 const ITEM_MEGINGJORD := "megingjord"
 const MEGINGJORD_MAX_EXTRA_PICKS := 2
@@ -31,6 +34,12 @@ func try_after_perk_choice(runtime: Object, choice_id: String, owner: Object, re
 	runtime.megingjord_extra_pick_count += 1
 	runtime.activation_effect_runtime.start(runtime, owner, registry)
 	runtime._sync_owner(owner, registry)
+	RuntimePerkActivationNotifier.notify(
+		registry,
+		ITEM_MEGINGJORD,
+		"extra_perk_choice_granted",
+		{"extra_pick_count": runtime.megingjord_extra_pick_count}
+	)
 	return true
 
 

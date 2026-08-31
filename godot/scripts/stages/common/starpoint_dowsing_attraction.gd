@@ -1,6 +1,9 @@
 extends RefCounted
 
 const LingpetStarlightTrackingState := preload("res://scripts/lingpet/lingpet_starlight_tracking_state.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 
 static func resolve_context(context: Dictionary, deps: Dictionary) -> Dictionary:
@@ -9,7 +12,12 @@ static func resolve_context(context: Dictionary, deps: Dictionary) -> Dictionary
 		return {}
 	var pendulum_context: Variant = runtime.get_dowsing_pendulum_context()
 	if pendulum_context is Dictionary and bool((pendulum_context as Dictionary).get("active", false)):
-		return pendulum_context
+		var resolved_context := (pendulum_context as Dictionary).duplicate(false)
+		resolved_context["activation_registry"] = context.get(
+			"registry",
+			deps.get("registry", null)
+		)
+		return resolved_context
 	return {}
 
 
@@ -45,6 +53,16 @@ static func apply_to_drop(
 	var max_speed: float = maxf(0.0, float(dowsing_context.get("max_speed", 8.0)))
 	if max_speed > 0.0 and next_vel.length() > max_speed:
 		next_vel = next_vel.normalized() * max_speed
+	if (
+		not next_vel.is_equal_approx(vel)
+		and not bool(drop.get("dowsing_activation_notified", false))
+	):
+		drop["dowsing_activation_notified"] = true
+		RuntimePerkActivationNotifier.notify(
+			dowsing_context.get("activation_registry", null),
+			"dowsing_pendulum",
+			"muhon_attraction_started"
+		)
 	drop["vel"] = next_vel
 
 

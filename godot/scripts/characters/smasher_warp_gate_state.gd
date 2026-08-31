@@ -1,5 +1,9 @@
 extends RefCounted
 
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
+
 const SmasherWarpGatePresentation := preload("res://scripts/characters/smasher_warp_gate_presentation.gd")
 const SmasherWarpGateAfterimageState := preload("res://scripts/characters/smasher_warp_gate_afterimage_state.gd")
 const RuntimePerkModalTimeShift := preload("res://scripts/core/runtime_perk_modal_time_shift.gd")
@@ -155,6 +159,11 @@ func update_input(
 	var next_gauge: float = max(0.0, special_gauge - _get_skill_cost(deps.get("skill_config", null)))
 	_activate(current_msec, player_pos, config, deps)
 	_trigger_cooldown(current_msec, deps)
+	RuntimePerkActivationNotifier.notify_from_deps(
+		deps,
+		"extension_gear",
+		"warp_gate_activated"
+	)
 	hold_consumed = true
 	activated_this_frame = true
 

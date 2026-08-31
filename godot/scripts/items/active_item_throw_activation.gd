@@ -1,6 +1,9 @@
 extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
@@ -333,6 +336,24 @@ func _queue_controller_pending_throw(
 		play_active_item_audio,
 		merged_extra_fields
 	)
+	RuntimePerkActivationNotifier.notify(
+		registry,
+		"commando_arm",
+		"throw_item_armed",
+		{"item_name": item_name}
+	)
+	if item_name == "boomerang":
+		RuntimePerkActivationNotifier.notify(
+			registry,
+			"reinforced_boomerang_gauntlet",
+			"boomerang_throw_armed"
+		)
+	elif item_name == "banana":
+		RuntimePerkActivationNotifier.notify(
+			registry,
+			"banana_master",
+			"banana_throw_armed"
+		)
 
 
 func _append_pending_throw(

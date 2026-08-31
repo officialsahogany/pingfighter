@@ -1,5 +1,9 @@
 extends RefCounted
 
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
+
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 # 오버레이 FX 호스트는 detached 노드라 상태 전이가 스스로에게 전파되지
 # 않는다 — 모든 스코어/스테이지/장착 경계 전이가 정적 hide_all()로 직접
@@ -117,6 +121,12 @@ func try_trigger_revival(runtime: Object, loss_type: String = "round", roll_pct:
 	# 드리프트하므로 반드시 상수를 참조한다(3.0 하드코딩이 3.75 재타이밍을
 	# 무효화했던 회귀 클래스).
 	state.begin_revival(loss_type, state.REVIVAL_EVENT_SEC, actual_roll)
+	RuntimePerkActivationNotifier.notify_runtime_state(
+		runtime.runtime_perk_state_ref,
+		"odins_eye",
+		"revival_started",
+		{"loss_type": loss_type}
+	)
 	return true
 
 

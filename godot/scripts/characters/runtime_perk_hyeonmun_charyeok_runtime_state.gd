@@ -1,6 +1,9 @@
 extends RefCounted
 
 const RuntimePerkRuntimeStateAccess := preload("res://scripts/characters/runtime_perk_runtime_state_access.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const RuntimePerkHyeonmunCharyeokState := preload("res://scripts/characters/runtime_perk_hyeonmun_charyeok_state.gd")
 const RuntimePerkHyeonmunCharyeokRenderer := preload("res://scripts/characters/runtime_perk_hyeonmun_charyeok_renderer.gd")
@@ -51,6 +54,12 @@ func try_proc_from_runtime_state(
 		result["item_perk_level_bonus"] = RuntimePerkRuntimeStateAccess.call_int(
 			runtime_state,
 			"get_item_perk_level_bonus"
+		)
+		RuntimePerkActivationNotifier.notify_runtime_state(
+			runtime_state,
+			RuntimePerkHyeonmunCharyeokState.PERK_ID,
+			"level_bonus_started",
+			{"refreshed": bool(result.get("refreshed", false))}
 		)
 	return result
 

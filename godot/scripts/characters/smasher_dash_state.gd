@@ -1,5 +1,8 @@
 extends RefCounted
 
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 
 const SmasherDashMotionState := preload("res://scripts/characters/smasher_dash_motion_state.gd")
@@ -126,6 +129,12 @@ func start(
 		return false
 	dash_key_released_since_last = false
 	next_rally_gold_multiplier_armed = true
+	RuntimePerkActivationNotifier.notify_runtime_state(
+		runtime_perk_state,
+		"dash_acceleration",
+		"dash_started",
+		{"is_half": is_half, "direction": direction}
+	)
 	if not is_half and consume_token and not _is_dash_cost_free(registry):
 		var token_consumed: bool = token_state.consume_full_dash_token(_get_dash_recharge_frames(runtime_perk_state, registry))
 		if token_consumed and token_state.try_arm_boost_charging(
@@ -133,6 +142,11 @@ func start(
 			token_state.get_last_consumed_token_index()
 		):
 			_play_boost_charging_audio(registry)
+			RuntimePerkActivationNotifier.notify(
+				registry,
+				"perk_boost_charge",
+				"free_dash_armed"
+			)
 	return true
 
 

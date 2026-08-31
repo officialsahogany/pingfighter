@@ -11,6 +11,7 @@ var _state_epoch := 0
 var _generation := 0
 var _latest_serial := 0
 var _events: Array[Dictionary] = []
+var _last_dedupe_frames: Dictionary = {}
 var _cached_snapshot: Dictionary = {
 	"generation": 0,
 	"latest_serial": 0,
@@ -36,6 +37,19 @@ func notify_activation(
 		return false
 	if int(raw_skill_levels.get(normalized_perk_id, 0)) <= 0:
 		return false
+	var dedupe_key := str(metadata.get("_dedupe_key", "")).strip_edges()
+	var dedupe_frame := int(metadata.get("_dedupe_frame", -1))
+	if (
+		not dedupe_key.is_empty()
+		and dedupe_frame >= 0
+		and int(_last_dedupe_frames.get(dedupe_key, -1)) == dedupe_frame
+	):
+		return false
+	if not dedupe_key.is_empty() and dedupe_frame >= 0:
+		_last_dedupe_frames[dedupe_key] = dedupe_frame
+	var stored_metadata := metadata.duplicate(true)
+	stored_metadata.erase("_dedupe_key")
+	stored_metadata.erase("_dedupe_frame")
 
 	_latest_serial += 1
 	var event_time_msec := occurred_msec
@@ -46,7 +60,7 @@ func notify_activation(
 		"serial": _latest_serial,
 		"occurred_msec": event_time_msec,
 		"event_kind": event_kind.strip_edges(),
-		"metadata": metadata.duplicate(true),
+		"metadata": stored_metadata,
 	})
 	while _events.size() > MAX_RETAINED_EVENTS:
 		_events.pop_front()
@@ -64,6 +78,7 @@ func reset() -> void:
 	_generation += 1
 	_latest_serial = 0
 	_events.clear()
+	_last_dedupe_frames.clear()
 	_rebuild_snapshot()
 
 

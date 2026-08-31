@@ -6,6 +6,9 @@ const PaddleBounceBossPostHitHandler := preload("res://scripts/ball/paddle_bounc
 const PaddleBouncePlayerPostHitHandler := preload("res://scripts/ball/paddle_bounce_player_post_hit_handler.gd")
 const PaddleBouncePowerHitHandler := preload("res://scripts/ball/paddle_bounce_power_hit_handler.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 var boss_post_hit_handler: Object = PaddleBounceBossPostHitHandler.new()
 var event_router: Object = PaddleBounceEventRouter.new()
@@ -51,6 +54,12 @@ func apply(
 		context,
 		combo_amplifier_smash_amp
 	)
+	if power_activated and power_state != null:
+		RuntimePerkActivationNotifier.notify_from_deps(
+			deps,
+			"combo_amplifier_chip",
+			"power_smash_activated"
+		)
 	_perf_end(perf_logger, "paddle_bounce.post_hit.power_hit", power_hit_start)
 
 	var player_speed: float = float(context.get("player_speed", 0.0))

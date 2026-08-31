@@ -1,5 +1,9 @@
 extends RefCounted
 
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
+
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
 
@@ -178,6 +182,11 @@ func _try_activate(runtime: Object, owner: Object, registry: Object) -> bool:
 	owner.set("special_gauge", maxf(0.0, current_gauge - gauge_cost))
 	_start_wave(_resolve_player_center(runtime, owner))
 	_last_activation_succeeded = true
+	RuntimePerkActivationNotifier.notify(
+		registry,
+		"yangui_hoechun",
+		"energy_wave_started"
+	)
 	runtime.gauge_feedback.trigger_gauge_flash(runtime, {"owner": owner, "registry": registry})
 	runtime.audio_router.play_yangui_hoechun_cast_audio(runtime, registry)
 	return true

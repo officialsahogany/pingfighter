@@ -2,6 +2,9 @@ extends RefCounted
 
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 const ITEM_SLOT_ADD := "slot_add"
 const ITEM_CHARGEBAG := "chargebag"
@@ -65,6 +68,16 @@ func apply_chargebag_wall_bounce_gauge(
 	var next_gauge: float = min(gauge_max, special_gauge + gain)
 	if next_gauge > special_gauge:
 		runtime.gauge_feedback.trigger_gauge_flash(runtime, deps)
+		RuntimePerkActivationNotifier.notify_from_deps(
+			deps,
+			ITEM_CHARGEBAG,
+			"wall_bounce_gauge_increased",
+			{
+				"amount": next_gauge - special_gauge,
+				"_dedupe_key": "chargebag:wall_bounce_gauge_increased",
+				"_dedupe_frame": int(context.get("gameplay_frame", -1)),
+			}
+		)
 	return next_gauge
 
 

@@ -1,5 +1,9 @@
 extends RefCounted
 
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
+
 const SmasherDashSpiritRenderer := preload("res://scripts/characters/smasher_dash_spirit_renderer.gd")
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 
@@ -98,6 +102,12 @@ func try_spawn_from_dash(
 		safe_player_size.x,
 		safe_player_size.y,
 		get_laser_duration_frames(star_level)
+	)
+	RuntimePerkActivationNotifier.notify_from_deps(
+		deps,
+		"dash_spirit",
+		"laser_afterimage_created",
+		{"direction": normalized_direction}
 	)
 	return true
 

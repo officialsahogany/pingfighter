@@ -1,5 +1,9 @@
 extends RefCounted
 
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
+
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
 
@@ -212,6 +216,12 @@ func try_trigger_vortex(
 		owner.set("special_gauge", max(0.0, current_gauge - gauge_cost))
 	runtime.poseidon_effect_cooldown_frames = get_cooldown(runtime) * 60.0
 	start_vortex(runtime, owner, direction, constants)
+	RuntimePerkActivationNotifier.notify(
+		registry,
+		"poseidon_trident",
+		"water_vortex_started",
+		{"direction": direction}
+	)
 	runtime.audio_router.play_poseidon_wave_audio(runtime, registry)
 	runtime.audio_router.apply_poseidon_feedback(
 		runtime,

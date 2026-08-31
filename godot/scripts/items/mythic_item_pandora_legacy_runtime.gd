@@ -1,5 +1,9 @@
 extends RefCounted
 
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
+
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
 const GamepadInput := preload("res://scripts/core/gamepad_input.gd")
@@ -96,6 +100,12 @@ func try_queue_round_win(
 	if choices.size() < CARD_COUNT:
 		return false
 	runtime.pandora_legacy_selection_state.queue_choices(choices)
+	RuntimePerkActivationNotifier.notify_from_deps(
+		deps,
+		"pandora_legacy",
+		"round_win_selection_queued",
+		{"choice_count": choices.size()}
+	)
 	return true
 
 

@@ -1,5 +1,8 @@
 extends RefCounted
 
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 const SmasherDriveActivationFeedbackController := preload("res://scripts/characters/smasher_drive_activation_feedback_controller.gd")
 
 var feedback_controller: Object = SmasherDriveActivationFeedbackController.new()
@@ -82,6 +85,11 @@ func try_activate(
 	)
 	result["drive_text_timer_frames"] = float(
 		drive_result.get("text_timer_frames", context.get("text_duration_frames", 0.0))
+	)
+	RuntimePerkActivationNotifier.notify_from_deps(
+		deps,
+		"combo_amplifier_chip",
+		"drive_activated"
 	)
 	return result
 

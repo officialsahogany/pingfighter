@@ -2,6 +2,9 @@ extends RefCounted
 
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 const ITEM_RAINBOW_FUR_GLOVE := "rainbow_fur_glove"
 const MAX_TRIGGER_CHANCE_PCT := 100.0
@@ -84,6 +87,13 @@ func try_proc_player_hit(
 	runtime.audio_router.play_rainbow_fur_glove_audio(runtime, deps_dict.get("registry", null))
 	runtime.audio_router.apply_ragnarok_feedback(runtime, deps, 0.035, 1.6)
 	runtime._sync_owner(deps_dict.get("owner", null), deps_dict.get("registry", null))
+	if changed_count > 0:
+		RuntimePerkActivationNotifier.notify_from_deps(
+			deps,
+			ITEM_RAINBOW_FUR_GLOVE,
+			"skill_cooldown_reduced",
+			{"cooldown_states_changed": changed_count}
+		)
 	return {
 		"activated": true,
 		"cooldown_reduction_pct": reduction_pct,

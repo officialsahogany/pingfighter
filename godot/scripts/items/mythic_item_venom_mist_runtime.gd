@@ -1,5 +1,9 @@
 extends RefCounted
 
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
+
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
 
@@ -155,6 +159,11 @@ func start_field(runtime: Object, center: Vector2, registry: Object) -> void:
 	runtime.venom_mist_boss_in_field = false
 	build_particles(runtime)
 	runtime.audio_router.play_venom_mist_spawn_audio(runtime, registry)
+	RuntimePerkActivationNotifier.notify(
+		registry,
+		ITEM_VENOM_MIST_GAUNTLET,
+		"poison_mist_created"
+	)
 
 
 func update_boss_gauge_drain(

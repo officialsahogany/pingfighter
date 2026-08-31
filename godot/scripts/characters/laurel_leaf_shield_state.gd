@@ -1,5 +1,9 @@
 extends RefCounted
 
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
+
 const PERK_ID := "perk_laurel_shield"
 const ORBIT_RADIUS := 196.0
 const ELLIPSE_Y := 0.30
@@ -94,6 +98,26 @@ func resolve_ball_collision(scene: Dictionary, context: Dictionary, deps: Dictio
 		if ball_pos.distance_to(leaf_pos) < ball_radius + HITBOX_SIZE:
 			_destroy_leaf(leaf, leaf_pos)
 			_play_hit_feedback(deps)
+			RuntimePerkActivationNotifier.notify_from_deps(
+				deps,
+				"perk_laurel_shield",
+				"leaf_blocked_ball",
+				{
+					"leaf_index": logical_index,
+					"_dedupe_key": "perk_laurel_shield:leaf_blocked_ball",
+					"_dedupe_frame": int(context.get("gameplay_frame", -1)),
+				}
+			)
+			RuntimePerkActivationNotifier.notify_from_deps(
+				deps,
+				"sacred_laurel",
+				"leaf_blocked_ball",
+				{
+					"leaf_index": logical_index,
+					"_dedupe_key": "sacred_laurel:leaf_blocked_ball",
+					"_dedupe_frame": int(context.get("gameplay_frame", -1)),
+				}
+			)
 			return {
 				"ball_vel": _build_reflect_velocity(ball_vel),
 				"laurel_leaf_hit": true,

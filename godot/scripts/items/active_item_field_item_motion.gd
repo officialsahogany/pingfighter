@@ -1,6 +1,9 @@
 extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
@@ -95,7 +98,9 @@ func get_dowsing_pendulum_context(registry: Object) -> Dictionary:
 		return {}
 	var context: Variant = runtime.get_dowsing_pendulum_context()
 	if context is Dictionary and bool(context.get("active", false)):
-		return context
+		var resolved_context := (context as Dictionary).duplicate(false)
+		resolved_context["activation_registry"] = registry
+		return resolved_context
 	return {}
 
 
@@ -123,7 +128,24 @@ func advance_field_item_in_place(field_item: Dictionary, player_rect: Rect2, dow
 	var fps_scale: float = delta * 60.0
 	var item_pos: Vector2 = _get_vector2(field_item, "position", Vector2.ZERO)
 	var item_vel: Vector2 = _get_vector2(field_item, "velocity", Vector2.ZERO)
-	item_vel = apply_dowsing_pendulum_attraction(item_pos, item_vel, player_rect, dowsing_context, fps_scale)
+	var attracted_vel := apply_dowsing_pendulum_attraction(
+		item_pos,
+		item_vel,
+		player_rect,
+		dowsing_context,
+		fps_scale
+	)
+	if (
+		not attracted_vel.is_equal_approx(item_vel)
+		and not bool(field_item.get("dowsing_activation_notified", false))
+	):
+		field_item["dowsing_activation_notified"] = true
+		RuntimePerkActivationNotifier.notify(
+			dowsing_context.get("activation_registry", null),
+			"dowsing_pendulum",
+			"field_item_attraction_started"
+		)
+	item_vel = attracted_vel
 	item_pos += item_vel * fps_scale
 	var bounce_count: int = int(field_item.get("bounce_count", 0))
 

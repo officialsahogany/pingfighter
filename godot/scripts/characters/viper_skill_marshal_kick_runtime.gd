@@ -2,6 +2,9 @@ extends RefCounted
 
 const ViperSkillGeometry := preload("res://scripts/characters/viper_skill_geometry.gd")
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 
 static func start_kick(runtime: Object, skill_name: String, player_pos: Vector2, special_gauge: float, config: Dictionary, deps: Dictionary, constants: Dictionary) -> Dictionary:
@@ -336,6 +339,13 @@ static func _apply_charge_hit(runtime: Object, next_pos: Vector2, ball_pos: Vect
 		runtime.marshal_return_start_pos = next_pos
 	else:
 		enter_return(runtime, next_pos)
+	if runtime.kick_skill_knockback_pending_pct > 0:
+		RuntimePerkActivationNotifier.notify_from_deps(
+			deps,
+			"kick_enhance",
+			"furnace_knockback_ball_armed",
+			{"knockback_pct": runtime.kick_skill_knockback_pending_pct}
+		)
 
 
 static func _get_vector2(value: Variant, fallback: Vector2) -> Vector2:

@@ -1,5 +1,9 @@
 extends RefCounted
 
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
+
 const SmasherCleanseRenderer := preload("res://scripts/characters/smasher_cleanse_renderer.gd")
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 
@@ -89,6 +93,11 @@ func update_input(
 	_clear_status_effects(deps)
 	_trigger_cleanse(player_pos, config, deps)
 	_trigger_cooldown(current_msec, deps)
+	RuntimePerkActivationNotifier.notify_from_deps(
+		deps,
+		"extension_gear",
+		"cleanse_activated"
+	)
 
 	result["special_gauge"] = next_gauge
 	result["activated"] = true
