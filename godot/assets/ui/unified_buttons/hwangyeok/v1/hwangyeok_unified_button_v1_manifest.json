@@ -1,0 +1,89 @@
+{
+  "asset_id": "hwangyeok_unified_button_v1",
+  "approval": {
+    "feedback_batch": "feedback16_q3",
+    "selected_candidate": "A_royal_document",
+    "approved_on": "2026-09-01"
+  },
+  "approved_source": {
+    "magenta_path": "images/art_candidates/feedback16_q3_unified_buttons/candidate_a_source_magenta.png",
+    "magenta_size": [1536, 1024],
+    "magenta_sha256": "f8e7ca7be8630e30c4da8bbb5d5c8d9a721b9edb7a6f38e519757bc2818a37d0",
+    "alpha_path": "images/art_candidates/feedback16_q3_unified_buttons/candidate_a_alpha_atlas.png",
+    "alpha_size": [1500, 501],
+    "alpha_sha256": "4562e2da67b7169960c65a35927dbef43c04ff129a7253bb5d7317a3ebb40f1d",
+    "source_bands_xyxy_exclusive": {
+      "x": [[10, 466], [526, 978], [1036, 1490]],
+      "y": [[10, 142], [356, 491]]
+    }
+  },
+  "normalized_grid": {
+    "path": "images/art_candidates/feedback16_q3_unified_buttons/candidate_a_approved_normalized_3x2.png",
+    "size": [1200, 216],
+    "cols": 3,
+    "rows": 2,
+    "frames": 6,
+    "cell_size": [400, 108],
+    "sha256": "1734ce654748eb5ab945fb9a307e35ca1d9e818ed746a1b666100f9237fe912e",
+    "frame_roles_row_major": [
+      "secondary_idle",
+      "secondary_hover",
+      "secondary_pressed",
+      "primary_idle",
+      "primary_hover",
+      "primary_pressed"
+    ],
+    "cell_rects_xywh": [
+      [0, 0, 400, 108],
+      [400, 0, 400, 108],
+      [800, 0, 400, 108],
+      [0, 108, 400, 108],
+      [400, 108, 400, 108],
+      [800, 108, 400, 108]
+    ],
+    "normalized_uv_rects": [
+      [0.0, 0.0, 0.3333333333, 0.5],
+      [0.3333333333, 0.0, 0.3333333333, 0.5],
+      [0.6666666667, 0.0, 0.3333333333, 0.5],
+      [0.0, 0.5, 0.3333333333, 0.5],
+      [0.3333333333, 0.5, 0.3333333333, 0.5],
+      [0.6666666667, 0.5, 0.3333333333, 0.5]
+    ]
+  },
+  "runtime_states": {
+    "source_size": [400, 108],
+    "alpha_bbox_xyxy_exclusive": [4, 2, 396, 106],
+    "normalization": "measured_cell_crop_then_premultiplied_lanczos_to_392x104_at_4x2",
+    "files_sha256": {
+      "primary_idle": "7effd7cf4a5b2e2a55a60837c34ada451af254350aedb6120e1e1721ecb7a811",
+      "primary_hover": "3b8f22e5cc2464555921954bc6cea2d5492f529ac2a2ff8366bc56a578f269f8",
+      "primary_pressed": "ac3b1fe982400dc5678ce55aa9f84d006a4d92d2de327b87f0438142ace880ad",
+      "secondary_idle": "46c1fc4fdf7461183f41a731377a155ed6b47d0c3fdfee280d5e965489e2a44b",
+      "secondary_hover": "2e384eab4bb6ebf93ce0ad0dbbce0bec3647f73728b3914c99eea2bae768bb3e",
+      "secondary_pressed": "d1df3141cf0daf55c6531c63f77eced6c5f439fc3727dc23551b41447d73abf6"
+    }
+  },
+  "nine_patch_contract": {
+    "source_slice_ltrb": [64, 28, 64, 28],
+    "target_slice_ltrb_at_200x54": [32, 14, 32, 14],
+    "label_safe_inset_ltrb_target": [34, 7, 34, 7],
+    "pressed_label_offset": [0, 2],
+    "draw_rect_equals_hit_rect": true,
+    "measurement_note": "cut lines sit beyond both end ornaments and outside the top and bottom corner joints"
+  },
+  "runtime_contract": {
+    "owner": "res://scripts/ui/hwangyeok_unified_button_drawer.gd",
+    "prewarm_policy": "all_six_states_atomic",
+    "missing_or_invalid_fallback": "procedural_shared_button",
+    "label_policy": "live_runtime_text_only",
+    "supported_states": ["idle", "hover", "pressed"],
+    "supported_kinds": ["primary", "secondary"]
+  },
+  "import_policy": {
+    "compress_mode": 0,
+    "fix_alpha_border": true,
+    "mipmaps_generate": false,
+    "size_limit": 0,
+    "load_route": "ProjectResourceLoader.load_imported_texture"
+  }
+}

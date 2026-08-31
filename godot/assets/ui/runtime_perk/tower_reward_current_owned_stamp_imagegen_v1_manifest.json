@@ -1,0 +1,38 @@
+{
+  "asset_id": "tower_reward_current_owned_stamp_imagegen_v1",
+  "approval": {
+    "feedback_batch": "feedback16_q1",
+    "selected_candidate": "B_square",
+    "approved_on": "2026-09-01"
+  },
+  "approved_source": {
+    "path": "images/art_candidates/feedback16_q1_current_owned_stamp/candidate_b_square_alpha.png",
+    "size": [577, 628],
+    "alpha_bbox_xyxy_exclusive": [10, 10, 567, 618],
+    "sha256": "55ea7b89218ed26f8c31d2720ab724999d681ff4abd0779b7ff7f279c7392f1b"
+  },
+  "runtime_asset": {
+    "path": "res://assets/ui/runtime_perk/tower_reward_current_owned_stamp_imagegen_v1.png",
+    "size": [64, 64],
+    "alpha_bbox_xyxy_exclusive": [5, 3, 58, 61],
+    "sha256": "f2332b8139a2978fa2c7c4fa2200661f33d692cecbeea22f54e1e87b48bf6ac1",
+    "normalization": "alpha_bbox_crop_then_premultiplied_lanczos_aspect_fit",
+    "fitted_content_size": [53, 58],
+    "content_offset": [5, 3],
+    "transparent_corner_count": 4
+  },
+  "runtime_contract": {
+    "prewarm_owner": "res://scripts/hud/runtime_perk_overlay_renderer.gd::prewarm_traditional_choice_assets",
+    "draw_owner": "res://scripts/hud/runtime_perk_overlay_renderer.gd::_draw_tower_reward_upgrade_current_highlight",
+    "draw_policy": "prewarmed_cache_only",
+    "fallback": "existing_procedural_owned_card_marker",
+    "static_lod": "required"
+  },
+  "import_policy": {
+    "compress_mode": 0,
+    "fix_alpha_border": true,
+    "mipmaps_generate": false,
+    "size_limit": 0,
+    "load_route": "ProjectResourceLoader.load_imported_texture"
+  }
+}

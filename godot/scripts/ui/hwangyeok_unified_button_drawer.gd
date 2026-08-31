@@ -15,7 +15,7 @@ const STATE_IDLE := "idle"
 const STATE_HOVER := "hover"
 const STATE_PRESSED := "pressed"
 
-# Approval-pending v1 paths. The drawer intentionally remains procedural until
+# Versioned approved-A paths. The drawer intentionally remains procedural until
 # all six states have compatible, prewarmed runtime textures.
 const ASSET_DIR := "res://assets/ui/unified_buttons/hwangyeok/v1/"
 const TEXTURE_MANIFEST := {
@@ -38,9 +38,9 @@ const TEXTURE_KEYS := [
 # Candidate art must preserve this source/slice contract. Source and target
 # slices are deliberately separate because the approved art is authored at 2x.
 const EXPECTED_SOURCE_SIZE := Vector2(400.0, 108.0)
-const NINE_PATCH_SOURCE_SLICE := Vector4(56.0, 28.0, 56.0, 28.0)
-const NINE_PATCH_TARGET_SLICE := Vector4(28.0, 14.0, 28.0, 14.0)
-const LABEL_SAFE_INSET := Vector4(26.0, 7.0, 26.0, 7.0)
+const NINE_PATCH_SOURCE_SLICE := Vector4(64.0, 28.0, 64.0, 28.0)
+const NINE_PATCH_TARGET_SLICE := Vector4(32.0, 14.0, 32.0, 14.0)
+const LABEL_SAFE_INSET := Vector4(34.0, 7.0, 34.0, 7.0)
 const PRESSED_LABEL_OFFSET := Vector2(0.0, 2.0)
 
 const PRIMARY_FILL := Color(21.0 / 255.0, 91.0 / 255.0, 105.0 / 255.0, 0.98)

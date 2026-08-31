@@ -6679,6 +6679,12 @@ This section is intentionally long; use search to find the nearest owner.
   presenters pass per-call colors through this helper while keeping layout,
   hover state, text, icon, and gameplay data ownership in their existing
   overlay modules.
+- `scripts/ui/hwangyeok_unified_button_drawer.gd`
+  Owns the UI-007 shared button-chrome contract: the versioned primary / secondary
+  idle / hover / pressed texture manifest, prewarm-only texture loading, fixed
+  source / target nine-patch slices, safe live-label inset, static-LOD state
+  retention, procedural fallback, and route receipts. Callers retain button
+  layout and hit rectangles, localized labels, input arming, and action dispatch.
 - `scripts/hud/character_info_overlay_lingpet_texture_loader.gd`
   Owns catalog-backed Lingpet art / skill icon path resolution,
   `ProjectResourceLoader` texture loads, and Lingpet skill-icon prewarm cache

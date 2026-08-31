@@ -800,7 +800,60 @@ func _verify_runtime_perk_prewarm_completion_is_idempotent() -> void:
 	_expect(bool(icon_renderer.prewarm_assets_step()), "a later sibling yield must not restart all runtime perk icon jobs")
 
 	var overlay_renderer: Object = RuntimePerkOverlayRenderer.new()
-	overlay_renderer.set("_prewarm_assets_step_index", 10)
+	overlay_renderer.set(
+		"_prewarm_assets_step_index",
+		RuntimePerkOverlayRenderer.PREWARM_ASSETS_STEP_TOWER_REWARD_CURRENT_STAMP
+	)
+	_expect(
+		overlay_renderer.get_prewarm_assets_debug_label()
+			== "tower_reward_current_stamp",
+		"runtime perk overlay prewarm must expose the approved current-owned stamp stage"
+	)
+	_expect(
+		RuntimePerkOverlayRenderer.PREWARM_ASSETS_STEP_TOWER_REWARD_CURRENT_STAMP
+			== RuntimePerkOverlayRenderer.PREWARM_ASSETS_STEP_TOWER_REWARD_UPGRADE_CHROME + 1
+		and RuntimePerkOverlayRenderer.PREWARM_ASSETS_STEP_UNIFIED_BUTTONS
+			== RuntimePerkOverlayRenderer.PREWARM_ASSETS_STEP_FUSION_OVERLAY + 1
+		and RuntimePerkOverlayRenderer.PREWARM_ASSETS_STEP_FUSION_COLD_BOOT
+			== RuntimePerkOverlayRenderer.PREWARM_ASSETS_STEP_UNIFIED_BUTTONS + 1
+		and RuntimePerkOverlayRenderer.PREWARM_ASSETS_STEP_DONE
+			== RuntimePerkOverlayRenderer.PREWARM_ASSETS_STEP_TEXT_CACHE + 1,
+		"runtime perk overlay prewarm constants must seal the inserted stamp/button steps and final boundary"
+	)
+	var staged_button_drawer := FakeStagedPrewarmModule.new()
+	staged_button_drawer.complete_after = 2
+	overlay_renderer.set("_hwangyeok_unified_button_drawer", staged_button_drawer)
+	overlay_renderer.set(
+		"_prewarm_assets_step_index",
+		RuntimePerkOverlayRenderer.PREWARM_ASSETS_STEP_UNIFIED_BUTTONS
+	)
+	_expect(
+		overlay_renderer.get_prewarm_assets_debug_label() == "unified_buttons",
+		"runtime perk overlay prewarm must expose the shared six-state button stage"
+	)
+	_expect(
+		not bool(overlay_renderer.prewarm_assets_step())
+		and int(overlay_renderer.get("_prewarm_assets_step_index"))
+			== RuntimePerkOverlayRenderer.PREWARM_ASSETS_STEP_UNIFIED_BUTTONS
+		and staged_button_drawer.step_calls == 1,
+		"shared button staged prewarm must hold the parent cursor while its child yields"
+	)
+	_expect(
+		not bool(overlay_renderer.prewarm_assets_step())
+		and int(overlay_renderer.get("_prewarm_assets_step_index"))
+			== RuntimePerkOverlayRenderer.PREWARM_ASSETS_STEP_FUSION_COLD_BOOT
+		and staged_button_drawer.step_calls == 2
+		and staged_button_drawer.monolithic_calls == 0,
+		"shared button staged prewarm must advance exactly once without using monolithic prewarm"
+	)
+	overlay_renderer.set(
+		"_prewarm_assets_step_index",
+		RuntimePerkOverlayRenderer.PREWARM_ASSETS_STEP_DONE
+	)
+	_expect(
+		overlay_renderer.get_prewarm_assets_debug_label() == "done",
+		"runtime perk overlay prewarm must expose its constantized completion boundary"
+	)
 	_expect(bool(overlay_renderer.prewarm_assets_step()), "runtime perk overlay prewarm should complete after its final staged step")
 	_expect(bool(overlay_renderer.get("_prewarm_assets_complete")), "runtime perk overlay prewarm should retain completion after resetting its cursor")
 	_expect(bool(overlay_renderer.prewarm_assets_step()), "a later parent-stage yield must not restart the runtime perk overlay")

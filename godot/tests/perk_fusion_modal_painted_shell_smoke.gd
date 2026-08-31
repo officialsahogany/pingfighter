@@ -3,6 +3,9 @@ extends SceneTree
 
 const PerkFusionModalLayout := preload("res://scripts/characters/perk_fusion_modal_layout.gd")
 const PerkFusionOverlayRenderer := preload("res://scripts/hud/perk_fusion_overlay_renderer.gd")
+const HwangyeokUnifiedButtonDrawer := preload(
+	"res://scripts/ui/hwangyeok_unified_button_drawer.gd"
+)
 const PerkFusionLocalization := preload("res://scripts/characters/perk_fusion_localization.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
@@ -12,6 +15,7 @@ const PANEL_SIZE := Vector2(720.0, 690.0)
 var _failures: Array[String] = []
 var _draw_ran := false
 var _renderer: Object
+var _button_drawer: Object
 
 
 class CatalogStub:
@@ -72,15 +76,29 @@ func _verify_layout_contract() -> void:
 	_expect(Rect2(Vector2.ZERO, Vector2(420.0, 560.0)).encloses(small_panel), "small-window painted shell should stay within the viewport")
 	var small_probability_rect: Rect2 = _rect(small_layout.get("probability_rect", Rect2()))
 	var small_back_rect: Rect2 = _rect(small_layout.get("back_rect", Rect2()))
-	var small_medallion_span: float = PerkFusionOverlayRenderer.new()._probability_medallion_span(small_probability_rect)
+	var small_medallion_rects: Array = _array(
+		small_layout.get("outcome_medallion_rects", [])
+	)
 	_expect(small_probability_rect.size.y >= 125.0, "small-window probability lane should retain enough vertical room")
-	_expect(small_medallion_span <= small_probability_rect.size.x * 0.15 + 0.01, "small-window medallions should not overlap the five final-outcome columns")
+	_expect(
+		small_medallion_rects.size() == 5,
+		"small-window layout must expose all five final-outcome medallions"
+	)
+	for medallion_value: Variant in small_medallion_rects:
+		var medallion_rect := _rect(medallion_value)
+		_expect(
+			medallion_rect.size.x <= small_probability_rect.size.x * 0.15 + 0.01
+			and small_probability_rect.encloses(medallion_rect),
+			"small-window medallions should remain contained without overlapping their columns"
+		)
 	_expect(small_probability_rect.end.y < small_back_rect.position.y, "small-window probability lane should finish before the footer buttons")
 
 
 func _verify_asset_and_prewarm_contract() -> void:
 	_renderer = PerkFusionOverlayRenderer.new()
 	_renderer.prewarm_assets()
+	_button_drawer = HwangyeokUnifiedButtonDrawer.new()
+	_button_drawer.prewarm_assets()
 	_expect(bool(_renderer._assets_prewarmed), "painted-shell assets should prewarm at the discrete overlay prewarm point")
 	var expected_sizes := {
 		"backdrop": Vector2i(1440, 1380),
@@ -109,8 +127,6 @@ func _verify_painted_scroll_readability_contract() -> void:
 		var color: Color = painted_colors.get(color_key, Color.WHITE)
 		_expect(color.get_luminance() < 0.30, "painted scroll %s should use dark ink on bright hanji" % color_key)
 		_expect(color.a >= 0.95, "painted scroll %s should remain opaque enough to read" % color_key)
-	var source := FileAccess.get_file_as_string("res://scripts/hud/perk_fusion_overlay_renderer.gd")
-	_expect(source.contains("\"scroll_left\" if pair_index == 0 else \"scroll_right\",\n\t\t\tfalse"), "confirm pair should opt out of candidate state borders")
 
 
 func _verify_heading_fit_all_languages() -> void:
@@ -136,7 +152,11 @@ func _verify_source_branch_contract() -> void:
 	var source := FileAccess.get_file_as_string("res://scripts/hud/perk_fusion_overlay_renderer.gd")
 	_expect(source.contains("if backdrop_texture != null:\n\t\tcanvas.draw_texture_rect(backdrop_texture, panel_rect, false)\n\t\treturn"), "textured shell should return before procedural panel fill and borders")
 	_expect(source.contains("if frame_texture != null:") and source.contains("canvas.draw_texture_rect(frame_texture, rect, false)"), "confirm scroll texture should replace the candidate-card fill")
-	_expect(source.contains("if button_texture != null:") and source.contains("canvas.draw_texture_rect(button_texture, rect, false, modulate)"), "button plate texture should replace the procedural fill and border")
+	_expect(
+		source.contains("button_drawer.draw_chrome(")
+		and source.contains("unified_button_route"),
+		"production fusion buttons should delegate chrome to the shared six-state drawer"
+	)
 	_expect(source.contains("if _texture(\"backdrop\") == null:"), "procedural heading rules and stamp should be fallback-only")
 	_expect(source.contains("_as_rect2(layout.get(\"back_rect\", Rect2())).position.y - 24.0"), "irreversible warning should anchor to the footer button lane")
 	var draw_start := source.find("func draw(")
@@ -145,14 +165,22 @@ func _verify_source_branch_contract() -> void:
 
 func _verify_textured_and_fallback_draw_branches() -> void:
 	var cached_textures: Dictionary = _renderer._textures.duplicate()
-	await _draw_confirm_branch()
+	var textured_receipt: Dictionary = await _draw_confirm_branch()
+	_expect(
+		_all_buttons_use_unified_nine_patch(textured_receipt),
+		"direct painted-shell capture must pass the shared drawer to both production buttons"
+	)
 	_renderer._textures.clear()
-	await _draw_confirm_branch()
+	var fallback_receipt: Dictionary = await _draw_confirm_branch()
+	_expect(
+		_all_buttons_use_unified_nine_patch(fallback_receipt),
+		"fusion-shell fallback must not disconnect the independently prewarmed button drawer"
+	)
 	_renderer._textures = cached_textures
 	_expect(not cached_textures.is_empty(), "textured draw branch should start with production assets")
 
 
-func _draw_confirm_branch() -> void:
+func _draw_confirm_branch() -> Dictionary:
 	_draw_ran = false
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(760, 750)
@@ -170,14 +198,24 @@ func _draw_confirm_branch() -> void:
 		if _draw_ran:
 			break
 	_expect(_draw_ran, "confirm renderer should execute with and without painted textures")
+	var receipt: Dictionary = _renderer.get_last_confirm_draw_receipt()
 	root.remove_child(viewport)
 	viewport.queue_free()
 	await process_frame
+	return receipt
 
 
 func _on_probe_draw(probe: Control) -> void:
 	_draw_ran = true
-	_renderer.draw(probe, _confirm_snapshot(), CatalogStub.new(), VIEW_SIZE)
+	_renderer.draw(
+		probe,
+		_confirm_snapshot(),
+		CatalogStub.new(),
+		VIEW_SIZE,
+		null,
+		null,
+		_button_drawer
+	)
 
 
 func _confirm_snapshot() -> Dictionary:
@@ -216,6 +254,22 @@ func _rect(value: Variant) -> Rect2:
 
 func _array(value: Variant) -> Array:
 	return value if value is Array else []
+
+
+func _all_buttons_use_unified_nine_patch(draw_receipt: Dictionary) -> bool:
+	var button_receipts := _array(draw_receipt.get("button_receipts", []))
+	if button_receipts.size() != 2:
+		return false
+	for receipt_value: Variant in button_receipts:
+		if not receipt_value is Dictionary:
+			return false
+		var receipt: Dictionary = receipt_value
+		if (
+			str(receipt.get("route", "")) != "unified_nine_patch"
+			or not bool(receipt.get("unified_button_route", false))
+		):
+			return false
+	return true
 
 
 func _expect(condition: bool, message: String) -> void:

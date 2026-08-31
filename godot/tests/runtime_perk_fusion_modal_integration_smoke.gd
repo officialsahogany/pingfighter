@@ -174,7 +174,8 @@ class FusionOverlayRendererProbe:
 		catalog: Object,
 		view_size: Vector2,
 		_icon_renderer: Object,
-		_card_renderer: Object = null
+		_card_renderer: Object = null,
+		_button_drawer: Object = null
 	) -> void:
 		draw_calls += 1
 		last_snapshot = snapshot.duplicate(true)

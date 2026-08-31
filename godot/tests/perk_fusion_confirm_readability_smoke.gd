@@ -72,7 +72,8 @@ class ConfirmRendererProbe:
 		catalog: Object,
 		view_size: Vector2,
 		icon_renderer: Object = null,
-		card_renderer: Object = null
+		card_renderer: Object = null,
+		button_drawer: Object = null
 	) -> void:
 		overlay_draw_calls += 1
 		super.draw(
@@ -81,7 +82,8 @@ class ConfirmRendererProbe:
 			catalog,
 			view_size,
 			icon_renderer,
-			card_renderer
+			card_renderer,
+			button_drawer
 		)
 
 	func _build_confirm_scroll_icon_geometry(content_rect: Rect2) -> Dictionary:

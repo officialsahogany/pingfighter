@@ -25,6 +25,9 @@ const AngelBlessingRollOverlayHost := preload("res://scripts/hud/angel_blessing_
 const MysticDiceOverlayRenderer := preload("res://scripts/hud/mystic_dice_overlay_renderer.gd")
 const PerkFusionOverlayRenderer := preload("res://scripts/hud/perk_fusion_overlay_renderer.gd")
 const PerkFusionColdBootCinematic := preload("res://scripts/hud/perk_fusion_cold_boot_cinematic.gd")
+const HwangyeokUnifiedButtonDrawer := preload(
+	"res://scripts/ui/hwangyeok_unified_button_drawer.gd"
+)
 const RuntimePerkTraditionalChrome := preload("res://scripts/hud/runtime_perk_traditional_chrome.gd")
 const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
 const TowerAscentTuning := preload("res://scripts/tower_ascent/tower_ascent_tuning.gd")
@@ -134,6 +137,25 @@ const TOWER_REWARD_UPGRADE_CHROME_MANIFEST_PATH := (
 	"res://assets/ui/runtime_perk/"
 	+ "tower_reward_upgrade_chrome_imagegen_v1_manifest.json"
 )
+const TOWER_REWARD_CURRENT_OWNED_STAMP_PATH := (
+	"res://assets/ui/runtime_perk/"
+	+ "tower_reward_current_owned_stamp_imagegen_v1.png"
+)
+const TOWER_REWARD_CURRENT_OWNED_STAMP_SIZE := Vector2i(64, 64)
+const PREWARM_ASSETS_STEP_TRADITIONAL_ORNAMENT := 0
+const PREWARM_ASSETS_STEP_TRADITIONAL_PAPER := 1
+const PREWARM_ASSETS_STEP_TOWER_REWARD_UPGRADE_CHROME := 2
+const PREWARM_ASSETS_STEP_TOWER_REWARD_CURRENT_STAMP := 3
+const PREWARM_ASSETS_STEP_UNLOCK_PANEL := 4
+const PREWARM_ASSETS_STEP_MYTHIC_LIGHTBURST := 5
+const PREWARM_ASSETS_STEP_MYTHIC_SMOKE := 6
+const PREWARM_ASSETS_STEP_ANGEL_BLESSING := 7
+const PREWARM_ASSETS_STEP_MYSTIC_DICE := 8
+const PREWARM_ASSETS_STEP_FUSION_OVERLAY := 9
+const PREWARM_ASSETS_STEP_UNIFIED_BUTTONS := 10
+const PREWARM_ASSETS_STEP_FUSION_COLD_BOOT := 11
+const PREWARM_ASSETS_STEP_TEXT_CACHE := 12
+const PREWARM_ASSETS_STEP_DONE := 13
 const TITLE_TEXT := "무공 수련!"
 const UNLOCK_SHOWCASE_PANEL_TEXTURE_PATH := "res://assets/sprites/hud/runtime_perk_unlock_showcase_panel_imagegen_v1.png"
 const UNLOCK_SHOWCASE_PANEL_ASPECT := 1939.0 / 811.0
@@ -243,6 +265,7 @@ var _mythic_reveal_smoke_texture: Texture2D = null
 var _traditional_ornament_atlas_texture: Texture2D = null
 var _traditional_card_paper_texture: Texture2D = null
 var _tower_reward_upgrade_chrome_texture: Texture2D = null
+var _tower_reward_current_owned_stamp_texture: Texture2D = null
 var _last_tower_reward_upgrade_chrome_source := "none"
 
 # 하단 능력치 원장 캐시. 행 조립(build_player_stat_rows)은 레지스트리 모듈을
@@ -290,6 +313,7 @@ var _tower_training_stats_prepare_count := 0
 # 함께 프리웜).
 var _mystic_dice_overlay_renderer: Object = MysticDiceOverlayRenderer.new()
 var _perk_fusion_overlay_renderer: Object = PerkFusionOverlayRenderer.new()
+var _hwangyeok_unified_button_drawer: Object = HwangyeokUnifiedButtonDrawer.new()
 var _prewarm_assets_step_index := 0
 var _prewarm_assets_complete := false
 
@@ -328,6 +352,7 @@ func prewarm_assets() -> void:
 	AngelBlessingRollOverlayHost.prewarm_assets()
 	_mystic_dice_overlay_renderer.prewarm_assets()
 	_perk_fusion_overlay_renderer.prewarm_assets()
+	_hwangyeok_unified_button_drawer.prewarm_assets()
 	PerkFusionColdBootCinematic.prewarm_assets()
 	var font: Font = _get_font()
 	if font == null:
@@ -358,17 +383,17 @@ func prewarm_assets_step() -> bool:
 	if _prewarm_assets_complete:
 		return true
 	match _prewarm_assets_step_index:
-		0:
+		PREWARM_ASSETS_STEP_TRADITIONAL_ORNAMENT:
 			var ornament_result := ProjectResourceLoader.prewarm_texture_threaded_step(TRADITIONAL_ORNAMENT_ATLAS_PATH)
 			if not bool(ornament_result.get("done", false)):
 				return false
 			_traditional_ornament_atlas_texture = ornament_result.get("texture", null) as Texture2D
-		1:
+		PREWARM_ASSETS_STEP_TRADITIONAL_PAPER:
 			var paper_result := ProjectResourceLoader.prewarm_texture_threaded_step(TRADITIONAL_CARD_PAPER_TEXTURE_PATH)
 			if not bool(paper_result.get("done", false)):
 				return false
 			_traditional_card_paper_texture = paper_result.get("texture", null) as Texture2D
-		2:
+		PREWARM_ASSETS_STEP_TOWER_REWARD_UPGRADE_CHROME:
 			if OS.get_environment("FEEDBACK13_V3_BITMAP_ROUTE_REVERSE") == "1":
 				_tower_reward_upgrade_chrome_texture = null
 			else:
@@ -381,33 +406,46 @@ func prewarm_assets_step() -> bool:
 					"texture",
 					null
 				) as Texture2D
-		3:
+		PREWARM_ASSETS_STEP_TOWER_REWARD_CURRENT_STAMP:
+			var current_stamp_result := ProjectResourceLoader.prewarm_texture_threaded_step(
+				TOWER_REWARD_CURRENT_OWNED_STAMP_PATH
+			)
+			if not bool(current_stamp_result.get("done", false)):
+				return false
+			_tower_reward_current_owned_stamp_texture = current_stamp_result.get(
+				"texture",
+				null
+			) as Texture2D
+		PREWARM_ASSETS_STEP_UNLOCK_PANEL:
 			var panel_result := ProjectResourceLoader.prewarm_texture_threaded_step(UNLOCK_SHOWCASE_PANEL_TEXTURE_PATH)
 			if not bool(panel_result.get("done", false)):
 				return false
 			_unlock_showcase_panel_texture = panel_result.get("texture", null) as Texture2D
-		4:
+		PREWARM_ASSETS_STEP_MYTHIC_LIGHTBURST:
 			var lightburst_result := ProjectResourceLoader.prewarm_texture_threaded_step(MYTHIC_REVEAL_LIGHTBURST_PATH)
 			if not bool(lightburst_result.get("done", false)):
 				return false
 			_mythic_reveal_lightburst_texture = lightburst_result.get("texture", null) as Texture2D
-		5:
+		PREWARM_ASSETS_STEP_MYTHIC_SMOKE:
 			var smoke_result := ProjectResourceLoader.prewarm_texture_threaded_step(MYTHIC_REVEAL_SMOKE_PATH)
 			if not bool(smoke_result.get("done", false)):
 				return false
 			_mythic_reveal_smoke_texture = smoke_result.get("texture", null) as Texture2D
-		6:
+		PREWARM_ASSETS_STEP_ANGEL_BLESSING:
 			if not AngelBlessingRollOverlayHost.prewarm_assets_step():
 				return false
-		7:
+		PREWARM_ASSETS_STEP_MYSTIC_DICE:
 			_mystic_dice_overlay_renderer.prewarm_assets()
-		8:
+		PREWARM_ASSETS_STEP_FUSION_OVERLAY:
 			if not _perk_fusion_overlay_renderer.prewarm_assets_step():
 				return false
-		9:
+		PREWARM_ASSETS_STEP_UNIFIED_BUTTONS:
+			if not _hwangyeok_unified_button_drawer.prewarm_assets_step():
+				return false
+		PREWARM_ASSETS_STEP_FUSION_COLD_BOOT:
 			if not PerkFusionColdBootCinematic.prewarm_assets_step():
 				return false
-		10:
+		PREWARM_ASSETS_STEP_TEXT_CACHE:
 			var font: Font = _get_font()
 			if font != null:
 				_prepare_text_caches()
@@ -423,17 +461,19 @@ func prewarm_assets_step() -> bool:
 
 func get_prewarm_assets_debug_label() -> String:
 	return str({
-		0: "traditional_ornament",
-		1: "traditional_paper",
-		2: "tower_reward_upgrade_chrome",
-		3: "unlock_panel",
-		4: "mythic_lightburst",
-		5: "mythic_smoke",
-		6: "angel_blessing",
-		7: "mystic_dice",
-		8: "fusion_overlay",
-		9: "fusion_cold_boot",
-		10: "text_cache",
+		PREWARM_ASSETS_STEP_TRADITIONAL_ORNAMENT: "traditional_ornament",
+		PREWARM_ASSETS_STEP_TRADITIONAL_PAPER: "traditional_paper",
+		PREWARM_ASSETS_STEP_TOWER_REWARD_UPGRADE_CHROME: "tower_reward_upgrade_chrome",
+		PREWARM_ASSETS_STEP_TOWER_REWARD_CURRENT_STAMP: "tower_reward_current_stamp",
+		PREWARM_ASSETS_STEP_UNLOCK_PANEL: "unlock_panel",
+		PREWARM_ASSETS_STEP_MYTHIC_LIGHTBURST: "mythic_lightburst",
+		PREWARM_ASSETS_STEP_MYTHIC_SMOKE: "mythic_smoke",
+		PREWARM_ASSETS_STEP_ANGEL_BLESSING: "angel_blessing",
+		PREWARM_ASSETS_STEP_MYSTIC_DICE: "mystic_dice",
+		PREWARM_ASSETS_STEP_FUSION_OVERLAY: "fusion_overlay",
+		PREWARM_ASSETS_STEP_UNIFIED_BUTTONS: "unified_buttons",
+		PREWARM_ASSETS_STEP_FUSION_COLD_BOOT: "fusion_cold_boot",
+		PREWARM_ASSETS_STEP_TEXT_CACHE: "text_cache",
 	}.get(_prewarm_assets_step_index, "done"))
 
 
@@ -459,12 +499,20 @@ func prewarm_traditional_choice_assets() -> void:
 			"Missing approved Tower reward upgrade chrome: %s",
 			"Failed to load approved Tower reward upgrade chrome: %s"
 		)
+	if _tower_reward_current_owned_stamp_texture == null:
+		_tower_reward_current_owned_stamp_texture = ProjectResourceLoader.load_imported_texture(
+			TOWER_REWARD_CURRENT_OWNED_STAMP_PATH,
+			"Missing approved current-owned Tower reward stamp: %s",
+			"Failed to load approved current-owned Tower reward stamp: %s"
+		)
 	if _traditional_ornament_atlas_texture != null:
 		_traditional_ornament_atlas_texture.get_size()
 	if _traditional_card_paper_texture != null:
 		_traditional_card_paper_texture.get_size()
 	if _tower_reward_upgrade_chrome_texture != null:
 		_tower_reward_upgrade_chrome_texture.get_size()
+	if _tower_reward_current_owned_stamp_texture != null:
+		_tower_reward_current_owned_stamp_texture.get_size()
 
 
 func get_tower_reward_upgrade_chrome_status() -> Dictionary:
@@ -487,6 +535,20 @@ func _is_tower_reward_upgrade_chrome_ready() -> bool:
 		and Vector2i(_tower_reward_upgrade_chrome_texture.get_size())
 		== TOWER_REWARD_UPGRADE_CHROME_SIZE
 	)
+
+
+func _is_tower_reward_current_owned_stamp_ready() -> bool:
+	return (
+		_tower_reward_current_owned_stamp_texture != null
+		and _get_tower_reward_current_owned_stamp_source_size()
+		== TOWER_REWARD_CURRENT_OWNED_STAMP_SIZE
+	)
+
+
+func _get_tower_reward_current_owned_stamp_source_size() -> Vector2i:
+	if _tower_reward_current_owned_stamp_texture == null:
+		return Vector2i.ZERO
+	return Vector2i(_tower_reward_current_owned_stamp_texture.get_size())
 
 
 func prewarm_tower_reward_upgrade_success_fx() -> void:
@@ -569,7 +631,8 @@ func draw(
 			catalog,
 			view_size,
 			icon_renderer,
-			self
+			self,
+			_hwangyeok_unified_button_drawer
 		)
 		_perf_end(perf_logger, "hud.perk_overlay.perk_fusion_modal", sample_start)
 		return
@@ -2821,6 +2884,21 @@ func draw_tower_reward_upgrade_modal(
 		"card_shell_count": card_shell_count,
 		"baked_card_band_covered": baked_card_band_covered,
 		"current_highlight_count": current_highlight_count,
+		"current_owned_stamp_expected_count": current_highlight_count,
+		"current_owned_stamp_draw_count": 0,
+		"current_owned_stamp_approved_draw_count": 0,
+		"current_owned_stamp_fallback_draw_count": 0,
+		"current_owned_stamp_source": "none",
+		"current_owned_stamp_rects": [],
+		"current_owned_stamp_paints": [],
+		"current_owned_stamp_asset_path": TOWER_REWARD_CURRENT_OWNED_STAMP_PATH,
+		"current_owned_stamp_source_size": (
+			_get_tower_reward_current_owned_stamp_source_size()
+		),
+		"current_owned_stamp_expected_source_size": TOWER_REWARD_CURRENT_OWNED_STAMP_SIZE,
+		"current_owned_stamp_asset_ready": _is_tower_reward_current_owned_stamp_ready(),
+		"reduced_lod": reduced_lod,
+		"current_owned_stamp_reduced_lod_visible": false,
 	}
 	if approved_chrome_ready:
 		_draw_tower_reward_upgrade_approved_modal(
@@ -3320,10 +3398,114 @@ func _draw_tower_reward_upgrade_current_highlight(
 	canvas.draw_rect(border, Color(1.0, 205.0 / 255.0, 91.0 / 255.0, 0.10), true)
 	canvas.draw_rect(border, Color(1.0, 218.0 / 255.0, 116.0 / 255.0, 0.96), false, 3.0)
 	canvas.draw_rect(border.grow(-4.0), Color(92.0 / 255.0, 205.0 / 255.0, 181.0 / 255.0, 0.72), false, 1.5)
+	var stamp_receipt := _paint_tower_reward_current_owned_stamp(canvas, rect, border)
+	if bool(stamp_receipt.get("drawn", false)):
+		_record_tower_reward_current_owned_stamp_draw(stamp_receipt)
+
+
+func _paint_tower_reward_current_owned_stamp(
+	canvas: CanvasItem,
+	card_rect: Rect2,
+	border: Rect2
+) -> Dictionary:
+	var stamp_size := clampf(card_rect.size.x * 0.125, 26.0, 36.0)
+	stamp_size = minf(stamp_size, minf(border.size.x, border.size.y))
+	var stamp_half := stamp_size * 0.5
 	var seal_center := border.position + Vector2(border.size.x * 0.10, border.size.y * 0.075)
-	var seal_radius := clampf(rect.size.x * 0.026, 4.0, 9.0)
+	seal_center.x = clampf(
+		seal_center.x,
+		border.position.x + stamp_half + 2.0,
+		border.end.x - stamp_half - 2.0
+	)
+	seal_center.y = clampf(
+		seal_center.y,
+		border.position.y + stamp_half + 2.0,
+		border.end.y - stamp_half - 2.0
+	)
+	var stamp_rect := Rect2(
+		seal_center - Vector2.ONE * stamp_half,
+		Vector2.ONE * stamp_size
+	)
+	if _is_tower_reward_current_owned_stamp_ready():
+		canvas.draw_texture_rect(
+			_tower_reward_current_owned_stamp_texture,
+			stamp_rect,
+			false
+		)
+		return {
+			"drawn": true,
+			"source": "approved_imagegen_v1",
+			"rect": stamp_rect,
+			"card_rect": card_rect,
+			"border_rect": border,
+			"contained": border.grow(0.01).encloses(stamp_rect),
+		}
+	var seal_radius := clampf(card_rect.size.x * 0.026, 4.0, 9.0)
 	canvas.draw_circle(seal_center, seal_radius + 3.0, Color(20.0 / 255.0, 39.0 / 255.0, 43.0 / 255.0, 0.94))
 	canvas.draw_circle(seal_center, seal_radius, Color(1.0, 211.0 / 255.0, 101.0 / 255.0, 0.96))
+	var fallback_rect := Rect2(
+		seal_center - Vector2.ONE * (seal_radius + 3.0),
+		Vector2.ONE * (seal_radius + 3.0) * 2.0
+	)
+	return {
+		"drawn": true,
+		"source": "procedural_fallback",
+		"rect": fallback_rect,
+		"card_rect": card_rect,
+		"border_rect": border,
+		"contained": border.grow(0.01).encloses(fallback_rect),
+	}
+
+
+func _record_tower_reward_current_owned_stamp_draw(stamp_receipt: Dictionary) -> void:
+	if _last_tower_reward_upgrade_draw_receipt.is_empty():
+		return
+	var source := str(stamp_receipt.get("source", "none"))
+	_last_tower_reward_upgrade_draw_receipt["current_owned_stamp_draw_count"] = (
+		int(_last_tower_reward_upgrade_draw_receipt.get(
+			"current_owned_stamp_draw_count",
+			0
+		)) + 1
+	)
+	if source == "approved_imagegen_v1":
+		_last_tower_reward_upgrade_draw_receipt["current_owned_stamp_approved_draw_count"] = (
+			int(_last_tower_reward_upgrade_draw_receipt.get(
+				"current_owned_stamp_approved_draw_count",
+				0
+			)) + 1
+		)
+	elif source == "procedural_fallback":
+		_last_tower_reward_upgrade_draw_receipt["current_owned_stamp_fallback_draw_count"] = (
+			int(_last_tower_reward_upgrade_draw_receipt.get(
+				"current_owned_stamp_fallback_draw_count",
+				0
+			)) + 1
+		)
+	var previous_source := str(_last_tower_reward_upgrade_draw_receipt.get(
+		"current_owned_stamp_source",
+		"none"
+	))
+	_last_tower_reward_upgrade_draw_receipt["current_owned_stamp_source"] = (
+		source
+		if previous_source in ["none", source]
+		else "mixed"
+	)
+	var stamp_rects: Array = _get_array(_last_tower_reward_upgrade_draw_receipt.get(
+		"current_owned_stamp_rects",
+		[]
+	))
+	stamp_rects.append(_get_rect2(stamp_receipt.get("rect", Rect2())))
+	_last_tower_reward_upgrade_draw_receipt["current_owned_stamp_rects"] = stamp_rects
+	var stamp_paints: Array = _get_array(_last_tower_reward_upgrade_draw_receipt.get(
+		"current_owned_stamp_paints",
+		[]
+	))
+	stamp_paints.append(stamp_receipt.duplicate(true))
+	_last_tower_reward_upgrade_draw_receipt["current_owned_stamp_paints"] = stamp_paints
+	if bool(_last_tower_reward_upgrade_draw_receipt.get("reduced_lod", false)):
+		_last_tower_reward_upgrade_draw_receipt[
+			"current_owned_stamp_reduced_lod_visible"
+		] = true
 
 
 func _draw_tower_reward_approved_back_overlay(
@@ -3854,65 +4036,293 @@ func _draw_tower_reward_modal_button(
 	pressed: bool = false,
 	reduced_lod: bool = false
 ) -> void:
-	if not rect.has_area():
-		return
-	var paint_rect := rect.grow(-3.0) if pressed else (rect.grow(2.0) if hovered else rect)
-	if primary and enabled:
-		var glow_layers := 1 if reduced_lod else 3
-		for glow_index in range(glow_layers, 0, -1):
-			canvas.draw_rect(
-				paint_rect.grow(float(glow_index) * 4.0),
-				Color(0.25, 0.92, 0.84, (0.035 if reduced_lod else 0.045) * float(glow_index)),
-				false,
-				2.0
-			)
-	var fill := Color(18.0 / 255.0, 29.0 / 255.0, 39.0 / 255.0, 0.98)
-	if primary:
-		fill = Color(21.0 / 255.0, 91.0 / 255.0, 105.0 / 255.0, 0.98)
-	if hovered and enabled:
-		fill = fill.lightened(0.14)
-	if pressed and enabled:
-		fill = fill.darkened(0.10)
-	if not enabled:
-		fill = Color(34.0 / 255.0, 40.0 / 255.0, 46.0 / 255.0, 0.94)
-	var chamfer := minf(12.0, paint_rect.size.y * 0.18)
-	var button_shape := PackedVector2Array([
-		paint_rect.position + Vector2(chamfer, 0.0),
-		Vector2(paint_rect.end.x - chamfer, paint_rect.position.y),
-		Vector2(paint_rect.end.x, paint_rect.position.y + chamfer),
-		paint_rect.end - Vector2(0.0, chamfer),
-		paint_rect.end - Vector2(chamfer, 0.0),
-		Vector2(paint_rect.position.x + chamfer, paint_rect.end.y),
-		Vector2(paint_rect.position.x, paint_rect.end.y - chamfer),
-		paint_rect.position + Vector2(0.0, chamfer),
-	])
-	canvas.draw_colored_polygon(button_shape, fill)
-	canvas.draw_rect(
-		paint_rect,
-		Color(1.0, 208.0 / 255.0, 96.0 / 255.0, 1.0 if hovered and enabled else (0.92 if enabled else 0.42)),
-		false,
-		3.2 if hovered else 2.5
+	draw_hwangyeok_unified_button(
+		canvas,
+		rect,
+		label,
+		enabled,
+		primary,
+		secondary,
+		hovered,
+		pressed,
+		reduced_lod
 	)
-	var label_center := paint_rect.get_center() + Vector2(0.0, -7.0 if not secondary.is_empty() else 1.0)
+
+
+func draw_hwangyeok_unified_button(
+	canvas: CanvasItem,
+	rect: Rect2,
+	label: String,
+	enabled: bool,
+	primary: bool,
+	secondary: String = "",
+	hovered: bool = false,
+	pressed: bool = false,
+	reduced_lod: bool = false
+) -> Dictionary:
+	if not rect.has_area():
+		return {}
+	var chrome_receipt: Dictionary = _hwangyeok_unified_button_drawer.draw_chrome(
+		canvas,
+		rect,
+		enabled,
+		primary,
+		hovered,
+		pressed,
+		reduced_lod
+	)
+	var label_rect := _get_rect2(chrome_receipt.get("label_rect", Rect2()))
+	if not label_rect.has_area():
+		label_rect = Rect2(
+			rect.position + Vector2(34.0, 7.0),
+			Vector2(maxf(0.0, rect.size.x - 68.0), maxf(0.0, rect.size.y - 14.0))
+		)
+		if pressed and enabled:
+			label_rect.position += Vector2(0.0, 2.0)
+	var press_offset_y := label_rect.get_center().y - rect.get_center().y
+	var label_font_size := clampi(int(round(rect.size.y * 0.31)), 13, 25)
+	var label_min_font_size := 11
+	var secondary_font_size := 0
+	var secondary_min_font_size := 0
+	var label_center := Vector2(label_rect.get_center().x, rect.get_center().y + press_offset_y)
+	var secondary_center := label_center
+	var two_line_vertical_gap := 0.0
+	var label_max_width := maxf(20.0, label_rect.size.x)
+	var label_fit: Dictionary = {}
+	var secondary_fit: Dictionary = {}
+	if not secondary.is_empty():
+		# Fit and place both baselines from real font ascent/descent inside the
+		# measured ornament-safe rect. At the 420x560 contract that rect is only
+		# about 91x19, so full-hit-rect percentages can look separated while still
+		# clipping the approved frame's safe center.
+		label_font_size = clampi(int(round(rect.size.y * 0.27)), 10, 25)
+		label_min_font_size = 7
+		secondary_font_size = clampi(int(round(rect.size.y * 0.15)), 7, 14)
+		secondary_min_font_size = 5
+		var pair_fit := _fit_live_button_text_pair(
+			label,
+			secondary,
+			label_font_size,
+			label_min_font_size,
+			secondary_font_size,
+			secondary_min_font_size,
+			label_max_width,
+			label_rect.size.y
+		)
+		label_fit = _get_dict(pair_fit.get("label_fit", {}))
+		secondary_fit = _get_dict(pair_fit.get("secondary_fit", {}))
+		label_font_size = int(label_fit.get("font_size", label_font_size))
+		secondary_font_size = int(secondary_fit.get(
+			"font_size",
+			secondary_font_size
+		))
+		var requested_gap := float(pair_fit.get("vertical_gap", 0.0))
+		var label_line_height := _live_button_fit_line_height(label_fit)
+		var secondary_line_height := _live_button_fit_line_height(secondary_fit)
+		var block_height := label_line_height + requested_gap + secondary_line_height
+		var block_top := label_rect.position.y + maxf(
+			0.0,
+			(label_rect.size.y - block_height) * 0.5
+		)
+		var label_baseline := block_top + float(label_fit.get("ascent", 0.0))
+		var secondary_baseline := (
+			block_top
+			+ label_line_height
+			+ requested_gap
+			+ float(secondary_fit.get("ascent", 0.0))
+		)
+		label_center.y = label_baseline - float(label_fit.get(
+			"measured_height",
+			0.0
+		)) * 0.35
+		secondary_center = Vector2(
+			label_rect.get_center().x,
+			secondary_baseline - float(secondary_fit.get(
+				"measured_height",
+				0.0
+			)) * 0.35
+		)
+	else:
+		label_fit = _get_live_button_text_fit(
+			label,
+			label_font_size,
+			label_min_font_size,
+			label_max_width
+		)
+		label_font_size = int(label_fit.get("font_size", label_font_size))
+	var label_draw_bounds := _live_button_text_draw_bounds(label_fit, label_center)
+	var secondary_draw_bounds := Rect2()
+	if not secondary.is_empty():
+		secondary_draw_bounds = _live_button_text_draw_bounds(
+			secondary_fit,
+			secondary_center
+		)
+		two_line_vertical_gap = secondary_draw_bounds.position.y - label_draw_bounds.end.y
 	_draw_text_centered_fitted(
 		canvas,
 		label,
 		label_center,
-		clampi(int(round(rect.size.y * 0.31)), 13, 25),
+		label_font_size,
 		Color(247.0 / 255.0, 234.0 / 255.0, 198.0 / 255.0, 1.0 if enabled else 0.55),
-		paint_rect.size.x - 24.0,
-		11
+		label_max_width,
+		label_min_font_size
 	)
 	if not secondary.is_empty():
 		_draw_text_centered_fitted(
 			canvas,
 			secondary,
-			paint_rect.get_center() + Vector2(0.0, paint_rect.size.y * 0.22),
-			clampi(int(round(paint_rect.size.y * 0.17)), 9, 14),
+			secondary_center,
+			secondary_font_size,
 			Color(230.0 / 255.0, 205.0 / 255.0, 143.0 / 255.0, 0.92),
-			paint_rect.size.x - 20.0,
-			8
+			label_max_width,
+			secondary_min_font_size
 		)
+	chrome_receipt["label"] = label
+	chrome_receipt["secondary"] = secondary
+	chrome_receipt["live_text"] = true
+	chrome_receipt["label_center"] = label_center
+	chrome_receipt["label_font_size"] = label_font_size
+	chrome_receipt["secondary_center"] = secondary_center
+	chrome_receipt["secondary_font_size"] = secondary_font_size
+	chrome_receipt["label_fit"] = label_fit
+	chrome_receipt["secondary_fit"] = secondary_fit
+	chrome_receipt["label_max_width"] = label_max_width
+	chrome_receipt["label_draw_bounds"] = label_draw_bounds
+	chrome_receipt["secondary_draw_bounds"] = secondary_draw_bounds
+	chrome_receipt["label_safe_vertical_contained"] = (
+		label_rect.grow(0.01).encloses(label_draw_bounds)
+		and (
+			secondary.is_empty()
+			or label_rect.grow(0.01).encloses(secondary_draw_bounds)
+		)
+	)
+	chrome_receipt["two_line_vertical_gap"] = two_line_vertical_gap
+	chrome_receipt["two_line_overlap_free"] = (
+		secondary.is_empty() or two_line_vertical_gap >= -0.01
+	)
+	return chrome_receipt
+
+
+func _get_live_button_text_fit(
+	text: String,
+	font_size: int,
+	min_font_size: int,
+	max_width: float
+) -> Dictionary:
+	var translated_text := LanguageSettings.translate_text(text)
+	var font := _get_font()
+	if font == null or translated_text.is_empty() or max_width <= 0.0:
+		return {
+			"source_text": text,
+			"translated_text": translated_text,
+			"text": "",
+			"font_size": font_size,
+			"width": 0.0,
+			"measured_height": 0.0,
+			"ascent": 0.0,
+			"descent": 0.0,
+			"max_width": max_width,
+			"ellipsized": false,
+		}
+	var fit := _get_fitted_text(
+		font,
+		translated_text,
+		font_size,
+		min_font_size,
+		max_width
+	)
+	var fitted_text := str(fit.get("text", ""))
+	var fitted_font_size := int(fit.get("font_size", font_size))
+	var measured_size := _get_text_size(font, fitted_text, fitted_font_size)
+	return {
+		"source_text": text,
+		"translated_text": translated_text,
+		"text": fitted_text,
+		"font_size": fitted_font_size,
+		"width": measured_size.x,
+		"measured_height": measured_size.y,
+		"ascent": font.get_ascent(fitted_font_size),
+		"descent": font.get_descent(fitted_font_size),
+		"max_width": max_width,
+		"ellipsized": fitted_text != translated_text,
+	}
+
+
+func _fit_live_button_text_pair(
+	label: String,
+	secondary: String,
+	label_font_size: int,
+	label_min_font_size: int,
+	secondary_font_size: int,
+	secondary_min_font_size: int,
+	max_width: float,
+	max_height: float
+) -> Dictionary:
+	var requested_label_size := label_font_size
+	var requested_secondary_size := secondary_font_size
+	var vertical_gap := minf(2.0, maxf(1.0, max_height * 0.08))
+	var label_fit: Dictionary = {}
+	var secondary_fit: Dictionary = {}
+	for _attempt in range(32):
+		label_fit = _get_live_button_text_fit(
+			label,
+			requested_label_size,
+			label_min_font_size,
+			max_width
+		)
+		secondary_fit = _get_live_button_text_fit(
+			secondary,
+			requested_secondary_size,
+			secondary_min_font_size,
+			max_width
+		)
+		var line_height := (
+			_live_button_fit_line_height(label_fit)
+			+ _live_button_fit_line_height(secondary_fit)
+		)
+		if line_height + vertical_gap <= max_height + 0.01:
+			break
+		var fitted_label_size := int(label_fit.get(
+			"font_size",
+			requested_label_size
+		))
+		var fitted_secondary_size := int(secondary_fit.get(
+			"font_size",
+			requested_secondary_size
+		))
+		var label_room := fitted_label_size - label_min_font_size
+		var secondary_room := fitted_secondary_size - secondary_min_font_size
+		if label_room > 0 and label_room >= secondary_room:
+			requested_label_size = fitted_label_size - 1
+		elif secondary_room > 0:
+			requested_secondary_size = fitted_secondary_size - 1
+		else:
+			vertical_gap = maxf(0.0, max_height - line_height)
+			break
+	return {
+		"label_fit": label_fit,
+		"secondary_fit": secondary_fit,
+		"vertical_gap": vertical_gap,
+	}
+
+
+func _live_button_fit_line_height(fit: Dictionary) -> float:
+	return maxf(
+		0.0,
+		float(fit.get("ascent", 0.0)) + float(fit.get("descent", 0.0))
+	)
+
+
+func _live_button_text_draw_bounds(fit: Dictionary, center: Vector2) -> Rect2:
+	var width := maxf(0.0, float(fit.get("width", 0.0)))
+	var measured_height := maxf(0.0, float(fit.get("measured_height", 0.0)))
+	var ascent := maxf(0.0, float(fit.get("ascent", 0.0)))
+	var descent := maxf(0.0, float(fit.get("descent", 0.0)))
+	var baseline_y := center.y + measured_height * 0.35
+	return Rect2(
+		Vector2(center.x - width * 0.5, baseline_y - ascent),
+		Vector2(width, ascent + descent)
+	)
 
 
 func _draw_tower_reward_mugong_swap_option(

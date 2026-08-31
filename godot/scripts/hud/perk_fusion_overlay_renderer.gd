@@ -101,6 +101,7 @@ var _last_reveal_draw_receipt: Dictionary = {}
 var _last_material_card_draw_receipt: Dictionary = {}
 var _last_confirm_draw_receipt: Dictionary = {}
 var _last_outcome_hover_draw_receipt: Dictionary = {}
+var _last_unified_button_chrome_receipt: Dictionary = {}
 
 
 func prewarm_assets() -> void:
@@ -163,6 +164,7 @@ func reset() -> void:
 	_last_material_card_draw_receipt.clear()
 	_last_confirm_draw_receipt.clear()
 	_last_outcome_hover_draw_receipt.clear()
+	_last_unified_button_chrome_receipt.clear()
 
 
 # 절차 드로우 화면의 Control.set_* 대응 seam. null을 주면 카드 셸과 설명
@@ -245,7 +247,8 @@ func draw(
 	catalog: Object,
 	view_size: Vector2,
 	icon_renderer: Object = null,
-	card_renderer: Object = null
+	card_renderer: Object = null,
+	button_drawer: Object = null
 ) -> void:
 	_last_material_card_draw_receipt.clear()
 	_last_confirm_draw_receipt.clear()
@@ -286,7 +289,8 @@ func draw(
 				catalog,
 				layout,
 				icon_renderer,
-				card_renderer
+				card_renderer,
+				button_drawer
 			)
 		PHASE_CONFIRM:
 			_draw_confirm(
@@ -295,7 +299,7 @@ func draw(
 				catalog,
 				layout,
 				icon_renderer,
-				card_renderer
+				button_drawer
 			)
 		PHASE_ANIMATION:
 			_draw_animation(canvas, fusion_snapshot, catalog, layout)
@@ -321,7 +325,8 @@ func _draw_materials(
 	catalog: Object,
 	layout: Dictionary,
 	icon_renderer: Object,
-	card_renderer: Object = null
+	card_renderer: Object = null,
+	button_drawer: Object = null
 ) -> void:
 	var panel_rect: Rect2 = _as_rect2(layout.get("panel_rect", Rect2()))
 	_draw_heading(canvas, panel_rect, PerkFusionLocalization.text("materials_title"), PerkFusionLocalization.text("materials_subtitle"))
@@ -394,7 +399,7 @@ func _draw_materials(
 		true,
 		false,
 		"back",
-		card_renderer,
+		button_drawer,
 		hover_action == "back",
 		pressed_action == "back",
 		bool(lod_contract.get("reduced", false))
@@ -406,16 +411,20 @@ func _draw_materials(
 		selected_sources.size() == 2,
 		true,
 		"confirm",
-		card_renderer,
+		button_drawer,
 		hover_action == "confirm",
 		pressed_action == "confirm",
 		bool(lod_contract.get("reduced", false))
 	)
 	_last_material_card_draw_receipt["button_receipts"] = [back_receipt, confirm_receipt]
-	_last_material_card_draw_receipt["premium_button_route_count"] = (
-		int(bool(back_receipt.get("premium_button_route", false)))
-		+ int(bool(confirm_receipt.get("premium_button_route", false)))
+	var unified_button_route_count := (
+		int(bool(back_receipt.get("unified_button_route", false)))
+		+ int(bool(confirm_receipt.get("unified_button_route", false)))
 	)
+	_last_material_card_draw_receipt["unified_button_route_count"] = unified_button_route_count
+	# Transitional receipt alias for feedback15 focused seals. Production drawing
+	# no longer calls RuntimePerkOverlayRenderer's private button method.
+	_last_material_card_draw_receipt["premium_button_route_count"] = unified_button_route_count
 
 
 func _draw_material_candidate_card(
@@ -556,7 +565,7 @@ func _draw_confirm(
 	catalog: Object,
 	layout: Dictionary,
 	icon_renderer: Object,
-	card_renderer: Object = null
+	button_drawer: Object = null
 ) -> void:
 	var panel_rect: Rect2 = _as_rect2(layout.get("panel_rect", Rect2()))
 	_draw_heading(canvas, panel_rect, PerkFusionLocalization.text("confirm_title"), PerkFusionLocalization.text("confirm_subtitle"))
@@ -630,7 +639,7 @@ func _draw_confirm(
 		true,
 		false,
 		"back",
-		card_renderer,
+		button_drawer,
 		hover_action == "back",
 		pressed_action == "back",
 		bool(lod_contract.get("reduced", false))
@@ -642,16 +651,18 @@ func _draw_confirm(
 		true,
 		true,
 		"confirm",
-		card_renderer,
+		button_drawer,
 		hover_action == "confirm",
 		pressed_action == "confirm",
 		bool(lod_contract.get("reduced", false))
 	)
 	_last_confirm_draw_receipt["button_receipts"] = [back_receipt, confirm_receipt]
-	_last_confirm_draw_receipt["premium_button_route_count"] = (
-		int(bool(back_receipt.get("premium_button_route", false)))
-		+ int(bool(confirm_receipt.get("premium_button_route", false)))
+	var unified_button_route_count := (
+		int(bool(back_receipt.get("unified_button_route", false)))
+		+ int(bool(confirm_receipt.get("unified_button_route", false)))
 	)
+	_last_confirm_draw_receipt["unified_button_route_count"] = unified_button_route_count
+	_last_confirm_draw_receipt["premium_button_route_count"] = unified_button_route_count
 
 
 func _draw_confirm_source_scroll(
@@ -2142,7 +2153,7 @@ func _draw_button(
 	enabled: bool,
 	primary: bool,
 	action: String,
-	card_renderer: Object = null,
+	button_drawer: Object = null,
 	hovered: bool = false,
 	pressed: bool = false,
 	reduced_lod: bool = false
@@ -2155,21 +2166,39 @@ func _draw_button(
 		label,
 		enabled,
 		primary,
-		card_renderer,
+		button_drawer,
 		hovered,
 		pressed,
 		reduced_lod
 	)
 	if premium_button_route:
-		return {
-			"action": action,
-			"enabled": enabled,
-			"hovered": hovered,
-			"pressed": pressed,
-			"premium_button_route": true,
-			"reduced_lod": reduced_lod,
-		}
-	var paint_rect := rect.grow(-3.0) if pressed else (rect.grow(2.0) if hovered else rect)
+		var chrome_receipt := _last_unified_button_chrome_receipt
+		var label_rect: Rect2 = _as_rect2(chrome_receipt.get("label_rect", Rect2()))
+		if not label_rect.has_area():
+			label_rect = _button_label_rect(rect, pressed and enabled)
+		_draw_text_fitted_centered(
+			canvas,
+			label,
+			label_rect.get_center(),
+			14,
+			Color.WHITE if enabled or not primary else MUTED_COLOR,
+			maxf(20.0, label_rect.size.x),
+			10
+		)
+		var route := str(chrome_receipt.get("route", ""))
+		var unified_button_route := route not in ["", "invalid", "removed"]
+		chrome_receipt["action"] = action
+		chrome_receipt["label"] = label
+		chrome_receipt["live_text"] = true
+		chrome_receipt["enabled"] = enabled
+		chrome_receipt["hovered"] = hovered
+		chrome_receipt["pressed"] = pressed
+		chrome_receipt["unified_button_route"] = unified_button_route
+		chrome_receipt["premium_button_route"] = unified_button_route
+		return chrome_receipt
+	# Legacy direct-render/capture fallback. Production supplies the explicit
+	# shared drawer; this branch remains zero-load and preserves live labels.
+	var paint_rect := rect
 	var fill: Color = Color(0.11, 0.075, 0.045, 0.98)
 	var border: Color = Color(0.56, 0.43, 0.23, 0.82)
 	if primary:
@@ -2205,7 +2234,7 @@ func _draw_button(
 	_draw_text_fitted_centered(
 		canvas,
 		label,
-		paint_rect.get_center(),
+		paint_rect.get_center() + (Vector2(0.0, 2.0) if pressed and enabled else Vector2.ZERO),
 		14,
 		Color.WHITE if enabled or not primary else MUTED_COLOR,
 		maxf(20.0, paint_rect.size.x - 30.0),
@@ -2213,9 +2242,12 @@ func _draw_button(
 	)
 	return {
 		"action": action,
+		"label": label,
+		"live_text": true,
 		"enabled": enabled,
 		"hovered": hovered,
 		"pressed": pressed,
+		"unified_button_route": false,
 		"premium_button_route": false,
 		"reduced_lod": reduced_lod,
 	}
@@ -2227,29 +2259,40 @@ func _paint_premium_button(
 	label: String,
 	enabled: bool,
 	primary: bool,
-	card_renderer: Object,
+	button_drawer: Object,
 	hovered: bool,
 	pressed: bool,
 	reduced_lod: bool
 ) -> bool:
+	_last_unified_button_chrome_receipt = {}
 	if (
-		card_renderer == null
-		or not card_renderer.has_method("_draw_tower_reward_modal_button")
+		button_drawer == null
+		or not button_drawer.has_method("draw_chrome")
 	):
 		return false
-	card_renderer.call(
-		"_draw_tower_reward_modal_button",
+	var receipt_value: Variant = button_drawer.draw_chrome(
 		canvas,
 		rect,
-		label,
 		enabled,
 		primary,
-		"",
 		hovered,
 		pressed,
 		reduced_lod
 	)
-	return true
+	if not receipt_value is Dictionary:
+		return false
+	_last_unified_button_chrome_receipt = receipt_value
+	return not _last_unified_button_chrome_receipt.is_empty()
+
+
+func _button_label_rect(rect: Rect2, pressed: bool) -> Rect2:
+	var label_rect := Rect2(
+		rect.position + Vector2(15.0, 7.0),
+		Vector2(maxf(0.0, rect.size.x - 30.0), maxf(0.0, rect.size.y - 14.0))
+	)
+	if pressed:
+		label_rect.position += Vector2(0.0, 2.0)
+	return label_rect
 
 
 func _draw_heading(

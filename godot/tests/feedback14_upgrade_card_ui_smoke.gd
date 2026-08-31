@@ -9,6 +9,9 @@ const UpgradeFixture := preload(
 const RuntimePerkOverlayRenderer := preload(
 	"res://scripts/hud/runtime_perk_overlay_renderer.gd"
 )
+const ProjectResourceLoader := preload(
+	"res://scripts/resources/project_resource_loader.gd"
+)
 const TowerAscentFlowRenderer := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
 )
@@ -33,6 +36,7 @@ class ProductionRendererProbe:
 
 	var remove_reward_draw_route := false
 	var remove_taiji_pointer_draw_route := false
+	var remove_current_owned_stamp_route := false
 	var production_draw_calls := 0
 	var production_node_draw_calls := 0
 	var node_draw_receipts: Array[Dictionary] = []
@@ -99,6 +103,23 @@ class ProductionRendererProbe:
 		)
 		node_draw_receipts.append(receipt.duplicate(true))
 		return receipt
+
+	func _paint_tower_reward_current_owned_stamp(
+		canvas: CanvasItem,
+		card_rect: Rect2,
+		border: Rect2
+	) -> Dictionary:
+		if remove_current_owned_stamp_route:
+			return {
+				"drawn": false,
+				"source": "removed_test_route",
+				"rect": Rect2(),
+			}
+		return super._paint_tower_reward_current_owned_stamp(
+			canvas,
+			card_rect,
+			border
+		)
 
 	func _draw_tower_reward_modal_button(
 		canvas: CanvasItem,
@@ -198,11 +219,16 @@ func _run() -> void:
 		renderer.remove_taiji_pointer_draw_route = (
 			OS.get_environment("FEEDBACK15_TAIJI_HOVER_REMOVED_ROUTE") == "1"
 		)
+		renderer.remove_current_owned_stamp_route = (
+			OS.get_environment("FEEDBACK16_Q1_REMOVED_OWNED_STAMP_ROUTE") == "1"
+		)
+		renderer.prewarm_traditional_choice_assets()
 		fixture.reward_state.set("_card_renderer", renderer)
 		fixture.registry.instances["runtime_perk_overlay_renderer"] = renderer
 		fixture.runtime_state.runtime_skill_levels[THREE_LEVEL_PERK_ID] = 2
 		fixture.reward_state.set("_perk_slot_status_dirty", true)
 		await _verify_upgrade_modal_production_route(fixture, renderer)
+		await _verify_current_owned_stamp_cache_only_fallback(fixture, renderer)
 		await _verify_taiji_and_fallen_monk_card_parity(fixture, renderer)
 	fixture.dispose()
 	viewport.queue_free()
@@ -214,6 +240,11 @@ func _run() -> void:
 			+ "transition=current/wreath/upgraded canonical=upgrade/taiji/fallen "
 			+ "taiji_hover_press=cards/buttons taiji_labels=2x7 taiji_copy=two_dots "
 			+ "static_lod=visible removed_route_red=3"
+		)
+		print(
+			"feedback16_q1_seal: approved_owned_stamp=5 current_only=5 "
+			+ "procedural_fallback=1 cache_only_draw=sealed "
+			+ "static_lod=visible removed_stamp_red=5"
 		)
 		print("feedback14_upgrade_card_ui_smoke: ok")
 		quit(0)
@@ -491,6 +522,50 @@ func _draw_and_verify_receipt(
 		and renderer.get_last_tower_reward_upgrade_lod_reason() == "fps_cap",
 		"static HUD LOD must keep the complete card composition visible"
 	)
+	var stamp_rects: Array = receipt.get("current_owned_stamp_rects", []) as Array
+	var stamp_paints: Array = receipt.get("current_owned_stamp_paints", []) as Array
+	_expect(
+		int(receipt.get("current_owned_stamp_expected_count", -1))
+			== expected_current_highlights
+		and int(receipt.get("current_owned_stamp_draw_count", -1))
+			== expected_current_highlights
+		and int(receipt.get("current_owned_stamp_approved_draw_count", -1))
+			== expected_current_highlights
+		and int(receipt.get("current_owned_stamp_fallback_draw_count", -1)) == 0
+		and str(receipt.get("current_owned_stamp_source", ""))
+			== "approved_imagegen_v1"
+		and stamp_rects.size() == expected_current_highlights
+		and stamp_paints.size() == expected_current_highlights
+		and bool(receipt.get("current_owned_stamp_asset_ready", false))
+		and bool(receipt.get("reduced_lod", false))
+		and bool(receipt.get("current_owned_stamp_reduced_lod_visible", false))
+		and str(receipt.get("current_owned_stamp_asset_path", ""))
+			== RuntimePerkOverlayRenderer.TOWER_REWARD_CURRENT_OWNED_STAMP_PATH
+		and receipt.get("current_owned_stamp_source_size", Vector2i.ZERO)
+			== RuntimePerkOverlayRenderer.TOWER_REWARD_CURRENT_OWNED_STAMP_SIZE
+		and receipt.get("current_owned_stamp_expected_source_size", Vector2i.ZERO)
+			== RuntimePerkOverlayRenderer.TOWER_REWARD_CURRENT_OWNED_STAMP_SIZE,
+		"production paint receipt must seal one approved current-owned stamp "
+		+ "through reduced LOD for %s" % expected_mode
+	)
+	for paint_value in stamp_paints:
+		var paint: Dictionary = paint_value if paint_value is Dictionary else {}
+		var stamp_rect: Rect2 = paint.get("rect", Rect2())
+		var card_rect: Rect2 = paint.get("card_rect", Rect2())
+		var border_rect: Rect2 = paint.get("border_rect", Rect2())
+		_expect(
+			bool(paint.get("drawn", false))
+			and str(paint.get("source", "")) == "approved_imagegen_v1"
+			and bool(paint.get("contained", false))
+			and stamp_rect.has_area()
+			and is_equal_approx(stamp_rect.size.x, stamp_rect.size.y)
+			and stamp_rect.size.x >= 26.0
+			and stamp_rect.size.x <= 36.0
+			and card_rect.grow(0.01).encloses(stamp_rect)
+			and border_rect.grow(0.01).encloses(stamp_rect),
+			"approved current-owned painter must report its exact contained square "
+			+ "for %s" % expected_mode
+		)
 	var modal: Dictionary = fixture.get_modal()
 	if bool(modal.get("approved_chrome_promoted", false)) and expected_mode in [
 		"compare",
@@ -504,6 +579,51 @@ func _draw_and_verify_receipt(
 			"approved chrome %s must cover its baked two-card band before dynamic composition"
 			% expected_mode
 		)
+
+
+func _verify_current_owned_stamp_cache_only_fallback(
+	fixture: Object,
+	renderer: ProductionRendererProbe
+) -> void:
+	var restore_removed_route := renderer.remove_current_owned_stamp_route
+	renderer.remove_current_owned_stamp_route = false
+	_expect(
+		ProjectResourceLoader.get_cached_texture(
+			RuntimePerkOverlayRenderer.TOWER_REWARD_CURRENT_OWNED_STAMP_PATH
+		) != null,
+		"cache-only fallback proof requires the approved stamp to remain available "
+		+ "in the shared prewarm cache"
+	)
+	renderer.set("_tower_reward_current_owned_stamp_texture", null)
+	fixture.owner.queue_redraw()
+	await process_frame
+	await process_frame
+	var receipt := renderer.get_last_tower_reward_upgrade_draw_receipt()
+	var stamp_paints: Array = receipt.get("current_owned_stamp_paints", []) as Array
+	var paint: Dictionary = (
+		stamp_paints[0] as Dictionary
+		if stamp_paints.size() == 1 and stamp_paints[0] is Dictionary
+		else {}
+	)
+	_expect(
+		int(receipt.get("current_owned_stamp_expected_count", -1)) == 1
+		and int(receipt.get("current_owned_stamp_draw_count", -1)) == 1
+		and int(receipt.get("current_owned_stamp_approved_draw_count", -1)) == 0
+		and int(receipt.get("current_owned_stamp_fallback_draw_count", -1)) == 1
+		and str(receipt.get("current_owned_stamp_source", ""))
+			== "procedural_fallback"
+		and not bool(receipt.get("current_owned_stamp_asset_ready", true))
+		and receipt.get("current_owned_stamp_source_size", Vector2i.ONE)
+			== Vector2i.ZERO
+		and bool(receipt.get("current_owned_stamp_reduced_lod_visible", false))
+		and stamp_paints.size() == 1
+		and bool(paint.get("drawn", false))
+		and bool(paint.get("contained", false)),
+		"an empty renderer-local stamp cache must use the procedural current-owned "
+		+ "fallback without loading the shared cached texture during draw"
+	)
+	renderer.remove_current_owned_stamp_route = restore_removed_route
+	renderer.prewarm_traditional_choice_assets()
 
 
 func _verify_taiji_and_fallen_monk_card_parity(

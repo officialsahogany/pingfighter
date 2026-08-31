@@ -2,9 +2,9 @@
 
 ## 상태와 사용 경계
 
-- 관제탑 승인: **대기 중**
-- 런타임 승격: 승인 전 금지. 이 폴더의 파일을 `godot/assets/`로 복사하거나
-  합일 화면 및 공용 버튼 production 경로에 연결하지 않는다.
+- 관제탑 승인: **후보 A 궁중 문서풍 승인 (2026-09-01)**
+- 런타임 승격: 승인본을 정확한 3×2/400×108 셀로 정규화하고 6개 상태
+  PNG를 `res://assets/ui/unified_buttons/hwangyeok/v1/`에 승격했다.
 - 폴백: 현재 production의 절차식 버튼 드로어와 기존 텍스처 경로를 유지한다.
 - 임베디드 텍스트: 없음. 버튼 라벨은 런타임 폰트와 로케일이 그린다.
 - `*_source_magenta.png`는 저장소의 source-image ignore 정책에 따라 이
@@ -40,8 +40,8 @@ hard-edge 배경 제거를 위한 단색 마젠타 배경이며 이미지 자체
 | 위 행 | secondary idle | secondary hover | secondary pressed |
 | 아래 행 | primary idle | primary hover | primary pressed |
 
-이 표는 생성 의도와 상태 순서만 봉인한다. 현재 크롭 파일을 곧바로 균등
-분할해 production에 사용하는 계약은 아니다.
+이 표의 상태 순서는 승인된 normalized 3×2 아틀라스와 6개 runtime PNG의
+정본 순서다.
 
 ## 직접 재검증한 파일 정보
 
@@ -65,16 +65,12 @@ normalized 3x2 런타임 아틀라스가 아니다.
 첫 생성 시도의 불투명 checkerboard 산출물은 reject했으며 repo에 보관하지
 않았다. 위 표의 파일과 SHA-256에는 그 산출물이 포함되지 않는다.
 
-관제탑이 A 또는 B를 명시적으로 승인한 뒤 다음을 새 산출물에서 다시
-측정하고 봉인한다.
-
-1. 여섯 셀의 픽셀 크기가 완전히 같은 exact normalized 3x2 아틀라스로
-   정규화하고, 각 셀의 픽셀 rect와 normalized UV rect를 기록한다.
-2. 장식, 외곽선, 눌림 변형을 침범하지 않는 9-patch 여백
-   `(left, top, right, bottom)`을 상태별로 재측정한다.
-3. 가장자리 장식과 glow를 제외한 label safe-center rect를 재측정하고,
-   실제 한국어 라벨의 중앙 정렬과 여백을 확인한다.
-4. idle/hover/pressed의 동일 골격, static LOD 가독성, production 입력 경로와
-   픽셀 캡처를 검증한 뒤에만 공용 버튼 드로어 승격을 검토한다.
-
-그 전까지는 현재 절차식 폴백과 기존 production 버튼 경로가 정본이다.
+승인본 `candidate_a_approved_normalized_3x2.png`는 1200×216, 3×2,
+6프레임이며 셀 크기는 모두 400×108이다. 각 셀의 alpha bbox는
+`(4, 2, 396, 106)`이다. 실측 9-patch source 여백은
+`(64, 28, 64, 28)`, 200×54 target 여백은 `(32, 14, 32, 14)`, target
+label safe inset은 `(34, 7, 34, 7)`이다. 정확한 셀 rect, normalized UV,
+상태별 SHA-256과 runtime 계약은
+`hwangyeok_unified_button_v1_manifest.json`에 봉인한다. 6개 중 하나라도
+없거나 규격이 다르면 공용 드로어는 전체 세트를 거부하고 절차식 폴백을
+사용한다.

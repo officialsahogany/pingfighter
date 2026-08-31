@@ -3,6 +3,9 @@ extends SceneTree
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkFusionOverlayRenderer := preload("res://scripts/hud/perk_fusion_overlay_renderer.gd")
+const HwangyeokUnifiedButtonDrawer := preload(
+	"res://scripts/ui/hwangyeok_unified_button_drawer.gd"
+)
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 const RuntimePerkDisplayProjectionState := preload("res://scripts/characters/runtime_perk_display_projection_state.gd")
 const RuntimePerkIconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
@@ -19,9 +22,18 @@ class FusionConfirmProbe:
 	var snapshot: Dictionary = {}
 	var catalog: Object = null
 	var icon_renderer: Object = null
+	var button_drawer: Object = null
 
 	func _draw() -> void:
-		renderer.draw(self, snapshot, catalog, Vector2(size), icon_renderer)
+		renderer.draw(
+			self,
+			snapshot,
+			catalog,
+			Vector2(size),
+			icon_renderer,
+			null,
+			button_drawer
+		)
 
 
 func _init() -> void:
@@ -54,6 +66,8 @@ func _run() -> void:
 	)
 	var renderer := PerkFusionOverlayRenderer.new()
 	renderer.prewarm_assets()
+	var button_drawer := HwangyeokUnifiedButtonDrawer.new()
+	button_drawer.prewarm_assets()
 	var viewport := SubViewport.new()
 	viewport.size = VIEW_SIZE
 	viewport.transparent_bg = false
@@ -65,6 +79,7 @@ func _run() -> void:
 	probe.snapshot = snapshot
 	probe.catalog = catalog
 	probe.icon_renderer = RuntimePerkIconRenderer.new()
+	probe.button_drawer = button_drawer
 	viewport.add_child(probe)
 	probe.queue_redraw()
 	for _frame_index in range(4):

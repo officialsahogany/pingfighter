@@ -1,10 +1,14 @@
 extends SceneTree
 
 const PerkFusionOverlayRenderer := preload("res://scripts/hud/perk_fusion_overlay_renderer.gd")
+const HwangyeokUnifiedButtonDrawer := preload(
+	"res://scripts/ui/hwangyeok_unified_button_drawer.gd"
+)
 
 const OUTPUT_DIR := "res://../images/perk_fusion_hwangyeok_jumul_reskin/qa"
 
 var _renderer: Object
+var _button_drawer: Object
 
 
 class CatalogStub:
@@ -24,10 +28,11 @@ class CaptureCanvas:
 	var renderer: Object
 	var snapshot: Dictionary
 	var catalog: Object
+	var button_drawer: Object
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.10, 0.12, 0.17), true)
-		renderer.draw(self, snapshot, catalog, size)
+		renderer.draw(self, snapshot, catalog, size, null, null, button_drawer)
 
 
 func _init() -> void:
@@ -47,6 +52,8 @@ func _run() -> void:
 		return
 	_renderer = PerkFusionOverlayRenderer.new()
 	_renderer.prewarm_assets()
+	_button_drawer = HwangyeokUnifiedButtonDrawer.new()
+	_button_drawer.prewarm_assets()
 	var failures: Array[String] = []
 	await _capture("fusion_modal_runtime_confirm_760.png", Vector2i(760, 750), _confirm_snapshot(), failures)
 	await _capture("fusion_modal_runtime_confirm_420.png", Vector2i(420, 560), _confirm_snapshot(), failures)
@@ -73,6 +80,7 @@ func _capture(file_name: String, viewport_size: Vector2i, snapshot: Dictionary, 
 	canvas.renderer = _renderer
 	canvas.snapshot = snapshot
 	canvas.catalog = CatalogStub.new()
+	canvas.button_drawer = _button_drawer
 	canvas.size = Vector2(viewport_size)
 	viewport.add_child(canvas)
 	canvas.queue_redraw()
