@@ -20,7 +20,7 @@ const EXPECTED_NAMES := {
 	"ru": ["Искусство Притяжения Сокровищ", "Искусство Круговорота", "Внутреннее Искусство Духа Сосуда", "Искусство Продления Эффекта", "Искусство Освящающего Света", "Искусство Возвращения Сокровищ", "Карта Небесной Тайны"],
 }
 const EXPECTED_KO_DETAILS := [
-	"인보결로 기물의 기운을 끌어당겨 필드 아이템이 더 자주 나타납니다.",
+	"인보결로 필드 아이템 스폰 시간을 단축합니다.",
 	"순환결로 액티브 아이템의 기운을 빠르게 되돌려 사용 간격을 줄입니다. 모든 효과 적용 후 최종 쿨타임은 기본값의 5% 미만으로 내려가지 않습니다. (최대 95% 감소)",
 	"기령심법으로 액티브 아이템을 쓸 때 기물의 영기를 받아 기력을 얻습니다.",
 	"연효결로 지속시간형 액티브 아이템의 효력을 더 오래 이어갑니다.",
@@ -87,7 +87,7 @@ func _test_compatibility_ids_and_values() -> void:
 	for direct_id in ["item_luck", "item_cooldown_mastery", "item_gauge_mastery"]:
 		_expect(not LanguageSettingsData.PERK_LOCALIZATION_ALIASES.has(direct_id), "%s must keep its stable direct localization key" % direct_id)
 	var contracts := {
-		"item_luck": [5, 1, "아이템 스폰 대기 12% 감소", 5, "아이템 스폰 대기 60% 감소"],
+		"item_luck": [3, 1, "아이템 스폰 시간 10% 단축", 3, "아이템 스폰 시간 30% 단축"],
 		"item_cooldown_mastery": [5, 1, "액티브 아이템 쿨타임 13% 감소", 5, "액티브 아이템 쿨타임 65% 감소"],
 		"item_gauge_mastery": [5, 1, "액티브 사용시 기력 +15", 5, "액티브 사용시 기력 +75"],
 		"item_caffeine": [5, 1, "타이머형 아이템 지속 30% 증가", 5, "타이머형 아이템 지속 150% 증가"],

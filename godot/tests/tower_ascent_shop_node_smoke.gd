@@ -4,6 +4,9 @@ const LingpetItemOfferPolicy := preload(
 	"res://scripts/lingpet/lingpet_item_offer_policy.gd"
 )
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const RuntimePerkOverlayRenderer := preload(
+	"res://scripts/hud/runtime_perk_overlay_renderer.gd"
+)
 const TowerAscentActiveItemAcquisitionPolicy := preload(
 	"res://scripts/tower_ascent/tower_ascent_active_item_acquisition_policy.gd"
 )
@@ -95,6 +98,8 @@ class FakeActiveItemRuntime:
 	var allow_grant := true
 	var grant_calls := 0
 	var rollback_calls := 0
+	var discard_calls := 0
+	var discarded_indices: Array[int] = []
 
 	func grant_item_to_slot(
 		item_name: String,
@@ -121,6 +126,33 @@ class FakeActiveItemRuntime:
 				owner.set("active_item_slots", slots)
 				return true
 		return false
+
+	func discard_active_slot(slot_index: int, owner: Object, _registry: Object = null) -> bool:
+		if owner == null:
+			return false
+		var slots: Array = owner.get("active_item_slots")
+		if slot_index < 0 or slot_index >= slots.size():
+			return false
+		discard_calls += 1
+		discarded_indices.append(slot_index)
+		slots.remove_at(slot_index)
+		owner.set("active_item_slots", slots)
+		owner.call("request_battle_redraw")
+		return true
+
+	func build_tower_inventory_snapshot(owner: Object, _registry: Object = null) -> Dictionary:
+		if owner == null:
+			return {}
+		var slots: Array = owner.get("active_item_slots") as Array
+		if slots.is_empty():
+			return {}
+		return {"active_item_slots": slots.duplicate(true)}
+
+	func restore_tower_inventory_snapshot(snapshot: Dictionary, owner: Object, _registry: Object = null) -> Dictionary:
+		if owner == null or not (snapshot.get("active_item_slots", null) is Array):
+			return {"accepted": false, "restored": false}
+		owner.set("active_item_slots", (snapshot.get("active_item_slots", []) as Array).duplicate(true))
+		return {"accepted": true, "restored": true}
 
 
 class FakeRegistry:
@@ -171,10 +203,11 @@ func _init() -> void:
 	_verify_candidate_shelves_exclude_guardian_products_and_obey_offer_gate()
 	_verify_lucky_pouch_locales()
 	_verify_inventory_contract_purchase_and_snapshot()
+	_verify_owned_active_item_sale_select_confirm_and_unsellable_exception()
+	_verify_restored_inventory_strips_chance_gem()
 	_verify_lucky_pouch_purchase_debit_and_grant()
 	_verify_unpriced_inventory_remains_closed_through_modal_snapshot_restore()
 	_verify_insufficient_funds_and_capacity_fail_without_transaction()
-	_verify_chance_gem_cap_blocks_payment()
 	_verify_transaction_idempotency_before_effect()
 	_verify_flag_off_is_untouched()
 	_verify_source_contract()
@@ -281,12 +314,12 @@ func _verify_inventory_contract_purchase_and_snapshot() -> void:
 	var inventory: Dictionary = inventories[0]
 	var stock: Array = inventory.get("stock", [])
 	var capsule_stock := _find_stock_by_kind(stock, "capsule")
-	_expect(stock.size() == 8, "shop stock must contain regular 5, premium 1, capsule 1, and chance gem 1")
+	_expect(stock.size() == 7, "shop stock must contain regular 5, premium 1, and Lucky Pouch 1")
 	var kind_counts := _count_stock_kinds(stock)
 	_expect(int(kind_counts.get("regular", 0)) == 5, "shop must expose exactly five regular active items")
 	_expect(int(kind_counts.get("premium", 0)) == 1, "shop must expose exactly one premium active item")
 	_expect(int(kind_counts.get("capsule", 0)) == 1, "shop must expose exactly one capsule pull")
-	_expect(int(kind_counts.get("chance_gem", 0)) == 1, "shop must expose exactly one chance gem")
+	_expect(int(kind_counts.get("chance_gem", 0)) == 0, "Chance Gem must be absent from authoritative shop stock")
 	_expect(
 		TowerAscentTuning.TEMP_PHASE_C_SHOP_CAPSULE_PRICE == 200,
 		"the Lucky Pouch canonical price must be 200 Gold"
@@ -314,21 +347,19 @@ func _verify_inventory_contract_purchase_and_snapshot() -> void:
 				== TowerAscentTuning.TEMP_PHASE_C_SHOP_CAPSULE_PRICE,
 				"Lucky Pouch price must follow the 200-Gold tuning constant"
 			)
-		elif str(entry.get("kind", "")) == "chance_gem":
-			_expect(int(entry.get("price", -1)) == TowerAscentTuning.TEMP_PHASE_C_SHOP_CHANCE_GEM_PRICE, "chance-gem price must use the high-price contract")
 	var model := flow.get_node_modal_view_model()
 	var actions: Array = model.get("actions", [])
-	_expect(actions.size() == 9, "shop modal must render eight stock actions plus the shared exit action")
+	_expect(actions.size() == 8, "shop modal must render seven stock actions plus the shared exit action")
 	var shop_flags: Dictionary = model.get("layout_flags", {})
 	_expect(bool(shop_flags.get(TowerAscentNodeModalState.LAYOUT_FLAG_SHOP_STACKED, false)), "shop must expose the full-screen stacked layout")
 	_expect(not bool(shop_flags.get(TowerAscentNodeModalState.LAYOUT_FLAG_SHOP_TRADE_PANELS, true)), "shop must retire the split trade-panel layout")
-	_expect(int(model.get("shop_stock_columns", 0)) == 8 and int(model.get("shop_stock_rows", 0)) == 1, "eight stock cards must derive one horizontal row")
+	_expect(int(model.get("shop_stock_columns", 0)) == 8 and int(model.get("shop_stock_rows", 0)) == 1 and int(model.get("shop_stock_visible_count", 0)) == 7, "seven stock cards must occupy the stable eight-column horizontal strip")
 	_expect(int(model.get("shop_player_columns", -1)) == 3 and int(model.get("shop_player_rows", -1)) == 1, "empty owner must still expose its three active-item capacity slots")
 	_expect((model.get("shop_owned_items", []) as Array).size() == 3, "empty owner must project three explicit empty active-item slots")
 	for owned_value in model.get("shop_owned_items", []) as Array:
 		_expect(bool((owned_value as Dictionary).get("empty_slot", false)), "an unfilled active-item capacity slot must be explicit")
 	_expect(not (model.get("shop_player_panel_rect", Rect2()) as Rect2).intersects(model.get("shop_stock_panel_rect", Rect2())), "owned and stock panels must not overlap")
-	_expect(str((actions[8] as Dictionary).get("label", "")) == "상점 나가기", "shop footer must use the explicit shop-exit copy")
+	_expect(str((actions[7] as Dictionary).get("label", "")) == "상점 나가기", "shop footer must use the explicit shop-exit copy")
 	_expect(_has_action_label(actions, "복주머니"), "the random-pull stock must use the Lucky Pouch label")
 	var card_kind_counts: Dictionary = {}
 	for action_value in actions:
@@ -345,7 +376,7 @@ func _verify_inventory_contract_purchase_and_snapshot() -> void:
 			_expect(not str(choice.get("item_data", {}).get("icon_path", "")).is_empty(), "active-item cards must project their canonical icon path")
 	_expect(int(card_kind_counts.get("active_item", 0)) == 6, "five regular and one premium stock must use active-item card icons")
 	_expect(int(card_kind_counts.get("capsule", 0)) == 1, "Lucky Pouch stock must use the concealed question-mark symbol")
-	_expect(int(card_kind_counts.get("chance_gem", 0)) == 1, "chance gem stock must use the run-supply card symbol")
+	_expect(int(card_kind_counts.get("chance_gem", 0)) == 0, "Chance Gem must not reach a display action")
 	var capsule_action := _find_action(
 		actions,
 		"shop_purchase:%s" % str(capsule_stock.get("stock_id", ""))
@@ -604,26 +635,113 @@ func _verify_insufficient_funds_and_capacity_fail_without_transaction() -> void:
 	_finish_flow(full_flow, full_owner)
 
 
-func _verify_chance_gem_cap_blocks_payment() -> void:
+func _verify_owned_active_item_sale_select_confirm_and_unsellable_exception() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
-	var flow := TowerAscentFlowOwner.new()
+	_expect(is_equal_approx(TowerAscentTuning.SHOP_ACTIVE_ITEM_SELL_PRICE_RATIO, 0.50), "owned active-item sale ratio must remain exactly 50 percent")
+	var active_runtime := FakeActiveItemRuntime.new()
+	var registry := _build_registry(active_runtime)
+	var probe_inventory := TowerAscentShopInventory.new().build_inventory(
+		"sale-price-probe",
+		20260901,
+		FakeOwner.new(),
+		registry
+	)
+	var priced_stock: Array = probe_inventory.get("stock", [])
+	var first_item := str((priced_stock[0] as Dictionary).get("item_name", ""))
+	var second_item := str((priced_stock[1] as Dictionary).get("item_name", ""))
+	var second_price := TowerAscentTuning.get_shop_active_item_gold_price(second_item)
+	_expect(not first_item.is_empty() and second_price > 0, "sale fixture items must resolve through the canonical shop price table")
 	var owner := FakeOwner.new()
-	var registry := _build_registry(FakeActiveItemRuntime.new())
+	owner.active_item_slots = [
+		{"name": first_item},
+		{"name": second_item},
+		{"name": first_item},
+	]
+	var flow := TowerAscentFlowOwner.new()
 	_expect(flow.begin_vertical_slice(owner, Callable(), {
-		"run_id": "shop-gem-cap",
+		"run_id": "shop-owned-sale",
 		"map_seed": _initial_route_seed,
 		"node_modal_kind": "shop",
-		"run_state": {"gold": 1000, "chance_gems": 3},
+		"run_state": {"gold": 100, "chance_gems": 0},
 		"registry": registry,
-	}), "gem-cap fixture must open")
-	_expect(TowerAscentNodeArrivalTestFixture.advance_to_node_modal(flow, "shop", owner), "gem-cap fixture must arrive at the shop")
-	var gem_stock := _find_stock_by_kind(flow.get_generated_shop_inventory()[0].get("stock", []), "chance_gem")
-	var gem_action := _find_action(flow.get_node_modal_view_model().get("actions", []), "shop_purchase:%s" % str(gem_stock.get("stock_id", "")))
-	_expect(not bool(gem_action.get("enabled", true)), "chance gem at cap must disable its purchase button")
-	var result := flow.execute_node_action(str(gem_action.get("id", "")), "shop-gem-cap:attempt")
-	_expect(str(result.get("reason", "")) == "chance_gems_full", "chance gem cap must reject direct execution too")
-	_expect(int(flow.get_run_state_snapshot().get("gold", -1)) == 1000 and int(flow.get_run_state_snapshot().get("chance_gems", -1)) == 3, "gem-cap rejection must not debit or overfill")
+	}), "owned-sale fixture must open")
+	_expect(TowerAscentNodeArrivalTestFixture.advance_to_node_modal(flow, "shop", owner), "owned-sale fixture must arrive at the shop")
+	var before_model := flow.get_node_modal_view_model()
+	var owned_rects: Array = before_model.get("shop_owned_slot_rects", [])
+	_expect(owned_rects.size() == 3, "sale UI must expose all three owned slot hit targets")
+	var slot_center := (owned_rects[1] as Rect2).get_center()
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.position = slot_center
+	press.pressed = true
+	flow.handle_input(press)
+	var held_motion := InputEventMouseMotion.new()
+	held_motion.position = slot_center + Vector2(1.0, 1.0)
+	flow.handle_input(held_motion)
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.position = slot_center
+	release.pressed = false
+	flow.handle_input(release)
+	_expect(owner.active_item_slots.size() == 3 and int(flow.get_run_state_snapshot().get("gold", -1)) == 100, "owned-slot selection must not sell before confirmation")
+	var selected_model := flow.get_node_modal_view_model()
+	var selected_owned: Array = selected_model.get("shop_owned_items", [])
+	_expect(bool((selected_owned[1] as Dictionary).get("sale_selected", false)), "pointer-selected owned slot must project its retained highlight")
+	var confirm := _find_action(selected_model.get("actions", []), "shop_sell_confirm:1")
+	_expect(not confirm.is_empty() and str(confirm.get("price_text", "")) == "+%d" % int(second_price * 0.5), "selection must create an explicit 50-percent sale confirmation card")
+	var purchase_action: Dictionary = (selected_model.get("actions", []) as Array)[0]
+	var purchase_layout := RuntimePerkOverlayRenderer.build_tower_shop_product_card_layout(
+		purchase_action,
+		Rect2(0.0, 0.0, 120.0, 300.0)
+	)
+	var sale_layout := RuntimePerkOverlayRenderer.build_tower_shop_product_card_layout(
+		confirm,
+		Rect2(0.0, 0.0, 120.0, 300.0)
+	)
+	_expect(str(purchase_layout.get("price_text", "")) == str(purchase_action.get("cost_gold", "")), "ordinary purchase cards must keep their numeric price after sale-price normalization")
+	_expect(str(sale_layout.get("price_text", "")) == "+%d" % int(second_price * 0.5), "sale confirmation card must retain its positive-gold prefix")
+	var result := flow.execute_node_action("shop_sell_confirm:1", "shop-owned-sale:confirm")
+	_expect(bool(result.get("accepted", false)) and bool(result.get("applied", false)), "confirmed owned-item sale must commit atomically")
+	_expect(int(flow.get_run_state_snapshot().get("gold", -1)) == 100 + int(second_price * 0.5), "sale must grant exactly 50 percent of canonical original price")
+	_expect(active_runtime.discard_calls == 1 and active_runtime.discarded_indices == [1], "sale must remove the selected slot through active_item_runtime.discard_active_slot")
+	_expect(owner.active_item_slots.size() == 2 and str((owner.active_item_slots[0] as Dictionary).get("name", "")) == first_item and str((owner.active_item_slots[1] as Dictionary).get("name", "")) == first_item, "slot compaction must preserve both duplicate neighbors and remove only the selected identity")
+	_expect(owner.redraw_requests > 0, "sale discard must request HUD redraw through the runtime owner")
 	_finish_flow(flow, owner)
+
+	var unsellable_owner := FakeOwner.new()
+	unsellable_owner.active_item_slots = [{"name": "quest_only_active_probe"}]
+	_expect(TowerAscentTuning.get_shop_active_item_gold_price("quest_only_active_probe") < 0, "unsellable fixture must stay outside the canonical Tower price table")
+	var unsellable_flow := TowerAscentFlowOwner.new()
+	_expect(unsellable_flow.begin_vertical_slice(unsellable_owner, Callable(), {
+		"run_id": "shop-unsellable",
+		"map_seed": _initial_route_seed,
+		"node_modal_kind": "shop",
+		"run_state": {"gold": 100},
+		"registry": _build_registry(FakeActiveItemRuntime.new()),
+	}), "unsellable fixture must open")
+	_expect(TowerAscentNodeArrivalTestFixture.advance_to_node_modal(unsellable_flow, "shop", unsellable_owner), "unsellable fixture must arrive at the shop")
+	var unsellable := unsellable_flow.execute_node_action("shop_sell_select:0")
+	_expect(str(unsellable.get("reason", "")) == "shop_item_unsellable", "items without a canonical original price must reject sale selection")
+	_expect(unsellable_owner.active_item_slots.size() == 1 and int(unsellable_flow.get_run_state_snapshot().get("gold", -1)) == 100, "unsellable rejection must not remove or grant")
+	_finish_flow(unsellable_flow, unsellable_owner)
+
+
+func _verify_restored_inventory_strips_chance_gem() -> void:
+	var builder := TowerAscentShopInventory.new()
+	var legacy_inventory := {
+		"accepted": true,
+		"inventory_version": "tower_shop_inventory_v4",
+		"node_id": "legacy-shop",
+		"stock": [
+			{"stock_id": "regular_1", "kind": "regular", "item_name": "banana", "price": 999},
+			{"stock_id": "chance_gem_1", "kind": "chance_gem", "item_name": "chance_gem", "price": 150},
+		],
+	}
+	var normalized := builder.normalize_existing_inventory_prices(legacy_inventory)
+	_expect(bool(normalized.get("accepted", false)), "legacy inventory normalization must remain accepted")
+	_expect((legacy_inventory.get("stock", []) as Array).size() == 1, "restored authoritative inventory must physically remove Chance Gem")
+	_expect(_find_stock_by_kind(legacy_inventory.get("stock", []), "chance_gem").is_empty(), "Chance Gem must have no restored inventory path")
+	_expect(str(legacy_inventory.get("inventory_version", "")) == TowerAscentShopInventory.INVENTORY_VERSION, "sanitized restored inventory must move to the current version")
 
 
 func _verify_transaction_idempotency_before_effect() -> void:

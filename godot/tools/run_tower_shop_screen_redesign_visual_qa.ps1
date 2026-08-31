@@ -45,9 +45,9 @@ try {
     if (
         $exitCode -ne 0 `
         -or $seriousErrors.Count -gt 0 `
-        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: before_question_mark=ok") `
-        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: after_item_reveal=ok") `
-        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: structure=8+5+exit") `
+        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: stock_without_chance_gem=ok") `
+        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: sale_select_confirm_50_percent=ok") `
+        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: structure=7+sale+exit") `
         -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: currencies=gold+muhon") `
         -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: vulkan=ok") `
         -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: ok")

@@ -20,7 +20,7 @@ const TowerAscentUnlockFilter := preload(
 	"res://scripts/tower_ascent/tower_ascent_unlock_filter.gd"
 )
 
-const INVENTORY_VERSION := "tower_shop_inventory_v4"
+const INVENTORY_VERSION := "tower_shop_inventory_v5"
 const REGULAR_STOCK_COUNT := 5
 const PREMIUM_STOCK_COUNT := 1
 
@@ -90,15 +90,6 @@ func build_inventory(
 	}
 	capsule_stock.merge(_item_card_metadata(capsule), true)
 	stock.append(capsule_stock)
-	stock.append({
-		"stock_id": "chance_gem_1",
-		"kind": "chance_gem",
-		"item_name": "chance_gem",
-		"display_name": "기회의 보석",
-		"rarity": "",
-		"price": TowerAscentTuning.TEMP_PHASE_C_SHOP_CHANCE_GEM_PRICE,
-		"sold": false,
-	})
 	return {
 		"accepted": true,
 		"reason": "generated",
@@ -216,14 +207,17 @@ func normalize_existing_inventory_prices(inventory: Dictionary) -> Dictionary:
 			"reason": "invalid_shop_stock",
 			"missing_item_names": [],
 		}
-	var stock_array := stock_values as Array
-	for stock_value in stock_array:
+	# Feedback17 Y3: restored v4 inventories may still contain Chance Gem.
+	# Sanitize the authoritative stock array before validation so the retired
+	# product cannot survive through save restoration or reach a display action.
+	var stock_array: Array[Dictionary] = []
+	for stock_value in stock_values as Array:
 		if not (stock_value is Dictionary):
 			continue
 		var stock := stock_value as Dictionary
-		var stock_kind := str(stock.get("kind", ""))
-		if stock_kind == "chance_gem":
+		if str(stock.get("kind", "")) == "chance_gem":
 			continue
+		stock_array.append(stock)
 		var item_name := str(stock.get("item_name", "")).strip_edges()
 		if TowerAscentTuning.get_shop_active_item_gold_price(item_name) < 0:
 			if not missing_item_names.has(item_name):
@@ -243,8 +237,6 @@ func normalize_existing_inventory_prices(inventory: Dictionary) -> Dictionary:
 		match str(stock.get("kind", "")):
 			"capsule":
 				stock["price"] = TowerAscentTuning.TEMP_PHASE_C_SHOP_CAPSULE_PRICE
-			"chance_gem":
-				stock["price"] = TowerAscentTuning.TEMP_PHASE_C_SHOP_CHANCE_GEM_PRICE
 			_:
 				stock["price"] = TowerAscentTuning.get_shop_active_item_gold_price(
 					str(stock.get("item_name", ""))

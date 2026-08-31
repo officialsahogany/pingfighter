@@ -4514,7 +4514,7 @@ func _draw_shop_stacked_screen(
 	canvas.draw_string(
 		font,
 		owned_panel.position + Vector2(owned_panel.size.x * 0.50, 27.0 * content_scale),
-		str(model.get("shop_owned_read_only_text", "소지 중 · 판매 불가")),
+		str(model.get("shop_owned_read_only_text", "슬롯 선택 후 판매 확인")),
 		HORIZONTAL_ALIGNMENT_RIGHT,
 		owned_panel.size.x * 0.46,
 		maxi(9, int(round(12.0 * content_scale))),
@@ -4617,7 +4617,16 @@ func _draw_shop_item_tooltip(
 		if choice.is_empty() or bool(choice.get("empty_slot", false)):
 			return
 		anchor_rect = owned_rects[hovered_owned_index] as Rect2
-		entries = [{"text": str(model.get("shop_owned_read_only_text", "소지 중 · 판매 불가"))}]
+		entries = [{
+			"text": (
+				"판매가 %d 금화 · 원가의 50%%" % int(choice.get("sell_price", 0))
+				if bool(choice.get("sellable", false))
+				else str(choice.get(
+					"unsellable_reason",
+					"이 아이템은 판매할 수 없습니다."
+				))
+			)
+		}]
 		right_header = str(model.get("shop_player_label", "소지 아이템"))
 	else:
 		var hovered_index := int(model.get("hovered_index", -1))

@@ -16,8 +16,8 @@ const TowerAscentTuning := preload(
 
 const VIEW_SIZE := Vector2i(1456, 1086)
 const OUTPUT_DIR := "res://.godot/codex_captures/tower_shop_screen_redesign"
-const OUTPUT_NAME_BEFORE := "tower_shop_lucky_pouch_before_1456x1086.png"
-const OUTPUT_NAME_AFTER := "tower_shop_lucky_pouch_after_1456x1086.png"
+const OUTPUT_NAME_BEFORE := "tower_shop_feedback17_stock_1456x1086.png"
+const OUTPUT_NAME_AFTER := "tower_shop_feedback17_sale_selected_1456x1086.png"
 const SHOP_BACKGROUND_PATH := (
 	"res://assets/sprites/tower/noncombat/shop_arena_background_imagegen_v1.png"
 )
@@ -151,46 +151,46 @@ func _run() -> void:
 	viewport.add_child(canvas)
 	var before_path := output_dir.path_join(OUTPUT_NAME_BEFORE)
 	if not await _capture_frame(viewport, canvas, before_path):
-		_fail("pre-purchase Vulkan capture save failed")
+		_fail("Feedback17 stock Vulkan capture save failed")
 		return
 	var debug: Dictionary = renderer.get_tower_shop_draw_debug_state_for_tests()
-	if not _verify_draw_debug(debug):
+	if not _verify_draw_debug(debug, 7):
 		_fail("captured draw path lost product, slot, currency, or draw-budget contract")
 		return
 
-	var purchased_modal := TowerAscentNodeModalState.new()
-	purchased_modal.open(
+	var sale_modal := TowerAscentNodeModalState.new()
+	sale_modal.open(
 		"tower-shop-visual-qa",
 		"shop",
-		{"gold": 630, "muhon": 42},
+		{"gold": 830, "muhon": 42},
 		_build_actions(true)
 	)
-	purchased_modal.set_shop_owned_items(_build_owned_slots(true))
-	var purchased_model := purchased_modal.build_view_model(Vector2(VIEW_SIZE))
-	if not _verify_model(purchased_model, true):
-		_fail("post-purchase stacked shop structure contract failed")
+	sale_modal.set_shop_owned_items(_build_owned_slots(true))
+	var sale_model := sale_modal.build_view_model(Vector2(VIEW_SIZE))
+	if not _verify_model(sale_model, true):
+		_fail("Feedback17 selected-sale shop structure contract failed")
 		return
-	flow.model = purchased_model
+	flow.model = sale_model
 	var after_path := output_dir.path_join(OUTPUT_NAME_AFTER)
 	if not await _capture_frame(viewport, canvas, after_path):
-		_fail("post-purchase Vulkan capture save failed")
+		_fail("Feedback17 selected-sale Vulkan capture save failed")
 		return
 	debug = renderer.get_tower_shop_draw_debug_state_for_tests()
-	if not _verify_draw_debug(debug):
-		_fail("post-purchase draw path lost product, slot, currency, or draw-budget contract")
+	if not _verify_draw_debug(debug, 8):
+		_fail("selected-sale draw path lost product, slot, currency, or draw-budget contract")
 		return
 	print("tower_shop_screen_redesign_visual_qa: evidence_before=%s" % before_path)
 	print("tower_shop_screen_redesign_visual_qa: evidence_after=%s" % after_path)
-	print("tower_shop_screen_redesign_visual_qa: before_question_mark=ok")
-	print("tower_shop_screen_redesign_visual_qa: after_item_reveal=ok")
-	print("tower_shop_screen_redesign_visual_qa: structure=8+5+exit")
+	print("tower_shop_screen_redesign_visual_qa: stock_without_chance_gem=ok")
+	print("tower_shop_screen_redesign_visual_qa: sale_select_confirm_50_percent=ok")
+	print("tower_shop_screen_redesign_visual_qa: structure=7+sale+exit")
 	print("tower_shop_screen_redesign_visual_qa: currencies=gold+muhon")
 	print("tower_shop_screen_redesign_visual_qa: vulkan=ok")
 	print("tower_shop_screen_redesign_visual_qa: ok")
 	quit(0)
 
 
-func _build_actions(purchased: bool) -> Array[Dictionary]:
+func _build_actions(sale_selected: bool) -> Array[Dictionary]:
 	var catalog := ActiveItemCatalog.new()
 	var actions: Array[Dictionary] = []
 	for index in range(PRODUCT_ITEM_NAMES.size()):
@@ -210,9 +210,9 @@ func _build_actions(purchased: bool) -> Array[Dictionary]:
 		"id": "shop_purchase:visual-capsule",
 		"label": "복주머니",
 		"cost_gold": 200,
-		"cost_text": "매진" if purchased else "200 금화",
-		"enabled": not purchased,
-		"unavailable_reason": "매진" if purchased else "",
+		"cost_text": "200 금화",
+		"enabled": true,
+		"unavailable_reason": "",
 		"payload": {"choice": {
 			"id": "capsule",
 			"name": "복주머니",
@@ -224,21 +224,28 @@ func _build_actions(purchased: bool) -> Array[Dictionary]:
 			"item_data": {},
 		}},
 	})
-	actions.append({
-		"id": "shop_purchase:visual-gem",
-		"label": "기회의 보석",
-		"cost_gold": 150,
-		"cost_text": "150 금화",
-		"enabled": true,
-		"payload": {"choice": {
-			"id": "chance_gem",
-			"name": "기회의 보석",
-			"description": "패배 뒤 도전을 이어갈 때 쓰는 보석입니다.",
-			"level_text": "탑 물자",
-			"card_content_kind": "chance_gem",
-			"icon_color": Color(0.35, 0.72, 1.0),
-		}},
-	})
+	if sale_selected:
+		var sold_item := catalog.build_item_by_name(PRODUCT_ITEM_NAMES[1])
+		var original_price := TowerAscentTuning.get_shop_active_item_gold_price(
+			str(sold_item.get("name", ""))
+		)
+		var sell_price := int(
+			original_price * TowerAscentTuning.SHOP_ACTIVE_ITEM_SELL_PRICE_RATIO
+		)
+		var sale_choice := _active_item_choice(sold_item)
+		sale_choice["name"] = "판매 확인 · %s" % str(sale_choice.get("name", ""))
+		sale_choice["level_text"] = "판매"
+		sale_choice["slot_index"] = 1
+		sale_choice["sell_price"] = sell_price
+		actions.append({
+			"id": "shop_sell_confirm:1",
+			"label": str(sale_choice.get("name", "")),
+			"cost_gold": sell_price,
+			"cost_text": "+%d 금화" % sell_price,
+			"price_text": "+%d" % sell_price,
+			"enabled": true,
+			"payload": {"choice": sale_choice},
+		})
 	return actions
 
 
@@ -250,16 +257,22 @@ func _visual_item_data() -> Array[Dictionary]:
 	return result
 
 
-func _build_owned_slots(purchased: bool) -> Array[Dictionary]:
+func _build_owned_slots(sale_selected: bool) -> Array[Dictionary]:
 	var catalog := ActiveItemCatalog.new()
 	var result: Array[Dictionary] = []
-	for slot_index in range(5):
-		if slot_index < 3 or (purchased and slot_index == 3):
-			result.append(_active_item_choice(
-				catalog.build_item_by_name(PRODUCT_ITEM_NAMES[slot_index])
-			))
-		else:
-			result.append({"empty_slot": true, "slot_index": slot_index})
+	for slot_index in range(3):
+		var item_data := catalog.build_item_by_name(PRODUCT_ITEM_NAMES[slot_index])
+		var choice := _active_item_choice(item_data)
+		var original_price := TowerAscentTuning.get_shop_active_item_gold_price(
+			str(item_data.get("name", ""))
+		)
+		choice["slot_index"] = slot_index
+		choice["sellable"] = true
+		choice["sell_price"] = int(
+			original_price * TowerAscentTuning.SHOP_ACTIVE_ITEM_SELL_PRICE_RATIO
+		)
+		choice["sale_selected"] = sale_selected and slot_index == 1
+		result.append(choice)
 	return result
 
 
@@ -275,23 +288,27 @@ func _active_item_choice(item_data: Dictionary) -> Dictionary:
 	}
 
 
-func _verify_model(model: Dictionary, purchased: bool) -> bool:
+func _verify_model(model: Dictionary, sale_selected: bool) -> bool:
 	var actions: Array = model.get("actions", [])
 	var action_rects: Array = model.get("action_rects", [])
 	var product_rects: Array = model.get("shop_stock_card_rects", [])
 	var owned_rects: Array = model.get("shop_owned_slot_rects", [])
-	if actions.size() != 9 or action_rects.size() != 9:
+	var product_count := 8 if sale_selected else 7
+	if actions.size() != product_count + 1 or action_rects.size() != product_count + 1:
 		return false
-	if product_rects.size() != 8 or owned_rects.size() != 5:
+	if product_rects.size() != product_count or owned_rects.size() != 3:
 		return false
-	if str((actions[8] as Dictionary).get("label", "")) != "상점 나가기":
+	if str((actions[actions.size() - 1] as Dictionary).get("id", "")) != "end_work":
 		return false
+	for action_value in actions:
+		if var_to_str(action_value).contains("chance_gem"):
+			return false
 	var pouch_action: Dictionary = actions[6]
 	var pouch_choice: Dictionary = pouch_action.get("payload", {}).get("choice", {})
 	if (
 		str(pouch_action.get("label", "")) != "복주머니"
 		or int(pouch_action.get("cost_gold", -1)) != 200
-		or bool(pouch_action.get("enabled", false)) == purchased
+		or not bool(pouch_action.get("enabled", false))
 		or str(pouch_choice.get("card_content_kind", "")) != "capsule"
 		or not (pouch_choice.get("item_data", {}) as Dictionary).is_empty()
 	):
@@ -300,19 +317,26 @@ func _verify_model(model: Dictionary, purchased: bool) -> bool:
 	for rect_value in owned_rects:
 		if not (rect_value is Rect2) or not owned_panel.encloses(rect_value as Rect2):
 			return false
-	var revealed_slot: Dictionary = (model.get("shop_owned_items", []) as Array)[3]
-	if purchased:
-		if str(revealed_slot.get("item_data", {}).get("name", "")) != PRODUCT_ITEM_NAMES[3]:
+	var owned_items: Array = model.get("shop_owned_items", [])
+	if sale_selected:
+		var confirm: Dictionary = actions[7]
+		var selected_owned: Dictionary = owned_items[1]
+		if (
+			str(confirm.get("id", "")) != "shop_sell_confirm:1"
+			or str(confirm.get("price_text", "")) != "+200"
+			or int(confirm.get("cost_gold", -1)) != 200
+			or not bool(selected_owned.get("sale_selected", false))
+		):
 			return false
-	elif not bool(revealed_slot.get("empty_slot", false)):
+	elif bool((owned_items[1] as Dictionary).get("sale_selected", false)):
 		return false
 	return true
 
 
-func _verify_draw_debug(debug: Dictionary) -> bool:
+func _verify_draw_debug(debug: Dictionary, expected_product_count: int) -> bool:
 	return (
-		int(debug.get("product_count", -1)) == 8
-		and int(debug.get("owned_slot_count", -1)) == 5
+		int(debug.get("product_count", -1)) == expected_product_count
+		and int(debug.get("owned_slot_count", -1)) == 3
 		and int(debug.get("currency_entry_count", -1)) == 2
 		and bool(debug.get("within_ceiling", false))
 	)

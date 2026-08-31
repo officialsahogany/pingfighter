@@ -66,7 +66,7 @@ func _verify_helper_derived_stat_queries() -> void:
 		114.0,
 		"helper should own dash jump duration math"
 	)
-	_expect(helper.get_item_spawn_delay_msec(levels, 0, false, 1000) == 850, "helper should own S3 item spawn delay math")
+	_expect(helper.get_item_spawn_delay_msec(levels, 0, false, 1000) == 900, "helper should own Feedback17 item spawn delay math")
 	_expect(helper.get_active_item_cooldown_msec(levels, 0, false, 1000) == 870, "helper should own item cooldown math")
 	_expect_close(helper.get_active_item_use_gauge_bonus(levels, 0, false), 44.0, "helper should own S3 active item gauge bonus")
 	_expect(helper.get_active_item_slot_capacity(levels, 0, false, 3) == 3, "retired bag Mugong must not change item slot capacity")
@@ -185,7 +185,7 @@ func _verify_state_wrappers_delegate_to_helper() -> void:
 
 	_expect_close(state.get_dash_recharge_frames(100.0), 76.0, "state dash recharge wrapper should preserve public behavior")
 	_expect_close(state.get_dash_duration_frames(100.0), 114.0, "state dash duration wrapper should preserve public behavior")
-	_expect(state.get_item_spawn_delay_msec(1000) == 850, "state item spawn wrapper should preserve S3 public behavior")
+	_expect(state.get_item_spawn_delay_msec(1000) == 900, "state item spawn wrapper should preserve Feedback17 public behavior")
 	_expect_close(state.get_active_item_duration_frames(600.0), 1122.0, "state item duration wrapper should preserve S3 public behavior")
 	_expect_close(state.get_active_item_recycle_chance(), 0.35, "state recycle wrapper should preserve S3 public behavior")
 	_expect_close(state.get_player_paddle_size_multiplier(), 1.12, "state paddle-size wrapper should preserve public behavior")

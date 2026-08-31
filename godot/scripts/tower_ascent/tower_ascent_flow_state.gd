@@ -155,6 +155,7 @@ var _node_action_transaction: Object = TowerAscentNodeActionTransaction.new()
 var _defeat_resolver: Object = TowerAscentDefeatResolver.new()
 var _generated_shop_inventory: Array[Dictionary] = []
 var _purchase_history: Array[Dictionary] = []
+var _shop_sale_selection: Dictionary = {}
 var _generated_training_offers: Array[Dictionary] = []
 var _training_history: Array[Dictionary] = []
 var _claimed_decoration_ids: Array[String] = []
@@ -348,6 +349,7 @@ func _reset_runtime_state() -> void:
 	_pending_rewards.clear()
 	_generated_shop_inventory.clear()
 	_purchase_history.clear()
+	_shop_sale_selection.clear()
 	_generated_training_offers.clear()
 	_training_history.clear()
 	_fallen_monk_node.reset()

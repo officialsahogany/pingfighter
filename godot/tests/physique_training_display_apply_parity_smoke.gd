@@ -164,12 +164,12 @@ func _verify_dash_duration_label_localization() -> void:
 		LanguageSettings.LANGUAGE_RUSSIAN: "Длительность скольжения",
 	}
 	var expected_mugong_summaries := {
-		LanguageSettings.LANGUAGE_ENGLISH: "glide duration",
-		LanguageSettings.LANGUAGE_CHINESE: "滑步持续时间",
-		LanguageSettings.LANGUAGE_JAPANESE: "滑走持続時間",
-		LanguageSettings.LANGUAGE_SPANISH: "duración del deslizamiento",
-		LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: "duração do deslize",
-		LanguageSettings.LANGUAGE_RUSSIAN: "длительность скольжения",
+		LanguageSettings.LANGUAGE_ENGLISH: "glide distance",
+		LanguageSettings.LANGUAGE_CHINESE: "滑步距离",
+		LanguageSettings.LANGUAGE_JAPANESE: "滑走距離",
+		LanguageSettings.LANGUAGE_SPANISH: "distancia de deslizamiento",
+		LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: "distância do deslize",
+		LanguageSettings.LANGUAGE_RUSSIAN: "дальность скольжения",
 	}
 	for locale: String in LanguageSettings.SUPPORTED_LANGUAGES:
 		LanguageSettings.set_test_locale_override(locale)
@@ -188,17 +188,17 @@ func _verify_dash_duration_label_localization() -> void:
 					level
 				)
 				_expect(
-					level_description == "활주 지속 %d%% 증가" % (level * 7),
-					"dash Mugong Lv.%d must use the duration vocabulary: %s" % [level, level_description]
+					level_description == "활주 거리 %d%% 증가" % (level * 7),
+					"dash Mugong Lv.%d must use the distance vocabulary: %s" % [level, level_description]
 				)
 		else:
 			var summary := str(mugong.get("description", "")).to_lower()
 			_expect(
 				summary.contains(str(expected_mugong_summaries.get(locale, ""))),
-				"%s dash Mugong summary must use the duration vocabulary: %s" % [locale, summary]
+				"%s dash Mugong summary must use the distance vocabulary: %s" % [locale, summary]
 			)
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
-	print("physique_training_display_apply_parity_smoke: dash_vocab=Lv1-Lv7_duration")
+	print("physique_training_display_apply_parity_smoke: dash_vocab=Lv1-Lv7_distance")
 
 
 func _verify_dash_judgment_distances() -> void:

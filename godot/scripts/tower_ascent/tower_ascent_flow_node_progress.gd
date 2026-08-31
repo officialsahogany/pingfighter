@@ -230,6 +230,13 @@ func execute_node_action(action_id: String, requested_resolution_id: String = ""
 			action_id.trim_prefix("shop_purchase:"),
 			requested_resolution_id
 		)
+	if _node_modal_kind == "shop" and action_id.begins_with("shop_sell_select:"):
+		return _select_shop_sale_slot(int(action_id.trim_prefix("shop_sell_select:")))
+	if _node_modal_kind == "shop" and action_id.begins_with("shop_sell_confirm:"):
+		return _execute_shop_sale(
+			int(action_id.trim_prefix("shop_sell_confirm:")),
+			requested_resolution_id
+		)
 	if _node_modal_kind == "training" and action_id.begins_with("training_"):
 		return _execute_training_action(action_id, requested_resolution_id)
 	if _node_modal_kind == "fallen_monk" and action_id.begins_with("fallen_monk:"):
@@ -272,6 +279,8 @@ func _open_node_modal() -> void:
 	# it even if a future transition path opens the card early (GRT-019/GRT-058).
 	_floor_reveal_state.cancel()
 	_prepare_taiji_elder_visit()
+	if _node_modal_kind == "shop":
+		_shop_sale_selection.clear()
 	_node_modal_state.open(
 		_current_node_id,
 		_node_modal_kind,
@@ -371,6 +380,10 @@ func _handle_node_modal_input(event: InputEvent) -> void:
 			_node_modal_state.change_visible_page(1)
 			return
 		if key_event.keycode == KEY_ESCAPE:
+			if _node_modal_kind == "shop" and not _shop_sale_selection.is_empty():
+				_shop_sale_selection.clear()
+				_refresh_shop_modal("판매 선택을 취소했습니다.")
+				return
 			if (
 				_node_modal_kind == "rest"
 				and not _rest_node.has_committed_choice(_current_node_id)
@@ -707,6 +720,12 @@ func _confirm_node_modal_action(pointer_action: Dictionary = {}) -> void:
 	):
 		return
 	var action_result := execute_node_action(str(action.get("id", "")))
+	if (
+		_node_modal_kind == "shop"
+		and str(action.get("id", "")).begins_with("shop_sell_select:")
+		and bool(action_result.get("accepted", false))
+	):
+		return
 	_node_modal_state.record_action_feedback(action, action_result)
 	if not bool(action_result.get("accepted", false)):
 		_node_modal_state.set_status_text(_player_facing_node_status(action_result))
@@ -759,6 +778,8 @@ func _try_enter_route_aim_from_node_modal() -> bool:
 	_guardian_spring_auto_route_pending = false
 	_guardian_spring_auto_route_elapsed_sec = 0.0
 	_guardian_spring_auto_route_update_count = 0
+	if _node_modal_kind == "shop":
+		_shop_sale_selection.clear()
 	return _enter_route_aim(true)
 
 

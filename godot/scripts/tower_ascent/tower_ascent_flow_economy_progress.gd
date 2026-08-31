@@ -300,19 +300,11 @@ func _build_shop_actions() -> Array[Dictionary]:
 		var sold := bool(stock.get("sold", false))
 		var price := maxi(0, int(stock.get("price", 0)))
 		var affordable := int(balances.get("gold", 0)) >= price
-		var gem_full := (
-			str(stock.get("kind", "")) == "chance_gem"
-			and int(balances.get("chance_gems", 0)) >= TowerAscentRunState.MAX_CHANCE_GEMS
-		)
-		var enabled := not sold and affordable and not gem_full
+		var enabled := not sold and affordable
 		var unavailable_reason := ""
 		if sold:
 			unavailable_reason = TowerAscentNodeModalLocalization.text(
 				TowerAscentNodeModalLocalization.KEY_SHOP_SOLD_OUT
-			)
-		elif gem_full:
-			unavailable_reason = TowerAscentNodeModalLocalization.text(
-				TowerAscentNodeModalLocalization.KEY_SHOP_GEM_FULL
 			)
 		elif not affordable:
 			unavailable_reason = TowerAscentNodeModalLocalization.text(
@@ -354,6 +346,9 @@ func _build_shop_actions() -> Array[Dictionary]:
 				},
 			},
 		})
+	var sale_confirm_action := _build_shop_sale_confirm_action()
+	if not sale_confirm_action.is_empty():
+		result.append(sale_confirm_action)
 	return result
 
 
@@ -395,16 +390,6 @@ func _shop_card_choice(stock: Dictionary) -> Dictionary:
 			TowerAscentNodeModalLocalization.KEY_SHOP_CAPSULE_RANK
 		)
 		choice["item_data"] = {}
-	elif stock_kind == "chance_gem":
-		choice["description"] = TowerAscentNodeModalLocalization.text(
-			TowerAscentNodeModalLocalization.KEY_SHOP_CHANCE_GEM_DESCRIPTION
-		)
-		choice["card_content_kind"] = "chance_gem"
-		choice["level_text"] = TowerAscentNodeModalLocalization.text(
-			TowerAscentNodeModalLocalization.KEY_SHOP_RUN_SUPPLY_RANK
-		)
-		choice["item_data"] = {}
-		choice["icon_color"] = Color(0.33, 0.72, 1.0)
 	return choice
 
 
@@ -429,10 +414,6 @@ func _shop_stock_label(stock: Dictionary) -> String:
 			return TowerAscentNodeModalLocalization.text(
 				TowerAscentNodeModalLocalization.KEY_SHOP_CAPSULE
 			)
-		"chance_gem":
-			return TowerAscentNodeModalLocalization.text(
-				TowerAscentNodeModalLocalization.KEY_SHOP_CHANCE_GEM
-			)
 	return str(stock.get("display_name", stock.get("item_name", "")))
 
 
@@ -456,6 +437,7 @@ func _build_shop_owned_items() -> Array[Dictionary]:
 		var item_data: Dictionary = {}
 		if slot_index < active_slots.size() and active_slots[slot_index] is Dictionary:
 			item_data = (active_slots[slot_index] as Dictionary).duplicate(true)
+		var stored_item_data := item_data.duplicate(true)
 		var item_name := str(item_data.get("name", "")).strip_edges()
 		if not item_name.is_empty():
 			var catalog_item: Dictionary = _tower_shop_active_item_catalog.build_item_by_name(
@@ -465,6 +447,22 @@ func _build_shop_owned_items() -> Array[Dictionary]:
 				catalog_item.merge(item_data, true)
 				item_data = catalog_item
 		var choice := _shop_owned_slot_choice(item_data, slot_index)
+		if not choice.is_empty():
+			var original_price := TowerAscentTuning.get_shop_active_item_gold_price(item_name)
+			choice["stored_item_data"] = stored_item_data
+			choice["sellable"] = original_price >= 0
+			choice["sell_price"] = int(
+				maxi(0, original_price) * TowerAscentTuning.SHOP_ACTIVE_ITEM_SELL_PRICE_RATIO
+			)
+			choice["sale_selected"] = (
+				int(_shop_sale_selection.get("slot_index", -1)) == slot_index
+				and _shop_sale_selection.get("stored_item_data", {}) == stored_item_data
+			)
+			choice["unsellable_reason"] = (
+				""
+				if original_price >= 0
+				else "탑 상점 원가표가 없는 전용 아이템은 판매할 수 없습니다."
+			)
 		result.append(
 			choice
 			if not choice.is_empty()
@@ -500,6 +498,46 @@ func _shop_owned_slot_choice(item_data: Dictionary, slot_index: int) -> Dictiona
 		"slot_index": slot_index,
 	}
 
+
+func _build_shop_sale_confirm_action() -> Dictionary:
+	if _shop_sale_selection.is_empty():
+		return {}
+	var slot_index := int(_shop_sale_selection.get("slot_index", -1))
+	var stored_item_value: Variant = _shop_sale_selection.get("stored_item_data", {})
+	if not (stored_item_value is Dictionary):
+		return {}
+	var stored_item := stored_item_value as Dictionary
+	var item_name := str(stored_item.get("name", "")).strip_edges()
+	var original_price := TowerAscentTuning.get_shop_active_item_gold_price(item_name)
+	if slot_index < 0 or original_price < 0:
+		return {}
+	var sell_price := int(
+		original_price * TowerAscentTuning.SHOP_ACTIVE_ITEM_SELL_PRICE_RATIO
+	)
+	var choice_value: Variant = _shop_sale_selection.get("choice", {})
+	if not (choice_value is Dictionary):
+		return {}
+	var choice := (choice_value as Dictionary).duplicate(true)
+	choice["name"] = "판매 확인 · %s" % str(choice.get("name", item_name))
+	choice["description"] = "선택한 액티브 아이템을 슬롯에서 제거하고 원가의 50%를 받습니다."
+	choice["level_text"] = "판매"
+	return {
+		"id": "shop_sell_confirm:%d" % slot_index,
+		"label": str(choice.get("name", "판매 확인")),
+		"cost_gold": sell_price,
+		"price_text": "+%d" % sell_price,
+		"cost_text": "+%d 금화" % sell_price,
+		"enabled": true,
+		"payload": {
+			"choice": choice,
+			"presentation": {
+				"current": "판매 선택",
+				"result": "판매 완료",
+				"target": str(choice.get("name", item_name)),
+			},
+		},
+	}
+
 func _execute_shop_purchase(stock_id: String, requested_resolution_id: String = "") -> Dictionary:
 	var inventory := _get_or_create_shop_inventory()
 	if not inventory.is_empty() and not bool(inventory.get("accepted", false)):
@@ -520,25 +558,9 @@ func _execute_shop_purchase(stock_id: String, requested_resolution_id: String = 
 		_refresh_shop_modal(str(affordability.get("reason", "insufficient_gold")))
 		return affordability
 	var stock_kind := str(stock.get("kind", ""))
-	if stock_kind == "chance_gem" and _run_state.get_chance_gems() >= TowerAscentRunState.MAX_CHANCE_GEMS:
-		var gem_full_result := {
-			"accepted": false,
-			"reason": "chance_gems_full",
-			"message": TowerAscentNodeModalLocalization.text(
-				TowerAscentNodeModalLocalization.KEY_SHOP_GEM_FULL
-			),
-		}
-		_refresh_shop_modal(str(gem_full_result.message))
-		return gem_full_result
 	var item_name := str(stock.get("item_name", ""))
-	var effect_callback := Callable()
-	var rollback_callback := Callable()
-	var rewards := {}
-	if stock_kind == "chance_gem":
-		rewards = {"chance_gems": 1}
-	else:
-		effect_callback = Callable(self, "_grant_shop_active_item").bind(item_name)
-		rollback_callback = Callable(self, "_rollback_shop_active_item").bind(item_name)
+	var effect_callback := Callable(self, "_grant_shop_active_item").bind(item_name)
+	var rollback_callback := Callable(self, "_rollback_shop_active_item").bind(item_name)
 	var resolution_id := requested_resolution_id.strip_edges()
 	if resolution_id.is_empty():
 		resolution_id = _make_resolution_id(
@@ -548,7 +570,7 @@ func _execute_shop_purchase(stock_id: String, requested_resolution_id: String = 
 	var transaction_result: Dictionary = _node_action_transaction.apply_once(
 		resolution_id,
 		{"gold": price},
-		rewards,
+		{},
 		_run_state,
 		_resolution_ids,
 		effect_callback,
@@ -573,19 +595,14 @@ func _execute_shop_purchase(stock_id: String, requested_resolution_id: String = 
 		"price": price,
 	}
 	_purchase_history.append(purchase)
-	if stock_kind != "chance_gem":
-		var active_items: Array = _build_state.get("active_items", [])
-		active_items.append({
-			"item_name": item_name,
-			"node_resolution_id": resolution_id,
-		})
-		_build_state["active_items"] = active_items
+	var active_items: Array = _build_state.get("active_items", [])
+	active_items.append({
+		"item_name": item_name,
+		"node_resolution_id": resolution_id,
+	})
+	_build_state["active_items"] = active_items
 	_sync_owner_chance_gems(_active_owner)
-	var purchased_name := (
-		TowerAscentNodeModalLocalization.text(TowerAscentNodeModalLocalization.KEY_SHOP_CHANCE_GEM)
-		if stock_kind == "chance_gem"
-		else str(stock.get("display_name", item_name))
-	)
+	var purchased_name := str(stock.get("display_name", item_name))
 	var success_message := TowerAscentNodeModalLocalization.text(
 		TowerAscentNodeModalLocalization.KEY_SHOP_PURCHASED,
 		{"name": purchased_name}
@@ -661,6 +678,180 @@ func _rollback_shop_active_item(item_name: String) -> void:
 	var runtime := _get_registry_instance(_active_registry, "active_item_runtime")
 	if runtime != null and runtime.has_method("debug_remove_item_from_slot"):
 		runtime.call("debug_remove_item_from_slot", item_name, _active_owner, _active_registry)
+
+
+func _select_shop_sale_slot(slot_index: int) -> Dictionary:
+	var owned_items := _build_shop_owned_items()
+	if slot_index < 0 or slot_index >= owned_items.size():
+		return {"accepted": false, "applied": false, "reason": "invalid_shop_sale_slot"}
+	var choice := owned_items[slot_index]
+	if choice.is_empty() or bool(choice.get("empty_slot", false)):
+		return {"accepted": false, "applied": false, "reason": "empty_shop_sale_slot"}
+	if not bool(choice.get("sellable", false)):
+		var unavailable := str(choice.get(
+			"unsellable_reason",
+			"이 아이템은 판매할 수 없습니다."
+		))
+		_refresh_shop_modal(unavailable)
+		return {
+			"accepted": false,
+			"applied": false,
+			"reason": "shop_item_unsellable",
+			"message": unavailable,
+		}
+	_shop_sale_selection = {
+		"slot_index": slot_index,
+		"stored_item_data": (choice.get("stored_item_data", {}) as Dictionary).duplicate(true),
+		"choice": choice.duplicate(true),
+	}
+	var selected_message := "%s 판매 선택 · 확인 시 %d 금화" % [
+		str(choice.get("name", "액티브 아이템")),
+		int(choice.get("sell_price", 0)),
+	]
+	_refresh_shop_modal(selected_message)
+	return {
+		"accepted": true,
+		"prepared": true,
+		"applied": false,
+		"reason": "shop_sale_selected",
+		"slot_index": slot_index,
+		"sell_price": int(choice.get("sell_price", 0)),
+		"message": selected_message,
+	}
+
+
+func _execute_shop_sale(
+	slot_index: int,
+	requested_resolution_id: String = ""
+) -> Dictionary:
+	if int(_shop_sale_selection.get("slot_index", -1)) != slot_index:
+		return {"accepted": false, "applied": false, "reason": "shop_sale_not_selected"}
+	var stored_item_value: Variant = _shop_sale_selection.get("stored_item_data", {})
+	if not (stored_item_value is Dictionary) or (stored_item_value as Dictionary).is_empty():
+		return {"accepted": false, "applied": false, "reason": "shop_sale_selection_invalid"}
+	var stored_item := (stored_item_value as Dictionary).duplicate(true)
+	var item_name := str(stored_item.get("name", "")).strip_edges()
+	var original_price := TowerAscentTuning.get_shop_active_item_gold_price(item_name)
+	if original_price < 0:
+		_shop_sale_selection.clear()
+		var unavailable := "탑 상점 원가표가 없는 전용 아이템은 판매할 수 없습니다."
+		_refresh_shop_modal(unavailable)
+		return {
+			"accepted": false,
+			"applied": false,
+			"reason": "shop_item_unsellable",
+			"message": unavailable,
+		}
+	var active_item_runtime := _get_registry_instance(_active_registry, "active_item_runtime")
+	if (
+		active_item_runtime == null
+		or not active_item_runtime.has_method("discard_active_slot")
+		or not active_item_runtime.has_method("build_tower_inventory_snapshot")
+		or not active_item_runtime.has_method("restore_tower_inventory_snapshot")
+	):
+		return {"accepted": false, "applied": false, "reason": "missing_shop_sale_runtime"}
+	var inventory_snapshot_value: Variant = active_item_runtime.call(
+		"build_tower_inventory_snapshot",
+		_active_owner,
+		_active_registry
+	)
+	if not (inventory_snapshot_value is Dictionary):
+		return {"accepted": false, "applied": false, "reason": "shop_sale_snapshot_failed"}
+	var inventory_snapshot := (inventory_snapshot_value as Dictionary).duplicate(true)
+	var resolution_id := requested_resolution_id.strip_edges()
+	if resolution_id.is_empty():
+		resolution_id = _next_shop_sale_resolution_id(slot_index, stored_item)
+	var sell_price := int(
+		original_price * TowerAscentTuning.SHOP_ACTIVE_ITEM_SELL_PRICE_RATIO
+	)
+	var transaction_result: Dictionary = _node_action_transaction.apply_once(
+		resolution_id,
+		{},
+		{"gold": sell_price},
+		_run_state,
+		_resolution_ids,
+		Callable(self, "_discard_shop_sale_slot").bind(slot_index, stored_item),
+		Callable(self, "_rollback_shop_sale_inventory").bind(inventory_snapshot)
+	)
+	if not bool(transaction_result.get("accepted", false)) or not bool(transaction_result.get("applied", false)):
+		var rejected_message := (
+			"선택한 슬롯의 아이템이 변경되어 판매를 취소했습니다."
+			if str(transaction_result.get("reason", "")) == "effect_rejected"
+			else str(transaction_result.get("reason", "판매 실패"))
+		)
+		transaction_result["message"] = rejected_message
+		_shop_sale_selection.clear()
+		_refresh_shop_modal(rejected_message)
+		return transaction_result
+	_shop_sale_selection.clear()
+	_capture_active_item_build_state()
+	var sold_name := str(
+		_tower_shop_active_item_catalog.build_item_by_name(item_name).get(
+			"display_name",
+			item_name
+		)
+	)
+	var success_message := "%s 판매 완료 · +%d 금화" % [sold_name, sell_price]
+	_refresh_shop_modal(success_message)
+	transaction_result["sale"] = {
+		"slot_index": slot_index,
+		"item_name": item_name,
+		"original_price": original_price,
+		"sell_price": sell_price,
+		"node_resolution_id": resolution_id,
+	}
+	transaction_result["message"] = success_message
+	return transaction_result
+
+
+func _discard_shop_sale_slot(slot_index: int, expected_item: Dictionary) -> bool:
+	var active_slots_value: Variant = TowerShopOwnerState.owner_value(
+		_active_owner,
+		"active_item_slots",
+		[]
+	)
+	if not (active_slots_value is Array):
+		return false
+	var active_slots := active_slots_value as Array
+	if (
+		slot_index < 0
+		or slot_index >= active_slots.size()
+		or not (active_slots[slot_index] is Dictionary)
+		or active_slots[slot_index] != expected_item
+	):
+		return false
+	var runtime := _get_registry_instance(_active_registry, "active_item_runtime")
+	return bool(runtime.call(
+		"discard_active_slot",
+		slot_index,
+		_active_owner,
+		_active_registry
+	))
+
+
+func _rollback_shop_sale_inventory(snapshot: Dictionary) -> void:
+	var runtime := _get_registry_instance(_active_registry, "active_item_runtime")
+	if runtime != null and runtime.has_method("restore_tower_inventory_snapshot"):
+		runtime.call(
+			"restore_tower_inventory_snapshot",
+			snapshot,
+			_active_owner,
+			_active_registry
+		)
+
+
+func _next_shop_sale_resolution_id(slot_index: int, item_data: Dictionary) -> String:
+	var base_id := _make_resolution_id(
+		_current_node_id,
+		"shop_sale:%d:%d" % [slot_index, hash(item_data)]
+	)
+	var sequence := 1
+	var candidate := "%s:%d" % [base_id, sequence]
+	while _resolution_ids.has(candidate):
+		sequence += 1
+		candidate = "%s:%d" % [base_id, sequence]
+	return candidate
+
 
 func _refresh_shop_modal(status_text: String) -> void:
 	_node_modal_state.set_actions(_build_shop_actions())

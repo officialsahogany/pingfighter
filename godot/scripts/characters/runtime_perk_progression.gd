@@ -92,7 +92,7 @@ static var PROGRESSIONS: Dictionary = {
 		"horizontal_scale_bonus": _lane([0.125, 0.29, 0.50], 0.10),
 	}},
 	"item_luck": {"primary_runtime_lane": "spawn_wait_reduction", "lanes": {
-		"spawn_wait_reduction": _lane([0.15, 0.348, 0.60], 0.12),
+		"spawn_wait_reduction": _lane([0.10, 0.20, 0.30], 0.10),
 	}},
 	"item_gauge_mastery": {"primary_runtime_lane": "gauge_gain", "lanes": {
 		"gauge_gain": _lane([19.0, 44.0, 75.0], 15.0),

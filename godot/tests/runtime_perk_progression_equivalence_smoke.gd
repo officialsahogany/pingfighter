@@ -40,6 +40,13 @@ const POST_MIGRATION_ADDITIVE_LANES := {
 	},
 }
 
+# Feedback17 Y5 explicitly supersedes the old five-star equivalence curve for
+# 인보결. Keep LEGACY_LANES as evidence, but seal the new 10/20/30% contract
+# and its +10 percentage-point effective-level overflow independently.
+const FEEDBACK17_REDESIGNED_LANES := {
+	"item_luck/spawn_wait_reduction": true,
+}
+
 # Ratio/rounding fixture classification. Every non-structural lane is checked
 # from its legacy ceiling instead of merely copying the S3 table. Float lanes
 # retain raw precision; integer/count/percentage lanes round. Lower-is-better
@@ -243,7 +250,7 @@ const LEGACY_LANES := {
 # Lv.2, old Lv.5 -> new Lv.3) instead of fractional unlock values.
 const S3_AUTHORED := {
 	"dash_acceleration": {"vertical_scale_bonus": [0.875, 2.03, 3.50], "horizontal_scale_bonus": [0.125, 0.29, 0.50]},
-	"item_luck": {"spawn_wait_reduction": [0.15, 0.348, 0.60]},
+	"item_luck": {"spawn_wait_reduction": [0.10, 0.20, 0.30]},
 	"item_gauge_mastery": {"gauge_gain": [19.0, 44.0, 75.0]},
 	"item_caffeine": {"duration_bonus": [0.375, 0.87, 1.50]},
 	"item_polish": {"general_amplify": [0.0625, 0.145, 0.25], "mythic_roll_bonus": [0.15, 0.348, 0.60]},
@@ -402,8 +409,12 @@ func _test_authored_curve_and_ceiling() -> void:
 			_expect(RuntimePerkProgression.get_authored_level_count(perk_id, lane_id) == 3, "%s/%s owner must define exactly three authored values" % [perk_id, lane_id])
 			for level in range(1, 4):
 				_expect_close(RuntimePerkProgression.get_value(perk_id, lane_id, level), float(expected_values[level - 1]), "%s/%s S3 authored Lv.%d" % [perk_id, lane_id, level])
-				_expect_close(RuntimePerkProgression.get_value(perk_id, lane_id, level), _ratio_contract_value(perk_id, lane_id, level), "%s/%s ratio/rounding contract Lv.%d" % [perk_id, lane_id, level])
-			if not _uses_direct_rank_contract(perk_id, lane_id):
+				if not FEEDBACK17_REDESIGNED_LANES.has("%s/%s" % [perk_id, lane_id]):
+					_expect_close(RuntimePerkProgression.get_value(perk_id, lane_id, level), _ratio_contract_value(perk_id, lane_id, level), "%s/%s ratio/rounding contract Lv.%d" % [perk_id, lane_id, level])
+			if (
+				not _uses_direct_rank_contract(perk_id, lane_id)
+				and not FEEDBACK17_REDESIGNED_LANES.has("%s/%s" % [perk_id, lane_id])
+			):
 				_expect_close(RuntimePerkProgression.get_value(perk_id, lane_id, 3), _legacy_value(perk_id, lane_id, 5), "%s/%s ceiling legacy Lv.5 -> S3 Lv.3" % [perk_id, lane_id])
 
 
@@ -529,6 +540,7 @@ func _test_real_snapshot_projection() -> void:
 			projected_description = str(entry.get("description", ""))
 			break
 	_expect(projected_description == RuntimePerkOverflowDescriptions.generate_stats_text("item_luck", 4), "real projection branch must consume canonical Lv.4 description, got: %s" % projected_description)
+	_expect(projected_description == "아이템 스폰 시간 40% 단축", "item_luck effective Lv.4 must project the redesigned 40% text")
 
 
 func _count_index_mismatches(index: Dictionary) -> int:
@@ -548,6 +560,8 @@ func _s3_value(perk_id: String, lane_id: String, level: int) -> float:
 	var values: Array = (S3_AUTHORED[perk_id] as Dictionary)[lane_id]
 	if level <= values.size():
 		return float(values[level - 1])
+	if FEEDBACK17_REDESIGNED_LANES.has("%s/%s" % [perk_id, lane_id]):
+		return float(level) * 0.10
 	if _uses_direct_rank_contract(perk_id, lane_id):
 		return float(level)
 	return _legacy_value(perk_id, lane_id, level + 2)

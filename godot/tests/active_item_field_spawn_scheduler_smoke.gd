@@ -100,7 +100,7 @@ func _verify_runtime_item_luck_multiplier() -> void:
 	item_luck_state.runtime_skill_levels = {"item_luck": 1}
 	var item_luck_registry := FakeRegistry.new(item_luck_state)
 	var item_luck_bonus: float = float(item_luck_state.get_runtime_skill_bonus("item_luck"))
-	_expect(is_equal_approx(item_luck_bonus, 0.15), "item_luck Lv.1 fixture should resolve to 15 percent")
+	_expect(is_equal_approx(item_luck_bonus, 0.10), "item_luck Lv.1 fixture should resolve to 10 percent")
 	for base_delay_msec in base_delays:
 		var expected_delay_msec: int = maxi(
 			1,

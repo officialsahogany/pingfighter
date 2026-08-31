@@ -1230,6 +1230,10 @@ static func build_tower_shop_product_card_layout(
 			-1.0,
 			description_font_size
 		).x <= description_rect.size.x
+	var price := maxi(0, int(action.get("cost_gold", choice.get("price", 0))))
+	var price_text := str(action.get("price_text", "")).strip_edges()
+	if price_text.is_empty():
+		price_text = str(price)
 	return {
 		"choice": choice,
 		"inner_rect": inner_rect,
@@ -1240,7 +1244,8 @@ static func build_tower_shop_product_card_layout(
 		"description_font_size": description_font_size,
 		"description_visible": description_visible,
 		"footer_rect": footer_rect,
-		"price": maxi(0, int(action.get("cost_gold", choice.get("price", 0)))),
+		"price": price,
+		"price_text": price_text,
 	}
 
 
@@ -1318,7 +1323,7 @@ func draw_tower_shop_product_card(
 	draw_ops += 3
 	_draw_text_right(
 		canvas,
-		str(int(layout.get("price", 0))),
+		str(layout.get("price_text", int(layout.get("price", 0)))),
 		Vector2(footer_rect.end.x - 1.0, footer_rect.get_center().y + 5.0),
 		13,
 		Color(1.0, 0.83, 0.34, 1.0)
@@ -1347,10 +1352,16 @@ func draw_tower_shop_owned_slot(
 	if canvas == null or not rect.has_area():
 		return {"draw_ops": 0, "filled": false}
 	var filled := not choice.is_empty() and not bool(choice.get("empty_slot", false))
+	var sale_selected := bool(choice.get("sale_selected", false))
 	var fill := Color(0.055, 0.042, 0.034, 0.88) if not filled else Color(0.10, 0.068, 0.042, 0.96)
-	var border := Color(0.37, 0.29, 0.20, 0.82) if not hovered else Color(0.91, 0.68, 0.30, 1.0)
+	var border := Color(0.37, 0.29, 0.20, 0.82)
+	if sale_selected:
+		fill = Color(0.18, 0.095, 0.035, 0.98)
+		border = Color(1.0, 0.76, 0.22, 1.0)
+	elif hovered:
+		border = Color(0.91, 0.68, 0.30, 1.0)
 	canvas.draw_rect(rect, fill, true)
-	canvas.draw_rect(rect, border, false, 2.0 if hovered else 1.0)
+	canvas.draw_rect(rect, border, false, 2.0 if hovered or sale_selected else 1.0)
 	var draw_ops := 2
 	if filled:
 		_draw_tower_node_card_icon(

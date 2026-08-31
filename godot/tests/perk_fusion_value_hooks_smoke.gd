@@ -127,7 +127,7 @@ func _verify_common_bonus_hook_and_limit_break_stack() -> void:
 	_expect(not penalty_record.is_empty(), "common bonus fixture fusion should commit")
 	_expect_close(
 		penalty_state.get_runtime_skill_bonus("item_luck"),
-		0.30,
+		0.25,
 		"common item_luck bonus should be adjusted after central bonus resolution"
 	)
 
@@ -135,7 +135,7 @@ func _verify_common_bonus_hook_and_limit_break_stack() -> void:
 	untouched_state.runtime_skill_levels = {"item_luck": 5}
 	_expect_close(
 		untouched_state.get_runtime_skill_bonus("item_luck"),
-		0.60,
+		0.50,
 		"a perk without a fusion record should remain unchanged"
 	)
 
@@ -182,10 +182,10 @@ func _verify_live_hover_projection_tracks_effective_level_growth() -> void:
 		{
 			"outcome": "side_effect",
 			"commit_value_snapshots": {
-				"item_luck": {"runtime_skill_bonus": {"value": 0.60, "polarity": "forward", "value_kind": "float"}},
+				"item_luck": {"runtime_skill_bonus": {"value": 0.50, "polarity": "forward", "value_kind": "float"}},
 			},
 			"option_penalties": {
-				"item_luck": {"runtime_skill_bonus": _float_central_penalty(0.60, 0.48)},
+				"item_luck": {"runtime_skill_bonus": _float_central_penalty(0.50, 0.40)},
 			},
 		},
 		_catalog
@@ -311,12 +311,12 @@ func _verify_central_penalties_reach_production_getters() -> void:
 	var item_speed_state: Object = _central_penalty_state(
 		["item_luck", "common_swiftness"],
 		{
-			"item_luck": _float_central_penalty(0.60, 0.30),
+			"item_luck": _float_central_penalty(0.50, 0.25),
 			"common_swiftness": _float_central_penalty(0.30, 0.15),
 		}
 	)
 	_expect(item_speed_state != null, "item/speed production fixture should commit")
-	_expect(item_speed_state.get_item_spawn_delay_msec(10000) == 7000, "item_luck fusion penalty must reach the real spawn-delay getter")
+	_expect(item_speed_state.get_item_spawn_delay_msec(10000) == 7500, "item_luck fusion penalty must reach the real spawn-delay getter")
 	_expect_close(item_speed_state.get_player_speed_multiplier(), 1.15, "common_swiftness fusion penalty must reach the real movement getter")
 
 	var body_training_state: Object = _central_penalty_state(

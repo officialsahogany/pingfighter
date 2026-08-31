@@ -123,6 +123,7 @@ var _pointer_position := Vector2(-1.0, -1.0)
 var _training_stats_hovered := false
 var _shop_owned_items: Array[Dictionary] = []
 var _hovered_owned_index := -1
+var _pressed_owned_index := -1
 # GRT-028: layout geometry is a retained size/flag product. The fullscreen
 # renderer and pointer hit-test share this exact dictionary instead of rebuilding
 # their own rects every frame.
@@ -161,6 +162,7 @@ func open(
 	_training_stats_hovered = false
 	_shop_owned_items.clear()
 	_hovered_owned_index = -1
+	_pressed_owned_index = -1
 	_status_text = TowerAscentNodeModalLocalization.text(
 		TowerAscentNodeModalLocalization.KEY_STATUS_READY
 	)
@@ -188,6 +190,7 @@ func close() -> void:
 	_training_stats_hovered = false
 	_shop_owned_items.clear()
 	_hovered_owned_index = -1
+	_pressed_owned_index = -1
 
 
 func configure_training_stage_presentation(
@@ -801,6 +804,13 @@ func get_hovered_owned_index() -> int:
 	return _hovered_owned_index
 
 
+func _shop_owned_status_text() -> String:
+	for choice in _shop_owned_items:
+		if bool(choice.get("sale_selected", false)):
+			return "판매 선택 · %d 금화" % maxi(0, int(choice.get("sell_price", 0)))
+	return "슬롯 선택 후 판매 확인"
+
+
 func has_shop_item_hover() -> bool:
 	if _node_kind != "shop":
 		return false
@@ -959,12 +969,21 @@ func begin_pointer_press(
 		return false
 	_training_stats_hovered = _training_stats_rect(view_size).has_point(position)
 	_pressed_index = _action_index_at_position(position, view_size)
+	_pressed_owned_index = (
+		get_owned_cell_index_at(position, view_size)
+		if _pressed_index < 0 and _node_kind == "shop"
+		else -1
+	)
 	_pressed_page_direction = (
 		_page_direction_at_position(position, view_size)
-		if _pressed_index < 0
+		if _pressed_index < 0 and _pressed_owned_index < 0
 		else 0
 	)
-	return _pressed_index >= 0 or _pressed_page_direction != 0
+	return (
+		_pressed_index >= 0
+		or _pressed_owned_index >= 0
+		or _pressed_page_direction != 0
+	)
 
 
 func release_pointer_at_position(
@@ -996,8 +1015,10 @@ func release_pointer_at_position(
 		return {}
 	_training_stats_hovered = _training_stats_rect(view_size).has_point(position)
 	var armed_index := _pressed_index
+	var armed_owned_index := _pressed_owned_index
 	var armed_page_direction := _pressed_page_direction
 	_pressed_index = -1
+	_pressed_owned_index = -1
 	_pressed_page_direction = 0
 	if armed_page_direction != 0:
 		if armed_page_direction != _page_direction_at_position(position, view_size):
@@ -1007,6 +1028,25 @@ func release_pointer_at_position(
 			"direction": armed_page_direction,
 			"changed": change_visible_page(armed_page_direction),
 		}
+	if armed_owned_index >= 0:
+		if armed_owned_index != get_owned_cell_index_at(position, view_size):
+			return {}
+		if armed_owned_index >= _shop_owned_items.size():
+			return {}
+		var owned_choice := _shop_owned_items[armed_owned_index].duplicate(true)
+		if owned_choice.is_empty() or bool(owned_choice.get("empty_slot", false)):
+			return {}
+		owned_choice["id"] = "shop_sell_select:%d" % int(
+			owned_choice.get("slot_index", armed_owned_index)
+		)
+		owned_choice["label"] = str(owned_choice.get("name", ""))
+		owned_choice["enabled"] = bool(owned_choice.get("sellable", false))
+		owned_choice["disabled_reason"] = "shop_item_unsellable"
+		owned_choice["unavailable_reason"] = str(owned_choice.get(
+			"unsellable_reason",
+			"이 아이템은 판매할 수 없습니다."
+		))
+		return owned_choice
 	if armed_index < 0 or armed_index != _action_index_at_position(position, view_size):
 		return {}
 	return _action_at_index(armed_index)
@@ -1014,6 +1054,7 @@ func release_pointer_at_position(
 
 func cancel_pointer_press() -> void:
 	_pressed_index = -1
+	_pressed_owned_index = -1
 	_pressed_page_direction = 0
 	_guardian_spring_presentation.cancel_pointer_press()
 	_campfire_presentation.cancel_pointer_press()
@@ -1364,7 +1405,7 @@ func build_view_model(view_size: Vector2 = BASE_VIEW_SIZE) -> Dictionary:
 		"shop_cell_start_offset": layout.get("shop_cell_start_offset", Vector2.ZERO),
 		"shop_player_label": "소지 아이템",
 		"shop_stock_label": "상점 상품",
-		"shop_owned_read_only_text": "소지 중 · 판매 불가",
+		"shop_owned_read_only_text": _shop_owned_status_text(),
 		"shop_purchase_available_text": "구매 가능",
 		"hero_card_rect": layout.get("hero_card_rect", Rect2()),
 		"page_previous_rect": layout.get("page_previous_rect", Rect2()),
@@ -2158,6 +2199,7 @@ func _normalize_action(source: Dictionary) -> Dictionary:
 		"id": str(source.get("id", "")).strip_edges(),
 		"label": str(source.get("label", "")).strip_edges(),
 		"cost_text": normalize_node_choice_cost_text(source),
+		"price_text": str(source.get("price_text", "")).strip_edges(),
 		"cost_gold": maxi(0, int(source.get("cost_gold", 0))),
 		"enabled": enabled,
 		"disabled_reason": str(source.get("disabled_reason", "")).strip_edges(),
