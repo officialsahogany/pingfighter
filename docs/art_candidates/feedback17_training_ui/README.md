@@ -1,10 +1,34 @@
 # Feedback17 AB1 training UI art candidate C01
 
-> **APPROVAL PENDING — DO NOT WIRE**
+> **APPROVED AND PROMOTED**
 >
-> This directory is the art-only AB1 candidate. No Godot runtime path, import
-> sidecar, prewarm catalog, renderer, smoke list, or production asset was
-> changed. Promotion remains blocked on control-tower approval.
+> Control-tower approval landed at `70df71154`. C01 was promoted from baseline
+> `c3c102ce2bc7806dad95020b96da5fddb85d0837` as one atomic runtime family.
+
+## Production promotion (2026-09-01)
+
+The four approved layers now live under
+`godot/assets/ui/tower_training_screen/c01/`, with tracked VRAM-compressed
+`.png.import` sidecars and an explicit runtime manifest. The production catalog
+prewarms all four textures before first draw (GRT-042); any missing or rejected
+member restores the complete legacy training presentation instead of mixing
+families.
+
+The existing action model still owns card count and content. One reusable C01
+card chrome is repeated for the actual visible actions, with production-path
+coverage at 1, 3, and 4 cards. Titles, balances, card copy, stats, and the
+UI-007 end-work button label remain live seven-locale text. Transparent card,
+stage, and stats margins receive no flat backing rectangle (GRT-057).
+
+Runtime evidence:
+
+- `qa/training_ui_after_runtime_vulkan_2020x1246.png`: final real-window mobile
+  Vulkan capture at 2020 x 1246.
+- `godot/tests/feedback17_ab1_training_ui_wiring_smoke.gd`: production draw,
+  exact hashes/imports, 1/3/4 cards, live localization, UI-007, GRT-042 and
+  GRT-057 seals, plus the deliberate removed-bundle RED fixture.
+- `.github/workflows/godot-ci.yml` and
+  `godot/tools/run_pre_push_checks.ps1`: identical focused smoke registration.
 
 ## Candidate outcome
 
@@ -85,15 +109,15 @@ layout and extraction bboxes stay reproducible.
 - `qa/training_ui_before_runtime_vulkan_2020x1246.png`: real windowed Vulkan
   capture of the unchanged production training screen at baseline
   `b8eb9655f`, produced by the repository wrapper.
+- `qa/training_ui_after_runtime_vulkan_2020x1246.png`: real windowed mobile
+  Vulkan capture of the approved four-layer production wiring.
 - `qa/training_ui_before_runtime_vs_candidate_2508x1254.png`: the real
   baseline capture contained on the left and the text-free candidate review
   composite on the right.
 
-Except for the explicitly named `before_runtime_vulkan` file, these are
-deterministic art-review composites, not Godot runtime captures. They do not
-satisfy the post-promotion Vulkan acceptance gate. A live “after” capture is
-deliberately impossible before approval because AB1 forbids wiring the
-candidate into production.
+The explicitly named `before_runtime_vulkan` and `after_runtime_vulkan` files
+are real Godot captures. The remaining images are deterministic art-review
+composites rather than runtime acceptance evidence.
 
 Rebuild and validate from the repository root:
 
@@ -111,9 +135,9 @@ feedback17_training_ui_candidate_qa: approval_required=1 runtime_wiring=0
 feedback17_training_ui_candidate_qa: ok
 ```
 
-## Runtime promotion contract after approval
+## Enforced runtime promotion contract
 
-Promotion is a later, separate commit and must keep these boundaries:
+The promoted runtime keeps these boundaries:
 
 1. Promote the approved family atomically under versioned Godot asset paths;
    add tracked `.png.import` sidecars and use VRAM compression.

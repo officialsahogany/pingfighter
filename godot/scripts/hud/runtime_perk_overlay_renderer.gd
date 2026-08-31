@@ -379,6 +379,22 @@ func prewarm_assets() -> void:
 	_prewarm_assets_complete = true
 
 
+func prewarm_tower_training_ui_dependencies() -> Dictionary:
+	# The flow renderer owns the C01 bundle; this renderer owns the live card
+	# typography, complete legacy fallback, and reused UI-007 button textures.
+	prewarm_traditional_choice_assets()
+	_hwangyeok_unified_button_drawer.prewarm_assets()
+	_prepare_text_caches()
+	return {
+		"traditional_fallback_ready": (
+			_traditional_ornament_atlas_texture != null
+			and _traditional_card_paper_texture != null
+		),
+		"ui007_prewarmed": true,
+		"live_text_ready": _get_font() != null,
+	}
+
+
 func prewarm_assets_step() -> bool:
 	if _prewarm_assets_complete:
 		return true
@@ -858,7 +874,11 @@ func draw_tower_start_card(
 	_draw_hovered_tower_chosik_tooltip(canvas, view_model, view_size, mouse_pos)
 
 
-func build_tower_node_card_text_layout(action: Dictionary, rect: Rect2) -> Dictionary:
+func build_tower_node_card_text_layout(
+	action: Dictionary,
+	rect: Rect2,
+	visual_state: Dictionary = {}
+) -> Dictionary:
 	_prepare_text_caches()
 	var choice := _tower_node_card_choice(action)
 	var description := str(choice.get("description", "")).strip_edges()
@@ -884,7 +904,12 @@ func build_tower_node_card_text_layout(action: Dictionary, rect: Rect2) -> Dicti
 		if compact_card
 		else clampi(int(round(rect.size.x * 0.056)), 11, 13)
 	)
-	var text_width := maxf(24.0, rect.size.x - (22.0 if compact_card else 28.0))
+	var training_c01_chrome := bool(visual_state.get("training_c01_chrome", false))
+	var text_width := (
+		maxf(24.0, rect.size.x * 0.63)
+		if training_c01_chrome
+		else maxf(24.0, rect.size.x - (22.0 if compact_card else 28.0))
+	)
 	var text_font := (
 		_get_tower_node_compact_font(compact_scale)
 		if compact_card
@@ -972,6 +997,8 @@ func build_tower_node_card_text_layout(action: Dictionary, rect: Rect2) -> Dicti
 		"choice": choice,
 		"compact_card": compact_card,
 		"compact_scale": compact_scale,
+		"training_c01_chrome": training_c01_chrome,
+		"text_width": text_width,
 		"text_font": text_font,
 		"description_font_size": font_size,
 		"description_rows": description_rows,
@@ -1461,7 +1488,7 @@ func draw_tower_node_card(
 	if canvas == null or not rect.has_area():
 		return {}
 	_capture_draw_msec()
-	var text_layout := build_tower_node_card_text_layout(action, rect)
+	var text_layout := build_tower_node_card_text_layout(action, rect, visual_state)
 	var choice: Dictionary = text_layout.get("choice", {})
 	if str(choice.get("presentation_mode", "")) == "hero":
 		return _draw_tower_node_hero_card(
@@ -1501,48 +1528,77 @@ func draw_tower_node_card(
 		bool(choice.get("is_unique", false))
 		or rarity in ["legendary", "mythic"]
 	)
-	var paper_rect := RuntimePerkTraditionalChrome.draw_card_base(
-		canvas,
-		rect,
-		false,
-		premium,
-		1.0,
-		0.5,
-		paper_variant,
-		_traditional_ornament_atlas_texture,
-		_traditional_card_paper_texture
-	)
-	if selected:
+	var training_c01_chrome := bool(visual_state.get("training_c01_chrome", false))
+	var paper_rect := rect.grow(-7.0 * compact_scale)
+	if not training_c01_chrome:
+		paper_rect = RuntimePerkTraditionalChrome.draw_card_base(
+			canvas,
+			rect,
+			false,
+			premium,
+			1.0,
+			0.5,
+			paper_variant,
+			_traditional_ornament_atlas_texture,
+			_traditional_card_paper_texture
+		)
+	if selected and not training_c01_chrome:
 		canvas.draw_rect(rect.grow(-1.0), Color(1.0, 0.86, 0.47, 0.96), false, 3.0)
 	if not visual_state.is_empty() and (hover_blend > 0.0 or pressed):
 		var node_accent: Color = _get_color(visual_state.get("node_accent", Color(1.0, 0.72, 0.30)))
-		var inner_rect := rect.grow(-float(visual_plan.get("border_inset", 4.0)))
-		var pointer_strength := maxf(hover_blend, 0.58 if pressed else 0.0)
-		canvas.draw_rect(
-			Rect2(inner_rect.position + Vector2(2.0, 3.0), inner_rect.size),
-			Color(0.06, 0.04, 0.02, 0.22 * pointer_strength),
-			false,
-			3.0
-		)
-		canvas.draw_rect(
-			inner_rect,
-			Color(node_accent, 0.94 * pointer_strength),
-			false,
-			1.0 + 1.4 * hover_blend
-		)
-		_tower_node_feedback_dynamic_layer_draw_count += 2
+		if not training_c01_chrome:
+			var inner_rect := rect.grow(-float(visual_plan.get("border_inset", 4.0)))
+			var pointer_strength := maxf(hover_blend, 0.58 if pressed else 0.0)
+			canvas.draw_rect(
+				Rect2(inner_rect.position + Vector2(2.0, 3.0), inner_rect.size),
+				Color(0.06, 0.04, 0.02, 0.22 * pointer_strength),
+				false,
+				3.0
+			)
+			canvas.draw_rect(
+				inner_rect,
+				Color(node_accent, 0.94 * pointer_strength),
+				false,
+				1.0 + 1.4 * hover_blend
+			)
+			_tower_node_feedback_dynamic_layer_draw_count += 2
 
 	var icon_color := _get_color(choice.get(
 		"icon_color",
 		Color(100.0 / 255.0, 150.0 / 255.0, 1.0)
 	))
-	var icon_center := rect.position + (
-		Vector2(25.0, 25.0) * compact_scale if compact_card else Vector2(38.0, 39.0)
-	) + content_offset
-	var icon_radius := 15.0 * compact_scale if compact_card else 24.0
-	canvas.draw_circle(icon_center, icon_radius + 4.0, Color(0.17, 0.12, 0.08, 0.96))
-	canvas.draw_circle(icon_center, icon_radius, Color(0.07, 0.10, 0.12, 0.97))
-	canvas.draw_arc(icon_center, icon_radius, 0.0, TAU, 28, Color(icon_color, 0.76), 1.6)
+	var icon_center := (
+		rect.position + Vector2(rect.size.x * 0.18, rect.size.y * 0.285) + content_offset
+		if training_c01_chrome
+		else rect.position + (
+			Vector2(25.0, 25.0) * compact_scale
+			if compact_card
+			else Vector2(38.0, 39.0)
+		) + content_offset
+	)
+	var icon_radius := (
+		minf(rect.size.x * 0.055, rect.size.y * 0.18)
+		if training_c01_chrome
+		else (15.0 * compact_scale if compact_card else 24.0)
+	)
+	if not training_c01_chrome:
+		canvas.draw_circle(icon_center, icon_radius + 4.0, Color(0.17, 0.12, 0.08, 0.96))
+		canvas.draw_circle(icon_center, icon_radius, Color(0.07, 0.10, 0.12, 0.97))
+		canvas.draw_arc(icon_center, icon_radius, 0.0, TAU, 28, Color(icon_color, 0.76), 1.6)
+	elif selected or hover_blend > 0.0 or pressed:
+		var c01_focus_strength := maxf(0.68 if selected else 0.0, hover_blend)
+		if pressed:
+			c01_focus_strength = 1.0
+		canvas.draw_arc(
+			icon_center,
+			icon_radius + 3.0 * compact_scale,
+			0.0,
+			TAU,
+			32,
+			Color(icon_color, 0.74 + 0.24 * c01_focus_strength),
+			1.4 + 1.2 * c01_focus_strength
+		)
+		_tower_node_feedback_dynamic_layer_draw_count += 1
 	_draw_tower_node_card_icon(
 		canvas,
 		choice,
@@ -1559,25 +1615,33 @@ func draw_tower_node_card(
 		active_item_hud_visuals
 	)
 
-	var nameplate := Rect2(
-		Vector2(
-			rect.position.x + (48.0 * compact_scale if compact_card else 70.0),
-			rect.position.y + (8.0 * compact_scale if compact_card else 14.0)
-		) + content_offset,
-		Vector2(
-			maxf(48.0, rect.size.x - (60.0 * compact_scale if compact_card else 83.0)),
-			22.0 * compact_scale if compact_card else 29.0
+	var nameplate := (
+		Rect2(
+			rect.position + Vector2(rect.size.x * 0.285, rect.size.y * 0.17) + content_offset,
+			Vector2(rect.size.x * 0.59, rect.size.y * 0.23)
+		)
+		if training_c01_chrome
+		else Rect2(
+			Vector2(
+				rect.position.x + (48.0 * compact_scale if compact_card else 70.0),
+				rect.position.y + (8.0 * compact_scale if compact_card else 14.0)
+			) + content_offset,
+			Vector2(
+				maxf(48.0, rect.size.x - (60.0 * compact_scale if compact_card else 83.0)),
+				22.0 * compact_scale if compact_card else 29.0
+			)
 		)
 	)
-	RuntimePerkTraditionalChrome.draw_nameplate(
-		canvas,
-		nameplate,
-		selected,
-		premium,
-		1.0
-	)
+	if not training_c01_chrome:
+		RuntimePerkTraditionalChrome.draw_nameplate(
+			canvas,
+			nameplate,
+			selected,
+			premium,
+			1.0
+		)
 	var node_accent: Color = _get_color(visual_state.get("node_accent", Color(1.0, 0.72, 0.30)))
-	if hover_blend > 0.0:
+	if hover_blend > 0.0 and not training_c01_chrome:
 		canvas.draw_rect(nameplate.grow(-2.0), Color(node_accent, 0.88 * hover_blend), false, 2.0)
 		_tower_node_feedback_dynamic_layer_draw_count += 1
 	var name := str(choice.get("name", action.get("label", "")))
@@ -1596,15 +1660,23 @@ func draw_tower_node_card(
 		rank_text,
 		(
 			Vector2(
-				rect.position.x + 88.0 * compact_scale + content_offset.x,
-				rect.position.y + 45.0 * compact_scale + content_offset.y
+				rect.position.x
+				+ (rect.size.x * 0.43 if training_c01_chrome else 88.0 * compact_scale)
+				+ content_offset.x,
+				rect.position.y
+				+ (rect.size.y * 0.48 if training_c01_chrome else 45.0 * compact_scale)
+				+ content_offset.y
 			)
 			if compact_card
 			else Vector2(nameplate.get_center().x, rect.position.y + 58.0 + content_offset.y)
 		),
 		clampi(int(round(10.0 * compact_scale)), 9, 18) if compact_card else 12,
 		_level_color(choice, premium, 1.0),
-		80.0 * compact_scale if compact_card else nameplate.size.x - 8.0,
+		(
+			rect.size.x * 0.27
+			if training_c01_chrome
+			else 80.0 * compact_scale
+		) if compact_card else nameplate.size.x - 8.0,
 		clampi(int(round(9.0 * compact_scale)), 9, 16) if compact_card else 9
 	)
 	if compact_card and hover_blend <= 0.0:
@@ -1612,8 +1684,12 @@ func draw_tower_node_card(
 			canvas,
 			str(action.get("cost_text", "")),
 			Vector2(
-				rect.end.x - 43.0 * compact_scale + content_offset.x,
-				rect.position.y + 45.0 * compact_scale + content_offset.y
+				rect.end.x
+				- (rect.size.x * 0.13 if training_c01_chrome else 43.0 * compact_scale)
+				+ content_offset.x,
+				rect.position.y
+				+ (rect.size.y * 0.48 if training_c01_chrome else 45.0 * compact_scale)
+				+ content_offset.y
 			),
 			clampi(int(round(10.0 * compact_scale)), 9, 18),
 			Color(0.35, 0.22, 0.09) if enabled else Color(0.35, 0.30, 0.26),
@@ -1622,12 +1698,28 @@ func draw_tower_node_card(
 		)
 	canvas.draw_line(
 		Vector2(
-			paper_rect.position.x + (10.0 * compact_scale if compact_card else 10.0),
-			rect.position.y + (54.0 * compact_scale if compact_card else 76.0)
+			(
+				rect.position.x + rect.size.x * 0.29
+				if training_c01_chrome
+				else paper_rect.position.x + (10.0 * compact_scale if compact_card else 10.0)
+			),
+			rect.position.y + (
+				rect.size.y * 0.53
+				if training_c01_chrome
+				else (54.0 * compact_scale if compact_card else 76.0)
+			)
 		) + content_offset,
 		Vector2(
-			paper_rect.end.x - (10.0 * compact_scale if compact_card else 10.0),
-			rect.position.y + (54.0 * compact_scale if compact_card else 76.0)
+			(
+				rect.position.x + rect.size.x * 0.87
+				if training_c01_chrome
+				else paper_rect.end.x - (10.0 * compact_scale if compact_card else 10.0)
+			),
+			rect.position.y + (
+				rect.size.y * 0.53
+				if training_c01_chrome
+				else (54.0 * compact_scale if compact_card else 76.0)
+			)
 		) + content_offset,
 		Color(0.45, 0.34, 0.20, 0.48),
 		compact_scale if compact_card else 1.0
@@ -1645,7 +1737,13 @@ func draw_tower_node_card(
 		rejection_progress
 	)
 	if hover_blend > 0.0 and not suppress_hover_detail:
-		detail_layout = build_tower_node_hover_detail_layout(action, rect)
+		detail_layout = build_tower_node_hover_detail_layout(
+			action,
+			Rect2(
+				rect.position + Vector2(rect.size.x * 0.28, 0.0),
+				Vector2(rect.size.x * 0.66, rect.size.y)
+			) if training_c01_chrome else rect
+		)
 	var detail_rows: Array = detail_layout.get("rows", [])
 	var compact_hover_detail_active := tower_node_compact_hover_owns_description_lane(
 		compact_card,
@@ -1657,15 +1755,27 @@ func draw_tower_node_card(
 				canvas,
 				str(description_rows[row_index]),
 				Vector2(
-					rect.position.x + (11.0 * compact_scale if compact_card else 14.0),
+					(
+						rect.position.x + rect.size.x * 0.29
+						if training_c01_chrome
+						else rect.position.x + (11.0 * compact_scale if compact_card else 14.0)
+					),
 						rect.position.y
-						+ (64.0 * compact_scale if compact_card else 96.0)
+						+ (
+							rect.size.y * 0.64
+							if training_c01_chrome
+							else (64.0 * compact_scale if compact_card else 96.0)
+						)
 						+ float(row_index) * description_row_step
 						+ content_offset.y
 				),
 				description_font_size,
 				Color(0.24, 0.19, 0.14, 0.96),
-				rect.size.x - (22.0 * compact_scale if compact_card else 28.0),
+				(
+					rect.size.x * 0.63
+					if training_c01_chrome
+					else rect.size.x - (22.0 * compact_scale if compact_card else 28.0)
+				),
 				clampi(int(round(11.0 * compact_scale)), 11, 16) if compact_card else 10,
 				text_font
 			)
@@ -1687,19 +1797,33 @@ func draw_tower_node_card(
 		# frame while the 64/10 description grid retains all three budgeted rows.
 		var badge_rect := Rect2(
 			Vector2(
-				rect.position.x + 10.0 * compact_scale,
-				rect.end.y - 18.0 * compact_scale
+				(
+					rect.position.x + rect.size.x * 0.29
+					if training_c01_chrome
+					else rect.position.x + 10.0 * compact_scale
+				),
+				rect.end.y - (
+					26.0 * compact_scale
+					if training_c01_chrome
+					else 18.0 * compact_scale
+				)
 			) + content_offset,
-			Vector2(rect.size.x - 20.0 * compact_scale, 11.0 * compact_scale)
+			Vector2(
+				rect.size.x * 0.63
+				if training_c01_chrome
+				else rect.size.x - 20.0 * compact_scale,
+				11.0 * compact_scale
+			)
 		)
 		canvas.draw_rect(badge_rect, Color(0.54, 0.31, 0.08, 0.12), true)
-		_draw_text_centered(
+		_draw_text_centered_fitted(
 			canvas,
 			str(bonus_badge_rows[0]),
 			badge_rect.get_center(),
 			int(text_layout.get("bonus_badge_font_size", 10)),
 			Color(0.50, 0.22, 0.06, 0.96),
-			text_font
+			badge_rect.size.x - 8.0 * compact_scale,
+			9
 		)
 
 	var reason := str(action.get("unavailable_reason", "")).strip_edges()
@@ -1714,8 +1838,12 @@ func draw_tower_node_card(
 				canvas,
 				str(detail_rows[detail_index]),
 				Vector2(
-					rect.position.x
-						+ (11.0 * compact_scale if compact_card else 12.0)
+					(
+						rect.position.x + rect.size.x * 0.29
+						if training_c01_chrome
+						else rect.position.x
+							+ (11.0 * compact_scale if compact_card else 12.0)
+					)
 						+ content_offset.x,
 					tower_node_hover_detail_row_baseline(
 						rect,
@@ -1726,13 +1854,21 @@ func draw_tower_node_card(
 				),
 				detail_font_size,
 				detail_color,
-				rect.size.x - (22.0 * compact_scale if compact_card else 24.0),
+				(
+					rect.size.x * 0.63
+					if training_c01_chrome
+					else rect.size.x - (22.0 * compact_scale if compact_card else 24.0)
+				),
 				clampi(int(round(9.0 * compact_scale)), 9, 16) if compact_card else 9,
 				text_font if compact_card else null
 			)
 		_tower_node_feedback_dynamic_layer_draw_count += detail_rows.size()
 	if not enabled and hover_blend <= 0.0:
-		canvas.draw_rect(rect.grow(-5.0), Color(0.10, 0.09, 0.08, 0.32), true)
+		canvas.draw_rect(
+			rect.grow(-7.0 * compact_scale if training_c01_chrome else -5.0),
+			Color(0.10, 0.09, 0.08, 0.32),
+			true
+		)
 		_draw_text_centered_fitted(
 			canvas,
 			reason,
@@ -1778,7 +1914,11 @@ func draw_tower_node_card(
 		_tower_node_feedback_dynamic_layer_draw_count += 2
 	var other_dim_amount := clampf(float(visual_state.get("other_dim_amount", 0.0)), 0.0, 0.12)
 	if other_dim_amount > 0.0:
-		canvas.draw_rect(rect.grow(-2.0), Color(0.03, 0.025, 0.02, other_dim_amount), true)
+		canvas.draw_rect(
+			rect.grow(-7.0 * compact_scale if training_c01_chrome else -2.0),
+			Color(0.03, 0.025, 0.02, other_dim_amount),
+			true
+		)
 		_tower_node_feedback_dynamic_layer_draw_count += 1
 	text_layout["bonus_badge_drawn"] = bonus_badge_drawn
 	text_layout["hover_detail_layout"] = detail_layout
@@ -6977,14 +7117,17 @@ func draw_tower_training_stats_panel(
 	mouse_pos: Vector2,
 	view_size: Vector2,
 	icon_renderer: Object = null,
-	tooltip_overlay: Object = null
+	tooltip_overlay: Object = null,
+	training_c01_chrome: bool = false
 ) -> Dictionary:
 	if canvas == null or not rect.has_area() or _tower_training_stats_rows.is_empty():
 		return {"drawn": false, "visible_row_count": 0}
 	var font := _get_font()
 	if font == null:
 		return {"drawn": false, "visible_row_count": 0}
-	var inner := RuntimePerkTraditionalChrome.draw_training_stats_ledger(canvas, rect)
+	var inner := rect.grow(-maxf(12.0, rect.size.y * 0.055))
+	if not training_c01_chrome:
+		inner = RuntimePerkTraditionalChrome.draw_training_stats_ledger(canvas, rect)
 	var row_count := mini(
 		CharacterInfoOverlayState.STAT_ROW_COUNT,
 		_tower_training_stats_rows.size()
@@ -7002,7 +7145,9 @@ func draw_tower_training_stats_panel(
 	CharacterInfoOverlayStatsPresenter.draw_cached_player_stat_rows(
 		canvas,
 		font,
-		"플레이어 능력치",
+		TowerAscentNodeModalLocalization.text(
+			TowerAscentNodeModalLocalization.KEY_TRAINING_STATS_TITLE
+		),
 		inner,
 		draw_row_count,
 		_tower_training_stats_label_cache,
@@ -7038,6 +7183,8 @@ func draw_tower_training_stats_panel(
 		"drawn": true,
 		"visible_row_count": draw_row_count,
 		"compacted_by_priority": draw_row_count < row_count,
+		"training_c01_chrome": training_c01_chrome,
+		"flat_backing_drawn": not training_c01_chrome,
 	}
 
 

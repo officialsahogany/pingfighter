@@ -154,13 +154,16 @@ func _init() -> void:
 func _run() -> void:
 	if DisplayServer.get_name().to_lower().contains("headless"):
 		_fail("requires a real window")
+		quit(1)
 		return
 	if RenderingServer.get_rendering_device() == null:
 		_fail("requires Vulkan")
+		quit(1)
 		return
 	var output_dir := ProjectSettings.globalize_path(OUTPUT_DIR)
 	if DirAccess.make_dir_recursive_absolute(output_dir) != OK:
 		_fail("capture directory creation failed")
+		quit(1)
 		return
 
 	var original_conversion_flag := PerkConversionFlags.is_enabled()
@@ -177,12 +180,14 @@ func _run() -> void:
 	viewport.add_child(owner)
 	var runtime_state := RuntimePerkState.new()
 	var card_renderer := RuntimePerkOverlayRenderer.new()
+	card_renderer.prewarm_tower_training_ui_dependencies()
 	var registry := CaptureRegistry.new()
 	var battle_resources := CaptureBattleResources.new()
 	battle_resources.cache = _load_training_texture_cache()
 	if battle_resources.cache.size() != 2:
 		_fail("production Smasher idle/attack textures did not load")
 		_finish_flags(original_conversion_flag)
+		quit(1)
 		return
 	registry.instances = {
 		"runtime_perk_state": runtime_state,
@@ -203,7 +208,10 @@ func _run() -> void:
 	if not bool(run_state.begin("training-relayout-visual-run", {"muhon": 30})):
 		_fail("training visual run state did not begin")
 		_finish_flags(original_conversion_flag)
+		quit(1)
 		return
+	flow.call("_prewarm_noncombat_node_background", "training")
+	flow.call("_retain_noncombat_node_background", "training")
 	flow.call("_open_node_modal")
 
 	var canvas := CaptureCanvas.new()
@@ -218,8 +226,29 @@ func _run() -> void:
 	if idle == null:
 		_fail("idle capture failed")
 		_finish_flags(original_conversion_flag)
+		quit(1)
 		return
 	frames.append(idle)
+	var c01_bundle: Dictionary = canvas.renderer.get_training_ui_art_debug_state()
+	var c01_receipt: Dictionary = canvas.renderer.get_training_ui_c01_last_draw_receipt()
+	var background_receipt: Dictionary = canvas.renderer.get_noncombat_background_draw_debug_state()
+	var background_counts: Dictionary = background_receipt.get(
+		"bitmap_draw_count_by_kind",
+		{}
+	)
+	var button_receipt: Dictionary = c01_receipt.get("button_receipt", {})
+	if (
+		not bool(c01_bundle.get("bundle_ready", false))
+		or int(c01_bundle.get("loaded_count", -1)) != 4
+		or int(background_counts.get("training", 0)) < 1
+		or int(c01_receipt.get("card_chrome_draw_count", -1)) != 4
+		or int(c01_receipt.get("stage_panel_draw_count", -1)) != 1
+		or int(c01_receipt.get("stats_panel_draw_count", -1)) != 1
+		or bool(c01_receipt.get("transparent_margin_flat_backing", true))
+		or str(button_receipt.get("route", "")) != "unified_nine_patch"
+		or not bool(button_receipt.get("live_text", false))
+	):
+		_fail("C01 production draw seal failed: %s / %s" % [c01_bundle, c01_receipt])
 
 	for card_index in range(4):
 		var model: Dictionary = flow.get_node_modal_view_model(Vector2(VIEW_SIZE))
@@ -327,6 +356,11 @@ func _run() -> void:
 	print("tower_training_relayout_visual_qa: stats_same_frame=ok")
 	print("tower_training_relayout_visual_qa: storage_run_limit=ok")
 	print("tower_training_relayout_visual_qa: comparison=ok")
+	print(
+		"feedback17_ab1_visual_seal: "
+		+ "bundle=4 background=1 cards=4 stage=1 stats=1 grt057=no_flat_backing "
+		+ "ui007=unified_nine_patch live_text=1 vulkan=1"
+	)
 	print("tower_training_relayout_visual_qa: ok")
 	quit(0)
 

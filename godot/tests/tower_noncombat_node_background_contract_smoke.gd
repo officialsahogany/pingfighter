@@ -53,7 +53,14 @@ func _verify_unique_owner_contract_and_promoted_art() -> void:
 	var declared_paths: Dictionary = {}
 	for kind in BITMAP_NODE_KINDS:
 		var path := catalog.resolve_declared_path(kind)
-		_expect(path.begins_with("res://assets/sprites/tower/noncombat/"), "%s must resolve inside the canonical background root" % kind)
+		_expect(
+			path.begins_with("res://assets/sprites/tower/noncombat/")
+			or (
+				kind == "training"
+				and path.begins_with("res://assets/ui/tower_training_screen/c01/")
+			),
+			"%s must resolve inside its canonical background root" % kind
+		)
 		_expect(not declared_paths.has(path), "%s must not share another node background path" % kind)
 		declared_paths[path] = true
 		_expect(ResourceLoader.exists(path, "Texture2D"), "%s approved background must be imported" % kind)
@@ -68,7 +75,11 @@ func _verify_unique_owner_contract_and_promoted_art() -> void:
 		var texture := first.get("texture", null) as Texture2D
 		_expect(bool(first.get("ready", false)), "%s approved background must be ready" % kind)
 		_expect(not bool(first.get("fallback_to_stage_background", true)), "%s approved background must not use the stage fallback" % kind)
-		_expect(str(first.get("reason", "")) == "texture_ready", "%s must classify the promoted asset" % kind)
+		_expect(
+			str(first.get("reason", ""))
+			== ("training_ui_bundle_ready" if kind == "training" else "texture_ready"),
+			"%s must classify the promoted asset" % kind
+		)
 		_expect(texture != null, "%s must load a Texture2D" % kind)
 		if texture != null:
 			_expect(
@@ -92,10 +103,18 @@ func _verify_unique_owner_contract_and_promoted_art() -> void:
 
 	var debug_state: Dictionary = catalog.get_debug_state()
 	var attempts: Dictionary = debug_state.get("load_attempt_by_path", {})
-	_expect(int(debug_state.get("filesystem_probe_count", -1)) == BITMAP_NODE_KINDS.size(), "GRT-004: each promoted bitmap path must hit the filesystem exactly once")
-	_expect(int(debug_state.get("resource_load_count", -1)) == BITMAP_NODE_KINDS.size(), "each promoted bitmap path must load exactly once")
+	_expect(int(debug_state.get("filesystem_probe_count", -1)) == BITMAP_NODE_KINDS.size() - 1, "GRT-004: ordinary bitmap paths must hit the filesystem exactly once")
+	_expect(int(debug_state.get("resource_load_count", -1)) == BITMAP_NODE_KINDS.size() - 1, "ordinary bitmap paths must load exactly once")
 	for path_variant in declared_paths:
+		if str(path_variant) == catalog.resolve_declared_path("training"):
+			continue
 		_expect(int(attempts.get(str(path_variant), 0)) == 1, "GRT-004: cached texture must own one load attempt for %s" % str(path_variant))
+	var training_bundle: Dictionary = debug_state.get("training_ui_bundle", {})
+	_expect(
+		bool(training_bundle.get("bundle_ready", false))
+		and int(training_bundle.get("load_attempt_count", -1)) == 4,
+		"GRT-042: training background promotion must prewarm the atomic four-art bundle"
+	)
 
 	var owner_source := FileAccess.get_file_as_string(
 		"res://scripts/tower_ascent/tower_noncombat_node_background_catalog.gd"
@@ -103,7 +122,7 @@ func _verify_unique_owner_contract_and_promoted_art() -> void:
 	var renderer_source := FileAccess.get_file_as_string(
 		"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
 	)
-	_expect(owner_source.find("preload(") < 0, "the background owner must never const-preload approval-gated art")
+	_expect(owner_source.find("preload(\"res://assets") < 0, "the background owner must never const-preload approval-gated art")
 	_expect(owner_source.find("ResourceLoader.exists") >= 0 and owner_source.find("ResourceLoader.load") >= 0, "the background owner must use guarded runtime loading")
 	_expect(renderer_source.find("shop_arena_background_imagegen_v1.png") < 0, "renderers must not know background path literals")
 
@@ -208,10 +227,16 @@ func _verify_flow_owner_prewarm_bridge_and_order() -> void:
 		"res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd"
 	)
 	var resolve_body := _function_body(map_source, "func _resolve_route_target(")
-	var prewarm_index := resolve_body.find("_prewarm_noncombat_node_background(target_kind)")
+	var prewarm_index := resolve_body.find("_prewarm_noncombat_node_background(")
+	var modal_kind_index := resolve_body.find(
+		"_resolve_modal_kind_for_graph_node(target_node)"
+	)
 	var transition_index := resolve_body.find("_phase = PHASE_MAP_TRANSITION")
 	_expect(prewarm_index >= 0, "the route-selection production owner must prewarm the chosen noncombat kind")
-	_expect(transition_index > prewarm_index, "GRT-003: prewarm must finish before MAP_TRANSITION begins")
+	_expect(
+		modal_kind_index >= 0 and prewarm_index > modal_kind_index and transition_index > prewarm_index,
+		"GRT-003: the resolved modal kind must prewarm before MAP_TRANSITION begins"
+	)
 
 
 func _verify_snapshot_restore_rewarms_before_surface_use() -> void:
@@ -220,11 +245,11 @@ func _verify_snapshot_restore_rewarms_before_surface_use() -> void:
 	)
 	var restore_body := _function_body(snapshot_source, "func restore_snapshot(")
 	_expect(
-		restore_body.find("_prewarm_noncombat_node_background(selected_kind)") >= 0,
+		restore_body.find("_resolve_modal_kind_for_graph_node(selected_node)") >= 0,
 		"a MAP_TRANSITION snapshot restore must rebuild the selected-node cache"
 	)
 	_expect(
-		restore_body.find("_prewarm_noncombat_node_background(current_kind)") >= 0,
+		restore_body.find("_prewarm_noncombat_node_background(_node_modal_kind)") >= 0,
 		"a NODE_MODAL snapshot restore must rebuild the current-node cache"
 	)
 

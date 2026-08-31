@@ -1,5 +1,9 @@
 extends RefCounted
 
+const TowerTrainingUiArtCatalog := preload(
+	"res://scripts/tower_ascent/tower_training_ui_art_catalog.gd"
+)
+
 const SOURCE_BITMAP := "bitmap"
 const SOURCE_PROCEDURAL := "procedural"
 const FALLBACK_STAGE_BACKGROUND := "stage_background"
@@ -7,6 +11,9 @@ const REST_CAMP_PROCEDURAL_PATH := "procedural://tower/noncombat/rest_camp"
 const TAIJI_ELDER_PROCEDURAL_PATH := "procedural://tower/noncombat/taiji_elder"
 const TAIJI_ELDER_BITMAP_PATH := (
 	"res://assets/sprites/tower/noncombat/taiji_elder_dialogue_scene_imagegen_v1.png"
+)
+const LEGACY_TRAINING_BACKGROUND_PATH := (
+	"res://assets/sprites/tower/noncombat/training_arena_background_imagegen_v1.png"
 )
 # Fullscreen still backgrounds up to 1.6 megapixels retain the established
 # lossless 2D texture policy used by the 1254x1254 noncombat arenas. Larger
@@ -19,7 +26,10 @@ const NODE_BACKGROUND_SPECS := {
 	},
 	"training": {
 		"source": SOURCE_BITMAP,
-		"path": "res://assets/sprites/tower/noncombat/training_arena_background_imagegen_v1.png",
+		"path": TowerTrainingUiArtCatalog.ASSET_PATHS[
+			TowerTrainingUiArtCatalog.ROLE_BACKGROUND
+		],
+		"fallback_path": LEGACY_TRAINING_BACKGROUND_PATH,
 	},
 	"fallen_monk": {
 		"source": SOURCE_BITMAP,
@@ -52,6 +62,7 @@ var _resource_load_override: Callable
 var _cache_hit_count := 0
 var _filesystem_probe_count := 0
 var _resource_load_count := 0
+var _training_ui_art_catalog: Object = TowerTrainingUiArtCatalog.new()
 
 
 func _init(
@@ -104,12 +115,37 @@ func prewarm_node_kind(node_kind: String) -> Dictionary:
 		resolution["ready"] = true
 		resolution["reason"] = "procedural_ready"
 	else:
-		var texture := _load_bitmap_once(path)
+		var texture: Texture2D = null
+		if kind == "training":
+			var bundle_state: Dictionary = _training_ui_art_catalog.prewarm_all()
+			resolution["training_ui_bundle"] = bundle_state
+			resolution["training_ui_bundle_ready"] = bool(
+				bundle_state.get("bundle_ready", false)
+			)
+			texture = _training_ui_art_catalog.get_texture(
+				TowerTrainingUiArtCatalog.ROLE_BACKGROUND
+			)
+		else:
+			texture = _load_bitmap_once(path)
 		resolution["texture"] = texture
 		if texture != null:
 			resolution["ready"] = true
-			resolution["reason"] = "texture_ready"
+			resolution["reason"] = (
+				"training_ui_bundle_ready" if kind == "training" else "texture_ready"
+			)
 		else:
+			if kind == "training":
+				var legacy_path := str(spec.get("fallback_path", ""))
+				var legacy_texture := _load_bitmap_once(legacy_path)
+				if legacy_texture != null:
+					resolution["texture"] = legacy_texture
+					resolution["background_path"] = legacy_path
+					resolution["fallback_path"] = legacy_path
+					resolution["fallback_kind"] = "legacy_training_ui"
+					resolution["ready"] = true
+					resolution["reason"] = "legacy_training_ui_fallback"
+					_finalize_resolution(kind, resolution, started_usec)
+					return resolution.duplicate(false)
 			var fallback_source := str(spec.get("fallback_source", ""))
 			if fallback_source == SOURCE_PROCEDURAL:
 				resolution["source"] = SOURCE_PROCEDURAL
@@ -122,11 +158,15 @@ func prewarm_node_kind(node_kind: String) -> Dictionary:
 				resolution["fallback_kind"] = FALLBACK_STAGE_BACKGROUND
 				resolution["reason"] = "missing_asset"
 
+	_finalize_resolution(kind, resolution, started_usec)
+	return resolution.duplicate(false)
+
+
+func _finalize_resolution(kind: String, resolution: Dictionary, started_usec: int) -> void:
 	var elapsed_usec := maxi(0, Time.get_ticks_usec() - started_usec)
 	resolution["cold_prewarm_usec"] = elapsed_usec
 	_resolution_by_kind[kind] = resolution
 	_cold_prewarm_usec_by_kind[kind] = elapsed_usec
-	return resolution.duplicate(false)
 
 
 func get_cached_resolution(node_kind: String) -> Dictionary:
@@ -168,6 +208,7 @@ func get_debug_state() -> Dictionary:
 		"resource_load_count": _resource_load_count,
 		"load_attempt_by_path": _load_attempt_by_path.duplicate(true),
 		"cold_prewarm_usec_by_kind": _cold_prewarm_usec_by_kind.duplicate(true),
+		"training_ui_bundle": _training_ui_art_catalog.get_debug_state(),
 	}
 
 
@@ -178,6 +219,7 @@ func clear_cache() -> void:
 	_cache_hit_count = 0
 	_filesystem_probe_count = 0
 	_resource_load_count = 0
+	_training_ui_art_catalog = TowerTrainingUiArtCatalog.new()
 
 
 func _load_bitmap_once(path: String) -> Texture2D:

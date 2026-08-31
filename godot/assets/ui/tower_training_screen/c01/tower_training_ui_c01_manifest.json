@@ -1,0 +1,50 @@
+{
+  "asset_id": "tower_training_ui_c01",
+  "approval": {
+    "status": "approved",
+    "landing_commit": "70df71154"
+  },
+  "assets": {
+    "background": {
+      "path": "res://assets/ui/tower_training_screen/c01/tower_training_background_imagegen_c01.png",
+      "source_size": [1254, 1254],
+      "sha256": "9d0336b60edf1aa075db01266bf69d1532e5d91664969e8e485cebe85deabd74"
+    },
+    "card_chrome": {
+      "path": "res://assets/ui/tower_training_screen/c01/tower_training_card_chrome_imagegen_c01.png",
+      "source_size": [540, 252],
+      "sha256": "73bf2e0b868c821165f194733f5587f728447150de226a04b0ac2f3cf0ddc1ab"
+    },
+    "stage_panel": {
+      "path": "res://assets/ui/tower_training_screen/c01/tower_training_stage_panel_imagegen_c01.png",
+      "source_size": [620, 419],
+      "sha256": "f726e7b8b040e234a0656eae74ce6077a48ec77bdaf012e3a96d7a8d0549f94e"
+    },
+    "stats_panel": {
+      "path": "res://assets/ui/tower_training_screen/c01/tower_training_stats_panel_imagegen_c01.png",
+      "source_size": [623, 471],
+      "sha256": "25450e7d85833a48d000ecc81f71d0308a1e0ccc273ef5e8a7f9845a8ffd2736"
+    }
+  },
+  "import": {
+    "mode": "VRAM Compressed",
+    "compress_mode": 2,
+    "high_quality": true,
+    "mipmaps": false,
+    "tracked_sidecars_required": true
+  },
+  "runtime": {
+    "prewarm_owner": "res://scripts/tower_ascent/tower_training_ui_art_catalog.gd::prewarm_all",
+    "background_owner": "res://scripts/tower_ascent/tower_noncombat_node_background_catalog.gd",
+    "modal_owner": "res://scripts/tower_ascent/tower_ascent_flow_renderer.gd",
+    "card_content_owner": "res://scripts/hud/runtime_perk_overlay_renderer.gd",
+    "atomic_bundle": true,
+    "missing_bundle_fallback": "complete_legacy_training_ui",
+    "transparent_margin_policy": "no_flat_rect_behind_transparent_margin",
+    "text_policy": "live_localized_runtime_text_only",
+    "card_count_policy": "repeat_one_card_chrome_for_each_visible_training_action",
+    "max_visible_training_cards": 4,
+    "button_asset_id": "hwangyeok_unified_button_v1"
+  },
+  "seals": ["GRT-042", "GRT-057", "UI-002", "UI-005", "UI-007"]
+}

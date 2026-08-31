@@ -36,6 +36,7 @@ const KEY_SHOP_INVENTORY_UNAVAILABLE := "tower_ascent.node_modal.shop.inventory_
 const KEY_COST_MUHON := "tower_ascent.node_modal.cost.muhon"
 const KEY_INSUFFICIENT_MUHON := "tower_ascent.node_modal.insufficient.muhon"
 const KEY_TRAINING_STAT_OPTION := "tower_ascent.node_modal.training.stat_option"
+const KEY_TRAINING_STATS_TITLE := "tower_ascent.node_modal.training.stats_title"
 const KEY_TRAINING_MAXIMUM := "tower_ascent.node_modal.training.maximum"
 const KEY_TRAINING_COMPLETED := "tower_ascent.node_modal.training.completed"
 const KEY_TRAINING_TIMING_BADGE := "tower_ascent.node_modal.training.timing_badge"
@@ -226,6 +227,7 @@ const TEXT_BY_LOCALE := {
 		KEY_INSUFFICIENT_MUHON: "무혼 {required} 필요, {shortfall} 부족",
 		KEY_MONK_MUGONG_SLOT_FULL: "무공 슬롯이 가득 찼습니다.",
 		KEY_TRAINING_STAT_OPTION: "체질 수련: {name}",
+		KEY_TRAINING_STATS_TITLE: "플레이어 능력치",
 		KEY_TRAINING_MAXIMUM: "효과 한계",
 		KEY_TRAINING_COMPLETED: "{name} 습득 완료",
 		KEY_TRAINING_TIMING_BADGE: "행운 판정 폭 {width}% · 최대 효과 +{effect}%",
@@ -415,6 +417,7 @@ const TEXT_BY_LOCALE := {
 		KEY_BALANCE_GOLD: "Gold {amount}",
 		KEY_COST_GOLD: "{amount} Gold",
 		KEY_INSUFFICIENT_GOLD: "Requires {required} Gold, {shortfall} short",
+		KEY_TRAINING_STATS_TITLE: "Player Stats",
 		KEY_TRAINING_MAXIMUM: "Effect limit",
 		KEY_TRAINING_TIMING_BADGE: "Luck window {width}% · Max effect +{effect}%",
 		KEY_TRAINING_JUDGMENT_MAX_BADGE: "Up to {effect} on judgment success",
@@ -520,6 +523,7 @@ const TEXT_BY_LOCALE := {
 		KEY_BALANCE_GOLD: "金币 {amount}",
 		KEY_COST_GOLD: "{amount} 金币",
 		KEY_INSUFFICIENT_GOLD: "需要 {required} 金币，还差 {shortfall}",
+		KEY_TRAINING_STATS_TITLE: "玩家属性",
 		KEY_TRAINING_MAXIMUM: "效果上限",
 		KEY_TRAINING_TIMING_BADGE: "幸运判定宽度 {width}% · 最大效果 +{effect}%",
 		KEY_TRAINING_JUDGMENT_MAX_BADGE: "判定成功时最多 {effect}",
@@ -625,6 +629,7 @@ const TEXT_BY_LOCALE := {
 		KEY_BALANCE_GOLD: "金貨 {amount}",
 		KEY_COST_GOLD: "{amount} 金貨",
 		KEY_INSUFFICIENT_GOLD: "金貨が{required}必要、あと{shortfall}",
+		KEY_TRAINING_STATS_TITLE: "プレイヤー能力値",
 		KEY_TRAINING_MAXIMUM: "効果上限",
 		KEY_TRAINING_TIMING_BADGE: "幸運判定幅 {width}% · 最大効果 +{effect}%",
 		KEY_TRAINING_JUDGMENT_MAX_BADGE: "判定成功時は最大 {effect}",
@@ -704,6 +709,7 @@ const TEXT_BY_LOCALE := {
 		KEY_BALANCE_GOLD: "Oro {amount}",
 		KEY_COST_GOLD: "{amount} de oro",
 		KEY_INSUFFICIENT_GOLD: "Se necesitan {required} de oro, faltan {shortfall}",
+		KEY_TRAINING_STATS_TITLE: "Estadísticas del jugador",
 		KEY_TRAINING_MAXIMUM: "Límite de efecto",
 		KEY_TRAINING_TIMING_BADGE: "Zona de suerte {width}% · Efecto máx. +{effect}%",
 		KEY_TRAINING_JUDGMENT_MAX_BADGE: "Hasta {effect} al acertar el juicio",
@@ -783,6 +789,7 @@ const TEXT_BY_LOCALE := {
 		KEY_BALANCE_GOLD: "Ouro {amount}",
 		KEY_COST_GOLD: "{amount} de ouro",
 		KEY_INSUFFICIENT_GOLD: "Requer {required} de ouro, faltam {shortfall}",
+		KEY_TRAINING_STATS_TITLE: "Atributos do jogador",
 		KEY_TRAINING_MAXIMUM: "Limite do efeito",
 		KEY_TRAINING_TIMING_BADGE: "Faixa de sorte {width}% · Efeito máx. +{effect}%",
 		KEY_TRAINING_JUDGMENT_MAX_BADGE: "Até {effect} ao acertar o julgamento",
@@ -862,6 +869,7 @@ const TEXT_BY_LOCALE := {
 		KEY_BALANCE_GOLD: "Золото: {amount}",
 		KEY_COST_GOLD: "{amount} золота",
 		KEY_INSUFFICIENT_GOLD: "Нужно {required} золота, не хватает {shortfall}",
+		KEY_TRAINING_STATS_TITLE: "Характеристики игрока",
 		KEY_TRAINING_MAXIMUM: "Предел эффекта",
 		KEY_TRAINING_TIMING_BADGE: "Ширина удачи {width}% · Макс. эффект +{effect}%",
 		KEY_TRAINING_JUDGMENT_MAX_BADGE: "До {effect} при успешной оценке",

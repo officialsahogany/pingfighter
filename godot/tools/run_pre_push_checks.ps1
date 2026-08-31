@@ -270,6 +270,7 @@ $focusedSmoke = @(
     "res://tests/perk_fusion_overlay_renderer_smoke.gd",
     "res://tests/feedback16_q3_unified_button_smoke.gd",
     "res://tests/feedback17_w_campfire_rework_smoke.gd",
+    "res://tests/feedback17_ab1_training_ui_wiring_smoke.gd",
     "res://tests/feedback15_ascension_result_redesign_smoke.gd",
     "res://tests/perk_fusion_confirm_readability_smoke.gd",
     "res://tests/perk_fusion_result_icon_prepare_smoke.gd",

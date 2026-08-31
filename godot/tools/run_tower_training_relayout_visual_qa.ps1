@@ -50,6 +50,7 @@ try {
         -or -not $outputText.Contains("tower_training_relayout_visual_qa: stats_same_frame=ok") `
         -or -not $outputText.Contains("tower_training_relayout_visual_qa: storage_run_limit=ok") `
         -or -not $outputText.Contains("tower_training_relayout_visual_qa: comparison=ok") `
+        -or -not $outputText.Contains("feedback17_ab1_visual_seal: bundle=4 background=1 cards=4 stage=1 stats=1 grt057=no_flat_backing ui007=unified_nine_patch live_text=1 vulkan=1") `
         -or -not $outputText.Contains("tower_training_relayout_visual_qa: ok")
     ) {
         Write-Host "Tower training relayout visual QA log preserved for triage: $logPath"

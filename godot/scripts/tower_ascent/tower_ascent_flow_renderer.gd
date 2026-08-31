@@ -48,6 +48,9 @@ const TowerMapScrollAssetCatalog := preload(
 const ProjectResourceLoader := preload(
 	"res://scripts/resources/project_resource_loader.gd"
 )
+const TowerTrainingUiArtCatalog := preload(
+	"res://scripts/tower_ascent/tower_training_ui_art_catalog.gd"
+)
 const WeatherEventRenderer := preload(
 	"res://scripts/stages/common/weather_event_renderer.gd"
 )
@@ -226,6 +229,8 @@ var _training_timing_gauge_frame_texture: Texture2D = null
 var _training_timing_gauge_pointer_texture: Texture2D = null
 var _training_hanji_surface_texture: Texture2D = null
 var _training_ledger_frame_texture: Texture2D = null
+var _training_ui_art_catalog: Object = TowerTrainingUiArtCatalog.new()
+var _training_ui_c01_last_draw_receipt: Dictionary = {}
 var _route_wind_effect_renderer: Object = WeatherEventRenderer.new()
 var _route_collision_fx_renderer: Object = TowerAscentRouteCollisionFxRenderer.new()
 
@@ -241,6 +246,19 @@ func _init() -> void:
 	prewarm_training_timing_gauge_assets()
 	prewarm_training_hanji_chrome_assets()
 	_campfire_unified_button_drawer.prewarm_assets()
+	prewarm_training_ui_art_assets()
+
+
+func prewarm_training_ui_art_assets() -> Dictionary:
+	return _training_ui_art_catalog.prewarm_all()
+
+
+func get_training_ui_art_debug_state() -> Dictionary:
+	return _training_ui_art_catalog.get_debug_state()
+
+
+func get_training_ui_c01_last_draw_receipt() -> Dictionary:
+	return _training_ui_c01_last_draw_receipt.duplicate(true)
 
 
 func prewarm_training_hanji_chrome_assets() -> void:
@@ -4400,6 +4418,20 @@ func _draw_node_modal(
 		and _training_hanji_surface_texture != null
 		and _training_ledger_frame_texture != null
 	)
+	var uses_training_c01: bool = (
+		bool(layout_flags.get(LAYOUT_FLAG_TRAINING_STAGE, false))
+		and _training_ui_art_catalog.is_ready()
+	)
+	if bool(layout_flags.get(LAYOUT_FLAG_TRAINING_STAGE, false)):
+		_training_ui_c01_last_draw_receipt = {
+			"bundle_ready": uses_training_c01,
+			"card_chrome_draw_count": 0,
+			"stage_panel_draw_count": 0,
+			"stats_panel_draw_count": 0,
+			"button_receipt": {},
+			"transparent_margin_flat_backing": false,
+			"card_count_policy": "repeat_for_actual_action_count",
+		}
 	var uses_shop_stacked := bool(layout_flags.get(LAYOUT_FLAG_SHOP_STACKED, false))
 	if uses_shop_stacked:
 		_tower_shop_draw_debug_state = _draw_shop_stacked_screen(
@@ -4407,6 +4439,10 @@ func _draw_node_modal(
 			model,
 			render_context
 		)
+	elif uses_training_c01:
+		# C01's retained fullscreen bitmap owns the opaque paper and outer frame.
+		# Drawing a modal-sized plane here would erase that approved composition.
+		pass
 	elif training_hanji_chrome:
 		# 피드백2 10항: 수련장은 캐릭터 정보창과 같은 한지 표면 + 족자 액자
 		# 크롬을 쓴다. 채움은 액자 실루엣 안쪽에만 깔린다(GRT-057).
@@ -4501,12 +4537,22 @@ func _draw_node_modal(
 			and str(action.get("id", "")) != "end_work"
 		):
 			training_card_ordinal += 1
-			_draw_training_card_ordinal(
-				canvas,
-				row_rect,
-				training_card_ordinal,
-				content_scale
-			)
+			if uses_training_c01:
+				if _draw_training_ui_art_texture(
+					canvas,
+					TowerTrainingUiArtCatalog.ROLE_CARD_CHROME,
+					row_rect
+				):
+					_training_ui_c01_last_draw_receipt["card_chrome_draw_count"] = int(
+						_training_ui_c01_last_draw_receipt.get("card_chrome_draw_count", 0)
+					) + 1
+			else:
+				_draw_training_card_ordinal(
+					canvas,
+					row_rect,
+					training_card_ordinal,
+					content_scale
+				)
 		var card_renderer: Object = render_context.get("card_renderer", null)
 		var icon_renderer: Object = render_context.get("icon_renderer", null)
 		var draws_card := (
@@ -4521,19 +4567,21 @@ func _draw_node_modal(
 			and card_renderer != null
 			and card_renderer.has_method("draw_tower_node_card")
 		)
+		var action_visual_state := build_tower_node_card_visual_state(
+			str(model.get("node_kind", "")),
+			bool(model.get("canonical_reward_card_spec", false)),
+			interaction_visuals,
+			index,
+			has_pointer_visuals,
+			node_accent
+		)
+		if uses_training_c01 and str(action.get("id", "")) != "end_work":
+			action_visual_state["training_c01_chrome"] = true
 		if draws_card:
 			var uses_canonical_reward_card_spec := bool(
 				model.get("canonical_reward_card_spec", false)
 			)
-			if has_pointer_visuals or uses_canonical_reward_card_spec:
-				var visual_state := build_tower_node_card_visual_state(
-					str(model.get("node_kind", "")),
-					uses_canonical_reward_card_spec,
-					interaction_visuals,
-					index,
-					has_pointer_visuals,
-					node_accent
-				)
+			if has_pointer_visuals or uses_canonical_reward_card_spec or uses_training_c01:
 				card_renderer.call(
 					"draw_tower_node_card",
 					canvas,
@@ -4543,7 +4591,7 @@ func _draw_node_modal(
 					icon_renderer,
 					index,
 					render_context.get("active_item_hud_visuals", null),
-					visual_state
+					action_visual_state
 				)
 			else:
 				card_renderer.call(
@@ -4556,6 +4604,30 @@ func _draw_node_modal(
 					index,
 					render_context.get("active_item_hud_visuals", null)
 				)
+		elif (
+			uses_training_c01
+			and str(action.get("id", "")) == "end_work"
+			and card_renderer != null
+			and card_renderer.has_method("draw_hwangyeok_unified_button")
+		):
+			var button_receipt_value: Variant = card_renderer.call(
+				"draw_hwangyeok_unified_button",
+				canvas,
+				row_rect,
+				str(action.get("label", "")),
+				bool(action.get("enabled", true)),
+				true,
+				"",
+				float(action_visual_state.get("hover_blend", 0.0)) > 0.0,
+				bool(action_visual_state.get("pressed", false)),
+				false
+			)
+			var button_receipt: Dictionary = (
+				button_receipt_value as Dictionary
+				if button_receipt_value is Dictionary
+				else {}
+			)
+			_training_ui_c01_last_draw_receipt["button_receipt"] = button_receipt
 		else:
 			if not row_rect.has_area():
 				continue
@@ -6101,29 +6173,45 @@ func _draw_training_stage_layout(
 		visual_model.get("stage_shake_offset", Vector2.ZERO)
 	) * content_scale
 	var shaken_stage_rect := Rect2(stage_rect.position + shake_offset, stage_rect.size)
+	var uses_training_c01: bool = _training_ui_art_catalog.is_ready()
+	var stage_content_rect := shaken_stage_rect
+	if uses_training_c01 and _draw_training_ui_art_texture(
+		canvas,
+		TowerTrainingUiArtCatalog.ROLE_STAGE_PANEL,
+		shaken_stage_rect
+	):
+		# The promoted source has a 12px transparent perimeter. All plane fills stay
+		# inside an even deeper inset so no rectangle can show through that margin.
+		stage_content_rect = shaken_stage_rect.grow(-12.0 * content_scale)
+		_training_ui_c01_last_draw_receipt["stage_panel_draw_count"] = 1
 	# S3 remains inside the existing fullscreen renderer. There is no Node host,
 	# so GRT-039 cannot acquire a (0,0) spawn transform or physics interpolation;
 	# only the training-stage coordinates below receive the bounded shake offset.
-	canvas.draw_rect(shaken_stage_rect, Color(0.12, 0.075, 0.052, 0.94), true)
-	for band_index in range(4):
-		var band_progress := float(band_index) / 3.0
-		var band_rect := Rect2(
-			shaken_stage_rect.position + Vector2(
-				0.0,
-				shaken_stage_rect.size.y * band_progress * 0.58
-			),
-			Vector2(shaken_stage_rect.size.x, shaken_stage_rect.size.y * 0.20 + 1.0)
-		)
-		canvas.draw_rect(
-			band_rect,
-			Color(0.36, 0.22, 0.13, 0.055 + band_progress * 0.025),
-			true
-		)
+	if not uses_training_c01:
+		canvas.draw_rect(shaken_stage_rect, Color(0.12, 0.075, 0.052, 0.94), true)
+		for band_index in range(4):
+			var band_progress := float(band_index) / 3.0
+			var band_rect := Rect2(
+				shaken_stage_rect.position + Vector2(
+					0.0,
+					shaken_stage_rect.size.y * band_progress * 0.58
+				),
+				Vector2(shaken_stage_rect.size.x, shaken_stage_rect.size.y * 0.20 + 1.0)
+			)
+			canvas.draw_rect(
+				band_rect,
+				Color(0.36, 0.22, 0.13, 0.055 + band_progress * 0.025),
+				true
+			)
 	var floor_rect := Rect2(
-		shaken_stage_rect.position + Vector2(0.0, shaken_stage_rect.size.y * 0.61),
-		Vector2(shaken_stage_rect.size.x, shaken_stage_rect.size.y * 0.39)
+		stage_content_rect.position + Vector2(0.0, stage_content_rect.size.y * 0.61),
+		Vector2(stage_content_rect.size.x, stage_content_rect.size.y * 0.39)
 	)
-	canvas.draw_rect(floor_rect, Color(0.23, 0.13, 0.075, 0.90), true)
+	canvas.draw_rect(
+		floor_rect,
+		Color(0.23, 0.13, 0.075, 0.34 if uses_training_c01 else 0.90),
+		true
+	)
 	var player_slot: Rect2 = model.get("training_player_slot_rect", Rect2())
 	player_slot.position += shake_offset
 	var dummy_slot: Rect2 = model.get("training_dummy_slot_rect", Rect2())
@@ -6131,13 +6219,13 @@ func _draw_training_stage_layout(
 	_draw_training_slot_shadow(
 		canvas,
 		player_slot,
-		shaken_stage_rect,
+		stage_content_rect,
 		content_scale
 	)
 	_draw_training_slot_shadow(
 		canvas,
 		dummy_slot,
-		shaken_stage_rect,
+		stage_content_rect,
 		content_scale
 	)
 	if bool(visual_model.get("aura_active", false)):
@@ -6151,14 +6239,14 @@ func _draw_training_stage_layout(
 	_draw_training_character(
 		canvas,
 		player_slot,
-		shaken_stage_rect,
+		stage_content_rect,
 		content_scale,
 		visual_model
 	)
 	var dummy_pivot := _draw_training_dummy(
 		canvas,
 		dummy_slot,
-		shaken_stage_rect,
+		stage_content_rect,
 		content_scale,
 		float(visual_model.get("dummy_rotation_radians", 0.0))
 	)
@@ -6708,15 +6796,38 @@ func _draw_training_stats_panel(
 	var renderer: Object = render_context.get("card_renderer", null)
 	if renderer == null or not renderer.has_method("draw_tower_training_stats_panel"):
 		return
+	var stats_rect: Rect2 = model.get("training_stats_rect", Rect2())
+	var uses_training_c01: bool = _training_ui_art_catalog.is_ready()
+	if uses_training_c01 and _draw_training_ui_art_texture(
+		canvas,
+		TowerTrainingUiArtCatalog.ROLE_STATS_PANEL,
+		stats_rect
+	):
+		_training_ui_c01_last_draw_receipt["stats_panel_draw_count"] = 1
 	renderer.call(
 		"draw_tower_training_stats_panel",
 		canvas,
-		model.get("training_stats_rect", Rect2()),
+		stats_rect,
 		model.get("pointer_position", Vector2(-1.0, -1.0)),
 		model.get("view_size", Vector2(760.0, 750.0)),
 		render_context.get("icon_renderer", null),
-		render_context.get("training_stats_tooltip_overlay", null)
+		render_context.get("training_stats_tooltip_overlay", null),
+		uses_training_c01
 	)
+
+
+func _draw_training_ui_art_texture(
+	canvas: CanvasItem,
+	role: String,
+	rect: Rect2
+) -> bool:
+	if canvas == null or not rect.has_area() or not _training_ui_art_catalog.is_ready():
+		return false
+	var texture: Texture2D = _training_ui_art_catalog.get_texture(role)
+	if texture == null:
+		return false
+	canvas.draw_texture_rect(texture, rect, false, Color.WHITE)
+	return true
 
 
 func _draw_training_slot_shadow(
