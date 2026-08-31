@@ -3,7 +3,7 @@ extends SceneTree
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
 const IMPORTED_TEXTURE_PATH := "res://assets/sprites/hud/stage2_game_frame_rock_leaf_imagegen_v3.png"
-const IMPORTED_AUDIO_PATH := "res://assets/bgm/stage2bgm.ogg"
+const IMPORTED_AUDIO_PATH := "res://assets/bgm/stage1_shamanic_bell_rite_bgm.wav"
 const CROSS_PATH_WAITER_TEXTURE_PATH := "res://assets/sprites/items/banana.png"
 const FOREIGN_IN_FLIGHT_TEXTURE_PATH := "res://assets/sprites/lingpet/onimaru_click_live2d_pingpong_98f.png"
 

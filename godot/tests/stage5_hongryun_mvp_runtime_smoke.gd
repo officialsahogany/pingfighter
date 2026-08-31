@@ -4,7 +4,7 @@ const Stage5HongryunState := preload("res://scripts/stages/stage5/stage5_hongryu
 const Stage5HongryunFireMachineEvent := preload("res://scripts/stages/stage5/stage5_hongryun_fire_machine_event.gd")
 const StatusEffectState := preload("res://scripts/status/status_effect_state.gd")
 const BallUpdateController := preload("res://scripts/ball/ball_update_controller.gd")
-const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const GameAudio := preload("res://scripts/audio/game_audio.gd")
 
 var _failures: Array[String] = []
 
@@ -107,7 +107,7 @@ class FakePerfLogger:
 
 
 func _init() -> void:
-	_verify_stage5_bgm_asset_loads()
+	_verify_stage5_bgm_silent_contract()
 	_verify_fireball_spawn_and_pause()
 	_verify_stage5_perf_labels()
 	_verify_fireball_hit_and_parry()
@@ -133,11 +133,11 @@ func _init() -> void:
 		quit(1)
 
 
-func _verify_stage5_bgm_asset_loads() -> void:
-	_expect(
-		ProjectResourceLoader.load_audio_stream("res://assets/bgm/stage5_hongryun_bgm.ogg") != null,
-		"Stage 5 Hongryun BGM should load from the OGG runtime asset"
-	)
+func _verify_stage5_bgm_silent_contract() -> void:
+	var audio: Object = GameAudio.new()
+	_expect(not audio.prime_stage_bgm(5), "Stage 5 Hongryun BGM prime should be a silent no-op")
+	_expect(not audio.play_stage_bgm(5), "Stage 5 Hongryun BGM play should be a silent no-op")
+	_expect(audio.stage5_bgm == null, "Stage 5 Hongryun should not create a placeholder BGM player")
 
 
 func _verify_fireball_spawn_and_pause() -> void:

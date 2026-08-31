@@ -73,8 +73,6 @@ const STAGE4_IMAGE_ASSETS := [
 ]
 
 const STAGE4_AUDIO_PATHS := [
-	"res://assets/bgm/stage4bgm.ogg",
-	"res://assets/bgm/stage4bgm-phase2.mp3",
 	"res://assets/sounds/stage4moonshoot.wav",
 	"res://assets/sounds/stage4moonshoot2.wav",
 	"res://assets/sounds/stage4hitting.wav",
@@ -1207,7 +1205,7 @@ func _init() -> void:
 	_expect(map_state.handle_scoreboard_serve_prepare(score_deps), "Stage 4 player-score trigger should start destruction on the next round")
 	_expect(destruction.is_destruction_animation_active(), "Stage 4 score-next-round destruction should activate the shared destruction state machine")
 	_expect(str(destruction.get_snapshot().get("stage4_destruction_reason", "")) == "score_next_round", "Stage 4 score trigger should tag the destruction reason")
-	_expect(score_audio.phase2_bgm_count == 1, "Stage 4 score trigger should start the phase-2 BGM once")
+	_expect(score_audio.phase2_bgm_count == 1, "Stage 4 score trigger should preserve one phase-2 BGM key request")
 	for _idx in range(340):
 		map_state.update(1.0 / 60.0, {"current_stage": 4}, score_deps)
 	_expect(score_audio.moon_shoot_count >= 1, "Stage 4 destruction wave should reach the moon-shoot audio cue")
@@ -1227,7 +1225,7 @@ func _init() -> void:
 	enrage_map_state.update(1.0 / 60.0, {"current_stage": 4, "enraged_boss_active": true}, enrage_deps)
 	_expect(enrage_destruction.is_destruction_animation_active(), "Stage 4 enrage trigger should start destruction immediately")
 	_expect(str(enrage_destruction.get_snapshot().get("stage4_destruction_reason", "")) == "enraged", "Stage 4 enrage trigger should tag the destruction reason")
-	_expect(enrage_audio.phase2_bgm_count == 1, "Stage 4 enrage trigger should start the phase-2 BGM once")
+	_expect(enrage_audio.phase2_bgm_count == 1, "Stage 4 enrage trigger should preserve one phase-2 BGM key request")
 
 	var gauge_renderer: Object = registry.get_instance("stage4_ponk_gauge_hud_renderer")
 	_expect(gauge_renderer != null and gauge_renderer.has_method("draw"), "Stage 4 Ponk gauge HUD renderer should be constructible")

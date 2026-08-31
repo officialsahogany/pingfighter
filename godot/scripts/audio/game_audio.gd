@@ -154,18 +154,9 @@ const LEAF_SHIELD_SOUND_PATH := SharedStageFeedbackAudio.LEAF_SHIELD_SOUND_PATH
 const TRAMPOLINE_BOUNCE_SOUND_PATH := SharedStageFeedbackAudio.TRAMPOLINE_BOUNCE_SOUND_PATH
 const TRAMPOLINE_BOUNCE_GAIN_DB := SharedStageFeedbackAudio.TRAMPOLINE_BOUNCE_GAIN_DB
 # 스테이지1 BGM 단일화(2026-07-21): Shamanic Bell Rite.
-# 구 3곡 랜덤 풀(stage1bgm.mp3/stage1bgm2.ogg/stage1bgm3.ogg)은 에셋 삭제,
-# 조선의 달북 제2악장(stage1_joseon_dalbuk_mv2_bgm.wav)은 미배선 예비 에셋.
+# 구 3곡 랜덤 풀과 조선의 달북 제2악장은 보존된 미등록 예비 에셋이다.
 # 풀 선택 머신(STAGE1_BGM_NAMES)은 단일 원소로 유지 — 추후 풀 재확장 가능.
 const STAGE1_BGM_PATH := StageBgmAudio.STAGE1_BGM_PATH
-const STAGE2_BGM_PATH := StageBgmAudio.STAGE2_BGM_PATH
-const STAGE2_ALT_BGM_PATH := StageBgmAudio.STAGE2_ALT_BGM_PATH
-const STAGE3_BGM_PATH := StageBgmAudio.STAGE3_BGM_PATH
-const STAGE4_BGM_PATH := StageBgmAudio.STAGE4_BGM_PATH
-const STAGE4_PHASE2_BGM_PATH := StageBgmAudio.STAGE4_PHASE2_BGM_PATH
-const STAGE5_BGM_PATH := StageBgmAudio.STAGE5_BGM_PATH
-const STAGE6_BGM_PATH := StageBgmAudio.STAGE6_BGM_PATH
-const STAGE7_BGM_PATH := StageBgmAudio.STAGE7_BGM_PATH
 const PADDLE_HIT_SOUND_COOLDOWN := 0.06
 const WALL_HIT_SOUND_COOLDOWN := 0.035
 const SCOREBOARD_SOUND_VOLUME_DB := SharedStageFeedbackAudio.ROUND_SET_GAIN_DB
@@ -186,12 +177,6 @@ const DEFAULT_SFX_VOLUME := GameAudioBusController.DEFAULT_SFX_VOLUME
 # 0.75는 구 주력 mp3(-9.9 LUFS)의 과열을 깎던 값 — 신곡은 -15.1 LUFS라
 # 타 스테이지 표준 게인으로 복귀. 라이브 청감에서 재튜닝 가능.
 const STAGE1_BGM_GAIN := StageBgmAudio.STAGE1_BGM_GAIN
-const STAGE2_BGM_GAIN := StageBgmAudio.STAGE2_BGM_GAIN
-const STAGE3_BGM_GAIN := StageBgmAudio.STAGE3_BGM_GAIN
-const STAGE4_BGM_GAIN := StageBgmAudio.STAGE4_BGM_GAIN
-const STAGE5_BGM_GAIN := StageBgmAudio.STAGE5_BGM_GAIN
-const STAGE6_BGM_GAIN := StageBgmAudio.STAGE6_BGM_GAIN
-const STAGE7_BGM_GAIN := StageBgmAudio.STAGE7_BGM_GAIN
 const STAGE1_BGM_NAMES := StageBgmAudio.STAGE1_BGM_NAMES
 const STAGE2_BGM_NAMES := StageBgmAudio.STAGE2_BGM_NAMES
 const BGM_BUS_NAME := GameAudioBusController.BGM_BUS_NAME

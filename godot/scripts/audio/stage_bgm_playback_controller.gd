@@ -42,7 +42,12 @@ func play_stage_bgm(
 	if bgm_id.is_empty():
 		stop_bgm(get_player)
 		return false
-	return play_bgm(bgm_id, ensure_player, get_player)
+	var played := play_bgm(bgm_id, ensure_player, get_player)
+	if not played:
+		# A stage whose catalog entry is intentionally absent is silent. Clear any
+		# track inherited from the previous stage without warning or path probing.
+		stop_bgm(get_player)
+	return played
 
 
 func prime_stage_bgm(

@@ -7256,11 +7256,12 @@ This section is intentionally long; use search to find the nearest owner.
   event-time source-X selection while delegating bus creation/routing, volume
   state/adoption, panner effects/cache, and pan geometry to
   `game_audio_bus_controller.gd`.
-  It retains stage BGM compatibility constants/player properties, owner-stage
-  filtering, per-step player/mute setup side effects, and shared-stream-safe
-  loop mutation
-  while delegating nine track specs, ordered prewarm/catalog pools, and player
-  cache to `stage_bgm_audio.gd`. It retains public BGM method and state/RNG
+  It retains the Stage 1 BGM compatibility constants plus Stage 1-7 player
+  properties, owner-stage filtering, per-step player/mute setup side effects,
+  and shared-stream-safe loop mutation while delegating the retained Stage 1
+  spec, ordered prewarm/catalog pools, and player cache to
+  `stage_bgm_audio.gd`. Stage 2-7 properties intentionally resolve null until
+  replacement tracks are registered. It retains public BGM method and state/RNG
   property facades while delegating prime/play/stop/mute state, shared mute
   persistence, and Stage 1/2 selection RNG to
   `stage_bgm_playback_controller.gd`.
@@ -7397,10 +7398,12 @@ This section is intentionally long; use search to find the nearest owner.
   composition and setup side effects plus compatibility properties used by
   boot performance labels.
 - `scripts/audio/stage_bgm_audio.gd`
-  Owns nine Stage 1-7 BGM specs, authored linear gains, stable setup/prewarm
-  order, Stage 1/2 selection pools, required-stream projection, and player
-  cache. It does not own owner-stage filtering, setup progress, track
-  selection/RNG, prime/play/stop/mute state, loop mutation, or bus volume.
+  Owns the retained Stage 1 BGM spec/gain, stable setup/prewarm order, Stage
+  1/2 selection pools, required-stream projection, and player cache. Stage 2-7
+  keys remain in selection/routing seams but have no specs or reserved paths
+  during the replacement-track silent period. It does not own owner-stage
+  filtering, setup progress, track selection/RNG, prime/play/stop/mute state,
+  loop mutation, or bus volume.
 - `scripts/audio/stage_bgm_playback_controller.gd`
   Owns current/muted names, prime-gain state, shared mute persistence, Stage
   1/2 selection RNG, fixed-stage routing, and prime/play/restart/stop/mute

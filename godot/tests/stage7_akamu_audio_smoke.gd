@@ -193,37 +193,23 @@ func _verify_exact_assets_and_game_audio_registration() -> void:
 	OS.delay_msec(250)
 	real_host.free()
 
-	_expect(FileAccess.file_exists(GameAudio.STAGE7_BGM_PATH), "Akamu BGM Ogg should exist")
-	var cached_bgm: AudioStream = ProjectResourceLoader.load_audio_stream(GameAudio.STAGE7_BGM_PATH)
-	_expect(cached_bgm is AudioStreamOggVorbis, "Akamu BGM should load as Ogg Vorbis")
-	if cached_bgm is AudioStreamOggVorbis:
-		_expect(absf(cached_bgm.get_length() - 278.079979) <= 0.02, "Akamu BGM should preserve the 278.08s legacy duration")
-		_expect(not (cached_bgm as AudioStreamOggVorbis).loop, "path-cached Akamu BGM must remain non-mutated")
-
 	var bgm_host := Node.new()
 	get_root().add_child(bgm_host)
 	var bgm_audio: Object = GameAudio.new()
 	bgm_audio.owner_node = bgm_host
 	var stage7_player: AudioStreamPlayer = bgm_audio._ensure_bgm_player("stage7")
-	_expect(stage7_player != null and stage7_player.stream is AudioStreamOggVorbis, "Stage 7 should lazily create its BGM player")
-	if stage7_player != null and stage7_player.stream is AudioStreamOggVorbis:
-		_expect(stage7_player.stream != cached_bgm, "loop enablement should duplicate the path-cached BGM stream")
-		_expect((stage7_player.stream as AudioStreamOggVorbis).loop, "Stage 7 BGM player should loop")
-		_expect(stage7_player.bus == GameAudio.BGM_BUS_NAME, "Stage 7 BGM should use the BGM bus")
+	_expect(stage7_player == null, "Stage 7 should not create a placeholder player while its BGM is unregistered")
 	bgm_audio.bgm_muted = true
-	_expect(bgm_audio.prime_stage_bgm(7), "Stage 7 BGM should prime")
-	_expect(bgm_audio.get_current_bgm_name() == "stage7", "Stage 7 prime should select the Akamu track")
-	_expect(bgm_audio.play_stage_bgm(7), "Stage 7 BGM should enter the normal play route")
-	_expect(bgm_audio.get_current_bgm_name() == "stage7", "Stage 7 play should retain the same single track")
-	if stage7_player != null:
-		stage7_player.stream = null
+	_expect(not bgm_audio.prime_stage_bgm(7), "Stage 7 BGM prime should be a silent no-op")
+	_expect(bgm_audio.get_current_bgm_name().is_empty(), "Stage 7 silent prime should not claim playback state")
+	_expect(not bgm_audio.play_stage_bgm(7), "Stage 7 BGM play should be a silent no-op")
+	_expect(bgm_audio.get_current_bgm_name().is_empty(), "Stage 7 silent play should retain empty playback state")
 	bgm_host.free()
 
 
 func _verify_stage7_stepped_boot_completes() -> void:
-	# 코덱스 P1 봉인: current_stage == 7 오너에서 단계식 BGM 셋업이 스텝 예산 안에
-	# 완주해야 한다. STEP_COUNT만 늘리거나 stage7 스텝을 빠뜨리면 부트 프리웜이
-	# _is_required_bgm_player_ready() 미충족으로 무한 대기한다.
+	# current_stage == 7 오너는 삭제된 스트림을 만들거나 기다리지 않고 BGM 셋업을
+	# 스텝 예산 안에 완주해야 한다.
 	var owner := FakeBattleOwner.new()
 	get_root().add_child(owner)
 	var boot_audio: Object = GameAudio.new()
@@ -234,15 +220,12 @@ func _verify_stage7_stepped_boot_completes() -> void:
 			completed = true
 			break
 	_expect(completed, "stage7 owner stepped BGM setup should complete within the step budget")
-	_expect(boot_audio.stage7_bgm is AudioStreamPlayer and boot_audio.stage7_bgm.stream is AudioStreamOggVorbis, "stepped setup should create the stage7 BGM player")
-	_expect(boot_audio._is_required_bgm_player_ready(), "stage7 stepped setup should satisfy the required-player readiness gate")
-	if boot_audio.stage7_bgm != null:
-		boot_audio.stage7_bgm.stream = null
+	_expect(boot_audio.stage7_bgm == null, "stepped setup should not create a removed Stage 7 BGM player")
+	_expect(boot_audio._is_required_bgm_player_ready(), "silent Stage 7 setup should satisfy the required-player readiness gate")
 	owner.free()
 
-	# 외곽 통합 봉인: 사설 스텝 헬퍼가 아니라 부트가 실제로 도는 공개
-	# setup_step() 루프가 stage7 오너에서 예산 안에 완주해야 한다(스트림
-	# 프리웜은 스레드라 재호출 대기가 필요).
+	# Keep the outer boot contract on the public setup_step() path. It must finish
+	# without reserving or creating a player for the removed Stage 7 stream.
 	var full_owner := FakeBattleOwner.new()
 	get_root().add_child(full_owner)
 	var full_audio: Object = GameAudio.new()
@@ -252,11 +235,9 @@ func _verify_stage7_stepped_boot_completes() -> void:
 		if full_iterations > 5000:
 			break
 		OS.delay_msec(2)
-	_expect(full_iterations <= 5000, "public setup_step should complete for a stage7 owner within the iteration budget")
-	_expect(bool(full_audio._is_setup_complete()), "public setup_step completion should satisfy _is_setup_complete for a stage7 owner")
-	_expect(full_audio.stage7_bgm is AudioStreamPlayer, "public setup_step should create the stage7 BGM player")
-	if full_audio.stage7_bgm != null:
-		full_audio.stage7_bgm.stream = null
+	_expect(full_iterations <= 5000, "public setup_step should complete for a silent stage7 owner within the iteration budget")
+	_expect(bool(full_audio._is_setup_complete()), "public setup_step completion should satisfy _is_setup_complete for a silent stage7 owner")
+	_expect(full_audio.stage7_bgm == null, "public setup_step should not create a removed Stage 7 BGM player")
 	OS.delay_msec(250)
 	full_owner.free()
 

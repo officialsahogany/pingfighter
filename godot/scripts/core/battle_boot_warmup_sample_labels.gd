@@ -78,19 +78,7 @@ static func get_bgm_setup_sample_label(step_index: int) -> String:
 		0:
 			return "bgm_00_stage1"
 		1:
-			return "bgm_01_stage2"
-		2:
-			return "bgm_02_stage2_alt"
-		3:
-			return "bgm_03_stage3"
-		4:
-			return "bgm_04_stage4"
-		5:
-			return "bgm_05_stage4_phase2"
-		6:
-			return "bgm_06_stage5"
-		7:
-			return "bgm_07_finalize"
+			return "bgm_01_finalize"
 	return "bgm_%02d" % step_index
 
 

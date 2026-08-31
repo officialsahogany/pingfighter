@@ -45,7 +45,7 @@ class AudioProbe:
 
 	func play_stage_bgm(stage_id: int) -> bool:
 		played_stages.append(stage_id)
-		return true
+		return false
 
 
 class RegistryProbe:
@@ -277,7 +277,7 @@ func _verify_presentation_lifecycle_and_clip() -> void:
 	windowed_playback_started_msec = Time.get_ticks_msec()
 	_expect(presentation.begin_video(owner, registry), "fresh Stage 7 entry should begin the cinematic")
 	_expect(presentation.get_phase() == "video", "presentation should enter the video phase")
-	_expect(audio.stop_calls == 1, "embedded video audio should replace the already-primed stage BGM")
+	_expect(audio.stop_calls == 1, "embedded video startup should retain the harmless battle-BGM stop seam")
 
 	var host: Control = presentation.get_host_for_test()
 	var snapshot: Dictionary = host.get_clip_snapshot() if host != null else {}
@@ -432,9 +432,9 @@ func _verify_boot_gate_and_transition_order() -> void:
 	inflight_probe.set("_video_load_requested", false)
 	inflight_probe = null
 
-	# 코덱스 P1 봉인 2: 스테이지 6→7 전환의 워크스텝 9는 BGM을 선재생하면
-	# 안 된다(선재생→영상 시작 시 단절→영상음→재시작 왕복). 비-7 스테이지는
-	# 기존대로 스텝 9에서 재생한다.
+	# 스테이지 6→7 전환의 워크스텝 9는 BGM 키를 선요청하지 않는다. 비-7
+	# 스테이지는 키 요청 시임을 유지하며, 미등록 키는 production GameAudio에서
+	# 경고 없는 무음 no-op이 된다.
 	var transition_owner := OwnerProbe.new()
 	root.add_child(transition_owner)
 	var stage7_audio := AudioProbe.new()
@@ -450,12 +450,12 @@ func _verify_boot_gate_and_transition_order() -> void:
 	var stage6_driver: Object = BattleSceneMatchEventDriver.new()
 	stage6_driver.set("_stage_transition_loading_work_step", 9)
 	stage6_driver._run_stage_transition_loading_work_step(transition_owner, stage6_registry, 6)
-	_expect(stage6_audio.played_stages == [6], "non-stage-7 transitions should keep the step-9 BGM start")
+	_expect(stage6_audio.played_stages == [6], "non-stage-7 transitions should keep the step-9 BGM key request")
 	transition_owner.free()
 
 	# 코덱스 P2 봉인: 실제 6→7 전환 연속 경로 — step 9 무재생 → 전환 완료
-	# replay(전체 인트로 재무장, BGM 래치 해제) → 영상 재생 중 무재생 →
-	# 영상 종료 후 랜딩 재진입에서 BGM 정확히 1회.
+	# replay(전체 인트로 재무장, BGM 래치 해제) → 영상 중 무요청 → 영상 종료
+	# 후 랜딩 재진입에서 Stage 7 키 요청 정확히 1회. 등록 부재는 별도 무음 씰.
 	var chain_owner := OwnerProbe.new()
 	chain_owner.current_stage = 6
 	root.add_child(chain_owner)
@@ -478,7 +478,7 @@ func _verify_boot_gate_and_transition_order() -> void:
 	_expect(chain_audio.played_stages.is_empty(), "chained 6->7 step 9 must not pre-play stage 7 BGM")
 	chain_driver._replay_ball_spawn_intro_for_stage_transition(chain_owner, chain_registry)
 	_expect(chain_presentation.get_phase() == "video", "transition replay should re-arm and start the cinematic")
-	_expect(chain_audio.played_stages.is_empty(), "BGM must stay deferred while the transition cinematic plays")
+	_expect(chain_audio.played_stages.is_empty(), "BGM key request must stay deferred while the transition cinematic plays")
 	var chain_skip := InputEventKey.new()
 	chain_skip.pressed = true
 	chain_skip.keycode = KEY_SPACE
@@ -490,13 +490,13 @@ func _verify_boot_gate_and_transition_order() -> void:
 		Callable(chain_registry, "get_instance"),
 		Callable(chain_registry, "get_instance")
 	)
-	_expect(chain_audio.played_stages == [7], "post-video landing re-entry should start stage 7 BGM exactly once")
+	_expect(chain_audio.played_stages == [7], "post-video landing re-entry should preserve one Stage 7 BGM key request")
 	chain_presentation.reset_for_result()
 	chain_presentation.tear_down()
 	chain_presentation.set("_video_stream", null)
 
 	# 로드 실패 degradation 연속 경로: 전환 replay가 실패 래치 상태의 영상을
-	# 만나면 즉시 정상 랜딩으로 진행하고 BGM도 1회 시작해야 한다(무음 금지).
+	# 만나면 즉시 정상 랜딩으로 진행하고 Stage 7 BGM 키도 1회 요청해야 한다.
 	var degraded_owner := OwnerProbe.new()
 	degraded_owner.current_stage = 6
 	root.add_child(degraded_owner)
@@ -521,7 +521,7 @@ func _verify_boot_gate_and_transition_order() -> void:
 		degraded_flow.is_stage_landing_intro_started(),
 		"load-failed degradation should continue straight into the landing flow"
 	)
-	_expect(degraded_audio.played_stages == [7], "load-failed degradation must still start stage 7 BGM exactly once (no silent battle)")
+	_expect(degraded_audio.played_stages == [7], "load-failed degradation must preserve one Stage 7 BGM key request")
 	degraded_presentation.tear_down()
 	chain_owner.free()
 	degraded_owner.free()
@@ -543,7 +543,9 @@ func _verify_wiring_and_omission_contract() -> void:
 	var host := FileAccess.get_file_as_string("res://scripts/stages/stage7/stage7_akamu_prebattle_overlay_host.gd")
 
 	_expect(catalog.find("stage7_akamu_prebattle_presentation") >= 0, "stage module catalog should register the Stage 7 prebattle owner")
-	_expect(lifecycle.find("stage7_akamu_prebattle_presentation") < lifecycle.find("start_battle_bgm(flow"), "video gate should run before the landing BGM start")
+	var stage7_gate_index := lifecycle.find("var stage7_akamu_prebattle_presentation")
+	var post_stage7_bgm_index := lifecycle.find("start_battle_bgm(flow", stage7_gate_index)
+	_expect(stage7_gate_index >= 0 and post_stage7_bgm_index > stage7_gate_index, "video gate should run before the landing BGM key request")
 	_expect(frame.find("stage7_akamu_video_update") >= 0 and input.find("stage7_akamu_prebattle_presentation") >= 0, "intro frame and input owners should drive the video")
 	_expect(readiness.find("is_stage7_prebattle_pending") >= 0 and modal.find("physics.modal_gate.stage7_akamu_prebattle") >= 0, "video should gate mobile readiness and physics")
 	_expect(transition.find("flow.begin_stage_landing_intro") >= 0 and transition.find("stage_id == 7") >= 0, "Stage 6 to 7 transition should replay the full intro chain, not only ball spawn")

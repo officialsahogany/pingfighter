@@ -6,47 +6,17 @@ extends RefCounted
 ## duplication, bus routing, and volume policy.
 
 const STAGE1_BGM_PATH := "res://assets/bgm/stage1_shamanic_bell_rite_bgm.wav"
-const STAGE2_BGM_PATH := "res://assets/bgm/stage2bgm.ogg"
-const STAGE2_ALT_BGM_PATH := "res://assets/bgm/stage2bgm2.mp3"
-const STAGE3_BGM_PATH := "res://assets/bgm/stage3bgm.ogg"
-const STAGE4_BGM_PATH := "res://assets/bgm/stage4bgm.ogg"
-const STAGE4_PHASE2_BGM_PATH := "res://assets/bgm/stage4bgm-phase2.mp3"
-const STAGE5_BGM_PATH := "res://assets/bgm/stage5_hongryun_bgm.ogg"
-const STAGE6_BGM_PATH := "res://assets/bgm/stage6_tetriser_bgm.ogg"
-const STAGE7_BGM_PATH := "res://assets/bgm/stage7_akamu_bgm.ogg"
 
 const STAGE1_BGM_GAIN := 0.9
-const STAGE2_BGM_GAIN := 1.0
-const STAGE3_BGM_GAIN := 0.9
-const STAGE4_BGM_GAIN := 0.9
-const STAGE5_BGM_GAIN := 0.9
-const STAGE6_BGM_GAIN := 0.9
-const STAGE7_BGM_GAIN := 0.9
 
 const STAGE1_BGM_NAMES := ["stage1"]
 const STAGE2_BGM_NAMES := ["stage2", "stage2_alt"]
 const BGM_IDS := [
 	"stage1",
-	"stage2",
-	"stage2_alt",
-	"stage3",
-	"stage4",
-	"stage4_phase2",
-	"stage5",
-	"stage6",
-	"stage7",
 ]
-const SETUP_STEP_COUNT := 10
+const SETUP_STEP_COUNT := 2
 const BGM_SPECS := {
 	"stage1": {"player_name": "Stage1Bgm", "path": STAGE1_BGM_PATH, "gain": STAGE1_BGM_GAIN},
-	"stage2": {"player_name": "Stage2Bgm", "path": STAGE2_BGM_PATH, "gain": STAGE2_BGM_GAIN},
-	"stage2_alt": {"player_name": "Stage2AltBgm", "path": STAGE2_ALT_BGM_PATH, "gain": STAGE2_BGM_GAIN},
-	"stage3": {"player_name": "Stage3Bgm", "path": STAGE3_BGM_PATH, "gain": STAGE3_BGM_GAIN},
-	"stage4": {"player_name": "Stage4Bgm", "path": STAGE4_BGM_PATH, "gain": STAGE4_BGM_GAIN},
-	"stage4_phase2": {"player_name": "Stage4Phase2Bgm", "path": STAGE4_PHASE2_BGM_PATH, "gain": STAGE4_BGM_GAIN},
-	"stage5": {"player_name": "Stage5Bgm", "path": STAGE5_BGM_PATH, "gain": STAGE5_BGM_GAIN},
-	"stage6": {"player_name": "Stage6Bgm", "path": STAGE6_BGM_PATH, "gain": STAGE6_BGM_GAIN},
-	"stage7": {"player_name": "Stage7Bgm", "path": STAGE7_BGM_PATH, "gain": STAGE7_BGM_GAIN},
 }
 
 var _players: Dictionary = {}

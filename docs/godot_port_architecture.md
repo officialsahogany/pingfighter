@@ -816,21 +816,25 @@ real AudioServer bus).
 
 ### Stage BGM catalog/audio boundary
 
-`stage_bgm_audio.gd` owns the nine Stage 1-7 BGM specs, authored linear gains,
-stable catalog order, Stage 1/2 selection pools, required-stream projection,
-and player cache. Its ordered catalog is the single source for the nine setup
-slots and audio-step 6 prewarm; the tenth BGM setup slot remains the shared
-mute-state restore. The focused owner must not choose a track, consume RNG,
-prime/play/stop audio, mutate cached stream loop flags, or own bus volume.
+`stage_bgm_audio.gd` owns the retained Stage 1 BGM spec/gain, stable catalog
+order, Stage 1/2 selection pools, required-stream projection, and player cache.
+During the Stage 2-7 replacement-track silent period, those routing keys have
+no registered specs or reserved paths. The ordered catalog is the single source
+for the Stage 1 setup slot and audio-step 6 prewarm; the second BGM setup slot
+remains the shared mute-state restore. The focused owner must not choose a
+track, consume RNG, prime/play/stop audio, mutate cached stream loop flags, or
+own bus volume.
 
-`game_audio.gd` retains path/gain/pool constants and nine read/write player
-properties as compatibility facades, owner-stage filtering, staged setup and
-progress, generic factory creation, and shared-stream-safe loop duplication.
+`game_audio.gd` retains the Stage 1 path/gain/pool constants and Stage 1-7
+read/write player properties as compatibility facades, owner-stage filtering,
+staged setup and progress, generic factory creation, and shared-stream-safe loop
+duplication. Stage 2-7 player properties intentionally resolve null until a
+replacement spec is registered.
 Bus routing belongs to `game_audio_bus_controller.gd`; playback state belongs
 to `stage_bgm_playback_controller.gd`. Do not restore BGM path literals, named
 player creation, or the id-to-player/path match tables in the facade.
-Regression guard: `game_audio_stage_bgm_audio_owner_smoke.gd`, Stage 1/2 BGM,
-Stage 4 prime, volume settings, boot toggle, menu handoff, main-menu audio,
+Regression guard: Stage 1/2 BGM, Stage 4 prime, volume settings, boot toggle,
+menu handoff, main-menu audio,
 battle initialization/transition, character-select audio, stage-debug reset,
 Stage 5/7 runtime audio, boss-health flow, and battle-resource prewarm smokes.
 
@@ -839,18 +843,17 @@ Stage 5/7 runtime audio, boss-health flow, and battle-resource prewarm smokes.
 `stage_bgm_playback_controller.gd` owns current/muted track names, remembered
 prime gains, the shared mute flag and `BgmMuteState` persistence, Stage 1/2
 selection RNG/readiness, fixed-stage routing, silent prime, restart, stop, mute
-resume, and invalid-stage failure policy. It receives the BGM catalog and
-player ensure/get callables only for each invocation, so it does not retain a
-reference cycle back to `game_audio.gd`.
+resume, failed-stage transition cleanup, and invalid-stage failure policy. It
+receives the BGM catalog and player ensure/get callables only for each
+invocation, so it does not retain a reference cycle back to `game_audio.gd`.
 
 `game_audio.gd` keeps the public `prime_*`, `play_*`, `stop_bgm`, toggle/mute,
 and private selector methods plus current/prime/mute/RNG fields as compatibility
 facades. Player creation, loop-safe stream duplication, owner-stage setup,
 bus volume, and stage-event timing remain outside the playback controller. Do
 not restore direct `BgmMuteState`, RNG consumption, player restart, or prime
-dictionary mutation in the facade. Regression guard:
-`game_audio_stage_bgm_playback_controller_owner_smoke.gd`, stage BGM catalog,
-Stage 1/2 selection, Stage 4 prime/map, volume settings, menu handoff,
+dictionary mutation in the facade. Regression guard: stage BGM catalog, Stage
+1/2 selection, Stage 4 prime/map, volume settings, menu handoff,
 main-menu/character-select audio, boot BGM toggle, Stage 7 audio/video, battle
 initialization/intro/transition, stage-debug reset, Stage 5 runtime, and
 boss-health flow smokes.
