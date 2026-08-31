@@ -11357,7 +11357,14 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   economy plus shop/training transactions; `tower_ascent_flow_map_progress.gd`
   owns graph consumption, route candidates, selector-ball simulation, movement,
   and idempotent node resolution; `tower_ascent_flow_state.gd` eagerly owns the
-  shared state/dependencies and reset utilities;
+  shared state/dependencies and reset utilities. Its eager
+  `tower_node_bgm_controller.gd` dependency solely owns presentation RNG and
+  post-combat prepare, map/NPC retention, combat stop, run-exit stop, and
+  re-entry reroll timing. `scripts/audio/tower_node_bgm_audio.gd` owns the three
+  OGG metadata specs/player cache, while `game_audio.gd` keeps loop-safe player
+  creation plus the shared BGM bus/mute/playback policy. This BGM intentionally
+  stays out of gameplay-loop cleanup so node-modal GRT-034/GRT-058 cleanup does
+  not interrupt it;
   `tower_ascent_map_drag_state.gd` owns screen-space click slop, manual camera
   offset retention, and release classification for the fullscreen map. The
   sealed slop is 8 logical pixels: enough for ordinary hand jitter while still

@@ -102,6 +102,9 @@ const TowerGuardianSpringPresentationAssetCatalog := preload(
 const TowerCardAbsorptionTargetResolver := preload(
 	"res://scripts/tower_ascent/tower_card_absorption_target_resolver.gd"
 )
+const TowerNodeBgmController := preload(
+	"res://scripts/tower_ascent/tower_node_bgm_controller.gd"
+)
 
 const SNAPSHOT_SCHEMA_VERSION := TowerAscentRunState.SNAPSHOT_SCHEMA_VERSION
 const MAP_GENERATOR_VERSION := TowerAscentMapGenerator.GENERATOR_VERSION
@@ -235,6 +238,7 @@ var _guardian_spring_presentation_asset_catalog: Object = (
 var _guardian_spring_absorption_target_resolver: Object = (
 	TowerCardAbsorptionTargetResolver.new()
 )
+var _tower_node_bgm_controller: Object = TowerNodeBgmController.new()
 
 func _get_registry_instance(registry: Object, key: String) -> Object:
 	if registry == null:
@@ -253,6 +257,45 @@ func _get_cached_registry_instance(registry: Object, key: String) -> Object:
 	var value: Variant = registry.call("get_cached_instance", key)
 	return value as Object if value is Object and value != null else null
 
+
+func _tower_node_game_audio(registry: Object = null) -> Object:
+	var source_registry: Object = registry if registry != null else _active_registry
+	return _get_registry_instance(source_registry, "game_audio")
+
+
+func _prepare_tower_node_bgm(registry: Object) -> Dictionary:
+	return _tower_node_bgm_controller.prepare_after_combat(
+		_tower_node_game_audio(registry)
+	)
+
+
+func _start_tower_node_bgm(registry: Object = null) -> bool:
+	return _tower_node_bgm_controller.start_node_map(
+		_tower_node_game_audio(registry)
+	)
+
+
+func _resume_tower_node_bgm_after_failed_combat_arrival() -> bool:
+	return _tower_node_bgm_controller.resume_after_failed_combat_arrival(
+		_tower_node_game_audio()
+	)
+
+
+func _stop_tower_node_bgm_for_combat() -> void:
+	_tower_node_bgm_controller.stop_for_combat(_tower_node_game_audio())
+
+
+func _stop_tower_node_bgm_for_run_exit() -> void:
+	_tower_node_bgm_controller.stop_for_run_exit(_tower_node_game_audio())
+
+
+func set_tower_node_bgm_presentation_rng_seed_for_tests(seed_value: int) -> void:
+	_tower_node_bgm_controller.set_presentation_rng_seed_for_tests(seed_value)
+
+
+func get_tower_node_bgm_debug_state() -> Dictionary:
+	return _tower_node_bgm_controller.get_debug_state()
+
 func _make_resolution_id(node_id: String, resolution_kind: String) -> String:
 	return "%s:%s:%s" % [_run_state.get_run_id(), node_id, resolution_kind]
 
@@ -263,6 +306,7 @@ func _reset_selector() -> void:
 	_aim_target_x = 220.0
 
 func _reset_runtime_state() -> void:
+	_tower_node_bgm_controller.reset(_tower_node_game_audio())
 	_route_serve_runtime.cancel()
 	_route_pickup_state.reset()
 	_route_pickup_feedback_state.reset()

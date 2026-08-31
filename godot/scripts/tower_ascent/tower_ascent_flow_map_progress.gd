@@ -121,6 +121,9 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 				}
 				return false
 	_prewarm_map_scroll_assets()
+	var node_bgm_prepare_result := _prepare_tower_node_bgm(
+		context.get("registry", null)
+	)
 	# S5: the rich Spring scene is warmed at Tower stage entry, not on the first
 	# guardian-spring node frame. Its catalog is all-or-nothing and the modal keeps
 	# the existing card v1 path when any member is unavailable (GRT-004/GRT-042).
@@ -157,6 +160,7 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 		"accepted": true,
 		"reason": "prepared",
 		"map_seed": _map_seed,
+		"node_bgm": node_bgm_prepare_result,
 	}
 	return true
 

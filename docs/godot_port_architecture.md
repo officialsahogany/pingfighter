@@ -5163,3 +5163,15 @@ only after victory loot finishes and resumes the unchanged legacy result flow
 when the slice completes or cannot start. The central physics gate keeps normal
 combat frozen while calling only `update_selective()`; input and the playfield
 drawer are routing/consumer surfaces and must not recreate run-map policy.
+
+`tower_node_bgm_controller.gd` is the flow-chain dependency that owns the
+presentation-only three-track selection RNG and the prepare/start/retain/stop
+lifecycle for route maps and noncombat node modals. It prewarms exactly one
+selection during the post-victory preparation lane, retains the same player
+across map <-> NPC transitions, stops before combat or run-ending result
+handoffs, and rerolls on the next post-combat prepare. `tower_node_bgm_audio.gd`
+owns only the three OGG specs and their player cache; `game_audio.gd` retains
+player creation, duplicate-before-loop mutation, shared BGM bus/mute/volume,
+and generic prime/play/stop state. Tower BGM is intentionally absent from
+`gameplay_loop_audio_cleanup.gd`: GRT-034 modal cleanup targets gameplay SFX,
+while this BGM must survive the GRT-058 node-modal lifetime uninterrupted.

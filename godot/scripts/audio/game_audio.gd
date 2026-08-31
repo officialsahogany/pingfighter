@@ -21,6 +21,7 @@ const ProjectileItemAudio := preload("res://scripts/audio/projectile_item_audio.
 const SharedStageFeedbackAudio := preload("res://scripts/audio/shared_stage_feedback_audio.gd")
 const StageBgmAudio := preload("res://scripts/audio/stage_bgm_audio.gd")
 const StageBgmPlaybackController := preload("res://scripts/audio/stage_bgm_playback_controller.gd")
+const TowerNodeBgmAudio := preload("res://scripts/audio/tower_node_bgm_audio.gd")
 const TransformationItemAudio := preload("res://scripts/audio/transformation_item_audio.gd")
 const SmasherSkillAudio := preload("res://scripts/audio/smasher_skill_audio.gd")
 const Stage1BossSkillAudio := preload("res://scripts/audio/stage1_boss_skill_audio.gd")
@@ -228,6 +229,7 @@ var projectile_item_audio: Object = ProjectileItemAudio.new()
 var shared_stage_feedback_audio: Object = SharedStageFeedbackAudio.new()
 var stage_bgm_audio: Object = StageBgmAudio.new()
 var stage_bgm_playback_controller: Object = StageBgmPlaybackController.new()
+var tower_node_bgm_audio: Object = TowerNodeBgmAudio.new()
 var transformation_item_audio: Object = TransformationItemAudio.new()
 var smasher_skill_audio: Object = SmasherSkillAudio.new()
 var stage1_boss_skill_audio: Object = Stage1BossSkillAudio.new()
@@ -3859,6 +3861,11 @@ func prime_bgm(bgm_name: String) -> bool:
 	)
 
 
+func prewarm_bgm(bgm_name: String) -> bool:
+	var player := _ensure_bgm_player(bgm_name)
+	return player != null and player.stream != null
+
+
 func play_bgm(bgm_name: String) -> bool:
 	return stage_bgm_playback_controller.play_bgm(
 		bgm_name,
@@ -4117,7 +4124,15 @@ func _ensure_bgm_player(bgm_name: String) -> AudioStreamPlayer:
 	var player: AudioStreamPlayer = _get_bgm_player(bgm_name)
 	if _is_owned_player_ready(player):
 		return player
-	return stage_bgm_audio.create_and_cache_player(bgm_name, Callable(self, "_create_bgm_player"))
+	if not stage_bgm_audio.get_spec(bgm_name).is_empty():
+		return stage_bgm_audio.create_and_cache_player(
+			bgm_name,
+			Callable(self, "_create_bgm_player")
+		)
+	return tower_node_bgm_audio.create_and_cache_player(
+		bgm_name,
+		Callable(self, "_create_bgm_player")
+	)
 
 
 func _create_bgm_player(name: String, path: String, gain: float) -> AudioStreamPlayer:
@@ -4127,12 +4142,15 @@ func _create_bgm_player(name: String, path: String, gain: float) -> AudioStreamP
 
 
 func _get_bgm_player(bgm_name: String) -> AudioStreamPlayer:
-	return stage_bgm_audio.get_player(bgm_name)
+	var player: AudioStreamPlayer = stage_bgm_audio.get_player(bgm_name)
+	if player != null:
+		return player
+	return tower_node_bgm_audio.get_player(bgm_name)
 
 
 func _apply_audio_buses_and_volumes() -> void:
 	game_audio_bus_controller.apply_audio_buses_and_volumes(
-		stage_bgm_audio.get_players(),
+		stage_bgm_audio.get_players() + tower_node_bgm_audio.get_players(),
 		_get_sfx_players(),
 		paddle_hit_sfx,
 		wall_hit_sfx
@@ -4149,7 +4167,9 @@ func _get_existing_audio_bus_volume(bus_name: String, fallback: float) -> float:
 
 
 func _apply_bgm_bus_to_players() -> void:
-	game_audio_bus_controller.route_bgm_players(stage_bgm_audio.get_players())
+	game_audio_bus_controller.route_bgm_players(
+		stage_bgm_audio.get_players() + tower_node_bgm_audio.get_players()
+	)
 
 
 func _apply_sfx_bus_to_players() -> void:

@@ -55,6 +55,7 @@ func begin_vertical_slice(
 		_reset_runtime_state()
 		push_warning("[TowerAscent] begin rejected: audition_clear_resolution_failed")
 		return false
+	_start_tower_node_bgm(_active_registry)
 	if not _enter_route_aim():
 		_reset_runtime_state()
 		push_warning("[TowerAscent] begin rejected: route_aim_failed")
@@ -103,6 +104,7 @@ func rearm_route_aim_after_failed_combat_arrival(
 	_map_overlay_owner = null
 	_map_overlay_registry = null
 	_transition_fade_state.reset()
+	_resume_tower_node_bgm_after_failed_combat_arrival()
 	if not _enter_route_aim():
 		_route_serve_runtime.cancel()
 		_route_pickup_state.reset()

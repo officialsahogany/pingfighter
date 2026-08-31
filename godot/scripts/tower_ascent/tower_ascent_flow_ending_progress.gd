@@ -291,6 +291,7 @@ func begin_run_settlement(
 			}
 	_active_owner = owner
 	_active_registry = registry
+	_stop_tower_node_bgm_for_run_exit()
 	if finish_callback.is_valid():
 		_finish_callback = finish_callback
 	_active = true
@@ -321,6 +322,10 @@ func choose_ending_route(choice: String) -> Dictionary:
 func _finish_vertical_slice(encounter: Dictionary = {}) -> void:
 	var callback := _finish_callback
 	_finish_callback = Callable()
+	if encounter.is_empty():
+		_stop_tower_node_bgm_for_run_exit()
+	else:
+		_stop_tower_node_bgm_for_combat()
 	_map_drag_state.reset_surface()
 	_floor_reveal_state.cancel()
 	_route_serve_runtime.cancel()
@@ -432,6 +437,7 @@ func _confirm_gauntlet_transition() -> void:
 		return
 	var callback := _gauntlet_transition_callback
 	_gauntlet_transition_callback = Callable()
+	_stop_tower_node_bgm_for_combat()
 	_modal_lifecycle.leave()
 	_node_modal_state.close()
 	_active_owner = null
