@@ -61,6 +61,7 @@ $focusedSmoke = @(
     "res://tests/feedback16_t3_runtime_perk_activation_hooks_smoke.gd",
     "res://tests/feedback16_t3_perk_hud_activation_fx_smoke.gd",
     "res://tests/feedback16_t4_perk_hud_hover_tooltip_smoke.gd",
+    "res://tests/feedback16_t5_active_item_duration_gauge_smoke.gd",
     "res://tests/perk_choice_per_card_description_smoke.gd",
     "res://tests/perk_overlay_dash_token_slot_cells_smoke.gd",
     "res://tests/angel_blessing_status_tooltip_smoke.gd",

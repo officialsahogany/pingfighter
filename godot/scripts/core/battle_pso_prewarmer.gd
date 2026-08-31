@@ -38,6 +38,9 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 const HorizontalTimerGaugeStack := preload("res://scripts/hud/horizontal_timer_gauge_stack.gd")
 const PillarOrbDrawer := preload("res://scripts/hud/pillar_orb_drawer.gd")
 const PillarStatusOrbRenderer := preload("res://scripts/hud/pillar_status_orb_renderer.gd")
+const ActiveItemTimerGaugeRenderer := preload(
+	"res://scripts/items/active_item_timer_gauge_renderer.gd"
+)
 const ActiveItemThrowMolotovRenderer := preload("res://scripts/items/active_item_throw_molotov_renderer.gd")
 const WeatherEventRenderer := preload("res://scripts/stages/common/weather_event_renderer.gd")
 const Stage2PillarAssets := preload("res://scripts/stages/stage2/stage2_pillar_assets.gd")
@@ -1210,6 +1213,39 @@ func _prewarm_timer_stack_primitives() -> void:
 	draw_rect(Rect2(timer_rect.position, Vector2(timer_rect.size.x * 0.66, timer_rect.size.y)), Color(0.48, 0.86, 1.0, 0.96))
 	draw_line(timer_rect.position + Vector2(0.0, 1.0), timer_rect.position + Vector2(timer_rect.size.x, 1.0), Color(1.0, 1.0, 1.0, 0.20), 1.0, true)
 	draw_arc(timer_rect.get_center() + Vector2(timer_rect.size.x + 18.0, 0.0), 10.0, 0.0, TAU, 24, Color(0.56, 0.80, 1.0, 0.58), 2.0, true)
+	var duration_frame := _get_texture(ActiveItemTimerGaugeRenderer.DURATION_GAUGE_FRAME_PATH)
+	if duration_frame != null:
+		var duration_timer_rect := Rect2(
+			timer_rect.position,
+			ActiveItemTimerGaugeRenderer.LONG_BOOST_TIMER_BAR_SIZE
+		)
+		draw_rect(duration_timer_rect, ActiveItemTimerGaugeRenderer.DURATION_GAUGE_CHANNEL_BACKGROUND)
+		draw_rect(
+			Rect2(duration_timer_rect.position, Vector2(duration_timer_rect.size.x * 0.66, duration_timer_rect.size.y)),
+			Color(0.48, 0.86, 1.0, 0.96)
+		)
+		var bar_destination: Rect2 = ActiveItemTimerGaugeRenderer.get_duration_gauge_bar_destination(
+			duration_timer_rect
+		)
+		var collar_destination: Rect2 = ActiveItemTimerGaugeRenderer.get_duration_gauge_collar_destination(
+			duration_timer_rect
+		)
+		draw_texture_rect_region(
+			duration_frame,
+			bar_destination,
+			ActiveItemTimerGaugeRenderer.DURATION_GAUGE_FRAME_BAR_SOURCE_RECT,
+			Color.WHITE,
+			false,
+			true
+		)
+		draw_texture_rect_region(
+			duration_frame,
+			collar_destination,
+			ActiveItemTimerGaugeRenderer.DURATION_GAUGE_FRAME_COLLAR_SOURCE_RECT,
+			Color.WHITE,
+			false,
+			true
+		)
 
 
 func _prewarm_weather_primitives() -> void:

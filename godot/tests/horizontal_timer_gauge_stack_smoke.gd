@@ -9,6 +9,7 @@ func _init() -> void:
 	var registry_stack: Object = registry.get_instance("horizontal_timer_gauge_stack")
 	_expect(registry_stack != null, "horizontal timer gauge stack should load from the HUD catalog")
 	_expect(registry_stack.has_method("claim"), "horizontal timer gauge stack should expose claim()")
+	_expect(registry_stack.has_method("claim_rows"), "horizontal timer gauge stack should expose multi-row reservations")
 
 	var stack: Object = HorizontalTimerGaugeStack.new()
 	_expect(int(stack.claim("long_boost", true)) == 0, "first active timer should own the bottom row")
@@ -32,6 +33,35 @@ func _init() -> void:
 
 	stack.deactivate("recovery_boost")
 	_expect(int(stack.get_index("long_boost")) == 0, "manual deactivation should compact remaining rows immediately")
+
+	var reserved_stack: Object = HorizontalTimerGaugeStack.new()
+	reserved_stack.begin_frame()
+	_expect(int(reserved_stack.claim_rows("magnet_field", true, 2)) == 0, "first duration gauge should reserve rows zero and one")
+	_expect(int(reserved_stack.claim_rows("holy_barrier", true, 2)) == 2, "second duration gauge should begin after the first two-row reservation")
+	_expect(int(reserved_stack.claim("recovery_boost", true)) == 4, "one-row consumers should begin after both duration reservations")
+	reserved_stack.end_frame()
+	_expect(int(reserved_stack.get_index("magnet_field")) == 0, "first duration reservation should retain its row index")
+	_expect(int(reserved_stack.get_index("holy_barrier")) == 2, "second duration reservation should retain its nonoverlapping row index")
+	_expect(int(reserved_stack.get_index("recovery_boost")) == 4, "following one-row timer should retain the fifth row")
+
+	reserved_stack.begin_frame()
+	_expect(int(reserved_stack.claim_rows("holy_barrier", true, 2)) == 2, "stale preceding reservations should remain stable during the open frame")
+	reserved_stack.end_frame()
+	_expect(int(reserved_stack.get_index("holy_barrier")) == 0, "expired two-row reservations should compact only after end_frame")
+
+	var one_two_one: Object = HorizontalTimerGaugeStack.new()
+	one_two_one.begin_frame()
+	_expect(int(one_two_one.claim_rows("lower_one", true, 1)) == 0, "[1,2,1] lower one-row gauge should start at zero")
+	_expect(int(one_two_one.claim_rows("middle_two", true, 2)) == 2, "[1,2,1] middle two-row gauge should clear its lower neighbor")
+	_expect(int(one_two_one.claim_rows("upper_one", true, 1)) == 4, "[1,2,1] upper one-row gauge should clear the middle chrome")
+	one_two_one.end_frame()
+
+	var two_one_two: Object = HorizontalTimerGaugeStack.new()
+	two_one_two.begin_frame()
+	_expect(int(two_one_two.claim_rows("lower_two", true, 2)) == 0, "[2,1,2] lower two-row gauge should start at zero")
+	_expect(int(two_one_two.claim_rows("middle_one", true, 1)) == 2, "[2,1,2] middle one-row gauge should clear the lower chrome")
+	_expect(int(two_one_two.claim_rows("upper_two", true, 2)) == 4, "[2,1,2] upper two-row gauge should clear its lower neighbor")
+	two_one_two.end_frame()
 
 	print("horizontal_timer_gauge_stack_smoke: ok")
 	quit(0)

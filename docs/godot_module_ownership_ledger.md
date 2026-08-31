@@ -383,6 +383,9 @@ This section is intentionally long; use search to find the nearest owner.
   active-item and character-skill duration gauges. Timed effects claim a
   key while drawing so older active bars stay lower and newer bars stack
   upward instead of skill and item modules hardcoding overlapping rows.
+  Variable-height gauges declare a row span; adjacent anchors advance by the
+  larger span so one-row and two-row chrome cannot overlap in either activation
+  order.
 - `scripts/lingpet/lingpet_catalog.gd`
   Owns Ringpet identity metadata and hatch-pool selection: pet ids,
   Korean display names, hatch weights, unlock conditions, required hatch
@@ -2662,10 +2665,11 @@ This section is intentionally long; use search to find the nearest owner.
   keeps compatibility wrappers for cache smoke tests while delegating live
   Brick Wall field drawing here.
 - `scripts/items/active_item_timer_gauge_renderer.gd`
-  Owns active-item duration gauge rendering for Magnet Field, Holy Barrier,
-  Dash Boost, Vitamin Pill, Strange Vial, and Long Boost: right-bottom timer
-  stack positioning, bar frame / fill / warning pulse drawing, duration icon
-  texture loading and prewarm, and the Magnet Field icon fallback.
+  Owns active-item duration gauge rendering for Magnet Field, Doping Potion,
+  Holy Barrier, Dash Boost, Vitamin Pill, Strange Vial, and Long Boost:
+  right-bottom timer stack positioning, live fill / warning pulse drawing,
+  approved measured-slice frame texture loading and prewarm, duration icons,
+  and the complete procedural fallback when approved chrome is unavailable.
   `active_item_effect_renderer.gd` keeps compatibility icon wrappers and
   timer-stack claim orchestration while delegating gauge drawing here.
 - `scripts/items/active_item_debug_spawn_menu.gd`

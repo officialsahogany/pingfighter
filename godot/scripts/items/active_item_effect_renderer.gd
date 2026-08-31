@@ -76,16 +76,18 @@ func prewarm_assets_step(active_item_hud_visuals: Object = null) -> bool:
 			if ResourceLoader.exists(TimerGaugeRenderer.DASH_BOOST_ICON_PATH):
 				_touch_texture(_get_dash_boost_icon_texture())
 		7:
+			_timer_gauge_renderer.prewarm_duration_gauge_frame()
+		8:
 			_brick_wall_renderer.prewarm_assets()
 			brick_wall_variant_sheet_texture = _brick_wall_renderer.brick_wall_variant_sheet_texture
 			_trampoline_renderer.prewarm_assets()
-		8:
+		9:
 			if active_item_hud_visuals != null and active_item_hud_visuals.has_method("prewarm_catalog_icons_step"):
 				if not bool(active_item_hud_visuals.prewarm_catalog_icons_step()):
 					return false
 			elif active_item_hud_visuals != null and active_item_hud_visuals.has_method("prewarm_catalog_icons"):
 				active_item_hud_visuals.prewarm_catalog_icons()
-		9:
+		10:
 			_prewarm_pickup_text()
 		_:
 			_prewarm_step_index = 0
@@ -141,59 +143,61 @@ func draw_field_effects(
 	sample_start = _perf_begin(detail_perf_logger)
 	_draw_strange_vial_effect(canvas, strange_vial_timer_context, shake_offset)
 	_perf_end(detail_perf_logger, "active_item.field.strange_vial", sample_start)
-	var has_shared_timer_stack: bool = timer_stack != null and timer_stack.has_method("claim")
+	var has_shared_timer_stack: bool = (
+		timer_stack != null and timer_stack.has_method("claim_rows")
+	)
 	var timer_stack_index := 0
 	if bool(magnet_field_context.get("active", false)):
 		if has_shared_timer_stack:
-			timer_stack_index = int(timer_stack.claim("magnet_field", true))
+			timer_stack_index = _claim_duration_gauge_rows(timer_stack, "magnet_field")
 		sample_start = _perf_begin(detail_perf_logger)
 		_timer_gauge_renderer.draw_magnet_field_timer_gauge(canvas, magnet_field_context, timer_stack_index)
 		_perf_end(detail_perf_logger, "active_item.field.timer_magnet", sample_start)
 		if not has_shared_timer_stack:
-			timer_stack_index += 1
+			timer_stack_index += TimerGaugeRenderer.DURATION_GAUGE_STACK_ROW_SPAN
 	if bool(holy_barrier_context.get("active", false)):
 		if has_shared_timer_stack:
-			timer_stack_index = int(timer_stack.claim("holy_barrier", true))
+			timer_stack_index = _claim_duration_gauge_rows(timer_stack, "holy_barrier")
 		sample_start = _perf_begin(detail_perf_logger)
 		_timer_gauge_renderer.draw_holy_barrier_timer_gauge(canvas, holy_barrier_context, timer_stack_index)
 		_perf_end(detail_perf_logger, "active_item.field.timer_holy_barrier", sample_start)
 		if not has_shared_timer_stack:
-			timer_stack_index += 1
+			timer_stack_index += TimerGaugeRenderer.DURATION_GAUGE_STACK_ROW_SPAN
 	if bool(vitamin_pill_timer_context.get("active", false)):
 		if has_shared_timer_stack:
-			timer_stack_index = int(timer_stack.claim("vitamin_pill", true))
+			timer_stack_index = _claim_duration_gauge_rows(timer_stack, "vitamin_pill")
 		sample_start = _perf_begin(detail_perf_logger)
 		_timer_gauge_renderer.draw_vitamin_pill_timer_gauge(canvas, vitamin_pill_timer_context, timer_stack_index)
 		_perf_end(detail_perf_logger, "active_item.field.timer_vitamin_pill", sample_start)
 		if not has_shared_timer_stack:
-			timer_stack_index += 1
+			timer_stack_index += TimerGaugeRenderer.DURATION_GAUGE_STACK_ROW_SPAN
 	if bool(strange_vial_timer_context.get("active", false)):
 		if has_shared_timer_stack:
-			timer_stack_index = int(timer_stack.claim("strange_vial", true))
+			timer_stack_index = _claim_duration_gauge_rows(timer_stack, "strange_vial")
 		sample_start = _perf_begin(detail_perf_logger)
 		_timer_gauge_renderer.draw_strange_vial_timer_gauge(canvas, strange_vial_timer_context, timer_stack_index)
 		_perf_end(detail_perf_logger, "active_item.field.timer_strange_vial", sample_start)
 		if not has_shared_timer_stack:
-			timer_stack_index += 1
+			timer_stack_index += TimerGaugeRenderer.DURATION_GAUGE_STACK_ROW_SPAN
 	if bool(doping_potion_context.get("active", false)):
 		if has_shared_timer_stack:
-			timer_stack_index = int(timer_stack.claim("doping_potion", true))
+			timer_stack_index = _claim_duration_gauge_rows(timer_stack, "doping_potion")
 		sample_start = _perf_begin(detail_perf_logger)
 		_timer_gauge_renderer.draw_doping_potion_timer_gauge(canvas, doping_potion_context, timer_stack_index)
 		_perf_end(detail_perf_logger, "active_item.field.timer_doping_potion", sample_start)
 		if not has_shared_timer_stack:
-			timer_stack_index += 1
+			timer_stack_index += TimerGaugeRenderer.DURATION_GAUGE_STACK_ROW_SPAN
 	if bool(long_boost_timer_context.get("active", false)):
 		if has_shared_timer_stack:
-			timer_stack_index = int(timer_stack.claim("long_boost", true))
+			timer_stack_index = _claim_duration_gauge_rows(timer_stack, "long_boost")
 		sample_start = _perf_begin(detail_perf_logger)
 		_timer_gauge_renderer.draw_long_boost_timer_gauge(canvas, long_boost_timer_context, timer_stack_index)
 		_perf_end(detail_perf_logger, "active_item.field.timer_long_boost", sample_start)
 		if not has_shared_timer_stack:
-			timer_stack_index += 1
+			timer_stack_index += TimerGaugeRenderer.DURATION_GAUGE_STACK_ROW_SPAN
 	if bool(dash_boost_context.get("active", false)):
 		if has_shared_timer_stack:
-			timer_stack_index = int(timer_stack.claim("dash_boost", true))
+			timer_stack_index = _claim_duration_gauge_rows(timer_stack, "dash_boost")
 		sample_start = _perf_begin(detail_perf_logger)
 		_timer_gauge_renderer.draw_dash_boost_timer_gauge(canvas, dash_boost_context, timer_stack_index)
 		_perf_end(detail_perf_logger, "active_item.field.timer_dash_boost", sample_start)
@@ -204,6 +208,15 @@ func draw_field_effects(
 		if particle_value is Dictionary:
 			_draw_pickup_particle(canvas, particle_value, shake_offset)
 	_perf_end(detail_perf_logger, "active_item.field.pickup_particles", sample_start)
+
+
+func _claim_duration_gauge_rows(timer_stack: Object, key: String) -> int:
+	if timer_stack != null and timer_stack.has_method("claim_rows"):
+		return maxi(
+			0,
+			int(timer_stack.claim_rows(key, true, TimerGaugeRenderer.DURATION_GAUGE_STACK_ROW_SPAN))
+		)
+	return 0
 
 
 func draw_pickup_effect(

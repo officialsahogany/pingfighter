@@ -2,12 +2,14 @@ extends RefCounted
 
 var active_order: Array[String] = []
 var seen_this_frame: Dictionary = {}
+var row_span_by_key: Dictionary = {}
 var frame_open := false
 
 
 func reset() -> void:
 	active_order.clear()
 	seen_this_frame.clear()
+	row_span_by_key.clear()
 	frame_open = false
 
 
@@ -17,6 +19,10 @@ func begin_frame() -> void:
 
 
 func claim(key: String, active: bool = true) -> int:
+	return claim_rows(key, active, 1)
+
+
+func claim_rows(key: String, active: bool = true, row_span: int = 1) -> int:
 	if key == "":
 		return -1
 	if not active:
@@ -26,7 +32,8 @@ func claim(key: String, active: bool = true) -> int:
 		seen_this_frame[key] = true
 	if not active_order.has(key):
 		active_order.append(key)
-	return active_order.find(key)
+	row_span_by_key[key] = maxi(1, row_span)
+	return _get_row_index(key)
 
 
 func deactivate(key: String) -> void:
@@ -34,6 +41,7 @@ func deactivate(key: String) -> void:
 	if index >= 0:
 		active_order.remove_at(index)
 	seen_this_frame.erase(key)
+	row_span_by_key.erase(key)
 
 
 func end_frame() -> void:
@@ -43,15 +51,32 @@ func end_frame() -> void:
 		var key: String = active_order[index]
 		if not seen_this_frame.has(key):
 			active_order.remove_at(index)
+			row_span_by_key.erase(key)
 	seen_this_frame.clear()
 	frame_open = false
 
 
 func get_index(key: String) -> int:
-	return active_order.find(key)
+	return _get_row_index(key)
 
 
 func get_active_order() -> Array[String]:
 	var snapshot: Array[String] = []
 	snapshot.append_array(active_order)
 	return snapshot
+
+
+func _get_row_index(key: String) -> int:
+	var order_index: int = active_order.find(key)
+	if order_index < 0:
+		return -1
+	var row_index := 0
+	for index in range(1, order_index + 1):
+		var preceding_key: String = active_order[index - 1]
+		var current_key: String = active_order[index]
+		row_index += maxi(_get_row_span(preceding_key), _get_row_span(current_key))
+	return row_index
+
+
+func _get_row_span(key: String) -> int:
+	return maxi(1, int(row_span_by_key.get(key, 1)))

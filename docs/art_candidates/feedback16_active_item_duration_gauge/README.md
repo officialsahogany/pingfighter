@@ -1,11 +1,11 @@
 # Feedback16 T5 지속형 액티브 게이지 HUD 아트 후보
 
-Status: **approval-only / runtime not wired**.
+Status: **approved / runtime wired (2026-09-01)**.
 
-생산 HUD는 관제탑이 이 후보를 명시적으로 승인할 때까지
-`active_item_timer_gauge_renderer.gd`의 절차 프레임과 라이브 채움 경로를
-그대로 유지한다. 이 후보는 `godot/` 리소스 경로, 텍스처 프리웜, 렌더러에
-등록하지 않았다.
+관제탑 승인에 따라 생산 HUD는 이 후보를 VRAM 압축 텍스처로 프리웜하고,
+측정 앵커로 자른 bar/collar 조각을 기존 `150x12` 라이브 채움 위에 그린다.
+절차 프레임은 승인 텍스처가 없거나 프리웜되지 않은 경우의 완전한 폴백으로
+유지한다.
 
 ## Candidate
 
@@ -39,9 +39,35 @@ HUD chrome underneath it.
 - resulting icon aperture: approximately `26x26`
 - resulting inner channel: approximately `150x12.8`
 
-The source is intentionally kept at review resolution. Runtime alignment and a
-Godot `.import` sidecar are deferred until approval because the candidate is not
-inside `godot/` and is not a production resource.
+The approved source remains at review resolution; the runtime uses measured
+regions instead of resampling the full 2103x748 canvas.
+
+## Approved runtime promotion
+
+- Runtime PNG:
+  `res://assets/ui/hud/active_item_duration_gauge_frame_imagegen_v1.png`
+- SHA-256:
+  `D26A81B65703FAF6DBC6774B38037311E25391B8800F45729100281C1A1A2FAC`
+- Import: `compress/mode=2`, `compress/high_quality=true`, mipmaps disabled,
+  `metadata.vram_texture=true`; both BPTC and ASTC `.ctex` destinations were
+  materialized by an editor-owned GUI import.
+- Bar source region: `Rect2(459, 190, 1580, 290)`. It is non-uniformly scaled
+  so the measured source channel maps exactly onto the live `150x12` channel.
+- Collar source region: `Rect2(61, 130, 430, 400)`. It is uniformly scaled so
+  the measured icon aperture is `22px` high; the live item icon is drawn at
+  `18x18` on the measured aperture center.
+- Runtime draw order: live channel background and ratio fill, bar slice, collar
+  slice, then live item icon. The collar is the seam-covering top layer and no
+  legacy procedural chrome is mixed below the accepted PNG.
+- At stack row zero, the merged chrome bounds are approximately `202x35.5` at
+  `x=551.9..753.6`, `y=709.6..745.1` in the `760x750` playfield.
+- Duration gauges reserve a two-row (`36px`) stack pitch. Mixed one-row and
+  two-row gauges use the maximum adjacent span, so activation order cannot make
+  their bounds overlap.
+- Production owner:
+  `res://scripts/items/active_item_timer_gauge_renderer.gd`; the seven duration
+  paths are magnet field, doping potion, holy barrier, dash boost, vitamin pill,
+  strange vial, and long boost.
 
 ## Final prompt
 
