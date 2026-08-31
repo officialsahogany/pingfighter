@@ -951,6 +951,16 @@ func _verify_outcome_grade_hover_draw_route() -> void:
 		and str(reveal_call.get("title", "")) == expected_names[4],
 		"production reveal draw must derive 득도 from the realized byproduct count"
 	)
+	# 상승무공 경로는 사양상 말줄임 표면이 없다(설명=자동 줄바꿈 계약).
+	# 두 점 말줄임 가시 레그는 _limit_line이 사는 표준 리빌 경로로 검증한다.
+	renderer.limited_lines.clear()
+	var standard_record: Dictionary = (snapshot["committed_record"] as Dictionary).duplicate(true)
+	standard_record["outcome"] = PerkFusionOutcomeRules.OUTCOME_STABLE
+	standard_record["byproducts"] = []
+	snapshot["committed_record"] = standard_record
+	runtime_state.fusion_snapshot = snapshot
+	draw_canvas.queue_redraw()
+	await process_frame
 	var visible_two_dot_truncation := false
 	for visible_line: String in renderer.limited_lines:
 		if visible_line.ends_with("..") and not visible_line.ends_with("..."):

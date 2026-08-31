@@ -88,6 +88,7 @@ var _ascension_bound_catalog_id := 0
 var _ascension_layout_view_size := Vector2(-1.0, -1.0)
 var _ascension_fusion_name := ""
 var _ascension_pair_icon_key := ""
+var _ascension_heading_title := ""
 var _ascension_empty_text_draw_count := 0
 var _ascension_legacy_summary_draw_count := 0
 var _last_reveal_draw_receipt: Dictionary = {}
@@ -148,6 +149,7 @@ func reset() -> void:
 	_ascension_bound_catalog_id = 0
 	_ascension_layout_view_size = Vector2(-1.0, -1.0)
 	_ascension_fusion_name = ""
+	_ascension_heading_title = ""
 	_ascension_pair_icon_key = ""
 	_ascension_empty_text_draw_count = 0
 	_ascension_legacy_summary_draw_count = 0
@@ -1178,6 +1180,10 @@ func _ensure_ascension_reveal_model(
 			if not source_names.is_empty()
 			else PerkFusionLocalization.text("fusion_default")
 		)
+		_ascension_heading_title = _outcome_title(
+			str(record.get("outcome", "byproduct")),
+			_record_byproduct_ids(record).size()
+		)
 		_ascension_pair_icon_key = PerkFusionIconKey.build(
 			str(record.get("fusion_id", "")),
 			int(record.get("created_revision", 0)),
@@ -1267,7 +1273,11 @@ func _prepare_ascension_layout_cache(layout: Dictionary, view_size: Vector2) -> 
 			filled_count += 1
 			slot_ids.append(str(slot.get("icon_id", "")))
 
-	var heading_title := PerkFusionLocalization.text("outcome_byproduct")
+	var heading_title := (
+		_ascension_heading_title
+		if not _ascension_heading_title.is_empty()
+		else PerkFusionLocalization.text("outcome_byproduct")
+	)
 	var heading_subtitle := PerkFusionLocalization.text("reveal_subtitle")
 	var result_rect := _as_rect2(layout.get("result_rect", Rect2()))
 	var legacy_icon_size := clampf(
