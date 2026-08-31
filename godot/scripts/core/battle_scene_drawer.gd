@@ -22,6 +22,9 @@ const BattleSceneModalGateController := preload(
 const RuntimePerkHudActivationFxHost := preload(
 	"res://scripts/hud/runtime_perk_hud_activation_fx_host.gd"
 )
+const RuntimePerkActivationNotifier := preload(
+	"res://scripts/characters/runtime_perk_activation_notifier.gd"
+)
 
 const BACKGROUND_COLOR := Color(0.02, 0.02, 0.05)
 const TOWER_PLAYFIELD_ONLY_NONCOMBAT_PHASES := [
@@ -157,6 +160,7 @@ func _draw_perk_hud_strip(canvas: CanvasItem, registry: Object, view_size: Vecto
 		display_projection,
 		pointer_position
 	)
+	_emit_deferred_perk_hud_activations(registry, perk_state)
 	_update_perk_hud_activation_fx(
 		canvas,
 		registry,
@@ -173,6 +177,33 @@ func _draw_perk_hud_strip(canvas: CanvasItem, registry: Object, view_size: Vecto
 		(hover_receipt as Dictionary)["perk_state"] = perk_state
 		(hover_receipt as Dictionary)["pointer_position"] = pointer_position
 	return hover_receipt
+
+
+func _emit_deferred_perk_hud_activations(registry: Object, perk_state: Object) -> void:
+	if (
+		perk_state == null
+		or not perk_state.has_method("has_runtime_perk_hud_deferred_activations")
+		or not bool(perk_state.has_runtime_perk_hud_deferred_activations())
+		or not perk_state.has_method("take_runtime_perk_hud_deferred_activations")
+	):
+		return
+	if _is_perk_hud_activation_fx_blocked(registry, perk_state):
+		return
+	var activations_value: Variant = perk_state.take_runtime_perk_hud_deferred_activations()
+	if not (activations_value is Array):
+		return
+	for activation_value: Variant in activations_value:
+		if not (activation_value is Dictionary):
+			continue
+		var activation: Dictionary = activation_value
+		var metadata_value: Variant = activation.get("metadata", {})
+		var metadata: Dictionary = metadata_value if metadata_value is Dictionary else {}
+		RuntimePerkActivationNotifier.notify_runtime_state(
+			perk_state,
+			str(activation.get("perk_id", "")),
+			str(activation.get("event_kind", "")),
+			metadata
+		)
 
 
 func _update_perk_hud_activation_fx(

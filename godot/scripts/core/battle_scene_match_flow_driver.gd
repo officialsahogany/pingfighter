@@ -12,6 +12,9 @@ const TowerAscentBossRegistry := preload(
 )
 const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 
+const BATTERY_PERK_ID := "battery"
+const BATTERY_STAGE_TRANSITION_EVENT_KIND := "stage_gauge_preserved"
+
 var _fallback_scene_config: Object = BattleSceneConfig.new()
 var _fallback_reset_result_applier: Object = BattleSceneMatchResetResultApplier.new()
 
@@ -803,9 +806,11 @@ func reset_for_stage_transition(
 	var controller: Object = _get_instance(registry, "match_flow_controller")
 	if controller == null or owner == null:
 		return
+	_clear_battery_deferred_activation(registry)
 	if not controller.has_method("reset_for_stage_transition"):
 		reset_game(owner, registry, reset_drive_input_callback, reset_ball_callback)
 		return
+	var battery_receipt := _resolve_battery_stage_transition(owner, registry)
 	var result: Dictionary = controller.reset_for_stage_transition(_get_match_flow_deps(
 		registry,
 		int(_get_owner_value(owner, "current_stage", 1)),
@@ -814,9 +819,12 @@ func reset_for_stage_transition(
 		"reset_drive_input": reset_drive_input_callback,
 		"reset_ball": reset_ball_callback,
 	})
+	if battery_receipt.has("special_gauge"):
+		result["special_gauge"] = float(battery_receipt["special_gauge"])
 	_get_reset_result_applier(registry).apply_reset_result(owner, result)
 	_reset_active_item_cooldowns_for_stage_transition(owner, registry)
 	_notify_mythic_stage_advance(owner, registry)
+	_latch_applied_battery_stage_transition(owner, registry, battery_receipt)
 
 
 func reset_for_continue(
@@ -897,6 +905,82 @@ func _get_match_flow_deps(
 		deps["league_boss_paddle_scale"] = _get_league_boss_paddle_scale(owner, registry)
 		_perf_end(context_perf_logger, "%s.owner_extras" % perf_label_prefix, owner_start)
 	return deps
+
+
+func _resolve_battery_stage_transition(owner: Object, registry: Object) -> Dictionary:
+	var mythic_item_runtime: Object = _get_instance(registry, "mythic_item_runtime")
+	if (
+		mythic_item_runtime == null
+		or not mythic_item_runtime.has_method("get_stage_transition_gauge")
+	):
+		return {}
+	var active_item_runtime: Object = _get_instance(registry, "active_item_runtime")
+	var aipill_active := (
+		active_item_runtime != null
+		and active_item_runtime.has_method("is_aipill_active")
+		and bool(active_item_runtime.is_aipill_active())
+	)
+	var current_gauge := maxf(0.0, float(_get_owner_value(owner, "special_gauge", 0.0)))
+	var gauge_max := maxf(0.0, float(_get_owner_value(owner, "special_gauge_max", 500.0)))
+	var preserved_gauge := clampf(float(mythic_item_runtime.get_stage_transition_gauge(
+		current_gauge,
+		gauge_max,
+		aipill_active
+	)), 0.0, gauge_max)
+	var preserve_pct := 0.0
+	if mythic_item_runtime.has_method("get_battery_gauge_preserve_pct"):
+		preserve_pct = maxf(0.0, float(mythic_item_runtime.get_battery_gauge_preserve_pct()))
+	return {
+		"special_gauge": preserved_gauge,
+		"battery_effect_applied": not aipill_active and preserve_pct > 0.0 and preserved_gauge > 0.0,
+		"current_gauge": current_gauge,
+		"gauge_max": gauge_max,
+		"preserved_gauge": preserved_gauge,
+		"preserve_pct": preserve_pct,
+	}
+
+
+func _clear_battery_deferred_activation(registry: Object) -> void:
+	var perk_state: Object = _get_instance(registry, "runtime_perk_state")
+	if (
+		perk_state != null
+		and perk_state.has_method("clear_runtime_perk_hud_deferred_activation")
+	):
+		perk_state.clear_runtime_perk_hud_deferred_activation(BATTERY_PERK_ID)
+
+
+func _latch_applied_battery_stage_transition(
+	owner: Object,
+	registry: Object,
+	receipt: Dictionary
+) -> void:
+	if not bool(receipt.get("battery_effect_applied", false)):
+		return
+	var preserved_gauge := float(receipt.get("preserved_gauge", 0.0))
+	if (
+		preserved_gauge <= 0.0
+		or not is_equal_approx(
+			float(_get_owner_value(owner, "special_gauge", 0.0)),
+			preserved_gauge
+		)
+	):
+		return
+	var perk_state: Object = _get_instance(registry, "runtime_perk_state")
+	if (
+		perk_state == null
+		or not perk_state.has_method("latch_runtime_perk_hud_deferred_activation")
+	):
+		return
+	perk_state.latch_runtime_perk_hud_deferred_activation(
+		BATTERY_PERK_ID,
+		BATTERY_STAGE_TRANSITION_EVENT_KIND,
+		{
+			"previous_gauge": float(receipt.get("current_gauge", 0.0)),
+			"preserved_gauge": preserved_gauge,
+			"gauge_max": float(receipt.get("gauge_max", 0.0)),
+			"preserve_pct": float(receipt.get("preserve_pct", 0.0)),
+		}
+	)
 
 
 func _get_scoreboard_result_deps(registry: Object, current_stage: int, owner: Object) -> Dictionary:

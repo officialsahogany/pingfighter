@@ -12,6 +12,7 @@ var _generation := 0
 var _latest_serial := 0
 var _events: Array[Dictionary] = []
 var _last_dedupe_frames: Dictionary = {}
+var _deferred_activations: Dictionary = {}
 var _cached_snapshot: Dictionary = {
 	"generation": 0,
 	"latest_serial": 0,
@@ -74,11 +75,58 @@ func get_snapshot() -> Dictionary:
 	return _cached_snapshot
 
 
+func latch_deferred_activation(
+	perk_id: String,
+	event_kind: String,
+	raw_skill_levels: Dictionary,
+	metadata: Dictionary = {}
+) -> bool:
+	var normalized_perk_id := perk_id.strip_edges()
+	if normalized_perk_id.is_empty():
+		return false
+	if int(raw_skill_levels.get(normalized_perk_id, 0)) <= 0:
+		return false
+	if _deferred_activations.has(normalized_perk_id):
+		return false
+	_deferred_activations[normalized_perk_id] = {
+		"perk_id": normalized_perk_id,
+		"event_kind": event_kind.strip_edges(),
+		"metadata": metadata.duplicate(true),
+	}
+	return true
+
+
+func has_deferred_activations() -> bool:
+	return not _deferred_activations.is_empty()
+
+
+func get_deferred_activation_count() -> int:
+	return _deferred_activations.size()
+
+
+func take_deferred_activations() -> Array:
+	var perk_ids: Array = _deferred_activations.keys()
+	perk_ids.sort()
+	var activations: Array = []
+	for perk_id_value: Variant in perk_ids:
+		var perk_id := str(perk_id_value)
+		var activation_value: Variant = _deferred_activations.get(perk_id, {})
+		if activation_value is Dictionary:
+			activations.append((activation_value as Dictionary).duplicate(true))
+	_deferred_activations.clear()
+	return activations
+
+
+func clear_deferred_activation(perk_id: String) -> bool:
+	return _deferred_activations.erase(perk_id.strip_edges())
+
+
 func reset() -> void:
 	_generation += 1
 	_latest_serial = 0
 	_events.clear()
 	_last_dedupe_frames.clear()
+	_deferred_activations.clear()
 	_rebuild_snapshot()
 
 

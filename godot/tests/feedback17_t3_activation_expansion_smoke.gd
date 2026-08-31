@@ -5,7 +5,14 @@ const ActiveItemBrickWallActions := preload("res://scripts/items/active_item_bri
 const ActiveItemFieldItemMotion := preload("res://scripts/items/active_item_field_item_motion.gd")
 const ActiveItemFieldSpawnQueue := preload("res://scripts/items/active_item_field_spawn_queue.gd")
 const ActiveItemThrowActivation := preload("res://scripts/items/active_item_throw_activation.gd")
+const BattleSceneDrawer := preload("res://scripts/core/battle_scene_drawer.gd")
+const BattleSceneMatchFlowDriver := preload(
+	"res://scripts/core/battle_scene_match_flow_driver.gd"
+)
 const LaurelLeafShieldState := preload("res://scripts/characters/laurel_leaf_shield_state.gd")
+const MythicItemCapacityGaugeRuntime := preload(
+	"res://scripts/items/mythic_item_capacity_gauge_runtime.gd"
+)
 const MythicItemSoulBurstRuntime := preload("res://scripts/items/mythic_item_soul_burst_runtime.gd")
 const MythicItemVenomMistRuntime := preload("res://scripts/items/mythic_item_venom_mist_runtime.gd")
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
@@ -64,11 +71,11 @@ const WIRED_SOURCE_KINDS := {
 	"sacred_laurel": "leaf_blocked_ball",
 	"yangui_hoechun": "energy_wave_started",
 	"banana_master": "banana_throw_armed",
+	"battery": "stage_gauge_preserved",
 }
 const SURFACE_ABSENT_SOURCES := [
 	"downtown_treasure_map",
 	"dowsing_goggles",
-	"battery",
 ]
 
 
@@ -109,6 +116,43 @@ class RecordingPerkState:
 	func get_runtime_perk_hud_activation_snapshot() -> Dictionary:
 		return activation_state.get_snapshot()
 
+	func get_converted_perk_effect_level(perk_id: String) -> int:
+		return int(runtime_skill_levels.get(perk_id, 0))
+
+	func latch_runtime_perk_hud_deferred_activation(
+		perk_id: String,
+		event_kind: String,
+		metadata: Dictionary = {}
+	) -> bool:
+		if not activation_state.has_method("latch_deferred_activation"):
+			return false
+		return bool(activation_state.latch_deferred_activation(
+			perk_id,
+			event_kind,
+			runtime_skill_levels,
+			metadata
+		))
+
+	func take_runtime_perk_hud_deferred_activations() -> Array:
+		if not activation_state.has_method("take_deferred_activations"):
+			return []
+		return activation_state.take_deferred_activations()
+
+	func has_runtime_perk_hud_deferred_activations() -> bool:
+		if not activation_state.has_method("has_deferred_activations"):
+			return false
+		return bool(activation_state.has_deferred_activations())
+
+	func clear_runtime_perk_hud_deferred_activation(perk_id: String) -> bool:
+		if not activation_state.has_method("clear_deferred_activation"):
+			return false
+		return bool(activation_state.clear_deferred_activation(perk_id))
+
+	func get_runtime_perk_hud_deferred_activation_count() -> int:
+		if not activation_state.has_method("get_deferred_activation_count"):
+			return 0
+		return int(activation_state.get_deferred_activation_count())
+
 	func get_dash_duration_frames(base_frames: float) -> float:
 		return base_frames
 
@@ -147,6 +191,122 @@ class FakeOwner:
 
 	func queue_redraw() -> void:
 		pass
+
+
+class FakeTransitionOwner:
+	extends RefCounted
+
+	var current_stage := 2
+	var special_gauge := 240.0
+	var special_gauge_max := 500.0
+
+
+class FakeTransitionContextBuilder:
+	extends RefCounted
+
+	func build_match_flow_deps(_registry: Object, current_stage: int = 1) -> Dictionary:
+		return {"current_stage": current_stage}
+
+
+class FakeTransitionController:
+	extends RefCounted
+
+	var round_restart_calls := 0
+
+	func reset_for_stage_transition(_deps: Dictionary, _callbacks: Dictionary) -> Dictionary:
+		return {"special_gauge": 0.0}
+
+	func handle_round_restart(
+		_reason: String,
+		_deps: Dictionary,
+		_callbacks: Dictionary
+	) -> void:
+		round_restart_calls += 1
+
+
+class FakeTransitionResultApplier:
+	extends RefCounted
+
+	func apply_reset_result(owner: Object, result: Dictionary) -> void:
+		owner.set("special_gauge", float(result.get("special_gauge", 0.0)))
+
+
+class FakeTransitionActiveItemRuntime:
+	extends RefCounted
+
+	var aipill_active := false
+	var reset_calls := 0
+
+	func is_aipill_active() -> bool:
+		return aipill_active
+
+	func reset_for_stage_transition(_owner: Object, _registry: Object) -> void:
+		reset_calls += 1
+
+
+class BatteryTransitionRuntime:
+	extends RefCounted
+
+	var capacity_gauge_runtime: Object = MythicItemCapacityGaugeRuntime.new()
+	var runtime_perk_state_ref: Object
+	var stage_advance_calls := 0
+
+	func _init(perk_state: Object) -> void:
+		runtime_perk_state_ref = perk_state
+
+	func get_converted_perk_effect_level(perk_id: String) -> int:
+		return int(runtime_perk_state_ref.get_converted_perk_effect_level(perk_id))
+
+	func get_stage_transition_gauge(
+		current_gauge: float,
+		gauge_max: float,
+		aipill_active: bool
+	) -> float:
+		return float(capacity_gauge_runtime.get_stage_transition_gauge(
+			self,
+			current_gauge,
+			gauge_max,
+			aipill_active
+		))
+
+	func get_battery_gauge_preserve_pct() -> float:
+		return float(capacity_gauge_runtime.get_battery_gauge_preserve_pct(self))
+
+	func on_stage_advance(_owner: Object, _registry: Object) -> void:
+		stage_advance_calls += 1
+
+
+class FakeHudStripRenderer:
+	extends RefCounted
+
+	var POINTER_OUTSIDE_VIEW := Vector2(-100000.0, -100000.0)
+	var draw_calls := 0
+
+	func has_visible_entries(levels: Dictionary, _display_projection: Dictionary) -> bool:
+		return not levels.is_empty()
+
+	func draw(
+		_canvas: CanvasItem,
+		_levels: Dictionary,
+		_catalog: Object,
+		_icon_renderer: Object,
+		_game_offset: Vector2,
+		_game_size: Vector2,
+		_display_projection: Dictionary,
+		_pointer_position: Vector2
+	) -> Dictionary:
+		draw_calls += 1
+		return {}
+
+	func get_strip_entries_cached(
+		_levels: Dictionary,
+		_catalog: Object,
+		_display_projection: Dictionary
+	) -> Array:
+		return [{"id": "battery"}]
+
+	func get_strip_layout(_entry_count: int, _game_offset: Vector2, _game_size: Vector2) -> Dictionary:
+		return {"visible": true}
 
 
 class FakeSkillConfig:
@@ -334,6 +494,7 @@ func _init() -> void:
 	_verify_active_item_production_paths()
 	_verify_bonus_spawn_production_paths()
 	_verify_sustained_mythic_production_paths()
+	_verify_battery_deferred_stage_entry_path()
 	if _failed:
 		quit(1)
 		return
@@ -342,8 +503,8 @@ func _init() -> void:
 
 
 func _verify_handoff_cardinality() -> void:
-	_expect(WIRED_SOURCE_KINDS.size() == 36, "AC1 should wire the 36 battle-surface sources")
-	_expect(SURFACE_ABSENT_SOURCES.size() == 3, "AC1 should preserve three explicit surface-absent sources")
+	_expect(WIRED_SOURCE_KINDS.size() == 37, "AC2 should wire Battery as the deferred stage-entry source")
+	_expect(SURFACE_ABSENT_SOURCES.size() == 2, "AC2 should preserve the two intentionally excluded result-card sources")
 	_expect(
 		WIRED_SOURCE_KINDS.size() + SURFACE_ABSENT_SOURCES.size() == 39,
 		"the handoff title says 40, but its enumerated source list contains exactly 39"
@@ -701,6 +862,129 @@ func _verify_sustained_mythic_production_paths() -> void:
 	venom.update_runtime(runtime, null, venom_registry, 1.0)
 	_expect(_latest_serial(venom_state) == venom_serial, "poison-mist duration updates must not re-emit")
 
+	PerkConversionFlags.debug_set_enabled(previous_conversion_flag)
+
+
+func _verify_battery_deferred_stage_entry_path() -> void:
+	var previous_conversion_flag := PerkConversionFlags.is_enabled()
+	PerkConversionFlags.debug_set_enabled(true)
+	var perk_state := _new_perk_state(["battery"])
+	var controller := FakeTransitionController.new()
+	var active_item_runtime := FakeTransitionActiveItemRuntime.new()
+	var mythic_runtime := BatteryTransitionRuntime.new(perk_state)
+	var registry := FakeRegistry.new(perk_state, {
+		"battle_update_context": FakeTransitionContextBuilder.new(),
+		"match_flow_controller": controller,
+		"battle_scene_match_reset_result_applier": FakeTransitionResultApplier.new(),
+		"active_item_runtime": active_item_runtime,
+		"mythic_item_runtime": mythic_runtime,
+	})
+	var owner := FakeTransitionOwner.new()
+	var driver := BattleSceneMatchFlowDriver.new()
+	driver.reset_for_stage_transition(owner, registry, Callable(), Callable())
+	_expect(is_equal_approx(owner.special_gauge, 60.0), "Battery stage entry should apply the real Lv.1 25% gauge preservation")
+	_expect(
+		perk_state.get_runtime_perk_hud_deferred_activation_count() == 1,
+		"an actually applied Battery preservation should latch once at stage entry"
+	)
+	_expect(_get_events(perk_state).is_empty(), "stage entry should defer the burst until the slot HUD is drawn")
+
+	var drawer := BattleSceneDrawer.new()
+	var strip_renderer := FakeHudStripRenderer.new()
+	drawer.hud_strip_renderer = strip_renderer
+	var canvas := Node2D.new()
+	drawer._draw_perk_hud_strip(
+		canvas,
+		registry,
+		Vector2(1280.0, 750.0),
+		{"game_offset": Vector2(260.0, 0.0), "game_size": Vector2(760.0, 750.0)}
+	)
+	_expect(strip_renderer.draw_calls == 1, "the Battery receipt should be consumed from the actual first HUD draw path")
+	_expect(_get_events(perk_state).size() == 1, "the first slot HUD frame should emit exactly one deferred Battery burst")
+	_expect(_single_event_kind(perk_state) == "stage_gauge_preserved", "the deferred Battery burst should retain its event kind")
+	_expect(
+		perk_state.get_runtime_perk_hud_deferred_activation_count() == 0,
+		"the first slot HUD frame should consume the Battery latch"
+	)
+
+	drawer._draw_perk_hud_strip(
+		canvas,
+		registry,
+		Vector2(1280.0, 750.0),
+		{"game_offset": Vector2(260.0, 0.0), "game_size": Vector2(760.0, 750.0)}
+	)
+	driver.handle_round_restart(registry, "fixture", Callable())
+	drawer._draw_perk_hud_strip(
+		canvas,
+		registry,
+		Vector2(1280.0, 750.0),
+		{"game_offset": Vector2(260.0, 0.0), "game_size": Vector2(760.0, 750.0)}
+	)
+	driver.reset_for_continue(owner, registry, Callable(), Callable())
+	drawer._draw_perk_hud_strip(
+		canvas,
+		registry,
+		Vector2(1280.0, 750.0),
+		{"game_offset": Vector2(260.0, 0.0), "game_size": Vector2(760.0, 750.0)}
+	)
+	_expect(controller.round_restart_calls == 1, "the fixture should traverse the production round-restart path")
+	_expect(_get_events(perk_state).size() == 1, "redraw, round restart, and continue reentry must not duplicate the Battery burst")
+
+	var no_op_state := _new_perk_state(["battery"])
+	_expect(
+		no_op_state.latch_runtime_perk_hud_deferred_activation(
+			"battery",
+			"stale_fixture"
+		),
+		"the no-op fixture should begin with a stale deferred latch"
+	)
+	var no_op_registry := FakeRegistry.new(no_op_state, {
+		"battle_update_context": FakeTransitionContextBuilder.new(),
+		"match_flow_controller": FakeTransitionController.new(),
+		"battle_scene_match_reset_result_applier": FakeTransitionResultApplier.new(),
+		"active_item_runtime": FakeTransitionActiveItemRuntime.new(),
+		"mythic_item_runtime": BatteryTransitionRuntime.new(no_op_state),
+	})
+	var no_op_owner := FakeTransitionOwner.new()
+	no_op_owner.special_gauge = 3.0
+	driver.reset_for_stage_transition(no_op_owner, no_op_registry, Callable(), Callable())
+	_expect(is_zero_approx(no_op_owner.special_gauge), "a floored zero-gauge Battery result should remain a no-op")
+	_expect(
+		no_op_state.get_runtime_perk_hud_deferred_activation_count() == 0,
+		"a new stage transition should clear the stale latch without relatching a no-op"
+	)
+	drawer._draw_perk_hud_strip(
+		canvas,
+		no_op_registry,
+		Vector2(1280.0, 750.0),
+		{"game_offset": Vector2(260.0, 0.0), "game_size": Vector2(760.0, 750.0)}
+	)
+	_expect(_get_events(no_op_state).is_empty(), "an owned but zero-effect Battery transition must not emit")
+
+	var unowned_state := _new_perk_state(["dash_acceleration"])
+	var unowned_registry := FakeRegistry.new(unowned_state, {
+		"battle_update_context": FakeTransitionContextBuilder.new(),
+		"match_flow_controller": FakeTransitionController.new(),
+		"battle_scene_match_reset_result_applier": FakeTransitionResultApplier.new(),
+		"active_item_runtime": FakeTransitionActiveItemRuntime.new(),
+		"mythic_item_runtime": BatteryTransitionRuntime.new(unowned_state),
+	})
+	var unowned_owner := FakeTransitionOwner.new()
+	driver.reset_for_stage_transition(unowned_owner, unowned_registry, Callable(), Callable())
+	drawer._draw_perk_hud_strip(
+		canvas,
+		unowned_registry,
+		Vector2(1280.0, 750.0),
+		{"game_offset": Vector2(260.0, 0.0), "game_size": Vector2(760.0, 750.0)}
+	)
+	_expect(is_zero_approx(unowned_owner.special_gauge), "unowned Battery should preserve no gauge")
+	_expect(
+		unowned_state.get_runtime_perk_hud_deferred_activation_count() == 0,
+		"unowned Battery must not latch"
+	)
+	_expect(_get_events(unowned_state).is_empty(), "unowned Battery must not emit on a visible HUD draw")
+	canvas.free()
+	drawer = null
 	PerkConversionFlags.debug_set_enabled(previous_conversion_flag)
 
 

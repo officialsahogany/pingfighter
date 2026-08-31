@@ -1659,6 +1659,35 @@ func get_runtime_perk_hud_activation_snapshot() -> Dictionary:
 	return _hud_activation_state.get_snapshot()
 
 
+func latch_runtime_perk_hud_deferred_activation(
+	perk_id: String,
+	event_kind: String,
+	metadata: Dictionary = {}
+) -> bool:
+	return _hud_activation_state.latch_deferred_activation(
+		perk_id,
+		event_kind,
+		runtime_skill_levels,
+		metadata
+	)
+
+
+func has_runtime_perk_hud_deferred_activations() -> bool:
+	return _hud_activation_state.has_deferred_activations()
+
+
+func get_runtime_perk_hud_deferred_activation_count() -> int:
+	return _hud_activation_state.get_deferred_activation_count()
+
+
+func take_runtime_perk_hud_deferred_activations() -> Array:
+	return _hud_activation_state.take_deferred_activations()
+
+
+func clear_runtime_perk_hud_deferred_activation(perk_id: String) -> bool:
+	return _hud_activation_state.clear_deferred_activation(perk_id)
+
+
 func try_proc_hyeonmun_charyeok(context: Dictionary = {}, deps: Dictionary = {}) -> Dictionary:
 	return _hyeonmun_charyeok_runtime_state.try_proc_from_runtime_state(
 		self,
