@@ -7238,8 +7238,8 @@ This section is intentionally long; use search to find the nearest owner.
   firearm-specific fire / impact cue wrappers, AK-47 rapid-fire layered
   player mixing, Horn Strawberry transform / eat / stem / field / horn /
   bomb-trigger dedicated cues, round-set sound, Stage 2 hydro / stone-break /
-  rock-hit / rock-spawn / boss-cry / quake-loop cues, Stage 1 BGM looping
-  with Python's per-track gain, pitch randomization, and audio-player factory
+  rock-hit / rock-spawn / boss-cry / quake-loop cues, shared combat BGM looping
+  with catalog-authored per-track gain, pitch reset, and audio-player factory
   delegation. It retains public Guardian Spirit click-voice player properties,
   final pitch/play policy, lazy replacement SFX-bus configuration, and staged
   setup group side effects while delegating that catalog and player cache to
@@ -7257,13 +7257,13 @@ This section is intentionally long; use search to find the nearest owner.
   state/adoption, panner effects/cache, and pan geometry to
   `game_audio_bus_controller.gd`.
   It retains the Stage 1 BGM compatibility constants plus Stage 1-7 player
-  properties, owner-stage filtering, per-step player/mute setup side effects,
-  and shared-stream-safe loop mutation while delegating the retained Stage 1
-  spec, ordered prewarm/catalog pools, and player cache to
-  `stage_bgm_audio.gd`. Stage 2-7 properties intentionally resolve null until
-  replacement tracks are registered. It retains public BGM method and state/RNG
-  property facades while delegating prime/play/stop/mute state, shared mute
-  persistence, and Stage 1/2 selection RNG to
+  properties, one-step mute-state setup, and shared-stream-safe loop mutation
+  while delegating the ordered 24-track combat pool, per-track specs, and lazy
+  player cache to `stage_bgm_audio.gd`. Stage 2-7 properties remain fail-closed
+  stage-specific compatibility seams. It retains public BGM method and
+  current/prepared/mute/RNG property facades while delegating prepared-choice
+  lifecycle, play/stop/mute state, shared mute persistence, and independent
+  combat-presentation RNG to
   `stage_bgm_playback_controller.gd`.
   It retains UI move/confirm/back/perk-select/character-info-toggle
   compatibility constants and
@@ -7398,17 +7398,18 @@ This section is intentionally long; use search to find the nearest owner.
   composition and setup side effects plus compatibility properties used by
   boot performance labels.
 - `scripts/audio/stage_bgm_audio.gd`
-  Owns the retained Stage 1 BGM spec/gain, stable setup/prewarm order, Stage
-  1/2 selection pools, required-stream projection, and player cache. Stage 2-7
-  keys remain in selection/routing seams but have no specs or reserved paths
-  during the replacement-track silent period. It does not own owner-stage
-  filtering, setup progress, track selection/RNG, prime/play/stop/mute state,
-  loop mutation, or bus volume.
+  Owns the ordered 24-track shared combat pool for code stages 1-8, including
+  the retained Stage 1 WAV, per-track paths/gains, required-stream projection,
+  and lazy player cache. General setup deliberately includes none of those
+  streams. It does not own setup progress, track selection/RNG,
+  prime/play/stop/mute state, loop mutation, or bus volume.
 - `scripts/audio/stage_bgm_playback_controller.gd`
-  Owns current/muted names, prime-gain state, shared mute persistence, Stage
-  1/2 selection RNG, fixed-stage routing, and prime/play/restart/stop/mute
-  transitions. Catalog and player callbacks are invocation-scoped. It does not
-  own paths, player creation, stream loop mutation, bus policy, or event timing.
+  Owns current/prepared/muted names, generic-prime gain state, shared mute
+  persistence, the independent combat-presentation RNG, per-entry selection,
+  one-player loading prewarm, and play/restart/stop/mute transitions. Immediate
+  repeats are allowed; Stage 4 phase 2 retains the current track. Catalog and
+  player callbacks are invocation-scoped. It does not own paths, player
+  creation, stream loop mutation, bus policy, or event timing.
 - `scripts/audio/game_ui_feedback_audio.gd`
   Owns five UI Move/Confirm/Back/Perk Select/Character Info Toggle one-shot
   specs, native gains,

@@ -153,9 +153,8 @@ const LEAF_SHIELD_SOUND_PATH := SharedStageFeedbackAudio.LEAF_SHIELD_SOUND_PATH
 # 트램펄린(trampoline) 액티브 아이템이 공을 위로 튕겨내는(launch) 순간 재생하는 "보잉" 큐.
 const TRAMPOLINE_BOUNCE_SOUND_PATH := SharedStageFeedbackAudio.TRAMPOLINE_BOUNCE_SOUND_PATH
 const TRAMPOLINE_BOUNCE_GAIN_DB := SharedStageFeedbackAudio.TRAMPOLINE_BOUNCE_GAIN_DB
-# 스테이지1 BGM 단일화(2026-07-21): Shamanic Bell Rite.
-# 구 3곡 랜덤 풀과 조선의 달북 제2악장은 보존된 미등록 예비 에셋이다.
-# 풀 선택 머신(STAGE1_BGM_NAMES)은 단일 원소로 유지 — 추후 풀 재확장 가능.
+# 모든 클래식/타워 전투가 공유하는 24곡 전투 진입 랜덤 풀.
+# Shamanic Bell Rite는 기존 호환 경로를 유지한 채 풀 멤버로 포함된다.
 const STAGE1_BGM_PATH := StageBgmAudio.STAGE1_BGM_PATH
 const PADDLE_HIT_SOUND_COOLDOWN := 0.06
 const WALL_HIT_SOUND_COOLDOWN := 0.035
@@ -174,11 +173,10 @@ const UI_PERK_SELECT_GAIN_DB := GameUiFeedbackAudio.UI_PERK_SELECT_GAIN_DB
 const CHARACTER_INFO_TOGGLE_GAIN_DB := GameUiFeedbackAudio.CHARACTER_INFO_TOGGLE_GAIN_DB
 const DEFAULT_BGM_VOLUME := GameAudioBusController.DEFAULT_BGM_VOLUME
 const DEFAULT_SFX_VOLUME := GameAudioBusController.DEFAULT_SFX_VOLUME
-# 0.75는 구 주력 mp3(-9.9 LUFS)의 과열을 깎던 값 — 신곡은 -15.1 LUFS라
-# 타 스테이지 표준 게인으로 복귀. 라이브 청감에서 재튜닝 가능.
+# The catalog owns per-track normalization; this constant remains only for the
+# retained Stage 1 compatibility facade.
 const STAGE1_BGM_GAIN := StageBgmAudio.STAGE1_BGM_GAIN
-const STAGE1_BGM_NAMES := StageBgmAudio.STAGE1_BGM_NAMES
-const STAGE2_BGM_NAMES := StageBgmAudio.STAGE2_BGM_NAMES
+const BATTLE_BGM_NAMES := StageBgmAudio.BATTLE_BGM_NAMES
 const BGM_BUS_NAME := GameAudioBusController.BGM_BUS_NAME
 const SFX_BUS_NAME := GameAudioBusController.SFX_BUS_NAME
 const SFX_PAN_PADDLE_BUS_NAME := GameAudioBusController.PADDLE_PAN_BUS_NAME
@@ -1558,26 +1556,16 @@ var stage7_bgm: AudioStreamPlayer:
 		return stage_bgm_audio.get_player("stage7") as AudioStreamPlayer
 	set(value):
 		stage_bgm_audio.set_player("stage7", value)
-var stage1_bgm_rng: RandomNumberGenerator:
+var battle_bgm_rng: RandomNumberGenerator:
 	get:
-		return stage_bgm_playback_controller.get_stage1_bgm_rng() as RandomNumberGenerator
+		return stage_bgm_playback_controller.get_battle_bgm_rng() as RandomNumberGenerator
 	set(value):
-		stage_bgm_playback_controller.set_stage1_bgm_rng(value)
-var stage1_bgm_rng_ready: bool:
+		stage_bgm_playback_controller.set_battle_bgm_rng(value)
+var battle_bgm_rng_ready: bool:
 	get:
-		return stage_bgm_playback_controller.is_stage1_bgm_rng_ready()
+		return stage_bgm_playback_controller.is_battle_bgm_rng_ready()
 	set(value):
-		stage_bgm_playback_controller.set_stage1_bgm_rng_ready(value)
-var stage2_bgm_rng: RandomNumberGenerator:
-	get:
-		return stage_bgm_playback_controller.get_stage2_bgm_rng() as RandomNumberGenerator
-	set(value):
-		stage_bgm_playback_controller.set_stage2_bgm_rng(value)
-var stage2_bgm_rng_ready: bool:
-	get:
-		return stage_bgm_playback_controller.is_stage2_bgm_rng_ready()
-	set(value):
-		stage_bgm_playback_controller.set_stage2_bgm_rng_ready(value)
+		stage_bgm_playback_controller.set_battle_bgm_rng_ready(value)
 var _audio_setup_step: int:
 	get:
 		return game_audio_setup_controller.get_audio_setup_step()
@@ -1757,23 +1745,15 @@ func _setup_stage_feedback_sfx() -> void:
 
 
 func _setup_bgm_players() -> void:
-	for bgm_name: String in stage_bgm_audio.get_bgm_ids():
-		_ensure_bgm_player(str(bgm_name))
 	_bgm_setup_step = BGM_SETUP_STEP_COUNT
 	_restore_bgm_muted()
 	_apply_audio_buses_and_volumes()
 
 
 func _setup_bgm_players_step() -> bool:
-	var bgm_ids: Array[String] = stage_bgm_audio.get_bgm_ids()
-	if _bgm_setup_step < bgm_ids.size():
-		var bgm_id := bgm_ids[_bgm_setup_step]
-		if _should_setup_bgm_player(bgm_id):
-			_ensure_bgm_player(bgm_id)
-	elif _bgm_setup_step == bgm_ids.size():
-		_restore_bgm_muted()
-	else:
+	if _bgm_setup_step >= BGM_SETUP_STEP_COUNT:
 		return true
+	_restore_bgm_muted()
 	_bgm_setup_step += 1
 	return _bgm_setup_step >= BGM_SETUP_STEP_COUNT
 
@@ -1855,43 +1835,21 @@ func _get_bgm_stream_path(bgm_name: String) -> String:
 
 
 func _is_setup_complete() -> bool:
-	var all_bgm_players_ready := false
-	var required_bgm_player_ready := false
-	if _bgm_setup_step >= BGM_SETUP_STEP_COUNT:
-		all_bgm_players_ready = _are_all_bgm_players_ready()
-		if not all_bgm_players_ready and _audio_setup_step >= AUDIO_SETUP_STEP_COUNT:
-			required_bgm_player_ready = _is_required_bgm_player_ready()
+	var lazy_bgm_setup_ready := _bgm_setup_step >= BGM_SETUP_STEP_COUNT
 	return game_audio_setup_controller.is_setup_complete(
 		AUDIO_SETUP_STEP_COUNT,
 		BGM_SETUP_STEP_COUNT,
-		all_bgm_players_ready,
-		required_bgm_player_ready
+		lazy_bgm_setup_ready,
+		lazy_bgm_setup_ready
 	)
 
 
-func _should_setup_bgm_player(bgm_name: String) -> bool:
-	var setup_stage := _get_owner_current_stage()
-	if setup_stage == 1:
-		return STAGE1_BGM_NAMES.has(bgm_name)
-	if setup_stage == 2:
-		return bgm_name == "stage2" or bgm_name == "stage2_alt"
-	if setup_stage == 3:
-		return bgm_name == "stage3"
-	if setup_stage == 4:
-		return bgm_name == "stage4" or bgm_name == "stage4_phase2"
-	if setup_stage == 5:
-		return bgm_name == "stage5"
-	if setup_stage == 6:
-		return bgm_name == "stage6"
-	if setup_stage == 7:
-		return bgm_name == "stage7"
-	return true
+func _should_setup_bgm_player(_bgm_name: String) -> bool:
+	# The later battle-loading prime step selects and loads exactly one member.
+	return false
 
 
 func _is_required_bgm_player_ready() -> bool:
-	for bgm_id: String in stage_bgm_audio.get_bgm_ids():
-		if _should_setup_bgm_player(bgm_id) and not _is_owned_player_ready(_get_bgm_player(bgm_id)):
-			return false
 	return true
 
 
@@ -3896,6 +3854,14 @@ func _get_owner_tree() -> SceneTree:
 
 func get_current_bgm_name() -> String:
 	return stage_bgm_playback_controller.get_current_bgm_name()
+
+
+func get_prepared_bgm_name() -> String:
+	return stage_bgm_playback_controller.get_prepared_bgm_name()
+
+
+func get_prepared_bgm_stage() -> int:
+	return stage_bgm_playback_controller.get_prepared_stage()
 
 
 func get_bgm_volume() -> float:

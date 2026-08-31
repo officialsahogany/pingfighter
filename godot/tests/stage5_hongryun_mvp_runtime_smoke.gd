@@ -107,7 +107,7 @@ class FakePerfLogger:
 
 
 func _init() -> void:
-	_verify_stage5_bgm_silent_contract()
+	_verify_stage5_bgm_shared_pool_contract()
 	_verify_fireball_spawn_and_pause()
 	_verify_stage5_perf_labels()
 	_verify_fireball_hit_and_parry()
@@ -133,11 +133,11 @@ func _init() -> void:
 		quit(1)
 
 
-func _verify_stage5_bgm_silent_contract() -> void:
+func _verify_stage5_bgm_shared_pool_contract() -> void:
 	var audio: Object = GameAudio.new()
-	_expect(not audio.prime_stage_bgm(5), "Stage 5 Hongryun BGM prime should be a silent no-op")
-	_expect(not audio.play_stage_bgm(5), "Stage 5 Hongryun BGM play should be a silent no-op")
-	_expect(audio.stage5_bgm == null, "Stage 5 Hongryun should not create a placeholder BGM player")
+	var catalog: Object = audio.get("stage_bgm_audio")
+	_expect(catalog.get_stage_pool(5).size() == 24, "Stage 5 Hongryun should use the shared 24-track combat pool")
+	_expect(audio.stage5_bgm == null, "Stage 5 Hongryun should not restore a stage-specific placeholder player")
 
 
 func _verify_fireball_spawn_and_pause() -> void:

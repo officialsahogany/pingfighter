@@ -3,11 +3,10 @@ extends SceneTree
 # expect-zero-object-leaks
 
 const GameAudio := preload("res://scripts/audio/game_audio.gd")
-const Stage4MapState := preload("res://scripts/stages/stage4/stage4_map_state.gd")
 const BattleBootWarmupSampleLabels := preload("res://scripts/core/battle_boot_warmup_sample_labels.gd")
+const Stage4MapState := preload("res://scripts/stages/stage4/stage4_map_state.gd")
 
-const SILENT_STAGE_IDS := [2, 3, 4, 5, 6, 7]
-const REMOVED_BGM_IDS := [
+const REMOVED_STAGE_SPECIFIC_IDS := [
 	"stage2",
 	"stage2_alt",
 	"stage3",
@@ -24,7 +23,22 @@ var _failures: Array[String] = []
 class StageHost:
 	extends Node
 
-	var current_stage := 1
+	var current_stage := 2
+
+
+class RecordingFactory:
+	extends RefCounted
+
+	var calls: Array[Dictionary] = []
+
+	func create(parent: Node, player_name: String, path: String, volume_db: float) -> AudioStreamPlayer:
+		calls.append({"name": player_name, "path": path, "volume_db": volume_db})
+		var player := AudioStreamPlayer.new()
+		player.name = player_name
+		player.volume_db = volume_db
+		player.stream = AudioStreamGenerator.new()
+		parent.add_child(player)
+		return player
 
 
 class DestructionProbe:
@@ -32,7 +46,7 @@ class DestructionProbe:
 
 	var start_count := 0
 
-	func start_destruction_animation(_reason: String = "") -> bool:
+	func start_destruction_animation(_reason: String) -> bool:
 		start_count += 1
 		return true
 
@@ -44,22 +58,24 @@ func _init() -> void:
 func _run() -> void:
 	var host := StageHost.new()
 	get_root().add_child(host)
-	var audio: Object = GameAudio.new()
+	var factory := RecordingFactory.new()
+	var audio := GameAudio.new()
 	audio.owner_node = host
+	audio.player_factory = factory
+	audio.battle_bgm_rng.seed = 220831
+	audio.battle_bgm_rng_ready = true
 
-	_verify_catalog_and_warmup_contract(audio)
-	await _verify_stage1_control_and_stage2_transition(audio, host)
-	_verify_silent_stage_routes(audio, host)
-	_verify_stage4_phase2_trigger_seam(audio)
-	_verify_missing_key_and_mute_no_ops(audio)
+	_verify_catalog_and_warmup_contract(audio, factory)
+	_verify_every_stage_uses_shared_pool(audio, host, factory)
+	_verify_stage4_phase2_keeps_track(audio, host)
+	_verify_missing_key_and_mute_contract(audio, host)
 
 	audio.stop_bgm()
-	var stage1_player: AudioStreamPlayer = audio.stage1_bgm
-	if stage1_player != null:
-		stage1_player.stream = null
+	_clear_audio_children(host)
 	audio = null
+	factory = null
 	host.free()
-	for _frame_index: int in range(8):
+	for _frame_index: int in range(6):
 		await process_frame
 
 	if _failures.is_empty():
@@ -71,74 +87,81 @@ func _run() -> void:
 		quit(1)
 
 
-func _verify_catalog_and_warmup_contract(audio: Object) -> void:
+func _verify_catalog_and_warmup_contract(audio: Object, factory: RecordingFactory) -> void:
 	var catalog: Object = audio.get("stage_bgm_audio")
-	_expect(catalog.get_bgm_ids() == ["stage1"], "only the retained Stage 1 BGM should remain registered")
-	_expect(GameAudio.BGM_SETUP_STEP_COUNT == 2, "BGM setup should contain Stage 1 plus the shared mute-state finalize step")
-	_expect(BattleBootWarmupSampleLabels.get_bgm_setup_sample_label(0) == "bgm_00_stage1", "BGM warmup step 0 should retain Stage 1")
-	_expect(BattleBootWarmupSampleLabels.get_bgm_setup_sample_label(1) == "bgm_01_finalize", "BGM warmup step 1 should finalize without priming removed streams")
-	for bgm_id: String in REMOVED_BGM_IDS:
-		_expect(catalog.get_spec(bgm_id).is_empty(), "%s should be absent from the stage BGM registry" % bgm_id)
-		_expect(catalog.get_stream_path(bgm_id).is_empty(), "%s should not retain a reserved stream path" % bgm_id)
-		_expect(audio._ensure_bgm_player(bgm_id) == null, "%s should not create a player for an unregistered key" % bgm_id)
+	_expect(catalog.get_bgm_ids().size() == 24, "shared combat BGM catalog should register exactly 24 tracks")
+	_expect(GameAudio.BGM_SETUP_STEP_COUNT == 1, "general BGM setup should only finalize mute state")
+	_expect(BattleBootWarmupSampleLabels.get_bgm_setup_sample_label(0) == "bgm_00_finalize", "general BGM setup label should not imply an eager track load")
+	_expect(audio._get_required_bgm_stream_paths().is_empty(), "general audio setup must not project all 24 combat paths")
+	audio._setup_bgm_players()
+	_expect(factory.calls.is_empty(), "general BGM setup must not create any combat player")
+	for bgm_id: String in REMOVED_STAGE_SPECIFIC_IDS:
+		_expect(catalog.get_spec(bgm_id).is_empty(), "%s should remain absent from the shared catalog" % bgm_id)
+		_expect(audio._ensure_bgm_player(bgm_id) == null, "%s should fail closed without a placeholder player" % bgm_id)
 
 
-func _verify_stage1_control_and_stage2_transition(audio: Object, host: StageHost) -> void:
-	host.current_stage = 1
+func _verify_every_stage_uses_shared_pool(audio: Object, host: StageHost, factory: RecordingFactory) -> void:
 	var catalog: Object = audio.get("stage_bgm_audio")
-	var stage1_path: String = str(catalog.get_stream_path("stage1"))
-	_expect(not stage1_path.is_empty(), "Stage 1 should retain its registered stream path")
-	_expect(audio._get_required_bgm_stream_paths() == [stage1_path], "Stage 1 boot should retain its required BGM stream")
-	_expect(audio.play_stage_bgm(1), "Stage 1 control track should play through the production facade")
-	await process_frame
-	var stage1_player: AudioStreamPlayer = audio.stage1_bgm
-	_expect(stage1_player != null and stage1_player.stream != null, "Stage 1 should retain a real BGM player")
-	_expect(stage1_player != null and stage1_player.playing, "Stage 1 control track should be playing before the silent-stage transition")
-	_expect(audio.get_current_bgm_name() == "stage1", "Stage 1 should own current BGM state before transition")
-
-	host.current_stage = 2
-	_expect(not audio.play_stage_bgm(2), "Stage 2 entry should be an intentional silent no-op")
-	_expect(audio.get_current_bgm_name().is_empty(), "Stage 2 entry should clear the previous Stage 1 ownership")
-	_expect(stage1_player != null and not stage1_player.playing, "Stage 2 entry should stop the previous Stage 1 track")
-
-
-func _verify_silent_stage_routes(audio: Object, host: StageHost) -> void:
-	for stage_id: int in SILENT_STAGE_IDS:
+	var shared_pool: Array[String] = catalog.get_stage_pool(1)
+	for stage_id: int in range(1, 9):
 		host.current_stage = stage_id
-		_expect(audio._get_required_bgm_stream_paths().is_empty(), "Stage %d boot should not prewarm a removed BGM stream" % stage_id)
-		_expect(not audio.prime_stage_bgm(stage_id), "Stage %d prime should be a silent no-op" % stage_id)
-		_expect(audio.get_current_bgm_name().is_empty(), "Stage %d prime should not claim BGM state" % stage_id)
-		_expect(not audio.play_stage_bgm(stage_id), "Stage %d entry should be a silent no-op" % stage_id)
-		_expect(not audio.play_stage_bgm(stage_id), "Stage %d restart should remain a silent no-op" % stage_id)
-		_expect(audio.get_current_bgm_name().is_empty(), "Stage %d entry/restart should remain silent" % stage_id)
+		audio.stop_bgm()
+		var calls_before := factory.calls.size()
+		_expect(audio.prime_stage_bgm(stage_id), "Stage %d should prepare a shared combat BGM" % stage_id)
+		var prepared_name: String = audio.get_prepared_bgm_name()
+		_expect(shared_pool.has(prepared_name), "Stage %d prepared choice should belong to the shared pool" % stage_id)
+		_expect(factory.calls.size() <= calls_before + 1, "Stage %d should materialize at most one selected player" % stage_id)
+		_expect(audio.get_current_bgm_name().is_empty(), "Stage %d prewarm should not start playback" % stage_id)
+		_expect(audio.play_stage_bgm(stage_id), "Stage %d should play its prepared shared-pool choice" % stage_id)
+		_expect(audio.get_current_bgm_name() == prepared_name, "Stage %d should consume the exact prepared choice" % stage_id)
+		audio.stop_bgm()
 
 
-func _verify_stage4_phase2_trigger_seam(audio: Object) -> void:
+func _verify_stage4_phase2_keeps_track(audio: Object, host: StageHost) -> void:
+	host.current_stage = 4
+	_expect(audio.prime_stage_bgm(4), "Stage 4 should prepare a shared-pool track")
+	_expect(audio.play_stage_bgm(4), "Stage 4 should start its prepared shared-pool track")
+	var original_name: String = audio.get_current_bgm_name()
+	var rng_state_before: int = audio.battle_bgm_rng.state
 	var map_state := Stage4MapState.new()
 	var destruction := DestructionProbe.new()
 	var started: bool = map_state.start_destruction_animation(
-		"silent_bgm_contract",
+		"shared_pool_phase2",
 		{
 			"audio": audio,
 			"stage4_temple_destruction_event": destruction,
 		}
 	)
-	_expect(started and destruction.start_count == 1, "Stage 4 destruction should still traverse its production trigger seam")
-	_expect(bool(map_state.get_draw_context().get("stage4_phase2_bgm_started", false)), "Stage 4 phase-2 trigger state should remain preserved")
-	_expect(audio.get_current_bgm_name().is_empty(), "Stage 4 phase-2 trigger should remain silent while its key is unregistered")
-	_expect(audio.stage4_phase2_bgm == null, "Stage 4 phase-2 trigger should not create a placeholder player")
-	_expect(not audio.play_stage4_phase2_bgm(), "Stage 4 phase-2 compatibility seam should also fail closed")
+	_expect(started and destruction.start_count == 1, "Stage 4 destruction should retain its production trigger seam")
+	_expect(bool(map_state.get_draw_context().get("stage4_phase2_bgm_started", false)), "Stage 4 should latch its phase transition once")
+	_expect(audio.get_current_bgm_name() == original_name, "Stage 4 phase 2 should keep the current combat track")
+	_expect(audio.battle_bgm_rng.state == rng_state_before, "Stage 4 phase 2 should not consume another random choice")
+	_expect(audio.play_stage4_phase2_bgm(), "Stage 4 compatibility seam should report the retained current track")
+	_expect(audio.get_current_bgm_name() == original_name, "Stage 4 compatibility seam should not restart or replace the track")
+	audio.stop_bgm()
 
 
-func _verify_missing_key_and_mute_no_ops(audio: Object) -> void:
+func _verify_missing_key_and_mute_contract(audio: Object, host: StageHost) -> void:
 	_expect(not audio.play_bgm("unregistered_stage_bgm"), "an unregistered BGM key should be a warning-free no-op")
 	_expect(audio.get_current_bgm_name().is_empty(), "an unregistered BGM key should not claim playback state")
-	_expect(audio.set_bgm_muted(true), "BGM mute should remain harmless during the silent period")
-	_expect(audio.is_bgm_muted(), "BGM mute state should still persist while stages are silent")
-	_expect(not audio.play_stage_bgm(7), "muted Stage 7 should remain a silent no-op")
-	_expect(not audio.toggle_bgm(), "unmuting should return the disabled state without trying to resume a removed track")
-	_expect(not audio.is_bgm_muted(), "BGM mute toggle should restore the unmuted setting")
-	_expect(audio.get_current_bgm_name().is_empty(), "unmuting should not resurrect a removed track")
+	_expect(audio.set_bgm_muted(true), "BGM mute should remain available before combat selection")
+	host.current_stage = 7
+	_expect(audio.prime_stage_bgm(7), "muted Stage 7 should still prepare one pool member")
+	var selected_name: String = audio.get_prepared_bgm_name()
+	_expect(audio.play_stage_bgm(7), "muted Stage 7 should remember its prepared combat track")
+	var selected_player: AudioStreamPlayer = audio._get_bgm_player(selected_name)
+	_expect(selected_player != null and not selected_player.playing, "muted combat entry should not start the selected player")
+	_expect(not audio.toggle_bgm(), "unmuting should restore the remembered combat track")
+	_expect(selected_player != null and selected_player.playing, "unmuting should resume the selected combat track")
+	audio.stop_bgm()
+
+
+func _clear_audio_children(parent: Node) -> void:
+	for child: Node in parent.get_children():
+		if child is AudioStreamPlayer:
+			var player := child as AudioStreamPlayer
+			player.stop()
+			player.stream = null
 
 
 func _expect(condition: bool, message: String) -> void:

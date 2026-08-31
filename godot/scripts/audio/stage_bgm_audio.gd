@@ -1,22 +1,72 @@
 extends RefCounted
 
-## Owns stage BGM metadata, ordered boot/prewarm projection, stage-selection
-## pools, and player cache. GameAudio retains setup progress, owner-stage
-## filtering, playback/prime/stop/mute state, selection RNG, loop-safe stream
-## duplication, bus routing, and volume policy.
+## Owns the shared combat BGM catalog, ordered 24-track pool, and lazy player
+## cache. Selection and playback state remain in StageBgmPlaybackController.
 
 const STAGE1_BGM_PATH := "res://assets/bgm/stage1_shamanic_bell_rite_bgm.wav"
+const STAGE1_BGM_GAIN := 0.8
+const DEFAULT_BATTLE_BGM_GAIN := 0.8
+const ALLOW_IMMEDIATE_REPEAT := true
 
-const STAGE1_BGM_GAIN := 0.9
-
-const STAGE1_BGM_NAMES := ["stage1"]
-const STAGE2_BGM_NAMES := ["stage2", "stage2_alt"]
-const BGM_IDS := [
+const BATTLE_BGM_NAMES := [
 	"stage1",
+	"battle_cheonggye_drums_v1",
+	"battle_cheonggye_drums_v2",
+	"battle_gut_fire",
+	"battle_gut_pulse",
+	"battle_gwangju_drum_spiral",
+	"battle_gyeonggi_drum_frenzy_v1",
+	"battle_gyeonggi_drum_frenzy_v2",
+	"battle_mudang_fire_ring",
+	"battle_mudang_pulse",
+	"battle_gutpan_drumbeat_v1",
+	"battle_gutpan_drumbeat_v2",
+	"battle_gutpan_drumbeat_v3",
+	"battle_gutpan_drumbeat_v4",
+	"battle_gutpan_drumbeat_v5",
+	"battle_gutpan_drumbeat_v6",
+	"battle_gutpan_wave",
+	"battle_dalgut_whirlwind",
+	"battle_moonlight_chaser",
+	"battle_fleeing_shadow",
+	"battle_fleeing_footsteps",
+	"battle_mudang_drum_rotation",
+	"battle_drumbeat_rampage",
+	"battle_drum_charge",
 ]
-const SETUP_STEP_COUNT := 2
+const BGM_IDS := BATTLE_BGM_NAMES
+
+# General audio setup only restores shared mute state. The battle-loading path
+# selects and materializes exactly one pool member later.
+const SETUP_STEP_COUNT := 1
 const BGM_SPECS := {
 	"stage1": {"player_name": "Stage1Bgm", "path": STAGE1_BGM_PATH, "gain": STAGE1_BGM_GAIN},
+	"battle_cheonggye_drums_v1": {"player_name": "BattleCheonggyeDrumsV1Bgm", "path": "res://assets/bgm/battle_cheonggye_drums_v1.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_cheonggye_drums_v2": {"player_name": "BattleCheonggyeDrumsV2Bgm", "path": "res://assets/bgm/battle_cheonggye_drums_v2.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_gut_fire": {"player_name": "BattleGutFireBgm", "path": "res://assets/bgm/battle_gut_fire.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_gut_pulse": {"player_name": "BattleGutPulseBgm", "path": "res://assets/bgm/battle_gut_pulse.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_gwangju_drum_spiral": {"player_name": "BattleGwangjuDrumSpiralBgm", "path": "res://assets/bgm/battle_gwangju_drum_spiral.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_gyeonggi_drum_frenzy_v1": {"player_name": "BattleGyeonggiDrumFrenzyV1Bgm", "path": "res://assets/bgm/battle_gyeonggi_drum_frenzy_v1.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_gyeonggi_drum_frenzy_v2": {"player_name": "BattleGyeonggiDrumFrenzyV2Bgm", "path": "res://assets/bgm/battle_gyeonggi_drum_frenzy_v2.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_mudang_fire_ring": {"player_name": "BattleMudangFireRingBgm", "path": "res://assets/bgm/battle_mudang_fire_ring.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_mudang_pulse": {"player_name": "BattleMudangPulseBgm", "path": "res://assets/bgm/battle_mudang_pulse.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_gutpan_drumbeat_v1": {"player_name": "BattleGutpanDrumbeatV1Bgm", "path": "res://assets/bgm/battle_gutpan_drumbeat_v1.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	# Source "굿판의 북소리 (1)" is the only strong quiet outlier in the set.
+	"battle_gutpan_drumbeat_v2": {"player_name": "BattleGutpanDrumbeatV2Bgm", "path": "res://assets/bgm/battle_gutpan_drumbeat_v2.ogg", "gain": 1.0},
+	"battle_gutpan_drumbeat_v3": {"player_name": "BattleGutpanDrumbeatV3Bgm", "path": "res://assets/bgm/battle_gutpan_drumbeat_v3.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_gutpan_drumbeat_v4": {"player_name": "BattleGutpanDrumbeatV4Bgm", "path": "res://assets/bgm/battle_gutpan_drumbeat_v4.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_gutpan_drumbeat_v5": {"player_name": "BattleGutpanDrumbeatV5Bgm", "path": "res://assets/bgm/battle_gutpan_drumbeat_v5.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_gutpan_drumbeat_v6": {"player_name": "BattleGutpanDrumbeatV6Bgm", "path": "res://assets/bgm/battle_gutpan_drumbeat_v6.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_gutpan_wave": {"player_name": "BattleGutpanWaveBgm", "path": "res://assets/bgm/battle_gutpan_wave.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_dalgut_whirlwind": {"player_name": "BattleDalgutWhirlwindBgm", "path": "res://assets/bgm/battle_dalgut_whirlwind.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	# Source "달빛 추격자" is the only strong loud outlier in the set.
+	"battle_moonlight_chaser": {"player_name": "BattleMoonlightChaserBgm", "path": "res://assets/bgm/battle_moonlight_chaser.ogg", "gain": 0.6},
+	"battle_fleeing_shadow": {"player_name": "BattleFleeingShadowBgm", "path": "res://assets/bgm/battle_fleeing_shadow.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_fleeing_footsteps": {"player_name": "BattleFleeingFootstepsBgm", "path": "res://assets/bgm/battle_fleeing_footsteps.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	# Source "무당북 회전" is a secondary quiet outlier with safe peak headroom.
+	"battle_mudang_drum_rotation": {"player_name": "BattleMudangDrumRotationBgm", "path": "res://assets/bgm/battle_mudang_drum_rotation.ogg", "gain": 0.95},
+	"battle_drumbeat_rampage": {"player_name": "BattleDrumbeatRampageBgm", "path": "res://assets/bgm/battle_drumbeat_rampage.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_drum_charge": {"player_name": "BattleDrumChargeBgm", "path": "res://assets/bgm/battle_drum_charge.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
 }
 
 var _players: Dictionary = {}
@@ -27,11 +77,9 @@ func get_bgm_ids() -> Array[String]:
 
 
 func get_stage_pool(stage: int) -> Array[String]:
-	if stage == 1:
-		return _copy_ids(STAGE1_BGM_NAMES)
-	if stage == 2:
-		return _copy_ids(STAGE2_BGM_NAMES)
-	return []
+	if stage < 1 or stage > 8:
+		return []
+	return _copy_ids(BATTLE_BGM_NAMES)
 
 
 func get_spec(bgm_id: String) -> Dictionary:

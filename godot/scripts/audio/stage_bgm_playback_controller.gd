@@ -1,35 +1,28 @@
 extends RefCounted
 
-## Owns stage BGM runtime selection and playback state: priming, restart/stop,
-## shared mute persistence/resume, current and muted track names, remembered
-## prime gains, and Stage 1/2 RNG. Catalog metadata, player creation/looping,
-## bus policy, and event timing remain outside this controller.
+## Owns shared combat BGM selection and playback state. Battle selection uses
+## an independent presentation RNG, prepares one lazy player during loading,
+## and consumes that prepared choice when the battle starts.
 
 const BgmMuteState := preload("res://scripts/audio/bgm_mute_state.gd")
 
-const FIXED_STAGE_BGM_IDS := {
-	3: "stage3",
-	4: "stage4",
-	5: "stage5",
-	6: "stage6",
-	7: "stage7",
-	# Python Stage 9 Minotaur has no dedicated track and explicitly reuses the
-	# Stage 4 primary BGM. Godot maps that encounter to Stage 8.
-	8: "stage4",
-}
-
 var _current_bgm_name := ""
+var _prepared_bgm_name := ""
+var _prepared_stage := 0
 var _primed_bgm_volumes: Dictionary = {}
 var _bgm_muted := false
 var _muted_bgm_name := ""
-var _stage1_bgm_rng := RandomNumberGenerator.new()
-var _stage1_bgm_rng_ready := false
-var _stage2_bgm_rng := RandomNumberGenerator.new()
-var _stage2_bgm_rng_ready := false
+var _battle_bgm_rng := RandomNumberGenerator.new()
+var _battle_bgm_rng_ready := false
 
 
-func play_stage4_phase2_bgm(ensure_player: Callable, get_player: Callable) -> bool:
-	return play_bgm("stage4_phase2", ensure_player, get_player)
+func play_stage4_phase2_bgm(_ensure_player: Callable, get_player: Callable) -> bool:
+	# Phase 2 deliberately keeps the current combat-pool track without seeking,
+	# stopping, or consuming another random choice.
+	if _current_bgm_name.is_empty():
+		return false
+	var player := _call_player(get_player, _current_bgm_name)
+	return _bgm_muted or (player != null and player.playing)
 
 
 func play_stage_bgm(
@@ -38,14 +31,15 @@ func play_stage_bgm(
 	ensure_player: Callable,
 	get_player: Callable
 ) -> bool:
-	var bgm_id := _get_stage_primary_bgm_id(stage, catalog, ensure_player, get_player)
-	if bgm_id.is_empty():
-		stop_bgm(get_player)
-		return false
+	if _prepared_stage != stage or _prepared_bgm_name.is_empty():
+		if not prime_stage_bgm(stage, catalog, ensure_player, get_player):
+			stop_bgm(get_player)
+			return false
+	var bgm_id := _prepared_bgm_name
+	_prepared_bgm_name = ""
+	_prepared_stage = 0
 	var played := play_bgm(bgm_id, ensure_player, get_player)
 	if not played:
-		# A stage whose catalog entry is intentionally absent is silent. Clear any
-		# track inherited from the previous stage without warning or path probing.
 		stop_bgm(get_player)
 	return played
 
@@ -56,14 +50,21 @@ func prime_stage_bgm(
 	ensure_player: Callable,
 	get_player: Callable
 ) -> bool:
-	if stage == 4:
-		var stage4_ready := prime_bgm("stage4", ensure_player)
-		var phase2_ready := prime_bgm("stage4_phase2", ensure_player)
-		return stage4_ready or phase2_ready
-	var bgm_id := _get_stage_primary_bgm_id(stage, catalog, ensure_player, get_player)
+	if _prepared_stage == stage and not _prepared_bgm_name.is_empty():
+		var prepared_player := _call_player(ensure_player, _prepared_bgm_name)
+		return prepared_player != null and prepared_player.stream != null
+	_prepared_bgm_name = ""
+	_prepared_stage = 0
+	var bgm_id := select_stage_bgm_name(stage, catalog, ensure_player, get_player)
 	if bgm_id.is_empty():
 		return false
-	return prime_bgm(bgm_id, ensure_player)
+	# Only the selected member is materialized. Do not probe or load the other 23.
+	var player := _call_player(ensure_player, bgm_id)
+	if player == null or player.stream == null:
+		return false
+	_prepared_bgm_name = bgm_id
+	_prepared_stage = stage
+	return true
 
 
 func prime_bgm(bgm_name: String, ensure_player: Callable) -> bool:
@@ -124,6 +125,8 @@ func stop_bgm(get_player: Callable) -> void:
 		_primed_bgm_volumes.erase(_current_bgm_name)
 	_current_bgm_name = ""
 	_muted_bgm_name = ""
+	_prepared_bgm_name = ""
+	_prepared_stage = 0
 
 
 func toggle_bgm(
@@ -182,36 +185,22 @@ func get_owner_tree(owner_node: Node) -> SceneTree:
 func select_stage_bgm_name(
 	stage: int,
 	catalog: Object,
-	ensure_player: Callable,
-	get_player: Callable
+	_ensure_player: Callable,
+	_get_player: Callable
 ) -> String:
-	var pool := _get_stage_pool(stage, catalog)
-	var fallback := "stage1" if stage == 1 else "stage2"
-	if pool.has(_current_bgm_name):
-		var current_player := _call_player(get_player, _current_bgm_name)
-		if _bgm_muted or (current_player != null and current_player.playing):
-			return _current_bgm_name
-	var candidates := get_stage_bgm_candidates(stage, catalog, ensure_player)
+	var candidates := get_stage_bgm_candidates(stage, catalog, Callable())
 	if candidates.is_empty():
-		return fallback
-	if candidates.size() == 1:
-		return candidates[0]
-	if stage == 1:
-		if not _stage1_bgm_rng_ready:
-			_stage1_bgm_rng.randomize()
-			_stage1_bgm_rng_ready = true
-		return candidates[_stage1_bgm_rng.randi_range(0, candidates.size() - 1)]
-	if not _stage2_bgm_rng_ready:
-		_stage2_bgm_rng.randomize()
-		_stage2_bgm_rng_ready = true
-	return candidates[_stage2_bgm_rng.randi_range(0, candidates.size() - 1)]
+		return ""
+	if not _battle_bgm_rng_ready:
+		_battle_bgm_rng.randomize()
+		_battle_bgm_rng_ready = true
+	return candidates[_battle_bgm_rng.randi_range(0, candidates.size() - 1)]
 
 
-func get_stage_bgm_candidates(stage: int, catalog: Object, ensure_player: Callable) -> Array[String]:
+func get_stage_bgm_candidates(stage: int, catalog: Object, _ensure_player: Callable) -> Array[String]:
 	var candidates: Array[String] = []
 	for bgm_name: String in _get_stage_pool(stage, catalog):
-		var player := _call_player(ensure_player, bgm_name)
-		if player != null and player.stream != null:
+		if catalog.has_method("get_spec") and not Dictionary(catalog.get_spec(bgm_name)).is_empty():
 			candidates.append(bgm_name)
 	return candidates
 
@@ -222,6 +211,14 @@ func get_current_bgm_name() -> String:
 
 func set_current_bgm_name(value: String) -> void:
 	_current_bgm_name = value
+
+
+func get_prepared_bgm_name() -> String:
+	return _prepared_bgm_name
+
+
+func get_prepared_stage() -> int:
+	return _prepared_stage
 
 
 func get_primed_bgm_volumes() -> Dictionary:
@@ -248,47 +245,20 @@ func set_muted_bgm_name(value: String) -> void:
 	_muted_bgm_name = value
 
 
-func get_stage1_bgm_rng() -> RandomNumberGenerator:
-	return _stage1_bgm_rng
+func get_battle_bgm_rng() -> RandomNumberGenerator:
+	return _battle_bgm_rng
 
 
-func set_stage1_bgm_rng(value: RandomNumberGenerator) -> void:
-	_stage1_bgm_rng = value
+func set_battle_bgm_rng(value: RandomNumberGenerator) -> void:
+	_battle_bgm_rng = value
 
 
-func is_stage1_bgm_rng_ready() -> bool:
-	return _stage1_bgm_rng_ready
+func is_battle_bgm_rng_ready() -> bool:
+	return _battle_bgm_rng_ready
 
 
-func set_stage1_bgm_rng_ready(value: bool) -> void:
-	_stage1_bgm_rng_ready = value
-
-
-func get_stage2_bgm_rng() -> RandomNumberGenerator:
-	return _stage2_bgm_rng
-
-
-func set_stage2_bgm_rng(value: RandomNumberGenerator) -> void:
-	_stage2_bgm_rng = value
-
-
-func is_stage2_bgm_rng_ready() -> bool:
-	return _stage2_bgm_rng_ready
-
-
-func set_stage2_bgm_rng_ready(value: bool) -> void:
-	_stage2_bgm_rng_ready = value
-
-
-func _get_stage_primary_bgm_id(
-	stage: int,
-	catalog: Object,
-	ensure_player: Callable,
-	get_player: Callable
-) -> String:
-	if stage == 1 or stage == 2:
-		return select_stage_bgm_name(stage, catalog, ensure_player, get_player)
-	return str(FIXED_STAGE_BGM_IDS.get(stage, ""))
+func set_battle_bgm_rng_ready(value: bool) -> void:
+	_battle_bgm_rng_ready = value
 
 
 func _get_stage_pool(stage: int, catalog: Object) -> Array[String]:

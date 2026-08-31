@@ -101,6 +101,7 @@ class FakeGameAudio:
 
 	var gameplay_loop_stop_calls := 0
 	var stop_bgm_calls := 0
+	var prime_stage_bgm_calls := 0
 	var play_stage_bgm_calls := 0
 	var last_stage := 0
 
@@ -109,6 +110,10 @@ class FakeGameAudio:
 
 	func stop_bgm() -> void:
 		stop_bgm_calls += 1
+
+	func prime_stage_bgm(stage_id: int) -> void:
+		prime_stage_bgm_calls += 1
+		last_stage = stage_id
 
 	func play_stage_bgm(stage_id: int) -> void:
 		play_stage_bgm_calls += 1
@@ -399,8 +404,12 @@ func _verify_stage_clear_to_stage2_uses_loading_gate() -> void:
 	_expect(registry.game_audio.play_stage_bgm_calls == 0, "stage-transition BGM start should wait until old BGM is stopped")
 	_expect(registry.perf_logger.labels.has("process.frame.stage_transition_loading.step.8"), "transition work should expose BGM stop timing")
 	driver.update_stage_transition_loading(0.05, owner, registry)
-	_expect(registry.game_audio.play_stage_bgm_calls == 1 and registry.game_audio.last_stage == 2, "stage-transition work should start stage 2 BGM")
-	_expect(registry.perf_logger.labels.has("process.frame.stage_transition_loading.step.9"), "transition work should expose stage BGM start timing")
+	_expect(registry.game_audio.prime_stage_bgm_calls == 1 and registry.game_audio.last_stage == 2, "stage-transition work should prewarm exactly one stage 2 pool choice")
+	_expect(registry.game_audio.play_stage_bgm_calls == 0, "stage-transition BGM start should wait until the selected pool member is warm")
+	_expect(registry.perf_logger.labels.has("process.frame.stage_transition_loading.step.9"), "transition work should expose selected BGM prewarm timing")
+	driver.update_stage_transition_loading(0.05, owner, registry)
+	_expect(registry.game_audio.play_stage_bgm_calls == 1 and registry.game_audio.last_stage == 2, "stage-transition work should start the prepared stage 2 BGM")
+	_expect(registry.perf_logger.labels.has("process.frame.stage_transition_loading.step.10"), "transition work should expose stage BGM start timing")
 	_expect(bool(driver.is_stage_transition_loading_active()), "stage-transition loading should stay visible for its minimum duration")
 
 	var second_canvas := Node2D.new()

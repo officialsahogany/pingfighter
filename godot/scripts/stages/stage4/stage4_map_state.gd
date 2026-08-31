@@ -205,12 +205,8 @@ func _spawn_smoke_grenade_monks_from_brazier(deps: Dictionary) -> void:
 		monk_event.spawn_smoke_grenade_monks_from_brazier()
 
 
-func _play_phase2_bgm(deps: Dictionary) -> void:
+func _play_phase2_bgm(_deps: Dictionary) -> void:
 	if phase2_bgm_started:
 		return
 	phase2_bgm_started = true
-	var audio: Object = deps.get("audio", null)
-	if audio != null and audio.has_method("play_bgm"):
-		audio.play_bgm("stage4_phase2")
-	elif audio != null and audio.has_method("play_stage4_phase2_bgm"):
-		audio.play_stage4_phase2_bgm()
+	# The shared combat-pool member continues through phase 2 unchanged.

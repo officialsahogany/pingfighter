@@ -17,7 +17,7 @@ const STAGE_TRANSITION_LOADING_MIN_SECONDS := 2.20
 const STAGE_TRANSITION_LOADING_START_PROGRESS := 0.0
 const STAGE_TRANSITION_LOADING_PRE_COMPLETE_PROGRESS := 0.92
 const STAGE_TRANSITION_LOADING_FINAL_REVEAL_SECONDS := 0.24
-const STAGE_TRANSITION_WORK_STEP_DONE := 10
+const STAGE_TRANSITION_WORK_STEP_DONE := 11
 
 var _fallback_boss_health_flow: Object = BattleSceneBossHealthFlow.new()
 var _stage_transition_loading_active := false
@@ -366,6 +366,8 @@ func _run_stage_transition_loading_work_step(owner: Object, registry: Object, ne
 		8:
 			_stop_stage_bgm(registry)
 		9:
+			_prime_stage_bgm(registry, next_stage)
+		10:
 			# 스테이지 7은 전환 직후 프리배틀 영상이 오디오를 대체하므로 여기서
 			# BGM을 선재생하지 않는다(선재생→영상 시작 시 단절→영상음→재시작
 			# 왕복 방지). 영상 종료(또는 로드 실패 degradation) 후 랜딩
@@ -671,6 +673,7 @@ func _prewarm_stage_clear_result_transition_resources(owner: Object, registry: O
 func _restart_stage_audio(registry: Object, stage_id: int) -> void:
 	_stop_stage_gameplay_audio(registry)
 	_stop_stage_bgm(registry)
+	_prime_stage_bgm(registry, stage_id)
 	_play_stage_bgm(registry, stage_id)
 
 
@@ -687,6 +690,14 @@ func _stop_stage_bgm(registry: Object) -> void:
 		return
 	if audio.has_method("stop_bgm"):
 		audio.stop_bgm()
+
+
+func _prime_stage_bgm(registry: Object, stage_id: int) -> void:
+	var audio: Object = _get_instance(registry, "game_audio")
+	if audio == null:
+		return
+	if audio.has_method("prime_stage_bgm"):
+		audio.prime_stage_bgm(stage_id)
 
 
 func _play_stage_bgm(registry: Object, stage_id: int) -> void:

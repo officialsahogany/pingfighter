@@ -198,18 +198,31 @@ func _verify_exact_assets_and_game_audio_registration() -> void:
 	var bgm_audio: Object = GameAudio.new()
 	bgm_audio.owner_node = bgm_host
 	var stage7_player: AudioStreamPlayer = bgm_audio._ensure_bgm_player("stage7")
-	_expect(stage7_player == null, "Stage 7 should not create a placeholder player while its BGM is unregistered")
+	_expect(stage7_player == null, "Stage 7 should not restore a stage-specific placeholder player")
+	bgm_audio.battle_bgm_rng.seed = 707707
+	bgm_audio.battle_bgm_rng_ready = true
 	bgm_audio.bgm_muted = true
-	_expect(not bgm_audio.prime_stage_bgm(7), "Stage 7 BGM prime should be a silent no-op")
-	_expect(bgm_audio.get_current_bgm_name().is_empty(), "Stage 7 silent prime should not claim playback state")
-	_expect(not bgm_audio.play_stage_bgm(7), "Stage 7 BGM play should be a silent no-op")
-	_expect(bgm_audio.get_current_bgm_name().is_empty(), "Stage 7 silent play should retain empty playback state")
+	_expect(bgm_audio.prime_stage_bgm(7), "Stage 7 loading should prepare one shared-pool track")
+	var prepared_name: String = bgm_audio.get_prepared_bgm_name()
+	_expect(not prepared_name.is_empty(), "Stage 7 prime should retain its choice without claiming playback state")
+	_expect(bgm_audio.get_current_bgm_name().is_empty(), "Stage 7 prime should not collide with prebattle video audio")
+	_expect(bgm_audio.play_stage_bgm(7), "Stage 7 landing should consume its prepared shared-pool choice")
+	_expect(bgm_audio.get_current_bgm_name() == prepared_name, "Stage 7 landing should play the prepared choice")
+	var prepared_player: AudioStreamPlayer = bgm_audio._get_bgm_player(prepared_name)
+	_expect(prepared_player != null and not prepared_player.playing, "muted Stage 7 landing should retain state without audible collision")
+	bgm_audio.stop_bgm()
+	for child: Node in bgm_host.get_children():
+		if child is AudioStreamPlayer:
+			(child as AudioStreamPlayer).stream = null
+	bgm_audio = null
 	bgm_host.free()
+	ProjectResourceLoader.clear_caches()
+	for _frame_index: int in range(4):
+		await process_frame
 
 
 func _verify_stage7_stepped_boot_completes() -> void:
-	# current_stage == 7 오너는 삭제된 스트림을 만들거나 기다리지 않고 BGM 셋업을
-	# 스텝 예산 안에 완주해야 한다.
+	# General audio setup must finish without materializing the 24-track pool.
 	var owner := FakeBattleOwner.new()
 	get_root().add_child(owner)
 	var boot_audio: Object = GameAudio.new()
@@ -220,12 +233,12 @@ func _verify_stage7_stepped_boot_completes() -> void:
 			completed = true
 			break
 	_expect(completed, "stage7 owner stepped BGM setup should complete within the step budget")
-	_expect(boot_audio.stage7_bgm == null, "stepped setup should not create a removed Stage 7 BGM player")
-	_expect(boot_audio._is_required_bgm_player_ready(), "silent Stage 7 setup should satisfy the required-player readiness gate")
+	_expect(boot_audio.stage7_bgm == null, "stepped setup should not create a stage-specific Stage 7 player")
+	_expect(boot_audio._is_required_bgm_player_ready(), "lazy Stage 7 setup should satisfy the required-player readiness gate")
 	owner.free()
 
 	# Keep the outer boot contract on the public setup_step() path. It must finish
-	# without reserving or creating a player for the removed Stage 7 stream.
+	# without materializing any member of the shared combat pool.
 	var full_owner := FakeBattleOwner.new()
 	get_root().add_child(full_owner)
 	var full_audio: Object = GameAudio.new()
@@ -237,7 +250,7 @@ func _verify_stage7_stepped_boot_completes() -> void:
 		OS.delay_msec(2)
 	_expect(full_iterations <= 5000, "public setup_step should complete for a silent stage7 owner within the iteration budget")
 	_expect(bool(full_audio._is_setup_complete()), "public setup_step completion should satisfy _is_setup_complete for a silent stage7 owner")
-	_expect(full_audio.stage7_bgm == null, "public setup_step should not create a removed Stage 7 BGM player")
+	_expect(full_audio.stage7_bgm == null, "public setup_step should not create a stage-specific Stage 7 player")
 	OS.delay_msec(250)
 	full_owner.free()
 

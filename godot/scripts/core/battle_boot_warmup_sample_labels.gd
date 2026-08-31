@@ -76,9 +76,7 @@ const STAGE5_RUNTIME_SAMPLE_LABELS := [
 static func get_bgm_setup_sample_label(step_index: int) -> String:
 	match step_index:
 		0:
-			return "bgm_00_stage1"
-		1:
-			return "bgm_01_finalize"
+			return "bgm_00_finalize"
 	return "bgm_%02d" % step_index
 
 

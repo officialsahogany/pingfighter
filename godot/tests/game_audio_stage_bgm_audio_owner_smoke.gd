@@ -9,10 +9,41 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 
 const TRACK_ORDER := [
 	"stage1",
+	"battle_cheonggye_drums_v1",
+	"battle_cheonggye_drums_v2",
+	"battle_gut_fire",
+	"battle_gut_pulse",
+	"battle_gwangju_drum_spiral",
+	"battle_gyeonggi_drum_frenzy_v1",
+	"battle_gyeonggi_drum_frenzy_v2",
+	"battle_mudang_fire_ring",
+	"battle_mudang_pulse",
+	"battle_gutpan_drumbeat_v1",
+	"battle_gutpan_drumbeat_v2",
+	"battle_gutpan_drumbeat_v3",
+	"battle_gutpan_drumbeat_v4",
+	"battle_gutpan_drumbeat_v5",
+	"battle_gutpan_drumbeat_v6",
+	"battle_gutpan_wave",
+	"battle_dalgut_whirlwind",
+	"battle_moonlight_chaser",
+	"battle_fleeing_shadow",
+	"battle_fleeing_footsteps",
+	"battle_mudang_drum_rotation",
+	"battle_drumbeat_rampage",
+	"battle_drum_charge",
 ]
-const EXPECTED_SPECS := {
-	"stage1": ["Stage1Bgm", "res://assets/bgm/stage1_shamanic_bell_rite_bgm.wav", 0.9],
+const EXPECTED_GAIN_OVERRIDES := {
+	"battle_gutpan_drumbeat_v2": 1.0,
+	"battle_moonlight_chaser": 0.6,
+	"battle_mudang_drum_rotation": 0.95,
 }
+const REAL_STREAM_REPRESENTATIVES := [
+	"stage1",
+	"battle_gut_fire",
+	"battle_gutpan_drumbeat_v2",
+	"battle_moonlight_chaser",
+]
 
 var _failures: Array[String] = []
 
@@ -62,7 +93,7 @@ func _run() -> void:
 	_verify_owner_boundary()
 	if FileAccess.file_exists(OWNER_PATH):
 		await _verify_catalog_and_cache()
-		await _verify_production_facade()
+		await _verify_production_lazy_facade()
 		await _verify_real_stream_contract()
 
 	if _failures.is_empty():
@@ -75,64 +106,66 @@ func _run() -> void:
 
 
 func _verify_owner_boundary() -> void:
-	_expect(FileAccess.file_exists(OWNER_PATH), "stage BGM tracks should have a focused audio owner")
+	_expect(FileAccess.file_exists(OWNER_PATH), "shared combat BGM tracks should have a focused audio owner")
 	if not FileAccess.file_exists(OWNER_PATH):
 		return
 	var facade_source := FileAccess.get_file_as_string(FACADE_PATH)
 	var owner_source := FileAccess.get_file_as_string(OWNER_PATH)
-	_expect(facade_source.contains("StageBgmAudio"), "GameAudio should preload the stage BGM owner")
-	_expect(facade_source.contains("stage_bgm_audio.get_required_stream_paths"), "stage BGM prewarm projection should delegate")
-	_expect(facade_source.contains("stage_bgm_audio.create_and_cache_player"), "stage BGM creation/cache should delegate")
-	_expect(facade_source.contains("stage_bgm_audio.get_players()"), "stage BGM bus projection should delegate")
-	_expect(not facade_source.contains("res://assets/bgm/"), "GameAudio should not retain stage BGM path literals")
-	_expect(not facade_source.contains('player_factory.create(owner_node, "Stage1Bgm"'), "GameAudio should not create named stage BGM players directly")
-	_expect(owner_source.contains("const BGM_SPECS"), "focused owner should own the complete stage BGM catalog")
-	_expect(not owner_source.contains("func play_"), "focused owner should not absorb BGM playback policy")
-	_expect(not owner_source.contains("func prime_"), "focused owner should not absorb BGM prime policy")
-	_expect(not owner_source.contains("RandomNumberGenerator"), "focused owner should not absorb stage selection RNG")
-	_expect(not owner_source.contains("BgmMuteState"), "focused owner should not absorb shared mute state")
-	_expect(not owner_source.contains("AudioServer"), "focused owner should not absorb BGM bus volume policy")
-	_expect(not owner_source.contains("loop_mode"), "focused owner should not mutate cached stream loop state")
+	_expect(facade_source.contains("StageBgmAudio"), "GameAudio should preload the combat BGM catalog owner")
+	_expect(facade_source.contains("stage_bgm_audio.get_required_stream_paths"), "general prewarm projection should delegate to the catalog")
+	_expect(facade_source.contains("stage_bgm_audio.create_and_cache_player"), "lazy player creation/cache should delegate")
+	_expect(facade_source.contains("stage_bgm_audio.get_players()"), "combat BGM bus projection should delegate")
+	_expect(not facade_source.contains("res://assets/bgm/"), "GameAudio should not retain combat BGM path literals")
+	_expect(owner_source.contains("const BATTLE_BGM_NAMES"), "focused owner should expose the shared ordered pool")
+	_expect(owner_source.contains("const BGM_SPECS"), "focused owner should own the complete combat BGM catalog")
+	_expect(not owner_source.contains("STAGE2_BGM_NAMES"), "stale Stage 2-specific pool names should be removed")
+	_expect(not owner_source.contains("RandomNumberGenerator"), "catalog owner should not absorb presentation RNG")
+	_expect(not owner_source.contains("BgmMuteState"), "catalog owner should not absorb shared mute state")
+	_expect(not owner_source.contains("AudioServer"), "catalog owner should not absorb bus volume policy")
+	_expect(not owner_source.contains("loop_mode"), "catalog owner should not mutate cached stream loop state")
 
 
 func _verify_catalog_and_cache() -> void:
 	var owner: Object = _new_owner()
-	_expect(owner.get_bgm_ids() == TRACK_ORDER, "stage BGM catalog order should remain stable")
-	_expect(owner.get_stage_pool(1) == ["stage1"], "Stage 1 should retain its single-track pool")
-	for legacy_id: String in owner.get_stage_pool(2):
-		_expect(owner.get_spec(legacy_id).is_empty(), "removed Stage 2 pool ids must fail closed to silence")
-	for silent_stage: int in [4, 5, 6, 7]:
-		_expect(owner.get_stage_pool(silent_stage).is_empty(), "removed stages should expose no BGM pools")
-	_expect(owner.get_stage_pool(3).is_empty(), "fixed-track stages should not invent random-selection pools")
+	_expect(owner.get_bgm_ids() == TRACK_ORDER, "combat BGM catalog order should remain stable at 24 tracks")
+	for stage_id: int in range(1, 9):
+		_expect(owner.get_stage_pool(stage_id) == TRACK_ORDER, "Stage %d should expose the same shared pool" % stage_id)
+	_expect(owner.get_stage_pool(0).is_empty(), "non-battle stages should expose no pool")
+	var player_names: Dictionary = {}
 	for bgm_id: String in TRACK_ORDER:
-		var expected: Array = EXPECTED_SPECS[bgm_id]
 		var spec: Dictionary = owner.get_spec(bgm_id)
-		_expect(str(spec.get("player_name", "")) == expected[0], "%s should retain its player name" % bgm_id)
-		_expect(str(spec.get("path", "")) == expected[1], "%s should retain its stream path" % bgm_id)
-		_expect(is_equal_approx(float(spec.get("gain", -1.0)), float(expected[2])), "%s should retain authored linear gain" % bgm_id)
-		_expect(ProjectResourceLoader.load_audio_stream(str(expected[1])) != null, "%s should load its authored stream" % bgm_id)
-	_expect(owner.get_spec("missing").is_empty(), "unknown stage BGM ids should fail closed")
+		var expected_path := _expected_path(bgm_id)
+		var expected_gain := float(EXPECTED_GAIN_OVERRIDES.get(bgm_id, 0.8))
+		var player_name := str(spec.get("player_name", ""))
+		_expect(not player_name.is_empty() and not player_names.has(player_name), "%s should have a unique player name" % bgm_id)
+		player_names[player_name] = true
+		_expect(str(spec.get("path", "")) == expected_path, "%s should retain its normalized stream path" % bgm_id)
+		_expect(is_equal_approx(float(spec.get("gain", -1.0)), expected_gain), "%s should retain its authored linear gain" % bgm_id)
+		_expect(FileAccess.file_exists(expected_path), "%s source asset should exist" % bgm_id)
+		var raw_stream := _load_raw_audio(expected_path)
+		_expect(raw_stream != null, "%s source asset should decode" % bgm_id)
+		raw_stream = null
+	_expect(owner.get_spec("missing").is_empty(), "unknown combat BGM ids should fail closed")
 
 	var host := Node.new()
 	get_root().add_child(host)
 	var creator := RecordingCreator.new()
 	creator.parent = host
-	for bgm_id: String in TRACK_ORDER:
+	for bgm_id: String in REAL_STREAM_REPRESENTATIVES:
 		owner.create_and_cache_player(bgm_id, Callable(creator, "create"))
-	_expect(_call_names(creator.calls) == _names_for_ids(TRACK_ORDER), "stage BGM cache creation order should remain stable")
-	_expect(owner.get_players() == _players_for_ids(owner, TRACK_ORDER), "stage BGM player projection should preserve catalog order")
-	_expect(owner.create_and_cache_player("missing", Callable(creator, "create")) == null, "unknown stage BGM creation should fail closed")
+	_expect(creator.calls.size() == REAL_STREAM_REPRESENTATIVES.size(), "focused cache should create only explicitly requested players")
+	_expect(owner.get_players().size() == REAL_STREAM_REPRESENTATIVES.size(), "player projection should include only materialized pool members")
+	_expect(owner.create_and_cache_player("missing", Callable(creator, "create")) == null, "unknown combat BGM creation should fail closed")
 
 	owner = null
 	creator = null
 	_clear_audio_children(host)
 	host.free()
-	ProjectResourceLoader.clear_caches()
 	for _frame_index: int in range(4):
 		await process_frame
 
 
-func _verify_production_facade() -> void:
+func _verify_production_lazy_facade() -> void:
 	var host := StageHost.new()
 	get_root().add_child(host)
 	var factory := RecordingFactory.new()
@@ -140,21 +173,22 @@ func _verify_production_facade() -> void:
 	audio.owner_node = host
 	audio.player_factory = factory
 	audio._setup_bgm_players()
-	var owner: Object = audio.get("stage_bgm_audio")
-	_expect(_call_names(factory.calls) == _names_for_ids(TRACK_ORDER), "production BGM setup should preserve all-track order")
-	_expect(owner.get_players() == _players_for_ids(owner, TRACK_ORDER), "production facade should use the focused BGM cache")
-	_expect(audio._get_required_bgm_stream_paths() == _paths_for_ids([]), "Stage 4 boot should prewarm no removed-stage tracks")
-	_expect(audio._are_all_bgm_players_ready(), "monolithic BGM setup should leave all focused players ready")
-
-	var replacement := AudioStreamPlayer.new()
-	replacement.name = "ReplacementStage4Bgm"
-	replacement.stream = AudioStreamGenerator.new()
-	host.add_child(replacement)
-	audio.set("stage4_bgm", replacement)
-	_expect(audio.get("stage4_bgm") == null and owner.get_player("stage4") == null, "removed-stage legacy seams should fail closed without absorbing players")
+	_expect(factory.calls.is_empty(), "production general setup should not create any of the 24 players")
+	_expect(audio._get_required_bgm_stream_paths().is_empty(), "production general setup should prewarm no combat pool paths")
+	_expect(audio._is_setup_complete(), "lazy combat BGM setup should complete after mute-state finalize")
+	audio.battle_bgm_rng.seed = 440831
+	audio.battle_bgm_rng_ready = true
+	_expect(audio.prime_stage_bgm(4), "production Stage 4 loading should prepare a combat pool choice")
+	var prepared_name: String = audio.get_prepared_bgm_name()
+	_expect(TRACK_ORDER.has(prepared_name), "prepared production choice should belong to the shared pool")
+	_expect(factory.calls.size() == 1, "production loading should materialize exactly one selected pool member")
+	_expect(audio.get_current_bgm_name().is_empty(), "production loading prime should not start playback")
+	_expect(audio.play_stage_bgm(4), "production play should consume the prepared choice")
+	_expect(audio.get_current_bgm_name() == prepared_name, "production play should preserve the prepared choice")
+	_expect(factory.calls.size() == 1, "production play should not load another pool member")
+	audio.stop_bgm()
 
 	audio = null
-	owner = null
 	factory = null
 	_clear_audio_children(host)
 	host.free()
@@ -168,15 +202,16 @@ func _verify_real_stream_contract() -> void:
 	get_root().add_child(host)
 	var audio := GameAudio.new()
 	audio.owner_node = host
-	for bgm_id: String in TRACK_ORDER:
+	for bgm_id: String in REAL_STREAM_REPRESENTATIVES:
 		var player: AudioStreamPlayer = audio._ensure_bgm_player(bgm_id)
-		var expected: Array = EXPECTED_SPECS[bgm_id]
-		var cached: AudioStream = ProjectResourceLoader.load_audio_stream(str(expected[1]))
-		_expect(player != null and player.stream != null, "%s should retain a real stream" % bgm_id)
+		var expected_path := _expected_path(bgm_id)
+		var expected_gain := float(EXPECTED_GAIN_OVERRIDES.get(bgm_id, 0.8))
+		var cached: AudioStream = ProjectResourceLoader.load_audio_stream(expected_path)
+		_expect(player != null and player.stream != null, "%s should create a real stream player" % bgm_id)
 		_expect(player.stream != cached, "%s should duplicate its path-cached stream before loop mutation" % bgm_id)
-		_expect(player.bus == "BGM", "%s should retain BGM bus routing" % bgm_id)
-		_expect(is_equal_approx(player.volume_db, linear_to_db(float(expected[2]))), "%s should retain authored gain" % bgm_id)
-		_expect(_is_loop_enabled(player.stream), "%s duplicate should remain loop-enabled" % bgm_id)
+		_expect(player.bus == "BGM", "%s should route through the BGM bus" % bgm_id)
+		_expect(is_equal_approx(player.volume_db, linear_to_db(expected_gain)), "%s should retain authored gain" % bgm_id)
+		_expect(_is_loop_enabled(player.stream), "%s duplicate should be loop-enabled" % bgm_id)
 
 	_clear_audio_children(host)
 	audio = null
@@ -191,39 +226,22 @@ func _new_owner() -> Object:
 	return script.new()
 
 
-func _paths_for_ids(bgm_ids: Array) -> Array[String]:
-	var result: Array[String] = []
-	for bgm_id: String in bgm_ids:
-		result.append(str(EXPECTED_SPECS[bgm_id][1]))
-	return result
+func _expected_path(bgm_id: String) -> String:
+	if bgm_id == "stage1":
+		return "res://assets/bgm/stage1_shamanic_bell_rite_bgm.wav"
+	return "res://assets/bgm/%s.ogg" % bgm_id
 
 
-func _names_for_ids(bgm_ids: Array) -> Array[String]:
-	var result: Array[String] = []
-	for bgm_id: String in bgm_ids:
-		result.append(str(EXPECTED_SPECS[bgm_id][0]))
-	return result
-
-
-func _call_names(calls: Array[Dictionary]) -> Array[String]:
-	var result: Array[String] = []
-	for call: Dictionary in calls:
-		result.append(str(call.get("name", "")))
-	return result
-
-
-func _players_for_ids(owner: Object, bgm_ids: Array) -> Array[AudioStreamPlayer]:
-	var result: Array[AudioStreamPlayer] = []
-	for bgm_id: String in bgm_ids:
-		result.append(owner.get_player(bgm_id) as AudioStreamPlayer)
-	return result
+func _load_raw_audio(path: String) -> AudioStream:
+	var global_path := ProjectSettings.globalize_path(path)
+	if path.get_extension().to_lower() == "wav":
+		return AudioStreamWAV.load_from_file(global_path)
+	return AudioStreamOggVorbis.load_from_file(global_path)
 
 
 func _is_loop_enabled(stream: AudioStream) -> bool:
 	if stream is AudioStreamWAV:
 		return (stream as AudioStreamWAV).loop_mode != AudioStreamWAV.LOOP_DISABLED
-	if stream is AudioStreamMP3:
-		return (stream as AudioStreamMP3).loop
 	if stream is AudioStreamOggVorbis:
 		return (stream as AudioStreamOggVorbis).loop
 	return false
