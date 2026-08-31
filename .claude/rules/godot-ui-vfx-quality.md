@@ -50,6 +50,24 @@ GRT entries still win for their runtime domains.
 - Icons on cards are large-format (about half the card width or more),
   never small medallions floating in empty parchment.
 
+## UI-006 — NPC dialogue windows share ONE bitmap chrome
+
+- Every NPC dialogue surface (Taiji elder, campfire monologue, future NPC
+  nodes) uses the canonical imagegen dialogue chrome: gilded frame, top
+  nameplate, bottom-right advance marker (reference:
+  `D:\tmp\fb16_ref\image6.png`). Body text stays live (typing + click
+  contract); only the chrome is bitmap.
+- New NPC dialogue work reuses this chrome and the shared RPG dialogue
+  typing contract — no one-off dialogue frames.
+
+## UI-007 — Buttons share ONE unified spec
+
+- All 환격전 buttons (confirm/cancel/back/selection counters) use the
+  unified imagegen button spec established by the fusion-screen button
+  set: same frame family, idle/hover/press states, same typography scale.
+- New buttons reuse the shared button drawer/spec; one-off button styles
+  need explicit control-tower approval.
+
 ## UI-004 — Verify through production entry points under LOD
 
 - Decoration and input seals must pass through the production drawer or
