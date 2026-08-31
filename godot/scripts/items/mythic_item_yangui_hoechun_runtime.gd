@@ -24,6 +24,10 @@ const WAVE_COLLISION_HALF_WIDTH := 20.0
 const MIN_REFLECT_VERTICAL_RATIO := 0.55
 const REFLECT_OUTWARD_BIAS_RATIO := 0.16
 const GAUGE_EPSILON := 0.001
+# The production ball stores velocity in pixels per 60 Hz frame and advances it
+# with delta * 60. Yangui runs before that ball step, so its collision owner
+# predicts the same frame-unit segment instead of treating ball_vel as px/sec.
+const BALL_VELOCITY_FRAME_RATE := 60.0
 
 const SIDE_TRAVELING := "traveling"
 const SIDE_DISSIPATING := "dissipating"
@@ -38,6 +42,7 @@ var _last_backstop_wave_id := 0
 var _test_wall_termination_enabled := true
 var _test_proc_rolls: Array[float] = []
 var _test_wave_direction_multiplier := 1.0
+var _test_ball_segment_prediction_enabled := true
 
 
 func update_runtime(runtime: Object, owner: Object, registry: Object, delta: float) -> void:
@@ -80,6 +85,7 @@ func clear_runtime() -> void:
 	_last_backstop_wave_id = 0
 	_test_wall_termination_enabled = true
 	_test_wave_direction_multiplier = 1.0
+	_test_ball_segment_prediction_enabled = true
 
 
 func set_test_proc_rolls(rolls: Array) -> void:
@@ -94,6 +100,10 @@ func set_test_wall_termination_enabled(enabled: bool) -> void:
 
 func set_test_wave_direction_multiplier(multiplier: float) -> void:
 	_test_wave_direction_multiplier = -1.0 if multiplier < 0.0 else 1.0
+
+
+func set_test_ball_segment_prediction_enabled(enabled: bool) -> void:
+	_test_ball_segment_prediction_enabled = enabled
 
 
 func get_active_wave_count() -> int:
@@ -246,7 +256,7 @@ func _advance_wave(wave: Dictionary, runtime: Object, owner: Object, registry: O
 		return
 
 	if not bool(wave.get("gameplay_consumed", false)) and not bool(wave.get("retired_by_cap", false)):
-		_try_reflect_ball_for_wave(wave, runtime, owner, registry)
+		_try_reflect_ball_for_wave(wave, runtime, owner, registry, delta)
 
 
 func _advance_existing_dissipation(wave: Dictionary, side_name: String, delta: float) -> void:
@@ -286,18 +296,34 @@ func _motion_distance_at_time(elapsed_sec: float) -> float:
 	return EASE_IN_DISTANCE_PX + LINEAR_SPEED_PX_SEC * (clamped_elapsed - EASE_IN_DURATION_SEC)
 
 
-func _try_reflect_ball_for_wave(wave: Dictionary, runtime: Object, owner: Object, registry: Object) -> bool:
+func _try_reflect_ball_for_wave(
+	wave: Dictionary,
+	runtime: Object,
+	owner: Object,
+	registry: Object,
+	delta: float
+) -> bool:
 	if owner == null or not bool(runtime._safe_owner_get(owner, "ball_active", true)):
 		return false
 	var ball_velocity: Vector2 = runtime._get_vector2(runtime._safe_owner_get(owner, "ball_vel", Vector2.ZERO))
 	if ball_velocity.y <= 0.0 or ball_velocity.length_squared() <= 0.001:
 		return false
 	var ball_position: Vector2 = runtime._get_vector2(runtime._safe_owner_get(owner, "ball_pos", Vector2.ZERO))
+	var ball_step_end := ball_position
+	if _test_ball_segment_prediction_enabled:
+		ball_step_end += ball_velocity * maxf(0.0, delta) * BALL_VELOCITY_FRAME_RATE
 	var ball_radius := _resolve_ball_radius(runtime, owner)
 	for side in [-1, 1]:
 		if not _wave_side_can_reflect(wave, side):
 			continue
-		if not _wave_sweep_contains_ball(wave, ball_position, ball_radius, side):
+		var hit_ratio := _wave_sweep_hit_ratio(
+			wave,
+			ball_position,
+			ball_step_end,
+			ball_radius,
+			side
+		)
+		if hit_ratio < 0.0:
 			continue
 		var speed := ball_velocity.length()
 		var biased_x := ball_velocity.x + float(side) * speed * REFLECT_OUTWARD_BIAS_RATIO
@@ -308,7 +334,7 @@ func _try_reflect_ball_for_wave(wave: Dictionary, runtime: Object, owner: Object
 		owner.set("ball_vel", reflected)
 		wave["gameplay_consumed"] = true
 		wave["hit_flash_timer_sec"] = HIT_FLASH_DURATION_SEC
-		wave["hit_position"] = ball_position
+		wave["hit_position"] = ball_position.lerp(ball_step_end, hit_ratio)
 		wave["last_reflect_side"] = side
 		_last_reflect_side = side
 		_begin_pair_dissipate(wave, CONSUMED_DISSIPATE_DURATION_SEC, "consumed")
@@ -325,18 +351,56 @@ func _wave_side_can_reflect(wave: Dictionary, side: int) -> bool:
 	)
 
 
-func _wave_sweep_contains_ball(wave: Dictionary, ball_position: Vector2, ball_radius: float, side: int) -> bool:
+func _wave_sweep_hit_ratio(
+	wave: Dictionary,
+	ball_start: Vector2,
+	ball_end: Vector2,
+	ball_radius: float,
+	side: int
+) -> float:
 	var side_name := "left" if side < 0 else "right"
 	var origin: Vector2 = _as_vector2(wave.get("origin", Vector2.ZERO))
 	var previous_distance := float(wave.get(side_name + "_previous_distance", WAVE_START_OFFSET))
 	var current_distance := float(wave.get(side_name + "_distance", WAVE_START_OFFSET))
 	var previous_front_x := _resolve_wave_front_x(origin.x, previous_distance, side)
 	var current_front_x := _resolve_wave_front_x(origin.x, current_distance, side)
-	var min_x := minf(previous_front_x, current_front_x) - WAVE_COLLISION_HALF_WIDTH - ball_radius
-	var max_x := maxf(previous_front_x, current_front_x) + WAVE_COLLISION_HALF_WIDTH + ball_radius
+	var relative_start_x := ball_start.x - previous_front_x
+	var relative_end_x := ball_end.x - current_front_x
+	var half_width := WAVE_COLLISION_HALF_WIDTH + ball_radius
 	var min_y := origin.y - WAVE_HALF_HEIGHT - ball_radius
 	var max_y := origin.y + WAVE_HALF_HEIGHT * 0.28 + ball_radius
-	return ball_position.x >= min_x and ball_position.x <= max_x and ball_position.y >= min_y and ball_position.y <= max_y
+	return _segment_aabb_entry_ratio(
+		Vector2(relative_start_x, ball_start.y),
+		Vector2(relative_end_x, ball_end.y),
+		Rect2(Vector2(-half_width, min_y), Vector2(half_width * 2.0, max_y - min_y))
+	)
+
+
+static func _segment_aabb_entry_ratio(start: Vector2, end: Vector2, bounds: Rect2) -> float:
+	var enter := 0.0
+	var exit := 1.0
+	var delta := end - start
+	for axis in range(2):
+		var start_value := start[axis]
+		var delta_value := delta[axis]
+		var min_value := bounds.position[axis]
+		var max_value := bounds.end[axis]
+		if absf(delta_value) <= 0.000001:
+			if start_value < min_value or start_value > max_value:
+				return -1.0
+			continue
+		var inverse_delta := 1.0 / delta_value
+		var axis_enter := (min_value - start_value) * inverse_delta
+		var axis_exit := (max_value - start_value) * inverse_delta
+		if axis_enter > axis_exit:
+			var swap := axis_enter
+			axis_enter = axis_exit
+			axis_exit = swap
+		enter = maxf(enter, axis_enter)
+		exit = minf(exit, axis_exit)
+		if enter > exit:
+			return -1.0
+	return enter if exit >= 0.0 and enter <= 1.0 else -1.0
 
 
 func _begin_pair_dissipate(wave: Dictionary, duration_sec: float, reason: String) -> void:

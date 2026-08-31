@@ -641,3 +641,21 @@ Full rule: `docs/godot_runtime_traps.md`.
 - 필수: `reset()`은 초기 대기를 재장전하지만 `reset_round()`는 time/deferred/event 잔량을 보존한다. 시전 취소가 잔량을 0으로 만들면 안 된다.
 - 예외: 라운드 재시작 time 레일은 `round_transition_policy=reset`+reason을, 즉시 ready 디자인은 `initial_ready_allowed=true`를 선언하고 문서와 전수 씰에 등재한다.
 - 검증: 1~8층 런타임 HUD producer 자동 발견으로 전 보스·전 스킬 reset/진행/시전/재충전/라운드 유지, 선언 존재·실동작 일치, 두 0-초기화 및 자동발동 차단 RED 픽스처를 봉인한다.
+
+## GRT-061 — Godot 하위 즉시 렌더러 Caller-Transform 초기화 트랩
+
+[Full ledger](../../docs/godot_runtime_traps.md#grt-061)
+
+- 증상: 플레이필드 하위 렌더러의 identity reset이 caller base transform까지 지워 FX가 좌측 상단에 그려진다.
+- 필수: 하위 즉시 렌더러는 `draw_set_transform` 대신 게임 좌표의 회전 쿼드/UV 또는 직접 변환한 점을 그린다.
+- 좌표: 화면 위치는 `offset + (position + shake) * scale`이며 구조 단언만으로 대체하지 않는다.
+- 검증: 실제 caller transform의 비헤드리스 capture에서 명중점 lit > 0, 변환 전 좌표 lit = 0을 단언한다.
+
+## GRT-062 — Godot 동일-씬 전투종료 Detached-FX 부모탐색 누락 트랩
+
+[Full ledger](../../docs/godot_runtime_traps.md#grt-062)
+
+- 증상: 같은 battle scene의 노드 전환은 scene exit를 타지 않아 미부착·중첩 detached FX가 잔상으로 남는다.
+- 필수: owner가 모든 sibling host를 생성 즉시 약한 host/owner 참조로 등록하고 직접 자식 fallback과 합쳐 정리한다.
+- 필수: `tear_down(false)`로 활성 envelope/입자/시계를 0으로 만들되 warmed runtime node는 보존한다.
+- 검증: 실제 네 sibling host의 deferred 부착·중첩 canvas 전환과 등록 경로 제거 RED를 함께 봉인한다.

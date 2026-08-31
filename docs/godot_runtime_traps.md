@@ -4067,3 +4067,46 @@ keys, 양수 total, reset 비-ready, 여러 tick/event의 progress 변화, 실�
 variant dependency를 제거한다. 현재 14보스 중 time/deferred 33개를 무접촉 6프레임
 감사하고 비시간 6개를 명시적으로 제외하며, 제거 시 포웅귀 4카드의 remaining과
 progress가 함께 정지해 반드시 RED다.
+
+---
+
+<a id="grt-061"></a>
+## Godot 하위 즉시 렌더러 Caller-Transform 초기화 트랩
+
+**사건 (2026-09-01, 피드백17 Z1).** Tower 경로 조준의 화폐 충돌 FX가 명중점이
+아니라 화면 좌측 상단에 그려졌다. `battle_scene_drawer`가
+`draw_set_transform(offset, 0, scale)`로 플레이필드 변환을 소유하는 동안 하위
+`tower_ascent_route_collision_fx_renderer`가 조각마다 로컬 transform을 설정하고
+`draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)`으로 끝냈다. 이 identity는
+"내 로컬 transform만 해제"가 아니라 호출자의 base transform까지 덮어쓴다.
+
+**규칙.** 플레이필드 하위 즉시 렌더러는 호출자 transform을 읽거나 복원할 수 없는
+상태에서 `draw_set_transform`을 사용하지 않는다. 회전/크기 조절이 필요한 텍스처는
+게임 좌표에서 네 꼭짓점과 UV를 만들어 `draw_polygon`으로 그리며, 절차형 도형도
+점을 직접 변환한다. 화면 좌표는 언제나 `offset + (position + shake) * scale`이다.
+
+**봉인.** `tower_route_serve_wind_target_smoke.gd`가 충돌 FX owner 안의 transform
+변경 호출 0개와 CI/pre-push 등록을 검사한다. 비헤드리스 Vulkan 봉인은 실제
+caller transform 아래에서 명중점 lit > 0, 변환 전 좌측 상단 lit = 0을 요구한다.
+`FEEDBACK17_Z1_TRANSFORM_RESET_FIXTURE=1`은 identity reset을 되살려 RED가 된다.
+
+<a id="grt-062"></a>
+## Godot 동일-씬 전투종료 Detached-FX 부모탐색 누락 트랩
+
+**사건 (2026-09-01, 피드백17 Z2).** Stage 4 Ponk 클리어 뒤 같은 battle scene 안의
+Tower 노드로 이동할 때 각성 aura가 남았다. 기존 전환 정리는 battle owner의
+직접 자식 중 네 고정 이름만 찾았다. 그러나 FX host는 deferred 부착 전일 수 있고,
+실제 playfield canvas 아래에 중첩될 수도 있다. 기존 테스트는 네 fake host를 owner의
+직접 자식으로만 붙여 누락 경로를 재현하지 못했다.
+
+**규칙.** 씬을 떠나지 않는 전투 종료/노드 전환에서는 detached FX owner가 생성한
+모든 sibling host를 생성 시점에 약한 host/owner 참조로 등록한다. 정리 시 등록
+host와 직접 자식 fallback을 합쳐 instance id로 중복 제거하고, 모든 host에
+`tear_down(false)`를 적용해 활성 envelope/입자/시계를 0으로 만들되 prewarm 노드는
+보존한다. 특정 aura 하나만의 전역 목록은 sibling 전수 정리의 대체물이 아니다.
+
+**봉인.** `stage4_ponk_fx_host_lifecycle_smoke.gd`가 magnetic, meditation,
+illusion, awaken aura 네 실제 host를 중첩 canvas에 만들고 deferred 부착까지 거친 뒤
+production clear-to-map 경로에서 활성 0과 warmed-host 보존을 단언한다.
+`FEEDBACK17_Z2_DISABLE_REGISTERED_HOST_CLEANUP_FIXTURE=1`은 부모 직접 탐색만 남겨 네
+host 모두 RED가 된다.

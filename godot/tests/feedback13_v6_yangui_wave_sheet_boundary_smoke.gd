@@ -95,6 +95,18 @@ func _run() -> void:
 		and not status.get("sheet_mirror_by_side", {}).get("right", true),
 		"production drawer must use the approved right-facing bitmap and mirror only left"
 	)
+	var origin_guards: Dictionary = status.get("origin_guard_by_side", {})
+	var left_guard: Dictionary = origin_guards.get("left", {})
+	var right_guard: Dictionary = origin_guards.get("right", {})
+	_expect(
+		bool(left_guard.get("preserved", false))
+		and bool(right_guard.get("preserved", false))
+		and float(left_guard.get("inner_x", INF))
+			<= float(left_guard.get("origin_x", -INF)) + 0.001
+		and float(right_guard.get("inner_x", -INF))
+			>= float(right_guard.get("origin_x", INF)) - 0.001,
+		"each bitmap body must remain on its own side of the emission origin"
+	)
 	_expect(
 		bool(status.get("prewarm_attempted", false))
 		and bool(status.get("approved_sheet_enabled", false))
@@ -121,6 +133,8 @@ func _run() -> void:
 		and is_equal_approx(float(status.get("reference_draw_length", 0.0)), 320.0)
 		and str(status.get("placement", ""))
 		== "aspect_fit_full_3_to_1_source_no_nonuniform_stretch"
+		and str(status.get("origin_guard", ""))
+		== "crop_back_extent_at_emission_origin"
 		and str(status.get("source_facing", "")) == "right"
 		and bool(status.get("left_side_mirrored", false))
 		and str(status.get("load_route", ""))

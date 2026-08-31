@@ -275,7 +275,6 @@ func _draw_pickup_events_textured(canvas: CanvasItem, event_models: Array) -> in
 				)
 				rendered_sparkles += 1
 		_last_debug_snapshot["event_count"] = int(_last_debug_snapshot["event_count"]) + 1
-	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	canvas.material = previous_material
 	_last_debug_snapshot["particle_count"] = rendered_fragments + rendered_sparkles
 	_last_debug_snapshot["sparkle_count"] = rendered_sparkles
@@ -349,7 +348,6 @@ func _draw_arrival_flash_textured(canvas: CanvasItem, model: Dictionary) -> void
 			Color(aura_color, strength * 0.74)
 		)
 	_draw_arrival_state_particles(canvas, model, center, body_color, strength)
-	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	canvas.material = previous_material
 	_last_debug_snapshot["material_restored"] = canvas.material == previous_material
 
@@ -422,17 +420,22 @@ func _draw_pickup_events_fallback(canvas: Object, event_models: Array) -> int:
 			var size := maxf(0.5, float(fragment.get("size", 3.0)))
 			var rotation := float(fragment.get("rotation", 0.0))
 			var shape_variant := posmod(int(fragment.get("shape_variant", 0)), 2)
-			if canvas.has_method("draw_set_transform"):
-				canvas.draw_set_transform(fragment_position, rotation, Vector2.ONE * size)
 			if canvas.has_method("draw_colored_polygon"):
 				canvas.draw_colored_polygon(
-					_fallback_shard_polygons[shape_variant],
+					_transform_points(
+						_fallback_shard_polygons[shape_variant],
+						fragment_position,
+						rotation,
+						Vector2.ONE * size
+					),
 					Color(body_color, alpha * 0.92)
 				)
 			if canvas.has_method("draw_circle"):
-				canvas.draw_circle(Vector2(0.18, 0.0), 0.28, Color(core_color, alpha * 0.88))
-			if canvas.has_method("draw_set_transform"):
-				canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				canvas.draw_circle(
+					fragment_position + Vector2(0.18 * size, 0.0).rotated(rotation),
+					0.28 * size,
+					Color(core_color, alpha * 0.88)
+				)
 			rendered_fragments += 1
 		var sparkles_variant: Variant = event.get("sparkles", null)
 		if sparkles_variant is Array:
@@ -483,22 +486,19 @@ func _draw_arrival_flash_fallback(canvas: Object, model: Dictionary) -> void:
 			center
 			+ Vector2.from_angle(angle) * target_radius * (1.12 + progress * 0.34)
 		)
-		if canvas.has_method("draw_set_transform"):
-			canvas.draw_set_transform(
-				piece_position,
-				angle,
-				Vector2(
-					target_radius * (0.72 + strength * 0.42),
-					target_radius * (0.16 + strength * 0.08)
-				)
-			)
 		if canvas.has_method("draw_colored_polygon"):
 			canvas.draw_colored_polygon(
-				_fallback_arrival_piece,
+				_transform_points(
+					_fallback_arrival_piece,
+					piece_position,
+					angle,
+					Vector2(
+						target_radius * (0.72 + strength * 0.42),
+						target_radius * (0.16 + strength * 0.08)
+					)
+				),
 				Color(aura_color, strength * 0.74)
 			)
-		if canvas.has_method("draw_set_transform"):
-			canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_last_debug_snapshot["fallback_draw_count"] = int(_last_debug_snapshot["fallback_draw_count"]) + ARRIVAL_GLINT_COUNT
 	var particles_variant: Variant = model.get("particles", null)
 	if particles_variant is Array:
@@ -530,10 +530,38 @@ func _draw_textured_piece(
 ) -> void:
 	if texture == null or size.x <= 0.0 or size.y <= 0.0 or modulate.a <= 0.0:
 		return
-	canvas.draw_set_transform(center, rotation, Vector2.ONE)
-	canvas.draw_texture_rect(texture, Rect2(size * -0.5, size), false, modulate)
-	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var half_size := size * 0.5
+	var points := PackedVector2Array([
+		center + Vector2(-half_size.x, -half_size.y).rotated(rotation),
+		center + Vector2(half_size.x, -half_size.y).rotated(rotation),
+		center + Vector2(half_size.x, half_size.y).rotated(rotation),
+		center + Vector2(-half_size.x, half_size.y).rotated(rotation),
+	])
+	canvas.draw_polygon(
+		points,
+		PackedColorArray([modulate]),
+		PackedVector2Array([
+			Vector2(0.0, 0.0),
+			Vector2(1.0, 0.0),
+			Vector2(1.0, 1.0),
+			Vector2(0.0, 1.0),
+		]),
+		texture
+	)
 	_last_debug_snapshot["textured_draw_count"] = int(_last_debug_snapshot["textured_draw_count"]) + 1
+
+
+static func _transform_points(
+	points: PackedVector2Array,
+	center: Vector2,
+	rotation: float,
+	scale: Vector2
+) -> PackedVector2Array:
+	var transformed := PackedVector2Array()
+	transformed.resize(points.size())
+	for point_index in range(points.size()):
+		transformed[point_index] = center + (points[point_index] * scale).rotated(rotation)
+	return transformed
 
 
 static func _pickup_pop_scale(progress: float) -> float:

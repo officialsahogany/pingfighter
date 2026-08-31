@@ -11,6 +11,9 @@ const FIELD_WIDTH := 760.0
 const PADDLE_CENTER_Y := 715.0
 const FOCUSED_TEST_PATH := "res://tests/yangui_hoechun_wave_contract_smoke.gd"
 const REVERSE_DIRECTION_FIXTURE_ENV := "FEEDBACK13_B7_REVERSE_WAVE_DIRECTION_FIXTURE"
+const DISABLE_PXFRAME_SWEEP_FIXTURE_ENV := (
+	"FEEDBACK17_Z3_DISABLE_PXFRAME_SWEEP_FIXTURE"
+)
 
 var _failed := false
 
@@ -100,9 +103,11 @@ func _run() -> void:
 		push_error("yangui_hoechun_wave_contract_smoke: failed")
 		quit(1)
 		return
-	print("[YanguiDirectionSeal] left_delta=%.3f right_delta=%.3f outward=true" % [
-		float(direction_results["left_delta"]),
-		float(direction_results["right_delta"]),
+	print("[YanguiDirectionSeal] left_vx=%.3f right_vx=%.3f divergence=%.3f->%.3f outward=true" % [
+		float(direction_results["left_velocity_x"]),
+		float(direction_results["right_velocity_x"]),
+		float(direction_results["before_divergence"]),
+		float(direction_results["after_divergence"]),
 	])
 	print("[YanguiWaveReachSeal] center=%.3fs left_corner=%.3fs right_corner=%.3fs fronts=0/760" % [
 		float(reach_results["center"]),
@@ -155,9 +160,19 @@ func _seal_outward_direction() -> Dictionary:
 	var after := _single_wave(runtime)
 	var left_delta := float(after["left_front_x"]) - float(before["left_front_x"])
 	var right_delta := float(after["right_front_x"]) - float(before["right_front_x"])
-	_expect(left_delta < -0.001, "left Yangui wave x must decrease away from the player")
-	_expect(right_delta > 0.001, "right Yangui wave x must increase away from the player")
-	return {"left_delta": left_delta, "right_delta": right_delta}
+	var left_velocity_x := left_delta / 0.5
+	var right_velocity_x := right_delta / 0.5
+	var before_divergence := float(before["right_front_x"]) - float(before["left_front_x"])
+	var after_divergence := float(after["right_front_x"]) - float(after["left_front_x"])
+	_expect(left_velocity_x < -0.001, "left Yangui wave x velocity must point outward")
+	_expect(right_velocity_x > 0.001, "right Yangui wave x velocity must point outward")
+	_expect(after_divergence > before_divergence, "paired Yangui wave divergence must grow after emission")
+	return {
+		"left_velocity_x": left_velocity_x,
+		"right_velocity_x": right_velocity_x,
+		"before_divergence": before_divergence,
+		"after_divergence": after_divergence,
+	}
 
 
 func _seal_wall_reach_and_speed() -> Dictionary:
@@ -264,6 +279,8 @@ func _seal_reflection_consumption_and_sweep() -> Dictionary:
 	var owner := FakeOwner.new()
 	var registry := FakeRegistry.new()
 	var runtime: Object = YanguiHoechunRuntime.new()
+	if OS.has_environment(DISABLE_PXFRAME_SWEEP_FIXTURE_ENV):
+		runtime.set_test_ball_segment_prediction_enabled(false)
 	_start_wave(runtime, Vector2(380.0, PADDLE_CENTER_Y))
 	_advance(runtime, fake_runtime, owner, registry, 1.0)
 	_start_wave(runtime, Vector2(430.0, PADDLE_CENTER_Y))
@@ -288,11 +305,12 @@ func _seal_reflection_consumption_and_sweep() -> Dictionary:
 	_advance(runtime, fake_runtime, owner, registry, 0.40)
 	_expect(_context_for_id(runtime, first_id).is_empty(), "consumed wave should reach alpha zero within 0.4s")
 
-	var base_sweep := _run_moving_ball_sweep(1.0)
-	var fast_sweep := _run_moving_ball_sweep(2.0)
+	var base_sweep := _run_moving_ball_sweep(4.0)
+	var fast_sweep := _run_moving_ball_sweep(190.0)
 	_expect(bool(base_sweep["reflected"]), "moving descending ball should cross and reflect from the traveling wave")
-	_expect(bool(fast_sweep["reflected"]), "increased-speed moving control should still cross and reflect")
-	_expect(int(base_sweep["ticks"]) >= 2 and int(fast_sweep["ticks"]) >= 2, "moving sweep fixtures must advance real ball positions across multiple ticks")
+	_expect(bool(fast_sweep["reflected"]), "high-speed frame-unit ball must not tunnel through the traveling wave")
+	_expect(int(base_sweep["ticks"]) >= 2, "normal-speed fixture must advance across multiple production-order ticks")
+	_expect(int(fast_sweep["ticks"]) == 1, "high-speed fixture must reflect on the predictive pre-ball tick")
 	return {
 		"base_ticks": base_sweep["ticks"],
 		"fast_ticks": fast_sweep["ticks"],
@@ -301,23 +319,28 @@ func _seal_reflection_consumption_and_sweep() -> Dictionary:
 	}
 
 
-func _run_moving_ball_sweep(speed_scale: float) -> Dictionary:
+func _run_moving_ball_sweep(vertical_speed_px_frame: float) -> Dictionary:
 	var fake_runtime := FakeRuntime.new()
 	var owner := FakeOwner.new()
 	var registry := FakeRegistry.new()
 	var runtime: Object = YanguiHoechunRuntime.new()
+	if OS.has_environment(DISABLE_PXFRAME_SWEEP_FIXTURE_ENV):
+		runtime.set_test_ball_segment_prediction_enabled(false)
 	_start_wave(runtime, Vector2(380.0, PADDLE_CENTER_Y))
 	_advance(runtime, fake_runtime, owner, registry, 1.0)
 	var context := _single_wave(runtime)
 	owner.ball_active = true
-	owner.ball_pos = Vector2(float(context["right_front_x"]), 575.0)
-	owner.ball_vel = Vector2(-120.0, 1800.0 * speed_scale)
+	owner.ball_pos = Vector2(float(context["right_front_x"]), 560.0)
+	owner.ball_vel = Vector2(2.0, vertical_speed_px_frame)
 	var initial_speed := owner.ball_vel.length()
 	var ticks := 0
 	while owner.ball_vel.y > 0.0 and owner.ball_pos.y < 770.0 and ticks < 30:
-		owner.ball_pos += owner.ball_vel * STEP_SEC
+		# Match BattleFrameFlowController: mythic update precedes the real ball
+		# step, whose stored velocity unit is px per 60 Hz frame.
 		_advance(runtime, fake_runtime, owner, registry, STEP_SEC)
 		ticks += 1
+		if owner.ball_vel.y > 0.0:
+			owner.ball_pos += owner.ball_vel * STEP_SEC * 60.0
 	_expect(is_equal_approx(owner.ball_vel.length(), initial_speed), "moving sweep reflection must preserve velocity magnitude")
 	_expect(fake_runtime.audio_router.reflect_count == 1, "moving sweep should consume one reflection budget")
 	return {

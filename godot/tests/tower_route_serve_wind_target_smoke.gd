@@ -25,6 +25,8 @@ const TowerAscentTuning := preload(
 var _failures: Array[String] = []
 
 const ROUTE_FLIGHT_FRAME_LIMIT := 360
+const TRANSFORM_FIXTURE_ENV := "FEEDBACK17_Z1_TRANSFORM_RESET_FIXTURE"
+const FOCUSED_TEST_PATH := "res://tests/tower_route_serve_wind_target_smoke.gd"
 
 
 class FakeRouteDrawFlow:
@@ -163,6 +165,7 @@ func _init() -> void:
 	_verify_maximum_wind_reachability_and_flight_isolation()
 	_verify_route_targets_draw_icons_without_name_strings()
 	_verify_arrival_flash_state_and_filled_renderer()
+	_verify_collision_fx_preserves_caller_transform()
 	_verify_production_arrival_flash_locks_and_commits_once()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
@@ -394,8 +397,8 @@ func _verify_arrival_flash_state_and_filled_renderer() -> void:
 		"arrival flash must use filled layered light and no cheap outline circles"
 	)
 	_expect(
-		canvas.polygon_calls == 8 and canvas.transform_calls == 16,
-		"arrival flash must draw every filled ray without stride LOD"
+		canvas.polygon_calls == 8 and canvas.transform_calls == 0,
+		"arrival flash must draw every filled ray without mutating the caller transform"
 	)
 	_expect(
 		str(renderer.get_route_collision_fx_debug_snapshot().get("path", ""))
@@ -425,6 +428,31 @@ func _verify_arrival_flash_state_and_filled_renderer() -> void:
 	)
 	if _failures.size() == failures_before:
 		print("M4_ROUTE_TARGET_FILLED_FLASH_STATE_OK duration=1.0 cap=1 particles=16 rays=8 tween=1")
+
+
+func _verify_collision_fx_preserves_caller_transform() -> void:
+	var renderer_source := FileAccess.get_file_as_string(
+		"res://scripts/tower_ascent/tower_ascent_route_collision_fx_renderer.gd"
+	)
+	if OS.has_environment(TRANSFORM_FIXTURE_ENV):
+		renderer_source += "\ncanvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)\n"
+	_expect(
+		renderer_source.count("draw_set_transform(") == 0,
+		"route collision FX must preserve the playfield transform owned by its caller"
+	)
+	_expect(
+		renderer_source.find("canvas.draw_polygon(") >= 0,
+		"textured route collision pieces must use transform-inheriting quad geometry"
+	)
+	var ci_source := FileAccess.get_file_as_string(
+		ProjectSettings.globalize_path("res://../.github/workflows/godot-ci.yml")
+	)
+	var pre_push_source := FileAccess.get_file_as_string("res://tools/run_pre_push_checks.ps1")
+	_expect(
+		ci_source.count(FOCUSED_TEST_PATH) == 1
+		and pre_push_source.count(FOCUSED_TEST_PATH) == 1,
+		"the route collision transform seal must remain registered in CI and pre-push"
+	)
 
 
 func _verify_production_arrival_flash_locks_and_commits_once() -> void:

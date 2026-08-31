@@ -99,6 +99,7 @@ func _init() -> void:
 
 func _run() -> void:
 	_verify_tower_map_entry_tears_down_all_hosts_once_and_reuses_them()
+	await _verify_tower_map_entry_tears_down_registered_nested_real_hosts()
 	_verify_failed_tower_map_entry_preserves_live_hosts()
 	_verify_ball_reset_convergence_tears_down_all_hosts_once()
 	_verify_scene_exit_tears_down_all_hosts_once_and_frees_them()
@@ -144,6 +145,54 @@ func _verify_tower_map_entry_tears_down_all_hosts_once_and_reuses_them() -> void
 			and host.warmed_child.get_instance_id() == int(warmed_child_ids[host.name]),
 			"tear_down(false) must preserve %s's warmed runtime node" % host.name
 		)
+	owner.free()
+
+
+func _verify_tower_map_entry_tears_down_registered_nested_real_hosts() -> void:
+	var owner := Node2D.new()
+	get_root().add_child(owner)
+	var nested_canvas := Node2D.new()
+	nested_canvas.name = "PlayfieldFxCanvas"
+	owner.add_child(nested_canvas)
+	var coordinator := Stage4PonkFxHostCoordinator.new()
+	var magnetic: Node = coordinator.get_or_create_magnetic(nested_canvas)
+	var meditation: Node = coordinator.get_or_create_meditation(nested_canvas)
+	var illusion: Node = coordinator.get_or_create_illusion(nested_canvas)
+	var awaken: Node = coordinator.get_or_create_awaken_aura(nested_canvas)
+	await process_frame
+	magnetic.set("open_value", 0.8)
+	magnetic.set("elapsed_sec", 3.0)
+	magnetic.set("_active", true)
+	meditation.set("open_value", 0.7)
+	meditation.set("elapsed_sec", 4.0)
+	meditation.set("_active", true)
+	illusion.visible = true
+	illusion.set("_last_active_sync_msec", 777)
+	awaken.set("open_value", 0.9)
+	awaken.set("elapsed_sec", 5.0)
+	awaken.set("_active", true)
+	var flow_owner := FakeTowerFlowOwner.new()
+	var registry := FakeRegistry.new()
+	registry.modules["tower_ascent_flow_owner"] = flow_owner
+
+	var started := BattleSceneMatchFlowDriver.new()._try_start_tower_ascent_vertical_slice(
+		registry,
+		Callable(),
+		owner
+	)
+
+	_expect(started, "nested real-host transition fixture must enter the Tower map")
+	_expect(is_equal_approx(float(magnetic.get("open_value")), 0.0), "nested magnetic host must be inactive at node entry")
+	_expect(is_equal_approx(float(meditation.get("open_value")), 0.0), "nested meditation host must be inactive at node entry")
+	_expect(not illusion.visible and int(illusion.get("_last_active_sync_msec")) == 0, "nested illusion host must be inactive at node entry")
+	_expect(is_equal_approx(float(awaken.get("open_value")), 0.0), "nested awaken aura host must be inactive at node entry")
+	_expect(
+		not magnetic.is_queued_for_deletion()
+		and not meditation.is_queued_for_deletion()
+		and not illusion.is_queued_for_deletion()
+		and not awaken.is_queued_for_deletion(),
+		"node transition must retain every warmed Ponk host for the next battle"
+	)
 	owner.free()
 
 

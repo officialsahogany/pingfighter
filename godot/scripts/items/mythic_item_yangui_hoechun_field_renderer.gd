@@ -28,6 +28,7 @@ const WAVE_SHEET_ALPHA_CONTENT_RECT := Rect2(183.0, 129.0, 1996.0, 534.0)
 const WAVE_SHEET_FRONT_ANCHOR_UV := Vector2(2179.0 / 2364.0, 0.5)
 const WAVE_SHEET_REFERENCE_HALF_HEIGHT := 92.0
 const WAVE_SHEET_DRAW_LENGTH_PX := 320.0
+const FALLBACK_MAX_BACK_LENGTH_PX := 340.0
 
 const ROCK_SHADOW := Color("#5a4326")
 const ROCK_DEEP := Color("#7b5a25")
@@ -66,6 +67,7 @@ var _prewarm_attempted := false
 var _last_lod_reason := "normal"
 var _last_draw_routes: Array[String] = []
 var _last_sheet_mirror_by_side := {}
+var _last_origin_guard_by_side := {}
 
 
 func _init() -> void:
@@ -142,6 +144,8 @@ func get_pipeline_status() -> Dictionary:
 		"lod_reason": _last_lod_reason,
 		"draw_routes": _last_draw_routes.duplicate(),
 		"sheet_mirror_by_side": _last_sheet_mirror_by_side.duplicate(true),
+		"origin_guard_by_side": _last_origin_guard_by_side.duplicate(true),
+		"origin_guard": "crop_back_extent_at_emission_origin",
 		"fallback": (
 			"filled_procedural_resource_load_fallback"
 			if not _is_wave_sheet_ready()
@@ -154,6 +158,7 @@ func draw_effect(canvas: CanvasItem, shake_offset: Vector2, context: Dictionary)
 	_last_lod_reason = _resolve_lod_reason()
 	_last_draw_routes.clear()
 	_last_sheet_mirror_by_side.clear()
+	_last_origin_guard_by_side.clear()
 	if canvas == null or not bool(context.get("visible", false)):
 		return
 	var wave_contexts: Array = context.get("waves", [])
@@ -177,6 +182,7 @@ func _draw_wave(canvas: CanvasItem, shake_offset: Vector2, wave: Dictionary) -> 
 			canvas,
 			Vector2(float(wave.get("left_front_x", origin.x)) + shake_offset.x, origin.y),
 			-1,
+			origin.x,
 			half_height,
 			phase,
 			left_alpha
@@ -186,6 +192,7 @@ func _draw_wave(canvas: CanvasItem, shake_offset: Vector2, wave: Dictionary) -> 
 			canvas,
 			Vector2(float(wave.get("right_front_x", origin.x)) + shake_offset.x, origin.y),
 			1,
+			origin.x,
 			half_height,
 			phase,
 			right_alpha
@@ -205,14 +212,16 @@ func _draw_wedge(
 	canvas: CanvasItem,
 	front: Vector2,
 	side: int,
+	origin_x: float,
 	half_height: float,
 	phase: float,
 	alpha: float
 ) -> void:
 	var baseline_y := front.y - half_height * 0.20
 	var reduced_lod := _last_lod_reason != "normal"
+	var back_distance := maxf(0.0, float(side) * (front.x - origin_x))
 	if _is_wave_sheet_ready():
-		_draw_wave_sheet(canvas, front, side, half_height, phase, alpha)
+		_draw_wave_sheet(canvas, front, side, back_distance, half_height, phase, alpha)
 		_record_draw_route(
 			"sheet_test_override"
 			if _wave_sheet_test_override
@@ -229,27 +238,63 @@ func _draw_wedge(
 		half_height,
 		phase,
 		alpha,
-		reduced_lod
+		reduced_lod,
+		minf(1.0, back_distance / FALLBACK_MAX_BACK_LENGTH_PX)
 	)
+	var fallback_back_scale := minf(1.0, back_distance / FALLBACK_MAX_BACK_LENGTH_PX)
 
 	canvas.draw_colored_polygon(
-		_transform_polygon(_rock_shadow_shape, front.x, baseline_y, side, half_height / 92.0),
+		_transform_polygon(
+			_rock_shadow_shape,
+			front.x,
+			baseline_y,
+			side,
+			half_height / 92.0,
+			fallback_back_scale
+		),
 		_alpha(ROCK_SHADOW, alpha * 0.72)
 	)
 	canvas.draw_colored_polygon(
-		_transform_polygon(_rock_body_shape, front.x, baseline_y, side, half_height / 92.0),
+		_transform_polygon(
+			_rock_body_shape,
+			front.x,
+			baseline_y,
+			side,
+			half_height / 92.0,
+			fallback_back_scale
+		),
 		_alpha(ROCK_GOLD, alpha * 0.86)
 	)
 
-	_draw_rock_strata(canvas, front.x, baseline_y, side, half_height, phase, alpha)
+	_draw_rock_strata(
+		canvas,
+		front.x,
+		baseline_y,
+		side,
+		half_height,
+		phase,
+		alpha,
+		fallback_back_scale
+	)
 	for crescent_index in range(CRESCENT_COUNT):
-		_draw_crescent(canvas, front.x, baseline_y, side, half_height, phase, alpha, crescent_index)
+		_draw_crescent(
+			canvas,
+			front.x,
+			baseline_y,
+			side,
+			half_height,
+			phase,
+			alpha,
+			crescent_index,
+			fallback_back_scale
+		)
 
 
 func _draw_wave_sheet(
 	canvas: CanvasItem,
 	front: Vector2,
 	side: int,
+	max_back_distance: float,
 	half_height: float,
 	phase: float,
 	alpha: float
@@ -288,19 +333,41 @@ func _draw_wave_sheet(
 		if _wave_sheet_test_override
 		else WAVE_SHEET_FRONT_ANCHOR_UV.x
 	)
+	var source_start_ratio := maxf(
+		0.0,
+		horizontal_anchor - maxf(0.0, max_back_distance) / draw_length
+	)
+	var clipped_source := Rect2(
+		source_rect.position + Vector2(source_rect.size.x * source_start_ratio, 0.0),
+		Vector2(source_rect.size.x * (1.0 - source_start_ratio), source_rect.size.y)
+	)
+	var clipped_draw_length := draw_length * (1.0 - source_start_ratio)
+	var allowed_back_length := draw_length * (horizontal_anchor - source_start_ratio)
 	var destination := Rect2(
-		Vector2(front.x - draw_length * horizontal_anchor, draw_y),
-		Vector2(draw_length, draw_height)
+		Vector2(front.x - allowed_back_length, draw_y),
+		Vector2(clipped_draw_length, draw_height)
 	)
 	if side < 0 and WAVE_SHEET_LEFT_SIDE_MIRRORED:
 		destination = Rect2(
-			Vector2(front.x + draw_length * horizontal_anchor, draw_y),
-			Vector2(-draw_length, draw_height)
+			Vector2(front.x + allowed_back_length, draw_y),
+			Vector2(-clipped_draw_length, draw_height)
 		)
+	var origin_x := front.x - float(side) * maxf(0.0, max_back_distance)
+	_last_origin_guard_by_side["left" if side < 0 else "right"] = {
+		"front_x": front.x,
+		"origin_x": origin_x,
+		"inner_x": destination.position.x,
+		"back_length": allowed_back_length,
+		"preserved": (
+			destination.position.x <= origin_x + 0.001
+			if side < 0
+			else destination.position.x >= origin_x - 0.001
+		),
+	}
 	canvas.draw_texture_rect_region(
 		_wave_sheet_texture,
 		destination,
-		source_rect,
+		clipped_source,
 		Color(1.0, 1.0, 1.0, alpha)
 	)
 
@@ -312,13 +379,14 @@ func _draw_rock_strata(
 	side: int,
 	half_height: float,
 	phase: float,
-	alpha: float
+	alpha: float,
+	back_scale: float
 ) -> void:
 	var height_scale := half_height / 92.0
 	var pulse := sin(phase * 0.55) * 2.0
-	_draw_stratum(canvas, _rock_stratum_a, ROCK_LIGHT, 0.68, front_x, baseline_y, side, height_scale, pulse, alpha)
-	_draw_stratum(canvas, _rock_stratum_b, ROCK_LIGHT, 0.56, front_x, baseline_y, side, height_scale, pulse, alpha)
-	_draw_stratum(canvas, _rock_stratum_c, ROCK_DEEP, 0.52, front_x, baseline_y, side, height_scale, pulse, alpha)
+	_draw_stratum(canvas, _rock_stratum_a, ROCK_LIGHT, 0.68, front_x, baseline_y, side, height_scale, pulse, alpha, back_scale)
+	_draw_stratum(canvas, _rock_stratum_b, ROCK_LIGHT, 0.56, front_x, baseline_y, side, height_scale, pulse, alpha, back_scale)
+	_draw_stratum(canvas, _rock_stratum_c, ROCK_DEEP, 0.52, front_x, baseline_y, side, height_scale, pulse, alpha, back_scale)
 
 
 func _draw_stratum(
@@ -331,14 +399,15 @@ func _draw_stratum(
 	side: int,
 	height_scale: float,
 	pulse: float,
-	alpha: float
+	alpha: float,
+	back_scale: float
 ) -> void:
 	var transformed := PackedVector2Array()
 	transformed.resize(points.size())
 	for point_index in range(points.size()):
 		var point := points[point_index]
 		transformed[point_index] = Vector2(
-			front_x - float(side) * point.x,
+			front_x - float(side) * point.x * back_scale,
 			baseline_y + (point.y + pulse * float(point_index % 2)) * height_scale
 		)
 	canvas.draw_colored_polygon(transformed, _alpha(color, alpha * color_alpha))
@@ -352,7 +421,8 @@ func _draw_crescent(
 	half_height: float,
 	phase: float,
 	alpha: float,
-	index: int
+	index: int,
+	back_scale: float
 ) -> void:
 	var centers := [213.0, 132.0, 55.0]
 	var heights := [55.0, 43.0, 30.0]
@@ -370,7 +440,8 @@ func _draw_crescent(
 		center_back,
 		height + 3.0,
 		bulge + ripple + 4.0,
-		thickness + 5.0
+		thickness + 5.0,
+		back_scale
 	)
 	canvas.draw_colored_polygon(glow_points, _alpha(CRESCENT_CYAN, alpha * 0.28))
 	var cyan_points := _build_crescent_ribbon(
@@ -380,7 +451,8 @@ func _draw_crescent(
 		center_back,
 		height,
 		bulge + ripple,
-		thickness
+		thickness,
+		back_scale
 	)
 	canvas.draw_colored_polygon(cyan_points, _alpha(CRESCENT_CYAN, alpha * 0.96))
 	var core_points := _build_crescent_ribbon(
@@ -390,7 +462,8 @@ func _draw_crescent(
 		center_back + 1.5,
 		height * 0.88,
 		bulge + ripple - 1.2,
-		maxf(2.6, thickness * 0.34)
+		maxf(2.6, thickness * 0.34),
+		back_scale
 	)
 	canvas.draw_colored_polygon(core_points, _alpha(CRESCENT_WHITE, alpha * 0.72))
 
@@ -402,7 +475,8 @@ func _build_crescent_ribbon(
 	center_back: float,
 	height: float,
 	bulge: float,
-	thickness: float
+	thickness: float,
+	back_scale: float
 ) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for segment in range(CRESCENT_SEGMENTS + 1):
@@ -410,13 +484,13 @@ func _build_crescent_ribbon(
 		var arc_ratio := sin(ratio * PI)
 		var back := center_back - bulge * arc_ratio
 		var vertical := lerpf(-height, height, ratio) - 6.0
-		points.append(Vector2(front_x - float(side) * back, baseline_y + vertical))
+		points.append(Vector2(front_x - float(side) * back * back_scale, baseline_y + vertical))
 	for segment in range(CRESCENT_SEGMENTS, -1, -1):
 		var ratio := float(segment) / float(CRESCENT_SEGMENTS)
 		var arc_ratio := sin(ratio * PI)
 		var back := center_back - maxf(0.0, bulge - thickness) * arc_ratio
 		var vertical := lerpf(-height, height, ratio) - 6.0
-		points.append(Vector2(front_x - float(side) * back, baseline_y + vertical))
+		points.append(Vector2(front_x - float(side) * back * back_scale, baseline_y + vertical))
 	return points
 
 
@@ -428,7 +502,8 @@ func _draw_dust_tail(
 	half_height: float,
 	phase: float,
 	alpha: float,
-	reduced_lod: bool
+	reduced_lod: bool,
+	back_scale: float
 ) -> void:
 	var height_scale := half_height / 92.0
 	var dust_count := 2 if reduced_lod else 4
@@ -436,13 +511,13 @@ func _draw_dust_tail(
 	for dust_index in range(dust_count):
 		var back := CORE_LENGTH_PX + 12.0 + float(dust_index) * 17.0
 		var y := baseline_y - 2.0 - float(dust_index % 3) * 8.0 * height_scale + sin(phase + float(dust_index)) * 2.0
-		var position := Vector2(front_x - float(side) * back, y)
+		var position := Vector2(front_x - float(side) * back * back_scale, y)
 		var radius := (10.0 - float(dust_index) * 1.25) * height_scale
 		canvas.draw_circle(position, radius, _alpha(ROCK_GOLD, alpha * (0.15 - float(dust_index) * 0.022)))
 	for shard_index in range(shard_count):
 		var back := CORE_LENGTH_PX + 22.0 + float(shard_index) * 31.0
 		var center := Vector2(
-			front_x - float(side) * back,
+			front_x - float(side) * back * back_scale,
 			baseline_y - 24.0 - float(shard_index % 2) * 13.0 + sin(phase * 0.7 + float(shard_index)) * 3.0
 		)
 		var shard := PackedVector2Array([
@@ -499,14 +574,15 @@ func _transform_polygon(
 	front_x: float,
 	baseline_y: float,
 	side: int,
-	height_scale: float
+	height_scale: float,
+	back_scale: float
 ) -> PackedVector2Array:
 	var transformed := PackedVector2Array()
 	transformed.resize(points.size())
 	for point_index in range(points.size()):
 		var point := points[point_index]
 		transformed[point_index] = Vector2(
-			front_x - float(side) * point.x,
+			front_x - float(side) * point.x * back_scale,
 			baseline_y + point.y * height_scale
 		)
 	return transformed

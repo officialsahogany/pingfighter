@@ -170,6 +170,8 @@ them. Heading text must match between registry essence and ledger.
 - [GRT-058](docs/godot_runtime_traps.md#grt-058) — Godot 물리차단 모달 개폐 계약 트랩 (새 진입점은 형제 모달의 훅을 상속하지 않는다)
 - [GRT-059](docs/godot_runtime_traps.md#grt-059) — Godot 스프라이트 셀 여백 × 패들 배율 트랩 (캐릭터가 벽에 못 닿는다)
 - [GRT-060](docs/godot_runtime_traps.md#grt-060) — Godot 보스 스킬카드 0-초기화 즉시-ready 트랩
+- [GRT-061](docs/godot_runtime_traps.md#grt-061) — Godot 하위 즉시 렌더러 Caller-Transform 초기화 트랩
+- [GRT-062](docs/godot_runtime_traps.md#grt-062) — Godot 동일-씬 전투종료 Detached-FX 부모탐색 누락 트랩
 
 ## Legacy reference
 
