@@ -222,7 +222,7 @@ func _reset_current_match(owner: Object, registry: Object) -> void:
 
 
 func _reset_match_for_stage_transition(owner: Object, registry: Object) -> void:
-	_refill_guardian_for_stage_transition(registry)
+	_prepare_guardian_for_stage_transition(registry)
 	var match_flow_driver: Object = _get_match_flow_driver(registry)
 	if match_flow_driver == null:
 		return
@@ -256,13 +256,14 @@ func _consume_pending_tower_full_gauge(owner: Object, registry: Object) -> void:
 	flow_owner.call("consume_next_battle_full_gauge", owner, registry)
 
 
-func _refill_guardian_for_stage_transition(registry: Object) -> void:
+func _prepare_guardian_for_stage_transition(registry: Object) -> void:
 	var runtime: Object = _get_instance(registry, "lingpet_egg_runtime")
 	if runtime == null:
 		return
-	# Real stage advance only: ordinary round reset never calls this driver hook.
-	if runtime.has_method("refill_guardian_duration_for_stage_transition"):
-		runtime.refill_guardian_duration_for_stage_transition()
+	# A real stage advance rearms stage-scoped Guardian drops, but the run-owned
+	# duration pool and its exhaustion/resummon rail carry into the next battle.
+	if runtime.has_method("prepare_guardian_duration_for_stage_transition"):
+		runtime.prepare_guardian_duration_for_stage_transition()
 
 
 func _try_advance_demo_stage(owner: Object, registry: Object) -> bool:

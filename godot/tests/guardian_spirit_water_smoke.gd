@@ -96,7 +96,7 @@ class FakeSpiritWaterEffectController:
 func _init() -> void:
 	_verify_owned_gate_and_mid_stage_acquisition()
 	_verify_drop_success_and_stage_latch_lifecycle()
-	_verify_full_pool_gate_and_stage_refill_order()
+	_verify_full_pool_gate_and_stage_carry_order()
 	_verify_save_restore_keeps_consumed_latch()
 	_verify_restored_drained_pool_stays_locked_without_art()
 	_verify_hot_paths_use_cached_runtime_only()
@@ -163,7 +163,7 @@ func _verify_drop_success_and_stage_latch_lifecycle() -> void:
 	runtime.reset_for_tests()
 
 
-func _verify_full_pool_gate_and_stage_refill_order() -> void:
+func _verify_full_pool_gate_and_stage_carry_order() -> void:
 	var runtime: Object = LingpetEggRuntime.new()
 	var owner: Object = _make_owner(true)
 	var registry := _make_registry(runtime)
@@ -171,11 +171,11 @@ func _verify_full_pool_gate_and_stage_refill_order() -> void:
 	_expect(runtime.can_offer_spirit_water_drop(owner, registry), "spent duration should satisfy the pool gate")
 	runtime.mark_spirit_water_drop_pending()
 	runtime.mark_spirit_water_field_drop_succeeded()
-	_expect(runtime.refill_guardian_duration_for_stage_transition(), "stage transition should refill a spent pool")
-	_expect(is_equal_approx(runtime.get_duration_pool_current(), 60.0), "stage transition must refill before rearming")
+	runtime.prepare_guardian_duration_for_stage_transition()
+	_expect(is_equal_approx(runtime.get_duration_pool_current(), 15.0), "stage transition must preserve the spent pool remainder")
 	var stage_snapshot: Dictionary = runtime.get_spirit_water_drop_snapshot_for_tests()
 	_expect(not bool(stage_snapshot.get("drop_consumed", true)), "real stage transition must rearm the latch")
-	_expect(not runtime.can_offer_spirit_water_drop(owner, registry), "refill-complete pool must hold the rearmed latch without wasting a drop")
+	_expect(runtime.can_offer_spirit_water_drop(owner, registry), "a spent carried pool must expose the rearmed next-stage drop")
 	_expect(
 		_pool_has_item(PandoraLegacyPoolBuilder.new().build_active_pool(owner, registry), ITEM_NAME),
 		"Pandora is a stored direct reward and must not inherit the full-pool natural-drop gate"

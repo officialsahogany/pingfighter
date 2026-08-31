@@ -5,6 +5,9 @@ const CharacterInfoOverlayFormatter := preload("res://scripts/hud/character_info
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const HwangyeokUnifiedButtonDrawer := preload(
+	"res://scripts/ui/hwangyeok_unified_button_drawer.gd"
+)
 const TITLE_FONT: Font = preload("res://assets/fonts/NanumSquareB.ttf")
 
 const PANEL_SIZE := Vector2(590.0, 394.0)
@@ -36,6 +39,7 @@ const CHOICE_ABSORB := 1
 const PHASE_CHOICE := 0
 const PHASE_COMPARE := 1
 const PHASE_CONFIRM := 2
+const ART_ROUTE_PROCEDURAL_APPROVAL_PENDING := "procedural_approval_pending"
 const TOOLTIP_WIDTH := 390.0
 const TOOLTIP_TEXT_SIZE := 12
 const TOOLTIP_LINE_HEIGHT := 17.0
@@ -52,6 +56,8 @@ const _COPY_BY_LANGUAGE := {
 var _phase := PHASE_CHOICE
 var _selected_index := CHOICE_REPLACE
 var _hover_index := -1
+var _pressed_index := -1
+var _pressed_phase := -1
 var _mouse_position := Vector2(-10000.0, -10000.0)
 var _skill_icon_cache: Dictionary = {}
 var _pet_art_cache: Dictionary = {}
@@ -61,11 +67,14 @@ var _active_pending_pet_id := ""
 var _prewarm_icon_paths: Array[String] = []
 var _prewarm_icon_index := 0
 var _prewarm_assets_complete := false
+var _unified_button_drawer: Object = HwangyeokUnifiedButtonDrawer.new()
+var _last_button_receipts: Dictionary = {}
 
 
 func prewarm_assets() -> void:
 	if _prewarm_assets_complete:
 		return
+	_unified_button_drawer.prewarm_assets()
 	for path in _build_prewarm_icon_paths():
 		_prewarm_skill_icon(path)
 	_prewarm_icon_paths.clear()
@@ -76,6 +85,8 @@ func prewarm_assets() -> void:
 func prewarm_assets_step() -> bool:
 	if _prewarm_assets_complete:
 		return true
+	if not _unified_button_drawer.prewarm_assets_step():
+		return false
 	if _prewarm_icon_paths.is_empty() and _prewarm_icon_index == 0:
 		_prewarm_icon_paths = _build_prewarm_icon_paths()
 	if _prewarm_icon_index < _prewarm_icon_paths.size():
@@ -124,6 +135,7 @@ func draw(canvas: CanvasItem, runtime: Object, view_size: Vector2) -> void:
 		return
 	var snapshot := _get_snapshot(runtime)
 	_sync_modal_identity(snapshot)
+	_last_button_receipts.clear()
 	var absorb_only := bool(snapshot.get("absorb_only", false))
 	if absorb_only:
 		_selected_index = CHOICE_ABSORB
@@ -135,15 +147,28 @@ func draw(canvas: CanvasItem, runtime: Object, view_size: Vector2) -> void:
 		return
 	var layout := _build_layout(view_size)
 	var panel: Rect2 = layout.get("panel", Rect2())
-	canvas.draw_rect(Rect2(Vector2.ZERO, view_size), Color(0.02, 0.025, 0.04, 0.72), true)
-	canvas.draw_rect(panel, Color(0.07, 0.09, 0.13, 0.98), true)
-	canvas.draw_rect(panel, Color(0.45, 0.90, 0.88, 0.82), false, 2.0)
+	_draw_hwangyeok_backdrop(canvas, view_size, 0.84)
+	_draw_hwangyeok_panel(canvas, panel, Color(0.035, 0.065, 0.085, 0.99))
 	var title_pos := panel.position + Vector2(28.0, 40.0)
-	_draw_text(canvas, title_pos, str(copy.get("title", "New Guardian Spirit")), 25, Color(0.82, 1.0, 0.96), true)
-	_draw_text(canvas, title_pos + Vector2(0.0, 29.0), str(copy.get("subtitle", "")), 15, Color(0.72, 0.84, 0.92), false)
+	_draw_text(canvas, title_pos, str(copy.get("title", "New Guardian Spirit")), 27, Color(1.0, 0.88, 0.58), true)
+	_draw_text(canvas, title_pos + Vector2(0.0, 29.0), str(copy.get("subtitle", "")), 15, Color(0.68, 0.90, 0.90), false)
 	_draw_new_pet(canvas, layout.get("new_rect", Rect2()), layout.get("new_art_rect", Rect2()), snapshot, copy)
-	_draw_choice(canvas, layout.get("replace_rect", Rect2()), CHOICE_REPLACE, copy, snapshot, absorb_only)
-	_draw_choice(canvas, layout.get("absorb_rect", Rect2()), CHOICE_ABSORB, copy, snapshot, false)
+	_last_button_receipts["choice_replace"] = _draw_choice(
+		canvas,
+		layout.get("replace_rect", Rect2()),
+		CHOICE_REPLACE,
+		copy,
+		snapshot,
+		absorb_only
+	)
+	_last_button_receipts["choice_absorb"] = _draw_choice(
+		canvas,
+		layout.get("absorb_rect", Rect2()),
+		CHOICE_ABSORB,
+		copy,
+		snapshot,
+		false
+	)
 	_draw_text(canvas, panel.end - Vector2(124.0, 17.0), str(copy.get("cancel", "ESC: Absorb")), 12, Color(0.58, 0.70, 0.76), false)
 	var art_rect: Rect2 = layout.get("new_art_rect", Rect2()) as Rect2
 	if art_rect.has_point(_mouse_position):
@@ -167,13 +192,35 @@ func handle_input(event: InputEvent, runtime: Object, owner: Object, registry: O
 	if event is InputEventMouseButton:
 		var mouse_event := event as InputEventMouseButton
 		_mouse_position = mouse_event.position
-		if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT:
-			return _commit_phase_action(_phase_action_at_position(mouse_event.position, layout), absorb_only, compare_only, runtime, owner, registry)
+		if mouse_event.button_index == MOUSE_BUTTON_LEFT:
+			var action := _phase_action_at_position(mouse_event.position, layout)
+			if mouse_event.pressed:
+				_pressed_phase = _phase
+				_pressed_index = action
+				if action >= 0:
+					_selected_index = action
+				return true
+			var should_commit := (
+				action >= 0
+				and action == _pressed_index
+				and _phase == _pressed_phase
+			)
+			_clear_pointer_press()
+			if should_commit:
+				return _commit_phase_action(
+					action,
+					absorb_only,
+					compare_only,
+					runtime,
+					owner,
+					registry
+				)
 		return true
 	if event is InputEventKey:
 		var key_event := event as InputEventKey
 		if not key_event.pressed or key_event.echo:
 			return true
+		_clear_pointer_press()
 		if key_event.keycode in [KEY_ESCAPE, KEY_BACKSPACE] or key_event.physical_keycode in [KEY_ESCAPE, KEY_BACKSPACE]:
 			return _cancel_current_phase(runtime, owner, registry, compare_only)
 		if key_event.keycode in [KEY_LEFT, KEY_RIGHT] or key_event.physical_keycode in [KEY_LEFT, KEY_RIGHT]:
@@ -186,6 +233,7 @@ func handle_input(event: InputEvent, runtime: Object, owner: Object, registry: O
 		if key_event.keycode in [KEY_ENTER, KEY_SPACE] or key_event.physical_keycode in [KEY_ENTER, KEY_SPACE]:
 			return _commit_phase_action(_selected_index, absorb_only, compare_only, runtime, owner, registry)
 	if GamepadInput.is_confirm_event(event):
+		_clear_pointer_press()
 		return _commit_phase_action(_selected_index, absorb_only, compare_only, runtime, owner, registry)
 	return true
 
@@ -271,14 +319,66 @@ func _reset_phase() -> void:
 	_phase = PHASE_CHOICE
 	_selected_index = CHOICE_REPLACE
 	_hover_index = -1
+	_clear_pointer_press()
+
+
+func _clear_pointer_press() -> void:
+	_pressed_index = -1
+	_pressed_phase = -1
+
+
+func _draw_hwangyeok_backdrop(
+	canvas: CanvasItem,
+	view_size: Vector2,
+	alpha: float
+) -> void:
+	canvas.draw_rect(
+		Rect2(Vector2.ZERO, view_size),
+		Color(0.008, 0.016, 0.028, clampf(alpha, 0.0, 1.0)),
+		true
+	)
+	var left_orbit := Vector2(view_size.x * 0.16, view_size.y * 0.34)
+	var right_orbit := Vector2(view_size.x * 0.86, view_size.y * 0.24)
+	canvas.draw_circle(left_orbit, minf(view_size.x, view_size.y) * 0.22, Color(0.08, 0.50, 0.52, 0.08))
+	canvas.draw_circle(right_orbit, minf(view_size.x, view_size.y) * 0.18, Color(0.46, 0.14, 0.38, 0.08))
+	canvas.draw_arc(left_orbit, 84.0, -2.7, 1.2, 42, Color(0.32, 0.86, 0.82, 0.18), 1.2, true)
+	canvas.draw_arc(right_orbit, 72.0, 0.4, 4.2, 42, Color(0.88, 0.52, 0.72, 0.14), 1.2, true)
+
+
+func _draw_hwangyeok_panel(
+	canvas: CanvasItem,
+	panel: Rect2,
+	fill: Color
+) -> void:
+	canvas.draw_rect(panel, fill, true)
+	canvas.draw_rect(panel, Color(0.92, 0.69, 0.26, 0.84), false, 2.0)
+	canvas.draw_rect(panel.grow(-5.0), Color(0.22, 0.78, 0.76, 0.30), false, 1.0)
+	var corner := 18.0
+	var inset := 9.0
+	var gold := Color(1.0, 0.82, 0.38, 0.92)
+	_draw_panel_corner(canvas, panel.position + Vector2(inset, inset), corner, 1.0, 1.0, gold)
+	_draw_panel_corner(canvas, Vector2(panel.end.x - inset, panel.position.y + inset), corner, -1.0, 1.0, gold)
+	_draw_panel_corner(canvas, Vector2(panel.position.x + inset, panel.end.y - inset), corner, 1.0, -1.0, gold)
+	_draw_panel_corner(canvas, panel.end - Vector2(inset, inset), corner, -1.0, -1.0, gold)
+
+
+func _draw_panel_corner(
+	canvas: CanvasItem,
+	anchor: Vector2,
+	length: float,
+	x_direction: float,
+	y_direction: float,
+	color: Color
+) -> void:
+	canvas.draw_line(anchor, anchor + Vector2(length * x_direction, 0.0), color, 2.0, true)
+	canvas.draw_line(anchor, anchor + Vector2(0.0, length * y_direction), color, 2.0, true)
 
 
 func _draw_comparison(canvas: CanvasItem, snapshot: Dictionary, copy: Dictionary, view_size: Vector2) -> void:
 	var layout := _build_compare_layout(view_size)
 	var panel: Rect2 = layout.get("panel", Rect2()) as Rect2
-	canvas.draw_rect(Rect2(Vector2.ZERO, view_size), Color(0.02, 0.025, 0.04, 0.78), true)
-	canvas.draw_rect(panel, Color(0.055, 0.075, 0.115, 0.99), true)
-	canvas.draw_rect(panel, Color(0.45, 0.90, 0.88, 0.88), false, 2.0)
+	_draw_hwangyeok_backdrop(canvas, view_size, 0.90)
+	_draw_hwangyeok_panel(canvas, panel, Color(0.032, 0.055, 0.085, 0.995))
 	var title_pos := panel.position + Vector2(24.0, 34.0)
 	_draw_text(canvas, title_pos, str(copy.get("compare_title", "Replace Guardian Spirit")), 24, Color(0.82, 1.0, 0.96), true)
 	_draw_text(canvas, title_pos + Vector2(0.0, 27.0), str(copy.get("compare_subtitle", "")), COMPARE_SUBTITLE_FONT_SIZE, Color(0.68, 0.80, 0.88), false)
@@ -302,8 +402,8 @@ func _draw_comparison(canvas: CanvasItem, snapshot: Dictionary, copy: Dictionary
 	)
 	var arrow_pos: Vector2 = layout.get("arrow_pos", Vector2()) as Vector2
 	_draw_text(canvas, arrow_pos, "▶", 22, Color(0.70, 0.98, 0.88), true)
-	_draw_action_button(canvas, layout.get("primary_button", Rect2()), CHOICE_REPLACE, str(copy.get("replace", "Replace")), Color(0.92, 0.48, 0.88, 0.98))
-	_draw_action_button(canvas, layout.get("secondary_button", Rect2()), CHOICE_ABSORB, str(copy.get("cancel_action", "Cancel")), Color(0.48, 0.72, 0.82, 0.92))
+	_last_button_receipts["compare_replace"] = _draw_action_button(canvas, layout.get("primary_button", Rect2()), CHOICE_REPLACE, str(copy.get("replace", "Replace")), Color(0.92, 0.48, 0.88, 0.98))
+	_last_button_receipts["compare_cancel"] = _draw_action_button(canvas, layout.get("secondary_button", Rect2()), CHOICE_ABSORB, str(copy.get("cancel_action", "Cancel")), Color(0.48, 0.72, 0.82, 0.92))
 	_draw_text(canvas, panel.end - Vector2(122.0, 15.0), str(copy.get("back_hint", "ESC: Back")), COMPARE_BACK_HINT_FONT_SIZE, Color(0.56, 0.68, 0.75), false)
 
 
@@ -411,25 +511,47 @@ func _draw_skill_icon_box(canvas: CanvasItem, rect: Rect2, path: String, accent:
 	canvas.draw_rect(rect, Color(accent.r, accent.g, accent.b, 0.90), false, 1.3)
 
 
-func _draw_action_button(canvas: CanvasItem, rect: Rect2, choice: int, label: String, accent: Color) -> void:
+func _draw_action_button(
+	canvas: CanvasItem,
+	rect: Rect2,
+	choice: int,
+	label: String,
+	_accent: Color
+) -> Dictionary:
 	var selected := _selected_index == choice or _hover_index == choice
-	canvas.draw_rect(rect, Color(0.075, 0.10, 0.15, 0.99), true)
-	canvas.draw_rect(rect, accent if selected else Color(accent.r, accent.g, accent.b, 0.62), false, 2.4 if selected else 1.3)
-	_draw_centered_text(canvas, Vector2(rect.get_center().x, rect.position.y + 31.0), label, 17, Color(0.93, 0.98, 1.0), true)
+	var pressed := _pressed_phase == _phase and _pressed_index == choice
+	var receipt: Dictionary = _unified_button_drawer.draw_chrome(
+		canvas,
+		rect,
+		true,
+		choice == CHOICE_REPLACE,
+		selected,
+		pressed,
+		false
+	)
+	var label_rect: Rect2 = receipt.get("label_rect", rect.grow(-8.0)) as Rect2
+	_draw_centered_text(
+		canvas,
+		Vector2(label_rect.get_center().x, label_rect.get_center().y + 6.0),
+		label,
+		17,
+		Color(0.96, 0.98, 0.91),
+		true
+	)
+	return receipt
 
 
 func _draw_confirmation(canvas: CanvasItem, snapshot: Dictionary, copy: Dictionary, view_size: Vector2) -> void:
 	canvas.draw_rect(Rect2(Vector2.ZERO, view_size), Color(0.0, 0.0, 0.0, 0.58), true)
 	var layout := _build_confirm_layout(view_size)
 	var panel: Rect2 = layout.get("panel", Rect2()) as Rect2
-	canvas.draw_rect(panel, Color(0.055, 0.075, 0.115, 0.995), true)
-	canvas.draw_rect(panel, Color(1.0, 0.72, 0.30, 0.98), false, 2.0)
+	_draw_hwangyeok_panel(canvas, panel, Color(0.04, 0.06, 0.09, 0.995))
 	var replacement_guardian := _get_replacement_guardian(snapshot)
 	var name := str(replacement_guardian.get("display_name", replacement_guardian.get("pet_id", "")))
 	var question := _build_confirmation_question(name, copy)
 	_draw_centered_text(canvas, Vector2(panel.get_center().x, panel.position.y + 65.0), question, 19, Color(1.0, 0.94, 0.78), true)
-	_draw_action_button(canvas, layout.get("primary_button", Rect2()), CHOICE_REPLACE, str(copy.get("confirm", "Confirm")), Color(0.92, 0.48, 0.88, 0.98))
-	_draw_action_button(canvas, layout.get("secondary_button", Rect2()), CHOICE_ABSORB, str(copy.get("cancel_action", "Cancel")), Color(0.48, 0.72, 0.82, 0.92))
+	_last_button_receipts["confirm_replace"] = _draw_action_button(canvas, layout.get("primary_button", Rect2()), CHOICE_REPLACE, str(copy.get("confirm", "Confirm")), Color(0.92, 0.48, 0.88, 0.98))
+	_last_button_receipts["confirm_cancel"] = _draw_action_button(canvas, layout.get("secondary_button", Rect2()), CHOICE_ABSORB, str(copy.get("cancel_action", "Cancel")), Color(0.48, 0.72, 0.82, 0.92))
 
 
 func _build_confirmation_question(name: String, copy: Dictionary) -> String:
@@ -446,16 +568,26 @@ func _build_confirmation_question(name: String, copy: Dictionary) -> String:
 
 
 func _draw_new_pet(canvas: CanvasItem, rect: Rect2, art_rect: Rect2, snapshot: Dictionary, copy: Dictionary) -> void:
-	canvas.draw_rect(rect, Color(0.10, 0.15, 0.18, 0.98), true)
-	canvas.draw_rect(rect, Color(1.0, 0.77, 0.30, 0.92), false, 2.0)
+	canvas.draw_rect(rect, Color(0.045, 0.10, 0.12, 0.98), true)
+	canvas.draw_rect(rect, Color(1.0, 0.77, 0.30, 0.88), false, 1.7)
+	canvas.draw_line(rect.position + Vector2(126.0, 12.0), rect.position + Vector2(126.0, rect.size.y - 12.0), Color(0.24, 0.72, 0.70, 0.32), 1.0, true)
 	var art_hovered := art_rect.has_point(_mouse_position)
 	canvas.draw_rect(art_rect, Color(0.035, 0.055, 0.08, 0.96), true)
-	canvas.draw_circle(art_rect.get_center(), art_rect.size.y * 0.43, Color(0.20, 0.74, 0.72, 0.14))
+	canvas.draw_circle(
+		art_rect.get_center(),
+		art_rect.size.y * (0.49 if art_hovered else 0.43),
+		Color(0.20, 0.84, 0.78, 0.24 if art_hovered else 0.12)
+	)
 	var art_texture := _get_guardian_art_texture(_get_replacement_guardian(snapshot))
 	if art_texture != null:
-		_draw_contained_texture(canvas, art_texture, art_rect.grow(-4.0), Color(1.0, 1.0, 1.0, 0.98))
-	var art_border := Color(0.62, 1.0, 0.92, 1.0) if art_hovered else Color(0.42, 0.82, 0.80, 0.82)
-	canvas.draw_rect(art_rect, art_border, false, 2.2 if art_hovered else 1.2)
+		_draw_contained_texture(
+			canvas,
+			art_texture,
+			art_rect.grow(-5.0),
+			Color(1.0, 1.0, 1.0, 0.96)
+		)
+	var art_border := Color(0.72, 0.91, 0.78, 0.82)
+	canvas.draw_rect(art_rect, art_border, false, 1.2)
 	var badge_center := art_rect.end - Vector2(10.0, 10.0)
 	canvas.draw_circle(badge_center, 7.0, Color(0.06, 0.10, 0.15, 0.96))
 	canvas.draw_circle(badge_center, 7.0, art_border, false, 1.2)
@@ -898,25 +1030,37 @@ static func build_current_guardian_info_for_tests(snapshot: Dictionary, language
 	return _build_guardian_info_from_guardian(_get_current_guardian(snapshot), copy_value as Dictionary)
 
 
-func _draw_choice(canvas: CanvasItem, rect: Rect2, choice: int, copy: Dictionary, snapshot: Dictionary, disabled: bool) -> void:
+func _draw_choice(
+	canvas: CanvasItem,
+	rect: Rect2,
+	choice: int,
+	copy: Dictionary,
+	snapshot: Dictionary,
+	disabled: bool
+) -> Dictionary:
 	var selected := _selected_index == choice or _hover_index == choice
-	var base := Color(0.075, 0.10, 0.15, 0.98)
-	var border := Color(0.92, 0.48, 0.88, 0.95) if choice == CHOICE_REPLACE else Color(0.42, 0.96, 0.76, 0.95)
-	if disabled:
-		base = Color(0.055, 0.06, 0.075, 0.92)
-		border = Color(0.30, 0.34, 0.38, 0.65)
-	canvas.draw_rect(rect, base, true)
-	canvas.draw_rect(rect, border, false, 2.2 if selected and not disabled else 1.3)
+	var pressed := _pressed_phase == _phase and _pressed_index == choice
+	var receipt: Dictionary = _unified_button_drawer.draw_chrome(
+		canvas,
+		rect,
+		not disabled,
+		choice == CHOICE_ABSORB,
+		selected and not disabled,
+		pressed and not disabled,
+		false
+	)
 	var label := str(copy.get("replace" if choice == CHOICE_REPLACE else "absorb", ""))
 	var desc := str(copy.get("replace_desc" if choice == CHOICE_REPLACE else "absorb_desc", ""))
-	_draw_text(canvas, rect.position + Vector2(18.0, 42.0), label, 23, Color(0.92, 0.98, 1.0) if not disabled else Color(0.48, 0.51, 0.55), true)
-	_draw_text(canvas, rect.position + Vector2(18.0, 76.0), desc, 14, Color(0.72, 0.84, 0.92) if not disabled else Color(0.40, 0.43, 0.47), false)
+	var press_offset := Vector2(0.0, 2.0) if pressed and not disabled else Vector2.ZERO
+	_draw_text(canvas, rect.position + Vector2(24.0, 42.0) + press_offset, label, 23, Color(0.92, 0.98, 1.0) if not disabled else Color(0.48, 0.51, 0.55), true)
+	_draw_text(canvas, rect.position + Vector2(24.0, 76.0) + press_offset, desc, 14, Color(0.72, 0.84, 0.92) if not disabled else Color(0.40, 0.43, 0.47), false)
 	if choice == CHOICE_REPLACE:
 		var slots: Array = snapshot.get("slots", []) as Array
 		var current_name := ""
 		if not slots.is_empty() and slots[0] is Dictionary:
 			current_name = str((slots[0] as Dictionary).get("display_name", ""))
-		_draw_text(canvas, rect.position + Vector2(18.0, 102.0), current_name, 13, Color(0.78, 0.72, 0.94) if not disabled else Color(0.40, 0.43, 0.47), false)
+		_draw_text(canvas, rect.position + Vector2(24.0, 102.0) + press_offset, current_name, 13, Color(0.82, 0.68, 0.92) if not disabled else Color(0.40, 0.43, 0.47), false)
+	return receipt
 
 
 func _build_layout(view_size: Vector2) -> Dictionary:
@@ -1024,6 +1168,27 @@ static func get_copy_for_language_for_tests(language: String) -> Dictionary:
 
 func get_new_pet_art_rect_for_tests(view_size: Vector2) -> Rect2:
 	return _build_layout(view_size).get("new_art_rect", Rect2()) as Rect2
+
+
+func get_choice_layout_for_tests(view_size: Vector2) -> Dictionary:
+	return _build_layout(view_size).duplicate(true)
+
+
+func get_pointer_visual_state_for_tests() -> Dictionary:
+	return {
+		"phase": _phase,
+		"hover_index": _hover_index,
+		"pressed_index": _pressed_index,
+		"pressed_phase": _pressed_phase,
+	}
+
+
+func get_last_button_receipts_for_tests() -> Dictionary:
+	return _last_button_receipts.duplicate(true)
+
+
+static func get_art_route_for_tests() -> String:
+	return ART_ROUTE_PROCEDURAL_APPROVAL_PENDING
 
 
 func get_phase_for_tests() -> int:

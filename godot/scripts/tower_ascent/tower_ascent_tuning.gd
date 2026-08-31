@@ -247,6 +247,7 @@ const TEMP_SPRING_BROWSE_SKILL_LEVEL_PRICE_GOLD := 30
 const TEMP_SPRING_BROWSE_EXTRA_SKILL_PRICE_GOLD := 40
 const TEMP_SPRING_BROWSE_EXTRA_SLOT_PRICE_GOLD := 60
 const TEMP_SPRING_BROWSE_STAT_STACK_PRICE_GOLD := 35
+const GUARDIAN_SPRING_BROWSE_PRICE_MULTIPLIER := 5
 const GUARDIAN_SPRING_BROWSE_SKILL_FIELDS := [
 	["active_skill_id", "active_skill_level"],
 	["second_active_skill_id", "second_active_skill_level"],
@@ -282,13 +283,14 @@ static func guardian_spring_browse_price_gold(
 		+ maxi(0, int(reward_counts.get("defense_stacks", 0)))
 		+ maxi(0, int(reward_counts.get("gauge_stacks", 0)))
 	)
-	return (
+	var current_price := (
 		TEMP_SPRING_BROWSE_BASE_PRICE_GOLD
 		+ TEMP_SPRING_BROWSE_SKILL_LEVEL_PRICE_GOLD * extra_skill_levels
 		+ TEMP_SPRING_BROWSE_EXTRA_SKILL_PRICE_GOLD * maxi(skill_count - 2, 0)
 		+ TEMP_SPRING_BROWSE_EXTRA_SLOT_PRICE_GOLD * maxi(total_slots - 2, 0)
 		+ TEMP_SPRING_BROWSE_STAT_STACK_PRICE_GOLD * stat_stacks
 	)
+	return current_price * GUARDIAN_SPRING_BROWSE_PRICE_MULTIPLIER
 
 # TEMP: Remaining shell boss slots reuse existing Godot bosses until their
 # content tracks replace the stand-ins. Ported variants route from the boss

@@ -102,6 +102,23 @@ class FakeTerminalScreen:
 		return true
 
 
+class FakeTowerFlow:
+	extends RefCounted
+
+	var active := false
+	var phase_name := "NODE_MODAL"
+	var input_count := 0
+
+	func is_active() -> bool:
+		return active
+
+	func get_phase_name() -> String:
+		return phase_name
+
+	func handle_input(_event: InputEvent) -> void:
+		input_count += 1
+
+
 class ModuleHolder:
 	extends RefCounted
 
@@ -121,14 +138,19 @@ class FakeRegistry:
 		var value: Variant = instances.get(key, null)
 		return value as Object if value is Object else null
 
+	func get_cached_instance(key: String) -> Object:
+		return get_instance(key)
+
 
 func build() -> Dictionary:
 	var owner := FakeOwner.new()
 	var runtime := FakeLingpetRuntime.new()
 	var overlay := FakeOverlayInput.new()
 	var terminal := FakeTerminalScreen.new()
+	var tower_flow := FakeTowerFlow.new()
 	var holder := ModuleHolder.new()
 	var registry := FakeRegistry.new()
+	registry.instances["tower_ascent_flow_owner"] = tower_flow
 	holder.modules = {
 		"lingpet_egg_runtime": runtime,
 		"battle_scene_overlay_input_controller": overlay,
@@ -142,6 +164,7 @@ func build() -> Dictionary:
 		"runtime": runtime,
 		"overlay": overlay,
 		"terminal": terminal,
+		"tower_flow": tower_flow,
 		"holder": holder,
 		"registry": registry,
 	}

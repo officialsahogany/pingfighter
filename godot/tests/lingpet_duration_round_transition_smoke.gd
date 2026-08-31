@@ -1,6 +1,9 @@
 extends SceneTree
 
 const BallRoundController := preload("res://scripts/ball/ball_round_controller.gd")
+const BattleSceneMatchEventDriver := preload(
+	"res://scripts/core/battle_scene_match_event_driver.gd"
+)
 const LingpetEggRuntime := preload("res://scripts/lingpet/lingpet_egg_runtime.gd")
 const MatchFlowController := preload("res://scripts/core/match_flow_controller.gd")
 
@@ -53,6 +56,16 @@ class FakeScoreboardState:
 		start_calls += 1
 
 
+class FakeRegistry:
+	extends RefCounted
+
+	var instances: Dictionary = {}
+
+	func get_instance(key: String) -> Object:
+		var value: Variant = instances.get(key, null)
+		return value as Object if value is Object else null
+
+
 var _failures: Array[String] = []
 
 
@@ -61,6 +74,7 @@ func _init() -> void:
 	_verify_real_round_reset_preserves_expiry_lock()
 	_verify_projection_snapshot_restore_preserves_live_run_owner()
 	_verify_legacy_run_key_is_read_only_compatible()
+	_verify_real_stage_transition_and_save_restore_carry_remainder()
 
 	if _failures.is_empty():
 		print("lingpet_duration_round_transition_smoke: ok")
@@ -136,6 +150,39 @@ func _verify_legacy_run_key_is_read_only_compatible() -> void:
 	var new_snapshot: Dictionary = restored.get_save_snapshot()
 	_expect(new_snapshot.has("guardian_run_state"), "new saves must write the guardian run owner key")
 	_expect(not new_snapshot.has("affinity_run_state"), "new saves must never rewrite the retired run key")
+
+
+func _verify_real_stage_transition_and_save_restore_carry_remainder() -> void:
+	var runtime: Object = LingpetEggRuntime.new()
+	runtime.set_duration_pool_for_tests(18.0, 45.0)
+	var registry := FakeRegistry.new()
+	registry.instances["lingpet_egg_runtime"] = runtime
+	BattleSceneMatchEventDriver.new().call(
+		"_prepare_guardian_for_stage_transition",
+		registry
+	)
+	_expect_float(
+		runtime.get_duration_pool_current(),
+		18.0,
+		"battle A 40% remainder must enter battle B unchanged through the production stage hook"
+	)
+	var snapshot: Dictionary = runtime.get_save_snapshot()
+	var run_payload: Dictionary = snapshot.get("guardian_run_state", {}) as Dictionary
+	_expect_float(float(run_payload.get("duration_pool", -1.0)), 18.0, "save payload must serialize the carried remainder")
+	_expect_float(float(run_payload.get("duration_pool_max", -1.0)), 45.0, "save payload must serialize the carried maximum")
+	var restored: Object = LingpetEggRuntime.new()
+	var restore_result: Dictionary = restored.apply_save_snapshot(snapshot)
+	_expect(bool(restore_result.get("restored", false)), "save restore must accept the carried Guardian snapshot")
+	_expect_float(restored.get_duration_pool_current(), 18.0, "save restore must round-trip the 40% remainder")
+	_expect_float(restored.get_duration_pool_max(), 45.0, "save restore must round-trip the duration maximum")
+	runtime.set_duration_pool_for_tests(0.0005, 45.0)
+	BattleSceneMatchEventDriver.new().call(
+		"_prepare_guardian_for_stage_transition",
+		registry
+	)
+	_expect_float(runtime.get_duration_pool_current(), 0.0, "sub-epsilon remainder must stay snapped to the exhausted rail across nodes")
+	_expect(not runtime.can_resummon_guardian(), "stage carry must preserve the exhausted resummon lock")
+	registry.instances.clear()
 
 
 func _reset_actual_ball_round(runtime: Object) -> void:

@@ -11345,8 +11345,9 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
 - `scripts/lingpet/lingpet_guardian_duration_lifecycle_coordinator.gd` owns the
   cross-owner Guardian uptime lifecycle: active/stowed state, six-second manual
   hold, recovery-gated resummon, transition start/completion, drain warnings,
-  stage/replacement refill order, forced expiry, and ordered skill/passive/VFX/
-  mount/guard teardown. It holds the egg-runtime facade through `WeakRef` only;
+  stage carry/rearm and replacement refill order, forced expiry, and ordered
+  skill/passive/VFX/mount/guard teardown. It holds the egg-runtime facade
+  through `WeakRef` only;
   legacy facade fields and APIs project to this canonical state. Regression
   guard: `tests/lingpet_guardian_duration_lifecycle_coordinator_owner_smoke.gd`.
 - `scripts/lingpet/lingpet_guard_feedback_state.gd` owns transient guard-label

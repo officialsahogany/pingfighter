@@ -305,17 +305,10 @@ func _handle_tower_ascent_flow_input(
 				if companion_click_reaction_active:
 					_suppress_tower_route_pointer_if_left_press(event, flow_owner)
 				return true
-	# The Tower map owns ordinary clicks, but a click that actually hits the
-	# field companion starts its reaction exclusively. Resolve that hit before
-	# the Tower flow can select a node or launch its route ball.
-	if _lingpet_input_router.handle_companion_click_input(
-		event,
-		owner,
-		registry,
-		module_getter
-	):
-		_suppress_tower_route_pointer_if_left_press(event, flow_owner)
-		return true
+	# An active Tower flow is a non-combat surface (map, route, or NODE_MODAL).
+	# Never probe the retained battle companion hitbox here: the ordinary
+	# companion-input route below this branch is reached only after Tower flow
+	# becomes inactive for a real battle.
 	if flow_owner.has_method("handle_input"):
 		var phase_name := (
 			str(flow_owner.get_phase_name())

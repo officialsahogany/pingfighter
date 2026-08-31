@@ -3703,8 +3703,9 @@ func skip_companion_click_reaction(_registry: Object = null) -> bool:
 	return true
 
 
-func refill_guardian_duration_for_stage_transition() -> bool:
-	return bool(_guardian_duration_lifecycle.refill_for_stage_transition())
+func prepare_guardian_duration_for_stage_transition() -> void:
+	_guardian_duration_lifecycle.prepare_for_stage_transition()
+	_invalidate_runtime_snapshot_cache()
 
 
 # The natural field drop is a STRICT SUPERSET of the direct item reward gate: it

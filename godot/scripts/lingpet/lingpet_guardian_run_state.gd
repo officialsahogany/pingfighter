@@ -169,12 +169,6 @@ func set_duration_pool_for_tests(current: float, maximum: float = 0.0) -> void:
 	_dirty = true
 
 
-func refill_duration_pool_for_stage_transition() -> bool:
-	var changed: bool = bool(_duration_state.refill_to_max())
-	_dirty = _dirty or changed
-	return changed
-
-
 func restore_duration_pool_to_full_preserving_overfill() -> Dictionary:
 	var result: Dictionary = _duration_state.restore_to_full_preserving_overfill()
 	_dirty = _dirty or bool(result.get("changed", false))

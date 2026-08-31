@@ -120,15 +120,11 @@ func set_duration_roll_rng_for_tests(rng: RandomNumberGenerator) -> void:
 	_duration_roll_rng_for_tests = rng
 
 
-func refill_for_stage_transition() -> bool:
-	# Fixed order: refill first, then rearm. The full-pool eligibility gate keeps
-	# Spirit Water out of the candidate pool until duration is spent again.
-	var changed := bool(_guardian_run_state.refill_duration_pool_for_stage_transition())
+func prepare_for_stage_transition() -> void:
+	# Duration is run-owned and crosses battle-node boundaries unchanged. Only
+	# the per-stage Spirit Water latch and presentation warning cadence rearm.
 	_spirit_water_drop_state.rearm_for_stage_transition()
 	_warning_stage = 0
-	if changed:
-		_invalidate_runtime_snapshot()
-	return changed
 
 
 func is_stowed(runtime_state: String, companion_state: String) -> bool:

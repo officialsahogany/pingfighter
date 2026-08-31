@@ -153,8 +153,8 @@ func _verify_duration_owner_pet_replace_refill_and_cap() -> void:
 	_expect_float(runtime.get_duration_pool_current(), absorb_pool_current, "absorption roster resolution must preserve overfilled current")
 	_expect_float(runtime.get_duration_pool_max(), absorb_pool_max, "absorption roster resolution must preserve shared maximum")
 	runtime.set_duration_pool_for_tests(13.0, 60.0)
-	_expect(runtime.refill_guardian_duration_for_stage_transition(), "stage transition must report a changed refill")
-	_expect_float(runtime.get_duration_pool_current(), 60.0, "stage refill must target the enhanced maximum")
+	runtime.prepare_guardian_duration_for_stage_transition()
+	_expect_float(runtime.get_duration_pool_current(), 13.0, "stage transition must carry the enhanced pool remainder")
 	var affinity: Object = runtime.get("_guardian_run_state") as Object
 	_expect(int(affinity.get_duration_increase_count()) == 2, "duration owner must retain the run cap counter")
 	var candidates: Array = affinity.build_guardian_enhancement_candidates("volty", true, true)

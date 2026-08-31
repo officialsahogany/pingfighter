@@ -102,23 +102,20 @@ try {
         "feedback12_r2_guardian_spring_click_reaction_live_qa: input_dispatch=Input.parse_input_event+instrumented_MainScene._unhandled_input>battle_scene_input_controller",
         "feedback12_r2_guardian_spring_click_reaction_live_qa: visual_path=battle_scene_drawer.retained_noncombat_background+lingpet_runtime.draw",
         "feedback12_r2_guardian_spring_click_reaction_live_qa: spring_retained_background=1",
-        "feedback12_r2_guardian_spring_click_reaction_live_qa: start_click_ball=0 serve=0",
-        "feedback12_r2_guardian_spring_click_reaction_live_qa: reaction_clicks=1 esc=1 ball=0 serve=0",
-        "feedback12_r2_guardian_spring_click_reaction_live_qa: post_release_first_click_ball=1 serve=1",
+        "feedback12_r2_guardian_spring_click_reaction_live_qa: noncombat_guardian_hit_reaction=0",
+        "feedback12_r2_guardian_spring_click_reaction_live_qa: tower_owned_click_ball=1 serve=1",
         "feedback12_r2_guardian_spring_click_reaction_live_qa: captures=1",
         "feedback12_r2_guardian_spring_click_reaction_live_qa: fixture_boundary=seed_and_arrival_contract_debug_injected",
         "feedback12_r2_guardian_spring_click_reaction_live_qa: graceful_quit_requested=1",
         "feedback12_r2_guardian_spring_click_reaction_live_qa: ok"
     )
     $missingMarkers = @($requiredMarkers | Where-Object { -not $outputText.Contains($_) })
-    $pixelMarkerPresent = $outputText -match "feedback12_r2_guardian_spring_click_reaction_live_qa: reaction_pixel_delta=[1-9][0-9]*"
     if (
         $exitCode -ne 0 `
         -or $seriousErrors.Count -gt 0 `
         -or ($leakDiagnosticLines.Count -gt 0 -and -not $teardownBaselineObserved) `
         -or $qaFailures.Count -gt 0 `
         -or $missingMarkers.Count -gt 0 `
-        -or -not $pixelMarkerPresent `
         -or -not (Test-Path -LiteralPath $capturePath -PathType Leaf)
     ) {
         Write-Host "Feedback12 R2 live QA log preserved for triage: $logPath"
@@ -129,7 +126,6 @@ try {
         }
         if ($qaFailures.Count -gt 0) { throw "$qaPath emitted an explicit QA failure" }
         if ($missingMarkers.Count -gt 0) { throw "$qaPath missed markers: $($missingMarkers -join ', ')" }
-        if (-not $pixelMarkerPresent) { throw "$qaPath emitted no positive reaction pixel-delta marker" }
         throw "$qaPath did not materialize its single capture: $capturePath"
     }
     if ($teardownBaselineObserved) {

@@ -113,9 +113,7 @@ func _run() -> void:
 	canvas.host = host
 	canvas.runtime = runtime
 	viewport.add_child(canvas)
-	canvas.queue_redraw()
-	await process_frame
-	await RenderingServer.frame_post_draw
+	await _stabilize_capture_frame(canvas)
 	var image: Image = viewport.get_texture().get_image()
 	var output_path := "%s/guardian_replace_absorb_choice.png" % OUT_DIR
 	if image == null or image.is_empty() or image.save_png(output_path) != OK:
@@ -126,29 +124,92 @@ func _run() -> void:
 		push_error("capture missing or empty: %s" % output_path)
 		quit(1)
 		return
+	image = Image.load_from_file(output_path)
 	var hover_event := InputEventMouseMotion.new()
 	hover_event.position = host.get_new_pet_art_rect_for_tests(Vector2(VIEW_SIZE)).get_center()
 	host.handle_input(hover_event, runtime, null, null, Vector2(VIEW_SIZE))
-	canvas.queue_redraw()
-	await process_frame
-	await RenderingServer.frame_post_draw
+	await _stabilize_capture_frame(canvas)
 	var tooltip_image: Image = viewport.get_texture().get_image()
 	var tooltip_output_path := "%s/guardian_replace_absorb_choice_tooltip.png" % OUT_DIR
 	if tooltip_image == null or tooltip_image.is_empty() or tooltip_image.save_png(tooltip_output_path) != OK:
 		push_error("failed to save tooltip capture: %s" % tooltip_output_path)
 		quit(1)
 		return
-	var key_one := InputEventKey.new()
-	key_one.pressed = true
-	key_one.keycode = KEY_1
-	host.handle_input(key_one, runtime, null, null, Vector2(VIEW_SIZE))
+	tooltip_image = Image.load_from_file(tooltip_output_path)
+	var art_rect := host.get_new_pet_art_rect_for_tests(Vector2(VIEW_SIZE))
+	var corner_delta := _count_art_corner_delta(image, tooltip_image, art_rect)
+	var interior_delta := _count_changed_pixels(
+		image,
+		tooltip_image,
+		Rect2i(Vector2i(art_rect.get_center()) - Vector2i(14, 14), Vector2i(28, 28))
+	)
+	if corner_delta != 0 or interior_delta <= 0:
+		push_error(
+			"guardian art hover must change only the silhouette interior: corners=%d interior=%d"
+			% [corner_delta, interior_delta]
+		)
+		quit(1)
+		return
+	var choice_layout: Dictionary = host.get_choice_layout_for_tests(Vector2(VIEW_SIZE))
+	var absorb_center := (choice_layout.get("absorb_rect", Rect2()) as Rect2).get_center()
+	var absorb_hover := InputEventMouseMotion.new()
+	absorb_hover.position = absorb_center
+	host.handle_input(absorb_hover, runtime, null, null, Vector2(VIEW_SIZE))
+	await _stabilize_capture_frame(canvas)
+	var hover_image: Image = viewport.get_texture().get_image()
+	var hover_output_path := "%s/guardian_replace_absorb_choice_hover.png" % OUT_DIR
+	if hover_image == null or hover_image.is_empty() or hover_image.save_png(hover_output_path) != OK:
+		push_error("failed to save hover capture: %s" % hover_output_path)
+		quit(1)
+		return
+	hover_image = Image.load_from_file(hover_output_path)
+	var replace_center := (choice_layout.get("replace_rect", Rect2()) as Rect2).get_center()
+	var replace_hover := InputEventMouseMotion.new()
+	replace_hover.position = replace_center
+	host.handle_input(replace_hover, runtime, null, null, Vector2(VIEW_SIZE))
+	var replace_press := InputEventMouseButton.new()
+	replace_press.button_index = MOUSE_BUTTON_LEFT
+	replace_press.position = replace_center
+	replace_press.pressed = true
+	host.handle_input(replace_press, runtime, null, null, Vector2(VIEW_SIZE))
+	await _stabilize_capture_frame(canvas)
+	var pressed_image: Image = viewport.get_texture().get_image()
+	var pressed_output_path := "%s/guardian_replace_absorb_choice_pressed.png" % OUT_DIR
+	if pressed_image == null or pressed_image.is_empty() or pressed_image.save_png(pressed_output_path) != OK:
+		push_error("failed to save pressed capture: %s" % pressed_output_path)
+		quit(1)
+		return
+	pressed_image = Image.load_from_file(pressed_output_path)
+	var button_receipts: Dictionary = host.get_last_button_receipts_for_tests()
+	var replace_receipt: Dictionary = button_receipts.get("choice_replace", {}) as Dictionary
+	if str(replace_receipt.get("state", "")) != "pressed":
+		push_error("production shared button drawer did not publish pressed state")
+		quit(1)
+		return
+	if str(replace_receipt.get("route", "")) == "removed":
+		push_error("production shared button route was removed")
+		quit(1)
+		return
+	var static_choice_chrome_rect := Rect2i(82, 174, 20, 20)
+	var static_choice_chrome_delta := (
+		_count_changed_pixels(image, tooltip_image, static_choice_chrome_rect)
+		+ _count_changed_pixels(image, hover_image, static_choice_chrome_rect)
+		+ _count_changed_pixels(image, pressed_image, static_choice_chrome_rect)
+	)
+	if static_choice_chrome_delta != 0:
+		push_error(
+			"choice-state captures must retain the complete static panel chrome: delta=%d"
+			% static_choice_chrome_delta
+		)
+		quit(1)
+		return
+	replace_press.pressed = false
+	host.handle_input(replace_press, runtime, null, null, Vector2(VIEW_SIZE))
 	if runtime.replace_count != 0:
 		push_error("comparison capture committed replacement before confirmation")
 		quit(1)
 		return
-	canvas.queue_redraw()
-	await process_frame
-	await RenderingServer.frame_post_draw
+	await _stabilize_capture_frame(canvas)
 	var compare_image: Image = viewport.get_texture().get_image()
 	var compare_output_path := "%s/guardian_replace_compare.png" % OUT_DIR
 	if compare_image == null or compare_image.is_empty() or compare_image.save_png(compare_output_path) != OK:
@@ -163,9 +224,7 @@ func _run() -> void:
 		push_error("confirmation capture committed replacement before final confirmation")
 		quit(1)
 		return
-	canvas.queue_redraw()
-	await process_frame
-	await RenderingServer.frame_post_draw
+	await _stabilize_capture_frame(canvas)
 	var confirm_image: Image = viewport.get_texture().get_image()
 	var confirm_output_path := "%s/guardian_replace_confirm.png" % OUT_DIR
 	if confirm_image == null or confirm_image.is_empty() or confirm_image.save_png(confirm_output_path) != OK:
@@ -174,10 +233,26 @@ func _run() -> void:
 		return
 	print("[LingpetRosterCapture] %s" % output_path)
 	print("[LingpetRosterCapture] %s" % tooltip_output_path)
+	print("[LingpetRosterCapture] %s" % hover_output_path)
+	print("[LingpetRosterCapture] %s" % pressed_output_path)
 	print("[LingpetRosterCapture] %s" % compare_output_path)
 	print("[LingpetRosterCapture] %s" % confirm_output_path)
+	print("[LingpetRosterCapture] art_hover_corner_delta=%d interior_delta=%d" % [corner_delta, interior_delta])
+	print("[LingpetRosterCapture] static_choice_chrome_delta=%d" % static_choice_chrome_delta)
+	print("[LingpetRosterCapture] art_route=%s" % host.get_art_route_for_tests())
 	print("[LingpetRosterCapture] renderer=%s" % RenderingServer.get_current_rendering_method())
+	print("lingpet_replace_absorb_choice_capture: ok")
 	quit(0)
+
+
+func _stabilize_capture_frame(canvas: CanvasItem) -> void:
+	# The first frame can upload a newly selected shared-button texture after the
+	# canvas command list is submitted. Keep that complete command list resident
+	# for two more viewport updates before reading pixels.
+	canvas.queue_redraw()
+	for _pass_index in range(3):
+		await process_frame
+		await RenderingServer.frame_post_draw
 
 
 # active_slots / passive_slots drive the per-slot arrays the production snapshot now
@@ -247,3 +322,32 @@ func _build_slot_entry(skill: Dictionary, level: int) -> Dictionary:
 		"icon_path": str(skill.get("icon_texture_path", "")),
 		"level": level,
 	}
+
+
+func _count_art_corner_delta(before: Image, after: Image, rect: Rect2) -> int:
+	var sample := 10
+	var position := Vector2i(rect.position)
+	var end := Vector2i(rect.end)
+	return (
+		_count_changed_pixels(before, after, Rect2i(position, Vector2i(sample, sample)))
+		+ _count_changed_pixels(before, after, Rect2i(Vector2i(end.x - sample, position.y), Vector2i(sample, sample)))
+		+ _count_changed_pixels(before, after, Rect2i(Vector2i(position.x, end.y - sample), Vector2i(sample, sample)))
+		+ _count_changed_pixels(before, after, Rect2i(end - Vector2i(sample, sample), Vector2i(sample, sample)))
+	)
+
+
+func _count_changed_pixels(before: Image, after: Image, rect: Rect2i) -> int:
+	var changed := 0
+	var clipped := rect.intersection(Rect2i(Vector2i.ZERO, before.get_size()))
+	for y in range(clipped.position.y, clipped.end.y):
+		for x in range(clipped.position.x, clipped.end.x):
+			var a := before.get_pixel(x, y)
+			var b := after.get_pixel(x, y)
+			if (
+				absf(a.r - b.r)
+				+ absf(a.g - b.g)
+				+ absf(a.b - b.b)
+				+ absf(a.a - b.a)
+			) > 0.02:
+				changed += 1
+	return changed

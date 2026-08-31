@@ -46,7 +46,7 @@ func _verify_facade_ownership_boundary() -> void:
 		"legacy _guardian_stowed access must project through the canonical lifecycle state"
 	)
 	var delegated_functions := {
-		"func refill_guardian_duration_for_stage_transition": "refill_for_stage_transition",
+		"func prepare_guardian_duration_for_stage_transition": "prepare_for_stage_transition",
 		"func try_toggle_guardian_stow": "_guardian_duration_lifecycle.try_toggle",
 		"func _advance_duration_pool": "_guardian_duration_lifecycle.advance",
 		"func _set_guardian_stowed": "_guardian_duration_lifecycle.set_stowed",
@@ -117,8 +117,8 @@ func _verify_production_lifecycle() -> void:
 	_expect(runtime.is_companion_active(), "summon transition completion must reactivate the Guardian")
 
 	runtime.set_duration_pool_for_tests(5.0, 60.0)
-	_expect(runtime.refill_guardian_duration_for_stage_transition(), "stage-transition facade must report a real refill")
-	_expect(is_equal_approx(runtime.get_duration_pool_current(), 60.0), "stage-transition refill must restore the shared pool")
+	runtime.prepare_guardian_duration_for_stage_transition()
+	_expect(is_equal_approx(runtime.get_duration_pool_current(), 5.0), "stage-transition facade must preserve the shared pool remainder")
 	runtime.set_duration_pool_for_tests(0.01, 60.0)
 	runtime._guardian_stowed = false
 	runtime.update(0.02, owner, registry)

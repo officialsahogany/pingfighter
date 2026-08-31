@@ -3604,8 +3604,9 @@ resolver/no-sync-load, ungated-idle, and egg-phase performance smokes.
 `lingpet_guardian_duration_lifecycle_coordinator.gd` owns the cross-owner
 Guardian uptime lifecycle: active elapsed time and the six-second manual-stow
 gate, recovery-gated resummon, summon/stow transition start and completion,
-duration drain/warning dispatch, stage and replacement refill ordering, forced
-expiry, and the exact skill/passive/VFX/mount/guard teardown sequence. Duration
+duration drain/warning dispatch, stage carry/rearm and replacement refill
+ordering, forced expiry, and the exact skill/passive/VFX/mount/guard teardown
+sequence. Duration
 pool math remains in `lingpet_duration_runtime_state.gd`; transition clock and
 presentation state remain in `lingpet_guardian_transition_state.gd`. The
 Nekuring deployment-preservation exception is admitted only by duration expiry.

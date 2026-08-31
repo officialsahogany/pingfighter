@@ -226,8 +226,8 @@ func _verify_deterministic_candidate_and_elite_contracts() -> void:
 	))
 	_s7_example_prices = [base_price, leveled_dual_price, elite_four_price]
 	_expect(
-		_s7_example_prices == [80, 170, 670],
-		"S7 examples must price base/leveled-dual/elite-four guardians at 80/170/670 Gold"
+		_s7_example_prices == [400, 850, 3350],
+		"S7 examples must apply the approved 5x price to base/leveled-dual/elite-four guardians"
 	)
 	var first_a := builder.build_first_pick_candidates(7721, "spring-07")
 	var first_b := builder.build_first_pick_candidates(7721, "spring-07")
@@ -286,7 +286,7 @@ func _verify_first_pick_browse_compare_purchase_and_rollback() -> void:
 	registry.instances = {"lingpet_egg_runtime": runtime}
 	var owner := FakeOwner.new()
 	var run_state := TowerAscentRunState.new()
-	_expect(run_state.begin("spring-s3", {"gold": 2000, "muhon": 10}), "S3 run must start")
+	_expect(run_state.begin("spring-s3", {"gold": 10000, "muhon": 10}), "S3 run must start")
 	run_state.reveal_floor(5)
 	var transaction := TowerAscentNodeActionTransaction.new()
 	var resolution_ids := {}
@@ -310,7 +310,7 @@ func _verify_first_pick_browse_compare_purchase_and_rollback() -> void:
 	)
 	_expect(bool(pick_result.get("applied", false)) and runtime.grant_calls == 1, "first pick must grant and activate exactly one guardian")
 	_expect(run_state.is_guardian_prayer_locked(), "first guardian acquisition must permanently lock prayer")
-	_expect(int(run_state.export_economy().get("gold", -1)) == 2000, "first guardian acquisition must remain free")
+	_expect(int(run_state.export_economy().get("gold", -1)) == 10000, "first guardian acquisition must remain free")
 	var replay_result := spring.execute_action(
 		str(actions[0].get("id", "")),
 		"spring-s3:first-pick",
@@ -370,6 +370,29 @@ func _verify_first_pick_browse_compare_purchase_and_rollback() -> void:
 	)
 	_expect(str(compare_result.get("reason", "")) == "compare_opened" and spring.has_pending_browse_compare(), "elite click must open the inherited overflow comparison")
 	var old_pet_id := str(runtime.snapshot.get("pet_id", ""))
+	var poor_run_state := TowerAscentRunState.new()
+	_expect(
+		poor_run_state.begin("spring-s3-poor", {"gold": maxi(0, selected_price - 1), "muhon": 0}),
+		"insufficient-price control run must start"
+	)
+	var insufficient_result := spring.commit_browse_purchase(
+		0,
+		poor_run_state,
+		{},
+		transaction,
+		owner,
+		registry
+	)
+	_expect(
+		not bool(insufficient_result.get("accepted", false)),
+		"one Gold below the displayed 5x price must reject the purchase"
+	)
+	_expect(
+		int(poor_run_state.export_economy().get("gold", -1)) == maxi(0, selected_price - 1),
+		"insufficient rejection must not debit Gold"
+	)
+	_expect(str(runtime.snapshot.get("pet_id", "")) == old_pet_id, "insufficient rejection must not replace the active guardian")
+	_expect(spring.has_pending_browse_compare(), "insufficient rejection must keep the pending comparison")
 	var reject_result := spring.commit_browse_purchase(
 		0,
 		RejectingEconomy.new(),

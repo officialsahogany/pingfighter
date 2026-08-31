@@ -144,8 +144,8 @@ func _verify_runtime_wiring_covers_both_hatch_families_and_real_stage_advance() 
 	var match_source := FileAccess.get_file_as_string(
 		"res://scripts/core/battle_scene_match_event_driver.gd"
 	)
-	_expect(_function_contains(match_source, "_refill_guardian_for_stage_transition", "refill_guardian_duration_for_stage_transition"), "real stage-transition hook should refill guardian duration")
-	_expect(not _function_contains(runtime_source, "reset_round", "refill_guardian_duration_for_stage_transition"), "ordinary reset_round must not refill the run pool")
+	_expect(_function_contains(match_source, "_prepare_guardian_for_stage_transition", "prepare_guardian_duration_for_stage_transition"), "real stage-transition hook should preserve Guardian duration while rearming stage state")
+	_expect(not _function_contains(runtime_source, "reset_round", "prepare_guardian_duration_for_stage_transition"), "ordinary reset_round must not rearm the stage lifecycle")
 
 
 func _function_contains(source: String, function_name: String, needle: String) -> bool:

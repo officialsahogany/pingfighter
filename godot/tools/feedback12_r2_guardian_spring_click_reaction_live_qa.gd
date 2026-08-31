@@ -24,10 +24,6 @@ const SPRING_KIND := "guardian_spring"
 const COMPANION_ID := "maribo"
 const ROUTE_STEP_SECONDS := 1.0 / 60.0
 const MAX_ROUTE_FLIGHT_STEPS := 240
-const CLICK_REACTION_VISUAL_ADVANCE_SECONDS := 0.22
-const PIXEL_COMPARE_PLAYFIELD_RADIUS := 96.0
-const PIXEL_CHANNEL_DELTA := 0.075
-const MIN_REACTION_DELTA_PIXELS := 180
 
 var _main_node: Node = null
 var _capture_surface: Node2D = null
@@ -286,9 +282,9 @@ func _run() -> void:
 		_fail("the focused production-renderer baseline frame could not be captured")
 		return
 
-	# Start-click exclusivity: the same parsed event reaches the real shell and
-	# Input singleton. The controller must start the reaction and suppress the
-	# route reader before update_selective can launch its ball.
+	# Feedback17 X1 supersedes the old Feedback12 exception: a retained Guardian
+	# hitbox on this non-combat Tower surface must not start communion. The same
+	# parsed click belongs to the Tower route and must launch normally.
 	await _publish_mouse_button(true, companion_viewport_pos)
 	print(
 		"feedback12_r2_guardian_spring_click_reaction_live_qa: start_input_probe=%s"
@@ -300,116 +296,40 @@ func _run() -> void:
 			"shell_event": _last_shell_event_snapshot,
 		}
 	)
-	if not bool(lingpet_runtime.is_companion_click_reaction_active()):
-		_fail("the MainScene companion hit did not start the click reaction")
+	if bool(lingpet_runtime.is_companion_click_reaction_active()):
+		_fail("the non-combat MainScene companion hit started communion")
 		return
 	tower_flow.update_selective(ROUTE_STEP_SECONDS, _main_node)
-	if not _route_untouched(_main_node, tower_flow, route_runtime):
-		_fail("the reaction start click leaked into route selection or serve")
+	var route_attempts := int(route_runtime.get_serve_attempt_count())
+	var route_ball_active := bool(BattleSceneOwnerReader.get_value(
+		_main_node,
+		"ball_active",
+		false
+	))
+	if route_attempts != 1 or not route_ball_active:
+		_fail(
+			"the non-combat Guardian-coordinate click did not reach Tower input: "
+			+ "attempts=%d ball_active=%s"
+			% [route_attempts, route_ball_active]
+		)
 		return
 	await _publish_mouse_button(false, companion_viewport_pos)
-	tower_flow.update_selective(ROUTE_STEP_SECONDS, _main_node)
-	lingpet_runtime.update(CLICK_REACTION_VISUAL_ADVANCE_SECONDS, _main_node, registry)
-	if not bool(lingpet_runtime.is_companion_click_reaction_active()):
-		_fail("the click reaction ended before its evidence frame")
-		return
-	companion_pos = _get_live_companion_position(_main_node, lingpet_runtime)
-	companion_viewport_pos = _playfield_to_viewport(companion_pos, layout)
-	var reaction_image: Image = await _capture_current_frame(_capture_surface)
-	if reaction_image == null or reaction_image.is_empty():
-		_fail("the focused production-renderer reaction frame could not be captured")
-		return
-
 	var output_dir := _resolve_output_dir()
 	if DirAccess.make_dir_recursive_absolute(output_dir) != OK:
 		_fail("could not create the capture directory: %s" % output_dir)
 		return
 	var output_path := output_dir.path_join(OUTPUT_NAME)
-	if reaction_image.save_png(output_path) != OK:
-		_fail("could not save the click-reaction capture: %s" % output_path)
+	if baseline_image.save_png(output_path) != OK:
+		_fail("could not save the retained non-combat capture: %s" % output_path)
 		return
-	var pixel_result := _measure_reaction_delta(
-		baseline_image,
-		reaction_image,
-		_capture_surface,
-		companion_viewport_pos,
-		float(layout.get("render_scale", 1.0))
-	)
-	var reaction_delta_pixels := int(pixel_result.get("delta_pixels", 0))
-	if reaction_delta_pixels < MIN_REACTION_DELTA_PIXELS:
-		_fail(
-			"the reaction frame missed the companion ROI pixel-delta seal: %s"
-			% pixel_result
-		)
-		return
-
-	# An in-reaction click owns the skip and the press. It must not reach the
-	# route serve reader even though Input.parse_input_event also holds raw LMB.
-	await _publish_mouse_button(true, companion_viewport_pos)
-	if bool(lingpet_runtime.is_companion_click_reaction_active()):
-		_fail("an in-reaction click did not skip the reaction")
-		return
-	tower_flow.update_selective(ROUTE_STEP_SECONDS, _main_node)
-	if not _route_untouched(_main_node, tower_flow, route_runtime):
-		_fail("an in-reaction click leaked into route selection or serve")
-		return
-	await _publish_mouse_button(false, companion_viewport_pos)
-	tower_flow.update_selective(ROUTE_STEP_SECONDS, _main_node)
-
-	# Start a second real reaction, release its pointer suppression, then prove
-	# ESC is also reaction-owned rather than opening pause or touching Tower.
-	companion_pos = _get_live_companion_position(_main_node, lingpet_runtime)
-	companion_viewport_pos = _playfield_to_viewport(companion_pos, layout)
-	await _publish_mouse_button(true, companion_viewport_pos)
-	if not bool(lingpet_runtime.is_companion_click_reaction_active()):
-		_fail("the second MainScene companion hit did not start a reaction")
-		return
-	tower_flow.update_selective(ROUTE_STEP_SECONDS, _main_node)
-	if not _route_untouched(_main_node, tower_flow, route_runtime):
-		_fail("the second reaction start click leaked into Tower")
-		return
-	await _publish_mouse_button(false, companion_viewport_pos)
-	tower_flow.update_selective(ROUTE_STEP_SECONDS, _main_node)
-	await _publish_escape(true)
-	if bool(lingpet_runtime.is_companion_click_reaction_active()):
-		_fail("ESC did not skip the active companion reaction")
-		return
-	tower_flow.update_selective(ROUTE_STEP_SECONDS, _main_node)
-	if not _route_untouched(_main_node, tower_flow, route_runtime):
-		_fail("reaction-owned ESC touched route selection or serve")
-		return
-	await _publish_escape(false)
-
-	# The first fresh non-guardian press after release must immediately return to
-	# normal route input. This also proves suppression is not stuck after skip.
-	var normal_playfield_pos := _choose_non_guardian_point(companion_pos)
-	var normal_viewport_pos := _playfield_to_viewport(normal_playfield_pos, layout)
-	await _publish_mouse_button(true, normal_viewport_pos)
-	tower_flow.update_selective(ROUTE_STEP_SECONDS, _main_node)
-	var post_release_attempts := int(route_runtime.get_serve_attempt_count())
-	var post_release_ball_active := bool(BattleSceneOwnerReader.get_value(
-		_main_node,
-		"ball_active",
-		false
-	))
-	if post_release_attempts != 1 or not post_release_ball_active:
-		_fail(
-			"the first post-release non-guardian click did not launch normally: "
-			+ "attempts=%d ball_active=%s"
-			% [post_release_attempts, post_release_ball_active]
-		)
-		return
-	await _publish_mouse_button(false, normal_viewport_pos)
 
 	print("feedback12_r2_guardian_spring_click_reaction_live_qa: evidence_class=instrumented_main_scene_production_path")
 	print("feedback12_r2_guardian_spring_click_reaction_live_qa: production_path=MainScene>battle_scene_shell>battle_scene_input_controller>lingpet_runtime+tower_flow")
 	print("feedback12_r2_guardian_spring_click_reaction_live_qa: input_dispatch=Input.parse_input_event+instrumented_MainScene._unhandled_input>battle_scene_input_controller")
 	print("feedback12_r2_guardian_spring_click_reaction_live_qa: visual_path=battle_scene_drawer.retained_noncombat_background+lingpet_runtime.draw")
 	print("feedback12_r2_guardian_spring_click_reaction_live_qa: spring_retained_background=1")
-	print("feedback12_r2_guardian_spring_click_reaction_live_qa: start_click_ball=0 serve=0")
-	print("feedback12_r2_guardian_spring_click_reaction_live_qa: reaction_clicks=1 esc=1 ball=0 serve=0")
-	print("feedback12_r2_guardian_spring_click_reaction_live_qa: post_release_first_click_ball=1 serve=1")
-	print("feedback12_r2_guardian_spring_click_reaction_live_qa: reaction_pixel_delta=%d roi=%s" % [reaction_delta_pixels, pixel_result.get("roi", Rect2i())])
+	print("feedback12_r2_guardian_spring_click_reaction_live_qa: noncombat_guardian_hit_reaction=0")
+	print("feedback12_r2_guardian_spring_click_reaction_live_qa: tower_owned_click_ball=1 serve=1")
 	print("feedback12_r2_guardian_spring_click_reaction_live_qa: captures=1")
 	print("feedback12_r2_guardian_spring_click_reaction_live_qa: capture=%s" % output_path)
 	print("feedback12_r2_guardian_spring_click_reaction_live_qa: fixture_boundary=seed_and_arrival_contract_debug_injected")
@@ -417,7 +337,6 @@ func _run() -> void:
 	_capture_surface.release_sources()
 	_cleanup(true)
 	baseline_image = null
-	reaction_image = null
 	route_runtime = null
 	lingpet_runtime = null
 	scene_drawer = null
@@ -638,13 +557,6 @@ func _get_live_companion_position(main_node: Node, lingpet_runtime: Object) -> V
 	return snapshot_pos if snapshot_pos != Vector2.ZERO else owner_pos
 
 
-func _choose_non_guardian_point(companion_pos: Vector2) -> Vector2:
-	var candidate := Vector2(40.0, 80.0)
-	if absf(candidate.x - companion_pos.x) <= 90.0 and absf(candidate.y - companion_pos.y) <= 80.0:
-		candidate = Vector2(BattleSceneConfig.WIDTH - 40.0, 80.0)
-	return candidate
-
-
 func _capture_current_frame(capture_surface: CanvasItem) -> Image:
 	capture_surface.queue_redraw()
 	for _frame in range(6):
@@ -652,45 +564,6 @@ func _capture_current_frame(capture_surface: CanvasItem) -> Image:
 		capture_surface.queue_redraw()
 	await RenderingServer.frame_post_draw
 	return get_tree().root.get_texture().get_image()
-
-
-func _measure_reaction_delta(
-	baseline: Image,
-	reaction: Image,
-	capture_surface: CanvasItem,
-	companion_viewport_pos: Vector2,
-	render_scale: float
-) -> Dictionary:
-	if baseline.get_size() != reaction.get_size():
-		return {"delta_pixels": 0, "roi": Rect2i()}
-	var radius := PIXEL_COMPARE_PLAYFIELD_RADIUS * maxf(0.001, render_scale)
-	var canvas_rect := Rect2(
-		companion_viewport_pos - Vector2(radius, radius),
-		Vector2(radius * 2.0, radius * 2.0)
-	)
-	var canvas_to_capture: Transform2D = (
-		get_tree().root.get_final_transform()
-		* capture_surface.get_canvas_transform()
-	)
-	var capture_rect := canvas_to_capture * canvas_rect
-	var roi := Rect2i(capture_rect).intersection(
-		Rect2i(Vector2i.ZERO, baseline.get_size())
-	)
-	var delta_pixels := 0
-	for y in range(roi.position.y, roi.end.y):
-		for x in range(roi.position.x, roi.end.x):
-			var before := baseline.get_pixel(x, y)
-			var after := reaction.get_pixel(x, y)
-			var channel_delta := (
-				absf(after.r - before.r)
-				+ absf(after.g - before.g)
-				+ absf(after.b - before.b)
-				+ absf(after.a - before.a)
-			)
-			if channel_delta >= PIXEL_CHANNEL_DELTA:
-				delta_pixels += 1
-	return {"delta_pixels": delta_pixels, "roi": roi}
-
 
 func _inspect_companion_click_preconditions(
 	lingpet_runtime: Object,
@@ -787,18 +660,6 @@ func _publish_mouse_button(
 	Input.parse_input_event(event)
 	if dispatch_to_shell:
 		_dispatch_to_main_scene_shell(shell_event)
-	await get_tree().process_frame
-
-
-func _publish_escape(pressed: bool) -> void:
-	var event := InputEventKey.new()
-	event.keycode = KEY_ESCAPE
-	event.physical_keycode = KEY_ESCAPE
-	event.pressed = pressed
-	event.echo = false
-	var shell_event := event.duplicate() as InputEventKey
-	Input.parse_input_event(event)
-	_dispatch_to_main_scene_shell(shell_event)
 	await get_tree().process_frame
 
 

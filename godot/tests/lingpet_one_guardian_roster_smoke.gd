@@ -139,6 +139,10 @@ func _verify_collection_complete_eggs_become_absorb_only() -> void:
 
 
 func _verify_two_choice_and_absorb_source_localization() -> void:
+	_expect(
+		LingpetOverflowChoiceOverlayHost.get_art_route_for_tests() == "procedural_approval_pending",
+		"hatch modal must keep generated bitmap chrome approval-pending"
+	)
 	for language in ["ko", "en", "zh", "ja", "es", "pt-BR", "ru"]:
 		var choice_copy := LingpetOverflowChoiceOverlayHost.get_copy_for_language_for_tests(language)
 		_expect(str(choice_copy.get("replace", "")).strip_edges() != "", "%s must localize Replace" % language)
@@ -198,6 +202,9 @@ func _verify_new_guardian_portrait_and_tooltip_payload() -> void:
 
 func _verify_production_overflow_icon_prewarm_wiring() -> void:
 	var source := FileAccess.get_file_as_string("res://scripts/core/battle_boot_resource_prewarm_controller.gd")
+	var host_source := FileAccess.get_file_as_string(
+		"res://scripts/hud/lingpet_overflow_choice_overlay_host.gd"
+	)
 	var step_start := source.find("func _run_stage_runtime_prewarm_step(")
 	var step_end := source.find("\nfunc ", step_start + 1)
 	var step_body := source.substr(step_start, step_end - step_start)
@@ -205,6 +212,12 @@ func _verify_production_overflow_icon_prewarm_wiring() -> void:
 	var host_prewarm := step_body.find("overflow_choice_host.prewarm_assets()", host_lookup)
 	_expect(host_lookup >= 0, "battle boot prewarm must instantiate the production overflow choice host")
 	_expect(host_prewarm > host_lookup, "battle boot prewarm must warm overflow active/passive skill icons before draw")
+	_expect(
+		host_source.find("HwangyeokUnifiedButtonDrawer") >= 0
+		and host_source.find("_unified_button_drawer.prewarm_assets") >= 0
+		and host_source.find("_unified_button_drawer.draw_chrome") >= 0,
+		"hatch modal must prewarm and draw every action through the shared UI-007 button owner"
+	)
 
 
 func _verify_two_choice_input_routes() -> void:
@@ -244,7 +257,12 @@ func _verify_two_choice_input_routes() -> void:
 	cancel_click.pressed = true
 	cancel_click.button_index = MOUSE_BUTTON_LEFT
 	cancel_click.position = (compare_layout.get("secondary_button", Rect2()) as Rect2).get_center()
-	_expect(mouse_host.handle_input(cancel_click, mouse_runtime, owner, null, Vector2(760.0, 750.0)), "comparison cancel button must be consumed")
+	_expect(mouse_host.handle_input(cancel_click, mouse_runtime, owner, null, Vector2(760.0, 750.0)), "comparison cancel press must be consumed")
+	var pressed_state: Dictionary = mouse_host.get_pointer_visual_state_for_tests()
+	_expect(int(pressed_state.get("pressed_index", -1)) == LingpetOverflowChoiceOverlayHost.CHOICE_ABSORB, "comparison cancel press must expose the shared pressed state")
+	_expect(mouse_host.get_phase_for_tests() == LingpetOverflowChoiceOverlayHost.PHASE_COMPARE, "pointer press must not commit before release")
+	cancel_click.pressed = false
+	_expect(mouse_host.handle_input(cancel_click, mouse_runtime, owner, null, Vector2(760.0, 750.0)), "comparison cancel release must be consumed")
 	_expect(mouse_host.get_phase_for_tests() == LingpetOverflowChoiceOverlayHost.PHASE_CHOICE, "comparison cancel button must return to the initial choice")
 	_expect(mouse_runtime.replace_count == 0 and mouse_runtime.absorb_count == 0, "comparison cancel button must not mutate the roster")
 	_expect(mouse_host.handle_input(key_one, mouse_runtime, owner, null, Vector2(760.0, 750.0)), "mouse confirmation fixture must reopen comparison")
@@ -252,7 +270,10 @@ func _verify_two_choice_input_routes() -> void:
 	replace_click.pressed = true
 	replace_click.button_index = MOUSE_BUTTON_LEFT
 	replace_click.position = (compare_layout.get("primary_button", Rect2()) as Rect2).get_center()
-	_expect(mouse_host.handle_input(replace_click, mouse_runtime, owner, null, Vector2(760.0, 750.0)), "comparison Replace button click must be consumed")
+	_expect(mouse_host.handle_input(replace_click, mouse_runtime, owner, null, Vector2(760.0, 750.0)), "comparison Replace press must be consumed")
+	_expect(mouse_host.get_phase_for_tests() == LingpetOverflowChoiceOverlayHost.PHASE_COMPARE, "comparison Replace press must wait for release")
+	replace_click.pressed = false
+	_expect(mouse_host.handle_input(replace_click, mouse_runtime, owner, null, Vector2(760.0, 750.0)), "comparison Replace release must be consumed")
 	_expect(mouse_host.get_phase_for_tests() == LingpetOverflowChoiceOverlayHost.PHASE_CONFIRM, "comparison Replace button click must open confirmation")
 	_expect(mouse_runtime.replace_count == 0, "comparison Replace button click must not commit early")
 	var confirm_layout := mouse_host.get_confirm_layout_for_tests(Vector2(760.0, 750.0))
@@ -260,7 +281,10 @@ func _verify_two_choice_input_routes() -> void:
 	confirm_cancel_click.pressed = true
 	confirm_cancel_click.button_index = MOUSE_BUTTON_LEFT
 	confirm_cancel_click.position = (confirm_layout.get("secondary_button", Rect2()) as Rect2).get_center()
-	_expect(mouse_host.handle_input(confirm_cancel_click, mouse_runtime, owner, null, Vector2(760.0, 750.0)), "confirmation cancel button must be consumed")
+	_expect(mouse_host.handle_input(confirm_cancel_click, mouse_runtime, owner, null, Vector2(760.0, 750.0)), "confirmation cancel press must be consumed")
+	_expect(mouse_host.get_phase_for_tests() == LingpetOverflowChoiceOverlayHost.PHASE_CONFIRM, "confirmation cancel press must wait for release")
+	confirm_cancel_click.pressed = false
+	_expect(mouse_host.handle_input(confirm_cancel_click, mouse_runtime, owner, null, Vector2(760.0, 750.0)), "confirmation cancel release must be consumed")
 	_expect(mouse_host.get_phase_for_tests() == LingpetOverflowChoiceOverlayHost.PHASE_COMPARE, "confirmation cancel button must return to comparison")
 	_expect(mouse_runtime.replace_count == 0 and mouse_runtime.absorb_count == 0, "confirmation cancel button must be a complete no-op")
 	var escape_runtime := FakeChoiceRuntime.new()
