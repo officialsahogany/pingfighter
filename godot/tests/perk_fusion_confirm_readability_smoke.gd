@@ -20,6 +20,11 @@ const VIEW_SIZES: Array[Vector2] = [
 	Vector2(760.0, 750.0),
 	Vector2(420.0, 560.0),
 ]
+const EXPECTED_ICON_HEIGHT_RATIO := 0.46
+const EXPECTED_ICON_CENTER_Y_RATIO := 0.34
+const LEGACY_ICON_HEIGHT_RATIO := 0.52
+const LEGACY_ICON_CENTER_Y_RATIO := 0.31
+const MIN_MEDALLION_CLEARANCE := 2.0
 
 var _failures: Array[String] = []
 
@@ -57,6 +62,7 @@ class ConfirmRendererProbe:
 	extends PerkFusionOverlayRenderer
 
 	var remove_clean_route := false
+	var remove_medallion_containment := false
 	var overlay_draw_calls := 0
 	var confirm_card_calls := 0
 
@@ -77,6 +83,16 @@ class ConfirmRendererProbe:
 			icon_renderer,
 			card_renderer
 		)
+
+	func _build_confirm_scroll_icon_geometry(content_rect: Rect2) -> Dictionary:
+		if remove_medallion_containment:
+			return super._compute_confirm_scroll_icon_geometry(
+				content_rect,
+				LEGACY_ICON_HEIGHT_RATIO,
+				LEGACY_ICON_CENTER_Y_RATIO,
+				false
+			)
+		return super._build_confirm_scroll_icon_geometry(content_rect)
 
 	func _draw_confirm_source_scroll(
 		canvas: CanvasItem,
@@ -186,6 +202,10 @@ func _run() -> void:
 			+ "large_icons=4 painted_name_polarity=8 legacy_rows=0 "
 			+ "forbidden_text=0 static_lod=visible removed_clean_route_red=1"
 		)
+		print(
+			"feedback16_q4_seal: view_sizes=2 outer_ring_contained=4 "
+			+ "min_clearance=2px horizontal_center_error=0 legacy_geometry_red=1"
+		)
 		print("perk_fusion_confirm_readability_smoke: ok")
 		quit(0)
 		return
@@ -219,6 +239,9 @@ func _verify_clean_confirm_production_draw() -> void:
 		var renderer := ConfirmRendererProbe.new()
 		renderer.remove_clean_route = (
 			OS.get_environment("FEEDBACK15_K5_REMOVED_CLEAN_CONFIRM_ROUTE") == "1"
+		)
+		renderer.remove_medallion_containment = (
+			OS.get_environment("FEEDBACK16_Q4_REMOVED_MEDALLION_CONTAINMENT") == "1"
 		)
 		var outer_renderer := RuntimePerkOverlayRenderer.new()
 		outer_renderer._perk_fusion_overlay_renderer = renderer
@@ -283,12 +306,45 @@ func _verify_clean_confirm_production_draw() -> void:
 			var card: Dictionary = card_value if card_value is Dictionary else {}
 			var content_rect: Rect2 = card.get("content_rect", Rect2())
 			var icon_rect: Rect2 = card.get("icon_rect", Rect2())
+			var medallion_rect: Rect2 = card.get("icon_medallion_rect", Rect2())
+			var medallion_radius := float(card.get("icon_medallion_radius", 0.0))
+			var outer_radius := float(card.get("icon_medallion_outer_radius", 0.0))
+			var clearance_left := float(card.get("icon_medallion_clearance_left", -INF))
+			var clearance_top := float(card.get("icon_medallion_clearance_top", -INF))
+			var clearance_right := float(card.get("icon_medallion_clearance_right", -INF))
+			var clearance_bottom := float(card.get("icon_medallion_clearance_bottom", -INF))
 			var card_rows: Array = card.get("painted_text_rows", []) as Array
 			_expect(
 				bool(card.get("clean_confirm_card", false))
 				and _rect_inside(icon_rect, content_rect)
 				and icon_rect.size.x >= minf(content_rect.size.x, content_rect.size.y) * 0.45,
 				"clean confirm scroll must retain a large centered icon"
+			)
+			_expect(
+				str(card.get("icon_geometry_profile", ""))
+					== "contained_scroll_content"
+				and is_equal_approx(
+					float(card.get("icon_height_ratio", 0.0)),
+					EXPECTED_ICON_HEIGHT_RATIO
+				)
+				and is_equal_approx(
+					float(card.get("icon_center_y_ratio", 0.0)),
+					EXPECTED_ICON_CENTER_Y_RATIO
+				)
+				and is_equal_approx(
+					outer_radius,
+					medallion_radius + 4.0
+				)
+				and _rect_inside(medallion_rect, content_rect)
+				and bool(card.get("icon_medallion_contained", false))
+				and bool(card.get("icon_medallion_safe_contained", false))
+				and clearance_left >= MIN_MEDALLION_CLEARANCE - 0.01
+				and clearance_top >= MIN_MEDALLION_CLEARANCE - 0.01
+				and clearance_right >= MIN_MEDALLION_CLEARANCE - 0.01
+				and clearance_bottom >= MIN_MEDALLION_CLEARANCE - 0.01
+				and float(card.get("icon_horizontal_center_error", INF)) <= 0.01,
+				"full icon medallion and outer ring must remain centered inside scroll content at %s"
+					% str(view_size)
 			)
 			_expect(
 				card_rows.size() == 2

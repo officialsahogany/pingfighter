@@ -5,6 +5,7 @@ const PerkFusionOverlayRenderer := preload("res://scripts/hud/perk_fusion_overla
 const PerkFusionLocalization := preload("res://scripts/characters/perk_fusion_localization.gd")
 const PerkFusionOutcomeRules := preload("res://scripts/characters/perk_fusion_outcome_rules.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 const RuntimePerkOverlayRenderer := preload("res://scripts/hud/runtime_perk_overlay_renderer.gd")
 const TowerRewardCardSpec := preload("res://scripts/tower_ascent/tower_reward_card_spec.gd")
 
@@ -14,11 +15,27 @@ var _failures: Array[String] = []
 class MaterialCatalogProbe:
 	extends RefCounted
 
+	func level_one_description(perk_id: String) -> String:
+		return "1성 %s 수치 11" % perk_id
+
+	func current_description(perk_id: String) -> String:
+		return "현재 %s 수치 22" % perk_id
+
+	func max_description(perk_id: String) -> String:
+		return "극성 %s 수치 99" % perk_id
+
 	func get_perk_data(perk_id: String) -> Dictionary:
 		return {
 			"id": perk_id,
 			"name": "Material %s" % perk_id,
-			"description": "legacy compact copy",
+			"current_level": 2,
+			"max_level": 3,
+			"descriptions": {
+				1: level_one_description(perk_id),
+				2: current_description(perk_id),
+				3: max_description(perk_id),
+			},
+			"description": current_description(perk_id),
 			"detail": "legacy compact detail",
 			"rarity": "common",
 			"icon_color": Color(0.30, 0.84, 0.74),
@@ -29,6 +46,7 @@ class ProductionCardRendererProbe:
 	extends RuntimePerkOverlayRenderer
 
 	var remove_route := false
+	var remove_material_max_summary := false
 	var draw_calls := 0
 	var actions: Array[Dictionary] = []
 	var card_rects: Array[Rect2] = []
@@ -46,8 +64,25 @@ class ProductionCardRendererProbe:
 		active_item_hud_visuals: Object = null,
 		visual_state: Dictionary = {}
 	) -> Dictionary:
+		var painted_action := action.duplicate(true)
+		if remove_material_max_summary:
+			var payload_value: Variant = painted_action.get("payload", {})
+			var payload: Dictionary = (
+				(payload_value as Dictionary).duplicate(true)
+				if payload_value is Dictionary
+				else {}
+			)
+			var choice_value: Variant = payload.get("choice", {})
+			var choice: Dictionary = (
+				(choice_value as Dictionary).duplicate(true)
+				if choice_value is Dictionary
+				else {}
+			)
+			choice["description"] = ""
+			payload["choice"] = choice
+			painted_action["payload"] = payload
 		draw_calls += 1
-		actions.append(action.duplicate(true))
+		actions.append(painted_action.duplicate(true))
 		card_rects.append(rect)
 		selected_states.append(selected)
 		visual_states.append(visual_state.duplicate(true))
@@ -55,7 +90,7 @@ class ProductionCardRendererProbe:
 			return {}
 		var receipt := super.draw_tower_node_card(
 			canvas,
-			action,
+			painted_action,
 			rect,
 			selected,
 			icon_renderer,
@@ -199,6 +234,10 @@ func _run() -> void:
 			"perk_fusion_k6_hover_seal: medallions=5 labels=5 tooltips=5 "
 			+ "hover_border=5 hover_brightness=5 static_lod=visible "
 			+ "copy_truncation=two_dots removed_hover_red=1"
+		)
+		print(
+			"feedback16_q2_seal: localized_max_summary=2 polarity_source=max "
+			+ "production_cap7_summaries=7 static_lod=visible removed_summary_red=1"
 		)
 		print("perk_fusion_overlay_renderer_smoke: ok")
 		quit(0)
@@ -497,6 +536,9 @@ func _verify_canonical_material_card_draw_route() -> void:
 	painter.remove_route = (
 		OS.get_environment("FEEDBACK15_K4_REMOVED_CARD_RENDERER_ROUTE") == "1"
 	)
+	painter.remove_material_max_summary = (
+		OS.get_environment("FEEDBACK16_Q2_REMOVED_MAX_SUMMARY") == "1"
+	)
 	var draw_canvas := MaterialDrawCanvas.new()
 	draw_canvas.renderer = renderer
 	draw_canvas.painter = painter
@@ -508,7 +550,8 @@ func _verify_canonical_material_card_draw_route() -> void:
 		"highlight_index": 1,
 	}
 	draw_canvas.runtime_state = runtime_state
-	draw_canvas.catalog = MaterialCatalogProbe.new()
+	var material_catalog := MaterialCatalogProbe.new()
+	draw_canvas.catalog = material_catalog
 	draw_canvas.snapshot = runtime_state.fusion_snapshot.duplicate(true)
 	painter.set("_perk_fusion_overlay_renderer", renderer)
 	viewport.add_child(draw_canvas)
@@ -550,14 +593,21 @@ func _verify_canonical_material_card_draw_route() -> void:
 			_expect(
 				str(action.get("id", "")).begins_with("perk_fusion:material:")
 				and not str(choice.get("name", "")).is_empty()
+				and int(choice.get("max_level", 0)) == 3
 				and str(choice.get("level_text", "")) == PerkFusionLocalization.text("max_level"),
 				"canonical material action must carry the nameplate name and max-polarity label"
 			)
+			var perk_id := str(choice.get("id", ""))
+			var expected_max_description := material_catalog.max_description(perk_id)
 			_expect(
-				str(choice.get("description", "")).is_empty()
+				str(choice.get("description", "")) == expected_max_description
+				and str(choice.get("description", ""))
+					!= material_catalog.current_description(perk_id)
+				and str(choice.get("description", ""))
+					!= material_catalog.level_one_description(perk_id)
 				and str(choice.get("detail", "")).is_empty()
 				and bool(choice.get("hide_hover_detail", false)),
-				"material cards must omit the former compact-description body"
+				"material cards must use localized descriptions[max_level], never current or Lv.1 copy"
 			)
 
 	if painter.card_rects.size() >= 2 and painter.visual_states.size() >= 2:
@@ -586,12 +636,66 @@ func _verify_canonical_material_card_draw_route() -> void:
 		var card_rect: Rect2 = _rect(card_receipt.get("card_rect", Rect2()))
 		var medallion_value: Variant = card_receipt.get("medallion_geometry", {})
 		var medallion: Dictionary = medallion_value if medallion_value is Dictionary else {}
+		var choice_value: Variant = card_receipt.get("choice", {})
+		var choice: Dictionary = choice_value if choice_value is Dictionary else {}
+		var perk_id := str(card_receipt.get("perk_id", ""))
+		var description_rows: Array = _array(card_receipt.get("description_rows", []))
 		_expect(
 			bool(card_receipt.get("canonical_reward_card_spec", false))
 			and bool(card_receipt.get("card_renderer_routed", false))
 			and _is_large_medallion(card_rect, medallion),
 			"each material must paint a canonical card with a large icon medallion"
 		)
+		_expect(
+			str(choice.get("description", "")) == material_catalog.max_description(perk_id)
+			and not description_rows.is_empty()
+			and int(card_receipt.get("appended_description_row_count", 0)) > 0
+			and not bool(card_receipt.get("description_hidden_by_budget", true)),
+			"production painter receipt must contain visible max-polarity summary rows"
+		)
+
+	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
+	var live_catalog := RuntimePerkCatalog.new()
+	var live_candidate_ids := ["sensor", "shrapnel_armor"]
+	runtime_state.fusion_snapshot = {
+		"phase": "materials",
+		"candidate_ids": live_candidate_ids,
+		"selected_source_ids": [],
+		"highlight_index": 0,
+	}
+	draw_canvas.catalog = live_catalog
+	await _draw_until_material_receipt(draw_canvas, renderer, 2)
+	var live_receipt := renderer.get_last_material_card_draw_receipt()
+	var live_cards: Array = _array(live_receipt.get("cards", []))
+	_expect(
+		int(live_receipt.get("canonical_card_count", 0)) == 2
+		and str(live_receipt.get("lod_mode", "")) == "static_hud_lod",
+		"localized RuntimePerkCatalog summaries must retain canonical cards in static LOD"
+	)
+	for candidate_index in range(live_candidate_ids.size()):
+		var perk_id: String = live_candidate_ids[candidate_index]
+		var perk_data: Dictionary = live_catalog.get_perk_data(perk_id)
+		var max_level := int(perk_data.get("max_level", 1))
+		var descriptions_value: Variant = perk_data.get("descriptions", {})
+		var descriptions: Dictionary = (
+			descriptions_value as Dictionary
+			if descriptions_value is Dictionary
+			else {}
+		)
+		var expected_max_description := str(descriptions.get(max_level, ""))
+		var live_card := _card_receipt_at(live_cards, candidate_index)
+		var choice_value: Variant = live_card.get("choice", {})
+		var choice: Dictionary = choice_value if choice_value is Dictionary else {}
+		_expect(
+			str(choice.get("description", "")) == expected_max_description
+			and not expected_max_description.is_empty()
+			and int(choice.get("max_level", 0)) == max_level
+			and str(choice.get("level_text", "")) == PerkFusionLocalization.text("max_level")
+			and not _array(live_card.get("description_rows", [])).is_empty()
+			and not bool(live_card.get("description_hidden_by_budget", true)),
+			"production painter must consume localized RuntimePerkCatalog descriptions[max_level] for %s" % perk_id
+		)
+	LanguageSettings.set_test_locale_override("")
 
 	draw_canvas.queue_free()
 	viewport.queue_free()
@@ -618,7 +722,8 @@ func _verify_pointer_and_button_visual_routes() -> void:
 	draw_canvas.renderer = renderer
 	draw_canvas.painter = painter
 	draw_canvas.runtime_state = runtime_state
-	draw_canvas.catalog = MaterialCatalogProbe.new()
+	var material_catalog := MaterialCatalogProbe.new()
+	draw_canvas.catalog = material_catalog
 	viewport.add_child(draw_canvas)
 
 	var dense_snapshot := {
@@ -635,15 +740,34 @@ func _verify_pointer_and_button_visual_routes() -> void:
 	_expect(
 		int(dense_receipt.get("card_count", 0)) == 7
 		and int(dense_receipt.get("canonical_card_count", 0)) == 7
-		and int(dense_receipt.get("fallback_card_count", -1)) == 0,
-		"actual Canvas must paint all seven production-cap materials canonically"
+		and int(dense_receipt.get("fallback_card_count", -1)) == 0
+		and str(dense_receipt.get("lod_mode", "")) == "static_hud_lod"
+		and bool(dense_receipt.get("reduced_lod_visible", false)),
+		"actual Canvas must paint all seven production-cap materials canonically in static LOD"
 	)
 	for card_value: Variant in _array(dense_receipt.get("cards", [])):
 		var dense_card: Dictionary = card_value if card_value is Dictionary else {}
+		var perk_id := str(dense_card.get("perk_id", ""))
+		var choice_value: Variant = dense_card.get("choice", {})
+		var choice: Dictionary = choice_value if choice_value is Dictionary else {}
 		_expect(
 			_rect(dense_card.get("card_rect", Rect2())).size.x
 				>= PerkFusionModalLayout.MIN_CARD_WIDTH,
 			"actual Canvas must retain MIN_CARD_WIDTH for every production-cap material"
+		)
+		_expect(
+			bool(dense_card.get("canonical_reward_card_spec", false))
+			and str(dense_card.get("lod_mode", "")) == "static_hud_lod"
+			and str(choice.get("description", "")) == material_catalog.max_description(perk_id)
+			and str(choice.get("description", ""))
+				!= material_catalog.current_description(perk_id)
+			and str(choice.get("description", ""))
+				!= material_catalog.level_one_description(perk_id)
+			and str(choice.get("level_text", "")) == PerkFusionLocalization.text("max_level")
+			and not _array(dense_card.get("description_rows", [])).is_empty()
+			and int(dense_card.get("appended_description_row_count", 0)) > 0
+			and not bool(dense_card.get("description_hidden_by_budget", true)),
+			"every production-cap painter receipt must keep a visible max-polarity summary"
 		)
 
 	var snapshot := {

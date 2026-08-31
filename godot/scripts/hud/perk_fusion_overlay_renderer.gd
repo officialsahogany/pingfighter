@@ -54,6 +54,12 @@ const MUTED_COLOR := Color(0.84, 0.78, 0.66, 1.0)
 const SCROLL_TITLE_INK_COLOR := Color(0.17, 0.10, 0.055, 1.0)
 const SCROLL_DETAIL_INK_COLOR := Color(0.29, 0.18, 0.10, 0.96)
 const SCROLL_OPTION_INK_COLOR := Color(0.21, 0.125, 0.065, 1.0)
+const CONFIRM_SCROLL_ICON_WIDTH_RATIO := 0.62
+const CONFIRM_SCROLL_ICON_HEIGHT_RATIO := 0.46
+const CONFIRM_SCROLL_ICON_CENTER_Y_RATIO := 0.34
+const CONFIRM_SCROLL_MEDALLION_RADIUS_RATIO := 0.57
+const CONFIRM_SCROLL_MEDALLION_OUTER_PADDING := 4.0
+const CONFIRM_SCROLL_MEDALLION_SAFE_CLEARANCE := 2.0
 
 # §10.2 헤딩 위계: 타이틀 실측 폭에서 시작하는 좌우 놋쇠 괘선, 추상
 # 주사 낙관, 단일 그림자. 기존 본문/부제 레이아웃은 유지한다.
@@ -499,7 +505,23 @@ func _build_material_card_action(perk_id: String, catalog: Object) -> Dictionary
 	choice["id"] = perk_id
 	choice["icon_id"] = perk_id
 	choice["name"] = _perk_name(catalog, perk_id)
-	choice["description"] = ""
+	var max_level := maxi(1, int(choice.get("max_level", 1)))
+	var descriptions_value: Variant = choice.get("descriptions", {})
+	var descriptions: Dictionary = (
+		descriptions_value as Dictionary
+		if descriptions_value is Dictionary
+		else {}
+	)
+	var max_description := str(descriptions.get(
+		max_level,
+		descriptions.get(str(max_level), "")
+	)).strip_edges()
+	if max_description.is_empty():
+		# Compatibility data without a per-level table still keeps its localized
+		# catalog summary. Production perks use descriptions[max_level].
+		max_description = str(choice.get("description", "")).strip_edges()
+	choice["max_level"] = max_level
+	choice["description"] = max_description
 	choice["detail"] = ""
 	choice["level_text"] = PerkFusionLocalization.text("max_level")
 	choice["hide_hover_detail"] = true
@@ -652,21 +674,14 @@ func _draw_confirm_source_scroll(
 		canvas.draw_rect(rect, Color(0.91, 0.79, 0.57, 0.98), true)
 		canvas.draw_rect(rect, Color(0.38, 0.24, 0.11, 0.92), false, 2.0)
 	var content_rect := _scroll_content_rect(rect, frame_texture_key)
-	var icon_size := clampf(
-		minf(content_rect.size.x * 0.62, content_rect.size.y * 0.52),
-		42.0,
-		88.0
-	)
-	icon_size = minf(icon_size, minf(content_rect.size.x, content_rect.size.y))
-	var icon_center := Vector2(
-		content_rect.get_center().x,
-		content_rect.position.y + content_rect.size.y * 0.31
-	)
-	var medallion_radius := icon_size * 0.57
-	canvas.draw_circle(icon_center, medallion_radius + 4.0, Color(0.16, 0.09, 0.04, 0.96))
+	var icon_geometry := _build_confirm_scroll_icon_geometry(content_rect)
+	var icon_center: Vector2 = icon_geometry.get("icon_center", content_rect.get_center())
+	var medallion_radius := float(icon_geometry.get("icon_medallion_radius", 0.0))
+	var outer_radius := float(icon_geometry.get("icon_medallion_outer_radius", 0.0))
+	canvas.draw_circle(icon_center, outer_radius, Color(0.16, 0.09, 0.04, 0.96))
 	canvas.draw_circle(icon_center, medallion_radius, Color(0.035, 0.025, 0.018, 0.98))
 	canvas.draw_arc(icon_center, medallion_radius + 1.0, 0.0, TAU, 36, Color(0.49, 0.31, 0.12, 0.94), 2.0)
-	var icon_rect := Rect2(icon_center - Vector2.ONE * icon_size * 0.5, Vector2.ONE * icon_size)
+	var icon_rect: Rect2 = icon_geometry.get("icon_rect", Rect2())
 	_draw_perk_icon(canvas, icon_renderer, perk_id, icon_rect)
 	var name := _perk_name(catalog, perk_id)
 	var polarity := PerkFusionLocalization.text("max_level")
@@ -688,15 +703,13 @@ func _draw_confirm_source_scroll(
 		maxf(8.0, content_rect.size.x - 16.0),
 		9
 	)
-	return {
+	var receipt := {
 		"route": "clean_confirm_scroll",
 		"clean_confirm_card": true,
 		"pair_index": pair_index,
 		"perk_id": perk_id,
 		"card_rect": rect,
 		"content_rect": content_rect,
-		"icon_rect": icon_rect,
-		"icon_medallion_radius": medallion_radius,
 		"painted_text_rows": [name, polarity],
 		"painted_text_row_count": 2,
 		"legacy_option_row_count": 0,
@@ -706,6 +719,8 @@ func _draw_confirm_source_scroll(
 		"lod_mode": str(lod_contract.get("mode", "normal")),
 		"static_hud_lod": bool(lod_contract.get("static_hud_lod", false)),
 	}
+	receipt.merge(icon_geometry, true)
+	return receipt
 
 
 func _draw_probabilities(
@@ -1916,6 +1931,108 @@ func _scroll_content_rect(rect: Rect2, frame_texture_key: String) -> Rect2:
 	if frame_texture_key == "scroll_right":
 		return Rect2(rect.position + Vector2(12.0, 12.0), rect.size - Vector2(51.0, 24.0))
 	return rect
+
+
+func _build_confirm_scroll_icon_geometry(content_rect: Rect2) -> Dictionary:
+	return _compute_confirm_scroll_icon_geometry(
+		content_rect,
+		CONFIRM_SCROLL_ICON_HEIGHT_RATIO,
+		CONFIRM_SCROLL_ICON_CENTER_Y_RATIO,
+		true
+	)
+
+
+func _compute_confirm_scroll_icon_geometry(
+	content_rect: Rect2,
+	icon_height_ratio: float,
+	center_y_ratio: float,
+	enforce_safe_containment: bool
+) -> Dictionary:
+	var icon_center := Vector2(
+		content_rect.get_center().x,
+		content_rect.position.y + content_rect.size.y * center_y_ratio
+	)
+	var icon_size := clampf(
+		minf(
+			content_rect.size.x * CONFIRM_SCROLL_ICON_WIDTH_RATIO,
+			content_rect.size.y * icon_height_ratio
+		),
+		42.0,
+		88.0
+	)
+	icon_size = minf(icon_size, minf(content_rect.size.x, content_rect.size.y))
+	if enforce_safe_containment:
+		var nearest_content_edge := minf(
+			minf(
+				icon_center.x - content_rect.position.x,
+				content_rect.end.x - icon_center.x
+			),
+			minf(
+				icon_center.y - content_rect.position.y,
+				content_rect.end.y - icon_center.y
+			)
+		)
+		var max_contained_icon_size := maxf(
+			0.0,
+			(
+				nearest_content_edge
+				- CONFIRM_SCROLL_MEDALLION_SAFE_CLEARANCE
+				- CONFIRM_SCROLL_MEDALLION_OUTER_PADDING
+			) / CONFIRM_SCROLL_MEDALLION_RADIUS_RATIO
+		)
+		icon_size = minf(icon_size, max_contained_icon_size)
+	var medallion_radius := icon_size * CONFIRM_SCROLL_MEDALLION_RADIUS_RATIO
+	var outer_radius := medallion_radius + CONFIRM_SCROLL_MEDALLION_OUTER_PADDING
+	var medallion_rect := Rect2(
+		icon_center - Vector2.ONE * outer_radius,
+		Vector2.ONE * outer_radius * 2.0
+	)
+	var clearance_left := medallion_rect.position.x - content_rect.position.x
+	var clearance_top := medallion_rect.position.y - content_rect.position.y
+	var clearance_right := content_rect.end.x - medallion_rect.end.x
+	var clearance_bottom := content_rect.end.y - medallion_rect.end.y
+	var contained := (
+		clearance_left >= -0.01
+		and clearance_top >= -0.01
+		and clearance_right >= -0.01
+		and clearance_bottom >= -0.01
+	)
+	var safe_contained := (
+		clearance_left >= CONFIRM_SCROLL_MEDALLION_SAFE_CLEARANCE - 0.01
+		and clearance_top >= CONFIRM_SCROLL_MEDALLION_SAFE_CLEARANCE - 0.01
+		and clearance_right >= CONFIRM_SCROLL_MEDALLION_SAFE_CLEARANCE - 0.01
+		and clearance_bottom >= CONFIRM_SCROLL_MEDALLION_SAFE_CLEARANCE - 0.01
+	)
+	return {
+		"icon_geometry_profile": (
+			"contained_scroll_content"
+			if enforce_safe_containment
+			else "unconstrained_scroll_content"
+		),
+		"icon_center": icon_center,
+		"icon_size": icon_size,
+		"icon_rect": Rect2(
+			icon_center - Vector2.ONE * icon_size * 0.5,
+			Vector2.ONE * icon_size
+		),
+		"icon_height_ratio": icon_size / maxf(1.0, content_rect.size.y),
+		"icon_center_y_ratio": (
+			(icon_center.y - content_rect.position.y)
+			/ maxf(1.0, content_rect.size.y)
+		),
+		"icon_medallion_radius": medallion_radius,
+		"icon_medallion_outer_radius": outer_radius,
+		"icon_medallion_rect": medallion_rect,
+		"icon_medallion_clearance_left": clearance_left,
+		"icon_medallion_clearance_top": clearance_top,
+		"icon_medallion_clearance_right": clearance_right,
+		"icon_medallion_clearance_bottom": clearance_bottom,
+		"icon_horizontal_center_error": absf(
+			icon_center.x - content_rect.get_center().x
+		),
+		"icon_medallion_contained": contained,
+		"icon_medallion_safe_contained": safe_contained,
+	}
 
 
 func _draw_candidate_preview(
