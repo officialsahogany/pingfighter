@@ -182,7 +182,7 @@ func _draw_wave(canvas: CanvasItem, shake_offset: Vector2, wave: Dictionary) -> 
 			canvas,
 			Vector2(float(wave.get("left_front_x", origin.x)) + shake_offset.x, origin.y),
 			-1,
-			origin.x,
+			float(wave.get("left_origin_x", origin.x - shake_offset.x)) + shake_offset.x,
 			half_height,
 			phase,
 			left_alpha
@@ -192,7 +192,7 @@ func _draw_wave(canvas: CanvasItem, shake_offset: Vector2, wave: Dictionary) -> 
 			canvas,
 			Vector2(float(wave.get("right_front_x", origin.x)) + shake_offset.x, origin.y),
 			1,
-			origin.x,
+			float(wave.get("right_origin_x", origin.x - shake_offset.x)) + shake_offset.x,
 			half_height,
 			phase,
 			right_alpha

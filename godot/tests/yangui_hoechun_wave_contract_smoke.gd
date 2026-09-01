@@ -99,6 +99,7 @@ func _run() -> void:
 	_seal_backstop()
 	var lifecycle_results := _seal_lifecycle_routes()
 	var draw_results := _seal_draw_wiring_and_lists()
+	var edge_results := _seal_edge_origins_no_overlap()
 	if _failed:
 		push_error("yangui_hoechun_wave_contract_smoke: failed")
 		quit(1)
@@ -142,6 +143,11 @@ func _run() -> void:
 	print("[YanguiDrawWiringSeal] renderer_calls=%d visibility=%s ci_pre_push=lockstep" % [
 		int(draw_results["renderer_calls"]),
 		str(draw_results["visibility"]),
+	])
+	print("[YanguiEdgeOriginSeal] left_origin=%.1f right_origin=%.1f gap=%.1f no_overlap=true" % [
+		float(edge_results["left_origin_x"]),
+		float(edge_results["right_origin_x"]),
+		float(edge_results["gap"]),
 	])
 	print("yangui_hoechun_wave_contract_smoke: ok")
 	quit(0)
@@ -505,6 +511,40 @@ func _within(value: float, minimum: float, maximum: float) -> bool:
 
 func _as_vector2(value: Variant) -> Vector2:
 	return value if value is Vector2 else Vector2.ZERO
+
+
+func _seal_edge_origins_no_overlap() -> Dictionary:
+	# 원문(9/1): 기파는 패들 양쪽 끝에서 좌 1·우 1로 발산하고 서로 겹치지 않는다.
+	var runtime: Object = YanguiHoechunRuntime.new()
+	var fake_runtime := FakeRuntime.new()
+	var owner := FakeOwner.new()
+	var registry := FakeRegistry.new()
+	var half := 77.5
+	runtime.call("_start_wave", Vector2(380.0, PADDLE_CENTER_Y), half)
+	var context := _single_wave(runtime)
+	var left_origin := float(context.get("left_origin_x", -INF))
+	var right_origin := float(context.get("right_origin_x", INF))
+	_expect(is_equal_approx(left_origin, 380.0 - half), "left emission origin must sit at the paddle's left end")
+	_expect(is_equal_approx(right_origin, 380.0 + half), "right emission origin must sit at the paddle's right end")
+	_expect(left_origin < right_origin, "the two emission origins must never coincide")
+	_advance(runtime, fake_runtime, owner, registry, 0.5)
+	var after := _single_wave(runtime)
+	_expect(float(after["left_front_x"]) <= left_origin + 0.001, "left body must stay left of its own edge origin")
+	_expect(float(after["right_front_x"]) >= right_origin - 0.001, "right body must stay right of its own edge origin")
+	# 호환 레그: 반폭 없이 시작한 구 호출은 중심 원점 폴백을 유지한다.
+	var legacy: Object = YanguiHoechunRuntime.new()
+	legacy.call("_start_wave", Vector2(380.0, PADDLE_CENTER_Y))
+	var legacy_context := _single_wave(legacy)
+	_expect(
+		is_equal_approx(float(legacy_context.get("left_origin_x", -1.0)), 380.0)
+		and is_equal_approx(float(legacy_context.get("right_origin_x", -1.0)), 380.0),
+		"half-extent-less start must fall back to the center origin"
+	)
+	return {
+		"left_origin_x": left_origin,
+		"right_origin_x": right_origin,
+		"gap": right_origin - left_origin,
+	}
 
 
 func _expect(condition: bool, message: String) -> void:

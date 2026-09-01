@@ -180,7 +180,7 @@ func _try_activate(runtime: Object, owner: Object, registry: Object) -> bool:
 	if _last_proc_roll >= get_trigger_chance():
 		return false
 	owner.set("special_gauge", maxf(0.0, current_gauge - gauge_cost))
-	_start_wave(_resolve_player_center(runtime, owner))
+	_start_wave(_resolve_player_center(runtime, owner), _resolve_player_half_width(runtime, owner))
 	_last_activation_succeeded = true
 	RuntimePerkActivationNotifier.notify(
 		registry,
@@ -192,7 +192,7 @@ func _try_activate(runtime: Object, owner: Object, registry: Object) -> bool:
 	return true
 
 
-func _start_wave(center: Vector2) -> void:
+func _start_wave(center: Vector2, half_extent: float = 0.0) -> void:
 	_remove_finished_waves()
 	if get_active_wave_count() >= MAX_ACTIVE_WAVES:
 		_retire_oldest_active_wave()
@@ -201,6 +201,8 @@ func _start_wave(center: Vector2) -> void:
 	_waves.append({
 		"wave_id": wave_id,
 		"origin": center,
+		"left_origin_x": center.x - maxf(0.0, half_extent),
+		"right_origin_x": center.x + maxf(0.0, half_extent),
 		"elapsed_sec": 0.0,
 		"motion_elapsed_sec": 0.0,
 		"phase": 0.0,
@@ -287,8 +289,8 @@ func _advance_traveling_side(wave: Dictionary, side_name: String, next_distance:
 	if not _test_wall_termination_enabled:
 		wave[distance_key] = next_distance
 		return
-	var origin: Vector2 = _as_vector2(wave.get("origin", Vector2.ZERO))
-	var wall_distance := origin.x if side_name == "left" else FIELD_SIZE.x - origin.x
+	var side_origin_x := _side_origin_x(wave, side_name)
+	var wall_distance := side_origin_x if side_name == "left" else FIELD_SIZE.x - side_origin_x
 	wave[distance_key] = minf(next_distance, maxf(0.0, wall_distance))
 	if next_distance + 0.0001 < wall_distance:
 		return
@@ -369,10 +371,11 @@ func _wave_sweep_hit_ratio(
 ) -> float:
 	var side_name := "left" if side < 0 else "right"
 	var origin: Vector2 = _as_vector2(wave.get("origin", Vector2.ZERO))
+	var side_origin_x := _side_origin_x(wave, side_name)
 	var previous_distance := float(wave.get(side_name + "_previous_distance", WAVE_START_OFFSET))
 	var current_distance := float(wave.get(side_name + "_distance", WAVE_START_OFFSET))
-	var previous_front_x := _resolve_wave_front_x(origin.x, previous_distance, side)
-	var current_front_x := _resolve_wave_front_x(origin.x, current_distance, side)
+	var previous_front_x := _resolve_wave_front_x(side_origin_x, previous_distance, side)
+	var current_front_x := _resolve_wave_front_x(side_origin_x, current_distance, side)
 	var relative_start_x := ball_start.x - previous_front_x
 	var relative_end_x := ball_end.x - current_front_x
 	var half_width := WAVE_COLLISION_HALF_WIDTH + ball_radius
@@ -485,8 +488,10 @@ func _build_wave_context(wave: Dictionary) -> Dictionary:
 		"wave_active": _wave_has_live_side(wave),
 		"wave_id": int(wave.get("wave_id", 0)),
 		"origin": origin,
-		"left_front_x": _resolve_wave_front_x(origin.x, float(wave.get("left_distance", WAVE_START_OFFSET)), -1),
-		"right_front_x": _resolve_wave_front_x(origin.x, float(wave.get("right_distance", WAVE_START_OFFSET)), 1),
+		"left_origin_x": _side_origin_x(wave, "left"),
+		"right_origin_x": _side_origin_x(wave, "right"),
+		"left_front_x": _resolve_wave_front_x(_side_origin_x(wave, "left"), float(wave.get("left_distance", WAVE_START_OFFSET)), -1),
+		"right_front_x": _resolve_wave_front_x(_side_origin_x(wave, "right"), float(wave.get("right_distance", WAVE_START_OFFSET)), 1),
 		"left_alpha": left_alpha,
 		"right_alpha": right_alpha,
 		"alpha": maxf(left_alpha, right_alpha),
@@ -538,6 +543,15 @@ func _resolve_player_center(runtime: Object, owner: Object) -> Vector2:
 	if position == Vector2.ZERO:
 		return Vector2(FIELD_SIZE.x * 0.5, FIELD_SIZE.y - size.y * 0.5)
 	return position + size * 0.5
+
+
+func _resolve_player_half_width(runtime: Object, owner: Object) -> float:
+	return maxf(1.0, float(runtime._safe_owner_get(owner, "player_paddle_width", PLAYER_BASE_PADDLE_SIZE.x))) * 0.5
+
+
+func _side_origin_x(wave: Dictionary, side_name: String) -> float:
+	var fallback: Vector2 = _as_vector2(wave.get("origin", Vector2.ZERO))
+	return float(wave.get(side_name + "_origin_x", fallback.x))
 
 
 func _resolve_ball_radius(runtime: Object, owner: Object) -> float:
