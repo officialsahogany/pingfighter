@@ -20,7 +20,9 @@ const TowerAscentUnlockFilter := preload(
 	"res://scripts/tower_ascent/tower_ascent_unlock_filter.gd"
 )
 
-const INVENTORY_VERSION := "tower_shop_inventory_v5"
+const INVENTORY_VERSION := "tower_shop_inventory_v6"
+# Price-schema migration must not reroll the pre-existing unvisited stock pool.
+const INVENTORY_RNG_VERSION := "tower_shop_inventory_v5"
 const REGULAR_STOCK_COUNT := 5
 const PREMIUM_STOCK_COUNT := 1
 
@@ -32,9 +34,11 @@ func build_inventory(
 	node_id: String,
 	map_seed: int,
 	owner: Object,
-	registry: Object
+	registry: Object,
+	floor_number: int = 1
 ) -> Dictionary:
 	var normalized_node_id := node_id.strip_edges()
+	var normalized_floor := maxi(1, floor_number)
 	if normalized_node_id.is_empty():
 		return {"accepted": false, "reason": "invalid_node_id", "stock": []}
 	var shelves: Dictionary = _shelf_builder.build_candidate_shelves(registry, owner)
@@ -63,29 +67,36 @@ func build_inventory(
 		return {"accepted": false, "reason": "empty_capsule_pool", "stock": []}
 
 	var rng := RandomNumberGenerator.new()
-	rng.seed = absi(hash("%d:%s:%s" % [map_seed, normalized_node_id, INVENTORY_VERSION]))
+	rng.seed = absi(hash("%d:%s:%s" % [map_seed, normalized_node_id, INVENTORY_RNG_VERSION]))
 	var stock: Array[Dictionary] = []
 	for index in range(REGULAR_STOCK_COUNT):
 		var regular := _take_candidate(regular_candidates, rng)
 		stock.append(_item_stock(
 			"regular_%d" % (index + 1),
 			"regular",
-			regular
+			regular,
+			normalized_floor
 		))
 	var premium := _take_candidate(premium_candidates, rng)
 	stock.append(_item_stock(
 		"premium_1",
 		"premium",
-		premium
+		premium,
+		normalized_floor
 	))
 	var capsule := _pick_weighted(capsule_candidates, rng)
+	var capsule_base_price := TowerAscentTuning.TEMP_PHASE_C_SHOP_CAPSULE_PRICE
 	var capsule_stock := {
 		"stock_id": "capsule_1",
 		"kind": "capsule",
 		"item_name": str(capsule.get("name", "")),
 		"display_name": str(capsule.get("display_name", capsule.get("name", ""))),
 		"rarity": ActiveItemRaritySchema.resolve_rarity(capsule),
-		"price": TowerAscentTuning.TEMP_PHASE_C_SHOP_CAPSULE_PRICE,
+		"base_price": capsule_base_price,
+		"price": TowerAscentTuning.shop_purchase_price_gold(
+			capsule_base_price,
+			normalized_floor
+		),
 		"sold": false,
 	}
 	capsule_stock.merge(_item_card_metadata(capsule), true)
@@ -95,6 +106,7 @@ func build_inventory(
 		"reason": "generated",
 		"inventory_version": INVENTORY_VERSION,
 		"node_id": normalized_node_id,
+		"floor_number": normalized_floor,
 		"stock": stock,
 	}
 
@@ -149,16 +161,19 @@ func _pick_weighted(candidates: Array[Dictionary], rng: RandomNumberGenerator) -
 func _item_stock(
 	stock_id: String,
 	kind: String,
-	item_data: Dictionary
+	item_data: Dictionary,
+	floor_number: int
 ) -> Dictionary:
 	var item_name := str(item_data.get("name", "")).strip_edges()
+	var base_price := TowerAscentTuning.get_shop_active_item_gold_price(item_name)
 	var result := {
 		"stock_id": stock_id,
 		"kind": kind,
 		"item_name": item_name,
 		"display_name": str(item_data.get("display_name", item_data.get("name", ""))),
 		"rarity": ActiveItemRaritySchema.resolve_rarity(item_data),
-		"price": TowerAscentTuning.get_shop_active_item_gold_price(item_name),
+		"base_price": base_price,
+		"price": TowerAscentTuning.shop_purchase_price_gold(base_price, floor_number),
 		"sold": false,
 	}
 	result.merge(_item_card_metadata(item_data), true)
@@ -192,7 +207,10 @@ func _collect_missing_active_item_prices(
 	return missing
 
 
-func normalize_existing_inventory_prices(inventory: Dictionary) -> Dictionary:
+func normalize_existing_inventory_prices(
+	inventory: Dictionary,
+	floor_number: int = -1
+) -> Dictionary:
 	if not bool(inventory.get("accepted", true)):
 		return {
 			"accepted": false,
@@ -229,21 +247,32 @@ func normalize_existing_inventory_prices(inventory: Dictionary) -> Dictionary:
 			"reason": "missing_active_item_price",
 			"missing_item_names": missing_item_names,
 		}
+	var normalized_floor := maxi(
+		1,
+		floor_number if floor_number > 0 else int(inventory.get("floor_number", 1))
+	)
 	for stock_index in range(stock_array.size()):
 		var stock_value: Variant = stock_array[stock_index]
 		if not (stock_value is Dictionary):
 			continue
 		var stock := stock_value as Dictionary
+		var base_price := -1
 		match str(stock.get("kind", "")):
 			"capsule":
-				stock["price"] = TowerAscentTuning.TEMP_PHASE_C_SHOP_CAPSULE_PRICE
+				base_price = TowerAscentTuning.TEMP_PHASE_C_SHOP_CAPSULE_PRICE
 			_:
-				stock["price"] = TowerAscentTuning.get_shop_active_item_gold_price(
+				base_price = TowerAscentTuning.get_shop_active_item_gold_price(
 					str(stock.get("item_name", ""))
 				)
+		stock["base_price"] = base_price
+		stock["price"] = TowerAscentTuning.shop_purchase_price_gold(
+			base_price,
+			normalized_floor
+		)
 		stock_array[stock_index] = stock
 	inventory["stock"] = stock_array
 	inventory["inventory_version"] = INVENTORY_VERSION
+	inventory["floor_number"] = normalized_floor
 	return {
 		"accepted": true,
 		"reason": "canonical_prices",

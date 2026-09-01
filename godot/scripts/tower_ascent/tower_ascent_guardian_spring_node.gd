@@ -57,6 +57,7 @@ func reset() -> void:
 		"first_pick_candidates": [],
 		"browse_sequence": 0,
 		"browse_offers": [],
+		"browse_view_active": false,
 		"pending_browse_offer": {},
 		"pending_chosik_swap": {},
 	}
@@ -81,6 +82,7 @@ func restore_state(value: Variant) -> void:
 	_state["first_pick_candidates"] = _dictionary_array(source.get("first_pick_candidates", []))
 	_state["browse_sequence"] = maxi(0, int(source.get("browse_sequence", 0)))
 	_state["browse_offers"] = _dictionary_array(source.get("browse_offers", []))
+	_state["browse_view_active"] = bool(source.get("browse_view_active", false))
 	_state["pending_browse_offer"] = _dictionary(source.get("pending_browse_offer", {}))
 	# A Chosik swap is an in-session transaction. Restoring it without the matching
 	# runtime modal and rollback snapshot would create a half-restored purchase.
@@ -188,8 +190,12 @@ func build_actions(
 		):
 			browse_offers.clear()
 			_state["browse_offers"] = []
+			_state["browse_view_active"] = false
 			_state["pending_browse_offer"] = {}
-		if not browse_offers.is_empty():
+		if (
+			not browse_offers.is_empty()
+			and bool(_state.get("browse_view_active", false))
+		):
 			return _build_browse_candidate_actions(browse_offers, balances)
 		return [_build_enhance_action(
 			node_id,
@@ -197,7 +203,7 @@ func build_actions(
 			balances,
 			owner,
 			runtime
-		), _build_browse_action(runtime != null)]
+		), _build_browse_action(runtime != null, node_id)]
 	var visit_action_committed := _has_committed_visit_action(node_id)
 	var first_visit_spoiler_gate := _is_spoiler_free_first_visit(run_state)
 	if (
@@ -324,6 +330,31 @@ func execute_action(
 
 func has_pending_chosik_swap() -> bool:
 	return not _dictionary(_state.get("pending_chosik_swap", {})).is_empty()
+
+
+func is_browse_view_active(node_id: String = "", map_seed: int = 0) -> bool:
+	if not bool(_state.get("browse_view_active", false)):
+		return false
+	var offers := _dictionary_array(_state.get("browse_offers", []))
+	if node_id.strip_edges().is_empty():
+		return not offers.is_empty()
+	return _browse_offers_match_context(offers, node_id, map_seed)
+
+
+func return_from_browse(node_id: String, map_seed: int) -> Dictionary:
+	var offers := _dictionary_array(_state.get("browse_offers", []))
+	if not is_browse_view_active(node_id, map_seed):
+		return {"handled": false, "accepted": false, "reason": "browse_not_active"}
+	if not _dictionary(_state.get("pending_browse_offer", {})).is_empty():
+		return {"handled": true, "accepted": false, "reason": "browse_compare_pending"}
+	_state["browse_view_active"] = false
+	return {
+		"handled": true,
+		"accepted": true,
+		"applied": false,
+		"reason": "browse_returned",
+		"offer_count": offers.size(),
+	}
 
 
 func cancel_chosik_swap(
@@ -671,12 +702,18 @@ func _mask_first_visit_action(source: Dictionary) -> Dictionary:
 	return action
 
 
-func _build_browse_action(wiring_ready: bool) -> Dictionary:
+func _build_browse_action(wiring_ready: bool, node_id: String) -> Dictionary:
 	var label := TowerAscentNodeModalLocalization.text(
 		TowerAscentNodeModalLocalization.KEY_SPRING_BROWSE_OPTION
 	)
+	# Cached offers keep their generation sequence, but every zero-cost entry must
+	# receive a fresh transaction identity. History survives save/load and is not
+	# consumed by offer generation, so it is the authoritative ID-only counter.
+	var entry_sequence := _operation_count(node_id, OP_BROWSE)
+	if OS.get_environment("FEEDBACK19_CE_RESTORE_SPRING_BROWSE_EXIT") == "1":
+		entry_sequence = int(_state.get("browse_sequence", 0))
 	return {
-		"id": "%s%s:%d" % [ACTION_PREFIX, OP_BROWSE, int(_state.get("browse_sequence", 0))],
+		"id": "%s%s:%d" % [ACTION_PREFIX, OP_BROWSE, entry_sequence],
 		"label": label,
 		"cost_text": TowerAscentNodeModalLocalization.text(
 			TowerAscentNodeModalLocalization.KEY_COST_FREE
@@ -1081,6 +1118,7 @@ func _apply_browse(context: Dictionary) -> bool:
 	var map_seed := int(context.get("map_seed", 0))
 	var cached_offers := _dictionary_array(_state.get("browse_offers", []))
 	if _browse_offers_match_context(cached_offers, node_id, map_seed):
+		_state["browse_view_active"] = true
 		_state["pending_browse_offer"] = {}
 		_last_effect_result = {
 			"accepted": true,
@@ -1109,6 +1147,7 @@ func _apply_browse(context: Dictionary) -> bool:
 		offer["browse_sequence"] = next_sequence
 	_state["browse_sequence"] = next_sequence
 	_state["browse_offers"] = offers
+	_state["browse_view_active"] = true
 	_state["pending_browse_offer"] = {}
 	_last_effect_result = {
 		"accepted": true,

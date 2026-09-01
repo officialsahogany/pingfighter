@@ -1727,7 +1727,8 @@ func debug_grant_and_activate_pet(
 		second_active_skill_id,
 		second_passive_skill_id,
 		second_active_skill_level,
-		second_passive_skill_level
+		second_passive_skill_level,
+		true
 	)
 
 
@@ -1743,7 +1744,8 @@ func _grant_and_activate_pet(
 	second_active_skill_id: String = "",
 	second_passive_skill_id: String = "",
 	second_active_skill_level: int = 1,
-	second_passive_skill_level: int = 1
+	second_passive_skill_level: int = 1,
+	preserve_debug_loadout: bool = false
 ) -> bool:
 	var normalized_pet_id: String = _current_profile.normalize_pet_id(pet_id)
 	if normalized_pet_id == "":
@@ -1781,7 +1783,11 @@ func _grant_and_activate_pet(
 	_duration_warning_stage = 0
 	_soul_summon_overflow_available_for_tests = true
 	_set_current_pet_id(normalized_pet_id)
-	_loadout_state.set_skip_unlock_reconcile(has_explicit_loadout)
+	var skip_unlock_reconcile := has_explicit_loadout and preserve_debug_loadout
+	# Deliberate reverse leg: reproduces the pre-CE Spring first-pick no-op.
+	if OS.get_environment("FEEDBACK19_CE_RESTORE_SPRING_UNLOCK_NOOP") == "1":
+		skip_unlock_reconcile = has_explicit_loadout
+	_loadout_state.set_skip_unlock_reconcile(skip_unlock_reconcile)
 	_apply_current_loadout(owner, true, false, registry)
 	if owner != null:
 		_collection_state.sync_from_owner(owner)
@@ -1794,8 +1800,9 @@ func _grant_and_activate_pet(
 				_collection_state.get_active_slot_index(),
 				normalized_pet_id
 			)
-	# Keep the unlock-reconcile skip sticky for debug-forced loadouts so later
-	# same-pet unlock reconcile cannot overwrite an F7-selected skill.
+	# Keep the unlock-reconcile skip sticky only for debug-forced loadouts so
+	# later same-pet reconcile cannot overwrite an F7-selected skill. Production
+	# Spring first picks must remain eligible for second-slot unlock reconciliation.
 	_apply_companion_position_surface(_companion_runtime_resetter.prepare_companion_activation(
 		_build_companion_activation_context(owner, registry, true, true, true, true)
 	))

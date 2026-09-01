@@ -405,6 +405,8 @@ func _handle_node_modal_input(event: InputEvent) -> void:
 					TowerAscentNodeModalLocalization.KEY_SPRING_FIRST_PICK_REQUIRED
 				))
 				return
+			if return_guardian_spring_browse():
+				return
 			_try_enter_route_aim_from_node_modal()
 			return
 		if key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
@@ -717,6 +719,8 @@ func _confirm_node_modal_action(pointer_action: Dictionary = {}) -> void:
 		}, _get_node_modal_view_size())
 		return
 	if str(action.get("id", "")) == TowerAscentNodeModalState.ACTION_END_WORK:
+		if return_guardian_spring_browse():
+			return
 		_try_enter_route_aim_from_node_modal()
 		return
 	if (
@@ -1228,6 +1232,26 @@ func _is_lingpet_acquire_cutin_active() -> bool:
 
 func has_pending_guardian_spring_browse_compare(pet_id: String = "") -> bool:
 	return _guardian_spring_node.has_pending_browse_compare(pet_id)
+
+
+func return_guardian_spring_browse() -> bool:
+	if (
+		_node_modal_kind != "guardian_spring"
+		or not _guardian_spring_node.is_browse_view_active(_current_node_id, _map_seed)
+	):
+		return false
+	var result: Dictionary = _guardian_spring_node.return_from_browse(
+		_current_node_id,
+		_map_seed
+	)
+	if not bool(result.get("handled", false)):
+		return false
+	if bool(result.get("accepted", false)):
+		_guardian_state = _guardian_spring_node.export_state()
+		_refresh_guardian_spring_modal("")
+	else:
+		_node_modal_state.set_status_text(_player_facing_node_status(result))
+	return true
 
 
 func cancel_guardian_spring_browse_compare() -> Dictionary:

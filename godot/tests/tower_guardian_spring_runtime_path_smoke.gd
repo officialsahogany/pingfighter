@@ -9,8 +9,19 @@ const BattleSceneModalGateController := preload(
 const BattleSceneOverlayInputController := preload(
 	"res://scripts/core/battle_scene_overlay_input_controller.gd"
 )
+const BattleSceneState := preload("res://scripts/core/battle_scene_state.gd")
+const CharacterInfoOverlayLingpetPresenter := preload(
+	"res://scripts/hud/character_info_overlay_lingpet_presenter.gd"
+)
+const CharacterInfoOverlayValueUtils := preload(
+	"res://scripts/hud/character_info_overlay_value_utils.gd"
+)
 const LingpetEggRuntime := preload("res://scripts/lingpet/lingpet_egg_runtime.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+const LingpetEnhancementBuffStore := preload(
+	"res://scripts/lingpet/lingpet_enhancement_buff_store.gd"
+)
+const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
 const LingpetUnlockLoadoutReconciler := preload(
 	"res://scripts/lingpet/lingpet_unlock_loadout_reconciler.gd"
 )
@@ -22,6 +33,9 @@ const LingpetOverflowChoiceOverlayHost := preload(
 )
 const TowerAscentGuardianSpringNode := preload(
 	"res://scripts/tower_ascent/tower_ascent_guardian_spring_node.gd"
+)
+const TowerAscentFlowOwner := preload(
+	"res://scripts/tower_ascent/tower_ascent_flow_owner.gd"
 )
 const TowerAscentFlowRenderer := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
@@ -40,6 +54,44 @@ const S7_REMOVED_PRICE_ROUTE_FIXTURE_ENV := "FEEDBACK13_S7_REMOVED_PRICE_ROUTE_F
 
 var _failures: Array[String] = []
 var _s7_price_seal: Dictionary = {}
+
+
+class SchemaGatedOwner:
+	extends RefCounted
+
+	var scene_state: Object = BattleSceneState.new()
+	var rejected_keys: Array[String] = []
+
+	func _init() -> void:
+		scene_state.reset()
+		for pair in [
+			["selected_character_type", "smasher"],
+			["current_stage", 1],
+			["player_pos", Vector2(300.0, 700.0)],
+			["player_paddle_width", 155.0],
+			["player_paddle_height", 50.0],
+			["special_gauge", 100.0],
+			["special_gauge_max", 500.0],
+		]:
+			scene_state.set_value(str(pair[0]), pair[1])
+
+	func _get(property: StringName) -> Variant:
+		var key := str(property)
+		return scene_state.get_value(key) if scene_state.has_key(key) else null
+
+	func _set(property: StringName, value: Variant) -> bool:
+		var key := str(property)
+		if not scene_state.has_key(key):
+			rejected_keys.append(key)
+			return false
+		scene_state.set_value(key, value)
+		return true
+
+	func request_battle_redraw() -> void:
+		pass
+
+	func value_of(key: String) -> Variant:
+		return scene_state.get_value(key) if scene_state.has_key(key) else null
 
 
 class Registry:
@@ -157,6 +209,8 @@ class TowerFlowBridge:
 func _initialize() -> void:
 	_verify_actual_runtime_and_input_route()
 	_verify_first_pick_cutin_input_route()
+	_verify_spring_first_pick_unlock_reconcile_and_restore()
+	_verify_browse_back_production_input_and_persistence()
 	_verify_single_candidate_level_one_rolls()
 	call_deferred("_finish_after_resource_release")
 
@@ -172,7 +226,9 @@ func _finish_after_resource_release() -> void:
 		print("tower_guardian_spring_runtime_path_smoke: FIRST_PICK_SINGLE_CANDIDATE_OK")
 		print("tower_guardian_spring_runtime_path_smoke: FIRST_PICK_LEVEL_ONE_OK")
 		print("tower_guardian_spring_runtime_path_smoke: FIRST_PICK_RNG_ISOLATION_OK")
+		print("tower_guardian_spring_runtime_path_smoke: FIRST_PICK_SECOND_SLOTS_SAVE_RESET_OK")
 		print("tower_guardian_spring_runtime_path_smoke: BROWSE_LOADOUT_CONTROL_OK")
+		print("tower_guardian_spring_runtime_path_smoke: BROWSE_BACK_3X_INPUT_SAVE_LOAD_NO_REROLL_OK")
 		print("tower_guardian_spring_runtime_path_smoke: BROWSE_HOVER_NAME_ONLY_CLICK_DETAIL_OK")
 		print(
 			"[GuardianSpringS7PriceProductionSeal] production_input=BattleSceneInputController screen_model=TowerAscentNodeModalState offer_price=%d action_cost_gold=%d payload_cost=%d gold_delta=%d transaction_cost=%d"
@@ -281,6 +337,358 @@ func _verify_first_pick_cutin_input_route() -> void:
 	flow.registry = null
 
 
+func _verify_spring_first_pick_unlock_reconcile_and_restore() -> void:
+	const PET_ID := "maribo"
+	var owner := SchemaGatedOwner.new()
+	var runtime := LingpetEggRuntime.new()
+	var spring := TowerAscentGuardianSpringNode.new()
+	var run_state := TowerAscentRunState.new()
+	var registry := Registry.new()
+	registry.instances = {"lingpet_egg_runtime": runtime}
+	_expect(
+		run_state.begin("spring-unlock-reconcile", {"gold": 0, "muhon": 8}),
+		"Spring unlock-reconcile run must start"
+	)
+	_expect(
+		runtime.grant_and_activate_tower_spring_guardian(
+			PET_ID,
+			owner,
+			registry,
+			91282
+		),
+		"production Spring first-pick runtime must activate Maribo"
+	)
+	runtime.dismiss_acquire_cutin()
+	spring.restore_state({
+		"soul_summoning_owned": true,
+		"first_pick_completed": true,
+		"active_guardian": {"pet_id": PET_ID},
+	})
+	_expect(
+		not runtime.build_guardian_enhance_live_candidates(owner).is_empty(),
+		"Spring enhance entry must configure the live guardian reward context"
+	)
+	var active_unlock: Dictionary = runtime.apply_guardian_enhancement_candidate(
+		{"type": LingpetEnhancementBuffStore.REWARD_TYPE_SECOND_ACTIVE_UNLOCK},
+		owner,
+		registry,
+		PET_ID
+	)
+	var passive_unlock: Dictionary = runtime.apply_guardian_enhancement_candidate(
+		{"type": LingpetEnhancementBuffStore.REWARD_TYPE_SECOND_PASSIVE_UNLOCK},
+		owner,
+		registry,
+		PET_ID
+	)
+	_expect(
+		bool(active_unlock.get("accepted", false))
+		and bool(passive_unlock.get("accepted", false)),
+		"extra active and passive Spring enhancements must both apply"
+	)
+	var loadout := _runtime_loadout(runtime, PET_ID)
+	var second_active_id := str(loadout.get("second_active_skill_id", ""))
+	var second_passive_id := str(loadout.get("second_passive_skill_id", ""))
+	var runtime_snapshot := runtime.get_snapshot()
+	var character_info_snapshot: Dictionary = runtime_snapshot.get(
+		"character_info_display_snapshot",
+		{}
+	) as Dictionary
+	var current_profile: Object = runtime.get("_current_profile") as Object
+	var usable_active: Dictionary = current_profile.call("get_active_skill", 1)
+	var usable_passive: Dictionary = current_profile.call("get_passive_skill", 1)
+	_expect(
+		not second_active_id.is_empty()
+		and not second_passive_id.is_empty()
+		and str(runtime_snapshot.get("companion_skill_id_1", "")) == second_active_id
+		and str(character_info_snapshot.get(
+			"companion_passive_skill_id_1",
+			""
+		)) == second_passive_id,
+		"unlock labels must immediately become real suffixed runtime slots"
+	)
+	_expect(
+		str(usable_active.get("id", "")) == second_active_id
+		and str(usable_passive.get("id", "")) == second_passive_id
+		and bool(usable_active.get("enabled", true))
+		and bool(usable_passive.get("enabled", true)),
+		"both extra slots must pass the actual current-profile usability gate"
+	)
+	_expect(
+		str(owner.value_of("lingpet_second_active_skill_id")) == second_active_id
+		and str(owner.value_of("ringpet_second_active_skill_id")) == second_active_id
+		and str(owner.value_of("lingpet_second_passive_skill_id")) == second_passive_id
+		and str(owner.value_of("ringpet_second_passive_skill_id")) == second_passive_id,
+		"GRT-017 schema-gated owner must retain both lingpet/ringpet second-slot projections"
+	)
+	var tab_snapshot := CharacterInfoOverlayLingpetPresenter.build_panel_snapshot(
+		owner,
+		Callable(CharacterInfoOverlayValueUtils, "safe_owner_get"),
+		3
+	)
+	var tab_specs: Array = CharacterInfoOverlayLingpetPresenter.get_skill_specs(
+		tab_snapshot,
+		Color(0.45, 1.0, 0.68, 1.0)
+	)
+	var active_tab_cards := 0
+	for spec_value in tab_specs:
+		if spec_value is Dictionary and str((spec_value as Dictionary).get("badge", "")) == "A":
+			active_tab_cards += 1
+	var rail_entries: Array = LingpetRailCard.build_entries(registry)
+	var comparison: Dictionary = runtime.get_overflow_choice_snapshot().get(
+		"current_guardian",
+		{}
+	) as Dictionary
+	_expect(
+		active_tab_cards == 2 and rail_entries.size() == 2,
+		"TAB and in-battle rail must immediately expose both active slots"
+	)
+	_expect(
+		(comparison.get("active_skills", []) as Array).size() == 2
+		and (comparison.get("passive_skills", []) as Array).size() == 2,
+		"guardian comparison data must immediately expose both extra slots"
+	)
+	var trigger_count_before := int(runtime_snapshot.get("companion_skill_trigger_count_1", 0))
+	var skill_states: Array = runtime.get("_companion_skill_states") as Array
+	if skill_states.size() >= 2:
+		(skill_states[0] as Object).set("cooldown", 10.0)
+	owner.scene_state.set_value("ball_active", true)
+	owner.scene_state.set_value("ball_pos", Vector2(380.0, 360.0))
+	owner.scene_state.set_value("ball_vel", Vector2(0.0, -400.0))
+	runtime.update(0.0, owner, registry)
+	var armed_snapshot := runtime.get_snapshot()
+	_expect(
+		bool(armed_snapshot.get("companion_skill_winding_up_1", false)),
+		"second active must arm through the real slot-1 runtime gate"
+	)
+	runtime.update(2.0, owner, registry)
+	var cast_snapshot := runtime.get_snapshot()
+	_expect(
+		int(cast_snapshot.get("companion_skill_trigger_count_1", 0))
+		== trigger_count_before + 1
+		and float(cast_snapshot.get("companion_skill_cooldown_1", 0.0)) > 0.0,
+		"second active must cross the real slot-1 cast gate and enter cooldown"
+	)
+	spring.call("_capture_committed_runtime_snapshot", owner, registry)
+	spring.sync_owner_projection(owner, run_state, registry)
+	var spring_snapshot := spring.export_state()
+	var restored_owner := SchemaGatedOwner.new()
+	var restored_runtime := LingpetEggRuntime.new()
+	var restored_registry := Registry.new()
+	restored_registry.instances = {"lingpet_egg_runtime": restored_runtime}
+	var restored_spring := TowerAscentGuardianSpringNode.new()
+	restored_spring.restore_state(spring_snapshot)
+	var restore_result: Dictionary = restored_runtime.apply_save_snapshot(
+		spring_snapshot.get("runtime_snapshot", {}) as Dictionary,
+		restored_owner,
+		restored_registry
+	)
+	_expect(
+		bool(restore_result.get("restored", false)),
+		"Spring save snapshot must restore through its production runtime owner"
+	)
+	var restored_loadout := _runtime_loadout(restored_runtime, PET_ID)
+	_expect(
+		str(restored_loadout.get("second_active_skill_id", "")) == second_active_id
+		and str(restored_loadout.get("second_passive_skill_id", "")) == second_passive_id,
+		"save roundtrip must retain both unlocked second slots"
+	)
+	_expect(
+		owner.rejected_keys.is_empty() and restored_owner.rejected_keys.is_empty(),
+		"GRT-017 owner schema must accept every first-pick, unlock, cast, and restore projection"
+	)
+	restored_runtime.reset_for_tests()
+	_expect(
+		restored_runtime._loadout_state.get_stored_loadout(PET_ID).is_empty()
+		and not bool(restored_runtime.get_guardian_enhancement_rewards_for_tests(
+			PET_ID
+		).get("second_active_unlocked", false))
+		and not bool(restored_runtime.get_guardian_enhancement_rewards_for_tests(
+			PET_ID
+		).get("second_passive_unlocked", false)),
+		"runtime reset must clear the restored second-slot run state"
+	)
+	runtime.reset_for_tests()
+	registry.instances.clear()
+	restored_registry.instances.clear()
+
+
+func _verify_browse_back_production_input_and_persistence() -> void:
+	var owner := LingpetMainEggOverflowSmoke.FakeOwner.new()
+	var runtime := LingpetEggRuntime.new()
+	var spring := TowerAscentGuardianSpringNode.new()
+	var run_state := TowerAscentRunState.new()
+	var transaction := TowerAscentNodeActionTransaction.new()
+	var registry := Registry.new()
+	registry.instances = {"lingpet_egg_runtime": runtime}
+	_expect(
+		run_state.begin("spring-browse-back", {"gold": 4000, "muhon": 4}),
+		"browse-back run must start"
+	)
+	run_state.reveal_floor(5)
+	_expect(
+		runtime.debug_grant_and_activate_pet("maribo", owner, false, "", "", registry),
+		"browse-back fixture must activate a guardian"
+	)
+	spring.restore_state({
+		"soul_summoning_owned": true,
+		"first_pick_completed": true,
+		"active_guardian": {"pet_id": "maribo"},
+	})
+	var resolution_ids: Dictionary = {}
+	var root_actions := spring.build_actions(
+		"spring-browse-back",
+		88052,
+		run_state,
+		owner,
+		registry
+	)
+	var modal := TowerAscentNodeModalState.new()
+	modal.open("spring-browse-back", "guardian_spring", {"gold": 4000}, root_actions)
+	modal.configure_guardian_spring_presentation(true)
+	modal.reveal_guardian_spring_menu()
+	var actual_flow := TowerAscentFlowOwner.new()
+	actual_flow.set("_active", true)
+	actual_flow.set("_phase", 1)
+	actual_flow.set("_node_modal_kind", "guardian_spring")
+	actual_flow.set("_current_node_id", "spring-browse-back")
+	actual_flow.set("_map_seed", 88052)
+	actual_flow.set("_active_owner", owner)
+	actual_flow.set("_active_registry", registry)
+	actual_flow.set("_run_state", run_state)
+	actual_flow.set("_guardian_spring_node", spring)
+	actual_flow.set("_node_action_transaction", transaction)
+	actual_flow.set("_resolution_ids", resolution_ids)
+	actual_flow.set("_node_modal_state", modal)
+	var original_offer_bytes := PackedByteArray()
+	var browse_action_ids: Array[String] = []
+	for cycle_index in range(3):
+		var menu_actions: Array = modal.build_view_model().get("actions", [])
+		var browse_action := _find_operation(menu_actions, "browse")
+		browse_action_ids.append(str(browse_action.get("id", "")))
+		_click_flow_modal_action(
+			actual_flow,
+			modal,
+			modal.get_action_index_by_id(str(browse_action.get("id", ""))),
+			"browse cycle %d" % (cycle_index + 1)
+		)
+		_expect(
+			spring.is_browse_view_active("spring-browse-back", 88052),
+			"production browse input cycle %d must open the offer screen" % (cycle_index + 1)
+		)
+		var browse_actions: Array = modal.build_view_model().get("actions", [])
+		var current_offer_bytes := var_to_bytes(
+			spring.export_state().get("browse_offers", [])
+		)
+		if cycle_index == 0:
+			original_offer_bytes = current_offer_bytes
+		_expect(
+			_count_operation(browse_actions, "browse_candidate") == 3
+			and current_offer_bytes == original_offer_bytes,
+			"browse cycle %d must show the same three cached offers" % (cycle_index + 1)
+		)
+		var footer_index := modal.get_action_index_by_id(
+			TowerAscentNodeModalState.ACTION_END_WORK
+		)
+		_expect(
+			footer_index >= 0
+			and str((browse_actions[footer_index] as Dictionary).get("label", ""))
+			== "돌아가기",
+			"browse cycle %d footer must say 돌아가기" % (cycle_index + 1)
+		)
+		_click_flow_modal_action(
+			actual_flow,
+			modal,
+			footer_index,
+			"browse back cycle %d" % (cycle_index + 1)
+		)
+		_expect(
+			actual_flow.get_phase_name() == "NODE_MODAL"
+			and not spring.is_browse_view_active("spring-browse-back", 88052),
+			"production back cycle %d must return without leaving the node" % (cycle_index + 1)
+		)
+		var returned_actions: Array = modal.build_view_model().get("actions", [])
+		var returned_footer_index := modal.get_action_index_by_id(
+			TowerAscentNodeModalState.ACTION_END_WORK
+		)
+		_expect(
+			not _find_operation(returned_actions, "enhance").is_empty()
+			and not _find_operation(returned_actions, "browse").is_empty()
+			and str((returned_actions[returned_footer_index] as Dictionary).get("label", ""))
+			== "샘터를 떠난다",
+			"returned cycle %d must restore enhance, browse, and the real leave action"
+			% (cycle_index + 1)
+		)
+		if cycle_index == 1:
+			var saved_state := spring.export_state()
+			var restored_spring := TowerAscentGuardianSpringNode.new()
+			restored_spring.restore_state(saved_state)
+			spring = restored_spring
+			actual_flow.set("_guardian_spring_node", spring)
+			actual_flow.set("_guardian_state", saved_state)
+			actual_flow.set(
+				"_resolution_ids",
+				(actual_flow.get("_resolution_ids") as Dictionary).duplicate(true)
+			)
+			modal.set_actions(spring.build_actions(
+				"spring-browse-back",
+				88052,
+				run_state,
+				owner,
+				registry
+			))
+			_expect(
+				var_to_bytes(spring.export_state().get("browse_offers", []))
+				== original_offer_bytes,
+				"save/load between browse cycles must preserve the exact offers"
+			)
+	var unique_browse_action_ids: Dictionary = {}
+	for action_id in browse_action_ids:
+		unique_browse_action_ids[action_id] = true
+	var browse_history_count := 0
+	for record in spring.get_history():
+		if str(record.get("operation", "")) == "browse":
+			browse_history_count += 1
+	_expect(
+		unique_browse_action_ids.size() == 3
+		and browse_history_count == 3
+		and int(spring.export_state().get("browse_sequence", -1)) == 1,
+		"three production browse roundtrips must use unique entry IDs without rerolling"
+	)
+	runtime.reset_for_tests()
+	registry.instances.clear()
+
+
+func _click_flow_modal_action(
+	flow: Object,
+	modal: Object,
+	action_index: int,
+	label: String
+) -> void:
+	var action_rects: Array = modal.get_action_rects()
+	_expect(
+		action_index >= 0 and action_index < action_rects.size(),
+		"%s must resolve a production action rectangle" % label
+	)
+	if action_index < 0 or action_index >= action_rects.size():
+		return
+	var center := (action_rects[action_index] as Rect2).get_center()
+	var motion := InputEventMouseMotion.new()
+	motion.position = center
+	flow.handle_input(motion)
+	_expect(modal.get_hovered_index() == action_index, "%s must expose hover feedback" % label)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.position = center
+	press.pressed = true
+	flow.handle_input(press)
+	_expect(modal.get_pressed_index() == action_index, "%s must expose press feedback" % label)
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.position = center
+	release.pressed = false
+	flow.handle_input(release)
+
+
 func _verify_actual_runtime_and_input_route() -> void:
 	var owner := LingpetMainEggOverflowSmoke.FakeOwner.new()
 	var runtime := LingpetEggRuntime.new()
@@ -369,6 +777,85 @@ func _verify_actual_runtime_and_input_route() -> void:
 	browse_modal.configure_guardian_spring_presentation(true)
 	browse_modal.reveal_guardian_spring_menu()
 	flow.modal_state = browse_modal
+	var browse_offers_before: Array = spring.export_state().get("browse_offers", [])
+	var browse_modal_actions: Array = browse_modal.build_view_model().get("actions", [])
+	var back_action := _find_action_by_id(browse_modal_actions, "end_work")
+	var back_index := browse_modal_actions.find(back_action)
+	_expect(
+		str(back_action.get("label", "")) == "돌아가기",
+		"the three-offer screen footer must replace leave-Spring copy with 돌아가기"
+	)
+	var back_rect: Rect2 = browse_modal.get_action_rects()[back_index]
+	browse_modal.update_hover_at_position(back_rect.get_center())
+	_expect(browse_modal.get_hovered_index() == back_index, "Spring back must expose hover feedback")
+	browse_modal.begin_pointer_press(back_rect.get_center())
+	_expect(browse_modal.get_pressed_index() == back_index, "Spring back must expose press feedback")
+	browse_modal.cancel_pointer_press()
+	if OS.get_environment("FEEDBACK19_CE_RESTORE_SPRING_BROWSE_EXIT") != "1":
+		var production_flow := TowerAscentFlowOwner.new()
+		production_flow.set("_current_node_id", "spring-runtime")
+		production_flow.set("_map_seed", 88051)
+		production_flow.set("_node_modal_kind", "guardian_spring")
+		production_flow.set("_node_modal_state", browse_modal)
+		production_flow.set("_guardian_spring_node", spring)
+		production_flow.set("_run_state", run_state)
+		production_flow.set("_active_owner", owner)
+		production_flow.set("_active_registry", registry)
+		production_flow.call("_confirm_node_modal_action", back_action)
+		_expect(
+			not spring.is_browse_view_active("spring-runtime", 88051),
+			"production footer confirmation must return to the Spring initial menu"
+		)
+		var initial_actions := spring.build_actions(
+			"spring-runtime", 88051, run_state, owner, registry
+		)
+		_expect(
+			not _find_operation(initial_actions, "enhance").is_empty()
+			and not _find_operation(initial_actions, "browse").is_empty(),
+			"returned Spring menu must keep both enhance and browse entry routes"
+		)
+		_expect(
+			var_to_bytes(spring.export_state().get("browse_offers", []))
+			== var_to_bytes(browse_offers_before),
+			"returning to the Spring menu must preserve the exact three cached offers"
+		)
+		var saved_spring := TowerAscentGuardianSpringNode.new()
+		saved_spring.restore_state(spring.export_state())
+		_expect(
+			not saved_spring.is_browse_view_active("spring-runtime", 88051)
+			and var_to_bytes(saved_spring.export_state().get("browse_offers", []))
+			== var_to_bytes(browse_offers_before),
+			"Spring back state and cached offers must survive a save roundtrip"
+		)
+		var reenter_action := _find_operation(initial_actions, "browse")
+		var reenter_result := spring.execute_action(
+			str(reenter_action.get("id", "")),
+			"spring-runtime:browse:reenter",
+			"spring-runtime",
+			88051,
+			run_state,
+			flow.resolution_ids,
+			transaction,
+			owner,
+			registry
+		)
+		_expect(
+			bool(reenter_result.get("applied", false))
+			and bool(reenter_result.get("record", {}).get("effect_result", {}).get("cached", false)),
+			"re-entering browse must reuse the cached offer set"
+		)
+		actions = spring.build_actions("spring-runtime", 88051, run_state, owner, registry)
+		_expect(
+			var_to_bytes(spring.export_state().get("browse_offers", []))
+			== var_to_bytes(browse_offers_before)
+			and _count_operation(actions, "browse_candidate") == 3,
+			"re-entry must show the same three offers without a reroll"
+		)
+		candidate = _find_operation(actions, "browse_candidate")
+		candidate_payload = candidate.get("payload", {}) as Dictionary
+		offer = candidate_payload.get("offer", {}) as Dictionary
+		offer_price = int(offer.get("price_gold", -1))
+		browse_modal.set_actions(actions)
 	var candidate_index := actions.find(candidate)
 	var candidate_rect: Rect2 = browse_modal.get_action_rects()[candidate_index]
 	_dispatch_pointer_motion(input_controller, candidate_rect.get_center(), owner, registry, runtime_module_getter)
@@ -669,6 +1156,13 @@ func _find_operation(actions: Array, operation: String) -> Dictionary:
 		var payload: Dictionary = action.get("payload", {}) as Dictionary
 		if str(payload.get("operation", "")) == operation:
 			return action
+	return {}
+
+
+func _find_action_by_id(actions: Array, action_id: String) -> Dictionary:
+	for action_value in actions:
+		if action_value is Dictionary and str((action_value as Dictionary).get("id", "")) == action_id:
+			return action_value as Dictionary
 	return {}
 
 

@@ -132,8 +132,12 @@ class FakeOwner:
 	var ringpet_skill_icon_path := ""
 	var lingpet_passive_skill_id := ""
 	var ringpet_passive_skill_id := ""
+	var lingpet_second_passive_skill_id := ""
+	var ringpet_second_passive_skill_id := ""
 	var lingpet_passive_skill_level := 0
 	var ringpet_passive_skill_level := 0
+	var lingpet_second_passive_skill_level := 0
+	var ringpet_second_passive_skill_level := 0
 	var lingpet_passive_skill_max_level := 0
 	var ringpet_passive_skill_max_level := 0
 	var lingpet_passive_skill_name := ""

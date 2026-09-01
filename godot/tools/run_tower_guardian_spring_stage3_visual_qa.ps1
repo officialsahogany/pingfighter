@@ -45,7 +45,8 @@ try {
     if (
         $exitCode -ne 0 `
         -or $seriousErrors.Count -gt 0 `
-        -or -not $outputText.Contains("tower_guardian_spring_stage3_visual_qa: cards=4 elite=3 reroll=1 floor=5 price=280") `
+        -or -not $outputText.Contains("tower_guardian_spring_stage3_visual_qa: cards=3 elite=3 footer=back floor=5 price_route=production") `
+        -or -not $outputText.Contains("tower_guardian_spring_stage3_visual_qa: browse_roundtrip_3x_unique_ids_offers_preserved=ok") `
         -or -not $outputText.Contains("tower_guardian_spring_stage3_visual_qa: ok")
     ) {
         Write-Host "Guardian spring S3 visual QA log preserved for triage: $logPath"

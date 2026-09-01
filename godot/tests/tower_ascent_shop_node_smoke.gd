@@ -208,6 +208,8 @@ class MissingPriceShelfBuilder:
 func _init() -> void:
 	_verify_candidate_shelves_exclude_guardian_products_and_obey_offer_gate()
 	_verify_lucky_pouch_locales()
+	_verify_floor_compound_purchase_prices()
+	_verify_production_floor_source_and_floor_five_sale()
 	_verify_inventory_contract_purchase_and_snapshot()
 	_verify_owned_active_item_sale_immediate_inputs_and_feedback()
 	_verify_restored_inventory_strips_chance_gem()
@@ -322,6 +324,146 @@ func _verify_lucky_pouch_locales() -> void:
 	LanguageSettings.set_test_locale_override("")
 
 
+func _verify_floor_compound_purchase_prices() -> void:
+	var builder := TowerAscentShopInventory.new()
+	var registry := _build_registry(FakeActiveItemRuntime.new())
+	var inventories: Array[Dictionary] = []
+	for floor_number in [1, 2, 5]:
+		inventories.append(builder.build_inventory(
+			"shop-floor-price-matrix",
+			20260901,
+			FakeOwner.new(),
+			registry,
+			floor_number
+		))
+	var expected_capsule_prices := [200, 220, 293]
+	for index in range(inventories.size()):
+		var floor_number: int = int([1, 2, 5][index])
+		var inventory: Dictionary = inventories[index]
+		_expect(bool(inventory.get("accepted", false)), "floor-price inventory must generate")
+		_expect(
+			int(inventory.get("floor_number", 0)) == floor_number,
+			"shop inventory must publish its one-based graph floor"
+		)
+		var capsule := _find_stock_by_kind(inventory.get("stock", []), "capsule")
+		_expect(
+			int(capsule.get("base_price", -1)) == 200
+			and int(capsule.get("price", -1)) == expected_capsule_prices[index],
+			"floor %d Lucky Pouch must compound from the unchanged 200 Gold base" % floor_number
+		)
+	var floor_one_stock: Array = inventories[0].get("stock", [])
+	for stock_index in range(floor_one_stock.size()):
+		var floor_one := floor_one_stock[stock_index] as Dictionary
+		var floor_two := (inventories[1].get("stock", []) as Array)[stock_index] as Dictionary
+		var floor_five := (inventories[2].get("stock", []) as Array)[stock_index] as Dictionary
+		var base_price := int(floor_one.get("base_price", -1))
+		_expect(
+			str(floor_one.get("stock_id", "")) == str(floor_two.get("stock_id", ""))
+			and str(floor_one.get("stock_id", "")) == str(floor_five.get("stock_id", "")),
+			"floor scaling must not reroll deterministic stock"
+		)
+		_expect(
+			int(floor_one.get("price", -1)) == base_price
+			and int(floor_two.get("price", -1)) == roundi(float(base_price) * 1.10)
+			and int(floor_five.get("price", -1)) == roundi(float(base_price) * pow(1.10, 4)),
+			"floor 1/2/5 stock prices must use compound exponent floor minus one"
+		)
+	var restored := inventories[0].duplicate(true)
+	restored["floor_number"] = 5
+	for stock_value in restored.get("stock", []) as Array:
+		(stock_value as Dictionary)["price"] = 1
+	var normalized := builder.normalize_existing_inventory_prices(restored, 5)
+	_expect(bool(normalized.get("accepted", false)), "restored floor-price inventory must normalize")
+	_expect(
+		int(_find_stock_by_kind(restored.get("stock", []), "capsule").get("price", -1)) == 293,
+		"restored inventory must reproject the canonical compounded purchase price"
+	)
+	print(
+		"[Feedback19CEFloorPriceSeal] floor1=200 floor2=220 floor5=293 "
+		+ "formula=round(base*1.10^(floor-1)) sell=base*0.50"
+	)
+
+
+func _verify_production_floor_source_and_floor_five_sale() -> void:
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
+	var active_runtime := FakeActiveItemRuntime.new()
+	var registry := _build_registry(active_runtime)
+	var owner := FakeOwner.new()
+	owner.active_item_slots = [{"name": "gauge_charge"}]
+	var flow := TowerAscentFlowOwner.new()
+	_expect(flow.begin_vertical_slice(owner, Callable(), {
+		"run_id": "shop-production-floor-five",
+		"map_seed": _initial_route_seed,
+		"node_modal_kind": "shop",
+		"run_state": {"gold": 1000, "muhon": 0, "chance_gems": 0},
+		"registry": registry,
+	}), "production floor fixture must enter through the real Tower flow")
+	_expect(
+		TowerAscentNodeArrivalTestFixture.advance_to_node_modal(flow, "shop", owner),
+		"production floor fixture must arrive through route serve and map transition"
+	)
+	var run_state: Object = flow.get("_run_state") as Object
+	_expect(
+		int(run_state.call("get_revealed_floor")) == 1,
+		"floor-source fixture must keep revealed_floor at 1 while graph floor is injected"
+	)
+	for floor_price in [[2, 220], [5, 293]]:
+		var floor_number := int(floor_price[0])
+		var expected_price := int(floor_price[1])
+		_inject_current_shop_segment_floor(flow, floor_number)
+		flow.set("_generated_shop_inventory", [])
+		flow.call("_refresh_shop_modal", "")
+		var inventories: Array = flow.get_generated_shop_inventory()
+		var inventory := inventories[0] as Dictionary if not inventories.is_empty() else {}
+		var capsule := _find_stock_by_kind(inventory.get("stock", []), "capsule")
+		var purchase_action := _find_action(
+			flow.get_node_modal_view_model().get("actions", []),
+			"shop_purchase:capsule_1"
+		)
+		_expect(
+			int(inventory.get("floor_number", -1)) == floor_number
+			and int(capsule.get("base_price", -1)) == 200
+			and int(capsule.get("price", -1)) == expected_price
+			and int(purchase_action.get("cost_gold", -1)) == expected_price,
+			"production graph floor %d must publish the literal Lucky Pouch price %d"
+			% [floor_number, expected_price]
+		)
+	var floor_five_model := flow.get_node_modal_view_model()
+	var owned_items: Array = floor_five_model.get("shop_owned_items", [])
+	var owned_choice := owned_items[0] as Dictionary if not owned_items.is_empty() else {}
+	_expect(
+		int(owned_choice.get("sell_price", -1)) == 100
+		and int(owned_choice.get("sell_price", -1)) != 146,
+		"floor 5 sale preview must be base 200 times 50 percent, never raised 293 times 50 percent"
+	)
+	var gold_before := int(flow.get_run_state_snapshot().get("gold", -1))
+	var sale_result: Dictionary = flow.execute_node_action("shop_sell:0")
+	_expect(
+		bool(sale_result.get("accepted", false))
+		and bool(sale_result.get("applied", false))
+		and int(sale_result.get("sale", {}).get("original_price", -1)) == 200
+		and int(sale_result.get("sale", {}).get("sell_price", -1)) == 100
+		and int(sale_result.get("sale", {}).get("sell_price", -1)) != 146
+		and int(flow.get_run_state_snapshot().get("gold", -1)) == gold_before + 100,
+		"floor 5 actual sale must pay the invariant literal 100 Gold exactly once"
+	)
+	print(
+		"[Feedback19CEProductionFloorSeal] revealed_floor=1 graph_floor2=220 "
+		+ "graph_floor5=293 sale_preview=100 sale_paid=100 raised_half_146=excluded"
+	)
+	_finish_flow(flow, owner)
+
+
+func _inject_current_shop_segment_floor(flow: Object, floor_number: int) -> void:
+	var node_id := str(flow.get("_current_node_id"))
+	var node_index: Dictionary = flow.get("_graph_node_by_id") as Dictionary
+	var node: Dictionary = flow.call("_get_node", node_id).duplicate(true)
+	node["segment_floor"] = floor_number
+	node["floor"] = floor_number
+	node_index[node_id] = node
+	flow.set("_graph_node_by_id", node_index)
+
+
 func _verify_inventory_contract_purchase_and_snapshot() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	var active_runtime := FakeActiveItemRuntime.new()
@@ -340,6 +482,13 @@ func _verify_inventory_contract_purchase_and_snapshot() -> void:
 	_expect(inventories.size() == 1, "opening one shop must generate exactly one node-owned inventory")
 	var inventory: Dictionary = inventories[0]
 	var stock: Array = inventory.get("stock", [])
+	var current_node: Dictionary = flow.call("_get_node", str(flow.get("_current_node_id")))
+	var shop_floor := int(current_node.get("segment_floor", current_node.get("floor", 0)))
+	_expect(shop_floor >= 1, "production shop must resolve a one-based graph floor")
+	_expect(
+		int(inventory.get("floor_number", 0)) == shop_floor,
+		"production inventory floor must come from the current graph node"
+	)
 	var capsule_stock := _find_stock_by_kind(stock, "capsule")
 	_expect(stock.size() == 7, "shop stock must contain regular 5, premium 1, and Lucky Pouch 1")
 	var kind_counts := _count_stock_kinds(stock)
@@ -355,24 +504,35 @@ func _verify_inventory_contract_purchase_and_snapshot() -> void:
 		var entry := stock_value as Dictionary
 		if str(entry.get("kind", "")) == "regular":
 			_expect(
-				int(entry.get("price", -1))
-				== TowerAscentTuning.get_shop_active_item_gold_price(str(entry.get("item_name", ""))),
-				"regular active price must use the per-item Z18 table"
+				int(entry.get("base_price", -1))
+				== TowerAscentTuning.get_shop_active_item_gold_price(str(entry.get("item_name", "")))
+				and int(entry.get("price", -1)) == TowerAscentTuning.shop_purchase_price_gold(
+					int(entry.get("base_price", -1)),
+					shop_floor
+				),
+				"regular active price must compound the per-item base on the graph floor"
 			)
 			_expect(TowerAscentActiveItemAcquisitionPolicy.get_allowed_rarities(TowerAscentActiveItemAcquisitionPolicy.CHANNEL_SHOP_REGULAR).has(str(entry.get("rarity", ""))), "regular stock must come from the Phase A regular shelf")
 		elif str(entry.get("kind", "")) == "premium":
 			_expect(TowerAscentActiveItemAcquisitionPolicy.get_allowed_rarities(TowerAscentActiveItemAcquisitionPolicy.CHANNEL_SHOP_PREMIUM).has(str(entry.get("rarity", ""))), "premium stock must come from the Phase A premium shelf")
 			_expect(
-				int(entry.get("price", -1))
-				== TowerAscentTuning.get_shop_active_item_gold_price(str(entry.get("item_name", ""))),
-				"premium price must use the same per-item Z18 table instead of rarity"
+				int(entry.get("base_price", -1))
+				== TowerAscentTuning.get_shop_active_item_gold_price(str(entry.get("item_name", "")))
+				and int(entry.get("price", -1)) == TowerAscentTuning.shop_purchase_price_gold(
+					int(entry.get("base_price", -1)),
+					shop_floor
+				),
+				"premium price must compound the same per-item base instead of rarity"
 			)
 		elif str(entry.get("kind", "")) == "capsule":
 			_expect(
-				int(entry.get("price", -1)) == 200
-				and int(entry.get("price", -1))
-				== TowerAscentTuning.TEMP_PHASE_C_SHOP_CAPSULE_PRICE,
-				"Lucky Pouch price must follow the 200-Gold tuning constant"
+				int(entry.get("base_price", -1))
+				== TowerAscentTuning.TEMP_PHASE_C_SHOP_CAPSULE_PRICE
+				and int(entry.get("price", -1)) == TowerAscentTuning.shop_purchase_price_gold(
+					TowerAscentTuning.TEMP_PHASE_C_SHOP_CAPSULE_PRICE,
+					shop_floor
+				),
+				"Lucky Pouch purchase price must compound its 200-Gold base"
 			)
 	var model := flow.get_node_modal_view_model()
 	var actions: Array = model.get("actions", [])
@@ -411,7 +571,7 @@ func _verify_inventory_contract_purchase_and_snapshot() -> void:
 	var capsule_choice: Dictionary = capsule_action.get("payload", {}).get("choice", {})
 	_expect(
 		str(capsule_action.get("label", "")) == "복주머니"
-		and int(capsule_action.get("cost_gold", -1)) == 200
+		and int(capsule_action.get("cost_gold", -1)) == int(capsule_stock.get("price", -1))
 		and str(capsule_choice.get("id", ""))
 		== str(capsule_stock.get("stock_id", ""))
 		and str(capsule_choice.get("name", "")) == "복주머니"
@@ -477,15 +637,16 @@ func _verify_lucky_pouch_purchase_debit_and_grant() -> void:
 	var capsule_stock := _find_stock_by_kind(stock, "capsule")
 	var stock_id := str(capsule_stock.get("stock_id", ""))
 	var actual_item_name := str(capsule_stock.get("item_name", ""))
+	var capsule_price := int(capsule_stock.get("price", -1))
 	var before_actions: Array = flow.get_node_modal_view_model().get("actions", [])
 	var before_action := _find_action(
 		before_actions,
 		"shop_purchase:%s" % stock_id
 	)
 	_expect(
-		int(before_action.get("cost_gold", -1)) == 200
+		int(before_action.get("cost_gold", -1)) == capsule_price
 		and str(before_action.get("label", "")) == "복주머니",
-		"the production Lucky Pouch action must expose a generic label and 200-Gold cost"
+		"the production Lucky Pouch action must expose a generic label and its floor price"
 	)
 	var purchase_result := flow.execute_node_action(
 		"shop_purchase:%s" % stock_id,
@@ -497,8 +658,8 @@ func _verify_lucky_pouch_purchase_debit_and_grant() -> void:
 		"an affordable Lucky Pouch purchase must commit atomically"
 	)
 	_expect(
-		int(flow.get_run_state_snapshot().get("gold", -1)) == 300,
-		"Lucky Pouch purchase must debit exactly 200 Gold"
+		int(flow.get_run_state_snapshot().get("gold", -1)) == 500 - capsule_price,
+		"Lucky Pouch purchase must debit exactly its displayed floor price"
 	)
 	_expect(
 		active_runtime.grant_calls == 1
@@ -779,7 +940,13 @@ func _verify_owned_active_item_sale_immediate_inputs_and_feedback() -> void:
 	_send_mouse_button(drag_flow, (drag_slot_rects[1] as Rect2).get_center(), MOUSE_BUTTON_LEFT, true)
 	_send_mouse_motion(drag_flow, stock_panel.get_center())
 	var active_drag_model: Dictionary = drag_flow.get_node_modal_view_model().get("shop_drag", {})
-	_expect(bool(active_drag_model.get("drop_target_active", false)) and (active_drag_model.get("lifted_rect", Rect2()) as Rect2).has_area(), "dragging over the shared stock panel must expose lifted-icon and valid-drop feedback")
+	var active_drag_choice: Dictionary = active_drag_model.get("choice", {}) as Dictionary
+	_expect(
+		bool(active_drag_model.get("drop_target_active", false))
+		and (active_drag_model.get("lifted_rect", Rect2()) as Rect2).has_area()
+		and int(active_drag_choice.get("sell_price", -1)) == int(second_price * 0.5),
+		"drag-sale preview must expose the floor-invariant 50-percent base sell price"
+	)
 	_send_mouse_button(drag_flow, stock_panel.get_center(), MOUSE_BUTTON_LEFT, false)
 	_expect(drag_runtime.discard_calls == 1 and drag_runtime.discarded_indices == [1], "valid stock-panel drop must discard the dragged slot once")
 	_expect(drag_owner.active_item_slots.size() == 2 and int(drag_flow.get_run_state_snapshot().get("gold", -1)) == 100 + int(second_price * 0.5), "valid drag sale must remove one slot and grant 50 percent once")

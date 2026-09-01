@@ -230,6 +230,9 @@ const SHOP_ACTIVE_ITEM_GOLD_PRICE_BY_ID := {
 	"elixir_of_mastery": 1500,
 }
 const TEMP_PHASE_C_SHOP_CAPSULE_PRICE := 200
+# GRT-054: Tower shop purchase prices use the one-based node floor. Floor 1
+# keeps the base price; every later floor compounds this multiplier once.
+const SHOP_PURCHASE_PRICE_FLOOR_MULTIPLIER := 1.10
 const SHOP_ACTIVE_ITEM_SELL_PRICE_RATIO := 0.50
 const TEMP_PHASE_C_TRAINING_STAT_BASE_COST := 1
 const TEMP_PHASE_C_TRAINING_STAT_COST_STEP_SUCCESSES := 2
@@ -327,3 +330,17 @@ static func get_shop_active_item_gold_price(item_id: String) -> int:
 	if not SHOP_ACTIVE_ITEM_GOLD_PRICE_BY_ID.has(normalized):
 		return -1
 	return int(SHOP_ACTIVE_ITEM_GOLD_PRICE_BY_ID[normalized])
+
+
+static func shop_purchase_price_gold(base_price: int, floor_number: int) -> int:
+	if base_price < 0:
+		return -1
+	var normalized_base := base_price
+	var normalized_floor := maxi(1, floor_number)
+	# Deliberate reverse leg for the Feedback19 CE production-path smoke.
+	if OS.get_environment("FEEDBACK19_CE_REMOVE_SHOP_FLOOR_SCALING") == "1":
+		return normalized_base
+	return roundi(
+		float(normalized_base)
+		* pow(SHOP_PURCHASE_PRICE_FLOOR_MULTIPLIER, normalized_floor - 1)
+	)

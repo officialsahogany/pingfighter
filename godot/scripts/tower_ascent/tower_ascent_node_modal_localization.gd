@@ -16,6 +16,7 @@ const KEY_STATE_EMPTY := "tower_ascent.node_modal.state.empty"
 const KEY_END_WORK := "tower_ascent.node_modal.action.end_work"
 const KEY_SHOP_EXIT := "tower_ascent.node_modal.action.shop_exit"
 const KEY_SPRING_EXIT := "tower_ascent.node_modal.action.guardian_spring_exit"
+const KEY_SPRING_BACK := "tower_ascent.node_modal.action.guardian_spring_back"
 const KEY_STATUS_READY := "tower_ascent.node_modal.status.ready"
 const KEY_STATUS_DISABLED := "tower_ascent.node_modal.status.disabled"
 const KEY_COST_GOLD := "tower_ascent.node_modal.cost.gold"
@@ -207,6 +208,7 @@ const TEXT_BY_LOCALE := {
 		KEY_END_WORK: "업무 종료",
 		KEY_SHOP_EXIT: "상점 나가기",
 		KEY_SPRING_EXIT: "샘터를 떠난다",
+		KEY_SPRING_BACK: "돌아가기",
 		KEY_STATUS_READY: "할 일을 고르거나 업무를 마치세요.",
 		KEY_STATUS_DISABLED: "지금은 선택할 수 없습니다.",
 		KEY_COST_GOLD: "{amount} 금화",
@@ -356,6 +358,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SHOP_OWNED_SALE_HINT: "Drag or right-click to sell instantly",
 		KEY_SPRING_PALM_CONFIRM: "Learn the Soul Summoning Art technique?",
 		KEY_SPRING_EXIT: "Leave the spring",
+		KEY_SPRING_BACK: "Back",
 		KEY_SPRING_PALM_OPTION: "Place your palm",
 		KEY_SPRING_STATUE_DIALOGUE: "A sacred energy flows from the stone.",
 		KEY_SPRING_STATUE_PROMPT: "Touch the stone and feel its presence.",
@@ -463,6 +466,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SHOP_OWNED_SALE_HINT: "拖动或右键点击即可立即出售",
 		KEY_SPRING_PALM_CONFIRM: "要学习灵魂召唤术招式吗？",
 		KEY_SPRING_EXIT: "离开泉边",
+		KEY_SPRING_BACK: "返回",
 		KEY_SPRING_PALM_OPTION: "将手掌贴上去",
 		KEY_SPRING_STATUE_DIALOGUE: "神圣的气息正从岩石中流淌而出。",
 		KEY_SPRING_STATUE_PROMPT: "触碰岩石，感受其中的气息。",
@@ -570,6 +574,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SHOP_OWNED_SALE_HINT: "ドラッグまたは右クリックで即時売却",
 		KEY_SPRING_PALM_CONFIRM: "魂召喚術の初式を習得しますか？",
 		KEY_SPRING_EXIT: "泉を離れる",
+		KEY_SPRING_BACK: "戻る",
 		KEY_SPRING_PALM_OPTION: "手のひらを当てる",
 		KEY_SPRING_STATUE_DIALOGUE: "岩から霊妙な気が流れ出しています。",
 		KEY_SPRING_STATUE_PROMPT: "岩に触れて、その気配を感じてください。",
@@ -676,6 +681,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SHOP_CAPSULE_RANK: "Suministro de la suerte",
 		KEY_SHOP_OWNED_SALE_HINT: "Arrastra o haz clic derecho para vender al instante",
 		KEY_SPRING_EXIT: "Abandonar el manantial",
+		KEY_SPRING_BACK: "Volver",
 		KEY_SPRING_FIRST_VISIT_PALM_DESCRIPTION: "No se sabe qué concederá la roca.",
 		KEY_SPRING_FIRST_VISIT_PRAYER_DESCRIPTION: "La devoción eleva la energía.",
 		KEY_SPRING_CARD_BADGE_SOUL: "Invocación",
@@ -757,6 +763,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SHOP_CAPSULE_RANK: "Suprimento da Sorte",
 		KEY_SHOP_OWNED_SALE_HINT: "Arraste ou clique com o botão direito para vender na hora",
 		KEY_SPRING_EXIT: "Deixar a fonte",
+		KEY_SPRING_BACK: "Voltar",
 		KEY_SPRING_FIRST_VISIT_PALM_DESCRIPTION: "Não se sabe o que a rocha concederá.",
 		KEY_SPRING_FIRST_VISIT_PRAYER_DESCRIPTION: "A devoção eleva a energia.",
 		KEY_SPRING_CARD_BADGE_SOUL: "Invocação",
@@ -838,6 +845,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SHOP_CAPSULE_RANK: "Счастливый припас",
 		KEY_SHOP_OWNED_SALE_HINT: "Перетащите или щёлкните правой кнопкой, чтобы сразу продать",
 		KEY_SPRING_EXIT: "Покинуть источник",
+		KEY_SPRING_BACK: "Назад",
 		KEY_SPRING_FIRST_VISIT_PALM_DESCRIPTION: "Неизвестно, что дарует камень.",
 		KEY_SPRING_FIRST_VISIT_PRAYER_DESCRIPTION: "Искренняя молитва усиливает энергию.",
 		KEY_SPRING_CARD_BADGE_SOUL: "Призыв духа",

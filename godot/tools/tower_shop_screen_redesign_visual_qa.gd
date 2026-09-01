@@ -18,8 +18,10 @@ const TowerAscentTuning := preload(
 
 const VIEW_SIZE := Vector2i(1456, 1086)
 const OUTPUT_DIR := "res://.godot/codex_captures/tower_shop_screen_redesign"
+const OUTPUT_NAME_FLOOR_PRICE := "tower_shop_feedback19_ce_floor5_prices_1456x1086.png"
 const OUTPUT_NAME_DRAG := "tower_shop_feedback18_drag_1456x1086.png"
 const OUTPUT_NAME_FLOAT := "tower_shop_feedback18_sale_float_1456x1086.png"
+const PRICE_FIXTURE_FLOOR := 5
 const SHOP_BACKGROUND_PATH := (
 	"res://assets/sprites/tower/noncombat/shop_arena_background_imagegen_v1.png"
 )
@@ -119,11 +121,12 @@ func _run() -> void:
 
 	var modal := TowerAscentNodeModalState.new()
 	modal.open(
-		"tower-shop-feedback18-visual-qa",
+		"tower-shop-feedback19-ce-visual-qa",
 		"shop",
 		{"gold": 830, "muhon": 42},
 		_build_actions()
 	)
+	modal.set_status_text("5층 매입가 · 층마다 10% 복리 인상 · 판매가는 원가의 50%")
 	modal.set_shop_owned_items(_build_owned_slots())
 	var base_model := modal.build_view_model(Vector2(VIEW_SIZE))
 	if not _verify_base_model(base_model):
@@ -157,6 +160,15 @@ func _run() -> void:
 	canvas.flow = flow
 	canvas.renderer = renderer
 	viewport.add_child(canvas)
+	flow.model = base_model
+	var floor_price_path := output_dir.path_join(OUTPUT_NAME_FLOOR_PRICE)
+	if not await _capture_frame(viewport, canvas, floor_price_path):
+		_fail("Feedback19 CE floor-price Vulkan capture save failed")
+		return
+	var debug := renderer.get_tower_shop_draw_debug_state_for_tests()
+	if not _verify_draw_debug(debug, false, 0):
+		_fail("Feedback19 CE floor-price draw path exceeded its budget or lost content")
+		return
 
 	var owned_rects: Array = base_model.get("shop_owned_slot_rects", [])
 	var stock_panel := base_model.get("shop_stock_panel_rect", Rect2()) as Rect2
@@ -178,7 +190,7 @@ func _run() -> void:
 	if not await _capture_frame(viewport, canvas, drag_path):
 		_fail("Feedback18 drag Vulkan capture save failed")
 		return
-	var debug := renderer.get_tower_shop_draw_debug_state_for_tests()
+	debug = renderer.get_tower_shop_draw_debug_state_for_tests()
 	if not _verify_draw_debug(debug, true, 0):
 		_fail("Feedback18 drag draw path exceeded its budget or lost content")
 		return
@@ -219,11 +231,13 @@ func _run() -> void:
 		_fail("Feedback18 float draw path exceeded its budget or lost content")
 		return
 
+	print("tower_shop_screen_redesign_visual_qa: evidence_floor5=%s" % floor_price_path)
 	print("tower_shop_screen_redesign_visual_qa: evidence_drag=%s" % drag_path)
 	print("tower_shop_screen_redesign_visual_qa: evidence_float=%s" % float_path)
 	print("tower_shop_screen_redesign_visual_qa: immediate_sale_no_confirm=ok")
 	print("tower_shop_screen_redesign_visual_qa: drag_lift_and_drop_region=ok")
 	print("tower_shop_screen_redesign_visual_qa: sale_float_midpoint=+200_gold_rise15_fade1")
+	print("tower_shop_screen_redesign_visual_qa: floor5_lucky_pouch=293 sell_base_half=ok")
 	print("tower_shop_screen_redesign_visual_qa: structure=7+exit")
 	print("tower_shop_screen_redesign_visual_qa: draw_budget=ok")
 	print("tower_shop_screen_redesign_visual_qa: vulkan=ok")
@@ -236,8 +250,12 @@ func _build_actions() -> Array[Dictionary]:
 	var actions: Array[Dictionary] = []
 	for index in range(PRODUCT_ITEM_NAMES.size()):
 		var item_data: Dictionary = catalog.build_item_by_name(PRODUCT_ITEM_NAMES[index])
-		var price := TowerAscentTuning.get_shop_active_item_gold_price(
+		var base_price := TowerAscentTuning.get_shop_active_item_gold_price(
 			str(item_data.get("name", ""))
+		)
+		var price := TowerAscentTuning.shop_purchase_price_gold(
+			base_price,
+			PRICE_FIXTURE_FLOOR
 		)
 		actions.append({
 			"id": "shop_purchase:visual-%d" % index,
@@ -247,11 +265,15 @@ func _build_actions() -> Array[Dictionary]:
 			"enabled": true,
 			"payload": {"choice": _active_item_choice(item_data)},
 		})
+	var capsule_price := TowerAscentTuning.shop_purchase_price_gold(
+		TowerAscentTuning.TEMP_PHASE_C_SHOP_CAPSULE_PRICE,
+		PRICE_FIXTURE_FLOOR
+	)
 	actions.append({
 		"id": "shop_purchase:visual-lucky-pouch",
 		"label": "복주머니",
-		"cost_gold": 200,
-		"cost_text": "200 금화",
+		"cost_gold": capsule_price,
+		"cost_text": "%d 금화" % capsule_price,
 		"enabled": true,
 		"payload": {"choice": {
 			"id": "lucky_pouch",
@@ -315,6 +337,8 @@ func _verify_base_model(model: Dictionary) -> bool:
 	if product_rects.size() != 7 or owned_rects.size() != 3:
 		return false
 	if str((actions[7] as Dictionary).get("id", "")) != "end_work":
+		return false
+	if int((actions[6] as Dictionary).get("cost_gold", -1)) != 293:
 		return false
 	for action_value in actions:
 		var action_text := var_to_str(action_value)

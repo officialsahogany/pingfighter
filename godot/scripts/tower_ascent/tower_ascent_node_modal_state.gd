@@ -2158,12 +2158,17 @@ func _find_action_index_by_id(action_id: String) -> int:
 func _replace_actions(actions: Array) -> void:
 	_actions.clear()
 	var force_choice := false
+	var spring_browse_actions := false
 	for action_value in actions:
 		if action_value is Dictionary:
 			var normalized_action := _normalize_action(action_value as Dictionary)
 			_actions.append(normalized_action)
 			var payload: Dictionary = normalized_action.get("payload", {}) as Dictionary
 			force_choice = force_choice or bool(payload.get("force_choice", false))
+			spring_browse_actions = (
+				spring_browse_actions
+				or str(payload.get("operation", "")) == "browse_candidate"
+			)
 	if _node_kind == "taiji_elder":
 		return
 	_actions.append(_normalize_action({
@@ -2172,6 +2177,14 @@ func _replace_actions(actions: Array) -> void:
 			(
 				TowerAscentNodeModalLocalization.KEY_SHOP_EXIT
 				if _node_kind == "shop"
+				else TowerAscentNodeModalLocalization.KEY_SPRING_BACK
+				if (
+					_node_kind == "guardian_spring"
+					and spring_browse_actions
+					and OS.get_environment(
+						"FEEDBACK19_CE_RESTORE_SPRING_BROWSE_EXIT"
+					) != "1"
+				)
 				else TowerAscentNodeModalLocalization.KEY_SPRING_EXIT
 				if _node_kind == "guardian_spring"
 				else TowerAscentNodeModalLocalization.KEY_END_WORK

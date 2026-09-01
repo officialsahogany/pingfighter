@@ -574,11 +574,13 @@ func _execute_shop_purchase(stock_id: String, requested_resolution_id: String = 
 	return transaction_result
 
 func _get_or_create_shop_inventory() -> Dictionary:
+	var floor_number := _current_shop_floor_number()
 	var existing_index := _get_shop_inventory_entry_index()
 	if existing_index >= 0:
 		var existing := _generated_shop_inventory[existing_index].duplicate(true)
 		var price_validation: Dictionary = _shop_inventory_builder.normalize_existing_inventory_prices(
-			existing
+			existing,
+			floor_number
 		)
 		if not bool(price_validation.get("accepted", false)):
 			existing["accepted"] = false
@@ -598,7 +600,8 @@ func _get_or_create_shop_inventory() -> Dictionary:
 		_current_node_id,
 		_map_seed,
 		_active_owner,
-		_active_registry
+		_active_registry,
+		floor_number
 	)
 	if not bool(generated.get("accepted", false)):
 		if str(generated.get("reason", "")) == "missing_active_item_price":
@@ -607,6 +610,19 @@ func _get_or_create_shop_inventory() -> Dictionary:
 		return {}
 	_generated_shop_inventory.append(generated)
 	return _generated_shop_inventory.back()
+
+
+func _current_shop_floor_number() -> int:
+	# Node floors are one-based for GRT-054. The graph node is authoritative;
+	# revealed_floor is only a restore/legacy fallback when the node is absent.
+	var current_node: Dictionary = _get_node(_current_node_id)
+	var fallback_floor := 1
+	if _run_state != null and _run_state.has_method("get_revealed_floor"):
+		fallback_floor = maxi(1, int(_run_state.call("get_revealed_floor")))
+	return maxi(
+		1,
+		int(current_node.get("segment_floor", current_node.get("floor", fallback_floor)))
+	)
 
 func _get_shop_inventory_entry() -> Dictionary:
 	var entry_index := _get_shop_inventory_entry_index()

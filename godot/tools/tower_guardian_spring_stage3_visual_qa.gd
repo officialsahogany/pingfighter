@@ -15,25 +15,24 @@ const TowerAscentGuardianSpringNode := preload(
 const TowerAscentNodeModalState := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_state.gd"
 )
+const TowerAscentNodeActionTransaction := preload(
+	"res://scripts/tower_ascent/tower_ascent_node_action_transaction.gd"
+)
+const TowerAscentRunState := preload(
+	"res://scripts/tower_ascent/tower_ascent_run_state.gd"
+)
 const TowerGuardianSpringOfferBuilder := preload(
 	"res://scripts/tower_ascent/tower_guardian_spring_offer_builder.gd"
 )
 
 const VIEW_SIZE := Vector2i(2020, 1246)
 const OUTPUT_PATH := "res://.godot/codex_captures/guardian_spring_stage3/floor_5_elite_cards.png"
-
-
-class QaRunState:
-	extends RefCounted
-
-	func export_economy() -> Dictionary:
-		return {"muhon": 20, "gold": 2000, "chance_gems": 3}
-
-	func get_prayer_count() -> int:
-		return 2
-
-	func is_guardian_prayer_locked() -> bool:
-		return true
+const OUTPUT_BROWSE_BACK_PATH := (
+	"res://.godot/codex_captures/guardian_spring_stage3/feedback19_ce_browse_back.png"
+)
+const OUTPUT_RETURNED_MENU_PATH := (
+	"res://.godot/codex_captures/guardian_spring_stage3/feedback19_ce_returned_menu.png"
+)
 
 
 class QaLingpetRuntime:
@@ -142,6 +141,7 @@ func _run() -> void:
 	)
 	for offer in offers:
 		offer["node_id"] = "spring-05"
+		offer["map_seed"] = 53005
 		offer["browse_sequence"] = 1
 	var spring := TowerAscentGuardianSpringNode.new()
 	spring.restore_state({
@@ -150,23 +150,40 @@ func _run() -> void:
 		"active_guardian": {"pet_id": active_pet_id, "display_name": "마리보"},
 		"browse_sequence": 1,
 		"browse_offers": offers,
+		"browse_view_active": true,
 	})
+	var run_state := TowerAscentRunState.new()
+	if not run_state.begin("spring-s3-visual", {"muhon": 20, "gold": 2000}):
+		push_error("Feedback19 CE visual run state failed to start")
+		quit(1)
+		return
+	run_state.reveal_floor(5)
+	var owner := QaOwner.new()
+	var registry := QaRegistry.new(QaLingpetRuntime.new(active_pet_id))
 	var actions := spring.build_actions(
 		"spring-05",
 		53005,
-		QaRunState.new(),
-		QaOwner.new(),
-		QaRegistry.new(QaLingpetRuntime.new(active_pet_id))
+		run_state,
+		owner,
+		registry
 	)
-	if actions.size() != 4:
-		push_error("S3 visual fixture must expose three elite cards plus reroll")
+	if actions.size() != 3:
+		push_error("S3 visual fixture must expose exactly three elite cards")
 		quit(1)
 		return
 	for action in actions:
 		if str(action.get("payload", {}).get("operation", "")) != "browse_candidate":
 			continue
-		if not str(action.get("cost_text", "")).contains("280"):
-			push_error("S3 floor-five elite card is missing its 280 Gold price")
+		var payload: Dictionary = action.get("payload", {})
+		var offer: Dictionary = payload.get("offer", {})
+		var offer_price := int(offer.get("price_gold", -1))
+		if (
+			offer_price <= 0
+			or int(action.get("cost_gold", -1)) != offer_price
+			or int(payload.get("cost", -1)) != offer_price
+			or not str(action.get("cost_text", "")).contains(str(offer_price))
+		):
+			push_error("S3 elite card lost its production offer-price route")
 			quit(1)
 			return
 	var card_renderer := RuntimePerkOverlayRenderer.new()
@@ -175,9 +192,18 @@ func _run() -> void:
 	_prewarm_guardian_portraits(icon_renderer)
 	var modal := TowerAscentNodeModalState.new()
 	modal.open("spring-s3-visual", "guardian_spring", {"muhon": 20, "gold": 2000}, actions)
+	var browse_model := modal.build_view_model(Vector2(VIEW_SIZE))
+	var browse_modal_actions: Array = browse_model.get("actions", [])
+	if (
+		browse_modal_actions.is_empty()
+		or str((browse_modal_actions[-1] as Dictionary).get("label", "")) != "돌아가기"
+	):
+		push_error("Feedback19 CE browse footer must render 돌아가기")
+		quit(1)
+		return
 	modal.set_clock_msec_for_tests(1000)
 	var action_rects := modal.get_action_rects(Vector2(VIEW_SIZE))
-	if action_rects.size() < 3:
+	if action_rects.size() < 4:
 		push_error("S3 visual fixture did not allocate three production card rectangles")
 		quit(1)
 		return
@@ -187,6 +213,8 @@ func _run() -> void:
 	)
 	modal.set_clock_msec_for_tests(1160)
 	var output_path := ProjectSettings.globalize_path(OUTPUT_PATH)
+	var browse_back_path := ProjectSettings.globalize_path(OUTPUT_BROWSE_BACK_PATH)
+	var returned_menu_path := ProjectSettings.globalize_path(OUTPUT_RETURNED_MENU_PATH)
 	if DirAccess.make_dir_recursive_absolute(output_path.get_base_dir()) != OK:
 		push_error("S3 capture directory creation failed")
 		quit(1)
@@ -207,10 +235,141 @@ func _run() -> void:
 		push_error("S3 elite-card capture failed")
 		quit(1)
 		return
+	modal.update_hover_at_position(
+		(action_rects[-1] as Rect2).get_center(),
+		Vector2(VIEW_SIZE)
+	)
+	modal.set_clock_msec_for_tests(1320)
+	canvas.queue_redraw()
+	for _frame_index in range(4):
+		await process_frame
+	image = viewport.get_texture().get_image()
+	if image == null or image.is_empty() or image.save_png(browse_back_path) != OK:
+		push_error("Feedback19 CE distinct browse-back capture failed")
+		quit(1)
+		return
+	var return_result := spring.return_from_browse("spring-05", 53005)
+	if not bool(return_result.get("accepted", false)):
+		push_error("Feedback19 CE visual fixture could not return from browse")
+		quit(1)
+		return
+	var original_offer_bytes := var_to_bytes(spring.export_state().get("browse_offers", []))
+	var resolution_ids: Dictionary = {}
+	var transaction := TowerAscentNodeActionTransaction.new()
+	var entry_ids: Array[String] = []
+	var returned_actions: Array[Dictionary] = []
+	for cycle_index in range(3):
+		returned_actions = spring.build_actions(
+			"spring-05",
+			53005,
+			run_state,
+			owner,
+			registry
+		)
+		var browse_action := _find_operation(returned_actions, "browse")
+		var entry_id := str(browse_action.get("id", ""))
+		entry_ids.append(entry_id)
+		var entry_result: Dictionary = spring.execute_action(
+			entry_id,
+			"spring-s3-visual:%s" % entry_id,
+			"spring-05",
+			53005,
+			run_state,
+			resolution_ids,
+			transaction,
+			owner,
+			registry
+		)
+		if (
+			not bool(entry_result.get("applied", false))
+			or var_to_bytes(spring.export_state().get("browse_offers", []))
+			!= original_offer_bytes
+		):
+			push_error("Feedback19 CE visual browse cycle %d failed" % (cycle_index + 1))
+			quit(1)
+			return
+		var cycle_actions := spring.build_actions(
+			"spring-05",
+			53005,
+			run_state,
+			owner,
+			registry
+		)
+		if not _contains_operation(cycle_actions, "browse_candidate"):
+			push_error("Feedback19 CE visual browse cycle lost its offers")
+			quit(1)
+			return
+		return_result = spring.return_from_browse("spring-05", 53005)
+		if not bool(return_result.get("accepted", false)):
+			push_error("Feedback19 CE visual browse cycle could not return")
+			quit(1)
+			return
+	var unique_entry_ids: Dictionary = {}
+	for entry_id in entry_ids:
+		unique_entry_ids[entry_id] = true
+	if unique_entry_ids.size() != 3:
+		push_error("Feedback19 CE visual browse entry IDs repeated")
+		quit(1)
+		return
+	returned_actions = spring.build_actions(
+		"spring-05",
+		53005,
+		run_state,
+		owner,
+		registry
+	)
+	modal.set_actions(returned_actions)
+	modal.set_status_text("강화 ↔ 둘러보기 3회 왕복 완료 · 이번 방문의 제안 3개 유지")
+	var returned_model := modal.build_view_model(Vector2(VIEW_SIZE))
+	var returned_modal_actions: Array = returned_model.get("actions", [])
+	var preserved_offers: Array = spring.export_state().get("browse_offers", [])
+	if (
+		returned_actions.size() != 2
+		or not _contains_operation(returned_actions, "enhance")
+		or not _contains_operation(returned_actions, "browse")
+		or returned_modal_actions.is_empty()
+		or str((returned_modal_actions[-1] as Dictionary).get("label", "")) != "샘터를 떠난다"
+		or preserved_offers.size() != 3
+	):
+		push_error("Feedback19 CE returned Spring menu lost actions, leave copy, or offers")
+		quit(1)
+		return
+	canvas.queue_redraw()
+	for _frame_index in range(4):
+		await process_frame
+	image = viewport.get_texture().get_image()
+	if image == null or image.is_empty() or image.save_png(returned_menu_path) != OK:
+		push_error("Feedback19 CE returned-menu capture failed")
+		quit(1)
+		return
 	print("[GuardianSpringS3VisualQA] %s" % output_path)
-	print("tower_guardian_spring_stage3_visual_qa: cards=4 elite=3 reroll=1 floor=5 price=280")
+	print("[GuardianSpringFeedback19CEBrowseBack] %s" % browse_back_path)
+	print("[GuardianSpringFeedback19CEReturnedMenu] %s" % returned_menu_path)
+	print("tower_guardian_spring_stage3_visual_qa: cards=3 elite=3 footer=back floor=5 price_route=production")
+	print("tower_guardian_spring_stage3_visual_qa: browse_roundtrip_3x_unique_ids_offers_preserved=ok")
 	print("tower_guardian_spring_stage3_visual_qa: ok")
 	quit(0)
+
+
+func _contains_operation(actions: Array, operation: String) -> bool:
+	for action_value in actions:
+		if not (action_value is Dictionary):
+			continue
+		var payload: Dictionary = (action_value as Dictionary).get("payload", {})
+		if str(payload.get("operation", "")) == operation:
+			return true
+	return false
+
+
+func _find_operation(actions: Array, operation: String) -> Dictionary:
+	for action_value in actions:
+		if not (action_value is Dictionary):
+			continue
+		var action := action_value as Dictionary
+		var payload: Dictionary = action.get("payload", {})
+		if str(payload.get("operation", "")) == operation:
+			return action
+	return {}
 
 
 func _prewarm_guardian_portraits(icon_renderer: Object) -> void:
