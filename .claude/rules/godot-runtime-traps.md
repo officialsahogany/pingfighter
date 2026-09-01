@@ -659,3 +659,4 @@ Full rule: `docs/godot_runtime_traps.md`.
 - 필수: owner가 모든 sibling host를 생성 즉시 약한 host/owner 참조로 등록하고 직접 자식 fallback과 합쳐 정리한다.
 - 필수: `tear_down(false)`로 활성 envelope/입자/시계를 0으로 만들되 warmed runtime node는 보존한다.
 - 검증: 실제 네 sibling host의 deferred 부착·중첩 canvas 전환과 등록 경로 제거 RED를 함께 봉인한다.
+- 증보(9/1 재발): 경계 정리를 스테이지 전용 스코프로 좁히지 마라 — 볼 스폰 인트로 등 **코어 detached 호스트 전수**가 같은 경계의 대상이며, 인트로 도중 승리 전환 픽스처를 씰에 포함한다.
