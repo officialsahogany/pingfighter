@@ -96,6 +96,11 @@ const HOVER_ENTER_MSEC := 120
 const HOVER_EXIT_MSEC := 90
 const SUCCESS_RECEIPT_MSEC := 420
 const REJECTION_FEEDBACK_MSEC := 160
+const SHOP_DRAG_START_DISTANCE := 6.0
+const SHOP_GOLD_FLOAT_DURATION_MSEC := 1200
+const SHOP_GOLD_FLOAT_RISE := 30.0
+const SHOP_GOLD_FLOAT_FADE_START := 0.5
+const SHOP_GOLD_FLOAT_MAX_ACTIVE := 4
 
 var _node_id := ""
 var _node_kind := "common_shell"
@@ -124,6 +129,11 @@ var _training_stats_hovered := false
 var _shop_owned_items: Array[Dictionary] = []
 var _hovered_owned_index := -1
 var _pressed_owned_index := -1
+var _shop_drag_origin := Vector2.ZERO
+var _shop_drag_active := false
+var _shop_drop_target_active := false
+var _shop_gold_float_events: Array[Dictionary] = []
+var _shop_gold_float_event_ids: Dictionary = {}
 # GRT-028: layout geometry is a retained size/flag product. The fullscreen
 # renderer and pointer hit-test share this exact dictionary instead of rebuilding
 # their own rects every frame.
@@ -163,6 +173,9 @@ func open(
 	_shop_owned_items.clear()
 	_hovered_owned_index = -1
 	_pressed_owned_index = -1
+	_reset_shop_drag()
+	_shop_gold_float_events.clear()
+	_shop_gold_float_event_ids.clear()
 	_status_text = TowerAscentNodeModalLocalization.text(
 		TowerAscentNodeModalLocalization.KEY_STATUS_READY
 	)
@@ -191,6 +204,9 @@ func close() -> void:
 	_shop_owned_items.clear()
 	_hovered_owned_index = -1
 	_pressed_owned_index = -1
+	_reset_shop_drag()
+	_shop_gold_float_events.clear()
+	_shop_gold_float_event_ids.clear()
 
 
 func configure_training_stage_presentation(
@@ -805,10 +821,9 @@ func get_hovered_owned_index() -> int:
 
 
 func _shop_owned_status_text() -> String:
-	for choice in _shop_owned_items:
-		if bool(choice.get("sale_selected", false)):
-			return "판매 선택 · %d 금화" % maxi(0, int(choice.get("sell_price", 0)))
-	return "슬롯 선택 후 판매 확인"
+	return TowerAscentNodeModalLocalization.text(
+		TowerAscentNodeModalLocalization.KEY_SHOP_OWNED_SALE_HINT
+	)
 
 
 func has_shop_item_hover() -> bool:
@@ -869,6 +884,7 @@ func update_hover_at_position(
 	view_size: Vector2 = BASE_VIEW_SIZE
 ) -> bool:
 	_pointer_position = position
+	var shop_drag_changed := _update_shop_drag(position, view_size)
 	if has_taiji_elder_presentation():
 		return _update_taiji_pointer_hover(position, view_size)
 	if has_campfire_ignition_interaction():
@@ -901,7 +917,7 @@ func update_hover_at_position(
 		and next_hovered_owned_index == _hovered_owned_index
 		and next_page_direction == _hovered_page_direction
 	):
-		return previous_stats_hovered != _training_stats_hovered
+		return previous_stats_hovered != _training_stats_hovered or shop_drag_changed
 	var now_msec := _now_msec()
 	var previous_action_id := _action_id_at_index(_hovered_index)
 	if not previous_action_id.is_empty():
@@ -951,6 +967,7 @@ func begin_pointer_press(
 	view_size: Vector2 = BASE_VIEW_SIZE
 ) -> bool:
 	_pointer_position = position
+	_reset_shop_drag()
 	if has_taiji_elder_presentation():
 		_pressed_index = -1
 		_pressed_page_direction = 0
@@ -974,6 +991,13 @@ func begin_pointer_press(
 		if _pressed_index < 0 and _node_kind == "shop"
 		else -1
 	)
+	if (
+		_pressed_owned_index >= 0
+		and _shop_sale_action_for_owned_index(_pressed_owned_index).is_empty()
+	):
+		_pressed_owned_index = -1
+	if _pressed_owned_index >= 0:
+		_shop_drag_origin = position
 	_pressed_page_direction = (
 		_page_direction_at_position(position, view_size)
 		if _pressed_index < 0 and _pressed_owned_index < 0
@@ -1017,9 +1041,12 @@ func release_pointer_at_position(
 	var armed_index := _pressed_index
 	var armed_owned_index := _pressed_owned_index
 	var armed_page_direction := _pressed_page_direction
+	var armed_shop_drag_active := _shop_drag_active
+	var armed_shop_drop_target_active := _shop_stock_panel_rect(view_size).has_point(position)
 	_pressed_index = -1
 	_pressed_owned_index = -1
 	_pressed_page_direction = 0
+	_reset_shop_drag()
 	if armed_page_direction != 0:
 		if armed_page_direction != _page_direction_at_position(position, view_size):
 			return {}
@@ -1029,14 +1056,14 @@ func release_pointer_at_position(
 			"changed": change_visible_page(armed_page_direction),
 		}
 	if armed_owned_index >= 0:
-		if armed_owned_index != get_owned_cell_index_at(position, view_size):
+		if not armed_shop_drag_active or not armed_shop_drop_target_active:
 			return {}
 		if armed_owned_index >= _shop_owned_items.size():
 			return {}
 		var owned_choice := _shop_owned_items[armed_owned_index].duplicate(true)
 		if owned_choice.is_empty() or bool(owned_choice.get("empty_slot", false)):
 			return {}
-		owned_choice["id"] = "shop_sell_select:%d" % int(
+		owned_choice["id"] = "shop_sell:%d" % int(
 			owned_choice.get("slot_index", armed_owned_index)
 		)
 		owned_choice["label"] = str(owned_choice.get("name", ""))
@@ -1056,12 +1083,73 @@ func cancel_pointer_press() -> void:
 	_pressed_index = -1
 	_pressed_owned_index = -1
 	_pressed_page_direction = 0
+	_reset_shop_drag()
 	_guardian_spring_presentation.cancel_pointer_press()
 	_campfire_presentation.cancel_pointer_press()
 	_taiji_elder_presentation.cancel_pointer_press()
 
 
-func record_action_feedback(action: Dictionary, result: Dictionary) -> void:
+func get_shop_sale_action_at(
+	position: Vector2,
+	view_size: Vector2 = BASE_VIEW_SIZE
+) -> Dictionary:
+	return _shop_sale_action_for_owned_index(get_owned_cell_index_at(position, view_size))
+
+
+func _shop_sale_action_for_owned_index(owned_index: int) -> Dictionary:
+	if owned_index < 0 or owned_index >= _shop_owned_items.size():
+		return {}
+	var owned_choice := _shop_owned_items[owned_index].duplicate(true)
+	if owned_choice.is_empty() or bool(owned_choice.get("empty_slot", false)):
+		return {}
+	owned_choice["id"] = "shop_sell:%d" % int(
+		owned_choice.get("slot_index", owned_index)
+	)
+	owned_choice["label"] = str(owned_choice.get("name", ""))
+	owned_choice["enabled"] = bool(owned_choice.get("sellable", false))
+	owned_choice["disabled_reason"] = "shop_item_unsellable"
+	owned_choice["unavailable_reason"] = str(owned_choice.get(
+		"unsellable_reason",
+		"shop_item_unsellable"
+	))
+	return owned_choice
+
+
+func _update_shop_drag(position: Vector2, view_size: Vector2) -> bool:
+	if _node_kind != "shop" or _pressed_owned_index < 0:
+		return false
+	var was_active := _shop_drag_active
+	var was_drop_target_active := _shop_drop_target_active
+	if not _shop_drag_active:
+		_shop_drag_active = position.distance_to(_shop_drag_origin) >= SHOP_DRAG_START_DISTANCE
+	_shop_drop_target_active = (
+		_shop_drag_active
+		and _shop_stock_panel_rect(view_size).has_point(position)
+	)
+	return (
+		was_active != _shop_drag_active
+		or was_drop_target_active != _shop_drop_target_active
+	)
+
+
+func _shop_stock_panel_rect(view_size: Vector2) -> Rect2:
+	return build_screen_layout(view_size, _build_layout_flags()).get(
+		"shop_stock_panel_rect",
+		Rect2()
+	)
+
+
+func _reset_shop_drag() -> void:
+	_shop_drag_origin = Vector2.ZERO
+	_shop_drag_active = false
+	_shop_drop_target_active = false
+
+
+func record_action_feedback(
+	action: Dictionary,
+	result: Dictionary,
+	view_size: Vector2 = BASE_VIEW_SIZE
+) -> void:
 	var action_id := str(action.get("id", "")).strip_edges()
 	if action_id.is_empty():
 		return
@@ -1095,6 +1183,129 @@ func record_action_feedback(action: Dictionary, result: Dictionary) -> void:
 		"rewards": _dictionary_copy(result.get("rewards", {})),
 		"balances_before": _dictionary_copy(result.get("balances_before", {})),
 		"balances": _dictionary_copy(result.get("balances", {})),
+	}
+	_record_shop_gold_float(action, result, view_size)
+
+
+func _record_shop_gold_float(
+	action: Dictionary,
+	result: Dictionary,
+	view_size: Vector2
+) -> void:
+	if not bool(result.get("accepted", false)) or not bool(result.get("applied", false)):
+		return
+	var feedback_value: Variant = result.get("shop_transaction_feedback", {})
+	if not (feedback_value is Dictionary):
+		return
+	var feedback := feedback_value as Dictionary
+	var event_id := str(feedback.get("event_id", "")).strip_edges()
+	var gold_delta := int(feedback.get("gold_delta", 0))
+	if event_id.is_empty() or gold_delta == 0 or _shop_gold_float_event_ids.has(event_id):
+		return
+	var anchor_rect := _shop_transaction_anchor_rect(action, feedback, view_size)
+	if not anchor_rect.has_area():
+		return
+	var layout := build_screen_layout(view_size, _build_layout_flags())
+	var content_scale := maxf(0.001, float(layout.get("content_scale", 1.0)))
+	var content_offset: Vector2 = layout.get("content_offset", Vector2.ZERO)
+	var canonical_anchor := (
+		anchor_rect.position - content_offset
+	) / content_scale + Vector2(6.0, 0.0)
+	_shop_gold_float_event_ids[event_id] = true
+	_shop_gold_float_events.append({
+		"event_id": event_id,
+		"kind": str(feedback.get("kind", "")),
+		"gold_delta": gold_delta,
+		"canonical_anchor": canonical_anchor,
+		"started_msec": _now_msec(),
+	})
+	while _shop_gold_float_events.size() > SHOP_GOLD_FLOAT_MAX_ACTIVE:
+		_shop_gold_float_events.pop_front()
+
+
+func _shop_transaction_anchor_rect(
+	action: Dictionary,
+	feedback: Dictionary,
+	view_size: Vector2
+) -> Rect2:
+	var layout := build_screen_layout(view_size, _build_layout_flags())
+	if str(feedback.get("kind", "")) == "sale":
+		var slot_index := int(action.get("slot_index", -1))
+		var slot_rects: Array = layout.get("shop_owned_slot_rects", [])
+		if slot_index >= 0 and slot_index < slot_rects.size():
+			return slot_rects[slot_index] as Rect2
+		return Rect2()
+	var action_index := _find_action_index_by_id(str(action.get("id", "")))
+	var action_rects := get_action_rects(view_size, _build_layout_flags())
+	if action_index >= 0 and action_index < action_rects.size():
+		return action_rects[action_index] as Rect2
+	return Rect2()
+
+
+func _build_shop_gold_float_visuals(view_size: Vector2) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if _shop_gold_float_events.is_empty():
+		return result
+	var now_msec := _now_msec()
+	var layout := build_screen_layout(view_size, _build_layout_flags())
+	var content_scale := float(layout.get("content_scale", 1.0))
+	var content_offset: Vector2 = layout.get("content_offset", Vector2.ZERO)
+	var active_events: Array[Dictionary] = []
+	for event in _shop_gold_float_events:
+		var elapsed_msec := maxi(0, now_msec - int(event.get("started_msec", now_msec)))
+		if elapsed_msec >= SHOP_GOLD_FLOAT_DURATION_MSEC:
+			continue
+		active_events.append(event)
+		var progress := clampf(
+			float(elapsed_msec) / float(SHOP_GOLD_FLOAT_DURATION_MSEC),
+			0.0,
+			1.0
+		)
+		var alpha := 1.0
+		if progress > SHOP_GOLD_FLOAT_FADE_START:
+			alpha = 1.0 - (
+				(progress - SHOP_GOLD_FLOAT_FADE_START)
+				/ (1.0 - SHOP_GOLD_FLOAT_FADE_START)
+			)
+		var gold_delta := int(event.get("gold_delta", 0))
+		var anchor: Vector2 = event.get("canonical_anchor", Vector2.ZERO)
+		result.append({
+			"event_id": str(event.get("event_id", "")),
+			"kind": str(event.get("kind", "")),
+			"gold_delta": gold_delta,
+			"text": TowerAscentNodeModalLocalization.text(
+				TowerAscentNodeModalLocalization.KEY_COST_GOLD,
+				{"amount": "%+d" % gold_delta}
+			),
+			"position": (
+				content_offset + anchor * content_scale
+				- Vector2(0.0, SHOP_GOLD_FLOAT_RISE * progress * content_scale)
+			),
+			"progress": progress,
+			"alpha": clampf(alpha, 0.0, 1.0),
+		})
+	_shop_gold_float_events = active_events
+	return result
+
+
+func _build_shop_drag_model(view_size: Vector2) -> Dictionary:
+	if not _shop_drag_active:
+		return {}
+	var source_choice := _shop_sale_action_for_owned_index(_pressed_owned_index)
+	if source_choice.is_empty():
+		return {}
+	var layout := build_screen_layout(view_size, _build_layout_flags())
+	var slot_rects: Array = layout.get("shop_owned_slot_rects", [])
+	if _pressed_owned_index < 0 or _pressed_owned_index >= slot_rects.size():
+		return {}
+	var source_rect := slot_rects[_pressed_owned_index] as Rect2
+	return {
+		"choice": source_choice,
+		"source_rect": source_rect,
+		"lifted_rect": Rect2(_pointer_position - source_rect.size * 0.5, source_rect.size),
+		"drop_target_rect": layout.get("shop_stock_panel_rect", Rect2()),
+		"drop_target_active": _shop_drop_target_active,
+		"sellable": bool(source_choice.get("sellable", false)),
 	}
 
 
@@ -1336,6 +1547,8 @@ func build_view_model(view_size: Vector2 = BASE_VIEW_SIZE) -> Dictionary:
 	var layout_flags := _build_layout_flags()
 	var layout := build_screen_layout(view_size, layout_flags)
 	var interaction_model := _build_interaction_model()
+	var shop_drag_model := _build_shop_drag_model(view_size)
+	var shop_gold_float_visuals := _build_shop_gold_float_visuals(view_size)
 	var balance_receipt_texts: Dictionary = interaction_model.get(
 		"balance_receipt_texts",
 		{}
@@ -1407,6 +1620,8 @@ func build_view_model(view_size: Vector2 = BASE_VIEW_SIZE) -> Dictionary:
 		"shop_stock_label": "상점 상품",
 		"shop_owned_read_only_text": _shop_owned_status_text(),
 		"shop_purchase_available_text": "구매 가능",
+		"shop_drag": shop_drag_model,
+		"shop_gold_float_visuals": shop_gold_float_visuals,
 		"hero_card_rect": layout.get("hero_card_rect", Rect2()),
 		"page_previous_rect": layout.get("page_previous_rect", Rect2()),
 		"page_next_rect": layout.get("page_next_rect", Rect2()),

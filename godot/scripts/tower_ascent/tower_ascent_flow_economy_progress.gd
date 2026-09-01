@@ -346,9 +346,6 @@ func _build_shop_actions() -> Array[Dictionary]:
 				},
 			},
 		})
-	var sale_confirm_action := _build_shop_sale_confirm_action()
-	if not sale_confirm_action.is_empty():
-		result.append(sale_confirm_action)
 	return result
 
 
@@ -454,10 +451,6 @@ func _build_shop_owned_items() -> Array[Dictionary]:
 			choice["sell_price"] = int(
 				maxi(0, original_price) * TowerAscentTuning.SHOP_ACTIVE_ITEM_SELL_PRICE_RATIO
 			)
-			choice["sale_selected"] = (
-				int(_shop_sale_selection.get("slot_index", -1)) == slot_index
-				and _shop_sale_selection.get("stored_item_data", {}) == stored_item_data
-			)
 			choice["unsellable_reason"] = (
 				""
 				if original_price >= 0
@@ -498,45 +491,6 @@ func _shop_owned_slot_choice(item_data: Dictionary, slot_index: int) -> Dictiona
 		"slot_index": slot_index,
 	}
 
-
-func _build_shop_sale_confirm_action() -> Dictionary:
-	if _shop_sale_selection.is_empty():
-		return {}
-	var slot_index := int(_shop_sale_selection.get("slot_index", -1))
-	var stored_item_value: Variant = _shop_sale_selection.get("stored_item_data", {})
-	if not (stored_item_value is Dictionary):
-		return {}
-	var stored_item := stored_item_value as Dictionary
-	var item_name := str(stored_item.get("name", "")).strip_edges()
-	var original_price := TowerAscentTuning.get_shop_active_item_gold_price(item_name)
-	if slot_index < 0 or original_price < 0:
-		return {}
-	var sell_price := int(
-		original_price * TowerAscentTuning.SHOP_ACTIVE_ITEM_SELL_PRICE_RATIO
-	)
-	var choice_value: Variant = _shop_sale_selection.get("choice", {})
-	if not (choice_value is Dictionary):
-		return {}
-	var choice := (choice_value as Dictionary).duplicate(true)
-	choice["name"] = "판매 확인 · %s" % str(choice.get("name", item_name))
-	choice["description"] = "선택한 액티브 아이템을 슬롯에서 제거하고 원가의 50%를 받습니다."
-	choice["level_text"] = "판매"
-	return {
-		"id": "shop_sell_confirm:%d" % slot_index,
-		"label": str(choice.get("name", "판매 확인")),
-		"cost_gold": sell_price,
-		"price_text": "+%d" % sell_price,
-		"cost_text": "+%d 금화" % sell_price,
-		"enabled": true,
-		"payload": {
-			"choice": choice,
-			"presentation": {
-				"current": "판매 선택",
-				"result": "판매 완료",
-				"target": str(choice.get("name", item_name)),
-			},
-		},
-	}
 
 func _execute_shop_purchase(stock_id: String, requested_resolution_id: String = "") -> Dictionary:
 	var inventory := _get_or_create_shop_inventory()
@@ -609,7 +563,14 @@ func _execute_shop_purchase(stock_id: String, requested_resolution_id: String = 
 	)
 	_refresh_shop_modal(success_message)
 	transaction_result["purchase"] = purchase.duplicate(true)
+	transaction_result["shop_transaction_feedback"] = {
+		"event_id": resolution_id,
+		"kind": "purchase",
+		"gold_delta": -price,
+		"item_name": purchased_name,
+	}
 	transaction_result["message"] = success_message
+	_play_tower_shop_trade_sound()
 	return transaction_result
 
 func _get_or_create_shop_inventory() -> Dictionary:
@@ -680,18 +641,18 @@ func _rollback_shop_active_item(item_name: String) -> void:
 		runtime.call("debug_remove_item_from_slot", item_name, _active_owner, _active_registry)
 
 
-func _select_shop_sale_slot(slot_index: int) -> Dictionary:
+func _execute_shop_sale(
+	slot_index: int,
+	requested_resolution_id: String = ""
+) -> Dictionary:
 	var owned_items := _build_shop_owned_items()
 	if slot_index < 0 or slot_index >= owned_items.size():
 		return {"accepted": false, "applied": false, "reason": "invalid_shop_sale_slot"}
-	var choice := owned_items[slot_index]
+	var choice: Dictionary = owned_items[slot_index]
 	if choice.is_empty() or bool(choice.get("empty_slot", false)):
 		return {"accepted": false, "applied": false, "reason": "empty_shop_sale_slot"}
 	if not bool(choice.get("sellable", false)):
-		var unavailable := str(choice.get(
-			"unsellable_reason",
-			"이 아이템은 판매할 수 없습니다."
-		))
+		var unavailable := str(choice.get("unsellable_reason", "shop_item_unsellable"))
 		_refresh_shop_modal(unavailable)
 		return {
 			"accepted": false,
@@ -699,41 +660,13 @@ func _select_shop_sale_slot(slot_index: int) -> Dictionary:
 			"reason": "shop_item_unsellable",
 			"message": unavailable,
 		}
-	_shop_sale_selection = {
-		"slot_index": slot_index,
-		"stored_item_data": (choice.get("stored_item_data", {}) as Dictionary).duplicate(true),
-		"choice": choice.duplicate(true),
-	}
-	var selected_message := "%s 판매 선택 · 확인 시 %d 금화" % [
-		str(choice.get("name", "액티브 아이템")),
-		int(choice.get("sell_price", 0)),
-	]
-	_refresh_shop_modal(selected_message)
-	return {
-		"accepted": true,
-		"prepared": true,
-		"applied": false,
-		"reason": "shop_sale_selected",
-		"slot_index": slot_index,
-		"sell_price": int(choice.get("sell_price", 0)),
-		"message": selected_message,
-	}
-
-
-func _execute_shop_sale(
-	slot_index: int,
-	requested_resolution_id: String = ""
-) -> Dictionary:
-	if int(_shop_sale_selection.get("slot_index", -1)) != slot_index:
-		return {"accepted": false, "applied": false, "reason": "shop_sale_not_selected"}
-	var stored_item_value: Variant = _shop_sale_selection.get("stored_item_data", {})
+	var stored_item_value: Variant = choice.get("stored_item_data", {})
 	if not (stored_item_value is Dictionary) or (stored_item_value as Dictionary).is_empty():
-		return {"accepted": false, "applied": false, "reason": "shop_sale_selection_invalid"}
+		return {"accepted": false, "applied": false, "reason": "shop_sale_item_invalid"}
 	var stored_item := (stored_item_value as Dictionary).duplicate(true)
 	var item_name := str(stored_item.get("name", "")).strip_edges()
 	var original_price := TowerAscentTuning.get_shop_active_item_gold_price(item_name)
 	if original_price < 0:
-		_shop_sale_selection.clear()
 		var unavailable := "탑 상점 원가표가 없는 전용 아이템은 판매할 수 없습니다."
 		_refresh_shop_modal(unavailable)
 		return {
@@ -780,10 +713,8 @@ func _execute_shop_sale(
 			else str(transaction_result.get("reason", "판매 실패"))
 		)
 		transaction_result["message"] = rejected_message
-		_shop_sale_selection.clear()
 		_refresh_shop_modal(rejected_message)
 		return transaction_result
-	_shop_sale_selection.clear()
 	_capture_active_item_build_state()
 	var sold_name := str(
 		_tower_shop_active_item_catalog.build_item_by_name(item_name).get(
@@ -800,7 +731,14 @@ func _execute_shop_sale(
 		"sell_price": sell_price,
 		"node_resolution_id": resolution_id,
 	}
+	transaction_result["shop_transaction_feedback"] = {
+		"event_id": resolution_id,
+		"kind": "sale",
+		"gold_delta": sell_price,
+		"item_name": sold_name,
+	}
 	transaction_result["message"] = success_message
+	_play_tower_shop_trade_sound()
 	return transaction_result
 
 
@@ -860,6 +798,12 @@ func _refresh_shop_modal(status_text: String) -> void:
 	_node_modal_state.set_status_text(status_text)
 	if has_method("_prewarm_shop_trade_cells"):
 		call("_prewarm_shop_trade_cells")
+
+
+func _play_tower_shop_trade_sound() -> void:
+	var game_audio := _get_registry_instance(_active_registry, "game_audio")
+	if game_audio != null and game_audio.has_method("play_tower_shop_trade"):
+		game_audio.call("play_tower_shop_trade")
 
 func _build_training_actions() -> Array[Dictionary]:
 	var offer := _get_or_create_training_offer()

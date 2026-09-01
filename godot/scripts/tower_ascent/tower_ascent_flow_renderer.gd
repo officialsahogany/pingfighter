@@ -57,6 +57,9 @@ const WeatherEventRenderer := preload(
 const TowerShopNodeModalState := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_state.gd"
 )
+const TowerAscentNodeModalLocalization := preload(
+	"res://scripts/tower_ascent/tower_ascent_node_modal_localization.gd"
+)
 const TowerRewardCardSpec := preload(
 	"res://scripts/tower_ascent/tower_reward_card_spec.gd"
 )
@@ -4819,6 +4822,27 @@ func _draw_shop_stacked_screen(
 		canvas.draw_rect(panel_rect, Color(0.035, 0.025, 0.020, 0.84), true)
 		canvas.draw_rect(panel_rect, Color(0.52, 0.36, 0.18, 0.78), false, 1.0 * content_scale)
 		draw_ops += 2
+	var shop_drag_value: Variant = model.get("shop_drag", {})
+	var shop_drag: Dictionary = (
+		shop_drag_value as Dictionary
+		if shop_drag_value is Dictionary
+		else {}
+	)
+	if not shop_drag.is_empty() and stock_panel.has_area():
+		var drop_target_active := bool(shop_drag.get("drop_target_active", false))
+		var drop_color := (
+			Color(0.22, 0.74, 0.38, 0.18)
+			if drop_target_active
+			else Color(0.88, 0.66, 0.24, 0.10)
+		)
+		canvas.draw_rect(stock_panel, drop_color, true)
+		canvas.draw_rect(
+			stock_panel,
+			Color(0.34, 0.95, 0.50, 0.92) if drop_target_active else Color(0.92, 0.72, 0.32, 0.72),
+			false,
+			3.0 * content_scale
+		)
+		draw_ops += 2
 	canvas.draw_line(
 		_screen_point(Vector2(76.0, 480.0), content_scale, content_offset),
 		_screen_point(Vector2(684.0, 480.0), content_scale, content_offset),
@@ -4847,7 +4871,12 @@ func _draw_shop_stacked_screen(
 	canvas.draw_string(
 		font,
 		owned_panel.position + Vector2(owned_panel.size.x * 0.50, 27.0 * content_scale),
-		str(model.get("shop_owned_read_only_text", "슬롯 선택 후 판매 확인")),
+		str(model.get(
+			"shop_owned_read_only_text",
+			TowerAscentNodeModalLocalization.text(
+				TowerAscentNodeModalLocalization.KEY_SHOP_OWNED_SALE_HINT
+			)
+		)),
 		HORIZONTAL_ALIGNMENT_RIGHT,
 		owned_panel.size.x * 0.46,
 		maxi(9, int(round(12.0 * content_scale))),
@@ -4910,15 +4939,87 @@ func _draw_shop_stacked_screen(
 			if draw_result_value is Dictionary:
 				draw_ops += int((draw_result_value as Dictionary).get("draw_ops", 0))
 			drawn_owned_slot_count += 1
+		if not shop_drag.is_empty():
+			var lifted_choice_value: Variant = shop_drag.get("choice", {})
+			var lifted_rect_value: Variant = shop_drag.get("lifted_rect", Rect2())
+			if lifted_choice_value is Dictionary and lifted_rect_value is Rect2:
+				var lifted_draw_result: Variant = card_renderer.call(
+					"draw_tower_shop_owned_slot",
+					canvas,
+					lifted_choice_value as Dictionary,
+					lifted_rect_value as Rect2,
+					true,
+					icon_renderer,
+					active_visuals
+				)
+				if lifted_draw_result is Dictionary:
+					draw_ops += int((lifted_draw_result as Dictionary).get("draw_ops", 0))
+	var gold_float_visuals: Array = model.get("shop_gold_float_visuals", [])
+	draw_ops += _draw_shop_gold_float_visuals(
+		canvas,
+		gold_float_visuals,
+		content_scale
+	)
 	return {
 		"draw_ops": draw_ops,
 		"draw_op_ceiling": TOWER_SHOP_FRAME_DRAW_OP_CEILING,
 		"product_count": drawn_product_count,
 		"owned_slot_count": drawn_owned_slot_count,
 		"currency_entry_count": balance_entries.size(),
+		"drag_active": not shop_drag.is_empty(),
+		"gold_float_count": gold_float_visuals.size(),
 		"used_stacked_layout": true,
 		"within_ceiling": draw_ops <= TOWER_SHOP_FRAME_DRAW_OP_CEILING,
 	}
+
+
+func _draw_shop_gold_float_visuals(
+	canvas: CanvasItem,
+	visuals: Array,
+	content_scale: float
+) -> int:
+	if visuals.is_empty():
+		return 0
+	var font := ThemeDB.fallback_font
+	var font_size := maxi(11, int(round(18.0 * content_scale)))
+	var outline_size := maxi(1, int(round(2.0 * content_scale)))
+	var draw_ops := 0
+	for visual_value in visuals:
+		if not (visual_value is Dictionary):
+			continue
+		var visual := visual_value as Dictionary
+		var alpha := clampf(float(visual.get("alpha", 1.0)), 0.0, 1.0)
+		if alpha <= 0.0:
+			continue
+		var text := str(visual.get("text", ""))
+		var baseline: Vector2 = visual.get("position", Vector2.ZERO)
+		baseline += Vector2(0.0, 20.0 * content_scale)
+		var color := (
+			Color(0.20, 1.0, 0.39, alpha)
+			if int(visual.get("gold_delta", 0)) > 0
+			else Color(1.0, 0.31, 0.31, alpha)
+		)
+		canvas.draw_string_outline(
+			font,
+			baseline,
+			text,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1.0,
+			font_size,
+			outline_size,
+			Color(0.0, 0.0, 0.0, 0.88 * alpha)
+		)
+		canvas.draw_string(
+			font,
+			baseline,
+			text,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1.0,
+			font_size,
+			color
+		)
+		draw_ops += 2
+	return draw_ops
 
 
 func _draw_shop_item_tooltip(
@@ -4926,6 +5027,9 @@ func _draw_shop_item_tooltip(
 	model: Dictionary,
 	render_context: Dictionary
 ) -> void:
+	var shop_drag_value: Variant = model.get("shop_drag", {})
+	if shop_drag_value is Dictionary and not (shop_drag_value as Dictionary).is_empty():
+		return
 	var tooltip_overlay: Object = render_context.get("shop_item_tooltip_overlay", null)
 	if (
 		tooltip_overlay == null

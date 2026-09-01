@@ -33,6 +33,7 @@ const KEY_SHOP_SLOT_FULL := "tower_ascent.node_modal.shop.slot_full"
 const KEY_SHOP_GEM_FULL := "tower_ascent.node_modal.shop.gem_full"
 const KEY_SHOP_PURCHASED := "tower_ascent.node_modal.shop.purchased"
 const KEY_SHOP_INVENTORY_UNAVAILABLE := "tower_ascent.node_modal.shop.inventory_unavailable"
+const KEY_SHOP_OWNED_SALE_HINT := "tower_ascent.node_modal.shop.owned_sale_hint"
 const KEY_COST_MUHON := "tower_ascent.node_modal.cost.muhon"
 const KEY_INSUFFICIENT_MUHON := "tower_ascent.node_modal.insufficient.muhon"
 const KEY_TRAINING_STAT_OPTION := "tower_ascent.node_modal.training.stat_option"
@@ -223,6 +224,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SHOP_GEM_FULL: "기회의 보석이 이미 가득 찼습니다.",
 		KEY_SHOP_PURCHASED: "{name} 구매 완료",
 		KEY_SHOP_INVENTORY_UNAVAILABLE: "상점 재고를 준비할 수 없습니다.",
+		KEY_SHOP_OWNED_SALE_HINT: "드래그 또는 우클릭으로 즉시 판매",
 		KEY_COST_MUHON: "{amount} 무혼",
 		KEY_INSUFFICIENT_MUHON: "무혼 {required} 필요, {shortfall} 부족",
 		KEY_MONK_MUGONG_SLOT_FULL: "무공 슬롯이 가득 찼습니다.",
@@ -351,6 +353,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SHOP_CAPSULE: "Lucky Pouch",
 		KEY_SHOP_CAPSULE_DESCRIPTION: "Open the Lucky Pouch to receive one random active item.",
 		KEY_SHOP_CAPSULE_RANK: "Lucky Supply",
+		KEY_SHOP_OWNED_SALE_HINT: "Drag or right-click to sell instantly",
 		KEY_SPRING_PALM_CONFIRM: "Learn the Soul Summoning Art technique?",
 		KEY_SPRING_EXIT: "Leave the spring",
 		KEY_SPRING_PALM_OPTION: "Place your palm",
@@ -457,6 +460,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SHOP_CAPSULE: "福袋",
 		KEY_SHOP_CAPSULE_DESCRIPTION: "打开福袋，获得一个随机主动道具。",
 		KEY_SHOP_CAPSULE_RANK: "幸运物资",
+		KEY_SHOP_OWNED_SALE_HINT: "拖动或右键点击即可立即出售",
 		KEY_SPRING_PALM_CONFIRM: "要学习灵魂召唤术招式吗？",
 		KEY_SPRING_EXIT: "离开泉边",
 		KEY_SPRING_PALM_OPTION: "将手掌贴上去",
@@ -563,6 +567,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SHOP_CAPSULE: "福袋",
 		KEY_SHOP_CAPSULE_DESCRIPTION: "福袋を開け、ランダムなアクティブアイテムを1つ獲得します。",
 		KEY_SHOP_CAPSULE_RANK: "幸運の物資",
+		KEY_SHOP_OWNED_SALE_HINT: "ドラッグまたは右クリックで即時売却",
 		KEY_SPRING_PALM_CONFIRM: "魂召喚術の初式を習得しますか？",
 		KEY_SPRING_EXIT: "泉を離れる",
 		KEY_SPRING_PALM_OPTION: "手のひらを当てる",
@@ -669,6 +674,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SHOP_CAPSULE: "Bolsa de la suerte",
 		KEY_SHOP_CAPSULE_DESCRIPTION: "Abre la Bolsa de la suerte para recibir un objeto activo aleatorio.",
 		KEY_SHOP_CAPSULE_RANK: "Suministro de la suerte",
+		KEY_SHOP_OWNED_SALE_HINT: "Arrastra o haz clic derecho para vender al instante",
 		KEY_SPRING_EXIT: "Abandonar el manantial",
 		KEY_SPRING_FIRST_VISIT_PALM_DESCRIPTION: "No se sabe qué concederá la roca.",
 		KEY_SPRING_FIRST_VISIT_PRAYER_DESCRIPTION: "La devoción eleva la energía.",
@@ -749,6 +755,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SHOP_CAPSULE: "Bolsa da Sorte",
 		KEY_SHOP_CAPSULE_DESCRIPTION: "Abra a Bolsa da Sorte para receber um item ativo aleatório.",
 		KEY_SHOP_CAPSULE_RANK: "Suprimento da Sorte",
+		KEY_SHOP_OWNED_SALE_HINT: "Arraste ou clique com o botão direito para vender na hora",
 		KEY_SPRING_EXIT: "Deixar a fonte",
 		KEY_SPRING_FIRST_VISIT_PALM_DESCRIPTION: "Não se sabe o que a rocha concederá.",
 		KEY_SPRING_FIRST_VISIT_PRAYER_DESCRIPTION: "A devoção eleva a energia.",
@@ -829,6 +836,7 @@ const TEXT_BY_LOCALE := {
 		KEY_SHOP_CAPSULE: "Мешочек удачи",
 		KEY_SHOP_CAPSULE_DESCRIPTION: "Откройте Мешочек удачи, чтобы получить один случайный активный предмет.",
 		KEY_SHOP_CAPSULE_RANK: "Счастливый припас",
+		KEY_SHOP_OWNED_SALE_HINT: "Перетащите или щёлкните правой кнопкой, чтобы сразу продать",
 		KEY_SPRING_EXIT: "Покинуть источник",
 		KEY_SPRING_FIRST_VISIT_PALM_DESCRIPTION: "Неизвестно, что дарует камень.",
 		KEY_SPRING_FIRST_VISIT_PRAYER_DESCRIPTION: "Искренняя молитва усиливает энергию.",

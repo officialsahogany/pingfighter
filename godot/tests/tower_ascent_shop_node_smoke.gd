@@ -4,9 +4,6 @@ const LingpetItemOfferPolicy := preload(
 	"res://scripts/lingpet/lingpet_item_offer_policy.gd"
 )
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
-const RuntimePerkOverlayRenderer := preload(
-	"res://scripts/hud/runtime_perk_overlay_renderer.gd"
-)
 const TowerAscentActiveItemAcquisitionPolicy := preload(
 	"res://scripts/tower_ascent/tower_ascent_active_item_acquisition_policy.gd"
 )
@@ -167,6 +164,15 @@ class FakeRegistry:
 		return instances.get(key, null)
 
 
+class FakeGameAudio:
+	extends RefCounted
+
+	var tower_shop_trade_calls := 0
+
+	func play_tower_shop_trade() -> void:
+		tower_shop_trade_calls += 1
+
+
 class FakeLingpetOfferRuntime:
 	extends RefCounted
 
@@ -203,7 +209,7 @@ func _init() -> void:
 	_verify_candidate_shelves_exclude_guardian_products_and_obey_offer_gate()
 	_verify_lucky_pouch_locales()
 	_verify_inventory_contract_purchase_and_snapshot()
-	_verify_owned_active_item_sale_select_confirm_and_unsellable_exception()
+	_verify_owned_active_item_sale_immediate_inputs_and_feedback()
 	_verify_restored_inventory_strips_chance_gem()
 	_verify_lucky_pouch_purchase_debit_and_grant()
 	_verify_unpriced_inventory_remains_closed_through_modal_snapshot_restore()
@@ -261,6 +267,7 @@ func _verify_lucky_pouch_locales() -> void:
 		LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: "Bolsa da Sorte",
 		LanguageSettings.LANGUAGE_RUSSIAN: "Мешочек удачи",
 	}
+	var distinct_sale_hints: Array[String] = []
 	for locale: String in LanguageSettings.SUPPORTED_LANGUAGES:
 		LanguageSettings.set_test_locale_override(locale)
 		var label := TowerAscentNodeModalLocalization.text(
@@ -271,6 +278,9 @@ func _verify_lucky_pouch_locales() -> void:
 		)
 		var rank := TowerAscentNodeModalLocalization.text(
 			TowerAscentNodeModalLocalization.KEY_SHOP_CAPSULE_RANK
+		)
+		var sale_hint := TowerAscentNodeModalLocalization.text(
+			TowerAscentNodeModalLocalization.KEY_SHOP_OWNED_SALE_HINT
 		)
 		_expect(
 			label == str(expected_labels.get(locale, "")),
@@ -289,9 +299,26 @@ func _verify_lucky_pouch_locales() -> void:
 			_expect(
 				not label.contains("—")
 				and not description.contains("—")
-				and not rank.contains("—"),
-				"Korean Lucky Pouch copy must not use an em dash"
+				and not rank.contains("—")
+				and not sale_hint.contains("—"),
+				"new Korean shop copy must not use an em dash"
 			)
+		var modal := TowerAscentNodeModalState.new()
+		modal.open("shop-locale-probe", "shop", {}, [])
+		_expect(
+			not sale_hint.is_empty()
+			and str(modal.build_view_model().get("shop_owned_read_only_text", "")) == sale_hint,
+			"%s owned-item sale hint must traverse localization into the modal model" % locale
+		)
+		_expect(
+			not distinct_sale_hints.has(sale_hint),
+			"%s owned-item sale hint must differ from every other locale" % locale
+		)
+		distinct_sale_hints.append(sale_hint)
+	_expect(
+		distinct_sale_hints.size() == LanguageSettings.SUPPORTED_LANGUAGES.size(),
+		"owned-item sale hint must cover every supported locale"
+	)
 	LanguageSettings.set_test_locale_override("")
 
 
@@ -635,79 +662,133 @@ func _verify_insufficient_funds_and_capacity_fail_without_transaction() -> void:
 	_finish_flow(full_flow, full_owner)
 
 
-func _verify_owned_active_item_sale_select_confirm_and_unsellable_exception() -> void:
+func _verify_owned_active_item_sale_immediate_inputs_and_feedback() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	_expect(is_equal_approx(TowerAscentTuning.SHOP_ACTIVE_ITEM_SELL_PRICE_RATIO, 0.50), "owned active-item sale ratio must remain exactly 50 percent")
-	var active_runtime := FakeActiveItemRuntime.new()
-	var registry := _build_registry(active_runtime)
+	var probe_registry := _build_registry(FakeActiveItemRuntime.new())
 	var probe_inventory := TowerAscentShopInventory.new().build_inventory(
 		"sale-price-probe",
 		20260901,
 		FakeOwner.new(),
-		registry
+		probe_registry
 	)
 	var priced_stock: Array = probe_inventory.get("stock", [])
 	var first_item := str((priced_stock[0] as Dictionary).get("item_name", ""))
 	var second_item := str((priced_stock[1] as Dictionary).get("item_name", ""))
 	var second_price := TowerAscentTuning.get_shop_active_item_gold_price(second_item)
 	_expect(not first_item.is_empty() and second_price > 0, "sale fixture items must resolve through the canonical shop price table")
-	var owner := FakeOwner.new()
-	owner.active_item_slots = [
+
+	var right_runtime := FakeActiveItemRuntime.new()
+	var right_registry := _build_registry(right_runtime)
+	var right_audio := right_registry.instances.get("game_audio") as FakeGameAudio
+	var right_owner := FakeOwner.new()
+	right_owner.active_item_slots = [
 		{"name": first_item},
 		{"name": second_item},
 		{"name": first_item},
 	]
-	var flow := TowerAscentFlowOwner.new()
-	_expect(flow.begin_vertical_slice(owner, Callable(), {
-		"run_id": "shop-owned-sale",
+	var right_flow := TowerAscentFlowOwner.new()
+	_expect(right_flow.begin_vertical_slice(right_owner, Callable(), {
+		"run_id": "shop-owned-right-sale",
+		"map_seed": _initial_route_seed,
+		"node_modal_kind": "shop",
+		"run_state": {"gold": 2000, "chance_gems": 0},
+		"registry": right_registry,
+	}), "right-click sale fixture must open")
+	_expect(TowerAscentNodeArrivalTestFixture.advance_to_node_modal(right_flow, "shop", right_owner), "right-click sale fixture must arrive at the shop")
+	var right_state := right_flow.get("_node_modal_state") as Object
+	right_state.call("set_clock_msec_for_tests", 1000)
+	var right_before := right_flow.get_node_modal_view_model()
+	var right_actions: Array = right_before.get("actions", [])
+	_expect(
+		_find_action_with_prefix(right_actions, "shop_sell_confirm:").is_empty()
+		and _find_action_with_prefix(right_actions, "shop_sell_select:").is_empty(),
+		"shop stock must not append a sale-selection or confirmation card"
+	)
+	var right_slot_rects: Array = right_before.get("shop_owned_slot_rects", [])
+	var right_slot_rect := right_slot_rects[1] as Rect2
+	_send_mouse_button(right_flow, right_slot_rect.get_center(), MOUSE_BUTTON_RIGHT, true)
+	_send_mouse_button(right_flow, right_slot_rect.get_center(), MOUSE_BUTTON_RIGHT, false)
+	var expected_sale_gold := 2000 + int(second_price * 0.5)
+	_expect(int(right_flow.get_run_state_snapshot().get("gold", -1)) == expected_sale_gold, "right-click must grant exactly 50 percent of canonical price once")
+	_expect(right_runtime.discard_calls == 1 and right_runtime.discarded_indices == [1], "right-click must discard exactly the targeted slot once")
+	_expect(right_owner.active_item_slots.size() == 2 and right_owner.redraw_requests > 0, "right-click sale must remove one slot and refresh the HUD owner")
+	_expect(right_audio.tower_shop_trade_calls == 1, "right-click sale must play the original trade cue exactly once")
+	var sale_model := right_flow.get_node_modal_view_model()
+	var sale_floats: Array = sale_model.get("shop_gold_float_visuals", [])
+	_expect(sale_floats.size() == 1, "right-click sale must create exactly one gold float")
+	if sale_floats.size() == 1:
+		var sale_float := sale_floats[0] as Dictionary
+		_expect(str(sale_float.get("text", "")) == "+%d 금화" % int(second_price * 0.5), "sale float must use signed Korean Gold copy")
+		_expect((sale_float.get("position", Vector2.ZERO) as Vector2).is_equal_approx(right_slot_rect.position + Vector2(6.0, 0.0)), "sale float must start at the sold item top-left")
+		_expect(is_equal_approx(float(sale_float.get("progress", -1.0)), 0.0) and is_equal_approx(float(sale_float.get("alpha", -1.0)), 1.0), "sale float must begin fully opaque at zero progress")
+	right_state.call("set_clock_msec_for_tests", 1600)
+	var midpoint_floats: Array = right_flow.get_node_modal_view_model().get("shop_gold_float_visuals", [])
+	_expect(midpoint_floats.size() == 1, "sale float must survive to the 600ms midpoint")
+	if midpoint_floats.size() == 1:
+		var midpoint := midpoint_floats[0] as Dictionary
+		_expect(is_equal_approx(float(midpoint.get("progress", -1.0)), 0.5), "sale float must reach exact 0.5 progress after 600ms")
+		_expect(is_equal_approx(float(midpoint.get("alpha", -1.0)), 1.0), "sale float fade must start after the midpoint")
+		_expect(is_equal_approx((midpoint.get("position", Vector2.ZERO) as Vector2).y, right_slot_rect.position.y - 15.0), "sale float must rise 15px by the midpoint")
+	right_state.call("set_clock_msec_for_tests", 1900)
+	var fade_floats: Array = right_flow.get_node_modal_view_model().get("shop_gold_float_visuals", [])
+	_expect(fade_floats.size() == 1 and is_equal_approx(float((fade_floats[0] as Dictionary).get("alpha", -1.0)), 0.5), "sale float must fade linearly to 0.5 at 900ms")
+	right_state.call("set_clock_msec_for_tests", 2200)
+	_expect((right_flow.get_node_modal_view_model().get("shop_gold_float_visuals", []) as Array).is_empty(), "sale float must clean up at the exact 1.2s lifetime")
+
+	var purchase_model := right_flow.get_node_modal_view_model()
+	var purchase_action := (purchase_model.get("actions", []) as Array)[0] as Dictionary
+	var purchase_price := int(purchase_action.get("cost_gold", -1))
+	var purchase_rect := (purchase_model.get("action_rects", []) as Array)[0] as Rect2
+	_send_mouse_button(right_flow, purchase_rect.get_center(), MOUSE_BUTTON_LEFT, true)
+	_send_mouse_button(right_flow, purchase_rect.get_center(), MOUSE_BUTTON_LEFT, false)
+	_expect(int(right_flow.get_run_state_snapshot().get("gold", -1)) == expected_sale_gold - purchase_price, "pointer purchase must debit its exact card price once")
+	_expect(right_runtime.grant_calls == 1 and right_audio.tower_shop_trade_calls == 2, "purchase must grant and play the same trade cue exactly once")
+	var purchase_floats: Array = right_flow.get_node_modal_view_model().get("shop_gold_float_visuals", [])
+	_expect(purchase_floats.size() == 1 and str((purchase_floats[0] as Dictionary).get("text", "")) == "-%d 금화" % purchase_price, "purchase must create one signed negative Gold float")
+	_finish_flow(right_flow, right_owner)
+
+	var drag_runtime := FakeActiveItemRuntime.new()
+	var drag_registry := _build_registry(drag_runtime)
+	var drag_audio := drag_registry.instances.get("game_audio") as FakeGameAudio
+	var drag_owner := FakeOwner.new()
+	drag_owner.active_item_slots = [
+		{"name": first_item},
+		{"name": second_item},
+		{"name": first_item},
+	]
+	var drag_flow := TowerAscentFlowOwner.new()
+	_expect(drag_flow.begin_vertical_slice(drag_owner, Callable(), {
+		"run_id": "shop-owned-drag-sale",
 		"map_seed": _initial_route_seed,
 		"node_modal_kind": "shop",
 		"run_state": {"gold": 100, "chance_gems": 0},
-		"registry": registry,
-	}), "owned-sale fixture must open")
-	_expect(TowerAscentNodeArrivalTestFixture.advance_to_node_modal(flow, "shop", owner), "owned-sale fixture must arrive at the shop")
-	var before_model := flow.get_node_modal_view_model()
-	var owned_rects: Array = before_model.get("shop_owned_slot_rects", [])
-	_expect(owned_rects.size() == 3, "sale UI must expose all three owned slot hit targets")
-	var slot_center := (owned_rects[1] as Rect2).get_center()
-	var press := InputEventMouseButton.new()
-	press.button_index = MOUSE_BUTTON_LEFT
-	press.position = slot_center
-	press.pressed = true
-	flow.handle_input(press)
-	var held_motion := InputEventMouseMotion.new()
-	held_motion.position = slot_center + Vector2(1.0, 1.0)
-	flow.handle_input(held_motion)
-	var release := InputEventMouseButton.new()
-	release.button_index = MOUSE_BUTTON_LEFT
-	release.position = slot_center
-	release.pressed = false
-	flow.handle_input(release)
-	_expect(owner.active_item_slots.size() == 3 and int(flow.get_run_state_snapshot().get("gold", -1)) == 100, "owned-slot selection must not sell before confirmation")
-	var selected_model := flow.get_node_modal_view_model()
-	var selected_owned: Array = selected_model.get("shop_owned_items", [])
-	_expect(bool((selected_owned[1] as Dictionary).get("sale_selected", false)), "pointer-selected owned slot must project its retained highlight")
-	var confirm := _find_action(selected_model.get("actions", []), "shop_sell_confirm:1")
-	_expect(not confirm.is_empty() and str(confirm.get("price_text", "")) == "+%d" % int(second_price * 0.5), "selection must create an explicit 50-percent sale confirmation card")
-	var purchase_action: Dictionary = (selected_model.get("actions", []) as Array)[0]
-	var purchase_layout := RuntimePerkOverlayRenderer.build_tower_shop_product_card_layout(
-		purchase_action,
-		Rect2(0.0, 0.0, 120.0, 300.0)
-	)
-	var sale_layout := RuntimePerkOverlayRenderer.build_tower_shop_product_card_layout(
-		confirm,
-		Rect2(0.0, 0.0, 120.0, 300.0)
-	)
-	_expect(str(purchase_layout.get("price_text", "")) == str(purchase_action.get("cost_gold", "")), "ordinary purchase cards must keep their numeric price after sale-price normalization")
-	_expect(str(sale_layout.get("price_text", "")) == "+%d" % int(second_price * 0.5), "sale confirmation card must retain its positive-gold prefix")
-	var result := flow.execute_node_action("shop_sell_confirm:1", "shop-owned-sale:confirm")
-	_expect(bool(result.get("accepted", false)) and bool(result.get("applied", false)), "confirmed owned-item sale must commit atomically")
-	_expect(int(flow.get_run_state_snapshot().get("gold", -1)) == 100 + int(second_price * 0.5), "sale must grant exactly 50 percent of canonical original price")
-	_expect(active_runtime.discard_calls == 1 and active_runtime.discarded_indices == [1], "sale must remove the selected slot through active_item_runtime.discard_active_slot")
-	_expect(owner.active_item_slots.size() == 2 and str((owner.active_item_slots[0] as Dictionary).get("name", "")) == first_item and str((owner.active_item_slots[1] as Dictionary).get("name", "")) == first_item, "slot compaction must preserve both duplicate neighbors and remove only the selected identity")
-	_expect(owner.redraw_requests > 0, "sale discard must request HUD redraw through the runtime owner")
-	_finish_flow(flow, owner)
+		"registry": drag_registry,
+	}), "drag sale fixture must open")
+	_expect(TowerAscentNodeArrivalTestFixture.advance_to_node_modal(drag_flow, "shop", drag_owner), "drag sale fixture must arrive at the shop")
+	var drag_before := drag_flow.get_node_modal_view_model()
+	var drag_slot_rects: Array = drag_before.get("shop_owned_slot_rects", [])
+	var outside_point := Vector2(20.0, 700.0)
+	_send_mouse_button(drag_flow, (drag_slot_rects[0] as Rect2).get_center(), MOUSE_BUTTON_LEFT, true)
+	_send_mouse_motion(drag_flow, outside_point)
+	var outside_drag_model: Dictionary = drag_flow.get_node_modal_view_model().get("shop_drag", {})
+	_expect(not outside_drag_model.is_empty() and not bool(outside_drag_model.get("drop_target_active", true)), "lifted icon must remain visible while an outside drop is invalid")
+	_send_mouse_button(drag_flow, outside_point, MOUSE_BUTTON_LEFT, false)
+	_expect(drag_owner.active_item_slots.size() == 3 and int(drag_flow.get_run_state_snapshot().get("gold", -1)) == 100 and drag_audio.tower_shop_trade_calls == 0, "outside drop must be a complete no-op")
+	var stock_panel := drag_flow.get_node_modal_view_model().get("shop_stock_panel_rect", Rect2()) as Rect2
+	_send_mouse_button(drag_flow, (drag_slot_rects[1] as Rect2).get_center(), MOUSE_BUTTON_LEFT, true)
+	_send_mouse_motion(drag_flow, stock_panel.get_center())
+	var active_drag_model: Dictionary = drag_flow.get_node_modal_view_model().get("shop_drag", {})
+	_expect(bool(active_drag_model.get("drop_target_active", false)) and (active_drag_model.get("lifted_rect", Rect2()) as Rect2).has_area(), "dragging over the shared stock panel must expose lifted-icon and valid-drop feedback")
+	_send_mouse_button(drag_flow, stock_panel.get_center(), MOUSE_BUTTON_LEFT, false)
+	_expect(drag_runtime.discard_calls == 1 and drag_runtime.discarded_indices == [1], "valid stock-panel drop must discard the dragged slot once")
+	_expect(drag_owner.active_item_slots.size() == 2 and int(drag_flow.get_run_state_snapshot().get("gold", -1)) == 100 + int(second_price * 0.5), "valid drag sale must remove one slot and grant 50 percent once")
+	_expect(drag_audio.tower_shop_trade_calls == 1, "valid drag sale must play one trade cue")
+	_finish_flow(drag_flow, drag_owner)
 
+	var unsellable_runtime := FakeActiveItemRuntime.new()
+	var unsellable_registry := _build_registry(unsellable_runtime)
+	var unsellable_audio := unsellable_registry.instances.get("game_audio") as FakeGameAudio
 	var unsellable_owner := FakeOwner.new()
 	unsellable_owner.active_item_slots = [{"name": "quest_only_active_probe"}]
 	_expect(TowerAscentTuning.get_shop_active_item_gold_price("quest_only_active_probe") < 0, "unsellable fixture must stay outside the canonical Tower price table")
@@ -717,12 +798,15 @@ func _verify_owned_active_item_sale_select_confirm_and_unsellable_exception() ->
 		"map_seed": _initial_route_seed,
 		"node_modal_kind": "shop",
 		"run_state": {"gold": 100},
-		"registry": _build_registry(FakeActiveItemRuntime.new()),
+		"registry": unsellable_registry,
 	}), "unsellable fixture must open")
 	_expect(TowerAscentNodeArrivalTestFixture.advance_to_node_modal(unsellable_flow, "shop", unsellable_owner), "unsellable fixture must arrive at the shop")
-	var unsellable := unsellable_flow.execute_node_action("shop_sell_select:0")
-	_expect(str(unsellable.get("reason", "")) == "shop_item_unsellable", "items without a canonical original price must reject sale selection")
-	_expect(unsellable_owner.active_item_slots.size() == 1 and int(unsellable_flow.get_run_state_snapshot().get("gold", -1)) == 100, "unsellable rejection must not remove or grant")
+	var unsellable_rect := ((unsellable_flow.get_node_modal_view_model().get("shop_owned_slot_rects", []) as Array)[0] as Rect2)
+	_send_mouse_button(unsellable_flow, unsellable_rect.get_center(), MOUSE_BUTTON_RIGHT, true)
+	_send_mouse_button(unsellable_flow, unsellable_rect.get_center(), MOUSE_BUTTON_RIGHT, false)
+	_expect(unsellable_owner.active_item_slots.size() == 1 and int(unsellable_flow.get_run_state_snapshot().get("gold", -1)) == 100, "unsellable right-click must not remove or grant")
+	_expect(unsellable_runtime.discard_calls == 0 and unsellable_audio.tower_shop_trade_calls == 0, "unsellable rejection must emit neither discard nor trade cue")
+	_expect((unsellable_flow.get_node_modal_view_model().get("shop_gold_float_visuals", []) as Array).is_empty(), "unsellable rejection must not create a gold float")
 	_finish_flow(unsellable_flow, unsellable_owner)
 
 
@@ -790,6 +874,7 @@ func _verify_source_contract() -> void:
 	var tuning_source := FileAccess.get_file_as_string("res://scripts/tower_ascent/tower_ascent_tuning.gd")
 	var renderer_source := FileAccess.get_file_as_string("res://scripts/tower_ascent/tower_ascent_flow_renderer.gd")
 	var card_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd")
+	var audio_source := FileAccess.get_file_as_string("res://scripts/audio/game_audio.gd")
 	_expect(flow_source.find("grant_item_to_slot") >= 0, "shop purchase must call the existing active-item grant path")
 	_expect(inventory_source.find("TowerAscentShopShelfBuilder") >= 0 and inventory_source.find("TowerAscentUnlockFilter") >= 0, "shop stock must consume the Phase A shelf and unlock owners")
 	_expect(flow_source.find("plaza_save_store") < 0 and flow_source.find("add_plaza_gold") < 0, "tower shop must never reuse plaza wallet ownership")
@@ -800,6 +885,11 @@ func _verify_source_contract() -> void:
 	_expect(card_source.find("func draw_tower_shop_product_card(") >= 0, "shop must use the shared stacked product-card renderer")
 	_expect(card_source.find("func prewarm_tower_shop_cells(") >= 0, "shop prewarm must remain owned by the shared card renderer")
 	_expect(card_source.find("func _draw_shop_card(") < 0, "shop must not fork a private card drawer")
+	_expect(
+		audio_source.contains("func play_tower_shop_trade()")
+		and audio_source.contains("_play_with_pitch(trade_sfx, 1.0)"),
+		"Tower shop must reuse trade_sfx through a deterministic no-gameplay-RNG cue"
+	)
 	_expect(
 		tuning_source.contains("TEMP_PHASE_C_SHOP_CAPSULE_PRICE := 200"),
 		"the one canonical Lucky Pouch tuning constant must be 200 Gold"
@@ -821,9 +911,29 @@ func _build_registry(active_runtime: Object) -> FakeRegistry:
 	registry.instances = {
 		"runtime_perk_state": FakeModalRuntime.new(),
 		"active_item_runtime": active_runtime,
+		"game_audio": FakeGameAudio.new(),
 		TowerAscentUnlockFilter.STORE_KEY: FakeUnlockStore.new(),
 	}
 	return registry
+
+
+func _send_mouse_button(
+	flow: Object,
+	position: Vector2,
+	button_index: MouseButton,
+	pressed: bool
+) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button_index
+	event.position = position
+	event.pressed = pressed
+	flow.call("handle_input", event)
+
+
+func _send_mouse_motion(flow: Object, position: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = position
+	flow.call("handle_input", event)
 
 
 func _finish_flow(flow: Object, owner: Object) -> void:
@@ -879,6 +989,13 @@ func _find_stock_by_kind(stock: Array, kind: String) -> Dictionary:
 func _find_action(actions: Array, action_id: String) -> Dictionary:
 	for value in actions:
 		if value is Dictionary and str((value as Dictionary).get("id", "")) == action_id:
+			return value as Dictionary
+	return {}
+
+
+func _find_action_with_prefix(actions: Array, action_prefix: String) -> Dictionary:
+	for value in actions:
+		if value is Dictionary and str((value as Dictionary).get("id", "")).begins_with(action_prefix):
 			return value as Dictionary
 	return {}
 

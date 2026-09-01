@@ -567,11 +567,36 @@ func _verify_service_card_grid_top_corners_match_hit_test() -> void:
 					_expect(owned_panel.encloses(owned_rect), "owned slot %d/%d must stay inside its panel" % [slot_index, slot_capacity])
 					if slot_index > 0:
 						_expect(not owned_rect.intersects(owned_rects[slot_index - 1] as Rect2), "owned slots must never overlap")
-				var last_owned_rect := owned_rects[slot_capacity - 1] as Rect2
-				var owned_corner := last_owned_rect.position + Vector2(2.0, 2.0)
-				_expect(modal.get_owned_cell_index_at(owned_corner) == slot_capacity - 1, "final owned slot must resolve through the shared slot rect")
-				_expect(not modal.select_at_position(owned_corner), "owned read-only slot must not enter the action selection route")
-				_expect(not modal.begin_pointer_press(owned_corner), "owned read-only click must never arm a purchase")
+				var filled_owned_rect := owned_rects[0] as Rect2
+				var filled_owned_corner := filled_owned_rect.position + Vector2(2.0, 2.0)
+				_expect(
+					modal.get_owned_cell_index_at(filled_owned_corner) == 0,
+					"filled owned slot must resolve through the shared slot rect"
+				)
+				_expect(
+					not modal.select_at_position(filled_owned_corner),
+					"filled owned slot must not enter the stock action selection route"
+				)
+				_expect(
+					modal.begin_pointer_press(filled_owned_corner),
+					"filled owned slots must arm drag for every capacity"
+				)
+				modal.cancel_pointer_press()
+				var empty_owned_rect := owned_rects[slot_capacity - 1] as Rect2
+				var empty_owned_corner := empty_owned_rect.position + Vector2(2.0, 2.0)
+				_expect(
+					modal.get_owned_cell_index_at(empty_owned_corner) == slot_capacity - 1,
+					"final empty owned slot must resolve through the shared slot rect"
+				)
+				_expect(
+					not modal.select_at_position(empty_owned_corner),
+					"empty owned slot must not enter the stock action selection route"
+				)
+				_expect(
+					not modal.begin_pointer_press(empty_owned_corner),
+					"empty capacity slots must stay inert"
+				)
+				modal.cancel_pointer_press()
 				var owned_prewarm := RuntimePerkOverlayRenderer.new().prewarm_tower_shop_cells(
 					owned_model.get("actions", []),
 					owned_model.get("shop_owned_items", []),

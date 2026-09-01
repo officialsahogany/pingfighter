@@ -1,5 +1,7 @@
 extends SceneTree
 
+# 복주머니 아이콘 계약은 feedback17_y 스모크가 소유한다. 이 QA는 피드백18의
+# 드래그 즉시판매와 금화 플로트 실창 캡처만 중복 없이 소유한다.
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const RuntimePerkOverlayRenderer := preload(
 	"res://scripts/hud/runtime_perk_overlay_renderer.gd"
@@ -16,8 +18,8 @@ const TowerAscentTuning := preload(
 
 const VIEW_SIZE := Vector2i(1456, 1086)
 const OUTPUT_DIR := "res://.godot/codex_captures/tower_shop_screen_redesign"
-const OUTPUT_NAME_BEFORE := "tower_shop_feedback17_stock_1456x1086.png"
-const OUTPUT_NAME_AFTER := "tower_shop_feedback17_sale_selected_1456x1086.png"
+const OUTPUT_NAME_DRAG := "tower_shop_feedback18_drag_1456x1086.png"
+const OUTPUT_NAME_FLOAT := "tower_shop_feedback18_sale_float_1456x1086.png"
 const SHOP_BACKGROUND_PATH := (
 	"res://assets/sprites/tower/noncombat/shop_arena_background_imagegen_v1.png"
 )
@@ -117,15 +119,15 @@ func _run() -> void:
 
 	var modal := TowerAscentNodeModalState.new()
 	modal.open(
-		"tower-shop-visual-qa",
+		"tower-shop-feedback18-visual-qa",
 		"shop",
 		{"gold": 830, "muhon": 42},
-		_build_actions(false)
+		_build_actions()
 	)
-	modal.set_shop_owned_items(_build_owned_slots(false))
-	var model: Dictionary = modal.build_view_model(Vector2(VIEW_SIZE))
-	if not _verify_model(model, false):
-		_fail("stacked shop structure contract failed")
+	modal.set_shop_owned_items(_build_owned_slots())
+	var base_model := modal.build_view_model(Vector2(VIEW_SIZE))
+	if not _verify_base_model(base_model):
+		_fail("Feedback18 shop base structure contract failed")
 		return
 
 	var viewport := SubViewport.new()
@@ -135,7 +137,6 @@ func _run() -> void:
 	get_root().add_child(viewport)
 	var renderer := TowerAscentFlowRenderer.new()
 	var flow := CaptureFlow.new()
-	flow.model = model
 	flow.background = background
 	var active_item_visuals := CaptureActiveItemVisuals.new()
 	if not active_item_visuals.prewarm(_visual_item_data()):
@@ -143,9 +144,9 @@ func _run() -> void:
 		return
 	var card_renderer := RuntimePerkOverlayRenderer.new()
 	card_renderer.prewarm_tower_shop_cells(
-		model.get("actions", []),
-		model.get("shop_owned_items", []),
-		model,
+		base_model.get("actions", []),
+		base_model.get("shop_owned_items", []),
+		base_model,
 		active_item_visuals
 	)
 	flow.context = {
@@ -156,63 +157,81 @@ func _run() -> void:
 	canvas.flow = flow
 	canvas.renderer = renderer
 	viewport.add_child(canvas)
-	var before_path := output_dir.path_join(OUTPUT_NAME_BEFORE)
-	if not await _capture_frame(viewport, canvas, before_path):
-		_fail("Feedback17 stock Vulkan capture save failed")
-		return
-	var debug: Dictionary = renderer.get_tower_shop_draw_debug_state_for_tests()
-	if not _verify_draw_debug(debug, 7):
-		_fail("captured draw path lost product, slot, currency, or draw-budget contract")
-		return
-	var lucky_pouch_status: Dictionary = card_renderer.get_shop_lucky_pouch_icon_status()
+
+	var owned_rects: Array = base_model.get("shop_owned_slot_rects", [])
+	var stock_panel := base_model.get("shop_stock_panel_rect", Rect2()) as Rect2
+	var source_point := (owned_rects[1] as Rect2).get_center()
+	var drop_point := stock_panel.get_center()
+	modal.begin_pointer_press(source_point, Vector2(VIEW_SIZE))
+	modal.update_hover_at_position(drop_point, Vector2(VIEW_SIZE))
+	var drag_model := modal.build_view_model(Vector2(VIEW_SIZE))
+	var drag_visual: Dictionary = drag_model.get("shop_drag", {})
 	if (
-		not bool(lucky_pouch_status.get("ready", false))
-		or str(lucky_pouch_status.get("source", "")) != "approved_imagegen_v1"
-		or str(lucky_pouch_status.get("last_draw_source", "")) != "approved_imagegen_v1"
+		drag_visual.is_empty()
+		or not bool(drag_visual.get("drop_target_active", false))
+		or not (drag_visual.get("lifted_rect", Rect2()) as Rect2).has_area()
 	):
-		_fail("captured shop did not use the approved Lucky Pouch PNG")
+		_fail("Feedback18 drag model lost lifted icon or shared valid-drop region")
+		return
+	flow.model = drag_model
+	var drag_path := output_dir.path_join(OUTPUT_NAME_DRAG)
+	if not await _capture_frame(viewport, canvas, drag_path):
+		_fail("Feedback18 drag Vulkan capture save failed")
+		return
+	var debug := renderer.get_tower_shop_draw_debug_state_for_tests()
+	if not _verify_draw_debug(debug, true, 0):
+		_fail("Feedback18 drag draw path exceeded its budget or lost content")
 		return
 
-	var sale_modal := TowerAscentNodeModalState.new()
-	sale_modal.open(
-		"tower-shop-visual-qa",
-		"shop",
-		{"gold": 830, "muhon": 42},
-		_build_actions(true)
-	)
-	sale_modal.set_shop_owned_items(_build_owned_slots(true))
-	var sale_model := sale_modal.build_view_model(Vector2(VIEW_SIZE))
-	if not _verify_model(sale_model, true):
-		_fail("Feedback17 selected-sale shop structure contract failed")
+	modal.set_clock_msec_for_tests(1000)
+	var sale_action := modal.release_pointer_at_position(drop_point, Vector2(VIEW_SIZE))
+	if str(sale_action.get("id", "")) != "shop_sell:1":
+		_fail("Feedback18 drag release did not produce the immediate sale action")
 		return
-	card_renderer.prewarm_tower_shop_cells(
-		sale_model.get("actions", []),
-		sale_model.get("shop_owned_items", []),
-		sale_model,
-		active_item_visuals
-	)
-	flow.model = sale_model
-	var after_path := output_dir.path_join(OUTPUT_NAME_AFTER)
-	if not await _capture_frame(viewport, canvas, after_path):
-		_fail("Feedback17 selected-sale Vulkan capture save failed")
+	modal.record_action_feedback(sale_action, {
+		"accepted": true,
+		"applied": true,
+		"message": "sale visual QA",
+		"shop_transaction_feedback": {
+			"event_id": "tower-shop-feedback18-visual-sale",
+			"kind": "sale",
+			"gold_delta": 200,
+		},
+	}, Vector2(VIEW_SIZE))
+	modal.set_clock_msec_for_tests(1600)
+	var float_model := modal.build_view_model(Vector2(VIEW_SIZE))
+	var float_visuals: Array = float_model.get("shop_gold_float_visuals", [])
+	if (
+		float_visuals.size() != 1
+		or str((float_visuals[0] as Dictionary).get("text", "")) != "+200 금화"
+		or not is_equal_approx(float((float_visuals[0] as Dictionary).get("progress", -1.0)), 0.5)
+		or not is_equal_approx(float((float_visuals[0] as Dictionary).get("alpha", -1.0)), 1.0)
+	):
+		_fail("Feedback18 sale float lost signed copy, midpoint rise, or fade timing")
+		return
+	flow.model = float_model
+	var float_path := output_dir.path_join(OUTPUT_NAME_FLOAT)
+	if not await _capture_frame(viewport, canvas, float_path):
+		_fail("Feedback18 sale-float Vulkan capture save failed")
 		return
 	debug = renderer.get_tower_shop_draw_debug_state_for_tests()
-	if not _verify_draw_debug(debug, 8):
-		_fail("selected-sale draw path lost product, slot, currency, or draw-budget contract")
+	if not _verify_draw_debug(debug, false, 1):
+		_fail("Feedback18 float draw path exceeded its budget or lost content")
 		return
-	print("tower_shop_screen_redesign_visual_qa: evidence_before=%s" % before_path)
-	print("tower_shop_screen_redesign_visual_qa: evidence_after=%s" % after_path)
-	print("tower_shop_screen_redesign_visual_qa: stock_without_chance_gem=ok")
-	print("tower_shop_screen_redesign_visual_qa: sale_select_confirm_50_percent=ok")
-	print("tower_shop_screen_redesign_visual_qa: structure=7+sale+exit")
-	print("tower_shop_screen_redesign_visual_qa: currencies=gold+muhon")
-	print("tower_shop_screen_redesign_visual_qa: lucky_pouch_icon=approved_imagegen_v1")
+
+	print("tower_shop_screen_redesign_visual_qa: evidence_drag=%s" % drag_path)
+	print("tower_shop_screen_redesign_visual_qa: evidence_float=%s" % float_path)
+	print("tower_shop_screen_redesign_visual_qa: immediate_sale_no_confirm=ok")
+	print("tower_shop_screen_redesign_visual_qa: drag_lift_and_drop_region=ok")
+	print("tower_shop_screen_redesign_visual_qa: sale_float_midpoint=+200_gold_rise15_fade1")
+	print("tower_shop_screen_redesign_visual_qa: structure=7+exit")
+	print("tower_shop_screen_redesign_visual_qa: draw_budget=ok")
 	print("tower_shop_screen_redesign_visual_qa: vulkan=ok")
 	print("tower_shop_screen_redesign_visual_qa: ok")
 	quit(0)
 
 
-func _build_actions(sale_selected: bool) -> Array[Dictionary]:
+func _build_actions() -> Array[Dictionary]:
 	var catalog := ActiveItemCatalog.new()
 	var actions: Array[Dictionary] = []
 	for index in range(PRODUCT_ITEM_NAMES.size()):
@@ -229,16 +248,15 @@ func _build_actions(sale_selected: bool) -> Array[Dictionary]:
 			"payload": {"choice": _active_item_choice(item_data)},
 		})
 	actions.append({
-		"id": "shop_purchase:visual-capsule",
+		"id": "shop_purchase:visual-lucky-pouch",
 		"label": "복주머니",
 		"cost_gold": 200,
 		"cost_text": "200 금화",
 		"enabled": true,
-		"unavailable_reason": "",
 		"payload": {"choice": {
-			"id": "capsule",
+			"id": "lucky_pouch",
 			"name": "복주머니",
-			"description": "복주머니를 열어 무작위 액티브 아이템 하나를 획득합니다.",
+			"description": "무작위 액티브 아이템 하나를 획득합니다.",
 			"level_text": "행운 물자",
 			"rarity": "unknown",
 			"card_content_kind": "capsule",
@@ -246,40 +264,10 @@ func _build_actions(sale_selected: bool) -> Array[Dictionary]:
 			"item_data": {},
 		}},
 	})
-	if sale_selected:
-		var sold_item := catalog.build_item_by_name(PRODUCT_ITEM_NAMES[1])
-		var original_price := TowerAscentTuning.get_shop_active_item_gold_price(
-			str(sold_item.get("name", ""))
-		)
-		var sell_price := int(
-			original_price * TowerAscentTuning.SHOP_ACTIVE_ITEM_SELL_PRICE_RATIO
-		)
-		var sale_choice := _active_item_choice(sold_item)
-		sale_choice["name"] = "판매 확인 · %s" % str(sale_choice.get("name", ""))
-		sale_choice["level_text"] = "판매"
-		sale_choice["slot_index"] = 1
-		sale_choice["sell_price"] = sell_price
-		actions.append({
-			"id": "shop_sell_confirm:1",
-			"label": str(sale_choice.get("name", "")),
-			"cost_gold": sell_price,
-			"cost_text": "+%d 금화" % sell_price,
-			"price_text": "+%d" % sell_price,
-			"enabled": true,
-			"payload": {"choice": sale_choice},
-		})
 	return actions
 
 
-func _visual_item_data() -> Array[Dictionary]:
-	var catalog := ActiveItemCatalog.new()
-	var result: Array[Dictionary] = []
-	for item_name in PRODUCT_ITEM_NAMES:
-		result.append(catalog.build_item_by_name(str(item_name)))
-	return result
-
-
-func _build_owned_slots(sale_selected: bool) -> Array[Dictionary]:
+func _build_owned_slots() -> Array[Dictionary]:
 	var catalog := ActiveItemCatalog.new()
 	var result: Array[Dictionary] = []
 	for slot_index in range(3):
@@ -293,8 +281,15 @@ func _build_owned_slots(sale_selected: bool) -> Array[Dictionary]:
 		choice["sell_price"] = int(
 			original_price * TowerAscentTuning.SHOP_ACTIVE_ITEM_SELL_PRICE_RATIO
 		)
-		choice["sale_selected"] = sale_selected and slot_index == 1
 		result.append(choice)
+	return result
+
+
+func _visual_item_data() -> Array[Dictionary]:
+	var catalog := ActiveItemCatalog.new()
+	var result: Array[Dictionary] = []
+	for item_name in PRODUCT_ITEM_NAMES:
+		result.append(catalog.build_item_by_name(str(item_name)))
 	return result
 
 
@@ -310,56 +305,42 @@ func _active_item_choice(item_data: Dictionary) -> Dictionary:
 	}
 
 
-func _verify_model(model: Dictionary, sale_selected: bool) -> bool:
+func _verify_base_model(model: Dictionary) -> bool:
 	var actions: Array = model.get("actions", [])
 	var action_rects: Array = model.get("action_rects", [])
 	var product_rects: Array = model.get("shop_stock_card_rects", [])
 	var owned_rects: Array = model.get("shop_owned_slot_rects", [])
-	var product_count := 8 if sale_selected else 7
-	if actions.size() != product_count + 1 or action_rects.size() != product_count + 1:
+	if actions.size() != 8 or action_rects.size() != 8:
 		return false
-	if product_rects.size() != product_count or owned_rects.size() != 3:
+	if product_rects.size() != 7 or owned_rects.size() != 3:
 		return false
-	if str((actions[actions.size() - 1] as Dictionary).get("id", "")) != "end_work":
+	if str((actions[7] as Dictionary).get("id", "")) != "end_work":
 		return false
 	for action_value in actions:
-		if var_to_str(action_value).contains("chance_gem"):
-			return false
-	var pouch_action: Dictionary = actions[6]
-	var pouch_choice: Dictionary = pouch_action.get("payload", {}).get("choice", {})
-	if (
-		str(pouch_action.get("label", "")) != "복주머니"
-		or int(pouch_action.get("cost_gold", -1)) != 200
-		or not bool(pouch_action.get("enabled", false))
-		or str(pouch_choice.get("card_content_kind", "")) != "capsule"
-		or not (pouch_choice.get("item_data", {}) as Dictionary).is_empty()
-	):
-		return false
-	var owned_panel: Rect2 = model.get("shop_owned_panel_rect", Rect2())
-	for rect_value in owned_rects:
-		if not (rect_value is Rect2) or not owned_panel.encloses(rect_value as Rect2):
-			return false
-	var owned_items: Array = model.get("shop_owned_items", [])
-	if sale_selected:
-		var confirm: Dictionary = actions[7]
-		var selected_owned: Dictionary = owned_items[1]
+		var action_text := var_to_str(action_value)
 		if (
-			str(confirm.get("id", "")) != "shop_sell_confirm:1"
-			or str(confirm.get("price_text", "")) != "+200"
-			or int(confirm.get("cost_gold", -1)) != 200
-			or not bool(selected_owned.get("sale_selected", false))
+			action_text.contains("chance_gem")
+			or action_text.contains("shop_sell_select:")
+			or action_text.contains("shop_sell_confirm:")
 		):
 			return false
-	elif bool((owned_items[1] as Dictionary).get("sale_selected", false)):
-		return false
+	for owned_value in model.get("shop_owned_items", []) as Array:
+		if bool((owned_value as Dictionary).get("sale_selected", false)):
+			return false
 	return true
 
 
-func _verify_draw_debug(debug: Dictionary, expected_product_count: int) -> bool:
+func _verify_draw_debug(
+	debug: Dictionary,
+	expected_drag_active: bool,
+	expected_float_count: int
+) -> bool:
 	return (
-		int(debug.get("product_count", -1)) == expected_product_count
+		int(debug.get("product_count", -1)) == 7
 		and int(debug.get("owned_slot_count", -1)) == 3
 		and int(debug.get("currency_entry_count", -1)) == 2
+		and bool(debug.get("drag_active", false)) == expected_drag_active
+		and int(debug.get("gold_float_count", -1)) == expected_float_count
 		and bool(debug.get("within_ceiling", false))
 	)
 

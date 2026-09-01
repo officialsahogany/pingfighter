@@ -2495,6 +2495,10 @@ func play_trade() -> void:
 	_play_with_pitch(trade_sfx, randf_range(0.98, 1.02))
 
 
+func play_tower_shop_trade() -> void:
+	_play_with_pitch(trade_sfx, 1.0)
+
+
 func play_brick_wall_destroy() -> void:
 	if not _play_with_pitch(brick_wall_destroy_sfx, randf_range(0.94, 1.06)):
 		play_wall_hit(0.0)

@@ -45,11 +45,11 @@ try {
     if (
         $exitCode -ne 0 `
         -or $seriousErrors.Count -gt 0 `
-        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: stock_without_chance_gem=ok") `
-        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: sale_select_confirm_50_percent=ok") `
-        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: structure=7+sale+exit") `
-        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: currencies=gold+muhon") `
-        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: lucky_pouch_icon=approved_imagegen_v1") `
+        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: immediate_sale_no_confirm=ok") `
+        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: drag_lift_and_drop_region=ok") `
+        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: sale_float_midpoint=+200_gold_rise15_fade1") `
+        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: structure=7+exit") `
+        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: draw_budget=ok") `
         -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: vulkan=ok") `
         -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: ok")
     ) {
