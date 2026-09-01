@@ -89,18 +89,22 @@ func _verify_defense_and_appearance_tuning() -> void:
 	patrol_profile.set_enhancement_rewards(patrol_rewards)
 	_expect_float(
 		patrol_profile.get_stat("defense_rate", 0.0),
-		base_defense + 0.08,
-		"one defense stack should add eight percentage points"
+		base_defense + LingpetCurrentProfile.ENHANCEMENT_PATROL_DEFENSE_BONUS,
+		"one defense stack should add the profile-owned defense bonus"
 	)
-	patrol_rewards["defense_stacks"] = 6
+	patrol_rewards["defense_stacks"] = LingpetEnhancementBuffStore.MAX_DEFENSE_STACKS
 	patrol_rewards["signature"] = LingpetEnhancementBuffStore.build_reward_signature(
 		patrol_rewards
 	)
 	patrol_profile.set_enhancement_rewards(patrol_rewards)
 	_expect_float(
 		patrol_profile.get_stat("defense_rate", 0.0),
-		base_defense + 0.48,
-		"six defense stacks should add forty-eight percentage points"
+		base_defense + minf(
+			float(LingpetEnhancementBuffStore.MAX_DEFENSE_STACKS)
+			* LingpetCurrentProfile.ENHANCEMENT_PATROL_DEFENSE_BONUS,
+			LingpetCurrentProfile.ENHANCEMENT_PATROL_DEFENSE_STACK_CAP
+		),
+		"maximum defense stacks should respect the profile-owned defense cap"
 	)
 
 	var flight_profile := LingpetCurrentProfile.new()
@@ -115,8 +119,8 @@ func _verify_defense_and_appearance_tuning() -> void:
 	flight_profile.set_enhancement_rewards(flight_rewards)
 	_expect_float(
 		flight_profile.get_stat("appearance_rate", 0.0),
-		base_appearance + 0.08,
-		"one flight mobility stack should add eight appearance-rate percentage points"
+		base_appearance + LingpetCurrentProfile.ENHANCEMENT_FLIGHT_APPEARANCE_BONUS,
+		"one flight mobility stack should add the profile-owned appearance bonus"
 	)
 	flight_rewards["mobility_stacks"] = 6
 	flight_rewards["signature"] = LingpetEnhancementBuffStore.build_reward_signature(
@@ -125,8 +129,12 @@ func _verify_defense_and_appearance_tuning() -> void:
 	flight_profile.set_enhancement_rewards(flight_rewards)
 	_expect_float(
 		flight_profile.get_stat("appearance_rate", 0.0),
-		base_appearance + 0.48,
-		"six flight mobility stacks should add forty-eight appearance-rate percentage points"
+		base_appearance + minf(
+			float(LingpetEnhancementBuffStore.MAX_MOBILITY_STACKS)
+			* LingpetCurrentProfile.ENHANCEMENT_FLIGHT_APPEARANCE_BONUS,
+			LingpetCurrentProfile.ENHANCEMENT_FLIGHT_APPEARANCE_CAP
+		),
+		"maximum flight mobility stacks should respect the profile-owned appearance cap"
 	)
 
 

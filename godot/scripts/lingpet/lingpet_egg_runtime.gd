@@ -3622,7 +3622,7 @@ func _build_companion_draw_config(
 	var active_skill_value: Variant = visual_surface.get("active_skill", {})
 	if active_skill_value is Dictionary:
 		active_skill_visual = active_skill_value
-	var companion_visible: bool = bool(companion_visible_override)
+	var companion_visible := false
 	if companion_visible_override == null:
 		companion_visible = _companion_body_presence_resolver.is_visible_for_draw_from_surface(
 			visual_surface,
@@ -3630,6 +3630,8 @@ func _build_companion_draw_config(
 			_starlight_tracking_state,
 			_companion_motion_state
 		)
+	else:
+		companion_visible = bool(companion_visible_override)
 	var draw_config: Dictionary = _companion_draw_context_builder.build_config({
 		"companion_skill_flash_style": str(active_skill_visual.get("companion_skill_flash_style", "")),
 		"companion_active": _is_guardian_summoned() or transition_alpha < 1.0,

@@ -158,7 +158,7 @@ func _verify_catalog_no_skill_and_lumion_pool() -> void:
 	var solar_entry := LingpetCatalog.get_active_skill_entry("lumion_solar_bolt")
 	_expect_str(str(solar_entry.get("runtime_kind", "")), "solar_bolt", "Solar Bolt catalog entry should expose runtime_kind")
 	_expect(str(solar_entry.get("card_texture_path", "")).ends_with("lumion_solar_bolt_skillcard_imagegen_v1.png"), "Solar Bolt should use its dedicated golden skill-card art")
-	_expect(str(solar_entry.get("icon_texture_path", "")).ends_with("lumion_solar_bolt_skill_icon_imagegen_v1.png"), "Solar Bolt should use its dedicated golden skill icon")
+	_expect(str(solar_entry.get("icon_texture_path", "")).ends_with("lumion_solar_bolt_skill_icon_hwangyeok_v2.png"), "Heaven-Thunder Counter should use its dedicated rebranded skill icon")
 	_expect(ProjectResourceLoader.texture_resource_exists(str(solar_entry.get("card_texture_path", ""))), "Solar Bolt dedicated card path should be loadable")
 	_expect(ProjectResourceLoader.texture_resource_exists(str(solar_entry.get("icon_texture_path", ""))), "Solar Bolt dedicated icon path should be loadable")
 
@@ -691,7 +691,11 @@ func _expect_runtime_channel_matches_loadout(owner: FakeOwner, loadout: Dictiona
 	else:
 		_expect(level > 0, "%s non-empty id should have positive level" % label)
 		_expect(ids.has(skill_id), "%s ids should include the primary skill" % label)
-		_expect_eq(slot_count, 1, "%s slot count should open with a primary skill" % label)
+		if channel == "active" and skill_id == "baekrin_mokrin_transform":
+			_expect(ids.has("baekrin_saddle"), "%s Baekrin active ids should include its saddle permit" % label)
+			_expect_eq(slot_count, 2, "%s Baekrin active slot count should open both intended skills" % label)
+		else:
+			_expect_eq(slot_count, 1, "%s slot count should open with a primary skill" % label)
 		_expect_eq(int(levels.get(skill_id, 0)), level, "%s level map should mirror primary level" % label)
 
 

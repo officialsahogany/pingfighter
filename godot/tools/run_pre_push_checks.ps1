@@ -327,6 +327,7 @@ $focusedSmoke = @(
     "res://tests/lingpet_overflow_guardian_snapshot_builder_owner_smoke.gd",
     "res://tests/lingpet_rail_card_surface_builder_owner_smoke.gd",
     "res://tests/lingpet_egg_runtime_smoke.gd",
+    "res://tests/guardian_spirit_skill_rebrand_smoke.gd",
     "res://tests/lingpet_acquisition_lifecycle_coordinator_owner_smoke.gd",
     "res://tests/lingpet_companion_motion_coordinator_refactor_smoke.gd",
     "res://tests/lingpet_companion_player_runtime_resolver_smoke.gd",

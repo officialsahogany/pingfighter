@@ -152,7 +152,7 @@ func _verify_dispatcher_catalog_assets() -> void:
 	_expect(str(skill.get("runtime_kind", "")) == "gatling_burst", "Gatling Burst metadata should use the gatling_burst runtime kind")
 	_expect(is_equal_approx(float(skill.get("cooldown", 0.0)), 50.0), "Volty Gatling Burst should use the requested 50-second cooldown")
 	_expect(is_equal_approx(float(skill.get("windup_seconds", -1.0)), 0.0), "Gatling Burst should not add a separate lingpet windup before the original 1-second mount")
-	_expect(str(skill.get("icon_texture_path", "")).ends_with("volty_gatling_burst_skill_icon.png"), "Gatling Burst should use the tank-mode AutoSprite crop as its skill icon")
+	_expect(str(skill.get("icon_texture_path", "")).ends_with("volty_gatling_burst_skill_icon_hwangyeok_v2.png"), "Gatling Burst should use its rebranded Hwangyeokjeon skill icon")
 	var icon_texture: Variant = load(str(skill.get("icon_texture_path", "")))
 	_expect(icon_texture is Texture2D, "Gatling Burst skill icon should import as a Texture2D")
 	var volty_skill_ids := _skill_ids(LingpetCatalog.get_active_skill_pool("volty"))
@@ -162,8 +162,6 @@ func _verify_dispatcher_catalog_assets() -> void:
 	for path in [
 		"res://assets/sprites/lingpet/volty_gatling_tank_transform.png",
 		"res://assets/sprites/lingpet/volty_gatling_tank_transform_manifest.json",
-		"res://assets/sprites/lingpet/volty_gatling_burst_skill_icon.png",
-		"res://assets/sprites/lingpet/volty_gatling_burst_skill_icon_manifest.json",
 		"res://assets/sounds/gatling.wav",
 		"res://assets/sounds/smallboyshoot.wav",
 		"res://assets/sounds/tanktransform.wav",

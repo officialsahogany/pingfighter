@@ -33,8 +33,10 @@ func _verify_catalog_entry() -> void:
 	_expect(LingpetCatalog.get_visual_path("monkeyring", "cutin_dismiss_anim") == root + "/monkeyring_click_reaction_anim.png", "Monkeyring acquisition dismiss should reuse the HQ Hwangyeokjeon click sheet")
 	_expect(LingpetCatalog.get_visual_path("monkeyring", "click_reaction_anim") == root + "/monkeyring_click_reaction_anim.png", "Monkeyring should use the Hwangyeokjeon click sheet for panel reactions")
 	_expect(LingpetCatalog.get_visual_path("monkeyring", "companion_click_reaction_anim") == root + "/monkeyring_companion_click_reaction_anim.png", "Monkeyring should use the downscaled Hwangyeokjeon battle click sheet")
-	for key in ["companion_idle", "companion_move_left", "companion_move_right", "companion_walk", "companion_strike", "companion_cast"]:
+	for key in ["companion_idle", "companion_move_left", "companion_move_right", "companion_walk"]:
 		_expect(LingpetCatalog.get_visual_path("monkeyring", key) == root + "/monkeyring_companion_25f.png", "Monkeyring %s should use the Hwangyeokjeon companion sheet" % key)
+	_expect(LingpetCatalog.get_visual_path("monkeyring", "companion_strike") == "res://assets/sprites/lingpet/monkeyring_companion_strike.png", "Monkeyring strike should preserve its dedicated tail-slap sheet")
+	_expect(LingpetCatalog.get_visual_path("monkeyring", "companion_cast") == "res://assets/sprites/lingpet/monkeyring_companion_wild_roar_cast.png", "Monkeyring cast should preserve its dedicated Wild Roar sheet")
 	var effect_text := LingpetCatalog.get_effect_text("monkeyring")
 	_expect(effect_text.find("디버그") < 0, "Monkeyring is now a production hatch pet, so its player-facing effect text must not expose debug wording")
 	_expect(effect_text.find("파초미끄럼") >= 0 and effect_text.find("산왕호령") >= 0, "Monkeyring effect text should describe its two rebranded active skills")

@@ -92,7 +92,7 @@ func _verify_dispatcher_and_catalog() -> void:
 	var skill: Dictionary = LingpetCatalog.get_active_skill_entry("rabi_soul_clone")
 	_expect(not skill.is_empty(), "Rabi catalog should expose Soul Clone metadata")
 	_expect(str(skill.get("runtime_kind", "")) == "soul_clone", "Soul Clone metadata should use the soul_clone runtime kind")
-	_expect(str(skill.get("name", "")) == "영혼분신", "Rabi active skill should use the requested Korean Soul Clone name")
+	_expect(str(skill.get("name", "")) == "혼령분신술", "Rabi active skill should expose its rebranded Korean Soul Clone name")
 	_expect(is_equal_approx(float(skill.get("cooldown", 0.0)), 55.0), "Rabi Soul Clone should use the requested 55-second cooldown")
 	_expect(is_equal_approx(float(skill.get("windup_seconds", 0.0)), 0.8), "Rabi Soul Clone should keep a short cast wind-up")
 	_expect(str(LingpetCatalog.build_default_loadout("rabi").get("active_skill_id", "")) == "rabi_soul_clone", "Rabi default loadout should choose Soul Clone")
@@ -108,7 +108,7 @@ func _verify_dispatcher_and_catalog() -> void:
 	_expect(is_equal_approx(float(lv1.get("duration_seconds", 0.0)), 15.0), "Soul Clone Lv.1 should keep the original 15-second duration")
 	_expect(is_equal_approx(float(lv3.get("duration_seconds", 0.0)), 17.0), "Soul Clone Lv.3 should extend to 17 seconds")
 	_expect(is_equal_approx(float(lv5.get("duration_seconds", 0.0)), 20.0), "Soul Clone Lv.5 should extend to 20 seconds")
-	_expect(str(skill.get("description", "")).find("Lv.3") >= 0 and str(skill.get("description", "")).find("Lv.5") >= 0, "Soul Clone description should expose the clone-count level breakpoints")
+	_expect(str(skill.get("description", "")).find("3성") >= 0 and str(skill.get("description", "")).find("5성") >= 0, "Soul Clone description should expose the star-rank clone-count breakpoints")
 	var payload_builder_source := FileAccess.get_file_as_string("res://scripts/lingpet/lingpet_companion_skill_launch_payload_builder.gd")
 	_expect(payload_builder_source.find("\"clone_count\"") >= 0 and payload_builder_source.find("\"duration_seconds\"") >= 0, "payload builder should pass Soul Clone flattened level values into launch_context")
 
@@ -184,7 +184,7 @@ func _verify_rail_card_casting_status() -> void:
 	var runtime := FakeLingpetRuntime.new()
 	runtime.snapshot = {
 		"companion_skill_id": "rabi_soul_clone",
-		"companion_skill_name": "영혼분신",
+		"companion_skill_name": "혼령분신술",
 		"companion_skill_description": "모락모랑의 영혼 분신이 공을 튕겨냅니다.",
 		"companion_skill_card_path": "res://assets/sprites/lingpet/rabi_cutin_art_sd_identity_v3_clean.png",
 		"companion_skill_cooldown": 44.0,
