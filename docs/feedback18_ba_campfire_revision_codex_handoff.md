@@ -4,6 +4,21 @@
 tip `e6d0aa43e` (기준선 be4480204). **본 트리 착지는 보류**했다 — 아래를 후보
 브랜치에서 수리해 새 tip 으로 재제출하라. 본 트리 편집·통합·푸시 금지.
 
+## 작업 위치 (새 세션도 여기서 이어서)
+
+- 워크트리: `D:\codex_tmp\bosspong_feedback18_ba_be4480204` (존재·clean 확인됨)
+- 브랜치: `codex/feedback18-ba-campfire-finish-20260901`, 현재 tip `e6d0aa43e`
+- ⚠️이 경로는 git `safe.directory` 미등록이라 `dubious ownership` 으로 막힐 수
+  있다. 막히면 먼저:
+  `git config --global --add safe.directory D:/codex_tmp/bosspong_feedback18_ba_be4480204`
+- **새 워크트리를 만들거나 기준선에서 다시 시작하지 말 것.** 기존 커밋 위에
+  수정 커밋을 얹어라(히스토리 재작성 불필요 — 단 BA-R1 의 LFS 전환은 같은
+  브랜치 안에서 재커밋해야 한다).
+- 참고: 본 트리는 그 사이 `8f11e290b` 까지 전진했다(피드백18 BD·BC 착지 포함).
+  BA 경로와의 생산 충돌은 `tower_ascent_flow_renderer.gd` 한 파일뿐이고 함수
+  구간이 갈라져 있어(BA=화로 비트맵 아트/상수, BC=수련장·명판) 착지 시 관제탑이
+  3-way 로 흡수한다. 리베이스하지 말 것.
+
 ## 착지 보류 사유
 
 관제탑 적대 리뷰 결과 BA-1/BA-2/BA-3 구현은 지시문 요구를 전부 충족했다
