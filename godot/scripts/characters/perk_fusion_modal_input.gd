@@ -88,6 +88,12 @@ func resolve(event: InputEvent, snapshot: Dictionary, view_size: Vector2) -> Dic
 		var mouse := event as InputEventMouseButton
 		if mouse.button_index != MOUSE_BUTTON_LEFT:
 			return _with_pointer_focus({"consumed": true})
+		if mouse.pressed and str(snapshot.get("phase", "")) == "reveal":
+			# The result surface has no sibling pointer actions. Route an anywhere
+			# left-click through the same confirm/finish entry point as Enter so
+			# modal close side effects remain centralized.
+			_clear_pointer_press_latch()
+			return _with_pointer_focus({"consumed": true, "confirm": true})
 		if not mouse.pressed:
 			return _resolve_left_release(mouse.position, snapshot, view_size)
 		var candidate_index := _layout.get_candidate_index_at(snapshot, mouse.position, view_size)

@@ -269,7 +269,7 @@ func _init() -> void:
 	_verify_low_count_rare_promotion_commits_through_s2()
 	_verify_result_box_dowsing_finish_is_transactionally_idempotent()
 	_verify_rt_release_gate_blocks_phase_cascade()
-	_verify_late_phase_grid_click_cannot_consume_finish_latches()
+	_verify_late_phase_click_routes_preserve_animation_and_finish_reveal()
 	_verify_modal_preview_rebuilds_only_when_selection_changes()
 	_verify_core_stabilizer_preview_matches_committed_result()
 	_verify_modal_preview_matches_commit_catalog_for_non_default_max_levels()
@@ -668,7 +668,7 @@ func _verify_rt_release_gate_blocks_phase_cascade() -> void:
 	_expect(not state.choice_active and state.selected_choice_sequence == 1, "third released RT edge should finish S4 exactly once")
 
 
-func _verify_late_phase_grid_click_cannot_consume_finish_latches() -> void:
+func _verify_late_phase_click_routes_preserve_animation_and_finish_reveal() -> void:
 	var fixture: Dictionary = _build_fixture(1)
 	var state: Object = fixture["state"]
 	var registry: Object = fixture["registry"]
@@ -691,6 +691,17 @@ func _verify_late_phase_grid_click_cannot_consume_finish_latches() -> void:
 	var commit_result: Dictionary = state._confirm_perk_fusion_modal(null, registry, _success_rolls())
 	_expect(bool(commit_result.get("accepted", false)), "normal confirm must still commit after a confirm-card grid click")
 
+	var animation_snapshot: Dictionary = state.get_perk_fusion_modal_snapshot()
+	var animation_layout: Dictionary = layout_helper.build_layout(animation_snapshot, view_size)
+	state._handle_perk_fusion_modal_input(
+		_mouse_click((animation_layout.get("result_rect", Rect2()) as Rect2).get_center()),
+		null,
+		registry,
+		view_size
+	)
+	_expect(str(state._perk_fusion_modal_flow.get_phase()) == "animation", "left click during the locked fusion animation must remain a no-op")
+	_expect(state.choice_active and state.selected_choice_sequence == 0, "early animation click must retain the frozen raw choice transaction")
+
 	state._confirm_perk_fusion_modal(null, registry)
 	_expect(str(state._perk_fusion_modal_flow.get_phase()) == "reveal", "fixture should skip animation into reveal")
 	var reveal_snapshot: Dictionary = state.get_perk_fusion_modal_snapshot()
@@ -701,10 +712,8 @@ func _verify_late_phase_grid_click_cannot_consume_finish_latches() -> void:
 		registry,
 		view_size
 	)
-	_expect(str(state._perk_fusion_modal_flow.get_phase()) == "reveal", "reveal result-card click must not consume the one-shot finish request")
-	_expect(state.choice_active and state.selected_choice_sequence == 0, "reveal result-card click must leave the raw choice transaction guarded")
-	state._handle_perk_fusion_modal_input(_key_press(KEY_ENTER), null, registry, view_size)
-	_expect(not state.choice_active and state.selected_choice_sequence == 1, "Enter must still finish normally after the reveal-card click regression sequence")
+	_expect(not state.is_perk_fusion_modal_active(), "reveal result-card left click must close through the production modal route")
+	_expect(not state.choice_active and state.selected_choice_sequence == 1, "reveal left click must inherit the normal choice-finish transaction exactly once")
 
 
 func _verify_modal_preview_rebuilds_only_when_selection_changes() -> void:

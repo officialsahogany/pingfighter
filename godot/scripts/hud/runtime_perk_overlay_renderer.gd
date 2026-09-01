@@ -168,8 +168,8 @@ const UNLOCK_SHOWCASE_PANEL_HORIZONTAL_MARGIN := 84.0
 const UNLOCK_SHOWCASE_TITLE_TEXT := "새 초식 습득!"
 const UNLOCK_SHOWCASE_PROMPT_TEXT := "아무 키나 눌러 계속"
 const TITLE_FONT_SIZE := 44
-const TOWER_REWARD_BALANCE_FONT_SIZE := 26.0
-const TOWER_REWARD_BALANCE_MIN_FONT_SIZE := 21
+const TOWER_REWARD_BALANCE_FONT_SIZE := 52.0
+const TOWER_REWARD_BALANCE_MIN_FONT_SIZE := 42
 const TOWER_REWARD_BALANCE_ICON_FONT_RATIO := 0.92
 const TOWER_REWARD_BALANCE_TEXT_GAP_ICON_RATIO := 0.42
 const TOWER_REWARD_BALANCE_ROW_HEIGHT_FONT_RATIO := 1.32
@@ -4703,7 +4703,12 @@ func build_tower_reward_balance_rows(
 	)
 	var icon_size := float(font_size) * TOWER_REWARD_BALANCE_ICON_FONT_RATIO
 	var text_gap := icon_size * TOWER_REWARD_BALANCE_TEXT_GAP_ICON_RATIO
-	var row_height := float(font_size) * TOWER_REWARD_BALANCE_ROW_HEIGHT_FONT_RATIO
+	var font_ascent := font.get_ascent(font_size)
+	var font_descent := font.get_descent(font_size)
+	var row_height := maxf(
+		float(font_size) * TOWER_REWARD_BALANCE_ROW_HEIGHT_FONT_RATIO,
+		font_ascent + font_descent
+	)
 	var text_size := font.get_string_size(
 		text,
 		HORIZONTAL_ALIGNMENT_LEFT,
@@ -4731,6 +4736,13 @@ func build_tower_reward_balance_rows(
 		row_rect.get_center().y
 	)
 	var text_left := icon_center.x + icon_size * 0.5 + text_gap
+	var text_baseline_y := (
+		row_rect.get_center().y + (font_ascent - font_descent) * 0.5
+	)
+	var text_glyph_bounds := Rect2(
+		Vector2(text_left, text_baseline_y - font_ascent),
+		Vector2(text_size.x, font_ascent + font_descent)
+	)
 	rows.append({
 		"rect": row_rect,
 		"icon_center": icon_center,
@@ -4741,6 +4753,11 @@ func build_tower_reward_balance_rows(
 			Vector2(maxf(0.0, row_rect.end.x - text_left), row_rect.size.y)
 		),
 		"font_size": font_size,
+		"text_baseline": Vector2(text_left, text_baseline_y),
+		"text_glyph_bounds": text_glyph_bounds,
+		"icon_text_center_delta_y": absf(
+			icon_center.y - text_glyph_bounds.get_center().y
+		),
 	})
 	return rows
 
@@ -4767,9 +4784,13 @@ func _draw_tower_reward_balance_row(
 	var font := _get_font()
 	if font == null:
 		return
-	var baseline := Vector2(
-		text_rect.position.x,
-		text_rect.position.y + (text_rect.size.y - float(font_size)) * 0.5 + font.get_ascent(font_size)
+	var baseline: Vector2 = row.get(
+		"text_baseline",
+		Vector2(
+			text_rect.position.x,
+			text_rect.get_center().y
+			+ (font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5
+		)
 	)
 	var outline_size := maxi(
 		1,

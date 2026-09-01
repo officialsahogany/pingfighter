@@ -30,6 +30,9 @@ const VictoryLootPhaseState := preload(
 const GAME_SIZE := Vector2i(2020, 1246)
 const COMPACT_GAME_SIZE := Vector2i(760, 750)
 const OUTPUT_DIR := "res://.godot/codex_captures/tower_reward_pick"
+const FEEDBACK19_CA_OUTPUT_DIR := (
+	"res://.godot/codex_captures/feedback19_ca_reward_header"
+)
 
 
 class CaptureOwner:
@@ -341,7 +344,18 @@ func _run() -> void:
 		quit(1)
 		return
 	LanguageSettings.set_test_locale_override("ko")
-	var output_dir := ProjectSettings.globalize_path(OUTPUT_DIR)
+	var feedback19_header_only := OS.get_cmdline_user_args().has(
+		"--feedback19-ca-header-only"
+	)
+	var output_dir_resource := OUTPUT_DIR
+	if feedback19_header_only:
+		var capture_run_id := OS.get_environment(
+			"FEEDBACK19_CA_REWARD_HEADER_CAPTURE_RUN_ID"
+		).strip_edges()
+		if capture_run_id.is_empty():
+			capture_run_id = "manual"
+		output_dir_resource = FEEDBACK19_CA_OUTPUT_DIR.path_join(capture_run_id)
+	var output_dir := ProjectSettings.globalize_path(output_dir_resource)
 	var mkdir_error := DirAccess.make_dir_recursive_absolute(output_dir)
 	if mkdir_error != OK:
 		push_error("reward-pick capture directory creation failed: %d" % mkdir_error)
@@ -352,11 +366,18 @@ func _run() -> void:
 		_build_general_choices(),
 		0,
 		output_dir,
-		true,
+		not feedback19_header_only,
 		{},
 		-1,
 		-1
 	):
+		return
+	if feedback19_header_only:
+		LanguageSettings.set_test_locale_override("")
+		print("feedback19_ca_reward_header_visual_qa: PASS=3 FAIL=0 TOTAL=3")
+		print("feedback19_ca_reward_header_visual_qa: evidence=%s" % output_dir)
+		print("feedback19_ca_reward_header_visual_qa: ok")
+		quit(0)
 		return
 	if not await _capture_offer(
 		"vision_reward_pick.png",

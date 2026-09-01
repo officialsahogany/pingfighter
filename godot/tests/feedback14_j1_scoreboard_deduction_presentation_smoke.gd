@@ -656,16 +656,25 @@ func _test_production_input_policy_and_skip() -> void:
 	_expect(tower.input_calls == 1, "F9 must pass the deduction gate to the downstream capture route")
 
 	var redraws_before_skip := owner.redraw_requests
-	var skip := InputEventKey.new()
-	skip.keycode = KEY_SPACE
+	var skip := InputEventMouseButton.new()
+	skip.button_index = MOUSE_BUTTON_LEFT
 	skip.pressed = true
 	controller.handle_unhandled_input(skip, owner, registry, Callable(registry, "get_instance"), {})
-	_expect(not _is_transform_active(state), "non-echo key press must skip through production input")
-	_expect(owner.redraw_requests == redraws_before_skip + 1, "production skip must request exactly one additional battle redraw")
-	_expect(playback.start_calls == 1 and playback.active, "skip must hand off to highlight exactly once")
+	_expect(_is_transform_active(state), "A-B click skip must retain the final Muhon reveal")
+	_expect(_phase(state) == PHASE_DEDUCTION_REVEAL, "A-B click skip must land at the authored final Muhon phase")
+	_expect(is_equal_approx(_elapsed(state), MIRAGE_END), "A-B click skip must not advance beyond final-reveal start")
+	_expect(owner.redraw_requests == redraws_before_skip + 1, "A-B click skip must request exactly one additional battle redraw")
+	_expect(playback.start_calls == 0, "A-B click skip must not hand off before final Muhon completes")
 	_expect(tower.input_calls == 1, "skip must not leak to Tower input")
+	var locked_elapsed := _elapsed(state)
 	controller.handle_unhandled_input(skip, owner, registry, Callable(registry, "get_instance"), {})
-	_expect(playback.start_calls == 1, "repeated press after skip must not restart highlight")
+	_expect(_is_transform_active(state), "click during final Muhon reveal must not finish the transform")
+	_expect(is_equal_approx(_elapsed(state), locked_elapsed), "click during final Muhon reveal must not advance its timer")
+	_expect(owner.redraw_requests == redraws_before_skip + 1, "blocked final-reveal click must not request a fake skip redraw")
+	_expect(playback.start_calls == 0 and tower.input_calls == 1, "blocked final-reveal click must stay inside the scoreboard gate")
+	_update_transform(state, TOTAL_END - _elapsed(state))
+	_expect(not _is_transform_active(state), "final Muhon reveal must finish only through its timer")
+	_expect(playback.start_calls == 1 and playback.active, "natural final Muhon completion must hand off to highlight once")
 	_cleanup_fixture(fixture)
 
 

@@ -179,9 +179,13 @@ func update_victory_margin_transform(delta: float) -> void:
 func handle_victory_margin_input(event: InputEvent) -> bool:
 	if not _victory_margin_transform_active or not _is_victory_margin_skip_press(event):
 		return false
-	_victory_margin_elapsed = VICTORY_MARGIN_TOTAL_DURATION
+	# A-B remains skippable, but the final Muhon total is an authored reward
+	# beat. Once deduction_reveal begins, presses are consumed by the owning
+	# battle input gate without advancing or finishing this timeline.
+	if _victory_margin_elapsed >= VICTORY_MARGIN_DEDUCTION_REVEAL_START:
+		return false
+	_victory_margin_elapsed = VICTORY_MARGIN_DEDUCTION_REVEAL_START
 	_play_victory_margin_reward_audio_once()
-	_finish_victory_margin_transform_once()
 	return true
 
 

@@ -116,6 +116,10 @@ func _init() -> void:
 			int(later_action.get("select_index", -1)) < 0,
 			"%s phase must not expose stale material cells as click targets" % later_phase
 		)
+		_expect(
+			bool(later_action.get("confirm", false)) == (later_phase == "reveal"),
+			"only reveal-phase left press may share the normal confirm/finish route"
+		)
 		if later_phase != "confirm":
 			motion.position = (medallion_rects[0] as Rect2).get_center()
 			_expect(

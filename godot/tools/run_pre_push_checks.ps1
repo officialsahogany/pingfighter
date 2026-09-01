@@ -160,6 +160,7 @@ $focusedSmoke = @(
     "res://tests/feedback15_n5_guardian_duration_icon_fill_smoke.gd",
     "res://tests/feedback12_r6_laurel_leaf_projection_smoke.gd",
     "res://tests/feedback14_j1_scoreboard_deduction_presentation_smoke.gd",
+    "res://tests/feedback19_ca_result_display_smoke.gd",
     "res://tests/feedback13_v2_alice_mirror_modular_fx_smoke.gd",
     "res://tests/feedback14_h2_alice_mirror_identity_cleanup_smoke.gd",
     "res://tests/feedback14_h2_alice_mirror_shader_fallback_smoke.gd",
