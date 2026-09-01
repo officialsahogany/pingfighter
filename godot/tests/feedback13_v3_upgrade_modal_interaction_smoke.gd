@@ -69,9 +69,9 @@ func _test_production_hover_press_release(fixture: Object) -> void:
 	var cards: Array = modal.get("cards", [])
 	_expect(
 		int(modal.get("base_level", -1)) == 2
-		and int(modal.get("effective_level", -1)) == 3
+		and int(modal.get("effective_level", -1)) == 2
 		and cards.size() == 2,
-		"R1 effective-rank comparison must stay base 2 / effective 3 with two cards"
+		"reward upgrade comparison must keep raw rank 2 despite effective bonuses"
 	)
 	if cards.size() == 2:
 		_expect(

@@ -628,13 +628,11 @@ func _build_upgrade_modal_model(view_size: Vector2 = VIEW_SIZE) -> Dictionary:
 	var max_level := maxi(1, int(perk_data.get("max_level", 1)))
 	if current_level <= 0:
 		return {}
+	# owner_raw_projection: unlike battle/TAB display (GRT-041), this mutation
+	# surface must compare and paint the same raw invested rank that eligibility,
+	# price, and the committed target level use.
 	var effective_level := current_level
-	if _runtime_state != null and _runtime_state.has_method("get_runtime_skill_level"):
-		effective_level = maxi(
-			current_level,
-			int(_runtime_state.call("get_runtime_skill_level", _upgrade_perk_id))
-		)
-	var effective_bonus := maxi(0, effective_level - current_level)
+	var effective_bonus := 0
 	var upgrade_read_only_reason := RuntimePerkCatalog.get_tower_upgrade_read_only_reason(
 		perk_data
 	)

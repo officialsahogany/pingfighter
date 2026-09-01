@@ -14,8 +14,9 @@ const BOSS_SLOT_ID := "floor_01_dalji"
 const MIN_MUGONG_COUNT := 25
 const MAX_MUGONG_COUNT := 35
 const SAMPLE_COUNT := 8192
-const TARGET_RATE_MIN := 0.30
-const TARGET_RATE_MAX := 0.40
+const NO_FUSION_SAMPLE_COUNT := 512
+const TARGET_RATE_MIN := 0.45
+const TARGET_RATE_MAX := 0.55
 
 var _failures: Array[String] = []
 
@@ -159,14 +160,14 @@ func _run() -> void:
 
 func _verify_weight_contract_and_builder_rng() -> void:
 	_expect(
-		TowerRewardPickOfferBuilder.FUSION_REMAINDER_WEIGHT == 5,
-		"Fusion remainder weight must be five"
+		TowerRewardPickOfferBuilder.FUSION_REMAINDER_WEIGHT == 10,
+		"Fusion remainder weight must be ten"
 	)
 	_expect(
 		TowerRewardPickOfferBuilder._reward_remainder_weight(
 			{"reward_pick_kind": "fusion"}
-		) == 5,
-		"Fusion must carry five remainder tickets"
+		) == 10,
+		"Fusion must carry ten remainder tickets"
 	)
 	_expect(
 		TowerRewardPickOfferBuilder._reward_remainder_weight(
@@ -206,16 +207,24 @@ func _verify_weight_contract_and_builder_rng() -> void:
 	)
 	var single_candidate_runtime := FakeRuntimeState.new()
 	single_candidate_runtime.fusion_candidate_ids = ["fusion_source_a"]
-	var no_fusion := builder.build_offer(
-		_build_context("fusion-weight-single-candidate"),
-		FakeOwner.new(),
-		_build_registry(single_candidate_runtime, FakeCatalog.new(30)),
-		{},
-		0
-	)
+	var no_fusion_registry := _build_registry(single_candidate_runtime, FakeCatalog.new(30))
+	var ineligible_fusion_hits := 0
+	for sample_index in range(NO_FUSION_SAMPLE_COUNT):
+		var no_fusion := builder.build_offer(
+			_build_context("fusion-weight-single-candidate-%03d" % sample_index),
+			FakeOwner.new(),
+			no_fusion_registry,
+			{},
+			0
+		)
+		ineligible_fusion_hits += _count_kind(no_fusion.get("choices", []), "fusion")
 	_expect(
-		_count_kind(no_fusion.get("choices", []), "fusion") == 0,
-		"fewer than two materials must not create a weighted Fusion card"
+		ineligible_fusion_hits == 0,
+		"fewer than two materials must keep Fusion appearance at zero percent"
+	)
+	print(
+		"tower_reward_pick_fusion_weight_ineligible: samples=%d hits=%d rate=0.0000"
+		% [NO_FUSION_SAMPLE_COUNT, ineligible_fusion_hits]
 	)
 
 
@@ -281,7 +290,7 @@ func _verify_fusion_distribution() -> void:
 	_expect(offer_failures == 0, "every production distribution sample must generate")
 	_expect(
 		fusion_rate >= TARGET_RATE_MIN and fusion_rate <= TARGET_RATE_MAX,
-		"Fusion appearance rate must stay in 30..40 percent, got %.4f" % fusion_rate
+		"Fusion appearance rate must stay in 45..55 percent, got %.4f" % fusion_rate
 	)
 	_expect(
 		_rate(special_hits, "vision") >= 0.15

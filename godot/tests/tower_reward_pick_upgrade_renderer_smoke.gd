@@ -407,8 +407,8 @@ func _verify_folded_fusion_and_effective_projection() -> void:
 	)
 	_expect(
 		int(effective_cell.get("base_level", 0)) == 1
-		and int(effective_cell.get("effective_level", 0)) == 3,
-		"W4 projection must display the effective rank while retaining raw upgrade ownership"
+		and int(effective_cell.get("effective_level", 0)) == 1,
+		"reward upgrade ledger must display raw rank despite an effective-level snapshot"
 	)
 
 	var fusion_snapshot := {

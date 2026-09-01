@@ -30,7 +30,7 @@ const TowerAscentTuning := preload(
 
 const OFFER_VERSION := "tower_reward_pick_v3"
 const CARD_COUNT := 4
-const FUSION_REMAINDER_WEIGHT := 5
+const FUSION_REMAINDER_WEIGHT := 10
 const BAG_EXPANSION_CHOICE_ID := "tower_bag_expansion"
 const REFRESH_CHOICE_ID := "common_refresh"
 const TEMP_MUGONG_COST := 2

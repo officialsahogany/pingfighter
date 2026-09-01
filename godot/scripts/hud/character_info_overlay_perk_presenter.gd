@@ -198,7 +198,8 @@ static func build_acquired_perks_from_projection(
 	accent_blue: Color,
 	accent_gold: Color,
 	runtime_state: Object = null,
-	equipped_skill_lookup: Dictionary = {}
+	equipped_skill_lookup: Dictionary = {},
+	owner_raw_projection: bool = false
 ) -> Array:
 	var result: Array = []
 	var common_unlock_entries: Dictionary = {}
@@ -228,7 +229,14 @@ static func build_acquired_perks_from_projection(
 		var common_unlock_id := CommonSkillCatalog.get_unlock_id_for_skill(perk_id)
 		if common_unlock_id != "" and bool(common_unlock_entries.get(common_unlock_id, false)):
 			continue
-		var level := int(entry.get("effective_level", int(effective_levels.get(perk_id, base_level))))
+		var level := (
+			base_level
+			if owner_raw_projection
+			else int(entry.get(
+				"effective_level",
+				int(effective_levels.get(perk_id, base_level))
+			))
+		)
 		# 장착 해금퍽 숨김은 acquired_perk_data의 lookup 인자를 그대로 관통
 		# — 빈 {} 고정이면 projection 상시인 라이브에서 필터가 죽는다.
 		var data: Dictionary = acquired_perk_data(perk_id, base_level, level, catalog, equipped_skill_lookup, accent_blue)
@@ -718,9 +726,20 @@ static func _apply_polish_stats_text(data: Dictionary, skill_id: String, level: 
 	)
 
 
-static func build_acquired_perks(levels: Dictionary, catalog: Object, runtime_state: Object = null, runtime_snapshot_override: Variant = null, effective_levels_override: Dictionary = {}, equipped_skills_for_filter: Array = [], accent_blue: Color = Color.WHITE, accent_gold: Color = Color.WHITE) -> Array:
+static func build_acquired_perks(levels: Dictionary, catalog: Object, runtime_state: Object = null, runtime_snapshot_override: Variant = null, effective_levels_override: Dictionary = {}, equipped_skills_for_filter: Array = [], accent_blue: Color = Color.WHITE, accent_gold: Color = Color.WHITE, owner_raw_projection: bool = false) -> Array:
 	var result: Array = []
-	var effective_levels: Dictionary = effective_levels_override if not effective_levels_override.is_empty() else effective_runtime_perk_levels_from_snapshot(runtime_snapshot_override)
+	# Battle/TAB consumers keep the default effective-level projection (GRT-041).
+	# Mutation owners may opt into raw invested ranks so their labels, eligibility,
+	# costs, and committed target levels all share one authority.
+	var effective_levels: Dictionary = (
+		levels
+		if owner_raw_projection
+		else (
+			effective_levels_override
+			if not effective_levels_override.is_empty()
+			else effective_runtime_perk_levels_from_snapshot(runtime_snapshot_override)
+		)
+	)
 	# 장착 해금퍽 숨김 lookup은 projection 분기보다 먼저 만든다 — 라이브는
 	# 항상 projection 분기라, 일반 분기에서만 만들면 장착된 액티브 스킬의
 	# 해금퍽 카드가 실전 TAB에 다시 노출된다(2026-07-21 P2).
@@ -738,7 +757,8 @@ static func build_acquired_perks(levels: Dictionary, catalog: Object, runtime_st
 				accent_blue,
 				accent_gold,
 				runtime_state,
-				equipped_skill_lookup
+				equipped_skill_lookup,
+				owner_raw_projection
 			)
 			projected.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 				return sort_perks(a, b)

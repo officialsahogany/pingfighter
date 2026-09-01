@@ -6423,11 +6423,15 @@ func build_tower_reward_status_interaction_model(
 			levels,
 			runtime_state
 		))
+	# owner_raw_projection: this is the reward mutation ledger, so the painted
+	# rank must match raw upgrade eligibility/cost/commit. Battle/TAB surfaces
+	# intentionally keep the default effective-level projection (GRT-041).
 	var acquired: Array = _build_acquired_perks_for_snapshot(
 		levels,
 		catalog,
 		runtime_state,
-		snapshot
+		snapshot,
+		true
 	)
 	var slot_limit: int = max(1, int(slot_status.get("limit", 6)))
 	var grid_entries: Array = _build_status_slot_grid(
@@ -8254,12 +8258,23 @@ func _draw_perk_symbol(canvas: CanvasItem, rect: Rect2, color: Color, tree: Stri
 # 런타임 선택 상태 패널이 스냅샷의 접힌 융합 projection을 그대로 소비한다
 # (TAB presenter와 같은 fold — 융합 소스 퍽을 개별 셀로 재드로우하지 않고
 # 재료쌍 합성 아이콘 키 하나로 라우팅).
-func _build_acquired_perks_for_snapshot(levels: Dictionary, catalog: Object, runtime_state: Object, snapshot: Dictionary) -> Array:
+func _build_acquired_perks_for_snapshot(
+	levels: Dictionary,
+	catalog: Object,
+	runtime_state: Object,
+	snapshot: Dictionary,
+	owner_raw_projection: bool = false
+) -> Array:
 	var entries: Array = CharacterInfoOverlayPerkPresenter.build_acquired_perks(
 		levels,
 		catalog,
 		runtime_state,
-		snapshot
+		snapshot,
+		{},
+		[],
+		Color.WHITE,
+		Color.WHITE,
+		owner_raw_projection
 	)
 	# 상태 패널의 아이콘 라우팅은 엔트리 id를 그대로 아이콘 키로 쓴다 —
 	# 융합 셀은 재료쌍 합성 키(리비전 포함)로 승격한다(TAB은 id=fusion_id와
