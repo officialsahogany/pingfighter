@@ -481,7 +481,8 @@ func _get_status_interaction_model(
 			else _build_reward_runtime_snapshot()
 		),
 		panel_rect,
-		{}
+		{},
+		true
 	)
 	return (
 		(model_value as Dictionary).duplicate(true)

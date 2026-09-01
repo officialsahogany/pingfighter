@@ -387,7 +387,8 @@ class FakeCardRenderer:
 		catalog: Object,
 		snapshot: Dictionary,
 		panel_rect: Rect2,
-		reward_hover_preview: Dictionary = {}
+		reward_hover_preview: Dictionary = {},
+		owner_raw_projection: bool = false
 	) -> Dictionary:
 		if not enable_status_interaction_model:
 			return {}
@@ -396,7 +397,8 @@ class FakeCardRenderer:
 			catalog,
 			snapshot,
 			panel_rect,
-			reward_hover_preview
+			reward_hover_preview,
+			owner_raw_projection
 		)
 
 	func draw_tower_reward_pick(

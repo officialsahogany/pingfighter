@@ -6406,7 +6406,8 @@ func build_tower_reward_status_interaction_model(
 	catalog: Object,
 	snapshot: Dictionary,
 	panel_rect: Rect2,
-	reward_hover_preview: Dictionary = {}
+	reward_hover_preview: Dictionary = {},
+	owner_raw_projection: bool = false
 ) -> Dictionary:
 	var levels: Dictionary = _get_dict(snapshot.get("runtime_skill_levels", {}))
 	var slot_status: Dictionary = _get_dict(snapshot.get("perk_slot_status", {}))
@@ -6423,15 +6424,17 @@ func build_tower_reward_status_interaction_model(
 			levels,
 			runtime_state
 		))
-	# owner_raw_projection: this is the reward mutation ledger, so the painted
-	# rank must match raw upgrade eligibility/cost/commit. Battle/TAB surfaces
-	# intentionally keep the default effective-level projection (GRT-041).
+	# owner_raw_projection=true is the REWARD mutation surface only (강화 선택면·
+	# 비교 모달): painted rank must match raw upgrade eligibility/cost/commit.
+	# The default (false) keeps effective-level projection for every other
+	# consumer of this shared builder — notably the in-battle perk-choice
+	# overlay's `_draw_status_panel` fallback path (GRT-041: 전투/TAB=투영 정본).
 	var acquired: Array = _build_acquired_perks_for_snapshot(
 		levels,
 		catalog,
 		runtime_state,
 		snapshot,
-		true
+		owner_raw_projection
 	)
 	var slot_limit: int = max(1, int(slot_status.get("limit", 6)))
 	var grid_entries: Array = _build_status_slot_grid(

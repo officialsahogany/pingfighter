@@ -223,8 +223,12 @@ func _verify_weight_contract_and_builder_rng() -> void:
 		"fewer than two materials must keep Fusion appearance at zero percent"
 	)
 	print(
-		"tower_reward_pick_fusion_weight_ineligible: samples=%d hits=%d rate=0.0000"
-		% [NO_FUSION_SAMPLE_COUNT, ineligible_fusion_hits]
+		"tower_reward_pick_fusion_weight_ineligible: samples=%d hits=%d rate=%.4f"
+		% [
+			NO_FUSION_SAMPLE_COUNT,
+			ineligible_fusion_hits,
+			float(ineligible_fusion_hits) / float(max(1, NO_FUSION_SAMPLE_COUNT)),
+		]
 	)
 
 

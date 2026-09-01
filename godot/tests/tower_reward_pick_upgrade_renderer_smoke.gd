@@ -348,7 +348,9 @@ func _verify_shared_status_interaction_model() -> void:
 		null,
 		catalog,
 		snapshot,
-		panel
+		panel,
+		{},
+		true
 	)
 	var cells: Array = model.get("cells", []) as Array
 	_expect(
@@ -399,7 +401,9 @@ func _verify_folded_fusion_and_effective_projection() -> void:
 		null,
 		catalog,
 		effective_snapshot,
-		Rect2(120.0, 760.0, 1160.0, 150.0)
+		Rect2(120.0, 760.0, 1160.0, 150.0),
+		{},
+		true
 	)
 	var effective_cell := _find_cell(
 		effective_model.get("cells", []) as Array,
@@ -409,6 +413,25 @@ func _verify_folded_fusion_and_effective_projection() -> void:
 		int(effective_cell.get("base_level", 0)) == 1
 		and int(effective_cell.get("effective_level", 0)) == 1,
 		"reward upgrade ledger must display raw rank despite an effective-level snapshot"
+	)
+
+	# ⭐기본 경로 대조군: owner_raw_projection 미지정(=false)은 인배틀 수련 모달의
+	# `_draw_status_panel` 폴백이 타는 경로다 — 여기까지 raw로 뒤집히면 GRT-041
+	# (전투/TAB=투영 정본) 위반이므로 유효 극성이 유지되어야 한다.
+	var default_model: Dictionary = renderer.build_tower_reward_status_interaction_model(
+		null,
+		catalog,
+		effective_snapshot,
+		Rect2(120.0, 760.0, 1160.0, 150.0)
+	)
+	var default_cell := _find_cell(
+		default_model.get("cells", []) as Array,
+		"common_bulk_up"
+	)
+	_expect(
+		int(default_cell.get("base_level", 0)) == 1
+		and int(default_cell.get("effective_level", 0)) == 3,
+		"shared-builder default path must keep effective projection for the in-battle ledger (GRT-041)"
 	)
 
 	var fusion_snapshot := {
@@ -443,7 +466,9 @@ func _verify_folded_fusion_and_effective_projection() -> void:
 		null,
 		catalog,
 		fusion_snapshot,
-		Rect2(120.0, 760.0, 1160.0, 150.0)
+		Rect2(120.0, 760.0, 1160.0, 150.0),
+		{},
+		true
 	)
 	var fusion_cell := _find_cell(fusion_model.get("cells", []) as Array, "fusion_1")
 	_expect(not fusion_cell.is_empty(), "folded fusion must remain one status/replacement cell")
@@ -565,7 +590,9 @@ func _verify_mythic_status_badge_and_production_draw_route() -> void:
 			"perk_slot_status": {"count": 2, "limit": 6, "is_full": false},
 			"perk_slot_status_cached": true,
 		}),
-		Rect2(120.0, 760.0, 1160.0, 150.0)
+		Rect2(120.0, 760.0, 1160.0, 150.0),
+		{},
+		true
 	)
 	var mythic_cell := _find_cell(
 		status_model.get("cells", []) as Array,
