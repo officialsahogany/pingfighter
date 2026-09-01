@@ -11,6 +11,22 @@ const TowerCampfirePresentationState := preload(
 )
 
 const VIEW_SIZE := Vector2i(760, 750)
+const FEEDBACK18_BA_PRODUCTION_FLAME_PATH := (
+	"res://assets/sprites/tower/noncombat/campfire_presentation/"
+	+ "campfire_five_color_flame_loop_autosprite_v1_4x4_16f_256.png"
+)
+const FEEDBACK18_BA_STATIONARY_FLAME_FIXTURE_ENV := (
+	"FEEDBACK18_BA_FORCE_STATIONARY_FLAME_FIXTURE"
+)
+const FEEDBACK18_BA_ALPHA_THRESHOLD := 8.0 / 255.0
+const FEEDBACK18_BA_RGBA_DELTA_THRESHOLD := 8.0 / 255.0
+const FEEDBACK18_BA_CHANGED_PIXELS_MIN := 12000
+const FEEDBACK18_BA_ALPHA_XOR_MIN := 500
+const FEEDBACK18_BA_OUTER_BAND_CHANGED_MIN := 2800
+const FEEDBACK18_BA_TOP_ALPHA_XOR_MIN := 30
+const FEEDBACK18_BA_BOTTOM_ALPHA_XOR_MIN := 45
+const FEEDBACK18_BA_LEFT_ALPHA_XOR_MIN := 110
+const FEEDBACK18_BA_RIGHT_ALPHA_XOR_MIN := 110
 const ACTION_RECTS: Array[Rect2] = [
 	Rect2(132.0, 458.0, 496.0, 52.0),
 	Rect2(132.0, 522.0, 496.0, 52.0),
@@ -50,6 +66,9 @@ func _init() -> void:
 
 
 func _run() -> void:
+	_verify_feedback18_ba_measured_anchor()
+	_verify_feedback18_ba_promoted_flame_motion()
+	_verify_feedback18_ba_frame_playback()
 	_verify_vram_import_contract()
 	_campfire_asset_bundle = _verify_asset_prewarm_contract()
 	_verify_ignition_timeline_and_cleanup()
@@ -73,12 +92,269 @@ func _run() -> void:
 			+ "grid=4x4x16 vram=6 prewarm=atomic lifecycle=clean "
 			+ "buttons=idle_hover_pressed removed_route_fixture=armed"
 		)
+		print(
+			"feedback18_ba_campfire_finish_seal: anchor=measured_inner_rim "
+			+ "playback=row_major_0_to_15 production_motion=banded "
+			+ "approval=promoted stationary_fixture=armed"
+		)
 		print("feedback17_w_campfire_rework_smoke: ok")
 		quit(0)
 		return
 	for failure: String in _failures:
 		push_error(failure)
 	quit(1)
+
+
+func _verify_feedback18_ba_measured_anchor() -> void:
+	var renderer := TowerAscentFlowRenderer.new()
+	_expect(
+		renderer.has_method("build_campfire_bitmap_layout"),
+		"Feedback18 BA-1 requires a measured campfire bitmap layout helper"
+	)
+	if not renderer.has_method("build_campfire_bitmap_layout"):
+		return
+	for body_scale in [0.98, 1.0, 1.04]:
+		var layout: Dictionary = renderer.build_campfire_bitmap_layout(
+			Vector2(380.0, 318.0),
+			1.0,
+			body_scale,
+			1.0
+		)
+		var inner_source: Rect2 = layout.get(
+			"brazier_inner_window_source_rect",
+			Rect2()
+		)
+		var rim_source: Rect2 = layout.get("brazier_rim_band_source_rect", Rect2())
+		var body_rect: Rect2 = layout.get("body_draw_rect", Rect2())
+		var inner_rect: Rect2 = layout.get("brazier_inner_window_rect", Rect2())
+		var rim_rect: Rect2 = layout.get("brazier_rim_band_rect", Rect2())
+		var flame_rect: Rect2 = layout.get("flame_draw_rect", Rect2())
+		_expect(
+			inner_source == Rect2(108.0, 160.0, 296.0, 45.0)
+			and rim_source == Rect2(108.0, 205.0, 296.0, 15.0),
+			"Feedback18 BA-1 must retain the measured 512px bowl window and rim band"
+		)
+		_expect(
+			body_rect.has_area()
+			and inner_rect.has_area()
+			and rim_rect.has_area()
+			and flame_rect.has_area(),
+			"Feedback18 BA-1 projected campfire layout must stay nonempty"
+		)
+		_expect(
+			absf(flame_rect.get_center().x - inner_rect.get_center().x) < 0.01,
+			"Feedback18 BA-1 flame must remain centered in the measured bowl window"
+		)
+		_expect(
+			flame_rect.end.y >= rim_rect.position.y
+			and flame_rect.end.y <= rim_rect.end.y,
+			"Feedback18 BA-1 flame bottom must terminate inside the measured inner rim band"
+		)
+		var log_top_y := float(layout.get("lower_log_top_y", 0.0))
+		_expect(
+			flame_rect.end.y < log_top_y,
+			"Feedback18 BA-1 flame must not intrude into the lower crossed-log band"
+		)
+
+
+func _verify_feedback18_ba_frame_playback() -> void:
+	var state := TowerCampfirePresentationState.new()
+	state.configure(true, [])
+	_expect(state.ignite(), "Feedback18 BA-2 playback fixture must ignite")
+	state.advance(0.5)
+	state.advance(0.5)
+	state.advance(0.081)
+	var observed: Array[int] = []
+	for _step in range(16):
+		observed.append(int(state.build_visual_model([]).get("flame_frame_index", -1)))
+		state.advance(0.081)
+	var expected: Array[int] = []
+	for index in range(16):
+		expected.append(index)
+	_expect(
+		observed == expected,
+		"Feedback18 BA-2 production clock must traverse row-major frames 0..15: %s"
+		% str(observed)
+	)
+
+
+func _verify_feedback18_ba_promoted_flame_motion() -> void:
+	var sheet_path := _feedback18_ba_flame_sheet_path()
+	var image := Image.load_from_file(sheet_path)
+	_expect(
+		image != null and not image.is_empty(),
+		"Feedback18 BA-2 promoted flame must be readable: %s" % sheet_path
+	)
+	if image == null or image.is_empty():
+		return
+	image.convert(Image.FORMAT_RGBA8)
+	_expect(
+		image.get_size() == Vector2i(1024, 1024),
+		"Feedback18 BA-2 promoted flame must remain a 1024px 4x4 sheet"
+	)
+	if image.get_size() != Vector2i(1024, 1024):
+		return
+	var frames: Array[Image] = []
+	var alpha_bboxes: Array[Rect2i] = []
+	var stationary_fixture := (
+		OS.get_environment(FEEDBACK18_BA_STATIONARY_FLAME_FIXTURE_ENV).strip_edges()
+		== "1"
+	)
+	for frame_index in range(16):
+		var source_frame_index := 0 if stationary_fixture else frame_index
+		var frame := image.get_region(Rect2i(
+			(source_frame_index % 4) * 256,
+			floori(float(source_frame_index) / 4.0) * 256,
+			256,
+			256
+		))
+		frames.append(frame)
+		var bbox := _feedback18_ba_alpha_bbox(frame)
+		alpha_bboxes.append(bbox)
+		_expect(bbox.has_area(), "Feedback18 BA-2 frame %d must be nonempty" % frame_index)
+		_expect(
+			_feedback18_ba_edge_alpha_count(frame) == 0,
+			"Feedback18 BA-2 frame %d must retain transparent cell edges" % frame_index
+		)
+
+	var minimums := {
+		"changed": 2147483647,
+		"alpha_xor": 2147483647,
+		"outer_changed": 2147483647,
+		"top_xor": 2147483647,
+		"bottom_xor": 2147483647,
+		"left_xor": 2147483647,
+		"right_xor": 2147483647,
+	}
+	for frame_index in range(16):
+		var metrics := _feedback18_ba_pair_metrics(
+			frames[frame_index],
+			frames[(frame_index + 1) % 16]
+		)
+		for key in minimums.keys():
+			minimums[key] = mini(int(minimums[key]), int(metrics.get(key, 0)))
+	_expect(
+		int(minimums["changed"]) >= FEEDBACK18_BA_CHANGED_PIXELS_MIN,
+		"Feedback18 BA-2 adjacent RGBA motion is too weak: %s" % str(minimums)
+	)
+	_expect(
+		int(minimums["alpha_xor"]) >= FEEDBACK18_BA_ALPHA_XOR_MIN,
+		"Feedback18 BA-2 silhouette XOR is too weak: %s" % str(minimums)
+	)
+	_expect(
+		int(minimums["outer_changed"]) >= FEEDBACK18_BA_OUTER_BAND_CHANGED_MIN,
+		"Feedback18 BA-2 outer silhouette-band motion is too weak: %s" % str(minimums)
+	)
+	_expect(
+		int(minimums["top_xor"]) >= FEEDBACK18_BA_TOP_ALPHA_XOR_MIN
+		and int(minimums["bottom_xor"]) >= FEEDBACK18_BA_BOTTOM_ALPHA_XOR_MIN
+		and int(minimums["left_xor"]) >= FEEDBACK18_BA_LEFT_ALPHA_XOR_MIN
+		and int(minimums["right_xor"]) >= FEEDBACK18_BA_RIGHT_ALPHA_XOR_MIN,
+		"Feedback18 BA-2 each outer band must move independently: %s" % str(minimums)
+	)
+	var bbox_span := 0
+	for edge_index in range(4):
+		var edge_min := 2147483647
+		var edge_max := -2147483648
+		for bbox in alpha_bboxes:
+			var edge_values: Array[int] = [
+				bbox.position.x,
+				bbox.position.y,
+				bbox.end.x,
+				bbox.end.y,
+			]
+			var edge_value: int = edge_values[edge_index]
+			edge_min = mini(edge_min, edge_value)
+			edge_max = maxi(edge_max, edge_value)
+		bbox_span += edge_max - edge_min
+	_expect(
+		bbox_span >= 15,
+		"Feedback18 BA-2 whole silhouette bbox must vary across the loop: span=%d"
+		% bbox_span
+	)
+
+
+func _feedback18_ba_flame_sheet_path() -> String:
+	return ProjectSettings.globalize_path(FEEDBACK18_BA_PRODUCTION_FLAME_PATH)
+
+
+func _feedback18_ba_alpha_bbox(image: Image) -> Rect2i:
+	var left := image.get_width()
+	var top := image.get_height()
+	var right := -1
+	var bottom := -1
+	for y in range(image.get_height()):
+		for x in range(image.get_width()):
+			if image.get_pixel(x, y).a <= FEEDBACK18_BA_ALPHA_THRESHOLD:
+				continue
+			left = mini(left, x)
+			top = mini(top, y)
+			right = maxi(right, x)
+			bottom = maxi(bottom, y)
+	return Rect2i(left, top, right - left + 1, bottom - top + 1) if right >= left else Rect2i()
+
+
+func _feedback18_ba_edge_alpha_count(image: Image) -> int:
+	var count := 0
+	for x in range(image.get_width()):
+		count += 1 if image.get_pixel(x, 0).a > FEEDBACK18_BA_ALPHA_THRESHOLD else 0
+		count += 1 if image.get_pixel(x, image.get_height() - 1).a > FEEDBACK18_BA_ALPHA_THRESHOLD else 0
+	for y in range(image.get_height()):
+		count += 1 if image.get_pixel(0, y).a > FEEDBACK18_BA_ALPHA_THRESHOLD else 0
+		count += 1 if image.get_pixel(image.get_width() - 1, y).a > FEEDBACK18_BA_ALPHA_THRESHOLD else 0
+	return count
+
+
+func _feedback18_ba_pair_metrics(first: Image, second: Image) -> Dictionary:
+	var first_bbox := _feedback18_ba_alpha_bbox(first)
+	var second_bbox := _feedback18_ba_alpha_bbox(second)
+	var union_bbox := first_bbox.merge(second_bbox)
+	var band := maxi(12, int(floor(mini(union_bbox.size.x, union_bbox.size.y) * 0.14)))
+	var changed := 0
+	var alpha_xor := 0
+	var outer_changed := 0
+	var top_xor := 0
+	var bottom_xor := 0
+	var left_xor := 0
+	var right_xor := 0
+	for y in range(256):
+		for x in range(256):
+			var first_color := first.get_pixel(x, y)
+			var second_color := second.get_pixel(x, y)
+			var pixel_changed := _feedback18_ba_color_changed(first_color, second_color)
+			var pixel_alpha_xor := (
+				(first_color.a > FEEDBACK18_BA_ALPHA_THRESHOLD)
+				!= (second_color.a > FEEDBACK18_BA_ALPHA_THRESHOLD)
+			)
+			changed += 1 if pixel_changed else 0
+			alpha_xor += 1 if pixel_alpha_xor else 0
+			var in_top := y >= union_bbox.position.y and y < union_bbox.position.y + band and x >= union_bbox.position.x and x < union_bbox.end.x
+			var in_bottom := y >= union_bbox.end.y - band and y < union_bbox.end.y and x >= union_bbox.position.x and x < union_bbox.end.x
+			var in_left := x >= union_bbox.position.x and x < union_bbox.position.x + band and y >= union_bbox.position.y and y < union_bbox.end.y
+			var in_right := x >= union_bbox.end.x - band and x < union_bbox.end.x and y >= union_bbox.position.y and y < union_bbox.end.y
+			outer_changed += 1 if pixel_changed and (in_top or in_bottom or in_left or in_right) else 0
+			top_xor += 1 if pixel_alpha_xor and in_top else 0
+			bottom_xor += 1 if pixel_alpha_xor and in_bottom else 0
+			left_xor += 1 if pixel_alpha_xor and in_left else 0
+			right_xor += 1 if pixel_alpha_xor and in_right else 0
+	return {
+		"changed": changed,
+		"alpha_xor": alpha_xor,
+		"outer_changed": outer_changed,
+		"top_xor": top_xor,
+		"bottom_xor": bottom_xor,
+		"left_xor": left_xor,
+		"right_xor": right_xor,
+	}
+
+
+func _feedback18_ba_color_changed(first: Color, second: Color) -> bool:
+	return (
+		absf(first.r - second.r) > FEEDBACK18_BA_RGBA_DELTA_THRESHOLD
+		or absf(first.g - second.g) > FEEDBACK18_BA_RGBA_DELTA_THRESHOLD
+		or absf(first.b - second.b) > FEEDBACK18_BA_RGBA_DELTA_THRESHOLD
+		or absf(first.a - second.a) > FEEDBACK18_BA_RGBA_DELTA_THRESHOLD
+	)
 
 
 func _build_surface() -> void:

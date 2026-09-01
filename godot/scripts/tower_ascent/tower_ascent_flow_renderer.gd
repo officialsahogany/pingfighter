@@ -183,7 +183,15 @@ const LAYOUT_FLAG_PAGE_CONTROLS := "page_controls"
 const TOWER_SHOP_FRAME_DRAW_OP_CEILING := 180
 const CAMPFIRE_BODY_DRAW_SIZE := Vector2(190.0, 190.0)
 const CAMPFIRE_WISP_DRAW_SIZE := Vector2(72.0, 72.0)
-const CAMPFIRE_FLAME_DRAW_SIZE := Vector2(116.0, 116.0)
+const CAMPFIRE_FLAME_DRAW_SIZE := Vector2(104.0, 104.0)
+# UI-009 measured sockets in the 512px dormant-hearth source.  The dark
+# ellipse is the bowl's usable inner window; the narrow band immediately
+# below it is the painted inner rim where the flame sprite must terminate.
+const CAMPFIRE_BODY_SOURCE_SIZE := Vector2(512.0, 512.0)
+const CAMPFIRE_BRAZIER_INNER_WINDOW_SOURCE_RECT := Rect2(108.0, 160.0, 296.0, 45.0)
+const CAMPFIRE_BRAZIER_RIM_BAND_SOURCE_RECT := Rect2(108.0, 205.0, 296.0, 15.0)
+const CAMPFIRE_LOWER_LOG_TOP_SOURCE_Y := 260.0
+const FEEDBACK18_BA_LEGACY_FLAME_ANCHOR_ENV := "FEEDBACK18_BA_USE_LEGACY_FLAME_ANCHOR"
 const CAMPFIRE_WISP_STARTS := {
 	"wisp_cyan": Vector2(220.0, 330.0),
 	"wisp_violet": Vector2(545.0, 320.0),
@@ -4076,7 +4084,13 @@ func _draw_campfire_bitmap_art(
 	var hovered := bool(presentation.get("fire_hovered", false))
 	var pressed := bool(presentation.get("fire_pressed", false))
 	var body_scale := 0.98 if pressed else (1.04 if hovered else 1.0)
-	var body_size := CAMPFIRE_BODY_DRAW_SIZE * content_scale * body_scale
+	var body_layout := build_campfire_bitmap_layout(
+		fire_center,
+		content_scale,
+		body_scale,
+		1.0
+	)
+	var body_rect: Rect2 = body_layout.get("body_draw_rect", Rect2())
 	var body_modulate := (
 		Color(1.08, 1.06, 1.0, 1.0)
 		if hovered and not pressed
@@ -4084,7 +4098,7 @@ func _draw_campfire_bitmap_art(
 	)
 	canvas.draw_texture_rect(
 		body,
-		Rect2(fire_center - body_size * 0.5, body_size),
+		body_rect,
 		false,
 		body_modulate
 	)
@@ -4167,15 +4181,20 @@ func _draw_campfire_bitmap_art(
 		var flame_scale := lerpf(0.72, 1.0, bloom_ease)
 		if bool(presentation.get("rainbow_glow", false)):
 			flame_scale *= 1.08
-		var flame_size := CAMPFIRE_FLAME_DRAW_SIZE * content_scale * flame_scale
-		var flame_center := fire_center - Vector2(0.0, 22.0 * content_scale)
+		body_layout = build_campfire_bitmap_layout(
+			fire_center,
+			content_scale,
+			body_scale,
+			flame_scale
+		)
+		var flame_rect: Rect2 = body_layout.get("flame_draw_rect", Rect2())
 		var source_position := Vector2(
 			float(flame_frame_index % 4) * 256.0,
 			float(floori(float(flame_frame_index) / 4.0)) * 256.0
 		)
 		canvas.draw_texture_rect_region(
 			flame,
-			Rect2(flame_center - flame_size * 0.5, flame_size),
+			flame_rect,
 			Rect2(source_position, Vector2(256.0, 256.0)),
 			Color(1.0, 1.0, 1.0, flame_alpha)
 		)
@@ -4195,6 +4214,60 @@ func _draw_campfire_bitmap_art(
 		"flame_grid": Vector2i(4, 4),
 		"flame_frame_count": 16,
 		"flame_cell_size": Vector2i(256, 256),
+		"body_draw_rect": body_layout.get("body_draw_rect", Rect2()),
+		"brazier_inner_window_rect": body_layout.get("brazier_inner_window_rect", Rect2()),
+		"brazier_rim_band_rect": body_layout.get("brazier_rim_band_rect", Rect2()),
+		"lower_log_top_y": body_layout.get("lower_log_top_y", 0.0),
+		"flame_draw_rect": body_layout.get("flame_draw_rect", Rect2()),
+	}
+
+
+func build_campfire_bitmap_layout(
+	fire_center: Vector2,
+	content_scale: float = 1.0,
+	body_scale: float = 1.0,
+	flame_scale: float = 1.0
+) -> Dictionary:
+	var safe_content_scale := maxf(0.001, content_scale)
+	var safe_body_scale := maxf(0.001, body_scale)
+	var body_size := CAMPFIRE_BODY_DRAW_SIZE * safe_content_scale * safe_body_scale
+	var body_rect := Rect2(fire_center - body_size * 0.5, body_size)
+	var source_to_screen := body_rect.size / CAMPFIRE_BODY_SOURCE_SIZE
+	var inner_window_rect := Rect2(
+		body_rect.position
+			+ CAMPFIRE_BRAZIER_INNER_WINDOW_SOURCE_RECT.position * source_to_screen,
+		CAMPFIRE_BRAZIER_INNER_WINDOW_SOURCE_RECT.size * source_to_screen
+	)
+	var rim_band_rect := Rect2(
+		body_rect.position
+			+ CAMPFIRE_BRAZIER_RIM_BAND_SOURCE_RECT.position * source_to_screen,
+		CAMPFIRE_BRAZIER_RIM_BAND_SOURCE_RECT.size * source_to_screen
+	)
+	var flame_size := (
+		CAMPFIRE_FLAME_DRAW_SIZE
+		* safe_content_scale
+		* safe_body_scale
+		* maxf(0.001, flame_scale)
+	)
+	var flame_bottom_y := rim_band_rect.get_center().y
+	if OS.get_environment(FEEDBACK18_BA_LEGACY_FLAME_ANCHOR_ENV).strip_edges() == "1":
+		flame_bottom_y = fire_center.y - 22.0 * safe_content_scale + flame_size.y * 0.5
+	var flame_anchor := Vector2(inner_window_rect.get_center().x, flame_bottom_y)
+	return {
+		"body_source_size": CAMPFIRE_BODY_SOURCE_SIZE,
+		"brazier_inner_window_source_rect": CAMPFIRE_BRAZIER_INNER_WINDOW_SOURCE_RECT,
+		"brazier_rim_band_source_rect": CAMPFIRE_BRAZIER_RIM_BAND_SOURCE_RECT,
+		"body_draw_rect": body_rect,
+		"brazier_inner_window_rect": inner_window_rect,
+		"brazier_rim_band_rect": rim_band_rect,
+		"lower_log_top_y": (
+			body_rect.position.y
+			+ CAMPFIRE_LOWER_LOG_TOP_SOURCE_Y * source_to_screen.y
+		),
+		"flame_draw_rect": Rect2(
+			Vector2(flame_anchor.x - flame_size.x * 0.5, flame_anchor.y - flame_size.y),
+			flame_size
+		),
 	}
 
 

@@ -42,6 +42,11 @@ func apply(
 	_clear_array(target, "trampoline_particles")
 	target.set("trampoline_launch_speed_cap", 0.0)
 	target.set("trampoline_launch_speed_cap_frames", 0.0)
+	_clear_array(target, "campfires")
+	_clear_array(target, "campfire_particles")
+	target.set("campfire_player_in_range", false)
+	target.set("campfire_vigor_accumulator", 0.0)
+	target.set("campfire_cooldown_bonus_msec_carry", 0.0)
 
 
 func _clear_array(target: Object, key: String) -> void:

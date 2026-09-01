@@ -147,7 +147,10 @@ func _verify_catalog_and_visual_assets() -> void:
 	var deploy_texture: Texture2D = renderer.get_campfire_texture()
 	_expect(deploy_texture != null, "campfire deploy texture should prewarm")
 	if deploy_texture != null:
-		_expect(deploy_texture.get_size() == Vector2(128.0, 128.0), "campfire deploy texture should be 128x128")
+		_expect(
+			deploy_texture.get_size() == Vector2(256.0, 256.0),
+			"campfire deploy texture should reuse the approved 256px bitmap"
+		)
 	var grounded_rect: Rect2 = ActiveItemCampfireRenderer.compute_campfire_draw_rect(
 		Rect2(Vector2(300.0, ActiveItemCampfireRuntime.CAMPFIRE_BOTTOM_Y - ActiveItemCampfireRuntime.CAMPFIRE_SIZE.y), ActiveItemCampfireRuntime.CAMPFIRE_SIZE)
 	)

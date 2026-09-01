@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "candidate_id": "feedback18_ba_campfire_flame_c01",
+  "status": "APPROVED_AND_PROMOTED",
+  "production_asset_modified": true,
+  "production": {
+    "path": "res://assets/sprites/tower/noncombat/campfire_presentation/campfire_five_color_flame_loop_autosprite_v1_4x4_16f_256.png",
+    "sha256": "885c2d79b354f8df51712d59b9fd871943fdecac327c64010271164ce3d85999",
+    "import_mode": "VRAM compressed",
+    "promoted_at": "2026-09-01"
+  },
+  "generator": {
+    "provider": "AutoSprite",
+    "asset_id": "cmthoz2dx000du6wjp7rcavfg",
+    "animation_job_id": "wf_818a3f0b-b0ac-45a1-8123-0a93e33ddf13",
+    "spritesheet_id": "cmthy0vr3000flaem4dwivfos",
+    "credit_cost": 5,
+    "settings": {
+      "is_looping": true,
+      "video_tier": "turbo",
+      "duration_sec": 2,
+      "frame_size": 256,
+      "max_frames": 16,
+      "remove_background": "ultra"
+    }
+  },
+  "candidate": {
+    "path": "candidate/campfire_five_color_flame_loop_autosprite_ba_c01_4x4_16f_256.png",
+    "sha256": "885c2d79b354f8df51712d59b9fd871943fdecac327c64010271164ce3d85999",
+    "size": [1024, 1024],
+    "grid": [4, 4],
+    "frame_count": 16,
+    "cell_size": [256, 256],
+    "read_order": "left_to_right_top_to_bottom"
+  },
+  "source": {
+    "video_path": "source/campfire_five_color_flame_loop_autosprite_ba_c01_video.mp4.bin",
+    "video_sha256": "0e50801fad9fca53b98e07461e6df0d1fa636a3bb3e3e6751d43534cef8bac88",
+    "atlas_path": "source/campfire_five_color_flame_loop_autosprite_ba_c01_atlas.json",
+    "atlas_sha256": "4f7309b5173ea0a1a5f99e2e1b1a8644f1aee232c77395a36004fc9b69c7a147"
+  },
+  "qa": {
+    "report": "qa/qa_report.json",
+    "reproducer": "qa/build_review_artifacts.py",
+    "contact_sheet": "qa/five_color_flame_contact_sheet_4x4_16f.png",
+    "loop_preview": "qa/five_color_flame_loop_ba_c01.gif",
+    "anchor_preview": "qa/campfire_ba_anchor_candidate_760x750.png",
+    "loop_strip": "qa/campfire_ba_loop_strip_00_04_08_12.png"
+  }
+}

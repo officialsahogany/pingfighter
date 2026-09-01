@@ -3,6 +3,7 @@ extends RefCounted
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const BrickWallEffectRenderer := preload("res://scripts/items/active_item_brick_wall_effect_renderer.gd")
+const ActiveItemCampfireRenderer := preload("res://scripts/items/active_item_campfire_renderer.gd")
 const TrampolineRenderer := preload("res://scripts/items/active_item_trampoline_renderer.gd")
 const TimerGaugeRenderer := preload("res://scripts/items/active_item_timer_gauge_renderer.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
@@ -26,6 +27,7 @@ const EXTRA_PICKUP_TEXT_PREWARM_ITEMS := [
 const REGENERATION_POTION_PARTICLE_DURATION_SEC := 0.78
 const REGENERATION_POTION_RING_DURATION_SEC := 0.58
 const EFFECT_PARTICLE_ALPHA_CUTOFF := 0.02
+const FEEDBACK18_BA_REMOVE_CAMPFIRE_RENDER_ROUTE_ENV := "FEEDBACK18_BA_REMOVE_CAMPFIRE_RENDER_ROUTE"
 const STOPWATCH_FACE_NUMBERS := ["12", "3", "6", "9"]
 # 홀로그램 분신 = 진짜 에너지볼 레이어를 같은 텍스처 캐시로 미러링하되
 # 전체 알파만 낮춘 반투명 버전. 단일 레버로 투명도를 튠한다.
@@ -43,6 +45,7 @@ var _pickup_icon_cache: Dictionary = {}
 var _text_size_cache: Dictionary = {}
 var _prewarm_step_index := 0
 var _brick_wall_renderer: Object = BrickWallEffectRenderer.new()
+var _campfire_renderer: Object = ActiveItemCampfireRenderer.new()
 var _trampoline_renderer: Object = TrampolineRenderer.new()
 var _timer_gauge_renderer: Object = TimerGaugeRenderer.new()
 
@@ -80,6 +83,7 @@ func prewarm_assets_step(active_item_hud_visuals: Object = null) -> bool:
 		8:
 			_brick_wall_renderer.prewarm_assets()
 			brick_wall_variant_sheet_texture = _brick_wall_renderer.brick_wall_variant_sheet_texture
+			_campfire_renderer.prewarm_assets()
 			_trampoline_renderer.prewarm_assets()
 		9:
 			if active_item_hud_visuals != null and active_item_hud_visuals.has_method("prewarm_catalog_icons_step"):
@@ -94,6 +98,29 @@ func prewarm_assets_step(active_item_hud_visuals: Object = null) -> bool:
 			return true
 	_prewarm_step_index += 1
 	return false
+
+
+func draw_campfire_effect(
+	canvas: CanvasItem,
+	campfire_context: Dictionary,
+	shake_offset: Vector2 = Vector2.ZERO
+) -> void:
+	if (
+		canvas == null
+		or campfire_context.is_empty()
+		or not is_campfire_render_route_enabled()
+	):
+		return
+	_campfire_renderer.draw(canvas, campfire_context, shake_offset)
+
+
+func is_campfire_render_route_enabled() -> bool:
+	return (
+		OS.get_environment(
+			FEEDBACK18_BA_REMOVE_CAMPFIRE_RENDER_ROUTE_ENV
+		).strip_edges()
+		!= "1"
+	)
 
 
 func draw_field_effects(

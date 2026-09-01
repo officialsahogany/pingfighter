@@ -2,15 +2,16 @@ extends RefCounted
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
-const CAMPFIRE_TEXTURE_PATH := "res://assets/sprites/items/campfire_deploy_imagegen_v1.png"
+const CAMPFIRE_TEXTURE_PATH := "res://assets/sprites/items/campfire_icon_hq_v1.png"
 const CAMPFIRE_DRAW_SIZE := Vector2(64.0, 64.0)
-# The prepared 128px texture has 8 transparent rows below its visible logs.
-# Offset by the same normalized inset so the visible pixels, not the PNG box,
+# The approved 256px campfire bitmap has 38 transparent rows below its visible
+# logs. Offset by that measured inset so the visible pixels, not the PNG box,
 # end exactly on the collision/playfield floor.
-const CAMPFIRE_TEXTURE_BOTTOM_INSET_RATIO := 8.0 / 128.0
+const CAMPFIRE_TEXTURE_BOTTOM_INSET_RATIO := 38.0 / 256.0
 const MAX_PARTICLE_DRAW_COUNT := 28
 
 var campfire_texture: Texture2D
+var _campfire_texture_resolved := false
 
 
 func prewarm_assets() -> void:
@@ -109,7 +110,10 @@ func _draw_fallback(canvas: CanvasItem, center: Vector2, phase: float) -> void:
 
 
 func _get_campfire_texture() -> Texture2D:
-	if campfire_texture == null and ResourceLoader.exists(CAMPFIRE_TEXTURE_PATH):
+	if _campfire_texture_resolved:
+		return campfire_texture
+	_campfire_texture_resolved = true
+	if ResourceLoader.exists(CAMPFIRE_TEXTURE_PATH):
 		campfire_texture = ProjectResourceLoader.load_texture(CAMPFIRE_TEXTURE_PATH)
 	return campfire_texture
 

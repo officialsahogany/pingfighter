@@ -33,3 +33,11 @@ art_sources/araul_prologue/**/*.json text eol=lf
 docs/qa_evidence/araul_prologue_v2/**/*.png filter=lfs diff=lfs merge=lfs -text
 docs/qa_evidence/araul_prologue_v3/**/*.png filter=lfs diff=lfs merge=lfs -text
 docs/qa_evidence/feedback17_campfire_rework/**/*.png filter=lfs diff=lfs merge=lfs -text
+docs/art_candidates/feedback18_campfire_finish/**/*.png filter=lfs diff=lfs merge=lfs -text
+docs/art_candidates/feedback18_campfire_finish/**/*.gif filter=lfs diff=lfs merge=lfs -text
+docs/art_candidates/feedback18_campfire_finish/**/*.bin filter=lfs diff=lfs merge=lfs -text
+docs/art_candidates/feedback18_campfire_finish/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+docs/qa_evidence/feedback18_campfire_finish/**/*.png filter=lfs diff=lfs merge=lfs -text
+docs/qa_evidence/feedback18_campfire_finish/**/*.gif filter=lfs diff=lfs merge=lfs -text
+docs/qa_evidence/feedback18_campfire_finish/**/*.bin filter=lfs diff=lfs merge=lfs -text
+docs/qa_evidence/feedback18_campfire_finish/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
