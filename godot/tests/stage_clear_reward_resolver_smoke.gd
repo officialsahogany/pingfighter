@@ -279,7 +279,7 @@ func _verify_grant_paths() -> void:
 	var summary: Dictionary = resolver.grant_rewards([
 		{"type": "active", "item_name": "gauge_charge", "label": "Gauge Charge"},
 		{"type": "passive", "item_name": "speedboots", "label": "Speed Boots", "rolls": {"speed_bonus_pct": 10.0}, "item_data": speedboots},
-		{"type": "mythic", "item_name": "megingjord", "label": "Megingjord", "rolls": {"extra_pick_chance": 40.0}, "item_data": megingjord},
+		{"type": "mythic", "item_name": "megingjord", "label": "Megingjord", "item_data": megingjord},
 		{"type": "mythic", "item_name": "elixir_of_mastery", "label": "Daeseong Yeongdan", "item_data": elixir_of_mastery},
 		{"type": "starpoint", "label": "★ 1", "amount": 1},
 	], owner, registry)

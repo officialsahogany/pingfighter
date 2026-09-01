@@ -4,6 +4,9 @@ const MythicItemCatalogBaseMetadata := preload("res://scripts/items/mythic_item_
 const MythicItemCatalogIconMetadata := preload("res://scripts/items/mythic_item_catalog_icon_metadata.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+const RuntimePerkMuhonWaiverPolicy := preload(
+	"res://scripts/characters/runtime_perk_muhon_waiver_policy.gd"
+)
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 
 var base_metadata_helper: Object = MythicItemCatalogBaseMetadata.new()
@@ -441,7 +444,12 @@ func _build_megingjord(catalog: Object) -> Dictionary:
 	return _with_mythic_icon_item(catalog, {
 		"display_name": "메긴교르드",
 		"korean_name": "메긴교르드",
-		"description": "무공 선택 시 추가 선택 기회를 얻습니다. 한 선택 묶음에서 최대 2회까지 연속 발동합니다.",
+		"description": (
+			"승리 보상 카드 선택, 보상 무공 업그레이드, 수련장 수련 선택의 "
+			+ "무혼 비용을 {chance}% 확률로 면제합니다."
+		).format({
+			"chance": int(round(RuntimePerkMuhonWaiverPolicy.WAIVER_CHANCE_PERCENT)),
+		}),
 		"color": Color(1.0, 215.0 / 255.0, 75.0 / 255.0),
 	}, "megingjord", "belt")
 

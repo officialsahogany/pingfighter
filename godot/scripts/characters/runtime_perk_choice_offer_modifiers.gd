@@ -52,29 +52,6 @@ func build_perk_slot_status(catalog: Object, runtime_skill_levels: Dictionary, r
 	return {}
 
 
-func reset_megingjord_extra_pick_count(owner: Object, registry: Object, get_instance: Callable) -> void:
-	var mythic_item_runtime: Object = _get_mythic_item_runtime(registry, get_instance)
-	if mythic_item_runtime != null and mythic_item_runtime.has_method("on_new_perk_choice_batch"):
-		mythic_item_runtime.on_new_perk_choice_batch(owner)
-
-
-func reset_megingjord_extra_pick_count_for_new_choices(
-	owner: Object,
-	registry: Object,
-	get_instance: Callable,
-	new_choice_count: int
-) -> void:
-	for _index in range(max(0, new_choice_count)):
-		reset_megingjord_extra_pick_count(owner, registry, get_instance)
-
-
-func try_megingjord_extra_pick(choice_id: String, owner: Object, registry: Object, get_instance: Callable) -> bool:
-	var mythic_item_runtime: Object = _get_mythic_item_runtime(registry, get_instance)
-	if mythic_item_runtime == null or not mythic_item_runtime.has_method("try_after_perk_choice"):
-		return false
-	return bool(mythic_item_runtime.try_after_perk_choice(choice_id, owner, registry))
-
-
 func _get_mythic_item_runtime(registry: Object, get_instance: Callable) -> Object:
 	if not get_instance.is_valid():
 		return null

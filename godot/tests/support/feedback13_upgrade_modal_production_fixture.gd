@@ -80,6 +80,7 @@ class FixtureFlowOwner:
 	var upgrade_costs: Array[int] = []
 	var upgrade_targets: Array[int] = []
 	var upgrade_calls := 0
+	var muhon_waiver_receipt: Dictionary = {}
 
 	func get_reward_pick_context() -> Dictionary:
 		return {
@@ -106,12 +107,23 @@ class FixtureFlowOwner:
 		upgrade_calls += 1
 		upgrade_costs.append(cost)
 		upgrade_targets.append(target_level)
-		if int(balances.get("muhon", 0)) < cost:
+		var muhon_waived := bool(muhon_waiver_receipt.get("waived", false))
+		if not muhon_waived and int(balances.get("muhon", 0)) < cost:
 			return {"accepted": false, "applied": false, "reason": "insufficient_muhon"}
 		if not effect_callback.is_valid() or not bool(effect_callback.call()):
 			if rollback_callback.is_valid():
 				rollback_callback.call()
 			return {"accepted": false, "applied": false, "reason": "effect_rejected"}
+		if muhon_waived:
+			return {
+				"accepted": true,
+				"applied": true,
+				"reason": "committed",
+				"muhon_waived": true,
+				"listed_muhon_cost": cost,
+				"charged_muhon_cost": 0,
+				"muhon_waiver": muhon_waiver_receipt.duplicate(true),
+			}
 		balances["muhon"] = int(balances.get("muhon", 0)) - cost
 		return {"accepted": true, "applied": true, "reason": "committed"}
 

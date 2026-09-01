@@ -1002,8 +1002,8 @@ const CONVERTED_MYTHIC_PERKS := {
 	"megingjord": {
 		"name": "삼재개문",
 		"max_level": 1,
-		"descriptions": {1: "무공 추가선택 발동 40%"},
-		"detail": "무공 선택 시 삼재의 문을 열어 추가 선택 기회를 얻습니다.",
+		"descriptions": {1: "{chance}% 확률로 무혼 비용 면제"},
+		"detail": "승리 보상 카드 선택, 무공 강화, 수련장 수련 선택의 무혼 비용을 {chance}% 확률로 면제합니다.",
 		"icon_color": Color(1.0, 215.0 / 255.0, 75.0 / 255.0),
 		"tree": "mythic",
 		"rarity": "mythic",

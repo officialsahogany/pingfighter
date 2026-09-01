@@ -174,22 +174,36 @@ func apply_reward_pick_purchase(
 			choice.get("offer_generation", 0)
 		))
 	)
-	var resolution_id := "%s:reward_pick:slot_%d" % [_prepared_resolution_id, slot_index]
-	if generation > 0:
-		resolution_id = "%s:reward_pick:reroll_%d:slot_%d" % [
-			_prepared_resolution_id,
-			generation,
-			slot_index,
-		]
+	var resolution_id := _reward_pick_resolution_id(slot_index, generation)
+	var normalized_cost := maxi(0, cost)
+	var listed_affordability: Dictionary = _run_state.can_afford({"muhon": normalized_cost})
+	if not bool(listed_affordability.get("accepted", false)):
+		return listed_affordability
+	var waiver := _preview_samjaegaemun_muhon_waiver(
+		_samjaegaemun_muhon_waiver_opportunity_id(),
+		resolution_id,
+		normalized_cost
+	)
+	var effective_cost := int(waiver.get("effective_cost", maxi(0, cost)))
 	var result: Dictionary = _node_action_transaction.apply_once(
 		resolution_id,
-		{"muhon": maxi(0, cost)},
+		{"muhon": effective_cost},
 		{},
 		_run_state,
 		_resolution_ids,
 		effect_callback,
 		rollback_callback
 	)
+	var waiver_applied := (
+		bool(waiver.get("waived", false))
+		and bool(result.get("accepted", false))
+		and bool(result.get("applied", false))
+	)
+	if bool(result.get("accepted", false)) and bool(result.get("applied", false)):
+		waiver = _commit_samjaegaemun_muhon_waiver(waiver)
+		waiver_applied = bool(waiver.get("waived", false))
+	result["muhon_waived"] = waiver_applied
+	result["muhon_waiver"] = waiver.duplicate(true)
 	if bool(result.get("accepted", false)) and bool(result.get("applied", false)):
 		var record := {
 			"node_id": _current_node_id,
@@ -197,11 +211,15 @@ func apply_reward_pick_purchase(
 			"slot_index": slot_index,
 			"choice_id": choice_id,
 			"choice_kind": str(choice.get("reward_pick_kind", "")),
-			"cost": maxi(0, cost),
+			"base_cost": maxi(0, cost),
+			"cost": effective_cost,
+			"muhon_waived": waiver_applied,
+			"muhon_waiver": waiver.duplicate(true),
 			"offer_generation": generation,
 		}
 		_reward_pick_history.append(record)
 		result["record"] = record.duplicate(true)
+		_notify_samjaegaemun_muhon_waiver(waiver, "reward_pick_purchase")
 	return result
 
 
@@ -220,19 +238,36 @@ func apply_reward_pick_upgrade(
 	var choice_id := str(choice.get("id", choice.get("perk_id", ""))).strip_edges()
 	if choice_id.is_empty():
 		return {"accepted": false, "applied": false, "reason": "invalid_reward_pick_choice"}
-	var resolution_id := "%s:reward_pick:upgrade_%d" % [
-		_prepared_resolution_id,
-		upgrade_sequence,
-	]
+	var resolution_id := _reward_pick_upgrade_resolution_id(upgrade_sequence)
+	var normalized_cost := maxi(0, cost)
+	var listed_affordability: Dictionary = _run_state.can_afford({"muhon": normalized_cost})
+	if not bool(listed_affordability.get("accepted", false)):
+		return listed_affordability
+	var waiver := _preview_samjaegaemun_muhon_waiver(
+		_samjaegaemun_muhon_waiver_opportunity_id(),
+		resolution_id,
+		normalized_cost
+	)
+	var effective_cost := int(waiver.get("effective_cost", maxi(0, cost)))
 	var result: Dictionary = _node_action_transaction.apply_once(
 		resolution_id,
-		{"muhon": maxi(0, cost)},
+		{"muhon": effective_cost},
 		{},
 		_run_state,
 		_resolution_ids,
 		effect_callback,
 		rollback_callback
 	)
+	var waiver_applied := (
+		bool(waiver.get("waived", false))
+		and bool(result.get("accepted", false))
+		and bool(result.get("applied", false))
+	)
+	if bool(result.get("accepted", false)) and bool(result.get("applied", false)):
+		waiver = _commit_samjaegaemun_muhon_waiver(waiver)
+		waiver_applied = bool(waiver.get("waived", false))
+	result["muhon_waived"] = waiver_applied
+	result["muhon_waiver"] = waiver.duplicate(true)
 	if bool(result.get("accepted", false)) and bool(result.get("applied", false)):
 		var record := {
 			"node_id": _current_node_id,
@@ -241,11 +276,102 @@ func apply_reward_pick_upgrade(
 			"choice_kind": "upgrade",
 			"target_level": target_level,
 			"upgrade_sequence": upgrade_sequence,
-			"cost": maxi(0, cost),
+			"base_cost": maxi(0, cost),
+			"cost": effective_cost,
+			"muhon_waived": waiver_applied,
+			"muhon_waiver": waiver.duplicate(true),
 		}
 		_reward_pick_history.append(record)
 		result["record"] = record.duplicate(true)
+		_notify_samjaegaemun_muhon_waiver(waiver, "reward_pick_upgrade")
 	return result
+
+
+func _reward_pick_resolution_id(slot_index: int, generation: int) -> String:
+	if generation > 0:
+		return "%s:reward_pick:reroll_%d:slot_%d" % [
+			_prepared_resolution_id,
+			generation,
+			slot_index,
+		]
+	return "%s:reward_pick:slot_%d" % [_prepared_resolution_id, slot_index]
+
+
+func _reward_pick_upgrade_resolution_id(upgrade_sequence: int) -> String:
+	return "%s:reward_pick:upgrade_%d" % [
+		_prepared_resolution_id,
+		upgrade_sequence,
+	]
+
+
+func _samjaegaemun_muhon_waiver_opportunity_id() -> String:
+	var prepared_root := _prepared_resolution_id.strip_edges()
+	if not prepared_root.is_empty():
+		return "%s:samjaegaemun_muhon_waiver" % prepared_root
+	return _make_resolution_id(_current_node_id, "samjaegaemun_muhon_waiver")
+
+
+func _preview_samjaegaemun_muhon_waiver(
+	opportunity_id: String,
+	payment_id: String,
+	base_cost: int
+) -> Dictionary:
+	var normalized_cost := maxi(0, base_cost)
+	var runtime_state := _get_registry_instance(_active_registry, "runtime_perk_state")
+	if (
+		runtime_state != null
+		and runtime_state.has_method("preview_samjaegaemun_muhon_waiver")
+	):
+		var receipt_value: Variant = runtime_state.call(
+			"preview_samjaegaemun_muhon_waiver",
+			_map_seed,
+			opportunity_id,
+			payment_id,
+			normalized_cost
+		)
+		if receipt_value is Dictionary:
+			return (receipt_value as Dictionary).duplicate(true)
+	return {
+		"opportunity_id": opportunity_id,
+		"payment_id": payment_id,
+		"base_cost": normalized_cost,
+		"effective_cost": normalized_cost,
+		"eligible": false,
+		"waived": false,
+		"roll_count": 0,
+	}
+
+
+func _commit_samjaegaemun_muhon_waiver(preview_receipt: Dictionary) -> Dictionary:
+	var runtime_state := _get_registry_instance(_active_registry, "runtime_perk_state")
+	if (
+		runtime_state != null
+		and runtime_state.has_method("commit_samjaegaemun_muhon_waiver")
+	):
+		var receipt_value: Variant = runtime_state.call(
+			"commit_samjaegaemun_muhon_waiver",
+			_map_seed,
+			preview_receipt
+		)
+		if receipt_value is Dictionary:
+			return (receipt_value as Dictionary).duplicate(true)
+	return preview_receipt.duplicate(true)
+
+
+func _notify_samjaegaemun_muhon_waiver(
+	receipt: Dictionary,
+	event_kind: String
+) -> void:
+	if not bool(receipt.get("waived", false)):
+		return
+	var runtime_state := _get_registry_instance(_active_registry, "runtime_perk_state")
+	if runtime_state != null and runtime_state.has_method("notify_runtime_perk_activated"):
+		runtime_state.call(
+			"notify_runtime_perk_activated",
+			str(receipt.get("perk_id", "megingjord")),
+			event_kind,
+			receipt.duplicate(true)
+		)
 
 
 func finalize_reward_pick(vision_boss_slot_id: String = "") -> Dictionary:
@@ -905,7 +1031,11 @@ func _build_training_action(
 		runtime_state,
 		_active_registry
 	))
-	var enabled: bool = not storage_run_limited and not at_maximum and affordable
+	var enabled: bool = (
+		not storage_run_limited
+		and not at_maximum
+		and affordable
+	)
 	live_choice["training_timing_luck_percent"] = (
 		TowerTrainingTimingJudgmentPolicy.BASE_LUCK_PERCENT
 	)
@@ -952,6 +1082,9 @@ func _build_training_action(
 			TowerAscentNodeModalLocalization.KEY_COST_MUHON,
 			{"amount": cost}
 		),
+		"base_cost": cost,
+		"cost": cost,
+		"muhon_waived": false,
 		"enabled": enabled,
 		"disabled_reason": disabled_reason,
 		"unavailable_reason": unavailable_reason,
@@ -1073,7 +1206,14 @@ func _prepare_training_timing_action(
 			"reason": "training_maximum_reached",
 			"message": maximum_message,
 		}
-	var cost := _get_current_training_cost()
+	var base_cost := _get_current_training_cost()
+	var resolution_id := requested_resolution
+	if resolution_id.is_empty():
+		resolution_id = _make_resolution_id(
+			_current_node_id,
+			"%s:%d" % [action_id, _training_history.size()]
+		)
+	var cost := base_cost
 	var affordability: Dictionary = _run_state.can_afford({"muhon": cost})
 	if not bool(affordability.get("accepted", false)):
 		var insufficient_message := TowerAscentNodeModalLocalization.text(
@@ -1087,12 +1227,6 @@ func _prepare_training_timing_action(
 		affordability["message"] = insufficient_message
 		_refresh_training_modal(insufficient_message)
 		return affordability
-	var resolution_id := requested_resolution
-	if resolution_id.is_empty():
-		resolution_id = _make_resolution_id(
-			_current_node_id,
-			"%s:%d" % [action_id, _training_history.size()]
-		)
 	if _resolution_ids.has(resolution_id):
 		return {
 			"accepted": true,
@@ -1108,7 +1242,9 @@ func _prepare_training_timing_action(
 		"choice_kind": choice_kind,
 		"choice_id": choice_id,
 		"node_resolution_id": resolution_id,
+		"base_cost": base_cost,
 		"cost": cost,
+		"muhon_waived": false,
 		"luck_percent": float(live_choice.get(
 			"training_timing_luck_percent",
 			TowerTrainingTimingJudgmentPolicy.BASE_LUCK_PERCENT
@@ -1167,25 +1303,31 @@ func _execute_training_action(
 			"reason": "training_maximum_reached",
 			"message": maximum_message,
 		}
-	var cost := _get_current_training_cost()
-	var affordability: Dictionary = _run_state.can_afford({"muhon": cost})
-	if not bool(affordability.get("accepted", false)):
-		var insufficient_message := TowerAscentNodeModalLocalization.text(
-			TowerAscentNodeModalLocalization.KEY_INSUFFICIENT_MUHON,
-			{
-				"required": cost,
-				"shortfall": int(affordability.get("shortfall", cost)),
-			}
-		)
-		affordability["message"] = insufficient_message
-		_refresh_training_modal(insufficient_message)
-		return affordability
+	var base_cost := _get_current_training_cost()
 	var resolution_id := requested_resolution
 	if resolution_id.is_empty():
 		resolution_id = _make_resolution_id(
 			_current_node_id,
 			"%s:%d" % [action_id, _training_history.size()]
 		)
+	var listed_affordability: Dictionary = _run_state.can_afford({"muhon": base_cost})
+	if not bool(listed_affordability.get("accepted", false)):
+		var insufficient_message := TowerAscentNodeModalLocalization.text(
+			TowerAscentNodeModalLocalization.KEY_INSUFFICIENT_MUHON,
+			{
+				"required": base_cost,
+				"shortfall": int(listed_affordability.get("shortfall", base_cost)),
+			}
+		)
+		listed_affordability["message"] = insufficient_message
+		_refresh_training_modal(insufficient_message)
+		return listed_affordability
+	var waiver := _preview_samjaegaemun_muhon_waiver(
+		_samjaegaemun_muhon_waiver_opportunity_id(),
+		resolution_id,
+		base_cost
+	)
+	var cost := int(waiver.get("effective_cost", base_cost))
 	var effect_receipt: Dictionary = {}
 	var transaction_result: Dictionary = _node_action_transaction.apply_once(
 		resolution_id,
@@ -1200,6 +1342,19 @@ func _execute_training_action(
 		),
 		Callable(self, "_rollback_training_choice")
 	)
+	var waiver_applied := (
+		bool(waiver.get("waived", false))
+		and bool(transaction_result.get("accepted", false))
+		and bool(transaction_result.get("applied", false))
+	)
+	if (
+		bool(transaction_result.get("accepted", false))
+		and bool(transaction_result.get("applied", false))
+	):
+		waiver = _commit_samjaegaemun_muhon_waiver(waiver)
+		waiver_applied = bool(waiver.get("waived", false))
+	transaction_result["muhon_waived"] = waiver_applied
+	transaction_result["muhon_waiver"] = waiver.duplicate(true)
 	_pending_runtime_perk_rollback_snapshot.clear()
 	if not bool(transaction_result.get("accepted", false)) or not bool(transaction_result.get("applied", false)):
 		var failed_message := str(transaction_result.get("reason", "training_failed"))
@@ -1213,7 +1368,10 @@ func _execute_training_action(
 		"choice_kind": choice_kind,
 		"choice_id": choice_id,
 		"display_name": display_name,
+		"base_cost": base_cost,
 		"cost": cost,
+		"muhon_waived": waiver_applied,
+		"muhon_waiver": waiver.duplicate(true),
 		# Compatibility fields remain inert so old snapshots do not infer a
 		# stackable random bonus after the timing game replaced it.
 		"lucky_triggered": false,
@@ -1233,7 +1391,12 @@ func _execute_training_action(
 	var build_entries: Array = _build_state.get("training", [])
 	build_entries.append(record.duplicate(true))
 	_build_state["training"] = build_entries
-	var success_message := _build_training_receipt_message(live_choice, effect_receipt)
+	var success_message := _build_training_receipt_message(
+		live_choice,
+		effect_receipt,
+		waiver
+	)
+	_notify_samjaegaemun_muhon_waiver(waiver, "training_choice")
 	# The authoritative training commit has already crossed into runtime state.
 	# Refresh the canonical character-info row projection now so the very next
 	# draw frame shows the applied value instead of a one-frame stale receipt.
@@ -1435,7 +1598,8 @@ func _training_base_increment(choice: Dictionary) -> float:
 
 func _build_training_receipt_message(
 	choice: Dictionary,
-	effect_receipt: Dictionary
+	effect_receipt: Dictionary,
+	muhon_waiver: Dictionary = {}
 ) -> String:
 	var applied_text := _format_training_value(
 		float(effect_receipt.get("applied_value", 0.0)),
@@ -1450,7 +1614,7 @@ func _build_training_receipt_message(
 		judgment_key = TowerAscentNodeModalLocalization.KEY_TRAINING_TIMING_CRITICAL
 	elif judgment_kind == TowerTrainingTimingJudgmentPolicy.JUDGMENT_GREAT:
 		judgment_key = TowerAscentNodeModalLocalization.KEY_TRAINING_TIMING_GREAT
-	return TowerAscentNodeModalLocalization.text(
+	var result_text := TowerAscentNodeModalLocalization.text(
 		TowerAscentNodeModalLocalization.KEY_TRAINING_TIMING_RESULT,
 		{
 			"judgment": TowerAscentNodeModalLocalization.text(judgment_key),
@@ -1461,6 +1625,14 @@ func _build_training_receipt_message(
 			"applied": applied_text,
 		}
 	)
+	if bool(muhon_waiver.get("waived", false)):
+		return "%s\n%s" % [
+			TowerAscentNodeModalLocalization.text(
+				TowerAscentNodeModalLocalization.KEY_SAMJAEGAEMUN_WAIVER_RECEIPT
+			),
+			result_text,
+		]
+	return result_text
 
 
 func _format_training_value(value: float, choice: Dictionary) -> String:

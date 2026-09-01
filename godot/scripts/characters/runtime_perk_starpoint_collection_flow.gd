@@ -62,7 +62,7 @@ func collect_star_points(
 	defer_choice_open: bool,
 	runtime_state: Object,
 	starpoint_absorption: Object,
-	choice_offer_modifiers: Object,
+	_choice_offer_modifiers: Object,
 	choice_feedback: Object,
 	callbacks: Dictionary,
 	starpoint_per_choice: int
@@ -87,13 +87,6 @@ func collect_star_points(
 			"choice_active": bool(RuntimePerkRuntimeStateAccess.get_bool(runtime_state, "choice_active")),
 			"blocked_reason": "collection_apply_rejected",
 		}
-	if choice_offer_modifiers != null:
-		choice_offer_modifiers.reset_megingjord_extra_pick_count_for_new_choices(
-			owner,
-			registry,
-			RuntimePerkCallbackMap.get_callable(callbacks, CALLBACK_GET_INSTANCE),
-			int(collection_apply_result.get("new_pending_choice_count", 0))
-		)
 	if choice_feedback != null:
 		choice_feedback.apply_feedback_state_update(runtime_state, collection_update, 1.0)
 	var post_collection_plan: Dictionary = starpoint_absorption.build_post_collection_choice_plan(

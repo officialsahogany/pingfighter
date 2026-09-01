@@ -97,6 +97,7 @@ var _upgrade_success_target_level := 0
 var _upgrade_success_source_level := 0
 var _upgrade_success_before_card: Dictionary = {}
 var _upgrade_success_after_card: Dictionary = {}
+var _upgrade_success_muhon_waiver_text := ""
 var _replacement_slot_index := -1
 var _replacement_choice: Dictionary = {}
 var _replacement_candidates: Array[Dictionary] = []
@@ -861,20 +862,27 @@ func _try_purchase_upgrade(view_size: Vector2 = VIEW_SIZE) -> void:
 		Callable(self, "_rollback_choice")
 	)
 	if not bool(result.get("accepted", false)) or not bool(result.get("applied", false)):
-		_status_text = str(result.get("reason", "reward_pick_upgrade_failed"))
+		_set_transaction_failure_status(result, "reward_pick_upgrade_failed")
 		return
 	_upgrade_purchase_count += 1
 	_pending_runtime_snapshot.clear()
 	_perk_slot_status_dirty = true
 	_refresh_perk_slot_status_if_needed()
 	_reward_session_id += 1
-	_status_text = TowerRewardPickLocalization.text("upgrade_confirm")
+	_status_text = (
+		_get_muhon_waiver_feedback_text(result)
+		if bool(result.get("muhon_waived", false))
+		else TowerRewardPickLocalization.text("upgrade_confirm")
+	)
 	_start_upgrade_success_presentation(
 		success_target_rect,
 		source_level,
 		target_level,
 		before_card,
-		after_card
+		after_card,
+		_get_muhon_waiver_feedback_text(result)
+		if bool(result.get("muhon_waived", false))
+		else ""
 	)
 
 
@@ -907,7 +915,8 @@ func _start_upgrade_success_presentation(
 	source_level: int,
 	target_level: int,
 	before_card: Dictionary,
-	after_card: Dictionary
+	after_card: Dictionary,
+	muhon_waiver_text: String = ""
 ) -> void:
 	if (
 		not target_rect.has_area()
@@ -924,6 +933,7 @@ func _start_upgrade_success_presentation(
 	_upgrade_success_source_level = source_level
 	_upgrade_success_before_card = before_card.duplicate(true)
 	_upgrade_success_after_card = after_card.duplicate(true)
+	_upgrade_success_muhon_waiver_text = muhon_waiver_text
 	_upgrade_hover_action = ""
 	_upgrade_pressed_action = ""
 
@@ -947,6 +957,7 @@ func _finish_upgrade_success_presentation() -> void:
 	_upgrade_success_source_level = 0
 	_upgrade_success_before_card.clear()
 	_upgrade_success_after_card.clear()
+	_upgrade_success_muhon_waiver_text = ""
 	_upgrade_pressed_action = ""
 	if (
 		_card_renderer != null
@@ -1001,6 +1012,7 @@ func _build_upgrade_success_model() -> Dictionary:
 			if reveal_upgraded
 			else _upgrade_success_before_card.duplicate(true)
 		),
+		"muhon_waiver_text": _upgrade_success_muhon_waiver_text,
 		"static_hud_lod": BattleRenderQuality.is_fps_cap_lod_active(),
 		"high_refresh_lod": BattleRenderQuality.is_high_refresh_lod_active(),
 		"approved_flame_texture_promoted": bool(
@@ -1244,9 +1256,9 @@ func _confirm_mugong_replacement() -> void:
 	if not bool(result.get("accepted", false)) or not bool(result.get("applied", false)):
 		_restore_runtime_snapshot()
 		_pending_runtime_snapshot.clear()
-		_status_text = str(result.get("reason", "reward_pick_replacement_failed"))
+		_set_transaction_failure_status(result, "reward_pick_replacement_failed")
 		return
-	_commit_purchased_slot(index, choice)
+	_commit_purchased_slot(index, choice, result)
 	_clear_inline_modal()
 
 
@@ -1374,10 +1386,10 @@ func _purchase(index: int, view_size: Vector2 = VIEW_SIZE) -> void:
 		_reroll_counter
 	)
 	if not bool(result.get("accepted", false)) or not bool(result.get("applied", false)):
-		_status_text = str(result.get("reason", "reward_pick_purchase_failed"))
+		_set_transaction_failure_status(result, "reward_pick_purchase_failed")
 		_pending_slot_index = -1
 		return
-	_commit_purchased_slot(index, choice)
+	_commit_purchased_slot(index, choice, result)
 
 
 func _grant_choice(choice: Dictionary) -> bool:
@@ -1433,10 +1445,11 @@ func _purchase_refresh(index: int, choice: Dictionary, cost: int) -> void:
 		_reroll_counter
 	)
 	if not bool(result.get("accepted", false)) or not bool(result.get("applied", false)):
-		_status_text = str(result.get("reason", "reward_pick_refresh_failed"))
+		_set_transaction_failure_status(result, "reward_pick_refresh_failed")
 		_pending_slot_index = -1
 		return
 	_install_refreshed_offer(next_offer, next_generation)
+	_apply_muhon_waiver_status(result)
 
 
 func _build_offer_for_generation(generation: int) -> Dictionary:
@@ -1537,10 +1550,10 @@ func _update_external_modal_return() -> void:
 		_reroll_counter
 	)
 	if bool(result.get("accepted", false)) and bool(result.get("applied", false)):
-		_commit_purchased_slot(index, choice)
+		_commit_purchased_slot(index, choice, result)
 	else:
 		_restore_runtime_snapshot()
-		_status_text = str(result.get("reason", "vision_swap_purchase_failed"))
+		_set_transaction_failure_status(result, "vision_swap_purchase_failed")
 	_pending_slot_index = -1
 	_pending_runtime_snapshot.clear()
 
@@ -1549,13 +1562,18 @@ func _accept_existing_external_effect() -> bool:
 	return true
 
 
-func _commit_purchased_slot(index: int, choice: Dictionary) -> void:
+func _commit_purchased_slot(
+	index: int,
+	choice: Dictionary,
+	transaction_result: Dictionary = {}
+) -> void:
 	spent_flags[index] = true
 	_perk_slot_status_dirty = true
 	_start_purchase_absorption(index)
 	if str(choice.get("reward_pick_kind", "")) == "vision":
 		_flow_owner.call("mark_reward_pick_vision_burned", str(choice.get("boss_slot_id", "")))
 	_status_text = TowerRewardPickLocalization.text("spent")
+	_apply_muhon_waiver_status(transaction_result)
 	_pending_runtime_snapshot.clear()
 	if str(choice.get("reward_pick_kind", "")) != "fusion":
 		_pending_slot_index = -1
@@ -1641,6 +1659,25 @@ func _get_purchase_disabled_reason(
 	if int(balances.get("muhon", 0)) < _get_effective_reward_pick_cost(choice):
 		return DISABLED_REASON_INSUFFICIENT_MUHON
 	return ""
+
+
+func _apply_muhon_waiver_status(result: Dictionary) -> void:
+	if bool(result.get("muhon_waived", false)):
+		_status_text = _get_muhon_waiver_feedback_text(result)
+
+
+func _get_muhon_waiver_feedback_text(result: Dictionary) -> String:
+	var provided := str(result.get("muhon_waiver_text", "")).strip_edges()
+	if not provided.is_empty():
+		return provided
+	return TowerRewardPickLocalization.text("samjaegaemun_waiver_receipt")
+
+
+func _set_transaction_failure_status(result: Dictionary, fallback_reason: String) -> void:
+	if str(result.get("reason", "")) == DISABLED_REASON_INSUFFICIENT_MUHON:
+		_status_text = TowerRewardPickLocalization.text("insufficient")
+		return
+	_status_text = str(result.get("reason", fallback_reason))
 
 
 func _is_mugong_replacement_required(

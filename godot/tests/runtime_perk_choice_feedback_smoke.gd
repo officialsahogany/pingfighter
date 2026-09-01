@@ -66,9 +66,6 @@ func _verify_bonus_pick_feedback() -> void:
 	_expect(str(state.feedback_text) == RuntimePerkChoiceFeedback.DOWSING_GOGGLES_BONUS_TEXT, "Dowsing feedback application should write helper text")
 	_expect(is_equal_approx(float(state.feedback_timer), RuntimePerkChoiceFeedback.DOWSING_GOGGLES_BONUS_TIMER), "Dowsing feedback application should write raised timer")
 
-	var megingjord: Dictionary = helper.build_megingjord_extra_pick_feedback(0.25)
-	_expect(str(megingjord.get("feedback_text", "")) == RuntimePerkChoiceFeedback.MEGINGJORD_EXTRA_PICK_TEXT, "Megingjord bonus text should be helper-owned")
-	_expect(is_equal_approx(float(megingjord.get("feedback_timer", 0.0)), RuntimePerkChoiceFeedback.MEGINGJORD_EXTRA_PICK_TIMER), "Megingjord bonus should raise short timers")
 
 
 func _verify_feedback_visibility_query() -> void:
@@ -222,7 +219,7 @@ func _verify_state_consumes_helper() -> void:
 	_expect(state_source.find("apply_failure_feedback_from_runtime_state") >= 0, "state should consume helper-owned runtime-state apply failure feedback application")
 	_expect(state_source.find("build_dowsing_goggles_bonus_feedback") < 0, "state should not build Dowsing feedback inline")
 	_expect(state_source.find("_choice_finish_flow.finish_successful_choice") >= 0, "state should route Megingjord finish feedback through finish-flow helper")
-	_expect(finish_flow_source.find("build_megingjord_extra_pick_feedback") >= 0, "finish-flow helper should consume helper-owned Megingjord feedback")
+	_expect(finish_flow_source.find("megingjord_extra_pick") < 0, "finish-flow helper should retire Megingjord extra-pick feedback")
 	var result_feedback_body: String = _function_body(state_source, "func _apply_choice_feedback_result(")
 	_expect(result_feedback_body.find("apply_result_feedback_from_runtime_state") >= 0, "state result-feedback wrapper should delegate runtime-state assembly to helper")
 	_expect(result_feedback_body.find("apply_result_feedback_state_update") < 0, "state result-feedback wrapper should not pass feedback internals inline")

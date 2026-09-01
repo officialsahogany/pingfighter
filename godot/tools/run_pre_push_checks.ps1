@@ -151,6 +151,8 @@ $focusedSmoke = @(
     "res://tests/tower_reward_runtime_mutations_smoke.gd",
     "res://tests/tower_reward_pick_upgrade_renderer_smoke.gd",
     "res://tests/feedback18_bd1_reward_upgrade_raw_projection_smoke.gd",
+    "res://tests/feedback19_cd_samjaegaemun_muhon_waiver_smoke.gd",
+    "res://tests/feedback19_cd2_rare_ascension_icon_wiring_smoke.gd",
     "res://tests/feedback12_r3_victory_reward_freeze_smoke.gd",
     "res://tests/feedback12_r4_chosik_ready_glow_contract_smoke.gd",
     "res://tests/feedback15_n1_heavenly_cape_slot_clearance_smoke.gd",

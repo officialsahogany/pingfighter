@@ -3159,12 +3159,23 @@ func draw_tower_reward_upgrade_modal(
 		"current_owned_stamp_asset_ready": _is_tower_reward_current_owned_stamp_ready(),
 		"reduced_lod": reduced_lod,
 		"current_owned_stamp_reduced_lod_visible": false,
+		"muhon_waiver_feedback_expected": not str(
+			upgrade_success.get("muhon_waiver_text", "")
+		).is_empty(),
+		"muhon_waiver_feedback_draw_count": 0,
+		"muhon_waiver_feedback_reduced_lod_visible": false,
 	}
 	if approved_chrome_ready:
 		_draw_tower_reward_upgrade_approved_modal(
 			canvas,
 			modal_model,
 			icon_renderer,
+			layout,
+			reduced_lod
+		)
+		_draw_tower_reward_upgrade_muhon_waiver_feedback(
+			canvas,
+			upgrade_success,
 			layout,
 			reduced_lod
 		)
@@ -3291,8 +3302,56 @@ func draw_tower_reward_upgrade_modal(
 		str(modal_model.get("pressed_action", "")) == "confirm",
 		reduced_lod
 	)
+	_draw_tower_reward_upgrade_muhon_waiver_feedback(
+		canvas,
+		upgrade_success,
+		layout,
+		reduced_lod
+	)
 	_sync_tower_reward_upgrade_success_fx(canvas, modal_model)
 	return true
+
+
+func _draw_tower_reward_upgrade_muhon_waiver_feedback(
+	canvas: CanvasItem,
+	upgrade_success: Dictionary,
+	layout: Dictionary,
+	reduced_lod: bool
+) -> void:
+	var text := str(upgrade_success.get("muhon_waiver_text", "")).strip_edges()
+	if text.is_empty():
+		return
+	var panel_rect := _get_rect2(layout.get("panel_rect", Rect2()))
+	var card_band_rect := _get_rect2(layout.get("card_band_rect", Rect2()))
+	if not panel_rect.has_area() or not card_band_rect.has_area():
+		return
+	var scale := maxf(0.001, float(layout.get("reference_scale", 1.0)))
+	var ribbon_size := Vector2(
+		minf(panel_rect.size.x * 0.52, 560.0 * scale),
+		38.0 * scale
+	)
+	var ribbon_rect := Rect2(
+		Vector2(
+			panel_rect.get_center().x - ribbon_size.x * 0.5,
+			card_band_rect.position.y - ribbon_size.y - 5.0 * scale
+		),
+		ribbon_size
+	)
+	canvas.draw_rect(ribbon_rect, Color(0.025, 0.075, 0.095, 0.94), true)
+	canvas.draw_rect(ribbon_rect, Color(0.38, 0.92, 0.91, 0.92), false, maxf(1.0, 1.5 * scale))
+	_draw_text_centered_fitted(
+		canvas,
+		text,
+		ribbon_rect.get_center() + Vector2(0.0, 5.0 * scale),
+		clampi(int(round(18.0 * scale)), 13, 22),
+		Color(0.78, 1.0, 0.94),
+		ribbon_rect.size.x - 24.0 * scale,
+		12
+	)
+	_last_tower_reward_upgrade_draw_receipt["muhon_waiver_feedback_draw_count"] = 1
+	_last_tower_reward_upgrade_draw_receipt[
+		"muhon_waiver_feedback_reduced_lod_visible"
+	] = reduced_lod
 
 
 func _draw_tower_reward_upgrade_approved_modal(

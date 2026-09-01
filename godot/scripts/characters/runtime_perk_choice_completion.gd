@@ -27,17 +27,13 @@ func build_success_state_update_for_choice(
 	choice: Dictionary,
 	runtime_skill_levels: Dictionary,
 	pending_skill_choices: int,
-	selected_choice_sequence: int,
-	megingjord_extra_pick: bool,
-	megingjord_feedback: Dictionary = {}
+	selected_choice_sequence: int
 ) -> Dictionary:
 	return build_success_state_update(
 		choice_id,
 		build_selected_choice_snapshot(choice_id, choice, runtime_skill_levels),
 		pending_skill_choices,
-		selected_choice_sequence,
-		megingjord_extra_pick,
-		megingjord_feedback
+		selected_choice_sequence
 	)
 
 
@@ -45,18 +41,12 @@ func build_success_state_update(
 	choice_id: String,
 	selected_choice_snapshot: Dictionary,
 	pending_skill_choices: int,
-	selected_choice_sequence: int,
-	megingjord_extra_pick: bool,
-	megingjord_feedback: Dictionary = {}
+	selected_choice_sequence: int
 ) -> Dictionary:
 	var clean_id: String = choice_id.strip_edges()
 	if clean_id == "":
 		return {"accepted": false}
 	var next_pending_choices: int = max(0, pending_skill_choices - 1)
-	var feedback_result: Dictionary = {}
-	if megingjord_extra_pick:
-		next_pending_choices += 1
-		feedback_result = megingjord_feedback.duplicate(true)
 	return {
 		"accepted": true,
 		"last_selected_id": clean_id,
@@ -66,7 +56,7 @@ func build_success_state_update(
 		"choice_active": false,
 		"clear_current_choices": true,
 		"animation_time": 0.0,
-		"feedback_result": feedback_result,
+		"feedback_result": {},
 	}
 
 

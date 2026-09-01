@@ -84,9 +84,6 @@ func _init() -> void:
 	_expect(runtime.acquire_item("dowsing_pendulum", owner, registry, {"attraction_range": 200.0}, true, false) >= 0, "Dowsing Pendulum should equip")
 	_expect_close(runtime.get_dowsing_pendulum_range(), 248.0, "Polish should boost Dowsing Pendulum range")
 
-	_expect(runtime.acquire_item("megingjord", owner, registry, {"extra_pick_chance": 40.0}, true, false) >= 0, "Megingjord should equip")
-	_expect_close(runtime.get_megingjord_extra_pick_chance(), 49.6, "Polish should boost Megingjord extra-pick chance")
-
 	_expect(runtime.acquire_item("ragnarok_hammer", owner, registry, {"gauge_cost": 30.0}, true, false) >= 0, "Ragnarok Hammer should equip")
 	_expect_close(runtime.get_ragnarok_gauge_cost(), 30.0 / 1.24, "Polish should reduce reverse roll values")
 	var hammer_item: Dictionary = _find_inventory_item(runtime, "ragnarok_hammer")

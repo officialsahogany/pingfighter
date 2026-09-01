@@ -131,8 +131,8 @@ func finish_successful_choice(
 	runtime_skill_levels: Dictionary,
 	choice: Dictionary,
 	choice_completion: Object,
-	choice_offer_modifiers: Object,
-	choice_feedback: Object,
+	_choice_offer_modifiers: Object,
+	_choice_feedback: Object,
 	callbacks: Dictionary,
 	perf_logger: Object = null
 ) -> Dictionary:
@@ -142,20 +142,12 @@ func finish_successful_choice(
 	var next_choice_context: Dictionary = choice_completion.build_next_choice_context(
 		RuntimePerkRuntimeStateAccess.get_dict(runtime_state, "current_choice_context")
 	)
-	var megingjord_extra_pick: bool = _try_megingjord_extra_pick(choice_offer_modifiers, choice_id, owner, registry, callbacks)
-	var megingjord_feedback: Dictionary = {}
-	if megingjord_extra_pick and choice_feedback != null and choice_feedback.has_method("build_megingjord_extra_pick_feedback"):
-		megingjord_feedback = choice_feedback.build_megingjord_extra_pick_feedback(
-			RuntimePerkRuntimeStateAccess.get_float(runtime_state, "feedback_timer")
-		)
 	var state_update: Dictionary = choice_completion.build_success_state_update_for_choice(
 		choice_id,
 		choice,
 		runtime_skill_levels,
 		RuntimePerkRuntimeStateAccess.get_int(runtime_state, "pending_skill_choices"),
-		RuntimePerkRuntimeStateAccess.get_int(runtime_state, "selected_choice_sequence"),
-		megingjord_extra_pick,
-		megingjord_feedback
+		RuntimePerkRuntimeStateAccess.get_int(runtime_state, "selected_choice_sequence")
 	)
 	var state_apply_result: Dictionary = choice_completion.apply_success_state_update(runtime_state, state_update, choice_id)
 	if not bool(state_apply_result.get("accepted", false)):
@@ -215,23 +207,6 @@ func finish_successful_choice(
 		"choice_id": choice_id,
 		"opened_next_choice": bool(post_state_apply_result.get("open_next_choice", false)),
 	}
-
-
-func _try_megingjord_extra_pick(
-	choice_offer_modifiers: Object,
-	choice_id: String,
-	owner: Object,
-	registry: Object,
-	callbacks: Dictionary
-) -> bool:
-	if choice_offer_modifiers == null or not choice_offer_modifiers.has_method("try_megingjord_extra_pick"):
-		return false
-	return bool(choice_offer_modifiers.try_megingjord_extra_pick(
-		choice_id,
-		owner,
-		registry,
-		RuntimePerkCallbackMap.get_callable(callbacks, CALLBACK_GET_INSTANCE)
-	))
 
 
 func _perf_begin(perf_logger: Object) -> int:

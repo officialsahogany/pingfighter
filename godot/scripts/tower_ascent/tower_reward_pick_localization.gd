@@ -15,6 +15,10 @@ const TEXT := {
 		"ko": "무혼 {amount}", "en": "{amount} Muhon", "zh": "武魂 {amount}", "ja": "武魂 {amount}",
 		"es": "{amount} Muhon", "pt-BR": "{amount} Muhon", "ru": "{amount} мухон",
 	},
+	"samjaegaemun_waiver_receipt": {
+		"ko": "삼재개문 발동! 무혼 비용 면제", "en": "Three Gates of Providence activated! Muhon cost waived", "zh": "三才开门发动！免除武魂费用", "ja": "三才開門発動！武魂費用を免除",
+		"es": "¡Tres Puertas del Destino activado! Coste de Muhon exento", "pt-BR": "Três Portões do Destino ativado! Custo de Muhon isento", "ru": "Трое Врат Судьбы активированы! Расход мухона отменён",
+	},
 	"spent": {
 		"ko": "구매 완료", "en": "Purchased", "zh": "已购买", "ja": "購入済み",
 		"es": "Comprado", "pt-BR": "Comprado", "ru": "Куплено",

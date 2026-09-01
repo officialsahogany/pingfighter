@@ -74,12 +74,7 @@ class LimitBreakCatalogStub:
 class MythicRuntimeStub:
 	extends RefCounted
 
-	var after_choice_calls := 0
 	var choice_bonus_calls := 0
-
-	func try_after_perk_choice(_choice_id: String, _owner: Object, _registry: Object) -> bool:
-		after_choice_calls += 1
-		return false
 
 	func get_runtime_perk_choice_count_bonus(_owner: Object, _registry: Object) -> int:
 		choice_bonus_calls += 1
@@ -608,19 +603,17 @@ func _verify_result_box_dowsing_finish_is_transactionally_idempotent() -> void:
 	_expect(state.pending_skill_choices == pending_before_s2, "combined result-box S2 must not consume pending choices")
 	_expect(state.selected_choice_sequence == sequence_before_s2, "combined result-box S2 must not advance the choice sequence")
 	_expect(state.current_choices == frozen_offer and state.current_choice_context == frozen_context, "combined result-box S2 must retain the frozen offer and source context")
-	_expect(mythic.after_choice_calls == 0, "combined result-box S2 must not roll Megingjord")
 	_expect(mythic.choice_bonus_calls == dowsing_calls_before_s2, "combined result-box S2 must not open/query the next Dowsing offer")
 	_expect(cooldown.pause_calls == pause_calls_before_s2, "combined result-box S2 must not pause cooldowns for a next modal")
 	_expect(cooldown.resume_calls == 0 and resume_safety.arm_calls == 0 and absorption.start_calls == 0, "combined result-box S2 must not run close/resume/ramp callbacks")
 
 	state._confirm_perk_fusion_modal(null, registry)
 	_expect(state.pending_skill_choices == pending_before_s2 and state.selected_choice_sequence == sequence_before_s2, "S3 skip must keep the raw result-box transaction frozen")
-	_expect(mythic.after_choice_calls == 0 and mythic.choice_bonus_calls == dowsing_calls_before_s2, "S3 skip must not run Megingjord or next-open work")
+	_expect(mythic.choice_bonus_calls == dowsing_calls_before_s2, "S3 skip must not run next-open work")
 	_expect(cooldown.pause_calls == pause_calls_before_s2 and cooldown.resume_calls == 0 and resume_safety.arm_calls == 0 and absorption.start_calls == 0, "S3 skip must not run next-open or close/ramp callbacks")
 
 	state._confirm_perk_fusion_modal(null, registry)
 	_expect(state.pending_skill_choices == 1 and state.selected_choice_sequence == 1, "result-box S4 should consume exactly one of two pending choices")
-	_expect(mythic.after_choice_calls == 1, "result-box S4 should give Megingjord exactly one opportunity")
 	_expect(mythic.choice_bonus_calls == dowsing_calls_before_s2 + 1, "S4 should open/query the next Dowsing offer exactly once")
 	_expect(cooldown.pause_calls == pause_calls_before_s2 + 1, "S4 should pause cooldowns for the next modal exactly once")
 	_expect(_has_dowsing_choice(state.current_choices), "next result-box choice should preserve the Dowsing protected lane")
@@ -638,7 +631,6 @@ func _verify_result_box_dowsing_finish_is_transactionally_idempotent() -> void:
 	_expect(bool(duplicate_result.get("already_finished", false)), "transaction guard should reject a repeated S4 finish for the same fusion id")
 	_expect(state.pending_skill_choices == pending_before and state.selected_choice_sequence == sequence_before, "duplicate S4 must not consume pending or sequence twice")
 	_expect(state.current_choices == choices_before, "duplicate S4 must not replace/close the already-open next modal")
-	_expect(mythic.after_choice_calls == 1, "duplicate S4 must not reroll Megingjord")
 	_expect(mythic.choice_bonus_calls == dowsing_calls_before_s2 + 1, "duplicate S4 must not query/open Dowsing twice")
 	_expect(cooldown.pause_calls == pause_calls_before_s2 + 1, "duplicate S4 must not pause cooldowns for another modal")
 	_expect(cooldown.resume_calls == 0 and resume_safety.arm_calls == 0 and absorption.start_calls == 0, "duplicate S4 must not run close/resume/ramp callbacks")

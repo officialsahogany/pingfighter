@@ -816,7 +816,12 @@ func _perk_grid_animation_step_msec(icon_renderer: Object, can_draw_perk_icon: b
 	var fastest_step_msec := 0
 	for id_value in _acquired_perk_draw_id_cache:
 		var perk_id: String = str(id_value)
-		if perk_id != "" and bool(icon_renderer.has_animated_icon(perk_id)):
+		var animation_active := false
+		if perk_id != "":
+			animation_active = bool(icon_renderer.has_animated_icon(perk_id))
+			if icon_renderer.has_method("is_icon_animation_active"):
+				animation_active = bool(icon_renderer.is_icon_animation_active(perk_id))
+		if animation_active:
 			var step_msec := 110
 			if icon_renderer.has_method("get_icon_frame_interval_msec"):
 				step_msec = maxi(1, int(round(float(icon_renderer.get_icon_frame_interval_msec(perk_id)))))

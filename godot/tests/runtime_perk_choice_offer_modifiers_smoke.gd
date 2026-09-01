@@ -32,16 +32,6 @@ func _verify_mythic_runtime_bridge() -> void:
 	_expect(helper.get_item_perk_choice_count_bonus(owner, registry, Callable(self, "_get_instance")) == 2, "choice-count bonus should come from mythic runtime")
 	mythic_runtime.choice_bonus = -4
 	_expect(helper.get_item_perk_choice_count_bonus(owner, registry, Callable(self, "_get_instance")) == 0, "choice-count bonus should clamp below zero")
-	helper.reset_megingjord_extra_pick_count(owner, registry, Callable(self, "_get_instance"))
-	_expect(mythic_runtime.batch_reset_count == 1, "new perk-choice batch should reset Megingjord counter")
-	helper.reset_megingjord_extra_pick_count_for_new_choices(owner, registry, Callable(self, "_get_instance"), 3)
-	_expect(mythic_runtime.batch_reset_count == 4, "new pending choice count should reset Megingjord once per granted choice")
-	helper.reset_megingjord_extra_pick_count_for_new_choices(owner, registry, Callable(self, "_get_instance"), -2)
-	_expect(mythic_runtime.batch_reset_count == 4, "negative pending choice count should not reset Megingjord")
-	mythic_runtime.next_extra_pick = true
-	_expect(helper.try_megingjord_extra_pick("smash_power", owner, registry, Callable(self, "_get_instance")), "Megingjord extra pick should forward selected choice id")
-	_expect(mythic_runtime.last_choice_id == "smash_power", "Megingjord helper should preserve choice id")
-	_expect(not helper.try_megingjord_extra_pick("smash_power", owner, FakeRegistry.new({}), Callable(self, "_get_instance")), "missing mythic runtime should not grant an extra pick")
 
 
 func _verify_target_choice_count() -> void:
@@ -109,9 +99,9 @@ func _verify_state_source_contract() -> void:
 	_expect(open_flow_source.find("build_dowsing_bonus_state_update") >= 0, "open-flow should consume Dowsing bonus state update helper")
 	_expect(open_flow_source.find("build_perk_slot_status") >= 0, "open-flow should consume slot-status helper")
 	_expect(state_source.find("RuntimePerkStarpointCollectionFlow") >= 0, "state should preload starpoint collection-flow helper")
-	_expect(collection_flow_source.find("reset_megingjord_extra_pick_count_for_new_choices") >= 0, "collection flow should consume helper-owned Megingjord batch-reset helper")
+	_expect(collection_flow_source.find("megingjord_extra_pick") < 0, "collection flow should retire Megingjord extra-pick resets")
 	_expect(state_source.find("_choice_finish_flow.finish_successful_choice") >= 0, "state should route successful choice finish through finish-flow helper")
-	_expect(finish_flow_source.find("try_megingjord_extra_pick") >= 0, "finish-flow helper should consume Megingjord extra-pick helper")
+	_expect(finish_flow_source.find("megingjord_extra_pick") < 0, "finish flow should retire the removed Megingjord extra-pick option")
 	_expect(state_source.find("get_runtime_perk_choice_count_bonus") < 0, "state should not call mythic choice-count API directly")
 	_expect(state_source.find("on_new_perk_choice_batch") < 0, "state should not call Megingjord reset API directly")
 	_expect(state_source.find("try_after_perk_choice") < 0, "state should not call Megingjord extra-pick API directly")

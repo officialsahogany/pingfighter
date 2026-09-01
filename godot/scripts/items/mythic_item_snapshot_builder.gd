@@ -10,8 +10,6 @@ func build_snapshot(runtime: Object) -> Dictionary:
 		"inventory_items": runtime.inventory_items.duplicate(true),
 		"equipped_items": runtime.equipped_items.duplicate(true),
 		"megingjord_equipped": runtime.is_equipped(ITEM_MEGINGJORD),
-		"megingjord_extra_pick_count": runtime.megingjord_extra_pick_count,
-		"megingjord_extra_pick_chance": runtime.get_megingjord_extra_pick_chance(),
 		"megingjord_activation_active": runtime.is_activation_effect_active(),
 		"dowsing_pendulum_equipped": runtime.is_dowsing_pendulum_equipped(),
 		"dowsing_pendulum_range": runtime.get_dowsing_pendulum_range(),

@@ -117,6 +117,7 @@ func _init() -> void:
 	_verify_crown_bonus_source_and_exemptions()
 	_verify_horn_used_state_and_stage_boundary()
 	_verify_runtime_consumers_use_batch5_gates()
+	_verify_megingjord_conversion_rework()
 	PerkConversionFlags.debug_set_enabled(false)
 
 	if _failures.is_empty():
@@ -142,6 +143,29 @@ func _verify_off_flag_keeps_mythic_item_rolls() -> void:
 			float(lane["off"]),
 			"OFF %s.%s should keep the item roll path" % [str(lane["item"]), str(lane["key"])]
 		)
+
+
+func _verify_megingjord_conversion_rework() -> void:
+	PerkConversionFlags.debug_set_enabled(false)
+	var legacy_env := _make_env({})
+	var legacy_runtime: Object = legacy_env["runtime"]
+	_expect(
+		_equip_item(legacy_env, "megingjord", {}),
+		"OFF Megingjord fixture should equip"
+	)
+	_expect(
+		not legacy_runtime.has_method("try_after_perk_choice")
+		and not legacy_runtime.has_method("get_megingjord_extra_pick_chance"),
+		"OFF Megingjord must not revive the retired extra-choice runtime"
+	)
+	PerkConversionFlags.debug_set_enabled(true)
+	var converted_env := _make_env({"megingjord": 1})
+	var converted_runtime: Object = converted_env["runtime"]
+	_expect(
+		not converted_runtime.has_method("try_after_perk_choice")
+		and not converted_runtime.has_method("get_megingjord_extra_pick_chance"),
+		"ON Samjaegaemun must keep the retired extra-choice runtime absent"
+	)
 
 
 func _verify_on_flag_uses_mythic_fixed_values() -> void:
@@ -319,7 +343,6 @@ func _value_lanes() -> Array:
 		_lane("poseidon_trident", "cooldown", "get_poseidon_cooldown", "is_poseidon_trident_active", {"cooldown": 8.0, "gauge_cost": 44.0, "vortex_size": 260.0}, {"cooldown": 12.0, "gauge_cost": 70.0, "vortex_size": 450.0}, 8.0),
 		_lane("poseidon_trident", "gauge_cost", "get_poseidon_gauge_cost", "is_poseidon_trident_active", {"cooldown": 8.0, "gauge_cost": 44.0, "vortex_size": 260.0}, {"cooldown": 12.0, "gauge_cost": 70.0, "vortex_size": 450.0}, 44.0),
 		_lane("poseidon_trident", "vortex_size", "get_poseidon_vortex_size", "is_poseidon_trident_active", {"cooldown": 8.0, "gauge_cost": 44.0, "vortex_size": 260.0}, {"cooldown": 12.0, "gauge_cost": 70.0, "vortex_size": 450.0}, 260.0),
-		_lane("megingjord", "extra_pick_chance", "get_megingjord_extra_pick_chance", "is_megingjord_active", {"extra_pick_chance": 45.0}, {"extra_pick_chance": 95.0}, 45.0),
 		_lane("heavenly_cape", "skill_slot_bonus", "get_heavenly_cape_skill_slot_bonus", "is_heavenly_cape_active", {"skill_cooldown_reduction": 22.0}, {"skill_cooldown_reduction": 45.0}, 1.0),
 		_lane("heavenly_cape", "skill_cooldown_reduction", "get_heavenly_cape_skill_cooldown_reduction_pct", "is_heavenly_cape_active", {"skill_cooldown_reduction": 22.0}, {"skill_cooldown_reduction": 45.0}, 22.0),
 		_lane("transcendent_crown", "skill_bonus", "get_transcendent_crown_skill_bonus", "is_transcendent_crown_active", {"skill_bonus": 1.0}, {"skill_bonus": 1.0}, 1.0),

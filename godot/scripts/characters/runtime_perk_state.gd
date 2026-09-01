@@ -60,6 +60,9 @@ const RuntimePerkStageStartItemGrantState := preload("res://scripts/characters/r
 const RuntimePerkChosikEventState := preload("res://scripts/characters/runtime_perk_chosik_event_state.gd")
 const RuntimePerkHyeonmunCharyeokRuntimeState := preload("res://scripts/characters/runtime_perk_hyeonmun_charyeok_runtime_state.gd")
 const RuntimePerkHudActivationState := preload("res://scripts/characters/runtime_perk_hud_activation_state.gd")
+const RuntimePerkMuhonWaiverPolicy := preload(
+	"res://scripts/characters/runtime_perk_muhon_waiver_policy.gd"
+)
 const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 
 const STARPOINT_PER_SKILL_CHOICE := 1
@@ -275,6 +278,7 @@ var _stage_start_item_grant_state: Object = RuntimePerkStageStartItemGrantState.
 var _chosik_event_state: Object = RuntimePerkChosikEventState.new()
 var _hyeonmun_charyeok_runtime_state: Object = RuntimePerkHyeonmunCharyeokRuntimeState.new()
 var _hud_activation_state: Object = RuntimePerkHudActivationState.new()
+var _muhon_waiver_policy: Object = RuntimePerkMuhonWaiverPolicy.new()
 var _hyeonmun_charyeok_state: Object:
 	get:
 		return _hyeonmun_charyeok_runtime_state.get_state()
@@ -1114,6 +1118,7 @@ func reset() -> void:
 	_chosik_event_state.reset()
 	_hyeonmun_charyeok_runtime_state.reset_state()
 	_hud_activation_state.reset()
+	_muhon_waiver_policy.reset()
 	_display_projection_state.invalidate()
 	_display_projection_state.reset_modal_preview_cache()
 	_reset_state.reset_from_runtime_state(self)
@@ -1608,6 +1613,7 @@ func build_unlock_save_snapshot() -> Dictionary:
 		"runtime_skill_levels": saved_levels,
 		"physique_training": get_physique_training_snapshot(),
 		"tower_bag_expansion_count": get_tower_bag_expansion_count(),
+		"samjaegaemun_muhon_waiver": _muhon_waiver_policy.build_save_snapshot(),
 	}
 
 
@@ -1626,6 +1632,17 @@ func apply_unlock_save_snapshot(snapshot: Dictionary, owner: Object = null, regi
 		restore_physique_training_snapshot(training_snapshot_value as Dictionary)
 	else:
 		_physique_training_runtime_state.reset_state()
+	var muhon_waiver_snapshot_value: Variant = snapshot.get(
+		"samjaegaemun_muhon_waiver",
+		{}
+	)
+	if (
+		not (muhon_waiver_snapshot_value is Dictionary)
+		or not _muhon_waiver_policy.apply_save_snapshot(
+			muhon_waiver_snapshot_value as Dictionary
+		)
+	):
+		_muhon_waiver_policy.reset()
 	if owner != null:
 		_sync_runtime_perk_owner_effects(owner, registry)
 		_refresh_mythic_runtime_perk_consumers(owner, registry)
@@ -1640,6 +1657,52 @@ func apply_unlock_save_snapshot(snapshot: Dictionary, owner: Object = null, regi
 
 func get_runtime_skill_level(skill_id: String) -> int:
 	return _effective_stat_queries.get_runtime_skill_level_from_runtime_state(self, skill_id)
+
+
+func resolve_samjaegaemun_muhon_waiver(
+	map_seed: int,
+	opportunity_id: String,
+	base_cost: int
+) -> Dictionary:
+	return _muhon_waiver_policy.resolve(
+		get_runtime_skill_level(RuntimePerkMuhonWaiverPolicy.PERK_ID) > 0,
+		map_seed,
+		opportunity_id,
+		base_cost
+	)
+
+
+func preview_samjaegaemun_muhon_waiver(
+	map_seed: int,
+	opportunity_id: String,
+	payment_id: String,
+	base_cost: int
+) -> Dictionary:
+	return _muhon_waiver_policy.preview(
+		get_runtime_skill_level(RuntimePerkMuhonWaiverPolicy.PERK_ID) > 0,
+		map_seed,
+		opportunity_id,
+		payment_id,
+		base_cost
+	)
+
+
+func commit_samjaegaemun_muhon_waiver(
+	map_seed: int,
+	preview_receipt: Dictionary
+) -> Dictionary:
+	return _muhon_waiver_policy.commit(map_seed, preview_receipt)
+
+
+func is_samjaegaemun_muhon_waiver_eligible(base_cost: int = 1) -> bool:
+	return (
+		base_cost > 0
+		and get_runtime_skill_level(RuntimePerkMuhonWaiverPolicy.PERK_ID) > 0
+	)
+
+
+func get_samjaegaemun_muhon_waiver_debug_snapshot() -> Dictionary:
+	return _muhon_waiver_policy.get_debug_snapshot()
 
 
 func notify_runtime_perk_activated(

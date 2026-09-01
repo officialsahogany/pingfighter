@@ -54,6 +54,9 @@ const KEY_TRAINING_TIMING_CRITICAL := "tower_ascent.node_modal.training.timing_c
 const KEY_TRAINING_TIMING_GREAT := "tower_ascent.node_modal.training.timing_great"
 const KEY_TRAINING_TIMING_BASE := "tower_ascent.node_modal.training.timing_base"
 const KEY_TRAINING_TIMING_RESULT := "tower_ascent.node_modal.training.timing_result"
+const KEY_SAMJAEGAEMUN_WAIVER_RECEIPT := (
+	"tower_ascent.node_modal.samjaegaemun.waiver_receipt"
+)
 const KEY_TRAINING_LUCKY_RECEIPT := KEY_TRAINING_TIMING_CRITICAL
 const KEY_TRAINING_OFFER_UNAVAILABLE := "tower_ascent.node_modal.training.offer_unavailable"
 const KEY_MONK_ACQUIRE_OPTION := "tower_ascent.node_modal.fallen_monk.acquire_option"
@@ -245,6 +248,7 @@ const TEXT_BY_LOCALE := {
 		KEY_TRAINING_TIMING_GREAT: "훌륭한 수련!",
 		KEY_TRAINING_TIMING_BASE: "수련 성공",
 		KEY_TRAINING_TIMING_RESULT: "{judgment} {name} +{applied}",
+		KEY_SAMJAEGAEMUN_WAIVER_RECEIPT: "삼재개문 발동! 무혼 비용 면제",
 		KEY_TRAINING_OFFER_UNAVAILABLE: "수련 선택지를 준비할 수 없습니다.",
 		KEY_MONK_ACQUIRE_OPTION: "초식 습득: {name}",
 		KEY_MONK_SWAP_OPTION: "초식 교환: {old_name} 대신 {new_name}",
@@ -436,6 +440,7 @@ const TEXT_BY_LOCALE := {
 		KEY_TRAINING_TIMING_GREAT: "Excellent training!",
 		KEY_TRAINING_TIMING_BASE: "Training success",
 		KEY_TRAINING_TIMING_RESULT: "{judgment} {name} +{applied}",
+		KEY_SAMJAEGAEMUN_WAIVER_RECEIPT: "Three Gates of Providence activated! Muhon cost waived",
 		"tower_ascent.node_modal.training.description": "Refine your body through focused training.",
 		"tower_ascent.node_modal.rest.title": "Campfire",
 		"tower_ascent.node_modal.rest.description": "This does not seem to be an ordinary campfire",
@@ -544,6 +549,7 @@ const TEXT_BY_LOCALE := {
 		KEY_TRAINING_TIMING_GREAT: "出色修炼！",
 		KEY_TRAINING_TIMING_BASE: "修炼成功",
 		KEY_TRAINING_TIMING_RESULT: "{judgment} {name} +{applied}",
+		KEY_SAMJAEGAEMUN_WAIVER_RECEIPT: "三才开门发动！免除武魂费用",
 		"tower_ascent.node_modal.training.description": "锤炼体魄，精进根基。",
 		"tower_ascent.node_modal.rest.title": "篝火",
 		"tower_ascent.node_modal.rest.description": "这似乎不是普通的篝火",
@@ -652,6 +658,7 @@ const TEXT_BY_LOCALE := {
 		KEY_TRAINING_TIMING_GREAT: "見事な修練！",
 		KEY_TRAINING_TIMING_BASE: "修練成功",
 		KEY_TRAINING_TIMING_RESULT: "{judgment} {name} +{applied}",
+		KEY_SAMJAEGAEMUN_WAIVER_RECEIPT: "三才開門発動！武魂費用を免除",
 		"tower_ascent.node_modal.training.description": "身体を鍛え、基礎を磨きます。",
 		"tower_ascent.node_modal.rest.title": "焚き火",
 		"tower_ascent.node_modal.rest.description": "普通の焚き火ではないようだ",
@@ -734,6 +741,7 @@ const TEXT_BY_LOCALE := {
 		KEY_TRAINING_TIMING_GREAT: "¡Entrenamiento excelente!",
 		KEY_TRAINING_TIMING_BASE: "Entrenamiento logrado",
 		KEY_TRAINING_TIMING_RESULT: "{judgment} {name} +{applied}",
+		KEY_SAMJAEGAEMUN_WAIVER_RECEIPT: "¡Tres Puertas del Destino activado! Coste de Muhon exento",
 		"tower_ascent.node_modal.training.description": "Fortalece el cuerpo mediante el entrenamiento.",
 		"tower_ascent.node_modal.rest.title": "Hoguera",
 		"tower_ascent.node_modal.rest.description": "No parece una hoguera corriente",
@@ -816,6 +824,7 @@ const TEXT_BY_LOCALE := {
 		KEY_TRAINING_TIMING_GREAT: "Treino excelente!",
 		KEY_TRAINING_TIMING_BASE: "Treino concluído",
 		KEY_TRAINING_TIMING_RESULT: "{judgment} {name} +{applied}",
+		KEY_SAMJAEGAEMUN_WAIVER_RECEIPT: "Três Portões do Destino ativado! Custo de Muhon isento",
 		"tower_ascent.node_modal.training.description": "Fortaleça o corpo por meio do treinamento.",
 		"tower_ascent.node_modal.rest.title": "Fogueira",
 		"tower_ascent.node_modal.rest.description": "Esta não parece ser uma fogueira comum",
@@ -898,6 +907,7 @@ const TEXT_BY_LOCALE := {
 		KEY_TRAINING_TIMING_GREAT: "Отличная тренировка!",
 		KEY_TRAINING_TIMING_BASE: "Тренировка успешна",
 		KEY_TRAINING_TIMING_RESULT: "{judgment} {name} +{applied}",
+		KEY_SAMJAEGAEMUN_WAIVER_RECEIPT: "Трое Врат Судьбы активированы! Расход мухона отменён",
 		"tower_ascent.node_modal.training.description": "Закаляйте тело упорными тренировками.",
 		"tower_ascent.node_modal.rest.title": "Костёр",
 		"tower_ascent.node_modal.rest.description": "Похоже, это не обычный костёр",

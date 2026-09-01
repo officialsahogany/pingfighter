@@ -19,7 +19,7 @@ func _init() -> void:
 	_verify_fully_closed_finish_runs_close_steps()
 	_verify_runtime_state_facade_fully_closed_finish_runs_close_steps()
 	_verify_open_next_choice_keeps_modal_side_effects_gated()
-	_verify_megingjord_extra_pick_feedback()
+	_verify_megingjord_extra_pick_removed()
 	_verify_runtime_state_facade_revision_guards()
 	_verify_source_contract()
 
@@ -130,7 +130,7 @@ func _verify_open_next_choice_keeps_modal_side_effects_gated() -> void:
 	_current_open_state = null
 
 
-func _verify_megingjord_extra_pick_feedback() -> void:
+func _verify_megingjord_extra_pick_removed() -> void:
 	_reset_calls()
 	var state := FakeRuntimeState.new()
 	state.pending_skill_choices = 1
@@ -148,10 +148,10 @@ func _verify_megingjord_extra_pick_feedback() -> void:
 		_callbacks(),
 		null
 	)
-	_expect(bool(result.get("accepted", false)), "finish flow should accept Megingjord extra-pick finishes")
-	_expect(state.pending_skill_choices == 1, "Megingjord extra pick should restore one pending choice after consume")
-	_expect(state.feedback_text == RuntimePerkChoiceFeedback.MEGINGJORD_EXTRA_PICK_TEXT, "finish flow should apply Megingjord feedback text")
-	_expect(is_equal_approx(state.feedback_timer, RuntimePerkChoiceFeedback.MEGINGJORD_EXTRA_PICK_TIMER), "finish flow should apply Megingjord feedback timer")
+	_expect(bool(result.get("accepted", false)), "finish flow should still accept ordinary choices")
+	_expect(state.pending_skill_choices == 0, "removed Megingjord extra-pick must not restore a pending choice")
+	_expect(state.feedback_text.is_empty(), "removed Megingjord extra-pick must not inject choice feedback")
+	_expect(is_equal_approx(state.feedback_timer, 0.2), "removed option must not rewrite unrelated feedback timers")
 
 
 func _verify_runtime_state_facade_revision_guards() -> void:
@@ -243,7 +243,7 @@ func _verify_source_contract() -> void:
 	_expect(helper_source.find("build_success_state_update_for_choice") >= 0, "finish-flow helper should consume completion success payloads")
 	_expect(helper_source.find("build_post_state_plan") >= 0, "finish-flow helper should consume post-state plans")
 	_expect(helper_source.find("build_modal_close_steps") >= 0, "finish-flow helper should consume modal close steps")
-	_expect(helper_source.find("try_megingjord_extra_pick") >= 0, "finish-flow helper should own Megingjord finish sequencing")
+	_expect(helper_source.find("megingjord_extra_pick") < 0, "finish-flow helper should retire Megingjord extra-pick sequencing")
 	_expect(facade_body.find("_is_duplicate_committed_finish") >= 0, "finish-flow facade should guard committed system-card revisions before state consumption")
 
 

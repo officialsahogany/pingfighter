@@ -8,7 +8,6 @@ func reset(runtime: Object, base_special_gauge_max: float, baal_boots_constants:
 	runtime.equipped_items.clear()
 	runtime.runtime_perk_state_ref = null
 	runtime.next_inventory_id = 1
-	runtime.megingjord_extra_pick_count = 0
 	runtime.dowsing_runtime.reset_bonus_trigger(runtime)
 	runtime.synced_special_gauge_max = base_special_gauge_max
 	runtime.synced_special_gauge_unblessed_max = base_special_gauge_max

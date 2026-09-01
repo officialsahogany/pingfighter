@@ -1784,11 +1784,12 @@ This section is intentionally long; use search to find the nearest owner.
   reward selection and choice normalization are delegated to
   `scripts/items/pandora_legacy_choice_builder.gd`; selected-card active
   slot overflow and passive / mythic acquisition routing are delegated to
-  `scripts/items/pandora_legacy_grant_router.gd`; extra Megingjord runtime
-  perk-choice roll handling, Python-parity `common_refresh` exclusion,
-  max-two chain activation limit, extra-pick chance reads, and new-batch
-  Dowsing trigger cleanup are delegated to
-  `scripts/items/mythic_item_perk_choice_runtime.gd`; owned-item name
+  `scripts/items/pandora_legacy_grant_router.gd`; the old Megingjord
+  perk-choice extra-pick chain, per-item roll option, counters, resets, and
+  snapshots are retired with no compatibility fallback. Converted
+  Samjaegaemun instead delegates its fixed 40% Muhon-waiver threshold and
+  per-opportunity receipt cache to
+  `scripts/characters/runtime_perk_muhon_waiver_policy.gd`; owned-item name
   queries, public/debug inventory item read/count snapshots, debug-menu
   toggle/add routing, roll-editor inventory ensure routing, and one-time
   passive / used-Revival field-spawn skip rules are delegated to
@@ -11438,7 +11439,16 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   and idempotent node resolution; `tower_ascent_flow_state.gd` eagerly owns the
   shared state/dependencies and reset utilities. Its eager
   `tower_ascent_route_pickup_state.gd` dependency owns generated route pickup
-  reward payloads. `tower_ascent_route_back_exit_policy.gd` owns the
+  reward payloads. `tower_ascent_flow_economy_progress.gd` constructs the
+  stable payment resolution ID and one shared Samjaegaemun opportunity ID per
+  node. Listed-cost affordability is required before previewing the policy, and
+  the single-use receipt is cached in `runtime_perk_state.gd` only after the
+  reward-card, reward-upgrade, or training transaction commits. Four card slots,
+  later reroll generations, and upgrades on the same reward node therefore
+  cannot compound the fixed node-wide rate; failed or insufficient payments
+  consume no roll. Reward and training presentation shows the listed cost
+  without sampling or revealing an outcome; only a committed waiver publishes
+  the receipt and activation event (GRT-011). `tower_ascent_route_back_exit_policy.gd` owns the
   authoritative gameplay-RNG node choice when a selector launch exits behind
   the player; a single remaining candidate is selected without advancing RNG,
   and the map owner reuses the normal target-arrival presentation. The gold

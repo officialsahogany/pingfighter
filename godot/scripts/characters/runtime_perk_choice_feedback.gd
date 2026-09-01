@@ -6,8 +6,6 @@ const APPLY_FAILURE_TEXT := "선택을 적용할 수 없습니다"
 const APPLY_FAILURE_TIMER := 1.4
 const DOWSING_GOGGLES_BONUS_TEXT := "다우징 고글: 추가 무공 등장!"
 const DOWSING_GOGGLES_BONUS_TIMER := 1.25
-const MEGINGJORD_EXTRA_PICK_TEXT := "메긴기요르드 발동"
-const MEGINGJORD_EXTRA_PICK_TIMER := 1.25
 
 
 func build_apply_failure_feedback(has_pending_unlock_swap: bool) -> Dictionary:
@@ -51,13 +49,6 @@ func apply_dowsing_goggles_bonus_feedback_state_update(runtime_state: Object, cu
 		build_dowsing_goggles_bonus_feedback(current_timer),
 		current_timer
 	)
-
-
-func build_megingjord_extra_pick_feedback(current_timer: float) -> Dictionary:
-	return {
-		"feedback_text": MEGINGJORD_EXTRA_PICK_TEXT,
-		"feedback_timer": maxf(current_timer, MEGINGJORD_EXTRA_PICK_TIMER),
-	}
 
 
 func has_feedback(current_text: String, current_timer: float) -> bool:

@@ -2,6 +2,9 @@ extends RefCounted
 
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
+const RuntimePerkMuhonWaiverPolicy := preload(
+	"res://scripts/characters/runtime_perk_muhon_waiver_policy.gd"
+)
 
 const CONVERSION_SOURCE_TO_PERK := {
 	"star_detector": "star_detector",
@@ -109,7 +112,7 @@ static var POLISH_STRUCTURAL_OPTION_KEYS: Dictionary = _build_polish_structural_
 
 const CONVERTED_MYTHIC_VALUES := {
 	"megingjord": {
-		"extra_pick_chance": 40.0,
+		"muhon_waiver_chance": RuntimePerkMuhonWaiverPolicy.WAIVER_CHANCE_PERCENT,
 	},
 	"transcendent_crown": {
 		"skill_bonus": 2.0,

@@ -1,7 +1,6 @@
 extends SceneTree
 
 const RuntimePerkChoiceCompletion := preload("res://scripts/characters/runtime_perk_choice_completion.gd")
-const RuntimePerkChoiceFeedback := preload("res://scripts/characters/runtime_perk_choice_feedback.gd")
 
 var _failures: Array[String] = []
 
@@ -11,7 +10,6 @@ func _init() -> void:
 	_verify_success_state_update()
 	_verify_success_state_update_for_choice()
 	_verify_success_state_application()
-	_verify_extra_pick_update()
 	_verify_next_choice_context_snapshot()
 	_verify_post_state_plan()
 	_verify_modal_close_plan()
@@ -49,8 +47,7 @@ func _verify_success_state_update() -> void:
 		"dash_lightweight",
 		selected_snapshot,
 		3,
-		4,
-		false
+		4
 	)
 	_expect(bool(update.get("accepted", false)), "success update should accept a valid choice id")
 	_expect(str(update.get("last_selected_id", "")) == "dash_lightweight", "success update should expose last selected id")
@@ -63,7 +60,7 @@ func _verify_success_state_update() -> void:
 	_as_dict(copied_snapshot.get("nested", {}))["value"] = 9
 	_expect(int(_as_dict(selected_snapshot.get("nested", {})).get("value", 0)) == 1, "selected choice snapshot should be deep-copied")
 
-	var rejected: Dictionary = helper.build_success_state_update("", {}, 1, 0, false)
+	var rejected: Dictionary = helper.build_success_state_update("", {}, 1, 0)
 	_expect(not bool(rejected.get("accepted", true)), "success update should reject empty choice ids")
 
 
@@ -74,8 +71,7 @@ func _verify_success_state_update_for_choice() -> void:
 		{"id": "dash_lightweight", "name": "Dash"},
 		{"dash_lightweight": 3},
 		2,
-		7,
-		false
+		7
 	)
 	_expect(bool(update.get("accepted", false)), "choice success update should accept valid choices")
 	var selected_snapshot: Dictionary = _as_dict(update.get("last_selected_choice", {}))
@@ -94,8 +90,7 @@ func _verify_success_state_application() -> void:
 		"dash_lightweight",
 		{"id": "dash_lightweight", "nested": {"value": 1}},
 		2,
-		3,
-		false
+		3
 	)
 	var result: Dictionary = helper.apply_success_state_update(state, update, "fallback")
 	_expect(bool(result.get("accepted", false)), "success state application should accept valid updates")
@@ -110,43 +105,7 @@ func _verify_success_state_application() -> void:
 	var update_nested: Dictionary = _as_dict(update_snapshot.get("nested", {}))
 	_expect(int(update_nested.get("value", 0)) == 1, "success state application should deep-copy selected choice")
 
-	var feedback := RuntimePerkChoiceFeedback.new().build_megingjord_extra_pick_feedback(0.25)
-	var feedback_update: Dictionary = helper.build_success_state_update(
-		"smash_power",
-		{"id": "smash_power"},
-		1,
-		0,
-		true,
-		feedback
-	)
-	helper.apply_success_state_update(state, feedback_update)
-	_expect(state.feedback_text == RuntimePerkChoiceFeedback.MEGINGJORD_EXTRA_PICK_TEXT, "success state application should apply Megingjord feedback")
-	_expect(is_equal_approx(state.feedback_timer, RuntimePerkChoiceFeedback.MEGINGJORD_EXTRA_PICK_TIMER), "success state application should apply Megingjord feedback timer")
 	_expect(not bool(helper.apply_success_state_update(null, update).get("accepted", true)), "success state application should reject missing state")
-
-
-func _verify_extra_pick_update() -> void:
-	var helper := RuntimePerkChoiceCompletion.new()
-	var feedback: Dictionary = RuntimePerkChoiceFeedback.new().build_megingjord_extra_pick_feedback(0.25)
-	var update: Dictionary = helper.build_success_state_update(
-		"smash_power",
-		{"id": "smash_power"},
-		1,
-		0,
-		true,
-		feedback
-	)
-	_expect(int(update.get("pending_skill_choices", -1)) == 1, "Megingjord extra-pick should add back one pending choice after consume")
-	var feedback_result: Dictionary = _as_dict(update.get("feedback_result", {}))
-	_expect(
-		str(feedback_result.get("feedback_text", "")) == RuntimePerkChoiceFeedback.MEGINGJORD_EXTRA_PICK_TEXT,
-		"Megingjord feedback should flow through the completion payload"
-	)
-	feedback_result["feedback_text"] = "mutated"
-	_expect(
-		str(feedback.get("feedback_text", "")) == RuntimePerkChoiceFeedback.MEGINGJORD_EXTRA_PICK_TEXT,
-		"Megingjord feedback payload should be deep-copied"
-	)
 
 
 func _verify_next_choice_context_snapshot() -> void:

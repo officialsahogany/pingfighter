@@ -3,6 +3,7 @@ extends RefCounted
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const SkillOrbTextureNormalizer := preload("res://scripts/resources/skill_orb_texture_normalizer.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 
 const PERK_ICON_PATHS := {
 	"guardian_spirit_egg": "res://assets/sprites/lingpet/guardian_spirit_egg_traditional_item_icon_v1.png",
@@ -168,6 +169,12 @@ const PERK_SHEET_PATHS := {
 	"celestial_armor": "res://assets/sprites/perks/celestial_armor_perk_icon_sheet.png",
 	"angel_blessing": "res://assets/sprites/perks/angel_blessing_perk_icon_sheet.png",
 	"yangui_hoechun": "res://assets/sprites/perks/yangui_hoechun_perk_icon_sheet.png",
+	"core_stabilize": "res://assets/sprites/perks/fusion_byproducts/core_stabilize_orb_sheet.png",
+	"limit_break": "res://assets/sprites/perks/fusion_byproducts/limit_break_orb_sheet.png",
+	"dual_catalyst": "res://assets/sprites/perks/fusion_byproducts/dual_catalyst_orb_sheet.png",
+	"linked_arsenal": "res://assets/sprites/perks/fusion_byproducts/linked_arsenal_orb_sheet.png",
+	"returning_light_step": "res://assets/sprites/perks/fusion_byproducts/returning_light_step_orb_sheet.png",
+	"spellbreaker_guard": "res://assets/sprites/perks/fusion_byproducts/spellbreaker_guard_orb_sheet.png",
 }
 
 # The peerless-Mugong seals use two-second AutoSprite internal-motion loops.
@@ -189,6 +196,12 @@ const PERK_SHEET_FRAME_INTERVAL_MSEC := {
 	"pandora_legacy": 250.0,
 	"angel_blessing": 250.0,
 	"yangui_hoechun": 250.0,
+	"core_stabilize": 250.0,
+	"limit_break": 250.0,
+	"dual_catalyst": 250.0,
+	"linked_arsenal": 250.0,
+	"returning_light_step": 250.0,
+	"spellbreaker_guard": 250.0,
 }
 
 const SKILL_ICON_PATHS := {
@@ -465,6 +478,17 @@ func has_animated_icon(skill_id: String) -> bool:
 	if skill_id.begins_with(FUSION_PAIR_KEY_PREFIX):
 		return false
 	return PERK_SHEET_PATHS.has(skill_id)
+
+
+func is_icon_animation_active(skill_id: String) -> bool:
+	return has_animated_icon(skill_id) and not is_static_icon_lod_active()
+
+
+func is_static_icon_lod_active() -> bool:
+	return (
+		BattleRenderQuality.is_fps_cap_lod_active()
+		or BattleRenderQuality.is_high_refresh_lod_active()
+	)
 
 
 # 재료쌍 합성 텍스처 준비(드로우 핫패스 밖). 슬롯 키=fusion_id — 복수
@@ -818,8 +842,12 @@ func _get_sheet_region(texture: Texture2D, skill_id: String) -> Rect2:
 		_sheet_region_cache[cache_key] = region_data
 	var frame_size: int = int(region_data.get("frame_size", max(1, texture.get_height())))
 	var frame_count: int = int(region_data.get("frame_count", 1))
-	var frame_interval_msec := get_icon_frame_interval_msec(skill_id)
-	var frame_index: int = int(floor(float(Time.get_ticks_msec()) / frame_interval_msec)) % frame_count
+	var frame_index := get_icon_frame_index_for_time(
+		skill_id,
+		frame_count,
+		Time.get_ticks_msec(),
+		is_static_icon_lod_active()
+	)
 	return Rect2(Vector2(float(frame_index * frame_size), 0.0), Vector2(float(frame_size), float(frame_size)))
 
 
@@ -832,6 +860,18 @@ static func get_icon_frame_interval_msec_for_id(skill_id: String) -> float:
 		1.0,
 		float(PERK_SHEET_FRAME_INTERVAL_MSEC.get(skill_id, DEFAULT_PERK_SHEET_FRAME_INTERVAL_MSEC))
 	)
+
+
+static func get_icon_frame_index_for_time(
+	skill_id: String,
+	frame_count: int,
+	ticks_msec: int,
+	static_lod_active: bool
+) -> int:
+	if static_lod_active or frame_count <= 1:
+		return 0
+	var frame_interval_msec := get_icon_frame_interval_msec_for_id(skill_id)
+	return int(floor(float(maxi(0, ticks_msec)) / frame_interval_msec)) % frame_count
 
 
 func _get_draw_rect(rect: Rect2, skill_id: String, texture: Texture2D) -> Rect2:

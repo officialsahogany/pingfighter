@@ -1,0 +1,114 @@
+{
+  "candidate_id": "feedback19_cd_rare_ascension_icon_animation_v2",
+  "status": "approved_runtime_wired",
+  "runtime_wiring": true,
+  "art_verdict": {
+    "source_document": "docs/feedback19_cd2_rare_ascension_icon_art_verdict.md",
+    "verdict_commit": "8b17584efcc490ffae976f32eeca4e14ee3a86cd",
+    "direction": "approved",
+    "revision_status": "final_approved"
+  },
+  "source_contract": {
+    "columns": 8,
+    "rows": 1,
+    "frames": 8,
+    "frame_width": 128,
+    "frame_height": 128,
+    "frame_interval_msec": 250,
+    "static_lod_frame": 0,
+    "alpha_background": true
+  },
+  "generation_sources": {
+    "feedback_reference": "D:/tmp/fb19_ref/image2.png",
+    "peerless_animation_reference": "res://assets/sprites/perks/megingjord_perk_icon_sheet.png",
+    "generated_board_a": "C:/Users/woduq/.codex/generated_images/01a05b49-6733-7a23-94b2-7567e41a8406/exec-8084adf2-343f-48a6-9365-6c9b09b070ee.png",
+    "generated_board_b": "C:/Users/woduq/.codex/generated_images/01a05b49-6733-7a23-94b2-7567e41a8406/exec-b956469a-26e9-43e4-9411-f6c7a85f1ce2.png"
+  },
+  "revision_method": {
+    "builder": "res://tools/build_feedback19_cd_rare_ascension_art_revision.ps1",
+    "identity_anchor": "candidate_v1_frame_1",
+    "rim_lock_ids": ["core_stabilize", "limit_break"],
+    "alpha_cleanup_ids": ["limit_break", "returning_light_step"],
+    "alpha_cleanup_method": "largest_8_connected_component_per_frame",
+    "direct_imagegen_edits_accepted": false
+  },
+  "comparison_capture": {
+    "path": "res://assets/art_candidates/feedback19_cd/rare_ascension/qa/rare_ascension_candidate_v2_runtime_1x_1180x760.png",
+    "sha256": "cfc7e6bea4d9f2c98f6a4c1e100478a36944de9bc052d3f2552af83737e4ef13",
+    "window_size": [1180, 760],
+    "display_icon_px": 64,
+    "static_lod_icon_px": 32,
+    "renderer": "Vulkan"
+  },
+  "runtime_promotion": {
+    "owner": "res://scripts/hud/runtime_perk_icon_renderer.gd",
+    "sheet_path_pattern": "res://assets/sprites/perks/fusion_byproducts/{id}_orb_sheet.png",
+    "static_fallback_pattern": "res://assets/sprites/perks/fusion_byproducts/{id}_orb.png",
+    "promoted_ids": [
+      "core_stabilize",
+      "limit_break",
+      "dual_catalyst",
+      "linked_arsenal",
+      "returning_light_step",
+      "spellbreaker_guard"
+    ],
+    "source_hash_lock": true,
+    "shared_prewarm_queue": true,
+    "static_fallback_preserved": true,
+    "static_lod_animation_redraw": false,
+    "static_lod_fps_modes": [48, 144],
+    "focused_smoke": "res://tests/feedback19_cd2_rare_ascension_icon_wiring_smoke.gd",
+    "vulkan_qa": "res://tools/feedback19_cd2_rare_ascension_icon_wiring_visual_qa.gd"
+  },
+  "candidates": [
+    {
+      "id": "core_stabilize",
+      "current_icon": "res://assets/sprites/perks/fusion_byproducts/core_stabilize_orb.png",
+      "production_sheet": "res://assets/sprites/perks/fusion_byproducts/core_stabilize_orb_sheet.png",
+      "candidate_sheet": "res://assets/art_candidates/feedback19_cd/rare_ascension/core_stabilize_icon_sheet_candidate_v2.png",
+      "sha256": "b3993144e2b05a1d920239f97475ddb5b6efedb0efd0fc5be4325512d6f40cf2"
+    },
+    {
+      "id": "limit_break",
+      "current_icon": "res://assets/sprites/perks/fusion_byproducts/limit_break_orb.png",
+      "production_sheet": "res://assets/sprites/perks/fusion_byproducts/limit_break_orb_sheet.png",
+      "candidate_sheet": "res://assets/art_candidates/feedback19_cd/rare_ascension/limit_break_icon_sheet_candidate_v2.png",
+      "sha256": "3d3baedf2174fe4acfc3d6fbf1b39887079022e69e0d5443593d5c816f4bf97a"
+    },
+    {
+      "id": "dual_catalyst",
+      "current_icon": "res://assets/sprites/perks/fusion_byproducts/dual_catalyst_orb.png",
+      "production_sheet": "res://assets/sprites/perks/fusion_byproducts/dual_catalyst_orb_sheet.png",
+      "candidate_sheet": "res://assets/art_candidates/feedback19_cd/rare_ascension/dual_catalyst_icon_sheet_candidate_v1.png",
+      "sha256": "0819a7eef1ec67b42bf1976c7a4cf16314ebd521035d2e8fe222612b648fd603"
+    },
+    {
+      "id": "linked_arsenal",
+      "current_icon": "res://assets/sprites/perks/fusion_byproducts/linked_arsenal_orb.png",
+      "production_sheet": "res://assets/sprites/perks/fusion_byproducts/linked_arsenal_orb_sheet.png",
+      "candidate_sheet": "res://assets/art_candidates/feedback19_cd/rare_ascension/linked_arsenal_icon_sheet_candidate_v1.png",
+      "sha256": "46fb951ecd12e793a2c0c86e658222053c73dacd68b02b1f1d874846cbbf8472"
+    },
+    {
+      "id": "returning_light_step",
+      "current_icon": "res://assets/sprites/perks/fusion_byproducts/returning_light_step_orb.png",
+      "production_sheet": "res://assets/sprites/perks/fusion_byproducts/returning_light_step_orb_sheet.png",
+      "candidate_sheet": "res://assets/art_candidates/feedback19_cd/rare_ascension/returning_light_step_icon_sheet_candidate_v2.png",
+      "sha256": "3be8c98c7d01d9cc2280afe72c137700fdf33a00e891cf433b0b0c92ee716dd3"
+    },
+    {
+      "id": "spellbreaker_guard",
+      "current_icon": "res://assets/sprites/perks/fusion_byproducts/spellbreaker_guard_orb.png",
+      "production_sheet": "res://assets/sprites/perks/fusion_byproducts/spellbreaker_guard_orb_sheet.png",
+      "candidate_sheet": "res://assets/art_candidates/feedback19_cd/rare_ascension/spellbreaker_guard_icon_sheet_candidate_v1.png",
+      "sha256": "7219a5921687e814ed0844333c7f808515c4141821d04292efd322784ac90f91"
+    }
+  ],
+  "approval_seal": {
+    "required": true,
+    "approved": true,
+    "comparison_capture_required": true,
+    "promotion_allowed": true,
+    "promotion_scope": "all_six_together"
+  }
+}

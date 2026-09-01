@@ -25,6 +25,9 @@ const SUPPORTED_LANGUAGES: Array[String] = [
 ]
 
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
+const RuntimePerkMuhonWaiverPolicy := preload(
+	"res://scripts/characters/runtime_perk_muhon_waiver_policy.gd"
+)
 const LanguageSettingsData := preload("res://scripts/core/language_settings_data.gd")
 const LANGUAGE_NATIVE_NAMES := LanguageSettingsData.LANGUAGE_NATIVE_NAMES
 const ITEM_DISPLAY_EN := LanguageSettingsData.ITEM_DISPLAY_EN
@@ -617,7 +620,14 @@ static func localize_item_data(item_data: Dictionary) -> Dictionary:
 		result["display_name"] = str(item_display_map[item_name])
 		result["korean_name"] = str(item_display_map[item_name])
 	if item_description_map.has(item_name):
-		result["description"] = str(item_description_map[item_name])
+		var description := str(item_description_map[item_name])
+		if item_name == RuntimePerkMuhonWaiverPolicy.PERK_ID:
+			description = description.format({
+				"chance": int(round(
+					RuntimePerkMuhonWaiverPolicy.WAIVER_CHANCE_PERCENT
+				)),
+			})
+		result["description"] = description
 	if result.has("qualified_display_name"):
 		result["qualified_display_name"] = format_item_display_name(result)
 	return result
@@ -650,7 +660,7 @@ static func localize_perk_name(perk_id: String, korean_name: String) -> String:
 static func localize_perk_data(perk_data: Dictionary) -> Dictionary:
 	var language := get_language()
 	if language == LANGUAGE_KOREAN:
-		return perk_data
+		return _format_samjaegaemun_copy(perk_data.duplicate(true))
 	var result := _localize_visible_dictionary(perk_data.duplicate(true), "")
 	var perk_id := _get_perk_localization_key(str(result.get("id", "")))
 	var perk_name_map := _get_perk_name_map(language)
@@ -675,7 +685,26 @@ static func localize_perk_data(perk_data: Dictionary) -> Dictionary:
 				else str(perk_summary_map.get(perk_id, exact_description))
 			)
 		result["descriptions"] = localized_descriptions
-	return result
+	return _format_samjaegaemun_copy(result)
+
+
+static func _format_samjaegaemun_copy(perk_data: Dictionary) -> Dictionary:
+	if _get_perk_localization_key(str(perk_data.get("id", ""))) != RuntimePerkMuhonWaiverPolicy.PERK_ID:
+		return perk_data
+	var chance_text := str(int(round(RuntimePerkMuhonWaiverPolicy.WAIVER_CHANCE_PERCENT)))
+	for field in ["description", "detail"]:
+		if perk_data.has(field):
+			perk_data[field] = str(perk_data[field]).replace("{chance}", chance_text)
+	var descriptions_value: Variant = perk_data.get("descriptions", {})
+	if descriptions_value is Dictionary:
+		var descriptions := descriptions_value as Dictionary
+		for level_value in descriptions.keys():
+			descriptions[level_value] = str(descriptions[level_value]).replace(
+				"{chance}",
+				chance_text
+			)
+		perk_data["descriptions"] = descriptions
+	return perk_data
 
 
 static func localize_reward_data(reward_data: Dictionary) -> Dictionary:

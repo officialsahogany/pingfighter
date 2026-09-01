@@ -64,7 +64,7 @@ const WIRED_SOURCE_KINDS := {
 	"baal_boots": "weather_absorbed",
 	"celestial_armor": "immunity_consumed",
 	"horn_strawberry_mask": "transformation_started",
-	"megingjord": "extra_perk_choice_granted",
+	"megingjord": "reward_pick_purchase",
 	"odins_eye": "revival_started",
 	"pandora_legacy": "round_win_selection_queued",
 	"poseidon_trident": "water_vortex_started",

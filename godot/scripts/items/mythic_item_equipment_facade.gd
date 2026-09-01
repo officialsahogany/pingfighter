@@ -376,8 +376,6 @@ func _clear_on_equip(
 	registry: Object,
 	baal_boots_constants: Dictionary
 ) -> void:
-	if item_name == ITEM_MEGINGJORD:
-		runtime.megingjord_extra_pick_count = 0
 	if item_name == ITEM_DOWSING_GOGGLES:
 		runtime.dowsing_goggles_bonus_triggered = false
 	if item_name == ITEM_RAGNAROK_HAMMER:
@@ -430,8 +428,6 @@ func _clear_on_unequip(
 	registry: Object,
 	baal_boots_constants: Dictionary
 ) -> void:
-	if item_name == ITEM_MEGINGJORD:
-		runtime.megingjord_extra_pick_count = 0
 	if item_name == ITEM_DOWSING_GOGGLES:
 		runtime.dowsing_goggles_bonus_triggered = false
 	if item_name == ITEM_RAGNAROK_HAMMER:
@@ -474,8 +470,6 @@ func _clear_on_remove_before_rebuild(
 	registry: Object,
 	baal_boots_constants: Dictionary
 ) -> void:
-	if item_name == ITEM_MEGINGJORD:
-		runtime.megingjord_extra_pick_count = 0
 	if item_name == ITEM_DOWSING_GOGGLES:
 		runtime.dowsing_goggles_bonus_triggered = false
 	if item_name == ITEM_RAGNAROK_HAMMER:

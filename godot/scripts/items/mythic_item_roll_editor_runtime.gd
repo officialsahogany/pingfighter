@@ -76,8 +76,6 @@ func _reset_item_runtime_after_roll_adjustment(
 	baal_boots_constants: Dictionary
 ) -> void:
 	var item_name: String = str(item_data.get("name", ""))
-	if item_name == str(constants.get("item_megingjord", "megingjord")):
-		runtime.megingjord_extra_pick_count = 0
 	if item_name == str(constants.get("item_dowsing_goggles", "dowsing_goggles")):
 		runtime.dowsing_goggles_bonus_triggered = false
 	if item_name == str(constants.get("item_ragnarok_hammer", "ragnarok_hammer")):

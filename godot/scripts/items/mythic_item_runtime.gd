@@ -74,7 +74,6 @@ var acquisition_cinematic: Object = null
 var inventory_items: Array = []
 var equipped_items: Dictionary = {}
 var next_inventory_id := 1
-var megingjord_extra_pick_count := 0
 var dowsing_goggles_bonus_triggered := false
 var activation_started_msec := -1000000
 var activation_particles: Array = []
@@ -508,31 +507,6 @@ func draw_debug_management_menu(canvas: CanvasItem, owner: Object, registry: Obj
 func is_equipped(item_name: String = ITEM_MEGINGJORD) -> bool:
 	_ensure_helpers_ready()
 	return equipment_index.is_item_equipped(self, item_name)
-
-
-func on_new_perk_choice_batch(owner: Object = null) -> void:
-	_ensure_helpers_ready()
-	perk_choice_runtime.on_new_perk_choice_batch(self, owner)
-
-
-func should_check_extra_pick(choice_id: String) -> bool:
-	_ensure_helpers_ready()
-	return perk_choice_runtime.should_check_extra_pick(choice_id)
-
-
-func try_after_perk_choice(choice_id: String, owner: Object, registry: Object) -> bool:
-	_ensure_helpers_ready()
-	return perk_choice_runtime.try_after_perk_choice(self, choice_id, owner, registry)
-
-
-func is_megingjord_active() -> bool:
-	_ensure_helpers_ready()
-	return perk_choice_runtime.is_active(self)
-
-
-func get_megingjord_extra_pick_chance() -> float:
-	_ensure_helpers_ready()
-	return perk_choice_runtime.get_megingjord_extra_pick_chance(self)
 
 
 func is_dowsing_pendulum_equipped() -> bool:

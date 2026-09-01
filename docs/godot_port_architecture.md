@@ -5189,6 +5189,21 @@ reset utilities. Public signatures and `SNAPSHOT_SCHEMA_VERSION` remain on the
 facade through inheritance. `update_selective()` and `draw()` must not become
 lazy construction sites under GRT-003/GRT-042.
 
+Converted Samjaegaemun's fixed 40% Muhon-waiver authority is
+`runtime_perk_muhon_waiver_policy.gd`, reached through
+`runtime_perk_state.gd`. The Tower economy owner supplies stable action IDs plus
+one shared, single-use waiver opportunity ID per node. It first requires the
+listed cost to be affordable, previews the deterministic receipt for the
+transaction cost, and commits that receipt only after the corresponding
+reward-card, reward-upgrade, or training effect and payment both commit. Policy
+receipts are save-backed and keyed by map seed plus node opportunity ID and the
+committed payment ID; later slots, reroll generations, upgrade attempts, repeat
+input, and restore cannot compound or reroll the node-wide 40% chance
+(GRT-011). Reward-card and training view-model construction uses listed costs
+only; it must neither roll nor expose the result. Only a committed waiver emits
+its localized modal/ribbon receipt and runtime-perk activation. The retired
+Megingjord extra-choice chain has no fallback route.
+
 `tower_ascent_map_generator.gd` owns versioned map-seed determinism without
 advancing gameplay RNG; `tower_ascent_boss_registry.gd` owns floor pools and
 direct routing for ported variants while the tuning stand-in table retains only

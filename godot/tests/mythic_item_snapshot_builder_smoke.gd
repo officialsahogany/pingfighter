@@ -22,7 +22,6 @@ func _verify_snapshot_facade_keeps_existing_keys() -> void:
 	var runtime: Object = MythicItemRuntime.new()
 	runtime.inventory_items.append({"name": "megingjord", "equipped": true})
 	runtime.equipped_items["megingjord"] = 0
-	runtime.megingjord_extra_pick_count = 2
 	runtime.sensor_enabled = false
 	runtime.venom_mist_field_active = true
 	runtime.venom_mist_center = Vector2(120.0, 340.0)
@@ -32,7 +31,11 @@ func _verify_snapshot_facade_keeps_existing_keys() -> void:
 
 	var snapshot: Dictionary = runtime.get_snapshot()
 	_expect(bool(snapshot.get("megingjord_equipped", false)), "snapshot should preserve equipped mythic state")
-	_expect(int(snapshot.get("megingjord_extra_pick_count", 0)) == 2, "snapshot should preserve megingjord counters")
+	_expect(
+		not snapshot.has("megingjord_extra_pick_count")
+		and not snapshot.has("megingjord_extra_pick_chance"),
+		"snapshot must not preserve retired Megingjord extra-choice state"
+	)
 	_expect(not bool(snapshot.get("sensor_enabled", true)), "snapshot should preserve sensor enabled flag")
 	_expect(bool(snapshot.get("venom_mist_field_active", false)), "snapshot should preserve venom mist field flag")
 	_expect(snapshot.get("venom_mist_field_center", Vector2.ZERO) == Vector2(120.0, 340.0), "snapshot should preserve venom mist center")

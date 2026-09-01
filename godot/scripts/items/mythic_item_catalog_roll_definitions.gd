@@ -1,16 +1,5 @@
 extends RefCounted
 
-const MEGINGJORD_ROLL_OPTIONS := [
-	{
-		"key": "extra_pick_chance",
-		"label": "추가 선택 확률",
-		"min": 30.0,
-		"max": 50.0,
-		"unit": "%",
-		"default": 40.0,
-	},
-]
-
 const PANDORA_LEGACY_ROLL_OPTIONS := [
 	{
 		"key": "selection_quality",
@@ -781,7 +770,6 @@ const SPIKED_HELMET_ROLL_OPTIONS := [
 ]
 
 const ITEM_ROLL_OPTIONS := {
-	"megingjord": MEGINGJORD_ROLL_OPTIONS,
 	"pandora_legacy": PANDORA_LEGACY_ROLL_OPTIONS,
 	"ragnarok_hammer": RAGNAROK_HAMMER_ROLL_OPTIONS,
 	"sacred_laurel": SACRED_LAUREL_ROLL_OPTIONS,

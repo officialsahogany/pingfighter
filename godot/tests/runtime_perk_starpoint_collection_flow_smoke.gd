@@ -3,16 +3,21 @@ extends SceneTree
 const RuntimePerkStarpointAbsorption := preload("res://scripts/characters/runtime_perk_starpoint_absorption.gd")
 const RuntimePerkStarpointCollectionFlow := preload("res://scripts/characters/runtime_perk_starpoint_collection_flow.gd")
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
+const TowerAscentFeatureFlags := preload(
+	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
+)
 
 var _failures: Array[String] = []
 
 
 func _init() -> void:
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(false)
 	_verify_collection_opens_choice_and_runs_post_actions()
 	_verify_runtime_state_facade_collects_and_runs_post_actions()
 	_verify_deferred_collection_skips_choice_open()
 	_verify_failed_choice_open_clears_pre_choice_velocity()
 	_verify_source_contract()
+	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 
 	if _failures.is_empty():
 		print("runtime_perk_starpoint_collection_flow_smoke: ok")
@@ -47,8 +52,6 @@ func _verify_collection_opens_choice_and_runs_post_actions() -> void:
 	_expect(bool(result.get("choice_active", false)), "collection flow should report active choice after successful open")
 	_expect(state.starpoint_for_skills == 0, "collection flow should apply starpoint remainder")
 	_expect(state.pending_skill_choices == 1, "collection flow should apply pending choices")
-	_expect(modifiers.reset_calls == 1, "collection flow should reset Megingjord batch count once")
-	_expect(modifiers.last_new_pending_count == 1, "collection flow should pass newly granted choice count")
 	_expect(feedback.calls == 1, "collection flow should apply collection feedback")
 	_expect(str(state.feedback_text) == "무혼 +1", "collection flow should preserve helper-owned feedback text")
 	_expect(state.capture_calls == 1, "collection flow should capture resume velocity before opening")
@@ -79,7 +82,6 @@ func _verify_runtime_state_facade_collects_and_runs_post_actions() -> void:
 	_expect(bool(result.get("accepted", false)), "runtime-state facade should accept valid collection deps")
 	_expect(bool(result.get("choice_active", false)), "runtime-state facade should report opened choice")
 	_expect(state.pending_skill_choices == 1, "runtime-state facade should apply pending choices")
-	_expect(modifiers.reset_calls == 1, "runtime-state facade should reset Megingjord batch count")
 	_expect(feedback.calls == 1, "runtime-state facade should apply collection feedback")
 	_expect(state.events == ["capture", "open", "sync"], "runtime-state facade should preserve post-collection action order")
 	_expect(
@@ -162,7 +164,7 @@ func _verify_source_contract() -> void:
 	_expect(collect_body.find("should_clear_pre_choice_after_open") < 0, "state collect wrapper should not own failed-open cleanup gating")
 	_expect(flow_source.find("build_collection_update") >= 0, "collection-flow helper should consume collection update helper")
 	_expect(flow_source.find("apply_collection_state_update") >= 0, "collection-flow helper should apply collection state")
-	_expect(flow_source.find("reset_megingjord_extra_pick_count_for_new_choices") >= 0, "collection-flow helper should reset Megingjord batch count")
+	_expect(flow_source.find("megingjord_extra_pick") < 0, "collection-flow helper should retire Megingjord extra-pick resets")
 	_expect(flow_source.find("apply_feedback_state_update") >= 0, "collection-flow helper should apply collection feedback")
 	_expect(flow_source.find("build_post_collection_choice_plan") >= 0, "collection-flow helper should consume post-collection choice plan")
 	_expect(flow_source.find("should_clear_pre_choice_after_open") >= 0, "collection-flow helper should own failed-open resume cleanup gate")
