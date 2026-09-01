@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const LingpetBananaSlicePayloadFactory := preload("res://scripts/lingpet/lingpet_banana_slice_payload_factory.gd")
 const LingpetBananaSliceRenderer := preload("res://scripts/lingpet/lingpet_banana_slice_renderer.gd")
 
@@ -10,7 +11,7 @@ const PHASE_IDLE := 0
 const PHASE_PREPARE := 1
 
 const PREPARE_SECONDS := 0.30
-const BANANA_COUNT_BY_LEVEL := [1, 1, 2, 2, 2]
+const BANANA_COUNT_BY_LEVEL := [1, 2, 2]
 const SECOND_THROW_DELAY_SECONDS := 0.15
 const LAND_Y := 45.0
 const LAND_SECONDS := 3.0
@@ -32,9 +33,9 @@ const WALL_BOUNCE_SCALE := 0.70
 const PROJECTILE_CULL_TOP := -50.0
 const PROJECTILE_CULL_BOTTOM := 800.0
 # Lv.1 intentionally starts below the legacy 0.8s banana slip, then scales
-# back to the original parity duration by Lv.5.
-const SLIP_SECONDS_BY_LEVEL := [0.45, 0.55, 0.65, 0.72, 0.80]
-const SLIP_SPEED_BY_LEVEL := [15.0, 16.25, 17.5, 18.75, 20.0]
+# back to the original parity duration by Lv.3.
+const SLIP_SECONDS_BY_LEVEL := [0.45, 0.604, 0.80]
+const SLIP_SPEED_BY_LEVEL := [15.0, 17.2, 20.0]
 const SLIP_CENTER_EPSILON := 10.0
 const BURST_PARTICLE_COUNT := 12
 const BURST_PARTICLE_MAX := 48
@@ -427,7 +428,7 @@ func _pick_landing_xs(count: int) -> Array[float]:
 
 
 func _get_active_skill_level(launch_context: Dictionary) -> int:
-	return clampi(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))), 1, 5)
+	return LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))))
 
 
 func _get_banana_count_for_context(launch_context: Dictionary, active_skill_level: int) -> int:
@@ -458,18 +459,15 @@ func _get_slip_speed_for_context(launch_context: Dictionary, active_skill_level:
 
 
 func _get_banana_count_for_level(active_skill_level: int) -> int:
-	var index := clampi(active_skill_level, 1, BANANA_COUNT_BY_LEVEL.size()) - 1
-	return clampi(int(BANANA_COUNT_BY_LEVEL[index]), 1, 4)
+	return clampi(int(LingpetCatalog.resolve_level_array_value(BANANA_COUNT_BY_LEVEL, active_skill_level, 1)), 1, 4)
 
 
 func _get_slip_seconds_for_level(active_skill_level: int) -> float:
-	var index := clampi(active_skill_level, 1, SLIP_SECONDS_BY_LEVEL.size()) - 1
-	return maxf(0.001, float(SLIP_SECONDS_BY_LEVEL[index]))
+	return maxf(0.001, float(LingpetCatalog.resolve_level_array_value(SLIP_SECONDS_BY_LEVEL, active_skill_level, SLIP_SECONDS_BY_LEVEL[0])))
 
 
 func _get_slip_speed_for_level(active_skill_level: int) -> float:
-	var index := clampi(active_skill_level, 1, SLIP_SPEED_BY_LEVEL.size()) - 1
-	return maxf(0.0, float(SLIP_SPEED_BY_LEVEL[index]))
+	return maxf(0.0, float(LingpetCatalog.resolve_level_array_value(SLIP_SPEED_BY_LEVEL, active_skill_level, SLIP_SPEED_BY_LEVEL[0])))
 
 
 func _get_prepare_banana_pos(progress: float) -> Vector2:

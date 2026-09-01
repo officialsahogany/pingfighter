@@ -70,6 +70,7 @@ class PersistentGuardianRuntime:
 class FakeRegistry:
 	extends RefCounted
 	var lingpet_runtime: Object
+	var unlock_store := FakeUnlockStore.new()
 
 	func _init(runtime: Object) -> void:
 		lingpet_runtime = runtime
@@ -77,12 +78,21 @@ class FakeRegistry:
 	func get_instance(key: String) -> Object:
 		if key == "lingpet_egg_runtime":
 			return lingpet_runtime
+		if key == "tower_ascent_unlock_store":
+			return unlock_store
 		return null
+
+
+class FakeUnlockStore:
+	extends RefCounted
+
+	func is_unlocked(_content_type: String, _content_id: String) -> bool:
+		return true
 
 
 func _init() -> void:
 	_verify_declined_and_selected_recurrence_through_open_flow()
-	_verify_empty_candidate_screen_does_not_consume_cooldown()
+	_verify_repeatable_skill_candidates_keep_recurrence()
 	if _failures == 0:
 		print("guardian_enhance_recurrence_open_flow_smoke: ok")
 	quit(_failures)
@@ -110,7 +120,7 @@ func _verify_declined_and_selected_recurrence_through_open_flow() -> void:
 	owner.queue_free()
 
 
-func _verify_empty_candidate_screen_does_not_consume_cooldown() -> void:
+func _verify_repeatable_skill_candidates_keep_recurrence() -> void:
 	var owner := DynamicOwner.new()
 	root.add_child(owner)
 	var runtime := PersistentGuardianRuntime.new()
@@ -119,11 +129,11 @@ func _verify_empty_candidate_screen_does_not_consume_cooldown() -> void:
 	var catalog := RuntimePerkCatalog.new()
 	_expect(_open_screen(state, catalog, owner, registry), "fixture must arm the first presentation cooldown")
 	runtime.candidates_enabled = false
-	_expect(not _open_screen(state, catalog, owner, registry), "candidate-empty screen must suppress the card")
-	runtime.candidates_enabled = true
+	# Capped finite stats no longer make this fixture candidate-empty: primary
+	# skill bonuses intentionally remain repeatable above authored rank 3.
 	for cooldown_index in range(3):
-		_expect(not _open_screen(state, catalog, owner, registry), "candidate-empty screen must not consume cooldown tick %d" % (cooldown_index + 1))
-	_expect(_open_screen(state, catalog, owner, registry), "card must recur only after three eligible cooldown screens")
+		_expect(not _open_screen(state, catalog, owner, registry), "repeatable-only cooldown screen %d must hide the card" % (cooldown_index + 1))
+	_expect(_open_screen(state, catalog, owner, registry), "repeatable skill candidates must recur after three eligible cooldown screens")
 	owner.queue_free()
 
 

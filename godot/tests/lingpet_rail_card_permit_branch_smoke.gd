@@ -78,7 +78,7 @@ func _quit_with_code(exit_code: int) -> void:
 	quit(exit_code)
 
 
-# 슬롯0 = 권한형(안장), 슬롯1 = 발동형(묵린변신) 이중 슬롯 스냅샷.
+# 슬롯0 = 권한형(안장), 슬롯1 = 발동형(목린변신) 이중 슬롯 스냅샷.
 func _make_surface(mounted: bool) -> Dictionary:
 	return {
 		"companion_skill_id": "baekrin_saddle",
@@ -94,7 +94,7 @@ func _make_surface(mounted: bool) -> Dictionary:
 		"companion_skill_interaction_available": true,
 		"companion_skill_interaction_active": mounted,
 		"companion_skill_id_1": "baekrin_mokrin_transform",
-		"companion_skill_name_1": "묵린변신",
+		"companion_skill_name_1": "목린변신",
 		"companion_skill_description_1": "5초 동안 묵린으로 변신합니다.",
 		"companion_skill_card_path_1": "res://assets/sprites/lingpet/baekrin_mokrin_transform_skillcard_v1.png",
 		"companion_skill_cooldown_1": 20.0,

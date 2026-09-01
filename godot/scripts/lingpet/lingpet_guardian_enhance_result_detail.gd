@@ -87,10 +87,10 @@ static func _build_skill_detail(
 			"active_skill_base_level" if active else "passive_skill_base_level",
 			1
 		))
-	var previous_level := 0 if unlock else LingpetCatalog.clamp_skill_level(
+	var previous_level := 0 if unlock else LingpetCatalog.normalize_effective_skill_level(
 		base_level + int(before_counts.get(_bonus_key(active, slot), 0))
 	)
-	var new_level := LingpetCatalog.clamp_skill_level(
+	var new_level := LingpetCatalog.normalize_effective_skill_level(
 		base_level + int(after_counts.get(_bonus_key(active, slot), 0))
 	)
 	return {

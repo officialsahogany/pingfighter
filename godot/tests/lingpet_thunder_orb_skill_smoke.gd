@@ -142,20 +142,20 @@ func _verify_dispatcher_and_catalog() -> void:
 	var skill: Dictionary = LingpetCatalog.get_active_skill_entry("lumion_thunder_orb")
 	_expect(not skill.is_empty(), "Lumion catalog should expose Thunder Orb metadata")
 	_expect(str(skill.get("runtime_kind", "")) == "thunder_orb", "Thunder Orb metadata should use the thunder_orb runtime kind")
-	_expect(str(skill.get("name", "")) == "천둥 뇌구", "Thunder Orb should keep the requested Korean skill name")
+	_expect(str(skill.get("name", "")) == "뇌령주", "Thunder Orb should expose its rebranded Korean skill name")
 	_expect(is_equal_approx(float(skill.get("cooldown", 0.0)), 25.0), "Thunder Orb should use the requested 25-second cooldown")
 	_expect(str(LingpetCatalog.get_active_skill("lumion").get("id", "")) == "lumion_thunder_orb", "Lumion's default active skill should be Thunder Orb")
-	# Electric stun now scales with the active-skill level (Lv.1 0.8s -> Lv.5 1.6s,
-	# with the current 1.4s state anchored at Lv.4).
+	# Authored Lv.1-Lv.3 preserve the old endpoints; enhancement overflow keeps the
+	# old one-rank slope above the raw three-star cap.
 	_expect(is_equal_approx(float(LingpetCatalog.get_active_skill("lumion", "lumion_thunder_orb", 1).get("stun_duration_seconds", 0.0)), 0.8), "Thunder Orb Lv.1 should stun for 0.8s")
-	_expect(is_equal_approx(float(LingpetCatalog.get_active_skill("lumion", "lumion_thunder_orb", 4).get("stun_duration_seconds", 0.0)), 1.4), "Thunder Orb Lv.4 should stun for the current 1.4s baseline")
-	_expect(is_equal_approx(float(LingpetCatalog.get_active_skill("lumion", "lumion_thunder_orb", 5).get("stun_duration_seconds", 0.0)), 1.6), "Thunder Orb Lv.5 should stun for 1.6s")
+	_expect(is_equal_approx(float(LingpetCatalog.get_active_skill("lumion", "lumion_thunder_orb", 4).get("stun_duration_seconds", 0.0)), 1.8), "Thunder Orb effective Lv.4 should continue the legacy stun slope")
+	_expect(is_equal_approx(float(LingpetCatalog.get_active_skill("lumion", "lumion_thunder_orb", 5).get("stun_duration_seconds", 0.0)), 2.0), "Thunder Orb effective Lv.5 should continue the legacy stun slope")
 	# Main blast range also scales with level: Lv.1 is 20% narrower (136px), growing
 	# linearly to the full 170px at Lv.5 (this radius is BOTH the visual blast and
 	# the boss-center CC reach, so low levels reach less).
 	_expect(is_equal_approx(float(LingpetCatalog.get_active_skill("lumion", "lumion_thunder_orb", 1).get("explosion_radius", 0.0)), 136.0), "Thunder Orb Lv.1 explosion radius should be 20% narrower (136px)")
-	_expect(is_equal_approx(float(LingpetCatalog.get_active_skill("lumion", "lumion_thunder_orb", 3).get("explosion_radius", 0.0)), 153.0), "Thunder Orb Lv.3 explosion radius should be the mid step (153px)")
-	_expect(is_equal_approx(float(LingpetCatalog.get_active_skill("lumion", "lumion_thunder_orb", 5).get("explosion_radius", 0.0)), 170.0), "Thunder Orb Lv.5 explosion radius should reach the full 170px")
+	_expect(is_equal_approx(float(LingpetCatalog.get_active_skill("lumion", "lumion_thunder_orb", 3).get("explosion_radius", 0.0)), 170.0), "Thunder Orb authored Lv.3 should reach the legacy 170px endpoint")
+	_expect(is_equal_approx(float(LingpetCatalog.get_active_skill("lumion", "lumion_thunder_orb", 5).get("explosion_radius", 0.0)), 187.0), "Thunder Orb effective Lv.5 should continue the legacy radius slope")
 	_expect(LingpetRailCard.is_lingpet_skill({"id": "lumion_thunder_orb"}), "shared rail-card helper should recognize Lumion Thunder Orb as a lingpet skill")
 	_expect(LingpetCatalog.validate_catalog(true).is_empty(), "live lingpet catalog should validate after wiring Thunder Orb")
 	_expect(FileAccess.file_exists(GameAudio.THUNDER_ORB_SHOT_SOUND_PATH), "Thunder Orb should include the original thunderbolt.wav launch sound")
@@ -377,7 +377,7 @@ func _verify_rail_card_reads_thunder_casting() -> void:
 	var runtime := FakeLingpetRuntime.new()
 	runtime.snapshot = {
 		"companion_skill_id": "lumion_thunder_orb",
-		"companion_skill_name": "천둥 뇌구",
+		"companion_skill_name": "뇌령주",
 		"companion_skill_description": "빠르게 발사된 뒤 감속해 폭발합니다.",
 		"companion_skill_card_path": "res://assets/sprites/lingpet/lumion_cutin_art.png",
 		"companion_skill_cooldown": 19.0,
@@ -400,8 +400,9 @@ func _advance_module_to_explosion_end(skill: Object, owner: Object, registry: Ob
 
 
 func _verify_mini_spark_count_scales_with_level() -> void:
-	# Lv.3+ schedules count == active level (Lv.3->3, Lv.4->4, Lv.5->5); none below.
-	for level_case in [{"level": 2, "expected": 0}, {"level": 3, "expected": 3}, {"level": 4, "expected": 4}, {"level": 5, "expected": 5}]:
+	# Discrete milestones compress from old Lv.3/Lv.5 to authored Lv.2/Lv.3;
+	# effective overflow holds the authored endpoint.
+	for level_case in [{"level": 2, "expected": 3}, {"level": 3, "expected": 5}, {"level": 4, "expected": 5}, {"level": 5, "expected": 5}]:
 		var skill: Object = LingpetThunderOrbSkill.new()
 		var owner := FakeOwner.new()
 		skill.launch(Vector2(380.0, 700.0), owner, {"active_skill_level": int(level_case["level"])})

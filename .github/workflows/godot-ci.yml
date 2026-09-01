@@ -373,6 +373,7 @@ env:
     res://tests/vision_modifier_movement_latch_smoke.gd
     res://tests/runtime_perk_stage_start_item_grant_smoke.gd
     res://tests/guardian_active_cooldown_scale_smoke.gd
+    res://tests/feedback19_guardian_star_compression_smoke.gd
 
 jobs:
   godot-ci:

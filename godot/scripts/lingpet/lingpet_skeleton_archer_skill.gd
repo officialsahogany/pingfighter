@@ -1,8 +1,12 @@
 extends RefCounted
 
+const MIN_ARROW_DRAW_SECONDS := 0.05
+const MIN_ARROW_COOLDOWN_SECONDS := 0.05
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const LingpetSkeletonArcherPayloadFactory := preload("res://scripts/lingpet/lingpet_skeleton_archer_payload_factory.gd")
 const LingpetSkeletonArcherRenderer := preload("res://scripts/lingpet/lingpet_skeleton_archer_renderer.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
@@ -24,12 +28,12 @@ const ARCHER_SPEED_PER_FRAME := 3.0
 const ARCHER_SPEED := ARCHER_SPEED_PER_FRAME * 60.0
 const ARROW_SPEED_PER_FRAME := 12.0
 const ARROW_SPEED := ARROW_SPEED_PER_FRAME * 60.0
-const ARROW_DRAW_TIME_BY_LEVEL := [1.00, 0.92, 0.84, 0.76, 0.68]
+const ARROW_DRAW_TIME_BY_LEVEL := [1.00, 0.8592, 0.68]
 # Arrow fire cooldowns. Two cumulative nerfs vs the original tuning: +30% (read too strong), then a
 # further +20% overall cooldown pass. Kept in sync with the lingpet_catalog nekuring_skeleton_archer
 # arrays; these are the runtime fallbacks. (pre-20%: min [1.30,1.17,0.98,0.81,0.65] / max [3.90,3.38,2.86,2.34,1.95])
-const ARROW_COOLDOWN_MIN_BY_LEVEL := [1.56, 1.40, 1.18, 0.97, 0.78]
-const ARROW_COOLDOWN_MAX_BY_LEVEL := [4.68, 4.06, 3.43, 2.81, 2.34]
+const ARROW_COOLDOWN_MIN_BY_LEVEL := [1.56, 1.2168, 0.78]
+const ARROW_COOLDOWN_MAX_BY_LEVEL := [4.68, 3.6504, 2.34]
 const EMERGE_DURATION := 1.2
 const DEATH_DURATION := 0.7
 const ARROW_MAX_AGE := 5.0
@@ -37,8 +41,8 @@ const PARTICLE_MAX := 96
 const BALL_RADIUS_FALLBACK := 14.3
 const BOSS_PADDLE_WIDTH := 100.0
 const BOSS_HITBOX_HEIGHT := 40.0
-const GOLDEN_CHANCE_BY_LEVEL := [0.0, 0.0, 0.20, 0.30, 0.30]
-const BONUS_SUMMON_CHANCE_BY_LEVEL := [0.0, 0.0, 0.0, 0.0, 0.30]
+const GOLDEN_CHANCE_BY_LEVEL := [0.0, 0.20, 0.30]
+const BONUS_SUMMON_CHANCE_BY_LEVEL := [0.0, 0.0, 0.30]
 const GOLDEN_SPREAD_DEGREES := 20.0
 const NORMAL_SPREAD_DEGREES := 15.0
 const ORIGINAL_KNOCKBACK_VEL := 150.0
@@ -538,14 +542,14 @@ func _get_ball_radius(owner: Object) -> float:
 
 
 func _get_active_skill_level(launch_context: Dictionary) -> int:
-	return clampi(int(launch_context.get("active_skill_level", launch_context.get("skill_level", _active_skill_level))), 1, 5)
+	return LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", _active_skill_level))))
 
 
 func _sync_level_values(launch_context: Dictionary) -> void:
 	_active_skill_level = _get_active_skill_level(launch_context)
-	_arrow_draw_time = _get_positive_context_float(launch_context, "arrow_draw_time", _get_level_array_value(ARROW_DRAW_TIME_BY_LEVEL, 1.0))
-	_arrow_cooldown_min = _get_positive_context_float(launch_context, "arrow_cooldown_min", _get_level_array_value(ARROW_COOLDOWN_MIN_BY_LEVEL, 1.0))
-	_arrow_cooldown_max = _get_positive_context_float(launch_context, "arrow_cooldown_max", _get_level_array_value(ARROW_COOLDOWN_MAX_BY_LEVEL, 3.0))
+	_arrow_draw_time = _get_positive_context_float(launch_context, "arrow_draw_time", maxf(MIN_ARROW_DRAW_SECONDS, _get_level_array_value(ARROW_DRAW_TIME_BY_LEVEL, 1.0)))
+	_arrow_cooldown_min = _get_positive_context_float(launch_context, "arrow_cooldown_min", maxf(MIN_ARROW_COOLDOWN_SECONDS, _get_level_array_value(ARROW_COOLDOWN_MIN_BY_LEVEL, 1.0)))
+	_arrow_cooldown_max = _get_positive_context_float(launch_context, "arrow_cooldown_max", maxf(MIN_ARROW_COOLDOWN_SECONDS, _get_level_array_value(ARROW_COOLDOWN_MAX_BY_LEVEL, 3.0)))
 	if _arrow_cooldown_max < _arrow_cooldown_min:
 		_arrow_cooldown_max = _arrow_cooldown_min
 	_golden_chance = _get_context_chance(launch_context, "golden_chance_pct", _get_level_array_value(GOLDEN_CHANCE_BY_LEVEL, 0.0))
@@ -553,10 +557,7 @@ func _sync_level_values(launch_context: Dictionary) -> void:
 
 
 func _get_level_array_value(values: Array, fallback: float) -> float:
-	if values.is_empty():
-		return fallback
-	var index := clampi(_active_skill_level - 1, 0, values.size() - 1)
-	return float(values[index])
+	return float(LingpetCatalog.resolve_level_array_value(values, _active_skill_level, fallback))
 
 
 func _get_context_chance(context: Dictionary, pct_key: String, fallback: float) -> float:

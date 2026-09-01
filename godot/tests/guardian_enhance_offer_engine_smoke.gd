@@ -72,8 +72,8 @@ func _verify_prefilter_axes_and_cardinality() -> void:
 		false,
 		false
 	)
-	_expect(bool(exactly_one.get("offer_allowed", false)), "one valid candidate must keep the automatic enhancement card eligible")
-	_expect((exactly_one.get("candidates", []) as Array).size() == 1, "fixture must expose its one real roll candidate")
+	_expect(bool(exactly_one.get("offer_allowed", false)), "repeatable skill overflow must keep the automatic enhancement card eligible")
+	_expect((exactly_one.get("candidates", []) as Array).size() == 3, "fixture must expose active, passive, and duration overflow candidates")
 
 	saturated["reward_counts"]["mobility_stacks"] = LingpetEnhancementBuffStore.MAX_MOBILITY_STACKS
 	var none_left := GuardianEnhanceOfferEngine.new().build_offer(
@@ -83,8 +83,8 @@ func _verify_prefilter_axes_and_cardinality() -> void:
 		false,
 		false
 	)
-	_expect(not bool(none_left.get("offer_allowed", false)), "zero valid candidates must suppress the perk card")
-	_expect(str(none_left.get("blocked_reason", "")) == "no_applicable_candidates", "zero-candidate suppression must report the canonical reason")
+	_expect(bool(none_left.get("offer_allowed", false)), "skill overflow candidates must remain after finite stat lanes saturate")
+	_expect((none_left.get("candidates", []) as Array).size() == 2, "only primary active and passive overflow candidates should remain")
 
 	saturated["reward_counts"]["gauge_stacks"] = LingpetEnhancementBuffStore.MAX_GAUGE_STACKS - 1
 	var exactly_two := GuardianEnhanceOfferEngine.new().build_offer(
@@ -94,7 +94,7 @@ func _verify_prefilter_axes_and_cardinality() -> void:
 		false,
 		false
 	)
-	_expect((exactly_two.get("candidates", []) as Array).size() == 2, "exactly two valid candidates must both enter the roll pool")
+	_expect((exactly_two.get("candidates", []) as Array).size() == 4, "active, passive, duration, and gauge candidates must all enter the roll pool")
 
 	var open_offer := GuardianEnhanceOfferEngine.new().build_offer(
 		owner,

@@ -87,7 +87,7 @@ func _run() -> void:
 				"reaction_active": true,
 				"animation_frame": 37,
 				"animation_contract": contract,
-				"feedback_text": "공명 증폭 해금",
+				"feedback_text": "기맥공명 해금",
 				"result": {"result_detail": {"kind": "skill_unlock", "icon_texture_path": unlock_icon_path}},
 			},
 		},

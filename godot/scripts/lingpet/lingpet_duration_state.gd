@@ -1,5 +1,7 @@
 extends RefCounted
 
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+
 # Run-shared guardian uptime pool.
 const SAVE_VALUE_KEY := "duration_pool"
 const SAVE_MAX_KEY := "duration_pool_max"
@@ -25,7 +27,7 @@ const RESUMMON_THRESHOLD_RATIO := 0.30
 const WARNING_START_SECONDS := 10.0
 const VALUE_SNAP_EPSILON := 0.001
 
-const DURATION_DRAIN_REDUCTION_PCT_BY_LEVEL := [10.0, 17.0, 24.0, 31.0, 38.0]
+const DURATION_DRAIN_REDUCTION_PCT_BY_LEVEL := [10.0, 22.32, 38.0]
 
 var _pool_current := 0.0
 var _pool_max := 0.0
@@ -321,8 +323,7 @@ func set_pool_for_tests(current: float, maximum: float = 0.0) -> void:
 static func get_drain_reduction_pct_for_level(level: int) -> float:
 	if level <= 0:
 		return 0.0
-	var index := clampi(level, 1, DURATION_DRAIN_REDUCTION_PCT_BY_LEVEL.size()) - 1
-	return float(DURATION_DRAIN_REDUCTION_PCT_BY_LEVEL[index])
+	return float(LingpetCatalog.resolve_level_array_value(DURATION_DRAIN_REDUCTION_PCT_BY_LEVEL, level, 0.0))
 
 
 func _build_advance_result(changed: bool, expired_now: bool) -> Dictionary:

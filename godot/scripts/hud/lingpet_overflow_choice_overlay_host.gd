@@ -914,7 +914,9 @@ static func _build_skill_entry(
 	# the raw name here ships a half-Korean title in every non-Korean UI.
 	var title := LanguageSettings.translate_text(name)
 	if level > 0:
-		title += " · Lv.%d" % level
+		title += " · %s" % LanguageSettings.format_guardian_skill_level(
+			LingpetCatalog.normalize_effective_skill_level(level)
+		)
 	if cooldown > 0.0:
 		title += " · %s %s" % [
 			LanguageSettings.translate_text("쿨타임"),

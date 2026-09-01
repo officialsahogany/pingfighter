@@ -2,6 +2,7 @@ extends RefCounted
 
 const CommandoFirearmHitGeometry := preload("res://scripts/characters/commando_firearm_hit_geometry.gd")
 const LingpetMilkShotPayloadFactory := preload("res://scripts/lingpet/lingpet_milk_shot_payload_factory.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
@@ -21,13 +22,13 @@ const KNOCKBACK_FRAMES := 18.0
 const KNOCKBACK_DECAY_PER_FRAME := 0.85
 const KNOCKBACK_VELOCITY_SCALE := 0.0
 const FRAME_VELOCITY_SCALE := 1.0 / 60.0
-const STUN_SECONDS_BY_LEVEL := [0.3, 0.4, 0.5, 0.6, 0.7]
-const KNOCKBACK_POWER_BY_LEVEL := [8.0, 10.0, 12.0, 14.0, 16.0]
-const PROJECTILE_COUNT_BY_LEVEL := [8, 8, 10, 10, 12]  # total milk shots = volley count [4,4,5,5,6] x 2 (left/right pair per volley)
-const FIRE_DURATION_SECONDS_BY_LEVEL := [0.8, 0.92, 1.05, 1.18, 1.3]
-const MEGA_CHANCE_BY_LEVEL := [0.0, 0.0, 0.30, 0.30, 0.30]
-const MEGA_PROJECTILE_COUNT_BY_LEVEL := [0, 0, 30, 40, 50]
-const MEGA_DURATION_SECONDS_BY_LEVEL := [0.0, 0.0, 1.0, 1.25, 1.5]
+const STUN_SECONDS_BY_LEVEL := [0.3, 0.476, 0.7]
+const KNOCKBACK_POWER_BY_LEVEL := [8.0, 11.52, 16.0]
+const PROJECTILE_COUNT_BY_LEVEL := [8, 10, 12]  # total milk shots = volley count [4,5,6] x 2 (left/right pair per volley)
+const FIRE_DURATION_SECONDS_BY_LEVEL := [0.8, 1.02, 1.3]
+const MEGA_CHANCE_BY_LEVEL := [0.0, 0.30, 0.30]
+const MEGA_PROJECTILE_COUNT_BY_LEVEL := [0, 30, 50]
+const MEGA_DURATION_SECONDS_BY_LEVEL := [0.0, 1.0, 1.5]
 const MODE_NORMAL := "normal"
 const MODE_MEGA := "mega"
 
@@ -476,7 +477,7 @@ func _get_boss_center(owner: Object) -> Vector2:
 
 
 func _get_active_skill_level(launch_context: Dictionary) -> int:
-	return clampi(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))), 1, 5)
+	return LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))))
 
 
 func _consume_mega_roll(launch_context: Dictionary) -> float:
@@ -495,10 +496,7 @@ func _get_context_float(source: Dictionary, key: String, fallback: float) -> flo
 
 
 func _get_level_float(values: Array, level: int, fallback: float) -> float:
-	if values.is_empty():
-		return fallback
-	var index := clampi(level, 1, values.size()) - 1
-	return float(values[index])
+	return float(LingpetCatalog.resolve_level_array_value(values, level, fallback))
 
 
 func _clamp_to_field(pos: Vector2) -> Vector2:

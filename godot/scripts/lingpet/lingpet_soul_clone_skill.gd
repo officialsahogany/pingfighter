@@ -5,12 +5,13 @@ const LingpetCompanionBodyHitState := preload("res://scripts/lingpet/lingpet_com
 const LingpetCompanionSpriteAnimator := preload("res://scripts/lingpet/lingpet_companion_sprite_animator.gd")
 const LingpetSoulClonePayloadFactory := preload("res://scripts/lingpet/lingpet_soul_clone_payload_factory.gd")
 const LingpetSoulCloneRenderer := preload("res://scripts/lingpet/lingpet_soul_clone_renderer.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
 const ACTIVE_DURATION := 15.0
-const ACTIVE_DURATION_BY_LEVEL := [15.0, 16.0, 17.0, 18.0, 20.0]
-const CLONE_COUNT_BY_LEVEL := [1, 1, 2, 2, 3]
+const ACTIVE_DURATION_BY_LEVEL := [15.0, 17.2, 20.0]
+const CLONE_COUNT_BY_LEVEL := [1, 2, 3]
 const CLONE_CATCH_WIDTH := 74.0
 const CLONE_CATCH_HEIGHT := 42.0
 const CLONE_MIN_SPEED := 116.0
@@ -327,7 +328,7 @@ func _build_seed(origin: Vector2, owner: Object) -> int:
 
 
 func _get_active_skill_level(launch_context: Dictionary) -> int:
-	return clampi(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))), 1, CLONE_COUNT_BY_LEVEL.size())
+	return LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))))
 
 
 func _get_clone_count_for_context(launch_context: Dictionary, active_skill_level: int) -> int:
@@ -349,10 +350,7 @@ func _get_duration_for_context(launch_context: Dictionary, active_skill_level: i
 
 
 func _get_level_value(values: Array, active_skill_level: int, fallback: float) -> float:
-	if values.is_empty():
-		return fallback
-	var index := clampi(active_skill_level, 1, values.size()) - 1
-	return float(values[index])
+	return float(LingpetCatalog.resolve_level_array_value(values, active_skill_level, fallback))
 
 
 func _get_launch_offset(index: int, clone_count: int) -> Vector2:

@@ -67,7 +67,7 @@ func _get_non_korean_languages() -> Array[String]:
 # These locales DO localize skill/item terms (정화/회복/플라즈마/...), so a skill
 # label that exists in the full locales must not silently revert to English here.
 func _verify_skill_label_not_english_fallback() -> void:
-	var labels := ["해골장막"]
+	var labels := ["백골궁수진", "백골호신진"]
 	for korean in labels:
 		LanguageSettings.set_language(LanguageSettings.LANGUAGE_ENGLISH)
 		var english: String = LanguageSettings.translate_text(korean)

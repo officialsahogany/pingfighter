@@ -1,5 +1,7 @@
 extends RefCounted
 
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+
 const STATE_NONE := "none"
 const STATE_COMPANION := "companion"
 
@@ -100,7 +102,7 @@ func build_runtime_snapshot(
 	var skill_description := str(active_skill.get("description", ""))
 	var skill_cooldown := float(active_skill.get("cooldown", 0.0))
 	var skill_level := int(active_skill.get("level", 1)) if skill_active else 0
-	var skill_max_level := int(active_skill.get("max_level", 5)) if skill_active else 0
+	var skill_max_level := int(active_skill.get("max_level", LingpetCatalog.SKILL_LEVEL_MAX)) if skill_active else 0
 	var second_raw_skill_id := str(second_active_skill.get("id", ""))
 	var second_skill_enabled := second_raw_skill_id != "" and bool(second_active_skill.get("enabled", true))
 	var second_skill_active := companion_active and second_skill_enabled
@@ -109,11 +111,11 @@ func build_runtime_snapshot(
 	var second_skill_description := str(second_active_skill.get("description", "")) if second_skill_active else ""
 	var second_skill_cooldown := float(second_active_skill.get("cooldown", 0.0)) if second_skill_active else 0.0
 	var second_skill_level := int(second_active_skill.get("level", 1)) if second_skill_active else 0
-	var second_skill_max_level := int(second_active_skill.get("max_level", 5)) if second_skill_active else 0
+	var second_skill_max_level := int(second_active_skill.get("max_level", LingpetCatalog.SKILL_LEVEL_MAX)) if second_skill_active else 0
 	var passive_enabled := companion_active and not passive_skill.is_empty() and bool(passive_skill.get("enabled", true))
 	var passive_id := str(passive_skill.get("id", "")) if passive_enabled else ""
 	var passive_level := int(passive_skill.get("level", 1)) if passive_enabled else 0
-	var passive_max_level := int(passive_skill.get("max_level", 5)) if passive_enabled else 0
+	var passive_max_level := int(passive_skill.get("max_level", LingpetCatalog.SKILL_LEVEL_MAX)) if passive_enabled else 0
 	var player_speed_bonus_pct := maxf(0.0, float(passive_skill.get("player_speed_bonus_pct", 0.0))) if passive_enabled else 0.0
 	var starpoint_tracking_chance_pct := maxf(0.0, float(passive_skill.get("starpoint_tracking_chance_pct", 0.0))) if passive_enabled else 0.0
 	var ring_dash_chance_pct := maxf(0.0, float(passive_skill.get("ring_dash_chance_pct", 0.0))) if passive_enabled else 0.0
@@ -234,7 +236,7 @@ func build_character_info_display_snapshot(
 		"companion_skill_icon_path": str(active_skill.get("icon_texture_path", "")) if primary_skill_enabled else "",
 		"companion_skill_cooldown_duration": float(active_skill.get("cooldown", 0.0)) if primary_skill_enabled else 0.0,
 		"companion_skill_level": int(active_skill.get("level", 1)) if primary_skill_enabled else 0,
-		"companion_skill_max_level": int(active_skill.get("max_level", 5)) if primary_skill_enabled else 0,
+		"companion_skill_max_level": int(active_skill.get("max_level", LingpetCatalog.SKILL_LEVEL_MAX)) if primary_skill_enabled else 0,
 		"companion_skill_id_1": str(second_active_skill.get("id", "")) if second_skill_enabled else "",
 		"companion_skill_name_1": str(second_active_skill.get("name", "")) if second_skill_enabled else "",
 		"companion_skill_description_1": str(second_active_skill.get("description", "")) if second_skill_enabled else "",
@@ -242,19 +244,19 @@ func build_character_info_display_snapshot(
 		"companion_skill_icon_path_1": str(second_active_skill.get("icon_texture_path", "")) if second_skill_enabled else "",
 		"companion_skill_cooldown_duration_1": float(second_active_skill.get("cooldown", 0.0)) if second_skill_enabled else 0.0,
 		"companion_skill_level_1": int(second_active_skill.get("level", 1)) if second_skill_enabled else 0,
-		"companion_skill_max_level_1": int(second_active_skill.get("max_level", 5)) if second_skill_enabled else 0,
+		"companion_skill_max_level_1": int(second_active_skill.get("max_level", LingpetCatalog.SKILL_LEVEL_MAX)) if second_skill_enabled else 0,
 		"companion_passive_skill_id": str(primary_passive.get("id", "")) if primary_passive_enabled else "",
 		"companion_passive_skill_name": str(primary_passive.get("name", "")) if primary_passive_enabled else "",
 		"companion_passive_skill_description": str(primary_passive.get("description", "")) if primary_passive_enabled else "",
 		"companion_passive_skill_icon_path": str(primary_passive.get("icon_texture_path", "")) if primary_passive_enabled else "",
 		"companion_passive_skill_level": int(primary_passive.get("level", 1)) if primary_passive_enabled else 0,
-		"companion_passive_skill_max_level": int(primary_passive.get("max_level", 5)) if primary_passive_enabled else 0,
+		"companion_passive_skill_max_level": int(primary_passive.get("max_level", LingpetCatalog.SKILL_LEVEL_MAX)) if primary_passive_enabled else 0,
 		"companion_passive_skill_id_1": str(second_passive.get("id", "")) if second_passive_enabled else "",
 		"companion_passive_skill_name_1": str(second_passive.get("name", "")) if second_passive_enabled else "",
 		"companion_passive_skill_description_1": str(second_passive.get("description", "")) if second_passive_enabled else "",
 		"companion_passive_skill_icon_path_1": str(second_passive.get("icon_texture_path", "")) if second_passive_enabled else "",
 		"companion_passive_skill_level_1": int(second_passive.get("level", 1)) if second_passive_enabled else 0,
-		"companion_passive_skill_max_level_1": int(second_passive.get("max_level", 5)) if second_passive_enabled else 0,
+		"companion_passive_skill_max_level_1": int(second_passive.get("max_level", LingpetCatalog.SKILL_LEVEL_MAX)) if second_passive_enabled else 0,
 		"companion_patrol_speed_default": patrol_speed_default,
 		"companion_patrol_speed_min": patrol_speed_min,
 		"companion_patrol_speed_max": patrol_speed_max,
@@ -280,8 +282,7 @@ func _skill_value(skill: Dictionary, key: String) -> float:
 		var values_value: Variant = skill.get(key + "_by_level", [])
 		if values_value is Array and not (values_value as Array).is_empty():
 			var values: Array = values_value as Array
-			var level := clampi(int(skill.get("level", 1)), 1, values.size())
-			return float(values[level - 1])
+			return float(LingpetCatalog.resolve_level_array_value(values, int(skill.get("level", 1)), 0.0))
 	return maxf(0.0, float(skill.get(key, 0.0)))
 
 
@@ -373,7 +374,7 @@ func sync_owner(
 	var skill_name := str(active_skill.get("name", "")) if skill_active else ""
 	var skill_cooldown := float(active_skill.get("cooldown", 0.0)) if skill_active else 0.0
 	var skill_level := int(active_skill.get("level", 1)) if skill_active else 0
-	var skill_max_level := int(active_skill.get("max_level", 5)) if skill_active else 0
+	var skill_max_level := int(active_skill.get("max_level", LingpetCatalog.SKILL_LEVEL_MAX)) if skill_active else 0
 	var second_raw_skill_id := str(second_active_skill.get("id", ""))
 	var second_skill_enabled := second_raw_skill_id != "" and bool(second_active_skill.get("enabled", true))
 	var second_skill_active := companion_active and second_skill_enabled
@@ -381,7 +382,7 @@ func sync_owner(
 	var second_skill_name := str(second_active_skill.get("name", "")) if second_skill_active else ""
 	var second_skill_cooldown := float(second_active_skill.get("cooldown", 0.0)) if second_skill_active else 0.0
 	var second_skill_level := int(second_active_skill.get("level", 1)) if second_skill_active else 0
-	var second_skill_max_level := int(second_active_skill.get("max_level", 5)) if second_skill_active else 0
+	var second_skill_max_level := int(second_active_skill.get("max_level", LingpetCatalog.SKILL_LEVEL_MAX)) if second_skill_active else 0
 	var passive_enabled := companion_active and not passive_skill.is_empty() and bool(passive_skill.get("enabled", true))
 	var passive_id := str(passive_skill.get("id", "")) if passive_enabled else ""
 	var player_speed_bonus_pct := maxf(0.0, float(passive_skill.get("player_speed_bonus_pct", 0.0))) if companion_active else 0.0
@@ -509,7 +510,7 @@ func _build_owner_static_surface_key(
 		second_skill_max_level,
 		passive_id,
 		int(passive_skill.get("level", 1)) if passive_enabled else 0,
-		int(passive_skill.get("max_level", 5)) if passive_enabled else 0,
+		int(passive_skill.get("max_level", LingpetCatalog.SKILL_LEVEL_MAX)) if passive_enabled else 0,
 		str(passive_skill.get("name", "")) if passive_enabled else "",
 		str(passive_skill.get("description", "")) if passive_enabled else "",
 		str(passive_skill.get("icon_texture_path", "")) if passive_enabled else "",
@@ -636,7 +637,7 @@ func _sync_second_skill_runtime_owner(
 func _sync_passive_owner(owner: Object, passive_id: String, passive_skill: Dictionary, companion_active: bool) -> void:
 	_set_pair(owner, "lingpet_passive_skill_id", "ringpet_passive_skill_id", passive_id)
 	_set_pair(owner, "lingpet_passive_skill_level", "ringpet_passive_skill_level", int(passive_skill.get("level", 1)) if companion_active else 0)
-	_set_pair(owner, "lingpet_passive_skill_max_level", "ringpet_passive_skill_max_level", int(passive_skill.get("max_level", 5)) if companion_active else 0)
+	_set_pair(owner, "lingpet_passive_skill_max_level", "ringpet_passive_skill_max_level", int(passive_skill.get("max_level", LingpetCatalog.SKILL_LEVEL_MAX)) if companion_active else 0)
 	_set_pair(owner, "lingpet_passive_skill_name", "ringpet_passive_skill_name", str(passive_skill.get("name", "")) if companion_active else "")
 	_set_pair(owner, "lingpet_passive_skill_description", "ringpet_passive_skill_description", str(passive_skill.get("description", "")) if companion_active else "")
 	_set_pair(owner, "lingpet_passive_skill_icon_path", "ringpet_passive_skill_icon_path", str(passive_skill.get("icon_texture_path", "")) if companion_active else "")

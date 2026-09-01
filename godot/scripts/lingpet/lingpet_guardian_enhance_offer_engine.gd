@@ -24,7 +24,7 @@ const _COPY_BY_LANGUAGE := {
 		"mobility_flight": "등장률 증가",
 		"second_active_unlock": "액티브 스킬 추가 해금",
 		"second_passive_unlock": "패시브 스킬 추가 해금",
-		"result_level": "{name} Lv.{before} → Lv.{after}",
+		"result_level": "{name} {before} → {after}",
 		"result_unlock": "{name} 해금",
 		"result_amount": "{label} +{amount}{unit}",
 		"result_acquired": "{label} 획득",
@@ -45,7 +45,7 @@ const _COPY_BY_LANGUAGE := {
 		"mobility_flight": "Appearance Rate Up",
 		"second_active_unlock": "Unlock Extra Active Skill",
 		"second_passive_unlock": "Unlock Extra Passive Skill",
-		"result_level": "{name} Lv.{before} → Lv.{after}",
+		"result_level": "{name} {before} → {after}",
 		"result_unlock": "Unlocked {name}",
 		"result_amount": "{label} +{amount}{unit}",
 		"result_acquired": "Gained {label}",
@@ -66,7 +66,7 @@ const _COPY_BY_LANGUAGE := {
 		"mobility_flight": "出现率提升",
 		"second_active_unlock": "解锁额外主动技能",
 		"second_passive_unlock": "解锁额外被动技能",
-		"result_level": "{name} Lv.{before} → Lv.{after}",
+		"result_level": "{name} {before} → {after}",
 		"result_unlock": "解锁{name}",
 		"result_amount": "{label} +{amount}{unit}",
 		"result_acquired": "获得{label}",
@@ -87,7 +87,7 @@ const _COPY_BY_LANGUAGE := {
 		"mobility_flight": "出現率上昇",
 		"second_active_unlock": "追加アクティブスキル解放",
 		"second_passive_unlock": "追加パッシブスキル解放",
-		"result_level": "{name} Lv.{before} → Lv.{after}",
+		"result_level": "{name} {before} → {after}",
 		"result_unlock": "{name} 解放",
 		"result_amount": "{label} +{amount}{unit}",
 		"result_acquired": "{label} 獲得",
@@ -108,7 +108,7 @@ const _COPY_BY_LANGUAGE := {
 		"mobility_flight": "Frecuencia de aparición aumentada",
 		"second_active_unlock": "Desbloquear activa adicional",
 		"second_passive_unlock": "Desbloquear pasiva adicional",
-		"result_level": "{name} Nv.{before} → Nv.{after}",
+		"result_level": "{name} {before} → {after}",
 		"result_unlock": "{name} desbloqueada",
 		"result_amount": "{label} +{amount}{unit}",
 		"result_acquired": "Obtuviste {label}",
@@ -129,7 +129,7 @@ const _COPY_BY_LANGUAGE := {
 		"mobility_flight": "Taxa de aparição aumentada",
 		"second_active_unlock": "Desbloquear ativa adicional",
 		"second_passive_unlock": "Desbloquear passiva adicional",
-		"result_level": "{name} Nv.{before} → Nv.{after}",
+		"result_level": "{name} {before} → {after}",
 		"result_unlock": "{name} desbloqueada",
 		"result_amount": "{label} +{amount}{unit}",
 		"result_acquired": "Obteve {label}",
@@ -150,7 +150,7 @@ const _COPY_BY_LANGUAGE := {
 		"mobility_flight": "Повышение частоты появления",
 		"second_active_unlock": "Открыть доп. активный навык",
 		"second_passive_unlock": "Открыть доп. пассивный навык",
-		"result_level": "{name} Ур.{before} → Ур.{after}",
+		"result_level": "{name} {before} → {after}",
 		"result_unlock": "Открыто: {name}",
 		"result_amount": "{label} +{amount}{unit}",
 		"result_acquired": "Получено: {label}",
@@ -269,10 +269,10 @@ static func format_result_feedback(
 	var kind := str(detail.get("kind", ""))
 	var skill_name := str(detail.get("skill_display_name", "")).strip_edges()
 	if kind == "skill_level" and skill_name != "":
-		return str(copy.get("result_level", "{name} Lv.{before} → Lv.{after}")).format({
+		return str(copy.get("result_level", "{name} {before} → {after}")).format({
 			"name": skill_name,
-			"before": int(detail.get("previous_level", 0)),
-			"after": int(detail.get("new_level", 0)),
+			"before": LanguageSettings.format_guardian_skill_level(int(detail.get("previous_level", 0))),
+			"after": LanguageSettings.format_guardian_skill_level(int(detail.get("new_level", 0))),
 		})
 	if kind == "skill_unlock" and skill_name != "":
 		return str(copy.get("result_unlock", "Unlocked {name}")).format({"name": skill_name})

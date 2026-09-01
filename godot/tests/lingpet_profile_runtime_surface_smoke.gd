@@ -165,7 +165,7 @@ func _verify_real_profile_second_passive_surface_and_effect_level() -> void:
 	_expect_eq(int(primary.get("level", 0)), 3, "primary passive should use passive_skill_bonus")
 	_expect_eq(str(second.get("id", "")), "lingpet_afterglow_leak", "slot-1 passive should resolve by slot")
 	_expect_eq(int(second.get("level", 0)), 5, "slot-1 passive should use second_passive_skill_bonus")
-	_expect_float(float(second.get("afterglow_total_gauge", 0.0)), 100.0, "slot-1 passive flattened values should use the effective Lv.5")
+	_expect_float(float(second.get("afterglow_total_gauge", 0.0)), 140.0, "slot-1 passive should extend the 3-star endpoint through effective rank 5")
 	_expect_eq(str(by_id.get("id", "")), "lingpet_afterglow_leak", "surface should find a passive by id even when it is in slot 1")
 	_expect_eq(passive_skills.size(), 2, "surface should expose both passive slots")
 
@@ -192,7 +192,7 @@ func _verify_real_profile_second_passive_surface_and_effect_level() -> void:
 	second_effect_profile.set_enhancement_rewards(second_effect_rewards)
 	_expect_float(
 		second_effect_profile.get_gauge_gain_bonus_pct(0.0),
-		13.0,
+		19.0,
 		"second passive effects should contribute to profile stat helpers"
 	)
 
@@ -295,11 +295,11 @@ func _verify_runtime_derived_stat_facades() -> void:
 		),
 		"runtime facade fixture should activate a Lv.3 Tailwind guardian"
 	)
-	_expect_float(tailwind_runtime.get_player_speed_multiplier(), 1.10, "runtime speed facade should preserve Lv.3 Tailwind scaling")
+	_expect_float(tailwind_runtime.get_player_speed_multiplier(), 1.16, "runtime speed facade should preserve 3-star Tailwind scaling")
 	var tailwind_entries: Array = tailwind_runtime.get_player_stat_breakdown("player_speed")
 	_expect_eq(tailwind_entries.size(), 1, "runtime speed breakdown should expose the equipped passive")
 	if not tailwind_entries.is_empty():
-		_expect_eq(str((tailwind_entries[0] as Dictionary).get("label", "")), "순풍 발산", "runtime speed breakdown should keep the catalog label")
+		_expect_eq(str((tailwind_entries[0] as Dictionary).get("label", "")), "순풍보법", "runtime speed breakdown should keep the catalog label")
 
 	var resonance_runtime := LingpetEggRuntime.new()
 	_expect(
@@ -315,11 +315,11 @@ func _verify_runtime_derived_stat_facades() -> void:
 		),
 		"runtime facade fixture should activate a Lv.3 Resonance guardian"
 	)
-	_expect_float(resonance_runtime.get_gauge_gain_per_hit(50.0), 55.0, "runtime gauge facade should preserve Lv.3 Resonance flooring")
+	_expect_float(resonance_runtime.get_gauge_gain_per_hit(50.0), 57.0, "runtime gauge facade should preserve 3-star Resonance flooring")
 	var resonance_entries: Array = resonance_runtime.get_player_stat_breakdown("gauge_gain", 50.0)
 	_expect_eq(resonance_entries.size(), 1, "runtime gauge breakdown should expose the equipped passive")
 	if not resonance_entries.is_empty():
-		_expect_float(float((resonance_entries[0] as Dictionary).get("after", 0.0)), 55.0, "runtime gauge breakdown should match effective gain")
+		_expect_float(float((resonance_entries[0] as Dictionary).get("after", 0.0)), 57.0, "runtime gauge breakdown should match effective gain")
 
 
 func _expect(condition: bool, message: String) -> void:

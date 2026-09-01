@@ -36,6 +36,8 @@ const BallMotionCollisionDetector := preload("res://scripts/ball/ball_motion_col
 const HydroPuddleTextureCache := preload("res://scripts/effects/hydro_puddle_texture_cache.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const LingpetGuardianRunState := preload("res://scripts/lingpet/lingpet_guardian_run_state.gd")
+const LingpetEnhancementBuffStore := preload("res://scripts/lingpet/lingpet_enhancement_buff_store.gd")
+const TowerGuardianSpringOfferBuilder := preload("res://scripts/tower_ascent/tower_guardian_spring_offer_builder.gd")
 const LingpetTutorialBootstrap := preload("res://scripts/lingpet/lingpet_tutorial_bootstrap.gd")
 const LingpetUnlockLoadoutReconciler := preload("res://scripts/lingpet/lingpet_unlock_loadout_reconciler.gd")
 const LingpetNoneOwnerSyncState := preload("res://scripts/lingpet/lingpet_none_owner_sync_state.gd")
@@ -619,6 +621,7 @@ func _init() -> void:
 	# Multi-slot switching was retired with the one-live-guardian roster.
 	_verify_hydro_puddle_vfx()
 	_verify_save_snapshot_roundtrip()
+	_verify_tower_spring_installs_raw_levels_and_applies_bonuses_once()
 	_verify_save_store_persists_and_restores_maribo()
 	_verify_battle_lifecycle_restores_lingpet_save()
 	_verify_maribo_companion_gauge_bonus()
@@ -853,6 +856,66 @@ func _verify_registry_and_frame_wiring() -> void:
 	_expect(hydro_skill_source.find("PUDDLE_HALF_WIDTH") >= 0 and hydro_skill_source.find("PUDDLE_HALF_HEIGHT") >= 0, "Maribo Hydro Sphere puddle should be a wide ellipse (half-width/half-height), not a circle radius")
 	_verify_companion_walk_sheet_wiring(runtime_source)
 	_verify_acquire_cutin_wiring(runtime_source)
+
+
+func _verify_tower_spring_installs_raw_levels_and_applies_bonuses_once() -> void:
+	var owner := FakeOwner.new()
+	owner.ai_mode = "champion"
+	var registry := FakeRegistry.new()
+	var runtime: Object = LingpetEggRuntime.new()
+	_expect(
+		runtime.debug_grant_and_activate_pet(
+			"lunabi",
+			owner,
+			false,
+			"lunabi_headbutt",
+			"lingpet_resonance_boost",
+			registry
+		),
+		"tower spring fixture must start with one live guardian"
+	)
+	var offers := TowerGuardianSpringOfferBuilder.new().build_browse_offers(
+		190319,
+		"feedback19-cf-runtime-install",
+		0,
+		99,
+		["lunabi"]
+	)
+	_expect(not offers.is_empty(), "tower spring fixture must build a replacement offer")
+	if offers.is_empty():
+		return
+	var offer: Dictionary = offers[0]
+	_expect(
+		runtime.begin_tower_spring_overflow_compare(offer, owner, registry),
+		"tower spring runtime must accept the generated replacement offer"
+	)
+	var pet_id := str(offer.get("pet_id", ""))
+	var save_snapshot: Dictionary = runtime.build_save_snapshot()
+	var installed_loadouts: Dictionary = save_snapshot.get("lingpet_loadouts", {})
+	var installed: Dictionary = installed_loadouts.get(pet_id, {})
+	var expected_raw: Dictionary = offer.get("loadout", {})
+	var runtime_counts: Dictionary = runtime.get_guardian_enhancement_rewards_for_tests(pet_id)
+	for fields in [
+		["active_skill_level", "active_skill_bonus", "active_skill_id"],
+		["passive_skill_level", "passive_skill_bonus", "passive_skill_id"],
+		["second_active_skill_level", "second_active_skill_bonus", "second_active_skill_id"],
+		["second_passive_skill_level", "second_passive_skill_bonus", "second_passive_skill_id"],
+	]:
+		var level_key := str(fields[0])
+		var bonus_key := str(fields[1])
+		if not expected_raw.has(level_key) or str(expected_raw.get(str(fields[2]), "")) == "":
+			continue
+		var raw_level := int(expected_raw.get(level_key, 0))
+		var installed_level := int(installed.get(level_key, -1))
+		_expect(installed_level == raw_level, "tower spring runtime must install %s as raw rank" % level_key)
+		_expect(
+			LingpetEnhancementBuffStore.get_effective_skill_level(
+				installed_level,
+				runtime_counts,
+				bonus_key
+			) == raw_level + int(runtime_counts.get(bonus_key, 0)),
+			"tower spring installed %s must apply its reward bonus exactly once" % level_key
+		)
 
 
 func _verify_acquire_cutin_wiring(runtime_source: String) -> void:
@@ -1406,8 +1469,8 @@ func _verify_lingpet_catalog_random_hatch_scaffold() -> void:
 	_expect(int(round(float(onimaru_headbutt_lv1.get("headbutt_count", 0.0)))) == 1 and int(round(float(onimaru_headbutt_lv5.get("headbutt_count", 0.0)))) == 1, "Onimaru 귀각충 should stay a single committed headbutt at every level (no Lunabi combo)")
 	_expect(float(onimaru_headbutt_lv5.get("mega_chance", -1.0)) == 0.0, "Onimaru 귀각충 should never roll the random Lunabi mega charge")
 	_expect(float(onimaru_headbutt_lv5.get("dash_radius", 0.0)) > float(onimaru_headbutt_lv1.get("dash_radius", 0.0)), "Onimaru 귀각충 reach/hit radius should widen with level")
-	_expect(is_equal_approx(float(onimaru_headbutt_lv1.get("hit_stun_seconds", 0.0)), 2.0) and is_equal_approx(float(onimaru_headbutt_lv5.get("hit_stun_seconds", 0.0)), 3.5), "Onimaru 귀각충 boss stun should grow Lv.1 2.0s → Lv.5 3.5s")
-	_expect(is_equal_approx(float(onimaru_headbutt_lv1.get("self_stun_seconds", 0.0)), 5.0) and is_equal_approx(float(onimaru_headbutt_lv5.get("self_stun_seconds", 0.0)), 2.0), "Onimaru 귀각충 self-stun should shrink Lv.1 5.0s → Lv.5 2.0s")
+	_expect(is_equal_approx(float(onimaru_headbutt_lv1.get("hit_stun_seconds", 0.0)), 2.0) and is_equal_approx(float(onimaru_headbutt_lv5.get("hit_stun_seconds", 0.0)), 4.25), "Onimaru effective Lv.5 boss stun should continue the legacy rank slope to 4.25s")
+	_expect(is_equal_approx(float(onimaru_headbutt_lv1.get("self_stun_seconds", 0.0)), 5.0) and is_equal_approx(float(onimaru_headbutt_lv5.get("self_stun_seconds", 0.0)), 0.5), "Onimaru effective Lv.5 self-stun should continue the legacy rank slope to 0.5s")
 	# Onimaru headbutt RUNTIME behavior (fixed wall target / dodgeable empty slam,
 	# per-hit stun, self-stun + body-hit suppression) is owned by the dedicated
 	# lingpet_headbutt_skill_smoke.gd.
@@ -3072,7 +3135,7 @@ func _verify_afterglow_leak_passive() -> void:
 	var passive_lv5 := LingpetCatalog.get_passive_skill("maribo", "lingpet_afterglow_leak", 5)
 	_expect(str(passive_lv1.get("name", "")) == "잔광영액", "shared passive catalog should expose the rebranded Afterglow Essence Korean name")
 	_expect(is_equal_approx(float(passive_lv1.get("afterglow_total_gauge", 0.0)), 20.0), "Afterglow Leak Lv.1 should spill a meaningful +20 gauge pickup")
-	_expect(is_equal_approx(float(passive_lv5.get("afterglow_total_gauge", 0.0)), 100.0), "Afterglow Leak Lv.5 should scale to a rare-hit-worthy +100 gauge pickup")
+	_expect(is_equal_approx(float(passive_lv5.get("afterglow_total_gauge", 0.0)), 140.0), "Afterglow Leak effective Lv.5 should continue the legacy gauge slope")
 	_expect(str(LingpetCatalog.normalize_passive_skill_id("maribo", "lingpet_focus_link")) == "lingpet_afterglow_leak", "old Focus Link scaffold saves should normalize to Afterglow Leak")
 
 	var owner := FakeOwner.new()
@@ -3121,7 +3184,7 @@ func _verify_tailwind_steps_passive() -> void:
 	var passive_lv5 := LingpetCatalog.get_passive_skill("maribo", "lingpet_tailwind_steps", 5)
 	_expect(str(passive_lv1.get("id", "")) == "lingpet_tailwind_steps", "Tailwind Steps should resolve from the shared passive catalog")
 	_expect(is_equal_approx(float(passive_lv1.get("player_speed_bonus_pct", 0.0)), 4.0), "Tailwind Steps Lv.1 should increase player movement speed by 4 percent")
-	_expect(is_equal_approx(float(passive_lv5.get("player_speed_bonus_pct", 0.0)), 16.0), "Tailwind Steps Lv.5 should increase player movement speed by 16 percent")
+	_expect(is_equal_approx(float(passive_lv5.get("player_speed_bonus_pct", 0.0)), 22.0), "Tailwind Steps effective Lv.5 should continue the legacy speed slope")
 
 	var owner := FakeOwner.new()
 	var registry := FakeRegistry.new({})
@@ -3146,7 +3209,7 @@ func _verify_starlight_tracking_passive() -> void:
 	var passive_lv5 := LingpetCatalog.get_passive_skill("maribo", "lingpet_starlight_tracking", 5)
 	_expect(str(passive_lv1.get("name", "")) == "무혼추적", "shared passive catalog should expose the rebranded Martial Soul Tracking Korean name")
 	_expect(is_equal_approx(float(passive_lv1.get("starpoint_tracking_chance_pct", 0.0)), 20.0), "Starlight Tracking Lv.1 should start at a 20 percent drop-trigger chance")
-	_expect(is_equal_approx(float(passive_lv5.get("starpoint_tracking_chance_pct", 0.0)), 60.0), "Starlight Tracking Lv.5 should scale to a 60 percent drop-trigger chance")
+	_expect(is_equal_approx(float(passive_lv5.get("starpoint_tracking_chance_pct", 0.0)), 80.0), "Starlight Tracking effective Lv.5 should continue the legacy trigger slope")
 	_expect(float(passive_lv5.get("starpoint_tracking_chase_speed", 0.0)) > float(passive_lv1.get("starpoint_tracking_chase_speed", 0.0)), "Starlight Tracking chase speed should scale by passive level")
 
 	var runtime_source: String = FileAccess.get_file_as_string("res://scripts/lingpet/lingpet_egg_runtime.gd")
@@ -3309,10 +3372,10 @@ func _verify_ring_dash_passive() -> void:
 	var passive_lv5 := LingpetCatalog.get_passive_skill("maribo", "lingpet_ring_dash", 5)
 	_expect(str(passive_lv1.get("name", "")) == "축지호위", "shared passive catalog should expose the rebranded Blink Guardian Korean name")
 	_expect(is_equal_approx(float(passive_lv1.get("ring_dash_chance_pct", 0.0)), 25.0), "Ring Dash Lv.1 should start as a rare emergency guard")
-	_expect(is_equal_approx(float(passive_lv5.get("ring_dash_chance_pct", 0.0)), 55.0), "Ring Dash Lv.5 should improve the emergency guard chance")
+	_expect(is_equal_approx(float(passive_lv5.get("ring_dash_chance_pct", 0.0)), 70.0), "Ring Dash effective Lv.5 should continue the legacy guard-chance slope")
 	_expect(float(passive_lv5.get("ring_dash_reappear_delay_seconds", 99.0)) < float(passive_lv1.get("ring_dash_reappear_delay_seconds", 0.0)), "Ring Dash reappear delay should shrink by passive level")
 	_expect(float(passive_lv5.get("ring_dash_cooldown_seconds", 99.0)) < float(passive_lv1.get("ring_dash_cooldown_seconds", 0.0)), "Ring Dash cooldown should shrink by passive level")
-	_expect(is_equal_approx(float(passive_lv5.get("ring_dash_lookahead_gap", 0.0)), 120.0), "Linkport should only scan the lower emergency band near the player paddle")
+	_expect(is_equal_approx(float(passive_lv5.get("ring_dash_lookahead_gap", 0.0)), 144.0), "effective Lv.5 Linkport should continue the legacy lookahead-gap slope")
 
 	var owner := FakeOwner.new()
 	owner.lingpet_ring_dash_force_roll_pct = 0.0
@@ -3721,13 +3784,13 @@ func _verify_hydro_sphere_scales_with_level() -> void:
 	_expect_eq(int(lv1_snapshot.get("hydro_sphere_active_skill_level", 0)), 1, "Hydro Sphere should capture Lv.1 from launch context")
 	_expect_eq(int(lv5_snapshot.get("hydro_sphere_active_skill_level", 0)), 5, "Hydro Sphere should capture Lv.5 from launch context")
 	_expect_float(float(lv1_snapshot.get("hydro_sphere_puddle_half_width", 0.0)), 94.08, "Hydro Sphere Lv.1 should use the -30% X half-width")
-	_expect_float(float(lv5_snapshot.get("hydro_sphere_puddle_half_width", 0.0)), 174.72, "Hydro Sphere Lv.5 should use the +30% X half-width")
+	_expect_float(float(lv5_snapshot.get("hydro_sphere_puddle_half_width", 0.0)), 215.04, "Hydro Sphere effective Lv.5 should continue the legacy width slope")
 	_expect_float(float(lv1_snapshot.get("hydro_sphere_puddle_half_height", 0.0)), 33.6, "Hydro Sphere Lv.1 should keep the base Y half-height")
 	_expect_float(float(lv5_snapshot.get("hydro_sphere_puddle_half_height", 0.0)), 33.6, "Hydro Sphere Lv.5 should keep the base Y half-height")
 	var lv1_slow: float = _get_first_hydro_slow_multiplier(lv1_result.get("slow_calls", []) as Array)
 	var lv5_slow: float = _get_first_hydro_slow_multiplier(lv5_result.get("slow_calls", []) as Array)
 	_expect_float(lv1_slow, 0.80, "Hydro Sphere Lv.1 should apply weak boss slow")
-	_expect_float(lv5_slow, 0.45, "Hydro Sphere Lv.5 should apply strong boss slow")
+	_expect_float(lv5_slow, 0.275, "Hydro Sphere effective Lv.5 should continue the lower-is-stronger legacy slow slope")
 	_expect(lv5_slow < lv1_slow, "Hydro Sphere slow multiplier should get lower, therefore stronger, from Lv.1 to Lv.5")
 
 
@@ -4877,12 +4940,14 @@ func _verify_lunabi_headbutt_mega() -> void:
 
 func _verify_lunabi_headbutt_level_scaling() -> void:
 	var cases := [
-		{"level": 1, "combo": 1, "scale": 1.10},
-		{"level": 3, "combo": 2, "scale": 1.25},
-		{"level": 5, "combo": 3, "scale": 1.40},
+		{"input_level": 1, "published_level": 1, "combo": 1, "scale": 1.10},
+		{"input_level": 2, "published_level": 2, "combo": 2, "scale": 1.232},
+		{"input_level": 3, "published_level": 3, "combo": 3, "scale": 1.40},
+		{"input_level": 5, "published_level": 3, "combo": 3, "scale": 1.40},
 	]
 	for case in cases:
-		var level := int(case.get("level", 1))
+		var input_level := int(case.get("input_level", 1))
+		var published_level := int(case.get("published_level", 1))
 		var expected_combo := int(case.get("combo", 0))
 		var expected_scale := float(case.get("scale", 0.0))
 		var owner := FakeOwner.new()
@@ -4891,17 +4956,17 @@ func _verify_lunabi_headbutt_level_scaling() -> void:
 		owner.ball_active = true
 		var runtime: Object = LingpetEggRuntime.new()
 		var registry := FakeRegistry.new({"game_audio": FakePaddleAudio.new(), "boss_ai_state": FakeBossAiState.new()})
-		_expect(runtime.debug_grant_and_activate_pet("lunabi", owner, false, "lunabi_headbutt", "", registry, level, 1), "Headbutt level fixture should equip Lv.%d" % level)
+		_expect(runtime.debug_grant_and_activate_pet("lunabi", owner, false, "lunabi_headbutt", "", registry, input_level, 1), "Headbutt level fixture should accept raw Lv.%d" % input_level)
 		runtime.set_headbutt_force_mega_roll_for_tests(1.0)
 		runtime.update(0.0, owner, registry)
 		runtime.configure_companion_motion_for_tests(Vector2(250.0, 245.0), 2, 0.0, false)
 		runtime.update(0.0, owner, registry)
 		runtime.update(0.50, owner, registry)
 		var snap: Dictionary = runtime.get_snapshot()
-		_expect(bool(snap.get("headbutt_active", false)), "Headbutt Lv.%d should launch after its wind-up" % level)
-		_expect(int(snap.get("headbutt_active_skill_level", 0)) == level, "Headbutt should publish the active skill level %d" % level)
-		_expect(int(snap.get("headbutt_combo_total", 0)) == expected_combo, "Headbutt Lv.%d should perform %d total dashes" % [level, expected_combo])
-		_expect(is_equal_approx(float(snap.get("headbutt_knockback_scale", 0.0)), expected_scale), "Headbutt Lv.%d knockback distance scale should be %.3f" % [level, expected_scale])
+		_expect(bool(snap.get("headbutt_active", false)), "Headbutt raw Lv.%d fixture should launch after its wind-up" % input_level)
+		_expect(int(snap.get("headbutt_active_skill_level", 0)) == published_level, "Headbutt raw Lv.%d should publish migrated Lv.%d" % [input_level, published_level])
+		_expect(int(snap.get("headbutt_combo_total", 0)) == expected_combo, "Headbutt raw Lv.%d should perform %d total dashes" % [input_level, expected_combo])
+		_expect(is_equal_approx(float(snap.get("headbutt_knockback_scale", 0.0)), expected_scale), "Headbutt raw Lv.%d knockback distance scale should be %.3f" % [input_level, expected_scale])
 
 
 func _verify_lunabi_headbutt_skill() -> void:
@@ -5565,10 +5630,10 @@ func _verify_koyora_puppet_grab_skill() -> void:
 	level_context_runtime.configure_companion_motion_for_tests(Vector2(380.0, 600.0), 2, 0.0, false)
 	level_context_runtime.update(0.0, level_context_owner, level_context_registry)
 	level_context_runtime.update(0.85, level_context_owner, level_context_registry)
-	_expect(int(level_context_runtime.get_snapshot().get("puppet_grab_active_skill_level", 0)) == 5, "egg runtime should pass the equipped active skill level into puppet-grab launch context")
+	_expect(int(level_context_runtime.get_snapshot().get("puppet_grab_active_skill_level", 0)) == 3, "egg runtime should migrate a legacy raw Lv.5 loadout to authored Lv.3 before puppet-grab launch")
 
-	# --- Skill-level retry rules: Lv.1-2 never retry, Lv.3-4 can retry once,
-	# Lv.5 can chain up to two retry launches. Forced roll queues prove the 50%
+	# --- Compressed retry rules: Lv.1 never retries, Lv.2 can retry once,
+	# and Lv.3+ can chain up to two retry launches. Forced roll queues prove the 50%
 	# gate is rolled once per MISS edge, not every frame while the MISS feedback
 	# remains active.
 	var lv2_skill: Object = load("res://scripts/lingpet/lingpet_puppet_grab_skill.gd").new()
@@ -5576,14 +5641,14 @@ func _verify_koyora_puppet_grab_skill() -> void:
 	var lv2_audio := FakePaddleAudio.new()
 	var lv2_registry := FakeRegistry.new({"game_audio": lv2_audio})
 	lv2_owner.boss_pos = Vector2(330.0, 25.0)
-	_expect(bool(lv2_skill.launch(Vector2(380.0, 600.0), lv2_owner, {"active_skill_level": 2})), "Lv.2 puppet retry smoke should launch")
+	_expect(bool(lv2_skill.launch(Vector2(380.0, 600.0), lv2_owner, {"active_skill_level": 1})), "Lv.1 puppet retry smoke should launch")
 	lv2_skill.set_retry_roll_queue_for_tests([true])
 	lv2_owner.boss_pos = Vector2(600.0, 25.0)
 	lv2_skill.update(float(lv2_skill.get_snapshot().get("puppet_grab_extend_seconds", 0.538)), lv2_owner, lv2_registry)
 	var lv2_snap: Dictionary = lv2_skill.get_snapshot()
-	_expect(int(lv2_snap.get("puppet_grab_phase", -1)) == int(lv2_snap.get("puppet_grab_phase_missing", -2)), "Lv.2 MISS should not enter retry wait even if the forced retry roll would succeed")
-	_expect(int(lv2_snap.get("puppet_grab_shot_count", -1)) == 1, "Lv.2 should fire exactly one string shot")
-	_expect(int(lv2_snap.get("puppet_grab_retry_rolls_queued", -1)) == 1, "Lv.2 should not consume a retry roll because it has no retry chance")
+	_expect(int(lv2_snap.get("puppet_grab_phase", -1)) == int(lv2_snap.get("puppet_grab_phase_missing", -2)), "Lv.1 MISS should not enter retry wait even if the forced retry roll would succeed")
+	_expect(int(lv2_snap.get("puppet_grab_shot_count", -1)) == 1, "Lv.1 should fire exactly one string shot")
+	_expect(int(lv2_snap.get("puppet_grab_retry_rolls_queued", -1)) == 1, "Lv.1 should not consume a retry roll because it has no retry chance")
 
 	var lv3_fail_skill: Object = load("res://scripts/lingpet/lingpet_puppet_grab_skill.gd").new()
 	var lv3_fail_owner := FakeOwner.new()

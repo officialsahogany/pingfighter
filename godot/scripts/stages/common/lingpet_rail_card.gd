@@ -13,6 +13,7 @@ extends RefCounted
 # lingpet card must NOT route through any renderer's texture system.
 
 const BossSkillCardHudSpec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
+const CharacterInfoOverlayTextLineCache := preload("res://scripts/hud/character_info_overlay_text_line_cache.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
@@ -32,6 +33,9 @@ const COOLDOWN_SECONDS := 40.0
 const SIDE_STRIP_BASE := 2.0
 const PREWARM_TEXTURE_FALLBACK_MSEC := 8
 const PREWARM_TEXTURE_FALLBACK_POLLS := 4
+const LEVEL_BADGE_FONT_SIZE_MIN := 4
+const LEVEL_BADGE_FONT_SIZE_MAX := 8
+const LEVEL_BADGE_PREWARM_MAX_EFFECTIVE_LEVEL := 12
 
 # Decoded card art, shared (loaded once) across all five stage renderers.
 static var _texture: Texture2D = null
@@ -82,6 +86,7 @@ static func prewarm_step() -> bool:
 
 static func _build_prewarm_paths() -> void:
 	_prewarm_paths.clear()
+	_prewarm_level_badge_text()
 	var seen := {}
 	_append_prewarm_path(TEXTURE_PATH, seen)
 	for pet_id in LingpetCatalog.get_pet_ids(true):
@@ -90,6 +95,28 @@ static func _build_prewarm_paths() -> void:
 				continue
 			var card_path := str(active_skill.get("card_texture_path", "")).strip_edges()
 			_append_prewarm_path(card_path, seen)
+
+
+static func _prewarm_level_badge_text() -> void:
+	var font := ThemeDB.fallback_font
+	if font == null:
+		return
+	var labels: Dictionary = {}
+	for level in range(1, LEVEL_BADGE_PREWARM_MAX_EFFECTIVE_LEVEL + 1):
+		if level <= LanguageSettings.GUARDIAN_AUTHORED_MAX_LEVEL:
+			labels["%d성" % level] = true
+			labels["Lv.%d" % level] = true
+			labels["Nv.%d" % level] = true
+			labels["Ур.%d" % level] = true
+		else:
+			var overflow := level - LanguageSettings.GUARDIAN_AUTHORED_MAX_LEVEL
+			labels["극성 +%d" % overflow] = true
+			labels["Lv.%d +%d" % [LanguageSettings.GUARDIAN_AUTHORED_MAX_LEVEL, overflow]] = true
+			labels["Nv.%d +%d" % [LanguageSettings.GUARDIAN_AUTHORED_MAX_LEVEL, overflow]] = true
+			labels["Ур.%d +%d" % [LanguageSettings.GUARDIAN_AUTHORED_MAX_LEVEL, overflow]] = true
+	for raw_label in labels.keys():
+		for font_size in range(LEVEL_BADGE_FONT_SIZE_MIN, LEVEL_BADGE_FONT_SIZE_MAX + 1):
+			CharacterInfoOverlayTextLineCache.get_string_size_cached(font, str(raw_label), font_size)
 
 
 static func _append_prewarm_path(path: String, seen: Dictionary) -> void:
@@ -229,9 +256,13 @@ static func _build_entry_from_snapshot(snapshot: Dictionary, suffix: String) -> 
 	var ready: bool = bool(snapshot.get("companion_skill_ready%s" % suffix, false))
 	var casting: bool = _is_skill_casting(snapshot, skill_id, suffix)
 	var status: String = "casting" if casting else ("ready" if ready else "charging")
+	var skill_level := maxi(0, int(snapshot.get("companion_skill_level%s" % suffix, 0)))
+	var skill_level_label := LanguageSettings.format_guardian_skill_level(skill_level) if skill_level > 0 else ""
 	return {
 		"id": skill_id,
 		"label": str(snapshot.get("companion_skill_name%s" % suffix, SKILL_NAME)),
+		"skill_level": skill_level,
+		"skill_level_label": skill_level_label,
 		"trigger_type": "auto",
 		"trigger_label": "자동",
 		"progress": progress,
@@ -260,9 +291,13 @@ static func _build_permit_entry_from_snapshot(snapshot: Dictionary, suffix: Stri
 	var available: bool = bool(snapshot.get("companion_skill_interaction_available%s" % suffix, false))
 	var active: bool = bool(snapshot.get("companion_skill_interaction_active%s" % suffix, false))
 	var status: String = "casting" if active else ("ready" if available else "used")
+	var skill_level := maxi(0, int(snapshot.get("companion_skill_level%s" % suffix, 0)))
+	var skill_level_label := LanguageSettings.format_guardian_skill_level(skill_level) if skill_level > 0 else ""
 	return {
 		"id": skill_id,
 		"label": str(snapshot.get("companion_skill_name%s" % suffix, SKILL_NAME)),
+		"skill_level": skill_level,
+		"skill_level_label": skill_level_label,
 		"trigger_type": TRIGGER_TYPE_INTERACTION,
 		"trigger_label": localized_permit_trigger_label(),
 		"progress": 1.0 if available else 0.0,
@@ -353,6 +388,12 @@ static func tooltip_info(skill: Dictionary = {}) -> Dictionary:
 	var skill_name := str(skill.get("label", skill.get("name", SKILL_NAME))).strip_edges()
 	if skill_name == "":
 		skill_name = SKILL_NAME
+	var skill_level_label := str(skill.get("skill_level_label", "")).strip_edges()
+	var skill_level := maxi(0, int(skill.get("skill_level", 0)))
+	if skill_level_label == "" and skill_level > 0:
+		skill_level_label = LanguageSettings.format_guardian_skill_level(skill_level)
+	if skill_level_label != "":
+		skill_name += " · %s" % skill_level_label
 	# 권한형은 카드 엔트리와 같은 값(activation_model)으로 갈린다 — 툴팁만 따로
 	# 판정하면 카드는 "토글", 툴팁은 "자동발동 · 쿨타임 40초"로 어긋난다.
 	var is_permit := str(skill.get("activation_model", "")) == ACTIVATION_MODEL_PERMIT
@@ -489,6 +530,105 @@ static func draw_card(canvas: CanvasItem, rect: Rect2, skill: Dictionary, scale_
 		]),
 		Color(accent.r, accent.g, accent.b, 0.94)
 	)
+	_draw_level_badge(canvas, rect, skill, scale_factor, accent, border_width)
+
+
+static func _draw_level_badge(
+	canvas: CanvasItem,
+	rect: Rect2,
+	skill: Dictionary,
+	scale_factor: float,
+	accent: Color,
+	border_width: float
+) -> void:
+	var layout := get_level_badge_layout_for_tests(
+		rect,
+		skill,
+		scale_factor,
+		border_width
+	)
+	if layout.is_empty():
+		return
+	var badge_rect: Rect2 = layout.get("badge_rect", Rect2())
+	canvas.draw_rect(badge_rect, Color(0.025, 0.04, 0.065, 0.92), true)
+	canvas.draw_rect(badge_rect, Color(accent.r, accent.g, accent.b, 0.88), false, maxf(1.0, scale_factor))
+	CharacterInfoOverlayTextLineCache.draw_string_cached(
+		canvas,
+		ThemeDB.fallback_font,
+		layout.get("baseline", Vector2.ZERO),
+		str(layout.get("label", "")),
+		int(layout.get("font_size", LEVEL_BADGE_FONT_SIZE_MIN)),
+		Color(0.96, 1.0, 1.0, 1.0)
+	)
+
+
+static func get_level_badge_layout_for_tests(
+	card_rect: Rect2,
+	skill: Dictionary,
+	scale_factor: float,
+	border_width: float = -1.0
+) -> Dictionary:
+	var level_label := str(skill.get("skill_level_label", "")).strip_edges()
+	if level_label == "":
+		return {}
+	var font := ThemeDB.fallback_font
+	if font == null or card_rect.size.x <= 0.0 or card_rect.size.y <= 0.0:
+		return {}
+	var safe_scale := maxf(0.75, scale_factor)
+	var safe_border := border_width
+	if safe_border < 0.0:
+		safe_border = maxf(1.0, round(1.0 * safe_scale))
+	var inset := maxf(1.0, round(1.0 * safe_scale))
+	var available_size := card_rect.size - Vector2.ONE * 2.0 * (safe_border + inset)
+	if available_size.x <= 0.0 or available_size.y <= 0.0:
+		return {}
+	var horizontal_padding := maxf(1.0, round(1.0 * safe_scale))
+	var font_size := mini(
+		LEVEL_BADGE_FONT_SIZE_MAX,
+		maxi(LEVEL_BADGE_FONT_SIZE_MIN, floori(available_size.y))
+	)
+	var text_size := CharacterInfoOverlayTextLineCache.get_string_size_cached(
+		font,
+		level_label,
+		font_size
+	)
+	while (
+		font_size > LEVEL_BADGE_FONT_SIZE_MIN
+		and (
+			text_size.x + horizontal_padding * 2.0 > available_size.x
+			or text_size.y > available_size.y
+		)
+	):
+		font_size -= 1
+		text_size = CharacterInfoOverlayTextLineCache.get_string_size_cached(
+			font,
+			level_label,
+			font_size
+		)
+	var badge_size := Vector2(
+		minf(available_size.x, ceilf(text_size.x + horizontal_padding * 2.0)),
+		minf(available_size.y, ceilf(text_size.y))
+	)
+	var badge_rect := Rect2(
+		card_rect.end - Vector2.ONE * (safe_border + inset) - badge_size,
+		badge_size
+	)
+	var text_top := badge_rect.position.y + maxf(0.0, (badge_rect.size.y - text_size.y) * 0.5)
+	var baseline := Vector2(
+		badge_rect.position.x + maxf(0.0, (badge_rect.size.x - text_size.x) * 0.5),
+		text_top + CharacterInfoOverlayTextLineCache.get_line_ascent_cached(
+			font,
+			level_label,
+			font_size
+		)
+	)
+	return {
+		"label": level_label,
+		"font_size": font_size,
+		"text_size": text_size,
+		"badge_rect": badge_rect,
+		"baseline": baseline,
+	}
 
 
 static func _draw_gauge(canvas: CanvasItem, rect: Rect2, fill_ratio: float, accent: Color, texture_path: String) -> void:

@@ -87,7 +87,7 @@ func _verify_duration_advance_and_light_eater() -> void:
 	)
 	_expect(bool(result.get("changed", false)), "duration owner should forward mutation results")
 	_expect(bool(affinity.last_advance.get("summoned", false)), "summoned state should reach the pool owner")
-	_expect_float(float(affinity.last_advance.get("drain_multiplier", 0.0)), 0.64, "light eater and custom reductions should combine")
+	_expect_float(float(affinity.last_advance.get("drain_multiplier", 0.0)), 0.50, "authored Lv.3 light eater and custom reductions should combine")
 	_expect_eq(state.get_active_duration_pct(true, affinity), 73, "active guardian should expose the shared duration percent")
 	_expect_eq(state.get_active_duration_pct(false, affinity), 0, "missing guardian should hide duration percent")
 	_expect_float(
@@ -114,10 +114,12 @@ func _verify_drain_exemption_lifecycle() -> void:
 
 func _verify_runtime_ownership() -> void:
 	var runtime_source := FileAccess.get_file_as_string("res://scripts/lingpet/lingpet_egg_runtime.gd")
+	var coordinator_source := FileAccess.get_file_as_string("res://scripts/lingpet/lingpet_guardian_duration_lifecycle_coordinator.gd")
 	var state_source := FileAccess.get_file_as_string("res://scripts/lingpet/lingpet_duration_runtime_state.gd")
 	_expect(runtime_source.contains("const LingpetDurationRuntimeState := preload("), "egg runtime should preload the duration runtime owner")
 	_expect(runtime_source.contains("var _duration_runtime_state: Object = LingpetDurationRuntimeState.new()"), "egg runtime should compose one duration runtime owner")
-	_expect(runtime_source.contains("_duration_runtime_state.advance_duration("), "egg runtime should delegate duration ticks")
+	_expect(runtime_source.contains("_guardian_duration_lifecycle.advance("), "egg runtime should delegate duration ticks through the lifecycle owner")
+	_expect(coordinator_source.contains("_duration_runtime_state.advance_duration("), "lifecycle owner should delegate the duration calculation to the runtime state")
 	_expect(not runtime_source.contains("sati" + "ety"), "egg runtime must not retain the retired rail vocabulary")
 	_expect(state_source.contains("LingpetDurationState.get_drain_reduction_pct_for_level"), "duration owner should consume the shared light-eater table")
 

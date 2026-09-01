@@ -15,7 +15,7 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 
 const SKILL_ID := "monkeyring_wild_roar"
 const CARD_PATH := "res://assets/sprites/lingpet/monkeyring_wild_roar_skillcard_imagegen_v1.png"
-const ICON_PATH := "res://assets/sprites/lingpet/monkeyring_wild_roar_skill_icon_imagegen_v1.png"
+const ICON_PATH := "res://assets/sprites/lingpet/monkeyring_wild_roar_skill_icon_hwangyeok_v2.png"
 const CAST_PATH := "res://assets/sprites/lingpet/monkeyring_companion_wild_roar_cast.png"
 const AUDIO_PATH := "res://assets/sounds/lingpet/monkeyshouting.wav"
 
@@ -216,13 +216,13 @@ func _verify_catalog_dispatcher_assets_and_audio() -> void:
 	var lv1_skill: Dictionary = LingpetCatalog.get_active_skill("monkeyring", SKILL_ID, 1)
 	var lv5_skill: Dictionary = LingpetCatalog.get_active_skill("monkeyring", SKILL_ID, 5)
 	_expect(str(lv1_skill.get("runtime_kind", "")) == "wild_roar", "Wild Roar catalog entry should use wild_roar runtime kind")
-	_expect(str(lv1_skill.get("name", "")) == "야생의 포효", "Wild Roar should use the requested Korean skill name")
+	_expect(str(lv1_skill.get("name", "")) == "산왕호령", "Wild Roar should expose its rebranded Korean skill name")
 	_expect(LingpetCatalog.get_visual_path("monkeyring", "companion_cast") == CAST_PATH, "Wild Roar should route Monkeyring companion cast to the rear roar pose sheet")
 	_expect(is_equal_approx(float(lv1_skill.get("cooldown", 0.0)), 27.0), "Wild Roar base cooldown should be 27 seconds")
 	_expect(is_equal_approx(float(lv1_skill.get("windup_seconds", -1.0)), 0.0), "Wild Roar windup should be explicitly zero")
 	_expect(is_equal_approx(float(lv5_skill.get("base_cooldown", 27.0)), 27.0), "Wild Roar Lv.5 should preserve 27 seconds as base cooldown before shared reduction")
-	_expect(is_equal_approx(float(lv5_skill.get("roar_radius", 0.0)), 252.0), "Wild Roar Lv.5 radius should flatten to 252")
-	_expect(is_equal_approx(float(lv5_skill.get("ball_boost", 0.0)), 3.6), "Wild Roar Lv.5 boost should flatten to 3.6")
+	_expect(is_equal_approx(float(lv5_skill.get("roar_radius", 0.0)), 288.0), "Wild Roar effective Lv.5 radius should continue the legacy 18px rank slope")
+	_expect(is_equal_approx(float(lv5_skill.get("ball_boost", 0.0)), 4.1), "Wild Roar effective Lv.5 boost should continue the legacy 0.25 rank slope")
 	_expect(LingpetSkillDispatcher.is_wild_roar(SKILL_ID), "dispatcher should expose Wild Roar helper")
 	_expect(LingpetCatalog.validate_catalog(true).is_empty(), "live lingpet catalog should validate with Wild Roar card/icon art")
 

@@ -1,8 +1,11 @@
 extends RefCounted
 
+const MIN_BEAM_HOMING_FOCUS_HALF_ANGLE_DEG := 0.0
+
 const LingpetDollCursePayloadFactory := preload("res://scripts/lingpet/lingpet_doll_curse_payload_factory.gd")
 const LingpetDollCurseRenderer := preload("res://scripts/lingpet/lingpet_doll_curse_renderer.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
@@ -40,8 +43,8 @@ const BEAM_SLOW_SWEEP_MAX_SECONDS := 1.25
 const BEAM_FAST_SWEEP_MIN_SECONDS := 0.18
 const BEAM_FAST_SWEEP_MAX_SECONDS := 0.34
 const BEAM_SLOW_DRIFT_HALF_ANGLE := deg_to_rad(16.0)
-const BEAM_HOMING_CHANCE_PCT_BY_LEVEL := [35.0, 50.0, 65.0, 80.0, 95.0]
-const BEAM_HOMING_FOCUS_HALF_ANGLE_DEG_BY_LEVEL := [18.0, 13.0, 9.0, 6.0, 3.0]
+const BEAM_HOMING_CHANCE_PCT_BY_LEVEL := [35.0, 61.4, 95.0]
+const BEAM_HOMING_FOCUS_HALF_ANGLE_DEG_BY_LEVEL := [18.0, 11.4, 3.0]
 const BEAM_OUTER_END_HALF_WIDTH := BEAM_LENGTH * tan(BEAM_HALF_ANGLE)
 
 const BALL_RADIUS_FALLBACK := 10.0
@@ -115,7 +118,7 @@ func launch(origin: Vector2, _owner: Object = null, launch_context: Dictionary =
 	var ctx_registry: Variant = launch_context.get("registry", null)
 	if typeof(ctx_registry) == TYPE_OBJECT and is_instance_valid(ctx_registry):
 		_registry = ctx_registry as Object
-	_active_skill_level = clampi(int(launch_context.get("active_skill_level", 1)), 1, 5)
+	_active_skill_level = LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", 1)))
 	var ctx_homing_chance := float(launch_context.get("beam_homing_chance_pct", -1.0))
 	_beam_homing_chance_pct = clampf(
 		ctx_homing_chance if ctx_homing_chance >= 0.0 else _get_beam_homing_chance_for_level(_active_skill_level),
@@ -668,13 +671,16 @@ func _roll_beam_homing() -> bool:
 
 
 func _get_beam_homing_chance_for_level(level: int) -> float:
-	var index := clampi(level, 1, BEAM_HOMING_CHANCE_PCT_BY_LEVEL.size()) - 1
-	return float(BEAM_HOMING_CHANCE_PCT_BY_LEVEL[index])
+	return float(LingpetCatalog.resolve_level_array_value(BEAM_HOMING_CHANCE_PCT_BY_LEVEL, level, BEAM_HOMING_CHANCE_PCT_BY_LEVEL[0]))
 
 
 func _get_beam_homing_focus_half_angle_for_level(level: int) -> float:
-	var index := clampi(level, 1, BEAM_HOMING_FOCUS_HALF_ANGLE_DEG_BY_LEVEL.size()) - 1
-	return deg_to_rad(float(BEAM_HOMING_FOCUS_HALF_ANGLE_DEG_BY_LEVEL[index]))
+	var focus_degrees := float(LingpetCatalog.resolve_level_array_value(
+		BEAM_HOMING_FOCUS_HALF_ANGLE_DEG_BY_LEVEL,
+		level,
+		BEAM_HOMING_FOCUS_HALF_ANGLE_DEG_BY_LEVEL[0]
+	))
+	return deg_to_rad(maxf(MIN_BEAM_HOMING_FOCUS_HALF_ANGLE_DEG, focus_degrees))
 
 
 func _get_boss_rect(owner: Object) -> Rect2:

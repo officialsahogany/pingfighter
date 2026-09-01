@@ -106,20 +106,20 @@ func _verify_dispatcher_catalog_and_source_shape() -> void:
 	var skill: Dictionary = LingpetCatalog.get_active_skill_entry(SKILL_ID)
 	_expect(not skill.is_empty(), "Koyora catalog should expose Doll Curse metadata")
 	_expect(str(skill.get("runtime_kind", "")) == "doll_curse", "Doll Curse metadata should use the doll_curse runtime kind")
-	_expect(str(skill.get("name", "")) == "인형의 저주", "Doll Curse should use the requested Korean skill name")
+	_expect(str(skill.get("name", "")) == "목우저주진", "Doll Curse should expose its rebranded Korean skill name")
 	_expect(is_equal_approx(float(skill.get("cooldown", 0.0)), 30.0), "Doll Curse should use the requested 30-second cooldown")
 	_expect(_active_pool_has(LingpetCatalog.get_active_skill_pool("koyora"), SKILL_ID), "Koyora active pool should include Doll Curse")
 	_expect(str(LingpetCatalog.get_active_skill("koyora").get("id", "")) == "koyora_puppet_control", "Koyora default active skill should remain Puppet Control")
 	_expect(str(LingpetCatalog.get_active_skill("koyora", SKILL_ID).get("id", "")) == SKILL_ID, "Koyora explicit active loadout should select Doll Curse")
 	_expect(is_equal_approx(float(LingpetCatalog.get_active_skill("koyora", SKILL_ID, 1).get("beam_homing_chance_pct", -1.0)), 35.0), "Doll Curse Lv.1 should expose 35% beam homing")
-	_expect(is_equal_approx(float(LingpetCatalog.get_active_skill("koyora", SKILL_ID, 5).get("beam_homing_chance_pct", -1.0)), 95.0), "Doll Curse Lv.5 should expose 95% beam homing")
+	_expect(is_equal_approx(float(LingpetCatalog.get_active_skill("koyora", SKILL_ID, 5).get("beam_homing_chance_pct", -1.0)), 125.0), "Doll Curse effective Lv.5 catalog value should continue the legacy homing slope")
 
 	var src := FileAccess.get_file_as_string("res://scripts/lingpet/lingpet_doll_curse_skill.gd")
 	_expect(src.find("boss-center-in-cone") >= 0 and src.find("_point_in_doll_beam") >= 0, "Doll Curse should name and implement a single beam hit primitive")
 	_expect(src.find("owner.set(\"ball_vel\"") >= 0, "Doll Curse should only bounce through the existing ball_vel owner key")
 	_expect(src.find("owner.set(\"lingpet") < 0, "Doll Curse should not invent owner lingpet flags for boss scripting")
 	_expect(src.find("skip_ball_motion_step") < 0, "Doll Curse should not own the ball or use skip_ball_motion_step")
-	_expect(src.find("BEAM_HOMING_CHANCE_PCT_BY_LEVEL") >= 0, "Doll Curse should map Lv.1-Lv.5 to beam homing chance")
+	_expect(src.find("BEAM_HOMING_CHANCE_PCT_BY_LEVEL") >= 0, "Doll Curse should map authored Lv.1-Lv.3 plus effective overflow to beam homing chance")
 	_expect(src.find("BEAM_HOMING_FOCUS_HALF_ANGLE_DEG_BY_LEVEL") >= 0, "Doll Curse should tighten beam focus by level")
 	var payload_builder_src := FileAccess.get_file_as_string("res://scripts/lingpet/lingpet_companion_skill_launch_payload_builder.gd")
 	_expect(payload_builder_src.find("\"beam_homing_chance_pct\"") >= 0, "Doll Curse level-applied homing chance should be forwarded through the launch payload builder")
@@ -306,7 +306,6 @@ func _verify_beam_homing_chance_scales_by_level_and_targets_boss() -> void:
 		{
 			"registry": registry,
 			"active_skill_level": 5,
-			"beam_homing_chance_pct": 95.0,
 		}
 	)), "Doll Curse should launch at Lv.5")
 	skill.set_phase_for_tests(int(skill.get_snapshot().get("doll_curse_phase_active", 2)), 0.0)
@@ -314,8 +313,8 @@ func _verify_beam_homing_chance_scales_by_level_and_targets_boss() -> void:
 	skill.update(1.30, owner, registry)
 	var snapshot: Dictionary = skill.get_snapshot()
 	_expect(int(snapshot.get("doll_curse_active_skill_level", -1)) == 5, "Doll Curse should retain active skill level 5")
-	_expect(is_equal_approx(float(snapshot.get("doll_curse_beam_homing_chance_pct", -1.0)), 95.0), "Doll Curse Lv.5 runtime homing chance should be 95%")
-	_expect(is_equal_approx(float(snapshot.get("doll_curse_beam_homing_focus_half_angle_deg", -1.0)), 3.0), "Doll Curse Lv.5 should tighten post-homing focus to 3 degrees")
+	_expect(is_equal_approx(float(snapshot.get("doll_curse_beam_homing_chance_pct", -1.0)), 100.0), "Doll Curse effective Lv.5 runtime chance should clamp safely at 100%")
+	_expect(is_equal_approx(float(snapshot.get("doll_curse_beam_homing_focus_half_angle_deg", -1.0)), 0.0), "Doll Curse effective Lv.5 focus should clamp safely at zero degrees")
 	_expect(int(snapshot.get("doll_curse_beam_homing_attempt_count", -1)) == 2, "Doll Curse should roll homing once per live doll fast-sweep opportunity")
 	_expect(int(snapshot.get("doll_curse_beam_homing_success_count", -1)) == 2, "forced successful homing rolls should target both live dolls")
 	var dolls: Array = snapshot.get("doll_curse_dolls", []) as Array

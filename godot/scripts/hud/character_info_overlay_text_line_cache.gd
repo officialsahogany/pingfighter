@@ -55,6 +55,12 @@ static func get_string_size_cached(font: Font, text: String, ui_size: int) -> Ve
 	return _get_line(font, text, ui_size).get_size()
 
 
+static func get_line_ascent_cached(font: Font, text: String, ui_size: int) -> float:
+	if font == null or text == "":
+		return 0.0
+	return _get_line(font, text, ui_size).get_line_ascent()
+
+
 static func _get_line(font: Font, text: String, ui_size: int) -> TextLine:
 	var font_id: int = font.get_instance_id()
 	if font_id != _font_id:

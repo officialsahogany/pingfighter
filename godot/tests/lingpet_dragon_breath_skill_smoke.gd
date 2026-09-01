@@ -162,7 +162,7 @@ func _verify_dispatcher_and_catalog() -> void:
 	var skill: Dictionary = LingpetCatalog.get_active_skill_entry(SKILL_ID)
 	_expect(not skill.is_empty(), "Red Dragon catalog should expose Dragon Breath metadata")
 	_expect(str(skill.get("runtime_kind", "")) == "dragon_breath", "Dragon Breath metadata should use the dragon_breath runtime kind")
-	_expect(str(skill.get("name", "")) == "드래곤 브레스", "Dragon Breath should keep its Korean skill name")
+	_expect(str(skill.get("name", "")) == "용염토식", "Dragon Breath should expose its rebranded Korean skill name")
 	_expect(is_equal_approx(float(skill.get("cooldown", 0.0)), 40.0), "Dragon Breath should use the requested 40-second cooldown")
 	_expect(str(LingpetCatalog.get_active_skill("red_dragon").get("id", "")) == SKILL_ID, "Red Dragon's default active skill should be Dragon Breath")
 	_expect(str(LingpetCatalog.build_default_loadout("red_dragon").get("active_skill_id", "")) == SKILL_ID, "Red Dragon default loadout should choose Dragon Breath")

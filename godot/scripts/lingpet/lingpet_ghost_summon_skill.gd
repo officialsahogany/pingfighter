@@ -3,6 +3,7 @@ extends RefCounted
 const BallRenderInterpolation := preload("res://scripts/ball/ball_render_interpolation.gd")
 const LingpetGhostSummonRenderer := preload("res://scripts/lingpet/lingpet_ghost_summon_renderer.gd")
 const LingpetGhostSummonPayloadFactory := preload("res://scripts/lingpet/lingpet_ghost_summon_payload_factory.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
@@ -24,9 +25,9 @@ const PARTICLE_MAX := 96
 const RELEASE_MIN_SPEED := 6.0
 const RELEASE_MIN_VERTICAL_SPEED := 4.0
 const GHOST_Y_POSITIONS := [325.0, 425.0]
-const RELEASE_SPEED_MULTIPLIER_BY_LEVEL := [1.0, 1.25, 1.55, 1.9, 2.25]
-const TELEPORT_FAR_FROM_BOSS_CHANCE_BY_LEVEL := [0.15, 0.35, 0.55, 0.75, 1.0]
-const TELEPORT_FAR_FROM_BOSS_MIN_DISTANCE_BY_LEVEL := [150.0, 180.0, 210.0, 240.0, 260.0]
+const RELEASE_SPEED_MULTIPLIER_BY_LEVEL := [1.0, 1.55, 2.25]
+const TELEPORT_FAR_FROM_BOSS_CHANCE_BY_LEVEL := [0.15, 0.524, 1.0]
+const TELEPORT_FAR_FROM_BOSS_MIN_DISTANCE_BY_LEVEL := [150.0, 198.4, 260.0]
 const TELEPORT_MIN_DISTANCE_FROM_CURRENT := 100.0
 const TELEPORT_EDGE_MARGIN := 60.0
 
@@ -429,14 +430,11 @@ func _get_far_teleport_min_distance() -> float:
 
 
 func _get_level_array_value(values: Array, fallback: float) -> float:
-	if values.is_empty():
-		return fallback
-	var index := clampi(_active_skill_level, 1, values.size()) - 1
-	return float(values[index])
+	return float(LingpetCatalog.resolve_level_array_value(values, _active_skill_level, fallback))
 
 
 func _get_active_skill_level(launch_context: Dictionary) -> int:
-	return clampi(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))), 1, 5)
+	return LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))))
 
 
 func _release_owner_ball(owner: Object, release_pos: Vector2, release_vel: Vector2) -> void:

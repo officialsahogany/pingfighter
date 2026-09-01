@@ -18,7 +18,9 @@ const REWARD_TYPE_NO_REWARD := "no_reward"
 
 const MOTION_STYLE_PATROL := "patrol"
 const MOTION_STYLE_FLIGHT := "flight"
-const SKILL_LEVEL_MAX := 5
+# Compatibility alias for the authored/raw ceiling. Effective ranks are not
+# capped and must never be normalized through this value.
+const SKILL_LEVEL_MAX := LingpetCatalog.SKILL_LEVEL_MAX
 const MAX_MOBILITY_STACKS := 6
 const MAX_DEFENSE_STACKS := 6
 const MAX_GAUGE_STACKS := 4
@@ -57,6 +59,13 @@ static func normalize_reward_counts(raw_counts: Dictionary) -> Dictionary:
 		int(counts.get("defense_stacks", 0))
 		+ int(counts.get("gauge_stacks", 0))
 	)
+	for bonus_key in [
+		"active_skill_bonus",
+		"passive_skill_bonus",
+		"second_active_skill_bonus",
+		"second_passive_skill_bonus",
+	]:
+		counts[bonus_key] = maxi(0, int(counts.get(bonus_key, 0)))
 	counts["signature"] = build_reward_signature(counts)
 	return counts
 
@@ -75,8 +84,14 @@ static func initialize_pet_state(pet_data: Dictionary) -> void:
 
 static func sanitize_pet_run_state(pet_data: Dictionary) -> Dictionary:
 	var pet_copy := pet_data.duplicate(true)
+	var active_base := LingpetCatalog.clamp_skill_level(int(pet_copy.get("active_skill_base_level", 1)))
+	var passive_base := LingpetCatalog.clamp_skill_level(int(pet_copy.get("passive_skill_base_level", 1)))
+	pet_copy["active_skill_base_level"] = active_base
+	pet_copy["passive_skill_base_level"] = passive_base
 	if pet_copy.has(REWARD_COUNTS_KEY):
-		pet_copy[REWARD_COUNTS_KEY] = reward_counts_snapshot(pet_copy)
+		var counts := reward_counts_snapshot(pet_copy)
+		counts["signature"] = build_reward_signature(counts)
+		pet_copy[REWARD_COUNTS_KEY] = counts
 	return pet_copy
 
 
@@ -89,8 +104,9 @@ static func get_effective_skill_level(
 	reward_counts: Dictionary,
 	bonus_key: String
 ) -> int:
-	return LingpetCatalog.clamp_skill_level(
-		base_level + get_reward_count(reward_counts, bonus_key)
+	return LingpetCatalog.normalize_effective_skill_level(
+		LingpetCatalog.clamp_skill_level(base_level)
+		+ get_reward_count(reward_counts, bonus_key)
 	)
 
 
@@ -385,7 +401,7 @@ static func build_reward_signature(counts: Dictionary) -> String:
 
 
 static func _can_apply_skill_bonus(
-	pet_data: Dictionary,
+	_pet_data: Dictionary,
 	counts: Dictionary,
 	active: bool,
 	skill_slot: int
@@ -395,20 +411,16 @@ static func _can_apply_skill_bonus(
 		if normalized_slot == 2:
 			return (
 				bool(counts.get("second_active_unlocked", false))
-				and int(counts.get("second_active_skill_bonus", 0)) < SKILL_LEVEL_MAX - 1
 			)
 		return (
 			bool(counts.get("active_unlocked", false))
-			and int(counts.get("active_skill_bonus", 0)) < _available_active_skill_bonus_slots(pet_data)
 		)
 	if normalized_slot == 2:
 		return (
 			bool(counts.get("second_passive_unlocked", false))
-			and int(counts.get("second_passive_skill_bonus", 0)) < SKILL_LEVEL_MAX - 1
 		)
 	return (
 		bool(counts.get("passive_unlocked", false))
-		and int(counts.get("passive_skill_bonus", 0)) < _available_passive_skill_bonus_slots(pet_data)
 	)
 
 
@@ -433,14 +445,6 @@ static func _make_guardian_candidate(reward_type: String, skill_slot: int = 0) -
 	if skill_slot > 0:
 		candidate["skill_slot"] = skill_slot
 	return candidate
-
-
-static func _available_active_skill_bonus_slots(pet_data: Dictionary) -> int:
-	return maxi(0, SKILL_LEVEL_MAX - int(pet_data.get("active_skill_base_level", 1)))
-
-
-static func _available_passive_skill_bonus_slots(pet_data: Dictionary) -> int:
-	return maxi(0, SKILL_LEVEL_MAX - int(pet_data.get("passive_skill_base_level", 1)))
 
 
 static func _make_reward_card(

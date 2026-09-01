@@ -2,6 +2,7 @@ extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const LingpetWildRoarRenderer := preload("res://scripts/lingpet/lingpet_wild_roar_renderer.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
@@ -11,8 +12,8 @@ const PHASE_ROAR := 1
 const ROAR_SECONDS := 0.60
 const VFX_SECONDS := 1.80
 const COMPANION_CAST_PROGRESS_MAX := 0.92
-const ROAR_RADIUS_BY_LEVEL := [180.0, 198.0, 216.0, 234.0, 252.0]
-const BALL_BOOST_BY_LEVEL := [2.60, 2.85, 3.10, 3.35, 3.60]
+const ROAR_RADIUS_BY_LEVEL := [180.0, 211.68, 252.0]
+const BALL_BOOST_BY_LEVEL := [2.60, 3.04, 3.60]
 const TRIGGER_NEAR_RATIO := 0.595
 const TRIGGER_FAR_RATIO := 0.913
 const BOOST_DISTANCE_WIDTH := 1.0
@@ -433,7 +434,7 @@ func _consume_jitter_radians() -> float:
 
 
 func _get_active_skill_level(context: Dictionary) -> int:
-	return clampi(int(context.get("active_skill_level", context.get("skill_level", 1))), 1, ROAR_RADIUS_BY_LEVEL.size())
+	return LingpetCatalog.normalize_effective_skill_level(int(context.get("active_skill_level", context.get("skill_level", 1))))
 
 
 func _get_roar_radius_for_context(context: Dictionary, active_skill_level: int) -> float:
@@ -451,10 +452,7 @@ func _get_ball_boost_for_context(context: Dictionary, active_skill_level: int) -
 
 
 func _get_array_level_value(values: Array, level: int, fallback: float) -> float:
-	if values.is_empty():
-		return fallback
-	var index := clampi(level - 1, 0, values.size() - 1)
-	return float(values[index])
+	return float(LingpetCatalog.resolve_level_array_value(values, level, fallback))
 
 
 func _get_context_or_owner_value(context: Dictionary, owner: Object, key: String, fallback: Variant) -> Variant:

@@ -6,11 +6,15 @@ const CommonSkillCatalog := preload(
 const RuntimePerkCharacterContext := preload(
 	"res://scripts/characters/runtime_perk_character_context.gd"
 )
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const GuardianCodexDiscoveryRecorder := preload(
 	"res://scripts/lingpet/guardian_codex_discovery_recorder.gd"
 )
 const LingpetCatalog := preload(
 	"res://scripts/lingpet/lingpet_catalog.gd"
+)
+const LingpetEnhancementBuffStore := preload(
+	"res://scripts/lingpet/lingpet_enhancement_buff_store.gd"
 )
 const TowerAscentNodeModalLocalization := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_localization.gd"
@@ -793,46 +797,67 @@ func _build_browse_candidate_actions(
 		var pet_id := str(offer.get("pet_id", ""))
 		var price := maxi(0, int(offer.get("price_gold", 0)))
 		var loadout := _dictionary(offer.get("loadout", {}))
+		var reward_counts := _dictionary(offer.get("reward_counts", {}))
+		var active_level := LingpetEnhancementBuffStore.get_effective_skill_level(
+			maxi(1, int(loadout.get("active_skill_level", 1))),
+			reward_counts,
+			"active_skill_bonus"
+		)
+		var passive_level := LingpetEnhancementBuffStore.get_effective_skill_level(
+			maxi(1, int(loadout.get("passive_skill_level", 1))),
+			reward_counts,
+			"passive_skill_bonus"
+		)
 		var active_skill := LingpetCatalog.get_active_skill(
 			pet_id,
 			str(loadout.get("active_skill_id", "")),
-			maxi(1, int(loadout.get("active_skill_level", 1)))
+			active_level
 		)
 		var passive_skill := LingpetCatalog.get_passive_skill(
 			pet_id,
 			str(loadout.get("passive_skill_id", "")),
-			maxi(1, int(loadout.get("passive_skill_level", 1)))
+			passive_level
 		)
 		var second_active_id := str(loadout.get("second_active_skill_id", ""))
 		var second_passive_id := str(loadout.get("second_passive_skill_id", ""))
 		var reward_summary: Array = offer.get("reward_summary", []) as Array
-		var active_text := "%s Lv.%d" % [
+		var active_text := "%s %s" % [
 			str(active_skill.get("name", "")),
-			maxi(1, int(loadout.get("active_skill_level", 1))),
+			LanguageSettings.format_guardian_skill_level(active_level),
 		]
 		if second_active_id != "":
+			var second_active_level := LingpetEnhancementBuffStore.get_effective_skill_level(
+				maxi(1, int(loadout.get("second_active_skill_level", 1))),
+				reward_counts,
+				"second_active_skill_bonus"
+			)
 			var second_active := LingpetCatalog.get_active_skill(
 				pet_id,
 				second_active_id,
-				maxi(1, int(loadout.get("second_active_skill_level", 1)))
+				second_active_level
 			)
-			active_text += " / %s Lv.%d" % [
+			active_text += " / %s %s" % [
 				str(second_active.get("name", "")),
-				maxi(1, int(loadout.get("second_active_skill_level", 1))),
+				LanguageSettings.format_guardian_skill_level(second_active_level),
 			]
-		var passive_text := "%s Lv.%d" % [
+		var passive_text := "%s %s" % [
 			str(passive_skill.get("name", "")),
-			maxi(1, int(loadout.get("passive_skill_level", 1))),
+			LanguageSettings.format_guardian_skill_level(passive_level),
 		]
 		if second_passive_id != "":
+			var second_passive_level := LingpetEnhancementBuffStore.get_effective_skill_level(
+				maxi(1, int(loadout.get("second_passive_skill_level", 1))),
+				reward_counts,
+				"second_passive_skill_bonus"
+			)
 			var second_passive := LingpetCatalog.get_passive_skill(
 				pet_id,
 				second_passive_id,
-				maxi(1, int(loadout.get("second_passive_skill_level", 1)))
+				second_passive_level
 			)
-			passive_text += " / %s Lv.%d" % [
+			passive_text += " / %s %s" % [
 				str(second_passive.get("name", "")),
-				maxi(1, int(loadout.get("second_passive_skill_level", 1))),
+				LanguageSettings.format_guardian_skill_level(second_passive_level),
 			]
 		var description := "%s\n%s" % [active_text, passive_text]
 		if not reward_summary.is_empty():

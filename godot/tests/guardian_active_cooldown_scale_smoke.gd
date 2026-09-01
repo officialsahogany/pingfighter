@@ -132,8 +132,8 @@ func _verify_two_guardians_and_level_models() -> void:
 	var profile := _make_dual_volty_profile()
 	var generic_raw := LingpetCatalog.get_active_skill("volty", "volty_gatling_burst", 5)
 	var explicit_raw := LingpetCatalog.get_active_skill("volty", "volty_bomb_surprise", 4)
-	_expect_float(float(generic_raw.get("cooldown", 0.0)), 44.0, "catalog preview should retain generic Lv.5 cooldown")
-	_expect_float(float(explicit_raw.get("cooldown", 0.0)), 47.0, "catalog preview should retain explicit Lv.4 cooldown")
+	_expect_float(float(generic_raw.get("cooldown", 0.0)), 41.0, "effective Lv.5 generic cooldown should continue the legacy one-rank slope")
+	_expect_float(float(explicit_raw.get("cooldown", 0.0)), 37.5, "effective Lv.4 explicit cooldown should continue the legacy one-rank slope")
 	_expect_float(
 		float(profile.get_active_skill(0).get("cooldown", 0.0)),
 		35.2,
@@ -141,8 +141,8 @@ func _verify_two_guardians_and_level_models() -> void:
 	)
 	_expect_float(
 		float(profile.get_active_skill(1).get("cooldown", 0.0)),
-		37.6,
-		"explicit cooldown_by_level second slot should scale the selected cooldown once"
+		33.6,
+		"raw-clamped explicit cooldown second slot should scale the selected Lv.3 cooldown once"
 	)
 
 

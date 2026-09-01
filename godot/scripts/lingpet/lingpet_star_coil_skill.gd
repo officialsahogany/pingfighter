@@ -2,6 +2,7 @@ extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const LingpetStarCoilRenderer := preload("res://scripts/lingpet/lingpet_star_coil_renderer.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
@@ -23,10 +24,10 @@ const CROSS_SPEED_PER_FRAME := 12.0
 const DESCEND_SPEED_PER_FRAME := 8.6
 const LUNGE_TIMEOUT_FRAMES := 90.0
 # Fallback only; catalog slow_duration_by_level is authoritative at launch time.
-const SLOW_DURATION_BY_LEVEL := [1.5, 2.0, 2.5, 3.0, 3.5]
+const SLOW_DURATION_BY_LEVEL := [1.5, 2.38, 3.5]
 const DEFAULT_SLOW_MULTIPLIER := 0.4
-const BIND_DASH_BLOCK_MIN_LEVEL := 3
-const BIND_SKILL_CD_FREEZE_MIN_LEVEL := 5
+const BIND_DASH_BLOCK_MIN_LEVEL := 2
+const BIND_SKILL_CD_FREEZE_MIN_LEVEL := 3
 const SLOW_ACTIVE_KEY := "lingpet_star_coil_boss_slow_active"
 const SLOW_MULTIPLIER_KEY := "lingpet_star_coil_boss_slow_multiplier"
 const DASH_BLOCK_KEY := "lingpet_star_coil_block_boss_dash"
@@ -146,7 +147,7 @@ func can_arm(params: Dictionary) -> bool:
 
 func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = {}) -> bool:
 	reset()
-	_active_skill_level = clampi(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))), 1, 5)
+	_active_skill_level = LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))))
 	_bind_duration = _get_context_positive_float(
 		launch_context,
 		"slow_duration",
@@ -499,8 +500,7 @@ func _is_ball_active(owner: Object, context: Dictionary) -> bool:
 
 
 func _get_slow_duration_for_level(level: int) -> float:
-	var index := clampi(level, 1, SLOW_DURATION_BY_LEVEL.size()) - 1
-	return float(SLOW_DURATION_BY_LEVEL[index])
+	return float(LingpetCatalog.resolve_level_array_value(SLOW_DURATION_BY_LEVEL, level, SLOW_DURATION_BY_LEVEL[0]))
 
 
 func _get_context_positive_float(source: Dictionary, key: String, fallback: float) -> float:

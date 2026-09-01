@@ -120,7 +120,7 @@ func _verify_passive_skill_contract() -> void:
 func _verify_star_rank_display_contract() -> void:
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 	_expect(LanguageSettings.format_guardian_skill_level(1) == "1성", "guardian skill Lv.1 should display as 1성 in Korean")
-	_expect(LanguageSettings.format_guardian_skill_level(5) == "5성", "guardian skill Lv.5 should display as 5성 rather than 극성")
+	_expect(LanguageSettings.format_guardian_skill_level(3) == "3성" and LanguageSettings.format_guardian_skill_level(5) == "극성 +2", "guardian skill effective Lv.5 should display as 극성 +2 above the authored 3-star max (CF-1)")
 	var active := LingpetCatalog.get_active_skill("maribo", "maribo_hydro_sphere", 1)
 	var passive := LingpetCatalog.get_passive_skill("maribo", "lingpet_resonance_boost", 2)
 	_expect(str(active.get("level_label", "")) == "1성", "resolved active skill should carry the Korean star-rank label")

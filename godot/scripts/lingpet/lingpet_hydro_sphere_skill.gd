@@ -2,6 +2,7 @@ extends RefCounted
 
 const LingpetHydroSphereRenderer := preload("res://scripts/lingpet/lingpet_hydro_sphere_renderer.gd")
 const LingpetHydroSpherePayloadFactory := preload("res://scripts/lingpet/lingpet_hydro_sphere_payload_factory.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
@@ -10,11 +11,12 @@ const PROJECTILE_RADIUS := 8.0
 const WALL_Y := 12.0
 const PUDDLE_DROP_Y := 62.0
 const PUDDLE_HALF_WIDTH := 134.4
-const PUDDLE_HALF_WIDTH_BY_LEVEL := [94.08, 114.24, 134.4, 154.56, 174.72]
+const PUDDLE_HALF_WIDTH_BY_LEVEL := [94.08, 129.5616, 174.72]
 const PUDDLE_HALF_HEIGHT := 33.6
 const PUDDLE_DURATION_SECONDS := 5.0
 const SLOW_MULTIPLIER := 0.65
-const SLOW_MULTIPLIER_BY_LEVEL := [0.80, 0.80, 0.65, 0.65, 0.45]
+const SLOW_MULTIPLIER_BY_LEVEL := [0.80, 0.65, 0.45]
+const MIN_SLOW_MULTIPLIER := 0.10
 const SLOW_REFRESH_FRAMES := 4.0
 const SPLASH_FLASH_SECONDS := 0.48
 const TRAIL_MAX_POINTS := 10
@@ -95,7 +97,7 @@ func update(delta: float, owner: Object, registry: Object = null) -> void:
 func launch(origin: Vector2, launch_context: Dictionary = {}) -> void:
 	_active_skill_level = _get_active_skill_level(launch_context)
 	_puddle_half_width = _get_level_float(PUDDLE_HALF_WIDTH_BY_LEVEL, _active_skill_level, PUDDLE_HALF_WIDTH)
-	_slow_multiplier = _get_level_float(SLOW_MULTIPLIER_BY_LEVEL, _active_skill_level, SLOW_MULTIPLIER)
+	_slow_multiplier = maxf(MIN_SLOW_MULTIPLIER, _get_level_float(SLOW_MULTIPLIER_BY_LEVEL, _active_skill_level, SLOW_MULTIPLIER))
 	prewarm()
 	_projectile_active = true
 	_projectile_pos = origin
@@ -276,14 +278,11 @@ func _get_owner_vector2(owner: Object, key: String, fallback: Vector2) -> Vector
 
 
 func _get_active_skill_level(launch_context: Dictionary) -> int:
-	return clampi(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))), 1, PUDDLE_HALF_WIDTH_BY_LEVEL.size())
+	return LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))))
 
 
 func _get_level_float(values: Array, active_skill_level: int, fallback: float) -> float:
-	if values.is_empty():
-		return fallback
-	var index := clampi(active_skill_level, 1, values.size()) - 1
-	return float(values[index])
+	return float(LingpetCatalog.resolve_level_array_value(values, active_skill_level, fallback))
 
 
 func _get_registry_instance(registry: Object, key: String) -> Object:

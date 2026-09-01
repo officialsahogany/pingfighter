@@ -30,7 +30,7 @@ static func get_skill_specs(snapshot: Dictionary, stat_buff_color: Color) -> Arr
 			skill_description = "수호령이 전투 중 자동으로 사용하는 액티브 스킬입니다."
 		var icon_texture_id := str(snapshot.get("companion_skill_icon_path", "")).strip_edges()
 		var skill_level := int(snapshot.get("companion_skill_level", 0))
-		var active_level_label := "%s · " % LanguageSettings.format_guardian_skill_level(skill_level) if skill_level > 0 else ""
+		var active_level_label := "%s · " % _format_skill_level(skill_level) if skill_level > 0 else ""
 		specs.append({
 			"id": skill_id,
 			"title": skill_name,
@@ -46,18 +46,18 @@ static func get_skill_specs(snapshot: Dictionary, stat_buff_color: Color) -> Arr
 	if not second_skill_id.is_empty():
 		var second_skill_name := str(snapshot.get("companion_skill_name_1", "")).strip_edges()
 		if second_skill_name.is_empty():
-			second_skill_name = "2nd active"
+			second_skill_name = LanguageSettings.format_guardian_slot_label("active", true)
 		var second_active_cooldown := float(snapshot.get("companion_skill_cooldown_duration_1", 0.0))
 		var second_skill_description := str(snapshot.get("companion_skill_description_1", "")).strip_edges()
 		if second_skill_description.is_empty():
 			second_skill_description = "두 번째 액티브 슬롯에 장착된 수호령 스킬입니다."
 		var second_icon_texture_id := str(snapshot.get("companion_skill_icon_path_1", "")).strip_edges()
 		var second_skill_level := int(snapshot.get("companion_skill_level_1", 0))
-		var second_active_level_label := "%s / " % LanguageSettings.format_guardian_skill_level(second_skill_level) if second_skill_level > 0 else ""
+		var second_active_level_label := "%s / " % _format_skill_level(second_skill_level) if second_skill_level > 0 else ""
 		specs.append({
 			"id": second_skill_id,
 			"title": second_skill_name,
-			"subtitle": "2nd active / %s%s" % [second_active_level_label, CharacterInfoOverlayFormatter.format_seconds_text(second_active_cooldown)],
+			"subtitle": "%s / %s%s" % [LanguageSettings.format_guardian_slot_label("active", true), second_active_level_label, LanguageSettings.translate_text(CharacterInfoOverlayFormatter.format_seconds_text(second_active_cooldown))],
 			"body": second_skill_description,
 			"color": Color(80.0 / 255.0, 220.0 / 255.0, 1.0),
 			"badge": "A",
@@ -80,7 +80,7 @@ static func get_skill_specs(snapshot: Dictionary, stat_buff_color: Color) -> Arr
 		var passive_subtitle := LanguageSettings.translate_text("패시브")
 		var passive_level := int(snapshot.get("companion_passive_skill_level", 0))
 		if passive_level > 0:
-			passive_subtitle += " · %s" % LanguageSettings.format_guardian_skill_level(passive_level)
+			passive_subtitle += " · %s" % _format_skill_level(passive_level)
 		if gauge_bonus_pct > 0.0:
 			passive_subtitle += " · " + LanguageSettings.translate_text("받아치기") + " +" + CharacterInfoOverlayFormatter.format_percent_text(gauge_bonus_pct)
 		if player_speed_bonus_pct > 0.0:
@@ -125,14 +125,14 @@ static func get_skill_specs(snapshot: Dictionary, stat_buff_color: Color) -> Arr
 	if not second_passive_id.is_empty():
 		var second_passive_name := str(snapshot.get("companion_passive_skill_name_1", "")).strip_edges()
 		if second_passive_name.is_empty():
-			second_passive_name = "2nd passive"
+			second_passive_name = LanguageSettings.format_guardian_slot_label("passive", true)
 		var second_passive_description := str(snapshot.get("companion_passive_skill_description_1", "")).strip_edges()
 		if second_passive_description.is_empty():
 			second_passive_description = "두 번째 패시브 슬롯에 장착된 수호령 스킬입니다."
-		var second_passive_subtitle := "2nd passive"
+		var second_passive_subtitle := LanguageSettings.format_guardian_slot_label("passive", true)
 		var second_passive_level := int(snapshot.get("companion_passive_skill_level_1", 0))
 		if second_passive_level > 0:
-			second_passive_subtitle += " / %s" % LanguageSettings.format_guardian_skill_level(second_passive_level)
+			second_passive_subtitle += " / %s" % _format_skill_level(second_passive_level)
 		specs.append({
 			"id": second_passive_id,
 			"title": second_passive_name,
@@ -143,6 +143,12 @@ static func get_skill_specs(snapshot: Dictionary, stat_buff_color: Color) -> Arr
 			"icon_texture_id": str(snapshot.get("companion_passive_skill_icon_path_1", "")),
 		})
 	return specs
+
+
+static func _format_skill_level(level: int) -> String:
+	return LanguageSettings.format_guardian_skill_level(
+		LingpetCatalog.normalize_effective_skill_level(level)
+	)
 
 
 static func first_open_unlock_option(unlock_options: Array) -> Dictionary:

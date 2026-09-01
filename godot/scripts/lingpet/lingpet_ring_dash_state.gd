@@ -331,7 +331,8 @@ func _cancel_dash() -> void:
 func _update_descent_roll_lock(owner: Object) -> void:
 	# Linkport must roll ONCE per descent opportunity, not once per frame. The ball
 	# sits in the lower guard band for many frames, so a per-frame roll compounds to
-	# 1 - (1 - p)^N: the Lv.1 12% saturates to ~70% and the Lv.5 32% to ~99%, which
+	# 1 - (1 - p)^N: repeated per-tick rolls would make even the lowest authored
+	# tier saturate toward certainty, which
 	# makes every passive level feel identical in play. Clear the lock whenever the
 	# ball is not descending toward the player floor so the next descent becomes a
 	# fresh single roll whose success rate matches the displayed chance_pct.

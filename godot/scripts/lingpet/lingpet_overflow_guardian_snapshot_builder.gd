@@ -160,7 +160,7 @@ static func build_skill_entry(skill: Dictionary, level: int) -> Dictionary:
 		"description": str(skill.get("description", "")),
 		"cooldown": float(skill.get("cooldown", 0.0)),
 		"icon_path": str(skill.get("icon_texture_path", "")),
-		"level": maxi(0, level),
+		"level": 0 if level <= 0 else LingpetCatalog.normalize_effective_skill_level(level),
 	}
 
 

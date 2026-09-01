@@ -186,9 +186,9 @@ func _verify_cheese_catalog_and_assets() -> void:
 
 
 func _verify_milk_production_level_catalog() -> void:
-	var expected_cooldowns := [50.0, 47.0, 44.0, 41.0, 37.0]
-	var expected_scales := [1.12, 1.14, 1.16, 1.18, 1.20]
-	var expected_cheese_chances := [0.0, 0.0, 0.30, 0.30, 0.30]
+	var expected_cooldowns := [50.0, 44.28, 37.0, 33.75, 30.5]
+	var expected_scales := [1.12, 1.1552, 1.20, 1.22, 1.24]
+	var expected_cheese_chances := [0.0, 0.30, 0.30, 0.30, 0.30]
 	for index in range(expected_cooldowns.size()):
 		var level := index + 1
 		var skill_data: Dictionary = LingpetCatalog.get_active_skill("milkring", "milkring_milk_production", level)
@@ -477,7 +477,7 @@ func _verify_lingpet_skill_host_spawns_milk_bottle() -> void:
 	_expect(cheese_launched, "Milkring milk-production Lv.3 should launch when the forced cheese roll succeeds")
 	_expect(cheese_runtime.spawn_calls.size() == 1, "Milkring milk-production should request exactly one cheese field item")
 	if not cheese_runtime.spawn_calls.is_empty():
-		_expect(str(cheese_runtime.spawn_calls[0].get("name", "")) == "cheddar_cheese", "Milkring milk-production Lv.3 should spawn Cheddar Cheese on a successful cheese roll")
+		_expect(str(cheese_runtime.spawn_calls[0].get("name", "")) == "emmental_cheese", "Milkring authored Lv.3 should spawn the legacy endpoint Emmental Cheese on a successful roll")
 
 	var failed_roll_runtime := FakeActiveItemRuntime.new()
 	var failed_roll_registry := FakeRegistry.new(null, failed_roll_runtime)

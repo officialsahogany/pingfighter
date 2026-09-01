@@ -10,6 +10,7 @@ extends SceneTree
 
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
 var _failures: Array[String] = []
@@ -93,6 +94,7 @@ func _make_runtime(active: bool, cooldown: float, ready: bool, projectile: bool,
 	runtime.active = active
 	runtime.snapshot = {
 		"companion_skill_id": "maribo_hydro_sphere" if active else "",
+		"companion_skill_level": 5 if active else 0,
 		"companion_skill_name": "창해수창",
 		"companion_skill_description": "물의 기운이 담긴 창을 던집니다.",
 		"companion_skill_card_path": "res://assets/sprites/lingpet/maribo_hydro_sphere_skillcard_imagegen_v2.png",
@@ -124,6 +126,7 @@ func _make_dual_runtime(primary_soul_clone_active: bool, second_ghost_summon_act
 	runtime.active = true
 	runtime.snapshot = {
 		"companion_skill_id": "rabi_soul_clone",
+		"companion_skill_level": 5,
 		"companion_skill_name": "혼령분신술",
 		"companion_skill_description": "혼령분신술로 분신을 소환합니다.",
 		"companion_skill_card_path": "res://assets/sprites/lingpet/lunabi_headbutt_skillcard_imagegen_v1.png",
@@ -134,6 +137,7 @@ func _make_dual_runtime(primary_soul_clone_active: bool, second_ghost_summon_act
 		"companion_skill_winding_up": false,
 		"soul_clone_active": primary_soul_clone_active,
 		"companion_skill_id_1": "rabi_ghost_summon",
+		"companion_skill_level_1": 4,
 		"companion_skill_name_1": "쌍혼소환",
 		"companion_skill_description_1": "유령 패들을 소환합니다.",
 		"companion_skill_card_path_1": "res://assets/sprites/lingpet/lunabi_headbutt_skillcard_imagegen_v1.png",
@@ -260,6 +264,8 @@ func _verify_build_entry_states() -> void:
 	_expect(charging.get("accent_color", Color.BLACK) == LingpetRailCard.ACCENT, "rail entry accent should be the cyan ally accent")
 	_expect(str(charging.get("card_texture_path", "")).ends_with("maribo_hydro_sphere_skillcard_imagegen_v2.png"), "rail entry should carry the catalog-backed skill-card texture path")
 	_expect(not str(charging.get("description", "")).is_empty(), "rail entry should carry the companion skill description for tooltip paths")
+	_expect(int(charging.get("skill_level", 0)) == 5, "rail entry should preserve the primary effective skill rank")
+	_expect(str(charging.get("skill_level_label", "")) == LanguageSettings.format_guardian_skill_level(5), "rail entry should localize the primary effective skill rank")
 	_expect(str(charging.get("status", "")) == "charging", "remaining cooldown should read as charging")
 	_expect(absf(float(charging.get("progress", -1.0)) - 0.5) <= 0.01, "progress should be 1 - cooldown/duration (20/40 -> 0.5)")
 
@@ -339,6 +345,10 @@ func _verify_build_entries_second_active_slot() -> void:
 		_expect(absf(float(second.get("cooldown_total", 0.0)) - 40.0) <= 0.01, "second entry should carry its own 40s cooldown")
 		_expect(str(second.get("label", "")) == "쌍혼소환", "second entry should carry the slot-1 skill name")
 		_expect(str(second.get("card_texture_path", "")).ends_with(".png"), "second entry should carry the slot-1 skill-card texture path")
+		_expect(int(primary.get("skill_level", 0)) == 5, "slot-0 rail card should preserve effective rank 5")
+		_expect(int(second.get("skill_level", 0)) == 4, "slot-1 rail card should preserve effective rank 4 through the suffixed surface")
+		_expect(str(primary.get("skill_level_label", "")) == LanguageSettings.format_guardian_skill_level(5), "slot-0 rail card should localize effective rank 5")
+		_expect(str(second.get("skill_level_label", "")) == LanguageSettings.format_guardian_skill_level(4), "slot-1 rail card should localize effective rank 4")
 		# Per-slot casting independence: an active slot-1 effect must NOT full-fill
 		# the slot-0 card (draw_card sets fill_ratio = 1.0 whenever status == casting).
 		_expect(str(primary.get("status", "")) == "charging", "slot-0 card must stay charging while only slot-1 is casting")
@@ -401,11 +411,12 @@ func _verify_tooltip_info() -> void:
 		"id": "test_bubble_guard",
 		"is_lingpet": true,
 		"label": "Bubble Guard",
+		"skill_level": 5,
 		"trigger_label": "Auto",
 		"cooldown_total": 18.0,
 		"description": "Future lingpet tooltip copy",
 	})
-	_expect(str(future_skill_info.get("name", "")) == "Bubble Guard", "tooltip should use the live lingpet card label, not the Maribo fallback")
+	_expect(str(future_skill_info.get("name", "")) == "Bubble Guard · %s" % LanguageSettings.format_guardian_skill_level(5), "tooltip should append the localized live effective rank")
 	_expect(str(future_skill_info.get("trigger", "")) == "Auto", "tooltip should use the live lingpet trigger label")
 	_expect(absf(float(future_skill_info.get("cooldown_seconds", 0.0)) - 18.0) <= 0.01, "tooltip should use the live lingpet skill cooldown")
 	_expect(str(future_skill_info.get("description", "")) == "Future lingpet tooltip copy", "tooltip should use the live lingpet skill description")

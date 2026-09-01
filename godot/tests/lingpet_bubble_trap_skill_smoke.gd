@@ -128,10 +128,10 @@ func _verify_dispatcher_and_catalog() -> void:
 	_expect(not skill.is_empty(), "Maribo catalog should expose Bubble Trap metadata")
 	_expect(str(skill.get("runtime_kind", "")) == "bubble_trap", "Bubble Trap metadata should use the bubble_trap runtime kind")
 	_expect(is_equal_approx(float(skill.get("cooldown", 0.0)), 25.0), "Bubble Trap should use a 25-second cooldown")
-	_expect(str(skill.get("name", "")) == "물방울트랩", "Bubble Trap should keep the requested Korean skill name")
+	_expect(str(skill.get("name", "")) == "수옥결계", "Bubble Trap should expose its rebranded Korean skill name")
 	_expect(str(skill.get("description", "")).find("2.0~4.0초") >= 0 and str(skill.get("description", "")).find("무지개") >= 0, "Bubble Trap catalog description should mention level-scaled duration and rainbow behavior")
 	_expect(str(skill.get("card_texture_path", "")).ends_with("maribo_bubble_trap_skillcard_imagegen_v1.png"), "Bubble Trap should use its own Maribo-matched skill card")
-	_expect(str(skill.get("icon_texture_path", "")).ends_with("maribo_bubble_trap_skill_icon_imagegen_v1.png"), "Bubble Trap should use its own Maribo-matched skill icon")
+	_expect(str(skill.get("icon_texture_path", "")).ends_with("maribo_bubble_trap_skill_icon_hwangyeok_v2.png"), "Water-Prison Ward should use its rebranded Maribo-matched skill icon")
 	_expect(FileAccess.file_exists(str(skill.get("card_texture_path", ""))), "Bubble Trap skill-card PNG should exist")
 	_expect(FileAccess.file_exists(str(skill.get("icon_texture_path", ""))), "Bubble Trap skill-icon PNG should exist")
 	_expect(LingpetRailCard.is_lingpet_skill({"id": "maribo_bubble_trap"}), "shared rail-card helper should recognize Bubble Trap as a lingpet skill")
@@ -157,12 +157,15 @@ func _verify_level_scaled_launch_values() -> void:
 	_expect(int(lv1_snapshot.get("bubble_trap_active_skill_level", 0)) == 1, "Bubble Trap should capture Lv.1 from launch context")
 	_expect(int(lv5_snapshot.get("bubble_trap_active_skill_level", 0)) == 5, "Bubble Trap should capture Lv.5 from launch context")
 	_expect(is_equal_approx(float(lv1_snapshot.get("bubble_trap_projectile_speed", 0.0)), 185.0), "Bubble Trap Lv.1 projectile speed should be 185")
-	_expect(is_equal_approx(float(lv5_snapshot.get("bubble_trap_projectile_speed", 0.0)), 285.0), "Bubble Trap Lv.5 projectile speed should be 285")
+	_expect(is_equal_approx(float(lv5_snapshot.get("bubble_trap_projectile_speed", 0.0)), 335.0), "Bubble Trap effective Lv.5 should continue the legacy 25px/s rank slope")
 
 	var lv1_capture := _capture_duration_for_level(1)
 	var lv5_capture := _capture_duration_for_level(5)
 	_expect(lv1_capture >= 2.0 and lv1_capture <= 3.0, "Bubble Trap Lv.1 capture duration should stay in the 2.0-3.0s band")
-	_expect(lv5_capture >= 3.0 and lv5_capture <= 4.0, "Bubble Trap Lv.5 capture duration should stay in the 3.0-4.0s band")
+	_expect(
+		lv5_capture >= 3.5 and lv5_capture <= 4.5,
+		"Bubble Trap effective Lv.5 capture duration should continue the legacy 0.25s rank slope, got %.3f" % lv5_capture
+	)
 	_expect(lv5_capture > lv1_capture, "Bubble Trap capture duration should increase for the same fixture from Lv.1 to Lv.5")
 
 
@@ -185,7 +188,7 @@ func _verify_rainbow_projectile_rules() -> void:
 	_expect(not bool(lv1_snapshot.get("bubble_trap_projectile_is_rainbow", false)), "Bubble Trap Lv.1 should not create a rainbow bubble even when the test override asks for one")
 	_expect(bool(lv5_snapshot.get("bubble_trap_projectile_is_rainbow", false)), "Bubble Trap Lv.5 forced rainbow should replace the lead bubble")
 	var lv5_radii: Array = lv5_snapshot.get("bubble_trap_projectile_visual_radii", [])
-	_expect(not lv5_radii.is_empty() and is_equal_approx(float(lv5_radii[0]), 22.0 * 2.5), "Bubble Trap Lv.5 rainbow lead bubble should use the 2.5x radius")
+	_expect(not lv5_radii.is_empty() and is_equal_approx(float(lv5_radii[0]), 22.0 * 3.75), "Bubble Trap effective Lv.5 rainbow lead bubble should continue the legacy size slope")
 
 	var rainbow_owner := FakeOwner.new()
 	rainbow_owner.ball_active = true
@@ -339,7 +342,7 @@ func _verify_rail_card_reads_bubble_casting() -> void:
 	var runtime := FakeLingpetRuntime.new()
 	runtime.snapshot = {
 		"companion_skill_id": "maribo_bubble_trap",
-		"companion_skill_name": "물방울트랩",
+		"companion_skill_name": "수옥결계",
 		"companion_skill_description": "상대 패들을 물방울에 가둡니다.",
 		"companion_skill_card_path": "res://assets/sprites/lingpet/maribo_bubble_trap_skillcard_imagegen_v1.png",
 		"companion_skill_cooldown": 21.0,
@@ -369,7 +372,12 @@ func _launch_skill_direct(
 
 func _capture_duration_for_level(active_skill_level: int) -> float:
 	var skill := _launch_skill_direct(active_skill_level, 0, 0, Vector2(380.0, 160.0))
-	skill.update(0.50, FakeOwner.new(), FakeRegistry.new(FakeStatusEffectState.new(), FakeAudio.new()))
+	var owner := FakeOwner.new()
+	var registry := FakeRegistry.new(FakeStatusEffectState.new(), FakeAudio.new())
+	for _step in range(8):
+		skill.update(0.10, owner, registry)
+		if bool(skill.get_snapshot().get("bubble_trap_capture_active", false)):
+			break
 	return float(skill.get_snapshot().get("bubble_trap_capture_duration", 0.0))
 
 

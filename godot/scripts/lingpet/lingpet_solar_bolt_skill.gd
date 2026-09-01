@@ -2,6 +2,7 @@ extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const LingpetSolarBoltRenderer := preload("res://scripts/lingpet/lingpet_solar_bolt_renderer.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
@@ -136,7 +137,7 @@ func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = 
 	var ctx_registry: Variant = launch_context.get("registry", null)
 	if typeof(ctx_registry) == TYPE_OBJECT and is_instance_valid(ctx_registry):
 		_registry = ctx_registry as Object
-	_active_skill_level = clampi(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))), 1, 5)
+	_active_skill_level = LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))))
 	_refire_chance_pct = clampf(float(launch_context.get("refire_chance_pct", DEFAULT_REFIRE_CHANCE_PCT)), 0.0, 100.0)
 	if not _strike_ball(owner, launch_context, false):
 		reset()
@@ -309,9 +310,9 @@ func _strike_ball(owner: Object, context: Dictionary, retarget_boss: bool) -> bo
 
 func _schedule_refires() -> void:
 	var max_extra := 0
-	if _active_skill_level >= 5:
+	if _active_skill_level >= 3:
 		max_extra = 2
-	elif _active_skill_level >= 3:
+	elif _active_skill_level >= 2:
 		max_extra = 1
 	_scheduled_refires = 0
 	var chance := _refire_chance_pct / 100.0

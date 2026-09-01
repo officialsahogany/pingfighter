@@ -89,7 +89,7 @@ func _verify_dispatcher_and_catalog() -> void:
 	var skill: Dictionary = LingpetCatalog.get_active_skill_entry("rabi_ghost_summon")
 	_expect(not skill.is_empty(), "Rabi catalog should expose Ghost Summon metadata")
 	_expect(str(skill.get("runtime_kind", "")) == "ghost_summon", "Rabi Ghost Summon metadata should use the ghost_summon runtime kind")
-	_expect(str(skill.get("name", "")) == "유령소환", "Rabi active skill should use the requested Korean Ghost Summon name")
+	_expect(str(skill.get("name", "")) == "쌍혼소환", "Rabi active skill should expose its rebranded Korean Ghost Summon name")
 	_expect(is_equal_approx(float(skill.get("cooldown", 0.0)), 40.0), "Rabi Ghost Summon should use the requested 40-second cooldown")
 	var nekuring_skill: Dictionary = LingpetCatalog.get_active_skill_entry("nekuring_ghost_summon")
 	_expect(nekuring_skill.is_empty(), "Nekuring catalog should not expose the removed Skeleton Summon metadata")
@@ -180,7 +180,7 @@ func _verify_level_scaling_release_speed_and_far_teleport() -> void:
 	host.update(0.016, owner, registry, "rabi_ghost_summon")
 	snapshot = host.get_snapshot()
 	_expect(int(snapshot.get("ghost_summon_active_skill_level", 0)) == 5, "Ghost Summon should keep the launch active-skill level")
-	_expect(is_equal_approx(float(snapshot.get("ghost_summon_release_speed_multiplier", 0.0)), 2.25), "Lv.5 Ghost Summon should expose the boosted release-speed multiplier")
+	_expect(is_equal_approx(float(snapshot.get("ghost_summon_release_speed_multiplier", 0.0)), 2.875), "effective Lv.5 Ghost Summon should continue the legacy release-speed slope")
 	_expect(is_equal_approx(float(snapshot.get("ghost_summon_far_teleport_chance", 0.0)), 1.0), "Lv.5 Ghost Summon should guarantee a far boss-X teleport roll")
 
 	host.update(0.72, owner, registry, "rabi_ghost_summon")

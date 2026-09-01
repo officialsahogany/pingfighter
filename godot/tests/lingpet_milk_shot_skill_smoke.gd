@@ -131,14 +131,14 @@ func _verify_dispatcher_catalog_assets_and_levels() -> void:
 	_expect(load(icon_path) is Texture2D, "Milk Shot skill icon should import as a Texture2D")
 	_expect(LingpetCatalog.validate_catalog(true).is_empty(), "live lingpet catalog should validate with Milk Shot card/icon art")
 
-	var expected_cooldowns := [30.0, 27.5, 25.0, 22.5, 20.0]
-	var expected_stuns := [0.3, 0.4, 0.5, 0.6, 0.7]
-	var expected_knockbacks := [8.0, 10.0, 12.0, 14.0, 16.0]
-	var expected_counts := [8, 8, 10, 10, 12]
-	var expected_durations := [0.8, 0.92, 1.05, 1.18, 1.3]
-	var expected_mega_chances := [0.0, 0.0, 0.30, 0.30, 0.30]
-	var expected_mega_counts := [0, 0, 30, 40, 50]
-	var expected_mega_durations := [0.0, 0.0, 1.0, 1.25, 1.5]
+	var expected_cooldowns := [30.0, 25.6, 20.0, 17.5, 15.0]
+	var expected_stuns := [0.3, 0.476, 0.7, 0.8, 0.9]
+	var expected_knockbacks := [8.0, 11.52, 16.0, 18.0, 20.0]
+	var expected_counts := [8, 10, 12, 12, 12]
+	var expected_durations := [0.8, 1.02, 1.3, 1.425, 1.55]
+	var expected_mega_chances := [0.0, 0.30, 0.30, 0.30, 0.30]
+	var expected_mega_counts := [0, 30, 50, 50, 50]
+	var expected_mega_durations := [0.0, 1.0, 1.5, 1.875, 2.25]
 	for level in range(1, 6):
 		var level_skill: Dictionary = LingpetCatalog.get_active_skill("milkring", SKILL_ID, level)
 		_expect_float(float(level_skill.get("cooldown", -1.0)), float(expected_cooldowns[level - 1]), "Milk Shot Lv.%d cooldown should be authoritative" % level)
@@ -206,8 +206,8 @@ func _verify_mega_roll_replaces_normal_volley() -> void:
 		lv3_skill.update(0.04, owner, registry)
 	var lv3_snapshot: Dictionary = lv3_skill.get_snapshot()
 	_expect(str(lv3_snapshot.get("milk_shot_mode", "")) == "mega", "Lv.3 roll below 30% should replace normal volley with mega shot")
-	_expect_eq(int(lv3_snapshot.get("milk_shot_projectile_limit", 0)), 30, "Lv.3 mega Milk Shot should schedule 30 projectiles")
-	_expect_eq(int(lv3_snapshot.get("milk_shot_launch_shot_count", 0)), 30, "Lv.3 mega Milk Shot should fire exactly 30 projectiles")
+	_expect_eq(int(lv3_snapshot.get("milk_shot_projectile_limit", 0)), 50, "Lv.3 mega Milk Shot should schedule the authored endpoint of 50 projectiles")
+	_expect_eq(int(lv3_snapshot.get("milk_shot_launch_shot_count", 0)), 50, "Lv.3 mega Milk Shot should fire exactly the authored endpoint of 50 projectiles")
 	_expect_float(float(lv3_snapshot.get("milk_shot_last_mega_roll", -1.0)), 0.10, "Milk Shot should consume the per-launch mega roll once")
 
 	var lv3_fail_skill: Object = LingpetMilkShotSkill.new()
@@ -216,15 +216,15 @@ func _verify_mega_roll_replaces_normal_volley() -> void:
 		lv3_fail_skill.update(0.04, owner, registry)
 	var lv3_fail_snapshot: Dictionary = lv3_fail_skill.get_snapshot()
 	_expect(str(lv3_fail_snapshot.get("milk_shot_mode", "")) == "normal", "Lv.3 roll above 30% should keep the normal volley")
-	_expect_eq(int(lv3_fail_snapshot.get("milk_shot_projectile_limit", 0)), 10, "Lv.3 normal Milk Shot should schedule ten projectiles (5 volleys x 2)")
-	_expect_eq(int(lv3_fail_snapshot.get("milk_shot_launch_shot_count", 0)), 10, "Lv.3 normal Milk Shot should fire ten projectiles (5 full left/right volleys)")
+	_expect_eq(int(lv3_fail_snapshot.get("milk_shot_projectile_limit", 0)), 12, "Lv.3 normal Milk Shot should schedule the authored endpoint of twelve projectiles")
+	_expect_eq(int(lv3_fail_snapshot.get("milk_shot_launch_shot_count", 0)), 12, "Lv.3 normal Milk Shot should fire the authored endpoint of twelve projectiles")
 
 	var lv5_skill: Object = LingpetMilkShotSkill.new()
 	_expect(bool(lv5_skill.launch(Vector2(380.0, 640.0), owner, _skill_context(5, registry, 0.90))), "Lv.5 mega failure fixture should launch")
 	for i in range(40):
 		lv5_skill.update(0.04, owner, registry)
 	var lv5_snapshot: Dictionary = lv5_skill.get_snapshot()
-	_expect(str(lv5_snapshot.get("milk_shot_mode", "")) == "normal", "Lv.5 roll above 30% should keep the normal volley")
+	_expect(str(lv5_snapshot.get("milk_shot_mode", "")) == "normal", "effective Lv.5 roll above 45% should keep the normal volley")
 	_expect_eq(int(lv5_snapshot.get("milk_shot_projectile_limit", 0)), 12, "Lv.5 normal Milk Shot should schedule twelve projectiles (6 volleys x 2)")
 	_expect_eq(int(lv5_snapshot.get("milk_shot_launch_shot_count", 0)), 12, "Lv.5 normal Milk Shot should fire twelve projectiles (6 volleys), not the 50-shot mega")
 	_expect_float(float(lv5_snapshot.get("milk_shot_last_mega_roll", -1.0)), 0.90, "Milk Shot failed mega fixture should record the per-launch roll")

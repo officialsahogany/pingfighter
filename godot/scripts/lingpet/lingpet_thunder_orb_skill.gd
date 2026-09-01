@@ -2,6 +2,7 @@ extends RefCounted
 
 const LingpetThunderOrbPayloadFactory := preload("res://scripts/lingpet/lingpet_thunder_orb_payload_factory.gd")
 const LingpetThunderOrbRenderer := preload("res://scripts/lingpet/lingpet_thunder_orb_renderer.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
@@ -24,13 +25,13 @@ const EXPLOSION_PARTICLES_LARGE := 20
 const EXPLOSION_PARTICLES_SMALL := 35
 const PARTICLE_MAX := 72
 const STATUS_SOURCE := "lumion_thunder_orb_electric_stun"
-# Lv.3+ post-explosion mini-sparks: after the blast, residual sparks crackle near
-# the explosion site at MINI_SPARK_INTERVAL spacing, count == active level
-# (Lv.3->3, Lv.4->4, Lv.5->5; none below Lv.3). Each is a brief radial CC zone:
+# Lv.2+ post-explosion mini-sparks: after the blast, residual sparks crackle near
+# the explosion site at MINI_SPARK_INTERVAL spacing (2성 3회·3성 5회, 1성은
+# 없음). Each is a brief radial CC zone:
 # the boss (CENTER distance, per the radial-CC rule) within MINI_SPARK_HIT_RADIUS
 # is stunned MINI_SPARK_STUN_SECONDS, but ONLY when no electric stun is currently
 # active (메인 감전 중엔 무효 — no double-application / extension).
-const MINI_SPARK_LEVEL_MIN := 3
+const MINI_SPARK_TOTAL_BY_LEVEL := [0, 3, 5]
 const MINI_SPARK_INTERVAL := 0.3
 const MINI_SPARK_STUN_SECONDS := 0.5
 const MINI_SPARK_SPAWN_DX := 50.0
@@ -87,11 +88,11 @@ var _orb_rotation := 0.0
 var _energy_particles: Array = []
 # Per-launch electric-stun duration. Defaults to the const, but the companion
 # launch path overrides it from the level-scaled `stun_duration_seconds`
-# (Lv.1 0.8s -> Lv.5 1.6s) so higher active-skill levels stun longer.
+# (1성 0.8s -> 3성 1.6s) so higher active-skill levels stun longer.
 var _stun_duration_seconds := STUN_DURATION_SECONDS
 # Per-launch main-blast radius (BOTH the visual blast and the boss-CENTER CC
 # reach). Defaults to the const, overridden from the level-scaled
-# `explosion_radius` (Lv.1 136px = 20% narrower -> Lv.5 170px full).
+# `explosion_radius` (1성 136px = 20% narrower -> 3성 170px full).
 var _explosion_radius := EXPLOSION_RADIUS
 # Last registry seen during update(), cached so reset() (round / pet transition)
 # can stop a live electric-shock loop and clear our stun source even though the
@@ -194,8 +195,8 @@ func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = 
 	_stun_duration_seconds = ctx_stun if ctx_stun > 0.0 else STUN_DURATION_SECONDS
 	var ctx_radius := float(launch_context.get("explosion_radius", 0.0))
 	_explosion_radius = ctx_radius if ctx_radius > 0.0 else EXPLOSION_RADIUS
-	var level := int(launch_context.get("active_skill_level", 1))
-	_mini_spark_total = level if level >= MINI_SPARK_LEVEL_MIN else 0
+	var level := LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", 1)))
+	_mini_spark_total = int(LingpetCatalog.resolve_level_array_value(MINI_SPARK_TOTAL_BY_LEVEL, level, 0))
 	_phase = PHASE_TRAVELING
 	_orb_pos = Vector2(clampf(origin.x, ORB_RADIUS, FIELD_WIDTH - ORB_RADIUS), origin.y)
 	_launch_x = _orb_pos.x

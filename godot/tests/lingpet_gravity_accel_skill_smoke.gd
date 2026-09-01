@@ -74,7 +74,7 @@ func _verify_dispatcher_and_catalog() -> void:
 	var meta: Dictionary = LingpetCatalog.get_active_skill_entry(SKILL_ID)
 	_expect(not meta.is_empty(), "catalog should expose the Gravity Accel skill metadata")
 	_expect(str(meta.get("runtime_kind", "")) == "gravity_accel", "Gravity Accel metadata should use the gravity_accel runtime kind")
-	_expect(str(meta.get("name", "")) == "중력가속", "Gravity Accel should keep its 중력가속 display name")
+	_expect(str(meta.get("name", "")) == "지맥역류", "Gravity Accel should expose its 지맥역류 display name")
 
 	var lv1: Dictionary = LingpetCatalog.get_active_skill("orbi", SKILL_ID, 1)
 	var lv5: Dictionary = LingpetCatalog.get_active_skill("orbi", SKILL_ID, 5)

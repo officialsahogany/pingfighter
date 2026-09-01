@@ -450,7 +450,9 @@ func _verify_comparison_shows_live_guardian_state() -> void:
 		"the comparison card must draw one row per live skill slot"
 	)
 	_expect(
-		str(entries[0].get("title", "")).find("Lv.%d" % live_active_level) >= 0,
+		str(entries[0].get("title", "")).find(
+			LanguageSettings.format_guardian_skill_level(live_active_level)
+		) >= 0,
 		"the comparison card active row must render the live effective level"
 	)
 
@@ -471,7 +473,7 @@ func _verify_empty_skill_slots_are_not_faked() -> void:
 	)
 	# The catalog default passive for any pet is the shared pool's FIRST passive, so the
 	# live guardian is given a DIFFERENT passive and no active at all: with the default
-	# clobber present the card shows 공명 증폭 + a default active it never had.
+	# clobber present the card shows 기맥공명 + a default active it never had.
 	var pool_first_passive := str(LingpetCatalog.get_passive_skill("maribo", "").get("name", ""))
 	_expect(pool_first_passive != "", "fixture needs the shared pool's first passive name")
 	_install_loadout(runtime, owner, "maribo", "", "lingpet_light_eater", 0, 2)
@@ -532,7 +534,7 @@ func _verify_skill_names_localize() -> void:
 			"display_name": "라호세트",
 			"stats": {},
 			"active_skills": [{
-				"name": "모래감옥",
+				"name": "황사진옥",
 				"description": "",
 				"cooldown": 30.0,
 				"icon_path": "icon",
@@ -546,7 +548,7 @@ func _verify_skill_names_localize() -> void:
 	var english_copy: Dictionary = LingpetOverflowChoiceOverlayHost.get_copy_for_language_for_tests("en")
 	LanguageSettings.set_test_locale_override("")
 	var title := str(info.get("skill_title", ""))
-	_expect(title.find("모래감옥") < 0, "an English comparison card must not keep the Korean skill name")
+	_expect(title.find("황사진옥") < 0, "an English comparison card must not keep the Korean skill name")
 	_expect(title.find("Sand Prison") >= 0, "an English comparison card must use the translated skill name")
 	_expect(
 		str(info.get("passive_title", "")) == str(english_copy.get("skill_none", "")),

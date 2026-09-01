@@ -1,5 +1,7 @@
 extends RefCounted
 
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+
 # Serabi (세라비 / orbi) active skill #2 — 난쟁이마술 / Dwarf Magic.
 # Ported from the original PingFighter chronos (키르케) DwarfMagic hero skill
 # (downtown/hero_skills.py `DwarfMagic`). The original fires a homing purple
@@ -45,8 +47,8 @@ const PROJ_RADIUS := 7.0
 const PROJ_HIT_PAD := 15.0
 const PROJ_MAX_SECONDS := 2.0
 # Lv.1..5: projectile flies faster and homes harder as level rises.
-const DEFAULT_PROJ_SPEED_BY_LEVEL: Array[float] = [416.0, 472.0, 528.0, 584.0, 640.0]
-const DEFAULT_PROJ_HOMING_BY_LEVEL: Array[float] = [2.4, 3.0, 3.6, 4.2, 4.8]
+const DEFAULT_PROJ_SPEED_BY_LEVEL: Array[float] = [416.0, 514.56, 640.0]
+const DEFAULT_PROJ_HOMING_BY_LEVEL: Array[float] = [2.4, 3.456, 4.8]
 
 # Shrink envelope. SHRINK_ANIM/RESTORE mirror the original 0.3s ease in/out; the
 # per-level hold is the original 4.0s shrink_timer, generalized to scale by level.
@@ -55,9 +57,11 @@ const RESTORE_ANIM_SECONDS := 0.3
 
 # Lv.1..5 fallback tables (catalog *_by_level are authoritative at launch).
 # Higher level = smaller boss (more shrink), longer hold, stronger slow.
-const DEFAULT_SHRINK_SCALE_BY_LEVEL: Array[float] = [0.70, 0.65, 0.60, 0.55, 0.50]
-const DEFAULT_HOLD_SECONDS_BY_LEVEL: Array[float] = [2.4, 2.8, 3.2, 3.6, 4.0]
-const DEFAULT_SLOW_MULTIPLIER_BY_LEVEL: Array[float] = [0.65, 0.60, 0.55, 0.50, 0.45]
+const DEFAULT_SHRINK_SCALE_BY_LEVEL: Array[float] = [0.70, 0.612, 0.50]
+const DEFAULT_HOLD_SECONDS_BY_LEVEL: Array[float] = [2.4, 3.104, 4.0]
+const DEFAULT_SLOW_MULTIPLIER_BY_LEVEL: Array[float] = [0.65, 0.562, 0.45]
+const MIN_SHRINK_SCALE := 0.20
+const MIN_BOSS_SLOW_MULTIPLIER := 0.05
 
 const PARTICLE_MAX := 56
 const TRAIL_INTERVAL := 0.03
@@ -150,10 +154,10 @@ func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = 
 	_force_hit_next = preserved_force_hit
 	if typeof(launch_context.get("registry", null)) == TYPE_OBJECT and is_instance_valid(launch_context.get("registry")):
 		_registry = launch_context.get("registry") as Object
-	_active_skill_level = clampi(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))), 1, 5)
-	_shrink_target = clampf(_resolve_level_float(launch_context, "shrink_scale", DEFAULT_SHRINK_SCALE_BY_LEVEL), 0.2, 1.0)
+	_active_skill_level = LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))))
+	_shrink_target = clampf(_resolve_level_float(launch_context, "shrink_scale", DEFAULT_SHRINK_SCALE_BY_LEVEL), MIN_SHRINK_SCALE, 1.0)
 	_hold_seconds = maxf(0.1, _resolve_level_float(launch_context, "shrink_duration", DEFAULT_HOLD_SECONDS_BY_LEVEL))
-	_slow_multiplier = clampf(_resolve_level_float(launch_context, "boss_slow_multiplier", DEFAULT_SLOW_MULTIPLIER_BY_LEVEL), 0.05, 1.0)
+	_slow_multiplier = clampf(_resolve_level_float(launch_context, "boss_slow_multiplier", DEFAULT_SLOW_MULTIPLIER_BY_LEVEL), MIN_BOSS_SLOW_MULTIPLIER, 1.0)
 	_proj_speed = maxf(60.0, _resolve_level_float(launch_context, "proj_speed", DEFAULT_PROJ_SPEED_BY_LEVEL))
 	_proj_homing = maxf(0.1, _resolve_level_float(launch_context, "proj_homing", DEFAULT_PROJ_HOMING_BY_LEVEL))
 	var start := origin if origin != Vector2.ZERO else Vector2(FIELD_WIDTH * 0.5, FIELD_HEIGHT - 120.0)
@@ -370,8 +374,7 @@ func _resolve_level_float(launch_context: Dictionary, key: String, fallback_by_l
 	var supplied := float(launch_context.get(key, -1.0))
 	if supplied > 0.0:
 		return supplied
-	var index := clampi(_active_skill_level - 1, 0, fallback_by_level.size() - 1)
-	return fallback_by_level[index]
+	return float(LingpetCatalog.resolve_level_array_value(fallback_by_level, _active_skill_level, fallback_by_level[0]))
 
 
 # ---- particles + draw -----------------------------------------------------

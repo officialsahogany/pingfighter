@@ -1,5 +1,7 @@
 extends RefCounted
 
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+
 # Koyora 꼭두각시 조종 (Puppet Control) — ported from the original PingFighter
 # arena hero 연화 (maria) skill `puppet_control` in downtown/hero_skills.py.
 #
@@ -350,17 +352,15 @@ func _enter_miss_or_retry(registry: Object = null) -> void:
 
 
 func _get_active_skill_level(launch_context: Dictionary) -> int:
-	return clampi(
-		int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))),
-		1,
-		5
+	return LingpetCatalog.normalize_effective_skill_level(
+		int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1)))
 	)
 
 
 func _get_max_retries_for_level(level: int) -> int:
-	if level >= 5:
-		return 2
 	if level >= 3:
+		return 2
+	if level >= 2:
 		return 1
 	return 0
 

@@ -161,8 +161,8 @@ func _verify_creation_and_imprison_level_tables() -> void:
 	var lv5 := SandPrisonSkill.new()
 	_expect(lv5.launch(Vector2(380.0, 640.0), FakeOwner.new(), {"active_skill_level": 5}), "Sand Prison Lv.5 should launch")
 	var s5: Dictionary = lv5.get_snapshot()
-	_expect(is_equal_approx(float(s5.get("sand_prison_creation_seconds", 0.0)), 0.7), "Lv.5 creation should be 0.7s")
-	_expect(is_equal_approx(float(s5.get("sand_prison_imprison_seconds", 0.0)), 4.0), "Lv.5 imprison should be 4.0s")
+	_expect(is_equal_approx(float(s5.get("sand_prison_creation_seconds", 0.0)), 0.3), "effective Lv.5 creation should continue the legacy -0.2s rank slope")
+	_expect(is_equal_approx(float(s5.get("sand_prison_imprison_seconds", 0.0)), 4.85), "effective Lv.5 imprisonment should continue the legacy +0.425s rank slope")
 	_expect(int(s5.get("sand_prison_retries_remaining", -1)) == 2, "Lv.5 should have two possible retries")
 	_expect(is_equal_approx(float(s5.get("sand_prison_retry_chance_pct", 0.0)), 50.0), "Lv.5 retry chance should be 50%")
 

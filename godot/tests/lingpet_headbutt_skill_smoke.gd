@@ -132,8 +132,8 @@ func _verify_dispatcher_catalog_and_payload() -> void:
 	var lunabi_lv5: Dictionary = LingpetCatalog.get_active_skill("lunabi", "lunabi_headbutt", 5)
 	_expect(str(lunabi_lv5.get("runtime_kind", "")) == "headbutt", "Lunabi catalog entry should keep runtime_kind=headbutt")
 	_expect(int(lunabi_lv5.get("headbutt_count", 0)) == 3, "Lunabi Lv.5 should resolve to a 3-hit combo")
-	_expect(is_equal_approx(float(lunabi_lv5.get("knockback_scale", 0.0)), 1.40), "Lunabi Lv.5 should resolve the 1.40 knockback scale")
-	_expect(is_equal_approx(float(lunabi_lv5.get("mega_chance", -1.0)), 0.25), "Lunabi Lv.5 should resolve the 25% mega roll")
+	_expect(is_equal_approx(float(lunabi_lv5.get("knockback_scale", 0.0)), 1.55), "Lunabi effective Lv.5 should continue the legacy knockback slope")
+	_expect(is_equal_approx(float(lunabi_lv5.get("mega_chance", -1.0)), 0.375), "Lunabi effective Lv.5 should continue the legacy mega-roll slope")
 
 	var onimaru_lv1: Dictionary = LingpetCatalog.get_active_skill("onimaru", "onimaru_headbutt", 1)
 	var onimaru_lv5: Dictionary = LingpetCatalog.get_active_skill("onimaru", "onimaru_headbutt", 5)

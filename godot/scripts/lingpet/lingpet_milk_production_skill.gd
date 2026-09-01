@@ -3,6 +3,7 @@ extends RefCounted
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
@@ -24,9 +25,9 @@ const SLOT_ICON_PATH := "res://assets/sprites/items/milk_bottle_icon_imagegen_v1
 const CHEDDAR_CHEESE_ICON_PATH := "res://assets/sprites/items/cheddar_cheese_icon_imagegen_v1.png"
 const CAMEMBERT_CHEESE_ICON_PATH := "res://assets/sprites/items/camembert_cheese_icon_imagegen_v1.png"
 const EMMENTAL_CHEESE_ICON_PATH := "res://assets/sprites/items/emmental_cheese_icon_imagegen_v1.png"
-const PADDLE_SCALE_MULTIPLIER_BY_LEVEL := [1.12, 1.14, 1.16, 1.18, 1.20]
-const CHEESE_CHANCE_BY_LEVEL := [0.0, 0.0, 0.30, 0.30, 0.30]
-const CHEESE_ITEM_BY_LEVEL := ["", "", CHEDDAR_CHEESE_ITEM_NAME, CAMEMBERT_CHEESE_ITEM_NAME, EMMENTAL_CHEESE_ITEM_NAME]
+const PADDLE_SCALE_MULTIPLIER_BY_LEVEL := [1.12, 1.1552, 1.20]
+const CHEESE_CHANCE_BY_LEVEL := [0.0, 0.30, 0.30]
+const CHEESE_ITEM_BY_LEVEL := ["", CHEDDAR_CHEESE_ITEM_NAME, EMMENTAL_CHEESE_ITEM_NAME]
 
 var _production_active := false
 var _production_pos := Vector2.ZERO
@@ -195,7 +196,7 @@ func _pick_spawn_item_name(active_skill_level: int, launch_context: Dictionary) 
 
 
 func _get_active_skill_level(launch_context: Dictionary) -> int:
-	return clampi(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))), 1, 5)
+	return LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))))
 
 
 func _get_paddle_scale_multiplier(active_skill_level: int, launch_context: Dictionary) -> float:
@@ -211,8 +212,7 @@ func _get_cheese_chance(active_skill_level: int, launch_context: Dictionary) -> 
 
 
 func _get_cheese_item_name(active_skill_level: int) -> String:
-	var index := clampi(active_skill_level, 1, CHEESE_ITEM_BY_LEVEL.size()) - 1
-	var item_name := str(CHEESE_ITEM_BY_LEVEL[index])
+	var item_name := str(LingpetCatalog.resolve_level_array_value(CHEESE_ITEM_BY_LEVEL, active_skill_level, "", false))
 	return item_name if item_name != "" else MILK_BOTTLE_ITEM_NAME
 
 
@@ -225,10 +225,7 @@ func _consume_cheese_roll(launch_context: Dictionary) -> float:
 
 
 func _get_level_array_value(values: Array, active_skill_level: int, fallback: float) -> float:
-	if values.is_empty():
-		return fallback
-	var index := clampi(active_skill_level, 1, values.size()) - 1
-	return float(values[index])
+	return float(LingpetCatalog.resolve_level_array_value(values, active_skill_level, fallback))
 
 
 func _build_milk_bottle_description(scale_multiplier: float) -> String:

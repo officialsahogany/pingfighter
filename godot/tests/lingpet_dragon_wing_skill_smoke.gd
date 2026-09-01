@@ -80,7 +80,7 @@ func _verify_dispatcher_and_catalog() -> void:
 	var skill: Dictionary = LingpetCatalog.get_active_skill_entry(SKILL_ID)
 	_expect(not skill.is_empty(), "Red Dragon catalog should expose Dragon Wing metadata")
 	_expect(str(skill.get("runtime_kind", "")) == "dragon_wing", "Dragon Wing metadata should use the dragon_wing runtime kind")
-	_expect(str(skill.get("name", "")) == "용의 날개", "Dragon Wing should keep Ignis' Korean skill name")
+	_expect(str(skill.get("name", "")) == "비룡풍진", "Dragon Wing should expose Ignis' rebranded Korean skill name")
 	_expect(is_equal_approx(float(skill.get("cooldown", 0.0)), 15.0), "Dragon Wing should keep Ignis' 15-second cooldown")
 	_expect(_active_pool_has(LingpetCatalog.get_active_skill_pool("red_dragon"), SKILL_ID), "Red Dragon active pool should include Dragon Wing")
 	_expect(str(LingpetCatalog.get_active_skill("red_dragon").get("id", "")) == "red_dragon_dragon_breath", "Red Dragon default active skill should remain Dragon Breath")

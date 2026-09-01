@@ -392,7 +392,14 @@ This section is intentionally long; use search to find the nearest owner.
   hits, baseline companion stats, active-skill / passive-skill pool metadata,
   loadout skill-id normalization, and effect text.
   As of 2026-06-04, passive-skill metadata is a shared Ringpet-wide pool
-  (`COMMON_PASSIVE_SKILL_POOL`) with Lv.1-Lv.5 values. Temporary scaffold
+  (`COMMON_PASSIVE_SKILL_POOL`). As of Feedback 19 CF, every active and passive
+  skill uses authored Lv.1-Lv.3 values on the approved endpoint-preserving
+  Mugong curve: new Lv.1 is former Lv.1, new Lv.3 is former Lv.5, and new
+  Lv.2 is 44% of the way between those endpoints. Discrete counts and unlocks
+  map former Lv.1/Lv.3/Lv.5 directly to new Lv.1/Lv.2/Lv.3.
+  Guardian enhancement bonuses use the Mugong precedent's legacy one-rank
+  slope above Lv.3; only authored, rolled, and persisted base ranks saturate.
+  Temporary scaffold
   passives were removed; the current pool intentionally keeps only the
   approved `lingpet_resonance_boost` / 공명 증폭,
   `lingpet_afterglow_leak` / 잔광 유출, and
@@ -637,13 +644,15 @@ This section is intentionally long; use search to find the nearest owner.
   `tests/lingpet_overflow_guardian_snapshot_builder_owner_smoke.gd`.
 - `scripts/lingpet/lingpet_rail_card_surface_builder.gd`
   Owns the narrow Guardian rail-card surface: same-frame and static-card caches,
-  two-slot metadata, live skill-state and focused skill-runtime snapshot merges,
+  two-slot metadata including effective skill rank, live skill-state and focused skill-runtime snapshot merges,
   empty-slot defaults, interaction-permit projection, and build counters. The
   static key includes permit model/availability/active state so mount toggles
   rebuild correctly. `lingpet_egg_runtime.gd` retains only public forwarding,
   full-snapshot reuse of the permit projection, and cache invalidation.
   Regression guard: `tests/lingpet_rail_card_surface_builder_owner_smoke.gd`,
-  mount-saddle, shared rail-card, permit-branch, and snapshot-sync smokes.
+  mount-saddle, shared rail-card, permit-branch, and snapshot-sync smokes. The
+  shared rail entry owns the localized effective-rank tooltip suffix and compact
+  card badge, including GRT-024's suffixed second active slot.
 - `scripts/lingpet/lingpet_perf_probe.gd`
   Owns Ringpet runtime BattlePerf logger lookup and sample forwarding:
   registry `battle_perf_logger` lookup, draw-context logger lookup, guarded
@@ -958,7 +967,7 @@ This section is intentionally long; use search to find the nearest owner.
   dynamically probe those private hook names.
 - `scripts/lingpet/lingpet_loadout_state.gd`
   Owns Ringpet acquisition loadouts: per-pet selected active-skill id,
-  selected active/passive Lv.1-Lv.5 values, selected passive-skill id,
+  selected active/passive Lv.1-Lv.3 values, selected passive-skill id,
   passive slot unlock count, `lingpet_loadouts` / `ringpet_loadouts` owner-key
   compatibility, legacy missing-loadout defaults, first-acquisition random
   shared-passive selection, current runtime apply-cache key, owner-sync
@@ -975,6 +984,11 @@ This section is intentionally long; use search to find the nearest owner.
   changes, or loadout sync throttles should update this helper instead of
   adding more selected-skill dictionaries or cache-key latches to
   `lingpet_egg_runtime.gd`.
+  Legacy saved Lv.4/Lv.5 base values saturate to Lv.3 on normalization and
+  remain Lv.3 after save roundtrip; hatch roll `0` remains reserved for an
+  empty skill channel. `lingpet_enhancement_buff_store.gd` preserves existing
+  non-negative enhancement counts for all four lanes, including the GRT-024
+  second active slot, and resolves them as effective Lv.4+ overflow.
 - `scripts/lingpet/lingpet_loadout_cache_key_builder.gd`
   Owns Ringpet selected-loadout cache key construction: active / passive skill
   id-level slot signatures, active / passive slot-count fields, empty-id

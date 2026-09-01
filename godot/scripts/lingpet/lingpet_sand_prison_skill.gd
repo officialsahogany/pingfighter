@@ -1,5 +1,9 @@
 extends RefCounted
 
+const MIN_CREATION_SECONDS := 0.05
+
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+
 # Rahoset active skill: 모래감옥 / Sand Prison.
 #
 # The original Python SandPrison is used only for mood / sound reference. This
@@ -25,8 +29,8 @@ const PHASE_DISSOLVE := 2
 const PHASE_MISSING := 3
 const PHASE_RETRY_WAIT := 4
 
-const CREATION_SECONDS_BY_LEVEL: Array[float] = [1.5, 1.3, 1.1, 0.9, 0.7]
-const IMPRISON_SECONDS_BY_LEVEL: Array[float] = [2.3, 2.725, 3.15, 3.575, 4.0]
+const CREATION_SECONDS_BY_LEVEL: Array[float] = [1.5, 1.148, 0.7]
+const IMPRISON_SECONDS_BY_LEVEL: Array[float] = [2.3, 3.048, 4.0]
 const RETRY_DELAY_SECONDS := 0.5
 const MISS_SECONDS := 0.45
 const DISSOLVE_SECONDS := 0.5
@@ -136,7 +140,7 @@ func can_arm(params: Dictionary) -> bool:
 func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = {}) -> bool:
 	if owner == null:
 		return false
-	_active_skill_level = clampi(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))), 1, 5)
+	_active_skill_level = LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))))
 	_retries_remaining = _get_max_retries_for_level(_active_skill_level)
 	_retry_count = 0
 	_shot_count = 0
@@ -440,25 +444,25 @@ func _release(owner: Object) -> void:
 
 
 func _get_creation_seconds() -> float:
-	return CREATION_SECONDS_BY_LEVEL[clampi(_active_skill_level, 1, 5) - 1]
+	return maxf(MIN_CREATION_SECONDS, float(LingpetCatalog.resolve_level_array_value(CREATION_SECONDS_BY_LEVEL, _active_skill_level, CREATION_SECONDS_BY_LEVEL[0])))
 
 
 func _get_imprison_seconds() -> float:
-	return IMPRISON_SECONDS_BY_LEVEL[clampi(_active_skill_level, 1, 5) - 1]
+	return float(LingpetCatalog.resolve_level_array_value(IMPRISON_SECONDS_BY_LEVEL, _active_skill_level, IMPRISON_SECONDS_BY_LEVEL[0]))
 
 
 func _get_max_retries_for_level(level: int) -> int:
-	if level >= 5:
-		return 2
 	if level >= 3:
+		return 2
+	if level >= 2:
 		return 1
 	return 0
 
 
 func _get_retry_chance_pct(level: int) -> float:
-	if level >= 5:
-		return RETRY_CHANCE_LV5_PCT
 	if level >= 3:
+		return RETRY_CHANCE_LV5_PCT
+	if level >= 2:
 		return RETRY_CHANCE_LV3_4_PCT
 	return 0.0
 

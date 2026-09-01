@@ -49,7 +49,7 @@ try {
     if (
         $exitCode -ne 0 `
         -or $seriousErrors.Count -gt 0 `
-        -or -not $outputText.Contains("feedback10_guardian_active_unlock_visual_qa: TAB_ACTIVE_CARDS=2 RAIL_CARDS=2") `
+        -or -not $outputText.Contains("feedback10_guardian_active_unlock_visual_qa: TAB_ACTIVE_CARDS=2 RAIL_CARDS=2 LEVELS=5,4") `
         -or -not $outputText.Contains("feedback10_guardian_active_unlock_visual_qa: captures=feedback10_guardian_active_unlock_tab.png,feedback10_guardian_active_unlock_rail.png") `
         -or -not $outputText.Contains("feedback10_guardian_active_unlock_visual_qa: ok") `
         -or -not (Test-Path -LiteralPath $tabCapture -PathType Leaf) `

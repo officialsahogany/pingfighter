@@ -173,8 +173,8 @@ func _verify_dispatcher_and_catalog() -> void:
 	_expect(not skill.is_empty(), "Volty catalog should expose Bomb Surprise metadata")
 	_expect(str(skill.get("runtime_kind", "")) == "bomb_surprise", "Volty Bomb Surprise metadata should use the bomb_surprise runtime kind")
 	_expect(is_equal_approx(float(skill.get("cooldown", 0.0)), 60.0), "Volty Bomb Surprise should use the requested 60-second cooldown")
-	_expect(str(skill.get("name", "")) == "폭탄 서프라이즈", "Volty active skill should keep the requested Korean name")
-	_expect(str(skill.get("description", "")).find("레벨이 오를수록") >= 0, "Volty Bomb Surprise description should expose level scaling")
+	_expect(str(skill.get("name", "")) == "벽력화탄", "Volty active skill should expose its rebranded Korean name")
+	_expect(str(skill.get("description", "")).find("성급이 오를수록") >= 0, "Volty Bomb Surprise description should expose star-rank scaling")
 	# 자폭 구조(보스 재라우팅) 노출: 확률이 레벨에 따라 증가한다는 점을 캐릭터 정보의
 	# effect_text와 스킬 description 양쪽이 드러내야 한다(문구 삭제 회귀 방지).
 	_expect(str(skill.get("description", "")).find("대신 폭발") >= 0, "Volty Bomb Surprise description should expose the self-rescue reroute mechanic")
@@ -185,7 +185,7 @@ func _verify_dispatcher_and_catalog() -> void:
 	var lv1_skill: Dictionary = LingpetCatalog.get_active_skill("volty", "volty_bomb_surprise", 1)
 	var lv5_skill: Dictionary = LingpetCatalog.get_active_skill("volty", "volty_bomb_surprise", 5)
 	_expect(is_equal_approx(float(lv1_skill.get("cooldown", 0.0)), 60.0), "Bomb Surprise Lv.1 cooldown should keep the 60-second baseline")
-	_expect(is_equal_approx(float(lv5_skill.get("cooldown", 0.0)), 42.0), "Bomb Surprise Lv.5 cooldown should use the explicit 42-second table value")
+	_expect(is_equal_approx(float(lv5_skill.get("cooldown", 0.0)), 33.0), "Bomb Surprise effective Lv.5 cooldown should continue the legacy -4.5s slope")
 	_expect(bool(lv5_skill.get("cooldown_by_level_authoritative", false)), "Bomb Surprise cooldown_by_level should be authoritative")
 	_expect(is_equal_approx(float(lv5_skill.get("active_skill_level_cooldown_reduction_pct", -1.0)), 0.0), "Bomb Surprise explicit cooldown table should disable generic cooldown reduction double-dip")
 	for path in [
@@ -359,13 +359,13 @@ func _verify_level_scaling_outcomes() -> void:
 
 	var lv5_boss := _explode_level_fixture(5, false)
 	_expect(int(lv5_boss.get("bomb_surprise_active_skill_level", 0)) == 5, "Lv.5 boss explosion should record active skill level 5")
-	_expect(is_equal_approx(float(lv5_boss.get("bomb_surprise_last_stun_frames", 0.0)), 276.0), "Lv.5 boss explosion should stun for 276 frames")
-	_expect(is_equal_approx(absf(float(lv5_boss.get("bomb_surprise_last_knockback_velocity", 0.0))), 72.0), "Lv.5 boss explosion should knock back at 72")
+	_expect(is_equal_approx(float(lv5_boss.get("bomb_surprise_last_stun_frames", 0.0)), 324.0), "effective Lv.5 boss explosion should continue to 324 stun frames")
+	_expect(is_equal_approx(absf(float(lv5_boss.get("bomb_surprise_last_knockback_velocity", 0.0))), 82.0), "effective Lv.5 boss explosion should continue to 82 knockback")
 
 	var lv5_self := _explode_level_fixture(5, true)
 	_expect(int(lv5_self.get("bomb_surprise_active_skill_level", 0)) == 5, "Lv.5 self explosion should record active skill level 5")
-	_expect(is_equal_approx(float(lv5_self.get("bomb_surprise_last_stun_frames", 0.0)), 24.0), "Lv.5 self explosion should stun the player for 24 frames")
-	_expect(is_equal_approx(absf(float(lv5_self.get("bomb_surprise_last_knockback_velocity", 0.0))), 12.96), "Lv.5 self explosion should use 72 * 0.18 knockback")
+	_expect(is_equal_approx(float(lv5_self.get("bomb_surprise_last_stun_frames", 0.0)), 12.0), "effective Lv.5 self explosion should continue down to 12 stun frames")
+	_expect(is_equal_approx(absf(float(lv5_self.get("bomb_surprise_last_knockback_velocity", 0.0))), 9.84), "effective Lv.5 self explosion should use 82 * 0.12 knockback")
 
 
 func _verify_self_rescue_reroute_outcomes() -> void:
@@ -385,7 +385,7 @@ func _verify_self_rescue_reroute_outcomes() -> void:
 	}), "rescue fixture should launch Bomb Surprise")
 	var attached_snap := _drive_until_phase(host, owner, registry, "attached", 1.0)
 	_expect(str(attached_snap.get("bomb_surprise_phase", "")) == "attached", "rescue fixture should reach the attached phase before detonation")
-	_expect(is_equal_approx(float(attached_snap.get("bomb_surprise_self_rescue_chance", -1.0)), 0.40), "Lv.5 launch should cache the 40 percent self-rescue chance")
+	_expect(is_equal_approx(float(attached_snap.get("bomb_surprise_self_rescue_chance", -1.0)), 0.60), "effective Lv.5 launch should continue to a 60 percent self-rescue chance")
 	host.update(0.21, owner, registry, "volty_bomb_surprise")
 	var reroute_snap: Dictionary = host.get_snapshot()
 	_expect(str(reroute_snap.get("bomb_surprise_phase", "")) == "reroute_to_boss", "rescued self-explosion should enter the boss reroute flight instead of detonating")
@@ -396,8 +396,8 @@ func _verify_self_rescue_reroute_outcomes() -> void:
 	_expect(str(exploded_snap.get("bomb_surprise_phase", "")) == "returning", "rescued bomb should detonate at the boss and start returning home")
 	_expect(str(exploded_snap.get("bomb_surprise_last_target", "")) == "top", "rescued detonation should target the boss side")
 	_expect(not bool(exploded_snap.get("bomb_surprise_last_self_explosion", true)), "rescued detonation should be the strong boss explosion")
-	_expect(is_equal_approx(float(exploded_snap.get("bomb_surprise_last_stun_frames", 0.0)), 276.0), "rescued Lv.5 detonation should apply the Lv.5 boss stun")
-	_expect(is_equal_approx(absf(float(exploded_snap.get("bomb_surprise_last_knockback_velocity", 0.0))), 72.0), "rescued Lv.5 detonation should use the Lv.5 boss knockback velocity")
+	_expect(is_equal_approx(float(exploded_snap.get("bomb_surprise_last_stun_frames", 0.0)), 324.0), "rescued effective Lv.5 detonation should apply the overflow boss stun")
+	_expect(is_equal_approx(absf(float(exploded_snap.get("bomb_surprise_last_knockback_velocity", 0.0))), 82.0), "rescued effective Lv.5 detonation should use the overflow boss knockback velocity")
 	var boss_center := Vector2(330.0 + 50.0, 25.0 + 20.0)
 	_expect(_vector2_close(exploded_snap.get("bomb_surprise_explosion_pos", Vector2.ZERO), boss_center, 12.0), "rescued detonation should explode at the live boss position")
 	var calls: Array[Dictionary] = status_state.get_calls_for_source("volty_bomb_surprise")
@@ -416,7 +416,7 @@ func _verify_self_rescue_reroute_outcomes() -> void:
 	_expect(bool(lv1_snap.get("bomb_surprise_last_self_explosion", false)), "Lv.1 self-explosion should stay the weak explosion")
 
 	# Lv.2/3/4 중간 구조 확률: 테이블 편집 회귀를 잡는다(Lv.1/5만으로는 못 잡음).
-	for level_chance in [[2, 0.10], [3, 0.20], [4, 0.30]]:
+	for level_chance in [[2, 0.176], [3, 0.40], [4, 0.50]]:
 		var lv := int(level_chance[0])
 		var expected := float(level_chance[1])
 		var chance_snap := _launch_snapshot(lv)

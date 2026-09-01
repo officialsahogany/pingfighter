@@ -2,11 +2,12 @@ extends RefCounted
 
 const LingpetBubbleTrapRenderer := preload("res://scripts/lingpet/lingpet_bubble_trap_renderer.gd")
 const LingpetBubbleTrapPayloadFactory := preload("res://scripts/lingpet/lingpet_bubble_trap_payload_factory.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
 const PROJECTILE_SPEED := 220.0
-const PROJECTILE_SPEED_BY_LEVEL := [185.0, 205.0, 225.0, 250.0, 285.0]
+const PROJECTILE_SPEED_BY_LEVEL := [185.0, 229.0, 285.0]
 const PROJECTILE_RADIUS := 22.0
 const PROJECTILE_WOBBLE_AMPLITUDE := 15.0
 const PROJECTILE_WOBBLE_SECONDARY_AMPLITUDE := 5.5
@@ -22,18 +23,18 @@ const STAGE4_BOSS_VISUAL_CENTER_Y_OFFSET := 34.0
 const DEFAULT_BOSS_VISUAL_CENTER_Y_OFFSET := 25.0
 const SHOT_INTERVAL_SECONDS := 0.6
 const SHOT_COUNT_BASE := 2
-const EXTRA_SHOT_MAX_BY_LEVEL := [1, 1, 2, 2, 3]
+const EXTRA_SHOT_MAX_BY_LEVEL := [1, 2, 3]
 const EXTRA_SHOT_CHANCE := 0.5
 const EXTRA_ROLL_SALT := 101.0
-const RAINBOW_CHANCE_BY_LEVEL := [0.0, 0.0, 0.20, 0.20, 0.20]
-const RAINBOW_SIZE_MULT_BY_LEVEL := [0.0, 0.0, 2.0, 2.0, 2.5]
+const RAINBOW_CHANCE_BY_LEVEL := [0.0, 0.20, 0.20]
+const RAINBOW_SIZE_MULT_BY_LEVEL := [0.0, 2.0, 2.5]
 const RAINBOW_ROLL_SALT := 211.0
 const FOLLOW_LAUNCH_OFFSET_Y := -24.0
 const SHOT_X_OFFSETS := [0.0, -26.0, 26.0, -52.0, 52.0]
 const CAPTURE_DURATION_MIN_SECONDS := 2.5
 const CAPTURE_DURATION_MAX_SECONDS := 3.0
-const CAPTURE_MIN_BY_LEVEL := [2.0, 2.3, 2.6, 2.8, 3.0]
-const CAPTURE_MAX_BY_LEVEL := [3.0, 3.3, 3.6, 3.8, 4.0]
+const CAPTURE_MIN_BY_LEVEL := [2.0, 2.44, 3.0]
+const CAPTURE_MAX_BY_LEVEL := [3.0, 3.44, 4.0]
 const CAPTURE_FLOAT_SPEED := 56.0
 const CAPTURE_STATUS_REFRESH_FRAMES := 4.0
 const BURST_FLASH_SECONDS := 0.34
@@ -568,19 +569,15 @@ func _pick_capture_duration_seconds(center: Vector2) -> float:
 
 
 func _read_level(ctx: Dictionary) -> int:
-	return clampi(int(ctx.get("active_skill_level", ctx.get("skill_level", 1))), 1, 5)
+	return LingpetCatalog.normalize_effective_skill_level(int(ctx.get("active_skill_level", ctx.get("skill_level", 1))))
 
 
 func _get_level_float(values: Array, active_skill_level: int, fallback: float) -> float:
-	if values.is_empty():
-		return fallback
-	return float(values[clampi(active_skill_level, 1, values.size()) - 1])
+	return float(LingpetCatalog.resolve_level_array_value(values, active_skill_level, fallback))
 
 
 func _get_level_int(values: Array, active_skill_level: int, fallback: int) -> int:
-	if values.is_empty():
-		return fallback
-	return int(values[clampi(active_skill_level, 1, values.size()) - 1])
+	return int(LingpetCatalog.resolve_level_array_value(values, active_skill_level, fallback))
 
 
 func _get_boss_visual_center_y_offset(owner: Object) -> float:

@@ -99,7 +99,10 @@ const REQUIRED_PASSIVE_SKILL_KEYS := [
 ]
 
 const SKILL_LEVEL_MIN := 1
-const SKILL_LEVEL_MAX := 5
+# Authored and persisted base ranks stop at 3. Enhancement bonuses are resolved
+# separately and may raise the effective rank above this ceiling.
+const SKILL_LEVEL_MAX := 3
+const LEGACY_AUTHORED_LEVEL_SPAN := 4.0
 const DEFAULT_ACTIVE_SKILL_LEVEL := 1
 const DEFAULT_PASSIVE_SKILL_LEVEL := 1
 const DEFAULT_ACTIVE_SLOT_COUNT := 1
@@ -107,8 +110,29 @@ const MAX_ACTIVE_SLOT_COUNT := 2
 const DEFAULT_PASSIVE_SLOT_COUNT := 1
 const MAX_PASSIVE_SLOT_COUNT := 2
 const DEFAULT_ACTIVE_SKILL_SENTINEL := "__default_active_skill__"
-const ACTIVE_COOLDOWN_REDUCTION_PCT_BY_LEVEL := [0.0, 3.0, 6.0, 9.0, 12.0]
-const ACTIVE_WINDUP_REDUCTION_PCT_BY_LEVEL := [0.0, 2.0, 4.0, 6.0, 8.0]
+const ACTIVE_COOLDOWN_REDUCTION_PCT_BY_LEVEL := [0.0, 5.28, 12.0]
+const ACTIVE_WINDUP_REDUCTION_PCT_BY_LEVEL := [0.0, 3.52, 8.0]
+const MIN_ACTIVE_COOLDOWN_SECONDS := 1.0
+const MIN_ACTIVE_WINDUP_SECONDS := 0.05
+const MIN_RING_DASH_REAPPEAR_DELAY_SECONDS := 0.01
+const MIN_RING_DASH_DISTANCE := 0.0
+const MIN_DWARF_SHRINK_SCALE := 0.20
+const MIN_BOSS_SLOW_MULTIPLIER := 0.05
+const MIN_SKELETON_ARCHER_TIMING_SECONDS := 0.05
+const MIN_SELF_STUN_SECONDS := 0.0
+const LEVEL_VALUE_NUMERIC_FLOORS := {
+	"cooldown": MIN_ACTIVE_COOLDOWN_SECONDS,
+	"windup_seconds": MIN_ACTIVE_WINDUP_SECONDS,
+	"ring_dash_reappear_delay_seconds": MIN_RING_DASH_REAPPEAR_DELAY_SECONDS,
+	"ring_dash_cooldown_seconds": MIN_ACTIVE_COOLDOWN_SECONDS,
+	"ring_dash_min_distance": MIN_RING_DASH_DISTANCE,
+	"shrink_scale": MIN_DWARF_SHRINK_SCALE,
+	"boss_slow_multiplier": MIN_BOSS_SLOW_MULTIPLIER,
+	"arrow_draw_time": MIN_SKELETON_ARCHER_TIMING_SECONDS,
+	"arrow_cooldown_min": MIN_SKELETON_ARCHER_TIMING_SECONDS,
+	"arrow_cooldown_max": MIN_SKELETON_ARCHER_TIMING_SECONDS,
+	"self_stun_seconds": MIN_SELF_STUN_SECONDS,
+}
 const LEGACY_PASSIVE_ID_ALIASES := {
 	"gauge_gain_bonus": "lingpet_resonance_boost",
 	"maribo_resonance_boost": "lingpet_resonance_boost",
@@ -136,7 +160,7 @@ const COMMON_PASSIVE_SKILL_POOL := [
 		"description": "플레이어가 공을 받아칠 때 수호령 기력 획득량이 증가합니다.",
 		"icon_texture_path": "res://assets/sprites/lingpet/lingpet_resonance_boost_passive_icon_hwangyeok_v2.png",
 		"category": "기력 증폭",
-		"gauge_gain_bonus_pct_by_level": [4.0, 7.0, 10.0, 13.0, 16.0],
+		"gauge_gain_bonus_pct_by_level": [4.0, 9.28, 16.0],
 	},
 	{
 		"id": "lingpet_afterglow_leak",
@@ -144,9 +168,9 @@ const COMMON_PASSIVE_SKILL_POOL := [
 		"description": "수호령이 공을 받아칠 때 빛나는 공명 유체를 흘립니다. 플레이어가 가까이 가면 유체를 흡수해 기력을 빠르게 얻고, 시간이 지나면 바닥으로 스며들어 사라집니다.",
 		"icon_texture_path": "res://assets/sprites/lingpet/lingpet_afterglow_leak_passive_icon_hwangyeok_v2.png",
 		"category": "기력 회수 / 필드 잔류물",
-		"afterglow_total_gauge_by_level": [20.0, 40.0, 60.0, 80.0, 100.0],
-		"afterglow_duration_seconds_by_level": [2.4, 2.6, 2.8, 3.0, 3.2],
-		"afterglow_absorb_radius_by_level": [52.0, 56.0, 60.0, 64.0, 68.0],
+		"afterglow_total_gauge_by_level": [20.0, 55.2, 100.0],
+		"afterglow_duration_seconds_by_level": [2.4, 2.752, 3.2],
+		"afterglow_absorb_radius_by_level": [52.0, 59.04, 68.0],
 		"afterglow_tick_count": 6,
 	},
 	{
@@ -155,7 +179,7 @@ const COMMON_PASSIVE_SKILL_POOL := [
 		"description": "수호령이 순풍의 기운을 발산해 플레이어의 이동 속도가 증가합니다.",
 		"icon_texture_path": "res://assets/sprites/lingpet/lingpet_tailwind_steps_passive_icon_hwangyeok_v2.png",
 		"category": "이동 속도",
-		"player_speed_bonus_pct_by_level": [4.0, 7.0, 10.0, 13.0, 16.0],
+		"player_speed_bonus_pct_by_level": [4.0, 9.28, 16.0],
 	},
 	{
 		"id": "lingpet_starlight_tracking",
@@ -163,9 +187,9 @@ const COMMON_PASSIVE_SKILL_POOL := [
 		"description": "무혼이 나타날 때 일정 확률로 수호령이 그 기운을 추적해 달려가고, 거둔 뒤 잠깐 머뭇거리다가 플레이어에게 가져다주면 보상을 획득합니다.",
 		"icon_texture_path": "res://assets/sprites/lingpet/lingpet_starlight_tracking_passive_icon_hwangyeok_v2.png",
 		"category": "보상 회수",
-		"starpoint_tracking_chance_pct_by_level": [20.0, 30.0, 40.0, 50.0, 60.0],
-		"starpoint_tracking_chase_speed_by_level": [420.0, 470.0, 520.0, 570.0, 640.0],
-		"starpoint_tracking_collect_radius_by_level": [24.0, 27.0, 30.0, 33.0, 36.0],
+		"starpoint_tracking_chance_pct_by_level": [20.0, 37.6, 60.0],
+		"starpoint_tracking_chase_speed_by_level": [420.0, 516.8, 640.0],
+		"starpoint_tracking_collect_radius_by_level": [24.0, 29.28, 36.0],
 	},
 	{
 		"id": "lingpet_ring_dash",
@@ -173,11 +197,11 @@ const COMMON_PASSIVE_SKILL_POOL := [
 		"description": "플레이어가 받기 어려운 공이 내려오고 수호령도 멀리 떨어져 있을 때, 일정 확률로 수호령이 잠깐 사라졌다가 공 앞에 재등장해 막아냅니다.",
 		"icon_texture_path": "res://assets/sprites/lingpet/lingpet_ring_dash_passive_icon_hwangyeok_v2.png",
 		"category": "긴급 수비",
-		"ring_dash_chance_pct_by_level": [25.0, 32.5, 40.0, 47.5, 55.0],
-		"ring_dash_reappear_delay_seconds_by_level": [0.080, 0.070, 0.060, 0.050, 0.040],
-		"ring_dash_cooldown_seconds_by_level": [13.0, 12.0, 11.0, 10.0, 9.0],
-		"ring_dash_min_distance_by_level": [150.0, 138.0, 126.0, 114.0, 102.0],
-		"ring_dash_lookahead_gap_by_level": [72.0, 84.0, 96.0, 108.0, 120.0],
+		"ring_dash_chance_pct_by_level": [25.0, 38.2, 55.0],
+		"ring_dash_reappear_delay_seconds_by_level": [0.080, 0.0624, 0.040],
+		"ring_dash_cooldown_seconds_by_level": [13.0, 11.24, 9.0],
+		"ring_dash_min_distance_by_level": [150.0, 128.88, 102.0],
+		"ring_dash_lookahead_gap_by_level": [72.0, 93.12, 120.0],
 	},
 	{
 		"id": "lingpet_light_eater",
@@ -185,7 +209,7 @@ const COMMON_PASSIVE_SKILL_POOL := [
 		"description": "수호령 소환 중 지속시간 소모 속도가 느려집니다.",
 		"icon_texture_path": "res://assets/sprites/lingpet/lingpet_light_eater_passive_icon_hwangyeok_v2.png",
 		"category": "지속시간 효율",
-		"duration_drain_reduction_pct_by_level": [10.0, 17.0, 24.0, 31.0, 38.0],
+		"duration_drain_reduction_pct_by_level": [10.0, 22.32, 38.0],
 	},
 ]
 
@@ -243,7 +267,7 @@ const PETS := {
 				"id": "maribo_bubble_trap",
 				"runtime_kind": "bubble_trap",
 				"name": "수옥결계",
-				"description": "레벨에 따라 속도와 수가 늘어나는 물방울을 발사합니다. 상대가 닿으면 2.0~4.0초 동안 물방울에 갇혀 움직일 수 없고, 3성부터 낮은 확률로 공에 터지지 않는 거대 무지개 물방울이 먼저 나갑니다.",
+				"description": "성급에 따라 속도와 수가 늘어나는 물방울을 발사합니다. 상대가 닿으면 2.0~4.0초 동안 물방울에 갇혀 움직일 수 없고, 2성부터 낮은 확률로 공에 터지지 않는 거대 무지개 물방울이 먼저 나갑니다.",
 				"cooldown": 25.0,
 				"windup_seconds": 0.75,
 				"card_texture_path": "res://assets/sprites/lingpet/maribo_bubble_trap_skillcard_imagegen_v1.png",
@@ -292,18 +316,18 @@ const PETS := {
 			"id": "lunabi_headbutt",
 			"runtime_kind": "headbutt",
 			"name": "월각돌진",
-			"description": "달벳이 상대를 향해 돌진해 밀쳐냅니다. 레벨이 오를수록 넉백 거리가 10~40% 늘어나고, 3성부터 박치기를 2회, 5성부터 3회 연속으로 먹입니다. 3성부터는 20% 확률로 2초간 기를 모아 단일 메가박치기(넉백 +30%·1초 기절)를 날리고, 5성에서는 25% 확률·넉백 +50%·1.5초 기절로 강화됩니다. 상대가 이동 중이면 빗나갈 수 있습니다.",
+			"description": "달벳이 상대를 향해 돌진해 밀쳐냅니다. 2성부터 돌진을 2회, 3성부터 3회 연속으로 날립니다. 2성부터는 20% 확률로 2초간 기를 모아 단일 월각강타(넉백 +30%·1초 기절)를 날리고, 3성에서는 25% 확률·넉백 +50%·1.5초 기절로 강화됩니다. 상대가 이동 중이면 빗나갈 수 있습니다.",
 			"cooldown": 30.0,
 			"windup_seconds": 0.45,
-			"knockback_scale_by_level": [1.10, 1.175, 1.25, 1.325, 1.40],
-			"headbutt_count_by_level": [1, 1, 2, 2, 3],
-			"mega_chance_by_level": [0.0, 0.0, 0.20, 0.20, 0.25],
-			"mega_knockback_bonus_pct_by_level": [0.0, 0.0, 0.30, 0.30, 0.50],
-			"mega_stun_seconds_by_level": [0.0, 0.0, 1.0, 1.0, 1.5],
+			"knockback_scale_by_level": [1.10, 1.232, 1.40],
+			"headbutt_count_by_level": [1, 2, 3],
+			"mega_chance_by_level": [0.0, 0.20, 0.25],
+			"mega_knockback_bonus_pct_by_level": [0.0, 0.30, 0.50],
+			"mega_stun_seconds_by_level": [0.0, 1.0, 1.5],
 			"card_texture_path": "res://assets/sprites/lingpet/lunabi_headbutt_skillcard_imagegen_v1.png",
 			"icon_texture_path": "res://assets/sprites/lingpet/lunabi_headbutt_skill_icon_hwangyeok_v2.png",
 		},
-		"effect_text": "전장 전체를 자유비행합니다. 가끔 화면 밖으로 사라졌다가 다시 들어오며, 공과 겹치면 날개로 받아칩니다. 월각돌진: 30초마다 상대에게 돌진해 넉백시키며, 레벨이 오를수록 넉백 거리(+10~40%)와 연속 돌진 횟수(3성 2회·5성 3회)가 늘어납니다. 3성부터 일정 확률로 기를 모은 월각강타(강한 넉백+기절)가 발동합니다.",
+		"effect_text": "전장 전체를 자유비행합니다. 가끔 화면 밖으로 사라졌다가 다시 들어오며, 공과 겹치면 날개로 받아칩니다. 월각돌진: 30초마다 상대에게 돌진해 넉백시키며, 성급이 오를수록 넉백 거리(+10~40%)와 연속 돌진 횟수(2성 2회·3성 3회)가 늘어납니다. 2성부터 일정 확률로 기를 모은 월각강타(강한 넉백+기절)가 발동합니다.",
 	},
 	"milkring": {
 		"id": "milkring",
@@ -348,12 +372,12 @@ const PETS := {
 				"id": "milkring_milk_production",
 				"runtime_kind": "milk_production",
 				"name": "백유영약",
-				"description": "밀쿠가 3초 동안 우유병을 제조합니다. 우유병은 스킬 레벨에 따라 플레이어 몸집과 이미지 크기를 12~20% 키우며, 3성부터는 생산마다 30% 확률로 우유병 대신 치즈가 나옵니다. 치즈는 크기 증가에 더해 기력 구슬도 함께 회복합니다.",
+				"description": "밀쿠가 3초 동안 우유병을 제조합니다. 우유병은 성급에 따라 플레이어 몸집과 이미지 크기를 12~20% 키우며, 2성부터는 생산마다 30% 확률로 우유병 대신 치즈가 나옵니다. 치즈는 크기 증가에 더해 기력 구슬도 함께 회복합니다.",
 				"cooldown": 50.0,
-				"cooldown_by_level": [50.0, 47.0, 44.0, 41.0, 37.0],
+				"cooldown_by_level": [50.0, 44.28, 37.0],
 				"windup_seconds": 3.0,
-				"paddle_scale_multiplier_by_level": [1.12, 1.14, 1.16, 1.18, 1.20],
-				"cheese_chance_by_level": [0.0, 0.0, 0.30, 0.30, 0.30],
+				"paddle_scale_multiplier_by_level": [1.12, 1.1552, 1.20],
+				"cheese_chance_by_level": [0.0, 0.30, 0.30],
 				"card_texture_path": "res://assets/sprites/lingpet/milkring_milk_production_skillcard_imagegen_v1.png",
 				"icon_texture_path": "res://assets/sprites/lingpet/milkring_milk_production_skill_icon_hwangyeok_v2.png",
 			},
@@ -361,22 +385,22 @@ const PETS := {
 				"id": "milkring_milk_shot",
 				"runtime_kind": "milk_shot",
 				"name": "백유연포",
-				"description": "밀쿠가 보스를 향해 빠른 우유 투사체를 연속 발사합니다. 맞은 보스는 스킬 레벨에 따라 0.5~1.0초 기절하고, 1~5성에서 호란의 단총통 기준 넉백 8~16을 받습니다. 3성부터는 발사마다 30% 확률로 일반 사격 대신 메가 우유 난사가 나갑니다.",
+				"description": "밀쿠가 보스를 향해 빠른 우유 투사체를 연속 발사합니다. 맞은 보스는 성급에 따라 0.3~0.7초 기절하고, 호란의 단총통 기준 넉백 8~16을 받습니다. 2성부터는 발사마다 30% 확률로 일반 사격 대신 메가 우유 난사가 나갑니다.",
 				"cooldown": 30.0,
-				"cooldown_by_level": [30.0, 27.5, 25.0, 22.5, 20.0],
+				"cooldown_by_level": [30.0, 25.6, 20.0],
 				"windup_seconds": 0.0,
-				"stun_duration_seconds_by_level": [0.3, 0.4, 0.5, 0.6, 0.7],
-				"knockback_power_by_level": [8.0, 10.0, 12.0, 14.0, 16.0],
-				"projectile_count_by_level": [8, 8, 10, 10, 12],
-				"fire_duration_seconds_by_level": [0.8, 0.92, 1.05, 1.18, 1.3],
-				"mega_chance_by_level": [0.0, 0.0, 0.30, 0.30, 0.30],
-				"mega_projectile_count_by_level": [0, 0, 30, 40, 50],
-				"mega_duration_seconds_by_level": [0.0, 0.0, 1.0, 1.25, 1.5],
+				"stun_duration_seconds_by_level": [0.3, 0.476, 0.7],
+				"knockback_power_by_level": [8.0, 11.52, 16.0],
+				"projectile_count_by_level": [8, 10, 12],
+				"fire_duration_seconds_by_level": [0.8, 1.02, 1.3],
+				"mega_chance_by_level": [0.0, 0.30, 0.30],
+				"mega_projectile_count_by_level": [0, 30, 50],
+				"mega_duration_seconds_by_level": [0.0, 1.0, 1.5],
 				"card_texture_path": "res://assets/sprites/lingpet/milkring_milk_shot_skillcard_imagegen_v1.png",
 				"icon_texture_path": "res://assets/sprites/lingpet/milkring_milk_shot_skill_icon_hwangyeok_v2.png",
 			},
 		],
-		"effect_text": "공을 직접 받아치면 기력 +40 / 백유영약은 50/47/44/41/37초마다 우유병(크기 증가)을 제조하고 3성부터는 30% 확률로 치즈(크기 증가+기력 회복)가 대신 나옵니다. 백유연포는 30/27.5/25/22.5/20초마다 보스를 향해 우유 투사체를 발사하며, 3성부터는 30% 확률로 메가 우유 난사가 나갑니다.",
+		"effect_text": "공을 직접 받아치면 기력 +40 / 백유영약은 50/44.28/37초마다 우유병(크기 증가)을 제조하고 2성부터는 30% 확률로 치즈(크기 증가+기력 회복)가 대신 나옵니다. 백유연포는 30/25.6/20초마다 보스를 향해 우유 투사체를 발사하며, 2성부터는 30% 확률로 메가 우유 난사가 나갑니다.",
 		"concept_art_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/milkring/milkring_cutin_art.png",
 		"concept_magenta_source_path": "res://assets/sprites/lingpet/milkring_futuristic_milk_blaster_concept_imagegen_v5_magenta_source.png",
 		"note": "Milkring has two active skill candidates: Milk Production uses the milk_production runtime, and Milk Shot uses the milk_shot projectile runtime.",
@@ -424,9 +448,9 @@ const PETS := {
 				"id": "volty_bomb_surprise",
 				"runtime_kind": "bomb_surprise",
 				"name": "벽력화탄",
-				"description": "볼탄이 시한폭탄을 공에 부착합니다. 폭탄은 공과 양쪽 진영 사이를 오가다가 폭발하며, 플레이어 쪽에서는 약한 스턴과 넉백, 상대 쪽에서는 강한 스턴과 넉백을 일으킵니다. 레벨이 오를수록 상대 폭발의 스턴과 넉백이 강해지고, 자폭 시 받는 피해는 줄며, 쿨타임도 짧아집니다. 2성부터는 자폭 직전 일정 확률로 폭탄이 상대에게 날아가 대신 폭발하며, 레벨이 오를수록 이 확률이 높아집니다.",
+				"description": "볼탄이 시한폭탄을 공에 부착합니다. 폭탄은 공과 양쪽 진영 사이를 오가다가 폭발하며, 플레이어 쪽에서는 약한 스턴과 넉백, 상대 쪽에서는 강한 스턴과 넉백을 일으킵니다. 성급이 오를수록 상대 폭발의 스턴과 넉백이 강해지고, 자폭 시 받는 피해는 줄며, 쿨타임도 짧아집니다. 2성부터는 자폭 직전 일정 확률로 폭탄이 상대에게 날아가 대신 폭발하며, 성급이 오를수록 이 확률이 높아집니다.",
 				"cooldown": 60.0,
-				"cooldown_by_level": [60.0, 56.0, 52.0, 47.0, 42.0],
+				"cooldown_by_level": [60.0, 52.08, 42.0],
 				"windup_seconds": 0.45,
 				"card_texture_path": "res://assets/sprites/lingpet/volty_bomb_surprise_skillcard_imagegen_v1.png",
 				"icon_texture_path": "res://assets/sprites/lingpet/volty_bomb_surprise_skill_icon_hwangyeok_v2.png",
@@ -442,7 +466,7 @@ const PETS := {
 				"icon_texture_path": "res://assets/sprites/lingpet/volty_gatling_burst_skill_icon_hwangyeok_v2.png",
 			},
 		],
-		"effect_text": "공을 직접 받아치면 기력 +40 / 벽력화탄은 60~42초마다 공에 시한폭탄을 붙여 상대 쪽 폭발 시 강한 스턴+넉백, 플레이어 쪽 폭발 시 약한 스턴+넉백을 일으킵니다. 레벨에 따라 상대 폭발은 강해지고 자폭 피해는 줄며, 2성부터는 자폭 직전 일정 확률로 폭탄이 상대에게 날아가 대신 폭발하고 레벨이 오를수록 그 확률이 높아집니다.",
+		"effect_text": "공을 직접 받아치면 기력 +40 / 벽력화탄은 60~42초마다 공에 시한폭탄을 붙여 상대 쪽 폭발 시 강한 스턴+넉백, 플레이어 쪽 폭발 시 약한 스턴+넉백을 일으킵니다. 성급에 따라 상대 폭발은 강해지고 자폭 피해는 줄며, 2성부터는 자폭 직전 일정 확률로 폭탄이 상대에게 날아가 대신 폭발하고 성급이 오를수록 그 확률이 높아집니다.",
 		"concept_art_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/volty/volty_cutin_art.png",
 		"concept_magenta_source_path": "res://assets/sprites/lingpet/volty_cutin_art_magenta_source.png",
 		"note": "Volty Bomb Surprise ports the original Android bomb-surprise ball attachment and side-based weak/strong stun plus knockback behavior to the lingpet runtime.",
@@ -496,13 +520,13 @@ const PETS := {
 				"id": "lumion_thunder_orb",
 				"runtime_kind": "thunder_orb",
 				"name": "뇌령주",
-				"description": "벼락여우가 일직선 번개 구체를 발사합니다. 뇌구는 처음 빠르게 날아간 뒤 점점 느려지고, 상대 진영에서 폭발해 전기 스파크에 닿은 보스를 감전시킵니다. 3성부터는 감전이 풀린 뒤 폭발 자리 주변에 미니 스파크가 0.3초 간격으로 튀어(3성=3·4성=4·5성=5회), 근처에 남은 보스가 닿으면 0.5초 추가 감전됩니다.",
+				"description": "벼락여우가 일직선 번개 구체를 발사합니다. 뇌구는 처음 빠르게 날아간 뒤 점점 느려지고, 상대 진영에서 폭발해 전기 스파크에 닿은 보스를 감전시킵니다. 2성부터는 감전이 풀린 뒤 폭발 자리 주변에 미니 스파크가 0.3초 간격으로 튀어(2성 3회·3성 5회), 근처에 남은 보스가 닿으면 0.5초 추가 감전됩니다.",
 				"cooldown": 25.0,
 				"windup_seconds": 0.55,
 				"stun_duration_seconds": 1.4,
-				"stun_duration_seconds_by_level": [0.8, 1.0, 1.2, 1.4, 1.6],
+				"stun_duration_seconds_by_level": [0.8, 1.152, 1.6],
 				"explosion_radius": 170.0,
-				"explosion_radius_by_level": [136.0, 144.5, 153.0, 161.5, 170.0],
+				"explosion_radius_by_level": [136.0, 150.96, 170.0],
 				"card_texture_path": "res://assets/sprites/lingpet/lumion_thunder_orb_skillcard_imagegen_v1.png",
 				"icon_texture_path": "res://assets/sprites/lingpet/lumion_thunder_orb_skill_icon_hwangyeok_v2.png",
 			},
@@ -510,7 +534,7 @@ const PETS := {
 				"id": "lumion_solar_bolt",
 				"runtime_kind": "solar_bolt",
 				"name": "천뢰반격",
-				"description": "하강하는 공이 플레이어가 막기 어려운 궤도에 들어오면 벼락여우가 낙뢰를 내려 공을 보스 쪽으로 되받아칩니다. 속도는 보존되며, 3성부터 후속 낙뢰가 발동할 수 있습니다.",
+				"description": "하강하는 공이 플레이어가 막기 어려운 궤도에 들어오면 벼락여우가 낙뢰를 내려 공을 보스 쪽으로 되받아칩니다. 속도는 보존되며, 2성부터 후속 낙뢰가 발동할 수 있습니다.",
 				"cooldown": 22.0,
 				"windup_seconds": 0.0,
 				"refire_chance_pct": 50.0,
@@ -518,7 +542,7 @@ const PETS := {
 				"icon_texture_path": "res://assets/sprites/lingpet/lumion_solar_bolt_skill_icon_hwangyeok_v2.png",
 			},
 		],
-		"effect_text": "공을 직접 받아치면 기력 +40 / 뇌령주는 25초마다 일직선으로 발사되어 상대 진영에서 폭발하고 닿은 보스를 0.8~1.6초(레벨별) 감전시킵니다. 패시브 효과는 획득 시 공용 풀에서 결정됩니다.",
+		"effect_text": "공을 직접 받아치면 기력 +40 / 뇌령주는 25초마다 일직선으로 발사되어 상대 진영에서 폭발하고 닿은 보스를 0.8~1.6초(성급별) 감전시킵니다. 패시브 효과는 획득 시 공용 풀에서 결정됩니다.",
 		"concept_art_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/lumion/lumion_cutin_art.png",
 		"concept_magenta_source_path": "res://assets/sprites/lingpet/lumion_cutin_art_magenta_source.png",
 		"note": "Lumion companion visuals and Thunder Orb skill card/icon are live. Dedicated egg art is still pending; the active-skill runtime is wired with Horus-style straight-line deceleration, explosion, and electric stun.",
@@ -569,11 +593,11 @@ const PETS := {
 				"id": "orbi_gravity_accel",
 				"runtime_kind": "gravity_accel",
 				"name": "지맥역류",
-				"description": "세라비가 시공의 힘으로 중력을 왜곡해 공을 보스 진영 쪽으로 끌어올립니다. 레벨이 높을수록 중력이 강해지고 지속 시간도 길어집니다.",
+				"description": "세라비가 시공의 힘으로 중력을 왜곡해 공을 보스 진영 쪽으로 끌어올립니다. 성급이 높을수록 중력이 강해지고 지속 시간도 길어집니다.",
 				"cooldown": 20.0,
 				"windup_seconds": 0.6,
-				"duration_seconds_by_level": [2.0, 2.5, 3.0, 3.5, 4.0],
-				"gravity_strength_by_level": [28.8, 36.0, 43.2, 50.4, 57.6],
+				"duration_seconds_by_level": [2.0, 2.88, 4.0],
+				"gravity_strength_by_level": [28.8, 41.472, 57.6],
 				"card_texture_path": "res://assets/sprites/lingpet/orbi_gravity_accel_skillcard_imagegen_v1.png",
 				"icon_texture_path": "res://assets/sprites/lingpet/orbi_gravity_accel_skill_icon_hwangyeok_v2.png",
 			},
@@ -581,19 +605,19 @@ const PETS := {
 				"id": "orbi_dwarf_magic",
 				"runtime_kind": "dwarf_magic",
 				"name": "축신주",
-				"description": "세라비가 신비로운 보라색 빛가루 마법을 보스에게 쏘아 올립니다. 명중하면 보스 몸집이 작아지고 이동 속도가 느려져 공을 막기 어려워집니다. 레벨이 높을수록 투사체가 더 빠르고 유도가 강해지며, 보스를 더 작게·더 오래(약 2.4~4초)·더 느리게 만듭니다.",
+				"description": "세라비가 신비로운 보라색 빛가루 마법을 보스에게 쏘아 올립니다. 명중하면 보스 몸집이 작아지고 이동 속도가 느려져 공을 막기 어려워집니다. 성급이 높을수록 투사체가 더 빠르고 유도가 강해지며, 보스를 더 작게·더 오래(약 2.4~4초)·더 느리게 만듭니다.",
 				"cooldown": 21.6,
 				"windup_seconds": 0.5,
-				"shrink_scale_by_level": [0.70, 0.65, 0.60, 0.55, 0.50],
-				"shrink_duration_by_level": [2.4, 2.8, 3.2, 3.6, 4.0],
-				"boss_slow_multiplier_by_level": [0.65, 0.60, 0.55, 0.50, 0.45],
-				"proj_speed_by_level": [416.0, 472.0, 528.0, 584.0, 640.0],
-				"proj_homing_by_level": [2.4, 3.0, 3.6, 4.2, 4.8],
+				"shrink_scale_by_level": [0.70, 0.612, 0.50],
+				"shrink_duration_by_level": [2.4, 3.104, 4.0],
+				"boss_slow_multiplier_by_level": [0.65, 0.562, 0.45],
+				"proj_speed_by_level": [416.0, 514.56, 640.0],
+				"proj_homing_by_level": [2.4, 3.456, 4.8],
 				"card_texture_path": "res://assets/sprites/lingpet/orbi_dwarf_magic_skillcard_imagegen_v1.png",
 				"icon_texture_path": "res://assets/sprites/lingpet/orbi_dwarf_magic_skill_icon_hwangyeok_v2.png",
 			},
 		],
-		"effect_text": "공을 직접 받아치면 기력 +40 / 지맥역류 또는 축신주 중 획득 시 선택된 액티브를 자동 사용합니다(레벨↑ = 효과↑·지속↑). 패시브 효과는 획득 시 공용 풀에서 결정됩니다.",
+		"effect_text": "공을 직접 받아치면 기력 +40 / 지맥역류 또는 축신주 중 획득 시 선택된 액티브를 자동 사용합니다(성급↑ = 효과↑·지속↑). 패시브 효과는 획득 시 공용 풀에서 결정됩니다.",
 		"concept_art_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/orbi/orbi_cutin_art.png",
 		"concept_magenta_source_path": "res://assets/sprites/lingpet/orbi_cutin_art_magenta_source.png",
 		"note": "Serabi companion/cut-in/click visuals are live. Active skill pool ports the original PingFighter chronos (Kireuke) two hero skills (downtown/hero_skills.py): 지맥역류 / Geomantic Reversal (GravityControl) pulls the ball UP toward the boss goal (gravity_strength_by_level / duration_seconds_by_level), and 축신주 / Shrinking Curse (DwarfMagic) fires a homing purple light-dust projectile that, on boss hit, shrinks the boss paddle (collision + render, centered) AND slows boss movement for a level-scaled hold (shrink_scale_by_level / shrink_duration_by_level / boss_slow_multiplier_by_level). The second active unlocks through 수호령강화 like other dual-skill pets. Both active skills now use dedicated, visually distinct card/icon art: Geomantic Reversal reads as a ball-lifting geomantic well, while Shrinking Curse reads as a purple light-dust curse bolt. Dedicated egg, cast sheet, and dismiss sheet are still pending; catalog temporarily reuses the shared egg, strike art for cast, and cut-in animation for dismiss.",
@@ -747,7 +771,7 @@ const PETS := {
 			"companion_walk_draw_size": 92.0,
 			"companion_strike_draw_size": 92.0,
 			"companion_cast_draw_size": 92.0,
-			# D5a: 묵린변신 시트 그리드 (6×2·12f, 512셀 — f1→f12 0.60초 진행 후 f12 홀드)
+			# D5a: 목린변신 시트 그리드 (6×2·12f, 512셀 — f1→f12 0.60초 진행 후 f12 홀드)
 			"companion_puppet_control_cols": 6.0,
 			"companion_puppet_control_rows": 2.0,
 			"companion_puppet_control_frame_count": 12.0,
@@ -852,7 +876,7 @@ const PETS := {
 				"id": "koyora_puppet_control",
 				"runtime_kind": "puppet_grab",
 				"name": "홍사조종술",
-				"description": "분홍 인형실을 빠르게 던져 락온된 보스를 살각시 앞까지 끌어당겨 뽀뽀한 뒤 제자리로 돌려놓습니다. 조종 중 줄이 공에 닿으면 줄이 끊기고 보스가 즉시 원래 위치로 되돌아갑니다. 줄이 도착하기 전에 보스가 락온 지점을 벗어나면 MISS. 3성부터 MISS 시 50% 확률로 0.5초 뒤 1회 재발사하고, 5성에서는 이 재시도를 최대 2회까지 이어갑니다.",
+				"description": "분홍 인형실을 빠르게 던져 락온된 보스를 살각시 앞까지 끌어당겨 뽀뽀한 뒤 제자리로 돌려놓습니다. 조종 중 줄이 공에 닿으면 줄이 끊기고 보스가 즉시 원래 위치로 되돌아갑니다. 줄이 도착하기 전에 보스가 락온 지점을 벗어나면 MISS. 2성부터 MISS 시 50% 확률로 0.5초 뒤 1회 재발사하고, 3성에서는 이 재시도를 최대 2회까지 이어갑니다.",
 				"cooldown": 25.0,
 				"windup_seconds": 0.8,
 				"card_texture_path": "res://assets/sprites/lingpet/koyora_puppet_control_skillcard_imagegen_v1.png",
@@ -862,10 +886,10 @@ const PETS := {
 				"id": "koyora_doll_curse",
 				"runtime_kind": "doll_curse",
 				"name": "목우저주진",
-				"description": "살각시가 플레이어 쪽 좌우에 줄에 묶인 목각 저주 인형을 내려보냅니다. 인형은 등대처럼 흔들리는 빛을 위로 쏘며, 빛은 1~5성에 따라 35~95% 확률로 보스를 유도하고 고레벨일수록 더 집중적으로 비춥니다. 빛에 닿고 있는 동안만 보스가 혼란에 빠집니다. 하강하는 공이 인형에 맞으면 공은 위로 튕기고 해당 인형은 파괴됩니다.",
+				"description": "살각시가 플레이어 쪽 좌우에 줄에 묶인 목각 저주 인형을 내려보냅니다. 인형은 등대처럼 흔들리는 빛을 위로 쏘며, 빛은 성급에 따라 35~95% 확률로 보스를 유도하고 고성급일수록 더 집중적으로 비춥니다. 빛에 닿고 있는 동안만 보스가 혼란에 빠집니다. 하강하는 공이 인형에 맞으면 공은 위로 튕기고 해당 인형은 파괴됩니다.",
 				"cooldown": 30.0,
 				"windup_seconds": 0.5,
-				"beam_homing_chance_pct_by_level": [35.0, 50.0, 65.0, 80.0, 95.0],
+				"beam_homing_chance_pct_by_level": [35.0, 61.4, 95.0],
 				"card_texture_path": "res://assets/sprites/lingpet/koyora_doll_curse_skillcard_imagegen_v1.png",
 				"icon_texture_path": "res://assets/sprites/lingpet/koyora_doll_curse_skill_icon_hwangyeok_v2.png",
 			},
@@ -927,14 +951,14 @@ const PETS := {
 				"id": "nekuring_skeleton_archer",
 				"runtime_kind": "skeleton_archer",
 				"name": "백골궁수진",
-				"description": "네쿠링이 플레이어 진영에 백골궁수진을 펼칩니다. 레벨이 오를수록 화살 발사 간격이 짧아지며, 3성부터 황금 궁수가 나타나 3발을 동시에 쏠 수 있습니다. 5성은 30% 확률로 궁수 2마리를 소환합니다.",
+				"description": "네쿠링이 플레이어 진영에 백골궁수진을 펼칩니다. 성급이 오를수록 화살 발사 간격이 짧아지며, 2성부터 황금 궁수가 나타나 3발을 동시에 쏠 수 있습니다. 3성은 30% 확률로 궁수 2마리를 소환합니다.",
 				"cooldown": 18.25,
 				"windup_seconds": 0.45,
-				"arrow_draw_time_by_level": [1.00, 0.92, 0.84, 0.76, 0.68],
-				"arrow_cooldown_min_by_level": [1.56, 1.40, 1.18, 0.97, 0.78],
-				"arrow_cooldown_max_by_level": [4.68, 4.06, 3.43, 2.81, 2.34],
-				"golden_chance_pct_by_level": [0.0, 0.0, 20.0, 30.0, 30.0],
-				"bonus_summon_chance_pct_by_level": [0.0, 0.0, 0.0, 0.0, 30.0],
+				"arrow_draw_time_by_level": [1.00, 0.8592, 0.68],
+				"arrow_cooldown_min_by_level": [1.56, 1.2168, 0.78],
+				"arrow_cooldown_max_by_level": [4.68, 3.6504, 2.34],
+				"golden_chance_pct_by_level": [0.0, 20.0, 30.0],
+				"bonus_summon_chance_pct_by_level": [0.0, 0.0, 30.0],
 				"card_texture_path": "res://assets/sprites/lingpet/nekuring_skeleton_archer_skillcard_imagegen_v1.png",
 				"icon_texture_path": "res://assets/sprites/lingpet/nekuring_skeleton_archer_skill_icon_imagegen_v1.png",
 			},
@@ -942,15 +966,15 @@ const PETS := {
 				"id": "nekuring_bone_barrier",
 				"runtime_kind": "bone_barrier",
 				"name": "백골호신진",
-				"description": "네쿠링이 플레이어 진영에 백골호신진을 펼칩니다. 레벨이 오를수록 호신진 폭이 넓어지며, 3성부터 20%/30%/40% 확률로 호신진을 1개 더 설치합니다.",
+				"description": "네쿠링이 플레이어 진영에 백골호신진을 펼칩니다. 성급이 오를수록 호신진 폭이 넓어지며, 2성부터 20%/40% 확률로 호신진을 1개 더 설치합니다.",
 				"cooldown": 21.0,
 				"windup_seconds": 0.0,
 				"build_time": 3.0,
 				"barrier_width": 72.0,
-				"barrier_width_by_level": [72.0, 84.0, 96.0, 108.0, 120.0],
+				"barrier_width_by_level": [72.0, 93.12, 120.0],
 				"barrier_height": 12.0,
 				"bonus_barrier_chance_pct": 0.0,
-				"bonus_barrier_chance_pct_by_level": [0.0, 0.0, 20.0, 30.0, 40.0],
+				"bonus_barrier_chance_pct_by_level": [0.0, 20.0, 40.0],
 				"card_texture_path": "res://assets/sprites/lingpet/nekuring_bone_barrier_skillcard_imagegen_v1.png",
 				"icon_texture_path": "res://assets/sprites/lingpet/nekuring_bone_barrier_skill_icon_imagegen_v1.png",
 			},
@@ -1015,12 +1039,12 @@ const PETS := {
 				"id": "monkeyring_banana_slice",
 				"runtime_kind": "banana_slice",
 				"name": "파초미끄럼",
-				"description": "빠나몽이 배 주머니에서 바나나를 꺼내 보스 진영 바닥에 던집니다. 레벨이 오르면 바나나가 두 개로 늘고 더 멀리 미끄러집니다.",
+				"description": "빠나몽이 배 주머니에서 바나나를 꺼내 보스 진영 바닥에 던집니다. 성급이 오르면 바나나가 두 개로 늘고 더 멀리 미끄러집니다.",
 				"cooldown": 18.0,
 				"windup_seconds": 0.45,
-				"banana_count_by_level": [1, 1, 2, 2, 2],
-				"slip_seconds_by_level": [0.45, 0.55, 0.65, 0.72, 0.80],
-				"slip_speed_by_level": [15.0, 16.25, 17.5, 18.75, 20.0],
+				"banana_count_by_level": [1, 2, 2],
+				"slip_seconds_by_level": [0.45, 0.604, 0.80],
+				"slip_speed_by_level": [15.0, 17.2, 20.0],
 				"card_texture_path": "res://assets/sprites/lingpet/monkeyring_banana_slice_skillcard_imagegen_v1.png",
 				"icon_texture_path": "res://assets/sprites/lingpet/monkeyring_banana_slice_skill_icon_hwangyeok_v2.png",
 			},
@@ -1028,11 +1052,11 @@ const PETS := {
 				"id": "monkeyring_wild_roar",
 				"runtime_kind": "wild_roar",
 				"name": "산왕호령",
-				"description": "빠나몽이 산왕호령으로 접근하는 공을 위쪽으로 튕겨냅니다. 레벨이 오르면 포효 반경과 순간 반사 배율이 커집니다.",
+				"description": "빠나몽이 산왕호령으로 접근하는 공을 위쪽으로 튕겨냅니다. 성급이 오르면 포효 반경과 순간 반사 배율이 커집니다.",
 				"cooldown": 27.0,
 				"windup_seconds": 0.0,
-				"roar_radius_by_level": [180.0, 198.0, 216.0, 234.0, 252.0],
-				"ball_boost_by_level": [2.6, 2.85, 3.1, 3.35, 3.6],
+				"roar_radius_by_level": [180.0, 211.68, 252.0],
+				"ball_boost_by_level": [2.6, 3.04, 3.6],
 				"card_texture_path": "res://assets/sprites/lingpet/monkeyring_wild_roar_skillcard_imagegen_v1.png",
 				"icon_texture_path": "res://assets/sprites/lingpet/monkeyring_wild_roar_skill_icon_hwangyeok_v2.png",
 			},
@@ -1040,7 +1064,7 @@ const PETS := {
 		"effect_text": "공을 직접 받아치면 기력 +40 / 획득 시 파초미끄럼 또는 산왕호령 중 하나를 액티브 스킬로 얻습니다. 패시브 효과는 획득 시 공용 풀에서 결정됩니다.",
 		"concept_art_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/monkeyring/monkeyring_cutin_art.png",
 		"concept_green_source_path": "res://assets/sprites/lingpet/monkey_lingpet_banana_pouch_tailtip_concept_imagegen_v1_green_source.png",
-		"note": "Monkeyring is a live hatch-pool pet sharing the common resonance egg art. Banana Slice ports Monkey King's original banana throw/slip skill into the lingpet active-skill runtime, but Lv.1 now starts at a shorter 0.45s slip and scales back to the legacy 0.80s duration by Lv.5. Acquisition cut-in uses the 4x4 / 16-frame AutoSprite sheet; acquisition click-dismiss and character-info click use the full 14x7 / 98-frame click Live2D sheet; in-battle companion click uses the downscaled 14x7 / 98-frame 128px companion sheet. In-game SD companion rendering uses a rear-view idle breathing 5x5 / 25-frame sheet, Maribo-style rear-3Q move-left and move-right 5x5 / 25-frame sheets, a dedicated rear tail-slap strike 5x5 / 25-frame sheet, and a Wild Roar rear cast 5x5 / 25-frame sheet.",
+		"note": "Monkeyring is a live hatch-pool pet sharing the common resonance egg art. Banana Slice ports Monkey King's original banana throw/slip skill into the lingpet active-skill runtime, with the compressed 3-star rank restoring the legacy 0.80s ceiling. Acquisition cut-in uses the 4x4 / 16-frame AutoSprite sheet; acquisition click-dismiss and character-info click use the full 14x7 / 98-frame click Live2D sheet; in-battle companion click uses the downscaled 14x7 / 98-frame 128px companion sheet. In-game SD companion rendering uses a rear-view idle breathing 5x5 / 25-frame sheet, Maribo-style rear-3Q move-left and move-right 5x5 / 25-frame sheets, a dedicated rear tail-slap strike 5x5 / 25-frame sheet, and a Wild Roar rear cast 5x5 / 25-frame sheet.",
 	},
 	"rabi": {
 		"id": "rabi",
@@ -1096,11 +1120,11 @@ const PETS := {
 				"id": "rabi_soul_clone",
 				"runtime_kind": "soul_clone",
 				"name": "혼령분신술",
-				"description": "모락모랑의 혼령분신술로 분신을 소환합니다. 3성부터 2마리, 5성부터 3마리가 나타나고 레벨이 오를수록 지속시간도 조금씩 늘어납니다. 분신은 플레이어 진영을 자유롭게 떠다니며 공을 몸으로 튕겨냅니다.",
+				"description": "모락모랑의 혼령분신술로 분신을 소환합니다. 2성부터 2마리, 3성부터 3마리가 나타나고 성급이 오를수록 지속시간도 늘어납니다. 분신은 플레이어 진영을 자유롭게 떠다니며 공을 몸으로 튕겨냅니다.",
 				"cooldown": 55.0,
 				"windup_seconds": 0.8,
-				"clone_count_by_level": [1, 1, 2, 2, 3],
-				"duration_seconds_by_level": [15.0, 16.0, 17.0, 18.0, 20.0],
+				"clone_count_by_level": [1, 2, 3],
+				"duration_seconds_by_level": [15.0, 17.2, 20.0],
 				"card_texture_path": "res://assets/sprites/lingpet/rabi_soul_clone_skillcard_imagegen_v1.png",
 				"icon_texture_path": "res://assets/sprites/lingpet/rabi_soul_clone_skill_icon_hwangyeok_v2.png",
 			},
@@ -1173,7 +1197,7 @@ const PETS := {
 			"id": "onimaru_headbutt",
 			"runtime_kind": "headbutt",
 			"name": "귀각충",
-			"description": "방망깨비가 시전 순간의 상대 위치로 돌진해 그 자리에 뿔을 박는 단일 박치기입니다. 보스가 착지 전 그 자리를 벗어나면 빈 벽을 들이받고, 충격 폭발 반경 안에 남아 있으면 기절시킵니다. 레벨이 오를수록 착지 충격 폭발과 스턴 적용 반경이 함께 넓어지고(약 80→160px), 적중한 상대의 기절 시간이 2.0초→3.5초로 늘어납니다. 단, 박치기 직후 방망깨비 자신도 잠시 행동불능에 빠지는데, 이 자기 기절은 레벨이 오를수록 5.0초→2.0초로 짧아집니다.",
+			"description": "방망깨비가 시전 순간의 상대 위치로 돌진해 그 자리에 뿔을 박는 단일 박치기입니다. 보스가 착지 전 그 자리를 벗어나면 빈 벽을 들이받고, 충격 폭발 반경 안에 남아 있으면 기절시킵니다. 성급이 오를수록 착지 충격 폭발과 스턴 적용 반경이 함께 넓어지고(약 80→160px), 적중한 상대의 기절 시간이 2.0초→3.5초로 늘어납니다. 단, 박치기 직후 방망깨비 자신도 잠시 행동불능에 빠지는데, 이 자기 기절은 성급이 오를수록 5.0초→2.0초로 짧아집니다.",
 			"cooldown": 30.0,
 			"windup_seconds": 0.45,
 			# Onimaru port of the arena-hero HornCharge: a single committed headbutt
@@ -1185,7 +1209,7 @@ const PETS := {
 			# then a recoil back to the launch lane. dash_radius drives the dash-trail glow.
 			"disable_moving_miss": 1.0,
 			"ground_slam": 1.0,
-			"headbutt_count_by_level": [1, 1, 1, 1, 1],
+			"headbutt_count_by_level": [1, 1, 1],
 			# Knockback PARITY with the arena HornCharge: the base skill KNOCKBACK_VELOCITY
 			# (13.0, shared with Lunabi) x 5.6 = 72.8 px/frame, matching the Python original's
 			# fixed 73 px/frame (downtown/hero_skills.py:4586, itself 104 x 0.7). This rockets
@@ -1193,17 +1217,17 @@ const PETS := {
 			# 13 x 1.25 = 16.25 px/frame (~170px) generic-hit shove. Flat across levels because
 			# the original HornCharge knockback is a fixed value, not level-scaled. Onimaru-only
 			# lever (Lunabi keeps its default KNOCKBACK_SCALE_BY_LEVEL).
-			"knockback_scale_by_level": [5.6, 5.6, 5.6, 5.6, 5.6],
-			"mega_chance_by_level": [0.0, 0.0, 0.0, 0.0, 0.0],
-			"dash_radius_by_level": [31.0, 36.0, 41.0, 46.0, 52.0],
-			"slam_radius_by_level": [80.0, 100.0, 120.0, 140.0, 160.0],
-			"hit_stun_seconds_by_level": [2.0, 2.375, 2.75, 3.125, 3.5],
-			"self_stun_seconds_by_level": [5.0, 4.25, 3.5, 2.75, 2.0],
+			"knockback_scale_by_level": [5.6, 5.6, 5.6],
+			"mega_chance_by_level": [0.0, 0.0, 0.0],
+			"dash_radius_by_level": [31.0, 40.24, 52.0],
+			"slam_radius_by_level": [80.0, 115.2, 160.0],
+			"hit_stun_seconds_by_level": [2.0, 2.66, 3.5],
+			"self_stun_seconds_by_level": [5.0, 3.68, 2.0],
 			# Dedicated debug-only card/icon art. Keep enabled=false until normal release.
 			"card_texture_path": "res://assets/sprites/lingpet/onimaru_headbutt_skillcard_imagegen_v1.png",
 			"icon_texture_path": "res://assets/sprites/lingpet/onimaru_headbutt_skill_icon_hwangyeok_v2.png",
 		},
-		"effect_text": "공을 직접 받아치면 기력 +40 / 귀각충: 30초마다 시전 순간의 상대 위치로 돌진해 뿔을 박는 단일 박치기입니다. 보스가 그 자리에 남아 있으면 기절하고, 벗어나면 빈 벽 충돌만 발생합니다. 레벨이 오를수록 도달·명중 범위와 상대 기절(2.0~3.5초)이 커지고 자기 기절(5.0~2.0초)은 짧아집니다. 패시브 효과는 획득 시 공용 풀에서 결정됩니다.",
+		"effect_text": "공을 직접 받아치면 기력 +40 / 귀각충: 30초마다 시전 순간의 상대 위치로 돌진해 뿔을 박는 단일 박치기입니다. 보스가 그 자리에 남아 있으면 기절하고, 벗어나면 빈 벽 충돌만 발생합니다. 성급이 오를수록 도달·명중 범위와 상대 기절(2.0~3.5초)이 커지고 자기 기절(5.0~2.0초)은 짧아집니다. 패시브 효과는 획득 시 공용 풀에서 결정됩니다.",
 		"concept_art_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/onimaru/onimaru_cutin_art.png",
 		"concept_magenta_source_path": "res://assets/sprites/lingpet/onimaru_lingpet_live2d_anchor_v2_amber_magenta_source.png",
 		"note": "Onimaru is debug-only and uses the accepted v2 transparent Live2D anchor recolored to the amber/gold first-choice ring-part gem palette as the source for a dedicated AutoSprite-derived 8x4 / 32-frame acquisition Live2D loop, a dedicated identity-locked standing companion idle sheet, a dedicated AutoSprite left/right companion movement pair, a dedicated AutoSprite-derived kanabo strike sheet aligned to the runtime impact frame, and a dedicated AutoSprite-derived 14x7 click reaction sheet shared by acquisition dismiss and panel click. The click sheet uses the grip-fix retime that removes early frames where the kanabo reads as dropped, with a downscaled companion click sheet for battle. Dedicated Headbutt card/icon art is accepted. Onimaru was promoted to the production hatch pool (enabled:true) on 2026-07-04, keeping debug_enabled:true for F7 quick-select; pending in-game pixel/feel QA.",
@@ -1264,15 +1288,15 @@ const PETS := {
 			"id": "rahoset_sand_prison",
 			"runtime_kind": "sand_prison",
 			"name": "황사진옥",
-			"description": "라호세트가 보스 주위에 황사진옥을 세웁니다. 생성 시간은 1성 1.5초에서 5성 0.7초로 짧아지고, 생성 중 보스가 진옥 밖으로 빠져나가면 MISS가 되어 진옥이 모래바람에 쓸려 사라집니다. 붙잡히면 감금 시간이 1성 2.3초에서 5성 4.0초까지 늘어나며 보스의 좌우 이동 범위가 진옥 안으로 제한됩니다. 3~4성은 30%로 1회, 5성은 50%로 최대 2회 다시 소환합니다.",
+			"description": "라호세트가 보스 주위에 황사진옥을 세웁니다. 생성 시간은 1성 1.5초에서 3성 0.7초로 짧아지고, 생성 중 보스가 진옥 밖으로 빠져나가면 MISS가 되어 진옥이 모래바람에 쓸려 사라집니다. 붙잡히면 감금 시간이 1성 2.3초에서 3성 4초까지 늘어나며 보스의 좌우 이동 범위가 진옥 안으로 제한됩니다. 2성은 30%로 1회, 3성은 50%로 최대 2회 다시 소환합니다.",
 			"cooldown": 30.0,
-			"cooldown_by_level": [30.0, 30.0, 30.0, 30.0, 30.0],
+			"cooldown_by_level": [30.0, 30.0, 30.0],
 			"windup_seconds": 0.4,
-			"windup_seconds_by_level": [0.4, 0.4, 0.4, 0.4, 0.4],
+			"windup_seconds_by_level": [0.4, 0.4, 0.4],
 			"card_texture_path": "res://assets/sprites/lingpet/rahoset_sand_prison_skillcard_imagegen_v1.png",
 			"icon_texture_path": "res://assets/sprites/lingpet/rahoset_sand_prison_skill_icon_hwangyeok_v2.png",
 		},
-		"effect_text": "공을 직접 받아치면 기력 +40 / 황사진옥: 30초마다 보스 주위에 진옥을 세웁니다. 생성(1성 1.5초~5성 0.7초) 중 보스가 빠져나가면 MISS, 붙잡히면 감금(1성 2.3초~5성 4.0초) 동안 좌우 이동이 진옥 안으로 제한됩니다. 3~4성은 30%로 1회, 5성은 50%로 최대 2회 다시 소환합니다. 패시브 효과는 획득 시 공용 풀에서 결정됩니다.",
+		"effect_text": "공을 직접 받아치면 기력 +40 / 황사진옥: 30초마다 보스 주위에 진옥을 세웁니다. 생성(1성 1.5초~3성 0.7초) 중 보스가 빠져나가면 MISS, 붙잡히면 감금(1성 2.3초~3성 4초) 동안 좌우 이동이 진옥 안으로 제한됩니다. 2성은 30%로 1회, 3성은 50%로 최대 2회 다시 소환합니다. 패시브 효과는 획득 시 공용 풀에서 결정됩니다.",
 		"concept_art_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rahoset/rahoset_cutin_art.png",
 		"concept_magenta_source_path": "res://assets/sprites/lingpet/rahoset_lingpet_live2d_anchor_v1_magenta_source.png",
 		"note": "Rahoset is debug-only. The Sand Prison active-skill runtime shipped 2026-07-02 (lingpet_sand_prison_skill + host/dispatcher wiring, sealed by lingpet_sand_prison_skill_smoke); dedicated Sand Prison card/icon art is now accepted for debug-only use. In-game companion sheets are now REAR-VIEW (뒷모습): companion_idle/move/walk/cast use rahoset_companion_rear_hover_25f (custom AutoSprite strict-back-view wing-flap hover), companion_strike uses rahoset_companion_rear_strike_25f (rear forward dive, wings sweep, impact remapped to animator cell 22). This replaces the earlier front-hover placeholder (superseded/removed) so the flight pet faces away like the other pets. Acquisition/click/panel playback still use the AutoSprite-derived staff-action transition sheet (frame 0 matches the acquisition hover angle, then eases into the raised-staff open-wing action pose). Rahoset was promoted to the production hatch pool (enabled:true) on 2026-07-04, keeping debug_enabled:true for F7 quick-select; pending in-game pixel/feel QA.",
@@ -1361,10 +1385,10 @@ const PETS := {
 				"name": "별똬리",
 				"description": "오로샤가 가까운 벽을 굴러 올라가 보스를 별자리 고리로 휘감아 1.5~3.5초 동안 이동 속도를 60% 늦춥니다. 둔화가 끝나면 반대편 벽으로 굴러 내려옵니다.",
 				"cooldown": 40.0,
-				"cooldown_by_level": [40.0, 35.0, 30.0, 30.0, 30.0],
+				"cooldown_by_level": [40.0, 35.6, 30.0],
 				"windup_seconds": 0.3,
 				"slow_duration": 1.5,
-				"slow_duration_by_level": [1.5, 2.0, 2.5, 3.0, 3.5],
+				"slow_duration_by_level": [1.5, 2.38, 3.5],
 				"slow_multiplier": 0.4,
 				"card_texture_path": "res://assets/sprites/lingpet/orosha_star_coil_skillcard_imagegen_v1.png",
 				"icon_texture_path": "res://assets/sprites/lingpet/orosha_star_coil_skill_icon_hwangyeok_v2.png",
@@ -1525,20 +1549,73 @@ static func get_visual_layout_value(pet_id: String, layout_key: String, fallback
 
 
 static func clamp_skill_level(level: int) -> int:
+	# Raw/base ownership boundary. Do not use this for effective ranks.
 	return clampi(level, SKILL_LEVEL_MIN, SKILL_LEVEL_MAX)
 
 
+static func normalize_effective_skill_level(level: int) -> int:
+	return maxi(SKILL_LEVEL_MIN, level)
+
+
+static func resolve_level_array_value(
+	values: Array,
+	level: int,
+	fallback: Variant = 0.0,
+	extrapolate_numeric: bool = true,
+	numeric_floor: Variant = null
+) -> Variant:
+	if values.is_empty():
+		return fallback
+	var effective_level := normalize_effective_skill_level(level)
+	if effective_level <= values.size():
+		return values[effective_level - 1]
+	var last_value: Variant = values[values.size() - 1]
+	if not extrapolate_numeric or values.size() < SKILL_LEVEL_MAX:
+		return last_value
+	var first_value: Variant = values[0]
+	# Integer tables encode counts, unlocks, and other structural milestones.
+	# They keep the legacy 5-star endpoint after authored rank 3. Float lanes
+	# continue with the legacy one-rank slope so an effective 4+ bonus remains
+	# meaningful, matching the player-Mugong overcap contract.
+	if first_value is int and last_value is int:
+		return last_value
+	if not (first_value is float or first_value is int):
+		return last_value
+	if not (last_value is float or last_value is int):
+		return last_value
+	# Repeated endpoints encode authored milestone/step lanes (for example a
+	# probability that unlocks at rank 2 and stays flat at rank 3). They hold the
+	# endpoint instead of acquiring an accidental continuous overflow slope.
+	var previous_value: Variant = values[values.size() - 2]
+	if (
+		(previous_value is float or previous_value is int)
+		and is_equal_approx(float(previous_value), float(last_value))
+	):
+		return last_value
+	var overflow_steps := effective_level - SKILL_LEVEL_MAX
+	var legacy_step := (float(last_value) - float(first_value)) / LEGACY_AUTHORED_LEVEL_SPAN
+	var extrapolated := float(last_value) + legacy_step * float(overflow_steps)
+	if numeric_floor is float or numeric_floor is int:
+		extrapolated = maxf(float(numeric_floor), extrapolated)
+	return extrapolated
+
+
 static func get_skill_level_value(skill_data: Dictionary, effect_key: String, level: int, fallback: float = 0.0) -> float:
-	var normalized_level := clamp_skill_level(level)
 	var level_values_key := effect_key + "_by_level"
 	var level_values: Variant = skill_data.get(level_values_key, [])
 	if level_values is Array and not (level_values as Array).is_empty():
-		var index := clampi(normalized_level - 1, 0, (level_values as Array).size() - 1)
-		return float((level_values as Array)[index])
+		return float(resolve_level_array_value(
+			level_values as Array,
+			level,
+			fallback,
+			true,
+			LEVEL_VALUE_NUMERIC_FLOORS.get(effect_key, null)
+		))
 	return float(skill_data.get(effect_key, fallback))
 
 
 static func get_active_skill(pet_id: String, skill_id: String = DEFAULT_ACTIVE_SKILL_SENTINEL, level: int = DEFAULT_ACTIVE_SKILL_LEVEL) -> Dictionary:
+	level = normalize_effective_skill_level(level)
 	var active_pool := get_active_skill_pool(pet_id)
 	var normalized_skill_id := _normalize_skill_id(skill_id)
 	var allow_primary_fallback := normalized_skill_id == DEFAULT_ACTIVE_SKILL_SENTINEL
@@ -1622,6 +1699,7 @@ static func get_passive_icon_path(pet_id: String, passive_id: String) -> String:
 
 
 static func get_passive_skill(_pet_id: String, passive_id: String = "", level: int = DEFAULT_PASSIVE_SKILL_LEVEL) -> Dictionary:
+	level = normalize_effective_skill_level(level)
 	# Resolve a single passive against the common pool. This used to build the
 	# WHOLE level-applied pool (one deep copy per passive) just to pick one entry,
 	# then re-apply the level a second time -- and get_active_skill() /
@@ -2209,7 +2287,7 @@ static func _get_passive_skill_pool_from_entry(entry: Dictionary) -> Array[Dicti
 
 static func _apply_active_skill_level(skill_data: Dictionary, level: int) -> Dictionary:
 	var result := _apply_skill_level_values(skill_data, level)
-	var normalized_level := clamp_skill_level(level)
+	var normalized_level := normalize_effective_skill_level(level)
 	var base_cooldown := float(result.get("cooldown", 0.0))
 	var level_cooldown_reduction_pct := _get_array_level_value(ACTIVE_COOLDOWN_REDUCTION_PCT_BY_LEVEL, normalized_level, 0.0)
 	var has_explicit_cooldown_by_level := skill_data.has("cooldown_by_level")
@@ -2231,7 +2309,7 @@ static func _apply_active_skill_level(skill_data: Dictionary, level: int) -> Dic
 
 static func _apply_skill_level_values(skill_data: Dictionary, level: int) -> Dictionary:
 	var result := skill_data.duplicate(true)
-	var normalized_level := clamp_skill_level(level)
+	var normalized_level := normalize_effective_skill_level(level)
 	result["level"] = normalized_level
 	result["max_level"] = SKILL_LEVEL_MAX
 	result["level_label"] = LanguageSettings.format_guardian_skill_level(normalized_level)
@@ -2245,10 +2323,7 @@ static func _apply_skill_level_values(skill_data: Dictionary, level: int) -> Dic
 
 
 static func _get_array_level_value(values: Array, level: int, fallback: float = 0.0) -> float:
-	if values.is_empty():
-		return fallback
-	var index := clampi(clamp_skill_level(level) - 1, 0, values.size() - 1)
-	return float(values[index])
+	return float(resolve_level_array_value(values, level, fallback))
 
 
 static func _normalize_passive_skill_id_alias(passive_id: String) -> String:

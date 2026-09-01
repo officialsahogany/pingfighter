@@ -187,8 +187,8 @@ func _verify_catalog_dispatcher_and_levels() -> void:
 	_expect(LingpetSkillDispatcher.is_star_coil(SKILL_ID), "dispatcher helper should recognize Orosha Star Coil")
 	_expect(LingpetSkillDispatcher.has_exclusive_resource_class(SKILL_ID, LingpetSkillDispatcher.RESOURCE_CLASS_POS_OVERRIDE), "Star Coil should reserve the companion position override resource")
 
-	var expected_cooldowns := [40.0, 35.0, 30.0, 30.0, 30.0]
-	var expected_durations := [1.5, 2.0, 2.5, 3.0, 3.5]
+	var expected_cooldowns := [40.0, 35.6, 30.0, 27.5, 25.0]
+	var expected_durations := [1.5, 2.38, 3.5, 4.0, 4.5]
 	for index in range(expected_cooldowns.size()):
 		var level := index + 1
 		var skill: Dictionary = LingpetCatalog.get_active_skill("orosha", SKILL_ID, level)
@@ -228,7 +228,7 @@ func _verify_fsm_reaches_bind_and_slow_owner() -> void:
 	_expect(skill.get_companion_position_override(Vector2.ZERO) == snapshot.get("star_coil_body_pos", Vector2.INF), "Star Coil override position should follow the FSM body position")
 	_expect(bool(owner.lingpet_star_coil_boss_slow_active), "Star Coil bind should write boss slow active")
 	_expect(is_equal_approx(float(owner.lingpet_star_coil_boss_slow_multiplier), 0.4), "Star Coil bind should write 0.4 slow multiplier")
-	_expect(is_equal_approx(float(snapshot.get("star_coil_bind_duration", 0.0)), 3.5), "Star Coil Lv.5 bind should last 3.5s")
+	_expect(is_equal_approx(float(snapshot.get("star_coil_bind_duration", 0.0)), 4.5), "Star Coil effective Lv.5 bind should continue the legacy duration slope")
 	_expect(str(snapshot.get("star_coil_wall_side", "")) == "left", "Star Coil should select the nearest left wall for this boss position")
 	var bind_frame := int(snapshot.get("star_coil_bind_frame", -1))
 	_expect(bind_frame >= 0 and bind_frame < 16, "Star Coil bind snapshot should expose a 0..15 body-sheet frame")
@@ -298,7 +298,7 @@ func _verify_star_coil_level_tier_cc_policy() -> void:
 
 
 func _verify_lv1_2_dash_breaks_bind() -> void:
-	for level in [1, 2]:
+	for level in [1]:
 		var owner := FakeOwner.new()
 		var boss_ai := FakeBossAiState.new()
 		var registry := FakeRegistry.new(boss_ai)
@@ -319,7 +319,7 @@ func _verify_lv1_2_dash_breaks_bind() -> void:
 
 
 func _verify_lv3_plus_blocks_boss_dash() -> void:
-	for level in [3, 4, 5]:
+	for level in [2, 3, 4, 5]:
 		var owner := FakeOwner.new()
 		var boss_ai := FakeBossAiState.new()
 		var registry := FakeRegistry.new(boss_ai)
@@ -333,7 +333,7 @@ func _verify_lv3_plus_blocks_boss_dash() -> void:
 		_expect(str(snapshot.get("star_coil_phase", "")) == "bind", "Star Coil Lv.%d should keep binding even if a fake boss dash flag appears" % level)
 		_expect(bool(owner.lingpet_star_coil_block_boss_dash), "Star Coil Lv.%d should write dash-block owner flag while binding" % level)
 		_expect(bool(snapshot.get("star_coil_block_boss_dash", false)), "Star Coil Lv.%d snapshot should expose dash-block while binding" % level)
-		_expect(bool(owner.lingpet_star_coil_freeze_boss_skill_cd) == (level >= 5), "Star Coil Lv.%d cooldown-freeze owner flag should match Lv.5 threshold" % level)
+		_expect(bool(owner.lingpet_star_coil_freeze_boss_skill_cd) == (level >= 3), "Star Coil Lv.%d cooldown-freeze owner flag should match the compressed Lv.3 threshold" % level)
 
 	var owner := FakeOwner.new()
 	var registry := FakeRegistry.new()
@@ -368,12 +368,12 @@ func _verify_lv5_freezes_boss_skill_cooldown() -> void:
 	BattleEffectsUpdateController.new().update(1.0 / 60.0, effects_context, {})
 	_expect(bool(effects_context.get("active_item_boss_skill_cooldown_paused", false)), "effects controller should OR Star Coil Lv.5 into the shared boss skill cooldown pause flag")
 
-	var owner_lv4 := FakeOwner.new()
-	var skill_lv4 := LingpetStarCoilSkill.new()
-	var context_lv4 := _launch_context(owner_lv4, 4)
-	_expect(bool(skill_lv4.launch(Vector2(380.0, 650.0), owner_lv4, context_lv4)), "Star Coil Lv.4 cooldown-freeze guard scenario should launch")
-	_expect(_advance_until_phase(skill_lv4, owner_lv4, context_lv4, "bind", 240), "Star Coil Lv.4 cooldown-freeze guard scenario should reach bind")
-	_expect(not bool(owner_lv4.lingpet_star_coil_freeze_boss_skill_cd), "Star Coil Lv.4 should not freeze boss skill cooldown")
+	var owner_lv2 := FakeOwner.new()
+	var skill_lv2 := LingpetStarCoilSkill.new()
+	var context_lv2 := _launch_context(owner_lv2, 2)
+	_expect(bool(skill_lv2.launch(Vector2(380.0, 650.0), owner_lv2, context_lv2)), "Star Coil Lv.2 cooldown-freeze guard scenario should launch")
+	_expect(_advance_until_phase(skill_lv2, owner_lv2, context_lv2, "bind", 240), "Star Coil Lv.2 cooldown-freeze guard scenario should reach bind")
+	_expect(not bool(owner_lv2.lingpet_star_coil_freeze_boss_skill_cd), "Star Coil Lv.2 should not freeze boss skill cooldown")
 
 
 func _verify_host_wiring_and_cleanup_guards() -> void:

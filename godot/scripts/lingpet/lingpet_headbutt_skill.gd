@@ -1,6 +1,7 @@
 extends RefCounted
 
 const LingpetHeadbuttRenderer := preload("res://scripts/lingpet/lingpet_headbutt_renderer.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
@@ -24,11 +25,11 @@ const MISS_TEXT_SECONDS := 0.85
 const TRAIL_MAX_POINTS := 12
 const COMBO_MIN_COUNT := 1
 const COMBO_MAX_COUNT := 3
-const COMBO_COUNT_BY_LEVEL := [1, 1, 2, 2, 3]
-const KNOCKBACK_SCALE_BY_LEVEL := [1.10, 1.175, 1.25, 1.325, 1.40]
-const MEGA_CHANCE_BY_LEVEL := [0.0, 0.0, 0.20, 0.20, 0.25]
-const MEGA_KNOCKBACK_BONUS_PCT_BY_LEVEL := [0.0, 0.0, 0.30, 0.30, 0.50]
-const MEGA_STUN_SECONDS_BY_LEVEL := [0.0, 0.0, 1.0, 1.0, 1.5]
+const COMBO_COUNT_BY_LEVEL := [1, 2, 3]
+const KNOCKBACK_SCALE_BY_LEVEL := [1.10, 1.232, 1.40]
+const MEGA_CHANCE_BY_LEVEL := [0.0, 0.20, 0.25]
+const MEGA_KNOCKBACK_BONUS_PCT_BY_LEVEL := [0.0, 0.30, 0.50]
+const MEGA_STUN_SECONDS_BY_LEVEL := [0.0, 1.0, 1.5]
 const MEGA_CHARGE_SECONDS := 2.0
 const MEGA_STUN_SOURCE := "lingpet_headbutt_mega"
 const HIT_STUN_SOURCE := "lingpet_headbutt_hit"
@@ -101,7 +102,7 @@ var _has_last_boss_pos := false
 # ground_slam still commits to the cast-time boss spot, so a boss that leaves that spot
 # is allowed to dodge into an empty-wall slam. Every real hit applies _hit_stun_seconds
 # of boss stun (riding the stun-owned knockback like a mega), and the caster pays a
-# self-stun that SHRINKS with level (Lv.1 long -> Lv.5 short).
+# self-stun that SHRINKS with level (Lv.1 long -> Lv.3 short).
 var _dash_radius := DASH_RADIUS
 # Ground-slam blast radius: drives BOTH the visible shockwave size AND the stun catch
 # area (a boss within _slam_radius of the locked spot is stunned). Scales with level via
@@ -735,7 +736,7 @@ func _should_miss_moving_target(origin: Vector2, boss_pos: Vector2, moving_speed
 
 
 func _get_active_skill_level(launch_context: Dictionary) -> int:
-	return clampi(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))), 1, 5)
+	return LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))))
 
 
 func _resolve_combo_total(launch_context: Dictionary) -> int:
@@ -768,10 +769,7 @@ func _resolve_optional_seconds(launch_context: Dictionary, key: String) -> float
 
 
 func _get_level_array_value(values: Array, fallback: float) -> float:
-	if values.is_empty():
-		return fallback
-	var index := clampi(_active_skill_level, 1, values.size()) - 1
-	return float(values[index])
+	return float(LingpetCatalog.resolve_level_array_value(values, _active_skill_level, fallback))
 
 
 func _roll_mega(launch_context: Dictionary) -> bool:

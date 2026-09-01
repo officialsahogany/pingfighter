@@ -1,5 +1,7 @@
 extends RefCounted
 
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+
 # Serabi (세라비 / orbi) active skill 중력가속 / Gravity Accel.
 # Ported from the original PingFighter chronos (키르케) GravityControl hero skill
 # (downtown/hero_skills.py `GravityControl`). The original warps gravity on the
@@ -37,8 +39,8 @@ const MAX_VERTICAL_SPEED := 10.0
 const MAX_TOTAL_SPEED_MULT := 1.7
 const MIN_TOTAL_SPEED_CAP := 12.0
 
-const DEFAULT_DURATION_BY_LEVEL: Array[float] = [2.0, 2.5, 3.0, 3.5, 4.0]
-const DEFAULT_STRENGTH_BY_LEVEL: Array[float] = [28.8, 36.0, 43.2, 50.4, 57.6]
+const DEFAULT_DURATION_BY_LEVEL: Array[float] = [2.0, 2.88, 4.0]
+const DEFAULT_STRENGTH_BY_LEVEL: Array[float] = [28.8, 41.472, 57.6]
 
 const PARTICLE_MAX := 48
 const AMBIENT_INTERVAL := 0.05
@@ -87,7 +89,7 @@ func can_arm(params: Dictionary) -> bool:
 
 func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = {}) -> bool:
 	reset()
-	_active_skill_level = clampi(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))), 1, 5)
+	_active_skill_level = LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))))
 	_duration = _resolve_level_float(launch_context, "duration_seconds", DEFAULT_DURATION_BY_LEVEL)
 	_strength = _resolve_level_float(launch_context, "gravity_strength", DEFAULT_STRENGTH_BY_LEVEL)
 	_active_seconds = _duration
@@ -183,8 +185,7 @@ func _resolve_level_float(launch_context: Dictionary, key: String, fallback_by_l
 	var supplied := float(launch_context.get(key, -1.0))
 	if supplied > 0.0:
 		return supplied
-	var index := clampi(_active_skill_level - 1, 0, fallback_by_level.size() - 1)
-	return fallback_by_level[index]
+	return float(LingpetCatalog.resolve_level_array_value(fallback_by_level, _active_skill_level, fallback_by_level[0]))
 
 
 func _spawn_ambient_particles(delta: float) -> void:

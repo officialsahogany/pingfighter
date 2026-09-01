@@ -2,6 +2,7 @@ extends RefCounted
 
 const LingpetBoneBarrierPayloadFactory := preload("res://scripts/lingpet/lingpet_bone_barrier_payload_factory.gd")
 const LingpetBoneBarrierRenderer := preload("res://scripts/lingpet/lingpet_bone_barrier_renderer.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
@@ -9,8 +10,8 @@ const GAME_LEFT := 0.0
 const GAME_RIGHT := FIELD_WIDTH
 # Widths are the original Necro BoneBarrier values scaled to 60% (-40%):
 # original [120, 140, 160, 180, 200] -> [72, 84, 96, 108, 120].
-const BARRIER_WIDTH_BY_LEVEL := [72.0, 84.0, 96.0, 108.0, 120.0]
-const BONUS_BARRIER_CHANCE_BY_LEVEL := [0.0, 0.0, 0.20, 0.30, 0.40]
+const BARRIER_WIDTH_BY_LEVEL := [72.0, 93.12, 120.0]
+const BONUS_BARRIER_CHANCE_BY_LEVEL := [0.0, 0.20, 0.40]
 const BARRIER_WIDTH := 72.0
 const BARRIER_HEIGHT := 12.0
 const BUILD_TIME := 3.0
@@ -401,7 +402,7 @@ func _get_built_count() -> int:
 
 
 func _get_active_skill_level(launch_context: Dictionary) -> int:
-	return clampi(int(launch_context.get("active_skill_level", launch_context.get("skill_level", _active_skill_level))), 1, 5)
+	return LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", _active_skill_level))))
 
 
 func _sync_level_values(launch_context: Dictionary) -> void:
@@ -411,10 +412,7 @@ func _sync_level_values(launch_context: Dictionary) -> void:
 
 
 func _get_level_array_value(values: Array, fallback: float) -> float:
-	if values.is_empty():
-		return fallback
-	var index := clampi(_active_skill_level - 1, 0, values.size() - 1)
-	return float(values[index])
+	return float(LingpetCatalog.resolve_level_array_value(values, _active_skill_level, fallback))
 
 
 func _get_install_count_for_launch(launch_context: Dictionary) -> int:

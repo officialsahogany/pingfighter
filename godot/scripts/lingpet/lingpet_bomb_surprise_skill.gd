@@ -1,6 +1,7 @@
 extends RefCounted
 
 const LingpetBombSurprisePayloadFactory := preload("res://scripts/lingpet/lingpet_bomb_surprise_payload_factory.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
@@ -12,13 +13,15 @@ const BOSS_STUN_SECONDS := 3.0
 const PLAYER_STUN_SECONDS := 0.8
 const BOSS_KNOCKBACK_VELOCITY := 52.0
 const PLAYER_KNOCKBACK_SCALE := 0.30
-const BOSS_STUN_SECONDS_BY_LEVEL := [3.0, 3.3, 3.7, 4.1, 4.6]
-const BOSS_KNOCKBACK_VELOCITY_BY_LEVEL := [52.0, 56.0, 60.0, 66.0, 72.0]
-const PLAYER_STUN_SECONDS_BY_LEVEL := [0.80, 0.72, 0.62, 0.52, 0.40]
-const PLAYER_KNOCKBACK_SCALE_BY_LEVEL := [0.30, 0.27, 0.24, 0.21, 0.18]
+const BOSS_STUN_SECONDS_BY_LEVEL := [3.0, 3.704, 4.6]
+const BOSS_KNOCKBACK_VELOCITY_BY_LEVEL := [52.0, 60.8, 72.0]
+const PLAYER_STUN_SECONDS_BY_LEVEL := [0.80, 0.624, 0.40]
+const PLAYER_KNOCKBACK_SCALE_BY_LEVEL := [0.30, 0.2472, 0.18]
+const MIN_PLAYER_STUN_SECONDS := 0.0
+const MIN_PLAYER_KNOCKBACK_SCALE := 0.0
 # 자폭 구조 확률: 퓨즈 만료 판정이 플레이어쪽(자폭)일 때만 1회 굴리는 유예 확률.
 # 성공 시 폭탄이 보스에게 날아가 보스쪽 폭발로 대체된다(최종 보스폭발률 = q + (1-q)p).
-const SELF_RESCUE_CHANCE_BY_LEVEL := [0.0, 0.10, 0.20, 0.30, 0.40]
+const SELF_RESCUE_CHANCE_BY_LEVEL := [0.0, 0.176, 0.40]
 const REROUTE_FLIGHT_SPEED := 980.0
 const REROUTE_ARRIVE_DISTANCE := 10.0
 const REROUTE_FAILSAFE_SECONDS := 1.2
@@ -146,8 +149,8 @@ func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = 
 	_active_skill_level = _get_active_skill_level(launch_context)
 	_boss_stun_seconds = _get_level_float(BOSS_STUN_SECONDS_BY_LEVEL, _active_skill_level, BOSS_STUN_SECONDS)
 	_boss_knockback_velocity = _get_level_float(BOSS_KNOCKBACK_VELOCITY_BY_LEVEL, _active_skill_level, BOSS_KNOCKBACK_VELOCITY)
-	_player_stun_seconds = _get_level_float(PLAYER_STUN_SECONDS_BY_LEVEL, _active_skill_level, PLAYER_STUN_SECONDS)
-	_player_knockback_scale = _get_level_float(PLAYER_KNOCKBACK_SCALE_BY_LEVEL, _active_skill_level, PLAYER_KNOCKBACK_SCALE)
+	_player_stun_seconds = maxf(MIN_PLAYER_STUN_SECONDS, _get_level_float(PLAYER_STUN_SECONDS_BY_LEVEL, _active_skill_level, PLAYER_STUN_SECONDS))
+	_player_knockback_scale = maxf(MIN_PLAYER_KNOCKBACK_SCALE, _get_level_float(PLAYER_KNOCKBACK_SCALE_BY_LEVEL, _active_skill_level, PLAYER_KNOCKBACK_SCALE))
 	_self_rescue_chance = _get_level_float(SELF_RESCUE_CHANCE_BY_LEVEL, _active_skill_level, 0.0)
 	_self_rescue_roll_override = clampf(float(launch_context.get("self_rescue_roll", -1.0)), -1.0, 1.0)
 	_active = true
@@ -251,6 +254,8 @@ func get_snapshot() -> Dictionary:
 		"bomb_surprise_self_rescue_chance": _self_rescue_chance,
 		"bomb_surprise_reroute_active": _phase == PHASE_REROUTE_TO_BOSS,
 		"bomb_surprise_last_self_rescue": _last_self_rescue,
+		"bomb_surprise_player_stun_seconds": _player_stun_seconds,
+		"bomb_surprise_player_knockback_scale": _player_knockback_scale,
 		"bomb_surprise_last_knockback_velocity": _last_knockback_velocity,
 		"bomb_surprise_last_stun_frames": _last_stun_frames,
 		"bomb_surprise_particle_count": _particles.size(),
@@ -596,14 +601,11 @@ func _get_launch_home_pos(origin: Vector2, launch_context: Dictionary) -> Vector
 
 
 func _get_active_skill_level(launch_context: Dictionary) -> int:
-	return clampi(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))), 1, BOSS_STUN_SECONDS_BY_LEVEL.size())
+	return LingpetCatalog.normalize_effective_skill_level(int(launch_context.get("active_skill_level", launch_context.get("skill_level", 1))))
 
 
 func _get_level_float(values: Array, active_skill_level: int, fallback: float) -> float:
-	if values.is_empty():
-		return fallback
-	var index := clampi(active_skill_level, 1, values.size()) - 1
-	return float(values[index])
+	return float(LingpetCatalog.resolve_level_array_value(values, active_skill_level, fallback))
 
 
 func _get_attached_position(owner: Object) -> Vector2:

@@ -117,7 +117,7 @@ func _verify_catalog_dispatcher_and_assets() -> void:
 	var skill: Dictionary = LingpetCatalog.get_active_skill("monkeyring")
 	_expect(str(skill.get("id", "")) == SKILL_ID, "Ppanamong default active skill should be Banana Slice")
 	_expect(str(skill.get("runtime_kind", "")) == "banana_slice", "Banana Slice catalog entry should use banana_slice runtime kind")
-	_expect(str(skill.get("name", "")) == "바나나 슬라이스", "Banana Slice should use the requested Korean skill name")
+	_expect(str(skill.get("name", "")) == "파초미끄럼", "Banana Slice should expose its rebranded Korean skill name")
 	_expect(str(skill.get("description", "")).find("바나나 두 개를 꺼내") < 0, "Banana Slice description should not claim Lv.1 always throws two bananas")
 	_expect(is_equal_approx(float(skill.get("cooldown", 0.0)), 18.0), "Banana Slice should keep the original 18-second cooldown")
 	_expect(is_equal_approx(float(skill.get("windup_seconds", 0.0)), 0.45), "Banana Slice should use the Ppanamong 0.45-second windup")
@@ -132,18 +132,18 @@ func _verify_level_scaling_tables_and_launch_context() -> void:
 	var lv3: Dictionary = LingpetCatalog.get_active_skill("monkeyring", SKILL_ID, 3)
 	var lv5: Dictionary = LingpetCatalog.get_active_skill("monkeyring", SKILL_ID, 5)
 	_expect(int(lv1.get("banana_count", 0)) == 1, "Banana Slice Lv.1 should flatten to one banana")
-	_expect(int(lv2.get("banana_count", 0)) == 1, "Banana Slice Lv.2 should still flatten to one banana")
-	_expect(int(lv3.get("banana_count", 0)) == 2, "Banana Slice Lv.3 should be the two-banana boundary")
+	_expect(int(lv2.get("banana_count", 0)) == 2, "Banana Slice authored Lv.2 should inherit the legacy Lv.3 two-banana milestone")
+	_expect(int(lv3.get("banana_count", 0)) == 2, "Banana Slice authored Lv.3 should preserve the two-banana ceiling")
 	_expect(int(lv5.get("banana_count", 0)) == 2, "Banana Slice Lv.5 should stay at two bananas")
 	_expect(is_equal_approx(float(lv1.get("slip_speed", 0.0)), 15.0), "Banana Slice Lv.1 should keep original 15 px/frame slip speed")
-	_expect(is_equal_approx(float(lv3.get("slip_speed", 0.0)), 17.5), "Banana Slice Lv.3 should flatten to 17.5 px/frame slip speed")
-	_expect(is_equal_approx(float(lv5.get("slip_speed", 0.0)), 20.0), "Banana Slice Lv.5 should flatten to 20 px/frame slip speed")
+	_expect(is_equal_approx(float(lv3.get("slip_speed", 0.0)), 20.0), "Banana Slice authored Lv.3 should preserve the 20 px/frame ceiling")
+	_expect(is_equal_approx(float(lv5.get("slip_speed", 0.0)), 22.5), "Banana Slice effective Lv.5 should continue the legacy 1.25 px/frame slope")
 	_expect(is_equal_approx(float(lv1.get("slip_seconds", 0.0)), 0.45), "Banana Slice Lv.1 should use the shortest boss slip duration")
-	_expect(is_equal_approx(float(lv3.get("slip_seconds", 0.0)), 0.65), "Banana Slice Lv.3 should scale boss slip duration")
-	_expect(is_equal_approx(float(lv5.get("slip_seconds", 0.0)), 0.80), "Banana Slice Lv.5 should restore the original 0.8s boss slip duration")
+	_expect(is_equal_approx(float(lv3.get("slip_seconds", 0.0)), 0.80), "Banana Slice authored Lv.3 should preserve the original 0.8s ceiling")
+	_expect(is_equal_approx(float(lv5.get("slip_seconds", 0.0)), 0.975), "Banana Slice effective Lv.5 should continue the legacy duration slope")
 
 	_expect(_projectile_count_after_prepare(1) == 1, "Banana Slice Lv.1 default launch should throw exactly one banana")
-	_expect(_projectile_count_after_prepare(2) == 1, "Banana Slice Lv.2 launch should throw exactly one banana")
+	_expect(_projectile_count_after_prepare(2) == 2, "Banana Slice authored Lv.2 launch should inherit the two-banana milestone")
 	_expect(_projectile_count_after_prepare(3) == 2, "Banana Slice Lv.3 launch should throw exactly two bananas")
 
 	var owner := FakeOwner.new()
@@ -154,8 +154,8 @@ func _verify_level_scaling_tables_and_launch_context() -> void:
 	lv5_skill.set_slip_direction_rolls_for_tests([1.0])
 	lv5_skill.update(1.0 / 60.0, owner, registry)
 	var lv5_context := lv5_skill.get_boss_ai_context()
-	_expect(is_equal_approx(float(lv5_context.get("lingpet_banana_slice_boss_slip_speed", 0.0)), 20.0), "Banana Slice Lv.5 slip should begin at 20 px/frame")
-	_expect(is_equal_approx(float(lv5_skill.get_snapshot().get("banana_slice_slip_seconds", 0.0)), 0.80), "Banana Slice Lv.5 runtime should arm the original 0.8s boss slip")
+	_expect(is_equal_approx(float(lv5_context.get("lingpet_banana_slice_boss_slip_speed", 0.0)), 22.5), "Banana Slice effective Lv.5 slip should continue the legacy speed slope")
+	_expect(is_equal_approx(float(lv5_skill.get_snapshot().get("banana_slice_slip_seconds", 0.0)), 0.975), "Banana Slice effective Lv.5 runtime should continue the legacy duration slope")
 
 	var lv1_skill := LingpetBananaSliceSkill.new()
 	_expect(bool(lv1_skill.launch(Vector2(300.0, 610.0), owner, {"active_skill_level": 1})), "Banana Slice Lv.1 launch should accept active_skill_level context")
@@ -282,10 +282,10 @@ func _verify_boss_ai_context_builder_and_motion() -> void:
 
 
 func _verify_two_step_slip_expires_under_idle_update_gate() -> void:
-	# Regression seal: the boss steps on BOTH Lv.5 bananas back to back, driven
+	# Regression seal: the boss steps on BOTH effective Lv.5 bananas back to back, driven
 	# through the REAL companion idle-update gate instead of a bare update()
 	# loop. Once the last banana is consumed and the burst particles die
-	# (0.33~0.67s), a has_visible_effects() that ignores the 0.8s slip lets the
+	# (0.33~0.67s), a has_visible_effects() that ignores the 0.975s slip lets the
 	# gate cut update() while get_boss_ai_context() keeps being polled outside
 	# the gate -> _slip_timer freezes and the boss slides into a wall forever.
 	var host := LingpetSkillRuntimeHost.new()
@@ -297,7 +297,7 @@ func _verify_two_step_slip_expires_under_idle_update_gate() -> void:
 
 	_expect(
 		bool(host.launch(SKILL_ID, Vector2(300.0, 610.0), owner, {"registry": registry, "active_skill_level": 5})),
-		"two-step slip seal should launch Banana Slice at Lv.5 (two bananas, 0.8s slip)"
+		"two-step slip seal should launch Banana Slice at effective Lv.5 (two bananas, 0.975s slip)"
 	)
 	# The live controller stamps the cast cooldown on the slot state right after
 	# launch, and that cooldown is what arms the gate's idle-skip branch.

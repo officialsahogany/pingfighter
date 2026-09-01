@@ -33,6 +33,8 @@ class FakeSkillState:
 class FakeRuntimeSurface:
 	var primary_state := FakeSkillState.new()
 	var second_state := FakeSkillState.new()
+	var primary_level := 5
+	var second_level := 4
 
 	func get_active_slot_count(_profile: Object, _resolver: Object, _host: Object) -> int:
 		return 2
@@ -55,6 +57,7 @@ class FakeRuntimeSurface:
 					"name": "백린의안장",
 					"description": "토글",
 					"cooldown": 0.0,
+					"level": primary_level,
 					"card_texture_path": "res://permit.png",
 					"enabled": true,
 				},
@@ -68,6 +71,7 @@ class FakeRuntimeSurface:
 				"name": "두 번째 기술",
 				"description": "자동 발동",
 				"cooldown": 20.0,
+				"level": second_level,
 				"card_texture_path": "res://second.png",
 				"enabled": true,
 			},
@@ -143,6 +147,8 @@ func _verify_builder_behavior() -> void:
 	_expect(bool(surface.get("companion_skill_interaction_available", false)), "equipped permit should be available")
 	_expect(not bool(surface.get("companion_skill_interaction_active", true)), "unmounted permit should not be active")
 	_expect(str(surface.get("companion_skill_activation_model_1", "")) == "launch", "second launch slot should keep the default model")
+	_expect(int(surface.get("companion_skill_level", 0)) == 5, "primary rail surface should preserve effective rank 5")
+	_expect(int(surface.get("companion_skill_level_1", 0)) == 4, "suffixed second rail surface should preserve effective rank 4")
 	_expect(bool(surface.get("runtime_baekrin_saddle", false)), "primary skill runtime snapshot should be merged")
 	_expect(bool(surface.get("runtime_second_launch", false)), "second skill runtime snapshot should be merged")
 	_expect(builder.get_surface_build_count_for_tests() == 1, "first rail query should build once")
@@ -150,6 +156,16 @@ func _verify_builder_behavior() -> void:
 	builder.get_surface("companion", true, profile, mount_state, null, null, [], host, runtime_surface, 1.0, 0.2)
 	_expect(builder.get_surface_build_count_for_tests() == 1, "same-frame rail query should reuse the frame cache")
 	_expect(builder.get_static_surface_build_count_for_tests() == static_builds, "same-frame rail query should reuse the static surface")
+
+	runtime_surface.primary_level = 6
+	builder.invalidate_frame_cache()
+	var reranked_surface: Dictionary = builder.get_surface(
+		"companion", true, profile, mount_state, null, null, [], host,
+		runtime_surface, 1.0, 0.2
+	)
+	_expect(int(reranked_surface.get("companion_skill_level", 0)) == 6, "effective rank changes should update the narrow rail projection")
+	_expect(builder.get_static_surface_build_count_for_tests() > static_builds, "effective rank must participate in static cache identity")
+	static_builds = builder.get_static_surface_build_count_for_tests()
 
 	mount_state.mounted = true
 	builder.invalidate_frame_cache()

@@ -22,7 +22,7 @@ var _failures: Array[String] = []
 func _init() -> void:
 	_verify_stack_caps_saturate()
 	_verify_defense_and_appearance_tuning()
-	_verify_replacement_and_no_reward_fallback()
+	_verify_replacement_and_uncapped_skill_fallback()
 	_verify_effective_skill_level_channel()
 	_verify_serialization_owner()
 	_verify_owner_wiring()
@@ -138,7 +138,7 @@ func _verify_defense_and_appearance_tuning() -> void:
 	)
 
 
-func _verify_replacement_and_no_reward_fallback() -> void:
+func _verify_replacement_and_uncapped_skill_fallback() -> void:
 	var recoverable := _make_pet_data()
 	var recoverable_counts := _fully_maxed_counts()
 	recoverable_counts["active_skill_bonus"] = 0
@@ -164,17 +164,25 @@ func _verify_replacement_and_no_reward_fallback() -> void:
 
 	var maxed := _make_pet_data()
 	maxed[LingpetEnhancementBuffStore.REWARD_COUNTS_KEY] = _fully_maxed_counts()
-	var no_reward := LingpetEnhancementBuffStore.resolve_effective_reward_card(
+	var overflow_reward := LingpetEnhancementBuffStore.resolve_effective_reward_card(
 		maxed,
 		{"type": LingpetEnhancementBuffStore.REWARD_TYPE_GAUGE, "label": "기력 강화"},
 		LABELS
 	)
 	_expect_str(
-		str(no_reward.get("type", "")),
-		LingpetEnhancementBuffStore.REWARD_TYPE_NO_REWARD,
-		"a genuinely full store should resolve to NO_REWARD"
+		str(overflow_reward.get("type", "")),
+		LingpetEnhancementBuffStore.REWARD_TYPE_ACTIVE_SKILL,
+		"a stat-capped store should retain an uncapped effective-rank reward lane"
 	)
-	_expect(bool(no_reward.get("no_reward", false)), "NO_REWARD result should keep its terminal marker")
+	_expect(not bool(overflow_reward.get("no_reward", false)), "effective-rank overflow must not become NO_REWARD")
+	var applied := LingpetEnhancementBuffStore.apply_guardian_enhancement_to_pet(maxed, overflow_reward)
+	_expect(bool(applied.get("accepted", false)), "the selected overflow skill reward should remain applicable")
+	var after_counts: Dictionary = applied.get("reward_counts", {}) as Dictionary
+	_expect_eq(
+		LingpetEnhancementBuffStore.get_effective_skill_level(1, after_counts, "active_skill_bonus"),
+		6,
+		"an authored Lv.1 skill with five enhancement bonuses should resolve to effective Lv.6"
+	)
 
 
 func _verify_effective_skill_level_channel() -> void:

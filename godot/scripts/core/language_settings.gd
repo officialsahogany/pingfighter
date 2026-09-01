@@ -523,11 +523,18 @@ static func format_mugong_peak_reached(max_level: int) -> String:
 	)
 
 
-# 수호령 액티브·패시브 스킬은 한국어에서 최대 레벨도 극성이 아닌 N성으로
-# 표시한다. 내부 레벨 수치와 비한국어권의 기존 레벨 약어는 그대로 보존한다.
+# 수호령 액티브·패시브 스킬은 raw 3성까지 기존 표기를 보존한다. 강화
+# 보너스로 올라간 유효 레벨은 무공과 같은 overflow 표기로 분리해, 과거 raw
+# 4·5성 스키마가 되살아난 것처럼 보이지 않게 한다.
+const GUARDIAN_AUTHORED_MAX_LEVEL := 3
+
+
 static func format_guardian_skill_level(level: int) -> String:
 	var safe_level := maxi(0, level)
+	var overflow := safe_level - GUARDIAN_AUTHORED_MAX_LEVEL
 	if get_language() == LANGUAGE_KOREAN:
+		if overflow > 0:
+			return "극성 +%d" % overflow
 		return "%d성" % safe_level
 	var prefix := "Lv."
 	match get_language():
@@ -535,7 +542,30 @@ static func format_guardian_skill_level(level: int) -> String:
 			prefix = "Nv."
 		LANGUAGE_RUSSIAN:
 			prefix = "Ур."
+	if overflow > 0:
+		return "%s%d +%d" % [prefix, GUARDIAN_AUTHORED_MAX_LEVEL, overflow]
 	return "%s%d" % [prefix, safe_level]
+
+
+static func format_guardian_slot_label(slot_kind: String, second: bool = false) -> String:
+	var passive := slot_kind.strip_edges().to_lower() == "passive"
+	if not second:
+		match get_language():
+			LANGUAGE_ENGLISH: return "Passive" if passive else "Active"
+			LANGUAGE_CHINESE: return "被动" if passive else "主动"
+			LANGUAGE_JAPANESE: return "パッシブ" if passive else "アクティブ"
+			LANGUAGE_SPANISH: return "Pasiva" if passive else "Activa"
+			LANGUAGE_PORTUGUESE_BRAZIL: return "Passiva" if passive else "Ativa"
+			LANGUAGE_RUSSIAN: return "Пассивный" if passive else "Активный"
+			_: return "패시브" if passive else "액티브"
+	match get_language():
+		LANGUAGE_ENGLISH: return "Second passive" if passive else "Second active"
+		LANGUAGE_CHINESE: return "第二被动" if passive else "第二主动"
+		LANGUAGE_JAPANESE: return "第2パッシブ" if passive else "第2アクティブ"
+		LANGUAGE_SPANISH: return "Segunda pasiva" if passive else "Segunda activa"
+		LANGUAGE_PORTUGUESE_BRAZIL: return "Segunda passiva" if passive else "Segunda ativa"
+		LANGUAGE_RUSSIAN: return "Второй пассивный" if passive else "Второй активный"
+		_: return "두 번째 패시브" if passive else "두 번째 액티브"
 
 
 # 성장형 무공의 경지와 단일/카운트형 무공의 분류 태그를 한 경로에서 결정한다.

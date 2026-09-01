@@ -192,6 +192,7 @@ func _build_slot_static_key(
 		str(active_skill.get("description", "")) if active else "",
 		float(active_skill.get("cooldown", 0.0)) if active else 0.0,
 		str(active_skill.get("card_texture_path", "")) if active else "",
+		int(active_skill.get("level", 0)) if active else 0,
 		str(permit_projection.get("companion_skill_activation_model%s" % suffix, "launch")),
 		bool(permit_projection.get("companion_skill_interaction_available%s" % suffix, false)),
 		bool(permit_projection.get("companion_skill_interaction_active%s" % suffix, false)),
@@ -210,6 +211,7 @@ func _merge_slot_static(
 	surface["companion_skill_description%s" % suffix] = str(active_skill.get("description", "")) if active else ""
 	surface["companion_skill_card_path%s" % suffix] = str(active_skill.get("card_texture_path", "")) if active else ""
 	surface["companion_skill_cooldown_duration%s" % suffix] = float(active_skill.get("cooldown", 0.0)) if active else 0.0
+	surface["companion_skill_level%s" % suffix] = int(active_skill.get("level", 0)) if active else 0
 
 
 func _merge_slot_dynamic(

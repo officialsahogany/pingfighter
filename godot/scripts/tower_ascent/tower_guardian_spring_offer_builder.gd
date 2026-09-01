@@ -139,7 +139,7 @@ func _build_elite_offer(pet_id: String, roll_count: int, seed_text: String) -> D
 
 func _build_elite_loadout(
 	base_loadout: Dictionary,
-	reward_counts: Dictionary,
+	_reward_counts: Dictionary,
 	resolved_unlocks: Dictionary
 ) -> Dictionary:
 	var result := _build_base_loadout_with_resolved_slots(base_loadout, resolved_unlocks)
@@ -149,11 +149,9 @@ func _build_elite_loadout(
 	var second_passive_id := str(result.get("second_passive_skill_id", ""))
 	var active_level := LingpetCatalog.clamp_skill_level(
 		maxi(1, int(result.get("active_skill_level", 1)))
-		+ int(reward_counts.get("active_skill_bonus", 0))
 	)
 	var passive_level := LingpetCatalog.clamp_skill_level(
 		maxi(1, int(result.get("passive_skill_level", 1)))
-		+ int(reward_counts.get("passive_skill_bonus", 0))
 	)
 	result["active_skill_level"] = active_level
 	result["passive_skill_level"] = passive_level
@@ -161,13 +159,13 @@ func _build_elite_loadout(
 	var passive_levels := {passive_id: passive_level} if passive_id != "" else {}
 	if second_active_id != "":
 		var second_active_level := LingpetCatalog.clamp_skill_level(
-			1 + int(reward_counts.get("second_active_skill_bonus", 0))
+			maxi(1, int(result.get("second_active_skill_level", 1)))
 		)
 		result["second_active_skill_level"] = second_active_level
 		active_levels[second_active_id] = second_active_level
 	if second_passive_id != "":
 		var second_passive_level := LingpetCatalog.clamp_skill_level(
-			1 + int(reward_counts.get("second_passive_skill_bonus", 0))
+			maxi(1, int(result.get("second_passive_skill_level", 1)))
 		)
 		result["second_passive_skill_level"] = second_passive_level
 		passive_levels[second_passive_id] = second_passive_level
