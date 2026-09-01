@@ -3,6 +3,9 @@ extends RefCounted
 const DriveCutinFxHost := preload("res://scripts/hud/drive_cutin_fx_host.gd")
 const GameplayLoopAudioCleanup := preload("res://scripts/audio/gameplay_loop_audio_cleanup.gd")
 const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
+const BattleDetachedFxHostRegistry := preload(
+	"res://scripts/core/battle_detached_fx_host_registry.gd"
+)
 const DRIVE_CUTIN_FX_HOST_NAME := "SmasherDriveCutinFxHost"
 const RESULT_TEXTURE_PREWARM_SCOREBOARD_MIN_TIMER := 15.0 / 60.0
 
@@ -782,6 +785,11 @@ func _draw_drive_cutin_if_active(
 
 func _get_or_create_drive_cutin_fx_host(canvas: CanvasItem, allow_create: bool) -> Node:
 	if _is_valid_drive_cutin_fx_host(_drive_cutin_fx_host):
+		BattleDetachedFxHostRegistry.register_target(
+			_drive_cutin_fx_host,
+			canvas as Node,
+			BattleDetachedFxHostRegistry.GROUP_CORE_BATTLE_PRESENTATION
+		)
 		return _drive_cutin_fx_host
 	if not allow_create or not (canvas is Node):
 		return null
@@ -790,10 +798,20 @@ func _get_or_create_drive_cutin_fx_host(canvas: CanvasItem, allow_create: bool) 
 	if _is_valid_drive_cutin_fx_host(existing):
 		_drive_cutin_fx_host = existing
 		_drive_cutin_fx_host_add_pending = false
+		BattleDetachedFxHostRegistry.register_target(
+			_drive_cutin_fx_host,
+			parent,
+			BattleDetachedFxHostRegistry.GROUP_CORE_BATTLE_PRESENTATION
+		)
 		return _drive_cutin_fx_host
 	_drive_cutin_fx_host = DriveCutinFxHost.new()
 	_drive_cutin_fx_host.name = DRIVE_CUTIN_FX_HOST_NAME
 	_drive_cutin_fx_host.visible = false
+	BattleDetachedFxHostRegistry.register_target(
+		_drive_cutin_fx_host,
+		parent,
+		BattleDetachedFxHostRegistry.GROUP_CORE_BATTLE_PRESENTATION
+	)
 	if not _drive_cutin_fx_host_add_pending:
 		_drive_cutin_fx_host_add_pending = true
 		parent.call_deferred("add_child", _drive_cutin_fx_host)

@@ -4,12 +4,18 @@ extends RefCounted
 func reset_state(intro: Object) -> void:
 	if intro == null:
 		return
-	var ball_renderer: Variant = intro.get("ball_renderer")
-	if ball_renderer != null and ball_renderer.has_method("clear"):
-		ball_renderer.clear()
 	intro._tear_down_fx_host()
 	if intro.has_method("_tear_down_pillar_overlay_host"):
 		intro._tear_down_pillar_overlay_host()
+	clear_runtime_state(intro)
+
+
+func clear_runtime_state(intro: Object) -> void:
+	if intro == null:
+		return
+	var ball_renderer: Variant = intro.get("ball_renderer")
+	if ball_renderer != null and ball_renderer.has_method("clear"):
+		ball_renderer.clear()
 	intro.particles.clear()
 	intro.vortex_rings.clear()
 	intro.lightning_bolts.clear()

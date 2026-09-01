@@ -1,10 +1,9 @@
 extends RefCounted
 
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
+const BattleDetachedFxHostRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const BattleSceneMatchResetResultApplier := preload("res://scripts/core/battle_scene_match_reset_result_applier.gd")
-const PlayerRainWetnessLifecycle := preload("res://scripts/effects/player_rain_wetness_lifecycle.gd")
-const Stage4PonkFxHostCoordinator := preload("res://scripts/stages/stage4/stage4_ponk_fx_host_coordinator.gd")
 const PlazaSaveStore := preload("res://scripts/plaza/plaza_save_store.gd")
 const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
 const TowerAscentBossRegistry := preload(
@@ -14,6 +13,9 @@ const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascen
 
 const BATTERY_PERK_ID := "battery"
 const BATTERY_STAGE_TRANSITION_EVENT_KIND := "stage_gauge_preserved"
+const TOWER_MAP_DETACHED_FX_CLEANUP_REVERSE_FIXTURE_ENV := (
+	"Z2R_DISABLE_TOWER_MAP_DETACHED_FX_CLEANUP_FIXTURE"
+)
 
 var _fallback_scene_config: Object = BattleSceneConfig.new()
 var _fallback_reset_result_applier: Object = BattleSceneMatchResetResultApplier.new()
@@ -584,8 +586,8 @@ func _try_start_tower_ascent_vertical_slice(
 		# Tower clear enters the node map without leaving the battle scene, so
 		# BattleSceneTeardownLifecycle is not reached. Retire detached battle FX
 		# state here, but retain warmed hosts for the next fight.
-		PlayerRainWetnessLifecycle.tear_down_from_canvas(owner, false)
-		Stage4PonkFxHostCoordinator.tear_down_from_canvas(owner, false)
+		if not OS.has_environment(TOWER_MAP_DETACHED_FX_CLEANUP_REVERSE_FIXTURE_ENV):
+			BattleDetachedFxHostRegistry.tear_down_from_canvas(owner, false)
 	return started
 
 

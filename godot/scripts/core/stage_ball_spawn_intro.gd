@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
+const BattleDetachedFxHostRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
 const StageBallSpawnIntroAtmosphereRenderer := preload("res://scripts/core/stage_ball_spawn_intro_atmosphere_renderer.gd")
 const StageBallSpawnIntroBallRenderer := preload("res://scripts/core/stage_ball_spawn_intro_ball_renderer.gd")
 const StageBallSpawnIntroBallState := preload("res://scripts/core/stage_ball_spawn_intro_ball_state.gd")
@@ -118,6 +119,7 @@ var phase_3_updater: Object = StageBallSpawnIntroPhase3Updater.new()
 var fx_host: Node = null
 var pillar_overlay_host: Node = null
 var _asset_prewarm_step_index := 0
+var _detached_fx_hosts_retained := false
 
 
 # === Public API ===
@@ -150,7 +152,30 @@ func begin(owner: Object, registry: Object) -> bool:
 
 
 func reset() -> void:
-	_reset_state()
+	_reset_state(true)
+
+
+func tear_down(free_self: bool = false) -> void:
+	active = false
+	overlay_active = false
+	serve_handoff_done = false
+	elapsed_sec = 0.0
+	if free_self:
+		_reset_state(true)
+		return
+	if fx_host != null and is_instance_valid(fx_host) and fx_host.has_method("tear_down"):
+		fx_host.tear_down(false)
+	if (
+		pillar_overlay_host != null
+		and is_instance_valid(pillar_overlay_host)
+		and pillar_overlay_host.has_method("tear_down")
+	):
+		pillar_overlay_host.tear_down(false)
+	intro_lifecycle.clear_runtime_state(self)
+	_detached_fx_hosts_retained = (
+		(fx_host != null and is_instance_valid(fx_host))
+		or (pillar_overlay_host != null and is_instance_valid(pillar_overlay_host))
+	)
 
 
 func update(delta: float, owner: Object, registry: Object) -> void:
@@ -234,7 +259,12 @@ func _has_completed_serve_handoff() -> bool:
 	return serve_handoff_done
 
 
-func _reset_state() -> void:
+func _reset_state(force_release_hosts: bool = false) -> void:
+	if _detached_fx_hosts_retained and not force_release_hosts:
+		intro_lifecycle.clear_runtime_state(self)
+		_detached_fx_hosts_retained = false
+		return
+	_detached_fx_hosts_retained = false
 	intro_lifecycle.reset_state(self)
 
 
@@ -252,6 +282,11 @@ func _begin_fx_host(owner: Object) -> void:
 	)
 	if fx_host == null:
 		return
+	BattleDetachedFxHostRegistry.register_target(
+		self,
+		owner as Node,
+		BattleDetachedFxHostRegistry.GROUP_STAGE_BALL_SPAWN_INTRO
+	)
 	if fx_host.has_method("set_intro_renderer"):
 		fx_host.set_intro_renderer(self)
 	if fx_host.has_method("apply_stage_tint"):
@@ -259,12 +294,25 @@ func _begin_fx_host(owner: Object) -> void:
 
 
 func _begin_pillar_overlay_host(owner: Object, registry: Object) -> void:
-	_tear_down_pillar_overlay_host()
 	if owner == null or not (owner is Node):
 		return
-	var host := StageBallSpawnPillarOverlayHost.new()
-	host.name = "StageBallSpawnPillarOverlayHost"
-	(owner as Node).add_child(host)
+	var owner_node := owner as Node
+	var host: Node = pillar_overlay_host
+	if (
+		host == null
+		or not is_instance_valid(host)
+		or host.is_queued_for_deletion()
+		or host.get_parent() != owner_node
+	):
+		_tear_down_pillar_overlay_host()
+		host = StageBallSpawnPillarOverlayHost.new()
+		host.name = "StageBallSpawnPillarOverlayHost"
+		owner_node.add_child(host)
+	BattleDetachedFxHostRegistry.register_target(
+		self,
+		owner_node,
+		BattleDetachedFxHostRegistry.GROUP_STAGE_BALL_SPAWN_INTRO
+	)
 	host.begin(registry, owner)
 	pillar_overlay_host = host
 

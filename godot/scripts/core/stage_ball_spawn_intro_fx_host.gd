@@ -223,8 +223,18 @@ func begin_fx(
 	z_index = 900
 	_glow_texture = StageBallSpawnIntroTextureCache.get_glow_texture()
 	_ball_body_texture = StageBallSpawnIntroTextureCache.get_ball_body_texture()
-	_additive_material = _make_additive_material()
-	_build_children()
+	if _additive_material == null:
+		_additive_material = _make_additive_material()
+	if _playfield_clip == null:
+		_build_children()
+	else:
+		_playfield_clip.visible = true
+		if _playfield_accent_layer != null:
+			_playfield_accent_layer.host = self
+			_playfield_accent_layer.visible = true
+		if _intro_render_layer != null:
+			_intro_render_layer.intro = _intro_renderer
+			_intro_render_layer.visible = true
 	_trigger_orbit_rings_phase1()
 	_start_tween()
 	_sync_particles()
@@ -325,9 +335,12 @@ func tear_down(free_self: bool = false) -> void:
 		_clear_runtime_refs()
 		queue_free()
 		return
-	for child in get_children():
-		child.queue_free()
-	_clear_runtime_refs()
+	_hide_runtime_children()
+	_shards_visible = false
+	_ray_burst_triggered = false
+	_ray_burst_absorb_particles_active = false
+	_orbit_rings_phaseout_triggered = false
+	_outro_idle_entered = false
 
 
 func _kill_active_tweens() -> void:
@@ -380,6 +393,23 @@ func _stop_particles() -> void:
 		_condense_particles.emitting = false
 	if _launch_particles != null:
 		_launch_particles.emitting = false
+
+
+func _hide_runtime_children() -> void:
+	for item: CanvasItem in [
+		_phase1_vortex_quad,
+		_orbit_rings_quad,
+		_ray_burst_quad,
+		_core_quad,
+		_playfield_accent_layer,
+		_intro_render_layer,
+	]:
+		if item != null:
+			item.visible = false
+	for entry: Dictionary in _shards:
+		var sprite: Sprite2D = entry.get("sprite", null)
+		if sprite != null:
+			sprite.visible = false
 
 
 func get_debug_status() -> Dictionary:

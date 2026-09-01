@@ -4120,3 +4120,22 @@ illusion, awaken aura 네 실제 host를 중첩 canvas에 만들고 deferred 부
 production clear-to-map 경로에서 활성 0과 warmed-host 보존을 단언한다.
 `FEEDBACK17_Z2_DISABLE_REGISTERED_HOST_CLEANUP_FIXTURE=1`은 부모 직접 탐색만 남겨 네
 host 모두 RED가 된다.
+
+**재발 증보 (2026-09-01, Z2R).** Z2가 Stage 4 Ponk 네 host만 정리한 뒤, 볼 스폰
+인트로 도중 승리한 Tower 전투가 같은 battle scene의 노드 지도로 전환되면서
+`StageBallSpawnIntroFxHost`의 vortex/orbit/core quad가 지도 위에 남았다. 인트로는
+게임플레이 handoff 뒤에도 잔광을 잇기 위해 의도적으로 controller의
+`overlay_active`와 host의 `_running`/`visible`을 유지하므로, host 하나를 숨기는
+것만으로는 다음 frame의 controller sync까지 끊을 수 없다. 같은 controller가 소유한
+`StageBallSpawnPillarOverlayHost`도 동일 경계의 sibling이다.
+
+**증보 규칙/봉인.** 동일-씬 전투 경계는 스테이지 구현을 직접 나열하지 않고
+`battle_detached_fx_host_registry.gd`에 생성 시 등록된 약한 target/owner 참조를 전수
+정리한다. 스폰 인트로는 controller 자체를 등록해 논리 상태와 두 host를 함께
+`tear_down(false)`하고 warmed host/child node를 다음 인트로에 재사용한다. 기존
+wetness/Ponk 직접 자식 이름 탐색은 미등록 이전 상태를 위한 exact-name fallback일
+뿐이다. `stage_ball_spawn_intro_map_boundary_lifecycle_smoke.gd`는 실제 production
+clear-to-map entry에서 visible intro quad를 1개 이상 만든 뒤 controller/host/child
+잔존 0과 두 warmed host 재사용을 단언한다.
+`Z2R_DISABLE_TOWER_MAP_DETACHED_FX_CLEANUP_FIXTURE=1`은 production 경계 호출만 제거해
+controller, quad, FX host, pillar overlay 단언을 함께 RED로 만든다.

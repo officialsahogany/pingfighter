@@ -10454,6 +10454,17 @@ This section is intentionally long; use search to find the nearest owner.
   camera zoom, scaled playfield preview, stage / scan overlays, final shake,
   skip input handling, and serve-input edge synchronization so a skipped
   intro does not immediately fire the opening serve.
+- `scripts/core/battle_detached_fx_host_registry.gd`
+  Owns cross-stage detached battle-FX lifecycle registration and boundary
+  cleanup: weak teardown-target/canvas-owner references, canvas-ancestry
+  filtering, instance-id deduplication, group-scoped compatibility shims, exact
+  wetness/Ponk direct-child fallback, reusable `tear_down(false)`, and final
+  `tear_down(true)` retirement. Producers retain their own FX state, node
+  references, prewarm policy, drawing, and gameplay clocks; match flow/event/
+  scene-exit owners invoke this registry rather than enumerating stage hosts.
+  Registered core producers include the ball-spawn intro controller plus its
+  sibling host pair, `SmasherPlasmaFxHost`, and `SmasherDriveCutinFxHost`;
+  wetness/Ponk retain their compatibility group APIs.
 - `scripts/core/stage_ball_spawn_intro.gd`
   Owns the post-landing opening ball-spawn animation. It preserves the
   Python original's three phases, compressed from 8 seconds to 4 seconds:
@@ -10461,6 +10472,10 @@ This section is intentionally long; use search to find the nearest owner.
   current server's launch position. The module pauses round serve waiting
   while active, writes only the temporary visible ball position to the battle
   owner, and restores serve waiting with synced input edges on completion.
+  It registers itself as the detached-FX boundary target so active/overlay
+  controller state, its playfield FX host, and its sibling pillar overlay retire
+  atomically on same-scene Tower map entry while retained host nodes remain
+  available for the next intro.
   Public draw-frame guard, layout resolution, FX-host layout sync, and the
   game-space canvas transform bracket are delegated to
   `stage_ball_spawn_intro_draw_lifecycle.gd`; the intro module still owns
@@ -10581,9 +10596,10 @@ This section is intentionally long; use search to find the nearest owner.
   public `update()` surface and forwards only the Phase 3 branch here.
 - `scripts/core/stage_ball_spawn_intro_reset_lifecycle.gd`
   Owns the opening ball-spawn intro's reset / cleanup lifecycle: current FX
-  host teardown, VFX entity array clearing, spawn-timer reset, fog alpha
-  clear, and core-glow reset. The broader intro lifecycle module delegates
-  reset state here during begin-time reset and finish cleanup.
+  host teardown, a host-preserving transient-state clear surface, VFX entity
+  array clearing, spawn-timer reset, fog alpha clear, and core-glow reset. The
+  broader intro lifecycle module delegates full reset during finish and the
+  state-only clear during reusable detached-FX boundary retirement.
 - `scripts/core/stage_ball_spawn_intro_update_lifecycle.gd`
   Owns the opening ball-spawn intro's per-frame lifecycle: active guard,
   delta clamp, elapsed-time tick, finish trigger, Phase 1 / 2 / 3 update
@@ -10610,14 +10626,16 @@ This section is intentionally long; use search to find the nearest owner.
   launch GPUParticles2D emitters, Phase 3 ray-burst PNG one-shot over the
   older procedural 12-ray accents, Tween-driven shader / burst / shard
   scalar values, and AtlasTexture shard sprites cut from the cached
-  ball-body texture. The intro module attaches, syncs, stage-tints, and
-  tears down the host while retaining the authoritative logical ball
-  position and serve flow.
+  ball-body texture. `tear_down(false)` stops and hides runtime layers while
+  preserving the warmed host/material/child-node set for reuse;
+  `tear_down(true)` releases the node. The intro module attaches, syncs,
+  stage-tints, and tears down the host while retaining the authoritative
+  logical ball position and serve flow.
 - `scripts/core/stage_ball_spawn_intro_fx_lifecycle.gd`
   Owns the opening ball-spawn intro's node-backed FX host lifecycle:
-  replacing any prior host, attaching the host node to the scene owner,
+  reusing a valid retained host or attaching a replacement to the scene owner,
   forwarding begin parameters, syncing logical ball state / viewport layout,
-  and requesting teardown with host self-cleanup. The intro module keeps
+  and requesting final teardown with host self-cleanup. The intro module keeps
   the public intro API and stores only the current host reference.
 - `scripts/core/game_selection_state.gd`
   Owns the small top-level character-selection handoff state for the Godot

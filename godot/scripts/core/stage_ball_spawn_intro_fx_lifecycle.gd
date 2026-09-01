@@ -16,14 +16,22 @@ func begin_fx_host(
 	phase_3_duration: float,
 	player_serves: bool
 ) -> Node:
-	tear_down(current_host)
 	if owner == null or not (owner is Node):
 		return null
-	var host: Node = _make_host()
-	if host == null:
-		return null
-	host.name = "StageBallSpawnIntroFxHost"
-	(owner as Node).add_child(host)
+	var owner_node := owner as Node
+	var host: Node = current_host
+	if (
+		host == null
+		or not is_instance_valid(host)
+		or host.is_queued_for_deletion()
+		or host.get_parent() != owner_node
+	):
+		tear_down(current_host)
+		host = _make_host()
+		if host == null:
+			return null
+		host.name = "StageBallSpawnIntroFxHost"
+		owner_node.add_child(host)
 	if host.has_method("begin_fx"):
 		host.begin_fx(
 			start_pos,

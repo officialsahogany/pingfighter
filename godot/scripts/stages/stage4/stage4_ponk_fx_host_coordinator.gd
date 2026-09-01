@@ -1,5 +1,6 @@
 extends RefCounted
 
+const BattleDetachedFxHostRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
 const Stage4PonkAwakenAuraFxHost := preload("res://scripts/stages/stage4/stage4_ponk_awaken_aura_fx_host.gd")
 const Stage4PonkIllusionRippleFxHost := preload("res://scripts/stages/stage4/stage4_ponk_illusion_ripple_fx_host.gd")
 const Stage4PonkMagneticFxHost := preload("res://scripts/stages/stage4/stage4_ponk_magnetic_fx_host.gd")
@@ -16,11 +17,6 @@ const HOST_NAMES := [
 	"PonkIllusionRippleFxHost",
 	"PonkAwakenAuraFxHost",
 ]
-
-const REGISTERED_CLEANUP_REVERSE_FIXTURE_ENV := (
-	"FEEDBACK17_Z2_DISABLE_REGISTERED_HOST_CLEANUP_FIXTURE"
-)
-static var _cleanup_host_entries: Array[Dictionary] = []
 
 # Owns Stage 4 Ponk's detached FX Node references, staged runtime-node
 # prewarm, existing-child adoption, deferred attachment, sync, and immediate
@@ -39,77 +35,12 @@ var _prewarm_step_index := 0
 
 
 static func tear_down_from_canvas(canvas: Object, free_self: bool = false) -> int:
-	if canvas == null or not is_instance_valid(canvas):
-		return 0
-	var candidates: Array[Node] = []
-	var include_registered_hosts := not OS.has_environment(
-		REGISTERED_CLEANUP_REVERSE_FIXTURE_ENV
+	return BattleDetachedFxHostRegistry.tear_down_group_from_canvas(
+		canvas,
+		free_self,
+		BattleDetachedFxHostRegistry.GROUP_STAGE4_PONK,
+		HOST_NAMES
 	)
-	for entry_index in range(_cleanup_host_entries.size() - 1, -1, -1):
-		var entry: Dictionary = _cleanup_host_entries[entry_index]
-		var host_ref: WeakRef = entry.get("host", null)
-		var owner_ref: WeakRef = entry.get("owner", null)
-		var host: Node = host_ref.get_ref() if host_ref != null else null
-		var registered_owner: Node = owner_ref.get_ref() if owner_ref != null else null
-		if host == null or not is_instance_valid(host):
-			_cleanup_host_entries.remove_at(entry_index)
-			continue
-		if (
-			not include_registered_hosts
-			or not _host_belongs_to_canvas(host, registered_owner, canvas)
-		):
-			continue
-		candidates.append(host)
-	if canvas.has_method("get_node_or_null"):
-		for host_name: String in HOST_NAMES:
-			var direct_host: Node = canvas.get_node_or_null(host_name)
-			if direct_host != null and is_instance_valid(direct_host):
-				candidates.append(direct_host)
-	var tear_down_count := 0
-	var handled_ids := {}
-	for host: Node in candidates:
-		if host == null or not is_instance_valid(host) or host.is_queued_for_deletion():
-			continue
-		var host_id := host.get_instance_id()
-		if handled_ids.has(host_id) or str(host.name) not in HOST_NAMES:
-			continue
-		if not host.has_method("tear_down"):
-			continue
-		host.call("tear_down", free_self)
-		handled_ids[host_id] = true
-		tear_down_count += 1
-	return tear_down_count
-
-
-static func _host_belongs_to_canvas(
-	host: Node,
-	registered_owner: Node,
-	canvas: Object
-) -> bool:
-	if not (canvas is Node):
-		return registered_owner == null or registered_owner == canvas
-	var canvas_node := canvas as Node
-	if registered_owner == canvas_node or host.get_parent() == canvas_node:
-		return true
-	if registered_owner != null and canvas_node.is_ancestor_of(registered_owner):
-		return true
-	return canvas_node.is_ancestor_of(host)
-
-
-static func _remember_cleanup_host(host: Node, owner: Node) -> void:
-	if host == null or not is_instance_valid(host):
-		return
-	var host_id := host.get_instance_id()
-	for entry: Dictionary in _cleanup_host_entries:
-		var host_ref: WeakRef = entry.get("host", null)
-		var existing: Node = host_ref.get_ref() if host_ref != null else null
-		if existing != null and is_instance_valid(existing) and existing.get_instance_id() == host_id:
-			entry["owner"] = weakref(owner)
-			return
-	_cleanup_host_entries.append({
-		"host": weakref(host),
-		"owner": weakref(owner),
-	})
 
 
 func prewarm_runtime_hosts(canvas: CanvasItem) -> void:
@@ -329,6 +260,10 @@ func _new_host(kind: int) -> Node:
 
 
 func _register_cleanup_host(kind: int, host: Node, owner: Node) -> void:
-	_remember_cleanup_host(host, owner)
+	BattleDetachedFxHostRegistry.register_target(
+		host,
+		owner,
+		BattleDetachedFxHostRegistry.GROUP_STAGE4_PONK
+	)
 	if kind == KIND_AWAKEN_AURA:
 		Stage4PonkAwakenAuraFxHost.register_host_for_cleanup(host)

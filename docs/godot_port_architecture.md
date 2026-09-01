@@ -1073,6 +1073,37 @@ Regression guard: `battle_spawn_overlay_draw_coordinator_owner_smoke.gd`,
 `battle_scene_frame_controller_draw_order_smoke.gd`, and the ball-spawn intro
 draw/finish/FX lifecycle smokes.
 
+### Battle detached-FX same-scene cleanup boundary
+
+`battle_detached_fx_host_registry.gd` owns the cross-stage weak target/owner
+registration used by same-battle-scene score, Tower map, and final scene-exit
+boundaries. Producers register a teardown-capable host or logical controller at
+creation time; the registry scopes entries by canvas ancestry, deduplicates by
+instance id, and applies `tear_down(false)` for reusable boundaries or
+`tear_down(true)` for final exit. Exact direct-child names remain compatibility
+fallbacks for the pre-registry wetness/Ponk paths, not the extensibility surface.
+
+`stage_ball_spawn_intro.gd` registers its controller rather than only the visual
+host, because `active`/`overlay_active`, the playfield FX host, and the sibling
+pillar overlay must retire atomically. Its retained host nodes and existing child
+set are reused by the next intro. The sibling core-host audit also registers the
+detached `SmasherPlasmaFxHost` and `SmasherDriveCutinFxHost` producers; both
+already implement the warmed-node-preserving `tear_down(false)` contract. The
+fixed `RuntimePerkHudActivationFxHost` pool is owned by the RefCounted drawer and
+is never attached as a detached canvas child, so it is outside this registry.
+`battle_scene_match_event_driver.gd`,
+`battle_scene_match_flow_driver.gd`, and `battle_scene_teardown_lifecycle.gd`
+invoke only the shared registry; stage-specific cleanup must not be reintroduced
+there. The Tower transition is reachable only after victory highlight/loot
+completion, so `VictoryHighlightReplayFxHost` is already retired; defeat-only
+continue/color-restore hosts and the pre-combat landing intro cannot overlap that
+successful clear boundary. Loading/plaza hosts live outside the battle canvas,
+while PSO prewarm probes are intentionally not live presentation hosts. Regression guard:
+`stage_ball_spawn_intro_map_boundary_lifecycle_smoke.gd`,
+`stage4_ponk_fx_host_lifecycle_smoke.gd`, and
+`player_rain_wetness_lifecycle_smoke.gd`. Windowed pixel guard:
+`stage_ball_spawn_intro_map_boundary_visual_qa.gd`.
+
 ### Battle physics-gate coordination boundary
 
 `battle_physics_gate_coordinator.gd` owns the ordered pre-update gate ladder:

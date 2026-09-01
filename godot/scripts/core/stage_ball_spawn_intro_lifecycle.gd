@@ -31,3 +31,7 @@ func finish(intro: Object, owner: Object, registry: Object, target_pos: Vector2)
 
 func reset_state(intro: Object) -> void:
 	reset_lifecycle.reset_state(intro)
+
+
+func clear_runtime_state(intro: Object) -> void:
+	reset_lifecycle.clear_runtime_state(intro)

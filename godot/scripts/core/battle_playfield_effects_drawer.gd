@@ -4,6 +4,9 @@ const ViperAirborneLod := preload("res://scripts/core/viper_airborne_lod.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const SmasherPlasmaFxHost := preload("res://scripts/characters/smasher_plasma_fx_host.gd")
+const BattleDetachedFxHostRegistry := preload(
+	"res://scripts/core/battle_detached_fx_host_registry.gd"
+)
 
 const INACTIVE_ACTOR_TRANSIENT_CLEANUP_FRAMES := 2
 
@@ -588,11 +591,21 @@ func _get_or_create_plasma_host(canvas: CanvasItem) -> Node:
 		and not _plasma_fx_host.is_queued_for_deletion()
 		and _plasma_fx_host.get_parent() == canvas
 	):
+		BattleDetachedFxHostRegistry.register_target(
+			_plasma_fx_host,
+			canvas as Node,
+			BattleDetachedFxHostRegistry.GROUP_CORE_BATTLE_PRESENTATION
+		)
 		return _plasma_fx_host if _plasma_fx_host.is_inside_tree() else null
 	# 캐시 미스(첫 생성 / 캔버스 재구성 / 다른 캔버스): 이미 붙어있는지 조회.
 	var existing: Node = canvas.get_node_or_null("SmasherPlasmaFxHost")
 	if existing != null and is_instance_valid(existing) and not existing.is_queued_for_deletion():
 		_plasma_fx_host = existing
+		BattleDetachedFxHostRegistry.register_target(
+			_plasma_fx_host,
+			canvas as Node,
+			BattleDetachedFxHostRegistry.GROUP_CORE_BATTLE_PRESENTATION
+		)
 		return existing if existing.is_inside_tree() else null
 	# 신규 생성 — 구성은 _ready(deferred)에서 _draw 밖. 붙는 프레임엔 null.
 	var host: Node = SmasherPlasmaFxHost.new()
@@ -600,6 +613,11 @@ func _get_or_create_plasma_host(canvas: CanvasItem) -> Node:
 	if host.has_method("set_active"):
 		host.set_active(false)
 	_plasma_fx_host = host
+	BattleDetachedFxHostRegistry.register_target(
+		host,
+		canvas as Node,
+		BattleDetachedFxHostRegistry.GROUP_CORE_BATTLE_PRESENTATION
+	)
 	canvas.call_deferred("add_child", host)
 	return null
 
