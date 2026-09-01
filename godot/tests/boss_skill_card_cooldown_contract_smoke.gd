@@ -253,16 +253,12 @@ func _verify_hit_trigger_ready_gates() -> void:
 	var arachne: Object = _new_state(arachne_path)
 	var arachne_context := _context_for_path(arachne_path)
 	arachne.web_trap_cooldown = 0.0
-	arachne.boss_special_gauge = 0.0
 	var arachne_card: Dictionary = _skill_map(arachne_path, arachne, arachne_context, background).get("web_trap", {})
-	_expect(not bool(arachne_card.get("ready", true)), "Arachne Web Trap must stay not-ready at zero gauge with zero cooldown")
-	_expect(str(arachne_card.get("status", "")) == "charging", "Arachne Web Trap must read as charging while gauge-starved")
-	_expect(absf(float(arachne_card.get("progress", -1.0)) - 1.0) <= EPSILON, "Arachne Web Trap full cooldown rail must stay visible while its separate activation gauge is empty")
+	_expect(bool(arachne_card.get("ready", false)), "Arachne Web Trap must be ready when its cooldown reaches zero")
+	_expect(str(arachne_card.get("status", "")) == "ready", "Arachne Web Trap must read as ready at zero cooldown")
+	_expect(not arachne_card.has("activation_gauge"), "Arachne Web Trap must omit the retired activation gauge")
 	_expect(bool(arachne_card.get("ready", false)) == bool(arachne.can_activate_web_trap()), "Arachne Web Trap card must consume the production activation predicate")
 	_hit_trigger_ready_gate_case_count += 1
-	arachne.boss_special_gauge = Stage2ArachneState.WEB_TRAP_COST
-	arachne_card = _skill_map(arachne_path, arachne, arachne_context, background).get("web_trap", {})
-	_expect(bool(arachne_card.get("ready", false)), "Arachne Web Trap must become ready when all three activation conditions hold")
 	var arachne_hit: Dictionary = arachne.register_boss_hit(Vector2(2.0, 8.0), arachne_context, {})
 	_expect(bool(arachne_hit.get("arachne_web_trap_triggered", false)), "Arachne Web Trap ready state must traverse the production hit trigger")
 	_hit_trigger_ready_gate_case_count += 1
@@ -274,15 +270,12 @@ func _verify_hit_trigger_ready_gates() -> void:
 	var mole_context := _context_for_path(mole_path)
 	mole.tunnel_cooldown = 0.0
 	mole.spinning_claw_timer = 0.0
-	mole.boss_special_gauge = Stage2MolewangState.TUNNEL_COST - 1.0
 	var tunnel_card: Dictionary = _skill_map(mole_path, mole, mole_context, background).get("tunnel_raid", {})
-	_expect(not bool(tunnel_card.get("ready", true)), "Molewang Tunnel Raid must stay not-ready below its 500 gauge gate")
-	_expect(str(tunnel_card.get("status", "")) == "charging", "Molewang Tunnel Raid must read as charging while gauge-starved")
-	_expect(absf(float(tunnel_card.get("progress", -1.0)) - 1.0) <= EPSILON, "Molewang Tunnel Raid full cooldown rail must remain visible while its activation gauge is short")
-	_expect(absf(float(tunnel_card.get("activation_gauge_progress", -1.0)) - 0.998) <= EPSILON, "Molewang Tunnel Raid must publish its independent activation gauge")
+	_expect(bool(tunnel_card.get("ready", false)), "Molewang Tunnel Raid must be ready when its cooldown and scheduler gates are clear")
+	_expect(str(tunnel_card.get("status", "")) == "ready", "Molewang Tunnel Raid must read as ready at zero cooldown")
+	_expect(not tunnel_card.has("activation_gauge"), "Molewang Tunnel Raid must omit the retired activation gauge")
 	_expect(bool(tunnel_card.get("ready", false)) == bool(mole.can_activate_tunnel(mole_context)), "Molewang Tunnel Raid card must consume the production activation predicate")
 	_hit_trigger_ready_gate_case_count += 1
-	mole.boss_special_gauge = Stage2MolewangState.TUNNEL_COST
 	mole_context["waiting_for_serve"] = true
 	tunnel_card = _skill_map(mole_path, mole, mole_context, background).get("tunnel_raid", {})
 	_expect(not bool(tunnel_card.get("ready", true)), "Molewang Tunnel Raid must stay not-ready during serve wait")
@@ -307,21 +300,21 @@ func _verify_hit_trigger_ready_gates() -> void:
 	# The pillar HUD context intentionally omits ball/serve fields. The card must
 	# therefore reuse the last production update snapshot instead of falling back
 	# to a permanently-false approximation of the scheduler predicate.
-	mole.boss_special_gauge = Stage2MolewangState.TUNNEL_COST - 1.0
+	mole.tunnel_cooldown = 1.0
 	mole.update(0.0, mole_context, {})
-	mole.boss_special_gauge = Stage2MolewangState.TUNNEL_COST
+	mole.tunnel_cooldown = 0.0
 	var sparse_hud_card: Dictionary = _skill_map(mole_path, mole, {}, background).get("tunnel_raid", {})
 	_expect(bool(sparse_hud_card.get("ready", false)), "Molewang Tunnel Raid sparse pillar HUD must reuse the last live-ready ball/serve snapshot")
 	mole_context["waiting_for_serve"] = true
-	mole.boss_special_gauge = Stage2MolewangState.TUNNEL_COST - 1.0
+	mole.tunnel_cooldown = 1.0
 	mole.update(0.0, mole_context, {})
-	mole.boss_special_gauge = Stage2MolewangState.TUNNEL_COST
+	mole.tunnel_cooldown = 0.0
 	sparse_hud_card = _skill_map(mole_path, mole, {}, background).get("tunnel_raid", {})
 	_expect(not bool(sparse_hud_card.get("ready", true)), "Molewang Tunnel Raid sparse pillar HUD must preserve the last live serve-wait block")
 	mole_context["waiting_for_serve"] = false
-	mole.boss_special_gauge = Stage2MolewangState.TUNNEL_COST - 1.0
+	mole.tunnel_cooldown = 1.0
 	mole.update(0.0, mole_context, {})
-	mole.boss_special_gauge = Stage2MolewangState.TUNNEL_COST
+	mole.tunnel_cooldown = 0.0
 	var tunnel_update: Dictionary = mole.update(0.0, mole_context, {})
 	_expect(
 		mole.tunnel_active
@@ -331,14 +324,11 @@ func _verify_hit_trigger_ready_gates() -> void:
 	_hit_trigger_ready_gate_case_count += 1
 	mole = _new_state(mole_path)
 	mole.spinning_claw_cooldown = 0.0
-	mole.boss_special_gauge = 0.0
 	var mole_card: Dictionary = _skill_map(mole_path, mole, mole_context, background).get("spinning_claw", {})
-	_expect(not bool(mole_card.get("ready", true)), "Molewang Spinning Claw must stay not-ready at zero gauge with zero cooldown")
+	_expect(bool(mole_card.get("ready", false)), "Molewang Spinning Claw must be ready at zero cooldown")
+	_expect(not mole_card.has("activation_gauge"), "Molewang Spinning Claw must omit the retired activation gauge")
 	_expect(bool(mole_card.get("ready", false)) == bool(mole.can_activate_spinning_claw()), "Molewang Spinning Claw card must consume the production activation predicate")
 	_hit_trigger_ready_gate_case_count += 1
-	mole.boss_special_gauge = Stage2MolewangState.SPINNING_CLAW_COST
-	mole_card = _skill_map(mole_path, mole, mole_context, background).get("spinning_claw", {})
-	_expect(bool(mole_card.get("ready", false)), "Molewang Spinning Claw must become ready when its activation gate holds")
 	var mole_hit: Dictionary = mole.register_boss_hit(Vector2(2.0, 8.0), mole_context, {})
 	_expect(bool(mole_hit.get("molewang_spinning_claw_triggered", false)), "Molewang Spinning Claw ready state must traverse the production hit trigger")
 	_hit_trigger_ready_gate_case_count += 1
@@ -368,7 +358,6 @@ func _verify_hit_trigger_ready_gates() -> void:
 	var teddy_path := "res://scripts/stages/stage3/stage3_teddy_bear_boss_state.gd"
 	var teddy: Object = _new_state(teddy_path)
 	var teddy_context := _context_for_path(teddy_path)
-	teddy.boss_special_gauge = Stage3TeddyBearState.GAUGE_MAX
 	for cooldown_name in ["cotton_throw_cooldown", "cotton_bomb_cooldown", "deadly_hug_cooldown", "heart_beam_cooldown"]:
 		teddy.set(cooldown_name, 0.0)
 	teddy.cotton_throw_windup = 1.0
@@ -390,19 +379,17 @@ func _verify_hit_trigger_ready_gates() -> void:
 	_hit_trigger_ready_gate_case_count += 1
 	teddy.deadly_hug_timer = 0.0
 	teddy_cards = _skill_map(teddy_path, teddy, teddy_context, background)
-	for teddy_skill_id in ["cotton_throw", "cotton_bomb", "deadly_hug", "heart_beam"]:
-		var teddy_ready: bool = bool((teddy_cards.get(teddy_skill_id, {}) as Dictionary).get("ready", false))
-		var teddy_gate: bool = bool(teddy.call("can_trigger_%s" % teddy_skill_id))
-		_expect(teddy_ready == teddy_gate, "Teddy %s card must match its production predicate" % teddy_skill_id)
+	_expect(bool((teddy_cards.get("cotton_throw", {}) as Dictionary).get("ready", false)), "Teddy ready publication must select the first production hit priority")
+	for teddy_skill_id in ["cotton_bomb", "deadly_hug", "heart_beam"]:
+		_expect(not bool((teddy_cards.get(teddy_skill_id, {}) as Dictionary).get("ready", true)), "Teddy lower-priority %s card must not claim the same hit" % teddy_skill_id)
 	_hit_trigger_ready_gate_case_count += 1
 	var teddy_source := FileAccess.get_file_as_string(teddy_path)
 	for teddy_gate_name in ["can_trigger_cotton_throw()", "can_trigger_cotton_bomb()", "can_trigger_deadly_hug()", "can_trigger_heart_beam()"]:
-		_expect(_count_occurrences(teddy_source, teddy_gate_name) == 3, "Teddy gate must have one owner plus activation/card consumers: %s" % teddy_gate_name)
+		_expect(_count_occurrences(teddy_source, teddy_gate_name) == 2, "Teddy gate must have one owner plus the shared priority consumer: %s" % teddy_gate_name)
 
 	var alice_path := "res://scripts/stages/stage3/stage3_alice_boss_state.gd"
 	var alice: Object = _new_state(alice_path)
 	var alice_context := _context_for_path(alice_path)
-	alice.boss_special_gauge = Stage3AliceState.GAUGE_MAX
 	alice.mirror_cooldown = 0.0
 	alice.size_shift_cooldown = 0.0
 	alice.rabbit_cooldown = 0.0
@@ -413,14 +400,13 @@ func _verify_hit_trigger_ready_gates() -> void:
 	_hit_trigger_ready_gate_case_count += 1
 	alice.mirror_active = false
 	alice_cards = _skill_map(alice_path, alice, alice_context, background)
-	for alice_skill_id in ["mirror_world", "size_shift", "rabbit_projectile"]:
-		var alice_ready: bool = bool((alice_cards.get(alice_skill_id, {}) as Dictionary).get("ready", false))
-		var alice_gate: bool = bool(alice.call("can_trigger_%s" % alice_skill_id))
-		_expect(alice_ready == alice_gate, "Alice %s card must match its production predicate" % alice_skill_id)
+	_expect(bool((alice_cards.get("mirror_world", {}) as Dictionary).get("ready", false)), "Alice ready publication must select the first production hit priority")
+	for alice_skill_id in ["size_shift", "rabbit_projectile"]:
+		_expect(not bool((alice_cards.get(alice_skill_id, {}) as Dictionary).get("ready", true)), "Alice lower-priority %s card must not claim the same hit" % alice_skill_id)
 	_hit_trigger_ready_gate_case_count += 1
 	var alice_source := FileAccess.get_file_as_string(alice_path)
 	for alice_gate_name in ["can_trigger_mirror_world()", "can_trigger_size_shift()", "can_trigger_rabbit_projectile()"]:
-		_expect(_count_occurrences(alice_source, alice_gate_name) == 3, "Alice gate must have one owner plus activation/card consumers: %s" % alice_gate_name)
+		_expect(_count_occurrences(alice_source, alice_gate_name) == 2, "Alice gate must have one owner plus the shared priority consumer: %s" % alice_gate_name)
 
 	var akamu_path := "res://scripts/stages/stage7/stage7_akamu_state.gd"
 	var akamu: Object = _new_state(akamu_path, false)
@@ -973,7 +959,6 @@ func _cast_skill(skill_id: String, state: Object, context: Dictionary, backgroun
 			state._activate_tunnel(context, {})
 			return state.tunnel_active
 		"spinning_claw":
-			state.boss_special_gauge = Stage2MolewangState.SPINNING_CLAW_COST
 			state.spinning_claw_cooldown = 0.0
 			var result: Dictionary = state.register_boss_hit(Vector2(2.0, 8.0), context, {})
 			return bool(result.get("molewang_spinning_claw_triggered", false))
@@ -989,7 +974,6 @@ func _cast_skill(skill_id: String, state: Object, context: Dictionary, backgroun
 			state._activate_web_trap(context, {})
 			return not state.web_trap_projectile.is_empty()
 		"web_rescue":
-			state.boss_special_gauge = Stage2ArachneState.WEB_RESCUE_COST
 			state.web_rescue_cooldown = 0.0
 			context["ball_pos"] = Vector2(380.0, 0.0)
 			context["ball_vel"] = Vector2(0.0, -8.0)

@@ -7,10 +7,7 @@ const Stage2CollisionGeometry := preload("res://scripts/stages/stage2/stage2_col
 
 const STAGE_ID := 2
 const VARIANT_ID := "molewang"
-const GAUGE_MAX := 500.0
-const GAUGE_GAIN_ON_HIT := 60.0
-const TUNNEL_COST := 500.0
-const TUNNEL_COOLDOWN_SEC := 8.0
+const TUNNEL_COOLDOWN_SEC := 25.0
 const TUNNEL_INITIAL_COOLDOWN_SEC := TUNNEL_COOLDOWN_SEC
 const TUNNEL_DIG_SEC := 30.0 / 60.0
 const TUNNEL_TRAVEL_SEC := 40.0 / 60.0
@@ -22,7 +19,6 @@ const TUNNEL_PLAYER_HIT_IFRAMES := 36.0
 const TUNNEL_PLAYER_STUN_FRAMES := 60.0
 const TUNNEL_PLAYER_KNOCKBACK_SPEED := 14.0
 const BOSS_HOME_Y := 25.0
-const SPINNING_CLAW_COST := 60.0
 const SPINNING_CLAW_COOLDOWN_SEC := 20.0
 const SPINNING_CLAW_INITIAL_COOLDOWN_SEC := SPINNING_CLAW_COOLDOWN_SEC
 const SPINNING_CLAW_DURATION_SEC := 30.0 / 60.0
@@ -39,8 +35,7 @@ const FRIEND_MOLES_COOLDOWN_TICKS := PHYSICS_TICKS_PER_SECOND * 40
 const FRIEND_MOLES_INITIAL_COOLDOWN_TICKS := FRIEND_MOLES_COOLDOWN_TICKS
 
 var rng := RandomNumberGenerator.new()
-var boss_special_gauge := 0.0
-var tunnel_cooldown := 0.0
+var tunnel_cooldown := TUNNEL_INITIAL_COOLDOWN_SEC
 var tunnel_active := false
 var tunnel_phase := "idle"
 var tunnel_timer := 0.0
@@ -63,7 +58,7 @@ var _last_tunnel_ball_active := false
 var _last_tunnel_waiting_for_serve := true
 var _last_competing_boss_script_active := false
 var spinning_claw_timer := 0.0
-var spinning_claw_cooldown := 0.0
+var spinning_claw_cooldown := SPINNING_CLAW_INITIAL_COOLDOWN_SEC
 var spinning_claw_direction := 1
 var hit_emerge_timer := 0.0
 var friend_moles_pending := false
@@ -89,7 +84,6 @@ func reset() -> void:
 		cancel(null)
 	if _release_pending:
 		_release_adopts_context_position = true
-	boss_special_gauge = 0.0
 	tunnel_cooldown = TUNNEL_INITIAL_COOLDOWN_SEC
 	tunnel_active = false
 	tunnel_phase = "idle"
@@ -123,7 +117,6 @@ func reset_round() -> void:
 		cancel(null)
 	if _release_pending:
 		_release_adopts_context_position = true
-	boss_special_gauge = 0.0
 	tunnel_active = false
 	tunnel_phase = "idle"
 	tunnel_timer = 0.0
@@ -178,11 +171,9 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 func register_boss_hit(ball_vel: Vector2, context: Dictionary, deps: Dictionary = {}) -> Dictionary:
 	if int(context.get("current_stage", STAGE_ID)) != STAGE_ID or str(context.get("stage_boss_variant", "")) != VARIANT_ID:
 		return {}
-	boss_special_gauge = minf(GAUGE_MAX, boss_special_gauge + GAUGE_GAIN_ON_HIT)
 	hit_emerge_timer = 0.65
 	var triggered := false
 	if can_activate_spinning_claw():
-		boss_special_gauge -= SPINNING_CLAW_COST
 		spinning_claw_timer = SPINNING_CLAW_DURATION_SEC
 		spinning_claw_cooldown = SPINNING_CLAW_COOLDOWN_SEC
 		var ball_center_x := _as_vector2(context.get("ball_pos", Vector2.ZERO), Vector2.ZERO).x + float(context.get("ball_size", 0.0)) * 0.5
@@ -190,11 +181,7 @@ func register_boss_hit(ball_vel: Vector2, context: Dictionary, deps: Dictionary 
 		spinning_claw_direction = 1 if ball_center_x < boss_center_x else -1
 		triggered = true
 		_play_audio(deps, "play_stage2_molewang_spinning_claw")
-	var result := {
-		"boss_special_gauge": boss_special_gauge,
-		"stage2_boss_gauge_gain": GAUGE_GAIN_ON_HIT,
-		"molewang_spinning_claw_triggered": triggered,
-	}
+	var result := {"molewang_spinning_claw_triggered": triggered}
 	if triggered:
 		result["ball_vel"] = ball_vel * SPINNING_CLAW_BALL_SPEED_MULTIPLIER
 		result["ball_spin_strength"] = SPINNING_CLAW_SPIN_STRENGTH
@@ -232,9 +219,6 @@ func get_hud_context(_stage_background: Object = null, context: Dictionary = {})
 		),
 		"stage2_boss_skill_hud_speech": _get_speech(),
 		"stage2_boss_skill_hud_status": status,
-		"stage2_boss_skill_hud_boss_gauge": boss_special_gauge,
-		"stage2_boss_skill_hud_boss_gauge_max": GAUGE_MAX,
-		"stage2_boss_skill_hud_boss_gauge_progress": get_boss_gauge_progress(),
 		"stage2_boss_skill_hud_skills": [
 			_build_tunnel_skill(context),
 			_build_spinning_claw_skill(),
@@ -245,10 +229,8 @@ func get_hud_context(_stage_background: Object = null, context: Dictionary = {})
 
 func get_pressure_snapshot(_context: Dictionary = {}) -> Dictionary:
 	return {
-		"boss_gauge": boss_special_gauge,
-		"boss_gauge_max": GAUGE_MAX,
-		"boss_gauge_progress": get_boss_gauge_progress(),
-		"boss_gauge_gain_on_hit": GAUGE_GAIN_ON_HIT,
+		"tunnel_cooldown": tunnel_cooldown,
+		"spinning_claw_cooldown": spinning_claw_cooldown,
 	}
 
 
@@ -257,7 +239,6 @@ func can_activate_spinning_claw() -> bool:
 		not tunnel_active
 		and not _owns_boss
 		and spinning_claw_cooldown <= 0.0
-		and boss_special_gauge >= SPINNING_CLAW_COST
 	)
 
 
@@ -269,7 +250,6 @@ func can_activate_tunnel(context: Dictionary) -> bool:
 		and not _owns_boss
 		and tunnel_cooldown <= 0.0
 		and spinning_claw_timer <= 0.0
-		and boss_special_gauge >= TUNNEL_COST
 		and ball_active
 		and not waiting_for_serve
 		and not _is_competing_boss_script_active(context)
@@ -317,18 +297,6 @@ func get_quake_cooldown() -> float:
 	return tunnel_cooldown
 
 
-func get_boss_special_gauge() -> float:
-	return boss_special_gauge
-
-
-func get_boss_gauge_max() -> float:
-	return GAUGE_MAX
-
-
-func get_boss_gauge_progress() -> float:
-	return clampf(boss_special_gauge / GAUGE_MAX, 0.0, 1.0)
-
-
 func get_water_cannon_delay() -> float:
 	return 0.0
 
@@ -372,7 +340,6 @@ func cancel(owner: Object = null) -> Dictionary:
 
 
 func _activate_tunnel(context: Dictionary, deps: Dictionary) -> void:
-	boss_special_gauge = 0.0
 	tunnel_active = true
 	tunnel_phase = "dig"
 	tunnel_timer = 0.0
@@ -964,13 +931,9 @@ func _build_spinning_claw_skill() -> Dictionary:
 		BossSkillTriggerClass.TRIGGER_ON_BOSS_HIT
 	)
 	var ready := can_activate_spinning_claw()
-	var gauge_progress := clampf(boss_special_gauge / SPINNING_CLAW_COST, 0.0, 1.0)
 	skill["ready"] = ready
 	skill["status"] = "casting" if active else ("ready" if ready else "charging")
 	skill["progress"] = 1.0 if active else float(skill["cooldown_progress"])
-	skill["activation_gauge_current"] = boss_special_gauge
-	skill["activation_gauge_cost"] = SPINNING_CLAW_COST
-	skill["activation_gauge_progress"] = gauge_progress
 	return skill
 
 
@@ -986,9 +949,6 @@ func _build_tunnel_skill(context: Dictionary) -> Dictionary:
 	var ready := can_activate_tunnel(context)
 	skill["ready"] = ready
 	skill["status"] = "casting" if tunnel_active else ("ready" if ready else "charging")
-	skill["activation_gauge_current"] = boss_special_gauge
-	skill["activation_gauge_cost"] = TUNNEL_COST
-	skill["activation_gauge_progress"] = clampf(boss_special_gauge / TUNNEL_COST, 0.0, 1.0)
 	return skill
 
 

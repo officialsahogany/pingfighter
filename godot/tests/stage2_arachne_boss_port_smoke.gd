@@ -302,12 +302,11 @@ func _verify_arachne_skill_routes() -> void:
 	_expect(float(size_result.get("boss_paddle_width", 0.0)) == 130.0 and float(size_result.get("boss_hitbox_height", 0.0)) == 52.0, "production update must keep Arachne collision size on the owner result route")
 	_verify_hud_skill_key_contract(state)
 	state.arachne_state.web_trap_cooldown = 0.0
-	state.arachne_state.boss_special_gauge = 500.0
 	var ready_before_hit := _find_hud_skill(state.get_hud_context(), "web_trap")
-	_expect(bool(ready_before_hit.get("ready", false)), "all three Web Trap gates must publish ready before the triggering boss hit")
+	_expect(bool(ready_before_hit.get("ready", false)), "zero-cooldown Web Trap must publish ready before the triggering boss hit")
 	var hit_result: Dictionary = state.register_boss_hit(Vector2(3.0, 8.0), context, deps)
 	_expect(bool(hit_result.get("arachne_web_trap_triggered", false)), "ready Web Trap must trigger on the next boss hit")
-	_expect(state.get_boss_special_gauge() <= 0.001 and audio.net_count == 1, "Web Trap must consume the full gauge and route the original net sound")
+	_expect(not hit_result.has("boss_special_gauge") and not hit_result.has("boss_special_gauge_max") and audio.net_count == 1, "Web Trap must omit retired gauge payloads and route the original net sound")
 	for _index in range(12):
 		state.update(0.05, context, deps)
 	_expect(state.arachne_state.web_trap_projectile.is_empty() and state.arachne_state.web_traps.size() == 1, "Web Trap must land after the original 35-frame travel")
@@ -327,7 +326,6 @@ func _verify_arachne_skill_routes() -> void:
 	_expect(background.starpoint_count == 1, "destroyed golden web must spawn a starpoint after 48 frames")
 
 	state.arachne_state.web_rescue_cooldown = 0.0
-	state.arachne_state.boss_special_gauge = 50.0
 	context["dash_snapshot"] = {"active": false}
 	context["player_pos"] = Vector2(302.5, 700.0)
 	context["ball_pos"] = Vector2(390.0, 20.0)
@@ -350,7 +348,6 @@ func _verify_arachne_skill_routes() -> void:
 	_expect(audio.strike_count == 1, "Web Rescue strike must route paddle-impact audio once")
 	state.reset()
 	state.update(0.0, context, deps)
-	state.arachne_state.boss_special_gauge = 50.0
 	state.arachne_state.web_rescue_cooldown = 0.0
 	state.update(0.01, context, deps)
 	_expect(power_state.reset_count == 1, "Web Rescue must not reset an inactive Power Smashing state")
@@ -378,7 +375,7 @@ func _verify_arachne_skill_routes() -> void:
 	# Smoke is a true negative/counter route: a web projectile dissolves before landing.
 	state.reset()
 	state.update(0.0, context, deps)
-	state.arachne_state.boss_special_gauge = 500.0
+	state.arachne_state.web_trap_cooldown = 0.0
 	state.register_boss_hit(Vector2(2.0, 8.0), context, deps)
 	var projectile_pos: Vector2 = state.arachne_state._get_projectile_pos(state.arachne_state.web_trap_projectile)
 	context["smoke_zones"] = [{"position": projectile_pos, "radius": 120.0, "opacity": 1.0}]
@@ -470,14 +467,10 @@ func _verify_hud_skill_key_contract(state: Object) -> void:
 	_expect(float(reset_skill.get("cooldown_remaining", 0.0)) > 0.0 and float(reset_skill.get("cooldown_total", 0.0)) > 0.0, "reset Web Trap must publish a positive cooldown rail")
 	_expect(str(reset_skill.get("cooldown_contract", "")) == "time" and not bool(reset_skill.get("initial_ready_allowed", true)), "Web Trap must declare the standard non-ready time contract")
 	state.arachne_state.web_trap_cooldown = 0.0
-	state.arachne_state.boss_special_gauge = 0.0
-	var gauge_starved_skill := _find_hud_skill(state.get_hud_context(), "web_trap")
-	_expect(str(gauge_starved_skill.get("status", "")) == "charging" and not bool(gauge_starved_skill.get("ready", true)), "zero-cooldown Web Trap must remain charging while its activation gauge is empty")
-	_expect(is_equal_approx(float(gauge_starved_skill.get("progress", -1.0)), 1.0) and is_zero_approx(float(gauge_starved_skill.get("activation_gauge_progress", -1.0))), "gauge-starved Web Trap must keep its completed cooldown visible while publishing the separate empty activation gauge")
-	state.arachne_state.boss_special_gauge = 500.0
 	var ready_skill := _find_hud_skill(state.get_hud_context(), "web_trap")
-	_expect(str(ready_skill.get("status", "")) == "ready" and bool(ready_skill.get("ready", false)) and is_equal_approx(float(ready_skill.get("progress", -1.0)), 1.0), "cooldown, projectile, and gauge gates together must publish Web Trap ready")
-	state.arachne_state.web_trap_cooldown = 7.5
+	_expect(str(ready_skill.get("status", "")) == "ready" and bool(ready_skill.get("ready", false)) and is_equal_approx(float(ready_skill.get("progress", -1.0)), 1.0), "cooldown and projectile gates together must publish Web Trap ready")
+	_expect(not ready_skill.has("activation_gauge") and not ready_skill.has("activation_gauge_max") and not ready_skill.has("activation_gauge_progress"), "cooldown-only Web Trap must omit activation-gauge card fields")
+	state.arachne_state.web_trap_cooldown = 15.0
 	var charging_skill := _find_hud_skill(state.get_hud_context(), "web_trap")
 	_expect(str(charging_skill.get("status", "")) == "charging" and not bool(charging_skill.get("ready", true)), "cooling Web Trap must render as charging and not ready")
 	_expect(is_equal_approx(float(charging_skill.get("progress", -1.0)), 0.5) and is_equal_approx(float(charging_skill.get("cooldown_progress", -1.0)), 0.5), "new and legacy progress keys must stay lockstep")

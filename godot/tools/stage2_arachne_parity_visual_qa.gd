@@ -60,8 +60,8 @@ func _run() -> void:
 
 	await _capture("01_rescue_shoot", _build_rescue_context("shoot", 0.62), false)
 	await _capture("02_rescue_strike", _build_rescue_context("strike", 0.42), false)
-	await _capture("03_hud_web_trap_gauge_starved", _build_web_trap_hud_context(0.0, false), true)
-	await _capture("04_hud_web_trap_gauge_ready", _build_web_trap_hud_context(Stage2ArachneBossState.WEB_TRAP_COST, true), true)
+	await _capture("03_hud_web_trap_cooldown_empty", _build_web_trap_hud_context(Stage2ArachneBossState.WEB_TRAP_COOLDOWN_SEC, false), true)
+	await _capture("04_hud_web_trap_cooldown_ready", _build_web_trap_hud_context(0.0, true), true)
 	await _capture("05_rage_non_overlap", _build_rage_non_overlap_context(), false)
 	await _capture("06_gait_hit_venom", _build_gait_hit_context(), false)
 	if _saved_paths.size() != 6:
@@ -139,11 +139,10 @@ func _build_rescue_context(phase: String, progress: float) -> Dictionary:
 	return context
 
 
-func _build_web_trap_hud_context(gauge: float, expected_ready: bool) -> Dictionary:
+func _build_web_trap_hud_context(cooldown_remaining: float, expected_ready: bool) -> Dictionary:
 	var state: Object = Stage2ArachneBossState.new()
 	var context := _build_base_context(state)
-	state.web_trap_cooldown = 0.0
-	state.boss_special_gauge = gauge
+	state.web_trap_cooldown = cooldown_remaining
 	state.web_rescue_cooldown = 18.75
 	var hud_context: Dictionary = state.get_hud_context(null, context)
 	var skills: Array = hud_context.get("stage2_boss_skill_hud_skills", [])
@@ -152,15 +151,15 @@ func _build_web_trap_hud_context(gauge: float, expected_ready: bool) -> Dictiona
 		return context
 	var web_trap: Dictionary = skills[0]
 	if bool(web_trap.get("ready", not expected_ready)) != expected_ready:
-		_fail("Web Trap HUD ready state did not match gauge %.1f" % gauge)
+		_fail("Web Trap HUD ready state did not match cooldown %.1f" % cooldown_remaining)
 		return context
 	var expected_status := "ready" if expected_ready else "charging"
 	if str(web_trap.get("status", "")) != expected_status:
-		_fail("Web Trap HUD status did not read %s at gauge %.1f" % [expected_status, gauge])
+		_fail("Web Trap HUD status did not read %s at cooldown %.1f" % [expected_status, cooldown_remaining])
 		return context
 	var expected_progress := 1.0 if expected_ready else 0.0
 	if not is_equal_approx(float(web_trap.get("progress", -1.0)), expected_progress):
-		_fail("Web Trap HUD progress did not expose %.1f at gauge %.1f" % [expected_progress, gauge])
+		_fail("Web Trap HUD progress did not expose %.1f at cooldown %.1f" % [expected_progress, cooldown_remaining])
 		return context
 	context.merge(state.get_actor_draw_context(), true)
 	context.merge(hud_context, true)

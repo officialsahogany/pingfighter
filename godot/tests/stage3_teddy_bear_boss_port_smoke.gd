@@ -76,7 +76,7 @@ func _init() -> void:
 
 func _run() -> void:
 	_verify_catalog_and_proxy()
-	_verify_hit_gauge_and_negative_gates()
+	_verify_hit_cooldown_and_negative_gates()
 	_verify_cotton_throw_and_whiteout()
 	_verify_cotton_bomb_slow_fragments_and_ghost_curve()
 	_verify_deadly_hug_dash_lane()
@@ -111,25 +111,23 @@ func _verify_catalog_and_proxy() -> void:
 	)
 
 
-func _verify_hit_gauge_and_negative_gates() -> void:
+func _verify_hit_cooldown_and_negative_gates() -> void:
 	var state := TeddyBearBossState.new()
-	state.boss_special_gauge = 100.0
 	state.cotton_throw_cooldown = 99.0
 	state.cotton_bomb_cooldown = 99.0
 	state.deadly_hug_cooldown = 99.0
 	state.heart_beam_cooldown = 99.0
 	var result: Dictionary = state.register_boss_hit(Vector2(4.0, -8.0), _context(), {})
-	_expect(is_equal_approx(state.boss_special_gauge, 150.0), "boss contact must grant the legacy +50 gauge")
-	_expect(is_equal_approx(float(result.get("stage3_boss_gauge_gain", 0.0)), 50.0), "boss contact result must report +50")
+	_expect(not result.has("stage3_boss_gauge_gain") and not result.has("boss_special_gauge"), "boss contact must omit the retired Teddy gauge schema")
 	_expect(not bool(result.get("teddy_cotton_throw_triggered", true)), "cooldown must block cotton throw")
 	_expect(not bool(result.get("teddy_cotton_bomb_triggered", true)), "cooldown must block cotton bomb")
 	_expect(not bool(result.get("teddy_deadly_hug_triggered", true)), "cooldown must block deadly hug")
 	_expect(not bool(result.get("teddy_heart_beam_triggered", true)), "cooldown must block heart beam")
 	var wrong_stage := _context()
 	wrong_stage["current_stage"] = 2
-	var before := state.boss_special_gauge
+	var before := state.cotton_throw_cooldown
 	_expect(state.register_boss_hit(Vector2.ZERO, wrong_stage, {}).is_empty(), "wrong-stage contact must fail closed")
-	_expect(is_equal_approx(state.boss_special_gauge, before), "wrong-stage contact must not mutate Teddy gauge")
+	_expect(is_equal_approx(state.cotton_throw_cooldown, before), "wrong-stage contact must not mutate Teddy cooldowns")
 
 
 func _verify_cotton_throw_and_whiteout() -> void:
@@ -253,19 +251,19 @@ func _verify_heart_beam_knockback_schedule() -> void:
 
 func _verify_cleanup_and_hud() -> void:
 	var state := TeddyBearBossState.new()
-	state.boss_special_gauge = 275.0
+	state.cotton_throw_cooldown = 5.0
 	state.blackout_timer = 1.0
 	state.cotton_bombs = [{"pos": Vector2.ONE}]
 	state.deadly_hug_timer = 2.0
 	var hud := state.get_hud_context()
 	_expect(hud.get("stage3_boss_skill_hud_boss_name", "") == "포웅귀", "HUD must use the catalog-backed Korean boss name")
-	_expect(bool(hud.get("stage3_boss_skill_hud_show_boss_gauge", false)), "Teddy HUD must expose the shared boss gauge")
+	_expect(not bool(hud.get("stage3_boss_skill_hud_show_boss_gauge", true)), "Teddy HUD must hide the retired boss gauge")
 	_expect((hud.get("stage3_boss_skill_hud_skills", []) as Array).size() == 4, "Teddy HUD must list all four skills")
 	state.reset_round()
-	_expect(is_equal_approx(state.boss_special_gauge, 275.0), "round cleanup must preserve Teddy gauge like the legacy round route")
+	_expect(is_equal_approx(state.cotton_throw_cooldown, 5.0), "round cleanup must preserve Teddy cooldown progress")
 	_expect(state.blackout_timer <= 0.0 and state.cotton_bombs.is_empty() and state.deadly_hug_timer <= 0.0, "round cleanup must remove every detached Teddy hazard")
 	state.reset()
-	_expect(is_equal_approx(state.boss_special_gauge, 0.0), "match reset must clear Teddy gauge")
+	_expect(is_equal_approx(state.cotton_throw_cooldown, TeddyBearBossState.COTTON_THROW_INITIAL_COOLDOWN_SEC), "match reset must restore Teddy initial cooldown")
 
 
 func _context() -> Dictionary:

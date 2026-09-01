@@ -72,7 +72,6 @@ func _run() -> void:
 		"dash_snapshot": {"active": false},
 	}
 	_state.update(0.0, _context, {})
-	_state.arachne_state.boss_special_gauge = 50.0
 	_state.arachne_state.web_rescue_cooldown = 0.0
 	_viewport = SubViewport.new()
 	_viewport.size = VIEW_SIZE
@@ -129,8 +128,8 @@ func _run() -> void:
 	if not _strike_capture_saved:
 		_fail("live rescue strike capture was not saved")
 		return
-	if _state.arachne_state.boss_special_gauge != 0.0 or _state.arachne_state.web_rescue_cooldown <= 20.0 or _state.arachne_state.web_rescue_cooldown > 25.0:
-		_fail("live rescue did not consume gauge and arm cooldown")
+	if _state.arachne_state.web_rescue_cooldown <= 20.0 or _state.arachne_state.web_rescue_cooldown > 25.0:
+		_fail("live rescue did not arm its cooldown")
 		return
 	var release_velocity: Vector2 = _context.get("ball_vel", Vector2.ZERO)
 	if release_velocity.length() < 17.5 or release_velocity.y <= 0.0:

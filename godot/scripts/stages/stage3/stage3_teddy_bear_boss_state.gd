@@ -9,12 +9,7 @@ const VARIANT_ID := "teddy_bear"
 const WIDTH := 760.0
 const HEIGHT := 750.0
 const LEGACY_FPS := 60.0
-const GAUGE_MAX := 500.0
-const GAUGE_GAIN_ON_HIT := 50.0
-
-const COTTON_THROW_COST := 200.0
-const COTTON_THROW_CHANCE := 0.15
-const COTTON_THROW_COOLDOWN_SEC := 600.0 / LEGACY_FPS
+const COTTON_THROW_COOLDOWN_SEC := 12.0
 const COTTON_THROW_INITIAL_COOLDOWN_SEC := COTTON_THROW_COOLDOWN_SEC
 const COTTON_THROW_WINDUP_SEC := 30.0 / LEGACY_FPS
 const COTTON_THROW_COUNT_MIN := 3
@@ -25,9 +20,7 @@ const COTTON_THROW_HIT_RADIUS := 22.0
 const COTTON_BLACKOUT_DURATION_SEC := 120.0 / LEGACY_FPS
 const COTTON_BLACKOUT_FULL_SEC := 30.0 / LEGACY_FPS
 
-const COTTON_BOMB_COST := 150.0
-const COTTON_BOMB_CHANCE := 0.10
-const COTTON_BOMB_COOLDOWN_SEC := 720.0 / LEGACY_FPS
+const COTTON_BOMB_COOLDOWN_SEC := 9.0
 const COTTON_BOMB_INITIAL_COOLDOWN_SEC := COTTON_BOMB_COOLDOWN_SEC
 const COTTON_BOMB_WINDUP_SEC := 30.0 / LEGACY_FPS
 const COTTON_BOMB_COUNT_MIN := 3
@@ -41,8 +34,6 @@ const COTTON_BOMB_FRAGMENT_SPEED := 3.0
 const COTTON_BOMB_FRAGMENT_LIFETIME_SEC := 90.0 / LEGACY_FPS
 const GHOST_CURVE_DURATION_SEC := 60.0 / LEGACY_FPS
 
-const DEADLY_HUG_COST := 250.0
-const DEADLY_HUG_CHANCE := 0.20
 const DEADLY_HUG_COOLDOWN_SEC := 900.0 / LEGACY_FPS
 const DEADLY_HUG_INITIAL_COOLDOWN_SEC := DEADLY_HUG_COOLDOWN_SEC
 const DEADLY_HUG_DURATION_SEC := 300.0 / LEGACY_FPS
@@ -50,10 +41,7 @@ const DEADLY_HUG_RUSH_SPEED := 6.0
 const DEADLY_HUG_ZONE_WIDTH := 350.0
 const DEADLY_HUG_ZONE_Y := 630.0
 
-const HEART_BEAM_COST := 150.0
-# The legacy comment says 13%, but the live branch compares against 0.20.
-const HEART_BEAM_CHANCE := 0.20
-const HEART_BEAM_COOLDOWN_SEC := 480.0 / LEGACY_FPS
+const HEART_BEAM_COOLDOWN_SEC := 9.0
 const HEART_BEAM_INITIAL_COOLDOWN_SEC := HEART_BEAM_COOLDOWN_SEC
 const HEART_BEAM_SPEED := 9.0
 const HEART_BEAM_SIZE := 12.0
@@ -61,20 +49,17 @@ const HEART_BEAM_HIT_RADIUS := 18.0
 const HEART_KNOCKBACK_DURATION_SEC := 72.0 / LEGACY_FPS
 
 var rng := RandomNumberGenerator.new()
-var boss_special_gauge := 0.0
 var hit_timer := 0.0
 var status := "charging"
 
-var cotton_throw_cooldown := 0.0
+var cotton_throw_cooldown := COTTON_THROW_INITIAL_COOLDOWN_SEC
 var cotton_throw_windup := 0.0
 var cotton_throw_projectiles: Array = []
-var cotton_throw_pity_failures := 0
 var blackout_timer := 0.0
 
-var cotton_bomb_cooldown := 0.0
+var cotton_bomb_cooldown := COTTON_BOMB_INITIAL_COOLDOWN_SEC
 var cotton_bomb_windup := 0.0
 var cotton_bombs: Array = []
-var cotton_bomb_pity_failures := 0
 var cotton_fragments: Array = []
 var cotton_slow_timer := 0.0
 var ghost_curve_timer := 0.0
@@ -82,17 +67,15 @@ var ghost_curve_phase := 0.0
 var ghost_curve_seed := 1.0
 var ghost_trail: Array = []
 
-var deadly_hug_cooldown := 0.0
+var deadly_hug_cooldown := DEADLY_HUG_INITIAL_COOLDOWN_SEC
 var deadly_hug_rush_active := false
 var deadly_hug_rush_y := 0.0
 var deadly_hug_timer := 0.0
-var deadly_hug_pity_failures := 0
 var latest_player_pos := Vector2.ZERO
 var latest_player_size := Vector2(155.0, 50.0)
 
-var heart_beam_cooldown := 0.0
+var heart_beam_cooldown := HEART_BEAM_INITIAL_COOLDOWN_SEC
 var heart_projectile: Dictionary = {}
-var heart_beam_pity_failures := 0
 var heart_trail: Array = []
 var heart_knockback_timer := 0.0
 var heart_knockback_schedule: Array = []
@@ -104,11 +87,6 @@ func _init() -> void:
 
 
 func reset() -> void:
-	boss_special_gauge = 0.0
-	cotton_throw_pity_failures = 0
-	cotton_bomb_pity_failures = 0
-	deadly_hug_pity_failures = 0
-	heart_beam_pity_failures = 0
 	cotton_throw_cooldown = COTTON_THROW_INITIAL_COOLDOWN_SEC
 	cotton_bomb_cooldown = COTTON_BOMB_INITIAL_COOLDOWN_SEC
 	deadly_hug_cooldown = DEADLY_HUG_INITIAL_COOLDOWN_SEC
@@ -117,7 +95,7 @@ func reset() -> void:
 
 
 func reset_round() -> void:
-	# Legacy round cleanup preserves the four cooldown clocks and boss gauge.
+	# Round cleanup preserves all four cooldown clocks.
 	_reset_round_effects()
 
 
@@ -172,8 +150,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 
 func can_trigger_cotton_throw() -> bool:
 	return (
-		boss_special_gauge >= COTTON_THROW_COST
-		and cotton_throw_projectiles.is_empty()
+		cotton_throw_projectiles.is_empty()
 		and cotton_throw_windup <= 0.0
 		and cotton_throw_cooldown <= 0.0
 	)
@@ -181,8 +158,7 @@ func can_trigger_cotton_throw() -> bool:
 
 func can_trigger_cotton_bomb() -> bool:
 	return (
-		boss_special_gauge >= COTTON_BOMB_COST
-		and cotton_bombs.is_empty()
+		cotton_bombs.is_empty()
 		and cotton_bomb_windup <= 0.0
 		and cotton_bomb_cooldown <= 0.0
 		and cotton_throw_projectiles.is_empty()
@@ -192,8 +168,7 @@ func can_trigger_cotton_bomb() -> bool:
 
 func can_trigger_deadly_hug() -> bool:
 	return (
-		boss_special_gauge >= DEADLY_HUG_COST
-		and deadly_hug_timer <= 0.0
+		deadly_hug_timer <= 0.0
 		and not deadly_hug_rush_active
 		and deadly_hug_cooldown <= 0.0
 		and cotton_throw_projectiles.is_empty()
@@ -202,18 +177,28 @@ func can_trigger_deadly_hug() -> bool:
 
 func can_trigger_heart_beam() -> bool:
 	return (
-		boss_special_gauge >= HEART_BEAM_COST
-		and heart_projectile.is_empty()
+		heart_projectile.is_empty()
 		and heart_knockback_timer <= 0.0
 		and heart_beam_cooldown <= 0.0
 		and deadly_hug_timer <= 0.0
 	)
 
 
+func _get_next_hit_skill_id() -> String:
+	if can_trigger_cotton_throw():
+		return "cotton_throw"
+	if can_trigger_cotton_bomb():
+		return "cotton_bomb"
+	if can_trigger_deadly_hug():
+		return "deadly_hug"
+	if can_trigger_heart_beam():
+		return "heart_beam"
+	return ""
+
+
 func register_boss_hit(_ball_vel: Vector2, context: Dictionary, deps: Dictionary = {}) -> Dictionary:
 	if int(context.get("current_stage", STAGE_ID)) != STAGE_ID or str(context.get("stage_boss_variant", "")) != VARIANT_ID:
 		return {}
-	boss_special_gauge = minf(GAUGE_MAX, boss_special_gauge + GAUGE_GAIN_ON_HIT)
 	hit_timer = 0.35
 	var triggered := {
 		"cotton_throw": false,
@@ -221,58 +206,21 @@ func register_boss_hit(_ball_vel: Vector2, context: Dictionary, deps: Dictionary
 		"deadly_hug": false,
 		"heart_beam": false,
 	}
-	if can_trigger_cotton_throw():
-		var effective_chance := minf(
-			1.0,
-			COTTON_THROW_CHANCE * (1.0 + float(cotton_throw_pity_failures))
-		)
-		if rng.randf() <= effective_chance:
+	match _get_next_hit_skill_id():
+		"cotton_throw":
 			_activate_cotton_throw(deps)
-			boss_special_gauge -= COTTON_THROW_COST
-			cotton_throw_pity_failures = 0
 			triggered["cotton_throw"] = true
-		else:
-			cotton_throw_pity_failures += 1
-	if can_trigger_cotton_bomb():
-		var effective_chance := minf(
-			1.0,
-			COTTON_BOMB_CHANCE * (1.0 + float(cotton_bomb_pity_failures))
-		)
-		if rng.randf() <= effective_chance:
+		"cotton_bomb":
 			_activate_cotton_bomb(deps)
-			boss_special_gauge -= COTTON_BOMB_COST
-			cotton_bomb_pity_failures = 0
 			triggered["cotton_bomb"] = true
-		else:
-			cotton_bomb_pity_failures += 1
-	if can_trigger_deadly_hug():
-		var effective_chance := minf(
-			1.0,
-			DEADLY_HUG_CHANCE * (1.0 + float(deadly_hug_pity_failures))
-		)
-		if rng.randf() <= effective_chance:
+		"deadly_hug":
 			_activate_deadly_hug(context, deps)
-			boss_special_gauge -= DEADLY_HUG_COST
-			deadly_hug_pity_failures = 0
 			triggered["deadly_hug"] = true
-		else:
-			deadly_hug_pity_failures += 1
-	if can_trigger_heart_beam():
-		var effective_chance := minf(
-			1.0,
-			HEART_BEAM_CHANCE * (1.0 + float(heart_beam_pity_failures))
-		)
-		if rng.randf() <= effective_chance:
+		"heart_beam":
 			_activate_heart_beam(context, deps)
-			boss_special_gauge -= HEART_BEAM_COST
-			heart_beam_pity_failures = 0
 			triggered["heart_beam"] = true
-		else:
-			heart_beam_pity_failures += 1
 	status = _resolve_status()
 	return {
-		"stage3_boss_gauge": boss_special_gauge,
-		"stage3_boss_gauge_gain": GAUGE_GAIN_ON_HIT,
 		"teddy_cotton_throw_triggered": triggered["cotton_throw"],
 		"teddy_cotton_bomb_triggered": triggered["cotton_bomb"],
 		"teddy_deadly_hug_triggered": triggered["deadly_hug"],
@@ -632,21 +580,19 @@ func _update_visual_particles(step: float) -> void:
 
 
 func get_hud_context(_stage_background: Object = null, _context: Dictionary = {}) -> Dictionary:
+	var next_hit_skill_id := _get_next_hit_skill_id()
 	return {
 		"stage3_boss_skill_hud_active": true,
 		"stage3_boss_skill_hud_boss_name": str(
 			StageBossVariantCatalog.get_entry(STAGE_ID, VARIANT_ID).get("display_name", "보스")
 		),
 		"stage3_boss_skill_hud_status": status,
-		"stage3_boss_skill_hud_boss_gauge": boss_special_gauge,
-		"stage3_boss_skill_hud_boss_gauge_max": GAUGE_MAX,
-		"stage3_boss_skill_hud_boss_gauge_progress": get_boss_gauge_progress(),
-		"stage3_boss_skill_hud_show_boss_gauge": true,
+		"stage3_boss_skill_hud_show_boss_gauge": false,
 		"stage3_boss_skill_hud_skills": [
-			_build_skill("cotton_throw", "면운산화", cotton_throw_windup > 0.0 or not cotton_throw_projectiles.is_empty(), cotton_throw_cooldown, COTTON_THROW_COOLDOWN_SEC, COTTON_THROW_COST, Color("fff0ed"), can_trigger_cotton_throw()),
-			_build_skill("cotton_bomb", "면화폭뢰", cotton_bomb_windup > 0.0 or not cotton_bombs.is_empty(), cotton_bomb_cooldown, COTTON_BOMB_COOLDOWN_SEC, COTTON_BOMB_COST, Color("ffc7dd"), can_trigger_cotton_bomb()),
-			_build_skill("deadly_hug", "사혼포옹", deadly_hug_rush_active or deadly_hug_timer > 0.0, deadly_hug_cooldown, DEADLY_HUG_COOLDOWN_SEC, DEADLY_HUG_COST, Color("a86f54"), can_trigger_deadly_hug()),
-			_build_skill("heart_beam", "심광충파", not heart_projectile.is_empty() or heart_knockback_timer > 0.0, heart_beam_cooldown, HEART_BEAM_COOLDOWN_SEC, HEART_BEAM_COST, Color("ff609c"), can_trigger_heart_beam()),
+			_build_skill("cotton_throw", "면운산화", cotton_throw_windup > 0.0 or not cotton_throw_projectiles.is_empty(), cotton_throw_cooldown, COTTON_THROW_COOLDOWN_SEC, Color("fff0ed"), next_hit_skill_id == "cotton_throw"),
+			_build_skill("cotton_bomb", "면화폭뢰", cotton_bomb_windup > 0.0 or not cotton_bombs.is_empty(), cotton_bomb_cooldown, COTTON_BOMB_COOLDOWN_SEC, Color("ffc7dd"), next_hit_skill_id == "cotton_bomb"),
+			_build_skill("deadly_hug", "사혼포옹", deadly_hug_rush_active or deadly_hug_timer > 0.0, deadly_hug_cooldown, DEADLY_HUG_COOLDOWN_SEC, Color("a86f54"), next_hit_skill_id == "deadly_hug"),
+			_build_skill("heart_beam", "심광충파", not heart_projectile.is_empty() or heart_knockback_timer > 0.0, heart_beam_cooldown, HEART_BEAM_COOLDOWN_SEC, Color("ff609c"), next_hit_skill_id == "heart_beam"),
 		],
 	}
 
@@ -673,15 +619,10 @@ func get_actor_draw_context(copy_arrays: bool = false) -> Dictionary:
 	}
 
 
-func get_boss_gauge_progress() -> float:
-	return clampf(boss_special_gauge / GAUGE_MAX, 0.0, 1.0)
-
-
 func get_snapshot() -> Dictionary:
 	var snapshot := get_actor_draw_context(true)
 	snapshot.merge({
 		"status": status,
-		"boss_special_gauge": boss_special_gauge,
 		"cotton_throw_cooldown": cotton_throw_cooldown,
 		"cotton_bomb_cooldown": cotton_bomb_cooldown,
 		"deadly_hug_cooldown": deadly_hug_cooldown,
@@ -700,9 +641,8 @@ func _get_blackout_ratio() -> float:
 	return clampf(blackout_timer / (COTTON_BLACKOUT_DURATION_SEC - COTTON_BLACKOUT_FULL_SEC), 0.0, 1.0)
 
 
-func _build_skill(id: String, label: String, active: bool, cooldown: float, total: float, gauge_cost: float, color: Color, ready: bool) -> Dictionary:
+func _build_skill(id: String, label: String, active: bool, cooldown: float, total: float, color: Color, ready: bool) -> Dictionary:
 	var cooldown_progress := clampf(1.0 - cooldown / maxf(total, 0.001), 0.0, 1.0)
-	var gauge_progress := clampf(boss_special_gauge / maxf(gauge_cost, 0.001), 0.0, 1.0)
 	var skill_status := "casting" if active else ("ready" if ready else "charging")
 	return {
 		"id": id,
@@ -712,9 +652,6 @@ func _build_skill(id: String, label: String, active: bool, cooldown: float, tota
 		"cooldown_total": total,
 		"progress": 1.0 if active else cooldown_progress,
 		"ready": ready,
-		"activation_gauge_current": boss_special_gauge,
-		"activation_gauge_cost": gauge_cost,
-		"activation_gauge_progress": gauge_progress,
 		"cooldown_contract": "time",
 		"initial_ready_allowed": false,
 		"trigger_type": BossSkillTriggerClass.TRIGGER_ON_BOSS_HIT,

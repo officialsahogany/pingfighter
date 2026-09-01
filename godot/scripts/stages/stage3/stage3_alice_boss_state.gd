@@ -11,12 +11,8 @@ const WIDTH := 760.0
 const HEIGHT := 750.0
 const LEGACY_FPS := 60.0
 const DEFAULT_BALL_SIZE := 28.6
-const GAUGE_MAX := 500.0
-const GAUGE_GAIN_ON_HIT := 50.0
-
-const MIRROR_COST := 500.0
 const MIRROR_DURATION_SEC := 180.0 / LEGACY_FPS
-const MIRROR_COOLDOWN_SEC := 900.0 / LEGACY_FPS
+const MIRROR_COOLDOWN_SEC := 25.0
 const MIRROR_INITIAL_COOLDOWN_SEC := MIRROR_COOLDOWN_SEC
 const MIRROR_FADE_SEC := 30.0 / LEGACY_FPS
 const MIRROR_BANNER_DURATION_SEC := 0.85
@@ -34,14 +30,10 @@ const MIRROR_SPEECH_FALLBACKS: Array[String] = [
 	"어느 쪽이 참인지 알겠느냐..?",
 ]
 
-const SIZE_SHIFT_COST := 70.0
-const SIZE_SHIFT_CHANCE := 0.12
 const SIZE_SHIFT_DURATION_SEC := 240.0 / LEGACY_FPS
-const SIZE_SHIFT_COOLDOWN_SEC := 600.0 / LEGACY_FPS
+const SIZE_SHIFT_COOLDOWN_SEC := 6.0
 const SIZE_SHIFT_INITIAL_COOLDOWN_SEC := SIZE_SHIFT_COOLDOWN_SEC
 
-const RABBIT_COST := 120.0
-const RABBIT_CHANCE := 0.13
 const RABBIT_COOLDOWN_SEC := 480.0 / LEGACY_FPS
 const RABBIT_INITIAL_COOLDOWN_SEC := RABBIT_COOLDOWN_SEC
 const RABBIT_WINDUP_SEC := 30.0 / LEGACY_FPS
@@ -58,13 +50,12 @@ const RABBIT_GOLDEN_BURST_COLORS: Array[Color] = [Color("ffeb8c"), Color("ffd750
 
 var rng := RandomNumberGenerator.new()
 var presentation_rng := RandomNumberGenerator.new()
-var boss_special_gauge := 0.0
 var hit_timer := 0.0
 var status := "charging"
 
 var mirror_active := false
 var mirror_timer := 0.0
-var mirror_cooldown := 0.0
+var mirror_cooldown := MIRROR_INITIAL_COOLDOWN_SEC
 var mirror_elapsed := 0.0
 var mirror_banner_timer := 0.0
 var mirror_speech_timer := 0.0
@@ -75,15 +66,13 @@ var mirror_speech_text := ""
 
 var size_shift_active := false
 var size_shift_timer := 0.0
-var size_shift_cooldown := 0.0
+var size_shift_cooldown := SIZE_SHIFT_INITIAL_COOLDOWN_SEC
 var size_shift_scale := 1.0
-var size_shift_pity_failures := 0
 var original_ball_size := DEFAULT_BALL_SIZE
 
 var rabbit_active := false
 var rabbit_windup := 0.0
-var rabbit_cooldown := 0.0
-var rabbit_pity_failures := 0
+var rabbit_cooldown := RABBIT_INITIAL_COOLDOWN_SEC
 var rabbit_projectiles: Array = []
 var perched_rabbits: Array = []
 var rabbit_burst_particles: Array = []
@@ -95,9 +84,6 @@ func _init() -> void:
 
 
 func reset() -> void:
-	boss_special_gauge = 0.0
-	size_shift_pity_failures = 0
-	rabbit_pity_failures = 0
 	mirror_activation_serial = 0
 	presentation_rng.seed = MIRROR_PRESENTATION_SEED
 	_reset_round_effects()
@@ -159,13 +145,12 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 
 
 func can_trigger_mirror_world() -> bool:
-	return not mirror_active and mirror_cooldown <= 0.0 and boss_special_gauge >= MIRROR_COST
+	return not mirror_active and mirror_cooldown <= 0.0
 
 
 func can_trigger_size_shift() -> bool:
 	return (
-		boss_special_gauge >= SIZE_SHIFT_COST
-		and not size_shift_active
+		not size_shift_active
 		and size_shift_cooldown <= 0.0
 		and not mirror_active
 	)
@@ -173,55 +158,41 @@ func can_trigger_size_shift() -> bool:
 
 func can_trigger_rabbit_projectile() -> bool:
 	return (
-		boss_special_gauge >= RABBIT_COST
-		and not rabbit_active
+		not rabbit_active
 		and rabbit_windup <= 0.0
 		and rabbit_cooldown <= 0.0
 	)
 
 
+func _get_next_hit_skill_id() -> String:
+	if can_trigger_mirror_world():
+		return "mirror_world"
+	if can_trigger_size_shift():
+		return "size_shift"
+	if can_trigger_rabbit_projectile():
+		return "rabbit_projectile"
+	return ""
+
+
 func register_boss_hit(_ball_vel: Vector2, context: Dictionary, deps: Dictionary = {}) -> Dictionary:
 	if not _is_alice_context(context):
 		return {}
-	boss_special_gauge = minf(GAUGE_MAX, boss_special_gauge + GAUGE_GAIN_ON_HIT)
 	hit_timer = 0.35
 	var mirror_triggered := false
 	var size_triggered := false
 	var rabbit_triggered := false
-	# Legacy order is significant: a full-gauge mirror consumes everything and
-	# makes the same-contact size check ineligible.
-	if can_trigger_mirror_world():
-		_activate_mirror(deps)
-		boss_special_gauge = 0.0
-		mirror_triggered = true
-	if can_trigger_size_shift():
-		var effective_chance := minf(
-			1.0,
-			SIZE_SHIFT_CHANCE * (1.0 + float(size_shift_pity_failures))
-		)
-		if rng.randf() <= effective_chance:
+	match _get_next_hit_skill_id():
+		"mirror_world":
+			_activate_mirror(deps)
+			mirror_triggered = true
+		"size_shift":
 			_activate_size_shift(context, deps)
-			boss_special_gauge = maxf(0.0, boss_special_gauge - SIZE_SHIFT_COST)
-			size_shift_pity_failures = 0
 			size_triggered = true
-		else:
-			size_shift_pity_failures += 1
-	if can_trigger_rabbit_projectile():
-		var effective_chance := minf(
-			1.0,
-			RABBIT_CHANCE * (1.0 + float(rabbit_pity_failures))
-		)
-		if rng.randf() <= effective_chance:
+		"rabbit_projectile":
 			_activate_rabbits()
-			boss_special_gauge = maxf(0.0, boss_special_gauge - RABBIT_COST)
-			rabbit_pity_failures = 0
 			rabbit_triggered = true
-		else:
-			rabbit_pity_failures += 1
 	status = _resolve_status()
 	return {
-		"stage3_boss_gauge": boss_special_gauge,
-		"stage3_boss_gauge_gain": GAUGE_GAIN_ON_HIT,
 		"alice_mirror_triggered": mirror_triggered,
 		"alice_size_shift_triggered": size_triggered,
 		"alice_rabbit_triggered": rabbit_triggered,
@@ -461,20 +432,18 @@ func _update_burst_particles(step: float) -> void:
 
 
 func get_hud_context(_stage_background: Object = null, _context: Dictionary = {}) -> Dictionary:
+	var next_hit_skill_id := _get_next_hit_skill_id()
 	return {
 		"stage3_boss_skill_hud_active": true,
 		"stage3_boss_skill_hud_boss_name": str(
 			StageBossVariantCatalog.get_entry(STAGE_ID, VARIANT_ID).get("display_name", "보스")
 		),
 		"stage3_boss_skill_hud_status": status,
-		"stage3_boss_skill_hud_boss_gauge": boss_special_gauge,
-		"stage3_boss_skill_hud_boss_gauge_max": GAUGE_MAX,
-		"stage3_boss_skill_hud_boss_gauge_progress": get_boss_gauge_progress(),
-		"stage3_boss_skill_hud_show_boss_gauge": true,
+		"stage3_boss_skill_hud_show_boss_gauge": false,
 		"stage3_boss_skill_hud_skills": [
-			_build_skill("mirror_world", "경화수월", mirror_active, mirror_cooldown, MIRROR_COOLDOWN_SEC, MIRROR_COST, Color("c8d9ff"), can_trigger_mirror_world()),
-			_build_skill("size_shift", "여의변화", size_shift_active, size_shift_cooldown, SIZE_SHIFT_COOLDOWN_SEC, SIZE_SHIFT_COST, Color("79e7ff"), can_trigger_size_shift()),
-			_build_skill("rabbit_projectile", "옥토비탄", rabbit_active or rabbit_windup > 0.0, rabbit_cooldown, RABBIT_COOLDOWN_SEC, RABBIT_COST, Color("ffc2df"), can_trigger_rabbit_projectile()),
+			_build_skill("mirror_world", "경화수월", mirror_active, mirror_cooldown, MIRROR_COOLDOWN_SEC, Color("c8d9ff"), next_hit_skill_id == "mirror_world"),
+			_build_skill("size_shift", "여의변화", size_shift_active, size_shift_cooldown, SIZE_SHIFT_COOLDOWN_SEC, Color("79e7ff"), next_hit_skill_id == "size_shift"),
+			_build_skill("rabbit_projectile", "옥토비탄", rabbit_active or rabbit_windup > 0.0, rabbit_cooldown, RABBIT_COOLDOWN_SEC, Color("ffc2df"), next_hit_skill_id == "rabbit_projectile"),
 		],
 	}
 
@@ -501,15 +470,10 @@ func get_actor_draw_context(copy_arrays: bool = false) -> Dictionary:
 	}
 
 
-func get_boss_gauge_progress() -> float:
-	return clampf(boss_special_gauge / GAUGE_MAX, 0.0, 1.0)
-
-
 func get_snapshot() -> Dictionary:
 	var snapshot := get_actor_draw_context(true)
 	snapshot.merge({
 		"status": status,
-		"boss_special_gauge": boss_special_gauge,
 		"mirror_cooldown": mirror_cooldown,
 		"size_shift_cooldown": size_shift_cooldown,
 		"rabbit_cooldown": rabbit_cooldown,
@@ -524,9 +488,8 @@ func _get_mirror_fade_ratio() -> float:
 	return minf(1.0, minf(mirror_elapsed / MIRROR_FADE_SEC, mirror_timer / MIRROR_FADE_SEC))
 
 
-func _build_skill(id: String, label: String, active: bool, cooldown: float, total: float, gauge_cost: float, color: Color, ready: bool) -> Dictionary:
+func _build_skill(id: String, label: String, active: bool, cooldown: float, total: float, color: Color, ready: bool) -> Dictionary:
 	var cooldown_progress := clampf(1.0 - cooldown / maxf(total, 0.001), 0.0, 1.0)
-	var gauge_progress := clampf(boss_special_gauge / maxf(gauge_cost, 0.001), 0.0, 1.0)
 	var skill_status := "casting" if active else ("ready" if ready else "charging")
 	return {
 		"id": id,
@@ -536,9 +499,6 @@ func _build_skill(id: String, label: String, active: bool, cooldown: float, tota
 		"cooldown_total": total,
 		"progress": 1.0 if active else cooldown_progress,
 		"ready": ready,
-		"activation_gauge_current": boss_special_gauge,
-		"activation_gauge_cost": gauge_cost,
-		"activation_gauge_progress": gauge_progress,
 		"cooldown_contract": "time",
 		"initial_ready_allowed": false,
 		"trigger_type": BossSkillTriggerClass.TRIGGER_ON_BOSS_HIT,

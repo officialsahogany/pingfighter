@@ -71,7 +71,6 @@ func _run() -> void:
 		_fail("production Stage2BossVariantState did not select Molewang")
 		return
 	var molewang_state: Object = _state.molewang_state
-	molewang_state.boss_special_gauge = 500.0
 	molewang_state.tunnel_cooldown = 0.0
 	_step_production(0.0)
 	if _failed:

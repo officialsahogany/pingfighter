@@ -196,7 +196,6 @@ func build_active_context(
 	var alice: Object = controller.alice_state
 	# Only arm the public contact contract. Activation and every phase advance
 	# traverse Stage3BossVariantSkillState's public methods.
-	alice.boss_special_gauge = 450.0
 	alice.mirror_cooldown = 0.0
 	last_trigger_result = controller.register_boss_hit(
 		source_context.get("ball_vel", Vector2.ZERO),

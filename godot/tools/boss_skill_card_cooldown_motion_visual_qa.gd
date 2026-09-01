@@ -109,7 +109,6 @@ func _capture_variant(spec: Dictionary, output_dir: String) -> void:
 	var _selection_result: Dictionary = state.update(0.0, live_context, {})
 	if stage in [2, 3]:
 		_expect(str(state.active_variant) == variant_id, "%s visual QA must select its production variant state" % variant_id)
-	_prime_optional_activation_gauge(state, live_context, variant_id)
 
 	var images: Array[Image] = []
 	var progress_samples: Array[Dictionary] = []
@@ -183,9 +182,11 @@ func _capture_alice_subsecond_smoothing(output_dir: String) -> void:
 	var live_context := _build_live_context(3, "alice")
 	state.update(0.0, live_context, {})
 	_expect(str(state.active_variant) == "alice", "subsecond QA must select the production Alice variant")
-	# Match the reproduced live lane: cooldown time is already eligible, but the
-	# on-hit resource gate still holds all three cards at zero until one boss hit.
-	_advance_live_state(state, live_context, 4.0)
+	# Capture the cooldown-only authority transition: ready mirror -> one
+	# production boss hit -> 25-second reload -> subsecond cooldown fill.
+	state.alice_state.mirror_cooldown = 0.0
+	state.alice_state.size_shift_cooldown = 999.0
+	state.alice_state.rabbit_cooldown = 999.0
 
 	var images: Array[Image] = []
 	var progress_samples: Array[Dictionary] = []
@@ -202,6 +203,9 @@ func _capture_alice_subsecond_smoothing(output_dir: String) -> void:
 		images.append(initial_image)
 
 	state.register_boss_hit(Vector2(0.0, -12.0), live_context, {})
+	# End the active presentation at a real round boundary while preserving the
+	# newly reloaded cooldown so the rail itself is visible during the samples.
+	_call_reset_round(state, "alice")
 	for interval in range(1, SUBSECOND_INTERVAL_COUNT + 1):
 		_advance_live_state(state, live_context, SUBSECOND_INTERVAL_SEC)
 		render_time_seconds += SUBSECOND_INTERVAL_SEC
@@ -214,11 +218,12 @@ func _capture_alice_subsecond_smoothing(output_dir: String) -> void:
 		if image != null and not image.is_empty():
 			images.append(image)
 
-	_expect(
-		float((progress_samples[1] as Dictionary).get("rabbit_projectile", 0.0))
-			> float((progress_samples[0] as Dictionary).get("rabbit_projectile", 0.0)) + 0.35,
-		"Alice boss-hit resource gauge must create the reproduced authority step"
-	)
+	var ready_progress := float((progress_samples[0] as Dictionary).get("mirror_world", -1.0))
+	var reloaded_progress := float((progress_samples[1] as Dictionary).get("mirror_world", -1.0))
+	var final_progress := float((progress_samples[-1] as Dictionary).get("mirror_world", -1.0))
+	_expect(ready_progress >= 1.0 - PROGRESS_EPSILON, "Alice Mirror must begin this fixture ready")
+	_expect(reloaded_progress >= 0.0 and reloaded_progress < 0.01, "Alice boss hit must reload Mirror to the start of its 25-second rail")
+	_expect(final_progress > reloaded_progress + PROGRESS_EPSILON, "Alice Mirror cooldown must resume continuous progress after reload")
 	if images.size() != SUBSECOND_INTERVAL_COUNT + 1:
 		return
 	var adjacent_differences: Array[float] = []
@@ -241,7 +246,7 @@ func _capture_alice_subsecond_smoothing(output_dir: String) -> void:
 	if save_error == OK:
 		saved_paths.append(output_path)
 	print(
-		"[BossSkillCardCooldownMotionQA] SUBSECOND_BOSS=alice LANE=on_boss_hit_resource_gauge INTERVAL_SEC=%.3f INTERVALS=%d ADJACENT_PIXEL_MOTION=%d/%d first=%s after_hit=%s last=%s adjacent_changed_pixels=%s adjacent_rgb_delta=%s"
+		"[BossSkillCardCooldownMotionQA] SUBSECOND_BOSS=alice LANE=on_boss_hit_cooldown_reload INTERVAL_SEC=%.3f INTERVALS=%d ADJACENT_PIXEL_MOTION=%d/%d first=%s after_hit=%s last=%s adjacent_changed_pixels=%s adjacent_rgb_delta=%s"
 		% [
 			SUBSECOND_INTERVAL_SEC,
 			SUBSECOND_INTERVAL_COUNT,
@@ -254,15 +259,6 @@ func _capture_alice_subsecond_smoothing(output_dir: String) -> void:
 			JSON.stringify(adjacent_differences),
 		]
 	)
-
-
-func _prime_optional_activation_gauge(state: Object, live_context: Dictionary, variant_id: String) -> void:
-	var hud_context: Dictionary = state.get_hud_context(null, live_context)
-	var gauge_max := float(hud_context.get("stage3_boss_skill_hud_boss_gauge_max", 0.0))
-	if variant_id == "teddy_bear":
-		state.teddy_bear_state.boss_special_gauge = gauge_max
-	elif variant_id == "alice":
-		state.alice_state.boss_special_gauge = gauge_max
 
 
 func _build_live_context(stage: int, variant_id: String) -> Dictionary:

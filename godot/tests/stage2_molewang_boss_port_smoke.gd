@@ -274,9 +274,9 @@ func _verify_molewang_production_state() -> void:
 	var hud_skills: Array = state.get_hud_context().get("stage2_boss_skill_hud_skills", [])
 	_expect(hud_skills.size() == 3, "Molewang HUD producer must publish all three skill cards")
 	_expect(str(hud_skills[0].get("status", "")) == "charging" and not bool(hud_skills[0].get("ready", true)), "Tunnel Raid HUD card must expose charging and not-ready")
-	_expect(is_equal_approx(float(hud_skills[0].get("progress", -1.0)), 0.5), "Tunnel Raid HUD progress must track its live cooldown")
-	_expect(is_equal_approx(float(hud_skills[1].get("progress", -1.0)), 0.5), "Spinning Claw HUD progress must keep showing its live cooldown while activation gauge is empty")
-	_expect(is_zero_approx(float(hud_skills[1].get("activation_gauge_progress", -1.0))), "Spinning Claw HUD must publish its gauge-starved activation progress")
+	_expect(is_equal_approx(float(hud_skills[0].get("progress", -1.0)), 0.84), "Tunnel Raid HUD progress must track its 25-second live cooldown")
+	_expect(is_equal_approx(float(hud_skills[1].get("progress", -1.0)), 0.5), "Spinning Claw HUD progress must track its live cooldown")
+	_expect(not hud_skills[1].has("activation_gauge_progress"), "Spinning Claw HUD must not publish a removed activation gauge")
 	_expect(is_equal_approx(float(hud_skills[2].get("progress", -1.0)), 0.0), "inactive Friend Moles HUD progress must begin at zero")
 	state.molewang_state.friend_moles_active = true
 	hud_skills = state.get_hud_context().get("stage2_boss_skill_hud_skills", [])
@@ -292,7 +292,7 @@ func _verify_molewang_production_state() -> void:
 	var left_final_snapshot := _build_final_ball_snapshot(context, hit_result)
 	_expect(int(left_final_snapshot.get("ball_spin_direction", 0)) == 1, "a ball left of the boss center must finish the production frame with spin direction +1")
 	_expect(audio.claw_hits == 1, "Spinning Claw must route contact audio")
-	_expect(state.get_boss_special_gauge() <= 0.001, "Spinning Claw must consume its 60-point hit gain")
+	_expect(not hit_result.has("boss_special_gauge") and not hit_result.has("stage2_boss_gauge_gain"), "Spinning Claw hit results must not republish the retired gauge schema")
 	state.reset()
 	state.molewang_state.spinning_claw_cooldown = 0.0
 	context["ball_pos"] = Vector2(450.0, 60.0)
@@ -431,7 +431,6 @@ func _verify_tunnel_scripted_paddle_cycle(
 	_prepare_tunnel_context(context)
 	state.molewang_state.spinning_claw_timer = 0.0
 	state.molewang_state.tunnel_cooldown = 0.0
-	state.molewang_state.boss_special_gauge = 500.0
 	context["lingpet_puppet_grab_active"] = true
 	_expect(not state.molewang_state.can_activate_tunnel(context), "Tunnel Raid must not activate while Puppet Grab already owns the live boss paddle")
 	var puppet_owned_result: Dictionary = state.update(0.0, context, deps)
@@ -442,18 +441,17 @@ func _verify_tunnel_scripted_paddle_cycle(
 	var gameplay_rng_state_before: int = int(state.molewang_state.rng.state)
 	var tunnel_fx_rng_state_before: int = int(state.molewang_state.tunnel_fx_rng.state)
 	state.molewang_state.spinning_claw_timer = 0.0
-	state.molewang_state.tunnel_cooldown = 0.0
-	state.molewang_state.boss_special_gauge = 499.0
-	_expect(not state.molewang_state.can_activate_tunnel(context), "Tunnel Raid must remain blocked below the unchanged 500 gauge gate")
+	state.molewang_state.tunnel_cooldown = 1.0
+	_expect(not state.molewang_state.can_activate_tunnel(context), "Tunnel Raid must remain blocked while its cooldown is positive")
 	var blocked_tunnel_result: Dictionary = state.update(0.0, context, deps)
-	_expect(state.get_status() == "charging" and not state.molewang_state.tunnel_active, "a gauge-starved Tunnel Raid must remain inactive")
+	_expect(state.get_status() == "charging" and not state.molewang_state.tunnel_active, "a cooldown-blocked Tunnel Raid must remain inactive")
 	_expect(not blocked_tunnel_result.has("boss_pos") and audio.tunnel_cries == 0, "blocked Tunnel Raid must have no movement or audio side effect")
 
-	state.molewang_state.boss_special_gauge = 500.0
-	_expect(state.molewang_state.can_activate_tunnel(context), "the actual scheduler predicate must accept the live full-gauge context")
+	state.molewang_state.tunnel_cooldown = 0.0
+	_expect(state.molewang_state.can_activate_tunnel(context), "the actual scheduler predicate must accept the cooldown-ready live context")
 	var tunnel_result: Dictionary = state.update(0.0, context, deps)
 	_apply_tunnel_result_to_context(context, tunnel_result)
-	_expect(state.get_status() == "tunnel_dig" and state.molewang_state.tunnel_phase == "dig", "full gauge must enter the dig phase through the production scheduler")
+	_expect(state.get_status() == "tunnel_dig" and state.molewang_state.tunnel_phase == "dig", "cooldown readiness must enter the dig phase through the production scheduler")
 	_expect(bool(tunnel_result.get("stage2_molewang_tunnel_scripted_active", false)), "activation must claim the live boss-paddle owner flag")
 	_expect(tunnel_result.has("boss_pos") and tunnel_result.has("boss_vel"), "activation must publish the scripted live boss transform")
 	_expect(is_zero_approx(float(tunnel_result.get("boss_vel", 1.0))), "scripted tunnel ownership must stop shared horizontal boss velocity")
@@ -663,8 +661,6 @@ func _verify_tunnel_fx_rng_isolation(template_state: Object) -> void:
 	second_state.molewang_state.spinning_claw_timer = 0.0
 	first_state.molewang_state.tunnel_cooldown = 0.0
 	second_state.molewang_state.tunnel_cooldown = 0.0
-	first_state.molewang_state.boss_special_gauge = 500.0
-	second_state.molewang_state.boss_special_gauge = 500.0
 	var gameplay_rng_before := int(first_state.molewang_state.rng.state)
 	var first_result: Dictionary = first_state.update(0.0, first_context, {})
 	var second_result: Dictionary = second_state.update(0.0, second_context, {})
@@ -676,7 +672,6 @@ func _verify_tunnel_fx_rng_isolation(template_state: Object) -> void:
 	_expect(
 		first_state.molewang_state.tunnel_phase == second_state.molewang_state.tunnel_phase
 		and first_state.molewang_state.tunnel_scripted_pos.is_equal_approx(second_state.molewang_state.tunnel_scripted_pos)
-		and is_equal_approx(first_state.molewang_state.boss_special_gauge, second_state.molewang_state.boss_special_gauge)
 		and is_equal_approx(first_state.molewang_state.tunnel_cooldown, second_state.molewang_state.tunnel_cooldown)
 		and _as_vector2(first_result.get("boss_pos", Vector2.ZERO), Vector2.ZERO).is_equal_approx(_as_vector2(second_result.get("boss_pos", Vector2.ZERO), Vector2.ZERO)),
 		"different tunnel FX seeds must preserve the same production gameplay state"
@@ -783,7 +778,6 @@ func _activate_tunnel_for_test(state: Object, context: Dictionary, deps: Diction
 	_apply_tunnel_result_to_context(context, pending_release_result)
 	state.molewang_state.spinning_claw_timer = 0.0
 	state.molewang_state.tunnel_cooldown = 0.0
-	state.molewang_state.boss_special_gauge = 500.0
 	var result: Dictionary = state.update(0.0, context, deps)
 	_apply_tunnel_result_to_context(context, result)
 	return result

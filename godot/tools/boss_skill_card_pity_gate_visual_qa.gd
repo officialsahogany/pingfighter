@@ -3,14 +3,15 @@ extends SceneTree
 const BossSkillCardHudSpec := preload("res://scripts/stages/common/boss_skill_card_hud_spec.gd")
 const Stage3BossSkillHudRenderer := preload("res://scripts/stages/stage3/stage3_boss_skill_hud_renderer.gd")
 const Stage3BossVariantSkillState := preload("res://scripts/stages/stage3/stage3_boss_variant_skill_state.gd")
+const Stage3TeddyBearState := preload("res://scripts/stages/stage3/stage3_teddy_bear_boss_state.gd")
 
 const VIEW_SIZE := Vector2i(2020, 1246)
 const LOGICAL_GAME_SIZE := Vector2(760.0, 750.0)
 const CAPTURE_COUNT := 6
 const OUTPUT_SCALE := 2
 const STRIP_GAP_PX := 8
-const OUTPUT_DIR := "res://.godot/codex_captures/boss_skill_card_pity_gate"
-const OUTPUT_FILE := "teddy_cotton_throw_gauge_to_activation_strip_6f.png"
+const OUTPUT_DIR := "res://.godot/codex_captures/boss_skill_card_cooldown_only"
+const OUTPUT_FILE := "teddy_cotton_throw_cooldown_to_activation_strip_6f.png"
 const BACKGROUND_COLOR := Color("101317")
 const PIXEL_MOTION_EPSILON := 0.0001
 const EXPECTED_PROGRESS := [0.0, 0.25, 0.50, 0.75, 1.0, 1.0]
@@ -55,22 +56,23 @@ func _run() -> void:
 	state.update(0.0, live_context, {})
 	_expect(state.active_variant == "teddy_bear", "visual QA must route through the production Teddy variant owner")
 	var teddy: Object = state.teddy_bear_state
-	_prepare_ready_history(state, teddy, live_context)
+	_prepare_cooldown_capture(teddy)
 
 	var images: Array[Image] = []
 	var progress_samples: Array[float] = []
 	var status_samples: Array[String] = []
 	var trigger_samples: Array[bool] = [false]
 	var crop_rect := Rect2i()
-	var high_seed := _find_high_roll_seed()
 	for frame_index in range(CAPTURE_COUNT):
+		if frame_index < CAPTURE_COUNT - 1:
+			teddy.cotton_throw_cooldown = Stage3TeddyBearState.COTTON_THROW_COOLDOWN_SEC * (1.0 - float(EXPECTED_PROGRESS[frame_index]))
 		var hud_context := _build_screen_hud_context(state, live_context)
 		var card := _find_skill(hud_context, "cotton_throw")
 		var progress := float(card.get("progress", -1.0))
 		var status := str(card.get("status", ""))
 		progress_samples.append(progress)
 		status_samples.append(status)
-		_expect(absf(progress - float(EXPECTED_PROGRESS[frame_index])) <= 0.0001, "frame %d must expose the expected cooldown/gauge fill" % frame_index)
+		_expect(absf(progress - float(EXPECTED_PROGRESS[frame_index])) <= 0.0001, "frame %d must expose the expected cooldown fill" % frame_index)
 		_expect(status == str(EXPECTED_STATUS[frame_index]), "frame %d must expose status=%s" % [frame_index, EXPECTED_STATUS[frame_index]])
 		if frame_index == 0:
 			crop_rect = _build_rail_crop_rect(renderer, hud_context)
@@ -80,12 +82,13 @@ func _run() -> void:
 		if frame_image != null and not frame_image.is_empty():
 			images.append(frame_image)
 		if frame_index < CAPTURE_COUNT - 1:
-			teddy.rng.seed = high_seed
+			if frame_index < CAPTURE_COUNT - 2:
+				trigger_samples.append(false)
+				continue
 			var hit_result: Dictionary = state.register_boss_hit(Vector2(4.0, 8.0), live_context, {})
 			trigger_samples.append(bool(hit_result.get("teddy_cotton_throw_triggered", false)))
 
 	_expect(trigger_samples == [false, false, false, false, false, true], "Teddy must remain untriggered through the ready frame and activate on the immediately following hit")
-	_expect(teddy.cotton_throw_pity_failures == 0, "visual activation must reset the production pity counter")
 	_expect(teddy.cotton_throw_windup > 0.0, "final frame must be the actual production cotton-throw activation")
 	if images.size() == CAPTURE_COUNT:
 		var adjacent_differences: Array[float] = []
@@ -95,7 +98,7 @@ func _run() -> void:
 			_expect(difference > PIXEL_MOTION_EPSILON, "frames %d/%d must contain visible card-state motion" % [index - 1, index])
 		var strip := _compose_strip(images)
 		var output_path := output_dir.path_join(OUTPUT_FILE)
-		_expect(strip.save_png(output_path) == OK, "continuous pity-gate strip must save")
+		_expect(strip.save_png(output_path) == OK, "continuous cooldown-only strip must save")
 		print(
 			"[BossSkillPityGateVulkanQA] frames=%d progress=%s status=%s triggered=%s adjacent_rgb_delta=%s"
 			% [CAPTURE_COUNT, JSON.stringify(progress_samples), JSON.stringify(status_samples), JSON.stringify(trigger_samples), JSON.stringify(adjacent_differences)]
@@ -103,7 +106,7 @@ func _run() -> void:
 		print("[BossSkillPityGateVulkanQA] evidence=%s" % output_path)
 
 	if _failures.is_empty():
-		print("[BossSkillPityGateVulkanQA] TEDDY_GAUGE_FILL=true READY_THEN_NEXT_HIT_ACTIVATION=true VULKAN=true")
+		print("[BossSkillPityGateVulkanQA] TEDDY_COOLDOWN_ONLY=true READY_THEN_NEXT_HIT_ACTIVATION=true VULKAN=true")
 		print("boss_skill_card_pity_gate_visual_qa: ok")
 		quit(0)
 		return
@@ -112,31 +115,11 @@ func _run() -> void:
 	quit(1)
 
 
-func _prepare_ready_history(state: Object, teddy: Object, live_context: Dictionary) -> void:
-	# Five production-eligible failures establish the legitimate pre-capture
-	# history. Another skill may then drain the shared gauge while pity remains;
-	# model that state by returning only the gauge to zero before frame 0.
-	teddy.cotton_throw_cooldown = 0.0
+func _prepare_cooldown_capture(teddy: Object) -> void:
+	teddy.cotton_throw_cooldown = Stage3TeddyBearState.COTTON_THROW_COOLDOWN_SEC
 	teddy.cotton_bomb_cooldown = 999.0
 	teddy.deadly_hug_cooldown = 999.0
 	teddy.heart_beam_cooldown = 999.0
-	var high_seed := _find_high_roll_seed()
-	for expected_failures in range(1, 6):
-		teddy.boss_special_gauge = 150.0
-		teddy.rng.seed = high_seed
-		var result: Dictionary = state.register_boss_hit(Vector2(4.0, 8.0), live_context, {})
-		_expect(not bool(result.get("teddy_cotton_throw_triggered", false)), "pre-capture eligible roll %d must fail" % expected_failures)
-		_expect(teddy.cotton_throw_pity_failures == expected_failures, "pre-capture pity history must advance exactly once")
-	teddy.boss_special_gauge = 0.0
-
-
-func _find_high_roll_seed() -> int:
-	var probe := RandomNumberGenerator.new()
-	for candidate in range(1, 100000):
-		probe.seed = candidate
-		if probe.randf() > 0.999:
-			return candidate
-	return 0
 
 
 func _build_live_context() -> Dictionary:

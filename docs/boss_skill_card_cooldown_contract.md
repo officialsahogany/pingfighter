@@ -20,26 +20,41 @@ concrete owner를 위임하는 router이므로 중복 보스로 세지 않는다
 ### 피드백13 무접촉 프레임 감사
 
 `time`/`deferred_time` 카드의 `progress`는 발동 게이지나 점수 해금과 합성하지
-않고 오직 쿨다운 레일을 게시한다. 게이지·상호배제·타격 대기까지 포함한 실제 발동
-가능 여부는 계속 `ready`가 production activation predicate와 1:1로 게시하며,
-`activation_gauge_*`도 별도 진단 필드로 유지한다. 따라서 쿨다운이 끝났지만 게이지가
-모자란 카드는 `progress=1`, `ready=false`일 수 있다.
+않고 오직 쿨다운 레일을 게시한다. 자원 계약을 유지하는 보스는 게이지·상호배제·타격
+대기까지 포함한 실제 발동 가능 여부를 production activation predicate와 같은
+`ready`로 게시한다. BG 변환 대상인 지굴왕·거미각시·포웅귀·옥토선자는 게이지와
+확률 발동을 모두 폐기한 cooldown-only owner이므로 `activation_gauge_*` 필드를
+게시하지 않는다.
 
 ### 피드백16 지굴왕 땅굴파기 readiness
 
 지굴왕 `tunnel_raid` 카드의 `ready`는 런타임 발동 owner인
 `stage2_molewang_boss_state.gd`의 `can_activate_tunnel(context)` 결과를 그대로
-게시한다. 즉 쿨다운이 0 이하이고, 보스 게이지가 500 이상이며, 할퀴기 시전이
-비활성이고, 공이 활성 상태이고, serve 대기 중이 아니며, 링펫 꼭두각시 같은 다른
+게시한다. 즉 25초 쿨다운이 0 이하이고, 할퀴기 시전이 비활성이고, 공이 활성
+상태이고, serve 대기 중이 아니며, 링펫 꼭두각시 같은 다른
 scripted boss owner가 없어야 한다. HUD만 이 gate 일부를 생략해 ready를 먼저
 표시하거나 production update만 별도 조건을 더하는 이중 predicate는 금지한다.
 
-`tunnel_raid.progress`는 계속 8초 cooldown 레일만 나타낸다. 보스 게이지는
-`activation_gauge_current`, `activation_gauge_cost`,
-`activation_gauge_progress`로 따로 게시한다. 따라서 8초가 모두 흘렀어도 게이지가
-499이거나, serve 대기/공 비활성/할퀴기 시전/경쟁 owner 상태이면
-`progress=1`, `ready=false`가 정상이다. 이 분리는 발동이 드문 자원 스킬의 쿨다운
-진행을 숨기지 않으면서 카드가 실제 발동 가능성을 과장하지 않게 한다.
+### BG-1~BG-4 cooldown-only 변환
+
+- 지굴왕: `tunnel_raid` 25초, `spinning_claw` 20초.
+- 거미각시: `web_trap` 30초, reactive `web_rescue` 25초.
+- 포웅귀: `deadly_hug` 15초, `cotton_throw` 12초, `cotton_bomb` 9초,
+  `heart_beam` 9초. 동시 ready 타격 우선순위는 cotton throw → cotton bomb →
+  deadly hug → heart beam이다.
+- 옥토선자: `mirror_world` 25초, `size_shift` 6초, `rabbit_projectile` 8초.
+  동시 ready 타격 우선순위는 mirror → size shift → rabbit이다.
+
+네 owner의 `reset()`은 양수 초기 대기를 적재하고 `reset_round()`는 부분 소진
+잔량을 보존한다. 실제 시전만 총량을 다시 적재하며, 결과/HUD/pressure·run snapshot은
+폐기된 `boss_special_gauge` 키를 게시하지 않는다. 구버전 snapshot의 해당 키는
+restore owner가 없으므로 무시한다. Stage 7 아카무 Awakening gauge는 이 변환 범위가
+아니다.
+
+`tunnel_raid.progress`는 25초 cooldown 레일만 나타낸다. 25초가 모두 흘렀어도
+serve 대기/공 비활성/할퀴기 시전/경쟁 owner 상태이면 `progress=1`,
+`ready=false`가 정상이다. 자원 gate는 없으며 HUD도 activation-gauge 필드를
+게시하지 않는다.
 
 아래 표는 공 접촉·득점 사건 없이 실제 `BattleEffectsUpdateController.update()`를
 6프레임 호출한 감사 결과다. 시간 레일은 33개 전부 감소/증가했고, 비시간 계약 6개는
@@ -157,9 +172,10 @@ Stage 4는 controller → pillar background → map state → Ponk state 한 체
 
 공 접촉·득점·희소 사건이 전혀 없어도 전투 중인 매 production frame에서
 `time`/`deferred_time` 잔량은 감소하고 카드 `progress`는 증가해야 한다. 점수로
-잠긴 청린귀 물대포나 타격으로 boss gauge를 얻는 지굴왕·거미각시·포웅귀·옥토선자도
-이 쿨다운 레일을 0으로 덮지 않는다. 단, `ready`는 여전히 실제 발동 predicate와
-동일하므로 쿨다운 진행만으로 발동 gate를 우회하지 않는다.
+잠긴 청린귀 물대포와 별도 resource-gauge 카드도 이 쿨다운 레일을 0으로 덮지
+않는다. BG 변환 네 보스는 cooldown-only이지만 상호배제·reactive event·타격 대기
+조건은 계속 실제 `ready` predicate에 포함되므로 쿨다운 진행만으로 event gate를
+우회하지 않는다.
 
 ## 계약 종류
 
@@ -186,18 +202,18 @@ Stage 4는 controller → pillar background → map state → Ponk state 한 체
 
 | 보스 | 스킬 | 초기 대기 | 근거 |
 |---|---|---:|---|
-| 지굴왕 | tunnel_raid | 8초 | `TUNNEL_COOLDOWN_SEC` |
+| 지굴왕 | tunnel_raid | 25초 | `TUNNEL_COOLDOWN_SEC` |
 | 지굴왕 | spinning_claw | 20초 | `SPINNING_CLAW_COOLDOWN_SEC` |
 | 지굴왕 | friend_moles | 2880 tick(40초) | `FRIEND_MOLES_COOLDOWN_TICKS` |
-| 거미각시 | web_trap | 15초 | `WEB_TRAP_COOLDOWN_SEC` |
+| 거미각시 | web_trap | 30초 | `WEB_TRAP_COOLDOWN_SEC` |
 | 거미각시 | web_rescue | 25초 | `WEB_RESCUE_COOLDOWN_SEC` |
 | 거미각시 | spider_rage | score latch | score event 계약 유지 |
-| 포웅귀 | cotton_throw | 10초 | `COTTON_THROW_COOLDOWN_SEC` |
-| 포웅귀 | cotton_bomb | 12초 | `COTTON_BOMB_COOLDOWN_SEC` |
+| 포웅귀 | cotton_throw | 12초 | `COTTON_THROW_COOLDOWN_SEC` |
+| 포웅귀 | cotton_bomb | 9초 | `COTTON_BOMB_COOLDOWN_SEC` |
 | 포웅귀 | deadly_hug | 15초 | `DEADLY_HUG_COOLDOWN_SEC` |
-| 포웅귀 | heart_beam | 8초 | `HEART_BEAM_COOLDOWN_SEC` |
-| 옥토선자 | mirror_world | 15초 | `MIRROR_COOLDOWN_SEC` |
-| 옥토선자 | size_shift | 10초 | `SIZE_SHIFT_COOLDOWN_SEC` |
+| 포웅귀 | heart_beam | 9초 | `HEART_BEAM_COOLDOWN_SEC` |
+| 옥토선자 | mirror_world | 25초 | `MIRROR_COOLDOWN_SEC` |
+| 옥토선자 | size_shift | 6초 | `SIZE_SHIFT_COOLDOWN_SEC` |
 | 옥토선자 | rabbit_projectile | 8초 | `RABBIT_COOLDOWN_SEC` |
 | 아카무 | 그림자분신 | 8초 | 기존 시전 완료 재충전 `COOLDOWN_SEC` |
 | 아카무 | 구름장막 | 15초 | 기존 균등 범위 10~20초의 기대값 midpoint |

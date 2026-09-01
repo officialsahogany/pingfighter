@@ -41,7 +41,7 @@ class FakeAudio:
 
 func _init() -> void:
 	_run_leg(_verify_molewang_first_hit_result)
-	_run_leg(_verify_molewang_gauge_gain)
+	_run_leg(_verify_molewang_retired_gauge_schema)
 	_run_leg(_verify_arachne_result)
 	_run_leg(_verify_teddy_bear_result)
 	_run_leg(_verify_alice_result)
@@ -70,6 +70,7 @@ func _verify_molewang_first_hit_result() -> void:
 	var context := _build_snapshot_context(2, "molewang")
 	var state := Stage2BossVariantSkillState.new()
 	state.update(0.0, context, {})
+	state.molewang_state.spinning_claw_cooldown = 0.0
 	var incoming := Vector2(4.0, -8.0)
 	var result: Dictionary = state.register_boss_hit(incoming, context, {})
 	var draw_context: Dictionary = state.get_actor_draw_context()
@@ -90,28 +91,22 @@ func _verify_molewang_first_hit_result() -> void:
 	_expect(state.active_variant == "molewang", "Molewang active_variant must survive update -> hit")
 
 
-func _verify_molewang_gauge_gain() -> void:
+func _verify_molewang_retired_gauge_schema() -> void:
 	var context := _build_snapshot_context(2, "molewang")
 	var state := Stage2BossVariantSkillState.new()
 	state.update(0.0, context, {})
 	state.molewang_state.spinning_claw_cooldown = 1.0
 	var result: Dictionary = state.register_boss_hit(Vector2(4.0, -8.0), context, {})
 
-	_expect(
-		is_equal_approx(state.molewang_state.boss_special_gauge, 60.0),
-		"Molewang boss hit must raise the real gauge by 60 when spending is blocked"
-	)
-	_expect(
-		is_equal_approx(float(result.get("stage2_boss_gauge_gain", 0.0)), 60.0),
-		"Molewang boss hit result must report the real +60 gain"
-	)
+	_expect(not result.has("stage2_boss_gauge_gain") and not result.has("boss_special_gauge"), "Molewang boss hit must omit the retired gauge result schema")
+	_expect(is_equal_approx(state.molewang_state.spinning_claw_cooldown, 1.0), "blocked Spinning Claw must preserve its cooldown")
 
 
 func _verify_arachne_result() -> void:
 	var context := _build_snapshot_context(2, "arachne")
 	var state := Stage2BossVariantSkillState.new()
 	state.update(0.0, context, {})
-	state.arachne_state.boss_special_gauge = 440.0
+	state.arachne_state.web_trap_cooldown = 0.0
 	state.register_boss_hit(Vector2(4.0, -8.0), context, {})
 	var draw_context: Dictionary = state.get_actor_draw_context()
 	var projectile: Dictionary = draw_context.get("arachne_web_trap_projectile", {})
@@ -124,10 +119,10 @@ func _verify_teddy_bear_result() -> void:
 	var context := _build_snapshot_context(3, "teddy_bear")
 	var state := Stage3BossVariantSkillState.new()
 	state.update(0.0, context, {})
-	state.teddy_bear_state.boss_special_gauge = 150.0
-	var passing_seed := _find_first_roll_seed(0.15)
-	_expect(passing_seed >= 0, "Teddy deterministic cotton-throw seed must exist")
-	state.teddy_bear_state.rng.seed = passing_seed
+	state.teddy_bear_state.cotton_throw_cooldown = 0.0
+	state.teddy_bear_state.cotton_bomb_cooldown = 99.0
+	state.teddy_bear_state.deadly_hug_cooldown = 99.0
+	state.teddy_bear_state.heart_beam_cooldown = 99.0
 	state.register_boss_hit(Vector2(4.0, -8.0), context, {})
 	var snapshot: Dictionary = state.get_snapshot()
 
@@ -142,7 +137,7 @@ func _verify_alice_result() -> void:
 	var context := _build_snapshot_context(3, "alice")
 	var state := Stage3BossVariantSkillState.new()
 	state.update(0.0, context, {})
-	state.alice_state.boss_special_gauge = 450.0
+	state.alice_state.mirror_cooldown = 0.0
 	state.alice_state.size_shift_cooldown = 99.0
 	state.alice_state.rabbit_cooldown = 99.0
 	var audio := FakeAudio.new()
@@ -175,7 +170,7 @@ func _verify_alice_result() -> void:
 	_expect(audio.mirror_calls == 1, "mirror updates must never replay the activation sound")
 	var deterministic_state := Stage3BossVariantSkillState.new()
 	deterministic_state.update(0.0, context, {})
-	deterministic_state.alice_state.boss_special_gauge = 450.0
+	deterministic_state.alice_state.mirror_cooldown = 0.0
 	deterministic_state.alice_state.size_shift_cooldown = 99.0
 	deterministic_state.alice_state.rabbit_cooldown = 99.0
 	deterministic_state.register_boss_hit(Vector2(4.0, -8.0), context, {"audio": FakeAudio.new()})
@@ -189,14 +184,11 @@ func _verify_stage2_missing_key_fails_closed() -> void:
 	state.update(0.0, context, {})
 	var stripped_context := context.duplicate(true)
 	stripped_context.erase("stage_boss_variant")
-	var gauge_before: float = state.molewang_state.boss_special_gauge
+	var cooldown_before: float = state.molewang_state.spinning_claw_cooldown
 	var result: Dictionary = state.register_boss_hit(Vector2(4.0, -8.0), stripped_context, {})
 
 	_expect(result.is_empty(), "Stage 2 hit without the snapshot variant key must no-op")
-	_expect(
-		is_equal_approx(state.molewang_state.boss_special_gauge, gauge_before),
-		"Stage 2 missing-key hit must not mutate the variant gauge"
-	)
+	_expect(is_equal_approx(state.molewang_state.spinning_claw_cooldown, cooldown_before), "Stage 2 missing-key hit must not mutate the variant cooldown")
 	_expect(state.active_variant == "molewang", "Stage 2 missing-key hit must preserve the last valid variant")
 
 
@@ -206,14 +198,11 @@ func _verify_stage3_missing_key_fails_closed() -> void:
 	state.update(0.0, context, {})
 	var stripped_context := context.duplicate(true)
 	stripped_context.erase("stage_boss_variant")
-	var gauge_before: float = state.alice_state.boss_special_gauge
+	var cooldown_before: float = state.alice_state.mirror_cooldown
 	var result: Dictionary = state.register_boss_hit(Vector2(4.0, -8.0), stripped_context, {})
 
 	_expect(result.is_empty(), "Stage 3 hit without the snapshot variant key must no-op")
-	_expect(
-		is_equal_approx(state.alice_state.boss_special_gauge, gauge_before),
-		"Stage 3 missing-key hit must not mutate the variant gauge"
-	)
+	_expect(is_equal_approx(state.alice_state.mirror_cooldown, cooldown_before), "Stage 3 missing-key hit must not mutate the variant cooldown")
 	_expect(state.active_variant == "alice", "Stage 3 missing-key hit must preserve the last valid variant")
 
 
@@ -266,15 +255,6 @@ func _build_snapshot_context(stage_id: int, variant_id: String) -> Dictionary:
 		"owner snapshot must carry stage_boss_variant=%s" % variant_id
 	)
 	return context
-
-
-func _find_first_roll_seed(max_roll: float) -> int:
-	for seed_value in range(10000):
-		var probe := RandomNumberGenerator.new()
-		probe.seed = seed_value
-		if probe.randf() <= max_roll:
-			return seed_value
-	return -1
 
 
 func _expect(condition: bool, message: String) -> void:

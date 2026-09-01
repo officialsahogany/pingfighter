@@ -4026,6 +4026,13 @@ update 한 경로뿐이어야 한다. ball/effects 양쪽이 같은 state를 갱
 tick부터 한 번씩 줄여야 한다. 0 레일과 끝점 비교는 epsilon 밴드를 사용해 GRT-037의
 float 잔여 영구 정지를 피한다.
 
+**cooldown-only 변환 규칙 (2026-09-01 증보).** 지굴왕·거미각시·포웅귀·옥토선자의
+일반 스킬은 게이지와 확률 roll을 발동 조건으로 재도입하지 않는다. 양수 cooldown과
+기존 event 분류(`instant`, `on_boss_hit`, reactive condition)가 유일한 스케줄이며,
+동시 ready 타격 스킬은 production 우선순위 하나만 시전하고 HUD `ready`도 같은
+우선순위를 게시한다. 결과/HUD/snapshot은 폐기된 gauge 키를 게시하지 않고 구 snapshot
+키는 무시한다. Stage 7 아카무 Awakening gauge는 이 규칙의 대상이 아니다.
+
 **무접촉 카드 진행 규칙 (2026-08-30 증보).** raw cooldown은 매 프레임 줄어도
 카드 `progress`를 `min(cooldown_progress, contact_fed_gauge_progress)`로 게시하거나
 점수-lock에서 0으로 덮으면, 플레이어에게는 타격 순간에만 쿨다운이 움직이는 같은
@@ -4063,6 +4070,9 @@ keys, 양수 total, reset 비-ready, 여러 tick/event의 progress 변화, 실�
 차단해 선언과 실동작 불일치를 RED로 만든다.
 `BOSS_SKILL_CARD_ZERO_ROUND_RESET_FIXTURE=1`은 지굴왕 할퀴기의 라운드 잔량을
 0으로 덮어써 반드시 RED가 되는 반증이다.
+`boss_gauge_to_cooldown_conversion_smoke.gd`는 변환된 4보스 11스킬을 실제 production
+entry로 호출해 zero-gauge 발동, 양수 재장전, 라운드 잔량 보존, cooldown-only HUD,
+우선순위와 legacy snapshot 키 무시를 별도로 봉인한다.
 `BOSS_SKILL_NO_CONTACT_TICK_REMOVAL_FIXTURE=1`은 실제 controller에서 포웅귀 Stage 3
 variant dependency를 제거한다. 현재 14보스 중 time/deferred 33개를 무접촉 6프레임
 감사하고 비시간 6개를 명시적으로 제외하며, 제거 시 포웅귀 4카드의 remaining과

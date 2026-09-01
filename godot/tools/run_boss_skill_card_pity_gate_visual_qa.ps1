@@ -10,7 +10,7 @@ $validationPriorityContext = $null
 try {
     $validationPriorityContext = Assert-NoInteractiveGodotGame `
         -ProjectPath $ProjectPath `
-        -OperationName "Boss skillcard pity-gate Vulkan visual QA" `
+        -OperationName "Boss skillcard cooldown-only Vulkan visual QA" `
         -AllowDuringPlay
 
     . (Join-Path $PSScriptRoot "resolve_godot_exe.ps1")
@@ -61,7 +61,7 @@ try {
     if (-not (Get-ChildItem -LiteralPath $logDir -Force)) {
         Remove-Item -LiteralPath $logDir -Force
     }
-    Write-Host "Boss skillcard pity-gate Vulkan visual QA passed: Teddy gauge fill -> ready -> next-hit activation, 6 sequential frames."
+    Write-Host "Boss skillcard cooldown-only Vulkan visual QA passed: Teddy cooldown fill -> ready -> next-hit activation, 6 sequential frames."
 }
 finally {
     Restore-GodotValidationPriority -Context $validationPriorityContext

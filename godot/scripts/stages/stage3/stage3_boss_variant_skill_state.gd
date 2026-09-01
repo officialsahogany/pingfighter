@@ -83,10 +83,8 @@ func get_actor_draw_context(copy_arrays: bool = false) -> Dictionary:
 
 
 func get_boss_gauge_progress() -> float:
-	if active_variant == "teddy_bear":
-		return teddy_bear_state.get_boss_gauge_progress()
-	if active_variant == "alice":
-		return alice_state.get_boss_gauge_progress()
+	if active_variant in ["teddy_bear", "alice"]:
+		return 0.0
 	return super.get_boss_gauge_progress()
 
 

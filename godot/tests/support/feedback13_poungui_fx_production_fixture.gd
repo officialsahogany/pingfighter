@@ -170,7 +170,6 @@ func build_skill_context(
 	# Fixture setup only arms the public hit-trigger contract. Activation,
 	# launch, and projection all traverse Stage3BossVariantSkillState's public
 	# register_boss_hit/update methods; no private boss-state method is called.
-	teddy.boss_special_gauge = 0.0
 	teddy.cotton_throw_cooldown = 999.0
 	teddy.cotton_bomb_cooldown = 999.0
 	teddy.deadly_hug_cooldown = 999.0
@@ -178,24 +177,16 @@ func build_skill_context(
 	var trigger_key := ""
 	match skill_id:
 		"cotton_throw":
-			teddy.boss_special_gauge = 150.0
 			teddy.cotton_throw_cooldown = 0.0
-			teddy.cotton_throw_pity_failures = 6
 			trigger_key = "teddy_cotton_throw_triggered"
 		"cotton_bomb":
-			teddy.boss_special_gauge = 100.0
 			teddy.cotton_bomb_cooldown = 0.0
-			teddy.cotton_bomb_pity_failures = 9
 			trigger_key = "teddy_cotton_bomb_triggered"
 		"deadly_hug":
-			teddy.boss_special_gauge = 200.0
 			teddy.deadly_hug_cooldown = 0.0
-			teddy.deadly_hug_pity_failures = 4
 			trigger_key = "teddy_deadly_hug_triggered"
 		"heart_beam":
-			teddy.boss_special_gauge = 100.0
 			teddy.heart_beam_cooldown = 0.0
-			teddy.heart_beam_pity_failures = 4
 			trigger_key = "teddy_heart_beam_triggered"
 	last_trigger_result = controller.register_boss_hit(
 		source_context.get("ball_vel", Vector2.ZERO),

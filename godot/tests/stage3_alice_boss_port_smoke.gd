@@ -185,11 +185,11 @@ func _verify_catalog_and_proxy() -> void:
 func _verify_mirror_contract_and_playfield_transform() -> void:
 	var state := AliceBossState.new()
 	var audio := FakeAudio.new()
-	state.boss_special_gauge = 450.0
+	state.mirror_cooldown = 0.0
 	var hit_result := state.register_boss_hit(Vector2.ZERO, _context(), {"audio": audio})
-	_expect(bool(hit_result.get("alice_mirror_triggered", false)), "full gauge contact must auto-trigger mirror")
-	_expect(is_equal_approx(state.boss_special_gauge, 0.0), "mirror must consume the full 500 gauge")
-	_expect(not bool(hit_result.get("alice_size_shift_triggered", true)), "same contact must not trigger size after mirror consumes gauge")
+	_expect(bool(hit_result.get("alice_mirror_triggered", false)), "zero-cooldown contact must auto-trigger mirror")
+	_expect(is_equal_approx(state.mirror_cooldown, AliceBossState.MIRROR_COOLDOWN_SEC), "mirror must reload its 25-second cooldown")
+	_expect(not bool(hit_result.get("alice_size_shift_triggered", true)), "same contact must not trigger a lower-priority skill after mirror")
 	_expect(audio.calls.has("mirror"), "mirror must route its explicit Stage 3 fallback audio")
 	state.update(0.25, _context(), {})
 	_expect(state.mirror_active and float(state.get_actor_draw_context().get("stage3_alice_mirror_ratio", 0.0)) > 0.0, "mirror must expose its 30f fade window")
@@ -563,23 +563,22 @@ func _perched_rabbit(golden: bool, remaining: float) -> Dictionary:
 
 func _verify_cleanup_hud_and_negative_route() -> void:
 	var state := AliceBossState.new()
-	state.boss_special_gauge = 275.0
 	state.mirror_cooldown = 2.0
 	state.rabbit_projectiles = [{"pos": Vector2.ONE}]
 	state.rabbit_active = true
 	var hud := state.get_hud_context()
 	_expect(hud.get("stage3_boss_skill_hud_boss_name", "") == "옥토선자", "HUD must use the catalog-backed Korean boss name")
 	_expect((hud.get("stage3_boss_skill_hud_skills", []) as Array).size() == 3, "Alice HUD must list all three skills")
+	_expect(not bool(hud.get("stage3_boss_skill_hud_show_boss_gauge", true)), "Alice HUD must hide the retired boss gauge")
 	state.reset_round()
-	_expect(is_equal_approx(state.boss_special_gauge, 275.0), "round cleanup must preserve Alice gauge")
 	_expect(state.rabbit_projectiles.is_empty() and is_equal_approx(state.mirror_cooldown, 2.0), "round cleanup must clear hazards while preserving the active-reload cooldown marker")
 	var wrong_stage := _context()
 	wrong_stage["current_stage"] = 2
-	var before := state.boss_special_gauge
+	var before := state.mirror_cooldown
 	_expect(state.register_boss_hit(Vector2.ZERO, wrong_stage, {}).is_empty(), "wrong-stage contact must fail closed")
-	_expect(is_equal_approx(state.boss_special_gauge, before), "wrong-stage contact must not mutate Alice gauge")
+	_expect(is_equal_approx(state.mirror_cooldown, before), "wrong-stage contact must not mutate Alice cooldowns")
 	state.reset()
-	_expect(is_equal_approx(state.boss_special_gauge, 0.0), "match reset must clear Alice gauge")
+	_expect(is_equal_approx(state.mirror_cooldown, AliceBossState.MIRROR_INITIAL_COOLDOWN_SEC), "match reset must restore Alice initial cooldown")
 
 
 func _context() -> Dictionary:

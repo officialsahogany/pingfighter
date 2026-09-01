@@ -134,14 +134,20 @@ func get_quake_cooldown() -> float:
 
 
 func get_boss_special_gauge() -> float:
+	if active_variant in ["molewang", "arachne"]:
+		return 0.0
 	return float(_active_variant_call("get_boss_special_gauge", super.get_boss_special_gauge()))
 
 
 func get_boss_gauge_max() -> float:
+	if active_variant in ["molewang", "arachne"]:
+		return 0.0
 	return float(_active_variant_call("get_boss_gauge_max", super.get_boss_gauge_max()))
 
 
 func get_boss_gauge_progress() -> float:
+	if active_variant in ["molewang", "arachne"]:
+		return 0.0
 	return float(_active_variant_call("get_boss_gauge_progress", super.get_boss_gauge_progress()))
 
 

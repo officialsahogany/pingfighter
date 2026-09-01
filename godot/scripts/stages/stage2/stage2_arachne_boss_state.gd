@@ -5,10 +5,7 @@ const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_t
 
 const STAGE_ID := 2
 const VARIANT_ID := "arachne"
-const GAUGE_MAX := 500.0
-const GAUGE_GAIN_ON_HIT := 60.0
-const WEB_TRAP_COST := 500.0
-const WEB_TRAP_COOLDOWN_SEC := 15.0
+const WEB_TRAP_COOLDOWN_SEC := 30.0
 const WEB_TRAP_INITIAL_COOLDOWN_SEC := WEB_TRAP_COOLDOWN_SEC
 const WEB_TRAP_TRAVEL_SEC := 35.0 / 60.0
 const WEB_TRAP_DURATION_SEC := 300.0 / 60.0
@@ -16,7 +13,6 @@ const WEB_TRAP_RADIUS := 50.0
 const WEB_TRAP_PLAYER_SLOW := 0.40
 const WEB_TRAP_EXPAND_SEC := 12.0 / 60.0
 const GOLDEN_WEB_STAR_DELAY_SEC := 48.0 / 60.0
-const WEB_RESCUE_COST := 50.0
 const WEB_RESCUE_COOLDOWN_SEC := 25.0
 const WEB_RESCUE_INITIAL_COOLDOWN_SEC := WEB_RESCUE_COOLDOWN_SEC
 const WEB_RESCUE_TRIGGER_Y := 25.0
@@ -39,13 +35,12 @@ const LEG_COUNT := 8
 
 var rng := RandomNumberGenerator.new()
 var presentation_rng := RandomNumberGenerator.new()
-var boss_special_gauge := 0.0
-var web_trap_cooldown := 0.0
+var web_trap_cooldown := WEB_TRAP_INITIAL_COOLDOWN_SEC
 var web_trap_projectile: Dictionary = {}
 var web_traps: Array = []
 var pending_stars: Array = []
 var break_bursts: Array = []
-var web_rescue_cooldown := 0.0
+var web_rescue_cooldown := WEB_RESCUE_INITIAL_COOLDOWN_SEC
 var web_rescue_active := false
 var web_rescue_phase := "idle"
 var web_rescue_timer := 0.0
@@ -84,7 +79,6 @@ func _init() -> void:
 
 
 func reset() -> void:
-	boss_special_gauge = 0.0
 	web_trap_cooldown = WEB_TRAP_INITIAL_COOLDOWN_SEC
 	web_trap_projectile.clear()
 	web_traps.clear()
@@ -121,7 +115,6 @@ func reset() -> void:
 
 
 func reset_round() -> void:
-	boss_special_gauge = 0.0
 	web_trap_projectile.clear()
 	web_rescue_active = false
 	web_rescue_phase = "idle"
@@ -182,7 +175,6 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 func register_boss_hit(_ball_vel: Vector2, context: Dictionary, deps: Dictionary = {}) -> Dictionary:
 	if int(context.get("current_stage", STAGE_ID)) != STAGE_ID or str(context.get("stage_boss_variant", "")) != VARIANT_ID:
 		return {}
-	boss_special_gauge = minf(GAUGE_MAX, boss_special_gauge + GAUGE_GAIN_ON_HIT)
 	hit_timer = HIT_DURATION_SEC
 	var ball_pos := _as_vector2(context.get("ball_pos", Vector2.ZERO), Vector2.ZERO)
 	var ball_size := float(context.get("ball_size", 0.0))
@@ -192,12 +184,9 @@ func register_boss_hit(_ball_vel: Vector2, context: Dictionary, deps: Dictionary
 	_spawn_venom_particles()
 	var triggered := false
 	if can_activate_web_trap():
-		boss_special_gauge -= WEB_TRAP_COST
 		_activate_web_trap(context, deps)
 		triggered = true
 	return {
-		"boss_special_gauge": boss_special_gauge,
-		"stage2_boss_gauge_gain": GAUGE_GAIN_ON_HIT,
 		"arachne_web_trap_triggered": triggered,
 	}
 
@@ -220,7 +209,7 @@ func get_boss_ai_context(_stage_background: Object = null) -> Dictionary:
 	}
 
 
-func get_hud_context(_stage_background: Object = null, _context: Dictionary = {}) -> Dictionary:
+func get_hud_context(_stage_background: Object = null, context: Dictionary = {}) -> Dictionary:
 	return {
 		"stage2_boss_skill_hud_active": true,
 		"stage2_boss_skill_hud_boss_name": str(
@@ -228,12 +217,9 @@ func get_hud_context(_stage_background: Object = null, _context: Dictionary = {}
 		),
 		"stage2_boss_skill_hud_speech": _get_speech(),
 		"stage2_boss_skill_hud_status": status,
-		"stage2_boss_skill_hud_boss_gauge": boss_special_gauge,
-		"stage2_boss_skill_hud_boss_gauge_max": GAUGE_MAX,
-		"stage2_boss_skill_hud_boss_gauge_progress": get_boss_gauge_progress(),
 		"stage2_boss_skill_hud_skills": [
 			_build_web_trap_skill(),
-			_build_skill("web_rescue", "실공묶기", web_rescue_active, web_rescue_cooldown, WEB_RESCUE_COOLDOWN_SEC, Color(0.88, 0.88, 0.96)),
+			_build_web_rescue_skill(context),
 			_build_skill("spider_rage", "연쇄거미줄발사", rage_active, 0.0 if rage_active else 1.0, 1.0, Color(0.88, 0.18, 0.16), "score_latched"),
 		],
 	}
@@ -241,10 +227,8 @@ func get_hud_context(_stage_background: Object = null, _context: Dictionary = {}
 
 func get_pressure_snapshot(_context: Dictionary = {}) -> Dictionary:
 	return {
-		"boss_gauge": boss_special_gauge,
-		"boss_gauge_max": GAUGE_MAX,
-		"boss_gauge_progress": get_boss_gauge_progress(),
-		"boss_gauge_gain_on_hit": GAUGE_GAIN_ON_HIT,
+		"web_trap_cooldown": web_trap_cooldown,
+		"web_rescue_cooldown": web_rescue_cooldown,
 	}
 
 
@@ -252,7 +236,6 @@ func can_activate_web_trap() -> bool:
 	return (
 		web_trap_cooldown <= 0.0
 		and web_trap_projectile.is_empty()
-		and boss_special_gauge >= WEB_TRAP_COST
 	)
 
 
@@ -344,18 +327,6 @@ func is_boss_status_immune() -> bool:
 
 func get_quake_cooldown() -> float:
 	return web_trap_cooldown
-
-
-func get_boss_special_gauge() -> float:
-	return boss_special_gauge
-
-
-func get_boss_gauge_max() -> float:
-	return GAUGE_MAX
-
-
-func get_boss_gauge_progress() -> float:
-	return clampf(boss_special_gauge / GAUGE_MAX, 0.0, 1.0)
 
 
 func get_water_cannon_delay() -> float:
@@ -451,7 +422,7 @@ func _apply_web_slow(deps: Dictionary) -> void:
 
 
 func _can_activate_web_rescue(context: Dictionary) -> bool:
-	if web_rescue_cooldown > 0.0 or boss_special_gauge < WEB_RESCUE_COST:
+	if web_rescue_active or web_rescue_cooldown > 0.0:
 		return false
 	if not bool(context.get("ball_active", false)):
 		return false
@@ -461,7 +432,6 @@ func _can_activate_web_rescue(context: Dictionary) -> bool:
 
 
 func _activate_web_rescue(context: Dictionary, deps: Dictionary) -> void:
-	boss_special_gauge -= WEB_RESCUE_COST
 	web_rescue_cooldown = WEB_RESCUE_COOLDOWN_SEC
 	web_rescue_active = true
 	web_rescue_phase = "shoot"
@@ -892,13 +862,24 @@ func _build_web_trap_skill() -> Dictionary:
 		BossSkillTriggerClass.TRIGGER_ON_BOSS_HIT
 	)
 	var ready := can_activate_web_trap()
-	var gauge_progress := clampf(boss_special_gauge / WEB_TRAP_COST, 0.0, 1.0)
 	skill["ready"] = ready
 	skill["status"] = "casting" if active else ("ready" if ready else "charging")
 	skill["progress"] = 1.0 if active else float(skill["cooldown_progress"])
-	skill["activation_gauge_current"] = boss_special_gauge
-	skill["activation_gauge_cost"] = WEB_TRAP_COST
-	skill["activation_gauge_progress"] = gauge_progress
+	return skill
+
+
+func _build_web_rescue_skill(context: Dictionary) -> Dictionary:
+	var skill := _build_skill(
+		"web_rescue",
+		"실공묶기",
+		web_rescue_active,
+		web_rescue_cooldown,
+		WEB_RESCUE_COOLDOWN_SEC,
+		Color(0.88, 0.88, 0.96)
+	)
+	var ready := _can_activate_web_rescue(context)
+	skill["ready"] = ready
+	skill["status"] = "casting" if web_rescue_active else ("ready" if ready else "charging")
 	return skill
 
 
