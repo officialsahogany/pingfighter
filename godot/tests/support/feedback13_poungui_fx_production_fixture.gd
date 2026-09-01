@@ -161,7 +161,8 @@ func build() -> void:
 
 func build_skill_context(
 	skill_id: String,
-	layout: Dictionary = {}
+	layout: Dictionary = {},
+	update_steps_override: int = -1
 ) -> Dictionary:
 	controller.reset()
 	var source_context := BASE_CONTEXT.duplicate(true)
@@ -196,6 +197,8 @@ func build_skill_context(
 	if trigger_key.is_empty() or not bool(last_trigger_result.get(trigger_key, false)):
 		return {}
 	var public_update_steps := 12 if skill_id in ["cotton_throw", "cotton_bomb"] else 3
+	if update_steps_override >= 0:
+		public_update_steps = update_steps_override
 	for _step_index in range(public_update_steps):
 		controller.update(0.05, source_context, {})
 	var context: Dictionary = controller.get_actor_draw_context(true)

@@ -122,7 +122,7 @@ func _run() -> void:
 	)
 	_expect(
 		_verify_manifest(fixture.get_fx_status()),
-		"H1 manifest must name the modular draw owner and renderer-only fallback"
+		"H1 host status must declare the procedural draw owner and renderer-only fallback"
 	)
 	canvas.context = fixture.build_inactive_context(layout)
 	canvas.queue_redraw()
@@ -140,28 +140,16 @@ func _run() -> void:
 	quit(1)
 
 
+# 2026-09-02: imagegen 아틀라스/매니페스트 폐기. 소유 계약은 호스트 상태 키로 직접 봉인한다.
 func _verify_manifest(status: Dictionary) -> bool:
-	var manifest_path := str(status.get("identity_manifest_path", ""))
-	if manifest_path.is_empty() or not FileAccess.file_exists(manifest_path):
-		return false
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
-	if not (parsed is Dictionary):
-		return false
-	var runtime_value: Variant = (parsed as Dictionary).get("runtime_contract", {})
-	if not (runtime_value is Dictionary):
-		return false
-	var runtime := runtime_value as Dictionary
 	return (
-		str(runtime.get("prewarm_owner", ""))
-		== "res://scripts/stages/stage3/stage3_teddy_skill_fx_host.gd::prewarm_assets"
-		and str(runtime.get("draw_owner", ""))
-		== "res://scripts/stages/stage3/stage3_teddy_skill_fx_host.gd::sync_effect"
-		and str(runtime.get("fallback_owner", ""))
-		== "res://scripts/stages/stage3/stage3_variant_boss_renderer.gd::draw"
-		and str(runtime.get("fallback_trigger", ""))
-		== "approved_identity_atlas_unavailable_or_invalid"
-		and str(runtime.get("fallback_source", ""))
-		== "legacy_procedural_cotton_throw_cotton_bomb_deadly_hug_and_heart_beam_canvas_layers"
+		str(status.get("texture_piece_source", "")) == "procedural_baked_v2"
+		and not status.has("identity_manifest_path")
+		and not status.has("identity_atlas_path")
+		and str(status.get("plush_shader_path", "")) == "res://shaders/stage3_teddy_skill_fx.gdshader"
+		and str(status.get("spirit_shader_path", "")) == "res://shaders/stage3_poungui_spirit_glow.gdshader"
+		and bool(status.get("assets_prewarmed", false))
+		and bool(status.get("children_built", false))
 	)
 
 

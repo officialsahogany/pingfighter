@@ -11578,6 +11578,31 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   invoke none of them. Ghost-curve, player-slow, and whiteout layers remain
   independent renderer-owned effects and are not part of this ownership move.
 
+## 2026-09-02 Poungui skill FX procedural rebuild (imagegen atlas retired)
+
+- `scripts/stages/stage3/stage3_poungui_fx_texture_cache.gd` is the procedural
+  bake owner for Poungui's ten texture pieces (cotton puff/wisp, bomb core,
+  knot ring, ghost flame, plush paw, heart core, petal, soft glow, floor
+  sigil). Baking happens only through the `prewarm_step()` ladder driven by
+  `stage3_variant_boss_renderer.prewarm_assets_step()`; `get_texture()` is a
+  cache-only peek (GRT-003).
+- `scripts/stages/stage3/stage3_teddy_skill_fx_host.gd` remains the sole
+  healthy-path draw owner and now composes those pieces with two shader
+  families: `shaders/stage3_teddy_skill_fx.gdshader` (MIX plush matter) and
+  `shaders/stage3_poungui_spirit_glow.gdshader` (ADD spirit glow), plus
+  GPUParticles2D and Tween envelopes. The 2026-08-31 imagegen four-cell atlas,
+  its `.import`, and its manifest were retired by user decision; no runtime
+  path loads them. The host carries a 760x750 PlayfieldClip plus framebuffer
+  pixel screen-clip uniforms on every material (GRT-045/046), disables physics
+  interpolation (GRT-039), and registers with `BattleDetachedFxHostRegistry`
+  at the deferred attach site with a `tear_down(free_self)` entry (GRT-062).
+- `stage3_variant_boss_renderer.gd` keeps the four legacy canvas recipes only
+  as the forced/prewarm-failure fallback route; the trigger is no longer
+  "atlas unavailable" but `is_modular_route_ready()` returning false.
+  Regression guards: `feedback13_v5_poungui_modular_skill_fx_smoke.gd`,
+  `feedback14_h1_poungui_legacy_fx_cleanup_smoke.gd`, and the windowed
+  `run_feedback13_v5_poungui_modular_skill_fx_vulkan_qa.ps1` captures.
+
 ## 2026-08-31 Feedback14 Alice mirror identity cleanup
 
 - `scripts/stages/stage3/stage3_alice_mirror_fx_host.gd` is the sole

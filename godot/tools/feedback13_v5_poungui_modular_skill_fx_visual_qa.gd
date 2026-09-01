@@ -12,6 +12,9 @@ const SPECS := [
 	{"name": "02_cotton_bomb_high_refresh", "skill": "cotton_bomb", "max_fps": 144, "lod": "high_refresh"},
 	{"name": "03_deadly_hug_static_lod", "skill": "deadly_hug", "max_fps": 48, "lod": "fps_cap"},
 	{"name": "04_heart_beam_high_refresh", "skill": "heart_beam", "max_fps": 144, "lod": "high_refresh"},
+	# 2026-09-02 절차 조각 재구축: 돌진 뒤 영역 단계와 발사 뒤 비행 단계도 캡처한다.
+	{"name": "05_deadly_hug_zone_static_lod", "skill": "deadly_hug", "max_fps": 48, "lod": "fps_cap", "steps": 40},
+	{"name": "06_cotton_throw_flight_high_refresh", "skill": "cotton_throw", "max_fps": 144, "lod": "high_refresh", "steps": 30},
 ]
 
 
@@ -74,12 +77,13 @@ func _run() -> void:
 	for spec_value: Variant in SPECS:
 		var spec := spec_value as Dictionary
 		var skill_id := str(spec.get("skill", ""))
-		canvas.context = fixture.build_skill_context(skill_id, layout)
+		canvas.context = fixture.build_skill_context(skill_id, layout, int(spec.get("steps", -1)))
 		var judgment_before: Dictionary = fixture.get_judgment_snapshot()
 		fixture.set_force_resource_fallback_for_tests(false)
 		Engine.max_fps = int(spec.get("max_fps", 48))
-		canvas.queue_redraw()
+		# 프로덕션은 물리 틱마다 redraw한다. 호스트의 트윈·시계가 캡처에 반영되도록 매 프레임 sync한다.
 		for _frame_index in range(18):
+			canvas.queue_redraw()
 			await process_frame
 		var status: Dictionary = fixture.get_fx_status()
 		var active_skills: Array = status.get("active_skills", [])
@@ -89,8 +93,10 @@ func _run() -> void:
 			or str(status.get("render_route", "")) != "approved_modular_host"
 			or int(status.get("legacy_skill_layer_invocation_total", -1)) != 0
 			or not bool(status.get("inside_tree", false))
-			or not bool(status.get("approved_identity_textures_promoted", false))
-			or str(status.get("texture_piece_source", "")) != "approved_imagegen_v1"
+			or str(status.get("texture_piece_source", "")) != "procedural_baked_v2"
+			or int(status.get("texture_piece_count", 0)) != 11
+			or not bool(status.get("playfield_clip_enabled", false))
+			or not bool(status.get("screen_clip_enabled", false))
 			or fixture.get_judgment_snapshot() != judgment_before
 		):
 			_fail("feedback13 V5 production seal failed for %s" % skill_id, old_max_fps)
@@ -117,8 +123,8 @@ func _run() -> void:
 			spec.get("lod", ""),
 		])
 		fixture.set_force_legacy_overlap_for_tests(true)
-		canvas.queue_redraw()
 		for _frame_index in range(4):
+			canvas.queue_redraw()
 			await process_frame
 		var overlap_status: Dictionary = fixture.get_fx_status()
 		var overlap_invocations: Dictionary = overlap_status.get(
@@ -179,13 +185,23 @@ func _run() -> void:
 	viewport.queue_free()
 	Engine.max_fps = old_max_fps
 	await process_frame
-	print("feedback13_v5_poungui_modular_skill_fx_visual_qa: captures=8")
+	var static_captures := 0
+	var high_refresh_captures := 0
+	for spec_value: Variant in SPECS:
+		if int((spec_value as Dictionary).get("max_fps", 48)) >= 120:
+			high_refresh_captures += 2
+		else:
+			static_captures += 2
+	print("feedback13_v5_poungui_modular_skill_fx_visual_qa: captures=%d" % (SPECS.size() * 2))
 	print("feedback13_v5_poungui_modular_skill_fx_visual_qa: production_drawer=true production_controller=true")
 	print("feedback13_v5_poungui_modular_skill_fx_visual_qa: judgment_mutation=false")
-	print("feedback13_v5_poungui_modular_skill_fx_visual_qa: approved_bitmap_promoted=true")
-	print("feedback14_h1_poungui_visual_qa: healthy_legacy_calls=0 pre_fix_overlap_calls=4")
+	print("feedback13_v5_poungui_modular_skill_fx_visual_qa: texture_piece_source=procedural_baked_v2")
+	print("feedback14_h1_poungui_visual_qa: healthy_legacy_calls=0 pre_fix_overlap_calls=%d" % SPECS.size())
 	print("feedback14_h1_poungui_visual_qa: pre_fix_overlap_modular_host_visible=true")
-	print("feedback13_v5_poungui_modular_skill_fx_visual_qa: static_hud_captures=4 high_refresh_captures=4")
+	print("feedback13_v5_poungui_modular_skill_fx_visual_qa: static_hud_captures=%d high_refresh_captures=%d" % [
+		static_captures,
+		high_refresh_captures,
+	])
 	print("feedback13_v5_poungui_modular_skill_fx_visual_qa: ok")
 	quit(0)
 

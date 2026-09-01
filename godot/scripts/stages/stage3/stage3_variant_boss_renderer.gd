@@ -1,6 +1,8 @@
 extends RefCounted
 
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
+const BattleDetachedFxHostRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
+const PounguiTextureCache := preload("res://scripts/stages/stage3/stage3_poungui_fx_texture_cache.gd")
 const Stage3TeddySkillFxHost := preload(
 	"res://scripts/stages/stage3/stage3_teddy_skill_fx_host.gd"
 )
@@ -40,6 +42,10 @@ func _notification(what: int) -> void:
 
 func prewarm_assets_step() -> bool:
 	if not _teddy_skill_fx_prewarmed:
+		# 절차 텍스처 조각은 로딩 스텝 사다리로 한 조각씩 굽는다(GRT-003/042: 한 스텝에
+		# 통째로 얹지 않는다). 사다리가 끝난 스텝에 노드 파이프라인을 만든다.
+		if not PounguiTextureCache.prewarm_step():
+			return false
 		_teddy_skill_fx_host.prewarm_node_pipeline()
 		_teddy_skill_fx_prewarmed = true
 	return true
@@ -168,6 +174,13 @@ func _sync_teddy_skill_fx_host(
 		and canvas is Node
 	):
 		_teddy_skill_fx_host_attachment_pending = true
+		# GRT-062: 같은 씬 전투종료/라운드 경계의 detached 호스트 정리에 등록한다.
+		# deferred 부착 전에 등록해야 부착 프레임의 경계 전환도 놓치지 않는다.
+		BattleDetachedFxHostRegistry.register_target(
+			_teddy_skill_fx_host,
+			canvas as Node,
+			BattleDetachedFxHostRegistry.GROUP_CORE_BATTLE_PRESENTATION
+		)
 		(canvas as Node).call_deferred("add_child", _teddy_skill_fx_host)
 	_teddy_skill_fx_host.sync_effect(context, shake_offset)
 	return "approved_modular_host"
