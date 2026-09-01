@@ -812,32 +812,69 @@ static func draw_cached_player_stat_rows(
 	ui_text_scale: float,
 	mouse_pos: Vector2 = Vector2.INF,
 	hover_data: Dictionary = {},
-	hover_row_rects: Array = []
+	hover_row_rects: Array = [],
+	linked_row_index: int = -1,
+	linked_hover_blend: float = 0.0,
+	content_window_layout: bool = false
 ) -> Dictionary:
-	canvas.draw_rect(rect, Color(0.34, 0.27, 0.18, 0.045))
-	_draw_text_xy(canvas, font, title, rect.position.x + 4.0, rect.position.y + 23.0, 16, accent_blue, ui_text_scale)
+	_player_stat_draw_receipt = {
+		"rect_draw_count": 0,
+		"highlight_text_draw_count": 0,
+		"highlight_glow_draw_count": 0,
+		"highlight_row_has_gauge": false,
+		"highlight_row_index": -1,
+	}
+	if not content_window_layout:
+		canvas.draw_rect(rect, Color(0.34, 0.27, 0.18, 0.045))
+		_player_stat_draw_receipt["rect_draw_count"] = (
+			int(_player_stat_draw_receipt["rect_draw_count"]) + 1
+		)
+	var title_x := rect.position.x + (14.0 if content_window_layout else 4.0)
+	var title_baseline_y := rect.position.y + (21.0 if content_window_layout else 23.0)
+	_draw_text_xy(canvas, font, title, title_x, title_baseline_y, 16, accent_blue, ui_text_scale)
 	if row_count <= 0:
 		_draw_text_centered_xy(canvas, font, "표시할 능력치 없음", rect.get_center().x, rect.get_center().y + 4.0, 12, empty_text_color, ui_text_scale)
 		return hover_data
-	var start_y: float = rect.position.y + 49.0
-	var available_h: float = max(1.0, rect.end.y - start_y - 8.0)
+	var start_y: float = rect.position.y + (41.0 if content_window_layout else 49.0)
+	var bottom_padding := 6.0 if content_window_layout else 8.0
+	var available_h: float = max(1.0, rect.end.y - start_y - bottom_padding)
 	var line_gap: float = min(28.0, available_h / float(max(1, row_count)))
-	var row_size: int = 14 if line_gap < 19.0 else 15 if line_gap < 23.0 else 16
-	line_gap = max(19.0, line_gap)
-	var label_x: float = rect.position.x + 4.0
-	var value_right_x: float = rect.end.x - 10.0
+	var row_size: int = (
+		13 if content_window_layout and line_gap < 18.0
+		else 14 if line_gap < 19.0
+		else 15 if line_gap < 23.0
+		else 16
+	)
+	line_gap = max(16.0 if content_window_layout else 19.0, line_gap)
+	var label_x: float = rect.position.x + (14.0 if content_window_layout else 4.0)
+	var value_right_x: float = rect.end.x - (14.0 if content_window_layout else 10.0)
 	var value_column_width := clampf(rect.size.x * 0.11, 76.0, 104.0)
+	var safe_linked_blend := clampf(linked_hover_blend, 0.0, 1.0)
 	for i in range(row_count):
 		var baseline_y: float = start_y + float(i) * line_gap
-		if baseline_y > rect.end.y - 8.0:
+		if baseline_y > rect.end.y - bottom_padding:
 			break
 		var row_rect := Rect2(rect.position.x, baseline_y - float(row_size) - 5.0, rect.size.x, line_gap)
 		hover_row_rects.append(row_rect)
+		var linked_blend := safe_linked_blend if i == linked_row_index else 0.0
+		var linked_text_color := text_dim.lerp(accent_blue, linked_blend)
+		if linked_blend > 0.004:
+			# 이 행은 실제로 강조색으로 그려진다(라벨·글리프·수치 동시).
+			_player_stat_draw_receipt["highlight_row_index"] = i
+			_player_stat_draw_receipt["highlight_text_draw_count"] = (
+				int(_player_stat_draw_receipt["highlight_text_draw_count"]) + 1
+			)
 		var label_draw_x: float = label_x
 		if i < _player_stat_icon_cache.size() and _player_stat_icon_cache[i] != "":
-			CharacterInfoOverlayTextureDrawer.draw_ui_glyph(canvas, Vector2(label_x + 6.0, baseline_y - float(row_size) * 0.38), 11.0, _player_stat_icon_cache[i], Color(text_dim.r, text_dim.g, text_dim.b, 0.85))
+			var glyph_color := Color(
+				linked_text_color.r,
+				linked_text_color.g,
+				linked_text_color.b,
+				lerpf(0.85, 1.0, linked_blend)
+			)
+			CharacterInfoOverlayTextureDrawer.draw_ui_glyph(canvas, Vector2(label_x + 6.0, baseline_y - float(row_size) * 0.38), 11.0, _player_stat_icon_cache[i], glyph_color)
 			label_draw_x += 19.0
-		_draw_text_xy(canvas, font, str(label_cache[i]), label_draw_x, baseline_y, row_size, text_dim, ui_text_scale)
+		_draw_text_xy(canvas, font, str(label_cache[i]), label_draw_x, baseline_y, row_size, linked_text_color, ui_text_scale)
 		var value_text: String = str(value_cache[i])
 		var value_color: Color = color_cache[i] if color_cache[i] is Color else text_dim
 		if value_color.is_equal_approx(Color.WHITE):
@@ -847,9 +884,30 @@ static func draw_cached_player_stat_rows(
 		# (2026-07-09 stats redesign; fill/color precomputed at cache refresh).
 		var bar_fill: float = _player_stat_bar_fill_cache[i] if i < _player_stat_bar_fill_cache.size() else -1.0
 		if bar_fill >= 0.0:
-			var gauge_rect := player_stat_gauge_rect(rect, row_count, i, ui_text_scale)
+			var gauge_rect := player_stat_gauge_rect(
+				rect,
+				row_count,
+				i,
+				ui_text_scale,
+				content_window_layout
+			)
 			if gauge_rect.size.x >= 70.0:
 				_draw_stat_gauge_bar(canvas, gauge_rect, bar_fill, _player_stat_bar_color_cache[i])
+				# ⚠️반환값을 버리면 "게이지 글로우가 실제로 나갔는가"를 아무도
+				# 모른다 — 수령은 드로어가 true 를 돌려준 경우에만 증가한다.
+				var glow_drawn: bool = _draw_stat_gauge_hover(
+					canvas,
+					gauge_rect,
+					accent_blue,
+					linked_blend
+				)
+				if linked_blend > 0.004:
+					_player_stat_draw_receipt["highlight_row_has_gauge"] = true
+					if glow_drawn:
+						_player_stat_draw_receipt["highlight_glow_draw_count"] = (
+							int(_player_stat_draw_receipt["highlight_glow_draw_count"]) + 1
+						)
+		value_color = value_color.lerp(accent_blue, linked_blend)
 		_draw_text_xy(canvas, font, value_text, value_right_x - value_width, baseline_y, row_size, value_color, ui_text_scale)
 		if i < _player_stat_tooltip_cache.size() and _player_stat_tooltip_cache[i] != "" and row_rect.has_point(mouse_pos):
 			_fill_hover_data(hover_data, str(label_cache[i]), value_text, _player_stat_tooltip_cache[i], value_color, row_rect)
@@ -878,21 +936,59 @@ static func _draw_stat_gauge_bar(canvas: CanvasItem, bar_rect: Rect2, fill_ratio
 	CharacterInfoOverlayTextureDrawer.draw_empty_state_diamond(canvas, Vector2(fill_end_x, center_y), 5.2, Color(0.62, 0.43, 0.18, 0.94))
 
 
+# UI-008 linked hover uses only a fading gauge glow plus the row's text/glyph
+# color. It deliberately owns no rectangular selection box.
+static func _draw_stat_gauge_hover(
+	canvas: CanvasItem,
+	bar_rect: Rect2,
+	accent_color: Color,
+	hover_blend: float
+) -> bool:
+	var fade := clampf(hover_blend, 0.0, 1.0)
+	if canvas == null or fade <= 0.004 or bar_rect.size.x < 70.0:
+		return false
+	var center_y := bar_rect.get_center().y
+	var left_x := bar_rect.position.x + 5.0
+	var right_x := bar_rect.end.x - 5.0
+	canvas.draw_line(
+		Vector2(left_x, center_y),
+		Vector2(right_x, center_y),
+		Color(accent_color, 0.20 * fade),
+		8.0,
+		true
+	)
+	canvas.draw_line(
+		Vector2(left_x, center_y),
+		Vector2(right_x, center_y),
+		Color(accent_color, 0.76 * fade),
+		2.0,
+		true
+	)
+	return true
+
+
 static func player_stat_gauge_rect(
 	rect: Rect2,
 	row_count: int,
 	row_index: int,
-	ui_text_scale: float
+	ui_text_scale: float,
+	content_window_layout: bool = false
 ) -> Rect2:
 	if row_count <= 0 or row_index < 0 or row_index >= row_count:
 		return Rect2()
-	var start_y: float = rect.position.y + 49.0
-	var available_h: float = max(1.0, rect.end.y - start_y - 8.0)
+	var start_y: float = rect.position.y + (41.0 if content_window_layout else 49.0)
+	var bottom_padding := 6.0 if content_window_layout else 8.0
+	var available_h: float = max(1.0, rect.end.y - start_y - bottom_padding)
 	var line_gap: float = min(28.0, available_h / float(max(1, row_count)))
-	var row_size: int = 14 if line_gap < 19.0 else 15 if line_gap < 23.0 else 16
-	line_gap = max(19.0, line_gap)
+	var row_size: int = (
+		13 if content_window_layout and line_gap < 18.0
+		else 14 if line_gap < 19.0
+		else 15 if line_gap < 23.0
+		else 16
+	)
+	line_gap = max(16.0 if content_window_layout else 19.0, line_gap)
 	var baseline_y: float = start_y + float(row_index) * line_gap
-	if baseline_y > rect.end.y - 8.0:
+	if baseline_y > rect.end.y - bottom_padding:
 		return Rect2()
 	var value_column_width := clampf(rect.size.x * 0.11, 76.0, 104.0)
 	var bar_left: float = rect.position.x + 186.0 * ui_text_scale
@@ -1022,17 +1118,22 @@ static func draw_lingpet_stat_rows(
 	return hover_data
 
 
-static func player_stat_rows_visible_capacity(rect: Rect2, row_count: int) -> int:
+static func player_stat_rows_visible_capacity(
+	rect: Rect2,
+	row_count: int,
+	content_window_layout: bool = false
+) -> int:
 	if row_count <= 0:
 		return 0
-	var start_y: float = rect.position.y + 49.0
-	var available_h: float = maxf(1.0, rect.end.y - start_y - 8.0)
+	var start_y: float = rect.position.y + (41.0 if content_window_layout else 49.0)
+	var bottom_padding := 6.0 if content_window_layout else 8.0
+	var available_h: float = maxf(1.0, rect.end.y - start_y - bottom_padding)
 	var line_gap: float = minf(28.0, available_h / float(maxi(1, row_count)))
-	line_gap = maxf(19.0, line_gap)
+	line_gap = maxf(16.0 if content_window_layout else 19.0, line_gap)
 	var visible_count := 0
 	for i in range(row_count):
 		var baseline_y: float = start_y + float(i) * line_gap
-		if baseline_y > rect.end.y - 8.0:
+		if baseline_y > rect.end.y - bottom_padding:
 			break
 		visible_count += 1
 	return visible_count
@@ -1172,7 +1273,18 @@ static var _player_stat_breakdown_rows_cache: Array = []
 static var _player_stat_bar_fill_cache: Array[float] = []
 static var _player_stat_bar_color_cache: Array[Color] = []
 
+# UI-008 실드로우 수령. ⚠️입력 술어(행 인덱스·blend)로 재계산하면 씰이 공허해진다
+# (GRT-040 계열) — 카운터는 실제 드로우 분기 안에서만 증가시키고, 소비자는
+# take_player_stat_draw_receipt() 로 이 패스의 결과만 읽는다. rect_draw_count 는
+# 프레젠터가 이 패스에서 발행한 draw_rect 총수라, 하이라이트 박스 회귀가
+# 들어오면 곧바로 0을 벗어난다.
+static var _player_stat_draw_receipt: Dictionary = {}
+
 const STAT_BAR_NEUTRAL_COLOR := Color(0.055, 0.20, 0.28, 0.94)
+
+
+static func take_player_stat_draw_receipt() -> Dictionary:
+	return _player_stat_draw_receipt.duplicate(true)
 
 
 # Base-anchored enhancement meter: the base value sits at 50% (5/10 cells), buffs

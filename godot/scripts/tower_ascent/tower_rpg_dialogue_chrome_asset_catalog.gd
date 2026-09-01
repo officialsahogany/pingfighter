@@ -18,6 +18,10 @@ const ASSET_SPECS := {
 		"expected_size": Vector2i(256, 256),
 	},
 }
+# UI-009 source-space measurement of the dark, unobstructed nameplate window.
+# The outer 768x304 texture includes the painted wood/brass silhouette and is
+# never a valid text-fitting rectangle.
+const NAMEPLATE_CONTENT_WINDOW_SOURCE_RECT := Rect2(129.0, 84.0, 490.0, 106.0)
 
 var _resolution_by_key: Dictionary = {}
 var _resource_exists_override: Callable
@@ -48,6 +52,24 @@ func resolve_declared_path(asset_key: String) -> String:
 func get_expected_size(asset_key: String) -> Vector2i:
 	var spec: Dictionary = ASSET_SPECS.get(asset_key, {})
 	return spec.get("expected_size", Vector2i.ZERO)
+
+
+static func get_nameplate_content_window(chrome_draw_rect: Rect2) -> Rect2:
+	var source_size: Vector2i = ASSET_SPECS[ASSET_NAMEPLATE].get(
+		"expected_size",
+		Vector2i.ZERO
+	)
+	if source_size == Vector2i.ZERO or not chrome_draw_rect.has_area():
+		return Rect2()
+	var source_scale := Vector2(
+		chrome_draw_rect.size.x / float(source_size.x),
+		chrome_draw_rect.size.y / float(source_size.y)
+	)
+	return Rect2(
+		chrome_draw_rect.position
+			+ NAMEPLATE_CONTENT_WINDOW_SOURCE_RECT.position * source_scale,
+		NAMEPLATE_CONTENT_WINDOW_SOURCE_RECT.size * source_scale
+	)
 
 
 func prewarm_all() -> Dictionary:

@@ -12,13 +12,15 @@ const CHROME_ASSET_PANEL := "panel"
 const CHROME_ASSET_NAMEPLATE := "nameplate"
 const CHROME_ASSET_ADVANCE_MARKER := "advance_marker"
 
-const NAMEPLATE_REFERENCE_HEIGHT := 48.0
-const NAMEPLATE_HORIZONTAL_PADDING := 10.0
-const NAMEPLATE_VERTICAL_PADDING := 4.0
+# The measured base-resolution inner window is about 20px high after the
+# 768x304 bitmap is mapped into its 224x58 chrome destination.
+const NAMEPLATE_REFERENCE_HEIGHT := 20.223684
+const NAMEPLATE_HORIZONTAL_PADDING := 2.0
+const NAMEPLATE_VERTICAL_PADDING := 1.0
 const NAMEPLATE_BASE_FONT_SIZE := 22
 const NAMEPLATE_MIN_FONT_SIZE := 9
-# UI-006 base-resolution contract: the inner 190x48 text rect guarantees up to
-# fourteen measured Korean glyphs, shrinking within 22..9 px before drawing.
+# UI-009 base-resolution contract: the measured inner content window guarantees
+# up to fourteen Korean glyphs, shrinking before any draw reaches its border.
 const NAMEPLATE_SAFE_KOREAN_GLYPH_COUNT := 14
 
 
@@ -35,7 +37,10 @@ static func build_nameplate_text_layout(
 	model: Dictionary,
 	font: Font = null
 ) -> Dictionary:
-	var nameplate: Rect2 = model.get("nameplate_rect", Rect2())
+	var nameplate: Rect2 = model.get(
+		"nameplate_content_rect",
+		model.get("nameplate_rect", Rect2())
+	)
 	var copy := str(model.get("speaker_name", "")).strip_edges()
 	if copy.is_empty() or not nameplate.has_area():
 		return {"enabled": false}
@@ -94,6 +99,7 @@ static func build_nameplate_text_layout(
 		"text": copy,
 		"font_size": font_size,
 		"available_rect": available_rect,
+		"content_rect": nameplate,
 		"glyph_rect": glyph_rect,
 		"baseline": Vector2(available_rect.position.x, glyph_rect.position.y + ascent),
 		"draw_width": available_rect.size.x,

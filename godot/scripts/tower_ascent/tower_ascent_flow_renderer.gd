@@ -4426,8 +4426,11 @@ func _draw_node_modal(
 		_training_ui_c01_last_draw_receipt = {
 			"bundle_ready": uses_training_c01,
 			"card_chrome_draw_count": 0,
+			"card_content_windows": [],
 			"stage_panel_draw_count": 0,
 			"stats_panel_draw_count": 0,
+			"stats_content_window": Rect2(),
+			"stats_highlight": {},
 			"button_receipt": {},
 			"transparent_margin_flat_backing": false,
 			"card_count_policy": "repeat_for_actual_action_count",
@@ -4577,6 +4580,28 @@ func _draw_node_modal(
 		)
 		if uses_training_c01 and str(action.get("id", "")) != "end_work":
 			action_visual_state["training_c01_chrome"] = true
+			var card_content_windows := (
+				TowerTrainingUiArtCatalog.get_card_content_windows(row_rect)
+			)
+			action_visual_state["training_c01_icon_content_rect"] = (
+				card_content_windows.get("icon", Rect2())
+			)
+			action_visual_state["training_c01_cost_content_rect"] = (
+				card_content_windows.get("cost", Rect2())
+			)
+			var content_window_receipts: Array = _training_ui_c01_last_draw_receipt.get(
+				"card_content_windows",
+				[]
+			)
+			content_window_receipts.append({
+				"action_index": index,
+				"card_rect": row_rect,
+				"icon_rect": card_content_windows.get("icon", Rect2()),
+				"cost_rect": card_content_windows.get("cost", Rect2()),
+			})
+			_training_ui_c01_last_draw_receipt["card_content_windows"] = (
+				content_window_receipts
+			)
 		if draws_card:
 			var uses_canonical_reward_card_spec := bool(
 				model.get("canonical_reward_card_spec", false)
@@ -6804,6 +6829,27 @@ func _draw_training_stats_panel(
 		stats_rect
 	):
 		_training_ui_c01_last_draw_receipt["stats_panel_draw_count"] = 1
+	var stats_content_window := (
+		TowerTrainingUiArtCatalog.get_stats_content_window(stats_rect)
+		if uses_training_c01
+		else Rect2()
+	)
+	var stats_highlight: Dictionary = {}
+	# GRT-043: the prevalent idle frame does not scan cards or allocate a
+	# highlight model. The existing pointer gate opens only for transition,
+	# press, or receipt frames.
+	if bool(model.get("has_pointer_visuals", false)):
+		stats_highlight = resolve_training_stats_highlight(
+			model.get("actions", []),
+			model.get("interaction_visuals", [])
+		)
+	if uses_training_c01:
+		_training_ui_c01_last_draw_receipt["stats_content_window"] = (
+			stats_content_window
+		)
+		_training_ui_c01_last_draw_receipt["stats_highlight"] = (
+			stats_highlight.duplicate(true)
+		)
 	renderer.call(
 		"draw_tower_training_stats_panel",
 		canvas,
@@ -6812,8 +6858,51 @@ func _draw_training_stats_panel(
 		model.get("view_size", Vector2(760.0, 750.0)),
 		render_context.get("icon_renderer", null),
 		render_context.get("training_stats_tooltip_overlay", null),
-		uses_training_c01
+		uses_training_c01,
+		stats_content_window,
+		str(stats_highlight.get("stat_key", "")),
+		float(stats_highlight.get("hover_blend", 0.0))
 	)
+
+
+static func resolve_training_stats_highlight(
+	actions_value: Variant,
+	interaction_visuals_value: Variant
+) -> Dictionary:
+	if not (actions_value is Array) or not (interaction_visuals_value is Array):
+		return {}
+	var actions := actions_value as Array
+	var interaction_visuals := interaction_visuals_value as Array
+	var strongest_blend := 0.0
+	var result: Dictionary = {}
+	for action_index in range(mini(actions.size(), interaction_visuals.size())):
+		if not (actions[action_index] is Dictionary):
+			continue
+		if not (interaction_visuals[action_index] is Dictionary):
+			continue
+		var visual := interaction_visuals[action_index] as Dictionary
+		var hover_blend := clampf(float(visual.get("hover_blend", 0.0)), 0.0, 1.0)
+		if hover_blend <= strongest_blend or hover_blend <= 0.0:
+			continue
+		var action := actions[action_index] as Dictionary
+		var payload_value: Variant = action.get("payload", {})
+		var payload: Dictionary = (
+			payload_value as Dictionary if payload_value is Dictionary else {}
+		)
+		var choice_value: Variant = payload.get("choice", {})
+		var choice: Dictionary = (
+			choice_value as Dictionary if choice_value is Dictionary else {}
+		)
+		var stat_key := str(choice.get("training_stat_key", "")).strip_edges()
+		if stat_key.is_empty():
+			continue
+		strongest_blend = hover_blend
+		result = {
+			"action_index": action_index,
+			"stat_key": stat_key,
+			"hover_blend": hover_blend,
+		}
+	return result
 
 
 func _draw_training_ui_art_texture(

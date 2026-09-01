@@ -7,11 +7,17 @@ const TowerAscentNodeActionTransaction := preload(
 const TowerAscentNodeModalState := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_state.gd"
 )
+const TowerAscentFlowRenderer := preload(
+	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+)
 const RuntimePerkOverlayRenderer := preload(
 	"res://scripts/hud/runtime_perk_overlay_renderer.gd"
 )
 const TowerAscentNodeModalLocalization := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_localization.gd"
+)
+const TowerAscentTuning := preload(
+	"res://scripts/tower_ascent/tower_ascent_tuning.gd"
 )
 
 const VIEW_SIZE := Vector2(2020.0, 1246.0)
@@ -93,6 +99,7 @@ func _init() -> void:
 
 func _run() -> void:
 	_verify_wall_clock_hover_and_fixed_rect()
+	_verify_training_stat_row_link_and_transition()
 	_verify_authoritative_receipt_and_deadlines()
 	_verify_visual_plan_and_longest_hover_rows()
 	_verify_no_hover_lookup_gate()
@@ -170,6 +177,86 @@ func _verify_authoritative_receipt_and_deadlines() -> void:
 	_expect(not (modal.build_view_model().get("interaction_receipt", {}) as Dictionary).is_empty(), "rejection must remain through 159ms")
 	modal.set_clock_msec_for_tests(3160)
 	_expect((modal.build_view_model().get("interaction_receipt", {}) as Dictionary).is_empty(), "rejection must expire at 160ms")
+
+
+func _verify_training_stat_row_link_and_transition() -> void:
+	var expected_rows := {
+		"move_speed_bonus_pct": 0,
+		"paddle_size_bonus_pct": 1,
+		"hit_gauge_bonus_pct": 2,
+		"max_gauge_flat": 3,
+		"dash_distance_bonus_pct": 4,
+		"dash_recovery_reduction_pct": 5,
+		"dash_recharge_reduction_pct": 6,
+		"active_item_cooldown_reduction_pct": 7,
+		"posture_correction_pct": 8,
+		"active_item_slot_bonus": 9,
+	}
+	for stat_key_value: Variant in expected_rows.keys():
+		var stat_key := str(stat_key_value)
+		_expect(
+			RuntimePerkOverlayRenderer.tower_training_stat_row_index(stat_key)
+			== int(expected_rows.get(stat_key, -1)),
+			"BC-4 training stat key must resolve to its canonical row: %s" % stat_key
+		)
+	_expect(
+		RuntimePerkOverlayRenderer.tower_training_stat_row_index(
+			"chosik_cooldown_reduction_pct"
+		) == -1,
+		"an unsupported training stat must never light an unrelated canonical row"
+	)
+
+	var modal := _build_modal()
+	var action: Dictionary = modal.get_selected_action()
+	var payload: Dictionary = action.get("payload", {})
+	var choice: Dictionary = payload.get("choice", {})
+	choice["training_stat_key"] = "move_speed_bonus_pct"
+	payload["choice"] = choice
+	action["payload"] = payload
+	modal.close()
+	modal.open("feedback-linked-row", "training", {"gold": 30, "muhon": 8}, [action])
+	modal.set_clock_msec_for_tests(5000)
+	var corner := (modal.get_action_rects()[0] as Rect2).position + Vector2(2.0, 2.0)
+	_expect(modal.update_hover_at_position(corner), "linked-row fixture must start hover")
+	modal.set_clock_msec_for_tests(5060)
+	var entering_model: Dictionary = modal.build_view_model()
+	var entering_highlight := TowerAscentFlowRenderer.resolve_training_stats_highlight(
+		entering_model.get("actions", []),
+		entering_model.get("interaction_visuals", [])
+	)
+	_expect(
+		str(entering_highlight.get("stat_key", "")) == "move_speed_bonus_pct"
+		and is_equal_approx(float(entering_highlight.get("hover_blend", 0.0)), 0.5),
+		"BC-4 linked row must fade in with the authoritative 120ms card blend"
+	)
+	modal.set_clock_msec_for_tests(5120)
+	var entered_model: Dictionary = modal.build_view_model()
+	var entered_highlight := TowerAscentFlowRenderer.resolve_training_stats_highlight(
+		entered_model.get("actions", []),
+		entered_model.get("interaction_visuals", [])
+	)
+	_expect(
+		is_equal_approx(float(entered_highlight.get("hover_blend", 0.0)), 1.0),
+		"BC-4 linked row must reach full strength with the card hover"
+	)
+	_expect(modal.update_hover_at_position(Vector2.ZERO), "linked-row fixture must start release")
+	modal.set_clock_msec_for_tests(5165)
+	var exiting_model: Dictionary = modal.build_view_model()
+	var exiting_highlight := TowerAscentFlowRenderer.resolve_training_stats_highlight(
+		exiting_model.get("actions", []),
+		exiting_model.get("interaction_visuals", [])
+	)
+	_expect(
+		is_equal_approx(float(exiting_highlight.get("hover_blend", 0.0)), 0.5),
+		"BC-4 linked row must fade out with the authoritative 90ms release"
+	)
+	modal.set_clock_msec_for_tests(5210)
+	var idle_model: Dictionary = modal.build_view_model()
+	_expect(
+		not bool(idle_model.get("has_pointer_visuals", true))
+		and (idle_model.get("interaction_visuals", []) as Array).is_empty(),
+		"GRT-043 idle restoration must remove linked-row visual dictionaries"
+	)
 
 
 func _verify_visual_plan_and_longest_hover_rows() -> void:
@@ -343,17 +430,56 @@ func _verify_training_presentation_adapter() -> void:
 func _verify_fallen_monk_presentation_adapter() -> void:
 	var flow := TowerAscentFlowOwner.new()
 	var monk_node: Object = flow.get("_fallen_monk_node")
-	var action_value: Variant = monk_node.call("_build_action", "remove", {
+	# ⚠️`call()` 은 인자수를 파서가 검증하지 못한다(GRT-048) — 잉여 인자가 있으면
+	# 이 레그만 조용히 중단되고 스모크는 ok 를 찍는다. 생산 시그니처는
+	# (operation, choice, unlocked_skill, balances) 4인자이고, 지원 연산은
+	# OP_ACQUIRE 하나다(구 "remove" 계약으로 쓰인 스테일 픽스처를 9/1 재작성).
+	var choice := {
 		"id": "adapter_chosik",
 		"name": "검증 초식",
 		"current_level": 1,
 		"next_level": 2,
-	}, "adapter_skill", null, {"muhon": 99})
+	}
+	var action_value: Variant = monk_node.call(
+		"_build_action",
+		monk_node.OP_ACQUIRE,
+		choice,
+		"adapter_skill",
+		{"muhon": TowerAscentTuning.CHOSIK_SELECTION_MUHON_COST}
+	)
 	var action: Dictionary = action_value as Dictionary
 	var presentation: Dictionary = action.get("payload", {}).get("presentation", {})
-	_expect(str(presentation.get("current", "")) == "검증 초식", "fallen-monk adapter must expose the removed current target")
-	_expect(not str(presentation.get("result", "")).is_empty(), "fallen-monk adapter must expose the resulting empty slot")
-	_expect(str(presentation.get("target", "")) == "검증 초식", "fallen-monk adapter must expose its operation target")
+	_expect(
+		str(presentation.get("current", "")) == "Lv.1",
+		"fallen-monk adapter must expose the current rank of the acquire target"
+	)
+	_expect(
+		str(presentation.get("result", "")) == "Lv.2",
+		"fallen-monk adapter must expose the resulting rank"
+	)
+	_expect(
+		str(presentation.get("target", "")) == "검증 초식",
+		"fallen-monk adapter must expose its operation target"
+	)
+	_expect(
+		bool(action.get("enabled", false))
+		and str(action.get("disabled_reason", "")).is_empty(),
+		"exact-cost muhon must leave the fallen-monk action enabled"
+	)
+	# ⭐대조군: 1 무혼 모자라면 잠기고 사유가 붙는다(표시만이 아니라 게이트).
+	var poor_action: Dictionary = monk_node.call(
+		"_build_action",
+		monk_node.OP_ACQUIRE,
+		choice,
+		"adapter_skill",
+		{"muhon": TowerAscentTuning.CHOSIK_SELECTION_MUHON_COST - 1}
+	) as Dictionary
+	_expect(
+		not bool(poor_action.get("enabled", true))
+		and str(poor_action.get("disabled_reason", "")) == "insufficient_muhon"
+		and not str(poor_action.get("unavailable_reason", "")).is_empty(),
+		"insufficient muhon must disable the fallen-monk action with a localized reason"
+	)
 
 
 func _verify_feedback_localization_coverage() -> void:

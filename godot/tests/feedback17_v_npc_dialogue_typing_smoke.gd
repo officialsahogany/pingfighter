@@ -49,10 +49,26 @@ func _verify_measured_nameplate_fit() -> void:
 		ThemeDB.fallback_font
 	)
 	_assert_layout_fits(short_layout, "Taiji nameplate")
+	# 피드백18 BC-5: 명판 텍스트는 텍스처 rect가 아니라 실측 내부 콘텐츠 창
+	# (NAMEPLATE_REFERENCE_HEIGHT ~20.2px)에 맞춘다(UI-009). 기존 '== 22' 고정
+	# 단언은 새 창 높이에서 성립 불가라, '창이 허용하는 최대 크기'(최대성)로
+	# 계약을 교체한다 — 축소 루프가 과축소되면 아래 최대성 검사가 RED가 된다.
+	var short_font_size: int = int(short_layout.get("font_size", 0))
 	_expect(
-		int(short_layout.get("font_size", 0))
-		== TowerRpgDialogueRenderer.NAMEPLATE_BASE_FONT_SIZE,
-		"Taiji name must retain the base nameplate font size"
+		short_font_size >= TowerRpgDialogueRenderer.NAMEPLATE_MIN_FONT_SIZE
+		and short_font_size <= TowerRpgDialogueRenderer.NAMEPLATE_BASE_FONT_SIZE,
+		"Taiji nameplate font must stay within the min..base band"
+	)
+	var short_available_rect: Rect2 = short_layout.get("available_rect", Rect2())
+	var next_font_size: int = short_font_size + 1
+	_expect(
+		short_font_size == TowerRpgDialogueRenderer.NAMEPLATE_BASE_FONT_SIZE
+		or (
+			ThemeDB.fallback_font.get_ascent(next_font_size)
+			+ ThemeDB.fallback_font.get_descent(next_font_size)
+			> short_available_rect.size.y + 0.01
+		),
+		"Taiji name must use the largest font the measured inner window allows"
 	)
 
 	var long_state := TowerRpgDialogueState.new()

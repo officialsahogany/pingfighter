@@ -1,5 +1,9 @@
 extends RefCounted
 
+const TowerRpgDialogueChromeAssetCatalog := preload(
+	"res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd"
+)
+
 const ACTIVATION_NONE := "none"
 const ACTIVATION_SKIPPED_TYPING := "skipped_typing"
 const ACTIVATION_ADVANCED_LINE := "advanced_line"
@@ -9,7 +13,6 @@ const STATE_VERSION := 1
 const BASE_VIEW_SIZE := Vector2(760.0, 750.0)
 const NPC_PORTRAIT_RECT := Rect2(24.0, 72.0, 376.0, 466.0)
 const DIALOGUE_BOX_RECT := Rect2(48.0, 520.0, 664.0, 170.0)
-const NAMEPLATE_RECT := Rect2(72.0, 488.0, 190.0, 48.0)
 const NAMEPLATE_CHROME_RECT := Rect2(60.0, 480.0, 224.0, 58.0)
 const BODY_TEXT_RECT := Rect2(76.0, 550.0, 608.0, 104.0)
 const CONTINUE_PROMPT_RECT := Rect2(620.0, 648.0, 56.0, 28.0)
@@ -101,6 +104,14 @@ func get_input_rect(view_size: Vector2 = BASE_VIEW_SIZE) -> Rect2:
 
 func build_visual_model(view_size: Vector2 = BASE_VIEW_SIZE) -> Dictionary:
 	var full_text := _current_line()
+	var nameplate_chrome_rect := _scale_rect(NAMEPLATE_CHROME_RECT, view_size)
+	var nameplate_content_rect := (
+		TowerRpgDialogueChromeAssetCatalog.get_nameplate_content_window(
+			nameplate_chrome_rect
+		)
+		if not _speaker_name.strip_edges().is_empty()
+		else Rect2()
+	)
 	return {
 		"enabled": not _lines.is_empty(),
 		"speaker_name": _speaker_name,
@@ -113,8 +124,11 @@ func build_visual_model(view_size: Vector2 = BASE_VIEW_SIZE) -> Dictionary:
 		"completed": _completed,
 		"npc_portrait_rect": _scale_rect(NPC_PORTRAIT_RECT, view_size),
 		"dialogue_box_rect": _scale_rect(DIALOGUE_BOX_RECT, view_size),
-		"nameplate_rect": _scale_rect(NAMEPLATE_RECT, view_size),
-		"nameplate_chrome_rect": _scale_rect(NAMEPLATE_CHROME_RECT, view_size),
+		# nameplate_rect remains as a compatibility key, but now names the measured
+		# inner window. New consumers should use the explicit content key.
+		"nameplate_rect": nameplate_content_rect,
+		"nameplate_content_rect": nameplate_content_rect,
+		"nameplate_chrome_rect": nameplate_chrome_rect,
 		"body_text_rect": _scale_rect(BODY_TEXT_RECT, view_size),
 		"continue_prompt_rect": _scale_rect(CONTINUE_PROMPT_RECT, view_size),
 		"advance_marker_chrome_rect": _scale_rect(

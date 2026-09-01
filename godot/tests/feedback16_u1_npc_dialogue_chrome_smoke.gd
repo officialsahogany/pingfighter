@@ -173,6 +173,7 @@ func _run() -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	viewport.transparent_bg = false
 	root.add_child(viewport)
+	await _verify_measured_nameplate_content_window(viewport, positive_bundle)
 
 	var taiji_state := TowerRpgDialogueState.new()
 	taiji_state.configure(
@@ -347,6 +348,49 @@ func _run() -> void:
 	for failure in _failures:
 		push_error(failure)
 	quit(1)
+
+
+func _verify_measured_nameplate_content_window(
+	viewport: SubViewport,
+	bundle: Dictionary
+) -> void:
+	var long_name := "천하제일장백산태극무극진인"
+	var state := TowerRpgDialogueState.new()
+	state.configure(long_name, ["긴 이름표 내부 창 봉인"])
+	for view_size in [Vector2(VIEW_SIZE), Vector2(2020.0, 1246.0)]:
+		var model: Dictionary = state.build_visual_model(view_size)
+		var chrome_rect: Rect2 = model.get("nameplate_chrome_rect", Rect2())
+		var content_rect: Rect2 = model.get("nameplate_content_rect", Rect2())
+		var expected_content := (
+			TowerRpgDialogueChromeAssetCatalog.get_nameplate_content_window(chrome_rect)
+		)
+		var layout := TowerRpgDialogueRenderer.build_nameplate_text_layout(model)
+		var available_rect: Rect2 = layout.get("available_rect", Rect2())
+		var glyph_rect: Rect2 = layout.get("glyph_rect", Rect2())
+		_expect(
+			content_rect.is_equal_approx(expected_content)
+			and chrome_rect.encloses(content_rect)
+			and model.get("nameplate_rect", Rect2()) == content_rect,
+			"BC-5 state and renderer must share the measured nameplate inner window"
+		)
+		_expect(
+			bool(layout.get("fits", false))
+			and content_rect.encloses(available_rect)
+			and available_rect.grow(0.01).encloses(glyph_rect),
+			"BC-5 long Korean name must fit width and height inside the inner window"
+		)
+		_expect(
+			is_equal_approx(glyph_rect.get_center().y, available_rect.get_center().y),
+			"BC-5 long Korean name must remain vertically centered in the inner window"
+		)
+	var base_model: Dictionary = state.build_visual_model(Vector2(VIEW_SIZE))
+	var receipt := await _draw_direct(
+		viewport,
+		base_model,
+		bundle,
+		"long measured nameplate"
+	)
+	_expect_bitmap_receipt(receipt, "long measured nameplate", 1, 0)
 
 
 func _verify_asset_sources_and_vram_imports() -> void:

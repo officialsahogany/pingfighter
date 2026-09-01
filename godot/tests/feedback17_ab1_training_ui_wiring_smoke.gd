@@ -4,6 +4,9 @@ const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const RuntimePerkOverlayRenderer := preload(
 	"res://scripts/hud/runtime_perk_overlay_renderer.gd"
 )
+const CharacterInfoOverlayStatsPresenter := preload(
+	"res://scripts/hud/character_info_overlay_stats_presenter.gd"
+)
 const TowerAscentFlowRenderer := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
 )
@@ -71,6 +74,7 @@ func _init() -> void:
 
 func _run() -> void:
 	_verify_manifest_and_vram_import_chain()
+	_verify_measured_content_windows()
 	if OS.get_environment(TowerTrainingUiArtCatalog.REMOVED_ROUTE_ENV) == "1":
 		_verify_removed_route_fallback_and_red()
 		for failure in _failures:
@@ -225,6 +229,45 @@ func _verify_atomic_production_prewarm() -> void:
 	)
 
 
+func _verify_measured_content_windows() -> void:
+	var card_rect := Rect2(52.0, 150.0, 245.0, 114.5)
+	var windows := TowerTrainingUiArtCatalog.get_card_content_windows(card_rect)
+	var icon_rect: Rect2 = windows.get("icon", Rect2())
+	var cost_rect: Rect2 = windows.get("cost", Rect2())
+	var legacy_icon_center := card_rect.position + Vector2(
+		card_rect.size.x * 0.18,
+		card_rect.size.y * 0.285
+	)
+	_expect(
+		card_rect.encloses(icon_rect)
+		and icon_rect.has_area()
+		and icon_rect.get_center().y > legacy_icon_center.y + 8.0,
+		"BC-1 icon center must come from the measured scroll-disk inner window"
+	)
+	_expect(
+		card_rect.encloses(cost_rect)
+		and cost_rect.has_area()
+		and cost_rect.end.x <= card_rect.end.x - 24.0,
+		"BC-2 cost copy must fit the measured right inner window before the border"
+	)
+	var stats_rect := Rect2(312.0, 372.0, 405.0, 254.0)
+	var stats_content := TowerTrainingUiArtCatalog.get_stats_content_window(stats_rect)
+	_expect(
+		stats_rect.encloses(stats_content)
+		and stats_content.position.x >= stats_rect.position.x + 27.0
+		and stats_content.position.y >= stats_rect.position.y + 19.0,
+		"BC-3 title, glyphs, and rows must use the measured stats-panel inner window"
+	)
+	_expect(
+		CharacterInfoOverlayStatsPresenter.player_stat_rows_visible_capacity(
+			stats_content,
+			10,
+			true
+		) == 10,
+		"BC-3 measured stats inner window must retain all ten canonical rows"
+	)
+
+
 func _verify_live_localized_stats_title() -> void:
 	var titles: Dictionary = {}
 	for locale: String in [
@@ -303,6 +346,27 @@ func _verify_variable_card_production_draws() -> void:
 			and int(receipt.get("stats_panel_draw_count", -1)) == 1,
 			"production draw must repeat one C01 chrome for exactly %d visible cards"
 			% card_count
+		)
+		var content_window_receipts: Array = receipt.get("card_content_windows", [])
+		_expect(
+			content_window_receipts.size() == card_count,
+			"production draw must map measured icon/cost windows for every live card"
+		)
+		for content_window_value: Variant in content_window_receipts:
+			var content_window: Dictionary = (
+				content_window_value as Dictionary
+				if content_window_value is Dictionary
+				else {}
+			)
+			var live_card_rect: Rect2 = content_window.get("card_rect", Rect2())
+			_expect(
+				live_card_rect.encloses(content_window.get("icon_rect", Rect2()))
+				and live_card_rect.encloses(content_window.get("cost_rect", Rect2())),
+				"production C01 content windows must stay enclosed by their card"
+			)
+		_expect(
+			(receipt.get("stats_content_window", Rect2()) as Rect2).has_area(),
+			"production C01 draw must expose the measured stats inner window"
 		)
 		_expect(
 			not bool(receipt.get("transparent_margin_flat_backing", true)),

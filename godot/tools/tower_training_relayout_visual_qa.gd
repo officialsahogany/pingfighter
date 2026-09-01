@@ -24,6 +24,15 @@ const RuntimePerkOverlayRenderer := preload(
 const TowerAscentNodeModalState := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_state.gd"
 )
+const TowerRpgDialogueChromeAssetCatalog := preload(
+	"res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd"
+)
+const TowerRpgDialogueRenderer := preload(
+	"res://scripts/tower_ascent/tower_rpg_dialogue_renderer.gd"
+)
+const TowerRpgDialogueState := preload(
+	"res://scripts/tower_ascent/tower_rpg_dialogue_state.gd"
+)
 const BattleResources := preload(
 	"res://scripts/resources/battle_resources.gd"
 )
@@ -143,6 +152,23 @@ class CaptureCanvas:
 		)
 
 
+class DialogueCaptureCanvas:
+	extends Node2D
+	var model: Dictionary = {}
+	var bundle: Dictionary = {}
+	var receipt: Dictionary = {}
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, Vector2(VIEW_SIZE)), Color("10141b"), true)
+		receipt = TowerRpgDialogueRenderer.draw(
+			self,
+			model,
+			false,
+			false,
+			bundle
+		)
+
+
 var _capture_count := 0
 var _failed := false
 
@@ -249,6 +275,53 @@ func _run() -> void:
 		or not bool(button_receipt.get("live_text", false))
 	):
 		_fail("C01 production draw seal failed: %s / %s" % [c01_bundle, c01_receipt])
+	if not _failed:
+		var hover_model: Dictionary = flow.get_node_modal_view_model(Vector2(VIEW_SIZE))
+		var hover_rects: Array = hover_model.get("action_rects", [])
+		if hover_rects.size() < 1:
+			_fail("training hover capture has no production card rect")
+		else:
+			flow.set_node_modal_clock_msec_for_tests(5000)
+			flow.handle_input(_mouse_motion((hover_rects[0] as Rect2).get_center()))
+			flow.set_node_modal_clock_msec_for_tests(5120)
+			var hover_frame := await _capture_frame(
+				viewport,
+				canvas,
+				output_dir.path_join("feedback18_bc_08_training_hover.png")
+			)
+			var hover_receipt: Dictionary = (
+				card_renderer.get_tower_training_stats_snapshot_for_tests().get(
+					"last_draw_receipt",
+					{}
+				)
+			)
+			if (
+				hover_frame == null
+				or int(hover_receipt.get("highlight_row_index", -1)) < 0
+				or int(hover_receipt.get("highlight_drawn_row_index", -1))
+					!= int(hover_receipt.get("highlight_row_index", -2))
+				or int(hover_receipt.get("highlight_text_draw_count", 0)) != 1
+				or not bool(hover_receipt.get("highlight_text_and_gauge_drawn", false))
+				or int(hover_receipt.get("highlight_rect_draw_count", -1)) != 0
+			):
+				_fail(
+					"BC-4 production hover did not draw linked text/gauge without a box: %s"
+					% hover_receipt
+				)
+			# UI-008 픽셀 판정: 수령(구조)만으로는 "박스를 안 그렸다"를 증명하지
+			# 못한다. 유휴 대비 실제 변경 픽셀로 내부 밝기 상승과 사각 외곽선
+			# 부재를 함께 단언한다.
+			if hover_frame != null and not _failed:
+				_assert_hover_pixel_contract(
+					idle,
+					hover_frame,
+					flow.get_node_modal_view_model(Vector2(VIEW_SIZE)).get(
+						"training_stats_rect",
+						Rect2()
+					)
+				)
+			flow.handle_input(_mouse_motion(Vector2.ZERO))
+			flow.set_node_modal_clock_msec_for_tests(5210)
 
 	for card_index in range(4):
 		var model: Dictionary = flow.get_node_modal_view_model(Vector2(VIEW_SIZE))
@@ -345,6 +418,41 @@ func _run() -> void:
 		)
 		if not storage_capture_ok:
 			_fail("storage badge and completed-visit capture failed")
+	if not _failed:
+		canvas.visible = false
+		var dialogue_catalog := TowerRpgDialogueChromeAssetCatalog.new()
+		var dialogue_bundle: Dictionary = dialogue_catalog.prewarm_all()
+		var dialogue_state := TowerRpgDialogueState.new()
+		dialogue_state.configure(
+			"천하제일장백산태극무극진인",
+			["내부 이름표 창 안에서 긴 이름과 대사가 함께 흐른다."]
+		)
+		var dialogue_canvas := DialogueCaptureCanvas.new()
+		dialogue_canvas.model = dialogue_state.build_visual_model(Vector2(VIEW_SIZE))
+		dialogue_canvas.bundle = dialogue_bundle
+		viewport.add_child(dialogue_canvas)
+		var dialogue_layout := TowerRpgDialogueRenderer.build_nameplate_text_layout(
+			dialogue_canvas.model
+		)
+		var dialogue_content: Rect2 = dialogue_canvas.model.get(
+			"nameplate_content_rect",
+			Rect2()
+		)
+		var dialogue_frame := await _capture_frame(
+			viewport,
+			dialogue_canvas,
+			output_dir.path_join("feedback18_bc_09_dialogue_long_name.png")
+		)
+		if (
+			dialogue_frame == null
+			or not bool(dialogue_bundle.get("ready", false))
+			or not bool(dialogue_layout.get("fits", false))
+			or not dialogue_content.encloses(
+				dialogue_layout.get("available_rect", Rect2())
+			)
+			or int(dialogue_canvas.receipt.get("nameplate_bitmap_draw_count", 0)) != 1
+		):
+			_fail("BC-5 real-window long nameplate containment seal failed")
 
 	_finish_flags(original_conversion_flag)
 	if _failed:
@@ -356,6 +464,11 @@ func _run() -> void:
 	print("tower_training_relayout_visual_qa: stats_same_frame=ok")
 	print("tower_training_relayout_visual_qa: storage_run_limit=ok")
 	print("tower_training_relayout_visual_qa: comparison=ok")
+	print(
+		"feedback18_bc_visual_seal: "
+		+ "card_windows=measured stats_inner=measured linked_hover=text_gauge_no_box "
+		+ "nameplate_inner=measured long_name=contained vulkan=1"
+	)
 	print(
 		"feedback17_ab1_visual_seal: "
 		+ "bundle=4 background=1 cards=4 stage=1 stats=1 grt057=no_flat_backing "
@@ -594,6 +707,96 @@ func _mouse_button(pressed: bool, position: Vector2) -> InputEventMouseButton:
 	var event := InputEventMouseButton.new()
 	event.pressed = pressed
 	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = position
+	return event
+
+
+# UI-008 씰: hover 캡처가 (1) 실루엣 내부에서 실제로 밝아졌고 (2) 사각 외곽선을
+# 그리지 않았음을 픽셀로 판정한다. 박스 회귀는 변경 픽셀 바운딩박스의 네 모서리를
+# 반드시 점유하지만, 글자·게이지 강조는 성긴 획이라 모서리를 비운다.
+func _assert_hover_pixel_contract(
+	idle_frame: Image,
+	hover_frame: Image,
+	stats_rect: Rect2
+) -> void:
+	if idle_frame == null or hover_frame == null:
+		_fail("BC-4 hover pixel seal missing a capture")
+		return
+	if idle_frame.get_size() != hover_frame.get_size():
+		_fail("BC-4 hover pixel seal capture size mismatch")
+		return
+	var bounds := Rect2i(Vector2i.ZERO, idle_frame.get_size())
+	var scan := Rect2i(stats_rect)
+	if not stats_rect.has_area():
+		_fail("BC-4 hover pixel seal has no stats rect")
+		return
+	scan = scan.intersection(bounds)
+	if scan.size.x <= 8 or scan.size.y <= 8:
+		_fail("BC-4 hover pixel seal scan region is degenerate")
+		return
+	var threshold := 0.02
+	var changed := 0
+	var luminance_delta := 0.0
+	var accent_shift := 0.0
+	var min_x := scan.end.x
+	var min_y := scan.end.y
+	var max_x := scan.position.x
+	var max_y := scan.position.y
+	var changed_points: Array[Vector2i] = []
+	for y in range(scan.position.y, scan.end.y):
+		for x in range(scan.position.x, scan.end.x):
+			var before: Color = idle_frame.get_pixel(x, y)
+			var after: Color = hover_frame.get_pixel(x, y)
+			var delta: float = (
+				(after.r + after.g + after.b) - (before.r + before.g + before.b)
+			) / 3.0
+			if absf(delta) <= threshold:
+				continue
+			changed += 1
+			luminance_delta += delta
+			# 강조는 먹빛(TEXT_DIM 따뜻한 갈색)에서 청록(ACCENT_BLUE)으로 옮겨간다 —
+			# 밝기 부호는 바탕(밝은 한지)에 따라 뒤집히므로 색상 이동으로 판정한다.
+			accent_shift += (after.b - before.b) - (after.r - before.r)
+			changed_points.append(Vector2i(x, y))
+			min_x = mini(min_x, x)
+			min_y = mini(min_y, y)
+			max_x = maxi(max_x, x)
+			max_y = maxi(max_y, y)
+	if changed <= 0:
+		_fail("BC-4 hover changed no pixels inside the stats panel")
+		return
+	if accent_shift <= 0.0:
+		_fail(
+			"BC-4 hover must push the row ink toward the accent hue (shift %.3f)"
+			% accent_shift
+		)
+	var corner_hits := 0
+	for point in changed_points:
+		var near_left: bool = point.x <= min_x + 1
+		var near_right: bool = point.x >= max_x - 1
+		var near_top: bool = point.y <= min_y + 1
+		var near_bottom: bool = point.y >= max_y - 1
+		if (near_left or near_right) and (near_top or near_bottom):
+			corner_hits += 1
+	if corner_hits > 0:
+		_fail(
+			"BC-4 hover painted a rectangular outline: %d corner pixels changed in %s"
+			% [corner_hits, Rect2i(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1)]
+		)
+	print(
+		"feedback18_bc_hover_pixel_seal: changed=%d accent_shift=%.3f luminance_delta=%.3f bbox=%s corner_hits=%d"
+		% [
+			changed,
+			accent_shift,
+			luminance_delta,
+			Rect2i(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1),
+			corner_hits,
+		]
+	)
+
+
+func _mouse_motion(position: Vector2) -> InputEventMouseMotion:
+	var event := InputEventMouseMotion.new()
 	event.position = position
 	return event
 

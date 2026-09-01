@@ -210,6 +210,21 @@ const TOWER_NODE_COMPACT_CARD_BASE_WIDTH := 216.66667
 const TOWER_NODE_COMPACT_CARD_BASE_HEIGHT := 106.0
 const TOWER_NODE_DESCRIPTION_ROW_LIMIT := 3
 const TOWER_NODE_BONUS_BADGE_ROW_LIMIT := 1
+# CharacterInfoOverlayStatsPresenter.build_player_stat_rows is the canonical
+# row order. Training hover may only target these exact indices; an unsupported
+# key must resolve to -1 rather than lighting an unrelated row.
+const TRAINING_STAT_ROW_INDEX_BY_KEY := {
+	"move_speed_bonus_pct": 0,
+	"paddle_size_bonus_pct": 1,
+	"hit_gauge_bonus_pct": 2,
+	"max_gauge_flat": 3,
+	"dash_distance_bonus_pct": 4,
+	"dash_recovery_reduction_pct": 5,
+	"dash_recharge_reduction_pct": 6,
+	"active_item_cooldown_reduction_pct": 7,
+	"posture_correction_pct": 8,
+	"active_item_slot_bonus": 9,
+}
 
 var _fallback_font: Font = null
 var _tower_node_compact_font: FontVariation = null
@@ -312,6 +327,7 @@ var _tower_training_stats_value_width_font_id_cache: Array[int] = []
 var _tower_training_stats_hover_row_rects: Array = []
 var _tower_training_stats_hover_data: Dictionary = {}
 var _tower_training_stats_prepare_count := 0
+var _tower_training_stats_last_draw_receipt: Dictionary = {}
 
 
 # 시스템 카드 모달 전용 렌더러(오버레이 소유 — draw 밖 prewarm_assets에서
@@ -1599,8 +1615,16 @@ func draw_tower_node_card(
 		"icon_color",
 		Color(100.0 / 255.0, 150.0 / 255.0, 1.0)
 	))
+	var training_icon_content_rect: Rect2 = visual_state.get(
+		"training_c01_icon_content_rect",
+		Rect2()
+	)
 	var icon_center := (
-		rect.position + Vector2(rect.size.x * 0.18, rect.size.y * 0.285) + content_offset
+		(
+			training_icon_content_rect.get_center()
+			if training_icon_content_rect.has_area()
+			else rect.position + Vector2(rect.size.x * 0.18, rect.size.y * 0.285)
+		) + content_offset
 		if training_c01_chrome
 		else rect.position + (
 			Vector2(25.0, 25.0) * compact_scale
@@ -1712,20 +1736,40 @@ func draw_tower_node_card(
 		clampi(int(round(9.0 * compact_scale)), 9, 16) if compact_card else 9
 	)
 	if compact_card and hover_blend <= 0.0:
+		var training_cost_content_rect: Rect2 = visual_state.get(
+			"training_c01_cost_content_rect",
+			Rect2()
+		)
 		_draw_text_centered_fitted(
 			canvas,
 			str(action.get("cost_text", "")),
-			Vector2(
-				rect.end.x
-				- (rect.size.x * 0.13 if training_c01_chrome else 43.0 * compact_scale)
-				+ content_offset.x,
-				rect.position.y
-				+ (rect.size.y * 0.48 if training_c01_chrome else 45.0 * compact_scale)
-				+ content_offset.y
+			(
+				training_cost_content_rect.get_center() + content_offset
+				if training_c01_chrome and training_cost_content_rect.has_area()
+				else Vector2(
+					rect.end.x
+						- (
+							rect.size.x * 0.13
+							if training_c01_chrome
+							else 43.0 * compact_scale
+						)
+						+ content_offset.x,
+					rect.position.y
+						+ (
+							rect.size.y * 0.48
+							if training_c01_chrome
+							else 45.0 * compact_scale
+						)
+						+ content_offset.y
+				)
 			),
 			clampi(int(round(10.0 * compact_scale)), 9, 18),
 			Color(0.35, 0.22, 0.09) if enabled else Color(0.35, 0.30, 0.26),
-			78.0 * compact_scale,
+			(
+				maxf(1.0, training_cost_content_rect.size.x - 2.0 * compact_scale)
+				if training_c01_chrome and training_cost_content_rect.has_area()
+				else 78.0 * compact_scale
+			),
 			clampi(int(round(9.0 * compact_scale)), 9, 16)
 		)
 	canvas.draw_line(
@@ -7170,14 +7214,29 @@ func draw_tower_training_stats_panel(
 	view_size: Vector2,
 	icon_renderer: Object = null,
 	tooltip_overlay: Object = null,
-	training_c01_chrome: bool = false
+	training_c01_chrome: bool = false,
+	training_content_rect: Rect2 = Rect2(),
+	highlighted_stat_key: String = "",
+	highlight_blend: float = 0.0
 ) -> Dictionary:
 	if canvas == null or not rect.has_area() or _tower_training_stats_rows.is_empty():
+		_tower_training_stats_last_draw_receipt = {
+			"drawn": false,
+			"visible_row_count": 0,
+		}
 		return {"drawn": false, "visible_row_count": 0}
 	var font := _get_font()
 	if font == null:
+		# ⚠️수령을 갱신하지 않으면 아무것도 그리지 않은 프레임에서 직전 hover
+		# 수령이 스테일로 읽힌다(형제 조기반환과 같은 계약을 지킨다).
+		_tower_training_stats_last_draw_receipt = {
+			"drawn": false,
+			"visible_row_count": 0,
+		}
 		return {"drawn": false, "visible_row_count": 0}
 	var inner := rect.grow(-maxf(12.0, rect.size.y * 0.055))
+	if training_c01_chrome and training_content_rect.has_area():
+		inner = training_content_rect
 	if not training_c01_chrome:
 		inner = RuntimePerkTraditionalChrome.draw_training_stats_ledger(canvas, rect)
 	var row_count := mini(
@@ -7186,12 +7245,18 @@ func draw_tower_training_stats_panel(
 	)
 	var visible_capacity := CharacterInfoOverlayStatsPresenter.player_stat_rows_visible_capacity(
 		inner,
-		row_count
+		row_count,
+		training_c01_chrome
 	)
 	# Canonical order is also the character-info priority order. If a future
 	# viewport cannot hold all rows, draw only the highest-priority prefix with a
 	# freshly derived row budget; never enter the presenter's clipping branch.
 	var draw_row_count := mini(row_count, visible_capacity)
+	var highlighted_row_index := tower_training_stat_row_index(highlighted_stat_key)
+	var safe_highlight_blend := clampf(highlight_blend, 0.0, 1.0)
+	if highlighted_row_index < 0 or highlighted_row_index >= draw_row_count:
+		highlighted_row_index = -1
+		safe_highlight_blend = 0.0
 	_tower_training_stats_hover_row_rects.clear()
 	_tower_training_stats_hover_data.clear()
 	CharacterInfoOverlayStatsPresenter.draw_cached_player_stat_rows(
@@ -7215,7 +7280,10 @@ func draw_tower_training_stats_panel(
 		CharacterInfoOverlayState.UI_TEXT_SCALE,
 		mouse_pos,
 		_tower_training_stats_hover_data,
-		_tower_training_stats_hover_row_rects
+		_tower_training_stats_hover_row_rects,
+		highlighted_row_index,
+		safe_highlight_blend,
+		training_c01_chrome
 	)
 	if (
 		not _tower_training_stats_hover_data.is_empty()
@@ -7231,13 +7299,37 @@ func draw_tower_training_stats_panel(
 			font,
 			icon_renderer
 		)
-	return {
+	# UI-008 판정은 입력 술어가 아니라 프레젠터가 이번 패스에서 실제로 발행한
+	# 드로우 수령에서 온다(GRT-040 공허 씰 방지).
+	var draw_receipt: Dictionary = (
+		CharacterInfoOverlayStatsPresenter.take_player_stat_draw_receipt()
+	)
+	var highlight_text_draws: int = int(draw_receipt.get("highlight_text_draw_count", 0))
+	var highlight_glow_draws: int = int(draw_receipt.get("highlight_glow_draw_count", 0))
+	var highlight_row_has_gauge: bool = bool(draw_receipt.get("highlight_row_has_gauge", false))
+	_tower_training_stats_last_draw_receipt = {
 		"drawn": true,
 		"visible_row_count": draw_row_count,
 		"compacted_by_priority": draw_row_count < row_count,
 		"training_c01_chrome": training_c01_chrome,
 		"flat_backing_drawn": not training_c01_chrome,
+		"content_rect": inner,
+		"highlight_stat_key": (
+			highlighted_stat_key if highlighted_row_index >= 0 else ""
+		),
+		"highlight_row_index": highlighted_row_index,
+		"highlight_drawn_row_index": int(draw_receipt.get("highlight_row_index", -1)),
+		"highlight_blend": safe_highlight_blend,
+		"highlight_rect_draw_count": int(draw_receipt.get("rect_draw_count", 0)),
+		"highlight_text_draw_count": highlight_text_draws,
+		"highlight_glow_draw_count": highlight_glow_draws,
+		"highlight_row_has_gauge": highlight_row_has_gauge,
+		"highlight_text_and_gauge_drawn": (
+			highlight_text_draws > 0
+			and (highlight_glow_draws > 0 or not highlight_row_has_gauge)
+		),
 	}
+	return _tower_training_stats_last_draw_receipt.duplicate(true)
 
 
 func get_tower_training_stats_snapshot_for_tests() -> Dictionary:
@@ -7247,14 +7339,20 @@ func get_tower_training_stats_snapshot_for_tests() -> Dictionary:
 		"labels": _tower_training_stats_label_cache.duplicate(),
 		"values": _tower_training_stats_value_cache.duplicate(),
 		"colors": _tower_training_stats_color_cache.duplicate(),
+		"last_draw_receipt": _tower_training_stats_last_draw_receipt.duplicate(true),
 	}
+
+
+static func tower_training_stat_row_index(stat_key: String) -> int:
+	return int(TRAINING_STAT_ROW_INDEX_BY_KEY.get(stat_key.strip_edges(), -1))
 
 
 static func tower_training_stats_visible_capacity(rect: Rect2) -> int:
 	var inner := rect.grow(-11.0)
 	return CharacterInfoOverlayStatsPresenter.player_stat_rows_visible_capacity(
 		inner,
-		CharacterInfoOverlayState.STAT_ROW_COUNT
+		CharacterInfoOverlayState.STAT_ROW_COUNT,
+		false
 	)
 
 
