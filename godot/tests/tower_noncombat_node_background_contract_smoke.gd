@@ -19,8 +19,11 @@ const BITMAP_GEOMETRY_BY_KIND := {
 	"training": Vector2i(1254, 1254),
 	"fallen_monk": Vector2i(1254, 1254),
 	"guardian_spring": Vector2i(1254, 1254),
-	"taiji_elder": Vector2i(1672, 941),
+	"taiji_elder": Vector2i(1696, 954),
 }
+const TAIJI_ELDER_APPROVED_SHA256 := (
+	"1e8f7be8c70c1dc925bbb9013a74af9a9dbe3539e26e55be2dea2a3d6813491a"
+)
 const TAIJI_ELDER_IMPORT_PATH := (
 	"res://assets/sprites/tower/noncombat/taiji_elder_dialogue_scene_imagegen_v1.png.import"
 )
@@ -128,57 +131,73 @@ func _verify_unique_owner_contract_and_promoted_art() -> void:
 
 
 func _verify_taiji_elder_import_contract() -> void:
-	var source_image := Image.load_from_file(ProjectSettings.globalize_path(
+	var source_path := ProjectSettings.globalize_path(
 		TowerNoncombatNodeBackgroundCatalog.TAIJI_ELDER_BITMAP_PATH
-	))
+	)
+	var source_image := Image.load_from_file(source_path)
 	_expect(
 		source_image != null
 		and not source_image.is_empty()
 		and source_image.get_format() == Image.FORMAT_RGB8,
-		"Taiji candidate C must retain its opaque RGB8 source"
+		"approved Taiji C01 must retain its opaque RGB8 source"
+	)
+	_expect(
+		FileAccess.get_sha256(source_path).to_lower() == TAIJI_ELDER_APPROVED_SHA256,
+		"approved Taiji C01 runtime bytes must match the control-tower seal"
 	)
 	if source_image != null and not source_image.is_empty():
 		_expect(
 			source_image.get_width() * source_image.get_height()
-			<= TowerNoncombatNodeBackgroundCatalog.LOSSLESS_BACKGROUND_PIXEL_LIMIT,
-			"Taiji candidate C must stay inside the documented 1.6MP lossless background budget"
+			> TowerNoncombatNodeBackgroundCatalog.LOSSLESS_BACKGROUND_PIXEL_LIMIT,
+			"approved Taiji C01 must remain above the lossless cutoff and use VRAM import"
 		)
 	var config := ConfigFile.new()
 	_expect(
 		config.load(TAIJI_ELDER_IMPORT_PATH) == OK,
 		"Taiji candidate C must commit its editor-generated .png.import sidecar"
 	)
-	var remap_path := str(config.get_value("remap", "path", ""))
+	var remap_paths := PackedStringArray([
+		str(config.get_value("remap", "path.bptc", "")),
+		str(config.get_value("remap", "path.astc", "")),
+	])
 	var metadata: Dictionary = config.get_value("remap", "metadata", {})
 	var dest_files_value: Variant = config.get_value("deps", "dest_files", [])
 	var dest_files: Array = dest_files_value if dest_files_value is Array else []
-	_expect(
-		remap_path.begins_with(
-			"res://.godot/imported/taiji_elder_dialogue_scene_imagegen_v1.png-"
+	for remap_path in remap_paths:
+		_expect(
+			remap_path.begins_with(
+				"res://.godot/imported/taiji_elder_dialogue_scene_imagegen_v1.png-"
+			)
+			and remap_path.ends_with(".ctex"),
+			"approved Taiji C01 sidecar must declare both generated VRAM remaps"
 		)
-		and remap_path.ends_with(".ctex"),
-		"Taiji candidate C sidecar must declare its generated .ctex remap"
-	)
 	_expect(
 		str(config.get_value("remap", "importer", "")) == "texture"
 		and str(config.get_value("remap", "type", "")) == "CompressedTexture2D"
 		and str(config.get_value("deps", "source_file", ""))
 		== TowerNoncombatNodeBackgroundCatalog.TAIJI_ELDER_BITMAP_PATH
-		and dest_files.size() == 1
-		and str(dest_files[0]) == remap_path,
+		and dest_files.size() == remap_paths.size()
+		and dest_files.has(remap_paths[0])
+		and dest_files.has(remap_paths[1]),
 		"Taiji sidecar importer, source, dest_files, and remap must form one exact export chain"
 	)
-	var ctex := FileAccess.open(remap_path, FileAccess.READ)
+	# project.godot enables textures/vram_compression/import_etc2_astc, so the
+	# editor materializes BOTH remaps. Only BPTC is load-bearing for the shipping
+	# Windows Desktop preset (texture_format/etc2_astc=false), and .godot/imported
+	# is gitignored machine-local cache, so this seal opens the desktop remap only
+	# rather than coupling a repo-content contract to a regenerable cache file.
+	var desktop_ctex := FileAccess.open(remap_paths[0], FileAccess.READ)
 	_expect(
-		ctex != null and ctex.get_length() > 0,
-		"Taiji candidate C remap .ctex must exist and be nonempty"
+		desktop_ctex != null and desktop_ctex.get_length() > 0,
+		"approved Taiji C01 desktop VRAM remap must exist and be nonempty"
 	)
 	_expect(
-		int(config.get_value("params", "compress/mode", -1)) == 0
-		and not bool(metadata.get("vram_texture", true))
+		int(config.get_value("params", "compress/mode", -1)) == 2
+		and bool(config.get_value("params", "compress/high_quality", false))
+		and bool(metadata.get("vram_texture", false))
 		and not bool(config.get_value("params", "mipmaps/generate", true))
 		and int(config.get_value("params", "process/size_limit", -1)) == 0,
-		"1.573MP Taiji still must use the documented lossless noncombat-background import policy"
+		"1.618MP Taiji C01 still must use the documented high-quality VRAM import policy"
 	)
 
 

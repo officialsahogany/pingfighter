@@ -1,10 +1,12 @@
-# Feedback 18 BE-1 Taiji Elder illustration restyle candidate C01
+# Feedback 18 BE-1 Taiji Elder illustration restyle C01
 
-> **APPROVAL PENDING — DO NOT PROMOTE OR WIRE**
->
-> This bundle is the BE-1 art candidate only. The production catalog, runtime
-> scene PNG, `.import` sidecar, and renderer are unchanged until control-tower
-> approval.
+Status: **APPROVED AND PROMOTED** by the control tower on 2026-09-01.
+
+The approved scene was promoted by replacing the bytes behind the stable
+production filename. This preserves the catalog path, `uid://d3k4elu5j21l5`,
+all four path consumers, prewarm ownership, and the procedural fallback. The
+1696x954 C01 scene is 1,617,984 pixels, so its import moved from the former
+lossless policy to high-quality VRAM compression.
 
 ## Scope and authority
 
@@ -19,8 +21,9 @@
   `godot/scripts/tower_ascent/tower_noncombat_node_background_catalog.gd`,
   consumed by `tower_ascent_flow_renderer.gd` and
   `tower_rpg_dialogue_renderer.gd`.
-- Runtime changes: none. The existing scene, catalog path, procedural fallback,
-  prewarm path, and dialogue chrome remain intact.
+- Runtime promotion: the scene bytes and adjacent import policy changed. The
+  catalog path, procedural fallback, prewarm path, and dialogue chrome remain
+  intact.
 
 ## Review set
 
@@ -30,7 +33,7 @@
 | Normalized keyed master | `source/taiji_elder_character_imagegen_c01_chroma_magenta.png` | Exact flat `#ff00ff` border, rebuilt after canonical keying/despill |
 | Clean isolated character layer | `candidate/taiji_elder_character_imagegen_c01_alpha.png` | Transparent, safety-padded approval candidate |
 | Original built-in imagegen scene composite | `source/taiji_elder_dialogue_scene_imagegen_c01_original.png` | Character C01 composited against the canonical night landscape |
-| Exact-size scene candidate | `candidate/taiji_elder_dialogue_scene_imagegen_c01_1696x954.png` | Review candidate matching the current production bitmap dimensions |
+| Runtime-size scene candidate | `candidate/taiji_elder_dialogue_scene_imagegen_c01_1696x954.png` | Approved 1696x954 delivery geometry |
 | Direct style comparison | `qa/taiji_elder_current_vs_c01.png` | Current on the left, C01 on the right |
 | Alpha composite audit | `qa/taiji_elder_character_alpha_dark_light.png` | Dark and light background edge check |
 | Dialogue-layout preview | `qa/taiji_elder_c01_dialogue_layout_preview.png` | Synthetic review composite using the production chrome textures and logical rects; not a Godot capture |
@@ -67,7 +70,16 @@ the cutline cannot become visible.
 
 ## Candidate QA
 
-Rebuild from the repository root:
+This section and `qa/qa_report.json` retain the generation-time,
+pre-approval QA receipt. The later control-tower approval and runtime promotion
+are recorded separately in the promotion receipt below; rebuilding the review
+bundle is not a runtime promotion step.
+
+The following command is the historical generation-time receipt. Do not rerun
+it after promotion: its `CURRENT_SCENE` comparison input is the stable runtime
+path whose bytes are now C01, so doing so would overwrite the pre-approval QA
+comparison. Reproduction requires the pre-promotion scene from baseline
+`be4480204104f8c3463e0e0913dcac1e7135df30`.
 
 ```powershell
 py docs/art_candidates/feedback18_taiji_illust_restyle/qa/build_review_artifacts.py
@@ -152,20 +164,18 @@ Lighting/mood: match Image 1's cool moonlight and restrained warm lantern/gold a
 Constraints: change only the character rendering. Do not add, remove, redesign, reposition, or restyle any landscape, moon, waterfall, lantern, trees, mountain, rope, charm, ground, or architectural detail. No magenta or chroma spill. No extra characters or objects. No title, Korean or other text, UI, frame, nameplate, dialogue box, logo, signature, or watermark. No rectangular shadow, glow panel, flat halo box, or visible cutout edge behind the character.
 ```
 
-## Approval and future promotion boundary
+## Promotion receipt
 
-Control-tower approval is required before any of the following:
-
-1. Copy a candidate into `godot/assets/` or change the catalog path.
-2. Add or update a `.png.import` sidecar or materialize a `.ctex`.
-3. Wire a separate background/character layer or replace the current scene.
-4. Register/change smoke, CI, pre-push, or Vulkan capture paths.
-
-After approval, prefer a versioned runtime filename. The exact-size scene is
-1,617,984 pixels and the handoff explicitly requires the VRAM import path;
-use `compress/mode=2`, high quality, `metadata.vram_texture=true`, and existing
-catalog prewarm before the first visible frame. Preserve the current complete
-procedural fallback. If the isolated layer route is chosen, the opaque night
-background must be resolved first and the layer must be drawn without any flat
-rect or halo backing behind its transparent margins (GRT-057). Real windowed
-dialogue-scene capture remains unverified until that approved promotion.
+- Runtime path:
+  `res://assets/sprites/tower/noncombat/taiji_elder_dialogue_scene_imagegen_v1.png`
+- Runtime SHA-256:
+  `1e8f7be8c70c1dc925bbb9013a74af9a9dbe3539e26e55be2dea2a3d6813491a`
+- Runtime geometry: 1696x954, opaque RGB8.
+- Import: `compress/mode=2`, high quality, VRAM texture, no mipmaps.
+- Wiring: stable catalog path and UID retained; the production flow still
+  prewarms before the first visible frame and retains the complete procedural
+  fallback.
+- The isolated character alpha candidate remains in this review bundle. It was
+  not promoted because production has no separate character-layer consumer.
+- Real-window before/after evidence is stored under
+  `docs/qa_evidence/feedback18_taiji_illust_restyle/vulkan_2020x1246/`.

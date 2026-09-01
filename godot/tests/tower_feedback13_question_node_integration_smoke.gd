@@ -3,6 +3,7 @@ extends SceneTree
 const TowerFeedback13QuestionNodeQaFixture := preload(
 	"res://tests/tower_feedback13_question_node_qa_fixture.gd"
 )
+const TAIJI_ELDER_APPROVED_GEOMETRY := Vector2i(1696, 954)
 
 var _failures: Array[String] = []
 
@@ -39,13 +40,15 @@ func _verify_production_input_sequence(fixture: Object, bundle: Dictionary) -> v
 		"fresh production node arrival must begin with one opaque transition fade"
 	)
 	var background: Dictionary = flow.get_retained_noncombat_node_background_resolution()
+	var background_texture := background.get("texture", null) as Texture2D
 	_expect(
 		str(background.get("source", "")) == "bitmap"
-		and background.get("texture", null) is Texture2D
+		and background_texture != null
+		and Vector2i(background_texture.get_size()) == TAIJI_ELDER_APPROVED_GEOMETRY
 		and str(background.get("background_path", "")).ends_with(
 			"/taiji_elder_dialogue_scene_imagegen_v1.png"
 		),
-		"production arrival must prewarm approved Taiji candidate C"
+		"production arrival must prewarm approved Taiji C01 geometry"
 	)
 	var owner: Object = bundle.get("owner", null)
 	var state: Object = bundle.get("runtime_perk_state", null)

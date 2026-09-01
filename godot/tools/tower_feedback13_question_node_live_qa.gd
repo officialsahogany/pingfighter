@@ -26,6 +26,7 @@ const BLACK_CONTROL_FILE := "node_modal_arrival_black_control_live_2020x1246.png
 const TAIJI_BITMAP_PATH := (
 	"res://assets/sprites/tower/noncombat/taiji_elder_dialogue_scene_imagegen_v1.png"
 )
+const TAIJI_BITMAP_SIZE := Vector2i(1696, 954)
 const STEP_SECONDS := 1.0 / 60.0
 const MAX_ROUTE_FLIGHT_STEPS := 360
 const MAX_TRANSITION_STEPS := 600
@@ -115,6 +116,16 @@ func _run() -> void:
 		return
 	if not ResourceLoader.exists(TAIJI_BITMAP_PATH, "Texture2D"):
 		_fail("required imported Taiji bitmap is unavailable: %s" % TAIJI_BITMAP_PATH)
+		return
+	var taiji_texture := ResourceLoader.load(TAIJI_BITMAP_PATH, "Texture2D") as Texture2D
+	if taiji_texture == null or Vector2i(taiji_texture.get_size()) != TAIJI_BITMAP_SIZE:
+		_fail(
+			"approved Taiji C01 texture geometry mismatch: expected=%s actual=%s"
+			% [
+				TAIJI_BITMAP_SIZE,
+				Vector2i(taiji_texture.get_size()) if taiji_texture != null else Vector2i.ZERO,
+			]
+		)
 		return
 	if not _prepare_selection_state():
 		_fail("GameSelectionState was unavailable")
@@ -411,6 +422,10 @@ func _run() -> void:
 	if int(bitmap_counts.get("taiji_elder", 0)) <= 0:
 		_fail("MainScene production drawer did not draw the Taiji bitmap")
 		return
+	print(
+		"tower_feedback13_question_node_live_qa: taiji_asset_geometry=%s bitmap_draw_count=%d"
+		% [TAIJI_BITMAP_SIZE, int(bitmap_counts.get("taiji_elder", 0))]
+	)
 
 	print(
 		"tower_feedback13_question_node_live_qa: evidence_class=visible_main_scene_cached_production_flow"

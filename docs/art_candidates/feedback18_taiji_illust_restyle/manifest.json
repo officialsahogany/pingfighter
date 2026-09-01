@@ -2,10 +2,10 @@
   "candidate_id": "feedback18_taiji_illust_restyle_c01",
   "handoff": "docs/feedback18_taiji_illust_restyle_codex_handoff.md#be-1--재작화",
   "baseline_commit": "be4480204104f8c3463e0e0913dcac1e7135df30",
-  "status": "approval_pending",
-  "approval_required": true,
-  "promotion_allowed": false,
-  "runtime_wiring": false,
+  "status": "APPROVED_AND_PROMOTED",
+  "approval_required": false,
+  "promotion_allowed": true,
+  "runtime_wiring": true,
   "generation_route": "built-in imagegen still illustration",
   "source_outputs": [
     {
@@ -37,12 +37,21 @@
     "production_scene": "godot/assets/sprites/tower/noncombat/taiji_elder_dialogue_scene_imagegen_v1.png",
     "supplied_layout": "references/feedback18_image7_dialogue_scene_reference.png"
   },
+  "production": {
+    "path": "res://assets/sprites/tower/noncombat/taiji_elder_dialogue_scene_imagegen_v1.png",
+    "sha256": "1e8f7be8c70c1dc925bbb9013a74af9a9dbe3539e26e55be2dea2a3d6813491a",
+    "size": [1696, 954],
+    "uid": "uid://d3k4elu5j21l5",
+    "import_mode": "VRAM compressed high quality",
+    "promoted_at": "2026-09-01",
+    "promotion_strategy": "same-filename byte replacement"
+  },
   "qa": {
     "builder": "qa/build_review_artifacts.py",
     "report": "qa/qa_report.json",
     "comparison": "qa/taiji_elder_current_vs_c01.png",
     "alpha_preview": "qa/taiji_elder_character_alpha_dark_light.png",
     "dialogue_preview": "qa/taiji_elder_c01_dialogue_layout_preview.png",
-    "live_runtime_capture": false
+    "live_runtime_capture": "docs/qa_evidence/feedback18_taiji_illust_restyle/vulkan_2020x1246"
   }
 }
