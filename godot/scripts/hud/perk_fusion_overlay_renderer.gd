@@ -1960,10 +1960,23 @@ func _candidate_state_border_visible(highlighted: bool, selected_order: int, ena
 
 
 func _scroll_content_rect(rect: Rect2, frame_texture_key: String) -> Rect2:
+	# UI-009: 실측 양피지 내부 창 기준 — 두루마리 텍스처(460px)의 롤러 밴드는
+	# 좌우 31/28px로 거의 대칭이다. 구 39/12 비대칭 상수는 이전 자산 기준이라
+	# 내용 중심이 안쪽으로 ~13.5px 쏠려 아이콘·글자가 치우쳐 보였다(9/1 신고).
 	if frame_texture_key == "scroll_left":
-		return Rect2(rect.position + Vector2(39.0, 12.0), rect.size - Vector2(51.0, 24.0))
+		var outer_inset := rect.size.x * (31.0 / 460.0)
+		var inner_inset := rect.size.x * (28.0 / 460.0)
+		return Rect2(
+			rect.position + Vector2(outer_inset, 12.0),
+			Vector2(rect.size.x - outer_inset - inner_inset, rect.size.y - 24.0)
+		)
 	if frame_texture_key == "scroll_right":
-		return Rect2(rect.position + Vector2(12.0, 12.0), rect.size - Vector2(51.0, 24.0))
+		var outer_inset := rect.size.x * (31.0 / 460.0)
+		var inner_inset := rect.size.x * (28.0 / 460.0)
+		return Rect2(
+			rect.position + Vector2(inner_inset, 12.0),
+			Vector2(rect.size.x - outer_inset - inner_inset, rect.size.y - 24.0)
+		)
 	return rect
 
 

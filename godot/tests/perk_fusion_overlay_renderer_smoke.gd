@@ -965,6 +965,13 @@ func _verify_pointer_and_button_visual_routes() -> void:
 			and icon_rect.get_center().distance_to(content_center) <= 2.0,
 			"AA2 confirm icon center must match the scroll content center within 2px"
 		)
+		var scroll_rect := _rect(confirm_card.get("card_rect", Rect2()))
+		_expect(
+			scroll_rect.has_area()
+			and absf(content_center.x - scroll_rect.get_center().x)
+				<= scroll_rect.size.x * 0.015,
+			"scroll content center must sit at the parchment's visual center (measured 31/28px bands), not a stale asymmetric inset"
+		)
 		_expect(
 			not bool(confirm_card.get("polarity_label_drawn", true))
 			and int(confirm_card.get("painted_text_row_count", 0)) == 1,
