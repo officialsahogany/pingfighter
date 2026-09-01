@@ -16,8 +16,6 @@ const GAUGE_DRAIN_PER_FRAME := 0.5
 const HONGRYUN_DRAIN_THRESHOLD := 60.0
 const FADE_IN_FRAMES := 18.0
 const FADE_OUT_FRAMES := 30.0
-const PARTICLE_COUNT := 46
-const PARTICLE_MAX := 76
 
 
 func is_equipped(runtime: Object) -> bool:
@@ -124,9 +122,13 @@ func clear_runtime(runtime: Object) -> void:
 	runtime.venom_mist_timer_frames = 0.0
 	runtime.venom_mist_duration_frames = 0.0
 	runtime.venom_mist_center = Vector2.ZERO
-	runtime.venom_mist_particles.clear()
 	runtime.venom_mist_gauge_drain_accumulator = 0.0
 	runtime.venom_mist_boss_in_field = false
+	var renderer_value: Variant = runtime.get("field_effect_renderer")
+	if renderer_value is Object:
+		var renderer := renderer_value as Object
+		if renderer.has_method("tear_down_venom_mist_fx"):
+			renderer.tear_down_venom_mist_fx(false)
 
 
 func update_runtime(runtime: Object, owner: Object, registry: Object, fps_scale: float) -> void:
@@ -139,9 +141,13 @@ func update_runtime(runtime: Object, owner: Object, registry: Object, fps_scale:
 			runtime.venom_mist_field_active = false
 			runtime.venom_mist_boss_in_field = false
 			runtime.venom_mist_gauge_drain_accumulator = 0.0
+			var renderer_value: Variant = runtime.get("field_effect_renderer")
+			if renderer_value is Object:
+				var renderer := renderer_value as Object
+				if renderer.has_method("tear_down_venom_mist_fx"):
+					renderer.tear_down_venom_mist_fx(false)
 	else:
 		runtime.venom_mist_boss_in_field = false
-	update_particles(runtime, fps_scale)
 	if not runtime.venom_mist_field_active:
 		return
 	var boss_center: Vector2 = read_owner_boss_center(runtime, owner)
@@ -157,7 +163,6 @@ func start_field(runtime: Object, center: Vector2, registry: Object) -> void:
 	runtime.venom_mist_timer_frames = runtime.venom_mist_duration_frames
 	runtime.venom_mist_gauge_drain_accumulator = 0.0
 	runtime.venom_mist_boss_in_field = false
-	build_particles(runtime)
 	runtime.audio_router.play_venom_mist_spawn_audio(runtime, registry)
 	RuntimePerkActivationNotifier.notify(
 		registry,
@@ -222,55 +227,6 @@ func read_owner_boss_center(runtime: Object, owner: Object) -> Vector2:
 		boss_width = max(1.0, boss_size.x)
 		boss_height = max(1.0, boss_size.y)
 	return boss_pos + Vector2(boss_width * 0.5, boss_height * 0.5)
-
-
-func build_particles(runtime: Object) -> void:
-	runtime.venom_mist_particles.clear()
-	for _i in range(PARTICLE_COUNT):
-		runtime.venom_mist_particles.append(create_particle(true))
-
-
-func create_particle(random_life: bool = false) -> Dictionary:
-	var angle: float = randf_range(0.0, TAU)
-	var dist: float = RADIUS * sqrt(randf())
-	var offset := Vector2(cos(angle), sin(angle)) * dist
-	var drift_angle: float = angle + randf_range(-PI * 0.65, PI * 0.65)
-	var velocity := Vector2(cos(drift_angle), sin(drift_angle)) * randf_range(0.12, 0.42)
-	var life: float = randf_range(45.0, 95.0) if random_life else 95.0
-	return {
-		"offset": offset,
-		"velocity": velocity,
-		"size": randf_range(9.0, 24.0),
-		"life": life,
-		"max_life": life,
-		"alpha": randf_range(0.12, 0.36),
-		"layer": randi() % 3,
-	}
-
-
-func update_particles(runtime: Object, fps_scale: float) -> void:
-	for i in range(runtime.venom_mist_particles.size() - 1, -1, -1):
-		var particle: Dictionary = runtime._get_dict(runtime.venom_mist_particles[i])
-		var life: float = float(particle.get("life", 0.0)) - fps_scale
-		if life <= 0.0:
-			if runtime.venom_mist_field_active:
-				runtime.venom_mist_particles[i] = create_particle()
-			else:
-				runtime.venom_mist_particles.remove_at(i)
-			continue
-		var offset: Vector2 = runtime._get_vector2(particle.get("offset", Vector2.ZERO))
-		var velocity: Vector2 = runtime._get_vector2(particle.get("velocity", Vector2.ZERO))
-		offset += velocity * fps_scale
-		if offset.length() > RADIUS * 1.08:
-			offset = offset.normalized() * RADIUS * randf_range(0.45, 0.92)
-		particle["offset"] = offset
-		particle["life"] = life
-		particle["size"] = max(2.0, float(particle.get("size", 8.0)) + sin((life + float(i)) * 0.08) * 0.04 * fps_scale)
-		runtime.venom_mist_particles[i] = particle
-	while runtime.venom_mist_field_active and runtime.venom_mist_particles.size() < PARTICLE_COUNT:
-		runtime.venom_mist_particles.append(create_particle())
-	while runtime.venom_mist_particles.size() > PARTICLE_MAX:
-		runtime.venom_mist_particles.pop_front()
 
 
 func get_alpha(runtime: Object) -> float:

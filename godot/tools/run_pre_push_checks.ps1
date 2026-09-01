@@ -101,6 +101,7 @@ $focusedSmoke = @(
     "res://tests/tower_map_iconography_contract_smoke.gd",
     "res://tests/tower_route_serve_wind_target_smoke.gd",
     "res://tests/feedback18_ba_active_campfire_visibility_smoke.gd",
+    "res://tests/feedback19_cb_dokungong_smoke.gd",
     "res://tests/active_item_effect_controller_reset_smoke.gd",
     "res://tests/active_item_field_spawn_scheduler_smoke.gd",
     "res://tests/tower_map_camera_tracking_smoke.gd",

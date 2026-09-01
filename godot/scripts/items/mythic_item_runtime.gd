@@ -157,7 +157,6 @@ var venom_mist_field_active := false
 var venom_mist_timer_frames := 0.0
 var venom_mist_duration_frames := 0.0
 var venom_mist_center := Vector2.ZERO
-var venom_mist_particles: Array = []
 var venom_mist_gauge_drain_accumulator := 0.0
 var venom_mist_boss_in_field := false
 var rainbow_fur_glove_aura_timer_frames := 0.0
@@ -263,6 +262,8 @@ func reset() -> void:
 
 func prewarm_assets() -> void:
 	_ensure_helpers_ready()
+	if field_effect_renderer != null and field_effect_renderer.has_method("prewarm_assets"):
+		field_effect_renderer.prewarm_assets()
 	debug_management_facade.prewarm_assets(self)
 
 
@@ -1423,6 +1424,19 @@ func try_spawn_venom_mist_at_boss(
 func clear_venom_mist_round_state() -> void:
 	_ensure_helpers_ready()
 	venom_mist_runtime.clear_runtime(self)
+
+
+func get_venom_mist_fx_pipeline_status() -> Dictionary:
+	_ensure_helpers_ready()
+	if field_effect_renderer == null or not field_effect_renderer.has_method("get_venom_mist_pipeline_status"):
+		return {}
+	return field_effect_renderer.get_venom_mist_pipeline_status()
+
+
+func tear_down_venom_mist_fx(free_host: bool = false) -> void:
+	_ensure_helpers_ready()
+	if field_effect_renderer != null and field_effect_renderer.has_method("tear_down_venom_mist_fx"):
+		field_effect_renderer.tear_down_venom_mist_fx(free_host)
 
 
 func is_reinforced_boomerang_gauntlet_equipped() -> bool:

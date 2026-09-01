@@ -78,7 +78,6 @@ func _init() -> void:
 
 func _test_runtime_constant_ownership() -> void:
 	_expect(is_equal_approx(MythicItemVenomMistRuntime.RADIUS, 120.0), "Venom Mist helper should own field radius")
-	_expect(MythicItemVenomMistRuntime.PARTICLE_COUNT == 46, "Venom Mist helper should own particle count")
 	var runtime_source := FileAccess.get_file_as_string("res://scripts/items/mythic_item_runtime.gd")
 	var helper_source := FileAccess.get_file_as_string("res://scripts/items/mythic_item_venom_mist_runtime.gd")
 	_expect(not runtime_source.contains("VENOM_MIST_CONSTANTS"), "runtime facade should not regain VENOM_MIST_CONSTANTS")
@@ -89,6 +88,9 @@ func _test_runtime_constant_ownership() -> void:
 	_expect(helper_source.contains("const GAUGE_DRAIN_PER_FRAME"), "Venom Mist helper should keep gauge drain constants")
 	_expect(helper_source.find("func get_trigger_chance_pct(") >= 0, "Venom Mist helper should own trigger roll math")
 	_expect(helper_source.find("func get_duration_sec(") >= 0, "Venom Mist helper should own duration roll math")
+	_expect(not runtime_source.contains("var venom_mist_particles"), "runtime facade should not retain the replaced legacy particle array")
+	_expect(not helper_source.contains("func build_particles("), "Venom Mist helper should not build invisible legacy particles")
+	_expect(not helper_source.contains("func update_particles("), "Venom Mist helper should not simulate invisible legacy particles")
 
 
 func _test_catalog_and_arm_slots() -> void:

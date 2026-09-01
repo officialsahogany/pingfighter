@@ -1609,7 +1609,7 @@ This section is intentionally long; use search to find the nearest owner.
   Smartphone auto-defense timing constants, threshold constants, and trigger
   logic delegated to `scripts/items/mythic_item_auto_defense_runtime.gd`,
   Venom Mist Gauntlet field constants, equipped / count / roll queries,
-  poison / mist field / particle / boss-gauge drain logic delegated to
+  poison / mist field / boss-gauge drain logic delegated to
   `scripts/items/mythic_item_venom_mist_runtime.gd`, Rainbow Fur Glove
   equipped / roll queries, proc constants, player-skill cooldown reduction,
   and aura particle lifecycle delegated to
@@ -1832,7 +1832,14 @@ This section is intentionally long; use search to find the nearest owner.
   `scripts/items/mythic_item_ragnarok_field_renderer.gd` owns Ragnarok
   impact-ring, electric-stun overlay, stun-aura, and spark drawing while
   `mythic_item_field_effect_renderer.gd` keeps the runtime-state fanout and
-  public render-budget status; `scripts/items/mythic_item_poseidon_field_renderer.gd`
+  public render-budget status. Venom Mist presentation is delegated from that
+  fanout to `scripts/items/mythic_item_venom_mist_fx_host.gd`, which owns the
+  prewarmed playfield-clipped smoke texture fragments, MIX acid core, additive
+  GPU particles, production render-quality attenuation, boss-in-field acid-core
+  emphasis, Tween activation envelope, and detached-host teardown; its
+  MIX smoke shader family is owned by
+  `scripts/items/mythic_item_venom_mist_material.gd`;
+  `scripts/items/mythic_item_poseidon_field_renderer.gd`
   owns Poseidon trail / vortex-particle / explosion draw sequencing while the
   shared field renderer passes runtime state and public render budgets through;
   Foul Whistle, Revival, and Sensor field-effect branches are also invoked

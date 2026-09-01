@@ -2,6 +2,8 @@ extends RefCounted
 
 const AuraFieldRenderer := preload("res://scripts/items/mythic_item_aura_field_renderer.gd")
 const ArmorFieldRenderer := preload("res://scripts/items/mythic_item_armor_field_renderer.gd")
+const BattleDetachedFxHostRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
+const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const HermesFieldRenderer := preload("res://scripts/items/mythic_item_hermes_field_renderer.gd")
 const HornStrawberryFieldRenderer := preload("res://scripts/items/mythic_item_horn_strawberry_field_renderer.gd")
 const HornStrawberryTimerGaugeRenderer := preload("res://scripts/items/horn_strawberry_timer_gauge_renderer.gd")
@@ -9,8 +11,9 @@ const MomentumFieldRenderer := preload("res://scripts/items/mythic_item_momentum
 const PoseidonFieldRenderer := preload("res://scripts/items/mythic_item_poseidon_field_renderer.gd")
 const RagnarokFieldRenderer := preload("res://scripts/items/mythic_item_ragnarok_field_renderer.gd")
 const YanguiHoechunFieldRenderer := preload("res://scripts/items/mythic_item_yangui_hoechun_field_renderer.gd")
+const VenomMistFxHost := preload("res://scripts/items/mythic_item_venom_mist_fx_host.gd")
 
-const MAX_RENDERED_VENOM_MIST_PARTICLES := 32
+const MAX_RENDERED_VENOM_MIST_PARTICLES := 40
 const MAX_RENDERED_RAINBOW_FUR_GLOVE_PARTICLES := 20
 const MAX_RENDERED_ADVERSITY_ARMOR_PARTICLES := 28
 const MAX_RENDERED_SHRAPNEL_ARMOR_SHARDS := 10
@@ -47,6 +50,8 @@ const HORN_STRAWBERRY_TIMER_BAR_SIZE := Vector2(150.0, 12.0)
 const HORN_STRAWBERRY_TIMER_BAR_MARGIN := Vector2(16.0, 28.0)
 const HORN_STRAWBERRY_TIMER_STACK_SPACING := 18.0
 const HORN_STRAWBERRY_TIMER_STACK_KEY := "horn_strawberry_mask"
+const VENOM_MIST_FX_HOST_NAME := "MythicVenomMistFxHost"
+const VENOM_MIST_PIPELINE_REVERSE_FIXTURE_ENV := "FEEDBACK19_CB_DISABLE_VENOM_MIST_PIPELINE_FIXTURE"
 
 var _aura_field_renderer: Object = AuraFieldRenderer.new()
 var _armor_field_renderer: Object = ArmorFieldRenderer.new()
@@ -57,6 +62,47 @@ var _momentum_field_renderer: Object = MomentumFieldRenderer.new()
 var _poseidon_field_renderer: Object = PoseidonFieldRenderer.new()
 var _ragnarok_field_renderer: Object = RagnarokFieldRenderer.new()
 var _yangui_hoechun_field_renderer: Object = YanguiHoechunFieldRenderer.new()
+var _venom_mist_fx_host: Node = null
+var _venom_mist_fx_canvas: Object = null
+var _venom_mist_fx_add_pending := false
+
+
+func prewarm_assets() -> void:
+	if OS.has_environment(VENOM_MIST_PIPELINE_REVERSE_FIXTURE_ENV):
+		return
+	VenomMistFxHost.prewarm_assets()
+	if not _is_valid_venom_mist_fx_host():
+		_venom_mist_fx_host = VenomMistFxHost.new()
+		_venom_mist_fx_host.name = VENOM_MIST_FX_HOST_NAME
+		_venom_mist_fx_host.prewarm_node_pipeline()
+		_venom_mist_fx_host.visible = false
+
+
+func get_venom_mist_pipeline_status() -> Dictionary:
+	var status: Dictionary = VenomMistFxHost.build_pipeline_status()
+	status["host_prewarmed"] = _is_valid_venom_mist_fx_host()
+	status["host_attached"] = (
+		_is_valid_venom_mist_fx_host()
+		and _venom_mist_fx_host.is_inside_tree()
+	)
+	if _is_valid_venom_mist_fx_host() and _venom_mist_fx_host.has_method("get_debug_status"):
+		status["host"] = _venom_mist_fx_host.get_debug_status()
+	return status
+
+
+func tear_down_venom_mist_fx(free_host: bool = false) -> void:
+	if not _is_valid_venom_mist_fx_host():
+		return
+	if _venom_mist_fx_host.has_method("tear_down"):
+		_venom_mist_fx_host.tear_down(free_host)
+	else:
+		_venom_mist_fx_host.visible = false
+		if free_host:
+			_venom_mist_fx_host.queue_free()
+	if free_host:
+		_venom_mist_fx_host = null
+		_venom_mist_fx_canvas = null
+		_venom_mist_fx_add_pending = false
 
 
 func set_yangui_hoechun_field_renderer_for_test(renderer: Object) -> void:
@@ -102,7 +148,7 @@ func draw_field_effects(
 	var foul_whistle_visible: bool = runtime.foul_whistle_state.animation_active
 	var revival_visible: bool = runtime.revival_state.is_effect_active()
 	var sensor_visible: bool = runtime.sensor_auto_dash_effect_timer_frames > 0.0
-	var venom_mist_visible: bool = runtime.venom_mist_field_active or not runtime.venom_mist_particles.is_empty()
+	var venom_mist_visible: bool = runtime.venom_mist_field_active
 	var rainbow_glove_visible: bool = runtime.rainbow_fur_glove_aura_timer_frames > 0.0 or not runtime.rainbow_fur_glove_particles.is_empty()
 	var adversity_armor_visible: bool = runtime.adversity_armor_runtime.is_effect_active(runtime)
 	var shrapnel_armor_visible: bool = runtime.shrapnel_armor_runtime.is_effect_active(runtime)
@@ -206,17 +252,12 @@ func draw_field_effects(
 		_perf_end(detail_perf_logger, "mythic.hermes_shoes", hermes_sample_start)
 	if venom_mist_visible:
 		var venom_sample_start: int = _perf_begin(detail_perf_logger)
-		_aura_field_renderer.draw_venom_mist_effect(
+		_draw_venom_mist_effect(
+			runtime,
 			canvas,
 			shake_offset,
-			runtime.venom_mist_center,
-			runtime.venom_mist_duration_frames,
-			runtime.venom_mist_timer_frames,
-			runtime.venom_mist_particles,
-			runtime.venom_mist_boss_in_field,
 			float(constants.get("venom_mist_radius", 120.0)),
-			runtime.venom_mist_runtime.get_alpha(runtime),
-			MAX_RENDERED_VENOM_MIST_PARTICLES
+			draw_context
 		)
 		_perf_end(detail_perf_logger, "mythic.venom_mist", venom_sample_start)
 	if rainbow_glove_visible:
@@ -417,6 +458,87 @@ func _as_vector2(value: Variant, fallback: Vector2) -> Vector2:
 	if value is Vector2:
 		return value
 	return fallback
+
+
+func _draw_venom_mist_effect(
+	runtime: Object,
+	canvas: CanvasItem,
+	shake_offset: Vector2,
+	radius: float,
+	draw_context: Dictionary
+) -> void:
+	var host := _get_or_attach_venom_mist_fx_host(canvas)
+	if host == null or not host.has_method("sync_state"):
+		return
+	var game_offset := _as_vector2(draw_context.get("game_offset", Vector2.ZERO), Vector2.ZERO)
+	var render_scale: float = maxf(0.001, float(draw_context.get("render_scale", 1.0)))
+	var playfield_center: Vector2 = runtime.venom_mist_center + shake_offset
+	var state := {
+		"screen_center": game_offset + playfield_center * render_scale,
+		"game_offset": game_offset,
+		"render_scale": render_scale,
+		"radius": radius,
+		"alpha": runtime.venom_mist_runtime.get_alpha(runtime),
+		"boss_in_field": runtime.venom_mist_boss_in_field,
+		"quality_scale": BattleRenderQuality.effect_scale(draw_context),
+	}
+	host.sync_state(state, runtime.venom_mist_field_active)
+
+
+func _get_or_attach_venom_mist_fx_host(canvas: CanvasItem) -> Node:
+	if not (canvas is Node):
+		return null
+	var parent := canvas as Node
+	if (
+		_is_valid_venom_mist_fx_host()
+		and _venom_mist_fx_canvas == canvas
+		and _venom_mist_fx_host.get_parent() == parent
+	):
+		_venom_mist_fx_add_pending = false
+		BattleDetachedFxHostRegistry.register_target(
+			_venom_mist_fx_host,
+			parent,
+			BattleDetachedFxHostRegistry.GROUP_CORE_BATTLE_PRESENTATION
+		)
+		return _venom_mist_fx_host if _venom_mist_fx_host.is_inside_tree() else null
+	var existing: Node = parent.get_node_or_null(VENOM_MIST_FX_HOST_NAME)
+	if existing != null and is_instance_valid(existing) and not existing.is_queued_for_deletion():
+		if (
+			_is_valid_venom_mist_fx_host()
+			and _venom_mist_fx_host != existing
+			and _venom_mist_fx_host.get_parent() == null
+		):
+			_venom_mist_fx_host.free()
+		_venom_mist_fx_host = existing
+		_venom_mist_fx_canvas = canvas
+		_venom_mist_fx_add_pending = false
+		BattleDetachedFxHostRegistry.register_target(
+			existing,
+			parent,
+			BattleDetachedFxHostRegistry.GROUP_CORE_BATTLE_PRESENTATION
+		)
+		return existing if existing.is_inside_tree() else null
+	# Draw is never allowed to allocate this pipeline. Boot prewarm owns the
+	# complete detached host; the draw path only attaches that ready instance.
+	if not _is_valid_venom_mist_fx_host() or _venom_mist_fx_add_pending:
+		return null
+	_venom_mist_fx_canvas = canvas
+	_venom_mist_fx_add_pending = true
+	BattleDetachedFxHostRegistry.register_target(
+		_venom_mist_fx_host,
+		parent,
+		BattleDetachedFxHostRegistry.GROUP_CORE_BATTLE_PRESENTATION
+	)
+	parent.call_deferred("add_child", _venom_mist_fx_host)
+	return null
+
+
+func _is_valid_venom_mist_fx_host() -> bool:
+	return (
+		_venom_mist_fx_host != null
+		and is_instance_valid(_venom_mist_fx_host)
+		and not _venom_mist_fx_host.is_queued_for_deletion()
+	)
 
 
 func _perf_begin(perf_logger: Object) -> int:

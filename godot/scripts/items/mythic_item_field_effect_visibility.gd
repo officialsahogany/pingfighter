@@ -29,7 +29,7 @@ func has_visible_field_effects(runtime: Object, ragnarok_impact_duration: float)
 		return true
 	if runtime.sensor_auto_dash_effect_timer_frames > 0.0:
 		return true
-	if runtime.venom_mist_field_active or not runtime.venom_mist_particles.is_empty():
+	if runtime.venom_mist_field_active:
 		return true
 	if runtime.rainbow_fur_glove_aura_timer_frames > 0.0 or not runtime.rainbow_fur_glove_particles.is_empty():
 		return true

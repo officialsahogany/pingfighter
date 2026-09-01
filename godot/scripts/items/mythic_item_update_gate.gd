@@ -71,7 +71,7 @@ func has_non_ragnarok_transient_runtime_update_work(runtime: Object) -> bool:
 		return true
 	if runtime.smartphone_cooldown_frames > 0.0:
 		return true
-	if runtime.venom_mist_field_active or not runtime.venom_mist_particles.is_empty():
+	if runtime.venom_mist_field_active:
 		return true
 	if runtime.rainbow_fur_glove_aura_timer_frames > 0.0 or not runtime.rainbow_fur_glove_particles.is_empty():
 		return true

@@ -62,52 +62,6 @@ func draw_celestial_armor_effect(
 		canvas.draw_circle(center, max(2.0, 12.0 * core_ratio), Color(1.0, 1.0, 1.0, 0.68 * core_ratio))
 
 
-func draw_venom_mist_effect(
-	canvas: CanvasItem,
-	shake_offset: Vector2,
-	mist_center: Vector2,
-	duration_frames: float,
-	timer_frames: float,
-	particles: Array,
-	boss_in_field: bool,
-	radius: float,
-	alpha: float,
-	particle_render_limit: int
-) -> void:
-	if canvas == null or alpha <= 0.0:
-		return
-	# Low-cost procedural fog until a dedicated Godot particle/sheet remaster is authored.
-	var center: Vector2 = mist_center + shake_offset
-	var elapsed: float = max(0.0, duration_frames - timer_frames)
-	for layer in range(5):
-		var ratio: float = 1.0 - float(layer) / 5.0
-		var breathe: float = 1.0 + 0.08 * sin(elapsed * 0.025 * 1.2 + float(layer) * 0.9)
-		var layer_radius: float = radius * (0.30 + float(layer) * 0.16) * breathe
-		var fill := Color(
-			20.0 / 255.0,
-			(130.0 + 50.0 * ratio) / 255.0,
-			(60.0 + 40.0 * (1.0 - ratio)) / 255.0,
-			0.18 * ratio * alpha
-		)
-		canvas.draw_circle(center, layer_radius, fill)
-	for particle_index in range(_recent_start(particles, particle_render_limit), particles.size()):
-		var particle: Dictionary = _as_dict(particles[particle_index])
-		var offset: Vector2 = _as_vector2(particle.get("offset", Vector2.ZERO), Vector2.ZERO)
-		var life_ratio: float = clamp(float(particle.get("life", 0.0)) / max(1.0, float(particle.get("max_life", 1.0))), 0.0, 1.0)
-		var particle_alpha: float = float(particle.get("alpha", 0.2)) * alpha * min(1.0, life_ratio * 1.35)
-		if particle_alpha <= 0.01:
-			continue
-		var layer_id: int = int(particle.get("layer", 1))
-		var color := Color(35.0 / 255.0, 160.0 / 255.0, 80.0 / 255.0, particle_alpha)
-		if layer_id == 0:
-			color = Color(25.0 / 255.0, 135.0 / 255.0, 70.0 / 255.0, particle_alpha * 0.75)
-		elif layer_id == 2:
-			color = Color(130.0 / 255.0, 235.0 / 255.0, 115.0 / 255.0, particle_alpha * 0.82)
-		canvas.draw_circle(center + offset, float(particle.get("size", 12.0)), color)
-	if boss_in_field:
-		canvas.draw_arc(center, radius * 0.86, 0.0, TAU, 52, Color(0.55, 1.0, 0.35, 0.28 * alpha), 2.0)
-
-
 func draw_rainbow_fur_glove_effect(
 	canvas: CanvasItem,
 	shake_offset: Vector2,

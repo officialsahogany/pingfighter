@@ -114,6 +114,7 @@ func _verify_perf_visibility_helpers() -> void:
 func _verify_draw_paths_use_render_caps() -> void:
 	var source := FileAccess.get_file_as_string("res://scripts/items/mythic_item_field_effect_renderer.gd")
 	var aura_source := FileAccess.get_file_as_string("res://scripts/items/mythic_item_aura_field_renderer.gd")
+	var venom_host_source := FileAccess.get_file_as_string("res://scripts/items/mythic_item_venom_mist_fx_host.gd")
 	var armor_source := FileAccess.get_file_as_string("res://scripts/items/mythic_item_armor_field_renderer.gd")
 	var hermes_source := FileAccess.get_file_as_string("res://scripts/items/mythic_item_hermes_field_renderer.gd")
 	var horn_source := FileAccess.get_file_as_string("res://scripts/items/mythic_item_horn_strawberry_field_renderer.gd")
@@ -123,6 +124,7 @@ func _verify_draw_paths_use_render_caps() -> void:
 	var ragnarok_source := FileAccess.get_file_as_string("res://scripts/items/mythic_item_ragnarok_field_renderer.gd")
 	_expect(source != "", "mythic item field renderer source should be readable")
 	_expect(aura_source != "", "mythic item aura field renderer source should be readable")
+	_expect(venom_host_source != "", "Venom Mist FX host source should be readable")
 	_expect(armor_source != "", "mythic item armor field renderer source should be readable")
 	_expect(hermes_source != "", "mythic item Hermes field renderer source should be readable")
 	_expect(horn_source != "", "mythic item Horn Strawberry field renderer source should be readable")
@@ -131,8 +133,16 @@ func _verify_draw_paths_use_render_caps() -> void:
 	_expect(poseidon_source != "", "mythic item Poseidon field renderer source should be readable")
 	_expect(ragnarok_source != "", "mythic item Ragnarok field renderer source should be readable")
 	_expect(
-		_function_body(aura_source, "func draw_venom_mist_effect").find("_recent_start(particles, particle_render_limit)") >= 0,
-		"Venom Mist draw should cap decorative fog particles"
+		_function_body(source, "func _draw_venom_mist_effect").find("_get_or_attach_venom_mist_fx_host") >= 0,
+		"Venom Mist draw should delegate to its prewarmed node host"
+	)
+	_expect(
+		venom_host_source.find("const PARTICLE_AMOUNT := 40") >= 0,
+		"Venom Mist GPU decorative particles should stay capped"
+	)
+	_expect(
+		venom_host_source.find("draw_arc") < 0,
+		"Venom Mist must not regress to a cheap closed procedural stroke"
 	)
 	_expect(
 		_function_body(aura_source, "func draw_rainbow_fur_glove_effect").find("_recent_start(particles, particle_render_limit)") >= 0,
