@@ -78,6 +78,19 @@ GRT entries still win for their runtime domains.
 - Seal: hover capture asserts zero rectangular-corner pixel delta outside
   the silhouette plus a positive brightness delta inside it.
 
+## UI-009 — Ship UI only after a visual fit pass
+
+- Every new or updated UI surface gets a deliberate visual inspection on a
+  real capture before it ships: no glyph overflow outside inner content
+  windows, no text or icons overlapping chrome art, breathing room between
+  symbols and borders, elements seated in their painted sockets.
+- Painted chrome layout uses the asset's MEASURED inner content-window rect
+  as the authority — never the texture rect (the 태극노인 nameplate regression
+  shipped through a texture-rect seal). Record the inner rect as constants
+  beside the asset, and write containment seals against that inner rect.
+- Reports attach the inspected capture; a surface with visible overlap or
+  misfit is not done (UI-002 sibling).
+
 ## UI-004 — Verify through production entry points under LOD
 
 - Decoration and input seals must pass through the production drawer or
