@@ -478,6 +478,7 @@ func _verify_tunnel_scripted_paddle_cycle(
 	var boss_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(124.0, 40.0)), Vector2(124.0, 40.0))
 	var displaced_center: Vector2 = displaced_pos + boss_size * 0.5
 	_expect(displaced_pos.y > home_pos.y + 300.0, "the live boss paddle must travel underground into the player-side band")
+	_expect(is_equal_approx(displaced_pos.y, 690.0), "Tunnel Raid must preserve the measured lower emerge Y regression value")
 	_expect(absf(displaced_center.x - player_center.x) <= 90.0, "the scripted paddle must emerge near the locked player position")
 	var draw_context: Dictionary = state.get_actor_draw_context()
 	_expect(_as_vector2(draw_context.get("molewang_tunnel_scripted_boss_pos", Vector2.ZERO), Vector2.ZERO).is_equal_approx(displaced_pos), "renderer context must consume the same live scripted boss position")
@@ -498,7 +499,7 @@ func _verify_tunnel_scripted_paddle_cycle(
 	_expect(audio.tunnel_impacts == 1, "the emergence hit must route impact audio exactly once")
 	_expect(state.molewang_state.tunnel_particles.size() >= 16, "emergence must emit a substantial dirt/debris particle burst")
 	_verify_puppet_grab_mutual_exclusion()
-	_verify_live_displaced_boss_collision(displaced_pos, boss_size, context)
+	_verify_live_displaced_boss_collision(displaced_pos, boss_size, context, "emerge")
 	var repeated_result: Dictionary = state.update(1.0 / 60.0, context, deps)
 	_apply_tunnel_result_to_context(context, repeated_result)
 	_expect(not bool(repeated_result.get("molewang_tunnel_player_hit", false)), "active tunnel hit i-frames must reject an overlapping repeat hit")
@@ -506,7 +507,19 @@ func _verify_tunnel_scripted_paddle_cycle(
 	_expect(movement.knockback_count == 1 and status_effects.stun_count == 1, "repeat overlap during tunnel i-frames must not reapply stun or knockback")
 	_expect(state.molewang_state.tunnel_player_hit_iframes_remaining > 0, "the repeat-hit rejection must occur while the explicit i-frame counter is live")
 
-	var completed_result: Dictionary = _advance_until_tunnel_complete(state, context, deps, 130)
+	var return_entry: Dictionary = _advance_until_tunnel_phase(state, "return", context, deps, 48)
+	_expect(bool(return_entry.get("reached", false)), "Tunnel Raid must enter return after the 40-frame emerge window")
+	var first_return_result: Dictionary = state.update(1.0 / 60.0, context, deps)
+	_expect(first_return_result.has("boss_pos"), "GRT-025: every return tick must publish the live collision anchor")
+	_apply_tunnel_result_to_context(context, first_return_result)
+	var return_pos: Vector2 = _as_vector2(first_return_result.get("boss_pos", Vector2.ZERO), Vector2.ZERO)
+	_expect(return_pos.y >= 680.0, "return must begin from the lowered emerge anchor before the faster homeward travel")
+	_verify_live_displaced_boss_collision(return_pos, boss_size, context, "return")
+	var idle_entry: Dictionary = _advance_until_tunnel_phase(state, "idle", context, deps, 42)
+	_expect(bool(idle_entry.get("reached", false)), "Tunnel Raid must complete return -> idle")
+	var return_steps := 1 + int(idle_entry.get("steps", 0))
+	_expect(return_steps >= 35 and return_steps <= 37, "return must complete in the tuned 36-frame window")
+	var completed_result: Dictionary = idle_entry.get("result", {})
 	_expect(not state.molewang_state.tunnel_active and state.molewang_state.tunnel_phase == "idle", "Tunnel Raid must complete emerge -> return -> idle")
 	_expect(completed_result.has("stage2_molewang_tunnel_scripted_active") and not bool(completed_result.get("stage2_molewang_tunnel_scripted_active", true)), "natural completion must release scripted-paddle ownership")
 	_expect(is_equal_approx(_as_vector2(completed_result.get("boss_pos", Vector2.ZERO), Vector2.ZERO).y, 25.0), "natural completion must restore the live boss to the home band")
@@ -585,7 +598,7 @@ func _verify_tunnel_scripted_paddle_cycle(
 	# Restore the production route expected by the independent friend-mole
 	# contract below; the sibling leg must not contaminate later fixtures.
 	_prepare_tunnel_context(context)
-	print("[MolewangTunnelCycle] phases=dig/travel/emerge/return mounds=10 hit_iframes=36 home_y=25 collision_live=true")
+	print("[MolewangTunnelCycle] phases=dig/travel/emerge/return emerge_y=690 return_frames=36 mounds=10 hit_iframes=36 home_y=25 collision_emerge_live=true collision_return_live=true")
 
 
 func _verify_tunnel_hit_immunity_legs(
@@ -700,7 +713,7 @@ func _verify_puppet_grab_mutual_exclusion() -> void:
 	_expect(not in_flight.is_active(), "aborted in-flight Puppet Grab must leave no live ownership or deferred release")
 
 
-func _verify_live_displaced_boss_collision(displaced_pos: Vector2, boss_size: Vector2, context: Dictionary) -> void:
+func _verify_live_displaced_boss_collision(displaced_pos: Vector2, boss_size: Vector2, context: Dictionary, phase_label: String) -> void:
 	var detector := BallMotionCollisionDetector.new()
 	var collision_context := {
 		"hitbox_padding": 5.0,
@@ -717,7 +730,7 @@ func _verify_live_displaced_boss_collision(displaced_pos: Vector2, boss_size: Ve
 		float(context.get("ball_size", 32.0)),
 		collision_context
 	)
-	_expect(str(collision.get("event", "")) == BallMotionCollisionDetector.EVENT_BOSS_PADDLE, "the displaced tunnel boss paddle must retain live rising-ball collision")
+	_expect(str(collision.get("event", "")) == BallMotionCollisionDetector.EVENT_BOSS_PADDLE, "%s tunnel boss paddle must retain live rising-ball collision" % phase_label)
 	var post_hit_result: Dictionary = PaddleBounceBossPostHitHandler.new().apply(
 		displaced_pos + boss_size * 0.5,
 		Vector2(0.0, 12.0),
@@ -738,7 +751,7 @@ func _verify_live_displaced_boss_collision(displaced_pos: Vector2, boss_size: Ve
 		null
 	)
 	var expected_snap_y: float = displaced_pos.y + boss_size.y + float(context.get("ball_size", 32.0))
-	_expect(is_equal_approx(_as_vector2(post_hit_result.get("ball_pos", Vector2.ZERO), Vector2.ZERO).y, expected_snap_y), "boss post-hit snap must anchor below the live displaced tunnel paddle")
+	_expect(is_equal_approx(_as_vector2(post_hit_result.get("ball_pos", Vector2.ZERO), Vector2.ZERO).y, expected_snap_y), "%s boss post-hit snap must anchor below the live displaced tunnel paddle" % phase_label)
 	var rearmed_cooldown: float = float(post_hit_result.get("boss_collision_cooldown", 0.0))
 	_expect(rearmed_cooldown > 0.0, "a displaced tunnel boss hit must reload boss collision cooldown")
 	collision_context["boss_collision_cooldown"] = rearmed_cooldown

@@ -7,6 +7,7 @@ const STATUS_STUN := "stun"
 const STATUS_CONFUSION := "confusion"
 const STATUS_REVERSE := "reverse"
 const STATUS_BURN := "burn"
+const STATUS_DASH_BLOCK := "dash_block"
 
 const SOURCE_PERK_FUSION_STATIC_FIELD := "perk_fusion_static_field"
 
@@ -34,6 +35,10 @@ const _STATUS_ALIASES := {
 	"reverse": STATUS_REVERSE,
 	"invert": STATUS_REVERSE,
 	"반전": STATUS_REVERSE,
+	"dash_block": STATUS_DASH_BLOCK,
+	"dash_disabled": STATUS_DASH_BLOCK,
+	"cannot_dash": STATUS_DASH_BLOCK,
+	"활주불가": STATUS_DASH_BLOCK,
 }
 
 var _status_sources: Dictionary = {}
@@ -189,6 +194,16 @@ func has_status(target: String, status_id: String) -> bool:
 	return not get_status(target, status_id).is_empty()
 
 
+func has_status_source(target: String, status_id: String, source: String) -> bool:
+	var normalized_target: String = _normalize_target(target)
+	var normalized_status: String = _normalize_status_id(status_id)
+	if normalized_target == "" or normalized_status == "":
+		return false
+	return _get_status_source_map(normalized_target, normalized_status).has(
+		_normalize_source(source, {})
+	)
+
+
 func has_status_effect(target: String = TARGET_PLAYER, cleansable_only: bool = true) -> bool:
 	var normalized_target: String = _normalize_target(target)
 	if normalized_target == "":
@@ -282,11 +297,13 @@ func get_actor_draw_context() -> Dictionary:
 		context["status_player_slow_active"] = true
 		context["status_player_slow_ratio"] = float(player_slow.get("ratio", 1.0))
 		context["status_player_slow_multiplier"] = float(player_slow.get("multiplier", 1.0))
+		context["status_player_slow_remaining_frames"] = float(player_slow.get("remaining_frames", 0.0))
 
 	var player_reverse: Dictionary = get_status(TARGET_PLAYER, STATUS_REVERSE)
 	if not player_reverse.is_empty():
 		context["status_player_reverse_active"] = true
 		context["status_player_reverse_ratio"] = float(player_reverse.get("ratio", 1.0))
+		context["status_player_reverse_remaining_frames"] = float(player_reverse.get("remaining_frames", 0.0))
 		context["stage3_curse_reverse_active"] = true
 		context["stage3_curse_reverse_ratio"] = float(player_reverse.get("ratio", 1.0))
 
@@ -294,6 +311,7 @@ func get_actor_draw_context() -> Dictionary:
 	if not player_burn.is_empty():
 		context["status_player_burn_active"] = true
 		context["status_player_burn_ratio"] = float(player_burn.get("ratio", 1.0))
+		context["status_player_burn_remaining_frames"] = float(player_burn.get("remaining_frames", 0.0))
 		context["stage4_player_burn_active"] = true
 		context["stage4_player_burn_ratio"] = float(player_burn.get("ratio", 1.0))
 
@@ -301,11 +319,19 @@ func get_actor_draw_context() -> Dictionary:
 	if not player_stun.is_empty():
 		context["status_player_stun_active"] = true
 		context["status_player_stun_ratio"] = float(player_stun.get("ratio", 1.0))
+		context["status_player_stun_remaining_frames"] = float(player_stun.get("remaining_frames", 0.0))
 
 	var player_confusion: Dictionary = get_status(TARGET_PLAYER, STATUS_CONFUSION)
 	if not player_confusion.is_empty():
 		context["status_player_confusion_active"] = true
 		context["status_player_confusion_ratio"] = float(player_confusion.get("ratio", 1.0))
+		context["status_player_confusion_remaining_frames"] = float(player_confusion.get("remaining_frames", 0.0))
+
+	var player_dash_block: Dictionary = get_status(TARGET_PLAYER, STATUS_DASH_BLOCK)
+	if not player_dash_block.is_empty():
+		context["status_player_dash_block_active"] = true
+		context["status_player_dash_block_ratio"] = float(player_dash_block.get("ratio", 1.0))
+		context["status_player_dash_block_remaining_frames"] = float(player_dash_block.get("remaining_frames", 0.0))
 
 	return context
 
@@ -343,11 +369,14 @@ func get_boss_ai_context() -> Dictionary:
 func get_player_control_context() -> Dictionary:
 	var player_reverse: Dictionary = get_status(TARGET_PLAYER, STATUS_REVERSE)
 	var player_stun: Dictionary = get_status(TARGET_PLAYER, STATUS_STUN)
+	var player_dash_block: Dictionary = get_status(TARGET_PLAYER, STATUS_DASH_BLOCK)
 	return {
 		"player_reverse_active": not player_reverse.is_empty(),
 		"player_reverse_ratio": float(player_reverse.get("ratio", 0.0)),
 		"player_stun_active": not player_stun.is_empty(),
 		"player_stun_ratio": float(player_stun.get("ratio", 0.0)),
+		"player_dash_blocked": not player_dash_block.is_empty(),
+		"player_dash_block_ratio": float(player_dash_block.get("ratio", 0.0)),
 	}
 
 
@@ -387,6 +416,10 @@ func is_player_reverse_active() -> bool:
 
 func is_player_stun_active() -> bool:
 	return has_status(TARGET_PLAYER, STATUS_STUN)
+
+
+func is_player_dash_blocked() -> bool:
+	return has_status(TARGET_PLAYER, STATUS_DASH_BLOCK)
 
 
 func is_curse_reverse_active() -> bool:
@@ -486,9 +519,13 @@ func _should_pause_entry_timer(entry: Dictionary, context: Dictionary) -> bool:
 
 
 func _should_clear_entry(entry: Dictionary, context: Dictionary) -> bool:
-	if not bool(entry.get("clear_when_serve_ends", false)):
-		return false
-	return not bool(context.get("waiting_for_serve", false))
+	if bool(entry.get("clear_when_serve_ends", false)) and not bool(context.get("waiting_for_serve", false)):
+		return true
+	if entry.has("required_stage") and int(context.get("current_stage", -1)) != int(entry.get("required_stage", -1)):
+		return true
+	if entry.has("required_boss_variant") and str(context.get("stage_boss_variant", "")) != str(entry.get("required_boss_variant", "")):
+		return true
+	return false
 
 
 func _clear_stage2_boss_disable_statuses(context: Dictionary, deps: Dictionary) -> void:

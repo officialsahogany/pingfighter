@@ -11575,3 +11575,15 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   with the procedural wave/shard/ring recipe as the second fallback. Base fill,
   both boss glows, overlay, flip mask, banner, and speech remain independent
   presentation layers; no route may mutate Alice's judgment state.
+
+## 2026-09-01 Feedback19 battle boss status CC
+
+- `scripts/status/status_effect_state.gd` owns the source-independent player
+  `dash_block` predicate. Stage 3 Poungui's Deadly Hug only applies and removes
+  its stable `teddy_deadly_hug` source; the shared dash input proxy, top status
+  strip, and right-pillar dash orb consume the common predicate.
+- `scripts/status/player_status_indicator_strip_renderer.gd` owns the fixed
+  semantic order, icon, localized label, and remaining-duration presentation
+  for player stun, confusion, slow, reverse, burn, and dash-block statuses.
+  It retains no per-slot state. `status_effect_overlay_renderer.gd` remains the
+  production call owner and delegates the screen-top strip exactly once.

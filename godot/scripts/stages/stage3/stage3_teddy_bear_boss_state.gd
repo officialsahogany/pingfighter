@@ -40,6 +40,7 @@ const DEADLY_HUG_DURATION_SEC := 300.0 / LEGACY_FPS
 const DEADLY_HUG_RUSH_SPEED := 6.0
 const DEADLY_HUG_ZONE_WIDTH := 350.0
 const DEADLY_HUG_ZONE_Y := 630.0
+const DEADLY_HUG_STATUS_SOURCE := "teddy_deadly_hug"
 
 const HEART_BEAM_COOLDOWN_SEC := 9.0
 const HEART_BEAM_INITIAL_COOLDOWN_SEC := HEART_BEAM_COOLDOWN_SEC
@@ -435,8 +436,37 @@ func _update_deadly_hug(step: float, _context: Dictionary, deps: Dictionary) -> 
 			deadly_hug_rush_active = false
 			deadly_hug_timer = DEADLY_HUG_DURATION_SEC
 			_play_audio(deps, "play_bomb_surprise_attach")
+		_sync_deadly_hug_dash_block_status(deps)
 		return
 	deadly_hug_timer = maxf(0.0, deadly_hug_timer - step)
+	_sync_deadly_hug_dash_block_status(deps)
+
+
+func _sync_deadly_hug_dash_block_status(deps: Dictionary) -> void:
+	var status_effect_state: Object = deps.get("status_effect_state", null)
+	if status_effect_state == null:
+		return
+	var source_active := (
+		status_effect_state.has_method("has_status_source")
+		and bool(status_effect_state.has_status_source("player", "dash_block", DEADLY_HUG_STATUS_SOURCE))
+	)
+	if is_deadly_hug_dash_blocked():
+		if not source_active and status_effect_state.has_method("apply_status"):
+			status_effect_state.apply_status(
+				"player",
+				"dash_block",
+				maxf(1.0, deadly_hug_timer * LEGACY_FPS),
+				{
+					"cleansable": false,
+					"icon_id": "dash_block",
+					"label": "활주불가",
+					"required_stage": STAGE_ID,
+					"required_boss_variant": VARIANT_ID,
+				},
+				DEADLY_HUG_STATUS_SOURCE
+			)
+	elif source_active and status_effect_state.has_method("clear_status"):
+		status_effect_state.clear_status("player", "dash_block", DEADLY_HUG_STATUS_SOURCE)
 
 
 func is_deadly_hug_dash_blocked() -> bool:

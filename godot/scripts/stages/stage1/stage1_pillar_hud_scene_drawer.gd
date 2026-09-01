@@ -357,6 +357,11 @@ func _draw_stage1_pillar_ui(
 	ui_context["gauge_orb_ki_jade_ornament_texture"] = _get_value(textures, "gauge_orb_ki_jade_ornament_texture")
 	ui_context["gauge_frame_spin_angle"] = orb_state.get_gauge_spin_angle(now_msec) if orb_state != null else 0.0
 	ui_context["dash_snapshot"] = dash_snapshot
+	ui_context["player_dash_blocked"] = (
+		status_effect_state != null
+		and status_effect_state.has_method("is_player_dash_blocked")
+		and bool(status_effect_state.is_player_dash_blocked())
+	)
 	ui_context["dash_flash_timer"] = feedback.get_dash_flash_timer() if feedback != null else 0.0
 	ui_context["dash_flash_duration"] = feedback.get_dash_flash_duration() if feedback != null else 0.55
 	ui_context["dash_divider_anim_progress"] = feedback.get_dash_divider_anim_progress() if feedback != null else 1.0

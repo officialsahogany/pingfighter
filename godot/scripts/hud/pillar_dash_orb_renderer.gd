@@ -149,6 +149,18 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 	if bool(context.get("show_half_label", true)) and available_tokens <= 0 and float(context.get("dash_available_timer", 0.0)) <= 0.0 and not bool(context.get("dash_active", false)):
 		var half_alpha: float = 0.50 + 0.30 * sin(t * 8.0)
 		pillar_drawer.draw_pillar_text_centered(canvas, center + Vector2(0.0, radius + 20.0 * scale_factor), "HALF", int(round(10.0 * scale_factor)), Color(0.72, 0.76, 1.0, half_alpha))
+	var dash_block_tint_alpha := get_dash_block_tint_alpha(context)
+	if dash_block_tint_alpha > 0.0:
+		_draw_dash_blocked_tint(canvas, center, content_radius, scale_factor, dash_block_tint_alpha)
+
+
+func get_dash_block_tint_alpha(context: Dictionary) -> float:
+	return 0.64 if bool(context.get("dash_blocked", false)) else 0.0
+
+
+func _draw_dash_blocked_tint(canvas: CanvasItem, center: Vector2, content_radius: float, scale_factor: float, tint_alpha: float) -> void:
+	canvas.draw_circle(center, content_radius + 3.0 * scale_factor, Color(0.015, 0.022, 0.04, tint_alpha))
+	canvas.draw_arc(center, content_radius, 0.0, TAU, 28, Color(0.34, 0.42, 0.54, 0.70), maxf(1.0, 1.5 * scale_factor))
 
 
 func get_orb_content_radius(orb_radius: float, frame_texture) -> float:
@@ -204,7 +216,7 @@ func _sync_boost_fx_host(
 	if not boost_fx_host.has_method("sync_slot"):
 		return false
 	var static_hud_lod := bool(context.get("pillar_hud_static_lod", false))
-	if static_hud_lod:
+	if static_hud_lod or bool(context.get("dash_blocked", false)):
 		# Static LOD path keeps the orb visible but suppresses heavy overlays.
 		boost_fx_host.sync_slot(center, radius, scale_factor, {
 			"elapsed": t,

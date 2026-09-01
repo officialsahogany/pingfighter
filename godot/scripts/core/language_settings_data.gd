@@ -2830,6 +2830,12 @@ const SKILL_DATA_RU := {
 }
 
 const EXACT_TEXT_EN := {
+	"기절": "Stun",
+	"혼란": "Confusion",
+	"둔화": "Slow",
+	"반전": "Reversed",
+	"화상": "Burn",
+	"활주불가": "Glide Disabled",
 	"활주 거리 7% 증가": "Glide distance increased by 7%",
 	"활주 거리 14% 증가": "Glide distance increased by 14%",
 	"활주 거리 21% 증가": "Glide distance increased by 21%",
@@ -3501,6 +3507,12 @@ const EXACT_TEXT_EN := {
 }
 
 const EXACT_TEXT_ZH := {
+	"기절": "眩晕",
+	"혼란": "混乱",
+	"둔화": "减速",
+	"반전": "反转",
+	"화상": "灼烧",
+	"활주불가": "无法冲刺",
 	"활주 거리 7% 증가": "滑步距离增加7%",
 	"활주 거리 14% 증가": "滑步距离增加14%",
 	"활주 거리 21% 증가": "滑步距离增加21%",
@@ -4172,6 +4184,12 @@ const EXACT_TEXT_ZH := {
 }
 
 const EXACT_TEXT_JA := {
+	"기절": "気絶",
+	"혼란": "混乱",
+	"둔화": "鈍化",
+	"반전": "反転",
+	"화상": "火傷",
+	"활주불가": "ダッシュ不可",
 	"활주 거리 7% 증가": "滑走距離が7%増加",
 	"활주 거리 14% 증가": "滑走距離が14%増加",
 	"활주 거리 21% 증가": "滑走距離が21%増加",
@@ -4843,6 +4861,12 @@ const EXACT_TEXT_JA := {
 }
 
 const EXACT_TEXT_ES := {
+	"기절": "Aturdimiento",
+	"혼란": "Confusión",
+	"둔화": "Ralentización",
+	"반전": "Controles invertidos",
+	"화상": "Quemadura",
+	"활주불가": "Deslizamiento desactivado",
 	"활주 거리 7% 증가": "Distancia de deslizamiento aumentada un 7%",
 	"활주 거리 14% 증가": "Distancia de deslizamiento aumentada un 14%",
 	"활주 거리 21% 증가": "Distancia de deslizamiento aumentada un 21%",
@@ -5516,6 +5540,12 @@ const EXACT_TEXT_ES := {
 const EXACT_TEXT_PT_BR := EXACT_TEXT_EN
 
 const EXACT_TEXT_PT_BR_OVERRIDES := {
+	"기절": "Atordoamento",
+	"혼란": "Confusão",
+	"둔화": "Lentidão",
+	"반전": "Controles invertidos",
+	"화상": "Queimadura",
+	"활주불가": "Investida desativada",
 	"활주 거리 7% 증가": "Distância do deslize aumentada em 7%",
 	"활주 거리 14% 증가": "Distância do deslize aumentada em 14%",
 	"활주 거리 21% 증가": "Distância do deslize aumentada em 21%",
@@ -5818,6 +5848,12 @@ const EXACT_TEXT_PT_BR_OVERRIDES := {
 const EXACT_TEXT_RU := EXACT_TEXT_EN
 
 const EXACT_TEXT_RU_OVERRIDES := {
+	"기절": "Оглушение",
+	"혼란": "Смятение",
+	"둔화": "Замедление",
+	"반전": "Инверсия",
+	"화상": "Ожог",
+	"활주불가": "Рывок недоступен",
 	"활주 거리 7% 증가": "Дальность скольжения увеличена на 7%",
 	"활주 거리 14% 증가": "Дальность скольжения увеличена на 14%",
 	"활주 거리 21% 증가": "Дальность скольжения увеличена на 21%",

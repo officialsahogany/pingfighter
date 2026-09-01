@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BossHealthBarRenderer := preload("res://scripts/status/boss_health_bar_renderer.gd")
+const PlayerStatusIndicatorStripRenderer := preload("res://scripts/status/player_status_indicator_strip_renderer.gd")
 
 const STUN_STAR_FILL := Color(1.0, 1.0, 100.0 / 255.0, 1.0)
 const STUN_STAR_OUTLINE := Color(1.0, 200.0 / 255.0, 0.0, 1.0)
@@ -11,6 +12,7 @@ const SPIDER_WAVE_SEGMENTS := 20
 var _unit_stun_star_points := PackedVector2Array()
 var _question_size_cache: Dictionary = {}
 var boss_health_bar_renderer: Object = BossHealthBarRenderer.new()
+var player_status_indicator_strip_renderer: Object = PlayerStatusIndicatorStripRenderer.new()
 
 
 func draw_boss_status_overlays(
@@ -73,6 +75,11 @@ func draw_player_status_overlays(
 		return
 	if bool(context.get("status_player_stun_active", false)) and not bool(context.get("status_player_stun_stars_suppressed", false)):
 		_draw_player_stun_stars(canvas, player_pos, player_paddle_size, player_visual_rect, shake_offset, options)
+	player_status_indicator_strip_renderer.draw(canvas, context, options)
+
+
+func build_player_status_indicator_entries(context: Dictionary) -> Array:
+	return player_status_indicator_strip_renderer.build_entries(context)
 
 
 func draw_boss_cooldown_pause_marker(

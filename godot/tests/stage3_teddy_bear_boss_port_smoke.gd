@@ -4,6 +4,8 @@ const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss
 const TeddyBearBossState := preload("res://scripts/stages/stage3/stage3_teddy_bear_boss_state.gd")
 const Stage3BossVariantSkillState := preload("res://scripts/stages/stage3/stage3_boss_variant_skill_state.gd")
 const Stage3DashBlockInputProxy := preload("res://scripts/stages/stage3/stage3_dash_block_input_proxy.gd")
+const StatusEffectState := preload("res://scripts/status/status_effect_state.gd")
+const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
 
 var failures: Array[String] = []
 
@@ -195,18 +197,25 @@ func _verify_cotton_bomb_slow_fragments_and_ghost_curve() -> void:
 func _verify_deadly_hug_dash_lane() -> void:
 	var state := TeddyBearBossState.new()
 	var audio := FakeAudio.new()
+	var shared_status := StatusEffectState.new()
 	var context := _context()
-	var deps := {"audio": audio}
+	var deps := {"audio": audio, "status_effect_state": shared_status}
 	state._activate_deadly_hug(context, deps)
 	for _index in range(32):
 		state.update(0.05, context, deps)
 	_expect(not state.deadly_hug_rush_active and state.deadly_hug_timer > 0.0, "deadly hug must rush at 6px/f and open the 300f zone at Y630")
 	_expect(state.is_deadly_hug_dash_blocked(), "player inside the 350px hug zone must be dash-blocked")
+	_expect(shared_status.is_player_dash_blocked(), "Deadly Hug must register the shared player dash-block predicate")
+	var actor_context: Dictionary = shared_status.get_actor_draw_context()
+	_expect(bool(actor_context.get("status_player_dash_block_active", false)), "shared draw context must publish the dash-block indicator")
+	_expect(float(actor_context.get("status_player_dash_block_remaining_frames", 0.0)) > 0.0, "dash-block indicator must publish remaining duration")
+	var strip_entries: Array = StatusEffectOverlayRenderer.new().build_player_status_indicator_entries(actor_context)
+	_expect(strip_entries.size() == 1 and str(strip_entries[0].get("id", "")) == "dash_block", "screen-top status strip must register the active dash-block entry")
 	var input := FakeInputReader.new()
 	var skill_proxy := Stage3BossVariantSkillState.new()
 	skill_proxy.active_variant = "teddy_bear"
 	skill_proxy.teddy_bear_state = state
-	var dash_proxy := Stage3DashBlockInputProxy.new().configure(input, skill_proxy)
+	var dash_proxy := Stage3DashBlockInputProxy.new().configure(input, skill_proxy, shared_status)
 	var snapshot: Dictionary = dash_proxy.get_snapshot()
 	_expect(not bool(snapshot.get("down_pressed", true)), "dedicated dash lane must suppress the down trigger inside hug")
 	_expect(bool(snapshot.get("left_pressed", false)), "hug dash lock must preserve horizontal movement")
@@ -215,7 +224,13 @@ func _verify_deadly_hug_dash_lane() -> void:
 	outside_context["player_pos"] = Vector2(0.0, 680.0)
 	state.update(0.0, outside_context, deps)
 	_expect(not state.is_deadly_hug_dash_blocked(), "player outside the authored hug width must keep dash")
+	_expect(not shared_status.is_player_dash_blocked(), "leaving Deadly Hug must remove only its shared dash-block source")
 	_expect(bool(dash_proxy.get_snapshot().get("down_pressed", false)), "dash input must restore immediately outside the zone")
+	shared_status.apply_status("player", "dash_disabled", 60.0, {"cleansable": false}, "other_dash_block_source")
+	_expect(shared_status.is_player_dash_blocked(), "any future source using the shared dash-block ID must reach the same predicate")
+	_expect(not bool(dash_proxy.get_snapshot().get("down_pressed", true)), "shared dash input proxy must block a non-Deadly-Hug dash-block source")
+	shared_status.clear_status("player", "dash_block", "other_dash_block_source")
+	_expect(bool(dash_proxy.get_snapshot().get("down_pressed", false)), "clearing the final shared dash-block source must restore dash")
 	for _index in range(101):
 		state.update(0.05, outside_context, deps)
 	_expect(state.deadly_hug_timer <= 0.0, "deadly hug must expire after 300f")

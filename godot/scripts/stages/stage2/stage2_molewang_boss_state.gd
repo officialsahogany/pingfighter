@@ -12,7 +12,7 @@ const TUNNEL_INITIAL_COOLDOWN_SEC := TUNNEL_COOLDOWN_SEC
 const TUNNEL_DIG_SEC := 30.0 / 60.0
 const TUNNEL_TRAVEL_SEC := 40.0 / 60.0
 const TUNNEL_EMERGE_SEC := 40.0 / 60.0
-const TUNNEL_RETURN_SEC := 60.0 / 60.0
+const TUNNEL_RETURN_SEC := 36.0 / 60.0
 const TUNNEL_MOUND_INTERVAL_SEC := 4.0 / 60.0
 const TUNNEL_MAX_MOUNDS := 10
 const TUNNEL_PLAYER_HIT_IFRAMES := 36.0
@@ -523,7 +523,9 @@ func _resolve_tunnel_emerge_pos(context: Dictionary) -> Vector2:
 	var play_right := float(context.get("play_right", 760.0))
 	var field_height := float(context.get("height", 750.0))
 	var target_x := player_pos.x + player_size.x * 0.5 - boss_width * 0.5
-	var target_y := player_pos.y - boss_height * 0.65
+	# Surface close enough to the player paddle for the attack to read as a
+	# committed lower emerge instead of stopping in the shallow mid-field band.
+	var target_y := player_pos.y - boss_height * 0.25
 	return Vector2(
 		clampf(target_x, play_left, play_right - boss_width),
 		clampf(target_y, BOSS_HOME_Y, field_height - boss_height)

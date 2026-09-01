@@ -39,6 +39,7 @@ func build_dash_orb_context(context: Dictionary, orb_drawer: Object) -> Dictiona
 		"dash_active": dash_snapshot.get("active", false),
 		"dash_recovering": dash_snapshot.get("recovering", false),
 		"dash_stun_timer": dash_snapshot.get("stun_timer", 0.0),
+		"dash_blocked": bool(context.get("player_dash_blocked", false)),
 		"frame_texture": context.get("dash_frame_texture", null),
 		"bell_cell_texture": context.get("dash_token_bell_cell_texture", null),
 		"frame_spin_angle": context.get("dash_frame_spin_angle", 0.0),

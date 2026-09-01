@@ -18,6 +18,7 @@ var _cached_status_effect_state: Object = null
 var _cached_status_input_proxy: Object = null
 var _cached_dash_lock_input_reader: Object = null
 var _cached_dash_lock_stage3_boss_skill_state: Object = null
+var _cached_dash_lock_status_effect_state: Object = null
 var _cached_dash_lock_input_proxy: Object = null
 var _cached_skill_lock_input_reader: Object = null
 var _cached_skill_lock_mythic_item_runtime: Object = null
@@ -55,7 +56,7 @@ func build_deps(registry: Object, character_type: String = PlayerCharacterRuntim
 	# transform lock is active this bypasses only the player-skill lock; the boss-owned dash lock
 	# remains authoritative. Status/curse gates still suppress dash.
 	var status_input_reader: Object = _build_status_input_reader(input_reader, stage3_boss_skill_state, status_effect_state)
-	var dash_input_reader: Object = _build_dash_lock_input_reader(status_input_reader, stage3_boss_skill_state)
+	var dash_input_reader: Object = _build_dash_lock_input_reader(status_input_reader, stage3_boss_skill_state, status_effect_state)
 	var routed_input_reader: Object = _build_skill_lock_input_reader(status_input_reader, mythic_item_runtime, lingpet_runtime)
 	var lingpet_mount_active := _is_baekrin_mount_active(lingpet_runtime)
 	return {
@@ -142,21 +143,24 @@ func _build_status_input_reader(input_reader: Object, stage3_boss_skill_state: O
 	return _cached_status_input_proxy
 
 
-func _build_dash_lock_input_reader(input_reader: Object, stage3_boss_skill_state: Object) -> Object:
-	if input_reader == null or stage3_boss_skill_state == null:
+func _build_dash_lock_input_reader(input_reader: Object, stage3_boss_skill_state: Object, status_effect_state: Object) -> Object:
+	if input_reader == null or (stage3_boss_skill_state == null and status_effect_state == null):
 		_cached_dash_lock_input_reader = null
 		_cached_dash_lock_stage3_boss_skill_state = null
+		_cached_dash_lock_status_effect_state = null
 		_cached_dash_lock_input_proxy = null
 		return input_reader
 	if (
 		_cached_dash_lock_input_proxy != null
 		and input_reader == _cached_dash_lock_input_reader
 		and stage3_boss_skill_state == _cached_dash_lock_stage3_boss_skill_state
+		and status_effect_state == _cached_dash_lock_status_effect_state
 	):
 		return _cached_dash_lock_input_proxy
 	_cached_dash_lock_input_reader = input_reader
 	_cached_dash_lock_stage3_boss_skill_state = stage3_boss_skill_state
-	_cached_dash_lock_input_proxy = Stage3DashBlockInputProxy.new().configure(input_reader, stage3_boss_skill_state)
+	_cached_dash_lock_status_effect_state = status_effect_state
+	_cached_dash_lock_input_proxy = Stage3DashBlockInputProxy.new().configure(input_reader, stage3_boss_skill_state, status_effect_state)
 	return _cached_dash_lock_input_proxy
 
 
