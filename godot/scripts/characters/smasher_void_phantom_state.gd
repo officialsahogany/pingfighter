@@ -38,11 +38,13 @@ const VoidPhantomRendererScript := preload("res://scripts/characters/smasher_voi
 const DECOY_WALL_MARGIN := EnergyBallRendererScript.BALL_RENDER_RADIUS
 const PHASE_ADVANCE_PER_FRAME := 0.11
 const POP_LIFETIME_FRAMES := 12.0
-# 발동 타구의 나가는 공속을 -40% 눌러 기만 비행을 길게 만든다. 보스 예측기가
-# 잠긴 환영을 향해 자리를 잡을 시간을 벌어주는 것이 이 초식의 값이므로, 감속은
-# 연출이 아니라 기만 성능 그 자체다. 창은 "보스가 가드할 때까지"이고, 원속은
-# 보스 반사 지점(paddle_bounce_controller)에서 크기만 복원된다.
-const LAUNCH_SPEED_SLOW_FACTOR := 0.8
+# (휴면 기계) 원 설계: 발동 타구의 나가는 공속을 눌러 기만 비행을 길게 만들고,
+# 창은 "보스가 가드할 때까지", 원속은 보스 반사 지점(paddle_bounce_controller)
+# 에서 크기만 복원된다.
+# 9/1 설계 결정: 발동 타구 감속 제거(1.0=항등). 항등에서는 감속 창 자체가
+# 열리지 않아(try_launch_on_player_hit) 복원/하한 게이트 기계가 완전 휴면한다.
+# 배율을 되살릴 땐 씰의 항등 핀과 스킬 설명 카피부터 갱신할 것.
+const LAUNCH_SPEED_SLOW_FACTOR := 1.0
 const CHARGE_DURATION_FRAMES := 60.0
 const CUTIN_FREEZE_DURATION := 1.65
 const CHARGE_SPRITE_FRAME_COUNT := 16
@@ -182,7 +184,11 @@ func try_launch_on_player_hit(ball_vel: Vector2, context: Dictionary, deps: Dict
 	# 환영은 눌린 뒤의 속도를 복제해야 한다 — 실제 공만 느려지면 환영이 앞서
 	# 나가면서 "어느 쪽이 진짜인가"가 첫 프레임부터 들통난다.
 	var launch_vel: Vector2 = ball_vel * LAUNCH_SPEED_SLOW_FACTOR
-	_suppressed_launch_speed = ball_vel.length()
+	# 감속 창은 실제 감속이 있을 때만 연다(항등 배율=휴면). 항등에서 열어 두면
+	# 보스 가드 복원이 반사 가속분을 발동 원속으로 되감는 부작용만 남는다.
+	_suppressed_launch_speed = (
+		ball_vel.length() if launch_vel.length() < ball_vel.length() - 0.001 else 0.0
+	)
 	_pending_launch_velocity = launch_vel
 	_charge_elapsed_frames = 0.0
 	_charge_audio_started = false

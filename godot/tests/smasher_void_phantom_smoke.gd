@@ -327,10 +327,10 @@ func _run() -> void:
 	_test_charge_holds_ball_then_releases_through_real_motion_owner()
 	_test_charge_audio_plays_on_first_real_charge_tick()
 	_test_charge_locks_player_control_for_the_same_60_frames()
-	_test_launch_slows_the_ball_and_decoys_together()
-	_test_slow_survives_the_minimum_rally_speed_floor()
-	_test_boss_guard_restores_the_original_speed()
-	_test_slow_window_closes_without_a_boss_guard()
+	_test_launch_keeps_ball_and_decoys_at_full_speed()
+	_test_minimum_rally_floor_stays_live_after_launch()
+	_test_boss_guard_gets_no_restore_intervention()
+	_test_slow_window_never_opens()
 	_test_decoy_count_is_always_two()
 	_test_launch_requires_the_full_command()
 	_test_one_shot_does_not_respawn_on_later_ascents()
@@ -569,7 +569,7 @@ func _test_charge_holds_ball_then_releases_through_real_motion_owner() -> void:
 	_expect(not state.is_charging(), "60프레임째에는 차지가 끝나야 한다")
 	_expect(not bool(scene.get("skip_ball_motion_step", true)), "발사 프레임에는 stale skip을 반드시 내려야 한다")
 	var expected_speed: float = out_vel.length() * SmasherVoidPhantomState.LAUNCH_SPEED_SLOW_FACTOR
-	_expect(is_equal_approx(_vec(scene, "ball_vel").length(), expected_speed), "발사 프레임에는 보존한 -20%% 속도로 공을 복원해야 한다")
+	_expect(is_equal_approx(_vec(scene, "ball_vel").length(), expected_speed), "발사 프레임에는 원속 그대로(감속 없음) 공을 복원해야 한다")
 	var release_snapshot: Dictionary = state.get_snapshot()
 	_expect(int(release_snapshot.get("void_phantom_roll_count", 0)) == 1, "기만 굴림은 차지 해제 시 정확히 한 번이어야 한다")
 	_expect(int(release_snapshot.get("void_phantom_decoy_count", 0)) == 2, "차지 해제와 동시에 환영공 2개가 생성돼야 한다")
@@ -690,7 +690,7 @@ func _test_charge_audio_plays_on_first_real_charge_tick() -> void:
 	_expect(cancel_audio.launch_count == 0, "중단된 차징이 발사 블라스트를 내면 안 된다")
 
 
-# 발동 타구 감속(-20%) 계약. 실제 step_motion 을 관통한 scene["ball_vel"] 로 본다.
+# 발동 타구 계약: 감속 없음(항등) — 9/1 설계 결정. 실제 step_motion 을 관통한 scene["ball_vel"] 로 본다.
 func _test_charge_locks_player_control_for_the_same_60_frames() -> void:
 	var harness: Dictionary = _drive_player_charge_start(
 		_command_snapshot(), Vector2(5.0, -16.0)
@@ -744,46 +744,46 @@ func _test_charge_locks_player_control_for_the_same_60_frames() -> void:
 	_expect(_vec(unlocked, "player_pos").x > start_pos.x, "발사 다음 플레이어 업데이트에는 같은 방향 입력이 다시 이동해야 한다")
 
 
-func _test_launch_slows_the_ball_and_decoys_together() -> void:
+func _test_launch_keeps_ball_and_decoys_at_full_speed() -> void:
 	var out_vel := Vector2(6.0, -18.0)
 	var harness: Dictionary = _drive_player_paddle_hit(_command_snapshot(), out_vel)
 	var state: Object = harness["state"]
-	_expect(state.is_active(), "감속 레그 사전조건: 발동 성공")
+	_expect(state.is_active(), "발사 속도 레그 사전조건: 발동 성공")
 
 	var launched: Vector2 = _vec(harness["scene"], "ball_vel")
 	var expected_speed: float = out_vel.length() * SmasherVoidPhantomState.LAUNCH_SPEED_SLOW_FACTOR
 	_expect(
 		is_equal_approx(launched.length(), expected_speed),
-		"발동 타구는 나가는 공속을 -20%%로 눌러 scene 에 반영해야 한다 (%.3f vs %.3f)" % [launched.length(), expected_speed]
+		"발동 타구는 원속 그대로 scene 에 반영해야 한다 (%.3f vs %.3f)" % [launched.length(), expected_speed]
 	)
 	_expect(
 		is_equal_approx(launched.angle(), out_vel.angle()),
-		"감속은 크기만 바꾼다 — 각도가 틀어지면 '맞은 각도로 나간다' 계약이 깨진다"
+		"발사는 각도를 틀지 않는다 — '맞은 각도로 나간다' 계약"
 	)
 
 	# 환영이 실제 공보다 빠르면 어느 쪽이 진짜인지 첫 프레임에 들통난다.
 	var decoy_speeds: Array = _decoy_speeds(state)
-	_expect(not decoy_speeds.is_empty(), "감속 레그 사전조건: 환영 생성")
+	_expect(not decoy_speeds.is_empty(), "발사 속도 레그 사전조건: 환영 생성")
 	for speed_value in decoy_speeds:
 		_expect(
 			is_equal_approx(float(speed_value), expected_speed),
-			"환영은 감속된 실제 공과 같은 속력이어야 한다 (%.3f vs %.3f)" % [speed_value, expected_speed]
+			"환영은 실제 공과 같은 속력이어야 한다 (%.3f vs %.3f)" % [speed_value, expected_speed]
 		)
 	_expect(
-		is_equal_approx(float(state.peek_suppressed_launch_speed()), out_vel.length()),
-		"복원용 원속은 감속 '전' 크기를 들고 있어야 한다"
+		is_equal_approx(float(state.peek_suppressed_launch_speed()), 0.0),
+		"감속이 없으므로(항등) 복원 창은 아예 열리지 않아야 한다"
 	)
 
 
-# ⚠️최저속 하한은 ball_vel 클램프 + impact_boost 재승수로 이중이라, 한쪽만 풀면
-# 감속이 조용히 먹힌다. 실제 apply_ball_speed_limits 를 태워 양쪽을 함께 본다.
-func _test_slow_survives_the_minimum_rally_speed_floor() -> void:
-	# 게이트의 전제 자체를 먼저 못 박는다 — 평범한 랠리 타구를 -20% 하면
-	# 실 정책 하한 아래로 내려가므로 게이트가 없으면 감속이 무력화된다.
+# 감속 제거(항등) 후 계약: 감속 창이 없으므로 발동 직후 상태로도 최저속 하한
+# 억제가 걸리면 안 된다. 실제 apply_ball_speed_limits 를 태워 발동 상태·무상태
+# 양쪽에서 하한이 살아 있음을 본다.
+func _test_minimum_rally_floor_stays_live_after_launch() -> void:
+	# 설계 결정 핀 — 배율을 되살리면 이 레그를 감속 창 하한 억제 계약으로 되돌릴 것.
 	var floor_speed: float = float(BallSpeedPolicy.new().get_minimum_rally_speed({}))
 	_expect(
-		11.0 * SmasherVoidPhantomState.LAUNCH_SPEED_SLOW_FACTOR < floor_speed,
-		"게이트 전제 붕괴: -20%% 한 평범한 타구가 실 하한(%.2f) 위면 이 게이트는 무의미하다" % floor_speed
+		is_equal_approx(SmasherVoidPhantomState.LAUNCH_SPEED_SLOW_FACTOR, 1.0),
+		"감속 제거 설계 결정이 뒤집혔다 — 의도 변경이면 씰·카피 락스텝 갱신 필요(하한 %.2f)" % floor_speed
 	)
 
 	var motion := BallFrameMotionController.new()
@@ -791,21 +791,20 @@ func _test_slow_survives_the_minimum_rally_speed_floor() -> void:
 	var slowed := Vector2(0.0, -9.0)
 
 	var armed: Object = _drive_player_paddle_hit(_command_snapshot(), Vector2(0.0, -15.0))["state"]
-	_expect(float(armed.peek_suppressed_launch_speed()) > 0.0, "하한 레그 사전조건: 감속 창 열림")
+	_expect(
+		is_equal_approx(float(armed.peek_suppressed_launch_speed()), 0.0),
+		"항등 배율에서는 발동 직후에도 감속 창이 열리면 안 된다"
+	)
 	var armed_scene := {"ball_vel": slowed, "ball_impact_boost": 1.0, "max_ball_speed": 26.0}
 	motion.apply_ball_speed_limits(
 		armed_scene, {"ball_physics": physics, "smasher_void_phantom_state": armed}
 	)
 	_expect(
-		is_equal_approx(_vec(armed_scene, "ball_vel").length(), slowed.length()),
-		"감속 창에서는 최저속 클램프가 공속을 되돌리면 안 된다 (%.3f)" % _vec(armed_scene, "ball_vel").length()
-	)
-	_expect(
-		is_equal_approx(float(armed_scene.get("ball_impact_boost", 0.0)), 1.0),
-		"impact_boost 재승수까지 막아야 실효 이동거리가 실제로 느려진다"
+		is_equal_approx(_vec(armed_scene, "ball_vel").length(), physics.minimum_rally_speed),
+		"감속 창이 없으니 발동 직후에도 최저속 하한이 정상 동작해야 한다 (%.3f)" % _vec(armed_scene, "ball_vel").length()
 	)
 
-	# ⭐대조군: 창이 닫힌 평범한 공에서 하한이 죽으면 전역 회귀다.
+	# ⭐대조군: 무상태 평범한 공 — 하한이 죽으면 전역 회귀다.
 	var idle_scene := {"ball_vel": slowed, "ball_impact_boost": 1.0, "max_ball_speed": 26.0}
 	motion.apply_ball_speed_limits(
 		idle_scene,
@@ -813,60 +812,60 @@ func _test_slow_survives_the_minimum_rally_speed_floor() -> void:
 	)
 	_expect(
 		is_equal_approx(_vec(idle_scene, "ball_vel").length(), physics.minimum_rally_speed),
-		"허공환영 창 밖에서는 최저속 하한이 그대로 살아 있어야 한다 (%.3f)" % _vec(idle_scene, "ball_vel").length()
+		"허공환영 무상태에서도 최저속 하한이 그대로 살아 있어야 한다 (%.3f)" % _vec(idle_scene, "ball_vel").length()
 	)
 
 
-# 감속 창의 계약은 "보스가 가드할 때까지"다. ⚠️상태 헬퍼 반환값만 보면 실경로를
-# 안 지나므로, 실제 PaddleBounceController 를 보스(is_player=false)로 태운다.
-func _test_boss_guard_restores_the_original_speed() -> void:
+# 감속 제거(항등) 후 계약: 감속 창이 열리지 않으므로 보스 가드 반사에 복원
+# 개입이 없어야 한다. ⚠️상태 헬퍼 반환값만 보면 실경로를 안 지나므로, 실제
+# PaddleBounceController 를 보스(is_player=false)로 태워 무상태 대조군과 같은
+# 결과가 나오는지 본다.
+func _test_boss_guard_gets_no_restore_intervention() -> void:
+	# 반사의 소량 확률 지터를 재현 가능하게 고정한다(속도 델타 판정 안정화).
+	seed(20260901)
 	var harness: Dictionary = _drive_player_paddle_hit(_command_snapshot(), Vector2(0.0, -18.0))
 	var state: Object = harness["state"]
-	var original_speed: float = float(state.peek_suppressed_launch_speed())
-	_expect(original_speed > 0.0, "복원 레그 사전조건: 감속 창 열림")
-	var slowed_vel: Vector2 = _vec(harness["scene"], "ball_vel")
-
-	var guarded_speed: float = _vec(_drive_boss_guard_bounce(slowed_vel, state), "ball_vel").length()
-	_expect(
-		guarded_speed >= original_speed - 0.01,
-		"보스 가드 반사는 원속으로 되돌아와야 한다 — 아니면 감속이 랠리 전체로 샌다 (%.3f < %.3f)"
-			% [guarded_speed, original_speed]
-	)
 	_expect(
 		is_equal_approx(float(state.peek_suppressed_launch_speed()), 0.0),
-		"가드 1회로 창이 닫혀야 한다(최저속 하한도 즉시 복귀)"
+		"복원 레그 사전조건: 항등 배율에서는 감속 창이 열리지 않는다"
 	)
+	var launch_vel: Vector2 = _vec(harness["scene"], "ball_vel")
 
-	# ⭐대조군: 감속 창이 없는 평범한 보스 반사는 이 복원을 받으면 안 된다.
-	# 랠리 가속분까지 감안해 '창 유무로 결과가 갈리는지'로 판정한다.
+	var guarded_speed: float = _vec(_drive_boss_guard_bounce(launch_vel, state), "ball_vel").length()
 	var plain_speed: float = _vec(
-		_drive_boss_guard_bounce(slowed_vel, SmasherVoidPhantomState.new()), "ball_vel"
+		_drive_boss_guard_bounce(launch_vel, SmasherVoidPhantomState.new()), "ball_vel"
 	).length()
+	# 복원 기계가 깨어나 발동 원속으로 되감으면 두 결과가 갈라진다(구 감속
+	# 시대에는 +8px/frame 급 격차였다). 반사 자체의 소량 지터만 허용.
 	_expect(
-		guarded_speed > plain_speed + 0.5,
-		"감속 창이 있을 때만 원속 복원이 일어나야 한다 (창: %.3f, 대조군: %.3f)" % [guarded_speed, plain_speed]
+		absf(guarded_speed - plain_speed) <= 0.5,
+		"감속이 없으니 보스 가드 반사는 무상태 대조군과 같아야 한다 (창: %.3f, 대조군: %.3f)"
+			% [guarded_speed, plain_speed]
 	)
 
 
-# 보스 가드 없이 하강 전환한 공(디플렉트 등)에서 창이 남으면, 한참 뒤의 무관한
-# 보스 반사가 이 원속으로 부풀려진다(스테일 복원).
-func _test_slow_window_closes_without_a_boss_guard() -> void:
+# 감속 제거(항등) 후 계약: 감속 창은 발동·하강 전환 틱·라운드 리셋 어느 시점에도
+# 열려 있으면 안 된다(열리면 한참 뒤의 무관한 보스 반사가 발동 원속으로
+# 재작성되는 스테일 복원이 부활한다). 배율을 되살릴 땐 이 레그를 창 개폐
+# 계약(열림 사전조건 + 닫힘)으로 되돌릴 것.
+func _test_slow_window_never_opens() -> void:
 	var harness: Dictionary = _drive_player_paddle_hit(_command_snapshot(), Vector2(0.0, -12.0))
 	var state: Object = harness["state"]
-	_expect(float(state.peek_suppressed_launch_speed()) > 0.0, "누수 레그 사전조건: 감속 창 열림")
+	_expect(
+		is_equal_approx(float(state.peek_suppressed_launch_speed()), 0.0),
+		"발동 직후에도 감속 창이 열리면 안 된다(항등 배율)"
+	)
 	state.apply_ball_path_tick(1.0, _descending_context(), harness["deps"])
 	_expect(
 		is_equal_approx(float(state.peek_suppressed_launch_speed()), 0.0),
-		"가드 없이 하강 전환하면 감속 창은 닫혀야 한다"
+		"하강 전환 틱 뒤에도 감속 창은 닫힌 채여야 한다"
 	)
 
-	# 라운드 리셋도 창을 남기면 안 된다(다음 라운드 첫 보스 반사가 부풀려진다).
 	var live: Object = _drive_player_paddle_hit(_command_snapshot(), Vector2(0.0, -12.0))["state"]
-	_expect(float(live.peek_suppressed_launch_speed()) > 0.0, "리셋 레그 사전조건: 감속 창 열림")
 	live.reset_round()
 	_expect(
 		is_equal_approx(float(live.peek_suppressed_launch_speed()), 0.0),
-		"라운드 리셋은 감속 창을 지워야 한다"
+		"라운드 리셋 뒤에도 감속 창은 닫힌 채여야 한다"
 	)
 
 
