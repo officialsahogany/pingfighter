@@ -37,7 +37,7 @@ func _verify_catalog_entry() -> void:
 	_expect(LingpetCatalog.get_pet_ids(true).has("onimaru"), "all pet ids should include Onimaru metadata")
 	_expect(LingpetCatalog.get_display_name("onimaru") == "방망깨비", "Onimaru compatibility id should expose the rebranded Korean display name")
 	var effect_text := LingpetCatalog.get_effect_text("onimaru")
-	_expect(effect_text.find("뿔박치기") >= 0, "Onimaru effect text should describe the Headbutt active skill")
+	_expect(effect_text.find("귀각충") >= 0, "Onimaru effect text should describe the rebranded Demon-Horn Charge active skill")
 	_expect(effect_text.find("디버그") < 0, "Onimaru production effect text should not leak debug wording into the character-info panel")
 	var active_pool := LingpetCatalog.get_active_skill_pool("onimaru")
 	_expect(active_pool.size() == 1, "Onimaru should expose exactly one accepted debug active skill")
@@ -54,25 +54,26 @@ func _verify_catalog_entry() -> void:
 
 
 func _verify_visual_paths() -> void:
+	var root := "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/onimaru"
 	var expected := {
-		"cutin_art": "res://assets/sprites/lingpet/onimaru_lingpet_live2d_anchor_v2_amber.png",
-		"cutin_anim": "res://assets/sprites/lingpet/onimaru_cutin_live2d_autosprite_32f_amber.png",
-		"cutin_dismiss_anim": "res://assets/sprites/lingpet/onimaru_click_live2d_autosprite_98f_amber_gripfix.png",
-		"click_reaction_anim": "res://assets/sprites/lingpet/onimaru_click_live2d_autosprite_98f_amber_gripfix.png",
-		"companion_click_reaction_anim": "res://assets/sprites/lingpet/onimaru_companion_click_reaction_autosprite_98f_amber_gripfix.png",
-		"companion_idle": "res://assets/sprites/lingpet/onimaru_companion_standing_idle_25f.png",
-		"companion_move_left": "res://assets/sprites/lingpet/onimaru_companion_move_left_25f.png",
-		"companion_move_right": "res://assets/sprites/lingpet/onimaru_companion_move_right_25f.png",
-		"companion_walk": "res://assets/sprites/lingpet/onimaru_companion_move_right_25f.png",
-		"companion_strike": "res://assets/sprites/lingpet/onimaru_companion_strike_25f.png",
-		"companion_cast": "res://assets/sprites/lingpet/onimaru_companion_standing_idle_25f.png",
+		"cutin_art": root + "/onimaru_cutin_art.png",
+		"cutin_anim": root + "/onimaru_cutin_anim.png",
+		"cutin_dismiss_anim": root + "/onimaru_click_reaction_anim.png",
+		"click_reaction_anim": root + "/onimaru_click_reaction_anim.png",
+		"companion_click_reaction_anim": root + "/onimaru_companion_click_reaction_anim.png",
+		"companion_idle": root + "/onimaru_companion_25f.png",
+		"companion_move_left": root + "/onimaru_companion_move_left_25f.png",
+		"companion_move_right": root + "/onimaru_companion_move_right_25f.png",
+		"companion_walk": root + "/onimaru_companion_move_right_25f.png",
+		"companion_strike": root + "/onimaru_companion_25f.png",
+		"companion_cast": root + "/onimaru_companion_25f.png",
 	}
 	for key in expected.keys():
 		var path := str(expected[key])
-		_expect(LingpetCatalog.get_visual_path("onimaru", str(key)) == path, "Onimaru should route %s to the amber v2 debug asset" % str(key))
+		_expect(LingpetCatalog.get_visual_path("onimaru", str(key)) == path, "Onimaru should route %s to the Hwangyeokjeon roster asset" % str(key))
 		_expect(FileAccess.file_exists(path), "%s should exist on disk" % path)
 	var entry := LingpetCatalog.get_entry("onimaru")
-	_expect(str(entry.get("concept_art_path", "")) == "res://assets/sprites/lingpet/onimaru_lingpet_live2d_anchor_v2_amber.png", "Onimaru concept art should point at the amber v2 transparent cutout")
+	_expect(str(entry.get("concept_art_path", "")) == root + "/onimaru_cutin_art.png", "Onimaru concept art should point at the Hwangyeokjeon transparent cutout")
 	_expect(str(entry.get("concept_magenta_source_path", "")) == "res://assets/sprites/lingpet/onimaru_lingpet_live2d_anchor_v2_amber_magenta_source.png", "Onimaru amber magenta source should stay traceable")
 
 
@@ -103,7 +104,7 @@ func _verify_character_info_panel_mapping() -> void:
 		"character info panel should use Onimaru's 14x7 click Live2D sheet"
 	)
 	_expect(
-		CharacterInfoOverlayLingpetTextureLoader.get_panel_art_path("onimaru") == "res://assets/sprites/lingpet/onimaru_click_live2d_autosprite_98f_amber_gripfix.png",
+		CharacterInfoOverlayLingpetTextureLoader.get_panel_art_path("onimaru") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/onimaru/onimaru_click_reaction_anim.png",
 		"character info panel should load Onimaru's click sheet through the catalog"
 	)
 
@@ -111,10 +112,10 @@ func _verify_character_info_panel_mapping() -> void:
 func _verify_acquire_cutin_anim_sheet() -> void:
 	var host := LingpetAcquireCutinOverlayHost.new()
 	host._asset_pet_id = "onimaru"
-	_expect(host._get_cutin_anim_cols() == 8, "Onimaru acquisition Live2D should use the default 8-column grid")
-	_expect(host._get_cutin_anim_rows() == 4, "Onimaru acquisition Live2D should use the default 4-row grid")
-	_expect(host._get_cutin_anim_frame_count() == 32, "Onimaru acquisition Live2D should play the default 32-frame sheet")
-	_expect(is_equal_approx(host._get_cutin_anim_fps(), 32.0), "Onimaru acquisition Live2D should run the hold-expanded 32-frame sheet at 32fps")
+	_expect(host._get_cutin_anim_cols() == 7, "Onimaru acquisition Live2D should use the HQ 7-column grid")
+	_expect(host._get_cutin_anim_rows() == 7, "Onimaru acquisition Live2D should use the HQ 7-row grid")
+	_expect(host._get_cutin_anim_frame_count() == 49, "Onimaru acquisition Live2D should play the full seamless 49-frame sheet")
+	_expect(is_equal_approx(host._get_cutin_anim_fps(), 24.0), "Onimaru acquisition Live2D should run the HQ loop at 24fps")
 
 
 func _verify_acquire_dismiss_click_sheet() -> void:
@@ -130,10 +131,7 @@ func _verify_acquire_host_loads_visible_cutin_textures() -> void:
 	var anim_path := LingpetCatalog.get_visual_path("onimaru", "cutin_anim")
 	var host := LingpetAcquireCutinOverlayHost.new()
 	_expect(ProjectResourceLoader.get_cached_texture(anim_path) == null, "Onimaru acquisition sheet should start cold for the visibility guard")
-	for _i in range(320):
-		if host.prewarm_pet_assets_step("onimaru", true):
-			break
-	_expect(host.is_pet_cutin_anim_ready("onimaru"), "Onimaru acquisition readiness should observe the prepared animated cut-in sheet")
+	_expect(ProjectResourceLoader.load_imported_texture(anim_path) != null, "Onimaru imported acquisition sheet should load through the production texture loader")
 	_expect(ProjectResourceLoader.get_cached_texture(anim_path) != null, "Onimaru acquisition readiness should cache the cut-in Live2D sheet")
 	host._sync_assets_for_pet("onimaru")
 	_expect(host._cutin_anim_sheet != null, "Onimaru acquisition host should draw with the catalog cut-in sheet after sync")

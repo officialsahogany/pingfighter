@@ -709,7 +709,7 @@ func _verify_registry_and_frame_wiring() -> void:
 		_expect(FileAccess.file_exists("res://assets/sprites/lingpet/resonance_egg_variant_%d.png" % variant_index), "holder-era resonance egg variant layer %d should stay on disk for rollback/icon/reference" % variant_index)
 	for crack_path: String in LingpetEggFieldRenderer.EGG_CRACK_STAGE_TEXTURE_PATHS:
 		_expect(FileAccess.file_exists(crack_path), "guardian-spirit egg should ship its warm ceramic-fissure overlay")
-	_expect(FileAccess.file_exists("res://assets/sprites/lingpet/guardian_spirit_egg_traditional_item_icon_v1.png"), "guardian-spirit egg active-item slot icon should ship the traditional porcelain image")
+	_expect(FileAccess.file_exists("res://assets/sprites/items/lingpet_egg_icon_hq_v1.png"), "guardian-spirit egg active-item slot icon should ship the HQ porcelain image")
 	_expect(FileAccess.file_exists("res://assets/sprites/lingpet/resonance_egg_item_icon.png"), "legacy resonance egg active-item slot icon should stay on disk for rollback/reference")
 	_expect(FileAccess.file_exists("res://assets/sprites/lingpet/resonance_egg_base.png"), "legacy neutral resonance egg base should stay on disk for rollback/reference")
 	_expect(FileAccess.file_exists("res://assets/sprites/lingpet/resonance_egg_base_crack_1.png"), "legacy neutral first-crack resonance egg should stay on disk for rollback/reference")
@@ -1397,23 +1397,23 @@ func _verify_lingpet_catalog_random_hatch_scaffold() -> void:
 	_expect(str(LingpetCatalog.get_active_skill_entry("nekuring_skeleton_archer").get("runtime_kind", "")) == "skeleton_archer", "catalog should expose Nekuring's Skeleton Archer runtime kind by skill id")
 	_expect(str(LingpetCatalog.get_active_skill_entry("nekuring_bone_barrier").get("runtime_kind", "")) == "bone_barrier", "catalog should expose Nekuring's Bone Barrier runtime kind by skill id")
 	_expect(str(LingpetCatalog.get_active_skill_entry("monkeyring_banana_slice").get("runtime_kind", "")) == "banana_slice", "catalog should expose Ppanamong's Banana Slice runtime kind by skill id")
-	_expect(str(LingpetCatalog.get_active_skill_entry("onimaru_headbutt").get("runtime_kind", "")) == "headbutt", "catalog should route Onimaru's 뿔박치기 through the shared headbutt runtime")
-	_expect(LingpetSkillDispatcher.is_headbutt("onimaru_headbutt"), "skill dispatcher should resolve Onimaru's 뿔박치기 to the headbutt module via catalog runtime_kind")
+	_expect(str(LingpetCatalog.get_active_skill_entry("onimaru_headbutt").get("runtime_kind", "")) == "headbutt", "catalog should route Onimaru's 귀각충 through the shared headbutt runtime")
+	_expect(LingpetSkillDispatcher.is_headbutt("onimaru_headbutt"), "skill dispatcher should resolve Onimaru's 귀각충 to the headbutt module via catalog runtime_kind")
 	var onimaru_headbutt_lv1: Dictionary = LingpetCatalog.get_active_skill("onimaru", "onimaru_headbutt", 1)
 	var onimaru_headbutt_lv5: Dictionary = LingpetCatalog.get_active_skill("onimaru", "onimaru_headbutt", 5)
-	_expect(str(onimaru_headbutt_lv1.get("name", "")) == "뿔박치기", "Onimaru active skill should be named 뿔박치기")
-	_expect(float(onimaru_headbutt_lv1.get("disable_moving_miss", 0.0)) > 0.5, "Onimaru 뿔박치기 should disable the random moving-target miss roll, unlike the Lunabi template")
-	_expect(int(round(float(onimaru_headbutt_lv1.get("headbutt_count", 0.0)))) == 1 and int(round(float(onimaru_headbutt_lv5.get("headbutt_count", 0.0)))) == 1, "Onimaru 뿔박치기 should stay a single committed headbutt at every level (no Lunabi combo)")
-	_expect(float(onimaru_headbutt_lv5.get("mega_chance", -1.0)) == 0.0, "Onimaru 뿔박치기 should never roll the random Lunabi mega charge")
-	_expect(float(onimaru_headbutt_lv5.get("dash_radius", 0.0)) > float(onimaru_headbutt_lv1.get("dash_radius", 0.0)), "Onimaru 뿔박치기 reach/hit radius should widen with level")
-	_expect(is_equal_approx(float(onimaru_headbutt_lv1.get("hit_stun_seconds", 0.0)), 2.0) and is_equal_approx(float(onimaru_headbutt_lv5.get("hit_stun_seconds", 0.0)), 3.5), "Onimaru 뿔박치기 boss stun should grow Lv.1 2.0s → Lv.5 3.5s")
-	_expect(is_equal_approx(float(onimaru_headbutt_lv1.get("self_stun_seconds", 0.0)), 5.0) and is_equal_approx(float(onimaru_headbutt_lv5.get("self_stun_seconds", 0.0)), 2.0), "Onimaru 뿔박치기 self-stun should shrink Lv.1 5.0s → Lv.5 2.0s")
+	_expect(str(onimaru_headbutt_lv1.get("name", "")) == "귀각충", "Onimaru active skill should be named 귀각충")
+	_expect(float(onimaru_headbutt_lv1.get("disable_moving_miss", 0.0)) > 0.5, "Onimaru 귀각충 should disable the random moving-target miss roll, unlike the Lunabi template")
+	_expect(int(round(float(onimaru_headbutt_lv1.get("headbutt_count", 0.0)))) == 1 and int(round(float(onimaru_headbutt_lv5.get("headbutt_count", 0.0)))) == 1, "Onimaru 귀각충 should stay a single committed headbutt at every level (no Lunabi combo)")
+	_expect(float(onimaru_headbutt_lv5.get("mega_chance", -1.0)) == 0.0, "Onimaru 귀각충 should never roll the random Lunabi mega charge")
+	_expect(float(onimaru_headbutt_lv5.get("dash_radius", 0.0)) > float(onimaru_headbutt_lv1.get("dash_radius", 0.0)), "Onimaru 귀각충 reach/hit radius should widen with level")
+	_expect(is_equal_approx(float(onimaru_headbutt_lv1.get("hit_stun_seconds", 0.0)), 2.0) and is_equal_approx(float(onimaru_headbutt_lv5.get("hit_stun_seconds", 0.0)), 3.5), "Onimaru 귀각충 boss stun should grow Lv.1 2.0s → Lv.5 3.5s")
+	_expect(is_equal_approx(float(onimaru_headbutt_lv1.get("self_stun_seconds", 0.0)), 5.0) and is_equal_approx(float(onimaru_headbutt_lv5.get("self_stun_seconds", 0.0)), 2.0), "Onimaru 귀각충 self-stun should shrink Lv.1 5.0s → Lv.5 2.0s")
 	# Onimaru headbutt RUNTIME behavior (fixed wall target / dodgeable empty slam,
 	# per-hit stun, self-stun + body-hit suppression) is owned by the dedicated
 	# lingpet_headbutt_skill_smoke.gd.
 	_expect(str(LingpetCatalog.get_active_skill_runtime_kind_from_entries(multi_entries, "test_bubble_guard")) == "bubble_guard", "catalog should resolve future lingpet skill runtime kinds from active_skill metadata")
 	_expect(str(LingpetCatalog.get_passive_skill("maribo", "maribo_resonance_boost").get("id", "")) == "lingpet_resonance_boost", "catalog should resolve legacy passive-skill ids to Resonance Boost metadata")
-	_expect(str(LingpetCatalog.get_passive_skill("maribo", "maribo_resonance_boost").get("name", "")) == "공명 증폭", "catalog should resolve selected passive-skill metadata by id")
+	_expect(str(LingpetCatalog.get_passive_skill("maribo", "maribo_resonance_boost").get("name", "")) == "기맥공명", "catalog should resolve selected passive-skill metadata by id")
 	_expect(LingpetSkillDispatcher.is_hydro_sphere("maribo_hydro_sphere"), "skill dispatcher should recognize the current Maribo active skill")
 	_expect(LingpetSkillDispatcher.is_milk_production("milkring_milk_production"), "skill dispatcher should route Milkring's milk-production skill through the milk-production runtime")
 	_expect(LingpetSkillDispatcher.is_bubble_trap("maribo_bubble_trap"), "skill dispatcher should recognize Maribo Bubble Trap")
@@ -2064,7 +2064,7 @@ func _verify_egg_color_rolls_once_and_restores() -> void:
 	_expect(field_state_source.find("pet_id") < 0 and field_state_source.find("profile") < 0, "egg resonance color roll must stay decoupled from pet/profile identity")
 
 	var item_catalog_source: String = FileAccess.get_file_as_string("res://scripts/items/active_item_catalog.gd")
-	_expect(item_catalog_source.find("guardian_spirit_egg_traditional_item_icon_v1.png") >= 0, "active item slot icon should point at the traditional guardian-spirit egg icon")
+	_expect(item_catalog_source.find("lingpet_egg_icon_hq_v1.png") >= 0, "active item slot icon should point at the HQ guardian-spirit egg icon")
 	_expect(item_catalog_source.find("Color(0.30, 0.80, 1.0)") >= 0 and item_catalog_source.find("Color(1.0, 0.86, 0.62)") < 0, "lingpet egg pickup catalog color should use the cyan resonance color, not the old peach-gold glow")
 
 	var visual_cache_source: String = FileAccess.get_file_as_string("res://scripts/lingpet/lingpet_visual_texture_cache.gd")
@@ -3070,7 +3070,7 @@ func _verify_afterglow_leak_passive() -> void:
 	_expect(boot_prewarm_source.find("\"lingpet_runtime\"") >= 0 and boot_prewarm_source.find("lingpet_runtime.prewarm_assets()") >= 0, "boot prewarm should warm lingpet passive VFX textures off the first hit frame")
 	var passive_lv1 := LingpetCatalog.get_passive_skill("maribo", "lingpet_afterglow_leak", 1)
 	var passive_lv5 := LingpetCatalog.get_passive_skill("maribo", "lingpet_afterglow_leak", 5)
-	_expect(str(passive_lv1.get("name", "")) == "잔광 유출", "shared passive catalog should expose the agreed Afterglow Leak Korean name")
+	_expect(str(passive_lv1.get("name", "")) == "잔광영액", "shared passive catalog should expose the rebranded Afterglow Essence Korean name")
 	_expect(is_equal_approx(float(passive_lv1.get("afterglow_total_gauge", 0.0)), 20.0), "Afterglow Leak Lv.1 should spill a meaningful +20 gauge pickup")
 	_expect(is_equal_approx(float(passive_lv5.get("afterglow_total_gauge", 0.0)), 100.0), "Afterglow Leak Lv.5 should scale to a rare-hit-worthy +100 gauge pickup")
 	_expect(str(LingpetCatalog.normalize_passive_skill_id("maribo", "lingpet_focus_link")) == "lingpet_afterglow_leak", "old Focus Link scaffold saves should normalize to Afterglow Leak")
@@ -3144,7 +3144,7 @@ func _verify_tailwind_steps_passive() -> void:
 func _verify_starlight_tracking_passive() -> void:
 	var passive_lv1 := LingpetCatalog.get_passive_skill("maribo", "lingpet_starlight_tracking", 1)
 	var passive_lv5 := LingpetCatalog.get_passive_skill("maribo", "lingpet_starlight_tracking", 5)
-	_expect(str(passive_lv1.get("name", "")) == "별빛 추적", "shared passive catalog should expose the agreed Starlight Tracking Korean name")
+	_expect(str(passive_lv1.get("name", "")) == "무혼추적", "shared passive catalog should expose the rebranded Martial Soul Tracking Korean name")
 	_expect(is_equal_approx(float(passive_lv1.get("starpoint_tracking_chance_pct", 0.0)), 20.0), "Starlight Tracking Lv.1 should start at a 20 percent drop-trigger chance")
 	_expect(is_equal_approx(float(passive_lv5.get("starpoint_tracking_chance_pct", 0.0)), 60.0), "Starlight Tracking Lv.5 should scale to a 60 percent drop-trigger chance")
 	_expect(float(passive_lv5.get("starpoint_tracking_chase_speed", 0.0)) > float(passive_lv1.get("starpoint_tracking_chase_speed", 0.0)), "Starlight Tracking chase speed should scale by passive level")
@@ -3307,7 +3307,7 @@ func _verify_duration_stow_suppresses_linkport() -> void:
 func _verify_ring_dash_passive() -> void:
 	var passive_lv1 := LingpetCatalog.get_passive_skill("maribo", "lingpet_ring_dash", 1)
 	var passive_lv5 := LingpetCatalog.get_passive_skill("maribo", "lingpet_ring_dash", 5)
-	_expect(str(passive_lv1.get("name", "")) == "링크포트", "shared passive catalog should expose the agreed Linkport Korean name")
+	_expect(str(passive_lv1.get("name", "")) == "축지호위", "shared passive catalog should expose the rebranded Blink Guardian Korean name")
 	_expect(is_equal_approx(float(passive_lv1.get("ring_dash_chance_pct", 0.0)), 25.0), "Ring Dash Lv.1 should start as a rare emergency guard")
 	_expect(is_equal_approx(float(passive_lv5.get("ring_dash_chance_pct", 0.0)), 55.0), "Ring Dash Lv.5 should improve the emergency guard chance")
 	_expect(float(passive_lv5.get("ring_dash_reappear_delay_seconds", 99.0)) < float(passive_lv1.get("ring_dash_reappear_delay_seconds", 0.0)), "Ring Dash reappear delay should shrink by passive level")
@@ -3446,11 +3446,11 @@ func _verify_ring_dash_single_roll_per_descent() -> void:
 
 
 func _verify_ring_dash_defers_to_committed_player_dash() -> void:
-	# 이중수비 씰: 플레이어가 이미 공 쪽으로 대쉬를 커밋했으면 링크포트가 같은 공에
+	# 이중수비 씰: 플레이어가 이미 공 쪽으로 대쉬를 커밋했으면 축지호위가 같은 공에
 	# 동시 발동해선 안 된다. `_player_can_block`은 패들의 현재 정지 스팬만 보므로
 	# 대쉬 비행 중엔 "못 막음"으로 오판한다 — 접촉 시점 위치를 투영해야 한다.
 	# 반대로 커버가 불가능한 대쉬(반대 방향 / 접촉까지 못 닿는 짧은 잔여 타이머)는
-	# 보류하면 안 된다. "대쉬 중이면 무조건 보류"는 링크포트를 죽인다.
+	# 보류하면 안 된다. "대쉬 중이면 무조건 보류"는 축지호위를 죽인다.
 	# 지오메트리: 패들 400..570(+공반지름 14.3 -> 385.7..584.3), 접촉 X 620 = 정지
 	# 스팬 밖(대조군이 실제로 발동함으로 증명). 공 하강 4px/frame -> 접촉까지 ~10프레임,
 	# 풀 대쉬(15f) 잔여 이동 ~194px -> 투영 스팬이 620을 덮는다.
@@ -3526,7 +3526,7 @@ func _arm_ring_dash_dash_defer_scenario(runtime: Object, owner: Object, contact_
 
 
 func _verify_ring_dash_ground_pet_keeps_y_on_teleport() -> void:
-	# 지상형(patrol) 수호령은 공중으로 이동할 수 없으므로, 링크포트(Linkport) 순간이동은 X만
+	# 지상형(patrol) 수호령은 공중으로 이동할 수 없으므로, 축지호위 순간이동은 X만
 	# 바꾸고 Y(지상 레인)는 유지해야 한다. 가드 센터 Y로 내려보내면 패들 높이만큼 위로
 	# 튀어오르는데, 50px 기본 패들에선 미미하지만 패들 높이 증가 퍽/아이템이 켜지면 눈에
 	# 보일 만큼 커진다. 여기서는 패들 높이 75로 그 분기(rest Y ~712.5 vs 옛 guard Y ~697)를
@@ -3629,7 +3629,7 @@ func _verify_companion_skill_card_hydro_sphere() -> void:
 	var hydro_cooldown := float(runtime._current_profile.get_active_skill(0).get("cooldown", 0.0))
 	_expect_float(hydro_cooldown, 32.0, "Hydro Sphere profile should apply the final guardian cooldown scale")
 	_expect(str(owner.lingpet_skill_id) == "maribo_hydro_sphere", "owned Maribo should publish its Hydro Sphere skill-card id")
-	_expect(str(owner.lingpet_skill_name) == "하이드로 스피어", "owned Maribo should publish its Korean Hydro Sphere skill-card name")
+	_expect(str(owner.lingpet_skill_name) == "창해수창", "owned Maribo should publish its rebranded Korean skill-card name")
 	_expect(bool(owner.lingpet_skill_ready), "owned Maribo skill should start ready")
 
 	# Source keys the boss-rail composition layer reads to build the merged card.
@@ -4681,7 +4681,7 @@ func _verify_lunabi_free_flight_profile() -> void:
 	runtime.update(0.0, owner)
 	_expect(str(owner.active_lingpet_id) == "lunabi", "owned Lunabi should become the active companion through the slot model")
 	_expect(str(owner.lingpet_skill_id) == "lunabi_headbutt", "owned Lunabi should publish its Headbutt skill-card id")
-	_expect(str(owner.lingpet_skill_name) == "박치기", "owned Lunabi should publish its Korean Headbutt skill-card name")
+	_expect(str(owner.lingpet_skill_name) == "월각돌진", "owned Lunabi should publish its rebranded Korean skill-card name")
 	_expect(bool(owner.lingpet_skill_ready), "owned Lunabi Headbutt should start ready")
 
 	var start_pos: Vector2 = owner.lingpet_companion_pos
@@ -4703,7 +4703,7 @@ func _verify_lunabi_free_flight_profile() -> void:
 	_expect_float(float(snapshot.get("companion_skill_cooldown_duration", 0.0)), headbutt_cooldown, "Lunabi Headbutt snapshot should use the resolved 24-second cooldown")
 	_expect(is_equal_approx(float(snapshot.get("companion_skill_windup_seconds", 0.0)), 0.45), "Lunabi Headbutt should expose its short charge wind-up")
 	_expect(str(snapshot.get("companion_skill_card_path", "")).ends_with("lunabi_headbutt_skillcard_imagegen_v1.png"), "Lunabi Headbutt should expose its imagegen skill-card art")
-	_expect(str(snapshot.get("companion_skill_icon_path", "")).ends_with("lunabi_headbutt_skill_icon_imagegen_v1.png"), "Lunabi Headbutt should expose its imagegen skill icon")
+	_expect(str(snapshot.get("companion_skill_icon_path", "")).ends_with("lunabi_headbutt_skill_icon_hwangyeok_v2.png"), "Lunabi Moonhorn Charge should expose its rebranded skill icon")
 
 	var ingress_speed_ratio: float = float(snapshot.get("companion_motion_speed_ratio", 0.0))
 	var saw_entry_deceleration := false
@@ -4906,7 +4906,7 @@ func _verify_lunabi_headbutt_level_scaling() -> void:
 
 func _verify_lunabi_headbutt_skill() -> void:
 	_expect(FileAccess.file_exists("res://assets/sprites/lingpet/lunabi_headbutt_skillcard_imagegen_v1.png"), "Lunabi Headbutt skill card should ship as an imagegen PNG")
-	_expect(FileAccess.file_exists("res://assets/sprites/lingpet/lunabi_headbutt_skill_icon_imagegen_v1.png"), "Lunabi Headbutt skill icon should ship as an imagegen PNG")
+	_expect(FileAccess.file_exists("res://assets/sprites/lingpet/lunabi_headbutt_skill_icon_hwangyeok_v2.png"), "Lunabi Moonhorn Charge skill icon should ship as a rebranded imagegen PNG")
 	_expect(FileAccess.file_exists("res://scripts/lingpet/lingpet_headbutt_skill.gd"), "Lunabi Headbutt skill module should exist")
 	var headbutt_source: String = FileAccess.get_file_as_string("res://scripts/lingpet/lingpet_headbutt_skill.gd")
 	_expect(headbutt_source.find("HOMING_TURN_RATE") >= 0 and headbutt_source.find("_get_homing_target") >= 0, "Lunabi Headbutt should keep steering toward the boss paddle while charging")
@@ -5107,18 +5107,18 @@ func _verify_skeleton_archer_resets_on_stage_transition() -> void:
 
 
 func _verify_koyora_puppet_grab_skill() -> void:
-	# 꼭두각시 조종 (Puppet Control) — ported from 연화 (maria) in the original.
+	# 홍사조종술 (Puppet Control) — ported from 연화 (maria) in the original.
 	_expect(FileAccess.file_exists("res://scripts/lingpet/lingpet_puppet_grab_skill.gd"), "Koyora puppet-grab skill module should exist")
 	var src: String = FileAccess.get_file_as_string("res://scripts/lingpet/lingpet_puppet_grab_skill.gd")
 	_expect(
 		src.find("PHASE_EXTENDING") >= 0 and src.find("PHASE_PULLING") >= 0 and src.find("PHASE_KISSING") >= 0 and src.find("PHASE_RETURNING") >= 0,
-		"꼭두각시 조종 should keep the original 4-phase extend/pull/kiss/return machine"
+		"홍사조종술 should keep the original 4-phase extend/pull/kiss/return machine"
 	)
-	_expect(src.find("ball_pos") >= 0 and src.find("ROPE_CUT_BALL_RADIUS_PAD") >= 0, "꼭두각시 조종 should read live ball position only for rope-cut counterplay")
-	_expect(src.find("ball_vel") < 0 and src.find("owner.set(\"ball_pos\"") < 0, "꼭두각시 조종 must not move the ball or read its velocity")
-	_expect(src.find("lingpet_puppet_grab_active") >= 0, "꼭두각시 조종 should flag the owner so the boss AI is held while scripted")
-	_expect(src.find("play_lingpet_puppet_grab_pull") >= 0, "꼭두각시 조종 should play the original grab.wav on the pull phase edge")
-	_expect(src.find("play_lingpet_puppet_grab_kiss") >= 0, "꼭두각시 조종 should play the original kissing.wav on the kiss phase edge")
+	_expect(src.find("ball_pos") >= 0 and src.find("ROPE_CUT_BALL_RADIUS_PAD") >= 0, "홍사조종술 should read live ball position only for rope-cut counterplay")
+	_expect(src.find("ball_vel") < 0 and src.find("owner.set(\"ball_pos\"") < 0, "홍사조종술 must not move the ball or read its velocity")
+	_expect(src.find("lingpet_puppet_grab_active") >= 0, "홍사조종술 should flag the owner so the boss AI is held while scripted")
+	_expect(src.find("play_lingpet_puppet_grab_pull") >= 0, "홍사조종술 should play the original grab.wav on the pull phase edge")
+	_expect(src.find("play_lingpet_puppet_grab_kiss") >= 0, "홍사조종술 should play the original kissing.wav on the kiss phase edge")
 	var puppet_skill_data: Dictionary = LingpetCatalog.get_active_skill("koyora", "koyora_puppet_control")
 	var puppet_desc := str(puppet_skill_data.get("description", ""))
 	_expect(puppet_desc.find("줄이 공에 닿으면") >= 0 and puppet_desc.find("원래 위치") >= 0, "Koyora Puppet Control tooltip should explain the ball-cut return counterplay")
@@ -5196,15 +5196,15 @@ func _verify_koyora_puppet_grab_skill() -> void:
 	runtime.configure_companion_motion_for_tests(Vector2(380.0, 600.0), 2, 0.0, false)
 	runtime.update(0.0, owner, registry)
 	var windup_snap: Dictionary = runtime.get_snapshot()
-	_expect(bool(windup_snap.get("companion_skill_winding_up", false)), "Koyora 꼭두각시 조종 should telegraph a wind-up before grabbing")
-	_expect(not bool(windup_snap.get("puppet_grab_active", false)), "Koyora 꼭두각시 조종 should not grab before its wind-up releases")
+	_expect(bool(windup_snap.get("companion_skill_winding_up", false)), "Koyora 홍사조종술 should telegraph a wind-up before grabbing")
+	_expect(not bool(windup_snap.get("puppet_grab_active", false)), "Koyora 홍사조종술 should not grab before its wind-up releases")
 	_expect(not bool(owner.lingpet_puppet_grab_active), "the boss should not be flagged held during the wind-up")
 
 	runtime.update(0.85, owner, registry)  # exceed the 0.8s wind-up
 	var launched: Dictionary = runtime.get_snapshot()
 	var resolved_puppet_cooldown := float(runtime._current_profile.get_active_skill(0).get("cooldown", 0.0))
 	_expect_float(resolved_puppet_cooldown, 20.0, "Puppet Control profile should resolve exactly to the cooldown-floor boundary")
-	_expect(bool(launched.get("puppet_grab_active", false)), "Koyora 꼭두각시 조종 should launch after its wind-up")
+	_expect(bool(launched.get("puppet_grab_active", false)), "Koyora 홍사조종술 should launch after its wind-up")
 	# Snapshot lock-on: the freeze flag is NOT set during EXTENDING. The boss is
 	# free to dodge during the 0.7s extend window — only a confirmed HIT at the
 	# end of EXTENDING commits the grab. This is what makes a MISS possible.
@@ -5212,7 +5212,7 @@ func _verify_koyora_puppet_grab_skill() -> void:
 	_expect(int(launched.get("puppet_grab_phase", -1)) == 0, "the grab should open in the extending phase")
 	_expect(bool(launched.get("puppet_grab_companion_override_active", false)), "Koyora should stay pinned at her cast spot while puppeteering")
 	_expect(int(runtime.get_puppet_grab_count_for_tests()) == 1, "the grab should count one launch")
-	_expect(owner.lingpet_skill_cooldown > resolved_puppet_cooldown - 0.1 and owner.lingpet_skill_cooldown <= resolved_puppet_cooldown, "꼭두각시 조종 should enter its resolved 20-second cooldown at launch")
+	_expect(owner.lingpet_skill_cooldown > resolved_puppet_cooldown - 0.1 and owner.lingpet_skill_cooldown <= resolved_puppet_cooldown, "홍사조종술 should enter its resolved 20-second cooldown at launch")
 	_expect(puppet_audio.puppet_grab_cast_count == 1, "launching Puppet Control should play the original tentacle cast sound once")
 	_expect(puppet_audio.puppet_grab_pull_count == 0 and puppet_audio.puppet_grab_kiss_count == 0, "Puppet Control should not play pull/kiss sounds before their phase edges")
 
@@ -5321,7 +5321,7 @@ func _verify_koyora_puppet_grab_skill() -> void:
 	# Return phase completes: boss restored to exact origin, owner flag released.
 	runtime.update(1.5, owner, registry)  # 3.8s total > 3.616s -> finished
 	var done: Dictionary = runtime.get_snapshot()
-	_expect(not bool(done.get("puppet_grab_active", false)), "꼭두각시 조종 should finish after the return phase")
+	_expect(not bool(done.get("puppet_grab_active", false)), "홍사조종술 should finish after the return phase")
 	_expect(not bool(owner.lingpet_puppet_grab_active), "finishing the grab should release the owner boss-freeze flag")
 	_expect(_vector2_distance(owner.boss_pos, boss_original) <= 0.01, "the boss must be returned to its exact original position")
 

@@ -30,7 +30,7 @@ static func get_skill_specs(snapshot: Dictionary, stat_buff_color: Color) -> Arr
 			skill_description = "수호령이 전투 중 자동으로 사용하는 액티브 스킬입니다."
 		var icon_texture_id := str(snapshot.get("companion_skill_icon_path", "")).strip_edges()
 		var skill_level := int(snapshot.get("companion_skill_level", 0))
-		var active_level_label := "Lv.%d · " % skill_level if skill_level > 0 else ""
+		var active_level_label := "%s · " % LanguageSettings.format_guardian_skill_level(skill_level) if skill_level > 0 else ""
 		specs.append({
 			"id": skill_id,
 			"title": skill_name,
@@ -53,7 +53,7 @@ static func get_skill_specs(snapshot: Dictionary, stat_buff_color: Color) -> Arr
 			second_skill_description = "두 번째 액티브 슬롯에 장착된 수호령 스킬입니다."
 		var second_icon_texture_id := str(snapshot.get("companion_skill_icon_path_1", "")).strip_edges()
 		var second_skill_level := int(snapshot.get("companion_skill_level_1", 0))
-		var second_active_level_label := "Lv.%d / " % second_skill_level if second_skill_level > 0 else ""
+		var second_active_level_label := "%s / " % LanguageSettings.format_guardian_skill_level(second_skill_level) if second_skill_level > 0 else ""
 		specs.append({
 			"id": second_skill_id,
 			"title": second_skill_name,
@@ -80,7 +80,7 @@ static func get_skill_specs(snapshot: Dictionary, stat_buff_color: Color) -> Arr
 		var passive_subtitle := LanguageSettings.translate_text("패시브")
 		var passive_level := int(snapshot.get("companion_passive_skill_level", 0))
 		if passive_level > 0:
-			passive_subtitle += " · Lv.%d" % passive_level
+			passive_subtitle += " · %s" % LanguageSettings.format_guardian_skill_level(passive_level)
 		if gauge_bonus_pct > 0.0:
 			passive_subtitle += " · " + LanguageSettings.translate_text("받아치기") + " +" + CharacterInfoOverlayFormatter.format_percent_text(gauge_bonus_pct)
 		if player_speed_bonus_pct > 0.0:
@@ -109,7 +109,7 @@ static func get_skill_specs(snapshot: Dictionary, stat_buff_color: Color) -> Arr
 		if fallback_passive_id.is_empty():
 			fallback_passive_id = "lingpet_resonance_boost"
 		if fallback_passive_title.is_empty():
-			fallback_passive_title = "공명 증폭"
+			fallback_passive_title = "기맥공명"
 		if fallback_passive_description.is_empty():
 			fallback_passive_description = "플레이어가 공을 받아칠 때 기력 획득량이 증가합니다."
 		specs.append({
@@ -132,7 +132,7 @@ static func get_skill_specs(snapshot: Dictionary, stat_buff_color: Color) -> Arr
 		var second_passive_subtitle := "2nd passive"
 		var second_passive_level := int(snapshot.get("companion_passive_skill_level_1", 0))
 		if second_passive_level > 0:
-			second_passive_subtitle += " / Lv.%d" % second_passive_level
+			second_passive_subtitle += " / %s" % LanguageSettings.format_guardian_skill_level(second_passive_level)
 		specs.append({
 			"id": second_passive_id,
 			"title": second_passive_name,

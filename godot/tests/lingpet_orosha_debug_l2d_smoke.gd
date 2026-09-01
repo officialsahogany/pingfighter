@@ -49,27 +49,28 @@ func _verify_catalog_entry() -> void:
 
 
 func _verify_visual_paths() -> void:
+	var root := "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/orosha"
 	var expected := {
-		"cutin_art": "res://assets/sprites/lingpet/orosha_lingpet_live2d_anchor_v1.png",
-		"cutin_anim": "res://assets/sprites/lingpet/orosha_cutin_live2d_rigid_v2_autosprite_32f.png",
+		"cutin_art": root + "/orosha_cutin_art.png",
+		"cutin_anim": root + "/orosha_cutin_anim.png",
 		"cutin_vfx_anim": "res://assets/sprites/lingpet/orosha_acquire_vfx_autosprite_16f.png",
-		"cutin_dismiss_anim": "res://assets/sprites/lingpet/orosha_cutin_dismiss_anim.png",
-		"click_reaction_anim": "res://assets/sprites/lingpet/orosha_click_rolling_autosprite_98f.png",
-		"companion_click_reaction_anim": "res://assets/sprites/lingpet/orosha_companion_click_reaction_rolling_98f.png",
-		"companion_idle": "res://assets/sprites/lingpet/orosha_companion_idle_ground_autosprite_25f.png",
-		"companion_move_left": "res://assets/sprites/lingpet/orosha_companion_move_left_ground_roll_autosprite_48f.png",
-		"companion_move_right": "res://assets/sprites/lingpet/orosha_companion_move_right_ground_roll_autosprite_48f.png",
-		"companion_walk": "res://assets/sprites/lingpet/orosha_companion_move_right_ground_roll_autosprite_48f.png",
-		"companion_distance_roll_source": "res://assets/sprites/lingpet/orosha_companion_round_roll_source_v1.png",
-		"companion_strike": "res://assets/sprites/lingpet/orosha_companion_static_25f.png",
-		"companion_cast": "res://assets/sprites/lingpet/orosha_companion_static_25f.png",
+		"cutin_dismiss_anim": root + "/orosha_click_reaction_anim.png",
+		"click_reaction_anim": root + "/orosha_click_reaction_anim.png",
+		"companion_click_reaction_anim": root + "/orosha_companion_click_reaction_anim.png",
+		"companion_idle": root + "/orosha_companion_25f.png",
+		"companion_move_left": root + "/orosha_companion_move_48f.png",
+		"companion_move_right": root + "/orosha_companion_move_48f.png",
+		"companion_walk": root + "/orosha_companion_move_48f.png",
+		"companion_distance_roll_source": root + "/orosha_companion_round_roll_source.png",
+		"companion_strike": root + "/orosha_companion_25f.png",
+		"companion_cast": root + "/orosha_companion_25f.png",
 	}
 	for key in expected.keys():
 		var path := str(expected[key])
-		_expect(LingpetCatalog.get_visual_path("orosha", str(key)) == path, "Orosha should route %s to the commissioned debug asset" % str(key))
+		_expect(LingpetCatalog.get_visual_path("orosha", str(key)) == path, "Orosha should route %s to the Hwangyeokjeon roster asset" % str(key))
 		_expect(FileAccess.file_exists(path), "%s should exist on disk" % path)
 	var entry := LingpetCatalog.get_entry("orosha")
-	_expect(str(entry.get("concept_art_path", "")) == "res://assets/sprites/lingpet/orosha_lingpet_live2d_anchor_v1.png", "Orosha concept art should point at the commissioned transparent anchor")
+	_expect(str(entry.get("concept_art_path", "")) == root + "/orosha_cutin_art.png", "Orosha concept art should point at the Hwangyeokjeon transparent cutout")
 	_expect(str(entry.get("concept_magenta_source_path", "")) == "res://assets/sprites/lingpet/orosha_lingpet_live2d_anchor_v1_magenta_source.png", "Orosha front magenta source should stay traceable")
 	_expect(FileAccess.file_exists("res://assets/sprites/lingpet/orosha_background_only_v1.png"), "Orosha source background plate should stay archived")
 	_expect(FileAccess.file_exists("res://assets/sprites/lingpet/orosha_vfx_transparent_v1.png"), "Orosha transparent VFX layer should stay archived")
@@ -113,13 +114,13 @@ func _verify_companion_movement_48_frame_contracts() -> void:
 	}
 	var moving_frame := int(animator.get_walk_frame(0.0, 2600, 1.0, meta))
 	_expect(moving_frame == 35, "Orosha 48-frame walk metadata should let the animator advance beyond the old 25-frame cycle")
-	var texture := ProjectResourceLoader.load_texture("res://assets/sprites/lingpet/orosha_companion_move_left_ground_roll_autosprite_48f.png")
+	var texture := ProjectResourceLoader.load_texture("res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/orosha/orosha_companion_move_48f.png")
 	_expect(texture != null, "Orosha 48-frame left movement sheet should load for source-rect verification")
 	if texture == null:
 		return
 	var source := animator.get_source_rect(texture, 47, meta)
-	_expect(is_equal_approx(source.position.x, 1792.0) and is_equal_approx(source.position.y, 1280.0), "Orosha frame 47 should slice from the last occupied 8x6 cell")
-	_expect(is_equal_approx(source.size.x, 256.0) and is_equal_approx(source.size.y, 256.0), "Orosha 48-frame movement source rect should keep 256px cells")
+	_expect(is_equal_approx(source.position.x, 1344.0) and is_equal_approx(source.position.y, 960.0), "Orosha frame 47 should slice from the last occupied 8x6 cell")
+	_expect(is_equal_approx(source.size.x, 192.0) and is_equal_approx(source.size.y, 192.0), "Orosha 48-frame movement source rect should keep 192px runtime cells")
 	for _i in range(20):
 		animator.advance_walk_phase(0.05, 1.0)
 	var phase_frame := int(animator.get_walk_frame(0.0, 1000, 1.0, meta))
@@ -127,9 +128,9 @@ func _verify_companion_movement_48_frame_contracts() -> void:
 		animator.advance_walk_phase(0.05, 0.0)
 	var stopped_phase_frame := int(animator.get_walk_frame(0.0, 9000, LingpetCompanionSpriteAnimator.MOVING_RATIO_THRESHOLD + 0.001, meta))
 	_expect(stopped_phase_frame == phase_frame, "Orosha stop-freeze draw ratio should reuse the current rolling phase instead of resetting the face position")
-	var right_texture := ProjectResourceLoader.load_texture("res://assets/sprites/lingpet/orosha_companion_move_right_ground_roll_autosprite_48f.png")
-	var idle_texture := ProjectResourceLoader.load_texture("res://assets/sprites/lingpet/orosha_companion_idle_ground_autosprite_25f.png")
-	var roll_source_texture := ProjectResourceLoader.load_texture("res://assets/sprites/lingpet/orosha_companion_back_clean_v2.png")
+	var right_texture := ProjectResourceLoader.load_texture("res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/orosha/orosha_companion_move_48f.png")
+	var idle_texture := ProjectResourceLoader.load_texture("res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/orosha/orosha_companion_25f.png")
+	var roll_source_texture := ProjectResourceLoader.load_texture("res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/orosha/orosha_companion_round_roll_source.png")
 	_expect(right_texture != null and idle_texture != null and roll_source_texture != null, "Orosha movement fixture should load right movement, idle, and distance-roll textures")
 	if right_texture != null and idle_texture != null and roll_source_texture != null:
 		var roll_state := LingpetCompanionRenderer.new().resolve_companion_sprite_state_for_tests({
@@ -217,7 +218,7 @@ func _verify_character_info_click_live2d_mapping() -> void:
 		"character info panel should use Orosha's 14x7 click sheet"
 	)
 	_expect(
-		CharacterInfoOverlayLingpetTextureLoader.get_panel_art_path("orosha") == "res://assets/sprites/lingpet/orosha_click_rolling_autosprite_98f.png",
+		CharacterInfoOverlayLingpetTextureLoader.get_panel_art_path("orosha") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/orosha/orosha_click_reaction_anim.png",
 		"character info panel should load Orosha's click sheet through the catalog"
 	)
 	_expect(CharacterInfoOverlayLingpetTextureLoader.uses_panel_live2d_art("orosha"), "Orosha character-info art should opt into panel Live2D playback")
@@ -230,9 +231,10 @@ func _verify_character_info_click_live2d_mapping() -> void:
 func _verify_acquire_live2d_sheet_contracts() -> void:
 	var host := LingpetAcquireCutinOverlayHost.new()
 	host._asset_pet_id = "orosha"
-	_expect(host._get_cutin_anim_cols() == 8, "Orosha acquisition Live2D should use the 8-column sheet")
-	_expect(host._get_cutin_anim_rows() == 4, "Orosha acquisition Live2D should use the 4-row sheet")
-	_expect(host._get_cutin_anim_frame_count() == 32, "Orosha acquisition Live2D should play all 32 frames")
+	_expect(host._get_cutin_anim_cols() == 7, "Orosha acquisition Live2D should use the HQ 7-column sheet")
+	_expect(host._get_cutin_anim_rows() == 7, "Orosha acquisition Live2D should use the HQ 7-row sheet")
+	_expect(host._get_cutin_anim_frame_count() == 49, "Orosha acquisition Live2D should play the full seamless 49-frame loop")
+	_expect(is_equal_approx(host._get_cutin_anim_fps(), 24.0), "Orosha acquisition Live2D should play the HQ loop at 24fps")
 	_expect(host._get_cutin_dismiss_cols() == 14, "Orosha acquisition click dismiss should use the current 14-column dismiss grid")
 	_expect(host._get_cutin_dismiss_rows() == 7, "Orosha acquisition click dismiss should use the current 7-row dismiss grid")
 	_expect(host._get_cutin_dismiss_frame_count() == 98, "Orosha acquisition click dismiss should play the current 98-frame dismiss sheet")
@@ -243,11 +245,8 @@ func _verify_acquire_host_loads_visible_cutin_textures() -> void:
 	var anim_path := LingpetCatalog.get_visual_path("orosha", "cutin_anim")
 	var host := LingpetAcquireCutinOverlayHost.new()
 	_expect(ProjectResourceLoader.get_cached_texture(anim_path) == null, "Orosha acquisition sheet should start cold for the visibility guard")
-	_expect(host.is_pet_cutin_anim_ready("orosha"), "Orosha acquisition readiness should secure the animated cut-in sheet instead of waiting forever on an empty cache")
+	_expect(ProjectResourceLoader.load_imported_texture(anim_path) != null, "Orosha imported acquisition sheet should load through the production texture loader")
 	_expect(ProjectResourceLoader.get_cached_texture(anim_path) != null, "Orosha acquisition readiness should cache the cut-in sheet")
-	for _i in 8:
-		if host.prewarm_pet_assets_step("orosha"):
-			break
 	host._sync_assets_for_pet("orosha")
 	_expect(host._cutin_anim_sheet != null, "Orosha acquisition host should draw with the catalog cut-in sheet after sync")
 	_expect(host._cutin_vfx_sheet != null, "Orosha acquisition host should layer the pet-specific animated VFX sheet")

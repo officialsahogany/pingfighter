@@ -12,12 +12,11 @@ extends RefCounted
 # Art uses each pet's catalog cut-in, not the SD walk sheet. The primary cut-in
 # visual is the upscaled AutoSprite Live2D-style sheet; the crisp outsourced PNG
 # remains as fallback/reference if the sheet is disabled.
-# Default acquisition Live2D sheet contract is 8x4 / 32 frames. Older 4x4 / 16f
-# sheets stay on explicit per-pet overrides until they are regenerated.
-# Maribo provenance: v003 magenta -> magenta-key nukki -> maribo_cutin_art.png (static)
-#   -> AutoSprite character pose + custom cut-in loop (legendary, 1024px/16)
-#   -> deterministic 84% safe-margin repack -> Real-ESRGAN x2 per cell
-#   -> maribo_cutin_anim.png (2048px/frame, 4x4, 16 frames, 8192px sheet).
+# The Hwangyeokjeon roster (Baekrin/Nekuring excluded) uses a 7x7 / 49-frame
+# seamless loop at 24fps. Its archival source cells are Real-ESRGAN 1024px;
+# Godot imports display-matched 768px cells so the fullscreen art stays crisp
+# without paying the raw 7168px-sheet upload cost. Excluded legacy sheets retain
+# their explicit compatibility overrides.
 
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -31,48 +30,67 @@ const CUTIN_ANIM_ROWS := 4
 const CUTIN_ANIM_FRAMES := 32
 const CUTIN_ANIM_FPS := 16.0
 const CUTIN_ANIM_COLS_OVERRIDES := {
-	"maribo": 4,
-	"lunabi": 4,
-	"milkring": 4,
-	"volty": 4,
-	"lumion": 4,
-	"orbi": 4,
-	"koyora": 4,
+	"maribo": 7,
+	"lunabi": 7,
+	"milkring": 7,
+	"volty": 7,
+	"lumion": 7,
+	"orbi": 7,
+	"red_dragon": 7,
+	"koyora": 7,
 	"nekuring": 4,
-	"monkeyring": 4,
-	"red_dragon": 8,
-	"rabi": 6,
+	"monkeyring": 7,
+	"rabi": 7,
+	"onimaru": 7,
+	"rahoset": 7,
+	"orosha": 7,
 }
 const CUTIN_ANIM_ROWS_OVERRIDES := {
-	"maribo": 4,
-	"lunabi": 4,
-	"milkring": 4,
-	"volty": 4,
-	"lumion": 4,
-	"orbi": 4,
-	"koyora": 4,
+	"maribo": 7,
+	"lunabi": 7,
+	"milkring": 7,
+	"volty": 7,
+	"lumion": 7,
+	"orbi": 7,
+	"red_dragon": 7,
+	"koyora": 7,
 	"nekuring": 4,
-	"monkeyring": 4,
-	"red_dragon": 4,
-	"rabi": 6,
+	"monkeyring": 7,
+	"rabi": 7,
+	"onimaru": 7,
+	"rahoset": 7,
+	"orosha": 7,
 }
 const CUTIN_ANIM_FRAMES_OVERRIDES := {
-	"maribo": 16,
-	"lunabi": 16,
-	"milkring": 16,
-	"volty": 16,
-	"lumion": 16,
-	"orbi": 16,
-	"koyora": 16,
+	"maribo": 49,
+	"lunabi": 49,
+	"milkring": 49,
+	"volty": 49,
+	"lumion": 49,
+	"orbi": 49,
+	"red_dragon": 49,
+	"koyora": 49,
 	"nekuring": 16,
-	"monkeyring": 16,
-	"red_dragon": 32,
-	"rabi": 32,
+	"monkeyring": 49,
+	"rabi": 49,
+	"onimaru": 49,
+	"rahoset": 49,
+	"orosha": 49,
 }
 const CUTIN_ANIM_FPS_OVERRIDES := {
-	"onimaru": 32.0,
-	"red_dragon": 16.0,
-	"rabi": 32.0,
+	"maribo": 24.0,
+	"lunabi": 24.0,
+	"milkring": 24.0,
+	"volty": 24.0,
+	"lumion": 24.0,
+	"orbi": 24.0,
+	"red_dragon": 24.0,
+	"koyora": 24.0,
+	"monkeyring": 24.0,
+	"rabi": 24.0,
+	"onimaru": 24.0,
+	"rahoset": 24.0,
+	"orosha": 24.0,
 }
 const CUTIN_VFX_COLS := 4
 const CUTIN_VFX_ROWS := 4
@@ -89,10 +107,9 @@ const CUTIN_DISMISS_COLS := 5
 const CUTIN_DISMISS_ROWS := 5
 const CUTIN_DISMISS_FRAMES := 25
 const CUTIN_DISMISS_COLS_OVERRIDES := {
-	# These pets use 14x7/98 dismiss sheets. Koyora / Nekuring / Monkeyring / Orosha
-	# are dedicated medium-res dismiss sheets; Onimaru / Rahoset / Rabi / Orbi reuse
-	# their click sheets as the dismiss path (14x7/98) so the click-to-continue plays
-	# a real reaction that connects from the reveal's shared base pose.
+	# These pets use 14x7/98 dismiss playback. Nekuring keeps its excluded legacy
+	# dismiss sheet; the Hwangyeokjeon-redesigned pets alias their display-matched
+	# click sheet so the same action is not uploaded to the GPU twice.
 	"koyora": 14,
 	"nekuring": 14,
 	"monkeyring": 14,
@@ -142,40 +159,40 @@ const TITLE_FONT: Font = preload("res://assets/fonts/NanumSquareB.ttf")
 
 const SUBTITLE_TEXT := "공명으로 깨어난 수호령 · 동행 시작"
 
-# Painted "resonance awakening" portal backplate (imagegen, alpha-baked from a
-# pure-black additive source so the black margins composite transparently — no
-# square box residue, alpha bbox does not touch the canvas edge). Replaces the
-# old thin procedural rings + Tron-grid background with a premium painted portal,
-# uniform across all pets (resonance / 공명 theme). The motion envelope (entrance
-# pop, breath, scale pulse, expanding pulse rings) is applied procedurally at
-# draw time so the static texture reads alive WITHOUT a per-draw shader pass or
-# draw_set_transform (both unsafe in this immediate-mode overlay host).
+# Painted Hwangyeokjeon Guardian-Spirit ritual backplate (imagegen, alpha-baked
+# from a pure-black source so the ink, hanji, jade, gold and cinnabar layers
+# composite without a square matte). The path stays stable for prewarm/resource
+# compatibility while the art replaces the former cyan hologram language. The
+# entrance and click-dismiss paths give the same seal different motion envelopes
+# so acquisition reads as awakening and dismissal reads as a closing pact.
 const RESONANCE_PORTAL_PATH := "res://assets/sprites/lingpet/effects/lingpet_acquire_resonance_backplate_imagegen_v1.png"
 
-const DIM_ALPHA_MAX := 0.66
-const OCEAN_DEEP := Color(0.04, 0.09, 0.18)
-const OCEAN_GLOW := Color(0.24, 0.78, 1.0)
-const RESONANCE := Color(0.55, 1.0, 0.95)
-const TITLE_COLOR := Color(0.62, 1.0, 0.96)
-const SPEED_LINE_COUNT := 22
-const RESTORE_DATA_BIT_COUNT := 56
+const DIM_ALPHA_MAX := 0.70
+const INK_NIGHT := Color(0.025, 0.020, 0.030)
+const INK_WASH := Color(0.10, 0.075, 0.085)
+const JADE_GLOW := Color(0.22, 0.62, 0.43)
+const JADE_LIGHT := Color(0.48, 0.86, 0.63)
+const SPIRIT_GOLD := Color(0.94, 0.72, 0.34)
+const SPIRIT_IVORY := Color(1.0, 0.93, 0.72)
+const CINNABAR := Color(0.82, 0.18, 0.14)
+const RESONANCE := SPIRIT_GOLD
+const TITLE_COLOR := Color(1.0, 0.90, 0.65)
+const SPEED_LINE_COUNT := 16
+const RESTORE_TALISMAN_FRAGMENT_COUNT := 40
 const RESTORE_SOLID_START := 0.94
-const RESTORE_FRAGMENT_COLOR := Color(0.44, 1.0, 0.96)
-# Digital reconstruction tuning (all in normalized restore_progress space, 0..1).
-# Pacing handles for the "code-data shards assemble -> hologram densifies ->
-# scan-printer solidifies -> lock-in" sequence; tweak here to retune feel.
+const RESTORE_FRAGMENT_COLOR := Color(0.96, 0.78, 0.42)
+# Spirit-paper reconstruction tuning (all in normalized restore_progress space,
+# 0..1). The existing silhouette-safe timing is retained, but the visible read is
+# now "talisman scraps gather -> ink spirit condenses -> brush seal locks in".
 const RESTORE_VOXEL_COLS := 10
 const RESTORE_VOXEL_ROWS := 10
 const RESTORE_VOXEL_LAND := 0.72
 const RESTORE_PRINT_START := 0.44
 const RESTORE_PRINT_END := 0.93
-const RESTORE_CODE_GLYPH_COUNT := 16
-const RESTORE_GLYPH_TOKENS := ["01", "10", "11", "00", "0x7F", "0xA3", "101", "010", "0xFF", "110", "0x1C", "001", "0xE0", "100", "0x3D", "011"]
-# Futuristic data palette: near-white core, hot cyan, magenta chromatic partner.
-const DATA_CORE := Color(0.80, 1.0, 1.0)
-const DATA_HOT := Color(0.34, 0.96, 1.0)
-const DATA_MAGENTA := Color(1.0, 0.36, 0.82)
-const GRID_COLOR := Color(0.24, 0.78, 1.0)
+const DATA_CORE := SPIRIT_IVORY
+const DATA_HOT := JADE_LIGHT
+const DATA_MAGENTA := CINNABAR
+const GRID_COLOR := SPIRIT_GOLD
 const CUTIN_PREWARM_VISUAL_KEYS := ["cutin_art", "cutin_anim", "cutin_dismiss_anim", "cutin_vfx_anim"]
 const CUTIN_LIVE_TEXTURE_PREWARM_MAX_MSEC := 0
 const CUTIN_LIVE_TEXTURE_PREWARM_MAX_POLLS := 0
@@ -640,13 +657,15 @@ func _draw_resonance_bg(canvas: CanvasItem, view_size: Vector2, progress: float)
 		return
 	var center := Vector2(view_size.x * 0.5, view_size.y * 0.46)
 	var base_radius: float = view_size.length() * 0.5
-	# Soft deep wash for depth behind the painted portal.
-	canvas.draw_circle(center, base_radius, Color(OCEAN_DEEP.r, OCEAN_DEEP.g, OCEAN_DEEP.b, 0.42 * fade))
+	# Layered ink wash keeps the arena recognizable while the warm hanji center
+	# separates dark Guardian-Spirit silhouettes from the dimmed battle.
+	canvas.draw_circle(center, base_radius, Color(INK_NIGHT.r, INK_NIGHT.g, INK_NIGHT.b, 0.62 * fade))
+	canvas.draw_circle(center, base_radius * 0.44, Color(INK_WASH.r, INK_WASH.g, INK_WASH.b, 0.32 * fade))
 
-	# Painted "resonance awakening" portal. Two counter-rotating parallax layers
-	# (a slow dim outer halo + a brighter inner ring) give it a living, spinning
-	# summon-circle feel, plus a chromatic-aberration shimmer, an entrance pop, a
-	# breath, and a pulsing core. Rotation uses rotated textured quads
+	# Painted Hwangyeok ritual seal. Two counter-rotating parallax layers give the
+	# ink ring a living brush-circle feel. A restrained jade/gold echo replaces the
+	# old chromatic-aberration shimmer; cinnabar appears only as a sealing accent.
+	# Rotation uses rotated textured quads
 	# (draw_colored_polygon) -- NOT draw_set_transform (the documented overlay trap)
 	# and NOT a per-draw shader pass (Godot 4 has no per-command material, and a
 	# node-based shader material cannot sit behind the immediate character draw on
@@ -657,24 +676,25 @@ func _draw_resonance_bg(canvas: CanvasItem, view_size: Vector2, progress: float)
 		var breath: float = sin(t * TAU * 0.16)
 		var entrance: float = lerpf(0.70, 1.0, _ease_out_cubic(clampf(progress / maxf(0.01, INTRO_END * 1.8), 0.0, 1.0)))
 		var min_dim: float = minf(view_size.x, view_size.y)
-		# Far halo layer: larger, dim, cool, slow counter-clockwise spin.
+		# Far ink-cloud layer: larger, dim, slow counter-clockwise spin.
 		var far_diam: float = min_dim * (1.58 + breath * 0.014) * entrance
-		_draw_portal_quad(canvas, portal, center, far_diam, -t * 0.16, Color(0.80, 0.95, 1.0, 0.28 * fade))
-		# Near hero layer: brighter, clockwise spin, with a chromatic-aberration
-		# shimmer (cyan + magenta ghosts offset along an oscillating axis).
+		_draw_portal_quad(canvas, portal, center, far_diam, -t * 0.10, Color(0.56, 0.78, 0.62, 0.25 * fade))
+		# Near hero layer: brighter, clockwise spin, with small jade and cinnabar
+		# seal echoes. Their low alpha keeps the authored gold linework dominant.
 		var near_diam: float = min_dim * (1.28 + breath * 0.024) * entrance
-		var near_angle: float = t * 0.30
-		var chroma: float = view_size.x * 0.004 * (0.6 + 0.4 * sin(t * 2.3))
-		_draw_portal_quad(canvas, portal, center + Vector2(chroma, 0.0), near_diam, near_angle, Color(0.42, 1.0, 1.0, 0.22 * fade))
-		_draw_portal_quad(canvas, portal, center - Vector2(chroma, 0.0), near_diam, near_angle, Color(1.0, 0.50, 0.95, 0.18 * fade))
-		_draw_portal_quad(canvas, portal, center, near_diam, near_angle, Color(1.0, 1.0, 1.0, (0.60 + 0.10 * breath) * fade))
-		# Bright pulsing core glow at the very center.
-		canvas.draw_circle(center, near_diam * 0.09, Color(0.86, 1.0, 1.0, (0.30 + 0.12 * breath) * fade))
+		var near_angle: float = t * 0.18
+		var seal_echo: float = view_size.x * 0.0025 * (0.6 + 0.4 * sin(t * 2.3))
+		_draw_portal_quad(canvas, portal, center + Vector2(seal_echo, 0.0), near_diam, near_angle, Color(JADE_LIGHT.r, JADE_LIGHT.g, JADE_LIGHT.b, 0.16 * fade))
+		_draw_portal_quad(canvas, portal, center - Vector2(seal_echo, 0.0), near_diam, near_angle, Color(CINNABAR.r, CINNABAR.g, CINNABAR.b, 0.08 * fade))
+		_draw_portal_quad(canvas, portal, center, near_diam, near_angle, Color(1.0, 0.96, 0.86, (0.62 + 0.08 * breath) * fade))
+		# Warm spirit-lantern core behind the character, deliberately softer than
+		# the outer ring so pale faces and costumes do not wash out.
+		canvas.draw_circle(center, near_diam * 0.085, Color(SPIRIT_GOLD.r, SPIRIT_GOLD.g, SPIRIT_GOLD.b, (0.16 + 0.07 * breath) * fade))
 	else:
-		# Fallback soft glow if the portal texture is unavailable.
-		canvas.draw_circle(center, base_radius * 0.62, Color(OCEAN_GLOW.r, OCEAN_GLOW.g, OCEAN_GLOW.b, 0.18 * fade))
+		# Fallback soft jade/gold glow if the painted seal is unavailable.
+		canvas.draw_circle(center, base_radius * 0.62, Color(JADE_GLOW.r, JADE_GLOW.g, JADE_GLOW.b, 0.16 * fade))
 
-	# Expanding resonance rings (the "공명" pulse) layered over the portal.
+	# Expanding pact rings: two gold breaths and a faint cinnabar closing stroke.
 	var ring_phase: float = clampf((progress - INTRO_END) / 0.5, 0.0, 1.0)
 	for i in 3:
 		var ring_t: float = float(i) / 3.0
@@ -683,7 +703,8 @@ func _draw_resonance_bg(canvas: CanvasItem, view_size: Vector2, progress: float)
 		var ring_alpha: float = (1.0 - pulse) * 0.34 * fade
 		if ring_alpha <= 0.01:
 			continue
-		canvas.draw_arc(center, radius, 0.0, TAU, 48, Color(RESONANCE.r, RESONANCE.g, RESONANCE.b, ring_alpha), maxf(2.0, view_size.y * 0.004), true)
+		var ring_color: Color = CINNABAR if i == 2 else SPIRIT_GOLD.lerp(JADE_LIGHT, float(i) * 0.38)
+		canvas.draw_arc(center, radius, 0.0, TAU, 48, Color(ring_color.r, ring_color.g, ring_color.b, ring_alpha), maxf(2.0, view_size.y * 0.004), true)
 
 
 func _draw_portal_quad(canvas: CanvasItem, portal: Texture2D, center: Vector2, diameter: float, angle: float, modulate: Color) -> void:
@@ -718,15 +739,16 @@ func _draw_speed_lines(canvas: CanvasItem, view_size: Vector2, progress: float) 
 		return
 	var center := Vector2(view_size.x * 0.5, view_size.y * 0.46)
 	var max_radius: float = view_size.length() * 0.58
-	var alpha: float = 0.16 * _overlay_fade(progress)
+	var alpha: float = 0.13 * _overlay_fade(progress)
 	if alpha <= 0.0:
 		return
 	for i in SPEED_LINE_COUNT:
 		var angle: float = (float(i) / float(SPEED_LINE_COUNT)) * TAU
 		var dir := Vector2(cos(angle), sin(angle))
-		var inner_r: float = max_radius * 0.34
-		var outer_r: float = max_radius * (0.70 + 0.30 * sin(angle * 3.0 + progress * 16.0))
-		canvas.draw_line(center + dir * inner_r, center + dir * outer_r, Color(RESONANCE.r, RESONANCE.g, RESONANCE.b, alpha), maxf(1.0, view_size.y * 0.0022), true)
+		var inner_r: float = max_radius * 0.40
+		var outer_r: float = max_radius * (0.65 + 0.18 * sin(angle * 3.0 + progress * 10.0))
+		var brush_color: Color = SPIRIT_GOLD if i % 4 != 0 else CINNABAR
+		canvas.draw_line(center + dir * inner_r, center + dir * outer_r, Color(brush_color.r, brush_color.g, brush_color.b, alpha), maxf(1.0, view_size.y * 0.0018), true)
 
 
 func _draw_art(canvas: CanvasItem, view_size: Vector2, progress: float) -> void:
@@ -819,7 +841,7 @@ func _draw_art_animated(
 	# Character fills ~62% of the padded cell -> hug aura/glow to that radius.
 	var char_radius: float = dh * 0.31
 	_draw_art_aura(canvas, center, char_radius * 1.18, t, alpha, rise_raw)
-	canvas.draw_circle(center, char_radius, Color(OCEAN_GLOW.r, OCEAN_GLOW.g, OCEAN_GLOW.b, 0.20 * alpha))
+	canvas.draw_circle(center, char_radius, Color(JADE_GLOW.r, JADE_GLOW.g, JADE_GLOW.b, 0.16 * alpha))
 	_draw_restoring_texture(canvas, sheet, src, Rect2(pos, Vector2(dw, dh)), t, alpha, restore_progress)
 
 
@@ -907,20 +929,25 @@ func _draw_dismiss_action(canvas: CanvasItem, view_size: Vector2, dismiss_progre
 		return
 	var t: float = float(Time.get_ticks_msec()) / 1000.0
 	var center := Vector2(view_size.x * 0.5, view_size.y * 0.46)
+	var action_t: float = clampf(dismiss_progress / maxf(0.01, _get_cutin_dismiss_action_portion()), 0.0, 1.0)
 
-	# Background dim + painted portal + soft wash, all fading with the overlay so
-	# the reveal -> dismiss transition does not pop the background.
+	# Click-dismiss closes the same pact seal with a warmer cinnabar pulse and a
+	# gentle contraction. This is intentionally distinct from the awakening spin,
+	# while preserving visual continuity between reveal and click.
 	canvas.draw_rect(Rect2(Vector2.ZERO, view_size), Color(0.0, 0.0, 0.0, DIM_ALPHA_MAX * out_fade))
+	canvas.draw_circle(center, view_size.length() * 0.48, Color(INK_NIGHT.r, INK_NIGHT.g, INK_NIGHT.b, 0.58 * out_fade))
 	var portal: Texture2D = _get_portal_texture()
 	if portal != null and portal.get_width() > 1:
 		var breath: float = sin(t * TAU * 0.16)
 		var min_dim: float = minf(view_size.x, view_size.y)
-		_blit_portal(canvas, portal, center, min_dim * (1.58 + breath * 0.014), Color(0.80, 0.95, 1.0, 0.24 * out_fade))
-		_blit_portal(canvas, portal, center, min_dim * (1.28 + breath * 0.024), Color(1.0, 1.0, 1.0, 0.54 * out_fade))
-	canvas.draw_circle(center, view_size.length() * 0.30, Color(OCEAN_GLOW.r, OCEAN_GLOW.g, OCEAN_GLOW.b, 0.14 * out_fade))
+		var close_scale: float = lerpf(1.0, 0.86, _ease_out_cubic(action_t))
+		_draw_portal_quad(canvas, portal, center, min_dim * (1.58 + breath * 0.014) * close_scale, -t * 0.13 - action_t * 0.22, Color(0.55, 0.76, 0.60, 0.22 * out_fade))
+		_draw_portal_quad(canvas, portal, center, min_dim * (1.28 + breath * 0.024) * close_scale, t * 0.24 + action_t * 0.38, Color(1.0, 0.94, 0.79, 0.56 * out_fade))
+		_draw_portal_quad(canvas, portal, center, min_dim * 1.20 * close_scale, -t * 0.18, Color(CINNABAR.r, CINNABAR.g, CINNABAR.b, (0.05 + 0.11 * action_t) * out_fade))
+	_draw_dismiss_seal_pulse(canvas, center, view_size, action_t, out_fade)
+	canvas.draw_circle(center, view_size.length() * 0.27, Color(JADE_GLOW.r, JADE_GLOW.g, JADE_GLOW.b, 0.11 * out_fade))
 
 	# Exit action frame: play 0..N over the action portion, then hold the last frame.
-	var action_t: float = clampf(dismiss_progress / maxf(0.01, _get_cutin_dismiss_action_portion()), 0.0, 1.0)
 	var sheet: Texture2D = _cutin_dismiss_sheet
 	if sheet != null and sheet.get_width() > 1:
 		var cols: int = _get_cutin_dismiss_cols()
@@ -943,7 +970,7 @@ func _draw_dismiss_action(canvas: CanvasItem, view_size: Vector2, dismiss_progre
 			var pos := Vector2(center.x - dw * 0.5, center.y - dh * 0.5)
 			var char_radius: float = dh * 0.31
 			_draw_art_aura(canvas, center, char_radius * 1.18, t, out_fade, 1.0)
-			canvas.draw_circle(center, char_radius, Color(OCEAN_GLOW.r, OCEAN_GLOW.g, OCEAN_GLOW.b, 0.18 * out_fade))
+			canvas.draw_circle(center, char_radius, Color(JADE_GLOW.r, JADE_GLOW.g, JADE_GLOW.b, 0.14 * out_fade))
 			var dst := Rect2(pos, Vector2(dw, dh))
 			canvas.draw_texture_rect_region(sheet, dst, src, Color(1.0, 1.0, 1.0, out_fade))
 			# (Removed) The old turquoise mouth/spear-tip water spray read as an
@@ -971,6 +998,18 @@ func _draw_dismiss_action(canvas: CanvasItem, view_size: Vector2, dismiss_progre
 	_draw_dismiss_title(canvas, view_size, out_fade)
 
 
+func _draw_dismiss_seal_pulse(canvas: CanvasItem, center: Vector2, view_size: Vector2, action_t: float, out_fade: float) -> void:
+	var pulse: float = sin(clampf(action_t, 0.0, 1.0) * PI)
+	if pulse <= 0.01 or out_fade <= 0.0:
+		return
+	var base_radius: float = minf(view_size.x, view_size.y) * lerpf(0.54, 0.28, action_t)
+	for ring_index in 3:
+		var ring_radius: float = base_radius + float(ring_index) * view_size.y * 0.025
+		var ring_color: Color = CINNABAR if ring_index == 0 else SPIRIT_GOLD.lerp(JADE_LIGHT, float(ring_index - 1) * 0.55)
+		var ring_alpha: float = pulse * out_fade * (0.32 - float(ring_index) * 0.07)
+		canvas.draw_arc(center, ring_radius, 0.0, TAU, 56, Color(ring_color.r, ring_color.g, ring_color.b, ring_alpha), maxf(1.5, view_size.y * 0.0035), true)
+
+
 func _draw_dismiss_spray(canvas: CanvasItem, origin: Vector2, view_size: Vector2, action_t: float, out_fade: float, t: float) -> void:
 	# A turquoise water-spray burst that swells as the spear reaches its apex and
 	# disperses after, sitting on top of the sheet's own spray for extra punch.
@@ -991,7 +1030,7 @@ func _draw_dismiss_spray(canvas: CanvasItem, origin: Vector2, view_size: Vector2
 		var tip: Vector2 = origin + dir * streak_r
 		var tail: Vector2 = origin + dir * streak_r * 0.66
 		var a: float = intensity * (0.45 + 0.4 * _hash01(i, 7, 53))
-		canvas.draw_line(tail, tip, Color(OCEAN_GLOW.r, OCEAN_GLOW.g, OCEAN_GLOW.b, a), maxf(1.5, view_size.y * 0.0035), true)
+		canvas.draw_line(tail, tip, Color(JADE_LIGHT.r, JADE_LIGHT.g, JADE_LIGHT.b, a), maxf(1.5, view_size.y * 0.0035), true)
 		canvas.draw_circle(tip, maxf(1.5, view_size.y * 0.005 * (0.6 + 0.6 * sp)), Color(0.86, 1.0, 1.0, a))
 	# Bright core flash at the spear tip.
 	canvas.draw_circle(origin, maxf(2.0, view_size.y * 0.018 * (1.0 - sp)), Color(0.95, 1.0, 1.0, intensity * 0.7))
@@ -1039,7 +1078,7 @@ func _draw_art_static(
 	var center := Vector2(pos.x + draw_size.x * 0.5, pos.y + draw_size.y * 0.5)
 	var glow_alpha: float = (0.22 + 0.08 * breathe) * alpha
 	_draw_art_aura(canvas, center, maxf(draw_size.x, draw_size.y) * 0.5, t, alpha, rise_raw)
-	canvas.draw_circle(center, draw_size.y * 0.46, Color(OCEAN_GLOW.r, OCEAN_GLOW.g, OCEAN_GLOW.b, glow_alpha))
+	canvas.draw_circle(center, draw_size.y * 0.46, Color(JADE_GLOW.r, JADE_GLOW.g, JADE_GLOW.b, glow_alpha * 0.8))
 	var art_rect := Rect2(pos, draw_size)
 	_draw_restoring_texture(canvas, _cutin_art, Rect2(Vector2.ZERO, art_size), art_rect, t, alpha, restore_progress)
 	if restore_progress >= 0.72:
@@ -1058,25 +1097,24 @@ func _draw_restoring_texture(
 	if texture == null or art_rect.size.x <= 1.0 or art_rect.size.y <= 1.0:
 		return
 	if restore_progress < RESTORE_SOLID_START:
-		# Digital reconstruction: scattered code-data shards converge, a chromatic
-		# hologram densifies, then a scan-printer solidifies the art bottom-to-top.
-		_draw_data_restore_stream(canvas, art_rect, t, alpha, restore_progress)
-		_draw_code_glyph_stream(canvas, art_rect, t, alpha, restore_progress)
-		_draw_holo_ghost(canvas, texture, src_rect, art_rect, t, alpha, restore_progress)
-		_draw_voxel_assembly(canvas, texture, src_rect, art_rect, t, alpha, restore_progress)
-		_draw_scanline_print(canvas, texture, src_rect, art_rect, t, alpha, restore_progress)
+		# Hwangyeok awakening: scattered talisman scraps converge, an ink-spirit
+		# silhouette condenses, then a warm brush seal reveals the full body.
+		_draw_talisman_fragment_stream(canvas, art_rect, t, alpha, restore_progress)
+		_draw_spirit_ink_ghost(canvas, texture, src_rect, art_rect, t, alpha, restore_progress)
+		_draw_paper_fragment_assembly(canvas, texture, src_rect, art_rect, t, alpha, restore_progress)
+		_draw_brush_seal_reveal(canvas, texture, src_rect, art_rect, t, alpha, restore_progress)
 		return
-	# Locked solid: full art + a quick chromatic settle + completion shockwave.
+	# Locked solid: full art + a quick jade/cinnabar seal settle.
 	canvas.draw_texture_rect_region(texture, art_rect, src_rect, Color(1.0, 1.0, 1.0, alpha))
 	var settle: float = 1.0 - _smoothstep_range(RESTORE_SOLID_START, 1.0, restore_progress)
 	if settle > 0.01:
 		var jx: float = art_rect.size.x * 0.012 * settle
-		canvas.draw_texture_rect_region(texture, Rect2(art_rect.position + Vector2(-jx, 0.0), art_rect.size), src_rect, Color(1.0, 0.22, 0.30, alpha * 0.32 * settle))
-		canvas.draw_texture_rect_region(texture, Rect2(art_rect.position + Vector2(jx, 0.0), art_rect.size), src_rect, Color(0.24, 0.92, 1.0, alpha * 0.32 * settle))
+		canvas.draw_texture_rect_region(texture, Rect2(art_rect.position + Vector2(-jx, 0.0), art_rect.size), src_rect, Color(CINNABAR.r, CINNABAR.g, CINNABAR.b, alpha * 0.20 * settle))
+		canvas.draw_texture_rect_region(texture, Rect2(art_rect.position + Vector2(jx, 0.0), art_rect.size), src_rect, Color(JADE_LIGHT.r, JADE_LIGHT.g, JADE_LIGHT.b, alpha * 0.24 * settle))
 	_draw_completion_burst(canvas, art_rect, t, alpha, restore_progress)
 
 
-func _draw_holo_ghost(
+func _draw_spirit_ink_ghost(
 	canvas: CanvasItem,
 	texture: Texture2D,
 	src_rect: Rect2,
@@ -1085,23 +1123,22 @@ func _draw_holo_ghost(
 	alpha: float,
 	restore_progress: float
 ) -> void:
-	# Cyan/magenta chromatic hologram of the full art that densifies as the data
-	# shards assemble. Texture-modulated, so the transparent cell padding stays
-	# empty (no rectangular box residue in the margins).
+	# Jade ink-spirit ghost of the full art that densifies as the talisman scraps
+	# assemble. Texture modulation keeps transparent cell padding empty.
 	var holo: float = _smoothstep_range(0.12, RESTORE_VOXEL_LAND, restore_progress)
 	if holo <= 0.01:
 		return
-	var flicker: float = 0.82 + 0.18 * sin(t * 26.0 + restore_progress * 12.0)
-	var base_a: float = alpha * holo * 0.5 * flicker
+	var flicker: float = 0.90 + 0.10 * sin(t * 14.0 + restore_progress * 9.0)
+	var base_a: float = alpha * holo * 0.44 * flicker
 	if base_a <= 0.01:
 		return
 	var split: float = art_rect.size.x * 0.010 * (1.0 - holo)
 	canvas.draw_texture_rect_region(texture, Rect2(art_rect.position + Vector2(-split, 0.0), art_rect.size), src_rect, Color(DATA_HOT.r, DATA_HOT.g, DATA_HOT.b, base_a))
-	canvas.draw_texture_rect_region(texture, Rect2(art_rect.position + Vector2(split, 0.0), art_rect.size), src_rect, Color(DATA_MAGENTA.r, DATA_MAGENTA.g, DATA_MAGENTA.b, base_a * 0.5))
-	canvas.draw_texture_rect_region(texture, art_rect, src_rect, Color(DATA_CORE.r, DATA_CORE.g, DATA_CORE.b, base_a * 0.7))
+	canvas.draw_texture_rect_region(texture, Rect2(art_rect.position + Vector2(split, 0.0), art_rect.size), src_rect, Color(DATA_MAGENTA.r, DATA_MAGENTA.g, DATA_MAGENTA.b, base_a * 0.26))
+	canvas.draw_texture_rect_region(texture, art_rect, src_rect, Color(DATA_CORE.r, DATA_CORE.g, DATA_CORE.b, base_a * 0.64))
 
 
-func _draw_voxel_assembly(
+func _draw_paper_fragment_assembly(
 	canvas: CanvasItem,
 	texture: Texture2D,
 	src_rect: Rect2,
@@ -1110,9 +1147,9 @@ func _draw_voxel_assembly(
 	alpha: float,
 	restore_progress: float
 ) -> void:
-	# Texture-carrying data shards fly in from scattered VR-space positions and
-	# snap into their grid slots, leaving glowing cube edges + motion trails.
-	# Shards below the rising scan-printer line are already solid, so skip them.
+	# Texture-carrying talisman scraps fly in from scattered ritual positions and
+	# settle into the silhouette, leaving warm paper edges and short ink trails.
+	# Scraps below the rising brush line are already solid, so skip them.
 	var cols: int = maxi(1, RESTORE_VOXEL_COLS)
 	var rows: int = maxi(1, RESTORE_VOXEL_ROWS)
 	var cell_src := Vector2(src_rect.size.x / float(cols), src_rect.size.y / float(rows))
@@ -1147,16 +1184,16 @@ func _draw_voxel_assembly(
 			var a: float = alpha * clampf(local * 2.2, 0.0, 1.0)
 			if a <= 0.02:
 				continue
-			# Motion trail behind the shard (toward where it came from).
+			# Short brush trail behind the scrap (toward where it came from).
 			var to_slot := slot_center - cur
 			if to_slot.length() > 1.0 and eased < 0.92:
 				var tail_dir := -to_slot.normalized()
 				var tail_len: float = minf(cell_dst.x, cell_dst.y) * lerpf(2.6, 0.2, eased)
 				canvas.draw_line(cur, cur + tail_dir * tail_len, Color(DATA_HOT.r, DATA_HOT.g, DATA_HOT.b, a * 0.45), maxf(1.0, dst.size.y * 0.16), true)
-			# Textured shard, tinted cyan in flight and resolving to true color.
+			# Textured scrap, jade in flight and resolving to true color.
 			var tint: Color = DATA_HOT.lerp(Color(1.0, 1.0, 1.0, 1.0), eased)
 			canvas.draw_texture_rect_region(texture, dst, src, Color(tint.r, tint.g, tint.b, a))
-			# Cube bevel: bright top/left, dim bottom/right.
+			# Hanji edge: warm top/left, muted gold bottom/right.
 			var ew: float = maxf(1.0, dst.size.y * 0.07)
 			canvas.draw_line(dst.position, dst.position + Vector2(dst.size.x, 0.0), Color(DATA_CORE.r, DATA_CORE.g, DATA_CORE.b, a * 0.9), ew, true)
 			canvas.draw_line(dst.position, dst.position + Vector2(0.0, dst.size.y), Color(DATA_CORE.r, DATA_CORE.g, DATA_CORE.b, a * 0.7), ew, true)
@@ -1170,7 +1207,7 @@ func _draw_voxel_assembly(
 				canvas.draw_rect(slot_rect, Color(DATA_CORE.r, DATA_CORE.g, DATA_CORE.b, snap_a), false, maxf(1.0, cell_dst.y * 0.12))
 
 
-func _draw_scanline_print(
+func _draw_brush_seal_reveal(
 	canvas: CanvasItem,
 	texture: Texture2D,
 	src_rect: Rect2,
@@ -1179,24 +1216,24 @@ func _draw_scanline_print(
 	alpha: float,
 	restore_progress: float
 ) -> void:
-	# A bright scanner sweeps feet->head, "printing" the solid art below it with a
-	# chromatic-split fresh edge, while the hologram remains above the line.
+	# A warm brush seal sweeps feet->head, revealing solid art below it while the
+	# translucent ink-spirit remains above the line.
 	var print_phase: float = _smoothstep_range(RESTORE_PRINT_START, RESTORE_PRINT_END, restore_progress)
 	if print_phase <= 0.0:
 		return
 	var scan_frac: float = _recon_scan_frac(print_phase)
 	var solid_top: float = clampf(scan_frac, 0.0, 1.0)
-	# Solid (printed) region below the scan line. Texture-modulated, so the
+	# Solid revealed region below the brush line. Texture-modulated, so the
 	# transparent padding outside Maribo stays empty (no box edge).
 	if solid_top < 1.0:
 		_draw_texture_band(canvas, texture, src_rect, art_rect, solid_top, 1.0, Color(1.0, 1.0, 1.0, alpha))
-	# Chromatic-split fresh edge just below the line.
+	# Cinnabar/jade seal edge just below the line.
 	var eb_top: float = clampf(scan_frac, 0.0, 1.0)
 	var eb_bot: float = clampf(scan_frac + 0.05, 0.0, 1.0)
 	if eb_bot > eb_top:
 		var split: float = art_rect.size.x * 0.012 * (1.0 - print_phase * 0.4)
-		_draw_texture_band(canvas, texture, src_rect, Rect2(art_rect.position + Vector2(-split, 0.0), art_rect.size), eb_top, eb_bot, Color(1.0, 0.22, 0.30, alpha * 0.5))
-		_draw_texture_band(canvas, texture, src_rect, Rect2(art_rect.position + Vector2(split, 0.0), art_rect.size), eb_top, eb_bot, Color(0.24, 0.92, 1.0, alpha * 0.5))
+		_draw_texture_band(canvas, texture, src_rect, Rect2(art_rect.position + Vector2(-split, 0.0), art_rect.size), eb_top, eb_bot, Color(CINNABAR.r, CINNABAR.g, CINNABAR.b, alpha * 0.32))
+		_draw_texture_band(canvas, texture, src_rect, Rect2(art_rect.position + Vector2(split, 0.0), art_rect.size), eb_top, eb_bot, Color(JADE_LIGHT.r, JADE_LIGHT.g, JADE_LIGHT.b, alpha * 0.38))
 	# Bright scan line + glow + travelling sparks, clamped to the character bbox so
 	# the geometric beam reads as scanning Maribo, not a full-frame rectangle bar.
 	var bx0: float = (art_rect.position.x + art_rect.size.x * _recon_bbox.position.x) if _recon_ready else art_rect.position.x
@@ -1245,8 +1282,8 @@ func _draw_texture_band(
 
 
 func _recon_scan_frac(print_phase: float) -> float:
-	# The scan-printer sweeps the character's vertical extent (feet -> head),
-	# not the full transparent-padded cell, so the beam reads as scanning Maribo.
+	# The brush seal sweeps the character's vertical extent (feet -> head), not
+	# the full transparent-padded cell, so the stroke stays on the spirit body.
 	# Voxel assembly and the scanline share this so their boundaries stay in sync.
 	var by0: float = 0.0
 	var by1: float = 1.0
@@ -1267,10 +1304,10 @@ func _cell_visible(gx: int, gy: int) -> bool:
 	return (nx * nx) / (0.90 * 0.90) + (ny * ny) / (0.98 * 0.98) <= 1.0
 
 
-func _draw_data_restore_stream(canvas: CanvasItem, art_rect: Rect2, t: float, alpha: float, restore_progress: float) -> void:
+func _draw_talisman_fragment_stream(canvas: CanvasItem, art_rect: Rect2, t: float, alpha: float, restore_progress: float) -> void:
 	var gather: float = _ease_out_cubic(restore_progress)
 	var center: Vector2 = art_rect.get_center()
-	for i in RESTORE_DATA_BIT_COUNT:
+	for i in RESTORE_TALISMAN_FRAGMENT_COUNT:
 		var seed_value: float = _hash01(i, 7, 41)
 		var target := Vector2(
 			art_rect.position.x + art_rect.size.x * _hash01(i, 2, 59),
@@ -1281,48 +1318,21 @@ func _draw_data_restore_stream(canvas: CanvasItem, art_rect: Rect2, t: float, al
 		var start: Vector2 = center + Vector2(cos(angle), sin(angle)) * distance
 		var drift := Vector2(sin(t * 4.0 + seed_value * 11.0), cos(t * 3.5 + seed_value * 13.0)) * art_rect.size.y * 0.012
 		var pos: Vector2 = start.lerp(target, gather) + drift * (1.0 - gather)
-		var bit_alpha: float = alpha * (1.0 - _smoothstep_range(0.74, 1.0, restore_progress)) * (0.35 + 0.45 * _hash01(i, 17, 97))
-		if bit_alpha <= 0.02:
+		var fragment_alpha: float = alpha * (1.0 - _smoothstep_range(0.74, 1.0, restore_progress)) * (0.35 + 0.45 * _hash01(i, 17, 97))
+		if fragment_alpha <= 0.02:
 			continue
-		var bit_len: float = maxf(3.0, art_rect.size.y * lerpf(0.010, 0.022, _hash01(i, 23, 101)))
-		var bit_h: float = maxf(1.5, art_rect.size.y * 0.004)
-		canvas.draw_rect(Rect2(pos, Vector2(bit_len, bit_h)), Color(RESTORE_FRAGMENT_COLOR.r, RESTORE_FRAGMENT_COLOR.g, RESTORE_FRAGMENT_COLOR.b, bit_alpha))
+		var fragment_len: float = maxf(3.0, art_rect.size.y * lerpf(0.010, 0.022, _hash01(i, 23, 101)))
+		var fragment_h: float = maxf(1.5, art_rect.size.y * 0.004)
+		canvas.draw_rect(Rect2(pos, Vector2(fragment_len, fragment_h)), Color(RESTORE_FRAGMENT_COLOR.r, RESTORE_FRAGMENT_COLOR.g, RESTORE_FRAGMENT_COLOR.b, fragment_alpha))
 		if i % 4 == 0:
 			var tail_dir: Vector2 = (target - pos).normalized()
-			canvas.draw_line(pos - tail_dir * bit_len * 1.6, pos, Color(0.82, 1.0, 1.0, bit_alpha * 0.55), maxf(1.0, bit_h), true)
-
-
-func _draw_code_glyph_stream(canvas: CanvasItem, art_rect: Rect2, t: float, alpha: float, restore_progress: float) -> void:
-	# A handful of hex / binary glyphs spiral inward toward the forming body,
-	# selling the "made of code-data" concept. Fades out before the lock-in.
-	var fade: float = 1.0 - _smoothstep_range(0.70, RESTORE_SOLID_START, restore_progress)
-	if fade <= 0.02:
-		return
-	var gather: float = _ease_out_cubic(restore_progress)
-	var center: Vector2 = art_rect.get_center()
-	var glyph_px: int = maxi(8, int(art_rect.size.y * 0.026))
-	var token_n: int = RESTORE_GLYPH_TOKENS.size()
-	for i in RESTORE_CODE_GLYPH_COUNT:
-		var seed_value: float = _hash01(i, 9, 61)
-		var target := Vector2(
-			art_rect.position.x + art_rect.size.x * _hash01(i, 2, 73),
-			art_rect.position.y + art_rect.size.y * _hash01(i, 3, 79)
-		)
-		var angle: float = seed_value * TAU + t * (0.4 + 0.5 * _hash01(i, 5, 83))
-		var distance: float = art_rect.size.length() * lerpf(0.30, 0.78, _hash01(i, 7, 89))
-		var start: Vector2 = center + Vector2(cos(angle), sin(angle)) * distance
-		var pos: Vector2 = start.lerp(target, gather)
-		var ga: float = alpha * fade * (0.30 + 0.40 * _hash01(i, 13, 91))
-		if ga <= 0.03:
-			continue
-		var token: String = RESTORE_GLYPH_TOKENS[i % token_n]
-		canvas.draw_string(TITLE_FONT, pos, token, HORIZONTAL_ALIGNMENT_LEFT, -1, glyph_px, Color(DATA_HOT.r, DATA_HOT.g, DATA_HOT.b, ga))
+			canvas.draw_line(pos - tail_dir * fragment_len * 1.6, pos, Color(SPIRIT_IVORY.r, SPIRIT_IVORY.g, SPIRIT_IVORY.b, fragment_alpha * 0.55), maxf(1.0, fragment_h), true)
 
 
 func _draw_completion_burst(canvas: CanvasItem, art_rect: Rect2, t: float, alpha: float, restore_progress: float) -> void:
 	var burst: float = _smoothstep_range(RESTORE_SOLID_START, 1.0, restore_progress)
 	var center: Vector2 = art_rect.get_center()
-	# Expanding chromatic shockwave ring at the lock-in moment.
+	# Expanding pact ring at the lock-in moment.
 	var fade: float = 1.0 - burst
 	if fade > 0.01:
 		var max_r: float = art_rect.size.length() * 0.5
@@ -1335,7 +1345,7 @@ func _draw_completion_burst(canvas: CanvasItem, art_rect: Rect2, t: float, alpha
 			var ang: float = (float(i) / 14.0) * TAU + t * 0.5
 			var sp: Vector2 = center + Vector2(cos(ang), sin(ang)) * r * (0.86 + 0.1 * sin(t * 6.0 + float(i)))
 			canvas.draw_circle(sp, maxf(1.5, art_rect.size.y * 0.006), Color(DATA_CORE.r, DATA_CORE.g, DATA_CORE.b, ring_a))
-	# Lingering idle data-motes over the locked art (kept to the central band).
+	# Lingering spirit motes over the locked art (kept to the central band).
 	var idle_a: float = alpha * (0.18 + 0.12 * sin(t * 3.0)) * (1.0 - burst * 0.5)
 	if idle_a > 0.02:
 		for i in 8:
@@ -1389,9 +1399,9 @@ func _draw_art_aura(canvas: CanvasItem, center: Vector2, radius: float, t: float
 		var spin: float = t * (0.8 + ring_t * 0.6) + ring_t * 1.7
 		var r: float = base_r * (0.78 + ring_t * 0.26 + 0.03 * sin(t * 3.0 + ring_t))
 		var ring_alpha: float = intensity * (0.42 - ring_t * 0.10)
-		var col: Color = OCEAN_GLOW.lerp(RESONANCE, ring_t)
+		var col: Color = JADE_GLOW.lerp(RESONANCE, ring_t)
 		canvas.draw_arc(center, r, spin, spin + TAU * 0.66, 44, Color(col.r, col.g, col.b, ring_alpha), maxf(2.0, radius * 0.02), true)
-		canvas.draw_arc(center, r * 0.7, -spin * 0.9, -spin * 0.9 + TAU * 0.5, 36, Color(0.92, 1.0, 1.0, ring_alpha * 0.6), maxf(1.5, radius * 0.012), true)
+		canvas.draw_arc(center, r * 0.7, -spin * 0.9, -spin * 0.9 + TAU * 0.5, 36, Color(SPIRIT_IVORY.r, SPIRIT_IVORY.g, SPIRIT_IVORY.b, ring_alpha * 0.6), maxf(1.5, radius * 0.012), true)
 	# Orbiting energy motes.
 	for mote_index in 10:
 		var mote_t: float = float(mote_index) / 10.0
@@ -1401,11 +1411,11 @@ func _draw_art_aura(canvas: CanvasItem, center: Vector2, radius: float, t: float
 		var mote_alpha: float = intensity * (0.35 + 0.35 * sin(mote_t * PI + t * 2.0))
 		if mote_alpha <= 0.02:
 			continue
-		canvas.draw_circle(mote_pos, maxf(1.5, radius * 0.012), Color(0.85, 1.0, 0.98, mote_alpha))
+		canvas.draw_circle(mote_pos, maxf(1.5, radius * 0.012), Color(SPIRIT_IVORY.r, SPIRIT_IVORY.g, SPIRIT_IVORY.b, mote_alpha))
 
 
 func _draw_art_shimmer(canvas: CanvasItem, art_rect: Rect2, alpha: float, t: float) -> void:
-	# Cheap "living artwork" sparkle: a few cyan glints drifting up over the
+	# Cheap "living artwork" sparkle: a few gold-leaf glints drifting up over the
 	# illustration (concentrated around the spear / upper body) plus a slow
 	# diagonal light sweep. Pure additive-feel dots, no per-frame allocation.
 	var sparkle_count := 6
@@ -1419,7 +1429,7 @@ func _draw_art_shimmer(canvas: CanvasItem, art_rect: Rect2, alpha: float, t: flo
 		if sa <= 0.02:
 			continue
 		var radius: float = art_rect.size.y * (0.006 + 0.004 * maxf(0.0, twinkle))
-		canvas.draw_circle(Vector2(col_x, sy), radius, Color(0.80, 1.0, 0.98, sa))
+		canvas.draw_circle(Vector2(col_x, sy), radius, Color(SPIRIT_IVORY.r, SPIRIT_IVORY.g, SPIRIT_IVORY.b, sa))
 	# Slow diagonal light sweep across the upper body.
 	var sweep: float = fposmod(t * 0.18, 1.0)
 	var sweep_x: float = art_rect.position.x + art_rect.size.x * lerpf(-0.1, 1.1, sweep)
@@ -1428,7 +1438,7 @@ func _draw_art_shimmer(canvas: CanvasItem, art_rect: Rect2, alpha: float, t: flo
 		var w: float = art_rect.size.x * 0.10
 		var top := Vector2(sweep_x, art_rect.position.y + art_rect.size.y * 0.10)
 		var bottom := Vector2(sweep_x - art_rect.size.x * 0.12, art_rect.position.y + art_rect.size.y * 0.62)
-		canvas.draw_line(top, bottom, Color(0.85, 1.0, 1.0, band_alpha), maxf(2.0, w * 0.25), true)
+		canvas.draw_line(top, bottom, Color(SPIRIT_GOLD.r, SPIRIT_GOLD.g, SPIRIT_GOLD.b, band_alpha), maxf(2.0, w * 0.25), true)
 
 
 func _draw_title(canvas: CanvasItem, view_size: Vector2, progress: float) -> void:

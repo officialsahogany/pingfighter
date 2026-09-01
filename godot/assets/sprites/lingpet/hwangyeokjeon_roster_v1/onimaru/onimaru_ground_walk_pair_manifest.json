@@ -1,0 +1,62 @@
+{
+  "source": "AutoSprite directional grounded walk pair with QA-recorded transforms",
+  "identity_contract": "same Hwangyeokjeon companion costume, colors, props, and proportions",
+  "directions": {
+    "left": {
+      "asset_id": "cmsm3zqdk0028ddhq1ctravj4",
+      "job_id": "wf_6e9e34ed-d407-46a2-8575-e7ef30108150",
+      "spritesheet_id": "cmsm4dq8o00bfr4uz6okc1ci1",
+      "transform": "none",
+      "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/onimaru/left_candidate_02_cmsm4dq8o00bfr4uz6okc1ci1.png",
+      "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/onimaru/ground_walk_left_25f_512.png",
+      "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/onimaru/onimaru_companion_move_left_25f.png",
+      "cols": 5,
+      "rows": 5,
+      "frames": 25,
+      "source_cell": 512,
+      "runtime_cell": 192,
+      "loop_contract": "frame 24 is byte-identical to frame 0",
+      "first_frame_sha256": "1c4b28b4eba97274bdf31e04709c50548169ba1efe54eac077edfc126f25c7e6",
+      "last_frame_sha256": "1c4b28b4eba97274bdf31e04709c50548169ba1efe54eac077edfc126f25c7e6",
+      "metrics": {
+        "frame_count": 25,
+        "unique_exact_frames": 24,
+        "whole_frame_mean_delta": 0.036108,
+        "lower_40pct_mean_delta": 0.030747,
+        "alpha_bottom_spread_px": 13.0,
+        "alpha_centroid_y_spread_px": 15.628,
+        "lower_centroid_x_spread_px": 38.523,
+        "loop_seam_whole_delta": 0.0,
+        "loop_seam_lower_delta": 0.0
+      }
+    },
+    "right": {
+      "asset_id": "cmsm3zp5h0026ddhqtj86u127",
+      "job_id": "wf_8d78f10c-4335-4029-a711-aaf75f3098d7",
+      "spritesheet_id": "cmsm4dc5x00azr4uzurxb16xp",
+      "transform": "none",
+      "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/onimaru/right_candidate_02_cmsm4dc5x00azr4uzurxb16xp.png",
+      "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/onimaru/ground_walk_right_25f_512.png",
+      "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/onimaru/onimaru_companion_move_right_25f.png",
+      "cols": 5,
+      "rows": 5,
+      "frames": 25,
+      "source_cell": 512,
+      "runtime_cell": 192,
+      "loop_contract": "frame 24 is byte-identical to frame 0",
+      "first_frame_sha256": "5f73e3777305372082178fab534a014312a2e6e225988da5986d73123d31f38b",
+      "last_frame_sha256": "5f73e3777305372082178fab534a014312a2e6e225988da5986d73123d31f38b",
+      "metrics": {
+        "frame_count": 25,
+        "unique_exact_frames": 24,
+        "whole_frame_mean_delta": 0.033881,
+        "lower_40pct_mean_delta": 0.032608,
+        "alpha_bottom_spread_px": 13.0,
+        "alpha_centroid_y_spread_px": 20.682,
+        "lower_centroid_x_spread_px": 31.222,
+        "loop_seam_whole_delta": 0.0,
+        "loop_seam_lower_delta": 0.0
+      }
+    }
+  }
+}

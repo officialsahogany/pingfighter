@@ -1,0 +1,62 @@
+{
+  "source": "AutoSprite directional grounded walk pair with QA-recorded transforms",
+  "identity_contract": "same Hwangyeokjeon companion costume, colors, props, and proportions",
+  "directions": {
+    "left": {
+      "asset_id": "cmsm3zivi001sddhqcqjj6hiy",
+      "job_id": "wf_587f2deb-1071-4cf2-ade5-079b8ced6ca5",
+      "spritesheet_id": "cmsm42bi40010f2oimxfjb1zp",
+      "transform": "none",
+      "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/lumion/left_candidate_01_cmsm42bi40010f2oimxfjb1zp.png",
+      "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/lumion/ground_walk_left_25f_512.png",
+      "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/lumion/lumion_companion_move_left_25f.png",
+      "cols": 5,
+      "rows": 5,
+      "frames": 25,
+      "source_cell": 512,
+      "runtime_cell": 192,
+      "loop_contract": "frame 24 is byte-identical to frame 0",
+      "first_frame_sha256": "6904a7b4833fc74970d93590ab32149cbead11546534c0f3861bbc612627cf48",
+      "last_frame_sha256": "6904a7b4833fc74970d93590ab32149cbead11546534c0f3861bbc612627cf48",
+      "metrics": {
+        "frame_count": 25,
+        "unique_exact_frames": 24,
+        "whole_frame_mean_delta": 0.03771,
+        "lower_40pct_mean_delta": 0.03263,
+        "alpha_bottom_spread_px": 8.0,
+        "alpha_centroid_y_spread_px": 9.298,
+        "lower_centroid_x_spread_px": 13.146,
+        "loop_seam_whole_delta": 0.0,
+        "loop_seam_lower_delta": 0.0
+      }
+    },
+    "right": {
+      "asset_id": "cmsm3zhh4001qddhqqxm0e7vo",
+      "job_id": "wf_2b687038-739d-45ae-9b31-88781ae651c0",
+      "spritesheet_id": "cmsm41w8c009er4uzeqnmlt1w",
+      "transform": "none",
+      "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/lumion/right_candidate_01_cmsm41w8c009er4uzeqnmlt1w.png",
+      "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/lumion/ground_walk_right_25f_512.png",
+      "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/lumion/lumion_companion_move_right_25f.png",
+      "cols": 5,
+      "rows": 5,
+      "frames": 25,
+      "source_cell": 512,
+      "runtime_cell": 192,
+      "loop_contract": "frame 24 is byte-identical to frame 0",
+      "first_frame_sha256": "f91a6360d0a2fb730ecd4db64d3a1262ecc0534d70b2a88ca9dca9d37d647012",
+      "last_frame_sha256": "f91a6360d0a2fb730ecd4db64d3a1262ecc0534d70b2a88ca9dca9d37d647012",
+      "metrics": {
+        "frame_count": 25,
+        "unique_exact_frames": 24,
+        "whole_frame_mean_delta": 0.0435,
+        "lower_40pct_mean_delta": 0.041756,
+        "alpha_bottom_spread_px": 9.0,
+        "alpha_centroid_y_spread_px": 11.788,
+        "lower_centroid_x_spread_px": 15.902,
+        "loop_seam_whole_delta": 0.0,
+        "loop_seam_lower_delta": 0.0
+      }
+    }
+  }
+}

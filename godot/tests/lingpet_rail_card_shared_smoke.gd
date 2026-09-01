@@ -93,7 +93,7 @@ func _make_runtime(active: bool, cooldown: float, ready: bool, projectile: bool,
 	runtime.active = active
 	runtime.snapshot = {
 		"companion_skill_id": "maribo_hydro_sphere" if active else "",
-		"companion_skill_name": "하이드로 스피어",
+		"companion_skill_name": "창해수창",
 		"companion_skill_description": "물의 기운이 담긴 창을 던집니다.",
 		"companion_skill_card_path": "res://assets/sprites/lingpet/maribo_hydro_sphere_skillcard_imagegen_v2.png",
 		"companion_skill_cooldown": cooldown,
@@ -124,8 +124,8 @@ func _make_dual_runtime(primary_soul_clone_active: bool, second_ghost_summon_act
 	runtime.active = true
 	runtime.snapshot = {
 		"companion_skill_id": "rabi_soul_clone",
-		"companion_skill_name": "영혼분신",
-		"companion_skill_description": "영혼 분신을 소환합니다.",
+		"companion_skill_name": "혼령분신술",
+		"companion_skill_description": "혼령분신술로 분신을 소환합니다.",
 		"companion_skill_card_path": "res://assets/sprites/lingpet/lunabi_headbutt_skillcard_imagegen_v1.png",
 		"companion_skill_cooldown": 18.2,
 		"companion_skill_cooldown_duration": 52.0,
@@ -134,7 +134,7 @@ func _make_dual_runtime(primary_soul_clone_active: bool, second_ghost_summon_act
 		"companion_skill_winding_up": false,
 		"soul_clone_active": primary_soul_clone_active,
 		"companion_skill_id_1": "rabi_ghost_summon",
-		"companion_skill_name_1": "유령소환",
+		"companion_skill_name_1": "쌍혼소환",
 		"companion_skill_description_1": "유령 패들을 소환합니다.",
 		"companion_skill_card_path_1": "res://assets/sprites/lingpet/lunabi_headbutt_skillcard_imagegen_v1.png",
 		"companion_skill_cooldown_1": 30.0,
@@ -278,7 +278,7 @@ func _verify_build_entry_states() -> void:
 	lunabi_runtime.active = true
 	lunabi_runtime.snapshot = {
 		"companion_skill_id": "lunabi_headbutt",
-		"companion_skill_name": "박치기",
+		"companion_skill_name": "월각돌진",
 		"companion_skill_description": "달벳이 상대 패들을 향해 돌진합니다.",
 		"companion_skill_card_path": "res://assets/sprites/lingpet/lunabi_headbutt_skillcard_imagegen_v1.png",
 		"companion_skill_cooldown": 12.0,
@@ -307,7 +307,7 @@ func _verify_build_entry_states() -> void:
 	ghost_runtime.active = true
 	ghost_runtime.snapshot = {
 		"companion_skill_id": "rabi_ghost_summon",
-		"companion_skill_name": "유령 소환",
+		"companion_skill_name": "쌍혼소환",
 		"companion_skill_description": "모락모랑이 유령들을 소환합니다.",
 		"companion_skill_card_path": "res://assets/sprites/lingpet/lunabi_headbutt_skillcard_imagegen_v1.png",
 		"companion_skill_cooldown": 30.0,
@@ -337,7 +337,7 @@ func _verify_build_entries_second_active_slot() -> void:
 		_expect(str(second.get("id", "")) == "rabi_ghost_summon", "second rail entry should be the slot-1 active skill")
 		_expect(absf(float(primary.get("cooldown_total", 0.0)) - 52.0) <= 0.01, "primary entry should carry its own 52s cooldown")
 		_expect(absf(float(second.get("cooldown_total", 0.0)) - 40.0) <= 0.01, "second entry should carry its own 40s cooldown")
-		_expect(str(second.get("label", "")) == "유령소환", "second entry should carry the slot-1 skill name")
+		_expect(str(second.get("label", "")) == "쌍혼소환", "second entry should carry the slot-1 skill name")
 		_expect(str(second.get("card_texture_path", "")).ends_with(".png"), "second entry should carry the slot-1 skill-card texture path")
 		# Per-slot casting independence: an active slot-1 effect must NOT full-fill
 		# the slot-0 card (draw_card sets fill_ratio = 1.0 whenever status == casting).
@@ -393,7 +393,7 @@ func _verify_append_entry_appends_both_active_slots() -> void:
 
 func _verify_tooltip_info() -> void:
 	var info := LingpetRailCard.tooltip_info()
-	_expect(str(info.get("name", "")) == "하이드로 스피어", "tooltip should name the Hydro Sphere skill")
+	_expect(str(info.get("name", "")) == "창해수창", "tooltip should name the rebranded Maribo skill")
 	_expect(absf(float(info.get("cooldown_seconds", 0.0)) - 40.0) <= 0.01, "tooltip should expose cooldown_seconds 40 (stage1/4 + shared spec)")
 	_expect(not str(info.get("cooldown", "")).is_empty(), "tooltip should expose a cooldown string (stage5 own tooltip reads it)")
 	_expect(not str(info.get("description", "")).is_empty(), "tooltip should expose a description")
@@ -412,12 +412,12 @@ func _verify_tooltip_info() -> void:
 	var lunabi_info := LingpetRailCard.tooltip_info({
 		"id": "lunabi_headbutt",
 		"is_lingpet": true,
-		"label": "박치기",
+		"label": "월각돌진",
 		"trigger_label": "자동",
 		"cooldown_total": 30.0,
 		"description": "달벳이 돌진합니다.",
 	})
-	_expect(str(lunabi_info.get("name", "")) == "박치기", "tooltip should use the live Lunabi Headbutt label")
+	_expect(str(lunabi_info.get("name", "")) == "월각돌진", "tooltip should use the live Lunabi Moonhorn Charge label")
 	_expect(absf(float(lunabi_info.get("cooldown_seconds", 0.0)) - 30.0) <= 0.01, "tooltip should expose Lunabi Headbutt's 30s cooldown")
 
 

@@ -23,24 +23,21 @@ func _init() -> void:
 
 
 func _verify_catalog_entry() -> void:
+	var root := "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/monkeyring"
 	_expect(LingpetCatalog.has_pet("monkeyring"), "Monkeyring should be debug-activatable through the lingpet catalog")
 	_expect(LingpetCatalog.is_pet_enabled("monkeyring"), "Monkeyring should now be a live hatch-pool pet")
 	_expect(LingpetCatalog.get_debug_pet_ids().has("monkeyring"), "Monkeyring should still be reachable from the F7 picker")
 	_expect(LingpetCatalog.get_display_name("monkeyring") == "빠나몽", "Monkeyring display name should be Korean")
-	_expect(LingpetCatalog.get_visual_path("monkeyring", "cutin_art") == "res://assets/sprites/lingpet/monkeyring_cutin_art.png", "Monkeyring should own the accepted cutin art")
-	_expect(LingpetCatalog.get_visual_path("monkeyring", "cutin_anim") == "res://assets/sprites/lingpet/monkeyring_cutin_anim.png", "Monkeyring should own the 16f acquisition Live2D sheet")
-	_expect(LingpetCatalog.get_visual_path("monkeyring", "cutin_dismiss_anim") == "res://assets/sprites/lingpet/monkeyring_cutin_dismiss_anim.png", "Monkeyring acquisition dismiss should use the dedicated capped dismiss sheet (decoupled 2026-06-21 from the full-res click sheet so the hatch prewarm stays small)")
-	_expect(LingpetCatalog.get_visual_path("monkeyring", "click_reaction_anim") == "res://assets/sprites/lingpet/monkeyring_click_live2d_pingpong_98f.png", "Monkeyring should use the 98f click sheet for panel click reactions")
-	_expect(LingpetCatalog.get_visual_path("monkeyring", "companion_click_reaction_anim") == "res://assets/sprites/lingpet/monkeyring_companion_click_reaction_98f.png", "Monkeyring should use the downscaled battle click reaction sheet")
-	_expect(LingpetCatalog.get_visual_path("monkeyring", "companion_idle") == "res://assets/sprites/lingpet/monkeyring_companion_idle.png", "Monkeyring should use the accepted rear-view idle companion sheet")
-	_expect(LingpetCatalog.get_visual_path("monkeyring", "companion_move_left") == "res://assets/sprites/lingpet/monkeyring_companion_move_left.png", "Monkeyring should use the accepted rear-3Q left movement companion sheet")
-	_expect(LingpetCatalog.get_visual_path("monkeyring", "companion_move_right") == "res://assets/sprites/lingpet/monkeyring_companion_move_right.png", "Monkeyring should use the accepted rear-3Q right movement companion sheet")
-	_expect(LingpetCatalog.get_visual_path("monkeyring", "companion_walk") == "res://assets/sprites/lingpet/monkeyring_companion_move_right.png", "Monkeyring generic walk should fall back to the accepted right movement sheet")
-	_expect(LingpetCatalog.get_visual_path("monkeyring", "companion_strike") == "res://assets/sprites/lingpet/monkeyring_companion_strike.png", "Monkeyring companion strike should use the accepted rear tail-slap strike sheet")
-	_expect(LingpetCatalog.get_visual_path("monkeyring", "companion_cast") == "res://assets/sprites/lingpet/monkeyring_companion_wild_roar_cast.png", "Monkeyring companion cast should use the accepted rear Wild Roar cast sheet")
+	_expect(LingpetCatalog.get_visual_path("monkeyring", "cutin_art") == root + "/monkeyring_cutin_art.png", "Monkeyring should own the Hwangyeokjeon cutin art")
+	_expect(LingpetCatalog.get_visual_path("monkeyring", "cutin_anim") == root + "/monkeyring_cutin_anim.png", "Monkeyring should own the Hwangyeokjeon HQ seamless acquisition sheet")
+	_expect(LingpetCatalog.get_visual_path("monkeyring", "cutin_dismiss_anim") == root + "/monkeyring_click_reaction_anim.png", "Monkeyring acquisition dismiss should reuse the HQ Hwangyeokjeon click sheet")
+	_expect(LingpetCatalog.get_visual_path("monkeyring", "click_reaction_anim") == root + "/monkeyring_click_reaction_anim.png", "Monkeyring should use the Hwangyeokjeon click sheet for panel reactions")
+	_expect(LingpetCatalog.get_visual_path("monkeyring", "companion_click_reaction_anim") == root + "/monkeyring_companion_click_reaction_anim.png", "Monkeyring should use the downscaled Hwangyeokjeon battle click sheet")
+	for key in ["companion_idle", "companion_move_left", "companion_move_right", "companion_walk", "companion_strike", "companion_cast"]:
+		_expect(LingpetCatalog.get_visual_path("monkeyring", key) == root + "/monkeyring_companion_25f.png", "Monkeyring %s should use the Hwangyeokjeon companion sheet" % key)
 	var effect_text := LingpetCatalog.get_effect_text("monkeyring")
 	_expect(effect_text.find("디버그") < 0, "Monkeyring is now a production hatch pet, so its player-facing effect text must not expose debug wording")
-	_expect(effect_text.find("바나나 슬라이스") >= 0 and effect_text.find("야생의 포효") >= 0, "Monkeyring effect text should describe its two live active skills")
+	_expect(effect_text.find("파초미끄럼") >= 0 and effect_text.find("산왕호령") >= 0, "Monkeyring effect text should describe its two rebranded active skills")
 	_expect(effect_text.find("공용 풀") >= 0, "Monkeyring effect text should defer passive details to the shared passive loadout")
 	_expect(effect_text.find("placeholder") < 0, "Monkeyring effect text should not keep the old companion placeholder wording")
 	_expect(CharacterInfoOverlayLingpetTextureLoader.get_panel_live2d_visual_key("monkeyring") == "click_reaction_anim", "Character info panel should use Monkeyring's Live2D click sheet")

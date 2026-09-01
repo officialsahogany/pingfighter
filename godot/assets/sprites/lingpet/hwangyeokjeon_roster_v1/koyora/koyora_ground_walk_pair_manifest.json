@@ -1,0 +1,62 @@
+{
+  "source": "AutoSprite directional grounded walk pair with QA-recorded transforms",
+  "identity_contract": "same Hwangyeokjeon companion costume, colors, props, and proportions",
+  "directions": {
+    "left": {
+      "asset_id": "cmsm3znws0021ddhqtmwoxzfk",
+      "job_id": "wf_47776e03-7f02-4860-838a-10e99afc714b",
+      "spritesheet_id": "cmsm443uw00pqadw2j3k8wo1y",
+      "transform": "none",
+      "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/koyora/left_candidate_01_cmsm443uw00pqadw2j3k8wo1y.png",
+      "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/koyora/ground_walk_left_25f_512.png",
+      "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/koyora/koyora_companion_move_left_25f.png",
+      "cols": 5,
+      "rows": 5,
+      "frames": 25,
+      "source_cell": 512,
+      "runtime_cell": 192,
+      "loop_contract": "frame 24 is byte-identical to frame 0",
+      "first_frame_sha256": "9fafa96e7a411f1cccb2b91d61c65d8b23c04774fe857b6f12a3cd46299f3738",
+      "last_frame_sha256": "9fafa96e7a411f1cccb2b91d61c65d8b23c04774fe857b6f12a3cd46299f3738",
+      "metrics": {
+        "frame_count": 25,
+        "unique_exact_frames": 24,
+        "whole_frame_mean_delta": 0.042945,
+        "lower_40pct_mean_delta": 0.044495,
+        "alpha_bottom_spread_px": 29.0,
+        "alpha_centroid_y_spread_px": 6.803,
+        "lower_centroid_x_spread_px": 21.49,
+        "loop_seam_whole_delta": 0.0,
+        "loop_seam_lower_delta": 0.0
+      }
+    },
+    "right": {
+      "asset_id": "cmsm3zmpv001yddhqxd13zhfq",
+      "job_id": "wf_71dc90ae-af20-4269-a6bc-f70f8758cd70",
+      "spritesheet_id": "cmsm4d8oe000td92n2sicj5yf",
+      "transform": "none",
+      "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/koyora/right_candidate_02_cmsm4d8oe000td92n2sicj5yf.png",
+      "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/koyora/ground_walk_right_25f_512.png",
+      "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/koyora/koyora_companion_move_right_25f.png",
+      "cols": 5,
+      "rows": 5,
+      "frames": 25,
+      "source_cell": 512,
+      "runtime_cell": 192,
+      "loop_contract": "frame 24 is byte-identical to frame 0",
+      "first_frame_sha256": "064f1417bea62ac1756efbafa39a3bb771919208253c4b408c4cc751f3815863",
+      "last_frame_sha256": "064f1417bea62ac1756efbafa39a3bb771919208253c4b408c4cc751f3815863",
+      "metrics": {
+        "frame_count": 25,
+        "unique_exact_frames": 24,
+        "whole_frame_mean_delta": 0.025409,
+        "lower_40pct_mean_delta": 0.031722,
+        "alpha_bottom_spread_px": 25.0,
+        "alpha_centroid_y_spread_px": 6.434,
+        "lower_centroid_x_spread_px": 17.227,
+        "loop_seam_whole_delta": 0.0,
+        "loop_seam_lower_delta": 0.0
+      }
+    }
+  }
+}

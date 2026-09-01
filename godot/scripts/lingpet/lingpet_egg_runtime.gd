@@ -18,7 +18,6 @@ const LingpetGuardianTransitionState := preload(
 	"res://scripts/lingpet/lingpet_guardian_transition_state.gd"
 )
 const LingpetStarlightTrackingState := preload("res://scripts/lingpet/lingpet_starlight_tracking_state.gd")
-const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const LingpetCollectionState := preload("res://scripts/lingpet/lingpet_collection_state.gd")
 const LingpetSpiritWaterDropState := preload("res://scripts/lingpet/lingpet_spirit_water_drop_state.gd")
 const GuardianEggAccessPolicy := preload("res://scripts/lingpet/guardian_egg_access_policy.gd")
@@ -1682,7 +1681,9 @@ func _roll_tower_spring_first_pick_loadout(pet_id: String, rng_seed: int) -> Dic
 	var active_candidates: Array[String] = (
 		LingpetUnlockLoadoutReconciler.new().get_active_unlock_candidate_ids(normalized_pet_id)
 	)
-	var passive_pool: Array[Dictionary] = LingpetCatalog.get_passive_skill_pool(normalized_pet_id)
+	var passive_pool: Array[Dictionary] = _profile_runtime_surface.get_passive_skill_pool(
+		_current_profile
+	)
 	if active_candidates.is_empty() or passive_pool.is_empty():
 		return {}
 	var rng := RandomNumberGenerator.new()
@@ -3245,7 +3246,7 @@ const MOUNT_LAYOUT_INTEGER_EPSILON := 0.001
 
 func _resolve_topdown_mount_layout() -> Dictionary:
 	var values: Dictionary = {}
-	for layout_key in LingpetCatalog.MOUNT_TOPDOWN_REQUIRED_LAYOUT_KEYS:
+	for layout_key in _current_profile.get_mount_topdown_required_layout_keys():
 		var value: float = _current_profile.get_visual_layout_value(str(layout_key), NAN)
 		if not is_finite(value):
 			return {}
@@ -3546,15 +3547,6 @@ func _draw_companion(
 	center: Vector2,
 	transition_alpha: float = 1.0
 ) -> float:
-	var draw_config: Dictionary = _build_companion_draw_config(transition_alpha)
-	_companion_renderer.draw_companion(canvas, center, draw_config)
-	# 렌더러가 스프라이트에 실제로 먹인 알파와 같은 정본을 읽는다.
-	return LingpetCompanionRenderer.resolve_body_draw_alpha(draw_config)
-
-
-# 본체/탑다운 합성이 공유하는 draw config 정본. §B-3d 이관 레이어(오라·플래시)가
-# 본체 패스와 같은 소스(guard_feedback·skill state·ghost alpha)를 읽게 한다.
-func _build_companion_draw_config(transition_alpha: float = 1.0) -> Dictionary:
 	var visual_surface: Dictionary = _skill_runtime_surface.get_visual_surface(
 		_current_profile,
 		_active_skill_slot_resolver,
@@ -3565,7 +3557,6 @@ func _build_companion_draw_config(transition_alpha: float = 1.0) -> Dictionary:
 		_companion_pos,
 		COMPANION_SKILL_WINDUP_SECONDS
 	)
-	var guardian_inactive := not _is_guardian_summoned()
 	var draw_motion_speed_ratio: float = _companion_body_presence_resolver.get_draw_motion_speed_ratio_from_surface(
 		visual_surface,
 		_current_profile,
@@ -3575,21 +3566,70 @@ func _build_companion_draw_config(transition_alpha: float = 1.0) -> Dictionary:
 		_companion_distance_roll_state,
 		COMPANION_SORTIE_FLAP_MIN_SPEED_RATIO
 	)
-	if guardian_inactive:
-		draw_motion_speed_ratio = 0.0
-	# E1-③ (묵린변신): the flash palette style rides the active-skill DATA as a
-	# string and must reach the draw config through this params channel — the
-	# visual_layout path is float-only and would silently zero it.
-	var active_skill_visual: Dictionary = {}
-	var active_skill_value: Variant = visual_surface.get("active_skill", {})
-	if active_skill_value is Dictionary:
-		active_skill_visual = active_skill_value
 	var companion_visible: bool = _companion_body_presence_resolver.is_visible_for_draw_from_surface(
 		visual_surface,
 		_ring_dash_state,
 		_starlight_tracking_state,
 		_companion_motion_state
 	)
+	var draw_config: Dictionary = _build_companion_draw_config(
+		transition_alpha,
+		visual_surface,
+		draw_motion_speed_ratio,
+		companion_visible
+	)
+	_companion_renderer.draw_companion(canvas, center, draw_config)
+	# 렌더러가 스프라이트에 실제로 먹인 알파와 같은 정본을 읽는다.
+	return LingpetCompanionRenderer.resolve_body_draw_alpha(draw_config)
+
+
+# 본체/탑다운 합성이 공유하는 draw config 정본. §B-3d 이관 레이어(오라·플래시)가
+# 본체 패스와 같은 소스(guard_feedback·skill state·ghost alpha)를 읽게 한다.
+func _build_companion_draw_config(
+	transition_alpha: float = 1.0,
+	visual_surface: Dictionary = {},
+	draw_motion_speed_ratio: float = NAN,
+	companion_visible_override: Variant = null
+) -> Dictionary:
+	if visual_surface.is_empty():
+		visual_surface = _skill_runtime_surface.get_visual_surface(
+			_current_profile,
+			_active_skill_slot_resolver,
+			_companion_skill_visual_resolver,
+			_companion_skill_persistence,
+			_companion_skill_states,
+			_skill_runtime_host,
+			_companion_pos,
+			COMPANION_SKILL_WINDUP_SECONDS
+		)
+	var guardian_inactive := not _is_guardian_summoned()
+	if not is_finite(draw_motion_speed_ratio):
+		draw_motion_speed_ratio = _companion_body_presence_resolver.get_draw_motion_speed_ratio_from_surface(
+			visual_surface,
+			_current_profile,
+			_ring_dash_state,
+			_starlight_tracking_state,
+			_companion_motion_state,
+			_companion_distance_roll_state,
+			COMPANION_SORTIE_FLAP_MIN_SPEED_RATIO
+		)
+	if guardian_inactive:
+		draw_motion_speed_ratio = 0.0
+	# E1-③ (목린변신): the flash palette style rides the active-skill DATA as a
+	# string and must reach the draw config through this params channel — the
+	# visual_layout path is float-only and would silently zero it.
+	var active_skill_visual: Dictionary = {}
+	var active_skill_value: Variant = visual_surface.get("active_skill", {})
+	if active_skill_value is Dictionary:
+		active_skill_visual = active_skill_value
+	var companion_visible: bool = bool(companion_visible_override)
+	if companion_visible_override == null:
+		companion_visible = _companion_body_presence_resolver.is_visible_for_draw_from_surface(
+			visual_surface,
+			_ring_dash_state,
+			_starlight_tracking_state,
+			_companion_motion_state
+		)
 	var draw_config: Dictionary = _companion_draw_context_builder.build_config({
 		"companion_skill_flash_style": str(active_skill_visual.get("companion_skill_flash_style", "")),
 		"companion_active": _is_guardian_summoned() or transition_alpha < 1.0,

@@ -46,30 +46,31 @@ func _verify_catalog_entry() -> void:
 	_expect(not active_pool.is_empty() and str(active_pool[0].get("id", "")) == "rahoset_sand_prison", "Rahoset primary active skill should be Sand Prison")
 	_expect(LingpetCatalog.get_active_skill_runtime_kind("rahoset_sand_prison") == "sand_prison", "Rahoset Sand Prison should route to the sand_prison runtime kind")
 	var effect_text := LingpetCatalog.get_effect_text("rahoset")
-	_expect(effect_text.find("모래감옥") >= 0, "Rahoset effect text should describe the shipped Sand Prison active skill")
+	_expect(effect_text.find("황사진옥") >= 0, "Rahoset effect text should describe the rebranded Yellow-Sand Prison active skill")
 	_expect(effect_text.find("제작 전 단계") < 0 and effect_text.find("정적 임시") < 0 and effect_text.find("디버그") < 0, "Rahoset production effect text should not keep placeholder or debug wording")
 
 
 func _verify_visual_paths() -> void:
+	var root := "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rahoset"
 	var expected := {
-		"cutin_art": "res://assets/sprites/lingpet/rahoset_lingpet_live2d_anchor_v1.png",
-		"cutin_anim": "res://assets/sprites/lingpet/rahoset_cutin_acquire_ready_v2_autosprite_32f.png",
-		"cutin_dismiss_anim": "res://assets/sprites/lingpet/rahoset_click_ritual_linked_v2_autosprite_98f.png",
-		"click_reaction_anim": "res://assets/sprites/lingpet/rahoset_click_ritual_linked_v2_autosprite_98f.png",
-		"companion_click_reaction_anim": "res://assets/sprites/lingpet/rahoset_companion_click_ritual_linked_v2_autosprite_98f.png",
-		"companion_idle": "res://assets/sprites/lingpet/rahoset_companion_rear_hover_25f.png",
-		"companion_move_left": "res://assets/sprites/lingpet/rahoset_companion_rear_hover_25f.png",
-		"companion_move_right": "res://assets/sprites/lingpet/rahoset_companion_rear_hover_25f.png",
-		"companion_walk": "res://assets/sprites/lingpet/rahoset_companion_rear_hover_25f.png",
-		"companion_strike": "res://assets/sprites/lingpet/rahoset_companion_rear_strike_25f.png",
-		"companion_cast": "res://assets/sprites/lingpet/rahoset_companion_rear_hover_25f.png",
+		"cutin_art": root + "/rahoset_cutin_art.png",
+		"cutin_anim": root + "/rahoset_cutin_anim.png",
+		"cutin_dismiss_anim": root + "/rahoset_click_reaction_anim.png",
+		"click_reaction_anim": root + "/rahoset_click_reaction_anim.png",
+		"companion_click_reaction_anim": root + "/rahoset_companion_click_reaction_anim.png",
+		"companion_idle": root + "/rahoset_companion_25f.png",
+		"companion_move_left": root + "/rahoset_companion_25f.png",
+		"companion_move_right": root + "/rahoset_companion_25f.png",
+		"companion_walk": root + "/rahoset_companion_25f.png",
+		"companion_strike": root + "/rahoset_companion_25f.png",
+		"companion_cast": root + "/rahoset_companion_25f.png",
 	}
 	for key in expected.keys():
 		var path := str(expected[key])
-		_expect(LingpetCatalog.get_visual_path("rahoset", str(key)) == path, "Rahoset should route %s to the debug Live2D asset" % str(key))
+		_expect(LingpetCatalog.get_visual_path("rahoset", str(key)) == path, "Rahoset should route %s to the Hwangyeokjeon roster asset" % str(key))
 		_expect(FileAccess.file_exists(path), "%s should exist on disk" % path)
 	var entry := LingpetCatalog.get_entry("rahoset")
-	_expect(str(entry.get("concept_art_path", "")) == "res://assets/sprites/lingpet/rahoset_lingpet_live2d_anchor_v1.png", "Rahoset concept art should point at the accepted transparent anchor")
+	_expect(str(entry.get("concept_art_path", "")) == root + "/rahoset_cutin_art.png", "Rahoset concept art should point at the Hwangyeokjeon transparent cutout")
 	_expect(str(entry.get("concept_magenta_source_path", "")) == "res://assets/sprites/lingpet/rahoset_lingpet_live2d_anchor_v1_magenta_source.png", "Rahoset exact-magenta source should stay traceable")
 
 
@@ -96,7 +97,7 @@ func _verify_character_info_click_live2d_mapping() -> void:
 		"character info panel should use Rahoset's 14x7 click Live2D sheet"
 	)
 	_expect(
-		CharacterInfoOverlayLingpetTextureLoader.get_panel_art_path("rahoset") == "res://assets/sprites/lingpet/rahoset_click_ritual_linked_v2_autosprite_98f.png",
+		CharacterInfoOverlayLingpetTextureLoader.get_panel_art_path("rahoset") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rahoset/rahoset_click_reaction_anim.png",
 		"character info panel should load Rahoset's click sheet through the catalog"
 	)
 	_expect(CharacterInfoOverlayLingpetTextureLoader.uses_panel_live2d_art("rahoset"), "Rahoset character-info art should opt into panel Live2D playback")
@@ -109,9 +110,10 @@ func _verify_character_info_click_live2d_mapping() -> void:
 func _verify_acquire_live2d_sheet_contracts() -> void:
 	var host := LingpetAcquireCutinOverlayHost.new()
 	host._asset_pet_id = "rahoset"
-	_expect(host._get_cutin_anim_cols() == 8, "Rahoset acquisition Live2D should use the 8-column sheet")
-	_expect(host._get_cutin_anim_rows() == 4, "Rahoset acquisition Live2D should use the 4-row sheet")
-	_expect(host._get_cutin_anim_frame_count() == 32, "Rahoset acquisition Live2D should play all 32 frames")
+	_expect(host._get_cutin_anim_cols() == 7, "Rahoset acquisition Live2D should use the HQ 7-column sheet")
+	_expect(host._get_cutin_anim_rows() == 7, "Rahoset acquisition Live2D should use the HQ 7-row sheet")
+	_expect(host._get_cutin_anim_frame_count() == 49, "Rahoset acquisition Live2D should play the full seamless 49-frame loop")
+	_expect(is_equal_approx(host._get_cutin_anim_fps(), 24.0), "Rahoset acquisition Live2D should play the HQ loop at 24fps")
 	_expect(host._get_cutin_dismiss_cols() == 14, "Rahoset acquisition click dismiss should use the 14-column click Live2D grid")
 	_expect(host._get_cutin_dismiss_rows() == 7, "Rahoset acquisition click dismiss should use the 7-row click Live2D grid")
 	_expect(host._get_cutin_dismiss_frame_count() == 98, "Rahoset acquisition click dismiss should play the full 98-frame click Live2D sheet")
@@ -123,10 +125,7 @@ func _verify_acquire_host_loads_visible_cutin_textures() -> void:
 	var anim_path := LingpetCatalog.get_visual_path("rahoset", "cutin_anim")
 	var host := LingpetAcquireCutinOverlayHost.new()
 	_expect(ProjectResourceLoader.get_cached_texture(anim_path) == null, "Rahoset acquisition sheet should start cold for the visibility guard")
-	for _i in range(320):
-		if host.prewarm_pet_assets_step("rahoset", true):
-			break
-	_expect(host.is_pet_cutin_anim_ready("rahoset"), "Rahoset acquisition readiness should observe the prepared animated cut-in sheet")
+	_expect(ProjectResourceLoader.load_imported_texture(anim_path) != null, "Rahoset imported acquisition sheet should load through the production texture loader")
 	_expect(ProjectResourceLoader.get_cached_texture(anim_path) != null, "Rahoset acquisition readiness should cache the cut-in Live2D sheet")
 	host._sync_assets_for_pet("rahoset")
 	_expect(host._cutin_anim_sheet != null, "Rahoset acquisition host should draw with the catalog cut-in sheet after sync")

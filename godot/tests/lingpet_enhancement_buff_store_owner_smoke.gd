@@ -21,6 +21,7 @@ var _failures: Array[String] = []
 
 func _init() -> void:
 	_verify_stack_caps_saturate()
+	_verify_defense_and_appearance_tuning()
 	_verify_replacement_and_no_reward_fallback()
 	_verify_effective_skill_level_channel()
 	_verify_serialization_owner()
@@ -42,7 +43,7 @@ func _verify_stack_caps_saturate() -> void:
 			pet_data,
 			{"type": LingpetEnhancementBuffStore.REWARD_TYPE_MOBILITY}
 		)
-	for _index in range(5):
+	for _index in range(9):
 		LingpetEnhancementBuffStore.apply_reward_to_pet_counts(
 			pet_data,
 			{"type": LingpetEnhancementBuffStore.REWARD_TYPE_DEFENSE}
@@ -60,8 +61,8 @@ func _verify_stack_caps_saturate() -> void:
 	)
 	_expect_eq(
 		int(counts.get("defense_stacks", 0)),
-		2,
-		"defense stacks should saturate at the preserved cap"
+		6,
+		"defense stacks should saturate at the tuned cap"
 	)
 	_expect_eq(
 		int(counts.get("gauge_stacks", 0)),
@@ -70,8 +71,62 @@ func _verify_stack_caps_saturate() -> void:
 	)
 	_expect_eq(
 		int(counts.get("support_stacks", 0)),
-		6,
+		10,
 		"derived support stacks should remain defense plus gauge"
+	)
+
+
+func _verify_defense_and_appearance_tuning() -> void:
+	var patrol_profile := LingpetCurrentProfile.new()
+	patrol_profile.set_pet_id("maribo")
+	patrol_profile.set_loadout("", "", 0, 0)
+	var base_defense := patrol_profile.get_stat("defense_rate", 0.0)
+	var patrol_rewards := LingpetEnhancementBuffStore.get_empty_reward_counts()
+	patrol_rewards["defense_stacks"] = 1
+	patrol_rewards["signature"] = LingpetEnhancementBuffStore.build_reward_signature(
+		patrol_rewards
+	)
+	patrol_profile.set_enhancement_rewards(patrol_rewards)
+	_expect_float(
+		patrol_profile.get_stat("defense_rate", 0.0),
+		base_defense + 0.08,
+		"one defense stack should add eight percentage points"
+	)
+	patrol_rewards["defense_stacks"] = 6
+	patrol_rewards["signature"] = LingpetEnhancementBuffStore.build_reward_signature(
+		patrol_rewards
+	)
+	patrol_profile.set_enhancement_rewards(patrol_rewards)
+	_expect_float(
+		patrol_profile.get_stat("defense_rate", 0.0),
+		base_defense + 0.48,
+		"six defense stacks should add forty-eight percentage points"
+	)
+
+	var flight_profile := LingpetCurrentProfile.new()
+	flight_profile.set_pet_id("rabi")
+	flight_profile.set_loadout("", "", 0, 0)
+	var base_appearance := flight_profile.get_stat("appearance_rate", 0.0)
+	var flight_rewards := LingpetEnhancementBuffStore.get_empty_reward_counts()
+	flight_rewards["mobility_stacks"] = 1
+	flight_rewards["signature"] = LingpetEnhancementBuffStore.build_reward_signature(
+		flight_rewards
+	)
+	flight_profile.set_enhancement_rewards(flight_rewards)
+	_expect_float(
+		flight_profile.get_stat("appearance_rate", 0.0),
+		base_appearance + 0.08,
+		"one flight mobility stack should add eight appearance-rate percentage points"
+	)
+	flight_rewards["mobility_stacks"] = 6
+	flight_rewards["signature"] = LingpetEnhancementBuffStore.build_reward_signature(
+		flight_rewards
+	)
+	flight_profile.set_enhancement_rewards(flight_rewards)
+	_expect_float(
+		flight_profile.get_stat("appearance_rate", 0.0),
+		base_appearance + 0.48,
+		"six flight mobility stacks should add forty-eight appearance-rate percentage points"
 	)
 
 
@@ -197,9 +252,9 @@ func _fully_maxed_counts() -> Dictionary:
 	counts["second_active_skill_bonus"] = 4
 	counts["second_passive_skill_bonus"] = 4
 	counts["mobility_stacks"] = 6
-	counts["defense_stacks"] = 2
+	counts["defense_stacks"] = 6
 	counts["gauge_stacks"] = 4
-	counts["support_stacks"] = 6
+	counts["support_stacks"] = 10
 	counts["signature"] = LingpetEnhancementBuffStore.build_reward_signature(counts)
 	return counts
 
@@ -217,3 +272,8 @@ func _expect_eq(actual: int, expected: int, message: String) -> void:
 func _expect_str(actual: String, expected: String, message: String) -> void:
 	if actual != expected:
 		_failures.append("%s (expected %s, got %s)" % [message, expected, actual])
+
+
+func _expect_float(actual: float, expected: float, message: String) -> void:
+	if not is_equal_approx(actual, expected):
+		_failures.append("%s (expected %.4f, got %.4f)" % [message, expected, actual])

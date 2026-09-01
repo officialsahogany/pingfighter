@@ -41,7 +41,7 @@ func _verify_catalog_hatch_skill_roll_distribution() -> void:
 	_expect_str(_loadout_signature(first_loadout), _loadout_signature(repeat_loadout), "seeded hatch skill rolls should be reproducible")
 
 	# The hatch passive IDENTITY is now randomly drawn from the shared common passive pool
-	# (not pinned to pool[0] = 공명 증폭). Collect the pool ids so the distribution sweep can
+	# (not pinned to pool[0] = 기맥공명). Collect the pool ids so the distribution sweep can
 	# assert both membership (every rolled passive is a valid pool entry) and coverage (more
 	# than one distinct passive appears -- the falsification anchor: a pool[0]-hardcoded roll
 	# only ever surfaces one id).
@@ -152,7 +152,12 @@ func _verify_hatch_stat_roll_projection_and_caps() -> void:
 	var base_speed := LingpetCatalog.get_stat("maribo", "patrol_speed_default", 120.0)
 	var base_defense := LingpetCatalog.get_stat("maribo", "defense_rate", 0.0)
 	_expect_float(profile.get_stat("patrol_speed_default", 0.0), base_speed * 1.15, "hatch mobility headstart should raise patrol speed by its share of the +30 percent cap")
-	_expect_float(profile.get_stat("defense_rate", 0.0), base_defense + 0.04, "hatch defense headstart should raise patrol defense by its share of the +0.08 cap")
+	var defense_cap := LingpetCurrentProfile.ENHANCEMENT_PATROL_DEFENSE_STACK_CAP
+	_expect_float(
+		profile.get_stat("defense_rate", 0.0),
+		base_defense + 0.5 * defense_cap,
+		"hatch defense headstart should raise patrol defense by its share of the +%.2f cap" % defense_cap
+	)
 
 	var capped_rewards := LingpetGuardianRunState.get_empty_reward_counts()
 	capped_rewards["mobility_stacks"] = LingpetGuardianRunState.MAX_MOBILITY_STACKS
@@ -160,14 +165,23 @@ func _verify_hatch_stat_roll_projection_and_caps() -> void:
 	capped_rewards["signature"] = "hatch-cap-fixture"
 	profile.set_enhancement_rewards(capped_rewards)
 	_expect_float(profile.get_stat("patrol_speed_default", 0.0), base_speed * 1.30, "hatch mobility plus enhancement mobility should share the +30 percent cap")
-	_expect_float(profile.get_stat("defense_rate", 0.0), base_defense + 0.08, "hatch defense plus enhancement defense should share the +0.08 cap")
+	_expect_float(
+		profile.get_stat("defense_rate", 0.0),
+		base_defense + defense_cap,
+		"hatch defense plus enhancement defense should share the +%.2f cap" % defense_cap
+	)
 
 	var flight_profile := LingpetCurrentProfile.new()
 	flight_profile.set_pet_id("rabi")
 	flight_profile.set_hatch_stat_roll(0.5, 1.0)
 	flight_profile.set_enhancement_rewards(capped_rewards)
 	var base_appearance := LingpetCatalog.get_stat("rabi", "appearance_rate", 0.0)
-	_expect_float(flight_profile.get_stat("appearance_rate", 0.0), base_appearance + 0.30, "flight mobility headstart plus enhancement mobility should share the +0.30 appearance bonus cap")
+	var flight_appearance_cap := LingpetCurrentProfile.ENHANCEMENT_FLIGHT_APPEARANCE_CAP
+	_expect_float(
+		flight_profile.get_stat("appearance_rate", 0.0),
+		base_appearance + flight_appearance_cap,
+		"flight mobility headstart plus enhancement mobility should share the +%.2f appearance bonus cap" % flight_appearance_cap
+	)
 	_expect_float(flight_profile.get_stat("defense_rate", 0.0), 0.0, "flight hatch defense headstart should stay a dead-stat no-op")
 
 	hatch_stat_roll_state.reset_for_new_run()

@@ -270,20 +270,20 @@ func _verify_red_dragon_click_live2d_catalog_wiring() -> void:
 	_expect(LingpetCatalog.has_pet("red_dragon"), "Red Dragon should be a debug-activatable lingpet catalog entry")
 	_expect(LingpetCatalog.get_display_name("red_dragon") == "파루키라스", "Red Dragon catalog display name should be Farukiras")
 	_expect(
-		LingpetCatalog.get_visual_path("red_dragon", "click_reaction_anim") == "res://assets/sprites/lingpet/red_dragon_lingpet_click_live2d_pingpong_98f.png",
-		"Red Dragon should wire the dedicated click Live2D reaction sheet"
+		LingpetCatalog.get_visual_path("red_dragon", "click_reaction_anim") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/red_dragon/red_dragon_click_reaction_anim.png",
+		"Red Dragon should wire the Hwangyeokjeon click Live2D reaction sheet"
 	)
 	_expect(
-		LingpetCatalog.get_visual_path("red_dragon", "cutin_anim") == "res://assets/sprites/lingpet/red_dragon_cutin_anim.png",
-		"Red Dragon acquisition cut-in should not fall back to Maribo's cut-in animation"
+		LingpetCatalog.get_visual_path("red_dragon", "cutin_anim") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/red_dragon/red_dragon_cutin_anim.png",
+		"Red Dragon acquisition cut-in should use the Hwangyeokjeon HQ loop"
 	)
 	_expect(
-		LingpetCatalog.get_visual_path("red_dragon", "cutin_dismiss_anim") == "res://assets/sprites/lingpet/red_dragon_cutin_dismiss_anim.png",
-		"Red Dragon acquisition dismiss cut-in should use the dedicated red dragon sheet"
+		LingpetCatalog.get_visual_path("red_dragon", "cutin_dismiss_anim") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/red_dragon/red_dragon_cutin_dismiss_anim.png",
+		"Red Dragon acquisition dismiss cut-in should use the Hwangyeokjeon sheet"
 	)
 	_expect(
-		LingpetCatalog.get_visual_path("red_dragon", "companion_walk") == "res://assets/sprites/lingpet/red_dragon_companion_wing_flap.png",
-		"Red Dragon should wire the dedicated in-game SD wing-flap sheet"
+		LingpetCatalog.get_visual_path("red_dragon", "companion_walk") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/red_dragon/red_dragon_companion_25f.png",
+		"Red Dragon should wire the Hwangyeokjeon in-game companion sheet"
 	)
 	var red_dragon_cutin_manifest := FileAccess.get_file_as_string("res://assets/sprites/lingpet/red_dragon_cutin_anim_manifest.json")
 	var red_dragon_dismiss_manifest := FileAccess.get_file_as_string("res://assets/sprites/lingpet/red_dragon_cutin_dismiss_anim_manifest.json")
@@ -426,14 +426,14 @@ func _verify_f7_opens_lingpet_debug_picker() -> void:
 	_expect(LingpetCatalog.get_display_name("rahoset") == "라호세트", "Rahoset catalog display name should use the accepted Korean name")
 	_expect(LingpetCatalog.get_motion_style("rahoset") == "sortie_flight", "Rahoset should use the airborne sortie-flight movement style")
 	_expect(
-		LingpetCatalog.get_visual_path("rahoset", "cutin_art") == "res://assets/sprites/lingpet/rahoset_lingpet_live2d_anchor_v1.png"
-		and LingpetCatalog.get_visual_path("rahoset", "cutin_anim") == "res://assets/sprites/lingpet/rahoset_cutin_acquire_ready_v2_autosprite_32f.png"
-		and LingpetCatalog.get_visual_path("rahoset", "cutin_dismiss_anim") == "res://assets/sprites/lingpet/rahoset_click_ritual_linked_v2_autosprite_98f.png"
-		and LingpetCatalog.get_visual_path("rahoset", "click_reaction_anim") == "res://assets/sprites/lingpet/rahoset_click_ritual_linked_v2_autosprite_98f.png"
-		and LingpetCatalog.get_visual_path("rahoset", "companion_click_reaction_anim") == "res://assets/sprites/lingpet/rahoset_companion_click_ritual_linked_v2_autosprite_98f.png"
-		and LingpetCatalog.get_visual_path("rahoset", "companion_walk") == "res://assets/sprites/lingpet/rahoset_companion_rear_hover_25f.png"
-		and LingpetCatalog.get_visual_path("rahoset", "companion_strike") == "res://assets/sprites/lingpet/rahoset_companion_rear_strike_25f.png",
-		"Rahoset F7 debug visuals should route acquisition hover and angle-matched click action to distinct AutoSprite-derived sheets"
+		LingpetCatalog.get_visual_path("rahoset", "cutin_art") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rahoset/rahoset_cutin_art.png"
+		and LingpetCatalog.get_visual_path("rahoset", "cutin_anim") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rahoset/rahoset_cutin_anim.png"
+		and LingpetCatalog.get_visual_path("rahoset", "cutin_dismiss_anim") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rahoset/rahoset_click_reaction_anim.png"
+		and LingpetCatalog.get_visual_path("rahoset", "click_reaction_anim") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rahoset/rahoset_click_reaction_anim.png"
+		and LingpetCatalog.get_visual_path("rahoset", "companion_click_reaction_anim") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rahoset/rahoset_companion_click_reaction_anim.png"
+		and LingpetCatalog.get_visual_path("rahoset", "companion_walk") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rahoset/rahoset_companion_25f.png"
+		and LingpetCatalog.get_visual_path("rahoset", "companion_strike") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rahoset/rahoset_companion_25f.png",
+		"Rahoset F7 debug visuals should route to the Hwangyeokjeon roster assets"
 	)
 	_expect(
 		FileAccess.file_exists("res://assets/sprites/lingpet/rahoset_lingpet_live2d_anchor_v1.png")
@@ -447,34 +447,34 @@ func _verify_f7_opens_lingpet_debug_picker() -> void:
 	)
 	_expect(LingpetCatalog.get_display_name("koyora") == "살각시", "Koyora compatibility id should expose the rebranded Korean display name")
 	_expect(
-		LingpetCatalog.get_visual_path("koyora", "cutin_art") == "res://assets/sprites/lingpet/puppet_miko_ringpet_cutin_art_imagegen_v3.png",
-		"Koyora static Live2D source art should use the accepted attached-tail puppet miko artwork"
+		LingpetCatalog.get_visual_path("koyora", "cutin_art") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/koyora/koyora_cutin_art.png",
+		"Koyora static Live2D source art should use the Hwangyeokjeon redesign"
 	)
 	_expect(
-		LingpetCatalog.get_visual_path("koyora", "cutin_anim") == "res://assets/sprites/lingpet/koyora_cutin_anim.png",
-		"Koyora F7 acquisition cut-in should use the 4x4 / 16-frame AutoSprite sheet"
+		LingpetCatalog.get_visual_path("koyora", "cutin_anim") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/koyora/koyora_cutin_anim.png",
+		"Koyora F7 acquisition cut-in should use the HQ seamless AutoSprite sheet"
 	)
 	_expect(
-		LingpetCatalog.get_visual_path("koyora", "cutin_dismiss_anim") == "res://assets/sprites/lingpet/koyora_cutin_dismiss_anim.png"
-		and LingpetCatalog.get_visual_path("koyora", "click_reaction_anim") == "res://assets/sprites/lingpet/koyora_click_live2d_pingpong_98f.png",
-		"Koyora acquisition dismiss should route to the dedicated capped dismiss sheet while the full click reaction keeps the full-res 98-frame click Live2D (decoupled 2026-06-21)"
+		LingpetCatalog.get_visual_path("koyora", "cutin_dismiss_anim") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/koyora/koyora_click_reaction_anim.png"
+		and LingpetCatalog.get_visual_path("koyora", "click_reaction_anim") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/koyora/koyora_click_reaction_anim.png",
+		"Koyora acquisition dismiss and click reaction should use the Hwangyeokjeon sheets"
 	)
 	_expect(
-		LingpetCatalog.get_visual_path("koyora", "companion_click_reaction_anim") == "res://assets/sprites/lingpet/koyora_companion_click_reaction_98f.png",
-		"Koyora in-battle companion click reaction should use the downscaled 14x7 / 128px runtime sheet"
+		LingpetCatalog.get_visual_path("koyora", "companion_click_reaction_anim") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/koyora/koyora_companion_click_reaction_anim.png",
+		"Koyora in-battle companion click reaction should use the Hwangyeokjeon sheet"
 	)
 	_expect(
-		LingpetCatalog.get_visual_path("koyora", "companion_idle") == "res://assets/sprites/lingpet/koyora_companion_idle.png"
-		and LingpetCatalog.get_visual_path("koyora", "companion_move_left") == "res://assets/sprites/lingpet/koyora_companion_move_left.png"
-		and LingpetCatalog.get_visual_path("koyora", "companion_move_right") == "res://assets/sprites/lingpet/koyora_companion_move_right.png"
-		and LingpetCatalog.get_visual_path("koyora", "companion_walk") == "res://assets/sprites/lingpet/koyora_companion_move_right.png"
-		and LingpetCatalog.get_visual_path("koyora", "companion_strike") == "res://assets/sprites/lingpet/koyora_companion_strike.png"
-		and LingpetCatalog.get_visual_path("koyora", "companion_cast") == "res://assets/sprites/lingpet/koyora_companion_idle.png",
-		"Koyora F7 runtime companion visuals should use dedicated rear-view idle/left/right/strike SD sheets"
+		LingpetCatalog.get_visual_path("koyora", "companion_idle") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/koyora/koyora_companion_25f.png"
+		and LingpetCatalog.get_visual_path("koyora", "companion_move_left") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/koyora/koyora_companion_move_left_25f.png"
+		and LingpetCatalog.get_visual_path("koyora", "companion_move_right") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/koyora/koyora_companion_move_right_25f.png"
+		and LingpetCatalog.get_visual_path("koyora", "companion_walk") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/koyora/koyora_companion_25f.png"
+		and LingpetCatalog.get_visual_path("koyora", "companion_strike") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/koyora/koyora_companion_25f.png"
+		and LingpetCatalog.get_visual_path("koyora", "companion_cast") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/koyora/koyora_companion_25f.png",
+		"Koyora F7 runtime companion visuals should keep directional movement and normalized Hwangyeokjeon fallback sheets"
 	)
 	_expect(
-		LingpetCatalog.get_visual_path("koyora", "companion_puppet_control") == "res://assets/sprites/lingpet/koyora_puppet_control_cast.png",
-		"Koyora Puppet Control should expose the dedicated arm-thrust / pull-in companion sheet"
+		LingpetCatalog.get_visual_path("koyora", "companion_puppet_control") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/koyora/koyora_companion_25f.png",
+		"Koyora Puppet Control should use the Hwangyeokjeon companion sheet"
 	)
 	_expect(
 		is_equal_approx(LingpetCatalog.get_visual_layout_value("koyora", "cutin_dismiss_view_h_ratio", 0.0), 0.56)
@@ -490,10 +490,10 @@ func _verify_f7_opens_lingpet_debug_picker() -> void:
 		LingpetCatalog.get_active_skill_runtime_kind("koyora_doll_curse") == "doll_curse",
 		"Koyora Doll Curse should route through the ported doll_curse runtime"
 	)
-	_expect(_active_pool_has(koyora_active_pool, "koyora_puppet_control"), "Koyora debug loadout should expose 꼭두각시 조종 (Puppet Control)")
+	_expect(_active_pool_has(koyora_active_pool, "koyora_puppet_control"), "Koyora debug loadout should expose 홍사조종술 (Puppet Control)")
 	_expect(
 		LingpetCatalog.get_active_skill_runtime_kind("koyora_puppet_control") == "puppet_grab",
-		"Koyora 꼭두각시 조종 should route through the ported puppet_grab runtime"
+		"Koyora 홍사조종술 should route through the ported puppet_grab runtime"
 	)
 	_expect(
 		FileAccess.file_exists("res://assets/sprites/lingpet/puppet_miko_ringpet_cutin_art_imagegen_v3.png")
@@ -576,21 +576,21 @@ func _verify_f7_opens_lingpet_debug_picker() -> void:
 		"Koyora Puppet Control manifest should pin the original-idle-derived 5x5 / 25-frame arm-thrust and pull-in sheet with clean-edge QA"
 	)
 	_expect(
-		LingpetCatalog.get_visual_path("rabi", "cutin_anim") == "res://assets/sprites/lingpet/rabi_cutin_anim_sd_identity_32f_hq_clean.png",
-		"Rabi F7 acquisition cut-in should use the cleaned SD-identity 32-frame HQ sheet"
+		LingpetCatalog.get_visual_path("rabi", "cutin_anim") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rabi/rabi_cutin_anim.png",
+		"Rabi F7 acquisition cut-in should use the Hwangyeokjeon HQ seamless sheet"
 	)
 	_expect(
-		LingpetCatalog.get_visual_path("rabi", "cutin_art") == "res://assets/sprites/lingpet/rabi_cutin_art_sd_identity_v3_clean.png",
-		"Rabi static Live2D source art should use the cleaned SD-identity redesign with side ear-wing appendages"
+		LingpetCatalog.get_visual_path("rabi", "cutin_art") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rabi/rabi_cutin_art.png",
+		"Rabi static Live2D source art should use the Hwangyeokjeon redesign"
 	)
 	_expect(
-		LingpetCatalog.get_visual_path("rabi", "click_reaction_anim") == "res://assets/sprites/lingpet/rabi_click_live2d_pingpong_98f.png"
-		and LingpetCatalog.get_visual_path("rabi", "companion_click_reaction_anim") == "res://assets/sprites/lingpet/rabi_companion_click_reaction_98f.png",
-		"Rabi click-reaction visuals should use dedicated full-size and companion-scale SD-identity sheets"
+		LingpetCatalog.get_visual_path("rabi", "click_reaction_anim") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rabi/rabi_click_reaction_anim.png"
+		and LingpetCatalog.get_visual_path("rabi", "companion_click_reaction_anim") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rabi/rabi_companion_click_reaction_anim.png",
+		"Rabi click-reaction visuals should use the Hwangyeokjeon full-size and companion-scale sheets"
 	)
 	_expect(
-		LingpetCatalog.get_visual_path("rabi", "cutin_dismiss_anim") == "res://assets/sprites/lingpet/rabi_click_live2d_pingpong_98f.png",
-		"Rabi acquisition click-dismiss cut-in should route to the full-size 98-frame click Live2D sheet"
+		LingpetCatalog.get_visual_path("rabi", "cutin_dismiss_anim") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rabi/rabi_click_reaction_anim.png",
+		"Rabi acquisition click-dismiss cut-in should route to the Hwangyeokjeon 98-frame sheet"
 	)
 	_expect(
 		is_equal_approx(LingpetCatalog.get_visual_layout_value("rabi", "cutin_dismiss_seconds", 0.0), 3.35)
@@ -599,10 +599,10 @@ func _verify_f7_opens_lingpet_debug_picker() -> void:
 		"Rabi acquisition click-dismiss should slow the 98-frame Live2D sheet to roughly 32fps before fade-out"
 	)
 	_expect(
-		LingpetCatalog.get_visual_path("rabi", "companion_walk") == "res://assets/sprites/lingpet/rabi_companion_walk.png"
-		and LingpetCatalog.get_visual_path("rabi", "companion_strike") == "res://assets/sprites/lingpet/rabi_companion_walk.png"
-		and LingpetCatalog.get_visual_path("rabi", "companion_cast") == "res://assets/sprites/lingpet/rabi_companion_walk.png",
-		"Rabi F7 runtime companion visuals should use the dedicated SD float loop instead of Maribo placeholders"
+		LingpetCatalog.get_visual_path("rabi", "companion_walk") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rabi/rabi_companion_25f.png"
+		and LingpetCatalog.get_visual_path("rabi", "companion_strike") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rabi/rabi_companion_25f.png"
+		and LingpetCatalog.get_visual_path("rabi", "companion_cast") == "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/rabi/rabi_companion_25f.png",
+		"Rabi F7 runtime companion visuals should use the Hwangyeokjeon companion loop"
 	)
 	_expect(
 		FileAccess.file_exists("res://assets/sprites/lingpet/rabi_cutin_anim_sd_identity_32f_hq_clean.png"),
@@ -729,10 +729,10 @@ func _verify_f7_opens_lingpet_debug_picker() -> void:
 	)
 	var cutin_host_source := FileAccess.get_file_as_string("res://scripts/hud/lingpet_acquire_cutin_overlay_host.gd")
 	_expect(
-		cutin_host_source.find("\"rabi\": 6") >= 0
-		and cutin_host_source.find("\"rabi\": 32,") >= 0
-		and cutin_host_source.find("\"rabi\": 32.0") >= 0,
-		"Rabi acquisition cut-in should register 6x6 / 32-frame / 32fps playback overrides"
+		cutin_host_source.find("\"rabi\": 7") >= 0
+		and cutin_host_source.find("\"rabi\": 49,") >= 0
+		and cutin_host_source.find("\"rabi\": 24.0") >= 0,
+		"Rabi acquisition cut-in should register 7x7 / 49-frame / 24fps playback overrides"
 	)
 	_expect(
 		cutin_host_source.find("CUTIN_DISMISS_COLS_OVERRIDES") >= 0
@@ -798,19 +798,19 @@ func _verify_f7_opens_lingpet_debug_picker() -> void:
 	)
 	var nekuring_active_pool := LingpetCatalog.get_active_skill_pool("nekuring")
 	_expect(not _active_pool_has(nekuring_active_pool, "nekuring_ghost_summon"), "Nekuring debug loadout should not expose removed 해골소환")
-	_expect(_active_pool_has(nekuring_active_pool, "nekuring_skeleton_archer"), "Nekuring debug loadout should expose 해골궁수")
-	_expect(_active_pool_has(nekuring_active_pool, "nekuring_bone_barrier"), "Nekuring debug loadout should expose Bone Barrier")
+	_expect(_active_pool_has(nekuring_active_pool, "nekuring_skeleton_archer"), "Nekuring debug loadout should expose 백골궁수진")
+	_expect(_active_pool_has(nekuring_active_pool, "nekuring_bone_barrier"), "Nekuring debug loadout should expose 백골호신진")
 	_expect(
 		LingpetCatalog.get_active_skill_runtime_kind("nekuring_ghost_summon") == "",
 		"Nekuring 해골소환 should be removed from active skill routing"
 	)
 	_expect(
 		LingpetCatalog.get_active_skill_runtime_kind("nekuring_skeleton_archer") == "skeleton_archer",
-		"Nekuring 해골궁수 should route through the Skeleton Archer runtime"
+		"Nekuring 백골궁수진 should route through the Skeleton Archer runtime"
 	)
 	_expect(
 		LingpetCatalog.get_active_skill_runtime_kind("nekuring_bone_barrier") == "bone_barrier",
-		"Nekuring Bone Barrier should route through the Bone Barrier runtime"
+		"Nekuring 백골호신진 should route through the Bone Barrier runtime"
 	)
 	var nekuring_cutin_manifest := FileAccess.get_file_as_string("res://assets/sprites/lingpet/nekuring_cutin_anim_manifest.json")
 	var nekuring_click_manifest := FileAccess.get_file_as_string("res://assets/sprites/lingpet/nekuring_click_live2d_pingpong_98f_manifest.json")
@@ -1152,7 +1152,7 @@ func _verify_debug_grant_accepts_explicit_skill_loadout() -> void:
 	var koyora_owner := FakeOwner.new()
 	_expect(koyora_runtime.debug_grant_and_activate_pet("koyora", koyora_owner, false, "koyora_puppet_control", "lingpet_resonance_boost"), "debug grant should accept debug-only Koyora")
 	_expect(koyora_owner.active_lingpet_id == "koyora", "debug-only Koyora should activate when granted through the F7 debug path")
-	_expect(koyora_owner.lingpet_active_skill_id == "koyora_puppet_control", "debug-only Koyora should persist its 꼭두각시 조종 active skill")
+	_expect(koyora_owner.lingpet_active_skill_id == "koyora_puppet_control", "debug-only Koyora should persist its 홍사조종술 active skill")
 	var koyora_doll_runtime := LingpetEggRuntime.new()
 	var koyora_doll_owner := FakeOwner.new()
 	_expect(koyora_doll_runtime.debug_grant_and_activate_pet("koyora", koyora_doll_owner, false, "koyora_doll_curse", "lingpet_resonance_boost"), "debug grant should accept Koyora Doll Curse as an explicit active skill")

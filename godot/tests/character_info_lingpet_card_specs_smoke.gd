@@ -2,6 +2,7 @@ extends SceneTree
 
 const CharacterInfoOverlayLingpetCardSpecs := preload("res://scripts/hud/character_info_overlay_lingpet_card_specs.gd")
 const CharacterInfoOverlayLingpetPresenter := preload("res://scripts/hud/character_info_overlay_lingpet_presenter.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const SourceContractFunctionBody := preload("res://tests/source_contract_function_body.gd")
 
 var _failures: Array[String] = []
@@ -10,6 +11,7 @@ var _failures: Array[String] = []
 func _init() -> void:
 	_verify_full_skill_rail_projection()
 	_verify_unlock_projection()
+	_verify_counter_label_locales()
 	_verify_presenter_boundary_contract()
 	if _failures.is_empty():
 		print("character_info_lingpet_card_specs_smoke: ok")
@@ -20,12 +22,28 @@ func _init() -> void:
 	quit(1)
 
 
+func _verify_counter_label_locales() -> void:
+	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
+	_expect(LanguageSettings.format_guardian_skill_level(1) == "1성", "KO guardian skill level should use the star-rank label")
+	_expect(LanguageSettings.format_guardian_skill_level(5) == "5성", "KO max guardian skill level should remain 5성 instead of 극성")
+	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_ENGLISH)
+	_expect(LanguageSettings.format_guardian_skill_level(2) == "Lv.2", "EN guardian skill level should preserve its existing abbreviation")
+	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL)
+	_expect(LanguageSettings.translate_text("받아치기") == "Rebatida", "PT-BR should use its own Lingpet counter label")
+	_expect(LanguageSettings.format_guardian_skill_level(2) == "Nv.2", "PT-BR guardian skill level should preserve its existing abbreviation")
+	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_RUSSIAN)
+	_expect(LanguageSettings.translate_text("받아치기") == "Отбитие", "RU should use its own Lingpet counter label")
+	_expect(LanguageSettings.format_guardian_skill_level(2) == "Ур.2", "RU guardian skill level should preserve its existing abbreviation")
+	LanguageSettings.set_test_locale_override("")
+
+
 func _verify_full_skill_rail_projection() -> void:
+	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 	var stat_color := Color(0.45, 1.0, 0.68, 1.0)
 	var snapshot := {
 		"pet_id": "maribo",
 		"companion_skill_id": "maribo_hydro_sphere",
-		"companion_skill_name": "하이드로 스피어",
+		"companion_skill_name": "창해수창",
 		"companion_skill_description": "첫 액티브",
 		"companion_skill_cooldown_duration": 40.0,
 		"companion_skill_level": 2,
@@ -55,19 +73,23 @@ func _verify_full_skill_rail_projection() -> void:
 	var specs := CharacterInfoOverlayLingpetCardSpecs.get_skill_specs(snapshot, stat_color)
 	_expect(specs.size() == 4, "full Lingpet loadout should project two active and two passive cards")
 	if specs.size() != 4:
+		LanguageSettings.set_test_locale_override("")
 		return
 	var active_one: Dictionary = specs[0]
 	var active_two: Dictionary = specs[1]
 	var passive_one: Dictionary = specs[2]
 	var passive_two: Dictionary = specs[3]
-	_expect(str(active_one.get("subtitle", "")).find("Lv.2") >= 0 and str(active_one.get("subtitle", "")).find("40") >= 0, "primary active subtitle should preserve level and cooldown")
-	_expect(str(active_two.get("subtitle", "")).find("Lv.3") >= 0 and str(active_two.get("subtitle", "")).find("12.5") >= 0, "second active subtitle should preserve level and cooldown")
-	_expect(str(passive_one.get("subtitle", "")).find("Lv.4") >= 0, "primary passive subtitle should preserve level")
+	_expect(str(active_one.get("subtitle", "")).find("2성") >= 0 and str(active_one.get("subtitle", "")).find("40") >= 0, "primary active subtitle should preserve star rank and cooldown")
+	_expect(str(active_two.get("subtitle", "")).find("3성") >= 0 and str(active_two.get("subtitle", "")).find("12.5") >= 0, "second active subtitle should preserve star rank and cooldown")
+	_expect(str(passive_one.get("subtitle", "")).find("4성") >= 0, "primary passive subtitle should preserve star rank")
 	for token in ["받아치기", "이동", "추적", "전이"]:
 		_expect(str(passive_one.get("subtitle", "")).find(token) >= 0, "primary passive subtitle should preserve %s bonus copy" % token)
-	_expect(str(passive_two.get("subtitle", "")).find("Lv.5") >= 0, "second passive subtitle should preserve level")
+	_expect(str(passive_two.get("subtitle", "")).find("5성") >= 0, "second passive subtitle should preserve star rank")
+	for spec in specs:
+		_expect(str((spec as Dictionary).get("subtitle", "")).find("Lv.") < 0, "Korean guardian skill cards must not leak the legacy Lv. label")
 	_expect(CharacterInfoOverlayLingpetPresenter.get_skill_specs(snapshot, stat_color) == specs, "presenter compatibility facade should return the exact card-spec projection")
 	_expect(CharacterInfoOverlayLingpetCardSpecs.get_display_name("") == "수호령", "blank pet id should keep the generic guardian-spirit label")
+	LanguageSettings.set_test_locale_override("")
 
 
 func _verify_unlock_projection() -> void:

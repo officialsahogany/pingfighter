@@ -161,7 +161,10 @@ func begin_acquire_cutin_dismiss(
 	)
 	var cutin_profile: Object = (
 		_item_egg_lifecycle_state.get_profile()
-		if _acquire_cutin_state.has_display_override()
+		if (
+			_acquire_cutin_state.has_display_override()
+			and _item_egg_lifecycle_state.has_pending_absorb()
+		)
 		else _current_profile
 	)
 	var dismiss_seconds := maxf(

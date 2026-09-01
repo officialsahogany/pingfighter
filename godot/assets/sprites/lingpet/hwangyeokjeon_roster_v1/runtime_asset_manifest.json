@@ -1,0 +1,1008 @@
+{
+  "version": 5,
+  "scope": "Hwangyeokjeon Guardian Spirit roster redesign; identity-locked HQ seamless acquire/click Live2D and QA-approved directional left/right grounded walk pairs",
+  "excluded_pet_ids": [
+    "baekrin",
+    "nekuring"
+  ],
+  "pets": {
+    "maribo": {
+      "cutin": {
+        "cols": 7,
+        "rows": 7,
+        "frames": 49,
+        "cell": 1024,
+        "source": "AutoSprite 49-frame reveal loop",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined",
+        "loop_contract": "frame 48 is byte-identical to frame 0",
+        "first_frame_sha256": "860d9179ace2f88f00ce6921c4f0f692382f61e68804e9ee539658e2a0b1e205",
+        "last_frame_sha256": "860d9179ace2f88f00ce6921c4f0f692382f61e68804e9ee539658e2a0b1e205"
+      },
+      "dismiss": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 768,
+        "upscale": "shared Real-ESRGAN click-frame source; display export 768px/cell"
+      },
+      "click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "source": "AutoSprite 49-frame click reaction",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined; display export 768px/cell",
+        "loop_contract": "98-frame forward/reverse; frame 97 is byte-identical to frame 0",
+        "first_frame_sha256": "34bf38bfb6d7674cdb044436183577274b4dc97869120978f5cb979cee4b4b7a",
+        "last_frame_sha256": "34bf38bfb6d7674cdb044436183577274b4dc97869120978f5cb979cee4b4b7a"
+      },
+      "companion": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 192
+      },
+      "companion_click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 128,
+        "display_contract": "battle companion only; intentionally separate from fullscreen/panel click quality"
+      },
+      "ground_walk_pair": {
+        "source": "AutoSprite directional grounded walk pair with QA-recorded transforms",
+        "identity_contract": "same Hwangyeokjeon companion costume, colors, props, and proportions",
+        "directions": {
+          "left": {
+            "asset_id": "cmsm3zeu4001mddhqyc3bqkmb",
+            "job_id": "wf_08828204-a501-47d2-8198-54da9ce19325",
+            "spritesheet_id": "cmsm42dtu001df2oig3vxogbh",
+            "transform": "flip_horizontal",
+            "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/maribo/right_candidate_01_cmsm42dtu001df2oig3vxogbh.png",
+            "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/maribo/ground_walk_left_25f_512.png",
+            "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/maribo/maribo_companion_move_left_25f.png",
+            "cols": 5,
+            "rows": 5,
+            "frames": 25,
+            "source_cell": 512,
+            "runtime_cell": 192,
+            "loop_contract": "frame 24 is byte-identical to frame 0",
+            "first_frame_sha256": "42c510496100fcd3233d1820e407cef625ed2ed85f7919853f2d4704fc3f170d",
+            "last_frame_sha256": "42c510496100fcd3233d1820e407cef625ed2ed85f7919853f2d4704fc3f170d",
+            "metrics": {
+              "frame_count": 25,
+              "unique_exact_frames": 24,
+              "whole_frame_mean_delta": 0.047725,
+              "lower_40pct_mean_delta": 0.047541,
+              "alpha_bottom_spread_px": 26.0,
+              "alpha_centroid_y_spread_px": 9.956,
+              "lower_centroid_x_spread_px": 26.433,
+              "loop_seam_whole_delta": 0.0,
+              "loop_seam_lower_delta": 0.0
+            }
+          },
+          "right": {
+            "asset_id": "cmsm3zeu4001mddhqyc3bqkmb",
+            "job_id": "wf_08828204-a501-47d2-8198-54da9ce19325",
+            "spritesheet_id": "cmsm42dtu001df2oig3vxogbh",
+            "transform": "none",
+            "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/maribo/right_candidate_01_cmsm42dtu001df2oig3vxogbh.png",
+            "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/maribo/ground_walk_right_25f_512.png",
+            "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/maribo/maribo_companion_move_right_25f.png",
+            "cols": 5,
+            "rows": 5,
+            "frames": 25,
+            "source_cell": 512,
+            "runtime_cell": 192,
+            "loop_contract": "frame 24 is byte-identical to frame 0",
+            "first_frame_sha256": "0df8df08ee3b930ada40b5a98af14162fc30152efea4f512defa9f2ee54fcc07",
+            "last_frame_sha256": "0df8df08ee3b930ada40b5a98af14162fc30152efea4f512defa9f2ee54fcc07",
+            "metrics": {
+              "frame_count": 25,
+              "unique_exact_frames": 24,
+              "whole_frame_mean_delta": 0.047725,
+              "lower_40pct_mean_delta": 0.047541,
+              "alpha_bottom_spread_px": 26.0,
+              "alpha_centroid_y_spread_px": 9.956,
+              "lower_centroid_x_spread_px": 26.433,
+              "loop_seam_whole_delta": 0.0,
+              "loop_seam_lower_delta": 0.0
+            }
+          }
+        }
+      }
+    },
+    "lunabi": {
+      "cutin": {
+        "cols": 7,
+        "rows": 7,
+        "frames": 49,
+        "cell": 1024,
+        "source": "AutoSprite 49-frame reveal loop",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined",
+        "loop_contract": "frame 48 is byte-identical to frame 0",
+        "first_frame_sha256": "976d13fb4e9265a117e5a9ea653f7d0c5c6b883c845534692421f3e1c5996cb0",
+        "last_frame_sha256": "976d13fb4e9265a117e5a9ea653f7d0c5c6b883c845534692421f3e1c5996cb0"
+      },
+      "dismiss": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 768,
+        "upscale": "shared Real-ESRGAN click-frame source; display export 768px/cell"
+      },
+      "click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "source": "AutoSprite 49-frame click reaction",
+        "accepted_source_end_frame": 25,
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined; display export 768px/cell",
+        "loop_contract": "98-frame forward/reverse; frame 97 is byte-identical to frame 0",
+        "first_frame_sha256": "598dc11be3020085fcdc08bc1c3dbabb5ce1ff27b7610a9d2e03e181a5531725",
+        "last_frame_sha256": "598dc11be3020085fcdc08bc1c3dbabb5ce1ff27b7610a9d2e03e181a5531725"
+      },
+      "companion": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 192
+      },
+      "companion_click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 128,
+        "display_contract": "battle companion only; intentionally separate from fullscreen/panel click quality"
+      },
+      "identity_lock": {
+        "asset_id": "cmsm2n2q70003adm6sjnjwyi5",
+        "anchor_source": "identity_fix_20260810/anchors/lunabi_reveal_f0_alpha.png",
+        "canonical_reveal_sheet": "autosprite_raw/lunabi/front_reveal_loop_49f_512.png",
+        "costume_contract": "Dark purple bat; short purple cape-tunic with gold trim and red knot; crescent forehead mark; spread patterned wings; bell ring behind ears.",
+        "motions": {
+          "front_click_reaction": {
+            "workflow_job_id": "wf_a398bc7b-6cdd-455d-b603-dce50fce2d23",
+            "spritesheet_id": "cmsm2r18500h3cadazfrer5wz",
+            "prompt": "Flat green. Exact purple bat, short cape-tunic, bell ring and spread wings unchanged. Happy blink and small wing flutter, then return to start. No long robe, wing folding, morph, zoom or camera move.",
+            "key_color": "green",
+            "cleanup": "per-frame physical chroma unmix from raw AutoSprite video; 488px content inset in 512px cells",
+            "accepted_source_end_frame": 25,
+            "temporal_repack": "49-frame neutral-to-peak arc plus exact reverse; 98 frames; final frame byte-identical to first",
+            "qa_report": "identity_fix_20260810/autosprite_raw/lunabi/prepare_report.json"
+          }
+        }
+      }
+    },
+    "milkring": {
+      "cutin": {
+        "cols": 7,
+        "rows": 7,
+        "frames": 49,
+        "cell": 1024,
+        "source": "AutoSprite 49-frame reveal loop",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined",
+        "loop_contract": "frame 48 is byte-identical to frame 0",
+        "first_frame_sha256": "efc31959acc3d77f97872bd5f0ffc2071299767cd18d0c3404daa09682dd9e2a",
+        "last_frame_sha256": "efc31959acc3d77f97872bd5f0ffc2071299767cd18d0c3404daa09682dd9e2a"
+      },
+      "companion": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 192
+      },
+      "click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "source": "AutoSprite 49-frame click reaction",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined; display export 768px/cell",
+        "loop_contract": "98-frame forward/reverse; frame 97 is byte-identical to frame 0",
+        "first_frame_sha256": "6e5fbe31d0f2996134c395202e79c4326492d4aabc90a14c785ef2ccf3b00ef3",
+        "last_frame_sha256": "6e5fbe31d0f2996134c395202e79c4326492d4aabc90a14c785ef2ccf3b00ef3"
+      },
+      "companion_click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 128,
+        "display_contract": "battle companion only; intentionally separate from fullscreen/panel click quality"
+      },
+      "dismiss": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 768,
+        "upscale": "shared Real-ESRGAN click-frame source; display export 768px/cell"
+      },
+      "identity_lock": {
+        "character_id": "cmskz5saq0020n783p3xkyvcf",
+        "anchor_pose_id": "cmskz5sb80022n783g44r03hw",
+        "canonical_art": "alpha/milkring_hwangyeokjeon_imagegen_alpha.png",
+        "costume_contract": "Sleeveless indigo quilted hanbok vest with cream trim; bare white arms and legs; red knot cords; porcelain flask medallion; twin wooden milk jars; brass milk sprayers.",
+        "motions": {
+          "front_reveal_loop": {
+            "workflow_job_id": "wf_9b34b484-c3c7-45cc-87a7-bc89ee029dca",
+            "source_video_id": "cmsm16k3l005ja0mv083tq0v5",
+            "spritesheet_id": "cmsm1e17i003acada5weqpw1m",
+            "first_frame_pose_id": "cmskz5sb80022n783g44r03hw",
+            "last_frame_pose_id": "cmskz5sb80022n783g44r03hw"
+          },
+          "front_click_reaction": {
+            "workflow_job_id": "wf_e7ad0bbf-35e1-4aef-b066-e9cd4630564a",
+            "source_video_id": "cmsm16k2g005ha0mvr3zopy53",
+            "spritesheet_id": "cmsm1degr0076a0mvhkvyieil",
+            "first_frame_pose_id": "cmskz5sb80022n783g44r03hw",
+            "last_frame_pose_id": "cmskz5sb80022n783g44r03hw"
+          }
+        }
+      }
+    },
+    "volty": {
+      "cutin": {
+        "cols": 7,
+        "rows": 7,
+        "frames": 49,
+        "cell": 1024,
+        "source": "AutoSprite 49-frame reveal loop",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined",
+        "loop_contract": "frame 48 is byte-identical to frame 0",
+        "first_frame_sha256": "41690045c627a730ea3dfab5cec10e74a5ea1132da94ae6e61657dc30f514676",
+        "last_frame_sha256": "41690045c627a730ea3dfab5cec10e74a5ea1132da94ae6e61657dc30f514676"
+      },
+      "dismiss": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 768,
+        "upscale": "shared Real-ESRGAN click-frame source; display export 768px/cell"
+      },
+      "click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "source": "AutoSprite 49-frame click reaction",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined; display export 768px/cell",
+        "loop_contract": "98-frame forward/reverse; frame 97 is byte-identical to frame 0",
+        "first_frame_sha256": "07bcda40c021e9fd2080e46d01bea00437fca50839cb2d76c56d34dd9784b518",
+        "last_frame_sha256": "07bcda40c021e9fd2080e46d01bea00437fca50839cb2d76c56d34dd9784b518"
+      },
+      "companion": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 192
+      },
+      "companion_click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 128,
+        "display_contract": "battle companion only; intentionally separate from fullscreen/panel click quality"
+      }
+    },
+    "lumion": {
+      "cutin": {
+        "cols": 7,
+        "rows": 7,
+        "frames": 49,
+        "cell": 1024,
+        "source": "AutoSprite 49-frame reveal loop",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined",
+        "loop_contract": "frame 48 is byte-identical to frame 0",
+        "first_frame_sha256": "f742f43b4ae1e380e1209593355979cb35640935407badcb2caa8ce162cd346b",
+        "last_frame_sha256": "f742f43b4ae1e380e1209593355979cb35640935407badcb2caa8ce162cd346b"
+      },
+      "dismiss": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 768,
+        "upscale": "shared Real-ESRGAN click-frame source; display export 768px/cell"
+      },
+      "click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "source": "AutoSprite 49-frame click reaction",
+        "accepted_source_end_frame": 27,
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined; display export 768px/cell",
+        "loop_contract": "98-frame forward/reverse; frame 97 is byte-identical to frame 0",
+        "first_frame_sha256": "53cc5c9e86238a162aae484b6123d08167150b52ee80942ae44c5873bf35f733",
+        "last_frame_sha256": "53cc5c9e86238a162aae484b6123d08167150b52ee80942ae44c5873bf35f733"
+      },
+      "companion": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 192
+      },
+      "companion_click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 128,
+        "display_contract": "battle companion only; intentionally separate from fullscreen/panel click quality"
+      },
+      "identity_lock": {
+        "asset_id": "cmsm2n1dz0001adm6jdt5xrsu",
+        "anchor_source": "identity_fix_20260810/anchors/lumion_reveal_f0_alpha.png",
+        "canonical_reveal_sheet": "autosprite_raw/lumion/front_reveal_loop_49f_512.png",
+        "costume_contract": "White nine-tailed fox; navy-gold short armor; round jade chest gem; paired shoulder drums; red knot tassels.",
+        "motions": {
+          "front_click_reaction": {
+            "workflow_job_id": "wf_83fd290b-1bd4-4a70-a333-499cf5276ed9",
+            "spritesheet_id": "cmsm2r1au0016adm6lm39ego1",
+            "prompt": "Flat magenta. Exact fox, navy-gold outfit, jade gem and shoulder drums unchanged. Brief lightning pulse between paws, blink and tail sway, then return to start. No morph, zoom or camera move.",
+            "key_color": "magenta",
+            "cleanup": "per-frame physical chroma unmix from raw AutoSprite video; 488px content inset in 512px cells",
+            "accepted_source_end_frame": 27,
+            "temporal_repack": "49-frame neutral-to-peak arc plus exact reverse; 98 frames; final frame byte-identical to first",
+            "qa_report": "identity_fix_20260810/autosprite_raw/lumion/prepare_report.json"
+          }
+        }
+      },
+      "ground_walk_pair": {
+        "source": "AutoSprite directional grounded walk pair with QA-recorded transforms",
+        "identity_contract": "same Hwangyeokjeon companion costume, colors, props, and proportions",
+        "directions": {
+          "left": {
+            "asset_id": "cmsm3zivi001sddhqcqjj6hiy",
+            "job_id": "wf_587f2deb-1071-4cf2-ade5-079b8ced6ca5",
+            "spritesheet_id": "cmsm42bi40010f2oimxfjb1zp",
+            "transform": "none",
+            "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/lumion/left_candidate_01_cmsm42bi40010f2oimxfjb1zp.png",
+            "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/lumion/ground_walk_left_25f_512.png",
+            "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/lumion/lumion_companion_move_left_25f.png",
+            "cols": 5,
+            "rows": 5,
+            "frames": 25,
+            "source_cell": 512,
+            "runtime_cell": 192,
+            "loop_contract": "frame 24 is byte-identical to frame 0",
+            "first_frame_sha256": "6904a7b4833fc74970d93590ab32149cbead11546534c0f3861bbc612627cf48",
+            "last_frame_sha256": "6904a7b4833fc74970d93590ab32149cbead11546534c0f3861bbc612627cf48",
+            "metrics": {
+              "frame_count": 25,
+              "unique_exact_frames": 24,
+              "whole_frame_mean_delta": 0.03771,
+              "lower_40pct_mean_delta": 0.03263,
+              "alpha_bottom_spread_px": 8.0,
+              "alpha_centroid_y_spread_px": 9.298,
+              "lower_centroid_x_spread_px": 13.146,
+              "loop_seam_whole_delta": 0.0,
+              "loop_seam_lower_delta": 0.0
+            }
+          },
+          "right": {
+            "asset_id": "cmsm3zhh4001qddhqqxm0e7vo",
+            "job_id": "wf_2b687038-739d-45ae-9b31-88781ae651c0",
+            "spritesheet_id": "cmsm41w8c009er4uzeqnmlt1w",
+            "transform": "none",
+            "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/lumion/right_candidate_01_cmsm41w8c009er4uzeqnmlt1w.png",
+            "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/lumion/ground_walk_right_25f_512.png",
+            "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/lumion/lumion_companion_move_right_25f.png",
+            "cols": 5,
+            "rows": 5,
+            "frames": 25,
+            "source_cell": 512,
+            "runtime_cell": 192,
+            "loop_contract": "frame 24 is byte-identical to frame 0",
+            "first_frame_sha256": "f91a6360d0a2fb730ecd4db64d3a1262ecc0534d70b2a88ca9dca9d37d647012",
+            "last_frame_sha256": "f91a6360d0a2fb730ecd4db64d3a1262ecc0534d70b2a88ca9dca9d37d647012",
+            "metrics": {
+              "frame_count": 25,
+              "unique_exact_frames": 24,
+              "whole_frame_mean_delta": 0.0435,
+              "lower_40pct_mean_delta": 0.041756,
+              "alpha_bottom_spread_px": 9.0,
+              "alpha_centroid_y_spread_px": 11.788,
+              "lower_centroid_x_spread_px": 15.902,
+              "loop_seam_whole_delta": 0.0,
+              "loop_seam_lower_delta": 0.0
+            }
+          }
+        }
+      }
+    },
+    "orbi": {
+      "cutin": {
+        "cols": 7,
+        "rows": 7,
+        "frames": 49,
+        "cell": 1024,
+        "source": "AutoSprite 49-frame reveal loop",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined",
+        "loop_contract": "frame 48 is byte-identical to frame 0",
+        "first_frame_sha256": "0824fde677d8ab766a540257d0ac0d80719f7ae0faa4e5afdd52921b7dfe3988",
+        "last_frame_sha256": "0824fde677d8ab766a540257d0ac0d80719f7ae0faa4e5afdd52921b7dfe3988"
+      },
+      "dismiss": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "alias_of": "orbi_click_reaction_anim.png",
+        "reason": "same action and grid; avoid a duplicate fullscreen GPU texture"
+      },
+      "click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "source": "AutoSprite 49-frame click reaction",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined; display export 768px/cell",
+        "loop_contract": "98-frame forward/reverse; frame 97 is byte-identical to frame 0",
+        "first_frame_sha256": "1eaa1a889b063821b2e37d81b5bb252d12479e23a9880704ac23ca2f06038534",
+        "last_frame_sha256": "1eaa1a889b063821b2e37d81b5bb252d12479e23a9880704ac23ca2f06038534"
+      },
+      "companion": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 192
+      },
+      "companion_click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 128,
+        "display_contract": "battle companion only; intentionally separate from fullscreen/panel click quality"
+      },
+      "ground_walk_pair": {
+        "source": "AutoSprite directional grounded walk pair with QA-recorded transforms",
+        "identity_contract": "same Hwangyeokjeon companion costume, colors, props, and proportions",
+        "directions": {
+          "left": {
+            "asset_id": "cmsm3zlfq001wddhqu8kpaaaf",
+            "job_id": "wf_7d362b2b-974c-4fff-9375-02c9821c2a8f",
+            "spritesheet_id": "cmsm42gb50001fn7wakwbylvf",
+            "transform": "none",
+            "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/orbi/left_candidate_01_cmsm42gb50001fn7wakwbylvf.png",
+            "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/orbi/ground_walk_left_25f_512.png",
+            "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/orbi/orbi_companion_move_left_25f.png",
+            "cols": 5,
+            "rows": 5,
+            "frames": 25,
+            "source_cell": 512,
+            "runtime_cell": 192,
+            "loop_contract": "frame 24 is byte-identical to frame 0",
+            "first_frame_sha256": "33705c4e40f047aef95aaaa5002290e3cf28b68f96e451575500d4d8b7710690",
+            "last_frame_sha256": "33705c4e40f047aef95aaaa5002290e3cf28b68f96e451575500d4d8b7710690",
+            "metrics": {
+              "frame_count": 25,
+              "unique_exact_frames": 24,
+              "whole_frame_mean_delta": 0.03548,
+              "lower_40pct_mean_delta": 0.036659,
+              "alpha_bottom_spread_px": 6.0,
+              "alpha_centroid_y_spread_px": 16.799,
+              "lower_centroid_x_spread_px": 10.863,
+              "loop_seam_whole_delta": 0.0,
+              "loop_seam_lower_delta": 0.0
+            }
+          },
+          "right": {
+            "asset_id": "cmsm3zk5m001uddhqv7jz904l",
+            "job_id": "wf_087a1756-035e-4e7f-9cba-4ce0ce96eee5",
+            "spritesheet_id": "cmsm43nge00pgadw22yoe8s3d",
+            "transform": "none",
+            "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/orbi/right_candidate_02_cmsm43nge00pgadw22yoe8s3d.png",
+            "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/orbi/ground_walk_right_25f_512.png",
+            "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/orbi/orbi_companion_move_right_25f.png",
+            "cols": 5,
+            "rows": 5,
+            "frames": 25,
+            "source_cell": 512,
+            "runtime_cell": 192,
+            "loop_contract": "frame 24 is byte-identical to frame 0",
+            "first_frame_sha256": "028b0ec04712c7c5d293626a69f20959d2ef5d3eaf68feba39d589f204b33d38",
+            "last_frame_sha256": "028b0ec04712c7c5d293626a69f20959d2ef5d3eaf68feba39d589f204b33d38",
+            "metrics": {
+              "frame_count": 25,
+              "unique_exact_frames": 24,
+              "whole_frame_mean_delta": 0.039023,
+              "lower_40pct_mean_delta": 0.037803,
+              "alpha_bottom_spread_px": 10.0,
+              "alpha_centroid_y_spread_px": 16.813,
+              "lower_centroid_x_spread_px": 11.893,
+              "loop_seam_whole_delta": 0.0,
+              "loop_seam_lower_delta": 0.0
+            }
+          }
+        }
+      }
+    },
+    "red_dragon": {
+      "cutin": {
+        "cols": 7,
+        "rows": 7,
+        "frames": 49,
+        "cell": 1024,
+        "source": "AutoSprite 49-frame reveal loop",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined",
+        "loop_contract": "frame 48 is byte-identical to frame 0",
+        "first_frame_sha256": "54f3afd6980faaed09825115de3cd4e23a0eee6ed6a1d074220bdd2b7969ca90",
+        "last_frame_sha256": "54f3afd6980faaed09825115de3cd4e23a0eee6ed6a1d074220bdd2b7969ca90"
+      },
+      "dismiss": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 768,
+        "upscale": "shared Real-ESRGAN click-frame source; display export 768px/cell"
+      },
+      "click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "source": "AutoSprite 49-frame click reaction",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined; display export 768px/cell",
+        "loop_contract": "98-frame forward/reverse; frame 97 is byte-identical to frame 0",
+        "first_frame_sha256": "6f89653544401d619203bf7a9782f5f03f43b7775bb4a372ea0bb457d8ba585a",
+        "last_frame_sha256": "6f89653544401d619203bf7a9782f5f03f43b7775bb4a372ea0bb457d8ba585a"
+      },
+      "companion": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 192
+      },
+      "companion_click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 128,
+        "display_contract": "battle companion only; intentionally separate from fullscreen/panel click quality"
+      }
+    },
+    "koyora": {
+      "cutin": {
+        "cols": 7,
+        "rows": 7,
+        "frames": 49,
+        "cell": 1024,
+        "source": "AutoSprite 49-frame reveal loop",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined",
+        "loop_contract": "frame 48 is byte-identical to frame 0",
+        "first_frame_sha256": "d6af2d9f94c4f22bad4c8400d9cc0130ef06fa52567b0ab0d0bf82f5d1c0f870",
+        "last_frame_sha256": "d6af2d9f94c4f22bad4c8400d9cc0130ef06fa52567b0ab0d0bf82f5d1c0f870"
+      },
+      "dismiss": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "alias_of": "koyora_click_reaction_anim.png",
+        "reason": "same action and grid; avoid a duplicate fullscreen GPU texture"
+      },
+      "click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "source": "AutoSprite 49-frame click reaction",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined; display export 768px/cell",
+        "loop_contract": "98-frame forward/reverse; frame 97 is byte-identical to frame 0",
+        "first_frame_sha256": "f28121bd997922c1eaa16ce8cf25851ea3f08ac35ef3f1abc14cfe8a330f201a",
+        "last_frame_sha256": "f28121bd997922c1eaa16ce8cf25851ea3f08ac35ef3f1abc14cfe8a330f201a"
+      },
+      "companion": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 192
+      },
+      "companion_click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 128,
+        "display_contract": "battle companion only; intentionally separate from fullscreen/panel click quality"
+      },
+      "ground_walk_pair": {
+        "source": "AutoSprite directional grounded walk pair with QA-recorded transforms",
+        "identity_contract": "same Hwangyeokjeon companion costume, colors, props, and proportions",
+        "directions": {
+          "left": {
+            "asset_id": "cmsm3znws0021ddhqtmwoxzfk",
+            "job_id": "wf_47776e03-7f02-4860-838a-10e99afc714b",
+            "spritesheet_id": "cmsm443uw00pqadw2j3k8wo1y",
+            "transform": "none",
+            "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/koyora/left_candidate_01_cmsm443uw00pqadw2j3k8wo1y.png",
+            "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/koyora/ground_walk_left_25f_512.png",
+            "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/koyora/koyora_companion_move_left_25f.png",
+            "cols": 5,
+            "rows": 5,
+            "frames": 25,
+            "source_cell": 512,
+            "runtime_cell": 192,
+            "loop_contract": "frame 24 is byte-identical to frame 0",
+            "first_frame_sha256": "9fafa96e7a411f1cccb2b91d61c65d8b23c04774fe857b6f12a3cd46299f3738",
+            "last_frame_sha256": "9fafa96e7a411f1cccb2b91d61c65d8b23c04774fe857b6f12a3cd46299f3738",
+            "metrics": {
+              "frame_count": 25,
+              "unique_exact_frames": 24,
+              "whole_frame_mean_delta": 0.042945,
+              "lower_40pct_mean_delta": 0.044495,
+              "alpha_bottom_spread_px": 29.0,
+              "alpha_centroid_y_spread_px": 6.803,
+              "lower_centroid_x_spread_px": 21.49,
+              "loop_seam_whole_delta": 0.0,
+              "loop_seam_lower_delta": 0.0
+            }
+          },
+          "right": {
+            "asset_id": "cmsm3zmpv001yddhqxd13zhfq",
+            "job_id": "wf_71dc90ae-af20-4269-a6bc-f70f8758cd70",
+            "spritesheet_id": "cmsm4d8oe000td92n2sicj5yf",
+            "transform": "none",
+            "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/koyora/right_candidate_02_cmsm4d8oe000td92n2sicj5yf.png",
+            "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/koyora/ground_walk_right_25f_512.png",
+            "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/koyora/koyora_companion_move_right_25f.png",
+            "cols": 5,
+            "rows": 5,
+            "frames": 25,
+            "source_cell": 512,
+            "runtime_cell": 192,
+            "loop_contract": "frame 24 is byte-identical to frame 0",
+            "first_frame_sha256": "064f1417bea62ac1756efbafa39a3bb771919208253c4b408c4cc751f3815863",
+            "last_frame_sha256": "064f1417bea62ac1756efbafa39a3bb771919208253c4b408c4cc751f3815863",
+            "metrics": {
+              "frame_count": 25,
+              "unique_exact_frames": 24,
+              "whole_frame_mean_delta": 0.025409,
+              "lower_40pct_mean_delta": 0.031722,
+              "alpha_bottom_spread_px": 25.0,
+              "alpha_centroid_y_spread_px": 6.434,
+              "lower_centroid_x_spread_px": 17.227,
+              "loop_seam_whole_delta": 0.0,
+              "loop_seam_lower_delta": 0.0
+            }
+          }
+        }
+      }
+    },
+    "monkeyring": {
+      "cutin": {
+        "cols": 7,
+        "rows": 7,
+        "frames": 49,
+        "cell": 1024,
+        "source": "AutoSprite 49-frame reveal loop",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined",
+        "loop_contract": "frame 48 is byte-identical to frame 0",
+        "first_frame_sha256": "84316a50e848a6bf5a53a639b1e0f94366a106b24b78377afcd88efdb4d0d140",
+        "last_frame_sha256": "84316a50e848a6bf5a53a639b1e0f94366a106b24b78377afcd88efdb4d0d140"
+      },
+      "dismiss": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "alias_of": "monkeyring_click_reaction_anim.png",
+        "reason": "same action and grid; avoid a duplicate fullscreen GPU texture"
+      },
+      "click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "source": "AutoSprite 49-frame click reaction",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined; display export 768px/cell",
+        "loop_contract": "98-frame forward/reverse; frame 97 is byte-identical to frame 0",
+        "first_frame_sha256": "95bba5d2a6896d621f0503af49bcb1aff7491ceb109e363d814644c48235e7a6",
+        "last_frame_sha256": "95bba5d2a6896d621f0503af49bcb1aff7491ceb109e363d814644c48235e7a6"
+      },
+      "companion": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 192
+      },
+      "companion_click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 128,
+        "display_contract": "battle companion only; intentionally separate from fullscreen/panel click quality"
+      },
+      "cutin_art": {
+        "source": "identity_fix_20260810/anchors/monkeyring_reveal_f0_alpha.png",
+        "identity_contract": "byte-identical alpha frame 0 from the accepted reveal sheet",
+        "sha256": "32627190e0c48628040125fe7184c402889deb033ac1c8c6ba6aa31c7cd89b42"
+      }
+    },
+    "rabi": {
+      "cutin": {
+        "cols": 7,
+        "rows": 7,
+        "frames": 49,
+        "cell": 1024,
+        "source": "AutoSprite 49-frame reveal loop",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined",
+        "loop_contract": "frame 48 is byte-identical to frame 0",
+        "first_frame_sha256": "6583495d61df65231900f4f3c9443af072dcebc2267dd5eab7331494a3a79ec8",
+        "last_frame_sha256": "6583495d61df65231900f4f3c9443af072dcebc2267dd5eab7331494a3a79ec8"
+      },
+      "dismiss": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "alias_of": "rabi_click_reaction_anim.png",
+        "reason": "same action and grid; avoid a duplicate fullscreen GPU texture"
+      },
+      "click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "source": "AutoSprite 49-frame click reaction",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined; display export 768px/cell",
+        "loop_contract": "98-frame forward/reverse; frame 97 is byte-identical to frame 0",
+        "first_frame_sha256": "f19d3f553cc05ac5e76df2e71139159b4a9c8a1e06f2f8c08c3c8127e4c3257b",
+        "last_frame_sha256": "f19d3f553cc05ac5e76df2e71139159b4a9c8a1e06f2f8c08c3c8127e4c3257b"
+      },
+      "companion": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 192
+      },
+      "companion_click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 128,
+        "display_contract": "battle companion only; intentionally separate from fullscreen/panel click quality"
+      }
+    },
+    "onimaru": {
+      "cutin": {
+        "cols": 7,
+        "rows": 7,
+        "frames": 49,
+        "cell": 1024,
+        "source": "AutoSprite 49-frame reveal loop",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined",
+        "loop_contract": "frame 48 is byte-identical to frame 0",
+        "first_frame_sha256": "8cf8110f69f7715d09101bc70f508199d9cf703aebc95e70594069b6a345e430",
+        "last_frame_sha256": "8cf8110f69f7715d09101bc70f508199d9cf703aebc95e70594069b6a345e430"
+      },
+      "dismiss": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "alias_of": "onimaru_click_reaction_anim.png",
+        "reason": "same action and grid; avoid a duplicate fullscreen GPU texture"
+      },
+      "click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "source": "AutoSprite 49-frame click reaction",
+        "accepted_source_end_frame": 26,
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined; display export 768px/cell",
+        "loop_contract": "98-frame forward/reverse; frame 97 is byte-identical to frame 0",
+        "first_frame_sha256": "19536c60e75de6825270c9db8fb9a3fe570ab312d24c2cf1875c0f172a5e7810",
+        "last_frame_sha256": "19536c60e75de6825270c9db8fb9a3fe570ab312d24c2cf1875c0f172a5e7810"
+      },
+      "companion": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 192
+      },
+      "companion_click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 128,
+        "display_contract": "battle companion only; intentionally separate from fullscreen/panel click quality"
+      },
+      "identity_lock": {
+        "asset_id": "cmsm2n5cr0007adm6z9ls1tmp",
+        "anchor_source": "identity_fix_20260810/anchors/onimaru_reveal_f0_alpha.png",
+        "canonical_reveal_sheet": "autosprite_raw/onimaru/front_reveal_loop_49f_512.png",
+        "costume_contract": "Blue oni; black-red armored outfit with tiger-fur trim; brass bracers; long rigid brown wooden club with the same rows of round spikes and red tassel.",
+        "motions": {
+          "front_click_reaction": {
+            "workflow_job_id": "wf_b20e8827-37d9-4ef7-8cce-9d96e0708b4a",
+            "spritesheet_id": "cmsm2r7p3001iadm6fj5j3j51",
+            "prompt": "Flat magenta. Exact blue oni, black-red outfit, tiger trim and long spiked wooden club unchanged. Brief fist pump while club stays rigid, then return to start. No prop morph, zoom or camera move.",
+            "key_color": "magenta",
+            "cleanup": "per-frame physical chroma unmix from raw AutoSprite video; soft right effect fade; 488px content inset in 512px cells",
+            "accepted_source_end_frame": 26,
+            "temporal_repack": "49-frame neutral-to-peak arc plus exact reverse; 98 frames; final frame byte-identical to first",
+            "qa_report": "identity_fix_20260810/autosprite_raw/onimaru/prepare_report.json"
+          }
+        }
+      },
+      "ground_walk_pair": {
+        "source": "AutoSprite directional grounded walk pair with QA-recorded transforms",
+        "identity_contract": "same Hwangyeokjeon companion costume, colors, props, and proportions",
+        "directions": {
+          "left": {
+            "asset_id": "cmsm3zqdk0028ddhq1ctravj4",
+            "job_id": "wf_6e9e34ed-d407-46a2-8575-e7ef30108150",
+            "spritesheet_id": "cmsm4dq8o00bfr4uz6okc1ci1",
+            "transform": "none",
+            "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/onimaru/left_candidate_02_cmsm4dq8o00bfr4uz6okc1ci1.png",
+            "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/onimaru/ground_walk_left_25f_512.png",
+            "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/onimaru/onimaru_companion_move_left_25f.png",
+            "cols": 5,
+            "rows": 5,
+            "frames": 25,
+            "source_cell": 512,
+            "runtime_cell": 192,
+            "loop_contract": "frame 24 is byte-identical to frame 0",
+            "first_frame_sha256": "1c4b28b4eba97274bdf31e04709c50548169ba1efe54eac077edfc126f25c7e6",
+            "last_frame_sha256": "1c4b28b4eba97274bdf31e04709c50548169ba1efe54eac077edfc126f25c7e6",
+            "metrics": {
+              "frame_count": 25,
+              "unique_exact_frames": 24,
+              "whole_frame_mean_delta": 0.036108,
+              "lower_40pct_mean_delta": 0.030747,
+              "alpha_bottom_spread_px": 13.0,
+              "alpha_centroid_y_spread_px": 15.628,
+              "lower_centroid_x_spread_px": 38.523,
+              "loop_seam_whole_delta": 0.0,
+              "loop_seam_lower_delta": 0.0
+            }
+          },
+          "right": {
+            "asset_id": "cmsm3zp5h0026ddhqtj86u127",
+            "job_id": "wf_8d78f10c-4335-4029-a711-aaf75f3098d7",
+            "spritesheet_id": "cmsm4dc5x00azr4uzurxb16xp",
+            "transform": "none",
+            "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/onimaru/right_candidate_02_cmsm4dc5x00azr4uzurxb16xp.png",
+            "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/onimaru/ground_walk_right_25f_512.png",
+            "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/onimaru/onimaru_companion_move_right_25f.png",
+            "cols": 5,
+            "rows": 5,
+            "frames": 25,
+            "source_cell": 512,
+            "runtime_cell": 192,
+            "loop_contract": "frame 24 is byte-identical to frame 0",
+            "first_frame_sha256": "5f73e3777305372082178fab534a014312a2e6e225988da5986d73123d31f38b",
+            "last_frame_sha256": "5f73e3777305372082178fab534a014312a2e6e225988da5986d73123d31f38b",
+            "metrics": {
+              "frame_count": 25,
+              "unique_exact_frames": 24,
+              "whole_frame_mean_delta": 0.033881,
+              "lower_40pct_mean_delta": 0.032608,
+              "alpha_bottom_spread_px": 13.0,
+              "alpha_centroid_y_spread_px": 20.682,
+              "lower_centroid_x_spread_px": 31.222,
+              "loop_seam_whole_delta": 0.0,
+              "loop_seam_lower_delta": 0.0
+            }
+          }
+        }
+      }
+    },
+    "rahoset": {
+      "cutin": {
+        "cols": 7,
+        "rows": 7,
+        "frames": 49,
+        "cell": 1024,
+        "source": "AutoSprite 49-frame reveal loop",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined",
+        "loop_contract": "frame 48 is byte-identical to frame 0",
+        "first_frame_sha256": "c7a61741ce0028b5216f3f3a38a99e244c2144c54c3fde13cf7b5b2497356e8b",
+        "last_frame_sha256": "c7a61741ce0028b5216f3f3a38a99e244c2144c54c3fde13cf7b5b2497356e8b"
+      },
+      "dismiss": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "alias_of": "rahoset_click_reaction_anim.png",
+        "reason": "same action and grid; avoid a duplicate fullscreen GPU texture"
+      },
+      "click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "source": "AutoSprite 49-frame click reaction",
+        "accepted_source_end_frame": 39,
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined; display export 768px/cell",
+        "loop_contract": "98-frame forward/reverse; frame 97 is byte-identical to frame 0",
+        "first_frame_sha256": "1c95cb5bab60271682865c787ec8ee01f330ed2d3fc20f34aa4bab31fd7ec4ae",
+        "last_frame_sha256": "1c95cb5bab60271682865c787ec8ee01f330ed2d3fc20f34aa4bab31fd7ec4ae"
+      },
+      "companion": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 192
+      },
+      "companion_click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 128,
+        "display_contract": "battle companion only; intentionally separate from fullscreen/panel click quality"
+      },
+      "identity_lock": {
+        "asset_id": "cmsm2n42q0005adm697b2vr43",
+        "anchor_source": "identity_fix_20260810/anchors/rahoset_reveal_f0_alpha.png",
+        "canonical_reveal_sheet": "autosprite_raw/rahoset/front_reveal_loop_49f_512.png",
+        "costume_contract": "Tan fox priest; cream robe with dark sash and red knots; black gat; wheel-topped staff; two pale feathered wings with spiral markings, never bat wings.",
+        "motions": {
+          "front_click_reaction": {
+            "workflow_job_id": "wf_17d43c9a-1083-4f54-865d-a8db24d5225a",
+            "spritesheet_id": "cmsm2r4l6001eadm6yt2odc4q",
+            "prompt": "Flat green. Exact fox priest, cream robe, wheel staff and pale feathered wings unchanged. Brief staff nod, blink and feather flutter, then return to start. Never bat wings. No morph or camera move.",
+            "key_color": "green",
+            "cleanup": "per-frame physical chroma unmix from raw AutoSprite video; soft bottom effect fade; 488px content inset in 512px cells",
+            "accepted_source_end_frame": 39,
+            "temporal_repack": "49-frame neutral-to-peak arc plus exact reverse; 98 frames; final frame byte-identical to first",
+            "qa_report": "identity_fix_20260810/autosprite_raw/rahoset/prepare_report.json"
+          }
+        }
+      }
+    },
+    "orosha": {
+      "cutin": {
+        "cols": 7,
+        "rows": 7,
+        "frames": 49,
+        "cell": 1024,
+        "source": "AutoSprite 49-frame reveal loop",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined",
+        "loop_contract": "frame 48 is byte-identical to frame 0",
+        "first_frame_sha256": "abc3675ee1cfa994b180feb80f15ffb5f26fbd323bb837c4c38351d48675ef6d",
+        "last_frame_sha256": "abc3675ee1cfa994b180feb80f15ffb5f26fbd323bb837c4c38351d48675ef6d"
+      },
+      "dismiss": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "alias_of": "orosha_click_reaction_anim.png",
+        "reason": "same action and grid; avoid a duplicate fullscreen GPU texture"
+      },
+      "click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 768,
+        "source": "AutoSprite 49-frame click reaction",
+        "upscale": "Real-ESRGAN realesr-animevideov3 x2; accepted source alpha recombined; display export 768px/cell",
+        "loop_contract": "98-frame forward/reverse; frame 97 is byte-identical to frame 0",
+        "first_frame_sha256": "53731fb6de56e62678d9f7e4ea4701d77580d578cb567af895a2452f95e75a2c",
+        "last_frame_sha256": "53731fb6de56e62678d9f7e4ea4701d77580d578cb567af895a2452f95e75a2c"
+      },
+      "companion": {
+        "cols": 5,
+        "rows": 5,
+        "frames": 25,
+        "cell": 192
+      },
+      "companion_move": {
+        "cols": 8,
+        "rows": 6,
+        "frames": 48,
+        "cell": 192
+      },
+      "companion_click": {
+        "cols": 14,
+        "rows": 7,
+        "frames": 98,
+        "cell": 128,
+        "display_contract": "battle companion only; intentionally separate from fullscreen/panel click quality"
+      }
+    }
+  }
+}

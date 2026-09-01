@@ -19,7 +19,7 @@ const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const LingpetSkillDispatcher := preload("res://scripts/lingpet/lingpet_skill_dispatcher.gd")
 
 const SKILL_ID := "maribo_hydro_sphere"
-const SKILL_NAME := "하이드로 스피어"
+const SKILL_NAME := "창해수창"
 # S2-c 상호작용 권한형(안장 토글) 분기. 카탈로그 `activation_model`이 그대로
 # 스냅샷/레일 표면으로 투영되며, 라벨·진행도·상태·쿨다운·툴팁이 전부 이 한
 # 값에서 갈린다 (경로별 임시 판정 금지).

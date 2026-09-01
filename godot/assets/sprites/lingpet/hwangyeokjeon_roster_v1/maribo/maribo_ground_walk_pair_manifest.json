@@ -1,0 +1,62 @@
+{
+  "source": "AutoSprite directional grounded walk pair with QA-recorded transforms",
+  "identity_contract": "same Hwangyeokjeon companion costume, colors, props, and proportions",
+  "directions": {
+    "left": {
+      "asset_id": "cmsm3zeu4001mddhqyc3bqkmb",
+      "job_id": "wf_08828204-a501-47d2-8198-54da9ce19325",
+      "spritesheet_id": "cmsm42dtu001df2oig3vxogbh",
+      "transform": "flip_horizontal",
+      "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/maribo/right_candidate_01_cmsm42dtu001df2oig3vxogbh.png",
+      "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/maribo/ground_walk_left_25f_512.png",
+      "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/maribo/maribo_companion_move_left_25f.png",
+      "cols": 5,
+      "rows": 5,
+      "frames": 25,
+      "source_cell": 512,
+      "runtime_cell": 192,
+      "loop_contract": "frame 24 is byte-identical to frame 0",
+      "first_frame_sha256": "42c510496100fcd3233d1820e407cef625ed2ed85f7919853f2d4704fc3f170d",
+      "last_frame_sha256": "42c510496100fcd3233d1820e407cef625ed2ed85f7919853f2d4704fc3f170d",
+      "metrics": {
+        "frame_count": 25,
+        "unique_exact_frames": 24,
+        "whole_frame_mean_delta": 0.047725,
+        "lower_40pct_mean_delta": 0.047541,
+        "alpha_bottom_spread_px": 26.0,
+        "alpha_centroid_y_spread_px": 9.956,
+        "lower_centroid_x_spread_px": 26.433,
+        "loop_seam_whole_delta": 0.0,
+        "loop_seam_lower_delta": 0.0
+      }
+    },
+    "right": {
+      "asset_id": "cmsm3zeu4001mddhqyc3bqkmb",
+      "job_id": "wf_08828204-a501-47d2-8198-54da9ce19325",
+      "spritesheet_id": "cmsm42dtu001df2oig3vxogbh",
+      "transform": "none",
+      "source_candidate": "images/guardian_spirit_hwangyeokjeon_roster_redesign/ground_walk_audit_20260810/autosprite_raw/maribo/right_candidate_01_cmsm42dtu001df2oig3vxogbh.png",
+      "canonical_source": "images/guardian_spirit_hwangyeokjeon_roster_redesign/autosprite_raw/maribo/ground_walk_right_25f_512.png",
+      "runtime_path": "res://assets/sprites/lingpet/hwangyeokjeon_roster_v1/maribo/maribo_companion_move_right_25f.png",
+      "cols": 5,
+      "rows": 5,
+      "frames": 25,
+      "source_cell": 512,
+      "runtime_cell": 192,
+      "loop_contract": "frame 24 is byte-identical to frame 0",
+      "first_frame_sha256": "0df8df08ee3b930ada40b5a98af14162fc30152efea4f512defa9f2ee54fcc07",
+      "last_frame_sha256": "0df8df08ee3b930ada40b5a98af14162fc30152efea4f512defa9f2ee54fcc07",
+      "metrics": {
+        "frame_count": 25,
+        "unique_exact_frames": 24,
+        "whole_frame_mean_delta": 0.047725,
+        "lower_40pct_mean_delta": 0.047541,
+        "alpha_bottom_spread_px": 26.0,
+        "alpha_centroid_y_spread_px": 9.956,
+        "lower_centroid_x_spread_px": 26.433,
+        "loop_seam_whole_delta": 0.0,
+        "loop_seam_lower_delta": 0.0
+      }
+    }
+  }
+}
