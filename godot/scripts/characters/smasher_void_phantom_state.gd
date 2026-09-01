@@ -42,7 +42,7 @@ const POP_LIFETIME_FRAMES := 12.0
 # 잠긴 환영을 향해 자리를 잡을 시간을 벌어주는 것이 이 초식의 값이므로, 감속은
 # 연출이 아니라 기만 성능 그 자체다. 창은 "보스가 가드할 때까지"이고, 원속은
 # 보스 반사 지점(paddle_bounce_controller)에서 크기만 복원된다.
-const LAUNCH_SPEED_SLOW_FACTOR := 0.6
+const LAUNCH_SPEED_SLOW_FACTOR := 0.8
 const CHARGE_DURATION_FRAMES := 60.0
 const CUTIN_FREEZE_DURATION := 1.65
 const CHARGE_SPRITE_FRAME_COUNT := 16
