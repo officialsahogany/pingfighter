@@ -1,0 +1,48 @@
+{
+  "candidate_id": "feedback18_taiji_illust_restyle_c01",
+  "handoff": "docs/feedback18_taiji_illust_restyle_codex_handoff.md#be-1--재작화",
+  "baseline_commit": "be4480204104f8c3463e0e0913dcac1e7135df30",
+  "status": "approval_pending",
+  "approval_required": true,
+  "promotion_allowed": false,
+  "runtime_wiring": false,
+  "generation_route": "built-in imagegen still illustration",
+  "source_outputs": [
+    {
+      "generated_name": "exec-4d9d908e-c2b9-480a-88ce-cbfbf727e1f2.png",
+      "role": "isolated character original",
+      "path": "source/taiji_elder_character_imagegen_c01_original.png"
+    },
+    {
+      "generated_name": "exec-3094923c-ceef-4b35-b808-b67d1700905a.png",
+      "role": "scene review composite original",
+      "path": "source/taiji_elder_dialogue_scene_imagegen_c01_original.png"
+    }
+  ],
+  "key_color": "#ff00ff",
+  "postprocess": {
+    "canonical_keyer": ".claude/skills/sprite-generation/chroma_key.py",
+    "arguments": ["--key", "magenta", "--pad", "24"],
+    "transparent_safety_pad_px": 24,
+    "magenta_dominant_character_pixels_recolored": 538,
+    "scene_delivery_size": [1696, 954],
+    "scene_resize_filter": "Pillow LANCZOS"
+  },
+  "candidate_files": {
+    "normalized_chroma": "source/taiji_elder_character_imagegen_c01_chroma_magenta.png",
+    "character_alpha": "candidate/taiji_elder_character_imagegen_c01_alpha.png",
+    "scene": "candidate/taiji_elder_dialogue_scene_imagegen_c01_1696x954.png"
+  },
+  "reference": {
+    "production_scene": "godot/assets/sprites/tower/noncombat/taiji_elder_dialogue_scene_imagegen_v1.png",
+    "supplied_layout": "references/feedback18_image7_dialogue_scene_reference.png"
+  },
+  "qa": {
+    "builder": "qa/build_review_artifacts.py",
+    "report": "qa/qa_report.json",
+    "comparison": "qa/taiji_elder_current_vs_c01.png",
+    "alpha_preview": "qa/taiji_elder_character_alpha_dark_light.png",
+    "dialogue_preview": "qa/taiji_elder_c01_dialogue_layout_preview.png",
+    "live_runtime_capture": false
+  }
+}

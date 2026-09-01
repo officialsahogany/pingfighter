@@ -1,0 +1,149 @@
+{
+  "candidate_id": "feedback18_taiji_illust_restyle_c01",
+  "status": "approval_pending",
+  "runtime_wiring": false,
+  "promotion_allowed": false,
+  "generation_route": "built-in imagegen still illustration",
+  "chroma_cleanup": ".claude/skills/sprite-generation/chroma_key.py --key magenta --pad 24, then 24px transparent safety pad",
+  "key_color": "#ff00ff",
+  "character_alpha_bbox": [
+    24,
+    25,
+    901,
+    965
+  ],
+  "character_alpha_edge_counts": {
+    "top": 0,
+    "right": 0,
+    "bottom": 0,
+    "left": 0
+  },
+  "visible_magenta_count_alpha_gt_32": 0,
+  "postprocess_magenta_dominant_pixels_recolored": 538,
+  "normalized_chroma_border_exact": true,
+  "intentional_crop_note": "The robe continues beyond the dialogue-scene bottom; the isolated master is safety-padded and must be placed below the viewport crop on promotion.",
+  "background_preservation": {
+    "right_region_x0": 900,
+    "mean_abs_difference_0_255": 2.431109,
+    "fraction_pixels_max_channel_difference_gt_8": 0.060463
+  },
+  "reference_screenshot_size": [
+    2917,
+    1653
+  ],
+  "dialogue_preview_rects": {
+    "panel_rect": [
+      727,
+      1146,
+      1463,
+      375
+    ],
+    "nameplate_rect": [
+      753,
+      1058,
+      494,
+      128
+    ],
+    "marker_rect": [
+      2003,
+      1411,
+      93,
+      93
+    ],
+    "body_rect": [
+      788,
+      1212,
+      1340,
+      229
+    ],
+    "title_rect": [
+      899,
+      62,
+      1120,
+      132
+    ]
+  },
+  "files": [
+    {
+      "path": "source/taiji_elder_character_imagegen_c01_original.png",
+      "size": [
+        1672,
+        941
+      ],
+      "mode": "RGB",
+      "sha256": "da36bc446d73ae03fff160c93a1c2adb2c57645e8a281136f4a29f585436f4e5"
+    },
+    {
+      "path": "source/taiji_elder_character_imagegen_c01_chroma_magenta.png",
+      "size": [
+        949,
+        989
+      ],
+      "mode": "RGB",
+      "sha256": "71c575e9c535dd8e9aed4bf721ae7c3404984f4d33f88dbd6d7b2b4d8c723545"
+    },
+    {
+      "path": "candidate/taiji_elder_character_imagegen_c01_alpha.png",
+      "size": [
+        949,
+        989
+      ],
+      "mode": "RGBA",
+      "sha256": "0e4fa6bd3a6aef2bc773e7afc73447973db81d0110b16cf27d2d922a69416d4a"
+    },
+    {
+      "path": "source/taiji_elder_dialogue_scene_imagegen_c01_original.png",
+      "size": [
+        1672,
+        941
+      ],
+      "mode": "RGB",
+      "sha256": "20f9d421694543938434d6fa88cab08ccb5eff78b8fbefc31f1e5532d176e5ff"
+    },
+    {
+      "path": "candidate/taiji_elder_dialogue_scene_imagegen_c01_1696x954.png",
+      "size": [
+        1696,
+        954
+      ],
+      "mode": "RGB",
+      "sha256": "1e8f7be8c70c1dc925bbb9013a74af9a9dbe3539e26e55be2dea2a3d6813491a"
+    },
+    {
+      "path": "qa/taiji_elder_current_vs_c01.png",
+      "size": [
+        1712,
+        509
+      ],
+      "mode": "RGBA",
+      "sha256": "d142b84b9784d538410256bba9e19939f8e72d214acd74bdeca9f83723700553"
+    },
+    {
+      "path": "qa/taiji_elder_c01_dialogue_layout_preview.png",
+      "size": [
+        2917,
+        1653
+      ],
+      "mode": "RGBA",
+      "sha256": "0449e5ccc82b488c9333b055108e907ef2a3cb81346b314126e641f0a3cfa864"
+    },
+    {
+      "path": "qa/taiji_elder_character_alpha_dark_light.png",
+      "size": [
+        1898,
+        989
+      ],
+      "mode": "RGBA",
+      "sha256": "792e28baac85969eb903a871113816dedc86dac51a78564e3b5ce16a60df6f5f"
+    },
+    {
+      "path": "references/feedback18_image7_dialogue_scene_reference.png",
+      "size": [
+        2917,
+        1653
+      ],
+      "mode": "RGB",
+      "sha256": "2563dff4dd09c9cbf4462fb327c746ddd0cb3ad9836570d4af1b56e1d6bce058"
+    }
+  ]
+}
