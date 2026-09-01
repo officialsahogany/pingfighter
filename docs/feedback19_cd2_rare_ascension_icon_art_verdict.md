@@ -58,6 +58,27 @@
   (`res://assets/sprites/perks/megingjord_perk_icon_sheet.png`)를 참조 계약으로
   명시했다 — 요구했던 "기존 파이프라인 재사용"에 부합한다.
 
+### 승인 대상 고정 (재확인 2회차 — 커밋 `8b17584ef` 기준)
+
+승인 후 검증 보강 커밋에서 `returning_light_step` 시트가 한 번 더 교정됐다
+(알파 정리 재작업). 재검사 결과 림 고정·잔점 제거·정체성 모두 유지되어
+**승인은 그대로 유효하다.** 이후 무단 교체를 막기 위해 승인 대상을 LFS OID 로
+못박는다. 배선 커밋은 아래 해시와 일치해야 한다.
+
+| 시트 | LFS OID (sha256) |
+| --- | --- |
+| `core_stabilize_..._v2.png` | `b3993144e2b05a1d920239f97475ddb5b6efedb0efd0fc5be4325512d6f40cf2` |
+| `limit_break_..._v2.png` | `3d3baedf2174fe4acfc3d6fbf1b39887079022e69e0d5443593d5c816f4bf97a` |
+| `returning_light_step_..._v2.png` | `3be8c98c7d01d9cc2280afe72c137700fdf33a00e891cf433b0b0c92ee716dd3` |
+| `dual_catalyst_..._v1.png` | `0819a7eef1ec67b42bf1976c7a4cf16314ebd521035d2e8fe222612b648fd603` |
+| `linked_arsenal_..._v1.png` | `46fb951ecd12e793a2c0c86e658222053c73dacd68b02b1f1d874846cbbf8472` |
+| `spellbreaker_guard_..._v1.png` | `7219a5921687e814ed0844333c7f808515c4141821d04292efd322784ac90f91` |
+
+검수 캡처는 `qa/rare_ascension_candidate_v2_runtime_1x_1180x760.png`
+OID `cfc7e6bea4d9f2c98f6a4c1e100478a36944de9bc052d3f2552af83737e4ef13`
+(루프 전진 열이 추가된 보강본). 후보 트리에서 프로덕션 참조 0건, 매니페스트
+`runtime_wiring=false` / `promotion_allowed=false` 게이트 유지도 확인했다.
+
 관찰(차단 아님): `연환병장`은 64px 에서 내부 병장 문양이 다소 뭉개진다. 다만
 현행 아이콘도 같은 수준으로 복잡해 회귀는 아니다. 세트 전체가 현행보다 림이
 밝고 채도가 높은 상향인데 6종이 일관되므로 수용한다 — **그래서 배선은 6종을
