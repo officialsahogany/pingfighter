@@ -33,6 +33,9 @@ const COTTON_BOMB_FRAGMENT_COUNT := 4
 const COTTON_BOMB_FRAGMENT_SPEED := 3.0
 const COTTON_BOMB_FRAGMENT_LIFETIME_SEC := 90.0 / LEGACY_FPS
 const GHOST_CURVE_DURATION_SEC := 60.0 / LEGACY_FPS
+# 면화폭뢰 표현 이벤트(배치/폭발/소실) 이력. 판정이 아니라 렌더러가 serial 증분으로
+# 소비하는 프레젠테이션 데이터다. serial은 상태 수명 동안 단조 증가한다.
+const COTTON_BOMB_EVENT_HISTORY := 16
 
 const DEADLY_HUG_COOLDOWN_SEC := 900.0 / LEGACY_FPS
 const DEADLY_HUG_INITIAL_COOLDOWN_SEC := DEADLY_HUG_COOLDOWN_SEC
@@ -62,6 +65,8 @@ var cotton_bomb_cooldown := COTTON_BOMB_INITIAL_COOLDOWN_SEC
 var cotton_bomb_windup := 0.0
 var cotton_bombs: Array = []
 var cotton_fragments: Array = []
+var cotton_bomb_event_serial := 0
+var cotton_bomb_events: Array = []
 var cotton_slow_timer := 0.0
 var ghost_curve_timer := 0.0
 var ghost_curve_phase := 0.0
@@ -109,6 +114,7 @@ func _reset_round_effects() -> void:
 	cotton_bomb_windup = 0.0
 	cotton_bombs.clear()
 	cotton_fragments.clear()
+	cotton_bomb_events.clear()
 	cotton_slow_timer = 0.0
 	ghost_curve_timer = 0.0
 	ghost_curve_phase = 0.0
@@ -289,7 +295,7 @@ func _activate_cotton_bomb(deps: Dictionary) -> void:
 	_play_audio(deps, "play_stage3_chest_land")
 
 
-func _launch_cotton_bombs() -> void:
+func _launch_cotton_bombs(context: Dictionary) -> void:
 	for _index in range(rng.randi_range(COTTON_BOMB_COUNT_MIN, COTTON_BOMB_COUNT_MAX)):
 		cotton_bombs.append({
 			"pos": Vector2(rng.randf_range(40.0, WIDTH - 40.0), rng.randf_range(200.0, 650.0)),
@@ -298,6 +304,14 @@ func _launch_cotton_bombs() -> void:
 			"size": rng.randf_range(20.0, 30.0),
 			"pulse": 0.0,
 		})
+	_push_cotton_bomb_event("deploy", _get_boss_bottom_center(context))
+
+
+func _push_cotton_bomb_event(kind: String, pos: Vector2) -> void:
+	cotton_bomb_event_serial += 1
+	cotton_bomb_events.append({"serial": cotton_bomb_event_serial, "kind": kind, "pos": pos})
+	while cotton_bomb_events.size() > COTTON_BOMB_EVENT_HISTORY:
+		cotton_bomb_events.pop_front()
 
 
 func _update_cotton_bombs(
@@ -310,7 +324,7 @@ func _update_cotton_bombs(
 	if cotton_bomb_windup > 0.0:
 		cotton_bomb_windup = maxf(0.0, cotton_bomb_windup - step)
 		if cotton_bomb_windup <= 0.0:
-			_launch_cotton_bombs()
+			_launch_cotton_bombs(context)
 		return
 	var ball_pos := _as_vector2(context.get("ball_pos", Vector2.ZERO), Vector2.ZERO)
 	var ball_radius := float(context.get("ball_size", 28.6)) * 0.5
@@ -346,16 +360,21 @@ func _update_cotton_bombs(
 		var bomb_pos := _as_vector2(bomb.get("pos", Vector2.ZERO), Vector2.ZERO)
 		if float(bomb["remaining"]) <= 0.0:
 			cotton_bombs.remove_at(idx)
+			_push_cotton_bomb_event("vanish", bomb_pos)
 		elif bool(context.get("ball_active", false)) and bomb_pos.distance_to(ball_pos) < COTTON_BOMB_HIT_RADIUS + ball_radius:
 			result["ball_vel"] = _activate_ghost_curve(_as_vector2(result.get("ball_vel", context.get("ball_vel", Vector2.ZERO)), Vector2.ZERO))
 			if bool(context.get("enraged_boss_active", false)):
 				_explode_cotton_bomb(bomb, deps)
+			else:
+				_push_cotton_bomb_event("vanish", bomb_pos)
 			cotton_bombs.remove_at(idx)
 		elif bomb_pos.distance_to(player_center) < COTTON_BOMB_HIT_RADIUS + player_radius:
 			cotton_slow_timer = COTTON_BOMB_PLAYER_SLOW_SEC
 			_apply_cotton_slow(deps)
 			if bool(context.get("enraged_boss_active", false)):
 				_explode_cotton_bomb(bomb, deps)
+			else:
+				_push_cotton_bomb_event("vanish", bomb_pos)
 			cotton_bombs.remove_at(idx)
 		else:
 			cotton_bombs[idx] = bomb
@@ -373,6 +392,7 @@ func _explode_cotton_bomb(bomb: Dictionary, deps: Dictionary) -> void:
 			"size": rng.randf_range(8.0, 14.0),
 			"wobble": rng.randf_range(0.0, TAU),
 		})
+	_push_cotton_bomb_event("explode", pos)
 	_play_audio(deps, "play_stage3_curse_explode")
 
 
@@ -637,6 +657,8 @@ func get_actor_draw_context(copy_arrays: bool = false) -> Dictionary:
 		"stage3_teddy_cotton_bomb_windup_ratio": cotton_bomb_windup / COTTON_BOMB_WINDUP_SEC,
 		"stage3_teddy_cotton_bombs": _draw_array(cotton_bombs, copy_arrays),
 		"stage3_teddy_cotton_fragments": _draw_array(cotton_fragments, copy_arrays),
+		"stage3_teddy_cotton_bomb_event_serial": cotton_bomb_event_serial,
+		"stage3_teddy_cotton_bomb_events": _draw_array(cotton_bomb_events, copy_arrays),
 		"stage3_teddy_cotton_slow_ratio": cotton_slow_timer / COTTON_BOMB_PLAYER_SLOW_SEC,
 		"stage3_teddy_ghost_curve_ratio": ghost_curve_timer / GHOST_CURVE_DURATION_SEC,
 		"stage3_teddy_ghost_trail": _draw_array(ghost_trail, copy_arrays),

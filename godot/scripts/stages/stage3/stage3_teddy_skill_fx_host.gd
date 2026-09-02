@@ -30,7 +30,8 @@ const SKILL_IDS: Array[String] = ["cotton_throw", "cotton_bomb", "deadly_hug", "
 
 const COTTON_POOL_SIZE := 5
 const BOMB_POOL_SIZE := 5
-const FRAGMENT_POOL_SIZE := 12
+# 지뢰당 파편 4개 x 지뢰 5개: 렌더 풀이 상태 배열 전체를 덮는다.
+const FRAGMENT_POOL_SIZE := 20
 # heart_trail은 물리 프레임마다 append되어 ~17-20개가 살아 있다. 배열 끝(최신=가장 밝음)
 # 부터 바인딩하고 풀을 20으로 잡아 머리를 자르지 않는다.
 const HEART_TRAIL_POOL_SIZE := 20
@@ -67,6 +68,8 @@ const HUG_RUSH_START_Y := 65.0
 const HUG_RUSH_END_Y := 630.0
 const HUG_PAW_PARKED_X := 162.0
 const BOMB_WARNING_REMAINING_SEC := 1.5
+# 지뢰가 전부 사라진 뒤에도 소실 팝/폭발 섬광 트윈이 끝날 때까지 채널을 붙잡아 둔다.
+const BOMB_EVENT_HOLD_SEC := 0.45
 
 # 정령광(ADD) 유니폼 프리셋 — 조각은 공유하고 색/흐름만 바꾼다.
 const SPIRIT_PRESETS := {
@@ -279,10 +282,13 @@ var _bomb_glows: Array[Sprite2D] = []
 var _bomb_fragments: Array[Sprite2D] = []
 var _bomb_sparks: Array[GPUParticles2D] = []
 var _bomb_burst_flash: Sprite2D = null
-var _bomb_vanish_flash: Sprite2D = null
+var _bomb_vanish_flashes: Array[Sprite2D] = []
+var _bomb_vanish_cursor := 0
 var _bomb_burst_particles: GPUParticles2D = null
 var _bomb_pop: Array[float] = []
-var _last_bomb_positions: Array[Vector2] = []
+# 상태가 내보내는 폭뢰 이벤트 serial. 마지막으로 소비한 값보다 큰 이벤트만 발화한다.
+var _last_bomb_event_serial := 0
+var _bomb_channel_hold_until := 0.0
 
 # 사혼포옹
 var _hug_rush_group: Node2D = null
@@ -332,7 +338,6 @@ var _lod_reduced := false
 var _lod_reason := "none"
 var _clock := 0.0
 var _force_resource_fallback_for_tests := false
-var _last_fragment_count := 0
 var _last_mote_count := 0
 var _hug_phase := "none"
 var _hug_zone_envelope := 1.0
@@ -406,6 +411,12 @@ func sync_effect(context: Dictionary, shake_offset: Vector2 = Vector2.ZERO) -> v
 	var bombs := _as_array(context.get("stage3_teddy_cotton_bombs", []))
 	var fragments := _as_array(context.get("stage3_teddy_cotton_fragments", []))
 	var bomb_windup := clampf(float(context.get("stage3_teddy_cotton_bomb_windup_ratio", 0.0)), 0.0, 1.0)
+	var bomb_events := _as_array(context.get("stage3_teddy_cotton_bomb_events", []))
+	var bomb_event_serial := int(context.get("stage3_teddy_cotton_bomb_event_serial", 0))
+	if bomb_event_serial < _last_bomb_event_serial:
+		# 상태 인스턴스가 교체되어 serial이 되감겼다: 새 이력을 처음부터 소비한다.
+		_last_bomb_event_serial = 0
+	var bomb_events_pending := bomb_event_serial > _last_bomb_event_serial
 	var hug_rush := bool(context.get("stage3_teddy_hug_rush_active", false))
 	var hug_ratio := clampf(float(context.get("stage3_teddy_hug_ratio", 0.0)), 0.0, 1.0)
 	var heart_projectile_value: Variant = context.get("stage3_teddy_heart_projectile", {})
@@ -416,7 +427,14 @@ func sync_effect(context: Dictionary, shake_offset: Vector2 = Vector2.ZERO) -> v
 	var heart_motes := _as_array(context.get("stage3_teddy_heart_particles", []))
 
 	var cotton_active := cotton_windup > 0.0 or not cotton_projectiles.is_empty()
-	var bomb_active := bomb_windup > 0.0 or not bombs.is_empty() or not fragments.is_empty()
+	# 마지막 지뢰가 사라진 프레임에도 소실/폭발 이벤트를 소비하고 트윈이 끝날 때까지 채널을 유지한다.
+	var bomb_active := (
+		bomb_windup > 0.0
+		or not bombs.is_empty()
+		or not fragments.is_empty()
+		or bomb_events_pending
+		or _clock < _bomb_channel_hold_until
+	)
 	var hug_active := hug_rush or hug_ratio > 0.0
 	var heart_active := (
 		not heart_projectile.is_empty()
@@ -428,7 +446,7 @@ func sync_effect(context: Dictionary, shake_offset: Vector2 = Vector2.ZERO) -> v
 	_set_channel_active("deadly_hug", _hug_channel, hug_active)
 	_set_channel_active("heart_beam", _heart_channel, heart_active)
 	_sync_cotton_throw(context, shake_offset, cotton_windup, cotton_projectiles)
-	_sync_cotton_bomb(context, shake_offset, bomb_windup, bombs, fragments)
+	_sync_cotton_bomb(context, shake_offset, bomb_windup, bombs, fragments, bomb_events, bomb_event_serial)
 	_sync_deadly_hug(context, shake_offset, hug_rush, hug_ratio)
 	_sync_heart_beam(context, shake_offset, heart_projectile, heart_trail, heart_motes)
 	_active_skills.clear()
@@ -444,11 +462,11 @@ func reset_host() -> void:
 	_hug_phase = "none"
 	_hug_zone_envelope = 1.0
 	_hug_paw_reach = 0.0
-	_last_fragment_count = 0
 	_last_mote_count = 0
 	_last_projectile_count = 0
 	_last_heart_present = false
-	_last_bomb_positions.clear()
+	_bomb_channel_hold_until = 0.0
+	_bomb_vanish_cursor = 0
 	for index in range(_cotton_pop.size()):
 		_cotton_pop[index] = 1.0
 	for index in range(_bomb_pop.size()):
@@ -562,6 +580,7 @@ func get_pipeline_status() -> Dictionary:
 		"screen_clip_material_count": _all_clip_materials.size(),
 		"hug_phase": _hug_phase,
 		"hug_paw_reach": _hug_paw_reach,
+		"bomb_event_serial": _last_bomb_event_serial,
 		"event_counters": _event_counters.duplicate(true),
 		"modular_route_ready": is_modular_route_ready(),
 		"force_resource_fallback_for_tests": _force_resource_fallback_for_tests,
@@ -665,7 +684,8 @@ func _build_cotton_bomb() -> void:
 	for index in range(FRAGMENT_POOL_SIZE):
 		_bomb_fragments.append(_new_piece(_bomb_channel, "cotton_puff", plush_fragment, "CottonFragmentPiece%02d" % index, 1))
 	_bomb_deploy_flash = _new_piece(_bomb_channel, "knot_ring", flash, "CottonBombDeployFlash", 3)
-	_bomb_vanish_flash = _new_piece(_bomb_channel, "soft_glow", flash, "CottonBombVanishFlash", 3)
+	for index in range(BOMB_POOL_SIZE):
+		_bomb_vanish_flashes.append(_new_piece(_bomb_channel, "soft_glow", flash, "CottonBombVanishFlash%02d" % index, 3))
 	_bomb_burst_flash = _new_piece(_bomb_channel, "knot_ring", flash, "CottonBombBurstFlash", 3)
 	_bomb_burst_particles = _new_particles(
 		_bomb_channel,
@@ -972,7 +992,9 @@ func _sync_cotton_bomb(
 	shake_offset: Vector2,
 	windup: float,
 	bombs: Array,
-	fragments: Array
+	fragments: Array,
+	events: Array,
+	event_serial: int
 ) -> void:
 	if not bool(_channel_active["cotton_bomb"]):
 		_bomb_windup_ring.visible = false
@@ -982,8 +1004,6 @@ func _sync_cotton_bomb(
 		_hide_pool(_bomb_fragments)
 		for sparks in _bomb_sparks:
 			sparks.emitting = false
-		_last_fragment_count = 0
-		_last_bomb_positions.clear()
 		_visible_piece_counts["cotton_bomb"] = 0
 		return
 	var anchor := _boss_bottom_center(context) + shake_offset
@@ -1002,7 +1022,7 @@ func _sync_cotton_bomb(
 	spirit.set_shader_parameter("envelope", 1.0)
 	flash.set_shader_parameter("elapsed", _clock)
 	var visible_count := 0
-	var current_positions: Array[Vector2] = []
+	var shown := 0
 	if bombs.is_empty() and windup > 0.0:
 		# 준비: 진홍 매듭 고리가 펼쳐지고 솜폭뢰 다섯이 바깥으로 소용돌이친다.
 		var charge := 1.0 - windup
@@ -1024,12 +1044,7 @@ func _sync_cotton_bomb(
 	else:
 		_bomb_windup_ring.visible = false
 		spirit.set_shader_parameter("intensity", 1.0)
-		var shown := mini(bombs.size(), BOMB_POOL_SIZE)
-		if shown > 0 and _last_bomb_positions.is_empty():
-			# 배치 순간: 보스 발치의 금빛 섬광 + 지뢰마다 살짝 늦게 튀어나오는 팝.
-			_fire_burst(_bomb_deploy_flash, null, Vector2.ZERO, "bomb_deploy", 60.0, 180.0, 0.30)
-			for index in range(shown):
-				_start_pop(_bomb_pop, index, 0.045 * float(index))
+		shown = mini(bombs.size(), BOMB_POOL_SIZE)
 		for index in range(shown):
 			var value: Variant = bombs[index]
 			if not (value is Dictionary):
@@ -1041,7 +1056,6 @@ func _sync_cotton_bomb(
 			var bomb := value as Dictionary
 			var size := maxf(5.0, float(bomb.get("size", 24.0)))
 			var bomb_pos := _as_vector2(bomb.get("pos", Vector2.ZERO), Vector2.ZERO)
-			current_positions.append(bomb_pos)
 			var local := bomb_pos + shake_offset - anchor
 			var pulse := float(bomb.get("pulse", 0.0))
 			var wobble := float(bomb.get("wobble", 0.0))
@@ -1068,7 +1082,6 @@ func _sync_cotton_bomb(
 		for index in range(shown, BOMB_POOL_SIZE):
 			_bomb_sparks[index].emitting = false
 	var fragment_count := 0
-	var newest_fragment_pos := Vector2.ZERO
 	for index in range(mini(fragments.size(), FRAGMENT_POOL_SIZE)):
 		var value: Variant = fragments[index]
 		if not (value is Dictionary):
@@ -1079,29 +1092,60 @@ func _sync_cotton_bomb(
 		var sprite := _bomb_fragments[index]
 		_place(sprite, fragment_pos + shake_offset - anchor, size * 2.1, float(fragment.get("wobble", 0.0)), 1.0)
 		sprite.modulate = COLOR_FRAGMENT_ROSE
-		newest_fragment_pos = fragment_pos
 		fragment_count += 1
 	_hide_pool_tail(_bomb_fragments, fragment_count)
-	var exploded := fragments.size() > _last_fragment_count and fragments.size() > 0
-	if exploded:
-		_fire_burst(
-			_bomb_burst_flash,
-			_bomb_burst_particles,
-			newest_fragment_pos + shake_offset - anchor,
-			"bomb_burst",
-			34.0,
-			150.0,
-			0.36
-		)
-	else:
-		# 지뢰 위치는 정적이므로 정확한 Vector2 대조가 안정적인 정체성이다(GRT-030 안전).
-		for previous_pos in _last_bomb_positions:
-			if not current_positions.has(previous_pos):
-				_fire_burst(_bomb_vanish_flash, null, previous_pos + shake_offset - anchor, "bomb_vanish", 50.0, 116.0, 0.20)
-				break
-	_last_fragment_count = fragments.size()
-	_last_bomb_positions = current_positions
+	_consume_bomb_events(
+		events,
+		event_serial,
+		anchor,
+		shake_offset,
+		shown,
+		bombs.is_empty() and fragments.is_empty()
+	)
 	_visible_piece_counts["cotton_bomb"] = visible_count + fragment_count
+
+
+# 상태가 내보낸 폭뢰 이벤트(deploy/explode/vanish)를 serial 증분으로만 소비한다.
+# 파편 개수·렌더 풀·지뢰 위치 대조에 결합하지 않으므로 같은 틱의 다중 소실이나
+# 프레임 건너뜀에도 이벤트를 잃거나 겹쳐 쏘지 않는다.
+func _consume_bomb_events(
+	events: Array,
+	event_serial: int,
+	anchor: Vector2,
+	shake_offset: Vector2,
+	shown: int,
+	hold_needed: bool
+) -> void:
+	if event_serial < _last_bomb_event_serial:
+		_last_bomb_event_serial = 0
+	var fired := false
+	for value in events:
+		if not (value is Dictionary):
+			continue
+		var event := value as Dictionary
+		var serial := int(event.get("serial", 0))
+		if serial <= _last_bomb_event_serial:
+			continue
+		var local := _as_vector2(event.get("pos", Vector2.ZERO), Vector2.ZERO) + shake_offset - anchor
+		match str(event.get("kind", "")):
+			"deploy":
+				# 배치 순간: 보스 발치의 금빛 섬광 + 지뢰마다 살짝 늦게 튀어나오는 팝.
+				_fire_burst(_bomb_deploy_flash, null, Vector2.ZERO, "bomb_deploy", 60.0, 180.0, 0.30)
+				for index in range(shown):
+					_start_pop(_bomb_pop, index, 0.045 * float(index))
+			"explode":
+				_fire_burst(_bomb_burst_flash, _bomb_burst_particles, local, "bomb_burst", 34.0, 150.0, 0.36)
+			"vanish":
+				var flash := _bomb_vanish_flashes[_bomb_vanish_cursor % _bomb_vanish_flashes.size()]
+				_bomb_vanish_cursor += 1
+				_fire_burst(flash, null, local, "bomb_vanish", 50.0, 116.0, 0.20)
+		_last_bomb_event_serial = serial
+		fired = true
+	_last_bomb_event_serial = maxi(_last_bomb_event_serial, event_serial)
+	# 지뢰·파편이 하나도 남지 않은 이벤트(마지막 소실/폭발)만 채널을 붙잡는다. 배치처럼
+	# 실체가 남는 이벤트는 채널이 어차피 살아 있으므로 다른 스킬 채널 판정을 오염시키지 않는다.
+	if fired and hold_needed:
+		_bomb_channel_hold_until = _clock + BOMB_EVENT_HOLD_SEC
 
 
 # ---------------------------------------------------------------------------
@@ -1796,7 +1840,7 @@ func _all_particles() -> Array[GPUParticles2D]:
 func _all_sprites() -> Array[Sprite2D]:
 	var result: Array[Sprite2D] = []
 	for single in [
-		_cotton_bloom, _cotton_launch_flash, _bomb_windup_ring, _bomb_deploy_flash, _bomb_vanish_flash,
+		_cotton_bloom, _cotton_launch_flash, _bomb_windup_ring, _bomb_deploy_flash,
 		_bomb_burst_flash, _hug_rush_glow, _hug_rush_flame, _hug_zone_sigil, _hug_zone_floor_glow,
 		_hug_landing_flash, _heart_halo, _heart_core, _heart_muzzle_flash, _heart_impact_flash,
 	]:
@@ -1811,6 +1855,7 @@ func _all_sprites() -> Array[Sprite2D]:
 	result.append_array(_bomb_rings)
 	result.append_array(_bomb_glows)
 	result.append_array(_bomb_fragments)
+	result.append_array(_bomb_vanish_flashes)
 	result.append_array(_hug_rush_flame_afterimages)
 	result.append_array(_hug_rush_paws)
 	result.append_array(_hug_zone_paws)

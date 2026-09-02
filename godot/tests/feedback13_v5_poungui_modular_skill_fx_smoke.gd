@@ -355,7 +355,7 @@ func _verify_event_edges(fixture: Object, canvas: DrawHarness, layout: Dictionar
 		and int((heart_status.get("visible_piece_counts", {}) as Dictionary).get("heart_beam", 0)) == 2,
 		"heart_beam must fire one muzzle flash and one impact flash across repeated mote frames"
 	)
-	# 면화폭뢰: 배치 에지 → 파편 등장(격노 폭발) 에지 → 지뢰 소실 팝.
+	# 면화폭뢰: 상태가 내보내는 이벤트 serial(배치/폭발/소실)만으로 섬광이 정확히 한 번씩 난다.
 	var deploy_before := _counter(fixture, "bomb_deploy")
 	var burst_before := _counter(fixture, "bomb_burst")
 	var vanish_before := _counter(fixture, "bomb_vanish")
@@ -365,29 +365,146 @@ func _verify_event_edges(fixture: Object, canvas: DrawHarness, layout: Dictionar
 	await process_frame
 	await process_frame
 	var bombs: Array = bomb_context.get("stage3_teddy_cotton_bombs", [])
-	_expect(bombs.size() >= 3, "cotton_bomb twelve-step snapshot must have deployed mines")
+	var base_serial := int(bomb_context.get("stage3_teddy_cotton_bomb_event_serial", 0))
+	var base_events: Array = bomb_context.get("stage3_teddy_cotton_bomb_events", [])
+	_expect(
+		bombs.size() >= 3
+		and base_serial >= 1
+		and not base_events.is_empty()
+		and str((base_events.back() as Dictionary).get("kind", "")) == "deploy",
+		"cotton_bomb twelve-step snapshot must deploy mines and publish a deploy event"
+	)
+	_expect(
+		_counter(fixture, "bomb_deploy") == deploy_before + 1,
+		"cotton_bomb deploy event must fire exactly one deploy flash"
+	)
+	# 폭발 1: 지뢰 하나가 파편 4개로 터진다. 파편 배열은 렌더 풀(20)을 꽉 채우도록 늘린다.
+	var anchor: Vector2 = (
+		(bomb_context.get("boss_pos", Vector2(330.0, 25.0)) as Vector2)
+		+ Vector2(50.0, 40.0)
+	)
+	var explode_pos_a: Vector2 = (bombs[0] as Dictionary).get("pos", Vector2.ZERO)
+	var explode_pos_b: Vector2 = (bombs[1] as Dictionary).get("pos", Vector2.ZERO)
+	var padded_fragments: Array = []
+	for fragment_index in range(16):
+		padded_fragments.append({
+			"pos": Vector2(60.0 + 40.0 * float(fragment_index), 300.0),
+			"vel": Vector2.ZERO,
+			"remaining": 1.2,
+			"size": 10.0,
+			"wobble": 0.0,
+		})
+	for fragment_index in range(4):
+		padded_fragments.append({
+			"pos": explode_pos_a,
+			"vel": Vector2.from_angle(float(fragment_index) * PI * 0.5) * 3.0,
+			"remaining": 1.5,
+			"size": 11.0,
+			"wobble": 0.0,
+		})
 	var explode_context: Dictionary = bomb_context.duplicate(true)
-	var exploded_pos: Vector2 = (bombs[0] as Dictionary).get("pos", Vector2.ZERO)
 	(explode_context["stage3_teddy_cotton_bombs"] as Array).remove_at(0)
-	explode_context["stage3_teddy_cotton_fragments"] = [
-		{"pos": exploded_pos, "vel": Vector2(2.0, 0.0), "remaining": 1.5, "size": 10.0, "wobble": 0.0},
-		{"pos": exploded_pos, "vel": Vector2(-2.0, 0.0), "remaining": 1.5, "size": 12.0, "wobble": 1.0},
-	]
+	explode_context["stage3_teddy_cotton_fragments"] = padded_fragments
+	var events_a: Array = base_events.duplicate(true)
+	events_a.append({"serial": base_serial + 1, "kind": "explode", "pos": explode_pos_a})
+	explode_context["stage3_teddy_cotton_bomb_events"] = events_a
+	explode_context["stage3_teddy_cotton_bomb_event_serial"] = base_serial + 1
 	canvas.context = explode_context
 	canvas.queue_redraw()
 	await process_frame
-	await process_frame
-	var vanish_context: Dictionary = explode_context.duplicate(true)
-	(vanish_context["stage3_teddy_cotton_bombs"] as Array).remove_at(0)
-	canvas.context = vanish_context
 	canvas.queue_redraw()
 	await process_frame
+	var host_node: Node = canvas.get_node_or_null(HOST_NAME)
+	var burst_flash: Node = host_node.find_child("CottonBombBurstFlash", true, false) if host_node != null else null
+	var burst_channel: Node = host_node.find_child("CottonBombModularChannel", true, false) if host_node != null else null
+	_expect(
+		_counter(fixture, "bomb_burst") == burst_before + 1
+		and burst_flash is Sprite2D
+		and burst_channel is Node2D
+		and ((burst_flash as Sprite2D).position + (burst_channel as Node2D).position).is_equal_approx(explode_pos_a),
+		"explode event beyond the fragment render window must burst once at the event position"
+	)
+	_expect(
+		(burst_channel as Node2D).position.is_equal_approx(anchor) if burst_channel is Node2D else false,
+		"cotton_bomb channel must stay anchored at the boss bottom center"
+	)
+	# 폭발 2: 파편 총수는 그대로(오래된 4개 제거 + 새 4개)인데 새 serial이 온다 → 그래도 터져야 한다.
+	var swapped_fragments: Array = padded_fragments.duplicate(true)
+	for fragment_index in range(4):
+		swapped_fragments.remove_at(0)
+	for fragment_index in range(4):
+		swapped_fragments.append({
+			"pos": explode_pos_b,
+			"vel": Vector2.from_angle(float(fragment_index) * PI * 0.5) * 3.0,
+			"remaining": 1.5,
+			"size": 9.0,
+			"wobble": 0.0,
+		})
+	var explode_context_b: Dictionary = explode_context.duplicate(true)
+	(explode_context_b["stage3_teddy_cotton_bombs"] as Array).remove_at(0)
+	explode_context_b["stage3_teddy_cotton_fragments"] = swapped_fragments
+	var events_b: Array = events_a.duplicate(true)
+	events_b.append({"serial": base_serial + 2, "kind": "explode", "pos": explode_pos_b})
+	explode_context_b["stage3_teddy_cotton_bomb_events"] = events_b
+	explode_context_b["stage3_teddy_cotton_bomb_event_serial"] = base_serial + 2
+	canvas.context = explode_context_b
+	canvas.queue_redraw()
+	await process_frame
+	canvas.queue_redraw()
 	await process_frame
 	_expect(
-		_counter(fixture, "bomb_deploy") == deploy_before + 1
-		and _counter(fixture, "bomb_burst") == burst_before + 1
-		and _counter(fixture, "bomb_vanish") == vanish_before + 1,
-		"cotton_bomb must fire one deploy flash, one enraged burst, and one contact-vanish pop"
+		_counter(fixture, "bomb_burst") == burst_before + 2
+		and ((burst_flash as Sprite2D).position + (burst_channel as Node2D).position).is_equal_approx(explode_pos_b),
+		"explode event with an unchanged fragment count must still burst at the new position"
+	)
+	# 자연 만료: 남은 지뢰 전부가 같은 틱에 사라지고 파편도 없다 → 소실 팝이 지뢰 수만큼, 채널은 유지.
+	var remaining_bombs: Array = explode_context_b.get("stage3_teddy_cotton_bombs", [])
+	var vanish_events: Array = events_b.duplicate(true)
+	var vanish_serial := base_serial + 2
+	for bomb_value in remaining_bombs:
+		vanish_serial += 1
+		vanish_events.append({
+			"serial": vanish_serial,
+			"kind": "vanish",
+			"pos": (bomb_value as Dictionary).get("pos", Vector2.ZERO),
+		})
+	var expiry_context: Dictionary = explode_context_b.duplicate(true)
+	expiry_context["stage3_teddy_cotton_bombs"] = []
+	expiry_context["stage3_teddy_cotton_fragments"] = []
+	expiry_context["stage3_teddy_cotton_bomb_events"] = vanish_events
+	expiry_context["stage3_teddy_cotton_bomb_event_serial"] = vanish_serial
+	canvas.context = expiry_context
+	canvas.queue_redraw()
+	await process_frame
+	var expiry_status: Dictionary = fixture.get_fx_status()
+	_expect(
+		remaining_bombs.size() >= 1
+		and _counter(fixture, "bomb_vanish") == vanish_before + remaining_bombs.size()
+		and (expiry_status.get("active_skills", []) as Array).has("cotton_bomb"),
+		"natural expiry of the last mines must fire one vanish pop per mine and hold the channel"
+	)
+	for _hold_frame in range(60):
+		canvas.queue_redraw()
+		await process_frame
+	var released_status: Dictionary = fixture.get_fx_status()
+	_expect(
+		not (released_status.get("active_skills", []) as Array).has("cotton_bomb")
+		and _counter(fixture, "bomb_vanish") == vanish_before + remaining_bombs.size(),
+		"cotton_bomb channel must release after the vanish pops finish without re-firing"
+	)
+	# 상태 교체(serial 되감김): 새 상태의 첫 이벤트는 다시 발화하되 이력 없는 되감김은 아무것도 쏘지 않는다.
+	var rewind_context: Dictionary = expiry_context.duplicate(true)
+	rewind_context["stage3_teddy_cotton_bomb_events"] = []
+	rewind_context["stage3_teddy_cotton_bomb_event_serial"] = 0
+	canvas.context = rewind_context
+	canvas.queue_redraw()
+	await process_frame
+	var rewound_status: Dictionary = fixture.get_fx_status()
+	_expect(
+		not (rewound_status.get("active_skills", []) as Array).has("cotton_bomb")
+		and _counter(fixture, "bomb_vanish") == vanish_before + remaining_bombs.size()
+		and _counter(fixture, "bomb_burst") == burst_before + 2,
+		"serial rewind without events must neither activate the channel nor fire"
 	)
 	# 면운산화: 준비(5스텝) 뒤 발사(20스텝) 에지에서 발사 섬광 한 번.
 	var cotton_before := _counter(fixture, "cotton_launch")
@@ -414,7 +531,7 @@ func _verify_event_edges(fixture: Object, canvas: DrawHarness, layout: Dictionar
 	_expect(
 		_counter(fixture, "hug_landing") == landing_before + 1
 		and _counter(fixture, "heart_impact") == impact_before + 1
-		and _counter(fixture, "bomb_burst") == burst_before + 1,
+		and _counter(fixture, "bomb_burst") == burst_before + 2,
 		"event counters must persist across channel switches without re-firing"
 	)
 

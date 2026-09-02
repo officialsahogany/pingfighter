@@ -11596,6 +11596,14 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   pixel screen-clip uniforms on every material (GRT-045/046), disables physics
   interpolation (GRT-039), and registers with `BattleDetachedFxHostRegistry`
   at the deferred attach site with a `tear_down(free_self)` entry (GRT-062).
+- `stage3_teddy_bear_boss_state.gd` additionally publishes presentation-only
+  cotton-bomb events (`stage3_teddy_cotton_bomb_events` ring of deploy /
+  explode / vanish entries plus the monotonic
+  `stage3_teddy_cotton_bomb_event_serial`). The host consumes only serials
+  greater than the last one it saw, so deploy flashes, explosion bursts, and
+  mine-vanish pops never depend on fragment counts, render-pool windows, or
+  mine-position diffs, and the last mines expiring together still pop while
+  the channel is held for the tween tail. These keys are not judgment state.
 - `stage3_variant_boss_renderer.gd` keeps the four legacy canvas recipes only
   as the forced/prewarm-failure fallback route; the trigger is no longer
   "atlas unavailable" but `is_modular_route_ready()` returning false.
