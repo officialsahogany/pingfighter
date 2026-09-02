@@ -1,6 +1,7 @@
 extends RefCounted
 
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
+const Stage2ArachneWebFxHost := preload("res://scripts/stages/stage2/stage2_arachne_web_fx_host.gd")
 
 const ARACHNE_LEG_TEMPLATES := [
 	[0.09, -0.035, 0.30, -0.19, 0.35, 0.13],
@@ -10,15 +11,28 @@ const ARACHNE_LEG_TEMPLATES := [
 ]
 const ARACHNE_LEG_PHASE_OFFSETS := [0.00, 0.50, 0.58, 0.08, 0.16, 0.66, 0.74, 0.24]
 const ARACHNE_SWING_RATIO := 0.40
+const ARACHNE_WEB_TEXTURE_REVERT_FIXTURE_ENV := (
+	"FEEDBACK20_DD1_ARACHNE_WEB_TEXTURE_REVERT_FIXTURE"
+)
 
 var status_overlay_renderer: Object = StatusEffectOverlayRenderer.new()
+var _arachne_web_fx_host: Node2D = null
+var _arachne_web_texture_revert_fixture := false
 
 
 func prewarm_assets() -> void:
-	pass
+	Stage2ArachneWebFxHost.prewarm_assets()
+	if _arachne_web_fx_host == null or not is_instance_valid(_arachne_web_fx_host):
+		_arachne_web_fx_host = Stage2ArachneWebFxHost.new()
+		_arachne_web_fx_host.name = "Stage2ArachneWebFxHost"
+		_arachne_web_fx_host.prewarm_node_pipeline()
+	_arachne_web_texture_revert_fixture = OS.has_environment(
+		ARACHNE_WEB_TEXTURE_REVERT_FIXTURE_ENV
+	)
 
 
 func prewarm_assets_step() -> bool:
+	prewarm_assets()
 	return true
 
 
@@ -26,6 +40,8 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2 = Vecto
 	if canvas == null:
 		return
 	var variant := str(context.get("stage_boss_variant", ""))
+	if variant != "arachne":
+		_set_arachne_web_host_active(false)
 	match variant:
 		"molewang":
 			_draw_tunnel_mounds(canvas, context, shake_offset)
@@ -534,9 +550,17 @@ func _draw_arachne_webs(canvas: CanvasItem, context: Dictionary, shake_offset: V
 	for value in context.get("arachne_rage_projectiles", []):
 		if value is Dictionary:
 			_draw_web_projectile(canvas, value, shake_offset)
-	for value in context.get("arachne_web_traps", []):
-		if value is Dictionary:
-			_draw_web_trap(canvas, value, shake_offset)
+	var web_traps: Array = context.get("arachne_web_traps", [])
+	var texture_route_active := _sync_arachne_web_texture_host(
+		canvas,
+		context,
+		web_traps,
+		shake_offset
+	)
+	if not texture_route_active:
+		for value in web_traps:
+			if value is Dictionary:
+				_draw_web_trap(canvas, value, shake_offset)
 	for value in context.get("arachne_web_break_bursts", []):
 		if not (value is Dictionary):
 			continue
@@ -723,6 +747,52 @@ func _draw_web_trap(canvas: CanvasItem, trap: Dictionary, shake_offset: Vector2)
 		canvas.draw_arc(center, radius * float(ring) / 4.0, 0.0, TAU, 32, Color(color, 0.72), 1.8)
 	for index in range(8):
 		canvas.draw_line(center, center + Vector2.from_angle(TAU * float(index) / 8.0) * radius, Color(color, 0.72), 1.8)
+
+
+func clear_transient_canvas_items() -> void:
+	if _arachne_web_fx_host != null and is_instance_valid(_arachne_web_fx_host):
+		_arachne_web_fx_host.tear_down(false)
+		var current_parent := _arachne_web_fx_host.get_parent()
+		if current_parent != null:
+			current_parent.remove_child(_arachne_web_fx_host)
+
+
+func get_arachne_web_pipeline_status() -> Dictionary:
+	var status := {
+		"prewarmed": _arachne_web_fx_host != null and is_instance_valid(_arachne_web_fx_host),
+		"texture_revert_fixture": _arachne_web_texture_revert_fixture,
+		"texture_route": not _arachne_web_texture_revert_fixture,
+	}
+	if _arachne_web_fx_host != null and is_instance_valid(_arachne_web_fx_host):
+		status.merge(_arachne_web_fx_host.get_debug_status(), true)
+	return status
+
+
+func _sync_arachne_web_texture_host(
+	canvas: CanvasItem,
+	context: Dictionary,
+	web_traps: Array,
+	shake_offset: Vector2
+) -> bool:
+	if _arachne_web_texture_revert_fixture:
+		_set_arachne_web_host_active(false)
+		return false
+	if _arachne_web_fx_host == null or not is_instance_valid(_arachne_web_fx_host):
+		# Production stage entry owns prewarm. Never allocate or sync-load from draw.
+		return false
+	var current_parent := _arachne_web_fx_host.get_parent()
+	if current_parent != canvas:
+		if current_parent != null:
+			_arachne_web_fx_host.reparent(canvas, false)
+		else:
+			canvas.add_child(_arachne_web_fx_host)
+	_arachne_web_fx_host.sync_state(context, web_traps, shake_offset)
+	return true
+
+
+func _set_arachne_web_host_active(active: bool) -> void:
+	if _arachne_web_fx_host != null and is_instance_valid(_arachne_web_fx_host):
+		_arachne_web_fx_host.set_active(active)
 
 
 func _as_vector2(value: Variant, fallback: Vector2) -> Vector2:

@@ -24,6 +24,7 @@ const WEB_RESCUE_STRIKE_SEC := 8.0 / 60.0
 const WEB_RESCUE_BREAK_SPEED_THRESHOLD_PX_PER_FRAME := 15.0
 const WEB_RESCUE_BREAK_CHANCE := 0.30
 const WEB_RESCUE_BREAK_RNG_SEED := 22044
+const WEB_PRESENTATION_RNG_SEED := 22045
 const WEB_RESCUE_BREAK_REMOVAL_FIXTURE_ENV := "FEEDBACK20_DD3_WEB_RESCUE_BREAK_REMOVAL_FIXTURE"
 const RAGE_COOLDOWN_SEC := 50.0
 const RAGE_INITIAL_COOLDOWN_SEC := RAGE_COOLDOWN_SEC
@@ -42,6 +43,7 @@ const LEG_COUNT := 8
 
 var rng := RandomNumberGenerator.new()
 var presentation_rng := RandomNumberGenerator.new()
+var web_presentation_rng := RandomNumberGenerator.new()
 var web_rescue_break_rng := RandomNumberGenerator.new()
 var web_trap_cooldown := WEB_TRAP_INITIAL_COOLDOWN_SEC
 var web_trap_projectile: Dictionary = {}
@@ -85,6 +87,7 @@ var status := "charging"
 func _init() -> void:
 	rng.seed = 22042
 	presentation_rng.seed = 22043
+	web_presentation_rng.seed = WEB_PRESENTATION_RNG_SEED
 	web_rescue_break_rng.seed = WEB_RESCUE_BREAK_RNG_SEED
 	_reset_leg_motion()
 
@@ -123,6 +126,7 @@ func reset() -> void:
 	step_phase = 0.0
 	body_bob = 0.0
 	presentation_rng.seed = 22043
+	web_presentation_rng.seed = WEB_PRESENTATION_RNG_SEED
 	_reset_leg_motion()
 	status = "charging"
 
@@ -415,6 +419,7 @@ func _land_web_projectile(projectile: Dictionary) -> void:
 		"remaining": -1.0 if bool(projectile.get("rage", false)) else WEB_TRAP_DURATION_SEC,
 		"expand": WEB_TRAP_EXPAND_SEC,
 		"phase": rng.randf_range(0.0, TAU),
+		"visual_rotation": web_presentation_rng.randf_range(-PI, PI),
 		"rage": bool(projectile.get("rage", false)),
 		"golden": bool(projectile.get("golden", false)),
 	})

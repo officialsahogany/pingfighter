@@ -104,6 +104,7 @@ $focusedSmoke = @(
     "res://tests/boss_skill_card_pity_gate_contract_smoke.gd",
     "res://tests/boss_skill_card_trigger_marker_contract_smoke.gd",
     "res://tests/stage2_arachne_boss_port_smoke.gd",
+    "res://tests/feedback20_dd1_arachne_web_wiring_smoke.gd",
     "res://tests/variant_boss_ball_path_snapshot_smoke.gd",
     "res://tests/tower_currency_display_term_ban_smoke.gd",
     "res://tests/ingame_gold_hud_smoke.gd",

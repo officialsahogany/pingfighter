@@ -1,7 +1,7 @@
 # Feedback20 DD1 거미줄 텍스처 후보
 
-- 상태: `v2_approval_pending` (`v1_rejected`)
-- 런타임 연결: `false`
+- 상태: `v2_approved_runtime_wired` (`v1_rejected`)
+- 런타임 연결: `true`
 - 생성 방식: Codex 내장 ImageGen (`precise-object-edit`) + 저장소 표준 크로마 누끼
 - 최종 크기: 1254x1254
 - 알파 실루엣: 1028x1053, 긴 지름 83.971%
@@ -66,8 +66,20 @@ Scene/backdrop: replace the entire background with one absolutely flat solid #FF
 Constraints: raw source remains fully opaque; exact flat #FF00FF background; web stays neutral silver-white/ivory; no blue/cyan/purple fringe; no filled cells, gauze, membrane, fog, halo, text, watermark, spider, insect, frame, crop, or new decoration. Do not redesign or add strands; only scale/recenter and flatten the background.
 ```
 
-## 승인 경계
+## 승인 및 런타임 연결
 
-v1은 파란 프린지와 과도한 막 밀도로 반려됐다. v2는 아트 승인 전까지
-`runtime_wiring=false`를 유지하며 import, prewarm, renderer, shader, UV 변형, collision,
-실창/Vulkan 캡처 경로에 연결하지 않는다.
+`docs/feedback20_dd1_arachne_web_v2_approval.md`가 v2를 승인한 뒤 동일 바이트를
+`res://assets/sprites/stage2/arachne_web_trap_texture.png`로 승격했다. 런타임 PNG는 위 cleaned
+후보와 SHA-256 및 1254x1254 RGBA/1028x1053 실루엣이 동일하다. 형제 정책의 고품질 VRAM
+압축, Stage 2 진입 prewarm, `Sprite2D` 기반 회전·스케일, 밝은 ADD shader, Control 및
+framebuffer-pixel fragment 이중 clip을 적용했다.
+
+패들이 trap AABB를 통과할 때만 접점 주변 UV를 국소 변형한다. 각 trap 회전은 전용 고정
+seed presentation RNG가 정하며 gameplay RNG 소비는 추가하지 않는다. 충돌·slow·dash 파괴와
+실공묶기 guarded/broken 결과는 렌더 변형 전후 동일성 스모크로 봉인했다. 텍스처 교체 복구와
+UV 변형 제거는 각각 독립 환경 fixture로 의도된 RED를 제공한다.
+
+비헤드리스 Vulkan 2020x1246 캡처에서 dark-stage strong-lit 픽셀은 412, 동일 idle 프레임
+차이는 0, 패들 통과 시 web ROI 차이는 956픽셀이었고 왼쪽 pillar clip leak는 0이었다. 증거 파일은
+`godot/.godot/codex_captures/feedback20_dd1_arachne_web_v2/01_idle.png`와
+`02_paddle_pass.png`다.

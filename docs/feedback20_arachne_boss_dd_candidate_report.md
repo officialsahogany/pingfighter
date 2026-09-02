@@ -3,7 +3,7 @@
 - 기준: `f1a28ebe5`
 - 브랜치: `codex/feedback20-dd-arachne-20260902`
 - 워크트리: `D:\codex_tmp\bosspong_feedback20_dd_f1a28ebe5`
-- 상태: DD-2·DD-3 구현/검증 완료, DD-1 v2 아트 `approval_pending`
+- 상태: DD-1·DD-2·DD-3 구현/검증 완료
 - 통합/푸시: 하지 않음
 
 ## 결정과 구현
@@ -20,9 +20,17 @@ cleaned 후보는 `1254x1254` RGBA, 긴 지름 `83.971%`, 네 모서리 alpha `0
 `2CD646F10E622EEDE3388534095B4BF25137CFCCD492E95CB8FA861738EE9CC3`이다. 생성·보정 프롬프트,
 각 파일 해시와 QA 정의는 같은 폴더의 `README.md`에 기록했다.
 
-승인 전 계약에 따라 `runtime_wiring=false`다. 따라서 텍스처 import/prewarm, 밝은 코어
-shader, 패들 접점 UV/mesh 변형, 충돌 동일성 씰, 정지/통과 중 실창 캡처는 이번 후보에
-포함하지 않았다. 관제탑 승인 뒤 DD-1 런타임 2차를 진행해야 한다.
+관제탑 승인서에 따라 cleaned 후보의 동일 바이트를
+`res://assets/sprites/stage2/arachne_web_trap_texture.png`로 승격했다. `mode=2` 고품질 VRAM
+import와 size-limit 0을 고정했고, 기존 Stage 2 actor → variant boss stage-entry prewarm 경로가
+texture/shader/12개 `Sprite2D` 풀을 첫 전투 프레임 전에 준비한다. 기존 절차형 동심원·방사실은
+승인 텍스처가 정상 준비된 production 경로에서 호출되지 않으며, 복구용 fallback만 남겼다.
+
+텍스처는 실루엣 긴 지름이 기존 100px trap collision 지름과 맞도록 보정해 스케일하고, trap별
+전용 고정-seed presentation RNG 회전값을 쓴다. 밝은 코어를 ADD로 합성하고 playfield Control clip과
+캔버스→framebuffer 변환 fragment clip을 겹쳤다. 패들 AABB가 trap과 교차할 때만 실제 접점 주변
+UV를 국소적으로 늘리며 idle 변형값은 정확히 0이다. 이 렌더 경로는 slow/dash 파괴 및 실공묶기
+guard ownership을 읽거나 변경하지 않는다.
 
 ### DD-2 연쇄거미줄발사
 
@@ -71,11 +79,25 @@ authoritative RNG를 정확히 한 번 소비하며, 30% 성공 시 기존 break
 - headless load: source/`.import` hash가 일치한 task-local font cache 2개만 보강한 뒤
   `[ApplicationQuitCoordinator] graceful headless shutdown complete`, wrapper GREEN.
 - agent harness: GREEN.
-- CI/pre-push: 각 329개, delta 0; 세 집중 스모크 모두 양쪽 등록.
+- CI/pre-push: 각 330개, delta 0; DD-1 배선 스모크를 포함해 양쪽 등록.
 - `git diff --check`: GREEN.
-- DD-1 실창/픽셀 acceptance: 아트 승인 전이므로 미실행.
+- DD-1 런타임 PNG: 승인 후보와 SHA-256 동일, 1254x1254 RGBA 및 alpha>16 bbox
+  `(113,100,1028,1053)` 고정, 고품질 VRAM import/size-limit 0.
+- DD-1 production 씰: Stage 2 진입 prewarm → variant boss renderer → retained Sprite2D/ADD/
+  이중 playfield clip 경로, 전용 presentation RNG 및 gameplay RNG 추가 소비 0.
+- DD-1 guard 동일성: idle/warp 양쪽에서 Web Trap slow·dash 파괴 및 실공묶기 guarded/broken와
+  전용 authoritative break roll이 동일.
+- DD-1 역방향 RED: 텍스처 교체 복구와 UV warp 제거 fixture가 각각 production-route와
+  contact-warp 단언을 의도대로 실패시킨다.
+- DD-1 최종 집중 GREEN: 배선/Arachne/cooldown 2종/variant snapshot 5개,
+  `PASS=5 FAIL=0`; 두 DD-1 fixture를 제거한 뒤 정상 환경 복원 확인.
+- DD-1 touched warning scan: 5개 GDScript, 경고 0. headless load와 agent harness도 GREEN.
+- DD-1 비헤드리스 Vulkan 2020x1246: dark-stage `strong_lit=412`, 동일 idle 재촬영
+  `idle_delta=0`, 패들 통과 UV 변형 `passing_delta=956`, 왼쪽 pillar `clip_leak=0`;
+  `01_idle.png`와
+  `02_paddle_pass.png` 2장을 task-local evidence 폴더에 저장했다.
 
-## 다음 승인 경계
+## 통합 경계
 
-관제탑이 위 PNG를 승인하면 같은 격리 브랜치에서 DD-1 runtime wiring과 셰이더 변형,
-충돌/가드 동일성 역방향 씰, 비헤드리스 Vulkan 정지/패들 통과 캡처 2장을 추가한다.
+DD-1 v2 승인 후속 배선까지 동일 격리 브랜치의 별도 커밋으로 준비한다. 통합·푸시는 관제탑이
+후속 tip을 검토한 뒤 수행한다.
