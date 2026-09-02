@@ -44,3 +44,4 @@ docs/qa_evidence/feedback18_campfire_finish/**/*.gif filter=lfs diff=lfs merge=l
 docs/qa_evidence/feedback18_campfire_finish/**/*.bin filter=lfs diff=lfs merge=lfs -text
 docs/qa_evidence/feedback18_campfire_finish/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 docs/qa_evidence/feedback18_taiji_illust_restyle/**/*.png filter=lfs diff=lfs merge=lfs -text
+docs/qa_evidence/feedback20_campfire_ignition/**/*.png filter=lfs diff=lfs merge=lfs -text

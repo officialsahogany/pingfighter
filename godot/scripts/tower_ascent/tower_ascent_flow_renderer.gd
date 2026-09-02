@@ -4097,6 +4097,11 @@ func _draw_campfire_bitmap_art(
 		1.0
 	)
 	var body_rect: Rect2 = body_layout.get("body_draw_rect", Rect2())
+	var flame_anchor: Vector2 = body_layout.get("flame_anchor", fire_center)
+	var wisp_gather_target := _campfire_wisp_gather_target(
+		body_layout,
+		fire_center
+	)
 	var body_modulate := (
 		Color(1.08, 1.06, 1.0, 1.0)
 		if hovered and not pressed
@@ -4143,7 +4148,10 @@ func _draw_campfire_bitmap_art(
 				content_scale,
 				content_offset
 			)
-			var wisp_center := start_screen.lerp(fire_center, tween_progress)
+			var wisp_center := start_screen.lerp(
+				wisp_gather_target,
+				tween_progress
+			)
 			var wisp_size := CAMPFIRE_WISP_DRAW_SIZE * content_scale * wisp_scale
 			var glow_size := wisp_size * 1.34
 			canvas.draw_texture_rect(
@@ -4193,6 +4201,7 @@ func _draw_campfire_bitmap_art(
 			body_scale,
 			flame_scale
 		)
+		flame_anchor = body_layout.get("flame_anchor", fire_center)
 		var flame_rect: Rect2 = body_layout.get("flame_draw_rect", Rect2())
 		var source_position := Vector2(
 			float(flame_frame_index % 4) * 256.0,
@@ -4214,6 +4223,7 @@ func _draw_campfire_bitmap_art(
 		"wisp_bitmap_draw_count": wisp_draw_count,
 		"wisp_light_draw_count": wisp_light_draw_count,
 		"wisp_positions": wisp_positions,
+		"wisp_gather_target": wisp_gather_target,
 		"flame_bitmap_draw_count": flame_draw_count,
 		"procedural_fire_draw_count": 0,
 		"flame_frame_index": flame_frame_index,
@@ -4224,8 +4234,17 @@ func _draw_campfire_bitmap_art(
 		"brazier_inner_window_rect": body_layout.get("brazier_inner_window_rect", Rect2()),
 		"brazier_rim_band_rect": body_layout.get("brazier_rim_band_rect", Rect2()),
 		"lower_log_top_y": body_layout.get("lower_log_top_y", 0.0),
+		"flame_anchor": flame_anchor,
 		"flame_draw_rect": body_layout.get("flame_draw_rect", Rect2()),
 	}
+
+
+func _campfire_wisp_gather_target(
+	body_layout: Dictionary,
+	fallback: Vector2
+) -> Vector2:
+	var anchor_value: Variant = body_layout.get("flame_anchor", fallback)
+	return anchor_value as Vector2 if anchor_value is Vector2 else fallback
 
 
 func build_campfire_bitmap_layout(
@@ -4270,6 +4289,7 @@ func build_campfire_bitmap_layout(
 			body_rect.position.y
 			+ CAMPFIRE_LOWER_LOG_TOP_SOURCE_Y * source_to_screen.y
 		),
+		"flame_anchor": flame_anchor,
 		"flame_draw_rect": Rect2(
 			Vector2(flame_anchor.x - flame_size.x * 0.5, flame_anchor.y - flame_size.y),
 			flame_size
