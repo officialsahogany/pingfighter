@@ -103,29 +103,52 @@ func ensure_guardian_rating(
 	current_profile: Object,
 	duration_pool_max: float
 ) -> Dictionary:
+	return recalculate_guardian_rating(pet_id, current_profile, duration_pool_max)
+
+
+func recalculate_guardian_rating(
+	pet_id: String,
+	current_profile: Object,
+	duration_pool_max: float
+) -> Dictionary:
 	var normalized_pet_id := _normalize_pet_id(pet_id, current_profile)
 	if normalized_pet_id.is_empty() or current_profile == null:
 		return {"accepted": false, "blocked_reason": "missing_profile"}
 	var stored_profile := get_guardian_offer_profile(normalized_pet_id)
-	if int(stored_profile.get("guardian_star_rating", 0)) > 0:
-		return {
-			"accepted": false,
-			"blocked_reason": "already_recorded",
-			"pet_id": normalized_pet_id,
-			"guardian_quality_score": float(stored_profile.get("guardian_quality_score", 0.0)),
-			"guardian_star_rating": int(stored_profile.get("guardian_star_rating", 0)),
-			"guardian_offer_profile": stored_profile,
-		}
+	if current_profile.has_method("set_guardian_offer_profile"):
+		current_profile.set_guardian_offer_profile(stored_profile)
 	var computed := LingpetGuardianStarPresentation.compute_from_profile(
 		current_profile,
 		duration_pool_max
 	)
-	stored_profile["guardian_quality_score"] = float(
-		computed.get("guardian_quality_score", 0.0)
+	var computed_score := float(computed.get("guardian_quality_score", 0.0))
+	var computed_star := int(computed.get("guardian_star_rating", GUARDIAN_STAR_MIN))
+	var had_recorded_rating := (
+		stored_profile.has("guardian_quality_score")
+		and int(stored_profile.get("guardian_star_rating", 0)) > 0
 	)
-	stored_profile["guardian_star_rating"] = int(
-		computed.get("guardian_star_rating", GUARDIAN_STAR_MIN)
-	)
+	if (
+		had_recorded_rating
+		and is_equal_approx(
+			float(stored_profile.get("guardian_quality_score", -1.0)),
+			computed_score
+		)
+		and int(stored_profile.get("guardian_star_rating", 0)) == computed_star
+	):
+		if current_profile.has_method("set_guardian_offer_profile"):
+			current_profile.set_guardian_offer_profile(stored_profile)
+		return {
+			"accepted": false,
+			"blocked_reason": "rating_current",
+			"pet_id": normalized_pet_id,
+			"guardian_quality_score": computed_score,
+			"guardian_star_rating": computed_star,
+			"guardian_offer_profile": stored_profile,
+		}
+	# Merge only the live rating cache. In particular, guardian_price_gold is an
+	# offer-creation value and must never be recomputed by a growth/display refresh.
+	stored_profile["guardian_quality_score"] = computed_score
+	stored_profile["guardian_star_rating"] = computed_star
 	var recorded_profile := set_guardian_offer_profile(normalized_pet_id, stored_profile)
 	if recorded_profile.is_empty():
 		return {"accepted": false, "blocked_reason": "record_failed"}
@@ -133,7 +156,8 @@ func ensure_guardian_rating(
 		current_profile.set_guardian_offer_profile(recorded_profile)
 	return {
 		"accepted": true,
-		"migration_recorded": true,
+		"migration_recorded": not had_recorded_rating,
+		"recalculation_recorded": had_recorded_rating,
 		"pet_id": normalized_pet_id,
 		"guardian_quality_score": float(recorded_profile.get("guardian_quality_score", 0.0)),
 		"guardian_star_rating": int(recorded_profile.get("guardian_star_rating", 0)),

@@ -17,6 +17,7 @@ var _guardian_run_state: Object = null
 var _collection_state: Object = null
 var _current_profile: Object = null
 var _loadout_state: Object = null
+var _hatch_stat_roll_state: Object = null
 var _snapshot_builder: Object = null
 var _runtime_facade_ref: WeakRef = null
 var _roll_rng_for_tests: RandomNumberGenerator = null
@@ -30,6 +31,7 @@ func configure(
 	collection_state: Object,
 	current_profile: Object,
 	loadout_state: Object,
+	hatch_stat_roll_state: Object,
 	snapshot_builder: Object,
 	runtime_facade: Object
 ) -> void:
@@ -40,6 +42,7 @@ func configure(
 	_collection_state = collection_state
 	_current_profile = current_profile
 	_loadout_state = loadout_state
+	_hatch_stat_roll_state = hatch_stat_roll_state
 	_snapshot_builder = snapshot_builder
 	_runtime_facade_ref = weakref(runtime_facade) if runtime_facade != null else null
 
@@ -195,7 +198,8 @@ func apply_candidate(
 		_current_profile,
 		_loadout_state,
 		_guardian_run_state,
-		_snapshot_builder
+		_snapshot_builder,
+		_hatch_stat_roll_state
 	)
 	if str(candidate.get("type", "")) in [
 		LingpetEnhancementBuffStore.REWARD_TYPE_ACTIVE_UNLOCK,

@@ -48,8 +48,9 @@ static func compute_from_loadout_and_stats(loadout: Dictionary, stats: Dictionar
 	}
 
 
-# This is deliberately a pure calculation. Creation and legacy-save migration
-# persist its result once; later skill enhancement never silently rerates it.
+# This is deliberately a pure calculation. Creation records its result once;
+# current-profile owners call it again after growth and before display so the
+# persisted score/rating remains a cache of the Guardian's live abilities.
 static func compute_from_profile(profile: Object, duration_pool_max: float) -> Dictionary:
 	if profile == null:
 		return compute_from_loadout_and_stats({}, {"duration_pool_max": duration_pool_max})

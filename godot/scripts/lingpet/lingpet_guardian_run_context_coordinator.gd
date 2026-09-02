@@ -93,8 +93,8 @@ func sync_current_profile(
 			current_profile.set_guardian_offer_profile(
 				offer_profile_value as Dictionary if offer_profile_value is Dictionary else {}
 			)
-		if hatch_stat_roll_state.has_method("ensure_guardian_rating"):
-			hatch_stat_roll_state.ensure_guardian_rating(
+		if hatch_stat_roll_state.has_method("recalculate_guardian_rating"):
+			hatch_stat_roll_state.recalculate_guardian_rating(
 				normalized_pet_id,
 				current_profile,
 				guardian_run_state.get_duration_pool_max()
@@ -108,14 +108,17 @@ func handle_enhancement_gain(
 	current_profile: Object,
 	loadout_state: Object,
 	guardian_run_state: Object,
-	snapshot_builder: Object = null
+	snapshot_builder: Object = null,
+	hatch_stat_roll_state: Object = null
 ) -> void:
 	sync_current_profile(
 		pet_id,
 		current_pet_id,
 		current_profile,
 		loadout_state,
-		guardian_run_state
+		guardian_run_state,
+		{},
+		hatch_stat_roll_state
 	)
 	if loadout_state != null and loadout_state.has_method("invalidate_runtime_cache"):
 		loadout_state.invalidate_runtime_cache()

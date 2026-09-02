@@ -58,7 +58,7 @@ class ActiveSlotResolver:
 
 
 func _init() -> void:
-	_verify_missing_and_zero_rating_migrate_once()
+	_verify_missing_and_zero_rating_migrate_then_track_profile()
 	_verify_current_profile_sync_path_records_rating()
 	_verify_cached_current_loadout_path_migrates_before_early_return()
 	_verify_item_egg_path_records_rating()
@@ -69,7 +69,7 @@ func _init() -> void:
 	if _failures.is_empty():
 		print(
 			"feedback20_df4_guardian_star_fallback_smoke: ok "
-			+ "MISSING+ZERO=FORMULA+PERSISTED STAR=3 ONE_SHOT=SEALED "
+			+ "MISSING+ZERO=FORMULA+PERSISTED STAR=3 LIVE_CACHE=SEALED "
 			+ "ROUTES=SPRING+HATCH+ITEM_EGG+DEBUG+SNAPSHOT "
 			+ "AUDIT=CAMPFIRE_NO_PROFILE"
 		)
@@ -80,7 +80,7 @@ func _init() -> void:
 	quit(1)
 
 
-func _verify_missing_and_zero_rating_migrate_once() -> void:
+func _verify_missing_and_zero_rating_migrate_then_track_profile() -> void:
 	for zero_is_explicit in [false, true]:
 		var profile := _build_legacy_profile()
 		var state := LingpetHatchStatRollState.new()
@@ -137,16 +137,18 @@ func _verify_missing_and_zero_rating_migrate_once() -> void:
 		profile.set_loadout("orosha_star_coil", "lingpet_tailwind_steps", 1, 1)
 		profile.set_guardian_offer_profile({})
 		var second: Dictionary = state.ensure_guardian_rating(PET_ID, profile, 200.0)
-		_expect_str(str(second.get("blocked_reason", "")), "already_recorded", "a recorded star must never be silently rerated")
+		_expect(bool(second.get("accepted", false)), "a recorded rating must be refreshed after the current profile changes")
+		_expect(bool(second.get("recalculation_recorded", false)), "a live-cache refresh must be identified as a recalculation")
 		var after_second := state.get_guardian_offer_profile(PET_ID)
-		_expect_eq(int(after_second.get("guardian_star_rating", 0)), persisted_star, "one-shot migration must preserve the original star")
-		_expect_float(float(after_second.get("guardian_quality_score", -1.0)), persisted_score, "one-shot migration must preserve the original score")
+		var recomputed := LingpetGuardianStarPresentation.compute_from_profile(profile, 200.0)
+		_expect_eq(int(after_second.get("guardian_star_rating", 0)), int(recomputed.get("guardian_star_rating", 0)), "live cache must track the changed profile star")
+		_expect_float(float(after_second.get("guardian_quality_score", -1.0)), float(recomputed.get("guardian_quality_score", -2.0)), "live cache must track the changed profile score")
 
 		var restored := LingpetHatchStatRollState.new()
 		restored.import_run_state(state.export_run_state())
 		var round_trip := restored.get_guardian_offer_profile(PET_ID)
-		_expect_eq(int(round_trip.get("guardian_star_rating", 0)), persisted_star, "save round trip must preserve migrated star")
-		_expect_float(float(round_trip.get("guardian_quality_score", -1.0)), persisted_score, "save round trip must preserve migrated score")
+		_expect_eq(int(round_trip.get("guardian_star_rating", 0)), int(after_second.get("guardian_star_rating", 0)), "save round trip must preserve refreshed star")
+		_expect_float(float(round_trip.get("guardian_quality_score", -1.0)), float(after_second.get("guardian_quality_score", -2.0)), "save round trip must preserve refreshed score")
 
 
 func _verify_current_profile_sync_path_records_rating() -> void:
@@ -196,7 +198,7 @@ func _verify_cached_current_loadout_path_migrates_before_early_return() -> void:
 		null
 	)
 	_expect(int(hatch_state.get_guardian_offer_profile(PET_ID).get("guardian_star_rating", 0)) >= EXPECTED_STAR, "legacy runtime cache must not skip the one-time rating migration")
-	_expect(loadout_state.get_applied_runtime_cache_key() != "legacy-session-cache", "cached-path migration must replace the stale runtime key")
+	_expect(loadout_state.get_applied_runtime_cache_key() == "legacy-session-cache", "rating-only lazy migration must not rebuild an otherwise current loadout cache")
 
 
 func _verify_item_egg_path_records_rating() -> void:
@@ -264,7 +266,7 @@ func _verify_creation_route_audit() -> void:
 	var item_source := FileAccess.get_file_as_string("res://scripts/items/active_item_effect_action_facade.gd")
 	var campfire_source := FileAccess.get_file_as_string("res://scripts/tower_ascent/tower_ascent_rest_node.gd")
 	_expect(hatch_source.contains("LingpetGuardianStarPresentation.compute_from_profile"), "hatch and item-egg owner must call compute_from_profile")
-	_expect(coordinator_source.contains("ensure_guardian_rating"), "regular hatch, restore, and debug common sync must invoke migration")
+	_expect(coordinator_source.contains("recalculate_guardian_rating"), "regular hatch, restore, and debug common sync must invoke rating refresh")
 	_expect(runtime_source.contains("_resolve_guardian_offer_rating_profile"), "Spring install must compute missing authored ratings")
 	_expect(runtime_source.contains("_guardian_run_context_coordinator.sync_current_profile"), "overflow preview must pass through the common profile engine")
 	_expect(tuning_source.contains("LingpetGuardianStarPresentation.compute_from_loadout_and_stats"), "Spring offer generation must delegate to the common engine")

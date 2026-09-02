@@ -340,6 +340,7 @@ func _init() -> void:
 		_collection_state,
 		_current_profile,
 		_loadout_state,
+		_hatch_stat_roll_state,
 		_snapshot_builder,
 		self
 	)
@@ -3039,6 +3040,18 @@ func _sync_owner(owner: Object, registry: Object = null) -> void:
 	if _state == STATE_COMPANION:
 		if not _loadout_state.has_applied_runtime_cache():
 			_apply_current_loadout(owner, true, false, registry)
+		else:
+			# TAB and any owner-backed display are lazy migration boundaries: an
+			# imported stale cache is refreshed immediately before its fields publish.
+			_guardian_run_context_coordinator.sync_current_profile(
+				_pet_id,
+				_pet_id,
+				_current_profile,
+				_loadout_state,
+				_guardian_run_state,
+				_loadout_state.get_loadout(_pet_id),
+				_hatch_stat_roll_state
+			)
 	else:
 		_loadout_state.sync_owner(owner, "")
 	var should_sync_loadouts: bool = bool(_loadout_state.should_sync_owner_loadouts_for_runtime(_state == STATE_COMPANION))

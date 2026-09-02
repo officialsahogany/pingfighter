@@ -42,13 +42,20 @@ func apply(
 			skill_runtime_host,
 				snapshot_builder
 			)
-	var needs_rating_migration := _needs_guardian_rating_migration(
-		pet_id,
-		hatch_stat_roll_state
-	)
 	if not randomize_missing and not reconciled_unlocks and loadout_state.has_applied_runtime_cache():
-		if not needs_rating_migration:
-			return
+		# The runtime cache can outlive an older saved rating. Refreshing here is
+		# change-gated by the rating owner and makes restore/debug re-entry a lazy
+		# migration boundary even when no loadout rebuild is otherwise required.
+		guardian_run_context_coordinator.sync_current_profile(
+			pet_id,
+			pet_id,
+			current_profile,
+			loadout_state,
+			guardian_run_state,
+			loadout_state.get_loadout(pet_id),
+			hatch_stat_roll_state
+		)
+		return
 	var loadout: Dictionary = {}
 	if ensure:
 		loadout = loadout_state.ensure_pet_loadout(owner, pet_id, null, randomize_missing)
@@ -76,7 +83,6 @@ func apply(
 	), hash(hatch_roll)]
 	if (
 		not randomize_missing
-		and not needs_rating_migration
 		and loadout_key == loadout_state.get_applied_runtime_cache_key()
 	):
 		return
@@ -90,8 +96,8 @@ func apply(
 		loadout,
 		hatch_stat_roll_state
 	)
-	# Missing-rating migration mutates the hatch owner during the sync. Seal the
-	# post-migration state, not the stale key captured before that one-time write.
+	# Rating refresh can mutate the hatch owner during the sync. Seal the
+	# post-refresh state, not the stale key captured before that write.
 	hatch_roll = hatch_stat_roll_state.get_hatch_stat_roll(pet_id)
 	loadout_key = "%s:%d" % [_loadout_cache_key_builder.build_key(
 		pet_id,
@@ -102,12 +108,3 @@ func apply(
 	skill_runtime_host.prewarm_many(
 		active_skill_slot_resolver.get_active_skill_ids_for_runtime(current_profile, skill_runtime_host)
 	)
-
-
-static func _needs_guardian_rating_migration(pet_id: String, state: Object) -> bool:
-	if state == null or not state.has_method("get_guardian_offer_profile"):
-		return false
-	var stored_value: Variant = state.call("get_guardian_offer_profile", pet_id)
-	if not (stored_value is Dictionary):
-		return true
-	return int((stored_value as Dictionary).get("guardian_star_rating", 0)) <= 0
