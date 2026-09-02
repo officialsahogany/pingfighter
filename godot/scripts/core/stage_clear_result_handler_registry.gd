@@ -1,26 +1,28 @@
 extends RefCounted
 
-const PlazaSaveStore := preload("res://scripts/plaza/plaza_save_store.gd")
-const StageClearResultRewardPlanBuilder := preload("res://scripts/core/stage_clear_result_reward_plan_builder.gd")
-const StageClearResultStageSnapshotBuilder := preload("res://scripts/core/stage_clear_result_stage_snapshot_builder.gd")
-const StageClearResultFinishFlowHandler := preload("res://scripts/core/stage_clear_result_finish_flow_handler.gd")
-const StageClearResultImmediateRewardFlowHandler := preload("res://scripts/core/stage_clear_result_immediate_reward_flow_handler.gd")
-const StageClearResultInputFlowHandler := preload("res://scripts/core/stage_clear_result_input_flow_handler.gd")
-const StageClearResultPlazaEnterFlowHandler := preload("res://scripts/core/stage_clear_result_plaza_enter_flow_handler.gd")
-const StageClearResultPlazaProgressHandler := preload("res://scripts/core/stage_clear_result_plaza_progress_handler.gd")
-const StageClearResultPlazaSceneHandler := preload("res://scripts/core/stage_clear_result_plaza_scene_handler.gd")
-const StageClearResultPrewarmFlowHandler := preload("res://scripts/core/stage_clear_result_prewarm_flow_handler.gd")
-const StageClearResultRewardGrantHandler := preload("res://scripts/core/stage_clear_result_reward_grant_handler.gd")
-const StageClearResultMythicAcquisitionHandler := preload("res://scripts/core/stage_clear_result_mythic_acquisition_handler.gd")
-const StageClearResultRuntimeContextHandler := preload("res://scripts/core/stage_clear_result_runtime_context_handler.gd")
-const StageClearResultSceneConfigBuilder := preload("res://scripts/core/stage_clear_result_scene_config_builder.gd")
-const StageClearResultSceneShellHandler := preload("res://scripts/core/stage_clear_result_scene_shell_handler.gd")
-const StageClearResultSceneSpawnFlowHandler := preload("res://scripts/core/stage_clear_result_scene_spawn_flow_handler.gd")
-const StageClearResultScreenStatusHandler := preload("res://scripts/core/stage_clear_result_screen_status_handler.gd")
-const StageClearResultScreenStateHandler := preload("res://scripts/core/stage_clear_result_screen_state_handler.gd")
-const StageClearResultShowFlowHandler := preload("res://scripts/core/stage_clear_result_show_flow_handler.gd")
-const StageClearResultStarpointChoiceHandler := preload("res://scripts/core/stage_clear_result_starpoint_choice_handler.gd")
-const StageClearResultUpdateFlowHandler := preload("res://scripts/core/stage_clear_result_update_flow_handler.gd")
+const SERVICE_SCRIPT_PATH_BY_FIELD := {
+	"_reward_plan_builder": "res://scripts/core/stage_clear_result_reward_plan_builder.gd",
+	"_stage_snapshot_builder": "res://scripts/core/stage_clear_result_stage_snapshot_builder.gd",
+	"_finish_flow_handler": "res://scripts/core/stage_clear_result_finish_flow_handler.gd",
+	"_immediate_reward_flow_handler": "res://scripts/core/stage_clear_result_immediate_reward_flow_handler.gd",
+	"_input_flow_handler": "res://scripts/core/stage_clear_result_input_flow_handler.gd",
+	"_plaza_enter_flow_handler": "res://scripts/core/stage_clear_result_plaza_enter_flow_handler.gd",
+	"_prewarm_flow_handler": "res://scripts/core/stage_clear_result_prewarm_flow_handler.gd",
+	"_reward_grant_handler": "res://scripts/core/stage_clear_result_reward_grant_handler.gd",
+	"_mythic_acquisition_handler": "res://scripts/core/stage_clear_result_mythic_acquisition_handler.gd",
+	"_runtime_context_handler": "res://scripts/core/stage_clear_result_runtime_context_handler.gd",
+	"_scene_config_builder": "res://scripts/core/stage_clear_result_scene_config_builder.gd",
+	"_scene_shell_handler": "res://scripts/core/stage_clear_result_scene_shell_handler.gd",
+	"_scene_spawn_flow_handler": "res://scripts/core/stage_clear_result_scene_spawn_flow_handler.gd",
+	"_screen_status_handler": "res://scripts/core/stage_clear_result_screen_status_handler.gd",
+	"_screen_state_handler": "res://scripts/core/stage_clear_result_screen_state_handler.gd",
+	"_show_flow_handler": "res://scripts/core/stage_clear_result_show_flow_handler.gd",
+	"_starpoint_choice_handler": "res://scripts/core/stage_clear_result_starpoint_choice_handler.gd",
+	"_update_flow_handler": "res://scripts/core/stage_clear_result_update_flow_handler.gd",
+	"_plaza_save_store": "res://scripts/plaza/plaza_save_store.gd",
+	"_plaza_progress_handler": "res://scripts/core/stage_clear_result_plaza_progress_handler.gd",
+	"_plaza_scene_handler": "res://scripts/core/stage_clear_result_plaza_scene_handler.gd",
+}
 
 const FIELD_NAMES := [
 	"_reward_plan_builder",
@@ -45,40 +47,255 @@ const FIELD_NAMES := [
 	"_plaza_progress_handler",
 	"_plaza_scene_handler",
 ]
+const PREWARM_SERVICE_FIELDS := FIELD_NAMES
+const PREWARM_SERVICE_TIME_BUDGET_USEC := 8000
+const SLOW_SERVICE_PHASE_USEC := 50_000
+const MAX_CONCURRENT_SERVICE_REQUESTS := 8
+
+static var _shared_service_request_queue: Array[String] = []
+static var _shared_service_active_paths: Dictionary = {}
+static var _shared_service_submitted_paths: Dictionary = {}
+static var _shared_service_requests_initialized := false
+
+var _prewarm_service_index := 0
+var _threaded_service_requests: Dictionary = {}
+var _prewarm_services_complete := false
+var _prewarm_requests_submitted := false
+var _prewarm_pending_fields: Array[String] = []
+var _prewarm_pending_cursor := 0
 
 
 func build_services() -> Dictionary:
-	return {
-		"_reward_plan_builder": StageClearResultRewardPlanBuilder.new(),
-		"_stage_snapshot_builder": StageClearResultStageSnapshotBuilder.new(),
-		"_finish_flow_handler": StageClearResultFinishFlowHandler.new(),
-		"_immediate_reward_flow_handler": StageClearResultImmediateRewardFlowHandler.new(),
-		"_input_flow_handler": StageClearResultInputFlowHandler.new(),
-		"_plaza_enter_flow_handler": StageClearResultPlazaEnterFlowHandler.new(),
-		"_prewarm_flow_handler": StageClearResultPrewarmFlowHandler.new(),
-		"_reward_grant_handler": StageClearResultRewardGrantHandler.new(),
-		"_mythic_acquisition_handler": StageClearResultMythicAcquisitionHandler.new(),
-		"_runtime_context_handler": StageClearResultRuntimeContextHandler.new(),
-		"_scene_config_builder": StageClearResultSceneConfigBuilder.new(),
-		"_scene_shell_handler": StageClearResultSceneShellHandler.new(),
-		"_scene_spawn_flow_handler": StageClearResultSceneSpawnFlowHandler.new(),
-		"_screen_status_handler": StageClearResultScreenStatusHandler.new(),
-		"_screen_state_handler": StageClearResultScreenStateHandler.new(),
-		"_show_flow_handler": StageClearResultShowFlowHandler.new(),
-		"_starpoint_choice_handler": StageClearResultStarpointChoiceHandler.new(),
-		"_update_flow_handler": StageClearResultUpdateFlowHandler.new(),
-		"_plaza_save_store": PlazaSaveStore.new(),
-		"_plaza_progress_handler": StageClearResultPlazaProgressHandler.new(),
-		"_plaza_scene_handler": StageClearResultPlazaSceneHandler.new(),
-	}
+	var services: Dictionary = {}
+	for field_name in FIELD_NAMES:
+		services[field_name] = create_service(str(field_name))
+	return services
 
 
 func apply_to_screen(screen: Object) -> void:
 	if screen == null:
 		return
-	var services: Dictionary = build_services()
 	for field_name in FIELD_NAMES:
-		screen.set(str(field_name), services.get(field_name, null))
+		screen.set(str(field_name), null)
+
+
+func create_service(field_name: String) -> Object:
+	var path := str(SERVICE_SCRIPT_PATH_BY_FIELD.get(field_name, ""))
+	if path == "":
+		return null
+	var script: Variant = load(path)
+	if script is Script:
+		return script.new()
+	return null
+
+
+static func request_all_service_scripts_threaded() -> void:
+	# The result shell is requested after audio at boot step 8. Queue every lazy
+	# service at that boundary. A small worker window avoids the measured memory
+	# exhaustion from 21 independent compilers while pump calls across steps 9-17
+	# still overlap the entire queue with unrelated boot work.
+	if not _shared_service_requests_initialized:
+		_shared_service_request_queue.clear()
+		_shared_service_active_paths.clear()
+		_shared_service_submitted_paths.clear()
+		for field_name_value in PREWARM_SERVICE_FIELDS:
+			var path := str(SERVICE_SCRIPT_PATH_BY_FIELD.get(str(field_name_value), ""))
+			if path != "":
+				_shared_service_request_queue.append(path)
+		_shared_service_requests_initialized = true
+		print("[BootWarmup-Slice] result_services=request_window max_concurrent=%d total=%d" % [
+			MAX_CONCURRENT_SERVICE_REQUESTS,
+			_shared_service_request_queue.size(),
+		])
+	# The boot controller opens the measured-safe bounded dispatch window after the
+	# latency-critical step-11 script barrier. Direct result-screen callers pump
+	# from prewarm_services_step().
+
+
+static func pump_service_script_requests() -> void:
+	if not _shared_service_requests_initialized:
+		return
+	for path_value in _shared_service_active_paths.keys():
+		var path := str(path_value)
+		if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_shared_service_active_paths.erase(path)
+	while (
+		_shared_service_active_paths.size() < MAX_CONCURRENT_SERVICE_REQUESTS
+		and not _shared_service_request_queue.is_empty()
+	):
+		var path := str(_shared_service_request_queue.pop_front())
+		_shared_service_submitted_paths[path] = true
+		var status: int = ResourceLoader.load_threaded_get_status(path)
+		if status == 0:
+			ResourceLoader.load_threaded_request(path, "Script", false)
+			status = ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_shared_service_active_paths[path] = true
+
+
+static func is_service_script_request_submitted(path: String) -> bool:
+	return _shared_service_submitted_paths.has(path)
+
+
+static func has_queued_or_active_service_script_request() -> bool:
+	return (
+		not _shared_service_request_queue.is_empty()
+		or not _shared_service_active_paths.is_empty()
+	)
+
+
+func prewarm_services_step(
+	screen: Object,
+	budget_usec: int = PREWARM_SERVICE_TIME_BUDGET_USEC
+) -> bool:
+	if _prewarm_services_complete:
+		return true
+	if screen == null:
+		_reset_prewarm_state()
+		return true
+	_ensure_all_service_requests_submitted()
+	var deadline_usec := Time.get_ticks_usec() + maxi(budget_usec, 0)
+	var checked_without_completion := 0
+	while (
+		not _prewarm_pending_fields.is_empty()
+		and checked_without_completion < _prewarm_pending_fields.size()
+	):
+		if _prewarm_pending_cursor >= _prewarm_pending_fields.size():
+			_prewarm_pending_cursor = 0
+		var field_name := _prewarm_pending_fields[_prewarm_pending_cursor]
+		_set_prewarm_service_index_from_field(field_name)
+		var existing: Variant = (
+			screen.call("get_cached_service", field_name)
+			if screen.has_method("get_cached_service")
+			else screen.get(field_name)
+		)
+		if existing is Object:
+			_complete_current_pending_service()
+			checked_without_completion = 0
+		elif not _try_harvest_pending_service(screen, field_name):
+			_prewarm_pending_cursor += 1
+			checked_without_completion += 1
+		else:
+			_complete_current_pending_service()
+			checked_without_completion = 0
+		if Time.get_ticks_usec() >= deadline_usec:
+			break
+	if _prewarm_pending_fields.is_empty():
+		_prewarm_service_index = 0
+		_prewarm_services_complete = true
+		return true
+	return false
+
+
+func _ensure_all_service_requests_submitted() -> void:
+	if _prewarm_requests_submitted:
+		return
+	request_all_service_scripts_threaded()
+	_prewarm_pending_fields.clear()
+	for field_name_value in PREWARM_SERVICE_FIELDS:
+		var field_name := str(field_name_value)
+		var path := str(SERVICE_SCRIPT_PATH_BY_FIELD.get(field_name, ""))
+		_prewarm_pending_fields.append(field_name)
+		if path != "":
+			_threaded_service_requests[path] = true
+	_prewarm_pending_cursor = 0
+	_prewarm_requests_submitted = true
+
+
+func _try_harvest_pending_service(screen: Object, field_name: String) -> bool:
+	var path := str(SERVICE_SCRIPT_PATH_BY_FIELD.get(field_name, ""))
+	if path == "":
+		return true
+	pump_service_script_requests()
+	if not is_service_script_request_submitted(path):
+		return false
+	var status := ResourceLoader.load_threaded_get_status(path)
+	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return false
+	_threaded_service_requests.erase(path)
+	var started_usec := Time.get_ticks_usec()
+	if status == ResourceLoader.THREAD_LOAD_LOADED:
+		var script: Variant = ResourceLoader.load_threaded_get(path)
+		if script is Script:
+			screen.set(field_name, script.new())
+	else:
+		screen.set(field_name, create_service(field_name))
+	_log_slow_service_phase(field_name, path, Time.get_ticks_usec() - started_usec)
+	pump_service_script_requests()
+	return true
+
+
+func _complete_current_pending_service() -> void:
+	if _prewarm_pending_fields.is_empty():
+		return
+	_prewarm_pending_fields.remove_at(_prewarm_pending_cursor)
+	if _prewarm_pending_cursor >= _prewarm_pending_fields.size():
+		_prewarm_pending_cursor = 0
+
+
+func _set_prewarm_service_index_from_field(field_name: String) -> void:
+	_prewarm_service_index = PREWARM_SERVICE_FIELDS.find(field_name)
+
+
+func _log_slow_service_phase(field_name: String, path: String, elapsed_usec: int) -> void:
+	if elapsed_usec < SLOW_SERVICE_PHASE_USEC:
+		return
+	print("[BootWarmup-Slice] result_service=%s path=%s phase=harvest elapsed=%.2fms" % [
+		field_name,
+		path,
+		float(elapsed_usec) / 1000.0,
+	])
+
+
+func _reset_prewarm_state() -> void:
+	_prewarm_service_index = 0
+	_prewarm_pending_cursor = 0
+	_prewarm_pending_fields.clear()
+	_threaded_service_requests.clear()
+	_prewarm_requests_submitted = false
+
+
+func ensure_prewarm_services(screen: Object) -> void:
+	if screen == null:
+		return
+	for field_name_value in PREWARM_SERVICE_FIELDS:
+		var field_name := str(field_name_value)
+		var existing: Variant = (
+			screen.call("get_cached_service", field_name)
+			if screen.has_method("get_cached_service")
+			else screen.get(field_name)
+		)
+		if not (existing is Object):
+			screen.set(field_name, create_service(field_name))
+	_reset_prewarm_state()
+	_prewarm_services_complete = true
+
+
+func get_prewarm_services_debug_label() -> String:
+	if _prewarm_services_complete:
+		return "handler_services_done"
+	if _prewarm_pending_fields.is_empty():
+		return "handler_services_finalize"
+	if _prewarm_pending_cursor >= _prewarm_pending_fields.size():
+		return "handler_services_poll"
+	var field_name := _prewarm_pending_fields[_prewarm_pending_cursor]
+	return "handler_%02d_%s" % [
+		PREWARM_SERVICE_FIELDS.find(field_name),
+		field_name.trim_prefix("_"),
+	]
+
+
+func are_prewarm_services_complete() -> bool:
+	return _prewarm_services_complete
+
+
+func has_prewarm_service_request_in_flight() -> bool:
+	if has_queued_or_active_service_script_request():
+		return true
+	for path_value in _threaded_service_requests.keys():
+		if ResourceLoader.load_threaded_get_status(str(path_value)) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return true
+	return false
 
 
 func get_field_names() -> Array:

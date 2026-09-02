@@ -7,6 +7,7 @@ const BattleSceneUpdatePrewarmPlan := preload("res://scripts/core/battle_scene_u
 const BattleUpdatePlayerControlDepsBuilder := preload("res://scripts/core/battle_update_player_control_deps_builder.gd")
 const GameplayModuleRegistry := preload("res://scripts/resources/gameplay_module_registry.gd")
 const RuntimePerkIconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
+const StageBallSpawnIntro := preload("res://scripts/core/stage_ball_spawn_intro.gd")
 
 const GENEROUS_BUDGET_USEC := 1_000_000
 const STEP_11_WALL_LIMIT_USEC := 50_000
@@ -15,6 +16,10 @@ const STEP_11_WALL_LIMIT_USEC := 50_000
 # clean tree, 10-17s in the main tree, past 30s beside a busy editor. The wait only
 # proves the request completes, so keep the budget generous instead of flaky.
 const THREADED_SCRIPT_TIMEOUT_MSEC := 180_000
+# Control-tower real-registry baseline from the 2026-09-02 alternating headless
+# leg: 1,537 frames. The acceptance cap is ceil(baseline * 1.05).
+const REAL_REGISTRY_BASELINE_BOOT_FRAMES := 1537
+const REAL_REGISTRY_BOOT_FRAME_LIMIT := 1614
 
 var _failures: Array[String] = []
 
@@ -38,9 +43,13 @@ class FakeWarmupRegistry:
 	var requested_keys: Array[String] = []
 	var ready_check_counts: Dictionary = {}
 	var get_instance_keys: Array[String] = []
+	var use_sub_threads_by_key: Dictionary = {}
+	var instances_by_key: Dictionary = {}
 
 	func get_instance(key: String) -> Object:
 		get_instance_keys.append(key)
+		if instances_by_key.has(key):
+			return instances_by_key[key]
 		if key == "battle_boot_warmup_plan":
 			return warmup_plan
 		if key == "battle_boot_resource_prewarm_controller" and expose_resource_prewarm:
@@ -48,14 +57,17 @@ class FakeWarmupRegistry:
 		return null
 
 	func get_cached_instance(key: String) -> Object:
+		if instances_by_key.has(key):
+			return instances_by_key[key]
 		if key == "battle_boot_warmup_plan":
 			return warmup_plan
 		if key == "battle_boot_resource_prewarm_controller" and expose_resource_prewarm:
 			return resource_prewarm
 		return null
 
-	func request_threaded_script(key: String, _use_sub_threads: bool = true) -> bool:
+	func request_threaded_script(key: String, use_sub_threads: bool = true) -> bool:
 		requested_keys.append(key)
+		use_sub_threads_by_key[key] = use_sub_threads
 		return is_threaded_script_ready(key)
 
 	func is_threaded_script_ready(key: String) -> bool:
@@ -71,6 +83,20 @@ class FakeWarmupRegistry:
 			if requested_key == key:
 				count += 1
 		return count
+
+
+class FakeTowerFlowOwner:
+	extends RefCounted
+
+	func prewarm_muhon_collection(_owner: Object) -> Dictionary:
+		return {"accepted": true}
+
+
+class FakeTowerStartCard:
+	extends RefCounted
+
+	func prewarm_before_begin(_owner: Object, _registry: Object) -> bool:
+		return true
 
 
 class RecordingDepsRegistry:
@@ -92,12 +118,19 @@ func _init() -> void:
 
 func _run() -> void:
 	await _verify_real_registry_step_11_first_call_is_non_blocking()
+	_verify_result_compile_overlaps_steps_9_to_10()
+	_verify_large_script_requests_start_together()
+	_verify_battle_resources_script_waits_before_consumer()
 	_verify_unrelated_global_script_request_does_not_throttle_batching()
 	_verify_required_script_wait_polls_exactly_once()
 	_verify_perf_labels_never_create_modules()
 	_verify_stage_clear_result_script_is_requested_ahead_and_gated()
 	_verify_player_control_prewarm_keys_match_builder_requests()
 	_verify_runtime_perk_icon_prewarm_uses_time_budget_and_cold_label()
+	_verify_rev3_budget_slice_contracts()
+	_verify_rev3_budget_batch_call_counts()
+	_verify_zero_budget_runs_one_step_without_forced_yields()
+	_verify_real_registry_frame_limit_constant()
 	if _failures.is_empty():
 		print("stutter_b_boot_warmup_smoke: ok")
 		quit(0)
@@ -120,6 +153,7 @@ func _verify_real_registry_step_11_first_call_is_non_blocking() -> void:
 	# (50-75ms in the main tree with the BattlePerf flag files present) to step 11.
 	registry.get_instance("battle_perf_logger")
 	var warmup := BattleBootWarmupController.new()
+	warmup.call("_request_stage_clear_result_script", Callable(registry, "get_instance"))
 	warmup.boot_warmup_step = 11
 	var started_usec := Time.get_ticks_usec()
 	warmup.run_boot_warmup_step(
@@ -148,9 +182,100 @@ func _verify_real_registry_step_11_first_call_is_non_blocking() -> void:
 	registry.clear_all()
 
 
+func _verify_result_compile_overlaps_steps_9_to_10() -> void:
+	var registry := FakeWarmupRegistry.new()
+	registry.ready_by_key[BattleBootWarmupController.STAGE_CLEAR_RESULT_MODULE_KEY] = false
+	var warmup := BattleBootWarmupController.new()
+	warmup.boot_warmup_step = 8
+	warmup.run_boot_warmup_steps_budgeted(
+		FakeOwner.new(),
+		Callable(registry, "get_instance"),
+		Callable(),
+		Callable(),
+		GENEROUS_BUDGET_USEC
+	)
+	_expect(
+		warmup.boot_warmup_step == 11,
+		"result compilation started after audio must overlap steps 9-10 and stop only at the step 11 barrier"
+	)
+	_expect(
+		registry.requested_keys.count(BattleBootWarmupController.STAGE_CLEAR_RESULT_MODULE_KEY) == 1,
+		"the result script should be requested exactly once after audio warmup"
+	)
+	_expect(
+		not bool(registry.use_sub_threads_by_key.get(BattleBootWarmupController.STAGE_CLEAR_RESULT_MODULE_KEY, true)),
+		"the known result preload closure must preserve the non-sub-threaded loader request"
+	)
+	_expect(
+		registry.count_get_instance(BattleBootWarmupController.STAGE_CLEAR_RESULT_MODULE_KEY) == 0,
+		"steps 8-11 must not instantiate the result module while compilation is in flight"
+	)
+
+
+func _verify_large_script_requests_start_together() -> void:
+	var registry := FakeWarmupRegistry.new()
+	var warmup := BattleBootWarmupController.new()
+	warmup.boot_warmup_step = 0
+	warmup.run_boot_warmup_step(
+		FakeOwner.new(),
+		Callable(registry, "get_instance"),
+		Callable(),
+		Callable()
+	)
+	var expected_keys: Array[String] = []
+	for key_value in BattleBootWarmupController.EARLY_THREADED_MODULE_KEYS:
+		expected_keys.append(str(key_value))
+	_expect(
+		registry.requested_keys == expected_keys,
+		"step 0 must submit all large residual module scripts together instead of serializing macro-step requests"
+	)
+	for key in expected_keys:
+		_expect(
+			bool(registry.use_sub_threads_by_key.get(key, false)),
+			"early residual module %s should compile with its dependency closure on worker sub-threads" % key
+		)
+
+
+func _verify_battle_resources_script_waits_before_consumer() -> void:
+	var registry := FakeWarmupRegistry.new()
+	registry.expose_resource_prewarm = true
+	registry.ready_by_key[BattleBootWarmupController.BATTLE_RESOURCES_MODULE_KEY] = false
+	var warmup := BattleBootWarmupController.new()
+	warmup.boot_module_script_requests_started[
+		BattleBootWarmupController.BATTLE_RESOURCES_MODULE_KEY
+	] = true
+	warmup.boot_warmup_step = 2
+	warmup.run_boot_warmup_step(
+		FakeOwner.new(),
+		Callable(registry, "get_instance"),
+		Callable(),
+		Callable()
+	)
+	_expect(
+		warmup.boot_warmup_step == 2,
+		"step 2 must remain at the script-ready barrier while battle_resources compiles"
+	)
+	_expect(
+		registry.count_get_instance(BattleBootWarmupController.BATTLE_RESOURCES_MODULE_KEY) == 0,
+		"step 2 must not enter the battle_resources consumer while its script is compiling"
+	)
+	registry.ready_by_key[BattleBootWarmupController.BATTLE_RESOURCES_MODULE_KEY] = true
+	warmup.run_boot_warmup_step(
+		FakeOwner.new(),
+		Callable(registry, "get_instance"),
+		Callable(),
+		Callable()
+	)
+	_expect(
+		registry.count_get_instance(BattleBootWarmupController.BATTLE_RESOURCES_MODULE_KEY) >= 1,
+		"step 2 must harvest and enter the battle_resources consumer in the same budget batch once readiness turns GREEN"
+	)
+
+
 func _verify_unrelated_global_script_request_does_not_throttle_batching() -> void:
 	var registry := FakeWarmupRegistry.new()
 	var warmup := BattleBootWarmupController.new()
+	warmup.call("_request_stage_clear_result_script", Callable(registry, "get_instance"))
 	warmup.boot_warmup_step = 11
 	warmup.run_boot_warmup_steps_budgeted(
 		FakeOwner.new(),
@@ -165,7 +290,7 @@ func _verify_unrelated_global_script_request_does_not_throttle_batching() -> voi
 	)
 	_expect(
 		registry.requested_keys.has(BattleBootWarmupController.STAGE_CLEAR_RESULT_MODULE_KEY),
-		"step 11 must request the stage-clear result script ahead of its step 18 consumer"
+		"the post-audio overlap must request the stage-clear result script ahead of its step 18 consumer"
 	)
 
 
@@ -174,6 +299,7 @@ func _verify_required_script_wait_polls_exactly_once() -> void:
 	var first_key := str(registry.warmup_plan.get_module_group("battle_startup")[0])
 	registry.ready_by_key[first_key] = false
 	var warmup := BattleBootWarmupController.new()
+	warmup.call("_request_stage_clear_result_script", Callable(registry, "get_instance"))
 	warmup.boot_warmup_step = 11
 	warmup.run_boot_warmup_steps_budgeted(
 		FakeOwner.new(),
@@ -207,6 +333,7 @@ func _verify_stage_clear_result_script_is_requested_ahead_and_gated() -> void:
 	registry.expose_resource_prewarm = true
 	registry.ready_by_key[BattleBootWarmupController.STAGE_CLEAR_RESULT_MODULE_KEY] = false
 	var warmup := BattleBootWarmupController.new()
+	warmup.call("_request_stage_clear_result_script", Callable(registry, "get_instance"))
 	warmup.boot_warmup_step = 18
 	warmup.run_boot_warmup_step(FakeOwner.new(), Callable(registry, "get_instance"), Callable(), Callable())
 	_expect(warmup.boot_warmup_step == 18, "step 18 must wait until the stage-clear result script is ready")
@@ -259,6 +386,121 @@ func _verify_runtime_perk_icon_prewarm_uses_time_budget_and_cold_label() -> void
 	_expect(
 		budgeted_renderer.prewarm_assets_step(RuntimePerkIconRenderer.PREWARM_ASSET_TIME_BUDGET_USEC),
 		"time-budgeted runtime perk icon prewarm should process multiple cheap jobs instead of one fixed job per frame"
+	)
+
+
+func _verify_rev3_budget_slice_contracts() -> void:
+	var audio_source := FileAccess.get_file_as_string("res://scripts/audio/game_audio_setup_controller.gd")
+	var resource_source := FileAccess.get_file_as_string("res://scripts/core/battle_boot_resource_prewarm_controller.gd")
+	var spawn_source := FileAccess.get_file_as_string("res://scripts/core/stage_ball_spawn_intro.gd")
+	var mythic_source := FileAccess.get_file_as_string("res://scripts/items/mythic_item_acquisition_cinematic_runtime.gd")
+	var perk_icon_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_icon_renderer.gd")
+	var result_screen_source := FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_screen.gd")
+	var result_registry_source := FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_handler_registry.gd")
+	var warmup_source := FileAccess.get_file_as_string("res://scripts/core/battle_boot_warmup_controller.gd")
+	var script_cache_source := FileAccess.get_file_as_string("res://scripts/resources/script_instance_cache.gd")
+	_expect(
+		audio_source.find("STREAM_COMPLETION_TIME_BUDGET_USEC := 8000") >= 0
+			and audio_source.find("MAX_STREAM_COMPLETIONS_PER_STEP") < 0,
+		"audio setup must harvest all ready streams inside a time budget instead of a one-completion frame cap"
+	)
+	_expect(
+		resource_source.find("func prewarm_tower_ascent_runtime_step") >= 0
+			and resource_source.find("SUBSTEP_TIME_BUDGET_USEC := 8000") >= 0,
+		"tower ascent startup must continue cheap slices inside the shared 8ms budget"
+	)
+	_expect(
+		spawn_source.find("func prewarm_runtime_nodes_step") >= 0
+			and spawn_source.find("PREWARM_TIME_BUDGET_USEC := 8000") >= 0,
+		"ball-spawn intro node slices must batch until their 8ms budget is spent"
+	)
+	_expect(
+		mythic_source.find("func prewarm_item_textures_step(budget_usec") >= 0
+			and mythic_source.find('has_method("prewarm_runtime_nodes_step")') >= 0,
+		"mythic acquisition runtime must budget texture work and duck-type the post-refactor node-slice API"
+	)
+	_expect(
+		perk_icon_source.find('"guardian_portrait":') >= 0
+			and perk_icon_source.find("_get_imported_texture") >= 0,
+		"guardian portrait warmup must use imported textures instead of decoding raw PNGs on a visible frame"
+	)
+	_expect(
+		result_screen_source.find("func is_prewarm_script_in_flight") >= 0
+			and result_registry_source.find("request_all_service_scripts_threaded") >= 0
+			and result_registry_source.find("MAX_CONCURRENT_SERVICE_REQUESTS := 8") >= 0
+			and result_registry_source.find("PREWARM_SERVICE_TIME_BUDGET_USEC := 8000") >= 0,
+		"result services must queue together, use the measured-safe worker window, and harvest ready handlers inside an 8ms budget"
+	)
+	_expect(
+		warmup_source.find("EARLY_THREADED_MODULE_KEYS") >= 0
+			and warmup_source.find("not made_progress and _is_threaded_prewarm_in_flight") >= 0
+			and warmup_source.find("BattleBootWarmupPlan.MODULE_GROUPS.get") >= 0,
+		"boot batching must yield only for an actual not-ready poll, not every unrelated in-flight request"
+	)
+	_expect(
+		script_cache_source.find("threaded_script_retry_requests") >= 0
+			and script_cache_source.find("ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:") >= 0,
+		"a rejected or invalid threaded script request must remain a poll-only retry barrier instead of falling through to synchronous load"
+	)
+
+
+func _verify_rev3_budget_batch_call_counts() -> void:
+	var registry := FakeWarmupRegistry.new()
+	registry.instances_by_key["tower_ascent_flow_owner"] = FakeTowerFlowOwner.new()
+	registry.instances_by_key["tower_start_card_state"] = FakeTowerStartCard.new()
+	var resource_prewarm := BattleBootResourcePrewarmController.new()
+	_expect(
+		resource_prewarm.prewarm_tower_ascent_runtime_step(
+			FakeOwner.new(),
+			Callable(registry, "get_instance"),
+			GENEROUS_BUDGET_USEC
+		),
+		"tower runtime prewarm must finish cheap script, run-state, and offer slices in one generous budget batch"
+	)
+
+	var intro := StageBallSpawnIntro.new()
+	var owner := Node.new()
+	_expect(
+		intro.prewarm_runtime_nodes_step(owner, null, GENEROUS_BUDGET_USEC),
+		"ball-spawn node prewarm must finish cheap host, FX, pillar, and cleanup slices in one generous budget batch"
+	)
+	intro.tear_down(true)
+	owner.free()
+
+
+func _verify_zero_budget_runs_one_step_without_forced_yields() -> void:
+	var registry := FakeWarmupRegistry.new()
+	var warmup := BattleBootWarmupController.new()
+	warmup.run_boot_warmup_steps_budgeted(
+		FakeOwner.new(),
+		Callable(registry, "get_instance"),
+		Callable(),
+		Callable(),
+		0
+	)
+	_expect(warmup.boot_warmup_step == 1, "a zero budget call should still run step 0 and submit every early script without a forced yield")
+	warmup.run_boot_warmup_steps_budgeted(
+		FakeOwner.new(),
+		Callable(registry, "get_instance"),
+		Callable(),
+		Callable(),
+		0
+	)
+	_expect(warmup.boot_warmup_step == 2, "the ready resource-controller barrier should advance in the next zero-budget call")
+	warmup.run_boot_warmup_steps_budgeted(
+		FakeOwner.new(),
+		Callable(registry, "get_instance"),
+		Callable(),
+		Callable(),
+		0
+	)
+	_expect(warmup.boot_warmup_step == 3, "a ready battle_resources script must be harvested and consumed without an extra frame")
+
+
+func _verify_real_registry_frame_limit_constant() -> void:
+	_expect(
+		REAL_REGISTRY_BOOT_FRAME_LIMIT == ceili(float(REAL_REGISTRY_BASELINE_BOOT_FRAMES) * 1.05),
+		"the real-registry headless frame seal must remain pinned to ceil(1537 * 1.05)"
 	)
 
 

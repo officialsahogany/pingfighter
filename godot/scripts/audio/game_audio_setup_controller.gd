@@ -7,7 +7,8 @@ const ProjectResourceLoader := preload(
 const STREAM_PREWARM_PROGRESS_SHARE := 0.92
 const READY_GROUP_PROGRESS := 0.96
 const MAX_CONCURRENT_STREAM_REQUESTS := 12
-const MAX_STREAM_COMPLETIONS_PER_STEP := 2
+const STREAM_COMPLETION_TIME_BUDGET_USEC := 8000
+const SLOW_STREAM_COMPLETION_USEC := 50_000
 
 var _audio_setup_step := 0
 var _audio_setup_stream_prewarm_group := -1
@@ -91,27 +92,30 @@ func prewarm_streams_step(step: int, stream_paths: Array[String] = []) -> bool:
 	if needs_stream_paths(step):
 		set_stream_paths(step, stream_paths)
 
-	var completions_this_step := 0
+	var deadline_usec := Time.get_ticks_usec() + STREAM_COMPLETION_TIME_BUDGET_USEC
 	var in_flight_indices: Array = _audio_setup_stream_in_flight.keys()
 	in_flight_indices.sort()
 	for index_value in in_flight_indices:
-		if completions_this_step >= MAX_STREAM_COMPLETIONS_PER_STEP:
+		if Time.get_ticks_usec() >= deadline_usec:
 			break
 		var stream_index := int(index_value)
 		var path := str(_audio_setup_stream_in_flight.get(stream_index, ""))
+		var completion_started_usec := Time.get_ticks_usec()
 		var result: Dictionary = ProjectResourceLoader.poll_audio_stream_threaded_batch(path)
+		_log_slow_stream_completion(path, Time.get_ticks_usec() - completion_started_usec)
 		if not bool(result.get("done", false)):
 			continue
 		_audio_setup_stream_in_flight.erase(stream_index)
 		_audio_setup_stream_completed[stream_index] = true
-		completions_this_step += 1
 
 	_advance_contiguous_stream_progress()
+	# Requests are cheap and exist to overlap decodes; only the harvest loop above
+	# spends the frame budget. Gating submissions on the same deadline let one slow
+	# first request push its siblings to the next frame under contention.
 	while (
 		_audio_setup_stream_request_index < _stream_paths.size()
 		and _audio_setup_stream_in_flight.size() < MAX_CONCURRENT_STREAM_REQUESTS
-		and completions_this_step < MAX_STREAM_COMPLETIONS_PER_STEP
-	):
+		):
 		var stream_index := _audio_setup_stream_request_index
 		_audio_setup_stream_request_index += 1
 		var path := str(_stream_paths[stream_index])
@@ -124,7 +128,6 @@ func prewarm_streams_step(step: int, stream_paths: Array[String] = []) -> bool:
 		var result: Dictionary = ProjectResourceLoader.request_audio_stream_threaded_batch(path)
 		if bool(result.get("done", false)):
 			_audio_setup_stream_completed[stream_index] = true
-			completions_this_step += 1
 			continue
 		_audio_setup_stream_in_flight[stream_index] = path
 
@@ -133,6 +136,15 @@ func prewarm_streams_step(step: int, stream_paths: Array[String] = []) -> bool:
 		_audio_setup_stream_prewarm_index >= _stream_paths.size()
 		and _audio_setup_stream_in_flight.is_empty()
 	)
+
+
+func _log_slow_stream_completion(path: String, elapsed_usec: int) -> void:
+	if elapsed_usec < SLOW_STREAM_COMPLETION_USEC:
+		return
+	print("[BootWarmup-Slice] audio_stream=%s phase=harvest elapsed=%.2fms" % [
+		path,
+		float(elapsed_usec) / 1000.0,
+	])
 
 
 func get_setup_progress(

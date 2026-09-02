@@ -3,6 +3,8 @@ extends RefCounted
 var script_cache: Dictionary = {}
 var instance_cache: Dictionary = {}
 var threaded_script_requests: Dictionary = {}
+var threaded_script_retry_requests: Dictionary = {}
+var threaded_script_request_subthread_flags: Dictionary = {}
 
 
 func get_cached_script(path: String, label: String):
@@ -30,14 +32,28 @@ func request_threaded_script(path: String, label: String, use_sub_threads: bool 
 	if request_error != OK and request_error != ERR_BUSY:
 		request_error = ResourceLoader.load_threaded_request(path, "", use_sub_threads)
 	if request_error != OK and request_error != ERR_BUSY:
-		return true
+		threaded_script_retry_requests[path] = {
+			"label": label,
+			"use_sub_threads": use_sub_threads,
+		}
+		return false
+	threaded_script_retry_requests.erase(path)
 	threaded_script_requests[path] = label
+	threaded_script_request_subthread_flags[path] = use_sub_threads
 	return false
 
 
 func is_threaded_script_ready(path: String, label: String) -> bool:
 	if script_cache.has(path):
 		return true
+	if threaded_script_retry_requests.has(path):
+		var retry: Dictionary = threaded_script_retry_requests[path]
+		request_threaded_script(
+			path,
+			str(retry.get("label", label)),
+			bool(retry.get("use_sub_threads", true))
+		)
+		return script_cache.has(path)
 	if not threaded_script_requests.has(path):
 		return true
 	return _try_finish_threaded_script(path, label)
@@ -48,11 +64,22 @@ func has_threaded_script_request_in_flight() -> bool:
 	# step is still running. Harvest terminal requests here; otherwise a stale
 	# dictionary entry keeps the frame gate true and throttles unrelated cheap
 	# warmup work to exactly one item per rendered frame.
+	for path_value in threaded_script_retry_requests.keys():
+		var path := str(path_value)
+		var retry: Dictionary = threaded_script_retry_requests[path]
+		request_threaded_script(
+			path,
+			str(retry.get("label", "gameplay module")),
+			bool(retry.get("use_sub_threads", true))
+		)
 	for path_value in threaded_script_requests.keys():
 		var path := str(path_value)
 		var label := str(threaded_script_requests.get(path, "gameplay module"))
 		_try_finish_threaded_script(path, label)
-	return not threaded_script_requests.is_empty()
+	return (
+		not threaded_script_retry_requests.is_empty()
+		or not threaded_script_requests.is_empty()
+	)
 
 
 func _try_finish_threaded_script(path: String, label: String) -> bool:
@@ -61,14 +88,26 @@ func _try_finish_threaded_script(path: String, label: String) -> bool:
 	match status:
 		ResourceLoader.THREAD_LOAD_LOADED:
 			threaded_script_requests.erase(path)
+			threaded_script_request_subthread_flags.erase(path)
 			var resource: Resource = ResourceLoader.load_threaded_get(path)
 			if resource is Script:
 				script_cache[path] = resource
 			else:
 				push_warning("Threaded %s script load did not return a Script: %s" % [label, path])
 			return true
-		ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			threaded_script_requests.erase(path)
+			threaded_script_retry_requests[path] = {
+				"label": label,
+				"use_sub_threads": bool(
+					threaded_script_request_subthread_flags.get(path, true)
+				),
+			}
+			threaded_script_request_subthread_flags.erase(path)
+			return false
+		ResourceLoader.THREAD_LOAD_FAILED:
+			threaded_script_requests.erase(path)
+			threaded_script_request_subthread_flags.erase(path)
 			push_warning("Threaded %s script load failed: %s" % [label, path])
 			return true
 	return false
@@ -114,3 +153,5 @@ func clear_all() -> void:
 	script_cache.clear()
 	instance_cache.clear()
 	threaded_script_requests.clear()
+	threaded_script_retry_requests.clear()
+	threaded_script_request_subthread_flags.clear()

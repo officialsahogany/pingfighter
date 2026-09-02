@@ -268,8 +268,16 @@ func prewarm_assets() -> void:
 
 
 func prewarm_acquisition_cinematic(owner: Object = null, registry: Object = null) -> void:
+	while not prewarm_acquisition_cinematic_step(owner, registry):
+		pass
+
+
+func prewarm_acquisition_cinematic_step(owner: Object = null, registry: Object = null) -> bool:
 	_ensure_helpers_ready()
+	if acquisition_cinematic_runtime != null and acquisition_cinematic_runtime.has_method("prewarm_step"):
+		return bool(acquisition_cinematic_runtime.prewarm_step(self, owner, registry))
 	acquisition_cinematic_runtime.prewarm(self, owner, registry)
+	return true
 
 
 func prewarm_acquisition_cinematic_assets() -> void:

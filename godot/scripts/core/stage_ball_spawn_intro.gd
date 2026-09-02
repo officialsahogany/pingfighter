@@ -22,6 +22,7 @@ const StageBallSpawnIntroTextureCache := preload("res://scripts/core/stage_ball_
 const GAME_WIDTH := 760.0
 const GAME_HEIGHT := 750.0
 const TUTORIAL_STAGE := 50
+const PREWARM_TIME_BUDGET_USEC := 8000
 
 const PLAYER_Y := 700.0
 const BOSS_Y := 25.0
@@ -119,6 +120,7 @@ var phase_3_updater: Object = StageBallSpawnIntroPhase3Updater.new()
 var fx_host: Node = null
 var pillar_overlay_host: Node = null
 var _asset_prewarm_step_index := 0
+var _runtime_node_prewarm_step_index := 0
 var _detached_fx_hosts_retained := false
 
 
@@ -128,51 +130,97 @@ func prewarm_assets() -> void:
 		pass
 
 
-func prewarm_assets_step() -> bool:
-	match _asset_prewarm_step_index:
-		0:
-			if not StageBallSpawnIntroTextureCache.prewarm_step():
-				return false
-		1:
-			if not StageBallSpawnIntroFxHost.prewarm_assets_step():
-				return false
-		_:
-			_asset_prewarm_step_index = 0
-			return true
-	_asset_prewarm_step_index += 1
+func prewarm_assets_step(budget_usec: int = PREWARM_TIME_BUDGET_USEC) -> bool:
+	var deadline_usec := Time.get_ticks_usec() + maxi(budget_usec, 0)
+	while true:
+		match _asset_prewarm_step_index:
+			0:
+				if not StageBallSpawnIntroTextureCache.prewarm_step(_remaining_budget_usec(deadline_usec)):
+					return false
+			1:
+				if not StageBallSpawnIntroFxHost.prewarm_assets_step(_remaining_budget_usec(deadline_usec)):
+					return false
+			_:
+				_asset_prewarm_step_index = 0
+				return true
+		_asset_prewarm_step_index += 1
+		if Time.get_ticks_usec() >= deadline_usec:
+			return false
 	return false
 
 
 func prewarm_runtime_nodes(owner: Object, _registry: Object = null) -> bool:
+	while not prewarm_runtime_nodes_step(owner, _registry):
+		pass
+	return true
+
+
+func prewarm_runtime_nodes_step(
+	owner: Object,
+	_registry: Object = null,
+	budget_usec: int = PREWARM_TIME_BUDGET_USEC
+) -> bool:
 	if owner == null or not (owner is Node):
+		_runtime_node_prewarm_step_index = 0
 		return true
 	var owner_node := owner as Node
-	if (
-		fx_host == null
-		or not is_instance_valid(fx_host)
-		or fx_host.is_queued_for_deletion()
-		or fx_host.get_parent() != owner_node
-	):
-		_tear_down_fx_host()
-		fx_host = StageBallSpawnIntroFxHost.new()
-		fx_host.name = "StageBallSpawnIntroFxHost"
-		owner_node.add_child(fx_host)
-	if fx_host.has_method("prewarm_runtime_nodes"):
-		fx_host.prewarm_runtime_nodes()
-	if (
-		pillar_overlay_host == null
-		or not is_instance_valid(pillar_overlay_host)
-		or pillar_overlay_host.is_queued_for_deletion()
-		or pillar_overlay_host.get_parent() != owner_node
-	):
-		_tear_down_pillar_overlay_host()
-		pillar_overlay_host = StageBallSpawnPillarOverlayHost.new()
-		pillar_overlay_host.name = "StageBallSpawnPillarOverlayHost"
-		owner_node.add_child(pillar_overlay_host)
-	if pillar_overlay_host.has_method("tear_down"):
-		pillar_overlay_host.tear_down(false)
-	_detached_fx_hosts_retained = true
-	return true
+	var deadline_usec := Time.get_ticks_usec() + maxi(budget_usec, 0)
+	while true:
+		match _runtime_node_prewarm_step_index:
+			0:
+				if (
+					fx_host == null
+					or not is_instance_valid(fx_host)
+					or fx_host.is_queued_for_deletion()
+					or fx_host.get_parent() != owner_node
+				):
+					_tear_down_fx_host()
+					fx_host = StageBallSpawnIntroFxHost.new()
+					fx_host.name = "StageBallSpawnIntroFxHost"
+					owner_node.add_child(fx_host)
+			1:
+				if fx_host.has_method("prewarm_runtime_nodes_step"):
+					if not bool(fx_host.prewarm_runtime_nodes_step(_remaining_budget_usec(deadline_usec))):
+						return false
+				elif fx_host.has_method("prewarm_runtime_nodes"):
+					fx_host.prewarm_runtime_nodes()
+			2:
+				if (
+					pillar_overlay_host == null
+					or not is_instance_valid(pillar_overlay_host)
+					or pillar_overlay_host.is_queued_for_deletion()
+					or pillar_overlay_host.get_parent() != owner_node
+				):
+					_tear_down_pillar_overlay_host()
+					pillar_overlay_host = StageBallSpawnPillarOverlayHost.new()
+					pillar_overlay_host.name = "StageBallSpawnPillarOverlayHost"
+					owner_node.add_child(pillar_overlay_host)
+			3:
+				if pillar_overlay_host.has_method("tear_down"):
+					pillar_overlay_host.tear_down(false)
+				_detached_fx_hosts_retained = true
+			_:
+				_runtime_node_prewarm_step_index = 0
+				return true
+		_runtime_node_prewarm_step_index += 1
+		if Time.get_ticks_usec() >= deadline_usec:
+			return false
+	return false
+
+
+func get_prewarm_debug_label() -> String:
+	if _asset_prewarm_step_index == 0 and _runtime_node_prewarm_step_index > 0:
+		var runtime_label := "runtime_%02d" % _runtime_node_prewarm_step_index
+		if fx_host != null and is_instance_valid(fx_host) and fx_host.has_method("get_runtime_node_prewarm_debug_label"):
+			runtime_label += ".%s" % str(fx_host.get_runtime_node_prewarm_debug_label())
+		return runtime_label
+	if _asset_prewarm_step_index == 0:
+		return "assets.generated.%s" % StageBallSpawnIntroTextureCache.get_prewarm_debug_label()
+	return "assets.fx.%s" % StageBallSpawnIntroFxHost.get_prewarm_assets_debug_label()
+
+
+func _remaining_budget_usec(deadline_usec: int) -> int:
+	return maxi(deadline_usec - Time.get_ticks_usec(), 0)
 
 
 func begin(owner: Object, registry: Object) -> bool:

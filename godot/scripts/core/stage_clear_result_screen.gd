@@ -26,7 +26,10 @@ func _init() -> void:
 
 
 func _get(property: StringName) -> Variant:
-	return _services.get(str(property), null)
+	var key := str(property)
+	if not _handler_registry.has_service_field(key):
+		return _services.get(key, null)
+	return _get_or_create_service(key)
 
 
 func _set(property: StringName, value: Variant) -> bool:
@@ -135,19 +138,37 @@ func get_cached_plaza_save_summary() -> Dictionary:
 
 
 func prewarm_assets(_owner: Object = null, _registry: Object = null) -> Dictionary:
+	_handler_registry.ensure_prewarm_services(self)
 	return _service("_prewarm_flow_handler").prewarm_assets_from_screen(_owner, _registry, self)
 
 
 func prewarm_scene_shell() -> bool:
+	_handler_registry.ensure_prewarm_services(self)
 	return _service("_prewarm_flow_handler").prewarm_scene_shell_from_screen(self)
 
 
 func prewarm_assets_step(_owner: Object = null, _registry: Object = null) -> bool:
+	_handler_registry.ensure_prewarm_services(self)
 	return _service("_prewarm_flow_handler").prewarm_assets_step_from_screen(_owner, _registry, self)
 
 
 func prewarm_assets_threaded_step(_owner: Object = null, _registry: Object = null) -> bool:
+	if not _handler_registry.prewarm_services_step(self):
+		return false
 	return _service("_prewarm_flow_handler").prewarm_assets_step_from_screen(_owner, _registry, self, true)
+
+
+func get_prewarm_assets_debug_label() -> String:
+	if not _handler_registry.are_prewarm_services_complete():
+		return str(_handler_registry.get_prewarm_services_debug_label())
+	var scene_shell_handler := get_cached_service("_scene_shell_handler")
+	if scene_shell_handler != null and scene_shell_handler.has_method("get_prewarm_assets_debug_label"):
+		return str(scene_shell_handler.get_prewarm_assets_debug_label())
+	return "handler_services_done"
+
+
+func is_prewarm_script_in_flight() -> bool:
+	return _handler_registry.has_prewarm_service_request_in_flight()
 
 
 func _has_result_scene() -> bool:
@@ -155,5 +176,20 @@ func _has_result_scene() -> bool:
 
 
 func _service(field_name: String) -> Object:
+	return _get_or_create_service(field_name)
+
+
+func get_cached_service(field_name: String) -> Object:
 	var value: Variant = _services.get(field_name, null)
 	return value if value is Object else null
+
+
+func _get_or_create_service(field_name: String) -> Object:
+	var cached := get_cached_service(field_name)
+	if cached != null:
+		return cached
+	if not _handler_registry.has_service_field(field_name):
+		return null
+	var service: Object = _handler_registry.create_service(field_name)
+	_services[field_name] = service
+	return service

@@ -6,17 +6,50 @@ const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const MythicItemCatalogIconMetadata := preload("res://scripts/items/mythic_item_catalog_icon_metadata.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const RuntimePerkIconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
+const PREWARM_TIME_BUDGET_USEC := 8000
+
+var _item_texture_prewarm_paths: Array[String] = []
+var _item_texture_prewarm_index := 0
+var _item_textures_prewarmed := false
 
 const CONTINUE_HINT_TEXT := "클릭해 계속"
 
 
 func prewarm(runtime: Object, owner: Object = null, registry: Object = null) -> void:
-	prewarm_assets()
-	prewarm_item_textures()
-	if runtime.acquisition_cinematic != null or not (owner is Node):
-		return
-	if ensure_host(runtime, owner):
-		runtime.acquisition_cinematic.reset(registry)
+	while not prewarm_step(runtime, owner, registry):
+		pass
+
+
+func prewarm_step(
+	runtime: Object,
+	owner: Object = null,
+	registry: Object = null,
+	budget_usec: int = PREWARM_TIME_BUDGET_USEC
+) -> bool:
+	var deadline_usec := Time.get_ticks_usec() + maxi(budget_usec, 0)
+	if not prewarm_static_assets_step():
+		return false
+	if not prewarm_item_textures_step(_remaining_budget_usec(deadline_usec)):
+		return false
+	if not (owner is Node):
+		return true
+	if runtime.acquisition_cinematic == null:
+		var cinematic_script: Variant = get_cinematic_script()
+		if cinematic_script == null:
+			return true
+		var node: Node2D = cinematic_script.new()
+		if node.has_method("begin_incremental_prewarm"):
+			node.call("begin_incremental_prewarm")
+		(owner as Node).add_child(node)
+		runtime.acquisition_cinematic = node
+		if Time.get_ticks_usec() >= deadline_usec:
+			return false
+	if runtime.acquisition_cinematic.has_method("prewarm_runtime_nodes_step"):
+		while not bool(runtime.acquisition_cinematic.call("prewarm_runtime_nodes_step")):
+			if Time.get_ticks_usec() >= deadline_usec:
+				return false
+	runtime.acquisition_cinematic.reset(registry)
+	return true
 
 
 # Warms the per-item mythic icon sheets into the ProjectResourceLoader path
@@ -24,14 +57,41 @@ func prewarm(runtime: Object, owner: Object = null, registry: Object = null) -> 
 # inside the first-pickup store sample. Sheets are 7~39KB each; the whole
 # batch is a few ms on a loading/intro frame.
 func prewarm_item_textures() -> void:
-	for path_value in MythicItemCatalogIconMetadata.MYTHIC_ICON_SHEET_PATHS.values():
-		var path: String = str(path_value)
-		if path != "":
-			ProjectResourceLoader.load_imported_texture(path)
-	for path_value in RuntimePerkIconRenderer.PERK_SHEET_PATHS.values():
-		var perk_path: String = str(path_value)
-		if perk_path != "":
-			ProjectResourceLoader.load_imported_texture(perk_path)
+	while not prewarm_item_textures_step():
+		pass
+
+
+func prewarm_item_textures_step(budget_usec: int = PREWARM_TIME_BUDGET_USEC) -> bool:
+	if _item_textures_prewarmed:
+		return true
+	var deadline_usec := Time.get_ticks_usec() + maxi(budget_usec, 0)
+	if _item_texture_prewarm_paths.is_empty():
+		var seen_paths: Dictionary = {}
+		for path_value in MythicItemCatalogIconMetadata.MYTHIC_ICON_SHEET_PATHS.values():
+			var path := str(path_value)
+			if path != "" and not seen_paths.has(path):
+				seen_paths[path] = true
+				_item_texture_prewarm_paths.append(path)
+		for path_value in RuntimePerkIconRenderer.PERK_SHEET_PATHS.values():
+			var path := str(path_value)
+			if path != "" and not seen_paths.has(path):
+				seen_paths[path] = true
+				_item_texture_prewarm_paths.append(path)
+	while _item_texture_prewarm_index < _item_texture_prewarm_paths.size():
+		ProjectResourceLoader.load_imported_texture(
+			_item_texture_prewarm_paths[_item_texture_prewarm_index]
+		)
+		_item_texture_prewarm_index += 1
+		if Time.get_ticks_usec() >= deadline_usec:
+			return false
+	_item_textures_prewarmed = true
+	_item_texture_prewarm_paths.clear()
+	_item_texture_prewarm_index = 0
+	return true
+
+
+func _remaining_budget_usec(deadline_usec: int) -> int:
+	return maxi(deadline_usec - Time.get_ticks_usec(), 0)
 
 
 func reset(runtime: Object, registry: Object = null) -> void:

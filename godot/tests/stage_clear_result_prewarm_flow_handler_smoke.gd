@@ -219,7 +219,7 @@ func _verify_source_boundary() -> void:
 	var handler_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_prewarm_flow_handler.gd")
 	var step_data_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_prewarm_step_data.gd")
 	var screen_data_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_prewarm_screen_data.gd")
-	_expect(registry_source.find("StageClearResultPrewarmFlowHandler.new()") >= 0, "handler registry should own prewarm through the prewarm flow handler")
+	_expect(registry_source.find('"_prewarm_flow_handler": "res://scripts/core/stage_clear_result_prewarm_flow_handler.gd"') >= 0, "handler registry should own the lazy prewarm flow-handler route")
 	_expect(screen_source.find("var _prewarm_assets_status") < 0, "result screen should not own prewarm status storage")
 	_expect(screen_source.find("func _apply_prewarm_flow_status") < 0, "result screen should not apply prewarm flow status inline")
 	_expect(screen_source.find("func _prewarm_assets_step_impl") < 0, "result screen should not keep private prewarm step plumbing")

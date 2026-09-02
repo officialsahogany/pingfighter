@@ -10,6 +10,12 @@ func get_prewarm_status() -> Dictionary:
 	return _prewarm_assets_status.duplicate()
 
 
+func get_prewarm_assets_debug_label() -> String:
+	if _prewarm_assets_step_index == 0:
+		return "scene_shell_context"
+	return str(StageClearResultConfigSceneHandler.get_prewarm_asset_debug_label())
+
+
 func prewarm_scene_shell(result_scene_packed_ready: bool) -> bool:
 	_prewarm_assets_status["result_scene_packed"] = result_scene_packed_ready
 	return bool(_prewarm_assets_status["result_scene_packed"])

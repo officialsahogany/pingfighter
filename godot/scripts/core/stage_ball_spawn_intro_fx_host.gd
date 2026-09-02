@@ -7,6 +7,7 @@ const WritheEmber := preload("res://scripts/effects/writhe_ember_material.gd")
 const VORTEX_TEXTURE_PATH := "res://assets/sprites/core/ball_spawn/stage_ball_spawn_vortex_imagegen_v1.png"
 const ORBIT_RINGS_TEXTURE_PATH := "res://assets/sprites/core/ball_spawn/stage_ball_spawn_orbit_rings_imagegen_v1.png"
 const RAY_BURST_TEXTURE_PATH := "res://assets/sprites/core/ball_spawn/stage_ball_spawn_ray_burst_imagegen_v1.png"
+const PREWARM_TIME_BUDGET_USEC := 8000
 const GAME_SIZE := Vector2(760.0, 750.0)
 # In Godot the playfield is the FULL game canvas (game x=0..760). The "pillars"
 # that the legacy Python codebase carved out at x=0..80 / 680..760 are not
@@ -115,6 +116,7 @@ var _ray_burst_absorb_particles_active := false
 var _orbit_rings_phaseout_triggered := false
 var _layout_synced := false
 var _outro_idle_entered := false
+var _runtime_node_prewarm_step_index := 0
 
 static var _vortex_texture: Texture2D = null
 static var _orbit_rings_texture: Texture2D = null
@@ -127,35 +129,43 @@ static func prewarm_assets() -> void:
 		pass
 
 
-static func prewarm_assets_step() -> bool:
-	match _prewarm_assets_step_index:
-		0:
-			StageBallSpawnIntroTextureCache.get_glow_texture()
-		1:
-			StageBallSpawnIntroTextureCache.get_ball_body_texture()
-		2:
-			_get_vortex_texture()
-		3:
-			_get_orbit_rings_texture()
-		4:
-			_get_ray_burst_texture()
-		5:
-			WritheEmber.prewarm()
-		6:
-			_build_phase1_vortex_shader_material()
-		7:
-			_build_phase1_inflow_process_material()
-		8:
-			_build_core_shader_material()
-		9:
-			_build_particle_process_material(Vector3(0.0, -1.0, 0.0), false)
-		10:
-			_build_particle_process_material(Vector3(0.0, -1.0, 0.0), true)
-		_:
-			_prewarm_assets_step_index = 0
-			return true
-	_prewarm_assets_step_index += 1
+static func prewarm_assets_step(budget_usec: int = PREWARM_TIME_BUDGET_USEC) -> bool:
+	var deadline_usec := Time.get_ticks_usec() + maxi(budget_usec, 0)
+	while true:
+		match _prewarm_assets_step_index:
+			0:
+				StageBallSpawnIntroTextureCache.get_glow_texture()
+			1:
+				StageBallSpawnIntroTextureCache.get_ball_body_texture()
+			2:
+				_get_vortex_texture()
+			3:
+				_get_orbit_rings_texture()
+			4:
+				_get_ray_burst_texture()
+			5:
+				WritheEmber.prewarm()
+			6:
+				_build_phase1_vortex_shader_material()
+			7:
+				_build_phase1_inflow_process_material()
+			8:
+				_build_core_shader_material()
+			9:
+				_build_particle_process_material(Vector3(0.0, -1.0, 0.0), false)
+			10:
+				_build_particle_process_material(Vector3(0.0, -1.0, 0.0), true)
+			_:
+				_prewarm_assets_step_index = 0
+				return true
+		_prewarm_assets_step_index += 1
+		if Time.get_ticks_usec() >= deadline_usec:
+			return false
 	return false
+
+
+static func get_prewarm_assets_debug_label() -> String:
+	return "asset_%02d" % _prewarm_assets_step_index
 
 
 static func build_pipeline_status() -> Dictionary:
@@ -184,15 +194,37 @@ static func build_pipeline_status() -> Dictionary:
 
 
 func prewarm_runtime_nodes() -> void:
+	while not prewarm_runtime_nodes_step():
+		pass
+
+
+func prewarm_runtime_nodes_step(budget_usec: int = PREWARM_TIME_BUDGET_USEC) -> bool:
 	# Asset prewarm owns disk/GPU source loading; this step materializes the node,
 	# shader, and particle graph while the loading screen still owns the frame.
-	_glow_texture = StageBallSpawnIntroTextureCache.get_glow_texture()
-	_ball_body_texture = StageBallSpawnIntroTextureCache.get_ball_body_texture()
-	if _additive_material == null:
-		_additive_material = _make_additive_material()
-	if _playfield_clip == null:
-		_build_children()
-	tear_down(false)
+	var deadline_usec := Time.get_ticks_usec() + maxi(budget_usec, 0)
+	while true:
+		match _runtime_node_prewarm_step_index:
+			0:
+				_glow_texture = StageBallSpawnIntroTextureCache.get_glow_texture()
+				_ball_body_texture = StageBallSpawnIntroTextureCache.get_ball_body_texture()
+				if _additive_material == null:
+					_additive_material = _make_additive_material()
+			1:
+				if _playfield_clip == null:
+					_build_children()
+			2:
+				tear_down(false)
+			_:
+				_runtime_node_prewarm_step_index = 0
+				return true
+		_runtime_node_prewarm_step_index += 1
+		if Time.get_ticks_usec() >= deadline_usec:
+			return false
+	return false
+
+
+func get_runtime_node_prewarm_debug_label() -> String:
+	return "node_%02d" % _runtime_node_prewarm_step_index
 
 
 func begin_fx(

@@ -58,9 +58,11 @@ func _verify_source_boundary() -> void:
 	_expect(screen_source.find("var _services: Dictionary") >= 0, "result screen should store injected helpers in a service map")
 	_expect(screen_source.find("func _get(property: StringName)") >= 0, "result screen should keep dynamic service reads for existing screen.get callers")
 	_expect(screen_source.find("func _set(property: StringName") >= 0, "result screen should keep dynamic service writes for registry injection")
-	_expect(registry_source.find("StageClearResultRewardPlanBuilder.new()") >= 0, "handler registry should create the reward plan builder")
-	_expect(registry_source.find("StageClearResultShowFlowHandler.new()") >= 0, "handler registry should create the show flow handler")
-	_expect(registry_source.find("StageClearResultUpdateFlowHandler.new()") >= 0, "handler registry should create the update flow handler")
+	_expect(registry_source.find('"_reward_plan_builder": "res://scripts/core/stage_clear_result_reward_plan_builder.gd"') >= 0, "handler registry should route the reward plan builder lazily")
+	_expect(registry_source.find('"_show_flow_handler": "res://scripts/core/stage_clear_result_show_flow_handler.gd"') >= 0, "handler registry should route the show flow handler lazily")
+	_expect(registry_source.find('"_update_flow_handler": "res://scripts/core/stage_clear_result_update_flow_handler.gd"') >= 0, "handler registry should route the update flow handler lazily")
+	_expect(registry_source.find("func prewarm_services_step") >= 0, "result prewarm services should compile through a frame-sliced threaded path")
+	_expect(registry_source.find("const PREWARM_SERVICE_FIELDS := FIELD_NAMES") >= 0, "every lazily loaded result handler must be compiled during boot prewarm")
 	_expect(registry_source.find("func has_service_field") >= 0, "handler registry should expose service field validation")
 
 

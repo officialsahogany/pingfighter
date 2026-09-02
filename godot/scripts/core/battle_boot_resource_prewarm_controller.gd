@@ -1,6 +1,5 @@
 extends RefCounted
 
-const BattlePsoPrewarmer := preload("res://scripts/core/battle_pso_prewarmer.gd")
 const CharacterInfoLingpetPrewarmFilter := preload("res://scripts/hud/character_info_lingpet_prewarm_filter.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
 const TowerAscentFeatureFlags := preload(
@@ -52,6 +51,17 @@ const STAGE6_RUNTIME_PREWARM_MODULE_KEYS := [
 	"stage6_tetriser_boss_skill_hud_renderer",
 ]
 const CHARACTER_INFO_OVERLAY_MODULE_KEY := "character_info_overlay"
+const BATTLE_RESOURCES_MODULE_KEY := "battle_resources"
+const GAME_AUDIO_MODULE_KEY := "game_audio"
+const STAGE_LANDING_INTRO_MODULE_KEY := "stage_landing_intro"
+const STAGE_BALL_SPAWN_INTRO_MODULE_KEY := "stage_ball_spawn_intro"
+const MYTHIC_ITEM_RUNTIME_MODULE_KEY := "mythic_item_runtime"
+const TOWER_ASCENT_FLOW_OWNER_MODULE_KEY := "tower_ascent_flow_owner"
+const TOWER_START_CARD_STATE_MODULE_KEY := "tower_start_card_state"
+const MODULE_PHASE_SLOW_LOG_USEC := 50_000
+const SUBSTEP_TIME_BUDGET_USEC := 8000
+const SUBSTEP_MAX_CALLS_PER_BATCH := 128
+const BATTLE_PSO_PREWARMER_SCRIPT_PATH := "res://scripts/core/battle_pso_prewarmer.gd"
 
 var battle_resources_prewarmed: bool = false
 var battle_core_resources_prewarmed: bool = false
@@ -60,6 +70,8 @@ var battle_boss_resources_prewarmed: bool = false
 var battle_smasher_skill_icons_prewarmed: bool = false
 var battle_viper_skill_icons_prewarmed: bool = false
 var battle_commando_skill_icons_prewarmed: bool = false
+var battle_transition_texture_resources_prewarmed: bool = false
+var battle_ball_spawn_intro_assets_prewarmed: bool = false
 var battle_texture_resources_prewarmed: bool = false
 var battle_resource_cache_finalized: bool = false
 var battle_audio_setup_finished: bool = false
@@ -90,11 +102,14 @@ var battle_stage_clear_result_prewarmed: bool = false
 var battle_stage_clear_result_prewarmed_for := ""
 var stage_intro_resources_prewarmed: bool = false
 var stage_intro_resources_prewarm_step_index: int = 0
+var stage_intro_resources_prewarm_detail_label := ""
 var stage_runtime_resources_prewarmed_for_key := ""
 var stage_runtime_prewarm_step_key := ""
 var stage_runtime_prewarm_step_index: int = 0
 var stage_runtime_prewarm_detail_label: String = ""
+var stage_runtime_tower_prewarm_step_index: int = 0
 var required_module_script_wait_in_flight: bool = false
+var required_module_instance_ready_by_key: Dictionary = {}
 var victory_highlight_frame_lane_prewarmed := false
 var battle_pso_prewarmer_attached: bool = false
 var battle_pso_prewarmer_stage_ids: Dictionary = {}
@@ -207,25 +222,37 @@ func finalize_battle_resource_cache(owner: Object, module_getter: Callable) -> v
 func prewarm_battle_texture_resources_step(owner: Object, module_getter: Callable) -> bool:
 	if battle_texture_resources_prewarmed:
 		return true
-	var resources: Object = _get_module(module_getter, "battle_resources")
-	if resources == null:
-		_mark_battle_texture_resources_prewarmed()
-		return true
-
-	var context := _build_boot_transition_texture_context(owner)
-	var textures: Variant = {}
-	if resources.has_method("prewarm_transition_textures_step"):
-		if not bool(resources.prewarm_transition_textures_step(context)):
+	if not battle_transition_texture_resources_prewarmed:
+		if not _require_threaded_module_instance_ready(module_getter, BATTLE_RESOURCES_MODULE_KEY):
 			return false
-		if resources.has_method("get_resource_cache"):
-			textures = resources.get_resource_cache()
-		elif resources.has_method("load_all"):
-			textures = resources.load_all(context)
-	elif resources.has_method("load_all"):
-		textures = resources.load_all(context)
-
-	if textures is Dictionary:
-		_sync_owner_battle_texture_cache(owner, textures)
+		var resources: Object = _get_module(module_getter, BATTLE_RESOURCES_MODULE_KEY)
+		if resources == null:
+			battle_transition_texture_resources_prewarmed = true
+		else:
+			var context := _build_boot_transition_texture_context(owner)
+			var textures: Variant = {}
+			if resources.has_method("prewarm_transition_textures_step"):
+				if not bool(resources.prewarm_transition_textures_step(context)):
+					return false
+				if resources.has_method("get_resource_cache"):
+					textures = resources.get_resource_cache()
+				elif resources.has_method("load_all"):
+					textures = resources.load_all(context)
+			elif resources.has_method("load_all"):
+				textures = resources.load_all(context)
+			if textures is Dictionary:
+				_sync_owner_battle_texture_cache(owner, textures)
+			battle_transition_texture_resources_prewarmed = true
+	if not battle_ball_spawn_intro_assets_prewarmed:
+		if not _require_threaded_module_instance_ready(module_getter, STAGE_BALL_SPAWN_INTRO_MODULE_KEY):
+			return false
+		var ball_spawn_intro: Object = _get_module(module_getter, STAGE_BALL_SPAWN_INTRO_MODULE_KEY)
+		if ball_spawn_intro != null and ball_spawn_intro.has_method("prewarm_assets_step"):
+			if not bool(ball_spawn_intro.prewarm_assets_step()):
+				return false
+		elif ball_spawn_intro != null and ball_spawn_intro.has_method("prewarm_assets"):
+			ball_spawn_intro.prewarm_assets()
+		battle_ball_spawn_intro_assets_prewarmed = true
 	_mark_battle_texture_resources_prewarmed()
 	return true
 
@@ -233,7 +260,9 @@ func prewarm_battle_texture_resources_step(owner: Object, module_getter: Callabl
 func prewarm_battle_audio_setup_step(owner: Object, module_getter: Callable) -> bool:
 	if battle_audio_setup_finished:
 		return true
-	var audio: Object = _get_module(module_getter, "game_audio")
+	if not _require_threaded_module_instance_ready(module_getter, GAME_AUDIO_MODULE_KEY):
+		return false
+	var audio: Object = _get_module(module_getter, GAME_AUDIO_MODULE_KEY)
 	if audio == null:
 		battle_audio_setup_finished = true
 		return true
@@ -274,6 +303,8 @@ func prewarm_stage1_pillar_background(module_getter: Callable) -> void:
 func prewarm_stage1_pillar_background_step(module_getter: Callable) -> bool:
 	if battle_pillar_background_prewarmed:
 		return true
+	if not _require_threaded_module_instance_ready(module_getter, "stage1_pillar_background"):
+		return false
 	var stage_background: Object = _get_module(module_getter, "stage1_pillar_background")
 	if stage_background != null and stage_background.has_method("prewarm_assets_step"):
 		if not bool(stage_background.prewarm_assets_step()):
@@ -290,25 +321,47 @@ func prewarm_stage_intro_resources(owner: Object, module_getter: Callable) -> vo
 
 
 func prewarm_stage_intro_resources_step(owner: Object, module_getter: Callable) -> bool:
+	stage_intro_resources_prewarm_detail_label = ""
 	if stage_intro_resources_prewarmed:
 		return true
 	match stage_intro_resources_prewarm_step_index:
 		0:
+			if not _require_threaded_module_instance_ready(module_getter, STAGE_LANDING_INTRO_MODULE_KEY):
+				return false
 			var current_stage: int = _get_current_stage(owner)
-			var landing_intro: Object = _get_module(module_getter, "stage_landing_intro")
+			var landing_intro: Object = _get_module(module_getter, STAGE_LANDING_INTRO_MODULE_KEY)
+			stage_intro_resources_prewarm_detail_label = "landing"
+			if landing_intro != null and landing_intro.has_method("get_prewarm_assets_debug_label"):
+				stage_intro_resources_prewarm_detail_label += ".%s" % str(landing_intro.get_prewarm_assets_debug_label())
 			if landing_intro != null and landing_intro.has_method("prewarm_assets_step"):
 				if not bool(landing_intro.prewarm_assets_step(current_stage)):
 					return false
 			elif landing_intro != null and landing_intro.has_method("prewarm_assets"):
 				landing_intro.prewarm_assets(current_stage)
 		1:
-			var ball_spawn_intro: Object = _get_module(module_getter, "stage_ball_spawn_intro")
-			if ball_spawn_intro != null and ball_spawn_intro.has_method("prewarm_assets_step"):
-				if not bool(ball_spawn_intro.prewarm_assets_step()):
+			if not _require_threaded_module_instance_ready(module_getter, STAGE_BALL_SPAWN_INTRO_MODULE_KEY):
+				return false
+			var ball_spawn_intro: Object = _get_module(module_getter, STAGE_BALL_SPAWN_INTRO_MODULE_KEY)
+			stage_intro_resources_prewarm_detail_label = "ball_spawn"
+			if ball_spawn_intro != null and ball_spawn_intro.has_method("get_prewarm_debug_label"):
+				stage_intro_resources_prewarm_detail_label += ".%s" % str(ball_spawn_intro.get_prewarm_debug_label())
+			# Ball-spawn textures are owned by step 2. Keep this fallback for direct
+			# callers that bypass the production boot sequence, but the normal step
+			# 16 path only materializes retained nodes.
+			if not battle_ball_spawn_intro_assets_prewarmed:
+				if ball_spawn_intro != null and ball_spawn_intro.has_method("prewarm_assets_step"):
+					if not bool(ball_spawn_intro.prewarm_assets_step()):
+						return false
+				elif ball_spawn_intro != null and ball_spawn_intro.has_method("prewarm_assets"):
+					ball_spawn_intro.prewarm_assets()
+				battle_ball_spawn_intro_assets_prewarmed = true
+			if ball_spawn_intro != null and ball_spawn_intro.has_method("prewarm_runtime_nodes_step"):
+				if not bool(ball_spawn_intro.prewarm_runtime_nodes_step(
+					owner,
+					ModuleGetterRegistryAdapter.new(module_getter)
+				)):
 					return false
-			elif ball_spawn_intro != null and ball_spawn_intro.has_method("prewarm_assets"):
-				ball_spawn_intro.prewarm_assets()
-			if ball_spawn_intro != null and ball_spawn_intro.has_method("prewarm_runtime_nodes"):
+			elif ball_spawn_intro != null and ball_spawn_intro.has_method("prewarm_runtime_nodes"):
 				if not bool(ball_spawn_intro.prewarm_runtime_nodes(
 					owner,
 					ModuleGetterRegistryAdapter.new(module_getter)
@@ -317,9 +370,14 @@ func prewarm_stage_intro_resources_step(owner: Object, module_getter: Callable) 
 		_:
 			stage_intro_resources_prewarmed = true
 			stage_intro_resources_prewarm_step_index = 0
+			stage_intro_resources_prewarm_detail_label = "done"
 			return true
 	stage_intro_resources_prewarm_step_index += 1
 	return false
+
+
+func get_stage_intro_prewarm_debug_label() -> String:
+	return stage_intro_resources_prewarm_detail_label
 
 
 func prewarm_stage_runtime_resources(owner: Object, module_getter: Callable) -> void:
@@ -367,6 +425,7 @@ func prewarm_stage_runtime_resources_step(owner: Object, module_getter: Callable
 		stage_runtime_prewarm_step_key = prewarm_key
 		stage_runtime_prewarm_step_index = 0
 		stage_runtime_prewarm_detail_label = ""
+		stage_runtime_tower_prewarm_step_index = 0
 	var total_steps := (
 		STAGE_RUNTIME_PREWARM_COMMON_STEP_COUNT
 		+ _get_stage_specific_runtime_prewarm_step_count(owner, current_stage)
@@ -412,6 +471,8 @@ func _run_stage_runtime_prewarm_step(
 		1:
 			return prewarm_active_item_runtime_resources_step(module_getter)
 		2:
+			if not _require_threaded_module_instance_ready(module_getter, MYTHIC_ITEM_RUNTIME_MODULE_KEY):
+				return false
 			return prewarm_mythic_acquisition_cinematic_resources_step(owner, module_getter)
 		3:
 			return prewarm_runtime_perk_overlay_resources_step(owner, module_getter)
@@ -453,8 +514,7 @@ func _run_stage_runtime_prewarm_step(
 			# in any stage's HUD draw hot path).
 			return bool(LingpetRailCard.prewarm_step())
 		11:
-			prewarm_tower_ascent_muhon_collection(owner, module_getter)
-			return prewarm_tower_start_card_offer(owner, module_getter)
+			return prewarm_tower_ascent_runtime_step(owner, module_getter)
 		_:
 			var stage_step := step_index - STAGE_RUNTIME_PREWARM_COMMON_STEP_COUNT
 			var stage_step_count := _get_stage_specific_runtime_prewarm_step_count(owner, current_stage)
@@ -480,6 +540,41 @@ func prewarm_tower_ascent_muhon_collection(
 	if not bool(result.get("accepted", false)):
 		push_error("Tower ascent Muhon prewarm failed")
 	return result
+
+
+func prewarm_tower_ascent_runtime_step(
+	owner: Object,
+	module_getter: Callable,
+	budget_usec: int = SUBSTEP_TIME_BUDGET_USEC
+) -> bool:
+	if not TowerAscentFeatureFlags.is_vertical_slice_enabled():
+		stage_runtime_tower_prewarm_step_index = 0
+		return true
+	var deadline_usec := Time.get_ticks_usec() + maxi(budget_usec, 0)
+	var calls_left := SUBSTEP_MAX_CALLS_PER_BATCH
+	while calls_left > 0:
+		calls_left -= 1
+		match stage_runtime_tower_prewarm_step_index:
+			0:
+				if not _require_threaded_module_instance_ready(module_getter, TOWER_ASCENT_FLOW_OWNER_MODULE_KEY):
+					return false
+			1:
+				prewarm_tower_ascent_muhon_collection(owner, module_getter)
+			2:
+				if not _require_threaded_module_instance_ready(module_getter, TOWER_START_CARD_STATE_MODULE_KEY):
+					return false
+			3:
+				if not prewarm_tower_start_card_offer(owner, module_getter):
+					if Time.get_ticks_usec() >= deadline_usec:
+						return false
+					continue
+			_:
+				stage_runtime_tower_prewarm_step_index = 0
+				return true
+		stage_runtime_tower_prewarm_step_index += 1
+		if Time.get_ticks_usec() >= deadline_usec:
+			return false
+	return false
 
 
 func prewarm_tower_start_card_offer(owner: Object, module_getter: Callable) -> bool:
@@ -813,7 +908,10 @@ func _attach_battle_pso_prewarmer(owner: Object) -> void:
 		return
 	battle_pso_prewarmer_attached = true
 	battle_pso_prewarmer_stage_ids[stage_id] = true
-	var prewarmer := BattlePsoPrewarmer.new()
+	var prewarmer_script: Variant = load(BATTLE_PSO_PREWARMER_SCRIPT_PATH)
+	if not (prewarmer_script is Script):
+		return
+	var prewarmer: Node2D = prewarmer_script.new()
 	prewarmer.stage_id = stage_id
 	prewarmer.name = "BattlePsoPrewarmer"
 	(owner as Node).add_child(prewarmer)
@@ -1078,7 +1176,9 @@ func prewarm_mythic_acquisition_cinematic_resources(owner: Object, module_getter
 
 
 func prewarm_mythic_acquisition_cinematic_resources_step(owner: Object, module_getter: Callable) -> bool:
-	var mythic_item_runtime: Object = _get_module(module_getter, "mythic_item_runtime")
+	if not _require_threaded_module_instance_ready(module_getter, MYTHIC_ITEM_RUNTIME_MODULE_KEY):
+		return false
+	var mythic_item_runtime: Object = _get_module(module_getter, MYTHIC_ITEM_RUNTIME_MODULE_KEY)
 	if mythic_item_runtime != null and mythic_item_runtime.has_method("prewarm_acquisition_cinematic_assets_step"):
 		if not bool(mythic_item_runtime.prewarm_acquisition_cinematic_assets_step()):
 			return false
@@ -1087,7 +1187,13 @@ func prewarm_mythic_acquisition_cinematic_resources_step(owner: Object, module_g
 	if not battle_mythic_acquisition_cinematic_host_prewarmed:
 		# Step 17 owns the battle Node2D host as well as its static sheets. The
 		# ball-spawn intro is visible and must only peek this retained runtime.
-		if mythic_item_runtime != null and mythic_item_runtime.has_method("prewarm_acquisition_cinematic"):
+		if mythic_item_runtime != null and mythic_item_runtime.has_method("prewarm_acquisition_cinematic_step"):
+			if not bool(mythic_item_runtime.prewarm_acquisition_cinematic_step(
+				owner,
+				ModuleGetterRegistryAdapter.new(module_getter)
+			)):
+				return false
+		elif mythic_item_runtime != null and mythic_item_runtime.has_method("prewarm_acquisition_cinematic"):
 			mythic_item_runtime.prewarm_acquisition_cinematic(
 				owner,
 				ModuleGetterRegistryAdapter.new(module_getter)
@@ -1552,6 +1658,11 @@ func prewarm_stage_clear_result_resources_step(module_getter: Callable, owner: O
 	var result_screen: Object = _get_module(module_getter, "stage_clear_result_screen")
 	if result_screen != null and result_screen.has_method("prewarm_assets_threaded_step"):
 		if not bool(result_screen.prewarm_assets_threaded_step(owner)):
+			if (
+				result_screen.has_method("is_prewarm_script_in_flight")
+				and bool(result_screen.is_prewarm_script_in_flight())
+			):
+				required_module_script_wait_in_flight = true
 			return false
 	elif result_screen != null and result_screen.has_method("prewarm_assets_step"):
 		if not bool(result_screen.prewarm_assets_step(owner)):
@@ -1636,6 +1747,51 @@ func _is_threaded_module_script_ready(module_getter: Callable, key: String) -> b
 	if callable_owner.has_method("is_threaded_script_ready"):
 		return bool(callable_owner.call("is_threaded_script_ready", key))
 	return true
+
+
+func _require_threaded_module_script_ready(module_getter: Callable, key: String) -> bool:
+	var request_started_usec := Time.get_ticks_usec()
+	_request_threaded_module_script(module_getter, key)
+	_log_slow_module_phase(key, "request", Time.get_ticks_usec() - request_started_usec)
+	var poll_started_usec := Time.get_ticks_usec()
+	var is_ready := _is_threaded_module_script_ready(module_getter, key)
+	_log_slow_module_phase(key, "ready_poll", Time.get_ticks_usec() - poll_started_usec)
+	required_module_script_wait_in_flight = not is_ready
+	return is_ready
+
+
+func _require_threaded_module_instance_ready(module_getter: Callable, key: String) -> bool:
+	if required_module_instance_ready_by_key.has(key):
+		return true
+	var callable_owner: Object = module_getter.get_object() if module_getter.is_valid() else null
+	if (
+		callable_owner == null
+		or not is_instance_valid(callable_owner)
+		or not callable_owner.has_method("request_threaded_script")
+		or not callable_owner.has_method("is_threaded_script_ready")
+	):
+		# Direct unit fixtures already hold constructed module doubles. They have
+		# no threaded compilation boundary to isolate, so preserve their original
+		# per-call step contract instead of inventing an empty frame.
+		required_module_instance_ready_by_key[key] = true
+		return true
+	if not _require_threaded_module_script_ready(module_getter, key):
+		return false
+	var instance_started_usec := Time.get_ticks_usec()
+	_get_module(module_getter, key)
+	_log_slow_module_phase(key, "instance", Time.get_ticks_usec() - instance_started_usec)
+	required_module_instance_ready_by_key[key] = true
+	return true
+
+
+func _log_slow_module_phase(key: String, phase: String, elapsed_usec: int) -> void:
+	if elapsed_usec < MODULE_PHASE_SLOW_LOG_USEC:
+		return
+	print("[BootWarmup-Slice] module=%s phase=%s elapsed=%.2fms" % [
+		key,
+		phase,
+		float(elapsed_usec) / 1000.0,
+	])
 
 
 func _get_current_stage(owner: Object) -> int:

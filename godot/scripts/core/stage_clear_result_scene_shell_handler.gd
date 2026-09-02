@@ -17,6 +17,10 @@ func get_prewarm_status() -> Dictionary:
 	return _prewarm_state.get_prewarm_status()
 
 
+func get_prewarm_assets_debug_label() -> String:
+	return str(_prewarm_state.get_prewarm_assets_debug_label())
+
+
 func prewarm_scene_shell() -> bool:
 	return bool(_prewarm_state.prewarm_scene_shell(_get_result_scene_packed() != null))
 

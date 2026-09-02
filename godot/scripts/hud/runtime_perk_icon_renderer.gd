@@ -769,7 +769,11 @@ func _run_prewarm_asset_job(job_value: Variant) -> void:
 			var source: Dictionary = _get_icon_source(str(job.get("id", "")))
 			_touch_texture(source.get("texture", null))
 		"guardian_portrait":
-			_touch_texture(_get_texture(str(job.get("path", ""))))
+			# These 1-1.6MB source PNGs already have imported Texture2D artifacts.
+			# Loading the raw file here made the final portrait job decode on the
+			# visible boot frame (390-450ms); populate the same runtime cache from
+			# the imported artifact instead.
+			_touch_texture(_get_imported_texture(str(job.get("path", ""))))
 
 
 func _get_icon_source(skill_id: String) -> Dictionary:
@@ -844,6 +848,18 @@ func _get_texture(path: String) -> Texture2D:
 			"Missing runtime perk icon at %s",
 			"Failed to load runtime perk icon at %s"
 		)
+	_texture_cache[path] = texture
+	return texture
+
+
+func _get_imported_texture(path: String) -> Texture2D:
+	if _texture_cache.has(path):
+		return _texture_cache[path]
+	var texture := ProjectResourceLoader.load_imported_texture(
+		path,
+		"Missing imported runtime perk portrait at %s",
+		"Failed to load imported runtime perk portrait at %s"
+	)
 	_texture_cache[path] = texture
 	return texture
 

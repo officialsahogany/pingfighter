@@ -319,6 +319,21 @@ func is_threaded_prewarm_in_flight() -> bool:
 	)
 
 
+func get_transition_texture_prewarm_debug_label() -> String:
+	var path := _transition_texture_prewarm_path
+	# The first performance label is sampled before the first staged call has
+	# populated the active threaded path. Name that cold owner explicitly rather
+	# than leaving an opaque sub_00 bucket.
+	if path == "" and _transition_texture_prewarm_step_index == 0:
+		path = PINGPONG_BALL_TEXTURE_PATH
+	if path == "":
+		return "sub_%02d" % _transition_texture_prewarm_step_index
+	return "sub_%02d_%s" % [
+		_transition_texture_prewarm_step_index,
+		path.get_file().get_basename(),
+	]
+
+
 # Job list ({path, prefer_imported}) the staged transition texture prewarm will
 # walk for this context, for the menu-idle background prewarmer. Filling
 # ProjectResourceLoader's static texture cache with these paths makes the boot

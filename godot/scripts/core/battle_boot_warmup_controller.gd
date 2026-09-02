@@ -1,8 +1,12 @@
 extends RefCounted
 
 const BattleBootWarmupSampleLabels := preload("res://scripts/core/battle_boot_warmup_sample_labels.gd")
+const BattleBootWarmupPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const StageClearResultHandlerRegistry := preload(
+	"res://scripts/core/stage_clear_result_handler_registry.gd"
+)
 
 const BOOT_WARMUP_TOTAL_STEPS := 21
 # Frame-budgeted step batching. The boot loading path used to advance exactly
@@ -24,9 +28,36 @@ const BOOT_WARMUP_TOTAL_STEPS := 21
 # visible loading VFX still receives a render cadence while warmup advances.
 const BOOT_WARMUP_FRAME_BUDGET_USEC := 8000
 const BOOT_WARMUP_MAX_STEPS_PER_FRAME := 128
+const BOOT_WARMUP_SLOW_PHASE_USEC := 50_000
 const MODULE_SCRIPT_REQUEST_AHEAD := 12
 const STAGE_CLEAR_RESULT_MODULE_KEY := "stage_clear_result_screen"
 const STAGE_CLEAR_RESULT_USE_SUB_THREADS := false
+const RESOURCE_PREWARM_CONTROLLER_MODULE_KEY := "battle_boot_resource_prewarm_controller"
+const BATTLE_RESOURCES_MODULE_KEY := "battle_resources"
+const GAME_AUDIO_MODULE_KEY := "game_audio"
+const STAGE1_PILLAR_BACKGROUND_MODULE_KEY := "stage1_pillar_background"
+const STAGE_LANDING_INTRO_MODULE_KEY := "stage_landing_intro"
+const STAGE_BALL_SPAWN_INTRO_MODULE_KEY := "stage_ball_spawn_intro"
+const MYTHIC_ITEM_RUNTIME_MODULE_KEY := "mythic_item_runtime"
+const TOWER_ASCENT_FLOW_OWNER_MODULE_KEY := "tower_ascent_flow_owner"
+const TOWER_START_CARD_STATE_MODULE_KEY := "tower_start_card_state"
+const EARLY_THREADED_MODULE_KEYS := [
+	RESOURCE_PREWARM_CONTROLLER_MODULE_KEY,
+	BATTLE_RESOURCES_MODULE_KEY,
+	GAME_AUDIO_MODULE_KEY,
+	STAGE1_PILLAR_BACKGROUND_MODULE_KEY,
+	STAGE_LANDING_INTRO_MODULE_KEY,
+	STAGE_BALL_SPAWN_INTRO_MODULE_KEY,
+	MYTHIC_ITEM_RUNTIME_MODULE_KEY,
+	TOWER_ASCENT_FLOW_OWNER_MODULE_KEY,
+	TOWER_START_CARD_STATE_MODULE_KEY,
+	"battle_scene_config",
+	"battle_scene_bootstrap",
+	"battle_scene_lifecycle",
+	"battle_view_layout",
+	"battle_scene_update_driver",
+	"battle_scene_update_prewarm_driver",
+]
 const PSO_PREWARMER_NODE_NAME := "BattlePsoPrewarmer"
 const BOOT_WARMUP_SAMPLE_PREFIX := "process.intro.boot_warmup_step."
 const BOOT_WARMUP_STATUS_BY_STEP := {
@@ -59,6 +90,8 @@ var boot_warmup_step: int = 0
 var boot_warmup_finished: bool = false
 var module_initialization_thread_in_flight: bool = false
 var required_module_script_wait_in_flight: bool = false
+var boot_module_script_requests_started: Dictionary = {}
+var result_script_request_started: bool = false
 
 
 class ModuleGetterRegistryAdapter:
@@ -126,7 +159,7 @@ func _get_current_step_progress(module_getter: Callable) -> float:
 		return 0.0
 	match boot_warmup_step:
 		8:
-			var audio: Object = _get_module(module_getter, "game_audio")
+			var audio: Object = _peek_cached_module(module_getter, "game_audio")
 			if audio != null and audio.has_method("get_setup_progress"):
 				return clampf(float(audio.get_setup_progress()), 0.0, 0.98)
 	return 0.0
@@ -159,14 +192,53 @@ func run_boot_warmup_step(
 				should_advance = bool(loading_renderer.prewarm_assets_step())
 			elif loading_renderer != null and loading_renderer.has_method("prewarm_assets"):
 				loading_renderer.prewarm_assets()
+			if should_advance:
+				_request_early_boot_module_scripts(module_getter)
 		1:
 			# The normal menu route explicitly skips the battle logo. Loading its
 			# fullscreen sheet here froze an otherwise visible haze frame for
 			# hundreds of milliseconds. On routes that do play the logo, begin()
 			# has already loaded the exact sheet, font, and sound before activation.
-			pass
+			if not _is_threaded_module_script_ready(
+				module_getter,
+				RESOURCE_PREWARM_CONTROLLER_MODULE_KEY
+			):
+				required_module_script_wait_in_flight = true
+				should_advance = false
 		2:
-			should_advance = _call_resource_prewarm_bool(owner, module_getter, "prewarm_battle_texture_resources_step")
+			var resource_controller_ready := _is_threaded_module_script_ready(
+				module_getter,
+				RESOURCE_PREWARM_CONTROLLER_MODULE_KEY
+			)
+			if not resource_controller_ready:
+				required_module_script_wait_in_flight = true
+				should_advance = false
+			else:
+				var resource_script_poll_start := _perf_begin(perf_logger)
+				var resource_script_ready := _is_threaded_module_script_ready(
+					module_getter,
+					BATTLE_RESOURCES_MODULE_KEY
+				)
+				_perf_end(
+					perf_logger,
+					"process.intro.boot_warmup_step.02.battle_resources_script_ready_poll",
+					resource_script_poll_start
+				)
+				if not resource_script_ready:
+					required_module_script_wait_in_flight = true
+					should_advance = false
+				else:
+					var resource_step_start := _perf_begin(perf_logger)
+					should_advance = _call_resource_prewarm_bool(
+						owner,
+						module_getter,
+						"prewarm_battle_texture_resources_step"
+					)
+					_perf_end(
+						perf_logger,
+						"process.intro.boot_warmup_step.02.resource_step_call",
+						resource_step_start
+					)
 		3:
 			_call_resource_prewarm_with_owner(owner, module_getter, "prewarm_battle_player_resources")
 		4:
@@ -179,22 +251,13 @@ func run_boot_warmup_step(
 			_call_resource_prewarm_with_owner(owner, module_getter, "finalize_battle_resource_cache")
 		8:
 			should_advance = _call_resource_prewarm_bool(owner, module_getter, "prewarm_battle_audio_setup_step")
+			if should_advance:
+				_request_stage_clear_result_script(module_getter)
 		9:
 			_call_resource_prewarm_with_owner(owner, module_getter, "prime_battle_bgm")
 		10:
 			should_advance = _call_resource_prewarm_bool(owner, module_getter, "finish_battle_resource_prewarm")
 		11:
-			var result_script_request_start := _perf_begin(perf_logger)
-			_request_threaded_module_script(
-				module_getter,
-				STAGE_CLEAR_RESULT_MODULE_KEY,
-				STAGE_CLEAR_RESULT_USE_SUB_THREADS
-			)
-			_perf_end(
-				perf_logger,
-				"process.intro.boot_warmup_step.11.result_script_request",
-				result_script_request_start
-			)
 			var result_script_poll_start := _perf_begin(perf_logger)
 			var result_script_ready := _is_threaded_module_script_ready(
 				module_getter,
@@ -231,11 +294,6 @@ func run_boot_warmup_step(
 		17:
 			should_advance = _call_resource_prewarm_bool(owner, module_getter, "prewarm_stage_runtime_resources_step")
 		18:
-			_request_threaded_module_script(
-				module_getter,
-				STAGE_CLEAR_RESULT_MODULE_KEY,
-				STAGE_CLEAR_RESULT_USE_SUB_THREADS
-			)
 			if not _is_threaded_module_script_ready(module_getter, STAGE_CLEAR_RESULT_MODULE_KEY):
 				required_module_script_wait_in_flight = true
 				should_advance = false
@@ -269,20 +327,35 @@ func run_boot_warmup_steps_budgeted(
 	var deadline_usec: int = Time.get_ticks_usec() + max(0, budget_usec)
 	var steps_left: int = BOOT_WARMUP_MAX_STEPS_PER_FRAME
 	while not boot_warmup_finished and steps_left > 0:
+		if result_script_request_started and boot_warmup_step >= 12:
+			StageClearResultHandlerRegistry.pump_service_script_requests()
+		var previous_step := boot_warmup_step
+		var previous_detail := get_current_sample_detail_label(owner, module_getter)
 		run_boot_warmup_step(owner, module_getter, initialize_battle, request_redraw)
 		steps_left -= 1
 		if Time.get_ticks_usec() >= deadline_usec:
 			return
-		if _is_waiting_on_frame_gated_work(owner, module_getter):
+		var made_progress := (
+			boot_warmup_step != previous_step
+			or get_current_sample_detail_label(owner, module_getter) != previous_detail
+		)
+		if _is_waiting_on_frame_gated_work(owner, module_getter, made_progress):
 			return
 
 
-func _is_waiting_on_frame_gated_work(owner: Object, module_getter: Callable) -> bool:
+func _is_waiting_on_frame_gated_work(
+	owner: Object,
+	module_getter: Callable,
+	made_progress: bool = false
+) -> bool:
 	if required_module_script_wait_in_flight:
 		return true
 	if module_initialization_thread_in_flight:
 		return true
-	if _is_threaded_prewarm_in_flight(module_getter):
+	# A foreign/global loader request must not turn every cheap slice into a
+	# frame. Yield only when this call made no observable progress, which is the
+	# signature of the current consumer actually polling a not-ready resource.
+	if not made_progress and _is_threaded_prewarm_in_flight(module_getter):
 		return true
 	return _is_pso_prewarmer_node_alive(owner)
 
@@ -302,6 +375,42 @@ func _request_threaded_module_script(
 			callable_owner.call("request_threaded_script", key)
 		else:
 			callable_owner.call("request_threaded_script", key, false)
+
+
+func _request_boot_module_script_once(module_getter: Callable, module_key: String) -> void:
+	if module_key == "" or boot_module_script_requests_started.has(module_key):
+		return
+	# Requests are cheap and idempotent. Submit all large residual owners during
+	# steps 0-1, then let each consumer be a poll-only readiness barrier. A batch
+	# stops only when a consumer observes not-ready, never merely because a
+	# request was submitted or harvested.
+	_request_threaded_module_script(module_getter, module_key, true)
+	boot_module_script_requests_started[module_key] = true
+
+
+func _request_early_boot_module_scripts(module_getter: Callable) -> void:
+	for module_key_value in EARLY_THREADED_MODULE_KEYS:
+		_request_boot_module_script_once(module_getter, str(module_key_value))
+
+
+func _request_stage_clear_result_script(module_getter: Callable) -> void:
+	if result_script_request_started:
+		return
+	result_script_request_started = true
+	# Handler services are lazy/sliced, so this lightweight shell request can
+	# begin after audio without contending with the texture decoder lane. Steps
+	# 9-10 overlap compilation and step 11 remains a poll-only barrier.
+	_request_threaded_module_script(
+		module_getter,
+		STAGE_CLEAR_RESULT_MODULE_KEY,
+		STAGE_CLEAR_RESULT_USE_SUB_THREADS
+	)
+	var callable_owner: Object = module_getter.get_object() if module_getter.is_valid() else null
+	# Production passes the BattleSceneShell Node. Direct registry/unit fixtures
+	# deliberately omit the 21-service side effect so their narrow script barrier
+	# does not leave unrelated ResourceLoader workers alive at process exit.
+	if callable_owner is Node:
+		StageClearResultHandlerRegistry.request_all_service_scripts_threaded()
 
 
 func _is_threaded_module_script_ready(module_getter: Callable, key: String) -> bool:
@@ -334,7 +443,7 @@ func _is_threaded_prewarm_in_flight(module_getter: Callable) -> bool:
 		return true
 	# battle_resources owns separate transition/result threaded slots that do
 	# not go through the shared ProjectResourceLoader slot.
-	var resources: Object = _get_module(module_getter, "battle_resources")
+	var resources: Object = _peek_cached_module(module_getter, "battle_resources")
 	if resources != null and resources.has_method("is_threaded_prewarm_in_flight"):
 		return bool(resources.is_threaded_prewarm_in_flight())
 	return false
@@ -393,11 +502,24 @@ func _prewarm_module_group_step(owner: Object, module_getter: Callable, group_na
 	for request_index in range(module_index, request_end):
 		_request_threaded_module_script(module_getter, str(module_keys[request_index]))
 	var module_key := str(module_keys[module_index])
-	if not _is_threaded_module_script_ready(module_getter, module_key):
+	var ready_poll_started_usec := Time.get_ticks_usec()
+	var module_script_ready := _is_threaded_module_script_ready(module_getter, module_key)
+	_log_slow_warmup_phase(
+		module_key,
+		"script_ready_poll",
+		Time.get_ticks_usec() - ready_poll_started_usec
+	)
+	if not module_script_ready:
 		required_module_script_wait_in_flight = true
 		prewarm_module_group_indices[group_name] = module_index
 		return false
+	var instance_started_usec := Time.get_ticks_usec()
 	var module: Object = _get_module(module_getter, module_key)
+	_log_slow_warmup_phase(
+		module_key,
+		"instance",
+		Time.get_ticks_usec() - instance_started_usec
+	)
 	if not _prewarm_module_initialization_step(group_name, module):
 		prewarm_module_group_indices[group_name] = module_index
 		return false
@@ -424,11 +546,8 @@ func _prewarm_module_initialization_step(group_name: String, module: Object) -> 
 	return is_complete
 
 
-func _get_warmup_module_group(module_getter: Callable, group_name: String) -> Array:
-	var warmup_plan: Object = _get_module(module_getter, "battle_boot_warmup_plan")
-	if warmup_plan == null or not warmup_plan.has_method("get_module_group"):
-		return []
-	return warmup_plan.get_module_group(group_name)
+func _get_warmup_module_group(_module_getter: Callable, group_name: String) -> Array:
+	return BattleBootWarmupPlan.MODULE_GROUPS.get(group_name, []).duplicate()
 
 
 func _get_warmup_module_group_for_owner(owner: Object, module_getter: Callable, group_name: String) -> Array:
@@ -486,16 +605,38 @@ func _call_resource_prewarm_with_owner(owner: Object, module_getter: Callable, m
 
 
 func _call_resource_prewarm_bool(owner: Object, module_getter: Callable, method_name: String) -> bool:
+	var resolve_started_usec := Time.get_ticks_usec()
 	var resource_prewarm: Object = _get_resource_prewarm_controller(module_getter)
+	_log_slow_warmup_phase(
+		"battle_boot_resource_prewarm_controller",
+		"resolve_for_%s" % method_name,
+		Time.get_ticks_usec() - resolve_started_usec
+	)
 	if resource_prewarm == null or not resource_prewarm.has_method(method_name):
 		return true
+	var call_started_usec := Time.get_ticks_usec()
 	var is_complete := bool(resource_prewarm.call(method_name, owner, module_getter))
+	_log_slow_warmup_phase(
+		"battle_boot_resource_prewarm_controller",
+		"call_%s" % method_name,
+		Time.get_ticks_usec() - call_started_usec
+	)
 	if (
 		resource_prewarm.has_method("is_waiting_on_required_module_script")
 		and bool(resource_prewarm.is_waiting_on_required_module_script())
 	):
 		required_module_script_wait_in_flight = true
 	return is_complete
+
+
+func _log_slow_warmup_phase(owner_key: String, phase: String, elapsed_usec: int) -> void:
+	if elapsed_usec < BOOT_WARMUP_SLOW_PHASE_USEC:
+		return
+	print("[BootWarmup-Slice] owner=%s phase=%s elapsed=%.2fms" % [
+		owner_key,
+		phase,
+		float(elapsed_usec) / 1000.0,
+	])
 
 
 func _call_resource_prewarm_bool_no_owner(module_getter: Callable, method_name: String) -> bool:
@@ -522,6 +663,8 @@ func _get_boot_warmup_sample_label(owner: Object, module_getter: Callable) -> St
 			var resources: Object = _peek_cached_module(module_getter, "battle_resources")
 			if resources != null and resources.has_method("get_transition_texture_prewarm_debug_label"):
 				label += ".%s" % _sanitize_sample_token(str(resources.get_transition_texture_prewarm_debug_label()))
+			elif resources == null:
+				label += ".sub_00_battle_resources_script_wait"
 		8:
 			var audio: Object = _peek_cached_module(module_getter, "game_audio")
 			var audio_step := _get_int_property(audio, "_audio_setup_step", -1)
@@ -566,6 +709,13 @@ func _get_boot_warmup_sample_label(owner: Object, module_getter: Callable) -> St
 			var stage_intro_step := _get_int_property(resource_prewarm_intro, "stage_intro_resources_prewarm_step_index", -1)
 			if stage_intro_step >= 0:
 				label += ".%s" % BattleBootWarmupSampleLabels.get_stage_intro_sample_label(stage_intro_step)
+			if (
+				resource_prewarm_intro != null
+				and resource_prewarm_intro.has_method("get_stage_intro_prewarm_debug_label")
+			):
+				var intro_detail := str(resource_prewarm_intro.get_stage_intro_prewarm_debug_label())
+				if intro_detail != "":
+					label += ".%s" % _sanitize_sample_token(intro_detail)
 		17:
 			var resource_prewarm: Object = _peek_cached_module(module_getter, "battle_boot_resource_prewarm_controller")
 			var stage_detail_label := _get_stage_runtime_prewarm_detail_label(owner, resource_prewarm)
@@ -591,11 +741,12 @@ func _get_stage_runtime_prewarm_detail_label(owner: Object, resource_prewarm: Ob
 	return ""
 
 
-func _get_module_group_sample_suffix(owner: Object, module_getter: Callable, group_name: String) -> String:
-	var warmup_plan: Object = _peek_cached_module(module_getter, "battle_boot_warmup_plan")
-	var module_keys: Array = []
-	if warmup_plan != null and warmup_plan.has_method("get_module_group"):
-		module_keys = _filter_current_stage_module_group(owner, group_name, warmup_plan.get_module_group(group_name))
+func _get_module_group_sample_suffix(owner: Object, _module_getter: Callable, group_name: String) -> String:
+	var module_keys: Array = _filter_current_stage_module_group(
+		owner,
+		group_name,
+		BattleBootWarmupPlan.MODULE_GROUPS.get(group_name, []).duplicate()
+	)
 	if module_keys.is_empty():
 		return ".empty"
 	var module_index := int(prewarm_module_group_indices.get(group_name, 0))

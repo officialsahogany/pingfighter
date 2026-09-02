@@ -2,6 +2,7 @@ extends RefCounted
 
 const GLOW_TEX_SIZE := 128
 const BALL_BODY_TEX_SIZE := 128
+const PREWARM_TIME_BUDGET_USEC := 8000
 
 static var _glow_tex: ImageTexture = null
 static var _ball_tex: ImageTexture = null
@@ -14,19 +15,27 @@ static func prewarm() -> void:
 		pass
 
 
-static func prewarm_step() -> bool:
-	match _prewarm_step_index:
-		0:
-			get_glow_texture()
-		1:
-			get_ball_texture()
-		2:
-			get_ball_body_texture()
-		_:
-			_prewarm_step_index = 0
-			return true
-	_prewarm_step_index += 1
+static func prewarm_step(budget_usec: int = PREWARM_TIME_BUDGET_USEC) -> bool:
+	var deadline_usec := Time.get_ticks_usec() + maxi(budget_usec, 0)
+	while true:
+		match _prewarm_step_index:
+			0:
+				get_glow_texture()
+			1:
+				get_ball_texture()
+			2:
+				get_ball_body_texture()
+			_:
+				_prewarm_step_index = 0
+				return true
+		_prewarm_step_index += 1
+		if Time.get_ticks_usec() >= deadline_usec:
+			return false
 	return false
+
+
+static func get_prewarm_debug_label() -> String:
+	return "generated_texture_%02d" % _prewarm_step_index
 
 
 static func get_glow_texture() -> ImageTexture:

@@ -178,7 +178,7 @@ func _verify_source_boundary() -> void:
 	var handler_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_scene_shell_handler.gd")
 	var prewarm_state_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_scene_shell_prewarm_state.gd")
 	var scene_data_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_scene_shell_scene_data.gd")
-	_expect(registry_source.find("StageClearResultSceneShellHandler.new()") >= 0, "handler registry should delegate scene shell work to the shell handler")
+	_expect(registry_source.find('"_scene_shell_handler": "res://scripts/core/stage_clear_result_scene_shell_handler.gd"') >= 0, "handler registry should delegate scene shell work through the lazy shell-handler route")
 	_expect(screen_source.find("StageClearResultConfigSceneHandler") < 0, "result screen should not call config scene glue directly")
 	_expect(screen_source.find("\"next_stage\"") < 0, "result screen should not own result-scene callback schema keys directly")
 	_expect(screen_source.find("\"grant_immediate_box_reward\"") < 0, "result screen should not own result-scene reward callback schema keys directly")
