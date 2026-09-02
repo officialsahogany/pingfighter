@@ -6,10 +6,11 @@ const TowerAscentFeatureFlags := preload(
 	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
 )
 
-const STAGE_RUNTIME_PREWARM_COMMON_STEP_COUNT := 12
+const STAGE_RUNTIME_PREWARM_COMMON_STEP_COUNT := 13
 const STAGE_RUNTIME_PREWARM_COMMON_LABELS := [
 	"weather",
 	"active_item",
+	"mythic_runtime",
 	"mythic_cinematic",
 	"perk_overlay",
 	"perk_debug_deferred",
@@ -56,6 +57,7 @@ const GAME_AUDIO_MODULE_KEY := "game_audio"
 const STAGE_LANDING_INTRO_MODULE_KEY := "stage_landing_intro"
 const STAGE_BALL_SPAWN_INTRO_MODULE_KEY := "stage_ball_spawn_intro"
 const MYTHIC_ITEM_RUNTIME_MODULE_KEY := "mythic_item_runtime"
+const MYTHIC_RUNTIME_PREWARM_DISPATCH_REVERSE_FIXTURE_ENV := "VENOM_MIST_DISABLE_BOOT_PREWARM_DISPATCH_FIXTURE"
 const TOWER_ASCENT_FLOW_OWNER_MODULE_KEY := "tower_ascent_flow_owner"
 const TOWER_START_CARD_STATE_MODULE_KEY := "tower_start_card_state"
 const MODULE_PHASE_SLOW_LOG_USEC := 50_000
@@ -391,6 +393,7 @@ func invalidate_stage_runtime_resources() -> void:
 	stage_runtime_prewarm_step_key = ""
 	stage_runtime_prewarm_step_index = 0
 	stage_runtime_prewarm_detail_label = ""
+	battle_mythic_item_runtime_prewarmed = false
 
 
 func get_stage_runtime_prewarm_debug_label(owner: Object) -> String:
@@ -420,7 +423,10 @@ func prewarm_stage_runtime_resources_step(owner: Object, module_getter: Callable
 	if not prewarm_victory_highlight_frame_lane_step(owner, module_getter):
 		return false
 	if stage_runtime_resources_prewarmed_for_key == prewarm_key:
-		return true
+		# The stage plan is cached, but detached presentation hosts are battle-scoped:
+		# scene teardown/cancel can free one while this controller stays alive. Every
+		# battle-entry caller must revalidate the host before accepting the stage gate.
+		return prewarm_mythic_item_runtime_resources(module_getter)
 	if stage_runtime_prewarm_step_key != prewarm_key:
 		stage_runtime_prewarm_step_key = prewarm_key
 		stage_runtime_prewarm_step_index = 0
@@ -471,27 +477,31 @@ func _run_stage_runtime_prewarm_step(
 		1:
 			return prewarm_active_item_runtime_resources_step(module_getter)
 		2:
+			if OS.has_environment(MYTHIC_RUNTIME_PREWARM_DISPATCH_REVERSE_FIXTURE_ENV):
+				return true
+			return prewarm_mythic_item_runtime_resources(module_getter)
+		3:
 			if not _require_threaded_module_instance_ready(module_getter, MYTHIC_ITEM_RUNTIME_MODULE_KEY):
 				return false
 			return prewarm_mythic_acquisition_cinematic_resources_step(owner, module_getter)
-		3:
-			return prewarm_runtime_perk_overlay_resources_step(owner, module_getter)
 		4:
-			mark_runtime_perk_debug_assets_deferred()
+			return prewarm_runtime_perk_overlay_resources_step(owner, module_getter)
 		5:
+			mark_runtime_perk_debug_assets_deferred()
+		6:
 			return prewarm_character_info_resources_step(
 				owner,
 				module_getter,
 				perf_logger,
 				"process.frame.stage_runtime_prewarm.step.%d.character_info_prewarm" % step_index
 			)
-		6:
-			return prewarm_selected_character_runtime_resources_step(owner, module_getter)
 		7:
-			return prewarm_ball_update_runtime_resources_step(owner, module_getter)
+			return prewarm_selected_character_runtime_resources_step(owner, module_getter)
 		8:
-			mark_stage_clear_result_shell_deferred()
+			return prewarm_ball_update_runtime_resources_step(owner, module_getter)
 		9:
+			mark_stage_clear_result_shell_deferred()
+		10:
 			var lingpet_runtime: Object = _get_module(module_getter, "lingpet_egg_runtime")
 			if lingpet_runtime != null and lingpet_runtime.has_method("prewarm_assets_step"):
 				if not bool(lingpet_runtime.prewarm_assets_step()):
@@ -508,12 +518,12 @@ func _run_stage_runtime_prewarm_step(
 					return false
 			elif overflow_choice_host != null and overflow_choice_host.has_method("prewarm_assets"):
 				overflow_choice_host.prewarm_assets()
-		10:
+		11:
 			# Lingpet rail card art (the hatched companion's skill card rides every
 			# stage's boss skill rail, so warm it once here rather than lazy-loading
 			# in any stage's HUD draw hot path).
 			return bool(LingpetRailCard.prewarm_step())
-		11:
+		12:
 			return prewarm_tower_ascent_runtime_step(owner, module_getter)
 		_:
 			var stage_step := step_index - STAGE_RUNTIME_PREWARM_COMMON_STEP_COUNT
@@ -1161,13 +1171,31 @@ func prewarm_active_item_runtime_resources_step(module_getter: Callable) -> bool
 	return true
 
 
-func prewarm_mythic_item_runtime_resources(module_getter: Callable) -> void:
-	if battle_mythic_item_runtime_prewarmed:
-		return
+func prewarm_mythic_item_runtime_resources(module_getter: Callable) -> bool:
+	if not _require_threaded_module_instance_ready(module_getter, MYTHIC_ITEM_RUNTIME_MODULE_KEY):
+		return false
+	var mythic_item_runtime: Object = _get_module(module_getter, MYTHIC_ITEM_RUNTIME_MODULE_KEY)
+	if mythic_item_runtime == null:
+		battle_mythic_item_runtime_prewarmed = false
+		return false
+	var host_prewarmed := _is_venom_mist_host_prewarmed(mythic_item_runtime)
+	if battle_mythic_item_runtime_prewarmed and host_prewarmed:
+		return true
+	battle_mythic_item_runtime_prewarmed = false
+	if not mythic_item_runtime.has_method("prewarm_assets"):
+		return false
+	mythic_item_runtime.prewarm_assets()
+	if not _is_venom_mist_host_prewarmed(mythic_item_runtime):
+		return false
 	battle_mythic_item_runtime_prewarmed = true
-	var mythic_item_runtime: Object = _get_module(module_getter, "mythic_item_runtime")
-	if mythic_item_runtime != null and mythic_item_runtime.has_method("prewarm_assets"):
-		mythic_item_runtime.prewarm_assets()
+	return true
+
+
+func _is_venom_mist_host_prewarmed(mythic_item_runtime: Object) -> bool:
+	if mythic_item_runtime == null or not mythic_item_runtime.has_method("get_venom_mist_fx_pipeline_status"):
+		return false
+	var status_value: Variant = mythic_item_runtime.get_venom_mist_fx_pipeline_status()
+	return status_value is Dictionary and bool((status_value as Dictionary).get("host_prewarmed", false))
 
 
 func prewarm_mythic_acquisition_cinematic_resources(owner: Object, module_getter: Callable) -> void:
@@ -1199,12 +1227,7 @@ func prewarm_mythic_acquisition_cinematic_resources_step(owner: Object, module_g
 				ModuleGetterRegistryAdapter.new(module_getter)
 			)
 		battle_mythic_acquisition_cinematic_host_prewarmed = true
-	mark_mythic_item_runtime_assets_deferred()
 	return true
-
-
-func mark_mythic_item_runtime_assets_deferred() -> void:
-	battle_mythic_item_runtime_prewarmed = true
 
 
 func prewarm_selected_character_runtime_resources(owner: Object, module_getter: Callable) -> void:

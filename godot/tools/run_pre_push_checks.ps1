@@ -85,6 +85,7 @@ $focusedSmoke = @(
     "res://tests/stage2_bgm_smoke.gd",
     "res://tests/game_audio_stage_bgm_audio_owner_smoke.gd",
     "res://tests/battle_boot_resource_prewarm_smoke.gd",
+    "res://tests/venom_mist_boot_prewarm_smoke.gd",
     "res://tests/stutter_b_boot_warmup_smoke.gd",
     "res://tests/battle_result_texture_prewarm_controller_owner_smoke.gd",
     "res://tests/battle_scene_ready_lifecycle_smoke.gd",

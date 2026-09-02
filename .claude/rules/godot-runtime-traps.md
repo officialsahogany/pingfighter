@@ -660,3 +660,12 @@ Full rule: `docs/godot_runtime_traps.md`.
 - 필수: `tear_down(false)`로 활성 envelope/입자/시계를 0으로 만들되 warmed runtime node는 보존한다.
 - 검증: 실제 네 sibling host의 deferred 부착·중첩 canvas 전환과 등록 경로 제거 RED를 함께 봉인한다.
 - 증보(9/1 재발): 경계 정리를 스테이지 전용 스코프로 좁히지 마라 — 볼 스폰 인트로 등 **코어 detached 호스트 전수**가 같은 경계의 대상이며, 인트로 도중 승리 전환 픽스처를 씰에 포함한다.
+
+## GRT-063 — Godot Draw-Path No-Alloc 계약의 부트 소유자 부재 트랩 (호출자 없음 ≠ 누수 없음, 호스트가 생성될 길이 없다)
+
+[Full ledger](../../docs/godot_runtime_traps.md#grt-063)
+
+- 증상: draw가 prewarmed host만 소비하는데 boot caller가 없으면 gameplay은 작동해도 VFX가 조용히 영구 null이다.
+- 필수: no-alloc 소비자와 짝인 boot/loading owner를 실제 공통 plan에 등록하고 required-module gate 뒤에서 실행한다.
+- 플래그: 모듈 획득과 host readiness 확인 뒤에만 완료하며, 전투 진입마다 host 유효성을 재검해 없으면 다시 prewarm한다.
+- 검증: 실제 module registry의 plan 완주·첫 draw attach/visible·stage transition rewarm과 dispatch 제거 RED를 함께 봉인한다.

@@ -113,6 +113,7 @@ class FakeActiveItemRuntime:
 
 class FakeMythicItemRuntime:
 	var prewarm_count := 0
+	var host_prewarmed := false
 	var acquisition_asset_prewarm_count := 0
 	var acquisition_asset_step_calls := 0
 	var acquisition_asset_complete_after := 3
@@ -122,6 +123,10 @@ class FakeMythicItemRuntime:
 
 	func prewarm_assets() -> void:
 		prewarm_count += 1
+		host_prewarmed = true
+
+	func get_venom_mist_fx_pipeline_status() -> Dictionary:
+		return {"host_prewarmed": host_prewarmed}
 
 	func prewarm_acquisition_cinematic_assets_step() -> bool:
 		acquisition_asset_step_calls += 1
@@ -692,7 +697,8 @@ func _run() -> void:
 	_expect(_registry.active_item_runtime.step_calls == 3, "stage runtime prewarm should stage active item assets before the first visible draw")
 	_expect(_registry.active_item_runtime.prewarm_count == 0, "stage runtime prewarm should avoid monolithic active item loading when staged")
 	_expect(_registry.active_item_runtime.last_visuals == _registry.active_item_hud_visuals, "active item prewarm should receive HUD visuals")
-	_expect(_registry.mythic_item_runtime.prewarm_count == 0, "stage runtime prewarm should defer mythic debug assets until needed")
+	_expect(_registry.mythic_item_runtime.prewarm_count == 1, "stage runtime prewarm should construct mythic detached FX hosts before the first draw")
+	_expect(_registry.mythic_item_runtime.host_prewarmed, "stage runtime prewarm should verify the Venom Mist host before setting its completion flag")
 	_expect(_registry.mythic_item_runtime.acquisition_asset_step_calls == 3, "stage runtime prewarm should stage mythic field-pickup cinematic static assets")
 	_expect(_registry.mythic_item_runtime.acquisition_asset_prewarm_count == 1, "stage runtime prewarm should warm mythic field-pickup cinematic static assets once")
 	_expect(_registry.mythic_item_runtime.acquisition_prewarm_count == 1, "stage runtime prewarm should build the mythic field-pickup Node2D host before ball-spawn intro")
@@ -709,13 +715,13 @@ func _run() -> void:
 	_expect(_registry.character_info.last_include_shared_icon_assets, "stage runtime character info prewarm should include shared icon assets")
 	_expect(_registry.character_info.last_lingpet_prewarm_pet_ids == ["maribo", "lunabi"], "stage runtime character info prewarm should warm every equipped lingpet slot")
 	_expect(_registry.character_info.last_perf_logger == _registry.battle_perf_logger, "stage runtime character info prewarm should receive the battle perf logger")
-	_expect(_registry.character_info.last_perf_label_prefix == "process.frame.stage_runtime_prewarm.step.5.character_info_prewarm.overlay", "stage runtime character info prewarm should pass the overlay perf label prefix")
+	_expect(_registry.character_info.last_perf_label_prefix == "process.frame.stage_runtime_prewarm.step.6.character_info_prewarm.overlay", "stage runtime character info prewarm should pass the overlay perf label prefix")
 	_expect(
-		_registry.battle_perf_logger.has_label_containing("stage_runtime_prewarm.step.5.character_info_prewarm.lingpet_slot_scan.2"),
+		_registry.battle_perf_logger.has_label_containing("stage_runtime_prewarm.step.6.character_info_prewarm.lingpet_slot_scan.2"),
 		"stage runtime character info prewarm should expose lingpet slot-count scan timing"
 	)
 	_expect(
-		_registry.battle_perf_logger.has_label_containing("stage_runtime_prewarm.step.5.character_info_prewarm.overlay_step"),
+		_registry.battle_perf_logger.has_label_containing("stage_runtime_prewarm.step.6.character_info_prewarm.overlay_step"),
 		"stage runtime character info prewarm should expose overlay staged prewarm timing"
 	)
 	_expect(_registry.result_screen.shell_prewarm_count == 0, "stage runtime prewarm should leave the stage-clear result shell for the dedicated result warmup")
@@ -772,6 +778,8 @@ func _run() -> void:
 	_verify_character_info_resolve_waits_for_threaded_script()
 	_verify_character_info_lingpet_prewarm_recomputes_for_stage_transition_slots()
 	_verify_runtime_perk_prewarm_completion_is_idempotent()
+	_verify_mythic_host_is_revalidated_after_cached_battle_entry()
+	_verify_mythic_prewarm_flag_waits_for_a_real_module()
 	await _verify_finished_threaded_script_requests_release_frame_gate()
 
 	for _cleanup_frame in range(4):
@@ -800,6 +808,35 @@ func _get_cached_module(key: String) -> Object:
 	# fixture registry is already materialized, so returning its existing fake
 	# objects models that contract without weakening the dedicated zero-create seal.
 	return _registry.get_instance(key)
+
+
+func _verify_mythic_host_is_revalidated_after_cached_battle_entry() -> void:
+	_registry = FakeRegistry.new()
+	var controller := BattleBootResourcePrewarmController.new()
+	var owner := FakeOwner.new()
+	controller.prewarm_stage_runtime_resources(owner, Callable(self, "_get_module"))
+	_expect(_registry.mythic_item_runtime.prewarm_count == 1, "initial battle entry must prewarm mythic runtime assets once")
+	_registry.mythic_item_runtime.host_prewarmed = false
+	controller.prewarm_stage_runtime_resources(owner, Callable(self, "_get_module"))
+	_expect(
+		_registry.mythic_item_runtime.prewarm_count == 2
+		and _registry.mythic_item_runtime.host_prewarmed,
+		"cached same-stage battle entry must revalidate and rebuild a missing Venom Mist host"
+	)
+
+
+func _verify_mythic_prewarm_flag_waits_for_a_real_module() -> void:
+	_registry = FakeRegistry.new()
+	_registry.mythic_item_runtime = null
+	var controller := BattleBootResourcePrewarmController.new()
+	_expect(
+		not controller.prewarm_mythic_item_runtime_resources(Callable(self, "_get_module")),
+		"mythic runtime prewarm must wait while the required module instance is unavailable"
+	)
+	_expect(
+		not bool(controller.get("battle_mythic_item_runtime_prewarmed")),
+		"mythic runtime completion flag must stay false until a real module finishes prewarming"
+	)
 
 
 func _verify_runtime_perk_prewarm_completion_is_idempotent() -> void:
@@ -1300,11 +1337,11 @@ func _verify_boot_warmup_detail_label_names_selected_character_module() -> void:
 	owner.current_stage = 3
 	owner.selected_character_type = "smasher"
 	var resource_prewarm: Object = _registry.resource_prewarm
-	resource_prewarm.set("stage_runtime_prewarm_step_index", 6)
+	resource_prewarm.set("stage_runtime_prewarm_step_index", 7)
 	resource_prewarm.set("selected_character_runtime_prewarm_step_character", "smasher")
 	resource_prewarm.set("selected_character_runtime_prewarm_step_index", 4)
 	_expect(
-		str(resource_prewarm.get_stage_runtime_prewarm_debug_label(owner)) == "06_selected_character.smasher.04_skill_cutin_overlay_host",
+		str(resource_prewarm.get_stage_runtime_prewarm_debug_label(owner)) == "07_selected_character.smasher.04_skill_cutin_overlay_host",
 		"stage runtime debug label should name the active selected-character module"
 	)
 
@@ -1312,7 +1349,7 @@ func _verify_boot_warmup_detail_label_names_selected_character_module() -> void:
 	warmup.set("boot_warmup_step", 17)
 	_expect(
 		str(warmup.get_current_sample_detail_label(owner, Callable(self, "_get_module"))) ==
-			"17_stage_runtime_resources.06_selected_character.smasher.04_skill_cutin_overlay_host",
+			"17_stage_runtime_resources.07_selected_character.smasher.04_skill_cutin_overlay_host",
 		"boot warmup detail label should carry the selected-character module through step 17"
 	)
 
@@ -1336,6 +1373,11 @@ func _verify_boot_warmup_uses_staged_runtime_prewarm() -> void:
 		"boot warmup should advance stage runtime resource prewarm one chunk per frame"
 	)
 	_expect(
+		resource_source.find("return prewarm_mythic_item_runtime_resources(module_getter)") >= 0
+			and resource_source.find("_require_threaded_module_instance_ready(module_getter, MYTHIC_ITEM_RUNTIME_MODULE_KEY)") >= 0,
+		"boot runtime plan must dispatch mythic runtime prewarm behind the required-module gate"
+	)
+	_expect(
 		resource_source.find("LingpetRailCard.prewarm_step()") >= 0,
 		"boot resource prewarm should stage lingpet rail-card loading"
 	)
@@ -1346,7 +1388,7 @@ func _verify_boot_warmup_uses_staged_runtime_prewarm() -> void:
 		"boot resource prewarm should warm lingpet runtime passive VFX assets before the first passive hit"
 	)
 	_expect(
-		label_source.find("\"09_lingpet_runtime\"") >= 0 and label_source.find("\"10_lingpet_rail_card\"") >= 0,
+		label_source.find("\"10_lingpet_runtime\"") >= 0 and label_source.find("\"11_lingpet_rail_card\"") >= 0,
 		"boot warmup sample labels should name lingpet runtime and rail-card prewarm steps"
 	)
 	_expect(

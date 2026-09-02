@@ -62,3 +62,4 @@ grt-059	Godot 스프라이트 셀 여백 × 패들 배율 트랩 (캐릭터가 �
 grt-060	Godot 보스 스킬카드 0-초기화 즉시-ready 트랩
 grt-061	Godot 하위 즉시 렌더러 Caller-Transform 초기화 트랩
 grt-062	Godot 동일-씬 전투종료 Detached-FX 부모탐색 누락 트랩
+grt-063	Godot Draw-Path No-Alloc 계약의 부트 소유자 부재 트랩 (호출자 없음 ≠ 누수 없음, 호스트가 생성될 길이 없다)

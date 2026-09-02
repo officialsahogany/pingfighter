@@ -172,6 +172,7 @@ them. Heading text must match between registry essence and ledger.
 - [GRT-060](docs/godot_runtime_traps.md#grt-060) — Godot 보스 스킬카드 0-초기화 즉시-ready 트랩
 - [GRT-061](docs/godot_runtime_traps.md#grt-061) — Godot 하위 즉시 렌더러 Caller-Transform 초기화 트랩
 - [GRT-062](docs/godot_runtime_traps.md#grt-062) — Godot 동일-씬 전투종료 Detached-FX 부모탐색 누락 트랩
+- [GRT-063](docs/godot_runtime_traps.md#grt-063) — Godot Draw-Path No-Alloc 계약의 부트 소유자 부재 트랩 (호출자 없음 ≠ 누수 없음, 호스트가 생성될 길이 없다)
 
 ## Legacy reference
 

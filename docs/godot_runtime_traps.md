@@ -4172,3 +4172,42 @@ clear-to-map entry에서 visible intro quad를 1개 이상 만든 뒤 controller
 잔존 0과 두 warmed host 재사용을 단언한다.
 `Z2R_DISABLE_TOWER_MAP_DETACHED_FX_CLEANUP_FIXTURE=1`은 production 경계 호출만 제거해
 controller, quad, FX host, pillar overlay 단언을 함께 RED로 만든다.
+
+---
+
+<a id="grt-063"></a>
+## Godot Draw-Path No-Alloc 계약의 부트 소유자 부재 트랩 (호출자 없음 ≠ 누수 없음, 호스트가 생성될 길이 없다)
+
+**사건 (2026-09-02, 독운공 독안개).** `mythic_item_field_effect_renderer.gd`는
+GRT-003을 지키기 위해 draw-time `_get_or_attach_venom_mist_fx_host()`에서 새 host를
+만들지 않고, `prewarm_assets()`가 미리 만든 detached host만 붙이도록 바뀌었다. 그러나
+`battle_boot_resource_prewarm_controller.gd`의 공통 stage-runtime plan에는 mythic
+runtime 단계가 없었다. 존재하던 `prewarm_mythic_item_runtime_resources()`도 호출자가
+없었고, 실행 전에 완료 플래그부터 올려 module이 null이면 영구 skip했다. 그 결과
+슬로우·사운드·게이지 드레인은 정상인데 host는 계속 null이라 화면에 독안개만 보이지
+않았으며 오류 로그도 남지 않았다. 픽스처가 `runtime.prewarm_assets()`를 직접 호출한
+기존 Vulkan QA는 생산 경로의 빈 boot edge를 가렸다.
+
+**메커니즘.** no-alloc draw 계약은 allocation을 없애는 절반의 계약일 뿐이다. 대응하는
+boot/loading owner가 실제 module registry와 plan에서 호출되지 않으면 객체를 생성할
+합법 경로 자체가 사라진다. 따라서 "호출자가 없으니 누수 없음"은 안전 판정이 아니다.
+해당 객체가 필수 presentation이면 caller 부재는 누수가 아니라 영구 미생성 결함이다.
+완료 플래그를 작업 전에 세우는 것도 module readiness 지연을 성공으로 오인해 같은
+결함을 고착한다.
+
+**규칙.** hot draw가 cached host만 소비하면, 그 host의 생성 owner를 공통 boot 또는
+stage loading plan의 명시적 라벨/단계로 등록한다. 모듈은
+`_require_threaded_module_instance_ready()` 뒤에 실제로 얻고, prewarm 호출과
+`host_prewarmed` readiness 확인이 끝난 뒤에만 완료 플래그를 true로 만든다. detached
+host는 scene/cancel/transition에서 free될 수 있으므로 stage plan 캐시만 믿지 않는다.
+모든 전투 진입 호출은 캐시 반환 전에 host validity를 다시 확인하고, 없으면 draw가
+아니라 loading owner에서 다시 prewarm한다.
+
+**봉인.** `venom_mist_boot_prewarm_smoke.gd`는 실제 `GameplayModuleRegistry`가 소유한
+`mythic_item_runtime`을 required-module gate로 얻어 공통 plan을 끝까지 돌린다. 픽스처
+직접 `prewarm_assets()` 호출 없이 boot 직후 `host_prewarmed`, 첫 독안개 draw의
+`host_attached`/`visible`, host free 뒤 stage 전환 plan의 재프리웜과 재부착을
+단언한다. `VENOM_MIST_DISABLE_BOOT_PREWARM_DISPATCH_FIXTURE=1`은 공통 단계의 dispatch만
+제거해 host prewarm·attach·visible 세 단언을 RED로 만든다. 1180×680 windowed Vulkan
+QA는 같은 boot plan 뒤 발동 직후와 보스 진입 강조 두 프레임을 저장하며, 도구 소스에
+`_runtime.prewarm_assets()` 직접 호출이 없음을 씰이 확인한다.
