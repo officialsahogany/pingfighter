@@ -76,6 +76,8 @@ env:
     res://tests/runtime_perk_progression_equivalence_smoke.gd
     res://tests/perk_polish_amplify_smoke.gd
     res://tests/project_resource_loader_import_preference_smoke.gd
+    res://tests/large_texture_raw_decode_audit_smoke.gd
+    res://tests/character_selection_viper_start_smoke.gd
     res://tests/stage2_bgm_smoke.gd
     res://tests/game_audio_stage_bgm_audio_owner_smoke.gd
     res://tests/battle_boot_resource_prewarm_smoke.gd

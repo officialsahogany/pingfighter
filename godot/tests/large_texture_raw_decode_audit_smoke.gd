@@ -17,6 +17,9 @@ func _init() -> void:
 	var lingpet_cache_source := FileAccess.get_file_as_string("res://scripts/lingpet/lingpet_visual_texture_cache.gd")
 	var lingpet_panel_source := FileAccess.get_file_as_string("res://scripts/hud/character_info_overlay_lingpet_texture_loader.gd")
 	var lingpet_catalog_source := FileAccess.get_file_as_string("res://scripts/lingpet/lingpet_catalog.gd")
+	var guardian_spring_catalog_source := FileAccess.get_file_as_string(
+		"res://scripts/tower_ascent/tower_guardian_spring_presentation_asset_catalog.gd"
+	)
 
 	var character_sync_body := _function_body(character_prewarm_source, "func _load_job_synchronously(")
 	_expect(
@@ -155,6 +158,16 @@ func _init() -> void:
 		lingpet_catalog_passive_pool_body.find("_texture_resource_exists(icon_path)") >= 0
 			and lingpet_catalog_passive_pool_body.find("FileAccess.file_exists") < 0,
 		"lingpet catalog passive skill pool icon validation should require import/ResourceLoader-visible textures"
+	)
+	var guardian_spring_load_body := _function_body(
+		guardian_spring_catalog_source,
+		"func _load_bitmap_once("
+	)
+	_expect(
+		guardian_spring_load_body.find("ProjectResourceLoader.load_texture(path)") >= 0
+			and guardian_spring_load_body.find("imported_texture.get_image()") >= 0
+			and guardian_spring_load_body.find("Image.load_from_file(") < 0,
+		"guardian spring source-pixel textures should decode through the export-safe central loader"
 	)
 
 	_verify_raw_source_decode_confined_to_central_loader()

@@ -287,15 +287,24 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-# Menu-idle background prewarm starts one worker request for the selected
-# character + entry stage, but deliberately leaves terminal collection/GPU
-# upload to the confirmed battle loading owner. Already-cached jobs still skip
-# in bounded batches. Paused during the confirm intro so the cinematic and the
-# battle scene change keep the IO worker to themselves.
+# Menu idle only advances already-cached entry jobs. The first uncached request
+# is started after the confirmation exit flash begins, so CompressedTexture2D
+# render-server upload cannot hitch a visible idle frame.
 
 
 func _update_entry_background_prewarm() -> void:
-	if Engine.is_editor_hint() or _confirm_intro_state.active:
+	if Engine.is_editor_hint():
+		return
+	if _confirm_intro_state.active:
+		if (
+			_confirm_intro_state.exit_flash_started
+			and entry_background_prewarm != null
+			and entry_background_prewarm.has_method("update_for_confirmed_loading")
+		):
+			entry_background_prewarm.update_for_confirmed_loading(
+				_selected_character_runtime_type(),
+				_selected_entry_stage_id()
+			)
 		return
 	if entry_background_prewarm == null or not entry_background_prewarm.has_method("update"):
 		return

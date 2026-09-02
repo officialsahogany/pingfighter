@@ -95,8 +95,8 @@ func _run() -> void:
 		"Han Miryang catalog portrait should share the accepted exact-five-head design"
 	)
 	_expect(
-		str(smasher.get("live2d_preview_still_path", "")).ends_with("han_miryang_ornate_exact5head_v5_upperbody_idle_loop97_autosprite_v5_max_flagship_native97_4s_x4plusanime_hq1024_materialedge_rgb_lossless_paged_still_hq1024_materialedge_rgb_lossless_safe.png"),
-		"Han Miryang live actor should use the promoted Max frame-zero still"
+		str(smasher.get("live2d_preview_still_path", "")).ends_with("han_miryang_idle_max97_clean_master_v37_white_edge_locked_slow_still_safe.png"),
+		"Han Miryang live actor should use the current white-edge-locked Max still"
 	)
 	_expect(
 		str(smasher.get("live2d_fullframe_sheet_path", "")).ends_with("han_miryang_ornate_exact5head_v5_upperbody_autosprite_v1_idle_loop49_realesrgan_animev3_hq1024_temporal_e2_residual_r5_global_g17_r8n_rgb_lossless_safe.png"),
@@ -122,8 +122,8 @@ func _run() -> void:
 	var smasher_sheet := load(str(smasher.get("live2d_fullframe_sheet_path", ""))) as Texture2D
 	_expect(smasher_sheet != null, "smasher immutable clean-alpha master should load")
 	_expect(
-		str(smasher.get("confirm_intro_sheet_path", "")).ends_with("han_miryang_ornate_exact5head_v5_upperbody_autosprite_v1_click_once49_autosprite_v3_realesrgan_animev3_hq1024_temporal_e2_global_c4_lossless_safe.png"),
-		"Han Miryang confirm should use the accepted exact-five-head click reaction"
+		str(smasher.get("confirm_intro_sheet_path", "")).ends_with("han_miryang_click97_v3_source49_oflow97_hq1024_lossless_paged_page00_safe.png"),
+		"Han Miryang confirm should use the current 97-frame lossless paged reaction"
 	)
 	_expect(str(smasher.get("click_motion_sheet_path", "")) == str(smasher.get("confirm_intro_sheet_path", "")), "Han Miryang preview click should share the accepted confirm reaction")
 	_expect(not bool(smasher.get("click_motion_disabled", true)), "Han Miryang preview click reaction should remain enabled")

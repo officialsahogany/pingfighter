@@ -7,6 +7,9 @@ static func build_confirm_intro_config(character: Dictionary) -> Dictionary:
 		return {}
 	return {
 		"path": sheet_path,
+		"pages": character.get("confirm_intro_pages", []),
+		"overlay_only": bool(character.get("confirm_intro_overlay_only", false)),
+		"overlay_source_rect": character.get("confirm_intro_overlay_source_rect", Rect2()),
 		"cols": int(character.get("confirm_intro_cols", 1)),
 		"rows": int(character.get("confirm_intro_rows", 1)),
 		"count": int(character.get("confirm_intro_count", 1)),
@@ -28,10 +31,15 @@ static func build_confirm_intro_config(character: Dictionary) -> Dictionary:
 
 
 static func build_preview_click_motion_config(character: Dictionary) -> Dictionary:
+	if bool(character.get("click_motion_disabled", false)):
+		return {}
 	var sheet_path := str(character.get("click_motion_sheet_path", ""))
 	if sheet_path != "":
 		return {
 			"path": sheet_path,
+			"pages": character.get("click_motion_pages", character.get("confirm_intro_pages", [])),
+			"overlay_only": bool(character.get("click_motion_overlay_only", character.get("confirm_intro_overlay_only", false))),
+			"overlay_source_rect": character.get("click_motion_overlay_source_rect", character.get("confirm_intro_overlay_source_rect", Rect2())),
 			"cols": int(character.get("click_motion_cols", character.get("confirm_intro_cols", 1))),
 			"rows": int(character.get("click_motion_rows", character.get("confirm_intro_rows", 1))),
 			"count": int(character.get("click_motion_count", character.get("confirm_intro_count", 1))),
@@ -81,9 +89,43 @@ static func build_preview_click_motion_config(character: Dictionary) -> Dictiona
 	}
 
 
+static func build_preview_chest_click_motion_config(character: Dictionary) -> Dictionary:
+	if bool(character.get("chest_click_motion_disabled", false)):
+		return {}
+	var sheet_path := str(character.get("chest_click_motion_sheet_path", ""))
+	if sheet_path == "":
+		return {}
+	return {
+		"path": sheet_path,
+		"pages": character.get("chest_click_motion_pages", []),
+		"overlay_only": bool(character.get("chest_click_motion_overlay_only", false)),
+		"overlay_source_rect": character.get("chest_click_motion_overlay_source_rect", Rect2()),
+		"cols": int(character.get("chest_click_motion_cols", 1)),
+		"rows": int(character.get("chest_click_motion_rows", 1)),
+		"count": int(character.get("chest_click_motion_count", 1)),
+		"interval": float(character.get("chest_click_motion_interval", 0.033)),
+		"min_interval": float(character.get("chest_click_motion_min_interval", 0.016)),
+		"min_duration": float(character.get("chest_click_motion_min_duration", 0.0)),
+		"trim_transparent_source": bool(character.get("chest_click_motion_trim_transparent_source", false)),
+		"trim_rect": character.get("chest_click_motion_trim_rect", Rect2()),
+		"float_motion_enabled": bool(character.get("chest_click_motion_float_motion_enabled", false)),
+		"align_bottom_to_cutline": bool(character.get("chest_click_motion_align_bottom_to_cutline", false)),
+		"transition_duration": float(character.get("chest_click_motion_transition_duration", 0.0)),
+		"return_transition_duration": float(character.get("chest_click_motion_return_transition_duration", 0.18)),
+		"restore_elapsed_mode": str(character.get("chest_click_motion_restore_elapsed_mode", "restart")),
+		"stage_scale": float(character.get("chest_click_motion_stage_scale", 1.0)),
+		"stage_x_offset_ratio": float(character.get("chest_click_motion_stage_x_offset_ratio", 0.0)),
+		"stage_y_offset_ratio": float(character.get("chest_click_motion_stage_y_offset_ratio", 0.0)),
+		"restore_after_finish": true,
+	}
+
+
 static func _build_confirm_intro_preview_fallback(character: Dictionary, confirm_path: String) -> Dictionary:
 	return {
 		"path": confirm_path,
+		"pages": character.get("confirm_intro_pages", []),
+		"overlay_only": bool(character.get("confirm_intro_overlay_only", false)),
+		"overlay_source_rect": character.get("confirm_intro_overlay_source_rect", Rect2()),
 		"cols": int(character.get("confirm_intro_cols", 1)),
 		"rows": int(character.get("confirm_intro_rows", 1)),
 		"count": int(character.get("confirm_intro_count", 1)),

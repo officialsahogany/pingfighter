@@ -84,6 +84,11 @@ func toggle_bgm(tree: SceneTree) -> bool:
 func prepare_click_voice(character: Dictionary) -> void:
 	if click_voice_player == null:
 		return
+	# A silent reaction must clear any previous character's delayed/loaded
+	# click voice before the normal confirm-voice fallback is considered.
+	stop_click_voice()
+	if bool(character.get("click_motion_voice_disabled", false)):
+		return
 	var path := str(character.get("click_motion_voice_path", ""))
 	if path == "":
 		path = str(character.get("confirm_intro_voice_path", ""))
@@ -92,7 +97,6 @@ func prepare_click_voice(character: Dictionary) -> void:
 	var stream := ProjectResourceLoader.load_audio_stream(path)
 	if stream == null:
 		return
-	click_voice_player.stop()
 	click_voice_player.stream = stream
 	click_voice_player.volume_db = float(character.get(
 		"click_motion_voice_volume_db",

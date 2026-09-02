@@ -3,7 +3,8 @@ param(
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path,
     [ValidateSet("A1", "A2", "All")]
     [string]$Mode = "All",
-    [string]$OutputDir = ""
+    [string]$OutputDir = "",
+    [switch]$UnsafeIdleRequests
 )
 
 $ErrorActionPreference = "Stop"
@@ -28,15 +29,20 @@ try {
     $modes = if ($Mode -eq "All") { @("A1", "A2") } else { @($Mode) }
     foreach ($currentMode in $modes) {
         $modeSlug = $currentMode.ToLowerInvariant()
+        $runSlug = if ($UnsafeIdleRequests -and $currentMode -eq "A1") { "${modeSlug}_unsafe" } else { $modeSlug }
         $timestamp = [DateTime]::UtcNow.ToString("yyyyMMddHHmmssfff")
         $logPath = Join-Path $logDir (
-            "character_select_stutter_a_{0}_{1}_{2}.log" -f $modeSlug, $PID, $timestamp
+            "character_select_stutter_a_{0}_{1}_{2}.log" -f $runSlug, $PID, $timestamp
         )
         $artifactPath = Join-Path $OutputDir (
-            "character_select_stutter_a_{0}_{1}_{2}.txt" -f $modeSlug, $PID, $timestamp
+            "character_select_stutter_a_{0}_{1}_{2}.txt" -f $runSlug, $PID, $timestamp
         )
         $previousErrorActionPreference = $ErrorActionPreference
         $ErrorActionPreference = "Continue"
+        $userArgs = @("--stutter-a-mode=$modeSlug")
+        if ($UnsafeIdleRequests -and $currentMode -eq "A1") {
+            $userArgs += "--stutter-a-unsafe-idle-requests"
+        }
         try {
             $output = @(& $godotPath `
                 --path $ProjectPath `
@@ -46,7 +52,7 @@ try {
                 --rendering-driver vulkan `
                 --log-file $logPath `
                 -s res://tests/character_select_stutter_a_vulkan_qa.gd `
-                -- "--stutter-a-mode=$modeSlug" 2>&1)
+                -- @userArgs 2>&1)
             $exitCode = $LASTEXITCODE
         }
         finally {

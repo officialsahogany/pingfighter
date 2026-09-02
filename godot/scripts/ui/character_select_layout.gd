@@ -2,6 +2,24 @@ extends RefCounted
 
 const DESKTOP_BREAKPOINT := 980.0
 const NARROW_MOBILE_BREAKPOINT := 640.0
+const INFO_CONTENT_INSET_LEFT := 40.0
+const INFO_CONTENT_INSET_RIGHT := 40.0
+const INFO_CONTENT_INSET_BOTTOM := 24.0
+const SIGNATURE_SKILL_COUNT := 3
+const SIGNATURE_SKILL_SOCKET_SIZE := 72.0
+const SIGNATURE_SKILL_SOCKET_GLOW_MARGIN := 5.0
+const SIGNATURE_SKILL_GAP := 14.0
+const RAIL_PAINTED_SAFE_INSET_X := 48.0
+const RAIL_CTA_INSET_X := 54.0
+const RAIL_CTA_BOTTOM_INSET := 48.0
+const RAIL_CTA_HEIGHT := 50.0
+const RAIL_CTA_PANEL_GAP := 12.0
+const RAIL_CTA_FOOTER_RESERVE := RAIL_CTA_BOTTOM_INSET + RAIL_CTA_HEIGHT + RAIL_CTA_PANEL_GAP - 8.0
+const FULL_BODY_RAIL_WIDTH_RATIO := 0.23
+const FULL_BODY_RAIL_MIN_WIDTH := 360.0
+const FULL_BODY_RAIL_MAX_WIDTH := 460.0
+const FULL_BODY_RAIL_TOP := 88.0
+const FULL_BODY_RAIL_BOTTOM_MARGIN := 54.0
 
 
 static func action_bar_layout(view_size: Vector2, league_buttons: Array) -> Dictionary:
@@ -34,7 +52,12 @@ static func action_bar_layout(view_size: Vector2, league_buttons: Array) -> Dict
 	var rail := full_body_rail_rect(view_size)
 	var confirm := Rect2(view_size.x - view_size.x * 0.09 - 214.0, bottom_y - 8.0, 214.0, 50.0)
 	if rail.has_area():
-		confirm = Rect2(rail.position.x + 14.0, rail.end.y - 64.0, rail.size.x - 28.0, 50.0)
+		confirm = Rect2(
+			rail.position.x + RAIL_CTA_INSET_X,
+			rail.end.y - RAIL_CTA_BOTTOM_INSET - RAIL_CTA_HEIGHT,
+			rail.size.x - RAIL_CTA_INSET_X * 2.0,
+			RAIL_CTA_HEIGHT
+		)
 	var back := Rect2(card_column_rect(view_size).position.x + 14.0, bottom_y + 2.0, 106.0, 34.0)
 	# League tabs share the bottom band with back/confirm. A fixed 150px width
 	# centered on the screen overlaps back (left) and the floating confirm
@@ -169,10 +192,19 @@ static func full_body_rail_rect(view_size: Vector2) -> Rect2:
 	var column := card_column_rect(view_size)
 	var x := column.end.x + 24.0
 	var right_margin := layout_right_margin(view_size)
-	var width: float = clamp(view_size.x * 0.155, 264.0, 300.0)
+	var width: float = clamp(
+		view_size.x * FULL_BODY_RAIL_WIDTH_RATIO,
+		FULL_BODY_RAIL_MIN_WIDTH,
+		FULL_BODY_RAIL_MAX_WIDTH
+	)
 	if view_size.x - right_margin - x < 560.0 + 24.0 + width:
 		return Rect2()
-	return Rect2(view_size.x - right_margin - width, 116.0, width, max(360.0, view_size.y - 238.0))
+	return Rect2(
+		view_size.x - right_margin - width,
+		FULL_BODY_RAIL_TOP,
+		width,
+		max(360.0, view_size.y - FULL_BODY_RAIL_TOP - FULL_BODY_RAIL_BOTTOM_MARGIN)
+	)
 
 
 static func info_panel_rect(view_size: Vector2, preview: Rect2) -> Rect2:
@@ -195,12 +227,16 @@ static func info_panel_width(view_size: Vector2) -> float:
 
 
 static func build_info_panel_layout(rect: Rect2, character: Dictionary, font: Font) -> Dictionary:
-	var content_left := rect.position.x + 26.0
-	var content_width: float = max(80.0, rect.size.x - 52.0)
+	var content_left := rect.position.x + INFO_CONTENT_INSET_LEFT
+	var content_width: float = max(80.0, rect.size.x - INFO_CONTENT_INSET_LEFT - INFO_CONTENT_INSET_RIGHT)
 	var content_right := content_left + content_width
 	var y := rect.position.y + 22.0
 	var layout := {
 		"role_top_left": Vector2(content_left, y),
+		"safe_content_rect": Rect2(
+			Vector2(content_left, rect.position.y + 16.0),
+			Vector2(content_width, maxf(0.0, rect.size.y - 16.0 - INFO_CONTENT_INSET_BOTTOM))
+		),
 	}
 	var role_lines := wrapped_text_lines(font, str(character.get("role", "")), content_width, 14, 2)
 	layout["role_lines"] = role_lines
@@ -210,7 +246,9 @@ static func build_info_panel_layout(rect: Rect2, character: Dictionary, font: Fo
 	layout["name_top_left"] = name_top_left
 	var character_name := str(character.get("character_name", character.get("name", "")))
 	var class_label := str(character.get("class_name", character.get("name", "")))
-	var name_size := font.get_string_size(character_name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 31)
+	var name_font_size := fitted_font_size(font, character_name, content_width, 31, 20)
+	layout["name_font_size"] = name_font_size
+	var name_size := font.get_string_size(character_name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, name_font_size)
 	var resolved_badge_size := badge_size(font, class_label, 14)
 	var badge_top_left := Vector2(content_left + name_size.x + 18.0, name_top_left.y + 1.0)
 	var name_bottom: float = name_top_left.y + 37.0
@@ -244,15 +282,9 @@ static func build_info_panel_layout(rect: Rect2, character: Dictionary, font: Fo
 
 	if bool(character.get("unlocked", false)):
 		var skills_label_top_left := Vector2(content_left, y + 2.0)
-		var ring_core_size := 50.0
-		var ring_core_gap := 18.0
-		var skill_row_width := maxf(174.0, content_width - ring_core_size - ring_core_gap)
-		var skill_rect := Rect2(Vector2(content_left, skills_label_top_left.y + 26.0), Vector2(skill_row_width, 56.0))
-		var ring_core_rect := Rect2(Vector2(content_right - ring_core_size, skill_rect.position.y), Vector2(ring_core_size, ring_core_size))
+		var skill_rect := Rect2(Vector2(content_left, skills_label_top_left.y + 26.0), Vector2(content_width, 82.0))
 		layout["skills_label_top_left"] = skills_label_top_left
 		layout["skill_rect"] = skill_rect
-		layout["ring_core_label_top_left"] = Vector2(ring_core_rect.position.x, skills_label_top_left.y)
-		layout["ring_core_rect"] = ring_core_rect
 		y = skill_rect.end.y
 	else:
 		var locked_status_rect := Rect2(Vector2(content_left, y + 4.0), Vector2(content_width, 76.0))
@@ -265,10 +297,55 @@ static func build_info_panel_layout(rect: Rect2, character: Dictionary, font: Fo
 		layout["full_body_rect"] = Rect2()
 	else:
 		layout["full_body_rect"] = Rect2(
-			Vector2(rect.position.x + 22.0, full_body_top),
-			Vector2(max(80.0, rect.size.x - 44.0), full_body_height)
+			Vector2(content_left, full_body_top),
+			Vector2(content_width, full_body_height)
 		)
 	return layout
+
+
+static func signature_skill_icon_rects(rect: Rect2, requested_count: int) -> Array[Rect2]:
+	var result: Array[Rect2] = []
+	var count := mini(SIGNATURE_SKILL_COUNT, maxi(0, requested_count))
+	if count <= 0 or not rect.has_area():
+		return result
+	var safe_rect := rect.grow(-SIGNATURE_SKILL_SOCKET_GLOW_MARGIN)
+	if not safe_rect.has_area():
+		return result
+	var icon_size := minf(SIGNATURE_SKILL_SOCKET_SIZE, safe_rect.size.y)
+	var gap := SIGNATURE_SKILL_GAP
+	var total_width := icon_size * float(count) + gap * float(maxi(0, count - 1))
+	if total_width > safe_rect.size.x:
+		icon_size = maxf(8.0, floorf((safe_rect.size.x - gap * float(maxi(0, count - 1))) / float(count)))
+		total_width = icon_size * float(count) + gap * float(maxi(0, count - 1))
+	var start_x := safe_rect.get_center().x - total_width * 0.5
+	var start_y := safe_rect.get_center().y - icon_size * 0.5
+	for icon_index in range(count):
+		result.append(Rect2(Vector2(start_x + float(icon_index) * (icon_size + gap), start_y), Vector2.ONE * icon_size))
+	return result
+
+
+static func fitted_font_size(font: Font, text: String, max_width: float, preferred_size: int, minimum_size: int) -> int:
+	var resolved_preferred := maxi(1, preferred_size)
+	var resolved_minimum := clampi(minimum_size, 1, resolved_preferred)
+	for candidate_size in range(resolved_preferred, resolved_minimum - 1, -1):
+		if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, candidate_size).x <= max_width:
+			return candidate_size
+	return resolved_minimum
+
+
+static func ellipsized_text(font: Font, text: String, max_width: float, font_size: int) -> String:
+	if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x <= max_width:
+		return text
+	var ellipsis := "…"
+	if font.get_string_size(ellipsis, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x > max_width:
+		return ""
+	var resolved := text
+	while not resolved.is_empty():
+		resolved = resolved.left(resolved.length() - 1).strip_edges()
+		var candidate := resolved + ellipsis
+		if font.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x <= max_width:
+			return candidate
+	return ellipsis
 
 
 static func info_panel_visible_blocks(rect: Rect2, layout: Dictionary, unlocked: bool) -> Dictionary:
@@ -340,9 +417,9 @@ static func badge_size(font: Font, label: String, font_size: int) -> Vector2:
 static func full_body_microstat_rows(character: Dictionary) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	for entry_value in [
-		{"label": "HEIGHT", "key": "lore_height"},
-		{"label": "WEIGHT", "key": "lore_weight"},
-		{"label": "AFFILIATION", "key": "lore_affiliation"},
+		{"label": "신장", "key": "lore_height"},
+		{"label": "체중", "key": "lore_weight"},
+		{"label": "소속", "key": "lore_affiliation"},
 	]:
 		var entry: Dictionary = entry_value
 		var value := str(character.get(str(entry.get("key", "")), "")).strip_edges()

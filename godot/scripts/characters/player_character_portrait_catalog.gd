@@ -11,7 +11,7 @@ const PORTRAIT_SPECS := {
 		"source_height_ratio": 0.34,
 	},
 	"soldier": {
-		"path": "res://assets/ui/character_live2d/rena_hwangyeok_bandit_upperbody_idle_loop49_autosprite_v20_still_hardcut.png",
+		"path": "res://assets/ui/character_live2d/horan_sangun_gunner_upperbody_autosprite_legacy1536_v1_still_hq1536_safe.png",
 		"face_focus": Vector2(0.60, 0.20),
 		"source_height_ratio": 0.34,
 	},

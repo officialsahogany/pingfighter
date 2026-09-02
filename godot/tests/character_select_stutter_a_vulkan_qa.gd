@@ -14,6 +14,8 @@ const A1_P95_LIMIT_MSEC := 16.0
 const A1_MAX_LIMIT_MSEC := 33.0
 const A2_READY_LIMIT_MSEC := 1000.0
 const A2_CLICK_LIMIT_MSEC := 50.0
+const A1_EXPECTED_JOB_COUNT := 89
+const A1_MAX_LOADING_HANDOFF_FRAMES := 1440
 
 var _failures: Array[String] = []
 var _one_shot_started := false
@@ -60,6 +62,8 @@ func _run_a1_idle_frame_probe() -> void:
 	for _frame in range(FIRST_SECOND_FRAME_COUNT):
 		await process_frame
 	var prewarmer: Object = BattleEntryBackgroundPrewarm.new()
+	var unsafe_idle_requests := _has_user_arg("--stutter-a-unsafe-idle-requests")
+	prewarmer.call("set_allow_idle_thread_requests_for_tests", unsafe_idle_requests)
 	screen.set("entry_background_prewarm", prewarmer)
 	_expect(prewarmer != null, "A1 ON leg must use the production entry prewarmer")
 	var on_metrics := await _measure_frames(FRAME_SAMPLE_COUNT)
@@ -67,17 +71,68 @@ func _run_a1_idle_frame_probe() -> void:
 	var handed_to_loading := (
 		prewarmer != null
 		and not bool(prewarmer.call("is_finished"))
-		and ProjectResourceLoader.has_threaded_prewarm_in_flight()
+		and bool(prewarmer.call("has_pending_loading_handoff"))
 	)
+	var idle_diagnostics: Dictionary = prewarmer.call("get_diagnostic_snapshot")
 	_print_frame_metrics("A1_ON", on_metrics, {
 		"job_count": job_count,
 		"handed_to_loading": handed_to_loading,
 		"prewarm_frames": prewarm_frames,
+		"diagnostics": idle_diagnostics,
 	})
 	_expect(float(on_metrics.get("p95_ms", INF)) <= A1_P95_LIMIT_MSEC, "A1 ON p95 must be <=16ms")
 	_expect(float(on_metrics.get("max_ms", INF)) <= A1_MAX_LIMIT_MSEC, "A1 ON max must be <=33ms")
-	_expect(job_count > 0, "A1 production job coverage must remain non-empty")
+	_expect(job_count == A1_EXPECTED_JOB_COUNT, "A1 production job coverage must remain fixed at 89")
 	_expect(handed_to_loading, "A1 unfinished jobs must be explicitly handed to battle loading")
+	_expect(
+		not str(idle_diagnostics.get("first_uncached_path", "")).is_empty(),
+		"A1 probe must identify the first uncached production asset"
+	)
+	_expect(
+		int(idle_diagnostics.get("first_uncached_imported_bytes", -1)) > 0,
+		"A1 probe must record the first uncached imported artifact size"
+	)
+	if not unsafe_idle_requests:
+		_expect(
+			bool(idle_diagnostics.get("idle_deferred_first_uncached", false))
+				and int(idle_diagnostics.get("first_uncached_request_frame", -1)) < 0,
+			"A1 live idle must defer the first uncached request to confirmed loading"
+		)
+
+	var loading_started_usec := Time.get_ticks_usec()
+	var loading_handoff_frames := 0
+	var loading_start_job_index := int(prewarmer.call("get_job_index"))
+	while (
+		int(prewarmer.call("get_job_index")) <= loading_start_job_index
+		and loading_handoff_frames < A1_MAX_LOADING_HANDOFF_FRAMES
+	):
+		prewarmer.call(
+			"update_for_confirmed_loading",
+			screen.call("_selected_character_runtime_type"),
+			screen.call("_selected_entry_stage_id")
+		)
+		loading_handoff_frames += 1
+		await process_frame
+	var loading_handoff_ms := float(Time.get_ticks_usec() - loading_started_usec) / 1000.0
+	var loading_diagnostics: Dictionary = prewarmer.call("get_diagnostic_snapshot")
+	print(
+		"character_select_stutter_a_vulkan_qa: A1_LOADING_HANDOFF first_job_ms=%.3f frames=%d path=%s source_bytes=%d imported_bytes=%d request_frame=%d loaded_frame=%d idle_request_gate=%s" % [
+			loading_handoff_ms,
+			loading_handoff_frames,
+			str(loading_diagnostics.get("first_uncached_path", "")),
+			int(loading_diagnostics.get("first_uncached_source_bytes", -1)),
+			int(loading_diagnostics.get("first_uncached_imported_bytes", -1)),
+			int(loading_diagnostics.get("first_uncached_request_frame", -1)),
+			int(loading_diagnostics.get("first_uncached_loaded_frame", -1)),
+			not unsafe_idle_requests,
+		]
+	)
+	_expect(
+		int(prewarmer.call("get_job_index")) > loading_start_job_index,
+		"A1 confirmed-loading handoff must resolve the first deferred job"
+	)
+	if unsafe_idle_requests:
+		_expect(false, "A1 deliberate reverse: live-idle texture request gate was disabled")
 
 	screen.set("entry_background_prewarm", null)
 	var off_metrics := await _measure_frames(FRAME_SAMPLE_COUNT)
@@ -161,17 +216,25 @@ func _run_a2_cold_probe() -> void:
 
 func _measure_frames(frame_count: int) -> Dictionary:
 	var samples: Array[float] = []
+	var sample_frames: Array[int] = []
 	for _frame in range(frame_count):
 		var started_usec := Time.get_ticks_usec()
 		await process_frame
 		samples.append(float(Time.get_ticks_usec() - started_usec) / 1000.0)
+		sample_frames.append(Engine.get_process_frames())
 	var sorted_samples := samples.duplicate()
 	sorted_samples.sort()
 	var total := 0.0
 	var over_20 := 0
 	var over_50 := 0
-	for sample in samples:
+	var max_sample := -1.0
+	var max_engine_frame := -1
+	for sample_index in range(samples.size()):
+		var sample := samples[sample_index]
 		total += sample
+		if sample > max_sample:
+			max_sample = sample
+			max_engine_frame = sample_frames[sample_index]
 		if sample > 20.0:
 			over_20 += 1
 		if sample > 50.0:
@@ -183,6 +246,7 @@ func _measure_frames(frame_count: int) -> Dictionary:
 		"p95_ms": _percentile(sorted_samples, 0.95),
 		"p99_ms": _percentile(sorted_samples, 0.99),
 		"max_ms": sorted_samples[-1] if not sorted_samples.is_empty() else 0.0,
+		"max_engine_frame": max_engine_frame,
 		"over_20": over_20,
 		"over_50": over_50,
 	}
@@ -196,8 +260,9 @@ func _percentile(sorted_samples: Array, ratio: float) -> float:
 
 
 func _print_frame_metrics(label: String, metrics: Dictionary, extra: Dictionary = {}) -> void:
+	var diagnostics: Dictionary = extra.get("diagnostics", {})
 	print(
-		"character_select_stutter_a_vulkan_qa: %s frames=%d avg_ms=%.3f p50_ms=%.3f p95_ms=%.3f p99_ms=%.3f max_ms=%.3f over20=%d over50=%d job_count=%d handed_to_loading=%s prewarm_frames=%d" % [
+		"character_select_stutter_a_vulkan_qa: %s frames=%d avg_ms=%.3f p50_ms=%.3f p95_ms=%.3f p99_ms=%.3f max_ms=%.3f max_frame=%d over20=%d over50=%d job_count=%d handed_to_loading=%s prewarm_frames=%d first_uncached=%s source_bytes=%d imported_bytes=%d request_frame=%d loaded_frame=%d idle_deferred=%s" % [
 			label,
 			int(metrics.get("frames", 0)),
 			float(metrics.get("avg_ms", 0.0)),
@@ -205,11 +270,18 @@ func _print_frame_metrics(label: String, metrics: Dictionary, extra: Dictionary 
 			float(metrics.get("p95_ms", 0.0)),
 			float(metrics.get("p99_ms", 0.0)),
 			float(metrics.get("max_ms", 0.0)),
+			int(metrics.get("max_engine_frame", -1)),
 			int(metrics.get("over_20", 0)),
 			int(metrics.get("over_50", 0)),
 			int(extra.get("job_count", 0)),
 			bool(extra.get("handed_to_loading", false)),
 			int(extra.get("prewarm_frames", 0)),
+			str(diagnostics.get("first_uncached_path", "")),
+			int(diagnostics.get("first_uncached_source_bytes", -1)),
+			int(diagnostics.get("first_uncached_imported_bytes", -1)),
+			int(diagnostics.get("first_uncached_request_frame", -1)),
+			int(diagnostics.get("first_uncached_loaded_frame", -1)),
+			bool(diagnostics.get("idle_deferred_first_uncached", false)),
 		]
 	)
 
@@ -244,6 +316,10 @@ func _get_user_arg_value(prefix: String) -> String:
 		if argument.begins_with(prefix):
 			return argument.substr(prefix.length())
 	return ""
+
+
+func _has_user_arg(argument: String) -> bool:
+	return OS.get_cmdline_user_args().has(argument)
 
 
 func _expect(condition: bool, message: String) -> void:

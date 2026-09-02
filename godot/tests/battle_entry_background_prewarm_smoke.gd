@@ -21,6 +21,7 @@ func _init() -> void:
 	_verify_cross_path_harvest_resolves_orphaned_slot()
 	_verify_orphan_resolve_frees_slot_without_new_owner()
 	_verify_live_idle_request_does_not_collect_terminal_texture()
+	_verify_production_idle_defers_uncached_request()
 	_verify_job_list_covers_entry_loading_sources()
 	_verify_stage_aware_job_list()
 	_verify_cached_jobs_finish_in_batches()
@@ -131,6 +132,24 @@ func _verify_live_idle_request_does_not_collect_terminal_texture() -> void:
 		ProjectResourceLoader.get_cached_texture(HARVEST_PATH_A) != null,
 		"confirmed loading owner should harvest/store the handed-off texture"
 	)
+
+
+func _verify_production_idle_defers_uncached_request() -> void:
+	ProjectResourceLoader.clear_caches()
+	var prewarmer := BattleEntryBackgroundPrewarm.new()
+	var finished := bool(prewarmer.update("smasher", 1))
+	var diagnostics: Dictionary = prewarmer.get_diagnostic_snapshot()
+	_expect(not finished, "an uncached production job list should remain pending during live idle")
+	_expect(
+		bool(diagnostics.get("idle_deferred_first_uncached", false)),
+		"production live idle should mark the first uncached job for loading handoff"
+	)
+	_expect(
+		int(diagnostics.get("first_uncached_request_frame", -1)) < 0
+			and not ProjectResourceLoader.has_threaded_prewarm_in_flight(),
+		"production live idle must not start a texture worker request"
+	)
+	_dispose_prewarmer(prewarmer)
 
 
 func _verify_job_list_covers_entry_loading_sources() -> void:
@@ -307,8 +326,9 @@ func _verify_character_select_screen_wires_idle_prewarm() -> void:
 		"character select _process should drive the battle-entry background prewarm"
 	)
 	_expect(
-		select_source.find("Engine.is_editor_hint() or _confirm_intro_state.active") >= 0,
-		"entry background prewarm must pause in the editor and during the confirm intro (owner: _confirm_intro_state)"
+		select_source.find("_confirm_intro_state.exit_flash_started") >= 0
+			and select_source.find("update_for_confirmed_loading") >= 0,
+		"entry background prewarm should resume only behind the confirmed exit flash"
 	)
 	_expect(
 		select_source.find("_selected_entry_stage_id()") >= 0,
@@ -322,8 +342,18 @@ func _verify_character_select_screen_wires_idle_prewarm() -> void:
 	var prewarm_source := FileAccess.get_file_as_string("res://scripts/ui/battle_entry_background_prewarm.gd")
 	var update_body := _function_body(prewarm_source, "func update(")
 	_expect(
-		update_body.find("bool(job.get(\"prefer_imported\", false)),\n\t\t\tfalse,\n\t\t\tfalse") >= 0,
-		"live menu prewarm must forbid sync fallback and terminal collection"
+		update_body.find("ENTRY_PREWARM_IDLE_THREAD_REQUESTS_ENABLED") >= 0
+			and update_body.find("_idle_deferred_first_uncached = true") >= 0
+			and update_body.find("_advance_current_job(job, false)") >= 0,
+		"live menu prewarm must gate every uncached request and retain a deliberate reverse path"
+	)
+	var confirmed_body := _function_body(
+		prewarm_source,
+		"func update_for_confirmed_loading("
+	)
+	_expect(
+		confirmed_body.find("_advance_current_job(job, true)") >= 0,
+		"confirmed loading should own terminal collection after the idle gate"
 	)
 	var warmup_source := FileAccess.get_file_as_string("res://scripts/core/battle_boot_warmup_controller.gd")
 	_expect(

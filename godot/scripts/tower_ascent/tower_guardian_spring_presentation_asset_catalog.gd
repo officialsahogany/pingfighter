@@ -187,7 +187,8 @@ func _load_bitmap_once(path: String, source_png: bool = false) -> Texture2D:
 	if _resource_load_override.is_valid():
 		loaded_resource = _resource_load_override.call(path)
 	elif source_png:
-		var image := Image.load_from_file(ProjectSettings.globalize_path(path))
+		var imported_texture := ProjectResourceLoader.load_texture(path)
+		var image := imported_texture.get_image() if imported_texture != null else null
 		if image != null and not image.is_empty():
 			loaded_resource = ImageTexture.create_from_image(image)
 	else:

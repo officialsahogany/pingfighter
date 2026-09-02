@@ -82,6 +82,7 @@ const APPROVED_ASSETS := {
 var _failures: Array[String] = []
 var _cold_prewarm_usec := 0
 var _outside_glow_pixel_count := -1
+var _source_png_display_pixel_mismatch_count := -1
 
 
 class FakeAssetBackend:
@@ -142,6 +143,10 @@ func _finish_after_resource_release() -> void:
 	await process_frame
 	print("tower_guardian_spring_presentation_smoke: APPROVED_ASSETS_HASH_SIZE_PREWARM_OK")
 	print("tower_guardian_spring_presentation_smoke: GLOW_OUTSIDE_STATUE_PIXELS=%d" % _outside_glow_pixel_count)
+	print(
+		"tower_guardian_spring_presentation_smoke: SOURCE_PNG_DISPLAY_PIXEL_MISMATCHES=%d" %
+		_source_png_display_pixel_mismatch_count
+	)
 	print("tower_guardian_spring_presentation_smoke: STATUE_DRAW_HIT_TOP_CORNER_RED_OK")
 	print("tower_guardian_spring_presentation_smoke: SPRING_BALANCE_LIVE_REFRESH_OK")
 	print("tower_guardian_spring_presentation_smoke: PALM_3P4_REVEAL_CONFIRM_ABSORB_IMPACT_PRAYER_2S_OK")
@@ -185,6 +190,13 @@ func _verify_approved_asset_contract_and_cold_prewarm() -> void:
 	_cold_prewarm_usec = int(bundle.get("cold_prewarm_usec", -1))
 	_expect(bool(bundle.get("ready", false)), "approved asset bundle prewarms all-or-nothing")
 	_expect(_cold_prewarm_usec >= 0, "cold prewarm timing is recorded")
+	_source_png_display_pixel_mismatch_count = _count_source_png_display_pixel_mismatches(
+		bundle.get("textures", {})
+	)
+	_expect(
+		_source_png_display_pixel_mismatch_count == 0,
+		"central-loader source-pixel textures should preserve every displayed pixel"
+	)
 	var first_debug: Dictionary = catalog.get_debug_state()
 	_expect(int(first_debug.get("filesystem_probe_count", 0)) == 7, "cold prewarm probes each source once")
 	_expect(int(first_debug.get("resource_load_count", 0)) == 7, "cold prewarm loads each source once")
@@ -194,6 +206,41 @@ func _verify_approved_asset_contract_and_cold_prewarm() -> void:
 	_expect(int(warm_bundle.get("cold_prewarm_usec", -1)) == 0, "warm bundle reports zero cold work")
 	_expect(int(warm_debug.get("filesystem_probe_count", 0)) == 7, "warm read performs no filesystem probe")
 	_expect(int(warm_debug.get("resource_load_count", 0)) == 7, "warm read performs no resource load")
+
+
+func _count_source_png_display_pixel_mismatches(textures: Dictionary) -> int:
+	var mismatch_count := 0
+	for key_value in APPROVED_ASSETS.keys():
+		var key := str(key_value)
+		var spec: Dictionary = APPROVED_ASSETS[key]
+		if not bool(spec.get("source_png", false)):
+			continue
+		var source := Image.load_from_file(ProjectSettings.globalize_path(str(spec.path)))
+		var texture: Texture2D = textures.get(key, null) as Texture2D
+		var loaded := texture.get_image() if texture != null else null
+		if source == null or source.is_empty() or loaded == null or loaded.is_empty():
+			mismatch_count += 1
+			continue
+		source.convert(Image.FORMAT_RGBA8)
+		loaded.convert(Image.FORMAT_RGBA8)
+		if source.get_size() != loaded.get_size():
+			mismatch_count += 1
+			continue
+		var source_bytes := source.get_data()
+		var loaded_bytes := loaded.get_data()
+		for byte_index in range(0, mini(source_bytes.size(), loaded_bytes.size()), 4):
+			var source_alpha := int(source_bytes[byte_index + 3])
+			var loaded_alpha := int(loaded_bytes[byte_index + 3])
+			if source_alpha != loaded_alpha:
+				mismatch_count += 1
+				continue
+			for channel in range(3):
+				var source_display := int(source_bytes[byte_index + channel]) * source_alpha
+				var loaded_display := int(loaded_bytes[byte_index + channel]) * loaded_alpha
+				if source_display != loaded_display:
+					mismatch_count += 1
+					break
+	return mismatch_count
 
 
 func _verify_glow_alpha_is_bounded_by_statue_silhouette() -> void:
