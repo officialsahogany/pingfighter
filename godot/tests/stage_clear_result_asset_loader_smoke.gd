@@ -345,7 +345,6 @@ func _asset_paths() -> Dictionary:
 		"player_victory_click_reaction_sheet": StageClearResultAssetLoader.SMASHER_CLICK_REACTION_SHEET_PATH,
 		"scroll_texture": StageClearResultAssetLoader.RESULT_SCROLL_PANEL_PATH,
 		"result_box_sheet_common": StageClearResultAssetLoader.RESULT_BOX_SHEET_COMMON_PATH,
-		"result_box_sheet_mythic": StageClearResultAssetLoader.RESULT_BOX_SHEET_MYTHIC_PATH,
 		"result_box_sheet_guaranteed_mythic": StageClearResultAssetLoader.RESULT_BOX_SHEET_GUARANTEED_MYTHIC_PATH,
 		"dalji_click_voice": StageClearResultAssetLoader.DALJI_CLICK_VOICE_PATH,
 	}

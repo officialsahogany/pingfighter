@@ -6,6 +6,7 @@ const ScoreboardOverlayScorePanelRenderer := preload("res://scripts/hud/scoreboa
 const ScoreboardOverlayFooterRenderer := preload("res://scripts/hud/scoreboard_overlay_footer_renderer.gd")
 const ScoreboardOverlayVictoryRenderer := preload("res://scripts/hud/scoreboard_overlay_victory_renderer.gd")
 const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
+const BattleCoreTexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const BattleResources := preload("res://scripts/resources/battle_resources.gd")
 const PlayerCharacterPortraitCatalog := preload("res://scripts/characters/player_character_portrait_catalog.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
@@ -205,7 +206,7 @@ func _verify_ink_score_contract() -> void:
 
 
 func _verify_high_resolution_brush_digit_asset() -> void:
-	var path: String = BattleResources.SCOREBOARD_OVERLAY_HWANGYEOK_DIGITS_TEXTURE_PATH
+	var path: String = BattleCoreTexturePaths.SCOREBOARD_OVERLAY_HWANGYEOK_DIGITS_TEXTURE_PATH
 	var texture := ResourceLoader.load(path) as Texture2D
 	_expect(texture != null, "round-result high-resolution brush digit atlas must import as Texture2D")
 	if texture != null:

@@ -1,8 +1,8 @@
 extends SceneTree
 
 const BossAIState := preload("res://scripts/ai/boss_ai_state.gd")
-const GameAudio := preload("res://scripts/audio/game_audio.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const SmasherSkillAudio := preload("res://scripts/audio/smasher_skill_audio.gd")
 const SmasherPlasmaState := preload("res://scripts/characters/smasher_plasma_state.gd")
 const SmasherSkillConfig := preload("res://scripts/characters/smasher_skill_config.gd")
 const SmasherSkillState := preload("res://scripts/characters/smasher_skill_state.gd")
@@ -192,15 +192,26 @@ func _test_fire_zone_no_longer_stacks_slow() -> void:
 
 
 func _test_plasma_audio_relative_gains() -> void:
-	_expect(FileAccess.file_exists(GameAudio.PLASMA_CHARGE_SOUND_PATH), "plasma charge wav should exist in the Godot asset tree")
-	_expect(FileAccess.file_exists(GameAudio.PLASMA_SHOOT_SOUND_PATH), "plasma shoot wav should exist in the Godot asset tree")
-	_expect(FileAccess.file_exists(GameAudio.PLASMA_SHOCK_SOUND_PATH), "plasma shock wav should exist in the Godot asset tree")
-	_expect(ProjectResourceLoader.load_audio_stream(GameAudio.PLASMA_CHARGE_SOUND_PATH) != null, "plasma charge wav should load as a Godot audio stream")
-	_expect(ProjectResourceLoader.load_audio_stream(GameAudio.PLASMA_SHOOT_SOUND_PATH) != null, "plasma shoot wav should load as a Godot audio stream")
-	_expect(ProjectResourceLoader.load_audio_stream(GameAudio.PLASMA_SHOCK_SOUND_PATH) != null, "plasma shock wav should load as a Godot audio stream")
-	_expect(is_equal_approx(GameAudio.PLASMA_CHARGE_GAIN_DB, 0.0), "charge loop should use the original full-volume relative gain")
-	_expect(abs(GameAudio.PLASMA_SHOOT_GAIN_DB + 6.0206) <= 0.001, "shoot cue should match Python's 0.5 relative volume")
-	_expect(abs(GameAudio.PLASMA_SHOCK_GAIN_DB + 4.4370) <= 0.001, "shock loop should match Python's 0.6 relative volume")
+	var charge_path := _smasher_audio_path("plasma_charge")
+	var shoot_path := _smasher_audio_path("plasma_shoot")
+	var shock_path := _smasher_audio_path("plasma_shock")
+	_expect(FileAccess.file_exists(charge_path), "plasma charge wav should exist in the Godot asset tree")
+	_expect(FileAccess.file_exists(shoot_path), "plasma shoot wav should exist in the Godot asset tree")
+	_expect(FileAccess.file_exists(shock_path), "plasma shock wav should exist in the Godot asset tree")
+	_expect(ProjectResourceLoader.load_audio_stream(charge_path) != null, "plasma charge wav should load as a Godot audio stream")
+	_expect(ProjectResourceLoader.load_audio_stream(shoot_path) != null, "plasma shoot wav should load as a Godot audio stream")
+	_expect(ProjectResourceLoader.load_audio_stream(shock_path) != null, "plasma shock wav should load as a Godot audio stream")
+	_expect(is_equal_approx(_smasher_audio_gain("plasma_charge"), 0.0), "charge loop should use the original full-volume relative gain")
+	_expect(abs(_smasher_audio_gain("plasma_shoot") + 6.0206) <= 0.001, "shoot cue should match Python's 0.5 relative volume")
+	_expect(abs(_smasher_audio_gain("plasma_shock") + 4.4370) <= 0.001, "shock loop should match Python's 0.6 relative volume")
+
+
+func _smasher_audio_path(cue_id: String) -> String:
+	return str(SmasherSkillAudio.CUE_SPECS[cue_id].get("path", ""))
+
+
+func _smasher_audio_gain(cue_id: String) -> float:
+	return float(SmasherSkillAudio.CUE_SPECS[cue_id].get("gain_db", 0.0))
 
 
 func _active_wave_state() -> Object:

@@ -10,6 +10,7 @@ const PerkFusionColdBootCinematic := preload("res://scripts/hud/perk_fusion_cold
 const PerkFusionColdBootTimelineState := preload("res://scripts/characters/perk_fusion_cold_boot_timeline_state.gd")
 const PerkFusionIconKey := preload("res://scripts/characters/perk_fusion_icon_key.gd")
 const PerkFusionColdBootParticleFactory := preload("res://scripts/hud/perk_fusion_cold_boot_particle_factory.gd")
+const WritheEmberMaterial := preload("res://scripts/effects/writhe_ember_material.gd")
 const GameAudio := preload("res://scripts/audio/game_audio.gd")
 
 var _failures: Array[String] = []

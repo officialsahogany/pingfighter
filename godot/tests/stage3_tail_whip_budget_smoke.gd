@@ -2,6 +2,9 @@ extends SceneTree
 
 const Stage3BossSkillState := preload("res://scripts/stages/stage3/stage3_boss_skill_state.gd")
 const Stage3EffectRenderer := preload("res://scripts/stages/stage3/stage3_menhera_skill_effect_renderer.gd")
+const Stage3PrismBurstState := preload("res://scripts/stages/stage3/stage3_prism_burst_state.gd")
+const Stage3TailWhipGeometry := preload("res://scripts/stages/stage3/stage3_tail_whip_geometry.gd")
+const Stage3TailWhipState := preload("res://scripts/stages/stage3/stage3_tail_whip_state.gd")
 
 var _failures: Array[String] = []
 
@@ -39,26 +42,26 @@ func _verify_tail_runtime_budget() -> void:
 	}
 	var result: Dictionary = state.update(1.0 / 60.0, context, {})
 	var snapshot: Dictionary = state.get_snapshot()
-	_expect(_as_array(snapshot.get("stage3_tail_points", [])).size() == Stage3BossSkillState.TAIL_POINT_COUNT, "tail runtime should export the budgeted curve point count")
-	_expect(Stage3BossSkillState.TAIL_POINT_COUNT <= 24, "tail runtime should not return to the old 30-point hot path")
+	_expect(_as_array(snapshot.get("stage3_tail_points", [])).size() == Stage3TailWhipGeometry.TAIL_POINT_COUNT, "tail runtime should export the budgeted curve point count")
+	_expect(Stage3TailWhipGeometry.TAIL_POINT_COUNT <= 24, "tail runtime should not return to the old 30-point hot path")
 	_expect(bool(snapshot.get("stage3_tail_curve_active", false)), "tail collision should still arm curve-after-hit")
 	_expect(result.has("ball_vel"), "tail collision should still redirect the ball")
-	_expect(_as_array(snapshot.get("stage3_tail_hit_bursts", [])).size() <= Stage3BossSkillState.MAX_TAIL_HIT_BURSTS, "tail hit bursts should stay capped")
+	_expect(_as_array(snapshot.get("stage3_tail_hit_bursts", [])).size() <= Stage3TailWhipState.MAX_HIT_BURSTS, "tail hit bursts should stay capped")
 	var prism_count: int = _as_array(snapshot.get("stage3_prism_particles", [])).size()
-	_expect(prism_count >= Stage3BossSkillState.TAIL_HIT_PRISM_MIN_COUNT, "tail hit should keep the prism burst")
-	_expect(prism_count <= Stage3BossSkillState.TAIL_HIT_PRISM_MAX_COUNT, "tail hit should use the reduced strong prism burst budget")
-	_expect(Stage3BossSkillState.MAX_PRISM_PARTICLES <= 60, "tail prism live cap should stay below the old 90-particle cap")
+	_expect(prism_count >= Stage3PrismBurstState.STRONG_MIN_COUNT, "tail hit should keep the prism burst")
+	_expect(prism_count <= Stage3PrismBurstState.STRONG_MAX_COUNT, "tail hit should use the reduced strong prism burst budget")
+	_expect(Stage3PrismBurstState.MAX_PARTICLES <= 60, "tail prism live cap should stay below the old 90-particle cap")
 
 
 func _verify_tail_renderer_sampling_budget() -> void:
 	var renderer := Stage3EffectRenderer.new()
 	var runtime_points: Array = []
-	for index in range(Stage3BossSkillState.TAIL_POINT_COUNT):
+	for index in range(Stage3TailWhipGeometry.TAIL_POINT_COUNT):
 		runtime_points.append(Vector2(float(index), float(index * 2)))
 	renderer._copy_tail_draw_points(runtime_points, Stage3EffectRenderer.TAIL_DRAW_POINT_LIMIT, Vector2(1.0, 2.0))
 	_expect(renderer.tail_draw_points.size() == Stage3EffectRenderer.TAIL_DRAW_POINT_LIMIT, "tail renderer should downsample normal-quality curve points")
 	_expect(renderer.tail_draw_points[0] == Vector2(1.0, 2.0), "tail renderer should preserve the first sampled point")
-	_expect(renderer.tail_draw_points[renderer.tail_draw_points.size() - 1] == Vector2(float(Stage3BossSkillState.TAIL_POINT_COUNT), float((Stage3BossSkillState.TAIL_POINT_COUNT - 1) * 2 + 2)), "tail renderer should preserve the end sampled point")
+	_expect(renderer.tail_draw_points[renderer.tail_draw_points.size() - 1] == Vector2(float(Stage3TailWhipGeometry.TAIL_POINT_COUNT), float((Stage3TailWhipGeometry.TAIL_POINT_COUNT - 1) * 2 + 2)), "tail renderer should preserve the end sampled point")
 	renderer.tail_draw_points.clear()
 	renderer._active_quality_scale = 0.5
 	var severe_limit: int = renderer._get_lod_count(

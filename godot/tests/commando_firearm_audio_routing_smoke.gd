@@ -2,6 +2,7 @@ extends SceneTree
 
 const CommandoFirearmAudioDispatcher := preload("res://scripts/characters/commando_firearm_audio_dispatcher.gd")
 const CommandoFirearmRuntime := preload("res://scripts/characters/commando_firearm_runtime.gd")
+const CommandoSkillAudio := preload("res://scripts/audio/commando_skill_audio.gd")
 const CommandoSkillConfig := preload("res://scripts/characters/commando_skill_config.gd")
 const CommandoSkillState := preload("res://scripts/characters/commando_skill_state.gd")
 const CommandoWeaponController := preload("res://scripts/characters/commando_weapon_controller.gd")
@@ -223,41 +224,41 @@ func _verify_firearm_reset_uses_weapon_change_audio() -> void:
 
 func _verify_game_audio_asset_parity() -> void:
 	var expected_paths := {
-		"CommandoWeaponChangeSfx": GameAudio.COMMANDO_WEAPON_CHANGE_SOUND_PATH,
-		"CommandoSlingshotFireSfx": GameAudio.COMMANDO_SLINGSHOT_FIRE_SOUND_PATH,
-		"CommandoPistolReadySfx": GameAudio.COMMANDO_PISTOL_READY_SOUND_PATH,
-		"CommandoPistolFireSfx": GameAudio.COMMANDO_PISTOL_FIRE_SOUND_PATH,
-		"CommandoPistolReloadStartSfx": GameAudio.COMMANDO_PISTOL_RELOAD_START_SOUND_PATH,
-		"CommandoPistolReloadSfx": GameAudio.COMMANDO_PISTOL_RELOAD_SOUND_PATH,
-		"CommandoReloadSfx": GameAudio.COMMANDO_RELOAD_SOUND_PATH,
-		"CommandoAk47FireSfx": GameAudio.COMMANDO_AK47_FIRE_SOUND_PATH,
-		"CommandoBazookaFireSfx": GameAudio.COMMANDO_BAZOOKA_FIRE_SOUND_PATH,
-		"CommandoNetCaptureSfx": GameAudio.COMMANDO_NET_CAPTURE_SOUND_PATH,
-		"CommandoNetConstrictSfx": GameAudio.COMMANDO_NET_CONSTRICT_SOUND_PATH,
-		"CommandoBowlingTrapInstallSfx": GameAudio.COMMANDO_BOWLING_TRAP_INSTALL_SOUND_PATH,
-		"CommandoBowlingTrapSnapSfx": GameAudio.COMMANDO_BOWLING_TRAP_SNAP_SOUND_PATH,
-		"CommandoSuicideDroneSfx": GameAudio.COMMANDO_SUICIDE_DRONE_SOUND_PATH,
+		"CommandoWeaponChangeSfx": _commando_path("weapon_change"),
+		"CommandoSlingshotFireSfx": _commando_path("slingshot_fire"),
+		"CommandoPistolReadySfx": _commando_path("pistol_ready"),
+		"CommandoPistolFireSfx": _commando_path("pistol_fire"),
+		"CommandoPistolReloadStartSfx": _commando_path("pistol_reload_start"),
+		"CommandoPistolReloadSfx": _commando_path("pistol_reload"),
+		"CommandoReloadSfx": _commando_path("reload"),
+		"CommandoAk47FireSfx": _commando_path("ak47_fire"),
+		"CommandoBazookaFireSfx": _commando_path("bazooka_fire"),
+		"CommandoNetCaptureSfx": _commando_path("net_capture"),
+		"CommandoNetConstrictSfx": _commando_path("net_constrict"),
+		"CommandoBowlingTrapInstallSfx": _commando_path("bowling_trap_install"),
+		"CommandoBowlingTrapSnapSfx": _commando_path("bowling_trap_snap"),
+		"CommandoSuicideDroneSfx": _commando_path("suicide_drone"),
 	}
 	var expected_gains := {
-		"CommandoWeaponChangeSfx": GameAudio.COMMANDO_WEAPON_CHANGE_GAIN_DB,
-		"CommandoSlingshotFireSfx": GameAudio.COMMANDO_SLINGSHOT_FIRE_GAIN_DB,
-		"CommandoPistolReadySfx": GameAudio.COMMANDO_PISTOL_READY_GAIN_DB,
-		"CommandoPistolFireSfx": GameAudio.COMMANDO_PISTOL_FIRE_GAIN_DB,
-		"CommandoPistolReloadStartSfx": GameAudio.COMMANDO_PISTOL_RELOAD_GAIN_DB,
-		"CommandoPistolReloadSfx": GameAudio.COMMANDO_PISTOL_RELOAD_GAIN_DB,
-		"CommandoReloadSfx": GameAudio.COMMANDO_PISTOL_RELOAD_GAIN_DB,
-		"CommandoAk47FireSfx": GameAudio.COMMANDO_AK47_FIRE_GAIN_DB,
-		"CommandoBazookaFireSfx": GameAudio.COMMANDO_BAZOOKA_FIRE_GAIN_DB,
-		"CommandoNetCaptureSfx": GameAudio.COMMANDO_NET_CAPTURE_GAIN_DB,
-		"CommandoNetConstrictSfx": GameAudio.COMMANDO_NET_CONSTRICT_GAIN_DB,
-		"CommandoBowlingTrapInstallSfx": GameAudio.COMMANDO_BOWLING_TRAP_GAIN_DB,
-		"CommandoBowlingTrapSnapSfx": GameAudio.COMMANDO_BOWLING_TRAP_GAIN_DB,
-		"CommandoSuicideDroneSfx": GameAudio.COMMANDO_SUICIDE_DRONE_GAIN_DB,
+		"CommandoWeaponChangeSfx": _commando_gain("weapon_change"),
+		"CommandoSlingshotFireSfx": _commando_gain("slingshot_fire"),
+		"CommandoPistolReadySfx": _commando_gain("pistol_ready"),
+		"CommandoPistolFireSfx": _commando_gain("pistol_fire"),
+		"CommandoPistolReloadStartSfx": _commando_gain("pistol_reload_start"),
+		"CommandoPistolReloadSfx": _commando_gain("pistol_reload"),
+		"CommandoReloadSfx": _commando_gain("reload"),
+		"CommandoAk47FireSfx": _commando_gain("ak47_fire"),
+		"CommandoBazookaFireSfx": _commando_gain("bazooka_fire"),
+		"CommandoNetCaptureSfx": _commando_gain("net_capture"),
+		"CommandoNetConstrictSfx": _commando_gain("net_constrict"),
+		"CommandoBowlingTrapInstallSfx": _commando_gain("bowling_trap_install"),
+		"CommandoBowlingTrapSnapSfx": _commando_gain("bowling_trap_snap"),
+		"CommandoSuicideDroneSfx": _commando_gain("suicide_drone"),
 	}
-	for layer_index in range(2, GameAudio.COMMANDO_AK47_FIRE_POOL_SIZE + 1):
+	for layer_index in range(2, CommandoSkillAudio.AK47_FIRE_POOL_SIZE + 1):
 		var layer_name := "CommandoAk47FireSfxLayer%d" % layer_index
-		expected_paths[layer_name] = GameAudio.COMMANDO_AK47_FIRE_SOUND_PATH
-		expected_gains[layer_name] = GameAudio.COMMANDO_AK47_FIRE_GAIN_DB
+		expected_paths[layer_name] = _commando_path("ak47_fire")
+		expected_gains[layer_name] = _commando_gain("ak47_fire")
 	for player_name in expected_paths.keys():
 		var path: String = str(expected_paths[player_name])
 		_expect(FileAccess.file_exists(path), "%s should exist in the Godot audio asset tree" % path)
@@ -273,7 +274,7 @@ func _verify_game_audio_asset_parity() -> void:
 		var created: Dictionary = _as_dict(factory.created.get(player_name, {}))
 		_expect(str(created.get("path", "")) == str(expected_paths[player_name]), "%s should be created from the Python reference wav" % player_name)
 		_expect(abs(float(created.get("volume_db", 0.0)) - float(expected_gains[player_name])) <= 0.001, "%s should preserve the Python relative gain" % player_name)
-	_expect(_as_array(audio.commando_ak47_fire_sfx_layers).size() == GameAudio.COMMANDO_AK47_FIRE_POOL_SIZE - 1, "AK-47 should create extra layered fire players for rapid-fire mixing")
+	_expect(_as_array(audio.commando_ak47_fire_sfx_layers).size() == CommandoSkillAudio.AK47_FIRE_POOL_SIZE - 1, "AK-47 should create extra layered fire players for rapid-fire mixing")
 
 	var source := FileAccess.get_file_as_string("res://scripts/audio/game_audio.gd")
 	_expect(_function_body(source, "func play_commando_ak47_fire() -> void:").find("_play_commando_ak47_fire_layer") >= 0, "AK-47 fire should use the layered rapid-fire mixer")
@@ -323,6 +324,14 @@ func _as_array(value: Variant) -> Array:
 	if value is Array:
 		return (value as Array).duplicate()
 	return []
+
+
+func _commando_path(cue_id: String) -> String:
+	return str(CommandoSkillAudio.CUE_SPECS[cue_id].get("path", ""))
+
+
+func _commando_gain(cue_id: String) -> float:
+	return float(CommandoSkillAudio.CUE_SPECS[cue_id].get("gain_db", 0.0))
 
 
 func _function_body(source: String, marker: String) -> String:

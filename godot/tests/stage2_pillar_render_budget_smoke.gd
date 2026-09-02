@@ -2,6 +2,7 @@ extends SceneTree
 
 const Stage2PillarBackground := preload("res://scripts/stages/stage2/stage2_pillar_background.gd")
 const Stage2RenderBudgetHelper := preload("res://scripts/stages/stage2/stage2_render_budget_helper.gd")
+const Stage2WaterCannonImpactCoordinator := preload("res://scripts/stages/stage2/stage2_water_cannon_impact_coordinator.gd")
 const Stage2VisibilityState := preload("res://scripts/stages/stage2/stage2_visibility_state.gd")
 const Stage2AmbientVisualRenderer := preload("res://scripts/stages/stage2/stage2_ambient_visual_renderer.gd")
 const Stage2PillarObstacleVisualRenderer := preload("res://scripts/stages/stage2/stage2_pillar_obstacle_visual_renderer.gd")
@@ -41,7 +42,7 @@ func _verify_render_budgets() -> void:
 	_expect(Stage2PillarBackground.STARPOINT_PARTICLE_RENDER_LIMIT <= 12, "Stage 2 starpoint particles should cap decorative rendering")
 	_expect(Stage2PillarBackground.STARPOINT_PARTICLE_RENDER_LIMIT_SEVERE_LOD <= 6, "Stage 2 starpoint particles should tighten under severe LOD")
 	_expect(Stage2PillarBackground.WATER_TRAIL_MAX_COUNT <= 32, "Stage 2 water cannon trails should keep a capped history")
-	_expect(Stage2PillarBackground.WATER_CANNON_MAX_SPLASHES <= 64, "Stage 2 water cannon splashes should keep a capped history")
+	_expect(Stage2WaterCannonImpactCoordinator.MAX_WATER_PAYLOADS <= 64, "Stage 2 water cannon splashes should keep a capped history")
 	_expect(Stage2PillarBackground.QUAKE_WAVE_SEGMENTS <= 8, "Stage 2 quake waves should keep segment count capped")
 	_expect(Stage2PillarBackground.VISUAL_ONLY_QUAKE_WAVE_SEGMENTS <= 5, "Stage 2 visual quake waves should keep segment count capped")
 	_expect(

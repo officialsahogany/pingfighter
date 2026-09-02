@@ -9,6 +9,7 @@ const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.g
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const TooltipRenderer := preload("res://scripts/hud/smasher_skill_orb_tooltip_renderer.gd")
 const ViperSkillConfig := preload("res://scripts/characters/viper_skill_config.gd")
+const ViperSkillAudio := preload("res://scripts/audio/viper_skill_audio.gd")
 const ViperSkillRuntime := preload("res://scripts/characters/viper_skill_runtime.gd")
 
 const BASE_PADDLE_WIDTH := 155.0
@@ -162,13 +163,16 @@ func _test_catalog_unlock_wiring() -> void:
 
 
 func _test_audio_asset_parity() -> void:
-	_expect(GameAudio.VIPER_IGNITION_AURA_SOUND_PATH == "res://assets/sounds/beforedivestrike.wav", "Ignition Aura should use the Python reference beforedivestrike.wav")
-	_expect(GameAudio.VIPER_IGNITION_AURA_FALLBACK_SOUND_PATH == "res://assets/sounds/backstep.wav", "Ignition Aura should keep Python's backstep fallback cue")
-	_expect(FileAccess.file_exists(GameAudio.VIPER_IGNITION_AURA_SOUND_PATH), "Ignition Aura primary wav should exist in the Godot asset tree")
-	_expect(FileAccess.file_exists(GameAudio.VIPER_IGNITION_AURA_FALLBACK_SOUND_PATH), "Ignition Aura fallback wav should exist in the Godot asset tree")
-	_expect(ProjectResourceLoader.load_audio_stream(GameAudio.VIPER_IGNITION_AURA_SOUND_PATH) != null, "Ignition Aura primary wav should load as a Godot audio stream")
-	_expect(ProjectResourceLoader.load_audio_stream(GameAudio.VIPER_IGNITION_AURA_FALLBACK_SOUND_PATH) != null, "Ignition Aura fallback wav should load as a Godot audio stream")
-	_expect(abs(GameAudio.VIPER_IGNITION_AURA_GAIN_DB + 3.0980) <= 0.001, "Ignition Aura should match Python's 0.7 relative volume")
+	var primary_path := _viper_audio_path("ignition_aura")
+	var fallback_path := _viper_audio_path("ignition_aura_fallback")
+	var gain_db := _viper_audio_gain("ignition_aura")
+	_expect(primary_path == "res://assets/sounds/beforedivestrike.wav", "Ignition Aura should use the Python reference beforedivestrike.wav")
+	_expect(fallback_path == "res://assets/sounds/backstep.wav", "Ignition Aura should keep Python's backstep fallback cue")
+	_expect(FileAccess.file_exists(primary_path), "Ignition Aura primary wav should exist in the Godot asset tree")
+	_expect(FileAccess.file_exists(fallback_path), "Ignition Aura fallback wav should exist in the Godot asset tree")
+	_expect(ProjectResourceLoader.load_audio_stream(primary_path) != null, "Ignition Aura primary wav should load as a Godot audio stream")
+	_expect(ProjectResourceLoader.load_audio_stream(fallback_path) != null, "Ignition Aura fallback wav should load as a Godot audio stream")
+	_expect(abs(gain_db + 3.0980) <= 0.001, "Ignition Aura should match Python's 0.7 relative volume")
 
 	var host := Node.new()
 	var factory := RecordingPlayerFactory.new()
@@ -179,10 +183,10 @@ func _test_audio_asset_parity() -> void:
 
 	var primary: Dictionary = _as_dict(factory.created.get("ViperIgnitionAuraSfx", {}))
 	var fallback: Dictionary = _as_dict(factory.created.get("ViperIgnitionAuraFallbackSfx", {}))
-	_expect(str(primary.get("path", "")) == GameAudio.VIPER_IGNITION_AURA_SOUND_PATH, "Ignition Aura should create a dedicated primary audio player")
-	_expect(str(fallback.get("path", "")) == GameAudio.VIPER_IGNITION_AURA_FALLBACK_SOUND_PATH, "Ignition Aura should create a dedicated fallback audio player")
-	_expect(abs(float(primary.get("volume_db", 0.0)) - GameAudio.VIPER_IGNITION_AURA_GAIN_DB) <= 0.001, "Ignition Aura primary player should use the 0.7-volume gain")
-	_expect(abs(float(fallback.get("volume_db", 0.0)) - GameAudio.VIPER_IGNITION_AURA_GAIN_DB) <= 0.001, "Ignition Aura fallback player should use the 0.7-volume gain")
+	_expect(str(primary.get("path", "")) == primary_path, "Ignition Aura should create a dedicated primary audio player")
+	_expect(str(fallback.get("path", "")) == fallback_path, "Ignition Aura should create a dedicated fallback audio player")
+	_expect(abs(float(primary.get("volume_db", 0.0)) - gain_db) <= 0.001, "Ignition Aura primary player should use the 0.7-volume gain")
+	_expect(abs(float(fallback.get("volume_db", 0.0)) - gain_db) <= 0.001, "Ignition Aura fallback player should use the 0.7-volume gain")
 
 	var primary_player: AudioStreamPlayer = primary.get("player", null)
 	var fallback_player: AudioStreamPlayer = fallback.get("player", null)
@@ -458,6 +462,14 @@ func _find_perk(perks: Array, perk_id: String) -> Dictionary:
 			if str(perk.get("id", "")) == perk_id:
 				return perk
 	return {}
+
+
+func _viper_audio_path(cue_id: String) -> String:
+	return str(ViperSkillAudio.CUE_SPECS[cue_id].get("path", ""))
+
+
+func _viper_audio_gain(cue_id: String) -> float:
+	return float(ViperSkillAudio.CUE_SPECS[cue_id].get("gain_db", 0.0))
 
 
 func _as_dict(value: Variant) -> Dictionary:

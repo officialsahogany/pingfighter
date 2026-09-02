@@ -1,7 +1,8 @@
 extends SceneTree
 
 const Stage3BossSkillPayloadFactory := preload("res://scripts/stages/stage3/stage3_boss_skill_payload_factory.gd")
-const Stage3BossSkillState := preload("res://scripts/stages/stage3/stage3_boss_skill_state.gd")
+const Stage3TailWhipState := preload("res://scripts/stages/stage3/stage3_tail_whip_state.gd")
+const Stage3TearShowerState := preload("res://scripts/stages/stage3/stage3_tear_shower_state.gd")
 
 var _failures: Array[String] = []
 
@@ -25,8 +26,8 @@ func _init() -> void:
 func _verify_falling_tear_payload() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 8001
-	var tear: Dictionary = Stage3BossSkillPayloadFactory.build_falling_tear(Stage3BossSkillState.WIDTH, rng)
-	_expect(float(tear.get("x", -1.0)) >= 0.0 and float(tear.get("x", -1.0)) <= Stage3BossSkillState.WIDTH - 20.0, "tear x should stay in play width")
+	var tear: Dictionary = Stage3BossSkillPayloadFactory.build_falling_tear(Stage3TearShowerState.WIDTH, rng)
+	_expect(float(tear.get("x", -1.0)) >= 0.0 and float(tear.get("x", -1.0)) <= Stage3TearShowerState.WIDTH - 20.0, "tear x should stay in play width")
 	_expect(float(tear.get("y", 0.0)) >= -200.0 and float(tear.get("y", 0.0)) <= -20.0, "tear y should spawn above field")
 	_expect(is_equal_approx(float(tear.get("prev_y", 999.0)), float(tear.get("y", 0.0))), "tear prev_y should start at y")
 	_expect(float(tear.get("speed", 0.0)) >= 2.0 and float(tear.get("speed", 0.0)) <= 5.0, "tear speed should stay in reference range")
@@ -80,10 +81,10 @@ func _verify_psychoball_and_kuromi_payloads() -> void:
 func _verify_tail_and_prism_payloads() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 8004
-	var burst: Dictionary = Stage3BossSkillPayloadFactory.build_tail_hit_burst(Vector2(100.0, 200.0), Vector2(3.0, 4.0), Stage3BossSkillState.TAIL_HIT_BURST_SEC, rng)
+	var burst: Dictionary = Stage3BossSkillPayloadFactory.build_tail_hit_burst(Vector2(100.0, 200.0), Vector2(3.0, 4.0), Stage3TailWhipState.HIT_BURST_SEC, rng)
 	_expect(is_equal_approx(float(burst.get("x", 0.0)), 100.0), "tail hit burst should preserve x")
-	_expect(is_equal_approx(float(burst.get("life", 0.0)), Stage3BossSkillState.TAIL_HIT_BURST_SEC), "tail hit burst should preserve life")
-	_expect(is_equal_approx(float(burst.get("max_life", 0.0)), Stage3BossSkillState.TAIL_HIT_BURST_SEC), "tail hit burst should preserve max_life")
+	_expect(is_equal_approx(float(burst.get("life", 0.0)), Stage3TailWhipState.HIT_BURST_SEC), "tail hit burst should preserve life")
+	_expect(is_equal_approx(float(burst.get("max_life", 0.0)), Stage3TailWhipState.HIT_BURST_SEC), "tail hit burst should preserve max_life")
 	_expect(is_equal_approx(float(burst.get("angle", 0.0)), Vector2(3.0, 4.0).angle()), "tail hit burst should derive redirected angle")
 	_expect(burst.has("seed"), "tail hit burst should include seed")
 
@@ -104,15 +105,20 @@ func _verify_tail_and_prism_payloads() -> void:
 
 
 func _verify_stage3_source_delegates_payloads() -> void:
-	var source := FileAccess.get_file_as_string("res://scripts/stages/stage3/stage3_boss_skill_state.gd")
-	_expect(source.find("Stage3BossSkillPayloadFactory.build_falling_tear") >= 0, "Stage 3 state should delegate tear payloads")
-	_expect(source.find("Stage3BossSkillPayloadFactory.build_curse_smoke_particle") >= 0, "Stage 3 state should delegate curse smoke payloads")
-	_expect(source.find("Stage3BossSkillPayloadFactory.build_curse_explosion_particles") >= 0, "Stage 3 state should delegate curse explosion payloads")
-	_expect(source.find("Stage3BossSkillPayloadFactory.build_psychoball_neutralize_particles") >= 0, "Stage 3 state should delegate psychoball neutralize payloads")
-	_expect(source.find("Stage3BossSkillPayloadFactory.build_kuromi_mouth_particle") >= 0, "Stage 3 state should delegate Kuromi mouth payloads")
-	_expect(source.find("Stage3BossSkillPayloadFactory.build_kuromi_spit_trail_point") >= 0, "Stage 3 state should delegate Kuromi spit trail payloads")
-	_expect(source.find("Stage3BossSkillPayloadFactory.build_tail_hit_burst") >= 0, "Stage 3 state should delegate tail hit burst payloads")
-	_expect(source.find("Stage3BossSkillPayloadFactory.build_prism_particles") >= 0, "Stage 3 state should delegate prism payloads")
+	var tear_source := FileAccess.get_file_as_string("res://scripts/stages/stage3/stage3_tear_shower_state.gd")
+	var curse_source := FileAccess.get_file_as_string("res://scripts/stages/stage3/stage3_curse_chest_state.gd")
+	var psychoball_source := FileAccess.get_file_as_string("res://scripts/stages/stage3/stage3_psychoball_state.gd")
+	var eating_source := FileAccess.get_file_as_string("res://scripts/stages/stage3/stage3_kuromi_eating_state.gd")
+	var tail_source := FileAccess.get_file_as_string("res://scripts/stages/stage3/stage3_tail_whip_state.gd")
+	var prism_source := FileAccess.get_file_as_string("res://scripts/stages/stage3/stage3_prism_burst_state.gd")
+	_expect(tear_source.find("Stage3BossSkillPayloadFactory.build_falling_tear") >= 0, "Stage 3 tear owner should delegate tear payloads")
+	_expect(curse_source.find("Stage3BossSkillPayloadFactory.build_curse_smoke_particle") >= 0, "Stage 3 curse owner should delegate smoke payloads")
+	_expect(curse_source.find("Stage3BossSkillPayloadFactory.build_curse_explosion_particles") >= 0, "Stage 3 curse owner should delegate explosion payloads")
+	_expect(psychoball_source.find("Stage3BossSkillPayloadFactory.build_psychoball_neutralize_particles") >= 0, "Stage 3 psychoball owner should delegate neutralize payloads")
+	_expect(eating_source.find("Stage3BossSkillPayloadFactory.build_kuromi_mouth_particle") >= 0, "Stage 3 eating owner should delegate Kuromi mouth payloads")
+	_expect(eating_source.find("Stage3BossSkillPayloadFactory.build_kuromi_spit_trail_point") >= 0, "Stage 3 eating owner should delegate Kuromi spit trail payloads")
+	_expect(tail_source.find("Stage3BossSkillPayloadFactory.build_tail_hit_burst") >= 0, "Stage 3 tail owner should delegate tail hit burst payloads")
+	_expect(prism_source.find("Stage3BossSkillPayloadFactory.build_prism_particles") >= 0, "Stage 3 prism owner should delegate prism payloads")
 
 	var catalog_source := FileAccess.get_file_as_string("res://scripts/resources/gameplay_stage_module_catalog.gd")
 	_expect(catalog_source.find("stage3_boss_skill_payload_factory") >= 0, "module catalog should expose Stage 3 boss skill payload factory")

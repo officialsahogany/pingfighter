@@ -69,7 +69,7 @@ class ComponentDrawer:
 		var font := ThemeDB.fallback_font
 		for i in range(rim_colors.size()):
 			var cell := Rect2(120.0 + float(i) * 130.0, 90.0, 104.0, 104.0)
-			CharacterInfoOverlayTextureDrawer.draw_hex_cell(self, cell, Color(0.08, 0.10, 0.16, 0.96), rim_colors[i], 1.2)
+			CharacterInfoOverlayTextureDrawer.draw_mugong_seal_cell(self, cell, Color(0.08, 0.10, 0.16, 0.96), rim_colors[i], 1.2)
 			var badge := Rect2(cell.get_center().x - 16.0, cell.end.y - 22.0, 32.0, 13.0)
 			draw_rect(badge, Color(0.05, 0.09, 0.15, 0.92))
 			draw_rect(badge, Color(rim_colors[i].r, rim_colors[i].g, rim_colors[i].b, 0.55), false, 1.0)

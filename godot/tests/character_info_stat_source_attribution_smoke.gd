@@ -92,7 +92,7 @@ func _test_gauge_and_fusion_labels() -> void:
 		{"source": "gold_digger", "before": 60.0, "after": 66.0},
 		{"source": "horn_strawberry", "before": 66.0, "after": 80.0},
 	]
-	var gauge_entries: Array = CharacterInfoOverlayStatsPresenter.gauge_breakdown_from_steps(gauge_steps, null, null)
+	var gauge_entries: Array = CharacterInfoOverlayStatsPresenter.gauge_breakdown_from_steps(gauge_steps, null, null, null)
 	_expect(not _find_entry(gauge_entries, "격기심법").is_empty(), "Bluetooth compatibility source should display as 격기심법")
 	_expect(not _find_entry(gauge_entries, "취금결").is_empty(), "Gold Digger compatibility source should display as 취금결")
 	_expect(not _find_entry(gauge_entries, "혼딸기강신").is_empty(), "Horn Strawberry compatibility source should display as 혼딸기강신")

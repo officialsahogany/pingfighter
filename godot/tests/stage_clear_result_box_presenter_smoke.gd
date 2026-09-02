@@ -29,7 +29,6 @@ func _verify_context_builder_contract() -> void:
 		3,
 		null,
 		null,
-		null,
 		reward_icon_cache
 	)
 	_expect(float(result.get("timer", 0.0)) == 2.5, "floating-box context should include scene timer")
@@ -37,7 +36,7 @@ func _verify_context_builder_contract() -> void:
 	_expect(float(result.get("scroll_timer", 0.0)) == 0.8, "floating-box context should include scroll timer")
 	_expect(int(result.get("hovered_box_index", -1)) == 3, "floating-box context should include hovered box index")
 	_expect(result.has("result_box_sheet_common"), "floating-box context should include common sheet key")
-	_expect(result.has("result_box_sheet_mythic"), "floating-box context should include mythic sheet key")
+	_expect(not result.has("result_box_sheet_mythic"), "floating-box context should not retain the removed advanced sheet key")
 	_expect(result.has("result_box_sheet_guaranteed_mythic"), "floating-box context should include guaranteed mythic sheet key")
 	_expect(result.get("reward_icon_cache", {}) == reward_icon_cache, "floating-box context should preserve reward icon cache")
 

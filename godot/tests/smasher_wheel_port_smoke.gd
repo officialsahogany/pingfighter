@@ -8,9 +8,9 @@ const BallUpdateController := preload("res://scripts/ball/ball_update_controller
 const BattleDrawActorContext := preload("res://scripts/core/battle_draw_actor_context.gd")
 const BattleDrawSceneContext := preload("res://scripts/core/battle_draw_scene_context.gd")
 const BattleSceneState := preload("res://scripts/core/battle_scene_state.gd")
-const GameAudio := preload("res://scripts/audio/game_audio.gd")
 const BattleResources := preload("res://scripts/resources/battle_resources.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+const SmasherSkillAudio := preload("res://scripts/audio/smasher_skill_audio.gd")
 const SmasherSkillConfig := preload("res://scripts/characters/smasher_skill_config.gd")
 const SmasherWheelState := preload("res://scripts/characters/smasher_wheel_state.gd")
 const Stage1PlayerSpriteRenderer := preload("res://scripts/stages/stage1/stage1_player_sprite_renderer.gd")
@@ -148,7 +148,8 @@ func _init() -> void:
 	var unlock_data: Dictionary = catalog.get_perk_data("unlock_smasher_wheel")
 	_expect(str(unlock_data.get("unlocks_skill", "")) == "smasher_wheel", "unlock_smasher_wheel should register the runtime skill unlock")
 
-	var wheel_audio: AudioStream = ProjectResourceLoader.load_audio_stream(GameAudio.SMASHER_WHEEL_SOUND_PATH)
+	var wheel_path := str(SmasherSkillAudio.CUE_SPECS["smasher_wheel"].get("path", ""))
+	var wheel_audio: AudioStream = ProjectResourceLoader.load_audio_stream(wheel_path)
 	_expect(wheel_audio != null, "smasher wheel loop sound should load from Godot assets")
 	var resources: Object = BattleResources.new()
 	var runtime_textures: Dictionary = resources.load_all({

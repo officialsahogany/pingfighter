@@ -11,6 +11,7 @@ const StageClearResultScrollState := preload("res://scripts/ui/stage_clear_resul
 const StageClearResultScrollSceneHandler := preload("res://scripts/ui/stage_clear_result_scroll_scene_handler.gd")
 const StageClearResultAssetLoader := preload("res://scripts/ui/stage_clear_result_asset_loader.gd")
 const StageClearResultBoxData := preload("res://scripts/ui/stage_clear_result_box_data.gd")
+const StageClearResultBoxPlanData := preload("res://scripts/ui/stage_clear_result_box_plan_data.gd")
 const StageClearResultConfigSceneHandler := preload("res://scripts/ui/stage_clear_result_config_scene_handler.gd")
 const StageClearResultSummaryBuilder := preload("res://scripts/ui/stage_clear_result_summary_builder.gd")
 const StageClearResultInputSceneHandler := preload("res://scripts/ui/stage_clear_result_input_scene_handler.gd")
@@ -98,7 +99,7 @@ func _init() -> void:
 	var status: Dictionary = _get_interaction_status(scene)
 	var box_labels: Array = status.get("box_display_labels", []) if status.get("box_display_labels", []) is Array else []
 	_expect(
-		box_labels == [StageClearResultBoxData.BOX_LABEL_GUARANTEED_MYTHIC, StageClearResultBoxData.BOX_LABEL_ADVANCED, StageClearResultBoxData.BOX_LABEL_NORMAL],
+		box_labels == [StageClearResultBoxData.BOX_LABEL_GUARANTEED_MYTHIC, StageClearResultBoxPlanData.BOX_LABEL_ADVANCED, StageClearResultBoxData.BOX_LABEL_NORMAL],
 		"result scene should expose guaranteed mythic boxes as 신화 확정상자"
 	)
 	var click_rect: Rect2 = status.get("dalji_click_rect", Rect2())

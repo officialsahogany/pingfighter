@@ -1,8 +1,8 @@
 extends SceneTree
 
 const GameplayLoopAudioCleanup := preload("res://scripts/audio/gameplay_loop_audio_cleanup.gd")
-const GameAudio := preload("res://scripts/audio/game_audio.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const SmasherSkillAudio := preload("res://scripts/audio/smasher_skill_audio.gd")
 const SmasherShieldKitingState := preload("res://scripts/characters/smasher_shield_kiting_state.gd")
 
 class FakeAudio:
@@ -62,9 +62,9 @@ func _init() -> void:
 	GameplayLoopAudioCleanup.stop_all(cleanup_audio)
 	_expect(_count_calls(cleanup_audio, "stop_wind_up") == 1, "Global gameplay-audio cleanup should stop Shield Kiting wind-up")
 
-	_expect(ProjectResourceLoader.load_audio_stream(GameAudio.SHIELD_KITING_WIND_UP_SOUND_PATH) != null, "Shield Kiting wind-up asset should load")
-	_expect(ProjectResourceLoader.load_audio_stream(GameAudio.SHIELD_KITING_LAUNCH_SOUND_PATH) != null, "Shield Kiting launch asset should load")
-	_expect(ProjectResourceLoader.load_audio_stream(GameAudio.SHIELD_KITING_HIT_SOUND_PATH) != null, "Shield Kiting hit asset should load")
+	_expect(ProjectResourceLoader.load_audio_stream(_smasher_audio_path("shield_kiting_wind_up")) != null, "Shield Kiting wind-up asset should load")
+	_expect(ProjectResourceLoader.load_audio_stream(_smasher_audio_path("shield_kiting_launch")) != null, "Shield Kiting launch asset should load")
+	_expect(ProjectResourceLoader.load_audio_stream(_smasher_audio_path("shield_kiting_hit")) != null, "Shield Kiting hit asset should load")
 
 	if _failures.is_empty():
 		print("smasher_shield_kiting_audio_smoke: ok")
@@ -81,6 +81,10 @@ func _count_calls(audio: FakeAudio, call_name: String) -> int:
 		if value == call_name:
 			count += 1
 	return count
+
+
+func _smasher_audio_path(cue_id: String) -> String:
+	return str(SmasherSkillAudio.CUE_SPECS[cue_id].get("path", ""))
 
 
 func _expect(condition: bool, message: String) -> void:
