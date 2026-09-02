@@ -1,0 +1,88 @@
+{
+  "candidate_id": "feedback20_seonpunggak_skill_orb_imagegen_v1_blue_cyan",
+  "status": "approval_pending",
+  "runtime_wiring": false,
+  "promotion_allowed": false,
+  "skill_id": "shadow_step",
+  "display_name_ko": "선풍각",
+  "generation": {
+    "mode": "built-in image_gen",
+    "generation_session_id": "01a05f3e-426b-7ce0-945c-2ced0d04bbc7",
+    "selected_output_id": "exec-45936b87-9450-48b7-9a52-26755849f4f3",
+    "prompt_path": "prompts_seonpunggak_v1.md",
+    "references": [
+      {
+        "path": "zanyeong_hoesinbo_skill_orb_imagegen_v1_candidate_256.png",
+        "role": "historical shadow_step orb-frame and silhouette-scale reference",
+        "sha256": "fb330816445ece0527bacbf56b63acd944beb02cabaa020c0812122233aef919"
+      },
+      {
+        "path": "deungbyeok_biryonggak_skill_orb_imagegen_v1_candidate_256.png",
+        "role": "Muyeongbal neighboring-icon density and small-size reference",
+        "sha256": "3970154e9cb64cb2cb0943601bdaffb57eba15af4c46e7dd396c11cb6286897a"
+      },
+      {
+        "path": "jahagongin_skill_orb_imagegen_v1_candidate_256.png",
+        "role": "Jahagongin neighboring-icon density and small-size reference",
+        "sha256": "89ba58348400b15993943c0183b07329a0dd545b6beed4728a03a07f6d26a20d"
+      }
+    ]
+  },
+  "raw": {
+    "path": "seonpunggak_skill_orb_imagegen_v1_raw.png",
+    "width": 1254,
+    "height": 1254,
+    "pixel_format": "rgb24",
+    "sha256": "b393b1f22fb6ea83adc5c2f95d1d9087e410c6ff36766416a1279bac6f18e321"
+  },
+  "candidate": {
+    "path": "seonpunggak_skill_orb_imagegen_v1_candidate_256.png",
+    "width": 256,
+    "height": 256,
+    "pixel_format": "rgba",
+    "sha256": "0ecd9af8248b25e236428fcab5a53da6aa2f783c8f22cd37c5ad92a04be5ad5a"
+  },
+  "postprocess": {
+    "tool": "FFmpeg",
+    "operations": [
+      "Lanczos scale from 1254x1254 to 256x256",
+      "clamp red to min(red, green) to remove residual purple, magenta, and red-dominant noise without redrawing the motif",
+      "apply a centered circular alpha mask with an opaque radius of 122px and a 2px feather to match the orb family"
+    ]
+  },
+  "palette_seal": {
+    "scope": "candidate pixels with alpha greater than 8",
+    "purple_definition": "HSV hue 260 <= h < 300, saturation >= 0.15, brightness >= 0.05",
+    "magenta_definition": "HSV hue 300 <= h < 345, saturation >= 0.15, brightness >= 0.05",
+    "purple_pixels": 0,
+    "magenta_pixels": 0,
+    "red_dominant_pixels": 0,
+    "target_body_energy": "#1e64ff..#40c8ff",
+    "target_highlight": "#cfefff",
+    "target_outer_glow": "#0a2a6a"
+  },
+  "alpha_distribution": {
+    "opaque_alpha_gt_200": 47084,
+    "semi_8_lt_alpha_lte_200": 1172,
+    "transparent_alpha_lte_8": 17280
+  },
+  "qa": {
+    "small_preview": {
+      "path": "seonpunggak_skill_orb_imagegen_v1_qa_32px_4x_strip.png",
+      "order": ["선풍각 candidate", "무영발 current", "자하공인 current"],
+      "source_icon_size": 32,
+      "display_scale": 4,
+      "sha256": "9781f30d4095b4f95a82deed7e3a18bcea9441909814a6692696d6756a2ded45"
+    },
+    "visual_review": "The extended kick, dark martial-artist silhouette, and clockwise cyan wind ring remain distinct at the real 32px reduction."
+  },
+  "runtime_invariance": {
+    "stable_shadow_step_path": "res://assets/sprites/skills/viper_shadow_step_skill_orb.png",
+    "stable_shadow_step_sha256": "fb330816445ece0527bacbf56b63acd944beb02cabaa020c0812122233aef919",
+    "stable_marshal_kick_sha256": "3970154e9cb64cb2cb0943601bdaffb57eba15af4c46e7dd396c11cb6286897a",
+    "stable_blade_rush_sha256": "89ba58348400b15993943c0183b07329a0dd545b6beed4728a03a07f6d26a20d",
+    "runtime_files_changed": false,
+    "imports_loaders_prewarm_fallback_changed": false
+  },
+  "approval_gate": "Do not replace the stable shadow_step icon or change runtime wiring before control-tower approval."
+}

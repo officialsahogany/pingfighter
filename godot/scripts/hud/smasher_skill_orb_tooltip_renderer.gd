@@ -104,7 +104,7 @@ const VIPER_CONTROL_ROWS := {
 		[["text", "연계 후"], ["key", "S"], ["slash", "/"], ["key", "↓"], ["accent", "발동"]],
 	],
 	"phantom_kick": [
-		[["text", "등벽비룡각 적중 후"], ["key", "S"], ["slash", "/"], ["key", "↓"], ["accent", "발동"]],
+		[["text", "무영발 적중 후"], ["key", "S"], ["slash", "/"], ["key", "↓"], ["accent", "발동"]],
 	],
 	"dark_blade": [
 		[["text", "연계 타격 후 공중"], ["key", "W"], ["slash", "/"], ["key", "↑"], ["accent", "발동"]],

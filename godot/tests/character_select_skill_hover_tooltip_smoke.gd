@@ -44,8 +44,8 @@ func _init() -> void:
 		var viper_skill_ids_value: Variant = screen.call("_get_character_skill_preview_ids", viper)
 		var viper_skill_ids: Array = viper_skill_ids_value if viper_skill_ids_value is Array else []
 		_expect(viper_skill_ids.size() >= 3, "viper representative icons should resolve skill ids")
-		_expect(viper_skill_ids[0] == "shadow_step", "Serin first representative skill should be Afterimage Reversal Step")
-		_expect(viper_skill_ids[1] == "marshal_kick", "Serin second representative skill should be Wall-Climbing Flying Dragon Kick")
+		_expect(viper_skill_ids[0] == "shadow_step", "Serin first representative skill should be Whirlwind Kick")
+		_expect(viper_skill_ids[1] == "marshal_kick", "Serin second representative skill should be Shadowless Kick")
 		_expect(viper_skill_ids[2] == "blade_rush", "Serin third representative skill should be Violet-Haze Sky Blade")
 
 	var blacksmith := _get_character_by_runtime_id(characters, "blacksmith")

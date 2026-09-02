@@ -36,7 +36,7 @@ const LIMIT_BOSS_MISTAKE_CHANCE: float = 0.07
 const LIMIT_BOSS_MISTAKE_ERROR_MIN: float = 40.0
 const LIMIT_BOSS_MISTAKE_ERROR_MAX: float = 80.0
 const LIMIT_BOSS_MISTAKE_SPEED_SCALE: float = 4.5
-# 킥 읽기 실패: 잔영회신보 / 등벽비룡각이 공을 맞힌 1회에 대해서만 굴리는 별도
+# 킥 읽기 실패: 선풍각 / 무영발이 공을 맞힌 1회에 대해서만 굴리는 별도
 # 판정이다. 극한(limit) 40~80px / 초월(mythic) 0~20px 오차는 보스 패들 반폭 +
 # 여유(72.8 / 76.8px)를 못 넘어 사실상 전부 막히므로, 두 무공만 '완전히 비켜나는'
 # 실수를 따로 준다. 일반 실수율(BOSS_MISTAKE_CHANCE 계열)은 건드리지 않는다 —
@@ -44,7 +44,7 @@ const LIMIT_BOSS_MISTAKE_SPEED_SCALE: float = 4.5
 # 스테이지가 올라가도 감소시키지 않는다(초월 일반 실수율과 다른 점).
 const LIMIT_BOSS_KICK_READ_FAILURE_CHANCE: float = 0.12
 const MYTHIC_BOSS_KICK_READ_FAILURE_CHANCE: float = 0.08
-# 잔영회신보에서 곧바로 이어진 등벽비룡각은 보스가 한 번 더 읽어야 해서 가산.
+# 선풍각에서 곧바로 이어진 무영발은 보스가 한 번 더 읽어야 해서 가산.
 const BOSS_KICK_READ_FAILURE_CHAIN_BONUS: float = 0.04
 # Ghost shot has an independent tuning handle even though it reuses the kick
 # read-failure geometry and lifecycle rail. Junior's ordinary miss envelope is

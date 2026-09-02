@@ -217,7 +217,7 @@ var marshal_start_pos := Vector2.ZERO; var marshal_visual_pos := Vector2.ZERO; v
 var marshal_wall_side := 0  # +1 if wall is to viewer-right of start, -1 to viewer-left, 0 inactive
 var marshal_reclimb_start_pos := Vector2.ZERO; var marshal_charge_start_pos := Vector2.ZERO; var marshal_return_start_pos := Vector2.ZERO
 var marshal_ball_hit := false; var marshal_activation_msec := -100000; var marshal_hit_msec := -100000
-# 킥 읽기 실패 이벤트: 잔영회신보 / 등벽비룡각이 공을 실제로 때린 순간마다 1씩
+# 킥 읽기 실패 이벤트: 선풍각 / 무영발이 공을 실제로 때린 순간마다 1씩
 # 올라가는 **단조 serial**(라운드/매치 리셋에도 되감지 않는다 — 되감으면 ABA로
 # 다음 라운드 첫 킥의 판정이 생략된다). 보스 AI 예측은 id 차이를 보고 '못 본 사이
 # 들어온 킥 수'만큼 굴린다(프레임 재굴림 금지 = per-opportunity 계약).
@@ -395,7 +395,7 @@ func get_boss_ai_context() -> Dictionary:
 	return context
 
 # 킥이 공을 실제로 때린 프레임에만 호출한다(발동/모션 시작이 아니라 적중).
-# chained = 잔영회신보에서 곧바로 이어진 연계 킥인지.
+# chained = 선풍각에서 곧바로 이어진 연계 킥인지.
 func mark_kick_read_event(chained: bool) -> void:
 	kick_read_event_id += 1
 	# 연계 이벤트도 별도 단조 serial로 센다 — 소비자가 밀린 이벤트를 몰아 굴릴 때

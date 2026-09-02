@@ -336,7 +336,7 @@ func _init() -> void:
 	var long_word_wrapped: Array = overlay._wrap_text_to_width(font, "SupercalifragilisticexpialidociousSupercalifragilistic", 13, 90.0, 8)
 	_expect(long_word_wrapped.size() > 1, "character info tooltip wrapping should split long unbroken words")
 	_assert_wrapped_lines_fit(overlay, font, long_word_wrapped, 13, 90.0, "long unbroken character info tooltip words should fit the box")
-	var narrow_tooltip_width: float = CharacterInfoOverlayValueUtils.tooltip_width(font, "残影回身歩", "", str(japanese_wrapped[0]), Vector2(360.0, 240.0), Callable(overlay, "_text_size"))
+	var narrow_tooltip_width: float = CharacterInfoOverlayValueUtils.tooltip_width(font, "旋風脚", "", str(japanese_wrapped[0]), Vector2(360.0, 240.0), Callable(overlay, "_text_size"))
 	_expect(narrow_tooltip_width >= 280.0 and narrow_tooltip_width <= 344.0, "character info tooltip width should stay inside the owning view")
 	var tooltip_entries: Array = [{"text": "alpha beta gamma delta", "color": Color.WHITE}]
 	var entry_lines_once: Array = overlay._build_tooltip_entry_lines(font, tooltip_entries, 13, 70.0, 3)

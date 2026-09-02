@@ -20,7 +20,7 @@ const BOSS_MEDIUM_PREDICT_FRAMES: float = 12.0
 const BOSS_SLOW_PREDICT_FRAMES: float = 20.0
 const WALL_REFLECTION_LIMIT: int = 4
 const PREDICTION_SIMULATION_MAX_FRAMES: int = 120
-# 킥 읽기 실패(잔영회신보 / 등벽비룡각 적중 1회당 1굴림)가 당첨됐을 때, 보스가
+# 킥 읽기 실패(선풍각 / 무영발 적중 1회당 1굴림)가 당첨됐을 때, 보스가
 # 확실히 비켜나도록 미스 임계(패들 반폭 + hitbox padding + 공 반폭)에 더 얹는 여유.
 # 임계 그대로면 경계 케이스에서 그대로 막히므로 최소 마진을 둔다.
 const KICK_READ_FAILURE_MISS_MARGIN_MIN: float = 6.0
@@ -163,7 +163,7 @@ func _apply_approach_prediction_error(future_x: float) -> float:
 	return future_x
 
 
-# 잔영회신보 / 등벽비룡각이 공을 때린 '그 1회'에 대해서만 도는 읽기 판정.
+# 선풍각 / 무영발이 공을 때린 '그 1회'에 대해서만 도는 읽기 판정.
 #
 # 왜 별도 굴림인가: 일반 실수 굴림(_roll_approach_decision)은 상승 접근이 시작될
 # 때 딱 한 번만 돌고, 극한/초월 리그의 오차 상한(80px / 20px)은 보스 패들 반폭 +

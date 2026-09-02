@@ -39,25 +39,41 @@ const EXPECTED_USAGE_TERMS := {
 	"ru": "без тени",
 }
 const EXPECTED_DC2_SKILL_NAMES := {
-	"ko": {"shadow_step": "잔영회신보", "marshal_kick": "등벽비룡각", "blade_rush": "자하공인"},
-	"en": {"shadow_step": "Afterimage Reversal Step", "marshal_kick": "Wall-Climbing Flying Dragon Kick", "blade_rush": "Violet-Haze Sky Blade"},
-	"zh": {"shadow_step": "残影回身步", "marshal_kick": "登壁飞龙脚", "blade_rush": "紫霞空刃"},
-	"ja": {"shadow_step": "残影回身歩", "marshal_kick": "登壁飛龍脚", "blade_rush": "紫霞空刃"},
-	"es": {"shadow_step": "Paso de retorno de la posimagen", "marshal_kick": "Patada del dragón volador en el muro", "blade_rush": "Filo celeste de la bruma violeta"},
-	"pt-BR": {"shadow_step": "Passo de retorno da pós-imagem", "marshal_kick": "Chute do dragão voador na parede", "blade_rush": "Lâmina celeste da névoa violeta"},
-	"ru": {"shadow_step": "Шаг возвратной тени", "marshal_kick": "Удар Летящего Дракона от стены", "blade_rush": "Клинок пурпурной дымки"},
+	"ko": {"shadow_step": "선풍각", "marshal_kick": "무영발", "blade_rush": "자하공인"},
+	"en": {"shadow_step": "Whirlwind Kick", "marshal_kick": "Shadowless Kick", "blade_rush": "Violet-Haze Sky Blade"},
+	"zh": {"shadow_step": "旋风脚", "marshal_kick": "无影脚", "blade_rush": "紫霞空刃"},
+	"ja": {"shadow_step": "旋風脚", "marshal_kick": "無影脚", "blade_rush": "紫霞空刃"},
+	"es": {"shadow_step": "Patada torbellino", "marshal_kick": "Patada sin sombra", "blade_rush": "Filo celeste de la bruma violeta"},
+	"pt-BR": {"shadow_step": "Chute Redemoinho", "marshal_kick": "Chute sem Sombra", "blade_rush": "Lâmina celeste da névoa violeta"},
+	"ru": {"shadow_step": "Вихревой удар", "marshal_kick": "Удар без тени", "blade_rush": "Клинок пурпурной дымки"},
 }
 const EXPECTED_DC2_REFERENCE_TERMS := {
-	"ko": {"shadow_step": "잔영회신보", "marshal_kick": "등벽비룡각", "blade_rush": "자하공인"},
-	"en": {"shadow_step": "Afterimage Reversal Step", "marshal_kick": "Wall-Climbing Flying Dragon Kick", "blade_rush": "Violet-Haze Sky Blade"},
-	"zh": {"shadow_step": "残影回身步", "marshal_kick": "登壁飞龙脚", "blade_rush": "紫霞空刃"},
-	"ja": {"shadow_step": "残影回身歩", "marshal_kick": "登壁飛龍脚", "blade_rush": "紫霞空刃"},
-	"es": {"shadow_step": "Paso de retorno de la posimagen", "marshal_kick": "Patada del dragón volador en el muro", "blade_rush": "Filo celeste de la bruma violeta"},
-	"pt-BR": {"shadow_step": "Passo de retorno da pós-imagem", "marshal_kick": "Chute do dragão voador na parede", "blade_rush": "Lâmina celeste da névoa violeta"},
+	"ko": {"shadow_step": "선풍각", "marshal_kick": "무영발", "blade_rush": "자하공인"},
+	"en": {"shadow_step": "Whirlwind Kick", "marshal_kick": "Shadowless Kick", "blade_rush": "Violet-Haze Sky Blade"},
+	"zh": {"shadow_step": "旋风脚", "marshal_kick": "无影脚", "blade_rush": "紫霞空刃"},
+	"ja": {"shadow_step": "旋風脚", "marshal_kick": "無影脚", "blade_rush": "紫霞空刃"},
+	"es": {"shadow_step": "Patada torbellino", "marshal_kick": "Patada sin sombra", "blade_rush": "Filo celeste de la bruma violeta"},
+	"pt-BR": {"shadow_step": "Chute Redemoinho", "marshal_kick": "Chute sem Sombra", "blade_rush": "Lâmina celeste da névoa violeta"},
 	# Russian composite sentences inflect the leading noun, so seal the unchanged
 	# approved-name stem while the standalone display label remains exact above.
-	"ru": {"shadow_step": "возвратной тени", "marshal_kick": "Летящего Дракона от стены", "blade_rush": "пурпурной дымки"},
+	"ru": {"shadow_step": "Вихрев", "marshal_kick": "без тени", "blade_rush": "пурпурной дымки"},
 }
+const RETIRED_DC2_DISPLAY_TERMS := [
+	"잔영" + "회신보",
+	"등벽" + "비룡각",
+	"Afterimage Reversal " + "Step",
+	"Wall-Climbing Flying Dragon " + "Kick",
+	"残影回身" + "步",
+	"登壁飞龙" + "脚",
+	"残影回身" + "歩",
+	"登壁飛龍" + "脚",
+	"Paso de retorno de la " + "posimagen",
+	"Patada del dragón volador en el " + "muro",
+	"Passo de retorno da pós-" + "imagem",
+	"Chute do dragão voador na " + "parede",
+	"Шаг возвратной " + "тени",
+	"Летящего Дракона от " + "стены",
+]
 
 var _failures: Array[String] = []
 
@@ -152,6 +168,13 @@ func _test_dc2_three_skill_rebrand() -> void:
 		var source: String = FileAccess.get_file_as_string(path)
 		for retired_term: String in retired_korean_terms:
 			_expect(not source.contains(retired_term), "%s should not retain retired player-facing term %s" % [path, retired_term])
+	var godot_text_paths: Array[String] = []
+	_collect_godot_text_paths("res://", godot_text_paths)
+	_expect(not godot_text_paths.is_empty(), "retired-name seal should discover Godot code, data, and test files")
+	for path: String in godot_text_paths:
+		var source: String = FileAccess.get_file_as_string(path)
+		for retired_term: String in RETIRED_DC2_DISPLAY_TERMS:
+			_expect(not source.contains(retired_term), "%s should not retain retired DC-2 display term %s" % [path, retired_term])
 
 
 func _test_dc4_cutin_release_anchor() -> void:
@@ -294,3 +317,20 @@ func _get_vector2(value: Variant, fallback: Vector2) -> Vector2:
 func _expect(condition: bool, message: String) -> void:
 	if not condition:
 		_failures.append(message)
+
+
+func _collect_godot_text_paths(root_path: String, result: Array[String]) -> void:
+	var directory := DirAccess.open(root_path)
+	if directory == null:
+		return
+	directory.list_dir_begin()
+	var entry_name := directory.get_next()
+	while entry_name != "":
+		if not entry_name.begins_with(".") and entry_name != "docs":
+			var entry_path := root_path.path_join(entry_name)
+			if directory.current_is_dir():
+				_collect_godot_text_paths(entry_path, result)
+			elif entry_path.ends_with(".gd") or entry_path.ends_with(".json") or entry_path.ends_with(".csv"):
+				result.append(entry_path)
+		entry_name = directory.get_next()
+	directory.list_dir_end()
