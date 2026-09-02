@@ -56,12 +56,29 @@ func _init() -> void:
 
 func _verify_spawn_interval_balance_contract() -> void:
 	_expect(
-		ActiveItemFieldSpawnScheduler.SPAWN_DELAY_MIN_MSEC == 32000,
-		"regular active-item minimum spawn delay should be 32 seconds"
+		is_equal_approx(ActiveItemFieldSpawnScheduler.SPAWN_DELAY_SCALE, 1.30),
+		"regular active-item spawn delay should increase by exactly 30 percent"
 	)
 	_expect(
-		ActiveItemFieldSpawnScheduler.SPAWN_DELAY_MAX_MSEC == 80000,
-		"regular active-item maximum spawn delay should be 80 seconds"
+		ActiveItemFieldSpawnScheduler.SPAWN_DELAY_MIN_MSEC
+		== int(round(
+			float(ActiveItemFieldSpawnScheduler.PREVIOUS_SPAWN_DELAY_MIN_MSEC)
+			* ActiveItemFieldSpawnScheduler.SPAWN_DELAY_SCALE
+		)),
+		"minimum spawn delay must derive from the previous bound times 1.30"
+	)
+	_expect(
+		ActiveItemFieldSpawnScheduler.SPAWN_DELAY_MAX_MSEC
+		== int(round(
+			float(ActiveItemFieldSpawnScheduler.PREVIOUS_SPAWN_DELAY_MAX_MSEC)
+			* ActiveItemFieldSpawnScheduler.SPAWN_DELAY_SCALE
+		)),
+		"maximum spawn delay must derive from the previous bound times 1.30"
+	)
+	_expect(
+		ActiveItemFieldSpawnScheduler.SPAWN_DELAY_MIN_MSEC == 41600
+		and ActiveItemFieldSpawnScheduler.SPAWN_DELAY_MAX_MSEC == 104000,
+		"derived regular active-item bounds should be 41.6 to 104 seconds"
 	)
 	_expect(
 		ActiveItemFieldSpawnScheduler.SPAWN_DELAY_MAX_MSEC

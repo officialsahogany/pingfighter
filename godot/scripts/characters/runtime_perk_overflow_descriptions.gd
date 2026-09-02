@@ -77,7 +77,10 @@ const RUNTIME_PERCENT_POINT_SKILL_IDS := {
 }
 
 const CONVERTED_TEMPLATES := {
-	"star_detector": {"format": "무혼 보너스 출현 확률 +%s%%", "keys": ["star_bonus_pct"]},
+	"star_detector": {
+		"format": "무혼 보너스 출현 확률 +%s%%, 노드 선택 접촉 무혼 +%s%%",
+		"keys": ["star_bonus_pct", "route_contact_muhon_bonus_pct"],
+	},
 	"adversity_armor": {"format": "실점 후 발동 %s%%, 보호 %s초", "keys": ["trigger_chance_pct", "invincible_duration_sec"]},
 	"reinforced_boomerang_gauntlet": {
 		"format": "부메랑 넉백 +%s%%, 스턴 +%s%%, 발사속도 +%s%%, 유도 +%s%%, 스폰 +%s%%",
@@ -99,7 +102,10 @@ const CONVERTED_TEMPLATES := {
 		"format": "토벽·널뛰기 폭 +%s%%, 아이템 쿨타임 %s%% 감소, 토벽패 등장 +%s%%",
 		"keys": ["wall_length_pct", "item_cooldown_pct", "wall_spawn_bonus_pct"],
 	},
-	"gold_digger": {"format": "골드 획득량 +%s%%", "keys": ["gold_bonus_pct"]},
+	"gold_digger": {
+		"format": "골드 획득량 +%s%%, 노드 선택 접촉 금화 +%s%%",
+		"keys": ["gold_bonus_pct", "route_contact_gold_bonus_pct"],
+	},
 	"lucky_coin": {"format": "아이템 더블스폰 확률 %s%%", "keys": ["double_spawn_pct"]},
 	"shrapnel_armor": {
 		"format": "발동 %s%%, 파편 %s개, 넉백 Lv.%s, 기력 %s 소모",

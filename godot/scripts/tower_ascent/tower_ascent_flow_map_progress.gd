@@ -4,6 +4,18 @@ const TowerAscentRouteBackExitPolicy := preload(
 	"res://scripts/tower_ascent/tower_ascent_route_back_exit_policy.gd"
 )
 
+const ROUTE_CURRENCY_CONTACT_BONUS_VERSION := "feedback20_db_route_currency_v1"
+const ROUTE_CURRENCY_CONTACT_BONUS_LANES := {
+	"gold": {
+		"perk_id": "gold_digger",
+		"lane_id": "route_contact_gold_bonus_pct",
+	},
+	"muhon": {
+		"perk_id": "star_detector",
+		"lane_id": "route_contact_muhon_bonus_pct",
+	},
+}
+
 const REENTRY_PROGRESS_FIELDS: Array[String] = [
 	"active_phase_index",
 	"current_node_id",
@@ -749,9 +761,16 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 			continue
 		var accepted := false
 		var pickup_amount := int(pickup.get("amount", 0))
-		match str(pickup.get("kind", "")):
+		var pickup_kind := str(pickup.get("kind", ""))
+		var award := _resolve_route_currency_contact_award(
+			pickup_kind,
+			pickup_amount,
+			pickup_id
+		)
+		var awarded_amount := int(award.get("amount", pickup_amount))
+		match pickup_kind:
 			TowerAscentRoutePickupState.KIND_GOLD:
-				var gold_result: Variant = call("collect_gold", pickup_amount)
+				var gold_result: Variant = call("collect_gold", awarded_amount)
 				accepted = (
 					gold_result is Dictionary
 					and bool((gold_result as Dictionary).get("accepted", false))
@@ -759,7 +778,7 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 			TowerAscentRoutePickupState.KIND_MUHON:
 				var muhon_result: Variant = call(
 					"collect_muhon",
-					pickup_amount,
+					awarded_amount,
 					_active_owner
 				)
 				accepted = (
@@ -783,7 +802,6 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 						_active_registry
 					))
 		if accepted and _route_pickup_state.consume(pickup_id):
-			var pickup_kind := str(pickup.get("kind", ""))
 			if pickup_kind in [
 				TowerAscentRoutePickupState.KIND_GOLD,
 				TowerAscentRoutePickupState.KIND_MUHON,
@@ -791,9 +809,58 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 				_route_pickup_feedback_state.spawn(
 					pickup_kind,
 					_vector2(pickup.get("position", Vector2.ZERO)),
-					pickup_amount
+					awarded_amount
 				)
 				_play_route_currency_collect_sound()
+
+
+func _resolve_route_currency_contact_award(
+	pickup_kind: String,
+	base_amount: int,
+	pickup_id: String
+) -> Dictionary:
+	var result := {
+		"amount": base_amount,
+		"base_amount": base_amount,
+		"bonus_pct": 0.0,
+		"fractional_part": 0.0,
+		"fraction_roll": 0.0,
+	}
+	if base_amount <= 0 or not ROUTE_CURRENCY_CONTACT_BONUS_LANES.has(pickup_kind):
+		return result
+	var runtime_perk_state := _get_registry_instance(_active_registry, "runtime_perk_state")
+	if (
+		runtime_perk_state == null
+		or not runtime_perk_state.has_method("get_converted_perk_option_value")
+	):
+		return result
+	var bonus_spec: Dictionary = ROUTE_CURRENCY_CONTACT_BONUS_LANES[pickup_kind]
+	var bonus_pct := maxf(0.0, float(runtime_perk_state.call(
+		"get_converted_perk_option_value",
+		str(bonus_spec.get("perk_id", "")),
+		str(bonus_spec.get("lane_id", ""))
+	)))
+	if bonus_pct <= 0.0:
+		return result
+	var exact_amount: float = float(base_amount) * (1.0 + bonus_pct / 100.0)
+	var awarded_amount := int(floor(exact_amount + 0.000001))
+	var fractional_part: float = exact_amount - floor(exact_amount)
+	var opportunity_id := "%s|%s|%s|%s|%s" % [
+		ROUTE_CURRENCY_CONTACT_BONUS_VERSION,
+		str(_run_state.get_run_id()),
+		_current_node_id,
+		pickup_id,
+		pickup_kind,
+	]
+	var fraction_roll: float = float(hash(opportunity_id) & 0x7fffffff) / 2147483648.0
+	if fractional_part > 0.0 and fraction_roll < fractional_part:
+		awarded_amount += 1
+	result["amount"] = maxi(base_amount, awarded_amount)
+	result["bonus_pct"] = bonus_pct
+	result["fractional_part"] = fractional_part
+	result["fraction_roll"] = fraction_roll
+	result["opportunity_id"] = opportunity_id
+	return result
 
 
 func _play_route_currency_collect_sound() -> void:

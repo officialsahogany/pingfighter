@@ -57,8 +57,8 @@ func _init() -> void:
 func _verify_display_apply_matrix() -> void:
 	var mastery_specs: Array[Dictionary] = [
 		{"level": 0, "multiplier": 1.0},
-		{"level": 1, "multiplier": 1.25},
-		{"level": 3, "multiplier": 2.0},
+		{"level": 1, "multiplier": 1.20},
+		{"level": 3, "multiplier": 1.70},
 	]
 	var judgment_specs: Array[Dictionary] = [
 		{"kind": TowerTrainingTimingJudgmentPolicy.JUDGMENT_BASE, "multiplier": 1.0},
@@ -319,7 +319,7 @@ func _verify_fractional_hit_gauge_stacks() -> void:
 	print("physique_training_display_apply_parity_smoke: hit_gauge=53.5/57.0/60.5/67.5")
 	var mastery_great_runtime := RuntimePerkState.new()
 	mastery_great_runtime.runtime_skill_levels["training_mastery"] = 1
-	var mastery_great_card: Dictionary = _catalog.build_card("physique_hit_gauge", 0, 1.25)
+	var mastery_great_card: Dictionary = _catalog.build_card("physique_hit_gauge", 0, 1.20)
 	mastery_great_card["training_effect_multiplier"] = TowerTrainingTimingJudgmentPolicy.applied_multiplier(
 		"physique_hit_gauge",
 		TowerTrainingTimingJudgmentPolicy.JUDGMENT_GREAT
@@ -334,12 +334,12 @@ func _verify_fractional_hit_gauge_stacks() -> void:
 	)
 	var mastery_great_display := CharacterInfoOverlayStatsPresenter.format_gauge_point_value(mastery_great_actual)
 	_expect(
-		is_equal_approx(mastery_great_actual, 55.6875)
-		and mastery_great_display == "55.6pt"
+		is_equal_approx(mastery_great_actual, 55.46)
+		and mastery_great_display == "55.4pt"
 		and float(mastery_great_display.trim_suffix("pt")) <= mastery_great_actual,
-		"mastery/great TAB gauge value must not round 55.6875pt upward: %s" % mastery_great_display
+		"mastery/great TAB gauge value must not round 55.46pt upward: %s" % mastery_great_display
 	)
-	print("physique_training_display_apply_parity_smoke: hit_gauge_mastery_great=55.6875 render=%s" % mastery_great_display)
+	print("physique_training_display_apply_parity_smoke: hit_gauge_mastery_great=55.46 render=%s" % mastery_great_display)
 
 
 func _verify_multiply_before_ceiling() -> void:

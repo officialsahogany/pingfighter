@@ -222,9 +222,9 @@ func _verify_effective_stat_projection_and_caps() -> void:
 		),
 		"prayer composition fixture must apply one numeric training"
 	)
-	_expect(is_equal_approx(runtime_state.get_physique_training_multiplier(), 2.0), "3-star Training Mastery must keep the canonical 2.0 multiplier")
-	_expect(is_equal_approx(runtime_state.get_player_speed_multiplier(), 1.14), "prayer +6 percentage points and amplified 4% training must compose to +14%")
-	print("tower_guardian_spring_stage2_smoke: prayer=+3%/count mastery=2.0 combined_move=1.14")
+	_expect(is_equal_approx(runtime_state.get_physique_training_multiplier(), 1.7), "3-star Training Mastery must use the canonical 1.7 multiplier")
+	_expect(is_equal_approx(runtime_state.get_player_speed_multiplier(), 1.128), "prayer +6 percentage points and amplified 4% training must compose to +12.8%")
+	print("tower_guardian_spring_stage2_smoke: prayer=+3%/count mastery=1.7 combined_move=1.128")
 	PerkConversionFlags.debug_set_enabled(original_training_flag)
 	runtime_state.set_tower_spring_prayer_count(100)
 	_expect(runtime_state.get_active_item_cooldown_msec(100000) == 5000, "cooldown prayer reduction must respect the 95 percent cap")

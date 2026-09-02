@@ -168,13 +168,13 @@ const BYPRODUCT_KO := {
 	"overload_circuit": "벽력추진", "reverb": "잔향", "golden_trajectory": "황금 궤적", "static_field": "정전기장",
 	"recycle_protocol": "절처봉생", "meridian_expand": "기맥 확장",
 	"gravitybelt": "찰나신법", "smartphone": "응변결",
-	"core_stabilize": "합일 안정화", "limit_break": "한계 돌파", "dual_catalyst": "이중 촉매", "linked_arsenal": "연환병장", "returning_light_step": "회광환보", "spellbreaker_guard": "파법호신결",
+	"core_stabilize": "합일 안정화", "limit_break": "한계 돌파", "dual_catalyst": "이중 촉매", "linked_arsenal": "연환병장", "returning_light_step": "회광환보", "spellbreaker_guard": "파법호신결", "spectral_twin_throw": "허실쌍투",
 }
 const BYPRODUCT_EN := {
 	"overload_circuit": "Thunderbolt Drive", "reverb": "Reverb", "golden_trajectory": "Golden Trajectory", "static_field": "Static Field",
 	"recycle_protocol": "Rebirth at the Brink", "meridian_expand": "Meridian Expansion",
 	"gravitybelt": "Instant Shadow Art", "smartphone": "Adaptive Art",
-	"core_stabilize": "Core Stabilizer", "limit_break": "Limit Break", "dual_catalyst": "Dual Catalyst", "linked_arsenal": "Linked Arsenal", "returning_light_step": "Last-Light Phantom Step", "spellbreaker_guard": "Spellbreaking Guard Art",
+	"core_stabilize": "Core Stabilizer", "limit_break": "Limit Break", "dual_catalyst": "Dual Catalyst", "linked_arsenal": "Linked Arsenal", "returning_light_step": "Last-Light Phantom Step", "spellbreaker_guard": "Spellbreaking Guard Art", "spectral_twin_throw": "Spectral Twin Throw",
 }
 
 const BYPRODUCT_DETAIL_KO := {
@@ -192,6 +192,7 @@ const BYPRODUCT_DETAIL_KO := {
 	"linked_arsenal": "보유한 활주구슬마다 액티브 아이템 슬롯 +1",
 	"returning_light_step": "활주 토큰 0·실점 임박 시 30% 확률로 공의 낙하지점으로 순간이동",
 	"spellbreaker_guard": "공을 받아칠 때 12% 확률로 5초 결계, 결계 중 패링 가능한 보스 스킬 무효화",
+	"spectral_twin_throw": "투척 시 30% 확률로 동일 효과 허상 1발 추가, 회수 불가",
 }
 const BYPRODUCT_DETAIL_EN := {
 	"overload_circuit": "15% chance for +80% ball speed and a red-purple ball on a dash hit; speed and color reset when the boss guards",
@@ -208,11 +209,13 @@ const BYPRODUCT_DETAIL_EN := {
 	"linked_arsenal": "+1 active item slot per Glide Orb held",
 	"returning_light_step": "30% chance to blink to the ball's landing point when no usable dash token remains and a score is imminent",
 	"spellbreaker_guard": "12% chance on a return to raise a 5-second ward that parries eligible boss skills",
+	"spectral_twin_throw": "30% chance for one extra spectral projectile on a thrown item; same effect, but not recovered as an item",
 }
 
 const OPTION_LABEL_KO := {
 	"runtime_skill_bonus": "효과 수치",
 	"star_bonus_pct": "무혼 보너스",
+	"route_contact_muhon_bonus_pct": "노드 선택 접촉 무혼",
 	"trigger_chance_pct": "발동 확률",
 	"invincible_duration_sec": "무적 지속시간",
 	"boomerang_knockback_pct": "부메랑 넉백",
@@ -232,6 +235,7 @@ const OPTION_LABEL_KO := {
 	"item_cooldown_pct": "아이템 재사용 감소",
 	"wall_spawn_bonus_pct": "벽 생성량",
 	"gold_bonus_pct": "골드 보너스",
+	"route_contact_gold_bonus_pct": "노드 선택 접촉 금화",
 	"double_spawn_pct": "아이템 2배 생성 확률",
 	"shard_count": "파편 수",
 	"knockback_level": "넉백 단계",
@@ -262,6 +266,7 @@ const OPTION_LABEL_KO := {
 const OPTION_LABEL_EN := {
 	"runtime_skill_bonus": "Effect value",
 	"star_bonus_pct": "Martial soul bonus",
+	"route_contact_muhon_bonus_pct": "Route-contact Muhon",
 	"trigger_chance_pct": "Trigger chance",
 	"invincible_duration_sec": "Invincibility duration",
 	"boomerang_knockback_pct": "Boomerang knockback",
@@ -281,6 +286,7 @@ const OPTION_LABEL_EN := {
 	"item_cooldown_pct": "Item cooldown reduction",
 	"wall_spawn_bonus_pct": "Wall spawn bonus",
 	"gold_bonus_pct": "Gold bonus",
+	"route_contact_gold_bonus_pct": "Route-contact gold",
 	"double_spawn_pct": "Double-spawn chance",
 	"shard_count": "Shard count",
 	"knockback_level": "Knockback level",
@@ -309,12 +315,14 @@ const OPTION_LABEL_EN := {
 }
 
 const PERCENT_OPTION_KEYS := {
-	"star_bonus_pct": true, "trigger_chance_pct": true,
+	"star_bonus_pct": true, "route_contact_muhon_bonus_pct": true,
+	"trigger_chance_pct": true,
 	"boomerang_knockback_pct": true, "boomerang_stun_pct": true,
 	"boomerang_launch_speed_pct": true, "boomerang_homing_pct": true,
 	"boomerang_spawn_bonus_pct": true, "bonus_perk_chance": true,
 	"chargebag_pct": true, "gauge_preserve_pct": true, "wall_length_pct": true,
 	"item_cooldown_pct": true, "wall_spawn_bonus_pct": true, "gold_bonus_pct": true,
+	"route_contact_gold_bonus_pct": true,
 	"double_spawn_pct": true, "gauge_gain_pct": true, "negate_chance_pct": true,
 	"aipill_gauge_reduction": true, "aipill_spawn_bonus_pct": true,
 	"throw_speed_pct": true, "explosion_range_pct": true, "smoke_duration_pct": true,

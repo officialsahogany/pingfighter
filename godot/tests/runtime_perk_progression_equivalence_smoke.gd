@@ -38,13 +38,20 @@ const POST_MIGRATION_ADDITIVE_LANES := {
 	"downtown_treasure_map": {
 		"fusion_muhon_cost_reduction": true,
 	},
+	"star_detector": {
+		"route_contact_muhon_bonus_pct": true,
+	},
+	"gold_digger": {
+		"route_contact_gold_bonus_pct": true,
+	},
 }
 
-# Feedback17 Y5 explicitly supersedes the old five-star equivalence curve for
-# 인보결. Keep LEGACY_LANES as evidence, but seal the new 10/20/30% contract
-# and its +10 percentage-point effective-level overflow independently.
-const FEEDBACK17_REDESIGNED_LANES := {
+# Approved balance passes can explicitly supersede the old five-star
+# equivalence curve. Keep LEGACY_LANES as evidence and seal each redesigned
+# authored/overflow contract independently.
+const BALANCE_REDESIGNED_LANES := {
 	"item_luck/spawn_wait_reduction": true,
+	"training_mastery/training_amplify": true,
 }
 
 # Ratio/rounding fixture classification. Every non-structural lane is checked
@@ -256,7 +263,7 @@ const S3_AUTHORED := {
 	"item_polish": {"general_amplify": [0.0625, 0.145, 0.25], "mythic_roll_bonus": [0.15, 0.348, 0.60]},
 	"item_recycle": {"retain_chance": [0.0875, 0.203, 0.35]},
 	"downtown_treasure_map": {"mythic_offer_bonus": [1.875, 4.35, 7.50], "vision_box_chance_bonus": [0.0375, 0.087, 0.15]},
-	"training_mastery": {"training_amplify": [0.25, 0.58, 1.00]},
+	"training_mastery": {"training_amplify": [0.20, 0.40, 0.70]},
 	"perk_boost_charge": {"trigger_chance_pct": [9.0, 20.0, 35.0], "free_dash_count": [1.0, 1.0, 1.0], "recharge_reduction_pct": [90.0, 90.0, 90.0]},
 	"perk_laurel_shield": {"leaf_count": [1.0, 2.0, 3.0]},
 	"dash_spirit": {"laser_chance": [0.0875, 0.203, 0.35]},
@@ -318,7 +325,7 @@ func _run() -> void:
 		ProjectResourceLoader.clear_caches()
 		quit(1)
 		return
-	print("runtime_perk_progression_equivalence_smoke: ok TARGETS=37 CURVE=0.25/0.58/1.00 OVERFLOW=Lv4-10==legacyLv6-12 NEGATIVE=RED ELIXIR=47")
+	print("runtime_perk_progression_equivalence_smoke: ok TARGETS=37 CURVE=0.25/0.58/1.00 TRAINING=0.20/0.40/0.70 OVERFLOW=Lv4-10==legacyLv6-12 NEGATIVE=RED ELIXIR=47")
 	ProjectResourceLoader.clear_caches()
 	quit(0)
 
@@ -363,6 +370,17 @@ func _test_post_migration_additive_lanes() -> void:
 	_expect(RuntimePerkProgression.get_lane_polarity(PERK_ID, LANE_ID) == RuntimePerkProgression.POLARITY_STRUCTURAL, "Treasure Map fusion-cost lane must remain structural")
 	_expect(RuntimePerkProgression.get_milestone_level(PERK_ID, LANE_ID, "free") == 3, "Treasure Map hard-free milestone must remain Lv.3")
 	_expect(str(overflow.get("mode", "")) == HOLD, "Treasure Map fusion-cost overflow must hold at the authored ceiling")
+	for route_spec: Dictionary in [
+		{"perk_id": "star_detector", "lane_id": "route_contact_muhon_bonus_pct"},
+		{"perk_id": "gold_digger", "lane_id": "route_contact_gold_bonus_pct"},
+	]:
+		var route_perk_id := str(route_spec.get("perk_id", ""))
+		var route_lane_id := str(route_spec.get("lane_id", ""))
+		_expect(RuntimePerkProgression.get_authored_level_count(route_perk_id, route_lane_id) == 3, "%s must keep three authored stars" % route_lane_id)
+		_expect_close(RuntimePerkProgression.get_value(route_perk_id, route_lane_id, 1), 15.0, "%s Lv.1" % route_lane_id)
+		_expect_close(RuntimePerkProgression.get_value(route_perk_id, route_lane_id, 2), 30.0, "%s Lv.2" % route_lane_id)
+		_expect_close(RuntimePerkProgression.get_value(route_perk_id, route_lane_id, 3), 45.0, "%s Lv.3" % route_lane_id)
+		_expect_close(RuntimePerkProgression.get_value(route_perk_id, route_lane_id, 4), 60.0, "%s Lv.4 overflow" % route_lane_id)
 
 
 func _test_catalog_population_boundaries() -> void:
@@ -409,11 +427,11 @@ func _test_authored_curve_and_ceiling() -> void:
 			_expect(RuntimePerkProgression.get_authored_level_count(perk_id, lane_id) == 3, "%s/%s owner must define exactly three authored values" % [perk_id, lane_id])
 			for level in range(1, 4):
 				_expect_close(RuntimePerkProgression.get_value(perk_id, lane_id, level), float(expected_values[level - 1]), "%s/%s S3 authored Lv.%d" % [perk_id, lane_id, level])
-				if not FEEDBACK17_REDESIGNED_LANES.has("%s/%s" % [perk_id, lane_id]):
+				if not BALANCE_REDESIGNED_LANES.has("%s/%s" % [perk_id, lane_id]):
 					_expect_close(RuntimePerkProgression.get_value(perk_id, lane_id, level), _ratio_contract_value(perk_id, lane_id, level), "%s/%s ratio/rounding contract Lv.%d" % [perk_id, lane_id, level])
 			if (
 				not _uses_direct_rank_contract(perk_id, lane_id)
-				and not FEEDBACK17_REDESIGNED_LANES.has("%s/%s" % [perk_id, lane_id])
+				and not BALANCE_REDESIGNED_LANES.has("%s/%s" % [perk_id, lane_id])
 			):
 				_expect_close(RuntimePerkProgression.get_value(perk_id, lane_id, 3), _legacy_value(perk_id, lane_id, 5), "%s/%s ceiling legacy Lv.5 -> S3 Lv.3" % [perk_id, lane_id])
 
@@ -560,8 +578,11 @@ func _s3_value(perk_id: String, lane_id: String, level: int) -> float:
 	var values: Array = (S3_AUTHORED[perk_id] as Dictionary)[lane_id]
 	if level <= values.size():
 		return float(values[level - 1])
-	if FEEDBACK17_REDESIGNED_LANES.has("%s/%s" % [perk_id, lane_id]):
+	var key := "%s/%s" % [perk_id, lane_id]
+	if key == "item_luck/spawn_wait_reduction":
 		return float(level) * 0.10
+	if key == "training_mastery/training_amplify":
+		return 0.70 + float(level - 3) * 0.20
 	if _uses_direct_rank_contract(perk_id, lane_id):
 		return float(level)
 	return _legacy_value(perk_id, lane_id, level + 2)

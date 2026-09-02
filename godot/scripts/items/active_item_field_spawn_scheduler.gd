@@ -9,8 +9,15 @@ const TowerAscentTuning := preload(
 )
 const RuntimePerkModalTimeShift := preload("res://scripts/core/runtime_perk_modal_time_shift.gd")
 
-const SPAWN_DELAY_MIN_MSEC := 32000
-const SPAWN_DELAY_MAX_MSEC := 80000
+const PREVIOUS_SPAWN_DELAY_MIN_MSEC := 32000
+const PREVIOUS_SPAWN_DELAY_MAX_MSEC := 80000
+const SPAWN_DELAY_SCALE := 1.30
+const SPAWN_DELAY_MIN_MSEC := int(round(
+	float(PREVIOUS_SPAWN_DELAY_MIN_MSEC) * SPAWN_DELAY_SCALE
+))
+const SPAWN_DELAY_MAX_MSEC := int(round(
+	float(PREVIOUS_SPAWN_DELAY_MAX_MSEC) * SPAWN_DELAY_SCALE
+))
 
 var last_item_spawn_msec: int = 0
 var next_item_spawn_delay_msec: int = 0

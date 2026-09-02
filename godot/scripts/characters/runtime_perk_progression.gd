@@ -117,7 +117,7 @@ static var PROGRESSIONS: Dictionary = {
 		),
 	}},
 	"training_mastery": {"primary_runtime_lane": "training_amplify", "lanes": {
-		"training_amplify": _lane([0.25, 0.58, 1.00], TRAINING_MASTERY_AMPLIFY_PER_LEVEL),
+		"training_amplify": _lane([0.20, 0.40, 0.70], TRAINING_MASTERY_AMPLIFY_PER_LEVEL),
 	}},
 	"perk_boost_charge": {"primary_runtime_lane": "trigger_chance_pct", "lanes": {
 		"trigger_chance_pct": _lane([9.0, 20.0, 35.0], 7.0, 100.0),
@@ -199,7 +199,10 @@ static var PROGRESSIONS: Dictionary = {
 	# average step, made explicit here so shrinking the table in S3 cannot
 	# silently change overflow. level_zero="first" preserves the existing
 	# PerkConversionValues clamp-to-Lv.1 behavior for direct raw queries.
-	"star_detector": _converted({"star_bonus_pct": _converted_lane([6.0, 15.0, 25.0], 5.0)}),
+	"star_detector": _converted({
+		"star_bonus_pct": _converted_lane([6.0, 15.0, 25.0], 5.0),
+		"route_contact_muhon_bonus_pct": _converted_lane([15.0, 30.0, 45.0], 15.0),
+	}),
 	"adversity_armor": _converted({
 		"trigger_chance_pct": _converted_lane([10.0, 23.0, 40.0], 5.0, 100.0),
 		"invincible_duration_sec": _converted_lane([3.75, 8.70, 15.0], 2.5),
@@ -223,7 +226,10 @@ static var PROGRESSIONS: Dictionary = {
 		"item_cooldown_pct": _converted_lane([3.0, 7.0, 12.0], 2.25, 95.0),
 		"wall_spawn_bonus_pct": _converted_lane([83.0, 191.0, 330.0], 57.5),
 	}),
-	"gold_digger": _converted({"gold_bonus_pct": _converted_lane([14.0, 32.0, 55.0], 10.0)}),
+	"gold_digger": _converted({
+		"gold_bonus_pct": _converted_lane([14.0, 32.0, 55.0], 10.0),
+		"route_contact_gold_bonus_pct": _converted_lane([15.0, 30.0, 45.0], 15.0),
+	}),
 	"lucky_coin": _converted({"double_spawn_pct": _converted_lane([4.0, 10.0, 17.0], 3.5, 100.0)}),
 	"shrapnel_armor": _converted({
 		"trigger_chance_pct": _converted_lane([4.0, 10.0, 17.0], 2.75, 100.0),

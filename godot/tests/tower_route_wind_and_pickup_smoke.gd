@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ActiveItemRuntime := preload("res://scripts/items/active_item_runtime.gd")
+const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
 const TowerAscentFeatureFlags := preload(
 	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
 )
@@ -32,7 +33,7 @@ const WeatherEventState := preload(
 	"res://scripts/stages/common/weather_event_state.gd"
 )
 
-const EXPECTED_LEG_COUNT := 14
+const EXPECTED_LEG_COUNT := 15
 
 var _failures: Array[String] = []
 var _leg_count := 0
@@ -176,6 +177,7 @@ func _init() -> void:
 	_verify_pickup_roll_layout_and_rng()
 	_verify_swept_pickup_contact()
 	_verify_currency_collection_and_double_consume_guard()
+	_verify_mugong_route_currency_contact_bonus_scope()
 	_verify_currency_feedback_budget_lifetime_and_rng_isolation()
 	_verify_active_item_bag_open_and_full_boundaries()
 	_verify_back_exit_preserves_contacts_until_flow_cleanup()
@@ -626,6 +628,96 @@ func _verify_currency_collection_and_double_consume_guard() -> void:
 	_expect(
 		int(feedback_state.get_debug_snapshot().get("event_count", -1)) == 0,
 		"flow cancel/reset must clean every live currency fragment"
+	)
+
+
+func _verify_mugong_route_currency_contact_bonus_scope() -> void:
+	_leg_count += 1
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
+	var flow := TowerAscentFlowOwner.new()
+	var owner := PickupOwner.new()
+	var registry := PickupRegistry.new()
+	var runtime_perk_state := RuntimePerkState.new()
+	runtime_perk_state.runtime_skill_levels = {
+		"star_detector": 3,
+		"gold_digger": 3,
+	}
+	registry.instances["runtime_perk_state"] = runtime_perk_state
+	registry.instances["game_audio"] = PickupGameAudio.new()
+	_expect(
+		flow.ensure_run_started(owner, {
+			"run_id": "route-pickup-mugong-bonus",
+			"run_state": {"gold": 10, "muhon": 20},
+		}),
+		"Mugong route-contact fixture run must start"
+	)
+	flow.set("_active_owner", owner)
+	flow.set("_active_registry", registry)
+	var state: Object = flow.get("_route_pickup_state")
+	var feedback_state: Object = flow.get("_route_pickup_feedback_state")
+	var gameplay_rng_before: Dictionary = flow.get("_gameplay_rng_state").duplicate(true)
+	feedback_state.begin_route(gameplay_rng_before)
+	_expect(
+		bool(_begin_pickup_state(state, 44331).get("accepted", false)),
+		"Mugong route-contact pickups must roll"
+	)
+	var currency_ids: Array[String] = []
+	var expected_gold := 10
+	var expected_muhon := 20
+	var gold_contacts := 0
+	var muhon_contacts := 0
+	for pickup in state.get_pickups():
+		var pickup_kind := str(pickup.get("kind", ""))
+		if not pickup_kind in [
+			TowerAscentRoutePickupState.KIND_GOLD,
+			TowerAscentRoutePickupState.KIND_MUHON,
+		]:
+			continue
+		var pickup_id := str(pickup.get("id", ""))
+		var award: Dictionary = flow.call(
+			"_resolve_route_currency_contact_award",
+			pickup_kind,
+			int(pickup.get("amount", 0)),
+			pickup_id
+		)
+		_expect(
+			is_equal_approx(float(award.get("bonus_pct", 0.0)), 45.0),
+			"3-star route contact must resolve the 45-percent Mugong lane"
+		)
+		currency_ids.append(pickup_id)
+		if pickup_kind == TowerAscentRoutePickupState.KIND_GOLD:
+			gold_contacts += 1
+			expected_gold += int(award.get("amount", 0))
+			_expect(int(award.get("amount", 0)) == 145, "3-star gold contact must turn 100 into 145")
+		else:
+			muhon_contacts += 1
+			expected_muhon += int(award.get("amount", 0))
+			_expect(
+				int(award.get("amount", 0)) in [1, 2]
+				and is_equal_approx(float(award.get("fractional_part", 0.0)), 0.45),
+				"3-star indivisible Muhon must preserve a deterministic 45-percent fractional award"
+			)
+	_expect(gold_contacts > 0 and muhon_contacts > 0, "Mugong fixture must exercise both route currencies")
+	flow.call("_collect_route_pickup_contacts", currency_ids)
+	var contact_balances: Dictionary = flow.get_run_state_snapshot()
+	_expect(
+		int(contact_balances.get("gold", 0)) == expected_gold
+		and int(contact_balances.get("muhon", 0)) == expected_muhon,
+		"production contact traversal must credit the resolved 45-percent awards exactly once"
+	)
+	_expect(
+		flow.get("_gameplay_rng_state") == gameplay_rng_before,
+		"deterministic fractional Muhon rounding must not advance gameplay RNG"
+	)
+	var direct_gold: Dictionary = flow.call("collect_gold", 100)
+	var direct_muhon: Dictionary = flow.call("collect_muhon", 1, owner)
+	var direct_balances: Dictionary = flow.get_run_state_snapshot()
+	_expect(
+		bool(direct_gold.get("accepted", false))
+		and bool(direct_muhon.get("accepted", false))
+		and int(direct_balances.get("gold", 0)) == expected_gold + 100
+		and int(direct_balances.get("muhon", 0)) == expected_muhon + 1,
+		"reverse leg: generic non-contact currency awards must receive zero route Mugong bonus"
 	)
 
 
