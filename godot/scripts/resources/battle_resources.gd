@@ -13,6 +13,9 @@ const BattleSkillIconPaths := preload("res://scripts/resources/battle_skill_icon
 const BattleSmasherSpritePaths := preload("res://scripts/resources/battle_smasher_sprite_paths.gd")
 const BattleViperSpritePaths := preload("res://scripts/resources/battle_viper_sprite_paths.gd")
 const Smasher25DSheetOverride := preload("res://scripts/core/smasher_25d_sheet_override.gd")
+const BattleResultTexturePrewarmController := preload(
+	"res://scripts/resources/battle_result_texture_prewarm_controller.gd"
+)
 
 const PINGPONG_BALL_TEXTURE_PATH := BattleCoreTexturePaths.PINGPONG_BALL_TEXTURE_PATH
 const GAUGE_ORB_FRAME_TEXTURE_PATH := BattleCoreTexturePaths.GAUGE_ORB_FRAME_TEXTURE_PATH
@@ -238,12 +241,7 @@ var _transition_skill_icon_temp_keys: Array[String] = []
 var _transition_texture_prewarm_current: Dictionary = {}
 var _transition_texture_prewarm_path: String = ""
 var _transition_texture_prewarm_active: bool = false
-var _result_texture_prewarm_jobs: Array = []
-var _result_texture_prewarm_current: Dictionary = {}
-var _result_texture_prewarm_path: String = ""
-var _result_texture_prewarm_active: bool = false
-var _result_texture_prewarm_pending: Dictionary = {}
-var _result_texture_prewarm_pending_delay_frames: int = 0
+var _result_texture_prewarm_controller: Object = BattleResultTexturePrewarmController.new()
 
 
 func prewarm_core_textures(_context: Dictionary = {}) -> void:
@@ -315,7 +313,10 @@ func get_resource_cache() -> Dictionary:
 # for the whole frame budget while the worker loads (observed: step 02 call
 # count 172 -> 7,469 on Stage 1 entry).
 func is_threaded_prewarm_in_flight() -> bool:
-	return _transition_texture_prewarm_active or _result_texture_prewarm_active
+	return (
+		_transition_texture_prewarm_active
+		or _result_texture_prewarm_controller.is_threaded_prewarm_in_flight()
+	)
 
 
 # Job list ({path, prefer_imported}) the staged transition texture prewarm will
@@ -453,9 +454,15 @@ func begin_result_texture_prewarm(
 	current_stage: int = 1,
 	result_context: Dictionary = {}
 ) -> void:
-	_result_texture_prewarm_pending = {}
-	_result_texture_prewarm_pending_delay_frames = 0
-	_begin_result_texture_prewarm_now(character_type, current_stage, result_context)
+	_result_texture_prewarm_controller.begin_result_texture_prewarm(
+		_get_result_texture_specs(
+			_normalize_character_type(character_type),
+			current_stage,
+			result_context
+		),
+		Callable(self, "_is_texture_spec_loaded"),
+		Callable(self, "_try_store_cached_texture_spec")
+	)
 
 
 func queue_result_texture_prewarm(
@@ -464,76 +471,68 @@ func queue_result_texture_prewarm(
 	result_context: Dictionary = {},
 	delay_frames: int = 1
 ) -> void:
-	_drain_result_texture_prewarm_thread()
-	_result_texture_prewarm_jobs.clear()
-	_result_texture_prewarm_current = {}
-	_result_texture_prewarm_path = ""
-	_result_texture_prewarm_active = false
-	_result_texture_prewarm_pending = {
-		"character_type": character_type,
-		"current_stage": current_stage,
-		"result_context": result_context.duplicate(true),
-	}
-	_result_texture_prewarm_pending_delay_frames = max(0, delay_frames)
-
-
-func _begin_result_texture_prewarm_now(
-	character_type: String = DEFAULT_CHARACTER_TYPE,
-	current_stage: int = 1,
-	result_context: Dictionary = {}
-) -> void:
-	_drain_result_texture_prewarm_thread()
-	_result_texture_prewarm_jobs.clear()
-	_result_texture_prewarm_current = {}
-	_result_texture_prewarm_path = ""
-	_result_texture_prewarm_active = false
-
-	var queued_paths: Dictionary = {}
-	var selected_character_type := _normalize_character_type(character_type)
-	for spec in _get_result_texture_specs(selected_character_type, current_stage, result_context):
-		if _is_texture_spec_loaded(spec):
-			continue
-		if _try_store_cached_texture_spec(spec):
-			continue
-		var path := str(spec.get("path", ""))
-		if path == "" or queued_paths.has(path) or not _is_thread_loadable_texture_path(path):
-			continue
-		queued_paths[path] = true
-		_result_texture_prewarm_jobs.append(spec)
-	_request_next_result_texture_prewarm_job()
+	_result_texture_prewarm_controller.queue_result_texture_prewarm(
+		_get_result_texture_specs(
+			_normalize_character_type(character_type),
+			current_stage,
+			result_context
+		),
+		delay_frames
+	)
 
 
 func update_result_texture_prewarm() -> bool:
-	if _has_pending_result_texture_prewarm():
-		if _result_texture_prewarm_pending_delay_frames > 0:
-			_result_texture_prewarm_pending_delay_frames -= 1
-			return false
-		var pending := _result_texture_prewarm_pending.duplicate(true)
-		_result_texture_prewarm_pending = {}
-		_begin_result_texture_prewarm_now(
-			str(pending.get("character_type", DEFAULT_CHARACTER_TYPE)),
-			int(pending.get("current_stage", 1)),
-			_get_dictionary(pending.get("result_context", {}))
-		)
-	if not _result_texture_prewarm_active:
-		return _result_texture_prewarm_jobs.is_empty() and not _has_pending_result_texture_prewarm()
-	var progress_values: Array = []
-	var status := ResourceLoader.load_threaded_get_status(_result_texture_prewarm_path, progress_values)
-	match status:
-		ResourceLoader.THREAD_LOAD_LOADED:
-			_finish_result_texture_threaded_job(ResourceLoader.load_threaded_get(_result_texture_prewarm_path))
-			_request_next_result_texture_prewarm_job()
-		ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-			_request_next_result_texture_prewarm_job()
-	return not _result_texture_prewarm_active and _result_texture_prewarm_jobs.is_empty()
+	return bool(_result_texture_prewarm_controller.update_result_texture_prewarm(
+		Callable(self, "_is_texture_spec_loaded"),
+		Callable(self, "_try_store_cached_texture_spec"),
+		Callable(self, "_store_texture_spec")
+	))
 
 
 func has_result_texture_prewarm_work() -> bool:
-	return _result_texture_prewarm_active or not _result_texture_prewarm_jobs.is_empty() or _has_pending_result_texture_prewarm()
+	return bool(_result_texture_prewarm_controller.has_result_texture_prewarm_work())
 
 
-func _has_pending_result_texture_prewarm() -> bool:
-	return not _result_texture_prewarm_pending.is_empty()
+func prewarm_result_textures_before_first_score_step(
+	character_type: String = DEFAULT_CHARACTER_TYPE,
+	current_stage: int = 1,
+	result_context: Dictionary = {}
+) -> bool:
+	var selected_character_type := _normalize_character_type(character_type)
+	var player_score_context := result_context.duplicate(true)
+	player_score_context["player_victory_active"] = true
+	player_score_context["player_defeat_active"] = false
+	player_score_context["boss_victory_active"] = false
+	player_score_context["boss_defeat_active"] = true
+	var boss_score_context := result_context.duplicate(true)
+	boss_score_context["player_victory_active"] = false
+	boss_score_context["player_defeat_active"] = true
+	boss_score_context["boss_victory_active"] = true
+	boss_score_context["boss_defeat_active"] = false
+	var result_specs := _get_result_texture_specs(
+		selected_character_type,
+		current_stage,
+		player_score_context
+	)
+	# The boss-score branch owns the chance-gem textures. Prewarming only the
+	# player-score ordering leaves the first conceded point with the old stall.
+	result_specs.append_array(_get_result_texture_specs(
+		selected_character_type,
+		current_stage,
+		boss_score_context
+	))
+	var prewarm_key := "%s:%d:%s" % [
+		selected_character_type,
+		current_stage,
+		_get_stage1_boss_variant(result_context),
+	]
+	return bool(_result_texture_prewarm_controller.prewarm_before_first_score_step(
+		prewarm_key,
+		result_specs,
+		Callable(self, "_is_texture_spec_loaded"),
+		Callable(self, "_try_store_cached_texture_spec"),
+		Callable(self, "_store_texture_spec")
+	))
 
 
 func _load_texture_resource(path: String) -> Texture2D:
@@ -730,53 +729,6 @@ func _drain_transition_texture_prewarm_thread() -> void:
 	if status != ResourceLoader.THREAD_LOAD_FAILED and status != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ResourceLoader.load_threaded_get(_transition_texture_prewarm_path)
 	_clear_transition_texture_prewarm_thread()
-
-
-func _request_next_result_texture_prewarm_job() -> void:
-	_result_texture_prewarm_active = false
-	_result_texture_prewarm_current = {}
-	_result_texture_prewarm_path = ""
-	while not _result_texture_prewarm_jobs.is_empty():
-		var spec_value: Variant = _result_texture_prewarm_jobs.pop_front()
-		if not (spec_value is Dictionary):
-			continue
-		var spec: Dictionary = spec_value
-		if _is_texture_spec_loaded(spec):
-			continue
-		if _try_store_cached_texture_spec(spec):
-			continue
-		var path := str(spec.get("path", ""))
-		if path == "" or not _is_thread_loadable_texture_path(path):
-			continue
-		var request_error := ResourceLoader.load_threaded_request(path, "Texture2D", true)
-		if request_error == OK or request_error == ERR_BUSY:
-			_result_texture_prewarm_current = spec
-			_result_texture_prewarm_path = path
-			_result_texture_prewarm_active = true
-			return
-
-
-func _finish_result_texture_threaded_job(resource: Resource) -> void:
-	var texture := resource as Texture2D
-	if texture == null:
-		return
-	ProjectResourceLoader.store_texture(_result_texture_prewarm_path, texture)
-	_store_texture_spec(_result_texture_prewarm_current, texture)
-
-
-func _drain_result_texture_prewarm_thread() -> void:
-	if not _result_texture_prewarm_active or _result_texture_prewarm_path == "":
-		_result_texture_prewarm_active = false
-		_result_texture_prewarm_current = {}
-		_result_texture_prewarm_path = ""
-		return
-	var progress_values: Array = []
-	var status := ResourceLoader.load_threaded_get_status(_result_texture_prewarm_path, progress_values)
-	if status != ResourceLoader.THREAD_LOAD_FAILED and status != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		ResourceLoader.load_threaded_get(_result_texture_prewarm_path)
-	_result_texture_prewarm_active = false
-	_result_texture_prewarm_current = {}
-	_result_texture_prewarm_path = ""
 
 
 func _is_thread_loadable_texture_path(path: String) -> bool:

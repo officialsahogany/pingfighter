@@ -133,15 +133,31 @@ class FakeMatchEventDriver:
 		scoreboard_owner_marker = str(owner.marker)
 
 
+class FakeViperRuntime:
+	extends RefCounted
+
+	var observe_calls := 0
+
+	func observe_wall_leap_ball_availability_from_owner(_owner: Object, _registry: Object) -> void:
+		observe_calls += 1
+
+
 class FakeRegistry:
 	extends RefCounted
 
 	var instances: Dictionary
+	var instance_calls: Dictionary = {}
+	var cached_calls: Dictionary = {}
 
 	func _init(next_instances: Dictionary) -> void:
 		instances = next_instances
 
 	func get_instance(key: String) -> Object:
+		instance_calls[key] = int(instance_calls.get(key, 0)) + 1
+		return instances.get(key, null)
+
+	func get_cached_instance(key: String) -> Object:
+		cached_calls[key] = int(cached_calls.get(key, 0)) + 1
 		return instances.get(key, null)
 
 
@@ -154,6 +170,7 @@ func _init() -> void:
 	var ball := FakeBallDriver.new()
 	var effects := FakeEffectsDriver.new()
 	var match_event := FakeMatchEventDriver.new()
+	var viper_runtime := FakeViperRuntime.new()
 	var registry := FakeRegistry.new({
 		"battle_scene_actor_update_driver": actor,
 		"battle_scene_item_update_driver": item,
@@ -162,6 +179,7 @@ func _init() -> void:
 		"battle_scene_ball_update_driver": ball,
 		"battle_scene_effects_update_driver": effects,
 		"battle_scene_match_event_driver": match_event,
+		"viper_skill_runtime": viper_runtime,
 	})
 	var callback_builder: Object = UpdateCallbacks.new()
 	var callbacks: Dictionary = callback_builder.build_frame_callbacks(owner, registry)
@@ -178,6 +196,7 @@ func _init() -> void:
 	callbacks["update_effects"].call(0.15)
 	callbacks["update_ball"].call(0.16)
 	callbacks["update_scoreboard"].call(0.17)
+	callbacks["observe_viper_wall_leap_ball_availability"].call()
 	callbacks["queue_redraw"].call()
 	callback_builder.reset_ball(owner, registry)
 
@@ -193,6 +212,9 @@ func _init() -> void:
 	_expect(match_event.score_side == "player" and match_event.score_owner_marker == "owner-a", "score callback should route to match event driver")
 	_expect(match_event.restart_reason == "manual_restart" and match_event.restart_owner_marker == "owner-a", "round restart callback should route to match event driver")
 	_expect(abs(match_event.scoreboard_delta - 0.17) <= 0.001 and match_event.scoreboard_owner_marker == "owner-a", "scoreboard callback should route to match event driver")
+	_expect(viper_runtime.observe_calls == 1, "cached Viper runtime should still receive the wall-leap observation")
+	_expect(int(registry.cached_calls.get("viper_skill_runtime", 0)) == 1, "Viper observation must use the cached registry path")
+	_expect(int(registry.instance_calls.get("viper_skill_runtime", 0)) == 0, "a non-Viper first tick must not cold-create Viper runtime")
 	_expect(ball.reset_calls == 1, "public reset-ball callback should route")
 	_expect(ball.drive_reset_calls == 0, "stateless callback table should not own reset-game fanout")
 	_expect(owner.redraw_count == 1, "queue_redraw callback should route")

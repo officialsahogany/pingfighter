@@ -23,6 +23,8 @@ class FakeStartupSurface:
 
 	var apply_calls := 0
 	var configure_calls := 0
+	var first_draw_prewarm_calls := 0
+	var first_draw_prewarm_owner: Object = null
 	var consume_calls := 0
 	var queue_redraw_calls := 0
 	var skip_logo := false
@@ -32,6 +34,10 @@ class FakeStartupSurface:
 
 	func _configure_battle_window(_owner: Object, _module_getter: Callable) -> void:
 		configure_calls += 1
+
+	func _prewarm_first_draw_loading(owner: Object, _module_getter: Callable) -> void:
+		first_draw_prewarm_calls += 1
+		first_draw_prewarm_owner = owner
 
 	func _consume_skip_battle_logo_once(_owner: Object) -> bool:
 		consume_calls += 1
@@ -83,6 +89,8 @@ func _verify_ready_lifecycle_starts_logo_intro() -> void:
 
 	_expect(startup.apply_calls == 1, "ready lifecycle should apply selection state")
 	_expect(startup.configure_calls == 1, "ready lifecycle should configure battle window")
+	_expect(startup.first_draw_prewarm_calls == 1, "ready lifecycle should prewarm loading assets before its first redraw")
+	_expect(startup.first_draw_prewarm_owner == owner, "first-draw prewarm should receive the live scene owner for retained hosts")
 	_expect(startup.consume_calls == 1, "ready lifecycle should check logo skip")
 	_expect(logo.begin_calls == 1, "ready lifecycle should begin logo intro when not skipped")
 	_expect(startup.queue_redraw_calls == 1, "ready lifecycle should queue redraw after logo begin")
@@ -100,6 +108,7 @@ func _verify_ready_lifecycle_respects_logo_skip() -> void:
 	lifecycle.ready(startup, owner, null, Callable(self, "_get_fake_module"), {})
 
 	_expect(logo.begin_calls == 0, "ready lifecycle should not begin logo intro when skip flag is consumed")
+	_expect(startup.first_draw_prewarm_calls == 1, "logo-skip route should still prewarm the first loading draw")
 	_expect(startup.queue_redraw_calls == 1, "ready lifecycle should still queue redraw after skip")
 	owner.free()
 

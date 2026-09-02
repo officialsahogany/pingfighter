@@ -777,12 +777,16 @@ func draw_tower_start_card(
 	icon_renderer: Object,
 	view_size: Vector2,
 	_snapshot: Dictionary,
-	mouse_pos: Vector2
+	mouse_pos: Vector2,
+	perf_logger: Object = null
 ) -> void:
 	if canvas == null:
 		return
+	var sample_start := _perf_begin(perf_logger)
 	_capture_draw_msec()
 	_prepare_text_caches()
+	_perf_end(perf_logger, "draw.tower_start_card.prepare", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	var animation_time := float(view_model.get("animation_time", 0.0))
 	var alpha := clampf(
 		animation_time / TowerAscentTuning.TEMP_START_CARD_INTRO_ANIM_SEC,
@@ -808,6 +812,8 @@ func draw_tower_start_card(
 		str(view_model.get("title", ""))
 	)
 	_sync_choice_visual_selection(choices, selected_index)
+	_perf_end(perf_logger, "draw.tower_start_card.chrome", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	var absorb_elapsed := float(view_model.get("absorb_elapsed_sec", -1.0))
 	var absorb_duration := maxf(
 		0.001,
@@ -856,6 +862,8 @@ func draw_tower_start_card(
 		)
 		if not bool(choice.get("enabled", true)) and not was_selected:
 			canvas.draw_rect(rect, Color(0.0, 0.0, 0.0, 0.46 * alpha), true)
+	_perf_end(perf_logger, "draw.tower_start_card.cards", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	_draw_per_card_descriptions(
 		canvas,
 		runtime_state,
@@ -864,6 +872,8 @@ func draw_tower_start_card(
 		layout,
 		animation_time
 	)
+	_perf_end(perf_logger, "draw.tower_start_card.descriptions", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	var hint_pos := _get_vector2(
 		layout.get("hint_pos", Vector2(view_size.x * 0.5, view_size.y - 34.0))
 	)
@@ -892,7 +902,10 @@ func draw_tower_start_card(
 			clampi(int(round(34.0 * layout_scale)), 26, 42),
 			Color(0.96, 0.76, 0.32, alpha)
 		)
+	_perf_end(perf_logger, "draw.tower_start_card.footer", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	_draw_hovered_tower_chosik_tooltip(canvas, view_model, view_size, mouse_pos)
+	_perf_end(perf_logger, "draw.tower_start_card.tooltip", sample_start)
 
 
 func build_tower_node_card_text_layout(

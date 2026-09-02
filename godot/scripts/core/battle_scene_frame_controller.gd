@@ -42,7 +42,9 @@ func process_idle(
 		_queue_redraw(owner)
 		_perf_end(perf_logger, "process.frame.total", total_start)
 		return
+	var intro_lookup_start: int = _perf_begin(perf_logger)
 	var intro_frame: Object = _get_intro_frame_controller(module_getter)
+	_perf_end(perf_logger, "draw.frame.intro_lookup", intro_lookup_start)
 	if intro_frame != null and intro_frame.has_method("process_idle"):
 		sample_start = _perf_begin(perf_logger)
 		if bool(intro_frame.process_idle(delta, owner, registry, module_getter, callbacks)):

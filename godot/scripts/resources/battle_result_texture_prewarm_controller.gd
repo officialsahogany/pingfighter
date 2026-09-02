@@ -9,6 +9,8 @@ var _active: bool = false
 var _pending_specs: Array = []
 var _pending_delay_frames: int = 0
 var _pending_active: bool = false
+var _before_first_score_key: String = ""
+var _before_first_score_complete_key: String = ""
 
 
 func is_threaded_prewarm_in_flight() -> bool:
@@ -81,6 +83,33 @@ func update_result_texture_prewarm(
 
 func has_result_texture_prewarm_work() -> bool:
 	return _active or not _jobs.is_empty() or _pending_active
+
+
+func prewarm_before_first_score_step(
+	prewarm_key: String,
+	specs: Array,
+	is_texture_spec_loaded: Callable,
+	try_store_cached_texture_spec: Callable,
+	store_texture_spec: Callable
+) -> bool:
+	if not prewarm_key.is_empty() and _before_first_score_complete_key == prewarm_key:
+		return true
+	if _before_first_score_key != prewarm_key:
+		_before_first_score_key = prewarm_key
+		begin_result_texture_prewarm(
+			specs,
+			is_texture_spec_loaded,
+			try_store_cached_texture_spec
+		)
+	if not update_result_texture_prewarm(
+		is_texture_spec_loaded,
+		try_store_cached_texture_spec,
+		store_texture_spec
+	):
+		return false
+	_before_first_score_complete_key = prewarm_key
+	_before_first_score_key = ""
+	return true
 
 
 func _begin_result_texture_prewarm_now(

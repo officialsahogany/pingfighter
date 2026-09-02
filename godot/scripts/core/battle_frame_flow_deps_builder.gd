@@ -36,6 +36,7 @@ func build_deps(owner: Object, registry: Object) -> Dictionary:
 		else {}
 	)
 	var deps := {
+		"perf_logger": perf_logger,
 		"current_stage": current_stage,
 		# 스테이지 게이트: 비-7 스테이지 프레임에서 stage7 상태를 cold-instantiate
 		# 하지 않도록 조건부로만 조회한다(핫패스 lazy-init 트랩).

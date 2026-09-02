@@ -131,50 +131,68 @@ func draw_intro_or_boot(
 	callbacks: Dictionary,
 	view_size: Vector2
 ) -> bool:
-	var logo_intro: Object = _get_module(module_getter, "penguin_logo_intro")
+	var draw_module_getter := _build_draw_module_getter(registry, module_getter)
+	var perf_logger: Object = _get_module(draw_module_getter, "battle_perf_logger")
+	var sample_start := _perf_begin(perf_logger)
+	var logo_intro: Object = _get_module(draw_module_getter, "penguin_logo_intro")
+	_perf_end(perf_logger, "draw.intro_or_boot.logo_lookup", sample_start)
 	if _is_active(logo_intro):
 		if logo_intro.has_method("draw"):
+			sample_start = _perf_begin(perf_logger)
 			if _call_bool(callbacks, "is_battle_initialized") and _battle_scene_draw_prewarm_frames < BATTLE_SCENE_DRAW_PREWARM_FRAMES:
 				_call(callbacks, "draw_battle_scene")
 				_battle_scene_draw_prewarm_frames += 1
 			logo_intro.draw(canvas, view_size)
+			_perf_end(perf_logger, "draw.intro_or_boot.logo_draw", sample_start)
 		return true
 	if not _call_bool(callbacks, "is_battle_initialized"):
-		_draw_loading_screen(canvas, owner, module_getter, callbacks, view_size)
+		_draw_loading_screen(canvas, owner, draw_module_getter, callbacks, view_size, perf_logger)
 		return true
 	if TowerAscentFeatureFlags.is_vertical_slice_enabled():
-		var start_card: Object = _get_module(module_getter, "tower_start_card_state")
+		sample_start = _perf_begin(perf_logger)
+		var start_card: Object = _get_module(draw_module_getter, "tower_start_card_state")
+		_perf_end(perf_logger, "draw.intro_or_boot.tower_start_card_lookup", sample_start)
 		if _is_active(start_card):
-			_hide_loading_screen(module_getter, owner)
+			_hide_loading_screen(draw_module_getter, owner)
 			if start_card.has_method("draw"):
+				sample_start = _perf_begin(perf_logger)
 				start_card.draw(canvas, owner, registry, view_size)
+				_perf_end(perf_logger, "draw.intro_or_boot.tower_start_card_draw", sample_start)
 			else:
 				_draw_black(canvas, view_size)
 			return true
-	var landing_intro: Object = _get_module(module_getter, "stage_landing_intro")
+	sample_start = _perf_begin(perf_logger)
+	var landing_intro: Object = _get_module(draw_module_getter, "stage_landing_intro")
+	_perf_end(perf_logger, "draw.intro_or_boot.stage_landing_lookup", sample_start)
 	if _is_active(landing_intro):
-		_hide_loading_screen(module_getter, owner)
+		_hide_loading_screen(draw_module_getter, owner)
 		if landing_intro.has_method("draw"):
+			sample_start = _perf_begin(perf_logger)
 			landing_intro.draw(canvas, owner, registry, view_size)
+			_perf_end(perf_logger, "draw.intro_or_boot.stage_landing_draw", sample_start)
 		return true
 	# 한미량 서막 호스트는 viewport-space Control로 전체 화면을 직접
 	# 렌더한다. 배틀 캔버스는 검게 유지해 호스트 아래 전투 장면이 새지 않는다.
-	var han_miryang_prologue: Object = _get_module(module_getter, "stage1_han_miryang_prologue_presentation")
+	sample_start = _perf_begin(perf_logger)
+	var han_miryang_prologue: Object = _get_module(draw_module_getter, "stage1_han_miryang_prologue_presentation")
+	_perf_end(perf_logger, "draw.intro_or_boot.han_miryang_lookup", sample_start)
 	if _is_active(han_miryang_prologue):
-		_hide_loading_screen(module_getter, owner)
+		_hide_loading_screen(draw_module_getter, owner)
 		_draw_black(canvas, view_size)
 		return true
 	# 프리배틀 영상 재생 중에는 로딩 화면 대신 검정 레터박스를 깐다 — 영상
 	# 호스트(Control 자식)가 그 위에 렌더되고, 플레이필드 밖 밴드는 검정 유지.
-	var stage7_prebattle: Object = _get_module(module_getter, "stage7_akamu_prebattle_presentation")
+	sample_start = _perf_begin(perf_logger)
+	var stage7_prebattle: Object = _get_module(draw_module_getter, "stage7_akamu_prebattle_presentation")
+	_perf_end(perf_logger, "draw.intro_or_boot.stage7_prebattle_lookup", sample_start)
 	if _is_active(stage7_prebattle):
-		_hide_loading_screen(module_getter, owner)
+		_hide_loading_screen(draw_module_getter, owner)
 		_draw_black(canvas, view_size)
 		return true
-	if not _is_boot_warmup_finished(module_getter) or not _call_bool(callbacks, "is_stage_landing_intro_started"):
-		_draw_loading_screen(canvas, owner, module_getter, callbacks, view_size)
+	if not _is_boot_warmup_finished(draw_module_getter) or not _call_bool(callbacks, "is_stage_landing_intro_started"):
+		_draw_loading_screen(canvas, owner, draw_module_getter, callbacks, view_size, perf_logger)
 		return true
-	_hide_loading_screen(module_getter, owner)
+	_hide_loading_screen(draw_module_getter, owner)
 	return false
 
 
@@ -228,6 +246,21 @@ func _get_module(module_getter: Callable, key: String) -> Object:
 	if not module_getter.is_valid():
 		return null
 	var value: Variant = module_getter.call(key)
+	if typeof(value) == TYPE_OBJECT and is_instance_valid(value):
+		return value as Object
+	return null
+
+
+func _build_draw_module_getter(registry: Object, fallback: Callable) -> Callable:
+	if registry != null and registry.has_method("get_cached_instance"):
+		return Callable(self, "_get_cached_draw_module").bind(registry)
+	return fallback
+
+
+func _get_cached_draw_module(key: String, registry: Object) -> Object:
+	if registry == null or not registry.has_method("get_cached_instance"):
+		return null
+	var value: Variant = registry.call("get_cached_instance", key)
 	if typeof(value) == TYPE_OBJECT and is_instance_valid(value):
 		return value as Object
 	return null
@@ -332,14 +365,19 @@ func _draw_loading_screen(
 	owner: Object,
 	module_getter: Callable,
 	callbacks: Dictionary,
-	view_size: Vector2
+	view_size: Vector2,
+	perf_logger: Object = null
 ) -> void:
+	var sample_start := _perf_begin(perf_logger)
 	var renderer: Object = _get_module(module_getter, "battle_loading_screen_renderer")
+	_perf_end(perf_logger, "draw.intro_or_boot.loading_renderer_lookup", sample_start)
 	if renderer != null and renderer.has_method("draw"):
+		sample_start = _perf_begin(perf_logger)
 		renderer.draw(canvas, owner, module_getter, view_size, {
 			"battle_initialized": _call_bool(callbacks, "is_battle_initialized"),
 			"stage_landing_intro_started": _call_bool(callbacks, "is_stage_landing_intro_started"),
 		})
+		_perf_end(perf_logger, "draw.intro_or_boot.loading_renderer_draw", sample_start)
 		return
 	_draw_black(canvas, view_size)
 

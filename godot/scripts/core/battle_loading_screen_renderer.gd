@@ -23,6 +23,7 @@ var _visible_started_msec: int = -1
 var _completion_fade_started_msec: int = -1
 var _legacy_host_sweep_done := false
 var _tip_start_slot: int = -1
+var _asset_prewarm_step_index := 0
 
 
 func build_snapshot(owner: Object, module_getter: Callable, context: Dictionary = {}) -> Dictionary:
@@ -56,39 +57,80 @@ func draw(
 		return
 	if view_size.x <= 1.0 or view_size.y <= 1.0:
 		view_size = Vector2(1280.0, 720.0)
+	var perf_logger: Object = _get_module(module_getter, "battle_perf_logger")
+	var total_start := _perf_begin(perf_logger)
+	var sample_start := _perf_begin(perf_logger)
 	_sweep_legacy_loading_hosts_once(owner)
 	_mark_visible_started()
+	_perf_end(perf_logger, "draw.loading.prepare_hosts", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	var snapshot := build_snapshot(owner, module_getter, context)
+	_perf_end(perf_logger, "draw.loading.build_snapshot", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	var tick_seconds := Time.get_ticks_msec() / 1000.0
 	var tip_tier := str(snapshot.get("tip_tier", BattleLoadingTips.TIER_ADVANCED))
 	var tip_character := str(snapshot.get("tip_character", ""))
+	var tip_start_slot := _resolve_tip_start_slot(tip_tier, tip_character)
+	_perf_end(perf_logger, "draw.loading.resolve_tip", sample_start)
+	sample_start = _perf_begin(perf_logger)
+	var font := loading_font if loading_font != null else ThemeDB.fallback_font
+	_perf_end(perf_logger, "draw.loading.resolve_font", sample_start)
 	# The tip rotation clock must be anchored to when THIS loading became
 	# visible. Feeding absolute engine uptime opened every loading at a random
 	# phase of the rotate window, so the first tip could flip away after a few
 	# hundred milliseconds — unreadable on short loads. The start slot is
 	# rolled once per loading session so variety comes from the session pick,
 	# not from the random phase.
+	sample_start = _perf_begin(perf_logger)
 	LoadingCameoCatalog.draw_minimal_chrome(
 		canvas,
-		_get_loading_font(),
+		font,
 		view_size,
 		tip_tier,
 		tip_character,
 		_elapsed_visible_seconds(),
 		true,
-		_resolve_tip_start_slot(tip_tier, tip_character)
+		tip_start_slot
 	)
+	_perf_end(perf_logger, "draw.loading.minimal_chrome", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	var host := _ensure_loading_cameo_host(owner)
+	_perf_end(perf_logger, "draw.loading.ensure_cameo_host", sample_start)
 	if host != null:
 		# Scene changes can expose the previous Control scene's logical size for
 		# one draw. The node-backed cameo must use its attached live viewport or
 		# that 1280x720 position lands near the center of the 2020px battle view.
-		host.show_loading(view_size, tick_seconds, _get_loading_font(), true)
+		sample_start = _perf_begin(perf_logger)
+		host.show_loading(view_size, tick_seconds, font, true)
+		_perf_end(perf_logger, "draw.loading.show_cameo", sample_start)
+	_perf_end(perf_logger, "draw.loading.total", total_start)
 
 
 func prewarm_assets() -> void:
-	_get_loading_font()
-	LoadingCameoHost.prewarm_assets()
+	while not prewarm_assets_step():
+		pass
+
+
+func prewarm_assets_step() -> bool:
+	match _asset_prewarm_step_index:
+		0:
+			_get_loading_font()
+		1:
+			LoadingCameoHost.prewarm_assets()
+		_:
+			_asset_prewarm_step_index = 0
+			return true
+	_asset_prewarm_step_index += 1
+	return false
+
+
+func prewarm_runtime_nodes(owner: Object) -> void:
+	# The first loading draw must only reveal and update a retained host. Node
+	# materialization belongs to startup while the scene transition owns time.
+	_sweep_legacy_loading_hosts_once(owner)
+	var host := _ensure_loading_cameo_host(owner)
+	if host != null:
+		host.visible = false
 
 
 func prewarm_stage_assets(_stage: int) -> void:
@@ -338,3 +380,14 @@ func _get_module(module_getter: Callable, key: String) -> Object:
 	if typeof(value) == TYPE_OBJECT and is_instance_valid(value):
 		return value as Object
 	return null
+
+
+func _perf_begin(perf_logger: Object) -> int:
+	if perf_logger != null and perf_logger.has_method("begin_sample"):
+		return int(perf_logger.begin_sample())
+	return 0
+
+
+func _perf_end(perf_logger: Object, label: String, start_usec: int) -> void:
+	if perf_logger != null and perf_logger.has_method("finish_sample"):
+		perf_logger.finish_sample(label, start_usec)

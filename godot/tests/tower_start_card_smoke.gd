@@ -222,11 +222,15 @@ class FakeRegistry:
 	extends RefCounted
 
 	var instances: Dictionary = {}
+	var instance_calls: Dictionary = {}
+	var cached_calls: Dictionary = {}
 
 	func get_instance(key: String) -> Variant:
+		instance_calls[key] = int(instance_calls.get(key, 0)) + 1
 		return instances.get(key, null)
 
 	func get_cached_instance(key: String) -> Variant:
+		cached_calls[key] = int(cached_calls.get(key, 0)) + 1
 		return instances.get(key, null)
 
 
@@ -401,6 +405,7 @@ func _run() -> void:
 	_verify_determinism_and_global_rng_isolation()
 	_verify_fallback_matrix()
 	_verify_target_level_path_is_single_shot()
+	_verify_boot_prepared_offer_is_consumed_without_rebuild()
 	_verify_apply_and_single_pick_contract()
 	_verify_failsafe_autoselects_random_enabled_card()
 	_verify_failsafe_countdown_uses_physics_ticks()
@@ -410,7 +415,7 @@ func _run() -> void:
 	_verify_source_contract()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	PerkConversionFlags.debug_set_enabled(false)
-	_expect(_leg_count == 12, "all twelve start-card S1/S1-b/S2/S3 smoke legs must execute")
+	_expect(_leg_count == 13, "all thirteen start-card S1/S1-b/S2/S3 smoke legs must execute")
 	if _failures.is_empty():
 		print("tower_start_card_smoke: ok")
 		quit(0)
@@ -666,6 +671,36 @@ func _verify_apply_and_single_pick_contract() -> void:
 	var chosik_choice := chosik_state.get_card_choices()[chosik_index]
 	_expect(chosik_state.select_slot(chosik_index), "Chosik start card must apply")
 	_expect((chosik_fixture.skill_config as FakeSkillConfig).equipped_skills.has(str(chosik_choice.get("unlocks_skill", ""))), "Chosik choice must equip its unlocked skill")
+
+
+func _verify_boot_prepared_offer_is_consumed_without_rebuild() -> void:
+	_leg_count += 1
+	var fixture := _build_fixture(_standard_catalog())
+	var state := TowerStartCardState.new()
+	_expect(_finish_start_card_prewarm(state, fixture.owner, fixture.registry), "boot owner should prepare Tower dependencies and offer")
+	_expect((fixture.catalog as FakeCatalog).all_calls == 1, "offer prewarm should build the catalog snapshot exactly once")
+	(fixture.registry as FakeRegistry).instance_calls.clear()
+	_expect(state.begin(fixture.owner, fixture.registry), "entry should consume the prepared offer")
+	_expect((fixture.catalog as FakeCatalog).all_calls == 1, "entry must not rebuild a boot-prepared Tower offer")
+	_expect((fixture.registry as FakeRegistry).instance_calls.is_empty(), "prewarmed entry must not use the creating registry path")
+	_expect(state.get_card_choices().size() == 3, "prepared offer consumption should preserve all three cards")
+
+	# Deliberate removed-key counterproof: deleting the boot-owned offer seal must
+	# expose the cold rebuild, proving the GREEN leg is not a source-text check.
+	var reverse_fixture := _build_fixture(_standard_catalog())
+	var reverse_state := TowerStartCardState.new()
+	_expect(_finish_start_card_prewarm(reverse_state, reverse_fixture.owner, reverse_fixture.registry), "reverse fixture should first establish the prewarm seal")
+	reverse_state.set("_prepared_offer_key", "")
+	reverse_state.set("_prepared_offer", {})
+	_expect(reverse_state.begin(reverse_fixture.owner, reverse_fixture.registry), "removed prewarm key should still fall back to a valid cold offer")
+	_expect((reverse_fixture.catalog as FakeCatalog).all_calls == 2, "removed prewarm key must expose one cold offer rebuild")
+
+
+func _finish_start_card_prewarm(state: Object, owner: Object, registry: Object) -> bool:
+	for _step in range(16):
+		if bool(state.prewarm_before_begin(owner, registry)):
+			return true
+	return false
 
 
 func _verify_failsafe_autoselects_random_enabled_card() -> void:

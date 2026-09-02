@@ -93,7 +93,13 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 		_call(callbacks, "queue_redraw")
 		return
 
-	_call(callbacks, "observe_viper_wall_leap_ball_availability")
+	var perf_logger: Object = deps.get("perf_logger", null)
+	_call_profiled(
+		callbacks,
+		"observe_viper_wall_leap_ball_availability",
+		perf_logger,
+		"physics.frame_flow.observe_viper_pre_gate"
+	)
 
 	var stage7_akamu_state = deps.get("stage7_akamu_state", null)
 	if (
@@ -111,7 +117,7 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 				_get_dictionary(deps, "stage7_akamu_freeze_context"),
 				deps
 			)
-		_call(callbacks, "queue_redraw")
+		_call_profiled(callbacks, "queue_redraw", perf_logger, "physics.frame_flow.stage7_freeze.redraw")
 		return
 
 	var stage3_boss_skill_state = deps.get("stage3_boss_skill_state", null)
@@ -121,61 +127,72 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 		and stage3_boss_skill_state.has_method("is_kuromi_awakening_active")
 		and bool(stage3_boss_skill_state.is_kuromi_awakening_active())
 	):
-		_call_delta(callbacks, "update_effects", delta)
-		_call(callbacks, "queue_redraw")
+		_call_delta_profiled(callbacks, "update_effects", delta, perf_logger, "physics.frame_flow.stage3_awaken.effects")
+		_call_profiled(callbacks, "queue_redraw", perf_logger, "physics.frame_flow.stage3_awaken.redraw")
 		return
 
 	if _is_stage3_psychoball_hitstop_active(deps):
-		_call_delta(callbacks, "update_effects", delta)
-		_call(callbacks, "queue_redraw")
+		_call_delta_profiled(callbacks, "update_effects", delta, perf_logger, "physics.frame_flow.stage3_hitstop.effects")
+		_call_profiled(callbacks, "queue_redraw", perf_logger, "physics.frame_flow.stage3_hitstop.redraw")
 		return
 
 	var power_state = deps.get("power_state", null)
 	if power_state != null and power_state.is_freeze_active():
-		_call_delta(callbacks, "update_ball", delta)
-		_call_delta(callbacks, "update_effects", delta)
-		_call(callbacks, "queue_redraw")
+		_call_delta_profiled(callbacks, "update_ball", delta, perf_logger, "physics.frame_flow.power_freeze.ball")
+		_call_delta_profiled(callbacks, "update_effects", delta, perf_logger, "physics.frame_flow.power_freeze.effects")
+		_call_profiled(callbacks, "queue_redraw", perf_logger, "physics.frame_flow.power_freeze.redraw")
 		return
 
-	_call_delta(callbacks, "update_weather", delta)
-	_call_delta(callbacks, "update_mythic_items", delta)
+	_call_delta_profiled(callbacks, "update_weather", delta, perf_logger, "physics.frame_flow.weather")
+	_call_delta_profiled(callbacks, "update_mythic_items", delta, perf_logger, "physics.frame_flow.mythic_items")
 	# S3-a §C-3d: mythic pause(뿔딸기 이벤트 등)는 아래 재검사에서 프레임을
 	# 반환해 update_lingpet(:아래)이 돌지 않는다 — 탑다운 탑승 × 본체 대체
 	# 철회는 pause 재검사 앞 이 지점에서 이행한다(일반 경로 호출부).
-	_call(callbacks, "reconcile_lingpet_mount_presentation")
+	_call_profiled(callbacks, "reconcile_lingpet_mount_presentation", perf_logger, "physics.frame_flow.lingpet_reconcile")
 	# Mythic acquisition may close and synchronously open the deferred next
 	# perk choice or Angel modal inside update_mythic_items(). Recheck the live
 	# runtime state before allowing even one gameplay tick through that edge.
 	if _is_mythic_pause_active(deps) or _is_runtime_perk_pause_active(deps):
-		_call_delta(callbacks, "update_effects", delta)
-		_call(callbacks, "queue_redraw")
+		_call_delta_profiled(callbacks, "update_effects", delta, perf_logger, "physics.frame_flow.modal_pause.effects")
+		_call_profiled(callbacks, "queue_redraw", perf_logger, "physics.frame_flow.modal_pause.redraw")
 		return
 
-	_call_delta(callbacks, "update_player_control", delta)
-	_call_delta(callbacks, "update_runtime_perk_resume", delta)
-	_call_delta(callbacks, "update_active_items", delta)
-	_call_delta(callbacks, "update_boss_ai", delta)
-	_call(callbacks, "observe_viper_wall_leap_ball_availability")
+	_call_delta_profiled(callbacks, "update_player_control", delta, perf_logger, "physics.frame_flow.player_control")
+	_call_delta_profiled(callbacks, "update_runtime_perk_resume", delta, perf_logger, "physics.frame_flow.runtime_perk_resume")
+	_call_delta_profiled(callbacks, "update_active_items", delta, perf_logger, "physics.frame_flow.active_items")
+	_call_delta_profiled(callbacks, "update_boss_ai", delta, perf_logger, "physics.frame_flow.boss_ai")
+	_call_profiled(
+		callbacks,
+		"observe_viper_wall_leap_ball_availability",
+		perf_logger,
+		"physics.frame_flow.observe_viper_post_actor"
+	)
 
 	var round_state = deps.get("round_state", null)
 	if round_state != null and round_state.is_waiting_for_serve():
 		var serve_flow_controller = deps.get("serve_flow_controller", null)
 		if serve_flow_controller != null:
+			var serve_flow_start := _perf_begin(perf_logger)
 			serve_flow_controller.update(
 				delta,
 				_get_dictionary(deps, "serve_context"),
 				{"round_state": round_state},
 				callbacks
 			)
-		elif round_state.update_waiting(delta):
-			_call(callbacks, "serve_ball")
+			_perf_end(perf_logger, "physics.frame_flow.serve_wait.controller", serve_flow_start)
+		else:
+			var waiting_start := _perf_begin(perf_logger)
+			var waiting_finished := bool(round_state.update_waiting(delta))
+			_perf_end(perf_logger, "physics.frame_flow.serve_wait.round_state", waiting_start)
+			if waiting_finished:
+				_call_profiled(callbacks, "serve_ball", perf_logger, "physics.frame_flow.serve_wait.serve_ball")
 	else:
 		if not _is_stage3_kuromi_ball_hidden(deps):
-			_call_delta(callbacks, "update_ball", delta)
+			_call_delta_profiled(callbacks, "update_ball", delta, perf_logger, "physics.frame_flow.ball")
 
-	_call_delta(callbacks, "update_lingpet", delta)
-	_call_delta(callbacks, "update_effects", delta)
-	_call(callbacks, "queue_redraw")
+	_call_delta_profiled(callbacks, "update_lingpet", delta, perf_logger, "physics.frame_flow.lingpet")
+	_call_delta_profiled(callbacks, "update_effects", delta, perf_logger, "physics.frame_flow.effects")
+	_call_profiled(callbacks, "queue_redraw", perf_logger, "physics.frame_flow.redraw")
 
 
 func _call(callbacks: Dictionary, key: String) -> void:
@@ -188,6 +205,40 @@ func _call_delta(callbacks: Dictionary, key: String, delta: float) -> void:
 	var callback: Callable = callbacks.get(key, Callable())
 	if callback.is_valid():
 		callback.call(delta)
+
+
+func _call_profiled(
+	callbacks: Dictionary,
+	key: String,
+	perf_logger: Object,
+	label: String
+) -> void:
+	var sample_start := _perf_begin(perf_logger)
+	_call(callbacks, key)
+	_perf_end(perf_logger, label, sample_start)
+
+
+func _call_delta_profiled(
+	callbacks: Dictionary,
+	key: String,
+	delta: float,
+	perf_logger: Object,
+	label: String
+) -> void:
+	var sample_start := _perf_begin(perf_logger)
+	_call_delta(callbacks, key, delta)
+	_perf_end(perf_logger, label, sample_start)
+
+
+func _perf_begin(perf_logger: Object) -> int:
+	if perf_logger != null and perf_logger.has_method("begin_sample"):
+		return int(perf_logger.begin_sample())
+	return 0
+
+
+func _perf_end(perf_logger: Object, label: String, start_usec: int) -> void:
+	if perf_logger != null and perf_logger.has_method("finish_sample"):
+		perf_logger.finish_sample(label, start_usec)
 
 
 func _get_dictionary(source: Dictionary, key: String) -> Dictionary:

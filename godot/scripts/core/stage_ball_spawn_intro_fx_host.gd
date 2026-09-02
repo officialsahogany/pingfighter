@@ -183,6 +183,18 @@ static func build_pipeline_status() -> Dictionary:
 	}
 
 
+func prewarm_runtime_nodes() -> void:
+	# Asset prewarm owns disk/GPU source loading; this step materializes the node,
+	# shader, and particle graph while the loading screen still owns the frame.
+	_glow_texture = StageBallSpawnIntroTextureCache.get_glow_texture()
+	_ball_body_texture = StageBallSpawnIntroTextureCache.get_ball_body_texture()
+	if _additive_material == null:
+		_additive_material = _make_additive_material()
+	if _playfield_clip == null:
+		_build_children()
+	tear_down(false)
+
+
 func begin_fx(
 	next_start_pos: Vector2,
 	next_target_pos: Vector2,

@@ -68,6 +68,7 @@ func _init() -> void:
 	var hover_state := FakeHoverState.new()
 	var ball_intensity := BallIntensity.new()
 	var score_state := MatchScoreState.new()
+	var perf_logger := RefCounted.new()
 	score_state.force_score(6, 6)
 	var registry := FakeRegistry.new({
 		"scoreboard_state": scoreboard,
@@ -77,6 +78,7 @@ func _init() -> void:
 		"skill_orb_tooltip_hover_state": hover_state,
 		"ball_intensity": ball_intensity,
 		"match_score_state": score_state,
+		"battle_perf_logger": perf_logger,
 	})
 
 	owner.selected_character_type = " Smasher "
@@ -85,6 +87,7 @@ func _init() -> void:
 	_expect(deps.get("power_state") == power_state, "smasher deps should include power smash state after character normalization")
 	_expect(deps.get("round_state") == round_state, "deps should include round flow state")
 	_expect(deps.get("serve_flow_controller") == serve_flow, "deps should include serve flow controller")
+	_expect(deps.get("perf_logger") == perf_logger, "frame flow deps should forward the production BattlePerf logger")
 	_expect(int(deps.get("serve_context", {}).get("current_stage", 0)) == 4, "serve context should include current stage")
 	_expect(bool(deps.get("skill_orb_tooltip_active", false)), "tooltip hover should mark tooltip active")
 	_expect(str(deps.get("skill_orb_tooltip_key", "")) == "power_smashing", "tooltip key should come from hover state")

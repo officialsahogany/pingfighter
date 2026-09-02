@@ -46,6 +46,19 @@ func _configure_battle_window(owner: Object, module_getter: Callable) -> void:
 		view_layout.configure_window(owner.get_window())
 
 
+func _prewarm_first_draw_loading(owner: Object, module_getter: Callable) -> void:
+	var perf_logger: Object = _get_module(module_getter, "battle_perf_logger")
+	var sample_start := _perf_begin(perf_logger)
+	# These lookups used to sit inside or immediately above the first visible
+	# draw. Materialize scripts/instances here; disk asset work remains staged.
+	_get_module(module_getter, "battle_scene_intro_frame_controller")
+	_get_module(module_getter, "penguin_logo_intro")
+	var loading_renderer: Object = _get_module(module_getter, "battle_loading_screen_renderer")
+	if loading_renderer != null and loading_renderer.has_method("prewarm_runtime_nodes"):
+		loading_renderer.prewarm_runtime_nodes(owner)
+	_perf_end(perf_logger, "startup.prewarm_first_draw_loading", sample_start)
+
+
 func _get_module(module_getter: Callable, key: String) -> Object:
 	if not module_getter.is_valid():
 		return null
@@ -58,3 +71,14 @@ func _get_module(module_getter: Callable, key: String) -> Object:
 func _queue_redraw(owner: Object) -> void:
 	if owner != null and owner.has_method("queue_redraw"):
 		owner.queue_redraw()
+
+
+func _perf_begin(perf_logger: Object) -> int:
+	if perf_logger != null and perf_logger.has_method("begin_sample"):
+		return int(perf_logger.begin_sample())
+	return 0
+
+
+func _perf_end(perf_logger: Object, label: String, start_usec: int) -> void:
+	if perf_logger != null and perf_logger.has_method("finish_sample"):
+		perf_logger.finish_sample(label, start_usec)

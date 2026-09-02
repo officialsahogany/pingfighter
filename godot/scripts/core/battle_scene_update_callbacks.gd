@@ -144,9 +144,15 @@ func _update_boss_ai(delta: float, owner: Object, registry: Object) -> void:
 
 
 func _observe_viper_wall_leap_ball_availability(owner: Object, registry: Object) -> void:
-	var runtime: Object = _get_instance(registry, "viper_skill_runtime")
+	var perf_logger: Object = _get_perf_logger(registry)
+	var sample_start: int = _perf_begin(perf_logger)
+	# This callback runs for every character before the first serve tick. A
+	# creating registry lookup made Smasher cold-create the entire Viper runtime
+	# here; character-specific boot prewarm is the only creation owner.
+	var runtime: Object = _get_cached_instance(registry, "viper_skill_runtime")
 	if runtime != null and runtime.has_method("observe_wall_leap_ball_availability_from_owner"):
 		runtime.observe_wall_leap_ball_availability_from_owner(owner, registry)
+	_perf_end(perf_logger, "physics.callback.viper_wall_leap_observe", sample_start)
 
 
 func _update_lingpet(delta: float, owner: Object, registry: Object) -> void:
@@ -240,6 +246,12 @@ func _get_instance(registry: Object, key: String) -> Object:
 	if registry == null or not registry.has_method("get_instance"):
 		return null
 	return registry.get_instance(key)
+
+
+func _get_cached_instance(registry: Object, key: String) -> Object:
+	if registry == null or not registry.has_method("get_cached_instance"):
+		return null
+	return registry.get_cached_instance(key)
 
 
 func _get_skill_tooltip_driver(registry: Object) -> Object:

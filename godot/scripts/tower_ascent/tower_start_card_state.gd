@@ -40,6 +40,9 @@ var _picks_remaining := 0
 var _card_choices: Array[Dictionary] = []
 var _selection_result: Dictionary = {}
 var _cold_build_msec := 0.0
+var _prewarm_build_msec := 0.0
+var _prepared_offer_key := ""
+var _prepared_offer: Dictionary = {}
 var _selected_index := 0
 var _hover_mouse_pos := Vector2(-1.0, -1.0)
 var _status_text := ""
@@ -51,6 +54,7 @@ var _stats_owner: Object = null
 var _stats_registry: Object = null
 var _absorption_target_resolver: Object = TowerCardAbsorptionTargetResolver.new()
 var _failsafe_rng := RandomNumberGenerator.new()
+var _prewarm_before_begin_step_index := 0
 
 
 func begin(owner: Object, registry: Object) -> bool:
@@ -60,16 +64,19 @@ func begin(owner: Object, registry: Object) -> bool:
 		return true
 	if not _consume_entry_request(owner):
 		return false
-	tear_down()
+	tear_down(true)
+	var perf_logger: Object = _get_registry_cached_instance(registry, "battle_perf_logger")
+	var sample_start := _perf_begin(perf_logger)
 	_owner = owner
 	_registry = registry
 	_physics_ticks_per_second = maxi(1, Engine.physics_ticks_per_second)
-	_runtime_state = _get_registry_instance(registry, "runtime_perk_state")
-	_catalog = _get_registry_instance(registry, "runtime_perk_catalog")
-	_card_renderer = _get_registry_instance(registry, "runtime_perk_overlay_renderer")
-	_icon_renderer = _get_registry_instance(registry, "runtime_perk_icon_renderer")
-	_chosik_tooltip_renderer = _get_registry_instance(registry, "smasher_skill_orb_tooltip_renderer")
-	_flow_owner = _get_registry_instance(registry, "tower_ascent_flow_owner")
+	_runtime_state = _get_registry_cached_instance(registry, "runtime_perk_state")
+	_catalog = _get_registry_cached_instance(registry, "runtime_perk_catalog")
+	_card_renderer = _get_registry_cached_instance(registry, "runtime_perk_overlay_renderer")
+	_icon_renderer = _get_registry_cached_instance(registry, "runtime_perk_icon_renderer")
+	_chosik_tooltip_renderer = _get_registry_cached_instance(registry, "smasher_skill_orb_tooltip_renderer")
+	_flow_owner = _get_registry_cached_instance(registry, "tower_ascent_flow_owner")
+	_perf_end(perf_logger, "process.tower_start_card.begin.resolve_dependencies", sample_start)
 	var run_id := ""
 	if _flow_owner != null and _flow_owner.has_method("get_run_id"):
 		run_id = str(_flow_owner.call("get_run_id"))
@@ -87,8 +94,13 @@ func begin(owner: Object, registry: Object) -> bool:
 		}
 		return false
 	var started_usec := Time.get_ticks_usec()
-	var offer: Dictionary = _offer_builder.build_offer(run_id, owner, registry)
+	sample_start = _perf_begin(perf_logger)
+	var offer_key := _build_prepared_offer_key(run_id, owner, _runtime_state)
+	var offer: Dictionary = _consume_prepared_offer(offer_key)
+	if offer.is_empty():
+		offer = _offer_builder.build_offer(run_id, owner, registry)
 	_cold_build_msec = float(Time.get_ticks_usec() - started_usec) / 1000.0
+	_perf_end(perf_logger, "process.tower_start_card.begin.offer", sample_start)
 	if not bool(offer.get("accepted", false)):
 		_completed = true
 		_skipped = str(offer.get("reason", "")) == "start_card_skipped"
@@ -108,6 +120,7 @@ func begin(owner: Object, registry: Object) -> bool:
 			"skipped": true,
 		}
 		return false
+	sample_start = _perf_begin(perf_logger)
 	for value in choices_value as Array:
 		if value is Dictionary:
 			_card_choices.append((value as Dictionary).duplicate(true))
@@ -120,6 +133,8 @@ func begin(owner: Object, registry: Object) -> bool:
 			"skipped": true,
 		}
 		return false
+	_perf_end(perf_logger, "process.tower_start_card.begin.copy_choices", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	_active = true
 	_failsafe_rng.randomize()
 	_picks_remaining = TowerAscentTuning.TEMP_START_CARD_PICK_LIMIT
@@ -127,8 +142,67 @@ func begin(owner: Object, registry: Object) -> bool:
 	_status_text = TowerStartCardLocalization.text("instruction")
 	_session_id += 1
 	_refresh_perk_slot_status()
+	_perf_end(perf_logger, "process.tower_start_card.begin.activate", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	_prewarm_card_assets()
+	_perf_end(perf_logger, "process.tower_start_card.begin.assets_cache_hit", sample_start)
 	return true
+
+
+func prewarm_offer(owner: Object, registry: Object) -> bool:
+	if not TowerAscentFeatureFlags.is_vertical_slice_enabled():
+		return true
+	var flow_owner: Object = _get_registry_instance(registry, "tower_ascent_flow_owner")
+	if flow_owner == null or not flow_owner.has_method("get_run_id"):
+		return true
+	var run_id := str(flow_owner.call("get_run_id"))
+	if run_id.is_empty():
+		return true
+	var runtime_state: Object = _get_registry_instance(registry, "runtime_perk_state")
+	var offer_key := _build_prepared_offer_key(run_id, owner, runtime_state)
+	if _prepared_offer_key == offer_key and not _prepared_offer.is_empty():
+		return true
+	var started_usec := Time.get_ticks_usec()
+	var offer: Dictionary = _offer_builder.build_offer(run_id, owner, registry)
+	_prewarm_build_msec = float(Time.get_ticks_usec() - started_usec) / 1000.0
+	_prepared_offer_key = offer_key
+	_prepared_offer = offer.duplicate(true)
+	return true
+
+
+func prewarm_before_begin(owner: Object, registry: Object) -> bool:
+	if not TowerAscentFeatureFlags.is_vertical_slice_enabled():
+		return true
+	match _prewarm_before_begin_step_index:
+		0:
+			# Populate every begin/draw dependency through the creating path while
+			# the boot warmup owns time. begin() uses cached-only lookups.
+			_runtime_state = _get_registry_instance(registry, "runtime_perk_state")
+			_catalog = _get_registry_instance(registry, "runtime_perk_catalog")
+			_card_renderer = _get_registry_instance(registry, "runtime_perk_overlay_renderer")
+			_icon_renderer = _get_registry_instance(registry, "runtime_perk_icon_renderer")
+			_chosik_tooltip_renderer = _get_registry_instance(registry, "smasher_skill_orb_tooltip_renderer")
+			_flow_owner = _get_registry_instance(registry, "tower_ascent_flow_owner")
+			_get_registry_instance(registry, "battle_perf_logger")
+		1:
+			if _card_renderer != null and _card_renderer.has_method("prewarm_assets_step"):
+				if not bool(_card_renderer.call("prewarm_assets_step")):
+					return false
+			elif _card_renderer != null and _card_renderer.has_method("prewarm_traditional_choice_assets"):
+				_card_renderer.call("prewarm_traditional_choice_assets")
+		2:
+			if _icon_renderer != null and _icon_renderer.has_method("prewarm_assets_step"):
+				if not bool(_icon_renderer.call("prewarm_assets_step")):
+					return false
+			elif _icon_renderer != null and _icon_renderer.has_method("prewarm_assets"):
+				_icon_renderer.call("prewarm_assets")
+		3:
+			if not prewarm_offer(owner, registry):
+				return false
+			_prewarm_before_begin_step_index = 0
+			return true
+	_prewarm_before_begin_step_index += 1
+	return false
 
 
 func handle_input(event: InputEvent, owner: Object, registry: Object) -> bool:
@@ -275,17 +349,24 @@ func draw(
 	if _card_renderer == null or not _card_renderer.has_method("draw_tower_start_card"):
 		canvas.draw_rect(Rect2(Vector2.ZERO, view_size), Color.BLACK, true)
 		return
+	var perf_logger: Object = _get_registry_cached_instance(_registry_override, "battle_perf_logger")
+	var sample_start := _perf_begin(perf_logger)
+	var view_model := build_view_model(view_size)
+	_perf_end(perf_logger, "draw.tower_start_card.view_model", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	_card_renderer.call(
 		"draw_tower_start_card",
 		canvas,
-		build_view_model(view_size),
+		view_model,
 		_runtime_state,
 		_catalog,
 		_icon_renderer,
 		view_size,
 		_build_runtime_snapshot(),
-		_hover_mouse_pos
+		_hover_mouse_pos,
+		perf_logger
 	)
+	_perf_end(perf_logger, "draw.tower_start_card.renderer", sample_start)
 
 
 func build_view_model(view_size: Vector2) -> Dictionary:
@@ -396,6 +477,10 @@ func get_cold_build_msec() -> float:
 	return _cold_build_msec
 
 
+func get_prewarm_build_msec() -> float:
+	return _prewarm_build_msec
+
+
 func get_status_for_tests() -> Dictionary:
 	return {
 		"active": _active,
@@ -430,7 +515,7 @@ func capture_stats_context(owner: Object, registry: Object) -> bool:
 	return _stats_band_enabled
 
 
-func tear_down() -> void:
+func tear_down(preserve_prepared_offer: bool = false) -> void:
 	capture_stats_context(null, null)
 	_owner = null
 	_registry = null
@@ -457,6 +542,10 @@ func tear_down() -> void:
 	_status_text = ""
 	_stats_band_enabled = false
 	_current_perk_slot_status.clear()
+	if not preserve_prepared_offer:
+		_prepared_offer_key = ""
+		_prepared_offer.clear()
+		_prewarm_build_msec = 0.0
 
 
 func _apply_choice(choice: Dictionary) -> bool:
@@ -680,6 +769,55 @@ func _get_registry_instance(registry: Object, key: String) -> Object:
 			if value is Object and value != null:
 				return value as Object
 	return null
+
+
+func _get_registry_cached_instance(registry: Object, key: String) -> Object:
+	if registry == null or key.is_empty():
+		return null
+	if registry.has_method("get_cached_instance"):
+		var cached_value: Variant = registry.call("get_cached_instance", key)
+		if cached_value is Object and cached_value != null:
+			return cached_value as Object
+		return null
+	# Compatibility for narrow legacy/test registries without a cache API.
+	if registry.has_method("get_instance"):
+		var value: Variant = registry.call("get_instance", key)
+		if value is Object and value != null:
+			return value as Object
+	return null
+
+
+func _build_prepared_offer_key(run_id: String, owner: Object, runtime_state: Object) -> String:
+	var levels: Dictionary = {}
+	if runtime_state != null:
+		var levels_value: Variant = runtime_state.get("runtime_skill_levels")
+		if levels_value is Dictionary:
+			levels = levels_value as Dictionary
+	return "%s:%s:%d" % [
+		run_id.strip_edges(),
+		str(_get_owner_value(owner, "selected_character_type", "smasher")).strip_edges().to_lower(),
+		hash(levels),
+	]
+
+
+func _consume_prepared_offer(offer_key: String) -> Dictionary:
+	if offer_key != _prepared_offer_key or _prepared_offer.is_empty():
+		return {}
+	var offer := _prepared_offer.duplicate(true)
+	_prepared_offer_key = ""
+	_prepared_offer.clear()
+	return offer
+
+
+func _perf_begin(perf_logger: Object) -> int:
+	if perf_logger != null and perf_logger.has_method("begin_sample"):
+		return int(perf_logger.begin_sample())
+	return 0
+
+
+func _perf_end(perf_logger: Object, label: String, start_usec: int) -> void:
+	if perf_logger != null and perf_logger.has_method("finish_sample"):
+		perf_logger.finish_sample(label, start_usec)
 
 
 func _build_chosik_tooltip_context() -> Dictionary:

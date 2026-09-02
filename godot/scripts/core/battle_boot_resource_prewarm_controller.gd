@@ -306,6 +306,12 @@ func prewarm_stage_intro_resources_step(owner: Object, module_getter: Callable) 
 					return false
 			elif ball_spawn_intro != null and ball_spawn_intro.has_method("prewarm_assets"):
 				ball_spawn_intro.prewarm_assets()
+			if ball_spawn_intro != null and ball_spawn_intro.has_method("prewarm_runtime_nodes"):
+				if not bool(ball_spawn_intro.prewarm_runtime_nodes(
+					owner,
+					ModuleGetterRegistryAdapter.new(module_getter)
+				)):
+					return false
 		_:
 			stage_intro_resources_prewarmed = true
 			stage_intro_resources_prewarm_step_index = 0
@@ -441,6 +447,7 @@ func _run_stage_runtime_prewarm_step(
 			return bool(LingpetRailCard.prewarm_step())
 		11:
 			prewarm_tower_ascent_muhon_collection(owner, module_getter)
+			return prewarm_tower_start_card_offer(owner, module_getter)
 		_:
 			var stage_step := step_index - STAGE_RUNTIME_PREWARM_COMMON_STEP_COUNT
 			var stage_step_count := _get_stage_specific_runtime_prewarm_step_count(owner, current_stage)
@@ -466,6 +473,19 @@ func prewarm_tower_ascent_muhon_collection(
 	if not bool(result.get("accepted", false)):
 		push_error("Tower ascent Muhon prewarm failed")
 	return result
+
+
+func prewarm_tower_start_card_offer(owner: Object, module_getter: Callable) -> bool:
+	if not TowerAscentFeatureFlags.is_vertical_slice_enabled():
+		return true
+	var start_card: Object = _get_module(module_getter, "tower_start_card_state")
+	if start_card == null:
+		return true
+	if start_card.has_method("prewarm_before_begin"):
+		return bool(start_card.prewarm_before_begin(owner, ModuleGetterRegistryAdapter.new(module_getter)))
+	if not start_card.has_method("prewarm_offer"):
+		return true
+	return bool(start_card.prewarm_offer(owner, ModuleGetterRegistryAdapter.new(module_getter)))
 
 
 func _get_stage_specific_runtime_prewarm_step_count(_owner: Object, current_stage: int) -> int:
@@ -1520,6 +1540,14 @@ func prewarm_stage_clear_result_resources_step(module_getter: Callable, owner: O
 			return false
 	elif result_screen != null and result_screen.has_method("prewarm_assets"):
 		result_screen.prewarm_assets(owner)
+	var resources: Object = _get_module(module_getter, "battle_resources")
+	if resources != null and resources.has_method("prewarm_result_textures_before_first_score_step"):
+		if not bool(resources.prewarm_result_textures_before_first_score_step(
+			_get_selected_character_type(owner),
+			_get_current_stage(owner),
+			{"stage1_boss_variant": _get_stage1_boss_variant(owner)}
+		)):
+			return false
 	battle_stage_clear_result_prewarmed = true
 	battle_stage_clear_result_prewarmed_for = result_prewarm_key
 	return true

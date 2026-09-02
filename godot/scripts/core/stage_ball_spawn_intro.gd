@@ -143,6 +143,38 @@ func prewarm_assets_step() -> bool:
 	return false
 
 
+func prewarm_runtime_nodes(owner: Object, _registry: Object = null) -> bool:
+	if owner == null or not (owner is Node):
+		return true
+	var owner_node := owner as Node
+	if (
+		fx_host == null
+		or not is_instance_valid(fx_host)
+		or fx_host.is_queued_for_deletion()
+		or fx_host.get_parent() != owner_node
+	):
+		_tear_down_fx_host()
+		fx_host = StageBallSpawnIntroFxHost.new()
+		fx_host.name = "StageBallSpawnIntroFxHost"
+		owner_node.add_child(fx_host)
+	if fx_host.has_method("prewarm_runtime_nodes"):
+		fx_host.prewarm_runtime_nodes()
+	if (
+		pillar_overlay_host == null
+		or not is_instance_valid(pillar_overlay_host)
+		or pillar_overlay_host.is_queued_for_deletion()
+		or pillar_overlay_host.get_parent() != owner_node
+	):
+		_tear_down_pillar_overlay_host()
+		pillar_overlay_host = StageBallSpawnPillarOverlayHost.new()
+		pillar_overlay_host.name = "StageBallSpawnPillarOverlayHost"
+		owner_node.add_child(pillar_overlay_host)
+	if pillar_overlay_host.has_method("tear_down"):
+		pillar_overlay_host.tear_down(false)
+	_detached_fx_hosts_retained = true
+	return true
+
+
 func begin(owner: Object, registry: Object) -> bool:
 	return intro_lifecycle.begin_intro(self, owner, registry, {
 		"tutorial_stage": TUTORIAL_STAGE,
