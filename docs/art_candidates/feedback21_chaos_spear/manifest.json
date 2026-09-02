@@ -1,0 +1,125 @@
+{
+  "candidate_id": "feedback21_chaos_spear_imagegen_v2",
+  "status": "approval_pending",
+  "branch": "codex/feedback20-dc-serin-chosik-20260902",
+  "source_directive": "docs/feedback21_chaos_spear_redesign_directive.md",
+  "generation": {
+    "mode": "built-in image_gen",
+    "generation_directory_id": "01a05f3e-426b-7ce0-945c-2ced0d04bbc7",
+    "requested_background": "genuinely transparent",
+    "raw_result": "All three outputs were 1254x1254 rgb24 PNGs with a baked light checkerboard; raw bytes are preserved and separate RGBA review candidates were produced."
+  },
+  "approval_gate": {
+    "runtime_wiring": false,
+    "promotion_allowed": false,
+    "imports_created": false,
+    "blackhole_modified": false,
+    "planned_owner_after_approval": "res://scripts/characters/viper_chaos_spear_fx_host.gd",
+    "current_runtime_paths": {
+      "glyph": "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_glyph_imagegen_v1.png",
+      "impact_burst": "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_impact_burst_imagegen_v1.png",
+      "spear": "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_spear_silhouette_imagegen_v1.png",
+      "blackhole": "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_blackhole_sheet_imagegen_v2.png"
+    }
+  },
+  "postprocess": {
+    "tool": "FFmpeg 8.1.1",
+    "alpha_operation": "Scale raw RGB to 1024x1024, derive alpha from chroma distance and darkness so the baked light neutral checkerboard becomes transparent, preserve saturated magenta/violet and dark ink pixels, and emit RGBA.",
+    "alpha_expression": "clip(max((max_rgb-min_rgb-3)*12,(230-min_rgb)*12),0,255)",
+    "geometry_operations": {
+      "glyph": "Uniformly scale the 1024 canvas to 1008 and center-pad to 1024, then shift content 2px left/up.",
+      "impact_burst": "Shift content 3px left while preserving the 1024 canvas.",
+      "spear": "Crop the generated occupied box, scale to the v1 948x180 occupied box, and place at (32,418)."
+    },
+    "edge_alpha_max": {
+      "glyph": {"top": 0, "bottom": 0, "left": 0, "right": 0},
+      "impact_burst": {"top": 0, "bottom": 0, "left": 0, "right": 0},
+      "spear": {"top": 0, "bottom": 0, "left": 0, "right": 0}
+    }
+  },
+  "assets": {
+    "glyph": {
+      "generation_output_id": "exec-f377b17c-b2cc-4bfa-b4d5-f59a22b23318",
+      "raw": {
+        "path": "viper_chaos_glyph_imagegen_v2_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "pixel_format": "rgb24",
+        "sha256": "18fce0106f34cd2e6a97f5a544174b5c8e6559ae82e6fb51ffa0b6e228ba83fb"
+      },
+      "candidate": {
+        "path": "viper_chaos_glyph_imagegen_v2.png",
+        "width": 1024,
+        "height": 1024,
+        "pixel_format": "rgba",
+        "sha256": "2dac788c6080bba8a527a504a32ac4487b323ce79a9feccc49ecfd3a75a46a31",
+        "alpha_bbox": {"x": 36, "y": 44, "width": 952, "height": 938},
+        "v1_alpha_bbox": {"x": 58, "y": 58, "width": 908, "height": 908},
+        "bbox_delta_percent": {"width": 4.85, "height": 3.30}
+      }
+    },
+    "impact_burst": {
+      "generation_output_id": "exec-f056d6e4-ecff-462e-ad69-0172319df16a",
+      "raw": {
+        "path": "viper_chaos_impact_burst_imagegen_v2_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "pixel_format": "rgb24",
+        "sha256": "c3fed31e25825293590049b740aeb5835754cc64d05668c87aa3283a5cb865b9"
+      },
+      "candidate": {
+        "path": "viper_chaos_impact_burst_imagegen_v2.png",
+        "width": 1024,
+        "height": 1024,
+        "pixel_format": "rgba",
+        "sha256": "d27908e8a251e3659a798507c14e0b9000d89f18e10779b798ab48534ecafeed",
+        "alpha_bbox": {"x": 34, "y": 34, "width": 956, "height": 958},
+        "v1_alpha_bbox": {"x": 46, "y": 46, "width": 932, "height": 928},
+        "bbox_delta_percent": {"width": 2.58, "height": 3.23}
+      }
+    },
+    "spear": {
+      "generation_output_id": "exec-f2196a27-e9fc-4b0a-9e65-b5d7269cf45c",
+      "raw": {
+        "path": "viper_chaos_spear_silhouette_imagegen_v2_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "pixel_format": "rgb24",
+        "sha256": "8b7236a069e9fccbae1592647c120e01efd06ab2e4f6b31529bf60e7c041c7e3"
+      },
+      "candidate": {
+        "path": "viper_chaos_spear_silhouette_imagegen_v2.png",
+        "width": 1024,
+        "height": 1024,
+        "pixel_format": "rgba",
+        "sha256": "fd9dca91acda9d8b97aefa8e01f54c29d124a285e78c3fc8be50ca0bd6db9dfb",
+        "alpha_bbox": {"x": 32, "y": 418, "width": 948, "height": 180},
+        "v1_alpha_bbox": {"x": 32, "y": 418, "width": 948, "height": 180},
+        "v1_tip_x": 980,
+        "candidate_tip_x": 979,
+        "tip_delta_px": -1
+      }
+    }
+  },
+  "previews": {
+    "dark": {
+      "path": "feedback21_chaos_spear_candidates_dark_preview.png",
+      "width": 1536,
+      "height": 512,
+      "sha256": "efe282498f259527bab6d0aec37ddfb52dfd310c223b4aa1e2f2781484f42fe2"
+    },
+    "light": {
+      "path": "feedback21_chaos_spear_candidates_light_preview.png",
+      "width": 1536,
+      "height": 512,
+      "sha256": "9ae38c69bc6f4869cdc1557c72380a1cecd795b020e66c210a87fe72b7308bd7"
+    },
+    "v1_overlay": {
+      "path": "feedback21_chaos_spear_v1_overlay_compare.png",
+      "width": 1536,
+      "height": 1536,
+      "layout": "columns=glyph,impact,spear; rows=v1,v2,50:50 overlay",
+      "sha256": "e2ce647c824c90db18a29c1fe3db2256d7ed34ea26f7d71b9571d833eea1c904"
+    }
+  }
+}

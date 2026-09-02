@@ -1,0 +1,134 @@
+{
+  "candidate_id": "feedback21_chaos_spear_glyph_impact_imagegen_v3",
+  "status": "approval_pending",
+  "branch": "codex/feedback20-dc-serin-chosik-20260902",
+  "source_directive": "docs/feedback21_chaos_spear_candidates_verdict_and_dc_wiring_split.md",
+  "generation": {
+    "mode": "built-in image_gen",
+    "generation_directory_id": "01a05f3e-426b-7ce0-945c-2ced0d04bbc7",
+    "requested_background": "genuinely transparent",
+    "raw_result": "Both outputs were 1254x1254 rgb24 PNGs with a baked light checkerboard; raw bytes are preserved and separate 1024x1024 RGBA review candidates were produced."
+  },
+  "approval_gate": {
+    "runtime_wiring": false,
+    "promotion_allowed": false,
+    "imports_created": false,
+    "spear_regenerated": false,
+    "blackhole_modified": false,
+    "approved_spear_v2": {
+      "path": "viper_chaos_spear_silhouette_imagegen_v2.png",
+      "sha256": "fd9dca91acda9d8b97aefa8e01f54c29d124a285e78c3fc8be50ca0bd6db9dfb"
+    },
+    "current_runtime_paths": {
+      "glyph": "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_glyph_imagegen_v1.png",
+      "impact_burst": "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_impact_burst_imagegen_v1.png",
+      "spear": "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_spear_silhouette_imagegen_v1.png"
+    },
+    "blackhole_v2_asset_present": false,
+    "blackhole_invariance_baseline": "851371516"
+  },
+  "runtime_composition": {
+    "owner": "godot/scripts/characters/viper_chaos_spear_fx_host.gd",
+    "glyph_material": "_make_texture_layer_material()",
+    "impact_material": "_make_texture_layer_material()",
+    "shader_render_mode": "blend_add, unshaded",
+    "actual_blend_mode": "ADD",
+    "in_engine_preview": "feedback21_chaos_spear_v3_impact_in_engine_add_preview.png"
+  },
+  "postprocess": {
+    "alpha_operation": "Scale raw RGB to 1024x1024 with Lanczos resampling, derive alpha so the baked light neutral checkerboard becomes transparent, preserve saturated violet and magenta pixels, and emit RGBA.",
+    "alpha_expression": "clip(max((max_rgb-min_rgb-3)*12,(230-min_rgb)*12),0,255)",
+    "impact_core_alpha_restore": "alpha=255 inside radius 18px, then linear alpha falloff through radius 42px to eliminate the checker-removal pinhole under ADD composition",
+    "edge_alpha_max": {
+      "glyph": {"top": 0, "bottom": 0, "left": 0, "right": 0},
+      "impact_burst": {"top": 0, "bottom": 0, "left": 0, "right": 0}
+    }
+  },
+  "assets": {
+    "glyph": {
+      "generation_output_id": "exec-938cdf79-56a1-4bbe-9a2a-24e9a12c9e64",
+      "raw": {
+        "path": "viper_chaos_glyph_imagegen_v3_raw.png",
+        "bytes": 1988290,
+        "width": 1254,
+        "height": 1254,
+        "pixel_format": "rgb24",
+        "sha256": "794aaaef6fd8951c5235e953e7c2e0ee595efbb0766a8c2bedb78ac3ed692632"
+      },
+      "candidate": {
+        "path": "viper_chaos_glyph_imagegen_v3.png",
+        "bytes": 1674274,
+        "width": 1024,
+        "height": 1024,
+        "pixel_format": "rgba",
+        "sha256": "271ad2465380945c2a74e6dbddf728594f5e86cfccb1dec784b0f8d967f25cda",
+        "alpha_bbox_at_0_003": {"x": 46, "y": 56, "width": 934, "height": 918},
+        "v1_alpha_bbox_at_0_003": {"x": 58, "y": 58, "width": 908, "height": 908},
+        "bbox_delta_percent": {"width": 2.86, "height": 1.10},
+        "center_pixel_alpha": 0,
+        "center_128_alpha_max": 0,
+        "center_256_alpha_max": 0
+      }
+    },
+    "impact_burst": {
+      "generation_output_id": "exec-d7400071-e895-462f-864a-7c8fc904863e",
+      "raw": {
+        "path": "viper_chaos_impact_burst_imagegen_v3_raw.png",
+        "bytes": 2196365,
+        "width": 1254,
+        "height": 1254,
+        "pixel_format": "rgb24",
+        "sha256": "7c0b63ae3f06d7d394b9c0ac5ea5faeca286121f355477a239ac1321d8b09054"
+      },
+      "candidate": {
+        "path": "viper_chaos_impact_burst_imagegen_v3.png",
+        "bytes": 1830980,
+        "width": 1024,
+        "height": 1024,
+        "pixel_format": "rgba",
+        "sha256": "a9a465600a7018dbf3bb4134c532fa55da6898dd68770861a970e93e243a0e26",
+        "alpha_bbox_at_0_003": {"x": 42, "y": 28, "width": 948, "height": 966},
+        "v1_alpha_bbox_at_0_003": {"x": 46, "y": 46, "width": 932, "height": 928},
+        "bbox_delta_percent": {"width": 1.72, "height": 4.09},
+        "center_pixel_alpha": 255,
+        "neutral_dark_pixels_exact": 0,
+        "neutral_dark_pixels_channel_tolerance_2": 0
+      }
+    }
+  },
+  "previews": {
+    "dark": {
+      "path": "feedback21_chaos_spear_v3_dark_preview.png",
+      "width": 1024,
+      "height": 512,
+      "sha256": "0ba1da018c5d4f07b5b6c7cbc9747817d6b05c9a18786113170d00dcf82e387f"
+    },
+    "light": {
+      "path": "feedback21_chaos_spear_v3_light_preview.png",
+      "width": 1024,
+      "height": 512,
+      "sha256": "3d44c55d1ddbf18460fd70528f0a242632bcfa66734588166ac9f53085e1cdae"
+    },
+    "gameplay_100px": {
+      "path": "feedback21_chaos_spear_v3_100px_preview.png",
+      "width": 280,
+      "height": 140,
+      "sha256": "8fec80e42c6a976488df51b2537af51cb81a562a6384d751ac38ad66a0de5992"
+    },
+    "v1_overlay": {
+      "path": "feedback21_chaos_spear_v3_v1_overlay_compare.png",
+      "width": 1024,
+      "height": 1536,
+      "layout": "columns=glyph,impact; rows=v1,v3,50:50 overlay",
+      "sha256": "489783da35a32fb8d49dd04b711a93f3f9df81e8362983217d7fcb77b52e503b"
+    },
+    "in_engine_add": {
+      "path": "feedback21_chaos_spear_v3_impact_in_engine_add_preview.png",
+      "width": 1180,
+      "height": 680,
+      "pixel_format": "rgb24",
+      "renderer": "Vulkan / NVIDIA GeForce RTX 5070",
+      "sha256": "ea08412dae8dc6f5ee248a7c9f8066bbc435fdfa40f7cf6585ca7229fe3a5630"
+    }
+  }
+}

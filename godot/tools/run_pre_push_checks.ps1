@@ -233,6 +233,7 @@ $focusedSmoke = @(
     "res://tests/treasure_map_perk_port_smoke.gd",
     "res://tests/common_mugong_item_rebrand_smoke.gd",
     "res://tests/feedback20_dc_serin_chosik_smoke.gd",
+    "res://tests/feedback20_dc2_dc3_art_wiring_smoke.gd",
     "res://tests/match_player_skill_deps_builder_smoke.gd",
     "res://tests/online_match_mvp_smoke.gd",
     "res://tests/online_enet_loopback_smoke.gd",

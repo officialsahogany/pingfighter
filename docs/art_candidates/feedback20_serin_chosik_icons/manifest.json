@@ -1,8 +1,8 @@
 {
   "candidate_id": "feedback20_serin_chosik_icons_imagegen_v1",
-  "status": "approval_pending",
-  "runtime_wiring": false,
-  "promotion_allowed": false,
+  "status": "approved_wired",
+  "runtime_wiring": true,
+  "promotion_allowed": true,
   "visual_family": "serin_character_exclusive_base_skill_orb",
   "generation": {
     "mode": "built-in image_gen",
@@ -103,5 +103,15 @@
     },
     "visual_review": "All three candidates preserve the established circular orb family and remain distinguishable at a real 32px reduction on a dark HUD-like field."
   },
-  "approval_gate": "Do not replace runtime assets, add .import files, update loaders, prewarm, or change fallback precedence until the controller approves each icon."
+  "runtime_promotion": {
+    "stable_paths_replaced": [
+      "res://assets/sprites/skills/viper_shadow_step_skill_orb.png",
+      "res://assets/sprites/skills/viper_marshal_kick_skill_orb.png",
+      "res://assets/sprites/skills/viper_blade_rush_skill_orb.png"
+    ],
+    "git_storage": "Each stable PNG is stored as a 131-byte Git LFS pointer and smudges to the approved 256x256 RGBA bytes.",
+    "imports_loaders_prewarm_fallback_changed": false,
+    "blackhole_wiring_included": false
+  },
+  "approval_gate": "Approved and wired at the three stable icon paths. Keep this promotion independent from Chaos Spear blackhole wiring."
 }
