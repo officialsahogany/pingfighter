@@ -57,6 +57,22 @@ func build_replacement(
 		"duration_pool_max",
 		_get_duration_pool_max(guardian_run_state)
 	))
+	if int(offer_profile.get("guardian_star_rating", 0)) <= 0:
+		var hatch_roll := _get_hatch_stat_roll(hatch_stat_roll_state, normalized_pet_id)
+		_replacement_profile.set_pet_id(normalized_pet_id)
+		_replacement_profile.set_loadout_from_data(loadout)
+		_replacement_profile.set_hatch_stat_roll(
+			float(hatch_roll.get("mobility", 0.0)),
+			float(hatch_roll.get("defense", 0.0))
+		)
+		_replacement_profile.set_guardian_offer_profile(offer_profile)
+		offer_profile = _ensure_guardian_rating(
+			hatch_stat_roll_state,
+			normalized_pet_id,
+			_replacement_profile,
+			duration_pool_max,
+			offer_profile
+		)
 	var cache_key := "%s:%d:%d:%.3f" % [
 		normalized_pet_id,
 		hash(loadout),
@@ -101,7 +117,7 @@ func build_replacement(
 		passive_skill,
 		true,
 		float(offer_profile.get("guardian_quality_score", 0.0)),
-		int(offer_profile.get("guardian_star_rating", 1)),
+		int(offer_profile.get("guardian_star_rating", 0)),
 		int(offer_profile.get("guardian_price_gold", 0))
 	)
 	return _replacement_cache.duplicate(true)
@@ -130,6 +146,23 @@ func build_current(
 		if offer_profile_value is Dictionary else {}
 	)
 	var duration_pool_max := _get_duration_pool_max(guardian_run_state)
+	if int(offer_profile.get("guardian_star_rating", 0)) <= 0:
+		_current_profile.set_pet_id(pet_id)
+		_current_profile.set_loadout_from_data(loadout)
+		_current_profile.set_enhancement_rewards(rewards)
+		_current_profile.set_hatch_stat_roll(
+			float(hatch_roll.get("mobility", 0.0)),
+			float(hatch_roll.get("defense", 0.0))
+		)
+		_current_profile.set_guardian_offer_profile(offer_profile)
+		offer_profile = _ensure_guardian_rating(
+			hatch_stat_roll_state,
+			pet_id,
+			_current_profile,
+			duration_pool_max,
+			offer_profile
+		)
+		hatch_roll = _get_hatch_stat_roll(hatch_stat_roll_state, pet_id)
 	var cache_key := "%s:%d:%s:%d:%.3f" % [
 		pet_id,
 		hash(loadout),
@@ -178,7 +211,7 @@ func build_current(
 		passive_skill,
 		false,
 		float(offer_profile.get("guardian_quality_score", 0.0)),
-		int(offer_profile.get("guardian_star_rating", 1)),
+		int(offer_profile.get("guardian_star_rating", 0)),
 		int(offer_profile.get("guardian_price_gold", 0))
 	)
 	return _current_cache.duplicate(true)
@@ -229,6 +262,38 @@ static func _get_guardian_offer_profile(state: Object, pet_id: String) -> Dictio
 		return {}
 	var value: Variant = state.call("get_guardian_offer_profile", pet_id)
 	return (value as Dictionary).duplicate(true) if value is Dictionary else {}
+
+
+static func _get_hatch_stat_roll(state: Object, pet_id: String) -> Dictionary:
+	if state == null or not state.has_method("get_hatch_stat_roll"):
+		return {}
+	var value: Variant = state.call("get_hatch_stat_roll", pet_id)
+	return (value as Dictionary).duplicate(true) if value is Dictionary else {}
+
+
+static func _ensure_guardian_rating(
+	state: Object,
+	pet_id: String,
+	profile: Object,
+	duration_pool_max: float,
+	fallback_profile: Dictionary
+) -> Dictionary:
+	if state == null or not state.has_method("ensure_guardian_rating"):
+		return fallback_profile
+	var result_value: Variant = state.call(
+		"ensure_guardian_rating",
+		pet_id,
+		profile,
+		duration_pool_max
+	)
+	if result_value is Dictionary:
+		var stored_value: Variant = (result_value as Dictionary).get(
+			"guardian_offer_profile",
+			{}
+		)
+		if stored_value is Dictionary and not (stored_value as Dictionary).is_empty():
+			return (stored_value as Dictionary).duplicate(true)
+	return _get_guardian_offer_profile(state, pet_id)
 
 
 static func _build_profile_stats(profile: Object, duration_pool_max: float) -> Dictionary:

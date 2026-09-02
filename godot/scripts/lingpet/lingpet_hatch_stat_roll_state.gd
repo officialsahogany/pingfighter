@@ -1,5 +1,9 @@
 extends RefCounted
 
+const LingpetGuardianStarPresentation := preload(
+	"res://scripts/lingpet/lingpet_guardian_star_presentation.gd"
+)
+
 const SAVE_KEY := "hatch_stat_rolls"
 const LEGACY_MOBILITY_KEY := "hatch_mobility_headstart"
 const LEGACY_DEFENSE_KEY := "hatch_defense_headstart"
@@ -62,10 +66,19 @@ func set_hatch_stat_roll(
 	var normalized_pet_id := _normalize_raw_pet_id(pet_id)
 	if normalized_pet_id.is_empty():
 		return get_empty_hatch_stat_roll()
-	_rolls[normalized_pet_id] = _sanitize_roll({
+	var next_roll := {
 		"mobility": mobility_headstart,
 		"defense": defense_headstart,
-	})
+	}
+	var current_roll_value: Variant = _rolls.get(normalized_pet_id, {})
+	if current_roll_value is Dictionary:
+		var current_profile_value: Variant = (current_roll_value as Dictionary).get(
+			GUARDIAN_OFFER_PROFILE_KEY,
+			{}
+		)
+		if current_profile_value is Dictionary and not (current_profile_value as Dictionary).is_empty():
+			next_roll[GUARDIAN_OFFER_PROFILE_KEY] = (current_profile_value as Dictionary).duplicate(true)
+	_rolls[normalized_pet_id] = _sanitize_roll(next_roll)
 	return get_hatch_stat_roll(normalized_pet_id)
 
 
@@ -76,12 +89,56 @@ func set_guardian_offer_profile(pet_id: String, raw_profile: Dictionary) -> Dict
 	var profile := _sanitize_guardian_offer_profile(raw_profile)
 	if profile.is_empty():
 		return {}
-	_rolls[normalized_pet_id] = {
-		"mobility": 0.0,
-		"defense": 0.0,
+	var current_roll := get_hatch_stat_roll(normalized_pet_id)
+	_rolls[normalized_pet_id] = _sanitize_roll({
+		"mobility": current_roll.get("mobility", 0.0),
+		"defense": current_roll.get("defense", 0.0),
 		GUARDIAN_OFFER_PROFILE_KEY: profile,
-	}
+	})
 	return get_guardian_offer_profile(normalized_pet_id)
+
+
+func ensure_guardian_rating(
+	pet_id: String,
+	current_profile: Object,
+	duration_pool_max: float
+) -> Dictionary:
+	var normalized_pet_id := _normalize_pet_id(pet_id, current_profile)
+	if normalized_pet_id.is_empty() or current_profile == null:
+		return {"accepted": false, "blocked_reason": "missing_profile"}
+	var stored_profile := get_guardian_offer_profile(normalized_pet_id)
+	if int(stored_profile.get("guardian_star_rating", 0)) > 0:
+		return {
+			"accepted": false,
+			"blocked_reason": "already_recorded",
+			"pet_id": normalized_pet_id,
+			"guardian_quality_score": float(stored_profile.get("guardian_quality_score", 0.0)),
+			"guardian_star_rating": int(stored_profile.get("guardian_star_rating", 0)),
+			"guardian_offer_profile": stored_profile,
+		}
+	var computed := LingpetGuardianStarPresentation.compute_from_profile(
+		current_profile,
+		duration_pool_max
+	)
+	stored_profile["guardian_quality_score"] = float(
+		computed.get("guardian_quality_score", 0.0)
+	)
+	stored_profile["guardian_star_rating"] = int(
+		computed.get("guardian_star_rating", GUARDIAN_STAR_MIN)
+	)
+	var recorded_profile := set_guardian_offer_profile(normalized_pet_id, stored_profile)
+	if recorded_profile.is_empty():
+		return {"accepted": false, "blocked_reason": "record_failed"}
+	if current_profile.has_method("set_guardian_offer_profile"):
+		current_profile.set_guardian_offer_profile(recorded_profile)
+	return {
+		"accepted": true,
+		"migration_recorded": true,
+		"pet_id": normalized_pet_id,
+		"guardian_quality_score": float(recorded_profile.get("guardian_quality_score", 0.0)),
+		"guardian_star_rating": int(recorded_profile.get("guardian_star_rating", 0)),
+		"guardian_offer_profile": recorded_profile,
+	}
 
 
 func get_guardian_offer_profile(pet_id: String) -> Dictionary:
@@ -119,7 +176,8 @@ func roll_item_egg_hatch_traits(
 	pet_id: String,
 	loadout_state: Object,
 	item_egg_profile: Object,
-	preserve_existing_loadout: bool = false
+	preserve_existing_loadout: bool = false,
+	duration_pool_max: float = 0.0
 ) -> bool:
 	# Item-egg hatches (a coexisting egg absorbed while a companion stays active, or an overflow
 	# slot-replace) must roll the SAME hatch loadout + stat headstart that regular hatches roll.
@@ -135,6 +193,17 @@ func roll_item_egg_hatch_traits(
 		loadout_state.invalidate_owner_loadout_sync_for_runtime()
 	item_egg_profile.set_pet_id(pet_id)
 	ensure_roll(pet_id, item_egg_profile, "patrol")
+	var loadout: Dictionary = loadout_state.get_stored_loadout(pet_id)
+	if loadout.is_empty():
+		loadout = loadout_state.get_loadout(pet_id)
+	item_egg_profile.set_loadout_from_data(loadout)
+	var hatch_roll := get_hatch_stat_roll(pet_id)
+	item_egg_profile.set_hatch_stat_roll(
+		float(hatch_roll.get("mobility", 0.0)),
+		float(hatch_roll.get("defense", 0.0))
+	)
+	item_egg_profile.set_guardian_offer_profile(get_guardian_offer_profile(pet_id))
+	ensure_guardian_rating(pet_id, item_egg_profile, duration_pool_max)
 	return true
 
 
@@ -197,20 +266,37 @@ static func _sanitize_roll(raw_roll: Dictionary) -> Dictionary:
 static func _sanitize_guardian_offer_profile(raw_profile: Dictionary) -> Dictionary:
 	if raw_profile.is_empty():
 		return {}
-	var result := {
-		"patrol_speed_default": clampf(float(raw_profile.get("patrol_speed_default", 120.0)), 120.0, 500.0),
-		"patrol_speed_min": maxf(0.0, float(raw_profile.get("patrol_speed_min", 120.0))),
-		"patrol_speed_max": maxf(0.0, float(raw_profile.get("patrol_speed_max", 120.0))),
-		"hit_gauge_gain": clampf(float(raw_profile.get("hit_gauge_gain", 40.0)), 40.0, 120.0),
-		"defense_or_appearance": clampf(float(raw_profile.get("defense_or_appearance", 0.15)), 0.15, 0.80),
-		"defense_rate": clampf(float(raw_profile.get("defense_rate", 0.0)), 0.0, 0.80),
-		"appearance_rate": clampf(float(raw_profile.get("appearance_rate", 0.0)), 0.0, 0.80),
-		"duration_pool_max": clampf(float(raw_profile.get("duration_pool_max", 100.0)), 100.0, 200.0),
-		"guardian_quality_score": clampf(float(raw_profile.get("guardian_quality_score", 0.0)), 0.0, 1.0),
-		"guardian_star_rating": clampi(int(raw_profile.get("guardian_star_rating", 1)), GUARDIAN_STAR_MIN, GUARDIAN_STAR_MAX),
-		"guardian_price_gold": maxi(0, int(raw_profile.get("guardian_price_gold", 0))),
-	}
-	if float(result.get("patrol_speed_min", 0.0)) > float(result.get("patrol_speed_max", 0.0)):
+	var result := {}
+	if raw_profile.has("patrol_speed_default"):
+		result["patrol_speed_default"] = clampf(float(raw_profile.get("patrol_speed_default", 120.0)), 120.0, 500.0)
+	if raw_profile.has("patrol_speed_min"):
+		result["patrol_speed_min"] = maxf(0.0, float(raw_profile.get("patrol_speed_min", 120.0)))
+	if raw_profile.has("patrol_speed_max"):
+		result["patrol_speed_max"] = maxf(0.0, float(raw_profile.get("patrol_speed_max", 120.0)))
+	if raw_profile.has("hit_gauge_gain"):
+		result["hit_gauge_gain"] = clampf(float(raw_profile.get("hit_gauge_gain", 40.0)), 40.0, 120.0)
+	if raw_profile.has("defense_or_appearance"):
+		result["defense_or_appearance"] = clampf(float(raw_profile.get("defense_or_appearance", 0.15)), 0.15, 0.80)
+	if raw_profile.has("defense_rate"):
+		result["defense_rate"] = clampf(float(raw_profile.get("defense_rate", 0.0)), 0.0, 0.80)
+	if raw_profile.has("appearance_rate"):
+		result["appearance_rate"] = clampf(float(raw_profile.get("appearance_rate", 0.0)), 0.0, 0.80)
+	if raw_profile.has("duration_pool_max"):
+		result["duration_pool_max"] = clampf(float(raw_profile.get("duration_pool_max", 100.0)), 100.0, 200.0)
+	if raw_profile.has("guardian_quality_score"):
+		result["guardian_quality_score"] = clampf(float(raw_profile.get("guardian_quality_score", 0.0)), 0.0, 1.0)
+	if raw_profile.has("guardian_star_rating"):
+		var raw_rating := int(raw_profile.get("guardian_star_rating", 0))
+		result["guardian_star_rating"] = (
+			clampi(raw_rating, GUARDIAN_STAR_MIN, GUARDIAN_STAR_MAX) if raw_rating > 0 else 0
+		)
+	if raw_profile.has("guardian_price_gold"):
+		result["guardian_price_gold"] = maxi(0, int(raw_profile.get("guardian_price_gold", 0)))
+	if (
+		result.has("patrol_speed_min")
+		and result.has("patrol_speed_max")
+		and float(result.get("patrol_speed_min", 0.0)) > float(result.get("patrol_speed_max", 0.0))
+	):
 		var held := float(result.get("patrol_speed_min", 0.0))
 		result["patrol_speed_min"] = float(result.get("patrol_speed_max", 0.0))
 		result["patrol_speed_max"] = held

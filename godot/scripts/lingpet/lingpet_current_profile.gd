@@ -283,7 +283,8 @@ func get_guardian_quality_score() -> float:
 
 
 func get_guardian_star_rating() -> int:
-	return clampi(int(_guardian_offer_profile.get("guardian_star_rating", 1)), 1, 5)
+	var stored_rating := int(_guardian_offer_profile.get("guardian_star_rating", 0))
+	return clampi(stored_rating, 1, 5) if stored_rating > 0 else 0
 
 
 func get_passive_skill(slot_index: int = 0) -> Dictionary:

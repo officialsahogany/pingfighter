@@ -1,5 +1,9 @@
 extends RefCounted
 
+const LingpetGuardianStarPresentation := preload(
+	"res://scripts/lingpet/lingpet_guardian_star_presentation.gd"
+)
+
 # TEMP: §6에서 상자 등급 수치가 확정될 때까지 한곳에서만 조정한다.
 const CHEST_NORMAL_BASE_WEIGHT := 75.0
 const CHEST_SUPREME_ART_BASE_WEIGHT := 20.0
@@ -282,56 +286,21 @@ static func guardian_spring_normalized_quality(
 	loadout: Dictionary,
 	stat_roll: Dictionary
 ) -> Dictionary:
-	var active_level := clampi(int(loadout.get("active_skill_level", 1)), 1, 3)
-	var passive_level := clampi(int(loadout.get("passive_skill_level", 1)), 1, 3)
-	var second_active_id := str(loadout.get("second_active_skill_id", "")).strip_edges()
-	var second_passive_id := str(loadout.get("second_passive_skill_id", "")).strip_edges()
-	var second_active_level := clampi(int(loadout.get("second_active_skill_level", 1)), 1, 3)
-	var second_passive_level := clampi(int(loadout.get("second_passive_skill_level", 1)), 1, 3)
-	var active := 0.55 * float(active_level - 1) / 2.0
-	if not second_active_id.is_empty():
-		active += 0.25 + 0.20 * float(second_active_level - 1) / 2.0
-	var passive := 0.55 * float(passive_level - 1) / 2.0
-	if not second_passive_id.is_empty():
-		passive += 0.25 + 0.20 * float(second_passive_level - 1) / 2.0
-	return {
-		"active": clampf(active, 0.0, 1.0),
-		"passive": clampf(passive, 0.0, 1.0),
-		"vitality": clampf((float(stat_roll.get("duration_pool_max", 100.0)) - 100.0) / 100.0, 0.0, 1.0),
-		"defense": clampf((float(stat_roll.get("defense_or_appearance", 0.15)) - 0.15) / 0.65, 0.0, 1.0),
-		"move": clampf((float(stat_roll.get("patrol_speed_default", 120.0)) - 120.0) / 380.0, 0.0, 1.0),
-		"vigor": clampf((float(stat_roll.get("hit_gauge_gain", 40.0)) - 40.0) / 80.0, 0.0, 1.0),
-	}
+	return LingpetGuardianStarPresentation.normalized_quality(loadout, stat_roll)
 
 
 static func guardian_spring_quality_score(
 	loadout: Dictionary,
 	stat_roll: Dictionary
 ) -> float:
-	var quality := guardian_spring_normalized_quality(loadout, stat_roll)
-	return clampf(
-		0.30 * float(quality.get("active", 0.0))
-		+ 0.22 * float(quality.get("passive", 0.0))
-		+ 0.16 * float(quality.get("vitality", 0.0))
-		+ 0.12 * float(quality.get("defense", 0.0))
-		+ 0.10 * float(quality.get("move", 0.0))
-		+ 0.10 * float(quality.get("vigor", 0.0)),
-		0.0,
-		1.0
-	)
+	return float(LingpetGuardianStarPresentation.compute_from_loadout_and_stats(
+		loadout,
+		stat_roll
+	).get("guardian_quality_score", 0.0))
 
 
 static func guardian_star_rating_for_score(score: float) -> int:
-	var normalized_score := clampf(score, 0.0, 1.0)
-	if normalized_score < 0.20:
-		return 1
-	if normalized_score < 0.40:
-		return 2
-	if normalized_score < 0.60:
-		return 3
-	if normalized_score < 0.80:
-		return 4
-	return 5
+	return LingpetGuardianStarPresentation.star_rating_for_score(score)
 
 # TEMP: Remaining shell boss slots reuse existing Godot bosses until their
 # content tracks replace the stand-ins. Ported variants route from the boss

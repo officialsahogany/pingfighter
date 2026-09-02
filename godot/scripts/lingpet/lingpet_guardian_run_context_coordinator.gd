@@ -93,6 +93,12 @@ func sync_current_profile(
 			current_profile.set_guardian_offer_profile(
 				offer_profile_value as Dictionary if offer_profile_value is Dictionary else {}
 			)
+		if hatch_stat_roll_state.has_method("ensure_guardian_rating"):
+			hatch_stat_roll_state.ensure_guardian_rating(
+				normalized_pet_id,
+				current_profile,
+				guardian_run_state.get_duration_pool_max()
+			)
 
 
 func handle_enhancement_gain(

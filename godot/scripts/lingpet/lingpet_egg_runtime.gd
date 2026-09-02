@@ -31,6 +31,9 @@ const LingpetCompanionPlayerBlockResolver := preload("res://scripts/lingpet/ling
 const LingpetCompanionPlayerRuntimeResolver := preload("res://scripts/lingpet/lingpet_companion_player_runtime_resolver.gd")
 const LingpetCompanionRuntimeResetter := preload("res://scripts/lingpet/lingpet_companion_runtime_resetter.gd")
 const LingpetGuardianRunState := preload("res://scripts/lingpet/lingpet_guardian_run_state.gd")
+const LingpetGuardianStarPresentation := preload(
+	"res://scripts/lingpet/lingpet_guardian_star_presentation.gd"
+)
 const LingpetGuardianEnhanceOfferEngine := preload(
 	"res://scripts/lingpet/lingpet_guardian_enhance_offer_engine.gd"
 )
@@ -1383,6 +1386,34 @@ func commit_overflow_absorb(owner: Object = null, registry: Object = null) -> bo
 	return bool(enhancement_result.get("accepted", false))
 
 
+func _resolve_guardian_offer_rating_profile(
+	offer: Dictionary,
+	stat_roll: Dictionary,
+	loadout: Dictionary
+) -> Dictionary:
+	var profile := stat_roll.duplicate(true)
+	var stored_rating := int(
+		offer.get("guardian_star_rating", profile.get("guardian_star_rating", 0))
+	)
+	if stored_rating <= 0:
+		var computed := LingpetGuardianStarPresentation.compute_from_loadout_and_stats(
+			loadout,
+			profile
+		)
+		profile["guardian_quality_score"] = float(
+			computed.get("guardian_quality_score", 0.0)
+		)
+		profile["guardian_star_rating"] = int(
+			computed.get("guardian_star_rating", 1)
+		)
+		return profile
+	profile["guardian_quality_score"] = float(
+		offer.get("guardian_quality_score", profile.get("guardian_quality_score", 0.0))
+	)
+	profile["guardian_star_rating"] = stored_rating
+	return profile
+
+
 func begin_tower_spring_overflow_compare(
 	offer: Dictionary,
 	owner: Object = null,
@@ -1466,12 +1497,10 @@ func begin_tower_spring_overflow_compare(
 					_loadout_state.forget_pet_loadout_and_invalidate(owner, pet_id, _snapshot_builder)
 					_guardian_run_state.forget_pet_data(pet_id)
 					return false
-	var guardian_offer_profile := (stat_roll_value as Dictionary).duplicate(true)
-	guardian_offer_profile["guardian_quality_score"] = float(
-		offer.get("guardian_quality_score", guardian_offer_profile.get("guardian_quality_score", 0.0))
-	)
-	guardian_offer_profile["guardian_star_rating"] = int(
-		offer.get("guardian_star_rating", guardian_offer_profile.get("guardian_star_rating", 1))
+	var guardian_offer_profile := _resolve_guardian_offer_rating_profile(
+		offer,
+		stat_roll_value as Dictionary,
+		final_loadout
 	)
 	if _hatch_stat_roll_state.set_guardian_offer_profile(pet_id, guardian_offer_profile).is_empty():
 		return false
@@ -1523,22 +1552,20 @@ func commit_tower_spring_overflow_replace(
 	var final_loadout_value: Variant = offer.get("loadout", {})
 	if not (final_loadout_value is Dictionary) or (final_loadout_value as Dictionary).is_empty():
 		return false
+	var final_loadout := final_loadout_value as Dictionary
 	# The cached offer is the authority on every attempt. A rejected economy
 	# transaction restores serialized state but not the transient reconcile seal,
 	# so reinstall both the profile and raw loadout before consuming the retry.
-	var guardian_offer_profile := (stat_roll_value as Dictionary).duplicate(true)
-	guardian_offer_profile["guardian_quality_score"] = float(
-		offer.get("guardian_quality_score", guardian_offer_profile.get("guardian_quality_score", 0.0))
-	)
-	guardian_offer_profile["guardian_star_rating"] = int(
-		offer.get("guardian_star_rating", guardian_offer_profile.get("guardian_star_rating", 1))
+	var guardian_offer_profile := _resolve_guardian_offer_rating_profile(
+		offer,
+		stat_roll_value as Dictionary,
+		final_loadout
 	)
 	if _hatch_stat_roll_state.set_guardian_offer_profile(
 		expected_pet_id,
 		guardian_offer_profile
 	).is_empty():
 		return false
-	var final_loadout := final_loadout_value as Dictionary
 	_loadout_state.set_pet_loadout_and_invalidate(
 		owner,
 		expected_pet_id,
@@ -1691,7 +1718,8 @@ func _commit_item_egg_overflow_replace(slot_index: int, owner: Object, registry:
 		new_pet,
 		_loadout_state,
 		_item_egg_lifecycle_state.get_profile(),
-		true
+		true,
+		_guardian_run_state.get_duration_pool_max()
 	)
 	_overflow_choice_state.reset()
 	if bool(replace_result.get("replaced_active_companion", false)):
@@ -2896,9 +2924,30 @@ func _prepare_overflow_preview_loadout(pet_id: String) -> Dictionary:
 	if normalized_pet_id == "":
 		return {}
 	var stored_loadout: Dictionary = _loadout_state.get_stored_loadout(normalized_pet_id)
-	if not stored_loadout.is_empty():
-		return stored_loadout
-	var rolled_loadout: Dictionary = _loadout_state.roll_and_store_pet_loadout_unsynced(normalized_pet_id, null)
+	var rolled_loadout := stored_loadout
+	if rolled_loadout.is_empty():
+		rolled_loadout = _loadout_state.roll_and_store_pet_loadout_unsynced(
+			normalized_pet_id,
+			null
+		)
+	_ensure_duration_pool_roll()
+	var generation_profile: Object = LingpetCurrentProfile.new()
+	generation_profile.set_pet_id(normalized_pet_id)
+	generation_profile.set_loadout_from_data(rolled_loadout)
+	_hatch_stat_roll_state.ensure_roll(
+		normalized_pet_id,
+		generation_profile,
+		LingpetGuardianRunState.MOTION_STYLE_PATROL
+	)
+	_guardian_run_context_coordinator.sync_current_profile(
+		normalized_pet_id,
+		normalized_pet_id,
+		generation_profile,
+		_loadout_state,
+		_guardian_run_state,
+		rolled_loadout,
+		_hatch_stat_roll_state
+	)
 	_loadout_state.invalidate_owner_loadout_sync_for_runtime()
 	_overflow_guardian_snapshot_builder.invalidate_replacement()
 	return rolled_loadout
@@ -2965,7 +3014,13 @@ func _perform_item_egg_absorb(owner: Object, registry: Object = null) -> void:
 	var registered := str(absorb_route.get("registered_pet_id", ""))
 	if registered != "":
 		_ensure_duration_pool_roll()
-		_hatch_stat_roll_state.roll_item_egg_hatch_traits(registered, _loadout_state, _item_egg_lifecycle_state.get_profile())
+		_hatch_stat_roll_state.roll_item_egg_hatch_traits(
+			registered,
+			_loadout_state,
+			_item_egg_lifecycle_state.get_profile(),
+			false,
+			_guardian_run_state.get_duration_pool_max()
+		)
 	_sync_owner(owner, registry)
 
 

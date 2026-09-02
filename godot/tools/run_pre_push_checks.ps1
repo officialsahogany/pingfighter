@@ -229,6 +229,7 @@ $focusedSmoke = @(
     "res://tests/tower_guardian_spring_slot_and_prayer_smoke.gd",
     "res://tests/tower_guardian_spring_stage2_smoke.gd",
     "res://tests/feedback20_df_guardian_vitality_spring_options_smoke.gd",
+    "res://tests/feedback20_df4_guardian_star_fallback_smoke.gd",
     "res://tests/tower_guardian_spring_stage3_smoke.gd",
     "res://tests/tower_guardian_spring_runtime_path_smoke.gd",
     "res://tests/tower_guardian_spring_presentation_smoke.gd",
