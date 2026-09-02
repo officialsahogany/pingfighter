@@ -64,7 +64,7 @@ const SKILL_DATA := {
 	},
 	"blade_rush": {
 		"name": "blade_rush",
-		"korean": "자하공인",
+		"korean": "월영참",
 		"cost": 200.0,
 		"color": Color(200.0 / 255.0, 50.0 / 255.0, 1.0),
 		"cooldown": 20.0,
@@ -124,7 +124,7 @@ const SKILL_DATA := {
 		"color": Color(120.0 / 255.0, 0.0, 30.0 / 255.0),
 		"cooldown": 45.0,
 		"description": "공을 타격한 뒤 붉게 빛나는 1초 안에 공중에서 강화 검기를 쏩니다.\n검기 적중 시 무영발 윈도우가 열립니다.\n검붉은 강화 검기에 맞은 공은 난이도와 관계없이 공속 상한 50을 적용합니다.",
-		"how_to_use": "선풍각, 자하공인, 무영발/연환무영각/화랑비천각 타격 후",
+		"how_to_use": "선풍각, 월영참, 무영발/연환무영각/화랑비천각 타격 후",
 		"motion_hint": "공중에서 검붉은 강화 검기 발사",
 		"effect_type": "slash_dark",
 	},
@@ -405,7 +405,7 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 			data["how_to_use"] = "Press S during or right after dash"
 			data["motion_hint"] = "Leave an afterimage and teleport to the start point"
 		"blade_rush":
-			data["korean"] = "Violet-Haze Sky Blade"
+			data["korean"] = "Moon Shadow Slash"
 			data["description"] = "Fire a blade wave forward while airborne. Has a short windup; balls hit by it curve sharply along their travel direction and use a speed cap of 40 regardless of difficulty."
 			data["how_to_use"] = "Press W or Up while airborne"
 			data["motion_hint"] = "Fire a giant purple slash forward"
@@ -432,7 +432,7 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 		"dark_blade":
 			data["korean"] = "Blood-Shadow Slash"
 			data["description"] = "Within 3 seconds after hitting the ball, fire an empowered aerial slash. On hit, it opens the Shadowless Kick window."
-			data["how_to_use"] = "After Whirlwind Kick, Violet-Haze Sky Blade, Shadowless Kick, Chain Shadowless Kick, or Hwarang Sky-Flying Kick hits"
+			data["how_to_use"] = "After Whirlwind Kick, Moon Shadow Slash, Shadowless Kick, Chain Shadowless Kick, or Hwarang Sky-Flying Kick hits"
 			data["motion_hint"] = "Fire a dark red empowered slash in the air"
 		"chaos_spear":
 			data["korean"] = "Chaos-Heaven Black Spear"

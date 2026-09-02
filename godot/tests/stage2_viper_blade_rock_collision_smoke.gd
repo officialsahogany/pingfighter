@@ -17,8 +17,8 @@ func _test_air_blade_breaks_stage2_rock() -> void:
 	background.rocks = [_build_landed_rock(1, Vector2(380.0, 520.0))]
 	var runtime: Object = _launched_blade_runtime(false)
 	runtime.apply_blade_rush_ball_motion(1.0, _scene(), _context(2), {"stage_background": background})
-	_expect(int(background.get_rock_count()) == 0, "Violet-Haze Sky Blade projectile should destroy overlapping Stage 2 rocks")
-	_expect(background.rock_fragments.size() > 0, "Violet-Haze Sky Blade rock destruction should use the normal fragment path")
+	_expect(int(background.get_rock_count()) == 0, "Moon Shadow Slash projectile should destroy overlapping Stage 2 rocks")
+	_expect(background.rock_fragments.size() > 0, "Moon Shadow Slash rock destruction should use the normal fragment path")
 
 
 func _test_dark_blade_breaks_stage2_rock() -> void:

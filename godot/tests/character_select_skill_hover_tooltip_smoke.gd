@@ -46,7 +46,7 @@ func _init() -> void:
 		_expect(viper_skill_ids.size() >= 3, "viper representative icons should resolve skill ids")
 		_expect(viper_skill_ids[0] == "shadow_step", "Serin first representative skill should be Whirlwind Kick")
 		_expect(viper_skill_ids[1] == "marshal_kick", "Serin second representative skill should be Shadowless Kick")
-		_expect(viper_skill_ids[2] == "blade_rush", "Serin third representative skill should be Violet-Haze Sky Blade")
+		_expect(viper_skill_ids[2] == "blade_rush", "Serin third representative skill should be Moon Shadow Slash")
 
 	var blacksmith := _get_character_by_runtime_id(characters, "blacksmith")
 	_expect(not blacksmith.is_empty(), "Kohaku / Baltor character data should be present")

@@ -18,8 +18,8 @@ static func try_phase2_followup_activation(runtime: Object, up_edge: bool, playe
 		var air_blade_window_end: float = float(constants.get("nerve_window_end_frames", 102.0))
 		var air_blade_total_frames: float = runtime.blade_motion_total_frames
 		if air_blade_has_nerve and air_blade_has_dark:
-			# Sequential chain (2026-06-26): Violet-Haze Sky Blade -> Dark Blade -> Venom Edge.
-			# When both follow-ups are equipped, Violet-Haze Sky Blade's whole follow-up window is owned
+			# Sequential chain (2026-06-26): Moon Shadow Slash -> Dark Blade -> Venom Edge.
+			# When both follow-ups are equipped, Moon Shadow Slash's whole follow-up window is owned
 			# by Dark Blade; Venom Edge is reached only from the dark-mode branch below.
 			if air_blade_total_frames >= air_blade_window_start and air_blade_total_frames < air_blade_window_end:
 				if not air_blade_input_blocked and special_gauge >= runtime._get_blade_skill_cost(air_blade_combo_skill_config, deps, dark_blade) and runtime.visibility_query.is_configured_skill_ready(dark_blade, deps, -1):
@@ -300,7 +300,7 @@ static func _get_horizontal_motion(runtime: Object, player_pos: Vector2, fps_sca
 		var right_pressed: bool = bool(input_snapshot.get("right_pressed", false))
 		direction = 0.0 if left_pressed == right_pressed else (-1.0 if left_pressed else 1.0)
 	# Dark Blade's projectile fires at the phase 1->2 boundary, so phase >= 2 is "after fire":
-	# damp the post-fire lateral steering by the configured scale (Violet-Haze Sky Blade keeps full control).
+	# damp the post-fire lateral steering by the configured scale (Moon Shadow Slash keeps full control).
 	var lateral_speed_scale: float = 1.0
 	if runtime.blade_dark_mode and runtime.blade_motion_phase >= 2:
 		lateral_speed_scale = float(constants.get("dark_post_fire_lateral_scale", 0.5))

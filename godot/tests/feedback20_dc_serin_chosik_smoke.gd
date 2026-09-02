@@ -39,24 +39,24 @@ const EXPECTED_USAGE_TERMS := {
 	"ru": "без тени",
 }
 const EXPECTED_DC2_SKILL_NAMES := {
-	"ko": {"shadow_step": "선풍각", "marshal_kick": "무영발", "blade_rush": "자하공인"},
-	"en": {"shadow_step": "Whirlwind Kick", "marshal_kick": "Shadowless Kick", "blade_rush": "Violet-Haze Sky Blade"},
-	"zh": {"shadow_step": "旋风脚", "marshal_kick": "无影脚", "blade_rush": "紫霞空刃"},
-	"ja": {"shadow_step": "旋風脚", "marshal_kick": "無影脚", "blade_rush": "紫霞空刃"},
-	"es": {"shadow_step": "Patada torbellino", "marshal_kick": "Patada sin sombra", "blade_rush": "Filo celeste de la bruma violeta"},
-	"pt-BR": {"shadow_step": "Chute Redemoinho", "marshal_kick": "Chute sem Sombra", "blade_rush": "Lâmina celeste da névoa violeta"},
-	"ru": {"shadow_step": "Вихревой удар", "marshal_kick": "Удар без тени", "blade_rush": "Клинок пурпурной дымки"},
+	"ko": {"shadow_step": "선풍각", "marshal_kick": "무영발", "blade_rush": "월영참"},
+	"en": {"shadow_step": "Whirlwind Kick", "marshal_kick": "Shadowless Kick", "blade_rush": "Moon Shadow Slash"},
+	"zh": {"shadow_step": "旋风脚", "marshal_kick": "无影脚", "blade_rush": "月影斩"},
+	"ja": {"shadow_step": "旋風脚", "marshal_kick": "無影脚", "blade_rush": "月影斬"},
+	"es": {"shadow_step": "Patada torbellino", "marshal_kick": "Patada sin sombra", "blade_rush": "Tajo de sombra lunar"},
+	"pt-BR": {"shadow_step": "Chute Redemoinho", "marshal_kick": "Chute sem Sombra", "blade_rush": "Corte da sombra lunar"},
+	"ru": {"shadow_step": "Вихревой удар", "marshal_kick": "Удар без тени", "blade_rush": "Лунно-теневой разрез"},
 }
 const EXPECTED_DC2_REFERENCE_TERMS := {
-	"ko": {"shadow_step": "선풍각", "marshal_kick": "무영발", "blade_rush": "자하공인"},
-	"en": {"shadow_step": "Whirlwind Kick", "marshal_kick": "Shadowless Kick", "blade_rush": "Violet-Haze Sky Blade"},
-	"zh": {"shadow_step": "旋风脚", "marshal_kick": "无影脚", "blade_rush": "紫霞空刃"},
-	"ja": {"shadow_step": "旋風脚", "marshal_kick": "無影脚", "blade_rush": "紫霞空刃"},
-	"es": {"shadow_step": "Patada torbellino", "marshal_kick": "Patada sin sombra", "blade_rush": "Filo celeste de la bruma violeta"},
-	"pt-BR": {"shadow_step": "Chute Redemoinho", "marshal_kick": "Chute sem Sombra", "blade_rush": "Lâmina celeste da névoa violeta"},
+	"ko": {"shadow_step": "선풍각", "marshal_kick": "무영발", "blade_rush": "월영참"},
+	"en": {"shadow_step": "Whirlwind Kick", "marshal_kick": "Shadowless Kick", "blade_rush": "Moon Shadow Slash"},
+	"zh": {"shadow_step": "旋风脚", "marshal_kick": "无影脚", "blade_rush": "月影斩"},
+	"ja": {"shadow_step": "旋風脚", "marshal_kick": "無影脚", "blade_rush": "月影斬"},
+	"es": {"shadow_step": "Patada torbellino", "marshal_kick": "Patada sin sombra", "blade_rush": "Tajo de sombra lunar"},
+	"pt-BR": {"shadow_step": "Chute Redemoinho", "marshal_kick": "Chute sem Sombra", "blade_rush": "Corte da sombra lunar"},
 	# Russian composite sentences inflect the leading noun, so seal the unchanged
 	# approved-name stem while the standalone display label remains exact above.
-	"ru": {"shadow_step": "Вихрев", "marshal_kick": "без тени", "blade_rush": "пурпурной дымки"},
+	"ru": {"shadow_step": "Вихрев", "marshal_kick": "без тени", "blade_rush": "Лунно-тенев"},
 }
 const RETIRED_DC2_DISPLAY_TERMS := [
 	"잔영" + "회신보",
@@ -73,6 +73,13 @@ const RETIRED_DC2_DISPLAY_TERMS := [
 	"Chute do dragão voador na " + "parede",
 	"Шаг возвратной " + "тени",
 	"Летящего Дракона от " + "стены",
+	"자하" + "공인",
+	"Violet-Haze Sky " + "Blade",
+	"Air " + "Blade",
+	"紫霞" + "空刃",
+	"Filo celeste de la bruma " + "violeta",
+	"Lâmina celeste da névoa " + "violeta",
+	"Клинок пурпурной " + "дымки",
 ]
 
 var _failures: Array[String] = []
@@ -139,6 +146,8 @@ func _test_dc2_three_skill_rebrand() -> void:
 		_expect(str(blade_data.get("name", "")) == "blade_rush", "%s rebrand must preserve blade_rush" % locale)
 		for skill_id: String in ["shadow_step", "marshal_kick", "blade_rush"]:
 			var skill_data: Dictionary = config.get_skill_data(skill_id)
+			if OS.get_environment("FEEDBACK20_DC2_RETIRED_BLADE_RUSH_NAME_RED") == "1" and locale == "ko" and skill_id == "blade_rush":
+				skill_data["korean"] = "자하" + "공인"
 			var expected_name: String = str(expected[skill_id])
 			_expect(str(skill_data.get("korean", "")) == expected_name, "%s should localize %s to %s" % [locale, skill_id, expected_name])
 			_expect(LanguageSettings.translate_text(EXPECTED_DC2_SKILL_NAMES["ko"][skill_id]) == expected_name, "%s runtime term map should localize %s" % [locale, skill_id])
@@ -152,9 +161,9 @@ func _test_dc2_three_skill_rebrand() -> void:
 		_expect(str(phantom_data.get("how_to_use", "")).contains(reference_marshal), "%s phantom usage should name the rebranded wall kick" % locale)
 		_expect(str(dark_blade_data.get("how_to_use", "")).contains(reference_shadow), "%s Blood-Shadow Slash usage should name the rebranded step" % locale)
 		_expect(str(dark_blade_data.get("how_to_use", "")).contains(reference_marshal), "%s Blood-Shadow Slash usage should name the rebranded wall kick" % locale)
-		_expect(str(dark_blade_data.get("how_to_use", "")).contains(reference_blade), "%s Blood-Shadow Slash usage should name the rebranded sky blade" % locale)
+		_expect(str(dark_blade_data.get("how_to_use", "")).contains(reference_blade), "%s Blood-Shadow Slash usage should name Moon Shadow Slash" % locale)
 		_expect(str(catalog.get_perk_data("double_marshal_kick").get("detail", "")).contains(reference_marshal), "%s Chain Shadowless Kick manual should name the rebranded wall kick" % locale)
-		_expect(str(catalog.get_perk_data("blade_amp").get("detail", "")).contains(reference_blade), "%s blade manual should name the rebranded sky blade" % locale)
+		_expect(str(catalog.get_perk_data("blade_amp").get("detail", "")).contains(reference_blade), "%s blade manual should name Moon Shadow Slash" % locale)
 	var player_copy_paths: Array[String] = [
 		"res://scripts/characters/viper_skill_config.gd",
 		"res://scripts/characters/runtime_perk_catalog.gd",
@@ -171,10 +180,15 @@ func _test_dc2_three_skill_rebrand() -> void:
 	var godot_text_paths: Array[String] = []
 	_collect_godot_text_paths("res://", godot_text_paths)
 	_expect(not godot_text_paths.is_empty(), "retired-name seal should discover Godot code, data, and test files")
+	var retired_display_hits := 0
 	for path: String in godot_text_paths:
 		var source: String = FileAccess.get_file_as_string(path)
 		for retired_term: String in RETIRED_DC2_DISPLAY_TERMS:
-			_expect(not source.contains(retired_term), "%s should not retain retired DC-2 display term %s" % [path, retired_term])
+			if source.contains(retired_term):
+				retired_display_hits += 1
+				_expect(false, "%s should not retain retired DC-2 display term %s" % [path, retired_term])
+	print("feedback20_dc2_retired_display_name_seal: hits=%d files=%d" % [retired_display_hits, godot_text_paths.size()])
+	_expect(retired_display_hits == 0, "retired DC-2 display-name count must remain zero")
 
 
 func _test_dc4_cutin_release_anchor() -> void:

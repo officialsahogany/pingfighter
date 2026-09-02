@@ -114,7 +114,7 @@ func build_ball_collision_context(runtime: Object) -> Dictionary:
 		context["viper_jetpack_floor_y"] = runtime.dive_floor_y
 	if runtime.blade_motion_active:
 		# The blade-motion arc owns the player's vertical position through the spin/prep fall
-		# AND the phase-2 jump-and-settle (Violet-Haze Sky Blade `blade_rush` and dark blade alike). The
+		# AND the phase-2 jump-and-settle (Moon Shadow Slash `blade_rush` and dark blade alike). The
 		# jetpack is NOT ticked during blade motion — viper_player_controller.update returns on
 		# the skill path before _apply_jetpack_update — so viper_jetpack_state.offset_y goes stale
 		# and its get_ball_collision_context() injects that frozen floor_y+offset_y into the merged
@@ -127,7 +127,7 @@ func build_ball_collision_context(runtime: Object) -> Dictionary:
 		context["player_y"] = runtime.blade_motion_pos.y
 		context["player_paddle_size"] = runtime.blade_paddle_size
 		# Upward-ball (ball_vel.y < 0) body contact stays gated to the dark-blade rise window only;
-		# Violet-Haze Sky Blade keeps normal downward-only paddle semantics.
+		# Moon Shadow Slash keeps normal downward-only paddle semantics.
 		if runtime.has_method("is_dark_blade_rising_contact_active") and bool(runtime.is_dark_blade_rising_contact_active()):
 			context["viper_dark_blade_rising_contact_active"] = true
 	return context

@@ -108,9 +108,9 @@ const IGNITION_TIMER_STACK_SPACING := 18.0; const IGNITION_TIMER_STACK_KEY := "i
 const IGNITION_AURA_EFFECT_SHEET_COLS := 4; const IGNITION_AURA_EFFECT_SHEET_ROWS := 4; const IGNITION_AURA_EFFECT_FRAME_INTERVAL_MSEC := 70
 const BLADE_COMBO_POP_MIN_OFFSET := -40.0; const BLADE_COMBO_POP_EXTRA := 80.0; const DARK_BLADE_AUTO_FIRE_START_FRAMES := 48.0; const DARK_BLADE_AUTO_FIRE_END_FRAMES := 84.0; const DARK_BLADE_AUTO_FIRE_NEAR_Y := 150.0
 const BLADE_AIR_RISE_FRAMES := 18.0; const BLADE_DARK_RISE_FRAMES := 27.0; const BLADE_AIR_JUMP_PEAK := 80.0; const BLADE_DARK_JUMP_PEAK := 320.0
-# Violet-Haze Sky Blade follow-up windows after the projectile fires (W press time): Violet-Haze Sky Blade W+0.6.
+# Moon Shadow Slash follow-up windows after the projectile fires (W press time): Moon Shadow Slash W+0.6.
 # Sequential chain (2026-06-26): when BOTH Venom Edge + Dark Blade are equipped,
-# Violet-Haze Sky Blade W resolves to Dark Blade across the whole window; Venom Edge is reached
+# Moon Shadow Slash W resolves to Dark Blade across the whole window; Venom Edge is reached
 # from Dark Blade's own phase-2 follow-up window after the combo delay.
 # Window ownership is resolved in ViperSkillBladeMotionRuntime.try_phase2_followup_activation.
 const NERVE_STRIKE_WINDOW_START_FRAMES := 66.0; const NERVE_STRIKE_WINDOW_END_FRAMES := 102.0; const NERVE_STRIKE_DARK_BLADE_SPLIT_FRAMES := 84.0

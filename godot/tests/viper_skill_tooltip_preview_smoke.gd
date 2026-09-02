@@ -127,9 +127,9 @@ func _test_viper_enhancer_bonus_lines_survive_wrap(renderer: Object, viper_confi
 		renderer._get_description_max_lines(blade_data, hover_context)
 	)
 	var blade_rendered := "\n".join(blade_lines)
-	_expect(blade_rendered.find("curve sharply") >= 0, "Air Blade max-invested tooltip should keep the new curve-launch behavior after wrapping")
-	_expect(blade_rendered.find("Sword Aura") >= 0, "Air Blade tooltip should keep Sword Aura Inner Art's main bonus line after wrapping")
-	_expect(blade_rendered.find("Lv3+: homing") >= 0, "Air Blade tooltip should keep Sword Aura Inner Art's Lv3+ bonus line after wrapping")
+	_expect(blade_rendered.find("curve sharply") >= 0, "Moon Shadow Slash max-invested tooltip should keep the new curve-launch behavior after wrapping")
+	_expect(blade_rendered.find("Sword Aura") >= 0, "Moon Shadow Slash tooltip should keep Sword Aura Inner Art's main bonus line after wrapping")
+	_expect(blade_rendered.find("Lv3+: homing") >= 0, "Moon Shadow Slash tooltip should keep Sword Aura Inner Art's Lv3+ bonus line after wrapping")
 
 	var kick_data: Dictionary = viper_config.get_skill_data("core_flip")
 	var kick_text: String = renderer._build_description_with_runtime_bonus(kick_data, hover_context)

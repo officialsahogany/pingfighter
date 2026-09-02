@@ -1,10 +1,10 @@
 extends SceneTree
 
 # Regression seal (2026-07-05): when Viper has BOTH Dark Blade and Venom Edge
-# equipped, the Air Blade phase-2 follow-up window is normally owned by Dark
-# Blade (Air Blade -> Dark Blade -> Venom Edge). If Dark Blade is on cooldown,
+# equipped, the Moon Shadow Slash phase-2 follow-up window is normally owned by Dark
+# Blade (Moon Shadow Slash -> Dark Blade -> Venom Edge). If Dark Blade is on cooldown,
 # the follow-up must NOT silently drop -- Venom Edge fires directly from Air
-# Blade instead (Air Blade -> Venom Edge). See
+# Blade instead (Moon Shadow Slash -> Venom Edge). See
 # ViperSkillBladeMotionRuntime.try_phase2_followup_activation.
 
 const ViperSkillRuntime := preload("res://scripts/characters/viper_skill_runtime.gd")
@@ -31,7 +31,7 @@ class FakeJetpackState:
 
 
 class FakeSkillConfig:
-	# Full chain equipped: Air Blade + Dark Blade + Venom Edge (nerve_strike).
+	# Full chain equipped: Moon Shadow Slash + Dark Blade + Venom Edge (nerve_strike).
 	func is_skill_equipped(skill_name: String) -> bool:
 		return skill_name in ["shadow_step", "marshal_kick", "blade_rush", "dark_blade", "nerve_strike"]
 
@@ -95,22 +95,22 @@ func _init() -> void:
 	quit(0)
 
 
-# Dark Blade on cooldown, Venom Edge ready -> Air Blade should chain into Venom Edge.
+# Dark Blade on cooldown, Venom Edge ready -> Moon Shadow Slash should chain into Venom Edge.
 func _test_dark_blade_on_cooldown_falls_back_to_venom_edge() -> void:
 	var setup: Dictionary = _make_air_blade_phase2_case({"dark_blade": 300.0})
 	var result: Dictionary = _press_up_followup(setup)
-	_expect(bool(result.get("activated", false)), "Air Blade follow-up should activate Venom Edge when Dark Blade is on cooldown")
+	_expect(bool(result.get("activated", false)), "Moon Shadow Slash follow-up should activate Venom Edge when Dark Blade is on cooldown")
 	_expect(str(result.get("skill_name", "")) == "nerve_strike", "cooldown fallback should fire nerve_strike (Venom Edge), got '%s'" % str(result.get("skill_name", "")))
 	var runtime: Object = setup.get("runtime", null)
 	_expect(bool(runtime.nerve_strike_active), "Venom Edge fallback should enter the nerve strike runtime")
 	_expect(not bool(runtime.blade_dark_mode), "Venom Edge fallback must NOT enter Dark Blade motion")
 
 
-# Dark Blade ready -> existing behavior preserved: Air Blade chains into Dark Blade.
+# Dark Blade ready -> existing behavior preserved: Moon Shadow Slash chains into Dark Blade.
 func _test_dark_blade_ready_still_chains_dark_blade() -> void:
 	var setup: Dictionary = _make_air_blade_phase2_case({})
 	var result: Dictionary = _press_up_followup(setup)
-	_expect(bool(result.get("activated", false)), "Air Blade follow-up should activate Dark Blade when it is ready")
+	_expect(bool(result.get("activated", false)), "Moon Shadow Slash follow-up should activate Dark Blade when it is ready")
 	_expect(str(result.get("skill_name", "")) == "dark_blade", "ready path should fire dark_blade, got '%s'" % str(result.get("skill_name", "")))
 	var runtime: Object = setup.get("runtime", null)
 	_expect(bool(runtime.blade_dark_mode), "Dark Blade chain should enter dark blade motion")
@@ -127,7 +127,7 @@ func _test_both_follow_ups_on_cooldown_fire_nothing() -> void:
 	_expect(not bool(runtime.blade_dark_mode), "Dark Blade must not fire while it is on cooldown")
 
 
-# Starts Air Blade airborne and advances the motion into the phase-2 follow-up
+# Starts Moon Shadow Slash airborne and advances the motion into the phase-2 follow-up
 # window (total frames in [66, 102)), with up released so no edge is consumed.
 func _make_air_blade_phase2_case(cooldowns: Dictionary) -> Dictionary:
 	var runtime: Object = ViperSkillRuntime.new()
@@ -165,12 +165,12 @@ func _make_air_blade_phase2_case(cooldowns: Dictionary) -> Dictionary:
 	var player_pos := Vector2(302.5, 560.0)
 	var gauge := 500.0
 
-	# Frame 0: fresh up edge starts Air Blade (blade_rush, non-dark).
+	# Frame 0: fresh up edge starts Moon Shadow Slash (blade_rush, non-dark).
 	input.snapshot["up_pressed"] = true
 	var start_result: Dictionary = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, gauge, config, deps)
-	_expect(bool(start_result.get("activated", false)), "setup should activate Air Blade from the airborne up press")
-	_expect(str(start_result.get("skill_name", "")) == "blade_rush", "setup should start blade_rush (Air Blade), got '%s'" % str(start_result.get("skill_name", "")))
-	_expect(not bool(runtime.blade_dark_mode), "Air Blade setup must start in non-dark mode")
+	_expect(bool(start_result.get("activated", false)), "setup should activate Moon Shadow Slash from the airborne up press")
+	_expect(str(start_result.get("skill_name", "")) == "blade_rush", "setup should start blade_rush (Moon Shadow Slash), got '%s'" % str(start_result.get("skill_name", "")))
+	_expect(not bool(runtime.blade_dark_mode), "Moon Shadow Slash setup must start in non-dark mode")
 	player_pos = _get_vector2(start_result, "player_pos", player_pos)
 	gauge = float(start_result.get("special_gauge", gauge))
 
@@ -180,9 +180,9 @@ func _make_air_blade_phase2_case(cooldowns: Dictionary) -> Dictionary:
 		var tick_result: Dictionary = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, gauge, config, deps)
 		player_pos = _get_vector2(tick_result, "player_pos", player_pos)
 		gauge = float(tick_result.get("special_gauge", gauge))
-	_expect(int(runtime.blade_motion_phase) == 2, "Air Blade should reach phase 2 before the follow-up window, phase=%d" % int(runtime.blade_motion_phase))
-	_expect(runtime.blade_motion_total_frames >= 66.0 and runtime.blade_motion_total_frames < 102.0, "Air Blade should sit inside the [66,102) follow-up window, total=%f" % runtime.blade_motion_total_frames)
-	_expect(bool(runtime.blade_motion_active), "Air Blade motion should still be active in the follow-up window")
+	_expect(int(runtime.blade_motion_phase) == 2, "Moon Shadow Slash should reach phase 2 before the follow-up window, phase=%d" % int(runtime.blade_motion_phase))
+	_expect(runtime.blade_motion_total_frames >= 66.0 and runtime.blade_motion_total_frames < 102.0, "Moon Shadow Slash should sit inside the [66,102) follow-up window, total=%f" % runtime.blade_motion_total_frames)
+	_expect(bool(runtime.blade_motion_active), "Moon Shadow Slash motion should still be active in the follow-up window")
 
 	return {
 		"runtime": runtime,

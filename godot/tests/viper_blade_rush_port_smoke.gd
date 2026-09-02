@@ -301,13 +301,13 @@ func _test_air_blade_activation_hit_and_dark_combo() -> void:
 
 	input.snapshot["up_pressed"] = true
 	var result: Dictionary = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, 500.0, config, deps)
-	_expect(bool(result.get("activated", false)), "air blade should activate on an airborne W edge")
+	_expect(bool(result.get("activated", false)), "Moon Shadow Slash should activate on an airborne W edge")
 	_expect(str(result.get("skill_name", "")) == "blade_rush", "normal airborne W should use blade_rush")
-	_expect(abs(float(result.get("special_gauge", 0.0)) - 300.0) < 0.01, "air blade should spend the original 200 gauge")
-	_expect(skill_state.triggered.back() == "blade_rush", "air blade should trigger its own cooldown")
-	_expect(audio.blade_spin == 1, "air blade startup should play bladeafter.wav")
-	_expect(audio.blade_spin_stops == 0, "air blade startup should keep bladeafter.wav alive during the rolling prep")
-	_expect(orb.spins == 1, "air blade should spin the skill orb once")
+	_expect(abs(float(result.get("special_gauge", 0.0)) - 300.0) < 0.01, "Moon Shadow Slash should spend the original 200 gauge")
+	_expect(skill_state.triggered.back() == "blade_rush", "Moon Shadow Slash should trigger its own cooldown")
+	_expect(audio.blade_spin == 1, "Moon Shadow Slash startup should play bladeafter.wav")
+	_expect(audio.blade_spin_stops == 0, "Moon Shadow Slash startup should keep bladeafter.wav alive during the rolling prep")
+	_expect(orb.spins == 1, "Moon Shadow Slash should spin the skill orb once")
 
 	input.snapshot["up_pressed"] = false
 	player_pos = _get_vector2(result, "player_pos", player_pos)
@@ -315,10 +315,10 @@ func _test_air_blade_activation_hit_and_dark_combo() -> void:
 		result = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, float(result.get("special_gauge", 300.0)), config, deps)
 		player_pos = _get_vector2(result, "player_pos", player_pos)
 	var snap: Dictionary = runtime.get_snapshot()
-	_expect(bool(snap.get("blade_motion_active", false)), "air blade should keep the player in the launch motion")
-	_expect(int(snap.get("blade_motion_phase", -1)) == 2, "air blade should enter phase 2 after spin and decel")
-	_expect(bool(snap.get("blade_projectile_active", false)), "air blade should fire the projectile after the decel")
-	_expect(audio.blade_spin_stops == 1, "air blade should stop bladeafter.wav when the rolling prep ends")
+	_expect(bool(snap.get("blade_motion_active", false)), "Moon Shadow Slash should keep the player in the launch motion")
+	_expect(int(snap.get("blade_motion_phase", -1)) == 2, "Moon Shadow Slash should enter phase 2 after spin and decel")
+	_expect(bool(snap.get("blade_projectile_active", false)), "Moon Shadow Slash should fire the projectile after the decel")
+	_expect(audio.blade_spin_stops == 1, "Moon Shadow Slash should stop bladeafter.wav when the rolling prep ends")
 	_expect(audio.blade_fire == 1, "projectile launch should play blade.wav")
 	_expect(abs(float(snap.get("blade_projectile_width", 0.0)) - 350.0) < 0.01, "normal blade width should match the Python 350px base")
 
@@ -333,24 +333,24 @@ func _test_air_blade_activation_hit_and_dark_combo() -> void:
 	motion_context.merge(scene, true)
 	result = runtime.apply_blade_rush_ball_motion(1.0, scene, motion_context, deps)
 	_expect(result.has("ball_vel"), "blade hitbox should strike the ball once")
-	_expect(abs(_get_vector2(result, "ball_vel", Vector2.ZERO).length() - 40.0) <= 0.001, "air blade should cap ball speed at 40 regardless of league")
-	_expect(float(runtime.get_blade_hit_speed_cap()) == 40.0, "air blade cap should remain active after the blade hit")
-	_expect(_get_vector2(result, "ball_vel", Vector2.ZERO).y < 0.0, "air blade should force the ball upward")
-	_expect(perk_state.gold == 30, "air blade ball hit should grant 30 skill gold")
-	_expect(audio.blade_fire == 1, "air blade ball hit should not replay projectile-launch audio")
-	_expect(not bool(runtime.get_snapshot().get("marshal_ready", false)), "normal air blade should not directly open marshal kick")
+	_expect(abs(_get_vector2(result, "ball_vel", Vector2.ZERO).length() - 40.0) <= 0.001, "Moon Shadow Slash should cap ball speed at 40 regardless of league")
+	_expect(float(runtime.get_blade_hit_speed_cap()) == 40.0, "Moon Shadow Slash cap should remain active after the blade hit")
+	_expect(_get_vector2(result, "ball_vel", Vector2.ZERO).y < 0.0, "Moon Shadow Slash should force the ball upward")
+	_expect(perk_state.gold == 30, "Moon Shadow Slash ball hit should grant 30 skill gold")
+	_expect(audio.blade_fire == 1, "Moon Shadow Slash ball hit should not replay projectile-launch audio")
+	_expect(not bool(runtime.get_snapshot().get("marshal_ready", false)), "normal Moon Shadow Slash should not directly open marshal kick")
 
 	for _i in range(30):
 		runtime.update_effects(1.0, Time.get_ticks_msec(), motion_context, deps)
-	_expect(bool(runtime.get_snapshot().get("blade_air_combo_window", false)), "air blade should open the dark-blade follow-up window after 0.5s")
+	_expect(bool(runtime.get_snapshot().get("blade_air_combo_window", false)), "Moon Shadow Slash should open the dark-blade follow-up window after 0.5s")
 	input.snapshot["up_pressed"] = true
 	result = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, 300.0, config, deps)
-	_expect(bool(result.get("activated", false)), "air blade phase 2 W should chain into dark blade when equipped")
-	_expect(str(result.get("skill_name", "")) == "dark_blade", "air blade follow-up should activate dark_blade")
+	_expect(bool(result.get("activated", false)), "Moon Shadow Slash phase 2 W should chain into dark blade when equipped")
+	_expect(str(result.get("skill_name", "")) == "dark_blade", "Moon Shadow Slash follow-up should activate dark_blade")
 	_expect(abs(float(result.get("special_gauge", 0.0)) - 150.0) < 0.01, "dark blade follow-up should spend 150 gauge")
 	_expect(skill_state.triggered.back() == "dark_blade", "dark blade follow-up should trigger dark_blade cooldown")
 	_expect(audio.blade_spin == 2, "dark blade follow-up should replay the spin sound")
-	_expect(not bool(runtime.get_snapshot().get("blade_projectile_active", true)), "dark blade follow-up should clear the previous air blade projectile")
+	_expect(not bool(runtime.get_snapshot().get("blade_projectile_active", true)), "dark blade follow-up should clear the previous Moon Shadow Slash projectile")
 	input.snapshot["up_pressed"] = false
 	player_pos = _get_vector2(result, "player_pos", player_pos)
 	for _i in range(90):
@@ -424,7 +424,7 @@ func _test_blade_prep_movement_fall_and_launch_jump() -> void:
 		runtime.update_effects(1.0, Time.get_ticks_msec(), config, deps)
 	input.snapshot["up_pressed"] = true
 	result = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, 300.0, config, deps)
-	_expect(str(result.get("skill_name", "")) == "dark_blade", "air blade follow-up should still be available after mobile prep")
+	_expect(str(result.get("skill_name", "")) == "dark_blade", "Moon Shadow Slash follow-up should still be available after mobile prep")
 	_expect(_get_vector2(result, "player_pos", player_pos).y <= _get_blade_floor_y(config) - 120.0, "blade follow-up should add the original upward re-cast pop")
 
 
@@ -492,10 +492,10 @@ func _test_dark_blade_rising_body_contact_accepts_upward_ball() -> void:
 
 
 func _test_air_blade_descent_hit_point_follows_character() -> void:
-	# Regression: air blade (blade_rush, NOT dark mode) entered from the air leaves the jetpack
+	# Regression: Moon Shadow Slash (blade_rush, NOT dark mode) entered from the air leaves the jetpack
 	# offset_y FROZEN high (the jetpack is not ticked during blade motion). The ball-collision
 	# frame context merges the stale jetpack Y FIRST, then the viper-skill context. Before the fix
-	# the skill context did NOT re-anchor player_pos for air blade, so the paddle hit-point stayed
+	# the skill context did NOT re-anchor player_pos for Moon Shadow Slash, so the paddle hit-point stayed
 	# frozen above the descending character during the phase-2 come-down — the reported bug.
 	var runtime: Object = ViperSkillRuntime.new()
 	var input := FakeInput.new()
@@ -509,14 +509,14 @@ func _test_air_blade_descent_hit_point_follows_character() -> void:
 	var deps := _deps(input, skill_config, skill_state, audio, orb, feedback, jetpack, perk_state)
 	var config := _base_config()
 	var floor_y: float = _get_blade_floor_y(config)
-	# Simulate "entered air blade from the air": the jetpack froze at a high (negative) offset.
+	# Simulate "entered Moon Shadow Slash from the air": the jetpack froze at a high (negative) offset.
 	jetpack.stale_floor_y = floor_y
 	jetpack.stale_offset_y = -150.0
 
 	var player_pos := Vector2(302.5, 560.0)
 	input.snapshot["up_pressed"] = true
 	var result: Dictionary = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, 500.0, config, deps)
-	_expect(bool(result.get("activated", false)), "air blade should activate for the descent hit-point regression")
+	_expect(bool(result.get("activated", false)), "Moon Shadow Slash should activate for the descent hit-point regression")
 	player_pos = _get_vector2(result, "player_pos", player_pos)
 	input.snapshot["up_pressed"] = false
 
@@ -529,9 +529,9 @@ func _test_air_blade_descent_hit_point_follows_character() -> void:
 		if int(snap.get("blade_motion_phase", -1)) == 2 and float(snap.get("blade_motion_frames", 0.0)) > 30.0:
 			descent_reached = true
 			break
-	_expect(descent_reached, "air blade should reach the phase-2 descent window")
+	_expect(descent_reached, "Moon Shadow Slash should reach the phase-2 descent window")
 	var phase_snap: Dictionary = runtime.get_snapshot()
-	_expect(not bool(phase_snap.get("blade_dark_mode", true)), "scenario must run as AIR blade, not dark blade")
+	_expect(not bool(phase_snap.get("blade_dark_mode", true)), "scenario must run as Moon Shadow Slash, not dark blade")
 
 	var arc_y: float = player_pos.y  # live drawn position (== blade_motion_pos.y)
 	var stale_y: float = floor_y + jetpack.stale_offset_y
@@ -548,8 +548,8 @@ func _test_air_blade_descent_hit_point_follows_character() -> void:
 
 	frame_context.merge(runtime.get_ball_collision_context(), true)
 	var final_y: float = _get_vector2(frame_context, "player_pos", Vector2.ZERO).y
-	_expect(abs(final_y - arc_y) < 1.0, "air blade collision hit-point Y must follow the descending character, not the stale jetpack offset")
-	_expect(not bool(frame_context.get("viper_dark_blade_rising_contact_active", false)), "air blade must not enable the dark-blade upward-contact path")
+	_expect(abs(final_y - arc_y) < 1.0, "Moon Shadow Slash collision hit-point Y must follow the descending character, not the stale jetpack offset")
+	_expect(not bool(frame_context.get("viper_dark_blade_rising_contact_active", false)), "Moon Shadow Slash must not enable the dark-blade upward-contact path")
 
 	# OUTCOME seal: a descending ball over the LIVE character band registers a player paddle hit.
 	# Pre-fix the paddle rect sat ~76px above (stale Y) so this ball would miss entirely.
@@ -686,7 +686,7 @@ func _test_air_blade_dash_after_launch_delay() -> void:
 		player_speed = float(result.get("player_speed", player_speed))
 		special_gauge = float(result.get("special_gauge", special_gauge))
 	var snap: Dictionary = runtime.get_snapshot()
-	_expect(int(snap.get("blade_motion_phase", -1)) == 2, "controller path should enter air blade launch phase")
+	_expect(int(snap.get("blade_motion_phase", -1)) == 2, "controller path should enter Moon Shadow Slash launch phase")
 	_expect(bool(snap.get("blade_projectile_active", false)), "controller path should fire the blade before the dash window")
 
 	input.snapshot["down_pressed"] = true
@@ -699,7 +699,7 @@ func _test_air_blade_dash_after_launch_delay() -> void:
 		player_pos = _get_vector2(result, "player_pos", player_pos)
 		player_speed = float(result.get("player_speed", player_speed))
 		special_gauge = float(result.get("special_gauge", special_gauge))
-	_expect(not bool(dash_state.get_snapshot().get("active", false)), "air blade should not dash before the 0.3s post-fire delay")
+	_expect(not bool(dash_state.get_snapshot().get("active", false)), "Moon Shadow Slash should not dash before the 0.3s post-fire delay")
 
 	var pre_dash_x: float = player_pos.x
 	config["special_gauge"] = special_gauge
@@ -707,10 +707,10 @@ func _test_air_blade_dash_after_launch_delay() -> void:
 	player_pos = _get_vector2(result, "player_pos", player_pos)
 	player_speed = float(result.get("player_speed", player_speed))
 	snap = runtime.get_snapshot()
-	_expect(bool(dash_state.get_snapshot().get("active", false)), "air blade should allow dash 0.3s after projectile fire")
-	_expect(audio.dash_start == 1, "air blade dash cancel should route through the normal dash audio path")
-	_expect(player_pos.x > pre_dash_x + 10.0, "air blade dash cancel should move horizontally through the dash controller")
-	_expect(bool(snap.get("blade_motion_active", false)), "dash cancel should keep air blade landing motion alive")
+	_expect(bool(dash_state.get_snapshot().get("active", false)), "Moon Shadow Slash should allow dash 0.3s after projectile fire")
+	_expect(audio.dash_start == 1, "Moon Shadow Slash dash cancel should route through the normal dash audio path")
+	_expect(player_pos.x > pre_dash_x + 10.0, "Moon Shadow Slash dash cancel should move horizontally through the dash controller")
+	_expect(bool(snap.get("blade_motion_active", false)), "dash cancel should keep Moon Shadow Slash landing motion alive")
 	_expect(player_pos.y < _get_blade_floor_y(config), "dash cancel should happen before Viper lands")
 
 
@@ -730,9 +730,9 @@ func _test_air_blade_reset_round_stops_spin_sound() -> void:
 
 	input.snapshot["up_pressed"] = true
 	var result: Dictionary = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, 500.0, config, deps)
-	_expect(bool(result.get("activated", false)), "air blade should activate before the round-boundary reset smoke")
-	_expect(audio.blade_spin == 1, "air blade startup should play bladeafter.wav before reset")
-	_expect(audio.blade_spin_stops == 0, "air blade spin should still be active before reset")
+	_expect(bool(result.get("activated", false)), "Moon Shadow Slash should activate before the round-boundary reset smoke")
+	_expect(audio.blade_spin == 1, "Moon Shadow Slash startup should play bladeafter.wav before reset")
+	_expect(audio.blade_spin_stops == 0, "Moon Shadow Slash spin should still be active before reset")
 
 	runtime.reset_round(deps)
 	_expect(audio.blade_spin_stops == 1, "Viper reset_round should stop bladeafter.wav through the stored audio fallback")
@@ -829,9 +829,9 @@ func _test_dark_blade_post_fire_lateral_halved_runtime() -> void:
 	_expect(abs(realized_dx - half_dx) < 0.05, "dark post-fire lateral step should match the 50%-scaled geometry, not full speed")
 	_expect(abs(realized_dx - full_dx) > 0.05, "dark post-fire lateral step must NOT use the full (unscaled) lateral speed")
 
-	# Gate guard: the damp must be scoped to dark mode AND phase 2 so air blade keeps full control.
+	# Gate guard: the damp must be scoped to dark mode AND phase 2 so Moon Shadow Slash keeps full control.
 	var motion_source := FileAccess.get_file_as_string("res://scripts/characters/viper_skill_blade_motion_runtime.gd")
-	_expect(motion_source.find("runtime.blade_dark_mode and runtime.blade_motion_phase >= 2") >= 0, "post-fire lateral damp must be gated on dark mode AND phase 2 (air blade unaffected)")
+	_expect(motion_source.find("runtime.blade_dark_mode and runtime.blade_motion_phase >= 2") >= 0, "post-fire lateral damp must be gated on dark mode AND phase 2 (Moon Shadow Slash unaffected)")
 
 
 func _deps(

@@ -159,9 +159,9 @@ func _init() -> void:
 
 	input.snapshot["up_pressed"] = true
 	result = controller.update(1.0 / 60.0, 11, player_pos, 0.0, config, deps)
-	_expect(bool(result.get("activated", false)), "Violet-Haze Sky Blade should activate after Chaos Spear hover")
-	_expect(str(result.get("skill_name", "")) == "blade_rush", "Chaos Spear follow-up W should route to Violet-Haze Sky Blade")
-	_expect(skill_state.triggered.has("blade_rush"), "Violet-Haze Sky Blade follow-up should trigger blade_rush cooldown")
+	_expect(bool(result.get("activated", false)), "Moon Shadow Slash should activate after Chaos Spear hover")
+	_expect(str(result.get("skill_name", "")) == "blade_rush", "Chaos Spear follow-up W should route to Moon Shadow Slash")
+	_expect(skill_state.triggered.has("blade_rush"), "Moon Shadow Slash follow-up should trigger blade_rush cooldown")
 
 	print("chaos_spear_hover_combo_smoke: ok")
 	quit(0)

@@ -12,21 +12,32 @@ const ICON_PATHS := {
 	"blade_rush": "res://assets/sprites/skills/viper_blade_rush_skill_orb.png",
 }
 const ICON_HASHES := {
-	"shadow_step": "0ecd9af8248b25e236428fcab5a53da6aa2f783c8f22cd37c5ad92a04be5ad5a",
-	"marshal_kick": "3970154e9cb64cb2cb0943601bdaffb57eba15af4c46e7dd396c11cb6286897a",
-	"blade_rush": "89ba58348400b15993943c0183b07329a0dd545b6beed4728a03a07f6d26a20d",
+	"shadow_step": "27992d4fa977d780109b115f66c09db2fb23f5e7db64d5b6e1d3474380dd330e",
+	"marshal_kick": "a9e1ce74f4645b7992ad1b2d6bd4a21a7131d022e2035c8cb6fe67d6c5553aad",
+	"blade_rush": "3acc20abff4af09ec19d11731871feedc3aead7b24c3db03f5d1d46c6d69ffab",
 }
-const SEONPUNGGAK_BLUE_DOMINANT_MIN_RATIO := 0.30
+const REDESIGN_ICON_PATHS := {
+	"shadow_step": "../docs/art_candidates/feedback20_serin_chosik_icons/seonpunggak_skill_orb_imagegen_v1_candidate_256.png",
+	"marshal_kick": "../docs/art_candidates/feedback20_serin_chosik_icons/deungbyeok_biryonggak_skill_orb_imagegen_v1_candidate_256.png",
+	"blade_rush": "../docs/art_candidates/feedback20_serin_chosik_icons/jahagongin_skill_orb_imagegen_v1_candidate_256.png",
+}
+const RESTORED_PALETTE_SEALS := {
+	"shadow_step": {"visible": 42661, "blue": 10908, "green": 1, "purple": 15070},
+	"marshal_kick": {"visible": 47124, "blue": 703, "green": 5123, "purple": 18162},
+	"blade_rush": {"visible": 45156, "blue": 1653, "green": 0, "purple": 35312},
+}
 const PALETTE_VISIBLE_ALPHA_MIN := 12.0 / 255.0
 const PALETTE_BLUE_RED_GAP := 20.0 / 255.0
 const PALETTE_CYAN_RED_GAP := 10.0 / 255.0
+const PALETTE_GREEN_RED_GAP := 20.0 / 255.0
+const PALETTE_GREEN_BLUE_GAP := 10.0 / 255.0
 
 var _failures: Array[String] = []
 
 
 func _initialize() -> void:
 	_verify_icon_assets_and_catalogs()
-	_verify_seonpunggak_blue_palette()
+	_verify_restored_icon_palettes()
 	_verify_icon_prewarm_routes()
 	if not _failures.is_empty():
 		for failure in _failures:
@@ -68,17 +79,59 @@ func _verify_icon_assets_and_catalogs() -> void:
 	_expect(select_paths == expected_select_paths, "character-select tooltip icon routes must match the three approved stable paths")
 
 
-func _verify_seonpunggak_blue_palette() -> void:
-	var image_path := str(ICON_PATHS["shadow_step"])
-	if OS.get_environment("FEEDBACK20_DC2_MUYEONGBAL_PALETTE_COPY_RED") == "1":
-		image_path = str(ICON_PATHS["marshal_kick"])
-	var source_image := Image.load_from_file(ProjectSettings.globalize_path(image_path))
-	_expect(source_image != null and not source_image.is_empty(), "Seonpunggak palette source must decode")
-	if source_image == null or source_image.is_empty():
+func _verify_restored_icon_palettes() -> void:
+	var use_redesign_fixture := OS.get_environment("FEEDBACK20_DC2_REDESIGN_ICON_RED") == "1"
+	var measurements := {}
+	for skill_id_value in ICON_PATHS.keys():
+		var skill_id := str(skill_id_value)
+		var image_path := ProjectSettings.globalize_path(str(ICON_PATHS[skill_id]))
+		if use_redesign_fixture:
+			image_path = ProjectSettings.globalize_path("res://").path_join(str(REDESIGN_ICON_PATHS[skill_id])).simplify_path()
+		var palette := _measure_palette(image_path)
+		measurements[skill_id] = palette
+		print(
+			"feedback20_dc2_restored_palette: skill=%s visible=%d blue=%d green=%d purple=%d"
+			% [skill_id, palette.visible, palette.blue, palette.green, palette.purple]
+		)
+		var expected: Dictionary = RESTORED_PALETTE_SEALS[skill_id]
+		for metric_value in expected.keys():
+			var metric := str(metric_value)
+			_expect(
+				int(palette.get(metric, -1)) == int(expected[metric]),
+				"%s restored %s palette count must remain %d, got %d"
+				% [skill_id, metric, int(expected[metric]), int(palette.get(metric, -1))]
+			)
+
+	if measurements.size() != ICON_PATHS.size():
 		return
+	var shadow_step: Dictionary = measurements["shadow_step"]
+	var marshal_kick: Dictionary = measurements["marshal_kick"]
+	var blade_rush: Dictionary = measurements["blade_rush"]
+	_expect(
+		int(shadow_step.blue) > int(marshal_kick.blue) + 10000,
+		"Seonpunggak restored blue-arrow family must remain distinct from Muyeongbal"
+	)
+	_expect(
+		int(marshal_kick.green) > int(shadow_step.green) + 5000
+		and int(marshal_kick.green) > int(blade_rush.green) + 5000,
+		"Muyeongbal restored green family must remain distinct from both neighbors"
+	)
+	_expect(
+		int(blade_rush.purple) > int(shadow_step.purple) + 20000
+		and int(blade_rush.purple) > int(marshal_kick.purple) + 17000,
+		"Jahagongin restored purple family must remain distinct from both neighbors"
+	)
+
+
+func _measure_palette(image_path: String) -> Dictionary:
+	var source_image := Image.load_from_file(image_path)
+	_expect(source_image != null and not source_image.is_empty(), "Restored palette source must decode: %s" % image_path)
+	if source_image == null or source_image.is_empty():
+		return {"visible": -1, "blue": -1, "green": -1, "purple": -1}
 	var image := source_image.duplicate()
 	var visible_pixels := 0
 	var blue_dominant_pixels := 0
+	var green_dominant_pixels := 0
 	var purple_magenta_dominant_pixels := 0
 	for y in range(image.get_height()):
 		for x in range(image.get_width()):
@@ -88,18 +141,16 @@ func _verify_seonpunggak_blue_palette() -> void:
 			visible_pixels += 1
 			if color.b >= color.r + PALETTE_BLUE_RED_GAP and color.g >= color.r + PALETTE_CYAN_RED_GAP:
 				blue_dominant_pixels += 1
+			if color.g >= color.r + PALETTE_GREEN_RED_GAP and color.g >= color.b + PALETTE_GREEN_BLUE_GAP:
+				green_dominant_pixels += 1
 			if color.r > color.g and color.b > color.g:
 				purple_magenta_dominant_pixels += 1
-	var blue_ratio := float(blue_dominant_pixels) / float(maxi(1, visible_pixels))
-	print("feedback20_dc2_seonpunggak_palette: blue_ratio=%.6f purple_magenta=%d visible=%d" % [blue_ratio, purple_magenta_dominant_pixels, visible_pixels])
-	_expect(
-		blue_ratio >= SEONPUNGGAK_BLUE_DOMINANT_MIN_RATIO,
-		"Seonpunggak blue-dominant pixel ratio must remain at least %.0f%%, got %.2f%%" % [SEONPUNGGAK_BLUE_DOMINANT_MIN_RATIO * 100.0, blue_ratio * 100.0]
-	)
-	_expect(
-		purple_magenta_dominant_pixels == 0,
-		"Seonpunggak purple/magenta-dominant pixel count must remain zero, got %d" % purple_magenta_dominant_pixels
-	)
+	return {
+		"visible": visible_pixels,
+		"blue": blue_dominant_pixels,
+		"green": green_dominant_pixels,
+		"purple": purple_magenta_dominant_pixels,
+	}
 
 
 func _verify_icon_prewarm_routes() -> void:

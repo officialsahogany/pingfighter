@@ -10,7 +10,7 @@ $validationPriorityContext = $null
 try {
     $validationPriorityContext = Assert-NoInteractiveGodotGame `
         -ProjectPath $ProjectPath `
-        -OperationName "Feedback20 DC2 approved-icon production Vulkan QA" `
+        -OperationName "Feedback20 DC2 restored-icon production Vulkan QA" `
         -AllowDuringPlay
 
     . (Join-Path $PSScriptRoot "resolve_godot_exe.ps1")
@@ -63,7 +63,7 @@ try {
     if (-not (Get-ChildItem -LiteralPath $logDir -Force)) {
         Remove-Item -LiteralPath $logDir -Force
     }
-    Write-Host "Feedback20 DC2 approved-icon production Vulkan QA passed."
+    Write-Host "Feedback20 DC2 restored-icon production Vulkan QA passed."
 }
 finally {
     Restore-GodotValidationPriority -Context $validationPriorityContext

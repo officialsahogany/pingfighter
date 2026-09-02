@@ -174,7 +174,7 @@ func _test_activation_hit_freeze_confusion_and_mist() -> void:
 	_prime_air_blade_combo(runtime, 70.0)
 	input.snapshot["up_pressed"] = true
 	var result: Dictionary = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, gauge, config, bundle["deps"])
-	_expect(bool(result.get("activated", false)), "Venom Edge should activate from the Air Blade follow-up window")
+	_expect(bool(result.get("activated", false)), "Venom Edge should activate from the Moon Shadow Slash follow-up window")
 	_expect(str(result.get("skill_name", "")) == "nerve_strike", "activation should report nerve_strike")
 	_expect_close(float(result.get("special_gauge", 0.0)), 410.0, "Venom Edge should spend 90 gauge")
 	_expect(skill_state.triggered.back() == "nerve_strike", "Venom Edge should trigger its own cooldown")
@@ -326,9 +326,9 @@ func _test_edge_boss_arrival_ignores_player_clamp() -> void:
 
 
 func _test_sequential_dark_blade_venom_chain() -> void:
-	_assert_air_blade_followup_is_dark(70.0, "early W after Air Blade should enter Dark Blade")
-	var air_setup: Dictionary = _assert_air_blade_followup_is_dark(90.0, "late W after Air Blade should still enter Dark Blade")
-	_assert_dark_blade_followup_is_venom(air_setup, "Air Blade -> Dark Blade -> W should enter Venom Edge", true)
+	_assert_air_blade_followup_is_dark(70.0, "early W after Moon Shadow Slash should enter Dark Blade")
+	var air_setup: Dictionary = _assert_air_blade_followup_is_dark(90.0, "late W after Moon Shadow Slash should still enter Dark Blade")
+	_assert_dark_blade_followup_is_venom(air_setup, "Moon Shadow Slash -> Dark Blade -> W should enter Venom Edge", true)
 	var marshal_setup: Dictionary = _prime_marshal_dark_blade_handoff()
 	_assert_dark_blade_followup_is_venom(marshal_setup, "Marshal Kick -> Dark Blade -> W should enter Venom Edge", true)
 	_assert_dark_blade_without_venom_loops_to_air_blade()
@@ -348,7 +348,7 @@ func _assert_air_blade_followup_is_dark(total_frames: float, message: String) ->
 	var result: Dictionary = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, gauge, config, bundle["deps"])
 	_expect(bool(result.get("activated", false)), message)
 	_expect(str(result.get("skill_name", "")) == "dark_blade", message)
-	_expect(not bool(runtime.get_snapshot().get("nerve_strike_active", false)), "Air Blade follow-up should not bypass Dark Blade into Venom Edge when both are equipped")
+	_expect(not bool(runtime.get_snapshot().get("nerve_strike_active", false)), "Moon Shadow Slash follow-up should not bypass Dark Blade into Venom Edge when both are equipped")
 	return {
 		"bundle": bundle,
 		"config": config,
@@ -412,7 +412,7 @@ func _assert_dark_blade_without_venom_loops_to_air_blade() -> void:
 	input.snapshot["up_pressed"] = true
 	var result: Dictionary = runtime.try_activate_before_movement(1.0 / 60.0, player_pos, 500.0, config, bundle["deps"])
 	_expect(bool(result.get("activated", false)), "Dark Blade follow-up should remain usable without Venom Edge equipped")
-	_expect(str(result.get("skill_name", "")) == "blade_rush", "Dark Blade without Venom Edge should keep the Air Blade loop")
+	_expect(str(result.get("skill_name", "")) == "blade_rush", "Dark Blade without Venom Edge should keep the Moon Shadow Slash loop")
 
 
 func _test_dual_glitch_clone_venom_slashes() -> void:
