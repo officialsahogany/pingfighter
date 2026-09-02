@@ -72,6 +72,14 @@ func _run() -> void:
 		return
 	var molewang_state: Object = _state.molewang_state
 	molewang_state.tunnel_cooldown = 0.0
+	var hit_result: Dictionary = _state.register_boss_hit(
+		_as_vector2(_runtime_context.get("ball_vel", Vector2.ZERO), Vector2.ZERO),
+		_runtime_context,
+		{}
+	)
+	if not bool(hit_result.get("molewang_tunnel_triggered", false)):
+		_fail("production boss hit did not activate ready Molewang Tunnel Raid")
+		return
 	_step_production(0.0)
 	if _failed:
 		return

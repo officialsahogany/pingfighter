@@ -161,9 +161,6 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 	var result := _update_friend_moles(step, context, deps)
 	if tunnel_active:
 		result.merge(_update_tunnel(step, context, deps), true)
-	elif can_activate_tunnel(context):
-		_activate_tunnel(context, deps)
-		result.merge(_build_scripted_boss_result(true), true)
 	status = _resolve_status()
 	return result
 
@@ -172,17 +169,27 @@ func register_boss_hit(ball_vel: Vector2, context: Dictionary, deps: Dictionary 
 	if int(context.get("current_stage", STAGE_ID)) != STAGE_ID or str(context.get("stage_boss_variant", "")) != VARIANT_ID:
 		return {}
 	hit_emerge_timer = 0.65
-	var triggered := false
-	if can_activate_spinning_claw():
+	var tunnel_triggered := false
+	var claw_triggered := false
+	if can_activate_tunnel(context):
+		_activate_tunnel(context, deps)
+		# The normal contact emerge pose and the tunnel dig pose share the same
+		# renderer channel. The tunnel owns this hit from the activation frame.
+		hit_emerge_timer = 0.0
+		tunnel_triggered = true
+	elif can_activate_spinning_claw():
 		spinning_claw_timer = SPINNING_CLAW_DURATION_SEC
 		spinning_claw_cooldown = SPINNING_CLAW_COOLDOWN_SEC
 		var ball_center_x := _as_vector2(context.get("ball_pos", Vector2.ZERO), Vector2.ZERO).x + float(context.get("ball_size", 0.0)) * 0.5
 		var boss_center_x := _as_vector2(context.get("boss_pos", Vector2.ZERO), Vector2.ZERO).x + float(context.get("boss_paddle_width", 0.0)) * 0.5
 		spinning_claw_direction = 1 if ball_center_x < boss_center_x else -1
-		triggered = true
+		claw_triggered = true
 		_play_audio(deps, "play_stage2_molewang_spinning_claw")
-	var result := {"molewang_spinning_claw_triggered": triggered}
-	if triggered:
+	var result := {
+		"molewang_tunnel_triggered": tunnel_triggered,
+		"molewang_spinning_claw_triggered": claw_triggered,
+	}
+	if claw_triggered:
 		result["ball_vel"] = ball_vel * SPINNING_CLAW_BALL_SPEED_MULTIPLIER
 		result["ball_spin_strength"] = SPINNING_CLAW_SPIN_STRENGTH
 		result["ball_spin_direction"] = spinning_claw_direction
@@ -361,6 +368,7 @@ func _activate_tunnel(context: Dictionary, deps: Dictionary) -> void:
 	_owns_boss = true
 	_release_pending = false
 	_release_adopts_context_position = false
+	status = _resolve_status()
 	_spawn_tunnel_mound(_boss_ground_point(context), 0.85)
 	_spawn_tunnel_particles(_boss_ground_point(context), 8, "dust", Color("a66a32"), 1.5, 4.0, 3.0, 7.0)
 	_spawn_tunnel_particles(_boss_ground_point(context), 6, "debris", Color("75451f"), 2.5, 6.0, 2.0, 5.0)
@@ -376,8 +384,6 @@ func _update_tunnel(step: float, context: Dictionary, deps: Dictionary) -> Dicti
 			var boss_height := float(context.get("boss_hitbox_height", 40.0))
 			tunnel_scripted_pos = tunnel_home_pos + Vector2(0.0, boss_height * 0.70 * _ease_in_out(dig_ratio))
 			if tunnel_timer >= TUNNEL_DIG_SEC:
-				tunnel_emerge_pos = _resolve_tunnel_emerge_pos(context)
-				tunnel_target_x = tunnel_emerge_pos.x + float(context.get("boss_paddle_width", 100.0)) * 0.5
 				tunnel_travel_start_pos = tunnel_scripted_pos
 				tunnel_phase = "travel"
 				tunnel_timer = 0.0
@@ -946,7 +952,9 @@ func _build_tunnel_skill(context: Dictionary) -> Dictionary:
 		tunnel_active,
 		tunnel_cooldown,
 		TUNNEL_COOLDOWN_SEC,
-		Color(0.72, 0.43, 0.20)
+		Color(0.72, 0.43, 0.20),
+		"time",
+		BossSkillTriggerClass.TRIGGER_ON_BOSS_HIT
 	)
 	var ready := can_activate_tunnel(context)
 	skill["ready"] = ready

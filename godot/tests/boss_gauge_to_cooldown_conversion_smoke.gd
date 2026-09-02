@@ -64,8 +64,8 @@ func _verify_molewang() -> void:
 	tunnel.tunnel_cooldown = 0.0
 	tunnel.spinning_claw_cooldown = 999.0
 	_assert_card_ready(tunnel.get_hud_context(null, context), "tunnel_raid")
-	var tunnel_result: Dictionary = tunnel.update(0.0, context, {})
-	_record_activation(bool(tunnel_result.get("stage2_molewang_tunnel_scripted_active", false)), "Molewang Tunnel Raid")
+	var tunnel_result: Dictionary = tunnel.register_boss_hit(Vector2(4.0, 8.0), context, {})
+	_record_activation(bool(tunnel_result.get("molewang_tunnel_triggered", false)) and tunnel.tunnel_active, "Molewang Tunnel Raid")
 	_record_reload(tunnel.tunnel_cooldown, Stage2MolewangState.TUNNEL_COOLDOWN_SEC, "Molewang Tunnel Raid")
 	_record_round_preserve(tunnel, "tunnel_cooldown", Stage2MolewangState.TUNNEL_COOLDOWN_SEC, "Molewang Tunnel Raid")
 	_assert_snapshot_omits_gauge(tunnel.get_pressure_snapshot(context), "Molewang")
