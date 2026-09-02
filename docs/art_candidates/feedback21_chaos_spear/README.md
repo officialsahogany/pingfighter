@@ -1,8 +1,24 @@
 # 피드백21 — 혼천흑창 리디자인 imagegen 후보
 
-상태: 장창 v2·진법 v3·파열 v3 `approved_wired`.
+상태: 진법 v4 `approval_pending`; 장창 v2·파열 v3 `approved_wired`. 런타임 진법은 승인된 v3를 유지한다.
 
 `docs/feedback21_chaos_spear_v3_approval_wiring.md` 승인에 따라 세 PNG를 후보 파일명 그대로 런타임에 승격했다. `viper_chaos_spear_fx_host.gd`는 `GLYPH_TEXTURE_PATH`·`IMPACT_BURST_TEXTURE_PATH`·`SPEAR_TEXTURE_PATH` 세 상수만 교체했으며, v1 세 장과 트레일·균열은 롤백용으로 보존했다. 블랙홀은 시트 식별자·자산 부재, 레거시 함수 본문, 런타임 상태를 사실 단언하는 별도 불변 씰로 보호한다.
+
+## 진법 v4 승인 대기 제출
+
+`docs/feedback21_chaos_spear_glyph_v4_ornament_directive.md`에 따라 진법만 다시 생성했다. v1의 3겹 밀도와 지름을 기준으로 바깥 전서풍 부적 획 띠, 중간 뇌문·운문 띠, 팔방 인장 8개와 방사 붓획 8줄, 비우지 않은 중앙 8각 성문, 마젠타 먹 튐을 구성했다. 파열 v3·장창 v2는 재생성하거나 수정하지 않았다.
+
+| 역할 | imagegen 원본 | 승인 검토용 RGBA 정리본 |
+| --- | --- | --- |
+| 3겹 장식 진법 v4 | `viper_chaos_glyph_imagegen_v4_raw.png` | `viper_chaos_glyph_imagegen_v4.png` |
+
+- `feedback21_chaos_spear_glyph_v1_v3_v4_compare.png`: v1·v3·v4를 같은 크기로 나란히 놓은 1536×560 어두운 배경 검토판.
+- `feedback21_chaos_spear_glyph_v1_v3_v4_100px.png`: 각 진법을 정확히 100×100으로 축소한 가독성 검토판.
+- 알파 `0.003` 기준 v4 점유 박스는 `920×902 @ (52,58)`이다. v1의 `908×908 @ (58,58)` 대비 폭 `+1.32%`, 높이 `-0.66%`로 지름 ±5% 계약 안쪽이다.
+- 네 변 최대 알파는 모두 `0`이다. 중앙 픽셀 알파는 `178/255`(`69.80%`)로 비어 있지 않으면서 코어 70% 상한을 지킨다.
+- 런타임 `GLYPH_TEXTURE_PATH`는 계속 v3를 가리킨다. v4 `.import`, 프리웜, SHA·픽셀 씰, Vulkan 캡처는 관제탑 승인 전 만들지 않는다.
+
+정확한 프롬프트는 `prompts_v4.md`, 생성 ID·SHA-256·후처리·불변 경계는 `manifest_v4.json`에 고정했다.
 
 ## 승인 배선
 

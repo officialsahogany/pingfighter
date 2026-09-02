@@ -1,0 +1,87 @@
+{
+  "candidate_id": "feedback21_chaos_spear_glyph_imagegen_v4",
+  "status": "approval_pending",
+  "branch": "codex/feedback20-dc-serin-chosik-20260902",
+  "branch_tip_basis": "122213421f3b29d8cc9089663527f93f4ddb7fc1",
+  "source_directive": "docs/feedback21_chaos_spear_glyph_v4_ornament_directive.md",
+  "generation": {
+    "mode": "built-in image_gen",
+    "generation_directory_id": "01a05f3e-426b-7ce0-945c-2ced0d04bbc7",
+    "generation_output_id": "exec-ef13b768-d46b-4941-9373-2754ecccef6c",
+    "requested_background": "genuinely transparent",
+    "raw_result": "1254x1254 rgb24 PNG with a baked white background; raw bytes are preserved and a separate 1024x1024 RGBA review candidate was produced.",
+    "input_references": {
+      "image_1": {
+        "role": "v1 geometry, diameter, three-layer density, and central-emblem reference only",
+        "path": "../../../godot/assets/sprites/characters/viper/chaos_spear/viper_chaos_glyph_imagegen_v1.png",
+        "sha256": "d7c80622e3903f9c88d5240556a2391a3c65ad1bfb04ba94ba23f1d34736e95a"
+      },
+      "image_2": {
+        "role": "v3 purple-magenta ink-brush palette and rendering-quality reference only; hollow-center layout rejected",
+        "path": "../../../godot/assets/sprites/characters/viper/chaos_spear/viper_chaos_glyph_imagegen_v3.png",
+        "sha256": "271ad2465380945c2a74e6dbddf728594f5e86cfccb1dec784b0f8d967f25cda"
+      }
+    }
+  },
+  "postprocess": {
+    "alpha_operation": "Scale raw RGB to 930x930 with Lanczos, center-pad to 1024x1024, derive alpha from saturation and distance from bright neutral white, preserve colored violet/magenta/gold pixels, and emit RGBA.",
+    "alpha_expression": "clip(max((max_rgb-min_rgb-3)*12,(230-min_rgb)*12),0,255)",
+    "core_alpha_rule": "Within radius 56px, cap alpha at 178/255; ramp back to native derived alpha through radius 72px.",
+    "core_alpha_percent": 69.80,
+    "edge_alpha_max": {"top": 0, "bottom": 0, "left": 0, "right": 0}
+  },
+  "asset": {
+    "raw": {
+      "path": "viper_chaos_glyph_imagegen_v4_raw.png",
+      "bytes": 3036516,
+      "width": 1254,
+      "height": 1254,
+      "pixel_format": "rgb24",
+      "sha256": "fbf78c3c0b83c08fbd5491e97fceb743e42dbd625d39760e40564b8912e9a479"
+    },
+    "candidate": {
+      "path": "viper_chaos_glyph_imagegen_v4.png",
+      "bytes": 2080219,
+      "width": 1024,
+      "height": 1024,
+      "pixel_format": "rgba",
+      "sha256": "1ef94ea7b8eba2a53c488b2898328df1a6926f59e68edd551f1d2a3c8c9f7bbc",
+      "alpha_bbox_at_0_003": {"x": 52, "y": 58, "width": 920, "height": 902},
+      "v1_alpha_bbox_at_0_003": {"x": 58, "y": 58, "width": 908, "height": 908},
+      "bbox_delta_percent": {"width": 1.32, "height": -0.66},
+      "center_pixel_alpha": 178,
+      "directional_seals": 8,
+      "radial_brush_spokes": 8,
+      "center_emblem_present": true
+    }
+  },
+  "previews": {
+    "side_by_side": {
+      "path": "feedback21_chaos_spear_glyph_v1_v3_v4_compare.png",
+      "width": 1536,
+      "height": 560,
+      "layout": "left-to-right v1, v3, v4 candidate on dark background",
+      "sha256": "86bf1cfa729ba225e80a856f21eb833131f95782b1e485fb96bc9428a28ea718"
+    },
+    "gameplay_100px": {
+      "path": "feedback21_chaos_spear_glyph_v1_v3_v4_100px.png",
+      "width": 340,
+      "height": 140,
+      "layout": "three labeled 100x100 panels, left-to-right v1, v3, v4",
+      "sha256": "f43f541a64d227a081ac3b9ea2ece439df0240f4556e1dff5ff6dd18fa31ad27"
+    }
+  },
+  "approval_gate": {
+    "runtime_wiring": false,
+    "promotion_allowed": false,
+    "imports_created": false,
+    "runtime_owner_modified": false,
+    "current_runtime_glyph": "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_glyph_imagegen_v3.png",
+    "impact_burst_regenerated_or_modified": false,
+    "spear_regenerated_or_modified": false,
+    "impact_burst_v3_sha256": "a9a465600a7018dbf3bb4134c532fa55da6898dd68770861a970e93e243a0e26",
+    "spear_v2_sha256": "fd9dca91acda9d8b97aefa8e01f54c29d124a285e78c3fc8be50ca0bd6db9dfb",
+    "blackhole_modified": false,
+    "approval_required_before_wiring": true
+  }
+}
