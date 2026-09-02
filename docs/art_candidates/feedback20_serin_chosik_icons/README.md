@@ -1,6 +1,6 @@
 # 피드백20 DC-2 세린 기본 초식 아이콘 후보
 
-상태: 기존 v1 3종은 `approved_wired`. 이름 변경 뒤 새로 만든 선풍각 청·시안 v1 후보는 `approval_pending`이며 런타임에 배선하지 않았다.
+상태: 선풍각 청·시안 v1을 포함한 3종 모두 `approved_wired`. 관제탑 승인에 따라 선풍각 후보를 기존 안정 경로에 승격했다.
 
 ## 확정 이름과 후보
 
@@ -10,7 +10,7 @@
 
 기존 v1 파일명의 로마자 표기는 생성 당시 이력 보존용이며 런타임 ID나 현재 표시명이 아니다. 각 후보는 built-in ImageGen 원본과 256x256 RGBA 정리본을 함께 보존한다. 출력 원본이 `rgb24` 검정 바깥 배경으로 저장되어, 정리본은 원형 프레임 바깥만 위치 고정 알파 마스크로 제거했다. 내부 모티프와 프레임은 다시 그리지 않았다.
 
-새 선풍각 후보는 `seonpunggak_skill_orb_imagegen_v1_raw.png`와 `seonpunggak_skill_orb_imagegen_v1_candidate_256.png`이다. 청·시안 바람 고리와 회전 발차기 실루엣을 사용하고, 후보 정리본에서 보라·마젠타·적색 우세 픽셀을 0건으로 봉인했다. 기존 `viper_shadow_step_skill_orb.png`는 승인 전 그대로 유지한다.
+승인된 선풍각 원본은 `seonpunggak_skill_orb_imagegen_v1_raw.png`, 256px 정리본은 `seonpunggak_skill_orb_imagegen_v1_candidate_256.png`이다. 청·시안 바람 고리와 회전 발차기 실루엣을 사용하고, 정리본에서 보라·마젠타·적색 우세 픽셀을 0건으로 봉인했다. 승인 뒤 정리본 바이트를 경로 변경 없이 `viper_shadow_step_skill_orb.png`에 승격했다.
 
 ## QA
 

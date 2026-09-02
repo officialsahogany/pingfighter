@@ -1,8 +1,8 @@
 {
   "candidate_id": "feedback20_seonpunggak_skill_orb_imagegen_v1_blue_cyan",
-  "status": "approval_pending",
-  "runtime_wiring": false,
-  "promotion_allowed": false,
+  "status": "approved_wired",
+  "runtime_wiring": true,
+  "promotion_allowed": true,
   "skill_id": "shadow_step",
   "display_name_ko": "선풍각",
   "generation": {
@@ -61,6 +61,17 @@
     "target_highlight": "#cfefff",
     "target_outer_glow": "#0a2a6a"
   },
+  "runtime_palette_smoke": {
+    "visible_alpha_min": "12/255",
+    "blue_dominant_definition": "blue >= red + 20/255 and green >= red + 10/255",
+    "blue_dominant_min_ratio": 0.30,
+    "blue_dominant_measured_ratio": 0.735243,
+    "purple_magenta_dominant_definition": "red > green and blue > green",
+    "purple_magenta_dominant_pixels": 0,
+    "reverse_red_fixture": "in-memory duplicate of viper_marshal_kick_skill_orb.png",
+    "reverse_red_blue_ratio": 0.001200,
+    "reverse_red_purple_magenta_pixels": 41476
+  },
   "alpha_distribution": {
     "opaque_alpha_gt_200": 47084,
     "semi_8_lt_alpha_lte_200": 1172,
@@ -74,15 +85,22 @@
       "display_scale": 4,
       "sha256": "9781f30d4095b4f95a82deed7e3a18bcea9441909814a6692696d6756a2ded45"
     },
+    "runtime_vulkan_capture": {
+      "path": "godot/.godot/codex_captures/feedback20_dc2_art_wiring/serin_approved_icons_character_select_manual_tab_1180x680.png",
+      "width": 1180,
+      "height": 680,
+      "contexts": ["character-select tooltip", "manual", "TAB"],
+      "sha256": "0d50ca8d094114ad008332d9adae852a11c57fdb16de9375f2f1e501267ce2f3"
+    },
     "visual_review": "The extended kick, dark martial-artist silhouette, and clockwise cyan wind ring remain distinct at the real 32px reduction."
   },
   "runtime_invariance": {
     "stable_shadow_step_path": "res://assets/sprites/skills/viper_shadow_step_skill_orb.png",
-    "stable_shadow_step_sha256": "fb330816445ece0527bacbf56b63acd944beb02cabaa020c0812122233aef919",
+    "stable_shadow_step_sha256": "0ecd9af8248b25e236428fcab5a53da6aa2f783c8f22cd37c5ad92a04be5ad5a",
     "stable_marshal_kick_sha256": "3970154e9cb64cb2cb0943601bdaffb57eba15af4c46e7dd396c11cb6286897a",
     "stable_blade_rush_sha256": "89ba58348400b15993943c0183b07329a0dd545b6beed4728a03a07f6d26a20d",
-    "runtime_files_changed": false,
+    "runtime_files_changed": true,
     "imports_loaders_prewarm_fallback_changed": false
   },
-  "approval_gate": "Do not replace the stable shadow_step icon or change runtime wiring before control-tower approval."
+  "approval_gate": "Approved by the control tower on 2026-09-02 and wired at the unchanged stable shadow_step path."
 }

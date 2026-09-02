@@ -8,7 +8,7 @@ const VIEW_SIZE := Vector2i(1180, 680)
 const OUTPUT_DIR := "res://.godot/codex_captures/feedback20_dc2_art_wiring"
 const ICON_CAPTURE := "serin_approved_icons_character_select_manual_tab_1180x680.png"
 const ICON_IDS: Array[String] = ["shadow_step", "marshal_kick", "blade_rush"]
-const ICON_NAMES: Array[String] = ["ZANYEONG HOESINBO", "DEUNGBYEOK BIRYONGGAK", "JAHAGONGIN"]
+const ICON_NAMES: Array[String] = ["선풍각", "무영발", "자하공인"]
 
 
 class IconEvidenceCanvas:
@@ -21,7 +21,7 @@ class IconEvidenceCanvas:
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, Vector2(VIEW_SIZE)), Color("070b13"))
-		draw_string(ThemeDB.fallback_font, Vector2(34.0, 44.0), "FEEDBACK20 DC-2 / APPROVED SERIN ICON WIRING", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 26, Color("f1d67b"))
+		draw_string(ThemeDB.fallback_font, Vector2(34.0, 44.0), "FEEDBACK20 DC-2 / APPROVED SEONPUNGGAK BLUE ICON", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 26, Color("f1d67b"))
 		_draw_context_panel(Rect2(30.0, 72.0, 1120.0, 176.0), "CHARACTER SELECT TOOLTIP", "character_select_data.gd / skill_icon_paths")
 		_draw_context_panel(Rect2(30.0, 258.0, 1120.0, 176.0), "MANUAL", "runtime_perk_icon_renderer.gd")
 		_draw_context_panel(Rect2(30.0, 444.0, 1120.0, 206.0), "TAB", "runtime_perk_icon_renderer.gd")
