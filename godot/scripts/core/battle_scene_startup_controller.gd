@@ -51,11 +51,19 @@ func _prewarm_first_draw_loading(owner: Object, module_getter: Callable) -> void
 	var sample_start := _perf_begin(perf_logger)
 	# These lookups used to sit inside or immediately above the first visible
 	# draw. Materialize scripts/instances here; disk asset work remains staged.
+	var detail_start := _perf_begin(perf_logger)
 	_get_module(module_getter, "battle_scene_intro_frame_controller")
+	_perf_end(perf_logger, "startup.prewarm_first_draw_loading.intro_frame", detail_start)
+	detail_start = _perf_begin(perf_logger)
 	_get_module(module_getter, "penguin_logo_intro")
+	_perf_end(perf_logger, "startup.prewarm_first_draw_loading.penguin_logo", detail_start)
+	detail_start = _perf_begin(perf_logger)
 	var loading_renderer: Object = _get_module(module_getter, "battle_loading_screen_renderer")
+	_perf_end(perf_logger, "startup.prewarm_first_draw_loading.loading_renderer", detail_start)
 	if loading_renderer != null and loading_renderer.has_method("prewarm_runtime_nodes"):
+		detail_start = _perf_begin(perf_logger)
 		loading_renderer.prewarm_runtime_nodes(owner)
+		_perf_end(perf_logger, "startup.prewarm_first_draw_loading.loading_runtime_nodes", detail_start)
 	_perf_end(perf_logger, "startup.prewarm_first_draw_loading", sample_start)
 
 

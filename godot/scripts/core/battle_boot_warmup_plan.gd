@@ -80,6 +80,24 @@ const MODULE_GROUPS := {
 		"battle_feedback_state",
 	],
 	"draw_runtime": [
+		# Every module consulted by the first visible frame must already exist.
+		# battle_scene_frame_controller.draw() is cache-peek-only; adding a new
+		# draw consumer without adding it here intentionally leaves it absent.
+		"online_match_runtime",
+		"battle_scene_intro_frame_controller",
+		"battle_scene_overlay_frame_controller",
+		"stage_clear_result_screen",
+		"defeat_chance_gems_continue_screen",
+		"defeat_settlement_screen",
+		"grip_style_selection_overlay",
+		"junior_mika_tutorial_hint",
+		"skill_orb_tooltip_tutorial_hint",
+		"commando_firearm_tutorial_hint",
+		"viper_jetpack_tutorial_hint",
+		"viper_practice_mode",
+		"active_item_use_tutorial_hint",
+		"character_info_tutorial_hint",
+		"guardian_spring_chosik_swap_overlay_host",
 		"battle_scene_drawer",
 		"battle_playfield_scene_drawer",
 		"battle_draw_context",

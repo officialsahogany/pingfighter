@@ -118,6 +118,7 @@ class FakeMythicItemRuntime:
 	var acquisition_asset_complete_after := 3
 	var acquisition_prewarm_count := 0
 	var last_acquisition_owner: Object = null
+	var last_acquisition_registry: Object = null
 
 	func prewarm_assets() -> void:
 		prewarm_count += 1
@@ -132,9 +133,10 @@ class FakeMythicItemRuntime:
 	func prewarm_acquisition_cinematic_assets() -> void:
 		acquisition_asset_prewarm_count += 1
 
-	func prewarm_acquisition_cinematic(owner: Object = null) -> void:
+	func prewarm_acquisition_cinematic(owner: Object = null, registry: Object = null) -> void:
 		acquisition_prewarm_count += 1
 		last_acquisition_owner = owner
+		last_acquisition_registry = registry
 
 
 class FakeStagedPrewarmModule:
@@ -693,8 +695,9 @@ func _run() -> void:
 	_expect(_registry.mythic_item_runtime.prewarm_count == 0, "stage runtime prewarm should defer mythic debug assets until needed")
 	_expect(_registry.mythic_item_runtime.acquisition_asset_step_calls == 3, "stage runtime prewarm should stage mythic field-pickup cinematic static assets")
 	_expect(_registry.mythic_item_runtime.acquisition_asset_prewarm_count == 1, "stage runtime prewarm should warm mythic field-pickup cinematic static assets once")
-	_expect(_registry.mythic_item_runtime.acquisition_prewarm_count == 0, "stage runtime prewarm should not build the mythic field-pickup Node2D host before the first battle frame")
-	_expect(_registry.mythic_item_runtime.last_acquisition_owner == null, "asset-only mythic field-pickup prewarm should not require the battle owner")
+	_expect(_registry.mythic_item_runtime.acquisition_prewarm_count == 1, "stage runtime prewarm should build the mythic field-pickup Node2D host before ball-spawn intro")
+	_expect(_registry.mythic_item_runtime.last_acquisition_owner == owner, "mythic field-pickup host prewarm should receive the battle owner")
+	_expect(_registry.mythic_item_runtime.last_acquisition_registry != null, "mythic field-pickup host prewarm should receive a registry adapter")
 	_expect(_registry.perk_icon_renderer.prewarm_count == 1, "stage runtime prewarm should warm runtime perk choice icons before the first card draw")
 	_expect(_registry.perk_overlay_renderer.prewarm_count == 1, "stage runtime prewarm should warm runtime perk overlay text caches before the first overlay draw")
 	_expect(_registry.perk_debug_picker.prewarm_count == 0, "stage runtime prewarm should defer perk debug picker assets until opened")

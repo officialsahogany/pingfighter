@@ -158,7 +158,7 @@ func process_idle(
 		_perf_end(perf_logger, "process.frame.total", total_start)
 		return
 
-	var overlay_frame: Object = _get_overlay_frame_controller(module_getter)
+	var overlay_frame: Object = _get_cached_module(registry, "battle_scene_overlay_frame_controller")
 	if overlay_frame != null and overlay_frame.has_method("process_idle"):
 		sample_start = _perf_begin(perf_logger)
 		if bool(overlay_frame.process_idle(delta, owner, registry, module_getter)):
@@ -381,16 +381,20 @@ func draw(
 	module_getter: Callable,
 	callbacks: Dictionary
 ) -> void:
-	var perf_logger: Object = _get_module(module_getter, "battle_perf_logger")
+	var perf_logger: Object = _get_cached_module(registry, "battle_perf_logger")
 	var total_start: int = _perf_begin(perf_logger)
+	var sample_start: int = _perf_begin(perf_logger)
 	var view_size: Vector2 = _get_view_size(owner)
-	var online_runtime := _get_online_match_runtime(module_getter)
+	var online_runtime := _get_cached_online_match_runtime(registry)
+	_perf_end(perf_logger, "draw.frame.lookup.entry", sample_start)
 	if online_runtime != null and bool(online_runtime.draw(canvas, registry, view_size, callbacks)):
 		_suspend_battle_scene_retained_hud(callbacks)
 		_perf_end(perf_logger, "draw.frame.online_match", total_start)
 		_perf_end(perf_logger, "draw.frame.total", total_start)
 		return
-	var match_event_driver: Object = _get_match_event_driver(module_getter)
+	sample_start = _perf_begin(perf_logger)
+	var match_event_driver: Object = _get_cached_module(registry, "battle_scene_match_event_driver")
+	_perf_end(perf_logger, "draw.frame.lookup.match_event_driver", sample_start)
 	if _is_stage_transition_loading_active(match_event_driver):
 		_suspend_battle_scene_retained_hud(callbacks)
 		if match_event_driver.has_method("draw_stage_transition_loading"):
@@ -412,7 +416,9 @@ func draw(
 		_perf_end(perf_logger, "draw.frame.total", total_start)
 		return
 
-	var intro_frame: Object = _get_intro_frame_controller(module_getter)
+	sample_start = _perf_begin(perf_logger)
+	var intro_frame: Object = _get_cached_module(registry, "battle_scene_intro_frame_controller")
+	_perf_end(perf_logger, "draw.frame.lookup.intro_frame", sample_start)
 	if intro_frame != null and intro_frame.has_method("draw_intro_or_boot"):
 		var intro_start: int = _perf_begin(perf_logger)
 		if bool(intro_frame.draw_intro_or_boot(canvas, owner, registry, module_getter, callbacks, view_size)):
@@ -429,7 +435,9 @@ func draw(
 		_perf_end(perf_logger, "draw.frame.total", total_start)
 		return
 
-	var result_screen: Object = _get_stage_clear_result_screen(module_getter)
+	sample_start = _perf_begin(perf_logger)
+	var result_screen: Object = _get_cached_module(registry, "stage_clear_result_screen")
+	_perf_end(perf_logger, "draw.frame.lookup.result_screen", sample_start)
 	if _is_stage_clear_result_active(result_screen):
 		_suspend_battle_scene_retained_hud(callbacks)
 		if result_screen.has_method("draw"):
@@ -481,57 +489,59 @@ func draw(
 	_call(callbacks, "draw_mobile_touch_controls")
 	_perf_end(perf_logger, "draw.frame.mobile_touch", mobile_touch_start)
 
-	var grip_overlay: Object = _get_module(module_getter, "grip_style_selection_overlay")
+	var route_start: int = _perf_begin(perf_logger)
+	var grip_overlay: Object = _get_cached_module(registry, "grip_style_selection_overlay")
 	if grip_overlay != null and grip_overlay.has_method("is_active") and bool(grip_overlay.is_active()):
-		var grip_start: int = _perf_begin(perf_logger)
 		if grip_overlay.has_method("draw"):
 			grip_overlay.draw(canvas, owner, view_size)
-		_perf_end(perf_logger, "draw.frame.grip_style_selection", grip_start)
+		_perf_end(perf_logger, "draw.frame.grip_style_selection", route_start)
 		_perf_end(perf_logger, "draw.frame.total", total_start)
 		return
+	_perf_end(perf_logger, "draw.frame.grip_style_selection", route_start)
 
-	var junior_mika_hint: Object = _get_module(module_getter, "junior_mika_tutorial_hint")
+	route_start = _perf_begin(perf_logger)
+	var junior_mika_hint: Object = _get_cached_module(registry, "junior_mika_tutorial_hint")
 	if junior_mika_hint != null and junior_mika_hint.has_method("draw"):
-		var hint_start: int = _perf_begin(perf_logger)
 		junior_mika_hint.draw(canvas, owner, view_size)
-		_perf_end(perf_logger, "draw.frame.junior_mika_hint", hint_start)
+	_perf_end(perf_logger, "draw.frame.junior_mika_hint", route_start)
 
-	var skill_tooltip_hint: Object = _get_module(module_getter, "skill_orb_tooltip_tutorial_hint")
+	route_start = _perf_begin(perf_logger)
+	var skill_tooltip_hint: Object = _get_cached_module(registry, "skill_orb_tooltip_tutorial_hint")
 	if skill_tooltip_hint != null and skill_tooltip_hint.has_method("draw"):
-		var tooltip_hint_start: int = _perf_begin(perf_logger)
 		skill_tooltip_hint.draw(canvas, owner, registry, view_size)
-		_perf_end(perf_logger, "draw.frame.skill_orb_tooltip_tutorial", tooltip_hint_start)
+	_perf_end(perf_logger, "draw.frame.skill_orb_tooltip_tutorial", route_start)
 
-	var commando_firearm_hint: Object = _get_module(module_getter, "commando_firearm_tutorial_hint")
+	route_start = _perf_begin(perf_logger)
+	var commando_firearm_hint: Object = _get_cached_module(registry, "commando_firearm_tutorial_hint")
 	if commando_firearm_hint != null and commando_firearm_hint.has_method("draw"):
-		var commando_firearm_hint_start: int = _perf_begin(perf_logger)
 		commando_firearm_hint.draw(canvas, owner, registry, view_size)
-		_perf_end(perf_logger, "draw.frame.commando_firearm_tutorial", commando_firearm_hint_start)
+	_perf_end(perf_logger, "draw.frame.commando_firearm_tutorial", route_start)
 
-	var viper_jetpack_hint: Object = _get_module(module_getter, "viper_jetpack_tutorial_hint")
+	route_start = _perf_begin(perf_logger)
+	var viper_jetpack_hint: Object = _get_cached_module(registry, "viper_jetpack_tutorial_hint")
 	if viper_jetpack_hint != null and viper_jetpack_hint.has_method("draw"):
-		var viper_jetpack_hint_start: int = _perf_begin(perf_logger)
 		viper_jetpack_hint.draw(canvas, owner, registry, view_size)
-		_perf_end(perf_logger, "draw.frame.viper_jetpack_tutorial", viper_jetpack_hint_start)
+	_perf_end(perf_logger, "draw.frame.viper_jetpack_tutorial", route_start)
 
-	var viper_practice: Object = _get_module(module_getter, "viper_practice_mode")
+	route_start = _perf_begin(perf_logger)
+	var viper_practice: Object = _get_cached_module(registry, "viper_practice_mode")
 	if viper_practice != null and viper_practice.has_method("draw"):
-		var viper_practice_start: int = _perf_begin(perf_logger)
 		viper_practice.draw(canvas, owner, registry, view_size)
-		_perf_end(perf_logger, "draw.frame.viper_practice_mode", viper_practice_start)
+	_perf_end(perf_logger, "draw.frame.viper_practice_mode", route_start)
 
-	var active_item_use_hint: Object = _get_module(module_getter, "active_item_use_tutorial_hint")
+	route_start = _perf_begin(perf_logger)
+	var active_item_use_hint: Object = _get_cached_module(registry, "active_item_use_tutorial_hint")
 	if active_item_use_hint != null and active_item_use_hint.has_method("draw"):
-		var active_item_hint_start: int = _perf_begin(perf_logger)
 		active_item_use_hint.draw(canvas, owner, registry, view_size)
-		_perf_end(perf_logger, "draw.frame.active_item_use_tutorial", active_item_hint_start)
+	_perf_end(perf_logger, "draw.frame.active_item_use_tutorial", route_start)
 
-	var character_info_hint: Object = _get_module(module_getter, "character_info_tutorial_hint")
+	route_start = _perf_begin(perf_logger)
+	var character_info_hint: Object = _get_cached_module(registry, "character_info_tutorial_hint")
 	if character_info_hint != null and character_info_hint.has_method("draw"):
-		var character_info_hint_start: int = _perf_begin(perf_logger)
 		character_info_hint.draw(canvas, owner, registry, view_size)
-		_perf_end(perf_logger, "draw.frame.character_info_tutorial", character_info_hint_start)
+	_perf_end(perf_logger, "draw.frame.character_info_tutorial", route_start)
 
+	route_start = _perf_begin(perf_logger)
 	_draw_skill_cutin_if_active(
 		canvas,
 		registry,
@@ -540,6 +550,8 @@ func draw(
 		callbacks,
 		perf_logger
 	)
+	_perf_end(perf_logger, "draw.frame.skill_cutin_route", route_start)
+	route_start = _perf_begin(perf_logger)
 	_draw_drive_cutin_if_active(
 		canvas,
 		registry,
@@ -548,6 +560,8 @@ func draw(
 		callbacks,
 		perf_logger
 	)
+	_perf_end(perf_logger, "draw.frame.drive_cutin_route", route_start)
+	route_start = _perf_begin(perf_logger)
 	_draw_lingpet_acquire_cutin_if_active(canvas, registry, view_size, perf_logger)
 	_draw_lingpet_overflow_choice_if_active(canvas, registry, view_size, perf_logger)
 	_draw_guardian_spring_chosik_swap_if_active(
@@ -558,35 +572,41 @@ func draw(
 		perf_logger
 	)
 	_draw_lingpet_guardian_enhance_cutin_if_active(canvas, registry, view_size, perf_logger)
+	_perf_end(perf_logger, "draw.frame.optional_modal_routes", route_start)
 
-	var defeat_continue_screen: Object = _get_defeat_chance_gems_continue_screen(module_getter)
+	route_start = _perf_begin(perf_logger)
+	var defeat_continue_screen: Object = _get_cached_module(
+		registry,
+		"defeat_chance_gems_continue_screen"
+	)
 	if _is_defeat_chance_gems_continue_active(defeat_continue_screen):
-		var defeat_continue_start: int = _perf_begin(perf_logger)
 		if defeat_continue_screen.has_method("draw"):
 			defeat_continue_screen.draw(canvas, owner, registry, view_size)
-		_perf_end(perf_logger, "draw.frame.defeat_chance_gems_continue", defeat_continue_start)
+		_perf_end(perf_logger, "draw.frame.defeat_chance_gems_continue", route_start)
 		_perf_end(perf_logger, "draw.frame.total", total_start)
 		return
+	_perf_end(perf_logger, "draw.frame.defeat_chance_gems_continue", route_start)
 
-	var defeat_settlement_screen: Object = _get_defeat_settlement_screen(module_getter)
+	route_start = _perf_begin(perf_logger)
+	var defeat_settlement_screen: Object = _get_cached_module(registry, "defeat_settlement_screen")
 	if _is_defeat_settlement_active(defeat_settlement_screen):
-		var defeat_settlement_start: int = _perf_begin(perf_logger)
 		if defeat_settlement_screen.has_method("draw"):
 			defeat_settlement_screen.draw(canvas, owner, registry, view_size)
-		_perf_end(perf_logger, "draw.frame.defeat_settlement", defeat_settlement_start)
+		_perf_end(perf_logger, "draw.frame.defeat_settlement", route_start)
 		_perf_end(perf_logger, "draw.frame.total", total_start)
 		return
+	_perf_end(perf_logger, "draw.frame.defeat_settlement", route_start)
 
-	var overlay_frame: Object = _get_overlay_frame_controller(module_getter)
+	route_start = _perf_begin(perf_logger)
+	var overlay_frame: Object = _get_cached_module(registry, "battle_scene_overlay_frame_controller")
 	if overlay_frame != null and overlay_frame.has_method("draw"):
 		if (
 			overlay_frame.has_method("has_blocking_activity")
 			and bool(overlay_frame.has_blocking_activity(module_getter))
 		):
 			_suspend_battle_scene_retained_hud(callbacks)
-		var overlay_start: int = _perf_begin(perf_logger)
 		overlay_frame.draw(canvas, owner, registry, module_getter, view_size)
-		_perf_end(perf_logger, "draw.frame.overlay", overlay_start)
+	_perf_end(perf_logger, "draw.frame.overlay", route_start)
 	_perf_end(perf_logger, "draw.frame.total", total_start)
 
 
@@ -666,7 +686,7 @@ func _draw_skill_cutin_if_active(
 	var cutin_state: Object = _get_active_skill_cutin_state(registry)
 	if cutin_state == null:
 		return
-	var overlay_frame: Object = _get_overlay_frame_controller(module_getter)
+	var overlay_frame: Object = _get_cached_module(registry, "battle_scene_overlay_frame_controller")
 	if overlay_frame != null and overlay_frame.has_method("has_blocking_activity"):
 		if bool(overlay_frame.has_blocking_activity(module_getter)):
 			return
@@ -724,7 +744,7 @@ func _draw_drive_cutin_if_active(
 		and bool(shield_cutin_state.is_active())
 	)
 	var blocking: bool = false
-	var overlay_frame: Object = _get_overlay_frame_controller(module_getter)
+	var overlay_frame: Object = _get_cached_module(registry, "battle_scene_overlay_frame_controller")
 	if overlay_frame != null and overlay_frame.has_method("has_blocking_activity"):
 		blocking = bool(overlay_frame.has_blocking_activity(module_getter))
 	var draw_drive_now: bool = drive_active and not blocking
@@ -832,14 +852,12 @@ func _draw_lingpet_acquire_cutin_if_active(
 ) -> void:
 	if registry == null:
 		return
-	# The lingpet runtime is instantiated + cached earlier this frame by the
-	# playfield scene drawer in normal battle draws. Result-screen and freshly
-	# opened F7 debug paths may skip that drawer, so fall back to get_instance().
+	# Boot prewarm owns the runtime and overlay hosts. Result-screen and freshly
+	# opened F7 paths may skip the playfield drawer, so this path must still use
+	# the retained cache and never create a module inside draw.
 	var runtime: Variant = null
 	if registry.has_method("get_cached_instance"):
 		runtime = registry.get_cached_instance("lingpet_egg_runtime")
-	if (typeof(runtime) != TYPE_OBJECT or runtime == null) and registry.has_method("get_instance"):
-		runtime = registry.get_instance("lingpet_egg_runtime")
 	if typeof(runtime) != TYPE_OBJECT or runtime == null:
 		return
 	if not runtime.has_method("is_acquire_cutin_active") or not bool(runtime.is_acquire_cutin_active()):
@@ -847,8 +865,6 @@ func _draw_lingpet_acquire_cutin_if_active(
 	var host: Variant = null
 	if registry.has_method("get_cached_instance"):
 		host = registry.get_cached_instance("lingpet_acquire_cutin_overlay_host")
-	if (typeof(host) != TYPE_OBJECT or host == null) and registry.has_method("get_instance"):
-		host = registry.get_instance("lingpet_acquire_cutin_overlay_host")
 	if typeof(host) != TYPE_OBJECT or host == null:
 		return
 	var start: int = _perf_begin(perf_logger)
@@ -867,8 +883,6 @@ func _draw_lingpet_overflow_choice_if_active(
 	var runtime: Variant = null
 	if registry.has_method("get_cached_instance"):
 		runtime = registry.get_cached_instance("lingpet_egg_runtime")
-	if (typeof(runtime) != TYPE_OBJECT or runtime == null) and registry.has_method("get_instance"):
-		runtime = registry.get_instance("lingpet_egg_runtime")
 	if typeof(runtime) != TYPE_OBJECT or runtime == null:
 		return
 	if not runtime.has_method("is_overflow_choice_active") or not bool(runtime.is_overflow_choice_active()):
@@ -876,8 +890,6 @@ func _draw_lingpet_overflow_choice_if_active(
 	var host: Variant = null
 	if registry.has_method("get_cached_instance"):
 		host = registry.get_cached_instance("lingpet_overflow_choice_overlay_host")
-	if (typeof(host) != TYPE_OBJECT or host == null) and registry.has_method("get_instance"):
-		host = registry.get_instance("lingpet_overflow_choice_overlay_host")
 	if typeof(host) != TYPE_OBJECT or host == null or not host.has_method("draw"):
 		return
 	var start: int = _perf_begin(perf_logger)
@@ -888,14 +900,14 @@ func _draw_lingpet_overflow_choice_if_active(
 func _draw_guardian_spring_chosik_swap_if_active(
 	canvas: CanvasItem,
 	registry: Object,
-	module_getter: Callable,
+	_module_getter: Callable,
 	view_size: Vector2,
 	perf_logger: Object
 ) -> void:
 	if registry == null:
 		return
-	var flow_owner := _get_module(module_getter, "tower_ascent_flow_owner")
-	var runtime_state := _get_module(module_getter, "runtime_perk_state")
+	var flow_owner := _get_cached_module(registry, "tower_ascent_flow_owner")
+	var runtime_state := _get_cached_module(registry, "runtime_perk_state")
 	if (
 		flow_owner == null
 		or not flow_owner.has_method("has_pending_guardian_spring_chosik_swap")
@@ -908,8 +920,6 @@ func _draw_guardian_spring_chosik_swap_if_active(
 	var host: Variant = null
 	if registry.has_method("get_cached_instance"):
 		host = registry.get_cached_instance("guardian_spring_chosik_swap_overlay_host")
-	if (typeof(host) != TYPE_OBJECT or host == null) and registry.has_method("get_instance"):
-		host = registry.get_instance("guardian_spring_chosik_swap_overlay_host")
 	if typeof(host) != TYPE_OBJECT or host == null or not host.has_method("draw"):
 		return
 	var start: int = _perf_begin(perf_logger)
@@ -928,8 +938,6 @@ func _draw_lingpet_guardian_enhance_cutin_if_active(
 	var runtime: Variant = null
 	if registry.has_method("get_cached_instance"):
 		runtime = registry.get_cached_instance("lingpet_egg_runtime")
-	if (typeof(runtime) != TYPE_OBJECT or runtime == null) and registry.has_method("get_instance"):
-		runtime = registry.get_instance("lingpet_egg_runtime")
 	if typeof(runtime) != TYPE_OBJECT or runtime == null:
 		return
 	if not runtime.has_method("is_guardian_enhance_cutin_active") or not bool(runtime.is_guardian_enhance_cutin_active()):
@@ -937,8 +945,6 @@ func _draw_lingpet_guardian_enhance_cutin_if_active(
 	var host: Variant = null
 	if registry.has_method("get_cached_instance"):
 		host = registry.get_cached_instance("lingpet_guardian_enhance_cutin_overlay_host")
-	if (typeof(host) != TYPE_OBJECT or host == null) and registry.has_method("get_instance"):
-		host = registry.get_instance("lingpet_guardian_enhance_cutin_overlay_host")
 	if typeof(host) != TYPE_OBJECT or host == null or not host.has_method("draw"):
 		return
 	var start: int = _perf_begin(perf_logger)
@@ -1195,6 +1201,24 @@ func _get_module(module_getter: Callable, key: String) -> Object:
 	if typeof(value) == TYPE_OBJECT and is_instance_valid(value):
 		return value as Object
 	return null
+
+
+func _get_cached_module(registry: Object, key: String) -> Object:
+	if registry == null or not registry.has_method("get_cached_instance"):
+		return null
+	var value: Variant = registry.get_cached_instance(key)
+	if typeof(value) == TYPE_OBJECT and is_instance_valid(value):
+		return value as Object
+	return null
+
+
+func _get_cached_online_match_runtime(registry: Object) -> Object:
+	if _online_match_runtime != null and is_instance_valid(_online_match_runtime):
+		return _online_match_runtime
+	if not _has_pending_online_match_request():
+		return null
+	_online_match_runtime = _get_cached_module(registry, "online_match_runtime")
+	return _online_match_runtime
 
 
 func _get_online_match_runtime(module_getter: Callable) -> Object:

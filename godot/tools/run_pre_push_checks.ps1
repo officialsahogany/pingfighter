@@ -90,6 +90,7 @@ $focusedSmoke = @(
     "res://tests/frame_flow_deps_builder_smoke.gd",
     "res://tests/battle_frame_flow_perf_labels_smoke.gd",
     "res://tests/battle_intro_first_draw_cache_seal_smoke.gd",
+    "res://tests/battle_shader_pso_coverage_seal_smoke.gd",
     "res://tests/update_callbacks_stateless_smoke.gd",
     "res://tests/stage2_molewang_boss_port_smoke.gd",
     "res://tests/feedback19_cc_boss_status_smoke.gd",

@@ -20,6 +20,7 @@ func _run() -> void:
 	_verify_prewarmer_lifecycle()
 	_verify_prewarmer_offscreen_position()
 	_verify_second_pass_warmup_scope()
+	_verify_shader_coverage_seal()
 	_verify_prewarmer_uses_imported_texture_resources()
 	_verify_attach_helper_idempotence()
 	await _verify_stage_step_waits_for_draw_warmup()
@@ -356,6 +357,47 @@ func _verify_second_pass_warmup_scope() -> void:
 		"actual PSO step 24 must compile the live activation tween path"
 	)
 	prewarmer.free()
+
+
+func _verify_shader_coverage_seal() -> void:
+	var discovered: Array[String] = []
+	for file_name in DirAccess.get_files_at("res://shaders"):
+		if str(file_name).ends_with(".gdshader"):
+			discovered.append("res://shaders/%s" % str(file_name))
+	discovered.sort()
+	var covered: Array[String] = []
+	for path_value in BattlePsoPrewarmer.SHADER_PSO_COVERAGE.keys():
+		covered.append(str(path_value))
+	covered.sort()
+	_expect(
+		discovered == covered,
+		"every res://shaders/*.gdshader file must declare its real prewarm owner in SHADER_PSO_COVERAGE"
+	)
+	for required_path in [
+		"res://shaders/runtime_perk_hud_activation_aura.gdshader",
+		"res://shaders/stage3_poungui_spirit_glow.gdshader",
+		"res://shaders/stage3_teddy_skill_fx.gdshader",
+		"res://shaders/viper_wall_leap_body_heat.gdshader",
+	]:
+		_expect(
+			BattlePsoPrewarmer.SHADER_PSO_COVERAGE.has(required_path),
+			"first-frame shader coverage must include %s" % required_path
+		)
+	_expect(
+		BattlePsoPrewarmer.PROCEDURAL_PSO_COVERAGE.has("stage2_arachne_web_primitives"),
+		"procedural PSO coverage must include Arachne spiderweb primitives"
+	)
+	var source := FileAccess.get_file_as_string("res://scripts/core/battle_pso_prewarmer.gd")
+	var draw_step_body := _function_body(source, "func _prewarm_draw_step")
+	_expect(
+		BattlePsoPrewarmer.WARMUP_DRAW_STEPS >= 30
+			and draw_step_body.contains("_prewarm_viper_wall_leap_body_heat_shader")
+			and draw_step_body.contains("_prewarm_stage3_teddy_shader_states")
+			and draw_step_body.contains("_prewarm_stage2_arachne_web_primitives")
+			and draw_step_body.contains("_prewarm_stage3_alice_mirror_field_shader")
+			and draw_step_body.contains("_prewarm_tower_reward_upgrade_success_flame_shader"),
+		"battle PSO staged draw must dispatch every sealed shader and procedural family"
+	)
 
 
 func _function_body(source: String, signature: String) -> String:

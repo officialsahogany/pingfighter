@@ -29,6 +29,9 @@ const MythicAcquisitionCinematicV2 := preload("res://scripts/items/mythic_item_a
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
 const StageLandingIntro := preload("res://scripts/core/stage_landing_intro.gd")
 const HanMiryangPrologue := preload("res://scripts/stages/stage1/stage1_han_miryang_prologue_presentation.gd")
+const BattleSceneIntroFrameController := preload("res://scripts/core/battle_scene_intro_frame_controller.gd")
+const PenguinLogoIntro := preload("res://scripts/core/penguin_logo_intro.gd")
+const BattleLoadingScreenRenderer := preload("res://scripts/core/battle_loading_screen_renderer.gd")
 
 # Opt-in long bounds: menu idle prefers keeping a slow giant sheet threaded
 # over a synchronous main-thread fallback hitching the menu. Do NOT copy these
@@ -58,6 +61,16 @@ var _first_uncached_imported_bytes: int = -1
 var _first_uncached_request_frame: int = -1
 var _first_uncached_loaded_frame: int = -1
 var _idle_deferred_first_uncached := false
+# Compile and instantiate the three modules previously paid by main._ready
+# while character-select itself is still being materialized behind its owner
+# loading transition. The real battle registry still owns fresh instances; this
+# retained prototype set moves their cold script/dependency initialization ahead
+# of the confirm flash without crossing scene ownership boundaries.
+var _first_draw_module_prototypes: Array[Object] = [
+	BattleSceneIntroFrameController.new(),
+	PenguinLogoIntro.new(),
+	BattleLoadingScreenRenderer.new(),
+]
 
 
 func clear_runtime_state() -> void:
@@ -105,6 +118,9 @@ func get_diagnostic_snapshot() -> Dictionary:
 			or _allow_idle_thread_requests_for_tests
 		),
 	}
+
+func get_first_draw_module_prototype_count() -> int:
+	return _first_draw_module_prototypes.size()
 
 
 # Advances cached jobs only. The stage follows the real battle startup source

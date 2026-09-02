@@ -27,6 +27,7 @@ func _init() -> void:
 	_verify_cached_jobs_finish_in_batches()
 	_verify_character_switch_rebuilds_jobs()
 	_verify_character_select_screen_wires_idle_prewarm()
+	_verify_first_draw_module_prototypes_are_moved_before_confirm()
 	ProjectResourceLoader.clear_caches()
 
 	if _failures.is_empty():
@@ -36,6 +37,14 @@ func _init() -> void:
 		for failure in _failures:
 			push_error(failure)
 		quit(1)
+
+
+func _verify_first_draw_module_prototypes_are_moved_before_confirm() -> void:
+	var prewarm := BattleEntryBackgroundPrewarm.new()
+	_expect(
+		prewarm.get_first_draw_module_prototype_count() == 3,
+		"character-select entry prewarm must cold-initialize the three first-loading modules before confirm"
+	)
 
 
 # The menu-idle prewarmer abandons its in-flight threaded load on scene change.

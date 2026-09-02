@@ -25,10 +25,12 @@ extends Node2D
 #   - Stage 4 Ponk awaken-aura additive sprite shader and mote particles
 #   - Angel Dice modal halo/ambient particles and post-confirm absorb particles
 #   - Runtime perk HUD activation aura shader, light fragments, and burst particles
+#   - Viper body-heat, Stage 3 mirror/Teddy/Poungui, and Tower reward flame shaders
+#   - Stage 2 Arachne web line/arc/circle primitive combinations
 #
 # Deliberately out of scope:
 #   - character_info / perk_debug overlay UI
-#   - Stage-specific boss skill VFX (each stage handles its own assets)
+#   - Stage-specific boss skill VFX not named in SHADER_PSO_COVERAGE
 
 const BattleResources := preload("res://scripts/resources/battle_resources.gd")
 const EnergyBallTextureCache := preload("res://scripts/ball/energy_ball_texture_cache.gd")
@@ -48,6 +50,11 @@ const Stage3PillarBackground := preload("res://scripts/stages/stage3/stage3_pill
 const Stage7AkamuPillarBackground := preload("res://scripts/stages/stage7/stage7_akamu_pillar_background.gd")
 const SkillCutinOverlayHost := preload("res://scripts/hud/skill_cutin_overlay_host.gd")
 const CharacterTopdownRimShader := preload("res://shaders/character_topdown_rim.gdshader")
+const ViperWallLeapBodyHeatShader := preload("res://shaders/viper_wall_leap_body_heat.gdshader")
+const Stage3AliceMirrorFieldShader := preload("res://shaders/stage3_alice_mirror_field.gdshader")
+const TowerRewardUpgradeSuccessFlameShader := preload(
+	"res://shaders/tower_reward_upgrade_success_flame.gdshader"
+)
 const PlazaAssetLoader := preload("res://scripts/plaza/plaza_asset_loader.gd")
 const PlazaMapWorldHost := preload("res://scripts/plaza/plaza_map_world_host.gd")
 
@@ -61,7 +68,7 @@ const OFFSCREEN_POSITION := Vector2(-100000.0, -100000.0)
 # Draw one warmup family per frame so the driver never has to compile every
 # boot PSO candidate in a single visible transition frame. Keep two extra
 # frames after the last draw to let the render server flush before freeing.
-const WARMUP_DRAW_STEPS := 25
+const WARMUP_DRAW_STEPS := 30
 const POST_WARMUP_FLUSH_FRAMES := 2
 const LIFETIME_FRAMES := WARMUP_DRAW_STEPS + POST_WARMUP_FLUSH_FRAMES
 const HWANGYEOK_ONLY_NODE_NAME := "HwangyeokBuildingPsoPrewarmer"
@@ -81,6 +88,28 @@ const AngelBlessingRollOverlayHost := preload("res://scripts/hud/angel_blessing_
 const RuntimePerkHudActivationFxHost := preload(
 	"res://scripts/hud/runtime_perk_hud_activation_fx_host.gd"
 )
+const Stage3TeddySkillFxHost := preload(
+	"res://scripts/stages/stage3/stage3_teddy_skill_fx_host.gd"
+)
+
+# Repository-wide seal: every canvas shader must name its real prewarm owner.
+# battle_shader_pso_coverage_seal_smoke enumerates res://shaders and REDs when
+# a new file is added without an explicit owner here.
+const SHADER_PSO_COVERAGE := {
+	"res://shaders/angel_blessing_halo.gdshader": "battle_pso.step21_22",
+	"res://shaders/character_topdown_rim.gdshader": "battle_pso.step13",
+	"res://shaders/mythic_arc_flow.gdshader": "battle_pso.step20_and_boot17",
+	"res://shaders/mythic_writhe.gdshader": "battle_pso.step20_and_boot17",
+	"res://shaders/runtime_perk_hud_activation_aura.gdshader": "battle_pso.step24",
+	"res://shaders/stage3_alice_mirror_field.gdshader": "battle_pso.step28",
+	"res://shaders/stage3_poungui_spirit_glow.gdshader": "battle_pso.step26_stage3",
+	"res://shaders/stage3_teddy_skill_fx.gdshader": "battle_pso.step26_stage3",
+	"res://shaders/tower_reward_upgrade_success_flame.gdshader": "battle_pso.step29",
+	"res://shaders/viper_wall_leap_body_heat.gdshader": "battle_pso.step25",
+}
+const PROCEDURAL_PSO_COVERAGE := {
+	"stage2_arachne_web_primitives": "battle_pso.step27_stage2",
+}
 
 var _frames_remaining: int = LIFETIME_FRAMES
 var _warmup_step_index: int = 0
@@ -100,6 +129,8 @@ var _stage4_illusion_ripple_fx_host: Node = null
 var _stage4_awaken_aura_fx_host: Node = null
 var _angel_blessing_fx_host: Node = null
 var _runtime_perk_activation_fx_host: Node = null
+var _stage3_teddy_skill_fx_host: Node2D = null
+var stage_id: int = 1
 var _stage7_art_texture_draws_issued: int = 0
 var _hwangyeok_only: bool = false
 var _hwangyeok_render_viewport: SubViewport = null
@@ -329,6 +360,11 @@ func _ready() -> void:
 	_runtime_perk_activation_fx_host.name = "RuntimePerkActivationFxHost_pso"
 	add_child(_runtime_perk_activation_fx_host)
 	_runtime_perk_activation_fx_host.prepare()
+	if stage_id == 3:
+		_stage3_teddy_skill_fx_host = Stage3TeddySkillFxHost.new()
+		_stage3_teddy_skill_fx_host.name = "Stage3TeddySkillFxHost_pso"
+		add_child(_stage3_teddy_skill_fx_host)
+		_stage3_teddy_skill_fx_host.prewarm_node_pipeline()
 	queue_redraw()
 
 
@@ -410,6 +446,16 @@ func _prewarm_draw_step(step_index: int) -> void:
 			_prewarm_stage7_akamu_pillar_field_textures()
 		24:
 			_prewarm_runtime_perk_hud_activation_shader_state()
+		25:
+			_prewarm_viper_wall_leap_body_heat_shader()
+		26:
+			_prewarm_stage3_teddy_shader_states()
+		27:
+			_prewarm_stage2_arachne_web_primitives()
+		28:
+			_prewarm_stage3_alice_mirror_field_shader()
+		29:
+			_prewarm_tower_reward_upgrade_success_flame_shader()
 
 
 func _prewarm_runtime_perk_hud_activation_shader_state() -> void:
@@ -421,6 +467,88 @@ func _prewarm_runtime_perk_hud_activation_shader_state() -> void:
 	_runtime_perk_activation_fx_host.prewarm_pipeline_for_boot(
 		Rect2(Vector2(24.0, 24.0), Vector2(52.0, 52.0))
 	)
+
+
+func _prewarm_viper_wall_leap_body_heat_shader() -> void:
+	var hover_left: Texture2D = _get_texture(VIPER_HOVER_LEFT_PATH)
+	if hover_left == null:
+		return
+	var previous_material: Material = material
+	var heat_material := ShaderMaterial.new()
+	heat_material.shader = ViperWallLeapBodyHeatShader
+	heat_material.set_shader_parameter("body_heat_ratio", 1.0)
+	heat_material.set_shader_parameter("white_hot_start_ratio", 0.78)
+	material = heat_material
+	draw_texture_rect_region(
+		hover_left,
+		Rect2(Vector2(510.0, 0.0), Vector2(160.0, 160.0)),
+		Rect2(Vector2.ZERO, Vector2(160.0, 160.0)),
+		Color.WHITE,
+		false,
+		true
+	)
+	material = previous_material
+
+
+func _prewarm_stage3_teddy_shader_states() -> void:
+	if stage_id != 3 or _stage3_teddy_skill_fx_host == null:
+		return
+	if not is_instance_valid(_stage3_teddy_skill_fx_host):
+		return
+	_stage3_teddy_skill_fx_host.sync_effect({
+		"stage_boss_variant": "teddy_bear",
+		"game_offset": Vector2.ZERO,
+		"render_scale": 1.0,
+		"stage3_teddy_cotton_throw_windup_ratio": 0.65,
+		"stage3_teddy_cotton_projectiles": [],
+	})
+
+
+func _prewarm_stage2_arachne_web_primitives() -> void:
+	if stage_id != 2:
+		return
+	var center := Vector2(96.0, 96.0)
+	var web_color := Color(0.92, 0.96, 1.0, 0.84)
+	for ring_index in range(1, 4):
+		draw_arc(center, 14.0 * ring_index, 0.0, TAU, 24, web_color, 2.0, true)
+	for spoke_index in range(8):
+		var direction := Vector2.RIGHT.rotated(TAU * float(spoke_index) / 8.0)
+		draw_line(center, center + direction * 44.0, web_color, 2.0, true)
+	draw_circle(center, 5.0, Color(0.78, 0.86, 0.94, 0.65))
+
+
+func _prewarm_stage3_alice_mirror_field_shader() -> void:
+	var previous_material: Material = material
+	var mirror_material := ShaderMaterial.new()
+	mirror_material.shader = Stage3AliceMirrorFieldShader
+	mirror_material.set_shader_parameter("effect_phase", 17.0)
+	mirror_material.set_shader_parameter("envelope", 1.0)
+	mirror_material.set_shader_parameter("detail_scale", 1.0)
+	material = mirror_material
+	draw_rect(Rect2(Vector2(690.0, 0.0), Vector2(96.0, 96.0)), Color.WHITE)
+	material = previous_material
+
+
+func _prewarm_tower_reward_upgrade_success_flame_shader() -> void:
+	var hover_left: Texture2D = _get_texture(VIPER_HOVER_LEFT_PATH)
+	if hover_left == null:
+		return
+	var previous_material: Material = material
+	var flame_material := ShaderMaterial.new()
+	flame_material.shader = TowerRewardUpgradeSuccessFlameShader
+	flame_material.set_shader_parameter("progress", 0.5)
+	flame_material.set_shader_parameter("envelope", 1.0)
+	flame_material.set_shader_parameter("detail_scale", 1.0)
+	material = flame_material
+	draw_texture_rect_region(
+		hover_left,
+		Rect2(Vector2(800.0, 0.0), Vector2(96.0, 96.0)),
+		Rect2(Vector2.ZERO, Vector2(96.0, 96.0)),
+		Color.WHITE,
+		false,
+		true
+	)
+	material = previous_material
 
 
 func _run_hwangyeok_retained_draw_step() -> void:

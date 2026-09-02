@@ -66,6 +66,7 @@ var battle_audio_setup_finished: bool = false
 var battle_bgm_primed: bool = false
 var battle_active_item_runtime_prewarmed: bool = false
 var battle_mythic_item_runtime_prewarmed: bool = false
+var battle_mythic_acquisition_cinematic_host_prewarmed: bool = false
 var battle_selected_character_runtime_prewarmed: bool = false
 var battle_selected_character_runtime_prewarmed_for := ""
 var selected_character_runtime_prewarm_step_character := ""
@@ -807,6 +808,7 @@ func _attach_battle_pso_prewarmer(owner: Object) -> void:
 	battle_pso_prewarmer_attached = true
 	battle_pso_prewarmer_stage_ids[stage_id] = true
 	var prewarmer := BattlePsoPrewarmer.new()
+	prewarmer.stage_id = stage_id
 	prewarmer.name = "BattlePsoPrewarmer"
 	(owner as Node).add_child(prewarmer)
 
@@ -1076,8 +1078,15 @@ func prewarm_mythic_acquisition_cinematic_resources_step(owner: Object, module_g
 			return false
 	elif mythic_item_runtime != null and mythic_item_runtime.has_method("prewarm_acquisition_cinematic_assets"):
 		mythic_item_runtime.prewarm_acquisition_cinematic_assets()
-	elif mythic_item_runtime != null and mythic_item_runtime.has_method("prewarm_acquisition_cinematic"):
-		mythic_item_runtime.prewarm_acquisition_cinematic(owner)
+	if not battle_mythic_acquisition_cinematic_host_prewarmed:
+		# Step 17 owns the battle Node2D host as well as its static sheets. The
+		# ball-spawn intro is visible and must only peek this retained runtime.
+		if mythic_item_runtime != null and mythic_item_runtime.has_method("prewarm_acquisition_cinematic"):
+			mythic_item_runtime.prewarm_acquisition_cinematic(
+				owner,
+				ModuleGetterRegistryAdapter.new(module_getter)
+			)
+		battle_mythic_acquisition_cinematic_host_prewarmed = true
 	mark_mythic_item_runtime_assets_deferred()
 	return true
 

@@ -47,6 +47,9 @@ class FakeRegistry:
 			return value as Object
 		return null
 
+	func get_cached_instance(key: String) -> Object:
+		return get_instance(key)
+
 
 class FakeIntroFrame:
 	extends RefCounted
@@ -278,19 +281,21 @@ func _verify_stage_transition_loading_preempts_idle_and_draw() -> void:
 		"battle_scene_intro_frame_controller": intro,
 		"battle_scene_match_event_driver": transition,
 	}
+	var registry := FakeRegistry.new()
+	registry.modules = _modules
 	var canvas := Node2D.new()
 
 	controller.process_idle(
 		0.016,
 		FakeOwner.new(),
-		null,
+		registry,
 		Callable(self, "_get_module"),
 		{}
 	)
 	controller.draw(
 		canvas,
 		FakeOwner.new(),
-		null,
+		registry,
 		Callable(self, "_get_module"),
 		_get_split_callbacks()
 	)
@@ -359,12 +364,14 @@ func _verify_spawn_overlay_is_drawn_between_playfield_and_pillars() -> void:
 		"battle_perf_logger": perf_logger,
 		"battle_scene_intro_frame_controller": intro,
 	}
+	var registry := FakeRegistry.new()
+	registry.modules = _modules
 	var canvas := Node2D.new()
 
 	controller.draw(
 		canvas,
 		FakeOwner.new(),
-		null,
+		registry,
 		Callable(self, "_get_module"),
 		_get_split_callbacks()
 	)
@@ -398,12 +405,14 @@ func _verify_handoff_spawn_overlay_skips_pillar_restore() -> void:
 	_order = []
 	intro.order = _order
 	_modules = {"battle_scene_intro_frame_controller": intro}
+	var registry := FakeRegistry.new()
+	registry.modules = _modules
 	var canvas := Node2D.new()
 
 	controller.draw(
 		canvas,
 		FakeOwner.new(),
-		null,
+		registry,
 		Callable(self, "_get_module"),
 		_get_split_callbacks()
 	)
@@ -429,12 +438,14 @@ func _verify_inactive_spawn_overlay_uses_normal_scene_draw() -> void:
 	_order = []
 	intro.order = _order
 	_modules = {"battle_scene_intro_frame_controller": intro}
+	var registry := FakeRegistry.new()
+	registry.modules = _modules
 	var canvas := Node2D.new()
 
 	controller.draw(
 		canvas,
 		FakeOwner.new(),
-		null,
+		registry,
 		Callable(self, "_get_module"),
 		_get_split_callbacks()
 	)

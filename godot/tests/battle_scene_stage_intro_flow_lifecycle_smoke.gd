@@ -62,6 +62,26 @@ class FakeMythicItemRuntime:
 		last_registry = registry
 
 
+class FakeRegistry:
+	extends RefCounted
+
+	var modules: Dictionary = {}
+	var creating_calls := 0
+
+	func get_instance(key: String) -> Object:
+		creating_calls += 1
+		return _lookup(key)
+
+	func get_cached_instance(key: String) -> Object:
+		return _lookup(key)
+
+	func _lookup(key: String) -> Object:
+		var value: Variant = modules.get(key, null)
+		if typeof(value) == TYPE_OBJECT:
+			return value as Object
+		return null
+
+
 class FakeStageIntroFlowLifecycle:
 	extends RefCounted
 
@@ -193,38 +213,40 @@ func _verify_stage_intro_falls_back_to_ball_spawn() -> void:
 	_expect(owner.redraw_calls == 1, "ball-spawn fallback should request redraw when it begins")
 
 
-# Policy (b), 2026-06-11: the acquisition cinematic host is staged at
-# ball-spawn-intro start (entry + stage transition both pass here, outside
-# rally frames) so the first mid-battle mythic/legendary pickup does not pay
-# the ~52ms ensure_host cold start. The boot stage-runtime prewarm stays
-# asset-only — battle_boot_resource_prewarm_smoke pins that contract.
+# The boot stage-runtime pass owns host creation. Ball-spawn begin must only
+# peek the retained runtime so this visible transition cannot pay ensure_host.
 func _verify_ball_spawn_intro_stages_acquisition_cinematic() -> void:
 	var lifecycle: Object = BattleSceneStageIntroFlowLifecycle.new()
 	var flow: Object = BattleSceneFlowController.new()
 	var owner := FakeOwner.new()
 	var ball_spawn := FakeIntro.new()
 	var mythic := FakeMythicItemRuntime.new()
+	var registry := FakeRegistry.new()
 	flow.set("_battle_initialized", true)
-	_modules = {
+	registry.modules = {
 		"stage_ball_spawn_intro": ball_spawn,
 		"mythic_item_runtime": mythic,
 	}
-	_cached_modules = {}
 
-	lifecycle.begin_ball_spawn_intro(flow, owner, null, Callable(self, "_get_module"))
-	_expect(
-		mythic.prewarm_calls == 1,
-		"ball-spawn intro start should stage the acquisition cinematic host once"
+	lifecycle.begin_ball_spawn_intro(
+		flow,
+		owner,
+		registry,
+		Callable(registry, "get_instance")
 	)
 	_expect(
-		mythic.last_owner == owner,
-		"cinematic host staging must receive the battle owner for ensure_host"
+		mythic.prewarm_calls == 0,
+		"ball-spawn intro must not rebuild the acquisition cinematic host"
+	)
+	_expect(
+		registry.creating_calls == 0,
+		"ball-spawn intro must use get_cached_instance without creating registry calls"
 	)
 
-	lifecycle.begin_ball_spawn_intro(flow, owner, null, Callable(self, "_get_module"))
+	lifecycle.begin_ball_spawn_intro(flow, owner, registry, Callable(registry, "get_instance"))
 	_expect(
-		mythic.prewarm_calls == 1,
-		"repeat begin while the intro flag is set should not restage the host"
+		registry.creating_calls == 0 and mythic.prewarm_calls == 0,
+		"repeat begin while the intro flag is set must remain cache-peek-only"
 	)
 
 
