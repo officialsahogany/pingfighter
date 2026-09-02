@@ -3,19 +3,22 @@
 - 기준: `f1a28ebe5`
 - 브랜치: `codex/feedback20-dd-arachne-20260902`
 - 워크트리: `D:\codex_tmp\bosspong_feedback20_dd_f1a28ebe5`
-- 상태: DD-2·DD-3 구현/검증 완료, DD-1 아트 `approval_pending`
+- 상태: DD-2·DD-3 구현/검증 완료, DD-1 v2 아트 `approval_pending`
 - 통합/푸시: 하지 않음
 
 ## 결정과 구현
 
 ### DD-1 거미줄 아트
 
-내장 ImageGen으로 투명 PNG 후보 1장을
-`docs/art_candidates/feedback20_arachne_web/arachne_web_texture_candidate_v1.png`에
-제출했다. `1254x1254`, `Format32bppArgb`, 모서리 alpha `0,0,2,0`, SHA-256
-`24AAC2CC23D58A0F09A9932CD89773B1ABEA276E3009060B820740052DF573E6`이다. 생성 프롬프트와
-QA 기록은 같은 폴더의 `README.md`에 있다. 불투명 checkerboard 및 과도하게 채워진
-후속 시안은 탈락시켰다.
+v1은 파란 프린지와 과도한 막 밀도로 반려됐다. 판정문에 따라 내장 ImageGen으로 골격의
+비대칭·처짐·굵기 변화는 보존하고, 은백색 실과 비어 있는 칸만 남긴 v2를 재생성했다.
+같은 폴더에 완전 평면 `#ff00ff` raw, 정리된 RGBA alpha, 검정/밝은 회색 합성본,
+약 100px 가독성 합성본을 `_v2` 파일로 제출했다.
+
+cleaned 후보는 `1254x1254` RGBA, 긴 지름 `83.971%`, 네 모서리 alpha `0,0,0,0`,
+청색/마젠타 프린지 각 `0`픽셀, 칸 내부 막 평균 alpha `0.000/255`다. SHA-256은
+`2CD646F10E622EEDE3388534095B4BF25137CFCCD492E95CB8FA861738EE9CC3`이다. 생성·보정 프롬프트,
+각 파일 해시와 QA 정의는 같은 폴더의 `README.md`에 기록했다.
 
 승인 전 계약에 따라 `runtime_wiring=false`다. 따라서 텍스처 import/prewarm, 밝은 코어
 shader, 패들 접점 UV/mesh 변형, 충돌 동일성 씰, 정지/통과 중 실창 캡처는 이번 후보에
@@ -43,6 +46,12 @@ authoritative RNG를 정확히 한 번 소비하며, 30% 성공 시 기존 break
 
 ## 검증
 
+- DD-1 v2 raw: RGB, 네 모서리 `#ff00ff`, 네 변 비-`#ff00ff` 픽셀 0.
+- DD-1 v2 cleaned: RGBA, 네 모서리 alpha 0, 실루엣 1028x1053(긴 지름 83.971%).
+- DD-1 v2 프린지/막: `alpha > 16` 기준 청색 0, 마젠타 0; 3px 실 제외 칸 내부
+  696,882픽셀의 평균 alpha 0.000/255.
+- DD-1 v2 시각 QA: 검정·밝은 회색·약 100px 합성본에서 컬러 프린지와 채워진 막 없음,
+  비대칭 방사실과 처진 나선실 식별 가능.
 - 집중 GREEN: `stage2_arachne_boss_port_smoke`,
   `boss_gauge_to_cooldown_conversion_smoke`,
   `boss_skill_card_cooldown_contract_smoke` — `PASS=3 FAIL=0`.
