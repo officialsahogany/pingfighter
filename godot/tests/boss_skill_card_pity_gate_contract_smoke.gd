@@ -69,13 +69,13 @@ func _verify_converted_bosses_are_cooldown_only() -> void:
 	alice.size_shift_cooldown = 0.0
 	alice.rabbit_cooldown = 0.0
 	var alice_cards := _card_map(alice.get_hud_context())
-	_expect(_only_ready(alice_cards, "mirror_world"), "Alice cards must publish the production mirror-first priority")
+	_expect(bool((alice_cards.get("mirror_world", {}) as Dictionary).get("ready", false)), "Alice mirror card must publish its automatic cooldown boundary")
+	_expect(bool((alice_cards.get("size_shift", {}) as Dictionary).get("ready", false)), "Alice size-shift card must retain the independent boss-hit priority")
 	_assert_cooldown_only_cards(alice_cards, ["mirror_world", "size_shift", "rabbit_projectile"])
-	var alice_hit: Dictionary = alice.register_boss_hit(Vector2(4.0, 8.0), _alice_context(), {})
-	_expect(bool(alice_hit.get("alice_mirror_triggered", false)), "Alice zero-cooldown hit must activate without a probability gate")
-	_expect(_activation_count(alice_hit, "alice") == 1, "Alice one hit must activate exactly one priority skill")
+	var alice_update: Dictionary = alice.update(0.0, _alice_context(), {})
+	_expect(bool(alice_update.get("stage3_alice_mirror_active", false)), "Alice zero-cooldown update must activate without a probability gate")
 	_expect(is_equal_approx(alice.mirror_cooldown, Stage3AliceState.MIRROR_COOLDOWN_SEC), "Alice activation must reload its cooldown")
-	_expect(not alice_hit.has("boss_special_gauge") and not alice.get_snapshot().has("boss_special_gauge"), "Alice results and snapshots must omit the retired gauge")
+	_expect(not alice_update.has("boss_special_gauge") and not alice.get_snapshot().has("boss_special_gauge"), "Alice results and snapshots must omit the retired gauge")
 
 
 func _verify_akamu_declared_roster_and_caps() -> void:
@@ -274,7 +274,15 @@ func _teddy_context() -> Dictionary:
 
 
 func _alice_context() -> Dictionary:
-	return {"current_stage": 3, "stage_boss_variant": "alice", "ball_pos": Vector2(380.0, 360.0), "boss_pos": Vector2(330.0, 25.0), "playfield_size": Vector2(760.0, 750.0)}
+	return {
+		"current_stage": 3,
+		"stage_boss_variant": "alice",
+		"ball_active": true,
+		"waiting_for_serve": false,
+		"ball_pos": Vector2(380.0, 360.0),
+		"boss_pos": Vector2(330.0, 25.0),
+		"playfield_size": Vector2(760.0, 750.0),
+	}
 
 
 func _akamu_context() -> Dictionary:

@@ -12,7 +12,7 @@ const HEIGHT := 750.0
 const LEGACY_FPS := 60.0
 const DEFAULT_BALL_SIZE := 28.6
 const MIRROR_DURATION_SEC := 180.0 / LEGACY_FPS
-const MIRROR_COOLDOWN_SEC := 25.0
+const MIRROR_COOLDOWN_SEC := 70.0
 const MIRROR_INITIAL_COOLDOWN_SEC := MIRROR_COOLDOWN_SEC
 const MIRROR_FADE_SEC := 30.0 / LEGACY_FPS
 const MIRROR_BANNER_DURATION_SEC := 0.85
@@ -132,6 +132,8 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 		mirror_cooldown = maxf(0.0, mirror_cooldown - step)
 		size_shift_cooldown = maxf(0.0, size_shift_cooldown - step)
 		rabbit_cooldown = maxf(0.0, rabbit_cooldown - step)
+	if can_trigger_mirror_world() and _can_auto_activate_mirror(context):
+		_activate_mirror(deps)
 	_update_mirror(step)
 	_update_size_shift(step)
 	_update_rabbits(step, context, deps)
@@ -165,8 +167,6 @@ func can_trigger_rabbit_projectile() -> bool:
 
 
 func _get_next_hit_skill_id() -> String:
-	if can_trigger_mirror_world():
-		return "mirror_world"
 	if can_trigger_size_shift():
 		return "size_shift"
 	if can_trigger_rabbit_projectile():
@@ -178,13 +178,9 @@ func register_boss_hit(_ball_vel: Vector2, context: Dictionary, deps: Dictionary
 	if not _is_alice_context(context):
 		return {}
 	hit_timer = 0.35
-	var mirror_triggered := false
 	var size_triggered := false
 	var rabbit_triggered := false
 	match _get_next_hit_skill_id():
-		"mirror_world":
-			_activate_mirror(deps)
-			mirror_triggered = true
 		"size_shift":
 			_activate_size_shift(context, deps)
 			size_triggered = true
@@ -193,7 +189,7 @@ func register_boss_hit(_ball_vel: Vector2, context: Dictionary, deps: Dictionary
 			rabbit_triggered = true
 	status = _resolve_status()
 	return {
-		"alice_mirror_triggered": mirror_triggered,
+		"alice_mirror_triggered": false,
 		"alice_size_shift_triggered": size_triggered,
 		"alice_rabbit_triggered": rabbit_triggered,
 		"ball_size": _get_effective_ball_size(),
@@ -441,9 +437,9 @@ func get_hud_context(_stage_background: Object = null, _context: Dictionary = {}
 		"stage3_boss_skill_hud_status": status,
 		"stage3_boss_skill_hud_show_boss_gauge": false,
 		"stage3_boss_skill_hud_skills": [
-			_build_skill("mirror_world", "경화수월", mirror_active, mirror_cooldown, MIRROR_COOLDOWN_SEC, Color("c8d9ff"), next_hit_skill_id == "mirror_world"),
-			_build_skill("size_shift", "여의변화", size_shift_active, size_shift_cooldown, SIZE_SHIFT_COOLDOWN_SEC, Color("79e7ff"), next_hit_skill_id == "size_shift"),
-			_build_skill("rabbit_projectile", "옥토비탄", rabbit_active or rabbit_windup > 0.0, rabbit_cooldown, RABBIT_COOLDOWN_SEC, Color("ffc2df"), next_hit_skill_id == "rabbit_projectile"),
+			_build_skill("mirror_world", "경화수월", mirror_active, mirror_cooldown, MIRROR_COOLDOWN_SEC, Color("c8d9ff"), can_trigger_mirror_world(), BossSkillTriggerClass.TRIGGER_INSTANT),
+			_build_skill("size_shift", "여의변화", size_shift_active, size_shift_cooldown, SIZE_SHIFT_COOLDOWN_SEC, Color("79e7ff"), next_hit_skill_id == "size_shift", BossSkillTriggerClass.TRIGGER_ON_BOSS_HIT),
+			_build_skill("rabbit_projectile", "옥토비탄", rabbit_active or rabbit_windup > 0.0, rabbit_cooldown, RABBIT_COOLDOWN_SEC, Color("ffc2df"), next_hit_skill_id == "rabbit_projectile", BossSkillTriggerClass.TRIGGER_ON_BOSS_HIT),
 		],
 	}
 
@@ -488,7 +484,7 @@ func _get_mirror_fade_ratio() -> float:
 	return minf(1.0, minf(mirror_elapsed / MIRROR_FADE_SEC, mirror_timer / MIRROR_FADE_SEC))
 
 
-func _build_skill(id: String, label: String, active: bool, cooldown: float, total: float, color: Color, ready: bool) -> Dictionary:
+func _build_skill(id: String, label: String, active: bool, cooldown: float, total: float, color: Color, ready: bool, trigger_type: String) -> Dictionary:
 	var cooldown_progress := clampf(1.0 - cooldown / maxf(total, 0.001), 0.0, 1.0)
 	var skill_status := "casting" if active else ("ready" if ready else "charging")
 	return {
@@ -501,7 +497,7 @@ func _build_skill(id: String, label: String, active: bool, cooldown: float, tota
 		"ready": ready,
 		"cooldown_contract": "time",
 		"initial_ready_allowed": false,
-		"trigger_type": BossSkillTriggerClass.TRIGGER_ON_BOSS_HIT,
+		"trigger_type": trigger_type,
 		"color": color,
 	}
 
@@ -525,6 +521,15 @@ func _is_cooldown_paused(context: Dictionary) -> bool:
 		"active_item_boss_skill_cooldown_paused",
 		context.get("active_item_tear_gas_cooldown_pause_active", false)
 	))
+
+
+func _can_auto_activate_mirror(context: Dictionary) -> bool:
+	return (
+		bool(context.get("ball_active", false))
+		and not bool(context.get("waiting_for_serve", false))
+		and not bool(context.get("lingpet_puppet_grab_active", false))
+		and not bool(context.get("stage2_molewang_tunnel_scripted_active", false))
+	)
 
 
 func _get_boss_bottom_center(context: Dictionary) -> Vector2:

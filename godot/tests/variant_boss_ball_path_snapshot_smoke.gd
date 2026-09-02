@@ -143,10 +143,10 @@ func _verify_alice_result() -> void:
 	var audio := FakeAudio.new()
 	var gameplay_rng_before: int = state.alice_state.rng.state
 	var presentation_rng_before: int = state.alice_state.presentation_rng.state
-	state.register_boss_hit(Vector2(4.0, -8.0), context, {"audio": audio})
+	state.update(0.0, context, {"audio": audio})
 	var snapshot: Dictionary = state.get_snapshot()
 
-	_expect(bool(snapshot.get("stage3_alice_mirror_active", false)), "Alice hit must activate the real mirror state")
+	_expect(bool(snapshot.get("stage3_alice_mirror_active", false)), "Alice update must auto-activate the real mirror state")
 	_expect(float(snapshot.get("mirror_cooldown", 0.0)) > 0.0, "Alice mirror activation must arm its real cooldown")
 	_expect(int(snapshot.get("stage3_alice_mirror_activation_serial", 0)) == 1, "Alice mirror must publish exactly one activation serial")
 	_expect(float(snapshot.get("stage3_alice_mirror_banner_timer", 0.0)) > 0.0, "Alice mirror must arm one activation banner")
@@ -173,7 +173,7 @@ func _verify_alice_result() -> void:
 	deterministic_state.alice_state.mirror_cooldown = 0.0
 	deterministic_state.alice_state.size_shift_cooldown = 99.0
 	deterministic_state.alice_state.rabbit_cooldown = 99.0
-	deterministic_state.register_boss_hit(Vector2(4.0, -8.0), context, {"audio": FakeAudio.new()})
+	deterministic_state.update(0.0, context, {"audio": FakeAudio.new()})
 	_expect(int(deterministic_state.get_snapshot().get("stage3_alice_mirror_dialogue_index", -1)) == first_dialogue_index, "fixed presentation seeds must reproduce the dialogue sequence")
 	_expect(state.active_variant == "alice", "Alice active_variant must survive update -> hit")
 

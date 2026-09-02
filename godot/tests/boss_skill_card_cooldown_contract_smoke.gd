@@ -44,7 +44,6 @@ const ON_BOSS_HIT_SKILL_IDS := [
 	"cotton_bomb",
 	"deadly_hug",
 	"heart_beam",
-	"mirror_world",
 	"size_shift",
 	"rabbit_projectile",
 	"meditation",
@@ -400,12 +399,15 @@ func _verify_hit_trigger_ready_gates() -> void:
 	_hit_trigger_ready_gate_case_count += 1
 	alice.mirror_active = false
 	alice_cards = _skill_map(alice_path, alice, alice_context, background)
-	_expect(bool((alice_cards.get("mirror_world", {}) as Dictionary).get("ready", false)), "Alice ready publication must select the first production hit priority")
-	for alice_skill_id in ["size_shift", "rabbit_projectile"]:
-		_expect(not bool((alice_cards.get(alice_skill_id, {}) as Dictionary).get("ready", true)), "Alice lower-priority %s card must not claim the same hit" % alice_skill_id)
+	_expect(bool((alice_cards.get("mirror_world", {}) as Dictionary).get("ready", false)), "Alice mirror card must publish the automatic cooldown boundary")
+	_expect(bool((alice_cards.get("size_shift", {}) as Dictionary).get("ready", false)), "Alice size-shift card must independently publish the first hit priority")
+	_expect(not bool((alice_cards.get("rabbit_projectile", {}) as Dictionary).get("ready", true)), "Alice rabbit card must not claim the same hit as size shift")
+	var alice_update: Dictionary = alice.update(0.0, alice_context, {})
+	_expect(bool(alice_update.get("stage3_alice_mirror_active", false)), "Alice ready mirror card must traverse the production automatic update")
 	_hit_trigger_ready_gate_case_count += 1
 	var alice_source := FileAccess.get_file_as_string(alice_path)
-	for alice_gate_name in ["can_trigger_mirror_world()", "can_trigger_size_shift()", "can_trigger_rabbit_projectile()"]:
+	_expect(_count_occurrences(alice_source, "can_trigger_mirror_world()") == 3, "Alice mirror gate must have one owner plus update and card consumers")
+	for alice_gate_name in ["can_trigger_size_shift()", "can_trigger_rabbit_projectile()"]:
 		_expect(_count_occurrences(alice_source, alice_gate_name) == 2, "Alice gate must have one owner plus the shared priority consumer: %s" % alice_gate_name)
 
 	var akamu_path := "res://scripts/stages/stage7/stage7_akamu_state.gd"

@@ -42,8 +42,10 @@ scripted boss owner가 없어야 한다. HUD만 이 gate 일부를 생략해 rea
 - 포웅귀: `deadly_hug` 15초, `cotton_throw` 12초, `cotton_bomb` 9초,
   `heart_beam` 9초. 동시 ready 타격 우선순위는 cotton throw → cotton bomb →
   deadly hug → heart beam이다.
-- 옥토선자: `mirror_world` 25초, `size_shift` 6초, `rabbit_projectile` 8초.
-  동시 ready 타격 우선순위는 mirror → size shift → rabbit이다.
+- 옥토선자: `mirror_world` 70초, `size_shift` 6초, `rabbit_projectile` 8초.
+  경화수월은 원본과 같이 공 활성·serve 대기 아님·경쟁 scripted boss owner 없음
+  조건에서 쿨다운 단독으로 자동 발동한다. 70초 값은 사용자 지정이며, 타격 회전은
+  size shift → rabbit만 유지한다.
 
 네 owner의 `reset()`은 양수 초기 대기를 적재하고 `reset_round()`는 부분 소진
 잔량을 보존한다. 실제 시전만 총량을 다시 적재하며, 결과/HUD/pressure·run snapshot은
@@ -213,7 +215,7 @@ Stage 4는 controller → pillar background → map state → Ponk state 한 체
 | 포웅귀 | cotton_bomb | 9초 | `COTTON_BOMB_COOLDOWN_SEC` |
 | 포웅귀 | deadly_hug | 15초 | `DEADLY_HUG_COOLDOWN_SEC` |
 | 포웅귀 | heart_beam | 9초 | `HEART_BEAM_COOLDOWN_SEC` |
-| 옥토선자 | mirror_world | 25초 | `MIRROR_COOLDOWN_SEC` |
+| 옥토선자 | mirror_world | 70초 | `MIRROR_COOLDOWN_SEC` |
 | 옥토선자 | size_shift | 6초 | `SIZE_SHIFT_COOLDOWN_SEC` |
 | 옥토선자 | rabbit_projectile | 8초 | `RABBIT_COOLDOWN_SEC` |
 | 아카무 | 그림자분신 | 8초 | 기존 시전 완료 재충전 `COOLDOWN_SEC` |

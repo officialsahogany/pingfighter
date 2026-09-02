@@ -92,8 +92,9 @@ func _run() -> void:
 			canvas.context = fixture.build_inactive_context(layout)
 		_expect(
 			not canvas.context.is_empty()
-			and bool(fixture.last_trigger_result.get("alice_mirror_triggered", false)),
-			"public boss-hit route must activate Alice mirror world"
+			and bool(fixture.last_trigger_result.get("stage3_alice_mirror_active", false))
+			and not bool(fixture.last_trigger_result.get("alice_mirror_triggered", false)),
+			"public update route must auto-activate Alice mirror world"
 		)
 		var judgment_before: Dictionary = fixture.get_judgment_snapshot()
 		canvas.queue_redraw()

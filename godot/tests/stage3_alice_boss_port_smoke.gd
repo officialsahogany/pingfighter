@@ -11,6 +11,8 @@ const BattleEffectsUpdateController := preload("res://scripts/effects/battle_eff
 const BattleDrawBallContext := preload("res://scripts/core/battle_draw_ball_context.gd")
 const BattleSceneEffectsUpdateResultApplier := preload("res://scripts/core/battle_scene_effects_update_result_applier.gd")
 const BattleSceneDrawer := preload("res://scripts/core/battle_scene_drawer.gd")
+const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const Stage3VariantBossRenderer := preload("res://scripts/stages/stage3/stage3_variant_boss_renderer.gd")
 
 var failures: Array[String] = []
@@ -152,8 +154,10 @@ func _init() -> void:
 
 
 func _run() -> void:
+	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 	_verify_catalog_and_proxy()
 	_verify_mirror_contract_and_playfield_transform()
+	_verify_mirror_auto_activation_guards_and_hit_rotation()
 	_verify_dynamic_ball_size_consumers_and_restore()
 	_verify_rabbit_lifecycle_smoke_dash_and_knockback()
 	_verify_golden_rabbit_probability_render_and_muhon_route()
@@ -183,14 +187,26 @@ func _verify_catalog_and_proxy() -> void:
 
 
 func _verify_mirror_contract_and_playfield_transform() -> void:
+	_expect(is_equal_approx(AliceBossState.MIRROR_COOLDOWN_SEC, 70.0), "mirror reload cooldown must be pinned to 70 seconds")
+	_expect(is_equal_approx(AliceBossState.MIRROR_INITIAL_COOLDOWN_SEC, 70.0), "mirror initial cooldown must be pinned to 70 seconds")
 	var state := AliceBossState.new()
 	var audio := FakeAudio.new()
 	state.mirror_cooldown = 0.0
+	var ready_card := _get_skill_card(state, "mirror_world")
+	_expect(bool(ready_card.get("ready", false)), "zero-cooldown mirror card must publish ready before the automatic update")
+	_expect(str(ready_card.get("status", "")) == "ready", "zero-cooldown mirror card must transition through ready")
+	_expect(str(ready_card.get("trigger_type", "")) == BossSkillTriggerClass.TRIGGER_INSTANT, "mirror card must advertise automatic activation")
+	var activation_result := state.update(0.0, _context(), {"audio": audio})
+	_expect(bool(activation_result.get("stage3_alice_mirror_active", false)), "live-ball update must auto-activate zero-cooldown mirror")
+	_expect(state.mirror_active, "automatic update must own the real mirror state")
+	_expect(is_equal_approx(state.mirror_cooldown, AliceBossState.MIRROR_COOLDOWN_SEC), "automatic activation must reload the 70-second cooldown")
+	_expect(str(state.get_actor_draw_context().get("stage3_alice_mirror_banner_text", "")) == "경화수월!", "automatic activation must arm the Korean mirror banner")
+	_expect(audio.calls.count("mirror") == 1, "automatic activation must play the Stage 3 mirror one-shot exactly once")
+	var casting_card := _get_skill_card(state, "mirror_world")
+	_expect(str(casting_card.get("status", "")) == "casting", "automatic activation must advance the mirror card from ready to casting")
 	var hit_result := state.register_boss_hit(Vector2.ZERO, _context(), {"audio": audio})
-	_expect(bool(hit_result.get("alice_mirror_triggered", false)), "zero-cooldown contact must auto-trigger mirror")
-	_expect(is_equal_approx(state.mirror_cooldown, AliceBossState.MIRROR_COOLDOWN_SEC), "mirror must reload its 25-second cooldown")
-	_expect(not bool(hit_result.get("alice_size_shift_triggered", true)), "same contact must not trigger a lower-priority skill after mirror")
-	_expect(audio.calls.has("mirror"), "mirror must route its explicit Stage 3 fallback audio")
+	_expect(not bool(hit_result.get("alice_mirror_triggered", true)), "boss contact must retain a false mirror compatibility flag")
+	_expect(audio.calls.count("mirror") == 1, "boss contact must not replay the automatic mirror one-shot")
 	state.update(0.25, _context(), {})
 	_expect(state.mirror_active and float(state.get_actor_draw_context().get("stage3_alice_mirror_ratio", 0.0)) > 0.0, "mirror must expose its 30f fade window")
 	var owner := FakeOwner.new()
@@ -208,7 +224,56 @@ func _verify_mirror_contract_and_playfield_transform() -> void:
 	for _index in range(60):
 		state.update(0.05, _context(), {})
 	_expect(not state.mirror_active, "mirror must expire after 180f")
-	_expect(state.mirror_cooldown > 11.9, "180f duration must leave about 12s of the 900f cooldown")
+	_expect(absf(state.mirror_cooldown - 66.95) <= 0.001, "180f duration must leave about 67s of the 70-second cooldown")
+	print("[AliceMirrorAuto70Seal] cooldown=70.0 initial=70.0 trigger=update banner=경화수월 audio_calls=%d card=ready_to_casting" % audio.calls.count("mirror"))
+
+
+func _verify_mirror_auto_activation_guards_and_hit_rotation() -> void:
+	var blocked_contexts := [
+		{"label": "serve wait", "updates": {"waiting_for_serve": true}},
+		{"label": "inactive ball", "updates": {"ball_active": false}},
+		{"label": "puppet boss script", "updates": {"lingpet_puppet_grab_active": true}},
+		{"label": "tunnel boss script", "updates": {"stage2_molewang_tunnel_scripted_active": true}},
+	]
+	for spec_value in blocked_contexts:
+		var spec: Dictionary = spec_value
+		var blocked_state := AliceBossState.new()
+		var blocked_audio := FakeAudio.new()
+		var blocked_context := _context()
+		blocked_context.merge(spec.get("updates", {}) as Dictionary, true)
+		blocked_state.mirror_cooldown = 0.0
+		for _tick in range(200):
+			blocked_state.update(0.05, blocked_context, {"audio": blocked_audio})
+		_expect(not blocked_state.mirror_active, "%s must block mirror auto-activation for ten seconds" % spec.get("label", "guard"))
+		_expect(blocked_audio.calls.count("mirror") == 0, "%s must keep mirror audio silent" % spec.get("label", "guard"))
+
+	var rotation_state := AliceBossState.new()
+	rotation_state.mirror_cooldown = 0.0
+	rotation_state.size_shift_cooldown = 999.0
+	rotation_state.rabbit_cooldown = 999.0
+	var mirror_hit_triggers := 0
+	for _hit_index in range(20):
+		var result := rotation_state.register_boss_hit(Vector2.ZERO, _context(), {})
+		if bool(result.get("alice_mirror_triggered", false)):
+			mirror_hit_triggers += 1
+	_expect(mirror_hit_triggers == 0, "twenty consecutive boss contacts must never trigger mirror world")
+
+	var size_state := AliceBossState.new()
+	size_state.mirror_cooldown = 0.0
+	size_state.size_shift_cooldown = 0.0
+	size_state.rabbit_cooldown = 999.0
+	var size_result := size_state.register_boss_hit(Vector2.ZERO, _context(), {})
+	_expect(bool(size_result.get("alice_size_shift_triggered", false)), "size shift must remain a boss-hit skill when mirror is auto-ready")
+	_expect(not bool(size_result.get("alice_mirror_triggered", true)), "size-shift contact must not trigger mirror")
+
+	var rabbit_state := AliceBossState.new()
+	rabbit_state.mirror_cooldown = 0.0
+	rabbit_state.size_shift_cooldown = 999.0
+	rabbit_state.rabbit_cooldown = 0.0
+	var rabbit_result := rabbit_state.register_boss_hit(Vector2.ZERO, _context(), {})
+	_expect(bool(rabbit_result.get("alice_rabbit_triggered", false)), "rabbit projectile must remain a boss-hit skill when mirror is auto-ready")
+	_expect(not bool(rabbit_result.get("alice_mirror_triggered", true)), "rabbit-projectile contact must not trigger mirror")
+	print("[AliceMirrorAuto70NegativeSeal] blocked_updates=4x10s blocked_audio=0 mirror_hit_triggers=%d contacts=20 size_hit=true rabbit_hit=true" % mirror_hit_triggers)
 
 
 func _verify_dynamic_ball_size_consumers_and_restore() -> void:
@@ -579,6 +644,14 @@ func _verify_cleanup_hud_and_negative_route() -> void:
 	_expect(is_equal_approx(state.mirror_cooldown, before), "wrong-stage contact must not mutate Alice cooldowns")
 	state.reset()
 	_expect(is_equal_approx(state.mirror_cooldown, AliceBossState.MIRROR_INITIAL_COOLDOWN_SEC), "match reset must restore Alice initial cooldown")
+
+
+func _get_skill_card(state: Object, skill_id: String) -> Dictionary:
+	for skill_value in state.get_hud_context().get("stage3_boss_skill_hud_skills", []):
+		var skill: Dictionary = skill_value
+		if str(skill.get("id", "")) == skill_id:
+			return skill
+	return {}
 
 
 func _context() -> Dictionary:

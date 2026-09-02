@@ -194,15 +194,11 @@ func build_active_context(
 	var source_context := BASE_CONTEXT.duplicate(true)
 	controller.update(0.0, source_context, {})
 	var alice: Object = controller.alice_state
-	# Only arm the public contact contract. Activation and every phase advance
-	# traverse Stage3BossVariantSkillState's public methods.
+	# Only arm the cooldown boundary. Activation and every phase advance traverse
+	# Stage3BossVariantSkillState's public update route.
 	alice.mirror_cooldown = 0.0
-	last_trigger_result = controller.register_boss_hit(
-		source_context.get("ball_vel", Vector2.ZERO),
-		source_context,
-		{}
-	)
-	if not bool(last_trigger_result.get("alice_mirror_triggered", false)):
+	last_trigger_result = controller.update(0.0, source_context, {})
+	if not bool(last_trigger_result.get("stage3_alice_mirror_active", false)):
 		return {}
 	var remaining := maxf(0.0, elapsed_seconds)
 	while remaining > 0.0001:

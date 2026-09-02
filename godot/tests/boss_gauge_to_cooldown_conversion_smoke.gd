@@ -153,8 +153,12 @@ func _verify_alice() -> void:
 		state.rabbit_cooldown = 999.0
 		state.set(str(spec[1]), 0.0)
 		_assert_card_ready(state.get_hud_context(), str(spec[0]))
-		var result: Dictionary = state.register_boss_hit(Vector2(4.0, 8.0), _stage3_context("alice"), {})
-		_record_activation(bool(result.get(str(spec[3]), false)), "Alice %s" % spec[0])
+		if str(spec[0]) == "mirror_world":
+			var update_result: Dictionary = state.update(0.0, _stage3_context("alice"), {})
+			_record_activation(bool(update_result.get("stage3_alice_mirror_active", false)), "Alice %s" % spec[0])
+		else:
+			var result: Dictionary = state.register_boss_hit(Vector2(4.0, 8.0), _stage3_context("alice"), {})
+			_record_activation(bool(result.get(str(spec[3]), false)), "Alice %s" % spec[0])
 		_record_reload(float(state.get(str(spec[1]))), float(spec[2]), "Alice %s" % spec[0])
 		_record_round_preserve(state, str(spec[1]), float(spec[2]), "Alice %s" % spec[0])
 		_assert_snapshot_omits_gauge(state.get_snapshot(), "Alice")
@@ -173,8 +177,14 @@ func _verify_priority_and_router_compatibility() -> void:
 	alice.mirror_cooldown = 0.0
 	alice.size_shift_cooldown = 0.0
 	alice.rabbit_cooldown = 0.0
-	var alice_result: Dictionary = alice.register_boss_hit(Vector2.ZERO, _stage3_context("alice"), {})
-	_expect(_trigger_count(alice_result, ["alice_mirror_triggered", "alice_size_shift_triggered", "alice_rabbit_triggered"]) == 1 and bool(alice_result.get("alice_mirror_triggered", false)), "Alice simultaneous-ready priority must be mirror_world > size_shift > rabbit_projectile")
+	var alice_update: Dictionary = alice.update(0.0, _stage3_context("alice"), {})
+	_expect(bool(alice_update.get("stage3_alice_mirror_active", false)), "Alice simultaneous-ready update must auto-activate mirror world")
+	var alice_hit_only := Stage3AliceState.new()
+	alice_hit_only.mirror_cooldown = 999.0
+	alice_hit_only.size_shift_cooldown = 0.0
+	alice_hit_only.rabbit_cooldown = 0.0
+	var alice_result: Dictionary = alice_hit_only.register_boss_hit(Vector2.ZERO, _stage3_context("alice"), {})
+	_expect(_trigger_count(alice_result, ["alice_mirror_triggered", "alice_size_shift_triggered", "alice_rabbit_triggered"]) == 1 and bool(alice_result.get("alice_size_shift_triggered", false)), "Alice hit-only priority must remain size_shift > rabbit_projectile")
 
 	var arachne := Stage2ArachneState.new()
 	var arachne_context := _stage2_context("arachne")
