@@ -40,7 +40,8 @@ const HEART_MOTE_POOL_SIZE := 12
 # GPUParticles2D 예산. LOD 축소는 amount 재할당 대신 amount_ratio로 낮춘다.
 const COTTON_WISP_AMOUNT := 6
 const BOMB_SPARK_AMOUNT := 5
-const BOMB_BURST_AMOUNT := 14
+# 폭발 섬광/입자는 지뢰 수만큼 풀링한다: 같은 틱에 여러 지뢰가 터져도 각자 제 자리에서 터진다.
+const BOMB_BURST_AMOUNT := 10
 const HUG_RUSH_WISP_AMOUNT := 18
 const HUG_ZONE_FLAME_AMOUNT := 22
 const HUG_LANDING_AMOUNT := 12
@@ -50,15 +51,15 @@ const LOD_REDUCED_AMOUNT_RATIO := 0.4
 const FULL_PARTICLE_BUDGET := (
 	COTTON_WISP_AMOUNT * COTTON_POOL_SIZE
 	+ BOMB_SPARK_AMOUNT * BOMB_POOL_SIZE
-	+ BOMB_BURST_AMOUNT
+	+ BOMB_BURST_AMOUNT * BOMB_POOL_SIZE
 	+ HUG_RUSH_WISP_AMOUNT
 	+ HUG_ZONE_FLAME_AMOUNT
 	+ HUG_LANDING_AMOUNT
 	+ HEART_PETAL_AMOUNT
 	+ HEART_IMPACT_AMOUNT
 )
-# 시스템별 round(amount * 0.4)의 합: 5x2 + 5x2 + 6 + 7 + 9 + 5 + 6 + 5.
-const REDUCED_PARTICLE_BUDGET := 58
+# 시스템별 round(amount * 0.4)의 합: 5x2 + 5x2 + 5x4 + 7 + 9 + 5 + 6 + 5.
+const REDUCED_PARTICLE_BUDGET := 72
 
 const HUG_ZONE_WIDTH := 350.0
 const HUG_ZONE_TOP := 600.0
@@ -281,10 +282,11 @@ var _bomb_rings: Array[Sprite2D] = []
 var _bomb_glows: Array[Sprite2D] = []
 var _bomb_fragments: Array[Sprite2D] = []
 var _bomb_sparks: Array[GPUParticles2D] = []
-var _bomb_burst_flash: Sprite2D = null
+var _bomb_burst_flashes: Array[Sprite2D] = []
+var _bomb_burst_particle_pool: Array[GPUParticles2D] = []
+var _bomb_burst_cursor := 0
 var _bomb_vanish_flashes: Array[Sprite2D] = []
 var _bomb_vanish_cursor := 0
-var _bomb_burst_particles: GPUParticles2D = null
 var _bomb_pop: Array[float] = []
 # 상태가 내보내는 폭뢰 이벤트 serial. 마지막으로 소비한 값보다 큰 이벤트만 발화한다.
 var _last_bomb_event_serial := 0
@@ -467,6 +469,7 @@ func reset_host() -> void:
 	_last_heart_present = false
 	_bomb_channel_hold_until = 0.0
 	_bomb_vanish_cursor = 0
+	_bomb_burst_cursor = 0
 	for index in range(_cotton_pop.size()):
 		_cotton_pop[index] = 1.0
 	for index in range(_bomb_pop.size()):
@@ -530,7 +533,7 @@ func get_pipeline_status() -> Dictionary:
 		"cotton_throw": _sum_particle_amounts(_cotton_wisps, false),
 		"cotton_bomb": (
 			_sum_particle_amounts(_bomb_sparks, false)
-			+ (_bomb_burst_particles.amount if _bomb_burst_particles != null else 0)
+			+ _sum_particle_amounts(_bomb_burst_particle_pool, false)
 		),
 		"deadly_hug": (
 			(_hug_rush_wisps.amount if _hug_rush_wisps != null else 0)
@@ -686,19 +689,21 @@ func _build_cotton_bomb() -> void:
 	_bomb_deploy_flash = _new_piece(_bomb_channel, "knot_ring", flash, "CottonBombDeployFlash", 3)
 	for index in range(BOMB_POOL_SIZE):
 		_bomb_vanish_flashes.append(_new_piece(_bomb_channel, "soft_glow", flash, "CottonBombVanishFlash%02d" % index, 3))
-	_bomb_burst_flash = _new_piece(_bomb_channel, "knot_ring", flash, "CottonBombBurstFlash", 3)
-	_bomb_burst_particles = _new_particles(
-		_bomb_channel,
-		"CottonBombBurstParticles",
-		BOMB_BURST_AMOUNT,
-		_spark_texture,
-		_particle_add_material,
-		_build_burst_process_material(COLOR_GOLD)
-	)
-	_bomb_burst_particles.one_shot = true
-	_bomb_burst_particles.explosiveness = 0.94
-	_bomb_burst_particles.lifetime = 0.55
-	_bomb_burst_particles.z_index = 4
+	for index in range(BOMB_POOL_SIZE):
+		_bomb_burst_flashes.append(_new_piece(_bomb_channel, "knot_ring", flash, "CottonBombBurstFlash%02d" % index, 3))
+		var burst := _new_particles(
+			_bomb_channel,
+			"CottonBombBurstParticles%02d" % index,
+			BOMB_BURST_AMOUNT,
+			_spark_texture,
+			_particle_add_material,
+			_build_burst_process_material(COLOR_GOLD)
+		)
+		burst.one_shot = true
+		burst.explosiveness = 0.94
+		burst.lifetime = 0.55
+		burst.z_index = 4
+		_bomb_burst_particle_pool.append(burst)
 
 
 func _build_deadly_hug() -> void:
@@ -1134,7 +1139,17 @@ func _consume_bomb_events(
 				for index in range(shown):
 					_start_pop(_bomb_pop, index, 0.045 * float(index))
 			"explode":
-				_fire_burst(_bomb_burst_flash, _bomb_burst_particles, local, "bomb_burst", 34.0, 150.0, 0.36)
+				var burst_index := _bomb_burst_cursor % _bomb_burst_flashes.size()
+				_bomb_burst_cursor += 1
+				_fire_burst(
+					_bomb_burst_flashes[burst_index],
+					_bomb_burst_particle_pool[burst_index],
+					local,
+					"bomb_burst",
+					34.0,
+					150.0,
+					0.36
+				)
 			"vanish":
 				var flash := _bomb_vanish_flashes[_bomb_vanish_cursor % _bomb_vanish_flashes.size()]
 				_bomb_vanish_cursor += 1
@@ -1824,8 +1839,8 @@ func _all_particles() -> Array[GPUParticles2D]:
 	var result: Array[GPUParticles2D] = []
 	result.append_array(_cotton_wisps)
 	result.append_array(_bomb_sparks)
+	result.append_array(_bomb_burst_particle_pool)
 	for particles in [
-		_bomb_burst_particles,
 		_hug_rush_wisps,
 		_hug_zone_flames,
 		_hug_landing_particles,
@@ -1841,7 +1856,7 @@ func _all_sprites() -> Array[Sprite2D]:
 	var result: Array[Sprite2D] = []
 	for single in [
 		_cotton_bloom, _cotton_launch_flash, _bomb_windup_ring, _bomb_deploy_flash,
-		_bomb_burst_flash, _hug_rush_glow, _hug_rush_flame, _hug_zone_sigil, _hug_zone_floor_glow,
+		_hug_rush_glow, _hug_rush_flame, _hug_zone_sigil, _hug_zone_floor_glow,
 		_hug_landing_flash, _heart_halo, _heart_core, _heart_muzzle_flash, _heart_impact_flash,
 	]:
 		if single != null:
@@ -1855,6 +1870,7 @@ func _all_sprites() -> Array[Sprite2D]:
 	result.append_array(_bomb_rings)
 	result.append_array(_bomb_glows)
 	result.append_array(_bomb_fragments)
+	result.append_array(_bomb_burst_flashes)
 	result.append_array(_bomb_vanish_flashes)
 	result.append_array(_hug_rush_flame_afterimages)
 	result.append_array(_hug_rush_paws)

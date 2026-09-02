@@ -415,13 +415,11 @@ func _verify_event_edges(fixture: Object, canvas: DrawHarness, layout: Dictionar
 	canvas.queue_redraw()
 	await process_frame
 	var host_node: Node = canvas.get_node_or_null(HOST_NAME)
-	var burst_flash: Node = host_node.find_child("CottonBombBurstFlash", true, false) if host_node != null else null
 	var burst_channel: Node = host_node.find_child("CottonBombModularChannel", true, false) if host_node != null else null
 	_expect(
 		_counter(fixture, "bomb_burst") == burst_before + 1
-		and burst_flash is Sprite2D
 		and burst_channel is Node2D
-		and ((burst_flash as Sprite2D).position + (burst_channel as Node2D).position).is_equal_approx(explode_pos_a),
+		and _visible_burst_flash_count(host_node, burst_channel, explode_pos_a) == 1,
 		"explode event beyond the fragment render window must burst once at the event position"
 	)
 	_expect(
@@ -454,13 +452,34 @@ func _verify_event_edges(fixture: Object, canvas: DrawHarness, layout: Dictionar
 	await process_frame
 	_expect(
 		_counter(fixture, "bomb_burst") == burst_before + 2
-		and ((burst_flash as Sprite2D).position + (burst_channel as Node2D).position).is_equal_approx(explode_pos_b),
+		and _visible_burst_flash_count(host_node, burst_channel, explode_pos_b) == 1,
 		"explode event with an unchanged fragment count must still burst at the new position"
 	)
+	# 동시 폭발: 한 컨텍스트에 폭발 이벤트 2개 → 서로 다른 두 좌표의 섬광 노드가 동시에 켜진다.
+	var explode_pos_c := Vector2(140.0, 420.0)
+	var explode_pos_d := Vector2(620.0, 560.0)
+	var simultaneous_context: Dictionary = explode_context_b.duplicate(true)
+	var events_cd: Array = events_b.duplicate(true)
+	events_cd.append({"serial": base_serial + 3, "kind": "explode", "pos": explode_pos_c})
+	events_cd.append({"serial": base_serial + 4, "kind": "explode", "pos": explode_pos_d})
+	simultaneous_context["stage3_teddy_cotton_bomb_events"] = events_cd
+	simultaneous_context["stage3_teddy_cotton_bomb_event_serial"] = base_serial + 4
+	canvas.context = simultaneous_context
+	canvas.queue_redraw()
+	await process_frame
+	canvas.queue_redraw()
+	await process_frame
+	_expect(
+		_counter(fixture, "bomb_burst") == burst_before + 4
+		and _visible_burst_flash_count(host_node, burst_channel, explode_pos_c) == 1
+		and _visible_burst_flash_count(host_node, burst_channel, explode_pos_d) == 1
+		and _visible_burst_flash_count(host_node, burst_channel, explode_pos_b) == 1,
+		"two explode events in one tick must light two distinct burst nodes at their own positions"
+	)
 	# 자연 만료: 남은 지뢰 전부가 같은 틱에 사라지고 파편도 없다 → 소실 팝이 지뢰 수만큼, 채널은 유지.
-	var remaining_bombs: Array = explode_context_b.get("stage3_teddy_cotton_bombs", [])
-	var vanish_events: Array = events_b.duplicate(true)
-	var vanish_serial := base_serial + 2
+	var remaining_bombs: Array = simultaneous_context.get("stage3_teddy_cotton_bombs", [])
+	var vanish_events: Array = events_cd.duplicate(true)
+	var vanish_serial := base_serial + 4
 	for bomb_value in remaining_bombs:
 		vanish_serial += 1
 		vanish_events.append({
@@ -468,7 +487,7 @@ func _verify_event_edges(fixture: Object, canvas: DrawHarness, layout: Dictionar
 			"kind": "vanish",
 			"pos": (bomb_value as Dictionary).get("pos", Vector2.ZERO),
 		})
-	var expiry_context: Dictionary = explode_context_b.duplicate(true)
+	var expiry_context: Dictionary = simultaneous_context.duplicate(true)
 	expiry_context["stage3_teddy_cotton_bombs"] = []
 	expiry_context["stage3_teddy_cotton_fragments"] = []
 	expiry_context["stage3_teddy_cotton_bomb_events"] = vanish_events
@@ -503,7 +522,7 @@ func _verify_event_edges(fixture: Object, canvas: DrawHarness, layout: Dictionar
 	_expect(
 		not (rewound_status.get("active_skills", []) as Array).has("cotton_bomb")
 		and _counter(fixture, "bomb_vanish") == vanish_before + remaining_bombs.size()
-		and _counter(fixture, "bomb_burst") == burst_before + 2,
+		and _counter(fixture, "bomb_burst") == burst_before + 4,
 		"serial rewind without events must neither activate the channel nor fire"
 	)
 	# 면운산화: 준비(5스텝) 뒤 발사(20스텝) 에지에서 발사 섬광 한 번.
@@ -531,7 +550,7 @@ func _verify_event_edges(fixture: Object, canvas: DrawHarness, layout: Dictionar
 	_expect(
 		_counter(fixture, "hug_landing") == landing_before + 1
 		and _counter(fixture, "heart_impact") == impact_before + 1
-		and _counter(fixture, "bomb_burst") == burst_before + 2,
+		and _counter(fixture, "bomb_burst") == burst_before + 4,
 		"event counters must persist across channel switches without re-firing"
 	)
 
@@ -599,6 +618,22 @@ func _verify_registry_tear_down(fixture: Object, canvas: DrawHarness, layout: Di
 			if descendant is GPUParticles2D and (descendant as GPUParticles2D).emitting:
 				emitting += 1
 	_expect(emitting == 0, "registry tear_down must stop every particle emitter")
+
+
+# 지정 좌표(플레이필드)에 켜져 있는 폭발 섬광 노드 수. 풀(CottonBombBurstFlashNN)을 전수 조사한다.
+func _visible_burst_flash_count(host_node: Node, burst_channel: Node, playfield_pos: Vector2) -> int:
+	if host_node == null or not (burst_channel is Node2D):
+		return 0
+	var count := 0
+	for descendant in _collect_descendants(host_node):
+		if not (descendant is Sprite2D) or not str(descendant.name).begins_with("CottonBombBurstFlash"):
+			continue
+		var flash := descendant as Sprite2D
+		if not flash.visible or flash.modulate.a <= 0.01:
+			continue
+		if (flash.position + (burst_channel as Node2D).position).is_equal_approx(playfield_pos):
+			count += 1
+	return count
 
 
 func _collect_descendants(node: Node) -> Array[Node]:
