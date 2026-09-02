@@ -11641,3 +11641,21 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   for player stun, confusion, slow, reverse, burn, and dash-block statuses.
   It retains no per-slot state. `status_effect_overlay_renderer.gd` remains the
   production call owner and delegates the screen-top strip exactly once.
+
+## 2026-09-03 Guardian codex and star presentation
+
+- `scripts/lingpet/guardian_codex_discovery_recorder.gd` owns normalized
+  identity-reveal IDs and registry dispatch to the independent codex store.
+  Boundary / compatibility keys are `guardian_codex_store`,
+  `guardian:first_seen:`, the legacy feature-flag bypass, and the stable
+  `accepted` / `changed` / `reason` / `pet_id` / `discovery_id` result fields.
+- `scripts/lingpet/guardian_codex_store.gd` owns schema-checked immediate
+  first-seen persistence, idempotent discovery replay/conflict handling, sorted
+  reads, clear/load/save summaries, and save-failure rollback. Boundary /
+  compatibility keys are `user://guardian_codex.cfg`, schema version `1`, and
+  the `meta`, `first_seen_pet_ids`, and `discovery_events` ConfigFile sections.
+- `scripts/lingpet/lingpet_guardian_star_presentation.gd` owns the pure
+  loadout/profile quality projection, weighted score, one-to-five-star tiers,
+  star glyph text, and display-name formatting. Boundary / compatibility keys
+  are `guardian_quality_score`, `guardian_star_rating`, `normalized_quality`,
+  the two skill slots, and the current three-rank skill-level clamp.
