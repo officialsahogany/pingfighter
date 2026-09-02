@@ -23,8 +23,8 @@ func _init() -> void:
 		_expect(skill_ids[2] == "shield_kiting", "third smasher representative skill should resolve to shield_kiting")
 		var skill_data_value: Variant = screen.call("_get_skill_preview_data", smasher, 0)
 		var skill_data: Dictionary = skill_data_value if skill_data_value is Dictionary else {}
-		_expect(str(skill_data.get("korean", "")) == "파워스매싱", "hover data should expose localized skill name")
-		_expect(str(skill_data.get("description", "")).find("강력한 스매시") >= 0, "hover data should include the skill description")
+		_expect(str(skill_data.get("korean", "")) == "천뢰격", "hover data should expose localized skill name")
+		_expect(str(skill_data.get("description", "")).find("하늘의 벼락") >= 0, "hover data should include the rebranded skill description")
 
 	var commando := _get_character_by_runtime_id(characters, "soldier")
 	_expect(not commando.is_empty(), "commando character data should be present")
@@ -35,7 +35,7 @@ func _init() -> void:
 		_expect(commando_skill_ids[0] == "commando_pistol", "commando pistol should keep its full runtime skill id")
 		var pistol_data_value: Variant = screen.call("_get_skill_preview_data", commando, 0)
 		var pistol_data: Dictionary = pistol_data_value if pistol_data_value is Dictionary else {}
-		_expect(str(pistol_data.get("korean", "")) == "베레타", "commando pistol hover data should resolve the tooltip name")
+		_expect(str(pistol_data.get("korean", "")) == "삼안속총", "commando pistol hover data should resolve the tooltip name")
 		_expect(str(pistol_data.get("description", "")).strip_edges() != "", "commando pistol hover data should include a description")
 
 	var viper := _get_character_by_runtime_id(characters, "viper")
@@ -44,9 +44,9 @@ func _init() -> void:
 		var viper_skill_ids_value: Variant = screen.call("_get_character_skill_preview_ids", viper)
 		var viper_skill_ids: Array = viper_skill_ids_value if viper_skill_ids_value is Array else []
 		_expect(viper_skill_ids.size() >= 3, "viper representative icons should resolve skill ids")
-		_expect(viper_skill_ids[0] == "shadow_step", "Serin first representative skill should be Shadow Backstep")
-		_expect(viper_skill_ids[1] == "marshal_kick", "Serin second representative skill should be Marshal Kick")
-		_expect(viper_skill_ids[2] == "blade_rush", "Serin third representative skill should be Air Blade")
+		_expect(viper_skill_ids[0] == "shadow_step", "Serin first representative skill should be Afterimage Reversal Step")
+		_expect(viper_skill_ids[1] == "marshal_kick", "Serin second representative skill should be Wall-Climbing Flying Dragon Kick")
+		_expect(viper_skill_ids[2] == "blade_rush", "Serin third representative skill should be Violet-Haze Sky Blade")
 
 	var blacksmith := _get_character_by_runtime_id(characters, "blacksmith")
 	_expect(not blacksmith.is_empty(), "Kohaku / Baltor character data should be present")

@@ -1,6 +1,6 @@
 extends RefCounted
 # 바이퍼(테스트/주니어리그) 연습모드 튜토리얼 — 상태머신 코어 (Slice 1).
-# 진입 시 정지된 공을 쉐도우 백스텝으로 맞추고 마샬킥까지 연계 성공해야 본게임에
+# 진입 시 정지된 공을 잔영회신보로 맞추고 등벽비룡각까지 연계 성공해야 본게임에
 # 진입한다(무한 재시도, 스킵 없음 — D1). 이 모듈은 순수 로직만 소유한다:
 #   - viper_skill_runtime.get_snapshot() 폴링으로 콤보 전이 감지
 #     (shadow_hit_consumed 상승엣지 → marshal_ball_hit 상승엣지)
@@ -23,11 +23,11 @@ const PHASE_AWAIT_SHADOW := "await_shadow"
 const PHASE_AWAIT_MARSHAL := "await_marshal"
 const PHASE_COMPLETE := "complete"
 
-# 마샬킥 연계 시도 제한시간: 쉐백 명중 후 이 시간 안에 마샬킥이 착지하지 않으면
+# 등벽비룡각 연계 시도 제한시간: 잔영회신보 명중 후 이 시간 안에 등벽비룡각이 착지하지 않으면
 # (윈도우 만료 90f=1.5s + 시전/비행 여유) 재시도로 되돌린다.
 const MARSHAL_ATTEMPT_TIMEOUT_SECONDS := 8.0
 
-# 정지공 홀드 위치: "지상" 쉐도우 백스텝으로 반드시 닿는 높이(라이브 QA 2회 하향
+# 정지공 홀드 위치: "지상" 잔영회신보로 반드시 닿는 높이(라이브 QA 2회 하향
 # 545→620→685). 지상 캐스트의 웨이브/홀로그램 히트 밴드는 패들 중심 y=725
 # (PLAYER_Y 700 + 패들높이/2)에서 수평 이동하며 웨이브 밴드는 y 680~770 —
 # 620은 46px 미달로 공중 캐스트를 강제했다. 685는 공 rect(671~699)가 밴드와
@@ -41,8 +41,8 @@ const FONT_SIZE := 24
 const MIN_FONT_SIZE := 18
 
 # 주의: 연결자로 "→"를 쓰면 키캡 토크나이저가 방향키 키캡으로 렌더하므로 단어를 쓴다.
-const SHADOW_MESSAGE := "A / D 이동 중 S ( 활주 ) 후 다시 S - 쉐도우 백스텝으로 공 맞추기"
-const MARSHAL_MESSAGE := "이어서 S - 마샬킥 연계!"
+const SHADOW_MESSAGE := "A / D 이동 중 S ( 활주 ) 후 다시 S - 잔영회신보로 공 맞추기"
+const MARSHAL_MESSAGE := "이어서 S - 등벽비룡각 연계!"
 const SHADOW_MESSAGE_KEY := "tutorial.viper.practice.shadow.keyboard"
 const MARSHAL_MESSAGE_KEY := "tutorial.viper.practice.marshal.keyboard"
 const SHADOW_GAMEPAD_MESSAGE_KEY := "tutorial.viper.practice.shadow.gamepad"
@@ -69,7 +69,7 @@ func update(delta: float, owner: Object, registry: Object = null, module_getter:
 	if is_active():
 		# 연습 중에는 서브 플로우를 계속 잠근다. 득점/리셋 경로(reset_round_wait)가
 		# waiting_for_serve 를 되살려도 다음 프레임에 재차 내려 연습 도중 서브가
-		# 절대 발사되지 않게 한다(S4). 완료 후에는 건드리지 않는다 — 마샬킥이 발사한
+		# 절대 발사되지 않게 한다(S4). 완료 후에는 건드리지 않는다. 등벽비룡각이 발사한
 		# 공으로 랠리가 이미 라이브이고, 이후 첫 득점의 정상 리셋이 서브를 복원한다.
 		_hold_round_serve(registry)
 		_sustain_practice_resources(owner, registry)
@@ -142,9 +142,9 @@ func get_message() -> String:
 	var gamepad: bool = _grip_style == "gamepad"
 	match _phase:
 		PHASE_AWAIT_SHADOW:
-			return LanguageSettings.translate(SHADOW_GAMEPAD_MESSAGE_KEY, "이동 중 B ( 활주 ) 후 A / X - 쉐도우 백스텝으로 공 맞추기") if gamepad else LanguageSettings.translate(SHADOW_MESSAGE_KEY, SHADOW_MESSAGE)
+			return LanguageSettings.translate(SHADOW_GAMEPAD_MESSAGE_KEY, "이동 중 B ( 활주 ) 후 A / X - 잔영회신보로 공 맞추기") if gamepad else LanguageSettings.translate(SHADOW_MESSAGE_KEY, SHADOW_MESSAGE)
 		PHASE_AWAIT_MARSHAL:
-			return LanguageSettings.translate(MARSHAL_GAMEPAD_MESSAGE_KEY, "이어서 A / X - 마샬킥 연계!") if gamepad else LanguageSettings.translate(MARSHAL_MESSAGE_KEY, MARSHAL_MESSAGE)
+			return LanguageSettings.translate(MARSHAL_GAMEPAD_MESSAGE_KEY, "이어서 A / X - 등벽비룡각 연계!") if gamepad else LanguageSettings.translate(MARSHAL_MESSAGE_KEY, MARSHAL_MESSAGE)
 	return ""
 
 
@@ -219,6 +219,7 @@ func _update_await_marshal(delta: float, owner: Object, registry: Object) -> boo
 			return true
 	_marshal_attempt_elapsed += max(0.0, delta)
 	if _marshal_attempt_elapsed >= MARSHAL_ATTEMPT_TIMEOUT_SECONDS:
+		_clear_stale_ball_effects_on_retry(registry)
 		_begin_await_shadow(true)
 		return true
 	return false
@@ -289,6 +290,22 @@ func _stage_held_ball(owner: Object) -> void:
 	owner.set("ball_active", true)
 
 
+# 재시도 전환은 라운드 리셋 없이 공을 홀드로 되돌린다 — 허공환영 환영·락이
+# 남으면 홀드 중에도 표시되고 재상승 첫 프레임의 보스 AI가 stale 락을
+# 재사용한다. timeout 재시도는 hold/skip 조기 반환 때문에 공-경로 훅에
+# 닿지 않으므로 여기서 직접 정리한다(score-loss 재시도는 registry가 없는
+# notify_ball_lost로 진입해 ball_update_controller 인터셉트가 같은
+# clear_decoys_and_lock 체인을 수행한다 — 정리 계약은 공용).
+func _clear_stale_ball_effects_on_retry(registry: Object) -> void:
+	if registry == null or not registry.has_method("get_cached_instance"):
+		return
+	var void_phantom_state: Variant = registry.get_cached_instance("smasher_void_phantom_state")
+	if typeof(void_phantom_state) != TYPE_OBJECT or not is_instance_valid(void_phantom_state):
+		return
+	if (void_phantom_state as Object).has_method("clear_decoys_and_lock"):
+		(void_phantom_state as Object).clear_decoys_and_lock()
+
+
 func _begin_await_shadow(is_retry: bool) -> void:
 	_phase = PHASE_AWAIT_SHADOW
 	_marshal_attempt_elapsed = 0.0
@@ -307,7 +324,7 @@ func _begin_await_marshal() -> void:
 
 
 # 연습 자원 유지(라이브 QA 피드백): 성공 전까지 게이지를 항상 최대(500)로 채우고,
-# 쉐도우 백스텝/마샬킥 쿨타임을 0으로 유지해 무한 재시도를 막지 않는다. 다른 스킬
+# 잔영회신보/등벽비룡각 쿨타임을 0으로 유지해 무한 재시도를 막지 않는다. 다른 스킬
 # 쿨타임은 건드리지 않으며, 완료 후에는 정상 게이지/쿨타임 규칙으로 복귀한다
 # (마지막 시전의 쿨타임은 본게임에 자연스럽게 남는다).
 func _sustain_practice_resources(owner: Object, registry: Object) -> void:

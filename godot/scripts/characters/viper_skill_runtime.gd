@@ -15,6 +15,7 @@ const ViperSkillBladeWindowRuntime := preload("res://scripts/characters/viper_sk
 const ViperSkillChaosSpearEffectRenderer := preload("res://scripts/characters/viper_skill_chaos_spear_effect_renderer.gd")
 const ViperSkillChaosSpearBallMotionRuntime := preload("res://scripts/characters/viper_skill_chaos_spear_ball_motion_runtime.gd")
 const ViperSkillChaosSpearRuntime := preload("res://scripts/characters/viper_skill_chaos_spear_runtime.gd")
+const ViperChaosBlackholeOverlapRegistry := preload("res://scripts/characters/viper_chaos_blackhole_overlap_registry.gd")
 const ViperSkillCommandTracker := preload("res://scripts/characters/viper_skill_command_tracker.gd")
 const ViperSkillContextBuilder := preload("res://scripts/characters/viper_skill_context_builder.gd")
 const ViperSkillContactRuntime := preload("res://scripts/characters/viper_skill_contact_runtime.gd")
@@ -107,9 +108,9 @@ const IGNITION_TIMER_STACK_SPACING := 18.0; const IGNITION_TIMER_STACK_KEY := "i
 const IGNITION_AURA_EFFECT_SHEET_COLS := 4; const IGNITION_AURA_EFFECT_SHEET_ROWS := 4; const IGNITION_AURA_EFFECT_FRAME_INTERVAL_MSEC := 70
 const BLADE_COMBO_POP_MIN_OFFSET := -40.0; const BLADE_COMBO_POP_EXTRA := 80.0; const DARK_BLADE_AUTO_FIRE_START_FRAMES := 48.0; const DARK_BLADE_AUTO_FIRE_END_FRAMES := 84.0; const DARK_BLADE_AUTO_FIRE_NEAR_Y := 150.0
 const BLADE_AIR_RISE_FRAMES := 18.0; const BLADE_DARK_RISE_FRAMES := 27.0; const BLADE_AIR_JUMP_PEAK := 80.0; const BLADE_DARK_JUMP_PEAK := 320.0
-# Air Blade follow-up windows after the projectile fires (W press time): Air Blade W+0.6.
+# Violet-Haze Sky Blade follow-up windows after the projectile fires (W press time): Violet-Haze Sky Blade W+0.6.
 # Sequential chain (2026-06-26): when BOTH Venom Edge + Dark Blade are equipped,
-# Air Blade W resolves to Dark Blade across the whole window; Venom Edge is reached
+# Violet-Haze Sky Blade W resolves to Dark Blade across the whole window; Venom Edge is reached
 # from Dark Blade's own phase-2 follow-up window after the combo delay.
 # Window ownership is resolved in ViperSkillBladeMotionRuntime.try_phase2_followup_activation.
 const NERVE_STRIKE_WINDOW_START_FRAMES := 66.0; const NERVE_STRIKE_WINDOW_END_FRAMES := 102.0; const NERVE_STRIKE_DARK_BLADE_SPLIT_FRAMES := 84.0
@@ -216,7 +217,7 @@ var marshal_start_pos := Vector2.ZERO; var marshal_visual_pos := Vector2.ZERO; v
 var marshal_wall_side := 0  # +1 if wall is to viewer-right of start, -1 to viewer-left, 0 inactive
 var marshal_reclimb_start_pos := Vector2.ZERO; var marshal_charge_start_pos := Vector2.ZERO; var marshal_return_start_pos := Vector2.ZERO
 var marshal_ball_hit := false; var marshal_activation_msec := -100000; var marshal_hit_msec := -100000
-# 킥 읽기 실패 이벤트: 쉐도우 백스텝 / 마샬 킥이 공을 실제로 때린 순간마다 1씩
+# 킥 읽기 실패 이벤트: 잔영회신보 / 등벽비룡각이 공을 실제로 때린 순간마다 1씩
 # 올라가는 **단조 serial**(라운드/매치 리셋에도 되감지 않는다 — 되감으면 ABA로
 # 다음 라운드 첫 킥의 판정이 생략된다). 보스 AI 예측은 id 차이를 보고 '못 본 사이
 # 들어온 킥 수'만큼 굴린다(프레임 재굴림 금지 = per-opportunity 계약).
@@ -394,7 +395,7 @@ func get_boss_ai_context() -> Dictionary:
 	return context
 
 # 킥이 공을 실제로 때린 프레임에만 호출한다(발동/모션 시작이 아니라 적중).
-# chained = 쉐도우 백스텝에서 곧바로 이어진 연계 킥인지.
+# chained = 잔영회신보에서 곧바로 이어진 연계 킥인지.
 func mark_kick_read_event(chained: bool) -> void:
 	kick_read_event_id += 1
 	# 연계 이벤트도 별도 단조 serial로 센다 — 소비자가 밀린 이벤트를 몰아 굴릴 때
@@ -434,7 +435,7 @@ func update_effects(fps_scale: float, _current_msec: int, context: Dictionary, d
 	ViperSkillIgnitionAuraRuntime.update_effects(self, fps_scale, context, deps, {"ember_interval_frames": IGNITION_EMBER_INTERVAL_FRAMES, "ember_limit": IGNITION_EMBER_LIMIT})
 	ViperSkillDualGlitchCloneRuntime.update_clone_lifecycle(self, fps_scale, context, deps, {"startup_frames": DUAL_GLITCH_STARTUP_FRAMES, "spawn_frames": DUAL_GLITCH_SPAWN_FRAMES, "fade_frames": DUAL_GLITCH_FADE_FRAMES, "evaporation_frames": DUAL_GLITCH_EVAPORATION_FRAMES})
 	ViperSkillDualGlitchCloneRuntime.update_clone_dive_entries(self, fps_scale, deps, {"telegraph_frames": DUAL_GLITCH_DIVE_TELEGRAPH_FRAMES, "shockwave_frames": DIVE_SHOCKWAVE_FRAMES, "particle_limit": DIVE_PARTICLE_LIMIT})
-	return ViperSkillChaosSpearRuntime.update_effects(self, fps_scale, context, deps, {"startup_frames": CHAOS_STARTUP_FRAMES, "travel_frames": CHAOS_TRAVEL_FRAMES, "impact_frames": CHAOS_IMPACT_FRAMES, "blackhole_frames": CHAOS_BLACKHOLE_FRAMES, "fade_frames": CHAOS_FADE_FRAMES, "prep_reduction_values": FOUR_POISONS_PREP_REDUCTION_PCT_BY_LEVEL, "prep_reduction_cap": FOUR_POISONS_PREP_REDUCTION_PCT_CAP, "prep_reduction_per_extra": FOUR_POISONS_PREP_REDUCTION_PCT_PER_EXTRA_LEVEL})
+	return ViperSkillChaosSpearRuntime.update_effects(self, fps_scale, context, deps, {"startup_frames": CHAOS_STARTUP_FRAMES, "travel_frames": CHAOS_TRAVEL_FRAMES, "impact_frames": CHAOS_IMPACT_FRAMES, "blackhole_frames": CHAOS_BLACKHOLE_FRAMES, "fade_frames": CHAOS_FADE_FRAMES, "overlap_radius": CHAOS_PULL_RADIUS, "prep_reduction_values": FOUR_POISONS_PREP_REDUCTION_PCT_BY_LEVEL, "prep_reduction_cap": FOUR_POISONS_PREP_REDUCTION_PCT_CAP, "prep_reduction_per_extra": FOUR_POISONS_PREP_REDUCTION_PCT_PER_EXTRA_LEVEL})
 func apply_shadow_step_ball_motion(fps_scale: float, scene: Dictionary, context: Dictionary, deps: Dictionary) -> Dictionary:
 	return ViperSkillShadowStepBallMotionRuntime.apply_motion(self, fps_scale, scene, context, deps, {"wave_speed": SHADOW_STEP_WAVE_SPEED, "wave_trail_max": SHADOW_STEP_WAVE_TRAIL_MAX, "wave_collision_size": SHADOW_STEP_WAVE_COLLISION_SIZE, "wave_gradient_size": SHADOW_STEP_WAVE_GRADIENT_SIZE, "hologram_frames": SHADOW_STEP_HOLOGRAM_FRAMES})
 func _get_shadow_step_hit_constants() -> Dictionary: return {"dark_blade": DARK_BLADE, "core_flip_dash_start_valid_after_msec": CORE_FLIP_DASH_START_VALID_AFTER_MSEC, "marshal_delay_frames": SHADOW_STEP_MARSHAL_DELAY_FRAMES, "hit_speed_min": SHADOW_STEP_HIT_SPEED_MIN, "hit_speed_max": SHADOW_STEP_HIT_SPEED_MAX, "hit_curve_min": SHADOW_STEP_HIT_CURVE_MIN, "hit_curve_max": SHADOW_STEP_HIT_CURVE_MAX, "hit_force_min": SHADOW_STEP_HIT_FORCE_MIN, "hit_force_max": SHADOW_STEP_HIT_FORCE_MAX, "min_hit_speed": SHADOW_STEP_MIN_HIT_SPEED, "hit_gold": SHADOW_STEP_HIT_GOLD, "airborne_gold_mult": SHADOW_STEP_AIRBORNE_GOLD_MULT, "shake_amount_base": SHADOW_HIT_SHAKE_AMOUNT_BASE, "shake_amount_center_bonus": SHADOW_HIT_SHAKE_AMOUNT_CENTER_BONUS, "shake_intensity_base": SHADOW_HIT_SHAKE_INTENSITY_BASE, "shake_intensity_center_bonus": SHADOW_HIT_SHAKE_INTENSITY_CENTER_BONUS, "particle_intensity_base": SHADOW_HIT_PARTICLE_INTENSITY_BASE, "particle_intensity_center_bonus": SHADOW_HIT_PARTICLE_INTENSITY_CENTER_BONUS, "energy_scale_base": SHADOW_HIT_ENERGY_SCALE_BASE, "energy_scale_center_bonus": SHADOW_HIT_ENERGY_SCALE_CENTER_BONUS, "energy_intensity_base": SHADOW_HIT_ENERGY_INTENSITY_BASE, "energy_intensity_center_bonus": SHADOW_HIT_ENERGY_INTENSITY_CENTER_BONUS}
@@ -490,6 +491,7 @@ func _start_chaos_spear(player_pos: Vector2, special_gauge: float, config: Dicti
 func _release_chaos_blackhole(early_hit: bool, context: Dictionary, deps: Dictionary) -> void:
 	if chaos_state != "blackhole":
 		return
+	ViperChaosBlackholeOverlapRegistry.unregister_blackhole(self)
 	if early_hit:
 		# 히트 경로가 이 프레임에 skip=false와 공 속도를 직접 쓰므로 소유권을 즉시 끊는다.
 		# 남겨두면 같은 프레임에 다른 시스템(포세이돈 캡처 등)이 플래그를 잡았을 때
@@ -502,6 +504,13 @@ func _release_chaos_blackhole(early_hit: bool, context: Dictionary, deps: Dictio
 	if early_hit:
 		chaos_cancel_flash_frames = 16.0
 	audio_router.stop_chaos_phase_sounds(deps)
+func register_chaos_blackhole_overlap(total_frames: float, overlap_radius: float) -> Dictionary:
+	return ViperChaosBlackholeOverlapRegistry.register_blackhole(self, total_frames, overlap_radius)
+func consume_overlapping_chaos_blackhole() -> void:
+	if chaos_state != "blackhole":
+		return
+	chaos_release_pending = false; chaos_release_velocity = Vector2.ZERO; chaos_ball_motion_owned = false
+	chaos_prev_ball_valid = false; chaos_blackhole_origin_valid = false; chaos_state = "fade"; chaos_phase_frames = 0.0
 func _release_chaos_blackhole_from_hit_result(deps: Dictionary, context: Dictionary = {}) -> bool:
 	if chaos_state != "blackhole":
 		return false
@@ -517,6 +526,7 @@ func _reset_dual_glitch_runtime(clear_command: bool = false) -> void:
 	if clear_command:
 		dual_glitch_cmd_buffer.clear()
 func _reset_chaos_spear_runtime(clear_command: bool = false, deps: Dictionary = {}) -> void:
+	ViperChaosBlackholeOverlapRegistry.unregister_blackhole(self)
 	# 소유권 토큰은 "미소비 pending 해제를 와이프하는 fade-end 자연 reset"에서만
 	# 살아남는다(clear_command=false + pending 잔존) — 연출 일시정지 창에서 update_ball이
 	# 멈춘 채 만료->fade가 끝난 케이스로, 그때만 chaos가 공유 skip 플래그의 유일한

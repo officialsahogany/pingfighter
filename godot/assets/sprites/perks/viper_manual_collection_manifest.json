@@ -41,7 +41,7 @@
     {
       "perk_id": "double_marshal_kick",
       "skill_id": "phantom_kick",
-      "display_name_ko": "환영연각 비급",
+      "display_name_ko": "연환무영각 비급",
       "runtime_path": "res://assets/sprites/perks/viper_hwanyeong_yeongak_manual_icon.png",
       "sha256": "8829770eedf4fbff3b7de8ee6b633edadfaff03c78d661ce05054ff56804c31c"
     },

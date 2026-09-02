@@ -120,6 +120,11 @@ static func _update_impact(runtime: Object, context: Dictionary, deps: Dictionar
 		runtime.chaos_state = "blackhole"; runtime.chaos_phase_frames = 0.0; runtime.chaos_current = runtime.chaos_target
 		var ball_pos: Vector2 = _get_vector2(context.get("ball_pos", Vector2.ZERO), Vector2.ZERO)
 		runtime.chaos_prev_ball_center = ball_pos; runtime.chaos_prev_ball_valid = true; runtime.chaos_blackhole_ball_origin = runtime.chaos_prev_ball_center; runtime.chaos_blackhole_origin_valid = true; runtime.chaos_absorb_poll_frames = 0.0; runtime.chaos_gold_ticks_paid = 0; runtime.chaos_fx_spawn_msec_seed = Time.get_ticks_msec()
+		if runtime.has_method("register_chaos_blackhole_overlap"):
+			runtime.register_chaos_blackhole_overlap(
+				float(constants.get("blackhole_frames", 180.0)),
+				float(constants.get("overlap_radius", 175.0))
+			)
 
 
 static func _get_vector2(value: Variant, fallback: Vector2) -> Vector2:

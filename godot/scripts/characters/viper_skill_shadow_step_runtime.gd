@@ -112,7 +112,7 @@ static func apply_hit(runtime: Object, hit_center: Vector2, hit_size: Vector2, c
 		runtime._spawn_fallback_hit_impact(ball_pos, next_vel, deps, Color(0.72, 0.0, 1.0, 1.0), particle_intensity, energy_scale, energy_intensity)
 	runtime._mark_kick_skill_knockback_pending(deps)
 	runtime._mark_kick_guard_speed_reduction_pending()
-	# 이 킥에 대한 보스 읽기 판정을 1회 발행(쉐도우 백스텝은 연계의 시작이라 chained=false).
+	# 이 킥에 대한 보스 읽기 판정을 1회 발행(잔영회신보는 연계의 시작이라 chained=false).
 	runtime.mark_kick_read_event(false)
 	runtime.shadow_starburst_active = true
 	runtime.shadow_starburst_pos = ball_pos
@@ -168,7 +168,7 @@ static func _update_phantom_strike(runtime: Object, fps_scale: float) -> void:
 		# Python pingfighter.py:106225 parity — on a whiff (phantom-strike buff
 		# expired without a ball hit), also close the paddle-hit fallback path so a
 		# later unrelated paddle bounce inside the 5s window can NOT be treated as a
-		# shadow-step hit and falsely open the Marshal Kick chain window.
+		# shadow-step hit and falsely open the Wall-Climbing Flying Dragon Kick chain window.
 		if not runtime.shadow_hit_consumed:
 			runtime._clear_shadow_kick_ready()
 

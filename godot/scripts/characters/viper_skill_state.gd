@@ -32,6 +32,10 @@ func restore_save_snapshot(snapshot: Dictionary) -> Dictionary:
 	return apply_save_snapshot(snapshot)
 
 
+func refund_skill_cooldown(skill_name: String) -> void:
+	cooldowns.erase(skill_name)
+
+
 func _restore_string_keyed_dictionary(value: Variant) -> Dictionary:
 	var result: Dictionary = {}
 	if not (value is Dictionary):

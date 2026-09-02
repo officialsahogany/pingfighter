@@ -1,6 +1,7 @@
 extends RefCounted
 
 const SKILL_PHANTOM_KICK := "phantom_kick"
+const END_EPSILON_SECONDS := 0.00001
 
 var _active: bool = false
 var _elapsed: float = 0.0
@@ -19,7 +20,7 @@ func update(delta: float) -> void:
 	if not _active:
 		return
 	_elapsed += delta
-	if _elapsed >= _duration:
+	if _elapsed + END_EPSILON_SECONDS >= _duration:
 		_active = false
 
 

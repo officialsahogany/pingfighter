@@ -225,6 +225,7 @@ env:
     res://tests/treasure_map_fusion_cost_smoke.gd
     res://tests/treasure_map_perk_port_smoke.gd
     res://tests/common_mugong_item_rebrand_smoke.gd
+    res://tests/feedback20_dc_serin_chosik_smoke.gd
     res://tests/match_player_skill_deps_builder_smoke.gd
     res://tests/online_match_mvp_smoke.gd
     res://tests/online_enet_loopback_smoke.gd
@@ -233,6 +234,7 @@ env:
     res://tests/lingpet_duration_field_gauge_smoke.gd
     res://tests/weather_event_render_budget_smoke.gd
     res://tests/player_rain_wetness_lifecycle_smoke.gd
+    res://tests/energy_ball_fx_host_lifecycle_smoke.gd
     res://tests/stage4_ponk_fx_host_lifecycle_smoke.gd
     res://tests/stage_ball_spawn_intro_map_boundary_lifecycle_smoke.gd
     res://tests/limit_league_tier_smoke.gd
@@ -380,6 +382,12 @@ env:
     res://tests/vision_modifier_movement_latch_smoke.gd
     res://tests/runtime_perk_stage_start_item_grant_smoke.gd
     res://tests/guardian_active_cooldown_scale_smoke.gd
+    res://tests/mika_hanmiryang_max_idle_runtime_smoke.gd
+    res://tests/mika_hanmiryang_fullmotion_runtime_smoke.gd
+    res://tests/serin_max_idle_runtime_smoke.gd
+    res://tests/serin_click_runtime_smoke.gd
+    res://tests/serin_chest_click_runtime_smoke.gd
+    res://tests/character_select_live2d_touch_cursor_smoke.gd
     res://tests/feedback19_guardian_star_compression_smoke.gd
 
 jobs:

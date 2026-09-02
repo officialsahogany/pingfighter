@@ -274,7 +274,7 @@ static func _apply_charge_hit(runtime: Object, next_pos: Vector2, ball_pos: Vect
 	# 보스 읽기 판정 이벤트는 '타격 확정' 시점에 발행한다. 아래쪽에서
 	# _clear_phantom_kick_chain_window()가 marshal_from_shadow_step_chain을 지우므로
 	# 뒤에서 읽으면 연계 가산이 조용히 사라진다.
-	# ⚠️더블 마샬(팬텀 킥)은 제외한다. 같은 함수를 지나지만 그건 이 마샬 킥
+	# ⚠️연환무영각은 제외한다. 같은 함수를 지나지만 그건 이 등벽비룡각
 	# 기회의 후반부이지 새 기회가 아니다 — 발행하면 풀연계가 2회가 아니라 3회
 	# 판정을 받아 극한 26%가 37.9%로 부푼다(승인된 계약은 2회다).
 	if not runtime.marshal_is_double:

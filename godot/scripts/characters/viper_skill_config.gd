@@ -53,18 +53,18 @@ const COOLDOWN_SECONDS := {
 const SKILL_DATA := {
 	"shadow_step": {
 		"name": "shadow_step",
-		"korean": "쉐도우 백스텝",
+		"korean": "잔영회신보",
 		"cost": 100.0,
 		"color": Color(100.0 / 255.0, 0.0, 180.0 / 255.0),
 		"cooldown": 15.0,
-		"description": "활주하기 전 위치로 순간이동합니다.\n빠르게 뒷차기를 하며 연계기를 엽니다.\n마샬 킥 또는 혈영참 선행기술.",
+		"description": "활주하기 전 위치로 순간이동합니다.\n빠르게 뒷차기를 하며 연계기를 엽니다.\n등벽비룡각 또는 혈영참 선행기술.",
 		"how_to_use": "활주 중 또는 직후 S키로 발동",
 		"motion_hint": "잔상 남기고 시작 위치로 텔레포트",
 		"effect_type": "shadow_teleport",
 	},
 	"blade_rush": {
 		"name": "blade_rush",
-		"korean": "에어 블레이드",
+		"korean": "자하공인",
 		"cost": 200.0,
 		"color": Color(200.0 / 255.0, 50.0 / 255.0, 1.0),
 		"cooldown": 20.0,
@@ -97,23 +97,23 @@ const SKILL_DATA := {
 	},
 	"marshal_kick": {
 		"name": "marshal_kick",
-		"korean": "마샬 킥",
+		"korean": "등벽비룡각",
 		"cost": 80.0,
 		"color": Color(130.0 / 255.0, 0.0, 200.0 / 255.0),
 		"cooldown": 25.0,
 		"description": "벽을 짚은 뒤 강한 반동으로 돌진합니다.\n공을 향해 날아가 발로 찹니다.\n다양한 콤보 연계에 사용됩니다.",
-		"how_to_use": "쉐도우 백스텝, 블레이드 계열, 화랑비천각 발동 후",
+		"how_to_use": "잔영회신보, 블레이드 계열, 화랑비천각 발동 후",
 		"motion_hint": "벽점프 후 공 쪽으로 돌진",
 		"effect_type": "wall_dive_purple",
 	},
 	"phantom_kick": {
 		"name": "phantom_kick",
-		"korean": "환영연각",
+		"korean": "연환무영각",
 		"cost": 60.0,
 		"color": Color(180.0 / 255.0, 0.0, 1.0),
 		"cooldown": 40.0,
-		"description": "마샬 킥 반동에 암흑 에너지를 싣습니다.\n쉐도우 백스텝 연계 시 공중 백스텝만 가능합니다.",
-		"how_to_use": "마샬 킥 적중 후 S키 또는 아래쪽 방향키",
+		"description": "등벽비룡각 반동에 암흑 에너지를 싣습니다.\n잔영회신보 연계 시 공중 백스텝만 가능합니다.",
+		"how_to_use": "등벽비룡각 적중 후 S키 또는 아래쪽 방향키",
 		"motion_hint": "암흑반물질 발차기",
 		"effect_type": "wall_dive_purple",
 	},
@@ -123,8 +123,8 @@ const SKILL_DATA := {
 		"cost": 150.0,
 		"color": Color(120.0 / 255.0, 0.0, 30.0 / 255.0),
 		"cooldown": 45.0,
-		"description": "공을 타격한 뒤 붉게 빛나는 1초 안에 공중에서 강화 검기를 쏩니다.\n검기 적중 시 마샬 킥 윈도우가 열립니다.\n검붉은 강화 검기에 맞은 공은 난이도와 관계없이 공속 상한 50을 적용합니다.",
-		"how_to_use": "쉐도우 백스텝, 에어 블레이드, 마샬 킥/환영연각/화랑비천각 타격 후",
+		"description": "공을 타격한 뒤 붉게 빛나는 1초 안에 공중에서 강화 검기를 쏩니다.\n검기 적중 시 등벽비룡각 윈도우가 열립니다.\n검붉은 강화 검기에 맞은 공은 난이도와 관계없이 공속 상한 50을 적용합니다.",
+		"how_to_use": "잔영회신보, 자하공인, 등벽비룡각/연환무영각/화랑비천각 타격 후",
 		"motion_hint": "공중에서 검붉은 강화 검기 발사",
 		"effect_type": "slash_dark",
 	},
@@ -400,12 +400,12 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 		return
 	match skill_name:
 		"shadow_step":
-			data["korean"] = "Shadow Backstep"
+			data["korean"] = "Afterimage Reversal Step"
 			data["description"] = "Teleport back to the position before your dash. Opens combo routes with a fast back kick."
 			data["how_to_use"] = "Press S during or right after dash"
 			data["motion_hint"] = "Leave an afterimage and teleport to the start point"
 		"blade_rush":
-			data["korean"] = "Air Blade"
+			data["korean"] = "Violet-Haze Sky Blade"
 			data["description"] = "Fire a blade wave forward while airborne. Has a short windup; balls hit by it curve sharply along their travel direction and use a speed cap of 40 regardless of difficulty."
 			data["how_to_use"] = "Press W or Up while airborne"
 			data["motion_hint"] = "Fire a giant purple slash forward"
@@ -420,19 +420,19 @@ func _localize_skill_data(data: Dictionary, skill_name: String) -> void:
 			data["how_to_use"] = "Hold S or Down for 0.3s while airborne"
 			data["motion_hint"] = "Full-reach circular thunder slow"
 		"marshal_kick":
-			data["korean"] = "Martial Kick"
+			data["korean"] = "Wall-Climbing Flying Dragon Kick"
 			data["description"] = "Kick off a wall and rush toward the ball. Used as a combo bridge."
-			data["how_to_use"] = "After Shadow Backstep, blade skills, or Hwarang Sky-Flying Kick"
+			data["how_to_use"] = "After Afterimage Reversal Step, blade skills, or Hwarang Sky-Flying Kick"
 			data["motion_hint"] = "Wall-jump and rush toward the ball"
 		"phantom_kick":
-			data["korean"] = "Phantom Chain Kick"
-			data["description"] = "Load dark energy into the rebound from Martial Kick."
-			data["how_to_use"] = "Press S or Down after Martial Kick hits"
+			data["korean"] = "Chain Shadowless Kick"
+			data["description"] = "Load dark energy into the rebound from Wall-Climbing Flying Dragon Kick."
+			data["how_to_use"] = "Press S or Down after Wall-Climbing Flying Dragon Kick hits"
 			data["motion_hint"] = "Dark antimatter kick"
 		"dark_blade":
 			data["korean"] = "Blood-Shadow Slash"
-			data["description"] = "Within 3 seconds after hitting the ball, fire an empowered aerial slash. On hit, it opens the Martial Kick window."
-			data["how_to_use"] = "After Shadow Backstep, Air Blade, Martial Kick, Phantom Chain Kick, or Hwarang Sky-Flying Kick hits"
+			data["description"] = "Within 3 seconds after hitting the ball, fire an empowered aerial slash. On hit, it opens the Wall-Climbing Flying Dragon Kick window."
+			data["how_to_use"] = "After Afterimage Reversal Step, Violet-Haze Sky Blade, Wall-Climbing Flying Dragon Kick, Chain Shadowless Kick, or Hwarang Sky-Flying Kick hits"
 			data["motion_hint"] = "Fire a dark red empowered slash in the air"
 		"chaos_spear":
 			data["korean"] = "Chaos-Heaven Black Spear"

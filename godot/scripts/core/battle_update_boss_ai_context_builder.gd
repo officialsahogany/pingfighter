@@ -3,6 +3,7 @@ extends RefCounted
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
+const SmasherVoidPhantomState := preload("res://scripts/characters/smasher_void_phantom_state.gd")
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
 
 const WIDTH: float = 760.0
@@ -36,7 +37,7 @@ const LIMIT_BOSS_MISTAKE_CHANCE: float = 0.07
 const LIMIT_BOSS_MISTAKE_ERROR_MIN: float = 40.0
 const LIMIT_BOSS_MISTAKE_ERROR_MAX: float = 80.0
 const LIMIT_BOSS_MISTAKE_SPEED_SCALE: float = 4.5
-# 킥 읽기 실패: 쉐도우 백스텝 / 마샬 킥이 공을 맞힌 1회에 대해서만 굴리는 별도
+# 킥 읽기 실패: 잔영회신보 / 등벽비룡각이 공을 맞힌 1회에 대해서만 굴리는 별도
 # 판정이다. 극한(limit) 40~80px / 초월(mythic) 0~20px 오차는 보스 패들 반폭 +
 # 여유(72.8 / 76.8px)를 못 넘어 사실상 전부 막히므로, 두 무공만 '완전히 비켜나는'
 # 실수를 따로 준다. 일반 실수율(BOSS_MISTAKE_CHANCE 계열)은 건드리지 않는다 —
@@ -44,7 +45,7 @@ const LIMIT_BOSS_MISTAKE_SPEED_SCALE: float = 4.5
 # 스테이지가 올라가도 감소시키지 않는다(초월 일반 실수율과 다른 점).
 const LIMIT_BOSS_KICK_READ_FAILURE_CHANCE: float = 0.12
 const MYTHIC_BOSS_KICK_READ_FAILURE_CHANCE: float = 0.08
-# 쉐도우 백스텝에서 곧바로 이어진 마샬 킥은 보스가 한 번 더 읽어야 해서 가산.
+# 잔영회신보에서 곧바로 이어진 등벽비룡각은 보스가 한 번 더 읽어야 해서 가산.
 const BOSS_KICK_READ_FAILURE_CHAIN_BONUS: float = 0.04
 # Ghost shot has an independent tuning handle even though it reuses the kick
 # read-failure geometry and lifecycle rail. Junior's ordinary miss envelope is
@@ -100,6 +101,9 @@ func _build_base_context(owner: Object, registry: Object, current_stage: int, ch
 	var boss_movement_profile: Dictionary = _build_boss_movement_profile(owner, current_stage, ai_mode)
 	var boss_dash_profile: Dictionary = _build_boss_dash_profile(current_stage)
 	var boss_mistake_profile: Dictionary = _build_boss_mistake_profile(current_stage, ai_mode)
+	var real_ball_pos: Vector2 = _get_owner_vector2(owner, "ball_pos", Vector2.ZERO)
+	var real_ball_vel: Vector2 = _get_owner_vector2(owner, "ball_vel", Vector2.ZERO)
+	var phantom_ball_context: Dictionary = _get_void_phantom_deception_context(registry, real_ball_pos, real_ball_vel)
 	return {
 		"width": WIDTH,
 		"play_left": PLAY_LEFT,
@@ -154,11 +158,16 @@ func _build_base_context(owner: Object, registry: Object, current_stage: int, ch
 		"boss_serve_target_delay": _get_round_snapshot_float(round_state, "serve_delay", 1.0),
 		"player_pos": _get_owner_vector2(owner, "player_pos", Vector2.ZERO),
 		"player_paddle_width": PADDLE_WIDTH,
-		"ball_pos": _get_owner_vector2(owner, "ball_pos", Vector2.ZERO),
-		"ball_vel": _get_owner_vector2(owner, "ball_vel", Vector2.ZERO),
-		"ball_impact_boost": float(_get_owner_value(owner, "ball_impact_boost", 1.0)),
-		"ball_boost_decay_rate": float(_get_owner_value(owner, "ball_boost_decay_rate", 0.975)),
-		"ball_min_boost": float(_get_owner_value(owner, "ball_min_boost", 0.70)),
+		"ball_pos": _get_dictionary_vector2(phantom_ball_context, "ball_pos", real_ball_pos),
+		"ball_vel": _get_dictionary_vector2(phantom_ball_context, "ball_vel", real_ball_vel),
+		"void_phantom_deception_active": bool(phantom_ball_context.get("void_phantom_deception_active", false)),
+		"void_phantom_reveal_dash_pending": _is_void_phantom_reveal_dash_pending(registry),
+		"ball_impact_boost": float(phantom_ball_context.get("ball_impact_boost", _get_owner_value(owner, "ball_impact_boost", 1.0))),
+		"ball_boost_decay_rate": float(phantom_ball_context.get("ball_boost_decay_rate", _get_owner_value(owner, "ball_boost_decay_rate", 0.975))),
+		"ball_min_boost": float(phantom_ball_context.get("ball_min_boost", _get_owner_value(owner, "ball_min_boost", 0.70))),
+		"prediction_play_left": float(phantom_ball_context.get("prediction_play_left", PLAY_LEFT)),
+		"prediction_play_right": float(phantom_ball_context.get("prediction_play_right", PLAY_RIGHT)),
+		"prediction_reflect_velocity": bool(phantom_ball_context.get("prediction_reflect_velocity", false)),
 		"ball_size": BALL_SIZE,
 		"boss_y": BOSS_Y,
 		"boss_hitbox_height": max(1.0, float(_get_owner_value(owner, "boss_hitbox_height", BOSS_HITBOX_HEIGHT))),
@@ -203,6 +212,11 @@ func _merge_stage_context(context: Dictionary, registry: Object, current_stage: 
 		if spinning_top_state != null and spinning_top_state.has_method("get_ai_context"):
 			context.merge(spinning_top_state.get_ai_context(), true)
 		return
+	if current_stage == 3:
+		var stage3_skill_state: Object = _get_instance(registry, "stage3_boss_skill_state")
+		if stage3_skill_state != null and stage3_skill_state.has_method("get_boss_ai_context"):
+			context.merge(stage3_skill_state.get_boss_ai_context(), true)
+		return
 	if current_stage == 5:
 		var stage5_hongryun_state: Object = _get_instance(registry, "stage5_hongryun_state")
 		if stage5_hongryun_state != null and stage5_hongryun_state.has_method("get_boss_ai_context"):
@@ -217,6 +231,11 @@ func _merge_stage_context(context: Dictionary, registry: Object, current_stage: 
 		var stage7_akamu_state: Object = _get_instance(registry, "stage7_akamu_state")
 		if stage7_akamu_state != null and stage7_akamu_state.has_method("get_boss_ai_context"):
 			context.merge(stage7_akamu_state.get_boss_ai_context(), true)
+		return
+	if current_stage == 8:
+		var stage8_minotaur_state: Object = _get_instance(registry, "stage8_minotaur_state")
+		if stage8_minotaur_state != null and stage8_minotaur_state.has_method("get_boss_ai_context"):
+			context.merge(stage8_minotaur_state.get_boss_ai_context(), true)
 		return
 	if current_stage != 2:
 		return
@@ -476,6 +495,80 @@ func _get_instance(registry: Object, key: String) -> Object:
 	if registry == null or key == "" or not registry.has_method("get_instance"):
 		return null
 	return registry.get_instance(key)
+
+
+func _get_void_phantom_deception_context(registry: Object, real_ball_pos: Vector2, real_ball_vel: Vector2) -> Dictionary:
+	# 하강 전환 프레임 stale-lock 가드: 물리 프레임 순서가 boss AI → ball update
+	# 라서, 보스 반사로 공이 하강 전환한 그 프레임의 락 해제는 '다음' ball tick
+	# 에서야 일어난다. 실 공이 이미 하강 중이면 peek 결과와 무관하게 즉시 진짜
+	# 공으로 폴백해 stale 환영을 한 틱 더 추적하는 것을 차단한다(하강 중 기만
+	# 없음은 설계 계약이기도 하다).
+	if real_ball_vel.y >= 0.0:
+		return {
+			"ball_pos": real_ball_pos,
+			"ball_vel": real_ball_vel,
+		}
+	var void_phantom_state: Object = _get_cached_instance(registry, "smasher_void_phantom_state")
+	if void_phantom_state == null or not void_phantom_state.has_method("peek_deception_ball_context"):
+		return {
+			"ball_pos": real_ball_pos,
+			"ball_vel": real_ball_vel,
+		}
+	var peek: Variant = void_phantom_state.peek_deception_ball_context()
+	if not (peek is Dictionary):
+		return {
+			"ball_pos": real_ball_pos,
+			"ball_vel": real_ball_vel,
+		}
+	var peek_context: Dictionary = peek
+	if not bool(peek_context.get("active", false)):
+		return {
+			"ball_pos": real_ball_pos,
+			"ball_vel": real_ball_vel,
+		}
+	return {
+		"ball_pos": _get_dictionary_vector2(peek_context, "ball_pos", real_ball_pos),
+		"ball_vel": _get_dictionary_vector2(peek_context, "ball_vel", real_ball_vel),
+		"void_phantom_deception_active": true,
+		# 환영 운동 모델 = raw velocity(부스트/감쇠 없음) + 시각 여백 벽
+		# 반사. 예측이 실 공 모델(0..760 벽 + impact boost/decay)을 그대로
+		# 쓰면 벽 반사 후 목표 x가 최대 ~53px 어긋난다 — 기만 프레임에는
+		# 부스트 계약을 무력화하고 환영 전용 예측 벽 경계를 싣는다.
+		"ball_impact_boost": 1.0,
+		"ball_boost_decay_rate": 1.0,
+		"ball_min_boost": 1.0,
+		"prediction_play_left": SmasherVoidPhantomState.DECOY_WALL_MARGIN,
+		"prediction_play_right": WIDTH - SmasherVoidPhantomState.DECOY_WALL_MARGIN,
+		"prediction_reflect_velocity": true,
+	}
+
+
+# 허공환영 간파 직후의 반응 대쉬 창. ⚠️non-instantiating peek 로만 읽는다 —
+# 매 물리 프레임 도는 컨텍스트 빌드에서 모듈을 콜드 생성하면 그 프레임이 통째로
+# 히치한다(핫패스 lazy-init 트랩).
+func _is_void_phantom_reveal_dash_pending(registry: Object) -> bool:
+	var state: Object = _get_cached_instance(registry, "smasher_void_phantom_state")
+	return (
+		state != null
+		and state.has_method("peek_reveal_dash_window_active")
+		and bool(state.peek_reveal_dash_window_active())
+	)
+
+
+func _get_cached_instance(registry: Object, key: String) -> Object:
+	if registry == null or key == "" or not registry.has_method("get_cached_instance"):
+		return null
+	var value: Variant = registry.get_cached_instance(key)
+	if typeof(value) == TYPE_OBJECT and is_instance_valid(value):
+		return value as Object
+	return null
+
+
+func _get_dictionary_vector2(source: Dictionary, key: String, fallback: Vector2) -> Vector2:
+	var value: Variant = source.get(key, fallback)
+	if value is Vector2:
+		return value
+	return fallback
 
 
 func _get_owner_value(owner: Object, key: String, fallback: Variant) -> Variant:

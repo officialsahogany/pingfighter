@@ -128,9 +128,9 @@ func _test_air_and_dark_blade_hits_release_chaos() -> void:
 	var air_runtime: Object = _blackhole_runtime()
 	deps["viper_skill_runtime"] = air_runtime
 	var air_result: Dictionary = air_runtime.call("_apply_blade_hit", scene, context, deps, false, true, false, false, 1.0)
-	_expect(str(air_runtime.get_snapshot().get("chaos_state", "")) == "fade", "Air Blade hit should end Chaos Spear blackhole immediately")
-	_expect(not bool(air_result.get("skip_ball_motion_step", true)), "Air Blade release should clear Chaos Spear's motion skip")
-	_expect(_get_vector2(air_result, "ball_vel", Vector2.ZERO).y < 0.0, "Air Blade should launch the held ball with its hit velocity")
+	_expect(str(air_runtime.get_snapshot().get("chaos_state", "")) == "fade", "Violet-Haze Sky Blade hit should end Chaos Spear blackhole immediately")
+	_expect(not bool(air_result.get("skip_ball_motion_step", true)), "Violet-Haze Sky Blade release should clear Chaos Spear's motion skip")
+	_expect(_get_vector2(air_result, "ball_vel", Vector2.ZERO).y < 0.0, "Violet-Haze Sky Blade should launch the held ball with its hit velocity")
 
 	var dark_runtime: Object = _blackhole_runtime()
 	deps["viper_skill_runtime"] = dark_runtime

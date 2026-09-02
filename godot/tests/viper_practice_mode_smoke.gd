@@ -146,7 +146,7 @@ func _verify_gating() -> void:
 	_expect(bool(mode.update(0.0, owner, registry)), "junior viper with a grip should start the practice mode")
 	_expect(str(mode.get_snapshot().get("phase", "")) == "await_shadow", "practice mode should begin awaiting the shadow step")
 	_expect(bool(mode.wants_ball_hold()), "practice mode should request the frozen-ball hold while awaiting the shadow step")
-	_expect(str(mode.get_snapshot().get("message", "")) == "A / D 이동 중 S ( 활주 ) 후 다시 S - 쉐도우 백스텝으로 공 맞추기", "shadow phase should teach the full move-glide-shadow step input chain")
+	_expect(str(mode.get_snapshot().get("message", "")) == "A / D 이동 중 S ( 활주 ) 후 다시 S - 잔영회신보로 공 맞추기", "shadow phase should teach the full move-glide-shadow step input chain")
 
 
 func _verify_happy_path_combo() -> void:
@@ -163,7 +163,7 @@ func _verify_happy_path_combo() -> void:
 	_expect(bool(mode.update(0.016, owner, registry)), "shadow-step hit rising edge should advance the practice mode")
 	_expect(str(mode.get_snapshot().get("phase", "")) == "await_marshal", "shadow hit should move the mode to the marshal phase")
 	_expect(not bool(mode.wants_ball_hold()), "ball hold should release once the shadow step launches the ball")
-	_expect(str(mode.get_snapshot().get("message", "")) == "이어서 S - 마샬킥 연계!", "marshal phase should teach the chain input")
+	_expect(str(mode.get_snapshot().get("message", "")) == "이어서 S - 등벽비룡각 연계!", "marshal phase should teach the chain input")
 
 	registry.skill_runtime.marshal_ball_hit = false
 	mode.update(0.016, owner, registry)
@@ -219,7 +219,7 @@ func _verify_marshal_timeout_retry() -> void:
 	mode.update(0.016, owner, registry)
 	_expect(str(mode.get_snapshot().get("phase", "")) == "await_marshal", "timeout fixture should reach the marshal phase")
 
-	# 마샬킥이 제한시간 안에 착지하지 않으면 재시도(다시 홀드)로 돌아간다.
+	# 등벽비룡각이 제한시간 안에 착지하지 않으면 재시도(다시 홀드)로 돌아간다.
 	_expect(bool(mode.update(8.0, owner, registry)), "marshal timeout should request a state change")
 	_expect(str(mode.get_snapshot().get("phase", "")) == "await_shadow", "marshal timeout should return to the shadow phase for a retry")
 	_expect(bool(mode.wants_ball_hold()), "retry should re-request the frozen-ball hold")
@@ -311,9 +311,9 @@ func _verify_hint_fade_and_keycap() -> void:
 	_expect(float(mode.get_snapshot().get("alpha", 1.0)) < 0.1, "phase transition should restart the hint fade-in")
 
 	# 연결자에 "→"를 쓰면 방향키 키캡으로 오인 렌더되므로 단어 연결자("후")를 봉인한다.
-	var shadow_tokens: Array = TutorialHintKeycapRenderer.split_render_tokens("A / D 이동 중 S ( 활주 ) 후 다시 S - 쉐도우 백스텝으로 공 맞추기")
+	var shadow_tokens: Array = TutorialHintKeycapRenderer.split_render_tokens("A / D 이동 중 S ( 활주 ) 후 다시 S - 잔영회신보로 공 맞추기")
 	_expect(_keycap_values(shadow_tokens) == ["A", "D", "S", "S"], "shadow hint should keycap exactly the move keys, the dash S and the shadow-step S (no stray arrow keycap)")
-	var marshal_tokens: Array = TutorialHintKeycapRenderer.split_render_tokens("이어서 S - 마샬킥 연계!")
+	var marshal_tokens: Array = TutorialHintKeycapRenderer.split_render_tokens("이어서 S - 등벽비룡각 연계!")
 	_expect(_keycap_values(marshal_tokens) == ["S"], "marshal hint should keycap only the S key")
 
 
@@ -376,7 +376,7 @@ func _verify_practice_resource_sustain() -> void:
 	_expect(registry.skill_state.cooldowns.has("shadow_step"), "completed practice must stop clearing cooldowns")
 
 
-# 라이브 QA 회귀 씰: 홀드 공은 "지상" 쉐도우 백스텝으로 반드시 닿아야 한다(공중
+# 라이브 QA 회귀 씰: 홀드 공은 "지상" 잔영회신보로 반드시 닿아야 한다(공중
 # 캐스트 강제 금지). 지상 캐스트의 웨이브/홀로그램 히트 밴드는 패들 중심
 # y = PLAYER_Y(700) + 패들높이/2 에서 수평 이동하므로, 실제 지오메트리 헬퍼로
 # 그 밴드와 홀드 공 rect의 교차를 검증한다. HOLD_BALL_POS 재튜닝 시 이 씰이 지킨다.

@@ -18,8 +18,8 @@ static func try_phase2_followup_activation(runtime: Object, up_edge: bool, playe
 		var air_blade_window_end: float = float(constants.get("nerve_window_end_frames", 102.0))
 		var air_blade_total_frames: float = runtime.blade_motion_total_frames
 		if air_blade_has_nerve and air_blade_has_dark:
-			# Sequential chain (2026-06-26): Air Blade -> Dark Blade -> Venom Edge.
-			# When both follow-ups are equipped, Air Blade's whole follow-up window is owned
+			# Sequential chain (2026-06-26): Violet-Haze Sky Blade -> Dark Blade -> Venom Edge.
+			# When both follow-ups are equipped, Violet-Haze Sky Blade's whole follow-up window is owned
 			# by Dark Blade; Venom Edge is reached only from the dark-mode branch below.
 			if air_blade_total_frames >= air_blade_window_start and air_blade_total_frames < air_blade_window_end:
 				if not air_blade_input_blocked and special_gauge >= runtime._get_blade_skill_cost(air_blade_combo_skill_config, deps, dark_blade) and runtime.visibility_query.is_configured_skill_ready(dark_blade, deps, -1):
@@ -192,6 +192,15 @@ static func apply_hit(runtime: Object, scene: Dictionary, context: Dictionary, d
 	var speed_cap: float = float(constants.get("dark_max_ball_speed", 50.0)) if dark_mode else float(constants.get("air_max_ball_speed", 40.0))
 	var next_vel: Vector2 = ViperSkillGeometry.blade_hit_velocity(ball_vel, impact_boost, speed_cap, runtime.visibility_query.get_runtime_skill_level(deps, "blade_amp"), dark_mode, hit_speed_scale, float(constants.get("air_hit_speed_mult", 2.1)), float(constants.get("dark_hit_speed_mult", 2.4)))
 	runtime.blade_hit_speed_cap_active = speed_cap
+	if not dark_mode:
+		# Reuse Viper's production ball-curve lane so the bend advances in the normal
+		# frame-motion order. Existing horizontal travel keeps bending the same way;
+		# a vertical shot bends outward from center instead of staying easy to guard.
+		var curve_dir: int = 1 if next_vel.x >= 0.0 else -1
+		if abs(next_vel.x) <= 0.1:
+			var playfield_mid_x: float = float(context.get("width", 760.0)) * 0.5
+			curve_dir = -1 if ball_pos.x < playfield_mid_x else 1
+		runtime._set_shadow_curve(float(constants.get("air_curve_frames", 24.0)), float(constants.get("air_curve_force", 4.0)), curve_dir)
 	var released_chaos: bool = runtime._release_chaos_blackhole_from_hit_result(deps, context)
 	if dark_mode and allow_combo:
 		var skill_config: Object = runtime.visibility_query.get_viper_skill_config(deps)
@@ -300,7 +309,7 @@ static func _get_horizontal_motion(runtime: Object, player_pos: Vector2, fps_sca
 		var right_pressed: bool = bool(input_snapshot.get("right_pressed", false))
 		direction = 0.0 if left_pressed == right_pressed else (-1.0 if left_pressed else 1.0)
 	# Dark Blade's projectile fires at the phase 1->2 boundary, so phase >= 2 is "after fire":
-	# damp the post-fire lateral steering by the configured scale (air blade keeps full control).
+	# damp the post-fire lateral steering by the configured scale (Violet-Haze Sky Blade keeps full control).
 	var lateral_speed_scale: float = 1.0
 	if runtime.blade_dark_mode and runtime.blade_motion_phase >= 2:
 		lateral_speed_scale = float(constants.get("dark_post_fire_lateral_scale", 0.5))

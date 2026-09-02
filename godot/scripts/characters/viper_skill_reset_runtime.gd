@@ -2,6 +2,7 @@ extends RefCounted
 
 
 static func reset_round(runtime: Object, deps: Dictionary, constants: Dictionary) -> void:
+	_refund_unfinished_kick_cooldowns(runtime, deps)
 	runtime.wall_leap_state.reset()
 	var preserve_ignition_aura: bool = bool(deps.get("preserve_ignition_aura", true)) and bool(runtime.ignition_active) and float(runtime.ignition_remaining_frames) > 0.0
 	var preserve_dual_glitch: bool = bool(deps.get("preserve_dual_glitch", true)) and runtime.dual_glitch_state in ["spawn", "active"] and runtime.visibility_query.has_living_dual_glitch_clone(runtime.dual_glitch_clones)
@@ -44,3 +45,19 @@ static func reset_round(runtime: Object, deps: Dictionary, constants: Dictionary
 	# 0으로 되감으면 ABA가 난다: 소비자(보스 예측)는 하강 프레임에서 관측 전에
 	# 조기 return하므로 되감김을 못 보고, 다음 라운드 첫 킥이 다시 같은 id가 돼
 	# "이미 본 이벤트"로 오인돼 판정이 통째로 생략된다(보스 서브 라운드에서 재현).
+
+
+static func _refund_unfinished_kick_cooldowns(runtime: Object, deps: Dictionary) -> void:
+	var skill_state: Object = runtime.visibility_query.get_viper_skill_state(deps)
+	if skill_state == null or not skill_state.has_method("refund_skill_cooldown"):
+		return
+	var shadow_pre_hit: bool = (
+		not runtime.shadow_hit_consumed
+		and (runtime.shadow_hologram_active or runtime.shadow_wave_active or runtime.phantom_strike_active)
+	)
+	if shadow_pre_hit:
+		skill_state.refund_skill_cooldown("shadow_step")
+	if runtime.marshal_active and not runtime.marshal_ball_hit:
+		skill_state.refund_skill_cooldown("phantom_kick" if runtime.marshal_is_double else "marshal_kick")
+	if runtime.core_flip_attack_active and not runtime.core_flip_ball_hit:
+		skill_state.refund_skill_cooldown("core_flip")

@@ -124,6 +124,16 @@ func play_phantom_show_sound(deps: Dictionary) -> void:
 		audio.play_viper_phantom_show()
 
 
+func play_full_skill_cutin_sound(deps: Dictionary) -> void:
+	var audio: Object = deps.get("audio", null)
+	if audio == null:
+		return
+	if audio.has_method("play_full_skill_cutin"):
+		audio.play_full_skill_cutin()
+	elif audio.has_method("play_power_smash"):
+		audio.play_power_smash()
+
+
 func play_phantom_hit_sound(deps: Dictionary) -> void:
 	var audio: Object = deps.get("audio", null)
 	if audio != null and audio.has_method("play_viper_phantom_kick_hit"):

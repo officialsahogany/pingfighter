@@ -1,0 +1,91 @@
+{
+  "candidate_id": "feedback20_serin_black_spear_fx_imagegen_v2",
+  "status": "approval_pending",
+  "runtime_wiring": false,
+  "promotion_allowed": false,
+  "generation": {
+    "mode": "built-in image_gen",
+    "generation_id": "01a05f3e-426b-7ce0-945c-2ced0d04bbc7",
+    "selected_output_id": "exec-62eb783b-56b7-420c-bc0f-f94d238b0553",
+    "rejected_output_id": "exec-201e8fab-1202-4455-9f68-8e88c2dbc776",
+    "rejected_reason": "The padding edit baked an opaque checkerboard into RGB instead of preserving alpha."
+  },
+  "raw": {
+    "path": "chaos_blackhole_sheet_imagegen_v1_raw.png",
+    "width": 1254,
+    "height": 1254,
+    "pixel_format": "rgba",
+    "sha256": "e1159f3166e0bc38b4f40f32cd0e3ddf34f11ece8baddde60bfed4e08c46d2e7"
+  },
+  "candidate": {
+    "path": "chaos_blackhole_sheet_imagegen_v1_candidate.png",
+    "width": 1024,
+    "height": 1024,
+    "columns": 4,
+    "rows": 4,
+    "frame_count": 16,
+    "cell_width": 256,
+    "cell_height": 256,
+    "cell_content_size": 204,
+    "cell_padding_px": 26,
+    "pixel_format": "rgba",
+    "sha256": "7eaa255948b14a82d435265fe13116416b1c4892dd83f8b86c128545e65419a4"
+  },
+  "qa": {
+    "grid_path": "chaos_blackhole_sheet_imagegen_v1_qa_grid.png",
+    "grid_sha256": "f36598428061388b49b3af26ee80cc25fa65acda47ea28d8982ca5b692a55cfe",
+    "minimum_alpha_safe_padding_px": 26,
+    "minimum_hot_pixels_per_frame": 452,
+    "hot_pixel_rule": "alpha >= 64 and Rec.709 luma >= 180",
+    "maximum_luma_each_frame": 255,
+    "visual_review": "All 16 cells are distinct, centered, readable on a neutral field, and do not touch the QA grid."
+  },
+  "postprocess": {
+    "tool": "FFmpeg 8.1.1",
+    "operation": "Crop the RGBA source to an evenly divisible 4x4 area, split cells independently, Lanczos-scale each cell to 204x204, center-pad to 256x256 with transparent pixels, and restack to 1024x1024."
+  },
+  "v2": {
+    "source_v1_sha256": "7eaa255948b14a82d435265fe13116416b1c4892dd83f8b86c128545e65419a4",
+    "path": "chaos_blackhole_sheet_imagegen_v2_candidate.png",
+    "width": 1024,
+    "height": 1024,
+    "columns": 4,
+    "rows": 4,
+    "frame_count": 16,
+    "cell_width": 256,
+    "cell_height": 256,
+    "pixel_format": "rgba",
+    "sha256": "68e62301b080f51df5e8d6e6b74fc15612a49bbb3e0e53ff3c354e96e7109e76",
+    "changed_frame": 9,
+    "frame9_operation": "Use v1 frame 8 as the seed-locked compression anchor, Lanczos-scale to 264x264, center-crop to 256x256, and apply brightness +0.04. This creates a restrained expansion beat without introducing a new visual element.",
+    "unchanged_frame_pixel_identity": {
+      "frames": [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16],
+      "different_pixels_each": 0
+    }
+  },
+  "qa_v2": {
+    "grid_path": "chaos_blackhole_sheet_imagegen_v2_qa_grid.png",
+    "grid_sha256": "c1c732e034f2b276da27ff5303e6c493b4d024e12cb9a23269d36314351cf021",
+    "frame9_preview_path": "chaos_blackhole_sheet_imagegen_v2_frame9_preview_100px.png",
+    "frame9_preview_width": 100,
+    "frame9_preview_height": 100,
+    "frame9_preview_sha256": "a523678ccfe86912d955bf4d7048fc1df68d40c63186eeb54b3c6462eef7cf13",
+    "hot_pixel_rule": "alpha >= 64 and Rec.709 luma >= 180",
+    "frame1_hot_pixels": 944,
+    "frame9_hot_pixels": 998,
+    "frame9_to_frame1_hot_pixel_ratio": 1.057,
+    "frame1_max_hot_pixel_radius_px": 85.15,
+    "frame9_max_hot_pixel_radius_px": 84.13,
+    "frame9_minimum_alpha_safe_padding_px": 23,
+    "frame9_edge_alpha_pixels": 0,
+    "frame1_peak_luma": 255,
+    "frame9_peak_luma": 255,
+    "verdict_constraint_conflict": {
+      "status": "requires_controller_clarification",
+      "reason": "The verdict requires every frame to remain within 0.7x to 1.5x of frame 1 while also requiring every frame except 9 to remain pixel-identical to v1. Existing v1 frame 3 is 0.479x and frame 10 is 2.690x, so both clauses cannot be satisfied simultaneously.",
+      "preserved_instruction": "Only frame 9 was changed; all other v1 frames remain pixel-identical."
+    }
+  },
+  "planned_owner_after_approval": "res://scripts/characters/viper_chaos_spear_fx_host.gd",
+  "approval_gate": "Do not wire, import, prewarm, or promote this candidate until the controller approves the art."
+}

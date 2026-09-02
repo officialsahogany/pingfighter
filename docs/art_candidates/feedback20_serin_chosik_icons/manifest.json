@@ -1,0 +1,107 @@
+{
+  "candidate_id": "feedback20_serin_chosik_icons_imagegen_v1",
+  "status": "approval_pending",
+  "runtime_wiring": false,
+  "promotion_allowed": false,
+  "visual_family": "serin_character_exclusive_base_skill_orb",
+  "generation": {
+    "mode": "built-in image_gen",
+    "generation_session_id": "01a05f3e-426b-7ce0-945c-2ced0d04bbc7",
+    "prompt_path": "prompts.md",
+    "style_references": [
+      {
+        "path": "res://assets/sprites/skills/viper_core_flip_skill_orb.png",
+        "role": "Hwarang Sky-Flying Kick orb-family reference",
+        "sha256": "efab2d0e4bf55b1fd36fbb6f75c6d0b35047816c0a9eb22c566525a60fe0d6d6"
+      },
+      {
+        "path": "res://assets/sprites/skills/viper_chaos_spear_skill_orb.png",
+        "role": "Chaos-Heaven Black Spear orb-family reference",
+        "sha256": "a54aa213a6447fdccc3fb576498230f23d9c097680f1b3481a4aa6e5b26d975f"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "skill_id": "shadow_step",
+      "approved_korean_name": "잔영회신보",
+      "selected_output_id": "exec-3ba7f99a-93b2-4d47-bb1d-f9615efb6023",
+      "raw": {
+        "path": "zanyeong_hoesinbo_skill_orb_imagegen_v1_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "pixel_format": "rgb24",
+        "sha256": "211bb29598869714428392faf899f87113a86cc768f75f5615b93edac51e4115"
+      },
+      "candidate": {
+        "path": "zanyeong_hoesinbo_skill_orb_imagegen_v1_candidate_256.png",
+        "width": 256,
+        "height": 256,
+        "pixel_format": "rgba",
+        "sha256": "fb330816445ece0527bacbf56b63acd944beb02cabaa020c0812122233aef919"
+      }
+    },
+    {
+      "skill_id": "marshal_kick",
+      "approved_korean_name": "등벽비룡각",
+      "selected_output_id": "exec-22c70935-1b91-4ace-9375-cde453a2adae",
+      "raw": {
+        "path": "deungbyeok_biryonggak_skill_orb_imagegen_v1_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "pixel_format": "rgb24",
+        "sha256": "c0c7670a35f2a6ac56b2df7946af72f360fd2fadf5f21d8f2e42cae106196f10"
+      },
+      "candidate": {
+        "path": "deungbyeok_biryonggak_skill_orb_imagegen_v1_candidate_256.png",
+        "width": 256,
+        "height": 256,
+        "pixel_format": "rgba",
+        "sha256": "3970154e9cb64cb2cb0943601bdaffb57eba15af4c46e7dd396c11cb6286897a"
+      }
+    },
+    {
+      "skill_id": "blade_rush",
+      "approved_korean_name": "자하공인",
+      "selected_output_id": "exec-94db0be6-c43b-4423-8bbc-1f20ce506fce",
+      "raw": {
+        "path": "jahagongin_skill_orb_imagegen_v1_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "pixel_format": "rgb24",
+        "sha256": "572fe121a2ba631c9d76a7bb5bd35c9ba58ff73e793c65c35d47e8992722a723"
+      },
+      "candidate": {
+        "path": "jahagongin_skill_orb_imagegen_v1_candidate_256.png",
+        "width": 256,
+        "height": 256,
+        "pixel_format": "rgba",
+        "sha256": "89ba58348400b15993943c0183b07329a0dd545b6beed4728a03a07f6d26a20d"
+      }
+    }
+  ],
+  "postprocess": {
+    "tool": "FFmpeg 8.1.1",
+    "operation": "Apply a centered radius-612 location mask only outside the generated orb, Lanczos-scale the full orb to 242x242, center-pad by 7 pixels to 256x256, and preserve RGBA. No interior motif or frame element was redrawn."
+  },
+  "qa": {
+    "reference_strip": {
+      "path": "serin_chosik_icons_imagegen_v1_qa_reference_strip.png",
+      "order": ["화랑비천각 reference", "혼천흑창 reference", "잔영회신보", "등벽비룡각", "자하공인"],
+      "sha256": "6d7bd51eac4f77b75b0bea10afb68a0011d7f4414e5400260f9d0749b2193832"
+    },
+    "small_preview": {
+      "path": "serin_chosik_icons_imagegen_v1_qa_32px_4x_strip.png",
+      "source_icon_size": 32,
+      "display_scale": 4,
+      "sha256": "8fcf231701b9225a1314e63933d0ebd091f0b7ce79566418873aaebdf6171736"
+    },
+    "alpha_distribution_at_32px": {
+      "candidate_each": {"opaque_a_gt_200": 648, "semi_8_lt_a_lte_200": 84, "transparent_a_lte_8": 292},
+      "hwarang_reference": {"opaque_a_gt_200": 680, "semi_8_lt_a_lte_200": 76, "transparent_a_lte_8": 268},
+      "chaos_spear_reference": {"opaque_a_gt_200": 680, "semi_8_lt_a_lte_200": 76, "transparent_a_lte_8": 268}
+    },
+    "visual_review": "All three candidates preserve the established circular orb family and remain distinguishable at a real 32px reduction on a dark HUD-like field."
+  },
+  "approval_gate": "Do not replace runtime assets, add .import files, update loaders, prewarm, or change fallback precedence until the controller approves each icon."
+}

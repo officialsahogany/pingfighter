@@ -8685,6 +8685,13 @@ This section is intentionally long; use search to find the nearest owner.
   and fade cleanup. `viper_skill_runtime.gd` remains authoritative for
   public wrapper names, blackhole ball-motion math, release-hit result marking,
   and reset entry points.
+- `scripts/characters/viper_chaos_blackhole_overlap_registry.gd`
+  Owns cross-runtime Chaos Spear blackhole overlap resolution. Active
+  blackholes register only when impact enters the blackhole phase and
+  unregister on release or reset. The earlier blackhole absorbs a later
+  overlapping one, keeps the longer remaining duration, and preserves its
+  radius. `viper_skill_runtime.gd` remains authoritative for phase state,
+  ball-motion ownership cleanup, fade presentation, and round reset.
 - `scripts/characters/viper_skill_chaos_spear_ball_motion_runtime.gd`
   Owns Chaos Spear blackhole ball-motion after impact: pending release
   handoff, orbit / ingress position locking, skip-step velocity output,
