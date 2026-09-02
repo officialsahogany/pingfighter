@@ -376,6 +376,28 @@ safe fallbacks visible. Add a sweep smoke for the builder, and treat repeated
 entry is the full cross-cutting rule; owner modules and focused smokes carry
 the local geometry limits and sweep ranges.
 
+2026-09-02 recurrence (fast-LOD orb liquid, landed `2395a12ec`, candidate
+`fc3f08e9e`): `pillar_liquid_drawer._draw_fast_lod_liquid` (re-animated by
+`fac0dc39c`) clamped its 13 wave surface samples onto the LOWER circle arc, so
+at low fill ratios (about 0.1-0.17 for r=20px, liquid height smaller than the
+total wave excursion) the surface crossed the arc points appended after it and
+the polygon self-intersected. Live cost: 1,560 `Invalid polygon data` errors per
+stage-1 battle (up to ~160 inside one 2s window, one per frame), the fill
+vanishing on those frames, plus a 20-line GDScript backtrace per error under an
+editor launch. Both callers were hit: dash token fill
+(`pillar_dash_token_fill_renderer.gd`, 1,161) and gauge orb fill
+(`pillar_gauge_orb_fill_renderer.gd`, 399). Fix: interior surface points stay at
+least `LIQUID_FAST_ARC_CLEARANCE` (0.5px) above the lower arc and only the two
+endpoints are pinned to it; 0.5px exceeds the 24-segment arc chord sag
+r*(1-cos 7.5deg) = 0.0086r for every production orb radius (r <= 58px), so the
+monotonic-x surface can meet the arc only at the pinned endpoints and no
+per-frame triangulation probe is needed on the always-visible HUD path. Sealed
+by `pillar_liquid_fast_lod_polygon_smoke.gd` (radii 12/20/32 x fill 0..1 step
+0.005 x t 0..10s step 0.05 = 121,203 cases, 0 failures; the guard-off
+counterproof `run_pillar_liquid_fast_lod_polygon_counterproof.ps1` must stay
+RED with 11,184 failures) and the non-headless pixel QA
+`run_pillar_liquid_fast_lod_visual_qa.ps1` (fill visible at ratio 0.08).
+
 <a id="grt-007"></a>
 ## Godot Effect Drawer Static-Frame Trap
 
