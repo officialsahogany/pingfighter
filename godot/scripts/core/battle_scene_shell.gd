@@ -106,10 +106,10 @@ func _get_cached_module(key: String) -> Object:
 	return null
 
 
-func request_threaded_script(key: String) -> bool:
+func request_threaded_script(key: String, use_sub_threads: bool = true) -> bool:
 	if gameplay_modules == null or not gameplay_modules.has_method("request_threaded_script"):
 		return true
-	return bool(gameplay_modules.request_threaded_script(key))
+	return bool(gameplay_modules.request_threaded_script(key, use_sub_threads))
 
 
 func is_threaded_script_ready(key: String) -> bool:

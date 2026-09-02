@@ -329,7 +329,7 @@ const DRAW_SCALE := {
 	"angel_blessing": 0.96,
 }
 
-const PREWARM_ASSET_BATCH_SIZE := 1
+const PREWARM_ASSET_TIME_BUDGET_USEC := 4000
 
 var _texture_cache: Dictionary = {}
 var _sheet_cache: Dictionary = {}
@@ -337,31 +337,66 @@ var _static_source_cache: Dictionary = {}
 var _sheet_region_cache: Dictionary = {}
 var _prewarm_asset_jobs: Array = []
 var _prewarm_asset_index := 0
+var _prewarm_asset_jobs_built := false
 var _prewarm_assets_complete := false
+var _prewarm_assets_debug_label := "build_jobs"
 
 
 func prewarm_assets() -> void:
-	while not prewarm_assets_step(256):
+	while not prewarm_assets_step(PREWARM_ASSET_TIME_BUDGET_USEC):
 		pass
 
 
-func prewarm_assets_step(batch_size: int = PREWARM_ASSET_BATCH_SIZE) -> bool:
+func get_prewarm_assets_debug_label() -> String:
+	return _prewarm_assets_debug_label
+
+
+func prewarm_assets_step(time_budget_usec: int = PREWARM_ASSET_TIME_BUDGET_USEC) -> bool:
 	if _prewarm_assets_complete:
 		return true
-	if _prewarm_asset_jobs.is_empty():
-		_prewarm_asset_jobs = _build_prewarm_asset_jobs()
+	if not _prewarm_asset_jobs_built:
+		var jobs_were_injected := not _prewarm_asset_jobs.is_empty()
+		if not jobs_were_injected:
+			_prewarm_asset_jobs = _build_prewarm_asset_jobs()
 		_prewarm_asset_index = 0
-	var remaining: int = max(1, batch_size)
-	while _prewarm_asset_index < _prewarm_asset_jobs.size() and remaining > 0:
+		_prewarm_asset_jobs_built = true
+		if _prewarm_asset_jobs.is_empty():
+			_prewarm_assets_complete = true
+			_prewarm_assets_debug_label = "done"
+			return true
+		_update_prewarm_assets_debug_label()
+		# Job-list construction can itself touch catalog data. Keep it under its
+		# own sample so the first cold texture/source job is timed separately.
+		if not jobs_were_injected:
+			return false
+	var deadline_usec: int = Time.get_ticks_usec() + maxi(0, time_budget_usec)
+	while _prewarm_asset_index < _prewarm_asset_jobs.size():
+		_update_prewarm_assets_debug_label()
 		_run_prewarm_asset_job(_prewarm_asset_jobs[_prewarm_asset_index])
 		_prewarm_asset_index += 1
-		remaining -= 1
+		if _prewarm_asset_index < _prewarm_asset_jobs.size():
+			_update_prewarm_assets_debug_label()
+			if Time.get_ticks_usec() >= deadline_usec:
+				return false
 	if _prewarm_asset_index >= _prewarm_asset_jobs.size():
 		_prewarm_asset_jobs.clear()
 		_prewarm_asset_index = 0
 		_prewarm_assets_complete = true
+		_prewarm_assets_debug_label = "done"
 		return true
 	return false
+
+
+func _update_prewarm_assets_debug_label() -> void:
+	if _prewarm_asset_index >= _prewarm_asset_jobs.size():
+		_prewarm_assets_debug_label = "done"
+		return
+	var job_value: Variant = _prewarm_asset_jobs[_prewarm_asset_index]
+	var job_type := "unknown"
+	if job_value is Dictionary:
+		job_type = str((job_value as Dictionary).get("type", "unknown"))
+	var prefix := "first_job" if _prewarm_asset_index == 0 else "job_%03d" % _prewarm_asset_index
+	_prewarm_assets_debug_label = "%s.%s" % [prefix, job_type]
 
 
 func draw_icon(canvas: CanvasItem, skill_id: String, rect: Rect2, alpha: float = 1.0, active: bool = true) -> bool:

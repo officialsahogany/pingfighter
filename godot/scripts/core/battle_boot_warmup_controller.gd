@@ -25,6 +25,8 @@ const BOOT_WARMUP_TOTAL_STEPS := 21
 const BOOT_WARMUP_FRAME_BUDGET_USEC := 8000
 const BOOT_WARMUP_MAX_STEPS_PER_FRAME := 128
 const MODULE_SCRIPT_REQUEST_AHEAD := 12
+const STAGE_CLEAR_RESULT_MODULE_KEY := "stage_clear_result_screen"
+const STAGE_CLEAR_RESULT_USE_SUB_THREADS := false
 const PSO_PREWARMER_NODE_NAME := "BattlePsoPrewarmer"
 const BOOT_WARMUP_SAMPLE_PREFIX := "process.intro.boot_warmup_step."
 const BOOT_WARMUP_STATUS_BY_STEP := {
@@ -56,12 +58,14 @@ var prewarm_module_group_indices: Dictionary = {}
 var boot_warmup_step: int = 0
 var boot_warmup_finished: bool = false
 var module_initialization_thread_in_flight: bool = false
+var required_module_script_wait_in_flight: bool = false
 
 
 class ModuleGetterRegistryAdapter:
 	extends RefCounted
 
 	var module_getter: Callable = Callable()
+	var required_script_wait_in_flight: bool = false
 
 	func _init(p_module_getter: Callable = Callable()) -> void:
 		module_getter = p_module_getter
@@ -84,7 +88,9 @@ class ModuleGetterRegistryAdapter:
 		var callable_owner: Object = module_getter.get_object() if module_getter.is_valid() else null
 		if callable_owner == null or not callable_owner.has_method("is_threaded_script_ready"):
 			return true
-		return bool(callable_owner.is_threaded_script_ready(key))
+		var is_ready := bool(callable_owner.is_threaded_script_ready(key))
+		required_script_wait_in_flight = not is_ready
+		return is_ready
 
 
 func is_finished() -> bool:
@@ -141,6 +147,7 @@ func run_boot_warmup_step(
 	if boot_warmup_finished:
 		return
 	module_initialization_thread_in_flight = false
+	required_module_script_wait_in_flight = false
 	var perf_logger: Object = _get_module(module_getter, "battle_perf_logger")
 	var perf_label: String = _get_boot_warmup_sample_label(owner, module_getter)
 	var perf_start: int = _perf_begin(perf_logger)
@@ -177,7 +184,38 @@ func run_boot_warmup_step(
 		10:
 			should_advance = _call_resource_prewarm_bool(owner, module_getter, "finish_battle_resource_prewarm")
 		11:
-			should_advance = _prewarm_module_group_step(owner, module_getter, "battle_startup")
+			var result_script_request_start := _perf_begin(perf_logger)
+			_request_threaded_module_script(
+				module_getter,
+				STAGE_CLEAR_RESULT_MODULE_KEY,
+				STAGE_CLEAR_RESULT_USE_SUB_THREADS
+			)
+			_perf_end(
+				perf_logger,
+				"process.intro.boot_warmup_step.11.result_script_request",
+				result_script_request_start
+			)
+			var result_script_poll_start := _perf_begin(perf_logger)
+			var result_script_ready := _is_threaded_module_script_ready(
+				module_getter,
+				STAGE_CLEAR_RESULT_MODULE_KEY
+			)
+			_perf_end(
+				perf_logger,
+				"process.intro.boot_warmup_step.11.result_script_ready_poll",
+				result_script_poll_start
+			)
+			if not result_script_ready:
+				required_module_script_wait_in_flight = true
+				should_advance = false
+			else:
+				var battle_startup_group_start := _perf_begin(perf_logger)
+				should_advance = _prewarm_module_group_step(owner, module_getter, "battle_startup")
+				_perf_end(
+					perf_logger,
+					"process.intro.boot_warmup_step.11.battle_startup_group",
+					battle_startup_group_start
+				)
 		12:
 			should_advance = _prewarm_module_group_step(owner, module_getter, "item_runtime")
 		13:
@@ -193,7 +231,16 @@ func run_boot_warmup_step(
 		17:
 			should_advance = _call_resource_prewarm_bool(owner, module_getter, "prewarm_stage_runtime_resources_step")
 		18:
-			should_advance = _call_stage_clear_result_resources_prewarm_bool(owner, module_getter)
+			_request_threaded_module_script(
+				module_getter,
+				STAGE_CLEAR_RESULT_MODULE_KEY,
+				STAGE_CLEAR_RESULT_USE_SUB_THREADS
+			)
+			if not _is_threaded_module_script_ready(module_getter, STAGE_CLEAR_RESULT_MODULE_KEY):
+				required_module_script_wait_in_flight = true
+				should_advance = false
+			else:
+				should_advance = _call_stage_clear_result_resources_prewarm_bool(owner, module_getter)
 		19:
 			if initialize_battle.is_valid():
 				initialize_battle.call(false)
@@ -231,34 +278,30 @@ func run_boot_warmup_steps_budgeted(
 
 
 func _is_waiting_on_frame_gated_work(owner: Object, module_getter: Callable) -> bool:
+	if required_module_script_wait_in_flight:
+		return true
 	if module_initialization_thread_in_flight:
 		return true
 	if _is_threaded_prewarm_in_flight(module_getter):
 		return true
-	if _is_threaded_module_script_in_flight(module_getter):
-		return true
 	return _is_pso_prewarmer_node_alive(owner)
 
 
-func _is_threaded_module_script_in_flight(module_getter: Callable) -> bool:
-	if not module_getter.is_valid():
-		return false
-	var callable_owner := module_getter.get_object()
-	return (
-		callable_owner != null
-		and callable_owner.has_method("has_threaded_script_request_in_flight")
-		and bool(callable_owner.has_threaded_script_request_in_flight())
-	)
-
-
-func _request_threaded_module_script(module_getter: Callable, key: String) -> void:
+func _request_threaded_module_script(
+	module_getter: Callable,
+	key: String,
+	use_sub_threads: bool = true
+) -> void:
 	if not module_getter.is_valid():
 		return
 	var callable_owner: Object = module_getter.get_object()
 	if callable_owner == null or not is_instance_valid(callable_owner):
 		return
 	if callable_owner.has_method("request_threaded_script"):
-		callable_owner.call("request_threaded_script", key)
+		if use_sub_threads:
+			callable_owner.call("request_threaded_script", key)
+		else:
+			callable_owner.call("request_threaded_script", key, false)
 
 
 func _is_threaded_module_script_ready(module_getter: Callable, key: String) -> bool:
@@ -351,6 +394,7 @@ func _prewarm_module_group_step(owner: Object, module_getter: Callable, group_na
 		_request_threaded_module_script(module_getter, str(module_keys[request_index]))
 	var module_key := str(module_keys[module_index])
 	if not _is_threaded_module_script_ready(module_getter, module_key):
+		required_module_script_wait_in_flight = true
 		prewarm_module_group_indices[group_name] = module_index
 		return false
 	var module: Object = _get_module(module_getter, module_key)
@@ -445,7 +489,13 @@ func _call_resource_prewarm_bool(owner: Object, module_getter: Callable, method_
 	var resource_prewarm: Object = _get_resource_prewarm_controller(module_getter)
 	if resource_prewarm == null or not resource_prewarm.has_method(method_name):
 		return true
-	return bool(resource_prewarm.call(method_name, owner, module_getter))
+	var is_complete := bool(resource_prewarm.call(method_name, owner, module_getter))
+	if (
+		resource_prewarm.has_method("is_waiting_on_required_module_script")
+		and bool(resource_prewarm.is_waiting_on_required_module_script())
+	):
+		required_module_script_wait_in_flight = true
+	return is_complete
 
 
 func _call_resource_prewarm_bool_no_owner(module_getter: Callable, method_name: String) -> bool:
@@ -469,11 +519,11 @@ func _get_boot_warmup_sample_label(owner: Object, module_getter: Callable) -> St
 	))
 	match boot_warmup_step:
 		2:
-			var resources: Object = _get_module(module_getter, "battle_resources")
+			var resources: Object = _peek_cached_module(module_getter, "battle_resources")
 			if resources != null and resources.has_method("get_transition_texture_prewarm_debug_label"):
 				label += ".%s" % _sanitize_sample_token(str(resources.get_transition_texture_prewarm_debug_label()))
 		8:
-			var audio: Object = _get_module(module_getter, "game_audio")
+			var audio: Object = _peek_cached_module(module_getter, "game_audio")
 			var audio_step := _get_int_property(audio, "_audio_setup_step", -1)
 			if audio_step >= 0:
 				label += ".sub_%02d" % audio_step
@@ -487,7 +537,7 @@ func _get_boot_warmup_sample_label(owner: Object, module_getter: Callable) -> St
 					label += ".%s" % BattleBootWarmupSampleLabels.get_bgm_setup_sample_label(bgm_step)
 		10:
 			if _get_current_stage(owner) == 1:
-				var stage1_background: Object = _get_module(module_getter, "stage1_pillar_background")
+				var stage1_background: Object = _peek_cached_module(module_getter, "stage1_pillar_background")
 				var stage1_background_step := _get_int_property(stage1_background, "_prewarm_assets_step_index", -1)
 				if stage1_background_step >= 0:
 					label += ".stage1_bg_%02d" % stage1_background_step
@@ -496,7 +546,7 @@ func _get_boot_warmup_sample_label(owner: Object, module_getter: Callable) -> St
 		12:
 			label += _get_module_group_sample_suffix(owner, module_getter, "item_runtime")
 		13:
-			var update_prewarm: Object = _get_module(module_getter, "battle_scene_update_prewarm_driver")
+			var update_prewarm: Object = _peek_cached_module(module_getter, "battle_scene_update_prewarm_driver")
 			if _get_bool_property(update_prewarm, "battle_update_prewarmed", false):
 				label += ".prewarm_update.done"
 			elif prewarmed_module_groups.has("update_runtime"):
@@ -512,17 +562,17 @@ func _get_boot_warmup_sample_label(owner: Object, module_getter: Callable) -> St
 		15:
 			label += _get_module_group_sample_suffix(owner, module_getter, "draw_runtime")
 		16:
-			var resource_prewarm_intro: Object = _get_resource_prewarm_controller(module_getter)
+			var resource_prewarm_intro: Object = _peek_cached_module(module_getter, "battle_boot_resource_prewarm_controller")
 			var stage_intro_step := _get_int_property(resource_prewarm_intro, "stage_intro_resources_prewarm_step_index", -1)
 			if stage_intro_step >= 0:
 				label += ".%s" % BattleBootWarmupSampleLabels.get_stage_intro_sample_label(stage_intro_step)
 		17:
-			var resource_prewarm: Object = _get_resource_prewarm_controller(module_getter)
+			var resource_prewarm: Object = _peek_cached_module(module_getter, "battle_boot_resource_prewarm_controller")
 			var stage_detail_label := _get_stage_runtime_prewarm_detail_label(owner, resource_prewarm)
 			if stage_detail_label != "":
 				label += ".%s" % stage_detail_label
 		18:
-			var result_screen: Object = _get_module(module_getter, "stage_clear_result_screen")
+			var result_screen: Object = _peek_cached_module(module_getter, STAGE_CLEAR_RESULT_MODULE_KEY)
 			if result_screen != null and result_screen.has_method("get_prewarm_assets_debug_label"):
 				label += ".%s" % _sanitize_sample_token(str(result_screen.get_prewarm_assets_debug_label()))
 	return "process.intro.boot_warmup_step.%s" % label
@@ -542,7 +592,10 @@ func _get_stage_runtime_prewarm_detail_label(owner: Object, resource_prewarm: Ob
 
 
 func _get_module_group_sample_suffix(owner: Object, module_getter: Callable, group_name: String) -> String:
-	var module_keys: Array = _get_warmup_module_group_for_owner(owner, module_getter, group_name)
+	var warmup_plan: Object = _peek_cached_module(module_getter, "battle_boot_warmup_plan")
+	var module_keys: Array = []
+	if warmup_plan != null and warmup_plan.has_method("get_module_group"):
+		module_keys = _filter_current_stage_module_group(owner, group_name, warmup_plan.get_module_group(group_name))
 	if module_keys.is_empty():
 		return ".empty"
 	var module_index := int(prewarm_module_group_indices.get(group_name, 0))
@@ -611,7 +664,9 @@ func _prewarm_update_runtime_step(owner: Object, module_getter: Callable) -> boo
 		return true
 	var registry := ModuleGetterRegistryAdapter.new(module_getter)
 	if prewarm_driver.has_method("prewarm_update_step"):
-		return bool(prewarm_driver.prewarm_update_step(owner, registry))
+		var is_complete := bool(prewarm_driver.prewarm_update_step(owner, registry))
+		required_module_script_wait_in_flight = registry.required_script_wait_in_flight
+		return is_complete
 	if prewarm_driver.has_method("prewarm_update"):
 		prewarm_driver.prewarm_update(owner, registry)
 	return true
@@ -660,4 +715,4 @@ func _peek_cached_module(module_getter: Callable, key: String) -> Object:
 			if typeof(cached) == TYPE_OBJECT and is_instance_valid(cached):
 				return cached as Object
 			return null
-	return _get_module(module_getter, key)
+	return null

@@ -29,9 +29,14 @@ func get_player_control_context_keys(character_type: String) -> Array:
 		"status_effect_state",
 		character_runtime.get_input_reader_key(normalized_character),
 		"mythic_item_runtime",
+		"boss_ai_state",
+		"impact_effects",
 		character_runtime.get_dash_state_key(normalized_character),
 		character_runtime.get_skill_state_key(normalized_character),
 		character_runtime.get_skill_config_key(normalized_character),
+		# The player-control builder observes the live ball freeze through this
+		# legacy-keyed state for every character, not only Smasher.
+		"smasher_power_smash_state",
 	]
 	if character_runtime.is_viper(normalized_character):
 		keys.append_array([
@@ -50,7 +55,6 @@ func get_player_control_context_keys(character_type: String) -> Array:
 		])
 	elif character_runtime.is_blacksmith(normalized_character):
 		keys.append_array([
-			"blacksmith_player_controller",
 			"blacksmith_thor_shield_state",
 			"blacksmith_skill_state",
 			"blacksmith_skill_config",
@@ -70,15 +74,14 @@ func get_player_control_context_keys(character_type: String) -> Array:
 			"smasher_dash_spirit_state",
 			"smasher_shield_kiting_state",
 			"smasher_combo_state",
-			"smasher_drive_bounce_state",
-			"smasher_drive_counter_state",
-			"smasher_drive_activation_controller",
-			"smasher_power_smash_activation_controller",
-			"smasher_power_smash_motion_controller",
 		])
 	keys.append_array([
 		"player_movement_state",
 		"runtime_perk_state",
+		"dalji_vision_chosik_state",
+		"gaksital_vision_chosik_state",
+		"cheongringwi_vision_chosik_state",
+		"yeonmyo_vision_chosik_state",
 		"orb_hud_state",
 		"active_item_runtime",
 		"round_flow_state",

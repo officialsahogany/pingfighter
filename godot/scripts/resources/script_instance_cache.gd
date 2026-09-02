@@ -18,7 +18,7 @@ func get_cached_script(path: String, label: String):
 	return null
 
 
-func request_threaded_script(path: String, label: String) -> bool:
+func request_threaded_script(path: String, label: String, use_sub_threads: bool = true) -> bool:
 	if script_cache.has(path):
 		return true
 	if path == "" or (not ResourceLoader.exists(path) and not FileAccess.file_exists(path)):
@@ -26,9 +26,9 @@ func request_threaded_script(path: String, label: String) -> bool:
 		return true
 	if threaded_script_requests.has(path):
 		return false
-	var request_error := ResourceLoader.load_threaded_request(path, "Script", true)
+	var request_error := ResourceLoader.load_threaded_request(path, "Script", use_sub_threads)
 	if request_error != OK and request_error != ERR_BUSY:
-		request_error = ResourceLoader.load_threaded_request(path, "", true)
+		request_error = ResourceLoader.load_threaded_request(path, "", use_sub_threads)
 	if request_error != OK and request_error != ERR_BUSY:
 		return true
 	threaded_script_requests[path] = label

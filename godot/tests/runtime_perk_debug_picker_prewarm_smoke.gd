@@ -121,10 +121,10 @@ func _verify_icon_renderer_prewarm() -> void:
 
 	var staged_renderer := RuntimePerkIconRenderer.new()
 	var step_count := 0
-	var expected_max_chunks := ceili(float(staged_renderer._build_prewarm_asset_jobs().size()) / 5.0)
-	while not staged_renderer.prewarm_assets_step(5):
+	var expected_max_chunks := staged_renderer._build_prewarm_asset_jobs().size() + 1
+	while not staged_renderer.prewarm_assets_step(RuntimePerkIconRenderer.PREWARM_ASSET_TIME_BUDGET_USEC):
 		step_count += 1
-	_expect(step_count <= expected_max_chunks, "staged perk icon prewarm should finish within its catalog-derived chunk budget")
+	_expect(step_count <= expected_max_chunks, "time-budgeted perk icon prewarm should finish within its catalog-derived safety bound")
 	_expect(step_count > 0, "staged perk icon prewarm should split texture work across chunks")
 	_expect(staged_renderer._texture_cache.size() >= RuntimePerkIconRenderer.PERK_ICON_PATHS.size(), "staged perk icon prewarm should populate static texture cache")
 	_expect(staged_renderer._static_source_cache.has("unlock_smasher_wheel"), "staged perk icon prewarm should cache unlock alias icon sources")

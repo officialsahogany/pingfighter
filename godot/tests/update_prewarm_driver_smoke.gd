@@ -225,16 +225,17 @@ func _init() -> void:
 	_expect(smasher_context.effects_deps_stage1_boss_variant == "gaksi", "Stage 1 Gaksital prewarm should pass the boss variant into effects deps")
 	_expect(not smasher_registry.requested_keys.has("viper_skill_runtime"), "Smasher prewarm should not wake Viper match runtime")
 	_expect(not smasher_registry.requested_keys.has("commando_firearm_runtime"), "Smasher prewarm should not wake Commando match runtime")
-	for smasher_controller_key in [
-		"smasher_drive_bounce_state",
-		"smasher_drive_counter_state",
-		"smasher_drive_activation_controller",
-		"smasher_power_smash_activation_controller",
-		"smasher_power_smash_motion_controller",
+	for player_deps_key in [
+		"boss_ai_state",
+		"impact_effects",
+		"dalji_vision_chosik_state",
+		"gaksital_vision_chosik_state",
+		"cheongringwi_vision_chosik_state",
+		"yeonmyo_vision_chosik_state",
 	]:
 		_expect(
-			smasher_registry.requested_keys.has(smasher_controller_key),
-			"Smasher update prewarm should request %s before selected-character runtime prewarm" % smasher_controller_key
+			smasher_registry.requested_keys.has(player_deps_key),
+			"Smasher update prewarm should request builder dependency %s before player-deps finalization" % player_deps_key
 		)
 
 	if _failures.is_empty():

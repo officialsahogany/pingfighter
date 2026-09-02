@@ -94,6 +94,7 @@ var stage_runtime_resources_prewarmed_for_key := ""
 var stage_runtime_prewarm_step_key := ""
 var stage_runtime_prewarm_step_index: int = 0
 var stage_runtime_prewarm_detail_label: String = ""
+var required_module_script_wait_in_flight: bool = false
 var victory_highlight_frame_lane_prewarmed := false
 var battle_pso_prewarmer_attached: bool = false
 var battle_pso_prewarmer_stage_ids: Dictionary = {}
@@ -347,7 +348,12 @@ func get_stage_runtime_prewarm_debug_label(owner: Object) -> String:
 	return label
 
 
+func is_waiting_on_required_module_script() -> bool:
+	return required_module_script_wait_in_flight
+
+
 func prewarm_stage_runtime_resources_step(owner: Object, module_getter: Callable, wait_for_frame_gated_pso: bool = true) -> bool:
+	required_module_script_wait_in_flight = false
 	var current_stage: int = _get_current_stage(owner)
 	var prewarm_key := _get_stage_runtime_prewarm_key(owner, current_stage)
 	# Frame capture owns match-scoped resources while this controller's stage
@@ -1363,6 +1369,8 @@ func prewarm_runtime_perk_overlay_resources_step(owner: Object, module_getter: C
 	if icon_renderer != null and icon_renderer.has_method("prewarm_assets_step"):
 		if not bool(icon_renderer.prewarm_assets_step()):
 			stage_runtime_prewarm_detail_label = "icon_renderer"
+			if icon_renderer.has_method("get_prewarm_assets_debug_label"):
+				stage_runtime_prewarm_detail_label += ".%s" % str(icon_renderer.get_prewarm_assets_debug_label())
 			return false
 	elif icon_renderer != null and icon_renderer.has_method("prewarm_assets"):
 		icon_renderer.prewarm_assets()
@@ -1446,6 +1454,7 @@ func prewarm_character_info_resources_step(
 	var script_sample_start: int = _perf_begin(perf_logger)
 	_request_threaded_module_script(module_getter, CHARACTER_INFO_OVERLAY_MODULE_KEY)
 	if not _is_threaded_module_script_ready(module_getter, CHARACTER_INFO_OVERLAY_MODULE_KEY):
+		required_module_script_wait_in_flight = true
 		_perf_end(perf_logger, "%s.resolve_module.script_load" % perf_label_prefix, script_sample_start)
 		_perf_end(perf_logger, "%s.resolve_module_wait" % perf_label_prefix, sample_start)
 		return false

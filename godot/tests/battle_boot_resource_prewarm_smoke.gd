@@ -795,6 +795,13 @@ func _get_module(key: String) -> Object:
 	return _registry.get_instance(key)
 
 
+func _get_cached_module(key: String) -> Object:
+	# Production label callables expose this non-instantiating shell peek. The
+	# fixture registry is already materialized, so returning its existing fake
+	# objects models that contract without weakening the dedicated zero-create seal.
+	return _registry.get_instance(key)
+
+
 func _verify_runtime_perk_prewarm_completion_is_idempotent() -> void:
 	var icon_renderer: Object = RuntimePerkIconRenderer.new()
 	icon_renderer.set("_prewarm_asset_jobs", [{"type": "source", "id": ""}])
@@ -1708,7 +1715,9 @@ func _verify_shell_wires_budgeted_boot_warmup() -> void:
 		warmup_source.find("MODULE_SCRIPT_REQUEST_AHEAD := 12") >= 0
 			and warmup_source.find("for request_index in range(module_index, request_end)") >= 0
 			and warmup_source.find("_is_threaded_module_script_ready(module_getter, module_key)") >= 0
-			and script_cache_source.find("ResourceLoader.load_threaded_request(path, \"Script\", true)") >= 0,
+			and script_cache_source.find("use_sub_threads: bool = true") >= 0
+			and script_cache_source.find("ResourceLoader.load_threaded_request(path, \"Script\", use_sub_threads)") >= 0
+			and warmup_source.find("STAGE_CLEAR_RESULT_USE_SUB_THREADS := false") >= 0,
 		"boot module groups should compile a bounded window of dependency trees off the loading animation thread"
 	)
 	_expect(
