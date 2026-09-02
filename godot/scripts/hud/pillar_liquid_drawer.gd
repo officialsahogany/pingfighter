@@ -20,6 +20,7 @@ const LIQUID_STABLE_FULL_SEGMENTS := 48
 const LIQUID_FAST_LOD_SCALE := 0.60
 const LIQUID_FAST_SEGMENTS := 24
 const LIQUID_FAST_SURFACE_SAMPLES := 13
+const LIQUID_FAST_ARC_CLEARANCE := 0.5
 const DASH_SECTOR_SEGMENTS := 14
 const DASH_INNER_SECTOR_SEGMENTS := 9
 const DASH_PULSE_ARC_POINTS := 9
@@ -200,11 +201,40 @@ func _draw_fast_lod_liquid(
 	bottom_color: Color,
 	wave_glow: Color
 ) -> void:
+	var fill_points := _build_fast_lod_liquid_points(center, radius, fill_ratio, t)
+	if fill_points.size() < LIQUID_FAST_SURFACE_SAMPLES:
+		return
+	var fill_colors := PackedColorArray()
+	for point in fill_points:
+		var gradient_t: float = clamp((point.y - (center.y - radius)) / max(1.0, radius * 2.0), 0.0, 1.0)
+		fill_colors.append(top_color.lerp(bottom_color, gradient_t))
+
+	canvas.draw_polygon(fill_points, fill_colors)
+	var surface_points := PackedVector2Array()
+	for idx in range(LIQUID_FAST_SURFACE_SAMPLES):
+		surface_points.append(fill_points[idx])
+	var surface_alpha: float = clamp(0.20 + 0.18 * fill_ratio, 0.0, 0.42)
+	canvas.draw_polyline(surface_points, Color(wave_glow.r, wave_glow.g, wave_glow.b, surface_alpha), 2.0, true)
+
+
+# Keep the cheap tier's animated surface provably inside the lower circle arc.
+# The 0.5px gap is larger than the maximum chord sag of the 24-segment arc at
+# the supported orb radii, so the monotonic-x surface can meet the arc only at
+# its pinned endpoints. This avoids a per-frame triangulation probe on the
+# always-visible HUD path while preserving the wave itself.
+func _build_fast_lod_liquid_points(
+	center: Vector2,
+	radius: float,
+	fill_ratio: float,
+	t: float,
+	enforce_arc_clearance: bool = true
+) -> PackedVector2Array:
+	var fill_points := PackedVector2Array()
 	var fill_top: float = center.y + radius - radius * 2.0 * fill_ratio
 	var local_y: float = clamp(fill_top - center.y, -radius, radius)
 	var half_width: float = sqrt(max(0.0, radius * radius - local_y * local_y))
 	if half_width <= 0.5:
-		return
+		return fill_points
 	var right_angle: float = atan2(local_y, half_width)
 	var left_angle: float = atan2(local_y, -half_width)
 	while left_angle <= right_angle:
@@ -215,9 +245,6 @@ func _draw_fast_lod_liquid(
 	var wave_offset: float = sin(liquid_t * 2.3) * wave_amp * 0.5
 	var sample_count: int = maxi(6, LIQUID_FAST_SURFACE_SAMPLES)
 
-	var fill_points := PackedVector2Array()
-	var fill_colors := PackedColorArray()
-	var surface_points := PackedVector2Array()
 	for idx in range(sample_count):
 		var sample_t: float = float(idx) / float(sample_count - 1)
 		var local_x: float = lerpf(-half_width, half_width, sample_t)
@@ -227,26 +254,21 @@ func _draw_fast_lod_liquid(
 		if idx > 0 and idx < sample_count - 1:
 			var y_limit: float = sqrt(max(0.0, radius * radius - local_x * local_x))
 			var circle_top: float = center.y - y_limit
+			var circle_bottom: float = center.y + y_limit
+			var safe_bottom: float = circle_bottom
+			if enforce_arc_clearance:
+				safe_bottom = max(circle_top, circle_bottom - LIQUID_FAST_ARC_CLEARANCE)
 			var wave_y: float = _sample_liquid_wave_top(local_x, radius, fill_top, wave_amp, wave_offset, liquid_t)
-			surface_y = clamp(max(circle_top, wave_y), circle_top, center.y + y_limit)
+			surface_y = clamp(max(circle_top, wave_y), circle_top, safe_bottom)
 		var surface_point := Vector2(center.x + local_x, surface_y)
-		var surface_gradient: float = clamp((surface_point.y - (center.y - radius)) / max(1.0, radius * 2.0), 0.0, 1.0)
 		fill_points.append(surface_point)
-		fill_colors.append(top_color.lerp(bottom_color, surface_gradient))
-		surface_points.append(surface_point)
 
 	var segment_count: int = max(8, int(ceil((left_angle - right_angle) / TAU * float(LIQUID_FAST_SEGMENTS))))
 	for idx in range(1, segment_count):
 		var angle: float = lerpf(right_angle, left_angle, float(idx) / float(segment_count))
 		var point: Vector2 = center + Vector2(cos(angle), sin(angle)) * radius
-		var gradient_t: float = clamp((point.y - (center.y - radius)) / max(1.0, radius * 2.0), 0.0, 1.0)
 		fill_points.append(point)
-		fill_colors.append(top_color.lerp(bottom_color, gradient_t))
-
-	canvas.draw_polygon(fill_points, fill_colors)
-	var surface_alpha: float = clamp(0.20 + 0.18 * fill_ratio, 0.0, 0.42)
-	if surface_points.size() > 1:
-		canvas.draw_polyline(surface_points, Color(wave_glow.r, wave_glow.g, wave_glow.b, surface_alpha), 2.0, true)
+	return fill_points
 
 
 func draw_dash_sector_liquid(
