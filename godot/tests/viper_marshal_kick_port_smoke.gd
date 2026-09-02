@@ -91,13 +91,13 @@ class FakeAudio:
 
 
 class FakeFeedback:
-	var shakes := 0
+	var shakes: Array[Vector2] = []
 
-	func set_screen_shake(_duration: float, _amount: float) -> void:
-		shakes += 1
+	func set_screen_shake(duration: float, amount: float) -> void:
+		shakes.append(Vector2(duration, amount))
 
-	func max_screen_shake(_duration: float, _amount: float) -> void:
-		shakes += 1
+	func max_screen_shake(duration: float, amount: float) -> void:
+		shakes.append(Vector2(duration, amount))
 
 
 class FakeOrbHud:
@@ -265,6 +265,7 @@ func _run() -> void:
 			hit_result = result
 			break
 	_expect(hit_result.has("ball_vel"), "marshal kick should hit the live-tracked ball during the charge")
+	_expect(_has_shake(feedback.shakes, 12.0 / 60.0, 5.0), "Marshal hit should request the original 12-frame, 5px shake")
 	_expect(_get_vector2(hit_result, "ball_vel", Vector2.ZERO).length() >= 17.5, "marshal kick should use the original 2.2x speed path")
 	_expect(audio.marshal_charge == 1, "marshal charge should play the original marshal/shadowkick sound")
 	_expect(perk_state.gold == 45, "airborne shadow-step chained marshal hit should grant 45 gold")
@@ -320,6 +321,7 @@ func _run() -> void:
 	_expect(audio.phantom_show == 1, "phantom kick should play the original show sound at freeze entry")
 	_expect(phantom_freeze_checked, "phantom kick show text should expose the freeze window before charge")
 	_expect(phantom_hit_result.has("ball_vel"), "phantom kick should charge after the freeze and hit the ball")
+	_expect(_has_shake(feedback.shakes, 20.0 / 60.0, 8.0), "Phantom hit should request the original 20-frame, 8px shake")
 	_expect(not runtime.is_cutin_active(), "phantom kick cut-in should finish by the live kick hit")
 	_expect(_get_vector2(phantom_hit_result, "ball_vel", Vector2.ZERO).length() >= 22.3, "phantom kick should use the original 2.8x speed path")
 	_expect(audio.phantom_hit == 1, "phantom kick ball hit should play the original hit sound")
@@ -932,6 +934,13 @@ func _expect(condition: bool, message: String) -> void:
 		return
 	push_error(message)
 	quit(1)
+
+
+func _has_shake(shakes: Array[Vector2], duration: float, intensity: float) -> bool:
+	for shake in shakes:
+		if is_equal_approx(shake.x, duration) and is_equal_approx(shake.y, intensity):
+			return true
+	return false
 
 
 func _get_vector2(source: Dictionary, key: String, fallback: Vector2) -> Vector2:

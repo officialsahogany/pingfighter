@@ -74,7 +74,7 @@ static func update_kick(runtime: Object, delta: float, player_pos: Vector2, spec
 				runtime.marshal_phase = 1
 				runtime.marshal_phase_frames = 0.0
 				runtime.marshal_web_lines.clear()
-				runtime.runtime_action_router.trigger_feedback(deps, 0.08, 3.0)
+				runtime.runtime_action_router.trigger_feedback(deps, 6.0 / 60.0, 3.0)
 		1:
 			var cling_progress: float = ViperSkillGeometry.marshal_phase_progress(runtime.marshal_phase_frames, get_prep_duration_frames(runtime, float(constants.get("cling_frames", 15.0)), config, deps, false, constants))
 			if cling_progress >= 1.0:
@@ -98,7 +98,7 @@ static func update_kick(runtime: Object, delta: float, player_pos: Vector2, spec
 			set_web_line_to_wall(runtime, next_pos, config)
 			spawn_motion_particle(runtime, ViperSkillGeometry.player_center(next_pos, config), "trail", 0.8, -1.0, constants)
 			if reclimb_progress >= 1.0:
-				runtime.runtime_action_router.trigger_feedback(deps, 0.06, 2.0)
+				runtime.runtime_action_router.trigger_feedback(deps, 4.0 / 60.0, 2.0)
 				runtime.marshal_web_lines.clear()
 				if runtime.marshal_is_double:
 					enter_freeze_phase(runtime, 6, deps, constants)
@@ -301,7 +301,7 @@ static func _apply_charge_hit(runtime: Object, next_pos: Vector2, ball_pos: Vect
 	runtime.shadow_starburst_is_double = runtime.marshal_is_double
 	if runtime.visibility_query.is_skill_equipped(runtime.visibility_query.get_viper_skill_config(deps), str(constants.get("dark_blade", "dark_blade"))):
 		runtime._open_dark_blade_start_window()
-	runtime.runtime_action_router.trigger_feedback(deps, float(constants.get("double_hit_shake_amount", 0.20)) if runtime.marshal_is_double else float(constants.get("hit_shake_amount", 0.13)), float(constants.get("double_hit_shake_intensity", 5.0)) if runtime.marshal_is_double else float(constants.get("hit_shake_intensity", 3.6)))
+	runtime.runtime_action_router.trigger_feedback(deps, float(constants.get("double_hit_shake_amount", 20.0 / 60.0)) if runtime.marshal_is_double else float(constants.get("hit_shake_amount", 12.0 / 60.0)), float(constants.get("double_hit_shake_intensity", 8.0)) if runtime.marshal_is_double else float(constants.get("hit_shake_intensity", 5.0)))
 	var pulse_kind: String = str(constants.get("double_hit_pulse_kind", "viper_double_marshal")) if runtime.marshal_is_double else str(constants.get("hit_pulse_kind", "viper_marshal"))
 	var pulse_intensity: float = float(constants.get("double_hit_energy_intensity", 0.96)) if runtime.marshal_is_double else float(constants.get("hit_energy_intensity", 0.72))
 	var pulse_registered: bool = runtime._register_ball_hit_pulse(ball_pos, next_vel, deps, pulse_intensity, pulse_kind)

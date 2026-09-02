@@ -78,13 +78,13 @@ class FakeAudio:
 
 
 class FakeFeedback:
-	var shakes := 0
+	var shakes: Array[Vector2] = []
 
-	func set_screen_shake(_duration: float, _amount: float) -> void:
-		shakes += 1
+	func set_screen_shake(duration: float, amount: float) -> void:
+		shakes.append(Vector2(duration, amount))
 
-	func max_screen_shake(_duration: float, _amount: float) -> void:
-		shakes += 1
+	func max_screen_shake(duration: float, amount: float) -> void:
+		shakes.append(Vector2(duration, amount))
 
 
 class FakePerkState:
@@ -177,9 +177,11 @@ func _init() -> void:
 	for _i in range(18):
 		runtime.update_effects(1.0, Time.get_ticks_msec(), effect_context, deps)
 	_expect(str(runtime.get_snapshot().get("chaos_state", "")) == "impact", "flying should advance into impact")
+	_expect(_has_shake(feedback.shakes, 14.0 / 60.0, 18.0), "Chaos Spear impact should request the original 14-frame, 18px shake")
 	for _i in range(23):
 		runtime.update_effects(1.0, Time.get_ticks_msec(), effect_context, deps)
 	_expect(str(runtime.get_snapshot().get("chaos_state", "")) == "blackhole", "impact should open the blackhole")
+	_expect(_has_shake(feedback.shakes, 24.0 / 60.0, 30.0), "Chaos Spear explosion should request the original 24-frame, 30px shake")
 	_expect(audio.impact == 1 and audio.blackhole >= 1, "blackhole transition should play phase 3 and gravity audio")
 
 	var scene := {
@@ -350,6 +352,13 @@ func _expect(condition: bool, message: String) -> void:
 		return
 	push_error(message)
 	quit(1)
+
+
+func _has_shake(shakes: Array[Vector2], duration: float, intensity: float) -> bool:
+	for shake in shakes:
+		if is_equal_approx(shake.x, duration) and is_equal_approx(shake.y, intensity):
+			return true
+	return false
 
 
 func _get_vector2(source: Dictionary, key: String, fallback: Vector2) -> Vector2:

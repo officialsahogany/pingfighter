@@ -81,13 +81,13 @@ class FakeKickFallbackAudio:
 
 
 class FakeFeedback:
-	var shakes := 0
+	var shakes: Array[Vector2] = []
 
-	func set_screen_shake(_duration: float, _amount: float) -> void:
-		shakes += 1
+	func set_screen_shake(duration: float, amount: float) -> void:
+		shakes.append(Vector2(duration, amount))
 
-	func max_screen_shake(_duration: float, _amount: float) -> void:
-		shakes += 1
+	func max_screen_shake(duration: float, amount: float) -> void:
+		shakes.append(Vector2(duration, amount))
 
 
 class FakeOrbHud:
@@ -323,6 +323,7 @@ func _test_emp_activation_impact_slip_and_four_poisons_scaling() -> void:
 	var snap: Dictionary = runtime.get_snapshot()
 	_expect(bool(snap.get("dive_active", false)), "EMP should remain active during the landing shockwave window")
 	_expect(int(snap.get("dive_phase", -1)) == 2, "EMP should land and enter the shockwave phase")
+	_expect(_has_shake(feedback.shakes, 12.0 / 60.0, 4.0), "EMP landing should request the original 12-frame, 4px shake")
 	_expect(audio.strike == 1, "EMP landing should play the strike audio")
 	_expect(float(snap.get("dive_shockwave_radius", 0.0)) > 30.0, "EMP circular shockwave should start from the landing ring")
 	_expect(float(snap.get("dive_shockwave_max_radius", 0.0)) > 650.0, "EMP circular shockwave should expand far enough to reach the boss")
@@ -501,6 +502,13 @@ func _expect(condition: bool, message: String) -> void:
 		return
 	push_error(message)
 	quit(1)
+
+
+func _has_shake(shakes: Array[Vector2], duration: float, intensity: float) -> bool:
+	for shake in shakes:
+		if is_equal_approx(shake.x, duration) and is_equal_approx(shake.y, intensity):
+			return true
+	return false
 
 
 func _process_report_mentions_emp_host(host: Node) -> bool:

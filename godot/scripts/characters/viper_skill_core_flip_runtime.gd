@@ -181,7 +181,7 @@ static func _apply_kick_hit(runtime: Object, result: Dictionary, kick_center: Ve
 	runtime.shadow_starburst_frame = 0
 	runtime.shadow_starburst_timer = 0.0
 	runtime.shadow_starburst_is_double = false
-	runtime.runtime_action_router.trigger_feedback(deps, float(constants.get("hit_shake_amount", 0.15)), float(constants.get("hit_shake_intensity", 6.0)))
+	runtime.runtime_action_router.trigger_feedback(deps, float(constants.get("hit_shake_amount", 14.0 / 60.0)), float(constants.get("hit_shake_intensity", 6.0)))
 	var pulse_registered: bool = runtime._register_ball_hit_pulse(ball_pos, next_vel, deps, float(constants.get("hit_pulse_intensity", 0.92)), str(constants.get("hit_pulse_kind", "viper_core_flip")))
 	for _i in range(int(constants.get("hit_motion_count", 18))):
 		var spread: float = float(constants.get("hit_motion_spread", 12.0))

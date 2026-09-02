@@ -193,7 +193,7 @@ static func _enter_shockwave_phase(runtime: Object, config: Dictionary, deps: Di
 	runtime.dive_shockwave_boss_effect_applied = false
 	runtime.dive_ball_boosted = false
 	runtime.runtime_action_router.set_viper_jetpack_offset_y(deps, 0.0)
-	runtime.runtime_action_router.trigger_feedback(deps, 0.18, 5.0)
+	runtime.runtime_action_router.trigger_feedback(deps, 12.0 / 60.0, 4.0)
 	runtime.audio_router.play_dive_strike_sound(deps)
 	runtime.particle_drawer.spawn_dive_landing_particles(runtime.dive_particles, runtime.dive_shockwave_pos, int(constants.get("particle_limit", 150)), float(constants.get("jetpack_max_height", 200.0)))
 	if runtime._is_dual_glitch_clone_replication_active(deps):

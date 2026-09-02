@@ -106,7 +106,7 @@ static func _update_flying(runtime: Object, deps: Dictionary, constants: Diction
 	if travel_t >= 1.0:
 		runtime.audio_router.stop_chaos_flying_sound(deps)
 		runtime.chaos_state = "impact"; runtime.chaos_phase_frames = 0.0; runtime.chaos_current = runtime.chaos_target; runtime.chaos_impact_seed = randf_range(0.0, TAU); runtime.chaos_explosion_shaken = false
-		runtime.runtime_action_router.trigger_feedback(deps, 0.23, 5.5)
+		runtime.runtime_action_router.trigger_feedback(deps, 14.0 / 60.0, 18.0)
 		runtime.audio_router.play_chaos_impact_sound(deps)
 		runtime.audio_router.play_chaos_blackhole_sound(deps)
 
@@ -115,7 +115,7 @@ static func _update_impact(runtime: Object, context: Dictionary, deps: Dictionar
 	var impact_frames: float = float(constants.get("impact_frames", 21.6))
 	if runtime.chaos_phase_frames >= impact_frames * 0.45 and not runtime.chaos_explosion_shaken:
 		runtime.chaos_explosion_shaken = true
-		runtime.runtime_action_router.trigger_feedback(deps, 0.40, 8.0)
+		runtime.runtime_action_router.trigger_feedback(deps, 24.0 / 60.0, 30.0)
 	if runtime.chaos_phase_frames >= impact_frames:
 		runtime.chaos_state = "blackhole"; runtime.chaos_phase_frames = 0.0; runtime.chaos_current = runtime.chaos_target
 		var ball_pos: Vector2 = _get_vector2(context.get("ball_pos", Vector2.ZERO), Vector2.ZERO)

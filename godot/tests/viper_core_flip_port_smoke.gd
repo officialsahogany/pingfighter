@@ -96,13 +96,13 @@ class FakeAudio:
 
 
 class FakeFeedback:
-	var shakes := 0
+	var shakes: Array[Vector2] = []
 
-	func max_screen_shake(_duration: float, _amount: float) -> void:
-		shakes += 1
+	func max_screen_shake(duration: float, amount: float) -> void:
+		shakes.append(Vector2(duration, amount))
 
-	func set_screen_shake(_duration: float, _amount: float) -> void:
-		shakes += 1
+	func set_screen_shake(duration: float, amount: float) -> void:
+		shakes.append(Vector2(duration, amount))
 
 
 class FakeAiState:
@@ -348,6 +348,7 @@ func _test_core_flip_runtime() -> void:
 	var stage_background: Object = deps["stage_background"]
 	var ai_state: Object = deps["ai_state"]
 	var ball_effects: Object = deps["ball_effects"]
+	var feedback: Object = deps["feedback"]
 	var config := _base_config()
 	var player_pos := Vector2(302.5, 680.0)
 	var gauge := 200.0
@@ -401,6 +402,7 @@ func _test_core_flip_runtime() -> void:
 			break
 
 	_expect(hit_result.has("ball_vel"), "Hwarang Kick should hit the live ball during the kick phase")
+	_expect(_has_shake(feedback.shakes, 14.0 / 60.0, 6.0), "Hwarang hit should request the original 14-frame, 6px shake")
 	_expect(hit_frame >= 0 and marshal_ready_frame >= 0 and marshal_ready_frame - hit_frame <= 12, "Hwarang-to-Marshal chain should re-arm quickly after the kick hit")
 	_expect(_get_vector2(hit_result, "ball_vel", Vector2.ZERO).length() >= 17.5, "Hwarang Kick should use the marshal-grade 2.2x speed path")
 	_expect(audio.hwarang == 1, "Hwarang ball hit should play the dedicated hwarangkick sound")
@@ -662,6 +664,13 @@ func _expect(condition: bool, message: String) -> void:
 		return
 	push_error(message)
 	quit(1)
+
+
+func _has_shake(shakes: Array[Vector2], duration: float, intensity: float) -> bool:
+	for shake in shakes:
+		if is_equal_approx(shake.x, duration) and is_equal_approx(shake.y, intensity):
+			return true
+	return false
 
 
 func _get_vector2(source: Dictionary, key: String, fallback: Vector2) -> Vector2:

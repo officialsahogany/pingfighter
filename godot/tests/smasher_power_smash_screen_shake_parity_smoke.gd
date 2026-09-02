@@ -8,8 +8,8 @@ const SmasherPowerSmashMotionController := preload(
 # 원본 pingfighter.py 파워스매싱 발사 셰이크(콤보 c >= 2):
 #   screen_shake_timer = 15 + c*2 프레임, screen_shake_intensity = 10 + c*2
 #   진폭은 남은 타이머와 무관하게 일정하게 유지되다가 하드 스톱한다.
-# 환격전 천뢰격은 같은 상수를 쓰면서도 감쇠 채널(진폭 x 남은 타이머)에 실려
-# 최고 진폭이 1/3 토막 났었다. 이 스모크가 원본 배율 복원을 봉인한다.
+# 천뢰격 전용 API와 복원된 기본 API가 같은 사각 포락을 유지하고, 천뢰격의
+# 프레임/px 상수와 콤보 게이트는 바뀌지 않았음을 이 스모크가 봉인한다.
 const FRAME_DELTA := 1.0 / 60.0
 const COMBO := 2
 const EXPECTED_FRAMES := 19.0
@@ -20,8 +20,8 @@ var _failures: Array[String] = []
 
 func _init() -> void:
 	_verify_sustained_channel_holds_then_hard_stops()
-	_verify_sustained_channel_beats_decaying_channel()
-	_verify_decaying_channel_unchanged()
+	_verify_channels_share_square_envelope_and_merge_by_max()
+	_verify_primary_channel_square_envelope()
 	_verify_production_launch_path_uses_sustained_channel()
 	_verify_reset_round_clears_sustained_channel()
 
@@ -106,51 +106,46 @@ func _verify_sustained_channel_holds_then_hard_stops() -> void:
 	)
 
 
-func _verify_sustained_channel_beats_decaying_channel() -> void:
-	# 회귀 진단 봉인: 같은 상수를 감쇠 채널에 실으면 최고 진폭이 1/3 토막 난다.
-	var decaying := BattleFeedbackState.new()
-	decaying.max_screen_shake(EXPECTED_FRAMES * FRAME_DELTA, EXPECTED_INTENSITY)
-	var decaying_peak: float = decaying.get_shake_amplitude()
+func _verify_channels_share_square_envelope_and_merge_by_max() -> void:
+	var primary := BattleFeedbackState.new()
+	primary.max_screen_shake(EXPECTED_FRAMES * FRAME_DELTA, EXPECTED_INTENSITY)
 	var sustained := BattleFeedbackState.new()
 	sustained.max_sustained_screen_shake(EXPECTED_FRAMES * FRAME_DELTA, EXPECTED_INTENSITY)
-	var sustained_peak: float = sustained.get_shake_amplitude()
 	_expect(
-		is_equal_approx(decaying_peak, EXPECTED_INTENSITY * EXPECTED_FRAMES * FRAME_DELTA),
-		"decaying channel peak should still be intensity times the remaining timer"
+		is_equal_approx(primary.get_shake_amplitude(), EXPECTED_INTENSITY),
+		"primary channel should now publish the full original intensity"
 	)
 	_expect(
-		sustained_peak > decaying_peak * 3.0,
-		"sustained channel peak should be more than triple the old decaying peak"
+		is_equal_approx(primary.get_shake_amplitude(), sustained.get_shake_amplitude()),
+		"primary and sustained channels should share the same square envelope"
 	)
-
-	var decay_frames := 0
-	while decaying.get_shake_amplitude() > 0.0 and decay_frames < 600:
-		decaying.update(FRAME_DELTA, 1)
-		decay_frames += 1
-	var sustain_frames := 0
-	while sustained.get_shake_amplitude() > 0.0 and sustain_frames < 600:
-		sustained.update(FRAME_DELTA, 1)
-		sustain_frames += 1
+	primary.max_sustained_screen_shake(2.0 * FRAME_DELTA, EXPECTED_INTENSITY + 3.0)
 	_expect(
-		sustain_frames >= decay_frames * 2 - 1,
-		"sustained shake should last about twice the decaying channel (%d vs %d frames)"
-			% [sustain_frames, decay_frames]
+		is_equal_approx(primary.get_shake_amplitude(), EXPECTED_INTENSITY + 3.0),
+		"overlapping channels should merge by the larger active intensity"
+	)
+	primary.update(2.0 * FRAME_DELTA, 1)
+	_expect(
+		is_equal_approx(primary.get_shake_amplitude(), EXPECTED_INTENSITY),
+		"primary intensity should remain after the stronger short channel hard-stops"
 	)
 
 
-func _verify_decaying_channel_unchanged() -> void:
-	# 부정 leg: 기존 감쇠 호출부(랠리 타격 등)의 체감은 그대로여야 한다.
+func _verify_primary_channel_square_envelope() -> void:
+	# 갱신된 부정 leg: 기본 채널도 타이머를 진폭에 곱하지 않고 delta 1배로 센다.
 	var feedback := BattleFeedbackState.new()
-	feedback.max_screen_shake(0.10, 2.6)
+	feedback.max_screen_shake(3.0 * FRAME_DELTA, 2.6)
 	_expect(
-		is_equal_approx(feedback.get_shake_amplitude(), 2.6 * 0.10),
-		"existing decaying callers should keep the intensity times timer amplitude"
+		is_equal_approx(feedback.get_shake_amplitude(), 2.6),
+		"primary channel amplitude should equal intensity, not intensity times timer"
 	)
 	feedback.update(FRAME_DELTA, 1)
 	_expect(
-		feedback.get_shake_amplitude() < 2.6 * 0.10,
-		"decaying channel should still shrink every frame"
+		is_equal_approx(feedback.get_shake_amplitude(), 2.6),
+		"primary channel should hold its amplitude before the frame budget ends"
 	)
+	feedback.update(2.0 * FRAME_DELTA, 1)
+	_expect(feedback.get_shake_amplitude() == 0.0, "primary channel should hard-stop at expiry")
 
 	var quiet := BattleFeedbackState.new()
 	_expect(
