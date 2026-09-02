@@ -248,12 +248,68 @@ func _verify_retained_host_pipeline_and_budget() -> void:
 	host.prepare()
 	canvas.add_child(host)
 	var renderer := RuntimePerkHudStripRenderer.new()
+	var catalog := RuntimePerkCatalog.new()
+	var palette: Dictionary = RuntimePerkHudStripRenderer.get_activation_fx_palette()
+	_expect(palette.size() == 6, "activation FX must expose exactly six catalog-family colors")
+	var family_entries := renderer.build_strip_entries(
+		{
+			"dash_lightweight": 1,
+			"item_luck": 1,
+			"common_training": 1,
+			"dash_spirit": 1,
+			"megingjord": 1,
+		},
+		catalog
+	)
+	var family_by_id := {}
+	for family_entry_value: Variant in family_entries:
+		var family_entry: Dictionary = family_entry_value
+		family_by_id[str(family_entry.get("id", ""))] = str(
+			family_entry.get("activation_fx_family", "")
+		)
+	_expect(str(family_by_id.get("dash_lightweight", "")) == "mobility", "dash tree should use the mobility palette")
+	_expect(str(family_by_id.get("item_luck", "")) == "acquisition", "item tree should use the acquisition palette")
+	_expect(str(family_by_id.get("common_training", "")) == "training", "common tree should use the training palette")
+	_expect(str(family_by_id.get("dash_spirit", "")) == "combat", "character tree should use the combat palette")
+	_expect(str(family_by_id.get("megingjord", "")) == "mythic", "mythic tree should use the mythic palette")
+	var fusion_entries := renderer.build_strip_entries(
+		{},
+		catalog,
+		{
+			"entries": [{
+				"type": "fusion",
+				"fusion_id": "fusion_item_pair",
+				"fusion_revision": 1,
+				"sources": ["item_caffeine", "item_recycle"],
+			}],
+		}
+	)
+	_expect(
+		fusion_entries.size() == 1
+		and str((fusion_entries[0] as Dictionary).get("activation_fx_family", "")) == "fusion_other",
+		"fusion projection should use the fusion/other palette"
+	)
+	var visual_contract: Dictionary = RuntimePerkHudActivationFxHost.get_visual_contract()
+	_expect(float(visual_contract.get("peak_scale", 2.0)) <= 1.04, "premium pulse peak must stay subtle")
+	_expect(float(visual_contract.get("rim_diameter_ratio", 2.0)) <= 1.05, "gilded rim must hug the medallion silhouette")
+	_expect(float(visual_contract.get("duration_seconds", 2.0)) <= 0.40, "activation tail must remain short")
+	_expect(float(visual_contract.get("aura_peak_alpha", 2.0)) <= 0.32, "inner aura peak alpha must remain restrained")
+	_expect(float(visual_contract.get("rim_peak_alpha", 2.0)) <= 0.48, "rim sweep peak alpha must remain restrained")
+	_expect(int(visual_contract.get("full_particle_amount", 0)) == 10, "normal LOD should use ten restrained motes")
+	_expect(int(visual_contract.get("reduced_particle_amount", 0)) == 4, "reduced LOD should retain four motes")
 	var entries := [
-		{"id": "sensor", "color": Color(0.42, 0.82, 1.0)},
+		{
+			"id": "sensor",
+			"color": Color(0.42, 0.82, 1.0),
+			"activation_fx_family": "mobility",
+			"activation_fx_color": palette.get("mobility", Color.WHITE),
+		},
 		{
 			"id": "fusion_item_pair",
 			"sources": ["item_caffeine", "item_recycle"],
 			"color": Color(0.92, 0.72, 0.34),
+			"activation_fx_family": "fusion_other",
+			"activation_fx_color": palette.get("fusion_other", Color.WHITE),
 		},
 	]
 	var layout: Dictionary = renderer.get_strip_layout(
@@ -287,13 +343,15 @@ func _verify_retained_host_pipeline_and_budget() -> void:
 		"ordinary and fusion activations should trigger the retained host"
 	)
 	var status: Dictionary = host.get_pipeline_status()
-	_expect(bool(status.get("assets_prewarmed", false)), "aura and spark textures should be prewarmed")
+	_expect(bool(status.get("assets_prewarmed", false)), "aura, rim, and spark textures should be prewarmed")
 	_expect(bool(status.get("shader_ready", false)), "activation shader should be retained")
 	_expect(int(status.get("pool_size", 0)) == 6, "host should own a fixed six-slot pool")
 	_expect(int(status.get("active_count", 0)) == 2, "two projected cells should be visible despite three source events")
 	_expect(int(status.get("event_trigger_count", 0)) == 3, "both fusion sources should restart the same projected cell")
 	_expect(int(status.get("particle_restart_count", 0)) == 3, "each actual event should restart its pooled particles")
 	_expect(int(status.get("tween_start_count", 0)) == 3, "each actual event should start its pooled tween")
+	_expect(int(status.get("last_particle_amount", 0)) == 10, "normal LOD should use the restrained particle pool")
+	_expect(str(status.get("last_palette_family", "")) == "fusion_other", "latest fusion source should retain its family color")
 	_expect(host.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_OFF, "screen HUD host must disable physics interpolation")
 	var fusion_rect: Rect2 = renderer.get_strip_entry_rect(layout, 1)
 	_expect(host._slot_roots[1].position.is_equal_approx(fusion_rect.get_center()), "fusion burst should originate at its projected slot center")
@@ -309,14 +367,15 @@ func _verify_retained_host_pipeline_and_budget() -> void:
 	status = host.get_pipeline_status()
 	_expect(int(status.get("active_count", 0)) == 1, "static LOD should stay visibly active")
 	_expect(str(status.get("lod_reason", "")) == "fps_cap", "static LOD reason should be recorded")
-	_expect(int(status.get("last_particle_amount", 0)) == 8, "static LOD should use the reduced particle pool")
+	_expect(int(status.get("last_particle_amount", 0)) == 4, "static LOD should use the reduced particle pool")
 	_expect(is_zero_approx(float(status.get("last_motion_scale", 1.0))), "static LOD should remove shader motion")
+	_expect(str(status.get("last_palette_family", "")) == "mobility", "static LOD must preserve the catalog-family tint")
 
 	state.notify_activation("sensor", "auto_dash_started", raw_levels)
 	host.sync_from_snapshot(state.get_snapshot(), entries, layout, renderer, false, true)
 	status = host.get_pipeline_status()
 	_expect(str(status.get("lod_reason", "")) == "high_refresh", "high-refresh LOD should be explicit")
-	_expect(int(status.get("last_particle_amount", 0)) == 8, "high-refresh LOD should remain visible but reduced")
+	_expect(int(status.get("last_particle_amount", 0)) == 4, "high-refresh LOD should remain visible but reduced")
 
 	host.suspend(state.get_snapshot())
 	var idle_before := host.get_pipeline_status()

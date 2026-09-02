@@ -14,6 +14,9 @@ const OWNED_LEVELS := {
 	"sensor": 1,
 	"item_caffeine": 1,
 }
+const MYTHIC_LEVELS := {
+	"megingjord": 1,
+}
 
 
 class RecordingIconRenderer:
@@ -93,9 +96,12 @@ func _run() -> void:
 	var output_dir := ProjectSettings.globalize_path(
 		"res://.godot/codex_artifacts/feedback16_t3_perk_hud_activation"
 	)
+	var baseline_dir := ""
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--output-dir="):
 			output_dir = argument.substr("--output-dir=".length())
+		elif argument.begins_with("--baseline-dir="):
+			baseline_dir = argument.substr("--baseline-dir=".length())
 	if DirAccess.make_dir_recursive_absolute(output_dir) != OK:
 		_fail("failed to create feedback16 T3 capture directory: %s" % output_dir)
 		return
@@ -143,6 +149,17 @@ func _run() -> void:
 	var normal_status: Dictionary = canvas.drawer.get_perk_hud_activation_fx_status_for_test()
 	canvas.drawer.suspend_runtime_perk_activation_fx(registry)
 	await process_frame
+	perk_state.notify_runtime_perk_activated("item_caffeine", "duration_extended")
+	var acquisition := await _capture(
+		viewport,
+		canvas,
+		icon_renderer,
+		90,
+		output_dir.path_join("feedback20_de_activation_acquisition_2020x1246.png")
+	)
+	var acquisition_status: Dictionary = canvas.drawer.get_perk_hud_activation_fx_status_for_test()
+	canvas.drawer.suspend_runtime_perk_activation_fx(registry)
+	await process_frame
 	perk_state.notify_runtime_perk_activated("sensor", "auto_dash_started")
 	var static_lod := await _capture(
 		viewport,
@@ -152,16 +169,62 @@ func _run() -> void:
 		output_dir.path_join("feedback16_t3_static_lod_activation_2020x1246.png")
 	)
 	var static_status: Dictionary = canvas.drawer.get_perk_hud_activation_fx_status_for_test()
+
+	var mythic_state := RuntimePerkState.new()
+	mythic_state.runtime_skill_levels = MYTHIC_LEVELS.duplicate(true)
+	var mythic_registry := FakeRegistry.new()
+	mythic_registry.modules = {
+		"battle_view_layout": BattleViewLayout.new(),
+		"runtime_perk_catalog": catalog,
+		"runtime_perk_icon_renderer": icon_renderer,
+		"runtime_perk_state": mythic_state,
+	}
+	var mythic_viewport := SubViewport.new()
+	mythic_viewport.size = VIEW_SIZE
+	mythic_viewport.transparent_bg = false
+	mythic_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(mythic_viewport)
+	var mythic_canvas := ProductionDrawHarness.new()
+	mythic_canvas.registry = mythic_registry
+	mythic_viewport.add_child(mythic_canvas)
+	var mythic_target_rect := _target_rect_for_levels(catalog, "megingjord", MYTHIC_LEVELS)
+	var mythic_idle := await _capture(mythic_viewport, mythic_canvas, icon_renderer, 90, "")
+	mythic_state.notify_runtime_perk_activated("megingjord", "muhon_waived")
+	var mythic := await _capture(
+		mythic_viewport,
+		mythic_canvas,
+		icon_renderer,
+		90,
+		output_dir.path_join("feedback20_de_activation_mythic_2020x1246.png")
+	)
+	var mythic_status: Dictionary = mythic_canvas.drawer.get_perk_hud_activation_fx_status_for_test()
 	Engine.max_fps = previous_max_fps
 
 	var idle_image: Image = idle.get("image")
 	var normal_image: Image = normal.get("image")
+	var acquisition_image: Image = acquisition.get("image")
 	var static_image: Image = static_lod.get("image")
+	var mythic_idle_image: Image = mythic_idle.get("image")
+	var mythic_image: Image = mythic.get("image")
 	var effect_region := target_rect.grow(52.0)
+	var acquisition_rect := _target_rect(catalog, "item_caffeine")
+	var mythic_region := mythic_target_rect.grow(52.0)
 	var normal_diff := _count_pixel_differences(idle_image, normal_image, effect_region)
+	var acquisition_diff := _count_pixel_differences(
+		idle_image,
+		acquisition_image,
+		acquisition_rect.grow(52.0)
+	)
 	var static_diff := _count_pixel_differences(idle_image, static_image, effect_region)
+	var mythic_diff := _count_pixel_differences(mythic_idle_image, mythic_image, mythic_region)
 	if normal_diff < 40:
 		_fail("normal activation capture did not visibly change the source slot: diff=%d" % normal_diff)
+		return
+	if acquisition_diff < 32:
+		_fail("acquisition-family activation capture did not visibly change its slot: diff=%d" % acquisition_diff)
+		return
+	if mythic_diff < 32:
+		_fail("mythic-family activation capture did not visibly change its slot: diff=%d" % mythic_diff)
 		return
 	if static_diff < 24:
 		_fail("static-LOD activation must remain visibly reduced, not disappear: diff=%d" % static_diff)
@@ -169,8 +232,8 @@ func _run() -> void:
 	if int(normal_status.get("event_trigger_count", 0)) != 1:
 		_fail("normal production capture must consume exactly one activation")
 		return
-	if int(normal_status.get("last_particle_amount", 0)) != 24:
-		_fail("normal production capture must use the full particle amount")
+	if int(normal_status.get("last_particle_amount", 0)) != 10:
+		_fail("normal production capture must use the restrained particle amount")
 		return
 	if not is_equal_approx(float(normal_status.get("last_motion_scale", 0.0)), 1.0):
 		_fail("normal production capture must retain shader motion")
@@ -178,10 +241,10 @@ func _run() -> void:
 	if not BattleRenderQuality.is_fps_cap_lod_active():
 		_fail("static capture must run under the 48 FPS-cap LOD")
 		return
-	if int(static_status.get("event_trigger_count", 0)) != 2:
-		_fail("static production capture must consume one additional activation")
+	if int(static_status.get("event_trigger_count", 0)) != 3:
+		_fail("static production capture must consume the third activation")
 		return
-	if int(static_status.get("last_particle_amount", 0)) != 8:
+	if int(static_status.get("last_particle_amount", 0)) != 4:
 		_fail("static production capture must use the reduced particle amount")
 		return
 	if not is_zero_approx(float(static_status.get("last_motion_scale", 1.0))):
@@ -195,16 +258,90 @@ func _run() -> void:
 	if not ("sensor" in static_draw_ids and "item_caffeine" in static_draw_ids):
 		_fail("static production capture must retain both owned Mugong cells")
 		return
+	if str(normal_status.get("last_palette_family", "")) != "mobility":
+		_fail("sensor production capture must use the mobility palette")
+		return
+	if str(acquisition_status.get("last_palette_family", "")) != "acquisition":
+		_fail("item production capture must use the acquisition palette")
+		return
+	if str(mythic_status.get("last_palette_family", "")) != "mythic":
+		_fail("Megin production capture must use the mythic palette")
+		return
+	var palette: Dictionary = RuntimePerkHudStripRenderer.get_activation_fx_palette()
+	var mobility_pixels := _count_palette_delta_pixels(
+		idle_image,
+		normal_image,
+		effect_region,
+		palette.get("mobility", Color.WHITE)
+	)
+	var acquisition_pixels := _count_palette_delta_pixels(
+		idle_image,
+		acquisition_image,
+		acquisition_rect.grow(52.0),
+		palette.get("acquisition", Color.WHITE)
+	)
+	var mythic_pixels := _count_palette_delta_pixels(
+		mythic_idle_image,
+		mythic_image,
+		mythic_region,
+		palette.get("mythic", Color.WHITE)
+	)
+	if mini(mobility_pixels, mini(acquisition_pixels, mythic_pixels)) < 12:
+		_fail(
+			"all three catalog-family captures need visible hue pixels: mobility=%d acquisition=%d mythic=%d"
+			% [mobility_pixels, acquisition_pixels, mythic_pixels]
+		)
+		return
+	var baseline_diff := -1
+	if not baseline_dir.is_empty():
+		var baseline_idle := Image.load_from_file(
+			baseline_dir.path_join("feedback16_t3_idle_2020x1246.png")
+		)
+		var baseline_peak := Image.load_from_file(
+			baseline_dir.path_join("feedback16_t3_activation_2020x1246.png")
+		)
+		if baseline_idle == null or baseline_idle.is_empty() or baseline_peak == null or baseline_peak.is_empty():
+			_fail("baseline comparison images are missing or unreadable: %s" % baseline_dir)
+			return
+		baseline_diff = _count_pixel_differences(baseline_idle, baseline_peak, effect_region)
+		if normal_diff >= baseline_diff:
+			_fail("candidate peak lit area must shrink: baseline=%d candidate=%d" % [baseline_diff, normal_diff])
+			return
+		if not _save_pair_strip(
+			baseline_peak,
+			normal_image,
+			effect_region,
+			output_dir.path_join("feedback20_de_before_after_peak_comparison.png")
+		):
+			return
+	if not _save_family_strip(
+		normal_image,
+		target_rect.grow(4.0),
+		acquisition_image,
+		acquisition_rect.grow(4.0),
+		mythic_image,
+		mythic_target_rect.grow(4.0),
+		output_dir.path_join("feedback20_de_three_family_peak_strip.png")
+	):
+		return
 
 	print(
-		"feedback16_t3_perk_hud_activation_visual_qa: receipt normal_diff=%d static_diff=%d target=%s"
-		% [normal_diff, static_diff, str(target_rect)]
+		"feedback16_t3_perk_hud_activation_visual_qa: receipt baseline_diff=%d normal_diff=%d acquisition_diff=%d mythic_diff=%d static_diff=%d"
+		% [baseline_diff, normal_diff, acquisition_diff, mythic_diff, static_diff]
+	)
+	print(
+		"feedback16_t3_perk_hud_activation_visual_qa: palette_pixels mobility=%d acquisition=%d mythic=%d"
+		% [mobility_pixels, acquisition_pixels, mythic_pixels]
 	)
 	print("feedback16_t3_perk_hud_activation_visual_qa: production_owner=battle_scene_drawer")
-	print("feedback16_t3_perk_hud_activation_visual_qa: captures=3")
+	print(
+		"feedback16_t3_perk_hud_activation_visual_qa: captures=%d"
+		% (7 if not baseline_dir.is_empty() else 6)
+	)
 	print("feedback16_t3_perk_hud_activation_visual_qa: output_dir=%s" % output_dir)
 	print("feedback16_t3_perk_hud_activation_visual_qa: ok")
 	viewport.queue_free()
+	mythic_viewport.queue_free()
 	quit(0)
 
 
@@ -222,7 +359,10 @@ func _capture(
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var image := viewport.get_texture().get_image()
-	if image == null or image.is_empty() or image.save_png(capture_path) != OK:
+	if image == null or image.is_empty():
+		_fail("failed to save feedback16 T3 capture: %s" % capture_path)
+		return {}
+	if not capture_path.is_empty() and image.save_png(capture_path) != OK:
 		_fail("failed to save feedback16 T3 capture: %s" % capture_path)
 		return {}
 	return {
@@ -232,13 +372,17 @@ func _capture(
 
 
 func _target_rect(catalog: Object, target_id: String) -> Rect2:
+	return _target_rect_for_levels(catalog, target_id, OWNED_LEVELS)
+
+
+func _target_rect_for_levels(catalog: Object, target_id: String, levels: Dictionary) -> Rect2:
 	var game_layout := BattleViewLayout.new().build_game_layout(
 		Vector2(VIEW_SIZE),
 		760.0,
 		750.0
 	)
 	var renderer := RuntimePerkHudStripRenderer.new()
-	var entries := renderer.build_strip_entries(OWNED_LEVELS, catalog)
+	var entries := renderer.build_strip_entries(levels, catalog)
 	var layout := renderer.get_strip_layout(
 		entries.size(),
 		game_layout.get("game_offset", Vector2.ZERO),
@@ -248,6 +392,79 @@ func _target_rect(catalog: Object, target_id: String) -> Rect2:
 		if str((entries[entry_index] as Dictionary).get("id", "")) == target_id:
 			return renderer.get_strip_entry_rect(layout, entry_index)
 	return Rect2()
+
+
+func _count_palette_delta_pixels(before: Image, after: Image, region: Rect2, target: Color) -> int:
+	var bounds := _image_region_bounds(before, region)
+	var target_vector := Vector3(target.r, target.g, target.b).normalized()
+	var count := 0
+	for y in range(bounds.position.y, bounds.end.y):
+		for x in range(bounds.position.x, bounds.end.x):
+			var before_pixel := before.get_pixel(x, y)
+			var after_pixel := after.get_pixel(x, y)
+			var delta := Vector3(
+				maxf(0.0, after_pixel.r - before_pixel.r),
+				maxf(0.0, after_pixel.g - before_pixel.g),
+				maxf(0.0, after_pixel.b - before_pixel.b)
+			)
+			if delta.length() > 0.05 and delta.normalized().dot(target_vector) > 0.88:
+				count += 1
+	return count
+
+
+func _image_region_bounds(image: Image, region: Rect2) -> Rect2i:
+	var left := maxi(0, int(floor(region.position.x)))
+	var top := maxi(0, int(floor(region.position.y)))
+	var right := mini(image.get_width(), int(ceil(region.end.x)))
+	var bottom := mini(image.get_height(), int(ceil(region.end.y)))
+	return Rect2i(left, top, maxi(0, right - left), maxi(0, bottom - top))
+
+
+func _save_pair_strip(before: Image, after: Image, region: Rect2, path: String) -> bool:
+	var bounds := _image_region_bounds(before, region)
+	var before_crop := before.get_region(bounds)
+	var after_crop := after.get_region(bounds)
+	before_crop.convert(Image.FORMAT_RGBA8)
+	after_crop.convert(Image.FORMAT_RGBA8)
+	var strip := Image.create(bounds.size.x * 2, bounds.size.y, false, Image.FORMAT_RGBA8)
+	strip.blit_rect(before_crop, Rect2i(Vector2i.ZERO, bounds.size), Vector2i.ZERO)
+	strip.blit_rect(after_crop, Rect2i(Vector2i.ZERO, bounds.size), Vector2i(bounds.size.x, 0))
+	if strip.save_png(path) != OK:
+		_fail("failed to save before/after peak comparison: %s" % path)
+		return false
+	return true
+
+
+func _save_family_strip(
+	mobility: Image,
+	mobility_region: Rect2,
+	acquisition: Image,
+	acquisition_region: Rect2,
+	mythic: Image,
+	mythic_region: Rect2,
+	path: String
+) -> bool:
+	var mobility_bounds := _image_region_bounds(mobility, mobility_region)
+	var acquisition_bounds := _image_region_bounds(acquisition, acquisition_region)
+	var mythic_bounds := _image_region_bounds(mythic, mythic_region)
+	var cell_size := Vector2i(
+		mini(mobility_bounds.size.x, mini(acquisition_bounds.size.x, mythic_bounds.size.x)),
+		mini(mobility_bounds.size.y, mini(acquisition_bounds.size.y, mythic_bounds.size.y))
+	)
+	var mobility_crop := mobility.get_region(Rect2i(mobility_bounds.position, cell_size))
+	var acquisition_crop := acquisition.get_region(Rect2i(acquisition_bounds.position, cell_size))
+	var mythic_crop := mythic.get_region(Rect2i(mythic_bounds.position, cell_size))
+	mobility_crop.convert(Image.FORMAT_RGBA8)
+	acquisition_crop.convert(Image.FORMAT_RGBA8)
+	mythic_crop.convert(Image.FORMAT_RGBA8)
+	var strip := Image.create(cell_size.x * 3, cell_size.y, false, Image.FORMAT_RGBA8)
+	strip.blit_rect(mobility_crop, Rect2i(Vector2i.ZERO, cell_size), Vector2i.ZERO)
+	strip.blit_rect(acquisition_crop, Rect2i(Vector2i.ZERO, cell_size), Vector2i(cell_size.x, 0))
+	strip.blit_rect(mythic_crop, Rect2i(Vector2i.ZERO, cell_size), Vector2i(cell_size.x * 2, 0))
+	if strip.save_png(path) != OK:
+		_fail("failed to save three-family peak strip: %s" % path)
+		return false
+	return true
 
 
 func _count_pixel_differences(before: Image, after: Image, region: Rect2) -> int:

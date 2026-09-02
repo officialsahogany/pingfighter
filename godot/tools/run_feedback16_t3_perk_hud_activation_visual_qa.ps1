@@ -1,7 +1,8 @@
 param(
     [string]$GodotExe = "",
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path,
-    [string]$OutputDir = ""
+    [string]$OutputDir = "",
+    [string]$BaselineDir = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -31,8 +32,16 @@ try {
     $captureNames = @(
         "feedback16_t3_idle_2020x1246.png",
         "feedback16_t3_activation_2020x1246.png",
-        "feedback16_t3_static_lod_activation_2020x1246.png"
+        "feedback16_t3_static_lod_activation_2020x1246.png",
+        "feedback20_de_activation_acquisition_2020x1246.png",
+        "feedback20_de_activation_mythic_2020x1246.png",
+        "feedback20_de_three_family_peak_strip.png"
     )
+    $expectedCaptureCount = 6
+    if (-not [string]::IsNullOrWhiteSpace($BaselineDir)) {
+        $captureNames += "feedback20_de_before_after_peak_comparison.png"
+        $expectedCaptureCount = 7
+    }
 
     $previousErrorActionPreference = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
@@ -46,7 +55,8 @@ try {
             --log-file $logPath `
             -s $qaPath `
             -- `
-            "--output-dir=$OutputDir" 2>&1
+            "--output-dir=$OutputDir" `
+            "--baseline-dir=$BaselineDir" 2>&1
         $exitCode = $LASTEXITCODE
     }
     finally {
@@ -64,7 +74,7 @@ try {
     if (
         $exitCode -ne 0 `
         -or $seriousErrors.Count -gt 0 `
-        -or -not $outputText.Contains("feedback16_t3_perk_hud_activation_visual_qa: captures=3") `
+        -or -not $outputText.Contains("feedback16_t3_perk_hud_activation_visual_qa: captures=$expectedCaptureCount") `
         -or -not $outputText.Contains("feedback16_t3_perk_hud_activation_visual_qa: ok") `
         -or $missingCaptures.Count -gt 0
     ) {

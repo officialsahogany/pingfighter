@@ -20,6 +20,24 @@ const CURRENCY_BAND_BOTTOM_BASE := 48.0
 const TOP_MARGIN_BASE := CURRENCY_BAND_BOTTOM_BASE + GAP_BASE
 const POINTER_OUTSIDE_VIEW := Vector2(-1.0e20, -1.0e20)
 
+# Activation color is intentionally catalog-family based instead of amplifying
+# each icon's arbitrary accent. This keeps the one-shot HUD read consistent
+# across every consumer while still preserving six visibly distinct families.
+const ACTIVATION_FX_FAMILY_MOBILITY := "mobility"
+const ACTIVATION_FX_FAMILY_ACQUISITION := "acquisition"
+const ACTIVATION_FX_FAMILY_TRAINING := "training"
+const ACTIVATION_FX_FAMILY_COMBAT := "combat"
+const ACTIVATION_FX_FAMILY_MYTHIC := "mythic"
+const ACTIVATION_FX_FAMILY_FUSION_OTHER := "fusion_other"
+const ACTIVATION_FX_PALETTE := {
+	ACTIVATION_FX_FAMILY_MOBILITY: Color(0.39, 0.75, 0.84),
+	ACTIVATION_FX_FAMILY_ACQUISITION: Color(0.83, 0.66, 0.36),
+	ACTIVATION_FX_FAMILY_TRAINING: Color(0.41, 0.72, 0.57),
+	ACTIVATION_FX_FAMILY_COMBAT: Color(0.82, 0.44, 0.41),
+	ACTIVATION_FX_FAMILY_MYTHIC: Color(0.86, 0.75, 0.42),
+	ACTIVATION_FX_FAMILY_FUSION_OTHER: Color(0.62, 0.51, 0.81),
+}
+
 var _cache_hash := 0
 var _cache_ready := false
 var _cache_entries: Array = []
@@ -47,7 +65,14 @@ func build_strip_entries(levels: Dictionary, catalog: Object, display_projection
 		var color := Color(0.62, 0.76, 1.0)
 		if data.get("icon_color") is Color:
 			color = data.get("icon_color")
-		entries.append({"id": skill_id, "color": color, "level": level})
+		var activation_family := resolve_activation_fx_family(skill_id, data)
+		entries.append({
+			"id": skill_id,
+			"color": color,
+			"level": level,
+			"activation_fx_family": activation_family,
+			"activation_fx_color": get_activation_fx_color(activation_family),
+		})
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("id", "")) < str(b.get("id", ""))
 	)
@@ -62,6 +87,7 @@ func _build_projected_strip_entries(projected_entries: Array, catalog: Object) -
 		var projected: Dictionary = entry_value
 		if str(projected.get("type", "")) == "fusion":
 			var fusion_sources: Array = (projected.get("sources", []) as Array).duplicate(true)
+			var fusion_family := ACTIVATION_FX_FAMILY_FUSION_OTHER
 			entries.append({
 				"id": str(projected.get("fusion_id", projected.get("id", ""))),
 				"draw_id": _fusion_pair_draw_id(
@@ -73,6 +99,8 @@ func _build_projected_strip_entries(projected_entries: Array, catalog: Object) -
 				"color": Color(1.0, 0.70, 0.24),
 				"level": 1,
 				"sources": fusion_sources,
+				"activation_fx_family": fusion_family,
+				"activation_fx_color": get_activation_fx_color(fusion_family),
 			})
 			continue
 		var projected_type := str(projected.get("type", "perk"))
@@ -90,17 +118,57 @@ func _build_projected_strip_entries(projected_entries: Array, catalog: Object) -
 		var color := Color(0.62, 0.76, 1.0)
 		if data.get("icon_color") is Color:
 			color = data.get("icon_color")
+		var activation_family := resolve_activation_fx_family(perk_id, data, projected_type)
 		entries.append({
 			"id": perk_id,
 			"draw_id": perk_id,
 			"type": projected_type,
 			"color": color,
 			"level": level,
+			"activation_fx_family": activation_family,
+			"activation_fx_color": get_activation_fx_color(activation_family),
 		})
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("id", "")) < str(b.get("id", ""))
 	)
 	return entries
+
+
+static func resolve_activation_fx_family(
+	perk_id: String,
+	perk_data: Dictionary,
+	projected_type: String = "perk"
+) -> String:
+	if projected_type == "fusion":
+		return ACTIVATION_FX_FAMILY_FUSION_OTHER
+	var tree := str(perk_data.get("tree", "")).strip_edges().to_lower()
+	if tree == "dash":
+		return ACTIVATION_FX_FAMILY_MOBILITY
+	if tree == "item" or tree == "downtown":
+		return ACTIVATION_FX_FAMILY_ACQUISITION
+	if tree == "common" or bool(perk_data.get("is_physique_training", false)):
+		return ACTIVATION_FX_FAMILY_TRAINING
+	if tree == "mythic" or str(perk_data.get("rarity", "")) == "mythic":
+		return ACTIVATION_FX_FAMILY_MYTHIC
+	if tree in ["smasher", "viper", "optimus", "soldier"]:
+		return ACTIVATION_FX_FAMILY_COMBAT
+	if tree.ends_with("_unlock"):
+		return ACTIVATION_FX_FAMILY_COMBAT
+	if perk_id.begins_with("physique_"):
+		return ACTIVATION_FX_FAMILY_TRAINING
+	return ACTIVATION_FX_FAMILY_FUSION_OTHER
+
+
+static func get_activation_fx_color(family: String) -> Color:
+	var color_value: Variant = ACTIVATION_FX_PALETTE.get(
+		family,
+		ACTIVATION_FX_PALETTE[ACTIVATION_FX_FAMILY_FUSION_OTHER]
+	)
+	return color_value as Color
+
+
+static func get_activation_fx_palette() -> Dictionary:
+	return ACTIVATION_FX_PALETTE.duplicate(true)
 
 
 func get_strip_entries_cached(levels: Dictionary, catalog: Object, display_projection: Dictionary = {}) -> Array:
