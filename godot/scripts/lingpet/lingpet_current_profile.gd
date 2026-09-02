@@ -34,6 +34,7 @@ var enhancement_rewards: Dictionary = LingpetEnhancementBuffStore.get_empty_rewa
 var enhancement_reward_signature := "0|0|0|0|0|0"
 var _hatch_mobility_headstart := 0.0
 var _hatch_defense_headstart := 0.0
+var _guardian_offer_profile: Dictionary = {}
 var _visual_texture_cache: Object = LingpetVisualTextureCache.new()
 var _active_skill_cache_key := ""
 var _active_skill_cache: Dictionary = {}
@@ -48,12 +49,15 @@ var _passive_effect_cache: Dictionary = {}
 
 
 func set_pet_id(value: String, fallback: String = DEFAULT_PET_ID) -> String:
+	var previous_pet_id := pet_id
 	var normalized := normalize_pet_id(value)
 	if normalized == "":
 		normalized = normalize_pet_id(fallback)
 	if normalized == "":
 		normalized = DEFAULT_PET_ID
 	pet_id = normalized
+	if previous_pet_id != pet_id:
+		_guardian_offer_profile.clear()
 	_apply_default_loadout_if_needed()
 	_invalidate_metadata_cache()
 	return pet_id
@@ -76,6 +80,8 @@ func get_required_hits(fallback: int) -> int:
 
 func get_stat(stat_name: String, fallback: float) -> float:
 	var base_value := LingpetCatalog.get_stat(pet_id, stat_name, fallback)
+	if _guardian_offer_profile.has(stat_name):
+		base_value = float(_guardian_offer_profile.get(stat_name, base_value))
 	match stat_name:
 		"patrol_speed_default", "patrol_speed_min", "patrol_speed_max":
 			var speed_bonus_pct := _get_passive_effect_value("patrol_speed_bonus_pct")
@@ -262,6 +268,22 @@ func set_hatch_stat_roll(mobility_headstart: float, defense_headstart: float) ->
 	_hatch_mobility_headstart = next_mobility
 	_hatch_defense_headstart = next_defense
 	_invalidate_metadata_cache()
+
+
+func set_guardian_offer_profile(profile: Dictionary) -> void:
+	var next_profile := profile.duplicate(true)
+	if next_profile == _guardian_offer_profile:
+		return
+	_guardian_offer_profile = next_profile
+	_invalidate_metadata_cache()
+
+
+func get_guardian_quality_score() -> float:
+	return clampf(float(_guardian_offer_profile.get("guardian_quality_score", 0.0)), 0.0, 1.0)
+
+
+func get_guardian_star_rating() -> int:
+	return clampi(int(_guardian_offer_profile.get("guardian_star_rating", 1)), 1, 5)
 
 
 func get_passive_skill(slot_index: int = 0) -> Dictionary:

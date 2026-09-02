@@ -13,6 +13,9 @@ const GuardianCodexDiscoveryRecorder := preload(
 const LingpetCatalog := preload(
 	"res://scripts/lingpet/lingpet_catalog.gd"
 )
+const LingpetGuardianStarPresentation := preload(
+	"res://scripts/lingpet/lingpet_guardian_star_presentation.gd"
+)
 const LingpetEnhancementBuffStore := preload(
 	"res://scripts/lingpet/lingpet_enhancement_buff_store.gd"
 )
@@ -796,6 +799,7 @@ func _build_browse_candidate_actions(
 	for offer in offers:
 		var pet_id := str(offer.get("pet_id", ""))
 		var price := maxi(0, int(offer.get("price_gold", 0)))
+		var display_name := _browse_offer_display_name(offer)
 		var loadout := _dictionary(offer.get("loadout", {}))
 		var reward_counts := _dictionary(offer.get("reward_counts", {}))
 		var active_level := LingpetEnhancementBuffStore.get_effective_skill_level(
@@ -865,10 +869,9 @@ func _build_browse_candidate_actions(
 		var affordable := int(balances.get("gold", 0)) >= price
 		var choice := _build_guardian_card_choice(
 			pet_id,
-			str(offer.get("display_name", LingpetCatalog.get_display_name(pet_id))),
-			TowerAscentNodeModalLocalization.text(
-				TowerAscentNodeModalLocalization.KEY_SPRING_CARD_BADGE_ELITE,
-				{"count": int(offer.get("applied_roll_count", 0))}
+			display_name,
+			LingpetGuardianStarPresentation.star_text(
+				int(offer.get("guardian_star_rating", 1))
 			),
 			description
 		)
@@ -881,7 +884,7 @@ func _build_browse_candidate_actions(
 				int(_state.get("browse_sequence", 0)),
 				pet_id,
 			],
-			"label": str(offer.get("display_name", pet_id)),
+			"label": display_name,
 			"cost_text": TowerAscentNodeModalLocalization.text(
 				TowerAscentNodeModalLocalization.KEY_COST_GOLD,
 				{"amount": price}
@@ -902,10 +905,21 @@ func _build_browse_candidate_actions(
 				"cost": price,
 				"offer": offer.duplicate(true),
 				"choice": choice,
-				"presentation": _build_guardian_presentation("", "", str(offer.get("display_name", pet_id))),
+				"presentation": _build_guardian_presentation("", "", display_name),
 			},
 		})
 	return actions
+
+
+static func _browse_offer_display_name(offer: Dictionary) -> String:
+	return LingpetGuardianStarPresentation.format_name(
+		str(offer.get("display_name", offer.get("pet_id", ""))),
+		int(offer.get("guardian_star_rating", 1))
+	)
+
+
+static func browse_offer_display_name_for_tests(offer: Dictionary) -> String:
+	return _browse_offer_display_name(offer)
 
 
 func _build_enhance_action(

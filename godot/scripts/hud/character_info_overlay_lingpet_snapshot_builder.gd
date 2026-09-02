@@ -3,6 +3,9 @@ extends RefCounted
 const CharacterInfoOverlayFormatter := preload("res://scripts/hud/character_info_overlay_formatter.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+const LingpetGuardianStarPresentation := preload(
+	"res://scripts/lingpet/lingpet_guardian_star_presentation.gd"
+)
 
 static func _get_display_name(lingpet_id: String) -> String:
 	if LingpetCatalog.has_pet(lingpet_id):
@@ -189,7 +192,12 @@ static func build_panel_snapshot(owner: Object, safe_owner_get: Callable, hatch_
 				"state": "companion",
 				"slot_tabs": slot_tabs,
 				"pet_id": lingpet_id,
-				"title": display_name,
+				"title": LingpetGuardianStarPresentation.format_name(
+					display_name,
+					int(safe_owner_get.call(owner, "lingpet_guardian_star_rating", safe_owner_get.call(owner, "ringpet_guardian_star_rating", 1)))
+				),
+				"guardian_quality_score": float(safe_owner_get.call(owner, "lingpet_guardian_quality_score", safe_owner_get.call(owner, "ringpet_guardian_quality_score", 0.0))),
+				"guardian_star_rating": int(safe_owner_get.call(owner, "lingpet_guardian_star_rating", safe_owner_get.call(owner, "ringpet_guardian_star_rating", 1))),
 				"subtitle": LanguageSettings.translate_text("동행 중"),
 				"body": str(safe_owner_get.call(owner, "lingpet_effect_text", "수호령 효과는 다음 단계에서 연결됩니다.")),
 				"gauge_gain_bonus_pct": float(safe_owner_get.call(owner, "lingpet_gauge_gain_bonus_pct", safe_owner_get.call(owner, "ringpet_gauge_gain_bonus_pct", catalog_gauge_bonus))),

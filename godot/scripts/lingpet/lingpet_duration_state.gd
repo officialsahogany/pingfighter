@@ -20,6 +20,8 @@ const DURATION_ROLL_MAX := 50
 const DURATION_INCREASE_SECONDS := 5.0
 const MAX_DURATION_INCREASES := 2
 const DURATION_ENHANCED_MAX := float(DURATION_ROLL_MAX) + DURATION_INCREASE_SECONDS * MAX_DURATION_INCREASES
+const SPRING_OFFER_VITALITY_MIN := 100.0
+const SPRING_OFFER_VITALITY_MAX := 200.0
 const REVALIDATION_FALLBACK_SECONDS := 15.0
 const DRAIN_PER_SECOND := 1.0
 const REST_RECOVERY_RATIO := 1.0 / 3.0
@@ -195,6 +197,19 @@ func refill_to_max() -> bool:
 	return changed
 
 
+func apply_spring_offer_vitality(value: float) -> Dictionary:
+	var vitality := clampf(value, SPRING_OFFER_VITALITY_MIN, SPRING_OFFER_VITALITY_MAX)
+	_pool_max = vitality
+	_pool_current = vitality
+	_duration_increase_count = 0
+	_resummon_locked = false
+	return {
+		"accepted": true,
+		"pool_current": _pool_current,
+		"pool_max": _pool_max,
+	}
+
+
 func restore_to_full_preserving_overfill() -> Dictionary:
 	if not is_initialized():
 		return {"accepted": false, "blocked_reason": "duration_pool_uninitialized"}
@@ -344,7 +359,7 @@ func _sanitize_max_value(value: Variant) -> float:
 	var numeric := float(value)
 	if numeric <= 0.0:
 		return 0.0
-	return clampf(numeric, float(DURATION_ROLL_MIN), DURATION_ENHANCED_MAX)
+	return clampf(numeric, float(DURATION_ROLL_MIN), SPRING_OFFER_VITALITY_MAX)
 
 
 func _sanitize_duration_value(value: Variant) -> float:

@@ -64,6 +64,8 @@ func sync_current_profile(
 			current_profile.set_enhancement_rewards(LingpetGuardianRunState.get_empty_reward_counts())
 			if current_profile.has_method("set_hatch_stat_roll"):
 				current_profile.set_hatch_stat_roll(0.0, 0.0)
+			if current_profile.has_method("set_guardian_offer_profile"):
+				current_profile.set_guardian_offer_profile({})
 		return
 	configure(
 		normalized_pet_id,
@@ -86,6 +88,11 @@ func sync_current_profile(
 			float(hatch_roll.get("mobility", 0.0)),
 			float(hatch_roll.get("defense", 0.0))
 		)
+		if current_profile.has_method("set_guardian_offer_profile"):
+			var offer_profile_value: Variant = hatch_roll.get("guardian_offer_profile", {})
+			current_profile.set_guardian_offer_profile(
+				offer_profile_value as Dictionary if offer_profile_value is Dictionary else {}
+			)
 
 
 func handle_enhancement_gain(

@@ -4,6 +4,9 @@ const SAVE_KEY := "hatch_stat_rolls"
 const LEGACY_MOBILITY_KEY := "hatch_mobility_headstart"
 const LEGACY_DEFENSE_KEY := "hatch_defense_headstart"
 const LEGACY_SET_KEY := "hatch_stat_roll_set"
+const GUARDIAN_OFFER_PROFILE_KEY := "guardian_offer_profile"
+const GUARDIAN_STAR_MIN := 1
+const GUARDIAN_STAR_MAX := 5
 
 var _rolls: Dictionary = {}
 
@@ -64,6 +67,35 @@ func set_hatch_stat_roll(
 		"defense": defense_headstart,
 	})
 	return get_hatch_stat_roll(normalized_pet_id)
+
+
+func set_guardian_offer_profile(pet_id: String, raw_profile: Dictionary) -> Dictionary:
+	var normalized_pet_id := _normalize_raw_pet_id(pet_id)
+	if normalized_pet_id.is_empty():
+		return {}
+	var profile := _sanitize_guardian_offer_profile(raw_profile)
+	if profile.is_empty():
+		return {}
+	_rolls[normalized_pet_id] = {
+		"mobility": 0.0,
+		"defense": 0.0,
+		GUARDIAN_OFFER_PROFILE_KEY: profile,
+	}
+	return get_guardian_offer_profile(normalized_pet_id)
+
+
+func get_guardian_offer_profile(pet_id: String) -> Dictionary:
+	var roll := get_hatch_stat_roll(pet_id)
+	var profile_value: Variant = roll.get(GUARDIAN_OFFER_PROFILE_KEY, {})
+	return (profile_value as Dictionary).duplicate(true) if profile_value is Dictionary else {}
+
+
+func forget_hatch_stat_roll(pet_id: String) -> bool:
+	var normalized_pet_id := _normalize_raw_pet_id(pet_id)
+	if normalized_pet_id.is_empty() or not _rolls.has(normalized_pet_id):
+		return false
+	_rolls.erase(normalized_pet_id)
+	return true
 
 
 func has_hatch_stat_roll(pet_id: String) -> bool:
@@ -150,10 +182,39 @@ func _normalize_pet_id(pet_id: String, current_profile: Object) -> String:
 
 
 static func _sanitize_roll(raw_roll: Dictionary) -> Dictionary:
-	return {
+	var result := {
 		"mobility": clampf(float(raw_roll.get("mobility", 0.0)), 0.0, 1.0),
 		"defense": clampf(float(raw_roll.get("defense", 0.0)), 0.0, 1.0),
 	}
+	var offer_profile_value: Variant = raw_roll.get(GUARDIAN_OFFER_PROFILE_KEY, {})
+	if offer_profile_value is Dictionary:
+		var offer_profile := _sanitize_guardian_offer_profile(offer_profile_value as Dictionary)
+		if not offer_profile.is_empty():
+			result[GUARDIAN_OFFER_PROFILE_KEY] = offer_profile
+	return result
+
+
+static func _sanitize_guardian_offer_profile(raw_profile: Dictionary) -> Dictionary:
+	if raw_profile.is_empty():
+		return {}
+	var result := {
+		"patrol_speed_default": clampf(float(raw_profile.get("patrol_speed_default", 120.0)), 120.0, 500.0),
+		"patrol_speed_min": maxf(0.0, float(raw_profile.get("patrol_speed_min", 120.0))),
+		"patrol_speed_max": maxf(0.0, float(raw_profile.get("patrol_speed_max", 120.0))),
+		"hit_gauge_gain": clampf(float(raw_profile.get("hit_gauge_gain", 40.0)), 40.0, 120.0),
+		"defense_or_appearance": clampf(float(raw_profile.get("defense_or_appearance", 0.15)), 0.15, 0.80),
+		"defense_rate": clampf(float(raw_profile.get("defense_rate", 0.0)), 0.0, 0.80),
+		"appearance_rate": clampf(float(raw_profile.get("appearance_rate", 0.0)), 0.0, 0.80),
+		"duration_pool_max": clampf(float(raw_profile.get("duration_pool_max", 100.0)), 100.0, 200.0),
+		"guardian_quality_score": clampf(float(raw_profile.get("guardian_quality_score", 0.0)), 0.0, 1.0),
+		"guardian_star_rating": clampi(int(raw_profile.get("guardian_star_rating", 1)), GUARDIAN_STAR_MIN, GUARDIAN_STAR_MAX),
+		"guardian_price_gold": maxi(0, int(raw_profile.get("guardian_price_gold", 0))),
+	}
+	if float(result.get("patrol_speed_min", 0.0)) > float(result.get("patrol_speed_max", 0.0)):
+		var held := float(result.get("patrol_speed_min", 0.0))
+		result["patrol_speed_min"] = float(result.get("patrol_speed_max", 0.0))
+		result["patrol_speed_max"] = held
+	return result
 
 
 static func _normalize_raw_pet_id(pet_id: String) -> String:

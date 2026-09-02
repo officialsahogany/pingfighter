@@ -218,6 +218,10 @@ const DEFAULT_VALUES: Dictionary = {
 	"ringpet_companion_appearance_rate": 0.0,
 	"lingpet_duration_pool_pct": 0,
 	"ringpet_duration_pool_pct": 0,
+	"lingpet_guardian_quality_score": 0.0,
+	"ringpet_guardian_quality_score": 0.0,
+	"lingpet_guardian_star_rating": 1,
+	"ringpet_guardian_star_rating": 1,
 	# Cosmetic contact state for reaction playback; it is not a growth channel.
 	"lingpet_companion_contact_count": 0,
 	"ringpet_companion_contact_count": 0,

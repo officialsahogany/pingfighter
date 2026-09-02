@@ -456,7 +456,6 @@ func _verify_hatch_distribution_and_empty_roll() -> void:
 func _verify_spring_offer_caps() -> void:
 	var builder := TowerGuardianSpringOfferBuilder.new()
 	var offer_count := 0
-	var saw_effective_overcap := false
 	for seed_value in range(1, 97):
 		var offers := builder.build_browse_offers(seed_value, "feedback19-cf", 0, 99, [])
 		for offer in offers:
@@ -475,16 +474,18 @@ func _verify_spring_offer_caps() -> void:
 					continue
 				var base_level := int(base_loadout.get(str(fields[0]), 1))
 				var installed_raw_level := int(loadout.get(str(fields[0]), base_level))
-				_expect(installed_raw_level == base_level, "spring installed loadout must keep %s raw while reward counts carry its bonus" % str(fields[0]))
+				_expect(installed_raw_level == base_level, "spring installed loadout must keep %s at its authored raw rank" % str(fields[0]))
 				var effective_level := LingpetEnhancementBuffStore.get_effective_skill_level(
 					installed_raw_level,
 					counts,
 					str(fields[1])
 				)
-				_expect(effective_level == base_level + int(counts.get(str(fields[1]), 0)), "spring installed %s must apply its bonus exactly once" % str(fields[0]))
-				saw_effective_overcap = saw_effective_overcap or effective_level > 3
+				_expect(effective_level == base_level, "approved Spring generation must not fold enhancement bonus into %s raw rank" % str(fields[0]))
 	_expect(offer_count == 96 * TowerGuardianSpringOfferBuilder.OFFER_COUNT, "spring statistical seal must inspect all three offers per seed")
-	_expect(saw_effective_overcap, "spring rolls must retain bonus stacks that can raise effective rank above authored 3")
+	_expect(
+		LingpetEnhancementBuffStore.get_effective_skill_level(3, {"active_skill_bonus": 2}, "active_skill_bonus") == 5,
+		"effective Guardian Enhancement bonuses must still scale above the Spring raw-rank cap"
+	)
 
 
 func _verify_tower_spring_runtime_install() -> void:

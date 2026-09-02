@@ -28,7 +28,8 @@ func enrich_choice_snapshot(
 	var replacement_guardian := build_replacement(
 		pending_pet_id,
 		loadout_state,
-		guardian_run_state
+		guardian_run_state,
+		hatch_stat_roll_state
 	)
 	if not replacement_guardian.is_empty():
 		snapshot["replacement_guardian"] = replacement_guardian
@@ -42,7 +43,8 @@ func enrich_choice_snapshot(
 func build_replacement(
 	pet_id: String,
 	loadout_state: Object,
-	guardian_run_state: Object = null
+	guardian_run_state: Object = null,
+	hatch_stat_roll_state: Object = null
 ) -> Dictionary:
 	var normalized_pet_id := pet_id.strip_edges().to_lower()
 	if normalized_pet_id.is_empty() or not LingpetCatalog.has_pet(normalized_pet_id):
@@ -50,12 +52,22 @@ func build_replacement(
 	var loadout: Dictionary = loadout_state.get_stored_loadout(normalized_pet_id)
 	if loadout.is_empty():
 		loadout = loadout_state.get_loadout(normalized_pet_id)
-	var duration_pool_max := _get_duration_pool_max(guardian_run_state)
-	var cache_key := "%s:%d:%.3f" % [normalized_pet_id, hash(loadout), duration_pool_max]
+	var offer_profile := _get_guardian_offer_profile(hatch_stat_roll_state, normalized_pet_id)
+	var duration_pool_max := float(offer_profile.get(
+		"duration_pool_max",
+		_get_duration_pool_max(guardian_run_state)
+	))
+	var cache_key := "%s:%d:%d:%.3f" % [
+		normalized_pet_id,
+		hash(loadout),
+		hash(offer_profile),
+		duration_pool_max,
+	]
 	if cache_key == _replacement_cache_key and not _replacement_cache.is_empty():
 		return _replacement_cache.duplicate(true)
 	_replacement_profile.set_pet_id(normalized_pet_id)
 	_replacement_profile.set_loadout_from_data(loadout)
+	_replacement_profile.set_guardian_offer_profile(offer_profile)
 	var active_entries: Array[Dictionary] = []
 	for slot in range(_replacement_profile.get_active_slot_count()):
 		var slot_skill: Dictionary = _replacement_profile.get_active_skill(slot)
@@ -82,12 +94,15 @@ func build_replacement(
 	_replacement_cache = _build_snapshot(
 		normalized_pet_id,
 		LingpetCatalog.get_display_name(normalized_pet_id),
-		_build_catalog_stats(normalized_pet_id, duration_pool_max),
+		_build_profile_stats(_replacement_profile, duration_pool_max),
 		active_entries,
 		passive_entries,
 		active_skill,
 		passive_skill,
-		true
+		true,
+		float(offer_profile.get("guardian_quality_score", 0.0)),
+		int(offer_profile.get("guardian_star_rating", 1)),
+		int(offer_profile.get("guardian_price_gold", 0))
 	)
 	return _replacement_cache.duplicate(true)
 
@@ -109,6 +124,11 @@ func build_current(
 	var loadout: Dictionary = loadout_state.get_loadout(pet_id)
 	var rewards: Dictionary = guardian_run_state.get_cumulative_rewards(pet_id)
 	var hatch_roll: Dictionary = hatch_stat_roll_state.get_hatch_stat_roll(pet_id)
+	var offer_profile_value: Variant = hatch_roll.get("guardian_offer_profile", {})
+	var offer_profile := (
+		(offer_profile_value as Dictionary).duplicate(true)
+		if offer_profile_value is Dictionary else {}
+	)
 	var duration_pool_max := _get_duration_pool_max(guardian_run_state)
 	var cache_key := "%s:%d:%s:%d:%.3f" % [
 		pet_id,
@@ -126,6 +146,7 @@ func build_current(
 		float(hatch_roll.get("mobility", 0.0)),
 		float(hatch_roll.get("defense", 0.0))
 	)
+	_current_profile.set_guardian_offer_profile(offer_profile)
 	var active_entries: Array[Dictionary] = []
 	for slot in range(_current_profile.get_active_slot_count()):
 		var slot_skill: Dictionary = _current_profile.get_active_skill(slot)
@@ -155,7 +176,10 @@ func build_current(
 		passive_entries,
 		active_skill,
 		passive_skill,
-		false
+		false,
+		float(offer_profile.get("guardian_quality_score", 0.0)),
+		int(offer_profile.get("guardian_star_rating", 1)),
+		int(offer_profile.get("guardian_price_gold", 0))
 	)
 	return _current_cache.duplicate(true)
 
@@ -200,18 +224,11 @@ static func _get_duration_pool_max(guardian_run_state: Object) -> float:
 	return maxf(0.0, float(guardian_run_state.call("get_duration_pool_max")))
 
 
-static func _build_catalog_stats(pet_id: String, duration_pool_max: float) -> Dictionary:
-	return {
-		"patrol_speed_default": LingpetCatalog.get_stat(pet_id, "patrol_speed_default", 0.0),
-		"patrol_speed_min": LingpetCatalog.get_stat(pet_id, "patrol_speed_min", 0.0),
-		"patrol_speed_max": LingpetCatalog.get_stat(pet_id, "patrol_speed_max", 0.0),
-		"catch_width": LingpetCatalog.get_stat(pet_id, "catch_width", 0.0),
-		"catch_height": LingpetCatalog.get_stat(pet_id, "catch_height", 0.0),
-		"defense_rate": LingpetCatalog.get_stat(pet_id, "defense_rate", 0.0),
-		"appearance_rate": LingpetCatalog.get_stat(pet_id, "appearance_rate", 0.0),
-		"hit_gauge_gain": LingpetCatalog.get_stat(pet_id, "hit_gauge_gain", 0.0),
-		"duration_pool_max": duration_pool_max,
-	}
+static func _get_guardian_offer_profile(state: Object, pet_id: String) -> Dictionary:
+	if state == null or not state.has_method("get_guardian_offer_profile"):
+		return {}
+	var value: Variant = state.call("get_guardian_offer_profile", pet_id)
+	return (value as Dictionary).duplicate(true) if value is Dictionary else {}
 
 
 static func _build_profile_stats(profile: Object, duration_pool_max: float) -> Dictionary:
@@ -236,7 +253,10 @@ static func _build_snapshot(
 	passive_entries: Array[Dictionary],
 	active_skill: Dictionary,
 	passive_skill: Dictionary,
-	pending_roll: bool
+	pending_roll: bool,
+	guardian_quality_score: float,
+	guardian_star_rating: int,
+	guardian_price_gold: int
 ) -> Dictionary:
 	return {
 		"pet_id": pet_id,
@@ -254,5 +274,8 @@ static func _build_snapshot(
 		"passive_skill_description": str(passive_skill.get("description", "")),
 		"passive_skill_icon_path": str(passive_skill.get("icon_path", "")),
 		"passive_skill_level": int(passive_skill.get("level", 0)),
+		"guardian_quality_score": clampf(guardian_quality_score, 0.0, 1.0),
+		"guardian_star_rating": clampi(guardian_star_rating, 1, 5),
+		"guardian_price_gold": maxi(0, guardian_price_gold),
 		"pending_roll": pending_roll,
 	}

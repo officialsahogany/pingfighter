@@ -241,22 +241,14 @@ const CHOSIK_SELECTION_MUHON_COST := 4
 const TEMP_PHASE_C_SPRING_ENHANCE_COST := 1
 const TEMP_SPRING_PRAYER_COST_STEP := 2
 const TEMP_SPRING_PRAYER_STAT_BONUS_PCT := 3.0
-const TEMP_SPRING_BROWSE_ROLL_MIN := 1
-const TEMP_SPRING_BROWSE_ROLL_MAX := 10
-const TEMP_SPRING_BROWSE_BASE_PRICE_GOLD := 80
-# These absolute browse-price multipliers are a live-feel tuning surface and
-# must be retuned after hands-on play. Keep the policy and all values here.
-const TEMP_SPRING_BROWSE_SKILL_LEVEL_PRICE_GOLD := 30
-const TEMP_SPRING_BROWSE_EXTRA_SKILL_PRICE_GOLD := 40
-const TEMP_SPRING_BROWSE_EXTRA_SLOT_PRICE_GOLD := 60
-const TEMP_SPRING_BROWSE_STAT_STACK_PRICE_GOLD := 35
-const GUARDIAN_SPRING_BROWSE_PRICE_MULTIPLIER := 5
-const GUARDIAN_SPRING_BROWSE_SKILL_FIELDS := [
-	["active_skill_id", "active_skill_level"],
-	["second_active_skill_id", "second_active_skill_level"],
-	["passive_skill_id", "passive_skill_level"],
-	["second_passive_skill_id", "second_passive_skill_level"],
-]
+const GUARDIAN_SPRING_BROWSE_BASE_PRICE_GOLD := 300.0
+const GUARDIAN_SPRING_BROWSE_ACTIVE_PRICE_GOLD := 720.0
+const GUARDIAN_SPRING_BROWSE_PASSIVE_PRICE_GOLD := 520.0
+const GUARDIAN_SPRING_BROWSE_VITALITY_PRICE_GOLD := 220.0
+const GUARDIAN_SPRING_BROWSE_DEFENSE_PRICE_GOLD := 160.0
+const GUARDIAN_SPRING_BROWSE_MOVE_PRICE_GOLD := 100.0
+const GUARDIAN_SPRING_BROWSE_VIGOR_PRICE_GOLD := 100.0
+const GUARDIAN_SPRING_BROWSE_FLOOR_MULTIPLIER := 1.10
 const TEMP_PHASE_C_REST_RESTORE_PER_NODE := 1
 
 
@@ -265,35 +257,81 @@ static func guardian_spring_enhance_cost(success_count_at_node: int) -> int:
 
 
 static func guardian_spring_browse_price_gold(
+	current_floor: int,
 	loadout: Dictionary,
-	reward_counts: Dictionary
+	stat_roll: Dictionary
 ) -> int:
-	var skill_count := 0
-	var extra_skill_levels := 0
-	for fields_value: Variant in GUARDIAN_SPRING_BROWSE_SKILL_FIELDS:
-		var fields: Array = fields_value as Array
-		var skill_id := str(loadout.get(str(fields[0]), "")).strip_edges()
-		if skill_id.is_empty():
-			continue
-		skill_count += 1
-		extra_skill_levels += maxi(0, int(loadout.get(str(fields[1]), 1)) - 1)
-	var total_slots := (
-		maxi(0, int(loadout.get("active_slot_count", 0)))
-		+ maxi(0, int(loadout.get("passive_slot_count", 0)))
+	var quality := guardian_spring_normalized_quality(loadout, stat_roll)
+	var base_price := (
+		GUARDIAN_SPRING_BROWSE_BASE_PRICE_GOLD
+		+ GUARDIAN_SPRING_BROWSE_ACTIVE_PRICE_GOLD * float(quality.get("active", 0.0))
+		+ GUARDIAN_SPRING_BROWSE_PASSIVE_PRICE_GOLD * float(quality.get("passive", 0.0))
+		+ GUARDIAN_SPRING_BROWSE_VITALITY_PRICE_GOLD * float(quality.get("vitality", 0.0))
+		+ GUARDIAN_SPRING_BROWSE_DEFENSE_PRICE_GOLD * float(quality.get("defense", 0.0))
+		+ GUARDIAN_SPRING_BROWSE_MOVE_PRICE_GOLD * float(quality.get("move", 0.0))
+		+ GUARDIAN_SPRING_BROWSE_VIGOR_PRICE_GOLD * float(quality.get("vigor", 0.0))
 	)
-	var stat_stacks := (
-		maxi(0, int(reward_counts.get("mobility_stacks", 0)))
-		+ maxi(0, int(reward_counts.get("defense_stacks", 0)))
-		+ maxi(0, int(reward_counts.get("gauge_stacks", 0)))
+	var floor_price := base_price * pow(
+		GUARDIAN_SPRING_BROWSE_FLOOR_MULTIPLIER,
+		float(maxi(1, current_floor) - 1)
 	)
-	var current_price := (
-		TEMP_SPRING_BROWSE_BASE_PRICE_GOLD
-		+ TEMP_SPRING_BROWSE_SKILL_LEVEL_PRICE_GOLD * extra_skill_levels
-		+ TEMP_SPRING_BROWSE_EXTRA_SKILL_PRICE_GOLD * maxi(skill_count - 2, 0)
-		+ TEMP_SPRING_BROWSE_EXTRA_SLOT_PRICE_GOLD * maxi(total_slots - 2, 0)
-		+ TEMP_SPRING_BROWSE_STAT_STACK_PRICE_GOLD * stat_stacks
+	return roundi(floor_price / 10.0) * 10
+
+
+static func guardian_spring_normalized_quality(
+	loadout: Dictionary,
+	stat_roll: Dictionary
+) -> Dictionary:
+	var active_level := clampi(int(loadout.get("active_skill_level", 1)), 1, 3)
+	var passive_level := clampi(int(loadout.get("passive_skill_level", 1)), 1, 3)
+	var second_active_id := str(loadout.get("second_active_skill_id", "")).strip_edges()
+	var second_passive_id := str(loadout.get("second_passive_skill_id", "")).strip_edges()
+	var second_active_level := clampi(int(loadout.get("second_active_skill_level", 1)), 1, 3)
+	var second_passive_level := clampi(int(loadout.get("second_passive_skill_level", 1)), 1, 3)
+	var active := 0.55 * float(active_level - 1) / 2.0
+	if not second_active_id.is_empty():
+		active += 0.25 + 0.20 * float(second_active_level - 1) / 2.0
+	var passive := 0.55 * float(passive_level - 1) / 2.0
+	if not second_passive_id.is_empty():
+		passive += 0.25 + 0.20 * float(second_passive_level - 1) / 2.0
+	return {
+		"active": clampf(active, 0.0, 1.0),
+		"passive": clampf(passive, 0.0, 1.0),
+		"vitality": clampf((float(stat_roll.get("duration_pool_max", 100.0)) - 100.0) / 100.0, 0.0, 1.0),
+		"defense": clampf((float(stat_roll.get("defense_or_appearance", 0.15)) - 0.15) / 0.65, 0.0, 1.0),
+		"move": clampf((float(stat_roll.get("patrol_speed_default", 120.0)) - 120.0) / 380.0, 0.0, 1.0),
+		"vigor": clampf((float(stat_roll.get("hit_gauge_gain", 40.0)) - 40.0) / 80.0, 0.0, 1.0),
+	}
+
+
+static func guardian_spring_quality_score(
+	loadout: Dictionary,
+	stat_roll: Dictionary
+) -> float:
+	var quality := guardian_spring_normalized_quality(loadout, stat_roll)
+	return clampf(
+		0.30 * float(quality.get("active", 0.0))
+		+ 0.22 * float(quality.get("passive", 0.0))
+		+ 0.16 * float(quality.get("vitality", 0.0))
+		+ 0.12 * float(quality.get("defense", 0.0))
+		+ 0.10 * float(quality.get("move", 0.0))
+		+ 0.10 * float(quality.get("vigor", 0.0)),
+		0.0,
+		1.0
 	)
-	return current_price * GUARDIAN_SPRING_BROWSE_PRICE_MULTIPLIER
+
+
+static func guardian_star_rating_for_score(score: float) -> int:
+	var normalized_score := clampf(score, 0.0, 1.0)
+	if normalized_score < 0.20:
+		return 1
+	if normalized_score < 0.40:
+		return 2
+	if normalized_score < 0.60:
+		return 3
+	if normalized_score < 0.80:
+		return 4
+	return 5
 
 # TEMP: Remaining shell boss slots reuse existing Godot bosses until their
 # content tracks replace the stand-ins. Ported variants route from the boss

@@ -1391,6 +1391,7 @@ func begin_tower_spring_overflow_compare(
 	var pet_id: String = _current_profile.normalize_pet_id(str(offer.get("pet_id", "")))
 	var loadout: Dictionary = offer.get("base_loadout", {}) as Dictionary
 	var final_loadout: Dictionary = offer.get("loadout", {}) as Dictionary
+	var stat_roll_value: Variant = offer.get("guardian_stat_roll", {})
 	_collection_state.sync_from_owner(owner)
 	if (
 		pet_id == ""
@@ -1399,6 +1400,8 @@ func begin_tower_spring_overflow_compare(
 		or _collection_state.get_battle_slots().is_empty()
 		or loadout.is_empty()
 		or final_loadout.is_empty()
+		or not (stat_roll_value is Dictionary)
+		or (stat_roll_value as Dictionary).is_empty()
 		or _overflow_choice_state.has_pending_or_active()
 	):
 		return false
@@ -1463,6 +1466,15 @@ func begin_tower_spring_overflow_compare(
 					_loadout_state.forget_pet_loadout_and_invalidate(owner, pet_id, _snapshot_builder)
 					_guardian_run_state.forget_pet_data(pet_id)
 					return false
+	var guardian_offer_profile := (stat_roll_value as Dictionary).duplicate(true)
+	guardian_offer_profile["guardian_quality_score"] = float(
+		offer.get("guardian_quality_score", guardian_offer_profile.get("guardian_quality_score", 0.0))
+	)
+	guardian_offer_profile["guardian_star_rating"] = int(
+		offer.get("guardian_star_rating", guardian_offer_profile.get("guardian_star_rating", 1))
+	)
+	if _hatch_stat_roll_state.set_guardian_offer_profile(pet_id, guardian_offer_profile).is_empty():
+		return false
 	_loadout_state.set_pet_loadout_and_invalidate(
 		owner,
 		pet_id,
@@ -1476,10 +1488,18 @@ func begin_tower_spring_overflow_compare(
 		maxi(1, int(final_loadout.get("second_active_skill_level", 1))),
 		maxi(1, int(final_loadout.get("second_passive_skill_level", 1)))
 	)
+	# Spring browse installs a complete approved raw loadout. Reconciliation must
+	# not replace its independently rolled second slots on preview or commit.
+	_loadout_state.set_skip_unlock_reconcile(true)
 	_overflow_guardian_snapshot_builder.invalidate_replacement()
 	_overflow_choice_state.begin_main_overflow(pet_id, false, true)
 	if not _overflow_choice_state.activate_after_cutin():
 		_overflow_choice_state.reset()
+		_loadout_state.forget_pet_loadout_and_invalidate(owner, pet_id, _snapshot_builder)
+		_guardian_run_state.forget_pet_data(pet_id)
+		_companion_skill_persistence.forget_pet(pet_id)
+		_hatch_stat_roll_state.forget_hatch_stat_roll(pet_id)
+		_loadout_state.set_skip_unlock_reconcile(false)
 		return false
 	_sync_owner(owner, registry)
 	return true
@@ -1497,6 +1517,42 @@ func commit_tower_spring_overflow_replace(
 		or expected_pet_id != str(_overflow_choice_state.get_pending_pet_id())
 	):
 		return false
+	var stat_roll_value: Variant = offer.get("guardian_stat_roll", {})
+	if not (stat_roll_value is Dictionary):
+		return false
+	var final_loadout_value: Variant = offer.get("loadout", {})
+	if not (final_loadout_value is Dictionary) or (final_loadout_value as Dictionary).is_empty():
+		return false
+	# The cached offer is the authority on every attempt. A rejected economy
+	# transaction restores serialized state but not the transient reconcile seal,
+	# so reinstall both the profile and raw loadout before consuming the retry.
+	var guardian_offer_profile := (stat_roll_value as Dictionary).duplicate(true)
+	guardian_offer_profile["guardian_quality_score"] = float(
+		offer.get("guardian_quality_score", guardian_offer_profile.get("guardian_quality_score", 0.0))
+	)
+	guardian_offer_profile["guardian_star_rating"] = int(
+		offer.get("guardian_star_rating", guardian_offer_profile.get("guardian_star_rating", 1))
+	)
+	if _hatch_stat_roll_state.set_guardian_offer_profile(
+		expected_pet_id,
+		guardian_offer_profile
+	).is_empty():
+		return false
+	var final_loadout := final_loadout_value as Dictionary
+	_loadout_state.set_pet_loadout_and_invalidate(
+		owner,
+		expected_pet_id,
+		str(final_loadout.get("active_skill_id", "")),
+		str(final_loadout.get("passive_skill_id", "")),
+		maxi(1, int(final_loadout.get("active_skill_level", 1))),
+		maxi(1, int(final_loadout.get("passive_skill_level", 1))),
+		_snapshot_builder,
+		str(final_loadout.get("second_active_skill_id", "")),
+		str(final_loadout.get("second_passive_skill_id", "")),
+		maxi(1, int(final_loadout.get("second_active_skill_level", 1))),
+		maxi(1, int(final_loadout.get("second_passive_skill_level", 1)))
+	)
+	_loadout_state.set_skip_unlock_reconcile(true)
 	var replace_plan: Dictionary = _overflow_replace_plan.consume(
 		owner,
 		slot_index,
@@ -1514,7 +1570,13 @@ func commit_tower_spring_overflow_replace(
 		_loadout_state.forget_pet_loadout_and_invalidate(owner, old_pet_id, _snapshot_builder)
 		_guardian_run_state.forget_pet_data(old_pet_id)
 		_companion_skill_persistence.forget_pet(old_pet_id)
-	_finish_overflow_hatch_commit(owner, registry)
+		_hatch_stat_roll_state.forget_hatch_stat_roll(old_pet_id)
+	var vitality_result: Dictionary = _guardian_run_state.apply_tower_spring_offer_vitality(
+		float((stat_roll_value as Dictionary).get("duration_pool_max", 100.0))
+	)
+	if not bool(vitality_result.get("accepted", false)):
+		return false
+	_finish_overflow_hatch_commit(owner, registry, true)
 	_acquisition_lifecycle.start_acquire_cutin(expected_pet_id, registry)
 	_sync_owner(owner, registry)
 	return true
@@ -1587,6 +1649,8 @@ func _try_cancel_tower_spring_browse_compare(
 		_loadout_state.forget_pet_loadout_and_invalidate(owner, pending_pet_id, _snapshot_builder)
 		_guardian_run_state.forget_pet_data(pending_pet_id)
 		_companion_skill_persistence.forget_pet(pending_pet_id)
+		_hatch_stat_roll_state.forget_hatch_stat_roll(pending_pet_id)
+	_loadout_state.set_skip_unlock_reconcile(false)
 	_overflow_guardian_snapshot_builder.invalidate_replacement()
 	_sync_owner(owner, registry)
 	return result
@@ -2281,6 +2345,8 @@ func _build_runtime_snapshot_uncached() -> Dictionary:
 	snapshot["duration_pool_pct"] = _get_active_duration_pct()
 	snapshot["duration_pool"] = _guardian_run_state.get_duration_pool_current()
 	snapshot["duration_pool_max"] = _guardian_run_state.get_duration_pool_max()
+	snapshot["guardian_quality_score"] = _current_profile.get_guardian_quality_score()
+	snapshot["guardian_star_rating"] = _current_profile.get_guardian_star_rating()
 	snapshot["guardian_stowed"] = _guardian_stowed
 	snapshot.merge(_guard_feedback_state.get_snapshot(_is_guardian_summoned()), true)
 	snapshot["item_egg_active"] = _item_egg_lifecycle_state.is_active()
@@ -2838,7 +2904,11 @@ func _prepare_overflow_preview_loadout(pet_id: String) -> Dictionary:
 	return rolled_loadout
 
 
-func _finish_overflow_hatch_commit(owner: Object, registry: Object = null) -> void:
+func _finish_overflow_hatch_commit(
+	owner: Object,
+	registry: Object = null,
+	preserve_complete_offer_loadout: bool = false
+) -> void:
 	var kept_pet_id := str(_overflow_choice_state.consume_commit_pet_id())
 	_ensure_duration_pool_roll()
 	_refill_duration_pool_for_guardian_replacement()
@@ -2847,6 +2917,10 @@ func _finish_overflow_hatch_commit(owner: Object, registry: Object = null) -> vo
 	_guardian_active_elapsed = 0.0
 	_duration_warning_stage = 0
 	_set_current_pet_id(kept_pet_id)
+	# Current-pet transition clears transient loadout policy. Spring browse has
+	# already installed every approved slot, so preserve it across final apply.
+	if preserve_complete_offer_loadout:
+		_loadout_state.set_skip_unlock_reconcile(true)
 	_apply_current_loadout(owner, true, true, registry)
 	_apply_companion_position_surface(_companion_runtime_resetter.prepare_hatch_position(_egg_state))
 	_initialize_companion_patrol(owner, false)
@@ -2983,6 +3057,18 @@ func _sync_owner(owner: Object, registry: Object = null) -> void:
 		"lingpet_duration_pool_pct",
 		"ringpet_duration_pool_pct",
 		_get_active_duration_pct()
+	)
+	_snapshot_builder.set_owner_pair_gated(
+		owner,
+		"lingpet_guardian_quality_score",
+		"ringpet_guardian_quality_score",
+		_current_profile.get_guardian_quality_score()
+	)
+	_snapshot_builder.set_owner_pair_gated(
+		owner,
+		"lingpet_guardian_star_rating",
+		"ringpet_guardian_star_rating",
+		_current_profile.get_guardian_star_rating()
 	)
 	if should_sync_loadouts:
 		_loadout_state.mark_owner_loadouts_synced_for_runtime()

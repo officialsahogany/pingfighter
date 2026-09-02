@@ -4,6 +4,9 @@ const GamepadInput := preload("res://scripts/core/gamepad_input.gd")
 const CharacterInfoOverlayFormatter := preload("res://scripts/hud/character_info_overlay_formatter.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+const LingpetGuardianStarPresentation := preload(
+	"res://scripts/lingpet/lingpet_guardian_star_presentation.gd"
+)
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const HwangyeokUnifiedButtonDrawer := preload(
 	"res://scripts/ui/hwangyeok_unified_button_drawer.gd"
@@ -422,6 +425,15 @@ func _draw_comparison_card(
 	canvas.draw_rect(rect, Color(0.072, 0.10, 0.145, 0.99), true)
 	canvas.draw_rect(rect, border, false, 1.7)
 	_draw_text(canvas, rect.position + Vector2(14.0, 23.0), section_label, COMPARE_SECTION_FONT_SIZE, border, true)
+	var price_gold := maxi(0, int(guardian.get("guardian_price_gold", 0)))
+	if price_gold > 0:
+		_draw_right_aligned_text(
+			canvas,
+			Vector2(rect.end.x - 14.0, rect.position.y + 23.0),
+			"%dG" % price_gold,
+			COMPARE_SECTION_FONT_SIZE,
+			Color(1.0, 0.84, 0.42)
+		)
 	var art_rect := Rect2(rect.position + Vector2((rect.size.x - 136.0) * 0.5, 32.0), Vector2(136.0, 112.0))
 	canvas.draw_rect(art_rect, Color(0.025, 0.045, 0.075, 0.96), true)
 	canvas.draw_circle(art_rect.get_center(), art_rect.size.y * 0.42, Color(border.r, border.g, border.b, 0.13))
@@ -854,7 +866,11 @@ static func _build_guardian_info_from_guardian(guardian: Dictionary, copy: Dicti
 	skill_entries.append_array(active_entries)
 	skill_entries.append_array(passive_entries)
 	return {
-		"title": str(guardian.get("display_name", guardian.get("pet_id", ""))),
+		"title": LingpetGuardianStarPresentation.format_name(
+			str(guardian.get("display_name", guardian.get("pet_id", ""))),
+			int(guardian.get("guardian_star_rating", 1))
+		),
+		"price_gold": maxi(0, int(guardian.get("guardian_price_gold", 0))),
 		"stat_rows": stat_rows,
 		"skill_entries": skill_entries,
 		"skill_title": str(primary_active.get("title", "")),
@@ -986,6 +1002,9 @@ static func _get_replacement_guardian(snapshot: Dictionary) -> Dictionary:
 		"passive_skill_description": "",
 		"passive_skill_icon_path": "",
 		"passive_skill_level": 0,
+		"guardian_quality_score": float(snapshot.get("guardian_quality_score", 0.0)),
+		"guardian_star_rating": int(snapshot.get("guardian_star_rating", 1)),
+		"guardian_price_gold": int(snapshot.get("guardian_price_gold", 0)),
 		"pending_roll": not bool(snapshot.get("absorb_only", false)),
 	}
 
@@ -1033,6 +1052,9 @@ static func _get_current_guardian(snapshot: Dictionary) -> Dictionary:
 		"passive_skill_description": str(passive_skill.get("description", "")),
 		"passive_skill_icon_path": str(passive_skill.get("icon_texture_path", "")),
 		"passive_skill_level": maxi(1, int(default_loadout.get("passive_skill_level", 1))),
+		"guardian_quality_score": float(slot.get("guardian_quality_score", 0.0)),
+		"guardian_star_rating": int(slot.get("guardian_star_rating", 1)),
+		"guardian_price_gold": int(slot.get("guardian_price_gold", 0)),
 		"pending_roll": false,
 	}
 

@@ -26,6 +26,8 @@ func apply(
 		if loadout_state.has_applied_runtime_cache():
 			current_profile.set_enhancement_rewards(LingpetGuardianRunState.get_empty_reward_counts())
 			current_profile.set_hatch_stat_roll(0.0, 0.0)
+			if current_profile.has_method("set_guardian_offer_profile"):
+				current_profile.set_guardian_offer_profile({})
 			current_profile.set_loadout("", "")
 			loadout_state.invalidate_runtime_and_snapshot_cache(snapshot_builder)
 		return
@@ -61,11 +63,12 @@ func apply(
 		guardian_run_state,
 		loadout
 	)
-	var loadout_key: String = _loadout_cache_key_builder.build_key(
+	var hatch_roll: Dictionary = hatch_stat_roll_state.get_hatch_stat_roll(pet_id)
+	var loadout_key := "%s:%d" % [_loadout_cache_key_builder.build_key(
 		pet_id,
 		loadout,
 		guardian_run_state.get_reward_signature(pet_id)
-	)
+	), hash(hatch_roll)]
 	if not randomize_missing and loadout_key == loadout_state.get_applied_runtime_cache_key():
 		return
 	current_profile.set_loadout_from_data(loadout)

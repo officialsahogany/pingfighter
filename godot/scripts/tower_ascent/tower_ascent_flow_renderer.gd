@@ -252,7 +252,11 @@ var _route_wind_effect_renderer: Object = WeatherEventRenderer.new()
 var _route_collision_fx_renderer: Object = TowerAscentRouteCollisionFxRenderer.new()
 
 
-func _init() -> void:
+func _init(prewarm_assets: bool = true) -> void:
+	# Focused visual harnesses can inject complete in-memory assets for one
+	# presentation and avoid touching unrelated editor-owned import caches.
+	if not prewarm_assets:
+		return
 	_route_wind_vane_atlas_texture = ProjectResourceLoader.load_imported_texture(
 		ROUTE_WIND_VANE_ATLAS_PATH,
 		"Tower route wind-vane atlas is missing; using the procedural fallback",

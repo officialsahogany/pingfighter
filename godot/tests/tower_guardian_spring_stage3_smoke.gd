@@ -155,7 +155,7 @@ func _init() -> void:
 	_verify_existing_compare_modal_and_forget_hooks()
 	if _failures.is_empty():
 		print(
-			"[GuardianSpringS7FormulaSeal] examples=base:%d,leveled_dual:%d,elite_four:%d tuning_owner=TowerAscentTuning builder=lookup_only"
+			"[GuardianSpringS7FormulaSeal] examples=minimum:%d,maximum:%d tuning_owner=TowerAscentTuning builder=lookup_only"
 			% _s7_example_prices
 		)
 		print("tower_guardian_spring_stage3_smoke: ok")
@@ -184,8 +184,9 @@ func _verify_deterministic_candidate_and_elite_contracts() -> void:
 	)
 	if not tuning.has_method("guardian_spring_browse_price_gold"):
 		return
-	var base_price := int(tuning.call(
+	var minimum_price := int(tuning.call(
 		"guardian_spring_browse_price_gold",
+		1,
 		{
 			"active_skill_id": "active_a",
 			"active_skill_level": 1,
@@ -194,40 +195,39 @@ func _verify_deterministic_candidate_and_elite_contracts() -> void:
 			"passive_skill_level": 1,
 			"passive_slot_count": 1,
 		},
-		{}
+		{
+			"patrol_speed_default": 120.0,
+			"hit_gauge_gain": 40.0,
+			"defense_or_appearance": 0.15,
+			"duration_pool_max": 100.0,
+		}
 	))
-	var leveled_dual_price := int(tuning.call(
+	var maximum_price := int(tuning.call(
 		"guardian_spring_browse_price_gold",
+		10,
 		{
 			"active_skill_id": "active_a",
 			"active_skill_level": 3,
-			"active_slot_count": 1,
-			"passive_skill_id": "passive_a",
-			"passive_skill_level": 2,
-			"passive_slot_count": 1,
-		},
-		{}
-	))
-	var elite_four_price := int(tuning.call(
-		"guardian_spring_browse_price_gold",
-		{
-			"active_skill_id": "active_a",
-			"active_skill_level": 4,
 			"second_active_skill_id": "active_b",
-			"second_active_skill_level": 2,
+			"second_active_skill_level": 3,
 			"active_slot_count": 2,
 			"passive_skill_id": "passive_a",
 			"passive_skill_level": 3,
 			"second_passive_skill_id": "passive_b",
-			"second_passive_skill_level": 1,
+			"second_passive_skill_level": 3,
 			"passive_slot_count": 2,
 		},
-		{"mobility_stacks": 2, "defense_stacks": 1, "gauge_stacks": 3}
+		{
+			"patrol_speed_default": 500.0,
+			"hit_gauge_gain": 120.0,
+			"defense_or_appearance": 0.80,
+			"duration_pool_max": 200.0,
+		}
 	))
-	_s7_example_prices = [base_price, leveled_dual_price, elite_four_price]
+	_s7_example_prices = [minimum_price, maximum_price]
 	_expect(
-		_s7_example_prices == [400, 850, 3350],
-		"S7 examples must apply the approved 5x price to base/leveled-dual/elite-four guardians"
+		_s7_example_prices == [300, 5000],
+		"S7 examples must preserve the approved minimum and maximum formula endpoints"
 	)
 	var first_a := builder.build_first_pick_candidates(7721, "spring-07")
 	var first_b := builder.build_first_pick_candidates(7721, "spring-07")
@@ -239,24 +239,25 @@ func _verify_deterministic_candidate_and_elite_contracts() -> void:
 	_expect(browse_a == browse_b, "browse seed must reproduce the same offers")
 	_expect(browse_a == browse_next, "browse reentry sequence must not reroll a map/node offer set")
 	_expect(browse_a.size() == 3 and _unique_pet_count(browse_a) == 3, "browse must expose three unique elite guardians")
-	for floor_and_rolls in [[0, 1], [5, 5], [99, 10]]:
+	for floor_and_expected in [[0, 1], [5, 5], [99, 99]]:
 		var offers := builder.build_browse_offers(
 			9001,
 			"spring-price",
-			int(floor_and_rolls[1]),
-			int(floor_and_rolls[0])
+			int(floor_and_expected[1]),
+			int(floor_and_expected[0])
 		)
 		for offer in offers:
 			var loadout: Dictionary = offer.get("loadout", {}) as Dictionary
-			var reward_counts: Dictionary = offer.get("reward_counts", {}) as Dictionary
+			var stat_roll: Dictionary = offer.get("guardian_stat_roll", {}) as Dictionary
 			var expected_price := int(tuning.call(
 				"guardian_spring_browse_price_gold",
+				maxi(1, int(floor_and_expected[0])),
 				loadout,
-				reward_counts
+				stat_roll
 			))
 			_expect(
-				int(offer.get("applied_roll_count", -1)) == int(floor_and_rolls[1]),
-				"browse roll count must clamp the current floor to 1..10"
+				int(offer.get("current_floor", -1)) == maxi(1, int(floor_and_expected[0])),
+				"browse generation must record the normalized floor used by the approved distributions"
 			)
 			_expect(
 				int(offer.get("price_gold", -1)) == expected_price,
@@ -265,14 +266,11 @@ func _verify_deterministic_candidate_and_elite_contracts() -> void:
 	var found_second_slot := false
 	for seed_value in range(9100, 9120):
 		for offer in builder.build_browse_offers(seed_value, "spring-slot", 1, 10):
-			var counts: Dictionary = offer.get("reward_counts", {}) as Dictionary
 			var loadout: Dictionary = offer.get("loadout", {}) as Dictionary
 			if (
-				bool(counts.get("second_active_unlocked", false))
-				and str(loadout.get("second_active_skill_id", "")) != ""
+				str(loadout.get("second_active_skill_id", "")) != ""
 			) or (
-				bool(counts.get("second_passive_unlocked", false))
-				and str(loadout.get("second_passive_skill_id", "")) != ""
+				str(loadout.get("second_passive_skill_id", "")) != ""
 			):
 				found_second_slot = true
 	_expect(found_second_slot, "elite rolls must preserve the existing second-slot unlock vocabulary and deterministic skill identity")

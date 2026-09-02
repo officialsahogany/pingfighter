@@ -134,6 +134,12 @@ func get_duration_pool_max() -> float:
 	return _duration_state.get_pool_max()
 
 
+func apply_tower_spring_offer_vitality(value: float) -> Dictionary:
+	var result: Dictionary = _duration_state.apply_spring_offer_vitality(value)
+	_dirty = _dirty or bool(result.get("accepted", false))
+	return result
+
+
 func get_duration_pool_pct() -> int:
 	return _duration_state.get_pool_pct()
 
