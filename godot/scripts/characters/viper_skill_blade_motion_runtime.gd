@@ -192,15 +192,6 @@ static func apply_hit(runtime: Object, scene: Dictionary, context: Dictionary, d
 	var speed_cap: float = float(constants.get("dark_max_ball_speed", 50.0)) if dark_mode else float(constants.get("air_max_ball_speed", 40.0))
 	var next_vel: Vector2 = ViperSkillGeometry.blade_hit_velocity(ball_vel, impact_boost, speed_cap, runtime.visibility_query.get_runtime_skill_level(deps, "blade_amp"), dark_mode, hit_speed_scale, float(constants.get("air_hit_speed_mult", 2.1)), float(constants.get("dark_hit_speed_mult", 2.4)))
 	runtime.blade_hit_speed_cap_active = speed_cap
-	if not dark_mode:
-		# Reuse Viper's production ball-curve lane so the bend advances in the normal
-		# frame-motion order. Existing horizontal travel keeps bending the same way;
-		# a vertical shot bends outward from center instead of staying easy to guard.
-		var curve_dir: int = 1 if next_vel.x >= 0.0 else -1
-		if abs(next_vel.x) <= 0.1:
-			var playfield_mid_x: float = float(context.get("width", 760.0)) * 0.5
-			curve_dir = -1 if ball_pos.x < playfield_mid_x else 1
-		runtime._set_shadow_curve(float(constants.get("air_curve_frames", 24.0)), float(constants.get("air_curve_force", 4.0)), curve_dir)
 	var released_chaos: bool = runtime._release_chaos_blackhole_from_hit_result(deps, context)
 	if dark_mode and allow_combo:
 		var skill_config: Object = runtime.visibility_query.get_viper_skill_config(deps)

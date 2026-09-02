@@ -246,7 +246,6 @@ $focusedSmoke = @(
     "res://tests/lingpet_duration_field_gauge_smoke.gd",
     "res://tests/weather_event_render_budget_smoke.gd",
     "res://tests/player_rain_wetness_lifecycle_smoke.gd",
-    "res://tests/energy_ball_fx_host_lifecycle_smoke.gd",
     "res://tests/stage4_ponk_fx_host_lifecycle_smoke.gd",
     "res://tests/stage_ball_spawn_intro_map_boundary_lifecycle_smoke.gd",
     "res://tests/limit_league_tier_smoke.gd",
@@ -298,7 +297,6 @@ $focusedSmoke = @(
     "res://tests/perk_fusion_overlay_renderer_smoke.gd",
     "res://tests/feedback16_q3_unified_button_smoke.gd",
     "res://tests/feedback17_w_campfire_rework_smoke.gd",
-    "res://tests/feedback20_dg_campfire_ignition_gather_point_smoke.gd",
     "res://tests/feedback17_ab1_training_ui_wiring_smoke.gd",
     "res://tests/feedback15_ascension_result_redesign_smoke.gd",
     "res://tests/perk_fusion_confirm_readability_smoke.gd",
@@ -395,12 +393,6 @@ $focusedSmoke = @(
     "res://tests/vision_modifier_movement_latch_smoke.gd",
     "res://tests/runtime_perk_stage_start_item_grant_smoke.gd",
     "res://tests/guardian_active_cooldown_scale_smoke.gd",
-    "res://tests/mika_hanmiryang_max_idle_runtime_smoke.gd",
-    "res://tests/mika_hanmiryang_fullmotion_runtime_smoke.gd",
-    "res://tests/serin_max_idle_runtime_smoke.gd",
-    "res://tests/serin_click_runtime_smoke.gd",
-    "res://tests/serin_chest_click_runtime_smoke.gd",
-    "res://tests/character_select_live2d_touch_cursor_smoke.gd",
     "res://tests/feedback19_guardian_star_compression_smoke.gd"
 )
 

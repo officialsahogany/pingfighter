@@ -246,7 +246,7 @@ func _init() -> void:
 	_expect(layout_overlay._layout_panel_rect.size != Vector2.ZERO, "character info prewarm should prepare the frame layout when a viewport is available")
 	_expect(layout_overlay._layout_equipment_rect.size == Vector2.ZERO, "character info should zero-hide the equipment slot panel (passive-item retirement)")
 	_expect(layout_overlay._layout_skill_rect.size != Vector2.ZERO, "character info should keep the skill slot panel visible")
-	_expect(layout_overlay._layout_active_items_rect != Rect2(), "character info should lay out the restored active-item strip (bottom of the left column)")
+	_expect(layout_overlay._layout_active_items_rect == Rect2(), "character info must keep the active-item strip zero-hidden (reference-PNG authority)")
 	_expect(layout_overlay._layout_inventory_rect.size == Vector2.ZERO, "character info should zero-hide the passive inventory panel (passive-item retirement)")
 	_expect(layout_overlay._last_perk_grid_rect.size != Vector2.ZERO, "character info prewarm should prepare perk grid bounds")
 	_expect(layout_overlay._layout_lingpet_rect.size != Vector2.ZERO, "character info prewarm should prepare the lingpet build panel")
@@ -399,10 +399,10 @@ func _init() -> void:
 
 func _verify_active_item_tooltip_body() -> void:
 	var described_body: String = CharacterInfoOverlayActiveItemPresenter.build_body(
-		{"description": "초식 쿨타임과 활주 횟수를 즉시 회복합니다."},
+		{"description": "스킬 쿨타임과 대쉬 토큰을 즉시 회복합니다."},
 		7000
 	)
-	_expect(described_body.find("초식 쿨타임과 활주 횟수") >= 0, "active item tooltip body should include catalog description text")
+	_expect(described_body.find("스킬 쿨타임과 대쉬 토큰") >= 0, "active item tooltip body should include catalog description text")
 	_expect(described_body.find("쿨타임 7.0초") >= 0, "active item tooltip body should keep the effective cooldown line")
 	var fallback_body: String = CharacterInfoOverlayActiveItemPresenter.build_body({}, 7000)
 	_expect(fallback_body == "쿨타임 7.0초", "active item tooltip body should keep a cooldown-only fallback")
@@ -446,7 +446,7 @@ func _verify_acquired_perk_cache_reuses_catalog_rows() -> void:
 		"soldier_unlock_ak47": {
 			"name": "AK-47",
 			"icon_color": Color.WHITE,
-			"descriptions": {1: "AK-47 비급"},
+			"descriptions": {1: "AK-47 해금"},
 			"unlocks_skill": "ak47",
 		},
 		"item_luck": {
@@ -621,13 +621,12 @@ func _verify_acquired_perk_cache_reuses_catalog_rows() -> void:
 	_expect(source.find("_draw_text(canvas, font,") < 0, "character info draw paths should call the scalar baseline helper directly")
 	_expect(source.find("func _draw_text_centered_xy(canvas: CanvasItem, font: Font, text: String, center_x: float, center_y: float, size: int, color: Color) -> void:") >= 0, "character info centered text should support scalar center coordinates")
 	_expect(source.find("func _draw_text_centered_with_size_xy(canvas: CanvasItem, font: Font, text: String, center_x: float, center_y: float, size: int, color: Color, text_size: Vector2) -> void:") >= 0, "character info measured centered text should support scalar center coordinates")
-	_expect(perk_grid_draw_body.find("var level_text_size: Vector2 = get_level_text_size_callable.call(font, level_text, 10)") >= 0, "perk grid draw should read cached level text sizes")
+	_expect(perk_grid_draw_body.find("var level_text_size: Vector2 = get_level_text_size_callable.call(font, level_text, 9)") >= 0, "perk grid draw should read cached level text sizes")
 	_expect(perk_grid_draw_body.find("_draw_text_centered(canvas, font, level_text") < 0, "perk grid draw should not call the generic centered text measurement path for perk levels")
 	_expect(perk_grid_draw_body.find("draw_text_centered_with_size_xy_callable.call(canvas, font, level_text") >= 0, "perk grid draw should pass scalar center coordinates for level text")
 	_expect(perk_grid_draw_body.find("var perk_id: String = draw_id_cache[i]") >= 0, "perk grid draw should reuse cached perk id")
 	_expect(source.find("var _perk_grid_center_x_cache: Array[float] = []") >= 0, "perk grid draw should cache cell centers for level text")
-	_expect(perk_grid_draw_body.find("var badge_rect := get_level_badge_rect(center_x_cache[i], level_y_cache[i], level_text_size)") >= 0, "perk grid draw should derive its rank plaque from the scaled text metrics")
-	_expect(perk_grid_draw_body.find("draw_text_centered_with_size_xy_callable.call(canvas, font, level_text, center_x_cache[i], badge_rect.get_center().y, 10, level_color, level_text_size)") >= 0, "perk grid draw should vertically center rank text inside the metric-sized plaque")
+	_expect(perk_grid_draw_body.find("draw_text_centered_with_size_xy_callable.call(canvas, font, level_text, center_x_cache[i], level_y_cache[i], 9, level_color, level_text_size)") >= 0, "perk grid draw should reuse cached level text coordinates")
 	_expect(perk_grid_draw_body.find("perk.get(\"_draw_color\"") < 0, "perk grid draw should not read cached colors back through perk dictionaries")
 	_expect(perk_grid_draw_body.find("perk.get(\"_level_color\"") < 0, "perk grid draw should not read cached level colors back through perk dictionaries")
 	_expect(perk_grid_draw_body.find("var perk: Dictionary = acquired[i]") < 0, "perk grid draw should not open acquired perk dictionaries per visible cell")
@@ -745,7 +744,7 @@ func _verify_compact_stats_reuse_frame_sources() -> void:
 	var passive_inventory_drawer_source := FileAccess.get_file_as_string("res://scripts/hud/character_info_overlay_passive_inventory_drawer.gd")
 	var owner_state_source := FileAccess.get_file_as_string("res://scripts/hud/character_info_overlay_owner_state.gd")
 	var prewarm_filter_source := FileAccess.get_file_as_string("res://scripts/hud/character_info_lingpet_prewarm_filter.gd")
-	var battle_overlay_input_source := FileAccess.get_file_as_string("res://scripts/core/battle_character_info_input_router.gd")
+	var battle_overlay_input_source := FileAccess.get_file_as_string("res://scripts/core/battle_scene_overlay_input_controller.gd")
 	var plaza_overlay_host_source := FileAccess.get_file_as_string("res://scripts/plaza/plaza_character_info_overlay_host.gd")
 	var value_utils_source := _character_info_value_utils_contract_source()
 	var perk_presenter_source := FileAccess.get_file_as_string("res://scripts/hud/character_info_overlay_perk_presenter.gd")
@@ -770,7 +769,6 @@ func _verify_compact_stats_reuse_frame_sources() -> void:
 	var passive_roll_body := _function_body(passive_item_presenter_source, "static func build_cached_roll_entries(")
 	var stats_build_body := _function_body(stats_presenter_source, "static func build_player_stat_rows(")
 	var stats_apply_body := _function_body(stats_presenter_source, "static func refresh_player_stat_cache(")
-	var battle_character_info_prewarm_body := _function_body(battle_overlay_input_source, "func _prewarm(")
 	_expect(
 		frame_presenter_source.find("var active_item_slot_capacity: int = CharacterInfoOverlayOwnerState.active_item_slot_capacity(runtime_state, mythic_item_runtime, base_active_item_slot_count)") >= 0,
 		"character info active-item panel should reuse active item slot capacity sources"
@@ -816,7 +814,7 @@ func _verify_compact_stats_reuse_frame_sources() -> void:
 		"character info draw should fetch skill snapshot once per frame"
 	)
 	_expect(
-		frame_presenter_source.find("CharacterInfoOverlayHeaderPresenter.draw_header(canvas, owner, panel_rect, font, display_font, registry, runtime_state, runtime_snapshot, character_type") >= 0,
+		frame_presenter_source.find("CharacterInfoOverlayHeaderPresenter.draw_header(canvas, owner, panel_rect, font, registry, runtime_state, runtime_snapshot, character_type") >= 0,
 		"character info header should reuse the frame-level runtime perk state, snapshot, and character type"
 	)
 	_expect(
@@ -885,10 +883,8 @@ func _verify_compact_stats_reuse_frame_sources() -> void:
 		"character info lingpet prewarm filter should be owner-only; boot with empty owner intentionally warms zero lingpet panel art"
 	)
 	_expect(
-		battle_character_info_prewarm_body.find("CharacterInfoLingpetPrewarmFilter.get_slot_prewarm_pet_ids(") >= 0
-			and battle_character_info_prewarm_body.find("character_info.prewarm_assets(") >= 0
-			and battle_character_info_prewarm_body.find("lingpet_prewarm_pet_ids") >= 0
-			and battle_character_info_prewarm_body.find("view_size") >= 0,
+		battle_overlay_input_source.find("CharacterInfoLingpetPrewarmFilter.get_slot_prewarm_pet_ids(owner, registry, module_getter)") >= 0
+			and battle_overlay_input_source.find("prewarm_assets(owner, registry, module_getter, true, _get_view_size(owner), lingpet_prewarm_pet_ids)") >= 0,
 		"battle TAB character info open should pass an equipped-slot lingpet filter instead of synchronously prewarming the full roster"
 	)
 	_expect(
@@ -913,9 +909,8 @@ func _verify_compact_stats_reuse_frame_sources() -> void:
 		"character info header status should avoid format arrays after cache misses"
 	)
 	_expect(
-		_function_body(header_presenter_source, "static func draw_header(").find("var title_rect := Rect2(") >= 0
-			and _function_body(header_presenter_source, "static func draw_header(").find("panel_rect.position.x + 16.0 + emblem_offset") >= 0,
-		"character info header should anchor the hanji title plaque after the class emblem"
+		_function_body(header_presenter_source, "static func draw_header(").find("var title_x: float = panel_rect.position.x + 28.0 + emblem_offset") >= 0,
+		"character info header should use scalar title coordinates with class-emblem offset"
 	)
 	_expect(
 		_function_body(header_presenter_source, "static func draw_header(").find("title_pos") < 0,
@@ -950,12 +945,12 @@ func _verify_compact_stats_reuse_frame_sources() -> void:
 		"character info layout should zero-hide the equipment panel (passive-item retirement)"
 	)
 	_expect(
-		layout_source.find("target.set(\"_layout_skill_rect\", Rect2(left_x, content_top, left_w, skill_h))") >= 0,
+		layout_source.find("target.set(\"_layout_skill_rect\", section_rect(left_rect, 0.0,") >= 0,
 		"character info layout should place the skill hero section at the top of the left column"
 	)
 	_expect(
-		layout_source.find("target.set(\"_layout_active_items_rect\", Rect2(left_x, content_bottom - active_strip_h,") >= 0,
-		"character info layout should lay out the restored active-item strip at the bottom of the left column"
+		layout_source.find("target.set(\"_layout_active_items_rect\", Rect2())") >= 0,
+		"character info layout must zero-hide the active-item strip (reference-PNG authority)"
 	)
 	_expect(
 		layout_source.find("target.set(\"_layout_inventory_rect\", Rect2())") >= 0,
@@ -1099,19 +1094,19 @@ func _verify_compact_stats_reuse_frame_sources() -> void:
 		"character info filled skill slots should skip the empty-slot base draw path"
 	)
 	_expect(
-		source.find("const OVERLAY_SLOT_FILL := Color(0.025, 0.038, 0.040, 0.98)") >= 0,
+		source.find("const OVERLAY_SLOT_FILL := Color(12.0 / 255.0, 17.0 / 255.0, 29.0 / 255.0, 0.96)") >= 0,
 		"character info slot draws should reuse a shared slot fill constant"
 	)
 	_expect(
-		source.find("const OVERLAY_SLOT_BORDER := Color(0.47, 0.35, 0.18, 0.82)") >= 0,
+		source.find("const OVERLAY_SLOT_BORDER := Color(80.0 / 255.0, 100.0 / 255.0, 140.0 / 255.0, 0.72)") >= 0,
 		"character info slot draws should reuse a shared slot border constant"
 	)
 	_expect(
-		source.find("const OVERLAY_SKILL_EMPTY_HOVER_FILL := Color(0.24, 0.48, 0.41, 0.16)") >= 0,
+		source.find("const OVERLAY_SKILL_EMPTY_HOVER_FILL := Color(80.0 / 255.0, 90.0 / 255.0, 110.0 / 255.0, 0.35)") >= 0,
 		"character info empty skill hover fill should be a shared constant"
 	)
 	_expect(
-		skill_slot_draw_body.find("CharacterInfoOverlayTextureDrawer.draw_empty_slot_socket(canvas, icon_rect_cache[i].grow(2.0), slot_fill, slot_border)") >= 0,
+		skill_slot_draw_body.find("CharacterInfoOverlayTextureDrawer.draw_empty_slot_socket(canvas, icon_rect_cache[i].grow(4.0), slot_fill, slot_border)") >= 0,
 		"character info skill presenter should route empty orb wells through the shared empty-slot socket helper"
 	)
 	_expect(
@@ -1123,8 +1118,8 @@ func _verify_compact_stats_reuse_frame_sources() -> void:
 		"character info filled skill slot tint should reuse the fixed slot fill constant"
 	)
 	_expect(
-		skill_slot_draw_body.find("canvas.draw_arc(center_cache[i], slot_size * 0.22") >= 0,
-		"character info skill presenter empty-slot hover detail should reuse the cached center as a restrained seal ring"
+		skill_slot_draw_body.find("canvas.draw_circle(center_cache[i], slot_size * 0.22, empty_hover_fill)") >= 0,
+		"character info skill presenter empty-slot hover detail should reuse cached center and fixed hover color"
 	)
 	_expect(
 		skill_slot_draw_body.find("draw_text_centered_xy_callable.call(canvas, font, label, center_x_cache[i], label_y, 12,") >= 0,
@@ -1163,8 +1158,8 @@ func _verify_compact_stats_reuse_frame_sources() -> void:
 		"character info skill presenter draw loop should not rebuild tinted fill colors"
 	)
 	_expect(
-		skill_slot_draw_body.find("CharacterInfoOverlayTextureDrawer.draw_skill_card(canvas, card_rect, muted_color, true, i == hovered_skill_slot)") >= 0,
-		"character info skill presenter should draw occupied skills through the shared muted lacquer card helper and its hover state"
+		skill_slot_draw_body.find("CharacterInfoOverlayTextureDrawer.draw_slot_panel(canvas, card_rect, fill_color_cache[i], border_color_cache[i], 2.0)") >= 0,
+		"character info skill presenter should draw cached tinted fills through the shared slot panel helper"
 	)
 	_expect(
 		texture_drawer_source.find("PremiumPanelFrame.KIND_SLOT") >= 0,
@@ -1387,7 +1382,7 @@ func _verify_compact_stats_reuse_frame_sources() -> void:
 		"character info active item presenter should avoid Rect2 construction inside the draw loop"
 	)
 	_expect(
-		source.find("const OVERLAY_ACTIVE_EMPTY_TEXT := Color(0.36, 0.30, 0.22)") >= 0,
+		source.find("const OVERLAY_ACTIVE_EMPTY_TEXT := Color(95.0 / 255.0, 100.0 / 255.0, 120.0 / 255.0)") >= 0,
 		"character info empty active item marker color should be a shared constant"
 	)
 	_expect(
@@ -1443,7 +1438,7 @@ func _verify_compact_stats_reuse_frame_sources() -> void:
 		"character info active item presenter labels should not recompute slot center x in the draw loop"
 	)
 	_expect(
-		active_slot_draw_body.find("draw_text_centered_xy_callable.call(canvas, font, trimmed_label, center_x_cache[i], label_y, 12, Color(0.16, 0.115, 0.065, 0.98))") >= 0,
+		active_slot_draw_body.find("draw_text_centered_xy_callable.call(canvas, font, trimmed_label, center_x_cache[i], label_y, 10, text_dim)") >= 0,
 		"character info active item presenter labels should reuse cached center x and label y"
 	)
 	_expect(
@@ -1495,7 +1490,7 @@ func _verify_compact_stats_reuse_frame_sources() -> void:
 		"character info stats draw should skip row dictionary writes"
 	)
 	_expect(
-		source.find("_write_simple_stat_row(9, \"활주 횟수\"") < 0,
+		source.find("_write_simple_stat_row(9, \"대시 토큰\"") < 0,
 		"character info stats should omit dash token summaries"
 	)
 	_expect(
