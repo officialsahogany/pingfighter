@@ -7,6 +7,7 @@ const TowerAscentFeatureFlags := preload(
 const BATTLE_SCENE_DRAW_PREWARM_FRAMES := 6
 
 var _battle_scene_draw_prewarm_frames: int = 0
+var _live_gate_boot_boundary_emitted := false
 
 
 func process_idle(
@@ -17,6 +18,7 @@ func process_idle(
 	callbacks: Dictionary
 ) -> bool:
 	var perf_logger: Object = _get_module(module_getter, "battle_perf_logger")
+	_mark_live_gate_boot_warmup_finished(module_getter, perf_logger)
 	var sample_start: int = 0
 	var logo_intro: Object = _get_module(module_getter, "penguin_logo_intro")
 	if _is_active(logo_intro):
@@ -27,6 +29,7 @@ func process_idle(
 		if logo_intro.has_method("is_active") and not bool(logo_intro.is_active()):
 			if not _is_boot_warmup_finished(module_getter):
 				_run_boot_warmup_step_with_perf(owner, module_getter, callbacks, perf_logger)
+				_mark_live_gate_boot_warmup_finished(module_getter, perf_logger)
 				_queue_redraw(owner)
 				return true
 		else:
@@ -38,6 +41,7 @@ func process_idle(
 
 	if not _is_boot_warmup_finished(module_getter):
 		_run_boot_warmup_step_with_perf(owner, module_getter, callbacks, perf_logger)
+		_mark_live_gate_boot_warmup_finished(module_getter, perf_logger)
 		if not _is_boot_warmup_finished(module_getter):
 			_queue_redraw(owner)
 			return true
@@ -228,6 +232,18 @@ func _is_boot_warmup_finished(module_getter: Callable) -> bool:
 	if readiness == null or not readiness.has_method("is_boot_warmup_finished"):
 		return true
 	return bool(readiness.is_boot_warmup_finished(module_getter))
+
+
+func _mark_live_gate_boot_warmup_finished(module_getter: Callable, perf_logger: Object) -> void:
+	if (
+		_live_gate_boot_boundary_emitted
+		or not _is_boot_warmup_finished(module_getter)
+		or perf_logger == null
+		or not perf_logger.has_method("mark_live_gate_boundary")
+	):
+		return
+	_live_gate_boot_boundary_emitted = true
+	perf_logger.mark_live_gate_boundary("boot_warmup_finished")
 
 
 func _is_active(module: Object) -> bool:

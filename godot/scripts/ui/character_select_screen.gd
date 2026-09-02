@@ -167,6 +167,9 @@ var gamepad_menu_horizontal_latch: int = 0
 var gamepad_menu_vertical_latch: int = 0
 var locked_character_feedback_timer: float = 0.0
 var entry_background_prewarm: Object = BattleEntryBackgroundPrewarm.new()
+var _battle_perf_live_gate: Object = null
+var _battle_perf_live_gate_active := false
+var _live_gate_idle_boundary_emitted := false
 # Slice H: the backdrop VFX host is adopted out of the LivePreview clip and
 # runs fullscreen as this screen's own negative-z child.
 var _backdrop_host: Control = null
@@ -201,6 +204,12 @@ func _get(property: StringName) -> Variant:
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_process(true)
+	_battle_perf_live_gate = get_node_or_null("/root/BattlePerfLiveGate")
+	_battle_perf_live_gate_active = (
+		_battle_perf_live_gate != null
+		and _battle_perf_live_gate.has_method("is_active")
+		and bool(_battle_perf_live_gate.is_active())
+	)
 	_ensure_cache_dictionaries()
 	characters = LanguageSettings.localize_character_list(CharacterSelectData.get_characters())
 	_refresh_visible_indices()
@@ -231,6 +240,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	set_process(false)
+	_battle_perf_live_gate = null
+	_battle_perf_live_gate_active = false
 	_live2d_touch_cursor.teardown(self)
 	_audio_controller.teardown(Callable(self, "_on_character_select_bgm_finished"))
 	if confirm_intro_exit_flash_overlay != null:
@@ -273,6 +284,8 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	if _battle_perf_live_gate_active:
+		_battle_perf_live_gate.observe_process_frame_usec(int(delta * 1000000.0))
 	animation_time += delta
 	_advance_league_brush_mark(delta)
 	if locked_character_feedback_timer > 0.0:
@@ -284,6 +297,7 @@ func _process(delta: float) -> void:
 	_update_click_motion_voice(delta)
 	_update_confirm_intro(delta)
 	_update_entry_background_prewarm()
+	_mark_live_gate_idle_boundary_if_ready()
 	queue_redraw()
 
 
@@ -918,12 +932,40 @@ func _confirm_selection() -> void:
 	if not _is_character_unlocked(character):
 		_show_locked_character_feedback()
 		return
+	_mark_live_gate_boundary("selection_confirm")
 	_store_selection(character)
 	character_confirmed.emit(str(character.get("id", "")), str(character.get("runtime_id", "")))
 	if auto_start_battle and battle_scene_path != "":
 		if _try_begin_confirm_intro(character, battle_scene_path):
 			return
 		_change_to_battle_scene(battle_scene_path)
+
+
+func _mark_live_gate_idle_boundary_if_ready() -> void:
+	if (
+		not _battle_perf_live_gate_active
+		or _live_gate_idle_boundary_emitted
+		or entry_background_prewarm == null
+		or not entry_background_prewarm.has_method("is_finished")
+		or not bool(entry_background_prewarm.is_finished())
+	):
+		return
+	_live_gate_idle_boundary_emitted = true
+	_mark_live_gate_boundary("charselect_idle_begin")
+
+
+func _mark_live_gate_boundary(boundary_name: String) -> void:
+	if (
+		_battle_perf_live_gate_active
+		and _battle_perf_live_gate != null
+		and _battle_perf_live_gate.has_method("mark_boundary")
+	):
+		_battle_perf_live_gate.mark_boundary(boundary_name)
+
+
+func debug_set_battle_perf_live_gate(live_gate: Object) -> void:
+	_battle_perf_live_gate = live_gate
+	_battle_perf_live_gate_active = live_gate != null and live_gate.has_method("mark_boundary")
 
 
 func _show_locked_character_feedback() -> void:

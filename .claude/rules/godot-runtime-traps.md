@@ -669,3 +669,12 @@ Full rule: `docs/godot_runtime_traps.md`.
 - 필수: no-alloc 소비자와 짝인 boot/loading owner를 실제 공통 plan에 등록하고 required-module gate 뒤에서 실행한다.
 - 플래그: 모듈 획득과 host readiness 확인 뒤에만 완료하며, 전투 진입마다 host 유효성을 재검해 없으면 다시 prewarm한다.
 - 검증: 실제 module registry의 plan 완주·첫 draw attach/visible·stage transition rewarm과 dispatch 제거 RED를 함께 봉인한다.
+
+## GRT-064 — Godot 실창 성능 수용 로그의 교차-씬 경계·환경 혼합 트랩
+
+[Full ledger](../../docs/godot_runtime_traps.md#grt-064)
+
+- 실창 수용 계측은 앱 수명의 opt-in 세션으로 캐릭터 선택부터 첫 점수까지 이어지고, 생산 오너가 다섯 경계를 순서대로 정확히 한 번 발행해야 한다.
+- 프레임 델타는 경계별 모집단으로 분리하고 유휴 전환 첫 프레임은 별도 보존한다. battle 활성 라벨은 기존 BattlePerf sample 퍼널에서만 수집한다.
+- cap/vsync/refresh/Vulkan, 두 플래그, LFS·import, F5 프로세스·priority·경합, 로그, 같은 tip의 무경합 headless H가 깨지면 성능 `fail`이 아니라 `invalid`다.
+- `stutter_l_live_gate_smoke.gd`가 5경계 생산 경로, 네 판정, 유휴 제외, sample 퍼널을 봉인하며 한 경계 제거를 RED로 만든다.

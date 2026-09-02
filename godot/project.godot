@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 GameSelectionState="*res://scripts/core/game_selection_state.gd"
+BattlePerfLiveGate="*res://scripts/core/battle_perf_live_gate.gd"
 ScreenshotCapture="*res://scripts/core/screenshot_capture.gd"
 FullscreenToggle="*res://scripts/core/fullscreen_toggle.gd"
 DisplayRefreshManager="*res://scripts/core/display_refresh_manager.gd"

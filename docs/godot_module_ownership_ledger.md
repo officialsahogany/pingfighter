@@ -7796,6 +7796,25 @@ This section is intentionally long; use search to find the nearest owner.
   helpers, and Godot `Performance` monitor output used to compare actor-body
   rendering, effect layers, weather, items, and HUD overlays before changing
   runtime behavior.
+- `scripts/core/battle_perf_live_gate.gd`
+  Owns the opt-in, cross-scene F5 acceptance session layered on BattlePerf:
+  five ordered production boundaries, preallocated frame-delta populations,
+  transition-frame exclusion, top-eight slow-frame label retention, actual
+  display/LFS/import/process/log-path prerequisites, same-tip headless-H
+  consumption, ten-line human summary, and the terminal
+  `__LIVE_GATE_JSON` record. Character select owns the first two boundary
+  publications; intro warmup, battle frame flow, and accepted score owners
+  publish the remaining three. The existing BattlePerf sample funnel forwards
+  battle deltas and active boot/detail/draw labels without a second hot scan.
+- `scripts/core/battle_perf_live_gate_evaluator.gd`
+  Owns pure live-gate population statistics and pass/fail/invalid/borderline
+  policy. It has no scene, filesystem, display, process, or logging authority.
+- `tools/run_live_gate_headless_baseline.ps1`
+  Owns the guarded two-run before/after headless comparison and installs H only
+  when the same-tip runs are uncontended, 72-cap, and within the two-percent
+  wall/frame-count instrumentation budget. The paired SceneTree probe and
+  process snapshot helper are diagnostics only; they never replace F5 Vulkan
+  acceptance.
 - `scripts/core/battle_perf_process_node_reporter.gd`
   Owns BattlePerf process / physics node scans for leak and rogue-process
   diagnosis: owner-vs-root scan scope, script callback detection,

@@ -4211,3 +4211,36 @@ host는 scene/cancel/transition에서 free될 수 있으므로 stage plan 캐시
 제거해 host prewarm·attach·visible 세 단언을 RED로 만든다. 1180×680 windowed Vulkan
 QA는 같은 boot plan 뒤 발동 직후와 보스 진입 강조 두 프레임을 저장하며, 도구 소스에
 `_runtime.prewarm_assets()` 직접 호출이 없음을 씰이 확인한다.
+
+---
+
+<a id="grt-064"></a>
+## Godot 실창 성능 수용 로그의 교차-씬 경계·환경 혼합 트랩
+
+**사건 (2026-09-03, 끊김조사 0902 배치 L).** 캐릭터 선택 유휴는 전투
+`GameplayModuleRegistry`가 생기기 전인데 기존 BattlePerf 로거는 전투 씬 인스턴스였다.
+그래서 전투 로그만 사후 집계하면 캐릭터 선택 프리웜 완료·선택 확정 경계를 잃고,
+경합 headless 또는 저장된 `Stable_60_FPS`가 만든 느린 값도 제품 실패로 오판한다.
+평균/창별 로그만으로는 1초짜리 단일 프레임이나 유휴 소수 스파이크도 숨는다.
+
+**규칙.** 실창 수용 계측은 앱 수명의 opt-in 세션이 캐릭터 선택에서 시작해 전투
+로거에 이어져야 한다. 생산 오너가 `charselect_idle_begin`, `selection_confirm`,
+`boot_warmup_finished`, `battle_playable`, `first_score`를 순서대로 정확히 한 번
+발행하고, 프레임 델타는 경계별 모집단으로 분리한다. 유휴 전환 첫 프레임은 본
+모집단에서 제외하고 별도 보존한다. battle 쪽 활성 라벨은 기존 `_store_sample`
+퍼널에서만 수집하며 프레임마다 새 Dictionary/문자열/파일을 만들지 않는다.
+
+판정 JSON은 실제 cap/vsync/refresh/driver, 두 BattlePerf 플래그, 대표 LFS 실파일과
+import materialization, PID/priority/role 동반 프로세스, 로그 경로, 같은 tip의 무경합
+headless 2회 중앙값 H를 포함한다. 전제가 깨지거나 경계/60초 유휴/전투 첫 3초가
+빠지면 `fail`이 아니라 `invalid`다. 상한의 10% 밴드는 `borderline`으로 격리해 같은
+세션 재현을 요구하고, 0건 조건을 넘긴 스파이크는 즉시 `fail`이다. Headless JSON은
+`n/a` 모집단을 명시할 뿐 실창 판정을 대신하지 않는다.
+
+**봉인.** `stutter_l_live_gate_smoke.gd`가 캐릭터 선택·부트 인트로·전투 프레임
+플로우·확정 점수 생산 오너를 하나의 가짜 로거로 관통해 5개 경계 순서와 1회 발행을
+단언한다. 같은 씰이 pass/fail/invalid/borderline 네 분기, 900ms 전환 프레임의 유휴
+모집단 제외·별도 보존, 기존 BattlePerf sample 퍼널의 첫 physics/draw 라벨, 경계
+부재 headless JSON을 검사한다. `STUTTER_L_DROP_BOUNDARY=boot_warmup_finished`는 생산
+세션의 한 경계를 제거해 정상 세션 기대를 RED로 만들고 판정 본체는 해당 세션을
+`invalid`로 분류한다. 씰은 CI와 pre-push의 동일 위치에 락스텝 등록한다.

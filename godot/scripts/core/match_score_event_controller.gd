@@ -6,6 +6,7 @@ const PlayerCharacterRuntime := preload("res://scripts/characters/player_charact
 const AngelBlessingRollOverlayHost := preload("res://scripts/hud/angel_blessing_roll_overlay_host.gd")
 
 var _character_runtime: Object = PlayerCharacterRuntime.new()
+var _live_gate_first_score_boundary_emitted := false
 
 
 func handle_score_event(scoring_side: String, deps: Dictionary, callbacks: Dictionary) -> void:
@@ -42,6 +43,7 @@ func handle_score_event(scoring_side: String, deps: Dictionary, callbacks: Dicti
 	sample_start = _perf_begin(perf_logger)
 	var score_result: Dictionary = score_state.score_for(scoring_side)
 	_perf_end(perf_logger, "physics.score_event.score_state.score_for", sample_start)
+	_mark_live_gate_first_score(perf_logger)
 	sample_start = _perf_begin(perf_logger)
 	_clear_common_vision_round_boundary_fx(deps)
 	_perf_end(perf_logger, "physics.score_event.round_boundary.common_vision", sample_start)
@@ -97,6 +99,17 @@ func handle_score_event(scoring_side: String, deps: Dictionary, callbacks: Dicti
 	sample_start = _perf_begin(perf_logger)
 	_play_score_audio(scoring_side, score_result, deps)
 	_perf_end(perf_logger, "physics.score_event.audio.total", sample_start)
+
+
+func _mark_live_gate_first_score(perf_logger: Object) -> void:
+	if (
+		_live_gate_first_score_boundary_emitted
+		or perf_logger == null
+		or not perf_logger.has_method("mark_live_gate_boundary")
+	):
+		return
+	_live_gate_first_score_boundary_emitted = true
+	perf_logger.mark_live_gate_boundary("first_score")
 
 
 func _record_victory_highlight_score(

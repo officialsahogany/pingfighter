@@ -75,10 +75,23 @@ var air_strike_event_counts: Dictionary = {"hits": 0, "post_hit_frames": 0}
 var _previous_air_strike_flash_timer: float = 0.0
 var process_node_reporter: Object = BattlePerfProcessNodeReporter.new()
 var spike_window_reporter: Object = BattlePerfSpikeWindowReporter.new()
+var live_gate: Object = null
+var live_gate_active := false
 
 
 func set_scene_owner(owner: Node) -> void:
+	if scene_owner == owner:
+		return
 	scene_owner = owner
+	live_gate = null
+	live_gate_active = false
+	if scene_owner != null and scene_owner.is_inside_tree():
+		live_gate = scene_owner.get_node_or_null("/root/BattlePerfLiveGate")
+		live_gate_active = (
+			live_gate != null
+			and live_gate.has_method("is_active")
+			and bool(live_gate.is_active())
+		)
 
 
 # 매 프레임(플레이필드 드로우 말미)에 호출되는 핫 경로다. 두 가지를 지킨다:
@@ -150,7 +163,12 @@ func finish_sample(label: String, start_usec: int) -> void:
 
 
 func record_value_sample(label: String, elapsed_usec: int) -> void:
-	if not _is_enabled() or elapsed_usec <= 0:
+	if elapsed_usec <= 0:
+		return
+	var perf_enabled: bool = _is_enabled()
+	if live_gate_active and not perf_enabled and label == "process.shell.delta":
+		live_gate.observe_sample(label, elapsed_usec)
+	if not perf_enabled:
 		return
 	_store_sample(label, elapsed_usec)
 
@@ -171,6 +189,13 @@ func _store_sample(label: String, elapsed_usec: int) -> void:
 	sample["total_usec"] = int(sample.get("total_usec", 0)) + elapsed_usec
 	sample["max_usec"] = max(int(sample.get("max_usec", 0)), elapsed_usec)
 	samples[label] = sample
+	if live_gate_active:
+		live_gate.observe_sample(label, elapsed_usec)
+
+
+func mark_live_gate_boundary(boundary_name: String) -> void:
+	if live_gate_active and live_gate != null and live_gate.has_method("mark_boundary"):
+		live_gate.mark_boundary(boundary_name)
 
 
 func should_sample_detail(_label: String = "") -> bool:

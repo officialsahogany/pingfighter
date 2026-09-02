@@ -5,9 +5,12 @@ const GameplayLoopAudioCleanup := preload("res://scripts/audio/gameplay_loop_aud
 var _skill_orb_tooltip_pause_active := false
 var _skill_orb_tooltip_pause_key := ""
 var _victory_reward_pick_audio_stop_active := false
+var _live_gate_playable_boundary_emitted := false
 
 
 func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
+	var perf_logger: Object = deps.get("perf_logger", null)
+	_mark_live_gate_battle_playable(perf_logger)
 	var victory_loot_state = deps.get("victory_loot_phase_state", null)
 	var victory_reward_pick_active := _is_victory_reward_pick_active(victory_loot_state)
 	if not victory_reward_pick_active:
@@ -93,7 +96,6 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 		_call(callbacks, "queue_redraw")
 		return
 
-	var perf_logger: Object = deps.get("perf_logger", null)
 	_call_profiled(
 		callbacks,
 		"observe_viper_wall_leap_ball_availability",
@@ -193,6 +195,17 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 	_call_delta_profiled(callbacks, "update_lingpet", delta, perf_logger, "physics.frame_flow.lingpet")
 	_call_delta_profiled(callbacks, "update_effects", delta, perf_logger, "physics.frame_flow.effects")
 	_call_profiled(callbacks, "queue_redraw", perf_logger, "physics.frame_flow.redraw")
+
+
+func _mark_live_gate_battle_playable(perf_logger: Object) -> void:
+	if (
+		_live_gate_playable_boundary_emitted
+		or perf_logger == null
+		or not perf_logger.has_method("mark_live_gate_boundary")
+	):
+		return
+	_live_gate_playable_boundary_emitted = true
+	perf_logger.mark_live_gate_boundary("battle_playable")
 
 
 func _call(callbacks: Dictionary, key: String) -> void:
