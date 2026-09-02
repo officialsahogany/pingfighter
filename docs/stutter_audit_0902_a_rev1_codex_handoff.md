@@ -49,9 +49,13 @@ A-1 은 후보 트리에서는 평탄했으나 본 트리(캐릭터 선택 WIP �
   (`ProjectResourceLoader.load_texture` + `get_image()`)로 전환하고 수호의 샘터 표시 픽셀
   동일성을 캡처로 증명, (b) 감사에 명시 allowlist + 사유 주석을 넣고 별건 후속으로 회신.
   관제탑 권장 = (a). CI 목록 밖 스모크이므로 락스텝 변경은 없다.
-- **`character_selection_viper_start_smoke` 3건 RED** (한미량 still·클릭 리액션, 호란 초상):
-  WIP-only 버전은 12건 RED 였으므로 **후보 책임이 아니다**(캐릭터 선택 WIP 소유 세션 몫).
-  이 수정에서는 건드리지 말고, 후보 쪽 갱신분이 새 RED 를 추가하지 않는지만 확인.
+- **`character_selection_viper_start_smoke` RED** (한미량 정지 컷·클릭 리액션, 호란 초상, 발토르/세린
+  확인 인트로 단언 계열): 사용자 지시(2026-09-02)로 **이 수정 라운드에서 A 의 결과로 GREEN 까지 처리**한다.
+  b25e09c13 에 캐릭터 선택 WIP 가 함께 커밋돼 HEAD 에서 RED 이므로 "WIP 소유자 몫" 구분은 소멸했다.
+  판정 원칙: 단언은 승인된 자산 계약(`docs/character_select_live2d_interaction_contract.md`,
+  `character_select_data.gd` 의 현재 정본 경로)을 따르고, 데이터가 계약을 어기면 데이터를, 단언이
+  낡았으면 단언을 고친다. 어느 쪽을 고쳤는지 항목별로 회신. 인계 메모
+  `docs/handoff_note_b25e09c13_swept_stutter_a_paths.md` 를 먼저 읽어라.
 
 ## 착지 경위 (정보)
 
@@ -65,3 +69,11 @@ A-1 은 후보 트리에서는 평탄했으나 본 트리(캐릭터 선택 WIP �
 
 표준 게이트 전체 + A1 ON/OFF 표(본 트리 데이터 기준 89잡) + 첫 미캐시 잡 식별 로그 + 감사
 스모크 GREEN. 격리 후보 커밋 tip 을 회신하라. 착지는 관제탑이 한다.
+
+## 정정 (2026-09-02 사용자 지시)
+
+`docs/handoff_note_b25e09c13_swept_stutter_a_paths.md` 에 따라 두 RED 스모크
+(`character_selection_viper_start_smoke`, `large_texture_raw_decode_audit_smoke`)는 모두 이 A 수정
+라운드의 결과물로 GREEN 이어야 한다. 두 스모크는 현재 CI/pre-push 목록에 없다. GREEN 이 되면
+둘 다 락스텝으로 등재하라(CI 목록·`run_pre_push_checks.ps1` 동일 추가). 기준선은 이 정정 커밋
+이후 최신 HEAD.
