@@ -84,9 +84,8 @@ func _run() -> void:
 		if not _failures.is_empty():
 			_finish()
 			return
-		await _capture_phase("startup", "ACTIVATION / GLYPH + SPEAR", "feedback21_chaos_spear_startup_glyph_spear_1180x680.png", output_dir)
-		await _capture_phase("flying", "FLIGHT / SPEAR + TRAIL", "feedback21_chaos_spear_flight_spear_trail_1180x680.png", output_dir)
-		await _capture_phase("impact", "IMPACT / BURST + GLYPH REVIEW", "feedback21_chaos_spear_impact_burst_glyph_1180x680.png", output_dir)
+		await _capture_phase("startup", "ACTIVATION / GLYPH V4 + SPEAR", "feedback21_chaos_spear_startup_glyph_spear_v4_1180x680.png", output_dir)
+		await _capture_phase("impact", "IMPACT / BURST + GLYPH V4 REVIEW", "feedback21_chaos_spear_impact_burst_glyph_v4_1180x680.png", output_dir)
 	await _verify_renderer_pixel_seals(red_route)
 	_finish()
 

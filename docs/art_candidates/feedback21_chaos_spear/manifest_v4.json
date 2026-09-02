@@ -1,9 +1,10 @@
 {
   "candidate_id": "feedback21_chaos_spear_glyph_imagegen_v4",
-  "status": "approval_pending",
+  "status": "approved_wired",
   "branch": "codex/feedback20-dc-serin-chosik-20260902",
   "branch_tip_basis": "122213421f3b29d8cc9089663527f93f4ddb7fc1",
   "source_directive": "docs/feedback21_chaos_spear_glyph_v4_ornament_directive.md",
+  "approval_directive": "docs/feedback21_chaos_spear_glyph_v4_approval_wiring.md",
   "generation": {
     "mode": "built-in image_gen",
     "generation_directory_id": "01a05f3e-426b-7ce0-945c-2ced0d04bbc7",
@@ -72,16 +73,28 @@
     }
   },
   "approval_gate": {
-    "runtime_wiring": false,
-    "promotion_allowed": false,
-    "imports_created": false,
-    "runtime_owner_modified": false,
-    "current_runtime_glyph": "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_glyph_imagegen_v3.png",
+    "runtime_wiring": true,
+    "promotion_allowed": true,
+    "imports_created": true,
+    "runtime_owner_modified": true,
+    "current_runtime_glyph": "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_glyph_imagegen_v4.png",
+    "glyph_sampled_lit_pixels": 9024,
+    "reverse_red_glyph_path": "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_glyph_imagegen_v3.png",
     "impact_burst_regenerated_or_modified": false,
     "spear_regenerated_or_modified": false,
     "impact_burst_v3_sha256": "a9a465600a7018dbf3bb4134c532fa55da6898dd68770861a970e93e243a0e26",
     "spear_v2_sha256": "fd9dca91acda9d8b97aefa8e01f54c29d124a285e78c3fc8be50ca0bd6db9dfb",
     "blackhole_modified": false,
-    "approval_required_before_wiring": true
+    "approval_required_before_wiring": false,
+    "vulkan_captures": {
+      "startup": {
+        "path": "qa/feedback21_chaos_spear_startup_glyph_spear_v4_1180x680.png",
+        "purple_pixels": 17729
+      },
+      "impact": {
+        "path": "qa/feedback21_chaos_spear_impact_burst_glyph_v4_1180x680.png",
+        "purple_pixels": 19456
+      }
+    }
   }
 }

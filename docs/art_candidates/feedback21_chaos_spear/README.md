@@ -1,6 +1,6 @@
 # 피드백21 — 혼천흑창 리디자인 imagegen 후보
 
-상태: 진법 v4 `approval_pending`; 장창 v2·파열 v3 `approved_wired`. 런타임 진법은 승인된 v3를 유지한다.
+상태: 진법 v4·장창 v2·파열 v3 `approved_wired`. 런타임 진법은 승인된 v4를 사용한다.
 
 `docs/feedback21_chaos_spear_v3_approval_wiring.md` 승인에 따라 세 PNG를 후보 파일명 그대로 런타임에 승격했다. `viper_chaos_spear_fx_host.gd`는 `GLYPH_TEXTURE_PATH`·`IMPACT_BURST_TEXTURE_PATH`·`SPEAR_TEXTURE_PATH` 세 상수만 교체했으며, v1 세 장과 트레일·균열은 롤백용으로 보존했다. 블랙홀은 시트 식별자·자산 부재, 레거시 함수 본문, 런타임 상태를 사실 단언하는 별도 불변 씰로 보호한다.
 
@@ -16,7 +16,7 @@
 - `feedback21_chaos_spear_glyph_v1_v3_v4_100px.png`: 각 진법을 정확히 100×100으로 축소한 가독성 검토판.
 - 알파 `0.003` 기준 v4 점유 박스는 `920×902 @ (52,58)`이다. v1의 `908×908 @ (58,58)` 대비 폭 `+1.32%`, 높이 `-0.66%`로 지름 ±5% 계약 안쪽이다.
 - 네 변 최대 알파는 모두 `0`이다. 중앙 픽셀 알파는 `178/255`(`69.80%`)로 비어 있지 않으면서 코어 70% 상한을 지킨다.
-- 런타임 `GLYPH_TEXTURE_PATH`는 계속 v3를 가리킨다. v4 `.import`, 프리웜, SHA·픽셀 씰, Vulkan 캡처는 관제탑 승인 전 만들지 않는다.
+- 2026-09-03 관제탑 승인 후 v4를 런타임에 승격했다. 형제 v3 import 정책을 복제하고 프리웜 구조는 유지했으며 SHA·표본 lit 씰과 Vulkan 캡처를 갱신했다.
 
 정확한 프롬프트는 `prompts_v4.md`, 생성 ID·SHA-256·후처리·불변 경계는 `manifest_v4.json`에 고정했다.
 
@@ -24,13 +24,20 @@
 
 | 역할 | 런타임 경로 | SHA-256 |
 | --- | --- | --- |
-| 진법 | `res://assets/sprites/characters/viper/chaos_spear/viper_chaos_glyph_imagegen_v3.png` | `271ad2465380945c2a74e6dbddf728594f5e86cfccb1dec784b0f8d967f25cda` |
+| 진법 | `res://assets/sprites/characters/viper/chaos_spear/viper_chaos_glyph_imagegen_v4.png` | `1ef94ea7b8eba2a53c488b2898328df1a6926f59e68edd551f1d2a3c8c9f7bbc` |
 | 파열 | `res://assets/sprites/characters/viper/chaos_spear/viper_chaos_impact_burst_imagegen_v3.png` | `a9a465600a7018dbf3bb4134c532fa55da6898dd68770861a970e93e243a0e26` |
 | 장창 | `res://assets/sprites/characters/viper/chaos_spear/viper_chaos_spear_silhouette_imagegen_v2.png` | `fd9dca91acda9d8b97aefa8e01f54c29d124a285e78c3fc8be50ca0bd6db9dfb` |
 
 런타임 PNG 세 장은 Git LFS 대상이다. 커밋에는 131–132바이트 LFS 포인터가 저장되고, 정상 smudge된 작업 트리에는 위 SHA의 실제 PNG 바이트가 놓인다. `.import`는 형제 v1과 동일한 lossless `compress/mode=0`, mipmap 비활성 정책이다.
 
-### Vulkan 승인 캡처
+### 진법 v4 Vulkan 승인 캡처
+
+- `qa/feedback21_chaos_spear_startup_glyph_spear_v4_1180x680.png`: 발동 진법 v4+창, 자색 픽셀 표본 `17,729`.
+- `qa/feedback21_chaos_spear_impact_burst_glyph_v4_1180x680.png`: 꽂힘 파열+진법 v4, 자색 픽셀 표본 `19,456`.
+
+두 캡처는 1180×680 실제 창, Vulkan Forward Mobile, NVIDIA GeForce RTX 5070에서 생산 host 경로를 통과해 생성했다. 배선 씰의 진법 8px 표본 lit 핀은 `9,024`이며, v4 경로를 보존된 v3 경로로 바꾼 소스 사본은 승인 경로 판정을 RED로 만든다. 파열 v3·장창 v2 SHA와 표본 lit, 블랙홀 불변 씰은 유지했다.
+
+### 진법 v3 Vulkan 승인 캡처
 
 - `qa/feedback21_chaos_spear_startup_glyph_spear_1180x680.png`: 발동 진법+창, 자색 픽셀 표본 `13,888`.
 - `qa/feedback21_chaos_spear_flight_spear_trail_1180x680.png`: 비행 창+기존 v1 트레일, 자색 픽셀 표본 `2,254`.

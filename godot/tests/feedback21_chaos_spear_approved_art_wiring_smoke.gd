@@ -3,11 +3,13 @@ extends SceneTree
 const ChaosSpearFxHost := preload("res://scripts/characters/viper_chaos_spear_fx_host.gd")
 
 const FX_HOST_SOURCE_PATH := "res://scripts/characters/viper_chaos_spear_fx_host.gd"
+const REJECTED_GLYPH_PATH := "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_glyph_imagegen_v3.png"
 const APPROVED_ASSETS := [
 	{
 		"role": "glyph",
-		"path": "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_glyph_imagegen_v3.png",
-		"sha256": "271ad2465380945c2a74e6dbddf728594f5e86cfccb1dec784b0f8d967f25cda",
+		"path": "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_glyph_imagegen_v4.png",
+		"sha256": "1ef94ea7b8eba2a53c488b2898328df1a6926f59e68edd551f1d2a3c8c9f7bbc",
+		"sampled_lit_pixels": 9024,
 		"legacy_path": "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_glyph_imagegen_v1.png",
 	},
 	{
@@ -53,7 +55,7 @@ func _verify_approved_asset_bytes_and_pixels() -> void:
 		var path := str(spec.get("path", ""))
 		var expected_sha := str(spec.get("sha256", ""))
 		_expect(FileAccess.file_exists(path), "%s approved PNG must exist: %s" % [role, path])
-		_expect(FileAccess.get_sha256(path) == expected_sha, "%s approved PNG SHA-256 must match manifest_v3" % role)
+		_expect(FileAccess.get_sha256(path) == expected_sha, "%s approved PNG SHA-256 must match its approved manifest" % role)
 		var image := Image.new()
 		var load_error := image.load(ProjectSettings.globalize_path(path))
 		_expect(load_error == OK and not image.is_empty(), "%s approved PNG must decode" % role)
@@ -63,13 +65,18 @@ func _verify_approved_asset_bytes_and_pixels() -> void:
 		var lit_pixels := _count_sampled_lit_pixels(image)
 		_sampled_lit_pixels[role] = lit_pixels
 		_expect(lit_pixels > 0, "%s approved PNG must retain visible pixels" % role)
+		if spec.has("sampled_lit_pixels"):
+			_expect(
+				lit_pixels == int(spec.get("sampled_lit_pixels", -1)),
+				"%s approved PNG sampled lit pixels must match the v4 approval pin" % role
+			)
 
 
 func _verify_runtime_paths() -> void:
 	var glyph_path := str(APPROVED_ASSETS[0].get("path", ""))
 	var impact_path := str(APPROVED_ASSETS[1].get("path", ""))
 	var spear_path := str(APPROVED_ASSETS[2].get("path", ""))
-	_expect(ChaosSpearFxHost.GLYPH_TEXTURE_PATH == glyph_path, "GLYPH_TEXTURE_PATH must use approved v3")
+	_expect(ChaosSpearFxHost.GLYPH_TEXTURE_PATH == glyph_path, "GLYPH_TEXTURE_PATH must use approved v4")
 	_expect(ChaosSpearFxHost.IMPACT_BURST_TEXTURE_PATH == impact_path, "IMPACT_BURST_TEXTURE_PATH must use approved v3")
 	_expect(ChaosSpearFxHost.SPEAR_TEXTURE_PATH == spear_path, "SPEAR_TEXTURE_PATH must use approved v2")
 
@@ -109,11 +116,11 @@ func _verify_removed_route_reverse_red() -> void:
 	_expect(_source_has_all_approved_paths(source), "production FX host source must contain all three approved paths")
 	var removed_route_copy := source.replace(
 		str(APPROVED_ASSETS[0].get("path", "")),
-		str(APPROVED_ASSETS[0].get("legacy_path", ""))
+		REJECTED_GLYPH_PATH
 	)
 	_expect(
 		not _source_has_all_approved_paths(removed_route_copy),
-		"deliberate glyph-route removal copy must turn the approved-path seal RED"
+		"deliberate v3 glyph-route copy must turn the approved-path seal RED"
 	)
 
 
