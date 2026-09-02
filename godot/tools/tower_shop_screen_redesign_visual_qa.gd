@@ -20,7 +20,7 @@ const VIEW_SIZE := Vector2i(1456, 1086)
 const OUTPUT_DIR := "res://.godot/codex_captures/tower_shop_screen_redesign"
 const OUTPUT_NAME_FLOOR_PRICE := "tower_shop_feedback19_ce_floor5_prices_1456x1086.png"
 const OUTPUT_NAME_DRAG := "tower_shop_feedback18_drag_1456x1086.png"
-const OUTPUT_NAME_FLOAT := "tower_shop_feedback18_sale_float_1456x1086.png"
+const OUTPUT_NAME_FLOAT := "tower_shop_feedback20_da_sale_float_1456x1086.png"
 const PRICE_FIXTURE_FLOOR := 5
 const SHOP_BACKGROUND_PATH := (
 	"res://assets/sprites/tower/noncombat/shop_arena_background_imagegen_v1.png"
@@ -215,7 +215,11 @@ func _run() -> void:
 	var float_visuals: Array = float_model.get("shop_gold_float_visuals", [])
 	if (
 		float_visuals.size() != 1
-		or str((float_visuals[0] as Dictionary).get("text", "")) != "+200 금화"
+		or str((float_visuals[0] as Dictionary).get("text", "")) != "+200"
+		or not str((float_visuals[0] as Dictionary).get(
+			"icon_texture_path",
+			""
+		)).ends_with("convert_to_gold_perk_icon.png")
 		or not is_equal_approx(float((float_visuals[0] as Dictionary).get("progress", -1.0)), 0.5)
 		or not is_equal_approx(float((float_visuals[0] as Dictionary).get("alpha", -1.0)), 1.0)
 	):
@@ -236,7 +240,7 @@ func _run() -> void:
 	print("tower_shop_screen_redesign_visual_qa: evidence_float=%s" % float_path)
 	print("tower_shop_screen_redesign_visual_qa: immediate_sale_no_confirm=ok")
 	print("tower_shop_screen_redesign_visual_qa: drag_lift_and_drop_region=ok")
-	print("tower_shop_screen_redesign_visual_qa: sale_float_midpoint=+200_gold_rise15_fade1")
+	print("tower_shop_screen_redesign_visual_qa: sale_float_midpoint=+200_plus_one_coin_bitmap_rise15_fade1")
 	print("tower_shop_screen_redesign_visual_qa: floor5_lucky_pouch=293 sell_base_half=ok")
 	print("tower_shop_screen_redesign_visual_qa: structure=7+exit")
 	print("tower_shop_screen_redesign_visual_qa: draw_budget=ok")
@@ -365,6 +369,14 @@ func _verify_draw_debug(
 		and int(debug.get("currency_entry_count", -1)) == 2
 		and bool(debug.get("drag_active", false)) == expected_drag_active
 		and int(debug.get("gold_float_count", -1)) == expected_float_count
+		and int(debug.get("gold_float_number_draw_count", -1)) == expected_float_count
+		and int(debug.get("gold_float_icon_texture_draw_count", -1)) == expected_float_count
+		and (
+			expected_float_count == 0
+			or str(debug.get("gold_float_icon_texture_path", "")).ends_with(
+				"convert_to_gold_perk_icon.png"
+			)
+		)
 		and bool(debug.get("within_ceiling", false))
 	)
 

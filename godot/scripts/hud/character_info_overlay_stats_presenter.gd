@@ -823,6 +823,9 @@ static func draw_cached_player_stat_rows(
 		"highlight_glow_draw_count": 0,
 		"highlight_row_has_gauge": false,
 		"highlight_row_index": -1,
+		"highlight_gauge_rect": Rect2(),
+		"highlight_gauge_fill_ratio": -1.0,
+		"highlight_gauge_hover_end_x": -1.0,
 	}
 	if not content_window_layout:
 		canvas.draw_rect(rect, Color(0.34, 0.27, 0.18, 0.045))
@@ -898,11 +901,22 @@ static func draw_cached_player_stat_rows(
 				var glow_drawn: bool = _draw_stat_gauge_hover(
 					canvas,
 					gauge_rect,
+					bar_fill,
 					accent_blue,
 					linked_blend
 				)
 				if linked_blend > 0.004:
 					_player_stat_draw_receipt["highlight_row_has_gauge"] = true
+					_player_stat_draw_receipt["highlight_gauge_rect"] = gauge_rect
+					_player_stat_draw_receipt["highlight_gauge_fill_ratio"] = bar_fill
+					var hover_plan := build_stat_gauge_hover_plan(
+						gauge_rect,
+						bar_fill,
+						linked_blend
+					)
+					_player_stat_draw_receipt["highlight_gauge_hover_end_x"] = float(
+						hover_plan.get("end_x", -1.0)
+					)
 					if glow_drawn:
 						_player_stat_draw_receipt["highlight_glow_draw_count"] = (
 							int(_player_stat_draw_receipt["highlight_glow_draw_count"]) + 1
@@ -941,30 +955,59 @@ static func _draw_stat_gauge_bar(canvas: CanvasItem, bar_rect: Rect2, fill_ratio
 static func _draw_stat_gauge_hover(
 	canvas: CanvasItem,
 	bar_rect: Rect2,
+	fill_ratio: float,
 	accent_color: Color,
 	hover_blend: float
 ) -> bool:
-	var fade := clampf(hover_blend, 0.0, 1.0)
-	if canvas == null or fade <= 0.004 or bar_rect.size.x < 70.0:
+	var plan := build_stat_gauge_hover_plan(bar_rect, fill_ratio, hover_blend)
+	if canvas == null or not bool(plan.get("drawn", false)):
 		return false
-	var center_y := bar_rect.get_center().y
-	var left_x := bar_rect.position.x + 5.0
-	var right_x := bar_rect.end.x - 5.0
+	var fade := float(plan.get("fade", 0.0))
+	var center_y := float(plan.get("center_y", bar_rect.get_center().y))
+	var left_x := float(plan.get("start_x", bar_rect.position.x + 5.0))
+	var owned_end_x := float(plan.get("end_x", left_x))
 	canvas.draw_line(
 		Vector2(left_x, center_y),
-		Vector2(right_x, center_y),
+		Vector2(owned_end_x, center_y),
 		Color(accent_color, 0.20 * fade),
 		8.0,
 		true
 	)
 	canvas.draw_line(
 		Vector2(left_x, center_y),
-		Vector2(right_x, center_y),
+		Vector2(owned_end_x, center_y),
 		Color(accent_color, 0.76 * fade),
 		2.0,
 		true
 	)
 	return true
+
+
+# Feedback20 DA-1: linked hover is a pulse over the already-owned fill only.
+# Keeping this geometry in the production drawer gives headless seals the same
+# endpoint that the Vulkan draw call consumes, without reconstructing it in a test.
+static func build_stat_gauge_hover_plan(
+	bar_rect: Rect2,
+	fill_ratio: float,
+	hover_blend: float
+) -> Dictionary:
+	var fade := clampf(hover_blend, 0.0, 1.0)
+	var left_x := bar_rect.position.x + 5.0
+	var full_end_x := bar_rect.end.x - 5.0
+	var owned_end_x := lerpf(left_x, full_end_x, clampf(fill_ratio, 0.0, 1.0))
+	return {
+		"drawn": (
+			fade > 0.004
+			and bar_rect.size.x >= 70.0
+			and owned_end_x > left_x + 0.5
+		),
+		"fade": fade,
+		"center_y": bar_rect.get_center().y,
+		"start_x": left_x,
+		"end_x": owned_end_x,
+		"full_end_x": full_end_x,
+		"fill_ratio": clampf(fill_ratio, 0.0, 1.0),
+	}
 
 
 static func player_stat_gauge_rect(

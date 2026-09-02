@@ -47,7 +47,7 @@ try {
         -or $seriousErrors.Count -gt 0 `
         -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: immediate_sale_no_confirm=ok") `
         -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: drag_lift_and_drop_region=ok") `
-        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: sale_float_midpoint=+200_gold_rise15_fade1") `
+        -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: sale_float_midpoint=+200_plus_one_coin_bitmap_rise15_fade1") `
         -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: floor5_lucky_pouch=293 sell_base_half=ok") `
         -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: structure=7+exit") `
         -or -not $outputText.Contains("tower_shop_screen_redesign_visual_qa: draw_budget=ok") `

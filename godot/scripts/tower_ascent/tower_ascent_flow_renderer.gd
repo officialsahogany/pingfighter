@@ -69,6 +69,12 @@ const TowerRpgDialogueRenderer := preload(
 const HwangyeokUnifiedButtonDrawer := preload(
 	"res://scripts/ui/hwangyeok_unified_button_drawer.gd"
 )
+const SHOP_GOLD_FLOAT_ICON_TEXTURE_PATH := (
+	"res://assets/sprites/perks/convert_to_gold_perk_icon.png"
+)
+const SHOP_GOLD_FLOAT_ICON_TEXTURE := preload(
+	"res://assets/sprites/perks/convert_to_gold_perk_icon.png"
+)
 
 const ROUTE_AIM_GAUGE_FAN_PATH := (
 	"res://assets/sprites/tower/route_aim_gauge_fan_imagegen_v1.png"
@@ -5028,11 +5034,12 @@ func _draw_shop_stacked_screen(
 				if lifted_draw_result is Dictionary:
 					draw_ops += int((lifted_draw_result as Dictionary).get("draw_ops", 0))
 	var gold_float_visuals: Array = model.get("shop_gold_float_visuals", [])
-	draw_ops += _draw_shop_gold_float_visuals(
+	var gold_float_receipt := _draw_shop_gold_float_visuals(
 		canvas,
 		gold_float_visuals,
 		content_scale
 	)
+	draw_ops += int(gold_float_receipt.get("draw_ops", 0))
 	return {
 		"draw_ops": draw_ops,
 		"draw_op_ceiling": TOWER_SHOP_FRAME_DRAW_OP_CEILING,
@@ -5041,6 +5048,15 @@ func _draw_shop_stacked_screen(
 		"currency_entry_count": balance_entries.size(),
 		"drag_active": not shop_drag.is_empty(),
 		"gold_float_count": gold_float_visuals.size(),
+		"gold_float_number_draw_count": int(
+			gold_float_receipt.get("number_draw_count", 0)
+		),
+		"gold_float_icon_texture_draw_count": int(
+			gold_float_receipt.get("icon_texture_draw_count", 0)
+		),
+		"gold_float_icon_texture_path": str(
+			gold_float_receipt.get("icon_texture_path", "")
+		),
 		"used_stacked_layout": true,
 		"within_ceiling": draw_ops <= TOWER_SHOP_FRAME_DRAW_OP_CEILING,
 	}
@@ -5050,13 +5066,18 @@ func _draw_shop_gold_float_visuals(
 	canvas: CanvasItem,
 	visuals: Array,
 	content_scale: float
-) -> int:
+) -> Dictionary:
+	var receipt := {
+		"draw_ops": 0,
+		"number_draw_count": 0,
+		"icon_texture_draw_count": 0,
+		"icon_texture_path": "",
+	}
 	if visuals.is_empty():
-		return 0
+		return receipt
 	var font := ThemeDB.fallback_font
 	var font_size := maxi(11, int(round(18.0 * content_scale)))
 	var outline_size := maxi(1, int(round(2.0 * content_scale)))
-	var draw_ops := 0
 	for visual_value in visuals:
 		if not (visual_value is Dictionary):
 			continue
@@ -5091,8 +5112,36 @@ func _draw_shop_gold_float_visuals(
 			font_size,
 			color
 		)
-		draw_ops += 2
-	return draw_ops
+		var text_width := font.get_string_size(
+			text,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1.0,
+			font_size
+		).x
+		var icon_size := maxf(12.0, 18.0 * content_scale)
+		var icon_center_y := baseline.y - float(font_size) * 0.34
+		var icon_rect := Rect2(
+			Vector2(
+				baseline.x + text_width + 4.0 * content_scale,
+				icon_center_y - icon_size * 0.5
+			),
+			Vector2(icon_size, icon_size)
+		)
+		# GRT-038: the reused bitmap is explicitly scaled to the inline glyph box;
+		# native-size TextureRect behavior would explode a 1280px source in this HUD.
+		canvas.draw_texture_rect(
+			SHOP_GOLD_FLOAT_ICON_TEXTURE,
+			icon_rect,
+			false,
+			Color(1.0, 1.0, 1.0, alpha)
+		)
+		receipt["draw_ops"] = int(receipt["draw_ops"]) + 3
+		receipt["number_draw_count"] = int(receipt["number_draw_count"]) + 1
+		receipt["icon_texture_draw_count"] = (
+			int(receipt["icon_texture_draw_count"]) + 1
+		)
+		receipt["icon_texture_path"] = SHOP_GOLD_FLOAT_ICON_TEXTURE_PATH
+	return receipt
 
 
 func _draw_shop_item_tooltip(

@@ -5,16 +5,6 @@ const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const CATEGORY_ID := "physique_training"
 const OFFER_LANE := "physique_training"
 
-const ACCUMULATED_LABEL_BY_LOCALE := {
-	"ko": "누적",
-	"en": "Total",
-	"zh": "累计",
-	"ja": "累計",
-	"es": "Total",
-	"pt-BR": "Total",
-	"ru": "Итог",
-}
-
 # 습득 횟수 상한 없음(2026-08-08 사용자 결정). 상한제 폐지 전에는 능력치별 4~5회 +
 # 런 전체 6회였다 — 지금은 수납술(액티브 슬롯 +1)만 5회 한정으로 남고, 나머지 10종은
 # 런 내 퍽 선택 횟수 자체가 실효 한도다. `max_count`에 이 값을 쓰면 무한 반복이다.
@@ -238,11 +228,9 @@ func build_card(
 		"description": _build_effect_line(
 			value_label,
 			per_level_value,
-			after_value,
 			unit,
 			unit_ko,
-			reduction,
-			before_applied_count > 0.0
+			reduction
 		),
 		"detail": str(data.get("detail", "무공 슬롯을 쓰지 않는 기초 수련입니다.")),
 		"icon_color": Color(0.64, 0.43, 0.18),
@@ -278,11 +266,16 @@ func build_card(
 	localized["description"] = _build_effect_line(
 		value_label,
 		per_level_value,
+		unit,
+		unit_ko,
+		reduction
+	)
+	localized["training_accumulated_tooltip"] = _build_accumulated_tooltip(
+		after_count,
 		after_value,
 		unit,
 		unit_ko,
-		reduction,
-		before_applied_count > 0.0
+		reduction
 	)
 	return localized
 
@@ -293,48 +286,49 @@ func build_card(
 func _build_effect_line(
 	value_label: String,
 	per_level_value: float,
-	accumulated_value: float,
 	unit: String,
 	unit_ko: String,
-	reduction: bool,
-	show_accumulated: bool
+	reduction: bool
 ) -> String:
 	var localized_label := LanguageSettings.translate_text(value_label, value_label)
 	var sign := "-" if reduction else "+"
-	var accumulated_label := str(ACCUMULATED_LABEL_BY_LOCALE.get(
-		LanguageSettings.get_language(),
-		ACCUMULATED_LABEL_BY_LOCALE[LanguageSettings.LANGUAGE_ENGLISH]
-	))
 	if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_KOREAN:
-		var korean_line := "%s %s%s %s" % [
+		return "%s %s%s %s" % [
 			value_label,
 			_format_number(per_level_value),
 			unit_ko,
 			"감소" if reduction else "증가",
 		]
-		if not show_accumulated:
-			return korean_line
-		return "%s (%s %s%s)" % [
-			korean_line,
-			accumulated_label,
-			_format_number(accumulated_value),
-			unit_ko,
-		]
-	var localized_line := "%s %s%s%s" % [
+	return "%s %s%s%s" % [
 		localized_label,
 		sign,
 		_format_number(per_level_value),
 		unit,
 	]
-	if not show_accumulated:
-		return localized_line
-	return "%s (%s %s%s%s)" % [
-		localized_line,
-		accumulated_label,
-		sign,
-		_format_number(accumulated_value),
-		unit,
-	]
+
+
+func _build_accumulated_tooltip(
+	acquired_count: int,
+	accumulated_value: float,
+	unit: String,
+	unit_ko: String,
+	reduction: bool
+) -> String:
+	var template_key := (
+		"training.accumulated.decrease"
+		if reduction
+		else "training.accumulated.increase"
+	)
+	var localized_unit := (
+		unit_ko
+		if LanguageSettings.get_language() == LanguageSettings.LANGUAGE_KOREAN
+		else unit
+	)
+	return LanguageSettings.translate(template_key).format({
+		"count": maxi(0, acquired_count),
+		"value": _format_number(accumulated_value),
+		"unit": localized_unit,
+	})
 
 
 func _format_number(value: float) -> String:

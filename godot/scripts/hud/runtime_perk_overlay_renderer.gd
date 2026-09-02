@@ -1118,6 +1118,13 @@ func build_tower_node_hover_detail_layout(
 			TowerAscentNodeModalLocalization.KEY_HOVER_REJECTION,
 			{"reason": reason_text}
 		))
+	var accumulated_text := str(
+		choice.get("training_accumulated_tooltip", "")
+	).strip_edges()
+	if not accumulated_text.is_empty():
+		# Feedback20 DA-2: cumulative training history owns a hover semantic row;
+		# the compact card body remains one unclipped effect line (GRT-021/022).
+		source_rows.insert(mini(2, source_rows.size()), accumulated_text)
 	var font_size := clampi(int(round(rect.size.x * 0.050)), 10, 12)
 	var rows: Array[String] = []
 	var strict_text_budget := bool(presentation.get("strict_text_budget", false))
@@ -7417,6 +7424,13 @@ func draw_tower_training_stats_panel(
 		"highlight_text_draw_count": highlight_text_draws,
 		"highlight_glow_draw_count": highlight_glow_draws,
 		"highlight_row_has_gauge": highlight_row_has_gauge,
+		"highlight_gauge_rect": draw_receipt.get("highlight_gauge_rect", Rect2()),
+		"highlight_gauge_fill_ratio": float(
+			draw_receipt.get("highlight_gauge_fill_ratio", -1.0)
+		),
+		"highlight_gauge_hover_end_x": float(
+			draw_receipt.get("highlight_gauge_hover_end_x", -1.0)
+		),
 		"highlight_text_and_gauge_drawn": (
 			highlight_text_draws > 0
 			and (highlight_glow_draws > 0 or not highlight_row_has_gauge)

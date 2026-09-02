@@ -469,6 +469,21 @@ func _verify_surface_scope_and_render_contracts() -> void:
 		and not segment_draw.contains("rand"),
 		"the overlay must draw only the deterministic current-to-projected interval"
 	)
+	var owned_hover_plan := CharacterInfoOverlayStatsPresenter.build_stat_gauge_hover_plan(
+		Rect2(100.0, 40.0, 180.0, 16.0),
+		0.42,
+		1.0
+	)
+	_expect(
+		bool(owned_hover_plan.get("drawn", false))
+		and is_equal_approx(
+			float(owned_hover_plan.get("end_x", -1.0)),
+			lerpf(105.0, 275.0, 0.42)
+		)
+		and float(owned_hover_plan.get("end_x", -1.0))
+			< float(owned_hover_plan.get("full_end_x", -1.0)),
+		"linked hover glow must terminate at the current owned fill, not the full track"
+	)
 
 
 func _build_fixture() -> Dictionary:

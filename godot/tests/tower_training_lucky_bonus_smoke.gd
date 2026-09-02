@@ -286,8 +286,15 @@ func _verify_storage_badge_and_saturation_copy() -> void:
 	_expect(str(timing_action.get("payload", {}).get("choice", {}).get("bonus_badge_text", "")) == "판정 성공 시 최대 6%", "ordinary timing cards disclose the separated maximum judgment effect")
 	_expect(
 		str(timing_action.get("payload", {}).get("choice", {}).get("description", ""))
-		== "이동 속도 4% 증가 (누적 9.2%)",
-		"ordinary timing card must separate its fixed per-level value from the judgment-weighted total"
+		== "이동 속도 4% 증가",
+		"ordinary timing card body must keep only its fixed per-level effect line"
+	)
+	_expect(
+		str(timing_action.get("payload", {}).get("choice", {}).get(
+			"training_accumulated_tooltip",
+			""
+		)) == "총 2회, 누적 +9.2% 증가",
+		"judgment-weighted cumulative total must move to the training hover tooltip"
 	)
 	var flow_source := FileAccess.get_file_as_string(
 		"res://scripts/tower_ascent/tower_ascent_flow_economy_progress.gd"
@@ -302,10 +309,18 @@ func _verify_storage_badge_and_saturation_copy() -> void:
 	var renderer := RuntimePerkOverlayRenderer.new()
 	var layout: Dictionary = renderer.build_tower_node_card_text_layout(timing_action, _action_rect(flow, "training_stat:%s" % TARGET_ID))
 	var description_rows: Array = layout.get("description_rows", [])
-	_expect(int(layout.get("appended_description_row_count", -1)) == 1, "compact rail keeps the measured cumulative effect copy on one complete row")
-	_expect(description_rows.size() == 1 and str(description_rows[0]) == "이동 속도 4% 증가 (누적 9.2%)", "compact rail must preserve the complete cumulative effect copy")
+	_expect(int(layout.get("appended_description_row_count", -1)) == 1, "compact rail keeps the measured effect copy on one complete row")
+	_expect(description_rows.size() == 1 and str(description_rows[0]) == "이동 속도 4% 증가", "compact rail body must omit cumulative copy")
 	_expect(int(layout.get("appended_bonus_badge_row_count", -1)) == 1, "ordinary timing footer appends the separated judgment row")
 	_expect(int(layout.get("appended_text_row_count", -1)) == 2, "compact card measures its effect row and judgment row separately")
+	var hover_layout := renderer.build_tower_node_hover_detail_layout(
+		timing_action,
+		_action_rect(flow, "training_stat:%s" % TARGET_ID)
+	)
+	_expect(
+		" ".join(hover_layout.get("rows", [])).contains("총 2회, 누적 +9.2% 증가"),
+		"production hover layout must append the complete cumulative training row"
+	)
 	runtime.saturated_ids.append(TARGET_ID)
 	flow.call("_refresh_training_modal", "")
 	_expect(str(_find_action(flow, "training_stat:%s" % TARGET_ID).get("unavailable_reason", "")) == "효과 한계", "consumer saturation retains effect-limit copy")
@@ -317,42 +332,41 @@ func _verify_storage_badge_and_saturation_copy() -> void:
 
 func _verify_accumulated_copy_locales() -> void:
 	var original_language := LanguageSettings.get_language()
-	var accumulated_labels := {
-		LanguageSettings.LANGUAGE_KOREAN: "누적",
-		LanguageSettings.LANGUAGE_ENGLISH: "Total",
-		LanguageSettings.LANGUAGE_CHINESE: "累计",
-		LanguageSettings.LANGUAGE_JAPANESE: "累計",
-		LanguageSettings.LANGUAGE_SPANISH: "Total",
-		LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: "Total",
-		LanguageSettings.LANGUAGE_RUSSIAN: "Итог",
+	var locale_markers := {
+		LanguageSettings.LANGUAGE_KOREAN: ["총 2회", "누적", "+9.2%", "증가"],
+		LanguageSettings.LANGUAGE_ENGLISH: ["Total 2 times", "cumulative", "+9.2%", "increase"],
+		LanguageSettings.LANGUAGE_CHINESE: ["共 2 次", "累计", "+9.2%", "提升"],
+		LanguageSettings.LANGUAGE_JAPANESE: ["合計 2 回", "累計", "+9.2%", "増加"],
+		LanguageSettings.LANGUAGE_SPANISH: ["Total: 2 veces", "acumulado", "+9.2%"],
+		LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: ["Total: 2 vezes", "acumulado", "+9.2%"],
+		LanguageSettings.LANGUAGE_RUSSIAN: ["Всего: 2", "суммарное", "+9.2%"],
 	}
 	var catalog := PhysiqueTrainingCatalog.new()
 	for locale: String in LanguageSettings.SUPPORTED_LANGUAGES:
 		LanguageSettings.set_test_locale_override(locale)
 		var accumulated_card := catalog.build_card(TARGET_ID, 1, 1.0, 1.3)
 		var accumulated_description := str(accumulated_card.get("description", ""))
+		var accumulated_tooltip := str(accumulated_card.get(
+			"training_accumulated_tooltip",
+			""
+		))
 		_expect(
-			accumulated_description.contains("(%s " % str(accumulated_labels.get(locale, "")))
-			and accumulated_description.contains("9.2%"),
-			"%s cumulative training copy must localize its label and preserve the 9.2-percent total: %s"
+			not accumulated_description.contains("(")
+			and not accumulated_description.contains("9.2%"),
+			"%s card body must remain one effect line without cumulative copy: %s"
 			% [locale, accumulated_description]
 		)
-		if locale == LanguageSettings.LANGUAGE_KOREAN:
+		for marker_value in locale_markers.get(locale, []):
 			_expect(
-				accumulated_description == "이동 속도 4% 증가 (누적 9.2%)",
-				"Korean cumulative training copy must keep the approved fixed-base format"
-			)
-		else:
-			_expect(
-				accumulated_description.contains("+4%")
-				and accumulated_description.contains("+9.2%"),
-				"%s cumulative training copy must sign both values: %s"
-				% [locale, accumulated_description]
+				accumulated_tooltip.contains(str(marker_value)),
+				"%s cumulative hover tooltip must contain %s: %s"
+				% [locale, marker_value, accumulated_tooltip]
 			)
 		var first_card := catalog.build_card(TARGET_ID, 0, 1.0, 0.0)
 		_expect(
-			not str(first_card.get("description", "")).contains("("),
-			"%s first training card must omit an empty accumulation suffix" % locale
+			not str(first_card.get("description", "")).contains("(")
+			and not str(first_card.get("training_accumulated_tooltip", "")).is_empty(),
+			"%s first training card must keep its total out of the body and in hover" % locale
 		)
 	LanguageSettings.set_test_locale_override(original_language)
 	LanguageSettings.set_test_locale_override("")

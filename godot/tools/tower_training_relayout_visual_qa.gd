@@ -284,10 +284,44 @@ func _run() -> void:
 			flow.set_node_modal_clock_msec_for_tests(5000)
 			flow.handle_input(_mouse_motion((hover_rects[0] as Rect2).get_center()))
 			flow.set_node_modal_clock_msec_for_tests(5120)
+			var hovered_actions: Array = hover_model.get("actions", [])
+			var hovered_action: Dictionary = (
+				hovered_actions[0] as Dictionary
+				if not hovered_actions.is_empty() and hovered_actions[0] is Dictionary
+				else {}
+			)
+			var hovered_choice: Dictionary = hovered_action.get("payload", {}).get(
+				"choice",
+				{}
+			)
+			var body_layout := card_renderer.build_tower_node_card_text_layout(
+				hovered_action,
+				hover_rects[0] as Rect2
+			)
+			var hover_detail_layout := card_renderer.build_tower_node_hover_detail_layout(
+				hovered_action,
+				hover_rects[0] as Rect2
+			)
+			var accumulated_tooltip := str(hovered_choice.get(
+				"training_accumulated_tooltip",
+				""
+			))
+			if (
+				str(hovered_choice.get("description", "")).contains("(누적")
+				or int(body_layout.get("appended_description_row_count", -1)) != 1
+				or accumulated_tooltip.is_empty()
+				or not " ".join(hover_detail_layout.get("rows", [])).contains(
+					accumulated_tooltip
+				)
+			):
+				_fail(
+					"DA-2 card/hover cumulative layout seal failed: %s / %s / %s"
+					% [hovered_choice, body_layout, hover_detail_layout]
+				)
 			var hover_frame := await _capture_frame(
 				viewport,
 				canvas,
-				output_dir.path_join("feedback18_bc_08_training_hover.png")
+				output_dir.path_join("feedback20_da_training_hover.png")
 			)
 			var hover_receipt: Dictionary = (
 				card_renderer.get_tower_training_stats_snapshot_for_tests().get(
@@ -318,7 +352,8 @@ func _run() -> void:
 					flow.get_node_modal_view_model(Vector2(VIEW_SIZE)).get(
 						"training_stats_rect",
 						Rect2()
-					)
+					),
+					hover_receipt
 				)
 			flow.handle_input(_mouse_motion(Vector2.ZERO))
 			flow.set_node_modal_clock_msec_for_tests(5210)
@@ -473,6 +508,10 @@ func _run() -> void:
 		"feedback17_ab1_visual_seal: "
 		+ "bundle=4 background=1 cards=4 stage=1 stats=1 grt057=no_flat_backing "
 		+ "ui007=unified_nine_patch live_text=1 vulkan=1"
+	)
+	print(
+		"feedback20_da_visual_seal: card_body=one_effect_row "
+		+ "cumulative=hover_tooltip owned_fill=pulse full_fill_pixels=0 vulkan=1"
 	)
 	print("tower_training_relayout_visual_qa: ok")
 	quit(0)
@@ -717,7 +756,8 @@ func _mouse_button(pressed: bool, position: Vector2) -> InputEventMouseButton:
 func _assert_hover_pixel_contract(
 	idle_frame: Image,
 	hover_frame: Image,
-	stats_rect: Rect2
+	stats_rect: Rect2,
+	hover_receipt: Dictionary
 ) -> void:
 	if idle_frame == null or hover_frame == null:
 		_fail("BC-4 hover pixel seal missing a capture")
@@ -735,6 +775,34 @@ func _assert_hover_pixel_contract(
 		_fail("BC-4 hover pixel seal scan region is degenerate")
 		return
 	var threshold := 0.02
+	var gauge_rect: Rect2 = hover_receipt.get("highlight_gauge_rect", Rect2())
+	var gauge_fill := float(hover_receipt.get("highlight_gauge_fill_ratio", -1.0))
+	var owned_end_x := float(hover_receipt.get("highlight_gauge_hover_end_x", -1.0))
+	if not gauge_rect.has_area() or gauge_fill <= 0.0 or gauge_fill >= 0.99:
+		_fail("DA-1 hover pixel seal needs a partially owned production gauge: %s" % hover_receipt)
+		return
+	var gauge_left_x := gauge_rect.position.x + 5.0
+	var gauge_full_end_x := gauge_rect.end.x - 5.0
+	var expected_owned_end_x := lerpf(gauge_left_x, gauge_full_end_x, gauge_fill)
+	if not is_equal_approx(owned_end_x, expected_owned_end_x):
+		_fail(
+			"DA-1 hover endpoint diverged from owned fill: %.3f != %.3f"
+			% [owned_end_x, expected_owned_end_x]
+		)
+		return
+	var band_top := floori(gauge_rect.get_center().y - 5.0)
+	var band_bottom := ceili(gauge_rect.get_center().y + 5.0)
+	var owned_scan := Rect2i(
+		Vector2i(ceili(gauge_left_x + 2.0), band_top),
+		Vector2i(maxi(0, floori(owned_end_x - 2.0) - ceili(gauge_left_x + 2.0)), band_bottom - band_top)
+	).intersection(bounds)
+	var unowned_scan := Rect2i(
+		Vector2i(ceili(owned_end_x + 6.0), band_top),
+		Vector2i(maxi(0, floori(gauge_full_end_x - 2.0) - ceili(owned_end_x + 6.0)), band_bottom - band_top)
+	).intersection(bounds)
+	if owned_scan.size.x <= 0 or unowned_scan.size.x <= 0:
+		_fail("DA-1 hover pixel seal produced a degenerate owned/unowned gauge split")
+		return
 	var changed := 0
 	var luminance_delta := 0.0
 	var accent_shift := 0.0
@@ -743,6 +811,9 @@ func _assert_hover_pixel_contract(
 	var max_x := scan.position.x
 	var max_y := scan.position.y
 	var changed_points: Array[Vector2i] = []
+	var owned_fill_changed := 0
+	var owned_fill_accent_shift := 0.0
+	var full_fill_pixels := 0
 	for y in range(scan.position.y, scan.end.y):
 		for x in range(scan.position.x, scan.end.x):
 			var before: Color = idle_frame.get_pixel(x, y)
@@ -750,6 +821,18 @@ func _assert_hover_pixel_contract(
 			var delta: float = (
 				(after.r + after.g + after.b) - (before.r + before.g + before.b)
 			) / 3.0
+			var color_delta := maxf(
+				absf(after.r - before.r),
+				maxf(absf(after.g - before.g), absf(after.b - before.b))
+			)
+			var point := Vector2i(x, y)
+			if color_delta > threshold and owned_scan.has_point(point):
+				owned_fill_changed += 1
+				owned_fill_accent_shift += (
+					(after.b - before.b) - (after.r - before.r)
+				)
+			if color_delta > threshold and unowned_scan.has_point(point):
+				full_fill_pixels += 1
 			if absf(delta) <= threshold:
 				continue
 			changed += 1
@@ -770,6 +853,16 @@ func _assert_hover_pixel_contract(
 			"BC-4 hover must push the row ink toward the accent hue (shift %.3f)"
 			% accent_shift
 		)
+	if owned_fill_changed <= 0 or owned_fill_accent_shift <= 0.0:
+		_fail(
+			"DA-1 hover must shift pixels inside the owned fill toward the accent: count=%d shift=%.3f"
+			% [owned_fill_changed, owned_fill_accent_shift]
+		)
+	if full_fill_pixels != 0:
+		_fail(
+			"DA-1 hover changed %d pixels beyond the owned fill; full-fill pixels must be 0"
+			% full_fill_pixels
+		)
 	var corner_hits := 0
 	for point in changed_points:
 		var near_left: bool = point.x <= min_x + 1
@@ -784,10 +877,13 @@ func _assert_hover_pixel_contract(
 			% [corner_hits, Rect2i(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1)]
 		)
 	print(
-		"feedback18_bc_hover_pixel_seal: changed=%d accent_shift=%.3f luminance_delta=%.3f bbox=%s corner_hits=%d"
+		"feedback20_da_hover_pixel_seal: changed=%d accent_shift=%.3f owned_changed=%d owned_shift=%.3f full_fill_pixels=%d luminance_delta=%.3f bbox=%s corner_hits=%d"
 		% [
 			changed,
 			accent_shift,
+			owned_fill_changed,
+			owned_fill_accent_shift,
+			full_fill_pixels,
 			luminance_delta,
 			Rect2i(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1),
 			corner_hits,

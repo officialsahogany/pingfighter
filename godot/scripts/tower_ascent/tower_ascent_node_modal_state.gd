@@ -1273,9 +1273,9 @@ func _build_shop_gold_float_visuals(view_size: Vector2) -> Array[Dictionary]:
 			"event_id": str(event.get("event_id", "")),
 			"kind": str(event.get("kind", "")),
 			"gold_delta": gold_delta,
-			"text": TowerAscentNodeModalLocalization.text(
-				TowerAscentNodeModalLocalization.KEY_COST_GOLD,
-				{"amount": "%+d" % gold_delta}
+			"text": "%+d" % gold_delta,
+			"icon_texture_path": (
+				"res://assets/sprites/perks/convert_to_gold_perk_icon.png"
 			),
 			"position": (
 				content_offset + anchor * content_scale

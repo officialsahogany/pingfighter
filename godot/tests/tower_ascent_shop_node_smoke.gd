@@ -40,6 +40,9 @@ const TowerAscentShopShelfBuilder := preload(
 const TowerAscentTuning := preload(
 	"res://scripts/tower_ascent/tower_ascent_tuning.gd"
 )
+const TowerAscentFlowRenderer := preload(
+	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
+)
 const TowerAscentUnlockFilter := preload(
 	"res://scripts/tower_ascent/tower_ascent_unlock_filter.gd"
 )
@@ -64,6 +67,21 @@ class FakeOwner:
 
 	func request_battle_redraw() -> void:
 		redraw_requests += 1
+
+
+class ShopGoldFloatDrawHarness:
+	extends Node2D
+
+	var renderer: Object = null
+	var receipt: Dictionary = {}
+
+	func _draw() -> void:
+		receipt = renderer._draw_shop_gold_float_visuals(self, [{
+			"text": "-275",
+			"gold_delta": -275,
+			"position": Vector2(80.0, 80.0),
+			"alpha": 1.0,
+		}], 1.0)
 
 
 class FakeModalRuntime:
@@ -206,12 +224,17 @@ class MissingPriceShelfBuilder:
 
 
 func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	_verify_candidate_shelves_exclude_guardian_products_and_obey_offer_gate()
 	_verify_lucky_pouch_locales()
 	_verify_floor_compound_purchase_prices()
 	_verify_production_floor_source_and_floor_five_sale()
 	_verify_inventory_contract_purchase_and_snapshot()
 	_verify_owned_active_item_sale_immediate_inputs_and_feedback()
+	await _verify_shop_gold_float_bitmap_draw()
 	_verify_restored_inventory_strips_chance_gem()
 	_verify_lucky_pouch_purchase_debit_and_grant()
 	_verify_unpriced_inventory_remains_closed_through_modal_snapshot_restore()
@@ -880,7 +903,8 @@ func _verify_owned_active_item_sale_immediate_inputs_and_feedback() -> void:
 	_expect(sale_floats.size() == 1, "right-click sale must create exactly one gold float")
 	if sale_floats.size() == 1:
 		var sale_float := sale_floats[0] as Dictionary
-		_expect(str(sale_float.get("text", "")) == "+%d 금화" % int(second_price * 0.5), "sale float must use signed Korean Gold copy")
+		_expect(str(sale_float.get("text", "")) == "+%d" % int(second_price * 0.5), "sale float must use a locale-neutral signed number")
+		_expect(str(sale_float.get("icon_texture_path", "")).ends_with("convert_to_gold_perk_icon.png"), "sale float must request the existing gold coin bitmap")
 		_expect((sale_float.get("position", Vector2.ZERO) as Vector2).is_equal_approx(right_slot_rect.position + Vector2(6.0, 0.0)), "sale float must start at the sold item top-left")
 		_expect(is_equal_approx(float(sale_float.get("progress", -1.0)), 0.0) and is_equal_approx(float(sale_float.get("alpha", -1.0)), 1.0), "sale float must begin fully opaque at zero progress")
 	right_state.call("set_clock_msec_for_tests", 1600)
@@ -906,9 +930,9 @@ func _verify_owned_active_item_sale_immediate_inputs_and_feedback() -> void:
 	_expect(int(right_flow.get_run_state_snapshot().get("gold", -1)) == expected_sale_gold - purchase_price, "pointer purchase must debit its exact card price once")
 	_expect(right_runtime.grant_calls == 1 and right_audio.tower_shop_trade_calls == 2, "purchase must grant and play the same trade cue exactly once")
 	var purchase_floats: Array = right_flow.get_node_modal_view_model().get("shop_gold_float_visuals", [])
-	_expect(purchase_floats.size() == 1 and str((purchase_floats[0] as Dictionary).get("text", "")) == "-%d 금화" % purchase_price, "purchase must create one signed negative Gold float")
+	_expect(purchase_floats.size() == 1 and str((purchase_floats[0] as Dictionary).get("text", "")) == "-%d" % purchase_price, "purchase must create one locale-neutral signed negative float")
+	_expect(purchase_floats.size() == 1 and str((purchase_floats[0] as Dictionary).get("icon_texture_path", "")).ends_with("convert_to_gold_perk_icon.png"), "purchase float must request the same existing gold coin bitmap")
 	_finish_flow(right_flow, right_owner)
-
 	var drag_runtime := FakeActiveItemRuntime.new()
 	var drag_registry := _build_registry(drag_runtime)
 	var drag_audio := drag_registry.instances.get("game_audio") as FakeGameAudio
@@ -975,6 +999,32 @@ func _verify_owned_active_item_sale_immediate_inputs_and_feedback() -> void:
 	_expect(unsellable_runtime.discard_calls == 0 and unsellable_audio.tower_shop_trade_calls == 0, "unsellable rejection must emit neither discard nor trade cue")
 	_expect((unsellable_flow.get_node_modal_view_model().get("shop_gold_float_visuals", []) as Array).is_empty(), "unsellable rejection must not create a gold float")
 	_finish_flow(unsellable_flow, unsellable_owner)
+
+
+func _verify_shop_gold_float_bitmap_draw() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(240, 140)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	get_root().add_child(viewport)
+	var harness := ShopGoldFloatDrawHarness.new()
+	harness.renderer = TowerAscentFlowRenderer.new()
+	viewport.add_child(harness)
+	harness.queue_redraw()
+	await process_frame
+	await process_frame
+	_expect(
+		int(harness.receipt.get("number_draw_count", 0)) == 1
+		and int(harness.receipt.get("icon_texture_draw_count", 0)) == 1,
+		"one transaction float must draw one signed number and one bitmap icon texture"
+	)
+	_expect(
+		str(harness.receipt.get("icon_texture_path", "")).ends_with(
+			"convert_to_gold_perk_icon.png"
+		),
+		"transaction float draw receipt must name the reused gold coin bitmap"
+	)
+	viewport.queue_free()
+	await process_frame
 
 
 func _verify_restored_inventory_strips_chance_gem() -> void:

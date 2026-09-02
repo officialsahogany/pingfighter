@@ -52,6 +52,7 @@ try {
         -or -not $outputText.Contains("tower_training_relayout_visual_qa: comparison=ok") `
         -or -not $outputText.Contains("feedback18_bc_visual_seal: card_windows=measured stats_inner=measured linked_hover=text_gauge_no_box nameplate_inner=measured long_name=contained vulkan=1") `
         -or -not $outputText.Contains("feedback17_ab1_visual_seal: bundle=4 background=1 cards=4 stage=1 stats=1 grt057=no_flat_backing ui007=unified_nine_patch live_text=1 vulkan=1") `
+        -or -not $outputText.Contains("feedback20_da_visual_seal: card_body=one_effect_row cumulative=hover_tooltip owned_fill=pulse full_fill_pixels=0 vulkan=1") `
         -or -not $outputText.Contains("tower_training_relayout_visual_qa: ok")
     ) {
         Write-Host "Tower training relayout visual QA log preserved for triage: $logPath"
