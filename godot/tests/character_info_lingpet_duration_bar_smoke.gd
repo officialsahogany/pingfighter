@@ -2,7 +2,11 @@ extends SceneTree
 
 const CharacterInfoOverlayLingpetPresenter := preload("res://scripts/hud/character_info_overlay_lingpet_presenter.gd")
 const CharacterInfoOverlayValueUtils := preload("res://scripts/hud/character_info_overlay_value_utils.gd")
+const BattleLoadingTips := preload("res://scripts/core/battle_loading_tips.gd")
+const CommonSkillCatalog := preload("res://scripts/characters/common_skill_catalog.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const LingpetEggRuntime := preload("res://scripts/lingpet/lingpet_egg_runtime.gd")
+const LingpetGuardianEnhanceOfferEngine := preload("res://scripts/lingpet/lingpet_guardian_enhance_offer_engine.gd")
 const LanguageSettingsData := preload("res://scripts/core/language_settings_data.gd")
 const Smoke := preload("res://tests/lingpet_egg_runtime_smoke.gd")
 
@@ -62,6 +66,7 @@ func _init() -> void:
 
 func _run() -> void:
 	_verify_source_contract()
+	_verify_vitality_copy_contract()
 	_verify_runtime_snapshot_merge()
 	_verify_live_stowed_runtime_merge()
 	_verify_duration_states()
@@ -87,14 +92,54 @@ func _verify_source_contract() -> void:
 	_expect(frame_source.find("lingpet_" + "sati" + "ety_pct") < 0, "TAB frame presenter should not read the retired owner key")
 	_expect(presenter_source.find("draw_duration_status(canvas, font, duration_rect, snapshot, stat_buff_color, empty_text_color, ui_text_scale, mouse_pos, hover_data)") >= 0, "TAB duration draw should receive mouse_pos + hover_data")
 	_expect(presenter_source.find("affinity_level") < 0 and presenter_source.find("교감") < 0, "retired affinity presentation must not survive in the TAB presenter")
-	_expect(presenter_source.find("수호령의 남은 소환 지속시간입니다. 소환 중에는 줄고") >= 0, "duration bar hover should publish the shared-pool tooltip body")
-	var tooltip_key := "수호령의 남은 소환 지속시간입니다. 소환 중에는 줄고 수납 중에는 천천히 회복됩니다. 0이 되면 자동으로 수납됩니다."
-	_expect(LanguageSettingsData.EXACT_TEXT_EN.has(tooltip_key), "English exact text should localize the duration tooltip")
-	_expect(LanguageSettingsData.EXACT_TEXT_ZH.has(tooltip_key), "Chinese exact text should localize the duration tooltip")
-	_expect(LanguageSettingsData.EXACT_TEXT_JA.has(tooltip_key), "Japanese exact text should localize the duration tooltip")
-	_expect(LanguageSettingsData.EXACT_TEXT_ES.has(tooltip_key), "Spanish exact text should localize the duration tooltip")
-	_expect(LanguageSettingsData.EXACT_TEXT_PT_BR_OVERRIDES.has(tooltip_key), "Brazilian Portuguese overrides should localize the duration tooltip")
-	_expect(LanguageSettingsData.EXACT_TEXT_RU_OVERRIDES.has(tooltip_key), "Russian overrides should localize the duration tooltip")
+	_expect(presenter_source.find("수호령의 남은 생명력입니다. 소환 중에는 줄고") >= 0, "vitality bar hover should publish the shared-pool tooltip body")
+	_expect(presenter_source.find("수호령의 남은 소환 지속시간입니다.") < 0, "guardian hover copy must not retain the retired summon-duration wording")
+	var tooltip_key := "수호령의 남은 생명력입니다. 소환 중에는 줄고 수납 중에는 천천히 회복됩니다. 0이 되면 자동으로 수납됩니다."
+	_expect(LanguageSettingsData.EXACT_TEXT_EN.has(tooltip_key), "English exact text should localize the vitality tooltip")
+	_expect(LanguageSettingsData.EXACT_TEXT_ZH.has(tooltip_key), "Chinese exact text should localize the vitality tooltip")
+	_expect(LanguageSettingsData.EXACT_TEXT_JA.has(tooltip_key), "Japanese exact text should localize the vitality tooltip")
+	_expect(LanguageSettingsData.EXACT_TEXT_ES.has(tooltip_key), "Spanish exact text should localize the vitality tooltip")
+	_expect(LanguageSettingsData.EXACT_TEXT_PT_BR_OVERRIDES.has(tooltip_key), "Brazilian Portuguese overrides should localize the vitality tooltip")
+	_expect(LanguageSettingsData.EXACT_TEXT_RU_OVERRIDES.has(tooltip_key), "Russian overrides should localize the vitality tooltip")
+
+
+func _verify_vitality_copy_contract() -> void:
+	var tooltip_key := "수호령의 남은 생명력입니다. 소환 중에는 줄고 수납 중에는 천천히 회복됩니다. 0이 되면 자동으로 수납됩니다."
+	var passive_key := "수호령 소환 중 생명력 소모 속도가 느려집니다."
+	var labels := {
+		"ko": "생명력",
+		"en": "Vitality",
+		"zh": "生命力",
+		"ja": "生命力",
+		"es": "Vitalidad",
+		"pt-BR": "Vitalidade",
+		"ru": "Живучесть",
+	}
+	var vocabulary_tokens := labels.duplicate(true)
+	vocabulary_tokens["ru"] = "живуч"
+	var tips := {
+		"ko": BattleLoadingTips.TIPS_KO[BattleLoadingTips.GUARDIAN_DURATION_TIP_INDEX],
+		"en": BattleLoadingTips.TIPS_EN[BattleLoadingTips.GUARDIAN_DURATION_TIP_INDEX],
+		"zh": BattleLoadingTips.TIPS_ZH[BattleLoadingTips.GUARDIAN_DURATION_TIP_INDEX],
+		"ja": BattleLoadingTips.TIPS_JA[BattleLoadingTips.GUARDIAN_DURATION_TIP_INDEX],
+		"es": BattleLoadingTips.TIPS_ES[BattleLoadingTips.GUARDIAN_DURATION_TIP_INDEX],
+		"pt-BR": BattleLoadingTips.TIPS_PT_BR[BattleLoadingTips.GUARDIAN_DURATION_TIP_INDEX],
+		"ru": BattleLoadingTips.TIPS_RU[BattleLoadingTips.GUARDIAN_DURATION_TIP_INDEX],
+	}
+	for language_value in labels.keys():
+		var language := str(language_value)
+		var expected_label := str(labels.get(language, ""))
+		var vocabulary_token := str(vocabulary_tokens.get(language, expected_label)).to_lower()
+		LanguageSettings.set_test_locale_override(language)
+		_expect(LanguageSettings.translate_text("생명력") == expected_label, "%s should localize the guardian vitality label" % language)
+		_expect(LanguageSettings.translate_text(tooltip_key).to_lower().find(vocabulary_token) >= 0, "%s should localize the guardian vitality tooltip" % language)
+		_expect(LanguageSettings.translate_text(passive_key).to_lower().find(vocabulary_token) >= 0, "%s should localize guardian vitality passive copy" % language)
+		var enhance_copy := LingpetGuardianEnhanceOfferEngine.get_result_copy_for_language_for_tests(language)
+		_expect(str(enhance_copy.get("duration", "")).to_lower().find(vocabulary_token) >= 0, "%s Guardian Enhancement should use vitality wording" % language)
+		_expect(str(tips.get(language, "")).to_lower().find(vocabulary_token) >= 0, "%s loading tip should use vitality wording" % language)
+		var summon_skill := CommonSkillCatalog.get_skill_data()
+		_expect(str(summon_skill.get("description", "")).to_lower().find(vocabulary_token) >= 0, "%s Soul Summoning copy should use vitality wording" % language)
+	LanguageSettings.set_test_locale_override("")
 
 
 func _verify_runtime_snapshot_merge() -> void:
@@ -230,7 +275,7 @@ func _verify_duration_states() -> void:
 		"guardian_stowed": false,
 	})
 	_expect(bool(normal.get("visible", false)), "summoned guardian should show the TAB duration strip")
-	_expect(str(normal.get("label", "")) == "지속시간", "duration strip should use the approved label")
+	_expect(str(normal.get("label", "")) == "생명력", "vitality strip should use the approved label")
 	_expect(str(normal.get("color_key", "")) == "normal", "duration above 50 should use the normal color key")
 	_expect(str(normal.get("value", "")) == "73%", "duration strip should show the quantized percent")
 

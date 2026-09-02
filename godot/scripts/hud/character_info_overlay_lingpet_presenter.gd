@@ -458,9 +458,9 @@ static func draw_duration_status(
 		if duration_hover_rect.has_point(mouse_pos):
 			_fill_hover_data(
 				hover_data,
-				LanguageSettings.translate_text("지속시간"),
+				LanguageSettings.translate_text("생명력"),
 				str(duration_state.get("value", "")),
-				LanguageSettings.translate_text("수호령의 남은 소환 지속시간입니다. 소환 중에는 줄고 수납 중에는 천천히 회복됩니다. 0이 되면 자동으로 수납됩니다."),
+				LanguageSettings.translate_text("수호령의 남은 생명력입니다. 소환 중에는 줄고 수납 중에는 천천히 회복됩니다. 0이 되면 자동으로 수납됩니다."),
 				_duration_strip_color(duration_state, stat_buff_color),
 				duration_hover_rect
 			)

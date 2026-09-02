@@ -303,6 +303,28 @@ func _verify_main_egg_replace_keeps_one_live_guardian() -> void:
 	_expect(str(replacement_guardian.get("active_skill_icon_path", "")) == expected_preview_icon, "incoming guardian comparison must expose its preview skill icon")
 	_expect(str(replacement_guardian.get("passive_skill_name", "")).strip_edges() != "", "incoming guardian comparison must expose its rolled passive skill")
 	_expect(str(replacement_guardian.get("passive_skill_icon_path", "")).strip_edges() != "", "incoming guardian comparison must expose its rolled passive skill icon")
+	var current_stats: Dictionary = current_guardian.get("stats", {}) as Dictionary
+	var replacement_stats: Dictionary = replacement_guardian.get("stats", {}) as Dictionary
+	_expect(is_equal_approx(float(current_stats.get("duration_pool_max", 0.0)), 42.0), "current comparison snapshot must publish the live run vitality maximum")
+	_expect(is_equal_approx(float(replacement_stats.get("duration_pool_max", 0.0)), 42.0), "replacement comparison snapshot must publish the same live run vitality maximum")
+	var current_info := LingpetOverflowChoiceOverlayHost.build_current_guardian_info_for_tests(snapshot, "ko")
+	var replacement_info := LingpetOverflowChoiceOverlayHost.build_guardian_info_for_tests(snapshot, "ko")
+	_expect(_find_stat_value(current_info, "생명력") == "42초", "current comparison card must show the real 42-second vitality maximum")
+	_expect(_find_stat_value(replacement_info, "생명력") == "42초", "replacement comparison card must show the real 42-second vitality maximum")
+	var overlay_host: Object = LingpetOverflowChoiceOverlayHost.new()
+	var compare_layout: Dictionary = overlay_host.get_compare_layout_for_tests(Vector2(1920.0, 1080.0))
+	var current_card: Rect2 = compare_layout.get("current_card", Rect2()) as Rect2
+	var replacement_card: Rect2 = compare_layout.get("replacement_card", Rect2()) as Rect2
+	var current_row_layouts := LingpetOverflowChoiceOverlayHost.build_guardian_stat_row_layout_for_tests(current_guardian, current_card, "ko")
+	var replacement_row_layouts := LingpetOverflowChoiceOverlayHost.build_guardian_stat_row_layout_for_tests(replacement_guardian, replacement_card, "ko")
+	_expect(current_row_layouts.size() == 5, "current comparison card must append all five production stat row rects")
+	_expect(replacement_row_layouts.size() == 5, "replacement comparison card must append all five production stat row rects")
+	for row_layout_value in current_row_layouts:
+		var row_layout: Dictionary = row_layout_value as Dictionary
+		_expect(current_card.encloses(row_layout.get("rect", Rect2()) as Rect2), "every current stat row rect must stay inside the comparison card")
+	var short_card := Rect2(current_card.position, Vector2(current_card.size.x, 300.0))
+	var short_row_layouts := LingpetOverflowChoiceOverlayHost.build_guardian_stat_row_layout_for_tests(current_guardian, short_card, "ko")
+	_expect(short_row_layouts.size() < current_row_layouts.size(), "an insufficient card budget must stop appending stat row rects")
 	var preview_loadout: Dictionary = runtime._loadout_state.get_stored_loadout(pending_pet)
 	_expect(not preview_loadout.is_empty(), "incoming guardian skill preview must be stored before replacement confirmation")
 	_expect(not (owner.lingpet_owned_pet_ids as Array).has(pending_pet), "the pending pet must not be owned before the choice commits")
@@ -704,6 +726,15 @@ func _seed_lingpet_roster(owner: Object, pet_ids: Array[String], active_slot_ind
 	owner.ringpet_slot_pet_ids = owner.lingpet_slots.duplicate()
 	owner.lingpet_active_slot_index = active_slot_index
 	owner.ringpet_active_slot_index = active_slot_index
+
+
+func _find_stat_value(info: Dictionary, label: String) -> String:
+	for row_value in info.get("stat_rows", []) as Array:
+		if row_value is Dictionary:
+			var row: Dictionary = row_value as Dictionary
+			if str(row.get("label", "")) == label:
+				return str(row.get("value", ""))
+	return ""
 
 
 

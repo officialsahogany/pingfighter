@@ -79,7 +79,7 @@ static func get_strip_state(snapshot: Dictionary) -> Dictionary:
 		"exhausted": false,
 		"ratio": 0.0,
 		"stowed": bool(snapshot.get("guardian_stowed", false)),
-		"label": "지속시간",
+		"label": "생명력",
 		"value": "%d%%" % pct,
 		"color_key": color_key,
 	}

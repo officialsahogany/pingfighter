@@ -409,7 +409,7 @@ func _get_debug_item_subtitle(item_name: String) -> String:
 		"gauge_charge":
 			return "기력 +220 충전"
 		"lingpet_spirit_water":
-			return "수호령 지속시간 전량 회복"
+			return "수호령 생명력 전량 회복"
 		"life_elixir":
 			return "기력 최대 충전"
 		"vitamin_pill":

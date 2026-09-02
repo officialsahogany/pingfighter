@@ -252,7 +252,7 @@ func _build_lingpet_spirit_water() -> Dictionary:
 		"chance": 0.010,
 		"duration": 0,
 		"cooldown_msec": LINGPET_SPIRIT_WATER_COOLDOWN_MSEC,
-		"description": "수호령 지속시간을 전량 회복합니다. 남은 시간이 최대치를 넘었다면 그대로 보존합니다.",
+		"description": "수호령 생명력을 전량 회복합니다. 남은 생명력이 최대치를 넘었다면 그대로 보존합니다.",
 		"icon_path": LINGPET_SPIRIT_WATER_ICON_PATH,
 		"color": Color(0.30, 0.90, 0.84),
 		"no_global_cooldown": true,

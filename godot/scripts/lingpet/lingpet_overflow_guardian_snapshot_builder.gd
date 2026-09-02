@@ -25,7 +25,11 @@ func enrich_choice_snapshot(
 		guardian_run_state,
 		hatch_stat_roll_state
 	)
-	var replacement_guardian := build_replacement(pending_pet_id, loadout_state)
+	var replacement_guardian := build_replacement(
+		pending_pet_id,
+		loadout_state,
+		guardian_run_state
+	)
 	if not replacement_guardian.is_empty():
 		snapshot["replacement_guardian"] = replacement_guardian
 		snapshot["replacement_skill_name"] = str(replacement_guardian.get("active_skill_name", ""))
@@ -35,14 +39,19 @@ func enrich_choice_snapshot(
 	return snapshot
 
 
-func build_replacement(pet_id: String, loadout_state: Object) -> Dictionary:
+func build_replacement(
+	pet_id: String,
+	loadout_state: Object,
+	guardian_run_state: Object = null
+) -> Dictionary:
 	var normalized_pet_id := pet_id.strip_edges().to_lower()
 	if normalized_pet_id.is_empty() or not LingpetCatalog.has_pet(normalized_pet_id):
 		return {}
 	var loadout: Dictionary = loadout_state.get_stored_loadout(normalized_pet_id)
 	if loadout.is_empty():
 		loadout = loadout_state.get_loadout(normalized_pet_id)
-	var cache_key := "%s:%d" % [normalized_pet_id, hash(loadout)]
+	var duration_pool_max := _get_duration_pool_max(guardian_run_state)
+	var cache_key := "%s:%d:%.3f" % [normalized_pet_id, hash(loadout), duration_pool_max]
 	if cache_key == _replacement_cache_key and not _replacement_cache.is_empty():
 		return _replacement_cache.duplicate(true)
 	_replacement_profile.set_pet_id(normalized_pet_id)
@@ -73,7 +82,7 @@ func build_replacement(pet_id: String, loadout_state: Object) -> Dictionary:
 	_replacement_cache = _build_snapshot(
 		normalized_pet_id,
 		LingpetCatalog.get_display_name(normalized_pet_id),
-		_build_catalog_stats(normalized_pet_id),
+		_build_catalog_stats(normalized_pet_id, duration_pool_max),
 		active_entries,
 		passive_entries,
 		active_skill,
@@ -100,11 +109,13 @@ func build_current(
 	var loadout: Dictionary = loadout_state.get_loadout(pet_id)
 	var rewards: Dictionary = guardian_run_state.get_cumulative_rewards(pet_id)
 	var hatch_roll: Dictionary = hatch_stat_roll_state.get_hatch_stat_roll(pet_id)
-	var cache_key := "%s:%d:%s:%d" % [
+	var duration_pool_max := _get_duration_pool_max(guardian_run_state)
+	var cache_key := "%s:%d:%s:%d:%.3f" % [
 		pet_id,
 		hash(loadout),
 		str(rewards.get("signature", "")),
 		hash(hatch_roll),
+		duration_pool_max,
 	]
 	if cache_key == _current_cache_key and not _current_cache.is_empty():
 		return _current_cache.duplicate(true)
@@ -139,7 +150,7 @@ func build_current(
 	_current_cache = _build_snapshot(
 		pet_id,
 		_current_profile.get_display_name(),
-		_build_profile_stats(_current_profile),
+		_build_profile_stats(_current_profile, duration_pool_max),
 		active_entries,
 		passive_entries,
 		active_skill,
@@ -183,7 +194,13 @@ static func collect_loadout_skill_ids(
 	return ids
 
 
-static func _build_catalog_stats(pet_id: String) -> Dictionary:
+static func _get_duration_pool_max(guardian_run_state: Object) -> float:
+	if guardian_run_state == null or not guardian_run_state.has_method("get_duration_pool_max"):
+		return 0.0
+	return maxf(0.0, float(guardian_run_state.call("get_duration_pool_max")))
+
+
+static func _build_catalog_stats(pet_id: String, duration_pool_max: float) -> Dictionary:
 	return {
 		"patrol_speed_default": LingpetCatalog.get_stat(pet_id, "patrol_speed_default", 0.0),
 		"patrol_speed_min": LingpetCatalog.get_stat(pet_id, "patrol_speed_min", 0.0),
@@ -193,10 +210,11 @@ static func _build_catalog_stats(pet_id: String) -> Dictionary:
 		"defense_rate": LingpetCatalog.get_stat(pet_id, "defense_rate", 0.0),
 		"appearance_rate": LingpetCatalog.get_stat(pet_id, "appearance_rate", 0.0),
 		"hit_gauge_gain": LingpetCatalog.get_stat(pet_id, "hit_gauge_gain", 0.0),
+		"duration_pool_max": duration_pool_max,
 	}
 
 
-static func _build_profile_stats(profile: Object) -> Dictionary:
+static func _build_profile_stats(profile: Object, duration_pool_max: float) -> Dictionary:
 	return {
 		"patrol_speed_default": profile.get_stat("patrol_speed_default", 0.0),
 		"patrol_speed_min": profile.get_stat("patrol_speed_min", 0.0),
@@ -206,6 +224,7 @@ static func _build_profile_stats(profile: Object) -> Dictionary:
 		"defense_rate": profile.get_stat("defense_rate", 0.0),
 		"appearance_rate": profile.get_stat("appearance_rate", 0.0),
 		"hit_gauge_gain": profile.get_stat("hit_gauge_gain", 0.0),
+		"duration_pool_max": duration_pool_max,
 	}
 
 

@@ -28,7 +28,11 @@ const COMPARE_DESCRIPTION_FONT_SIZE := 10 + COMPARE_BODY_FONT_BONUS
 const COMPARE_BACK_HINT_FONT_SIZE := 11 + COMPARE_BODY_FONT_BONUS
 # The card lists EVERY unlocked active/passive slot, so the block height is derived
 # from the remaining card space instead of a fixed two-block layout.
-const SKILL_LIST_TOP_OFFSET := 257.0
+const COMPARE_STAT_ROW_TOP_OFFSET := 194.0
+const COMPARE_STAT_ROW_HEIGHT := 17.0
+const COMPARE_STAT_TO_SKILL_GAP := 12.0
+const COMPARE_STAT_ROW_LIMIT := 5
+const SKILL_LIST_TOP_OFFSET := 274.0
 const SKILL_LIST_BOTTOM_PADDING := 8.0
 const SKILL_ENTRY_BASE_HEIGHT := 49.0
 const SKILL_ENTRY_LINE_HEIGHT := 15.0
@@ -427,13 +431,13 @@ func _draw_comparison_card(
 	canvas.draw_rect(art_rect, Color(border.r, border.g, border.b, 0.72), false, 1.2)
 	var info := _build_guardian_info_from_guardian(guardian, copy)
 	_draw_centered_text(canvas, Vector2(rect.get_center().x, rect.position.y + 170.0), str(info.get("title", "")), 19, Color(1.0, 0.91, 0.66), true)
-	var y := rect.position.y + 194.0
 	var stat_rows: Array = info.get("stat_rows", []) as Array
-	for i in range(mini(4, stat_rows.size())):
-		var row: Dictionary = stat_rows[i] as Dictionary
-		_draw_text(canvas, Vector2(rect.position.x + 14.0, y), LanguageSettings.translate_text(str(row.get("label", ""))), COMPARE_STAT_FONT_SIZE, Color(0.64, 0.78, 0.86), false)
-		_draw_right_aligned_text(canvas, Vector2(rect.end.x - 14.0, y), str(row.get("value", "")), COMPARE_STAT_FONT_SIZE, Color(0.90, 1.0, 0.96))
-		y += 17.0
+	for layout_value in _build_comparison_stat_row_layout(stat_rows, rect):
+		var row_layout: Dictionary = layout_value as Dictionary
+		var row: Dictionary = row_layout.get("row", {}) as Dictionary
+		var baseline_y := float(row_layout.get("baseline_y", rect.position.y))
+		_draw_text(canvas, Vector2(rect.position.x + 14.0, baseline_y), LanguageSettings.translate_text(str(row.get("label", ""))), COMPARE_STAT_FONT_SIZE, Color(0.64, 0.78, 0.86), false)
+		_draw_right_aligned_text(canvas, Vector2(rect.end.x - 14.0, baseline_y), LanguageSettings.translate_text(str(row.get("value", ""))), COMPARE_STAT_FONT_SIZE, Color(0.90, 1.0, 0.96))
 	var entries: Array = info.get("skill_entries", []) as Array
 	if entries.is_empty():
 		return
@@ -450,6 +454,34 @@ func _draw_comparison_card(
 		if entry_value is Dictionary:
 			_draw_comparison_skill_entry(canvas, rect, entry_y, entry_value as Dictionary, description_budget)
 		entry_y += entry_height
+
+
+static func _build_comparison_stat_row_layout(
+	stat_rows: Array,
+	card_rect: Rect2
+) -> Array[Dictionary]:
+	var layouts: Array[Dictionary] = []
+	var first_baseline := card_rect.position.y + COMPARE_STAT_ROW_TOP_OFFSET
+	var skill_reserve := SKILL_ENTRY_BASE_HEIGHT * 2.0
+	var last_baseline := minf(
+		card_rect.position.y + SKILL_LIST_TOP_OFFSET - COMPARE_STAT_TO_SKILL_GAP,
+		card_rect.end.y - SKILL_LIST_BOTTOM_PADDING - skill_reserve - COMPARE_STAT_TO_SKILL_GAP
+	)
+	for row_value in stat_rows:
+		if layouts.size() >= COMPARE_STAT_ROW_LIMIT:
+			break
+		var baseline_y := first_baseline + float(layouts.size()) * COMPARE_STAT_ROW_HEIGHT
+		if baseline_y > last_baseline:
+			break
+		layouts.append({
+			"row": (row_value as Dictionary).duplicate(true),
+			"rect": Rect2(
+				Vector2(card_rect.position.x + 14.0, baseline_y - COMPARE_STAT_ROW_HEIGHT),
+				Vector2(maxf(0.0, card_rect.size.x - 28.0), COMPARE_STAT_ROW_HEIGHT)
+			),
+			"baseline_y": baseline_y,
+		})
+	return layouts
 
 
 func _draw_comparison_skill_entry(
@@ -787,6 +819,12 @@ static func _build_guardian_info_from_guardian(guardian: Dictionary, copy: Dicti
 		stat_rows.append({"label": "방어율", "value": CharacterInfoOverlayFormatter.format_percent_text(defense_rate * 100.0)})
 	elif appearance_rate > 0.0:
 		stat_rows.append({"label": "출현율", "value": CharacterInfoOverlayFormatter.format_percent_text(appearance_rate * 100.0)})
+	var vitality_max := float(stats.get("duration_pool_max", 0.0))
+	if vitality_max > 0.0:
+		stat_rows.append({
+			"label": "생명력",
+			"value": CharacterInfoOverlayFormatter.format_seconds_text(vitality_max),
+		})
 	var active_entries := _build_skill_entries(guardian, "active_skills", "active", {
 		"name": "active_skill_name",
 		"level": "active_skill_level",
@@ -1030,6 +1068,16 @@ static func build_guardian_info_for_tests(snapshot: Dictionary, language: String
 static func build_current_guardian_info_for_tests(snapshot: Dictionary, language: String = "ko") -> Dictionary:
 	var copy_value: Variant = _COPY_BY_LANGUAGE.get(language, _COPY_BY_LANGUAGE["en"])
 	return _build_guardian_info_from_guardian(_get_current_guardian(snapshot), copy_value as Dictionary)
+
+
+static func build_guardian_stat_row_layout_for_tests(
+	guardian: Dictionary,
+	card_rect: Rect2,
+	language: String = "ko"
+) -> Array[Dictionary]:
+	var copy_value: Variant = _COPY_BY_LANGUAGE.get(language, _COPY_BY_LANGUAGE["en"])
+	var info := _build_guardian_info_from_guardian(guardian, copy_value as Dictionary)
+	return _build_comparison_stat_row_layout(info.get("stat_rows", []) as Array, card_rect)
 
 
 func _draw_choice(

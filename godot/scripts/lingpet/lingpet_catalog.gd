@@ -206,9 +206,9 @@ const COMMON_PASSIVE_SKILL_POOL := [
 	{
 		"id": "lingpet_light_eater",
 		"name": "장생호흡",
-		"description": "수호령 소환 중 지속시간 소모 속도가 느려집니다.",
+		"description": "수호령 소환 중 생명력 소모 속도가 느려집니다.",
 		"icon_texture_path": "res://assets/sprites/lingpet/lingpet_light_eater_passive_icon_hwangyeok_v2.png",
-		"category": "지속시간 효율",
+		"category": "생명력 효율",
 		"duration_drain_reduction_pct_by_level": [10.0, 22.32, 38.0],
 	},
 ]
@@ -812,7 +812,7 @@ const PETS := {
 				"runtime_kind": "interaction_permit",
 				"activation_model": "interaction_permit",
 				"name": "백린의안장",
-				"description": "백린 가까이에서 우클릭해 자유롭게 타고 내립니다. 탑승 중 이동 속도는 8로 고정되고 방향 전환이 둔해지며, 수호령 지속시간이 2배 빠르게 소모됩니다.",
+				"description": "백린 가까이에서 우클릭해 자유롭게 타고 내립니다. 탑승 중 이동 속도는 8로 고정되고 방향 전환이 둔해지며, 수호령 생명력이 2배 빠르게 소모됩니다.",
 				"cooldown": 0.0,
 				"card_texture_path": "",
 				"icon_texture_path": "res://assets/sprites/lingpet/baekrin_saddle_skill_icon_hwangyeok_v2.png",
