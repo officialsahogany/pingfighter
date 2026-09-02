@@ -1,8 +1,28 @@
 # 피드백21 — 혼천흑창 리디자인 imagegen 후보
 
-상태: 장창 v2 `approved`, 진법 v3·파열 v3 `approval_pending`. 관제탑 승인 전 v3 런타임 승격·배선 금지.
+상태: 장창 v2·진법 v3·파열 v3 `approved_wired`.
 
-`docs/feedback21_chaos_spear_candidates_verdict_and_dc_wiring_split.md` 판정에 따라 승인된 장창 v2는 재생성하지 않았고, 거절된 진법·파열만 v3 후보로 다시 만들었다. 현행 진법·파열·장창 런타임 경로, 트레일·균열, 블랙홀 불변 씰은 변경하지 않았다.
+`docs/feedback21_chaos_spear_v3_approval_wiring.md` 승인에 따라 세 PNG를 후보 파일명 그대로 런타임에 승격했다. `viper_chaos_spear_fx_host.gd`는 `GLYPH_TEXTURE_PATH`·`IMPACT_BURST_TEXTURE_PATH`·`SPEAR_TEXTURE_PATH` 세 상수만 교체했으며, v1 세 장과 트레일·균열은 롤백용으로 보존했다. 블랙홀은 시트 식별자·자산 부재, 레거시 함수 본문, 런타임 상태를 사실 단언하는 별도 불변 씰로 보호한다.
+
+## 승인 배선
+
+| 역할 | 런타임 경로 | SHA-256 |
+| --- | --- | --- |
+| 진법 | `res://assets/sprites/characters/viper/chaos_spear/viper_chaos_glyph_imagegen_v3.png` | `271ad2465380945c2a74e6dbddf728594f5e86cfccb1dec784b0f8d967f25cda` |
+| 파열 | `res://assets/sprites/characters/viper/chaos_spear/viper_chaos_impact_burst_imagegen_v3.png` | `a9a465600a7018dbf3bb4134c532fa55da6898dd68770861a970e93e243a0e26` |
+| 장창 | `res://assets/sprites/characters/viper/chaos_spear/viper_chaos_spear_silhouette_imagegen_v2.png` | `fd9dca91acda9d8b97aefa8e01f54c29d124a285e78c3fc8be50ca0bd6db9dfb` |
+
+런타임 PNG 세 장은 Git LFS 대상이다. 커밋에는 131–132바이트 LFS 포인터가 저장되고, 정상 smudge된 작업 트리에는 위 SHA의 실제 PNG 바이트가 놓인다. `.import`는 형제 v1과 동일한 lossless `compress/mode=0`, mipmap 비활성 정책이다.
+
+### Vulkan 승인 캡처
+
+- `qa/feedback21_chaos_spear_startup_glyph_spear_1180x680.png`: 발동 진법+창, 자색 픽셀 표본 `13,888`.
+- `qa/feedback21_chaos_spear_flight_spear_trail_1180x680.png`: 비행 창+기존 v1 트레일, 자색 픽셀 표본 `2,254`.
+- `qa/feedback21_chaos_spear_impact_burst_glyph_1180x680.png`: 파열+진법 검토, 자색 픽셀 표본 `20,184`.
+
+세 캡처는 1180×680 실제 창, Vulkan Forward Mobile, NVIDIA GeForce RTX 5070에서 생성했다. 발동·비행은 생산 host 상태를 그대로 캡처했다. 현행 impact 상태는 진법 Sprite2D를 숨기므로, 꽂힘 검토판만 `const 3건만` 제약을 지키기 위해 생산 host가 이미 prewarm한 동일 Sprite2D와 ADD 머티리얼을 QA 한정으로 다시 보이게 했다. 런타임 phase 동작은 변경하지 않았다.
+
+`draw_chaos_startup`·`draw_chaos_impact`·`draw_chaos_spear` Vulkan 픽셀 씰은 각각 `8,892`·`40,016`·`2,104` lit pixels를 기록했다. `draw_chaos_impact` 호출을 제거한 환경 사본은 lit `0`으로 RED가 되어 역방향 감지력을 확인했다.
 
 ## 판정 후 v3 제출
 
@@ -56,7 +76,7 @@ v3 원본 두 장은 built-in `image_gen`이 저장한 1254×1254 RGB 파일이�
 | 파열 | `932×928 @ (46,46)` | `956×958 @ (34,34)` | 폭 `+2.58%`, 높이 `+3.23%`; 지름 ±5% 계약 안쪽 |
 | 장창 | `948×180 @ (32,418)` | `948×180 @ (32,418)` | 점유 박스 일치; v1 창끝 `x=980`, v2 `x=979`로 1px 차이 |
 
-## 승인 경계
+## 최초 v2 승인 경계 (이력)
 
 - 런타임 소유자 `godot/scripts/characters/viper_chaos_spear_fx_host.gd`의 진법·파열·창 상수는 여전히 v1을 가리킨다.
 - `TRAIL_TEXTURE_PATH`와 `CRACKS_TEXTURE_PATH`는 그대로다.

@@ -4,10 +4,10 @@ const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_tex
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const WritheEmber := preload("res://scripts/effects/writhe_ember_material.gd")
 
-const GLYPH_TEXTURE_PATH := "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_glyph_imagegen_v1.png"
-const SPEAR_TEXTURE_PATH := "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_spear_silhouette_imagegen_v1.png"
+const GLYPH_TEXTURE_PATH := "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_glyph_imagegen_v3.png"
+const SPEAR_TEXTURE_PATH := "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_spear_silhouette_imagegen_v2.png"
 const TRAIL_TEXTURE_PATH := "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_spear_trail_imagegen_v1.png"
-const IMPACT_BURST_TEXTURE_PATH := "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_impact_burst_imagegen_v1.png"
+const IMPACT_BURST_TEXTURE_PATH := "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_impact_burst_imagegen_v3.png"
 const CRACKS_TEXTURE_PATH := "res://assets/sprites/characters/viper/chaos_spear/viper_chaos_cracks_pattern_imagegen_v1.png"
 const QUAD_ASPECT := 2.6
 const BASE_HEIGHT := 200.0
