@@ -9,6 +9,7 @@ const STAGE4_PONK_REGISTERED_CLEANUP_REVERSE_FIXTURE_ENV := (
 	"FEEDBACK17_Z2_DISABLE_REGISTERED_HOST_CLEANUP_FIXTURE"
 )
 const DEFAULT_DIRECT_HOST_FALLBACK_NAMES: Array[String] = [
+	"EnergyBallFxHost",
 	"PlayerRainWetnessFxHost",
 	"PonkMagneticFxHost",
 	"PonkMeditationFxHost",

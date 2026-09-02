@@ -132,6 +132,18 @@ func tear_down(free_self: bool = false) -> void:
 	if _burst_tween != null and _burst_tween.is_valid():
 		_burst_tween.kill()
 	_burst_tween = null
+	pulse_value = 0.0
+	burst_value = 0.0
+	elapsed_sec = 0.0
+	speed_intensity = 0.0
+	boost_active = false
+	skill_mode = ""
+	skill_intensity = 0.0
+	_last_boost_active = false
+	_last_aura_mode = ""
+	_last_lod_scale = 1.0
+	_last_hit_event_id = -1
+	_last_hit_kind = ""
 	if free_self:
 		queue_free()
 

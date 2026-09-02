@@ -1,5 +1,8 @@
 extends RefCounted
 
+const BattleDetachedFxHostRegistry := preload(
+	"res://scripts/core/battle_detached_fx_host_registry.gd"
+)
 const EnergyBallOrbitRenderer := preload("res://scripts/ball/energy_ball_orbit_renderer.gd")
 const EnergyBallFxHost := preload("res://scripts/ball/energy_ball_fx_host.gd")
 const EnergyBallParticleRenderer := preload("res://scripts/ball/energy_ball_particle_renderer.gd")
@@ -117,6 +120,7 @@ func prewarm_runtime_nodes_step(owner: Object = null) -> bool:
 
 func _ensure_fx_host(owner: Object = null) -> bool:
 	if _is_valid_fx_host():
+		_register_fx_host(owner)
 		return true
 	if not (owner is Node):
 		return false
@@ -129,6 +133,7 @@ func _ensure_fx_host(owner: Object = null) -> bool:
 		fx_host.name = "EnergyBallFxHost"
 		parent.add_child(fx_host)
 	fx_host_add_pending = false
+	_register_fx_host(parent)
 	return _is_valid_fx_host()
 
 
@@ -484,6 +489,7 @@ func _apply_node_fx_deformation(
 
 func _get_or_create_fx_host(canvas: CanvasItem) -> Node:
 	if _is_valid_fx_host():
+		_register_fx_host(canvas)
 		return fx_host
 	if not (canvas is Node):
 		return null
@@ -492,10 +498,14 @@ func _get_or_create_fx_host(canvas: CanvasItem) -> Node:
 	if existing != null and is_instance_valid(existing) and not existing.is_queued_for_deletion():
 		fx_host = existing
 		fx_host_add_pending = false
+		_register_fx_host(parent)
 		return fx_host
 	fx_host = EnergyBallFxHost.new()
 	fx_host.name = "EnergyBallFxHost"
 	fx_host.visible = false
+	# Register before deferred attachment so a same-frame victory/map boundary
+	# can still retire the detached host through its weak owner reference.
+	_register_fx_host(parent)
 	if not fx_host_add_pending:
 		fx_host_add_pending = true
 		parent.call_deferred("add_child", fx_host)
@@ -504,6 +514,16 @@ func _get_or_create_fx_host(canvas: CanvasItem) -> Node:
 
 func _is_valid_fx_host() -> bool:
 	return fx_host != null and is_instance_valid(fx_host) and not fx_host.is_queued_for_deletion()
+
+
+func _register_fx_host(owner: Object) -> void:
+	if not _is_valid_fx_host() or not (owner is Node):
+		return
+	BattleDetachedFxHostRegistry.register_target(
+		fx_host,
+		owner as Node,
+		BattleDetachedFxHostRegistry.GROUP_CORE_BATTLE_PRESENTATION
+	)
 
 
 func _sync_runtime_node_prewarm() -> void:

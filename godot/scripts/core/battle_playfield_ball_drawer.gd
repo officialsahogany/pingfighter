@@ -3,6 +3,13 @@ extends RefCounted
 const BattleContextReader := preload("res://scripts/core/battle_context_reader.gd")
 const BallRenderInterpolation := preload("res://scripts/ball/ball_render_interpolation.gd")
 
+const ENERGY_BALL_DISABLE_FX_HOST_HIDE_FIXTURE_ENV := (
+	"ENERGY_BALL_DISABLE_FX_HOST_HIDE_FIXTURE"
+)
+
+var _hidden_ball_renderer_cleared := false
+var _final_victory_ball_hidden := false
+
 
 func draw_ball_effects(
 	canvas: CanvasItem,
@@ -41,8 +48,13 @@ func draw_ball(
 	var sample_start: int = _perf_begin(perf_logger)
 	var ball_draw: Dictionary = draw_context_builder.build_ball_draw(draw_context, draw_deps)
 	_perf_end(perf_logger, "ball.build_draw", sample_start)
-	if not bool(ball_draw.get("should_draw", false)):
+	if (
+		_should_hide_for_final_victory(registry, draw_deps)
+		or not bool(ball_draw.get("should_draw", false))
+	):
+		_clear_hidden_ball_renderer_once(registry)
 		return {}
+	_hidden_ball_renderer_cleared = false
 	var ball_renderer: Object = _get_instance(registry, "ball_renderer")
 	if ball_renderer == null:
 		return {}
@@ -85,6 +97,75 @@ func draw_ball(
 	# Return the exact context consumed by BallRenderer so deception copies cannot
 	# drift from skill colors, ground shadows, status overlays, or ball-owned trails.
 	return ball_renderer_context
+
+
+func _clear_hidden_ball_renderer_once(registry: Object) -> void:
+	if (
+		_hidden_ball_renderer_cleared
+		or OS.has_environment(ENERGY_BALL_DISABLE_FX_HOST_HIDE_FIXTURE_ENV)
+	):
+		return
+	# This path runs every hidden-ball draw frame. Peek only at the already-live
+	# core renderer so a scoreboard/map frame cannot cold-create presentation
+	# state, and clear once per visible -> hidden interval.
+	var ball_renderer: Object = _get_cached_instance(registry, "ball_renderer")
+	if ball_renderer == null or not ball_renderer.has_method("clear"):
+		return
+	ball_renderer.clear()
+	_hidden_ball_renderer_cleared = true
+
+
+func _should_hide_for_final_victory(registry: Object, draw_deps: Dictionary) -> bool:
+	var scoreboard_state: Object = _get_object(draw_deps.get("scoreboard_state", null))
+	if _is_player_final_victory(scoreboard_state):
+		_final_victory_ball_hidden = true
+	elif _is_scoreboard_reset(scoreboard_state):
+		_final_victory_ball_hidden = false
+	if not _final_victory_ball_hidden:
+		return false
+	# Tower route aim deliberately reuses the energy ball as its selector. The
+	# map boundary has already retired the battle presentation host, so release
+	# only when that production route phase takes ownership of the ball again.
+	var flow_owner: Object = _get_cached_instance(registry, "tower_ascent_flow_owner")
+	if (
+		flow_owner != null
+		and flow_owner.has_method("is_active")
+		and bool(flow_owner.is_active())
+		and flow_owner.has_method("get_phase_name")
+		and str(flow_owner.get_phase_name()) == "ROUTE_AIM"
+	):
+		_final_victory_ball_hidden = false
+		return false
+	return true
+
+
+func _is_player_final_victory(scoreboard_state: Object) -> bool:
+	if (
+		scoreboard_state == null
+		or not scoreboard_state.has_method("has_pending_game_reset")
+		or not bool(scoreboard_state.has_pending_game_reset())
+		or not scoreboard_state.has_method("get_last_scoring_side")
+		or str(scoreboard_state.get_last_scoring_side()) != "player"
+		or not scoreboard_state.has_method("get_player_points")
+		or not scoreboard_state.has_method("get_boss_points")
+	):
+		return false
+	return (
+		int(scoreboard_state.get_player_points())
+		> int(scoreboard_state.get_boss_points())
+	)
+
+
+func _is_scoreboard_reset(scoreboard_state: Object) -> bool:
+	return (
+		scoreboard_state != null
+		and scoreboard_state.has_method("get_last_scoring_side")
+		and str(scoreboard_state.get_last_scoring_side()).is_empty()
+		and scoreboard_state.has_method("get_player_points")
+		and int(scoreboard_state.get_player_points()) == 0
+		and scoreboard_state.has_method("get_boss_points")
+		and int(scoreboard_state.get_boss_points()) == 0
+	)
 
 
 func is_live_ball_body_visible(registry: Object) -> bool:
@@ -143,6 +224,12 @@ func _get_cached_instance(registry: Object, key: String) -> Object:
 	if typeof(cached) != TYPE_OBJECT or not is_instance_valid(cached):
 		return null
 	return cached as Object
+
+
+func _get_object(value: Variant) -> Object:
+	if typeof(value) != TYPE_OBJECT or not is_instance_valid(value):
+		return null
+	return value as Object
 
 
 func _get_canvas_vector2(canvas: CanvasItem, key: String, fallback: Vector2) -> Vector2:
