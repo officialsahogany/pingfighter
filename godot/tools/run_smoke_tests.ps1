@@ -1,7 +1,9 @@
 param(
     [string]$GodotExe = "",
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path,
-    [string[]]$Tests = @()
+    [string[]]$Tests = @(),
+    [ValidateRange(1, 86400)]
+    [int]$PerTestTimeoutSec = 300
 )
 
 $ErrorActionPreference = "Stop"
@@ -29,6 +31,31 @@ function Get-SmokeTests {
         ForEach-Object { "res://tests/$($_.Name)" }
 }
 
+function Stop-SmokeProcessTree {
+    param(
+        [Parameter(Mandatory = $true)]
+        [System.Diagnostics.Process]$Process
+    )
+
+    $previousErrorActionPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $Process.Refresh()
+        if ($Process.HasExited) {
+            return
+        }
+        $taskKill = Join-Path $env:SystemRoot "System32\taskkill.exe"
+        & $taskKill /PID $Process.Id /T /F *> $null
+        $Process.Refresh()
+        if (-not $Process.HasExited) {
+            Stop-Process -Id $Process.Id -Force -ErrorAction SilentlyContinue
+        }
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
+}
+
 function Invoke-GodotSmoke {
     param(
         [string]$GodotPath,
@@ -40,23 +67,105 @@ function Invoke-GodotSmoke {
     $smokeLogDir = Join-Path $ProjectPath ".godot\codex_logs"
     New-Item -ItemType Directory -Force -Path $smokeLogDir | Out-Null
     $testSlug = ([System.IO.Path]::GetFileNameWithoutExtension($SmokePath)) -replace "[^A-Za-z0-9_.-]", "_"
-    $smokeLogPath = Join-Path $smokeLogDir ("smoke_{0}_{1}_{2}.log" -f $testSlug, $PID, [DateTime]::UtcNow.ToString("yyyyMMddHHmmssfff"))
+    $runToken = "{0}_{1}_{2}" -f $testSlug, $PID, [DateTime]::UtcNow.ToString("yyyyMMddHHmmssfff")
+    $smokeLogPath = Join-Path $smokeLogDir ("smoke_{0}.log" -f $runToken)
+    $stdoutPath = Join-Path $smokeLogDir ("smoke_{0}.stdout.log" -f $runToken)
+    $stderrPath = Join-Path $smokeLogDir ("smoke_{0}.stderr.log" -f $runToken)
+    $helperStdoutPath = Join-Path $smokeLogDir ("smoke_{0}.helper.stdout.log" -f $runToken)
+    $helperStderrPath = Join-Path $smokeLogDir ("smoke_{0}.helper.stderr.log" -f $runToken)
+    $exitCodePath = Join-Path $smokeLogDir ("smoke_{0}.exit.txt" -f $runToken)
     $previousErrorActionPreference = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
+    $output = @()
+    $exitCode = -1
+    $timedOut = $false
+    $process = $null
+    $processStarted = $false
     try {
-        $output = & $GodotPath --headless --path $ProjectPath --log-file $smokeLogPath -s $SmokePath 2>&1
-        $exitCode = $LASTEXITCODE
+        $childRunner = Join-Path $PSScriptRoot "invoke_smoke_process.ps1"
+        $powerShellExe = Join-Path $PSHOME "powershell.exe"
+        # The child runner supplies Godot's --log-file from this unique path;
+        # keeping process ownership there lets taskkill terminate its full tree.
+        $arguments = @(
+            "-NoProfile",
+            "-ExecutionPolicy", "Bypass",
+            "-File", "`"$childRunner`"",
+            "-GodotPath", "`"$GodotPath`"",
+            "-ProjectPath", "`"$ProjectPath`"",
+            "-SmokeLogPath", "`"$smokeLogPath`"",
+            "-SmokePath", "`"$SmokePath`"",
+            "-StdoutPath", "`"$stdoutPath`"",
+            "-StderrPath", "`"$stderrPath`"",
+            "-ExitCodePath", "`"$exitCodePath`""
+        )
+        $process = Start-Process `
+            -FilePath $powerShellExe `
+            -ArgumentList $arguments `
+            -NoNewWindow `
+            -PassThru `
+            -RedirectStandardOutput $helperStdoutPath `
+            -RedirectStandardError $helperStderrPath `
+            -ErrorAction Stop
+        $processStarted = $true
+
+        $timeoutMs = $PerTestTimeoutSec * 1000
+        $timedOut = -not $process.WaitForExit($timeoutMs)
+        if ($timedOut) {
+            Stop-SmokeProcessTree -Process $process
+        }
+        $process.WaitForExit()
+        if (-not $timedOut) {
+            if (-not (Test-Path -LiteralPath $exitCodePath -PathType Leaf)) {
+                throw "Smoke child did not report an exit code"
+            }
+            $exitCodeText = (Get-Content -LiteralPath $exitCodePath -Raw).Trim()
+            if (-not [int]::TryParse($exitCodeText, [ref]$exitCode)) {
+                throw "Smoke child reported an invalid exit code: $exitCodeText"
+            }
+        }
+
+        if (Test-Path -LiteralPath $stdoutPath -PathType Leaf) {
+            $output += @(Get-Content -LiteralPath $stdoutPath)
+        }
+        if (Test-Path -LiteralPath $stderrPath -PathType Leaf) {
+            $output += @(Get-Content -LiteralPath $stderrPath)
+        }
+        if (Test-Path -LiteralPath $helperStdoutPath -PathType Leaf) {
+            $output += @(Get-Content -LiteralPath $helperStdoutPath)
+        }
+        if (Test-Path -LiteralPath $helperStderrPath -PathType Leaf) {
+            $output += @(Get-Content -LiteralPath $helperStderrPath)
+        }
     }
     finally {
         $ErrorActionPreference = $previousErrorActionPreference
-        if (Test-Path -LiteralPath $smokeLogPath -PathType Leaf) {
-            Remove-Item -LiteralPath $smokeLogPath -Force
+        if ($null -ne $process) {
+            if ($processStarted) {
+                Stop-SmokeProcessTree -Process $process
+            }
+            $process.Dispose()
+        }
+        foreach ($temporaryLogPath in @(
+            $smokeLogPath,
+            $stdoutPath,
+            $stderrPath,
+            $helperStdoutPath,
+            $helperStderrPath,
+            $exitCodePath
+        )) {
+            if (Test-Path -LiteralPath $temporaryLogPath -PathType Leaf) {
+                Remove-Item -LiteralPath $temporaryLogPath -Force
+            }
         }
         if ((Test-Path -LiteralPath $smokeLogDir -PathType Container) -and -not (Get-ChildItem -LiteralPath $smokeLogDir -Force)) {
             Remove-Item -LiteralPath $smokeLogDir -Force
         }
     }
     $output | ForEach-Object { Write-Host $_ }
+
+    if ($timedOut) {
+        throw "$SmokePath timed out after ${PerTestTimeoutSec}s"
+    }
 
     $outputText = ($output | Out-String)
     $seriousErrorLines = @($output | Where-Object {
@@ -95,6 +204,7 @@ $smokeTests = @(Get-SmokeTests)
 Write-Host "Godot: $godotPath"
 Write-Host "Project: $ProjectPath"
 Write-Host "Smoke count: $($smokeTests.Count)"
+Write-Host "Per-test timeout: ${PerTestTimeoutSec}s"
 
 $passedCount = 0
 $failures = [System.Collections.Generic.List[object]]::new()

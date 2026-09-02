@@ -30,17 +30,401 @@
 .PARAMETER KeepLast
     Number of recent run logs to retain (default 30). Failing logs are retained
     like any other; only count-based pruning is applied.
+
+.PARAMETER Source
+    Run from the live checkout or from a detached snapshot of its current HEAD.
+    The default is snapshot so a nightly run cannot observe mid-run WIP changes.
+
+.PARAMETER SmokeSubset
+    Optional res:// smoke paths for a small diagnostic run. The default remains
+    the full *_smoke.gd suite.
 #>
 param(
     [string]$GodotExe = "",
     [string]$LogDir = "",
-    [int]$KeepLast = 30
+    [ValidateRange(1, 3650)]
+    [int]$KeepLast = 30,
+    [ValidateSet("live", "snapshot")]
+    [string]$Source = "snapshot",
+    [string[]]$SmokeSubset = @(),
+    [ValidateRange(1, 86400)]
+    [int]$PerTestTimeoutSec = 300,
+    [ValidateRange(1, 3600)]
+    [int]$FingerprintTimeoutSec = 600
 )
 
 $ErrorActionPreference = "Stop"
 $tools = $PSScriptRoot
 
 . (Join-Path $tools "nightly_smoke_result_policy.ps1")
+. (Join-Path $tools "nightly_snapshot_cache.ps1")
+
+function Write-NightlyLog {
+    param([AllowEmptyString()][string]$Message)
+
+    Add-Content -LiteralPath $script:logPath -Value $Message -Encoding UTF8
+    Write-Host $Message
+}
+
+function Get-NightlySourceFingerprint {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$RepositoryRoot,
+        [Parameter(Mandatory = $true)]
+        [int]$TimeoutSec
+    )
+
+    $job = Start-Job -ScriptBlock {
+        param($Root)
+        $ErrorActionPreference = "Continue"
+        try {
+            $headLines = @(& git -C $Root rev-parse HEAD 2>$null)
+            if ($LASTEXITCODE -ne 0 -or $headLines.Count -eq 0) {
+                throw "git rev-parse HEAD failed"
+            }
+            $head = $headLines[0].ToString().Trim()
+
+            $branchLines = @(& git -C $Root symbolic-ref --short -q HEAD 2>$null)
+            $branch = if ($branchLines.Count -gt 0) {
+                $branchLines[0].ToString().Trim()
+            }
+            else {
+                "(detached)"
+            }
+
+            $diffLines = @(& git -C $Root diff --stat 2>$null)
+            if ($LASTEXITCODE -ne 0) {
+                throw "git diff --stat failed"
+            }
+            $diffStat = if ($diffLines.Count -gt 0) {
+                $diffLines[$diffLines.Count - 1].ToString().Trim()
+            }
+            else {
+                "(clean)"
+            }
+
+            $statusLines = @(& git -C $Root status --porcelain=v1 --untracked-files=all 2>$null)
+            if ($LASTEXITCODE -ne 0) {
+                throw "git status --porcelain failed"
+            }
+            $sortedStatus = @($statusLines | ForEach-Object { $_.ToString() } | Sort-Object)
+            $trackedCount = @($sortedStatus | Where-Object { $_ -notmatch '^\?\?' }).Count
+            $untrackedCount = @($sortedStatus | Where-Object { $_ -match '^\?\?' }).Count
+            $statusBytes = [System.Text.Encoding]::UTF8.GetBytes(($sortedStatus -join "`n"))
+            $sha256 = [System.Security.Cryptography.SHA256]::Create()
+            try {
+                $statusSha256 = [System.BitConverter]::ToString($sha256.ComputeHash($statusBytes)).Replace("-", "").ToLowerInvariant()
+            }
+            finally {
+                $sha256.Dispose()
+            }
+
+            [pscustomobject]@{
+                Available = $true
+                Head = $head
+                Branch = $branch
+                DiffStat = $diffStat
+                TrackedCount = $trackedCount
+                UntrackedCount = $untrackedCount
+                StatusSha256 = $statusSha256
+                Error = ""
+            }
+        }
+        catch {
+            [pscustomobject]@{
+                Available = $false
+                Error = $_.Exception.Message
+            }
+        }
+    } -ArgumentList $RepositoryRoot
+
+    try {
+        $completed = Wait-Job -Job $job -Timeout $TimeoutSec
+        if ($null -eq $completed) {
+            Stop-Job -Job $job
+            return [pscustomobject]@{
+                Available = $false
+                Error = "timed out after ${TimeoutSec}s"
+            }
+        }
+        $received = @(Receive-Job -Job $job)
+        if ($received.Count -eq 0) {
+            return [pscustomobject]@{
+                Available = $false
+                Error = "fingerprint job produced no result"
+            }
+        }
+        return $received[$received.Count - 1]
+    }
+    finally {
+        Remove-Job -Job $job -Force -ErrorAction SilentlyContinue
+    }
+}
+
+function Assert-NightlySnapshotPath {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$SnapshotRoot,
+        [Parameter(Mandatory = $true)]
+        [string]$SnapshotPath
+    )
+
+    $rootFull = [System.IO.Path]::GetFullPath($SnapshotRoot).TrimEnd('\', '/')
+    $pathFull = [System.IO.Path]::GetFullPath($SnapshotPath).TrimEnd('\', '/')
+    $expected = [System.IO.Path]::GetFullPath((Join-Path $rootFull "snapshot")).TrimEnd('\', '/')
+    if (-not $pathFull.Equals($expected, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "Refusing unsafe nightly snapshot path: $pathFull"
+    }
+    return $pathFull
+}
+
+function Invoke-NightlyGitCommand {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$RepositoryRoot,
+        [Parameter(Mandatory = $true)]
+        [string[]]$Arguments,
+        [switch]$SuppressStderr
+    )
+
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        # Windows PowerShell promotes redirected native stderr (including benign
+        # Git warnings) to ErrorRecord objects under Stop. Preserve the output
+        # and judge the command exclusively by its native exit code.
+        $ErrorActionPreference = "Continue"
+        if ($SuppressStderr) {
+            $output = @(& git -C $RepositoryRoot @Arguments 2>$null)
+        }
+        else {
+            $output = @(& git -C $RepositoryRoot @Arguments 2>&1)
+        }
+        $exitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
+
+    return [pscustomobject]@{
+        Output = $output
+        ExitCode = $exitCode
+    }
+}
+
+function Reset-NightlySnapshot {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$RepositoryRoot,
+        [Parameter(Mandatory = $true)]
+        [string]$Head,
+        [Parameter(Mandatory = $true)]
+        [string]$SnapshotRoot,
+        [Parameter(Mandatory = $true)]
+        [string]$SnapshotBackingPath,
+        [Parameter(Mandatory = $true)]
+        [string]$CacheBackingPath
+    )
+
+    New-Item -ItemType Directory -Force -Path $SnapshotRoot | Out-Null
+    $snapshotPath = Assert-NightlySnapshotPath `
+        -SnapshotRoot $SnapshotRoot `
+        -SnapshotPath (Join-Path $SnapshotRoot "snapshot")
+    $snapshotRootFull = [System.IO.Path]::GetFullPath($SnapshotRoot).TrimEnd('\', '/')
+    $snapshotBackingFull = [System.IO.Path]::GetFullPath($SnapshotBackingPath).TrimEnd('\', '/')
+    $cacheBackingFull = [System.IO.Path]::GetFullPath($CacheBackingPath).TrimEnd('\', '/')
+    $repositoryFull = [System.IO.Path]::GetFullPath($RepositoryRoot).TrimEnd('\', '/')
+    foreach ($backing in @($snapshotBackingFull, $cacheBackingFull)) {
+        if ($backing.StartsWith(
+            $snapshotRootFull + [System.IO.Path]::DirectorySeparatorChar,
+            [System.StringComparison]::OrdinalIgnoreCase
+        ) -or $backing.StartsWith(
+            $repositoryFull + [System.IO.Path]::DirectorySeparatorChar,
+            [System.StringComparison]::OrdinalIgnoreCase
+        )) {
+            throw "Nightly backing paths must be outside the snapshot root and source repository"
+        }
+    }
+    if ($cacheBackingFull.StartsWith(
+        $snapshotBackingFull + [System.IO.Path]::DirectorySeparatorChar,
+        [System.StringComparison]::OrdinalIgnoreCase
+    ) -or $snapshotBackingFull.StartsWith(
+        $cacheBackingFull + [System.IO.Path]::DirectorySeparatorChar,
+        [System.StringComparison]::OrdinalIgnoreCase
+    )) {
+        throw "Nightly snapshot and cache backing paths must not contain each other"
+    }
+    New-Item -ItemType Directory -Force -Path (Split-Path $snapshotBackingFull -Parent) | Out-Null
+
+    $logicalSnapshotIsJunction = $false
+    $activeSnapshotBackingFull = $snapshotBackingFull
+    if (Test-Path -LiteralPath $snapshotPath) {
+        $logicalSnapshotItem = Get-Item -LiteralPath $snapshotPath -Force
+        $logicalSnapshotIsJunction = (
+            ($logicalSnapshotItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0
+        )
+        if ($logicalSnapshotIsJunction) {
+            $logicalTarget = @($logicalSnapshotItem.Target)[0]
+            if ([string]::IsNullOrWhiteSpace($logicalTarget)) {
+                throw "Nightly snapshot junction has no target"
+            }
+            $activeSnapshotBackingFull = [System.IO.Path]::GetFullPath($logicalTarget).TrimEnd('\', '/')
+        }
+    }
+    if ($activeSnapshotBackingFull.StartsWith(
+        $snapshotRootFull + [System.IO.Path]::DirectorySeparatorChar,
+        [System.StringComparison]::OrdinalIgnoreCase
+    ) -or $activeSnapshotBackingFull.StartsWith(
+        $repositoryFull + [System.IO.Path]::DirectorySeparatorChar,
+        [System.StringComparison]::OrdinalIgnoreCase
+    )) {
+        throw "Active nightly snapshot backing is not isolated"
+    }
+
+    $listResult = Invoke-NightlyGitCommand `
+        -RepositoryRoot $RepositoryRoot `
+        -Arguments @("worktree", "list", "--porcelain") `
+        -SuppressStderr
+    if ($listResult.ExitCode -ne 0) {
+        throw "git worktree list failed with exit code $($listResult.ExitCode)"
+    }
+    $registeredPaths = @($listResult.Output |
+        Where-Object { $_ -like 'worktree *' } |
+        ForEach-Object { $_.Substring(9).Trim() })
+    $registeredMatches = @($registeredPaths | Where-Object {
+        try {
+            $registeredFull = [System.IO.Path]::GetFullPath($_).TrimEnd('\', '/')
+            $registeredFull.Equals($snapshotPath, [System.StringComparison]::OrdinalIgnoreCase) -or
+                $registeredFull.Equals($snapshotBackingFull, [System.StringComparison]::OrdinalIgnoreCase) -or
+                $registeredFull.Equals($activeSnapshotBackingFull, [System.StringComparison]::OrdinalIgnoreCase)
+        }
+        catch {
+            $false
+        }
+    })
+    if ($registeredMatches.Count -gt 1) {
+        throw "Multiple registered nightly snapshot worktrees require manual inspection"
+    }
+    if ($logicalSnapshotIsJunction -and
+        -not $activeSnapshotBackingFull.Equals(
+            $snapshotBackingFull,
+            [System.StringComparison]::OrdinalIgnoreCase
+        ) -and $registeredMatches.Count -ne 1) {
+        throw "Nightly snapshot junction target is not a registered worktree"
+    }
+
+    $activeSnapshotCachePath = Join-Path $activeSnapshotBackingFull ".godot"
+    $snapshotCachePath = Join-Path $snapshotBackingFull ".godot"
+    $legacyCachePath = Join-Path $snapshotPath ".godot"
+    $cacheCandidates = @()
+    if (Test-Path -LiteralPath $activeSnapshotCachePath) {
+        $cacheCandidates += $activeSnapshotCachePath
+    }
+    if (-not $logicalSnapshotIsJunction -and (Test-Path -LiteralPath $legacyCachePath)) {
+        $cacheCandidates += $legacyCachePath
+    }
+    if ($cacheCandidates.Count -gt 1) {
+        throw "Multiple nightly snapshot caches require manual inspection"
+    }
+
+    $cacheState = "cold"
+    $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+    $previousErrorActionPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Stop"
+
+    if ($cacheCandidates.Count -eq 1) {
+        $cacheSourcePath = $cacheCandidates[0]
+        $cacheItem = Get-Item -LiteralPath $cacheSourcePath -Force
+        if (($cacheItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+            $linkTarget = @($cacheItem.Target)[0]
+            if ([string]::IsNullOrWhiteSpace($linkTarget) -or
+                -not [System.IO.Path]::GetFullPath($linkTarget).TrimEnd('\', '/').Equals(
+                    $cacheBackingFull,
+                    [System.StringComparison]::OrdinalIgnoreCase
+                )) {
+                throw "Nightly snapshot cache junction targets an unexpected path"
+            }
+            [System.IO.Directory]::Delete($cacheSourcePath, $false)
+            $cacheState = "retained"
+        }
+        else {
+            if (Test-Path -LiteralPath $cacheBackingFull) {
+                if (@(Get-ChildItem -LiteralPath $cacheBackingFull -Force | Select-Object -First 1).Count -gt 0) {
+                    throw "Both nightly cache source and non-empty cache backing exist"
+                }
+                Remove-Item -LiteralPath $cacheBackingFull -Force
+            }
+            Move-Item -LiteralPath $cacheSourcePath -Destination $cacheBackingFull
+            $cacheState = if ($cacheSourcePath.Equals(
+                $legacyCachePath,
+                [System.StringComparison]::OrdinalIgnoreCase
+            )) {
+                "migrated"
+            }
+            else {
+                "retained"
+            }
+        }
+    }
+    elseif (Test-Path -LiteralPath $cacheBackingFull -PathType Container) {
+        $cacheState = "retained"
+    }
+
+    try {
+        if ($logicalSnapshotIsJunction) {
+            [System.IO.Directory]::Delete($snapshotPath, $false)
+        }
+
+        if ($registeredMatches.Count -eq 1) {
+            $registeredSnapshotPath = $registeredMatches[0]
+            $removeResult = Invoke-NightlyGitCommand `
+                -RepositoryRoot $RepositoryRoot `
+                -Arguments @("worktree", "remove", "--force", "--", $registeredSnapshotPath)
+            $removeResult.Output | ForEach-Object { Write-NightlyLog $_.ToString() }
+            if ($removeResult.ExitCode -ne 0) {
+                throw "git worktree remove failed with exit code $($removeResult.ExitCode)"
+            }
+        }
+        elseif ((Test-Path -LiteralPath $snapshotPath) -or
+            (Test-Path -LiteralPath $snapshotBackingFull)) {
+            throw "Unregistered nightly snapshot storage requires manual inspection"
+        }
+
+        $addResult = Invoke-NightlyGitCommand `
+            -RepositoryRoot $RepositoryRoot `
+            -Arguments @("worktree", "add", "--detach", "--", $snapshotBackingFull, $Head)
+        $addResult.Output | ForEach-Object { Write-NightlyLog $_.ToString() }
+        if ($addResult.ExitCode -ne 0) {
+            throw "git worktree add failed with exit code $($addResult.ExitCode)"
+        }
+
+        if (Test-Path -LiteralPath $cacheBackingFull -PathType Container) {
+            Move-Item -LiteralPath $cacheBackingFull -Destination $snapshotCachePath
+        }
+        else {
+            New-Item -ItemType Directory -Force -Path $snapshotCachePath | Out-Null
+        }
+        New-Item `
+            -ItemType Junction `
+            -Path $snapshotPath `
+            -Target $snapshotBackingFull | Out-Null
+    }
+    catch {
+        throw
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+        $stopwatch.Stop()
+    }
+
+    return [pscustomobject]@{
+        Path = $snapshotPath
+        StoragePath = $snapshotBackingFull
+        Head = $Head
+        CacheState = $cacheState
+        CachePath = $snapshotCachePath
+        PrepareElapsedSec = [int][Math]::Ceiling($stopwatch.Elapsed.TotalSeconds)
+    }
+}
 
 if ([string]::IsNullOrWhiteSpace($LogDir)) {
     $LogDir = Join-Path $env:LOCALAPPDATA "LingpiaNightlySmoke"
@@ -50,28 +434,57 @@ $LogDir = (Resolve-Path -LiteralPath $LogDir).Path
 
 $stamp = [DateTime]::Now.ToString("yyyyMMdd_HHmmss")
 $logPath = Join-Path $LogDir ("nightly_smoke_{0}.log" -f $stamp)
-
-. (Join-Path $tools "resolve_godot_exe.ps1")
-$godot = Resolve-GodotConsolePath -GodotExe $GodotExe
-
 $started = Get-Date
-("=== 환격전 nightly full smoke (load + all smokes): {0} ===" -f $stamp) | Tee-Object -FilePath $logPath
-("Godot: {0}" -f $godot) | Tee-Object -FilePath $logPath -Append
-("LogDir: {0}" -f $LogDir) | Tee-Object -FilePath $logPath -Append
+$lastResultPath = Join-Path $LogDir "LAST_RESULT.txt"
+$lastAbortedPath = Join-Path $LogDir "LAST_ABORTED.txt"
+$lastSuccessPath = Join-Path $LogDir "LAST_SUCCESS.txt"
+$headForSummary = "pending"
+$stage = "start"
+$code = 1
+$result = "FAIL"
+
+if (Test-Path -LiteralPath $lastResultPath -PathType Leaf) {
+    $previousSummary = (Get-Content -LiteralPath $lastResultPath -Raw).Trim()
+    $abortedSummary = ConvertTo-NightlyAbortedSummary -Summary $previousSummary
+    if ($null -ne $abortedSummary) {
+        Set-Content -LiteralPath $lastAbortedPath -Value $abortedSummary -Encoding UTF8
+    }
+}
+
+function Set-NightlyIncompleteCheckpoint {
+    param([Parameter(Mandatory = $true)][string]$CheckpointStage)
+
+    $elapsed = [int]((Get-Date) - $started).TotalSeconds
+    $summary = New-NightlySmokeSummary `
+        -Timestamp $started `
+        -Result "INCOMPLETE" `
+        -Stage $CheckpointStage `
+        -ExitCode "pending" `
+        -ElapsedSec $elapsed `
+        -Source $Source `
+        -Head $headForSummary `
+        -LogPath $logPath
+    Set-Content -LiteralPath $lastResultPath -Value $summary -Encoding UTF8
+}
+
+Set-NightlyIncompleteCheckpoint -CheckpointStage $stage
 
 function Invoke-Sub {
     param([string]$Name, [scriptblock]$Body)
-    ("" ) | Tee-Object -FilePath $logPath -Append
-    ("--- {0} ---" -f $Name) | Tee-Object -FilePath $logPath -Append
+    Write-NightlyLog ""
+    Write-NightlyLog ("--- {0} ---" -f $Name)
     $prev = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
-        & $Body *>&1 | Tee-Object -FilePath $logPath -Append
-        ("--- {0}: PASS ---" -f $Name) | Tee-Object -FilePath $logPath -Append
+        & $Body *>&1 | ForEach-Object {
+            Write-NightlyLog $_.ToString()
+            Write-Output $_
+        }
+        Write-NightlyLog ("--- {0}: PASS ---" -f $Name)
         return 0
     }
     catch {
-        ("--- {0}: FAIL ({1}) ---" -f $Name, $_.Exception.Message) | Tee-Object -FilePath $logPath -Append
+        Write-NightlyLog ("--- {0}: FAIL ({1}) ---" -f $Name, $_.Exception.Message)
         return 1
     }
     finally {
@@ -79,26 +492,179 @@ function Invoke-Sub {
     }
 }
 
-$loadResult = Invoke-Sub "headless load check" {
-    & (Join-Path $tools "run_headless_load_check.ps1") -GodotExe $godot
+try {
+    "=== Godot nightly smoke (load + smokes): $stamp ===" | Set-Content -LiteralPath $logPath -Encoding UTF8
+    Write-NightlyLog ("Started: {0}" -f $started.ToString("o"))
+    Write-NightlyLog ("Source: source={0}" -f $Source)
+    Write-NightlyLog ("LogDir: {0}" -f $LogDir)
+
+    $liveProjectPath = (Resolve-Path (Join-Path $tools "..")).Path
+    $previousErrorActionPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $repoRootLines = @(& git -C $liveProjectPath rev-parse --show-toplevel 2>$null)
+        if ($LASTEXITCODE -ne 0 -or $repoRootLines.Count -eq 0) {
+            throw "Unable to resolve repository root for nightly smoke"
+        }
+        $repositoryRoot = $repoRootLines[0].ToString().Trim()
+        $headLines = @(& git -C $repositoryRoot rev-parse HEAD 2>$null)
+        if ($LASTEXITCODE -ne 0 -or $headLines.Count -eq 0) {
+            throw "Unable to resolve HEAD for nightly smoke"
+        }
+        $headForSummary = $headLines[0].ToString().Trim()
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
+
+    $stage = "fingerprint"
+    Set-NightlyIncompleteCheckpoint -CheckpointStage $stage
+    $fingerprint = Get-NightlySourceFingerprint `
+        -RepositoryRoot $repositoryRoot `
+        -TimeoutSec $FingerprintTimeoutSec
+    if ($fingerprint.Available) {
+        Write-NightlyLog ("Fingerprint: head={0} branch={1} diff_stat={2} tracked={3} untracked={4} status_sha256={5}" -f `
+            $fingerprint.Head,
+            $fingerprint.Branch,
+            $fingerprint.DiffStat,
+            $fingerprint.TrackedCount,
+            $fingerprint.UntrackedCount,
+            $fingerprint.StatusSha256)
+    }
+    else {
+        Write-NightlyLog ("Fingerprint: fingerprint=unavailable reason={0}" -f $fingerprint.Error)
+    }
+
+    $runProjectPath = $liveProjectPath
+    $runTools = $tools
+    if ($Source -eq "snapshot") {
+        $stage = "snapshot"
+        Set-NightlyIncompleteCheckpoint -CheckpointStage $stage
+        if ([string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) {
+            throw "LOCALAPPDATA is unavailable for nightly snapshot"
+        }
+        $snapshotRoot = Join-Path $env:LOCALAPPDATA "LingpiaNightlySmoke"
+        $snapshotStorageRoot = Join-Path `
+            ([System.IO.Path]::GetPathRoot($repositoryRoot)) `
+            "LingpiaNightlySmoke"
+        $snapshotBackingPath = Join-Path $snapshotStorageRoot "snapshot"
+        $cacheBackingPath = Join-Path $snapshotStorageRoot "snapshot.godot-cache"
+        $snapshot = Reset-NightlySnapshot `
+            -RepositoryRoot $repositoryRoot `
+            -Head $headForSummary `
+            -SnapshotRoot $snapshotRoot `
+            -SnapshotBackingPath $snapshotBackingPath `
+            -CacheBackingPath $cacheBackingPath
+        $runProjectPath = Join-Path $snapshot.Path "godot"
+        $runTools = Join-Path $runProjectPath "tools"
+        Write-NightlyLog ("Snapshot: path={0} head={1} storage_backing={2} reimport_cache={3} cache_path={4} prepare_elapsed={5}s" -f `
+            $snapshot.Path,
+            $snapshot.Head,
+            $snapshot.StoragePath,
+            $snapshot.CacheState,
+            $snapshot.CachePath,
+            $snapshot.PrepareElapsedSec)
+        $stage = "snapshot-cache"
+        Set-NightlyIncompleteCheckpoint -CheckpointStage $stage
+        $cacheSync = Sync-NightlySnapshotImportedCache `
+            -SourceProjectPath $liveProjectPath `
+            -SnapshotProjectPath $runProjectPath
+        Write-NightlyLog ("Snapshot cache: scanned={0} compatible={1} copied={2} invalidated={3} reimport_seed_elapsed={4}s" -f `
+            $cacheSync.ScannedImports,
+            $cacheSync.CompatibleImports,
+            $cacheSync.CopiedArtifacts,
+            $cacheSync.InvalidatedArtifacts,
+            $cacheSync.ElapsedSec)
+    }
+    else {
+        Write-NightlyLog ("Live: path={0}" -f $runProjectPath)
+    }
+
+    . (Join-Path $tools "resolve_godot_exe.ps1")
+    $godot = Resolve-GodotConsolePath -GodotExe $GodotExe
+    Write-NightlyLog ("Godot: {0}" -f $godot)
+    Write-NightlyLog ("Smoke subset count: {0}" -f $SmokeSubset.Count)
+    Write-NightlyLog ("Per-test timeout: {0}s" -f $PerTestTimeoutSec)
+
+    $stage = "load"
+    Set-NightlyIncompleteCheckpoint -CheckpointStage $stage
+    $loadResult = Invoke-Sub "headless load check" {
+        & (Join-Path $runTools "run_headless_load_check.ps1") `
+            -GodotExe $godot `
+            -ProjectPath $runProjectPath
+    }
+    $loadCode = Get-NightlyStepExitCode -StepOutput @($loadResult)
+    if ($loadCode -ne 0) {
+        $code = 1
+        $result = "FAIL"
+    }
+    else {
+        $stage = "smoke"
+        Set-NightlyIncompleteCheckpoint -CheckpointStage $stage
+        $smokeLabel = if ($SmokeSubset.Count -gt 0) {
+            "smoke subset ($($SmokeSubset.Count))"
+        }
+        else {
+            "full smoke suite (all *_smoke.gd)"
+        }
+        $smokeResult = Invoke-Sub $smokeLabel {
+            $smokeArgs = @{
+                GodotExe = $godot
+                ProjectPath = $runProjectPath
+                PerTestTimeoutSec = $PerTestTimeoutSec
+            }
+            if ($SmokeSubset.Count -gt 0) {
+                $smokeArgs.Tests = $SmokeSubset
+            }
+            & (Join-Path $runTools "run_smoke_tests.ps1") @smokeArgs
+        }
+        $smokeCode = Get-NightlyStepExitCode -StepOutput @($smokeResult)
+        $code = Get-NightlyCombinedExitCode `
+            -LoadOutput @($loadResult) `
+            -SmokeOutput @($smokeResult)
+        if ($smokeCode -eq 0 -and $code -eq 0) {
+            $result = "PASS"
+            $stage = "complete"
+        }
+        else {
+            $result = "FAIL"
+            $stage = "smoke"
+        }
+    }
 }
-$smokeResult = Invoke-Sub "full smoke suite (all *_smoke.gd)" {
-    & (Join-Path $tools "run_smoke_tests.ps1") -GodotExe $godot
+catch {
+    $code = 1
+    $result = "FAIL"
+    if (Test-Path -LiteralPath $logPath -PathType Leaf) {
+        Write-NightlyLog ("--- nightly runner: FAIL ({0}) ---" -f $_.Exception.Message)
+    }
 }
+finally {
+    $elapsed = [int]((Get-Date) - $started).TotalSeconds
+    $summary = New-NightlySmokeSummary `
+        -Timestamp $started `
+        -Result $result `
+        -Stage $stage `
+        -ExitCode $code.ToString() `
+        -ElapsedSec $elapsed `
+        -Source $Source `
+        -Head $headForSummary `
+        -LogPath $logPath
 
-$code = Get-NightlyCombinedExitCode -LoadOutput @($loadResult) -SmokeOutput @($smokeResult)
-$elapsed = [int]((Get-Date) - $started).TotalSeconds
-$result = if ($code -eq 0) { "PASS" } else { "FAIL" }
-$summary = ("{0} | RESULT={1} EXIT={2} ELAPSED={3}s | LOG={4}" -f $stamp, $result, $code, $elapsed, $logPath)
+    if (Test-Path -LiteralPath $logPath -PathType Leaf) {
+        Write-NightlyLog ""
+        Write-NightlyLog ("=== {0} ===" -f $summary)
+    }
+    Set-Content -LiteralPath $lastResultPath -Value $summary -Encoding UTF8
+    if (Test-NightlyShouldWriteSuccess -Summary $summary) {
+        Set-Content -LiteralPath $lastSuccessPath -Value $summary -Encoding UTF8
+    }
 
-("") | Tee-Object -FilePath $logPath -Append
-("=== {0} ===" -f $summary) | Tee-Object -FilePath $logPath -Append
-Set-Content -LiteralPath (Join-Path $LogDir "LAST_RESULT.txt") -Value $summary -Encoding UTF8
-
-# Count-based prune (keep newest $KeepLast run logs).
-Get-ChildItem -LiteralPath $LogDir -Filter "nightly_smoke_*.log" -ErrorAction SilentlyContinue |
-    Sort-Object LastWriteTime -Descending |
-    Select-Object -Skip $KeepLast |
-    Remove-Item -Force -ErrorAction SilentlyContinue
+    # Count-based prune (keep newest $KeepLast run logs).
+    Get-ChildItem -LiteralPath $LogDir -Filter "nightly_smoke_*.log" -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending |
+        Select-Object -Skip $KeepLast |
+        Remove-Item -Force -ErrorAction SilentlyContinue
+}
 
 exit $code

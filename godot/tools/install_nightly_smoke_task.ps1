@@ -25,12 +25,21 @@
 .PARAMETER TaskName
     Scheduled task name (default "LingpiaNightlySmoke").
 
+.PARAMETER Source
+    Nightly runner source mode. Defaults to the detached HEAD snapshot.
+
+.PARAMETER ExecutionTimeLimit
+    ISO-8601 task execution limit. Defaults to PT3H.
+
 .PARAMETER Uninstall
     Remove the task instead of creating it.
 #>
 param(
     [string]$Time = "03:00",
     [string]$TaskName = "LingpiaNightlySmoke",
+    [ValidateSet("live", "snapshot")]
+    [string]$Source = "snapshot",
+    [string]$ExecutionTimeLimit = "PT3H",
     [switch]$Uninstall
 )
 
@@ -51,15 +60,24 @@ if ($Uninstall) {
 $job = (Resolve-Path -LiteralPath (Join-Path $tools "run_nightly_smoke.ps1")).Path
 $psExe = (Get-Command powershell.exe).Source
 $startAt = [DateTime]::Parse($Time)
+try {
+    $taskExecutionTimeLimit = [System.Xml.XmlConvert]::ToTimeSpan($ExecutionTimeLimit)
+}
+catch {
+    throw "ExecutionTimeLimit must be an ISO-8601 duration such as PT3H"
+}
+if ($taskExecutionTimeLimit -le [TimeSpan]::Zero) {
+    throw "ExecutionTimeLimit must be greater than zero"
+}
 
 $action = New-ScheduledTaskAction -Execute $psExe `
-    -Argument ('-NoProfile -ExecutionPolicy Bypass -File "{0}"' -f $job)
+    -Argument ('-NoProfile -ExecutionPolicy Bypass -File "{0}" -Source {1}' -f $job, $Source)
 $trigger = New-ScheduledTaskTrigger -Daily -At $startAt
 $settings = New-ScheduledTaskSettingsSet `
     -StartWhenAvailable `
     -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries `
-    -ExecutionTimeLimit (New-TimeSpan -Hours 3)
+    -ExecutionTimeLimit $taskExecutionTimeLimit
 $principal = New-ScheduledTaskPrincipal `
     -UserId ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name) `
     -LogonType Interactive `
@@ -67,10 +85,10 @@ $principal = New-ScheduledTaskPrincipal `
 
 Register-ScheduledTask -TaskName $TaskName `
     -Action $action -Trigger $trigger -Settings $settings -Principal $principal `
-    -Description "환격전: nightly full smoke suite (all *_smoke.gd)" `
+    -Description "환격전: nightly smoke suite ($Source source)" `
     -Force | Out-Null
 
-Write-Host "Registered scheduled task '$TaskName' (daily $Time, current user, non-elevated)."
+Write-Host "Registered scheduled task '$TaskName' (daily $Time, source $Source, limit $ExecutionTimeLimit, current user, non-elevated)."
 Write-Host "Runs:    $job"
 Write-Host "Logs:    %LOCALAPPDATA%\LingpiaNightlySmoke (LAST_RESULT.txt = latest verdict)"
 Write-Host "Run now: Start-ScheduledTask -TaskName $TaskName"

@@ -16,6 +16,8 @@ $scriptErrorFixture = "res://tests/fixtures/runner_script_error_line_fixture.gd"
 $fatalFixture = "res://tests/fixtures/runner_fatal_line_fixture.gd"
 $certificateSubstringFixture = "res://tests/fixtures/runner_certificate_substring_error_fixture.gd"
 $exactCertificateFixture = "res://tests/fixtures/runner_exact_certificate_error_fixture.gd"
+$timeoutFixture = "res://tests/fixtures/runner_timeout_fixture.gd"
+$exitFailureFixture = "res://tests/fixtures/runner_exit_failure_fixture.gd"
 
 function Assert-RejectedBySmokeRunner {
     param(
@@ -66,6 +68,60 @@ function Assert-SmokeRunnerContinuesAfterFailure {
     }
 }
 
+function Assert-SmokeRunnerTimesOutHungFixture {
+    $captured = [System.Collections.Generic.List[string]]::new()
+    $failure = ""
+    $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+    try {
+        & $runnerPath `
+            -GodotExe $godotPath `
+            -ProjectPath $ProjectPath `
+            -Tests @($timeoutFixture) `
+            -PerTestTimeoutSec 5 6>&1 |
+            ForEach-Object { $captured.Add($_.ToString()) }
+    }
+    catch {
+        $failure = $_.Exception.Message
+    }
+    finally {
+        $stopwatch.Stop()
+    }
+
+    $capturedText = $captured -join "`n"
+    $expectedTimeout = "$timeoutFixture timed out after 5s"
+    if ($capturedText -notmatch [regex]::Escape("==> $timeoutFixture") -or
+        $capturedText -notmatch [regex]::Escape("FAILED: $timeoutFixture") -or
+        $capturedText -notmatch [regex]::Escape($expectedTimeout) -or
+        $capturedText -notmatch "Smoke summary: PASS=0 FAIL=1 TOTAL=1" -or
+        $failure -notmatch "Godot smoke suite failed: 1 of 1 tests failed") {
+        throw "Smoke runner failed to classify the hung fixture as a timeout"
+    }
+    if ($stopwatch.Elapsed.TotalSeconds -gt 30) {
+        throw "Smoke runner timeout fixture exceeded the 30s verifier budget"
+    }
+}
+
+function Assert-SmokeRunnerPreservesExitCode {
+    $captured = [System.Collections.Generic.List[string]]::new()
+    $failure = ""
+    try {
+        & $runnerPath `
+            -GodotExe $godotPath `
+            -ProjectPath $ProjectPath `
+            -Tests @($exitFailureFixture) 6>&1 |
+            ForEach-Object { $captured.Add($_.ToString()) }
+    }
+    catch {
+        $failure = $_.Exception.Message
+    }
+
+    $capturedText = $captured -join "`n"
+    if ($capturedText -notmatch [regex]::Escape("$exitFailureFixture failed with exit code 7") -or
+        $failure -notmatch "Godot smoke suite failed: 1 of 1 tests failed") {
+        throw "Smoke runner failed to preserve the Godot child exit code"
+    }
+}
+
 # A warning includes a GDScript backtrace in Godot 4.6. That backtrace must not
 # turn an otherwise successful smoke into a false failure.
 & $runnerPath -GodotExe $godotPath -ProjectPath $ProjectPath -Tests @($warningFixture)
@@ -85,5 +141,7 @@ Assert-RejectedBySmokeRunner -Fixture $scriptErrorFixture -Label "SCRIPT ERROR"
 Assert-RejectedBySmokeRunner -Fixture $fatalFixture -Label "FATAL"
 Assert-RejectedBySmokeRunner -Fixture $certificateSubstringFixture -Label "certificate-substring ERROR"
 Assert-SmokeRunnerContinuesAfterFailure
+Assert-SmokeRunnerTimesOutHungFixture
+Assert-SmokeRunnerPreservesExitCode
 
 Write-Host "smoke runner classifier: ok"
