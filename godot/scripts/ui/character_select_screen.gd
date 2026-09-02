@@ -24,6 +24,9 @@ const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const BattleEntryBackgroundPrewarm := preload("res://scripts/ui/battle_entry_background_prewarm.gd")
 const PremiumPanelFrame := preload("res://scripts/hud/premium_panel_frame.gd")
 const CharacterSelectPreviewVfxHost := preload("res://scripts/ui/character_select_preview_vfx_host.gd")
+const CharacterSelectLive2DTouchCursor := preload(
+	"res://scripts/ui/character_select_live2d_touch_cursor.gd"
+)
 const TowerAscentFeatureFlags := preload(
 	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
 )
@@ -38,19 +41,80 @@ const LEAGUE_BUTTONS := [
 	{"mode": "limit"},
 	{"mode": "mythic"},
 ]
+const CHARACTER_SELECT_SIGNATURE_SKILL_COUNT := 3
+const FULL_BODY_RAIL_DOKKAEBI_WISP_COUNT := 2
+const FULL_BODY_INFO_SECTION_FONT_SIZE := 14
+const FULL_BODY_INFO_LABEL_FONT_SIZE := 12
+const FULL_BODY_INFO_VALUE_FONT_SIZE := 14
 
-# Slice A editorial chrome (D1): chrome stays neutral dark; character accent
-# colors appear only on state elements (selected card, confirm CTA, brackets).
-const CHROME_BG_BASE := Color(0.010, 0.011, 0.014, 1.0)
-const CHROME_BG_UPPER := Color(0.017, 0.019, 0.025, 0.94)
-const CHROME_BG_LOWER := Color(0.008, 0.009, 0.012, 0.97)
-const CHROME_GRID := Color(0.44, 0.48, 0.56, 0.040)
-const CHROME_SCAN := Color(0.44, 0.48, 0.56, 0.020)
-const CHROME_HAIRLINE := Color(0.55, 0.58, 0.66, 0.22)
-const CHROME_PANEL_FILL := Color(0.021, 0.023, 0.029, 0.93)
-const CHROME_PANEL_BORDER := Color(0.46, 0.50, 0.58, 0.30)
-const CHROME_MICROTEXT := Color(0.52, 0.56, 0.64, 0.52)
+# 환격전 Phase 1: selection chrome owns a restrained ink / bronze /
+# dokkaebi-fire palette. Character data colors stay untouched because they
+# are shared by gameplay and other screens.
+const CHROME_BG_BASE := Color(0.008, 0.010, 0.009, 1.0)
+const CHROME_BG_UPPER := Color(0.015, 0.018, 0.016, 0.94)
+const CHROME_BG_LOWER := Color(0.007, 0.008, 0.007, 0.97)
+const CHROME_HAIRLINE := Color(0.72, 0.60, 0.34, 0.22)
+const CHROME_PANEL_FILL := Color(0.020, 0.021, 0.018, 0.94)
+const CHROME_PANEL_BORDER := Color(0.56, 0.42, 0.22, 0.46)
+const CHROME_MICROTEXT := Color(0.67, 0.59, 0.42, 0.28)
+const CHROME_ACCENT := Color(0.24, 0.54, 0.48, 1.0)
+const CHROME_GLOW := Color(0.61, 0.82, 0.72, 1.0)
+const CHROME_GOLD := Color(0.72, 0.60, 0.34, 1.0)
+const LEAGUE_CHROME_COLORS := {
+	"junior": Color(0.25, 0.48, 0.37, 1.0),
+	"champion": Color(0.46, 0.24, 0.38, 1.0),
+	"limit": Color(0.64, 0.25, 0.17, 1.0),
+	"mythic": Color(0.67, 0.52, 0.24, 1.0),
+}
+const LEAGUE_BRUSH_MARK_DURATION := 0.52
+const LEAGUE_BRUSH_MARK_LEFT_STROKE_SHARE := 0.52
+const LEAGUE_BRUSH_MARK_SEAL_UV := Vector2(0.218, 0.525)
+const LEAGUE_BRUSH_MARK_RADIUS_RATIO := 0.42
+const LEAGUE_BRUSH_MARK_COLOR := Color(0.94, 0.10, 0.055, 0.99)
+const LEAGUE_BRUSH_MARK_SHADOW := Color(0.17, 0.012, 0.008, 0.92)
+const LEAGUE_BRUSH_MARK_FLECK := Color(0.29, 0.02, 0.01, 0.34)
+const LEAGUE_BRUSH_MARK_LEFT_PATH := [
+	Vector2(-0.70, -1.18),
+	Vector2(-0.61, -0.84),
+	Vector2(-0.34, -0.36),
+	Vector2(0.0, 0.02),
+]
+const LEAGUE_BRUSH_MARK_RIGHT_PATH := [
+	Vector2(0.0, 0.02),
+	Vector2(0.30, -0.36),
+	Vector2(0.61, -0.86),
+	Vector2(0.92, -1.45),
+]
 const CHROME_DIAG_CUT := 16.0
+const HWANGYEOKJEON_CHROME_BASE := "res://assets/ui/character_select_chrome/hwangyeokjeon/"
+const HWANGYEOKJEON_CHROME_PATHS := {
+	"scroll_frame": HWANGYEOKJEON_CHROME_BASE + "scroll_frame_9p.png",
+	"roster_idle": HWANGYEOKJEON_CHROME_BASE + "roster_card_idle_9p.png",
+	"roster_selected": HWANGYEOKJEON_CHROME_BASE + "roster_card_selected_9p.png",
+	"hanji_band": HWANGYEOKJEON_CHROME_BASE + "hanji_name_band_9p.png",
+	"league_junior": HWANGYEOKJEON_CHROME_BASE + "league_swash_junior.png",
+	"league_champion": HWANGYEOKJEON_CHROME_BASE + "league_swash_champion.png",
+	"league_limit": HWANGYEOKJEON_CHROME_BASE + "league_swash_limit.png",
+	"league_mythic": HWANGYEOKJEON_CHROME_BASE + "league_swash_mythic.png",
+	"skill_socket": HWANGYEOKJEON_CHROME_BASE + "skill_socket.png",
+	"select_button": HWANGYEOKJEON_CHROME_BASE + "select_button_9p.png",
+	"ground_array": HWANGYEOKJEON_CHROME_BASE + "ground_array.png",
+	"overhang_crown": HWANGYEOKJEON_CHROME_BASE + "overhang_gwimyeon_crown.png",
+	"overhang_talisman_left": HWANGYEOKJEON_CHROME_BASE + "overhang_talisman_left.png",
+	"overhang_talisman_right": HWANGYEOKJEON_CHROME_BASE + "overhang_talisman_right.png",
+	"overhang_tassel_short": HWANGYEOKJEON_CHROME_BASE + "overhang_tassel_short.png",
+	"overhang_tassel_long": HWANGYEOKJEON_CHROME_BASE + "overhang_tassel_long.png",
+	"overhang_soul_lantern": HWANGYEOKJEON_CHROME_BASE + "overhang_soul_lantern.png",
+}
+const SCROLL_FRAME_SLICE := Vector4(138.0, 154.0, 138.0, 154.0)
+const ROSTER_CARD_SLICE := Vector4(164.0, 92.0, 88.0, 92.0)
+const HANJI_BAND_SLICE := Vector4(156.0, 76.0, 156.0, 76.0)
+const SELECT_BUTTON_SLICE := Vector4(98.0, 68.0, 98.0, 68.0)
+const SCROLL_OVERHANG_HEADER_RESERVE := 156.0
+# The painted scroll frame keeps a wide carved rail on both sides. Text must
+# clear those source-art margins instead of hugging the panel's logical rect.
+const SCROLL_CONTENT_INSET_LEFT := 42.0
+const SCROLL_CONTENT_INSET_RIGHT := 42.0
 
 @export var battle_scene_path: String = "res://scenes/main.tscn"
 @export_file("*.tscn") var main_menu_scene_path: String = "res://scenes/main_menu.tscn"
@@ -69,7 +133,9 @@ var skill_icon_rects: Dictionary = {}
 var skill_icon_textures: Dictionary = {}
 var skill_config_instances: Dictionary = {}
 var full_body_live2d_textures: Dictionary = {}
+var full_body_live2d_page_records: Dictionary = {}
 var full_body_live2d_still_textures: Dictionary = {}
+var hwangyeokjeon_chrome_textures: Dictionary = {}
 var confirm_rect := Rect2()
 var back_rect := Rect2()
 var junior_rect := Rect2()
@@ -81,6 +147,8 @@ var preview_rect_cache := Rect2()
 var animation_time: float = 0.0
 var preview: Control = null
 var selected_league_mode: String = DEFAULT_LEAGUE_MODE
+var _league_brush_mark_mode: String = DEFAULT_LEAGUE_MODE
+var _league_brush_mark_elapsed: float = LEAGUE_BRUSH_MARK_DURATION
 # Diagonal-cut panel outlines are cached per rect so _draw does not rebuild
 # point arrays every frame; the cache resets when the view size changes.
 var _diag_panel_point_cache: Dictionary = {}
@@ -102,6 +170,7 @@ var entry_background_prewarm: Object = BattleEntryBackgroundPrewarm.new()
 # Slice H: the backdrop VFX host is adopted out of the LivePreview clip and
 # runs fullscreen as this screen's own negative-z child.
 var _backdrop_host: Control = null
+var _live2d_touch_cursor := CharacterSelectLive2DTouchCursor.new()
 
 
 func _get(property: StringName) -> Variant:
@@ -112,6 +181,8 @@ func _get(property: StringName) -> Variant:
 			return _audio_controller.bgm_loop_enabled
 		"character_select_bgm_muted":
 			return _audio_controller.bgm_muted
+		"difficulty_select_sfx_player":
+			return _audio_controller.difficulty_select_player
 		"click_motion_voice_player":
 			return _audio_controller.click_voice_player
 		"click_motion_voice_pending":
@@ -135,6 +206,7 @@ func _ready() -> void:
 	_refresh_visible_indices()
 	_load_selection_state()
 	_prepare_hover_state()
+	_load_hwangyeokjeon_chrome_assets()
 	_load_portraits()
 	_restore_character_select_bgm_muted()
 	preview = get_node_or_null("LivePreview")
@@ -143,7 +215,14 @@ func _ready() -> void:
 		var one_shot_callback := Callable(self, "_on_preview_one_shot_finished")
 		if preview.has_signal("one_shot_finished") and not preview.is_connected("one_shot_finished", one_shot_callback):
 			preview.connect("one_shot_finished", one_shot_callback)
+		var one_shot_started_callback := Callable(self, "_on_preview_one_shot_started")
+		if preview.has_signal("one_shot_started") and not preview.is_connected("one_shot_started", one_shot_started_callback):
+			preview.connect("one_shot_started", one_shot_started_callback)
+		var one_shot_failed_callback := Callable(self, "_on_preview_one_shot_load_failed")
+		if preview.has_signal("one_shot_load_failed") and not preview.is_connected("one_shot_load_failed", one_shot_failed_callback):
+			preview.connect("one_shot_load_failed", one_shot_failed_callback)
 		_adopt_backdrop_host()
+	_live2d_touch_cursor.setup(self)
 	_setup_audio_players()
 	_setup_confirm_flash_overlay()
 	_sync_preview()
@@ -152,6 +231,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	set_process(false)
+	_live2d_touch_cursor.teardown(self)
 	_audio_controller.teardown(Callable(self, "_on_character_select_bgm_finished"))
 	if confirm_intro_exit_flash_overlay != null:
 		var flash_finished_callback := Callable(self, "_on_confirm_intro_exit_flash_finished")
@@ -164,6 +244,12 @@ func _exit_tree() -> void:
 		var one_shot_callback := Callable(self, "_on_preview_one_shot_finished")
 		if preview.has_signal("one_shot_finished") and preview.is_connected("one_shot_finished", one_shot_callback):
 			preview.disconnect("one_shot_finished", one_shot_callback)
+		var one_shot_started_callback := Callable(self, "_on_preview_one_shot_started")
+		if preview.has_signal("one_shot_started") and preview.is_connected("one_shot_started", one_shot_started_callback):
+			preview.disconnect("one_shot_started", one_shot_started_callback)
+		var one_shot_failed_callback := Callable(self, "_on_preview_one_shot_load_failed")
+		if preview.has_signal("one_shot_load_failed") and preview.is_connected("one_shot_load_failed", one_shot_failed_callback):
+			preview.disconnect("one_shot_load_failed", one_shot_failed_callback)
 		if preview.has_method("clear_runtime_state"):
 			preview.call("clear_runtime_state")
 	preview = null
@@ -174,7 +260,9 @@ func _exit_tree() -> void:
 	portrait_textures.clear()
 	skill_icon_textures.clear()
 	full_body_live2d_textures.clear()
+	full_body_live2d_page_records.clear()
 	full_body_live2d_still_textures.clear()
+	hwangyeokjeon_chrome_textures.clear()
 	card_rects.clear()
 	skill_icon_rects.clear()
 	skill_config_instances.clear()
@@ -186,22 +274,24 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	animation_time += delta
+	_advance_league_brush_mark(delta)
 	if locked_character_feedback_timer > 0.0:
 		locked_character_feedback_timer = maxf(0.0, locked_character_feedback_timer - delta)
 	_update_hover_from_mouse(get_local_mouse_position())
 	_update_hover_animation(delta)
 	_update_preview_layout()
+	_update_live2d_touch_cursor(get_local_mouse_position())
 	_update_click_motion_voice(delta)
 	_update_confirm_intro(delta)
 	_update_entry_background_prewarm()
 	queue_redraw()
 
 
-# Menu-idle background prewarm: fills the static texture cache with the battle
-# entry assets for the selected character + entry stage (battle textures /
-# pillar backplates / stage-clear result sheets) so the entry loading screen's
-# threaded waits become instant cache hits. Paused during the confirm intro so
-# the cinematic and the battle scene change keep the IO worker to themselves.
+# Menu-idle background prewarm starts one worker request for the selected
+# character + entry stage, but deliberately leaves terminal collection/GPU
+# upload to the confirmed battle loading owner. Already-cached jobs still skip
+# in bounded batches. Paused during the confirm intro so the cinematic and the
+# battle scene change keep the IO worker to themselves.
 
 
 func _update_entry_background_prewarm() -> void:
@@ -244,6 +334,7 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		_update_hover_from_mouse(event.position)
+		_update_live2d_touch_cursor(event.position)
 		return
 	if not (event is InputEventMouseButton):
 		return
@@ -284,7 +375,11 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		return
 	if preview_rect_cache.has_point(pos) and selected_index >= 0 and selected_index < characters.size():
-		_play_preview_click_motion(characters[selected_index])
+		var selected_character: Dictionary = characters[selected_index]
+		if _is_preview_chest_click(selected_character, pos):
+			_play_preview_chest_click_motion(selected_character)
+		else:
+			_play_preview_click_motion(selected_character)
 		accept_event()
 		return
 	for idx in card_rects.keys():
@@ -471,6 +566,7 @@ func _load_selection_state() -> void:
 		return
 	var selection: Dictionary = state.get_selection()
 	selected_league_mode = _normalize_league_mode(str(selection.get("league_mode", DEFAULT_LEAGUE_MODE)))
+	_settle_league_brush_mark(selected_league_mode)
 	var desired_id := str(selection.get("character_id", ""))
 	var desired_runtime_id := str(selection.get("runtime_character_id", ""))
 	for i in range(characters.size()):
@@ -514,12 +610,13 @@ func _load_portraits() -> void:
 	_ensure_cache_dictionaries()
 	portrait_textures.clear()
 	full_body_live2d_textures.clear()
+	full_body_live2d_page_records.clear()
 	full_body_live2d_still_textures.clear()
 	for i in range(characters.size()):
 		var character: Dictionary = characters[i]
 		var path := str(character.get("portrait_path", ""))
 		if path != "":
-			var texture := ProjectResourceLoader.load_texture(
+			var texture := _load_character_select_texture(
 				path,
 				"Missing character-select portrait: %s",
 				"Failed to load character-select portrait: %s"
@@ -533,20 +630,77 @@ func _load_portraits() -> void:
 				var icon_path := str(icon_path_value)
 				if icon_path == "":
 					continue
-				var icon_texture := ProjectResourceLoader.load_texture(icon_path)
+				var icon_texture := _load_character_select_texture(icon_path)
 				if icon_texture != null:
 					loaded_icons.append(icon_texture)
 		skill_icon_textures[i] = loaded_icons
+		var full_body_pages_value: Variant = character.get("full_body_live2d_pages", [])
+		if full_body_pages_value is Array and not (full_body_pages_value as Array).is_empty():
+			var loaded_full_body_pages: Array = []
+			var full_body_pages_valid := true
+			for page_value in full_body_pages_value:
+				if not (page_value is Dictionary):
+					full_body_pages_valid = false
+					break
+				var page: Dictionary = page_value
+				var page_path := str(page.get("path", ""))
+				if page_path == "":
+					full_body_pages_valid = false
+					break
+				var page_texture := _load_character_select_texture(page_path)
+				if page_texture == null:
+					full_body_pages_valid = false
+					break
+				var page_cols: int = max(1, int(page.get("cols", 1)))
+				var page_rows: int = max(1, int(page.get("rows", 1)))
+				loaded_full_body_pages.append({
+					"texture": page_texture,
+					"cols": page_cols,
+					"rows": page_rows,
+					"count": clamp(int(page.get("count", page_cols * page_rows)), 1, page_cols * page_rows),
+				})
+			if full_body_pages_valid and not loaded_full_body_pages.is_empty():
+				full_body_live2d_page_records[i] = loaded_full_body_pages
 		var full_body_sheet_path := str(character.get("full_body_live2d_sheet_path", ""))
 		if full_body_sheet_path != "":
-			var full_body_sheet_texture := ProjectResourceLoader.load_texture(full_body_sheet_path)
+			var full_body_sheet_texture := _load_character_select_texture(full_body_sheet_path)
 			if full_body_sheet_texture != null:
 				full_body_live2d_textures[i] = full_body_sheet_texture
 		var full_body_still_path := str(character.get("full_body_live2d_path", ""))
 		if full_body_still_path != "":
-			var full_body_still_texture := ProjectResourceLoader.load_texture(full_body_still_path)
+			var full_body_still_texture := _load_character_select_texture(full_body_still_path)
 			if full_body_still_texture != null:
 				full_body_live2d_still_textures[i] = full_body_still_texture
+
+
+func _load_hwangyeokjeon_chrome_assets() -> void:
+	# Phase 2 PNGs are decoded once during screen setup. No resource or Image
+	# work is allowed in the per-frame draw path.
+	hwangyeokjeon_chrome_textures.clear()
+	for key_value in HWANGYEOKJEON_CHROME_PATHS:
+		var key := str(key_value)
+		var path := str(HWANGYEOKJEON_CHROME_PATHS[key])
+		var texture := ProjectResourceLoader.load_texture(
+			path,
+			"Missing Hwangyeokjeon character-select chrome: %s",
+			"Failed to load Hwangyeokjeon character-select chrome: %s"
+		)
+		if texture != null:
+			hwangyeokjeon_chrome_textures[key] = texture
+
+
+func _load_character_select_texture(
+	path: String,
+	missing_warning: String = "",
+	failed_warning: String = ""
+) -> Texture2D:
+	var cached_texture := ProjectResourceLoader.get_cached_texture(path)
+	if cached_texture != null:
+		return cached_texture
+	# Character-select art is import-policy controlled (VRAM-compressed for the
+	# large sheets). On a cold boot miss, never decode multi-megapixel PNG source
+	# files synchronously; use the validated imported artifact first.
+	return ProjectResourceLoader.load_imported_texture(path, missing_warning, failed_warning)
 
 
 func _setup_audio_players() -> void:
@@ -578,8 +732,12 @@ func _ensure_cache_dictionaries() -> void:
 		skill_config_instances = {}
 	if full_body_live2d_textures == null:
 		full_body_live2d_textures = {}
+	if full_body_live2d_page_records == null:
+		full_body_live2d_page_records = {}
 	if full_body_live2d_still_textures == null:
 		full_body_live2d_still_textures = {}
+	if hwangyeokjeon_chrome_textures == null:
+		hwangyeokjeon_chrome_textures = {}
 
 
 func _on_character_select_bgm_finished() -> void:
@@ -645,6 +803,22 @@ func _update_hover_animation(delta: float) -> void:
 		preview.set_interaction_state(preview_hover, 0.0, preview_hover > 0.0)
 
 
+func _update_live2d_touch_cursor(screen_position: Vector2) -> void:
+	var selected_character: Dictionary = {}
+	if selected_index >= 0 and selected_index < characters.size():
+		var selected_value: Variant = characters[selected_index]
+		if selected_value is Dictionary:
+			selected_character = selected_value
+	_live2d_touch_cursor.update(
+		self,
+		preview,
+		selected_character,
+		screen_position,
+		preview_rect_cache,
+		_confirm_intro_state.active
+	)
+
+
 func _move_selection(delta: int) -> void:
 	if visible_indices.is_empty():
 		return
@@ -677,7 +851,7 @@ func _sync_preview() -> void:
 
 
 func _adopt_backdrop_host() -> void:
-	# Slice H: pull the VFX host out of the LivePreview clip so the city
+	# Slice H: pull the VFX host out of the LivePreview clip so the themed
 	# backdrop can cover the whole screen. As this screen's own child at
 	# negative z it still renders under every screen _draw (cards, buttons)
 	# while the LivePreview child (character) stays on top.
@@ -722,6 +896,7 @@ func _update_preview_layout() -> void:
 	# The rail's AFFILIATION microstat row owns the affiliation line while the
 	# rail is visible; the nameplate falls back to it otherwise (D7 개정).
 	preview.set("nameplate_show_affiliation", not _full_body_rail_rect(view_size).has_area())
+	preview.set("nameplate_show_description", view_size.x >= 980.0)
 	_layout_backdrop_host()
 
 
@@ -779,6 +954,8 @@ func _store_selection(character: Dictionary) -> void:
 
 func _select_league_mode(mode: String) -> void:
 	selected_league_mode = _normalize_league_mode(mode)
+	_audio_controller.play_difficulty_select()
+	_restart_league_brush_mark(selected_league_mode)
 	var state: Node = get_node_or_null("/root/GameSelectionState") if is_inside_tree() else null
 	if state != null and state.has_method("set_league_mode"):
 		state.set_league_mode(selected_league_mode)
@@ -854,33 +1031,70 @@ func _try_begin_confirm_intro(character: Dictionary, next_scene_path: String) ->
 	var config := MotionConfigBuilder.build_confirm_intro_config(character)
 	if config.is_empty():
 		return false
+	config["request_context"] = "confirm_intro"
 	if not bool(preview.call("play_fullframe_one_shot", config)):
 		return false
-	if preview.has_method("play_confirm_vfx"):
-		preview.call("play_confirm_vfx", {
-			"character_id": str(character.get("id", "")),
-			"amount": 1.0,
-		})
 	_confirm_intro_state.begin(character, next_scene_path)
-	_prepare_confirm_intro_voice(_confirm_intro_state.character)
+	if not preview.has_method("is_one_shot_loading") or not bool(preview.call("is_one_shot_loading")):
+		_start_confirm_intro_presentation()
 	queue_redraw()
 	return true
 
 
 func _play_preview_click_motion(character: Dictionary) -> void:
-	_prepare_click_motion_voice(character)
-	if preview != null and preview.has_method("set_interaction_state"):
-		preview.set_interaction_state(1.0, 1.0, true)
 	if preview == null or not preview.has_method("play_fullframe_one_shot"):
 		return
 	var config := _build_preview_click_motion_config(character)
 	if config.is_empty():
 		return
-	preview.call("play_fullframe_one_shot", config)
+	config["request_context"] = "preview_click"
+	if not bool(preview.call("play_fullframe_one_shot", config)):
+		return
+	if preview.has_method("set_interaction_state"):
+		preview.set_interaction_state(1.0, 1.0, true)
+	if not preview.has_method("is_one_shot_loading") or not bool(preview.call("is_one_shot_loading")):
+		_prepare_click_motion_voice(character)
+
+
+func _is_preview_chest_click(character: Dictionary, screen_position: Vector2) -> bool:
+	if _build_preview_chest_click_motion_config(character).is_empty():
+		return false
+	if preview == null or not preview.has_method("is_point_in_live2d_region"):
+		return false
+	var hit_value: Variant = character.get("chest_click_hit_rect", Rect2())
+	if not (hit_value is Rect2):
+		return false
+	var hit_rect: Rect2 = hit_value
+	if not hit_rect.has_area():
+		return false
+	return bool(preview.call(
+		"is_point_in_live2d_region",
+		screen_position - preview.position,
+		hit_rect
+	))
+
+
+func _play_preview_chest_click_motion(character: Dictionary) -> void:
+	if preview == null or not preview.has_method("play_fullframe_one_shot"):
+		return
+	var config := _build_preview_chest_click_motion_config(character)
+	if config.is_empty():
+		_play_preview_click_motion(character)
+		return
+	if preview.has_method("set_interaction_state"):
+		preview.set_interaction_state(1.0, 1.0, true)
+	if not bool(preview.call("play_fullframe_one_shot", config)):
+		_play_preview_click_motion(character)
+		return
+	_prepare_chest_click_motion_voice(character)
 
 
 func _build_preview_click_motion_config(character: Dictionary) -> Dictionary:
 	return MotionConfigBuilder.build_preview_click_motion_config(character)
+
+
+func _build_preview_chest_click_motion_config(character: Dictionary) -> Dictionary:
+	return MotionConfigBuilder.build_preview_chest_click_motion_config(character)
 
 
 func _request_confirm_intro_finish() -> void:
@@ -926,6 +1140,38 @@ func _on_preview_one_shot_finished() -> void:
 		_request_confirm_intro_finish()
 
 
+func _on_preview_one_shot_started(context: String) -> void:
+	match context:
+		"confirm_intro":
+			if _confirm_intro_state.active:
+				_start_confirm_intro_presentation()
+		"preview_click":
+			if selected_index >= 0 and selected_index < characters.size():
+				_prepare_click_motion_voice(characters[selected_index])
+
+
+func _on_preview_one_shot_load_failed(context: String) -> void:
+	match context:
+		"confirm_intro":
+			# The selection itself is already committed. Do not strand the input
+			# lock when optional presentation art fails; continue to battle.
+			if _confirm_intro_state.active:
+				_finish_confirm_intro()
+		"preview_click":
+			_stop_click_motion_voice()
+
+
+func _start_confirm_intro_presentation() -> void:
+	if not _confirm_intro_state.active:
+		return
+	if preview != null and preview.has_method("play_confirm_vfx"):
+		preview.call("play_confirm_vfx", {
+			"character_id": str(_confirm_intro_state.character.get("id", "")),
+			"amount": 1.0,
+		})
+	_prepare_confirm_intro_voice(_confirm_intro_state.character)
+
+
 func _on_confirm_intro_exit_flash_finished() -> void:
 	if _confirm_intro_state.active:
 		_finish_confirm_intro()
@@ -934,11 +1180,25 @@ func _on_confirm_intro_exit_flash_finished() -> void:
 func _change_to_battle_scene(scene_path: String) -> void:
 	if scene_path == "" or not is_inside_tree() or get_tree() == null:
 		return
+	_audio_controller.play_battle_entry(get_tree())
 	get_tree().change_scene_to_file(scene_path)
 
 
 func _prepare_click_motion_voice(character: Dictionary) -> void:
 	_audio_controller.prepare_click_voice(character)
+
+
+func _prepare_chest_click_motion_voice(character: Dictionary) -> void:
+	_audio_controller.stop_click_voice()
+	var path := str(character.get("chest_click_motion_voice_path", ""))
+	if path == "":
+		return
+	var voice_character := character.duplicate()
+	voice_character["click_motion_voice_path"] = path
+	voice_character["confirm_intro_voice_path"] = ""
+	voice_character["click_motion_voice_delay"] = float(character.get("chest_click_motion_voice_delay", 0.0))
+	voice_character["click_motion_voice_volume_db"] = float(character.get("chest_click_motion_voice_volume_db", -6.0))
+	_audio_controller.prepare_click_voice(voice_character)
 
 
 func _update_click_motion_voice(delta: float) -> void:
@@ -964,10 +1224,9 @@ func _stop_confirm_intro_voice() -> void:
 func _draw_background(view_size: Vector2, backdrop_fullscreen: bool = false) -> void:
 	if backdrop_fullscreen:
 		# Slice H: the fullscreen backdrop host IS the background. Only
-		# translucent ambience may draw here — the character-accent wash
-		# couples the city mood to the selected character (개방감 패스 ②).
-		var selected_character: Dictionary = characters[selected_index] if selected_index >= 0 and selected_index < characters.size() else {}
-		var accent := _character_color(selected_character, "card_color", Color(0.0, 0.9, 1.0))
+		# translucent ambience may draw here. The selection-only dokkaebi tint
+		# avoids reintroducing the old per-character neon conflict.
+		var accent := _chrome_accent()
 		draw_rect(Rect2(Vector2.ZERO, view_size), Color(accent.r, accent.g, accent.b, 0.05))
 	else:
 		draw_rect(Rect2(Vector2.ZERO, view_size), CHROME_BG_BASE)
@@ -975,40 +1234,6 @@ func _draw_background(view_size: Vector2, backdrop_fullscreen: bool = false) -> 
 		draw_rect(Rect2(0.0, 0.0, view_size.x, upper_h), CHROME_BG_UPPER)
 		draw_rect(Rect2(0.0, upper_h, view_size.x, view_size.y - upper_h), CHROME_BG_LOWER)
 		draw_line(Vector2(0.0, upper_h), Vector2(view_size.x, upper_h), CHROME_HAIRLINE, 1.0)
-	var step: float = max(40.0, view_size.x / 40.0)
-	var drift: float = fmod(animation_time * 6.0, step)
-	var x: float = -view_size.y * 0.16 + drift
-	while x < view_size.x:
-		draw_line(Vector2(x, 0.0), Vector2(x + view_size.y * 0.16, view_size.y), CHROME_GRID, 1.0)
-		x += step
-	var y: float = 0.0
-	while y < view_size.y:
-		draw_line(Vector2(0.0, y), Vector2(view_size.x, y), CHROME_SCAN, 1.0)
-		y += step * 0.55
-	_draw_editorial_microtext(view_size)
-
-
-func _draw_editorial_microtext(view_size: Vector2) -> void:
-	# ASCII-only editorial microtext built from live screen state (no fake
-	# mockup codes, no Korean glyphs -> no i18n entries required this slice).
-	var font := ThemeDB.fallback_font
-	var margin := 22.0
-	var brand_line := "DISK HEARTS - LINGPIA :: CHARACTER SELECT"
-	var brand_size := font.get_string_size(brand_line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9)
-	draw_string(font, Vector2(view_size.x - brand_size.x - margin, 30.0), brand_line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9, CHROME_MICROTEXT)
-	var roster_position := 0
-	for pos in range(visible_indices.size()):
-		if int(visible_indices[pos]) == selected_index:
-			roster_position = pos + 1
-			break
-	var status_line := "ROSTER %02d/%02d  |  LEAGUE %s  |  LANG %s" % [
-		roster_position,
-		visible_indices.size(),
-		selected_league_mode.to_upper(),
-		_language_code_label(LanguageSettings.get_language()),
-	]
-	draw_string(font, Vector2(margin, view_size.y - 16.0), status_line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9, CHROME_MICROTEXT)
-	draw_line(Vector2(margin, view_size.y - 34.0), Vector2(view_size.x - margin, view_size.y - 34.0), Color(CHROME_HAIRLINE.r, CHROME_HAIRLINE.g, CHROME_HAIRLINE.b, 0.10), 1.0)
 
 
 func _diag_panel_geometry(rect: Rect2, cut: float) -> Dictionary:
@@ -1062,11 +1287,11 @@ func _draw_header(view_size: Vector2) -> void:
 	if not desktop:
 		title_pos = Vector2(34.0, 36.0)
 	var title_size := 30 if desktop else 24
-	draw_rect(Rect2(title_pos + Vector2(-12.0, 5.0), Vector2(3.0, float(title_size) + 5.0)), Color(0.88, 0.91, 0.97, 0.85))
+	draw_rect(Rect2(title_pos + Vector2(-12.0, 5.0), Vector2(3.0, float(title_size) + 5.0)), Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.82))
 	_draw_text_left(font, LanguageSettings.translate_text("캐릭터 선택"), title_pos, title_size, Color(1.0, 1.0, 1.0, 0.98))
 	var subtitle := "SELECT YOUR CHARACTER"
 	var subtitle_pos := title_pos + Vector2(0.0, float(title_size) + 8.0)
-	_draw_text_left(font, subtitle, subtitle_pos, 11, Color(0.58, 0.63, 0.72, 0.88))
+	_draw_text_left(font, subtitle, subtitle_pos, 11, Color(0.67, 0.62, 0.50, 0.78))
 	if desktop:
 		var subtitle_size := font.get_string_size(subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11)
 		var rule_y := subtitle_pos.y + 7.0
@@ -1092,8 +1317,8 @@ func _draw_character_card(index: int, rect: Rect2) -> void:
 	if rect.size.x <= 1.0 or index < 0 or index >= characters.size():
 		return
 	var character: Dictionary = characters[index]
-	var accent := _character_color(character, "card_color", Color(0.0, 0.9, 1.0))
-	var glow := _character_color(character, "glow_color", accent)
+	var accent := _chrome_accent()
+	var glow := _chrome_glow()
 	var selected := index == selected_index
 	var hovered := index == hovered_index
 	var unlocked := _is_character_unlocked(character)
@@ -1101,9 +1326,22 @@ func _draw_character_card(index: int, rect: Rect2) -> void:
 	if rect.size.x > rect.size.y * 1.5:
 		_draw_character_card_horizontal(index, rect, character, accent, glow, selected, hovered, unlocked, font)
 		return
-	if selected or hovered:
-		draw_rect(rect.grow(8.0), Color(glow.r, glow.g, glow.b, 0.14 if selected else 0.07))
-	draw_rect(rect, Color(0.006, 0.008, 0.013, 0.98))
+	var frame_texture := _chrome_texture("roster_selected" if selected else "roster_idle")
+	if frame_texture != null:
+		# The painted plaque keeps wide transparent margins, so a flat halo rect
+		# behind it shows through as a hard-edged box. Selection/hover state is
+		# carried by the frame art plus a silhouette-safe modulate lift instead.
+		var frame_modulate := Color.WHITE
+		if hovered and not selected:
+			frame_modulate = Color(1.06, 1.06, 1.04, 1.0)
+		if not unlocked:
+			frame_modulate = Color(0.62, 0.62, 0.60, 0.72)
+		_draw_nine_patch_texture(frame_texture, rect, ROSTER_CARD_SLICE, frame_modulate)
+	else:
+		# Untextured fallback only: its opaque fill covers the halo rect.
+		if selected or hovered:
+			draw_rect(rect.grow(8.0), Color(glow.r, glow.g, glow.b, 0.14 if selected else 0.07))
+		draw_rect(rect, Color(0.008, 0.009, 0.007, 0.98))
 	var image_rect := rect.grow(-6.0)
 	var texture: Texture2D = portrait_textures.get(index, null)
 	if texture != null:
@@ -1120,31 +1358,26 @@ func _draw_character_card(index: int, rect: Rect2) -> void:
 		draw_rect(Rect2(name_band.position + Vector2(6.0, 12.0), Vector2(3.0, 10.0)), Color(accent.r, accent.g, accent.b, 0.95))
 	var character_name := str(character.get("character_name", character.get("name", "")))
 	_draw_text_center(font, character_name, Vector2(rect.get_center().x, rect.end.y - 17.0), 15, Color.WHITE if unlocked else Color(0.78, 0.82, 0.88, 0.90))
-	var idle_border := Color(CHROME_PANEL_BORDER.r, CHROME_PANEL_BORDER.g, CHROME_PANEL_BORDER.b, 0.30 if unlocked else 0.18)
-	var border_color := Color(accent.r, accent.g, accent.b, 0.92) if selected else (Color(accent.r, accent.g, accent.b, 0.55) if hovered else idle_border)
-	draw_rect(rect, border_color, false, 2.0 if selected else 1.0)
-	draw_rect(rect.grow(-5.0), Color(1.0, 1.0, 1.0, 0.08 if selected else 0.05), false, 1.0)
-	if selected:
-		var pulse: float = 0.78 + sin(animation_time * 2.4) * 0.22
-		PremiumPanelFrame.draw_corner_brackets(self, rect.grow(6.0), glow, pulse, 0.24, 22.0)
+	_draw_roster_seal(rect, index, accent, selected, unlocked)
 
 
 func _draw_character_card_horizontal(index: int, rect: Rect2, character: Dictionary, accent: Color, glow: Color, selected: bool, hovered: bool, unlocked: bool, font: Font) -> void:
-	# v2 G1 unified roster card: dark glass rounded panel, portrait thumbnail
-	# on the left, name + role tag on the right, accent border when selected.
-	var fill := Color(0.030, 0.033, 0.041, 0.94)
-	if selected:
-		fill = Color(accent.r * 0.10, accent.g * 0.12, accent.b * 0.13, 0.96)
-	elif hovered:
-		fill = Color(0.040, 0.044, 0.054, 0.95)
-	var idle_border := Color(CHROME_PANEL_BORDER.r, CHROME_PANEL_BORDER.g, CHROME_PANEL_BORDER.b, 0.30 if unlocked else 0.18)
-	var border := Color(accent.r, accent.g, accent.b, 0.92) if selected else (Color(accent.r, accent.g, accent.b, 0.55) if hovered else idle_border)
-	if selected:
-		draw_rect(rect.grow(6.0), Color(glow.r, glow.g, glow.b, 0.10))
-	# Soft large-radius card: separation comes from shadow + spacing, not a
-	# hard 1px box — idle borders are near-invisible (레퍼런스의 "굴곡" 감).
-	var card_border := border if (selected or hovered) else Color(border.r, border.g, border.b, border.a * 0.35)
-	draw_style_box(_get_roster_card_box(fill, card_border, 2 if selected else 1), rect)
+	# Phase 2: painted ink/bronze frame replaces the rounded glass card. The
+	# portrait and copy remain runtime layers so localization and roster data
+	# stay independent from the art.
+	var frame_key := "roster_selected" if selected else "roster_idle"
+	var frame_texture := _chrome_texture(frame_key)
+	if frame_texture != null:
+		# No flat selection halo here — the plaque art is transparent well inside
+		# `rect`, so a grow() rect renders as a visible box around the card.
+		var frame_modulate := Color(1.06, 1.06, 1.04, 1.0) if hovered and not selected else Color.WHITE
+		if not unlocked:
+			frame_modulate = Color(0.62, 0.62, 0.60, 0.72)
+		_draw_nine_patch_texture(frame_texture, rect.grow(2.0), ROSTER_CARD_SLICE, frame_modulate)
+	else:
+		if selected:
+			draw_rect(rect.grow(6.0), Color(glow.r, glow.g, glow.b, 0.10))
+		draw_style_box(_get_roster_card_box(Color(0.026, 0.027, 0.023, 0.95), CHROME_PANEL_BORDER, 1), rect)
 	# Portrait = the cutout PNG itself blending onto the card fill — no crop
 	# box, no divider hairline; the silhouette IS the boundary.
 	var portrait_rect := Rect2(rect.position + Vector2(4.0, 3.0), Vector2(rect.size.x * 0.56, rect.size.y - 6.0))
@@ -1164,24 +1397,16 @@ func _draw_character_card_horizontal(index: int, rect: Rect2, character: Diction
 	var role_text := str(character.get("role", ""))
 	if role_text.strip_edges() != "":
 		var glyph_center := Vector2(text_left + 5.0, rect.get_center().y + 16.0)
-		var glyph := PackedVector2Array([
-			glyph_center + Vector2(0.0, -4.5),
-			glyph_center + Vector2(4.5, 0.0),
-			glyph_center + Vector2(0.0, 4.5),
-			glyph_center + Vector2(-4.5, 0.0),
-		])
-		draw_colored_polygon(glyph, Color(accent.r, accent.g, accent.b, 0.85 if unlocked else 0.40))
+		_draw_jade_knot_marker(glyph_center, accent, 0.85 if unlocked else 0.40)
 		# The selection arrow sits at center.y±6 — no vertical overlap with the
 		# tag row, so only a small right margin is reserved (not an arrow zone).
 		var tag_spec := _role_tag_draw_spec(role_text, rect.end.x - 8.0 - (text_left + 14.0))
-		_draw_text_left(font, str(tag_spec.get("text", role_text)), Vector2(text_left + 14.0, rect.get_center().y + 8.0), int(tag_spec.get("font_size", 10)), Color(0.62, 0.67, 0.75, 0.85 if unlocked else 0.55))
+		_draw_text_left(font, str(tag_spec.get("text", role_text)), Vector2(text_left + 14.0, rect.get_center().y + 8.0), int(tag_spec.get("font_size", 10)), Color(0.68, 0.63, 0.52, 0.85 if unlocked else 0.55))
 	if not unlocked:
 		var badge_rect := Rect2(rect.position + Vector2(10.0, 10.0), Vector2(minf(70.0, thumb_side + 4.0), 18.0))
-		draw_rect(badge_rect, Color(0.0, 0.0, 0.0, 0.78))
-		draw_rect(badge_rect, Color(accent.r, accent.g, accent.b, 0.55), false, 1.0)
-		_draw_text_center(font, LanguageSettings.translate_text("해금 필요"), badge_rect.get_center(), 8, Color(0.92, 0.96, 1.0, 0.96))
+		_draw_seal_badge(badge_rect, LanguageSettings.translate_text("해금 필요"), "", true)
+	_draw_roster_seal(rect, index, accent, selected, unlocked)
 	if selected:
-		PremiumPanelFrame.draw_corner_brackets(self, rect.grow(-7.0), Color(glow.r, glow.g, glow.b, 0.75), 1.0, 0.20, 15.0)
 		var arrow_x: float = rect.end.x - 16.0
 		var arrow := PackedVector2Array([
 			Vector2(arrow_x, rect.get_center().y - 6.0),
@@ -1221,23 +1446,20 @@ func _role_tag_draw_spec(role_text: String, max_width: float) -> Dictionary:
 	return {"text": clipped + "…", "font_size": 9}
 
 
-func _draw_locked_card_overlay(image_rect: Rect2, accent: Color) -> void:
-	var font := ThemeDB.fallback_font
+func _draw_locked_card_overlay(image_rect: Rect2, _accent: Color) -> void:
 	draw_rect(image_rect, Color(0.0, 0.0, 0.0, 0.46))
 	var badge_width: float = min(92.0, max(64.0, image_rect.size.x - 24.0))
 	var badge_rect := Rect2(image_rect.position + Vector2(12.0, 12.0), Vector2(badge_width, 25.0))
-	draw_rect(badge_rect, Color(0.0, 0.0, 0.0, 0.72))
-	draw_rect(badge_rect, Color(accent.r, accent.g, accent.b, 0.72), false, 1.0)
-	_draw_text_center(font, LanguageSettings.translate_text("해금 필요"), badge_rect.get_center(), 12, Color(0.92, 0.96, 1.0, 0.96))
+	_draw_seal_badge(badge_rect, LanguageSettings.translate_text("해금 필요"), "", true)
 
 
 func _draw_preview_frame(rect: Rect2) -> void:
 	if selected_index < 0 or selected_index >= characters.size():
 		return
 	var character: Dictionary = characters[selected_index]
-	var accent := _character_color(character, "card_color", Color(0.0, 0.9, 1.0))
+	var accent := _chrome_accent()
 	# v2 G2: name_latin watermark behind the character — the screen draws
-	# UNDER the LivePreview child, so this lands over the city backdrop and
+	# UNDER the LivePreview child, so this lands over the themed backdrop and
 	# behind the hero art. Outline-only chrome: no translucent fill may cover
 	# the backdrop hole area (§3-1 hole-punch trap).
 	var latin_name := str(character.get("name_latin", "")).strip_edges()
@@ -1252,7 +1474,7 @@ func _draw_preview_frame(rect: Rect2) -> void:
 		# exact prior state.
 		var watermark_origin := rect.position + Vector2(64.0, 40.0 + float(watermark_size))
 		draw_set_transform_matrix(Transform2D(Vector2(1.0, 0.0), Vector2(-0.22, 1.0), watermark_origin))
-		draw_string(watermark_font, Vector2.ZERO, latin_name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, watermark_size, Color(0.75, 0.88, 0.95, 0.055))
+		draw_string(watermark_font, Vector2.ZERO, latin_name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, watermark_size, Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.028))
 		draw_set_transform_matrix(Transform2D())
 	# Slice H: frameless hero — the fullscreen backdrop makes the frame border
 	# read as a picture frame; only a short grounding accent bar remains.
@@ -1261,7 +1483,7 @@ func _draw_preview_frame(rect: Rect2) -> void:
 
 func _draw_full_body_rail(view_size: Vector2) -> void:
 	# D7 개정 + Slice H (정보 응집): the right rail hosts the info header
-	# (difficulty / signature skills / ring core — or the locked hint) above
+	# (difficulty / three signature skills — or the locked hint) above
 	# the full-body Live2D panel, matching the reference right column.
 	if selected_index < 0 or selected_index >= characters.size():
 		return
@@ -1271,33 +1493,40 @@ func _draw_full_body_rail(view_size: Vector2) -> void:
 			skill_icon_rects.clear()
 		return
 	var character: Dictionary = characters[selected_index]
-	var accent := _character_color(character, "card_color", Color(0.0, 0.9, 1.0))
-	var glow := _character_color(character, "glow_color", accent)
+	var accent := _chrome_accent()
+	var glow := _chrome_glow()
 	var unlocked := _is_character_unlocked(character)
-	PremiumPanelFrame.draw_panel(self, rail, PremiumPanelFrame.KIND_SECTION, CHROME_PANEL_FILL, CHROME_PANEL_BORDER, 1.0)
+	var scroll_texture := _chrome_texture("scroll_frame")
+	if scroll_texture != null:
+		_draw_nine_patch_texture(scroll_texture, rail.grow(5.0), SCROLL_FRAME_SLICE)
+	else:
+		PremiumPanelFrame.draw_panel(self, rail, PremiumPanelFrame.KIND_SECTION, CHROME_PANEL_FILL, CHROME_PANEL_BORDER, 1.0)
 	var inner := rail.grow(-8.0)
 	var font := ThemeDB.fallback_font
 	var header_height := 0.0
 	if unlocked:
-		var header_left: float = inner.position.x + 10.0
-		_draw_difficulty(Vector2(header_left, inner.position.y + 10.0), int(character.get("difficulty_stars", 1)), accent)
+		var header_left: float = inner.position.x + SCROLL_CONTENT_INSET_LEFT
+		var header_right: float = inner.end.x - SCROLL_CONTENT_INSET_RIGHT
+		var header_width: float = maxf(1.0, header_right - header_left)
+		_draw_difficulty(Vector2(header_left, inner.position.y + SCROLL_OVERHANG_HEADER_RESERVE + 10.0), int(character.get("difficulty_stars", 1)), accent)
 		# Labeled sections (reference rhythm): icons without their labels read
 		# as floating decorations.
-		_draw_text_left(font, LanguageSettings.translate_text("대표 스킬"), Vector2(header_left, inner.position.y + 38.0), 12, Color(0.72, 0.78, 0.86, 0.90))
-		var icon_row_y: float = inner.position.y + 60.0
-		_draw_skill_icons(Rect2(Vector2(header_left, icon_row_y), Vector2(174.0, 50.0)), selected_index, character, accent, glow)
-		header_height = 60.0 + 50.0 + 14.0
+		_draw_text_left(font, LanguageSettings.translate_text("대표 스킬"), Vector2(header_left, inner.position.y + SCROLL_OVERHANG_HEADER_RESERVE + 38.0), 12, Color(0.72, 0.67, 0.55, 0.90))
+		var icon_row_y: float = inner.position.y + SCROLL_OVERHANG_HEADER_RESERVE + 60.0
+		_draw_skill_icons(Rect2(Vector2(header_left, icon_row_y), Vector2(header_width, 82.0)), selected_index, character, accent, glow)
+		header_height = SCROLL_OVERHANG_HEADER_RESERVE + 60.0 + 82.0 + 14.0
 	else:
 		skill_icon_rects.clear()
-		_draw_locked_info_status(Rect2(inner.position + Vector2(6.0, 10.0), Vector2(inner.size.x - 12.0, 76.0)), character, accent)
-		header_height = 96.0
+		_draw_locked_info_status(Rect2(inner.position + Vector2(6.0, SCROLL_OVERHANG_HEADER_RESERVE + 10.0), Vector2(inner.size.x - 12.0, 76.0)), character, accent)
+		header_height = SCROLL_OVERHANG_HEADER_RESERVE + 96.0
 	# The confirm CTA lives inside the rail bottom on desktop (reference
 	# right-column composition) — reserve its band.
 	var panel_rect := Rect2(
 		inner.position + Vector2(0.0, header_height),
-		Vector2(inner.size.x, inner.size.y - header_height - 66.0)
+		Vector2(inner.size.x, inner.size.y - header_height - CharacterSelectLayout.RAIL_CTA_FOOTER_RESERVE)
 	)
 	_draw_full_body_live2d_panel(panel_rect, selected_index, character, accent)
+	_draw_scroll_overhang(rail)
 
 
 func _draw_info_panel(rect: Rect2) -> void:
@@ -1309,13 +1538,16 @@ func _draw_info_panel(rect: Rect2) -> void:
 		skill_icon_rects.clear()
 		return
 	var character: Dictionary = characters[selected_index]
-	var accent := _character_color(character, "card_color", Color(0.0, 0.9, 1.0))
-	var glow := _character_color(character, "glow_color", accent)
+	var accent := _chrome_accent()
+	var glow := _chrome_glow()
 	var font := ThemeDB.fallback_font
-	_draw_diag_panel(rect, CHROME_DIAG_CUT, CHROME_PANEL_FILL, CHROME_PANEL_BORDER, 1.2)
-	draw_rect(rect.grow(-6.0), Color(1.0, 1.0, 1.0, 0.05), false, 1.0)
-	draw_rect(Rect2(rect.position + Vector2(CHROME_DIAG_CUT + 6.0, 0.0), Vector2(56.0, 2.0)), Color(accent.r, accent.g, accent.b, 0.90))
-	PremiumPanelFrame.draw_corner_brackets(self, rect.grow(6.0), Color(glow.r, glow.g, glow.b, 0.55), 1.0, 0.06, 26.0)
+	var band_texture := _chrome_texture("hanji_band")
+	if band_texture != null:
+		_draw_nine_patch_texture(band_texture, rect, HANJI_BAND_SLICE)
+	else:
+		_draw_diag_panel(rect, CHROME_DIAG_CUT, CHROME_PANEL_FILL, CHROME_PANEL_BORDER, 1.2)
+		draw_rect(rect.grow(-6.0), Color(1.0, 1.0, 1.0, 0.05), false, 1.0)
+		_draw_jangseok_corners(rect.grow(3.0), glow, 0.56, 26.0)
 	var layout := _build_info_panel_layout(rect, character, font)
 	var character_class_name := str(character.get("class_name", character.get("name", "")))
 	var character_name := str(character.get("character_name", character.get("name", "")))
@@ -1325,17 +1557,17 @@ func _draw_info_panel(rect: Rect2) -> void:
 	var blocks := _info_panel_visible_blocks(rect, layout, unlocked)
 	_draw_text_line_block(font, _layout_string_lines(layout, "role_lines"), layout.get("role_top_left", rect.position), 14, Color(accent.r, accent.g, accent.b, 0.94), 18.0)
 	if bool(blocks.get("name", false)):
-		_draw_text_left(font, character_name, layout.get("name_top_left", rect.position), 31, Color.WHITE)
+		_draw_text_left(font, character_name, layout.get("name_top_left", rect.position), int(layout.get("name_font_size", 31)), Color.WHITE)
 		_draw_badge(layout.get("badge_top_left", rect.position), character_class_name, accent)
 	if bool(blocks.get("tagline", false)):
 		_draw_text_line_block(font, _layout_string_lines(layout, "tagline_lines"), layout.get("tagline_top_left", rect.position), 17, Color(0.88, 0.92, 0.97, 0.98), 22.0)
 	if bool(blocks.get("description", false)):
-		_draw_text_line_block(font, _layout_string_lines(layout, "description_lines"), layout.get("description_top_left", rect.position), 14, Color(0.73, 0.82, 0.90, 0.96), 20.0)
+		_draw_text_line_block(font, _layout_string_lines(layout, "description_lines"), layout.get("description_top_left", rect.position), 14, Color(0.78, 0.75, 0.67, 0.96), 20.0)
 	if bool(blocks.get("difficulty", false)):
 		_draw_difficulty(layout.get("difficulty_top_left", rect.position), int(character.get("difficulty_stars", 1)), accent)
 	if unlocked:
 		if bool(blocks.get("skills", false)):
-			_draw_text_left(font, LanguageSettings.translate_text("대표 스킬"), layout.get("skills_label_top_left", rect.position), 13, Color(0.82, 0.88, 0.94, 0.92))
+			_draw_text_left(font, LanguageSettings.translate_text("대표 스킬"), layout.get("skills_label_top_left", rect.position), 13, Color(0.78, 0.73, 0.62, 0.92))
 			_draw_skill_icons(layout.get("skill_rect", Rect2()), selected_index, character, accent, glow)
 		else:
 			skill_icon_rects.clear()
@@ -1358,13 +1590,40 @@ func _layout_string_lines(layout: Dictionary, key: String) -> Array[String]:
 	return CharacterSelectLayout.layout_string_lines(layout, key)
 
 
-func _draw_locked_info_status(rect: Rect2, character: Dictionary, accent: Color) -> void:
-	var font := ThemeDB.fallback_font
+func _draw_locked_info_status(rect: Rect2, character: Dictionary, _accent: Color) -> void:
 	var hint := str(character.get("unlock_hint", "해금 후 플레이 가능"))
-	draw_rect(rect, Color(0.0, 0.0, 0.0, 0.30))
-	draw_rect(rect, Color(accent.r, accent.g, accent.b, 0.38), false, 1.0)
-	_draw_text_left(font, LanguageSettings.translate_text("해금 필요"), rect.position + Vector2(12.0, 10.0), 15, Color(1.0, 0.90, 0.54, 0.98))
-	_draw_text_left(font, LanguageSettings.translate_text(hint), rect.position + Vector2(12.0, 38.0), 13, Color(0.82, 0.88, 0.94, 0.90))
+	_draw_seal_badge(
+		rect,
+		LanguageSettings.translate_text("해금 필요"),
+		LanguageSettings.translate_text(hint),
+		false
+	)
+
+
+func _draw_seal_badge(rect: Rect2, title: String, hint: String, compact: bool) -> void:
+	if rect.size.x <= 1.0 or rect.size.y <= 1.0:
+		return
+	var font := ThemeDB.fallback_font
+	var cinnabar := Color(0.64, 0.19, 0.12, 0.94)
+	draw_rect(rect, Color(0.025, 0.021, 0.016, 0.86))
+	draw_line(rect.position + Vector2(0.0, 1.0), Vector2(rect.end.x, rect.position.y + 1.0), Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.48), 1.0)
+	draw_line(Vector2(rect.position.x, rect.end.y - 1.0), rect.end - Vector2(0.0, 1.0), Color(cinnabar.r, cinnabar.g, cinnabar.b, 0.44), 1.0)
+	var seal_radius := minf(rect.size.y * (0.31 if compact else 0.29), 18.0)
+	var seal_center := Vector2(rect.position.x + seal_radius + (5.0 if compact else 10.0), rect.get_center().y)
+	draw_circle(seal_center, seal_radius + 2.0, Color(0.02, 0.01, 0.008, 0.92))
+	draw_circle(seal_center, seal_radius, cinnabar)
+	draw_arc(seal_center, seal_radius * 0.68, 0.0, TAU, 20, Color(0.94, 0.74, 0.48, 0.76), 1.0)
+	var seal_half := seal_radius * 0.32
+	draw_rect(Rect2(seal_center - Vector2.ONE * seal_half, Vector2.ONE * seal_half * 2.0), Color(0.96, 0.76, 0.52, 0.72), false, 1.0)
+	draw_line(seal_center + Vector2(-seal_half, 0.0), seal_center + Vector2(seal_half, 0.0), Color(0.96, 0.76, 0.52, 0.70), 1.0)
+	var text_left := seal_center.x + seal_radius + (5.0 if compact else 12.0)
+	if compact:
+		var title_size := 8 if rect.size.y < 22.0 else 10
+		_draw_text_left(font, title, Vector2(text_left, rect.get_center().y - float(title_size) * 0.62), title_size, Color(0.92, 0.82, 0.62, 0.96))
+		return
+	_draw_text_left(font, title, Vector2(text_left, rect.position.y + 10.0), 14, Color(0.94, 0.82, 0.58, 0.98))
+	if hint.strip_edges() != "":
+		_draw_text_left(font, hint, Vector2(text_left, rect.position.y + 38.0), 11, Color(0.76, 0.72, 0.63, 0.90))
 
 
 func _draw_stats(origin: Vector2, max_width: float, character: Dictionary) -> void:
@@ -1412,8 +1671,8 @@ func _build_league_button_layout(
 
 func _draw_action_bar(view_size: Vector2) -> void:
 	var character: Dictionary = characters[selected_index] if selected_index >= 0 and selected_index < characters.size() else {}
-	var accent := _character_color(character, "card_color", Color(0.0, 0.9, 1.0))
-	var glow := _character_color(character, "glow_color", accent)
+	var accent := _chrome_accent()
+	var glow := _chrome_glow()
 	var bar_layout := _action_bar_layout(view_size)
 	back_rect = bar_layout.get("back", Rect2())
 	junior_rect = bar_layout.get("junior", Rect2())
@@ -1421,11 +1680,11 @@ func _draw_action_bar(view_size: Vector2) -> void:
 	limit_rect = bar_layout.get("limit", Rect2())
 	mythic_rect = bar_layout.get("mythic", Rect2())
 	confirm_rect = bar_layout.get("confirm", Rect2())
-	_draw_button(back_rect, LanguageSettings.translate_text("뒤로"), Color(0.55, 0.60, 0.68, 0.58), Color(0.08, 0.09, 0.12, 0.88), false)
-	_draw_league_button(junior_rect, LanguageSettings.translate_text("테스트"), "junior", Color(0.38, 0.92, 0.45, 1.0))
-	_draw_league_button(champion_rect, LanguageSettings.translate_text("실전"), "champion", Color(0.82, 0.30, 1.0, 1.0))
-	_draw_league_button(limit_rect, LanguageSettings.translate_text("리미트"), "limit", Color(1.0, 0.36, 0.42, 1.0))
-	_draw_league_button(mythic_rect, LanguageSettings.translate_text("오버클럭"), "mythic", Color(1.0, 0.76, 0.26, 1.0))
+	_draw_button(back_rect, LanguageSettings.translate_text("뒤로"), Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.58), Color(0.028, 0.030, 0.026, 0.90), false)
+	_draw_league_button(junior_rect, LanguageSettings.translate_text("수련"), "junior", LEAGUE_CHROME_COLORS["junior"])
+	_draw_league_button(champion_rect, LanguageSettings.translate_text("격전"), "champion", LEAGUE_CHROME_COLORS["champion"])
+	_draw_league_button(limit_rect, LanguageSettings.translate_text("극한"), "limit", LEAGUE_CHROME_COLORS["limit"])
+	_draw_league_button(mythic_rect, LanguageSettings.translate_text("초월"), "mythic", LEAGUE_CHROME_COLORS["mythic"])
 	var select_name := str(character.get("character_name", character.get("name", "")))
 	if not character.is_empty() and not _is_character_unlocked(character):
 		var locked_label := "아직 해금되지 않음" if locked_character_feedback_timer > 0.0 else "해금 필요"
@@ -1476,26 +1735,30 @@ func _draw_difficulty(top_left: Vector2, stars: int, accent: Color) -> void:
 
 func _draw_skill_icons(rect: Rect2, character_index: int, character: Dictionary, accent: Color, glow: Color) -> void:
 	_ensure_cache_dictionaries()
-	var icon_size := 50.0
-	var gap := 12.0
 	var icons_value: Variant = skill_icon_textures.get(character_index, [])
 	var icons: Array = icons_value if icons_value is Array else []
 	var skill_ids := _get_character_skill_preview_ids(character)
+	var icon_rects := _signature_skill_icon_rects(rect, CHARACTER_SELECT_SIGNATURE_SKILL_COUNT)
 	skill_icon_rects.clear()
-	for icon_index in range(3):
-		var icon_rect := Rect2(rect.position + Vector2(float(icon_index) * (icon_size + gap), 0.0), Vector2(icon_size, icon_size))
+	for icon_index in range(icon_rects.size()):
+		var icon_rect: Rect2 = icon_rects[icon_index]
 		var has_skill_data := icon_index < skill_ids.size() and str(skill_ids[icon_index]).strip_edges() != ""
 		if has_skill_data:
 			skill_icon_rects[icon_index] = icon_rect
 		var hovered := has_skill_data and icon_index == hovered_skill_index
 		draw_rect(icon_rect.grow(5.0 if hovered else 4.0), Color(glow.r, glow.g, glow.b, 0.22 if hovered else 0.12))
-		draw_rect(icon_rect, Color(0.008, 0.010, 0.016, 0.95))
+		var socket_texture := _chrome_texture("skill_socket")
+		if socket_texture != null:
+			draw_texture_rect(socket_texture, icon_rect.grow(5.0), false, Color(1.08, 1.05, 0.96, 1.0) if hovered else Color.WHITE)
+		else:
+			draw_rect(icon_rect, Color(0.014, 0.015, 0.012, 0.95))
 		if icon_index < icons.size() and icons[icon_index] is Texture2D:
-			_draw_texture_cover(icons[icon_index], icon_rect.grow(-4.0), Color.WHITE)
+			_draw_texture_cover(icons[icon_index], icon_rect.grow(-7.0), Color.WHITE)
 		else:
 			draw_circle(icon_rect.get_center(), 14.0, Color(accent.r, accent.g, accent.b, 0.22))
 			draw_circle(icon_rect.get_center(), 6.0, Color(accent.r, accent.g, accent.b, 0.75))
-		draw_rect(icon_rect, Color(accent.r, accent.g, accent.b, 0.96 if hovered else 0.86), false, 2.0 if hovered else 1.0)
+		if socket_texture == null:
+			draw_rect(icon_rect, Color(accent.r, accent.g, accent.b, 0.96 if hovered else 0.86), false, 2.0 if hovered else 1.0)
 
 
 func _draw_skill_hover_tooltip(view_size: Vector2) -> void:
@@ -1510,7 +1773,7 @@ func _draw_skill_hover_tooltip(view_size: Vector2) -> void:
 	if skill_data.is_empty():
 		return
 	var anchor_rect: Rect2 = skill_icon_rects[hovered_skill_index]
-	var accent := _character_color(character, "card_color", Color(0.0, 0.9, 1.0))
+	var accent := _chrome_accent()
 	var skill_color := _skill_data_color(skill_data, accent)
 	var font := ThemeDB.fallback_font
 	var width: float = min(342.0, max(268.0, view_size.x - 48.0))
@@ -1540,7 +1803,7 @@ func _draw_skill_hover_tooltip(view_size: Vector2) -> void:
 	pos.y = clamp(pos.y, 18.0, max(18.0, view_size.y - height - 18.0))
 	var tooltip_rect := Rect2(pos, Vector2(width, height))
 	draw_rect(tooltip_rect.grow(7.0), Color(skill_color.r, skill_color.g, skill_color.b, 0.10))
-	draw_rect(tooltip_rect, Color(0.006, 0.009, 0.015, 0.97))
+	draw_rect(tooltip_rect, Color(0.010, 0.012, 0.009, 0.97))
 	draw_rect(tooltip_rect, Color(skill_color.r, skill_color.g, skill_color.b, 0.86), false, 1.5)
 	draw_rect(tooltip_rect.grow(-5.0), Color(1.0, 1.0, 1.0, 0.07), false, 1.0)
 	var y: float = tooltip_rect.position.y + 12.0
@@ -1621,27 +1884,32 @@ func _draw_full_body_live2d_panel(rect: Rect2, character_index: int, character: 
 	# WITH art.
 	var font := ThemeDB.fallback_font
 	var label_band := 24.0
-	_draw_section_label(rect.position + Vector2(10.0, 6.0), "LIVE 2D VIEW", accent)
-	draw_line(rect.position + Vector2(10.0, label_band), Vector2(rect.end.x - 10.0, rect.position.y + label_band), Color(CHROME_HAIRLINE.r, CHROME_HAIRLINE.g, CHROME_HAIRLINE.b, 0.18), 1.0)
+	var content_left: float = rect.position.x + SCROLL_CONTENT_INSET_LEFT
+	var content_right: float = rect.end.x - SCROLL_CONTENT_INSET_RIGHT
+	_draw_section_label(Vector2(content_left, rect.position.y + 6.0), LanguageSettings.translate_text("전신 LIVE2D"), accent)
+	draw_line(Vector2(content_left, rect.position.y + label_band), Vector2(content_right, rect.position.y + label_band), Color(CHROME_HAIRLINE.r, CHROME_HAIRLINE.g, CHROME_HAIRLINE.b, 0.26), 1.0)
 
-	# INFORMATION section is measured first (two-column rows with a stacked
+	# Character-record section is measured first (two-column rows with a stacked
 	# fallback for long localized affiliations) so the art card can size to
 	# the true remaining space.
 	var rows := _full_body_microstat_rows(character)
-	var value_left: float = rect.position.x + 88.0
-	var value_column_width: float = rect.end.x - 10.0 - value_left
+	var value_left: float = content_left + 72.0
+	var value_column_width: float = content_right - value_left
 	var row_specs: Array = []
 	var rows_band := 0.0
 	if not rows.is_empty():
-		rows_band = 34.0
+		rows_band = 38.0
 		for row_value in rows:
 			var row: Dictionary = row_value
 			var value_text := str(row.get("value", ""))
-			var single_line: bool = font.get_string_size(value_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11).x <= value_column_width
-			var row_height := 20.0 if single_line else 34.0
-			row_specs.append({"row": row, "single": single_line, "height": row_height})
+			var value_font_size := CharacterSelectLayout.fitted_font_size(font, value_text, value_column_width, FULL_BODY_INFO_VALUE_FONT_SIZE, 11)
+			var single_line: bool = font.get_string_size(value_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, value_font_size).x <= value_column_width
+			var row_height := 26.0 if single_line else 44.0
+			if not single_line:
+				value_font_size = CharacterSelectLayout.fitted_font_size(font, value_text, content_right - content_left, FULL_BODY_INFO_VALUE_FONT_SIZE, 10)
+			row_specs.append({"row": row, "single": single_line, "height": row_height, "value_font_size": value_font_size})
 			rows_band += row_height
-	var strip_band := 26.0
+	var strip_band := 30.0
 	var art_card := Rect2(
 		rect.position + Vector2(4.0, label_band + 4.0),
 		Vector2(rect.size.x - 8.0, rect.size.y - label_band - 4.0 - strip_band - rows_band - 10.0)
@@ -1651,46 +1919,49 @@ func _draw_full_body_live2d_panel(rect: Rect2, character_index: int, character: 
 
 	if not row_specs.is_empty():
 		var info_top: float = rect.end.y - rows_band
-		_draw_section_label(Vector2(rect.position.x + 10.0, info_top), "INFORMATION", accent)
-		draw_line(Vector2(rect.position.x + 10.0, info_top + 20.0), Vector2(rect.end.x - 10.0, info_top + 20.0), Color(CHROME_HAIRLINE.r, CHROME_HAIRLINE.g, CHROME_HAIRLINE.b, 0.18), 1.0)
-		var row_y: float = info_top + 28.0
+		_draw_section_label(Vector2(content_left, info_top), LanguageSettings.translate_text("정보"), accent, FULL_BODY_INFO_SECTION_FONT_SIZE)
+		draw_line(Vector2(content_left, info_top + 24.0), Vector2(content_right, info_top + 24.0), Color(CHROME_HAIRLINE.r, CHROME_HAIRLINE.g, CHROME_HAIRLINE.b, 0.26), 1.0)
+		var row_y: float = info_top + 32.0
 		for spec_value in row_specs:
 			var spec: Dictionary = spec_value
 			var row: Dictionary = spec.get("row", {})
-			draw_string(font, Vector2(rect.position.x + 10.0, row_y + 9.0), str(row.get("label", "")), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9, CHROME_MICROTEXT)
+			_draw_text_left(font, LanguageSettings.translate_text(str(row.get("label", ""))), Vector2(content_left, row_y), FULL_BODY_INFO_LABEL_FONT_SIZE, Color(0.74, 0.63, 0.42, 0.88))
+			var value_font_size := int(spec.get("value_font_size", FULL_BODY_INFO_VALUE_FONT_SIZE))
 			if bool(spec.get("single", true)):
-				draw_string(font, Vector2(value_left, row_y + 10.0), str(row.get("value", "")), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11, Color(0.88, 0.92, 0.97, 0.95))
+				_draw_text_left_fitted(font, str(row.get("value", "")), Vector2(value_left, row_y - 1.0), value_column_width, value_font_size, 11, Color(0.92, 0.88, 0.78, 0.98))
 			else:
-				draw_string(font, Vector2(rect.position.x + 10.0, row_y + 24.0), str(row.get("value", "")), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11, Color(0.88, 0.92, 0.97, 0.95))
+				_draw_text_left_fitted(font, str(row.get("value", "")), Vector2(content_left, row_y + 17.0), content_right - content_left, value_font_size, 10, Color(0.92, 0.88, 0.78, 0.98))
 			row_y += float(spec.get("height", 20.0))
 
-	# Status strip (reference "device UI"): truthful telemetry only — frame
-	# phase dots driven by the real sheet clock + a LIVE 2D ON/OFF state pill.
+	# The real sheet clock remains visible, but its telemetry is expressed as
+	# five small yeopjeon and a jade-bead state slider rather than device UI.
 	var sheet_texture: Texture2D = full_body_live2d_textures.get(character_index, null)
+	var page_records_value: Variant = full_body_live2d_page_records.get(character_index, [])
+	var has_paged_sheet := page_records_value is Array and not (page_records_value as Array).is_empty()
+	var live_available := has_paged_sheet or sheet_texture != null
 	var strip_center_y: float = rect.end.y - rows_band - strip_band * 0.5
 	var frame_count: int = max(1, int(character.get("full_body_live2d_count", 1)))
 	var frame_interval: float = max(0.01, float(character.get("full_body_live2d_interval", 0.033)))
 	var current_frame: int = int(animation_time / frame_interval) % frame_count
 	var active_dot: int = int(float(current_frame) * 5.0 / float(frame_count)) % 5
-	for dot_index in range(5):
-		var dot_active: bool = sheet_texture != null and dot_index == active_dot
-		draw_circle(
-			Vector2(rect.position.x + 16.0 + float(dot_index) * 12.0, strip_center_y),
-			2.6 if dot_active else 1.7,
-			Color(accent.r, accent.g, accent.b, 0.95 if dot_active else 0.28)
+	for marker_index in range(5):
+		var marker_active: bool = live_available and marker_index == active_dot
+		_draw_yeopjeon_phase_marker(
+			Vector2(content_left + 5.0 + float(marker_index) * 14.0, strip_center_y),
+			marker_active,
+			accent
 		)
-	var pill_rect := Rect2(Vector2(rect.end.x - 10.0 - 34.0, strip_center_y - 8.0), Vector2(34.0, 16.0))
-	var live_on := sheet_texture != null
-	draw_rect(pill_rect, Color(accent.r, accent.g, accent.b, 0.85) if live_on else Color(0.28, 0.31, 0.36, 0.80))
-	_draw_text_center(font, "ON" if live_on else "OFF", pill_rect.get_center(), 9, Color(0.02, 0.05, 0.08, 0.95) if live_on else Color(0.75, 0.80, 0.86, 0.92))
-	var live_label := "LIVE 2D"
-	var live_label_size := font.get_string_size(live_label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9)
-	draw_string(font, Vector2(pill_rect.position.x - 8.0 - live_label_size.x, strip_center_y + 3.0), live_label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9, CHROME_MICROTEXT)
+	var toggle_rect := Rect2(Vector2(content_right - 42.0, strip_center_y - 8.0), Vector2(42.0, 16.0))
+	var live_on := live_available
+	_draw_jade_live_toggle(toggle_rect, live_on, accent)
+	var state_label := LanguageSettings.translate_text("상태")
+	var state_label_size := font.get_string_size(state_label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9)
+	draw_string(font, Vector2(toggle_rect.position.x - 7.0 - state_label_size.x, strip_center_y + 3.0), state_label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9, Color(0.67, 0.59, 0.42, 0.62))
 
 	# Art sub-card: holo-stage layering via painted 3-piece stills (절차 도형
 	# 제거 교훈) — neutral-luminance pieces tinted by the character accent,
 	# breathing on the shared clock, switch-envelope on roster change.
-	draw_style_box(_get_roster_card_box(Color(0.036, 0.042, 0.055, 0.92), Color(accent.r, accent.g, accent.b, 0.22), 1), art_card)
+	draw_style_box(_get_roster_card_box(Color(0.028, 0.030, 0.025, 0.94), Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.26), 1), art_card)
 	var envelope: float = clampf((animation_time - _rail_stage_switch_at) / 0.45, 0.0, 1.0)
 	envelope = envelope * envelope * (3.0 - 2.0 * envelope)
 	# Ambient atmosphere wash (reference parity: the card interior reads as a
@@ -1705,26 +1976,24 @@ func _draw_full_body_live2d_panel(rect: Rect2, character_index: int, character: 
 			Color(accent.r, accent.g, accent.b, 0.105 * envelope),
 		])
 	)
-	# Rising wrap energy (사용자 디렉션: 정적 원형 장식 제거 → 에너지가
-	# 아래에서 위로 몸을 감아 도는 흐름). Deterministic hash streams spiral
-	# around the body axis — cos(θ) depth splits them into a BEHIND pass here
-	# and a FRONT pass after the art draw, so the energy truly wraps the body.
-	_draw_rail_energy_pass(art_card, accent, envelope, false)
-	PremiumPanelFrame.draw_corner_brackets(self, art_card.grow(-7.0), Color(accent.r, accent.g, accent.b, 0.50), 1.0, 0.08, 14.0)
+	_draw_ground_array(art_card, envelope)
+	_draw_rail_dokkaebi_wisp_pass(art_card, envelope, false)
+	# Sparse plum-blossom petals rise from the cloud and spiral around the
+	# character. The depth split keeps half behind the art and only a restrained
+	# half in front, so the petals never become face-covering particle clutter.
+	_draw_rail_blossom_pass(art_card, envelope, false)
+	_draw_jangseok_corners(art_card.grow(-7.0), accent, 0.50, 14.0)
 	for deco in [
 		Vector2(art_card.position.x + 18.0, art_card.position.y + 22.0),
 		Vector2(art_card.end.x - 20.0, art_card.position.y + 46.0),
 		Vector2(art_card.position.x + 24.0, art_card.end.y - 40.0),
 	]:
 		var deco_center: Vector2 = deco
-		draw_colored_polygon(PackedVector2Array([
-			deco_center + Vector2(0.0, -4.0),
-			deco_center + Vector2(4.0, 0.0),
-			deco_center + Vector2(0.0, 4.0),
-			deco_center + Vector2(-4.0, 0.0),
-		]), Color(accent.r, accent.g, accent.b, 0.22))
+		_draw_jade_knot_marker(deco_center, accent, 0.22)
 	var inner_rect := art_card.grow(-8.0)
-	if sheet_texture != null:
+	if has_paged_sheet:
+		_draw_full_body_live2d_pages(page_records_value as Array, inner_rect, character)
+	elif sheet_texture != null:
 		_draw_full_body_live2d_sheet(sheet_texture, inner_rect, character)
 	else:
 		var still_texture: Texture2D = full_body_live2d_still_textures.get(character_index, null)
@@ -1733,57 +2002,144 @@ func _draw_full_body_live2d_panel(rect: Rect2, character_index: int, character: 
 		else:
 			_draw_text_center(font, LanguageSettings.translate_text("전신 LIVE2D"), inner_rect.get_center() + Vector2(0.0, -12.0), 13, Color(0.72, 0.78, 0.86, 0.86))
 			_draw_text_center(font, LanguageSettings.translate_text("준비중"), inner_rect.get_center() + Vector2(0.0, 12.0), 13, Color(0.72, 0.78, 0.86, 0.86))
-	# Front half of the wrap energy — drawn over the art so streams pass in
-	# front of the body on the cos(θ) >= 0 side of the spiral.
-	_draw_rail_energy_pass(art_card, accent, envelope, true)
+	# Front half of the blossom spiral, kept lighter than the rear pass.
+	_draw_rail_dokkaebi_wisp_pass(art_card, envelope, true)
+	_draw_rail_blossom_pass(art_card, envelope, true)
 
 
-func _draw_rail_energy_pass(art_card: Rect2, accent: Color, envelope: float, front: bool) -> void:
+func _draw_rail_dokkaebi_wisp_pass(art_card: Rect2, envelope: float, front: bool) -> void:
+	if envelope <= 0.01:
+		return
+	var center_x: float = art_card.get_center().x
+	for wisp_index in range(FULL_BODY_RAIL_DOKKAEBI_WISP_COUNT):
+		var wisp_seed := float(wisp_index)
+		var wisp_front := false
+		if wisp_front != front:
+			continue
+		var side: float = -1.0 if wisp_index % 2 == 0 else 1.0
+		var orbit: float = animation_time * (0.25 + wisp_seed * 0.045) + wisp_seed * 2.37
+		var base_y_ratio: float = 0.48 if wisp_index == 0 else 0.34
+		var wisp_pos := Vector2(
+			center_x + side * art_card.size.x * 0.40 + sin(orbit) * art_card.size.x * 0.035,
+			art_card.position.y + art_card.size.y * base_y_ratio + sin(orbit * 0.73) * art_card.size.y * 0.055
+		)
+		var pulse: float = 0.88 + sin(animation_time * 1.35 + wisp_seed * 1.8) * 0.12
+		var alpha: float = (0.72 if wisp_index == 0 else 0.62) * pulse * envelope
+		if front:
+			alpha *= 0.86
+		var wisp_size: float = art_card.size.x * (0.064 if wisp_index == 0 else 0.057)
+		_draw_rail_dokkaebi_wisp(wisp_pos, wisp_size, sin(orbit) * 0.20, alpha)
+
+
+func _draw_rail_dokkaebi_wisp(center: Vector2, size: float, rotation: float, alpha: float) -> void:
+	# Layered circles form a droplet-like blue flame without requiring a new
+	# texture or an animated polygon. The small white core keeps it readable at
+	# the narrow right-rail scale.
+	draw_set_transform(center, rotation, Vector2(size * 0.86, size * 1.15))
+	draw_circle(Vector2(0.0, 0.10), 0.70, Color(0.04, 0.64, 0.94, alpha * 0.18))
+	var blue := Color(0.08, 0.78, 1.0, alpha)
+	draw_circle(Vector2(0.0, 0.18), 0.43, blue)
+	draw_circle(Vector2(-0.08, -0.10), 0.34, Color(0.08, 0.72, 1.0, alpha * 0.90))
+	draw_circle(Vector2(0.11, -0.43), 0.27, Color(0.12, 0.66, 1.0, alpha * 0.76))
+	draw_circle(Vector2(-0.10, -0.76), 0.21, Color(0.18, 0.60, 1.0, alpha * 0.62))
+	draw_circle(Vector2(0.13, -1.04), 0.16, Color(0.16, 0.52, 1.0, alpha * 0.48))
+	draw_circle(Vector2(-0.01, -1.30), 0.09, Color(0.22, 0.48, 1.0, alpha * 0.32))
+	# Two side tongues break the silhouette away from a round bubble.
+	draw_circle(Vector2(-0.34, -0.30), 0.16, Color(0.10, 0.70, 1.0, alpha * 0.66))
+	draw_circle(Vector2(-0.46, -0.52), 0.10, Color(0.14, 0.58, 1.0, alpha * 0.42))
+	draw_circle(Vector2(0.35, -0.43), 0.14, Color(0.10, 0.68, 1.0, alpha * 0.58))
+	draw_circle(Vector2(0.45, -0.65), 0.08, Color(0.18, 0.54, 1.0, alpha * 0.36))
+	draw_circle(Vector2(-0.04, 0.14), 0.13, Color(0.84, 1.0, 1.0, alpha * 0.92))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_rail_blossom_pass(art_card: Rect2, envelope: float, front: bool) -> void:
 	if envelope <= 0.01:
 		return
 	var center_x: float = art_card.get_center().x
 	var bottom_y: float = art_card.end.y - art_card.size.y * 0.06
 	var top_y: float = art_card.position.y + art_card.size.y * 0.10
 	var travel: float = bottom_y - top_y
-	for stream_index in range(22):
-		var stream_seed := float(stream_index)
-		var speed: float = 0.085 + _rail_energy_hash(stream_seed, 1.7) * 0.095
-		var phase: float = fposmod(animation_time * speed + _rail_energy_hash(stream_seed, 4.3), 1.0)
-		# Body-hugging radius profile: narrow at the feet and head, widest at
-		# the torso, so the spiral reads as wrapping the silhouette.
+	for petal_index in range(14):
+		var petal_seed := float(petal_index)
+		var speed: float = 0.070 + _rail_blossom_hash(petal_seed, 1.7) * 0.040
+		var phase: float = fposmod(animation_time * speed + _rail_blossom_hash(petal_seed, 4.3), 1.0)
+		# Keep the spiral outside the body core. It narrows near the cloud and
+		# hair, then opens around the robe without crossing the face center.
 		var profile: float = sin(phase * PI)
-		var radius: float = art_card.size.x * (0.15 + 0.23 * profile)
-		var wrap_theta: float = phase * TAU * (1.6 + _rail_energy_hash(stream_seed, 2.9) * 0.8) + _rail_energy_hash(stream_seed, 7.1) * TAU
+		var radius: float = art_card.size.x * (0.19 + 0.17 * profile)
+		var wrap_theta: float = phase * TAU * (1.05 + _rail_blossom_hash(petal_seed, 2.9) * 0.55) + _rail_blossom_hash(petal_seed, 7.1) * TAU
 		var depth: float = cos(wrap_theta)
 		if (depth >= 0.0) != front:
 			continue
-		var spark_pos := Vector2(center_x + sin(wrap_theta) * radius, bottom_y - travel * phase)
-		var fade: float = sin(phase * PI)
-		var alpha: float = fade * (0.24 + 0.34 * absf(depth)) * envelope
-		var spark_size: float = 1.1 + _rail_energy_hash(stream_seed, 5.5) * 1.9 + absf(depth) * 0.8
-		draw_circle(spark_pos, spark_size + 2.4, Color(accent.r, accent.g, accent.b, alpha * 0.24))
-		draw_circle(spark_pos, spark_size, Color(accent.r, accent.g, accent.b, alpha))
-		draw_line(
-			spark_pos,
-			spark_pos + Vector2(-sin(wrap_theta) * 2.2, 7.0 + fade * 6.0),
-			Color(accent.r, accent.g, accent.b, alpha * 0.42),
-			1.0
+		var flutter: float = sin(animation_time * (0.9 + _rail_blossom_hash(petal_seed, 8.2) * 0.7) + petal_seed * 1.73)
+		var petal_pos := Vector2(
+			center_x + sin(wrap_theta) * radius + flutter * 2.4,
+			bottom_y - travel * phase + sin(wrap_theta * 1.7) * 3.0
 		)
+		var fade: float = sin(phase * PI)
+		var alpha: float = fade * (0.38 + 0.22 * absf(depth)) * envelope
+		if front:
+			alpha *= 0.72
+		var petal_size: float = 2.2 + _rail_blossom_hash(petal_seed, 5.5) * 2.1 + absf(depth) * 0.45
+		var pink_mix: float = _rail_blossom_hash(petal_seed, 6.4)
+		var petal_color := Color(1.0, 0.96, 0.94, alpha).lerp(Color(1.0, 0.66, 0.73, alpha), pink_mix * 0.72)
+		var rotation: float = wrap_theta + flutter * 0.55 + phase * TAU * (0.45 + _rail_blossom_hash(petal_seed, 9.6) * 0.65)
+		_draw_rail_plum_petal(petal_pos, petal_size, rotation, petal_color)
 
 
-func _rail_energy_hash(a: float, b: float) -> float:
+func _draw_rail_plum_petal(center: Vector2, size: float, rotation: float, color: Color) -> void:
+	# Three opaque ovals form a small heart-shaped plum petal. Transforming a
+	# fixed primitive avoids animated polygon triangulation failures.
+	draw_set_transform(center, rotation, Vector2(size * 0.68, size))
+	draw_circle(Vector2(-0.24, -0.16), 0.72, color)
+	draw_circle(Vector2(0.24, -0.16), 0.72, color)
+	var base_color := color.darkened(0.10)
+	base_color.a = color.a
+	draw_circle(Vector2(0.0, 0.38), 0.48, base_color)
+	var vein_color := Color(1.0, 0.82, 0.78, color.a * 0.62)
+	draw_line(Vector2(0.0, 0.54), Vector2(0.0, -0.42), vein_color, 0.14)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _rail_blossom_hash(a: float, b: float) -> float:
 	return fposmod(sin(a * 127.1 + b * 311.7) * 43758.5453, 1.0)
 
 
-func _draw_section_label(top_left: Vector2, text: String, accent: Color) -> void:
-	var glyph_center := top_left + Vector2(4.0, 7.0)
-	draw_colored_polygon(PackedVector2Array([
-		glyph_center + Vector2(0.0, -3.5),
-		glyph_center + Vector2(3.5, 0.0),
-		glyph_center + Vector2(0.0, 3.5),
-		glyph_center + Vector2(-3.5, 0.0),
-	]), Color(accent.r, accent.g, accent.b, 0.90))
-	draw_string(ThemeDB.fallback_font, top_left + Vector2(13.0, 11.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10, Color(accent.r, accent.g, accent.b, 0.85))
+func _draw_section_label(top_left: Vector2, text: String, accent: Color, font_size: int = 10) -> void:
+	var glyph_center := top_left + Vector2(5.0, 7.0)
+	_draw_yeopjeon_phase_marker(glyph_center, true, accent, 1.08)
+	draw_string(ThemeDB.fallback_font, top_left + Vector2(17.0, float(font_size) + 1.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color(0.80, 0.69, 0.46, 0.96))
+
+
+func _draw_yeopjeon_phase_marker(center: Vector2, active: bool, accent: Color, scale: float = 1.0) -> void:
+	var radius := (4.2 if active else 3.6) * scale
+	var alpha := 0.92 if active else 0.38
+	var metal := CHROME_GOLD.lerp(accent, 0.32 if active else 0.08)
+	metal.a = alpha
+	draw_circle(center, radius + 1.1, Color(0.012, 0.011, 0.008, 0.88))
+	draw_arc(center, radius, 0.0, TAU, 18, metal, 1.3)
+	draw_arc(center, radius * 0.64, 0.0, TAU, 16, Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, alpha * 0.62), 1.0)
+	var hole_half := maxf(0.9, radius * 0.25)
+	draw_rect(Rect2(center - Vector2.ONE * hole_half, Vector2.ONE * hole_half * 2.0), Color(0.008, 0.009, 0.007, 0.96))
+	if active:
+		draw_circle(center + Vector2(radius * 0.72, -radius * 0.72), 1.25 * scale, Color(accent.r, accent.g, accent.b, 0.92))
+
+
+func _draw_jade_live_toggle(rect: Rect2, live_on: bool, accent: Color) -> void:
+	var track_y := rect.get_center().y
+	var track_from := Vector2(rect.position.x + 7.0, track_y)
+	var track_to := Vector2(rect.end.x - 7.0, track_y)
+	draw_line(track_from, track_to, Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.52), 9.0, true)
+	draw_line(track_from, track_to, Color(0.025, 0.026, 0.021, 0.96), 6.0, true)
+	var bead_center := track_to if live_on else track_from
+	draw_circle(bead_center, 6.2, Color(0.008, 0.010, 0.008, 0.94))
+	draw_arc(bead_center, 5.6, 0.0, TAU, 20, Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.78), 1.1)
+	var bead_color := accent if live_on else Color(0.29, 0.28, 0.22, 1.0)
+	bead_color.a = 0.94
+	draw_circle(bead_center, 3.7, bead_color)
+	if live_on:
+		draw_circle(bead_center - Vector2(1.2, 1.3), 1.1, Color(0.82, 0.94, 0.82, 0.72))
 
 
 func _full_body_microstat_rows(character: Dictionary) -> Array[Dictionary]:
@@ -1791,14 +2147,45 @@ func _full_body_microstat_rows(character: Dictionary) -> Array[Dictionary]:
 
 
 func _draw_full_body_live2d_sheet(texture: Texture2D, target: Rect2, character: Dictionary) -> void:
-	var texture_size := texture.get_size()
-	if texture_size.x <= 1.0 or texture_size.y <= 1.0:
-		return
 	var cols: int = max(1, int(character.get("full_body_live2d_cols", 1)))
 	var rows: int = max(1, int(character.get("full_body_live2d_rows", 1)))
 	var frame_count: int = clamp(int(character.get("full_body_live2d_count", cols * rows)), 1, cols * rows)
 	var interval: float = max(0.016, float(character.get("full_body_live2d_interval", 0.033)))
 	var frame_index: int = int(floor(animation_time / interval)) % frame_count
+	_draw_full_body_live2d_frame(texture, frame_index, cols, rows, target, character)
+
+
+func _draw_full_body_live2d_pages(pages: Array, target: Rect2, character: Dictionary) -> void:
+	var frame_count: int = max(1, int(character.get("full_body_live2d_count", 1)))
+	var interval: float = max(0.016, float(character.get("full_body_live2d_interval", 0.033)))
+	var remaining_frame: int = int(floor(animation_time / interval)) % frame_count
+	for page_value in pages:
+		if not (page_value is Dictionary):
+			continue
+		var page: Dictionary = page_value
+		var cols: int = max(1, int(page.get("cols", 1)))
+		var rows: int = max(1, int(page.get("rows", 1)))
+		var page_count: int = clamp(int(page.get("count", cols * rows)), 1, cols * rows)
+		if remaining_frame >= page_count:
+			remaining_frame -= page_count
+			continue
+		var texture: Texture2D = page.get("texture", null)
+		if texture != null:
+			_draw_full_body_live2d_frame(texture, remaining_frame, cols, rows, target, character)
+		return
+
+
+func _draw_full_body_live2d_frame(
+	texture: Texture2D,
+	frame_index: int,
+	cols: int,
+	rows: int,
+	target: Rect2,
+	character: Dictionary
+) -> void:
+	var texture_size := texture.get_size()
+	if texture_size.x <= 1.0 or texture_size.y <= 1.0:
+		return
 	var col: int = frame_index % cols
 	var row: int = int(floor(float(frame_index) / float(cols)))
 	var cell_size := Vector2(texture_size.x / float(cols), texture_size.y / float(rows))
@@ -1883,21 +2270,33 @@ func _scale_rect_nonuniform(rect: Rect2, x_scale: float, y_scale: float) -> Rect
 
 
 func _draw_button(rect: Rect2, label: String, border: Color, fill: Color, prominent: bool) -> void:
-	# v2 G1 unified round token: CTA uses the KIND_MAIN halo panel, secondary
-	# buttons use the slot panel — same premium language as in-battle panels.
 	var font := ThemeDB.fallback_font
-	if prominent:
+	var select_texture := _chrome_texture("select_button") if prominent else null
+	if select_texture != null:
+		# Painted plaque -> no flat halo rect (it would show through the art's
+		# transparent margins as a box); the art carries its own glow.
+		_draw_nine_patch_texture(select_texture, rect, SELECT_BUTTON_SLICE)
+	elif prominent:
 		PremiumPanelFrame.draw_panel(self, rect, PremiumPanelFrame.KIND_MAIN, fill, Color(border.r, border.g, border.b, 0.92))
 	else:
 		PremiumPanelFrame.draw_panel(self, rect, PremiumPanelFrame.KIND_SLOT, fill, Color(border.r, border.g, border.b, 0.72), 1.0)
-	_draw_text_center(font, label, rect.get_center(), 20 if prominent else 15, Color.WHITE)
+	_draw_text_center_fitted(font, label, rect.get_center(), maxf(1.0, rect.size.x - 24.0), 20 if prominent else 15, 11, Color.WHITE)
 
 
 func _draw_league_button(rect: Rect2, label: String, mode: String, border_color: Color) -> void:
 	var selected := selected_league_mode == mode
-	# Skewed neon plate (2026-07-04 레퍼런스): vertex-computed parallelogram +
-	# layered glow outline — no transforms (the watermark shear pair stays the
-	# only draw_set_transform in this screen, sealed by the backdrop smoke).
+	var swash_texture := _chrome_texture("league_%s" % mode)
+	if swash_texture != null:
+		# Selected state = full-opacity swash + brush mark + brighter label. A
+		# flat halo rect would read as a box around the brush stroke.
+		var swash_modulate := Color(1.0, 1.0, 1.0, 1.0 if selected else 0.62)
+		draw_texture_rect(swash_texture, rect.grow(4.0), false, swash_modulate)
+		if selected:
+			_draw_league_brush_mark(rect, mode)
+		var font_size := 16 if rect.size.x >= 100.0 else 10
+		_draw_text_center(ThemeDB.fallback_font, label, rect.get_center() + Vector2(minf(15.0, rect.size.x * 0.09), 0.0), font_size, Color(1.0, 1.0, 1.0, 0.98 if selected else 0.72))
+		return
+	# Asset-missing fallback retains the Phase 1 muted dancheong geometry.
 	var skew := 11.0
 	var plate := PackedVector2Array([
 		Vector2(rect.position.x + skew, rect.position.y),
@@ -1907,12 +2306,12 @@ func _draw_league_button(rect: Rect2, label: String, mode: String, border_color:
 	])
 	var outline := plate.duplicate()
 	outline.append(plate[0])
-	draw_colored_polygon(plate, Color(0.016, 0.020, 0.028, 0.92))
-	draw_colored_polygon(plate, Color(border_color.r, border_color.g, border_color.b, 0.26 if selected else 0.05))
+	draw_colored_polygon(plate, Color(0.020, 0.021, 0.018, 0.94))
+	draw_colored_polygon(plate, Color(border_color.r, border_color.g, border_color.b, 0.34 if selected else 0.09))
 	if selected:
-		draw_polyline(outline, Color(border_color.r, border_color.g, border_color.b, 0.14), 7.0)
-		draw_polyline(outline, Color(border_color.r, border_color.g, border_color.b, 0.32), 3.6)
-	draw_polyline(outline, Color(border_color.r, border_color.g, border_color.b, 0.95 if selected else 0.40), 1.6)
+		draw_polyline(outline, Color(border_color.r, border_color.g, border_color.b, 0.16), 4.0)
+		draw_polyline(outline, Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.28), 2.2)
+	draw_polyline(outline, Color(border_color.r, border_color.g, border_color.b, 0.88 if selected else 0.42), 1.4)
 	var inner := PackedVector2Array([
 		plate[0] + Vector2(1.5, 3.0),
 		plate[1] + Vector2(-3.0, 3.0),
@@ -1920,7 +2319,7 @@ func _draw_league_button(rect: Rect2, label: String, mode: String, border_color:
 		plate[3] + Vector2(3.0, -3.0),
 	])
 	inner.append(inner[0])
-	draw_polyline(inner, Color(1.0, 1.0, 1.0, 0.10 if selected else 0.04), 1.0)
+	draw_polyline(inner, Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.18 if selected else 0.07), 1.0)
 	var arrow_x: float = rect.end.x - 17.0
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(arrow_x, rect.get_center().y - 4.0),
@@ -1930,10 +2329,151 @@ func _draw_league_button(rect: Rect2, label: String, mode: String, border_color:
 	_draw_text_center(ThemeDB.fallback_font, label, rect.get_center() + Vector2(-3.0, 0.0), 16, Color(1.0, 1.0, 1.0, 0.98 if selected else 0.70))
 
 
+func _restart_league_brush_mark(mode: String) -> void:
+	_league_brush_mark_mode = mode
+	_league_brush_mark_elapsed = 0.0
+	queue_redraw()
+
+
+func _settle_league_brush_mark(mode: String) -> void:
+	_league_brush_mark_mode = mode
+	_league_brush_mark_elapsed = LEAGUE_BRUSH_MARK_DURATION
+
+
+func _advance_league_brush_mark(delta: float) -> void:
+	if _league_brush_mark_elapsed >= LEAGUE_BRUSH_MARK_DURATION:
+		return
+	_league_brush_mark_elapsed = minf(
+		LEAGUE_BRUSH_MARK_DURATION,
+		_league_brush_mark_elapsed + maxf(0.0, delta)
+	)
+
+
+func _league_brush_mark_progress(mode: String) -> float:
+	if mode != _league_brush_mark_mode:
+		return 0.0
+	return clampf(_league_brush_mark_elapsed / LEAGUE_BRUSH_MARK_DURATION, 0.0, 1.0)
+
+
+func _league_brush_stroke_progresses(mode: String) -> Vector2:
+	var mark_progress := _league_brush_mark_progress(mode)
+	var left_progress := clampf(mark_progress / LEAGUE_BRUSH_MARK_LEFT_STROKE_SHARE, 0.0, 1.0)
+	var right_progress := clampf(
+		(mark_progress - LEAGUE_BRUSH_MARK_LEFT_STROKE_SHARE) /
+		(1.0 - LEAGUE_BRUSH_MARK_LEFT_STROKE_SHARE),
+		0.0,
+		1.0
+	)
+	return Vector2(left_progress, right_progress)
+
+
+func _draw_league_brush_mark(rect: Rect2, mode: String) -> void:
+	var stroke_progresses := _league_brush_stroke_progresses(mode)
+	if stroke_progresses.x <= 0.0 and stroke_progresses.y <= 0.0:
+		return
+	var swash_rect := rect.grow(4.0)
+	var seal_center := swash_rect.position + swash_rect.size * LEAGUE_BRUSH_MARK_SEAL_UV
+	var mark_radius := swash_rect.size.y * LEAGUE_BRUSH_MARK_RADIUS_RATIO
+	var left_progress := 1.0 - pow(1.0 - stroke_progresses.x, 2.2)
+	var right_progress := 1.0 - pow(1.0 - stroke_progresses.y, 2.2)
+	_draw_progressive_league_brush_stroke(
+		LEAGUE_BRUSH_MARK_LEFT_PATH,
+		seal_center,
+		mark_radius,
+		left_progress,
+		0.7
+	)
+	_draw_progressive_league_brush_stroke(
+		LEAGUE_BRUSH_MARK_RIGHT_PATH,
+		seal_center,
+		mark_radius,
+		right_progress,
+		2.1
+	)
+
+
+func _draw_progressive_league_brush_stroke(
+	normalized_path: Array,
+	seal_center: Vector2,
+	mark_radius: float,
+	progress: float,
+	stroke_phase: float
+) -> void:
+	if normalized_path.size() < 2 or progress <= 0.0:
+		return
+	var total_length := 0.0
+	for segment_index in range(normalized_path.size() - 1):
+		var segment_start: Vector2 = normalized_path[segment_index]
+		var segment_end: Vector2 = normalized_path[segment_index + 1]
+		total_length += segment_start.distance_to(segment_end)
+	if total_length <= 0.0001:
+		return
+
+	var visible_length := total_length * clampf(progress, 0.0, 1.0)
+	var traversed_length := 0.0
+	var base_dot_radius := maxf(1.0, mark_radius * 0.115)
+	var sample_positions := PackedVector2Array()
+	var sample_radii := PackedFloat32Array()
+	var fleck_offsets := PackedVector2Array()
+	var fleck_radii := PackedFloat32Array()
+	for segment_index in range(normalized_path.size() - 1):
+		var segment_start: Vector2 = normalized_path[segment_index]
+		var segment_end: Vector2 = normalized_path[segment_index + 1]
+		var segment_vector := segment_end - segment_start
+		var segment_length := segment_vector.length()
+		var remaining_length := visible_length - traversed_length
+		if remaining_length <= 0.0:
+			break
+		var visible_ratio := clampf(remaining_length / segment_length, 0.0, 1.0)
+		var visible_pixel_length := segment_length * visible_ratio * mark_radius
+		var sample_step := maxf(0.85, mark_radius * 0.055)
+		var sample_count := maxi(1, ceili(visible_pixel_length / sample_step))
+		var segment_normal := Vector2(-segment_vector.y, segment_vector.x).normalized()
+		for sample_index in range(sample_count + 1):
+			var segment_t := visible_ratio * float(sample_index) / float(sample_count)
+			var path_t := (traversed_length + segment_length * segment_t) / total_length
+			var normalized_position := segment_start.lerp(segment_end, segment_t)
+			var brush_wobble := (
+				sin(path_t * 31.0 + stroke_phase) * 0.10 +
+				sin(path_t * 67.0 + stroke_phase * 2.3) * 0.04
+			)
+			var sample_position := seal_center + normalized_position * mark_radius
+			sample_position += segment_normal * brush_wobble * mark_radius
+
+			var start_taper := lerpf(0.50, 1.0, smoothstep(0.0, 0.10, path_t))
+			var end_taper := 1.0
+			if progress >= 0.999:
+				end_taper = lerpf(1.0, 0.34, smoothstep(0.82, 1.0, path_t))
+			var reveal_taper := clampf((progress - path_t) / 0.065, 0.42, 1.0)
+			var pressure_wobble := 0.90 + sin(path_t * 19.0 + stroke_phase) * 0.10
+			var dot_radius := base_dot_radius * start_taper * end_taper * reveal_taper * pressure_wobble
+			sample_positions.append(sample_position)
+			sample_radii.append(dot_radius)
+			if sample_index % 3 == 1 and dot_radius > 0.8:
+				fleck_offsets.append(segment_normal * dot_radius * sin(path_t * 43.0 + stroke_phase) * 0.34)
+				fleck_radii.append(maxf(0.24, dot_radius * 0.16))
+			else:
+				fleck_offsets.append(Vector2.ZERO)
+				fleck_radii.append(0.0)
+		traversed_length += segment_length
+
+	var shadow_margin := maxf(0.65, mark_radius * 0.045)
+	for brush_index in range(sample_positions.size()):
+		draw_circle(sample_positions[brush_index], sample_radii[brush_index] + shadow_margin, LEAGUE_BRUSH_MARK_SHADOW)
+	for brush_index in range(sample_positions.size()):
+		draw_circle(sample_positions[brush_index], sample_radii[brush_index], LEAGUE_BRUSH_MARK_COLOR)
+		if fleck_radii[brush_index] > 0.0:
+			draw_circle(
+				sample_positions[brush_index] + fleck_offsets[brush_index],
+				fleck_radii[brush_index],
+				LEAGUE_BRUSH_MARK_FLECK
+			)
+
+
 func _draw_language_button(rect: Rect2) -> void:
 	var hovered := rect.has_point(get_local_mouse_position())
-	var border := Color(0.60, 0.64, 0.72, 0.82 if hovered else 0.42)
-	var fill := Color(0.030, 0.033, 0.040, 0.94 if hovered else 0.88)
+	var border := Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.72 if hovered else 0.40)
+	var fill := Color(0.028, 0.030, 0.026, 0.94 if hovered else 0.90)
 	_draw_button(rect, "LANGUAGE  %s" % _language_code_label(LanguageSettings.get_language()), border, fill, false)
 
 
@@ -2020,6 +2560,10 @@ func _info_panel_width(view_size: Vector2) -> float:
 	return CharacterSelectLayout.info_panel_width(view_size)
 
 
+func _signature_skill_icon_rects(rect: Rect2, requested_count: int) -> Array[Rect2]:
+	return CharacterSelectLayout.signature_skill_icon_rects(rect, requested_count)
+
+
 func _detail_rect(view_size: Vector2, preview_rect_value: Rect2) -> Rect2:
 	return _info_panel_rect(view_size, preview_rect_value)
 
@@ -2046,6 +2590,154 @@ func _character_card_face_source_rect(texture: Texture2D, target: Rect2, charact
 	return Rect2(pos, Vector2(source_w, source_h))
 
 
+func _chrome_texture(key: String) -> Texture2D:
+	_ensure_cache_dictionaries()
+	var texture_value: Variant = hwangyeokjeon_chrome_textures.get(key, null)
+	return texture_value as Texture2D if texture_value is Texture2D else null
+
+
+func _draw_nine_patch_texture(
+	texture: Texture2D,
+	target: Rect2,
+	source_margins: Vector4,
+	texture_modulate: Color = Color.WHITE
+) -> void:
+	if texture == null or target.size.x <= 1.0 or target.size.y <= 1.0:
+		return
+	var texture_size := texture.get_size()
+	if texture_size.x <= 1.0 or texture_size.y <= 1.0:
+		return
+	var source_left := clampf(source_margins.x, 0.0, texture_size.x * 0.49)
+	var source_top := clampf(source_margins.y, 0.0, texture_size.y * 0.49)
+	var source_right := clampf(source_margins.z, 0.0, texture_size.x * 0.49)
+	var source_bottom := clampf(source_margins.w, 0.0, texture_size.y * 0.49)
+	var horizontal_scale := minf(1.0, target.size.x / maxf(1.0, source_left + source_right))
+	var vertical_scale := minf(1.0, target.size.y / maxf(1.0, source_top + source_bottom))
+	var target_left := source_left * horizontal_scale
+	var target_right := source_right * horizontal_scale
+	var target_top := source_top * vertical_scale
+	var target_bottom := source_bottom * vertical_scale
+	var source_x := PackedFloat32Array([0.0, source_left, texture_size.x - source_right])
+	var source_y := PackedFloat32Array([0.0, source_top, texture_size.y - source_bottom])
+	var source_widths := PackedFloat32Array([source_left, texture_size.x - source_left - source_right, source_right])
+	var source_heights := PackedFloat32Array([source_top, texture_size.y - source_top - source_bottom, source_bottom])
+	var target_x := PackedFloat32Array([target.position.x, target.position.x + target_left, target.end.x - target_right])
+	var target_y := PackedFloat32Array([target.position.y, target.position.y + target_top, target.end.y - target_bottom])
+	var target_widths := PackedFloat32Array([target_left, target.size.x - target_left - target_right, target_right])
+	var target_heights := PackedFloat32Array([target_top, target.size.y - target_top - target_bottom, target_bottom])
+	for row in range(3):
+		for column in range(3):
+			if source_widths[column] <= 0.0 or source_heights[row] <= 0.0:
+				continue
+			if target_widths[column] <= 0.0 or target_heights[row] <= 0.0:
+				continue
+			draw_texture_rect_region(
+				texture,
+				Rect2(Vector2(target_x[column], target_y[row]), Vector2(target_widths[column], target_heights[row])),
+				Rect2(Vector2(source_x[column], source_y[row]), Vector2(source_widths[column], source_heights[row])),
+				texture_modulate,
+				false,
+				true
+			)
+
+
+func _draw_scroll_overhang(rail: Rect2) -> void:
+	if not rail.has_area():
+		return
+	var crown_width := minf(rail.size.x * 0.80, 360.0)
+	var crown_height := crown_width * 0.66
+	_draw_chrome_texture_rect(
+		"overhang_crown",
+		Rect2(Vector2(rail.get_center().x - crown_width * 0.5, rail.position.y - crown_height * 0.34), Vector2(crown_width, crown_height))
+	)
+	var talisman_height := clampf(rail.size.y * 0.27, 158.0, 224.0)
+	var talisman_width := talisman_height * 0.22
+	_draw_chrome_texture_rect(
+		"overhang_talisman_left",
+		Rect2(Vector2(rail.position.x - talisman_width * 0.54, rail.position.y + 82.0), Vector2(talisman_width, talisman_height)),
+		0.76
+	)
+	_draw_chrome_texture_rect(
+		"overhang_talisman_right",
+		Rect2(Vector2(rail.end.x - talisman_width * 0.46, rail.position.y + 138.0), Vector2(talisman_width, talisman_height)),
+		0.76
+	)
+	var short_tassel_height := clampf(rail.size.y * 0.12, 72.0, 96.0)
+	_draw_chrome_texture_rect(
+		"overhang_tassel_short",
+		Rect2(Vector2(rail.position.x - 13.0, rail.position.y + 42.0), Vector2(short_tassel_height * 0.37, short_tassel_height)),
+		0.90
+	)
+	var long_tassel_height := clampf(rail.size.y * 0.17, 104.0, 138.0)
+	_draw_chrome_texture_rect(
+		"overhang_tassel_long",
+		Rect2(Vector2(rail.position.x - 7.0, rail.end.y - long_tassel_height - 76.0), Vector2(long_tassel_height * 0.24, long_tassel_height)),
+		0.92
+	)
+	var lantern_height := clampf(rail.size.y * 0.18, 112.0, 148.0)
+	_draw_chrome_texture_rect(
+		"overhang_soul_lantern",
+		Rect2(Vector2(rail.end.x - 11.0, rail.end.y - lantern_height - 52.0), Vector2(lantern_height * 0.34, lantern_height)),
+		0.82
+	)
+
+
+func _draw_chrome_texture_rect(key: String, rect: Rect2, alpha: float = 1.0) -> void:
+	var texture := _chrome_texture(key)
+	if texture == null or rect.size.x <= 1.0 or rect.size.y <= 1.0:
+		return
+	draw_texture_rect(texture, rect, false, Color(1.0, 1.0, 1.0, clampf(alpha, 0.0, 1.0)))
+
+
+func _draw_ground_array(art_card: Rect2, envelope: float) -> void:
+	var texture := _chrome_texture("ground_array")
+	if texture == null or envelope <= 0.01:
+		return
+	var pulse: float = 0.90 + sin(animation_time * 1.18) * 0.10
+	var array_width := minf(art_card.size.x * 0.92, 232.0)
+	var array_height := array_width * 0.36
+	var target := Rect2(
+		Vector2(art_card.get_center().x - array_width * 0.5, art_card.end.y - array_height * 1.42),
+		Vector2(array_width, array_height)
+	)
+	_draw_ground_array_aura(target, envelope, pulse)
+	draw_texture_rect(texture, target, false, Color(0.68, 0.95, 1.0, (0.72 + pulse * 0.08) * envelope))
+
+
+func _draw_ground_array_aura(target: Rect2, envelope: float, pulse: float) -> void:
+	var center := target.get_center()
+	var radius: float = target.size.x * 0.5
+	var ellipse_scale := Vector2(1.0, target.size.y / target.size.x)
+	draw_set_transform(center, 0.0, ellipse_scale)
+	draw_circle(Vector2.ZERO, radius * 1.04, Color(0.02, 0.48, 0.72, 0.055 * pulse * envelope))
+	draw_arc(Vector2.ZERO, radius * 0.98, 0.0, TAU, 64, Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.34 * pulse * envelope), 1.4)
+	draw_arc(Vector2.ZERO, radius * 0.72, 0.0, TAU, 56, Color(0.10, 0.68, 0.96, 0.22 * envelope), 1.0)
+	var sweep: float = animation_time * 0.18
+	for segment_index in range(4):
+		var start_angle: float = sweep + float(segment_index) * TAU * 0.25
+		draw_arc(Vector2.ZERO, radius * 0.86, start_angle, start_angle + 0.42, 12, Color(0.48, 0.94, 1.0, 0.58 * pulse * envelope), 2.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_roster_seal(rect: Rect2, character_index: int, accent: Color, selected: bool, unlocked: bool) -> void:
+	var radius := clampf(rect.size.y * 0.15, 12.0, 21.0)
+	var center := Vector2(rect.position.x + 4.0, rect.get_center().y)
+	var alpha := 1.0 if unlocked else 0.48
+	draw_circle(center, radius + 3.0, Color(0.006, 0.007, 0.006, 0.94 * alpha))
+	draw_arc(center, radius + 2.0, 0.0, TAU, 32, Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.86 * alpha), 2.0)
+	draw_arc(center, radius - 2.0, 0.0, TAU, 32, Color(CHROME_PANEL_BORDER.r, CHROME_PANEL_BORDER.g, CHROME_PANEL_BORDER.b, 0.72 * alpha), 1.0)
+	var point_count := 3 + posmod(character_index, 5)
+	var glyph_points := PackedVector2Array()
+	for point_index in range(point_count):
+		var angle := -PI * 0.5 + float(point_index) * TAU / float(point_count) + float(character_index) * 0.13
+		glyph_points.append(center + Vector2(cos(angle), sin(angle)) * radius * 0.50)
+	glyph_points.append(glyph_points[0])
+	var glyph_color := accent if selected else CHROME_GOLD
+	glyph_color.a = (0.92 if selected else 0.68) * alpha
+	draw_polyline(glyph_points, glyph_color, 1.4)
+	draw_circle(center, 2.0, Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.88 * alpha))
+
+
 func _draw_emblem(center: Vector2, accent: Color, glow: Color) -> void:
 	var pulse := 1.0 + sin(animation_time * 3.0) * 0.08
 	draw_circle(center, 29.0 * pulse, Color(glow.r, glow.g, glow.b, 0.18))
@@ -2060,6 +2752,48 @@ func _draw_emblem(center: Vector2, accent: Color, glow: Color) -> void:
 	draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color.WHITE, 1.4)
 
 
+func _chrome_accent() -> Color:
+	return CHROME_ACCENT
+
+
+func _chrome_glow() -> Color:
+	return CHROME_GLOW
+
+
+func _draw_jangseok_corners(rect: Rect2, highlight: Color, strength: float = 1.0, length: float = 18.0) -> void:
+	if rect.size.x <= 2.0 or rect.size.y <= 2.0:
+		return
+	var alpha := clampf(strength, 0.0, 1.0)
+	var metal := CHROME_GOLD.lerp(highlight, 0.16)
+	metal.a = 0.62 * alpha
+	var inset := 2.0
+	for corner_value in [rect.position, Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y), rect.end]:
+		var corner: Vector2 = corner_value
+		var sx: float = 1.0 if corner.x < rect.get_center().x else -1.0
+		var sy: float = 1.0 if corner.y < rect.get_center().y else -1.0
+		var anchor: Vector2 = corner + Vector2(inset * sx, inset * sy)
+		draw_line(anchor, anchor + Vector2(length * sx, 0.0), metal, 1.6)
+		draw_line(anchor, anchor + Vector2(0.0, length * sy), metal, 1.6)
+		var inner: Vector2 = anchor + Vector2(5.0 * sx, 5.0 * sy)
+		draw_line(inner, inner + Vector2(length * 0.48 * sx, 0.0), Color(metal.r, metal.g, metal.b, metal.a * 0.62), 1.0)
+		draw_line(inner, inner + Vector2(0.0, length * 0.48 * sy), Color(metal.r, metal.g, metal.b, metal.a * 0.62), 1.0)
+		draw_circle(inner, 2.2, Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.82 * alpha))
+
+
+func _draw_jade_knot_marker(center: Vector2, color: Color, alpha: float = 1.0) -> void:
+	var marker_alpha := clampf(alpha, 0.0, 1.0)
+	var radius := 4.5
+	var points := PackedVector2Array([
+		center + Vector2(0.0, -radius),
+		center + Vector2(radius, 0.0),
+		center + Vector2(0.0, radius),
+		center + Vector2(-radius, 0.0),
+		center + Vector2(0.0, -radius),
+	])
+	draw_polyline(points, Color(color.r, color.g, color.b, 0.78 * marker_alpha), 1.2)
+	draw_circle(center, 1.7, Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.90 * marker_alpha))
+
+
 func _character_color(character: Dictionary, key: String, fallback: Color) -> Color:
 	var value: Variant = character.get(key, fallback)
 	return value if value is Color else fallback
@@ -2071,8 +2805,20 @@ func _draw_text_left(font: Font, text: String, top_left: Vector2, font_size: int
 	draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, color)
 
 
+func _draw_text_left_fitted(font: Font, text: String, top_left: Vector2, max_width: float, preferred_size: int, minimum_size: int, color: Color) -> void:
+	var font_size := CharacterSelectLayout.fitted_font_size(font, text, max_width, preferred_size, minimum_size)
+	var fitted_text := CharacterSelectLayout.ellipsized_text(font, text, max_width, font_size)
+	_draw_text_left(font, fitted_text, top_left, font_size, color)
+
+
 func _draw_text_center(font: Font, text: String, center: Vector2, font_size: int, color: Color) -> void:
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
 	var baseline := center + Vector2(-text_size.x * 0.5, text_size.y * 0.34)
 	draw_string(font, baseline + Vector2(1.0, 1.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color(0.0, 0.0, 0.0, color.a * 0.70))
 	draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, color)
+
+
+func _draw_text_center_fitted(font: Font, text: String, center: Vector2, max_width: float, preferred_size: int, minimum_size: int, color: Color) -> void:
+	var font_size := CharacterSelectLayout.fitted_font_size(font, text, max_width, preferred_size, minimum_size)
+	var fitted_text := CharacterSelectLayout.ellipsized_text(font, text, max_width, font_size)
+	_draw_text_center(font, fitted_text, center, font_size, color)

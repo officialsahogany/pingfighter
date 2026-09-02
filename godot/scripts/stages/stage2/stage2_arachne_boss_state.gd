@@ -21,6 +21,13 @@ const WEB_RESCUE_HOLD_WAIT_SEC := 60.0 / 60.0
 const WEB_RESCUE_PULL_SEC := 50.0 / 60.0
 const WEB_RESCUE_HOLD_SEC := 60.0 / 60.0
 const WEB_RESCUE_STRIKE_SEC := 8.0 / 60.0
+const WEB_RESCUE_BREAK_SPEED_THRESHOLD_PX_PER_FRAME := 15.0
+const WEB_RESCUE_BREAK_CHANCE := 0.30
+const WEB_RESCUE_BREAK_RNG_SEED := 22044
+const WEB_RESCUE_BREAK_REMOVAL_FIXTURE_ENV := "FEEDBACK20_DD3_WEB_RESCUE_BREAK_REMOVAL_FIXTURE"
+const RAGE_COOLDOWN_SEC := 50.0
+const RAGE_INITIAL_COOLDOWN_SEC := RAGE_COOLDOWN_SEC
+const RAGE_ROUND_REPEAT_FIXTURE_ENV := "FEEDBACK20_DD2_SPIDER_RAGE_ROUND_REPEAT_FIXTURE"
 const RAGE_STOMP_FRAMES := 70
 const RAGE_FINISH_FRAMES := 120
 const RAGE_TARGET_PLAYFIELD_WIDTH := 760
@@ -35,6 +42,7 @@ const LEG_COUNT := 8
 
 var rng := RandomNumberGenerator.new()
 var presentation_rng := RandomNumberGenerator.new()
+var web_rescue_break_rng := RandomNumberGenerator.new()
 var web_trap_cooldown := WEB_TRAP_INITIAL_COOLDOWN_SEC
 var web_trap_projectile: Dictionary = {}
 var web_traps: Array = []
@@ -46,9 +54,11 @@ var web_rescue_phase := "idle"
 var web_rescue_timer := 0.0
 var web_rescue_ball_pos := Vector2.ZERO
 var web_rescue_boss_start_x := 380.0
+var web_rescue_opportunity_consumed := false
 var rage_pending := false
 var rage_triggered := false
 var rage_active := false
+var rage_cooldown := RAGE_INITIAL_COOLDOWN_SEC
 var rage_frame_accumulator := 0.0
 var rage_frame := 0
 var rage_targets: Array[float] = []
@@ -75,6 +85,7 @@ var status := "charging"
 func _init() -> void:
 	rng.seed = 22042
 	presentation_rng.seed = 22043
+	web_rescue_break_rng.seed = WEB_RESCUE_BREAK_RNG_SEED
 	_reset_leg_motion()
 
 
@@ -88,9 +99,11 @@ func reset() -> void:
 	web_rescue_active = false
 	web_rescue_phase = "idle"
 	web_rescue_timer = 0.0
+	web_rescue_opportunity_consumed = false
 	rage_pending = false
 	rage_triggered = false
 	rage_active = false
+	rage_cooldown = RAGE_INITIAL_COOLDOWN_SEC
 	rage_frame_accumulator = 0.0
 	rage_frame = 0
 	rage_targets.clear()
@@ -115,10 +128,17 @@ func reset() -> void:
 
 
 func reset_round() -> void:
+	var launch_newly_unlocked_rage := rage_pending
 	web_trap_projectile.clear()
 	web_rescue_active = false
 	web_rescue_phase = "idle"
 	web_rescue_timer = 0.0
+	web_rescue_opportunity_consumed = false
+	rage_pending = false
+	rage_active = false
+	rage_frame_accumulator = 0.0
+	rage_frame = 0
+	rage_targets.clear()
 	rage_projectiles.clear()
 	rage_stomp_offset_y = 0.0
 	rage_red_tint = 0.0
@@ -136,11 +156,9 @@ func reset_round() -> void:
 		var trap: Dictionary = web_traps[idx]
 		if not bool(trap.get("rage", false)):
 			web_traps.remove_at(idx)
-	if rage_pending:
-		rage_pending = false
-		rage_triggered = true
+	if launch_newly_unlocked_rage:
 		_start_rage()
-	elif rage_triggered:
+	elif rage_triggered and OS.get_environment(RAGE_ROUND_REPEAT_FIXTURE_ENV) == "1":
 		_start_rage()
 	status = "spider_rage" if rage_active else "charging"
 
@@ -151,7 +169,9 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 	var step := clampf(delta, 0.0, 0.05)
 	web_trap_cooldown = maxf(0.0, web_trap_cooldown - step)
 	web_rescue_cooldown = maxf(0.0, web_rescue_cooldown - step)
+	rage_cooldown = maxf(0.0, rage_cooldown - step)
 	hit_timer = maxf(0.0, hit_timer - step)
+	_update_web_rescue_opportunity_lock(context)
 	_update_actor_motion(step, context)
 	_update_venom_particles(step)
 	_update_pending_stars(step, deps, context)
@@ -163,11 +183,16 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 		"boss_paddle_width": BOSS_PADDLE_WIDTH,
 		"boss_hitbox_height": BOSS_HITBOX_HEIGHT,
 	}
+	if can_activate_spider_rage():
+		_start_rage()
+		result["arachne_spider_rage_triggered"] = true
 	if web_rescue_active:
 		result.merge(_update_web_rescue(step, context, deps), true)
-	elif _can_activate_web_rescue(context):
-		_activate_web_rescue(context, deps)
-		result.merge(_update_web_rescue(0.0, context, deps), true)
+	elif not rage_active and _can_activate_web_rescue(context):
+		var rescue_attempt := _try_activate_web_rescue(context, deps)
+		result.merge(rescue_attempt, true)
+		if web_rescue_active:
+			result.merge(_update_web_rescue(0.0, context, deps), true)
 	status = _resolve_status()
 	return result
 
@@ -193,6 +218,7 @@ func register_boss_hit(_ball_vel: Vector2, context: Dictionary, deps: Dictionary
 
 func handle_score_event(scoring_side: String, score_result: Dictionary, _deps: Dictionary = {}) -> void:
 	if scoring_side == "player" and int(score_result.get("player_score", 0)) == 4 and not rage_triggered:
+		rage_triggered = true
 		rage_pending = true
 
 
@@ -220,7 +246,7 @@ func get_hud_context(_stage_background: Object = null, context: Dictionary = {})
 		"stage2_boss_skill_hud_skills": [
 			_build_web_trap_skill(),
 			_build_web_rescue_skill(context),
-			_build_skill("spider_rage", "연쇄거미줄발사", rage_active, 0.0 if rage_active else 1.0, 1.0, Color(0.88, 0.18, 0.16), "score_latched"),
+			_build_spider_rage_skill(),
 		],
 	}
 
@@ -229,6 +255,8 @@ func get_pressure_snapshot(_context: Dictionary = {}) -> Dictionary:
 	return {
 		"web_trap_cooldown": web_trap_cooldown,
 		"web_rescue_cooldown": web_rescue_cooldown,
+		"spider_rage_cooldown": rage_cooldown,
+		"spider_rage_unlocked": rage_triggered,
 	}
 
 
@@ -236,6 +264,17 @@ func can_activate_web_trap() -> bool:
 	return (
 		web_trap_cooldown <= 0.0
 		and web_trap_projectile.is_empty()
+	)
+
+
+func can_activate_spider_rage() -> bool:
+	return (
+		rage_triggered
+		and not rage_pending
+		and not rage_active
+		and rage_projectiles.is_empty()
+		and not web_rescue_active
+		and rage_cooldown <= 0.0
 	)
 
 
@@ -422,13 +461,53 @@ func _apply_web_slow(deps: Dictionary) -> void:
 
 
 func _can_activate_web_rescue(context: Dictionary) -> bool:
-	if web_rescue_active or web_rescue_cooldown > 0.0:
+	if web_rescue_active or rage_active or web_rescue_cooldown > 0.0:
 		return false
 	if not bool(context.get("ball_active", false)):
 		return false
 	var ball_pos := _as_vector2(context.get("ball_pos", Vector2.ZERO), Vector2.ZERO)
 	var ball_vel := _as_vector2(context.get("ball_vel", Vector2.ZERO), Vector2.ZERO)
-	return ball_pos.y < WEB_RESCUE_TRIGGER_Y and ball_vel.y < 0.0
+	if ball_pos.y >= WEB_RESCUE_TRIGGER_Y or ball_vel.y >= 0.0:
+		return false
+	return not (
+		ball_vel.length() >= WEB_RESCUE_BREAK_SPEED_THRESHOLD_PX_PER_FRAME
+		and web_rescue_opportunity_consumed
+	)
+
+
+func _update_web_rescue_opportunity_lock(context: Dictionary) -> void:
+	var ball_active := bool(context.get("ball_active", false))
+	var waiting_for_serve := bool(context.get("waiting_for_serve", false))
+	var ball_pos := _as_vector2(context.get("ball_pos", Vector2.ZERO), Vector2.ZERO)
+	var ball_vel := _as_vector2(context.get("ball_vel", Vector2.ZERO), Vector2.ZERO)
+	if not ball_active or waiting_for_serve or ball_pos.y >= WEB_RESCUE_TRIGGER_Y or ball_vel.y >= 0.0:
+		web_rescue_opportunity_consumed = false
+
+
+func _try_activate_web_rescue(context: Dictionary, deps: Dictionary) -> Dictionary:
+	var ball_pos := _as_vector2(context.get("ball_pos", Vector2.ZERO), Vector2.ZERO)
+	var ball_vel := _as_vector2(context.get("ball_vel", Vector2.ZERO), Vector2.ZERO)
+	web_rescue_opportunity_consumed = true
+	var thread_broke := false
+	if ball_vel.length() >= WEB_RESCUE_BREAK_SPEED_THRESHOLD_PX_PER_FRAME:
+		thread_broke = web_rescue_break_rng.randf() < WEB_RESCUE_BREAK_CHANCE
+		if OS.get_environment(WEB_RESCUE_BREAK_REMOVAL_FIXTURE_ENV) == "1":
+			thread_broke = false
+	if thread_broke:
+		web_rescue_cooldown = WEB_RESCUE_COOLDOWN_SEC
+		_spawn_break_burst(ball_pos, false, false)
+		_play_audio(deps, "play_spider_mine_setup")
+		return {
+			"arachne_web_rescue_attempted": true,
+			"arachne_web_rescue_broken": true,
+			"arachne_web_rescue_guarded": false,
+		}
+	_activate_web_rescue(context, deps)
+	return {
+		"arachne_web_rescue_attempted": true,
+		"arachne_web_rescue_broken": false,
+		"arachne_web_rescue_guarded": true,
+	}
 
 
 func _activate_web_rescue(context: Dictionary, deps: Dictionary) -> void:
@@ -493,6 +572,7 @@ func _update_web_rescue(step: float, context: Dictionary, deps: Dictionary) -> D
 
 func _start_rage() -> void:
 	rage_active = true
+	rage_cooldown = RAGE_COOLDOWN_SEC
 	rage_frame_accumulator = 0.0
 	rage_frame = 0
 	rage_targets.clear()
@@ -880,6 +960,23 @@ func _build_web_rescue_skill(context: Dictionary) -> Dictionary:
 	var ready := _can_activate_web_rescue(context)
 	skill["ready"] = ready
 	skill["status"] = "casting" if web_rescue_active else ("ready" if ready else "charging")
+	return skill
+
+
+func _build_spider_rage_skill() -> Dictionary:
+	var skill := _build_skill(
+		"spider_rage",
+		"연쇄거미줄발사",
+		rage_active,
+		rage_cooldown,
+		RAGE_COOLDOWN_SEC,
+		Color(0.88, 0.18, 0.16)
+	)
+	var ready := can_activate_spider_rage()
+	skill["ready"] = ready
+	skill["status"] = "casting" if rage_active else ("ready" if ready else "charging")
+	skill["progress"] = 1.0 if rage_active else float(skill["cooldown_progress"])
+	skill["unlock_latched"] = rage_triggered
 	return skill
 
 

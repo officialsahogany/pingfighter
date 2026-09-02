@@ -5,6 +5,7 @@ const CharacterSelectData := preload("res://scripts/ui/character_select_data.gd"
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
 var failure_count: int = 0
+var started_contexts: Array[String] = []
 
 
 func _init() -> void:
@@ -36,6 +37,37 @@ func _run() -> void:
 	var idle_interval := float(preview.get("fullframe_interval"))
 	var idle_restored_texture := preview.get("fullframe_sheet_texture") as Texture2D
 	var one_shot_path := str(smasher.get("live2d_preview_still_path", smasher.get("portrait_path", "")))
+	var started_callback := Callable(self, "_on_one_shot_started")
+	preview.connect("one_shot_started", started_callback)
+
+	# Cold one-shot counterproof: evict the explicit project cache and prove the
+	# click call only queues a worker request. The already-visible idle art must
+	# stay in place until the terminal result is collected by later frames.
+	var cold_one_shot_path := str(smasher.get("confirm_intro_sheet_path", ""))
+	_expect(cold_one_shot_path != "", "smasher should configure a cold one-shot sheet")
+	ProjectResourceLoader.evict_cached_texture(cold_one_shot_path)
+	started_contexts.clear()
+	var click_started_msec := Time.get_ticks_msec()
+	var cold_request_accepted := bool(preview.call("play_fullframe_one_shot", {
+		"path": cold_one_shot_path,
+		"cols": 1,
+		"rows": 1,
+		"count": 1,
+		"interval": 0.016,
+		"restore_after_finish": true,
+		"restore_elapsed_mode": "restart",
+		"request_context": "cold_probe",
+	}))
+	var click_call_msec := Time.get_ticks_msec() - click_started_msec
+	_expect(cold_request_accepted, "cold one-shot should accept a threaded request")
+	_expect(click_call_msec <= 50, "cold one-shot click call should stay within 50ms; got %dms" % click_call_msec)
+	_expect(bool(preview.call("is_one_shot_loading")), "cold one-shot should remain in async loading state after the click call")
+	_expect(preview.get("fullframe_sheet_texture") == idle_restored_texture, "cold one-shot should preserve visible idle art while loading")
+	await _wait_for_one_shot_start(preview)
+	_expect(started_contexts.has("cold_probe"), "cold one-shot should emit its start context after the worker completes")
+	_expect(not bool(preview.call("is_one_shot_loading")), "cold one-shot loading state should clear after start")
+	preview.call("_process", 0.020)
+	_expect(preview.get("fullframe_sheet_texture") == idle_restored_texture, "cold one-shot should restore the idle texture after playback")
 
 	_expect(
 		bool(preview.call("play_fullframe_one_shot", {
@@ -96,6 +128,8 @@ func _run() -> void:
 
 	if preview.has_method("clear_runtime_state"):
 		preview.call("clear_runtime_state")
+	if preview.is_connected("one_shot_started", started_callback):
+		preview.disconnect("one_shot_started", started_callback)
 	preview.queue_free()
 	preview = null
 	await process_frame
@@ -124,6 +158,18 @@ func _wait_for_fullframe_sheet(preview: Control, max_frames: int = 180) -> void:
 			return
 		preview.call("_process", 1.0 / 60.0)
 		await process_frame
+
+
+func _wait_for_one_shot_start(preview: Control, max_frames: int = 600) -> void:
+	for _idx in range(max_frames):
+		if not bool(preview.call("is_one_shot_loading")):
+			return
+		preview.call("_process", 1.0 / 60.0)
+		await process_frame
+
+
+func _on_one_shot_started(context: String) -> void:
+	started_contexts.append(context)
 
 
 func _read_text_file(path: String) -> String:

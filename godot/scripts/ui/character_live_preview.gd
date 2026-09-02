@@ -2,12 +2,16 @@
 extends Control
 
 signal one_shot_finished
+signal one_shot_started(context: String)
+signal one_shot_load_failed(context: String)
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const CharacterSelectPreviewVfxHost := preload("res://scripts/ui/character_select_preview_vfx_host.gd")
 const CharacterLivePreviewSheetGeometry := preload(
 	"res://scripts/ui/character_live_preview_sheet_geometry.gd"
 )
+const CharacterSelectLayout := preload("res://scripts/ui/character_select_layout.gd")
+const HEADLESS_SYNC_PREWARM_ARG := "--ringpia-headless-sync-prewarm"
 
 const LAYER_ORDER := [
 	"back_hair",
@@ -39,13 +43,28 @@ const LOAD_LAYER_KEYS := [
 	"effects",
 ]
 
+# Keep selection-only chrome independent from shared character data colors.
+# These values mirror character_select_screen.gd's restrained Phase 1
+# dokkaebi-fire palette without changing gameplay presentation.
+const HWANGYEOK_CHROME_ACCENT := Color(0.24, 0.54, 0.48, 1.0)
+const HWANGYEOK_CHROME_GLOW := Color(0.61, 0.82, 0.72, 1.0)
+const HWANGYEOK_CHROME_GOLD := Color(0.72, 0.60, 0.34, 1.0)
+const HWANGYEOK_HANJI_BAND_PATH := "res://assets/ui/character_select_chrome/hwangyeokjeon/hanji_name_band_9p.png"
+const HWANGYEOK_HANJI_BAND_SLICE := Vector4(156.0, 76.0, 156.0, 76.0)
+
 var character: Dictionary = {}
 # Set by the owning screen: false while the right full-body rail is visible
 # (its AFFILIATION microstat row owns the affiliation line then).
 var nameplate_show_affiliation: bool = true
+# Mobile layouts already expose the same shipped description in their
+# separate information panel; keep the expanded name-band copy desktop-only.
+var nameplate_show_description: bool = true
 var portrait_texture: Texture2D = null
+var hanji_name_band_texture: Texture2D = null
 var layer_textures: Dictionary = {}
 var fullframe_sheet_texture: Texture2D = null
+var fullframe_page_textures: Array = []
+var fullframe_page_configs: Array = []
 var fullframe_cols: int = 1
 var fullframe_rows: int = 1
 var fullframe_count: int = 1
@@ -64,9 +83,21 @@ var fullframe_loading_candidates: Array = []
 var fullframe_loading_candidate_index: int = 0
 var fullframe_loading_progress: float = 0.0
 var fullframe_loading_failed: bool = false
+var fullframe_loading_page_textures: Array = []
+var fullframe_loading_page_configs: Array = []
+var fullframe_loading_page_index: int = 0
 var one_shot_active: bool = false
 var one_shot_finished_emitted: bool = false
 var one_shot_min_duration: float = 0.0
+var one_shot_overlay_active: bool = false
+var one_shot_overlay_texture: Texture2D = null
+var one_shot_overlay_cols: int = 1
+var one_shot_overlay_rows: int = 1
+var one_shot_overlay_count: int = 1
+var one_shot_overlay_interval: float = 0.033
+var one_shot_overlay_elapsed: float = 0.0
+var one_shot_overlay_min_duration: float = 0.0
+var one_shot_overlay_source_rect := Rect2()
 var one_shot_restore_after_finish: bool = true
 var one_shot_trim_transparent_source: bool = false
 var one_shot_float_motion_enabled: bool = false
@@ -74,6 +105,8 @@ var one_shot_align_bottom_to_cutline: bool = false
 var one_shot_stage_scale: float = 1.0
 var one_shot_stage_offset_ratio: Vector2 = Vector2.ZERO
 var one_shot_restore_texture: Texture2D = null
+var one_shot_restore_page_textures: Array = []
+var one_shot_restore_page_configs: Array = []
 var one_shot_restore_cols: int = 1
 var one_shot_restore_rows: int = 1
 var one_shot_restore_count: int = 1
@@ -83,6 +116,8 @@ var one_shot_restore_elapsed_mode: String = "continue"
 var one_shot_restore_trim_relative_rect := Rect2()
 var one_shot_restore_trim_valid: bool = false
 var one_shot_transition_texture: Texture2D = null
+var one_shot_transition_page_textures: Array = []
+var one_shot_transition_page_configs: Array = []
 var one_shot_transition_cols: int = 1
 var one_shot_transition_rows: int = 1
 var one_shot_transition_count: int = 1
@@ -98,7 +133,13 @@ var one_shot_return_transition_stage_offset_ratio_pending: Vector2 = Vector2.ZER
 var one_shot_return_transition_float_motion_pending: bool = false
 var one_shot_pending_return_config: Dictionary = {}
 var one_shot_playing_configured_return: bool = false
+var one_shot_loading: bool = false
+var one_shot_loading_path: String = ""
+var one_shot_loading_config: Dictionary = {}
+var one_shot_loading_is_return: bool = false
 var return_transition_texture: Texture2D = null
+var return_transition_page_textures: Array = []
+var return_transition_page_configs: Array = []
 var return_transition_cols: int = 1
 var return_transition_rows: int = 1
 var return_transition_final_frame_index: int = 0
@@ -123,6 +164,11 @@ var preview_card_frame_enabled: bool = true
 
 func _ready() -> void:
 	clip_contents = true
+	hanji_name_band_texture = ProjectResourceLoader.load_texture(
+		HWANGYEOK_HANJI_BAND_PATH,
+		"Missing Hwangyeokjeon preview name band: %s",
+		"Failed to load Hwangyeokjeon preview name band: %s"
+	)
 	_ensure_preview_vfx_host()
 	_sync_preview_vfx_layout()
 
@@ -138,11 +184,17 @@ func _notification(what: int) -> void:
 
 func clear_runtime_state() -> void:
 	_clear_preview_vfx()
-	_drain_fullframe_sheet_load(true)
+	_cancel_one_shot_sheet_load()
+	# Teardown never needs the pending idle sheet result. Waiting for an
+	# in-progress ResourceLoader worker here turns scene exit into a giant
+	# main-thread stall; collect only an already-terminal result.
+	_drain_fullframe_sheet_load(false)
 	character.clear()
 	portrait_texture = null
 	layer_textures.clear()
 	fullframe_sheet_texture = null
+	fullframe_page_textures.clear()
+	fullframe_page_configs.clear()
 	fullframe_cols = 1
 	fullframe_rows = 1
 	fullframe_count = 1
@@ -156,21 +208,31 @@ func clear_runtime_state() -> void:
 	fullframe_loading_candidate_index = 0
 	fullframe_loading_progress = 0.0
 	fullframe_loading_failed = false
+	fullframe_loading_page_textures.clear()
+	fullframe_loading_page_configs.clear()
+	fullframe_loading_page_index = 0
 	one_shot_active = false
 	one_shot_finished_emitted = false
 	one_shot_min_duration = 0.0
+	_clear_one_shot_overlay()
 	one_shot_pending_return_config.clear()
 	one_shot_playing_configured_return = false
+	one_shot_loading = false
+	one_shot_loading_path = ""
+	one_shot_loading_config.clear()
+	one_shot_loading_is_return = false
 	_clear_one_shot_restore_source()
 	_clear_one_shot_transition()
 	_clear_return_transition()
 
 
 func set_character(data: Dictionary, texture: Texture2D) -> void:
+	_cancel_one_shot_sheet_load()
 	_drain_fullframe_sheet_load()
 	one_shot_active = false
 	one_shot_finished_emitted = false
 	one_shot_min_duration = 0.0
+	_clear_one_shot_overlay()
 	one_shot_restore_after_finish = true
 	one_shot_restore_elapsed_mode = "continue"
 	one_shot_trim_transparent_source = false
@@ -296,17 +358,52 @@ func is_backdrop_host_active() -> bool:
 
 
 func play_fullframe_one_shot(config: Dictionary) -> bool:
+	if one_shot_loading:
+		_cancel_one_shot_sheet_load()
 	_drain_fullframe_sheet_load()
+	if bool(config.get("overlay_only", false)):
+		return _play_overlay_one_shot(config)
+	_clear_one_shot_overlay()
 	var sheet_path := str(config.get("path", ""))
 	if sheet_path == "":
 		return false
-	var texture := ProjectResourceLoader.load_imported_texture(
-		sheet_path,
-		"Missing character-select one-shot sheet: %s",
-		"Failed to load character-select one-shot sheet: %s"
-	)
-	if texture == null:
+	var page_bundle := _load_paged_one_shot(config)
+	var requested_pages: Variant = config.get("pages", [])
+	var page_textures: Array = page_bundle.get("textures", [])
+	var page_configs: Array = page_bundle.get("configs", [])
+	if requested_pages is Array and not (requested_pages as Array).is_empty() and page_textures.is_empty():
 		return false
+	if not page_textures.is_empty():
+		_start_fullframe_one_shot(config, page_textures[0] as Texture2D, page_textures, page_configs)
+		return true
+	var texture := ProjectResourceLoader.get_cached_texture(sheet_path)
+	if texture != null:
+		_start_fullframe_one_shot(config, texture)
+		return true
+	if _is_synchronous_headless_load_requested():
+		texture = ProjectResourceLoader.load_imported_texture(
+			sheet_path,
+			"Missing character-select one-shot sheet: %s",
+			"Failed to load character-select one-shot sheet: %s"
+		)
+		if texture == null:
+			return false
+		_start_fullframe_one_shot(config, texture)
+		return true
+	if not _can_thread_load_texture(sheet_path):
+		return false
+	var request_error := ResourceLoader.load_threaded_request(sheet_path, "Texture2D", true)
+	if request_error != OK and request_error != ERR_BUSY:
+		return false
+	one_shot_loading = true
+	one_shot_loading_path = sheet_path
+	one_shot_loading_config = config.duplicate(true)
+	one_shot_loading_is_return = false
+	return true
+
+
+func _start_fullframe_one_shot(config: Dictionary, texture: Texture2D, page_textures: Array = [], page_configs: Array = []) -> void:
+	var sheet_path := str(config.get("path", ""))
 	one_shot_restore_after_finish = bool(config.get("restore_after_finish", true))
 	one_shot_restore_elapsed_mode = str(config.get("restore_elapsed_mode", "continue"))
 	if one_shot_restore_after_finish:
@@ -328,7 +425,10 @@ func play_fullframe_one_shot(config: Dictionary) -> bool:
 	_apply_fullframe_sheet_config(config)
 	one_shot_min_duration = max(0.0, float(config.get("min_duration", 0.0)))
 	fullframe_sheet_texture = texture
-	ProjectResourceLoader.store_texture(sheet_path, texture)
+	fullframe_page_textures = page_textures
+	fullframe_page_configs = page_configs
+	if page_textures.is_empty():
+		ProjectResourceLoader.store_texture(sheet_path, texture)
 	layer_textures.clear()
 	fullframe_loading = false
 	fullframe_loading_failed = false
@@ -348,12 +448,92 @@ func play_fullframe_one_shot(config: Dictionary) -> bool:
 		float(config.get("stage_x_offset_ratio", 0.0)),
 		float(config.get("stage_y_offset_ratio", 0.0))
 	)
+	one_shot_started.emit(str(config.get("request_context", "")))
+	queue_redraw()
+
+
+func _play_overlay_one_shot(config: Dictionary) -> bool:
+	var sheet_path := str(config.get("path", ""))
+	var overlay_source_rect: Rect2 = config.get("overlay_source_rect", Rect2())
+	if sheet_path == "" or overlay_source_rect.size.x <= 1.0 or overlay_source_rect.size.y <= 1.0:
+		return false
+	if fullframe_sheet_texture == null or one_shot_active:
+		return false
+	var texture := ProjectResourceLoader.load_imported_texture(
+		sheet_path,
+		"Missing character-select mouth overlay sheet: %s",
+		"Failed to load character-select mouth overlay sheet: %s"
+	)
+	if texture == null:
+		return false
+	var cols: int = maxi(1, int(config.get("cols", 1)))
+	var rows: int = maxi(1, int(config.get("rows", 1)))
+	var frame_count: int = clampi(int(config.get("count", 1)), 1, cols * rows)
+	var min_interval: float = maxf(0.001, float(config.get("min_interval", 0.016)))
+	_clear_one_shot_overlay()
+	one_shot_overlay_active = true
+	one_shot_overlay_texture = texture
+	one_shot_overlay_cols = cols
+	one_shot_overlay_rows = rows
+	one_shot_overlay_count = frame_count
+	one_shot_overlay_interval = maxf(min_interval, float(config.get("interval", 0.033)))
+	one_shot_overlay_elapsed = 0.0
+	one_shot_overlay_min_duration = maxf(0.0, float(config.get("min_duration", 0.0)))
+	one_shot_overlay_source_rect = overlay_source_rect
+	ProjectResourceLoader.store_texture(sheet_path, texture)
 	queue_redraw()
 	return true
 
 
+func _clear_one_shot_overlay() -> void:
+	one_shot_overlay_active = false
+	one_shot_overlay_texture = null
+	one_shot_overlay_cols = 1
+	one_shot_overlay_rows = 1
+	one_shot_overlay_count = 1
+	one_shot_overlay_interval = 0.033
+	one_shot_overlay_elapsed = 0.0
+	one_shot_overlay_min_duration = 0.0
+	one_shot_overlay_source_rect = Rect2()
+
+
+func _load_paged_one_shot(config: Dictionary) -> Dictionary:
+	var pages_value: Variant = config.get("pages", [])
+	if not (pages_value is Array) or (pages_value as Array).is_empty():
+		return {}
+	var textures: Array = []
+	var configs: Array = []
+	for page_value in pages_value:
+		if not (page_value is Dictionary):
+			return {}
+		var page: Dictionary = page_value
+		var page_path := str(page.get("path", ""))
+		if page_path == "":
+			return {}
+		var texture := ProjectResourceLoader.load_imported_texture(
+			page_path,
+			"Missing character-select one-shot page: %s",
+			"Failed to load character-select one-shot page: %s"
+		)
+		if texture == null:
+			return {}
+		var cols: int = max(1, int(page.get("cols", 1)))
+		var rows: int = max(1, int(page.get("rows", 1)))
+		textures.append(texture)
+		configs.append({
+			"path": page_path,
+			"cols": cols,
+			"rows": rows,
+			"count": clamp(int(page.get("count", cols * rows)), 1, cols * rows),
+		})
+		ProjectResourceLoader.store_texture(page_path, texture)
+	return {"textures": textures, "configs": configs}
+
+
 func _capture_one_shot_restore_source() -> void:
 	one_shot_restore_texture = fullframe_sheet_texture
+	one_shot_restore_page_textures = fullframe_page_textures.duplicate()
+	one_shot_restore_page_configs = fullframe_page_configs.duplicate(true)
 	one_shot_restore_cols = fullframe_cols
 	one_shot_restore_rows = fullframe_rows
 	one_shot_restore_count = fullframe_count
@@ -365,6 +545,8 @@ func _capture_one_shot_restore_source() -> void:
 
 func _clear_one_shot_restore_source() -> void:
 	one_shot_restore_texture = null
+	one_shot_restore_page_textures.clear()
+	one_shot_restore_page_configs.clear()
 	one_shot_restore_cols = 1
 	one_shot_restore_rows = 1
 	one_shot_restore_count = 1
@@ -384,6 +566,8 @@ func _capture_one_shot_transition_source(duration: float) -> void:
 	if bool(character.get("live2d_trim_transparent_source", true)) and not fullframe_trim_valid:
 		_build_fullframe_trim_rect()
 	one_shot_transition_texture = fullframe_sheet_texture
+	one_shot_transition_page_textures = fullframe_page_textures.duplicate()
+	one_shot_transition_page_configs = fullframe_page_configs.duplicate(true)
 	one_shot_transition_cols = fullframe_cols
 	one_shot_transition_rows = fullframe_rows
 	one_shot_transition_count = fullframe_count
@@ -397,6 +581,8 @@ func _capture_one_shot_transition_source(duration: float) -> void:
 
 func _clear_one_shot_transition() -> void:
 	one_shot_transition_texture = null
+	one_shot_transition_page_textures.clear()
+	one_shot_transition_page_configs.clear()
 	one_shot_transition_cols = 1
 	one_shot_transition_rows = 1
 	one_shot_transition_count = 1
@@ -410,6 +596,8 @@ func _clear_one_shot_transition() -> void:
 
 func _clear_return_transition() -> void:
 	return_transition_texture = null
+	return_transition_page_textures.clear()
+	return_transition_page_configs.clear()
 	return_transition_cols = 1
 	return_transition_rows = 1
 	return_transition_final_frame_index = 0
@@ -454,13 +642,34 @@ func _start_configured_return_one_shot() -> bool:
 	var sheet_path := str(config.get("path", ""))
 	if sheet_path == "":
 		return false
-	var texture := ProjectResourceLoader.load_imported_texture(
-		sheet_path,
-		"Missing character-select return sheet: %s",
-		"Failed to load character-select return sheet: %s"
-	)
-	if texture == null:
+	var texture := ProjectResourceLoader.get_cached_texture(sheet_path)
+	if texture != null:
+		_start_configured_return_with_texture(config, texture)
+		return true
+	if _is_synchronous_headless_load_requested():
+		texture = ProjectResourceLoader.load_imported_texture(
+			sheet_path,
+			"Missing character-select return sheet: %s",
+			"Failed to load character-select return sheet: %s"
+		)
+		if texture == null:
+			return false
+		_start_configured_return_with_texture(config, texture)
+		return true
+	if not _can_thread_load_texture(sheet_path):
 		return false
+	var request_error := ResourceLoader.load_threaded_request(sheet_path, "Texture2D", true)
+	if request_error != OK and request_error != ERR_BUSY:
+		return false
+	one_shot_loading = true
+	one_shot_loading_path = sheet_path
+	one_shot_loading_config = config
+	one_shot_loading_is_return = true
+	return true
+
+
+func _start_configured_return_with_texture(config: Dictionary, texture: Texture2D) -> void:
+	var sheet_path := str(config.get("path", ""))
 	_clear_one_shot_transition()
 	_clear_return_transition()
 	one_shot_return_transition_duration_pending = 0.0
@@ -470,6 +679,8 @@ func _start_configured_return_one_shot() -> bool:
 	_apply_fullframe_sheet_config(config)
 	one_shot_min_duration = max(0.0, float(config.get("min_duration", 0.0)))
 	fullframe_sheet_texture = texture
+	fullframe_page_textures.clear()
+	fullframe_page_configs.clear()
 	ProjectResourceLoader.store_texture(sheet_path, texture)
 	layer_textures.clear()
 	fullframe_loading = false
@@ -493,7 +704,6 @@ func _start_configured_return_one_shot() -> bool:
 		float(config.get("stage_y_offset_ratio", 0.0))
 	)
 	queue_redraw()
-	return true
 
 
 func _capture_return_transition_source() -> void:
@@ -507,10 +717,13 @@ func _capture_return_transition_source() -> void:
 	if one_shot_trim_transparent_source and not fullframe_trim_valid:
 		_build_fullframe_trim_rect()
 	return_transition_texture = fullframe_sheet_texture
+	return_transition_page_textures = fullframe_page_textures.duplicate()
+	return_transition_page_configs = fullframe_page_configs.duplicate(true)
 	return_transition_cols = max(1, fullframe_cols)
 	return_transition_rows = max(1, fullframe_rows)
 	var frame_total: int = max(1, fullframe_count)
-	return_transition_final_frame_index = clamp(frame_total - 1, 0, return_transition_cols * return_transition_rows - 1)
+	var frame_capacity: int = frame_total if not return_transition_page_textures.is_empty() else return_transition_cols * return_transition_rows
+	return_transition_final_frame_index = clamp(frame_total - 1, 0, max(0, frame_capacity - 1))
 	return_transition_duration = max(0.01, one_shot_return_transition_duration_pending)
 	return_transition_trim_source = one_shot_trim_transparent_source
 	return_transition_trim_relative_rect = fullframe_trim_relative_rect
@@ -521,12 +734,20 @@ func _capture_return_transition_source() -> void:
 
 
 func is_one_shot_playing() -> bool:
-	return one_shot_active and not one_shot_finished_emitted
+	return (one_shot_active and not one_shot_finished_emitted) or one_shot_overlay_active
+
+
+func is_one_shot_loading() -> bool:
+	return one_shot_loading
 
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	if one_shot_overlay_active:
+		one_shot_overlay_elapsed += delta
+		_update_overlay_one_shot_state()
 	_poll_fullframe_sheet_load()
+	_poll_one_shot_sheet_load()
 	_update_one_shot_state()
 	if one_shot_transition_texture != null and elapsed >= one_shot_transition_duration:
 		_clear_one_shot_transition()
@@ -543,6 +764,20 @@ func _process(delta: float) -> void:
 	look_offset = look_offset.lerp(target, min(1.0, delta * 8.0))
 	_sync_preview_vfx_look_offset()
 	queue_redraw()
+
+
+func _update_overlay_one_shot_state() -> void:
+	if not one_shot_overlay_active:
+		return
+	var duration: float = maxf(
+		one_shot_overlay_interval * float(maxi(1, one_shot_overlay_count)),
+		one_shot_overlay_min_duration
+	)
+	if one_shot_overlay_elapsed < duration:
+		return
+	_clear_one_shot_overlay()
+	queue_redraw()
+	one_shot_finished.emit()
 
 
 func _update_one_shot_state() -> void:
@@ -578,9 +813,14 @@ func _restore_one_shot_source() -> void:
 	_clear_one_shot_transition()
 	if one_shot_restore_texture != null:
 		fullframe_sheet_texture = one_shot_restore_texture
+		fullframe_page_textures = one_shot_restore_page_textures.duplicate()
+		fullframe_page_configs = one_shot_restore_page_configs.duplicate(true)
 		fullframe_cols = max(1, one_shot_restore_cols)
 		fullframe_rows = max(1, one_shot_restore_rows)
-		var max_frame_count: int = fullframe_cols * fullframe_rows
+		var max_frame_count: int = _page_frame_capacity(
+			fullframe_page_configs,
+			fullframe_cols * fullframe_rows
+		)
 		fullframe_count = clamp(one_shot_restore_count, 1, max_frame_count)
 		fullframe_interval = max(0.016, one_shot_restore_interval)
 		if one_shot_restore_elapsed_mode == "restart":
@@ -597,8 +837,11 @@ func _restore_one_shot_source() -> void:
 		fullframe_loading_candidate_index = 0
 		fullframe_loading_progress = 1.0
 		layer_textures.clear()
+		_clear_loading_page_candidate()
 	else:
 		fullframe_sheet_texture = null
+		fullframe_page_textures.clear()
+		fullframe_page_configs.clear()
 		fullframe_trim_relative_rect = Rect2()
 		fullframe_trim_valid = false
 		fullframe_loading = false
@@ -622,12 +865,69 @@ func _draw() -> void:
 		return
 	var accent := _accent_color()
 	var glow := _glow_color()
-	_draw_preview_backdrop(accent, glow)
+	_draw_preview_backdrop()
 
+	var art_rect := _live2d_art_rect()
+
+	if fullframe_sheet_texture != null:
+		_draw_fullframe_sheet_preview(art_rect)
+	elif _has_layer_textures():
+		_draw_layered_preview(art_rect)
+	elif portrait_texture != null:
+		_draw_card_parallax_preview(art_rect)
+	else:
+		_draw_procedural_preview(art_rect)
+
+	_draw_character_bottom_apron(accent, glow)
+	_draw_nameplate(accent, glow)
+	_draw_interaction_overlay(accent, glow)
+	_draw_fullframe_loading_badge(accent, glow)
+	if preview_card_frame_enabled:
+		_draw_preview_card_frame(accent, glow)
+
+
+func get_live2d_region_rect(normalized_region: Rect2) -> Rect2:
+	if one_shot_active or fullframe_sheet_texture == null:
+		return Rect2()
+	if normalized_region.size.x <= 0.0 or normalized_region.size.y <= 0.0:
+		return Rect2()
+	var frame_index := int(floor(elapsed / fullframe_interval)) % fullframe_count
+	var frame_source := _resolve_frame_source(
+		frame_index,
+		fullframe_sheet_texture,
+		fullframe_cols,
+		fullframe_rows,
+		fullframe_page_textures,
+		fullframe_page_configs
+	)
+	var source_texture := frame_source.get("texture", null) as Texture2D
+	var source_rect: Rect2 = frame_source.get("rect", Rect2())
+	if source_texture == null or source_rect.size.x <= 1.0 or source_rect.size.y <= 1.0:
+		return Rect2()
+	var render_source_rect := _fullframe_render_source_rect(source_rect)
+	var target_rect := _live2d_idle_target_rect(render_source_rect.size)
+	var fitted_rect := _live2d_stage_fit_rect(render_source_rect.size, target_rect)
+	if fitted_rect.size.x <= 1.0 or fitted_rect.size.y <= 1.0:
+		return Rect2()
+	return Rect2(
+		fitted_rect.position + fitted_rect.size * normalized_region.position,
+		fitted_rect.size * normalized_region.size
+	)
+
+
+func is_point_in_live2d_region(local_point: Vector2, normalized_region: Rect2) -> bool:
+	var region_rect := get_live2d_region_rect(normalized_region)
+	return region_rect.has_area() and region_rect.has_point(local_point)
+
+
+func _live2d_art_rect() -> Rect2:
 	var floor_y := _stage_floor_y()
 	var art_w: float = min(size.x * 0.88, size.y * 1.04)
 	var art_h: float = size.y * 0.80
-	var art_rect := Rect2(Vector2((size.x - art_w) * 0.5, floor_y - art_h + size.y * 0.02), Vector2(art_w, art_h))
+	var art_rect := Rect2(
+		Vector2((size.x - art_w) * 0.5, floor_y - art_h + size.y * 0.02),
+		Vector2(art_w, art_h)
+	)
 	var art_scale: float = max(0.50, float(character.get("live2d_stage_scale", 1.0)))
 	if abs(art_scale - 1.0) > 0.001:
 		var anchored_bottom := art_rect.end.y
@@ -645,28 +945,31 @@ func _draw() -> void:
 		var min_top: float = size.y * min_top_ratio
 		if art_rect.position.y < min_top:
 			art_rect.position.y = min_top
+	return art_rect
 
-	if fullframe_sheet_texture != null:
-		_draw_fullframe_sheet_preview(art_rect)
-	elif _has_layer_textures():
-		_draw_layered_preview(art_rect)
-	elif portrait_texture != null:
-		_draw_card_parallax_preview(art_rect)
-	else:
-		_draw_procedural_preview(art_rect)
 
-	_draw_character_bottom_apron(accent, glow)
-	_draw_scanlines(glow)
-	_draw_nameplate(accent, glow)
-	_draw_interaction_overlay(accent, glow)
-	_draw_fullframe_loading_badge(accent, glow)
-	if preview_card_frame_enabled:
-		_draw_preview_card_frame(accent, glow)
+func _live2d_idle_target_rect(render_source_size: Vector2) -> Rect2:
+	var natural_still := fullframe_count == 1 and not bool(character.get("live2d_deform_still", false))
+	var bob_amount: float = float(character.get("live2d_float_bob", 2.0 if natural_still else 5.0))
+	var sway_amount: float = float(character.get("live2d_float_sway", 0.8 if natural_still else 0.0))
+	var scale_amount: float = float(character.get("live2d_float_scale", 0.005 if natural_still else 0.010))
+	var mouse_response: float = float(character.get("live2d_mouse_response", 0.08 if natural_still else 0.16))
+	var bob := sin(elapsed * 1.18) * bob_amount + sin(elapsed * 0.61 + 1.3) * bob_amount * 0.20
+	var sway := sin(elapsed * 0.82 + 0.7) * sway_amount
+	var target_rect := _scale_rect(_live2d_art_rect(), 1.0 + sin(elapsed * 1.05) * scale_amount)
+	target_rect.position += Vector2(look_offset.x * mouse_response + sway, look_offset.y * mouse_response * 0.65 + bob)
+	if bool(character.get("live2d_align_bottom_to_cutline", false)):
+		var aligned_rect := _live2d_stage_fit_rect(render_source_size, target_rect)
+		if aligned_rect.size.y > 1.0:
+			target_rect.position.y += _character_bottom_cutline_y() - aligned_rect.end.y
+	return target_rect
 
 
 func _begin_fullframe_sheet_load() -> bool:
 	_drain_fullframe_sheet_load()
 	fullframe_sheet_texture = null
+	fullframe_page_textures.clear()
+	fullframe_page_configs.clear()
 	fullframe_trim_relative_rect = Rect2()
 	fullframe_trim_valid = false
 	fullframe_loading = false
@@ -676,6 +979,7 @@ func _begin_fullframe_sheet_load() -> bool:
 	fullframe_loading_candidates.clear()
 	fullframe_loading_candidate_index = 0
 	fullframe_loading_progress = 0.0
+	_clear_loading_page_candidate()
 	fullframe_cols = max(1, int(character.get("live2d_fullframe_cols", 1)))
 	fullframe_rows = max(1, int(character.get("live2d_fullframe_rows", 1)))
 	var max_frame_count: int = fullframe_cols * fullframe_rows
@@ -707,12 +1011,19 @@ func _request_next_fullframe_sheet() -> bool:
 	fullframe_loading = false
 	fullframe_loading_path = ""
 	fullframe_loading_config = {}
+	_clear_loading_page_candidate()
 	while fullframe_loading_candidate_index < fullframe_loading_candidates.size():
 		var candidate_value: Variant = fullframe_loading_candidates[fullframe_loading_candidate_index]
 		fullframe_loading_candidate_index += 1
 		if not (candidate_value is Dictionary):
 			continue
 		var candidate: Dictionary = candidate_value
+		var pages_value: Variant = candidate.get("pages", [])
+		if pages_value is Array and not (pages_value as Array).is_empty():
+			if _request_paged_fullframe_candidate(candidate):
+				return true
+			_clear_loading_page_candidate()
+			continue
 		var candidate_path := str(candidate.get("path", ""))
 		if candidate_path == "":
 			continue
@@ -740,8 +1051,135 @@ func _request_next_fullframe_sheet() -> bool:
 	return false
 
 
+func _request_paged_fullframe_candidate(candidate: Dictionary) -> bool:
+	var pages_value: Variant = candidate.get("pages", [])
+	if not (pages_value is Array):
+		return false
+	for page_value in pages_value:
+		if not (page_value is Dictionary):
+			return false
+		var page: Dictionary = page_value
+		var page_path := str(page.get("path", ""))
+		if page_path == "":
+			return false
+		var cols: int = max(1, int(page.get("cols", 1)))
+		var rows: int = max(1, int(page.get("rows", 1)))
+		var count: int = clamp(int(page.get("count", cols * rows)), 1, cols * rows)
+		fullframe_loading_page_configs.append({
+			"path": page_path,
+			"cols": cols,
+			"rows": rows,
+			"count": count,
+		})
+	if fullframe_loading_page_configs.is_empty():
+		return false
+	fullframe_loading_config = candidate.duplicate(true)
+	fullframe_loading_page_index = 0
+	return _request_next_fullframe_page()
+
+
+func _request_next_fullframe_page() -> bool:
+	while fullframe_loading_page_index < fullframe_loading_page_configs.size():
+		var page: Dictionary = fullframe_loading_page_configs[fullframe_loading_page_index]
+		var page_path := str(page.get("path", ""))
+		var cached_texture := ProjectResourceLoader.get_cached_texture(page_path)
+		if cached_texture != null:
+			fullframe_loading_page_textures.append(cached_texture)
+			fullframe_loading_page_index += 1
+			continue
+		if not _can_thread_load_texture(page_path):
+			var fallback_texture := ProjectResourceLoader.load_imported_texture(page_path)
+			if fallback_texture == null:
+				return false
+			ProjectResourceLoader.store_texture(page_path, fallback_texture)
+			fullframe_loading_page_textures.append(fallback_texture)
+			fullframe_loading_page_index += 1
+			continue
+		var request_error := ResourceLoader.load_threaded_request(page_path, "Texture2D", true)
+		if request_error != OK and request_error != ERR_BUSY:
+			return false
+		fullframe_loading = true
+		fullframe_loading_path = page_path
+		fullframe_loading_progress = max(
+			fullframe_loading_progress,
+			float(fullframe_loading_page_index) / float(fullframe_loading_page_configs.size())
+		)
+		return true
+	_finish_paged_fullframe_sheet_load(fullframe_loading_config)
+	return true
+
+
+func _clear_loading_page_candidate() -> void:
+	fullframe_loading_page_textures.clear()
+	fullframe_loading_page_configs.clear()
+	fullframe_loading_page_index = 0
+
+
 func _can_thread_load_texture(path: String) -> bool:
 	return ProjectResourceLoader.can_thread_load_texture(path)
+
+
+func _is_synchronous_headless_load_requested() -> bool:
+	return OS.get_cmdline_user_args().has(HEADLESS_SYNC_PREWARM_ARG)
+
+
+func _poll_one_shot_sheet_load() -> void:
+	if not one_shot_loading or one_shot_loading_path == "":
+		return
+	var progress_values: Array = []
+	var status := ResourceLoader.load_threaded_get_status(one_shot_loading_path, progress_values)
+	match status:
+		ResourceLoader.THREAD_LOAD_LOADED:
+			var path := one_shot_loading_path
+			var config := one_shot_loading_config.duplicate(true)
+			var is_return := one_shot_loading_is_return
+			_clear_one_shot_sheet_load_tracking()
+			var resource: Resource = ResourceLoader.load_threaded_get(path)
+			var texture := resource as Texture2D
+			if texture != null:
+				ProjectResourceLoader.store_texture(path, texture)
+				if is_return:
+					_start_configured_return_with_texture(config, texture)
+				else:
+					_start_fullframe_one_shot(config, texture)
+				return
+			_handle_one_shot_sheet_load_failure(config, is_return)
+		ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			var config := one_shot_loading_config.duplicate(true)
+			var is_return := one_shot_loading_is_return
+			_clear_one_shot_sheet_load_tracking()
+			_handle_one_shot_sheet_load_failure(config, is_return)
+
+
+func _handle_one_shot_sheet_load_failure(config: Dictionary, is_return: bool) -> void:
+	if is_return:
+		_restore_one_shot_source()
+		one_shot_finished.emit()
+		return
+	one_shot_load_failed.emit(str(config.get("request_context", "")))
+
+
+func _cancel_one_shot_sheet_load() -> void:
+	if not one_shot_loading or one_shot_loading_path == "":
+		_clear_one_shot_sheet_load_tracking()
+		return
+	var path := one_shot_loading_path
+	_clear_one_shot_sheet_load_tracking()
+	if not _can_thread_load_texture(path):
+		return
+	var progress_values: Array = []
+	var status := ResourceLoader.load_threaded_get_status(path, progress_values)
+	# Never wait for an in-progress request. A terminal resource can be claimed
+	# without blocking so ResourceLoader does not retain it until process exit.
+	if status == ResourceLoader.THREAD_LOAD_LOADED:
+		ResourceLoader.load_threaded_get(path)
+
+
+func _clear_one_shot_sheet_load_tracking() -> void:
+	one_shot_loading = false
+	one_shot_loading_path = ""
+	one_shot_loading_config.clear()
+	one_shot_loading_is_return = false
 
 
 func _poll_fullframe_sheet_load() -> void:
@@ -750,16 +1188,34 @@ func _poll_fullframe_sheet_load() -> void:
 	var progress_values: Array = []
 	var status := ResourceLoader.load_threaded_get_status(fullframe_loading_path, progress_values)
 	if progress_values.size() > 0:
-		fullframe_loading_progress = clamp(max(fullframe_loading_progress, float(progress_values[0])), 0.0, 1.0)
+		if fullframe_loading_page_configs.is_empty():
+			fullframe_loading_progress = clamp(max(fullframe_loading_progress, float(progress_values[0])), 0.0, 1.0)
+		else:
+			var page_total: float = float(fullframe_loading_page_configs.size())
+			var page_progress: float = (
+				float(fullframe_loading_page_index) + clamp(float(progress_values[0]), 0.0, 1.0)
+			) / page_total
+			fullframe_loading_progress = clamp(max(fullframe_loading_progress, page_progress), 0.0, 1.0)
 	match status:
 		ResourceLoader.THREAD_LOAD_LOADED:
 			var resource := ResourceLoader.load_threaded_get(fullframe_loading_path)
 			var texture := resource as Texture2D
-			if texture != null:
+			if texture != null and not fullframe_loading_page_configs.is_empty():
+				ProjectResourceLoader.store_texture(fullframe_loading_path, texture)
+				fullframe_loading_page_textures.append(texture)
+				fullframe_loading_page_index += 1
+				fullframe_loading = false
+				fullframe_loading_path = ""
+				if not _request_next_fullframe_page():
+					_clear_loading_page_candidate()
+					if not _request_next_fullframe_sheet():
+						queue_redraw()
+			elif texture != null:
 				_finish_fullframe_sheet_load(fullframe_loading_path, fullframe_loading_config, texture)
 			elif not _request_next_fullframe_sheet():
 				queue_redraw()
 		ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			_clear_loading_page_candidate()
 			if not _request_next_fullframe_sheet():
 				queue_redraw()
 
@@ -782,11 +1238,14 @@ func _drain_fullframe_sheet_load(block_until_complete: bool = false) -> void:
 	var texture := resource as Texture2D
 	if texture != null:
 		ProjectResourceLoader.store_texture(path, texture)
+	_clear_loading_page_candidate()
 
 
 func _finish_fullframe_sheet_load(path: String, config: Dictionary, texture: Texture2D) -> void:
 	_apply_fullframe_sheet_config(config)
 	fullframe_sheet_texture = texture
+	fullframe_page_textures.clear()
+	fullframe_page_configs.clear()
 	ProjectResourceLoader.store_texture(path, texture)
 	layer_textures.clear()
 	fullframe_loading = false
@@ -801,10 +1260,54 @@ func _finish_fullframe_sheet_load(path: String, config: Dictionary, texture: Tex
 	queue_redraw()
 
 
+func _finish_paged_fullframe_sheet_load(config: Dictionary) -> void:
+	if fullframe_loading_page_textures.is_empty():
+		return
+	_apply_fullframe_sheet_config(config)
+	fullframe_page_textures = fullframe_loading_page_textures.duplicate()
+	fullframe_page_configs = fullframe_loading_page_configs.duplicate(true)
+	fullframe_sheet_texture = fullframe_page_textures[0] as Texture2D
+	for page_index in range(fullframe_page_textures.size()):
+		var texture := fullframe_page_textures[page_index] as Texture2D
+		var page: Dictionary = fullframe_page_configs[page_index]
+		var page_path := str(page.get("path", ""))
+		if texture != null and page_path != "":
+			ProjectResourceLoader.store_texture(page_path, texture)
+	layer_textures.clear()
+	fullframe_loading = false
+	fullframe_loading_failed = false
+	fullframe_loading_path = ""
+	fullframe_loading_progress = 1.0
+	fullframe_trim_relative_rect = Rect2()
+	fullframe_trim_valid = false
+	_apply_explicit_fullframe_trim_rect(config, "trim_rect")
+	if not fullframe_trim_valid:
+		_apply_explicit_fullframe_trim_rect(character, "live2d_trim_rect")
+	fullframe_loading_page_textures.clear()
+	fullframe_loading_page_configs.clear()
+	fullframe_loading_page_index = 0
+	queue_redraw()
+
+
 func _apply_fullframe_sheet_config(config: Dictionary) -> void:
 	fullframe_cols = max(1, int(config.get("cols", fullframe_cols)))
 	fullframe_rows = max(1, int(config.get("rows", fullframe_rows)))
 	var max_frame_count: int = fullframe_cols * fullframe_rows
+	var pages_value: Variant = config.get("pages", [])
+	if pages_value is Array and not (pages_value as Array).is_empty():
+		max_frame_count = 0
+		for page_value in pages_value:
+			if not (page_value is Dictionary):
+				continue
+			var page: Dictionary = page_value
+			var page_cols: int = max(1, int(page.get("cols", 1)))
+			var page_rows: int = max(1, int(page.get("rows", 1)))
+			max_frame_count += clamp(
+				int(page.get("count", page_cols * page_rows)),
+				1,
+				page_cols * page_rows
+			)
+		max_frame_count = max(1, max_frame_count)
 	fullframe_count = clamp(int(config.get("count", max_frame_count)), 1, max_frame_count)
 	var interval_floor: float = max(0.01, float(config.get("min_interval", 0.016)))
 	fullframe_interval = max(interval_floor, float(config.get("interval", fullframe_interval)))
@@ -814,11 +1317,13 @@ func _load_preview_still_texture(fallback: Texture2D) -> Texture2D:
 	var still_path := str(character.get("live2d_preview_still_path", ""))
 	if still_path == "":
 		return fallback
-	var still_texture := ProjectResourceLoader.load_texture(
-		still_path,
-		"Missing character preview still: %s",
-		"Failed to load character preview still: %s"
-	)
+	var still_texture := ProjectResourceLoader.get_cached_texture(still_path)
+	if still_texture == null:
+		still_texture = ProjectResourceLoader.load_imported_texture(
+			still_path,
+			"Missing character preview still: %s",
+			"Failed to load character preview still: %s"
+		)
 	return still_texture if still_texture != null else fallback
 
 
@@ -869,72 +1374,47 @@ func _has_registered_layer_set() -> bool:
 	return true
 
 
-func _draw_preview_backdrop(accent: Color, glow: Color) -> void:
+func _draw_preview_backdrop() -> void:
 	var host_backdrop_active := _is_preview_vfx_host_active()
 	if not host_backdrop_active:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.018, 0.020, 0.034, 0.98))
-		draw_rect(Rect2(Vector2(8.0, 8.0), size - Vector2(16.0, 16.0)), Color(0.026, 0.032, 0.052, 0.92))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.012, 0.014, 0.012, 0.98))
+		draw_rect(Rect2(Vector2(8.0, 8.0), size - Vector2(16.0, 16.0)), Color(0.022, 0.024, 0.020, 0.92))
 	var floor_y := _stage_floor_y()
 	if host_backdrop_active:
-		_draw_preview_vfx_data_motes(accent, glow, floor_y)
-		_draw_preview_vfx_scan_sweep(accent, glow, floor_y)
+		_draw_preview_vfx_plum_petals(floor_y)
 	var center := Vector2(size.x * 0.5, floor_y)
 	_draw_ellipse(center + Vector2(0.0, size.y * 0.018), Vector2(size.x * 0.08, size.y * 0.011), Color(0.0, 0.0, 0.0, 0.22), true)
-	_draw_stage_side_hud(accent, glow, floor_y)
 
 
-func _draw_preview_vfx_data_motes(accent: Color, glow: Color, floor_y: float) -> void:
+func _draw_preview_vfx_plum_petals(floor_y: float) -> void:
 	var top_y: float = size.y * 0.16
 	var travel_h: float = max(1.0, floor_y - top_y)
-	var mote_count := 30
-	for mote_index in range(mote_count):
-		var mote_seed := float(mote_index)
-		var speed: float = 0.045 + _preview_vfx_hash(mote_seed, 1.3) * 0.040
-		var phase: float = fposmod(elapsed * speed + _preview_vfx_hash(mote_seed, 4.7), 1.0)
+	var petal_count := 14
+	for petal_index in range(petal_count):
+		var petal_seed := float(petal_index)
+		var speed: float = 0.030 + _preview_vfx_hash(petal_seed, 1.3) * 0.026
+		var phase: float = fposmod(elapsed * speed + _preview_vfx_hash(petal_seed, 4.7), 1.0)
 		var y: float = floor_y - travel_h * phase
-		var base_x: float = size.x * lerp(0.18, 0.82, _preview_vfx_hash(mote_seed, 9.1))
-		var sway: float = sin(elapsed * (0.62 + _preview_vfx_hash(mote_seed, 2.1) * 0.55) + mote_seed) * size.x * 0.020
+		var base_x: float = size.x * lerp(0.16, 0.84, _preview_vfx_hash(petal_seed, 9.1))
+		var sway: float = sin(elapsed * (0.38 + _preview_vfx_hash(petal_seed, 2.1) * 0.38) + petal_seed) * size.x * 0.032
 		var point := Vector2(base_x + sway, y)
 		var fade: float = sin(phase * PI)
-		var radius: float = 1.0 + _preview_vfx_hash(mote_seed, 6.2) * 1.8
-		var alpha: float = fade * (0.10 + interaction_hover_amount * 0.055)
-		var mote_color := glow.lerp(accent, _preview_vfx_hash(mote_seed, 3.4))
-		draw_circle(point, radius + 1.8, Color(mote_color.r, mote_color.g, mote_color.b, alpha * 0.22), true)
-		draw_circle(point, radius, Color(mote_color.r, mote_color.g, mote_color.b, alpha), true)
-		if mote_index % 5 == 0:
-			draw_line(
-				point + Vector2(0.0, radius + 2.0),
-				point + Vector2(0.0, radius + 16.0),
-				Color(mote_color.r, mote_color.g, mote_color.b, alpha * 0.45),
-				1.0
-			)
+		var petal_size: float = 2.3 + _preview_vfx_hash(petal_seed, 6.2) * 2.4
+		var alpha: float = fade * (0.42 + interaction_hover_amount * 0.16)
+		var pink_mix: float = _preview_vfx_hash(petal_seed, 3.4)
+		var petal_color := Color(1.0, 0.95, 0.92, alpha).lerp(Color(1.0, 0.58, 0.68, alpha), pink_mix * 0.72)
+		var flutter: float = sin(elapsed * (0.86 + _preview_vfx_hash(petal_seed, 7.8) * 0.72) + petal_seed * 1.61)
+		var rotation: float = phase * TAU * (0.54 + _preview_vfx_hash(petal_seed, 5.2) * 0.64) + flutter * 0.58
+		_draw_preview_plum_petal(point, petal_size, rotation, petal_color)
 
 
-func _draw_preview_vfx_scan_sweep(accent: Color, glow: Color, floor_y: float) -> void:
-	var scan_top: float = size.y * 0.14
-	var scan_bottom: float = floor_y + size.y * 0.08
-	var scan_span: float = max(1.0, scan_bottom - scan_top)
-	var scan_phase: float = fposmod(elapsed * 0.16, 1.0)
-	var scan_y: float = scan_top + scan_span * scan_phase
-	var scan_alpha: float = 0.10 + interaction_hover_amount * 0.07
-	for trail_index in range(4):
-		var trail_offset: float = float(trail_index) * size.y * 0.018
-		var trail_alpha: float = scan_alpha * (1.0 - float(trail_index) * 0.22)
-		var y: float = scan_y - trail_offset
-		if y < scan_top or y > scan_bottom:
-			continue
-		draw_line(
-			Vector2(size.x * 0.22, y),
-			Vector2(size.x * 0.78, y),
-			Color(glow.r, glow.g, glow.b, trail_alpha),
-			2.0 - float(trail_index) * 0.32
-		)
-		draw_line(
-			Vector2(size.x * 0.32, y + size.y * 0.006),
-			Vector2(size.x * 0.68, y + size.y * 0.006),
-			Color(accent.r, accent.g, accent.b, trail_alpha * 0.55),
-			1.0
-		)
+func _draw_preview_plum_petal(center: Vector2, petal_size: float, rotation: float, color: Color) -> void:
+	draw_set_transform(center, rotation, Vector2(petal_size * 0.92, petal_size * 1.22))
+	draw_circle(Vector2(-0.22, -0.16), 0.70, color)
+	draw_circle(Vector2(0.22, -0.16), 0.70, color)
+	var base_color := Color(color.r * 0.88, color.g * 0.72, color.b * 0.76, color.a)
+	draw_circle(Vector2(0.0, 0.38), 0.46, base_color)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _preview_vfx_hash(a: float, b: float) -> float:
 	var hashed := sin(a * 12.9898 + b * 78.233) * 43758.5453
@@ -973,8 +1453,16 @@ func _draw_character_bottom_apron(accent: Color, _glow: Color) -> void:
 	if cutline_ratio <= 0.0:
 		return
 	var cut_y: float = _character_bottom_cutline_y()
-	# Slice H frameless: the apron bands fade out horizontally — full-width
-	# hard edges read as a floating rectangle over the fullscreen backdrop.
+	# Phase 2: the generated hanji band is the single visual source for the
+	# main nameplate apron. Runtime copy remains separate above it.
+	if hanji_name_band_texture != null:
+		var band_rect := Rect2(
+			Vector2(size.x * 0.035, cut_y - 4.0),
+			Vector2(size.x * 0.93, size.y - cut_y + 12.0)
+		)
+		_draw_nine_patch_texture(hanji_name_band_texture, band_rect, HWANGYEOK_HANJI_BAND_SLICE, Color(1.0, 1.0, 1.0, 0.94))
+		return
+	# Asset-missing fallback keeps the approved Phase 1 faded apron.
 	for layer in range(6):
 		var t: float = float(layer) / 5.0
 		var y: float = cut_y + t * size.y * 0.030
@@ -999,6 +1487,51 @@ func _draw_hband_faded(y_top: float, color: Color) -> void:
 	)
 
 
+func _draw_nine_patch_texture(
+	texture: Texture2D,
+	target: Rect2,
+	source_margins: Vector4,
+	texture_modulate: Color = Color.WHITE
+) -> void:
+	if texture == null or target.size.x <= 1.0 or target.size.y <= 1.0:
+		return
+	var texture_size := texture.get_size()
+	if texture_size.x <= 1.0 or texture_size.y <= 1.0:
+		return
+	var source_left := clampf(source_margins.x, 0.0, texture_size.x * 0.49)
+	var source_top := clampf(source_margins.y, 0.0, texture_size.y * 0.49)
+	var source_right := clampf(source_margins.z, 0.0, texture_size.x * 0.49)
+	var source_bottom := clampf(source_margins.w, 0.0, texture_size.y * 0.49)
+	var horizontal_scale := minf(1.0, target.size.x / maxf(1.0, source_left + source_right))
+	var vertical_scale := minf(1.0, target.size.y / maxf(1.0, source_top + source_bottom))
+	var target_left := source_left * horizontal_scale
+	var target_right := source_right * horizontal_scale
+	var target_top := source_top * vertical_scale
+	var target_bottom := source_bottom * vertical_scale
+	var source_x := PackedFloat32Array([0.0, source_left, texture_size.x - source_right])
+	var source_y := PackedFloat32Array([0.0, source_top, texture_size.y - source_bottom])
+	var source_widths := PackedFloat32Array([source_left, texture_size.x - source_left - source_right, source_right])
+	var source_heights := PackedFloat32Array([source_top, texture_size.y - source_top - source_bottom, source_bottom])
+	var target_x := PackedFloat32Array([target.position.x, target.position.x + target_left, target.end.x - target_right])
+	var target_y := PackedFloat32Array([target.position.y, target.position.y + target_top, target.end.y - target_bottom])
+	var target_widths := PackedFloat32Array([target_left, target.size.x - target_left - target_right, target_right])
+	var target_heights := PackedFloat32Array([target_top, target.size.y - target_top - target_bottom, target_bottom])
+	for row in range(3):
+		for column in range(3):
+			if source_widths[column] <= 0.0 or source_heights[row] <= 0.0:
+				continue
+			if target_widths[column] <= 0.0 or target_heights[row] <= 0.0:
+				continue
+			draw_texture_rect_region(
+				texture,
+				Rect2(Vector2(target_x[column], target_y[row]), Vector2(target_widths[column], target_heights[row])),
+				Rect2(Vector2(source_x[column], source_y[row]), Vector2(source_widths[column], source_heights[row])),
+				texture_modulate,
+				false,
+				true
+			)
+
+
 func _character_bottom_cutline_y() -> float:
 	var cutline_ratio: float = float(character.get("live2d_card_cutline_ratio", -1.0))
 	if cutline_ratio <= 0.0:
@@ -1008,37 +1541,6 @@ func _character_bottom_cutline_y() -> float:
 
 func _stage_floor_y() -> float:
 	return size.y * 0.80
-
-
-func _draw_stage_side_hud(accent: Color, glow: Color, floor_y: float) -> void:
-	var panel_top: float = size.y * 0.25
-	var panel_h: float = size.y * 0.30
-	var _tick_h: float = max(6.0, size.y * 0.012)
-	for side in [-1.0, 1.0]:
-		var anchor_x: float = size.x * (0.17 if side < 0.0 else 0.83)
-		var inner_x: float = anchor_x + side * size.x * 0.055
-		draw_line(Vector2(anchor_x, panel_top), Vector2(anchor_x, panel_top + panel_h), Color(glow.r, glow.g, glow.b, 0.18), 1.2)
-		draw_line(Vector2(anchor_x, panel_top), Vector2(inner_x, panel_top), Color(glow.r, glow.g, glow.b, 0.22), 1.2)
-		draw_line(Vector2(anchor_x, panel_top + panel_h), Vector2(inner_x, panel_top + panel_h), Color(glow.r, glow.g, glow.b, 0.22), 1.2)
-		for row in range(7):
-			var t := float(row) / 6.0
-			var y: float = lerp(panel_top + size.y * 0.035, panel_top + panel_h - size.y * 0.035, t)
-			var length: float = size.x * (0.020 + 0.025 * (0.5 + sin(elapsed * 1.4 + float(row)) * 0.5))
-			var start_x: float = anchor_x + side * size.x * 0.016
-			draw_line(Vector2(start_x, y), Vector2(start_x + side * length, y), Color(accent.r, accent.g, accent.b, 0.18 + t * 0.10), 1.0)
-		var diamond_center := Vector2(anchor_x + side * size.x * 0.026, panel_top - size.y * 0.035)
-		var diamond_size: float = max(5.0, size.y * 0.014)
-		var pts := PackedVector2Array([
-			diamond_center + Vector2(0.0, -diamond_size),
-			diamond_center + Vector2(side * diamond_size, 0.0),
-			diamond_center + Vector2(0.0, diamond_size),
-			diamond_center + Vector2(-side * diamond_size, 0.0),
-		])
-		draw_colored_polygon(pts, Color(accent.r, accent.g, accent.b, 0.24))
-		draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(glow.r, glow.g, glow.b, 0.42), 1.0)
-	var rail_y: float = floor_y + size.y * 0.135
-	draw_line(Vector2(size.x * 0.33, rail_y), Vector2(size.x * 0.43, rail_y), Color(accent.r, accent.g, accent.b, 0.20), 2.0)
-	draw_line(Vector2(size.x * 0.57, rail_y), Vector2(size.x * 0.67, rail_y), Color(accent.r, accent.g, accent.b, 0.20), 2.0)
 
 
 func _draw_ellipse(center: Vector2, radius: Vector2, color: Color, filled: bool, width: float = 1.0) -> void:
@@ -1053,22 +1555,83 @@ func _draw_ellipse(center: Vector2, radius: Vector2, color: Color, filled: bool,
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+func _page_frame_capacity(page_configs: Array, fallback: int) -> int:
+	if page_configs.is_empty():
+		return max(1, fallback)
+	var capacity := 0
+	for page_value in page_configs:
+		if page_value is Dictionary:
+			var page: Dictionary = page_value
+			var cols: int = max(1, int(page.get("cols", 1)))
+			var rows: int = max(1, int(page.get("rows", 1)))
+			capacity += clamp(int(page.get("count", cols * rows)), 1, cols * rows)
+	return max(1, capacity)
+
+
+func _resolve_frame_source(
+	frame_index: int,
+	fallback_texture: Texture2D,
+	fallback_cols: int,
+	fallback_rows: int,
+	page_textures: Array,
+	page_configs: Array
+) -> Dictionary:
+	if not page_textures.is_empty() and page_textures.size() == page_configs.size():
+		var remaining_index: int = max(0, frame_index)
+		for page_index in range(page_textures.size()):
+			var page_texture := page_textures[page_index] as Texture2D
+			var page: Dictionary = page_configs[page_index]
+			var cols: int = max(1, int(page.get("cols", 1)))
+			var rows: int = max(1, int(page.get("rows", 1)))
+			var count: int = clamp(int(page.get("count", cols * rows)), 1, cols * rows)
+			if remaining_index >= count:
+				remaining_index -= count
+				continue
+			if page_texture == null:
+				return {}
+			return _build_frame_source(page_texture, remaining_index, cols, rows)
+	if fallback_texture == null:
+		return {}
+	var safe_cols: int = max(1, fallback_cols)
+	var safe_rows: int = max(1, fallback_rows)
+	var safe_index: int = clamp(frame_index, 0, safe_cols * safe_rows - 1)
+	return _build_frame_source(fallback_texture, safe_index, safe_cols, safe_rows)
+
+
+func _build_frame_source(texture: Texture2D, frame_index: int, cols: int, rows: int) -> Dictionary:
+	var texture_size := texture.get_size()
+	if texture_size.x <= 1.0 or texture_size.y <= 1.0:
+		return {}
+	var cell_size := Vector2(texture_size.x / float(cols), texture_size.y / float(rows))
+	var col: int = frame_index % cols
+	var row: int = int(floor(float(frame_index) / float(cols)))
+	return {
+		"texture": texture,
+		"rect": Rect2(Vector2(float(col) * cell_size.x, float(row) * cell_size.y), cell_size),
+	}
+
+
 func _draw_fullframe_sheet_preview(art_rect: Rect2) -> void:
 	if fullframe_sheet_texture == null:
-		return
-	var texture_size := fullframe_sheet_texture.get_size()
-	if texture_size.x <= 1.0 or texture_size.y <= 1.0:
 		return
 	var frame_index := int(floor(elapsed / fullframe_interval)) % fullframe_count
 	if one_shot_active:
 		frame_index = clamp(int(floor(elapsed / fullframe_interval)), 0, max(0, fullframe_count - 1))
-	var col := frame_index % fullframe_cols
-	var row := int(floor(float(frame_index) / float(fullframe_cols)))
-	var cell_size := Vector2(texture_size.x / float(fullframe_cols), texture_size.y / float(fullframe_rows))
-	var source_rect := Rect2(Vector2(float(col) * cell_size.x, float(row) * cell_size.y), cell_size)
+	var frame_source := _resolve_frame_source(
+		frame_index,
+		fullframe_sheet_texture,
+		fullframe_cols,
+		fullframe_rows,
+		fullframe_page_textures,
+		fullframe_page_configs
+	)
+	var source_texture := frame_source.get("texture", null) as Texture2D
+	var source_rect: Rect2 = frame_source.get("rect", Rect2())
+	if source_texture == null or source_rect.size.x <= 1.0 or source_rect.size.y <= 1.0:
+		return
 	var deform_still := fullframe_count == 1 and bool(character.get("live2d_deform_still", false))
 	var natural_still := fullframe_count == 1 and not deform_still
-	var render_source_rect := source_rect if deform_still or (one_shot_active and not one_shot_trim_transparent_source) else _fullframe_render_source_rect(source_rect)
+	var render_source_rect := source_rect if one_shot_active and not one_shot_trim_transparent_source else _fullframe_render_source_rect(source_rect)
 	var bob_amount: float = float(character.get("live2d_float_bob", 2.0 if natural_still else 5.0))
 	var sway_amount: float = float(character.get("live2d_float_sway", 0.8 if natural_still else 0.0))
 	var scale_amount: float = float(character.get("live2d_float_scale", 0.005 if natural_still else 0.010))
@@ -1107,15 +1670,46 @@ func _draw_fullframe_sheet_preview(art_rect: Rect2) -> void:
 			return_progress = return_progress * return_progress * (3.0 - 2.0 * return_progress)
 			current_modulate.a = return_progress
 	if deform_still:
-		_draw_texture_region_deformed(fullframe_sheet_texture, source_rect, target_rect, current_modulate)
+		_draw_texture_region_deformed(source_texture, render_source_rect, target_rect, current_modulate)
 		if bool(character.get("live2d_motion_regions_enabled", false)):
-			_draw_still_motion_regions(fullframe_sheet_texture, source_rect, target_rect, current_modulate)
-		_draw_blink_overlay(source_rect, target_rect)
+			_draw_still_motion_regions(source_texture, render_source_rect, target_rect, current_modulate)
+		_draw_blink_overlay(render_source_rect, target_rect)
 	elif bool(character.get("live2d_deform_fullframe_sheet", false)):
-		_draw_texture_region_deformed(fullframe_sheet_texture, render_source_rect, target_rect, current_modulate)
+		_draw_texture_region_deformed(source_texture, render_source_rect, target_rect, current_modulate)
 	else:
-		draw_texture_rect_region(fullframe_sheet_texture, fitted_rect, render_source_rect, current_modulate, false, true)
+		draw_texture_rect_region(source_texture, fitted_rect, render_source_rect, current_modulate, false, true)
+	_draw_one_shot_overlay(render_source_rect, fitted_rect)
 	_draw_return_transition_overlay(art_rect)
+
+
+func _draw_one_shot_overlay(base_source_rect: Rect2, base_target_rect: Rect2) -> void:
+	if not one_shot_overlay_active or one_shot_overlay_texture == null:
+		return
+	if one_shot_overlay_source_rect.size.x <= 1.0 or one_shot_overlay_source_rect.size.y <= 1.0:
+		return
+	var frame_index: int = clampi(
+		int(floor(one_shot_overlay_elapsed / one_shot_overlay_interval)),
+		0,
+		maxi(0, one_shot_overlay_count - 1)
+	)
+	var frame_source := _build_frame_source(
+		one_shot_overlay_texture,
+		frame_index,
+		one_shot_overlay_cols,
+		one_shot_overlay_rows
+	)
+	var texture := frame_source.get("texture", null) as Texture2D
+	var source_rect: Rect2 = frame_source.get("rect", Rect2())
+	if texture == null or source_rect.size.x <= 1.0 or source_rect.size.y <= 1.0:
+		return
+	var target_rect := _source_subrect_to_target_rect(
+		base_source_rect,
+		base_target_rect,
+		one_shot_overlay_source_rect
+	)
+	if target_rect.size.x <= 1.0 or target_rect.size.y <= 1.0:
+		return
+	draw_texture_rect_region(texture, target_rect, source_rect, Color.WHITE, false, true)
 
 
 func _draw_return_transition_overlay(art_rect: Rect2) -> void:
@@ -1129,16 +1723,18 @@ func _draw_return_transition_overlay(art_rect: Rect2) -> void:
 	var alpha: float = 1.0 - progress
 	if alpha <= 0.002:
 		return
-	var texture_size: Vector2 = return_transition_texture.get_size()
-	if texture_size.x <= 1.0 or texture_size.y <= 1.0:
+	var frame_source := _resolve_frame_source(
+		return_transition_final_frame_index,
+		return_transition_texture,
+		return_transition_cols,
+		return_transition_rows,
+		return_transition_page_textures,
+		return_transition_page_configs
+	)
+	var source_texture := frame_source.get("texture", null) as Texture2D
+	var source_rect: Rect2 = frame_source.get("rect", Rect2())
+	if source_texture == null or source_rect.size.x <= 1.0 or source_rect.size.y <= 1.0:
 		return
-	var cols: int = max(1, return_transition_cols)
-	var rows: int = max(1, return_transition_rows)
-	var cell_size := Vector2(texture_size.x / float(cols), texture_size.y / float(rows))
-	var idx: int = clamp(return_transition_final_frame_index, 0, cols * rows - 1)
-	var col: int = idx % cols
-	var row: int = int(floor(float(idx) / float(cols)))
-	var source_rect := Rect2(Vector2(float(col) * cell_size.x, float(row) * cell_size.y), cell_size)
 	var render_source_rect: Rect2 = source_rect
 	if return_transition_trim_source and return_transition_trim_valid and return_transition_trim_relative_rect.size.x > 1.0 and return_transition_trim_relative_rect.size.y > 1.0:
 		render_source_rect = Rect2(source_rect.position + return_transition_trim_relative_rect.position, return_transition_trim_relative_rect.size)
@@ -1160,22 +1756,27 @@ func _draw_return_transition_overlay(art_rect: Rect2) -> void:
 		if aligned_rect.size.y > 1.0:
 			target_rect.position.y += _character_bottom_cutline_y() - aligned_rect.end.y
 	var fitted_rect := _live2d_stage_fit_rect(render_source_rect.size, target_rect)
-	draw_texture_rect_region(return_transition_texture, fitted_rect, render_source_rect, Color(1.0, 1.0, 1.0, alpha), false, true)
+	draw_texture_rect_region(source_texture, fitted_rect, render_source_rect, Color(1.0, 1.0, 1.0, alpha), false, true)
 
 
 func _draw_one_shot_transition_source(art_rect: Rect2, alpha: float) -> void:
 	if one_shot_transition_texture == null or alpha <= 0.001:
 		return
-	var texture_size: Vector2 = one_shot_transition_texture.get_size()
-	if texture_size.x <= 1.0 or texture_size.y <= 1.0:
-		return
 	var previous_elapsed: float = one_shot_transition_elapsed_offset + elapsed
 	var previous_count: int = max(1, one_shot_transition_count)
 	var frame_index := int(floor(previous_elapsed / max(0.01, one_shot_transition_interval))) % previous_count
-	var col: int = frame_index % max(1, one_shot_transition_cols)
-	var row: int = int(floor(float(frame_index) / float(max(1, one_shot_transition_cols))))
-	var cell_size := Vector2(texture_size.x / float(max(1, one_shot_transition_cols)), texture_size.y / float(max(1, one_shot_transition_rows)))
-	var source_rect := Rect2(Vector2(float(col) * cell_size.x, float(row) * cell_size.y), cell_size)
+	var frame_source := _resolve_frame_source(
+		frame_index,
+		one_shot_transition_texture,
+		one_shot_transition_cols,
+		one_shot_transition_rows,
+		one_shot_transition_page_textures,
+		one_shot_transition_page_configs
+	)
+	var source_texture := frame_source.get("texture", null) as Texture2D
+	var source_rect: Rect2 = frame_source.get("rect", Rect2())
+	if source_texture == null or source_rect.size.x <= 1.0 or source_rect.size.y <= 1.0:
+		return
 	var render_source_rect: Rect2 = source_rect
 	if one_shot_transition_trim_source and one_shot_transition_trim_valid and one_shot_transition_trim_relative_rect.size.x > 1.0 and one_shot_transition_trim_relative_rect.size.y > 1.0:
 		render_source_rect = Rect2(source_rect.position + one_shot_transition_trim_relative_rect.position, one_shot_transition_trim_relative_rect.size)
@@ -1193,7 +1794,7 @@ func _draw_one_shot_transition_source(art_rect: Rect2, alpha: float) -> void:
 		if aligned_rect.size.y > 1.0:
 			target_rect.position.y += _character_bottom_cutline_y() - aligned_rect.end.y
 	var fitted_rect := _live2d_stage_fit_rect(render_source_rect.size, target_rect)
-	draw_texture_rect_region(one_shot_transition_texture, fitted_rect, render_source_rect, Color(1.0, 1.0, 1.0, alpha), false, true)
+	draw_texture_rect_region(source_texture, fitted_rect, render_source_rect, Color(1.0, 1.0, 1.0, alpha), false, true)
 
 
 func _draw_layered_preview(art_rect: Rect2) -> void:
@@ -1274,21 +1875,11 @@ func _draw_procedural_preview(art_rect: Rect2) -> void:
 	draw_line(head_center + Vector2(-art_rect.size.x * 0.055, -3.0), head_center + Vector2(art_rect.size.x * 0.055, -2.0), Color(0.08, 0.12, 0.16, 0.85), 2.0)
 
 
-func _draw_scanlines(glow: Color) -> void:
-	var floor_y := _stage_floor_y()
-	var y := size.y * 0.16 + fmod(elapsed * 18.0, 18.0)
-	while y < floor_y - size.y * 0.10:
-		var left_x := size.x * 0.23
-		var right_x := size.x * 0.77
-		draw_line(Vector2(left_x, y), Vector2(left_x + size.x * 0.08, y), Color(glow.r, glow.g, glow.b, 0.038), 1.0)
-		draw_line(Vector2(right_x - size.x * 0.08, y), Vector2(right_x, y), Color(glow.r, glow.g, glow.b, 0.038), 1.0)
-		y += 18.0
-
-
 func _draw_nameplate(accent: Color, _glow: Color) -> void:
 	var label := str(character.get("class_name", character.get("name", "Live Preview")))
 	var display_name := str(character.get("character_name", character.get("name", "")))
 	var latin_name := str(character.get("name_latin", "")).strip_edges()
+	var description := str(character.get("description", "")).strip_edges()
 	if latin_name != "" and latin_name.nocasecmp_to(display_name) == 0:
 		# Latin locales already show the Latin name as the display name; a
 		# duplicate sub-line reads as a typo rather than editorial pairing.
@@ -1317,6 +1908,50 @@ func _draw_nameplate(accent: Color, _glow: Color) -> void:
 		# (D7 개정) — draw it here only when the screen reports no rail.
 		if affiliation != "" and nameplate_show_affiliation:
 			_draw_left_text(font, affiliation, Vector2(left, sub_y), 11, Color(0.62, 0.68, 0.76, 0.78))
+		if nameplate_show_description:
+			_draw_nameplate_description(font, description, accent, base_y)
+
+
+func _draw_nameplate_description(font: Font, description: String, accent: Color, base_y: float) -> void:
+	if description == "" or size.x < 520.0:
+		return
+	var description_left := maxf(size.x * 0.39, size.x * 0.06 + 250.0)
+	var description_right := size.x * 0.925
+	var description_width := description_right - description_left
+	if description_width < 190.0:
+		return
+	var description_top := maxf(_character_bottom_cutline_y() + 34.0, base_y - 10.0)
+	var available_height := size.y - description_top - 20.0
+	var max_lines := 2 if available_height >= 42.0 else 1
+	if max_lines <= 0:
+		return
+	var lines: Array[String] = CharacterSelectLayout.wrapped_text_lines(
+		font,
+		description,
+		description_width,
+		14,
+		max_lines
+	)
+	if lines.is_empty():
+		return
+	var rule_x := description_left - 20.0
+	var rule_height := minf(48.0, float(lines.size()) * 21.0 + 5.0)
+	draw_line(
+		Vector2(rule_x, description_top - 2.0),
+		Vector2(rule_x, description_top - 2.0 + rule_height),
+		Color(HWANGYEOK_CHROME_GOLD.r, HWANGYEOK_CHROME_GOLD.g, HWANGYEOK_CHROME_GOLD.b, 0.62),
+		1.4
+	)
+	draw_circle(Vector2(rule_x, description_top + rule_height * 0.5 - 2.0), 3.2, Color(0.18, 0.42, 0.35, 0.94))
+	draw_arc(Vector2(rule_x, description_top + rule_height * 0.5 - 2.0), 5.2, 0.0, TAU, 18, Color(accent.r, accent.g, accent.b, 0.60), 1.0)
+	for line_index in range(lines.size()):
+		_draw_left_text(
+			font,
+			lines[line_index],
+			Vector2(description_left, description_top + float(line_index) * 21.0),
+			14,
+			Color(0.82, 0.78, 0.66, 0.94)
+		)
 
 
 func _draw_left_text(font: Font, text: String, top_left: Vector2, font_size: int, color: Color) -> void:
@@ -1338,12 +1973,14 @@ func _draw_interaction_overlay(accent: Color, glow: Color) -> void:
 		var y0: float = size.y * 0.20
 		var y1: float = floor_y - size.y * 0.05
 		var arm: float = size.x * (0.048 + hover * 0.020 + flash * 0.018)
-		draw_line(Vector2(x, y0), Vector2(x + side * arm, y0), Color(accent.r, accent.g, accent.b, line_alpha), 2.0)
-		draw_line(Vector2(x, y1), Vector2(x + side * arm, y1), Color(accent.r, accent.g, accent.b, line_alpha), 2.0)
-		draw_line(Vector2(x, y0), Vector2(x, y0 + size.y * 0.052), Color(glow.r, glow.g, glow.b, line_alpha * 0.72), 1.4)
-		draw_line(Vector2(x, y1), Vector2(x, y1 - size.y * 0.052), Color(glow.r, glow.g, glow.b, line_alpha * 0.72), 1.4)
+		var metal := HWANGYEOK_CHROME_GOLD.lerp(accent, 0.18)
+		metal.a = line_alpha * 0.78
+		draw_line(Vector2(x, y0), Vector2(x + side * arm, y0), metal, 1.6)
+		draw_line(Vector2(x, y1), Vector2(x + side * arm, y1), metal, 1.6)
+		draw_circle(Vector2(x + side * 5.0, y0 + 5.0), 2.0, Color(glow.r, glow.g, glow.b, line_alpha * 0.62))
+		draw_circle(Vector2(x + side * 5.0, y1 - 5.0), 2.0, Color(glow.r, glow.g, glow.b, line_alpha * 0.62))
 	if flash > 0.01:
-		_draw_click_scan_flash(Rect2(Vector2(size.x * 0.22, size.y * 0.16), Vector2(size.x * 0.56, floor_y - size.y * 0.16)), accent, flash)
+		_draw_click_brush_flash(Rect2(Vector2(size.x * 0.22, size.y * 0.16), Vector2(size.x * 0.56, floor_y - size.y * 0.16)), accent, flash)
 
 
 func _draw_fullframe_loading_badge(accent: Color, glow: Color) -> void:
@@ -1387,18 +2024,18 @@ func _draw_interaction_corners(rect: Rect2, accent: Color, glow: Color, hover: f
 		draw_line(corner + Vector2(5.0 * sx, 5.0 * sy), corner + Vector2((length * 0.62) * sx, 5.0 * sy), highlight, max(1.0, width - 1.2))
 
 
-func _draw_click_scan_flash(rect: Rect2, accent: Color, flash: float) -> void:
+func _draw_click_brush_flash(rect: Rect2, accent: Color, flash: float) -> void:
 	var progress: float = 1.0 - flash
-	var scan_y: float = lerp(rect.position.y + 18.0, rect.end.y - 18.0, progress)
+	var brush_y: float = lerp(rect.position.y + 18.0, rect.end.y - 18.0, progress)
 	draw_line(
-		Vector2(rect.position.x + 22.0, scan_y),
-		Vector2(rect.end.x - 22.0, scan_y + 8.0),
+		Vector2(rect.position.x + 22.0, brush_y + 5.0),
+		Vector2(rect.end.x - 38.0, brush_y - 7.0),
 		Color(1.0, 1.0, 1.0, 0.28 * flash),
 		3.0
 	)
 	draw_line(
-		Vector2(rect.position.x + 42.0, scan_y + 16.0),
-		Vector2(rect.end.x - 42.0, scan_y + 24.0),
+		Vector2(rect.position.x + 54.0, brush_y + 18.0),
+		Vector2(rect.end.x - 24.0, brush_y + 8.0),
 		Color(accent.r, accent.g, accent.b, 0.34 * flash),
 		2.0
 	)
@@ -1471,13 +2108,11 @@ func _canvas_locked_layer_offset(key: String, art_rect: Rect2) -> Vector2:
 
 
 func _accent_color() -> Color:
-	var color_value: Variant = character.get("card_color", Color(0.0, 0.9, 1.0, 1.0))
-	return color_value if color_value is Color else Color(0.0, 0.9, 1.0, 1.0)
+	return HWANGYEOK_CHROME_ACCENT
 
 
 func _glow_color() -> Color:
-	var color_value: Variant = character.get("glow_color", _accent_color())
-	return color_value if color_value is Color else _accent_color()
+	return HWANGYEOK_CHROME_GLOW
 
 
 @warning_ignore("shadowed_variable_base_class")

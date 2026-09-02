@@ -874,9 +874,6 @@ func _verify_every_cast_reloads_and_ticks() -> void:
 					state.update(0.05, context, {})
 			var cast_skill: Dictionary = _skill_map(path, state, context, background).get(skill_id, {})
 			_expect(not cast_skill.is_empty(), "%s/%s must remain published after cast" % [producer_id, skill_id])
-			if skill_id == "spider_rage":
-				_expect(str(cast_skill.get("status", "")) == "casting", "%s/%s score latch must publish casting" % [producer_id, skill_id])
-				continue
 			if skill_id == "friend_moles":
 				state._stop_friend_moles()
 				cast_skill = _skill_map(path, state, context, background).get(skill_id, {})

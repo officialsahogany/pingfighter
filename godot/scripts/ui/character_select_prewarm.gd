@@ -149,24 +149,52 @@ func _add_character_select_assets() -> void:
 		var character: Dictionary = character_value
 		var character_name := str(character.get("character_name", character.get("name", "캐릭터")))
 		_add_job(str(character.get("portrait_path", "")), "Texture2D", _format_asset_label(character_name, "card"))
+		var skill_icon_paths_value: Variant = character.get("skill_icon_paths", [])
+		if skill_icon_paths_value is Array:
+			for skill_icon_path_value in skill_icon_paths_value:
+				_add_job(str(skill_icon_path_value), "Texture2D", "%s skill icon" % character_name)
 		_add_job(str(character.get("live2d_preview_still_path", "")), "Texture2D", _format_asset_label(character_name, "still"))
-		var fullframe_path := _primary_fullframe_path(character)
-		if fullframe_path != "":
-			_add_job(fullframe_path, "Texture2D", _format_asset_label(character_name, "animation"))
+		var fullframe_paths := _primary_fullframe_paths(character)
+		if not fullframe_paths.is_empty():
+			for fullframe_path in fullframe_paths:
+				_add_job(fullframe_path, "Texture2D", _format_asset_label(character_name, "animation"))
 		elif character.has("live2d_layers"):
 			_add_layer_jobs(character, character_name)
-		var full_body_path := _primary_full_body_path(character)
-		if full_body_path != "":
-			_add_job(full_body_path, "Texture2D", "%s full-body Live2D" % character_name)
-		var confirm_intro_path := str(character.get("confirm_intro_sheet_path", ""))
-		if confirm_intro_path != "":
-			_add_job(confirm_intro_path, "Texture2D", "%s confirm intro" % character_name)
+		_add_motion_texture_jobs(
+			character.get("full_body_live2d_pages", []),
+			_primary_full_body_path(character),
+			"%s full-body Live2D" % character_name
+		)
+		_add_motion_texture_jobs(
+			character.get("confirm_intro_pages", []),
+			str(character.get("confirm_intro_sheet_path", "")),
+			"%s confirm intro" % character_name
+		)
+		_add_motion_texture_jobs(
+			character.get("click_motion_pages", []),
+			str(character.get("click_motion_sheet_path", "")),
+			"%s click motion" % character_name
+		)
+		_add_motion_texture_jobs(
+			character.get("chest_click_motion_pages", []),
+			str(character.get("chest_click_motion_sheet_path", "")),
+			"%s chest click motion" % character_name
+		)
+		# _load_portraits consumes both the animated rail sheet and its static
+		# fallback, so both must be in the boot warm set and teardown retain set.
+		_add_job(str(character.get("full_body_live2d_sheet_path", "")), "Texture2D", "%s full-body Live2D" % character_name)
+		_add_job(str(character.get("full_body_live2d_path", "")), "Texture2D", "%s full-body still" % character_name)
+		_add_job(str(character.get("confirm_intro_return_sheet_path", "")), "Texture2D", "%s confirm return" % character_name)
+		_add_job(str(character.get("click_motion_return_sheet_path", "")), "Texture2D", "%s click return" % character_name)
 		var confirm_intro_voice_path := str(character.get("confirm_intro_voice_path", ""))
 		if confirm_intro_voice_path != "":
 			_add_job(confirm_intro_voice_path, "AudioStream", "%s confirm voice" % character_name)
 		var click_motion_voice_path := str(character.get("click_motion_voice_path", ""))
 		if click_motion_voice_path != "":
 			_add_job(click_motion_voice_path, "AudioStream", "%s click voice" % character_name)
+		var chest_click_motion_voice_path := str(character.get("chest_click_motion_voice_path", ""))
+		if chest_click_motion_voice_path != "":
+			_add_job(chest_click_motion_voice_path, "AudioStream", "%s chest click voice" % character_name)
 
 
 func _add_character_select_vfx_assets() -> void:
@@ -174,18 +202,47 @@ func _add_character_select_vfx_assets() -> void:
 		_add_job(str(texture_path), "Texture2D", "character select VFX")
 
 
+func _add_motion_texture_jobs(pages_value: Variant, fallback_path: String, label: String) -> void:
+	if pages_value is Array and not (pages_value as Array).is_empty():
+		for page_value in pages_value:
+			if page_value is Dictionary:
+				_add_job(str((page_value as Dictionary).get("path", "")), "Texture2D", label)
+		return
+	_add_job(fallback_path, "Texture2D", label)
+
+
 func _primary_fullframe_path(character: Dictionary) -> String:
+	var paths := _primary_fullframe_paths(character)
+	return paths[0] if not paths.is_empty() else ""
+
+
+func _primary_fullframe_paths(character: Dictionary) -> Array[String]:
 	var candidates_value: Variant = character.get("live2d_fullframe_sheet_candidates", [])
 	if candidates_value is Array:
 		for candidate_value in candidates_value:
 			if not (candidate_value is Dictionary):
 				continue
 			var candidate: Dictionary = candidate_value
+			var pages_value: Variant = candidate.get("pages", [])
+			if pages_value is Array and not (pages_value as Array).is_empty():
+				var page_paths: Array[String] = []
+				var pages_valid := true
+				for page_value in pages_value:
+					if not (page_value is Dictionary):
+						pages_valid = false
+						break
+					var page_path := str((page_value as Dictionary).get("path", ""))
+					if not _path_exists(page_path, "Texture2D"):
+						pages_valid = false
+						break
+					page_paths.append(page_path)
+				if pages_valid and not page_paths.is_empty():
+					return page_paths
 			var path := str(candidate.get("path", ""))
 			if _path_exists(path, "Texture2D"):
-				return path
+				return [path]
 	var fallback_path := str(character.get("live2d_fullframe_sheet_path", ""))
-	return fallback_path if _path_exists(fallback_path, "Texture2D") else ""
+	return [fallback_path] if _path_exists(fallback_path, "Texture2D") else []
 
 
 func _primary_full_body_path(character: Dictionary) -> String:

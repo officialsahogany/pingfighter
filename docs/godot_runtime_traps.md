@@ -4069,6 +4069,13 @@ float 잔여 영구 정지를 피한다.
 `on_boss_hit` 카드에만 황동·먹색의 열린 타격 표식을 그려 "타격 대기"를 알리고,
 `instant` 카드는 무표식으로 둔다.
 
+**거미각시 연쇄거미줄 해금-쿨다운 규칙 (2026-09-02 증보).** `spider_rage`는
+player score 4의 해금 latch 자체는 유지하되, 그 사건 뒤 다음 라운드에서 즉시 1회만
+시전한다. 성공한 첫 시전과 이후 자동 시전은 모두 양수 50초 `time` 레일을 적재하고,
+`reset_round()`는 활성 연출만 취소하며 남은 레일을 보존한다. 해금됐다는 이유만으로
+매 라운드 재시전하면 안 된다. cooldown ready와 `web_rescue` ready가 겹치면
+`spider_rage` 하나만 먼저 시전해 두 ball-owner가 같은 프레임에 열리지 않게 한다.
+
 **라운드 전환 규칙.** 전체 `reset()`은 양수 초기 대기로 재장전하지만
 `reset_round()`는 time/deferred_time/event_cycle의 부분 소진 잔량을 보존한다.
 활성 플래그·연출·투사체를 취소해도 cooldown을 0으로 만들면 안 된다. 의도적
@@ -4081,10 +4088,10 @@ float 잔여 영구 정지를 피한다.
 사용하지 않는다. `scripts/stages/stage*/`의 실제 HUD producer를 자동 발견하므로 새
 보스가 payload를 게시하는 즉시 대상에 들어온다. 현재 1~8층 14보스·39스킬의 required
 keys, 양수 total, reset 비-ready, 여러 tick/event의 progress 변화, 실제 시전 owner,
-양수 재충전, production controller의 정확히 한 번 감소와 라운드 전환 34스킬을
-단언한다. 라운드 마커는 보존 33개, 명시적 reset 예외 1개, 지굴왕·옥토선자 활성
+양수 재충전, production controller의 정확히 한 번 감소와 라운드 전환 35스킬을
+단언한다. 라운드 마커는 보존 34개, 명시적 reset 예외 1개, 지굴왕·옥토선자 활성
 시전 취소 6개를 별도 출력한다. 계약 분포도
-`TIME=32 DEFERRED_TIME=1 EVENT_CYCLE=1 SCORE_LATCHED=2 RESOURCE_GAUGE=2 PLACEHOLDER=1`로
+`TIME=33 DEFERRED_TIME=1 EVENT_CYCLE=1 SCORE_LATCHED=1 RESOURCE_GAUGE=2 PLACEHOLDER=1`로
 출력하며, 선언 39개와 실동작 일치(`instant=22`, `on_boss_hit=17`)도 함께 센다.
 환경 변수 `BOSS_SKILL_CARD_ZERO_INITIAL_FIXTURE=1`은 새 전수 범위인 아카무
 그림자분신 초기값을 0으로 되돌려 즉시-ready와 progress 정지를 모두 RED로 만든다.
@@ -4092,13 +4099,17 @@ keys, 양수 total, reset 비-ready, 여러 tick/event의 progress 변화, 실�
 차단해 선언과 실동작 불일치를 RED로 만든다.
 `BOSS_SKILL_CARD_ZERO_ROUND_RESET_FIXTURE=1`은 지굴왕 할퀴기의 라운드 잔량을
 0으로 덮어써 반드시 RED가 되는 반증이다.
-`boss_gauge_to_cooldown_conversion_smoke.gd`는 변환된 4보스 11스킬을 실제 production
+`boss_gauge_to_cooldown_conversion_smoke.gd`는 변환된 4보스 12스킬을 실제 production
 entry로 호출해 zero-gauge 발동, 양수 재장전, 라운드 잔량 보존, cooldown-only HUD,
 우선순위와 legacy snapshot 키 무시를 별도로 봉인한다.
 `BOSS_SKILL_NO_CONTACT_TICK_REMOVAL_FIXTURE=1`은 실제 controller에서 포웅귀 Stage 3
-variant dependency를 제거한다. 현재 14보스 중 time/deferred 33개를 무접촉 6프레임
-감사하고 비시간 6개를 명시적으로 제외하며, 제거 시 포웅귀 4카드의 remaining과
+variant dependency를 제거한다. 현재 14보스 중 time/deferred 34개를 무접촉 6프레임
+감사하고 비시간 5개를 명시적으로 제외하며, 제거 시 포웅귀 4카드의 remaining과
 progress가 함께 정지해 반드시 RED다.
+`FEEDBACK20_DD2_SPIDER_RAGE_ROUND_REPEAT_FIXTURE=1`은 해금 뒤 매 라운드 재시전을
+복원해 50초 잔량 보존 레그를 RED로 만들고,
+`FEEDBACK20_DD3_WEB_RESCUE_BREAK_REMOVAL_FIXTURE=1`은 고속 공의 실 끊김 roll을
+제거해 고정 seed 확률·unguarded 레그를 RED로 만든다.
 
 ---
 

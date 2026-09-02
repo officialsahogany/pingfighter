@@ -1,0 +1,72 @@
+# 피드백20 배치 DD 격리 후보 보고
+
+- 기준: `f1a28ebe5`
+- 브랜치: `codex/feedback20-dd-arachne-20260902`
+- 워크트리: `D:\codex_tmp\bosspong_feedback20_dd_f1a28ebe5`
+- 상태: DD-2·DD-3 구현/검증 완료, DD-1 아트 `approval_pending`
+- 통합/푸시: 하지 않음
+
+## 결정과 구현
+
+### DD-1 거미줄 아트
+
+내장 ImageGen으로 투명 PNG 후보 1장을
+`docs/art_candidates/feedback20_arachne_web/arachne_web_texture_candidate_v1.png`에
+제출했다. `1254x1254`, `Format32bppArgb`, 모서리 alpha `0,0,2,0`, SHA-256
+`24AAC2CC23D58A0F09A9932CD89773B1ABEA276E3009060B820740052DF573E6`이다. 생성 프롬프트와
+QA 기록은 같은 폴더의 `README.md`에 있다. 불투명 checkerboard 및 과도하게 채워진
+후속 시안은 탈락시켰다.
+
+승인 전 계약에 따라 `runtime_wiring=false`다. 따라서 텍스처 import/prewarm, 밝은 코어
+shader, 패들 접점 UV/mesh 변형, 충돌 동일성 씰, 정지/통과 중 실창 캡처는 이번 후보에
+포함하지 않았다. 관제탑 승인 뒤 DD-1 런타임 2차를 진행해야 한다.
+
+### DD-2 연쇄거미줄발사
+
+원문이 비운 첫 발동 정책은 관제탑 기본안인 **4점 해금 뒤 다음 라운드 경계에서 즉시
+1회 발동하고 이후 50초 cooldown**으로 결정했다. `reset()`은 양수 50초 initial을
+재장전하고, 해금 첫 시전과 이후 시전은 모두 50초를 재적재한다. `reset_round()`는
+활성 연출만 취소하고 남은 cooldown을 보존하며 해금만으로 재시전하지 않는다.
+
+HUD는 `score_latched` 대신 양수 `time` rail을 게시하고, 기존 `instant` metadata를
+유지한다. `spider_rage`와 `web_rescue`가 동시에 ready이면 rage 하나만 먼저 열도록
+production 우선순위를 봉인했다.
+
+### DD-3 실공묶기 끊김
+
+속도 임계는 관제탑 기본안인 `15 px/frame`으로 상수화했다. 기본 `7.65`보다 충분히
+높고 cap `26` 안에서 고속 공만 분리하는 기준이다. 임계 이상 발사 기회마다 전용
+authoritative RNG를 정확히 한 번 소비하며, 30% 성공 시 기존 break burst와
+`play_spider_mine_setup` 효과음을 재사용하고 가드/ball-motion ownership을 열지 않는다.
+같은 접근 기회의 반복 프레임은 재굴림하지 않고, 공이 이탈·하강·serve/reset 경계를
+지나야 다음 기회를 연다. 임계 미만은 RNG를 소비하지 않고 기존 확정 가드를 유지한다.
+
+## 검증
+
+- 집중 GREEN: `stage2_arachne_boss_port_smoke`,
+  `boss_gauge_to_cooldown_conversion_smoke`,
+  `boss_skill_card_cooldown_contract_smoke` — `PASS=3 FAIL=0`.
+- DD-3 고정 seed: `TRIALS=5000 BREAKS=1499 RATIO=0.2998`, 임계 미만 0 roll,
+  broken guard false, 동일 기회 단일 roll.
+- 전용 cooldown 씰: `BOSSES=4 SKILLS=12`, activation/reload/round preserve/HUD 각각 12.
+- 전수 카드 씰: `BOSSES=14 SKILLS=39 TIME=33 SCORE_LATCHED=1`,
+  `ROUND_TRANSITION_CHECKS=35 ROUND_PRESERVE=34`.
+- DD-2 역방향 RED:
+  `FEEDBACK20_DD2_SPIDER_RAGE_ROUND_REPEAT_FIXTURE=1`에서 라운드 반복·잔량 보존 단언이
+  의도대로 실패했다.
+- DD-3 제거 RED:
+  `FEEDBACK20_DD3_WEB_RESCUE_BREAK_REMOVAL_FIXTURE=1`에서 `BREAKS=0 RATIO=0.0000`으로
+  확률/unguarded 단언이 의도대로 실패했다.
+- 역방향 환경 변수를 제거한 뒤 동일 3개 집중 스모크를 다시 GREEN으로 복구했다.
+- touched warning scan: 4개 GDScript, 경고 0.
+- headless load: source/`.import` hash가 일치한 task-local font cache 2개만 보강한 뒤
+  `[ApplicationQuitCoordinator] graceful headless shutdown complete`, wrapper GREEN.
+- agent harness: GREEN.
+- CI/pre-push: 각 329개, delta 0; 세 집중 스모크 모두 양쪽 등록.
+- `git diff --check`: GREEN.
+- DD-1 실창/픽셀 acceptance: 아트 승인 전이므로 미실행.
+
+## 다음 승인 경계
+
+관제탑이 위 PNG를 승인하면 같은 격리 브랜치에서 DD-1 runtime wiring과 셰이더 변형,
+충돌/가드 동일성 역방향 씰, 비헤드리스 Vulkan 정지/패들 통과 캡처 2장을 추가한다.

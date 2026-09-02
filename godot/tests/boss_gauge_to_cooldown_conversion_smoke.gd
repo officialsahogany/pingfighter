@@ -8,7 +8,7 @@ const Stage3BossVariantState := preload("res://scripts/stages/stage3/stage3_boss
 const Stage3TeddyState := preload("res://scripts/stages/stage3/stage3_teddy_bear_boss_state.gd")
 
 const EPSILON := 0.0001
-const EXPECTED_SKILL_COUNT := 11
+const EXPECTED_SKILL_COUNT := 12
 
 var _failures: Array[String] = []
 var _activation_count := 0
@@ -24,12 +24,12 @@ func _init() -> void:
 	_verify_teddy()
 	_verify_alice()
 	_verify_priority_and_router_compatibility()
-	_expect(_activation_count == EXPECTED_SKILL_COUNT, "all 11 converted skills must activate through production entry points")
-	_expect(_reload_count == EXPECTED_SKILL_COUNT, "all 11 converted skills must reload their cooldown")
-	_expect(_round_preserve_count == EXPECTED_SKILL_COUNT, "all 11 converted skills must preserve cooldown progress across reset_round")
-	_expect(_hud_cooldown_only_count == EXPECTED_SKILL_COUNT, "all 11 converted skill cards must be cooldown-only")
+	_expect(_activation_count == EXPECTED_SKILL_COUNT, "all 12 converted skills must activate through production entry points")
+	_expect(_reload_count == EXPECTED_SKILL_COUNT, "all 12 converted skills must reload their cooldown")
+	_expect(_round_preserve_count == EXPECTED_SKILL_COUNT, "all 12 converted skills must preserve cooldown progress across reset_round")
+	_expect(_hud_cooldown_only_count == EXPECTED_SKILL_COUNT, "all 12 converted skill cards must be cooldown-only")
 	if _failures.is_empty():
-		print("[BossGaugeCooldownConversion] BOSSES=4 SKILLS=11 ZERO_GAUGE_ACTIVATIONS=11 RELOADS=11 ROUND_PRESERVE=11 HUD_COOLDOWN_ONLY=11 PRIORITY=true SNAPSHOT_MIGRATION=ignore_legacy_gauge")
+		print("[BossGaugeCooldownConversion] BOSSES=4 SKILLS=12 ZERO_GAUGE_ACTIVATIONS=12 RELOADS=12 ROUND_PRESERVE=12 HUD_COOLDOWN_ONLY=12 PRIORITY=true SNAPSHOT_MIGRATION=ignore_legacy_gauge")
 		print("boss_gauge_to_cooldown_conversion_smoke: ok")
 		quit(0)
 		return
@@ -44,6 +44,7 @@ func _verify_positive_cooldown_contracts() -> void:
 		[Stage2MolewangState.SPINNING_CLAW_COOLDOWN_SEC, Stage2MolewangState.SPINNING_CLAW_INITIAL_COOLDOWN_SEC, "molewang/spinning_claw"],
 		[Stage2ArachneState.WEB_TRAP_COOLDOWN_SEC, Stage2ArachneState.WEB_TRAP_INITIAL_COOLDOWN_SEC, "arachne/web_trap"],
 		[Stage2ArachneState.WEB_RESCUE_COOLDOWN_SEC, Stage2ArachneState.WEB_RESCUE_INITIAL_COOLDOWN_SEC, "arachne/web_rescue"],
+		[Stage2ArachneState.RAGE_COOLDOWN_SEC, Stage2ArachneState.RAGE_INITIAL_COOLDOWN_SEC, "arachne/spider_rage"],
 		[Stage3TeddyState.COTTON_THROW_COOLDOWN_SEC, Stage3TeddyState.COTTON_THROW_INITIAL_COOLDOWN_SEC, "teddy/cotton_throw"],
 		[Stage3TeddyState.COTTON_BOMB_COOLDOWN_SEC, Stage3TeddyState.COTTON_BOMB_INITIAL_COOLDOWN_SEC, "teddy/cotton_bomb"],
 		[Stage3TeddyState.DEADLY_HUG_COOLDOWN_SEC, Stage3TeddyState.DEADLY_HUG_INITIAL_COOLDOWN_SEC, "teddy/deadly_hug"],
@@ -106,6 +107,16 @@ func _verify_arachne() -> void:
 	_record_reload(rescue.web_rescue_cooldown, Stage2ArachneState.WEB_RESCUE_COOLDOWN_SEC, "Arachne Web Rescue")
 	_record_round_preserve(rescue, "web_rescue_cooldown", Stage2ArachneState.WEB_RESCUE_COOLDOWN_SEC, "Arachne Web Rescue")
 
+	var rage := Stage2ArachneState.new()
+	rage.reset()
+	rage.handle_score_event("player", {"player_score": 4}, {})
+	rage.reset_round()
+	var rage_card := _find_card(rage.get_hud_context(null, context), "spider_rage")
+	_record_activation(rage.rage_active, "Arachne Spider Rage")
+	_record_reload(rage.rage_cooldown, Stage2ArachneState.RAGE_COOLDOWN_SEC, "Arachne Spider Rage")
+	_record_round_preserve(rage, "rage_cooldown", Stage2ArachneState.RAGE_COOLDOWN_SEC, "Arachne Spider Rage")
+	_record_locked_cooldown_card(rage_card, "spider_rage")
+
 
 func _verify_teddy() -> void:
 	var specs := [
@@ -165,6 +176,16 @@ func _verify_priority_and_router_compatibility() -> void:
 	var alice_result: Dictionary = alice.register_boss_hit(Vector2.ZERO, _stage3_context("alice"), {})
 	_expect(_trigger_count(alice_result, ["alice_mirror_triggered", "alice_size_shift_triggered", "alice_rabbit_triggered"]) == 1 and bool(alice_result.get("alice_mirror_triggered", false)), "Alice simultaneous-ready priority must be mirror_world > size_shift > rabbit_projectile")
 
+	var arachne := Stage2ArachneState.new()
+	var arachne_context := _stage2_context("arachne")
+	arachne_context["ball_pos"] = Vector2(380.0, 0.0)
+	arachne_context["ball_vel"] = Vector2(0.0, -8.0)
+	arachne.rage_triggered = true
+	arachne.rage_cooldown = 0.0
+	arachne.web_rescue_cooldown = 0.0
+	var arachne_result: Dictionary = arachne.update(0.0, arachne_context, {})
+	_expect(bool(arachne_result.get("arachne_spider_rage_triggered", false)) and arachne.rage_active and not arachne.web_rescue_active, "Arachne simultaneous-ready priority must start Spider Rage without also starting Web Rescue")
+
 	var stage2_router := Stage2BossVariantState.new()
 	stage2_router.update(0.0, _stage2_context("molewang"), {})
 	_expect(is_zero_approx(stage2_router.get_boss_special_gauge()) and is_zero_approx(stage2_router.get_boss_gauge_max()) and is_zero_approx(stage2_router.get_boss_gauge_progress()), "Stage 2 converted variants must report zero through legacy gauge compatibility getters")
@@ -182,6 +203,22 @@ func _assert_card_ready(hud: Dictionary, skill_id: String) -> void:
 			break
 	_expect(not card.is_empty(), "%s HUD card must exist" % skill_id)
 	_expect(bool(card.get("ready", false)) and str(card.get("status", "")) == "ready" and is_equal_approx(float(card.get("progress", -1.0)), 1.0), "%s HUD card must publish its actual ready predicate" % skill_id)
+	_expect(not card.has("activation_gauge") and not card.has("activation_gauge_max") and not card.has("activation_gauge_progress") and not card.has("activation_gauge_cost"), "%s HUD card must omit retired activation-gauge fields" % skill_id)
+	_hud_cooldown_only_count += 1
+
+
+func _find_card(hud: Dictionary, skill_id: String) -> Dictionary:
+	var cards: Array = hud.get("stage2_boss_skill_hud_skills", hud.get("stage3_boss_skill_hud_skills", []))
+	for value in cards:
+		if value is Dictionary and str(value.get("id", "")) == skill_id:
+			return value
+	return {}
+
+
+func _record_locked_cooldown_card(card: Dictionary, skill_id: String) -> void:
+	_expect(not card.is_empty(), "%s HUD card must exist" % skill_id)
+	_expect(str(card.get("cooldown_contract", "")) == "time" and float(card.get("cooldown_total", 0.0)) > 0.0, "%s must publish a positive cooldown-only rail while cast-active" % skill_id)
+	_expect(bool(card.get("active", false)) and not bool(card.get("ready", true)) and str(card.get("status", "")) == "casting", "%s active cast must publish casting without a second ready trigger" % skill_id)
 	_expect(not card.has("activation_gauge") and not card.has("activation_gauge_max") and not card.has("activation_gauge_progress") and not card.has("activation_gauge_cost"), "%s HUD card must omit retired activation-gauge fields" % skill_id)
 	_hud_cooldown_only_count += 1
 

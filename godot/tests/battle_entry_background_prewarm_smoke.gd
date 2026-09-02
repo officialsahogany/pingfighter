@@ -20,6 +20,7 @@ var _failures: Array[String] = []
 func _init() -> void:
 	_verify_cross_path_harvest_resolves_orphaned_slot()
 	_verify_orphan_resolve_frees_slot_without_new_owner()
+	_verify_live_idle_request_does_not_collect_terminal_texture()
 	_verify_job_list_covers_entry_loading_sources()
 	_verify_stage_aware_job_list()
 	_verify_cached_jobs_finish_in_batches()
@@ -97,6 +98,38 @@ func _verify_orphan_resolve_frees_slot_without_new_owner() -> void:
 	_expect(
 		ProjectResourceLoader.get_cached_texture(orphan_path) != null,
 		"resolved orphan load should land in the texture cache"
+	)
+
+
+# Live character-select idle may start disk/decode work, but it must not call
+# load_threaded_get() when the worker reaches LOADED: that terminal collection
+# can perform a large GPU upload on the visible menu frame. Battle loading owns
+# the harvest after the scene transition.
+func _verify_live_idle_request_does_not_collect_terminal_texture() -> void:
+	ProjectResourceLoader.clear_caches()
+	_expect(ResourceLoader.exists(HARVEST_PATH_A, "Texture2D"), "request-only test path should exist in the repo")
+	var first: Dictionary = ProjectResourceLoader.prewarm_texture_threaded_step(
+		HARVEST_PATH_A, "", "", 30000, 100000, false, true, false, false
+	)
+	_expect(not bool(first.get("done", true)), "request-only idle step should leave the texture pending")
+	var guard := 0
+	var progress_values: Array = []
+	while ResourceLoader.load_threaded_get_status(HARVEST_PATH_A, progress_values) == ResourceLoader.THREAD_LOAD_IN_PROGRESS and guard < 20000:
+		OS.delay_msec(1)
+		guard += 1
+	var idle_result: Dictionary = ProjectResourceLoader.prewarm_texture_threaded_step(
+		HARVEST_PATH_A, "", "", 30000, 100000, false, true, false, false
+	)
+	_expect(not bool(idle_result.get("done", true)), "terminal request-only step must not report collected")
+	_expect(bool(idle_result.get("awaiting_loading_owner", false)), "terminal request should explicitly hand off to loading")
+	_expect(
+		ProjectResourceLoader.get_cached_texture(HARVEST_PATH_A) == null,
+		"live idle must not collect/store the terminal texture"
+	)
+	ProjectResourceLoader.try_resolve_finished_threaded_prewarm()
+	_expect(
+		ProjectResourceLoader.get_cached_texture(HARVEST_PATH_A) != null,
+		"confirmed loading owner should harvest/store the handed-off texture"
 	)
 
 
@@ -286,6 +319,12 @@ func _verify_character_select_screen_wires_idle_prewarm() -> void:
 		loader_source.find("THREAD_LOAD_LOADED") >= 0 and loader_source.find("_clear_threaded_texture_prewarm()") >= 0,
 		"shared threaded slot should keep the cross-path harvest path"
 	)
+	var prewarm_source := FileAccess.get_file_as_string("res://scripts/ui/battle_entry_background_prewarm.gd")
+	var update_body := _function_body(prewarm_source, "func update(")
+	_expect(
+		update_body.find("bool(job.get(\"prefer_imported\", false)),\n\t\t\tfalse,\n\t\t\tfalse") >= 0,
+		"live menu prewarm must forbid sync fallback and terminal collection"
+	)
 	var warmup_source := FileAccess.get_file_as_string("res://scripts/core/battle_boot_warmup_controller.gd")
 	_expect(
 		warmup_source.find("try_resolve_finished_threaded_prewarm()") >= 0,
@@ -306,6 +345,16 @@ func _fake_cache_paths(jobs: Array) -> void:
 func _dispose_prewarmer(prewarmer: Object) -> void:
 	if prewarmer != null and prewarmer.has_method("clear_runtime_state"):
 		prewarmer.clear_runtime_state()
+
+
+func _function_body(source: String, signature: String) -> String:
+	var start := source.find(signature)
+	if start < 0:
+		return ""
+	var next_func := source.find("\nfunc ", start + signature.length())
+	if next_func < 0:
+		return source.substr(start)
+	return source.substr(start, next_func - start)
 
 
 func _expect(condition: bool, message: String) -> void:

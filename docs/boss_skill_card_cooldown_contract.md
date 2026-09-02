@@ -57,7 +57,7 @@ serve 대기/공 비활성/할퀴기 시전/경쟁 owner 상태이면 `progress=
 게시하지 않는다.
 
 아래 표는 공 접촉·득점 사건 없이 실제 `BattleEffectsUpdateController.update()`를
-6프레임 호출한 감사 결과다. 시간 레일은 33개 전부 감소/증가했고, 비시간 계약 6개는
+6프레임 호출한 감사 결과다. 시간 레일은 34개 전부 감소/증가했고, 비시간 계약 5개는
 종류를 명시한 채 숫자 감소 판정에서 제외했다.
 
 | 층/보스 | production update 종단선 | 무접촉 시간 레일 | 비시간 계약 | 결과 |
@@ -67,7 +67,7 @@ serve 대기/공 비활성/할퀴기 시전/경쟁 owner 상태이면 `progress=
 | 1 포도대장 | controller → 포도대장 cooldown state | arrest_rope, patrol_guards | 없음 | 기존 GREEN |
 | 2 청린귀 | controller → Stage 2 variant router → 청린귀 state | jungle_quake, speed_defense, water_cannon | 없음 | water_cannon 점수-lock의 progress 덮어쓰기 제거 |
 | 2 지굴왕 | controller → Stage 2 variant router → 지굴왕 state | spinning_claw, tunnel_raid | friend_moles(event_cycle) | 게이지 합성 제거, tunnel_raid shared predicate 봉인 |
-| 2 거미각시 | controller → Stage 2 variant router → 거미각시 state | web_rescue, web_trap | spider_rage(score_latched) | web_trap 게이지 합성 제거 |
+| 2 거미각시 | controller → Stage 2 variant router → 거미각시 state | spider_rage, web_rescue, web_trap | 없음 | web_trap 게이지 합성 제거, spider_rage 해금 후 50초 레일 전환 |
 | 3 연묘 | controller → Stage 3 variant router → 연묘 state | curse_chest, psycho_ball, tear_shower | 없음 | 기존 GREEN |
 | 3 포웅귀 | controller → Stage 3 variant router → 포웅귀 state | cotton_bomb, cotton_throw, deadly_hug, heart_beam | 없음 | 4카드 게이지 합성 제거 |
 | 3 옥토선자 | controller → Stage 3 variant router → 옥토선자 state | mirror_world, rabbit_projectile, size_shift | 없음 | 3카드 게이지 합성 제거 |
@@ -185,8 +185,9 @@ Stage 4는 controller → pillar background → map state → Ponk state 한 체
   내릴 수 없는 경우다.
 - `event_cycle`: 고정 physics tick 레일. `friend_moles`처럼 score unlock과
   active window를 가지며 live tick마다 정확히 한 tick 진행한다.
-- `score_latched`: `spider_rage`, `illusion_ripple`처럼 점수 사건 뒤 라운드나
-  unlock 상태에 발동하는 latch. 양수 total과 score/cast 전이를 게시한다.
+- `score_latched`: `illusion_ripple`처럼 점수 사건 뒤 라운드나 unlock 상태에
+  발동하는 latch. 양수 total과 score/cast 전이를 게시한다. `spider_rage`는 점수
+  해금만 유지하고 첫 해금 시전 뒤에는 50초 `time` 레일을 사용한다.
 - `resource_gauge`: 홍련폭염의 용구슬과 테트리서 필살 게이지처럼 사건/전투
   update가 자원을 채운다. HUD에는 `remaining = total - current`를 게시해 같은
   progress 식을 유지한다.
@@ -207,7 +208,7 @@ Stage 4는 controller → pillar background → map state → Ponk state 한 체
 | 지굴왕 | friend_moles | 2880 tick(40초) | `FRIEND_MOLES_COOLDOWN_TICKS` |
 | 거미각시 | web_trap | 30초 | `WEB_TRAP_COOLDOWN_SEC` |
 | 거미각시 | web_rescue | 25초 | `WEB_RESCUE_COOLDOWN_SEC` |
-| 거미각시 | spider_rage | score latch | score event 계약 유지 |
+| 거미각시 | spider_rage | 50초 | 점수 4점에서 즉시 1회 시전 후 `RAGE_COOLDOWN_SEC`, 라운드 잔량 보존 |
 | 포웅귀 | cotton_throw | 12초 | `COTTON_THROW_COOLDOWN_SEC` |
 | 포웅귀 | cotton_bomb | 9초 | `COTTON_BOMB_COOLDOWN_SEC` |
 | 포웅귀 | deadly_hug | 15초 | `DEADLY_HUG_COOLDOWN_SEC` |
@@ -254,9 +255,9 @@ Remove-Item Env:BOSS_SKILL_NO_CONTACT_TICK_REMOVAL_FIXTURE
 여러 tick/event의 progress 변화, production 시전 owner, 재충전, 단일 update owner를
 전수 검사하고, 39개 전부의 `trigger_type` 존재와 실동작 분류 일치를 함께 봉인한다.
 현재 발동 분류는 `TRIGGER_INSTANT=22`, `TRIGGER_ON_BOSS_HIT=17`이고 계약 분포는
-`TIME=32 DEFERRED_TIME=1 EVENT_CYCLE=1 SCORE_LATCHED=2 RESOURCE_GAUGE=2 PLACEHOLDER=1`이다.
-이 중 라운드 숫자 검사는 time/deferred/event 34개를 전수로 돌며,
-`ROUND_PRESERVE=33`, 명시적 홍련 예외 `ROUND_RESET_EXCEPTIONS=1`을 출력한다.
+`TIME=33 DEFERRED_TIME=1 EVENT_CYCLE=1 SCORE_LATCHED=1 RESOURCE_GAUGE=2 PLACEHOLDER=1`이다.
+이 중 라운드 숫자 검사는 time/deferred/event 35개를 전수로 돌며,
+`ROUND_PRESERVE=34`, 명시적 홍련 예외 `ROUND_RESET_EXCEPTIONS=1`을 출력한다.
 지굴왕·옥토선자 6스킬은 활성 시전 취소 뒤에도 재장전 잔량이 보존되는지 별도
 `ROUND_CAST_CANCEL=6` 레그로 확인한다.
 

@@ -114,6 +114,7 @@ func _init() -> void:
 	_verify_catalog_selection_and_size_route()
 	_verify_web_rescue_phase_draw_routes()
 	_verify_rage_target_distance_maximization()
+	_verify_web_rescue_fast_ball_breaks()
 	_verify_procedural_gait_and_hit_reaction()
 	_verify_arachne_skill_routes()
 	print("stage2_arachne_boss_port_smoke: ok")
@@ -217,6 +218,74 @@ func _build_original_rage_target_oracle(seed: int, initial_existing_x: Array[flo
 		selected.append(best_x)
 		occupied_x.append(best_x)
 	return selected
+
+
+func _verify_web_rescue_fast_ball_breaks() -> void:
+	var trial_count := 5000
+	var break_count := 0
+	var state: Object = Stage2ArachneBossState.new()
+	var audio := FakeAudio.new()
+	var context := {
+		"current_stage": 2,
+		"stage_boss_variant": "arachne",
+		"ball_active": true,
+		"waiting_for_serve": false,
+		"ball_pos": Vector2(380.0, 0.0),
+		"ball_vel": Vector2(0.0, -16.0),
+		"boss_pos": Vector2(315.0, 25.0),
+		"player_pos": Vector2(302.5, 700.0),
+		"player_paddle_size": Vector2(155.0, 50.0),
+		"dash_snapshot": {"active": false},
+	}
+	state.web_rescue_break_rng.seed = 5000
+	for _trial in range(trial_count):
+		state.reset_round()
+		state.web_rescue_cooldown = 0.0
+		var rng_state_before: Variant = state.web_rescue_break_rng.state
+		var result: Dictionary = state.update(0.0, context, {"audio": audio})
+		_expect(state.web_rescue_break_rng.state != rng_state_before, "each fast-ball Web Rescue opportunity must consume exactly one authoritative roll")
+		if bool(result.get("arachne_web_rescue_broken", false)):
+			break_count += 1
+			_expect(not bool(result.get("arachne_web_rescue_guarded", true)) and not bool(result.get("skip_ball_motion_step", false)) and not state.web_rescue_active, "a broken fast-ball thread must leave the ball unguarded")
+		else:
+			_expect(bool(result.get("arachne_web_rescue_guarded", false)) and bool(result.get("skip_ball_motion_step", false)) and state.web_rescue_active, "a surviving fast-ball thread must keep the existing guard result")
+	var break_ratio := float(break_count) / float(trial_count)
+	_expect(absf(break_ratio - Stage2ArachneBossState.WEB_RESCUE_BREAK_CHANCE) <= 0.02, "fixed-seed Web Rescue break ratio must stay within 0.30 +/- 0.02")
+	_expect(audio.break_count == break_count and audio.net_count == trial_count - break_count, "Web Rescue must route one existing break or net sound per opportunity")
+
+	var slow_state: Object = Stage2ArachneBossState.new()
+	slow_state.web_rescue_break_rng.seed = 5000
+	slow_state.web_rescue_cooldown = 0.0
+	context["ball_vel"] = Vector2(0.0, -14.99)
+	var slow_rng_before: Variant = slow_state.web_rescue_break_rng.state
+	var slow_result: Dictionary = slow_state.update(0.0, context, {})
+	_expect(slow_state.web_rescue_break_rng.state == slow_rng_before, "below-threshold Web Rescue must consume zero break rolls")
+	_expect(not bool(slow_result.get("arachne_web_rescue_broken", false)) and bool(slow_result.get("skip_ball_motion_step", false)) and slow_state.web_rescue_active, "below-threshold balls must retain the original guaranteed guard")
+
+	var lock_state: Object = Stage2ArachneBossState.new()
+	lock_state.web_rescue_break_rng.seed = 5000
+	context["ball_vel"] = Vector2(0.0, -16.0)
+	var first_break := {}
+	for _attempt in range(64):
+		lock_state.reset_round()
+		lock_state.web_rescue_cooldown = 0.0
+		first_break = lock_state.update(0.0, context, {"audio": audio})
+		if bool(first_break.get("arachne_web_rescue_broken", false)):
+			break
+	_expect(bool(first_break.get("arachne_web_rescue_broken", false)), "fixed-seed repeat-roll fixture must reach a broken thread")
+	var locked_rng_state: Variant = lock_state.web_rescue_break_rng.state
+	lock_state.web_rescue_cooldown = 0.0
+	for _frame in range(8):
+		var repeated: Dictionary = lock_state.update(0.0, context, {})
+		_expect(not bool(repeated.get("arachne_web_rescue_attempted", false)) and lock_state.web_rescue_break_rng.state == locked_rng_state, "repeated frames in one fast-ball opportunity must not reroll")
+	context["ball_vel"] = Vector2(0.0, 16.0)
+	lock_state.update(0.0, context, {})
+	context["ball_vel"] = Vector2(0.0, -16.0)
+	lock_state.web_rescue_cooldown = 0.0
+	var rearmed_rng_state: Variant = lock_state.web_rescue_break_rng.state
+	lock_state.update(0.0, context, {})
+	_expect(lock_state.web_rescue_break_rng.state != rearmed_rng_state, "a fresh ball approach must rearm exactly one Web Rescue break roll")
+	print("[ArachneWebRescueBreak] TRIALS=%d BREAKS=%d RATIO=%.4f THRESHOLD=%.2f SINGLE_ROLL=true NEGATIVE_FIXTURE_ENV=%s" % [trial_count, break_count, break_ratio, Stage2ArachneBossState.WEB_RESCUE_BREAK_SPEED_THRESHOLD_PX_PER_FRAME, Stage2ArachneBossState.WEB_RESCUE_BREAK_REMOVAL_FIXTURE_ENV])
 
 
 func _verify_procedural_gait_and_hit_reaction() -> void:
@@ -358,6 +427,8 @@ func _verify_arachne_skill_routes() -> void:
 	state.handle_score_event("player", {"player_score": 4}, deps)
 	state.reset_round()
 	_expect(state.arachne_state.rage_active and state.arachne_state.rage_triggered, "four-point event must start Spider Rage on the following round")
+	var rage_card := _find_hud_skill(state.get_hud_context(), "spider_rage")
+	_expect(str(rage_card.get("cooldown_contract", "")) == "time" and is_equal_approx(float(rage_card.get("cooldown_total", 0.0)), 50.0) and str(rage_card.get("status", "")) == "casting", "unlocked Spider Rage must publish its 50-second live cooldown rail")
 	for _index in range(27):
 		state.update(0.05, context, deps)
 	_expect(state.arachne_state.rage_frame >= 80 and not state.arachne_state.rage_projectiles.is_empty(), "Spider Rage must launch its first red web at frame 80")
@@ -368,8 +439,13 @@ func _verify_arachne_skill_routes() -> void:
 		if value is Dictionary and bool(value.get("rage", false)):
 			rage_trap_count += 1
 	_expect(rage_trap_count == 3 and not state.arachne_state.rage_active, "Spider Rage must land three persistent red webs and finish after frame 120")
+	var preserved_rage_cooldown: float = float(state.arachne_state.rage_cooldown)
 	state.reset_round()
-	_expect(state.arachne_state.rage_active, "triggered Spider Rage must repeat on subsequent rounds")
+	_expect(not state.arachne_state.rage_active and is_equal_approx(state.arachne_state.rage_cooldown, preserved_rage_cooldown), "unlocked Spider Rage must not repeat at round start and must preserve its cooldown remainder")
+	state.arachne_state.rage_cooldown = 0.05
+	var rage_recast: Dictionary = state.update(0.05, context, deps)
+	_expect(bool(rage_recast.get("arachne_spider_rage_triggered", false)) and state.arachne_state.rage_active and is_equal_approx(state.arachne_state.rage_cooldown, Stage2ArachneBossState.RAGE_COOLDOWN_SEC), "Spider Rage must recast only when its 50-second cooldown expires")
+	print("[ArachneSpiderRageCooldown] UNLOCK_CAST=immediate-on-next-round COOLDOWN=%.1f ROUND_PRESERVE=true NEGATIVE_FIXTURE_ENV=%s" % [Stage2ArachneBossState.RAGE_COOLDOWN_SEC, Stage2ArachneBossState.RAGE_ROUND_REPEAT_FIXTURE_ENV])
 	_expect(feedback.shake_count > 0 and audio.break_count > 0, "Spider Rage must route stomp shake and spider-impact audio")
 
 	# Smoke is a true negative/counter route: a web projectile dissolves before landing.

@@ -12,10 +12,11 @@ extends RefCounted
 # targeting the same (character, stage) the battle startup will use
 # (GameSelectionState.stage_id; debug/progress entries can start at stage 2+).
 #
-# Slot manners: at most ONE threaded load in flight, polled once per update
-# (per frame). If the scene changes mid-load, the orphaned slot is harvested
-# by the next shared-slot caller and resolved once per frame by the boot
-# budgeted warmup (see prewarm_texture_threaded_step's cross-path harvest and
+# Slot manners: at most ONE threaded request is started during live menu idle.
+# Its terminal result is deliberately not collected here because
+# load_threaded_get() can upload a giant sheet on the visible frame. The
+# confirmed battle loading owner harvests that orphaned request and walks the
+# same complete job lists behind its progress screen (see
 # try_resolve_finished_threaded_prewarm), so no drain/cancel is needed here.
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -94,7 +95,9 @@ func update(character_type: String, stage_id: int = ENTRY_PREWARM_DEFAULT_STAGE)
 			ENTRY_PREWARM_MAX_MSEC,
 			ENTRY_PREWARM_MAX_POLLS,
 			false,
-			bool(job.get("prefer_imported", false))
+			bool(job.get("prefer_imported", false)),
+			false,
+			false
 		)
 		if not bool(result.get("done", true)):
 			return false

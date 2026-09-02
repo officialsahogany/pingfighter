@@ -1,13 +1,20 @@
 extends SceneTree
 
+# expect-zero-object-leaks
+
 const CharacterSelectScene := preload("res://scenes/character_select.tscn")
 const CharacterSelectData := preload("res://scripts/ui/character_select_data.gd")
+const LanguageSettingsData := preload("res://scripts/core/language_settings_data.gd")
 const CharacterSelectPrewarm := preload("res://scripts/ui/character_select_prewarm.gd")
 const GameSelectionState := preload("res://scripts/core/game_selection_state.gd")
 const BattleSceneStartupController := preload("res://scripts/core/battle_scene_startup_controller.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
-const CHARACTER_SELECT_BGM_PATH := "res://assets/bgm/character select.wav"
+const MainMenuAudioController := preload("res://scripts/audio/main_menu_audio_controller.gd")
+
+# 캐릭터 선택 BGM = 메뉴 흐름 공유 트랙(조선의 달북) — 경로 단일 소스는
+# main_menu_audio_controller.
+const CHARACTER_SELECT_BGM_PATH := MainMenuAudioController.MAIN_MENU_BGM_PATH
 
 
 class FakeBattleOwner:
@@ -32,10 +39,10 @@ var ran: bool = false
 
 func _process(_delta: float) -> bool:
 	if ran:
-		return true
+		return false
 	ran = true
 	_run()
-	return true
+	return false
 
 
 func _run() -> void:
@@ -53,16 +60,25 @@ func _run() -> void:
 	_expect(not baltor.is_empty(), "character data should include baltor")
 	_expect(not optimus.is_empty(), "character data should include optimus")
 	_expect(not viper.is_empty(), "character data should include viper")
-	_expect(str(smasher.get("character_name", "")) == "미카", "Smasher select card should expose Mika as the character name")
-	_expect(str(commando.get("character_name", "")) == "레나", "Commando select card should expose Rena as the character name")
+	_expect(str(smasher.get("character_name", "")) == "한미량", "Smasher select card should expose Han Miryang as the character name")
+	_expect(str(commando.get("character_name", "")) == "호란", "Commando select card should expose Horan as the character name")
+	_expect(str(commando.get("name_latin", "")) == "HORAN", "Commando select card should expose HORAN as the Latin character name")
 	_expect(str(baltor.get("character_name", "")) == "코하쿠", "Baltor select card should expose Kohaku as the character name")
 	_expect(str(optimus.get("character_name", "")) == "이오", "Optimus select card should expose Io as the character name")
 	_expect(str(viper.get("character_name", "")) == "세린", "Viper select card should expose Serin as the character name")
-	_expect(str(smasher.get("class_name", "")) == "스매셔", "Smasher select card should keep Smasher as the class name")
-	_expect(str(commando.get("class_name", "")) == "코만도", "Commando select card should keep Commando as the class name")
+	_expect(str(viper.get("name", "")) == "독영객" and str(viper.get("class_name", "")) == "독영객", "Serin select surfaces should use the Dokyeong Rogue class while retaining the viper runtime id")
+	_expect(str(LanguageSettingsData.CHARACTER_EN["viper"].get("class_name", "")) == "Dokyeong Rogue", "English character data should localize Serin's Dokyeong Rogue class")
+	_expect(str(LanguageSettingsData.CHARACTER_ZH["viper"].get("class_name", "")) == "毒影客", "Chinese character data should localize Serin's Dokyeong Rogue class")
+	_expect(str(LanguageSettingsData.CHARACTER_JA["viper"].get("class_name", "")) == "毒影客", "Japanese character data should localize Serin's Dokyeong Rogue class")
+	_expect(str(LanguageSettingsData.CHARACTER_ES["viper"].get("class_name", "")) == "Pícara Dokyeong", "Spanish character data should localize Serin's Dokyeong Rogue class")
+	_expect(str(LanguageSettingsData.CHARACTER_PT_BR["viper"].get("class_name", "")) == "Andarilha Dokyeong", "Brazilian Portuguese character data should localize Serin's Dokyeong Rogue class")
+	_expect(str(LanguageSettingsData.CHARACTER_RU["viper"].get("class_name", "")) == "Странница Докён", "Russian character data should localize Serin's Dokyeong Rogue class")
+	_expect(str(LanguageSettingsData.EXACT_TEXT_EN.get("독영객", "")) == "Dokyeong Rogue" and str(LanguageSettingsData.EXACT_TEXT_ZH.get("독영객", "")) == "毒影客" and str(LanguageSettingsData.EXACT_TEXT_JA.get("독영객", "")) == "毒影客", "direct class-label translation should cover English, Chinese, and Japanese")
+	_expect(str(LanguageSettingsData.EXACT_TEXT_ES.get("독영객", "")) == "Pícara Dokyeong" and str(LanguageSettingsData.EXACT_TEXT_PT_BR_OVERRIDES.get("독영객", "")) == "Andarilha Dokyeong" and str(LanguageSettingsData.EXACT_TEXT_RU_OVERRIDES.get("독영객", "")) == "Странница Докён", "direct class-label translation should cover Spanish, Brazilian Portuguese, and Russian")
+	_expect(str(smasher.get("class_name", "")) == "신계 · 격령사", "Han Miryang select card should use the approved celestial spirit-striker class")
+	_expect(str(commando.get("class_name", "")) == "산군포수", "Horan select card should use Sangun Gunner as the class name")
 	_expect(str(baltor.get("class_name", "")) == "발토르", "Baltor select card should keep Baltor as the class name")
 	_expect(str(optimus.get("class_name", "")) == "옵티머스", "Optimus select card should keep Optimus as the class name")
-	_expect(str(viper.get("class_name", "")) == "바이퍼", "Viper select card should keep Viper as the class name")
 	_expect(bool(smasher.get("unlocked", false)), "Smasher should remain playable from a fresh character-select state")
 	_expect(bool(commando.get("unlocked", false)), "Commando should remain playable from a fresh character-select state")
 	_expect(not bool(baltor.get("unlocked", true)), "Kohaku should start locked until explicitly unlocked (2026-07-04)")
@@ -75,61 +91,48 @@ func _run() -> void:
 	_expect(is_equal_approx(float(optimus.get("live2d_card_cutline_ratio", -1.0)), rena_cutline_ratio), "optimus preview bottom cutline should match Rena")
 	_expect(is_equal_approx(float(viper.get("live2d_card_cutline_ratio", -1.0)), rena_cutline_ratio), "viper preview bottom cutline should match Rena")
 	_expect(
-		str(smasher.get("portrait_path", "")).ends_with("smasher_card_female_bionic_paddle_helmet_imagegen_v1_cutout_clean_padded.png"),
-		"smasher portrait should use the helmet-holding card asset"
+		str(smasher.get("portrait_path", "")).ends_with("han_miryang_ornate_exact5head_v5_upperbody_autosprite_v1_still_hq1024_safe.png"),
+		"Han Miryang catalog portrait should share the accepted exact-five-head design"
 	)
 	_expect(
-		str(smasher.get("live2d_preview_still_path", "")).ends_with("smasher_card_female_bionic_paddle_helmet_imagegen_v1_cutout_clean_padded.png"),
-		"smasher preview still should use the helmet-holding card asset"
+		str(smasher.get("live2d_preview_still_path", "")).ends_with("han_miryang_ornate_exact5head_v5_upperbody_idle_loop97_autosprite_v5_max_flagship_native97_4s_x4plusanime_hq1024_materialedge_rgb_lossless_paged_still_hq1024_materialedge_rgb_lossless_safe.png"),
+		"Han Miryang live actor should use the promoted Max frame-zero still"
 	)
 	_expect(
-		str(smasher.get("live2d_fullframe_sheet_path", "")).ends_with("smasher_female_bionic_white_chest_no_fins_smooth_menu_idle_loop49_autosprite_v8_realesrgan_animev3_hq1536_safe.png"),
-		"smasher preview should use the Real-ESRGAN high-resolution white_chest smooth_menu idle AutoSprite loop first"
+		str(smasher.get("live2d_fullframe_sheet_path", "")).ends_with("han_miryang_ornate_exact5head_v5_upperbody_autosprite_v1_idle_loop49_realesrgan_animev3_hq1024_temporal_e2_residual_r5_global_g17_r8n_rgb_lossless_safe.png"),
+		"Han Miryang should retain G17 as the one-sheet rollback"
 	)
-	_expect(int(smasher.get("live2d_fullframe_cols", 0)) == 7, "smasher helmet preview should use the 7-column runtime sheet")
-	_expect(int(smasher.get("live2d_fullframe_rows", 0)) == 7, "smasher helmet preview should use the 7-row runtime sheet")
-	_expect(int(smasher.get("live2d_fullframe_count", 0)) == 49, "smasher helmet preview should expose the native 49-frame loop")
-	_expect(float(smasher.get("live2d_fullframe_interval", 1.0)) <= 0.034, "smasher selection Live2D should run near 30 FPS to avoid choppy frame pacing")
-	_expect(int(smasher.get("live2d_trim_sample_frame_limit", 0)) == 49, "smasher true-motion preview should trim against every helmet-loop frame to avoid apparent scale drift")
+	_expect(int(smasher.get("live2d_fullframe_cols", 0)) == 7, "smasher AutoSprite idle should use seven columns")
+	_expect(int(smasher.get("live2d_fullframe_rows", 0)) == 7, "smasher AutoSprite idle should use seven rows")
+	_expect(int(smasher.get("live2d_fullframe_count", 0)) == 49, "smasher AutoSprite idle should expose all frames")
+	_expect(not bool(smasher.get("live2d_deform_still", true)), "smasher AutoSprite idle should not stack GPU deformation")
+	_expect(is_zero_approx(float(smasher.get("live2d_float_bob", 1.0))), "smasher AutoSprite idle should not stack bob")
+	_expect(is_zero_approx(float(smasher.get("live2d_float_sway", 1.0))), "smasher AutoSprite idle should not stack sway")
+	_expect(is_zero_approx(float(smasher.get("live2d_float_scale", 1.0))), "smasher AutoSprite idle should not stack scale")
+	_expect(int(smasher.get("live2d_trim_sample_frame_limit", 0)) == 97, "smasher trim fallback should cover the native Max sequence")
 	_expect(smasher.get("live2d_trim_rect", null) is Rect2, "smasher idle preview should have a precomputed trim rect to avoid first-click image scans")
 	var smasher_full_body_path := str(smasher.get("full_body_live2d_path", ""))
 	var smasher_full_body_sheet_path := str(smasher.get("full_body_live2d_sheet_path", ""))
 	_expect(not smasher_full_body_path.contains("optimus"), "smasher should not use the optimus full-body panel asset")
 	_expect(not smasher_full_body_sheet_path.contains("optimus"), "smasher should not prewarm or render an optimus full-body sheet")
-	_expect(is_equal_approx(float(smasher.get("full_body_live2d_stage_x_scale", 1.0)), 0.90), "smasher full-body panel should slim the pressed full-body read")
-	_expect(is_equal_approx(float(smasher.get("full_body_live2d_stage_y_scale", 1.0)), 1.12), "smasher full-body panel should stretch vertically to avoid a pressed full-body read")
+	_expect(is_equal_approx(float(smasher.get("full_body_live2d_stage_x_scale", 0.0)), 1.0), "Han Miryang full-body rail should preserve the accepted body width")
+	_expect(is_equal_approx(float(smasher.get("full_body_live2d_stage_y_scale", 0.0)), 1.0), "Han Miryang full-body rail should preserve the accepted body height")
 	var smasher_texture := load(str(smasher.get("portrait_path", ""))) as Texture2D
-	_expect(smasher_texture != null, "smasher female card asset should load")
+	_expect(smasher_texture != null, "Han Miryang Hwangyeok left-card portrait should load")
 	var smasher_sheet := load(str(smasher.get("live2d_fullframe_sheet_path", ""))) as Texture2D
-	_expect(smasher_sheet != null, "smasher active AutoSprite sheet should load")
+	_expect(smasher_sheet != null, "smasher immutable clean-alpha master should load")
 	_expect(
-		str(smasher.get("confirm_intro_sheet_path", "")).ends_with("smasher_select_confirm_swing_bada_loop98_autosprite_v2_stable_realesrgan_animev3_hq1152_safe.png"),
-		"smasher confirm intro should use the original accepted 98-frame click Live2D sheet"
+		str(smasher.get("confirm_intro_sheet_path", "")).ends_with("han_miryang_ornate_exact5head_v5_upperbody_autosprite_v1_click_once49_autosprite_v3_realesrgan_animev3_hq1024_temporal_e2_global_c4_lossless_safe.png"),
+		"Han Miryang confirm should use the accepted exact-five-head click reaction"
 	)
-	_expect(int(smasher.get("confirm_intro_cols", 0)) == 14, "smasher confirm intro should use the 14-column runtime sheet")
-	_expect(int(smasher.get("confirm_intro_rows", 0)) == 7, "smasher confirm intro should use the 7-row runtime sheet")
-	_expect(int(smasher.get("confirm_intro_count", 0)) == 98, "smasher confirm intro should expose all 98 frames")
-	_expect(float(smasher.get("confirm_intro_interval", 0.0)) <= 0.022, "smasher confirm intro should use faster frame pacing to offset held duplicate frames")
-	_expect(float(smasher.get("confirm_intro_min_duration", 0.0)) >= 2.30, "smasher confirm intro should hold long enough for the full voice-timed swing")
-	_expect(bool(smasher.get("confirm_intro_trim_transparent_source", false)), "smasher original confirm intro should use its stable all-frame trim")
-	_expect(smasher.get("confirm_intro_trim_rect", null) is Rect2, "smasher original confirm intro should use a precomputed trim rect")
-	_expect(not bool(smasher.get("confirm_intro_float_motion_enabled", true)), "smasher confirm intro should not layer runtime bob/scale over the AutoSprite motion")
-	_expect(float(smasher.get("confirm_intro_transition_duration", 0.0)) > 0.0, "smasher confirm intro should crossfade from idle to avoid a hard Live2D sheet cut")
-	_expect(is_equal_approx(float(smasher.get("confirm_intro_return_transition_duration", 0.18)), 0.0), "smasher preview click should not use the temporary final-frame return ghost")
-	_expect(str(smasher.get("confirm_intro_return_sheet_path", "")) == "", "smasher preview click should not play a separate reverse return Live2D sheet")
-	_expect(str(smasher.get("click_motion_sheet_path", "")) == "", "smasher preview click should keep the original confirm Live2D as the click sheet")
-	_expect(float(smasher.get("confirm_intro_stage_scale", 0.0)) > 1.0, "smasher original confirm intro should scale up slightly to match idle apparent size")
-	_expect(is_equal_approx(float(smasher.get("confirm_intro_stage_x_offset_ratio", 0.0)), -0.034), "smasher original confirm intro should align horizontally with the idle Live2D preview")
-	var smasher_confirm_y_offset := float(smasher.get("confirm_intro_stage_y_offset_ratio", 1.0))
-	_expect(
-		smasher_confirm_y_offset >= -0.007 and smasher_confirm_y_offset <= -0.005,
-		"smasher original confirm intro should lift slightly so the click Live2D does not sit below the idle preview"
-	)
+	_expect(str(smasher.get("click_motion_sheet_path", "")) == str(smasher.get("confirm_intro_sheet_path", "")), "Han Miryang preview click should share the accepted confirm reaction")
+	_expect(not bool(smasher.get("click_motion_disabled", true)), "Han Miryang preview click reaction should remain enabled")
+	_expect(smasher.get("live2d_trim_rect", null) == Rect2(228.0, 48.0, 1080.0, 1440.0), "Han Miryang idle should use the promoted legacy1536 crop")
 	_expect(
 		str(smasher.get("confirm_intro_voice_path", "")).ends_with("voice/smasherselect.mp3"),
-		"smasher confirm intro should use the accepted local smasher select voice file"
+		"smasher confirm intro should use the unchanged original smasher select voice file"
 	)
-	_expect(float(smasher.get("confirm_intro_voice_delay", 0.0)) >= 0.75, "smasher confirm voice should wait for the mouth-open frames")
+	_expect(is_equal_approx(float(smasher.get("confirm_intro_voice_delay", -1.0)), 0.55), "Han Miryang confirm voice should align with the accepted click reaction speech window")
 	_expect(is_equal_approx(float(smasher.get("confirm_intro_voice_volume_db", 0.0)), -6.0), "smasher confirm voice should sit under the character-select BGM without jumping too loud")
 	_expect(bool(smasher.get("confirm_intro_exit_flash_enabled", false)), "smasher confirm intro should hide the one-shot-to-battle cut with an exit flash")
 	_expect(str(smasher.get("confirm_intro_exit_flash_style", "")) == "burst", "smasher exit flash should use the bright burst style")
@@ -137,15 +140,13 @@ func _run() -> void:
 	_expect(float(smasher.get("confirm_intro_exit_flash_white_wash_target", 0.0)) > 0.85, "smasher exit flash should bridge into the next scene with a near-full white wash")
 	_expect(float(smasher.get("confirm_intro_exit_flash_field_intensity", 0.0)) > 0.0, "smasher exit flash should expose a field intensity tuning hook")
 	_expect(float(smasher.get("confirm_intro_exit_flash_card_intensity", 0.0)) > 0.0, "smasher exit flash should expose a card intensity tuning hook")
-	var smasher_intro_sheet := load(str(smasher.get("confirm_intro_sheet_path", ""))) as Texture2D
-	_expect(smasher_intro_sheet != null, "smasher confirm intro AutoSprite sheet should load")
 	var smasher_voice := load(str(smasher.get("confirm_intro_voice_path", ""))) as AudioStream
 	_expect(smasher_voice != null, "smasher confirm intro voice should load")
 	var prewarm: Object = CharacterSelectPrewarm.new()
 	prewarm.begin("res://scenes/character_select.tscn")
 	_expect(
 		_prewarm_has_job(prewarm, str(smasher.get("confirm_intro_sheet_path", "")), "Texture2D"),
-		"character-select loading screen should prewarm the smasher confirm intro sheet"
+		"character-select loading screen should prewarm the Han Miryang click/confirm reaction"
 	)
 	_expect(
 		_prewarm_has_job(prewarm, str(smasher.get("confirm_intro_voice_path", "")), "AudioStream"),
@@ -247,43 +248,48 @@ func _run() -> void:
 		"character-select loading screen should prewarm the optimus click Live2D voice"
 	)
 	_expect(
-		str(commando.get("portrait_path", "")).ends_with("commando_card_pistol_close_smasher_pose_imagegen_v4_cutout_clean_padded.png"),
-		"commando portrait should use the clean close pistol card asset"
+		str(commando.get("portrait_path", "")) == str(commando.get("live2d_preview_still_path", "")),
+		"Horan left-card portrait should use the accepted Hwangyeok upper-body still"
 	)
 	_expect(
-		str(commando.get("live2d_fullframe_sheet_path", "")).ends_with("commando_pistol_close_card_idle_loop49_autosprite_v1_realesrgan_animev3_hq1536_safe.png"),
-		"commando preview should use the Real-ESRGAN polished pistol close 49-frame AutoSprite card loop first"
+		str(commando.get("live2d_fullframe_sheet_path", "")).ends_with("rena_hwangyeok_bandit_upperbody_idle_loop49_autosprite_v20_x4plusanime_hq1024_hardcut.png"),
+		"Rena preview should use the cleaned Hwangyeok bandit upper-body AutoSprite loop first"
 	)
-	_expect(int(commando.get("live2d_fullframe_count", 0)) == 49, "commando preview should expose the native 49-frame loop")
+	_expect(int(commando.get("live2d_fullframe_count", 0)) == 49, "Rena preview should expose the native 49-frame loop")
+	_expect(is_equal_approx(float(commando.get("live2d_fullframe_interval", 0.0)), 0.042), "Rena idle should use the generated two-second cadence")
+	_expect(not bool(commando.get("live2d_deform_still", true)), "Rena still should keep the musket rigid")
 	_expect(not bool(commando.get("live2d_deform_fullframe_sheet", true)), "commando preview should draw the full-frame sheet as one piece")
 	_expect(not bool(commando.get("live2d_motion_regions_enabled", true)), "commando preview should not use separated chest/torso overlays")
-	_expect(float(commando.get("live2d_float_bob", 0.0)) >= 2.5, "commando preview should keep a visible upper-body bob")
+	_expect(is_zero_approx(float(commando.get("live2d_float_bob", 1.0))), "Rena preview should not double-bob the generated AutoSprite motion")
 	var commando_texture := load(str(commando.get("portrait_path", ""))) as Texture2D
-	_expect(commando_texture != null, "commando clean padded card asset should load")
+	_expect(commando_texture != null, "Horan Hwangyeok left-card portrait should load")
 	var commando_sheet := load(str(commando.get("live2d_fullframe_sheet_path", ""))) as Texture2D
 	_expect(commando_sheet != null, "commando pistol AutoSprite sheet should load")
 	_expect(
-		str(commando.get("confirm_intro_sheet_path", "")).ends_with("commando_select_confirm_radio_ready_loop98_autosprite_v1_stable_realesrgan_animev3_hq1152_safe.png"),
-		"commando confirm intro should use the Real-ESRGAN polished 98-frame radio-ready click one-shot"
+		str(commando.get("confirm_intro_sheet_path", "")).ends_with("rena_hwangyeok_bandit_upperbody_click_bang_blow49_autosprite_v30_x4plusanime_hq1024_hardcut.png"),
+		"Rena confirm intro should use the cleaned neutral-to-neutral click round-trip"
 	)
-	_expect(int(commando.get("confirm_intro_cols", 0)) == 14, "commando confirm intro should use the 14-column runtime sheet")
+	_expect(int(commando.get("confirm_intro_cols", 0)) == 7, "Rena confirm intro should use the seven-column runtime sheet")
 	_expect(int(commando.get("confirm_intro_rows", 0)) == 7, "commando confirm intro should use the 7-row runtime sheet")
-	_expect(int(commando.get("confirm_intro_count", 0)) == 98, "commando confirm intro should expose the held 49-frame AutoSprite motion")
-	_expect(float(commando.get("confirm_intro_interval", 0.0)) <= 0.022, "commando confirm intro should use smasher-style duplicate-frame pacing")
-	_expect(float(commando.get("confirm_intro_min_duration", 0.0)) >= 2.75, "commando confirm intro should hold long enough for the shoot-all voice line")
+	_expect(int(commando.get("confirm_intro_count", 0)) == 49, "Rena confirm intro should expose all 49 authored frames")
+	_expect(is_equal_approx(float(commando.get("confirm_intro_interval", 0.0)), 0.042), "Rena confirm intro should preserve the generated two-second bang-and-blow cadence")
+	_expect(is_equal_approx(float(commando.get("confirm_intro_min_duration", 0.0)), 2.38), "Rena confirm intro should hold its neutral return through the restored voice tail")
 	_expect(bool(commando.get("confirm_intro_trim_transparent_source", false)), "commando confirm intro should trim its transparent source for stable scale")
-	_expect(commando.get("confirm_intro_trim_rect", null) is Rect2, "commando confirm intro should use a precomputed trim rect")
+	_expect(commando.get("confirm_intro_trim_rect", null) == Rect2(94.0, 0.0, 855.0, 1024.0), "Rena confirm intro should use the all-frame complete-musket trim")
 	var commando_confirm_trim: Rect2 = commando.get("confirm_intro_trim_rect", Rect2())
-	_expect(commando_confirm_trim.size.x >= 760.0 and commando_confirm_trim.size.y >= 975.0, "commando confirm intro trim should preserve idle-sized padding")
+	_expect(commando_confirm_trim.size.x >= 850.0 and commando_confirm_trim.size.y >= 1024.0, "Rena confirm intro trim should preserve idle-sized padding")
 	_expect(not bool(commando.get("confirm_intro_float_motion_enabled", true)), "commando confirm intro should not layer runtime bob over the AutoSprite motion")
 	_expect(float(commando.get("confirm_intro_transition_duration", 0.0)) > 0.0, "commando confirm intro should crossfade from idle")
-	_expect(is_equal_approx(float(commando.get("confirm_intro_stage_x_offset_ratio", 0.0)), -0.018), "commando confirm intro should apply the slight leftward click Live2D offset")
+	_expect(is_zero_approx(float(commando.get("confirm_intro_stage_x_offset_ratio", 1.0))), "Rena confirm intro should not need a horizontal correction")
 	_expect(abs(float(commando.get("confirm_intro_stage_y_offset_ratio", 1.0))) <= 0.001, "commando confirm intro should stay vertically aligned with the idle preview")
+	_expect(str(commando.get("click_motion_sheet_path", "")) == str(commando.get("confirm_intro_sheet_path", "")), "Rena preview click should share the cleaned confirm round-trip")
+	_expect(is_equal_approx(float(commando.get("click_motion_return_transition_duration", 0.0)), 0.12), "Rena preview click should blend back to idle")
+	_expect(str(commando.get("click_motion_restore_elapsed_mode", "")) == "restart", "Rena preview click should restart the idle loop after returning")
 	_expect(
 		str(commando.get("confirm_intro_voice_path", "")).ends_with("voice/commandoselect.mp3"),
-		"commando confirm intro should use the shoot-all voice line"
+		"commando confirm intro should restore the previous select voice"
 	)
-	_expect(float(commando.get("confirm_intro_voice_delay", 0.0)) >= 0.20 and float(commando.get("confirm_intro_voice_delay", 0.0)) <= 0.32, "commando confirm voice should line up with the early mouth motion")
+	_expect(is_equal_approx(float(commando.get("confirm_intro_voice_delay", -1.0)), 0.10), "Rena confirm voice should restore the previous timing")
 	_expect(is_equal_approx(float(commando.get("confirm_intro_voice_volume_db", 0.0)), -5.0), "commando confirm voice should blend with the character-select BGM")
 	_expect(bool(commando.get("confirm_intro_exit_flash_enabled", false)), "commando confirm intro should hide the one-shot-to-battle cut with an exit flash")
 	_expect(str(commando.get("confirm_intro_exit_flash_style", "")) == "burst", "commando exit flash should use a tactical green burst")
@@ -301,21 +307,22 @@ func _run() -> void:
 		"character-select loading screen should prewarm the commando confirm intro voice"
 	)
 	_expect(
-		str(baltor.get("portrait_path", "")).ends_with("baltor_card_kohaku_moe_hammerbehind_l2d_imagegen_v9_cutout_clean_padded.png"),
-		"baltor portrait should use the accepted hammer-behind Kohaku Live2D asset"
+		str(baltor.get("portrait_path", "")).ends_with("baltor_kohaku_hwangyeok_compact4p5head_idle_loop49_autosprite_v2_still_safe.png"),
+		"baltor portrait should use the compact 4.5-head Kohaku Live2D still"
 	)
 	_expect(
-		str(baltor.get("live2d_fullframe_sheet_path", "")).ends_with("baltor_kohaku_upperthigh_redraw_idle_loop49_autosprite_v1_realesrgan_animev3_hq1024_safe.png"),
-		"baltor preview should use the upper-thigh Kohaku AutoSprite v1 Live2D loop as the idle base"
+		str(baltor.get("live2d_fullframe_sheet_path", "")).ends_with("baltor_kohaku_hwangyeok_compact4p5head_idle_loop49_autosprite_v2_realesrgan_animev3_hq1024_safe.png"),
+		"baltor preview should use the compact 4.5-head Kohaku AutoSprite loop as the idle base"
 	)
 	_expect(int(baltor.get("live2d_fullframe_cols", 0)) == 7, "baltor redraw preview should use the native 7-column AutoSprite loop")
 	_expect(int(baltor.get("live2d_fullframe_rows", 0)) == 7, "baltor redraw preview should use the native 7-row AutoSprite loop")
 	_expect(int(baltor.get("live2d_fullframe_count", 0)) == 49, "baltor redraw preview should expose the native 49-frame loop")
+	_expect(is_equal_approx(float(baltor.get("live2d_fullframe_interval", 0.0)), 0.042), "baltor idle should use the fixed-crop 49-frame production cadence")
 	_expect(not bool(baltor.get("live2d_deform_still", true)), "baltor upper-body redraw should use the generated AutoSprite loop")
 	var baltor_idle_stage_scale := float(baltor.get("live2d_stage_scale", 1.0))
-	_expect(is_equal_approx(baltor_idle_stage_scale, 0.784), "baltor upper-thigh preview should render at 80 percent of the previous 0.98 scale")
-	_expect(is_equal_approx(float(baltor.get("live2d_stage_x_scale", 1.0)), 0.729), "baltor upper-thigh preview should be horizontally compressed by another 10 percent")
-	_expect(is_equal_approx(float(baltor.get("live2d_stage_y_scale", 1.0)), 1.15), "baltor upper-thigh preview should stretch vertically by 15 percent without widening")
+	_expect(is_equal_approx(baltor_idle_stage_scale, 0.92), "baltor bishoujo preview should fill the hero stage without crowding its upper-thigh crop")
+	_expect(is_equal_approx(float(baltor.get("live2d_stage_x_scale", 0.0)), 1.0), "baltor bishoujo preview should preserve the accepted horizontal proportions")
+	_expect(is_equal_approx(float(baltor.get("live2d_stage_y_scale", 0.0)), 1.0), "baltor bishoujo preview should preserve the accepted vertical proportions")
 	_expect(is_equal_approx(float(baltor.get("live2d_card_cutline_ratio", 0.0)), 0.79), "baltor preview apron should use the same bottom cutline height as Rena")
 	var baltor_stage_y_offset := float(baltor.get("live2d_stage_y_offset", 1.0))
 	_expect(
@@ -329,19 +336,23 @@ func _run() -> void:
 	_expect(baltor_sheet != null, "baltor full-body-based AutoSprite idle sheet should load")
 	if baltor_sheet != null:
 		_expect(baltor_sheet.get_size() == Vector2(7168, 7168), "baltor full-body-based idle sheet should use 1024 px cells in a 7x7 grid")
+	_expect(
+		_prewarm_has_job(prewarm, str(baltor.get("live2d_fullframe_sheet_path", "")), "Texture2D"),
+		"character-select loading screen should prewarm the baltor Hwangyeok bishoujo idle sheet"
+	)
 	var baltor_idle_candidates: Array = baltor.get("live2d_fullframe_sheet_candidates", [])
 	_expect(not baltor_idle_candidates.is_empty(), "baltor idle Live2D should expose fallback candidates")
 	if not baltor_idle_candidates.is_empty():
 		var first_baltor_idle_candidate: Dictionary = baltor_idle_candidates[0]
 		_expect(
-			str(first_baltor_idle_candidate.get("path", "")).ends_with("baltor_kohaku_upperthigh_redraw_idle_loop49_autosprite_v1_realesrgan_animev3_hq1024_safe.png"),
-			"baltor idle candidate order should prefer the upper-thigh redraw recommendation"
+			str(first_baltor_idle_candidate.get("path", "")).ends_with("baltor_kohaku_hwangyeok_compact4p5head_idle_loop49_autosprite_v2_realesrgan_animev3_hq1024_safe.png"),
+			"baltor idle candidate order should prefer the compact 4.5-head sheet"
 		)
-		_expect(first_baltor_idle_candidate.get("trim_rect", null) is Rect2, "baltor upper-thigh idle candidate should use a precomputed upper-thigh trim rect")
+		_expect(first_baltor_idle_candidate.get("trim_rect", null) is Rect2, "baltor bishoujo idle candidate should use the shared fixed-crop trim rect")
 		var first_baltor_idle_trim: Rect2 = first_baltor_idle_candidate.get("trim_rect", Rect2())
-		_expect(first_baltor_idle_trim.position.y <= 10.0, "baltor upper-thigh idle trim should preserve the hair and hammer top margin")
-		_expect(first_baltor_idle_trim.size.y >= 790.0, "baltor upper-thigh idle trim should preserve the upper-thigh area")
-		_expect(first_baltor_idle_trim.size.x >= 820.0, "baltor upper-thigh idle trim should keep the hammer and shield read wide enough")
+		_expect(first_baltor_idle_trim.position.y <= 118.0, "baltor compact idle trim should preserve the hair and hammer top margin")
+		_expect(first_baltor_idle_trim.size.y >= 840.0, "baltor compact idle trim should preserve the upper-thigh area")
+		_expect(first_baltor_idle_trim.size.x >= 650.0, "baltor compact idle trim should keep the hammer and elongated shield readable")
 	_expect(
 		str(baltor.get("full_body_live2d_sheet_path", "")).ends_with("baltor_kohaku_fullbody_proportionfix_idle_loop49_autosprite_asset_v8b_realesrgan_animev3_hq1024_safe.png"),
 		"baltor full-body panel should use the proportion-fixed Kohaku AutoSprite sheet"
@@ -370,18 +381,18 @@ func _run() -> void:
 		"restored full-body rail should prewarm the baltor full-body Live2D sheet"
 	)
 	_expect(
-		str(baltor.get("confirm_intro_sheet_path", "")).ends_with("baltor_kohaku_select_click_escape_talk_loop98_autosprite_v4_cleanedge_realesrgan_animev3_hq1024_safe.png"),
-		"baltor confirm intro should use the clean-edge 98-frame Kohaku smile-talk click sheet"
+		str(baltor.get("confirm_intro_sheet_path", "")).ends_with("baltor_kohaku_hwangyeok_compact4p5head_click_confused_hammer_wobble49_autosprite_v2_realesrgan_animev3_hq1024_safe.png"),
+		"baltor confirm intro should use the matching confused hammer-wobble click sheet"
 	)
-	_expect(int(baltor.get("confirm_intro_cols", 0)) == 14, "baltor confirm intro should use the 14-column runtime sheet")
-	_expect(int(baltor.get("confirm_intro_rows", 0)) == 7, "baltor confirm intro should use the 7-row 98-frame runtime sheet")
-	_expect(int(baltor.get("confirm_intro_count", 0)) == 98, "baltor confirm intro should expose the held 49-frame smile-talk motion")
-	_expect(float(baltor.get("confirm_intro_interval", 0.0)) <= 0.022, "baltor confirm intro should use smasher-style duplicate-frame pacing")
-	_expect(float(baltor.get("confirm_intro_min_duration", 0.0)) >= 1.95, "baltor confirm intro should last through all 98 smile-talk frames")
+	_expect(int(baltor.get("confirm_intro_cols", 0)) == 7, "baltor confirm intro should use the native 7-column runtime sheet")
+	_expect(int(baltor.get("confirm_intro_rows", 0)) == 7, "baltor confirm intro should use the 7-row 49-frame runtime sheet")
+	_expect(int(baltor.get("confirm_intro_count", 0)) == 49, "baltor confirm intro should expose the native 49-frame gesture")
+	_expect(is_equal_approx(float(baltor.get("confirm_intro_interval", 0.0)), 0.042), "baltor confirm intro should use the fixed-crop 49-frame production cadence")
+	_expect(float(baltor.get("confirm_intro_min_duration", 0.0)) >= 2.10, "baltor confirm intro should hold the complete confused hammer-wobble motion")
 	_expect(bool(baltor.get("confirm_intro_trim_transparent_source", false)), "baltor confirm intro should trim its transparent source for stable scale")
 	_expect(baltor.get("confirm_intro_trim_rect", null) is Rect2, "baltor confirm intro should use a precomputed trim rect")
 	var baltor_confirm_trim: Rect2 = baltor.get("confirm_intro_trim_rect", Rect2())
-	_expect(baltor_confirm_trim.position.y <= 14.0 and baltor_confirm_trim.size.y >= 980.0, "baltor confirm trim should preserve the clean upper-thigh click talk motion")
+	_expect(baltor_confirm_trim.position.y <= 118.0 and baltor_confirm_trim.size.y >= 840.0, "baltor confirm trim should preserve the compact fixed-crop click motion")
 	_expect(not bool(baltor.get("confirm_intro_float_motion_enabled", true)), "baltor confirm intro should not layer runtime bob over the AutoSprite hop")
 	_expect(float(baltor.get("confirm_intro_transition_duration", 0.0)) > 0.0, "baltor confirm intro should crossfade from idle")
 	var baltor_confirm_stage_scale := float(baltor.get("confirm_intro_stage_scale", 0.0))
@@ -389,7 +400,7 @@ func _run() -> void:
 	_expect(is_equal_approx(float(baltor.get("confirm_intro_stage_x_offset_ratio", 0.0)), 0.0), "baltor confirm intro should not apply an extra horizontal offset over the bottom-aligned idle stage")
 	_expect(is_equal_approx(float(baltor.get("confirm_intro_stage_y_offset_ratio", 0.0)), 0.0), "baltor confirm intro should not apply an extra vertical offset over the bottom-aligned idle stage")
 	_expect(bool(baltor.get("confirm_intro_align_bottom_to_cutline", false)), "baltor confirm intro should align to the same bottom cutline as the idle Live2D")
-	_expect(is_equal_approx(float(baltor.get("confirm_intro_return_transition_duration", 1.0)), 0.0), "baltor confirm intro should not ghost-fade after the 98-frame talk sheet")
+	_expect(is_equal_approx(float(baltor.get("confirm_intro_return_transition_duration", 0.0)), 0.12), "baltor confirm intro should softly return to the idle anchor")
 	_expect(str(baltor.get("confirm_intro_restore_elapsed_mode", "")) == "restart", "baltor preview click should restart the idle loop after the talk sheet finishes")
 	_expect(
 		str(baltor.get("confirm_intro_voice_path", "")).ends_with("kohaku_select_confirm_naneun_domangchilggeoya_v4.mp3"),
@@ -412,14 +423,19 @@ func _run() -> void:
 		"character-select loading screen should prewarm the baltor confirm intro voice"
 	)
 	_expect(
-		str(viper.get("live2d_preview_still_path", "")).ends_with("viper_card_headhand_blade_lips_pose_imagegen_v4_cutout_clean_padded.png"),
-		"viper preview still should use the close head-hand blade-lips card asset"
+		str(viper.get("live2d_preview_still_path", "")).ends_with("viper_serin_hwangyeok_bandit_upperbody_idle_loop97_autosprite_v5_max_flagship_native97_4s_x4plusanime_hq1024_cutlinelock_paged_still.png"),
+		"viper preview still should match the promoted Max 97-frame idle"
 	)
 	_expect(
-		str(viper.get("live2d_fullframe_sheet_path", "")).ends_with("viper_blade_lips_headhand_idle_loop49_autosprite_v1_realesrgan_animev3_hq1536_safe.png"),
-		"viper preview should show the calm head-hand blade-lips Real-ESRGAN hq1536 AutoSprite loop first"
+		str(viper.get("portrait_path", "")).ends_with("viper_serin_hwangyeok_bandit_upperbody_autosprite_legacy1536_v1_still_hq1536_mattehair_safe.png"),
+		"Serin left-card portrait should retain the accepted legacy1536 card art"
 	)
-	_expect(int(viper.get("live2d_fullframe_count", 0)) == 49, "viper blade-lick loop preview should expose the native 49-frame loop")
+	_expect(
+		str(viper.get("live2d_fullframe_sheet_path", "")).ends_with("viper_serin_hwangyeok_bandit_upperbody_idle_loop49_autosprite_v4edge_mattehair_hq1024_safe.png"),
+		"viper should retain the v4edge one-sheet rollback path"
+	)
+	_expect(int(viper.get("live2d_fullframe_count", 0)) == 49, "viper one-sheet fallback should retain its 49-frame manifest")
+	_expect(is_equal_approx(float(viper.get("live2d_fullframe_interval", 0.0)), 0.0416667), "viper one-sheet fallback should retain its native cadence")
 	var viper_idle_stage_scale := float(viper.get("live2d_stage_scale", 0.0))
 	_expect(viper_idle_stage_scale >= 1.04 and viper_idle_stage_scale <= 1.06, "viper idle Live2D should scale up slightly while preserving the confirm one-shot apparent-size match")
 	var viper_idle_stage_y_offset := float(viper.get("live2d_stage_y_offset", 0.0))
@@ -429,23 +445,58 @@ func _run() -> void:
 	var viper_idle_trim := Rect2()
 	if viper_idle_candidates.size() > 0 and viper_idle_candidates[0] is Dictionary:
 		var viper_idle_candidate: Dictionary = viper_idle_candidates[0]
+		_expect(
+			str(viper_idle_candidate.get("path", "")).ends_with("viper_serin_hwangyeok_bandit_upperbody_idle_loop97_autosprite_v5_max_flagship_native97_4s_x4plusanime_hq1024_cutlinelock_paged_page00.png"),
+			"viper idle candidate order should prefer the Max native97 pages"
+		)
+		var viper_idle_pages_value: Variant = viper_idle_candidate.get("pages", [])
+		_expect(viper_idle_pages_value is Array and (viper_idle_pages_value as Array).size() == 4, "viper Max idle should declare four bounded pages")
+		_expect(int(viper_idle_candidate.get("count", 0)) == 97, "viper Max idle should expose every native source frame")
+		_expect(is_equal_approx(float(viper_idle_candidate.get("interval", 0.0)), 0.042), "viper Max idle should use the reviewed 0.042 cadence")
 		if viper_idle_candidate.get("trim_rect", null) is Rect2:
 			viper_idle_trim = viper_idle_candidate.get("trim_rect")
-	_expect(is_equal_approx(viper_idle_trim.position.x, 0.0) and is_equal_approx(viper_idle_trim.position.y, 0.0), "viper idle trim should use the full intact-head source canvas")
-	_expect(is_equal_approx(viper_idle_trim.size.x, 1536.0) and is_equal_approx(viper_idle_trim.size.y, 1536.0), "viper idle trim should keep the full 1536 px source canvas against hair clipping")
+	_expect(viper_idle_trim == Rect2(144.0, 31.0, 749.0, 966.0), "viper Max idle trim should preserve the reviewed fixed transform and cutline")
+	var viper_has_legacy1536_rollback := false
+	var viper_has_v4edge_rollback := false
+	var viper_has_previous_hwangyeok_fallback := false
+	var viper_has_previous_idle_fallback := false
+	var viper_has_v3_mattehair_rollback := false
+	for candidate_value in viper_idle_candidates:
+		if candidate_value is Dictionary:
+			var candidate_path := str(candidate_value.get("path", ""))
+			if candidate_path.ends_with("viper_serin_hwangyeok_bandit_upperbody_autosprite_legacy1536_v1_idle_loop49_realesrgan_x4plusanime_hq1536_mattehair_lossless_paged_page00_safe.png"):
+				viper_has_legacy1536_rollback = true
+			elif candidate_path.ends_with("viper_serin_hwangyeok_bandit_upperbody_idle_loop49_autosprite_v4edge_mattehair_hq1024_safe.png"):
+				viper_has_v4edge_rollback = true
+			elif candidate_path.ends_with("viper_serin_hwangyeok_bandit_upperbody_idle_loop49_autosprite_v3_mattehair_hq1024_safe.png"):
+				viper_has_v3_mattehair_rollback = true
+			elif candidate_path.ends_with("viper_serin_hwangyeok_bandit_upperbody_idle_loop49_autosprite_v2_x4plusanime_hq1024_safe.png"):
+				viper_has_previous_hwangyeok_fallback = true
+			elif candidate_path.ends_with("viper_blade_lips_headhand_idle_loop49_autosprite_v1_realesrgan_animev3_hq1536_safe.png"):
+				viper_has_previous_idle_fallback = true
+	_expect(viper_has_legacy1536_rollback, "viper idle candidates should retain the approved legacy1536 pages as the immediate rollback")
+	_expect(viper_has_v4edge_rollback, "viper idle candidates should retain the accepted v4edge 1024 sheet as a secondary rollback")
+	_expect(viper_has_v3_mattehair_rollback, "viper idle candidates should retain the v3 matte-hair redraw as a secondary rollback fallback")
+	_expect(viper_has_previous_hwangyeok_fallback, "viper idle candidates should retain the previous Hwangyeok redraw as the first safe fallback")
+	_expect(viper_has_previous_idle_fallback, "viper idle candidates should retain the previous safe blade-lips loop as a fallback")
 	_expect(
-		str(viper.get("full_body_live2d_sheet_path", "")).ends_with("viper_serin_fullbody_closed_suit_idle_loop49_autosprite_asset_v2_realesrgan_animev3_hq1024_safe.png"),
-		"viper right-side full-body panel should use the Real-ESRGAN hq1024 closed-suit full-body Live2D loop"
+		str(viper.get("full_body_live2d_sheet_path", "")).ends_with("viper_serin_hwangyeok_bandit_fullbody_5head_idle_loop49_autosprite_v1_x4plusanime_hq1024_safe.png"),
+		"Serin right-side full-body panel should use the approved five-head Hwangyeok bandit AutoSprite loop"
+	)
+	_expect(
+		str(viper.get("full_body_live2d_path", "")).ends_with("viper_serin_hwangyeok_bandit_fullbody_5head_idle_loop49_autosprite_v1_still_hq1024_safe.png"),
+		"Serin right-side full-body panel should retain the matching five-head frame-zero fallback"
 	)
 	_expect(int(viper.get("full_body_live2d_cols", 0)) == 7, "viper full-body Live2D should use the 7-column runtime sheet")
 	_expect(int(viper.get("full_body_live2d_rows", 0)) == 7, "viper full-body Live2D should use the 7-row runtime sheet")
 	_expect(int(viper.get("full_body_live2d_count", 0)) == 49, "viper full-body Live2D should expose the native 49-frame idle loop")
+	_expect(is_equal_approx(float(viper.get("full_body_live2d_interval", 0.0)), 0.083), "Serin five-head full-body idle should preserve the natural four-second source motion")
 	_expect(viper.get("full_body_live2d_trim_rect", null) is Rect2, "viper full-body Live2D should use a precomputed trim rect")
 	var viper_full_body_trim: Rect2 = viper.get("full_body_live2d_trim_rect", Rect2())
-	_expect(is_equal_approx(viper_full_body_trim.position.x, 273.0) and is_equal_approx(viper_full_body_trim.position.y, 50.0), "viper full-body trim should remove the wide transparent source padding without clipping hair tips")
-	_expect(is_equal_approx(viper_full_body_trim.size.x, 525.0) and is_equal_approx(viper_full_body_trim.size.y, 920.0), "viper full-body trim should use the 49-frame union alpha bbox (279,56)..(792,964) plus 6 px safety, remeasured 2026-07-04")
+	_expect(is_equal_approx(viper_full_body_trim.position.x, 283.0) and is_equal_approx(viper_full_body_trim.position.y, 16.0), "Serin five-head full-body trim should preserve the measured hair and dagger safety margin")
+	_expect(is_equal_approx(viper_full_body_trim.size.x, 451.0) and is_equal_approx(viper_full_body_trim.size.y, 991.0), "Serin full-body trim should use the 49-frame union alpha bbox (291,24)..(726,999) plus 8 px safety")
 	var viper_full_body_stage_scale := float(viper.get("full_body_live2d_stage_scale", 0.0))
-	_expect(viper_full_body_stage_scale >= 0.975 and viper_full_body_stage_scale <= 0.985, "viper full-body AutoSprite Live2D should use the cropped source scale to match the other full-body panels")
+	_expect(is_equal_approx(viper_full_body_stage_scale, 1.0), "Serin five-head full-body AutoSprite should preserve the accepted body scale")
 	var viper_full_body_sheet := load(str(viper.get("full_body_live2d_sheet_path", ""))) as Texture2D
 	_expect(viper_full_body_sheet != null, "viper full-body Live2D sheet should load")
 	if viper_full_body_sheet != null:
@@ -487,11 +538,21 @@ func _run() -> void:
 	_expect(float(viper.get("confirm_intro_exit_flash_chroma", 0.0)) > 0.0, "viper exit flash should expose a chromatic aberration tuning hook")
 	_expect(not bool(viper.get("confirm_intro_float_motion_enabled", true)), "viper confirm intro should not layer runtime bob over the AutoSprite swing")
 	var viper_texture := load(str(viper.get("live2d_preview_still_path", ""))) as Texture2D
-	_expect(viper_texture != null, "viper padded cutout card asset should load")
+	_expect(viper_texture != null and viper_texture.get_size() == Vector2(1024, 1024), "viper Max upper-body still should load at its runtime cell size")
 	var viper_sheet := load(str(viper.get("live2d_fullframe_sheet_path", ""))) as Texture2D
-	_expect(viper_sheet != null, "viper Real-ESRGAN blade-lick AutoSprite sheet should load")
+	_expect(viper_sheet != null, "viper Hwangyeok bandit upper-body AutoSprite sheet should load")
 	if viper_sheet != null:
-		_expect(viper_sheet.get_size() == Vector2(10752, 10752), "viper Real-ESRGAN idle sheet should use 1536 px cells in a 7x7 grid")
+		_expect(viper_sheet.get_size() == Vector2(7168, 7168), "viper Hwangyeok bandit idle sheet should use 1024 px cells in a 7x7 grid")
+	if viper_idle_candidates.size() > 0 and viper_idle_candidates[0] is Dictionary:
+		var promoted_pages_value: Variant = (viper_idle_candidates[0] as Dictionary).get("pages", [])
+		if promoted_pages_value is Array:
+			for page_value in promoted_pages_value:
+				if page_value is Dictionary:
+					var page_path := str((page_value as Dictionary).get("path", ""))
+					_expect(
+						_prewarm_has_job(prewarm, page_path, "Texture2D"),
+						"character-select loading screen should prewarm every promoted Serin idle page"
+					)
 	var viper_intro_sheet := load(str(viper.get("confirm_intro_sheet_path", ""))) as Texture2D
 	_expect(viper_intro_sheet != null, "viper Real-ESRGAN confirm intro AutoSprite sheet should load")
 	if viper_intro_sheet != null:
@@ -535,14 +596,17 @@ func _run() -> void:
 	_expect_full_body_floor_matches_rena(screen, Rect2(Vector2.ZERO, Vector2(460.0, 1200.0)))
 	var preview_node: Control = screen.get_node_or_null("LivePreview")
 	_expect(preview_node != null and preview_node.clip_contents, "card-style character preview should clip inside its frame")
-	_expect_click_motion_voice(screen, smasher, "smasher", "voice/smasherselect.mp3", 0.78, -6.0)
+	_expect_click_motion_voice(screen, smasher, "smasher", "voice/smasherselect.mp3", 0.55, -6.0)
 	if preview_node != null:
 		var smasher_click_config: Dictionary = screen._build_preview_click_motion_config(smasher)
-		_expect(str(smasher_click_config.get("path", "")).ends_with("smasher_select_confirm_swing_bada_loop98_autosprite_v2_stable_realesrgan_animev3_hq1152_safe.png"), "smasher preview click config should route to the original click Live2D")
-		_expect(is_equal_approx(float(smasher_click_config.get("min_duration", 0.0)), float(smasher.get("confirm_intro_min_duration", 0.0))), "smasher preview click config should preserve the confirm intro minimum duration")
-		_expect(str(smasher_click_config.get("return_sheet_path", "")) == "", "smasher preview click config should omit the reverse return Live2D")
-		_expect(is_equal_approx(float(smasher_click_config.get("return_transition_duration", 0.18)), 0.0), "smasher preview click config should disable the old final-frame return ghost")
-	_expect_click_motion_voice(screen, commando, "commando", "voice/commandoselect.mp3", 0.25, -5.0)
+		_expect(not smasher_click_config.is_empty(), "Han Miryang preview click config should expose the accepted exact-five-head reaction")
+		_expect(str(smasher_click_config.get("path", "")) == str(smasher.get("click_motion_sheet_path", "")), "Han Miryang preview click config should route to the production click sheet")
+		var smasher_confirm_started := bool(screen._try_begin_confirm_intro(smasher, ""))
+		_expect(smasher_confirm_started, "Han Miryang confirm should start the accepted one-shot through the character-select gate")
+		if smasher_confirm_started:
+			screen._finish_confirm_intro()
+			preview_node.call("clear_runtime_state")
+	_expect_click_motion_voice(screen, commando, "commando", "voice/commandoselect.mp3", 0.10, -5.0)
 	var baltor_index: int = _find_character_index(screen.characters, "blacksmith")
 	_expect(baltor_index >= 0, "character select screen should expose the baltor card")
 	# 2026-07-04: Kohaku ships locked (like Io) — visible on the roster, but
@@ -563,12 +627,13 @@ func _run() -> void:
 	if preview_node != null:
 		var baltor_one_shot_config := _confirm_intro_config(screen.characters[baltor_index])
 		_expect(bool(preview_node.call("play_fullframe_one_shot", baltor_one_shot_config)), "baltor confirm intro should play through the Live2D preview one-shot path")
+		await _wait_for_one_shot_load(preview_node, "baltor confirm intro")
 		_expect(bool(preview_node.call("is_one_shot_playing")), "baltor confirm intro should remain active after starting")
 		_expect(is_equal_approx(float(preview_node.get("one_shot_min_duration")), float(screen.characters[baltor_index].get("confirm_intro_min_duration", 0.0))), "baltor confirm intro should preserve the configured minimum duration in the preview runtime")
-		_expect(int(preview_node.get("fullframe_cols")) == 14, "baltor confirm intro should use the 14-column click sheet")
-		_expect(int(preview_node.get("fullframe_rows")) == 7, "baltor confirm intro should use the 7-row 98-frame click sheet")
-		_expect(int(preview_node.get("fullframe_count")) == 98, "baltor confirm intro should expose all 98 smile-talk frames")
-		_expect(preview_node.get("fullframe_sheet_texture") is Texture2D, "baltor confirm intro should load the clean-edge smile-talk Texture2D")
+		_expect(int(preview_node.get("fullframe_cols")) == 7, "baltor confirm intro should use the native 7-column click sheet")
+		_expect(int(preview_node.get("fullframe_rows")) == 7, "baltor confirm intro should use the 7-row 49-frame click sheet")
+		_expect(int(preview_node.get("fullframe_count")) == 49, "baltor confirm intro should expose all 49 confused hammer-wobble frames")
+		_expect(preview_node.get("fullframe_sheet_texture") is Texture2D, "baltor confirm intro should load the matching Hwangyeok bishoujo Texture2D")
 		var baltor_stage_offset_value: Variant = preview_node.get("one_shot_stage_offset_ratio")
 		_expect(baltor_stage_offset_value is Vector2 and is_zero_approx(float(baltor_stage_offset_value.x)), "baltor confirm intro should keep zero extra runtime x offset")
 		_expect(baltor_stage_offset_value is Vector2 and is_zero_approx(float(baltor_stage_offset_value.y)), "baltor confirm intro should keep zero extra runtime y offset")
@@ -581,17 +646,25 @@ func _run() -> void:
 	_expect(viper_index >= 0, "character select screen should expose the viper card")
 	_expect_face_card_crop(screen, viper_index, "viper")
 	_expect(screen.full_body_live2d_textures.has(viper_index), "restored full-body rail should preload the viper Live2D sheet")
-	_expect_click_motion_voice(screen, viper, "viper", "viper_select_confirm_puppy_clean_v7_ang_wang.mp3", 0.22, -5.0)
+	_expect(bool(viper.get("click_motion_voice_disabled", false)), "Serin's silent dagger glance should not inherit the select-confirm voice")
+	screen._stop_click_motion_voice()
+	screen._prepare_click_motion_voice(viper)
+	var viper_click_voice_player := screen.get("click_motion_voice_player") as AudioStreamPlayer
+	_expect(viper_click_voice_player != null and viper_click_voice_player.stream == null, "Serin's silent click should leave the click voice channel empty")
+	_expect(not bool(screen.get("click_motion_voice_pending")), "Serin's silent click should not arm delayed confirm audio")
 	screen._select_index(viper_index)
 	if preview_node != null:
 		var click_motion_config: Dictionary = screen._build_preview_click_motion_config(screen.characters[viper_index])
-		_expect(str(click_motion_config.get("path", "")).ends_with("viper_select_confirm_idle_to_mumble_slash_loop98_autosprite_v13_jetpackflame_clean_realesrgan_animev3_hq1152_safe.png"), "viper preview click should route to the accepted upper-body Live2D one-shot")
+		_expect(str(click_motion_config.get("path", "")).ends_with("viper_serin_hwangyeok_bandit_upperbody_click_coy_dagger_lick97_autosprite_v4_max_flagship_native97_2s_x4plusanime_hq1024_cutlinelock_paged_page00.png"), "viper preview click should route to the Max coy dagger-lick round trip")
 		_expect(bool(click_motion_config.get("restore_after_finish", false)), "preview click Live2D should restore to the idle upper-body loop after playback")
-		_expect(is_equal_approx(float(click_motion_config.get("min_duration", 0.0)), float(screen.characters[viper_index].get("confirm_intro_min_duration", 0.0))), "viper preview click config should preserve the confirm intro minimum duration")
+		_expect(int(click_motion_config.get("count", 0)) == 97, "viper preview click should expose all 97 Max-native frames")
+		_expect(is_equal_approx(float(click_motion_config.get("min_duration", 0.0)), float(screen.characters[viper_index].get("click_motion_min_duration", 0.0))), "viper preview click config should preserve its dedicated minimum duration")
 		_expect(bool(preview_node.call("play_fullframe_one_shot", click_motion_config)), "viper preview click Live2D should start through the LivePreview one-shot path")
+		await _wait_for_one_shot_load(preview_node, "viper preview click")
 		_expect(bool(preview_node.call("is_one_shot_playing")), "viper preview click Live2D should remain active immediately after starting")
 		var one_shot_config := _confirm_intro_config(screen.characters[viper_index])
 		_expect(bool(preview_node.call("play_fullframe_one_shot", one_shot_config)), "viper confirm intro should play through the Live2D preview one-shot path")
+		await _wait_for_one_shot_load(preview_node, "viper confirm intro")
 		_expect(bool(preview_node.call("is_one_shot_playing")), "viper confirm intro should remain active after starting")
 		_expect(is_equal_approx(float(preview_node.get("one_shot_min_duration")), float(screen.characters[viper_index].get("confirm_intro_min_duration", 0.0))), "viper confirm intro should preserve the configured minimum duration in the preview runtime")
 		_expect(int(preview_node.get("fullframe_cols")) == 14, "viper confirm intro should use the 14-column click sheet")
@@ -604,6 +677,7 @@ func _run() -> void:
 		_expect(stage_offset_value is Vector2 and is_equal_approx(float(stage_offset_value.y), -0.018), "viper confirm intro should apply the refined upward one-shot offset")
 	if preview_node != null:
 		_expect(bool(screen._try_begin_confirm_intro(screen.characters[viper_index], "")), "viper live confirm intro should start through the character-select gate")
+		await _wait_for_one_shot_load(preview_node, "viper character-select confirm gate")
 		_expect(is_equal_approx(float(preview_node.get("one_shot_min_duration")), float(viper.get("confirm_intro_min_duration", 0.0))), "viper live confirm intro should pass min duration to the preview runtime")
 		screen._finish_confirm_intro()
 	screen._confirm_selection()
@@ -632,12 +706,16 @@ func _run() -> void:
 	selection = state.get_selection()
 	_expect(str(selection.get("runtime_character_id", "")) == "viper", "viper id-only handoffs should still select the viper runtime")
 
-	_flush_current_prewarm_job(prewarm)
+	prewarm.cancel_and_drain_current_request()
 	if preview_node != null and preview_node.has_method("clear_runtime_state"):
 		preview_node.call("clear_runtime_state")
 	preview_node = null
 	screen.free()
 	screen = null
+	# Production keeps the shared /root menu-flow BGM alive through the stage
+	# loading screen and releases it when battle BGM starts. This smoke quits
+	# before that owner runs, so it must simulate the same terminal handoff.
+	MainMenuAudioController.release_preloaded_bgm_player(self)
 	owner.free()
 	owner = null
 	prewarm = null
@@ -656,7 +734,20 @@ func _run() -> void:
 func _quit_with_code(exit_code: int) -> void:
 	for _i in range(3):
 		await process_frame
+	# AudioStreamPlaybackWAV is retired by the audio mix thread after stop/free,
+	# not synchronously on the scene-tree frame that releases the player.
+	OS.delay_msec(250)
+	await process_frame
+	await process_frame
 	quit(exit_code)
+
+
+func _wait_for_one_shot_load(preview: Control, context: String, max_frames: int = 600) -> void:
+	for _frame_index in range(max_frames):
+		if not bool(preview.call("is_one_shot_loading")):
+			return
+		await process_frame
+	_expect(false, "%s should leave the threaded loading state" % context)
 
 
 @warning_ignore("shadowed_variable_base_class")
@@ -690,6 +781,8 @@ func _find_character_index(characters: Array, character_id: String) -> int:
 func _confirm_intro_config(character: Dictionary) -> Dictionary:
 	return {
 		"path": str(character.get("confirm_intro_sheet_path", "")),
+		"overlay_only": bool(character.get("confirm_intro_overlay_only", false)),
+		"overlay_source_rect": character.get("confirm_intro_overlay_source_rect", Rect2()),
 		"cols": int(character.get("confirm_intro_cols", 1)),
 		"rows": int(character.get("confirm_intro_rows", 1)),
 		"count": int(character.get("confirm_intro_count", 1)),
@@ -727,19 +820,6 @@ func _prewarm_has_job(prewarm: Object, path: String, type_hint: String) -> bool:
 		if str(job.get("path", "")) == path and str(job.get("type", "")) == type_hint:
 			return true
 	return false
-
-
-func _flush_current_prewarm_job(prewarm: Object) -> void:
-	if prewarm == null:
-		return
-	var current_path := str(prewarm.get("current_path"))
-	if current_path == "":
-		return
-	ResourceLoader.load_threaded_get(current_path)
-	prewarm.set("current_path", "")
-	prewarm.set("current_job", {})
-	prewarm.set("active", false)
-	prewarm.set("finished", true)
 
 
 func _expect_modular_exit_flash_overlay(flash_overlay: Control, label: String) -> void:
@@ -838,7 +918,11 @@ func _expect_click_motion_voice(screen: Control, character: Dictionary, label: S
 	if player == null:
 		return
 	_expect(player.stream != null, "%s click Live2D voice should load a stream" % label)
-	_expect(bool(screen.get("click_motion_voice_pending")), "%s click Live2D voice should arm delayed playback" % label)
+	if expected_delay > 0.0:
+		_expect(bool(screen.get("click_motion_voice_pending")), "%s click Live2D voice should arm delayed playback" % label)
+	else:
+		_expect(not bool(screen.get("click_motion_voice_pending")), "%s zero-delay click voice should start immediately" % label)
+		_expect(player.playing, "%s zero-delay click voice should already be playing" % label)
 	_expect(is_equal_approx(float(screen.get("click_motion_voice_delay_remaining")), expected_delay), "%s click Live2D voice should inherit the tuned delay" % label)
 	_expect(is_equal_approx(player.volume_db, expected_volume), "%s click Live2D voice should inherit the tuned volume" % label)
 	screen._stop_click_motion_voice()

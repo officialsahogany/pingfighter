@@ -6,9 +6,13 @@ var _failed := false
 func _init() -> void:
 	var character_prewarm_source := FileAccess.get_file_as_string("res://scripts/ui/character_select_prewarm.gd")
 	var character_preview_source := FileAccess.get_file_as_string("res://scripts/ui/character_live_preview.gd")
+	var character_select_source := FileAccess.get_file_as_string("res://scripts/ui/character_select_screen.gd")
 	var skill_cutin_source := FileAccess.get_file_as_string("res://scripts/hud/skill_cutin_overlay_host.gd")
 	var lingpet_cutin_source := FileAccess.get_file_as_string("res://scripts/hud/lingpet_acquire_cutin_overlay_host.gd")
 	var battle_resources_source := FileAccess.get_file_as_string("res://scripts/resources/battle_resources.gd")
+	var transition_prewarm_source := FileAccess.get_file_as_string(
+		"res://scripts/resources/battle_transition_texture_prewarm_controller.gd"
+	)
 	var warmup_plan_source := FileAccess.get_file_as_string("res://scripts/core/battle_boot_warmup_plan.gd")
 	var lingpet_cache_source := FileAccess.get_file_as_string("res://scripts/lingpet/lingpet_visual_texture_cache.gd")
 	var lingpet_panel_source := FileAccess.get_file_as_string("res://scripts/hud/character_info_overlay_lingpet_texture_loader.gd")
@@ -48,14 +52,32 @@ func _init() -> void:
 
 	var preview_one_shot_body := _function_body(character_preview_source, "func play_fullframe_one_shot(")
 	_expect(
-		preview_one_shot_body.find("ProjectResourceLoader.load_imported_texture(") >= 0,
-		"character preview one-shot sheets should use imported textures instead of raw source PNG decode"
+		preview_one_shot_body.find("ResourceLoader.load_threaded_request(") >= 0
+			and preview_one_shot_body.find("ProjectResourceLoader.get_cached_texture(") >= 0,
+		"character preview one-shot cache misses should queue threaded loads instead of blocking the click call"
 	)
 
 	var preview_return_body := _function_body(character_preview_source, "func _start_configured_return_one_shot(")
 	_expect(
-		preview_return_body.find("ProjectResourceLoader.load_imported_texture(") >= 0,
-		"character preview return sheets should use imported textures instead of raw source PNG decode"
+		preview_return_body.find("ResourceLoader.load_threaded_request(") >= 0,
+		"character preview return-sheet cache misses should queue threaded loads"
+	)
+	var preview_clear_body := _function_body(character_preview_source, "func clear_runtime_state(")
+	_expect(
+		preview_clear_body.find("_drain_fullframe_sheet_load(false)") >= 0
+			and preview_clear_body.find("_drain_fullframe_sheet_load(true)") < 0,
+		"character preview teardown must discard an in-progress sheet without blocking"
+	)
+	var portrait_load_body := _function_body(character_select_source, "func _load_portraits(")
+	_expect(
+		portrait_load_body.find("ProjectResourceLoader.load_texture(") < 0
+			and portrait_load_body.find("_load_character_select_texture(") >= 0,
+		"character-select portrait/icon/full-body cold misses should use the imported texture helper"
+	)
+	var imported_character_load_body := _function_body(character_select_source, "func _load_character_select_texture(")
+	_expect(
+		imported_character_load_body.find("ProjectResourceLoader.load_imported_texture(") >= 0,
+		"character-select cold texture helper should prefer imported artifacts"
 	)
 
 	var cutin_load_body := _function_body(skill_cutin_source, "func _load_cutin_sheet_texture(")
@@ -95,9 +117,12 @@ func _init() -> void:
 			and lingpet_panel_prewarm_body.find("prefer_imported_fallback") >= 0,
 		"character-info lingpet panel staged prewarm should use threaded imported texture loading"
 	)
-	var battle_threadable_body := _function_body(battle_resources_source, "func _is_thread_loadable_texture_path(")
+	var battle_threadable_body := _function_body(
+		transition_prewarm_source,
+		"func prewarm_texture_spec_step("
+	)
 	_expect(
-		battle_threadable_body.find("ProjectResourceLoader.can_thread_load_texture(path)") >= 0,
+		battle_threadable_body.find("ProjectResourceLoader.can_thread_load_texture(spec_path)") >= 0,
 		"battle resource threaded texture prewarm should share the central export-safe texture gate"
 	)
 	var skill_cutin_load_body_for_gate := _function_body(skill_cutin_source, "func _load_cutin_sheet_texture(")
@@ -142,11 +167,14 @@ func _init() -> void:
 
 
 func _verify_skill_cutin_transition_prewarm(battle_resources_source: String, warmup_plan_source: String) -> void:
+	var texture_store_source := FileAccess.get_file_as_string(
+		"res://scripts/resources/battle_texture_spec_store.gd"
+	)
 	var core_specs := _function_body(battle_resources_source, "func _get_core_texture_specs(")
 	var smasher_specs := _function_body(battle_resources_source, "func _get_smasher_player_texture_specs(")
 	var viper_specs := _function_body(battle_resources_source, "func _get_viper_player_texture_specs(")
-	var imported_spec_body := _function_body(battle_resources_source, "func _imported_texture_spec(")
-	var load_spec_body := _function_body(battle_resources_source, "func _load_texture_spec(")
+	var imported_spec_body := _function_body(texture_store_source, "func imported_texture_spec(")
+	var load_spec_body := _function_body(texture_store_source, "func load_texture_spec(")
 	var load_core_body := _function_body(battle_resources_source, "func _load_core_textures(")
 	_expect(
 		core_specs.find("LINGPET_ACQUIRE_RESONANCE_PORTAL_PATH") >= 0
@@ -168,7 +196,7 @@ func _verify_skill_cutin_transition_prewarm(battle_resources_source: String, war
 	)
 	_expect(
 		imported_spec_body.find("\"prefer_imported\"") >= 0
-			and load_spec_body.find("_load_imported_texture_resource(path") >= 0,
+			and load_spec_body.find("load_imported_texture_resource(path") >= 0,
 		"large cut-in transition specs should use imported fallback instead of raw source decode"
 	)
 	_expect(

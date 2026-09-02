@@ -216,7 +216,8 @@ static func prewarm_texture_threaded_step(
 	max_polls: int = THREADED_TEXTURE_PREWARM_MAX_POLLS,
 	emit_timeout_warning: bool = false,
 	prefer_imported_fallback: bool = false,
-	allow_sync_fallback: bool = true
+	allow_sync_fallback: bool = true,
+	collect_loaded_texture: bool = true
 ) -> Dictionary:
 	if path == "":
 		return {"done": true, "texture": null}
@@ -229,6 +230,7 @@ static func prewarm_texture_threaded_step(
 		var cached_texture: Texture2D = get_cached_texture(path)
 		if cached_texture != null:
 			return {"done": true, "texture": cached_texture}
+	if not owns_threaded_slot and collect_loaded_texture:
 		var resource_loader_texture: Texture2D = _get_resource_loader_texture(path)
 		if resource_loader_texture != null:
 			_texture_cache[path] = resource_loader_texture
@@ -252,6 +254,12 @@ static func prewarm_texture_threaded_step(
 		_clear_threaded_texture_waiters()
 		return {"done": false, "texture": null}
 	if _threaded_texture_prewarm_path != path:
+		# Live-menu request-only callers must never harvest a foreign terminal
+		# result: load_threaded_get() can perform the final GPU upload on this
+		# frame. The loading owner resolves the orphaned slot after the scene
+		# transition, where that cost is hidden behind its progress screen.
+		if not collect_loaded_texture:
+			return {"done": false, "texture": null, "awaiting_loading_owner": true}
 		# A different path owns the shared threaded slot. If that foreign load has
 		# already finished, harvest it now (store + clear) and retry this path
 		# against the freed slot. Without this, an orphaned owner that never polls
@@ -259,7 +267,7 @@ static func prewarm_texture_threaded_step(
 		# slot occupied until the expiry bound even though the worker is done.
 		try_resolve_finished_threaded_prewarm()
 		if _threaded_texture_prewarm_path == "":
-			return prewarm_texture_threaded_step(path, missing_warning, failed_warning, max_msec, max_polls, emit_timeout_warning, prefer_imported_fallback, allow_sync_fallback)
+			return prewarm_texture_threaded_step(path, missing_warning, failed_warning, max_msec, max_polls, emit_timeout_warning, prefer_imported_fallback, allow_sync_fallback, collect_loaded_texture)
 		# Still loading: use this caller's own wait clock. The shared slot
 		# owner's start time may be much older than this request, and timing out
 		# here must not drain the owner's in-flight worker into this frame.
@@ -279,6 +287,8 @@ static func prewarm_texture_threaded_step(
 	var status := ResourceLoader.load_threaded_get_status(path, progress_values)
 	match status:
 		ResourceLoader.THREAD_LOAD_LOADED:
+			if not collect_loaded_texture:
+				return {"done": false, "texture": null, "awaiting_loading_owner": true}
 			var resource: Resource = ResourceLoader.load_threaded_get(path)
 			_clear_threaded_texture_prewarm()
 			if resource is Texture2D:
@@ -293,6 +303,11 @@ static func prewarm_texture_threaded_step(
 			if not allow_sync_fallback:
 				return {"done": true, "texture": null, "fallback_blocked": true}
 			return {"done": true, "texture": _load_threaded_texture_fallback(path, missing_warning, failed_warning, prefer_imported_fallback)}
+	# Request-only presentation callers deliberately leave the worker attached
+	# for the confirmed loading owner. They do not age the loading-screen
+	# fallback clock or emit a false stale warning while the player idles.
+	if not collect_loaded_texture:
+		return {"done": false, "texture": null, "awaiting_loading_owner": true}
 	_threaded_texture_prewarm_poll_count += 1
 	# Bounded fallback: a load stuck in a non-terminal status forever must not hang the
 	# prewarm loop. Past the hard MAX bound, abandon the threaded attempt and resolve
