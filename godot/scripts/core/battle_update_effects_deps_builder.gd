@@ -16,6 +16,13 @@ var _cached_character_type := ""
 var _cached_stage1_boss_variant := ""
 var _cached_deps: Dictionary = {}
 var _has_cached_deps: bool = false
+var _prewarm_step_index := 0
+var _prewarm_deps: Dictionary = {}
+var _prewarm_registry: Object = null
+var _prewarm_stage := -1
+var _prewarm_character_type := ""
+var _prewarm_stage1_boss_variant := ""
+var _prewarm_debug_label := "prepare"
 
 
 func build_deps(
@@ -46,6 +53,90 @@ func build_deps(
 	_cached_deps = deps
 	_has_cached_deps = true
 	return _cached_deps.duplicate()
+
+
+func build_deps_step(
+	registry: Object,
+	current_stage: int = 1,
+	character_type: String = "",
+	stage1_boss_variant: String = "dalji"
+) -> bool:
+	var normalized_character := _normalize_character_cache_key(character_type)
+	var normalized_variant := _normalize_stage1_boss_variant(stage1_boss_variant)
+	if _matches_cache(registry, current_stage, normalized_character, normalized_variant):
+		_prewarm_debug_label = "done"
+		return true
+	if (
+		_prewarm_registry != registry
+		or _prewarm_stage != current_stage
+		or _prewarm_character_type != normalized_character
+		or _prewarm_stage1_boss_variant != normalized_variant
+	):
+		_prewarm_step_index = 0
+		_prewarm_deps.clear()
+		_prewarm_registry = registry
+		_prewarm_stage = current_stage
+		_prewarm_character_type = normalized_character
+		_prewarm_stage1_boss_variant = normalized_variant
+	match _prewarm_step_index:
+		0:
+			_prewarm_debug_label = "prepare"
+			_prewarm_deps.clear()
+		1:
+			_prewarm_debug_label = "core"
+			_prewarm_deps = core_deps_builder.build_deps(registry)
+		2:
+			_prewarm_debug_label = "character"
+			_prewarm_deps.merge(character_deps_builder.build_deps(registry, character_type), true)
+		3:
+			_prewarm_debug_label = "stage"
+			_prewarm_deps.merge(
+				stage_runtime_deps_builder.build_deps(
+					registry,
+					current_stage,
+					false,
+					normalized_variant
+				),
+				true
+			)
+		4:
+			_prewarm_debug_label = "commit"
+			_cached_registry = registry
+			_cached_stage = current_stage
+			_cached_character_type = normalized_character
+			_cached_stage1_boss_variant = normalized_variant
+			_cached_deps = _prewarm_deps
+			_has_cached_deps = true
+			_prewarm_deps = {}
+			_prewarm_step_index = 0
+			_prewarm_debug_label = "done"
+			return true
+	_prewarm_step_index += 1
+	return false
+
+
+func get_prewarm_debug_label() -> String:
+	return _prewarm_debug_label
+
+
+func _matches_cache(
+	registry: Object,
+	current_stage: int,
+	character_type: String,
+	stage1_boss_variant: String
+) -> bool:
+	return (
+		_has_cached_deps
+		and registry == _cached_registry
+		and current_stage == _cached_stage
+		and character_type == _cached_character_type
+		and stage1_boss_variant == _cached_stage1_boss_variant
+	)
+
+
+func _normalize_character_cache_key(character_type: String) -> String:
+	var trimmed := character_type.strip_edges()
+	return "" if trimmed == "" else _character_runtime.normalize(trimmed)
 
 
 func _normalize_stage1_boss_variant(value: Variant) -> String:

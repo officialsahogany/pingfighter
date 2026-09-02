@@ -18,6 +18,8 @@ var _stream_paths: Array[String] = []
 var _audio_setup_stream_request_index := 0
 var _audio_setup_stream_in_flight: Dictionary = {}
 var _audio_setup_stream_completed: Dictionary = {}
+var _stream_prewarm_debug_label := "idle"
+var _reported_wav_intake_issues: Dictionary = {}
 
 
 func reset() -> void:
@@ -54,6 +56,10 @@ func set_audio_setup_stream_prewarm_group(value: int) -> void:
 
 func get_audio_setup_stream_prewarm_index() -> int:
 	return _audio_setup_stream_prewarm_index
+
+
+func get_stream_prewarm_debug_label() -> String:
+	return _stream_prewarm_debug_label
 
 
 func set_audio_setup_stream_prewarm_index(value: int) -> void:
@@ -102,6 +108,17 @@ func prewarm_streams_step(step: int, stream_paths: Array[String] = []) -> bool:
 		var path := str(_audio_setup_stream_in_flight.get(stream_index, ""))
 		var completion_started_usec := Time.get_ticks_usec()
 		var result: Dictionary = ProjectResourceLoader.poll_audio_stream_threaded_batch(path)
+		var intake_issue := str(result.get("intake_issue", ""))
+		_stream_prewarm_debug_label = "stream_%02d.%s.%s" % [
+			stream_index,
+			str(result.get("thread_status", "pending")),
+			str(result.get("phase", "status_poll")),
+		]
+		if intake_issue != "":
+			_stream_prewarm_debug_label += ".wav_%s" % intake_issue
+			if not _reported_wav_intake_issues.has(path):
+				_reported_wav_intake_issues[path] = intake_issue
+				print("[BootWarmup-Intake] audio=%s issue=%s" % [path, intake_issue])
 		_log_slow_stream_completion(path, Time.get_ticks_usec() - completion_started_usec)
 		if not bool(result.get("done", false)):
 			continue
@@ -119,6 +136,7 @@ func prewarm_streams_step(step: int, stream_paths: Array[String] = []) -> bool:
 		var stream_index := _audio_setup_stream_request_index
 		_audio_setup_stream_request_index += 1
 		var path := str(_stream_paths[stream_index])
+		_stream_prewarm_debug_label = "stream_%02d.request" % stream_index
 		if not _should_prewarm_audio_stream(path):
 			_audio_setup_stream_completed[stream_index] = true
 			continue
@@ -132,10 +150,13 @@ func prewarm_streams_step(step: int, stream_paths: Array[String] = []) -> bool:
 		_audio_setup_stream_in_flight[stream_index] = path
 
 	_advance_contiguous_stream_progress()
-	return (
+	var is_complete := (
 		_audio_setup_stream_prewarm_index >= _stream_paths.size()
 		and _audio_setup_stream_in_flight.is_empty()
 	)
+	if is_complete:
+		_stream_prewarm_debug_label = "done"
+	return is_complete
 
 
 func _log_slow_stream_completion(path: String, elapsed_usec: int) -> void:
@@ -223,6 +244,7 @@ func _release_stream_group() -> void:
 	_audio_setup_stream_in_flight.clear()
 	_audio_setup_stream_completed.clear()
 	_stream_paths.clear()
+	_stream_prewarm_debug_label = "idle"
 
 
 func _advance_contiguous_stream_progress() -> void:

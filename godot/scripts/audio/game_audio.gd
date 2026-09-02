@@ -1614,6 +1614,10 @@ func get_setup_progress() -> float:
 	)
 
 
+func get_setup_debug_label() -> String:
+	return game_audio_setup_controller.get_stream_prewarm_debug_label()
+
+
 func setup_step(parent: Node) -> bool:
 	if owner_node == parent and _is_setup_complete():
 		return true

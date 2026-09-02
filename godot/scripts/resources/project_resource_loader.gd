@@ -16,6 +16,26 @@ static var _threaded_audio_prewarm_started_msec: int = 0
 static var _threaded_audio_prewarm_poll_count: int = 0
 static var _threaded_audio_batch_requests: Dictionary = {}
 static var _warned_paths: Dictionary = {}
+static var _threaded_resource_harvest_worker: Thread = null
+static var _threaded_resource_harvest_path := ""
+static var _threaded_resource_harvest_kind := ""
+static var _threaded_resource_harvest_worker_allocations := 0
+static var _threaded_resource_harvest_start_count := 0
+static var _threaded_resource_harvest_finish_count := 0
+
+
+class ThreadedResourceHarvester:
+	extends RefCounted
+
+	func harvest(path: String) -> Resource:
+		return ResourceLoader.load_threaded_get(path)
+
+
+static var _threaded_resource_harvester: Object = ThreadedResourceHarvester.new()
+
+const HARVEST_KIND_TEXTURE := "texture"
+const HARVEST_KIND_AUDIO := "audio"
+const HARVEST_KIND_AUDIO_BATCH := "audio_batch"
 
 const THREADED_TEXTURE_PREWARM_STALE_WARNING_MSEC := 15000
 const THREADED_TEXTURE_PREWARM_STALE_WARNING_POLLS := 1200
@@ -55,6 +75,7 @@ static func has_threaded_prewarm_in_flight() -> bool:
 		_threaded_texture_prewarm_path != ""
 		or _threaded_audio_prewarm_path != ""
 		or not _threaded_audio_batch_requests.is_empty()
+		or _threaded_resource_harvest_path != ""
 	)
 
 
@@ -71,14 +92,24 @@ static func try_resolve_finished_threaded_prewarm() -> void:
 		return
 	if _force_threaded_texture_prewarm_in_progress_for_tests:
 		return
+	if (
+		_threaded_resource_harvest_kind == HARVEST_KIND_TEXTURE
+		and _threaded_resource_harvest_path == _threaded_texture_prewarm_path
+	):
+		_poll_threaded_texture_harvest(_threaded_texture_prewarm_path)
+		return
 	var progress_values: Array = []
 	var status := ResourceLoader.load_threaded_get_status(_threaded_texture_prewarm_path, progress_values)
 	match status:
 		ResourceLoader.THREAD_LOAD_LOADED:
+			# This is the confirmed loading-owner/orphan cleanup boundary. GRT-005
+			# requires a terminal request to store and free the shared slot in this
+			# call; only the explicit boot prewarm step below defers GPU harvest.
 			var path := _threaded_texture_prewarm_path
 			var resource: Resource = ResourceLoader.load_threaded_get(path)
-			if resource is Texture2D:
-				store_texture(path, resource)
+			var texture := resource as Texture2D
+			if texture != null:
+				store_texture(path, texture)
 			_clear_threaded_texture_prewarm()
 		ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			_clear_threaded_texture_prewarm()
@@ -221,7 +252,22 @@ static func prewarm_texture_threaded_step(
 ) -> Dictionary:
 	if path == "":
 		return {"done": true, "texture": null}
+	if (
+		_threaded_resource_harvest_kind == HARVEST_KIND_TEXTURE
+		and _threaded_resource_harvest_path == path
+	):
+		return _poll_threaded_texture_harvest(path)
 	var owns_threaded_slot := _threaded_texture_prewarm_path == path
+	# Deterministic owner-seal fixtures simulate the slot without a real worker.
+	# Preserve their same-call terminal close; production never sets this flag.
+	if owns_threaded_slot and _force_threaded_texture_prewarm_in_progress_for_tests:
+		var forced_resource: Resource = ResourceLoader.load_threaded_get(path)
+		_clear_threaded_texture_prewarm()
+		return {
+			"done": true,
+			"texture": forced_resource as Texture2D,
+			"phase": "forced_test_harvest",
+		}
 	# Once this path owns the threaded slot, either project cache can be filled by
 	# another consumer before our poll harvests the terminal request. Taking a
 	# cache shortcut would return the texture while leaving the worker owner
@@ -288,16 +334,14 @@ static func prewarm_texture_threaded_step(
 	match status:
 		ResourceLoader.THREAD_LOAD_LOADED:
 			if not collect_loaded_texture:
-				return {"done": false, "texture": null, "awaiting_loading_owner": true}
-			var resource: Resource = ResourceLoader.load_threaded_get(path)
-			_clear_threaded_texture_prewarm()
-			if resource is Texture2D:
-				var texture: Texture2D = resource
-				store_texture(path, texture)
-				return {"done": true, "texture": texture}
-			if not allow_sync_fallback:
-				return {"done": true, "texture": null, "fallback_blocked": true}
-			return {"done": true, "texture": _load_threaded_texture_fallback(path, missing_warning, failed_warning, prefer_imported_fallback)}
+				return {"done": false, "texture": null, "awaiting_loading_owner": true, "phase": "ready_barrier"}
+			var harvest_started := _start_threaded_texture_harvest(path)
+			return {
+				"done": false,
+				"texture": null,
+				"phase": "harvest_request" if harvest_started else "harvest_wait",
+				"thread_status": "loaded",
+			}
 		ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			_clear_threaded_texture_prewarm()
 			if not allow_sync_fallback:
@@ -322,6 +366,69 @@ static func prewarm_texture_threaded_step(
 	if _is_threaded_texture_prewarm_stale():
 		_push_threaded_texture_prewarm_stale_warning()
 	return {"done": false, "texture": null}
+
+
+static func _start_threaded_texture_harvest(path: String) -> bool:
+	return _start_threaded_resource_harvest(path, HARVEST_KIND_TEXTURE)
+
+
+static func _poll_threaded_texture_harvest(path: String) -> Dictionary:
+	var result := _poll_threaded_resource_harvest(path, HARVEST_KIND_TEXTURE)
+	if not bool(result.get("done", false)):
+		return {"done": false, "texture": null, "phase": str(result.get("phase", "harvest_wait")), "thread_status": "loaded"}
+	var resource: Variant = result.get("resource", null)
+	_clear_threaded_texture_prewarm()
+	if resource is Texture2D:
+		var texture := resource as Texture2D
+		store_texture(path, texture)
+		return {"done": true, "texture": texture, "phase": "harvest_done", "thread_status": "loaded"}
+	return {"done": true, "texture": null, "phase": "harvest_failed", "thread_status": "loaded"}
+
+
+# One reusable Thread serves terminal ResourceLoader harvests across texture,
+# single-audio, and audio-batch jobs. Godot permits restarting a Thread only
+# after wait_to_finish(); the active path/kind pair is therefore the barrier
+# that serializes terminal collection without allocating one Thread per asset.
+static func _start_threaded_resource_harvest(path: String, kind: String) -> bool:
+	if path == "":
+		return false
+	if _threaded_resource_harvest_path != "":
+		return (
+			_threaded_resource_harvest_path == path
+			and _threaded_resource_harvest_kind == kind
+		)
+	if _threaded_resource_harvest_worker == null:
+		_threaded_resource_harvest_worker = Thread.new()
+		_threaded_resource_harvest_worker_allocations += 1
+	_threaded_resource_harvest_path = path
+	_threaded_resource_harvest_kind = kind
+	var error := _threaded_resource_harvest_worker.start(
+		Callable(_threaded_resource_harvester, "harvest").bind(path)
+	)
+	if error != OK:
+		_threaded_resource_harvest_path = ""
+		_threaded_resource_harvest_kind = ""
+		_threaded_resource_harvest_worker = null
+		push_warning("Failed to start reusable threaded resource harvest for %s" % path)
+		return false
+	_threaded_resource_harvest_start_count += 1
+	return true
+
+
+static func _poll_threaded_resource_harvest(path: String, kind: String) -> Dictionary:
+	if (
+		_threaded_resource_harvest_worker == null
+		or _threaded_resource_harvest_path != path
+		or _threaded_resource_harvest_kind != kind
+	):
+		return {"done": false, "resource": null, "phase": "harvest_wait"}
+	if _threaded_resource_harvest_worker.is_alive():
+		return {"done": false, "resource": null, "phase": "harvest_poll"}
+	var resource: Variant = _threaded_resource_harvest_worker.wait_to_finish()
+	_threaded_resource_harvest_path = ""
+	_threaded_resource_harvest_kind = ""
+	_threaded_resource_harvest_finish_count += 1
+	return {"done": true, "resource": resource, "phase": "harvest_done"}
 
 
 static func _load_threaded_texture_fallback(
@@ -404,9 +511,46 @@ static func audio_resource_exists(path: String) -> bool:
 	return _can_load_imported_resource(path) or ResourceLoader.exists(path, "AudioStream")
 
 
+static func get_wav_intake_issue(path: String) -> String:
+	if path.get_extension().to_lower() != "wav" or not FileAccess.file_exists(path):
+		return ""
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null or file.get_length() < 12:
+		return "invalid_wav_header"
+	var actual_size := file.get_length()
+	var riff_id := file.get_buffer(4).get_string_from_ascii()
+	var declared_payload_size := int(file.get_32())
+	var wave_id := file.get_buffer(4).get_string_from_ascii()
+	if riff_id != "RIFF" or wave_id != "WAVE":
+		return "invalid_wav_header"
+	var issues: Array[String] = []
+	if declared_payload_size + 8 != actual_size:
+		issues.append("riff_size_%d_actual_%d" % [declared_payload_size + 8, actual_size])
+	var data_end := -1
+	while file.get_position() + 8 <= actual_size:
+		var chunk_id := file.get_buffer(4).get_string_from_ascii()
+		var chunk_size := int(file.get_32())
+		var chunk_end := mini(file.get_position() + chunk_size, actual_size)
+		if chunk_id == "data":
+			data_end = chunk_end
+		file.seek(mini(chunk_end + (chunk_size & 1), actual_size))
+	if data_end >= 0:
+		var trailing_bytes := actual_size - data_end
+		if trailing_bytes >= 1024 * 1024:
+			issues.append("trailing_metadata_%d" % trailing_bytes)
+	return "+".join(issues)
+
+
 static func prewarm_audio_stream_threaded_step(path: String, missing_warning: String = "", failed_warning: String = "") -> Dictionary:
+	# The harvest helper commits through store_audio_stream(path, stream) after
+	# the LOADED-only worker phase completes.
 	if path == "":
 		return {"done": true, "stream": null}
+	if (
+		_threaded_resource_harvest_kind == HARVEST_KIND_AUDIO
+		and _threaded_resource_harvest_path == path
+	):
+		return _poll_threaded_audio_harvest(path)
 	var cached_stream: AudioStream = get_cached_audio_stream(path)
 	if cached_stream != null:
 		return {"done": true, "stream": cached_stream}
@@ -436,13 +580,13 @@ static func prewarm_audio_stream_threaded_step(path: String, missing_warning: St
 	var status := ResourceLoader.load_threaded_get_status(path, progress_values)
 	match status:
 		ResourceLoader.THREAD_LOAD_LOADED:
-			_clear_threaded_audio_prewarm()
-			var resource: Resource = ResourceLoader.load_threaded_get(path)
-			if resource is AudioStream:
-				var stream: AudioStream = resource
-				store_audio_stream(path, stream)
-				return {"done": true, "stream": stream}
-			return {"done": true, "stream": load_audio_stream(path, missing_warning, failed_warning)}
+			var harvest_started := _start_threaded_audio_harvest(path)
+			return {
+				"done": false,
+				"stream": null,
+				"phase": "harvest_request" if harvest_started else "harvest_wait",
+				"thread_status": "loaded",
+			}
 		ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			_clear_threaded_audio_prewarm()
 			return {"done": true, "stream": load_audio_stream(path, missing_warning, failed_warning)}
@@ -451,6 +595,23 @@ static func prewarm_audio_stream_threaded_step(path: String, missing_warning: St
 		_drain_threaded_audio_prewarm()
 		return {"done": true, "stream": load_audio_stream(path, missing_warning, failed_warning)}
 	return {"done": false, "stream": null}
+
+
+static func _start_threaded_audio_harvest(path: String) -> bool:
+	return _start_threaded_resource_harvest(path, HARVEST_KIND_AUDIO)
+
+
+static func _poll_threaded_audio_harvest(path: String) -> Dictionary:
+	var result := _poll_threaded_resource_harvest(path, HARVEST_KIND_AUDIO)
+	if not bool(result.get("done", false)):
+		return {"done": false, "stream": null, "phase": str(result.get("phase", "harvest_wait")), "thread_status": "loaded"}
+	var resource: Variant = result.get("resource", null)
+	_clear_threaded_audio_prewarm()
+	if resource is AudioStream:
+		var stream := resource as AudioStream
+		store_audio_stream(path, stream)
+		return {"done": true, "stream": stream, "phase": "harvest_done", "thread_status": "loaded"}
+	return {"done": true, "stream": null, "phase": "harvest_failed", "thread_status": "loaded"}
 
 
 # GameAudio owns hundreds of independent streams. Sending them through the
@@ -492,6 +653,7 @@ static func request_audio_stream_threaded_batch(
 		"poll_count": 0,
 		"missing_warning": missing_warning,
 		"failed_warning": failed_warning,
+		"intake_issue": get_wav_intake_issue(path),
 	}
 	return {"done": false, "stream": null}
 
@@ -505,18 +667,24 @@ static func poll_audio_stream_threaded_batch(path: String) -> Dictionary:
 		return {"done": true, "stream": cached_stream}
 	if not _threaded_audio_batch_requests.has(path):
 		return request_audio_stream_threaded_batch(path)
+	if (
+		_threaded_resource_harvest_kind == HARVEST_KIND_AUDIO_BATCH
+		and _threaded_resource_harvest_path == path
+	):
+		return _poll_audio_stream_threaded_batch_harvest(path)
 
 	var progress_values: Array = []
 	var status := ResourceLoader.load_threaded_get_status(path, progress_values)
 	match status:
 		ResourceLoader.THREAD_LOAD_LOADED:
-			_threaded_audio_batch_requests.erase(path)
-			var resource: Resource = ResourceLoader.load_threaded_get(path)
-			if resource is AudioStream:
-				var stream: AudioStream = resource
-				store_audio_stream(path, stream)
-				return {"done": true, "stream": stream}
-			return {"done": true, "stream": load_audio_stream(path)}
+			var harvest_started := _start_audio_stream_threaded_batch_harvest(path)
+			return {
+				"done": false,
+				"stream": null,
+				"phase": "harvest_request" if harvest_started else "harvest_wait",
+				"thread_status": "loaded",
+				"intake_issue": str(_get_threaded_audio_batch_metadata(path).get("intake_issue", "")),
+			}
 		ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			var failed_metadata: Dictionary = _get_threaded_audio_batch_metadata(path)
 			_threaded_audio_batch_requests.erase(path)
@@ -533,25 +701,72 @@ static func poll_audio_stream_threaded_batch(path: String) -> Dictionary:
 	metadata["poll_count"] = int(metadata.get("poll_count", 0)) + 1
 	_threaded_audio_batch_requests[path] = metadata
 	if _is_threaded_audio_batch_request_expired(metadata):
-		# Do not drain the worker with load_threaded_get(): a wedged request would
-		# turn this bounded escape hatch into another visible loading freeze.
-		_threaded_audio_batch_requests.erase(path)
+		# Never turn an unfinished decoder into a synchronous raw-WAV parse on the
+		# loading frame. Keep polling and report the intake condition separately.
+		return {
+			"done": false,
+			"stream": null,
+			"phase": "decoder_wait",
+			"thread_status": "loading",
+			"intake_issue": str(metadata.get("intake_issue", "")),
+		}
+	return {
+		"done": false,
+		"stream": null,
+		"phase": "status_poll",
+		"thread_status": "loading",
+		"intake_issue": str(metadata.get("intake_issue", "")),
+	}
+
+
+static func _start_audio_stream_threaded_batch_harvest(path: String) -> bool:
+	return _start_threaded_resource_harvest(path, HARVEST_KIND_AUDIO_BATCH)
+
+
+static func _poll_audio_stream_threaded_batch_harvest(path: String) -> Dictionary:
+	var intake_issue := str(_get_threaded_audio_batch_metadata(path).get("intake_issue", ""))
+	var result := _poll_threaded_resource_harvest(path, HARVEST_KIND_AUDIO_BATCH)
+	if not bool(result.get("done", false)):
+		return {
+			"done": false,
+			"stream": null,
+			"phase": str(result.get("phase", "harvest_wait")),
+			"thread_status": "loaded",
+			"intake_issue": intake_issue,
+		}
+	var resource: Variant = result.get("resource", null)
+	_threaded_audio_batch_requests.erase(path)
+	if resource is AudioStream:
+		var stream := resource as AudioStream
+		store_audio_stream(path, stream)
 		return {
 			"done": true,
-			"stream": load_audio_stream(
-				path,
-				str(metadata.get("missing_warning", "")),
-				str(metadata.get("failed_warning", ""))
-			),
+			"stream": stream,
+			"phase": "harvest_done",
+			"thread_status": "loaded",
+			"intake_issue": intake_issue,
 		}
-	return {"done": false, "stream": null}
+	return {
+		"done": true,
+		"stream": null,
+		"phase": "harvest_failed",
+		"thread_status": "loaded",
+		"intake_issue": intake_issue,
+	}
 
 
 static func release_audio_stream_threaded_batch(paths: Array[String] = []) -> void:
 	if paths.is_empty():
 		return
 	for path in paths:
-		_threaded_audio_batch_requests.erase(path)
+		# A started harvest cannot be cancelled. Keep its metadata until a later
+		# poll or cache reset joins it; erasing only the request would orphan the
+		# Thread and make the global in-flight gate lie.
+		if not (
+			_threaded_resource_harvest_kind == HARVEST_KIND_AUDIO_BATCH
+			and _threaded_resource_harvest_path == path
+		):
+			_threaded_audio_batch_requests.erase(path)
 
 
 static func get_threaded_audio_batch_request_count() -> int:
@@ -743,6 +958,12 @@ static func _clear_threaded_texture_waiters() -> void:
 
 
 static func _drain_threaded_texture_prewarm() -> void:
+	if (
+		_threaded_resource_harvest_kind == HARVEST_KIND_TEXTURE
+		and _threaded_resource_harvest_path == _threaded_texture_prewarm_path
+	):
+		_finish_active_threaded_resource_harvest()
+		return
 	if _threaded_texture_prewarm_path == "":
 		return
 	if _force_threaded_texture_prewarm_in_progress_for_tests:
@@ -793,6 +1014,12 @@ static func _clear_threaded_audio_prewarm() -> void:
 
 
 static func _drain_threaded_audio_prewarm() -> void:
+	if (
+		_threaded_resource_harvest_kind == HARVEST_KIND_AUDIO
+		and _threaded_resource_harvest_path == _threaded_audio_prewarm_path
+	):
+		_finish_active_threaded_resource_harvest()
+		return
 	if _threaded_audio_prewarm_path == "":
 		return
 	var path := _threaded_audio_prewarm_path
@@ -810,6 +1037,7 @@ static func _drain_threaded_audio_prewarm() -> void:
 
 
 static func clear_caches() -> void:
+	_release_threaded_resource_harvest_worker()
 	_drain_threaded_texture_prewarm()
 	_drain_threaded_audio_prewarm()
 	_texture_cache.clear()
@@ -824,6 +1052,7 @@ static func clear_caches_except(retained_texture_paths: Array = [], retained_aud
 	# Same lifecycle reset as clear_caches(), but keeps a whitelisted warm set
 	# (e.g. the character-select assets battle teardown must not throw away,
 	# or every post-battle exit re-streams them cold).
+	_release_threaded_resource_harvest_worker()
 	_drain_threaded_texture_prewarm()
 	_drain_threaded_audio_prewarm()
 	_retain_cache_entries(_texture_cache, retained_texture_paths)
@@ -832,6 +1061,50 @@ static func clear_caches_except(retained_texture_paths: Array = [], retained_aud
 	_clear_threaded_texture_prewarm()
 	_clear_threaded_audio_prewarm()
 	_threaded_audio_batch_requests.clear()
+
+
+static func _finish_active_threaded_resource_harvest() -> void:
+	if _threaded_resource_harvest_worker == null or _threaded_resource_harvest_path == "":
+		return
+	var path := _threaded_resource_harvest_path
+	var kind := _threaded_resource_harvest_kind
+	var harvested: Variant = _threaded_resource_harvest_worker.wait_to_finish()
+	_threaded_resource_harvest_path = ""
+	_threaded_resource_harvest_kind = ""
+	_threaded_resource_harvest_finish_count += 1
+	match kind:
+		HARVEST_KIND_TEXTURE:
+			if harvested is Texture2D:
+				store_texture(path, harvested)
+			_clear_threaded_texture_prewarm()
+		HARVEST_KIND_AUDIO:
+			if harvested is AudioStream:
+				store_audio_stream(path, harvested)
+			_clear_threaded_audio_prewarm()
+		HARVEST_KIND_AUDIO_BATCH:
+			if harvested is AudioStream:
+				store_audio_stream(path, harvested)
+			_threaded_audio_batch_requests.erase(path)
+
+
+static func _release_threaded_resource_harvest_worker() -> void:
+	_finish_active_threaded_resource_harvest()
+	_threaded_resource_harvest_worker = null
+
+
+static func get_threaded_resource_harvest_diagnostics_for_tests() -> Dictionary:
+	return {
+		"worker_allocations": _threaded_resource_harvest_worker_allocations,
+		"harvest_starts": _threaded_resource_harvest_start_count,
+		"harvest_finishes": _threaded_resource_harvest_finish_count,
+		"active_path": _threaded_resource_harvest_path,
+		"active_kind": _threaded_resource_harvest_kind,
+		"worker_retained": _threaded_resource_harvest_worker != null,
+		"worker_alive": (
+			_threaded_resource_harvest_worker != null
+			and _threaded_resource_harvest_worker.is_alive()
+		),
+	}
 
 
 static func _retain_cache_entries(cache: Dictionary, retained_paths: Array) -> void:

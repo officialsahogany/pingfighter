@@ -280,6 +280,15 @@ func prewarm_acquisition_cinematic_step(owner: Object = null, registry: Object =
 	return true
 
 
+func get_acquisition_cinematic_prewarm_debug_label() -> String:
+	if (
+		acquisition_cinematic_runtime != null
+		and acquisition_cinematic_runtime.has_method("get_prewarm_debug_label")
+	):
+		return str(acquisition_cinematic_runtime.get_prewarm_debug_label())
+	return "assets"
+
+
 func prewarm_acquisition_cinematic_assets() -> void:
 	_ensure_helpers_ready()
 	if acquisition_cinematic_runtime != null and acquisition_cinematic_runtime.has_method("prewarm_static_assets"):

@@ -88,6 +88,8 @@ var _elapsed := 0.0
 var _skip_elapsed := 0.0
 var _completion_reason := ""
 var _startup_prewarm_index := 0
+var _runtime_node_prewarm_step_index := 0
+var _prewarm_debug_label := "assets.00"
 var _stream_index := 0
 var _startup_textures: Dictionary = {}
 var _stream_textures: Dictionary = {}
@@ -145,9 +147,11 @@ func should_prewarm_for_entry(owner: Object) -> bool:
 
 func prewarm_assets_step() -> bool:
 	if _startup_prewarm_index >= STARTUP_TEXTURE_SPECS.size():
+		_prewarm_debug_label = "assets.done"
 		return true
 	var spec: Dictionary = STARTUP_TEXTURE_SPECS[_startup_prewarm_index]
 	var path := str(spec.get("path", ""))
+	_prewarm_debug_label = "assets.%02d_%s" % [_startup_prewarm_index, path.get_file().get_basename()]
 	var result := ProjectResourceLoader.prewarm_texture_threaded_step(
 		path,
 		"한미량 프롤로그 이미지가 없습니다: %s",
@@ -158,6 +162,10 @@ func prewarm_assets_step() -> bool:
 		true
 	)
 	if not bool(result.get("done", true)):
+		_prewarm_debug_label += ".%s_%s" % [
+			str(result.get("thread_status", "pending")),
+			str(result.get("phase", "status_poll")),
+		]
 		return false
 	var texture_value: Variant = result.get("texture", null)
 	if texture_value is Texture2D:
@@ -174,13 +182,33 @@ func prewarm_stage_entry_step(owner: Object) -> bool:
 	return prewarm_runtime_nodes_step(owner)
 
 
-func prewarm_runtime_nodes_step(owner: Object) -> bool:
-	var host := _ensure_host(owner)
-	if host == null:
-		return true
-	host.set_inactive()
-	host.sync_layout(_get_view_size(owner))
-	return true
+func prewarm_runtime_nodes_step(owner: Object, budget_usec: int = 8000) -> bool:
+	var deadline_usec := Time.get_ticks_usec() + maxi(budget_usec, 0)
+	while true:
+		match _runtime_node_prewarm_step_index:
+			0:
+				_prewarm_debug_label = "host.create"
+				_ensure_host(owner)
+			1:
+				_prewarm_debug_label = "host.inactive"
+				if _host != null:
+					_host.set_inactive()
+			2:
+				_prewarm_debug_label = "host.layout"
+				if _host != null:
+					_host.sync_layout(_get_view_size(owner))
+			_:
+				_runtime_node_prewarm_step_index = 0
+				_prewarm_debug_label = "done"
+				return true
+		_runtime_node_prewarm_step_index += 1
+		if Time.get_ticks_usec() >= deadline_usec:
+			return false
+	return false
+
+
+func get_prewarm_debug_label() -> String:
+	return _prewarm_debug_label
 
 
 func begin(owner: Object, registry: Object) -> bool:

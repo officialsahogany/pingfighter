@@ -372,7 +372,8 @@ func prewarm_assets_step(time_budget_usec: int = PREWARM_ASSET_TIME_BUDGET_USEC)
 	var deadline_usec: int = Time.get_ticks_usec() + maxi(0, time_budget_usec)
 	while _prewarm_asset_index < _prewarm_asset_jobs.size():
 		_update_prewarm_assets_debug_label()
-		_run_prewarm_asset_job(_prewarm_asset_jobs[_prewarm_asset_index])
+		if not _run_prewarm_asset_job(_prewarm_asset_jobs[_prewarm_asset_index]):
+			return false
 		_prewarm_asset_index += 1
 		if _prewarm_asset_index < _prewarm_asset_jobs.size():
 			_update_prewarm_assets_debug_label()
@@ -756,9 +757,9 @@ func _build_prewarm_asset_jobs() -> Array:
 	return jobs
 
 
-func _run_prewarm_asset_job(job_value: Variant) -> void:
+func _run_prewarm_asset_job(job_value: Variant) -> bool:
 	if not (job_value is Dictionary):
-		return
+		return true
 	var job: Dictionary = job_value
 	match str(job.get("type", "")):
 		"texture":
@@ -769,11 +770,26 @@ func _run_prewarm_asset_job(job_value: Variant) -> void:
 			var source: Dictionary = _get_icon_source(str(job.get("id", "")))
 			_touch_texture(source.get("texture", null))
 		"guardian_portrait":
-			# These 1-1.6MB source PNGs already have imported Texture2D artifacts.
-			# Loading the raw file here made the final portrait job decode on the
-			# visible boot frame (390-450ms); populate the same runtime cache from
-			# the imported artifact instead.
-			_touch_texture(_get_imported_texture(str(job.get("path", ""))))
+			# The imported artifact is preferred, but its terminal ResourceLoader
+			# harvest can still finalize GPU data for hundreds of ms. Keep request,
+			# LOADED barrier, worker harvest, and cache commit as separate calls.
+			var path := str(job.get("path", ""))
+			var result := ProjectResourceLoader.prewarm_texture_threaded_step(
+				path,
+				"Missing imported runtime perk portrait at %s",
+				"Failed to load imported runtime perk portrait at %s",
+				15_000,
+				1200,
+				true,
+				true,
+				false,
+				true
+			)
+			if not bool(result.get("done", true)):
+				_prewarm_assets_debug_label += ".%s" % str(result.get("phase", "status_poll"))
+				return false
+			_touch_texture(result.get("texture", null))
+	return true
 
 
 func _get_icon_source(skill_id: String) -> Dictionary:

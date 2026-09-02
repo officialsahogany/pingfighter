@@ -18,3 +18,21 @@ func build_deps(
 	stage1_boss_variant: String = "dalji"
 ) -> Dictionary:
 	return deps_builder.build_deps(registry, current_stage, character_type, stage1_boss_variant)
+
+
+func build_deps_step(
+	registry: Object,
+	current_stage: int = 1,
+	character_type: String = "",
+	stage1_boss_variant: String = "dalji"
+) -> bool:
+	return bool(deps_builder.build_deps_step(
+		registry,
+		current_stage,
+		character_type,
+		stage1_boss_variant
+	))
+
+
+func get_prewarm_debug_label() -> String:
+	return str(deps_builder.get_prewarm_debug_label())

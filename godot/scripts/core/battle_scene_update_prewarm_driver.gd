@@ -143,7 +143,10 @@ func get_update_prewarm_detail_label(owner: Object) -> String:
 		2:
 			return "boss_ai_context"
 		3:
-			return _get_step_key_label("effects_deps", _prewarm_plan.get_effects_context_keys(owner))
+			var effects_label := _get_step_key_label("effects_deps", _prewarm_plan.get_effects_context_keys(owner))
+			if update_prewarm_substep_index >= _prewarm_plan.get_effects_context_keys(owner).size():
+				return update_prewarm_detail_label if update_prewarm_detail_label != "" else effects_label
+			return effects_label
 		4:
 			return _get_step_key_label("match_deps", _prewarm_plan.get_match_flow_context_keys(owner))
 	return ""
@@ -230,7 +233,35 @@ func _prewarm_effects_context_step(owner: Object, registry: Object) -> bool:
 		update_prewarm_substep_index += 1
 		return false
 	update_prewarm_detail_label = "effects_deps.finalize"
-	_prewarm_effects_context(owner, registry)
+	var context_builder: Object = _get_instance(registry, "battle_update_context")
+	if context_builder == null:
+		return true
+	var character_type: String = str(_get_owner_value(owner, "selected_character_type", "smasher"))
+	var effects_context: Dictionary = {}
+	if context_builder.has_method("build_effects_context"):
+		effects_context = context_builder.build_effects_context(owner, registry)
+	if context_builder.has_method("build_effects_deps_step"):
+		var step_done := bool(context_builder.build_effects_deps_step(
+			registry,
+			int(effects_context.get("current_stage", _get_owner_value(owner, "current_stage", 1))),
+			str(effects_context.get("selected_character_type", character_type)),
+			str(effects_context.get("stage1_boss_variant", _get_owner_value(owner, "stage1_boss_variant", "dalji")))
+		))
+		if context_builder.has_method("get_effects_deps_prewarm_debug_label"):
+			update_prewarm_detail_label = "effects_deps.finalize.%s" % str(
+				context_builder.get_effects_deps_prewarm_debug_label()
+			)
+		return step_done
+	# Compatibility contexts expose only the original all-at-once builder. The
+	# effects context above is already primed, so finalize from that snapshot
+	# instead of rebuilding it through _prewarm_effects_context().
+	if context_builder.has_method("build_effects_deps"):
+		context_builder.build_effects_deps(
+			registry,
+			int(effects_context.get("current_stage", _get_owner_value(owner, "current_stage", 1))),
+			str(effects_context.get("selected_character_type", character_type)),
+			str(effects_context.get("stage1_boss_variant", _get_owner_value(owner, "stage1_boss_variant", "dalji")))
+		)
 	return true
 
 

@@ -35,6 +35,29 @@ func build_effects_deps(
 	return effects_context.build_deps(registry, current_stage, character_type, stage1_boss_variant)
 
 
+func build_effects_deps_step(
+	registry: Object,
+	current_stage: int = 1,
+	character_type: String = "",
+	stage1_boss_variant: String = "dalji"
+) -> bool:
+	if effects_context.has_method("build_deps_step"):
+		return bool(effects_context.build_deps_step(
+			registry,
+			current_stage,
+			character_type,
+			stage1_boss_variant
+		))
+	build_effects_deps(registry, current_stage, character_type, stage1_boss_variant)
+	return true
+
+
+func get_effects_deps_prewarm_debug_label() -> String:
+	if effects_context.has_method("get_prewarm_debug_label"):
+		return str(effects_context.get_prewarm_debug_label())
+	return "finalize"
+
+
 func build_match_flow_deps(
 	registry: Object,
 	current_stage: int = 1,

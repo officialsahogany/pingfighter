@@ -566,6 +566,7 @@ func prewarm_tower_ascent_runtime_step(
 		calls_left -= 1
 		match stage_runtime_tower_prewarm_step_index:
 			0:
+				stage_runtime_prewarm_detail_label = "instance.request_poll"
 				if not _require_threaded_module_instance_ready(module_getter, TOWER_ASCENT_FLOW_OWNER_MODULE_KEY):
 					return false
 			1:
@@ -738,7 +739,10 @@ func _run_stage1_runtime_prewarm_step(owner: Object, module_getter: Callable, st
 		0:
 			var prologue: Object = _get_module(module_getter, "stage1_han_miryang_prologue_presentation")
 			if prologue != null and prologue.has_method("prewarm_stage_entry_step"):
-				return bool(prologue.prewarm_stage_entry_step(owner))
+				var complete := bool(prologue.prewarm_stage_entry_step(owner))
+				if prologue.has_method("get_prewarm_debug_label"):
+					stage_runtime_prewarm_detail_label = str(prologue.get_prewarm_debug_label())
+				return complete
 		1:
 			return prewarm_stage1_pillar_background_step(module_getter)
 		2:
@@ -1209,6 +1213,7 @@ func prewarm_mythic_acquisition_cinematic_resources_step(owner: Object, module_g
 	var mythic_item_runtime: Object = _get_module(module_getter, MYTHIC_ITEM_RUNTIME_MODULE_KEY)
 	if mythic_item_runtime != null and mythic_item_runtime.has_method("prewarm_acquisition_cinematic_assets_step"):
 		if not bool(mythic_item_runtime.prewarm_acquisition_cinematic_assets_step()):
+			stage_runtime_prewarm_detail_label = "assets"
 			return false
 	elif mythic_item_runtime != null and mythic_item_runtime.has_method("prewarm_acquisition_cinematic_assets"):
 		mythic_item_runtime.prewarm_acquisition_cinematic_assets()
@@ -1220,6 +1225,11 @@ func prewarm_mythic_acquisition_cinematic_resources_step(owner: Object, module_g
 				owner,
 				ModuleGetterRegistryAdapter.new(module_getter)
 			)):
+				stage_runtime_prewarm_detail_label = "host"
+				if mythic_item_runtime.has_method("get_acquisition_cinematic_prewarm_debug_label"):
+					stage_runtime_prewarm_detail_label = str(
+						mythic_item_runtime.get_acquisition_cinematic_prewarm_debug_label()
+					)
 				return false
 		elif mythic_item_runtime != null and mythic_item_runtime.has_method("prewarm_acquisition_cinematic"):
 			mythic_item_runtime.prewarm_acquisition_cinematic(
@@ -1800,6 +1810,24 @@ func _require_threaded_module_instance_ready(module_getter: Callable, key: Strin
 		return true
 	if not _require_threaded_module_script_ready(module_getter, key):
 		return false
+	if (
+		callable_owner.has_method("request_threaded_instance")
+		and callable_owner.has_method("is_threaded_instance_ready")
+	):
+		var request_started_usec := Time.get_ticks_usec()
+		var request_already_active := bool(callable_owner.call("request_threaded_instance", key))
+		_log_slow_module_phase(key, "instance_request", Time.get_ticks_usec() - request_started_usec)
+		if not request_already_active:
+			required_module_script_wait_in_flight = true
+			return false
+		var poll_started_usec := Time.get_ticks_usec()
+		var instance_ready := bool(callable_owner.call("is_threaded_instance_ready", key))
+		_log_slow_module_phase(key, "instance_poll", Time.get_ticks_usec() - poll_started_usec)
+		if not instance_ready:
+			required_module_script_wait_in_flight = true
+			return false
+		required_module_instance_ready_by_key[key] = true
+		return true
 	var instance_started_usec := Time.get_ticks_usec()
 	_get_module(module_getter, key)
 	_log_slow_module_phase(key, "instance", Time.get_ticks_usec() - instance_started_usec)

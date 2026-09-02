@@ -92,6 +92,7 @@ var module_initialization_thread_in_flight: bool = false
 var required_module_script_wait_in_flight: bool = false
 var boot_module_script_requests_started: Dictionary = {}
 var result_script_request_started: bool = false
+var update_runtime_registry_adapter: Object = null
 
 
 class ModuleGetterRegistryAdapter:
@@ -674,6 +675,8 @@ func _get_boot_warmup_sample_label(owner: Object, module_getter: Callable) -> St
 				var stream_prewarm_index := _get_int_property(audio, "_audio_setup_stream_prewarm_index", -1)
 				if stream_prewarm_group == audio_step and stream_prewarm_index >= 0:
 					label += ".stream_%02d" % stream_prewarm_index
+					if audio.has_method("get_setup_debug_label"):
+						label += ".%s" % _sanitize_sample_token(str(audio.get_setup_debug_label()))
 			if audio_step == 6:
 				var bgm_step := _get_int_property(audio, "_bgm_setup_step", -1)
 				if bgm_step >= 0:
@@ -813,7 +816,7 @@ func _prewarm_update_runtime_step(owner: Object, module_getter: Callable) -> boo
 	var prewarm_driver: Object = _get_module(module_getter, "battle_scene_update_prewarm_driver")
 	if prewarm_driver == null:
 		return true
-	var registry := ModuleGetterRegistryAdapter.new(module_getter)
+	var registry := _get_update_runtime_registry_adapter(module_getter)
 	if prewarm_driver.has_method("prewarm_update_step"):
 		var is_complete := bool(prewarm_driver.prewarm_update_step(owner, registry))
 		required_module_script_wait_in_flight = registry.required_script_wait_in_flight
@@ -821,6 +824,15 @@ func _prewarm_update_runtime_step(owner: Object, module_getter: Callable) -> boo
 	if prewarm_driver.has_method("prewarm_update"):
 		prewarm_driver.prewarm_update(owner, registry)
 	return true
+
+
+func _get_update_runtime_registry_adapter(module_getter: Callable) -> Object:
+	if update_runtime_registry_adapter == null:
+		update_runtime_registry_adapter = ModuleGetterRegistryAdapter.new(module_getter)
+	else:
+		update_runtime_registry_adapter.module_getter = module_getter
+		update_runtime_registry_adapter.required_script_wait_in_flight = false
+	return update_runtime_registry_adapter
 
 
 func _perf_begin(perf_logger: Object) -> int:

@@ -1,5 +1,7 @@
 extends SceneTree
 
+# expect-zero-object-leaks
+
 const BattleBootResourcePrewarmController := preload("res://scripts/core/battle_boot_resource_prewarm_controller.gd")
 const BattleBootWarmupController := preload("res://scripts/core/battle_boot_warmup_controller.gd")
 const BattleBootWarmupPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
@@ -8,6 +10,11 @@ const BattleUpdatePlayerControlDepsBuilder := preload("res://scripts/core/battle
 const GameplayModuleRegistry := preload("res://scripts/resources/gameplay_module_registry.gd")
 const RuntimePerkIconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
 const StageBallSpawnIntro := preload("res://scripts/core/stage_ball_spawn_intro.gd")
+const BattleUpdateContext := preload("res://scripts/core/battle_update_context.gd")
+const MythicAcquisitionCinematicRuntime := preload("res://scripts/items/mythic_item_acquisition_cinematic_runtime.gd")
+const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const ScriptInstanceCache := preload("res://scripts/resources/script_instance_cache.gd")
+const Stage1HanMiryangProloguePresentation := preload("res://scripts/stages/stage1/stage1_han_miryang_prologue_presentation.gd")
 
 const GENEROUS_BUDGET_USEC := 1_000_000
 const STEP_11_WALL_LIMIT_USEC := 50_000
@@ -20,6 +27,9 @@ const THREADED_SCRIPT_TIMEOUT_MSEC := 180_000
 # leg: 1,537 frames. The acceptance cap is ceil(baseline * 1.05).
 const REAL_REGISTRY_BASELINE_BOOT_FRAMES := 1537
 const REAL_REGISTRY_BOOT_FRAME_LIMIT := 1614
+const THREADED_INSTANCE_FIXTURE_PATH := "res://tests/fixtures/stutter_b_threaded_instance_fixture.gd"
+const HARVEST_TEXTURE_PATH := "res://assets/sprites/effects/mythic_acquisition/mythic_backplate.png"
+const HARVEST_AUDIO_PATH := "res://assets/sounds/ui_move.wav"
 
 var _failures: Array[String] = []
 
@@ -112,12 +122,21 @@ class RecordingDepsRegistry:
 		return null
 
 
+class FakeMythicRuntime:
+	extends RefCounted
+
+	var acquisition_cinematic: Object = null
+
+
 func _init() -> void:
 	call_deferred("_run")
 
 
 func _run() -> void:
 	await _verify_real_registry_step_11_first_call_is_non_blocking()
+	await _verify_rev4_threaded_instance_stages()
+	await _verify_rev4_loaded_resource_harvest_stages()
+	await _verify_rev4_mythic_host_stages()
 	_verify_result_compile_overlaps_steps_9_to_10()
 	_verify_large_script_requests_start_together()
 	_verify_battle_resources_script_waits_before_consumer()
@@ -129,6 +148,10 @@ func _run() -> void:
 	_verify_runtime_perk_icon_prewarm_uses_time_budget_and_cold_label()
 	_verify_rev3_budget_slice_contracts()
 	_verify_rev3_budget_batch_call_counts()
+	_verify_rev4_effects_finalize_stages()
+	_verify_rev4_effects_registry_adapter_is_stable()
+	_verify_rev4_han_prologue_stages()
+	_verify_rev4_source_contracts()
 	_verify_zero_budget_runs_one_step_without_forced_yields()
 	_verify_real_registry_frame_limit_constant()
 	if _failures.is_empty():
@@ -138,6 +161,167 @@ func _run() -> void:
 	for failure in _failures:
 		push_error(failure)
 	quit(1)
+
+
+func _verify_rev4_threaded_instance_stages() -> void:
+	var cache := ScriptInstanceCache.new()
+	cache.request_threaded_script(THREADED_INSTANCE_FIXTURE_PATH, "rev4 instance fixture")
+	var script_guard := 0
+	while not cache.is_threaded_script_ready(THREADED_INSTANCE_FIXTURE_PATH, "rev4 instance fixture") and script_guard < 600:
+		script_guard += 1
+		await process_frame
+	_expect(script_guard < 600, "rev4 instance fixture script must reach its request/poll barrier")
+	_expect(
+		not cache.request_threaded_instance(THREADED_INSTANCE_FIXTURE_PATH, "rev4 instance fixture"),
+		"the first threaded instance call must be a request-only stage"
+	)
+	_expect(
+		cache.has_threaded_instance_in_flight(THREADED_INSTANCE_FIXTURE_PATH),
+		"threaded instance request must expose an in-flight poll barrier"
+	)
+	_expect(
+		not cache.is_threaded_instance_ready(THREADED_INSTANCE_FIXTURE_PATH, "rev4 instance fixture"),
+		"the 80ms fixture must not be synchronously harvested by its request call"
+	)
+	var instance_guard := 0
+	while not cache.is_threaded_instance_ready(THREADED_INSTANCE_FIXTURE_PATH, "rev4 instance fixture") and instance_guard < 600:
+		instance_guard += 1
+		await process_frame
+	var instance: Object = cache.get_cached_instance(THREADED_INSTANCE_FIXTURE_PATH)
+	_expect(instance_guard > 0 and instance_guard < 600, "threaded instance creation must cross at least one frame before harvest")
+	_expect(instance != null and bool(instance.get("initialized")), "threaded instance harvest must cache the fully initialized object")
+	cache.clear_all()
+
+
+func _verify_rev4_loaded_resource_harvest_stages() -> void:
+	ProjectResourceLoader.clear_caches()
+	var texture_phases: Array[String] = []
+	var texture_done := false
+	var texture_guard := 0
+	while not texture_done and texture_guard < 600:
+		var texture_result := ProjectResourceLoader.prewarm_texture_threaded_step(
+			HARVEST_TEXTURE_PATH,
+			"",
+			"",
+			15_000,
+			1200,
+			false,
+			true,
+			false,
+			true
+		)
+		texture_done = bool(texture_result.get("done", false))
+		var texture_phase := str(texture_result.get("phase", ""))
+		if texture_phase != "" and not texture_phases.has(texture_phase):
+			texture_phases.append(texture_phase)
+		texture_guard += 1
+		if not texture_done:
+			await process_frame
+	_expect(texture_done, "threaded imported texture harvest must finish")
+	_expect(texture_phases.has("harvest_request") and texture_phases.has("harvest_done"), "texture harvest must split LOADED request and cache commit across calls")
+
+	var audio_phases: Array[String] = []
+	var audio_result := ProjectResourceLoader.request_audio_stream_threaded_batch(HARVEST_AUDIO_PATH)
+	var audio_done := bool(audio_result.get("done", false))
+	var audio_guard := 0
+	while not audio_done and audio_guard < 600:
+		audio_result = ProjectResourceLoader.poll_audio_stream_threaded_batch(HARVEST_AUDIO_PATH)
+		audio_done = bool(audio_result.get("done", false))
+		var audio_phase := str(audio_result.get("phase", ""))
+		if audio_phase != "" and not audio_phases.has(audio_phase):
+			audio_phases.append(audio_phase)
+		audio_guard += 1
+		if not audio_done:
+			await process_frame
+	_expect(audio_done, "threaded WAV harvest must finish")
+	_expect(audio_phases.has("harvest_request") and audio_phases.has("harvest_done"), "WAV harvest must split LOADED request and cache commit across calls")
+	_expect(ProjectResourceLoader.get_wav_intake_issue(HARVEST_AUDIO_PATH) == "", "clean fixture WAV must pass the GRT-036 intake audit")
+	var harvest_diagnostics := ProjectResourceLoader.get_threaded_resource_harvest_diagnostics_for_tests()
+	_expect(
+		int(harvest_diagnostics.get("worker_allocations", 0)) == 1,
+		"texture and WAV terminal harvests must reuse one Thread allocation"
+	)
+	_expect(
+		int(harvest_diagnostics.get("harvest_starts", 0)) >= 2
+			and int(harvest_diagnostics.get("harvest_finishes", 0)) == int(harvest_diagnostics.get("harvest_starts", 0)),
+		"every reusable worker start must be joined before the harvest stage completes"
+	)
+	ProjectResourceLoader.clear_caches()
+	harvest_diagnostics = ProjectResourceLoader.get_threaded_resource_harvest_diagnostics_for_tests()
+	_expect(
+		not bool(harvest_diagnostics.get("worker_retained", true))
+			and not bool(harvest_diagnostics.get("worker_alive", true))
+			and str(harvest_diagnostics.get("active_path", "leaked")) == "",
+		"cache teardown must join and release the reusable harvest worker without an active path"
+	)
+
+
+func _verify_rev4_mythic_host_stages() -> void:
+	var owner := Node.new()
+	root.add_child(owner)
+	var runtime := FakeMythicRuntime.new()
+	var cinematic := MythicAcquisitionCinematicRuntime.new()
+	var labels: Array[String] = []
+	var done := false
+	var guard := 0
+	while not done and guard < 600:
+		done = cinematic.prewarm_step(runtime, owner, null, 8000)
+		var label := cinematic.get_prewarm_debug_label()
+		if not labels.has(label):
+			labels.append(label)
+		guard += 1
+		if not done:
+			await process_frame
+	_expect(done, "mythic staged host must complete before the guard")
+	for expected_label in ["host.create", "host.build_request", "host.build_poll", "host.attach", "done"]:
+		_expect(labels.has(expected_label), "mythic host prewarm must traverse %s" % expected_label)
+	_expect(runtime.acquisition_cinematic != null, "mythic staged host must attach the production v2-derived node")
+	owner.free()
+
+
+func _verify_rev4_effects_finalize_stages() -> void:
+	var builder := BattleUpdateContext.new()
+	var registry := RecordingDepsRegistry.new()
+	var labels: Array[String] = []
+	var results: Array[bool] = []
+	for _call_index in range(5):
+		results.append(builder.build_effects_deps_step(registry, 1, "smasher", "dalji"))
+		labels.append(builder.get_effects_deps_prewarm_debug_label())
+	_expect(results == [false, false, false, false, true], "effects_deps.finalize must require prepare/core/character/stage/commit calls")
+	_expect(labels == ["prepare", "core", "character", "stage", "done"], "effects finalize labels must expose every split stage")
+
+
+func _verify_rev4_effects_registry_adapter_is_stable() -> void:
+	var warmup := BattleBootWarmupController.new()
+	var registry := FakeWarmupRegistry.new()
+	var module_getter := Callable(registry, "get_instance")
+	var first: Object = warmup.call("_get_update_runtime_registry_adapter", module_getter)
+	var second: Object = warmup.call("_get_update_runtime_registry_adapter", module_getter)
+	_expect(first == second, "effects_deps.finalize must retain one registry adapter across its five frame-budgeted calls")
+
+
+func _verify_rev4_han_prologue_stages() -> void:
+	var owner := Node.new()
+	root.add_child(owner)
+	var presentation := Stage1HanMiryangProloguePresentation.new()
+	var results: Array[bool] = []
+	for _call_index in range(4):
+		results.append(presentation.prewarm_runtime_nodes_step(owner, 0))
+	_expect(results == [false, false, false, true], "Han Miryang host create/inactive/layout must yield under an exhausted budget")
+	presentation.tear_down()
+	owner.free()
+
+
+func _verify_rev4_source_contracts() -> void:
+	var resource_source := FileAccess.get_file_as_string("res://scripts/resources/project_resource_loader.gd")
+	var cache_source := FileAccess.get_file_as_string("res://scripts/resources/script_instance_cache.gd")
+	var mythic_source := FileAccess.get_file_as_string("res://scripts/items/mythic_item_acquisition_cinematic_runtime.gd")
+	var effects_source := FileAccess.get_file_as_string("res://scripts/core/battle_update_effects_deps_builder.gd")
+	_expect(resource_source.find("ResourceLoader.THREAD_LOAD_LOADED:") < resource_source.find("_start_threaded_texture_harvest(path)"), "texture harvest request must remain behind the LOADED status branch")
+	_expect(resource_source.find("get_wav_intake_issue") >= 0 and resource_source.find("decoder_wait") >= 0, "WAV prewarm must label GRT-036 intake and forbid premature synchronous fallback")
+	_expect(cache_source.find("func request_threaded_instance") >= 0 and cache_source.find("func is_threaded_instance_ready") >= 0, "tower owner creation must expose request and poll stages")
+	_expect(mythic_source.find("host.build_request") >= 0 and mythic_source.find("host.build_poll") >= 0 and mythic_source.find("host.attach") >= 0, "mythic runtime must split v2-derived host creation without editing v2")
+	_expect(effects_source.find("_prewarm_debug_label = \"core\"") >= 0 and effects_source.find("_prewarm_debug_label = \"commit\"") >= 0, "effects_deps.finalize must retain its five-stage state machine")
 
 
 func _verify_real_registry_step_11_first_call_is_non_blocking() -> void:

@@ -2,6 +2,9 @@ extends RefCounted
 
 const ACQUISITION_CINEMATIC_SCRIPT_PATH := "res://scripts/items/mythic_item_acquisition_cinematic_v2.gd"
 const MythicAcquisitionCinematic := preload("res://scripts/items/mythic_item_acquisition_cinematic_v2.gd")
+const MythicAcquisitionCinematicStagedHost := preload(
+	"res://scripts/items/mythic_item_acquisition_cinematic_staged_host.gd"
+)
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const MythicItemCatalogIconMetadata := preload("res://scripts/items/mythic_item_catalog_icon_metadata.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -11,6 +14,10 @@ const PREWARM_TIME_BUDGET_USEC := 8000
 var _item_texture_prewarm_paths: Array[String] = []
 var _item_texture_prewarm_index := 0
 var _item_textures_prewarmed := false
+var _host_prewarm_step_index := 0
+var _host_prewarm_candidate: Node2D = null
+var _host_build_worker: Thread = null
+var _host_prewarm_debug_label := "host.create"
 
 const CONTINUE_HINT_TEXT := "클릭해 계속"
 
@@ -34,22 +41,71 @@ func prewarm_step(
 	if not (owner is Node):
 		return true
 	if runtime.acquisition_cinematic == null:
-		var cinematic_script: Variant = get_cinematic_script()
-		if cinematic_script == null:
-			return true
-		var node: Node2D = cinematic_script.new()
-		if node.has_method("begin_incremental_prewarm"):
-			node.call("begin_incremental_prewarm")
-		(owner as Node).add_child(node)
-		runtime.acquisition_cinematic = node
-		if Time.get_ticks_usec() >= deadline_usec:
+		if not _prewarm_host_creation_step(runtime, owner):
 			return false
 	if runtime.acquisition_cinematic.has_method("prewarm_runtime_nodes_step"):
 		while not bool(runtime.acquisition_cinematic.call("prewarm_runtime_nodes_step")):
 			if Time.get_ticks_usec() >= deadline_usec:
 				return false
 	runtime.acquisition_cinematic.reset(registry)
+	_host_prewarm_debug_label = "done"
 	return true
+
+
+func get_prewarm_debug_label() -> String:
+	return _host_prewarm_debug_label
+
+
+func _prewarm_host_creation_step(runtime: Object, owner: Object) -> bool:
+	match _host_prewarm_step_index:
+		0:
+			_host_prewarm_debug_label = "host.create"
+			_host_prewarm_candidate = MythicAcquisitionCinematicStagedHost.new()
+			_host_prewarm_candidate.begin_incremental_prewarm()
+			_host_prewarm_step_index = 1
+			return false
+		1:
+			_host_prewarm_debug_label = "host.build_request"
+			_host_build_worker = Thread.new()
+			var start_error := _host_build_worker.start(
+				Callable(self, "_build_host_nodes_on_worker").bind(_host_prewarm_candidate)
+			)
+			if start_error != OK:
+				push_error("Failed to start mythic cinematic staged host builder")
+				_host_build_worker = null
+				_host_prewarm_candidate = null
+				_host_prewarm_step_index = 0
+				return false
+			_host_prewarm_step_index = 2
+			return false
+		2:
+			_host_prewarm_debug_label = "host.build_poll"
+			if _host_build_worker == null:
+				_host_prewarm_step_index = 0
+				return false
+			if _host_build_worker.is_alive():
+				return false
+			_host_build_worker.wait_to_finish()
+			_host_build_worker = null
+			_host_prewarm_step_index = 3
+			return false
+		3:
+			_host_prewarm_debug_label = "host.attach"
+			if _host_prewarm_candidate != null:
+				(owner as Node).add_child(_host_prewarm_candidate)
+				runtime.acquisition_cinematic = _host_prewarm_candidate
+			_host_prewarm_candidate = null
+			_host_prewarm_step_index = 4
+			return false
+		4:
+			_host_prewarm_step_index = 0
+			return true
+	return false
+
+
+func _build_host_nodes_on_worker(host: Node2D) -> void:
+	if host != null and is_instance_valid(host):
+		host.call("build_detached_runtime_nodes")
 
 
 # Warms the per-item mythic icon sheets into the ProjectResourceLoader path

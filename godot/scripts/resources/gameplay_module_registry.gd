@@ -30,6 +30,29 @@ func is_threaded_script_ready(key: String) -> bool:
 	return cache.is_threaded_script_ready(str(spec["path"]), str(spec["label"]))
 
 
+func request_threaded_instance(key: String) -> bool:
+	var spec: Dictionary = _get_spec(key)
+	if spec.is_empty():
+		return true
+	return cache.request_threaded_instance(str(spec["path"]), str(spec["label"]))
+
+
+func is_threaded_instance_ready(key: String) -> bool:
+	var spec: Dictionary = _get_spec(key)
+	if spec.is_empty():
+		return true
+	return cache.is_threaded_instance_ready(str(spec["path"]), str(spec["label"]))
+
+
+func has_threaded_instance_in_flight(key: String = "") -> bool:
+	if key == "":
+		return cache.has_threaded_instance_in_flight()
+	var spec: Dictionary = _get_spec(key)
+	if spec.is_empty():
+		return false
+	return cache.has_threaded_instance_in_flight(str(spec["path"]))
+
+
 func get_instance(key: String):
 	var spec: Dictionary = _get_spec(key)
 	if spec.is_empty():
