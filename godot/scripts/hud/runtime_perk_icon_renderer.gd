@@ -788,7 +788,10 @@ func _run_prewarm_asset_job(job_value: Variant) -> bool:
 			if not bool(result.get("done", true)):
 				_prewarm_assets_debug_label += ".%s" % str(result.get("phase", "status_poll"))
 				return false
-			_touch_texture(result.get("texture", null))
+			var portrait_texture: Texture2D = result.get("texture", null) as Texture2D
+			if portrait_texture != null:
+				_texture_cache[path] = portrait_texture
+			_touch_texture(portrait_texture)
 	return true
 
 

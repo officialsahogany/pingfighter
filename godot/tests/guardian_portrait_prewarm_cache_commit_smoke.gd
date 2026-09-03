@@ -1,22 +1,11 @@
 extends SceneTree
 
-# Behavioral seal for the guardian-portrait prewarm cache commit.
+# Renderer-layer behavioral seal for guardian portraits.
 #
-# draw_guardian_portrait() is cache-only by design: on a miss it returns false
-# and every consumer (tower spring capsule, runtime perk overlay) falls back to
-# its procedural symbol. That makes the prewarm job's CACHE COMMIT the only
-# thing standing between a prewarmed portrait and an empty teal circle.
-#
-# e30bce2d3 moved the texture harvest behind a LOADED barrier and left the
-# branch calling _touch_texture() alone, which only reads width/height. The
-# cache stayed empty, _get_imported_texture() lost its last caller, and all
-# three spring capsules rendered the fallback. The pre-existing seal only
-# grepped the source for the strings '"guardian_portrait":' and
-# "_get_imported_texture" -- both still present -- so it could not see it.
-#
-# This seal therefore asserts BEHAVIOR: after the real prewarm runs to
-# completion, draw_guardian_portrait() must report a real draw from inside a
-# tree-attached _draw().
+# draw_guardian_portrait() is cache-only by design. This test establishes only
+# that a real completed renderer prewarm makes every catalog cutin_art portrait
+# drawable; node-modal registry ownership is covered by the separate production
+# context seal.
 
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const RuntimePerkIconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
@@ -57,7 +46,9 @@ func _make_runner() -> Node:
 
 
 func _run() -> void:
-	_verify_prewarm_commits_portrait_to_cache()
+	await _verify_prewarm_commits_portrait_to_cache()
+	await process_frame
+	await process_frame
 	_finish()
 
 

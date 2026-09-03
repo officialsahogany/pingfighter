@@ -11533,6 +11533,14 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   click selection is pointer focus only because selector-ball collision remains
   the authoritative route-commit owner. The chain must not lazy-create modules
   from `update_selective()` or `draw()`.
+- `tower_ascent_flow_node_progress.gd` owns the creating prewarm pair for the
+  node-modal cache-only render context. Tower begin, combat re-entry, and
+  snapshot restore call the entry owner to cache `runtime_perk_overlay_renderer`,
+  `runtime_perk_icon_renderer`, and `active_item_hud_visuals`; selective update
+  only advances the retained icon renderer's stepped asset warmup. Noncombat
+  arrival and restored-modal rendering stay gated until readiness. The icon
+  renderer commits harvested Guardian portraits to its own cache, while draw
+  remains lookup-only.
 - `scripts/tower_ascent/tower_guardian_spring_presentation_asset_catalog.gd`
   owns the approved Guardian Spring scene/statue/glow/capsule bitmap manifest,
   all-or-nothing prewarm/cache readiness, cold-entry timing, and exact v1

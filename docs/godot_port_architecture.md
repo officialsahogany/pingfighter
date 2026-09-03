@@ -5189,6 +5189,15 @@ reset utilities. Public signatures and `SNAPSHOT_SCHEMA_VERSION` remain on the
 facade through inheritance. `update_selective()` and `draw()` must not become
 lazy construction sites under GRT-003/GRT-042.
 
+The Tower entry paths pair the node-modal cache-only render context with
+`tower_ascent_flow_node_progress.gd::begin_node_modal_render_module_prewarm()`.
+That owner creates and caches `runtime_perk_overlay_renderer`,
+`runtime_perk_icon_renderer`, and `active_item_hud_visuals` before selective
+updates begin. Selective update may only advance the retained icon renderer's
+stepped asset warmup; noncombat arrival and restored-modal drawing remain gated
+until it completes. `runtime_perk_icon_renderer.gd` must commit each harvested
+Guardian portrait into its instance cache because the draw API never loads.
+
 Converted Samjaegaemun's fixed 40% Muhon-waiver authority is
 `runtime_perk_muhon_waiver_policy.gd`, reached through
 `runtime_perk_state.gd`. The Tower economy owner supplies stable action IDs plus

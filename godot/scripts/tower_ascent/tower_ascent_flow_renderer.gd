@@ -239,6 +239,7 @@ var _last_rpg_dialogue_draw_receipt: Dictionary = {}
 var _campfire_unified_button_drawer: Object = HwangyeokUnifiedButtonDrawer.new()
 var _last_campfire_button_draw_receipts: Array[Dictionary] = []
 var _last_campfire_art_draw_receipt: Dictionary = {}
+var _guardian_spring_capsule_draw_observer_for_tests := Callable()
 var _map_cloud_layer := TowerAscentMapCloudLayer.new()
 var _route_wind_vane_atlas_texture: Texture2D = null
 var _training_dummy_texture: Texture2D = null
@@ -630,6 +631,11 @@ func draw_fullscreen_node_modal(
 ) -> void:
 	_last_rpg_dialogue_draw_receipt = {}
 	if canvas == null or flow == null:
+		return
+	if (
+		flow.has_method("is_node_modal_render_context_ready")
+		and not bool(flow.call("is_node_modal_render_context_ready"))
+	):
 		return
 	var viewport_rect := resolve_fullscreen_rect(canvas, fallback_rect)
 	if viewport_rect.size.x <= 0.0 or viewport_rect.size.y <= 0.0:
@@ -1547,6 +1553,10 @@ func get_last_campfire_button_draw_receipts() -> Array[Dictionary]:
 
 func get_last_campfire_art_draw_receipt() -> Dictionary:
 	return _last_campfire_art_draw_receipt.duplicate(true)
+
+
+func set_guardian_spring_capsule_draw_observer_for_tests(observer: Callable) -> void:
+	_guardian_spring_capsule_draw_observer_for_tests = observer
 
 
 static func _rpg_dialogue_chrome_bundle(render_context: Dictionary) -> Dictionary:
@@ -6185,6 +6195,13 @@ func _draw_guardian_spring_capsules(
 				active
 			))
 		)
+		if _guardian_spring_capsule_draw_observer_for_tests.is_valid():
+			_guardian_spring_capsule_draw_observer_for_tests.call(
+				pet_id,
+				icon_renderer == null,
+				portrait_drawn,
+				not portrait_drawn
+			)
 		if not portrait_drawn:
 			canvas.draw_circle(
 				portrait_rect.get_center(),

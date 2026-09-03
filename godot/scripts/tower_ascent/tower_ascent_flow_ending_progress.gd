@@ -381,6 +381,13 @@ func _complete_map_transition() -> void:
 			_reset_selector()
 			_request_redraw(_active_owner)
 			return
+	if (
+		arrived_kind in TowerAscentMapGenerator.NONCOMBAT_NODE_KINDS
+		and not is_node_modal_render_context_ready()
+	):
+		# Keep the transition visible until the creating prewarm has completed.
+		# The following node-modal frame can then stay cache-only.
+		return
 	_current_node_id = _selected_target_id
 	_route_source_node_id = _current_node_id
 	_route_target_ids.assign(_outgoing_target_ids(_current_node_id))

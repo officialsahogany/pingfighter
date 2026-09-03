@@ -31,6 +31,7 @@ func begin_vertical_slice(
 	_prepared_resolution_id = ""
 	_active_owner = owner
 	_active_registry = context.get("registry", null)
+	begin_node_modal_render_module_prewarm(_active_registry)
 	_guardian_spring_node.sync_owner_projection(owner, _run_state, _active_registry)
 	_active = true
 	if _run_state.get_revealed_floor() <= 1:
@@ -96,6 +97,7 @@ func rearm_route_aim_after_failed_combat_arrival(
 	_finish_callback = finish_callback
 	_active_owner = owner
 	_active_registry = registry
+	begin_node_modal_render_module_prewarm(_active_registry)
 	_active = true
 	_map_overlay_active = false
 	_map_overlay_closing = false
@@ -297,6 +299,8 @@ func handle_input(event: InputEvent) -> bool:
 			_confirm_gauntlet_transition()
 		return true
 	if _phase == PHASE_NODE_MODAL:
+		if not is_node_modal_render_context_ready():
+			return true
 		_handle_node_modal_input(event)
 		return true
 	if _phase != PHASE_ROUTE_AIM:
@@ -480,6 +484,7 @@ func update_selective(delta: float, owner: Object = null) -> void:
 		return
 	if not _active:
 		return
+	prewarm_node_modal_render_modules_step()
 	# Tower's selective lane runs before the shared modal gate. Respect the
 	# acquisition cut-in here as a nested physical blocker so neither the
 	# guardian-spring auto-route timer nor an already-restored ROUTE_AIM can tick

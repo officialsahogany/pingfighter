@@ -221,6 +221,7 @@ func restore_snapshot(
 		return false
 	_active_owner = owner
 	_active_registry = registry
+	begin_node_modal_render_module_prewarm(_active_registry)
 	_guardian_spring_node.sync_owner_projection(owner, _run_state, _active_registry)
 	# restore_snapshot bypasses the normal stage-entry prepare path. Rewarm the
 	# shared imported bundle before a restored or later NPC modal can draw.

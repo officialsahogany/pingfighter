@@ -203,6 +203,72 @@ func _get_cached_node_modal_render_module(key: String) -> Object:
 		return cached_value as Object if cached_value is Object else null
 	return _get_registry_instance(_active_registry, key)
 
+
+func begin_node_modal_render_module_prewarm(registry: Object) -> bool:
+	_node_modal_render_prewarm_registry = registry
+	_node_modal_render_prewarm_modules.clear()
+	_node_modal_render_prewarm_step_index = 0
+	_node_modal_render_prewarm_complete = false
+	if registry == null:
+		# Legacy fixtures can run the flow without a module registry. Production
+		# always supplies one, so preserve the fixture compatibility contract.
+		_node_modal_render_prewarm_complete = true
+		return true
+	# Small fixture registries intentionally create on lookup. Only production's
+	# cache-only draw contract needs this paired entry owner.
+	if not _uses_production_node_modal_render_cache(registry):
+		_node_modal_render_prewarm_complete = true
+		return true
+	# Populate the whole family through the creating entry path. Selective update
+	# may advance asset warming, but it never creates a module.
+	for key in NODE_MODAL_RENDER_MODULE_KEYS:
+		var module := _get_registry_instance(registry, key)
+		if module == null:
+			push_error("[TowerAscent] node-modal render prewarm missing module: %s" % key)
+			return false
+		_node_modal_render_prewarm_modules[key] = module
+	_node_modal_render_prewarm_step_index = 1
+	return false
+
+
+func prewarm_node_modal_render_modules_step() -> bool:
+	var registry := _active_registry
+	if registry == null or registry != _node_modal_render_prewarm_registry:
+		return false
+	if _node_modal_render_prewarm_complete:
+		return true
+	match _node_modal_render_prewarm_step_index:
+		1:
+			var icon_renderer: Object = _node_modal_render_prewarm_modules.get(
+				"runtime_perk_icon_renderer",
+				null
+			)
+			if icon_renderer != null and icon_renderer.has_method("prewarm_assets_step"):
+				if not bool(icon_renderer.call("prewarm_assets_step")):
+					return false
+		_:
+			_node_modal_render_prewarm_complete = true
+			return true
+	_node_modal_render_prewarm_step_index += 1
+	return false
+
+
+func is_node_modal_render_context_ready() -> bool:
+	return (
+		_active_registry == null
+		or not _uses_production_node_modal_render_cache(_active_registry)
+		or _node_modal_render_prewarm_complete
+	)
+
+
+func _uses_production_node_modal_render_cache(registry: Object) -> bool:
+	return (
+		registry != null
+		and registry.has_method("get_cached_instance")
+		and registry.has_method("create_ref_counted")
+		and registry.has_method("clear_instances")
+	)
+
 func get_generated_fallen_monk_offers() -> Array[Dictionary]:
 	return _fallen_monk_node.get_generated_offers()
 

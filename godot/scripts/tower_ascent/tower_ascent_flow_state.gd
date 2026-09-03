@@ -130,6 +130,11 @@ const SELECTOR_TARGET_Y := 165.0
 const SELECTOR_LEFT_WALL := 52.0
 const SELECTOR_RIGHT_WALL := 708.0
 const SELECTOR_RESET_Y := 92.0
+const NODE_MODAL_RENDER_MODULE_KEYS: Array[String] = [
+	"runtime_perk_overlay_renderer",
+	"runtime_perk_icon_renderer",
+	"active_item_hud_visuals",
+]
 
 var _active := false
 var _map_seed := 0
@@ -225,6 +230,10 @@ var _map_overlay_owner: Object = null
 var _map_overlay_registry: Object = null
 var _active_owner: Object = null
 var _active_registry: Object = null
+var _node_modal_render_prewarm_registry: Object = null
+var _node_modal_render_prewarm_modules: Dictionary = {}
+var _node_modal_render_prewarm_step_index := 0
+var _node_modal_render_prewarm_complete := false
 var _pending_runtime_perk_rollback_snapshot: Dictionary = {}
 const GUARDIAN_SPRING_AUTO_ROUTE_HOLD_SEC := 0.45
 var _guardian_spring_auto_route_pending := false
@@ -329,6 +338,10 @@ func _reset_runtime_state() -> void:
 	_node_modal_state.close()
 	_active_owner = null
 	_active_registry = null
+	_node_modal_render_prewarm_registry = null
+	_node_modal_render_prewarm_modules.clear()
+	_node_modal_render_prewarm_step_index = 0
+	_node_modal_render_prewarm_complete = false
 	_active = false
 	_map_seed = 0
 	_map_seed_available = false
