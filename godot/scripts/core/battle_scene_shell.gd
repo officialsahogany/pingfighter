@@ -132,14 +132,6 @@ func is_threaded_script_ready(key: String) -> bool:
 	return bool(gameplay_modules.is_threaded_script_ready(key))
 
 
-func has_threaded_script_request_in_flight() -> bool:
-	return (
-		gameplay_modules != null
-		and gameplay_modules.has_method("has_threaded_script_request_in_flight")
-		and bool(gameplay_modules.has_threaded_script_request_in_flight())
-	)
-
-
 func _get(property: StringName) -> Variant:
 	var key: String = str(property)
 	if scene_state.has_key(key):

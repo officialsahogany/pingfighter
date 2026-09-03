@@ -3,13 +3,11 @@ extends RefCounted
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const LoadingCameoCatalog := preload("res://scripts/core/loading_cameo_catalog.gd")
 const LoadingCameoHost := preload("res://scripts/core/loading_cameo_host.gd")
-const LoadingInkHazeHost := preload("res://scripts/core/loading_ink_haze_host.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const BattleLoadingTips := preload("res://scripts/core/battle_loading_tips.gd")
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 
 const LEGACY_STAINED_GLASS_HOST_NODE_NAME := "BattleLoadingStainedGlassHost"
-const GUARDIAN_TIP_SHOWN_META := &"battle_loading_guardian_tip_shown"
 const MIN_LOADING_VISIBLE_SECONDS := 0.6
 const FINAL_FADE_SECONDS := 0.2
 const LOADING_FONT_PATHS := [
@@ -21,15 +19,11 @@ const LOADING_FONT_PATHS := [
 var loading_font: Font = null
 var loading_cameo_host: Node2D = null
 var _loading_cameo_owner: Node = null
-var loading_ink_haze_host: Node2D = null
-var _loading_ink_haze_owner: Node = null
 var _visible_started_msec: int = -1
 var _completion_fade_started_msec: int = -1
 var _legacy_host_sweep_done := false
 var _tip_start_slot: int = -1
-var _ink_haze_prewarm_cursor: int = 0
-var _ink_haze_prewarm_finished := false
-var _cameo_prewarm_finished := false
+var _asset_prewarm_step_index := 0
 
 
 func build_snapshot(owner: Object, module_getter: Callable, context: Dictionary = {}) -> Dictionary:
@@ -49,7 +43,6 @@ func build_snapshot(owner: Object, module_getter: Callable, context: Dictionary 
 		"progress": progress,
 		"tip_tier": _resolve_tip_tier(owner),
 		"tip_character": _resolve_tip_character(owner),
-		"tip_grip_style": _resolve_tip_grip_style(owner),
 	}
 
 
@@ -77,8 +70,7 @@ func draw(
 	var tick_seconds := Time.get_ticks_msec() / 1000.0
 	var tip_tier := str(snapshot.get("tip_tier", BattleLoadingTips.TIER_ADVANCED))
 	var tip_character := str(snapshot.get("tip_character", ""))
-	var tip_grip_style := str(snapshot.get("tip_grip_style", ""))
-	var tip_start_slot := _resolve_tip_start_slot(tip_tier, tip_character, owner, module_getter)
+	var tip_start_slot := _resolve_tip_start_slot(tip_tier, tip_character)
 	_perf_end(perf_logger, "draw.loading.resolve_tip", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	var font := loading_font if loading_font != null else ThemeDB.fallback_font
@@ -98,21 +90,10 @@ func draw(
 		tip_character,
 		_elapsed_visible_seconds(),
 		true,
-		tip_start_slot,
-		tip_grip_style
+		tip_start_slot
 	)
 	_perf_end(perf_logger, "draw.loading.minimal_chrome", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	var ink_haze_host := _ensure_loading_ink_haze_host(owner)
-	if ink_haze_host != null:
-		ink_haze_host.show_loading(
-			view_size,
-			_elapsed_visible_seconds(),
-			_completion_fade_started_msec >= 0,
-			false,
-			_resolve_completion_fade_alpha(),
-			true
-		)
 	var host := _ensure_loading_cameo_host(owner)
 	_perf_end(perf_logger, "draw.loading.ensure_cameo_host", sample_start)
 	if host != null:
@@ -126,27 +107,21 @@ func draw(
 
 
 func prewarm_assets() -> void:
-	_get_loading_font()
-	LoadingInkHazeHost.prewarm_assets()
-	LoadingCameoHost.prewarm_assets()
-	_ink_haze_prewarm_cursor = LoadingInkHazeHost.PREWARM_ASSET_PATHS.size()
-	_ink_haze_prewarm_finished = true
-	_cameo_prewarm_finished = true
+	while not prewarm_assets_step():
+		pass
 
 
 func prewarm_assets_step() -> bool:
-	_get_loading_font()
-	if not _ink_haze_prewarm_finished:
-		var ink_result := LoadingInkHazeHost.prewarm_assets_threaded_step(_ink_haze_prewarm_cursor)
-		_ink_haze_prewarm_cursor = int(ink_result.get("cursor", _ink_haze_prewarm_cursor))
-		_ink_haze_prewarm_finished = bool(ink_result.get("done", false))
-		if not _ink_haze_prewarm_finished:
-			return false
-	if not _cameo_prewarm_finished:
-		_cameo_prewarm_finished = LoadingCameoHost.prewarm_assets_threaded_step()
-		if not _cameo_prewarm_finished:
-			return false
-	return true
+	match _asset_prewarm_step_index:
+		0:
+			_get_loading_font()
+		1:
+			LoadingCameoHost.prewarm_assets()
+		_:
+			_asset_prewarm_step_index = 0
+			return true
+	_asset_prewarm_step_index += 1
+	return false
 
 
 func prewarm_runtime_nodes(owner: Object) -> void:
@@ -189,7 +164,6 @@ func get_completion_timing_snapshot() -> Dictionary:
 
 
 func hide_loading() -> void:
-	_release_loading_ink_haze_host()
 	_release_loading_cameo_host()
 	_visible_started_msec = -1
 	_completion_fade_started_msec = -1
@@ -216,12 +190,6 @@ func get_loading_cameo_debug_state() -> Dictionary:
 	return loading_cameo_host.get_debug_state()
 
 
-func get_loading_ink_haze_debug_state() -> Dictionary:
-	if loading_ink_haze_host == null or not is_instance_valid(loading_ink_haze_host):
-		return {"visible": false, "sprite_count": 0}
-	return loading_ink_haze_host.get_debug_state()
-
-
 func _resolve_progress(
 	module_getter: Callable,
 	warmup_finished: bool,
@@ -237,39 +205,11 @@ func _resolve_progress(
 	return 1.0
 
 
-func _resolve_tip_start_slot(
-	tip_tier: String,
-	tip_character: String,
-	owner: Object = null,
-	module_getter: Callable = Callable()
-) -> int:
+func _resolve_tip_start_slot(tip_tier: String, tip_character: String) -> int:
 	if _tip_start_slot < 0:
-		var guardian_priority_slot := _get_guardian_priority_slot(tip_tier, owner, module_getter)
-		if guardian_priority_slot >= 0:
-			_tip_start_slot = guardian_priority_slot
-			owner.set_meta(GUARDIAN_TIP_SHOWN_META, true)
-		else:
-			var slot_count := BattleLoadingTips.get_rotation_tip_count(tip_tier, tip_character)
-			_tip_start_slot = 0 if slot_count <= 0 else randi() % slot_count
+		var slot_count := BattleLoadingTips.get_rotation_tip_count(tip_tier, tip_character)
+		_tip_start_slot = 0 if slot_count <= 0 else randi() % slot_count
 	return _tip_start_slot
-
-
-func _get_guardian_priority_slot(tip_tier: String, owner: Object, module_getter: Callable) -> int:
-	if owner == null or bool(owner.get_meta(GUARDIAN_TIP_SHOWN_META, false)):
-		return -1
-	var runtime: Object = _get_module(module_getter, "lingpet_egg_runtime")
-	if runtime == null:
-		return -1
-	var has_guardian := (
-		(runtime.has_method("is_companion_active") and bool(runtime.is_companion_active()))
-		or (runtime.has_method("is_guardian_stowed") and bool(runtime.is_guardian_stowed()))
-	)
-	if not has_guardian:
-		return -1
-	return BattleLoadingTips.get_tier_slot_for_tip_index(
-		tip_tier,
-		BattleLoadingTips.get_guardian_priority_tip_index(tip_tier)
-	)
 
 
 func _ensure_loading_cameo_host(owner: Object) -> Node2D:
@@ -285,19 +225,6 @@ func _ensure_loading_cameo_host(owner: Object) -> Node2D:
 	return loading_cameo_host
 
 
-func _ensure_loading_ink_haze_host(owner: Object) -> Node2D:
-	if loading_ink_haze_host != null and is_instance_valid(loading_ink_haze_host):
-		if _loading_ink_haze_owner == owner:
-			return loading_ink_haze_host
-		_release_loading_ink_haze_host()
-	if not (owner is Node):
-		return null
-	loading_ink_haze_host = LoadingInkHazeHost.new()
-	_loading_ink_haze_owner = owner as Node
-	_loading_ink_haze_owner.add_child(loading_ink_haze_host)
-	return loading_ink_haze_host
-
-
 func _release_loading_cameo_host() -> void:
 	if loading_cameo_host != null and is_instance_valid(loading_cameo_host):
 		loading_cameo_host.tear_down()
@@ -307,17 +234,6 @@ func _release_loading_cameo_host() -> void:
 		loading_cameo_host.free()
 	loading_cameo_host = null
 	_loading_cameo_owner = null
-
-
-func _release_loading_ink_haze_host() -> void:
-	if loading_ink_haze_host != null and is_instance_valid(loading_ink_haze_host):
-		loading_ink_haze_host.tear_down()
-		var parent := loading_ink_haze_host.get_parent()
-		if parent != null:
-			parent.remove_child(loading_ink_haze_host)
-		loading_ink_haze_host.free()
-	loading_ink_haze_host = null
-	_loading_ink_haze_owner = null
 
 
 func _sweep_legacy_loading_hosts_once(owner: Object) -> void:
@@ -372,12 +288,6 @@ func _elapsed_completion_fade_seconds() -> float:
 	return maxf(0.0, float(Time.get_ticks_msec() - _completion_fade_started_msec) / 1000.0)
 
 
-func _resolve_completion_fade_alpha() -> float:
-	if _completion_fade_started_msec < 0:
-		return 1.0
-	return 1.0 - clampf(_elapsed_completion_fade_seconds() / FINAL_FADE_SECONDS, 0.0, 1.0)
-
-
 func _resolve_status_text(
 	module_getter: Callable,
 	warmup_finished: bool,
@@ -427,20 +337,6 @@ func _resolve_tip_character(owner: Object) -> String:
 	)
 
 
-func _resolve_tip_grip_style(owner: Object) -> String:
-	if owner == null:
-		return ""
-	for key in ["tutorial_grip_style", "junior_mika_grip_style"]:
-		if owner.has_meta(key):
-			var normalized := BattleLoadingTips.normalize_grip_style(str(owner.get_meta(key, "")))
-			if normalized != "":
-				return normalized
-	# Non-tutorial leagues may not have stored a grip choice. Match the grip
-	# selection overlay's default so a connected pad does not receive keyboard-
-	# only loading copy.
-	return "gamepad" if Input.get_connected_joypads().size() > 0 else ""
-
-
 func _build_subtitle(owner: Object) -> String:
 	var stage: int = maxi(1, int(_safe_owner_get(owner, "current_stage", 1)))
 	var character_name := str(_safe_owner_get(owner, "selected_character_name", ""))
@@ -452,14 +348,14 @@ func _build_subtitle(owner: Object) -> String:
 func _character_name_from_runtime(character_type: String) -> String:
 	match character_type.strip_edges().to_lower():
 		"viper":
-			return LanguageSettings.translate_text("세린")
+			return LanguageSettings.translate_text("바이퍼")
 		"soldier", "commando":
-			return LanguageSettings.translate_text("호란")
+			return LanguageSettings.translate_text("코만도")
 		"blacksmith", "baltor":
-			return LanguageSettings.translate_text("코하쿠")
+			return LanguageSettings.translate_text("발토르")
 		"optimus":
-			return LanguageSettings.translate_text("이오")
-	return LanguageSettings.translate_text("한미량")
+			return LanguageSettings.translate_text("옵티머스")
+	return LanguageSettings.translate_text("스매셔")
 
 
 func _safe_owner_get(owner: Object, key: String, fallback: Variant) -> Variant:
