@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Pure timeline and geometry projection for the chance-gem continue screen.
-# Callback, audio, resource, FX-host, and drawing lifecycle stay in the screen.
+# Screen keeps side effects; cinematic timing, transition hosts, and drawing have focused owners.
 
 const BUTTON_SIZE := Vector2(330.0, 50.0)
 const CONFIRM_SHAKE_DURATION_SEC := 2.0
@@ -159,7 +159,7 @@ static func get_consumed_gem_center(view_size: Vector2, consumed: int, max_gems:
 	var gem_gap := minf(view_size.x * 0.095, 122.0)
 	var first_x := view_size.x * 0.5 - gem_gap
 	var index := clampi(consumed - 1, 0, max_gems - 1)
-	return Vector2(first_x + float(index) * gem_gap, scaled_y(view_size, 540.0))
+	return Vector2(first_x + float(index) * gem_gap, scaled_y(view_size, 528.0))
 
 
 static func fit_size_rect(source_size: Vector2, center: Vector2, max_size: Vector2) -> Rect2:

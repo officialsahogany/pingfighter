@@ -2,6 +2,7 @@ extends SceneTree
 
 const DefeatSettlementScreen := preload("res://scripts/core/defeat_settlement_screen.gd")
 const BattleSceneModalGateController := preload("res://scripts/core/battle_scene_modal_gate_controller.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 var _failures: Array[String] = []
 var _exit_calls := 0
@@ -116,6 +117,7 @@ func _init() -> void:
 
 
 func _verify_settlement_snapshot_and_one_shot_exit() -> void:
+	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 	_exit_calls = 0
 	var owner := FakeOwner.new()
 	var registry := FakeRegistry.new()
@@ -144,6 +146,7 @@ func _verify_settlement_snapshot_and_one_shot_exit() -> void:
 	_expect(active_items.has("테스트 액티브"), "snapshot should include active item labels")
 	_expect(passive_items.has("신화 보존"), "snapshot should prefer mythic runtime inventory over owner fallback")
 	_expect(perks.size() == 2, "snapshot should prefer runtime perk state levels over owner fallback")
+	_expect(perks.has("회기보 2성") and perks.has("비천보 1성"), "settlement Mugong rows should use Korean star ranks")
 
 	var echo_event := InputEventKey.new()
 	echo_event.pressed = true
@@ -161,6 +164,7 @@ func _verify_settlement_snapshot_and_one_shot_exit() -> void:
 
 	screen.handle_input(confirm_event, owner, registry, Vector2(1280.0, 720.0))
 	_expect(_exit_calls == 1, "closed settlement must not call exit again")
+	LanguageSettings.set_test_locale_override("")
 
 
 func _verify_modal_gate_and_runtime_wiring() -> void:
@@ -176,16 +180,18 @@ func _verify_modal_gate_and_runtime_wiring() -> void:
 	registry.settlement_screen = null
 
 	var catalog_source := FileAccess.get_file_as_string("res://scripts/resources/gameplay_core_module_catalog.gd")
-	var flow_source := FileAccess.get_file_as_string("res://scripts/core/battle_scene_match_flow_driver.gd")
+	var defeat_flow_source := FileAccess.get_file_as_string("res://scripts/core/battle_defeat_flow_resolver.gd")
 	var frame_source := FileAccess.get_file_as_string("res://scripts/core/battle_scene_frame_controller.gd")
 	var input_source := FileAccess.get_file_as_string("res://scripts/core/battle_scene_input_controller.gd")
+	var terminal_input_source := FileAccess.get_file_as_string("res://scripts/core/battle_terminal_screen_input_router.gd")
 	var gate_source := FileAccess.get_file_as_string("res://scripts/core/battle_scene_modal_gate_controller.gd")
 	_expect(catalog_source.find("defeat_settlement_screen") >= 0, "defeat settlement screen should be registered in the core module catalog")
-	_expect(flow_source.find("_show_defeat_settlement") >= 0, "match flow should route final defeats through settlement")
+	_expect(defeat_flow_source.find("_show_defeat_settlement") >= 0, "defeat flow should route final defeats through settlement")
 	_expect(frame_source.find("process.frame.defeat_settlement") >= 0, "frame controller should update the defeat settlement screen")
 	_expect(frame_source.find("draw.frame.defeat_settlement") >= 0, "frame controller should draw the defeat settlement screen")
 	_expect(frame_source.find("physics.frame.gate.defeat_settlement") >= 0, "frame controller should stop physics while settlement is active")
-	_expect(input_source.find("_handle_defeat_settlement_input") >= 0, "input controller should route input to defeat settlement")
+	_expect(input_source.find("BattleTerminalScreenInputRouter") >= 0, "input controller should compose the terminal-screen input router")
+	_expect(terminal_input_source.find("defeat_settlement_screen") >= 0, "terminal-screen input router should route input to defeat settlement")
 	_expect(gate_source.find("physics.modal_gate.defeat_settlement") >= 0, "modal gate should block battle physics for settlement")
 
 

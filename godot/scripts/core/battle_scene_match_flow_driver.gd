@@ -1,11 +1,14 @@
 extends RefCounted
 
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
-const BattleDetachedFxHostRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
+const BattleDefeatFlowResolver := preload("res://scripts/core/battle_defeat_flow_resolver.gd")
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const BattleSceneMatchResetResultApplier := preload("res://scripts/core/battle_scene_match_reset_result_applier.gd")
-const PlazaSaveStore := preload("res://scripts/plaza/plaza_save_store.gd")
+const BattleDetachedFxHostRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
 const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
+const StageClearResultRuntimeContextData := preload(
+	"res://scripts/core/stage_clear_result_runtime_context_data.gd"
+)
 const TowerAscentBossRegistry := preload(
 	"res://scripts/tower_ascent/tower_ascent_boss_registry.gd"
 )
@@ -16,9 +19,13 @@ const BATTERY_STAGE_TRANSITION_EVENT_KIND := "stage_gauge_preserved"
 const TOWER_MAP_DETACHED_FX_CLEANUP_REVERSE_FIXTURE_ENV := (
 	"Z2R_DISABLE_TOWER_MAP_DETACHED_FX_CLEANUP_FIXTURE"
 )
+const STAGE4_CLEAR_FX_CLEANUP_REVERSE_FIXTURE_ENV := (
+	"STAGE4_PONK_DISABLE_CLEAR_FX_CLEANUP_FIXTURE"
+)
 
 var _fallback_scene_config: Object = BattleSceneConfig.new()
 var _fallback_reset_result_applier: Object = BattleSceneMatchResetResultApplier.new()
+var _defeat_flow_resolver: Object = BattleDefeatFlowResolver.new()
 
 
 func handle_score_event(
@@ -154,6 +161,7 @@ func _apply_scoreboard_update_result(
 			_perf_end(perf_logger, "physics.scoreboard_result.total", total_start)
 			return
 		_perf_end(perf_logger, "physics.scoreboard_result.resolve_defeat", defeat_start)
+		_clear_stage4_ponk_fx_after_victory(registry, owner)
 		var victory_presentation_start: int = _perf_begin(perf_logger)
 		if _try_start_victory_presentation(registry, owner, reset_game_callback):
 			_perf_end(perf_logger, "physics.scoreboard_result.victory_presentation", victory_presentation_start)
@@ -180,6 +188,7 @@ func _apply_scoreboard_update_result(
 		var current_stage: int = int(_get_owner_value(owner, "current_stage", 1))
 		var deps_start: int = _perf_begin(perf_logger)
 		var deps: Dictionary = _get_scoreboard_result_deps(registry, current_stage, owner)
+		var scoreboard_state: Object = _get_instance(registry, "scoreboard_state")
 		_perf_end(perf_logger, "physics.scoreboard_result.build_light_deps", deps_start)
 		var reset_ball_start: int = _perf_begin(perf_logger)
 		_call_callback(reset_ball_callback)
@@ -187,6 +196,7 @@ func _apply_scoreboard_update_result(
 		var prepare_serve_start: int = _perf_begin(perf_logger)
 		var round_state: Object = deps.get("round_state", null)
 		if round_state != null and round_state.has_method("prepare_serve_after_scoreboard"):
+			_queue_deuce_entry_announcement(scoreboard_state, round_state)
 			round_state.prepare_serve_after_scoreboard()
 		_perf_end(perf_logger, "physics.scoreboard_result.prepare_serve", prepare_serve_start)
 		var stage4_start: int = _perf_begin(perf_logger)
@@ -201,6 +211,47 @@ func _apply_scoreboard_update_result(
 func _call_callback(callback: Callable) -> void:
 	if callback.is_valid():
 		callback.call()
+
+
+func _clear_stage4_ponk_fx_after_victory(registry: Object, owner: Object) -> void:
+	if OS.has_environment(STAGE4_CLEAR_FX_CLEANUP_REVERSE_FIXTURE_ENV):
+		return
+	if int(_get_owner_value(owner, "current_stage", 1)) != 4:
+		return
+	var scoreboard_state: Object = _get_instance(registry, "scoreboard_state")
+	if (
+		scoreboard_state == null
+		or not scoreboard_state.has_method("get_player_points")
+		or not scoreboard_state.has_method("get_boss_points")
+		or int(scoreboard_state.get_player_points()) <= int(scoreboard_state.get_boss_points())
+	):
+		return
+	if (
+		scoreboard_state.has_method("get_last_scoring_side")
+		and str(scoreboard_state.get_last_scoring_side()) != "player"
+	):
+		return
+	# Tower victory presentation reuses the battle scene before node-map entry.
+	# Clear the authoritative Stage 4 state first so later battle draws cannot
+	# re-arm Ponk's aura, magnetic projectile, or meditation-ball residue, then
+	# retire every detached host currently attached below the battle canvas.
+	StageClearResultRuntimeContextData.reset_stage_for_result(registry, 4)
+	BattleDetachedFxHostRegistry.tear_down_from_canvas(owner, false)
+
+
+func _queue_deuce_entry_announcement(scoreboard_state: Object, round_state: Object) -> void:
+	if (
+		scoreboard_state == null
+		or not scoreboard_state.has_method("is_deuce_entry_result")
+		or not bool(scoreboard_state.is_deuce_entry_result())
+		or round_state == null
+		or not round_state.has_method("queue_deuce_entry_announcement")
+	):
+		return
+	if scoreboard_state.has_method("get_deuce_goal"):
+		round_state.queue_deuce_entry_announcement(int(scoreboard_state.get_deuce_goal()))
+	else:
+		round_state.queue_deuce_entry_announcement()
 
 
 func _resolve_match_defeat(
@@ -226,128 +277,19 @@ func _resolve_match_defeat(
 				tower_exit_callback
 			)):
 				return true
-	if owner == null or not _is_scoreboard_player_defeat(registry):
-		return false
-	var chance_gems_count: int = _get_chance_gems_count(owner, registry)
-	if chance_gems_count <= 0:
-		return _show_defeat_settlement(registry, owner)
-	if _show_defeat_continue_screen(registry, owner, reset_drive_input_callback, reset_ball_callback):
-		return true
-	_consume_chance_gem(owner, registry, chance_gems_count)
-	reset_for_continue(owner, registry, reset_drive_input_callback, reset_ball_callback)
-	return true
-
-
-func _show_defeat_continue_screen(
-	registry: Object,
-	owner: Object,
-	reset_drive_input_callback: Callable,
-	reset_ball_callback: Callable
-) -> bool:
-	var continue_screen: Object = _get_instance(registry, "defeat_chance_gems_continue_screen")
-	if continue_screen == null:
-		continue_screen = _get_instance(registry, "defeat_chance_gems_soft_defeat_screen")
-	if continue_screen == null:
-		return false
-	if continue_screen.has_method("prewarm_assets"):
-		continue_screen.prewarm_assets()
 	var continue_callback := Callable(self, "reset_for_continue").bind(
 		owner,
 		registry,
 		reset_drive_input_callback,
 		reset_ball_callback
 	)
-	var consume_callback := Callable(self, "_consume_chance_gem_for_continue").bind(owner, registry)
-	if continue_screen.has_method("show_with_consume"):
-		var show_with_consume_result: Variant = continue_screen.show_with_consume(owner, registry, continue_callback, consume_callback)
-		return true if show_with_consume_result == null else bool(show_with_consume_result)
-	if continue_screen.has_method("show"):
-		_consume_chance_gem_for_continue(owner, registry)
-		var show_result: Variant = continue_screen.show(owner, registry, continue_callback)
-		return true if show_result == null else bool(show_result)
-	return false
-
-
-func _show_defeat_settlement(registry: Object, owner: Object) -> bool:
-	var settlement_screen: Object = _get_instance(registry, "defeat_settlement_screen")
-	if settlement_screen == null:
-		settlement_screen = _get_instance(registry, "defeat_chance_gems_settlement_screen")
-	if settlement_screen == null:
-		return false
 	var exit_callback := Callable(self, "_exit_to_main_menu").bind(owner)
-	if settlement_screen.has_method("show"):
-		var show_result: Variant = settlement_screen.show(owner, registry, exit_callback)
-		return true if show_result == null else bool(show_result)
-	if settlement_screen.has_method("show_from_scoreboard"):
-		return bool(settlement_screen.show_from_scoreboard(owner, registry, exit_callback))
-	return false
-
-
-func _is_scoreboard_player_defeat(registry: Object) -> bool:
-	var scoreboard_state: Object = _get_instance(registry, "scoreboard_state")
-	if scoreboard_state == null:
-		return false
-	var player_points: int = _call_scoreboard_int(scoreboard_state, "get_player_points", 0)
-	var boss_points: int = _call_scoreboard_int(scoreboard_state, "get_boss_points", 0)
-	var win_goal: int = max(1, _call_scoreboard_int(scoreboard_state, "get_win_goal", 5))
-	if boss_points < win_goal:
-		return false
-	if scoreboard_state.has_method("get_last_scoring_side"):
-		return str(scoreboard_state.get_last_scoring_side()) == "boss"
-	return boss_points >= player_points
-
-
-func _get_chance_gems_count(owner: Object, registry: Object = null) -> int:
-	var store: Object = _get_chance_gem_store(registry)
-	if store != null and store.has_method("get_chance_gems"):
-		var count: int = maxi(0, int(store.get_chance_gems()))
-		_sync_owner_chance_gems(owner, count, _get_chance_gems_max(store))
-		return count
-	return max(0, int(_get_owner_value(owner, "chance_gems_count", 0)))
-
-
-func _consume_chance_gem(owner: Object, registry: Object, current_count: int) -> int:
-	var store: Object = _get_chance_gem_store(registry)
-	if store != null and store.has_method("consume_chance_gem"):
-		var remaining: int = maxi(0, int(store.consume_chance_gem()))
-		_sync_owner_chance_gems(owner, remaining, _get_chance_gems_max(store))
-		return remaining
-	var fallback_remaining: int = maxi(0, current_count - 1)
-	_sync_owner_chance_gems(owner, fallback_remaining)
-	return fallback_remaining
-
-
-func _consume_chance_gem_for_continue(owner: Object, registry: Object) -> int:
-	var current_count := _get_chance_gems_count(owner, registry)
-	if current_count <= 0:
-		return 0
-	return _consume_chance_gem(owner, registry, current_count)
-
-
-func _get_chance_gem_store(registry: Object) -> Object:
-	var store: Object = _get_instance(registry, "plaza_save_store")
-	if store != null:
-		return store
-	return null
-
-
-func _get_chance_gems_max(store: Object = null) -> int:
-	if store != null and store.has_method("get_max_chance_gems"):
-		return maxi(1, int(store.get_max_chance_gems()))
-	return PlazaSaveStore.MAX_CHANCE_GEMS
-
-
-func _sync_owner_chance_gems(owner: Object, count: int, max_count: int = PlazaSaveStore.MAX_CHANCE_GEMS) -> void:
-	if owner == null:
-		return
-	owner.set("chance_gems_count", clampi(count, 0, max_count))
-	owner.set("chance_gems_max", max_count)
-
-
-func _call_scoreboard_int(scoreboard_state: Object, method_name: String, fallback: int) -> int:
-	if scoreboard_state != null and scoreboard_state.has_method(method_name):
-		return int(scoreboard_state.call(method_name))
-	return fallback
+	return _defeat_flow_resolver.resolve(
+		registry,
+		owner,
+		continue_callback,
+		exit_callback
+	)
 
 
 func _start_pending_pandora_legacy_selection(deps: Dictionary) -> void:
