@@ -73,8 +73,9 @@ func _run() -> void:
 func _verify_catalog_copy_and_icon() -> void:
 	var catalog := RuntimePerkCatalog.new()
 	var data: Dictionary = catalog.get_perk_data(DASH_TOKEN_ID)
-	_expect(str(data.get("name", "")) == "대쉬토큰", "dash amplification should be renamed to 대쉬토큰 in the catalog")
-	_expect(str(data.get("detail", "")).find("퍽 슬롯") >= 0, "dash token detail should explain that levels consume perk slots")
+	_expect(str(data.get("name", "")) == "활주구슬", "dash amplification should use the 활주구슬 display name")
+	_expect(str(data.get("rank_tag", "")) == "unique", "dash amplification should display as 고유 instead of a growth rank")
+	_expect(str(data.get("detail", "")).find("무공 슬롯") >= 0, "dash token detail should explain that each orb consumes a martial-art slot")
 
 	var renderer := RuntimePerkIconRenderer.new()
 	_expect(RuntimePerkIconRenderer.PERK_ICON_PATHS.get(DASH_TOKEN_ID, "") == DASH_TOKEN_ICON_PATH, "dash token should keep the PNG-first perk icon path")
@@ -85,7 +86,7 @@ func _verify_catalog_copy_and_icon() -> void:
 		load_error = image.load(DASH_TOKEN_ICON_PATH)
 	_expect(load_error == OK, "dash token source PNG should load for icon QA")
 	if load_error == OK:
-		_expect(image.get_width() == 128 and image.get_height() == 128, "dash token source PNG should be 128x128")
+		_expect(image.get_width() == 256 and image.get_height() == 256, "dash token source PNG should use the shared 256x256 Mugong seal size")
 		_expect(_image_has_visible_alpha(image), "dash token source PNG should contain visible alpha pixels")
 		_expect(_image_outer_edge_is_clear(image), "dash token source PNG should keep transparent outer edges")
 
@@ -145,7 +146,6 @@ func _filled_levels_with_dash_level(dash_level: int, target_slots: int) -> Dicti
 		"item_luck",
 		"item_cooldown_mastery",
 		"item_gauge_mastery",
-		"item_bag_expansion",
 		"common_swiftness",
 		"common_bulk_up",
 	]:

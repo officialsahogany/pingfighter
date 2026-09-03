@@ -7,6 +7,8 @@ const Stage3ActorRenderer := preload("res://scripts/stages/stage3/stage3_actor_r
 const Stage4ActorRenderer := preload("res://scripts/stages/stage4/stage4_actor_renderer.gd")
 const Stage5HongryunActorRenderer := preload("res://scripts/stages/stage5/stage5_hongryun_actor_renderer.gd")
 const Stage6TetriserActorRenderer := preload("res://scripts/stages/stage6/stage6_tetriser_actor_renderer.gd")
+const Stage7AkamuActorRenderer := preload("res://scripts/stages/stage7/stage7_akamu_actor_renderer.gd")
+const Stage8MinotaurActorRenderer := preload("res://scripts/stages/stage8/stage8_minotaur_actor_renderer.gd")
 
 var _failures: Array[String] = []
 
@@ -43,6 +45,10 @@ class FakeRouter:
 				return "stage5_hongryun_actor_renderer"
 			6:
 				return "stage6_tetriser_actor_renderer"
+			7:
+				return "stage7_akamu_actor_renderer"
+			8:
+				return "stage8_minotaur_actor_renderer"
 			_:
 				return "stage1_actor_renderer"
 
@@ -93,6 +99,8 @@ func _verify_stage_actor_renderers_expose_transient_cleanup() -> void:
 		"Stage 4": Stage4ActorRenderer.new(),
 		"Stage 5": Stage5HongryunActorRenderer.new(),
 		"Stage 6": Stage6TetriserActorRenderer.new(),
+		"Stage 7": Stage7AkamuActorRenderer.new(),
+		"Stage 8": Stage8MinotaurActorRenderer.new(),
 	}
 	for label in renderers.keys():
 		var renderer: Object = renderers[label]
@@ -106,6 +114,8 @@ func _verify_inactive_stage_actor_transients_are_cleared() -> void:
 	var stage2: FakeActorRenderer = registry.instances["stage2_actor_renderer"]
 	var stage5: FakeActorRenderer = registry.instances["stage5_hongryun_actor_renderer"]
 	var stage6: FakeActorRenderer = registry.instances["stage6_tetriser_actor_renderer"]
+	var stage7: FakeActorRenderer = registry.instances["stage7_akamu_actor_renderer"]
+	var stage8: FakeActorRenderer = registry.instances["stage8_minotaur_actor_renderer"]
 
 	drawer.draw_actors(null, registry, {"current_stage": 5}, {"visible": true})
 
@@ -113,6 +123,8 @@ func _verify_inactive_stage_actor_transients_are_cleared() -> void:
 	_expect(stage2.clear_calls == 1, "inactive Stage 2 actor renderer should clear transient canvas items")
 	_expect(stage5.clear_calls == 0, "current Stage 5 actor renderer should not be cleared before drawing")
 	_expect(stage6.clear_calls == 1, "inactive Stage 6 actor renderer should clear transient canvas items")
+	_expect(stage7.clear_calls == 1, "inactive Stage 7 actor renderer should clear transient canvas items")
+	_expect(stage8.clear_calls == 1, "inactive Stage 8 actor renderer should clear transient canvas items")
 	_expect(stage5.draw_calls == 1, "current Stage 5 actor renderer should still draw")
 
 
@@ -142,6 +154,8 @@ func _verify_inactive_cleanup_uses_cached_renderers_only() -> void:
 	registry.instances.erase("stage4_actor_renderer")
 	registry.instances.erase("stage5_hongryun_actor_renderer")
 	registry.instances.erase("stage6_tetriser_actor_renderer")
+	registry.instances.erase("stage7_akamu_actor_renderer")
+	registry.instances.erase("stage8_minotaur_actor_renderer")
 	var stage1: FakeActorRenderer = registry.instances["stage1_actor_renderer"]
 
 	drawer.draw_actors(null, registry, {"current_stage": 1}, {"visible": true})
@@ -153,11 +167,15 @@ func _verify_inactive_cleanup_uses_cached_renderers_only() -> void:
 		"stage4_actor_renderer",
 		"stage5_hongryun_actor_renderer",
 		"stage6_tetriser_actor_renderer",
+		"stage7_akamu_actor_renderer",
+		"stage8_minotaur_actor_renderer",
 	]:
 		_expect(not registry.get_instance_calls.has(key), "inactive cleanup should not instantiate " + key)
 	_expect(registry.get_cached_instance_calls.has("stage2_actor_renderer"), "inactive cleanup should check cached Stage 2 renderer")
 	_expect(registry.get_cached_instance_calls.has("stage5_hongryun_actor_renderer"), "inactive cleanup should check cached Stage 5 renderer")
 	_expect(registry.get_cached_instance_calls.has("stage6_tetriser_actor_renderer"), "inactive cleanup should check cached Stage 6 renderer")
+	_expect(registry.get_cached_instance_calls.has("stage7_akamu_actor_renderer"), "inactive cleanup should check cached Stage 7 renderer")
+	_expect(registry.get_cached_instance_calls.has("stage8_minotaur_actor_renderer"), "inactive cleanup should check cached Stage 8 renderer")
 
 
 func _verify_current_actor_transients_clear_when_actor_context_is_empty() -> void:
@@ -181,6 +199,8 @@ func _build_registry() -> FakeRegistry:
 		"stage4_actor_renderer": FakeActorRenderer.new(),
 		"stage5_hongryun_actor_renderer": FakeActorRenderer.new(),
 		"stage6_tetriser_actor_renderer": FakeActorRenderer.new(),
+		"stage7_akamu_actor_renderer": FakeActorRenderer.new(),
+		"stage8_minotaur_actor_renderer": FakeActorRenderer.new(),
 	}
 	return registry
 

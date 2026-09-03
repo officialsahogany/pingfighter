@@ -122,9 +122,13 @@ func _verify_tooltip_data_and_hover() -> void:
 
 func _verify_orb_key_label_layout() -> void:
 	var source: String = FileAccess.get_file_as_string("res://scripts/hud/smasher_skill_orb_symbol_renderer.gd")
-	_expect(source.find("const KEY_LABEL_SINGLE_Y_OFFSET := 0.32") >= 0, "single-key orb labels should use the raised in-orb y offset")
-	_expect(source.find("const KEY_LABEL_COMBO_Y_OFFSET := 0.36") >= 0, "combo orb labels should use the raised in-orb y offset")
-	_expect(source.find("icon_radius * 0.46") < 0, "orb key labels should not use the old lower y offset that can overflow")
+	_expect(source.find("const KEY_LABEL_SINGLE_Y_OFFSET := 0.48") >= 0, "single-key orb labels should use the lower dedicated keycap offset")
+	_expect(source.find("const KEY_LABEL_COMBO_Y_OFFSET := 0.50") >= 0, "combo orb labels should use the lower dedicated keycap offset")
+	_expect(source.find("center - Vector2(text_size.x * 0.5") < 0, "orb commands should not use the old unbacked text baseline")
+	_expect(source.find("func _draw_strawberry(") >= 0, "eat and bomb icons should share a detailed strawberry silhouette")
+	_expect(source.find("func _ellipse_points(") >= 0, "field icon should use a filled crop-field silhouette")
+	_expect(source.find("var left_horn := PackedVector2Array") >= 0, "horn charge icon should draw a paired-horn silhouette instead of a warning triangle")
+	_expect(source.find("var cap_fill := Color") >= 0, "orb commands should sit on a dedicated dark keycap")
 
 
 func _verify_commando_panel_hidden_while_transformed() -> void:

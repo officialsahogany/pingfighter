@@ -43,7 +43,7 @@ class FakeRuntimeCatalog:
 func _init() -> void:
 	_verify_single_owner_and_five_config_surfaces()
 	_verify_full_slot_swap_and_cancel_noop()
-	_verify_full_unlock_budget_keeps_random_candidate()
+	_verify_full_unlock_budget_uses_rare_common_gate()
 	_verify_fixed_level_tooltip_locales_icon_and_fusion_exclusion()
 	_verify_character_info_equipped_duplicate_suppression()
 	_verify_removal_preserves_run_owned_state()
@@ -79,7 +79,7 @@ func _verify_single_owner_and_five_config_surfaces() -> void:
 		_expect(data == canonical, "%s should expose the common catalog definition" % paths[index])
 		var source := FileAccess.get_file_as_string(paths[index])
 		_expect(source.find("common_skill_catalog.gd") >= 0, "%s should reference the single common owner" % paths[index])
-		_expect(source.find("CommonSkillCatalog.get_skill_data()") >= 0, "%s should delegate metadata instead of copying it" % paths[index])
+		_expect(source.find("CommonSkillCatalog.get_skill_data(") >= 0, "%s should delegate metadata instead of copying it" % paths[index])
 
 
 func _verify_full_slot_swap_and_cancel_noop() -> void:
@@ -125,20 +125,24 @@ func _fill_shared_slots(config: Object) -> void:
 		equipped.append("fixture_skill_%d" % index)
 
 
-func _verify_full_unlock_budget_keeps_random_candidate() -> void:
+func _verify_full_unlock_budget_uses_rare_common_gate() -> void:
 	var catalog := RuntimePerkCatalog.new()
 	var levels := {
 		"unlock_magnum_grip": 1,
 		"unlock_plasma": 1,
 		"unlock_recovery_skill": 1,
 	}
-	var source := FileAccess.get_file_as_string("res://scripts/characters/runtime_perk_catalog.gd")
-	var filter_body := _function_body(source, "func _filter_unlock_slot_budget")
-	_expect(filter_body.find("CommonSkillCatalog.SOUL_SUMMON_ART_UNLOCK_ID") >= 0, "full character unlock budget must explicitly preserve the common art candidate")
 	var choice := CommonSkillCatalog.get_unlock_perk_data()
 	choice["id"] = CommonSkillCatalog.SOUL_SUMMON_ART_UNLOCK_ID
-	var filtered: Array = catalog._filter_unlock_slot_budget([choice], "smasher", levels)
-	_expect(filtered.size() == 1, "Soul Summoning Art must survive a fixture with the Smasher unlock budget completely full")
+	catalog.set_full_chosik_swap_offer_roll_for_tests(func() -> float: return 0.05)
+	var missed: Array = catalog._filter_unlock_slot_budget([choice], "smasher", levels)
+	_expect(missed.is_empty(), "Soul Summoning Art must respect the failed five-percent gate when the combat Chosik slots are full")
+	catalog.set_full_chosik_swap_offer_roll_for_tests(func() -> float: return 0.049999)
+	var appeared: Array = catalog._filter_unlock_slot_budget([choice], "smasher", levels)
+	_expect(appeared.size() == 1, "Soul Summoning Art must remain eligible as the one rare swap candidate")
+	if appeared.size() == 1:
+		_expect(bool((appeared[0] as Dictionary).get(RuntimePerkCatalog.FULL_CHOSIK_SWAP_PRIORITY_KEY, false)), "the rare common manual must use the protected full-slot swap lane")
+	catalog.clear_full_chosik_swap_offer_roll_for_tests()
 
 
 func _verify_fixed_level_tooltip_locales_icon_and_fusion_exclusion() -> void:

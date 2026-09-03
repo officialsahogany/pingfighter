@@ -97,7 +97,8 @@ class FakeCharacterInfo:
 		registry: Object = null,
 		module_getter: Callable = Callable(),
 		include_shared_icon_assets: bool = true,
-		view_size: Vector2 = Vector2.ZERO
+		view_size: Vector2 = Vector2.ZERO,
+		_lingpet_prewarm_pet_ids: Array = []
 	) -> void:
 		prewarm_count += 1
 		last_owner = owner
@@ -156,8 +157,12 @@ func _init() -> void:
 	_expect(not registry.active_item_runtime.open, "switching to stage debug should close item spawn debug")
 	_expect(registry.stage_picker.open, "stage debug should be open after direct switch")
 
+	_expect(_press(input, owner, KEY_F9), "F9 should switch directly from stage debug")
+	_expect(not registry.stage_picker.open, "switching from stage debug to ball speed should close stage debug")
+	_expect(registry.ball_speed.active, "ball-speed debug should open from an active stage picker")
+
 	_expect(_press(input, owner, KEY_F3), "F3 should switch directly to item management debug")
-	_expect(not registry.stage_picker.open, "switching to item management should close stage debug")
+	_expect(not registry.ball_speed.active, "switching to item management should close ball-speed debug")
 	_expect(registry.mythic_item_runtime.open, "item management debug should be open")
 	_expect(registry.mythic_item_runtime.prewarm_count == 1, "item management debug should prewarm before opening")
 

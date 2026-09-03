@@ -112,7 +112,8 @@ func _verify_runtime_wiring() -> void:
 	_expect(hint_renderer_source.find("POINTER_TRAIL_COUNT") >= 0, "skill tutorial cursor should include trail afterimages")
 	_expect(hint_source.find("handle_input") >= 0, "skill tutorial should advance dialogue through input")
 	var input_source: String = FileAccess.get_file_as_string("res://scripts/core/battle_scene_overlay_input_controller.gd")
-	_expect(input_source.find("skill_orb_tooltip_tutorial_hint") >= 0, "overlay input controller should route input to the active skill tutorial")
+	var guided_input_source: String = FileAccess.get_file_as_string("res://scripts/core/battle_guided_overlay_input_router.gd")
+	_expect(input_source.find("BattleGuidedOverlayInputRouter") >= 0 and guided_input_source.find("skill_orb_tooltip_tutorial_hint") >= 0, "overlay input controller should delegate input to the active skill tutorial")
 	_expect(hint_source.find("POST_DASH_TUTORIAL_DELAY_SECONDS := 5.0") >= 0, "skill tutorial should wait after the dash tutorial before showing Drive")
 	_expect(hint_source.find("BETWEEN_SKILL_TUTORIAL_DELAY_SECONDS := 5.0") >= 0, "skill tutorial should wait between Drive and Power Smashing hints")
 
@@ -158,7 +159,7 @@ func _verify_grip_specific_messages_and_language_switching() -> void:
 	arrows_hint.handle_input(_left_click_event(), arrows_owner, registry)
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_ENGLISH)
 	_expect(arrows_hint.update(0.0, arrows_owner, registry), "active ready skill hint should request redraw when language changes")
-	_expect(str(arrows_hint.get_snapshot().get("message", "")) == "Press Shift to open the skill orb details.", "active ready skill hint should switch to English live")
+	_expect(str(arrows_hint.get_snapshot().get("message", "")) == "Press T to open the skill orb details.", "active ready skill hint should switch to English live")
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_KOREAN)
 
 
@@ -273,7 +274,7 @@ func _verify_power_smashing_gets_its_own_hint_after_drive() -> void:
 	_expect(hint.update(0.1, owner, registry), "Power Smashing hint should start after the 5s post-Drive grace period")
 	_expect(str(hint.get_snapshot().get("target_skill", "")) == "power_smashing", "second ready hint should target Power Smashing")
 	_expect(str(hint.get_snapshot().get("phase", "")) == "pointer", "Power Smashing tutorial should skip multi-step dialogue")
-	_expect(str(hint.get_snapshot().get("message", "")) == "파워스매싱도 준비되었습니다. 사용법을 확인해보세요!", "Power Smashing tutorial should use the short follow-up message")
+	_expect(str(hint.get_snapshot().get("message", "")) == "천뢰격도 준비되었습니다. 사용법을 확인해보세요!", "Heavenly Thunder Strike tutorial should use the short follow-up message")
 	_expect(float(hint.get_snapshot().get("pointer_progress", -1.0)) == 0.0, "Power Smashing cursor animation should start immediately")
 	_expect(hint.update(0.65, owner, registry), "Power Smashing cursor animation should request redraw while moving")
 	var power_progress := float(hint.get_snapshot().get("pointer_progress", 0.0))

@@ -43,8 +43,8 @@ func _verify_stage2_wrapper_delegates() -> void:
 
 func _verify_stage_event_sources_delegate() -> void:
 	for path in [
-		"res://scripts/stages/stage3/stage3_boss_skill_state.gd",
-		"res://scripts/stages/stage4/stage4_bird_event.gd",
+		"res://scripts/stages/stage3/stage3_starpoint_state.gd",
+		"res://scripts/stages/stage4/stage4_bird_starpoint_state.gd",
 	]:
 		var source: String = FileAccess.get_file_as_string(path)
 		_expect(source.find("StagePlayfieldBounds.get_left") >= 0, "%s should delegate left bounds lookup" % path)

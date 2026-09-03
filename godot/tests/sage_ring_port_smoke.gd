@@ -80,7 +80,7 @@ func _init() -> void:
 	_expect(roll_options.size() == 2, "Sage Ring should have two penalty roll options")
 	_expect(_has_roll_option(roll_options, "sage_speed_penalty_pct", 10.0, 20.0, 15.0, true), "Sage Ring speed penalty roll should match Python")
 	_expect(_has_roll_option(roll_options, "sage_body_penalty_pct", 10.0, 20.0, 15.0, true), "Sage Ring body penalty roll should match Python")
-	_expect(_has_fixed_option(item_data, "모든 퍽 레벨", "+1"), "Sage Ring should expose fixed perk-level option")
+	_expect(_has_fixed_option(item_data, "모든 무공 레벨", "+1"), "Sage Ring should expose fixed martial-art-level option")
 
 	var runtime: Object = MythicItemRuntime.new()
 	var perk_state: Object = RuntimePerkState.new()
@@ -108,9 +108,11 @@ func _init() -> void:
 	_expect(perk_state.get_runtime_skill_level("common_swiftness") == 3, "Sage Ring should raise invested scaling perk levels")
 	_expect(perk_state.get_runtime_skill_level("common_bulk_up") == 3, "Sage Ring should raise paddle-size perk levels")
 	_expect(perk_state.get_runtime_skill_level("common_expansion") == 3, "Sage Ring should raise accessory-slot perk levels")
-	_expect(perk_state.get_runtime_skill_level("dash_amplification") == 3, "Sage Ring should raise dash amplification levels")
+	# dash_amplification(활주구슬)은 슬롯-코스트 커플링 퍽 — 세이지링의 무상 레벨 보너스에서도
+	# 제외되어 글라이드가 공짜로 늘지 않는다(base level 1, 글라이드 base_tokens 1 + 1 = 2 불변).
+	_expect(perk_state.get_runtime_skill_level("dash_amplification") == 1, "Sage Ring must NOT raise the slot-cost-coupled dash amplification level")
 	_expect(perk_state.get_runtime_skill_level("unlock_ghost_shot") == 1, "Sage Ring should not inflate boolean unlock gates")
-	_expect(dash_state.max_tokens == 4, "dash token capacity should resync immediately from Sage Ring effective levels")
+	_expect(dash_state.max_tokens == 2, "dash token capacity must ignore Sage Ring bonus for slot-coupled dash amplification (base_tokens 1 + base level 1)")
 	_expect(owner.runtime_accessory_slot_bonus == 3, "owner accessory bonus should sync from effective runtime level")
 	_expect(is_equal_approx(owner.runtime_paddle_scale, 1.18), "owner runtime paddle scale should use effective Bulk Up level")
 	_expect(is_equal_approx(owner.sage_ring_speed_penalty_pct, 25.0), "Sage Ring speed penalty should stack")
@@ -121,13 +123,17 @@ func _init() -> void:
 
 	perk_state.set_viper_ignition_aura_active(true)
 	_expect(perk_state.get_runtime_skill_level("common_swiftness") == 5, "Sage Ring should stack with Ignition Aura effective level bonus")
+	# 슬롯-커플링 제외는 세 번째 무상 레벨 소스(바이퍼 점화오라)에도 적용 — 세이지링+오라를
+	# 겹쳐도 dash_amplification은 base(1)로 불변(사용자 확정: 모든 무상 레벨부스트 제외).
+	_expect(perk_state.get_runtime_skill_level("dash_amplification") == 1, "slot-coupled dash amplification must stay at base under Sage Ring + Ignition Aura combined")
 	perk_state.set_viper_ignition_aura_active(false)
 
 	_expect(runtime.unequip_slot("accessory2", owner, registry), "Sage Ring should unequip from a concrete accessory slot")
 	_expect(owner.sage_ring_count == 1, "unequipping one ring should leave one Sage Ring active")
 	_expect(perk_state.get_item_perk_level_bonus() == 1, "Sage Ring level bonus should shrink after unequip")
 	_expect(perk_state.get_runtime_skill_level("common_swiftness") == 2, "effective perk level should recompute after unequip")
-	_expect(dash_state.max_tokens == 3, "dash token capacity should shrink after unequipping one Sage Ring")
+	# 슬롯-커플링 제외라 세이지링 개수와 무관하게 dash_amplification 글라이드는 base(2)로 불변.
+	_expect(dash_state.max_tokens == 2, "slot-coupled dash amplification capacity stays at base regardless of Sage Ring count")
 	_expect(is_equal_approx(owner.sage_ring_speed_penalty_pct, 10.0), "remaining Sage Ring speed penalty should persist")
 
 	var field_spawn_controller: Object = ActiveItemFieldSpawnController.new()

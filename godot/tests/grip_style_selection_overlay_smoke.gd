@@ -311,10 +311,11 @@ func _verify_modal_gate_and_overlay_input() -> void:
 func _verify_frame_controller_wiring() -> void:
 	var frame_source := FileAccess.get_file_as_string("res://scripts/core/battle_scene_frame_controller.gd")
 	var input_source := FileAccess.get_file_as_string("res://scripts/core/battle_scene_overlay_input_controller.gd")
+	var guided_input_source := FileAccess.get_file_as_string("res://scripts/core/battle_guided_overlay_input_router.gd")
 	var modal_source := FileAccess.get_file_as_string("res://scripts/core/battle_scene_modal_gate_controller.gd")
 	_expect(frame_source.find("grip_style_selection_overlay") >= 0, "battle frame controller should update and draw the grip overlay")
 	_expect(frame_source.find("_process_grip_selection_physics_gate") >= 0, "battle frame controller should open grip selection before physics serve updates")
-	_expect(input_source.find("grip_style_selection_overlay") >= 0, "overlay input controller should route grip overlay input")
+	_expect(input_source.find("BattleGuidedOverlayInputRouter") >= 0 and guided_input_source.find("grip_style_selection_overlay") >= 0, "overlay input controller should delegate grip overlay input")
 	_expect(modal_source.find("grip_style_selection_overlay") >= 0, "modal gate should block physics while grip overlay is active")
 
 

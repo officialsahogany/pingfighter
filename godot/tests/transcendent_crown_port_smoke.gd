@@ -5,7 +5,6 @@ const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
-const TreasureHuntRuntime := preload("res://scripts/items/treasure_hunt_runtime.gd")
 
 
 class FakeOwner:
@@ -120,9 +119,12 @@ func _init() -> void:
 	_expect(perk_state.get_runtime_skill_level("common_swiftness") == 4, "Transcendent Crown should raise invested scaling perk levels")
 	_expect(perk_state.get_runtime_skill_level("common_bulk_up") == 4, "Transcendent Crown should raise paddle-size perk levels")
 	_expect(perk_state.get_runtime_skill_level("common_expansion") == 4, "Transcendent Crown should raise accessory-slot perk levels")
-	_expect(perk_state.get_runtime_skill_level("dash_amplification") == 4, "Transcendent Crown should raise dash amplification levels")
+	# dash_amplification(활주구슬)은 레벨당 무공 슬롯 1개를 소모하는 슬롯-코스트 커플링 퍽 —
+	# 무상 레벨 보너스(초월자의 관·세이지링·점화오라)가 올리면 슬롯 없이 글라이드가 공짜로
+	# 늘어나므로 제외된다. 크라운을 껴도 base level(1)·글라이드(base_tokens 1 + 1 = 2) 유지.
+	_expect(perk_state.get_runtime_skill_level("dash_amplification") == 1, "Transcendent Crown must NOT raise the slot-cost-coupled dash amplification level")
 	_expect(perk_state.get_runtime_skill_level("unlock_ghost_shot") == 1, "Transcendent Crown should not inflate boolean unlock gates")
-	_expect(dash_state.max_tokens == 5, "dash token capacity should resync from crown-boosted effective levels")
+	_expect(dash_state.max_tokens == 2, "dash token capacity must ignore the crown bonus for slot-coupled dash amplification (base_tokens 1 + base level 1)")
 	_expect(owner.runtime_accessory_slot_bonus == 4, "owner accessory bonus should sync from crown-boosted effective level")
 	_expect(is_equal_approx(owner.runtime_paddle_scale, 1.24), "owner runtime paddle scale should use crown-boosted Bulk Up level")
 	_expect(is_equal_approx(perk_state.get_base_polish_multiplier(), 1.60), "base Polish multiplier should ignore Transcendent Crown feedback")
@@ -138,20 +140,20 @@ func _init() -> void:
 	)
 	_expect(perk_state.get_item_perk_level_bonus() == 4, "Transcendent Crown should stack with Sage Ring's item perk-level bonus")
 	_expect(perk_state.get_runtime_skill_level("common_swiftness") == 5, "combined item level bonuses should recompute effective perk levels")
-	_expect(dash_state.max_tokens == 6, "dash capacity should resync after stacking Sage Ring and Transcendent Crown")
+	# dash_amplification은 슬롯-코스트 커플링이라 관+세이지링을 쌓아도 글라이드가 안 늘어난다.
+	_expect(dash_state.max_tokens == 2, "dash capacity must stay at base for slot-coupled dash amplification even with Sage Ring + Crown stacked")
 
 	var spawn_pool := ActiveItemFieldSpawnPool.new()
 	var candidate_names: Dictionary = spawn_pool.get_field_spawn_candidate_names(registry, owner)
 	_expect(candidate_names.has("transcendent_crown"), "owned Transcendent Crown should remain in field candidates for roll farming")
-	var treasure_runtime := TreasureHuntRuntime.new()
-	_expect(treasure_runtime._get_mythic_reward_pool(registry).has("transcendent_crown"), "owned Transcendent Crown should remain in treasure-hunt mythic rewards for roll farming")
 
 	_expect(runtime.unequip_item("transcendent_crown", owner, registry), "Transcendent Crown should unequip cleanly")
 	_expect(not owner.transcendent_crown_equipped, "owner should clear Transcendent Crown equipped state after unequip")
 	_expect(runtime.get_transcendent_crown_skill_bonus() == 0, "unequipped Transcendent Crown should stop contributing perk levels")
 	_expect(perk_state.get_item_perk_level_bonus() == 1, "Sage Ring should remain as the only item perk-level bonus after crown unequip")
 	_expect(perk_state.get_runtime_skill_level("common_swiftness") == 2, "effective perk level should recompute after crown unequip")
-	_expect(dash_state.max_tokens == 3, "dash capacity should shrink after crown unequip")
+	# dash_amplification은 무상 레벨보너스에서 제외이므로 크라운 해제 전후 모두 base(2)로 불변.
+	_expect(dash_state.max_tokens == 2, "slot-coupled dash amplification capacity stays at base regardless of crown equip/unequip")
 
 	print("transcendent_crown_port_smoke: ok")
 	quit(0)

@@ -213,7 +213,7 @@ func _verify_crash_vfx_pipeline() -> void:
 
 
 func _verify_host_status(expected_anchor: String) -> void:
-	var host: Object = _supply_state.get("fx_host")
+	var host: Object = _supply_state.get_fx_host()
 	_expect(host != null and is_instance_valid(host), "supply drop should attach an FX host to the draw canvas")
 	if host == null or not is_instance_valid(host) or not host.has_method("get_debug_status"):
 		return
@@ -229,7 +229,7 @@ func _verify_host_status(expected_anchor: String) -> void:
 
 
 func _verify_fx_host_cleanup() -> void:
-	var host: Object = _supply_state.get("fx_host")
+	var host: Object = _supply_state.get_fx_host()
 	_expect(host != null and is_instance_valid(host), "supply drop cleanup should keep a reusable hidden FX host")
 	if host == null or not is_instance_valid(host) or not host.has_method("get_debug_status"):
 		return
