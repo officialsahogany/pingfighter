@@ -210,6 +210,7 @@ func _ready() -> void:
 		and _battle_perf_live_gate.has_method("is_active")
 		and bool(_battle_perf_live_gate.is_active())
 	)
+	_arm_live_gate_idle_reentry_if_needed()
 	_ensure_cache_dictionaries()
 	characters = LanguageSettings.localize_character_list(CharacterSelectData.get_characters())
 	_refresh_visible_indices()
@@ -469,7 +470,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _handle_gamepad_unhandled_input(event: InputEvent) -> void:
 	if GamepadInput.should_suppress_right_stick_event(event):
-		_note_live_gate_idle_interaction("gamepad_suppressed")
 		if is_inside_tree() and get_viewport() != null:
 			get_viewport().set_input_as_handled()
 		return
@@ -950,7 +950,6 @@ func _confirm_selection() -> void:
 		_note_live_gate_idle_interaction("locked_confirm")
 		_show_locked_character_feedback()
 		return
-	_note_live_gate_idle_interaction("selection_confirm")
 	_mark_live_gate_boundary("selection_confirm")
 	_store_selection(character)
 	character_confirmed.emit(str(character.get("id", "")), str(character.get("runtime_id", "")))
@@ -973,10 +972,28 @@ func _mark_live_gate_idle_boundary_if_ready() -> void:
 		_battle_perf_live_gate.has_method("has_boundary")
 		and bool(_battle_perf_live_gate.has_boundary("charselect_idle_begin"))
 	):
+		if _battle_perf_live_gate.has_method("settle_idle_reentry"):
+			_battle_perf_live_gate.settle_idle_reentry()
 		_live_gate_idle_boundary_emitted = true
+		return
+	if (
+		_battle_perf_live_gate.has_method("prepare_idle_measurement")
+		and not bool(_battle_perf_live_gate.prepare_idle_measurement())
+	):
 		return
 	_live_gate_idle_boundary_emitted = true
 	_mark_live_gate_boundary("charselect_idle_begin")
+
+
+func _arm_live_gate_idle_reentry_if_needed() -> void:
+	if (
+		_battle_perf_live_gate_active
+		and _battle_perf_live_gate != null
+		and _battle_perf_live_gate.has_method("has_boundary")
+		and bool(_battle_perf_live_gate.has_boundary("charselect_idle_begin"))
+		and _battle_perf_live_gate.has_method("note_idle_reentry")
+	):
+		_battle_perf_live_gate.note_idle_reentry()
 
 
 func _mark_live_gate_boundary(boundary_name: String) -> void:
@@ -1005,6 +1022,7 @@ func _note_live_gate_idle_interaction(kind: String) -> void:
 func debug_set_battle_perf_live_gate(live_gate: Object) -> void:
 	_battle_perf_live_gate = live_gate
 	_battle_perf_live_gate_active = live_gate != null and live_gate.has_method("mark_boundary")
+	_arm_live_gate_idle_reentry_if_needed()
 
 
 func _show_locked_character_feedback() -> void:

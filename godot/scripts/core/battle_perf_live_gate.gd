@@ -112,6 +112,8 @@ var _idle_transition_excluded_usec: int = 0
 var _idle_transition_excluded_labels: Array = []
 var _idle_interaction_event_count := 0
 var _idle_interaction_kinds: Dictionary = {}
+var _idle_reentry_active := false
+var _idle_reentry_event_count := 0
 
 var _boundaries: Dictionary = {}
 var _boundary_order := PackedStringArray()
@@ -163,6 +165,34 @@ func has_boundary(boundary_name: String) -> bool:
 	return _boundaries.has(boundary_name)
 
 
+func prepare_idle_measurement() -> bool:
+	if not _active or _summary_emitted:
+		return false
+	if _debug_mode:
+		return true
+	_poll_process_probe()
+	if _environment_first_boundary.is_empty():
+		_request_environment_capture("first_boundary")
+		return false
+	return int(_environment_first_boundary.get("process_probe_exit", -1)) != -1
+
+
+func note_idle_reentry() -> void:
+	if not _active or _summary_emitted or _current_population != POP_IDLE:
+		return
+	if not _idle_reentry_active:
+		_idle_reentry_event_count += 1
+	_idle_reentry_active = true
+
+
+func settle_idle_reentry() -> void:
+	if not _idle_reentry_active:
+		return
+	_idle_reentry_active = false
+	_next_delta_population = NO_POPULATION
+	_skip_next_idle_frame = true
+
+
 func note_idle_interaction(kind: String = "input") -> void:
 	if not _active or _summary_emitted or _current_population != POP_IDLE:
 		return
@@ -187,6 +217,8 @@ func observe_process_frame_usec(delta_usec: int) -> void:
 	if _next_delta_population != NO_POPULATION:
 		_open_population = _next_delta_population
 		_next_delta_population = NO_POPULATION
+	if _idle_reentry_active and _open_population == POP_IDLE:
+		_open_population = POP_IDLE_INTERACTION
 	_open_first3 = false
 	_open_excluded_idle_transition = false
 	_clear_open_labels()
@@ -235,17 +267,14 @@ func mark_boundary(boundary_name: String) -> void:
 		"frame_count": _frame_count,
 	}
 	_boundary_order.append(boundary_name)
-	if boundary_name == "charselect_idle_begin" and not _debug_mode:
-		_request_environment_capture("first_boundary")
 	var previous_population: int = _current_population
 	match boundary_name:
 		"charselect_idle_begin":
 			_current_population = POP_IDLE
 			_skip_next_idle_frame = true
 		"selection_confirm":
-			if previous_population == POP_IDLE and _next_delta_population != POP_IDLE_INTERACTION:
-				note_idle_interaction("selection_confirm")
 			_current_population = POP_SELECTION_TO_WARMUP
+			_next_delta_population = POP_SELECTION_TO_WARMUP
 		"boot_warmup_finished":
 			_carry_transition_frame(previous_population)
 			_current_population = POP_WARMUP_TO_PLAYABLE
@@ -435,6 +464,8 @@ func _begin_collection() -> void:
 	_idle_transition_excluded_labels.clear()
 	_idle_interaction_event_count = 0
 	_idle_interaction_kinds.clear()
+	_idle_reentry_active = false
+	_idle_reentry_event_count = 0
 	_boundaries.clear()
 	_boundary_order.clear()
 	_collection_invalid_reasons.clear()
@@ -609,6 +640,7 @@ func _build_idle_collection_snapshot(populations: Dictionary) -> Dictionary:
 		"interaction_events": _idle_interaction_event_count,
 		"interaction_frames": int(interaction.get("n", 0)),
 		"interaction_kinds": _idle_interaction_kinds.duplicate(true),
+		"reentry_events": _idle_reentry_event_count,
 		"overflow_frames": int(overflow.get("n", 0)),
 		"overflow_ms": float(overflow.get("total_ms", 0.0)),
 	}
@@ -665,9 +697,7 @@ func _is_requested() -> bool:
 
 func _capture_environment_base(phase: String, include_assets: bool) -> Dictionary:
 	var display_name := DisplayServer.get_name()
-	var rendering_driver := "unknown"
-	if OS.has_method("get_current_rendering_driver_name"):
-		rendering_driver = str(OS.call("get_current_rendering_driver_name"))
+	var rendering_driver := RenderingServer.get_current_rendering_driver_name()
 	var max_fps: int = int(Engine.get("max_fps"))
 	var screen_index: int = DisplayServer.SCREEN_OF_MAIN_WINDOW
 	var refresh_hz: float = DisplayServer.screen_get_refresh_rate(screen_index)
@@ -865,6 +895,7 @@ func _store_process_probe_result(phase: String, process_probe: Dictionary) -> vo
 	environment["contention_count"] = int(process_probe.get("contention_count", -1))
 	environment["godot_processes"] = process_probe.get("processes", [])
 	environment["process_probe_exit"] = int(process_probe.get("exit_code", -1))
+	environment["process_probe_completed_mono_usec"] = Time.get_ticks_usec()
 	environment["invalid_reasons"] = _environment_invalid_reasons(environment)
 	_set_environment_phase(phase, environment)
 

@@ -68,16 +68,14 @@ try {
         $stamp = [DateTime]::UtcNow.ToString("yyyyMMddHHmmssfff")
         $slug = "{0}_{1}_{2}_{3}" -f $Mode, $Ordinal, $PID, $stamp
         $logPath = Join-Path $outDir ("live_gate_headless_{0}.log" -f $slug)
-        $taskPath = Join-Path $outDir ("live_gate_headless_{0}.processes.json" -f $slug)
-        $snapshotText = & $processProbe -ProjectPath $projectResolved -CurrentPid $PID -LogPath $logPath
-        [System.IO.File]::WriteAllText($taskPath, ($snapshotText + [Environment]::NewLine), [System.Text.UTF8Encoding]::new($false))
-        $snapshot = $snapshotText | ConvertFrom-Json
-        $contentionCount = [int]$snapshot.contention_count
-        if ($contentionCount -ne 0 -and -not $AllowContendedDiagnostics) {
-            throw "headless baseline requires zero non-editor Godot companions; found $contentionCount (snapshot: $taskPath)"
-        }
-        if ($contentionCount -ne 0) {
-            $invalidReasons.Add("companion_godot_contention:$slug")
+        $startTaskPath = Join-Path $outDir ("live_gate_headless_{0}.processes.start.json" -f $slug)
+        $endTaskPath = Join-Path $outDir ("live_gate_headless_{0}.processes.end.json" -f $slug)
+        $startSnapshotText = & $processProbe -ProjectPath $projectResolved -CurrentPid $PID -LogPath $logPath
+        [System.IO.File]::WriteAllText($startTaskPath, ($startSnapshotText + [Environment]::NewLine), [System.Text.UTF8Encoding]::new($false))
+        $startSnapshot = $startSnapshotText | ConvertFrom-Json
+        $contentionStartCount = [int]$startSnapshot.contention_count
+        if ($contentionStartCount -ne 0 -and -not $AllowContendedDiagnostics) {
+            throw "headless baseline requires zero non-editor Godot companions; found $contentionStartCount (snapshot: $startTaskPath)"
         }
 
         $previousPreference = $ErrorActionPreference
@@ -102,6 +100,11 @@ try {
             $env:PINGFIGHTER_LIVE_GATE_DISABLE = $previousLiveGateDisable
             $ErrorActionPreference = $previousPreference
         }
+        $endSnapshotText = & $processProbe -ProjectPath $projectResolved -CurrentPid $PID -LogPath $logPath
+        [System.IO.File]::WriteAllText($endTaskPath, ($endSnapshotText + [Environment]::NewLine), [System.Text.UTF8Encoding]::new($false))
+        $endSnapshot = $endSnapshotText | ConvertFrom-Json
+        $contentionEndCount = [int]$endSnapshot.contention_count
+        $contentionCount = [Math]::Max($contentionStartCount, $contentionEndCount)
         $marker = @($output | ForEach-Object { $_.ToString() } | Where-Object {
             $_ -like '__LIVE_GATE_HEADLESS_RUN_JSON=*'
         }) | Select-Object -Last 1
@@ -121,16 +124,20 @@ try {
             display_server = [string]$payload.display_server
             gate_active = [bool]$payload.gate_active
             contention_count = $contentionCount
+            contention_start_count = $contentionStartCount
+            contention_end_count = $contentionEndCount
             log_path = $logPath
-            process_snapshot_path = $taskPath
+            process_snapshot_path = $startTaskPath
+            process_snapshot_start_path = $startTaskPath
+            process_snapshot_end_path = $endTaskPath
         }
         $runRecords.Add($record)
         $expectedGateActive = $Mode -eq "on"
         if ($record.gate_active -ne $expectedGateActive) {
             throw "probe $slug gate activation mismatch: expected=$expectedGateActive actual=$($record.gate_active)"
         }
-        Write-Host ("{0} run {1}: wall={2:N3}ms frames={3} cap={4} contention={5}" -f `
-            $Mode, $Ordinal, $record.wall_ms, $record.frame_count, $record.fps_cap, $contentionCount)
+        Write-Host ("{0} run {1}: wall={2:N3}ms frames={3} cap={4} contention={5}->{6}" -f `
+            $Mode, $Ordinal, $record.wall_ms, $record.frame_count, $record.fps_cap, $contentionStartCount, $contentionEndCount)
         return $record
     }
 
@@ -148,6 +155,18 @@ try {
         $fixtureResolved = [System.IO.Path]::GetFullPath($FixturePath)
         $fixture = Get-Content -LiteralPath $fixtureResolved -Raw | ConvertFrom-Json
         foreach ($fixtureRun in @($fixture.runs)) {
+            $contentionStartCount = if ($null -ne $fixtureRun.PSObject.Properties['contention_start_count']) {
+                [int]$fixtureRun.contention_start_count
+            }
+            else {
+                [int]$fixtureRun.contention_count
+            }
+            $contentionEndCount = if ($null -ne $fixtureRun.PSObject.Properties['contention_end_count']) {
+                [int]$fixtureRun.contention_end_count
+            }
+            else {
+                [int]$fixtureRun.contention_count
+            }
             $runRecords.Add([ordered]@{
                 mode = [string]$fixtureRun.mode
                 ordinal = [int]$fixtureRun.ordinal
@@ -156,9 +175,13 @@ try {
                 fps_cap = [int]$fixtureRun.fps_cap
                 display_server = "fixture"
                 gate_active = [bool]$fixtureRun.gate_active
-                contention_count = [int]$fixtureRun.contention_count
+                contention_count = [Math]::Max($contentionStartCount, $contentionEndCount)
+                contention_start_count = $contentionStartCount
+                contention_end_count = $contentionEndCount
                 log_path = $fixtureResolved
                 process_snapshot_path = $fixtureResolved
+                process_snapshot_start_path = $fixtureResolved
+                process_snapshot_end_path = $fixtureResolved
             })
         }
     }
@@ -180,6 +203,9 @@ try {
         if ($run.contention_count -ne 0) {
             $invalidReasons.Add("companion_godot_contention:$($run.mode)$($run.ordinal)")
         }
+        if ($run.frame_count -le 0) {
+            $invalidReasons.Add("frame_count_not_positive:$($run.mode)$($run.ordinal)")
+        }
     }
 
     function Get-TwoRunMedian {
@@ -192,14 +218,22 @@ try {
     $onWallMedian = Get-TwoRunMedian -Values @($onRuns | ForEach-Object { [double]$_.wall_ms })
     $offFrameMedian = Get-TwoRunMedian -Values @($offRuns | ForEach-Object { [double]$_.frame_count })
     $onFrameMedian = Get-TwoRunMedian -Values @($onRuns | ForEach-Object { [double]$_.frame_count })
+    $offFrameTimeRuns = @($offRuns | ForEach-Object {
+        if ($_.frame_count -gt 0) { [double]$_.wall_ms / [double]$_.frame_count } else { 999.0 }
+    })
+    $onFrameTimeRuns = @($onRuns | ForEach-Object {
+        if ($_.frame_count -gt 0) { [double]$_.wall_ms / [double]$_.frame_count } else { 999.0 }
+    })
+    $offFrameTimeMedian = Get-TwoRunMedian -Values $offFrameTimeRuns
+    $onFrameTimeMedian = Get-TwoRunMedian -Values $onFrameTimeRuns
     $wallDeltaPct = if ($offWallMedian -gt 0) { (($onWallMedian - $offWallMedian) / $offWallMedian) * 100.0 } else { 999.0 }
-    $frameDeltaPct = if ($offFrameMedian -gt 0) { (($onFrameMedian - $offFrameMedian) / $offFrameMedian) * 100.0 } else { 999.0 }
-    $frameSlowdownPct = -$frameDeltaPct
+    $rawFrameCountDeltaPct = if ($offFrameMedian -gt 0) { (($onFrameMedian - $offFrameMedian) / $offFrameMedian) * 100.0 } else { 999.0 }
+    $frameTimeDeltaPct = if ($offFrameTimeMedian -gt 0) { (($onFrameTimeMedian - $offFrameTimeMedian) / $offFrameTimeMedian) * 100.0 } else { 999.0 }
     $wallNoiseFloorPct = if ($offWallMedian -gt 0) { ([Math]::Abs($offRuns[0].wall_ms - $offRuns[1].wall_ms) / $offWallMedian) * 100.0 } else { 999.0 }
-    $frameNoiseFloorPct = if ($offFrameMedian -gt 0) { ([Math]::Abs($offRuns[0].frame_count - $offRuns[1].frame_count) / $offFrameMedian) * 100.0 } else { 999.0 }
+    $frameNoiseFloorPct = if ($offFrameTimeMedian -gt 0) { ([Math]::Abs($offFrameTimeRuns[0] - $offFrameTimeRuns[1]) / $offFrameTimeMedian) * 100.0 } else { 999.0 }
     $wallReportThresholdPct = $wallNoiseFloorPct + 5.0
     $frameReportThresholdPct = $frameNoiseFloorPct + 5.0
-    $costSlowerThanNoiseFloor = $wallDeltaPct -gt $wallReportThresholdPct -or $frameSlowdownPct -gt $frameReportThresholdPct
+    $costSlowerThanNoiseFloor = $wallDeltaPct -gt $wallReportThresholdPct -or $frameTimeDeltaPct -gt $frameReportThresholdPct
     foreach ($run in $runRecords) {
         if ($run.fps_cap -ne 72) { $invalidReasons.Add("fps_cap_not_72:$($run.mode)$($run.ordinal)") }
     }
@@ -216,16 +250,21 @@ try {
         before = [ordered]@{
             wall_median_ms = $offWallMedian
             frame_median = $offFrameMedian
+            average_frame_ms_median = $offFrameTimeMedian
             runs = @($offRuns)
         }
         after = [ordered]@{
             wall_median_ms = $onWallMedian
             frame_median = $onFrameMedian
+            average_frame_ms_median = $onFrameTimeMedian
             runs = @($onRuns)
         }
         cost = [ordered]@{
             wall_delta_pct = $wallDeltaPct
-            frame_delta_pct = $frameDeltaPct
+            frame_time_delta_pct = $frameTimeDeltaPct
+            frame_delta_pct = $frameTimeDeltaPct
+            raw_frame_count_delta_pct = $rawFrameCountDeltaPct
+            frame_metric = "wall_ms_per_frame"
             wall_noise_floor_pct = $wallNoiseFloorPct
             frame_noise_floor_pct = $frameNoiseFloorPct
             wall_report_threshold_pct = $wallReportThresholdPct
