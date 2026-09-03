@@ -27,8 +27,21 @@ const BOOT_WARMUP_TOTAL_STEPS := 21
 # Keep synchronous batching below half of the 48 FPS frame interval so the
 # visible loading VFX still receives a render cadence while warmup advances.
 const BOOT_WARMUP_FRAME_BUDGET_USEC := 8000
+# The battle/idle contract above stays at 8ms. Only the fully obscured boot
+# loading screen opts into this larger budget. If the preceding loading frame
+# already missed the 30 FPS presentation floor, back off to 20ms; otherwise
+# pack up to 24ms of synchronous warmup work into the frame.
+const BOOT_LOADING_FRAME_BUDGET_USEC := 24000
+const BOOT_LOADING_SLOW_FRAME_BUDGET_USEC := 20000
+const BOOT_LOADING_30_FPS_INTERVAL_USEC := 33333
+const BOOT_LOADING_BUDGET_REVERSE_FIXTURE_ENV := "STUTTER_E_DISABLE_LOADING_BUDGET_FIXTURE"
 const BOOT_WARMUP_MAX_STEPS_PER_FRAME := 128
 const BOOT_WARMUP_SLOW_PHASE_USEC := 50_000
+const BOOT_WARMUP_READY_WAIT_MAX_USEC := 1000
+const BOOT_WARMUP_FRAME_CLASSIFY_ENV := "PINGFIGHTER_BOOT_WARMUP_CLASSIFY"
+const BOOT_WARMUP_FRAME_CLASS_BUDGET_EXHAUSTED := "budget_exhausted_work"
+const BOOT_WARMUP_FRAME_CLASS_READY_WAIT := "ready_wait_poll"
+const BOOT_WARMUP_FRAME_CLASS_OTHER := "other"
 const MODULE_SCRIPT_REQUEST_AHEAD := 12
 const STAGE_CLEAR_RESULT_MODULE_KEY := "stage_clear_result_screen"
 const STAGE_CLEAR_RESULT_USE_SUB_THREADS := false
@@ -93,6 +106,20 @@ var required_module_script_wait_in_flight: bool = false
 var boot_module_script_requests_started: Dictionary = {}
 var result_script_request_started: bool = false
 var update_runtime_registry_adapter: Object = null
+var boot_warmup_frame_classification_enabled := (
+	OS.has_environment(BOOT_WARMUP_FRAME_CLASSIFY_ENV)
+	and OS.get_environment(BOOT_WARMUP_FRAME_CLASSIFY_ENV).strip_edges() != "0"
+)
+var boot_warmup_frame_classification_serial := 0
+var boot_warmup_last_frame_classification: Dictionary = {}
+
+
+static func resolve_loading_frame_budget_usec(previous_frame_interval_usec: int) -> int:
+	if OS.has_environment(BOOT_LOADING_BUDGET_REVERSE_FIXTURE_ENV):
+		return BOOT_WARMUP_FRAME_BUDGET_USEC
+	if previous_frame_interval_usec >= BOOT_LOADING_30_FPS_INTERVAL_USEC:
+		return BOOT_LOADING_SLOW_FRAME_BUDGET_USEC
+	return BOOT_LOADING_FRAME_BUDGET_USEC
 
 
 class ModuleGetterRegistryAdapter:
@@ -129,6 +156,16 @@ class ModuleGetterRegistryAdapter:
 
 func is_finished() -> bool:
 	return boot_warmup_finished
+
+
+func set_frame_classification_enabled(enabled: bool) -> void:
+	boot_warmup_frame_classification_enabled = enabled
+	boot_warmup_frame_classification_serial = 0
+	boot_warmup_last_frame_classification.clear()
+
+
+func get_last_frame_classification() -> Dictionary:
+	return boot_warmup_last_frame_classification.duplicate(true)
 
 
 func get_progress(module_getter: Callable = Callable()) -> float:
@@ -321,6 +358,13 @@ func run_boot_warmup_steps_budgeted(
 	request_redraw: Callable = Callable(),
 	budget_usec: int = BOOT_WARMUP_FRAME_BUDGET_USEC
 ) -> void:
+	var classification_start_usec := (
+		Time.get_ticks_usec() if boot_warmup_frame_classification_enabled else 0
+	)
+	var classification_primary_label := get_current_sample_detail_label(owner, module_getter)
+	var classification_primary_work_usec := -1
+	var classification_step_work_usec: Dictionary = {}
+	var classification_step_calls: Dictionary = {}
 	# A slot orphaned by the menu-idle entry prewarmer (scene changed mid-load)
 	# would otherwise hold the in-flight gate true and throttle this whole loop
 	# to one step per frame. Resolve a finished foreign load before batching.
@@ -332,16 +376,97 @@ func run_boot_warmup_steps_budgeted(
 			StageClearResultHandlerRegistry.pump_service_script_requests()
 		var previous_step := boot_warmup_step
 		var previous_detail := get_current_sample_detail_label(owner, module_getter)
+		var classification_step_start_usec := (
+			Time.get_ticks_usec() if boot_warmup_frame_classification_enabled else 0
+		)
 		run_boot_warmup_step(owner, module_getter, initialize_battle, request_redraw)
+		if boot_warmup_frame_classification_enabled:
+			var classification_step_elapsed_usec := (
+				Time.get_ticks_usec() - classification_step_start_usec
+			)
+			classification_step_work_usec[previous_detail] = (
+				int(classification_step_work_usec.get(previous_detail, 0))
+				+ classification_step_elapsed_usec
+			)
+			classification_step_calls[previous_detail] = (
+				int(classification_step_calls.get(previous_detail, 0)) + 1
+			)
+			if classification_step_elapsed_usec > classification_primary_work_usec:
+				classification_primary_work_usec = classification_step_elapsed_usec
+				classification_primary_label = previous_detail
 		steps_left -= 1
 		if Time.get_ticks_usec() >= deadline_usec:
+			_record_boot_warmup_frame_classification(
+				_classify_boot_warmup_frame_exit(true, false, 0),
+				classification_start_usec,
+				classification_primary_label,
+				classification_step_work_usec,
+				classification_step_calls
+			)
 			return
 		var made_progress := (
 			boot_warmup_step != previous_step
 			or get_current_sample_detail_label(owner, module_getter) != previous_detail
 		)
 		if _is_waiting_on_frame_gated_work(owner, module_getter, made_progress):
+			var classification_elapsed_usec := (
+				Time.get_ticks_usec() - classification_start_usec
+				if boot_warmup_frame_classification_enabled
+				else BOOT_WARMUP_READY_WAIT_MAX_USEC
+			)
+			var classification := _classify_boot_warmup_frame_exit(
+				false,
+				true,
+				classification_elapsed_usec
+			)
+			_record_boot_warmup_frame_classification(
+				classification,
+				classification_start_usec,
+				classification_primary_label,
+				classification_step_work_usec,
+				classification_step_calls
+			)
 			return
+	_record_boot_warmup_frame_classification(
+		_classify_boot_warmup_frame_exit(false, false, 0),
+		classification_start_usec,
+		classification_primary_label,
+		classification_step_work_usec,
+		classification_step_calls
+	)
+
+
+func _classify_boot_warmup_frame_exit(
+	budget_exhausted: bool,
+	waiting_on_ready_work: bool,
+	work_usec: int
+) -> String:
+	if budget_exhausted:
+		return BOOT_WARMUP_FRAME_CLASS_BUDGET_EXHAUSTED
+	if waiting_on_ready_work and work_usec < BOOT_WARMUP_READY_WAIT_MAX_USEC:
+		return BOOT_WARMUP_FRAME_CLASS_READY_WAIT
+	return BOOT_WARMUP_FRAME_CLASS_OTHER
+
+
+func _record_boot_warmup_frame_classification(
+	classification: String,
+	started_usec: int,
+	primary_label: String,
+	step_work_usec: Dictionary,
+	step_calls: Dictionary
+) -> void:
+	if not boot_warmup_frame_classification_enabled or started_usec <= 0:
+		return
+	boot_warmup_frame_classification_serial += 1
+	boot_warmup_last_frame_classification = {
+		"serial": boot_warmup_frame_classification_serial,
+		"classification": classification,
+		"work_usec": maxi(0, Time.get_ticks_usec() - started_usec),
+		"primary_label": primary_label,
+		"step_work_usec": step_work_usec.duplicate(),
+		"step_calls": step_calls.duplicate(),
+		"finished": boot_warmup_finished,
+	}
 
 
 func _is_waiting_on_frame_gated_work(

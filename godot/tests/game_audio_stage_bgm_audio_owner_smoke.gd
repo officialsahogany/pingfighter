@@ -228,7 +228,7 @@ func _new_owner() -> Object:
 
 func _expected_path(bgm_id: String) -> String:
 	if bgm_id == "stage1":
-		return "res://assets/bgm/stage1_shamanic_bell_rite_bgm.wav"
+		return "res://assets/bgm/stage1_shamanic_bell_rite_bgm.ogg"
 	return "res://assets/bgm/%s.ogg" % bgm_id
 
 

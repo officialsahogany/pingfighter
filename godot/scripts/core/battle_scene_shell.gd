@@ -8,6 +8,7 @@ const BallRenderInterpolation := preload("res://scripts/ball/ball_render_interpo
 var scene_state: Object = BattleSceneState.new()
 var gameplay_modules: Object = GameplayModuleRegistry.new()
 var _battle_redraw_requested := false
+var _boot_warmup_previous_call_usec := 0
 
 
 func _ready() -> void:
@@ -58,11 +59,13 @@ func _run_boot_warmup_step() -> void:
 	if warmup == null:
 		return
 	if warmup.has_method("run_boot_warmup_steps_budgeted"):
+		var loading_budget_usec := _resolve_boot_loading_budget_usec(warmup)
 		warmup.run_boot_warmup_steps_budgeted(
 			self,
 			Callable(self, "_get_module"),
 			Callable(self, "_initialize_battle"),
-			Callable(self, "queue_redraw")
+			Callable(self, "queue_redraw"),
+			loading_budget_usec
 		)
 		return
 	if warmup.has_method("run_boot_warmup_step"):
@@ -72,6 +75,17 @@ func _run_boot_warmup_step() -> void:
 			Callable(self, "_initialize_battle"),
 			Callable(self, "queue_redraw")
 		)
+
+
+func _resolve_boot_loading_budget_usec(warmup: Object) -> int:
+	var now_usec := Time.get_ticks_usec()
+	var frame_interval_usec := 0
+	if _boot_warmup_previous_call_usec > 0:
+		frame_interval_usec = maxi(0, now_usec - _boot_warmup_previous_call_usec)
+	_boot_warmup_previous_call_usec = now_usec
+	if warmup != null and warmup.has_method("resolve_loading_frame_budget_usec"):
+		return int(warmup.resolve_loading_frame_budget_usec(frame_interval_usec))
+	return 8000
 
 
 func _run_logo_intro_warmup_step() -> void:
@@ -116,6 +130,14 @@ func is_threaded_script_ready(key: String) -> bool:
 	if gameplay_modules == null or not gameplay_modules.has_method("is_threaded_script_ready"):
 		return true
 	return bool(gameplay_modules.is_threaded_script_ready(key))
+
+
+func has_threaded_script_request_in_flight() -> bool:
+	return (
+		gameplay_modules != null
+		and gameplay_modules.has_method("has_threaded_script_request_in_flight")
+		and bool(gameplay_modules.has_threaded_script_request_in_flight())
+	)
 
 
 func _get(property: StringName) -> Variant:

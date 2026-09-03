@@ -40,6 +40,8 @@ const BattleLoadingScreenRenderer := preload("res://scripts/core/battle_loading_
 const ENTRY_PREWARM_MAX_MSEC := 30000
 const ENTRY_PREWARM_MAX_POLLS := 4000
 const ENTRY_PREWARM_MAX_JOB_ADVANCES_PER_UPDATE := 4
+const CONFIRMED_LOADING_MAX_CONCURRENT_REQUESTS := 8
+const CONFIRMED_LOADING_REQUEST_WINDOW_REVERSE_FIXTURE_ENV := "STUTTER_E_DISABLE_TEXTURE_REQUEST_WINDOW_FIXTURE"
 const ENTRY_PREWARM_DEFAULT_STAGE := 1
 const ENTRY_PREWARM_IDLE_THREAD_REQUESTS_ENABLED := false
 # Result asset path dicts mix texture sheets with audio (stage 1 carries
@@ -130,6 +132,12 @@ func get_first_draw_module_prototype_count() -> int:
 	return _first_draw_module_prototypes.size()
 
 
+static func resolve_confirmed_loading_request_limit() -> int:
+	if OS.has_environment(CONFIRMED_LOADING_REQUEST_WINDOW_REVERSE_FIXTURE_ENV):
+		return 0
+	return CONFIRMED_LOADING_MAX_CONCURRENT_REQUESTS
+
+
 # Advances cached jobs only. The stage follows the real battle startup source
 # (GameSelectionState.stage_id); an uncached job remains pending for the
 # confirmed presentation/loading owner instead of entering the live idle
@@ -172,6 +180,7 @@ func update_for_confirmed_loading(
 	var normalized_stage: int = max(1, stage_id)
 	if _built_for_character != normalized or _built_for_stage != normalized_stage:
 		_build_jobs(normalized, normalized_stage)
+	_request_confirmed_loading_window()
 	var advances := ENTRY_PREWARM_MAX_JOB_ADVANCES_PER_UPDATE
 	while _job_index < _jobs.size() and advances > 0:
 		var job_value: Variant = _jobs[_job_index]
@@ -181,6 +190,25 @@ func update_for_confirmed_loading(
 			return false
 		advances -= 1
 	return _job_index >= _jobs.size()
+
+
+func _request_confirmed_loading_window() -> void:
+	var request_limit := resolve_confirmed_loading_request_limit()
+	if request_limit <= 0:
+		return
+	var request_index := _job_index
+	while (
+		request_index < _jobs.size()
+		and ProjectResourceLoader.get_threaded_texture_batch_request_count()
+		< request_limit
+	):
+		var job_value: Variant = _jobs[request_index]
+		request_index += 1
+		if not (job_value is Dictionary):
+			continue
+		var path := str((job_value as Dictionary).get("path", ""))
+		if path != "":
+			ProjectResourceLoader.request_texture_threaded_batch(path)
 
 
 func _advance_current_job(job: Dictionary, collect_loaded_texture: bool) -> bool:

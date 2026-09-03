@@ -7,6 +7,7 @@ static var _threaded_texture_prewarm_path: String = ""
 static var _threaded_texture_prewarm_started_msec: int = 0
 static var _threaded_texture_prewarm_poll_count: int = 0
 static var _threaded_texture_prewarm_stale_warning_sent: bool = false
+static var _threaded_texture_batch_requests: Dictionary = {}
 static var _threaded_texture_wait_started_msec_by_path: Dictionary = {}
 static var _threaded_texture_wait_poll_count_by_path: Dictionary = {}
 static var _detached_threaded_texture_paths: Dictionary = {}
@@ -34,6 +35,7 @@ class ThreadedResourceHarvester:
 static var _threaded_resource_harvester: Object = ThreadedResourceHarvester.new()
 
 const HARVEST_KIND_TEXTURE := "texture"
+const HARVEST_KIND_TEXTURE_BATCH := "texture_batch"
 const HARVEST_KIND_AUDIO := "audio"
 const HARVEST_KIND_AUDIO_BATCH := "audio_batch"
 
@@ -73,6 +75,7 @@ const THREADED_AUDIO_PREWARM_MAX_POLLS := 240
 static func has_threaded_prewarm_in_flight() -> bool:
 	return (
 		_threaded_texture_prewarm_path != ""
+		or not _threaded_texture_batch_requests.is_empty()
 		or _threaded_audio_prewarm_path != ""
 		or not _threaded_audio_batch_requests.is_empty()
 		or _threaded_resource_harvest_path != ""
@@ -88,6 +91,7 @@ static func has_threaded_prewarm_in_flight() -> bool:
 # poll expires it.
 static func try_resolve_finished_threaded_prewarm() -> void:
 	poll_detached_threaded_texture_results()
+	_poll_threaded_texture_batch_results()
 	if _threaded_texture_prewarm_path == "":
 		return
 	if _force_threaded_texture_prewarm_in_progress_for_tests:
@@ -187,6 +191,66 @@ static func store_texture(path: String, texture: Texture2D) -> void:
 	if texture.resource_path == "":
 		texture.resource_path = path
 	_texture_cache[path] = texture
+	_threaded_texture_batch_requests.erase(path)
+
+
+# Confirmed battle-entry presentation can issue a bounded set of independent
+# texture requests before the battle scene takes ownership. The ordinary
+# prewarm APIs still harvest in plan order; this only overlaps worker I/O.
+static func request_texture_threaded_batch(path: String) -> Dictionary:
+	if path == "":
+		return {"done": true}
+	if get_cached_texture(path) != null or _get_resource_loader_texture(path) != null:
+		_threaded_texture_batch_requests.erase(path)
+		return {"done": true}
+	if not _is_thread_loadable_texture_path(path):
+		return {"done": true}
+	if _threaded_texture_batch_requests.has(path):
+		return {"done": false}
+	var request_error := ResourceLoader.load_threaded_request(path, "Texture2D", true)
+	if request_error != OK and request_error != ERR_BUSY:
+		return {"done": true, "request_error": request_error}
+	_threaded_texture_batch_requests[path] = true
+	return {"done": false}
+
+
+static func get_threaded_texture_batch_request_count() -> int:
+	return _threaded_texture_batch_requests.size()
+
+
+static func _poll_threaded_texture_batch_results() -> void:
+	if (
+		_threaded_resource_harvest_kind == HARVEST_KIND_TEXTURE_BATCH
+		and _threaded_resource_harvest_path != ""
+	):
+		var active_path := _threaded_resource_harvest_path
+		var result := _poll_threaded_resource_harvest(active_path, HARVEST_KIND_TEXTURE_BATCH)
+		if not bool(result.get("done", false)):
+			return
+		var resource: Variant = result.get("resource", null)
+		_threaded_texture_batch_requests.erase(active_path)
+		if resource is Texture2D:
+			store_texture(active_path, resource)
+	if _threaded_resource_harvest_path != "":
+		return
+	for path_value in _threaded_texture_batch_requests.keys():
+		var path := str(path_value)
+		# The ordered boot owner wins once it adopts a request. Let its ordinary
+		# texture harvest close that path instead of racing a second get() through
+		# the background batch harvester.
+		if path == _threaded_texture_prewarm_path:
+			continue
+		if get_cached_texture(path) != null:
+			_threaded_texture_batch_requests.erase(path)
+			continue
+		var progress_values: Array = []
+		var status := ResourceLoader.load_threaded_get_status(path, progress_values)
+		match status:
+			ResourceLoader.THREAD_LOAD_LOADED:
+				_start_threaded_resource_harvest(path, HARVEST_KIND_TEXTURE_BATCH)
+				return
+			ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+				_threaded_texture_batch_requests.erase(path)
 
 
 static func evict_cached_texture(path: String) -> void:
@@ -252,6 +316,15 @@ static func prewarm_texture_threaded_step(
 ) -> Dictionary:
 	if path == "":
 		return {"done": true, "texture": null}
+	if (
+		_threaded_resource_harvest_kind == HARVEST_KIND_TEXTURE_BATCH
+		and _threaded_resource_harvest_path == path
+	):
+		_poll_threaded_texture_batch_results()
+		var batch_texture := get_cached_texture(path)
+		if batch_texture != null:
+			return {"done": true, "texture": batch_texture, "phase": "batch_harvest"}
+		return {"done": false, "texture": null, "phase": "batch_harvest_wait"}
 	if (
 		_threaded_resource_harvest_kind == HARVEST_KIND_TEXTURE
 		and _threaded_resource_harvest_path == path
@@ -541,6 +614,18 @@ static func get_wav_intake_issue(path: String) -> String:
 	return "+".join(issues)
 
 
+static func get_audio_stream_intake_issue(path: String) -> String:
+	var extension := path.get_extension().to_lower()
+	if extension == "wav":
+		return get_wav_intake_issue(path)
+	if extension != "ogg" or not FileAccess.file_exists(path):
+		return ""
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null or file.get_length() < 4:
+		return "invalid_ogg_header"
+	return "" if file.get_buffer(4).get_string_from_ascii() == "OggS" else "invalid_ogg_header"
+
+
 static func prewarm_audio_stream_threaded_step(path: String, missing_warning: String = "", failed_warning: String = "") -> Dictionary:
 	# The harvest helper commits through store_audio_stream(path, stream) after
 	# the LOADED-only worker phase completes.
@@ -653,7 +738,7 @@ static func request_audio_stream_threaded_batch(
 		"poll_count": 0,
 		"missing_warning": missing_warning,
 		"failed_warning": failed_warning,
-		"intake_issue": get_wav_intake_issue(path),
+		"intake_issue": get_audio_stream_intake_issue(path),
 	}
 	return {"done": false, "stream": null}
 
@@ -1046,6 +1131,7 @@ static func clear_caches() -> void:
 	_clear_threaded_texture_prewarm()
 	_clear_threaded_audio_prewarm()
 	_threaded_audio_batch_requests.clear()
+	_threaded_texture_batch_requests.clear()
 
 
 static func clear_caches_except(retained_texture_paths: Array = [], retained_audio_paths: Array = []) -> void:
@@ -1061,6 +1147,7 @@ static func clear_caches_except(retained_texture_paths: Array = [], retained_aud
 	_clear_threaded_texture_prewarm()
 	_clear_threaded_audio_prewarm()
 	_threaded_audio_batch_requests.clear()
+	_threaded_texture_batch_requests.clear()
 
 
 static func _finish_active_threaded_resource_harvest() -> void:
@@ -1077,6 +1164,10 @@ static func _finish_active_threaded_resource_harvest() -> void:
 			if harvested is Texture2D:
 				store_texture(path, harvested)
 			_clear_threaded_texture_prewarm()
+		HARVEST_KIND_TEXTURE_BATCH:
+			if harvested is Texture2D:
+				store_texture(path, harvested)
+			_threaded_texture_batch_requests.erase(path)
 		HARVEST_KIND_AUDIO:
 			if harvested is AudioStream:
 				store_audio_stream(path, harvested)

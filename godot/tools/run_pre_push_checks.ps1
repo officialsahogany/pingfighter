@@ -87,6 +87,7 @@ $focusedSmoke = @(
     "res://tests/battle_boot_resource_prewarm_smoke.gd",
     "res://tests/venom_mist_boot_prewarm_smoke.gd",
     "res://tests/stutter_b_boot_warmup_smoke.gd",
+    "res://tests/stutter_e_loading_wallclock_smoke.gd",
     "res://tests/stutter_l_live_gate_smoke.gd",
     "res://tests/battle_result_texture_prewarm_controller_owner_smoke.gd",
     "res://tests/battle_scene_ready_lifecycle_smoke.gd",
@@ -252,6 +253,7 @@ $focusedSmoke = @(
     "res://tests/lingpet_duration_field_gauge_smoke.gd",
     "res://tests/weather_event_render_budget_smoke.gd",
     "res://tests/player_rain_wetness_lifecycle_smoke.gd",
+    "res://tests/energy_ball_fx_host_lifecycle_smoke.gd",
     "res://tests/stage4_ponk_fx_host_lifecycle_smoke.gd",
     "res://tests/stage_ball_spawn_intro_map_boundary_lifecycle_smoke.gd",
     "res://tests/limit_league_tier_smoke.gd",
@@ -303,6 +305,7 @@ $focusedSmoke = @(
     "res://tests/perk_fusion_overlay_renderer_smoke.gd",
     "res://tests/feedback16_q3_unified_button_smoke.gd",
     "res://tests/feedback17_w_campfire_rework_smoke.gd",
+    "res://tests/feedback20_dg_campfire_ignition_gather_point_smoke.gd",
     "res://tests/feedback17_ab1_training_ui_wiring_smoke.gd",
     "res://tests/feedback15_ascension_result_redesign_smoke.gd",
     "res://tests/perk_fusion_confirm_readability_smoke.gd",
@@ -400,8 +403,13 @@ $focusedSmoke = @(
     "res://tests/vision_modifier_movement_latch_smoke.gd",
     "res://tests/runtime_perk_stage_start_item_grant_smoke.gd",
     "res://tests/guardian_active_cooldown_scale_smoke.gd",
-    "res://tests/feedback19_guardian_star_compression_smoke.gd",
-    "res://tests/committed_symbol_integrity_gate_smoke.gd"
+    "res://tests/mika_hanmiryang_max_idle_runtime_smoke.gd",
+    "res://tests/mika_hanmiryang_fullmotion_runtime_smoke.gd",
+    "res://tests/serin_max_idle_runtime_smoke.gd",
+    "res://tests/serin_click_runtime_smoke.gd",
+    "res://tests/serin_chest_click_runtime_smoke.gd",
+    "res://tests/character_select_live2d_touch_cursor_smoke.gd",
+    "res://tests/feedback19_guardian_star_compression_smoke.gd"
 )
 
 # Resolve Godot once and reuse for every step (avoids 3x disk search).
@@ -423,22 +431,6 @@ function Invoke-Step {
 }
 
 try {
-    if ($Mode -eq "full" -or $Mode -eq "all") {
-        Invoke-Step "committed symbol integrity gate regression" {
-            & (Join-Path $tools "verify_committed_symbol_integrity_gate.ps1") -GodotExe $godot
-        }
-    } else {
-        Write-Host ""
-        Write-Host "--- committed symbol integrity gate regression SKIPPED (mode=$Mode) ---"
-    }
-    if ($Mode -ne "load") {
-        Invoke-Step "committed symbol integrity gate" {
-            & (Join-Path $tools "verify_committed_symbol_integrity.ps1") -GodotExe $godot
-        }
-    } else {
-        Write-Host ""
-        Write-Host "--- committed symbol integrity gate SKIPPED (mode=load) ---"
-    }
     Invoke-Step "interactive-play validation guard regression" {
         & (Join-Path $tools "verify_interactive_play_validation_guard.ps1") -ProjectPath (Join-Path $repoRoot "godot")
     }

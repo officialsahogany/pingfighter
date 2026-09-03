@@ -6,6 +6,7 @@ const SCOREBOARD_MIN_TIMER: float = 15.0 / 60.0
 func update(owner: Object, module_getter: Callable, perf_logger: Object = null) -> void:
 	if not _is_safe_result_prewarm_window(module_getter):
 		return
+	_update_deferred_runtime_prewarm(module_getter, perf_logger)
 	_update_result_texture_prewarm(module_getter, perf_logger)
 	if _is_stage_clear_result_prewarm_window(module_getter):
 		_update_stage_clear_result_prewarm(owner, module_getter, perf_logger)
@@ -67,6 +68,21 @@ func _update_result_texture_prewarm(module_getter: Callable, perf_logger: Object
 	var sample_start: int = _perf_begin(perf_logger)
 	resources.update_result_texture_prewarm()
 	_perf_end(perf_logger, "process.frame.result_texture_prewarm", sample_start)
+
+
+func _update_deferred_runtime_prewarm(module_getter: Callable, perf_logger: Object) -> void:
+	var prewarm_controller: Object = _get_module(
+		module_getter,
+		"battle_boot_resource_prewarm_controller"
+	)
+	if (
+		prewarm_controller == null
+		or not prewarm_controller.has_method("prewarm_deferred_runtime_resources_step")
+	):
+		return
+	var sample_start: int = _perf_begin(perf_logger)
+	prewarm_controller.prewarm_deferred_runtime_resources_step(module_getter)
+	_perf_end(perf_logger, "process.frame.deferred_runtime_prewarm", sample_start)
 
 
 func _update_stage_clear_result_prewarm(owner: Object, module_getter: Callable, perf_logger: Object) -> void:

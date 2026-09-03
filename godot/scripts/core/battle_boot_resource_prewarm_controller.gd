@@ -64,6 +64,9 @@ const MODULE_PHASE_SLOW_LOG_USEC := 50_000
 const SUBSTEP_TIME_BUDGET_USEC := 8000
 const SUBSTEP_MAX_CALLS_PER_BATCH := 128
 const BATTLE_PSO_PREWARMER_SCRIPT_PATH := "res://scripts/core/battle_pso_prewarmer.gd"
+const DEFERRED_RUNTIME_PREWARM_REVERSE_FIXTURE_ENV := (
+	"STUTTER_E_DISABLE_DEFERRED_RUNTIME_PREWARM_FIXTURE"
+)
 
 var battle_resources_prewarmed: bool = false
 var battle_core_resources_prewarmed: bool = false
@@ -99,6 +102,7 @@ var battle_runtime_perk_debug_prewarmed: bool = false
 var battle_character_info_prewarmed: bool = false
 var battle_character_info_lingpet_prewarmed_for_key := ""
 var battle_character_info_lingpet_prewarm_pet_ids: Array[String] = []
+var battle_lingpet_overflow_choice_assets_prewarmed := false
 var battle_stage_clear_result_shell_prewarmed: bool = false
 var battle_stage_clear_result_prewarmed: bool = false
 var battle_stage_clear_result_prewarmed_for := ""
@@ -132,6 +136,10 @@ class ModuleGetterRegistryAdapter:
 		if value is Object:
 			return value
 		return null
+
+
+static func is_deferred_runtime_prewarm_enabled() -> bool:
+	return not OS.has_environment(DEFERRED_RUNTIME_PREWARM_REVERSE_FIXTURE_ENV)
 
 
 func prewarm_battle_resources(owner: Object, module_getter: Callable) -> void:
@@ -394,6 +402,7 @@ func invalidate_stage_runtime_resources() -> void:
 	stage_runtime_prewarm_step_index = 0
 	stage_runtime_prewarm_detail_label = ""
 	battle_mythic_item_runtime_prewarmed = false
+	battle_lingpet_overflow_choice_assets_prewarmed = false
 
 
 func get_stage_runtime_prewarm_debug_label(owner: Object) -> String:
@@ -511,13 +520,12 @@ func _run_stage_runtime_prewarm_step(
 					return false
 			elif lingpet_runtime != null and lingpet_runtime.has_method("prewarm_assets"):
 				lingpet_runtime.prewarm_assets()
-			var overflow_choice_host: Object = _get_module(module_getter, "lingpet_overflow_choice_overlay_host")
-			if overflow_choice_host != null and overflow_choice_host.has_method("prewarm_assets_step"):
-				if not bool(overflow_choice_host.prewarm_assets_step()):
-					stage_runtime_prewarm_detail_label = "lingpet.overflow_choice_icons"
-					return false
-			elif overflow_choice_host != null and overflow_choice_host.has_method("prewarm_assets"):
-				overflow_choice_host.prewarm_assets()
+			if (
+				not is_deferred_runtime_prewarm_enabled()
+				and not _prewarm_lingpet_overflow_choice_assets_step(module_getter)
+			):
+				stage_runtime_prewarm_detail_label = "lingpet.overflow_choice_icons"
+				return false
 		11:
 			# Lingpet rail card art (the hatched companion's skill card rides every
 			# stage's boss skill rail, so warm it once here rather than lazy-loading
@@ -586,6 +594,31 @@ func prewarm_tower_ascent_runtime_step(
 		if Time.get_ticks_usec() >= deadline_usec:
 			return false
 	return false
+
+
+# Overflow-choice art cannot be shown before a scored round creates an excess
+# hatch. Keep it out of battle entry and finish it inside the existing visible
+# scoreboard pause after battle_playable.
+func prewarm_deferred_runtime_resources_step(module_getter: Callable) -> bool:
+	if not is_deferred_runtime_prewarm_enabled():
+		return true
+	return _prewarm_lingpet_overflow_choice_assets_step(module_getter)
+
+
+func _prewarm_lingpet_overflow_choice_assets_step(module_getter: Callable) -> bool:
+	if battle_lingpet_overflow_choice_assets_prewarmed:
+		return true
+	var overflow_choice_host: Object = _get_module(
+		module_getter,
+		"lingpet_overflow_choice_overlay_host"
+	)
+	if overflow_choice_host != null and overflow_choice_host.has_method("prewarm_assets_step"):
+		if not bool(overflow_choice_host.prewarm_assets_step()):
+			return false
+	elif overflow_choice_host != null and overflow_choice_host.has_method("prewarm_assets"):
+		overflow_choice_host.prewarm_assets()
+	battle_lingpet_overflow_choice_assets_prewarmed = true
+	return true
 
 
 func prewarm_tower_start_card_offer(owner: Object, module_getter: Callable) -> bool:

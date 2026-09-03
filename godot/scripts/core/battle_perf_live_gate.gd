@@ -70,7 +70,7 @@ const REPRESENTATIVE_ASSETS := [
 		"kind": "png",
 	},
 	{"path": "res://assets/bgm/character select.wav", "kind": "wav"},
-	{"path": "res://assets/bgm/stage1_shamanic_bell_rite_bgm.wav", "kind": "wav"},
+	{"path": "res://assets/bgm/stage1_shamanic_bell_rite_bgm.ogg", "kind": "ogg"},
 	{"path": "res://assets/sounds/stagestart_godot_short.wav", "kind": "wav"},
 ]
 
@@ -94,6 +94,11 @@ var _open_first3 := false
 var _open_excluded_idle_transition := false
 var _open_label_names := PackedStringArray()
 var _open_label_usec := PackedInt32Array()
+var _last_closed_frame_serial := 0
+var _last_closed_frame_population := NO_POPULATION
+var _last_closed_frame_delta_usec := 0
+var _last_closed_frame_primary_label := ""
+var _last_closed_frame_primary_work_usec := 0
 
 var _top_delta_usec := PackedInt32Array()
 var _top_label_0 := PackedStringArray()
@@ -428,6 +433,26 @@ func debug_build_snapshot(reason: String = "debug") -> Dictionary:
 	}
 
 
+# Probe-only E-4 attribution. Scalars are captured while the existing live gate
+# closes a frame; callers allocate the dictionary outside the shipping hot path.
+func get_last_closed_frame_work_snapshot() -> Dictionary:
+	if _last_closed_frame_serial <= 0:
+		return {}
+	var population_name := ""
+	if (
+		_last_closed_frame_population >= 0
+		and _last_closed_frame_population < POPULATION_NAMES.size()
+	):
+		population_name = str(POPULATION_NAMES[_last_closed_frame_population])
+	return {
+		"serial": _last_closed_frame_serial,
+		"population": population_name,
+		"delta_usec": _last_closed_frame_delta_usec,
+		"primary_label": _last_closed_frame_primary_label,
+		"primary_work_usec": _last_closed_frame_primary_work_usec,
+	}
+
+
 func debug_reset() -> void:
 	_active = false
 	_summary_emitted = false
@@ -455,6 +480,11 @@ func _begin_collection() -> void:
 	_frame_count = 0
 	_frame_overflow = false
 	_open_frame = false
+	_last_closed_frame_serial = 0
+	_last_closed_frame_population = NO_POPULATION
+	_last_closed_frame_delta_usec = 0
+	_last_closed_frame_primary_label = ""
+	_last_closed_frame_primary_work_usec = 0
 	_current_population = NO_POPULATION
 	_skip_next_idle_frame = false
 	_next_delta_population = NO_POPULATION
@@ -506,6 +536,11 @@ func _begin_collection() -> void:
 func _close_open_frame() -> void:
 	if not _open_frame:
 		return
+	_last_closed_frame_serial += 1
+	_last_closed_frame_population = _open_population
+	_last_closed_frame_delta_usec = _open_delta_usec
+	_last_closed_frame_primary_label = _open_label_names[0]
+	_last_closed_frame_primary_work_usec = _open_label_usec[0]
 	if _open_excluded_idle_transition:
 		_idle_transition_excluded_usec = _open_delta_usec
 		_idle_transition_excluded_labels = _build_open_labels()
@@ -1051,6 +1086,8 @@ func _header_matches(kind: String, header: PackedByteArray) -> bool:
 		return header.size() >= 8 and header.slice(0, 8) == PackedByteArray([137, 80, 78, 71, 13, 10, 26, 10])
 	if kind == "wav":
 		return header.size() >= 12 and header.slice(0, 4).get_string_from_ascii() == "RIFF" and header.slice(8, 12).get_string_from_ascii() == "WAVE"
+	if kind == "ogg":
+		return header.size() >= 4 and header.slice(0, 4).get_string_from_ascii() == "OggS"
 	if kind == "mp3":
 		if header.size() >= 3 and header.slice(0, 3).get_string_from_ascii() == "ID3":
 			return true

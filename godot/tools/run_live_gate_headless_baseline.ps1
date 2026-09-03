@@ -2,6 +2,9 @@ param(
     [string]$GodotExe = "",
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path,
     [switch]$AllowContendedDiagnostics,
+    [switch]$StutterEProductionComparison,
+    [ValidateSet("boot_warmup_finished", "battle_playable")]
+    [string]$ProbeStopBoundary = "boot_warmup_finished",
     [string]$FixturePath = "",
     [string]$BaselinePath = ""
 )
@@ -81,9 +84,29 @@ try {
         $previousPreference = $ErrorActionPreference
         $previousLiveGate = $env:PINGFIGHTER_LIVE_GATE
         $previousLiveGateDisable = $env:PINGFIGHTER_LIVE_GATE_DISABLE
+        $previousLoadingBudgetFixture = $env:STUTTER_E_DISABLE_LOADING_BUDGET_FIXTURE
+        $previousTextureWindowFixture = $env:STUTTER_E_DISABLE_TEXTURE_REQUEST_WINDOW_FIXTURE
+        $previousDeferredRuntimeFixture = $env:STUTTER_E_DISABLE_DEFERRED_RUNTIME_PREWARM_FIXTURE
+        $previousStage1OggFixture = $env:STUTTER_E_DISABLE_STAGE1_OGG_FIXTURE
         $ErrorActionPreference = "Continue"
         try {
-            if ($Mode -eq "on") {
+            if ($StutterEProductionComparison) {
+                $env:PINGFIGHTER_LIVE_GATE = "1"
+                $env:PINGFIGHTER_LIVE_GATE_DISABLE = "0"
+                if ($Mode -eq "off") {
+                    $env:STUTTER_E_DISABLE_LOADING_BUDGET_FIXTURE = "1"
+                    $env:STUTTER_E_DISABLE_TEXTURE_REQUEST_WINDOW_FIXTURE = "1"
+                    $env:STUTTER_E_DISABLE_DEFERRED_RUNTIME_PREWARM_FIXTURE = "1"
+                    $env:STUTTER_E_DISABLE_STAGE1_OGG_FIXTURE = "1"
+                }
+                else {
+                    Remove-Item Env:STUTTER_E_DISABLE_LOADING_BUDGET_FIXTURE -ErrorAction SilentlyContinue
+                    Remove-Item Env:STUTTER_E_DISABLE_TEXTURE_REQUEST_WINDOW_FIXTURE -ErrorAction SilentlyContinue
+                    Remove-Item Env:STUTTER_E_DISABLE_DEFERRED_RUNTIME_PREWARM_FIXTURE -ErrorAction SilentlyContinue
+                    Remove-Item Env:STUTTER_E_DISABLE_STAGE1_OGG_FIXTURE -ErrorAction SilentlyContinue
+                }
+            }
+            elseif ($Mode -eq "on") {
                 $env:PINGFIGHTER_LIVE_GATE = "1"
                 $env:PINGFIGHTER_LIVE_GATE_DISABLE = "0"
             }
@@ -92,12 +115,17 @@ try {
                 $env:PINGFIGHTER_LIVE_GATE_DISABLE = "1"
             }
             $output = & $godot --headless --max-fps 72 --path $projectResolved --log-file $logPath `
-                -s $probeScript -- "--live-gate-probe-mode=$Mode" 2>&1
+                -s $probeScript -- "--live-gate-probe-mode=$Mode" `
+                "--live-gate-probe-stop=$ProbeStopBoundary" 2>&1
             $exitCode = $LASTEXITCODE
         }
         finally {
             $env:PINGFIGHTER_LIVE_GATE = $previousLiveGate
             $env:PINGFIGHTER_LIVE_GATE_DISABLE = $previousLiveGateDisable
+            $env:STUTTER_E_DISABLE_LOADING_BUDGET_FIXTURE = $previousLoadingBudgetFixture
+            $env:STUTTER_E_DISABLE_TEXTURE_REQUEST_WINDOW_FIXTURE = $previousTextureWindowFixture
+            $env:STUTTER_E_DISABLE_DEFERRED_RUNTIME_PREWARM_FIXTURE = $previousDeferredRuntimeFixture
+            $env:STUTTER_E_DISABLE_STAGE1_OGG_FIXTURE = $previousStage1OggFixture
             $ErrorActionPreference = $previousPreference
         }
         $endSnapshotText = & $processProbe -ProjectPath $projectResolved -CurrentPid $PID -LogPath $logPath
@@ -111,15 +139,27 @@ try {
         if ([string]::IsNullOrWhiteSpace($marker)) {
             throw "probe marker missing for $slug (log: $logPath)"
         }
-        $payload = $marker.Substring('__LIVE_GATE_HEADLESS_RUN_JSON='.Length) | ConvertFrom-Json
+        # Windows PowerShell 5 rejects a standards-valid empty JSON property
+        # name. Probe buckets normalize current labels, and this keeps older
+        # diagnostic logs readable if an unattributed label still arrives.
+        $payloadJson = $marker.Substring('__LIVE_GATE_HEADLESS_RUN_JSON='.Length).Replace('"":', '"unattributed":')
+        $payload = $payloadJson | ConvertFrom-Json
         if ($exitCode -ne 0 -or [int]$payload.exit_code -ne 0) {
             throw "probe $slug failed: native=$exitCode payload=$($payload.exit_code) reason=$($payload.reason)"
         }
         $record = [ordered]@{
             mode = $Mode
             ordinal = $Ordinal
+            production_variant = if ($StutterEProductionComparison) {
+                if ($Mode -eq "off") { "reverse" } else { "candidate" }
+            }
+            else { "live_gate_$Mode" }
+            stop_boundary = [string]$payload.stop_boundary
             wall_ms = [double]$payload.wall_ms
             frame_count = [int]$payload.frame_count
+            frame_metrics = $payload.frame_metrics
+            boot_warmup_classification = $payload.boot_warmup_classification
+            post_warmup_classification = $payload.post_warmup_classification
             fps_cap = [int]$payload.fps_cap
             display_server = [string]$payload.display_server
             gate_active = [bool]$payload.gate_active
@@ -132,7 +172,7 @@ try {
             process_snapshot_end_path = $endTaskPath
         }
         $runRecords.Add($record)
-        $expectedGateActive = $Mode -eq "on"
+        $expectedGateActive = $StutterEProductionComparison -or $Mode -eq "on"
         if ($record.gate_active -ne $expectedGateActive) {
             throw "probe $slug gate activation mismatch: expected=$expectedGateActive actual=$($record.gate_active)"
         }
@@ -196,7 +236,7 @@ try {
         throw "baseline run order must be off1,on1,off2,on2; got $actualOrder"
     }
     foreach ($run in $runRecords) {
-        $expectedGateActive = $run.mode -eq "on"
+        $expectedGateActive = $StutterEProductionComparison -or $run.mode -eq "on"
         if ($run.gate_active -ne $expectedGateActive) {
             $invalidReasons.Add("gate_activation_mismatch:$($run.mode)$($run.ordinal)")
         }
@@ -241,6 +281,7 @@ try {
     $valid = $invalidReasons.Count -eq 0
     $baseline = [ordered]@{
         version = 1
+        comparison = if ($StutterEProductionComparison) { "stutter_e_production" } else { "live_gate_overhead" }
         valid = $valid
         status = if ($valid) { "measured" } else { "invalid" }
         tip = $tip
@@ -277,7 +318,12 @@ try {
     $baselineJson = $baseline | ConvertTo-Json -Compress -Depth 8
     if ($valid) {
         $resolvedBaselinePath = if ([string]::IsNullOrWhiteSpace($BaselinePath)) {
-            Join-Path $projectResolved ".tmp\live_gate_headless_baseline.json"
+            if ($StutterEProductionComparison) {
+                Join-Path $projectResolved ".tmp\stutter_e_loading_comparison.json"
+            }
+            else {
+                Join-Path $projectResolved ".tmp\live_gate_headless_baseline.json"
+            }
         }
         else {
             [System.IO.Path]::GetFullPath($BaselinePath)

@@ -3,7 +3,9 @@ extends RefCounted
 ## Owns the shared combat BGM catalog, ordered 24-track pool, and lazy player
 ## cache. Selection and playback state remain in StageBgmPlaybackController.
 
-const STAGE1_BGM_PATH := "res://assets/bgm/stage1_shamanic_bell_rite_bgm.wav"
+const STAGE1_BGM_PATH := "res://assets/bgm/stage1_shamanic_bell_rite_bgm.ogg"
+const STAGE1_BGM_REVERSE_WAV_PATH := "res://assets/bgm/stage1_shamanic_bell_rite_bgm.wav"
+const STAGE1_BGM_STREAMING_REVERSE_FIXTURE_ENV := "STUTTER_E_DISABLE_STAGE1_OGG_FIXTURE"
 const STAGE1_BGM_GAIN := 0.8
 const DEFAULT_BATTLE_BGM_GAIN := 0.8
 const ALLOW_IMMEDIATE_REPEAT := true
@@ -84,7 +86,13 @@ func get_stage_pool(stage: int) -> Array[String]:
 
 func get_spec(bgm_id: String) -> Dictionary:
 	var value: Variant = BGM_SPECS.get(bgm_id, null)
-	return value as Dictionary if value is Dictionary else {}
+	if not (value is Dictionary):
+		return {}
+	var spec: Dictionary = value
+	if bgm_id == "stage1" and OS.has_environment(STAGE1_BGM_STREAMING_REVERSE_FIXTURE_ENV):
+		spec = spec.duplicate()
+		spec["path"] = STAGE1_BGM_REVERSE_WAV_PATH
+	return spec
 
 
 func get_stream_path(bgm_id: String) -> String:
