@@ -83,7 +83,7 @@ func step(ball_pos: Vector2, effective_move: Vector2, ball_vel: Vector2, context
 
 		var paddle_result: Dictionary = collision_detector.check_paddles(ball_pos, ball_vel, ball_size, context)
 		if not paddle_result.is_empty():
-			paddle_result["ball_pos"] = ball_pos
+			paddle_result["ball_pos"] = paddle_result.get("ball_pos", ball_pos)
 			return paddle_result
 
 		var holy_barrier_result: Dictionary = collision_detector.check_holy_barrier(ball_pos, ball_vel, ball_size, context)
