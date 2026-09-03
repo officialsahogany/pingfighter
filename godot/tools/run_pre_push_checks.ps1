@@ -150,6 +150,7 @@ $focusedSmoke = @(
     "res://tests/default_dash_token_baseline_smoke.gd",
     "res://tests/pillar_liquid_fast_lod_polygon_smoke.gd",
     "res://tests/tower_ascent_route_serve_smoke.gd",
+    "res://tests/tower_ascent_route_wrap_escape_smoke.gd",
     "res://tests/tower_ascent_map_overlay_render_smoke.gd",
     "res://tests/tower_ascent_12_floor_map_smoke.gd",
     "res://tests/tower_ascent_map_topology_smoke.gd",

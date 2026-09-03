@@ -11503,7 +11503,16 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   the receipt and activation event (GRT-011). `tower_ascent_route_serve_runtime.gd`
   owns the selector ball's bottom-edge wrap: it preserves x and velocity while
   moving y to the ball radius, and only a physical node hit may start the normal
-  target-arrival presentation. The gold
+  target-arrival presentation. `tower_ascent_route_wrap_escape_smoke.gd` seals
+  the production-reachable aim angles emitted after the 0.35-second arm gate:
+  full 2.4-second oscillator sweeps at 72 and 60 Hz are crossed with calm/all-
+  strength bidirectional wind and one-, two-, and three-node layouts through
+  the live flight and playable-paddle path. Its 6,657-sample rev2 measurement
+  observed p50 `2.583s`, p95 `11.833s`, and max `23.194s`, so the literal
+  ceiling is `30.0s`. Exact calm `0.0°` exists only on the blocked begin frame;
+  the two worst reachable paddle-away observations were still misses at their
+  30-second censor and are explicitly non-gating, so they do not extend that
+  guarantee. The gold
   amount has one policy source,
   `tower_ascent_tuning.gd::ROUTE_PICKUP_GOLD_AMOUNT` (`100`, GRT-054), and the
   map/economy/feedback consumers must carry it unchanged; Muhon remains `1`.
