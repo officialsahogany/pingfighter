@@ -46,6 +46,9 @@ static func get_defeated_boss_draw_context(
 	stage5_hongryun_result_sheet: Texture2D = null,
 	stage5_hongryun_result_click_reaction_timer: float = StageClearResultActorDrawHelper.STAGE5_HONGRYUN_CLICK_TOTAL_DURATION,
 	stage5_hongryun_result_click_transition_base_frame: int = 0,
+	stage8_boss_defeat_sheet: Texture2D = null,
+	stage8_boss_defeat_click_reaction_timer: float = StageClearResultActorDrawHelper.STAGE8_MINOTAUR_CLICK_TOTAL_DURATION,
+	stage8_boss_defeat_click_transition_base_frame: int = 0,
 	stage7_boss_defeat_sheet: Texture2D = null,
 	stage7_boss_defeat_click_reaction_timer: float = StageClearResultActorDrawHelper.STAGE7_AKAMU_CLICK_TOTAL_DURATION,
 	stage7_boss_defeat_click_transition_base_frame: int = 0
@@ -76,6 +79,9 @@ static func get_defeated_boss_draw_context(
 		"stage5_hongryun_result_sheet": stage5_hongryun_result_sheet,
 		"stage5_hongryun_result_click_reaction_timer": stage5_hongryun_result_click_reaction_timer,
 		"stage5_hongryun_result_click_transition_base_frame": stage5_hongryun_result_click_transition_base_frame,
+		"stage8_boss_defeat_sheet": stage8_boss_defeat_sheet,
+		"stage8_boss_defeat_click_reaction_timer": stage8_boss_defeat_click_reaction_timer,
+		"stage8_boss_defeat_click_transition_base_frame": stage8_boss_defeat_click_transition_base_frame,
 		"stage7_boss_defeat_sheet": stage7_boss_defeat_sheet,
 		"stage7_boss_defeat_click_reaction_timer": stage7_boss_defeat_click_reaction_timer,
 		"stage7_boss_defeat_click_transition_base_frame": stage7_boss_defeat_click_transition_base_frame,
@@ -135,15 +141,15 @@ static func draw_defeated_boss(
 				canvas,
 				stage2_sheet,
 				draw_context.get("stage2_boss_defeat_click_reaction_sheet", null) as Texture2D,
-				StageClearResultActorDrawHelper.get_boss_defeat_reaction_state(
+				StageClearResultActorDrawHelper.get_stage2_boss_defeat_reaction_state(
 					float(draw_context.get("timer", 0.0)),
-					float(draw_context.get("stage2_boss_defeat_click_reaction_timer", StageClearResultActorDrawHelper.BOSS_DEFEAT_CLICK_TOTAL_DURATION)),
+					float(draw_context.get("stage2_boss_defeat_click_reaction_timer", StageClearResultActorDrawHelper.STAGE2_BOSS_DEFEAT_CLICK_TOTAL_DURATION)),
 					int(draw_context.get("stage2_boss_defeat_click_transition_base_frame", 0))
 				),
 				view_size,
 				draw_scale,
-				StageClearResultActorDrawHelper.BOSS_DEFEAT_LIVE2D_GRID_COLS,
-				StageClearResultActorDrawHelper.BOSS_DEFEAT_LIVE2D_CELL_SIZE,
+				StageClearResultActorDrawHelper.STAGE2_BOSS_DEFEAT_GRID_COLS,
+				StageClearResultActorDrawHelper.STAGE2_BOSS_DEFEAT_CELL_SIZE,
 				0.98
 			)
 		return {}
@@ -154,15 +160,15 @@ static func draw_defeated_boss(
 				canvas,
 				stage3_sheet,
 				draw_context.get("stage3_boss_defeat_click_reaction_sheet", null) as Texture2D,
-				StageClearResultActorDrawHelper.get_boss_defeat_reaction_state(
+				StageClearResultActorDrawHelper.get_stage3_boss_defeat_reaction_state(
 					float(draw_context.get("timer", 0.0)),
-					float(draw_context.get("stage3_boss_defeat_click_reaction_timer", StageClearResultActorDrawHelper.BOSS_DEFEAT_CLICK_TOTAL_DURATION)),
+					float(draw_context.get("stage3_boss_defeat_click_reaction_timer", StageClearResultActorDrawHelper.STAGE3_BOSS_DEFEAT_CLICK_TOTAL_DURATION)),
 					int(draw_context.get("stage3_boss_defeat_click_transition_base_frame", 0))
 				),
 				view_size,
 				draw_scale,
-				StageClearResultActorDrawHelper.BOSS_DEFEAT_LIVE2D_GRID_COLS,
-				StageClearResultActorDrawHelper.BOSS_DEFEAT_LIVE2D_CELL_SIZE,
+				StageClearResultActorDrawHelper.STAGE3_BOSS_DEFEAT_GRID_COLS,
+				StageClearResultActorDrawHelper.STAGE3_BOSS_DEFEAT_CELL_SIZE,
 				0.98
 			)
 		return {}
@@ -243,6 +249,16 @@ static func _get_stage_result_fallback_config(current_stage: int) -> Dictionary:
 				"rect_key": "stage7_boss_defeat_rect",
 				"click_rect_key": "stage7_boss_defeat_click_rect",
 			}
+		8:
+			return {
+				"stage": 8,
+				"sheet_key": "stage8_boss_defeat_sheet",
+				"reaction_timer_key": "stage8_boss_defeat_click_reaction_timer",
+				"transition_base_frame_key": "stage8_boss_defeat_click_transition_base_frame",
+				"default_reaction_timer": StageClearResultActorDrawHelper.STAGE8_MINOTAUR_CLICK_TOTAL_DURATION,
+				"rect_key": "stage8_boss_defeat_rect",
+				"click_rect_key": "stage8_boss_defeat_click_rect",
+			}
 	return {}
 
 
@@ -313,6 +329,17 @@ static func _draw_stage_result_fallback_actor(
 				reaction_timer,
 				transition_base_frame
 			)
+		8:
+			draw_rect = StageClearResultActorDrawHelper.draw_stage8_minotaur_defeated(
+				canvas,
+				sheet,
+				timer,
+				view_size,
+				draw_scale,
+				0.98,
+				reaction_timer,
+				transition_base_frame
+			)
 		_:
 			return {}
 
@@ -328,6 +355,7 @@ static func get_defeated_boss_draw_apply_result(
 	current_stage6_boss_defeat_click_rect: Rect2 = Rect2(),
 	current_stage4_ponk_boss_defeat_click_rect: Rect2 = Rect2(),
 	current_stage5_hongryun_result_click_rect: Rect2 = Rect2(),
+	current_stage8_boss_defeat_click_rect: Rect2 = Rect2(),
 	current_stage7_boss_defeat_click_rect: Rect2 = Rect2()
 ) -> Dictionary:
 	return _get_click_rect_apply_result(
@@ -337,6 +365,7 @@ static func get_defeated_boss_draw_apply_result(
 			current_stage6_boss_defeat_click_rect,
 			current_stage4_ponk_boss_defeat_click_rect,
 			current_stage5_hongryun_result_click_rect,
+			current_stage8_boss_defeat_click_rect,
 			current_stage7_boss_defeat_click_rect
 		)
 	)
@@ -348,6 +377,7 @@ static func get_defeated_boss_draw_scene_apply_result(
 	current_stage6_boss_defeat_click_rect: Rect2 = Rect2(),
 	current_stage4_ponk_boss_defeat_click_rect: Rect2 = Rect2(),
 	current_stage5_hongryun_result_click_rect: Rect2 = Rect2(),
+	current_stage8_boss_defeat_click_rect: Rect2 = Rect2(),
 	current_stage7_boss_defeat_click_rect: Rect2 = Rect2()
 ) -> Dictionary:
 	var payload_configs: Array[Dictionary] = _get_defeated_boss_click_rect_payload_configs(
@@ -355,6 +385,7 @@ static func get_defeated_boss_draw_scene_apply_result(
 		current_stage6_boss_defeat_click_rect,
 		current_stage4_ponk_boss_defeat_click_rect,
 		current_stage5_hongryun_result_click_rect,
+		current_stage8_boss_defeat_click_rect,
 		current_stage7_boss_defeat_click_rect
 	)
 	var apply_result: Dictionary = _get_click_rect_apply_result(draw_result, payload_configs)
@@ -368,6 +399,7 @@ static func _get_defeated_boss_click_rect_payload_configs(
 	current_stage6_boss_defeat_click_rect: Rect2,
 	current_stage4_ponk_boss_defeat_click_rect: Rect2,
 	current_stage5_hongryun_result_click_rect: Rect2,
+	current_stage8_boss_defeat_click_rect: Rect2,
 	current_stage7_boss_defeat_click_rect: Rect2
 ) -> Array[Dictionary]:
 	return [
@@ -390,6 +422,11 @@ static func _get_defeated_boss_click_rect_payload_configs(
 			"apply_key": "stage5_hongryun_result_click_rect",
 			"field_key": "_stage5_hongryun_result_click_rect",
 			"current_rect": current_stage5_hongryun_result_click_rect,
+		},
+		{
+			"apply_key": "stage8_boss_defeat_click_rect",
+			"field_key": "_stage8_boss_defeat_click_rect",
+			"current_rect": current_stage8_boss_defeat_click_rect,
 		},
 		{
 			"apply_key": "stage7_boss_defeat_click_rect",

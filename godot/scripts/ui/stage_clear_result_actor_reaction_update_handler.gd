@@ -14,6 +14,7 @@ static func get_actor_reaction_timer_context(
 	stage6_boss_defeat_click_reaction_timer: float = StageClearResultActorDrawHelper.STAGE6_TETRISER_CLICK_TOTAL_DURATION,
 	stage4_ponk_boss_defeat_click_reaction_timer: float = StageClearResultActorDrawHelper.BOSS_DEFEAT_CLICK_TOTAL_DURATION,
 	stage5_hongryun_result_click_reaction_timer: float = StageClearResultActorDrawHelper.STAGE5_HONGRYUN_CLICK_TOTAL_DURATION,
+	stage8_boss_defeat_click_reaction_timer: float = StageClearResultActorDrawHelper.STAGE8_MINOTAUR_CLICK_TOTAL_DURATION,
 	stage7_boss_defeat_click_reaction_timer: float = StageClearResultActorDrawHelper.STAGE7_AKAMU_CLICK_TOTAL_DURATION
 ) -> Dictionary:
 	return {
@@ -25,6 +26,7 @@ static func get_actor_reaction_timer_context(
 		"stage6_boss_defeat_click_reaction_timer": stage6_boss_defeat_click_reaction_timer,
 		"stage4_ponk_boss_defeat_click_reaction_timer": stage4_ponk_boss_defeat_click_reaction_timer,
 		"stage5_hongryun_result_click_reaction_timer": stage5_hongryun_result_click_reaction_timer,
+		"stage8_boss_defeat_click_reaction_timer": stage8_boss_defeat_click_reaction_timer,
 		"stage7_boss_defeat_click_reaction_timer": stage7_boss_defeat_click_reaction_timer,
 		"dalji_dialogue_timer": dalji_dialogue_timer,
 	}
@@ -90,12 +92,12 @@ static func _get_reaction_timer_payload_configs() -> Array[Dictionary]:
 		{
 			"apply_key": "stage2_boss_defeat_click_reaction_timer",
 			"field_key": "_stage2_boss_defeat_click_reaction_timer",
-			"total_duration": StageClearResultActorDrawHelper.BOSS_DEFEAT_CLICK_TOTAL_DURATION,
+			"total_duration": StageClearResultActorDrawHelper.STAGE2_BOSS_DEFEAT_CLICK_TOTAL_DURATION,
 		},
 		{
 			"apply_key": "stage3_boss_defeat_click_reaction_timer",
 			"field_key": "_stage3_boss_defeat_click_reaction_timer",
-			"total_duration": StageClearResultActorDrawHelper.BOSS_DEFEAT_CLICK_TOTAL_DURATION,
+			"total_duration": StageClearResultActorDrawHelper.STAGE3_BOSS_DEFEAT_CLICK_TOTAL_DURATION,
 		},
 		{
 			"apply_key": "stage4_ponk_boss_defeat_click_reaction_timer",
@@ -111,6 +113,11 @@ static func _get_reaction_timer_payload_configs() -> Array[Dictionary]:
 			"apply_key": "stage6_boss_defeat_click_reaction_timer",
 			"field_key": "_stage6_boss_defeat_click_reaction_timer",
 			"total_duration": StageClearResultActorDrawHelper.STAGE6_TETRISER_CLICK_TOTAL_DURATION,
+		},
+		{
+			"apply_key": "stage8_boss_defeat_click_reaction_timer",
+			"field_key": "_stage8_boss_defeat_click_reaction_timer",
+			"total_duration": StageClearResultActorDrawHelper.STAGE8_MINOTAUR_CLICK_TOTAL_DURATION,
 		},
 		{
 			"apply_key": "stage7_boss_defeat_click_reaction_timer",

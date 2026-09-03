@@ -37,6 +37,20 @@ const BOSS_DEFEAT_CLICK_RETURN_HOLD_DURATION := StageClearResultLive2DActorDrawH
 const BOSS_DEFEAT_CLICK_RETURN_FADE_DURATION := StageClearResultLive2DActorDrawHelper.BOSS_DEFEAT_CLICK_RETURN_FADE_DURATION
 const BOSS_DEFEAT_CLICK_TOTAL_DURATION := StageClearResultLive2DActorDrawHelper.BOSS_DEFEAT_CLICK_TOTAL_DURATION
 
+const STAGE2_BOSS_DEFEAT_FRAME_COUNT := StageClearResultLive2DActorDrawHelper.STAGE2_BOSS_DEFEAT_FRAME_COUNT
+const STAGE2_BOSS_DEFEAT_GRID_COLS := StageClearResultLive2DActorDrawHelper.STAGE2_BOSS_DEFEAT_GRID_COLS
+const STAGE2_BOSS_DEFEAT_CELL_SIZE := StageClearResultLive2DActorDrawHelper.STAGE2_BOSS_DEFEAT_CELL_SIZE
+const STAGE2_BOSS_DEFEAT_FRAME_INTERVAL := StageClearResultLive2DActorDrawHelper.STAGE2_BOSS_DEFEAT_FRAME_INTERVAL
+const STAGE2_BOSS_DEFEAT_CLICK_REACTION_DURATION := StageClearResultLive2DActorDrawHelper.STAGE2_BOSS_DEFEAT_CLICK_REACTION_DURATION
+const STAGE2_BOSS_DEFEAT_CLICK_TOTAL_DURATION := StageClearResultLive2DActorDrawHelper.STAGE2_BOSS_DEFEAT_CLICK_TOTAL_DURATION
+
+const STAGE3_BOSS_DEFEAT_FRAME_COUNT := StageClearResultLive2DActorDrawHelper.STAGE3_BOSS_DEFEAT_FRAME_COUNT
+const STAGE3_BOSS_DEFEAT_GRID_COLS := StageClearResultLive2DActorDrawHelper.STAGE3_BOSS_DEFEAT_GRID_COLS
+const STAGE3_BOSS_DEFEAT_CELL_SIZE := StageClearResultLive2DActorDrawHelper.STAGE3_BOSS_DEFEAT_CELL_SIZE
+const STAGE3_BOSS_DEFEAT_FRAME_INTERVAL := StageClearResultLive2DActorDrawHelper.STAGE3_BOSS_DEFEAT_FRAME_INTERVAL
+const STAGE3_BOSS_DEFEAT_CLICK_REACTION_DURATION := StageClearResultLive2DActorDrawHelper.STAGE3_BOSS_DEFEAT_CLICK_REACTION_DURATION
+const STAGE3_BOSS_DEFEAT_CLICK_TOTAL_DURATION := StageClearResultLive2DActorDrawHelper.STAGE3_BOSS_DEFEAT_CLICK_TOTAL_DURATION
+
 const STAGE5_HONGRYUN_RESULT_FRAME_COUNT := StageClearResultPulseActorDrawHelper.STAGE5_HONGRYUN_RESULT_FRAME_COUNT
 const STAGE5_HONGRYUN_RESULT_GRID_COLS := StageClearResultPulseActorDrawHelper.STAGE5_HONGRYUN_RESULT_GRID_COLS
 const STAGE5_HONGRYUN_RESULT_CELL_SIZE := StageClearResultPulseActorDrawHelper.STAGE5_HONGRYUN_RESULT_CELL_SIZE
@@ -68,6 +82,18 @@ const STAGE6_TETRISER_CLICK_TRANSITION_DURATION := StageClearResultPulseActorDra
 const STAGE6_TETRISER_CLICK_RETURN_HOLD_DURATION := StageClearResultPulseActorDrawHelper.STAGE6_TETRISER_CLICK_RETURN_HOLD_DURATION
 const STAGE6_TETRISER_CLICK_RETURN_FADE_DURATION := StageClearResultPulseActorDrawHelper.STAGE6_TETRISER_CLICK_RETURN_FADE_DURATION
 const STAGE6_TETRISER_CLICK_TOTAL_DURATION := StageClearResultPulseActorDrawHelper.STAGE6_TETRISER_CLICK_TOTAL_DURATION
+
+# Stage 8 미노타우로스 uses the shared pulse timing, but its AutoSprite defeat
+# sheet is 4x2 (1024x512), unlike Stage 6 Tetriser's 3x3 sheet.
+const STAGE8_MINOTAUR_DEFEAT_FRAME_COUNT := 8
+const STAGE8_MINOTAUR_DEFEAT_GRID_COLS := 4
+const STAGE8_MINOTAUR_DEFEAT_CELL_SIZE := Vector2(256.0, 256.0)
+const STAGE8_MINOTAUR_DEFEAT_FRAME_INTERVAL := StageClearResultPulseActorDrawHelper.STAGE6_TETRISER_DEFEAT_FRAME_INTERVAL
+const STAGE8_MINOTAUR_CLICK_REACTION_DURATION := StageClearResultPulseActorDrawHelper.STAGE6_TETRISER_CLICK_REACTION_DURATION
+const STAGE8_MINOTAUR_CLICK_TRANSITION_DURATION := StageClearResultPulseActorDrawHelper.STAGE6_TETRISER_CLICK_TRANSITION_DURATION
+const STAGE8_MINOTAUR_CLICK_RETURN_HOLD_DURATION := StageClearResultPulseActorDrawHelper.STAGE6_TETRISER_CLICK_RETURN_HOLD_DURATION
+const STAGE8_MINOTAUR_CLICK_RETURN_FADE_DURATION := StageClearResultPulseActorDrawHelper.STAGE6_TETRISER_CLICK_RETURN_FADE_DURATION
+const STAGE8_MINOTAUR_CLICK_TOTAL_DURATION := StageClearResultPulseActorDrawHelper.STAGE6_TETRISER_CLICK_TOTAL_DURATION
 
 
 static func get_dalji_reaction_state(
@@ -106,6 +132,30 @@ static func get_boss_defeat_reaction_state(
 	)
 
 
+static func get_stage2_boss_defeat_reaction_state(
+	base_timer: float,
+	reaction_timer: float,
+	transition_base_frame: int
+) -> Dictionary:
+	return StageClearResultLive2DActorDrawHelper.get_stage2_boss_defeat_reaction_state(
+		base_timer,
+		reaction_timer,
+		transition_base_frame
+	)
+
+
+static func get_stage3_boss_defeat_reaction_state(
+	base_timer: float,
+	reaction_timer: float,
+	transition_base_frame: int
+) -> Dictionary:
+	return StageClearResultLive2DActorDrawHelper.get_stage3_boss_defeat_reaction_state(
+		base_timer,
+		reaction_timer,
+		transition_base_frame
+	)
+
+
 static func get_stage5_hongryun_reaction_state(
 	base_timer: float,
 	reaction_timer: float,
@@ -119,6 +169,18 @@ static func get_stage5_hongryun_reaction_state(
 
 
 static func get_stage6_tetriser_reaction_state(
+	base_timer: float,
+	reaction_timer: float,
+	transition_base_frame: int
+) -> Dictionary:
+	return StageClearResultPulseActorDrawHelper.get_stage6_tetriser_reaction_state(
+		base_timer,
+		reaction_timer,
+		transition_base_frame
+	)
+
+
+static func get_stage8_minotaur_reaction_state(
 	base_timer: float,
 	reaction_timer: float,
 	transition_base_frame: int
@@ -197,6 +259,22 @@ static func get_stage5_hongryun_click_attempt(
 
 
 static func get_stage6_tetriser_click_attempt(
+	mouse_position: Vector2,
+	view_size: Vector2,
+	scale: float,
+	reaction_timer: float,
+	base_timer: float
+) -> Dictionary:
+	return StageClearResultPulseActorDrawHelper.get_stage6_tetriser_click_attempt(
+		mouse_position,
+		view_size,
+		scale,
+		reaction_timer,
+		base_timer
+	)
+
+
+static func get_stage8_minotaur_click_attempt(
 	mouse_position: Vector2,
 	view_size: Vector2,
 	scale: float,
@@ -350,6 +428,33 @@ static func draw_stage6_tetriser_defeated(
 		reaction_timer,
 		transition_base_frame
 	)
+
+
+static func draw_stage8_minotaur_defeated(
+	canvas: CanvasItem,
+	defeat_sheet: Texture2D,
+	timer: float,
+	view_size: Vector2,
+	scale: float,
+	alpha: float,
+	reaction_timer: float = STAGE8_MINOTAUR_CLICK_TOTAL_DURATION,
+	transition_base_frame: int = 0
+) -> Rect2:
+	var draw_rect: Rect2 = StageClearResultLayoutHelper.get_stage6_tetriser_result_draw_rect(view_size, scale)
+	var reaction_state: Dictionary = get_stage8_minotaur_reaction_state(timer, reaction_timer, transition_base_frame)
+	StageClearResultPulseActorDrawHelper.draw_pulse_result_sheet(
+		canvas,
+		defeat_sheet,
+		draw_rect,
+		reaction_state,
+		STAGE8_MINOTAUR_DEFEAT_GRID_COLS,
+		STAGE8_MINOTAUR_DEFEAT_CELL_SIZE,
+		scale,
+		alpha,
+		reaction_timer,
+		STAGE8_MINOTAUR_CLICK_TOTAL_DURATION
+	)
+	return draw_rect
 
 
 static func draw_player_victory_live2d(

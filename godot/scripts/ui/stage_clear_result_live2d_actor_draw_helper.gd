@@ -48,6 +48,29 @@ const BOSS_DEFEAT_CLICK_RETURN_HOLD_DURATION := 0.18
 const BOSS_DEFEAT_CLICK_RETURN_FADE_DURATION := 0.05
 const BOSS_DEFEAT_CLICK_TOTAL_DURATION := BOSS_DEFEAT_CLICK_REACTION_DURATION + BOSS_DEFEAT_CLICK_RETURN_HOLD_DURATION + BOSS_DEFEAT_CLICK_RETURN_FADE_DURATION
 
+# Stage 2 Cheongringwi owns separate high-resolution idle and click clips.
+# The 1024px source cells are capped to 896px at import (7 * 896 = 6272),
+# matching Yeonmyo's result quality while keeping the GPU upload bounded.
+const STAGE2_BOSS_DEFEAT_FRAME_COUNT := 49
+const STAGE2_BOSS_DEFEAT_GRID_COLS := 7
+const STAGE2_BOSS_DEFEAT_CELL_SIZE := Vector2(896.0, 896.0)
+const STAGE2_BOSS_DEFEAT_FRAME_INTERVAL := 0.042
+const STAGE2_BOSS_DEFEAT_CLICK_FRAME_INTERVAL := 0.042
+const STAGE2_BOSS_DEFEAT_CLICK_REACTION_DURATION := STAGE2_BOSS_DEFEAT_FRAME_COUNT * STAGE2_BOSS_DEFEAT_CLICK_FRAME_INTERVAL
+const STAGE2_BOSS_DEFEAT_CLICK_TOTAL_DURATION := STAGE2_BOSS_DEFEAT_CLICK_REACTION_DURATION + BOSS_DEFEAT_CLICK_RETURN_HOLD_DURATION + BOSS_DEFEAT_CLICK_RETURN_FADE_DURATION
+
+# Stage 3 Yeonmyo owns separate high-resolution idle and click clips. The
+# 1024px source cells are capped to 896px at import because the result actor
+# is displayed at 660px; this keeps the GPU upload bounded without upscaling
+# the source at draw time. Stage 4 Ponk keeps the generic 98-frame contract.
+const STAGE3_BOSS_DEFEAT_FRAME_COUNT := 49
+const STAGE3_BOSS_DEFEAT_GRID_COLS := 7
+const STAGE3_BOSS_DEFEAT_CELL_SIZE := Vector2(896.0, 896.0)
+const STAGE3_BOSS_DEFEAT_FRAME_INTERVAL := 0.042
+const STAGE3_BOSS_DEFEAT_CLICK_FRAME_INTERVAL := 0.042
+const STAGE3_BOSS_DEFEAT_CLICK_REACTION_DURATION := STAGE3_BOSS_DEFEAT_FRAME_COUNT * STAGE3_BOSS_DEFEAT_CLICK_FRAME_INTERVAL
+const STAGE3_BOSS_DEFEAT_CLICK_TOTAL_DURATION := STAGE3_BOSS_DEFEAT_CLICK_REACTION_DURATION + BOSS_DEFEAT_CLICK_RETURN_HOLD_DURATION + BOSS_DEFEAT_CLICK_RETURN_FADE_DURATION
+
 
 static func get_dalji_reaction_state(
 	base_timer: float,
@@ -106,6 +129,46 @@ static func get_boss_defeat_reaction_state(
 		BOSS_DEFEAT_CLICK_RETURN_HOLD_DURATION,
 		BOSS_DEFEAT_CLICK_RETURN_FADE_DURATION,
 		BOSS_DEFEAT_CLICK_TOTAL_DURATION
+	)
+
+
+static func get_stage2_boss_defeat_reaction_state(
+	base_timer: float,
+	reaction_timer: float,
+	transition_base_frame: int
+) -> Dictionary:
+	return StageClearResultClickReactionState.get_reaction_state(
+		base_timer,
+		STAGE2_BOSS_DEFEAT_FRAME_INTERVAL,
+		STAGE2_BOSS_DEFEAT_FRAME_COUNT,
+		reaction_timer,
+		STAGE2_BOSS_DEFEAT_CLICK_REACTION_DURATION,
+		STAGE2_BOSS_DEFEAT_CLICK_FRAME_INTERVAL,
+		BOSS_DEFEAT_CLICK_TRANSITION_DURATION,
+		transition_base_frame,
+		BOSS_DEFEAT_CLICK_RETURN_HOLD_DURATION,
+		BOSS_DEFEAT_CLICK_RETURN_FADE_DURATION,
+		STAGE2_BOSS_DEFEAT_CLICK_TOTAL_DURATION
+	)
+
+
+static func get_stage3_boss_defeat_reaction_state(
+	base_timer: float,
+	reaction_timer: float,
+	transition_base_frame: int
+) -> Dictionary:
+	return StageClearResultClickReactionState.get_reaction_state(
+		base_timer,
+		STAGE3_BOSS_DEFEAT_FRAME_INTERVAL,
+		STAGE3_BOSS_DEFEAT_FRAME_COUNT,
+		reaction_timer,
+		STAGE3_BOSS_DEFEAT_CLICK_REACTION_DURATION,
+		STAGE3_BOSS_DEFEAT_CLICK_FRAME_INTERVAL,
+		BOSS_DEFEAT_CLICK_TRANSITION_DURATION,
+		transition_base_frame,
+		BOSS_DEFEAT_CLICK_RETURN_HOLD_DURATION,
+		BOSS_DEFEAT_CLICK_RETURN_FADE_DURATION,
+		STAGE3_BOSS_DEFEAT_CLICK_TOTAL_DURATION
 	)
 
 
@@ -170,16 +233,27 @@ static func get_boss_defeat_click_attempt(
 		click_rect = StageClearResultLayoutHelper.get_stage3_boss_result_draw_rect(view_size, scale)
 	elif stage_id == 4:
 		click_rect = StageClearResultLayoutHelper.get_stage4_boss_result_draw_rect(view_size, scale)
+	var total_duration: float = BOSS_DEFEAT_CLICK_TOTAL_DURATION
+	var frame_interval: float = BOSS_DEFEAT_LIVE2D_FRAME_INTERVAL
+	var frame_count: int = BOSS_DEFEAT_LIVE2D_FRAME_COUNT
+	if stage_id == 2:
+		total_duration = STAGE2_BOSS_DEFEAT_CLICK_TOTAL_DURATION
+		frame_interval = STAGE2_BOSS_DEFEAT_FRAME_INTERVAL
+		frame_count = STAGE2_BOSS_DEFEAT_FRAME_COUNT
+	elif stage_id == 3:
+		total_duration = STAGE3_BOSS_DEFEAT_CLICK_TOTAL_DURATION
+		frame_interval = STAGE3_BOSS_DEFEAT_FRAME_INTERVAL
+		frame_count = STAGE3_BOSS_DEFEAT_FRAME_COUNT
 	return {
 		"click_rect": click_rect,
 		"attempt": StageClearResultClickReactionState.get_click_reaction_attempt(
 			mouse_position,
 			click_rect,
 			reaction_timer,
-			BOSS_DEFEAT_CLICK_TOTAL_DURATION,
+			total_duration,
 			base_timer,
-			BOSS_DEFEAT_LIVE2D_FRAME_INTERVAL,
-			BOSS_DEFEAT_LIVE2D_FRAME_COUNT
+			frame_interval,
+			frame_count
 		),
 	}
 
