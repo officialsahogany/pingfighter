@@ -1,3 +1,13 @@
+> **[폐기 - 2026-09-03]** 이 지시문은 사용자 판정으로 **폐기**되었다.
+> 공 wrap(하단 이탈 -> 같은 x 천장 재진입)은 구현하지 않는다.
+> 피드백17 문서 16항 "공이 플레이어 뒤로 넘어가면 선택지 중 랜덤하게
+> 한 곳으로 이동"이 이 요청을 대체했고, 그 동작은 이미 배선되어 있다
+> (`tower_ascent_route_serve_runtime.gd` STATUS_BACK_EXIT ->
+> `tower_ascent_flow_map_progress.gd` `_select_route_target_after_back_exit()`).
+> 아래 사양은 이력 보존용이다. **구현 근거로 삼지 마라.**
+> 상수 `TEMP_ROUTE_AIM_FLIGHT_BUDGET_SEC`, 회수 예고, wrap 연속성 씰은
+> 신설하지 않는다.
+
 # 지시문 W6-확정 — 공 wrap: **비행 시간 제한 후 자동 회수(B안)**
 
 - **발행**: 관제탑 2026-08-26. 대상: 브랜치
