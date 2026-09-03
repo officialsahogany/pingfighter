@@ -2,6 +2,9 @@ extends SceneTree
 
 const StageClearResultScreen := preload("res://scripts/core/stage_clear_result_screen.gd")
 const StageClearResultScreenStateHandler := preload("res://scripts/core/stage_clear_result_screen_state_handler.gd")
+const StageClearResultHandlerRegistry := preload("res://scripts/core/stage_clear_result_handler_registry.gd")
+const REGISTRY_FIELD_NAME := "_screen_state_handler"
+const REGISTRY_SERVICE_PATH := "res://scripts/core/stage_clear_result_screen_state_handler.gd"
 
 var _failures: Array[String] = []
 
@@ -158,7 +161,10 @@ func _verify_source_boundary() -> void:
 	var screen_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_screen.gd")
 	var registry_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_handler_registry.gd")
 	var handler_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_screen_state_handler.gd")
-	_expect(registry_source.find("StageClearResultScreenStateHandler.new()") >= 0, "handler registry should delegate screen state mutation to the state handler")
+	var lazy_route := '"%s": "%s"' % [REGISTRY_FIELD_NAME, REGISTRY_SERVICE_PATH]
+	_expect(registry_source.find(lazy_route) >= 0, "handler registry should route screen state mutation lazily")
+	_expect(StageClearResultHandlerRegistry.FIELD_NAMES.has(REGISTRY_FIELD_NAME), "handler registry should list the screen-state service field")
+	_expect(ResourceLoader.exists(REGISTRY_SERVICE_PATH), "screen-state registry path should resolve to a resource")
 	_expect(screen_source.find("func _apply_show_flow_state") < 0, "result screen should not keep show-state application inline")
 	_expect(screen_source.find("func _mark_finish_flow_inactive") < 0, "result screen should not keep finish marker wrappers")
 	_expect(screen_source.find("func _mark_spawn_not_pending") < 0, "result screen should not keep plaza-enter spawn marker wrappers")

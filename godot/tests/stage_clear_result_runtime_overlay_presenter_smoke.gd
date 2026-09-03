@@ -3,6 +3,9 @@ extends SceneTree
 const StageClearResultRuntimeOverlayPresenter := preload("res://scripts/ui/stage_clear_result_runtime_overlay_presenter.gd")
 const StageClearResultRuntimeOverlaySceneHandler := preload("res://scripts/ui/stage_clear_result_runtime_overlay_scene_handler.gd")
 const StageClearResultScene := preload("res://scripts/ui/stage_clear_result_scene.gd")
+const StageClearResultHandlerRegistry := preload("res://scripts/core/stage_clear_result_handler_registry.gd")
+const REGISTRY_FIELD_NAME := "_starpoint_choice_handler"
+const REGISTRY_SERVICE_PATH := "res://scripts/core/stage_clear_result_starpoint_choice_handler.gd"
 
 var _failures: Array[String] = []
 
@@ -211,7 +214,10 @@ func _verify_scene_delegates_runtime_overlay() -> void:
 	_expect(config_scene_handler_source.find("RuntimePerkIconRenderer.new()") >= 0, "config scene handler should create the default runtime perk icon renderer")
 	_expect(config_scene_handler_source.find("RuntimePerkOverlayRenderer.new()") >= 0, "config scene handler should create the default runtime perk overlay renderer")
 	var registry_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_handler_registry.gd")
-	_expect(registry_source.find("StageClearResultStarpointChoiceHandler.new()") >= 0, "handler registry should route starpoint choice flow through its handler")
+	var lazy_route := '"%s": "%s"' % [REGISTRY_FIELD_NAME, REGISTRY_SERVICE_PATH]
+	_expect(registry_source.find(lazy_route) >= 0, "handler registry should route starpoint choice flow lazily")
+	_expect(StageClearResultHandlerRegistry.FIELD_NAMES.has(REGISTRY_FIELD_NAME), "handler registry should list the starpoint-choice service field")
+	_expect(ResourceLoader.exists(REGISTRY_SERVICE_PATH), "starpoint-choice registry path should resolve to a resource")
 	_expect(screen_source.find("StageClearResultRuntimeOverlaySceneHandler.set_starpoint_choice_gate_active") < 0, "result screen should not write starpoint gate scene glue directly")
 	_expect(starpoint_choice_handler_source.find("StageClearResultRuntimeOverlaySceneHandler.set_starpoint_choice_gate_active") < 0, "starpoint choice handler should delegate starpoint gate scene glue")
 	_expect(starpoint_choice_state_source.find("StageClearResultRuntimeOverlaySceneHandler.set_starpoint_choice_gate_active") >= 0, "starpoint choice state should route starpoint gate scene glue through the runtime overlay scene handler")

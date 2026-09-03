@@ -44,14 +44,17 @@ func _verify_inactive_quake_decays_offset() -> void:
 
 
 func _verify_background_delegates_offset_state() -> void:
-	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var background_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_rock_frame_coordinator.gd")
 	_expect(
 		source.find("Stage2QuakeRockOffsetState.update_offset") >= 0,
-		"Stage 2 background source should call quake-rock offset state directly"
+		"Stage 2 rock-frame coordinator should call quake-rock offset state directly"
 	)
 	_expect(
-		source.find("func _update_quake_rock_offset") < 0,
-		"Stage 2 background source should not keep the quake-rock offset pass-through wrapper"
+		background_source.find("rock_frame_coordinator.advance(") >= 0
+			and background_source.find("Stage2QuakeRockOffsetState.") < 0
+			and source.find("func _update_quake_rock_offset") < 0,
+		"Stage 2 background should invoke the rock-frame coordinator without retaining offset wrappers"
 	)
 
 

@@ -86,26 +86,31 @@ func _verify_boss_cannon_start_from_context() -> void:
 
 func _verify_background_delegates_context_geometry() -> void:
 	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var starpoint_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_starpoint_coordinator.gd")
+	var water_coordinator_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_water_cannon_coordinator.gd")
 	var geometry_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_collision_geometry.gd")
 	_expect(
-		source.find("get_player_interaction_rects_from_context") >= 0,
-		"Stage 2 background source should delegate player interaction rect context assembly"
+		starpoint_source.find("get_player_interaction_rects_from_context") >= 0
+			and source.find("starpoint_coordinator.update_drops(") >= 0,
+		"Stage 2 background should call the starpoint coordinator that owns player interaction geometry"
 	)
 	_expect(
 		geometry_source.find("StagePlayerInteractionRects.get_player_interaction_rects_from_context") >= 0,
 		"Stage 2 collision geometry should delegate player interaction rect assembly to the common helper"
 	)
 	for path in [
-		"res://scripts/stages/stage1/stage1_balloon_event.gd",
-		"res://scripts/stages/stage3/stage3_boss_skill_state.gd",
-		"res://scripts/stages/stage4/stage4_bird_event.gd",
+		"res://scripts/stages/stage1/stage1_balloon_starpoint_state.gd",
+		"res://scripts/stages/stage3/stage3_starpoint_state.gd",
+		"res://scripts/stages/stage4/stage4_bird_starpoint_state.gd",
 	]:
 		var stage_source: String = FileAccess.get_file_as_string(path)
 		_expect(stage_source.find("StagePlayerInteractionRects.get_player_interaction_rects") >= 0, "%s should call the common player interaction rect helper" % path)
 		_expect(stage_source.find("func _get_player_interaction_rects") < 0, "%s should not keep a private player interaction rect helper" % path)
 	_expect(
-		source.find("get_boss_cannon_start_from_context") >= 0,
-		"Stage 2 background source should delegate boss cannon start context assembly"
+		water_coordinator_source.find("get_boss_cannon_start_from_context") >= 0
+			and source.find("water_cannon_coordinator.activate(") >= 0
+			and source.find("water_cannon_coordinator.update(") >= 0,
+		"Stage 2 background should call the water-cannon coordinator that owns cannon geometry"
 	)
 	_expect(
 		source.find("func _get_boss_cannon_start") < 0,

@@ -2,6 +2,9 @@ extends SceneTree
 
 const StageClearResultScreenStatusHandler := preload("res://scripts/core/stage_clear_result_screen_status_handler.gd")
 const StageClearResultScreen := preload("res://scripts/core/stage_clear_result_screen.gd")
+const StageClearResultHandlerRegistry := preload("res://scripts/core/stage_clear_result_handler_registry.gd")
+const REGISTRY_FIELD_NAME := "_screen_status_handler"
+const REGISTRY_SERVICE_PATH := "res://scripts/core/stage_clear_result_screen_status_handler.gd"
 
 var _failures: Array[String] = []
 
@@ -220,7 +223,10 @@ func _verify_source_boundary() -> void:
 	var registry_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_handler_registry.gd")
 	var handler_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_screen_status_handler.gd")
 	var screen_data_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_screen_status_screen_data.gd")
-	_expect(registry_source.find("StageClearResultScreenStatusHandler.new()") >= 0, "handler registry should delegate public status assembly")
+	var lazy_route := '"%s": "%s"' % [REGISTRY_FIELD_NAME, REGISTRY_SERVICE_PATH]
+	_expect(registry_source.find(lazy_route) >= 0, "handler registry should route public status assembly lazily")
+	_expect(StageClearResultHandlerRegistry.FIELD_NAMES.has(REGISTRY_FIELD_NAME), "handler registry should list the screen-status service field")
+	_expect(ResourceLoader.exists(REGISTRY_SERVICE_PATH), "screen-status registry path should resolve to a resource")
 	_expect(screen_source.find("\"rewards_granted\"") < 0, "result screen should not own reward status schema fields")
 	_expect(screen_source.find("\"pending_starpoint_choice_delay\"") < 0, "result screen should not own starpoint status schema fields")
 	_expect(screen_source.find("status.merge") < 0, "result screen should not merge handler status directly")

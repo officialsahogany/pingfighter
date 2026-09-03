@@ -1,6 +1,9 @@
 extends SceneTree
 
 const StageClearResultStageSnapshotBuilder := preload("res://scripts/core/stage_clear_result_stage_snapshot_builder.gd")
+const StageClearResultHandlerRegistry := preload("res://scripts/core/stage_clear_result_handler_registry.gd")
+const REGISTRY_FIELD_NAME := "_stage_snapshot_builder"
+const REGISTRY_SERVICE_PATH := "res://scripts/core/stage_clear_result_stage_snapshot_builder.gd"
 
 var _failures: Array[String] = []
 
@@ -157,7 +160,10 @@ func _verify_screen_delegates_snapshot_builder() -> void:
 	var diff_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_stage_reward_diff_data.gd")
 	var item_reward_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_stage_item_reward_data.gd")
 	var perk_reward_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_stage_perk_reward_data.gd")
-	_expect(registry_source.find("StageClearResultStageSnapshotBuilder.new()") >= 0, "handler registry should own the stage snapshot builder instance")
+	var lazy_route := '"%s": "%s"' % [REGISTRY_FIELD_NAME, REGISTRY_SERVICE_PATH]
+	_expect(registry_source.find(lazy_route) >= 0, "handler registry should own the stage snapshot builder through the lazy route")
+	_expect(StageClearResultHandlerRegistry.FIELD_NAMES.has(REGISTRY_FIELD_NAME), "handler registry should list the stage-snapshot service field")
+	_expect(ResourceLoader.exists(REGISTRY_SERVICE_PATH), "stage-snapshot registry path should resolve to a resource")
 	_expect(screen_source.find(".build_progress_snapshot(") >= 0, "result screen should delegate progress snapshots")
 	_expect(screen_source.find(".build_stage_reward_snapshot(") < 0, "result screen should not build show-time stage reward snapshots directly")
 	_expect(show_flow_source.find("StageClearResultShowStateData.build_show_state") >= 0, "show flow handler should delegate show-time stage reward snapshot flow")

@@ -36,14 +36,17 @@ func _verify_quake_screen_offset() -> void:
 
 
 func _verify_background_delegates_quake_screen_offset() -> void:
-	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var background_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_quake_coordinator.gd")
 	_expect(
 		source.find("Stage2QuakeScreenShakeState.get_offset") >= 0,
-		"Stage 2 background source should call the quake screen offset helper directly"
+		"Stage 2 quake coordinator should call the screen-offset helper directly"
 	)
 	_expect(
-		source.find("func _get_quake_screen_offset") < 0,
-		"Stage 2 background source should not keep the quake screen offset pass-through wrapper"
+		background_source.find("quake_coordinator.update(") >= 0
+			and background_source.find("Stage2QuakeScreenShakeState.") < 0
+			and source.find("func _get_quake_screen_offset") < 0,
+		"Stage 2 background should invoke the quake coordinator without retaining screen-offset wrappers"
 	)
 
 

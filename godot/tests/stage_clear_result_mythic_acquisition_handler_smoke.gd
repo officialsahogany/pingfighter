@@ -1,6 +1,9 @@
 extends SceneTree
 
 const StageClearResultMythicAcquisitionHandler := preload("res://scripts/core/stage_clear_result_mythic_acquisition_handler.gd")
+const StageClearResultHandlerRegistry := preload("res://scripts/core/stage_clear_result_handler_registry.gd")
+const REGISTRY_FIELD_NAME := "_mythic_acquisition_handler"
+const REGISTRY_SERVICE_PATH := "res://scripts/core/stage_clear_result_mythic_acquisition_handler.gd"
 
 var _failures: Array[String] = []
 
@@ -97,7 +100,10 @@ func _verify_source_boundary() -> void:
 	var screen_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_screen.gd")
 	var registry_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_handler_registry.gd")
 	var handler_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_mythic_acquisition_handler.gd")
-	_expect(registry_source.find("StageClearResultMythicAcquisitionHandler.new()") >= 0, "handler registry should delegate mythic acquisition glue to its handler")
+	var lazy_route := '"%s": "%s"' % [REGISTRY_FIELD_NAME, REGISTRY_SERVICE_PATH]
+	_expect(registry_source.find(lazy_route) >= 0, "handler registry should route mythic acquisition glue lazily")
+	_expect(StageClearResultHandlerRegistry.FIELD_NAMES.has(REGISTRY_FIELD_NAME), "handler registry should list the mythic-acquisition service field")
+	_expect(ResourceLoader.exists(REGISTRY_SERVICE_PATH), "mythic-acquisition registry path should resolve to a resource")
 	_expect(screen_source.find("func _update_mythic_acquisition_cinematic") < 0, "result screen should not own mythic acquisition update glue")
 	_expect(screen_source.find("func _handle_mythic_acquisition_input") < 0, "result screen should not own mythic acquisition input glue")
 	_expect(screen_source.find("func _raise_result_mythic_acquisition_cinematic") < 0, "result screen should not own mythic acquisition raise glue")

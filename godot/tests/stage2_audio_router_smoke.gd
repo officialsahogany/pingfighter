@@ -105,19 +105,44 @@ func _verify_stage2_effect_cues() -> void:
 
 
 func _verify_background_delegates_audio_router() -> void:
-	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
-	_expect(source.find("Stage2AudioRouter.sync_quake_loop") >= 0, "Stage 2 background should delegate quake loop sync")
-	_expect(source.find("Stage2AudioRouter.play_quake_loop") >= 0, "Stage 2 background should delegate quake loop start")
-	_expect(source.find("Stage2AudioRouter.stop_quake_loop") >= 0, "Stage 2 background should delegate quake loop stop")
-	_expect(source.find("Stage2AudioRouter.play_boss_cry") >= 0, "Stage 2 background should delegate boss cry audio")
-	_expect(source.find("Stage2AudioRouter.play_rock_spawn") >= 0, "Stage 2 background should delegate rock spawn audio")
-	_expect(source.find("Stage2AudioRouter.play_rock_break") >= 0, "Stage 2 background should delegate rock break audio")
-	_expect(source.find("Stage2AudioRouter.play_rock_hit") >= 0, "Stage 2 background should delegate rock hit audio")
-	_expect(source.find("Stage2AudioRouter.play_hydro") >= 0, "Stage 2 background should delegate hydro audio")
-	_expect(source.find("Stage2AudioRouter.play_starpoint_collect") >= 0, "Stage 2 background should delegate starpoint audio")
-	_expect(source.find("func _resolve_rage_audio") < 0, "Stage 2 background should not keep the old rage audio resolver")
-	_expect(source.find("func _play_boss_rage_cry") < 0, "Stage 2 background should not keep the old boss cry audio wrapper")
-	_expect(source.find("func _play_rock_break_audio") < 0, "Stage 2 background should not keep the old rock break audio wrapper")
+	var background_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var starpoint_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_starpoint_coordinator.gd")
+	var lifecycle_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_rock_lifecycle_coordinator.gd")
+	var rock_feedback_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_rock_feedback_coordinator.gd")
+	var water_impact_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_water_cannon_impact_coordinator.gd")
+	var water_coordinator_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_water_cannon_coordinator.gd")
+	var rage_coordinator_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_boss_rage_coordinator.gd")
+	var fragment_hit_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_water_fragment_player_hit_applier.gd")
+	_expect(rage_coordinator_source.find("Stage2AudioRouter.sync_quake_loop") >= 0, "Stage 2 rage coordinator should delegate quake loop sync")
+	_expect(rage_coordinator_source.find("Stage2AudioRouter.play_quake_loop") >= 0, "Stage 2 rage coordinator should delegate quake loop start")
+	_expect(rage_coordinator_source.find("Stage2AudioRouter.stop_quake_loop") >= 0, "Stage 2 rage coordinator should delegate quake loop stop")
+	_expect(rage_coordinator_source.find("Stage2AudioRouter.play_boss_cry") >= 0, "Stage 2 rage coordinator should delegate boss cry audio")
+	_expect(lifecycle_source.find("Stage2AudioRouter.play_rock_spawn") >= 0, "Stage 2 rock lifecycle should delegate spawn audio")
+	_expect(
+		rock_feedback_source.find("Stage2AudioRouter.play_rock_break") >= 0
+			and water_impact_source.find("Stage2AudioRouter.play_rock_break") >= 0,
+		"Stage 2 rock feedback owners should delegate normal and water-cannon break audio"
+	)
+	_expect(
+		rock_feedback_source.find("Stage2AudioRouter.play_rock_hit") >= 0
+			and fragment_hit_source.find("Stage2AudioRouter.play_rock_hit") >= 0,
+		"Stage 2 rock feedback owners should delegate rock and fragment hit audio"
+	)
+	_expect(water_coordinator_source.find("Stage2AudioRouter.play_hydro") >= 0, "Stage 2 water-cannon coordinator should delegate hydro audio")
+	_expect(starpoint_source.find("Stage2AudioRouter.play_starpoint_collect") >= 0, "Stage 2 starpoint coordinator should delegate collection audio")
+	_expect(
+		background_source.find("boss_rage_coordinator.update(") >= 0
+			and background_source.find("rock_lifecycle_coordinator.spawn_quake_rocks(") >= 0
+			and background_source.find("rock_feedback_coordinator.apply_hit(") >= 0
+			and background_source.find("water_cannon_coordinator.update(") >= 0
+			and background_source.find("starpoint_coordinator.collect_drop(") >= 0
+			and water_coordinator_source.find("impact_coordinator.finish_impact(") >= 0
+			and water_coordinator_source.find("player_hit_applier.apply(") >= 0,
+		"Stage 2 callers should invoke every coordinator that owns an audio route"
+	)
+	_expect(background_source.find("func _resolve_rage_audio") < 0, "Stage 2 background should not keep the old rage audio resolver")
+	_expect(background_source.find("func _play_boss_rage_cry") < 0, "Stage 2 background should not keep the old boss cry audio wrapper")
+	_expect(background_source.find("func _play_rock_break_audio") < 0, "Stage 2 background should not keep the old rock break audio wrapper")
 
 
 func _expect(condition: bool, message: String) -> void:

@@ -112,28 +112,31 @@ func _verify_boss_launch_guard() -> void:
 
 
 func _verify_background_delegates_quake_ball_motion() -> void:
-	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var background_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_quake_coordinator.gd")
 	_expect(
 		source.find("Stage2QuakeBallMotionState.get_impulse_scale") >= 0,
-		"Stage 2 background source should call quake impulse scale helper directly"
+		"Stage 2 quake coordinator should call the impulse-scale helper directly"
 	)
 	_expect(
 		source.find("Stage2QuakeBallMotionState.apply_player_pull") >= 0,
-		"Stage 2 background source should call quake player-pull helper directly"
+		"Stage 2 quake coordinator should call the player-pull helper directly"
 	)
 	_expect(
 		source.find("Stage2QuakeBallMotionState.apply_original_speed_cap") >= 0,
-		"Stage 2 background source should call quake speed-cap helper directly"
+		"Stage 2 quake coordinator should call the speed-cap helper directly"
 	)
 	_expect(
 		source.find("Stage2QuakeBallMotionState.apply_boss_launch_guard") >= 0,
-		"Stage 2 background source should keep boss launch guard delegated"
+		"Stage 2 quake coordinator should keep boss launch guard delegated"
 	)
 	_expect(
-		source.find("func _get_quake_impulse_scale") < 0
+		background_source.find("quake_coordinator.apply_ball_motion(") >= 0
+		and background_source.find("Stage2QuakeBallMotionState.") < 0
+		and source.find("func _get_quake_impulse_scale") < 0
 		and source.find("func _apply_quake_player_pull") < 0
 		and source.find("func _apply_quake_original_speed_cap") < 0,
-		"Stage 2 background source should not keep quake ball pass-through wrappers"
+		"Stage 2 background should invoke the quake coordinator without retaining quake-ball wrappers"
 	)
 
 

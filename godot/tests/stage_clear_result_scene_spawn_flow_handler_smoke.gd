@@ -2,6 +2,9 @@ extends SceneTree
 
 const StageClearResultSceneSpawnFlowHandler := preload("res://scripts/core/stage_clear_result_scene_spawn_flow_handler.gd")
 const StageClearResultScreen := preload("res://scripts/core/stage_clear_result_screen.gd")
+const StageClearResultHandlerRegistry := preload("res://scripts/core/stage_clear_result_handler_registry.gd")
+const REGISTRY_FIELD_NAME := "_scene_spawn_flow_handler"
+const REGISTRY_SERVICE_PATH := "res://scripts/core/stage_clear_result_scene_spawn_flow_handler.gd"
 
 var _failures: Array[String] = []
 
@@ -752,7 +755,10 @@ func _verify_source_boundary() -> void:
 	var screen_data_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_scene_spawn_screen_data.gd")
 	var screen_pending_data_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_scene_spawn_screen_pending_data.gd")
 	var shell_data_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_scene_spawn_shell_data.gd")
-	_expect(registry_source.find("StageClearResultSceneSpawnFlowHandler.new()") >= 0, "handler registry should delegate result scene spawn flow")
+	var lazy_route := '"%s": "%s"' % [REGISTRY_FIELD_NAME, REGISTRY_SERVICE_PATH]
+	_expect(registry_source.find(lazy_route) >= 0, "handler registry should route result scene spawn flow lazily")
+	_expect(StageClearResultHandlerRegistry.FIELD_NAMES.has(REGISTRY_FIELD_NAME), "handler registry should list the scene-spawn service field")
+	_expect(ResourceLoader.exists(REGISTRY_SERVICE_PATH), "scene-spawn registry path should resolve to a resource")
 	_expect(screen_source.find("_scene_shell_handler.prewarm_assets_step") < 0, "result screen should not directly advance scene-shell prewarm")
 	_expect(screen_source.find("_scene_shell_handler.spawn_scene") < 0, "result screen should not directly spawn the result scene")
 	_expect(screen_source.find("_scene_shell_handler.are_assets_ready_for_spawn") < 0, "result screen should not directly inspect scene-shell readiness")

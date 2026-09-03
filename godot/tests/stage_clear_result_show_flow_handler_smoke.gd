@@ -2,6 +2,9 @@ extends SceneTree
 
 const StageClearResultScreen := preload("res://scripts/core/stage_clear_result_screen.gd")
 const StageClearResultShowFlowHandler := preload("res://scripts/core/stage_clear_result_show_flow_handler.gd")
+const StageClearResultHandlerRegistry := preload("res://scripts/core/stage_clear_result_handler_registry.gd")
+const REGISTRY_FIELD_NAME := "_show_flow_handler"
+const REGISTRY_SERVICE_PATH := "res://scripts/core/stage_clear_result_show_flow_handler.gd"
 
 var _failures: Array[String] = []
 
@@ -331,7 +334,10 @@ func _verify_source_boundary() -> void:
 	var handler_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_show_flow_handler.gd")
 	var state_data_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_show_state_data.gd")
 	var screen_data_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_show_screen_data.gd")
-	_expect(registry_source.find("StageClearResultShowFlowHandler.new()") >= 0, "handler registry should delegate show flow setup")
+	var lazy_route := '"%s": "%s"' % [REGISTRY_FIELD_NAME, REGISTRY_SERVICE_PATH]
+	_expect(registry_source.find(lazy_route) >= 0, "handler registry should route show flow setup lazily")
+	_expect(StageClearResultHandlerRegistry.FIELD_NAMES.has(REGISTRY_FIELD_NAME), "handler registry should list the show-flow service field")
+	_expect(ResourceLoader.exists(REGISTRY_SERVICE_PATH), "show-flow registry path should resolve to a resource")
 	_expect(screen_source.find("build_show_state(") < 0, "result screen should not pass show-flow dependencies directly")
 	_expect(screen_source.find("apply_show_state") < 0, "result screen should not apply show state directly")
 	_expect(screen_source.find("start_show_scene_spawn_from_screen") < 0, "result screen should not start show-spawn flow directly")

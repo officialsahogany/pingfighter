@@ -21,9 +21,17 @@ func _init() -> void:
 	_expect(is_equal_approx(float(large_rock.get("strength", 0.0)), 1.65), "absorbed rock strength should clamp high")
 	_expect(normal_rock.get("color", null) == Color(0.48, 0.92, 0.78, 1.0), "absorbed rock color should stay tuned")
 
-	var source := FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
-	_expect(source.find("Stage2ChaosAbsorbPayloadFactory.build_absorbed_splash_payload") >= 0, "Stage 2 background should delegate absorbed splash payloads")
-	_expect(source.find("Stage2ChaosAbsorbPayloadFactory.build_absorbed_rock_payload") >= 0, "Stage 2 background should delegate absorbed rock payloads")
+	var background_source := FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var frame_source := FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_rock_frame_coordinator.gd")
+	var coordinator_source := FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_chaos_rock_absorb_coordinator.gd")
+	_expect(coordinator_source.find("Stage2ChaosAbsorbPayloadFactory.build_absorbed_splash_payload") >= 0, "Stage 2 Chaos coordinator should delegate absorbed splash payloads")
+	_expect(coordinator_source.find("Stage2ChaosAbsorbPayloadFactory.build_absorbed_rock_payload") >= 0, "Stage 2 Chaos coordinator should delegate absorbed rock payloads")
+	_expect(
+		background_source.find("chaos_rock_coordinator.refresh_absorption(") >= 0
+			and background_source.find("rock_frame_coordinator.advance(") >= 0
+			and frame_source.find("chaos_rock_coordinator.queue_absorbed_rock(") >= 0,
+		"Stage 2 background and rock-frame caller should invoke the Chaos absorption coordinator"
+	)
 
 	var modules: Dictionary = GameplayStageModuleCatalog.MODULES
 	_expect(modules.has("stage2_chaos_absorb_payload_factory"), "stage module catalog should list the Stage 2 chaos absorb payload factory")

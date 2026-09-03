@@ -2,6 +2,9 @@ extends SceneTree
 
 const StageClearResultRuntimeContextHandler := preload("res://scripts/core/stage_clear_result_runtime_context_handler.gd")
 const StageClearResultScreen := preload("res://scripts/core/stage_clear_result_screen.gd")
+const StageClearResultHandlerRegistry := preload("res://scripts/core/stage_clear_result_handler_registry.gd")
+const REGISTRY_FIELD_NAME := "_runtime_context_handler"
+const REGISTRY_SERVICE_PATH := "res://scripts/core/stage_clear_result_runtime_context_handler.gd"
 
 var _failures: Array[String] = []
 
@@ -181,7 +184,10 @@ func _verify_screen_source_boundary() -> void:
 	var registry_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_handler_registry.gd")
 	var handler_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_runtime_context_handler.gd")
 	var context_data_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_runtime_context_data.gd")
-	_expect(registry_source.find("StageClearResultRuntimeContextHandler.new()") >= 0, "handler registry should own runtime context through the handler")
+	var lazy_route := '"%s": "%s"' % [REGISTRY_FIELD_NAME, REGISTRY_SERVICE_PATH]
+	_expect(registry_source.find(lazy_route) >= 0, "handler registry should own runtime context through the lazy route")
+	_expect(StageClearResultHandlerRegistry.FIELD_NAMES.has(REGISTRY_FIELD_NAME), "handler registry should list the runtime-context service field")
+	_expect(ResourceLoader.exists(REGISTRY_SERVICE_PATH), "runtime-context registry path should resolve to a resource")
 	_expect(screen_source.find("\"stage5_hongryun_state\"") < 0, "result screen should not perform Stage 5 registry lookups directly")
 	_expect(screen_source.find("\"stage6_tetriser_state\"") < 0, "result screen should not perform Stage 6 registry lookups directly")
 	_expect(screen_source.find("func _get_score_snapshot") < 0, "result screen should not keep score snapshot pass-through helpers")

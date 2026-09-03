@@ -1,6 +1,9 @@
 extends SceneTree
 
 const StageClearResultStarpointChoiceHandler := preload("res://scripts/core/stage_clear_result_starpoint_choice_handler.gd")
+const StageClearResultHandlerRegistry := preload("res://scripts/core/stage_clear_result_handler_registry.gd")
+const REGISTRY_FIELD_NAME := "_starpoint_choice_handler"
+const REGISTRY_SERVICE_PATH := "res://scripts/core/stage_clear_result_starpoint_choice_handler.gd"
 
 var _failures: Array[String] = []
 
@@ -181,7 +184,10 @@ func _verify_source_boundary() -> void:
 	var choice_state_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_starpoint_choice_state.gd")
 	var open_data_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_starpoint_choice_open_data.gd")
 	var reward_data_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_starpoint_perk_reward_data.gd")
-	_expect(registry_source.find("StageClearResultStarpointChoiceHandler.new()") >= 0, "handler registry should delegate starpoint choice flow to its handler")
+	var lazy_route := '"%s": "%s"' % [REGISTRY_FIELD_NAME, REGISTRY_SERVICE_PATH]
+	_expect(registry_source.find(lazy_route) >= 0, "handler registry should route starpoint choice flow lazily")
+	_expect(StageClearResultHandlerRegistry.FIELD_NAMES.has(REGISTRY_FIELD_NAME), "handler registry should list the starpoint-choice service field")
+	_expect(ResourceLoader.exists(REGISTRY_SERVICE_PATH), "starpoint-choice registry path should resolve to a resource")
 	_expect(screen_source.find("_pending_starpoint_choice_delay") < 0, "result screen should not own starpoint choice delay state")
 	_expect(screen_source.find("set_starpoint_choice_gate_active") < 0, "result screen should not write starpoint gate scene fields directly")
 	_expect(handler_source.find("StageClearResultStarpointChoiceState") >= 0, "starpoint choice handler should delegate choice-state storage")

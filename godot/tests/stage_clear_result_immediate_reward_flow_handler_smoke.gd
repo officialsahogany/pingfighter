@@ -3,6 +3,9 @@ extends SceneTree
 const StageClearResultImmediateRewardFlowHandler := preload("res://scripts/core/stage_clear_result_immediate_reward_flow_handler.gd")
 const StageClearResultImmediateRewardFlowData := preload("res://scripts/core/stage_clear_result_immediate_reward_flow_data.gd")
 const StageClearResultScreen := preload("res://scripts/core/stage_clear_result_screen.gd")
+const StageClearResultHandlerRegistry := preload("res://scripts/core/stage_clear_result_handler_registry.gd")
+const REGISTRY_FIELD_NAME := "_immediate_reward_flow_handler"
+const REGISTRY_SERVICE_PATH := "res://scripts/core/stage_clear_result_immediate_reward_flow_handler.gd"
 
 var _failures: Array[String] = []
 
@@ -225,7 +228,10 @@ func _verify_source_boundary() -> void:
 	var registry_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_handler_registry.gd")
 	var handler_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_immediate_reward_flow_handler.gd")
 	var flow_data_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_immediate_reward_flow_data.gd")
-	_expect(registry_source.find("StageClearResultImmediateRewardFlowHandler.new()") >= 0, "handler registry should delegate immediate reward followup flow")
+	var lazy_route := '"%s": "%s"' % [REGISTRY_FIELD_NAME, REGISTRY_SERVICE_PATH]
+	_expect(registry_source.find(lazy_route) >= 0, "handler registry should route immediate reward followup flow lazily")
+	_expect(StageClearResultHandlerRegistry.FIELD_NAMES.has(REGISTRY_FIELD_NAME), "handler registry should list the immediate-reward service field")
+	_expect(ResourceLoader.exists(REGISTRY_SERVICE_PATH), "immediate-reward registry path should resolve to a resource")
 	_expect(screen_source.find("func _grant_immediate_box_reward") < 0, "result screen should not keep immediate reward pass-through helpers")
 	_expect(screen_source.find("func _sync_result_scene_visibility") < 0, "result screen should not keep result-scene visibility pass-through helpers")
 	_expect(screen_source.find("\"defer_starpoint_choice\"") < 0, "result screen should not branch on deferred starpoint reward result keys directly")

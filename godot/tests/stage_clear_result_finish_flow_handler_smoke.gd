@@ -1,6 +1,9 @@
 extends SceneTree
 
 const StageClearResultFinishFlowHandler := preload("res://scripts/core/stage_clear_result_finish_flow_handler.gd")
+const StageClearResultHandlerRegistry := preload("res://scripts/core/stage_clear_result_handler_registry.gd")
+const REGISTRY_FIELD_NAME := "_finish_flow_handler"
+const REGISTRY_SERVICE_PATH := "res://scripts/core/stage_clear_result_finish_flow_handler.gd"
 
 var _failures: Array[String] = []
 
@@ -380,7 +383,10 @@ func _verify_source_boundary() -> void:
 	var screen_context_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_finish_screen_context_data.gd")
 	var callback_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_scene_spawn_callback_data.gd")
 	var screen_spawn_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_scene_spawn_screen_data.gd")
-	_expect(registry_source.find("StageClearResultFinishFlowHandler.new()") >= 0, "handler registry should delegate completion flow to the finish handler")
+	var lazy_route := '"%s": "%s"' % [REGISTRY_FIELD_NAME, REGISTRY_SERVICE_PATH]
+	_expect(registry_source.find(lazy_route) >= 0, "handler registry should route completion flow lazily")
+	_expect(StageClearResultHandlerRegistry.FIELD_NAMES.has(REGISTRY_FIELD_NAME), "handler registry should list the finish-flow service field")
+	_expect(ResourceLoader.exists(REGISTRY_SERVICE_PATH), "finish-flow registry path should resolve to a resource")
 	_expect(screen_source.find("func _finish_next_stage") < 0, "result screen should not keep next-stage completion wrappers")
 	_expect(screen_source.find("func _finish_plaza_and_continue") < 0, "result screen should not keep plaza-continuation completion wrappers")
 	_expect(screen_source.find("func _finish_exit_to_menu") < 0, "result screen should not keep exit completion wrappers")

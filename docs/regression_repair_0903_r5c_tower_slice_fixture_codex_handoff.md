@@ -1,6 +1,6 @@
 # 지시문 회귀수리 0903 배치 R5-C — [P1] 탑 등정 수직 슬라이스 기본-ON 게이트 공용 하네스 (HEAD-RED 약 37건)
 
-- 발행: 관제탑 2026-09-03. 기준 HEAD `804be130d` 이후 최신 HEAD. HEAD 락스텝 350/350.
+- 발행: 관제탑 2026-09-03. 기준 HEAD `804be130d` 이후 최신 HEAD. HEAD 락스텝 351/351 (배치 L `5ed625132` 가 `stutter_l_live_gate_smoke.gd` 를 추가해 R5 발행 시 표기한 350 은 스테일이다).
 - 격리 워크트리: `D:\codex_tmp\bosspong_r5c_<HEAD7>` (브랜치 `codex/r5c-tower-slice-fixture-20260903`).
 - 금지: 본 트리 편집·통합·푸시. 사용자 실창·에디터 종료 금지.
 - R5-A·R5-B 와 병행 가능하나, `sage_ring_port_smoke.gd`·`transcendent_crown_port_smoke.gd` 는
@@ -52,7 +52,7 @@
 - 대상 스모크 전수 전/후 표. 하네스 1건 + 대상 파일의 최소 편집만으로 GREEN.
 - `godot/scripts/` diff 0줄(예외는 사유 보고).
 - 반증 레그 RED→GREEN 증명.
-- 표준 게이트: 변경 파일 워닝 스캔, 헤드리스 로드, `git diff --check`, 락스텝 350 불변.
+- 표준 게이트: 변경 파일 워닝 스캔, 헤드리스 로드, `git diff --check`, 락스텝 351 불변.
 - `plaza_academy_menu_smoke.gd` 오탐 판정과 그 실제 원인 별도 보고.
 
 ## 보고 형식

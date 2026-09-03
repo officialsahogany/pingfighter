@@ -2,6 +2,9 @@ extends SceneTree
 
 const StageClearResultPlazaEnterFlowHandler := preload("res://scripts/core/stage_clear_result_plaza_enter_flow_handler.gd")
 const StageClearResultScreen := preload("res://scripts/core/stage_clear_result_screen.gd")
+const StageClearResultHandlerRegistry := preload("res://scripts/core/stage_clear_result_handler_registry.gd")
+const REGISTRY_FIELD_NAME := "_plaza_enter_flow_handler"
+const REGISTRY_SERVICE_PATH := "res://scripts/core/stage_clear_result_plaza_enter_flow_handler.gd"
 
 var _failures: Array[String] = []
 
@@ -509,7 +512,10 @@ func _verify_source_boundary() -> void:
 	var screen_data_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_plaza_enter_screen_data.gd")
 	var callback_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_scene_spawn_callback_data.gd")
 	var screen_spawn_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_scene_spawn_screen_data.gd")
-	_expect(registry_source.find("StageClearResultPlazaEnterFlowHandler.new()") >= 0, "handler registry should delegate plaza entry flow")
+	var lazy_route := '"%s": "%s"' % [REGISTRY_FIELD_NAME, REGISTRY_SERVICE_PATH]
+	_expect(registry_source.find(lazy_route) >= 0, "handler registry should route plaza entry flow lazily")
+	_expect(StageClearResultHandlerRegistry.FIELD_NAMES.has(REGISTRY_FIELD_NAME), "handler registry should list the plaza-entry service field")
+	_expect(ResourceLoader.exists(REGISTRY_SERVICE_PATH), "plaza-entry registry path should resolve to a resource")
 	_expect(screen_source.find("_plaza_scene_handler.ensure_assets_ready") < 0, "result screen should not own plaza entry asset readiness")
 	_expect(screen_source.find("_plaza_scene_handler.build_scene_config") < 0, "result screen should not own plaza entry config assembly")
 	_expect(screen_source.find("_plaza_scene_handler.spawn_scene") < 0, "result screen should not own plaza entry scene spawn")

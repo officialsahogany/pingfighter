@@ -1,6 +1,9 @@
 extends SceneTree
 
 const StageClearResultSceneConfigBuilder := preload("res://scripts/core/stage_clear_result_scene_config_builder.gd")
+const StageClearResultHandlerRegistry := preload("res://scripts/core/stage_clear_result_handler_registry.gd")
+const REGISTRY_FIELD_NAME := "_scene_config_builder"
+const REGISTRY_SERVICE_PATH := "res://scripts/core/stage_clear_result_scene_config_builder.gd"
 
 var _failures: Array[String] = []
 
@@ -89,7 +92,10 @@ func _verify_source_boundary() -> void:
 	var screen_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_screen.gd")
 	var registry_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_handler_registry.gd")
 	var builder_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_scene_config_builder.gd")
-	_expect(registry_source.find("StageClearResultSceneConfigBuilder.new()") >= 0, "handler registry should own scene config builder assembly")
+	var lazy_route := '"%s": "%s"' % [REGISTRY_FIELD_NAME, REGISTRY_SERVICE_PATH]
+	_expect(registry_source.find(lazy_route) >= 0, "handler registry should own scene config builder assembly through the lazy route")
+	_expect(StageClearResultHandlerRegistry.FIELD_NAMES.has(REGISTRY_FIELD_NAME), "handler registry should list the scene-config service field")
+	_expect(ResourceLoader.exists(REGISTRY_SERVICE_PATH), "scene-config registry path should resolve to a resource")
 	_expect(screen_source.find("\"runtime_perk_icon_renderer\"") < 0, "result screen should not collect result-scene icon renderer directly")
 	_expect(screen_source.find("\"treasure_hunt_runtime\"") < 0, "result screen should not collect treasure hunt runtime for result config directly")
 	_expect(builder_source.find("\"runtime_perk_icon_renderer\"") >= 0, "scene config builder should own result-scene icon renderer lookup")

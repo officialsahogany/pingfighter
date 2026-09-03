@@ -2,6 +2,9 @@ extends SceneTree
 
 const StageClearResultInputFlowHandler := preload("res://scripts/core/stage_clear_result_input_flow_handler.gd")
 const StageClearResultScreen := preload("res://scripts/core/stage_clear_result_screen.gd")
+const StageClearResultHandlerRegistry := preload("res://scripts/core/stage_clear_result_handler_registry.gd")
+const REGISTRY_FIELD_NAME := "_input_flow_handler"
+const REGISTRY_SERVICE_PATH := "res://scripts/core/stage_clear_result_input_flow_handler.gd"
 
 var _failures: Array[String] = []
 
@@ -388,7 +391,10 @@ func _verify_source_boundary() -> void:
 	var registry_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_handler_registry.gd")
 	var handler_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_input_flow_handler.gd")
 	var input_screen_data_source: String = FileAccess.get_file_as_string("res://scripts/core/stage_clear_result_input_screen_data.gd")
-	_expect(registry_source.find("StageClearResultInputFlowHandler.new()") >= 0, "handler registry should delegate input flow")
+	var lazy_route := '"%s": "%s"' % [REGISTRY_FIELD_NAME, REGISTRY_SERVICE_PATH]
+	_expect(registry_source.find(lazy_route) >= 0, "handler registry should route input flow lazily")
+	_expect(StageClearResultHandlerRegistry.FIELD_NAMES.has(REGISTRY_FIELD_NAME), "handler registry should list the input-flow service field")
+	_expect(ResourceLoader.exists(REGISTRY_SERVICE_PATH), "input-flow registry path should resolve to a resource")
 	_expect(screen_source.find("StageClearResultInputSceneHandler") < 0, "result screen should not route result-scene input directly")
 	_expect(screen_source.find("res://scripts/ui/stage_clear_result_scene.gd") < 0, "result screen should not keep result-scene script preloads for input constants")
 	_expect(screen_source.find("sync_box_perk_choice_rewards") < 0, "result screen should not sync starpoint choice rewards directly")
