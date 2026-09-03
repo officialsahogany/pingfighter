@@ -80,18 +80,18 @@ v1 드래프트에 쓴 프롬프트(한글 타이틀+부적 문자 포함)는
 `docs/references/main_menu_hwangyeokjeon_gate_concept_hangul_v1.jpg` 생성분과
 동일 계열. 락업 비교 시안이 더 필요할 때만 사용, 산출물은 참조 전용.
 
-## 5. 카피/락업 — 사용자 확정 (2026-07-21)
+## 5. 카피/락업 — 사용자 확정 (2026-07-21, R8.1 갱신)
 
 | 항목 | 후보 | 상태 |
 |---|---|---|
 | 플레이트 | 안개 강화형 | **확정** |
 | 타이틀 락업 | A 한글 `환격전` 전면 + 한자 `幻擊戰` 낙관 | **확정** |
 | 시작 프롬프트 | `문을 두드려 귀문을 연다`(탭/키 입력중립) | **확정** |
-| 부적 문구 2종 | (좌)`귀문봉인` / (우)`벽사진경`(辟邪進慶) | **확정** |
+| 현수 배너 | 문구·인장 없이 직물 문양만 유지 | **확정(R8.1)** |
 
 확정값:
 플레이트=안개강화형 / 락업=A / 카피="문을 두드려 귀문을 연다" /
-부적=(좌)귀문봉인·(우)벽사진경. 이 값으로 합성·베이크·런타임 통합을 진행한다.
+현수 배너=무문자·무인장. 이 값으로 합성·베이크·런타임 통합을 진행한다.
 
 ## 6. 통합 슬라이스 개요
 
@@ -188,11 +188,13 @@ v1 드래프트에 쓴 프롬프트(한글 타이틀+부적 문자 포함)는
 R6 검증 세트: 메뉴 스모크 9종 재실행 + 글린트/문틈 마스크 재생성 +
 `main_menu_flow_smoke` 픽셀 좌표 재튜닝 + 픽셀 QA 3장(유휴/열림/460) 재캡처.
 
-### 8.4b 리치니스 라운드 R7 (2026-07-21 사용자 레퍼런스 기반, 실행 대기)
+### 8.4b 리치니스 라운드 R7 (2026-07-21 사용자 레퍼런스 기반, 실행 완료·felt QA 대기)
 
 사용자 제공 레퍼런스(무드 정본 v2 — `docs/references/
-main_menu_hwangyeokjeon_gate_mockup_v2.png`로 저장 필요, **미배치·사용자
-보유**)와 현행 R6 화면의 갭 4종을 닫는 라운드. 구도·귀면·석등·달·확정
+main_menu_hwangyeokjeon_gate_mockup_v2.png`에 배치)와 현행 R6 화면의 갭
+4종을 닫는 라운드. 채팅 첨부 바이너리의 직접 추출 경로가 제공되지 않아
+배치본은 imagegen 보존 편집본이며, 픽셀 동일 원본이 아니라 무드·구도 앵커다.
+구도·귀면·석등·달·확정
 카피("문을 두드려 귀문을 연다" — 레퍼런스의 "아무 키나"는 구 카피 잔재,
 회귀 금지)는 잠금.
 
@@ -214,7 +216,138 @@ main_menu_hwangyeokjeon_gate_mockup_v2.png`로 저장 필요, **미배치·사�
 R7 검증 세트 = R6와 동일(스모크 9종 + 마스크 재생성 + flow_smoke 재튜닝 +
 픽셀 3장) + 레퍼런스 대비 무드 대조 1장.
 
-실행 체크포인트(2026-07-21):
+R7 실행 체크포인트(2026-07-21):
+
+- 현 R6 플레이트와 무드 정본 v2를 입력으로 imagegen 편집한 텍스트리스
+  `docs/references/main_menu_hwangyeokjeon_gate_plate_r7_v3_imagegen_source_1672.png`
+  를 1920×1080으로 베이크했다. 측면·지붕 뒤 구름벽, 하단 안개 바다,
+  석등 난색 광 풀, 좌우 원경 사찰군과 우측 산봉을 추가했고 문·지붕·귀면·
+  석등·달·배너의 주 구도는 잠갔다.
+- 락업은 `goldleaf_thin_v3`, 획 스케일 0.70으로 봉인했고 낙관은 이중 금니
+  테두리의 진한 적갈 편액으로 교체했다. 투명 락업 실측 사용 영역은
+  578×248, 고형 알파 픽셀은 35,662이다.
+- `main_menu_hwangyeokjeon_gold_frame_layer.png`를 별도 베이크 레이어로
+  추가했다. 18px 인셋·2px 금니 선과 모서리 뇌문 장식이 460×259 캡슐에서도
+  생존한다.
+- 시작 카피는 `문을 두드려 귀문을 연다`를 유지하고 좌우 대시와 하단
+  마름모를 `draw_line`/`draw_polyline` 계열 프리미티브로 구현했다. U+2726
+  등 장식 글리프는 사용하지 않았다.
+- 문틈 광은 상단 0.28 → 귀면 1.00 → 하단 0.55 가중치의 수직 그라디언트로
+  교체했다. 1920 열림 캡처 중앙 밴드 평균 luma는 상단 42.61, 귀면 240.19,
+  하단 222.56으로 상부 억제·귀면 최대·하부 확산 순서를 확인했다.
+- 글린트 마스크는 610×280 / ON 49,957, 문틈 마스크는 220×780 / ON
+  30,428으로 원본 플레이트에서 재생성했다. 메뉴 스모크 9종과 실제 창
+  픽셀 QA가 GREEN이다.
+- 재현 캡처:
+  `docs/references/main_menu_hwangyeokjeon_r7_idle_1920.png`,
+  `docs/references/main_menu_hwangyeokjeon_r7_opening_1920.png`,
+  `docs/references/main_menu_hwangyeokjeon_r7_capsule_460.png`,
+  `docs/references/main_menu_hwangyeokjeon_r7_mood_compare.png`.
+
+### 8.4c R7.1 타이틀 felt 보정 (2026-07-21 사용자 실화면 피드백)
+
+사용자 피드백: 실화면의 `환격전`이 레퍼런스와 다른 폰트·느낌으로 읽힘.
+원인은 R7 v3가 궁서체 골격을 형태 변경 없이 침식해 두께만 70%로 줄였기
+때문이다. 수치 게이트는 통과했지만 레퍼런스의 각진 붓 진입, 비백, 비대칭
+압력, 긴 붓꼬리와 무협 획 속도는 성립하지 않았다.
+
+- built-in imagegen 편집으로 A `ink_v1`의 붓 골격 + B `goldleaf_v1`의 낡은
+  금박 재질을 합성한 `ink_gold_hybrid_v4`를 생성했다. 한글은 `환/격/전`
+  순서와 가독성을 잠그고 적갈 `幻擊戰` 편액은 기존 런타임 레이어를 유지했다.
+- 투명 정본은 `docs/references/main_menu_hwangyeokjeon_lockup_hybrid_v4_alpha.png`,
+  크로마 원본은 동 폴더의 `_magenta.png`다. 베이커는 정본 알파 bbox를 잘라
+  `(688, 58, 1232, 284)`에 맞춰 합성하며 manifest schema 4에 소스·SHA-256·
+  타깃 박스를 봉인한다.
+- 최종 락업 실측 사용 영역은 643×233(편액 포함), 고형 알파 36,001이다.
+  글린트 마스크는 새 붓꼬리를 포함하도록 580×265 / ON 49,623으로 재생성했고
+  편액은 계속 글린트에서 제외한다.
+- 재현 캡처:
+  `docs/references/main_menu_hwangyeokjeon_r71_title_idle_1920.png`,
+  `docs/references/main_menu_hwangyeokjeon_r71_title_opening_1920.png`,
+  `docs/references/main_menu_hwangyeokjeon_r71_title_capsule_460.png`,
+  `docs/references/main_menu_hwangyeokjeon_r71_title_before_after.png`.
+
+### 8.4d R7.2 배너 표면 결속 보정 (2026-07-21 사용자 실화면 피드백)
+
+사용자 피드백: `귀문봉인`·`벽사진경`과 하단 인장이 배너 표면과 따로 노는
+평면 오버레이로 읽힘. 원인은 수직 고정축·균일한 불투명 먹색·깨끗하고 고채도인
+붉은 사각 인장이 배너의 바깥 기울기, 직물 문양, 주름 명암을 전혀 상속하지
+않았기 때문이다.
+
+- 좌/우 글자 중심축을 배너 외향 원근에 맞춰 각각 `-0.12` / `+0.12` shear로
+  이동했다. 확정 문구와 4자 순서는 유지한다.
+- 바탕 플레이트의 luma와 5px 저주파 대비에서 표면 factor를 만들고, 글자·
+  번짐·인장 알파와 RGB에 곱해 직물 문양과 주름이 잉크를 통과하도록 했다.
+  고정 시드 미세 탈락을 더해 균일한 디지털 외곽도 제거했다.
+- 인장은 45px/4px 고채도 UI-red 사각형에서 42px/3px 저채도 주사 인쇄로
+  바꾸고 내부선까지 마모시켰다. manifest schema 5의
+  `banner_surface_integration`에 원근·표면 명암·마모 인장 계약을 봉인한다.
+- 재현 캡처:
+  `docs/references/main_menu_hwangyeokjeon_r72_banner_idle_1920.png`,
+  `docs/references/main_menu_hwangyeokjeon_r72_banner_opening_1920.png`,
+  `docs/references/main_menu_hwangyeokjeon_r72_banner_capsule_460.png`,
+  `docs/references/main_menu_hwangyeokjeon_r72_banner_before_after.png`.
+
+### 8.4e R8 배너 원화 통합 + 저속 안개 시차 (2026-07-21 사용자 방향 확정)
+
+사용자 최종 방향: 배너 글자를 별도 합성 레이어처럼 얹지 말고 레퍼런스처럼
+원화 표면에 처음부터 박으며, 안개는 독립 레이어로 분리해 천천히 움직인다.
+R7.2의 표면 modulation만으로는 글자와 배너가 같은 물체라는 인상이 충분하지
+않았으므로 합성 구조 자체를 바꿨다.
+
+- built-in imagegen에서 현행 실화면을 정본으로 두고 두 현수 배너만 국소 편집했다.
+  좌 `귀문봉인`, 우 `벽사진경`의 정확한 4자 순서와 위치를 잠근 상태에서
+  먹색이 직물 결·주름·퇴색·원근·국부 조명을 상속하도록 만들었다. 생성본 전체를
+  채택하지 않고 배너 다각형 내부만 7px 페더로 R7 v3 플레이트에 합성해 제목·달·
+  지붕·문·귀면·석등·금 테두리의 구도 드리프트를 차단했다.
+- 편집 소스는
+  `docs/references/main_menu_hwangyeokjeon_banner_artwork_integrated_v1_source_1672.png`.
+  `lingpia_main_menu_bg_no_logo.png` 단계부터 배너 문구가 포함된다. 최종 베이크는
+  이 원화 위에 금 테두리와 제목만 합성하며, 종전
+  `main_menu_hwangyeokjeon_banner_text_layer.png`는 알파 0의 호환 파일로 봉인했다.
+  manifest schema 6은 `banner_text_mode=artwork_baked`,
+  `runtime_banner_layer=false`와 국소 imagegen 패치 방식을 기록한다.
+- 안개는 960×540 RGBA 3종(`main_menu_fog_left.png`,
+  `main_menu_fog_right.png`, `main_menu_fog_lower.png`)으로 분리했다. 모두 고정 시드
+  오프라인 베이크라 런타임 이미지 스캔/합성이 없다. 기존 `AmbientLayer`가 배경
+  위에서 3 draw call로 그리며, 주기는 좌 43초·우 51초·하단 61초, 1920 기준
+  최대 이동은 각각 18px·15px·22px다. 4.5~5.5% 오버스캔으로 이동 중 화면 틈을
+  막고 알파 호흡도 동일 주기로 닫혀 시임 팝이 없다.
+- 인트로 공개 중에는 기존 앰비언트와 함께 정지·비표시되고, 공개 완료 뒤 기존
+  owner의 `_process`/`queue_redraw`에만 동승한다. 새 프로세스 노드나 첫 프레임
+  `Image.get_image()`/`ImageTexture.create_from_image()`는 추가하지 않았다.
+- 재현 캡처:
+  `docs/references/main_menu_hwangyeokjeon_r8_idle_1920.png`,
+  `docs/references/main_menu_hwangyeokjeon_r8_fog_t10_1920.png`,
+  `docs/references/main_menu_hwangyeokjeon_r8_opening_1920.png`,
+  `docs/references/main_menu_hwangyeokjeon_r8_capsule_460.png`,
+  `docs/references/main_menu_hwangyeokjeon_r8_banner_artwork_crop.png`,
+  `docs/references/main_menu_hwangyeokjeon_r8_fog_motion_compare.png`.
+
+### 8.4f R8.1 현수 배너 무문자 확정 (2026-07-21 사용자 최종 피드백)
+
+사용자 최종 판단으로 좌 `귀문봉인`, 우 `벽사진경` 문구와 양쪽 주사 인장을
+모두 제거했다. R8의 원화 통합 방식 자체는 검증됐지만, 화면 중심의 제목·귀면·
+문틈 광과 경쟁하는 세로 글자 정보가 없는 편이 장면의 위압감과 정적 여백에
+유리하다는 판정이다. 이 결정이 §8.4e의 배너 문구 채택을 대체한다.
+
+- 베이커에서 `BANNER_PATCH_SOURCE`, 문구 상수, 배너 국소 패치 코드를 제거하고
+  승인된 R7 v3 무문자 플레이트를 그대로 사용한다. 재생성하지 않았으므로 배너
+  직물 문양·주름·원근과 주변 지붕/문 픽셀은 원본과 동일하다.
+- manifest schema 7: `polish_round=R8.1`, `banner_text_mode=none`,
+  `runtime_banner_layer=false`, `method=blank_original_plate`,
+  `lettering=false`, `stamp=false`. 좌/우 문구 키와 imagegen 패치 소스 키도
+  production manifest에서 제거했다.
+- 분리 안개 3종과 43/51/61초 저속 시차, 제목 락업, 문틈 호흡·글린트,
+  시작 카피 `문을 두드려 귀문을 연다`는 변경하지 않았다.
+- 재현 캡처:
+  `docs/references/main_menu_hwangyeokjeon_r81_blank_banners_idle_1920.png`,
+  `docs/references/main_menu_hwangyeokjeon_r81_blank_banners_fog_t10_1920.png`,
+  `docs/references/main_menu_hwangyeokjeon_r81_blank_banners_opening_1920.png`,
+  `docs/references/main_menu_hwangyeokjeon_r81_blank_banners_capsule_460.png`,
+  `docs/references/main_menu_hwangyeokjeon_r81_blank_banners_crop.png`.
+
+R6 선행 체크포인트(2026-07-21):
 
 - B `goldleaf_v1`을 정본으로 베이크. 폰트 크기 244→200(×0.82), 낙관 ×0.75,
   투명 레이어 실측 사용 영역 581×256. 17px 라운드 외곽선을 제거하고 5px
@@ -232,9 +365,9 @@ R7 검증 세트 = R6와 동일(스모크 9종 + 마스크 재생성 + flow_smok
   `docs/references/main_menu_hwangyeokjeon_r6_opening_1920.png`,
   `docs/references/main_menu_hwangyeokjeon_r6_capsule_460.png`.
 
-비채택 의견 기록: ①락업/배너 런타임 레이어화 — 카피는 이미 런타임 렌더,
-락업 품질 문제는 질감/폰트로 해결(베이크 구조·마스크·씰 유지), 배너는
-디제틱 오브젝트로 배경 소속 유지. ②카피 "아무 키나 눌러" 회귀 — 전시
+비채택 의견 기록: ①락업 런타임 레이어화 — 카피는 이미 런타임 렌더,
+락업 품질 문제는 질감/폰트로 해결(베이크 구조·마스크·씰 유지). 배너는 R8에서
+디제틱 원화 자체로 통합했다. ②카피 "아무 키나 눌러" 회귀 — 전시
 부스·모바일 터치 맥락에서 키보드 전제 카피는 부적합, "문을 두드려" 확정
 유지(재론은 사용자 결정만).
 
@@ -243,13 +376,22 @@ R7 검증 세트 = R6와 동일(스모크 9종 + 마스크 재생성 + flow_smok
 - `godot/tools/bake_main_menu_hwangyeokjeon_artwork.py`: 고정 시드와 정확한
   문자 상수로 배경·타이틀·부적 레이어를 재현하는 오프라인 베이커.
 - `godot/assets/ui/main_menu/main_menu_hwangyeokjeon_title_lockup_a.png`:
-  `환격전` 낡은 금박(태니시·헤어라인 크랙·패티나) 락업 + `幻擊戰` 축소
-  적색 낙관 투명 레이어.
+  `환격전` 역동 붓골격+낡은 금박 하이브리드 락업 + `幻擊戰` 적갈 편액
+  투명 레이어.
 - `godot/assets/ui/main_menu/main_menu_hwangyeokjeon_banner_text_layer.png`:
-  좌 `귀문봉인`, 우 `벽사진경` 투명 레이어.
+  R8 이전 빌드 호환용 완전 투명 파일. 제작/런타임 출력 계약에서 제거됐고,
+  R8.1 최종 배경에도 문구와 인장은 존재하지 않는다.
+- `godot/assets/ui/main_menu/main_menu_fog_{left,right,lower}.png`:
+  좌·우 구름벽과 하단 안개 바다의 저속 시차용 반해상도 RGBA 텍스처 3종.
+- `godot/assets/ui/main_menu/main_menu_hwangyeokjeon_gold_frame_layer.png`:
+  18px 인셋 금니 테두리와 모서리 뇌문 장식 투명 레이어.
 - `godot/assets/ui/main_menu/main_menu_hwangyeokjeon_artwork_manifest.json`:
-  플레이트 해시·폰트·시드·확정 문구·출력 파일 봉인.
+  플레이트/타이틀 소스 해시·배치 박스·시드·확정 문구·출력 파일 봉인.
 - `godot/scripts/ui/main_menu_gate_transition_projection.gd`: 중앙 귀문 틈새에서
   청백광이 확산하고 마지막에 백색 전환으로 이어지는 순수 투영/엔벌로프 소유자.
+- `godot/scripts/ui/main_menu_ambient_projection.gd`: 좌 43초·우 51초·하단 61초
+  안개 이동/알파 호흡의 순수 투영 계약. `main_menu_ambient.gd`가 미리 로드한
+  텍스처를 실제 메뉴 Control 좌표에서 그린다.
 - `godot/tools/main_menu_hwangyeokjeon_live_pixel_qa.gd`: 1920×1080 유휴/귀문
-  열림 프레임과 460×259 축소본을 실제 창 렌더러에서 캡처하는 재현 QA 도구.
+  열림 프레임, 안개 t+10초 프레임과 460×259 축소본을 실제 창 렌더러에서
+  캡처하는 재현 QA 도구.

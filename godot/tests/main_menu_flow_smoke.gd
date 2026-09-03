@@ -100,12 +100,12 @@ func _run() -> void:
 				)
 			var logo_glint_rect: Rect2 = ambient.call("_logo_glint_rect", Vector2(1920.0, 1080.0))
 			_expect(
-				logo_glint_rect.position.x <= 90.0 and logo_glint_rect.position.y <= 240.0,
-				"main menu logo glint should stay anchored near the upper-left logo"
+				logo_glint_rect.position.x >= 660.0 and logo_glint_rect.position.x <= 680.0 and logo_glint_rect.position.y >= 35.0 and logo_glint_rect.position.y <= 45.0,
+				"R7.1 title glint should stay anchored over the dynamic-brush gold-leaf lockup"
 			)
 			_expect(
-				logo_glint_rect.end.x < 960.0 and logo_glint_rect.end.y < 500.0,
-				"main menu logo glint should not sweep across the full upper background"
+				logo_glint_rect.end.x <= 1260.0 and logo_glint_rect.end.y <= 315.0,
+				"main menu title glint should remain bounded to the title lockup"
 			)
 		if ambient.has_method("_has_logo_letter_mask"):
 			_expect(
@@ -115,7 +115,7 @@ func _run() -> void:
 		if ambient.has_method("_has_logo_orb_effect_mask"):
 			_expect(
 				bool(ambient.call("_has_logo_orb_effect_mask")),
-				"main menu logo glint should build a masked purple-orb effect area"
+				"main menu ambient should build a masked gate-seam light area"
 			)
 		_expect(
 			ambient.get_node_or_null("LogoLetterGlint") == null,
@@ -123,21 +123,21 @@ func _run() -> void:
 		)
 		if ambient.has_method("_is_logo_letter_source_pixel"):
 			_expect(
-				bool(ambient.call("_is_logo_letter_source_pixel", Vector2(620.0, 370.0))),
-				"main menu logo glint mask should include bright letter pixels"
+				bool(ambient.call("_is_logo_letter_source_pixel", Vector2(1000.0, 140.0))),
+				"main menu title glint mask should include Hangul title pixels"
 			)
 			_expect(
-				not bool(ambient.call("_is_logo_letter_source_pixel", Vector2(560.0, 380.0))),
-				"main menu logo glint mask should exclude the non-letter logo orb area"
+				not bool(ambient.call("_is_logo_letter_source_pixel", Vector2(1340.0, 100.0))),
+				"main menu title glint mask should exclude the Chinese seal"
 			)
 		if ambient.has_method("_is_logo_orb_effect_source_pixel"):
 			_expect(
-				bool(ambient.call("_is_logo_orb_effect_source_pixel", Vector2(560.0, 382.0))),
-				"main menu logo glint should include the purple orb core in its masked effect area"
+				bool(ambient.call("_is_logo_orb_effect_source_pixel", Vector2(960.0, 650.0))),
+				"main menu ambient should include the gate's blue-white seam core"
 			)
 			_expect(
-				bool(ambient.call("_is_logo_orb_effect_source_pixel", Vector2(482.0, 397.0))),
-				"main menu logo glint should include the purple orb's surrounding effect area"
+				bool(ambient.call("_is_logo_orb_effect_source_pixel", Vector2(940.0, 650.0))),
+				"main menu ambient should include the gate seam's surrounding cyan light"
 			)
 	var bgm_player := menu.get("main_menu_bgm_player") as AudioStreamPlayer
 	_expect(bgm_player != null, "main menu should create a BGM player")

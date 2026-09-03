@@ -1,21 +1,59 @@
 extends RefCounted
 
-const BACKGROUND_SOURCE_SIZE := Vector2(2912.0, 1632.0)
-const LOGO_GLINT_SOURCE_RECT := Rect2(Vector2(90.0, 330.0), Vector2(1015.0, 126.0))
-const LOGO_ORB_EFFECT_SOURCE_RECT := Rect2(Vector2(420.0, 205.0), Vector2(285.0, 310.0))
-const LOGO_ORB_SOURCE_CENTER := Vector2(560.0, 382.0)
-const LOGO_LETTER_MASK_RECT := Rect2i(90, 330, 1015, 126)
-const LOGO_ORB_MASK_RECT := Rect2i(420, 205, 285, 310)
-const LOGO_ORB_DIFF_THRESHOLD := 16.0 / 255.0
-const LOGO_ORB_LUMA_THRESHOLD := 58.0 / 255.0
-const LOGO_ORB_CHROMA_THRESHOLD := 18.0 / 255.0
+const BACKGROUND_SOURCE_SIZE := Vector2(1920.0, 1080.0)
+const LOGO_GLINT_SOURCE_RECT := Rect2(Vector2(670.0, 40.0), Vector2(580.0, 265.0))
+# Legacy "orb" API names remain as compatibility facades, but this region now
+# owns the gate's vertical blue-white spirit-light seam and gwimyeon pulse.
+const LOGO_ORB_EFFECT_SOURCE_RECT := Rect2(Vector2(850.0, 300.0), Vector2(220.0, 780.0))
+const LOGO_ORB_SOURCE_CENTER := Vector2(960.0, 650.0)
+const LOGO_LETTER_MASK_RECT := Rect2i(670, 40, 580, 265)
+const LOGO_ORB_MASK_RECT := Rect2i(850, 300, 220, 780)
+const GATE_LIGHT_TOP_WEIGHT := 0.28
+const GATE_LIGHT_BOTTOM_WEIGHT := 0.55
 const LOGO_LETTER_DIFF_THRESHOLD := 40.0 / 255.0
 const LOGO_LETTER_LUMA_THRESHOLD := 180.0 / 255.0
 const LOGO_LETTER_CHROMA_MAX := 110.0 / 255.0
 const LOGO_WORD_SOURCE_RECTS := [
-	Rect2(Vector2(90.0, 330.0), Vector2(360.0, 126.0)),
-	Rect2(Vector2(585.0, 330.0), Vector2(520.0, 126.0)),
+	Rect2(Vector2(680.0, 50.0), Vector2(560.0, 245.0)),
 ]
+
+
+static func fog_layer_draw_spec(layer_id: StringName, elapsed_time: float, view_size: Vector2) -> Dictionary:
+	if view_size.x <= 1.0 or view_size.y <= 1.0:
+		return {}
+	var period_sec := 43.0
+	var drift_source := Vector2(18.0, 7.0)
+	var overscan := 1.045
+	var base_alpha := 0.30
+	var phase_offset := 0.0
+	match layer_id:
+		&"right":
+			period_sec = 51.0
+			drift_source = Vector2(-15.0, 6.0)
+			overscan = 1.045
+			base_alpha = 0.29
+			phase_offset = 0.43
+		&"lower":
+			period_sec = 61.0
+			drift_source = Vector2(22.0, 5.0)
+			overscan = 1.055
+			base_alpha = 0.36
+			phase_offset = -0.31
+		&"left":
+			pass
+		_:
+			return {}
+	var safe_time := maxf(elapsed_time, 0.0)
+	var phase := fposmod(safe_time, period_sec) * TAU / period_sec
+	var source_scale := background_source_scale(view_size)
+	var offset := Vector2(
+		sin(phase) * drift_source.x * source_scale.x,
+		(cos(phase) - 1.0) * drift_source.y * source_scale.y
+	)
+	var rect_size := view_size * overscan
+	var rect := Rect2((view_size - rect_size) * 0.5 + offset, rect_size)
+	var alpha := base_alpha * (0.95 + 0.05 * sin(phase + phase_offset))
+	return {"rect": rect, "alpha": alpha}
 
 
 static func source_rect_to_screen(source_rect: Rect2, view_size: Vector2) -> Rect2:
@@ -125,15 +163,32 @@ static func is_logo_letter_color(logo_color: Color, base_color: Color) -> bool:
 
 
 static func is_logo_orb_effect_color(logo_color: Color, base_color: Color, source_pos: Vector2) -> bool:
-	var diff := _max3(absf(logo_color.r - base_color.r), absf(logo_color.g - base_color.g), absf(logo_color.b - base_color.b))
-	if diff < LOGO_ORB_DIFF_THRESHOLD:
+	var source_color := base_color if base_color.a > 0.0 else logo_color
+	var luma := source_color.r * 0.2126 + source_color.g * 0.7152 + source_color.b * 0.0722
+	var chroma := _max3(source_color.r, source_color.g, source_color.b) - _min3(source_color.r, source_color.g, source_color.b)
+	var cyan_bias := minf(source_color.g, source_color.b) - source_color.r
+	var center_distance_x := absf(source_pos.x - LOGO_ORB_SOURCE_CENTER.x)
+	var inside_vertical_seam := (
+		source_pos.y >= LOGO_ORB_EFFECT_SOURCE_RECT.position.y
+		and source_pos.y <= LOGO_ORB_EFFECT_SOURCE_RECT.end.y
+	)
+	if not inside_vertical_seam:
 		return false
-	var luma := logo_color.r * 0.2126 + logo_color.g * 0.7152 + logo_color.b * 0.0722
-	if luma < LOGO_ORB_LUMA_THRESHOLD:
-		return false
-	var chroma := _max3(logo_color.r, logo_color.g, logo_color.b) - _min3(logo_color.r, logo_color.g, logo_color.b)
-	var dist := source_pos.distance_to(LOGO_ORB_SOURCE_CENTER)
-	return dist <= 74.0 or (dist <= 150.0 and chroma >= LOGO_ORB_CHROMA_THRESHOLD) or (dist <= 125.0 and luma >= 0.55)
+	var bright_neutral_core := center_distance_x <= 18.0 and luma >= 0.62 and chroma <= 0.24
+	var cyan_core := center_distance_x <= 32.0 and luma >= 0.24 and cyan_bias >= 0.035
+	var cyan_aura := center_distance_x <= 105.0 and luma >= 0.16 and cyan_bias >= 0.085
+	return bright_neutral_core or cyan_core or cyan_aura
+
+
+static func gate_light_vertical_weight(source_y: float) -> float:
+	var top_y := LOGO_ORB_EFFECT_SOURCE_RECT.position.y
+	var peak_y := LOGO_ORB_SOURCE_CENTER.y
+	var bottom_y := LOGO_ORB_EFFECT_SOURCE_RECT.end.y
+	if source_y <= peak_y:
+		var upper_progress := _smoothstep01((source_y - top_y) / maxf(peak_y - top_y, 1.0))
+		return lerpf(GATE_LIGHT_TOP_WEIGHT, 1.0, upper_progress)
+	var lower_progress := _smoothstep01((source_y - peak_y) / maxf(bottom_y - peak_y, 1.0))
+	return lerpf(1.0, GATE_LIGHT_BOTTOM_WEIGHT, lower_progress)
 
 
 static func _max3(a: float, b: float, c: float) -> float:
@@ -142,3 +197,8 @@ static func _max3(a: float, b: float, c: float) -> float:
 
 static func _min3(a: float, b: float, c: float) -> float:
 	return minf(minf(a, b), c)
+
+
+static func _smoothstep01(value: float) -> float:
+	var amount := clampf(value, 0.0, 1.0)
+	return amount * amount * (3.0 - 2.0 * amount)

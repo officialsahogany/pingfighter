@@ -25,11 +25,12 @@ func _verify_baked_resource() -> void:
 	_expect(BakedMaskData != null, "baked ambient mask resource should load")
 	if BakedMaskData == null:
 		return
+	print("main_menu_ambient_mask_data_smoke: actual letter_size=%d letter_on=%d orb_size=%d orb_on=%d" % [BakedMaskData.letter_mask.size(), BakedMaskData.letter_mask.count(1), BakedMaskData.orb_mask.size(), BakedMaskData.orb_mask.count(1)])
 	_expect(BakedMaskData.is_valid_for(MainMenuAmbientProjection.LOGO_LETTER_MASK_RECT, MainMenuAmbientProjection.LOGO_ORB_MASK_RECT), "baked ambient mask resource should match current schema and geometry")
-	_expect(BakedMaskData.letter_mask.size() == 127890, "letter mask should retain 1015x126 pixels")
-	_expect(BakedMaskData.orb_mask.size() == 88350, "orb mask should retain 285x310 pixels")
-	_expect(BakedMaskData.letter_mask.count(1) == 29480, "letter mask should preserve the accepted classified-pixel set")
-	_expect(BakedMaskData.orb_mask.count(1) == 15372, "orb mask should preserve the accepted classified-pixel set")
+	_expect(BakedMaskData.letter_mask.size() == 153700, "R7.1 title mask should retain its measured 580x265 pixels")
+	_expect(BakedMaskData.orb_mask.size() == 171600, "gate-seam mask should retain 220x780 pixels")
+	_expect(BakedMaskData.letter_mask.count(1) == 49623, "R7.1 title mask should preserve the accepted hybrid brush-gold alpha-pixel set")
+	_expect(BakedMaskData.orb_mask.count(1) == 30428, "R7 gate-seam mask should preserve the accepted v3-plate cyan-light pixel set")
 
 
 func _verify_runtime_has_no_image_scan() -> void:

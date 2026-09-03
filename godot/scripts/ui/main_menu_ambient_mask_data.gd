@@ -2,7 +2,7 @@ extends Resource
 
 const MainMenuAmbientProjection := preload("res://scripts/ui/main_menu_ambient_projection.gd")
 
-const SCHEMA_VERSION := 1
+const SCHEMA_VERSION := 2
 
 @export var schema_version := SCHEMA_VERSION
 @export var source_image_size := Vector2i.ZERO

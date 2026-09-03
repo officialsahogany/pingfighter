@@ -18,6 +18,14 @@ var elapsed_time := 0.0
 var rng := RandomNumberGenerator.new()
 
 
+func clear_runtime_state() -> void:
+	particles.clear()
+	sky_lights.clear()
+	silhouettes.clear()
+	next_silhouette_spawn_time = 0.0
+	elapsed_time = 0.0
+
+
 func seed_rng() -> void:
 	rng.seed = RNG_SEED
 
@@ -38,7 +46,7 @@ func make_particle(view_size: Vector2, scatter_initial: bool) -> Dictionary:
 	else:
 		initial_y = view_size.y + rng.randf_range(20.0, 80.0)
 		initial_age = 0.0
-	var kind := "white" if rng.randf() < 0.82 else "violet"
+	var kind := "white" if rng.randf() < 0.82 else "gold"
 	return {
 		"x": rng.randf_range(0.0, view_size.x),
 		"y": initial_y,
@@ -80,18 +88,14 @@ func schedule_next_silhouette() -> void:
 
 
 func make_silhouette(view_size: Vector2) -> Dictionary:
-	var is_drone := rng.randf() < 0.45
+	var glide_profile := rng.randf()
 	var go_right := rng.randf() < 0.5
 	var sky_h := view_size.y * SKY_BAND_RATIO
 	var y := rng.randf_range(sky_h * 0.18, sky_h * 0.82)
-	var speed: float
-	if is_drone:
-		speed = rng.randf_range(40.0, 75.0)
-	else:
-		speed = rng.randf_range(90.0, 150.0)
+	var speed := rng.randf_range(58.0, 104.0) if glide_profile < 0.45 else rng.randf_range(90.0, 150.0)
 	var start_x := -60.0 if go_right else view_size.x + 60.0
 	return {
-		"kind": "drone" if is_drone else "bird",
+		"kind": "crow",
 		"x": start_x,
 		"y": y,
 		"vx": speed if go_right else -speed,
