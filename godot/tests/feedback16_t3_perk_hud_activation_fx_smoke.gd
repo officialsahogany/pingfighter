@@ -578,7 +578,15 @@ func _verify_drawer_modal_idle_and_frame_lifecycle() -> void:
 	_lifecycle_drawer = drawer
 	_lifecycle_registry = registry
 	_suspend_callback_count = 0
-	_frame_modules = {"battle_scene_match_event_driver": FakeLoadingDriver.new()}
+	# Mirror shell ownership through both retained-cache and module-getter lanes.
+	# The readiness fallback keeps route counterproofs away from draw_rect so the
+	# lifecycle assertions, rather than a fixture-only CanvasItem error, own RED.
+	var loading_driver := FakeLoadingDriver.new()
+	registry.modules["battle_scene_match_event_driver"] = loading_driver
+	_frame_modules = {
+		"battle_scene_match_event_driver": loading_driver,
+		"battle_scene_readiness_controller": FakeReadinessController.new(),
+	}
 	perk_state.notify_runtime_perk_activated("sensor", "auto_dash_started")
 	drawer._update_perk_hud_activation_fx(
 		canvas, registry, perk_state, levels, catalog, projection, GAME_OFFSET, GAME_SIZE
@@ -604,6 +612,8 @@ func _verify_drawer_modal_idle_and_frame_lifecycle() -> void:
 		canvas, registry, perk_state, levels, catalog, projection, GAME_OFFSET, GAME_SIZE
 	)
 	_expect(int(drawer.get_perk_hud_activation_fx_status_for_test().get("event_trigger_count", -1)) == early_trigger_count, "resume after skipped draw must not replay old serial")
+	registry.modules.erase("battle_scene_match_event_driver")
+	_frame_modules = {}
 
 	var callbacks := {"suspend_battle_scene_retained_hud": Callable(self, "_suspend_lifecycle_fixture")}
 	var fake_fx_host := Node2D.new()
