@@ -33,16 +33,7 @@ func _start() -> void:
 		selection.set_stage(1)
 		selection.request_skip_battle_logo_once()
 	var gate: Node = root.get_node_or_null("BattlePerfLiveGate")
-	if _mode == "on" and gate != null:
-		gate.debug_begin(
-			{
-				"headless": true,
-				"fps_cap": int(Engine.get("max_fps")),
-				"fps_mode": "headless_probe",
-				"invalid_reasons": ["headless_not_live_f5"],
-			},
-			{"valid": false, "status": "n/a", "h_ms": null, "reason": "probe_has_no_prior_h"}
-		)
+	if _mode == "on" and gate != null and gate.is_active():
 		gate.mark_boundary("selection_confirm")
 	_started_usec = Time.get_ticks_usec()
 	_previous_frame_usec = _started_usec
@@ -84,8 +75,7 @@ func _finish(reason: String, exit_code: int) -> void:
 	var ended_usec: int = Time.get_ticks_usec()
 	var metrics: Dictionary = LiveGateEvaluator.build_metrics(_frame_deltas)
 	var gate: Node = root.get_node_or_null("BattlePerfLiveGate")
-	if _mode == "on" and gate != null:
-		gate.emit_summary("headless_probe")
+	var gate_active := gate != null and gate.has_method("is_active") and bool(gate.is_active())
 	var run_result := {
 		"mode": _mode,
 		"reason": reason,
@@ -94,6 +84,7 @@ func _finish(reason: String, exit_code: int) -> void:
 		"frame_metrics": metrics,
 		"fps_cap": int(Engine.get("max_fps")),
 		"display_server": DisplayServer.get_name(),
+		"gate_active": gate_active,
 		"exit_code": exit_code,
 	}
 	print("__LIVE_GATE_HEADLESS_RUN_JSON=", JSON.stringify(run_result))

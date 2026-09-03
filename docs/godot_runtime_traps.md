@@ -4223,24 +4223,40 @@ QA는 같은 boot plan 뒤 발동 직후와 보스 진입 강조 두 프레임�
 경합 headless 또는 저장된 `Stable_60_FPS`가 만든 느린 값도 제품 실패로 오판한다.
 평균/창별 로그만으로는 1초짜리 단일 프레임이나 유휴 소수 스파이크도 숨는다.
 
-**규칙.** 실창 수용 계측은 앱 수명의 opt-in 세션이 캐릭터 선택에서 시작해 전투
-로거에 이어져야 한다. 생산 오너가 `charselect_idle_begin`, `selection_confirm`,
+**규칙.** 실창 수용 계측은 `PINGFIGHTER_LIVE_GATE` 또는 `live_gate.flag`만으로 켜지는
+앱 수명의 opt-in 세션이 캐릭터 선택에서 시작해 전투 로거에 이어져야 한다. 기존
+`battle_perf_log.flag`는 이 게이트를 켜지 않는다. 생산 오너가 `charselect_idle_begin`, `selection_confirm`,
 `boot_warmup_finished`, `battle_playable`, `first_score`를 순서대로 정확히 한 번
-발행하고, 프레임 델타는 경계별 모집단으로 분리한다. 유휴 전환 첫 프레임은 본
-모집단에서 제외하고 별도 보존한다. battle 쪽 활성 라벨은 기존 `_store_sample`
+발행하되 첫 점수는 플레이어 득점만 인정한다. 유휴 프리웜은 미캐시 요청을 시작하지
+않은 채 첫 미캐시 잡을 loading owner에 넘긴 상태도 settled로 본다. 프레임 델타는
+경계별 모집단으로 분리하고, 경계를 끝낸 스톨 델타 한 장은 이전 모집단에 귀속한다.
+플레이 가능 경계에서 열린 이전 프레임을 전투 첫 3초로 소급하지 않는다. 유휴 전환
+첫 프레임과 사용자가 입력을 소비하거나 preview 원샷을 시작한 프레임은 본 모집단에서
+제외해 별도 보존하며, 판정 유휴는 60초 급여 뒤 닫고 초과 프레임은 정보 모집단으로
+보낸다. battle 쪽 활성 라벨은 기존 `_store_sample`
 퍼널에서만 수집하며 프레임마다 새 Dictionary/문자열/파일을 만들지 않는다.
 
-판정 JSON은 실제 cap/vsync/refresh/driver, 두 BattlePerf 플래그, 대표 LFS 실파일과
-import materialization, PID/priority/role 동반 프로세스, 로그 경로, 같은 tip의 무경합
-headless 2회 중앙값 H를 포함한다. 전제가 깨지거나 경계/60초 유휴/전투 첫 3초가
+판정 JSON은 부트 환경을 비교용 `environment.boot`에 남기고, 첫 경계와 요약 시점에
+cap/vsync/refresh/driver, 전용 플래그, 현재 생산 경로의 대표 실파일과 import
+materialization, PID/priority/role 동반 프로세스를 다시 읽는다. 프로세스 조회는 timeout을
+둔 worker에서 실행하고 두 스냅샷 합집합에 동반 세션이 하나라도 있으면 invalid다.
+소스 부재와 LFS 포인터 미물질화는 서로 다른 사유로 보고한다. 로그 경로와 같은 tip의 무경합
+headless 2회 중앙값 H도 포함한다. 전제가 깨지거나 경계/60초 유휴/전투 첫 3초가
 빠지면 `fail`이 아니라 `invalid`다. 상한의 10% 밴드는 `borderline`으로 격리해 같은
 세션 재현을 요구하고, 0건 조건을 넘긴 스파이크는 즉시 `fail`이다. Headless JSON은
 `n/a` 모집단을 명시할 뿐 실창 판정을 대신하지 않는다.
 
-**봉인.** `stutter_l_live_gate_smoke.gd`가 캐릭터 선택·부트 인트로·전투 프레임
-플로우·확정 점수 생산 오너를 하나의 가짜 로거로 관통해 5개 경계 순서와 1회 발행을
-단언한다. 같은 씰이 pass/fail/invalid/borderline 네 분기, 900ms 전환 프레임의 유휴
-모집단 제외·별도 보존, 기존 BattlePerf sample 퍼널의 첫 physics/draw 라벨, 경계
-부재 headless JSON을 검사한다. `STUTTER_L_DROP_BOUNDARY=boot_warmup_finished`는 생산
+**봉인.** `stutter_l_live_gate_smoke.gd`가 실제 `BattleEntryBackgroundPrewarm.update()`와
+`BattlePerfLogger`를 거쳐 캐릭터 선택·부트 인트로·전투 프레임 플로우·확정 점수 생산
+오너의 5개 경계 순서/1회 발행, 재진입 중복 억제, 보스 득점 비발행을 단언한다. 같은
+씰이 pass/fail/invalid/borderline 네 분기, 전환 델타 귀속, 60초 유휴 상한, 입력/초과
+정보 모집단, 실제 임시 baseline JSON의 다섯 판정, 실 headless 환경 사유, 두 시점
+프로세스 스냅샷, 래퍼 fixture의 종료 코드/설치 여부를 검사한다. 마지막으로 60초 이상
+실제 `process_frame` 단조 시계 델타를 수집해 `pass` 분기에 도달한다.
+`STUTTER_L_DROP_BOUNDARY=boot_warmup_finished`는 생산
 세션의 한 경계를 제거해 정상 세션 기대를 RED로 만들고 판정 본체는 해당 세션을
 `invalid`로 분류한다. 씰은 CI와 pre-push의 동일 위치에 락스텝 등록한다.
+
+Headless H 래퍼는 `off,on,off,on` 순서로 실행하며 OFF는
+`PINGFIGHTER_LIVE_GATE_DISABLE=1`로 실제 수집기를 끈다. 계측 비용은 OFF 반복 노이즈
+바닥에 5% 여유를 더한 단방향 느려짐 보고값일 뿐 baseline 설치 판정에는 참여하지 않는다.

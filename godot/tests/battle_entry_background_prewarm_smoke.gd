@@ -154,6 +154,10 @@ func _verify_production_idle_defers_uncached_request() -> void:
 		"production live idle should mark the first uncached job for loading handoff"
 	)
 	_expect(
+		prewarmer.is_idle_prewarm_settled(),
+		"deferred first uncached job must be a reachable settled idle boundary"
+	)
+	_expect(
 		int(diagnostics.get("first_uncached_request_frame", -1)) < 0
 			and not ProjectResourceLoader.has_threaded_prewarm_in_flight(),
 		"production live idle must not start a texture worker request"

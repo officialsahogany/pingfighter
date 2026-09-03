@@ -43,7 +43,7 @@ func handle_score_event(scoring_side: String, deps: Dictionary, callbacks: Dicti
 	sample_start = _perf_begin(perf_logger)
 	var score_result: Dictionary = score_state.score_for(scoring_side)
 	_perf_end(perf_logger, "physics.score_event.score_state.score_for", sample_start)
-	_mark_live_gate_first_score(perf_logger)
+	_mark_live_gate_first_score(scoring_side, perf_logger)
 	sample_start = _perf_begin(perf_logger)
 	_clear_common_vision_round_boundary_fx(deps)
 	_perf_end(perf_logger, "physics.score_event.round_boundary.common_vision", sample_start)
@@ -101,9 +101,10 @@ func handle_score_event(scoring_side: String, deps: Dictionary, callbacks: Dicti
 	_perf_end(perf_logger, "physics.score_event.audio.total", sample_start)
 
 
-func _mark_live_gate_first_score(perf_logger: Object) -> void:
+func _mark_live_gate_first_score(scoring_side: String, perf_logger: Object) -> void:
 	if (
 		_live_gate_first_score_boundary_emitted
+		or scoring_side != "player"
 		or perf_logger == null
 		or not perf_logger.has_method("mark_live_gate_boundary")
 	):

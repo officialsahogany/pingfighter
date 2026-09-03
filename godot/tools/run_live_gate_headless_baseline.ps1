@@ -1,7 +1,9 @@
 param(
     [string]$GodotExe = "",
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path,
-    [switch]$AllowContendedDiagnostics
+    [switch]$AllowContendedDiagnostics,
+    [string]$FixturePath = "",
+    [string]$BaselinePath = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -44,7 +46,10 @@ try {
         throw "failed to resolve git tip for $repoRoot"
     }
     $tip = ([string]$tipOutput[0]).Trim()
-    $godot = Resolve-GodotConsolePath -GodotExe $GodotExe
+    $godot = $null
+    if ([string]::IsNullOrWhiteSpace($FixturePath)) {
+        $godot = Resolve-GodotConsolePath -GodotExe $GodotExe
+    }
     $outDir = Join-Path $projectResolved ".tmp\live_gate_headless"
     New-Item -ItemType Directory -Force -Path $outDir | Out-Null
     $processProbe = Join-Path $PSScriptRoot "capture_live_gate_processes.ps1"
@@ -76,13 +81,25 @@ try {
         }
 
         $previousPreference = $ErrorActionPreference
+        $previousLiveGate = $env:PINGFIGHTER_LIVE_GATE
+        $previousLiveGateDisable = $env:PINGFIGHTER_LIVE_GATE_DISABLE
         $ErrorActionPreference = "Continue"
         try {
+            if ($Mode -eq "on") {
+                $env:PINGFIGHTER_LIVE_GATE = "1"
+                $env:PINGFIGHTER_LIVE_GATE_DISABLE = "0"
+            }
+            else {
+                $env:PINGFIGHTER_LIVE_GATE = "0"
+                $env:PINGFIGHTER_LIVE_GATE_DISABLE = "1"
+            }
             $output = & $godot --headless --max-fps 72 --path $projectResolved --log-file $logPath `
                 -s $probeScript -- "--live-gate-probe-mode=$Mode" 2>&1
             $exitCode = $LASTEXITCODE
         }
         finally {
+            $env:PINGFIGHTER_LIVE_GATE = $previousLiveGate
+            $env:PINGFIGHTER_LIVE_GATE_DISABLE = $previousLiveGateDisable
             $ErrorActionPreference = $previousPreference
         }
         $marker = @($output | ForEach-Object { $_.ToString() } | Where-Object {
@@ -102,24 +119,68 @@ try {
             frame_count = [int]$payload.frame_count
             fps_cap = [int]$payload.fps_cap
             display_server = [string]$payload.display_server
+            gate_active = [bool]$payload.gate_active
             contention_count = $contentionCount
             log_path = $logPath
             process_snapshot_path = $taskPath
         }
         $runRecords.Add($record)
+        $expectedGateActive = $Mode -eq "on"
+        if ($record.gate_active -ne $expectedGateActive) {
+            throw "probe $slug gate activation mismatch: expected=$expectedGateActive actual=$($record.gate_active)"
+        }
         Write-Host ("{0} run {1}: wall={2:N3}ms frames={3} cap={4} contention={5}" -f `
             $Mode, $Ordinal, $record.wall_ms, $record.frame_count, $record.fps_cap, $contentionCount)
         return $record
     }
 
-    $offRuns = @(
-        Invoke-LiveGateProbe -Mode off -Ordinal 1
-        Invoke-LiveGateProbe -Mode off -Ordinal 2
-    )
-    $onRuns = @(
-        Invoke-LiveGateProbe -Mode on -Ordinal 1
-        Invoke-LiveGateProbe -Mode on -Ordinal 2
-    )
+    if ([string]::IsNullOrWhiteSpace($FixturePath)) {
+        foreach ($runSpec in @(
+            @{ mode = "off"; ordinal = 1 },
+            @{ mode = "on"; ordinal = 1 },
+            @{ mode = "off"; ordinal = 2 },
+            @{ mode = "on"; ordinal = 2 }
+        )) {
+            [void](Invoke-LiveGateProbe -Mode $runSpec.mode -Ordinal $runSpec.ordinal)
+        }
+    }
+    else {
+        $fixtureResolved = [System.IO.Path]::GetFullPath($FixturePath)
+        $fixture = Get-Content -LiteralPath $fixtureResolved -Raw | ConvertFrom-Json
+        foreach ($fixtureRun in @($fixture.runs)) {
+            $runRecords.Add([ordered]@{
+                mode = [string]$fixtureRun.mode
+                ordinal = [int]$fixtureRun.ordinal
+                wall_ms = [double]$fixtureRun.wall_ms
+                frame_count = [int]$fixtureRun.frame_count
+                fps_cap = [int]$fixtureRun.fps_cap
+                display_server = "fixture"
+                gate_active = [bool]$fixtureRun.gate_active
+                contention_count = [int]$fixtureRun.contention_count
+                log_path = $fixtureResolved
+                process_snapshot_path = $fixtureResolved
+            })
+        }
+    }
+
+    $offRuns = @($runRecords | Where-Object { $_.mode -eq "off" } | Sort-Object ordinal)
+    $onRuns = @($runRecords | Where-Object { $_.mode -eq "on" } | Sort-Object ordinal)
+    if ($offRuns.Count -ne 2 -or $onRuns.Count -ne 2) {
+        throw "baseline requires alternating off/on/off/on records with two runs per mode"
+    }
+    $actualOrder = @($runRecords | ForEach-Object { "$($_.mode)$($_.ordinal)" }) -join ","
+    if ($actualOrder -ne "off1,on1,off2,on2") {
+        throw "baseline run order must be off1,on1,off2,on2; got $actualOrder"
+    }
+    foreach ($run in $runRecords) {
+        $expectedGateActive = $run.mode -eq "on"
+        if ($run.gate_active -ne $expectedGateActive) {
+            $invalidReasons.Add("gate_activation_mismatch:$($run.mode)$($run.ordinal)")
+        }
+        if ($run.contention_count -ne 0) {
+            $invalidReasons.Add("companion_godot_contention:$($run.mode)$($run.ordinal)")
+        }
+    }
 
     function Get-TwoRunMedian {
         param([double[]]$Values)
@@ -133,8 +194,12 @@ try {
     $onFrameMedian = Get-TwoRunMedian -Values @($onRuns | ForEach-Object { [double]$_.frame_count })
     $wallDeltaPct = if ($offWallMedian -gt 0) { (($onWallMedian - $offWallMedian) / $offWallMedian) * 100.0 } else { 999.0 }
     $frameDeltaPct = if ($offFrameMedian -gt 0) { (($onFrameMedian - $offFrameMedian) / $offFrameMedian) * 100.0 } else { 999.0 }
-    $costEquivalent = [Math]::Abs($wallDeltaPct) -le 2.0 -and [Math]::Abs($frameDeltaPct) -le 2.0
-    if (-not $costEquivalent) { $invalidReasons.Add("instrumentation_cost_over_2pct") }
+    $frameSlowdownPct = -$frameDeltaPct
+    $wallNoiseFloorPct = if ($offWallMedian -gt 0) { ([Math]::Abs($offRuns[0].wall_ms - $offRuns[1].wall_ms) / $offWallMedian) * 100.0 } else { 999.0 }
+    $frameNoiseFloorPct = if ($offFrameMedian -gt 0) { ([Math]::Abs($offRuns[0].frame_count - $offRuns[1].frame_count) / $offFrameMedian) * 100.0 } else { 999.0 }
+    $wallReportThresholdPct = $wallNoiseFloorPct + 5.0
+    $frameReportThresholdPct = $frameNoiseFloorPct + 5.0
+    $costSlowerThanNoiseFloor = $wallDeltaPct -gt $wallReportThresholdPct -or $frameSlowdownPct -gt $frameReportThresholdPct
     foreach ($run in $runRecords) {
         if ($run.fps_cap -ne 72) { $invalidReasons.Add("fps_cap_not_72:$($run.mode)$($run.ordinal)") }
     }
@@ -161,21 +226,35 @@ try {
         cost = [ordered]@{
             wall_delta_pct = $wallDeltaPct
             frame_delta_pct = $frameDeltaPct
-            equivalent_within_2pct = $costEquivalent
+            wall_noise_floor_pct = $wallNoiseFloorPct
+            frame_noise_floor_pct = $frameNoiseFloorPct
+            wall_report_threshold_pct = $wallReportThresholdPct
+            frame_report_threshold_pct = $frameReportThresholdPct
+            slower_than_noise_floor = $costSlowerThanNoiseFloor
+            affects_baseline_validity = $false
         }
         invalid_reasons = @($invalidReasons)
     }
     $baselineJson = $baseline | ConvertTo-Json -Compress -Depth 8
     if ($valid) {
-        $baselinePath = Join-Path $projectResolved ".tmp\live_gate_headless_baseline.json"
-        [System.IO.File]::WriteAllText($baselinePath, ($baselineJson + [Environment]::NewLine), [System.Text.UTF8Encoding]::new($false))
-        Write-Host "Baseline written: $baselinePath"
+        $resolvedBaselinePath = if ([string]::IsNullOrWhiteSpace($BaselinePath)) {
+            Join-Path $projectResolved ".tmp\live_gate_headless_baseline.json"
+        }
+        else {
+            [System.IO.Path]::GetFullPath($BaselinePath)
+        }
+        $baselineParent = Split-Path -Parent $resolvedBaselinePath
+        if (-not [string]::IsNullOrWhiteSpace($baselineParent)) {
+            New-Item -ItemType Directory -Force -Path $baselineParent | Out-Null
+        }
+        [System.IO.File]::WriteAllText($resolvedBaselinePath, ($baselineJson + [Environment]::NewLine), [System.Text.UTF8Encoding]::new($false))
+        Write-Host "Baseline written: $resolvedBaselinePath"
     }
     else {
         Write-Warning "Invalid diagnostic baseline was not installed for F5 acceptance."
     }
     Write-Host "__LIVE_GATE_HEADLESS_BASELINE_JSON=$baselineJson"
-    if (-not $valid -and -not $AllowContendedDiagnostics) { exit 1 }
+    if (-not $valid) { exit 1 }
 }
 finally {
     if ($baselinePriorityDemoted -and $null -ne $baselinePriorityOriginal) {

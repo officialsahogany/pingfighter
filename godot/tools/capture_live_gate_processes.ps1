@@ -3,7 +3,9 @@ param(
     [string]$ProjectPath,
     [Parameter(Mandatory = $true)]
     [int]$CurrentPid,
-    [string]$LogPath = ""
+    [string]$LogPath = "",
+    [ValidateRange(1, 30)]
+    [int]$TimeoutSeconds = 2
 )
 
 $ErrorActionPreference = "Stop"
@@ -53,7 +55,7 @@ function Get-ProjectArgument {
     try { return [System.IO.Path]::GetFullPath($value).TrimEnd('\', '/') } catch { return $value }
 }
 
-$cimRows = @(Get-CimInstance Win32_Process | Where-Object {
+$cimRows = @(Get-CimInstance Win32_Process -OperationTimeoutSec $TimeoutSeconds | Where-Object {
     $_.Name -like 'Godot*.exe'
 })
 $rows = [System.Collections.Generic.List[object]]::new()

@@ -370,6 +370,7 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	language_rect = _language_button_rect(_resolved_view_size())
 	if language_rect.has_point(pos):
+		_note_live_gate_idle_interaction("language")
 		_cycle_language()
 		accept_event()
 		return
@@ -378,26 +379,32 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		return
 	if junior_rect.has_point(pos):
+		_note_live_gate_idle_interaction("league")
 		_select_league_mode("junior")
 		accept_event()
 		return
 	if champion_rect.has_point(pos):
+		_note_live_gate_idle_interaction("league")
 		_select_league_mode("champion")
 		accept_event()
 		return
 	if limit_rect.has_point(pos):
+		_note_live_gate_idle_interaction("league")
 		_select_league_mode("limit")
 		accept_event()
 		return
 	if mythic_rect.has_point(pos):
+		_note_live_gate_idle_interaction("league")
 		_select_league_mode("mythic")
 		accept_event()
 		return
 	if back_rect.has_point(pos):
+		_note_live_gate_idle_interaction("back")
 		_go_back()
 		accept_event()
 		return
 	if preview_rect_cache.has_point(pos) and selected_index >= 0 and selected_index < characters.size():
+		_note_live_gate_idle_interaction("preview_one_shot")
 		var selected_character: Dictionary = characters[selected_index]
 		if _is_preview_chest_click(selected_character, pos):
 			_play_preview_chest_click_motion(selected_character)
@@ -408,6 +415,7 @@ func _gui_input(event: InputEvent) -> void:
 	for idx in card_rects.keys():
 		var card_rect: Rect2 = card_rects[idx]
 		if card_rect.has_point(pos):
+			_note_live_gate_idle_interaction("card")
 			_select_index(int(idx))
 			if mouse_event.double_click:
 				_confirm_selection()
@@ -434,14 +442,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match key_event.keycode:
 		KEY_LEFT, KEY_A, KEY_UP, KEY_W:
+			_note_live_gate_idle_interaction("card")
 			_move_selection(-1)
 			if is_inside_tree() and get_viewport() != null:
 				get_viewport().set_input_as_handled()
 		KEY_RIGHT, KEY_D, KEY_DOWN, KEY_S:
+			_note_live_gate_idle_interaction("card")
 			_move_selection(1)
 			if is_inside_tree() and get_viewport() != null:
 				get_viewport().set_input_as_handled()
 		KEY_TAB:
+			_note_live_gate_idle_interaction("league")
 			_cycle_league_mode(-1 if key_event.shift_pressed else 1)
 			if is_inside_tree() and get_viewport() != null:
 				get_viewport().set_input_as_handled()
@@ -450,6 +461,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if is_inside_tree() and get_viewport() != null:
 				get_viewport().set_input_as_handled()
 		KEY_ESCAPE:
+			_note_live_gate_idle_interaction("back")
 			_go_back()
 			if is_inside_tree() and get_viewport() != null:
 				get_viewport().set_input_as_handled()
@@ -457,6 +469,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _handle_gamepad_unhandled_input(event: InputEvent) -> void:
 	if GamepadInput.should_suppress_right_stick_event(event):
+		_note_live_gate_idle_interaction("gamepad_suppressed")
 		if is_inside_tree() and get_viewport() != null:
 			get_viewport().set_input_as_handled()
 		return
@@ -472,12 +485,14 @@ func _handle_gamepad_unhandled_input(event: InputEvent) -> void:
 		vertical_direction
 	)
 	if navigation_direction != 0:
+		_note_live_gate_idle_interaction("card")
 		_move_selection(navigation_direction)
 		if is_inside_tree() and get_viewport() != null:
 			get_viewport().set_input_as_handled()
 		return
 	var league_direction: int = GamepadInput.get_tab_direction_event(event)
 	if league_direction != 0:
+		_note_live_gate_idle_interaction("league")
 		_cycle_league_mode(league_direction)
 		if is_inside_tree() and get_viewport() != null:
 			get_viewport().set_input_as_handled()
@@ -488,6 +503,7 @@ func _handle_gamepad_unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if GamepadInput.is_cancel_event(event):
+		_note_live_gate_idle_interaction("back")
 		_go_back()
 		if is_inside_tree() and get_viewport() != null:
 			get_viewport().set_input_as_handled()
@@ -770,6 +786,7 @@ func _on_character_select_bgm_finished() -> void:
 func _handle_bgm_toggle_input(event: InputEvent) -> bool:
 	if not _is_key_pressed(event, BGM_TOGGLE_KEY):
 		return false
+	_note_live_gate_idle_interaction("bgm_toggle")
 	_toggle_character_select_bgm()
 	if is_inside_tree() and get_viewport() != null:
 		get_viewport().set_input_as_handled()
@@ -930,8 +947,10 @@ func _confirm_selection() -> void:
 		return
 	var character: Dictionary = characters[selected_index]
 	if not _is_character_unlocked(character):
+		_note_live_gate_idle_interaction("locked_confirm")
 		_show_locked_character_feedback()
 		return
+	_note_live_gate_idle_interaction("selection_confirm")
 	_mark_live_gate_boundary("selection_confirm")
 	_store_selection(character)
 	character_confirmed.emit(str(character.get("id", "")), str(character.get("runtime_id", "")))
@@ -946,9 +965,15 @@ func _mark_live_gate_idle_boundary_if_ready() -> void:
 		not _battle_perf_live_gate_active
 		or _live_gate_idle_boundary_emitted
 		or entry_background_prewarm == null
-		or not entry_background_prewarm.has_method("is_finished")
-		or not bool(entry_background_prewarm.is_finished())
+		or not entry_background_prewarm.has_method("is_idle_prewarm_settled")
+		or not bool(entry_background_prewarm.is_idle_prewarm_settled())
 	):
+		return
+	if (
+		_battle_perf_live_gate.has_method("has_boundary")
+		and bool(_battle_perf_live_gate.has_boundary("charselect_idle_begin"))
+	):
+		_live_gate_idle_boundary_emitted = true
 		return
 	_live_gate_idle_boundary_emitted = true
 	_mark_live_gate_boundary("charselect_idle_begin")
@@ -960,7 +985,21 @@ func _mark_live_gate_boundary(boundary_name: String) -> void:
 		and _battle_perf_live_gate != null
 		and _battle_perf_live_gate.has_method("mark_boundary")
 	):
+		if (
+			_battle_perf_live_gate.has_method("has_boundary")
+			and bool(_battle_perf_live_gate.has_boundary(boundary_name))
+		):
+			return
 		_battle_perf_live_gate.mark_boundary(boundary_name)
+
+
+func _note_live_gate_idle_interaction(kind: String) -> void:
+	if (
+		_battle_perf_live_gate_active
+		and _battle_perf_live_gate != null
+		and _battle_perf_live_gate.has_method("note_idle_interaction")
+	):
+		_battle_perf_live_gate.note_idle_interaction(kind)
 
 
 func debug_set_battle_perf_live_gate(live_gate: Object) -> void:
@@ -988,7 +1027,7 @@ func _change_to_main_menu() -> void:
 
 
 func _store_selection(character: Dictionary) -> void:
-	var state: Node = get_node_or_null("/root/GameSelectionState")
+	var state: Node = get_node_or_null("/root/GameSelectionState") if is_inside_tree() else null
 	if state != null and state.has_method("set_character"):
 		state.set_character(character)
 	if state != null and state.has_method("request_character_prologue_entry"):

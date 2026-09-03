@@ -12,24 +12,29 @@ extends Node
 
 const LiveGateEvaluator := preload("res://scripts/core/battle_perf_live_gate_evaluator.gd")
 
-const VERSION := 1
+const VERSION := 2
 const FRAME_CAPACITY := 32_768
 const TOP_FRAME_COUNT := 8
 const ACTIVE_LABEL_COUNT := 3
-const POPULATION_COUNT := 5
+const POPULATION_COUNT := 7
 const NO_POPULATION := 255
 
 const POP_IDLE := 0
 const POP_SELECTION_TO_WARMUP := 1
 const POP_WARMUP_TO_PLAYABLE := 2
 const POP_PLAYABLE_TO_SCORE := 3
-const POP_BATTLE_FIRST_3S := 4
+const POP_IDLE_OVERFLOW := 4
+const POP_IDLE_INTERACTION := 5
+const POP_BATTLE_FIRST_3S := 6
+const IDLE_REQUIRED_USEC := 60_000_000
 
 const POPULATION_NAMES := [
 	"charselect_idle",
 	"selection_to_warmup",
 	"warmup_to_playable",
 	"playable_to_first_score",
+	"charselect_idle_overflow",
+	"charselect_idle_interaction",
 	"battle_first_3s",
 ]
 const BOUNDARY_NAMES := [
@@ -50,18 +55,22 @@ const LABEL_PREFIXES := [
 	"draw.",
 ]
 
-const PERF_LOG_ENV := "PINGFIGHTER_BATTLE_PERF_LOG"
+const LIVE_GATE_ENV := "PINGFIGHTER_LIVE_GATE"
+const LIVE_GATE_DISABLE_ENV := "PINGFIGHTER_LIVE_GATE_DISABLE"
+const LIVE_GATE_FLAG_PATH := "res://live_gate.flag"
 const PERF_LOG_FLAG_PATH := "res://battle_perf_log.flag"
 const PERF_SAMPLES_FLAG_PATH := "res://battle_perf_samples.flag"
 const DROP_BOUNDARY_FIXTURE_ENV := "STUTTER_L_DROP_BOUNDARY"
 const BASELINE_PATH := "res://.tmp/live_gate_headless_baseline.json"
 const PROCESS_PROBE_PATH := "res://tools/capture_live_gate_processes.ps1"
+const PROCESS_PROBE_TIMEOUT_SEC := 2
 const REPRESENTATIVE_ASSETS := [
 	{
-		"path": "res://assets/sprites/characters/smasher/smasher_subculture_idle_sheet.png",
+		"path": "res://assets/ui/character_live2d/smasher_female_bionic_white_chest_no_fins_smooth_menu_idle_loop49_autosprite_v8_realesrgan_animev3_hq1536_safe.png",
 		"kind": "png",
 	},
-	{"path": "res://assets/bgm/stage1bgm.mp3", "kind": "mp3"},
+	{"path": "res://assets/bgm/character select.wav", "kind": "wav"},
+	{"path": "res://assets/bgm/stage1_shamanic_bell_rite_bgm.wav", "kind": "wav"},
 	{"path": "res://assets/sounds/stagestart_godot_short.wav", "kind": "wav"},
 ]
 
@@ -69,6 +78,7 @@ var _active := false
 var _summary_emitted := false
 var _debug_clock_enabled := false
 var _debug_clock_usec: int = 0
+var _frame_source := "production_process_delta"
 var _drop_boundary_name := ""
 
 var _frame_delta_usec := PackedInt32Array()
@@ -95,34 +105,74 @@ var _top_label_usec_2 := PackedInt32Array()
 
 var _current_population := NO_POPULATION
 var _skip_next_idle_frame := false
+var _next_delta_population := NO_POPULATION
 var _battle_first3_elapsed_usec: int = 0
+var _idle_measured_elapsed_usec: int = 0
 var _idle_transition_excluded_usec: int = 0
 var _idle_transition_excluded_labels: Array = []
+var _idle_interaction_event_count := 0
+var _idle_interaction_kinds: Dictionary = {}
 
 var _boundaries: Dictionary = {}
 var _boundary_order := PackedStringArray()
 var _collection_invalid_reasons: Array[String] = []
 var _first_frame_samples: Dictionary = {}
 var _environment: Dictionary = {}
+var _environment_boot: Dictionary = {}
+var _environment_first_boundary: Dictionary = {}
+var _environment_summary: Dictionary = {}
 var _headless_baseline: Dictionary = {}
 var _last_snapshot: Dictionary = {}
+var _debug_mode := false
+var _summary_pending := false
+var _summary_reason := ""
+var _process_probe_worker: Thread = null
+var _process_probe_phase := ""
+var _process_probe_queue := PackedStringArray()
 
 
 func _ready() -> void:
 	if not _is_requested():
 		return
 	_begin_collection()
-	_environment = _capture_environment()
-	_headless_baseline = _load_headless_baseline(_environment)
+	_debug_mode = false
+	_environment_boot = _capture_environment_base("boot", false)
+	set_process(true)
 
 
 func _exit_tree() -> void:
 	if _active and not _summary_emitted:
-		emit_summary("session_exit")
+		_finish_process_probe_for_exit()
+		_finalize_summary("session_exit")
+
+
+func _process(_delta: float) -> void:
+	if not _active or _debug_mode:
+		return
+	_poll_process_probe()
+	if _summary_pending and _process_probe_worker == null:
+		if not _environment_summary.is_empty():
+			_finalize_summary(_summary_reason)
 
 
 func is_active() -> bool:
 	return _active
+
+
+func has_boundary(boundary_name: String) -> bool:
+	return _boundaries.has(boundary_name)
+
+
+func note_idle_interaction(kind: String = "input") -> void:
+	if not _active or _summary_emitted or _current_population != POP_IDLE:
+		return
+	if _next_delta_population != POP_IDLE_INTERACTION:
+		_idle_interaction_event_count += 1
+	_next_delta_population = POP_IDLE_INTERACTION
+	var normalized_kind := kind.strip_edges()
+	if normalized_kind == "":
+		normalized_kind = "input"
+	_idle_interaction_kinds[normalized_kind] = int(_idle_interaction_kinds.get(normalized_kind, 0)) + 1
 
 
 func observe_process_frame_usec(delta_usec: int) -> void:
@@ -134,14 +184,19 @@ func observe_process_frame_usec(delta_usec: int) -> void:
 	_open_frame = true
 	_open_delta_usec = delta_usec
 	_open_population = _current_population
+	if _next_delta_population != NO_POPULATION:
+		_open_population = _next_delta_population
+		_next_delta_population = NO_POPULATION
 	_open_first3 = false
 	_open_excluded_idle_transition = false
 	_clear_open_labels()
-	if _current_population == POP_IDLE and _skip_next_idle_frame:
+	if _open_population == POP_IDLE and _skip_next_idle_frame:
 		_open_population = NO_POPULATION
 		_open_excluded_idle_transition = true
 		_skip_next_idle_frame = false
-	elif _current_population == POP_PLAYABLE_TO_SCORE:
+	elif _open_population == POP_IDLE and _idle_measured_elapsed_usec >= IDLE_REQUIRED_USEC:
+		_open_population = POP_IDLE_OVERFLOW
+	elif _open_population == POP_PLAYABLE_TO_SCORE:
 		_open_first3 = _battle_first3_elapsed_usec < 3_000_000
 
 
@@ -180,34 +235,66 @@ func mark_boundary(boundary_name: String) -> void:
 		"frame_count": _frame_count,
 	}
 	_boundary_order.append(boundary_name)
+	if boundary_name == "charselect_idle_begin" and not _debug_mode:
+		_request_environment_capture("first_boundary")
+	var previous_population: int = _current_population
 	match boundary_name:
 		"charselect_idle_begin":
 			_current_population = POP_IDLE
 			_skip_next_idle_frame = true
 		"selection_confirm":
+			if previous_population == POP_IDLE and _next_delta_population != POP_IDLE_INTERACTION:
+				note_idle_interaction("selection_confirm")
 			_current_population = POP_SELECTION_TO_WARMUP
 		"boot_warmup_finished":
+			_carry_transition_frame(previous_population)
 			_current_population = POP_WARMUP_TO_PLAYABLE
 		"battle_playable":
+			_carry_transition_frame(previous_population)
 			_current_population = POP_PLAYABLE_TO_SCORE
 			_battle_first3_elapsed_usec = 0
-			# The physics owner publishes this boundary inside the first playable
-			# frame, after that frame's process delta was opened. Reassign it so
-			# the first playable frame is not lost from the 3-second population.
-			if _open_frame:
-				_open_population = POP_PLAYABLE_TO_SCORE
-				_open_first3 = true
 		"first_score":
+			_current_population = NO_POPULATION
 			if is_inside_tree():
 				call_deferred("emit_summary", "first_score")
+
+
+func _carry_transition_frame(previous_population: int) -> void:
+	# A process delta reports the wall interval ending at the next _process.
+	# Work that completed a boundary therefore belongs to the population before
+	# that boundary. Preserve exactly one reported delta instead of leaking the
+	# completion stall into the following population.
+	if previous_population != NO_POPULATION and _next_delta_population == NO_POPULATION:
+		_next_delta_population = previous_population
 
 
 func emit_summary(reason: String = "manual") -> Dictionary:
 	if _summary_emitted:
 		return _last_snapshot
+	if _debug_mode:
+		return _finalize_summary(reason)
+	if not _summary_pending:
+		_summary_pending = true
+		_summary_reason = reason
+		_request_environment_capture("summary")
+	_poll_process_probe()
+	if _process_probe_worker == null and not _environment_summary.is_empty():
+		return _finalize_summary(reason)
+	return {"pending": true, "reason": reason}
+
+
+func _finalize_summary(reason: String) -> Dictionary:
+	if _summary_emitted:
+		return _last_snapshot
 	_close_open_frame()
 	var populations: Dictionary = _build_population_snapshots()
-	var effective_environment: Dictionary = _environment.duplicate(true)
+	var effective_environment: Dictionary = (
+		_environment.duplicate(true)
+		if _debug_mode
+		else _build_effective_environment()
+	)
+	if not _debug_mode:
+		_headless_baseline = _load_headless_baseline(effective_environment)
 	var invalid_reasons: Array = effective_environment.get("invalid_reasons", [])
 	if not (invalid_reasons is Array):
 		invalid_reasons = []
@@ -230,15 +317,19 @@ func emit_summary(reason: String = "manual") -> Dictionary:
 		"decision": decision,
 		"boundaries": _build_boundary_snapshot(),
 		"populations": populations,
+		"collection": {"frame_source": _frame_source, "frame_count": _frame_count},
 		"idle_transition_excluded": {
 			"delta_ms": float(_idle_transition_excluded_usec) / 1000.0,
 			"labels": _idle_transition_excluded_labels,
 		},
+		"idle_collection": _build_idle_collection_snapshot(populations),
 		"first_frame_samples": _first_frame_samples,
 		"environment": effective_environment,
 		"headless_baseline": _headless_baseline,
 	}
 	_summary_emitted = true
+	_summary_pending = false
+	set_process(false)
 	_print_human_table(_last_snapshot)
 	print("__LIVE_GATE_JSON=", JSON.stringify(_last_snapshot))
 	return _last_snapshot
@@ -246,8 +337,22 @@ func emit_summary(reason: String = "manual") -> Dictionary:
 
 func debug_begin(environment: Dictionary, headless_baseline: Dictionary) -> void:
 	_begin_collection()
+	_debug_mode = true
 	_debug_clock_enabled = true
 	_debug_clock_usec = 0
+	_frame_source = "synthetic_fixture_delta"
+	_environment = environment.duplicate(true)
+	_headless_baseline = headless_baseline.duplicate(true)
+
+
+func debug_begin_actual_frame_collection(
+	environment: Dictionary,
+	headless_baseline: Dictionary
+) -> void:
+	_begin_collection()
+	_debug_mode = true
+	_debug_clock_enabled = false
+	_frame_source = "monotonic_process_frame"
 	_environment = environment.duplicate(true)
 	_headless_baseline = headless_baseline.duplicate(true)
 
@@ -282,10 +387,12 @@ func debug_build_snapshot(reason: String = "debug") -> Dictionary:
 		"decision": decision,
 		"boundaries": _build_boundary_snapshot(),
 		"populations": populations,
+		"collection": {"frame_source": _frame_source, "frame_count": _frame_count},
 		"idle_transition_excluded": {
 			"delta_ms": float(_idle_transition_excluded_usec) / 1000.0,
 			"labels": _idle_transition_excluded_labels,
 		},
+		"idle_collection": _build_idle_collection_snapshot(populations),
 		"first_frame_samples": _first_frame_samples,
 		"environment": effective_environment,
 		"headless_baseline": _headless_baseline,
@@ -301,25 +408,45 @@ func debug_reset() -> void:
 	_collection_invalid_reasons.clear()
 	_first_frame_samples.clear()
 	_environment.clear()
+	_environment_boot.clear()
+	_environment_first_boundary.clear()
+	_environment_summary.clear()
 	_headless_baseline.clear()
+	_debug_mode = false
+	_frame_source = "production_process_delta"
+	_summary_pending = false
+	_summary_reason = ""
+	_process_probe_queue.clear()
 
 
 func _begin_collection() -> void:
 	_active = true
 	_summary_emitted = false
+	_frame_source = "production_process_delta"
 	_frame_count = 0
 	_frame_overflow = false
 	_open_frame = false
 	_current_population = NO_POPULATION
 	_skip_next_idle_frame = false
+	_next_delta_population = NO_POPULATION
 	_battle_first3_elapsed_usec = 0
+	_idle_measured_elapsed_usec = 0
 	_idle_transition_excluded_usec = 0
 	_idle_transition_excluded_labels.clear()
+	_idle_interaction_event_count = 0
+	_idle_interaction_kinds.clear()
 	_boundaries.clear()
 	_boundary_order.clear()
 	_collection_invalid_reasons.clear()
 	_first_frame_samples.clear()
 	_last_snapshot.clear()
+	_environment_boot.clear()
+	_environment_first_boundary.clear()
+	_environment_summary.clear()
+	_summary_pending = false
+	_summary_reason = ""
+	_process_probe_phase = ""
+	_process_probe_queue.clear()
 	_drop_boundary_name = OS.get_environment(DROP_BOUNDARY_FIXTURE_ENV).strip_edges()
 	_frame_delta_usec.resize(FRAME_CAPACITY)
 	_frame_population.resize(FRAME_CAPACITY)
@@ -360,6 +487,11 @@ func _record_frame(population: int, delta_usec: int, first3: bool) -> void:
 	if _frame_count >= FRAME_CAPACITY:
 		_frame_overflow = true
 		return
+	if population == POP_IDLE:
+		if _idle_measured_elapsed_usec >= IDLE_REQUIRED_USEC:
+			population = POP_IDLE_OVERFLOW
+		else:
+			_idle_measured_elapsed_usec += delta_usec
 	_frame_delta_usec[_frame_count] = delta_usec
 	_frame_population[_frame_count] = population
 	_frame_first3[_frame_count] = 1 if first3 else 0
@@ -456,7 +588,7 @@ func _build_population_snapshots() -> Dictionary:
 		values_by_population.append(PackedInt32Array())
 	for index: int in range(_frame_count):
 		var population: int = int(_frame_population[index])
-		if population >= 0 and population < POP_BATTLE_FIRST_3S:
+		if population >= 0 and population < POPULATION_COUNT and population != POP_BATTLE_FIRST_3S:
 			values_by_population[population].append(_frame_delta_usec[index])
 		if _frame_first3[index] == 1:
 			values_by_population[POP_BATTLE_FIRST_3S].append(_frame_delta_usec[index])
@@ -466,6 +598,20 @@ func _build_population_snapshots() -> Dictionary:
 		metrics["top_frames"] = _build_top_frames(population)
 		result[POPULATION_NAMES[population]] = metrics
 	return result
+
+
+func _build_idle_collection_snapshot(populations: Dictionary) -> Dictionary:
+	var interaction: Dictionary = populations.get("charselect_idle_interaction", {})
+	var overflow: Dictionary = populations.get("charselect_idle_overflow", {})
+	return {
+		"required_ms": float(IDLE_REQUIRED_USEC) / 1000.0,
+		"measured_ms": float(_idle_measured_elapsed_usec) / 1000.0,
+		"interaction_events": _idle_interaction_event_count,
+		"interaction_frames": int(interaction.get("n", 0)),
+		"interaction_kinds": _idle_interaction_kinds.duplicate(true),
+		"overflow_frames": int(overflow.get("n", 0)),
+		"overflow_ms": float(overflow.get("total_ms", 0.0)),
+	}
 
 
 func _build_top_frames(population: int) -> Array:
@@ -512,10 +658,12 @@ func _build_boundary_snapshot() -> Dictionary:
 
 
 func _is_requested() -> bool:
-	return FileAccess.file_exists(PERF_LOG_FLAG_PATH) or _env_enabled(PERF_LOG_ENV)
+	if _env_enabled(LIVE_GATE_DISABLE_ENV):
+		return false
+	return FileAccess.file_exists(LIVE_GATE_FLAG_PATH) or _env_enabled(LIVE_GATE_ENV)
 
 
-func _capture_environment() -> Dictionary:
+func _capture_environment_base(phase: String, include_assets: bool) -> Dictionary:
 	var display_name := DisplayServer.get_name()
 	var rendering_driver := "unknown"
 	if OS.has_method("get_current_rendering_driver_name"):
@@ -526,17 +674,23 @@ func _capture_environment() -> Dictionary:
 	var vsync_mode: int = int(DisplayServer.window_get_vsync_mode())
 	var log_path: String = _resolve_log_path()
 	var flags := {
+		"live_gate": FileAccess.file_exists(LIVE_GATE_FLAG_PATH) or _env_enabled(LIVE_GATE_ENV),
+		"live_gate_flag": FileAccess.file_exists(LIVE_GATE_FLAG_PATH),
+		"live_gate_env": _env_enabled(LIVE_GATE_ENV),
+		"live_gate_disabled": _env_enabled(LIVE_GATE_DISABLE_ENV),
 		"battle_perf_log": FileAccess.file_exists(PERF_LOG_FLAG_PATH),
 		"battle_perf_samples": FileAccess.file_exists(PERF_SAMPLES_FLAG_PATH),
 	}
 	var asset_checks: Array = []
 	var assets_valid := true
-	for asset_spec: Dictionary in REPRESENTATIVE_ASSETS:
-		var check: Dictionary = _check_representative_asset(asset_spec)
-		asset_checks.append(check)
-		assets_valid = assets_valid and bool(check.get("valid", false))
-	var process_probe: Dictionary = _capture_process_snapshot(log_path)
+	if include_assets:
+		for asset_spec: Dictionary in REPRESENTATIVE_ASSETS:
+			var check: Dictionary = _check_representative_asset(asset_spec)
+			asset_checks.append(check)
+			assets_valid = assets_valid and bool(check.get("valid", false))
 	var environment := {
+		"phase": phase,
+		"captured_mono_usec": Time.get_ticks_usec(),
 		"headless": display_name.to_lower() == "headless",
 		"display_server": display_name,
 		"rendering_driver": rendering_driver,
@@ -548,44 +702,84 @@ func _capture_environment() -> Dictionary:
 		"physics_ticks": int(Engine.physics_ticks_per_second),
 		"embedded_in_editor": Engine.is_embedded_in_editor(),
 		"flags": flags,
+		"representative_assets_checked": include_assets,
 		"representative_assets": asset_checks,
 		"representative_assets_valid": assets_valid,
 		"log_path": log_path,
 		"project_path": ProjectSettings.globalize_path("res://"),
-		"tip": str(process_probe.get("tip", "")),
-		"editor_f5": bool(process_probe.get("editor_f5", false)),
-		"contention_count": int(process_probe.get("contention_count", -1)),
-		"godot_processes": process_probe.get("processes", []),
-		"process_probe_exit": int(process_probe.get("exit_code", -1)),
+		"tip": "",
+		"editor_f5": false,
+		"contention_count": -1,
+		"godot_processes": [],
+		"process_probe_exit": -1,
 		"invalid_reasons": [],
 	}
-	var invalid_reasons: Array = environment["invalid_reasons"]
-	if bool(environment["headless"]):
-		invalid_reasons.append("headless_not_live_f5")
-	if rendering_driver.to_lower().find("vulkan") < 0:
-		invalid_reasons.append("rendering_driver_not_vulkan")
-	if max_fps != 72:
-		invalid_reasons.append("fps_cap_not_72")
-	if refresh_hz > 0.0 and refresh_hz < 72.0:
-		invalid_reasons.append("refresh_under_72hz")
-	if not bool(flags["battle_perf_log"]) or not bool(flags["battle_perf_samples"]):
-		invalid_reasons.append("battle_perf_flags_missing")
-	if not assets_valid:
-		invalid_reasons.append("lfs_or_import_invalid")
-	if int(process_probe.get("exit_code", -1)) != 0:
-		invalid_reasons.append("godot_process_probe_failed")
-	elif not bool(process_probe.get("editor_f5", false)):
-		invalid_reasons.append("not_editor_f5_child")
-	if int(process_probe.get("contention_count", -1)) != 0:
-		invalid_reasons.append("companion_godot_contention")
 	return environment
 
 
-func _capture_process_snapshot(log_path: String) -> Dictionary:
+func _environment_invalid_reasons(environment: Dictionary) -> Array[String]:
+	var invalid_reasons: Array[String] = []
+	if bool(environment.get("headless", false)):
+		invalid_reasons.append("headless_not_live_f5")
+	if str(environment.get("rendering_driver", "unknown")).to_lower().find("vulkan") < 0:
+		invalid_reasons.append("rendering_driver_not_vulkan")
+	if int(environment.get("fps_cap", -1)) != 72:
+		invalid_reasons.append("fps_cap_not_72")
+	if str(environment.get("vsync", "unknown")) != "off":
+		invalid_reasons.append("vsync_not_disabled")
+	var refresh_hz: float = float(environment.get("refresh_hz", 0.0))
+	if refresh_hz > 0.0 and refresh_hz < 72.0:
+		invalid_reasons.append("refresh_under_72hz")
+	var flags_value: Variant = environment.get("flags", {})
+	var flags: Dictionary = flags_value if flags_value is Dictionary else {}
+	if not bool(flags.get("live_gate", false)) or bool(flags.get("live_gate_disabled", false)):
+		invalid_reasons.append("live_gate_flag_missing")
+	if bool(environment.get("representative_assets_checked", false)):
+		var asset_values: Variant = environment.get("representative_assets", [])
+		if asset_values is Array:
+			for check_value: Variant in asset_values:
+				if not (check_value is Dictionary):
+					continue
+				var check: Dictionary = check_value
+				var path := str(check.get("path", ""))
+				if not bool(check.get("source_exists", false)):
+					invalid_reasons.append("representative_asset_missing:%s" % path)
+				elif bool(check.get("lfs_pointer", false)):
+					invalid_reasons.append("lfs_pointer_not_materialized:%s" % path)
+				elif not bool(check.get("header_valid", false)):
+					invalid_reasons.append("representative_asset_header_invalid:%s" % path)
+				elif not bool(check.get("import_sidecar_exists", false)):
+					invalid_reasons.append("representative_asset_import_sidecar_missing:%s" % path)
+				elif not bool(check.get("imported_exists", false)):
+					invalid_reasons.append("representative_asset_import_missing:%s" % path)
+	if int(environment.get("process_probe_exit", -1)) != 0:
+		invalid_reasons.append("godot_process_probe_failed")
+	elif not bool(environment.get("editor_f5", false)):
+		invalid_reasons.append("not_editor_f5_child")
+	if int(environment.get("contention_count", -1)) != 0:
+		invalid_reasons.append("companion_godot_contention")
+	return invalid_reasons
+
+
+func _request_environment_capture(phase: String) -> void:
+	var snapshot: Dictionary = _capture_environment_base(phase, true)
+	_set_environment_phase(phase, snapshot)
+	if not _process_probe_queue.has(phase) and phase != _process_probe_phase:
+		_process_probe_queue.append(phase)
+	_start_next_process_probe()
+
+
+func _start_next_process_probe() -> void:
+	if _process_probe_worker != null or _process_probe_queue.is_empty():
+		return
+	var phase := str(_process_probe_queue[0])
+	_process_probe_queue.remove_at(0)
+	var environment: Dictionary = _get_environment_phase(phase)
 	var helper_path: String = ProjectSettings.globalize_path(PROCESS_PROBE_PATH)
 	if not FileAccess.file_exists(PROCESS_PROBE_PATH):
-		return {"exit_code": ERR_FILE_NOT_FOUND, "processes": []}
-	var output: Array = []
+		_store_process_probe_result(phase, {"exit_code": ERR_FILE_NOT_FOUND, "processes": []})
+		_start_next_process_probe()
+		return
 	var arguments := PackedStringArray([
 		"-NoProfile",
 		"-NonInteractive",
@@ -598,8 +792,24 @@ func _capture_process_snapshot(log_path: String) -> Dictionary:
 		"-CurrentPid",
 		str(OS.get_process_id()),
 		"-LogPath",
-		log_path,
+		str(environment.get("log_path", "")),
+		"-TimeoutSeconds",
+		str(PROCESS_PROBE_TIMEOUT_SEC),
 	])
+	_process_probe_phase = phase
+	_process_probe_worker = Thread.new()
+	var start_error: int = _process_probe_worker.start(
+		Callable(self, "_run_process_probe_worker").bind(arguments)
+	)
+	if start_error != OK:
+		_process_probe_worker = null
+		_process_probe_phase = ""
+		_store_process_probe_result(phase, {"exit_code": start_error, "processes": []})
+		_start_next_process_probe()
+
+
+func _run_process_probe_worker(arguments: PackedStringArray) -> Dictionary:
+	var output: Array = []
 	var exit_code: int = OS.execute("powershell.exe", arguments, output, true, false)
 	if exit_code != 0:
 		return {"exit_code": exit_code, "processes": [], "raw": "\n".join(output)}
@@ -609,6 +819,157 @@ func _capture_process_snapshot(log_path: String) -> Dictionary:
 	var result: Dictionary = parsed
 	result["exit_code"] = exit_code
 	return result
+
+
+func _poll_process_probe() -> void:
+	if _process_probe_worker == null or _process_probe_worker.is_alive():
+		return
+	var result_value: Variant = _process_probe_worker.wait_to_finish()
+	var phase := _process_probe_phase
+	_process_probe_worker = null
+	_process_probe_phase = ""
+	var result: Dictionary = result_value if result_value is Dictionary else {
+		"exit_code": ERR_PARSE_ERROR,
+		"processes": [],
+	}
+	_store_process_probe_result(phase, result)
+	_start_next_process_probe()
+
+
+func _finish_process_probe_for_exit() -> void:
+	if _process_probe_worker != null:
+		var result_value: Variant = _process_probe_worker.wait_to_finish()
+		var result: Dictionary = result_value if result_value is Dictionary else {
+			"exit_code": ERR_PARSE_ERROR,
+			"processes": [],
+		}
+		_store_process_probe_result(_process_probe_phase, result)
+		_process_probe_worker = null
+		_process_probe_phase = ""
+	for queued_phase: String in _process_probe_queue:
+		_store_process_probe_result(queued_phase, {
+			"exit_code": ERR_BUSY,
+			"processes": [],
+			"reason": "session_exit_before_probe",
+		})
+	_process_probe_queue.clear()
+
+
+func _store_process_probe_result(phase: String, process_probe: Dictionary) -> void:
+	var environment: Dictionary = _get_environment_phase(phase)
+	if environment.is_empty():
+		return
+	environment["process_probe"] = process_probe.duplicate(true)
+	environment["tip"] = str(process_probe.get("tip", ""))
+	environment["editor_f5"] = bool(process_probe.get("editor_f5", false))
+	environment["contention_count"] = int(process_probe.get("contention_count", -1))
+	environment["godot_processes"] = process_probe.get("processes", [])
+	environment["process_probe_exit"] = int(process_probe.get("exit_code", -1))
+	environment["invalid_reasons"] = _environment_invalid_reasons(environment)
+	_set_environment_phase(phase, environment)
+
+
+func _set_environment_phase(phase: String, snapshot: Dictionary) -> void:
+	if phase == "first_boundary":
+		_environment_first_boundary = snapshot
+	elif phase == "summary":
+		_environment_summary = snapshot
+
+
+func _get_environment_phase(phase: String) -> Dictionary:
+	if phase == "first_boundary":
+		return _environment_first_boundary
+	if phase == "summary":
+		return _environment_summary
+	return {}
+
+
+func _build_effective_environment() -> Dictionary:
+	var effective: Dictionary = (
+		_environment_summary.duplicate(true)
+		if not _environment_summary.is_empty()
+		else _environment_first_boundary.duplicate(true)
+	)
+	var invalid_reasons: Array[String] = []
+	if _environment_first_boundary.is_empty():
+		invalid_reasons.append("environment_first_boundary_missing")
+	else:
+		_append_unique_strings(invalid_reasons, _environment_first_boundary.get("invalid_reasons", []))
+	if _environment_summary.is_empty():
+		invalid_reasons.append("environment_summary_missing")
+	else:
+		_append_unique_strings(invalid_reasons, _environment_summary.get("invalid_reasons", []))
+	var first_tip := str(_environment_first_boundary.get("tip", ""))
+	var summary_tip := str(_environment_summary.get("tip", ""))
+	if first_tip != "" and summary_tip != "" and first_tip != summary_tip:
+		invalid_reasons.append("tip_changed_during_measurement")
+	var process_union: Array = []
+	var process_by_pid: Dictionary = {}
+	var contention_pids: Dictionary = {}
+	for phase_environment: Dictionary in [_environment_first_boundary, _environment_summary]:
+		var rows_value: Variant = phase_environment.get("godot_processes", [])
+		if not (rows_value is Array):
+			continue
+		for row_value: Variant in rows_value:
+			if not (row_value is Dictionary):
+				continue
+			var row: Dictionary = row_value
+			var pid := int(row.get("pid", -1))
+			if pid < 0:
+				continue
+			if not process_by_pid.has(pid):
+				process_by_pid[pid] = true
+				process_union.append(row.duplicate(true))
+			if not bool(row.get("session", false)) and str(row.get("role", "")) != "editor":
+				contention_pids[pid] = true
+	if not contention_pids.is_empty():
+		if not invalid_reasons.has("companion_godot_contention"):
+			invalid_reasons.append("companion_godot_contention")
+	effective["contention_count"] = contention_pids.size()
+	effective["godot_processes"] = process_union
+	effective["invalid_reasons"] = invalid_reasons
+	effective["boot"] = _environment_boot.duplicate(true)
+	effective["first_boundary"] = _environment_first_boundary.duplicate(true)
+	effective["summary"] = _environment_summary.duplicate(true)
+	return effective
+
+
+func debug_capture_environment_now() -> Dictionary:
+	var environment := _capture_environment_base("debug", true)
+	var helper_path: String = ProjectSettings.globalize_path(PROCESS_PROBE_PATH)
+	if not FileAccess.file_exists(PROCESS_PROBE_PATH):
+		environment["process_probe_exit"] = ERR_FILE_NOT_FOUND
+		environment["invalid_reasons"] = _environment_invalid_reasons(environment)
+		return environment
+	var arguments := PackedStringArray([
+		"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+		"-File", helper_path,
+		"-ProjectPath", ProjectSettings.globalize_path("res://"),
+		"-CurrentPid", str(OS.get_process_id()),
+		"-LogPath", str(environment.get("log_path", "")),
+		"-TimeoutSeconds", str(PROCESS_PROBE_TIMEOUT_SEC),
+	])
+	var process_probe: Dictionary = _run_process_probe_worker(arguments)
+	environment["tip"] = str(process_probe.get("tip", ""))
+	environment["editor_f5"] = bool(process_probe.get("editor_f5", false))
+	environment["contention_count"] = int(process_probe.get("contention_count", -1))
+	environment["godot_processes"] = process_probe.get("processes", [])
+	environment["process_probe_exit"] = int(process_probe.get("exit_code", -1))
+	environment["invalid_reasons"] = _environment_invalid_reasons(environment)
+	return environment
+
+
+func debug_environment_invalid_reasons(environment: Dictionary) -> Array[String]:
+	return _environment_invalid_reasons(environment)
+
+
+func _append_unique_strings(target: Array[String], source_value: Variant) -> void:
+	if not (source_value is Array):
+		return
+	for value: Variant in source_value:
+		var text := str(value)
+		if text != "" and not target.has(text):
+			target.append(text)
 
 
 func _check_representative_asset(spec: Dictionary) -> Dictionary:
@@ -666,14 +1027,18 @@ func _header_matches(kind: String, header: PackedByteArray) -> bool:
 	return false
 
 
-func _load_headless_baseline(environment: Dictionary) -> Dictionary:
-	if not FileAccess.file_exists(BASELINE_PATH):
+func _load_headless_baseline(environment: Dictionary, baseline_path: String = BASELINE_PATH) -> Dictionary:
+	if not FileAccess.file_exists(baseline_path):
 		return {"valid": false, "status": "n/a", "reason": "baseline_file_missing", "h_ms": null}
-	var file := FileAccess.open(BASELINE_PATH, FileAccess.READ)
+	var file := FileAccess.open(baseline_path, FileAccess.READ)
 	if file == null:
 		return {"valid": false, "status": "n/a", "reason": "baseline_open_failed", "h_ms": null}
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	var parser := JSON.new()
+	var parse_error: int = parser.parse(file.get_as_text())
 	file.close()
+	if parse_error != OK:
+		return {"valid": false, "status": "n/a", "reason": "baseline_parse_failed", "h_ms": null}
+	var parsed: Variant = parser.data
 	if not (parsed is Dictionary):
 		return {"valid": false, "status": "n/a", "reason": "baseline_parse_failed", "h_ms": null}
 	var baseline: Dictionary = parsed
@@ -688,6 +1053,10 @@ func _load_headless_baseline(environment: Dictionary) -> Dictionary:
 		baseline["reason"] = "baseline_requires_two_runs"
 	baseline["valid"] = valid
 	return baseline
+
+
+func debug_load_headless_baseline(environment: Dictionary, baseline_path: String) -> Dictionary:
+	return _load_headless_baseline(environment, baseline_path)
 
 
 func _resolve_log_path() -> String:
@@ -737,8 +1106,8 @@ func _print_human_table(snapshot: Dictionary) -> void:
 	var decision: Dictionary = snapshot.get("decision", {})
 	print("[LiveGate 01/10] verdict=%s reason=%s" % [snapshot.get("verdict", "invalid"), snapshot.get("reason", "")])
 	print("[LiveGate 02/10] boundaries=%s" % [",".join(_boundary_order)])
-	print("[LiveGate 03/10] display=cap:%s mode:%s vsync:%s refresh:%.1fHz driver:%s" % [environment.get("fps_cap", -1), environment.get("fps_mode", "unknown"), environment.get("vsync", "unknown"), environment.get("refresh_hz", 0.0), environment.get("rendering_driver", "unknown")])
-	print("[LiveGate 04/10] prerequisites=flags:%s lfs_import:%s editor_f5:%s contention:%s log:%s" % [environment.get("flags", {}), environment.get("representative_assets_valid", false), environment.get("editor_f5", false), environment.get("contention_count", -1), environment.get("log_path", "")])
+	print("[LiveGate 03/10] measured=cap:%s mode:%s vsync:%s refresh:%.1fHz driver:%s boot_cap:%s" % [environment.get("fps_cap", -1), environment.get("fps_mode", "unknown"), environment.get("vsync", "unknown"), environment.get("refresh_hz", 0.0), environment.get("rendering_driver", "unknown"), (environment.get("boot", {}) as Dictionary).get("fps_cap", -1)])
+	print("[LiveGate 04/10] prerequisites=flags:%s assets:%s editor_f5:%s contention_union:%s snapshots:first+summary log:%s" % [environment.get("flags", {}), environment.get("representative_assets_valid", false), environment.get("editor_f5", false), environment.get("contention_count", -1), environment.get("log_path", "")])
 	print("[LiveGate 05/10] headless_H=%sms runs=%s valid=%s tip=%s" % [baseline.get("h_ms", "n/a"), baseline.get("runs_ms", []), baseline.get("valid", false), baseline.get("tip", "")])
 	_print_population_line(6, "charselect_idle", populations.get("charselect_idle", {}))
 	_print_population_line(7, "selection_to_warmup", populations.get("selection_to_warmup", {}))

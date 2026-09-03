@@ -674,7 +674,7 @@ Full rule: `docs/godot_runtime_traps.md`.
 
 [Full ledger](../../docs/godot_runtime_traps.md#grt-064)
 
-- 실창 수용 계측은 앱 수명의 opt-in 세션으로 캐릭터 선택부터 첫 점수까지 이어지고, 생산 오너가 다섯 경계를 순서대로 정확히 한 번 발행해야 한다.
-- 프레임 델타는 경계별 모집단으로 분리하고 유휴 전환 첫 프레임은 별도 보존한다. battle 활성 라벨은 기존 BattlePerf sample 퍼널에서만 수집한다.
-- cap/vsync/refresh/Vulkan, 두 플래그, LFS·import, F5 프로세스·priority·경합, 로그, 같은 tip의 무경합 headless H가 깨지면 성능 `fail`이 아니라 `invalid`다.
-- `stutter_l_live_gate_smoke.gd`가 5경계 생산 경로, 네 판정, 유휴 제외, sample 퍼널을 봉인하며 한 경계 제거를 RED로 만든다.
+- 실창 수용 계측은 `PINGFIGHTER_LIVE_GATE`/`live_gate.flag` 전용 opt-in으로 캐릭터 선택부터 플레이어 첫 득점까지 이어지며, 기존 BattlePerf 플래그는 이를 켜지 않는다.
+- 경계 완료 스톨은 이전 모집단에 한 프레임 carry하고 playable 소급 배정을 금지한다. 유휴는 60초 뒤 닫고 입력/preview 원샷 및 초과 프레임을 정보 모집단으로 보낸다.
+- 부트 환경은 비교용으로만 남기고 첫 경계와 요약 시점의 cap/vsync/refresh/Vulkan·전용 플래그·실자산/import·F5 프로세스/경합 합집합으로 판정한다. 소스 부재와 LFS 포인터는 별도 사유다.
+- headless H는 진짜 OFF로 `off,on,off,on` 측정하며 비용은 보고만 한다. `stutter_l_live_gate_smoke.gd`는 실제 생산 오너·환경/baseline/래퍼 전제와 수집된 process-frame `pass`를 봉인한다.

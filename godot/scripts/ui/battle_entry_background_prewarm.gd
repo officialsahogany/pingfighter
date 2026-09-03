@@ -87,6 +87,13 @@ func is_finished() -> bool:
 	return _built_for_character != "" and _job_index >= _jobs.size()
 
 
+func is_idle_prewarm_settled() -> bool:
+	# Live menu idle deliberately stops at the first uncached job. That is a
+	# settled handoff state, not an unfinished idle task: the confirmed loading
+	# phase owns the request without violating the no-idle-thread-request seal.
+	return is_finished() or _idle_deferred_first_uncached
+
+
 func get_job_count() -> int:
 	return _jobs.size()
 
