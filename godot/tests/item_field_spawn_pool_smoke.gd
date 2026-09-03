@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const ActiveItemBoomerangReturnHandler := preload("res://scripts/items/active_item_boomerang_return_handler.gd")
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const ActiveItemFieldSpawnController := preload("res://scripts/items/active_item_field_spawn_controller.gd")
@@ -100,6 +102,8 @@ class FakeEggRegistry:
 
 
 func _init() -> void:
+	_verify_default_tower_slice_contract()
+	TowerSliceFixture.begin_legacy_campaign()
 	var active_catalog: Object = ActiveItemCatalog.new()
 	var mythic_catalog: Object = MythicItemCatalog.new()
 	var active_runtime: Object = ActiveItemRuntime.new()
@@ -261,7 +265,7 @@ func _init() -> void:
 	_expect_share_close(tower_level5_shares, "active", 0.79, "tower mode must suppress the retired Treasure Map active-share modifier")
 	_expect_share_close(tower_level5_shares, "passive", 0.20, "tower mode must suppress the retired Treasure Map passive-share modifier")
 	_expect_share_close(tower_level5_shares, "mythic", 0.01, "tower mode must suppress the retired Treasure Map mythic-share modifier")
-	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
+	TowerSliceFixture.begin_legacy_campaign()
 	runtime_perk_state.runtime_skill_levels.clear()
 
 	var scaled_weights: Array[Dictionary] = field_spawn_pool.build_group_scaled_spawn_weights(
@@ -317,7 +321,27 @@ func _init() -> void:
 	_expect(_inventory_has_item(mythic_runtime, "megingjord"), "boomerang pickup should also route mythics into passive inventory")
 
 	print("item_field_spawn_pool_smoke: ok")
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(0)
+
+
+func _verify_default_tower_slice_contract() -> void:
+	TowerSliceFixture.begin_default_tower_slice()
+	var pool := ActiveItemFieldSpawnPool.new()
+	var unlocked_registry: Object = TowerSliceFixture.build_unlock_all_registry()
+	var unlocked_names: Dictionary = pool.get_field_spawn_candidate_names(unlocked_registry)
+	_expect(
+		unlocked_names.has("wall"),
+		"default Tower slice should retain unlocked common active field items"
+	)
+	_expect(
+		not unlocked_names.has("dowsing_pendulum"),
+		"default Tower slice should suppress passive and mythic field items"
+	)
+	_expect(
+		pool.build_spawn_candidates(null).is_empty(),
+		"default Tower slice should fail closed without an unlock-store registry"
+	)
 
 
 func _verify_lingpet_egg_active_gate() -> void:

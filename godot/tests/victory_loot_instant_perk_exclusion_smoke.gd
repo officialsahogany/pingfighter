@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 # 승리 전리품 상자(보스 격파 후 드랍) 오퍼 씰: 매치가 끝난 뒤 열리는 상자 퍽
 # 선택에는 즉시형 보상 퍽(백보초래 / 풀게이징 / 원숭이은혜)이 나오면 안 된다.
 # 이 시점에는 공/랠리가 없어 즉발 효과를 쓸 곳이 없으므로 상자 보상 한 장이
@@ -110,6 +112,7 @@ class StarpointRollRealGrantResolver:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	call_deferred("_run")
 
 
@@ -131,6 +134,7 @@ func _run() -> void:
 
 	if _failures.is_empty():
 		print("victory_loot_instant_perk_exclusion_smoke: ok")
+		TowerSliceFixture.end_feature_flag_scope()
 		quit(0)
 	else:
 		for failure in _failures:

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const ActiveItemFieldSpawnController := preload("res://scripts/items/active_item_field_spawn_controller.gd")
 const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
@@ -67,12 +69,14 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	_test_runtime_constant_ownership()
 	_test_catalog_and_arm_slots()
 	_test_runtime_poison_mist_slow_and_round_clear()
 	_test_viper_only_spawn_filter()
 	_test_core_flip_hook_poisons_ball()
 	print("venom_mist_gauntlet_port_smoke: ok")
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(0)
 
 

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const CharacterInfoOverlay := preload("res://scripts/hud/character_info_overlay.gd")
 const CharacterInfoOverlayFormatter := preload("res://scripts/hud/character_info_overlay_formatter.gd")
 const CharacterInfoOverlayOwnerState := preload("res://scripts/hud/character_info_overlay_owner_state.gd")
@@ -56,6 +58,7 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_KOREAN)
 	_verify_character_select_commando_copy()
 	_verify_catalog_choice_copy()
@@ -66,6 +69,7 @@ func _init() -> void:
 
 	if _failures.is_empty():
 		print("commando_ui_text_audit_smoke: ok")
+		TowerSliceFixture.end_feature_flag_scope()
 		quit(0)
 	else:
 		for failure in _failures:

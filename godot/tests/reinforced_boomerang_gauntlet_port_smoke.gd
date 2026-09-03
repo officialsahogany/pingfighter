@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const ActiveItemFieldSpawnController := preload("res://scripts/items/active_item_field_spawn_controller.gd")
 const ActiveItemRuntime := preload("res://scripts/items/active_item_runtime.gd")
@@ -73,6 +75,7 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	var mythic_catalog: Object = MythicItemCatalog.new()
 	var active_catalog: Object = ActiveItemCatalog.new()
 	var runtime: Object = MythicItemRuntime.new()
@@ -153,6 +156,7 @@ func _init() -> void:
 	_expect(audio.hit_count == 1, "boomerang hit audio should still fire")
 
 	print("reinforced_boomerang_gauntlet_port_smoke: ok")
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(0)
 
 

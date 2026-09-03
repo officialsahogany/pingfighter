@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const Smoke := preload("res://tests/lingpet_egg_runtime_smoke.gd")
 const LingpetEggRuntime := preload("res://scripts/lingpet/lingpet_egg_runtime.gd")
 const LingpetEnhancementBuffStore := preload(
@@ -20,12 +22,14 @@ var _failures: Array[String] = []
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	_verify_live_dispatch_and_unique_owner()
 	_verify_duration_owner_pet_replace_refill_and_cap()
 	_verify_per_pet_buff_isolation_and_uncapped_fallback()
 	_verify_unlock_payload_identifies_the_final_skill()
 	if _failures.is_empty():
 		print("guardian_enhance_buff_apply_smoke: ok")
+		TowerSliceFixture.end_feature_flag_scope()
 		quit(0)
 		return
 	for failure in _failures:

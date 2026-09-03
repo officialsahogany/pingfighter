@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const ActiveItemFieldSpawnPool := preload("res://scripts/items/active_item_field_spawn_pool.gd")
 const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
@@ -70,6 +72,7 @@ class FakeDashState:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	var catalog: Object = MythicItemCatalog.new()
 	var item_data: Dictionary = catalog.build_item_by_name("transcendent_crown")
 	_expect(not item_data.is_empty(), "Transcendent Crown should build from the mythic catalog")
@@ -156,6 +159,7 @@ func _init() -> void:
 	_expect(dash_state.max_tokens == 2, "slot-coupled dash amplification capacity stays at base regardless of crown equip/unequip")
 
 	print("transcendent_crown_port_smoke: ok")
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(0)
 
 

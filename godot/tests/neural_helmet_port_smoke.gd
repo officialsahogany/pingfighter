@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const ActiveItemEffectController := preload("res://scripts/items/active_item_effect_controller.gd")
 const ActiveItemFieldSpawnController := preload("res://scripts/items/active_item_field_spawn_controller.gd")
@@ -40,6 +42,7 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	var mythic_catalog: Object = MythicItemCatalog.new()
 	var _active_catalog: Object = ActiveItemCatalog.new()
 	var runtime: Object = MythicItemRuntime.new()
@@ -109,6 +112,7 @@ func _init() -> void:
 	_expect(not bool(runtime.get_snapshot().get("neural_helmet_equipped", true)), "replaced Neural Helmet should stop applying effects")
 
 	print("neural_helmet_port_smoke: ok")
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(0)
 
 

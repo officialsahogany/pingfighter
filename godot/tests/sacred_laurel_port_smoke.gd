@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const ActiveItemFieldSpawnPool := preload("res://scripts/items/active_item_field_spawn_pool.gd")
 const LaurelLeafShieldState := preload("res://scripts/characters/laurel_leaf_shield_state.gd")
 const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
@@ -46,6 +48,7 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	var catalog: Object = MythicItemCatalog.new()
 	var item_data: Dictionary = catalog.build_item_by_name("sacred_laurel")
 	_expect(not item_data.is_empty(), "Sacred Laurel should build from the mythic catalog")
@@ -106,6 +109,7 @@ func _init() -> void:
 	_expect(perk_state.get_laurel_leaf_count(registry) == 2, "unequipping Sacred Laurel should restore base Laurel Leaf count")
 
 	print("sacred_laurel_port_smoke: ok")
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(0)
 
 

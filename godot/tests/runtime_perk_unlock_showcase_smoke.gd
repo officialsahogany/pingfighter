@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const BattleSceneModalGateController := preload("res://scripts/core/battle_scene_modal_gate_controller.gd")
 const CommandoSkillConfig := preload("res://scripts/characters/commando_skill_config.gd")
 const RuntimePerkOverlayRenderer := preload("res://scripts/hud/runtime_perk_overlay_renderer.gd")
@@ -112,6 +114,7 @@ class FakeShowcaseState:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	_verify_showcase_state_application_helper()
 	_verify_junior_unlock_showcase_delays_finish_and_blocks_physics()
 	_verify_unlock_flight_opens_showcase_after_arrival()
@@ -122,6 +125,7 @@ func _init() -> void:
 
 	if _failures.is_empty():
 		print("runtime_perk_unlock_showcase_smoke: ok")
+		TowerSliceFixture.end_feature_flag_scope()
 		quit(0)
 	else:
 		for failure in _failures:

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const ActiveItemFieldSpawnPortals := preload("res://scripts/items/active_item_field_spawn_portals.gd")
 const ActiveItemFieldSpawnScheduler := preload("res://scripts/items/active_item_field_spawn_scheduler.gd")
 const ActiveItemPendingThrowRecovery := preload("res://scripts/items/active_item_pending_throw_recovery.gd")
@@ -134,6 +136,7 @@ class LivePathRegistry:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	_verify_smasher_time_anchors()
 	_verify_viper_effective_time_and_buffers()
 	_verify_commando_blacksmith_and_round_anchors()
@@ -145,6 +148,7 @@ func _init() -> void:
 		quit(1)
 		return
 	print("runtime_perk_modal_wall_clock_pause_smoke: ok")
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(0)
 
 

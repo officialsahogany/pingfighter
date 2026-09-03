@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const ActiveItemFieldSpawnController := preload("res://scripts/items/active_item_field_spawn_controller.gd")
 const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
@@ -48,6 +50,7 @@ class FakeFeedback:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	var catalog: Object = MythicItemCatalog.new()
 	var item_data: Dictionary = catalog.build_item_by_name("gold_digger")
 	_expect(not item_data.is_empty(), "Gold Digger should build from catalog")
@@ -111,6 +114,7 @@ func _init() -> void:
 	_expect(candidate_names.has("gold_digger"), "field spawn candidates should include Gold Digger")
 
 	print("gold_digger_port_smoke: ok")
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(0)
 
 

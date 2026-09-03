@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const ActiveItemDebugSpawnMenu := preload("res://scripts/items/active_item_debug_spawn_menu.gd")
 const ActiveItemEffectController := preload("res://scripts/items/active_item_effect_controller.gd")
@@ -102,6 +104,7 @@ class ItemOriginRuntime:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	call_deferred("_run")
 
 
@@ -127,6 +130,7 @@ func _finish(exit_code: int) -> void:
 	# before the SceneTree exits. Quitting inside _run() leaves those locals
 	# alive during ResourceCache teardown and produces a false RED.
 	await process_frame
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(exit_code)
 
 

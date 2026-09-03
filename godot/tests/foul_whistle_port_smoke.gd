@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const ActiveItemFieldSpawnController := preload("res://scripts/items/active_item_field_spawn_controller.gd")
 const ActiveItemRuntime := preload("res://scripts/items/active_item_runtime.gd")
 const BattleSceneItemUpdateDriver := preload("res://scripts/core/battle_scene_item_update_driver.gd")
@@ -109,6 +111,7 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	seed(97531)
 	_verify_runtime_constant_ownership()
 
@@ -212,6 +215,7 @@ func _init() -> void:
 	)
 
 	print("foul_whistle_port_smoke: ok")
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(0)
 
 

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const ActiveItemFieldSpawnPool := preload("res://scripts/items/active_item_field_spawn_pool.gd")
 const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
@@ -92,6 +94,7 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	_test_runtime_constant_ownership()
 	var catalog := MythicItemCatalog.new()
 	var item_data: Dictionary = catalog.build_item_by_name("rainbow_fur_glove")
@@ -189,6 +192,7 @@ func _init() -> void:
 	_expect_close(polish_runtime.get_rainbow_fur_glove_cooldown_reduction_pct(), 49.6, "Polish should boost cooldown reduction through the shared roll helper")
 
 	print("rainbow_fur_glove_port_smoke: ok")
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(0)
 
 

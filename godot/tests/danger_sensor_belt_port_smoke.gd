@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const ActiveItemFieldSpawnPool := preload("res://scripts/items/active_item_field_spawn_pool.gd")
 const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
@@ -130,6 +132,7 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	var catalog: Object = MythicItemCatalog.new()
 	_verify_catalog(catalog)
 
@@ -233,6 +236,7 @@ func _init() -> void:
 	_expect(runtime.is_sensor_auto_dash_ready(), "sensor should become ready after its rolled cooldown elapses")
 
 	print("danger_sensor_belt_port_smoke: ok")
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(0)
 
 

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const ActiveItemFieldSpawnPool := preload("res://scripts/items/active_item_field_spawn_pool.gd")
 const BossAIState := preload("res://scripts/ai/boss_ai_state.gd")
 const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
@@ -95,6 +97,7 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	_verify_runtime_constant_ownership()
 
 	var catalog := MythicItemCatalog.new()
@@ -313,6 +316,7 @@ func _init() -> void:
 	_expect_close(polish_runtime.get_shrapnel_armor_gauge_cost(), 28.225806, "Polish should reduce reverse gauge cost through the shared roll helper")
 
 	print("shrapnel_armor_port_smoke: ok")
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(0)
 
 

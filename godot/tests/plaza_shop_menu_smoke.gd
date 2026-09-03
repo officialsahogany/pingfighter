@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
 const PlazaScenePacked := preload("res://scenes/plaza.tscn")
@@ -50,6 +52,7 @@ class FakeAudio:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	_run()
 
 
@@ -62,6 +65,7 @@ func _run() -> void:
 
 	if _failures.is_empty():
 		print("plaza_shop_menu_smoke: ok")
+		TowerSliceFixture.end_feature_flag_scope()
 		quit(0)
 	else:
 		for failure in _failures:

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
 const MythicItemSoulBurstRuntime := preload("res://scripts/items/mythic_item_soul_burst_runtime.gd")
@@ -101,6 +103,7 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	_verify_runtime_constant_ownership()
 
 	var catalog: Object = MythicItemCatalog.new()
@@ -200,6 +203,7 @@ func _init() -> void:
 	_expect(not bool(runtime.get_snapshot().get("soul_burst_dash_active", true)), "Soul Burst dash-active tint should expire through runtime update")
 
 	print("soul_burst_port_smoke: ok")
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(0)
 
 

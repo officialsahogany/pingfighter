@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const CommandoSkillConfig := preload("res://scripts/characters/commando_skill_config.gd")
 const CommandoWeaponController := preload("res://scripts/characters/commando_weapon_controller.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
@@ -46,6 +48,7 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	_verify_catalog_choices()
 	_verify_unlock_side_effects()
 	_verify_full_slot_unlock_starts_swap_without_dirty_state()
@@ -53,6 +56,7 @@ func _init() -> void:
 
 	if _failures.is_empty():
 		print("commando_perk_catalog_smoke: ok")
+		TowerSliceFixture.end_feature_flag_scope()
 		quit(0)
 	else:
 		for failure in _failures:

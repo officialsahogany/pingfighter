@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const BattleSceneSelectionStartupLifecycle := preload("res://scripts/core/battle_scene_selection_startup_lifecycle.gd")
 const BattleSceneState := preload("res://scripts/core/battle_scene_state.gd")
 const BattleSceneStartupController := preload("res://scripts/core/battle_scene_startup_controller.gd")
@@ -52,6 +54,7 @@ class FakeSelectionStartupLifecycle:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	_verify_selection_startup_lifecycle_applies_battle_state()
 	_verify_selection_startup_lifecycle_normalizes_fallbacks()
 	_verify_selection_startup_lifecycle_defaults_missing_league_to_junior()
@@ -63,6 +66,7 @@ func _init() -> void:
 
 	if _failures.is_empty():
 		print("battle_scene_selection_startup_lifecycle_smoke: ok")
+		TowerSliceFixture.end_feature_flag_scope()
 		quit(0)
 	else:
 		for failure in _failures:

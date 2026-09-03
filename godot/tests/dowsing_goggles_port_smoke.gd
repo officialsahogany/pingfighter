@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const ActiveItemFieldSpawnPool := preload("res://scripts/items/active_item_field_spawn_pool.gd")
 const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
@@ -52,6 +54,7 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	var item_catalog := MythicItemCatalog.new()
 	var item_data: Dictionary = item_catalog.build_item_by_name("dowsing_goggles")
 	_expect(not item_data.is_empty(), "Dowsing Goggles should be registered in the passive catalog")
@@ -128,6 +131,7 @@ func _init() -> void:
 	PerkConversionFlags.debug_set_enabled(false)
 
 	print("dowsing_goggles_port_smoke: ok")
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(0)
 
 

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const BattleSceneSkillTooltipDriver := preload(
 	"res://scripts/core/battle_scene_skill_tooltip_driver.gd"
 )
@@ -177,6 +179,7 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	call_deferred("_run")
 
 
@@ -194,6 +197,7 @@ func _run() -> void:
 
 func _finish(exit_code: int) -> void:
 	await process_frame
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(exit_code)
 
 

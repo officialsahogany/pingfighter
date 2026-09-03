@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const ActiveItemFieldSpawnController := preload("res://scripts/items/active_item_field_spawn_controller.gd")
 const ActiveItemRuntime := preload("res://scripts/items/active_item_runtime.gd")
 const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
@@ -52,6 +54,7 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	seed(12345)
 
 	var catalog: Object = MythicItemCatalog.new()
@@ -121,6 +124,7 @@ func _init() -> void:
 	_expect(audio.lucky_spawn_count == 1, "Lucky Coin bonus should play the dedicated spawn cue")
 
 	print("lucky_coin_port_smoke: ok")
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(0)
 
 

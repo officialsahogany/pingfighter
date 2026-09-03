@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
 const RuntimePerkActiveUnlockFlight := preload("res://scripts/characters/runtime_perk_active_unlock_flight.gd")
@@ -197,6 +199,7 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	_verify_active_unlock_flight_state_application_helper()
 	_verify_active_unlock_flight_selected_card_builder()
 	_verify_active_unlock_flight_advance_helper()
@@ -209,6 +212,7 @@ func _init() -> void:
 	_verify_collect_starpoints_preserves_in_flight_drops()
 	_verify_starpoint_absorption_tracks_player_after_choice()
 	print("runtime_perk_active_unlock_flight_smoke: ok")
+	TowerSliceFixture.end_feature_flag_scope()
 	quit(0)
 
 
