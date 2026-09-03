@@ -1,78 +1,68 @@
 extends RefCounted
 
-# Direct-draw exception note: the bounce visual is a per-frame deforming mat
-# polygon (deterministic geometry driven by the runtime bounce timer), so the
-# procedural path is kept as a fallback when the generated sprite assets are
-# unavailable.
+# Player-facing presentation is the traditional Korean neolttwigi, while the
+# compatibility/runtime id remains `trampoline`. The field art is modular:
+# a generated plank rotates around a fixed generated stone fulcrum, and the
+# three paper seals are runtime layers so durability stays readable.
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const ActiveItemTrampolineRuntime := preload("res://scripts/items/active_item_trampoline_runtime.gd")
 
-const INSTALLED_TEXTURE_PATH := "res://assets/sprites/items/trampoline_installed_runtime_v1.png"
-const STRETCH_SHEET_TEXTURE_PATH := "res://assets/sprites/items/trampoline_stretch_autosprite_v2_runtime_sheet.png"
-const STRETCH_SHEET_COLUMNS := 4
-const STRETCH_SHEET_ROWS := 4
-const STRETCH_SHEET_FRAME_COUNT := 16
-const TEXTURE_DRAW_WIDTH_SCALE := 1.15
-const TEXTURE_DRAW_BOTTOM_OFFSET := 11.0
-const TEXTURE_DRAW_MIN_HEIGHT := 24.0
-# Feet land this far below TRAMPOLINE_BOTTOM_Y (shared with the procedural
-# _draw_legs floor line so both paths rest on the same ground).
-const TEXTURE_DRAW_FLOOR_MARGIN := 5.0
-const MAT_TOP_SEGMENTS := 12
-const MAT_MIN_FABRIC_THICKNESS := 2.0
-const MAT_MAX_SAG := 7.0
-const MAT_OVERSHOOT_SCALE := 0.65
-const MAT_MAX_CAPTURE_SAG := 38.0
-const MAT_SAG_ARCH_HALF_WIDTH := 0.55
-const MAT_COLOR := Color(0.16, 0.22, 0.38)
-const MAT_EDGE_COLOR := Color(0.10, 0.13, 0.24)
-const RIM_COLOR := Color(0.42, 0.86, 1.0)
-const LEG_COLOR := Color(0.30, 0.34, 0.44)
-const SPRING_COLOR := Color(0.78, 0.84, 0.95)
-const PIP_REMAINING_COLOR := Color(0.55, 0.95, 1.0)
-const PIP_USED_COLOR := Color(0.30, 0.36, 0.50, 0.55)
+const PLANK_TEXTURE_PATH := "res://assets/sprites/items/neolttwigi_plank_imagegen_v2.png"
+const FULCRUM_TEXTURE_PATH := "res://assets/sprites/items/neolttwigi_fulcrum_imagegen_v2.png"
+const PLANK_DRAW_WIDTH_SCALE := 1.18
+const PLANK_DRAW_HEIGHT := 21.0
+const FULCRUM_DRAW_SIZE := Vector2(52.0, 43.0)
+const PLANK_MAX_CAPTURE_ANGLE_DEGREES := 8.0
+const PLANK_CAPTURE_DROP := 6.0
+const PLANK_REBOUND_LIFT := 7.0
+const FLOOR_MARGIN := 5.0
+const SEAL_X_RATIOS := [0.25, 0.5, 0.75]
+const SEAL_PAPER_COLOR := Color(0.76, 0.12, 0.08)
+const SEAL_PAPER_HIGHLIGHT := Color(1.0, 0.56, 0.20)
+const SEAL_USED_COLOR := Color(0.20, 0.16, 0.15, 0.62)
+const FALLBACK_PLANK_COLOR := Color(0.25, 0.10, 0.055)
+const FALLBACK_PLANK_EDGE_COLOR := Color(0.07, 0.035, 0.025)
+const FALLBACK_FULCRUM_COLOR := Color(0.20, 0.20, 0.19)
+const FALLBACK_JADE_COLOR := Color(0.18, 0.78, 0.67)
 
-var _installed_texture: Texture2D = null
-var _stretch_sheet_texture: Texture2D = null
+var _plank_texture: Texture2D = null
+var _fulcrum_texture: Texture2D = null
 
 
 func prewarm_assets() -> void:
-	_touch_texture(get_installed_texture())
-	_touch_texture(get_stretch_sheet_texture())
+	_touch_texture(get_plank_texture())
+	_touch_texture(get_fulcrum_texture())
 
 
-func get_installed_texture() -> Texture2D:
-	if _installed_texture != null:
-		return _installed_texture
-	_installed_texture = ProjectResourceLoader.load_texture(
-		INSTALLED_TEXTURE_PATH,
-		"Missing trampoline installed sprite at %s",
-		"Failed to load trampoline installed sprite at %s"
+func get_plank_texture() -> Texture2D:
+	if _plank_texture != null:
+		return _plank_texture
+	_plank_texture = ProjectResourceLoader.load_texture(
+		PLANK_TEXTURE_PATH,
+		"Missing neolttwigi plank sprite at %s",
+		"Failed to load neolttwigi plank sprite at %s"
 	)
-	return _installed_texture
+	return _plank_texture
 
 
-func get_stretch_sheet_texture() -> Texture2D:
-	if _stretch_sheet_texture != null:
-		return _stretch_sheet_texture
-	_stretch_sheet_texture = ProjectResourceLoader.load_texture(
-		STRETCH_SHEET_TEXTURE_PATH,
-		"Missing trampoline stretch sheet at %s",
-		"Failed to load trampoline stretch sheet at %s"
+func get_fulcrum_texture() -> Texture2D:
+	if _fulcrum_texture != null:
+		return _fulcrum_texture
+	_fulcrum_texture = ProjectResourceLoader.load_texture(
+		FULCRUM_TEXTURE_PATH,
+		"Missing neolttwigi fulcrum sprite at %s",
+		"Failed to load neolttwigi fulcrum sprite at %s"
 	)
-	return _stretch_sheet_texture
+	return _fulcrum_texture
 
 
-func get_stretch_sheet_source_rect_for_tests(frame_index: int) -> Rect2:
-	var sheet: Texture2D = get_stretch_sheet_texture()
-	if sheet == null:
-		return Rect2()
-	return _get_stretch_sheet_source_rect(sheet, frame_index)
+func get_plank_angle_degrees_for_tests(trampoline: Dictionary) -> float:
+	return _get_plank_angle_degrees(trampoline)
 
 
-func get_stretch_sheet_frame_index_for_tests(trampoline: Dictionary) -> int:
-	return _get_stretch_sheet_frame_index(trampoline)
+func get_plank_vertical_offset_for_tests(trampoline: Dictionary) -> float:
+	return _get_plank_vertical_offset(trampoline)
 
 
 func draw_trampoline_effect(canvas: CanvasItem, trampoline_context: Dictionary, shake_offset: Vector2) -> void:
@@ -81,180 +71,241 @@ func draw_trampoline_effect(canvas: CanvasItem, trampoline_context: Dictionary, 
 	var trampolines: Array = _get_array(trampoline_context, "trampolines")
 	for trampoline_value in trampolines:
 		if trampoline_value is Dictionary:
-			_draw_trampoline(canvas, trampoline_value, shake_offset)
+			_draw_neolttwigi(canvas, trampoline_value, shake_offset)
 	var particles: Array = _get_array(trampoline_context, "particles")
 	for particle_value in particles:
 		if particle_value is Dictionary:
 			_draw_particle(canvas, particle_value, shake_offset)
 
 
-func _draw_trampoline(canvas: CanvasItem, trampoline: Dictionary, shake_offset: Vector2) -> void:
+func _draw_neolttwigi(canvas: CanvasItem, trampoline: Dictionary, shake_offset: Vector2) -> void:
 	var rect: Rect2 = _get_rect2(trampoline, "rect")
 	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
 
 	var spawn_scale: float = _get_spawn_scale(float(trampoline.get("spawn_timer_frames", 0.0)))
-	var deflection: float = _get_mat_deflection(trampoline)
-	var sag_center: float = clamp(float(trampoline.get("capture_x_ratio", 0.5)), 0.0, 1.0)
-	var center := rect.get_center() + shake_offset
-	var half_width: float = rect.size.x * 0.5 * spawn_scale
-	var mat_height: float = max(4.0, rect.size.y * spawn_scale)
-	var mat_top: float = center.y - mat_height * 0.5
-	var mat_bottom: float = center.y + mat_height * 0.5
+	var vertical_offset: float = _get_plank_vertical_offset(trampoline)
+	var layout: Dictionary = compute_neolttwigi_layout(rect, spawn_scale, vertical_offset)
+	var plank_center: Vector2 = layout.get("plank_center", rect.get_center()) + shake_offset
+	var plank_size: Vector2 = layout.get("plank_size", Vector2.ZERO)
+	var fulcrum_rect: Rect2 = layout.get("fulcrum_rect", Rect2())
+	fulcrum_rect.position += shake_offset
+	var angle_degrees: float = _get_plank_angle_degrees(trampoline)
 
-	if not _draw_textured_trampoline(canvas, trampoline, center, half_width, mat_bottom, spawn_scale):
-		_draw_legs(canvas, center, half_width, mat_bottom)
-		_draw_mat(canvas, center, half_width, mat_top, mat_bottom, deflection, sag_center)
-		_draw_springs(canvas, center, half_width, mat_bottom)
-	_draw_bounce_pips(canvas, trampoline, center, half_width, mat_top)
-
-
-func _draw_textured_trampoline(
-	canvas: CanvasItem,
-	trampoline: Dictionary,
-	center: Vector2,
-	half_width: float,
-	mat_bottom: float,
-	spawn_scale: float
-) -> bool:
-	var frame_index: int = _get_stretch_sheet_frame_index(trampoline)
-	var texture: Texture2D = null
-	var source_rect := Rect2()
-	if frame_index >= 0:
-		texture = get_stretch_sheet_texture()
-		if texture != null:
-			source_rect = _get_stretch_sheet_source_rect(texture, frame_index)
-	if texture == null:
-		texture = get_installed_texture()
-	if texture == null:
-		return false
-
-	var source_size: Vector2 = source_rect.size if source_rect.size.x > 0.0 and source_rect.size.y > 0.0 else texture.get_size()
-	if source_size.x <= 0.0 or source_size.y <= 0.0:
-		return false
-	var draw_width: float = max(1.0, half_width * 2.0 * TEXTURE_DRAW_WIDTH_SCALE)
-	var draw_rect: Rect2 = compute_textured_draw_rect(center, draw_width, mat_bottom, spawn_scale, source_size)
-	if source_rect.size.x > 0.0 and source_rect.size.y > 0.0:
-		canvas.draw_texture_rect_region(texture, draw_rect, source_rect)
+	var fulcrum_texture: Texture2D = get_fulcrum_texture()
+	if fulcrum_texture != null:
+		canvas.draw_texture_rect(fulcrum_texture, fulcrum_rect, false)
 	else:
-		canvas.draw_texture_rect(texture, draw_rect, false)
-	return true
+		_draw_fallback_fulcrum(canvas, fulcrum_rect)
+
+	var plank_texture: Texture2D = get_plank_texture()
+	if plank_texture != null:
+		_draw_rotated_texture(canvas, plank_texture, plank_center, plank_size, angle_degrees)
+	else:
+		_draw_fallback_plank(canvas, plank_center, plank_size, angle_degrees)
+	_draw_charge_seals(canvas, trampoline, plank_center, plank_size, angle_degrees, spawn_scale)
 
 
-# The sprite's pad rim aligns to the collision mat line through the aspect-locked
-# TOP (the TEXTURE_DRAW_BOTTOM_OFFSET tuning). But the mat rests ~62px above the
-# floor while the aspect-locked sprite is only ~31px tall at gameplay width, so
-# the baked feet float. Keep the pad-aligning top and stretch the height DOWN so
-# the feet reach the same floor line the procedural _draw_legs fallback uses. The
-# stretch is eased in through spawn_scale so the spawn pop-in still grows from the
-# mat instead of snapping a full-height sliver on frame 1. The installed idle
-# sprite and every stretch-sheet capture/bounce cell both carry their feet at the
-# same bottom fraction, so the trampoline grounds identically in all states and
-# never jumps between idle, capture, and rebound.
-static func compute_textured_draw_rect(
-	center: Vector2,
-	draw_width: float,
-	mat_bottom: float,
+static func compute_neolttwigi_layout(
+	rect: Rect2,
 	spawn_scale: float,
-	source_size: Vector2
-) -> Rect2:
-	var aspect_height: float = max(
-		TEXTURE_DRAW_MIN_HEIGHT * spawn_scale,
-		draw_width * source_size.y / source_size.x
+	plank_vertical_offset: float = 0.0
+) -> Dictionary:
+	var draw_scale: float = clamp(spawn_scale, 0.2, 1.08)
+	var settle_ratio: float = clamp((spawn_scale - 0.2) / 0.8, 0.0, 1.0)
+	var plank_size := Vector2(
+		max(1.0, rect.size.x * PLANK_DRAW_WIDTH_SCALE * draw_scale),
+		max(4.0, PLANK_DRAW_HEIGHT * draw_scale)
 	)
-	var visual_bottom: float = mat_bottom + TEXTURE_DRAW_BOTTOM_OFFSET * spawn_scale
-	var draw_top: float = visual_bottom - aspect_height
-	var floor_y: float = ActiveItemTrampolineRuntime.TRAMPOLINE_BOTTOM_Y + TEXTURE_DRAW_FLOOR_MARGIN
-	var grounded_bottom: float = lerp(visual_bottom, floor_y, clamp(spawn_scale, 0.0, 1.0))
-	var draw_height: float = max(aspect_height, grounded_bottom - draw_top)
-	return Rect2(
-		Vector2(center.x - draw_width * 0.5, draw_top),
-		Vector2(draw_width, draw_height)
+	var plank_center := Vector2(
+		rect.get_center().x,
+		rect.position.y + plank_size.y * 0.5 + plank_vertical_offset
 	)
+	var fulcrum_size: Vector2 = FULCRUM_DRAW_SIZE * draw_scale
+	var floor_y: float = ActiveItemTrampolineRuntime.TRAMPOLINE_BOTTOM_Y + FLOOR_MARGIN
+	var fulcrum_bottom: float = lerp(rect.end.y, floor_y, settle_ratio)
+	var fulcrum_rect := Rect2(
+		Vector2(rect.get_center().x - fulcrum_size.x * 0.5, fulcrum_bottom - fulcrum_size.y),
+		fulcrum_size
+	)
+	return {
+		"plank_center": plank_center,
+		"plank_size": plank_size,
+		"fulcrum_rect": fulcrum_rect,
+		"floor_y": floor_y,
+	}
 
 
-func _draw_legs(canvas: CanvasItem, center: Vector2, half_width: float, mat_bottom: float) -> void:
-	var floor_y: float = ActiveItemTrampolineRuntime.TRAMPOLINE_BOTTOM_Y + TEXTURE_DRAW_FLOOR_MARGIN
-	var leg_height: float = max(2.0, floor_y - mat_bottom)
-	for side in [-1.0, 1.0]:
-		var leg_x: float = center.x + side * (half_width - 9.0)
-		canvas.draw_rect(Rect2(leg_x - 2.5, mat_bottom - 1.0, 5.0, leg_height + 1.0), LEG_COLOR)
+func _get_plank_angle_degrees(trampoline: Dictionary) -> float:
+	var contact_ratio: float = clamp(float(trampoline.get("capture_x_ratio", 0.5)), 0.1, 0.9)
+	var contact_direction: float = (contact_ratio - 0.5) * 2.0
+	var capture_depth: float = float(trampoline.get("capture_depth", 0.0))
+	var bounce_timer: float = float(trampoline.get("bounce_timer_frames", 0.0))
+	if bool(trampoline.get("capture_active", false)) or (capture_depth > 0.1 and bounce_timer <= 0.0):
+		var capture_ratio: float = clamp(
+			capture_depth / ActiveItemTrampolineRuntime.CAPTURE_MAX_SINK_DEPTH,
+			0.0,
+			1.0
+		)
+		return contact_direction * PLANK_MAX_CAPTURE_ANGLE_DEGREES * capture_ratio
+	if bounce_timer <= 0.0:
+		return 0.0
+	var progress: float = clamp(
+		1.0 - bounce_timer / ActiveItemTrampolineRuntime.TRAMPOLINE_BOUNCE_ANIM_FRAMES,
+		0.0,
+		1.0
+	)
+	var envelope: float = pow(1.0 - progress, 1.4)
+	var oscillation: float = cos(progress * PI * 2.6)
+	return -contact_direction * PLANK_MAX_CAPTURE_ANGLE_DEGREES * envelope * oscillation
 
 
-func _draw_mat(
+func _get_plank_vertical_offset(trampoline: Dictionary) -> float:
+	var capture_depth: float = float(trampoline.get("capture_depth", 0.0))
+	var bounce_timer: float = float(trampoline.get("bounce_timer_frames", 0.0))
+	if bool(trampoline.get("capture_active", false)) or (capture_depth > 0.1 and bounce_timer <= 0.0):
+		return clamp(
+			capture_depth / ActiveItemTrampolineRuntime.CAPTURE_MAX_SINK_DEPTH,
+			0.0,
+			1.0
+		) * PLANK_CAPTURE_DROP
+	if bounce_timer <= 0.0:
+		return 0.0
+	var progress: float = clamp(
+		1.0 - bounce_timer / ActiveItemTrampolineRuntime.TRAMPOLINE_BOUNCE_ANIM_FRAMES,
+		0.0,
+		1.0
+	)
+	var envelope: float = pow(1.0 - progress, 1.4)
+	return -PLANK_REBOUND_LIFT * envelope * cos(progress * PI * 2.6)
+
+
+func _draw_rotated_texture(
 	canvas: CanvasItem,
+	texture: Texture2D,
 	center: Vector2,
-	half_width: float,
-	mat_top: float,
-	mat_bottom: float,
-	deflection: float,
-	sag_center: float = 0.5
+	draw_size: Vector2,
+	angle_degrees: float
 ) -> void:
-	var top_points := build_mat_top_points(center, half_width, mat_top, deflection, sag_center)
-	canvas.draw_colored_polygon(build_mat_body_points(top_points, mat_bottom), MAT_COLOR)
-	canvas.draw_line(
-		Vector2(center.x - half_width, mat_bottom),
-		Vector2(center.x + half_width, mat_bottom),
-		MAT_EDGE_COLOR,
-		2.0
+	if texture == null or draw_size.x <= 0.0 or draw_size.y <= 0.0:
+		return
+	var angle: float = deg_to_rad(angle_degrees)
+	var half_size: Vector2 = draw_size * 0.5
+	var points := PackedVector2Array([
+		_rotated_local(center, Vector2(-half_size.x, -half_size.y), angle),
+		_rotated_local(center, Vector2(half_size.x, -half_size.y), angle),
+		_rotated_local(center, Vector2(half_size.x, half_size.y), angle),
+		_rotated_local(center, Vector2(-half_size.x, half_size.y), angle),
+	])
+	var uvs := PackedVector2Array([
+		Vector2(0.0, 0.0),
+		Vector2(1.0, 0.0),
+		Vector2(1.0, 1.0),
+		Vector2(0.0, 1.0),
+	])
+	canvas.draw_polygon(
+		points,
+		PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE]),
+		uvs,
+		texture
 	)
-	canvas.draw_polyline(top_points, RIM_COLOR, 2.5)
-	var glow_alpha: float = clamp(0.22 + abs(deflection) * 0.06, 0.22, 0.62)
-	canvas.draw_polyline(top_points, Color(RIM_COLOR.r, RIM_COLOR.g, RIM_COLOR.b, glow_alpha), 5.0)
 
 
-static func build_mat_top_points(
-	center: Vector2,
-	half_width: float,
-	mat_top: float,
-	deflection: float,
-	sag_center: float
-) -> PackedVector2Array:
-	var top_points := PackedVector2Array()
-	for i in range(MAT_TOP_SEGMENTS + 1):
-		var ratio: float = float(i) / float(MAT_TOP_SEGMENTS)
-		var x: float = center.x - half_width + ratio * half_width * 2.0
-		var arch: float = max(0.0, 1.0 - pow((ratio - sag_center) / MAT_SAG_ARCH_HALF_WIDTH, 2.0))
-		top_points.append(Vector2(x, mat_top + deflection * arch))
-	return top_points
-
-
-# A full slingshot draw (MAT_MAX_CAPTURE_SAG) sinks the top curve below the
-# mat's bottom edge, so a fixed flat bottom would self-intersect and fail
-# draw_colored_polygon triangulation. The bottom edge therefore follows the
-# sagged top at a minimum fabric thickness wherever the top dips below it.
-static func build_mat_body_points(top_points: PackedVector2Array, mat_bottom: float) -> PackedVector2Array:
-	var body_points := PackedVector2Array(top_points)
-	for i in range(top_points.size() - 1, -1, -1):
-		var top_point: Vector2 = top_points[i]
-		body_points.append(Vector2(top_point.x, max(mat_bottom, top_point.y + MAT_MIN_FABRIC_THICKNESS)))
-	return body_points
-
-
-func _draw_springs(canvas: CanvasItem, center: Vector2, half_width: float, mat_bottom: float) -> void:
-	for i in range(4):
-		var ratio: float = (float(i) + 0.5) / 4.0
-		var x: float = center.x - half_width + ratio * half_width * 2.0
-		canvas.draw_circle(Vector2(x, mat_bottom + 2.0), 2.0, SPRING_COLOR)
-
-
-func _draw_bounce_pips(
+func _draw_charge_seals(
 	canvas: CanvasItem,
 	trampoline: Dictionary,
-	center: Vector2,
-	half_width: float,
-	mat_top: float
+	plank_center: Vector2,
+	plank_size: Vector2,
+	angle_degrees: float,
+	spawn_scale: float
 ) -> void:
-	if half_width < 10.0:
+	if plank_size.x < 20.0:
 		return
 	var max_bounces: int = ActiveItemTrampolineRuntime.TRAMPOLINE_MAX_BOUNCES
 	var bounce_count: int = clamp(int(trampoline.get("bounce_count", 0)), 0, max_bounces)
-	var pip_gap: float = 10.0
-	var first_x: float = center.x - pip_gap * (float(max_bounces) - 1.0) * 0.5
-	var pip_y: float = mat_top - 8.0
+	var remaining_count: int = max_bounces - bounce_count
+	var angle: float = deg_to_rad(angle_degrees)
+	var reveal_alpha: float = clamp((spawn_scale - 0.2) / 0.8, 0.0, 1.0)
+	var seal_size: Vector2 = Vector2(4.0, 7.0) * minf(spawn_scale, 1.0)
 	for i in range(max_bounces):
-		var pip_color: Color = PIP_REMAINING_COLOR if i < max_bounces - bounce_count else PIP_USED_COLOR
-		canvas.draw_circle(Vector2(first_x + pip_gap * float(i), pip_y), 2.4, pip_color)
+		var ratio: float = float(SEAL_X_RATIOS[i])
+		var local_center := Vector2(
+			(ratio - 0.5) * plank_size.x,
+			plank_size.y * 0.47 + seal_size.y * 0.48
+		)
+		var seal_center: Vector2 = _rotated_local(plank_center, local_center, angle)
+		var paper_color: Color = SEAL_PAPER_COLOR if i < remaining_count else SEAL_USED_COLOR
+		paper_color.a *= reveal_alpha
+		_draw_rotated_rect(canvas, seal_center, seal_size, angle, paper_color)
+		if i < remaining_count:
+			var mark_color := Color(
+				SEAL_PAPER_HIGHLIGHT.r,
+				SEAL_PAPER_HIGHLIGHT.g,
+				SEAL_PAPER_HIGHLIGHT.b,
+				reveal_alpha
+			)
+			var mark_center: Vector2 = _rotated_local(seal_center, Vector2(0.0, 0.5), angle)
+			_draw_rotated_rect(canvas, mark_center, Vector2(1.0, 3.5), angle, mark_color)
+
+
+func _draw_rotated_rect(
+	canvas: CanvasItem,
+	center: Vector2,
+	size: Vector2,
+	angle: float,
+	color: Color
+) -> void:
+	var half_size: Vector2 = size * 0.5
+	var points := PackedVector2Array([
+		_rotated_local(center, Vector2(-half_size.x, -half_size.y), angle),
+		_rotated_local(center, Vector2(half_size.x, -half_size.y), angle),
+		_rotated_local(center, Vector2(half_size.x, half_size.y), angle),
+		_rotated_local(center, Vector2(-half_size.x, half_size.y), angle),
+	])
+	canvas.draw_polygon(points, PackedColorArray([color, color, color, color]))
+
+
+func _draw_fallback_fulcrum(canvas: CanvasItem, rect: Rect2) -> void:
+	var points := PackedVector2Array([
+		Vector2(rect.position.x + rect.size.x * 0.18, rect.end.y),
+		Vector2(rect.position.x + rect.size.x * 0.28, rect.position.y),
+		Vector2(rect.position.x + rect.size.x * 0.72, rect.position.y),
+		Vector2(rect.position.x + rect.size.x * 0.82, rect.end.y),
+	])
+	canvas.draw_polygon(points, PackedColorArray([
+		FALLBACK_FULCRUM_COLOR,
+		FALLBACK_FULCRUM_COLOR,
+		FALLBACK_FULCRUM_COLOR,
+		FALLBACK_FULCRUM_COLOR,
+	]))
+
+
+func _draw_fallback_plank(
+	canvas: CanvasItem,
+	center: Vector2,
+	size: Vector2,
+	angle_degrees: float
+) -> void:
+	var angle: float = deg_to_rad(angle_degrees)
+	var half_size: Vector2 = size * 0.5
+	var points := PackedVector2Array([
+		_rotated_local(center, Vector2(-half_size.x, -half_size.y), angle),
+		_rotated_local(center, Vector2(half_size.x, -half_size.y), angle),
+		_rotated_local(center, Vector2(half_size.x, half_size.y), angle),
+		_rotated_local(center, Vector2(-half_size.x, half_size.y), angle),
+	])
+	canvas.draw_polygon(points, PackedColorArray([
+		FALLBACK_PLANK_COLOR,
+		FALLBACK_PLANK_COLOR,
+		FALLBACK_PLANK_COLOR,
+		FALLBACK_PLANK_COLOR,
+	]))
+	var outline := PackedVector2Array(points)
+	outline.append(points[0])
+	canvas.draw_polyline(outline, FALLBACK_PLANK_EDGE_COLOR, 2.0)
+	var jade_left: Vector2 = _rotated_local(center, Vector2(-size.x * 0.18, 0.0), angle)
+	var jade_right: Vector2 = _rotated_local(center, Vector2(size.x * 0.18, 0.0), angle)
+	canvas.draw_line(jade_left, jade_right, FALLBACK_JADE_COLOR, 2.0)
 
 
 func _draw_particle(canvas: CanvasItem, particle: Dictionary, shake_offset: Vector2) -> void:
@@ -264,77 +315,32 @@ func _draw_particle(canvas: CanvasItem, particle: Dictionary, shake_offset: Vect
 		return
 	var position: Vector2 = _get_vector2(particle, "position") + shake_offset
 	var radius: float = max(0.5, float(particle.get("radius", 2.0)))
-	var fallback_color := Color(0.42, 0.86, 1.0)
+	var fallback_color := Color(0.18, 0.78, 0.67)
 	var color: Color = _get_color(particle.get("color", fallback_color), fallback_color)
-	canvas.draw_circle(position, radius * 1.6, Color(color.r, color.g, color.b, alpha * 0.25))
+	canvas.draw_circle(position, radius * 1.6, Color(color.r, color.g, color.b, alpha * 0.20))
 	canvas.draw_circle(position, radius, Color(color.r, color.g, color.b, alpha))
 
 
 func _get_spawn_scale(spawn_timer_frames: float) -> float:
 	if spawn_timer_frames <= 0.0:
 		return 1.0
-	var progress: float = clamp(1.0 - spawn_timer_frames / ActiveItemTrampolineRuntime.TRAMPOLINE_SPAWN_FRAMES, 0.0, 1.0)
+	var progress: float = clamp(
+		1.0 - spawn_timer_frames / ActiveItemTrampolineRuntime.TRAMPOLINE_SPAWN_FRAMES,
+		0.0,
+		1.0
+	)
 	var back: float = progress - 1.0
 	var eased: float = 1.0 + 2.70158 * back * back * back + 1.70158 * back * back
-	return clamp(0.2 + 0.8 * eased, 0.2, 1.12)
+	return clamp(0.2 + 0.8 * eased, 0.2, 1.08)
 
 
-# Deflection source priority: while the slingshot capture is stretching the
-# mat (or relaxing after an aborted capture), the mat follows the ball depth;
-# once the launch arms bounce_timer_frames, the rebound oscillation takes
-# over, starting with an upward snap.
-func _get_mat_deflection(trampoline: Dictionary) -> float:
-	var capture_depth: float = float(trampoline.get("capture_depth", 0.0))
-	var bounce_timer: float = float(trampoline.get("bounce_timer_frames", 0.0))
-	if bool(trampoline.get("capture_active", false)) or (capture_depth > 0.1 and bounce_timer <= 0.0):
-		return clamp(capture_depth, 0.0, MAT_MAX_CAPTURE_SAG)
-	return _get_bounce_deflection(bounce_timer)
-
-
-func _get_stretch_sheet_frame_index(trampoline: Dictionary) -> int:
-	var capture_depth: float = float(trampoline.get("capture_depth", 0.0))
-	var bounce_timer: float = float(trampoline.get("bounce_timer_frames", 0.0))
-	if bool(trampoline.get("capture_active", false)) or (capture_depth > 0.1 and bounce_timer <= 0.0):
-		var capture_ratio: float = clamp(
-			capture_depth / ActiveItemTrampolineRuntime.CAPTURE_MAX_SINK_DEPTH,
-			0.0,
-			1.0
-		)
-		return clamp(int(round(lerp(0.0, 8.0, capture_ratio))), 0, 8)
-	if bounce_timer > 0.0:
-		var rebound_progress: float = clamp(
-			1.0 - bounce_timer / ActiveItemTrampolineRuntime.TRAMPOLINE_BOUNCE_ANIM_FRAMES,
-			0.0,
-			1.0
-		)
-		return clamp(9 + int(floor(rebound_progress * 7.0)), 9, STRETCH_SHEET_FRAME_COUNT - 1)
-	return -1
-
-
-func _get_stretch_sheet_source_rect(sheet: Texture2D, frame_index: int) -> Rect2:
-	if sheet == null or sheet.get_width() <= 0 or sheet.get_height() <= 0:
-		return Rect2()
-	var clamped_index: int = clamp(frame_index, 0, STRETCH_SHEET_FRAME_COUNT - 1)
-	var frame_width: float = float(sheet.get_width()) / float(STRETCH_SHEET_COLUMNS)
-	var frame_height: float = float(sheet.get_height()) / float(STRETCH_SHEET_ROWS)
-	var column: int = clamped_index % STRETCH_SHEET_COLUMNS
-	var row: int = int(floor(float(clamped_index) / float(STRETCH_SHEET_COLUMNS)))
-	return Rect2(
-		Vector2(float(column) * frame_width, float(row) * frame_height),
-		Vector2(frame_width, frame_height)
+static func _rotated_local(center: Vector2, local: Vector2, angle: float) -> Vector2:
+	var cosine: float = cos(angle)
+	var sine: float = sin(angle)
+	return center + Vector2(
+		local.x * cosine - local.y * sine,
+		local.x * sine + local.y * cosine
 	)
-
-
-func _get_bounce_deflection(bounce_timer_frames: float) -> float:
-	if bounce_timer_frames <= 0.0:
-		return 0.0
-	var progress: float = clamp(1.0 - bounce_timer_frames / ActiveItemTrampolineRuntime.TRAMPOLINE_BOUNCE_ANIM_FRAMES, 0.0, 1.0)
-	var envelope: float = pow(1.0 - progress, 1.4)
-	var oscillation: float = cos(progress * PI * 2.6)
-	var deflection: float = -envelope * oscillation * MAT_MAX_SAG
-	if deflection > 0.0:
-		deflection *= MAT_OVERSHOOT_SCALE
-	return deflection
 
 
 func _get_array(source: Dictionary, key: String) -> Array:

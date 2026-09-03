@@ -6,6 +6,7 @@ const ActiveItemEffectController := preload("res://scripts/items/active_item_eff
 const ActiveItemEffectRouter := preload("res://scripts/items/active_item_effect_router.gd")
 const ActiveItemTrampolineRuntime := preload("res://scripts/items/active_item_trampoline_runtime.gd")
 const ActiveItemTrampolineRenderer := preload("res://scripts/items/active_item_trampoline_renderer.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const BallMotionCollisionDetector := preload("res://scripts/ball/ball_motion_collision_detector.gd")
 const BallMotionEventProcessor := preload("res://scripts/ball/ball_motion_event_processor.gd")
 const BallMotionStepper := preload("res://scripts/ball/ball_motion_stepper.gd")
@@ -17,6 +18,16 @@ const BattleSceneState := preload("res://scripts/core/battle_scene_state.gd")
 
 const BALL_SIZE := 28.6
 const FRAME_DELTA := 1.0 / 60.0
+const EXPECTED_ICON_PATH := "res://assets/sprites/items/trampoline_icon_hq_v1.png"
+const EXPECTED_LOCALIZED_NAMES := {
+	"ko": "널뛰기",
+	"en": "Neolttwigi",
+	"zh": "跳板",
+	"ja": "ノルティギ",
+	"es": "Neolttwigi",
+	"pt-BR": "Neolttwigi",
+	"ru": "Нольттвиги",
+}
 
 var _failures: Array[String] = []
 
@@ -44,11 +55,13 @@ class ControllerBackedItemRuntime:
 
 
 func _init() -> void:
+	var original_language: String = LanguageSettings.get_language()
 	_verify_catalog_entry()
 	_verify_generated_visual_assets_load()
 	_verify_router_dispatches_activation()
 	_verify_activation_places_trampoline_at_player_center()
-	_verify_textured_trampoline_grounds_feet_at_floor()
+	_verify_neolttwigi_layout_grounds_fulcrum()
+	_verify_neolttwigi_plank_tracks_contact_side()
 	_verify_slingshot_capture_then_launch()
 	_verify_stepper_full_path_collision_priority()
 	_verify_rising_ball_is_ignored()
@@ -58,9 +71,9 @@ func _init() -> void:
 	_verify_capture_watchdog_releases_on_lost_contact()
 	_verify_trampoline_expires_after_three_bounces()
 	_verify_bounce_anim_timer_ticks_down_on_update()
-	_verify_mat_body_polygon_stays_triangulable()
 	_verify_trampoline_contact_releases_dalji_whip()
 	_verify_reset_clears_trampoline_state()
+	LanguageSettings.set_language(original_language)
 
 	if _failures.is_empty():
 		print("active_item_trampoline_smoke: ok")
@@ -72,11 +85,16 @@ func _init() -> void:
 
 
 func _verify_catalog_entry() -> void:
+	LanguageSettings.set_language(LanguageSettings.LANGUAGE_KOREAN)
 	var catalog: Object = ActiveItemCatalog.new()
 	var item_data: Dictionary = catalog.build_item_by_name("trampoline")
 	_expect(not item_data.is_empty(), "catalog should build trampoline item data")
+	_expect(str(item_data.get("name", "")) == "trampoline", "Neolttwigi must preserve the trampoline compatibility ID")
 	_expect(str(item_data.get("type", "")) == "active", "trampoline should be an active item")
 	_expect(str(item_data.get("effect", "")) == "trampoline", "trampoline effect id should match")
+	_expect(str(item_data.get("display_name", "")) == "널뛰기", "trampoline should display as 널뛰기 in Korean")
+	_expect(str(item_data.get("description", "")).contains("세 번"), "Neolttwigi description should advertise its three uses")
+	_expect(str(item_data.get("icon_path", "")) == EXPECTED_ICON_PATH, "Neolttwigi should use the generated 32px icon")
 	_expect(
 		ActiveItemCatalog.FIELD_SPAWN_ORDER.has("trampoline"),
 		"trampoline should be in FIELD_SPAWN_ORDER so field spawn / HUD prewarm / pandora pools include it"
@@ -93,33 +111,37 @@ func _verify_catalog_entry() -> void:
 		ActiveItemDebugSpawnMenu.DEBUG_ENTRY_ORDER.has("trampoline"),
 		"trampoline should be in the F2 debug spawn menu DEBUG_ENTRY_ORDER (separate hardcoded list, not catalog-driven)"
 	)
+	var icon := load(EXPECTED_ICON_PATH) as Texture2D
+	_expect(icon != null, "Neolttwigi generated icon should load")
+	if icon != null:
+		_expect(icon.get_size() == Vector2(256.0, 256.0), "Neolttwigi icon should use the 256px HQ contract")
+	for locale in EXPECTED_LOCALIZED_NAMES.keys():
+		LanguageSettings.set_language(str(locale))
+		var localized_item: Dictionary = catalog.build_item_by_name("trampoline")
+		_expect(
+			str(localized_item.get("display_name", "")) == str(EXPECTED_LOCALIZED_NAMES[locale]),
+			"Neolttwigi should localize in %s" % locale
+		)
+	LanguageSettings.set_language(LanguageSettings.LANGUAGE_KOREAN)
 
 
 func _verify_generated_visual_assets_load() -> void:
 	var renderer: Object = ActiveItemTrampolineRenderer.new()
 	renderer.prewarm_assets()
 	_expect(
-		renderer.get_installed_texture() != null,
-		"generated trampoline installed texture should load through the renderer"
+		renderer.get_plank_texture() != null,
+		"generated Neolttwigi plank texture should load through the renderer"
 	)
 	_expect(
-		renderer.get_stretch_sheet_texture() != null,
-		"generated AutoSprite trampoline stretch sheet should load through the renderer"
+		renderer.get_fulcrum_texture() != null,
+		"generated Neolttwigi stone fulcrum texture should load through the renderer"
 	)
-	var source_rect: Rect2 = renderer.get_stretch_sheet_source_rect_for_tests(8)
-	_expect(
-		is_equal_approx(source_rect.size.x, 384.0) and is_equal_approx(source_rect.size.y, 128.0),
-		"runtime trampoline stretch sheet should expose 384x128 cells"
-	)
-	var deep_capture_frame: int = int(renderer.get_stretch_sheet_frame_index_for_tests({
-		"capture_active": true,
-		"capture_depth": ActiveItemTrampolineRuntime.CAPTURE_MAX_SINK_DEPTH,
-	}))
-	_expect(deep_capture_frame == 8, "full trampoline capture should select the deepest AutoSprite frame")
-	var rebound_frame: int = int(renderer.get_stretch_sheet_frame_index_for_tests({
-		"bounce_timer_frames": ActiveItemTrampolineRuntime.TRAMPOLINE_BOUNCE_ANIM_FRAMES * 0.5,
-	}))
-	_expect(rebound_frame >= 9, "trampoline rebound should select an AutoSprite recovery frame")
+	var plank_texture: Texture2D = renderer.get_plank_texture()
+	var fulcrum_texture: Texture2D = renderer.get_fulcrum_texture()
+	if plank_texture != null:
+		_expect(plank_texture.get_size() == Vector2(256.0, 42.0), "Neolttwigi plank should use the prepared compact runtime texture")
+	if fulcrum_texture != null:
+		_expect(fulcrum_texture.get_size() == Vector2(72.0, 49.0), "Neolttwigi fulcrum should use the prepared compact runtime texture")
 
 
 func _verify_router_dispatches_activation() -> void:
@@ -159,59 +181,51 @@ func _verify_activation_places_trampoline_at_player_center() -> void:
 	)
 
 
-# Regression: the textured sprite floated ~35px above the floor because the
-# aspect-locked draw height stopped the sprite at mat_bottom + a small offset
-# while the mat rests ~62px above the floor. The grounded draw must keep the pad
-# rim at the collision mat line (never sink it) AND stretch the feet down to the
-# same floor line the procedural _draw_legs fallback uses — for the installed
-# idle sprite (384x93) AND every stretch-sheet capture/bounce cell (384x128), so
-# the trampoline never jumps between states. Reverse-verified: reverting
-# compute_textured_draw_rect to the aspect-only bottom fails the feet assert.
-func _verify_textured_trampoline_grounds_feet_at_floor() -> void:
+# The collision board stays elevated above the paddle for ordering safety, but
+# the separate stone fulcrum must still reach the actual floor. This preserves
+# the old floating-sprite regression seal while allowing a true rotating plank.
+func _verify_neolttwigi_layout_grounds_fulcrum() -> void:
 	var runtime: Object = ActiveItemTrampolineRuntime.new()
 	var rect: Rect2 = runtime.build_spawn_trampoline(FakeOwner.new()).get("rect", Rect2())
-	var floor_y: float = ActiveItemTrampolineRuntime.TRAMPOLINE_BOTTOM_Y + ActiveItemTrampolineRenderer.TEXTURE_DRAW_FLOOR_MARGIN
-
-	var full: Dictionary = _trampoline_draw_inputs(rect, 1.0)
-	for source_size in [Vector2(384.0, 93.0), Vector2(384.0, 128.0)]:
-		var draw_rect: Rect2 = ActiveItemTrampolineRenderer.compute_textured_draw_rect(
-			full.center, full.draw_width, full.mat_bottom, 1.0, source_size
-		)
-		var bottom: float = draw_rect.position.y + draw_rect.size.y
-		_expect(
-			abs(bottom - floor_y) < 0.5,
-			"textured trampoline feet must reach the floor line (src %s bottom=%.1f floor=%.1f)" % [source_size, bottom, floor_y]
-		)
-		_expect(
-			draw_rect.position.y <= ActiveItemTrampolineRuntime.TRAMPOLINE_MAT_TOP_Y + 2.0,
-			"textured trampoline pad top must stay at/above the collision mat line, not sink (src %s top=%.1f)" % [source_size, draw_rect.position.y]
-		)
-		_expect(
-			draw_rect.size.y > full.draw_width * source_size.y / source_size.x + 1.0,
-			"textured trampoline must stretch below its aspect-locked height to ground the feet (src %s)" % source_size
-		)
-
-	# Spawn pop-in easing: at a small spawn scale the grounded bottom must ease
-	# out of the mat rather than snapping a full-height sliver to the floor.
-	var tiny: Dictionary = _trampoline_draw_inputs(rect, 0.2)
-	var tiny_rect: Rect2 = ActiveItemTrampolineRenderer.compute_textured_draw_rect(
-		tiny.center, tiny.draw_width, tiny.mat_bottom, 0.2, Vector2(384.0, 93.0)
+	var full: Dictionary = ActiveItemTrampolineRenderer.compute_neolttwigi_layout(rect, 1.0)
+	var floor_y: float = float(full.get("floor_y", 0.0))
+	var fulcrum_rect: Rect2 = full.get("fulcrum_rect", Rect2())
+	var plank_center: Vector2 = full.get("plank_center", Vector2.ZERO)
+	var plank_size: Vector2 = full.get("plank_size", Vector2.ZERO)
+	_expect(
+		abs(fulcrum_rect.end.y - floor_y) < 0.5,
+		"Neolttwigi fulcrum must reach the playfield floor"
 	)
 	_expect(
-		tiny_rect.position.y + tiny_rect.size.y < floor_y - 10.0,
-		"the spawn pop-in should ease the feet down from the mat, not snap to the floor at 20%% scale"
+		plank_center.y - plank_size.y * 0.5 <= ActiveItemTrampolineRuntime.TRAMPOLINE_MAT_TOP_Y + 0.5,
+		"Neolttwigi plank top must stay aligned with the collision band"
 	)
+	var tiny: Dictionary = ActiveItemTrampolineRenderer.compute_neolttwigi_layout(rect, 0.2)
+	var tiny_fulcrum: Rect2 = tiny.get("fulcrum_rect", Rect2())
+	_expect(tiny_fulcrum.end.y < floor_y - 10.0, "spawn pop-in should ease the fulcrum down instead of snapping to the floor")
 
 
-# Mirrors ActiveItemTrampolineRenderer._draw_trampoline's per-scale geometry so
-# the grounding assertions run against the same inputs the draw path builds.
-func _trampoline_draw_inputs(rect: Rect2, spawn_scale: float) -> Dictionary:
-	var center: Vector2 = rect.get_center()
-	var half_width: float = rect.size.x * 0.5 * spawn_scale
-	var mat_height: float = max(4.0, rect.size.y * spawn_scale)
-	var mat_bottom: float = center.y + mat_height * 0.5
-	var draw_width: float = max(1.0, half_width * 2.0 * ActiveItemTrampolineRenderer.TEXTURE_DRAW_WIDTH_SCALE)
-	return {"center": center, "half_width": half_width, "mat_bottom": mat_bottom, "draw_width": draw_width}
+func _verify_neolttwigi_plank_tracks_contact_side() -> void:
+	var renderer: Object = ActiveItemTrampolineRenderer.new()
+	var left_capture := {
+		"capture_active": true,
+		"capture_depth": ActiveItemTrampolineRuntime.CAPTURE_MAX_SINK_DEPTH,
+		"capture_x_ratio": 0.1,
+	}
+	var right_capture := left_capture.duplicate()
+	right_capture["capture_x_ratio"] = 0.9
+	var center_capture := left_capture.duplicate()
+	center_capture["capture_x_ratio"] = 0.5
+	_expect(renderer.get_plank_angle_degrees_for_tests(left_capture) < -6.0, "left contact should push the left end of the Neolttwigi down")
+	_expect(renderer.get_plank_angle_degrees_for_tests(right_capture) > 6.0, "right contact should push the right end of the Neolttwigi down")
+	_expect(abs(renderer.get_plank_angle_degrees_for_tests(center_capture)) < 0.01, "center contact should keep the Neolttwigi plank level")
+	_expect(renderer.get_plank_vertical_offset_for_tests(left_capture) > 5.0, "full capture should visibly press the Neolttwigi plank down")
+	var left_rebound := {
+		"capture_x_ratio": 0.1,
+		"bounce_timer_frames": ActiveItemTrampolineRuntime.TRAMPOLINE_BOUNCE_ANIM_FRAMES,
+	}
+	_expect(renderer.get_plank_angle_degrees_for_tests(left_rebound) > 6.0, "rebound should snap the contacted end back upward")
+	_expect(renderer.get_plank_vertical_offset_for_tests(left_rebound) < -6.0, "rebound should lift the Neolttwigi plank before settling")
 
 
 func _verify_slingshot_capture_then_launch() -> void:
@@ -599,38 +613,6 @@ func _verify_bounce_anim_timer_ticks_down_on_update() -> void:
 		controller.trampoline_particles.size() < particle_count_before,
 		"bounce particles should expire over time"
 	)
-
-
-# Regression: a full slingshot draw (38px sag) sinks the top curve ~20px below
-# the 18px mat's bottom edge; with a fixed flat bottom the body polygon
-# self-intersected and draw_colored_polygon spammed "Invalid polygon data"
-# every capture frame (62 errors/session in the 2026-06-11 perf logs).
-func _verify_mat_body_polygon_stays_triangulable() -> void:
-	var center := Vector2(380.0, 695.0)
-	var sweep: Array = [
-		[55.0, 9.0, 0.0, 0.5],   # idle flat mat
-		[55.0, 9.0, -7.0, 0.5],  # bounce overshoot above the frame
-		[55.0, 9.0, 38.0, 0.5],  # full draw, centered
-		[55.0, 9.0, 38.0, 0.1],  # full draw at the capture_x_ratio clamp edge
-		[11.0, 2.0, 38.0, 0.9],  # spawn-scale mat (min height) + full draw
-	]
-	for params in sweep:
-		var half_width: float = params[0]
-		var half_height: float = params[1]
-		var deflection: float = params[2]
-		var sag_center: float = params[3]
-		var top_points: PackedVector2Array = ActiveItemTrampolineRenderer.build_mat_top_points(
-			center, half_width, center.y - half_height, deflection, sag_center
-		)
-		var body_points: PackedVector2Array = ActiveItemTrampolineRenderer.build_mat_body_points(
-			top_points, center.y + half_height
-		)
-		_expect(
-			not Geometry2D.triangulate_polygon(body_points).is_empty(),
-			"mat body polygon should stay triangulable (hw=%.1f hh=%.1f defl=%.1f sag=%.1f)" % [
-				half_width, half_height, deflection, sag_center
-			]
-		)
 
 
 # Dalji whip (상모돌리기) forces the ball downward every frame while active.

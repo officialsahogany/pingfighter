@@ -1,7 +1,7 @@
 extends SceneTree
 
 # AI 알약(aipill) 접촉 공속 부스트 씰:
-# 1) 발동 중 플레이어 패들 접촉마다 공속 +25% (behavior/controller 위임)
+# 1) 발동 중 플레이어 패들 접촉마다 공속 +8% (behavior/controller 위임)
 # 2) 부스트 자체에 내부 상한 없음
 # 3) 게이지 소진으로 알약이 꺼지는 "그 히트"도 접촉 시점 캡처로 부스트됨
 #    (post_hit_handler 사전 캡처 순서 씰 — 드레인이 부스트보다 먼저 돈다)
@@ -73,6 +73,7 @@ class FakeAipillRuntime:
 	var guard_drain_calls := 0
 	var boost_calls := 0
 	var boost_called_after_drain := false
+	var last_gangsin_bonus_pct := 0.0
 
 	func is_aipill_active() -> bool:
 		return active
@@ -83,10 +84,28 @@ class FakeAipillRuntime:
 		active = false
 		return 0.0
 
-	func apply_aipill_ball_hit_speed_boost(ball_vel: Vector2, was_active_on_contact: bool = false) -> Dictionary:
+	func apply_aipill_ball_hit_speed_boost(
+		ball_vel: Vector2,
+		was_active_on_contact: bool = false,
+		gangsin_bonus_pct: float = 0.0
+	) -> Dictionary:
 		boost_calls += 1
 		boost_called_after_drain = guard_drain_calls > 0
-		return behavior.build_ball_hit_speed_boost_result(was_active_on_contact or active, ball_vel)
+		last_gangsin_bonus_pct = gangsin_bonus_pct
+		return behavior.build_ball_hit_speed_boost_result(
+			was_active_on_contact or active,
+			ball_vel,
+			gangsin_bonus_pct
+		)
+
+
+class FakeGangsinRuntime:
+	extends RefCounted
+
+	var ball_speed_bonus_pct := 10.0
+
+	func get_neural_helmet_aipill_ball_speed_bonus_pct() -> float:
+		return ball_speed_bonus_pct
 
 
 func _init() -> void:
@@ -96,6 +115,7 @@ func _init() -> void:
 	_verify_frame_speed_limit_skips_cap_while_flag_active()
 	_verify_bounce_velocity_step_uncaps_max_speed()
 	_verify_post_hit_player_branch_boosts_even_on_exhausting_hit()
+	_verify_post_hit_player_branch_applies_gangsin_bonus()
 	_verify_post_hit_player_branch_skips_boost_when_inactive()
 
 	if _failures.is_empty():
@@ -116,11 +136,13 @@ func _verify_behavior_boost() -> void:
 
 	var active: Dictionary = behavior.build_ball_hit_speed_boost_result(true, Vector2(4.0, -8.0))
 	_expect(bool(active.get("boosted", false)), "active aipill must boost the ball")
-	_expect((active.get("ball_vel", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(5.0, -10.0)), "boost must be exactly +25%")
+	_expect((active.get("ball_vel", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(4.32, -8.64)), "boost must be exactly +8%")
+	var gangsin: Dictionary = behavior.build_ball_hit_speed_boost_result(true, Vector2(4.0, -8.0), 10.0)
+	_expect((gangsin.get("ball_vel", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(4.72, -9.44)), "Gangsin Lv5 must add 10%p on top of the base +8%")
 
-	# 상한 없음: 이미 리그 상한(26)을 넘는 속도도 그대로 25% 증가해야 한다.
+	# 상한 없음: 이미 리그 상한(26)을 넘는 속도도 그대로 8% 증가해야 한다.
 	var over_cap: Dictionary = behavior.build_ball_hit_speed_boost_result(true, Vector2(0.0, -40.0))
-	_expect((over_cap.get("ball_vel", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(0.0, -50.0)), "boost must have no internal speed cap")
+	_expect((over_cap.get("ball_vel", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(0.0, -43.2)), "boost must have no internal speed cap")
 
 	var zero: Dictionary = behavior.build_ball_hit_speed_boost_result(true, Vector2.ZERO)
 	_expect(not bool(zero.get("boosted", true)), "zero velocity must not report boosted")
@@ -138,7 +160,9 @@ func _verify_controller_delegation() -> void:
 	controller.aipill_active = true
 	var live: Dictionary = controller.apply_aipill_ball_hit_speed_boost(Vector2(2.0, -2.0))
 	_expect(bool(live.get("boosted", false)), "active controller must boost")
-	_expect((live.get("ball_vel", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(2.5, -2.5)), "controller must delegate the +25% math")
+	_expect((live.get("ball_vel", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(2.16, -2.16)), "controller must delegate the +8% math")
+	var gangsin: Dictionary = controller.apply_aipill_ball_hit_speed_boost(Vector2(2.0, -2.0), true, 10.0)
+	_expect((gangsin.get("ball_vel", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(2.36, -2.36)), "controller must compose Gangsin Lv5 into a total +18% boost")
 
 
 func _verify_collision_context_carries_cap_disable_flag() -> void:
@@ -221,8 +245,22 @@ func _verify_post_hit_player_branch_boosts_even_on_exhausting_hit() -> void:
 	)
 	var out_vel: Vector2 = result.get("ball_vel", Vector2.ZERO)
 	_expect(
-		out_vel.is_equal_approx(ball_vel * 1.25),
-		"the gauge-exhausting hit must still boost +25% via the pre-captured contact-active state"
+		out_vel.is_equal_approx(ball_vel * 1.08),
+		"the gauge-exhausting hit must still boost +8% via the pre-captured contact-active state"
+	)
+
+
+func _verify_post_hit_player_branch_applies_gangsin_bonus() -> void:
+	var handler: Object = PaddleBouncePostHitHandler.new()
+	var runtime := FakeAipillRuntime.new()
+	var gangsin := FakeGangsinRuntime.new()
+	var ball_vel := Vector2(3.0, -12.0)
+	var result: Dictionary = _apply_player_post_hit(handler, runtime, ball_vel, gangsin)
+
+	_expect(is_equal_approx(runtime.last_gangsin_bonus_pct, 10.0), "post-hit route must read the live Gangsin ball-speed bonus")
+	_expect(
+		(result.get("ball_vel", Vector2.ZERO) as Vector2).is_equal_approx(ball_vel * 1.18),
+		"Gangsin Lv5 must raise the production Shinryeonghwan rebound from +8% to +18%"
 	)
 
 
@@ -238,7 +276,12 @@ func _verify_post_hit_player_branch_skips_boost_when_inactive() -> void:
 	_expect(out_vel.is_equal_approx(ball_vel), "player hit without aipill must keep the resolved velocity")
 
 
-func _apply_player_post_hit(handler: Object, runtime: Object, ball_vel: Vector2) -> Dictionary:
+func _apply_player_post_hit(
+	handler: Object,
+	runtime: Object,
+	ball_vel: Vector2,
+	mythic_item_runtime: Object = null
+) -> Dictionary:
 	var context := {
 		"selected_character_type": "smasher",
 		"player_y": 710.0,
@@ -248,6 +291,9 @@ func _apply_player_post_hit(handler: Object, runtime: Object, ball_vel: Vector2)
 		"gauge_charge_per_hit": 25.0,
 		"gauge_max": 500.0,
 	}
+	var deps := {"active_item_runtime": runtime}
+	if mythic_item_runtime != null:
+		deps["mythic_item_runtime"] = mythic_item_runtime
 	return handler.apply(
 		true,
 		Vector2(380.0, 700.0),
@@ -263,7 +309,7 @@ func _apply_player_post_hit(handler: Object, runtime: Object, ball_vel: Vector2)
 		false,
 		90.0,
 		context,
-		{"active_item_runtime": runtime}
+		deps
 	)
 
 

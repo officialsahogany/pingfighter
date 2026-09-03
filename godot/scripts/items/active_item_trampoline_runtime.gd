@@ -7,7 +7,7 @@ const FIELD_WIDTH := 760.0
 const FIELD_HEIGHT := 750.0
 const PLAYER_BASE_PADDLE_WIDTH := 155.0
 const PLAYER_BASE_PADDLE_HEIGHT := 50.0
-const TRAMPOLINE_WIDTH := 110.0
+const TRAMPOLINE_WIDTH := 137.5
 const TRAMPOLINE_HEIGHT := 18.0
 const TRAMPOLINE_BOTTOM_Y := FIELD_HEIGHT - 7.0
 # Mat top must stay ABOVE the player paddle hitbox top
@@ -57,22 +57,31 @@ const DESTROY_PARTICLE_COUNT := 16
 const PARTICLE_LIFE_FRAMES := 26.0
 const PARTICLE_GRAVITY_PER_FRAME := 0.22
 
-const RIM_COLOR := Color(0.42, 0.86, 1.0)
+const JADE_PARTICLE_COLOR := Color(0.18, 0.78, 0.67)
+const SEAL_PARTICLE_COLOR := Color(0.94, 0.28, 0.12)
+const WOOD_PARTICLE_COLOR := Color(0.45, 0.20, 0.08)
 
 
-func build_spawn_trampoline(owner: Object) -> Dictionary:
+func build_spawn_trampoline(owner: Object, mythic_item_runtime: Object = null) -> Dictionary:
 	var fallback_pos := Vector2(FIELD_WIDTH * 0.5 - PLAYER_BASE_PADDLE_WIDTH * 0.5, FIELD_HEIGHT - PLAYER_BASE_PADDLE_HEIGHT)
 	var player_pos: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "player_pos", fallback_pos)
 	var paddle_width: float = max(1.0, float(BattleSceneOwnerReader.get_value(owner, "player_paddle_width", PLAYER_BASE_PADDLE_WIDTH)))
 	var center_x: float = player_pos.x + paddle_width * 0.5
-	var x: float = clamp(center_x - TRAMPOLINE_WIDTH * 0.5, 0.0, max(0.0, FIELD_WIDTH - TRAMPOLINE_WIDTH))
+	var trampoline_width: float = get_trampoline_width(mythic_item_runtime)
+	var x: float = clamp(center_x - trampoline_width * 0.5, 0.0, max(0.0, FIELD_WIDTH - trampoline_width))
 	var y: float = clamp(TRAMPOLINE_MAT_TOP_Y, 0.0, max(0.0, FIELD_HEIGHT - TRAMPOLINE_HEIGHT))
 	return {
-		"rect": Rect2(Vector2(x, y), Vector2(TRAMPOLINE_WIDTH, TRAMPOLINE_HEIGHT)),
+		"rect": Rect2(Vector2(x, y), Vector2(trampoline_width, TRAMPOLINE_HEIGHT)),
 		"bounce_count": 0,
 		"spawn_timer_frames": TRAMPOLINE_SPAWN_FRAMES,
 		"bounce_timer_frames": 0.0,
 	}
+
+
+func get_trampoline_width(mythic_item_runtime: Object = null) -> float:
+	if mythic_item_runtime != null and mythic_item_runtime.has_method("get_trampoline_width"):
+		return max(1.0, float(mythic_item_runtime.get_trampoline_width(TRAMPOLINE_WIDTH)))
+	return TRAMPOLINE_WIDTH
 
 
 func get_bounce_velocity(ball_vel: Vector2, draw_ratio: float = 0.0) -> Vector2:
@@ -236,13 +245,16 @@ func _spawn_particles(
 	for i in range(count):
 		var spread: float = randf_range(-1.0, 1.0)
 		var speed: float = randf_range(1.4, 3.4) if burst else randf_range(0.8, 2.0)
+		var particle_color: Color = JADE_PARTICLE_COLOR if randf() < 0.68 else SEAL_PARTICLE_COLOR
+		if burst and randf() < 0.48:
+			particle_color = WOOD_PARTICLE_COLOR
 		particles.append({
 			"position": base_pos + Vector2(spread * trampoline_rect.size.x * 0.42, randf_range(-3.0, 2.0)),
 			"velocity": Vector2(spread * speed, -randf_range(1.6, 3.2) * (1.6 if burst else 1.0)),
 			"timer_frames": randf_range(PARTICLE_LIFE_FRAMES * 0.6, PARTICLE_LIFE_FRAMES),
 			"initial_frames": PARTICLE_LIFE_FRAMES,
 			"radius": randf_range(1.4, 2.8),
-			"color": RIM_COLOR if randf() < 0.7 else Color(1.0, 0.96, 0.74),
+			"color": particle_color,
 		})
 
 

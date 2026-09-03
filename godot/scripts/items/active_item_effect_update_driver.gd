@@ -11,6 +11,7 @@ var _stopwatch_owner_effects: Object
 var _magnet_field_runtime: Object
 var _magnet_field_particles: Object
 var _timed_paddle_effects: Object
+var _gyeongsinhwan_particles: Object
 var _holy_barrier_runtime: Object
 var _holy_barrier_particles: Object
 var _dash_boost_runtime: Object
@@ -41,6 +42,7 @@ func configure(deps: Dictionary) -> void:
 	_magnet_field_runtime = deps.get("magnet_field_runtime")
 	_magnet_field_particles = deps.get("magnet_field_particles")
 	_timed_paddle_effects = deps.get("timed_paddle_effects")
+	_gyeongsinhwan_particles = deps.get("gyeongsinhwan_particles")
 	_holy_barrier_runtime = deps.get("holy_barrier_runtime")
 	_holy_barrier_particles = deps.get("holy_barrier_particles")
 	_dash_boost_runtime = deps.get("dash_boost_runtime")
@@ -131,6 +133,15 @@ func _update_aipill(
 	mythic_item_runtime: Object = null
 ) -> void:
 	if (
+		target.has_method("update_aipill_gangsin_down_hold_cancel")
+		and bool(target.update_aipill_gangsin_down_hold_cancel(
+			mythic_item_runtime,
+			_is_down_input_pressed(),
+			delta
+		))
+	):
+		return
+	if (
 		target.has_method("cancel_aipill_if_neural_helmet_direction_pressed")
 		and bool(target.cancel_aipill_if_neural_helmet_direction_pressed(mythic_item_runtime, _is_direction_input_pressed()))
 	):
@@ -143,6 +154,15 @@ func _update_aipill(
 		_get_float_property(target, "aipill_flash_timer_frames", 0.0),
 		delta,
 		_state_applier
+	)
+
+
+func _is_down_input_pressed(input_source: Object = null) -> bool:
+	var source: Object = Input if input_source == null else input_source
+	return (
+		source.is_action_pressed("ui_down")
+		or source.is_key_pressed(KEY_S)
+		or source.is_key_pressed(KEY_DOWN)
 	)
 
 
@@ -210,6 +230,7 @@ func _update_long_boost(target: Object, delta: float) -> void:
 
 
 func _update_vitamin_pill(target: Object, owner: Object, delta: float) -> void:
+	var player_center: Vector2 = _read_player_center(owner, _get_vector2_property(target, "vitamin_pill_player_center"))
 	_timed_paddle_effects.apply_update_vitamin_pill(
 		target,
 		_get_bool_property(target, "vitamin_pill_active"),
@@ -217,10 +238,28 @@ func _update_vitamin_pill(target: Object, owner: Object, delta: float) -> void:
 		_get_float_property(target, "vitamin_pill_initial_timer_frames", 0.0),
 		_get_float_property(target, "vitamin_pill_phase", 0.0),
 		_get_float_property(target, "vitamin_pill_flash_timer_frames", 0.0),
-		_read_player_center(owner, _get_vector2_property(target, "vitamin_pill_player_center")),
+		player_center,
 		delta,
 		_state_applier
 	)
+	if _gyeongsinhwan_particles == null:
+		return
+	var particles: Array[Dictionary] = target.get("vitamin_pill_particles")
+	if _get_bool_property(target, "vitamin_pill_active"):
+		target.set("vitamin_pill_particle_accumulator_frames", _gyeongsinhwan_particles.advance_idle_particles(
+			particles,
+			_get_float_property(target, "vitamin_pill_particle_accumulator_frames", 0.0),
+			player_center,
+			delta * 60.0,
+			delta
+		))
+	else:
+		target.set("vitamin_pill_particle_accumulator_frames", 0.0)
+		_gyeongsinhwan_particles.advance_fading_particles(
+			particles,
+			delta * 60.0,
+			delta
+		)
 
 
 func _update_strange_vial(target: Object, owner: Object, delta: float) -> void:
@@ -497,6 +536,7 @@ func _should_update_vitamin_pill(target: Object) -> bool:
 		_get_bool_property(target, "vitamin_pill_active")
 		or _get_float_property(target, "vitamin_pill_timer_frames", 0.0) > 0.0
 		or _get_float_property(target, "vitamin_pill_flash_timer_frames", 0.0) > 0.0
+		or _has_array_items(target.get("vitamin_pill_particles"))
 	)
 
 

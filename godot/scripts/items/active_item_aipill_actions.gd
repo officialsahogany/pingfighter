@@ -47,8 +47,12 @@ func apply_guard_drain(
 	return float(result.get("special_gauge", special_gauge))
 
 
-func apply_ball_hit_speed_boost(active: bool, ball_vel: Vector2) -> Dictionary:
-	return _behavior.build_ball_hit_speed_boost_result(active, ball_vel)
+func apply_ball_hit_speed_boost(
+	active: bool,
+	ball_vel: Vector2,
+	gangsin_bonus_pct: float = 0.0
+) -> Dictionary:
+	return _behavior.build_ball_hit_speed_boost_result(active, ball_vel, gangsin_bonus_pct)
 
 
 func _get_neural_helmet_gauge_reduction(deps: Dictionary, context: Dictionary) -> float:

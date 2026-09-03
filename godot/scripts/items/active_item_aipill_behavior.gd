@@ -5,7 +5,7 @@ const FIELD_HEIGHT := 750.0
 const PLAYER_BASE_PADDLE_WIDTH := 155.0
 const AIPILL_GUARD_GAUGE_DRAIN := 90.0
 const AIPILL_SPEED_BOOST := 4.0
-const AIPILL_BALL_HIT_SPEED_BOOST := 1.25
+const AIPILL_BALL_HIT_SPEED_BOOST := 1.08
 
 
 func apply_player_control(active: bool, player_pos: Vector2, config: Dictionary, delta: float) -> Dictionary:
@@ -63,10 +63,15 @@ func build_guard_drain_result(
 	}
 
 
-func build_ball_hit_speed_boost_result(active: bool, ball_vel: Vector2) -> Dictionary:
+func build_ball_hit_speed_boost_result(
+	active: bool,
+	ball_vel: Vector2,
+	gangsin_bonus_pct: float = 0.0
+) -> Dictionary:
 	if not active or ball_vel.length_squared() <= 0.0:
 		return {"boosted": false, "ball_vel": ball_vel}
-	return {"boosted": true, "ball_vel": ball_vel * AIPILL_BALL_HIT_SPEED_BOOST}
+	var speed_multiplier: float = AIPILL_BALL_HIT_SPEED_BOOST + maxf(0.0, gangsin_bonus_pct) / 100.0
+	return {"boosted": true, "ball_vel": ball_vel * speed_multiplier}
 
 
 func _get_vector2(source: Dictionary, key: String, fallback: Vector2) -> Vector2:

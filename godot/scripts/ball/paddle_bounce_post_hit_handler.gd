@@ -77,7 +77,7 @@ func apply(
 	var speed_limit_disabled_override: Variant = null
 	if is_player:
 		var gauge_before_player_hit: float = special_gauge
-		# AI 알약 접촉 부스트: 아래 player_post_hit_handler 내부의 가드 드레인이 이번
+		# 신령환 접촉 부스트: 아래 player_post_hit_handler 내부의 가드 드레인이 이번
 		# 히트로 게이지를 소진해 알약을 끌 수 있으므로, "접촉 시점" 활성 상태를
 		# 드레인 전에 캡처해 둔다(소진 히트도 발동 중 접촉으로 취급).
 		var aipill_runtime: Object = deps.get("active_item_runtime", null)
@@ -139,7 +139,8 @@ func apply(
 			ball_vel = cleanse_state.apply_counter_speed_bonus(ball_vel)
 		var wheel_state: Object = deps.get("smasher_wheel_state", null)
 		if (
-			_is_selected_character(context, "smasher", "smasher")
+			not bool(context.get("warp_gate_afterimage_hit", false))
+			and _is_selected_character(context, "smasher", "smasher")
 			and wheel_state != null
 			and wheel_state.has_method("consume_ball_hit")
 		):
@@ -268,9 +269,19 @@ func apply(
 			and aipill_runtime != null
 			and aipill_runtime.has_method("apply_aipill_ball_hit_speed_boost")
 		):
+			var gangsin_ball_speed_bonus_pct := 0.0
+			if (
+				mythic_item_runtime != null
+				and mythic_item_runtime.has_method("get_neural_helmet_aipill_ball_speed_bonus_pct")
+			):
+				gangsin_ball_speed_bonus_pct = maxf(
+					0.0,
+					float(mythic_item_runtime.get_neural_helmet_aipill_ball_speed_bonus_pct())
+				)
 			var aipill_boost_result: Dictionary = aipill_runtime.apply_aipill_ball_hit_speed_boost(
 				ball_vel,
-				aipill_active_on_contact
+				aipill_active_on_contact,
+				gangsin_ball_speed_bonus_pct
 			)
 			if bool(aipill_boost_result.get("boosted", false)):
 				ball_vel = _get_vector2(aipill_boost_result, "ball_vel", ball_vel)
@@ -305,7 +316,7 @@ func apply(
 		drive_hit_boss = bool(boss_result.get("drive_hit_boss", drive_hit_boss))
 		boss_vel = float(boss_result.get("boss_vel", boss_vel))
 		# Ghost-smashing possession: the boss defended the fired ghost ball once,
-		# which ENDS ghost smashing. Restore the player paddle immediately by
+		# which ENDS Binghon Bigyeok. Restore the player paddle immediately by
 		# flying Mika home from this boss-contact point, so the player controls a
 		# visible paddle for the whole return descent and can guard normally.
 		if power_state != null and power_state.has_method("is_ghost_possession_active") and power_state.is_ghost_possession_active():

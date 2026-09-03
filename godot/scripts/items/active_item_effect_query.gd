@@ -70,6 +70,10 @@ func get_dash_boost_particles(target: Object) -> Array[Dictionary]:
 	return _get_array_property(target, "dash_boost_particles")
 
 
+func get_vitamin_pill_particles(target: Object) -> Array[Dictionary]:
+	return _get_array_property(target, "vitamin_pill_particles")
+
+
 func get_field_effect_draw_context(target: Object) -> Dictionary:
 	var pickup_particles: Array[Dictionary] = _get_array_property(target, "pickup_particles")
 	var regeneration_potion_particles: Array[Dictionary] = _get_array_property(target, "regeneration_potion_particles")
@@ -77,6 +81,11 @@ func get_field_effect_draw_context(target: Object) -> Dictionary:
 	var magnet_field_particles: Array[Dictionary] = _get_array_property(target, "magnet_field_particles")
 	var holy_barrier_particles: Array[Dictionary] = _get_array_property(target, "holy_barrier_particles")
 	var dash_boost_particles: Array[Dictionary] = _get_array_property(target, "dash_boost_particles")
+	var vitamin_pill_particles: Array[Dictionary] = get_vitamin_pill_particles(target)
+	var vitamin_pill_visible: bool = bool(target.get("vitamin_pill_active")) or not vitamin_pill_particles.is_empty()
+	var vitamin_pill_context: Dictionary = get_vitamin_pill_timer_context(target) if vitamin_pill_visible else {}
+	if not vitamin_pill_context.is_empty():
+		vitamin_pill_context["particles"] = vitamin_pill_particles
 	var brick_walls: Array[Dictionary] = _get_array_property(target, "brick_walls")
 	var brick_particles: Array[Dictionary] = _get_array_property(target, "brick_particles")
 	var trampolines: Array[Dictionary] = _get_array_property(target, "trampolines")
@@ -99,7 +108,7 @@ func get_field_effect_draw_context(target: Object) -> Dictionary:
 		"trampoline_context": {"trampolines": trampolines, "particles": trampoline_particles} if not trampolines.is_empty() or not trampoline_particles.is_empty() else {},
 		"campfire_context": campfire_context,
 		"long_boost_timer_context": get_long_boost_timer_context(target) if bool(target.get("long_boost_active")) else {},
-		"vitamin_pill_timer_context": get_vitamin_pill_timer_context(target) if bool(target.get("vitamin_pill_active")) else {},
+		"vitamin_pill_timer_context": vitamin_pill_context,
 		"strange_vial_timer_context": get_strange_vial_timer_context(target) if bool(target.get("strange_vial_active")) else {},
 		"doping_potion_timer_context": get_doping_potion_context(target) if bool(target.get("doping_potion_active")) else {},
 		"dash_boost_context": get_dash_boost_context(target) if bool(target.get("dash_boost_active")) else {},
@@ -193,7 +202,7 @@ func get_player_stat_breakdown(target: Object, stat_key: String) -> Array:
 		"player_speed":
 			if bool(target.get("vitamin_pill_active")) and float(target.get("vitamin_pill_timer_frames")) > 0.0:
 				entries.append({
-					"label": LanguageSettings.localize_item_display_name("vitamin_pill", "비타민드링크"),
+					"label": LanguageSettings.localize_item_display_name("vitamin_pill", "경신단"),
 					"ratio": ActiveItemEffectStatus.VITAMIN_PILL_SPEED_MULTIPLIER,
 					"icon_id": "vitamin_pill",
 				})
@@ -207,7 +216,7 @@ func get_player_stat_breakdown(target: Object, stat_key: String) -> Array:
 			var long_boost_scale: float = _get_float_property(target, "long_boost_scale", 1.0)
 			if absf(long_boost_scale - 1.0) > 0.001:
 				entries.append({
-					"label": LanguageSettings.localize_item_display_name("long_boost", "거대화포션"),
+					"label": LanguageSettings.localize_item_display_name("long_boost", "거신단"),
 					"ratio": maxf(0.0, long_boost_scale),
 					"icon_id": "long_boost",
 				})
@@ -376,6 +385,7 @@ func _build_field_effect_flags(target: Object) -> Dictionary:
 		"has_magnet_field_particles": not get_magnet_field_particles(target).is_empty(),
 		"has_holy_barrier_particles": not get_holy_barrier_particles(target).is_empty(),
 		"has_dash_boost_particles": not get_dash_boost_particles(target).is_empty(),
+		"has_vitamin_pill_particles": not get_vitamin_pill_particles(target).is_empty(),
 		"has_brick_walls": not _get_array_property(target, "brick_walls").is_empty(),
 		"has_brick_particles": not _get_array_property(target, "brick_particles").is_empty(),
 		"has_trampolines": not _get_array_property(target, "trampolines").is_empty(),

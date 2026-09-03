@@ -91,11 +91,13 @@ func apply_aipill_guard_drain(
 func apply_aipill_ball_hit_speed_boost(
 	target: Object,
 	ball_vel: Vector2,
-	was_active_on_contact: bool
+	was_active_on_contact: bool,
+	gangsin_bonus_pct: float = 0.0
 ) -> Dictionary:
 	return _aipill_actions.apply_ball_hit_speed_boost(
 		was_active_on_contact or bool(target.get("aipill_active")),
-		ball_vel
+		ball_vel,
+		gangsin_bonus_pct
 	)
 
 
@@ -112,6 +114,25 @@ func cancel_aipill_if_neural_helmet_direction_pressed(
 		mythic_item_runtime == null
 		or not mythic_item_runtime.has_method("should_cancel_aipill_on_direction_key")
 		or not bool(mythic_item_runtime.should_cancel_aipill_on_direction_key())
+	):
+		return false
+	state_applier.apply_aipill_state(target, aipill_runtime.clear_state())
+	return true
+
+
+func cancel_aipill_if_gangsin_down_hold_completed(
+	target: Object,
+	mythic_item_runtime: Object,
+	hold_completed: bool,
+	state_applier: Object,
+	aipill_runtime: Object
+) -> bool:
+	if not bool(target.get("aipill_active")) or not hold_completed:
+		return false
+	if (
+		mythic_item_runtime == null
+		or not mythic_item_runtime.has_method("can_cancel_aipill_with_gangsin_down_hold")
+		or not bool(mythic_item_runtime.can_cancel_aipill_with_gangsin_down_hold())
 	):
 		return false
 	state_applier.apply_aipill_state(target, aipill_runtime.clear_state())

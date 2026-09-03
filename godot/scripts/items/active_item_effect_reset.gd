@@ -17,6 +17,7 @@ func apply(
 	_clear_array(target, "regeneration_potion_rings")
 	_clear_array(target, "holy_barrier_particles")
 	_clear_array(target, "dash_boost_particles")
+	_clear_array(target, "vitamin_pill_particles")
 	_clear_array(target, "pickup_particles")
 	_clear_dictionary(target, "pickup_effect")
 
@@ -25,6 +26,7 @@ func apply(
 	target.set("milk_bottle_active", false)
 	target.set("milk_bottle_scale", 1.0)
 	state_applier.apply_vitamin_pill_state(target, timed_paddle_effects.clear_vitamin_pill())
+	target.set("vitamin_pill_particle_accumulator_frames", 0.0)
 	state_applier.apply_strange_vial_state(target, timed_paddle_effects.clear_strange_vial())
 	state_applier.apply_doping_potion_state(target, commando_supply_actions.clear_doping_potion(
 		timed_paddle_effects.get_default_player_center(),

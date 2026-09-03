@@ -23,6 +23,7 @@ class FakeTarget:
 
 func _init() -> void:
 	_verify_direct_runtime_state()
+	_verify_gangsin_down_hold_timer()
 	_verify_direct_runtime_update_application()
 	_verify_controller_delegates_runtime_state()
 
@@ -63,6 +64,33 @@ func _verify_direct_runtime_state() -> void:
 	_expect(bool(flashed.get("active", false)), "AI Pill flash state should preserve active flag")
 	_expect(is_equal_approx(float(flashed.get("phase", 0.0)), 2.5), "AI Pill flash state should preserve phase")
 	_expect(is_equal_approx(float(flashed.get("flash_timer_frames", 0.0)), 12.0), "AI Pill flash state should reset flash timer")
+
+
+func _verify_gangsin_down_hold_timer() -> void:
+	var runtime: Object = ActiveItemAipillRuntime.new()
+	runtime.start_state()
+
+	_expect(
+		not runtime.advance_gangsin_cancel_down_hold(true, true, true, 0.4),
+		"Gangsin cancel should not complete on a short down hold"
+	)
+	_expect(is_equal_approx(runtime.get_gangsin_cancel_down_hold_elapsed_sec(), 0.4), "Gangsin cancel should accumulate held time")
+	_expect(
+		not runtime.advance_gangsin_cancel_down_hold(true, true, false, 0.0),
+		"releasing down should not cancel AI Pill"
+	)
+	_expect(is_zero_approx(runtime.get_gangsin_cancel_down_hold_elapsed_sec()), "releasing down should reset Gangsin hold time")
+
+	_expect(not runtime.advance_gangsin_cancel_down_hold(true, true, true, 0.99), "Gangsin cancel should wait for the full second")
+	_expect(runtime.advance_gangsin_cancel_down_hold(true, true, true, 0.01), "Gangsin cancel should complete at one continuous second")
+	_expect(is_zero_approx(runtime.get_gangsin_cancel_down_hold_elapsed_sec()), "completed Gangsin cancel should reset hold time")
+
+	runtime.advance_gangsin_cancel_down_hold(true, true, true, 0.5)
+	_expect(not runtime.advance_gangsin_cancel_down_hold(false, true, true, 0.5), "inactive AI Pill should not complete a stale hold")
+	_expect(is_zero_approx(runtime.get_gangsin_cancel_down_hold_elapsed_sec()), "AI Pill expiry should reset Gangsin hold time")
+	runtime.advance_gangsin_cancel_down_hold(true, true, true, 0.5)
+	_expect(not runtime.advance_gangsin_cancel_down_hold(true, false, true, 0.5), "losing Gangsin should disable hold cancel")
+	_expect(is_zero_approx(runtime.get_gangsin_cancel_down_hold_elapsed_sec()), "losing Gangsin should reset hold time")
 
 
 func _verify_direct_runtime_update_application() -> void:

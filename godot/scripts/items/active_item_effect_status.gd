@@ -42,6 +42,7 @@ func has_field_effects(effect_flags: Dictionary) -> bool:
 		or bool(effect_flags.get("has_holy_barrier_particles", false))
 		or bool(effect_flags.get("dash_boost_active", false))
 		or bool(effect_flags.get("has_dash_boost_particles", false))
+		or bool(effect_flags.get("has_vitamin_pill_particles", false))
 		or bool(effect_flags.get("brick_wall_installing", false))
 		or bool(effect_flags.get("has_brick_walls", false))
 		or bool(effect_flags.get("has_brick_particles", false))
