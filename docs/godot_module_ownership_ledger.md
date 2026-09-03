@@ -11500,10 +11500,10 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   cannot compound the fixed node-wide rate; failed or insufficient payments
   consume no roll. Reward and training presentation shows the listed cost
   without sampling or revealing an outcome; only a committed waiver publishes
-  the receipt and activation event (GRT-011). `tower_ascent_route_back_exit_policy.gd` owns the
-  authoritative gameplay-RNG node choice when a selector launch exits behind
-  the player; a single remaining candidate is selected without advancing RNG,
-  and the map owner reuses the normal target-arrival presentation. The gold
+  the receipt and activation event (GRT-011). `tower_ascent_route_serve_runtime.gd`
+  owns the selector ball's bottom-edge wrap: it preserves x and velocity while
+  moving y to the ball radius, and only a physical node hit may start the normal
+  target-arrival presentation. The gold
   amount has one policy source,
   `tower_ascent_tuning.gd::ROUTE_PICKUP_GOLD_AMOUNT` (`100`, GRT-054), and the
   map/economy/feedback consumers must carry it unchanged; Muhon remains `1`.

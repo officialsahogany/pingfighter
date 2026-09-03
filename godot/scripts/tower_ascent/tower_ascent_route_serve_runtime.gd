@@ -21,7 +21,6 @@ const STATUS_WAITING := "waiting"
 const STATUS_FLIGHT := "flight"
 const STATUS_MISS := "miss"
 const STATUS_HIT := "hit"
-const STATUS_BACK_EXIT := "back_exit"
 # 코덱스 리뷰(8/23): 픽스처 비행이 구 522px/s 잔존 리터럴로 날면 생산
 # 속도(더 긴 비행 = 제곱으로 커지는 바람 변위)를 재현하지 못한다. 항상
 # 생산 튜닝에서 파생한다.
@@ -442,10 +441,11 @@ func _advance_live_ball(
 			_play_route_wall_hit(impact_speed, current.x)
 			return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
 		"boss_scored":
-			# The lower edge is the authoritative rear-exit boundary. Finish the
-			# launch here so repeated frames cannot emit another route selection.
-			finish_selection()
-			return {"status": STATUS_BACK_EXIT, "pickup_ids": pickup_ids}
+			current = _wrap_route_ball_from_bottom(current)
+			_set_owner_value("ball_pos", current)
+			_set_owner_value("ball_vel", velocity)
+			_reset_owner_ball_interpolation()
+			return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
 	_set_owner_value("ball_pos", current)
 	return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
 
@@ -486,8 +486,11 @@ func _update_fixture_flight(
 		_play_route_wall_hit(impact_speed, _fixture_ball_position.x)
 		return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
 	if _fixture_ball_position.y > BattleSceneConfig.HEIGHT:
-		finish_selection()
-		return {"status": STATUS_BACK_EXIT, "pickup_ids": pickup_ids}
+		_fixture_ball_position = _wrap_route_ball_from_bottom(
+			_fixture_ball_position
+		)
+		_sync_fixture_to_owner()
+		return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
 	_sync_fixture_to_owner()
 	return {"status": STATUS_FLIGHT, "pickup_ids": pickup_ids}
 
@@ -624,6 +627,17 @@ func _normalize_route_bounce_velocity(velocity: Vector2) -> Vector2:
 	return velocity.normalized() * (
 		TowerAscentTuning.TEMP_ROUTE_AIM_SERVE_SPEED_PER_SECOND / 60.0
 	)
+
+
+func _wrap_route_ball_from_bottom(position: Vector2) -> Vector2:
+	var wrapped := position
+	wrapped.y = _ball_radius()
+	return wrapped
+
+
+func _reset_owner_ball_interpolation() -> void:
+	if _owner != null and _owner.has_method("reset_ball_interpolation"):
+		_owner.call("reset_ball_interpolation")
 
 
 func _update_route_audio_maintenance(delta: float) -> void:

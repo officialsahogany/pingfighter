@@ -21,6 +21,9 @@ const ANGLE_GAUGE_OUTPUT_NAME := "route_aim_angle_gauge.png"
 const ANGLE_GAUGE_BRIGHT_OUTPUT_NAME := "route_aim_angle_gauge_bright.png"
 const MUHON_HUD_OUTPUT_NAME := "battle_hud_muhon.png"
 const TOP_BOUNCE_OUTPUT_NAME := "route_aim_top_wall_bounce.png"
+const BOTTOM_EXIT_OUTPUT_NAME := "route_aim_bottom_wrap_before.png"
+const BOTTOM_REENTRY_OUTPUT_NAME := "route_aim_bottom_wrap_after.png"
+const BOTTOM_WRAP_STRIP_OUTPUT_NAME := "route_aim_bottom_wrap_before_after.png"
 const INITIAL_PLAYER_POS := Vector2(230.0, 680.0)
 const ROUTE_FLIGHT_STEPS := 14
 const STRONG_GOLD_RGB := Vector3i(189, 140, 53)
@@ -261,6 +264,112 @@ func _run() -> void:
 	if not _save_viewport_capture(bounce_output_path):
 		_fail("could not save top-wall bounce capture: %s" % bounce_output_path)
 		return
+
+	# Start at the top and deliberately let the live ball fall through an entire
+	# field pass. This keeps the production visual-motion state in lockstep with
+	# the route runtime before capturing the lower edge and same-x top re-entry.
+	var bottom_exit_x := 40.0
+	var bottom_velocity := Vector2(0.0, 8.0)
+	main_node.set("ball_pos", Vector2(bottom_exit_x, ball_radius))
+	main_node.set("ball_vel", bottom_velocity)
+	main_node.set("ball_active", true)
+	main_node.reset_ball_interpolation()
+	main_node.set("ball_interp_last_physics_usec", Time.get_ticks_usec())
+	var reached_bottom_edge := false
+	var bottom_before_position := Vector2.ZERO
+	for _frame in range(180):
+		tower_flow.update_selective(1.0 / 60.0, main_node)
+		bottom_before_position = BattleSceneOwnerReader.get_vector2(
+			main_node,
+			"ball_pos",
+			Vector2.ZERO
+		)
+		main_node.queue_redraw()
+		await process_frame
+		if (
+			bottom_before_position.y >= BattleSceneConfig.HEIGHT - ball_radius - 16.0
+			and bottom_before_position.y < BattleSceneConfig.HEIGHT
+		):
+			reached_bottom_edge = true
+			break
+	if not reached_bottom_edge:
+		_fail("live route ball did not reach the lower capture band before wrapping")
+		return
+	main_node.queue_redraw()
+	for _frame in range(4):
+		await process_frame
+		main_node.queue_redraw()
+	var bottom_before_image := get_root().get_texture().get_image()
+	var bottom_before_output_path := output_dir.path_join(BOTTOM_EXIT_OUTPUT_NAME)
+	if (
+		bottom_before_image == null
+		or bottom_before_image.is_empty()
+		or bottom_before_image.save_png(bottom_before_output_path) != OK
+	):
+		_fail("could not save pre-wrap bottom-edge capture: %s" % bottom_before_output_path)
+		return
+
+	var wrapped_position := bottom_before_position
+	var wrapped_from_bottom := false
+	var previous_bottom_y := bottom_before_position.y
+	for _frame in range(12):
+		tower_flow.update_selective(1.0 / 60.0, main_node)
+		wrapped_position = BattleSceneOwnerReader.get_vector2(
+			main_node,
+			"ball_pos",
+			Vector2.ZERO
+		)
+		main_node.queue_redraw()
+		await process_frame
+		if previous_bottom_y > 700.0 and wrapped_position.y <= ball_radius + 0.1:
+			wrapped_from_bottom = true
+			break
+		previous_bottom_y = wrapped_position.y
+	var wrapped_velocity := BattleSceneOwnerReader.get_vector2(
+		main_node,
+		"ball_vel",
+		Vector2.ZERO
+	)
+	if (
+		not wrapped_from_bottom
+		or not is_equal_approx(wrapped_position.x, bottom_exit_x)
+		or not is_equal_approx(wrapped_position.y, ball_radius)
+		or wrapped_velocity != bottom_velocity
+	):
+		_fail(
+			"live bottom wrap did not preserve x/velocity and re-enter at the radius: pos=%s vel=%s"
+			% [wrapped_position, wrapped_velocity]
+		)
+		return
+	if (
+		str(tower_flow.get_phase_name()) != "ROUTE_AIM"
+		or not tower_flow.is_selector_launched()
+		or tower_flow.is_route_arrival_flash_active()
+		or not tower_flow.get_selected_target_id().is_empty()
+	):
+		_fail("live bottom wrap left ROUTE_AIM or selected a node")
+		return
+	main_node.queue_redraw()
+	for _frame in range(4):
+		await process_frame
+		main_node.queue_redraw()
+	var bottom_after_image := get_root().get_texture().get_image()
+	var bottom_after_output_path := output_dir.path_join(BOTTOM_REENTRY_OUTPUT_NAME)
+	if (
+		bottom_after_image == null
+		or bottom_after_image.is_empty()
+		or bottom_after_image.save_png(bottom_after_output_path) != OK
+	):
+		_fail("could not save post-wrap top re-entry capture: %s" % bottom_after_output_path)
+		return
+	var bottom_strip_output_path := output_dir.path_join(BOTTOM_WRAP_STRIP_OUTPUT_NAME)
+	if not _save_horizontal_strip(
+		bottom_before_image,
+		bottom_after_image,
+		bottom_strip_output_path
+	):
+		_fail("could not save bottom-wrap before/after strip: %s" % bottom_strip_output_path)
+		return
 	print("[TowerRouteServeOwnerMetaVisualQA] player=%s ball=%s evidence=%s" % [
 		moved_player_pos,
 		ball_pos,
@@ -281,7 +390,13 @@ func _run() -> void:
 		bounced_velocity,
 		bounce_output_path,
 	])
-	print("tower_route_serve_owner_meta_visual_qa: captures=5")
+	print("[TowerRouteServeOwnerMetaVisualQA] bottom_wrap_before=%s bottom_wrap_after=%s bottom_wrap_vel=%s evidence=%s" % [
+		bottom_before_position,
+		wrapped_position,
+		wrapped_velocity,
+		bottom_strip_output_path,
+	])
+	print("tower_route_serve_owner_meta_visual_qa: captures=8")
 	print("tower_route_serve_owner_meta_visual_qa: ok")
 	_cleanup(main_node)
 	quit(0)
@@ -352,6 +467,32 @@ func _get_module(main_node: Node, key: String) -> Object:
 func _save_viewport_capture(output_path: String) -> bool:
 	var image := get_root().get_texture().get_image()
 	return image != null and not image.is_empty() and image.save_png(output_path) == OK
+
+
+func _save_horizontal_strip(first: Image, second: Image, output_path: String) -> bool:
+	if (
+		first == null
+		or second == null
+		or first.is_empty()
+		or second.is_empty()
+		or first.get_size() != second.get_size()
+	):
+		return false
+	var cell_size := first.get_size()
+	var strip := Image.create(
+		cell_size.x * 2,
+		cell_size.y,
+		false,
+		first.get_format()
+	)
+	strip.fill(Color.BLACK)
+	strip.blit_rect(first, Rect2i(Vector2i.ZERO, cell_size), Vector2i.ZERO)
+	strip.blit_rect(
+		second,
+		Rect2i(Vector2i.ZERO, cell_size),
+		Vector2i(cell_size.x, 0)
+	)
+	return strip.save_png(output_path) == OK
 
 
 func _measure_route_gauge_strong_gold(

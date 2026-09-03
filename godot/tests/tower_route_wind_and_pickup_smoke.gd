@@ -180,7 +180,7 @@ func _init() -> void:
 	_verify_mugong_route_currency_contact_bonus_scope()
 	_verify_currency_feedback_budget_lifetime_and_rng_isolation()
 	_verify_active_item_bag_open_and_full_boundaries()
-	_verify_back_exit_preserves_contacts_until_flow_cleanup()
+	_verify_wrap_preserves_one_shot_pickups_until_target_cleanup()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	_expect(
 		_leg_count == EXPECTED_LEG_COUNT,
@@ -915,30 +915,59 @@ func _verify_active_item_bag_open_and_full_boundaries() -> void:
 	)
 
 
-func _verify_back_exit_preserves_contacts_until_flow_cleanup() -> void:
+func _verify_wrap_preserves_one_shot_pickups_until_target_cleanup() -> void:
 	_leg_count += 1
 	var state := TowerAscentRoutePickupState.new()
 	_begin_pickup_state(state, 81031)
-	var original_pickups: Array[Dictionary] = state.get_pickups()
+	var repeated_pickup := {
+		"id": "wrap_repeat_gold",
+		"kind": TowerAscentRoutePickupState.KIND_GOLD,
+		"position": Vector2(380.0, 400.0),
+		"hit_radius": 18.0,
+		"draw_radius": 12.0,
+		"amount": TowerAscentTuning.ROUTE_PICKUP_GOLD_AMOUNT,
+		"consumed": false,
+	}
+	var repeated_pickups: Array[Dictionary] = [repeated_pickup]
+	state.set("_pickups", repeated_pickups)
 	var runtime := TowerAscentRouteServeRuntime.new()
 	runtime.begin(null, null, TowerAscentRouteWindPolicy.calm_model())
 	runtime.debug_serve_miss()
 	var no_targets: Array[Dictionary] = []
-	var status := ""
-	# GRT-054 형제: 미스 왕복(상단 반사 포함 최대 약 1,500px)의 틱 예산은
-	# 생산 발사 속도에서 파생한다 — 고정 240은 구 522px/s 시절 값이다.
-	var miss_frame_budget := int(ceil(
-		1500.0
-		/ maxf(1.0, TowerAscentTuning.TEMP_ROUTE_AIM_SERVE_SPEED_PER_SECOND / 60.0)
-	))
-	for _frame in range(miss_frame_budget):
+	var status := TowerAscentRouteServeRuntime.STATUS_FLIGHT
+	var contact_count := 0
+	var wrap_count := 0
+	var previous_y := runtime.get_ball_position().y
+	for _frame in range(480):
 		var result: Dictionary = runtime.update(1.0 / 60.0, no_targets, state.get_pickups())
 		status = str(result.get("status", ""))
-		if status == TowerAscentRouteServeRuntime.STATUS_BACK_EXIT:
-			break
-	_expect(status == TowerAscentRouteServeRuntime.STATUS_BACK_EXIT, "fixture miss must reach the rear-exit boundary")
-	_expect(state.get_pickups() == original_pickups, "the serve runtime must preserve contacts until the flow owner processes rear exit")
-	_expect(state.get_roll_count() == 1, "rear exit must not reroll route pickups")
+		for pickup_id in _variant_array(result.get("pickup_ids", [])):
+			if str(pickup_id) == "wrap_repeat_gold":
+				contact_count += 1
+				state.consume(str(pickup_id))
+		var current_y := runtime.get_ball_position().y
+		if previous_y > 700.0 and current_y < 40.0:
+			wrap_count += 1
+		previous_y = current_y
+	_expect(
+		status == TowerAscentRouteServeRuntime.STATUS_FLIGHT
+		and runtime.is_ball_in_flight()
+		and wrap_count >= 3,
+		"fixture bottom wrap must remain in unlimited flight across repeated field passes"
+	)
+	_expect(
+		contact_count == 1,
+		"a pickup consumed on the first pass must not be reported on later wraps"
+	)
+	_expect(
+		bool(state.get_pickup("wrap_repeat_gold").get("consumed", false)),
+		"the first wrap-pass contact must consume the authoritative pickup"
+	)
+	_expect(
+		state.get_pickups().is_empty(),
+		"a consumed pickup must remain filtered from later wrap passes"
+	)
+	_expect(state.get_roll_count() == 1, "bottom wraps must not reroll route pickups")
 	var map_source := FileAccess.get_file_as_string(
 		"res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd"
 	).replace("\r\n", "\n")
@@ -952,6 +981,7 @@ func _verify_back_exit_preserves_contacts_until_flow_cleanup() -> void:
 		) >= 0,
 		"target resolution must clear route pickups and fragments at the phase boundary"
 	)
+	runtime.cancel()
 	state.reset()
 	_expect(state.get_pickups().is_empty(), "route reset must remove all pickups")
 	_expect(state.get_roll_count() == 0, "run reset must reset the pickup roll counter")

@@ -396,6 +396,7 @@ func _init() -> void:
 	_verify_flag_off_preserves_legacy_result_flow()
 	_verify_real_shell_boot_prewarm_first_and_second_victory()
 	_verify_match_flow_runs_one_fixed_cycle()
+	_verify_bottom_wrap_rng_isolation_across_seeds()
 	_verify_snapshot_round_trip_and_required_fields()
 	_verify_physics_gate_updates_only_selector_flow()
 	_verify_input_controller_routes_modal_confirm()
@@ -598,27 +599,58 @@ func _verify_match_flow_runs_one_fixed_cycle() -> void:
 	)
 	_expect(flow.export_snapshot().completed_nodes.size() == 1, "rejected re-entry must not duplicate node rewards")
 
+	var gameplay_rng_before_wrap: Dictionary = initial_snapshot.get(
+		"gameplay_rng_state",
+		{}
+	).duplicate(true)
 	flow.debug_launch_miss()
 	flow.update_selective(_flight_budget_seconds, owner)
 	_expect(flow.get_phase_name() == "ROUTE_AIM", "a missed selector shot must remain in ROUTE_AIM")
 	_expect(flow.is_selector_launched(), "a missed target must bounce from the top instead of resetting")
 	_expect(flow.get_selector_position().y < 40.0, "the top-wall bounce must clamp the route ball inside the field")
+	var wrap_count := 0
+	var previous_selector_y := flow.get_selector_position().y
+	for _frame in range(480):
+		flow.update_selective(1.0 / 60.0, owner)
+		var selector_y := flow.get_selector_position().y
+		if previous_selector_y > 700.0 and selector_y < 40.0:
+			wrap_count += 1
+		previous_selector_y = selector_y
+	_expect(
+		flow.get_phase_name() == "ROUTE_AIM"
+		and flow.is_selector_launched()
+		and not flow.is_route_arrival_flash_active()
+		and flow.get_selected_target_id().is_empty()
+		and wrap_count >= 3,
+		"repeated bottom wraps must remain in ROUTE_AIM without choosing a node"
+	)
+	_expect(
+		flow.export_snapshot().get("gameplay_rng_state", {}) == gameplay_rng_before_wrap,
+		"unlimited bottom wraps must not consume the authoritative gameplay RNG"
+	)
+	var route_targets: Array[Dictionary] = flow.get_route_aim_targets()
+	_expect(not route_targets.is_empty(), "the post-wrap route must retain a physical target")
+	var expected_target_id := str(route_targets[0].get("id", "")) if not route_targets.is_empty() else ""
+	flow.debug_launch_at_target(0)
 	flow.update_selective(_flight_budget_seconds, owner)
 	_expect(
 		flow.get_phase_name() == "ROUTE_AIM"
-		and flow.is_route_arrival_flash_active(),
-		"rear exit must choose a current node and reuse the arrival flash"
+		and flow.is_route_arrival_flash_active()
+		and not flow.is_selector_launched(),
+		"only a physical node hit may finish the selector launch and start arrival"
 	)
-	_expect(not flow.is_selector_launched(), "rear exit must finish the selector launch")
 	var selected_target_id := flow.get_selected_target_id()
-	_expect(not selected_target_id.is_empty(), "rear exit must select exactly one current route target")
+	_expect(
+		selected_target_id == expected_target_id and not selected_target_id.is_empty(),
+		"the physically hit node must be the sole route selection result"
+	)
 	var selected_kind := ""
 	for target in flow.get_route_aim_targets():
 		if str(target.get("id", "")) == selected_target_id:
 			selected_kind = str(target.get("kind", ""))
 			break
 	flow.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC, owner)
-	_expect(flow.get_phase_name() == "MAP_TRANSITION", "rear-exit selection must commit the route and enter MAP_TRANSITION")
+	_expect(flow.get_phase_name() == "MAP_TRANSITION", "physical node-hit selection must commit the route and enter MAP_TRANSITION")
 	var committed_snapshot: Dictionary = flow.export_snapshot()
 	_expect(committed_snapshot.completed_nodes.size() == 2, "route selection must add one idempotent node resolution")
 	_expect(committed_snapshot.run_progress.skipped_boss_ids.size() <= 1, "only an unchosen generated boss slot may be recorded as skipped")
@@ -636,6 +668,49 @@ func _verify_match_flow_runs_one_fixed_cycle() -> void:
 	_expect(
 		_reset_calls == (1 if selected_kind in ["shop", "training", "fallen_monk", "guardian_spring", "rest", "taiji_elder"] else 0),
 		"only noncombat cleanup may use the legacy reset callback; combat arrival must use the routed transition"
+	)
+
+
+func _verify_bottom_wrap_rng_isolation_across_seeds() -> void:
+	var before_states: Array[Dictionary] = []
+	for map_seed in [69421, 69422]:
+		var flow := TowerAscentFlowOwner.new()
+		var owner := FakeOwner.new()
+		_expect(
+			flow.begin_vertical_slice(
+				owner,
+				Callable(),
+				{"run_id": "wrap-rng-%d" % map_seed, "map_seed": map_seed}
+			),
+			"wrap RNG fixture %d must enter ROUTE_AIM" % map_seed
+		)
+		flow.set_training_gameplay_rng_state_for_tests({
+			"seed": map_seed,
+			"state": map_seed,
+		})
+		var rng_before: Dictionary = flow.export_snapshot().get(
+			"gameplay_rng_state",
+			{}
+		).duplicate(true)
+		before_states.append(rng_before)
+		flow.debug_launch_miss()
+		for _frame in range(360):
+			flow.update_selective(1.0 / 60.0, owner)
+		_expect(
+			flow.get_phase_name() == "ROUTE_AIM"
+			and flow.is_selector_launched()
+			and not flow.is_route_arrival_flash_active()
+			and flow.get_selected_target_id().is_empty(),
+			"seed %d bottom-wrap flight must not auto-select a node" % map_seed
+		)
+		_expect(
+			flow.export_snapshot().get("gameplay_rng_state", {}) == rng_before,
+			"seed %d bottom-wrap flight must consume zero gameplay RNG" % map_seed
+		)
+		flow.call("_finish_vertical_slice")
+	_expect(
+		before_states.size() == 2 and before_states[0] != before_states[1],
+		"the wrap RNG seal must exercise distinct authoritative seed states"
 	)
 
 

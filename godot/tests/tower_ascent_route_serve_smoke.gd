@@ -59,6 +59,9 @@ class FakeOwner:
 	var ball_active := false
 	var ball_size := 28.6
 	var ball_impact_boost := 1.0
+	var ball_pos_prev := Vector2.ZERO
+	var ball_interp_reset_requested := false
+	var ball_interpolation_reset_calls := 0
 	var player_score := 7
 	var boss_score := 3
 	var boss_ai_ticks := 0
@@ -68,6 +71,11 @@ class FakeOwner:
 
 	func request_battle_redraw() -> void:
 		redraw_requests += 1
+
+	func reset_ball_interpolation() -> void:
+		ball_pos_prev = ball_pos
+		ball_interp_reset_requested = true
+		ball_interpolation_reset_calls += 1
 
 
 class FakeRoundState:
@@ -711,9 +719,10 @@ func _init() -> void:
 	_verify_physics_gate_frame_path_moves_serves_and_hits()
 	_verify_free_movement_while_waiting_and_in_flight()
 	_verify_route_wall_audio_and_bounce_normalization()
+	_verify_fixture_bottom_wrap_continuity()
 	_verify_route_paddle_bounce_excludes_combat_speed_policies()
 	_verify_top_wall_and_player_paddle_round_trip()
-	_verify_real_serve_owner_and_back_exit_lock()
+	_verify_real_serve_owner_and_bottom_wrap_lock()
 	_verify_route_wait_never_auto_serves_and_legacy_still_does()
 	_verify_entry_arm_discards_held_click_and_preserves_phase()
 	_verify_oscillating_gauge_and_mouse_timed_serve()
@@ -1060,7 +1069,6 @@ func _fly_production_angle(
 		if (
 			not measured_target.is_empty()
 			and status != TowerAscentRouteServeRuntime.STATUS_MISS
-			and status != TowerAscentRouteServeRuntime.STATUS_BACK_EXIT
 		):
 			var segment_end := runtime.get_ball_position()
 			var target_position: Vector2 = measured_target.get("position", Vector2.ZERO)
@@ -1076,7 +1084,6 @@ func _fly_production_angle(
 		if (
 			status == TowerAscentRouteServeRuntime.STATUS_HIT
 			or status == TowerAscentRouteServeRuntime.STATUS_MISS
-			or status == TowerAscentRouteServeRuntime.STATUS_BACK_EXIT
 		):
 			break
 	if minimum_target_edge_margin < INF:
@@ -1659,6 +1666,53 @@ func _verify_route_wall_audio_and_bounce_normalization() -> void:
 	owner.free()
 
 
+func _verify_fixture_bottom_wrap_continuity() -> void:
+	var runtime := TowerAscentRouteServeRuntime.new()
+	_expect(
+		bool(runtime.begin(
+			null,
+			null,
+			TowerAscentRouteWindPolicy.calm_model()
+		).get("accepted", false)),
+		"fixture bottom-wrap continuity must start the route runtime"
+	)
+	var game_audio := FakeGameAudio.new()
+	runtime.set("_game_audio", game_audio)
+	var exit_position := Vector2(317.25, 751.0)
+	var exit_velocity := Vector2(1.25, 6.5)
+	runtime.set("_fixture_ball_position", exit_position)
+	runtime.set("_fixture_ball_velocity", exit_velocity)
+	runtime.set("_fixture_ball_active", true)
+	var no_targets: Array[Dictionary] = []
+	var result: Dictionary = runtime.update(0.0, no_targets)
+	var wrapped_position := runtime.get_ball_position()
+	var wrapped_velocity_value: Variant = runtime.get("_fixture_ball_velocity")
+	var wrapped_velocity := (
+		wrapped_velocity_value as Vector2
+		if wrapped_velocity_value is Vector2
+		else Vector2.INF
+	)
+	_expect(
+		str(result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_FLIGHT
+		and runtime.is_ball_in_flight(),
+		"fixture bottom exit must remain in STATUS_FLIGHT"
+	)
+	_expect(
+		is_equal_approx(wrapped_position.x, exit_position.x)
+		and is_equal_approx(wrapped_position.y, 28.6 * 0.5),
+		"fixture bottom wrap must preserve x and re-enter at the ball radius"
+	)
+	_expect(
+		wrapped_velocity == exit_velocity,
+		"fixture bottom wrap must preserve the complete velocity vector"
+	)
+	_expect(
+		game_audio.wall_hit_calls.is_empty(),
+		"fixture bottom wrap must not emit wall-hit audio"
+	)
+	runtime.cancel()
+
+
 func _verify_route_paddle_bounce_excludes_combat_speed_policies() -> void:
 	var runtime := TowerAscentRouteServeRuntime.new()
 	var coupling_probe := CombatSpeedCouplingProbe.new()
@@ -1871,17 +1925,42 @@ func _verify_top_wall_and_player_paddle_round_trip() -> void:
 	owner.player_pos.x = 0.0
 	owner.ball_pos = Vector2(380.0, 740.0)
 	owner.ball_vel = Vector2(0.0, 8.7)
-	var miss_result: Dictionary = {}
-	for _frame in range(120):
-		miss_result = runtime.update(1.0 / 60.0, empty_targets)
-		if str(miss_result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_BACK_EXIT:
-			break
-	_expect(str(miss_result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_BACK_EXIT, "a bottom-out behind the player must emit the rear-exit boundary")
-	_expect(not owner.ball_active and ball_driver.reset_calls == reset_count_after_serve, "rear exit must finish the launch without rearming another serve")
+	runtime.set("_game_audio", game_audio)
+	var wrap_x := owner.ball_pos.x
+	var wrap_velocity := owner.ball_vel
+	var wall_hits_before_wrap := game_audio.wall_hit_calls.size()
+	var wrap_result: Dictionary = runtime.update(0.1, empty_targets)
+	_expect(
+		str(wrap_result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_FLIGHT,
+		"a bottom-out behind the player must remain in route flight"
+	)
+	_expect(
+		is_equal_approx(owner.ball_pos.x, wrap_x)
+		and is_equal_approx(owner.ball_pos.y, owner.ball_size * 0.5),
+		"the live bottom wrap must preserve x and re-enter at the ball radius"
+	)
+	_expect(
+		owner.ball_vel == wrap_velocity,
+		"the live bottom wrap must preserve the complete velocity vector"
+	)
+	_expect(
+		owner.ball_pos_prev == owner.ball_pos
+		and owner.ball_interp_reset_requested
+		and owner.ball_interpolation_reset_calls == 1,
+		"the live bottom wrap must reset interpolation at the top re-entry snapshot"
+	)
+	_expect(
+		owner.ball_active and ball_driver.reset_calls == reset_count_after_serve,
+		"the live bottom wrap must keep the same route attempt active"
+	)
+	_expect(
+		game_audio.wall_hit_calls.size() == wall_hits_before_wrap,
+		"the bottom wrap must not emit wall-hit audio"
+	)
 	_expect(
 		str(runtime.update(0.0, empty_targets).get("status", ""))
-		== TowerAscentRouteServeRuntime.STATUS_WAITING,
-		"the finished rear exit must not retrigger on a later frame"
+		== TowerAscentRouteServeRuntime.STATUS_FLIGHT,
+		"a frame after bottom wrap must remain in the same route flight"
 	)
 	runtime.cancel()
 	print(
@@ -1891,7 +1970,7 @@ func _verify_top_wall_and_player_paddle_round_trip() -> void:
 	owner.free()
 
 
-func _verify_real_serve_owner_and_back_exit_lock() -> void:
+func _verify_real_serve_owner_and_bottom_wrap_lock() -> void:
 	var owner := FakeOwner.new()
 	var round_state := FakeRoundState.new()
 	var ball_driver := FakeBallDriver.new(round_state)
@@ -1939,16 +2018,63 @@ func _verify_real_serve_owner_and_back_exit_lock() -> void:
 	input_reader.snapshot["action_pressed"] = false
 	input_reader.snapshot["action_just_pressed"] = false
 	input_reader.snapshot["mouse_left_just_pressed"] = false
-	var miss_result: Dictionary = runtime.update(0.1, targets)
-	_expect(str(miss_result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_BACK_EXIT, "a serve that exits behind the player must publish the rear-exit result")
-	_expect(not owner.ball_active and ball_driver.reset_calls == 1, "rear exit must not rearm the shared serve owner")
+	var wrap_x := owner.ball_pos.x
+	var wrap_velocity := owner.ball_vel
+	var wall_hits_before_wrap := 0
+	var game_audio_value: Variant = registry.instances.get("game_audio", null)
+	if game_audio_value is FakeGameAudio:
+		wall_hits_before_wrap = (game_audio_value as FakeGameAudio).wall_hit_calls.size()
+	var wrap_result: Dictionary = runtime.update(0.1, targets)
 	_expect(
-		str(runtime.update(0.0, targets).get("status", ""))
-		== TowerAscentRouteServeRuntime.STATUS_WAITING,
-		"rear-exit publication must be one-shot"
+		str(wrap_result.get("status", "")) == TowerAscentRouteServeRuntime.STATUS_FLIGHT,
+		"a live serve that exits below the player must wrap and remain in flight"
+	)
+	_expect(
+		is_equal_approx(owner.ball_pos.x, wrap_x)
+		and is_equal_approx(owner.ball_pos.y, owner.ball_size * 0.5),
+		"the live serve bottom wrap must preserve x and re-enter at the ball radius"
+	)
+	_expect(owner.ball_vel == wrap_velocity, "the live serve bottom wrap must preserve velocity")
+	_expect(
+		owner.ball_pos_prev == owner.ball_pos
+		and owner.ball_interp_reset_requested
+		and owner.ball_interpolation_reset_calls == 1,
+		"the live serve bottom wrap must publish an interpolation reset at re-entry"
+	)
+	_expect(owner.ball_active and ball_driver.reset_calls == 1, "bottom wrap must not finish or rearm the shared serve owner")
+	if game_audio_value is FakeGameAudio:
+		_expect(
+			(game_audio_value as FakeGameAudio).wall_hit_calls.size()
+			== wall_hits_before_wrap,
+			"the live serve bottom wrap must remain silent"
+		)
+	var wrap_count := 1
+	var continued_status := TowerAscentRouteServeRuntime.STATUS_FLIGHT
+	var previous_y := owner.ball_pos.y
+	for _frame in range(360):
+		var continued_result: Dictionary = runtime.update(1.0 / 60.0, targets)
+		continued_status = str(continued_result.get("status", ""))
+		if previous_y > 700.0 and is_equal_approx(owner.ball_pos.y, owner.ball_size * 0.5):
+			wrap_count += 1
+		previous_y = owner.ball_pos.y
+	_expect(
+		continued_status == TowerAscentRouteServeRuntime.STATUS_FLIGHT
+		and wrap_count >= 4
+		and owner.ball_active,
+		"unassisted bottom wraps must remain unlimited flight across repeated field passes"
+	)
+	_expect(
+		owner.ball_interpolation_reset_calls == wrap_count,
+		"every repeated bottom wrap must reset only the discontinuous render snapshot"
+	)
+	_expect(
+		owner.player_score == 7
+		and owner.boss_score == 3
+		and owner.combat_rng_state == 44123,
+		"repeated bottom wraps must not score or consume combat gameplay RNG"
 	)
 	runtime.cancel()
-	_expect(bool(runtime.begin(owner, registry).get("accepted", false)), "a new route phase must reacquire the serve owner after rear exit")
+	_expect(bool(runtime.begin(owner, registry).get("accepted", false)), "an explicit test reset must reacquire the serve owner after unlimited flight")
 	input_reader.snapshot["action_pressed"] = false
 	input_reader.snapshot["action_just_pressed"] = false
 	input_reader.snapshot["mouse_left_just_pressed"] = false
@@ -2234,6 +2360,9 @@ func _verify_production_source_uses_serve_contract_without_aim_input() -> void:
 	var flow_source := FileAccess.get_file_as_string(
 		"res://scripts/tower_ascent/tower_ascent_flow_runtime.gd"
 	)
+	var map_progress_source := FileAccess.get_file_as_string(
+		"res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd"
+	)
 	for required_key in [
 		"battle_scene_ball_update_driver",
 		"ball_motion_stepper",
@@ -2286,6 +2415,37 @@ func _verify_production_source_uses_serve_contract_without_aim_input() -> void:
 			"ROUTE_AIM must not regain deterministic mouse-motion aim input"
 		)
 	_expect(route_source.find("RandomNumberGenerator") < 0, "route flow must consume the serve producer's randomness instead of owning another RNG")
+	_expect(
+		route_source.find("STATUS_BACK_EXIT") < 0
+		and map_progress_source.find("TowerAscentRouteBackExitPolicy") < 0
+		and map_progress_source.find("_select_route_target_after_back_exit") < 0
+		and not FileAccess.file_exists(
+			"res://scripts/tower_ascent/tower_ascent_route_back_exit_policy.gd"
+		),
+		"the retired rear-exit status, policy, and automatic selection path must be absent"
+	)
+	_expect(
+		route_source.count("_wrap_route_ball_from_bottom(") == 3,
+		"live and fixture bottom exits must share the single wrap helper"
+	)
+	_expect(
+		map_progress_source.count("_begin_route_target_arrival_flash(") == 2
+		and map_progress_source.find(
+			"if status == TowerAscentRouteServeRuntime.STATUS_HIT:"
+		) >= 0,
+		"only a physical STATUS_HIT may start route target arrival"
+	)
+	for forbidden_auto_end in [
+		"TEMP_ROUTE_AIM_FLIGHT_BUDGET_SEC",
+		"route_flight_timeout",
+		"auto_recover_route_ball",
+	]:
+		_expect(
+			route_source.find(forbidden_auto_end) < 0
+			and map_progress_source.find(forbidden_auto_end) < 0,
+			"unlimited route flight must not introduce automatic ending: %s"
+			% forbidden_auto_end
+		)
 	_expect(
 		route_source.find("BattleSceneOwnerReader.get_value") >= 0,
 		"route serve must read meta-backed BattleSceneShell keys through the shared owner reader"
