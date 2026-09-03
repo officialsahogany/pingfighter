@@ -151,7 +151,10 @@ func _verify_state_facade_drains_events_from_real_update() -> void:
 	var state := RuntimePerkState.new()
 	var catalog := RuntimePerkCatalog.new()
 	var registry := StateRegistryStub.new(state, catalog)
-	state.runtime_skill_levels = {"item_luck": 5, "common_bulk_up": 5}
+	state.runtime_skill_levels = {
+		"item_luck": int(catalog.get_perk_data("item_luck").get("max_level", 0)),
+		"common_bulk_up": int(catalog.get_perk_data("common_bulk_up").get("max_level", 0)),
+	}
 	state.pending_skill_choices = 1
 	state.choice_active = true
 	state.animation_time = 10.0

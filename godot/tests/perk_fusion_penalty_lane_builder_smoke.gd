@@ -10,11 +10,11 @@ class RuntimeStateStub:
 	extends RefCounted
 
 	var converted_levels := {
-		"sensor": 5,
-		"star_detector": 5,
-		"shrapnel_armor": 5,
-		"soul_burst": 5,
-		"sage_ring": 3,
+		"sensor": 0,
+		"star_detector": 0,
+		"shrapnel_armor": 0,
+		"soul_burst": 0,
+		"sage_ring": 0,
 	}
 	var central_bonuses := {
 		"item_luck": 0.60,
@@ -35,6 +35,10 @@ var _runtime_state := RuntimeStateStub.new()
 
 
 func _init() -> void:
+	for perk_id: String in _runtime_state.converted_levels.keys():
+		_runtime_state.converted_levels[perk_id] = int(
+			_catalog.get_perk_data(perk_id).get("max_level", 0)
+		)
 	_test_converted_and_central_lanes()
 	_test_classification_exclusions()
 	_test_lane_contract()
@@ -62,17 +66,17 @@ func _test_converted_and_central_lanes() -> void:
 	_expect(not sensor_tokens.is_empty(), "sensor should expose its token-count lane")
 	_expect(str(sensor_tokens.get("polarity", "")) == "forward", "sensor token count should be forward")
 	_expect(str(sensor_tokens.get("value_kind", "")) == "int", "sensor token count should be quantized as int")
-	_expect(int(sensor_tokens.get("value", 0)) == 2, "sensor Lv5 should snapshot two auto-dash tokens")
+	_expect(int(sensor_tokens.get("value", 0)) == 2, "sensor three-star endpoint should snapshot two auto-dash tokens")
 	_expect(int(sensor_tokens.get("remaining_option_count", 0)) == 2, "both sensor lanes should remain eligible")
 
 	_expect(not sensor_cooldown.is_empty(), "sensor should expose its cooldown lane")
 	_expect(str(sensor_cooldown.get("polarity", "")) == "reverse", "sensor cooldown should be reverse")
 	_expect(str(sensor_cooldown.get("value_kind", "")) == "float", "sensor cooldown should remain a float lane")
-	_expect_close(float(sensor_cooldown.get("value", 0.0)), 15.0, "sensor Lv5 cooldown snapshot")
+	_expect_close(float(sensor_cooldown.get("value", 0.0)), 15.0, "sensor three-star cooldown snapshot")
 
 	_expect(not star_bonus.is_empty(), "star detector should expose its converted value lane")
 	_expect(str(star_bonus.get("polarity", "")) == "forward", "star bonus should be forward")
-	_expect_close(float(star_bonus.get("value", 0.0)), 25.0, "star detector Lv5 snapshot")
+	_expect_close(float(star_bonus.get("value", 0.0)), 25.0, "star detector three-star snapshot")
 
 	_expect(not item_luck.is_empty(), "common item_luck should use the central bonus lane")
 	_expect(str(item_luck.get("polarity", "")) == "forward", "central bonus should be forward")

@@ -48,8 +48,8 @@ func _init() -> void:
 func _verify_fusion_revision_locale_and_reset_invalidation(catalog: Object) -> void:
 	var state := RuntimePerkState.new()
 	state.runtime_skill_levels = {
-		"item_luck": 5,
-		"common_bulk_up": 5,
+		"item_luck": int(catalog.get_perk_data("item_luck").get("max_level", 0)),
+		"common_bulk_up": int(catalog.get_perk_data("common_bulk_up").get("max_level", 0)),
 	}
 	state.get_perk_fusion_display_projection(catalog)
 	var builds := _projection_builds(state)

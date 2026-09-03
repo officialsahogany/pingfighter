@@ -44,9 +44,14 @@ class FakeHolyBarrierMotionStepper:
 
 func _init() -> void:
 	var config := SmasherSkillConfig.new()
-	_expect(is_equal_approx(config.get_skill_cost("smasher_overdrive"), 280.0), "overdrive cost should be 280")
-	_expect(is_equal_approx(config.get_cooldown_seconds("smasher_overdrive"), 28.0), "overdrive cooldown should be 28 seconds")
+	var expected_overdrive_cost := float(SmasherSkillConfig.SKILL_COSTS.get("smasher_overdrive", 0.0))
+	var expected_overdrive_cooldown := float(SmasherSkillConfig.COOLDOWN_SECONDS.get("smasher_overdrive", 0.0))
+	_expect(is_equal_approx(config.get_skill_cost("smasher_overdrive"), expected_overdrive_cost), "overdrive runtime cost getter should match the public skill-cost table")
+	_expect(is_equal_approx(config.get_cooldown_seconds("smasher_overdrive"), expected_overdrive_cooldown), "overdrive runtime cooldown getter should match the public cooldown table")
 	_expect(config.unlock_and_equip_skill("smasher_overdrive"), "overdrive should use the normal active-skill equip path")
+	var skill_data: Dictionary = config.get_skill_data("smasher_overdrive")
+	_expect(is_equal_approx(float(skill_data.get("cost", 0.0)), expected_overdrive_cost), "overdrive tooltip cost should match the public skill-cost table")
+	_expect(is_equal_approx(float(skill_data.get("cooldown", 0.0)), expected_overdrive_cooldown), "overdrive tooltip cooldown should match the public cooldown table")
 	var perk: Dictionary = RuntimePerkCatalog.new().get_perk_data("unlock_smasher_overdrive")
 	_expect(str(perk.get("unlocks_skill", "")) == "smasher_overdrive", "unlock id should map to the collision-safe runtime id")
 
@@ -67,8 +72,8 @@ func _init() -> void:
 		deps
 	)
 	_expect(bool(activation.get("activated", false)), "down + right-click edge should activate overdrive")
-	_expect(is_equal_approx(float(activation.get("special_gauge", 0.0)), 20.0), "activation should spend exactly 280 gauge")
-	_expect(cooldown.triggered_skill == "smasher_overdrive" and is_equal_approx(cooldown.triggered_cooldown, 28.0), "shared cooldown should receive the final configured cooldown")
+	_expect(is_equal_approx(float(activation.get("special_gauge", 0.0)), 300.0 - expected_overdrive_cost), "activation should spend the public-table gauge cost")
+	_expect(cooldown.triggered_skill == "smasher_overdrive" and is_equal_approx(cooldown.triggered_cooldown, expected_overdrive_cooldown), "shared cooldown should receive the public-table cooldown")
 
 	var first_motion: Dictionary = state.apply_ball_motion(Vector2(100.0, 200.0), Vector2(8.0, -6.0))
 	_expect(not first_motion.has("skip_ball_motion_step"), "overdrive must not take ownership of the normal ball motion step")
@@ -176,10 +181,11 @@ func _init() -> void:
 		player_config,
 		{"skill_config": reduced_config, "skill_state": reduced_skill_state}
 	)
-	_expect(is_equal_approx(reduced_skill_state.get_cooldown_total_seconds("smasher_overdrive"), 14.0), "activation should store the final reduced cooldown used by HUD ratios")
-	_expect(is_equal_approx(float(reduced_config.get_snapshot().get("cooldown_seconds", {}).get("smasher_overdrive", 0.0)), 14.0), "orb wedge config should expose the same final cooldown")
-	_expect(is_equal_approx(float(reduced_config.get_skill_data("smasher_overdrive").get("cooldown", 0.0)), 14.0), "tooltip data should expose the same final cooldown")
-	_expect(is_equal_approx(reduced_skill_state.get_configured_cooldown_remaining("smasher_overdrive", 11000, reduced_config), 0.5), "HUD remaining ratio should be half after seven of fourteen seconds")
+	var reduced_cooldown := expected_overdrive_cooldown * 0.5
+	_expect(is_equal_approx(reduced_skill_state.get_cooldown_total_seconds("smasher_overdrive"), reduced_cooldown), "activation should store the final reduced cooldown used by HUD ratios")
+	_expect(is_equal_approx(float(reduced_config.get_snapshot().get("cooldown_seconds", {}).get("smasher_overdrive", 0.0)), reduced_cooldown), "orb wedge config should expose the same final cooldown")
+	_expect(is_equal_approx(float(reduced_config.get_skill_data("smasher_overdrive").get("cooldown", 0.0)), reduced_cooldown), "tooltip data should expose the same final cooldown")
+	_expect(is_equal_approx(reduced_skill_state.get_configured_cooldown_remaining("smasher_overdrive", 4000 + int(round(reduced_cooldown * 500.0)), reduced_config), 0.5), "HUD remaining ratio should be half after half the configured cooldown")
 
 	if _failed:
 		quit(1)

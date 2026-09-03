@@ -24,12 +24,13 @@ class FakePolishScarRuntime:
 	extends RefCounted
 
 	var fusion_state := FakeScarFusionState.new()
+	var catalog := RuntimePerkCatalog.new()
 
 	func get_perk_fusion_state() -> Object:
 		return fusion_state
 
 	func get_runtime_skill_level(perk_id: String) -> int:
-		return 5 if perk_id == "chargebag" else 0
+		return int(catalog.get_perk_data(perk_id).get("max_level", 0)) if perk_id == "chargebag" else 0
 
 	func get_perk_amplify_multiplier(_perk_id: String) -> float:
 		return 1.10

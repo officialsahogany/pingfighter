@@ -255,7 +255,10 @@ func _verify_round_reset_clears_visuals() -> void:
 func _verify_production_runtime_driver_path() -> void:
 	var runtime := RuntimeFacadeFixture.new()
 	var catalog := RuntimePerkCatalog.new()
-	var levels := {"item_luck": 5, "common_bulk_up": 5}
+	var levels := {
+		"item_luck": int(catalog.get_perk_data("item_luck").get("max_level", 0)),
+		"common_bulk_up": int(catalog.get_perk_data("common_bulk_up").get("max_level", 0)),
+	}
 	var record: Dictionary = runtime.fusion_runtime.commit_fusion(
 		["item_luck", "common_bulk_up"],
 		{"outcome": "byproduct", "byproducts": ["returning_light_step"]},

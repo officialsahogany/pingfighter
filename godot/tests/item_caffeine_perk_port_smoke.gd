@@ -2,6 +2,7 @@ extends SceneTree
 
 const ActiveItemEffectController := preload("res://scripts/items/active_item_effect_controller.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
 
 
@@ -36,21 +37,25 @@ class FakeRegistry:
 func _init() -> void:
 	var catalog := RuntimePerkCatalog.new()
 	var caffeine_data: Dictionary = catalog.get_perk_data("item_caffeine")
+	var max_level := int(caffeine_data.get("max_level", 0))
 	_expect(str(caffeine_data.get("name", "")) == "연효결", "catalog should register Effect-Prolonging Art")
-	_expect(int(caffeine_data.get("max_level", 0)) == 5, "Caffeine should have five base levels")
+	_expect(max_level == RuntimePerkProgression.get_authored_max_level("item_caffeine"), "Caffeine catalog cap should match the authored progression")
 	_expect(str(caffeine_data.get("tree", "")) == "item", "Caffeine should live in the item tree")
 
 	var perk_state := RuntimePerkState.new()
 	perk_state.runtime_skill_levels["item_caffeine"] = 2
-	_expect_close(perk_state.get_runtime_skill_bonus("item_caffeine"), 0.60, "Lv.2 Caffeine bonus should match Python")
-	_expect_close(perk_state.get_active_item_duration_multiplier(), 1.60, "Lv.2 duration multiplier should match Python")
-	_expect_close(perk_state.get_active_item_duration_frames(600.0), 960.0, "duration helper should scale base frames")
+	var level_two_bonus := RuntimePerkProgression.get_value("item_caffeine", "duration_bonus", 2)
+	_expect_close(perk_state.get_runtime_skill_bonus("item_caffeine"), level_two_bonus, "Lv.2 Caffeine bonus should match the authored lane")
+	_expect_close(perk_state.get_active_item_duration_multiplier(), 1.0 + level_two_bonus, "Lv.2 duration multiplier should match the authored lane")
+	_expect_close(perk_state.get_active_item_duration_frames(600.0), 600.0 * (1.0 + level_two_bonus), "duration helper should scale base frames")
 
-	perk_state.runtime_skill_levels["item_caffeine"] = 5
+	perk_state.runtime_skill_levels["item_caffeine"] = max_level
 	perk_state.item_perk_level_bonus = 1
-	_expect(int(perk_state.get_runtime_skill_level("item_caffeine")) == 6, "effective Lv.6 Caffeine should keep scaling")
-	_expect_close(perk_state.get_active_item_duration_multiplier(), 2.80, "effective Lv.6 duration multiplier should stay uncapped")
-	_expect_close(perk_state.get_active_item_duration_frames(600.0), 1680.0, "effective Lv.6 duration frames should stay uncapped")
+	var overflow_level := max_level + 1
+	var overflow_multiplier := 1.0 + RuntimePerkProgression.get_value("item_caffeine", "duration_bonus", overflow_level)
+	_expect(int(perk_state.get_runtime_skill_level("item_caffeine")) == overflow_level, "effective Caffeine should keep scaling above the catalog cap")
+	_expect_close(perk_state.get_active_item_duration_multiplier(), overflow_multiplier, "overflow duration multiplier should stay uncapped")
+	_expect_close(perk_state.get_active_item_duration_frames(600.0), 600.0 * overflow_multiplier, "overflow duration frames should stay uncapped")
 
 	perk_state.item_perk_level_bonus = 0
 	perk_state.runtime_skill_levels["item_caffeine"] = 2
@@ -59,24 +64,24 @@ func _init() -> void:
 
 	var vitamin_effects := ActiveItemEffectController.new()
 	_expect(vitamin_effects.activate_vitamin_pill(owner, registry), "Vitamin Drink should activate")
-	_expect_close(vitamin_effects.vitamin_pill_initial_timer_frames, 960.0, "Caffeine should extend Vitamin Drink")
-	_expect_close(vitamin_effects.vitamin_pill_timer_frames, 960.0, "Vitamin Drink timer should start from the extended duration")
+	_expect_close(vitamin_effects.vitamin_pill_initial_timer_frames, 600.0 * (1.0 + level_two_bonus), "Caffeine should extend Vitamin Drink")
+	_expect_close(vitamin_effects.vitamin_pill_timer_frames, 600.0 * (1.0 + level_two_bonus), "Vitamin Drink timer should start from the extended duration")
 
 	var long_effects := ActiveItemEffectController.new()
 	_expect(long_effects.activate_long_boost(owner, registry), "Giant Potion should activate")
-	_expect_close(long_effects.long_boost_initial_timer_frames, 768.0, "Caffeine should extend Giant Potion")
+	_expect_close(long_effects.long_boost_initial_timer_frames, float(int(480.0 * (1.0 + level_two_bonus))), "Caffeine should extend Giant Potion")
 
 	var strange_effects := ActiveItemEffectController.new()
 	_expect(strange_effects.activate_strange_vial(owner, registry), "Strange Vial should activate")
-	_expect_close(strange_effects.strange_vial_initial_timer_frames, 960.0, "Caffeine should extend Strange Vial")
+	_expect_close(strange_effects.strange_vial_initial_timer_frames, 600.0 * (1.0 + level_two_bonus), "Caffeine should extend Strange Vial")
 
 	var magnet_effects := ActiveItemEffectController.new()
 	_expect(magnet_effects.activate_magnet_field(owner, registry), "Magnet Field should activate")
-	_expect_close(magnet_effects.magnet_field_initial_timer_frames, 768.0, "Caffeine should extend Magnet Field")
+	_expect_close(magnet_effects.magnet_field_initial_timer_frames, float(int(480.0 * (1.0 + level_two_bonus))), "Caffeine should extend Magnet Field")
 
 	var barrier_effects := ActiveItemEffectController.new()
 	_expect(barrier_effects.activate_holy_barrier(owner, registry), "Holy Barrier should activate")
-	_expect_close(barrier_effects.holy_barrier_initial_timer_frames, 576.0, "Caffeine should extend Holy Barrier")
+	_expect_close(barrier_effects.holy_barrier_initial_timer_frames, float(int(360.0 * (1.0 + level_two_bonus))), "Caffeine should extend Holy Barrier")
 
 	print("item_caffeine_perk_port_smoke: ok")
 	quit(0)

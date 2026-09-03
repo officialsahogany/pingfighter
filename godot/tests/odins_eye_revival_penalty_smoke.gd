@@ -86,7 +86,7 @@ class FakeScoreboardState:
 		boss_score: int,
 		match_finished: bool,
 		scoring_side: String,
-		win_goal: int = 5
+		win_goal: int = MatchScoreState.WIN_GOAL
 	) -> void:
 		start_args = [player_score, boss_score, match_finished, scoring_side, win_goal]
 
@@ -232,7 +232,7 @@ func _verify_odins_eye_score_loss_flow() -> void:
 	BattleSceneItemUpdateDriver.new().update_mythic_items(owner, registry, 4.6)
 	var snapshot: Dictionary = score_state.get_snapshot()
 	_expect(int(snapshot.get("boss_score", -1)) == 1, "death finalize should dispatch the real boss score")
-	_expect(scoreboard.start_args == [0, 1, false, "boss", 5], "death finalize score should use normal scoreboard flow")
+	_expect(scoreboard.start_args == [0, 1, false, "boss", MatchScoreState.WIN_GOAL], "death finalize score should use normal scoreboard flow")
 	_expect(scoreboard.sparkle_calls == 1, "death finalize score should trigger scoreboard sparkle")
 	_expect(round_state.scoreboard_wait_calls == 1, "death finalize score should enter scoreboard wait")
 	_expect(audio.round_set_calls == 1, "death finalize score should play normal score audio")

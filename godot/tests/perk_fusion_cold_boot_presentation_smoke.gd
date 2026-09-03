@@ -49,11 +49,12 @@ func _commit_real_record(source_ids: Array, rolls: Dictionary, pre_own_core_stab
 	var catalog := RuntimePerkCatalog.new()
 	var registry := RegistryStub.new(state, catalog)
 	state.runtime_skill_levels = {
-		"common_swiftness": 5,
-		"dash_lightweight": 5,
+		"common_swiftness": int(catalog.get_perk_data("common_swiftness").get("max_level", 0)),
+		"dash_lightweight": int(catalog.get_perk_data("dash_lightweight").get("max_level", 0)),
 	}
 	for source_value: Variant in source_ids:
-		state.runtime_skill_levels[str(source_value)] = 5
+		var source_id := str(source_value)
+		state.runtime_skill_levels[source_id] = int(catalog.get_perk_data(source_id).get("max_level", 0))
 	if pre_own_core_stabilize:
 		var grant_record: Dictionary = state.commit_perk_fusion(
 			["common_swiftness", "dash_lightweight"],

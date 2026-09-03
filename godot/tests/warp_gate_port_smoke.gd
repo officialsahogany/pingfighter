@@ -152,7 +152,7 @@ func _init() -> void:
 	_expect(feedback.gauge_flash_triggered and feedback.shake_strength > 0.0, "warp gate should trigger feedback")
 
 	var status: Dictionary = warp_gate_state.get_status_context()
-	_expect(int(status.get("total_duration_msec", 0)) == 30000, "extension_gear Lv.2 should extend warp gate to 30 seconds")
+	_expect(int(status.get("total_duration_msec", 0)) == 34500, "extension_gear Lv.2 should extend the warp gate to 34500 ms")
 
 	var bounds: Dictionary = warp_gate_state.get_movement_bounds(0.0, 760.0, 155.0)
 	_expect(is_equal_approx(float(bounds.get("play_left", 0.0)), -155.0), "active warp gate should allow crossing the left wall")
@@ -166,7 +166,9 @@ func _init() -> void:
 	)
 	var wrapped_pos: Vector2 = wrap_result.get("player_pos", Vector2.ZERO)
 	_expect(bool(wrap_result.get("wrapped", false)), "crossing fully past the wall should wrap the player")
-	_expect(is_equal_approx(wrapped_pos.x, 590.0), "left-wall wrap should move the player to the opposite side")
+	# c2cc477a62 changed wrapping to preserve the paddle's full visible-width span.
+	# Keep literal landing coordinates here so the smoke can detect drift in that owner.
+	_expect(is_equal_approx(wrapped_pos.x, 435.0), "left-wall wrap should preserve the full paddle-width wrap span")
 	_expect(is_equal_approx(float(wrap_result.get("special_gauge", -1.0)), 80.0), "wall wrap should be free in the Godot port")
 	_expect(is_equal_approx(warp_gate_state.get_mirror_offset_x(Vector2(-80.0, 700.0), 155.0), 760.0), "offscreen-left paddle should mirror to the right side")
 	var draw_context: Dictionary = warp_gate_state.get_actor_draw_context(Vector2(-80.0, 700.0), Vector2(155.0, 50.0))
@@ -187,7 +189,7 @@ func _init() -> void:
 		deps
 	)
 	_expect(bool(clamped_left_wrap.get("wrapped", false)), "left clamp boundary should wrap during real movement")
-	_expect(is_equal_approx(clamped_left_wrap.get("player_pos", Vector2.ZERO).x, 605.0), "left clamp boundary wrap should land at the right edge")
+	_expect(is_equal_approx(clamped_left_wrap.get("player_pos", Vector2.ZERO).x, 450.0), "left clamp boundary wrap should preserve the full paddle-width wrap span")
 	_expect(is_equal_approx(float(clamped_left_wrap.get("special_gauge", -1.0)), 42.0), "left clamp boundary wrap should stay free")
 
 	var clamped_right_wrap: Dictionary = warp_gate_state.wrap_player_position(
@@ -197,7 +199,7 @@ func _init() -> void:
 		deps
 	)
 	_expect(bool(clamped_right_wrap.get("wrapped", false)), "right clamp boundary should wrap during real movement")
-	_expect(is_equal_approx(clamped_right_wrap.get("player_pos", Vector2.ZERO).x, 0.0), "right clamp boundary wrap should land at the left edge")
+	_expect(is_equal_approx(clamped_right_wrap.get("player_pos", Vector2.ZERO).x, 155.0), "right clamp boundary wrap should preserve the full paddle-width wrap span")
 	_expect(is_equal_approx(float(clamped_right_wrap.get("special_gauge", -1.0)), 37.0), "right clamp boundary wrap should stay free")
 
 	var item_effects: Object = ActiveItemEffectController.new()
@@ -333,7 +335,7 @@ func _init() -> void:
 	warp_gate_state.pause_between_rounds(5000)
 	status = warp_gate_state.get_status_context()
 	_expect(not warp_gate_state.is_active(), "round pause should temporarily close the gate")
-	_expect(int(status.get("paused_remaining_msec", 0)) == 26510, "round pause should keep the remaining duration")
+	_expect(int(status.get("paused_remaining_msec", 0)) == 31010, "round pause should keep the remaining duration")
 	_expect(audio.loop_active, "pause itself does not own audio; cleanup path stops the loop")
 
 	audio.stop_warp_gate_loop()
@@ -347,12 +349,12 @@ func _init() -> void:
 	_expect(warp_gate_state.is_active(), "active ball should resume a paused warp gate")
 	_expect(audio.loop_active, "resumed warp gate should restart the loop sound")
 	_expect(
-		is_equal_approx(warp_gate_state.get_remaining_ratio(6000), 26510.0 / 30000.0),
+		is_equal_approx(warp_gate_state.get_remaining_ratio(6000), 31010.0 / 34500.0),
 		"resumed warp gate timer should keep its pre-pause duration ratio"
 	)
 
 	warp_gate_state.update_effects(1.0, {
-		"current_msec": 33000,
+		"current_msec": 37010,
 		"ball_active": true,
 		"ball_vel": Vector2(0.0, -12.0),
 		"player_pos": Vector2(300.0, 700.0),

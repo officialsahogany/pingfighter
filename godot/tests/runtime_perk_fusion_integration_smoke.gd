@@ -9,11 +9,19 @@ const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_f
 var _failures: Array[String] = []
 
 
+class AllowAllUnlockStore:
+	extends RefCounted
+
+	func is_unlocked(_content_type: String, _content_id: String) -> bool:
+		return true
+
+
 class RegistryStub:
 	extends RefCounted
 
 	var runtime_state: Object
 	var runtime_catalog: Object
+	var unlock_store: Object = AllowAllUnlockStore.new()
 
 
 	func _init(state_value: Object, catalog_value: Object) -> void:
@@ -27,16 +35,16 @@ class RegistryStub:
 				return runtime_state
 			"runtime_perk_catalog":
 				return runtime_catalog
+			"tower_ascent_unlock_store":
+				return unlock_store
 		return null
-
-
 func _init() -> void:
 	var state := RuntimePerkState.new()
 	var catalog := RuntimePerkCatalog.new()
 	var registry := RegistryStub.new(state, catalog)
 	state.runtime_skill_levels = {
-		"item_luck": 5,
-		"common_bulk_up": 5,
+		"item_luck": int(catalog.get_perk_data("item_luck").get("max_level", 0)),
+		"common_bulk_up": int(catalog.get_perk_data("common_bulk_up").get("max_level", 0)),
 	}
 
 	_expect(catalog.count_owned_slot_perks(state.runtime_skill_levels, registry) == 2, "two unfused unit-slot perks should occupy two slots")
@@ -65,8 +73,8 @@ func _init() -> void:
 
 	var reverb_state := RuntimePerkState.new()
 	reverb_state.runtime_skill_levels = {
-		"item_luck": 5,
-		"common_bulk_up": 5,
+		"item_luck": int(catalog.get_perk_data("item_luck").get("max_level", 0)),
+		"common_bulk_up": int(catalog.get_perk_data("common_bulk_up").get("max_level", 0)),
 	}
 	var reverb_record: Dictionary = reverb_state.commit_perk_fusion(
 		["item_luck", "common_bulk_up"],
@@ -124,10 +132,10 @@ func _verify_full_slots_refund_reaches_all_consumers() -> void:
 	catalog.mythic_jackpot_offer_chance = 0.0
 	var registry := RegistryStub.new(state, catalog)
 	state.runtime_skill_levels = {
-		"item_luck": 5,
-		"common_bulk_up": 5,
-		"dash_lightweight": 5,
-		"dash_module_control": 5,
+		"item_luck": int(catalog.get_perk_data("item_luck").get("max_level", 0)),
+		"common_bulk_up": int(catalog.get_perk_data("common_bulk_up").get("max_level", 0)),
+		"dash_lightweight": int(catalog.get_perk_data("dash_lightweight").get("max_level", 0)),
+		"dash_module_control": int(catalog.get_perk_data("dash_module_control").get("max_level", 0)),
 		"dash_jump": 1,
 		"common_swiftness": 1,
 	}
@@ -157,8 +165,9 @@ func _verify_full_slots_refund_reaches_all_consumers() -> void:
 
 	var tab_body: String = _extract_function_body("res://scripts/hud/character_info_overlay_core.gd", "func _draw_perk_grid(")
 	_expect(tab_body.contains("catalog.get_perk_slot_status(levels, registry)"), "the TAB perk grid must read slot status through the registry slot context")
-	var esc_body: String = _extract_function_body("res://scripts/hud/runtime_perk_overlay_renderer.gd", "func _draw_status_panel(")
-	_expect(esc_body.contains("get_perk_slot_status(levels, runtime_state)"), "the ESC status panel must read slot status through the runtime-state slot context")
+	var esc_body: String = _extract_function_body("res://scripts/hud/runtime_perk_overlay_renderer.gd", "func build_tower_reward_status_interaction_model(")
+	var expected_esc_call := "catalog.call(\n\t\t\t\"get_perk_slot_status\",\n\t\t\tlevels,\n\t\t\truntime_state\n\t\t)"
+	_expect(esc_body.contains(expected_esc_call), "the ESC status panel must pass levels and runtime_state together in the dynamic slot-status call")
 	PerkConversionFlags.debug_set_enabled(false)
 
 

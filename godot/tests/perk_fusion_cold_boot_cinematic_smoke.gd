@@ -149,10 +149,10 @@ func _build_animation_state(outcome_roll: float = 0.0) -> Dictionary:
 	var catalog := RuntimePerkCatalog.new()
 	var registry := RegistryStub.new(state, catalog)
 	state.runtime_skill_levels = {
-		"item_luck": 5,
-		"common_bulk_up": 5,
-		"common_swiftness": 5,
-		"dash_lightweight": 5,
+		"item_luck": int(catalog.get_perk_data("item_luck").get("max_level", 0)),
+		"common_bulk_up": int(catalog.get_perk_data("common_bulk_up").get("max_level", 0)),
+		"common_swiftness": int(catalog.get_perk_data("common_swiftness").get("max_level", 0)),
+		"dash_lightweight": int(catalog.get_perk_data("dash_lightweight").get("max_level", 0)),
 	}
 	state.pending_skill_choices = 1
 	state.choice_active = true

@@ -4,8 +4,10 @@ const BallMotionCollisionDetector := preload("res://scripts/ball/ball_motion_col
 const BallMotionEventProcessor := preload("res://scripts/ball/ball_motion_event_processor.gd")
 const BallMotionStepper := preload("res://scripts/ball/ball_motion_stepper.gd")
 const BallUpdateController := preload("res://scripts/ball/ball_update_controller.gd")
+const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
 const SmasherDashState := preload("res://scripts/characters/smasher_dash_state.gd")
 const SmasherPlayerDashController := preload("res://scripts/characters/smasher_player_dash_controller.gd")
@@ -40,6 +42,22 @@ class FakeFeedback:
 
 	func set_screen_shake(_duration: float, _strength: float) -> void:
 		shake_count += 1
+
+
+class AllowAllUnlockStore:
+	extends RefCounted
+
+	func is_unlocked(_content_type: String, _content_id: String) -> bool:
+		return true
+
+
+class UnlockRegistry:
+	extends RefCounted
+
+	var unlock_store := AllowAllUnlockStore.new()
+
+	func get_instance(key: String) -> Object:
+		return unlock_store if key == "tower_ascent_unlock_store" else null
 
 
 class FakePaddleBounce:
@@ -80,6 +98,7 @@ class FakeStage5HongryunState:
 
 
 func _init() -> void:
+	PerkConversionFlags.debug_set_enabled(true)
 	_verify_catalog_and_assets()
 	_verify_catalog_offers_for_all_characters()
 	_verify_runtime_scaling_and_collision()
@@ -89,8 +108,10 @@ func _init() -> void:
 	_verify_controller_audio_routing()
 
 	if _failed:
+		PerkConversionFlags.debug_set_enabled(false)
 		quit(1)
 		return
+	PerkConversionFlags.debug_set_enabled(false)
 	print("dash_acceleration_perk_port_smoke: ok")
 	quit(0)
 
@@ -100,7 +121,7 @@ func _verify_catalog_and_assets() -> void:
 	var data: Dictionary = catalog.get_perk_data("dash_acceleration")
 	_expect(str(data.get("id", "")) == "dash_acceleration", "Great Roc Spreads Wings should be registered by id")
 	_expect(str(data.get("name", "")) == "대붕전익", "Great Roc Spreads Wings should expose its adopted Korean Mugong name")
-	_expect(int(data.get("max_level", 0)) == 5, "Great Roc Spreads Wings should scale to Lv.5")
+	_expect(int(data.get("max_level", 0)) == 3, "Great Roc Spreads Wings should use the approved three-star cap")
 	_expect(str(data.get("tree", "")) == "dash", "Great Roc Spreads Wings should live in the shared dash perk tree")
 	_expect(str(data.get("character_restriction", "")) == "", "Great Roc Spreads Wings should not be character-restricted")
 	_expect(ProjectResourceLoader.load_texture("res://assets/sprites/perks/dash_acceleration_perk_icon.png") != null, "Great Roc Spreads Wings perk icon should load")
@@ -109,8 +130,9 @@ func _verify_catalog_and_assets() -> void:
 
 func _verify_catalog_offers_for_all_characters() -> void:
 	var catalog: Object = RuntimePerkCatalog.new()
+	var registry := UnlockRegistry.new()
 	for character_type in ["smasher", "viper", "soldier", "commando", "blacksmith", "optimus"]:
-		var choices: Array = catalog.get_choices(character_type, {}, true, 200)
+		var choices: Array = catalog.get_choices(character_type, {}, true, 200, null, registry)
 		_expect(
 			_has_choice_id(choices, "dash_acceleration"),
 			"Great Roc Spreads Wings should be offered to %s as a shared dash perk" % character_type
@@ -119,18 +141,19 @@ func _verify_catalog_offers_for_all_characters() -> void:
 
 func _verify_runtime_scaling_and_collision() -> void:
 	var perk_state: Object = RuntimePerkState.new()
-	perk_state.runtime_skill_levels["dash_acceleration"] = 5
+	var max_level := _catalog_max_level("dash_acceleration")
+	perk_state.runtime_skill_levels["dash_acceleration"] = max_level
 	perk_state.item_perk_level_bonus = 1
-	_expect_close(perk_state.get_runtime_skill_bonus("dash_acceleration"), 4.2, "effective Lv.6 Great Roc Spreads Wings should grant 420% height bonus")
-	_expect_close(perk_state.get_dash_acceleration_height_bonus(BASE_PADDLE_HEIGHT), 210.0, "effective Lv.6 Great Roc Spreads Wings should add 210px collision height")
+	_expect_close(perk_state.get_runtime_skill_bonus("dash_acceleration"), 4.2, "effective Lv.4 Great Roc Spreads Wings should grant 420% height bonus")
+	_expect_close(perk_state.get_dash_acceleration_height_bonus(BASE_PADDLE_HEIGHT), 210.0, "effective Lv.4 Great Roc Spreads Wings should add 210px collision height")
 
 	var dash_state: Object = SmasherDashState.new()
 	dash_state.reset_full(1)
 	_expect(dash_state.start(1.0, false, perk_state), "dash should start with Great Roc Spreads Wings invested")
 	var snapshot: Dictionary = dash_state.get_snapshot()
 	_expect(bool(snapshot.get("dash_acceleration_active", false)), "Great Roc Spreads Wings should be active while the dash is active")
-	_expect_close(float(snapshot.get("dash_acceleration_height_bonus", 0.0)), 210.0, "dash snapshot should expose Great Roc Spreads Wings collision height")
-	_expect_close(float(snapshot.get("dash_acceleration_width_bonus", 0.0)), 93.0, "dash snapshot should expose Great Roc Spreads Wings collision width")
+	_expect_close(float(snapshot.get("dash_acceleration_height_bonus", 0.0)), 210.0, "dash snapshot should expose the Lv.4 collision height bonus")
+	_expect_close(float(snapshot.get("dash_acceleration_width_bonus", 0.0)), 93.0, "dash snapshot should expose the Lv.4 collision width bonus")
 
 	var detector: Object = BallMotionCollisionDetector.new()
 	var base_context: Dictionary = {
@@ -164,7 +187,8 @@ func _verify_runtime_scaling_and_collision() -> void:
 
 func _verify_production_step_context_collision() -> void:
 	var perk_state: Object = RuntimePerkState.new()
-	perk_state.runtime_skill_levels["dash_acceleration"] = 5
+	var max_level := _catalog_max_level("dash_acceleration")
+	perk_state.runtime_skill_levels["dash_acceleration"] = max_level
 	var dash_state: Object = SmasherDashState.new()
 	dash_state.reset_full(1)
 	_expect(dash_state.start(1.0, false, perk_state), "production collision probe dash should start")
@@ -196,22 +220,22 @@ func _verify_production_step_context_collision() -> void:
 	frame_context.merge(dash_state.get_ball_collision_context(), true)
 	var expanded_step_context: Dictionary = processor.call("_build_step_context", frame_context, scene, {})
 	_expect(bool(expanded_step_context.get("dash_acceleration_active", false)), "production step context should preserve the active Great Roc flag")
-	_expect_close(float(expanded_step_context.get("dash_acceleration_height_bonus", 0.0)), 175.0, "production step context should preserve the Lv.5 collision height bonus")
-	_expect_close(float(expanded_step_context.get("dash_acceleration_width_bonus", 0.0)), 77.5, "production step context should preserve the Lv.5 collision width bonus")
+	_expect_close(float(expanded_step_context.get("dash_acceleration_height_bonus", 0.0)), 175.0, "production step context should preserve the three-star collision height bonus")
+	_expect_close(float(expanded_step_context.get("dash_acceleration_width_bonus", 0.0)), 77.5, "production step context should preserve the three-star collision width bonus")
 	var expanded_result: Dictionary = stepper.step(ball_pos, Vector2.ZERO, ball_vel, expanded_step_context)
-	_expect(str(expanded_result.get("event", "")) == "player_paddle", "production motion step should hit the vertically expanded Lv.5 dash wing")
+	_expect(str(expanded_result.get("event", "")) == "player_paddle", "production motion step should hit the vertically expanded catalog-endpoint dash wing")
 	var side_ball_pos := Vector2(270.0, 725.0)
 	var base_side_result: Dictionary = stepper.step(side_ball_pos, Vector2.ZERO, ball_vel, base_step_context)
 	_expect(str(base_side_result.get("event", "")) == "none", "production step should miss beside the normal paddle")
 	var expanded_side_result: Dictionary = stepper.step(side_ball_pos, Vector2.ZERO, ball_vel, expanded_step_context)
-	_expect(str(expanded_side_result.get("event", "")) == "player_paddle", "production motion step should hit the horizontally expanded Lv.5 dash wing")
+	_expect(str(expanded_side_result.get("event", "")) == "player_paddle", "production motion step should hit the horizontally expanded catalog-endpoint dash wing")
 	_expect_close(float(expanded_side_result.get("paddle_x", 0.0)), 263.75, "horizontal dash wing should stay centered on the live paddle")
 	_expect_close(float(expanded_side_result.get("paddle_w", 0.0)), 232.5, "horizontal dash wing should report its expanded bounce width")
 
 
 func _verify_dash_contact_separates_before_same_tick_reflection() -> void:
 	var perk_state: Object = RuntimePerkState.new()
-	perk_state.runtime_skill_levels["dash_acceleration"] = 5
+	perk_state.runtime_skill_levels["dash_acceleration"] = _catalog_max_level("dash_acceleration")
 	var dash_state: Object = SmasherDashState.new()
 	dash_state.reset_full(1)
 	_expect(dash_state.start(1.0, false, perk_state), "contact-separation probe dash should start")
@@ -231,17 +255,44 @@ func _verify_dash_contact_separates_before_same_tick_reflection() -> void:
 	var processor: Object = BallMotionEventProcessor.new()
 	var step_context: Dictionary = processor.call("_build_step_context", frame_context, {"player_collision_cooldown": 0.0}, {})
 	var stepper: Object = BallMotionStepper.new()
+	var max_level := _catalog_max_level("dash_acceleration")
+	var radius := float(frame_context["ball_size"]) * 0.5
+	var separation_epsilon := 0.01
+	var height_bonus := BASE_PADDLE_HEIGHT * RuntimePerkProgression.get_value("dash_acceleration", "vertical_scale_bonus", max_level)
+	var width_bonus := float(frame_context["paddle_width"]) * RuntimePerkProgression.get_value("dash_acceleration", "horizontal_scale_bonus", max_level)
+	var expanded_top := float((frame_context["player_pos"] as Vector2).y) - float(frame_context["hitbox_padding"]) - height_bonus * 0.5
+	var expanded_left := float((frame_context["player_pos"] as Vector2).x) - float(frame_context["hitbox_padding"]) - width_bonus * 0.5
 
-	var top_result: Dictionary = stepper.step(Vector2(380.0, 588.0), Vector2(0.0, 10.0), Vector2(0.0, 10.0), step_context)
+	var top_start := Vector2(380.0, 588.0)
+	var top_move := Vector2(0.0, 10.0)
+	var expected_top_contact := Vector2(top_start.x + top_move.x, expanded_top - radius - separation_epsilon)
+	var top_result: Dictionary = stepper.step(top_start, top_move, Vector2(0.0, 10.0), step_context)
 	_expect(str(top_result.get("event", "")) == "player_paddle", "falling ball should contact the top of the expanded dash wing")
-	_expect_close(float((top_result.get("ball_pos", Vector2.ZERO) as Vector2).y), 593.19, "top contact should separate the ball to the visible wing boundary")
+	_expect_close(float((top_result.get("ball_pos", Vector2.ZERO) as Vector2).y), expected_top_contact.y, "top contact should separate the ball above the expanded dash wing")
 	_expect(bool(top_result.get("dash_acceleration_contact", false)), "expanded dash contact should identify its separation path")
+	var expanded_rect := Rect2(
+		expanded_left,
+		expanded_top,
+		float(frame_context["paddle_width"]) + float(frame_context["hitbox_padding"]) * 2.0 + width_bonus,
+		BASE_PADDLE_HEIGHT + float(frame_context["hitbox_padding"]) * 2.0 + height_bonus
+	)
+	var direct_top_contact: Dictionary = BallMotionCollisionDetector.resolve_dash_acceleration_contact(
+		top_start + top_move,
+		Vector2(0.0, 10.0),
+		float(frame_context["ball_size"]),
+		expanded_rect,
+		step_context
+	)
+	_expect_close(float((direct_top_contact.get("ball_pos", Vector2.ZERO) as Vector2).y), expected_top_contact.y, "contact resolver should independently preserve the separation contract")
 
-	var side_result: Dictionary = stepper.step(Vector2(250.0, 715.0), Vector2(0.0, 10.0), Vector2(0.0, 10.0), step_context)
+	var side_start := Vector2(250.0, 715.0)
+	var side_move := Vector2(0.0, 10.0)
+	var expected_side_contact := Vector2(expanded_left - radius - separation_epsilon, side_start.y + side_move.y)
+	var side_result: Dictionary = stepper.step(side_start, side_move, Vector2(0.0, 10.0), step_context)
 	_expect(str(side_result.get("event", "")) == "player_paddle", "falling ball should contact the horizontal dash wing edge")
 	var separated_side_pos: Vector2 = side_result.get("ball_pos", Vector2.ZERO)
-	_expect_close(separated_side_pos.x, 244.44, "side contact should separate through the nearest horizontal wing edge")
-	_expect_close(separated_side_pos.y, 725.0, "side contact should not teleport to the distant top edge")
+	_expect_close(separated_side_pos.x, expected_side_contact.x, "side contact should separate the ball outside the horizontal dash wing")
+	_expect_close(separated_side_pos.y, expected_side_contact.y, "side separation should preserve the production substep y position")
 
 	var scene: Dictionary = {
 		"ball_pos": Vector2(380.0, 588.0),
@@ -255,8 +306,8 @@ func _verify_dash_contact_separates_before_same_tick_reflection() -> void:
 		"motion_stepper": BallMotionStepper.new(),
 		"paddle_bounce_controller": fake_bounce,
 	}, {})
-	_expect_close(fake_bounce.received_ball_pos.y, 593.19, "bounce should receive the already-separated contact position")
-	_expect_close(float((scene.get("ball_pos", Vector2.ZERO) as Vector2).y), 593.19, "same-tick bounce should keep the ball outside the wing")
+	_expect_close(fake_bounce.received_ball_pos.y, expected_top_contact.y, "bounce should receive the separated contact position")
+	_expect_close(float((scene.get("ball_pos", Vector2.ZERO) as Vector2).y), expected_top_contact.y, "same-tick bounce should keep the ball outside the dash wing")
 	_expect(float((scene.get("ball_vel", Vector2.ZERO) as Vector2).y) < 0.0, "same-tick bounce should immediately launch the ball upward")
 
 
@@ -284,8 +335,8 @@ func _verify_controller_audio_routing() -> void:
 	var result: Dictionary = controller.handle_dash_input(true, 1.0, Vector2(302.5, 700.0), 0.0, config, deps)
 	_expect(bool(result.get("handled_by_dash", false)), "controller should start a normal dash")
 	_expect(audio.burst_up_count == 1 and audio.dash_start_count == 0, "normal Great Roc Spreads Wings dash should play bustup.wav instead of the default dash sound")
-	_expect_close(float(dash_state.get_snapshot().get("dash_acceleration_height_bonus", 0.0)), 102.9, "normal dash should scale Great Roc Spreads Wings from the live paddle height")
-	_expect_close(float(dash_state.get_snapshot().get("dash_acceleration_width_bonus", 0.0)), 20.3, "normal dash should scale Great Roc Spreads Wings from the live paddle width")
+	_expect_close(float(dash_state.get_snapshot().get("dash_acceleration_height_bonus", 0.0)), 128.625, "normal dash should scale the Lv.1 height bonus from the live 147px paddle")
+	_expect_close(float(dash_state.get_snapshot().get("dash_acceleration_width_bonus", 0.0)), 25.375, "normal dash should scale the Lv.1 width bonus from the live 203px paddle")
 
 	var half_dash_state: Object = SmasherDashState.new()
 	half_dash_state.reset_full(1)
@@ -305,8 +356,8 @@ func _verify_controller_audio_routing() -> void:
 	var sensor_result: Dictionary = controller.try_start_sensor_dash(1.0, Vector2(302.5, 700.0), config, deps)
 	_expect(bool(sensor_result.get("started", false)), "danger sensor should start a free dash")
 	_expect(audio.burst_up_count == 1 and audio.dash_start_count == 0, "danger sensor Great Roc Spreads Wings dash should play bustup.wav")
-	_expect_close(float(sensor_dash_state.get_snapshot().get("dash_acceleration_height_bonus", 0.0)), 102.9, "danger sensor dash should scale Great Roc Spreads Wings from the live paddle height")
-	_expect_close(float(sensor_dash_state.get_snapshot().get("dash_acceleration_width_bonus", 0.0)), 20.3, "danger sensor dash should scale Great Roc Spreads Wings from the live paddle width")
+	_expect_close(float(sensor_dash_state.get_snapshot().get("dash_acceleration_height_bonus", 0.0)), 128.625, "danger sensor dash should preserve the Lv.1 live-paddle height bonus")
+	_expect_close(float(sensor_dash_state.get_snapshot().get("dash_acceleration_width_bonus", 0.0)), 25.375, "danger sensor dash should preserve the Lv.1 live-paddle width bonus")
 
 
 func _verify_stage5_inferno_guard_collision() -> void:
@@ -367,6 +418,10 @@ func _expect_close(actual: float, expected: float, message: String) -> void:
 		return
 	push_error("%s (actual %.3f, expected %.3f)" % [message, actual, expected])
 	_failed = true
+
+
+func _catalog_max_level(perk_id: String) -> int:
+	return int(RuntimePerkCatalog.new().get_perk_data(perk_id).get("max_level", 0))
 
 
 func _expect(condition: bool, message: String) -> void:

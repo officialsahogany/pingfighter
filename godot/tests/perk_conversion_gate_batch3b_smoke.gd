@@ -1,7 +1,10 @@
 extends SceneTree
 
 const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
+const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
+const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
+const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
 const SmasherDashState := preload("res://scripts/characters/smasher_dash_state.gd")
 const SmasherPlayerController := preload("res://scripts/characters/smasher_player_controller.gd")
@@ -10,6 +13,10 @@ const PlayerMovementState := preload("res://scripts/characters/player_movement_s
 const SENSOR_ID := "sensor"
 
 var _failures: Array[String] = []
+
+
+func _catalog_max_level(perk_id: String) -> int:
+	return int(RuntimePerkCatalog.new().get_perk_data(perk_id).get("max_level", 0))
 
 
 class FakeOwner:
@@ -138,8 +145,8 @@ func _init() -> void:
 
 	_verify_off_parity_keeps_rolled_cooldown()
 	_verify_on_level_one_recharges_after_real_ticks()
-	_verify_on_level_three_burst_cap_and_sequential_recharge()
-	_verify_on_level_five_uses_fifteen_second_recharge()
+	_verify_on_catalog_max_burst_cap_and_sequential_recharge()
+	_verify_on_overflow_level_uses_extrapolated_recharge()
 	_verify_on_level_zero_and_item_only_are_inactive()
 	_verify_reset_boundaries_match_existing_sensor_cooldown()
 
@@ -179,37 +186,48 @@ func _verify_off_parity_keeps_rolled_cooldown() -> void:
 func _verify_on_level_one_recharges_after_real_ticks() -> void:
 	var env: Dictionary = _make_env({SENSOR_ID: 1}, true)
 	var runtime: Object = env["runtime"]
+	var cooldown_seconds := PerkConversionValues.get_value(SENSOR_ID, "auto_dash_cooldown_sec", 1)
+	var cooldown_frames := int(round(cooldown_seconds * 60.0))
 	_expect(runtime.is_sensor_effect_active(), "ON Lv1 sensor effect gate should be perk-level based")
 	_expect(runtime.is_sensor_auto_dash_ready(), "ON Lv1 sensor should start with a full dedicated token")
 	_expect(runtime.get_sensor_auto_dash_token_capacity() == 1, "ON Lv1 sensor token capacity should be 1")
 	_expect(runtime.get_sensor_auto_dash_tokens() == 1, "ON Lv1 sensor should start with 1 token")
-	_expect_close(runtime.get_sensor_cooldown_seconds(), 30.0, "ON Lv1 sensor cooldown should use perk table")
+	_expect_close(runtime.get_sensor_cooldown_seconds(), cooldown_seconds, "ON Lv1 sensor cooldown should use perk table")
 
 	var first: Dictionary = _attempt_sensor_dash(env)
 	_expect(bool(first.get("started", false)), "ON Lv1 first danger should spend the dedicated token")
 	_expect(runtime.get_sensor_auto_dash_tokens() == 0, "ON Lv1 first dash should consume the dedicated token")
-	_expect_close(runtime.sensor_auto_dash_recharge_timer_frames, 1800.0, "ON Lv1 should start a 30s recharge timer")
+	_expect_close(runtime.sensor_auto_dash_recharge_timer_frames, float(cooldown_frames), "ON Lv1 should start the authored recharge timer")
 	_expect_close(float(first.get("special_gauge_after", 0.0)), 100.0, "ON Lv1 sensor dash should not spend special gauge")
-	_expect(int(first.get("dash_tokens_after", -1)) == int(first.get("dash_tokens_before", -2)), "ON Lv1 sensor dash should not spend normal dash tokens")
+	var normal_tokens_before := int(first.get("dash_tokens_before", -2))
+	var normal_tokens_after := int(first.get("dash_tokens_after", -1))
+	_expect(
+		normal_tokens_after == normal_tokens_before,
+		"ON Lv1 sensor dash should not change normal dash tokens: before %d after %d" % [normal_tokens_before, normal_tokens_after]
+	)
 
 	var second: Dictionary = _attempt_sensor_dash(env)
 	_expect(not bool(second.get("started", true)), "ON Lv1 immediate second danger should be blocked after token spend")
-	_advance_runtime(env, 1799)
+	_advance_runtime(env, cooldown_frames - 1)
 	_expect(runtime.get_sensor_auto_dash_tokens() == 0, "ON Lv1 should not recharge early before the final tick")
 	_advance_runtime(env, 1)
-	_expect(runtime.get_sensor_auto_dash_tokens() == 1, "ON Lv1 should recharge one token after 30s of real update ticks")
+	_expect(runtime.get_sensor_auto_dash_tokens() == 1, "ON Lv1 should recharge one token after the authored number of real update ticks")
 	_expect_close(runtime.sensor_auto_dash_recharge_timer_frames, 0.0, "ON Lv1 full token state should stop the recharge timer")
 	var third: Dictionary = _attempt_sensor_dash(env)
 	_expect(bool(third.get("started", false)), "ON Lv1 should trigger again after the recharge tick")
 
 
-func _verify_on_level_three_burst_cap_and_sequential_recharge() -> void:
-	var env: Dictionary = _make_env({SENSOR_ID: 3}, true)
+func _verify_on_catalog_max_burst_cap_and_sequential_recharge() -> void:
+	var level := _catalog_max_level(SENSOR_ID)
+	var env: Dictionary = _make_env({SENSOR_ID: level}, true)
 	var runtime: Object = env["runtime"]
-	_expect(runtime.is_sensor_auto_dash_ready(), "ON Lv3 sensor should initialize tokens through the runtime bridge")
-	_expect(runtime.get_sensor_auto_dash_token_capacity() == 2, "ON Lv3 token capacity should be 2")
-	_expect(runtime.get_sensor_auto_dash_tokens() == 2, "ON Lv3 should start full")
-	_expect_close(runtime.get_sensor_cooldown_seconds(), 23.0, "ON Lv3 sensor cooldown should use perk table")
+	var expected_tokens := int(round(PerkConversionValues.get_value(SENSOR_ID, "auto_dash_token_count", level)))
+	var cooldown_seconds := PerkConversionValues.get_value(SENSOR_ID, "auto_dash_cooldown_sec", level)
+	var cooldown_frames := int(round(cooldown_seconds * 60.0))
+	_expect(runtime.is_sensor_auto_dash_ready(), "ON catalog-max sensor should initialize tokens through the runtime bridge")
+	_expect(runtime.get_sensor_auto_dash_token_capacity() == expected_tokens, "ON catalog-max token capacity should use the authored lane")
+	_expect(runtime.get_sensor_auto_dash_tokens() == expected_tokens, "ON catalog-max sensor should start full")
+	_expect_close(runtime.get_sensor_cooldown_seconds(), cooldown_seconds, "ON catalog-max sensor cooldown should use perk table")
 
 	_expect(bool(_attempt_sensor_dash(env).get("started", false)), "ON Lv3 first burst dash should trigger")
 	_expect(runtime.get_sensor_auto_dash_tokens() == 1, "ON Lv3 first burst should leave 1 token")
@@ -217,23 +235,27 @@ func _verify_on_level_three_burst_cap_and_sequential_recharge() -> void:
 	_expect(runtime.get_sensor_auto_dash_tokens() == 0, "ON Lv3 second burst should leave 0 tokens")
 	_expect(not bool(_attempt_sensor_dash(env).get("started", true)), "ON Lv3 third immediate dash should be blocked by burst cap")
 
-	_advance_runtime(env, 1380)
+	_advance_runtime(env, cooldown_frames)
 	_expect(runtime.get_sensor_auto_dash_tokens() == 1, "ON Lv3 should recharge only one token per cooldown interval")
-	_expect_close(runtime.sensor_auto_dash_recharge_timer_frames, 1380.0, "ON Lv3 partial refill should arm the next sequential timer")
+	_expect_close(runtime.sensor_auto_dash_recharge_timer_frames, float(cooldown_frames), "ON catalog-max partial refill should arm the next sequential timer")
 
 
-func _verify_on_level_five_uses_fifteen_second_recharge() -> void:
-	var env: Dictionary = _make_env({SENSOR_ID: 5}, true)
+func _verify_on_overflow_level_uses_extrapolated_recharge() -> void:
+	var level := _catalog_max_level(SENSOR_ID) + 2
+	var env: Dictionary = _make_env({SENSOR_ID: level}, true)
 	var runtime: Object = env["runtime"]
-	_expect(runtime.is_sensor_auto_dash_ready(), "ON Lv5 sensor should initialize ready")
-	_expect_close(runtime.get_sensor_cooldown_seconds(), 15.0, "ON Lv5 sensor cooldown should use 15s endpoint")
-	_expect(bool(_attempt_sensor_dash(env).get("started", false)), "ON Lv5 first dash should trigger")
-	_expect(runtime.get_sensor_auto_dash_tokens() == 1, "ON Lv5 should have 1 token after one dash")
-	_advance_runtime(env, 899)
-	_expect(runtime.get_sensor_auto_dash_tokens() == 1, "ON Lv5 should not refill before 15s")
+	var expected_cooldown := 7.5
+	var cooldown_frames := int(round(expected_cooldown * 60.0))
+	_expect(runtime.is_sensor_auto_dash_ready(), "ON overflow sensor should initialize ready")
+	_expect(runtime.get_sensor_auto_dash_token_capacity() == 3, "ON Lv5 overflow should round the authored structural lane to 3 tokens")
+	_expect_close(runtime.get_sensor_cooldown_seconds(), expected_cooldown, "ON overflow sensor cooldown should use the authored extrapolation")
+	_expect(bool(_attempt_sensor_dash(env).get("started", false)), "ON overflow first dash should trigger")
+	_expect(runtime.get_sensor_auto_dash_tokens() == 2, "ON overflow should have 2 tokens after one dash")
+	_advance_runtime(env, cooldown_frames - 1)
+	_expect(runtime.get_sensor_auto_dash_tokens() == 2, "ON overflow should not refill before the extrapolated interval")
 	_advance_runtime(env, 1)
-	_expect(runtime.get_sensor_auto_dash_tokens() == 2, "ON Lv5 should refill to max after 15s of real update ticks")
-	_expect_close(runtime.sensor_auto_dash_recharge_timer_frames, 0.0, "ON Lv5 max tokens should stop timer")
+	_expect(runtime.get_sensor_auto_dash_tokens() == 3, "ON overflow should refill to max after the extrapolated number of real update ticks")
+	_expect_close(runtime.sensor_auto_dash_recharge_timer_frames, 0.0, "ON overflow tokens should stop the timer when full")
 
 
 func _verify_on_level_zero_and_item_only_are_inactive() -> void:
@@ -287,7 +309,10 @@ func _make_env(levels: Dictionary, flag_enabled: bool) -> Dictionary:
 		state.runtime_skill_levels[str(id_value)] = int(levels[id_value])
 	var owner := FakeOwner.new()
 	var dash_state := SmasherDashState.new()
-	dash_state.reset_full(1)
+	# Owner sync preserves the production starting capacity. Initializing the
+	# fake at a one-token capacity would refill one token during that sync and
+	# obscure whether the sensor dash itself touched normal dash tokens.
+	dash_state.reset_full(BattleSceneConfig.DEFAULT_STARTING_DASH_TOKENS)
 	dash_state.token_state.dash_tokens = 0
 	dash_state.token_state.dash_charge_timer = 220.0
 	var audio := FakeAudio.new()

@@ -59,8 +59,8 @@ func _verify_new_fusion_ownership_drives_both_effects() -> void:
 	var catalog := RuntimePerkCatalog.new()
 	var state := RuntimePerkState.new()
 	state.runtime_skill_levels = {
-		"item_luck": 5,
-		"common_bulk_up": 5,
+		"item_luck": int(catalog.get_perk_data("item_luck").get("max_level", 0)),
+		"common_bulk_up": int(catalog.get_perk_data("common_bulk_up").get("max_level", 0)),
 	}
 	var record: Dictionary = state.commit_perk_fusion(
 		["item_luck", "common_bulk_up"],

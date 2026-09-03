@@ -4,6 +4,7 @@ const CommandoSkillConfig := preload("res://scripts/characters/commando_skill_co
 const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
+const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
 const SmasherSkillConfig := preload("res://scripts/characters/smasher_skill_config.gd")
 const ViperSkillConfig := preload("res://scripts/characters/viper_skill_config.gd")
@@ -245,9 +246,10 @@ func _verify_crown_bonus_source_and_exemptions() -> void:
 	_expect(int(off_state.get_converted_perk_effect_level("star_detector")) == 4, "OFF Crown item roll should still raise regular converted perks")
 
 	PerkConversionFlags.debug_set_enabled(true)
+	var sage_level := int(RuntimePerkCatalog.new().get_perk_data("sage_ring").get("max_level", 0))
 	var stack_env := _make_env({
 		"transcendent_crown": 1,
-		"sage_ring": 3,
+		"sage_ring": sage_level,
 		"star_detector": 2,
 	})
 	var stack_runtime: Object = stack_env["runtime"]
@@ -259,10 +261,11 @@ func _verify_crown_bonus_source_and_exemptions() -> void:
 		{"hyeonmun_charyeok_roll_unit": 0.0},
 		{"mythic_item_runtime": stack_runtime, "registry": stack_env["registry"]}
 	)
-	_expect(int(stack_runtime.get_sage_ring_perk_level_bonus()) == 2, "ON Hyeonmun Lv.3 should expose temporary +2 after proc")
-	_expect(int(stack_state.get_item_perk_level_bonus()) == 4, "ON Crown fixed source should stack with active Hyeonmun")
-	_expect(int(stack_state.get_converted_perk_effect_level("star_detector")) == 6, "ON Crown + active Hyeonmun should both feed regular converted perks")
-	_expect(int(stack_state.get_converted_perk_effect_level("sage_ring")) == 3, "ON Hyeonmun Charyeok should not raise itself")
+	var hyeonmun_bonus := int(round(PerkConversionValues.get_value("sage_ring", "perk_level_bonus", sage_level)))
+	_expect(int(stack_runtime.get_sage_ring_perk_level_bonus()) == hyeonmun_bonus, "ON Hyeonmun should expose the authored temporary bonus after proc")
+	_expect(int(stack_state.get_item_perk_level_bonus()) == 2 + hyeonmun_bonus, "ON Crown fixed source should stack with active Hyeonmun")
+	_expect(int(stack_state.get_converted_perk_effect_level("star_detector")) == 2 + 2 + hyeonmun_bonus, "ON Crown + active Hyeonmun should both feed regular converted perks")
+	_expect(int(stack_state.get_converted_perk_effect_level("sage_ring")) == sage_level, "ON Hyeonmun Charyeok should not raise itself")
 
 
 func _verify_horn_used_state_and_stage_boundary() -> void:

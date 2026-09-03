@@ -4,8 +4,11 @@ const ActiveItemFieldSpawnPool := preload("res://scripts/items/active_item_field
 const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
+const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 const PlayerMovementState := preload("res://scripts/characters/player_movement_state.gd")
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
+const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 
 const VALUE_CASES := [
 	{"id": "adversity_armor", "key": "trigger_chance_pct", "fixture": 30.0, "getter": "get_adversity_armor_trigger_chance_pct"},
@@ -141,6 +144,10 @@ class FakeSkillState:
 var _failures: Array[String] = []
 
 
+func _catalog_max_level(perk_id: String) -> int:
+	return int(RuntimePerkCatalog.new().get_perk_data(perk_id).get("max_level", 0))
+
+
 func _init() -> void:
 	PerkConversionFlags.debug_set_enabled(false)
 	_verify_off_flag_keeps_item_rolls()
@@ -191,8 +198,8 @@ func _verify_off_flag_keeps_item_rolls() -> void:
 
 
 func _verify_rainbow_balance_curve() -> void:
-	var expected_trigger_chances: Array[float] = [3.0, 4.0, 5.0, 6.0, 7.0]
-	var expected_cooldown_reductions: Array[float] = [8.0, 11.0, 14.0, 17.0, 20.0]
+	var expected_trigger_chances: Array[float] = [2.0, 4.0, 7.0]
+	var expected_cooldown_reductions: Array[float] = [5.0, 12.0, 20.0]
 	for index in range(expected_trigger_chances.size()):
 		var level := index + 1
 		_expect_close(
@@ -206,9 +213,9 @@ func _verify_rainbow_balance_curve() -> void:
 			"rainbow cooldown reduction Lv%d" % level
 		)
 	_expect_close(
-		PerkConversionValues.get_value("rainbow_fur_glove", "rainbow_glove_cooldown_reduction_pct", 6),
+		PerkConversionValues.get_value("rainbow_fur_glove", "rainbow_glove_cooldown_reduction_pct", 4),
 		23.0,
-		"rainbow cooldown reduction Lv6 should continue the authored +3%p slope"
+		"rainbow cooldown reduction should continue the authored overflow slope"
 	)
 
 
@@ -216,14 +223,14 @@ func _verify_on_flag_uses_perk_levels() -> void:
 	PerkConversionFlags.debug_set_enabled(true)
 	for case_value in VALUE_CASES:
 		var case_data: Dictionary = case_value
-		for level in [1, 5]:
+		for level in [1, _catalog_max_level(str(case_data["id"]))]:
 			var runtime: Object = _make_runtime({str(case_data["id"]): level})
 			_expect_close(
 				_read_case_value(runtime, case_data),
 				PerkConversionValues.get_value(str(case_data["id"]), str(case_data["key"]), level),
 				"ON should use Lv%d perk value for %s.%s" % [level, str(case_data["id"]), str(case_data["key"])]
 			)
-	for level in [1, 5]:
+	for level in [1, _catalog_max_level("soul_burst")]:
 		var soul_runtime: Object = _make_runtime({"soul_burst": level})
 		_expect_close(
 			soul_runtime.get_soul_burst_gauge_cost(),
@@ -235,9 +242,10 @@ func _verify_on_flag_uses_perk_levels() -> void:
 		_expect_close(_movement_speed_after_speedgear_config(speed_runtime), -2.5, "ON retired Speedgear should keep turn movement neutral at stale Lv%d" % level)
 		var gravity_runtime: Object = _make_runtime({"gravitybelt": level})
 		_expect_close(_movement_speed_after_gravity_config(gravity_runtime), 6.0, "ON should use Gravity Belt perk-only movement at Lv%d" % level)
-	var bonus_runtime: Object = _make_runtime({"shrapnel_armor": 3}, 2)
-	_expect(bonus_runtime.get_converted_perk_effect_level("shrapnel_armor") == 5, "Batch3a bridge should expose base+bonus effective level")
-	_expect_close(bonus_runtime.get_shrapnel_armor_gauge_cost(), 25.0, "base 3 + bonus 2 should use Shrapnel Armor Lv5 cost")
+	var shrapnel_max := _catalog_max_level("shrapnel_armor")
+	var bonus_runtime: Object = _make_runtime({"shrapnel_armor": shrapnel_max}, 2)
+	_expect(bonus_runtime.get_converted_perk_effect_level("shrapnel_armor") == shrapnel_max + 2, "Batch3a bridge should expose base+bonus effective level")
+	_expect_close(bonus_runtime.get_shrapnel_armor_gauge_cost(), PerkConversionValues.get_value("shrapnel_armor", "gauge_cost", shrapnel_max + 2), "base+bonus should use the authored Shrapnel Armor overflow value")
 
 
 func _verify_on_flag_level_zero_is_inactive() -> void:
@@ -296,9 +304,10 @@ func _verify_on_flag_perk_replaces_item_without_max() -> void:
 		)
 	var soul_runtime: Object = _make_runtime({"soul_burst": 1})
 	_expect(_equip_item(soul_runtime, "soul_burst", {"soul_burst_gauge_cost": 110.0}), "ON replacement Soul Burst should equip")
-	_expect_close(soul_runtime.get_soul_burst_gauge_cost(), 170.0, "ON Soul Burst should use Lv1 perk cost, not lower item cost")
-	_expect(not soul_runtime.can_soul_burst_dash(169.0), "ON Soul Burst Lv1 should require the perk cost")
-	_expect(soul_runtime.can_soul_burst_dash(170.0), "ON Soul Burst Lv1 should activate at the perk cost")
+	var level_one_cost := PerkConversionValues.get_value("soul_burst", "soul_burst_gauge_cost", 1)
+	_expect_close(soul_runtime.get_soul_burst_gauge_cost(), level_one_cost, "ON Soul Burst should use the authored Lv1 perk cost, not lower item cost")
+	_expect(not soul_runtime.can_soul_burst_dash(level_one_cost - 1.0), "ON Soul Burst Lv1 should require the perk cost")
+	_expect(soul_runtime.can_soul_burst_dash(level_one_cost), "ON Soul Burst Lv1 should activate at the perk cost")
 
 
 func _verify_boolean_effect_gates() -> void:
@@ -345,7 +354,7 @@ func _verify_runtime_consumers_use_batch3a_getters() -> void:
 
 
 func _verify_adversity_runtime_consumer() -> void:
-	var runtime: Object = _make_runtime({"adversity_armor": 5})
+	var runtime: Object = _make_runtime({"adversity_armor": _catalog_max_level("adversity_armor")})
 	var owner := FakeOwner.new()
 	var audio := FakeAudio.new()
 	var registry := FakeRegistry.new(runtime, runtime.runtime_perk_state_ref, audio)
@@ -360,13 +369,14 @@ func _verify_adversity_runtime_consumer() -> void:
 	runtime.runtime_perk_state_ref.runtime_skill_levels["adversity_armor"] = 1
 	runtime.on_round_start(owner, registry)
 	_expect(runtime.is_adversity_armor_invincible(), "ON Adversity round start should activate the shield")
-	_expect_close(runtime.adversity_armor_invincible_timer_frames, 300.0, "ON Adversity should preserve round-start requery timing for duration")
+	_expect_close(runtime.adversity_armor_invincible_timer_frames, PerkConversionValues.get_value("adversity_armor", "invincible_duration_sec", 1) * 60.0, "ON Adversity should preserve round-start requery timing for duration")
 	_expect_close(runtime.consume_adversity_armor_serve_speed_bonus(), 0.2, "ON Adversity should preserve fixed serve-speed side effect")
 	_expect(audio.active_item_calls >= 1, "ON Adversity activation should keep routed audio")
 
 
 func _verify_shrapnel_runtime_consumer() -> void:
-	var runtime: Object = _make_runtime({"shrapnel_armor": 5})
+	var level := _catalog_max_level("shrapnel_armor")
+	var runtime: Object = _make_runtime({"shrapnel_armor": level})
 	var owner := FakeOwner.new()
 	var audio := FakeAudio.new()
 	var feedback := FakeFeedback.new()
@@ -383,17 +393,20 @@ func _verify_shrapnel_runtime_consumer() -> void:
 		if bool(result.get("activated", false)):
 			break
 	_expect(bool(result.get("activated", false)), "ON Shrapnel perk should proc through the player-hit consumer without the item")
-	_expect_close(float(result.get("gauge_cost", 0.0)), 25.0, "ON Shrapnel Lv5 should feed perk gauge cost into proc result")
-	_expect(int(result.get("shard_count", 0)) == 8, "ON Shrapnel Lv5 should feed shard count into burst")
-	_expect(int(result.get("knockback_level", 0)) == 4, "ON Shrapnel Lv5 should feed knockback level into proc result")
-	_expect_close(owner.special_gauge, 75.0, "ON Shrapnel proc should spend the perk cost")
-	_expect(runtime.shrapnel_armor_shards.size() == 8, "ON Shrapnel proc should spawn the perk shard count")
+	var expected_cost := PerkConversionValues.get_value("shrapnel_armor", "gauge_cost", level)
+	var expected_shards := int(round(PerkConversionValues.get_value("shrapnel_armor", "shard_count", level)))
+	_expect_close(float(result.get("gauge_cost", 0.0)), expected_cost, "ON Shrapnel should feed the catalog-endpoint gauge cost into proc result")
+	_expect(int(result.get("shard_count", 0)) == expected_shards, "ON Shrapnel should feed the catalog-endpoint shard count into burst")
+	_expect(int(result.get("knockback_level", 0)) == int(round(PerkConversionValues.get_value("shrapnel_armor", "knockback_level", level))), "ON Shrapnel should feed the catalog-endpoint knockback level into proc result")
+	_expect_close(owner.special_gauge, 100.0 - expected_cost, "ON Shrapnel proc should spend the perk cost")
+	_expect(runtime.shrapnel_armor_shards.size() == expected_shards, "ON Shrapnel proc should spawn the perk shard count")
 	_expect(audio.shrapnel_fire_calls == 1, "ON Shrapnel proc should keep routed fire audio")
 	_expect(feedback.gauge_flash_calls == 1, "ON Shrapnel proc should keep gauge feedback")
 
 
 func _verify_soul_burst_runtime_consumer() -> void:
-	var runtime: Object = _make_runtime({"soul_burst": 5})
+	var level := _catalog_max_level("soul_burst")
+	var runtime: Object = _make_runtime({"soul_burst": level})
 	var audio := FakeAudio.new()
 	var registry := FakeRegistry.new(runtime, runtime.runtime_perk_state_ref, audio)
 	var result: Dictionary = runtime.try_consume_soul_burst_dash(
@@ -403,13 +416,15 @@ func _verify_soul_burst_runtime_consumer() -> void:
 		registry
 	)
 	_expect(bool(result.get("activated", false)), "ON Soul Burst perk should activate without the old item equipped gate")
-	_expect_close(float(result.get("gauge_cost", 0.0)), 100.0, "ON Soul Burst Lv5 should feed perk gauge cost into consume result")
-	_expect_close(float(result.get("special_gauge", 0.0)), 50.0, "ON Soul Burst should spend the perk gauge cost")
+	var expected_cost := PerkConversionValues.get_value("soul_burst", "soul_burst_gauge_cost", level)
+	_expect_close(float(result.get("gauge_cost", 0.0)), expected_cost, "ON Soul Burst should feed the catalog-endpoint gauge cost into consume result")
+	_expect_close(float(result.get("special_gauge", 0.0)), 150.0 - expected_cost, "ON Soul Burst should spend the perk gauge cost")
 	_expect(audio.soul_burst_calls == 1, "ON Soul Burst consume should keep routed audio")
 
 
 func _verify_rainbow_runtime_consumer() -> void:
-	var runtime: Object = _make_runtime({"rainbow_fur_glove": 5})
+	var level := _catalog_max_level("rainbow_fur_glove")
+	var runtime: Object = _make_runtime({"rainbow_fur_glove": level})
 	var owner := FakeOwner.new()
 	var audio := FakeAudio.new()
 	var feedback := FakeFeedback.new()
@@ -426,20 +441,22 @@ func _verify_rainbow_runtime_consumer() -> void:
 		if bool(result.get("activated", false)):
 			break
 	_expect(bool(result.get("activated", false)), "ON Rainbow perk should proc through the player-hit consumer without the item")
-	_expect_close(float(result.get("cooldown_reduction_pct", 0.0)), 20.0, "ON Rainbow Lv5 should feed perk cooldown reduction")
-	_expect_close(skill_state.last_fraction, 0.20, "ON Rainbow consumer should apply the perk cooldown fraction")
+	var expected_reduction := PerkConversionValues.get_value("rainbow_fur_glove", "rainbow_glove_cooldown_reduction_pct", level)
+	_expect_close(float(result.get("cooldown_reduction_pct", 0.0)), expected_reduction, "ON Rainbow should feed the catalog-endpoint cooldown reduction")
+	_expect_close(skill_state.last_fraction, expected_reduction / 100.0, "ON Rainbow consumer should apply the perk cooldown fraction")
 	_expect(skill_state.reduction_calls == 1, "ON Rainbow consumer should call the cooldown reducer once")
 	_expect(audio.rainbow_calls == 1, "ON Rainbow proc should keep routed audio")
 	_expect(feedback.shake_calls == 1, "ON Rainbow proc should keep feedback")
 
 
 func _verify_venom_runtime_consumer() -> void:
-	var runtime: Object = _make_runtime({"venom_mist_gauntlet": 5})
+	var level := _catalog_max_level("venom_mist_gauntlet")
+	var runtime: Object = _make_runtime({"venom_mist_gauntlet": level})
 	var owner := FakeOwner.new()
 	var registry := FakeRegistry.new(runtime, runtime.runtime_perk_state_ref, FakeAudio.new())
 	_expect(runtime.try_spawn_venom_mist_at_boss(Vector2(380.0, 95.0), {"owner": owner, "registry": registry}, true), "ON Venom perk should spawn forced mist without the old item equipped gate")
 	_expect(runtime.is_venom_mist_field_active(), "ON Venom forced spawn should activate the mist field")
-	_expect_close(runtime.venom_mist_duration_frames, 330.0, "ON Venom Lv5 should feed duration into field runtime")
+	_expect_close(runtime.venom_mist_duration_frames, PerkConversionValues.get_value("venom_mist_gauntlet", "mist_duration_sec", level) * 60.0, "ON Venom should feed the catalog-endpoint duration into field runtime")
 
 
 func _verify_venom_guard_structure() -> void:
@@ -451,8 +468,10 @@ func _verify_venom_guard_structure() -> void:
 	smasher_owner.selected_character_type = "smasher"
 	var viper_owner := FakeOwner.new()
 	viper_owner.selected_character_type = "viper"
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(false)
 	_expect(not spawn_pool.get_field_spawn_candidate_names(registry, smasher_owner).has("venom_mist_gauntlet"), "flag-OFF existing Venom guard should exclude non-Viper field offers")
-	_expect(spawn_pool.get_field_spawn_candidate_names(registry, viper_owner).has("venom_mist_gauntlet"), "flag-OFF existing Venom guard should allow Viper field offers")
+	_expect(spawn_pool.get_field_spawn_candidate_names(registry, viper_owner).has("venom_mist_gauntlet"), "flag-OFF existing Venom guard should keep the Viper-only field offer available to Viper")
+	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	PerkConversionFlags.debug_set_enabled(true)
 	_expect(runtime.try_spawn_venom_mist_at_boss(Vector2(380.0, 95.0), {"owner": smasher_owner, "registry": registry}, true), "existing Venom runtime has no character guard beyond offer restrictions")
 

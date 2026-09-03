@@ -1,6 +1,8 @@
 extends SceneTree
 
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
+const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 const RuntimePerkHyeonmunCharyeokRuntimeState := preload("res://scripts/characters/runtime_perk_hyeonmun_charyeok_runtime_state.gd")
 const RuntimePerkRuntimeStateAccess := preload("res://scripts/characters/runtime_perk_runtime_state_access.gd")
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
@@ -111,12 +113,15 @@ func _verify_owner_lifetimes_and_runtime_facade() -> void:
 		)
 	var dynamic_effects := DynamicEffectsProbe.new()
 	runtime.set("_dynamic_effects", dynamic_effects)
-	runtime.runtime_skill_levels["sage_ring"] = 3
+	var level := int(RuntimePerkCatalog.new().get_perk_data("sage_ring").get("max_level", 0))
+	var expected_bonus := RuntimePerkProgression.get_int_value("sage_ring", "perk_level_bonus", level)
+	var expected_duration := RuntimePerkProgression.get_value("sage_ring", "duration_sec", level)
+	runtime.runtime_skill_levels["sage_ring"] = level
 	var activation: Dictionary = runtime.try_proc_hyeonmun_charyeok({"hyeonmun_charyeok_roll_unit": 0.0})
 	_expect(bool(activation.get("activated", false)), "runtime facade should activate Hyeonmun through the owner")
-	_expect(runtime.get_item_perk_level_bonus() == 2, "Lv.3 activation should publish temporary +2 through the canonical level source")
+	_expect(runtime.get_item_perk_level_bonus() == expected_bonus, "activation should publish the authored temporary bonus through the canonical level source")
 	_expect(dynamic_effects.refresh_calls == 1, "activation should refresh owner-cached effective-level consumers exactly once")
-	_expect(runtime.update_hyeonmun_charyeok(8.0), "active owner should request redraw on its expiry tick")
+	_expect(runtime.update_hyeonmun_charyeok(expected_duration), "active owner should request redraw on its expiry tick")
 	_expect(not runtime.is_hyeonmun_charyeok_active(), "owner-backed Hyeonmun should expire at the authored Lv.3 duration")
 	_expect(runtime.get_item_perk_level_bonus() == 0, "expiry should remove the temporary level source")
 	_expect(dynamic_effects.refresh_calls == 2, "expiry should refresh owner-cached effective-level consumers exactly once more")

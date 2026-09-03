@@ -7,14 +7,43 @@ const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_f
 var _failures: Array[String] = []
 
 
+class AllowAllUnlockStore:
+	extends RefCounted
+
+	func is_unlocked(_content_type: String, _content_id: String) -> bool:
+		return true
+
+
+class RegistryStub:
+	extends RefCounted
+
+	var state: Object
+	var catalog: Object
+	var unlock_store := AllowAllUnlockStore.new()
+
+	func _init(state_value: Object, catalog_value: Object) -> void:
+		state = state_value
+		catalog = catalog_value
+
+	func get_instance(key: String) -> Object:
+		match key:
+			"runtime_perk_state":
+				return state
+			"runtime_perk_catalog":
+				return catalog
+			"tower_ascent_unlock_store":
+				return unlock_store
+		return null
+
+
 func _init() -> void:
 	var conversion_was_enabled := PerkConversionFlags.is_enabled()
 	PerkConversionFlags.debug_set_enabled(true)
 	var state := RuntimePerkState.new()
 	var catalog := RuntimePerkCatalog.new()
 	state.runtime_skill_levels = {
-		"item_luck": 5,
-		"common_bulk_up": 5,
+		"item_luck": int(catalog.get_perk_data("item_luck").get("max_level", 0)),
+		"common_bulk_up": int(catalog.get_perk_data("common_bulk_up").get("max_level", 0)),
 	}
 	state.choice_active = true
 	state.current_choice_context = {"source": "battle_starpoint"}
@@ -66,14 +95,18 @@ func _init() -> void:
 	# 실 open_next_choice 관통(결정적 seam): 오퍼 주입이 실 open 경로에
 	# 배선돼 있음을 fallback 없이 봉인한다. seam은 일회성 소비다.
 	var real_state := RuntimePerkState.new()
-	real_state.runtime_skill_levels = {"item_luck": 5, "common_bulk_up": 5}
+	real_state.runtime_skill_levels = {
+		"item_luck": int(catalog.get_perk_data("item_luck").get("max_level", 0)),
+		"common_bulk_up": int(catalog.get_perk_data("common_bulk_up").get("max_level", 0)),
+	}
 	real_state.pending_skill_choices = 1
 	# The fusion seam fixes only the post-generation appearance/replacement rolls.
 	# Seed the preceding base-card generation too so this real-path leg cannot
 	# intermittently produce a non-replaceable fixture before the seam is reached.
 	seed(5521)
 	real_state.set_test_perk_fusion_offer_roll_override(0.0, 0.0)
-	real_state.open_next_choice("smasher", catalog, true, null, null, null, {"source": "battle_starpoint"})
+	var registry := RegistryStub.new(real_state, catalog)
+	real_state.open_next_choice("smasher", catalog, true, null, registry, null, {"source": "battle_starpoint"})
 	var real_fusion_found := false
 	for real_choice: Variant in real_state.current_choices:
 		if real_choice is Dictionary and str((real_choice as Dictionary).get("id", "")) == "perk_fusion":

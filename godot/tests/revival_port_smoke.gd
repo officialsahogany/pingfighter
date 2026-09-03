@@ -8,6 +8,7 @@ const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const TreasureHuntRuntime := preload("res://scripts/items/treasure_hunt_runtime.gd")
+const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 
 
 class FakeOwner:
@@ -146,9 +147,9 @@ func _verify_match_loss_revival(_catalog: Object) -> void:
 	_expect(int(score_state.get_snapshot().get("boss_score", -1)) == 1, "non-fatal boss score should still count")
 	_expect(owner.revival_available, "Revival should not be consumed before match loss")
 
-	for _i in range(3):
+	for _i in range(MatchScoreState.WIN_GOAL - 2):
 		score_state.score_for("boss")
-	_expect(int(score_state.get_snapshot().get("boss_score", -1)) == 4, "test setup should reach boss match point")
+	_expect(int(score_state.get_snapshot().get("boss_score", -1)) == MatchScoreState.WIN_GOAL - 1, "test setup should reach boss match point")
 	_expect(score_state.would_score_finish("boss"), "next boss score should be fatal")
 
 	round_state = FakeRoundState.new()
@@ -187,9 +188,9 @@ func _verify_match_loss_revival(_catalog: Object) -> void:
 
 	# After the stage-restart reset the score is back to 0-0, so climb to match
 	# point again before exercising the post-consumption fatal-score path.
-	for _i in range(4):
+	for _i in range(MatchScoreState.WIN_GOAL - 1):
 		score_state.score_for("boss")
-	_expect(int(score_state.get_snapshot().get("boss_score", -1)) == 4, "boss should reach match point again after revival reset")
+	_expect(int(score_state.get_snapshot().get("boss_score", -1)) == MatchScoreState.WIN_GOAL - 1, "boss should reach match point again after revival reset")
 	_expect(score_state.would_score_finish("boss"), "next boss score should be fatal again after climbing back")
 
 	match_flow.handle_score_event("boss", {
@@ -198,13 +199,16 @@ func _verify_match_loss_revival(_catalog: Object) -> void:
 		"mythic_item_runtime": runtime,
 		"audio": audio,
 	}, {})
-	_expect(int(score_state.get_snapshot().get("boss_score", -1)) == 5, "second fatal boss score should count after Revival is gone")
+	_expect(int(score_state.get_snapshot().get("boss_score", -1)) == MatchScoreState.WIN_GOAL, "second fatal boss score should count after Revival is gone")
 
 	runtime.reset()
 	_expect(not runtime.has_revival_used(), "full runtime reset should clear used Revival state")
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(false)
+	var fresh_game_candidates: Array = spawn_pool.build_spawn_candidates(registry, owner)
+	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	_expect(
-		_array_has_item(spawn_pool.build_spawn_candidates(registry, owner), "revival"),
-		"fresh game state should allow Revival to spawn again"
+		_array_has_item(fresh_game_candidates, "revival"),
+		"full runtime reset should restore Revival spawn eligibility for the same owner in the legacy field-spawn route"
 	)
 
 

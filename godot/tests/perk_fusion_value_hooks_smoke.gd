@@ -4,12 +4,17 @@ const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
 const CharacterInfoOverlayPerkPresenter := preload("res://scripts/hud/character_info_overlay_perk_presenter.gd")
 const PerkFusionLocalization := preload("res://scripts/characters/perk_fusion_localization.gd")
 
 var _failures: Array[String] = []
 var _catalog := RuntimePerkCatalog.new()
+
+
+func _catalog_max_level(perk_id: String) -> int:
+	return int(_catalog.get_perk_data(perk_id).get("max_level", 0))
 
 
 func _init() -> void:
@@ -35,7 +40,10 @@ func _init() -> void:
 
 func _verify_converted_option_hooks_reach_item_runtime() -> void:
 	var state := RuntimePerkState.new()
-	state.runtime_skill_levels = {"sensor": 5, "star_detector": 5}
+	var sensor_level := _catalog_max_level("sensor")
+	var star_level := _catalog_max_level("star_detector")
+	var star_base := RuntimePerkProgression.get_value("star_detector", "star_bonus_pct", star_level)
+	state.runtime_skill_levels = {"sensor": sensor_level, "star_detector": star_level}
 	var created: Dictionary = state.commit_perk_fusion(
 		["star_detector", "sensor"],
 		{
@@ -55,22 +63,22 @@ func _verify_converted_option_hooks_reach_item_runtime() -> void:
 	)
 	_expect(not created.is_empty(), "converted fixture fusion should commit")
 	_expect_close(
-		PerkConversionValues.get_value("star_detector", "star_bonus_pct", 5),
-		25.0,
+		PerkConversionValues.get_value("star_detector", "star_bonus_pct", star_level),
+		star_base,
 		"three-argument conversion lookup must stay backward-compatible"
 	)
 	_expect_close(
-		PerkConversionValues.get_value("star_detector", "star_bonus_pct", 5, state),
-		20.0,
+		PerkConversionValues.get_value("star_detector", "star_bonus_pct", star_level, state),
+		star_base * 0.8,
 		"forward converted benefit should apply its fusion multiplier"
 	)
 	_expect_close(
-		PerkConversionValues.get_value("sensor", "auto_dash_cooldown_sec", 5, state),
+		PerkConversionValues.get_value("sensor", "auto_dash_cooldown_sec", sensor_level, state),
 		18.0,
 		"reverse cooldown should use the committed adverse adjusted value"
 	)
 	_expect_close(
-		PerkConversionValues.get_value("sensor", "auto_dash_token_count", 5, state),
+		PerkConversionValues.get_value("sensor", "auto_dash_token_count", sensor_level, state),
 		0.0,
 		"deleted converted option should resolve to zero"
 	)
@@ -82,7 +90,7 @@ func _verify_converted_option_hooks_reach_item_runtime() -> void:
 	item_runtime.runtime_perk_state_ref = state
 	_expect_close(
 		item_runtime.get_star_detector_star_bonus_pct(),
-		20.0,
+		star_base * 0.8,
 		"production star detector consumer should receive the lowered value"
 	)
 	_expect_close(
@@ -99,21 +107,23 @@ func _verify_converted_option_hooks_reach_item_runtime() -> void:
 	var snapshot_records: Array = snapshot.get("records", []) as Array
 	((snapshot_records[0] as Dictionary).get("option_penalties", {}) as Dictionary).clear()
 	_expect_close(
-		state.apply_perk_fusion_option_value("star_detector", "star_bonus_pct", 25.0),
-		20.0,
+		state.apply_perk_fusion_option_value("star_detector", "star_bonus_pct", star_base),
+		star_base * 0.8,
 		"mutating a returned snapshot must not mutate live option overlays"
 	)
 	state.reset()
 	_expect_close(
-		PerkConversionValues.get_value("star_detector", "star_bonus_pct", 5, state),
-		25.0,
+		PerkConversionValues.get_value("star_detector", "star_bonus_pct", star_level, state),
+		star_base,
 		"full reset should remove converted option overlays"
 	)
 
 
 func _verify_common_bonus_hook_and_limit_break_stack() -> void:
 	var penalty_state := RuntimePerkState.new()
-	penalty_state.runtime_skill_levels = {"common_bulk_up": 5, "item_luck": 5}
+	var item_luck_level := _catalog_max_level("item_luck")
+	var item_luck_base := RuntimePerkProgression.get_primary_runtime_bonus("item_luck", item_luck_level)
+	penalty_state.runtime_skill_levels = {"common_bulk_up": _catalog_max_level("common_bulk_up"), "item_luck": item_luck_level}
 	var penalty_record: Dictionary = penalty_state.commit_perk_fusion(
 		["item_luck", "common_bulk_up"],
 		{
@@ -127,20 +137,24 @@ func _verify_common_bonus_hook_and_limit_break_stack() -> void:
 	_expect(not penalty_record.is_empty(), "common bonus fixture fusion should commit")
 	_expect_close(
 		penalty_state.get_runtime_skill_bonus("item_luck"),
-		0.25,
+		item_luck_base * 0.5,
 		"common item_luck bonus should be adjusted after central bonus resolution"
 	)
 
 	var untouched_state := RuntimePerkState.new()
-	untouched_state.runtime_skill_levels = {"item_luck": 5}
+	untouched_state.runtime_skill_levels = {"item_luck": item_luck_level}
 	_expect_close(
 		untouched_state.get_runtime_skill_bonus("item_luck"),
-		0.50,
+		item_luck_base,
 		"a perk without a fusion record should remain unchanged"
 	)
 
 	var level_state := RuntimePerkState.new()
-	level_state.runtime_skill_levels = {"sensor": 5, "star_detector": 5}
+	var star_level := _catalog_max_level("star_detector")
+	level_state.runtime_skill_levels = {
+		"sensor": _catalog_max_level("sensor"),
+		"star_detector": star_level,
+	}
 	level_state.set_item_perk_level_bonus(2)
 	var level_record: Dictionary = level_state.commit_perk_fusion(
 		["sensor", "star_detector"],
@@ -155,16 +169,16 @@ func _verify_common_bonus_hook_and_limit_break_stack() -> void:
 	)
 	_expect(not level_record.is_empty(), "limit-break fixture fusion should commit")
 	_expect(
-		level_state.get_converted_perk_effect_level("star_detector") == 8,
+		level_state.get_converted_perk_effect_level("star_detector") == star_level + 3,
 		"limit break +1 should stack with the existing +2 effective-level bonus"
 	)
 	_expect(
-		level_state.get_runtime_skill_level("star_detector") == 8,
+		level_state.get_runtime_skill_level("star_detector") == star_level + 3,
 		"ordinary effective-level query should include the same explicit +1"
 	)
 	var effective_levels: Dictionary = level_state.get_effective_runtime_skill_levels()
 	_expect(
-		int(effective_levels.get("star_detector", 0)) == 8,
+		int(effective_levels.get("star_detector", 0)) == star_level + 3,
 		"effective-level projection should include limit break"
 	)
 	level_state.reset()
@@ -176,16 +190,18 @@ func _verify_common_bonus_hook_and_limit_break_stack() -> void:
 
 func _verify_live_hover_projection_tracks_effective_level_growth() -> void:
 	var state := RuntimePerkState.new()
-	state.runtime_skill_levels = {"item_luck": 5, "common_bulk_up": 5}
+	var item_luck_level := _catalog_max_level("item_luck")
+	var item_luck_base := RuntimePerkProgression.get_primary_runtime_bonus("item_luck", item_luck_level)
+	state.runtime_skill_levels = {"item_luck": item_luck_level, "common_bulk_up": _catalog_max_level("common_bulk_up")}
 	var record: Dictionary = state.commit_perk_fusion(
 		["item_luck", "common_bulk_up"],
 		{
 			"outcome": "side_effect",
 			"commit_value_snapshots": {
-				"item_luck": {"runtime_skill_bonus": {"value": 0.50, "polarity": "forward", "value_kind": "float"}},
+				"item_luck": {"runtime_skill_bonus": {"value": item_luck_base, "polarity": "forward", "value_kind": "float"}},
 			},
 			"option_penalties": {
-				"item_luck": {"runtime_skill_bonus": _float_central_penalty(0.50, 0.40)},
+				"item_luck": {"runtime_skill_bonus": _float_central_penalty(item_luck_base, item_luck_base * 0.8)},
 			},
 		},
 		_catalog
@@ -221,7 +237,10 @@ func _verify_live_hover_projection_tracks_effective_level_growth() -> void:
 
 func _verify_golden_trajectory_caps_actual_modified_gold() -> void:
 	var state := RuntimePerkState.new()
-	state.runtime_skill_levels = {"common_bulk_up": 5, "common_swiftness": 5}
+	state.runtime_skill_levels = {
+		"common_bulk_up": _catalog_max_level("common_bulk_up"),
+		"common_swiftness": _catalog_max_level("common_swiftness"),
+	}
 	var record: Dictionary = state.commit_perk_fusion(
 		["common_bulk_up", "common_swiftness"],
 		{"outcome": "byproduct", "byproducts": ["golden_trajectory"]},
@@ -242,7 +261,7 @@ func _verify_golden_trajectory_caps_actual_modified_gold() -> void:
 
 func _verify_laurel_limit_break_reaches_leaf_count() -> void:
 	var state := RuntimePerkState.new()
-	state.runtime_skill_levels = {"perk_laurel_shield": 5, "common_bulk_up": 5}
+	state.runtime_skill_levels = {"perk_laurel_shield": _catalog_max_level("perk_laurel_shield"), "common_bulk_up": _catalog_max_level("common_bulk_up")}
 	var context: Dictionary = state._build_perk_fusion_result_context(
 		["perk_laurel_shield", "common_bulk_up"],
 		_catalog
@@ -258,12 +277,14 @@ func _verify_laurel_limit_break_reaches_leaf_count() -> void:
 		_catalog
 	)
 	_expect(not record.is_empty(), "Laurel Limit Break production fixture should commit")
-	_expect(state.get_laurel_leaf_count() == 6, "Laurel Limit Break should reach the production leaf-count getter as effective Lv.6")
+	var effective_level := _catalog_max_level("perk_laurel_shield") + 1
+	_expect(state.get_laurel_leaf_count() == RuntimePerkProgression.get_int_value("perk_laurel_shield", "leaf_count", effective_level), "Laurel Limit Break should reach the production leaf-count getter above the authored cap")
 
 
 func _verify_integer_penalty_requantizes_after_effective_level_growth() -> void:
 	var state := RuntimePerkState.new()
-	state.runtime_skill_levels = {"shrapnel_armor": 5, "sensor": 5}
+	var shrapnel_level := _catalog_max_level("shrapnel_armor")
+	state.runtime_skill_levels = {"shrapnel_armor": shrapnel_level, "sensor": _catalog_max_level("sensor")}
 	var record: Dictionary = state.commit_perk_fusion(
 		["shrapnel_armor", "sensor"],
 		{
@@ -285,13 +306,14 @@ func _verify_integer_penalty_requantizes_after_effective_level_growth() -> void:
 	)
 	_expect(not record.is_empty(), "integer live-requantization fixture fusion should commit")
 	_expect_close(
-		PerkConversionValues.get_value("shrapnel_armor", "shard_count", 5, state),
+		PerkConversionValues.get_value("shrapnel_armor", "shard_count", shrapnel_level, state),
 		6.0,
-		"commit-level integer value should match its immutable S4 preview"
+		"commit-level integer value should match its immutable three-star preview"
 	)
 	state.set_item_perk_level_bonus(2)
-	var grown_base := PerkConversionValues.get_value("shrapnel_armor", "shard_count", 7)
-	var grown_adjusted := PerkConversionValues.get_value("shrapnel_armor", "shard_count", 7, state)
+	var grown_level := shrapnel_level + 2
+	var grown_base := PerkConversionValues.get_value("shrapnel_armor", "shard_count", grown_level)
+	var grown_adjusted := PerkConversionValues.get_value("shrapnel_armor", "shard_count", grown_level, state)
 	var realized_penalty := (grown_base - grown_adjusted) / grown_base
 	_expect_close(grown_base, 10.0, "fixture should exercise real Lv.7 overflow growth")
 	_expect_close(grown_adjusted, 8.0, "live integer lane should requantize against the grown value")
@@ -308,15 +330,16 @@ func _verify_integer_penalty_requantizes_after_effective_level_growth() -> void:
 
 
 func _verify_central_penalties_reach_production_getters() -> void:
+	var item_luck_base := RuntimePerkProgression.get_primary_runtime_bonus("item_luck", _catalog_max_level("item_luck"))
 	var item_speed_state: Object = _central_penalty_state(
 		["item_luck", "common_swiftness"],
 		{
-			"item_luck": _float_central_penalty(0.50, 0.25),
+			"item_luck": _float_central_penalty(item_luck_base, item_luck_base * 0.5),
 			"common_swiftness": _float_central_penalty(0.30, 0.15),
 		}
 	)
 	_expect(item_speed_state != null, "item/speed production fixture should commit")
-	_expect(item_speed_state.get_item_spawn_delay_msec(10000) == 7500, "item_luck fusion penalty must reach the real spawn-delay getter")
+	_expect(item_speed_state.get_item_spawn_delay_msec(10000) == int(round(10000.0 * (1.0 - item_luck_base * 0.5))), "item_luck fusion penalty must reach the real spawn-delay getter")
 	_expect_close(item_speed_state.get_player_speed_multiplier(), 1.15, "common_swiftness fusion penalty must reach the real movement getter")
 
 	var body_training_state: Object = _central_penalty_state(
@@ -348,15 +371,30 @@ func _verify_central_penalties_reach_production_getters() -> void:
 	)
 	_expect_close(gauge_state.get_active_item_use_gauge_bonus(), 60.0, "item gauge penalty must reach the real use-gauge getter")
 
-	var recycle_laurel_state: Object = _central_penalty_state(
-		["item_recycle", "perk_laurel_shield"],
-		{
-			"item_recycle": _float_central_penalty(0.35, 0.28),
-			"perk_laurel_shield": _integer_central_penalty(5, 4, 20.0),
-		}
+	var recycle_state: Object = _central_penalty_state(
+		["item_recycle", "item_luck"],
+		{"item_recycle": _float_central_penalty(0.35, 0.28)}
 	)
-	_expect_close(recycle_laurel_state.get_active_item_recycle_chance(), 0.28, "recycle penalty must reach the real chance getter")
-	_expect(recycle_laurel_state.get_laurel_leaf_count() == 4, "laurel integer penalty must reach the real leaf-count getter")
+	_expect_close(recycle_state.get_active_item_recycle_chance(), 0.28, "recycle penalty must reach the real chance getter")
+
+	# At the three-star endpoint, removing one of three leaves is a 33% scar and
+	# falls outside fusion's 10-30% promise. Exercise the same integer hook from
+	# the first overflow level, where 4 -> 3 is a valid 25% scar.
+	var laurel_state := RuntimePerkState.new()
+	var laurel_max := _catalog_max_level("perk_laurel_shield")
+	laurel_state.runtime_skill_levels = {"perk_laurel_shield": laurel_max, "common_bulk_up": _catalog_max_level("common_bulk_up")}
+	laurel_state.set_item_perk_level_bonus(1)
+	var laurel_before := RuntimePerkProgression.get_int_value("perk_laurel_shield", "leaf_count", laurel_max + 1)
+	var laurel_after := laurel_before - 1
+	var laurel_record: Dictionary = laurel_state.commit_perk_fusion(
+		["perk_laurel_shield", "common_bulk_up"],
+		{"outcome": "side_effect", "option_penalties": {
+			"perk_laurel_shield": {"runtime_skill_bonus": _integer_central_penalty(laurel_before, laurel_after, 25.0)},
+		}},
+		_catalog
+	)
+	_expect(not laurel_record.is_empty(), "overflow laurel penalty fixture should commit")
+	_expect(laurel_state.get_laurel_leaf_count() == laurel_after, "laurel integer penalty must reach the real leaf-count getter")
 
 
 func _verify_polish_limit_break_and_penalty_reach_amplification() -> void:
@@ -369,7 +407,7 @@ func _verify_polish_limit_break_and_penalty_reach_amplification() -> void:
 	_expect_close(penalized._get_perk_amplify_multiplier("common_swiftness"), 1.20, "Polish fusion scar should proportionally reduce its perk amplifier")
 
 	var limit_break_state := RuntimePerkState.new()
-	limit_break_state.runtime_skill_levels = {"item_polish": 5, "common_bulk_up": 5}
+	limit_break_state.runtime_skill_levels = {"item_polish": _catalog_max_level("item_polish"), "common_bulk_up": _catalog_max_level("common_bulk_up")}
 	var record: Dictionary = limit_break_state.commit_perk_fusion(
 		["item_polish", "common_bulk_up"],
 		{
@@ -387,7 +425,8 @@ func _verify_polish_limit_break_and_penalty_reach_amplification() -> void:
 func _central_penalty_state(source_ids: Array, penalties_by_perk: Dictionary) -> Object:
 	var state := RuntimePerkState.new()
 	for source_value: Variant in source_ids:
-		state.runtime_skill_levels[str(source_value)] = 5
+		var source_id := str(source_value)
+		state.runtime_skill_levels[source_id] = _catalog_max_level(source_id)
 	var option_penalties: Dictionary = {}
 	for perk_id_value: Variant in penalties_by_perk.keys():
 		option_penalties[str(perk_id_value)] = {

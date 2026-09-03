@@ -9,6 +9,7 @@ const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_f
 const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
 const PlazaShopStock := preload("res://scripts/plaza/plaza_shop_stock.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
 const StageClearRewardResolver := preload("res://scripts/core/stage_clear_reward_resolver.gd")
 
@@ -64,6 +65,13 @@ class FakeRegistry:
 		return instances.get(key, null)
 
 
+class AllowAllUnlockStore:
+	extends RefCounted
+
+	func is_unlocked(_content_type: String, _content_id: String) -> bool:
+		return true
+
+
 class OpenSlotCatalog:
 	extends RefCounted
 
@@ -107,10 +115,12 @@ func _verify_catalog_and_value_contract() -> void:
 	_expect(not dowsing_data.is_empty(), "dowsing_goggles should resolve as Insight")
 	_expect(not laurel_data.is_empty(), "sacred_laurel should resolve as Great Laurel")
 	_expect(str(sage_data.get("tree", "")) == "common", "Hyeonmun Charyeok should be a normal common perk")
-	_expect(int(sage_data.get("max_level", 0)) == 5, "Hyeonmun Charyeok should be max Lv.5")
+	var sage_max_level := int(sage_data.get("max_level", 0))
+	_expect(sage_max_level == RuntimePerkProgression.get_authored_max_level("sage_ring"), "Hyeonmun Charyeok catalog cap should match the authored progression")
 	_expect(bool(sage_data.get("effective_level_exempt", false)), "Hyeonmun Charyeok catalog entry should be effective-level exempt")
 	_expect(str(dowsing_data.get("tree", "")) == "item", "Insight should stay in the item perk family")
-	_expect(int(dowsing_data.get("max_level", 0)) == 3, "Insight should be max Lv.3")
+	var dowsing_max_level := int(dowsing_data.get("max_level", 0))
+	_expect(dowsing_max_level == RuntimePerkProgression.get_authored_max_level("dowsing_goggles"), "Insight catalog cap should match the authored progression")
 	_expect(str(laurel_data.get("rarity", "")) == "mythic", "Great Laurel should be a mythic perk")
 	_expect(int(laurel_data.get("max_level", 0)) == 1, "Great Laurel should be max Lv.1")
 	_expect(bool(laurel_data.get("effective_level_exempt", false)), "Great Laurel should be effective-level exempt")
@@ -118,11 +128,12 @@ func _verify_catalog_and_value_contract() -> void:
 	_expect(PerkConversionValues.CONVERSION_SOURCE_TO_PERK.get("dowsing_goggles", "") == "dowsing_goggles", "Dowsing Goggles should map to Insight")
 	_expect(PerkConversionValues.CONVERSION_SOURCE_TO_PERK.get("sacred_laurel", "") == "sacred_laurel", "Sacred Laurel should map to Great Laurel")
 	_expect(not PerkConversionValues.CONVERSION_SOURCE_TO_PERK.has("gold_bar"), "Gold Bar should have no conversion mapping")
-	_expect(PerkConversionValues.get_effective_converted_perk_level("sage_ring", 5, 99) == 5, "Hyeonmun proc spec should follow invested level only")
+	_expect(PerkConversionValues.get_effective_converted_perk_level("sage_ring", sage_max_level, 99) == sage_max_level, "Hyeonmun proc spec should follow invested level only")
 	_expect(PerkConversionValues.get_effective_converted_perk_level("sacred_laurel", 1, 99) == 1, "Great Laurel should ignore effective-level bonuses")
 
 	PerkConversionFlags.debug_set_enabled(true)
-	var choices: Array = catalog.get_choices("smasher", {}, true, 300)
+	var unlocked_registry := FakeRegistry.new({"tower_ascent_unlock_store": AllowAllUnlockStore.new()})
+	var choices: Array = catalog.get_choices("smasher", {}, true, 300, null, unlocked_registry)
 	_expect(_has_choice_id(choices, "sage_ring"), "flag-ON normal offers should include Hyeonmun Charyeok")
 	_expect(_has_choice_id(choices, "dowsing_goggles"), "flag-ON normal offers should include Insight")
 	_expect(not _has_choice_id(choices, "sacred_laurel"), "flag-ON normal offers should not include Great Laurel")
@@ -130,16 +141,15 @@ func _verify_catalog_and_value_contract() -> void:
 	_expect(catalog.is_slot_consuming_perk(dowsing_data), "Insight should consume one perk slot")
 	_expect(catalog.is_slot_consuming_perk(laurel_data), "Great Laurel should consume one perk slot")
 	_expect(
-		catalog.count_owned_slot_perks({"sage_ring": 3, "dowsing_goggles": 3, "sacred_laurel": 1}) == 3,
+		catalog.count_owned_slot_perks({"sage_ring": sage_max_level, "dowsing_goggles": dowsing_max_level, "sacred_laurel": 1}) == 3,
 		"R1 redesigned perks should each count as one distinct slot-consuming perk"
 	)
 
 
 func _verify_sage_contract_raw_level_and_exemptions() -> void:
 	PerkConversionFlags.debug_set_enabled(true)
-	var expected_bonuses := [1, 1, 2, 2, 3]
-	var expected_durations := [6.0, 7.0, 8.0, 9.0, 10.0]
-	for level in [1, 2, 3, 4, 5]:
+	var max_level := int(RuntimePerkCatalog.new().get_perk_data("sage_ring").get("max_level", 0))
+	for level in range(1, max_level + 1):
 		var env := _make_env({"sage_ring": level})
 		var runtime: Object = env["runtime"]
 		var owner: Object = env["owner"]
@@ -154,11 +164,13 @@ func _verify_sage_contract_raw_level_and_exemptions() -> void:
 			{"mythic_item_runtime": runtime, "registry": registry}
 		)
 		_expect(bool(proc.get("activated", false)), "Hyeonmun Lv.%d should proc on a forced successful roll" % level)
-		_expect(int(proc.get("level_bonus", 0)) == int(expected_bonuses[level - 1]), "Hyeonmun Lv.%d bonus tier" % level)
-		_expect_close(float(proc.get("total_duration_sec", 0.0)), float(expected_durations[level - 1]), "Hyeonmun Lv.%d duration" % level)
-		_expect(int(runtime.get_sage_ring_perk_level_bonus()) == int(expected_bonuses[level - 1]), "active Hyeonmun should expose its temporary bonus")
+		var expected_bonus := RuntimePerkProgression.get_int_value("sage_ring", "perk_level_bonus", level)
+		var expected_duration := RuntimePerkProgression.get_value("sage_ring", "duration_sec", level)
+		_expect(int(proc.get("level_bonus", 0)) == expected_bonus, "Hyeonmun Lv.%d bonus tier" % level)
+		_expect_close(float(proc.get("total_duration_sec", 0.0)), expected_duration, "Hyeonmun Lv.%d duration" % level)
+		_expect(int(runtime.get_sage_ring_perk_level_bonus()) == expected_bonus, "active Hyeonmun should expose its temporary bonus")
 
-	var regular_env := _make_env({"sage_ring": 3, "star_detector": 1})
+	var regular_env := _make_env({"sage_ring": max_level, "star_detector": 1})
 	var regular_runtime: Object = regular_env["runtime"]
 	regular_runtime.refresh_runtime_perk_scaling(regular_env["owner"], regular_env["registry"])
 	var regular_state: Object = regular_env["state"]
@@ -167,12 +179,13 @@ func _verify_sage_contract_raw_level_and_exemptions() -> void:
 		{"hyeonmun_charyeok_roll_unit": 0.0},
 		{"mythic_item_runtime": regular_runtime, "registry": regular_env["registry"]}
 	)
-	_expect(int(regular_state.get_item_perk_level_bonus()) == 2, "Hyeonmun Lv.3 should sync temporary +2 after proc")
-	_expect(int(regular_state.get_converted_perk_effect_level("star_detector")) == 3, "active Hyeonmun should raise other regular converted perks")
-	_expect(int(regular_state.get_runtime_skill_level("sage_ring")) == 3, "Hyeonmun Charyeok should be excluded from runtime level bonuses")
-	_expect(int(regular_state.get_converted_perk_effect_level("sage_ring")) == 3, "Hyeonmun Charyeok should not raise itself")
+	var max_bonus := RuntimePerkProgression.get_int_value("sage_ring", "perk_level_bonus", max_level)
+	_expect(int(regular_state.get_item_perk_level_bonus()) == max_bonus, "Hyeonmun should sync the catalog-endpoint temporary bonus after proc")
+	_expect(int(regular_state.get_converted_perk_effect_level("star_detector")) == 1 + max_bonus, "active Hyeonmun should raise other regular converted perks")
+	_expect(int(regular_state.get_runtime_skill_level("sage_ring")) == max_level, "Hyeonmun Charyeok should be excluded from runtime level bonuses")
+	_expect(int(regular_state.get_converted_perk_effect_level("sage_ring")) == max_level, "Hyeonmun Charyeok should not raise itself")
 
-	var crown_env := _make_env({"sage_ring": 5, "transcendent_crown": 1, "star_detector": 1, "odins_eye": 1})
+	var crown_env := _make_env({"sage_ring": max_level, "transcendent_crown": 1, "star_detector": 1, "odins_eye": 1})
 	var crown_runtime: Object = crown_env["runtime"]
 	crown_runtime.refresh_runtime_perk_scaling(crown_env["owner"], crown_env["registry"])
 	var crown_state: Object = crown_env["state"]
@@ -181,9 +194,9 @@ func _verify_sage_contract_raw_level_and_exemptions() -> void:
 		{"hyeonmun_charyeok_roll_unit": 0.0},
 		{"mythic_item_runtime": crown_runtime, "registry": crown_env["registry"]}
 	)
-	_expect(int(crown_state.get_item_perk_level_bonus()) == 5, "active Hyeonmun Lv.5 + Crown should stack for other regular perks")
-	_expect(int(crown_state.get_converted_perk_effect_level("star_detector")) == 6, "Hyeonmun Charyeok + Crown should raise a regular converted perk")
-	_expect(int(crown_state.get_converted_perk_effect_level("sage_ring")) == 5, "Crown should not buff Hyeonmun itself")
+	_expect(int(crown_state.get_item_perk_level_bonus()) == 2 + max_bonus, "active Hyeonmun + Crown should stack for other regular perks")
+	_expect(int(crown_state.get_converted_perk_effect_level("star_detector")) == 1 + 2 + max_bonus, "Hyeonmun Charyeok + Crown should raise a regular converted perk")
+	_expect(int(crown_state.get_converted_perk_effect_level("sage_ring")) == max_level, "Crown should not buff Hyeonmun itself")
 	_expect(int(crown_state.get_converted_perk_effect_level("transcendent_crown")) == 1, "Hyeonmun Charyeok should not buff Crown")
 	_expect(int(crown_state.get_converted_perk_effect_level("odins_eye")) == 1, "Hyeonmun Charyeok should not buff mythic perks")
 
@@ -207,6 +220,7 @@ func _verify_sacred_laurel_mythic_channel_and_runtime_value() -> void:
 	var reward: Dictionary = MythicPerkGrantHelper.build_reward(null, FakeRegistry.new({
 		"runtime_perk_state": state,
 		"runtime_perk_catalog": OpenSlotCatalog.new(),
+		"tower_ascent_unlock_store": AllowAllUnlockStore.new(),
 	}))
 	_expect(str(reward.get("type", "")) == MythicPerkGrantHelper.REWARD_MYTHIC_PERK, "mythic channel should still return a perk when only Great Laurel is unowned")
 	_expect(str(reward.get("perk_id", "")) == "sacred_laurel", "mythic channel should pick Great Laurel when it is the only unowned mythic perk")
@@ -214,28 +228,27 @@ func _verify_sacred_laurel_mythic_channel_and_runtime_value() -> void:
 
 func _verify_dowsing_goggles_insight_gate() -> void:
 	PerkConversionFlags.debug_set_enabled(true)
-	for level_value in [1, 2, 3]:
-		var level := int(level_value)
+	var max_level := int(RuntimePerkCatalog.new().get_perk_data("dowsing_goggles").get("max_level", 0))
+	var expected_values: Array[float] = [40.0, 70.0, 100.0]
+	for level in range(1, max_level + 1):
 		var env := _make_env({"dowsing_goggles": level})
 		var runtime: Object = env["runtime"]
 		runtime.refresh_runtime_perk_scaling(env["owner"], env["registry"])
-		var expected_values: Array[float] = [40.0, 70.0, 100.0]
-		var expected: float = expected_values[level - 1]
 		_expect(runtime.is_dowsing_goggles_active(), "Insight Lv.%d should activate Dowsing Goggles effect gate" % level)
-		_expect_close(runtime.get_dowsing_goggles_bonus_perk_chance_pct(), expected, "Insight bonus chance Lv.%d" % level)
+		_expect_close(runtime.get_dowsing_goggles_bonus_perk_chance_pct(), expected_values[level - 1], "Insight bonus chance Lv.%d" % level)
 
 	var level_zero_env := _make_env({})
 	_expect(not level_zero_env["runtime"].is_dowsing_goggles_active(), "Insight Lv.0 should be inactive")
 	_expect_close(level_zero_env["runtime"].get_dowsing_goggles_bonus_perk_chance_pct(), 0.0, "Insight Lv.0 chance")
 
-	var guaranteed_env := _make_env({"dowsing_goggles": 3})
+	var guaranteed_env := _make_env({"dowsing_goggles": max_level})
 	var guaranteed_runtime: Object = guaranteed_env["runtime"]
 	guaranteed_runtime.refresh_runtime_perk_scaling(guaranteed_env["owner"], guaranteed_env["registry"])
 	_expect(
 		int(guaranteed_runtime.get_runtime_perk_choice_count_bonus(guaranteed_env["owner"], guaranteed_env["registry"])) == 1,
-		"Insight Lv.3 should guarantee the real runtime +1 choice consumer"
+		"catalog-endpoint Insight should guarantee the real runtime +1 choice consumer"
 	)
-	_expect(guaranteed_runtime.was_dowsing_goggles_bonus_triggered(), "Insight Lv.3 should keep the existing bonus-trigger flag")
+	_expect(guaranteed_runtime.was_dowsing_goggles_bonus_triggered(), "catalog-endpoint Insight should keep the existing bonus-trigger flag")
 
 
 func _verify_gold_bar_remains_deleted_and_runtime_neutral() -> void:
@@ -286,6 +299,7 @@ func _make_env(levels: Dictionary) -> Dictionary:
 		"mythic_item_runtime": runtime,
 		"runtime_perk_state": state,
 		"runtime_perk_catalog": RuntimePerkCatalog.new(),
+		"tower_ascent_unlock_store": AllowAllUnlockStore.new(),
 	})
 	runtime.owner_syncer.sync_runtime_perk_state_ref(runtime, registry)
 	return {

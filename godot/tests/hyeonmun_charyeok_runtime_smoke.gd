@@ -1,8 +1,10 @@
 extends SceneTree
 
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
+const PerkConversionValues := preload("res://scripts/characters/perk_conversion_values.gd")
 const PaddleBouncePostHitHandler := preload("res://scripts/ball/paddle_bounce_post_hit_handler.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 const RuntimePerkHyeonmunCharyeokState := preload("res://scripts/characters/runtime_perk_hyeonmun_charyeok_state.gd")
 const RuntimePerkHyeonmunCharyeokRenderer := preload("res://scripts/characters/runtime_perk_hyeonmun_charyeok_renderer.gd")
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
@@ -77,20 +79,24 @@ func _init() -> void:
 
 func _verify_catalog_and_curve() -> void:
 	var data: Dictionary = RuntimePerkCatalog.new().get_perk_data("sage_ring")
+	var max_level := int(data.get("max_level", 0))
 	_expect(str(data.get("name", "")) == "현문차력", "compatibility id sage_ring should keep the Hyeonmun Charyeok player-facing name")
-	_expect(int(data.get("max_level", 0)) == 5, "Hyeonmun Charyeok should have five invested levels")
+	var expected_chances: Array[float] = [5.0, 5.0, 5.0]
+	var expected_bonuses: Array[int] = [1, 2, 3]
+	var expected_durations: Array[float] = [2.5, 5.8, 10.0]
+	_expect(max_level == expected_chances.size(), "Hyeonmun Charyeok should expose the accepted three-star curve")
 	var descriptions: Dictionary = data.get("descriptions", {})
-	var expected_bonuses := [1, 1, 2, 2, 3]
-	var expected_durations := [6.0, 7.0, 8.0, 9.0, 10.0]
-	for index in range(5):
-		var level := index + 1
-		_expect_close(RuntimePerkHyeonmunCharyeokState.resolve_trigger_chance_pct(level), 5.0, "fixed trigger chance Lv.%d" % level)
-		_expect(RuntimePerkHyeonmunCharyeokState.resolve_level_bonus(level) == expected_bonuses[index], "level bonus tier Lv.%d" % level)
-		_expect_close(RuntimePerkHyeonmunCharyeokState.resolve_duration_sec(level), expected_durations[index], "duration Lv.%d" % level)
+	for level in range(1, max_level + 1):
+		var expected_chance := expected_chances[level - 1]
+		var expected_bonus := expected_bonuses[level - 1]
+		var expected_duration := expected_durations[level - 1]
+		_expect_close(RuntimePerkHyeonmunCharyeokState.resolve_trigger_chance_pct(level), expected_chance, "fixed trigger chance Lv.%d" % level)
+		_expect(RuntimePerkHyeonmunCharyeokState.resolve_level_bonus(level) == expected_bonus, "level bonus tier Lv.%d" % level)
+		_expect_close(RuntimePerkHyeonmunCharyeokState.resolve_duration_sec(level), expected_duration, "duration Lv.%d" % level)
 		var copy := str(descriptions.get(level, ""))
 		_expect(copy.find("5%") >= 0, "catalog copy should show fixed 5%% at Lv.%d" % level)
-		_expect(copy.find("+%d" % expected_bonuses[index]) >= 0, "catalog copy should show the level bonus at Lv.%d" % level)
-		_expect(copy.find("%d초" % int(expected_durations[index])) >= 0, "catalog copy should show duration at Lv.%d" % level)
+		_expect(copy.find("+%d" % expected_bonus) >= 0, "catalog copy should show the level bonus at Lv.%d" % level)
+		_expect(copy.find("%s초" % _format_number(expected_duration)) >= 0, "catalog copy should show duration at Lv.%d" % level)
 
 
 func _verify_probability_boundary() -> void:
@@ -114,17 +120,21 @@ func _verify_fusion_and_live_refresh_policy() -> void:
 	_expect(not bool(overlay_miss.get("activated", false)), "fusion-scarred 4.4% Hyeonmun should reject a 4.5% roll")
 	var overlay_hit: Dictionary = overlay_state.try_proc(1, 0.043, overlay)
 	_expect(bool(overlay_hit.get("activated", false)), "fusion-scarred 4.4% Hyeonmun should accept a 4.3% roll")
-	_expect_close(float(overlay_hit.get("total_duration_sec", 0.0)), 5.28, "fusion and Polish should compose on Hyeonmun duration")
+	_expect_close(float(overlay_hit.get("total_duration_sec", 0.0)), RuntimePerkProgression.get_value("sage_ring", "duration_sec", 1) * 1.10 * 0.80, "fusion and Polish should compose on Hyeonmun duration")
 
 	var live_state := RuntimePerkState.new()
 	live_state.runtime_skill_levels = {"item_polish": 2, "sage_ring": 1}
+	var initial_chance := PerkConversionValues.get_value("sage_ring", "trigger_chance_pct", 1, live_state)
+	var initial_duration := PerkConversionValues.get_value("sage_ring", "duration_sec", 1, live_state)
 	var first: Dictionary = live_state.try_proc_hyeonmun_charyeok({"hyeonmun_charyeok_roll_unit": 0.0})
-	_expect_close(float(first.get("trigger_chance_pct", 0.0)), 5.5, "first Hyeonmun proc should use the pre-buff live Polish level")
-	_expect_close(float(first.get("total_duration_sec", 0.0)), 6.6, "first Hyeonmun proc should use the pre-buff polished duration")
+	_expect_close(float(first.get("trigger_chance_pct", 0.0)), initial_chance, "first Hyeonmun proc should use the pre-buff live Polish level")
+	_expect_close(float(first.get("total_duration_sec", 0.0)), initial_duration, "first Hyeonmun proc should use the pre-buff polished duration")
+	var refreshed_chance := PerkConversionValues.get_value("sage_ring", "trigger_chance_pct", 1, live_state)
+	var refreshed_duration := PerkConversionValues.get_value("sage_ring", "duration_sec", 1, live_state)
 	var refreshed: Dictionary = live_state.try_proc_hyeonmun_charyeok({"hyeonmun_charyeok_roll_unit": 0.056})
 	_expect(bool(refreshed.get("activated", false)) and bool(refreshed.get("refreshed", false)), "active Hyeonmun should refresh from the current live canonical state")
-	_expect_close(float(refreshed.get("trigger_chance_pct", 0.0)), 5.75, "active refresh should see Hyeonmun's current effective-level contribution to Polish")
-	_expect_close(float(refreshed.get("total_duration_sec", 0.0)), 6.9, "active refresh should replace duration without stacking the level bonus")
+	_expect_close(float(refreshed.get("trigger_chance_pct", 0.0)), refreshed_chance, "active refresh should see Hyeonmun's current effective-level contribution to Polish")
+	_expect_close(float(refreshed.get("total_duration_sec", 0.0)), refreshed_duration, "active refresh should replace duration without stacking the level bonus")
 	_expect(live_state.get_hyeonmun_charyeok_level_bonus() == 1, "active refresh must replace rather than stack Hyeonmun's level bonus")
 
 
@@ -137,15 +147,18 @@ func _verify_runtime_activation_refresh_and_expiry() -> void:
 	_expect(state.get_item_perk_level_bonus() == 1, "activation should immediately feed the canonical effective-level source")
 	_expect(state.get_runtime_skill_level("sage_ring") == 1, "Hyeonmun should remain self-exempt from free effective levels")
 	_expect(state.update_hyeonmun_charyeok(2.0), "active timer should request redraw while ticking")
-	_expect_close(float(state.get_hyeonmun_charyeok_snapshot().get("remaining_sec", 0.0)), 4.0, "Lv.1 remaining duration after two seconds")
+	_expect_close(float(state.get_hyeonmun_charyeok_snapshot().get("remaining_sec", 0.0)), RuntimePerkProgression.get_value("sage_ring", "duration_sec", 1) - 2.0, "Lv.1 remaining duration after two seconds")
 
-	state.runtime_skill_levels["sage_ring"] = 5
+	var max_level := _catalog_max_level("sage_ring")
+	state.runtime_skill_levels["sage_ring"] = max_level
 	var refresh: Dictionary = state.try_proc_hyeonmun_charyeok({"hyeonmun_charyeok_roll_unit": 0.0})
 	_expect(bool(refresh.get("refreshed", false)), "re-proc while active should report a refresh")
-	_expect(state.get_hyeonmun_charyeok_level_bonus() == 3, "refresh should adopt the current Lv.5 +3 tier")
-	_expect(state.get_item_perk_level_bonus() == 3, "refresh should replace +1 with +3 rather than stack to +4")
-	_expect_close(float(state.get_hyeonmun_charyeok_snapshot().get("remaining_sec", 0.0)), 10.0, "refresh should refill the Lv.5 duration")
-	state.update_hyeonmun_charyeok(9.5)
+	var max_bonus := RuntimePerkProgression.get_int_value("sage_ring", "perk_level_bonus", max_level)
+	var max_duration := RuntimePerkProgression.get_value("sage_ring", "duration_sec", max_level)
+	_expect(state.get_hyeonmun_charyeok_level_bonus() == max_bonus, "refresh should adopt the current catalog-endpoint bonus tier")
+	_expect(state.get_item_perk_level_bonus() == max_bonus, "refresh should replace the old bonus rather than stack it")
+	_expect_close(float(state.get_hyeonmun_charyeok_snapshot().get("remaining_sec", 0.0)), max_duration, "refresh should refill the catalog-endpoint duration")
+	state.update_hyeonmun_charyeok(max_duration - 0.5)
 	_expect(state.is_hyeonmun_charyeok_active(), "buff should remain active before the final half-second")
 	state.update_hyeonmun_charyeok(0.5)
 	_expect(not state.is_hyeonmun_charyeok_active(), "buff should expire at its authored duration")
@@ -156,7 +169,9 @@ func _verify_runtime_activation_refresh_and_expiry() -> void:
 
 func _verify_crown_composition_and_round_reset() -> void:
 	var state := RuntimePerkState.new()
-	state.runtime_skill_levels["sage_ring"] = 3
+	var sage_level := _catalog_max_level("sage_ring")
+	var sage_bonus := RuntimePerkProgression.get_int_value("sage_ring", "perk_level_bonus", sage_level)
+	state.runtime_skill_levels["sage_ring"] = sage_level
 	var crown_runtime := FakeCrownRuntime.new()
 	var registry := FakeRegistry.new({"mythic_item_runtime": crown_runtime})
 	var proc: Dictionary = state.try_proc_hyeonmun_charyeok(
@@ -164,7 +179,7 @@ func _verify_crown_composition_and_round_reset() -> void:
 		{"mythic_item_runtime": crown_runtime, "registry": registry}
 	)
 	_expect(bool(proc.get("activated", false)), "Lv.3 crown fixture should proc")
-	_expect(state.get_item_perk_level_bonus() == 4, "Crown +2 and active Hyeonmun Lv.3 +2 should compose to +4")
+	_expect(state.get_item_perk_level_bonus() == 2 + sage_bonus, "Crown and active Hyeonmun should compose through the authored bonus lane")
 	_expect(state.reset_hyeonmun_charyeok_round(registry), "round reset should clear an active Hyeonmun buff")
 	_expect(not state.is_hyeonmun_charyeok_active(), "round reset should end the buff")
 	_expect(state.get_item_perk_level_bonus() == 2, "round reset should remove Hyeonmun while preserving Crown +2")
@@ -202,6 +217,8 @@ func _verify_production_wiring() -> void:
 func _verify_production_hit_path_polish_boundary() -> void:
 	var hit_state := RuntimePerkState.new()
 	hit_state.runtime_skill_levels = {"item_polish": 2, "sage_ring": 1}
+	var hit_chance_pct := PerkConversionValues.get_value("sage_ring", "trigger_chance_pct", 1, hit_state)
+	var hit_duration_sec := PerkConversionValues.get_value("sage_ring", "duration_sec", 1, hit_state)
 	var handler := PaddleBouncePostHitHandler.new()
 	var hit_result: Dictionary = handler.apply(
 		true,
@@ -218,14 +235,14 @@ func _verify_production_hit_path_polish_boundary() -> void:
 		false,
 		0.0,
 		{
-			"hyeonmun_charyeok_roll_unit": 0.0525,
+			"hyeonmun_charyeok_roll_unit": (hit_chance_pct - 0.1) / 100.0,
 			"selected_character": "smasher",
 			"special_gauge": 0.0,
 		},
 		{"runtime_perk_state": hit_state}
 	)
-	_expect(bool(hit_result.get("hyeonmun_charyeok_activated", false)), "a 5.25% roll should proc only after the real hit path applies Lv.2 Polish")
-	_expect_close(float(hit_result.get("hyeonmun_charyeok_duration_sec", 0.0)), 6.6, "production hit result should expose the polished Hyeonmun duration")
+	_expect(bool(hit_result.get("hyeonmun_charyeok_activated", false)), "a roll just under the authored polished boundary should proc through the real hit path")
+	_expect_close(float(hit_result.get("hyeonmun_charyeok_duration_sec", 0.0)), hit_duration_sec, "production hit result should expose the polished Hyeonmun duration")
 
 	var miss_state := RuntimePerkState.new()
 	miss_state.runtime_skill_levels = {"item_polish": 2, "sage_ring": 1}
@@ -244,13 +261,27 @@ func _verify_production_hit_path_polish_boundary() -> void:
 		false,
 		0.0,
 		{
-			"hyeonmun_charyeok_roll_unit": 0.055,
+			"hyeonmun_charyeok_roll_unit": hit_chance_pct / 100.0,
 			"selected_character": "smasher",
 			"special_gauge": 0.0,
 		},
 		{"runtime_perk_state": miss_state}
 	)
-	_expect(not bool(miss_result.get("hyeonmun_charyeok_activated", false)), "a roll exactly at the polished 5.5% boundary should fail through the real hit path")
+	_expect(not bool(miss_result.get("hyeonmun_charyeok_activated", false)), "a roll exactly at the authored polished boundary should fail through the real hit path")
+
+
+func _catalog_max_level(perk_id: String) -> int:
+	return int(RuntimePerkCatalog.new().get_perk_data(perk_id).get("max_level", 0))
+
+
+func _format_number(value: float) -> String:
+	var rounded := roundf(value * 100.0) / 100.0
+	if is_equal_approx(rounded, roundf(rounded)):
+		return str(int(roundf(rounded)))
+	var rendered := "%.2f" % rounded
+	while rendered.ends_with("0"):
+		rendered = rendered.left(-1)
+	return rendered
 
 
 func _expect_close(actual: float, expected: float, message: String) -> void:

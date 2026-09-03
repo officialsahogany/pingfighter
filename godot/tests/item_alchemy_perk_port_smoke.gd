@@ -6,6 +6,7 @@ const ActiveItemSlotController := preload("res://scripts/items/active_item_slot_
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
 
 
@@ -50,19 +51,21 @@ var _backup_calls := 0
 func _init() -> void:
 	var catalog := RuntimePerkCatalog.new()
 	var alchemy_data: Dictionary = catalog.get_perk_data("item_recycle")
+	var max_level := int(alchemy_data.get("max_level", 0))
 	_expect(not alchemy_data.is_empty(), "catalog should register Alchemy")
 	_expect(str(alchemy_data.get("name", "")) == "환보결", "Treasure-Returning Art should use its adopted Korean Mugong name")
-	_expect(int(alchemy_data.get("max_level", 0)) == 5, "Alchemy should have five base levels")
+	_expect(max_level == RuntimePerkProgression.get_authored_max_level("item_recycle"), "Alchemy catalog cap should match the authored progression")
 	_expect(str(alchemy_data.get("tree", "")) == "item", "Alchemy should live in the item tree")
 	_expect(str(alchemy_data.get("detail", "")).contains("부메랑은 제외"), "Alchemy detail should disclose the Boomerang exclusion")
 	_expect(ProjectResourceLoader.load_audio_stream("res://assets/sounds/alchemy.wav") != null, "Alchemy sound should load from Godot assets")
 
 	var perk_state := RuntimePerkState.new()
-	perk_state.runtime_skill_levels["item_recycle"] = 5
-	_expect_close(perk_state.get_runtime_skill_bonus("item_recycle"), 0.35, "Lv.5 Alchemy bonus should match Python")
-	_expect_close(perk_state.get_active_item_recycle_chance(), 0.35, "Lv.5 Alchemy recycle chance should match Python")
+	perk_state.runtime_skill_levels["item_recycle"] = max_level
+	var max_chance := RuntimePerkProgression.get_value("item_recycle", "retain_chance", max_level)
+	_expect_close(perk_state.get_runtime_skill_bonus("item_recycle"), max_chance, "Alchemy bonus should match its catalog endpoint")
+	_expect_close(perk_state.get_active_item_recycle_chance(), max_chance, "Alchemy recycle chance should match its catalog endpoint")
 	perk_state.item_perk_level_bonus = 1
-	_expect_close(perk_state.get_active_item_recycle_chance(), 0.42, "effective Lv.6 Alchemy should keep scaling")
+	_expect_close(perk_state.get_active_item_recycle_chance(), RuntimePerkProgression.get_value("item_recycle", "retain_chance", max_level + 1), "effective Alchemy should keep scaling above the catalog cap")
 	perk_state.item_perk_level_bonus = 20
 	_expect_close(perk_state.get_active_item_recycle_chance(), 0.90, "Alchemy chance should keep Python's 90% cap")
 
@@ -134,7 +137,7 @@ func _init() -> void:
 # active_item_slot_controller._try_use_slot.
 func _verify_lingpet_egg_excluded_from_recycle() -> void:
 	var perk_state := RuntimePerkState.new()
-	perk_state.runtime_skill_levels["item_recycle"] = 5
+	perk_state.runtime_skill_levels["item_recycle"] = _catalog_max_level("item_recycle")
 	perk_state.item_perk_level_bonus = 20  # drive the recycle chance to the 0.90 cap
 	_expect_close(perk_state.get_active_item_recycle_chance(), 0.90, "test setup should max the recycle chance")
 	var registry := FakeRegistry.new(perk_state, FakeAudio.new())
@@ -170,7 +173,7 @@ func _verify_lingpet_egg_excluded_from_recycle() -> void:
 # recovery paths cannot duplicate it.
 func _verify_boomerang_excluded_from_recycle() -> void:
 	var perk_state := RuntimePerkState.new()
-	perk_state.runtime_skill_levels["item_recycle"] = 5
+	perk_state.runtime_skill_levels["item_recycle"] = _catalog_max_level("item_recycle")
 	perk_state.item_perk_level_bonus = 20
 	var registry := FakeRegistry.new(perk_state, FakeAudio.new())
 	var boomerang_item: Dictionary = ActiveItemCatalog.new().build_item_by_name("boomerang")
@@ -227,6 +230,10 @@ func _backup_item(_item_data: Dictionary, _slot_index: int, _owner: Object, _reg
 
 func _expect_close(actual: float, expected: float, message: String) -> void:
 	_expect(abs(actual - expected) <= 0.0001, "%s: got %.6f expected %.6f" % [message, actual, expected])
+
+
+func _catalog_max_level(perk_id: String) -> int:
+	return int(RuntimePerkCatalog.new().get_perk_data(perk_id).get("max_level", 0))
 
 
 func _expect(condition: bool, message: String) -> void:

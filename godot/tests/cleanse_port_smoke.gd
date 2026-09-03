@@ -215,8 +215,8 @@ func _init() -> void:
 
 	var immunity_context: Dictionary = cleanse_state.get_status_context()
 	_expect(
-		is_equal_approx(float(immunity_context.get("initial_timer_frames", 0.0)), 450.0),
-		"extension_gear Lv.2 should extend immunity duration to 450 frames"
+		is_equal_approx(float(immunity_context.get("initial_timer_frames", 0.0)), 517.5),
+		"extension_gear Lv.2 should extend the 300-frame immunity to 517.5 frames"
 	)
 	_expect(
 		is_equal_approx(float(immunity_context.get("counter_window_frames", 0.0)), 120.0),

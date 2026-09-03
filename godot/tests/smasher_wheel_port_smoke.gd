@@ -21,10 +21,10 @@ class FakeSkillConfig:
 		return skill_name == "smasher_wheel"
 
 	func get_skill_cost(skill_name: String) -> float:
-		return 200.0 if skill_name == "smasher_wheel" else 0.0
+		return SmasherSkillConfig.new().get_skill_cost(skill_name)
 
 	func get_cooldown_seconds(skill_name: String) -> float:
-		return 25.0 if skill_name == "smasher_wheel" else 0.0
+		return SmasherSkillConfig.new().get_cooldown_seconds(skill_name)
 
 
 class FakeSkillState:
@@ -138,9 +138,13 @@ class FakeDrawRegistry:
 
 func _init() -> void:
 	var real_skill_config: Object = SmasherSkillConfig.new()
-	_expect(is_equal_approx(real_skill_config.get_skill_cost("smasher_wheel"), 200.0), "smasher wheel should cost 200 gauge")
-	_expect(is_equal_approx(real_skill_config.get_cooldown_seconds("smasher_wheel"), 25.0), "smasher wheel should expose the 25-second cooldown")
+	var wheel_cost: float = float(real_skill_config.get_skill_cost("smasher_wheel"))
+	var configured_wheel_cooldown: float = float(SmasherSkillConfig.COOLDOWN_SECONDS["smasher_wheel"])
+	var wheel_cooldown: float = float(real_skill_config.get_cooldown_seconds("smasher_wheel"))
 	var skill_data: Dictionary = real_skill_config.get_skill_data("smasher_wheel")
+	_expect(is_equal_approx(float(skill_data.get("cost", 0.0)), wheel_cost), "smasher wheel tooltip and runtime should share one gauge cost")
+	_expect(is_equal_approx(wheel_cooldown, configured_wheel_cooldown), "smasher wheel runtime lookup should follow the configured cooldown table")
+	_expect(is_equal_approx(float(skill_data.get("cooldown", 0.0)), configured_wheel_cooldown), "smasher wheel tooltip should follow the configured cooldown table")
 	_expect(str(skill_data.get("effect_type", "")) == "wheel_spin", "smasher wheel tooltip should use the wheel_spin effect type")
 	_expect(str(skill_data.get("description", "")).find("공속 상한 60") >= 0, "smasher wheel tooltip should mention the 60 speed cap")
 
@@ -251,14 +255,14 @@ func _init() -> void:
 	_expect(not bool(result.get("activated", false)), "A->W should still wait for the final command edge")
 	result = wheel_state.update_input({"up_pressed": false, "right_pressed": true}, 1500, 250.0, Vector2(300.0, 700.0), config, deps)
 	_expect(bool(result.get("activated", false)), "A->W->D should activate right Smasher Wheel")
-	_expect(is_equal_approx(float(result.get("special_gauge", -1.0)), 50.0), "activation should spend 200 gauge")
+	_expect(is_equal_approx(float(result.get("special_gauge", -1.0)), 250.0 - wheel_cost), "activation should spend the configured gauge cost")
 	_expect(is_equal_approx(float(result.get("player_speed", 0.0)), 5.1), "activation should launch the paddle in the wheel direction")
 	_expect(wheel_state.is_active(), "smasher wheel should become active immediately")
 	_expect(int(wheel_state.get_body_spin_frame(1500)) == SmasherWheelState.BODY_SPIN_FRAME_START, "wheel body spin should start on the first dedicated spin frame")
 	_expect(int(wheel_state.get_body_spin_frame(1500 + int(ceil(SmasherWheelState.BODY_SPIN_FRAME_MSEC * 15.0)))) == SmasherWheelState.BODY_SPIN_FRAME_END, "wheel body spin should include the final dedicated spin frame")
 	_expect(int(wheel_state.get_body_spin_frame(1500 + int(ceil(SmasherWheelState.BODY_SPIN_FRAME_MSEC * 16.0)))) == SmasherWheelState.BODY_SPIN_FRAME_START, "wheel body spin should loop all 16 dedicated frames while active")
 	_expect(skill_state.triggered_skill == "smasher_wheel", "activation should trigger the shared cooldown")
-	_expect(is_equal_approx(skill_state.triggered_cooldown_seconds, 25.0), "activation should request the configured 25-second cooldown")
+	_expect(is_equal_approx(skill_state.triggered_cooldown_seconds, wheel_cooldown), "activation should request the configured cooldown")
 	_expect(feedback.flash_triggered and feedback.shake_intensity > 0.0, "activation should trigger gauge and shake feedback")
 
 	var actor_context: Dictionary = BattleDrawActorContext.new().build(
