@@ -123,7 +123,7 @@ func start(
 		_get_dash_acceleration_level(runtime_perk_state),
 		base_paddle_height,
 		skip_recovery,
-		_get_mystic_dice_distance_multiplier(runtime_perk_state),
+		compute_dash_distance_multiplier(runtime_perk_state),
 		base_paddle_width
 	):
 		return false
@@ -212,12 +212,16 @@ func _get_dash_recharge_frames(runtime_perk_state: Object, registry: Object = nu
 	return compute_dash_recharge_frames(runtime_perk_state, registry)
 
 
-# 신비의 주사위 dash_distance: 5캐릭 공용 위임(공유 대쉬 컨트롤러 경유)이라
-# 여기 한 곳이 전 캐릭터의 거리 배율을 소유한다.
-static func _get_mystic_dice_distance_multiplier(runtime_perk_state: Object) -> float:
-	if runtime_perk_state == null or not runtime_perk_state.has_method("get_mystic_dice_multiplier"):
+# 5캐릭 공용 대쉬가 시작할 때 전투 스탯 소유자가 조립한 거리 배율을 한 번
+# 스냅샷한다. 구형/집중 테스트 프로브는 기존 신비의 주사위 API로 폴백한다.
+static func compute_dash_distance_multiplier(runtime_perk_state: Object) -> float:
+	if runtime_perk_state == null:
 		return 1.0
-	return maxf(0.0, float(runtime_perk_state.get_mystic_dice_multiplier("dash_distance")))
+	if runtime_perk_state.has_method("get_dash_distance_multiplier"):
+		return maxf(0.0, float(runtime_perk_state.get_dash_distance_multiplier()))
+	if runtime_perk_state.has_method("get_mystic_dice_multiplier"):
+		return maxf(0.0, float(runtime_perk_state.get_mystic_dice_multiplier("dash_distance")))
+	return 1.0
 
 
 # --- 실전 대시 스탯 산식의 단일 소유자 -------------------------------------

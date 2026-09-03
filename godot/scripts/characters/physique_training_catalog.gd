@@ -30,10 +30,6 @@ const CEILING_NONE := 0.0
 const CEILING_FULL_REDUCTION := 100.0
 const CEILING_COOLDOWN_REDUCTION := 95.0
 const CEILING_POSTURE_CORRECTION := 100.0
-# 연속 위치 적분 전환 뒤에도 기본 판정 1회가 종전 240px를 보존하도록
-# 15 기본 프레임을 정확히 16 프레임으로 만드는 증가율(20 / 3%)을 쓴다.
-const DASH_DISTANCE_AMOUNT := 20.0 / 3.0
-
 const TRAINING_IDS: Array[String] = [
 	"physique_dash_recharge",
 	"physique_dash_recovery",
@@ -65,13 +61,15 @@ const DATA := {
 	},
 	"physique_dash_distance": {
 		"name": "비천보 수련", "source_perk_id": "dash_jump",
-		"stat_key": "dash_distance_bonus_pct", "amount": DASH_DISTANCE_AMOUNT,
+		# 20/3%는 15→16프레임으로 240px를 보존하던 구 값이다. 9/4 사용자 판정으로
+		# 3%를 거리 배율에 적용(210→216.3px)하면서 프레임 레인에서 분리했다.
+		"stat_key": "dash_distance_bonus_pct", "amount": 3.0,
 		"max_count": UNLIMITED_COUNT, "weight": 1.0, "value_label": "활주 거리", "unit": "%",
 		"detail": "활주 거리가 늘어 더 멀리 나아갑니다. 무공 슬롯을 쓰지 않습니다.",
 	},
 	"physique_move_speed": {
 		"name": "유운보 수련", "source_perk_id": "common_swiftness",
-		"stat_key": "move_speed_bonus_pct", "amount": 4.0,
+		"stat_key": "move_speed_bonus_pct", "amount": 3.0,
 		"max_count": UNLIMITED_COUNT, "weight": 1.0, "value_label": "이동 속도", "unit": "%",
 		"detail": "좌우로 움직이는 속도가 빨라집니다. 무공 슬롯을 쓰지 않습니다.",
 	},

@@ -20,11 +20,12 @@ const STORAGE_ID := "physique_storage"
 const BASE_DASH_DURATION := 15.0
 const FPS_SCALE_60HZ := 1.0
 const FPS_SCALE_72HZ := 60.0 / 72.0
-const SHIPPED_TRAINED_DASH_DISTANCE := 240.0
-const SHIPPED_DASH_DISPLAY_DISTANCES := [240.0, 240.0, 240.0]
-const SHIPPED_DASH_DISTANCES_72HZ := [235.0, 242.0, 246.0]
-const EXPECTED_DASH_DISPLAY_DISTANCES := [240.0, 249.6, 256.0]
-const EXPECTED_DASH_RENDER_TEXT := ["240px", "249.6px", "256px"]
+const DASH_FLOOR_EPSILON := 0.001
+const SHIPPED_TRAINED_DASH_DISTANCE := 216.30
+const SHIPPED_DASH_DISPLAY_DISTANCES := [216.30, 218.19, 219.45]
+const SHIPPED_DASH_DISTANCES_72HZ := [218.875, 220.7875, 222.0625]
+const EXPECTED_DASH_DISPLAY_DISTANCES := [216.30, 218.19, 219.45]
+const EXPECTED_DASH_RENDER_TEXT := ["216.3px", "218.1px", "219.4px"]
 
 var _catalog: Object = PhysiqueTrainingCatalog.new()
 var _failures: Array[String] = []
@@ -221,10 +222,15 @@ func _verify_dash_judgment_distances() -> void:
 		)
 		_expect(runtime._apply_physique_training_choice(card, null, null), "%s dash fixture must apply" % judgment_kind)
 		var duration := runtime.get_dash_duration_frames(BASE_DASH_DURATION)
-		var predicted_distance := SmasherDashActiveMotionResolver.compute_total_dash_distance(duration)
-		var actual_60hz := _simulate_dash_distance(duration, FPS_SCALE_60HZ)
-		var actual_72hz := _simulate_dash_distance(duration, FPS_SCALE_72HZ)
+		var distance_multiplier := runtime.get_dash_distance_multiplier()
+		var predicted_distance := SmasherDashActiveMotionResolver.compute_total_dash_distance(duration, distance_multiplier)
+		var actual_60hz := _simulate_dash_distance(duration, FPS_SCALE_60HZ, distance_multiplier)
+		var actual_72hz := _simulate_dash_distance(duration, FPS_SCALE_72HZ, distance_multiplier)
 		var rendered_distance := CharacterInfoOverlayStatsPresenter.format_dash_distance_value(predicted_distance)
+		_expect(
+			is_equal_approx(duration, BASE_DASH_DURATION),
+			"%s dash training must not change the 15-frame duration lane" % judgment_kind
+		)
 		_expect(
 			is_equal_approx(actual_60hz, predicted_distance),
 			"%s 60Hz dash %.6f must match the fps-independent displayed integration %.6f" % [judgment_kind, actual_60hz, predicted_distance]
@@ -235,10 +241,10 @@ func _verify_dash_judgment_distances() -> void:
 		)
 		_expect(
 			is_equal_approx(predicted_distance, float(EXPECTED_DASH_DISPLAY_DISTANCES[tier_index]))
-			and predicted_distance >= float(SHIPPED_DASH_DISPLAY_DISTANCES[tier_index])
-			and actual_60hz >= float(SHIPPED_DASH_DISPLAY_DISTANCES[tier_index])
-			and actual_72hz >= float(SHIPPED_DASH_DISTANCES_72HZ[tier_index]),
-			"%s corrected distance must not regress the literal shipped display/60Hz/72Hz baselines" % judgment_kind
+			and predicted_distance + DASH_FLOOR_EPSILON >= float(SHIPPED_DASH_DISPLAY_DISTANCES[tier_index])
+			and actual_60hz + DASH_FLOOR_EPSILON >= float(SHIPPED_DASH_DISPLAY_DISTANCES[tier_index])
+			and actual_72hz + DASH_FLOOR_EPSILON >= float(SHIPPED_DASH_DISTANCES_72HZ[tier_index]),
+			"%s corrected distance must not regress the literal shipped display/60Hz/72Hz floors" % judgment_kind
 		)
 		_expect(
 			rendered_distance == str(EXPECTED_DASH_RENDER_TEXT[tier_index])
@@ -254,19 +260,19 @@ func _verify_dash_judgment_distances() -> void:
 		rendered_distances.append(rendered_distance)
 	_expect(
 		displayed_distances.size() == 3
-		and absf(displayed_distances[0] - SHIPPED_TRAINED_DASH_DISTANCE) <= 1.0
+		and absf(displayed_distances[0] - SHIPPED_TRAINED_DASH_DISTANCE) <= 0.001
 		and displayed_distances[0] < displayed_distances[1]
 		and displayed_distances[1] < displayed_distances[2],
-		"dash judgment tiers must preserve the 240px base total and remain distinct: %s" % [displayed_distances]
+		"dash judgment tiers must preserve the 216.3px trained floor and remain distinct: %s" % [displayed_distances]
 	)
 	if displayed_distances.size() == 3:
-		print("physique_training_display_apply_parity_smoke: dash_shipped_display=240.000/240.000/240.000 dash_shipped_72hz=235.000/242.000/246.000")
+		print("physique_training_display_apply_parity_smoke: dash_shipped_display=216.300/218.190/219.450 dash_shipped_72hz=218.875/220.7875/222.0625")
 		print("physique_training_display_apply_parity_smoke: dash_display=%.3f/%.3f/%.3f" % displayed_distances)
 		print("physique_training_display_apply_parity_smoke: dash_render=%s/%s/%s" % rendered_distances)
 		print("physique_training_display_apply_parity_smoke: dash_after_60hz=%.3f/%.3f/%.3f dash_after_72hz=%.3f/%.3f/%.3f" % [distances_60hz[0], distances_60hz[1], distances_60hz[2], distances_72hz[0], distances_72hz[1], distances_72hz[2]])
 
 
-func _simulate_dash_distance(duration_frames: float, fps_scale: float) -> float:
+func _simulate_dash_distance(duration_frames: float, fps_scale: float, distance_multiplier: float) -> float:
 	var resolver := SmasherDashActiveMotionResolver.new()
 	var position := Vector2.ZERO
 	var timer := duration_frames
@@ -280,7 +286,9 @@ func _simulate_dash_distance(duration_frames: float, fps_scale: float) -> float:
 			0.0,
 			1.0,
 			timer,
-			false
+			false,
+			SmasherDashActiveMotionResolver.DASH_RECOVERY_FRAMES,
+			distance_multiplier
 		)
 		position = result.get("player_pos", position) as Vector2
 		timer = float(result.get("timer", 0.0))
@@ -429,7 +437,7 @@ func _verify_offer_and_modal_behavior_contracts() -> void:
 		str(live_choice.get("bonus_badge_text", ""))
 		== TowerAscentNodeModalLocalization.text(
 			TowerAscentNodeModalLocalization.KEY_TRAINING_JUDGMENT_MAX_BADGE,
-			{"effect": "12%"}
+			{"effect": "9%"}
 		),
 		"training action producer must expose the separated judgment-maximum badge"
 	)
@@ -442,11 +450,11 @@ func _verify_offer_and_modal_behavior_contracts() -> void:
 	)
 	var legacy_badge := TowerAscentNodeModalLocalization.text(
 		TowerAscentNodeModalLocalization.KEY_TRAINING_TIMING_BADGE,
-		{"width": "2", "effect": "12"}
+		{"width": "2", "effect": "9"}
 	)
 	var judgment_badge := TowerAscentNodeModalLocalization.text(
 		TowerAscentNodeModalLocalization.KEY_TRAINING_JUDGMENT_MAX_BADGE,
-		{"effect": "12%"}
+		{"effect": "9%"}
 	)
 	_expect(
 		str(live_choice.get("bonus_badge_text", "")) == judgment_badge

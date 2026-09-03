@@ -132,12 +132,12 @@ func _verify_count_based_outcome_sections(catalog: Object) -> void:
 		{
 			"outcome": "byproduct", "count": 2,
 			"name": "큰 깨달음",
-			"tooltip": "하늘의 이치를 깨우쳐 상승무공 2개를 체득합니다",
+			"tooltip": "하늘의 이치를 깨달아 상승무공 2개를 체득합니다",
 		},
 		{
 			"outcome": "byproduct", "count": 3,
 			"name": "득도",
-			"tooltip": "삼라만상의 이치를 깨우쳐 상승무공 3개를 체득합니다",
+			"tooltip": "삼라만상의 이치를 통달하여 상승무공 3개를 체득합니다",
 		},
 	]
 	for case: Dictionary in cases:

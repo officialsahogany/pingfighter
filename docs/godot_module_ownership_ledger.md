@@ -11360,6 +11360,12 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
 - `runtime_perk_effective_stat_query_surface.gd` is the only gameplay stat
   composition point. Training values bypass Mugong level, fusion, and polish
   amplification; active-item cooldown still flows through the shared composer.
+  `dash_distance_bonus_pct` from Physique Training and Guardian Spring prayer
+  is additive in percentage points, then composes with Mystic Dice in the
+  existing dash-distance multiplier snapshot. It does not extend dash duration;
+  `smasher_dash_state.gd` snapshots the composed multiplier for movement,
+  Returning Light Step prediction, and Dash Spirit reach. Mythic Dash Gear and
+  Odin duration modifiers remain a separate frame lane.
 
 ## 2026-08-07 Victory Highlight Replay
 

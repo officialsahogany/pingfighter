@@ -113,6 +113,14 @@ func get_dash_duration_frames_from_runtime_state(runtime_state: Object, base_fra
 	return get_dash_duration_frames(_get_effective_levels(runtime_state), runtime_state, base_frames)
 
 
+func get_dash_distance_multiplier_from_runtime_state(runtime_state: Object) -> float:
+	return maxf(
+		0.0,
+		(1.0 + _get_training_and_prayer_fraction(runtime_state, "dash_distance_bonus_pct"))
+		* _get_mystic_dice_multiplier(runtime_state, "dash_distance")
+	)
+
+
 func get_item_spawn_delay_msec_from_runtime_state(runtime_state: Object, base_delay_msec: int) -> int:
 	return get_item_spawn_delay_msec(_get_effective_levels(runtime_state), runtime_state, base_delay_msec)
 
@@ -446,7 +454,6 @@ func get_dash_duration_frames(effective_levels: Object, runtime_state: Object, b
 		1.0,
 		float(base_frames)
 		* (1.0 + get_runtime_skill_bonus(effective_levels, runtime_state, "dash_jump"))
-		* (1.0 + _get_training_and_prayer_fraction(runtime_state, "dash_distance_bonus_pct"))
 	)
 
 

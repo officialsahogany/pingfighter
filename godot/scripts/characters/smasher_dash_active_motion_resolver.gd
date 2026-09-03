@@ -19,9 +19,9 @@ func update(
 	distance_multiplier: float = 1.0
 ) -> Dictionary:
 	timer -= fps_scale
-	# 신비의 주사위 dash_distance: 지속프레임이 아니라 속도 배율로 거리를
-	# 조정한다("느리게 오래" 체감 기각 — compute_total_dash_distance와 동일
-	# 커브·동일 배율 결합).
+	# 수련·샘터 기도·신비의 주사위 dash_distance: 지속프레임이 아니라 속도
+	# 배율로 거리를 조정한다("느리게 오래" 체감 기각 —
+	# compute_total_dash_distance와 동일 커브·동일 배율 결합).
 	var current_speed: float = _get_current_speed(timer) * maxf(0.0, distance_multiplier)
 	# Preserve subpixel distance so short duration bonuses are not erased by a
 	# per-frame integer quantization step.

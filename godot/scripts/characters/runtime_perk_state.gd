@@ -2103,6 +2103,10 @@ func get_dash_duration_frames(base_frames: float) -> float:
 	return _effective_stat_queries.get_dash_duration_frames_from_runtime_state(self, base_frames)
 
 
+func get_dash_distance_multiplier() -> float:
+	return _effective_stat_queries.get_dash_distance_multiplier_from_runtime_state(self)
+
+
 func get_item_spawn_delay_msec(base_delay_msec: int) -> int:
 	return _effective_stat_queries.get_item_spawn_delay_msec_from_runtime_state(self, base_delay_msec)
 

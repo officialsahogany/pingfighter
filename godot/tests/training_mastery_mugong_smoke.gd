@@ -61,15 +61,15 @@ func _verify_runtime_scaling_and_reverse_leg() -> void:
 	var base_state := RuntimePerkState.new()
 	_expect(base_state._apply_physique_training_choice(training_catalog.build_card("physique_move_speed", 0), null, null), "fixture move-speed training should apply")
 	_expect(is_equal_approx(base_state.get_physique_training_multiplier(), 1.0), "no mastery should keep a neutral training multiplier")
-	_expect(is_equal_approx(base_state.get_physique_training_bonus("move_speed_bonus_pct"), 4.0), "reverse leg: one move-speed training should remain 4 percent")
-	_expect(is_equal_approx(base_state.get_player_speed_multiplier(), 1.04), "reverse leg: the gameplay speed consumer should remain 1.04")
+	_expect(is_equal_approx(base_state.get_physique_training_bonus("move_speed_bonus_pct"), 3.0), "reverse leg: one move-speed training should remain 3 percent")
+	_expect(is_equal_approx(base_state.get_player_speed_multiplier(), 1.03), "reverse leg: the gameplay speed consumer should remain 1.03")
 
 	var level_one := RuntimePerkState.new()
 	level_one.runtime_skill_levels[PERK_ID] = 1
 	_expect(level_one._apply_physique_training_choice(training_catalog.build_card("physique_move_speed", 0), null, null), "Lv.1 fixture training should apply")
 	_expect(is_equal_approx(level_one.get_physique_training_multiplier(), 1.20), "1-star should expose a 1.20 multiplier")
-	_expect(is_equal_approx(level_one.get_physique_training_bonus("move_speed_bonus_pct"), 4.8), "1-star should turn a 4 percent training into 4.8 percent")
-	_expect(is_equal_approx(level_one.get_player_speed_multiplier(), 1.048), "1-star should reach the production movement-speed query")
+	_expect(is_equal_approx(level_one.get_physique_training_bonus("move_speed_bonus_pct"), 3.6), "1-star should turn a 3 percent training into 3.6 percent")
+	_expect(is_equal_approx(level_one.get_player_speed_multiplier(), 1.036), "1-star should reach the production movement-speed query")
 
 	var level_three := RuntimePerkState.new()
 	level_three.runtime_skill_levels[PERK_ID] = 3
@@ -78,7 +78,7 @@ func _verify_runtime_scaling_and_reverse_leg() -> void:
 	_expect(level_three._apply_physique_training_choice(training_catalog.build_card("physique_chosik_cooldown", 0), null, null), "3-star Chosik training should apply")
 	_expect(level_three._apply_physique_training_choice(training_catalog.build_card("physique_storage", 0), null, null), "3-star storage training should apply")
 	_expect(is_equal_approx(level_three.get_physique_training_multiplier(), 1.70), "3-star should amplify numeric training stats by 70 percent")
-	_expect(is_equal_approx(level_three.get_physique_training_bonus("move_speed_bonus_pct"), 6.8), "3-star should amplify move-speed training from 4 to 6.8 percent")
+	_expect(is_equal_approx(level_three.get_physique_training_bonus("move_speed_bonus_pct"), 5.1), "3-star should amplify move-speed training from 3 to 5.1 percent")
 	_expect(is_equal_approx(level_three.get_physique_training_bonus("max_gauge_flat"), 51.0), "3-star should amplify flat max-vigor training from 30 to 51")
 	_expect(is_equal_approx(level_three.get_player_skill_cooldown_multiplier(), 0.949), "3-star should amplify one Chosik training from 3 to 5.1 percent")
 	_expect(is_equal_approx(level_three.get_physique_training_bonus("active_item_slot_bonus"), 1.0), "structural storage slots must not be multiplied")
@@ -93,7 +93,7 @@ func _verify_effective_level_and_polish_composition() -> void:
 	_expect(overflow_state._apply_physique_training_choice(training_catalog.build_card("physique_move_speed", 0), null, null), "overflow fixture training should apply")
 	_expect(overflow_state.get_runtime_skill_level(PERK_ID) == 5, "effective-level bonuses should raise 연공심법 above authored 3-star")
 	_expect(is_equal_approx(overflow_state.get_physique_training_multiplier(), 2.1), "effective star 5 should amplify training by 110 percent")
-	_expect(is_equal_approx(overflow_state.get_physique_training_bonus("move_speed_bonus_pct"), 8.4), "effective star 5 should turn 4 percent into 8.4 percent")
+	_expect(is_equal_approx(overflow_state.get_physique_training_bonus("move_speed_bonus_pct"), 6.3), "effective star 5 should turn 3 percent into 6.3 percent")
 
 	var polish_state := RuntimePerkState.new()
 	polish_state.runtime_skill_levels = {PERK_ID: 1, "item_polish": 3}
@@ -101,7 +101,7 @@ func _verify_effective_level_and_polish_composition() -> void:
 	_expect(is_equal_approx(polish_state.get_perk_amplify_multiplier(PERK_ID), 1.25), "3-star 개광결 should amplify 연공심법 by 25 percent")
 	_expect(is_equal_approx(polish_state.get_runtime_skill_bonus(PERK_ID), 0.25), "1-star 연공심법 should expose a polished 25-percent runtime lane")
 	_expect(is_equal_approx(polish_state.get_physique_training_multiplier(), 1.25), "the polished 연공심법 lane should become the canonical training multiplier")
-	_expect(is_equal_approx(polish_state.get_physique_training_bonus("move_speed_bonus_pct"), 5.0), "1-star 연공심법 plus 3-star 개광결 should turn 4 percent into 5 percent")
+	_expect(is_equal_approx(polish_state.get_physique_training_bonus("move_speed_bonus_pct"), 3.75), "1-star 연공심법 plus 3-star 개광결 should turn 3 percent into 3.75 percent")
 	var descriptions: Dictionary = RuntimePerkCatalog.new().get_perk_data(PERK_ID).get("descriptions", {})
 	var polished_text := RuntimePerkOverflowDescriptions.resolve_stats_text_with_polish(
 		PERK_ID,
@@ -135,7 +135,7 @@ func _verify_live_training_offer_value() -> void:
 	_expect(str(card.get("id", "")) == "physique_move_speed", "the deterministic weighted roll should select move-speed training")
 	_expect(is_equal_approx(float(card.get("training_multiplier", 0.0)), 1.7), "the live offer card should carry the 3-star multiplier")
 	# Live card copy must expose the same mastery-scaled increment that apply uses.
-	_expect(str(card.get("description", "")) == "이동 속도 6.8% 증가", "the first live card should show the effective 6.8-percent per-level value without an empty accumulation suffix")
+	_expect(str(card.get("description", "")) == "이동 속도 5.1% 증가", "the first live card should show the effective 5.1-percent per-level value without an empty accumulation suffix")
 
 
 func _verify_save_restore() -> void:
@@ -147,7 +147,7 @@ func _verify_save_restore() -> void:
 	var restore_result: Dictionary = restored.apply_unlock_save_snapshot(state.build_unlock_save_snapshot())
 	_expect(bool(restore_result.get("restored", false)), "run save should restore 연공심법 and training state")
 	_expect(restored.get_runtime_skill_level(PERK_ID) == 3, "restored 연공심법 should remain 3-star")
-	_expect(is_equal_approx(restored.get_physique_training_bonus("move_speed_bonus_pct"), 6.8), "restored training should retain the 3-star amplified value")
+	_expect(is_equal_approx(restored.get_physique_training_bonus("move_speed_bonus_pct"), 5.1), "restored training should retain the 3-star amplified value")
 	print("training_mastery_mugong_smoke: mastery=1.2/1.7/2.1 polish=1.25 storage=1")
 
 

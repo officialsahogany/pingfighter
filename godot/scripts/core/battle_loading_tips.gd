@@ -118,7 +118,7 @@ const TIPS_KO: Array[String] = [
 	"같은 무공을 다시 고르면 기본 경지가 오릅니다. 직접 수련은 보통 {mugong_max_level}성까지이며, 장비와 버프로 유효 경지가 더 오를 수 있습니다.",
 	"격노 상태의 보스와 랠리하면 골드가 1.5배로 들어옵니다.",
 	"공이 빠를수록 보스가 받아칠 때 옆으로 크게 밀려납니다. 빠른 랠리로 보스 자리를 흔들 수 있어요.",
-	"수호령 생명력은 소환 중 줄고 수납 중 천천히 회복하며, 스테이지 전환 시 전량 회복합니다.",
+	"수호령 생명력은 소환 중 줄고 수납 중 천천히 회복하며, 남은 생명력은 스테이지가 바뀌어도 그대로 이월됩니다.",
 	"생명력이 0이면 수호령이 자동 수납됩니다. 생명력 게이지가 30% 이상 회복되면 Ctrl 키(패드 R3)로 다시 소환할 수 있습니다.",
 ]
 
@@ -147,7 +147,7 @@ const TIPS_EN: Array[String] = [
 	"Picking a Mugong you already own raises its base level. Direct investment usually stops at Lv.{mugong_max_level}, but equipment and buffs can raise its effective level further.",
 	"Rallying against an enraged boss earns 1.5x gold.",
 	"The faster the ball, the further the boss recoils when returning it. Keep rallies fast to shake the boss out of position.",
-	"Guardian spirit vitality drains while summoned, recovers while stowed, and refills on stage advance.",
+	"Guardian spirit vitality drains while summoned, recovers while stowed, and its remaining vitality carries over between stages.",
 	"At 0 vitality, a guardian spirit stows automatically. Once the vitality gauge recovers to 30% or more, use Ctrl (R3 on gamepad) to resummon it.",
 ]
 
@@ -176,7 +176,7 @@ const TIPS_ZH: Array[String] = [
 	"再次选择已拥有的武功会提升基础等级。直接投入通常到 Lv.{mugong_max_level}，但装备和增益可继续提高有效等级。",
 	"与狂暴状态的首领对拉，金币收益为 1.5 倍。",
 	"球越快，首领接球时被推得越远。保持高速对拉可以扰乱首领站位。",
-	"守护灵的生命力在召唤时减少、收纳时缓慢恢复，并在推进关卡时回满。",
+	"守护灵的生命力在召唤时减少、收纳时缓慢恢复，切换关卡时会保留剩余生命力。",
 	"生命力归零时守护灵会自动收纳。生命力槽恢复到 30% 以上后，按 Ctrl（手柄 R3）即可重新召唤。",
 ]
 
@@ -205,7 +205,7 @@ const TIPS_JA: Array[String] = [
 	"すでに持つ武功をもう一度選ぶと基本レベルが上がる。直接投資は通常 Lv.{mugong_max_level} までだが、装備やバフで有効レベルはさらに上がる。",
 	"激怒状態のボスとのラリーはゴールドが1.5倍になる。",
 	"ボールが速いほど、ボスは打ち返す際に大きくのけぞる。速いラリーでボスの位置を揺さぶろう。",
-	"守護霊の生命力は召喚中に減り、収納中に徐々に回復し、ステージ進行で全回復する。",
+	"守護霊の生命力は召喚中に減り、収納中に徐々に回復し、ステージが変わっても残りの生命力を引き継ぐ。",
 	"生命力が 0 になると守護霊は自動収納される。生命力ゲージが 30% 以上まで回復したら Ctrl（パッドは R3）で再召喚できる。",
 ]
 
@@ -234,7 +234,7 @@ const TIPS_ES: Array[String] = [
 	"Elegir de nuevo un arte marcial que ya tienes sube su nivel base. La inversión directa suele llegar a Lv.{mugong_max_level}, pero el equipo y los efectos pueden elevar más el nivel efectivo.",
 	"Pelotear contra un jefe enfurecido otorga 1,5 veces más oro.",
 	"Cuanto más rápida la pelota, más retrocede el jefe al devolverla. Mantén el peloteo veloz para descolocarlo.",
-	"La vitalidad del espíritu guardián baja mientras está invocado, se recupera guardado y se rellena al avanzar de fase.",
+	"La vitalidad del espíritu guardián baja mientras está invocado, se recupera guardado y la vitalidad restante se conserva al cambiar de fase.",
 	"Con vitalidad 0, el espíritu guardián se guarda solo. Cuando el medidor de vitalidad recupere al menos un 30%, usa Ctrl (R3 en mando) para volver a invocarlo.",
 ]
 
@@ -263,7 +263,7 @@ const TIPS_PT_BR: Array[String] = [
 	"Escolher de novo uma arte marcial que você já tem aumenta o nível base. O investimento direto costuma ir até o Lv.{mugong_max_level}, mas equipamentos e efeitos podem elevar mais o nível efetivo.",
 	"Trocar bolas com um chefe enfurecido rende 1,5x de ouro.",
 	"Quanto mais rápida a bola, mais o chefe recua ao devolvê-la. Mantenha o rali veloz para tirá-lo da posição.",
-	"A vitalidade do espírito guardião cai quando invocado, recupera enquanto guardado e enche ao avançar de fase.",
+	"A vitalidade do espírito guardião cai quando invocado, recupera enquanto guardado e a vitalidade restante é mantida ao mudar de fase.",
 	"Com vitalidade 0, o espírito guardião se guarda sozinho. Quando a barra de vitalidade recuperar pelo menos 30%, use Ctrl (R3 no controle) para invocá-lo de novo.",
 ]
 
@@ -292,7 +292,7 @@ const TIPS_RU: Array[String] = [
 	"Повторный выбор уже изученного боевого искусства повышает базовый уровень. Обычные вложения ограничены Lv.{mugong_max_level}, но снаряжение и эффекты могут поднять эффективный уровень выше.",
 	"Розыгрыши против разъярённого босса приносят в 1,5 раза больше золота.",
 	"Чем быстрее мяч, тем сильнее босса отбрасывает при отбивании. Держите высокий темп, чтобы сбивать его позицию.",
-	"Живучесть духа-хранителя убывает при призыве, восстанавливается в запасе и полностью заполняется при переходе этапа.",
+	"Живучесть духа-хранителя убывает при призыве, восстанавливается в запасе, а оставшийся запас переносится между этапами.",
 	"При 0 живучести дух-хранитель убирается сам. Когда шкала живучести восстановится хотя бы до 30%, нажмите Ctrl (R3 на геймпаде), чтобы призвать его снова.",
 ]
 

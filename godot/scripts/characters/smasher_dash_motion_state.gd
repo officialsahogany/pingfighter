@@ -20,8 +20,8 @@ var dash_acceleration_width_bonus: float = 0.0
 var dash_acceleration_height_bonus: float = 0.0
 var dash_acceleration_skill_level: int = 0
 var dash_skip_recovery: bool = false
-# 신비의 주사위 dash_distance 속도 배율(시작 시 1회 스냅샷 — 대쉬 중
-# 커밋이 진행 중 대쉬를 소급 변경하지 않는다).
+# 수련·샘터 기도·신비의 주사위가 합성된 거리 배율(시작 시 1회 스냅샷 —
+# 대쉬 중 커밋이 진행 중 대쉬를 소급 변경하지 않는다).
 var dash_distance_multiplier: float = 1.0
 var dash_stun_timer: float = 0.0
 var dash_recovery_total_frames: float = 0.0

@@ -48,14 +48,14 @@ func _init() -> void:
 			"name_key": "grade_great_insight",
 			"tooltip_key": "grade_great_insight_tooltip",
 			"ko_name": "큰 깨달음",
-			"ko_tooltip": "하늘의 이치를 깨우쳐 상승무공 2개를 체득합니다",
+			"ko_tooltip": "하늘의 이치를 깨달아 상승무공 2개를 체득합니다",
 		},
 		{
 			"outcome": "byproduct", "count": 3,
 			"name_key": "grade_enlightenment",
 			"tooltip_key": "grade_enlightenment_tooltip",
 			"ko_name": "득도",
-			"ko_tooltip": "삼라만상의 이치를 깨우쳐 상승무공 3개를 체득합니다",
+			"ko_tooltip": "삼라만상의 이치를 통달하여 상승무공 3개를 체득합니다",
 		},
 	]
 	var native_locales: Array[String] = [
@@ -73,6 +73,36 @@ func _init() -> void:
 		LanguageSettings.LANGUAGE_SPANISH: {"side": "Desviación del qi", "byproduct": "Arte marcial superior"},
 		LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: {"side": "Desvio de qi", "byproduct": "Arte marcial superior"},
 		LanguageSettings.LANGUAGE_RUSSIAN: {"side": "Отклонение ци", "byproduct": "Высшее боевое искусство"},
+	}
+	var feedback22_tooltips := {
+		LanguageSettings.LANGUAGE_KOREAN: {
+			"great": "하늘의 이치를 깨달아 상승무공 2개를 체득합니다",
+			"enlightenment": "삼라만상의 이치를 통달하여 상승무공 3개를 체득합니다",
+		},
+		LanguageSettings.LANGUAGE_ENGLISH: {
+			"great": "By understanding the principles of heaven, you acquire 2 Superior Martial Arts",
+			"enlightenment": "By mastering the principles of all creation, you acquire 3 Superior Martial Arts",
+		},
+		LanguageSettings.LANGUAGE_CHINESE: {
+			"great": "领悟天理后，习得2门上乘武功",
+			"enlightenment": "通晓森罗万象之理后，习得3门上乘武功",
+		},
+		LanguageSettings.LANGUAGE_JAPANESE: {
+			"great": "天の理を悟ることで、上乗武功を2つ会得します",
+			"enlightenment": "森羅万象の理に通じ、上乗武功を3つ会得します",
+		},
+		LanguageSettings.LANGUAGE_SPANISH: {
+			"great": "Al comprender los principios del cielo, adquieres 2 artes marciales superiores",
+			"enlightenment": "Al dominar los principios de toda la creación, adquieres 3 artes marciales superiores",
+		},
+		LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: {
+			"great": "Ao compreender os princípios do céu, você adquire 2 artes marciais superiores",
+			"enlightenment": "Ao dominar os princípios de toda a criação, você adquire 3 artes marciais superiores",
+		},
+		LanguageSettings.LANGUAGE_RUSSIAN: {
+			"great": "Постигнув законы небес, вы осваиваете 2 высших боевых искусства",
+			"enlightenment": "В совершенстве постигнув законы всего сущего, вы осваиваете 3 высших боевых искусства",
+		},
 	}
 	for locale: String in LanguageSettings.SUPPORTED_LANGUAGES:
 		LanguageSettings.set_test_locale_override(locale)
@@ -117,6 +147,15 @@ func _init() -> void:
 					"Korean result-grade name and tooltip must preserve the requested literal for %s"
 					% str(grade_case.get("name_key", ""))
 				)
+		var expected_feedback22: Dictionary = feedback22_tooltips.get(locale, {}) as Dictionary
+		_expect(
+			PerkFusionLocalization.result_grade_tooltip("byproduct", 2)
+			== str(expected_feedback22.get("great", ""))
+			and PerkFusionLocalization.result_grade_tooltip("byproduct", 3)
+			== str(expected_feedback22.get("enlightenment", "")),
+			"%s grade tooltips must traverse the production count-to-tooltip path with the Feedback22 copy"
+			% locale
+		)
 		var animation_title := PerkFusionLocalization.text("animation_title")
 		_expect(
 			animation_title.ends_with("..")

@@ -154,25 +154,43 @@ func _verify_guardian_tip_semantics() -> void:
 	var basic_index: int = BattleLoadingTips.GUARDIAN_BASIC_TIP_INDEX
 	var duration_index: int = BattleLoadingTips.GUARDIAN_DURATION_TIP_INDEX
 	var advanced_index: int = BattleLoadingTips.GUARDIAN_ADVANCED_TIP_INDEX
+	var carryover_markers := {
+		LanguageSettings.LANGUAGE_KOREAN: ["이월", "전량 회복"],
+		LanguageSettings.LANGUAGE_ENGLISH: ["carries over", "refills on stage advance"],
+		LanguageSettings.LANGUAGE_CHINESE: ["保留剩余生命力", "推进关卡时回满"],
+		LanguageSettings.LANGUAGE_JAPANESE: ["残りの生命力を引き継ぐ", "ステージ進行で全回復"],
+		LanguageSettings.LANGUAGE_SPANISH: ["se conserva al cambiar de fase", "se rellena al avanzar de fase"],
+		LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: ["é mantida ao mudar de fase", "enche ao avançar de fase"],
+		LanguageSettings.LANGUAGE_RUSSIAN: ["переносится между этапами", "полностью заполняется при переходе этапа"],
+	}
 	_expect(BattleLoadingTips.BASIC_TIP_INDICES.has(basic_index), "guardian summon controls should be in the basic tier")
 	_expect(BattleLoadingTips.ADVANCED_TIP_INDICES.has(duration_index), "guardian duration flow should be in the advanced tier")
 	_expect(BattleLoadingTips.ADVANCED_TIP_INDICES.has(advanced_index), "guardian duration rules should be in the advanced tier")
 	for language in LanguageSettings.SUPPORTED_LANGUAGES:
 		var basic_text := BattleLoadingTips.tip_text_for_language(basic_index, str(language))
+		var duration_text := BattleLoadingTips.tip_text_for_language(duration_index, str(language))
 		var advanced_text := BattleLoadingTips.tip_text_for_language(advanced_index, str(language))
+		var markers: Array = carryover_markers.get(language, []) as Array
 		_expect(basic_text.contains("Ctrl"), "language '%s' guardian control tip should name Ctrl" % language)
 		_expect(basic_text.contains("R3"), "language '%s' guardian control tip should name R3" % language)
 		_expect(basic_text.contains("6"), "language '%s' guardian control tip should name the 6-second stow gate" % language)
 		_expect(advanced_text.contains("30"), "language '%s' guardian duration tip should name the 30-percent resummon gate" % language)
 		_expect(advanced_text.contains("Ctrl"), "language '%s' guardian resummon tip should name Ctrl" % language)
 		_expect(advanced_text.contains("R3"), "language '%s' guardian resummon tip should name R3" % language)
+		_expect(
+			markers.size() == 2
+			and duration_text.contains(str(markers[0]))
+			and not duration_text.contains(str(markers[1])),
+			"language '%s' guardian vitality tip must describe carryover and remove the old full-refill claim"
+			% language
+		)
 	var ko_basic := BattleLoadingTips.tip_text_for_language(basic_index, "ko")
 	var ko_duration := BattleLoadingTips.tip_text_for_language(duration_index, "ko")
 	var ko_advanced := BattleLoadingTips.tip_text_for_language(advanced_index, "ko")
 	_expect(ko_basic.contains("자동으로 합류"), "Korean guardian tip should explain the automatic first summon")
 	_expect(ko_advanced.contains("자동 수납"), "Korean guardian duration tip should explain zero-duration auto-stow")
 	_expect(ko_duration.contains("소환 중") and ko_duration.contains("수납 중"), "Korean guardian duration tip should explain drain and recovery states")
-	_expect(ko_duration.contains("스테이지 전환"), "Korean guardian duration tip should explain stage refill")
+	_expect(ko_duration.contains("스테이지") and ko_duration.contains("이월"), "Korean guardian duration tip should explain stage carryover")
 	_expect(BattleLoadingTips.tip_text_for_language(21, "ko").contains("유효 경지"), "Korean Mugong tip should explain effective levels above the direct catalog cap")
 
 

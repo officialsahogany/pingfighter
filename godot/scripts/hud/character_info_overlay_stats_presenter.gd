@@ -38,13 +38,11 @@ const CHAIN_PERK_BONUS_IS_REDUCTION := {
 	"get_active_item_cooldown_msec": true,
 }
 const CHAIN_TRAINING_ID_BY_METHOD := {
-	"get_dash_duration_frames": "physique_dash_distance",
 	"get_dash_recovery_frames": "physique_dash_recovery",
 	"get_dash_recharge_frames": "physique_dash_recharge",
 	"get_active_item_cooldown_msec": "physique_active_item_cooldown",
 }
 const CHAIN_TRAINING_STAT_BY_METHOD := {
-	"get_dash_duration_frames": "dash_distance_bonus_pct",
 	"get_dash_recovery_frames": "dash_recovery_reduction_pct",
 	"get_dash_recharge_frames": "dash_recharge_reduction_pct",
 	"get_active_item_cooldown_msec": "active_item_cooldown_reduction_pct",
@@ -144,7 +142,8 @@ static func build_player_stat_rows(
 		dash_duration_steps if include_breakdown else null,
 		mythic_item_runtime
 	)
-	var dash_distance_multiplier: float = _mystic_dice_ratio(runtime_state, "dash_distance")
+	var dash_distance_multiplier: float = SmasherDashState.compute_dash_distance_multiplier(runtime_state)
+	var dash_distance_dice_multiplier: float = _mystic_dice_ratio(runtime_state, "dash_distance")
 	var dash_distance: float = max(1.0, SmasherDashActiveMotionResolver.compute_total_dash_distance(dash_duration_frames, dash_distance_multiplier))
 	var dash_recovery_steps: Array = []
 	var dash_recovery_seconds: float = frames_to_seconds(SmasherDashState.compute_dash_recovery_frames(
@@ -191,7 +190,7 @@ static func build_player_stat_rows(
 		),
 		with_breakdown(
 			delta_stat_row("활주 거리", format_dash_distance_value(dash_distance), base_dash_distance_value, dash_distance, true, stat_buff_color, stat_debuff_color).merged({"icon": "dash_range", "tooltip_body": "활주 한 번으로 이동하는 거리입니다. 길수록 먼 공도 한 번에 따라갈 수 있습니다."}),
-			dash_distance_breakdown(dash_duration_steps, runtime_state, mythic_item_runtime, dash_distance_multiplier) if include_breakdown else [],
+			dash_distance_breakdown(dash_duration_steps, runtime_state, mythic_item_runtime, dash_distance_dice_multiplier) if include_breakdown else [],
 			include_breakdown
 		),
 		with_breakdown(
@@ -645,7 +644,8 @@ static func _gauge_step_icon_id(source: String) -> String:
 
 
 # 대시 거리: 지속시간 스텝을 실거리 적분(compute_total_dash_distance)으로
-# 환산해 비율화한다 (감속 커브 탓에 지속시간 비율 ≠ 거리 비율).
+# 환산하고, 수련·기도·주사위의 직접 거리 배율은 별도 출처 행으로 붙인다
+# (감속 커브 탓에 지속시간 비율 ≠ 거리 비율).
 static func dash_distance_breakdown(duration_steps: Array, runtime_state: Object, mythic_item_runtime: Object, dice_multiplier: float) -> Array:
 	var entries: Array = []
 	for step_value in duration_steps:
@@ -673,13 +673,13 @@ static func dash_distance_breakdown(duration_steps: Array, runtime_state: Object
 		var is_perk_step: bool = dist_source == "perk"
 		if is_perk_step:
 			_append_ratio_entry(entries, _perk_source_label(runtime_state, "dash_jump"), _perk_bonus_ratio(runtime_state, "dash_jump", false), _perk_icon_id(runtime_state, "dash_jump"))
-			_append_ratio_entry(entries, _catalog_perk_label("physique_dash_distance", "비천보 수련"), _physique_training_ratio(runtime_state, "dash_distance_bonus_pct", false), "physique_dash_distance")
-			_append_ratio_entry(entries, "샘터 기도", _tower_spring_prayer_ratio(runtime_state, "dash_distance_bonus_pct", false))
 			continue
 		var label: String = _perk_source_label(runtime_state, "dash_jump") if is_perk_step else _dash_step_label(dist_source)
 		var icon_id: String = _perk_icon_id(runtime_state, "dash_jump") if is_perk_step else _dash_step_icon_id(dist_source)
 		_append_ratio_entry(entries, label, after_distance / before_distance, icon_id)
-	_append_ratio_entry(entries, "팔자윷",dice_multiplier, "mystic_dice")
+	_append_ratio_entry(entries, _catalog_perk_label("physique_dash_distance", "비천보 수련"), _physique_training_ratio(runtime_state, "dash_distance_bonus_pct", false), "physique_dash_distance")
+	_append_ratio_entry(entries, "샘터 기도", _tower_spring_prayer_ratio(runtime_state, "dash_distance_bonus_pct", false))
+	_append_ratio_entry(entries, "팔자윷", dice_multiplier, "mystic_dice")
 	return entries
 
 
@@ -1665,7 +1665,7 @@ static func effective_gauge_gain_per_hit(
 	))
 
 
-# 실전 대시 지속 체인 + 감속 커브 적분으로 계산한 실제 이동 거리.
+# 실전 대시 지속 체인 + 거리 배율 + 감속 커브 적분으로 계산한 실제 이동 거리.
 static func effective_dash_distance(
 	runtime_perk_state: Object,
 	registry: Object,
@@ -1679,7 +1679,7 @@ static func effective_dash_distance(
 	)
 	return max(1.0, SmasherDashActiveMotionResolver.compute_total_dash_distance(
 		duration_frames,
-		_mystic_dice_ratio(runtime_perk_state, "dash_distance")
+		SmasherDashState.compute_dash_distance_multiplier(runtime_perk_state)
 	))
 
 

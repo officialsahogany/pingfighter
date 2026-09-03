@@ -54,11 +54,8 @@ func _verify_catalog_and_acquisition_rules() -> void:
 	_expect(PhysiqueTrainingCatalog.TRAINING_IDS.size() == 11, "training catalog should contain eleven cards")
 	_expect(is_equal_approx(catalog.get_amount("physique_dash_recharge"), 4.0), "dash recharge training should grant 4 percent")
 	_expect(is_equal_approx(catalog.get_amount("physique_dash_recovery"), 6.0), "dash recovery training should grant 6 percent")
-	_expect(
-		is_equal_approx(catalog.get_amount("physique_dash_distance"), 20.0 / 3.0),
-		"dash distance training must keep the literal 20/3 percent contract that preserves 240px"
-	)
-	_expect(is_equal_approx(catalog.get_amount("physique_move_speed"), 4.0), "move speed training should grant 4 percent")
+	_expect(is_equal_approx(catalog.get_amount("physique_dash_distance"), 3.0), "dash distance training should grant 3 percent")
+	_expect(is_equal_approx(catalog.get_amount("physique_move_speed"), 3.0), "move speed training should grant 3 percent")
 	_expect(is_equal_approx(catalog.get_amount("physique_posture"), 5.0), "posture training should grant 5 percent")
 	_expect(is_equal_approx(catalog.get_amount("physique_paddle_size"), 2.0), "paddle training should grant 2 percent")
 	_expect(is_equal_approx(catalog.get_amount("physique_max_gauge"), 30.0), "max-vigor training should grant 30 flat")
@@ -165,7 +162,7 @@ func _verify_effective_ceilings() -> void:
 	for _index: int in range(30):
 		move_state.commit("physique_move_speed", catalog)
 	_expect(bool(move_state.can_acquire("physique_move_speed", catalog)), "ceiling-free trainings must never be gated out")
-	_expect(is_equal_approx(move_state.get_bonus("move_speed_bonus_pct", catalog), 120.0), "ceiling-free bonus should keep accumulating")
+	_expect(is_equal_approx(move_state.get_bonus("move_speed_bonus_pct", catalog), 90.0), "ceiling-free bonus should keep accumulating")
 
 
 # 재리뷰 P1: 카탈로그 고정 천장은 수련 누적치만 본다 — 기보유 이관 무공과 합성되는
@@ -463,16 +460,14 @@ func _verify_dispatch_and_stat_queries() -> void:
 	_expect(debug_state.get_physique_training_count("physique_move_speed") == 1, "a debug training grant should increment its acquisition count")
 	var move_state := _state_with_training("physique_move_speed")
 	move_state.runtime_skill_levels["item_polish"] = 5
-	_expect(is_equal_approx(move_state.get_player_speed_multiplier(), 1.04), "polish should not amplify the 4 percent training bonus")
+	_expect(is_equal_approx(move_state.get_player_speed_multiplier(), 1.03), "polish should not amplify the 3 percent training bonus")
 	var dash_state := _state_with_training("physique_dash_recharge")
 	_expect(is_equal_approx(dash_state.get_dash_recharge_frames(100.0), 96.0), "dash recharge training should reduce frames by 4 percent")
 	var recovery_state := _state_with_training("physique_dash_recovery")
 	_expect(is_equal_approx(recovery_state.get_dash_recovery_frames(100.0), 94.0), "dash recovery training should reduce frames by 6 percent")
 	var distance_state := _state_with_training("physique_dash_distance")
-	_expect(
-		is_equal_approx(distance_state.get_dash_duration_frames(100.0), 100.0 * (1.0 + (20.0 / 3.0) / 100.0)),
-		"dash distance training must apply the literal 20/3 percent duration contract"
-	)
+	_expect(is_equal_approx(distance_state.get_dash_duration_frames(100.0), 100.0), "dash distance training must not change dash duration")
+	_expect(is_equal_approx(distance_state.get_dash_distance_multiplier(), 1.03), "dash distance training must apply the 3 percent distance multiplier")
 	var paddle_state := _state_with_training("physique_paddle_size")
 	_expect(is_equal_approx(paddle_state.get_player_paddle_size_multiplier(), 1.02), "paddle training should add 2 percent")
 	var live_paddle_state := RuntimePerkState.new()
@@ -622,7 +617,7 @@ func _verify_character_info_source_attribution() -> void:
 		null,
 		Callable(self, "_neutral_multiplier")
 	)
-	_expect(is_equal_approx(_ratio_for_label(move_entries, "유운보 수련"), 1.04), "character-info move speed should attribute the 4 percent source to Yuunbo training")
+	_expect(is_equal_approx(_ratio_for_label(move_entries, "유운보 수련"), 1.03), "character-info move speed should attribute the 3 percent source to Yuunbo training")
 
 	var hit_state := _state_with_training("physique_hit_gauge")
 	var gauge_entries: Array = CharacterInfoOverlayStatsPresenter.gauge_breakdown_from_steps(
