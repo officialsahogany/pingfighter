@@ -108,7 +108,10 @@ func _verify_item_egg_replace_absorb_choice() -> void:
 	_expect((absorb_fixture.owner.lingpet_owned_pet_ids as Array) == ["maribo"], "item-egg Absorb must keep the current live guardian")
 	_expect(bool(absorb_fixture.owner.lingpet_collection.get(absorb_pending, false)), "item-egg Absorb must preserve the incoming identity in collection history")
 	var result: Dictionary = absorb_fixture.runtime.get_guardian_enhance_last_result_for_tests()
-	_expect(bool(result.get("accepted", false)), "item-egg Absorb must grant exactly one accepted Guardian Enhancement")
+	_expect(bool(result.get("accepted", false)), "item-egg Absorb must grant an accepted Guardian Enhancement batch")
+	var enhancement_count := int(result.get("sequence_total", 0))
+	_expect(enhancement_count >= 1 and enhancement_count <= 5, "item-egg Absorb must roll 1..5 Guardian Enhancements")
+	_expect(int(result.get("sequence_index", 0)) == 1, "item-egg Absorb must present the first sequential enhancement before queued results")
 	_expect(str(result.get("trigger_source", "")) == "absorb", "item-egg Absorb must use the shared absorption enhancement source")
 	_cleanup(absorb_fixture.runtime)
 

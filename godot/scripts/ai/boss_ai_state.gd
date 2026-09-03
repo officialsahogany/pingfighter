@@ -398,6 +398,21 @@ func _update_motion(delta: float, boss_pos: Vector2, boss_vel: float, context: D
 			"boss_vel": 0.0,
 		}
 
+	# ED stationary skill clips own the boss position for their exact authored
+	# windows. Cancel both an in-flight dash and its recovery so an activation
+	# cannot slide now or resume stale dash motion after the clip releases.
+	if _is_stage1_stationary_skill_motion_active(context):
+		boss_dash_active = false
+		boss_dash_timer_frames = 0.0
+		boss_dash_direction = 0
+		boss_dash_stun_timer_frames = 0.0
+		boss_dash_stun_total_frames = 0.0
+		_stage7_superspeed_was_active = false
+		return {
+			"boss_pos": boss_pos,
+			"boss_vel": 0.0,
+		}
+
 	if bool(context.get("stage1_dalji_spinning_top_freeze_active", false)):
 		return {
 			"boss_pos": boss_pos,
@@ -696,6 +711,15 @@ func _apply_stage2_speed_defense_initial_velocity(
 	if boss_vel * float(target_dir) >= initial_speed:
 		return boss_vel
 	return float(target_dir) * initial_speed
+
+
+func _is_stage1_stationary_skill_motion_active(context: Dictionary) -> bool:
+	return (
+		bool(context.get("stage1_gaksital_fan_throw_stationary_active", false))
+		or bool(context.get("stage1_gaksital_fan_wind_stationary_active", false))
+		or bool(context.get("stage1_pododaejang_patrol_guards_stationary_active", false))
+		or bool(context.get("stage1_pododaejang_arrest_rope_stationary_active", false))
+	)
 
 
 func _reset_boss_dash() -> void:

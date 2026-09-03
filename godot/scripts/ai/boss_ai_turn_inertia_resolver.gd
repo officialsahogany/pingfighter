@@ -85,6 +85,8 @@ static func get_movement_slow_multiplier(context: Dictionary) -> float:
 		multiplier *= clamp(float(context.get("lingpet_star_coil_boss_slow_multiplier", 0.4)), 0.05, 1.0)
 	if bool(context.get("lingpet_dwarf_magic_boss_slow_active", false)):
 		multiplier *= clamp(float(context.get("lingpet_dwarf_magic_boss_slow_multiplier", 0.55)), 0.05, 1.0)
+	if bool(context.get("stage1_pododaejang_arrest_rope_boss_slow_active", false)):
+		multiplier *= clamp(float(context.get("stage1_pododaejang_arrest_rope_boss_slow_multiplier", 0.70)), 0.05, 1.0)
 	# Molotov fire already owns hard movement obstruction through the post-AI
 	# barrier in boss_ai_state. Keep its lingering fire slow as a standalone
 	# smooth-return feel, but do not stack it on top of dedicated boss-slow debuffs.

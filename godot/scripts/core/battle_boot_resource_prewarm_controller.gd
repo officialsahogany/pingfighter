@@ -1,6 +1,7 @@
 extends RefCounted
 
 const CharacterInfoLingpetPrewarmFilter := preload("res://scripts/hud/character_info_lingpet_prewarm_filter.gd")
+const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
 const TowerAscentFeatureFlags := preload(
 	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
@@ -57,6 +58,7 @@ const GAME_AUDIO_MODULE_KEY := "game_audio"
 const STAGE_LANDING_INTRO_MODULE_KEY := "stage_landing_intro"
 const STAGE_BALL_SPAWN_INTRO_MODULE_KEY := "stage_ball_spawn_intro"
 const MYTHIC_ITEM_RUNTIME_MODULE_KEY := "mythic_item_runtime"
+const LINGPET_ACQUIRE_CUTIN_OVERLAY_HOST_MODULE_KEY := "lingpet_acquire_cutin_overlay_host"
 const MYTHIC_RUNTIME_PREWARM_DISPATCH_REVERSE_FIXTURE_ENV := "VENOM_MIST_DISABLE_BOOT_PREWARM_DISPATCH_FIXTURE"
 const TOWER_ASCENT_FLOW_OWNER_MODULE_KEY := "tower_ascent_flow_owner"
 const TOWER_START_CARD_STATE_MODULE_KEY := "tower_start_card_state"
@@ -103,6 +105,9 @@ var battle_character_info_prewarmed: bool = false
 var battle_character_info_lingpet_prewarmed_for_key := ""
 var battle_character_info_lingpet_prewarm_pet_ids: Array[String] = []
 var battle_lingpet_overflow_choice_assets_prewarmed := false
+var battle_guardian_egg_cutin_assets_prewarmed := false
+var battle_guardian_egg_cutin_prewarm_pet_ids: Array[String] = []
+var battle_guardian_egg_cutin_prewarm_pet_index := 0
 var battle_stage_clear_result_shell_prewarmed: bool = false
 var battle_stage_clear_result_prewarmed: bool = false
 var battle_stage_clear_result_prewarmed_for := ""
@@ -521,6 +526,22 @@ func _run_stage_runtime_prewarm_step(
 			elif lingpet_runtime != null and lingpet_runtime.has_method("prewarm_assets"):
 				lingpet_runtime.prewarm_assets()
 			if (
+				not battle_guardian_egg_cutin_assets_prewarmed
+				and not _require_threaded_module_instance_ready(
+					module_getter,
+					LINGPET_ACQUIRE_CUTIN_OVERLAY_HOST_MODULE_KEY
+				)
+			):
+				stage_runtime_prewarm_detail_label = "lingpet.guardian_egg_cutin.instance"
+				return false
+			if not _prewarm_guardian_egg_cutin_assets_step(
+				module_getter,
+				perf_logger,
+				"process.frame.stage_runtime_prewarm.step.%d.lingpet_runtime.guardian_egg_cutin" % step_index
+			):
+				stage_runtime_prewarm_detail_label = "lingpet.guardian_egg_cutin.%02d" % battle_guardian_egg_cutin_prewarm_pet_index
+				return false
+			if (
 				not is_deferred_runtime_prewarm_enabled()
 				and not _prewarm_lingpet_overflow_choice_assets_step(module_getter)
 			):
@@ -541,6 +562,45 @@ func _run_stage_runtime_prewarm_step(
 			else:
 				return _run_battle_pso_prewarmer_step(owner)
 	return true
+
+
+func _prewarm_guardian_egg_cutin_assets_step(
+	module_getter: Callable,
+	perf_logger: Object = null,
+	perf_label_prefix: String = ""
+) -> bool:
+	if battle_guardian_egg_cutin_assets_prewarmed:
+		return true
+	if battle_guardian_egg_cutin_prewarm_pet_ids.is_empty():
+		battle_guardian_egg_cutin_prewarm_pet_ids = LingpetCatalog.get_pet_ids()
+		if battle_guardian_egg_cutin_prewarm_pet_ids.is_empty():
+			battle_guardian_egg_cutin_prewarm_pet_ids = ["maribo"]
+	if battle_guardian_egg_cutin_prewarm_pet_index >= battle_guardian_egg_cutin_prewarm_pet_ids.size():
+		battle_guardian_egg_cutin_prewarm_pet_ids.clear()
+		battle_guardian_egg_cutin_prewarm_pet_index = 0
+		battle_guardian_egg_cutin_assets_prewarmed = true
+		return true
+	var host: Object = _get_module(
+		module_getter,
+		LINGPET_ACQUIRE_CUTIN_OVERLAY_HOST_MODULE_KEY
+	)
+	if host == null or not host.has_method("prewarm_pet_assets_step"):
+		battle_guardian_egg_cutin_assets_prewarmed = true
+		return true
+	var pet_id := str(
+		battle_guardian_egg_cutin_prewarm_pet_ids[
+			battle_guardian_egg_cutin_prewarm_pet_index
+		]
+	)
+	if not bool(host.prewarm_pet_assets_step(
+		pet_id,
+		false,
+		perf_logger,
+		perf_label_prefix
+	)):
+		return false
+	battle_guardian_egg_cutin_prewarm_pet_index += 1
+	return false
 
 
 func prewarm_tower_ascent_muhon_collection(

@@ -39,6 +39,7 @@ const TowerAscentNodeModalLocalization := preload(
 const LanguageSettings := preload(
 	"res://scripts/core/language_settings.gd"
 )
+const STORAGE_SCOPE_ONLY_ENV := "BACKLOG_EG_TRAINING_SCOPE_ONLY"
 
 var _failures: Array[String] = []
 var _initial_route_seed := (
@@ -188,15 +189,22 @@ class FakeRegistry:
 
 func _init() -> void:
 	PerkConversionFlags.debug_set_enabled(true)
-	_verify_no_storage_offer_repeated_choice_cost_curve_and_snapshot()
-	_verify_storage_offer_keeps_nonstorage_training_repeatable()
-	_verify_finite_maximum_rejection_is_no_op()
-	_verify_unlimited_physique_level_contract()
-	_verify_saturated_fallback_and_candidate_shortage_boundary()
-	_verify_insufficient_muhon_and_grant_rejection_are_no_ops()
-	_verify_training_subtitle_locales()
-	_verify_flag_off_is_untouched()
-	_verify_source_contract()
+	if OS.get_environment(STORAGE_SCOPE_ONLY_ENV) == "1":
+		_verify_no_storage_offer_repeated_choice_cost_curve_and_snapshot()
+		_verify_storage_offer_limits_each_node_to_one_training()
+		_verify_storage_node_limit_locales()
+		_verify_source_contract()
+	else:
+		_verify_no_storage_offer_repeated_choice_cost_curve_and_snapshot()
+		_verify_storage_offer_limits_each_node_to_one_training()
+		_verify_finite_maximum_rejection_is_no_op()
+		_verify_unlimited_physique_level_contract()
+		_verify_saturated_fallback_and_candidate_shortage_boundary()
+		_verify_insufficient_muhon_and_grant_rejection_are_no_ops()
+		_verify_training_subtitle_locales()
+		_verify_storage_node_limit_locales()
+		_verify_flag_off_is_untouched()
+		_verify_source_contract()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	PerkConversionFlags.debug_set_enabled(false)
 
@@ -334,25 +342,26 @@ func _verify_no_storage_offer_repeated_choice_cost_curve_and_snapshot() -> void:
 		"the second training node must debit only its reset cost and append one history record"
 	)
 
-	var all_generated := flow.get_generated_training_offers()
 	var snapshot := flow.export_persistable_snapshot()
 	_expect((snapshot.get("generated_training_offers", []) as Array).size() == 2, "both training-node offers must be part of the stable run snapshot")
 	_expect((snapshot.get("training_history", []) as Array).size() == 7, "all repeated and next-node transactions must be part of the run snapshot")
 	_expect((snapshot.get("build_state", {}) as Dictionary).has("runtime_perk_snapshot"), "runtime perk build state must use its existing save codec")
-	var restored_runtime := FakeRuntimePerkState.new()
-	var restored_catalog := FakeRuntimePerkCatalog.new()
-	var restored_registry := _build_registry(restored_runtime, restored_catalog)
-	var restored := TowerAscentFlowOwner.new()
-	_expect(restored.restore_snapshot(snapshot, Callable(), FakeOwner.new(), restored_registry), "stable training snapshot must restore")
-	_expect(restored_catalog.choice_calls == 0, "restoring a training node must not query or reroll Mugong choices")
-	_expect(var_to_bytes(restored.get_generated_training_offers()) == var_to_bytes(all_generated), "restored training offers must match byte-for-byte")
-	_expect(restored_runtime.restore_calls == 1 and restored_runtime.apply_calls == 0, "restore must use the runtime-perk save codec without replaying grants")
-	_expect(_sum_dictionary_int_values(restored_runtime.training_counts) == 7, "restore must keep all seven training levels across both production node visits")
+	if OS.get_environment(STORAGE_SCOPE_ONLY_ENV) != "1":
+		var all_generated := flow.get_generated_training_offers()
+		var restored_runtime := FakeRuntimePerkState.new()
+		var restored_catalog := FakeRuntimePerkCatalog.new()
+		var restored_registry := _build_registry(restored_runtime, restored_catalog)
+		var restored := TowerAscentFlowOwner.new()
+		_expect(restored.restore_snapshot(snapshot, Callable(), FakeOwner.new(), restored_registry), "stable training snapshot must restore")
+		_expect(restored_catalog.choice_calls == 0, "restoring a training node must not query or reroll Mugong choices")
+		_expect(var_to_bytes(restored.get_generated_training_offers()) == var_to_bytes(all_generated), "restored training offers must match byte-for-byte")
+		_expect(restored_runtime.restore_calls == 1 and restored_runtime.apply_calls == 0, "restore must use the runtime-perk save codec without replaying grants")
+		_expect(_sum_dictionary_int_values(restored_runtime.training_counts) == 7, "restore must keep all seven training levels across both production node visits")
+		_finish_flow(restored, null)
 	_finish_flow(flow, owner)
-	_finish_flow(restored, null)
 
 
-func _verify_storage_offer_keeps_nonstorage_training_repeatable() -> void:
+func _verify_storage_offer_limits_each_node_to_one_training() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	var runtime_state := FakeRuntimePerkState.new()
 	var unlock_store := FakeUnlockStore.new()
@@ -365,7 +374,7 @@ func _verify_storage_offer_keeps_nonstorage_training_repeatable() -> void:
 	var owner := FakeOwner.new()
 	var flow := TowerAscentFlowOwner.new()
 	_expect(flow.begin_vertical_slice(owner, Callable(), {
-		"run_id": "training-storage-run-contract",
+		"run_id": "training-storage-node-contract",
 		"map_seed": _initial_route_seed,
 		"node_modal_kind": "training",
 		"run_state": {"muhon": 20},
@@ -383,12 +392,9 @@ func _verify_storage_offer_keeps_nonstorage_training_repeatable() -> void:
 	var first_action: Dictionary = (
 		nonstorage_actions[0] if nonstorage_actions.size() > 0 else {}
 	)
-	var different_action: Dictionary = (
-		nonstorage_actions[1] if nonstorage_actions.size() > 1 else {}
-	)
 	var first_result := flow.execute_node_action(
 		str(first_action.get("id", "")),
-		"training-storage-run:first"
+		"training-storage-node:first"
 	)
 	_expect(
 		bool(first_result.get("applied", false))
@@ -397,172 +403,187 @@ func _verify_storage_offer_keeps_nonstorage_training_repeatable() -> void:
 	)
 	var after_first_actions: Array = flow.get_node_modal_view_model().get("actions", [])
 	_expect(
-		_count_enabled_training_actions(after_first_actions) == 4,
-		"one arbitrary success must leave every affordable storage-offer card enabled"
+		_count_enabled_training_actions(after_first_actions) == 0,
+		"one arbitrary success must disable every training card at a storage-offer node"
 	)
-	var second_result := flow.execute_node_action(
-		str(different_action.get("id", "")),
-		"training-storage-run:different"
-	)
-	_expect(
-		bool(second_result.get("applied", false))
-		and int(second_result.get("training", {}).get("cost", -1)) == 1,
-		"remaining Muhon must allow a different training after the first success"
-	)
-	var repeated_result := flow.execute_node_action(
-		str(first_action.get("id", "")),
-		"training-storage-run:repeat"
-	)
-	_expect(
-		bool(repeated_result.get("applied", false))
-		and int(repeated_result.get("training", {}).get("cost", -1)) == 2,
-		"remaining Muhon must allow the same training to repeat at the next arithmetic cost"
-	)
-	var pre_storage_history: Array[Dictionary] = flow.get_training_history()
-	_expect(
-		pre_storage_history.size() == 3
-		and int(pre_storage_history[0].get("cost", -1)) == 1
-		and int(pre_storage_history[1].get("cost", -1)) == 1
-		and int(pre_storage_history[2].get("cost", -1)) == 2,
-		"storage-offer successes must advance the shared 1, 1, 2 cost curve"
-	)
-	var storage_result := flow.execute_node_action(
-		str(storage_action.get("id", "")),
-		"training-storage-run:storage"
-	)
-	_expect(
-		bool(storage_result.get("applied", false))
-		and int(storage_result.get("training", {}).get("cost", -1)) == 2,
-		"storage training must remain available until its one run-wide use commits"
-	)
-	var after_storage_actions: Array = flow.get_node_modal_view_model().get("actions", [])
-	var storage_after_use := _find_action_by_id(
-		after_storage_actions,
-		"training_stat:physique_storage"
-	)
-	_expect(
-		not bool(storage_after_use.get("enabled", true))
-		and str(storage_after_use.get("disabled_reason", ""))
-		== "training_storage_run_limit",
-		"only the storage card must disable after its run-wide use"
-	)
-	_expect(
-		_count_enabled_training_actions(after_storage_actions) == 3,
-		"using storage must leave all three non-storage cards enabled"
-	)
+	for action_value in after_first_actions:
+		if not (action_value is Dictionary):
+			continue
+		var action: Dictionary = action_value
+		if not str(action.get("id", "")).begins_with("training_stat:"):
+			continue
+		_expect(
+			str(action.get("disabled_reason", "")) == "training_storage_node_limit",
+			"every training card must publish the shared storage-node limit reason"
+		)
 	var prepared_rejection: Dictionary = flow.call(
 		"_prepare_training_timing_action",
 		"training_stat:physique_storage",
-		"training-storage-run:prepared-block"
+		"training-storage-node:prepared-block"
 	)
 	_expect(
 		not bool(prepared_rejection.get("prepared", true))
 		and str(prepared_rejection.get("reason", ""))
-		== "training_storage_run_limit",
-		"the timing prepare path must reject a stale second storage-card use"
+		== "training_storage_node_limit",
+		"the timing prepare path must reject every second choice at this node"
 	)
-	var balance_before_storage_rejection := int(
+	var balance_before_node_rejection := int(
 		flow.get_run_state_snapshot().get("muhon", -1)
 	)
-	var storage_rejection := flow.execute_node_action(
+	var node_rejection := flow.execute_node_action(
 		"training_stat:physique_storage",
-		"training-storage-run:execute-block"
+		"training-storage-node:execute-block"
 	)
 	_expect(
-		str(storage_rejection.get("reason", "")) == "training_storage_run_limit",
-		"direct execution must reject only a second storage-card use"
+		str(node_rejection.get("reason", "")) == "training_storage_node_limit",
+		"direct execution must reject a second choice even when it targets storage"
 	)
 	_expect(
-		runtime_state.apply_calls == 4
-		and flow.get_training_history().size() == 4
+		runtime_state.apply_calls == 1
+		and flow.get_training_history().size() == 1
 		and int(flow.get_run_state_snapshot().get("muhon", -1))
-		== balance_before_storage_rejection,
-		"a rejected second storage use must not grant, debit, or append history"
+		== balance_before_node_rejection,
+		"a rejected second choice must not grant, debit, or append history"
 	)
-	var after_storage_repeat := flow.execute_node_action(
-		str(first_action.get("id", "")),
-		"training-storage-run:after-storage"
+	if OS.get_environment(STORAGE_SCOPE_ONLY_ENV) != "1":
+		var first_node_snapshot := flow.export_persistable_snapshot()
+		var restored_runtime := FakeRuntimePerkState.new()
+		var restored := TowerAscentFlowOwner.new()
+		_expect(restored.restore_snapshot(
+			first_node_snapshot,
+			Callable(),
+			FakeOwner.new(),
+			_build_registry(restored_runtime, FakeRuntimePerkCatalog.new(), unlock_store)
+		), "storage-node snapshot must restore")
+		var restored_actions: Array = restored.get_node_modal_view_model().get(
+			"actions",
+			[]
+		)
+		var restored_storage := _find_action_by_id(
+			restored_actions,
+			"training_stat:physique_storage"
+		)
+		_expect(
+			_count_enabled_training_actions(restored_actions) == 0
+			and str(restored_storage.get("disabled_reason", ""))
+			== "training_storage_node_limit",
+			"snapshot restore must preserve the completed storage-offer node gate"
+		)
+		_finish_flow(restored, null)
+
+		var legacy_snapshot := first_node_snapshot.duplicate(true)
+		var legacy_offers: Array = legacy_snapshot.get(
+			"generated_training_offers",
+			[]
+		)
+		_expect(
+			legacy_offers.size() == 1,
+			"storage-node legacy migration fixture must contain one generated offer"
+		)
+		if legacy_offers.size() == 1 and legacy_offers[0] is Dictionary:
+			var legacy_offer: Dictionary = (legacy_offers[0] as Dictionary).duplicate(true)
+			var legacy_choices: Array[Dictionary] = []
+			var storage_choice: Dictionary = {}
+			for choice_value: Variant in legacy_offer.get("stat_choices", []):
+				if not (choice_value is Dictionary):
+					continue
+				var legacy_choice: Dictionary = choice_value
+				if str(legacy_choice.get("id", "")) == "physique_storage":
+					storage_choice = legacy_choice.duplicate(true)
+				else:
+					legacy_choices.append(legacy_choice.duplicate(true))
+			var physique_catalog := PhysiqueTrainingCatalog.new()
+			legacy_choices.append(physique_catalog.build_card("physique_max_gauge", 0))
+			legacy_choices.append(physique_catalog.build_card("physique_hit_gauge", 0))
+			legacy_choices.append(storage_choice)
+			legacy_offer["offer_version"] = (
+				TowerAscentTrainingOfferBuilder.MIXED_REWARD_OFFER_VERSION
+			)
+			legacy_offer["stat_choices"] = legacy_choices
+			legacy_snapshot["generated_training_offers"] = [legacy_offer]
+			var legacy_restored := TowerAscentFlowOwner.new()
+			_expect(legacy_restored.restore_snapshot(
+				legacy_snapshot,
+				Callable(),
+				FakeOwner.new(),
+				_build_registry(
+					FakeRuntimePerkState.new(),
+					FakeRuntimePerkCatalog.new(),
+					unlock_store
+				)
+			), "legacy six-card storage-offer snapshot must restore")
+			var migrated_offers := legacy_restored.get_generated_training_offers()
+			var migrated_offer: Dictionary = (
+				migrated_offers[0] if migrated_offers.size() == 1 else {}
+			)
+			var legacy_actions: Array = legacy_restored.get_node_modal_view_model().get(
+				"actions",
+				[]
+			)
+			_expect(
+				str(migrated_offer.get("offer_version", ""))
+				== TowerAscentTrainingOfferBuilder.TRAINING_OFFER_VERSION
+				and str(migrated_offer.get("migration", "")) == "legacy_v2_four_card"
+				and (migrated_offer.get("stat_choices", []) as Array).size() == 4
+				and _choice_ids(migrated_offer.get("stat_choices", [])).has(
+					"physique_storage"
+				),
+				"legacy v2 offer must migrate without losing its storage presence"
+			)
+			_expect(
+				_count_enabled_training_actions(legacy_actions) == 0,
+				"legacy migration must preserve the completed storage-offer node gate"
+			)
+			_finish_flow(legacy_restored, null)
+	var first_training_node_id := str(flow.get("_current_node_id"))
+	flow.debug_advance_to_route_aim()
+	_expect(
+		_advance_route_to_training_node_modal(flow, owner),
+		"the storage contract seed must enter its adjacent second training node"
+	)
+	var second_training_node_id := str(flow.get("_current_node_id"))
+	_expect(
+		not first_training_node_id.is_empty()
+		and second_training_node_id != first_training_node_id,
+		"the storage reset leg must use two distinct production node ids"
+	)
+	var second_actions: Array = flow.get_node_modal_view_model().get("actions", [])
+	var second_storage := _find_action_by_id(
+		second_actions,
+		"training_stat:physique_storage"
 	)
 	_expect(
-		bool(after_storage_repeat.get("applied", false))
-		and int(after_storage_repeat.get("training", {}).get("cost", -1)) == 3
-		and int(flow.get_run_state_snapshot().get("muhon", -1)) == 11,
-		"non-storage training must continue after storage at the fifth-success cost"
+		bool(second_storage.get("enabled", false))
+		and str(second_storage.get("disabled_reason", "")).is_empty(),
+		"a later training node must offer Storage Art again without a run-wide lock"
+	)
+	var second_storage_result := flow.execute_node_action(
+		"training_stat:physique_storage",
+		"training-storage-node:second-node-storage"
+	)
+	_expect(
+		bool(second_storage_result.get("applied", false))
+		and int(second_storage_result.get("training", {}).get("cost", -1)) == 1,
+		"Storage Art must commit at the later node with its node-local reset cost"
+	)
+	var after_second_storage: Array = flow.get_node_modal_view_model().get("actions", [])
+	_expect(
+		_count_enabled_training_actions(after_second_storage) == 0,
+		"choosing Storage Art itself must also finish every training card at that node"
+	)
+	_expect(
+		runtime_state.apply_calls == 2
+		and int(runtime_state.training_counts.get("physique_storage", 0)) == 1
+		and flow.get_training_history().size() == 2,
+		"the two-node leg must commit one non-storage level and one Storage Art level"
 	)
 	var snapshot := flow.export_persistable_snapshot()
-	var restored_runtime := FakeRuntimePerkState.new()
-	var restored := TowerAscentFlowOwner.new()
-	_expect(restored.restore_snapshot(
-		snapshot,
-		Callable(),
-		FakeOwner.new(),
-		_build_registry(restored_runtime, FakeRuntimePerkCatalog.new(), unlock_store)
-	), "storage-run snapshot must restore")
-	var restored_actions: Array = restored.get_node_modal_view_model().get("actions", [])
-	var restored_storage := _find_action_by_id(
-		restored_actions,
-		"training_stat:physique_storage"
-	)
 	_expect(
-		not bool(restored_storage.get("enabled", true))
-		and str(restored_storage.get("disabled_reason", ""))
-		== "training_storage_run_limit"
-		and _count_enabled_training_actions(restored_actions) == 3,
-		"snapshot restore must preserve only the run-wide storage-card gate"
-	)
-	var legacy_snapshot := snapshot.duplicate(true)
-	var legacy_offer: Dictionary = (
-		(legacy_snapshot.get("generated_training_offers", []) as Array)[0] as Dictionary
-	).duplicate(true)
-	var legacy_choices: Array[Dictionary] = []
-	var storage_choice: Dictionary = {}
-	for choice_value: Variant in legacy_offer.get("stat_choices", []):
-		if not (choice_value is Dictionary):
-			continue
-		var legacy_choice: Dictionary = choice_value
-		if str(legacy_choice.get("id", "")) == "physique_storage":
-			storage_choice = legacy_choice.duplicate(true)
-		else:
-			legacy_choices.append(legacy_choice.duplicate(true))
-	var physique_catalog := PhysiqueTrainingCatalog.new()
-	legacy_choices.append(physique_catalog.build_card("physique_max_gauge", 0))
-	legacy_choices.append(physique_catalog.build_card("physique_hit_gauge", 0))
-	legacy_choices.append(storage_choice)
-	legacy_offer["offer_version"] = TowerAscentTrainingOfferBuilder.MIXED_REWARD_OFFER_VERSION
-	legacy_offer["stat_choices"] = legacy_choices
-	legacy_snapshot["generated_training_offers"] = [legacy_offer]
-	var legacy_restored := TowerAscentFlowOwner.new()
-	_expect(legacy_restored.restore_snapshot(
-		legacy_snapshot,
-		Callable(),
-		FakeOwner.new(),
-		_build_registry(FakeRuntimePerkState.new(), FakeRuntimePerkCatalog.new(), unlock_store)
-	), "legacy six-card storage-offer snapshot must restore")
-	var migrated_offers := legacy_restored.get_generated_training_offers()
-	var migrated_offer: Dictionary = migrated_offers[0] if migrated_offers.size() == 1 else {}
-	_expect(
-		str(migrated_offer.get("offer_version", ""))
-		== TowerAscentTrainingOfferBuilder.TRAINING_OFFER_VERSION
-		and str(migrated_offer.get("migration", "")) == "legacy_v2_four_card"
-		and (migrated_offer.get("stat_choices", []) as Array).size() == 4
-		and _choice_ids(migrated_offer.get("stat_choices", [])).has("physique_storage"),
-		"legacy v2 six-card offer must migrate without rerolling away its storage presence"
-	)
-	var legacy_actions: Array = legacy_restored.get_node_modal_view_model().get("actions", [])
-	var legacy_storage := _find_action_by_id(
-		legacy_actions,
-		"training_stat:physique_storage"
-	)
-	_expect(
-		not bool(legacy_storage.get("enabled", true))
-		and str(legacy_storage.get("disabled_reason", ""))
-		== "training_storage_run_limit"
-		and _count_enabled_training_actions(legacy_actions) == 3,
-		"legacy offer migration must keep only the previously used storage card blocked"
+		(snapshot.get("generated_training_offers", []) as Array).size() == 2
+		and (snapshot.get("training_history", []) as Array).size() == 2,
+		"the stable snapshot must retain both storage-offer nodes and their node-local results"
 	)
 	_finish_flow(flow, owner)
-	_finish_flow(restored, null)
-	_finish_flow(legacy_restored, null)
 
 
 func _verify_finite_maximum_rejection_is_no_op() -> void:
@@ -592,12 +613,12 @@ func _verify_finite_maximum_rejection_is_no_op() -> void:
 	var final_purchase := flow.execute_node_action(action_id, "training-maximum:final")
 	_expect(bool(final_purchase.get("accepted", false)) and bool(final_purchase.get("applied", false)), "finite training final level must commit")
 	var maximum_action := _find_action_by_id(flow.get_node_modal_view_model().get("actions", []), action_id)
-	_expect(not bool(maximum_action.get("enabled", true)), "storage training must disable after its run-wide use")
-	_expect(str(maximum_action.get("disabled_reason", "")) == "training_storage_run_limit", "the storage-only run gate must take precedence after the successful final level")
+	_expect(not bool(maximum_action.get("enabled", true)), "storage training must disable after the node's one success")
+	_expect(str(maximum_action.get("disabled_reason", "")) == "training_storage_node_limit", "the storage-node gate must take precedence after the successful final level")
 	_expect(str(maximum_action.get("payload", {}).get("choice", {}).get("level_text", "")) == "5/5", "finite training maximum card must show current and maximum")
 	var muhon_before_rejection := int(flow.get_run_state_snapshot().get("muhon", -1))
 	var rejected := flow.execute_node_action(action_id, "training-maximum:blocked")
-	_expect(str(rejected.get("reason", "")) == "training_storage_run_limit", "direct execution must reject a second storage use in the same run")
+	_expect(str(rejected.get("reason", "")) == "training_storage_node_limit", "direct execution must reject a second training at the same storage node")
 	_expect(int(flow.get_run_state_snapshot().get("muhon", -1)) == muhon_before_rejection and runtime_state.apply_calls == 1, "finite-maximum rejection must not grant or debit")
 	_finish_flow(flow, owner)
 
@@ -734,6 +755,28 @@ func _verify_training_subtitle_locales() -> void:
 	LanguageSettings.set_test_locale_override("")
 
 
+func _verify_storage_node_limit_locales() -> void:
+	var expected := {
+		LanguageSettings.LANGUAGE_KOREAN: "수납술이 등장한 수련장에서는 한 번만 수련할 수 있습니다.",
+		LanguageSettings.LANGUAGE_ENGLISH: "You can train only once at a training hall where Storage Art appears.",
+		LanguageSettings.LANGUAGE_CHINESE: "在出现收纳术的修炼场中只能修炼一次。",
+		LanguageSettings.LANGUAGE_JAPANESE: "収納術が登場する修練場では、一度だけ修練できます。",
+		LanguageSettings.LANGUAGE_SPANISH: "Solo puedes entrenar una vez en una sala donde aparezca el Entrenamiento de Almacenamiento.",
+		LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: "Em uma sala onde apareça o Treino de Armazenamento, você só pode treinar uma vez.",
+		LanguageSettings.LANGUAGE_RUSSIAN: "В зале, где доступно Искусство Хранения, можно тренироваться только один раз.",
+	}
+	for locale: String in LanguageSettings.SUPPORTED_LANGUAGES:
+		LanguageSettings.set_test_locale_override(locale)
+		var message := TowerAscentNodeModalLocalization.text(
+			TowerAscentNodeModalLocalization.KEY_TRAINING_STORAGE_NODE_LIMIT
+		)
+		_expect(
+			message == str(expected.get(locale, "")),
+			"%s storage-node limit must use its registered locale copy" % locale
+		)
+	LanguageSettings.set_test_locale_override("")
+
+
 func _verify_flag_off_is_untouched() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(false)
 	var runtime_state := FakeRuntimePerkState.new()
@@ -760,9 +803,14 @@ func _verify_source_contract() -> void:
 	_expect(tuning_source.contains("TEMP_PHASE_C_TRAINING_STAT_BASE_COST := 1"), "training cost must retain its Tower tuning base")
 	_expect(tuning_source.contains("TEMP_PHASE_C_TRAINING_STAT_COST_STEP_SUCCESSES := 2"), "training cost must advance every two successes")
 	_expect(
-		flow_source.contains("_is_storage_training_used_this_run")
-		and flow_source.contains("training_storage_run_limit"),
-		"display, prepare, and execution paths must share the storage-only run gate"
+		flow_source.contains("_is_storage_training_node_complete")
+		and flow_source.contains("training_storage_node_limit"),
+		"display, prepare, and execution paths must share the storage-offer node gate"
+	)
+	_expect(
+		not flow_source.contains("_is_storage_training_used_this_run")
+		and not flow_source.contains("training_storage_run_limit"),
+		"Storage Art must not retain a run-wide training lock"
 	)
 	_expect(
 		not flow_source.contains("_is_training_visit_complete")

@@ -142,7 +142,10 @@ func _verify_pododaejang_production_combat_routes() -> void:
 	var guard_context: Dictionary = patrol.get_draw_context()
 	var guards: Array = guard_context.get("stage1_pododaejang_patrol_guards", [])
 	_expect(guards.size() == 2, "Patrol Guards should spawn exactly two guards")
+	_expect(str(guard_context.get("stage1_pododaejang_patrol_guards_phase", "")) == "summoning", "Patrol Guards should begin with the one-second beckoning motion")
+	_expect(not bool(guard_context.get("stage1_pododaejang_patrol_guards_active", true)), "Patrol Guards should stay offscreen during beckoning")
 	_expect(audio.whip_calls == 1, "Patrol Guards activation should play its summon cue once")
+	patrol.update_and_collide(60.0, {}, context, deps)
 	effects.update(4.0, context, deps)
 	_expect(cooldown.is_ready("arrest_rope"), "production effects update should ready Arrest Rope at 20 seconds")
 
@@ -161,7 +164,7 @@ func _verify_pododaejang_production_combat_routes() -> void:
 	)
 	_expect(rope.get_phase() == "throwing", "production boss-hit path should start Arrest Rope")
 	_expect(audio.whip_calls == 2, "Arrest Rope throw should play its throw cue")
-	effects.update(0.75, context, deps)
+	effects.update(0.70, context, deps)
 	_expect(rope.get_phase() == "bound", "Arrest Rope should bind a player who remains at the snapshotted target")
 	_expect(audio.whipcrack_calls == 1, "successful Arrest Rope bind should play its bind cue")
 
@@ -197,7 +200,9 @@ func _verify_pododaejang_production_combat_routes() -> void:
 
 	# Patrol Guards is once per round even after expiry, then re-arms on reset.
 	patrol.update_and_collide(300.0, {}, context, deps)
-	_expect(not patrol.is_active(), "Patrol Guards should expire after 300 frames")
+	_expect(str(patrol.get_draw_context().get("stage1_pododaejang_patrol_guards_phase", "")) == "exiting", "Patrol Guards should run out after the 300-frame patrol")
+	patrol.update_and_collide(180.0, {}, context, deps)
+	_expect(not patrol.is_active(), "Patrol Guards should clean up after running offscreen")
 	_expect(not patrol.can_activate(context), "Patrol Guards should not reactivate in the same round")
 	patrol.reset_round()
 	_expect(patrol.can_activate(context), "round reset should re-arm Patrol Guards")
@@ -208,14 +213,15 @@ func _verify_arrest_rope_reverse_legs() -> void:
 	var context := _podo_context()
 	_expect(rope.activate_for_test(context), "Arrest Rope test seam should activate in Podo context")
 	context["player_pos"] = Vector2(520.0, 650.0)
-	rope.update(45.0, context)
+	rope.update(42.0, context)
 	_expect(rope.get_phase() == "miss", "moving away from the snapshotted target should evade Arrest Rope")
+	_expect(not bool(rope.get_draw_context().get("stage1_pododaejang_arrest_rope_visible", true)), "evaded Arrest Rope should not flash a bound visual")
 
 	rope.reset_round()
 	context = _podo_context()
 	context["player_in_smoke"] = true
 	_expect(rope.activate_for_test(context), "Arrest Rope should launch before smoke immunity resolves")
-	rope.update(45.0, context)
+	rope.update(42.0, context)
 	_expect(rope.get_phase() == "miss", "smoke should make Arrest Rope miss")
 
 	rope.reset_round()

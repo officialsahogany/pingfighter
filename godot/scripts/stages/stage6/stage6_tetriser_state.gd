@@ -173,7 +173,8 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 		clamped_delta,
 		context,
 		boss_gauge,
-		_super_state.is_active()
+		_super_state.is_active(),
+		deps
 	)
 	boss_gauge -= _guard_state.update_scheduler(clamped_delta, context, boss_gauge)
 	var wall_spend: float = _wall_state.update_scheduler(clamped_delta, boss_gauge)

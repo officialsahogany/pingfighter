@@ -48,7 +48,7 @@ try {
         -or -not $outputText.Contains("tower_training_relayout_visual_qa: captures=10") `
         -or -not $outputText.Contains("tower_training_relayout_visual_qa: four_clicks=ok") `
         -or -not $outputText.Contains("tower_training_relayout_visual_qa: stats_same_frame=ok") `
-        -or -not $outputText.Contains("tower_training_relayout_visual_qa: storage_run_limit=ok") `
+        -or -not $outputText.Contains("tower_training_relayout_visual_qa: storage_node_scope=ok") `
         -or -not $outputText.Contains("tower_training_relayout_visual_qa: comparison=ok") `
         -or -not $outputText.Contains("feedback18_bc_visual_seal: card_windows=measured stats_inner=measured linked_hover=text_gauge_no_box nameplate_inner=measured long_name=contained vulkan=1") `
         -or -not $outputText.Contains("feedback17_ab1_visual_seal: bundle=4 background=1 cards=4 stage=1 stats=1 grt057=no_flat_backing ui007=unified_nine_patch live_text=1 vulkan=1") `

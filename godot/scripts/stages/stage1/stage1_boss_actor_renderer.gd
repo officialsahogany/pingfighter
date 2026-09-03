@@ -253,6 +253,15 @@ func _select_pododaejang_sheet(context: Dictionary) -> Dictionary:
 		if rope_sheet is Texture2D:
 			return _pododaejang_static_selection(rope_sheet, _get_pododaejang_arrest_rope_frame(context))
 
+	if bool(context.get("boss_patrol_guards_summon_active", false)):
+		# ED reuses the accepted attack atlas as a skill-specific beckoning clip;
+		# no approval-pending bitmap is promoted into production.
+		var summon_sheet: Variant = context.get("boss_attack_sheet", null)
+		if not (summon_sheet is Texture2D):
+			summon_sheet = context.get("boss_hit_sprite_sheet", null)
+		if summon_sheet is Texture2D:
+			return _pododaejang_static_selection(summon_sheet, int(context.get("boss_patrol_guards_summon_frame", 0)))
+
 	if bool(context.get("boss_hit_active", false)):
 		var hit_sheet: Variant = context.get("boss_attack_sheet", null)
 		if not (hit_sheet is Texture2D):
@@ -332,6 +341,15 @@ func _select_gaksital_sheet(context: Dictionary) -> Dictionary:
 				"grid_cols": GAKSITAL_FAN_THROW_GRID_COLS,
 				"frame_count": GAKSITAL_FAN_THROW_FRAME_COUNT,
 			}
+
+	if bool(context.get("boss_fan_wind_motion_active", false)):
+		# The accepted attack atlas supplies the wind skill's stationary fanning
+		# clip until a separately approved AutoSprite sheet exists.
+		var fan_wind_motion_sheet: Variant = context.get("boss_attack_sheet", null)
+		if not (fan_wind_motion_sheet is Texture2D):
+			fan_wind_motion_sheet = context.get("boss_hit_sprite_sheet", null)
+		if fan_wind_motion_sheet is Texture2D:
+			return _gaksital_static_selection(fan_wind_motion_sheet, int(context.get("boss_fan_wind_motion_frame", 0)))
 
 	if bool(context.get("boss_hit_active", false)):
 		var hit_sheet: Variant = context.get("boss_attack_sheet", null)

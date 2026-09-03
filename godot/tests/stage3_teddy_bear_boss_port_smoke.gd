@@ -83,6 +83,7 @@ func _run() -> void:
 	_verify_cotton_bomb_slow_fragments_and_ghost_curve()
 	_verify_deadly_hug_dash_lane()
 	_verify_heart_beam_knockback_schedule()
+	_verify_kuromi_awakening_lifecycle()
 	_verify_cleanup_and_hud()
 	if failures.is_empty():
 		print("stage3_teddy_bear_boss_port_smoke: ok")
@@ -262,6 +263,30 @@ func _verify_heart_beam_knockback_schedule() -> void:
 	_expect(audio.calls.count("heart_slap") == 3, "each of the three heart slaps must route feedback audio")
 	_expect(feedback.shake_count == 3, "each heart slap must request screen shake")
 	_expect(audio.calls.has("heart_cast"), "heart cast must route its launch audio")
+
+
+func _verify_kuromi_awakening_lifecycle() -> void:
+	var state := TeddyBearBossState.new()
+	state.handle_score_event("player", {"player_score": 3}, {})
+	var opening_context := state.get_actor_draw_context(true)
+	_expect(bool(opening_context.get("stage3_kuromi_petrified", false)), "Teddy Kuromi must begin the shared score-three awakening petrified")
+	_expect(bool(opening_context.get("stage3_kuromi_awakening", false)), "Teddy score-three event must start the shared awakening timer")
+	state.reset_round()
+	_expect(bool(state.get_actor_draw_context().get("stage3_kuromi_awakening", false)), "Teddy round cleanup must preserve an in-progress Kuromi awakening")
+	for _index in range(61):
+		state.update(0.05, _context(), {})
+	var awakened_context := state.get_actor_draw_context(true)
+	_expect(bool(awakened_context.get("stage3_kuromi_awakened", false)), "Teddy Kuromi must finish on the shared three-second timing")
+	_expect(not bool(awakened_context.get("stage3_kuromi_petrified", true)), "Teddy Kuromi must remove the stone state after awakening")
+	var proxy := Stage3BossVariantSkillState.new()
+	proxy.active_variant = "teddy_bear"
+	proxy.teddy_bear_state = state
+	_expect(not proxy.is_kuromi_awakening_active(), "Teddy proxy must expose the completed awakening as no longer freezing")
+	state.reset()
+	var reset_context := state.get_actor_draw_context(true)
+	_expect(bool(reset_context.get("stage3_kuromi_petrified", false)), "Teddy match reset must restore petrified Kuromi")
+	_expect(not bool(reset_context.get("stage3_kuromi_awakening", true)) and not bool(reset_context.get("stage3_kuromi_awakened", true)), "Teddy match reset must leave no awakening residue")
+	_expect((reset_context.get("stage3_kuromi_crack_particles", []) as Array).is_empty(), "Teddy reset must clear detached Kuromi fracture particles")
 
 
 func _verify_cleanup_and_hud() -> void:

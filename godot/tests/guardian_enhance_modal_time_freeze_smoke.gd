@@ -252,7 +252,10 @@ func _verify_absorption_entry_owns_pause_and_cancel_release() -> void:
 		owner,
 		registry
 	)
-	_expect(bool(result.get("accepted", false)), "absorption entry must apply one enhancement")
+	_expect(bool(result.get("accepted", false)), "absorption entry must apply an accepted enhancement batch")
+	var batch_count := int(result.get("rolled_enhancement_count", 0))
+	_expect(batch_count >= 1 and batch_count <= 5, "absorption entry must roll a 1..5 enhancement batch")
+	_expect((result.get("enhancement_results", []) as Array).size() == batch_count, "absorption batch receipt must expose every sequential cutin result")
 	_expect(lingpet_runtime.is_guardian_enhance_cutin_active(), "absorption must start the same compact cutin")
 	_expect(perk_state._skill_cooldown_pause.is_active(), "absorption must own the shared modal pause")
 	_expect(skill_clock.pause_calls == 1, "absorption must enter the real tooltip-driver pause path")

@@ -19,7 +19,7 @@ class FakeAudio:
 
 func _init() -> void:
 	_verify_on_hit_consumes_ready_cooldown_and_charges()
-	_verify_charge_becomes_active_after_sixty_frames()
+	_verify_charge_becomes_active_after_seventy_two_frames()
 	_verify_capture_owns_and_moves_ball()
 	_verify_capture_release_restores_normal_motion()
 	_verify_expiry_release_restores_normal_motion()
@@ -60,14 +60,14 @@ func _verify_on_hit_consumes_ready_cooldown_and_charges() -> void:
 	_expect(audio.fan_volumes.size() == 1, "fan wind charge should play the shared Gaksital fan cue once")
 
 
-func _verify_charge_becomes_active_after_sixty_frames() -> void:
+func _verify_charge_becomes_active_after_seventy_two_frames() -> void:
 	var state: Object = Stage1GaksitalFanWindSkillState.new()
 	_force_charge(state)
-	state.update_and_collide(59.0, {}, _base_context(), {})
-	_expect(bool(state.get_draw_context().get("stage1_fan_wind_charging", false)), "fan wind should still charge before 60f")
+	state.update_and_collide(71.0, {}, _base_context(), {})
+	_expect(bool(state.get_draw_context().get("stage1_fan_wind_charging", false)), "fan wind should still charge before 72f")
 	state.update_and_collide(1.0, {}, _base_context(), {})
 	var draw_context: Dictionary = state.get_draw_context()
-	_expect(not bool(draw_context.get("stage1_fan_wind_charging", true)), "fan wind charge should finish at 60f")
+	_expect(not bool(draw_context.get("stage1_fan_wind_charging", true)), "fan wind charge should finish at 72f")
 	_expect(bool(draw_context.get("stage1_fan_wind_active", false)), "fan wind should become active after charging")
 	_expect(is_equal_approx(float(draw_context.get("stage1_fan_wind_growth_scale", 0.0)), 1.0), "fan wind growth should reach full scale after charging")
 

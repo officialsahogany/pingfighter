@@ -85,18 +85,21 @@ func _draw_arrest_rope(canvas: CanvasItem, context: Dictionary, shake_offset: Ve
 	var end_pos: Vector2 = target
 	var alpha := 1.0
 	if phase == "throwing":
-		var eased: float = 1.0 - pow(1.0 - progress, 2.0)
-		end_pos = origin.lerp(target, eased)
-	elif phase == "miss":
-		var miss_timer: float = maxf(0.0, float(context.get("stage1_pododaejang_arrest_rope_timer", 0.0)))
-		var sag: float = sin((30.0 - miss_timer) / 30.0 * PI) * 28.0
-		end_pos += Vector2(0.0, sag)
-		alpha = clampf(miss_timer / 30.0, 0.0, 1.0)
+		# A weighted rope accelerates out of the hand instead of travelling at a
+		# constant/ease-out rate. The curve below adds a gravity-like belly.
+		end_pos = origin.lerp(target, progress * progress)
 	elif phase == "releasing":
 		var release_timer: float = maxf(0.0, float(context.get("stage1_pododaejang_arrest_rope_timer", 0.0)))
 		alpha = clampf(release_timer / 28.0, 0.0, 1.0)
 		end_pos += Vector2(sin(release_timer * 0.7) * 8.0, (1.0 - alpha) * 20.0)
-	_draw_rope_segments(canvas, origin, end_pos, alpha, phase)
+	if phase == "releasing" and bool(context.get("stage1_pododaejang_arrest_rope_broken", false)):
+		var break_pos := Stage1ContextReader.as_vector2(
+			context.get("stage1_pododaejang_arrest_rope_break_pos", origin.lerp(end_pos, 0.58)),
+			origin.lerp(end_pos, 0.58)
+		) + shake_offset
+		_draw_broken_rope(canvas, origin, end_pos, break_pos, alpha)
+	else:
+		_draw_rope_segments(canvas, origin, end_pos, alpha, phase, progress)
 	if phase == "bound":
 		_draw_bound_knot(canvas, target, context)
 	elif phase == "throwing":
@@ -108,7 +111,8 @@ func _draw_rope_segments(
 	origin: Vector2,
 	target: Vector2,
 	alpha: float,
-	phase: String
+	phase: String,
+	throw_progress: float = 1.0
 ) -> void:
 	var segment_count: int = 16 if phase == "bound" else 14
 	var points := PackedVector2Array()
@@ -116,7 +120,10 @@ func _draw_rope_segments(
 		var t: float = float(index) / float(segment_count)
 		var point: Vector2 = origin.lerp(target, t)
 		var sag_scale: float = sin(t * PI)
-		if phase in ["miss", "releasing"]:
+		if phase == "throwing":
+			point.y += sag_scale * lerpf(26.0, 7.0, throw_progress)
+			point.x += sin(t * TAU * 1.5) * sag_scale * (1.0 - throw_progress) * 5.0
+		elif phase == "releasing":
 			point.y += sag_scale * 20.0
 		else:
 			point += Vector2(0.0, sin(t * TAU * 3.0) * 1.8 * sag_scale)
@@ -125,6 +132,21 @@ func _draw_rope_segments(
 		canvas.draw_line(points[index], points[index + 1], Color(ROPE_DARK.r, ROPE_DARK.g, ROPE_DARK.b, ROPE_DARK.a * alpha), 5.0)
 		canvas.draw_line(points[index], points[index + 1], Color(ROPE_BASE.r, ROPE_BASE.g, ROPE_BASE.b, ROPE_BASE.a * alpha), 3.0)
 		canvas.draw_line(points[index], points[index + 1], Color(ROPE_LIGHT.r, ROPE_LIGHT.g, ROPE_LIGHT.b, ROPE_LIGHT.a * alpha), 1.0)
+
+
+func _draw_broken_rope(canvas: CanvasItem, origin: Vector2, target: Vector2, break_pos: Vector2, alpha: float) -> void:
+	var rope_vector := target - origin
+	var tangent := rope_vector.normalized()
+	if tangent == Vector2.ZERO:
+		tangent = Vector2.RIGHT
+	var break_gap := tangent * 9.0
+	_draw_rope_segments(canvas, origin, break_pos - break_gap, alpha, "releasing")
+	_draw_rope_segments(canvas, break_pos + break_gap, target, alpha, "releasing")
+	var normal := Vector2(-tangent.y, tangent.x)
+	for side_value in [-1.0, 1.0]:
+		var side: float = float(side_value)
+		var cut_end: Vector2 = break_pos + break_gap * side
+		canvas.draw_line(cut_end, cut_end + normal * 7.0 + tangent * side * 4.0, Color(ROPE_LIGHT.r, ROPE_LIGHT.g, ROPE_LIGHT.b, alpha), 2.0)
 
 
 func _draw_rope_loop(canvas: CanvasItem, center: Vector2, radius: float, alpha: float) -> void:

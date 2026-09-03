@@ -272,6 +272,7 @@ var _last_tower_reward_upgrade_lod_trace := ""
 var _last_tower_reward_upgrade_lod_reason := ""
 var _last_tower_reward_upgrade_draw_receipt: Dictionary = {}
 var _last_tower_reward_absorption_draw_receipt: Dictionary = {}
+var _last_tower_reward_status_badge_draw_receipt: Dictionary = {}
 var _tower_reward_upgrade_success_fx_host: Node2D = TowerRewardUpgradeSuccessFxHost.new()
 var _tower_reward_upgrade_success_host_attachment_pending := false
 var _tower_active_item_icon_renderer: Object = ActiveItemHudSlotIconRenderer.new()
@@ -2821,7 +2822,8 @@ func draw_tower_reward_pick(
 			"status_max_rank_text",
 			TowerRewardPickLocalization.text("upgrade_max_rank")
 		)),
-		absorption_target_keys
+		absorption_target_keys,
+		true
 	)
 	absorption_draw_sequence.append("ledger")
 	for deferred_value: Dictionary in deferred_absorptions:
@@ -2971,6 +2973,10 @@ func get_last_tower_reward_upgrade_draw_receipt() -> Dictionary:
 
 func get_last_tower_reward_absorption_draw_receipt() -> Dictionary:
 	return _last_tower_reward_absorption_draw_receipt.duplicate(true)
+
+
+func get_last_tower_reward_status_badge_draw_receipt() -> Dictionary:
+	return _last_tower_reward_status_badge_draw_receipt.duplicate(true)
 
 
 func build_tower_reward_mugong_swap_layout(
@@ -6693,7 +6699,8 @@ func _draw_status_panel(
 	title_text: String = "",
 	upgrade_cta_text: String = "",
 	max_rank_text: String = "",
-	absorption_target_keys: Dictionary = {}
+	absorption_target_keys: Dictionary = {},
+	owner_raw_projection: bool = false
 ) -> void:
 	RuntimePerkTraditionalChrome.draw_status_ledger(canvas, rect)
 
@@ -6701,14 +6708,21 @@ func _draw_status_panel(
 	# `_build_status_slot_grid(...)`; its cells preserve the assembler's
 	# `_empty_slot` flag for both drawing and hit testing.
 	var status_model := interaction_model
+	var used_fallback := status_model.is_empty()
 	if status_model.is_empty():
 		status_model = build_tower_reward_status_interaction_model(
 			runtime_state,
 			catalog,
 			snapshot,
 			rect,
-			reward_hover_preview
+			reward_hover_preview,
+			owner_raw_projection
 		)
+	_last_tower_reward_status_badge_draw_receipt = {
+		"used_fallback": used_fallback,
+		"owner_raw_projection": owner_raw_projection,
+		"badges": [],
+	}
 	var levels: Dictionary = _get_dict(status_model.get("levels", {}))
 	var pending: int = int(snapshot.get("pending_skill_choices", 0))
 	var gold: int = int(snapshot.get("gold_from_perks", 0))
@@ -6859,6 +6873,16 @@ func _draw_status_panel(
 		_draw_icon(canvas, icon_renderer, skill, icon_rect, 1.0)
 		var badge_text: String = get_status_badge_text(skill)
 		if badge_text != "":
+			var badge_draws: Array = _get_array(
+				_last_tower_reward_status_badge_draw_receipt.get("badges", [])
+			)
+			badge_draws.append({
+				"canonical_id": str(cell.get("canonical_id", skill.get("id", ""))),
+				"badge_text": badge_text,
+				"base_level": int(cell.get("base_level", skill.get("base_level", 0))),
+				"effective_level": int(cell.get("effective_level", skill.get("level", 0))),
+			})
+			_last_tower_reward_status_badge_draw_receipt["badges"] = badge_draws
 			var badge: Dictionary = get_status_badge_geometry(slot_rect, badge_text)
 			var badge_rect: Rect2 = badge.get("rect", Rect2())
 			canvas.draw_rect(badge_rect.grow(1.0), Color(8.0 / 255.0, 12.0 / 255.0, 20.0 / 255.0, 0.92))

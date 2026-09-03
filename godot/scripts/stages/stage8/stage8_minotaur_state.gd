@@ -32,6 +32,8 @@ const COMMON_BOSS_DASH_GAUGE_COST := 50.0
 # here only as the gauge cost + an empty seed method so the shell boots without
 # any active-skill logic, ball intangibility, or clones.
 const EARTHQUAKE_GAUGE_COST := 250.0
+const PARRY_ELIGIBLE_SKILL_IDS: Array[String] = []
+const PARRY_EXCLUDED_SKILL_IDS: Array[String] = ["stage8_earthquake"]
 
 var boss_special_gauge: float = 0.0
 var awakened := false

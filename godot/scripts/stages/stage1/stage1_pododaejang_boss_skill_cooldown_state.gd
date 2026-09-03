@@ -1,5 +1,6 @@
 extends RefCounted
 
+const BossSkillParryGate := preload("res://scripts/stages/common/boss_skill_parry_gate.gd")
 const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
 
 const STAGE_ID := 1
@@ -11,6 +12,8 @@ const ARREST_ROPE_COOLDOWN_FRAMES := 1200.0
 const READY_FLASH_FRAMES := 24.0
 const CAST_FLASH_FRAMES := 30.0
 const HUD_SORT_FRAMES_PER_SECOND := 60.0
+const PARRY_ELIGIBLE_SKILL_IDS: Array[String] = [SKILL_ARREST_ROPE]
+const PARRY_EXCLUDED_SKILL_IDS: Array[String] = [SKILL_PATROL_GUARDS]
 
 var skill_runtime := {}
 
@@ -44,7 +47,7 @@ func update(fps_scale: float, context: Dictionary, deps: Dictionary = {}) -> Dic
 	return {}
 
 
-func consume_on_hit(skill_id: String, _context: Dictionary = {}, _deps: Dictionary = {}) -> bool:
+func consume_on_hit(skill_id: String, context: Dictionary = {}, deps: Dictionary = {}) -> bool:
 	if skill_id != SKILL_ARREST_ROPE:
 		return false
 	var runtime: Dictionary = _get_runtime(SKILL_ARREST_ROPE)
@@ -55,6 +58,8 @@ func consume_on_hit(skill_id: String, _context: Dictionary = {}, _deps: Dictiona
 	runtime["status"] = "casting"
 	runtime["flash_timer"] = CAST_FLASH_FRAMES
 	skill_runtime[SKILL_ARREST_ROPE] = runtime
+	if BossSkillParryGate.try_parry(SKILL_ARREST_ROPE, "포승줄", context, deps):
+		return false
 	return true
 
 

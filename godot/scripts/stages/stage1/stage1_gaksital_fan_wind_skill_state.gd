@@ -4,8 +4,10 @@ const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
 
 const STAGE_ID := 1
 const BOSS_VARIANT := "gaksi"
-const CHARGE_FRAMES := 60.0
+# ED-2: fan-wind's boss action clip and movement lock last exactly 1.2 seconds.
+const CHARGE_FRAMES := 72.0
 const DURATION_FRAMES := 240.0
+const BOSS_MOTION_FRAME_COUNT := 8
 const SPAWN_X_JITTER := 30.0
 const SPAWN_Y_OFFSET := 10.0
 const DESCENT_PER_FRAME := 0.6
@@ -166,7 +168,22 @@ func get_draw_context() -> Dictionary:
 		"stage1_fan_wind_spin_phase": spin_phase,
 		"stage1_fan_wind_charge_progress": clamp(1.0 - charge_timer / CHARGE_FRAMES, 0.0, 1.0),
 		"stage1_fan_wind_timer_ratio": clamp(timer_frames / DURATION_FRAMES, 0.0, 1.0),
+		"boss_fan_wind_motion_active": charging,
+		"boss_fan_wind_motion_frame": get_boss_motion_frame_index(),
 	}
+
+
+func get_ai_context() -> Dictionary:
+	return {
+		"stage1_gaksital_fan_wind_stationary_active": charging,
+	}
+
+
+func get_boss_motion_frame_index() -> int:
+	if not charging or charge_timer <= 0.0:
+		return BOSS_MOTION_FRAME_COUNT - 1
+	var progress: float = clampf(1.0 - charge_timer / CHARGE_FRAMES, 0.0, 0.999)
+	return int(progress * float(BOSS_MOTION_FRAME_COUNT))
 
 
 func is_active() -> bool:

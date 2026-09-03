@@ -2,6 +2,7 @@ extends RefCounted
 
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
 const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
+const BossSkillParryGate := preload("res://scripts/stages/common/boss_skill_parry_gate.gd")
 const PlayerKnockbackImmunity := preload("res://scripts/stages/common/player_knockback_immunity.gd")
 const Stage2CollisionGeometry := preload("res://scripts/stages/stage2/stage2_collision_geometry.gd")
 
@@ -33,6 +34,8 @@ const PHYSICS_TICKS_PER_SECOND := 72
 const FRIEND_MOLES_DURATION_TICKS := PHYSICS_TICKS_PER_SECOND * 10
 const FRIEND_MOLES_COOLDOWN_TICKS := PHYSICS_TICKS_PER_SECOND * 40
 const FRIEND_MOLES_INITIAL_COOLDOWN_TICKS := FRIEND_MOLES_COOLDOWN_TICKS
+const PARRY_ELIGIBLE_SKILL_IDS: Array[String] = ["tunnel_raid", "spinning_claw"]
+const PARRY_EXCLUDED_SKILL_IDS: Array[String] = ["friend_moles"]
 
 var rng := RandomNumberGenerator.new()
 var tunnel_cooldown := TUNNEL_INITIAL_COOLDOWN_SEC
@@ -171,23 +174,32 @@ func register_boss_hit(ball_vel: Vector2, context: Dictionary, deps: Dictionary 
 	hit_emerge_timer = 0.65
 	var tunnel_triggered := false
 	var claw_triggered := false
+	var parried_skill_id := ""
 	if can_activate_tunnel(context):
-		_activate_tunnel(context, deps)
-		# The normal contact emerge pose and the tunnel dig pose share the same
-		# renderer channel. The tunnel owns this hit from the activation frame.
-		hit_emerge_timer = 0.0
-		tunnel_triggered = true
+		if BossSkillParryGate.try_parry("tunnel_raid", "땅굴파기", context, deps):
+			tunnel_cooldown = TUNNEL_COOLDOWN_SEC
+			parried_skill_id = "tunnel_raid"
+		else:
+			_activate_tunnel(context, deps)
+			# The normal contact emerge pose and the tunnel dig pose share the same
+			# renderer channel. The tunnel owns this hit from the activation frame.
+			hit_emerge_timer = 0.0
+			tunnel_triggered = true
 	elif can_activate_spinning_claw():
-		spinning_claw_timer = SPINNING_CLAW_DURATION_SEC
 		spinning_claw_cooldown = SPINNING_CLAW_COOLDOWN_SEC
-		var ball_center_x := _as_vector2(context.get("ball_pos", Vector2.ZERO), Vector2.ZERO).x + float(context.get("ball_size", 0.0)) * 0.5
-		var boss_center_x := _as_vector2(context.get("boss_pos", Vector2.ZERO), Vector2.ZERO).x + float(context.get("boss_paddle_width", 0.0)) * 0.5
-		spinning_claw_direction = 1 if ball_center_x < boss_center_x else -1
-		claw_triggered = true
-		_play_audio(deps, "play_stage2_molewang_spinning_claw")
+		if BossSkillParryGate.try_parry("spinning_claw", "할퀴기", context, deps):
+			parried_skill_id = "spinning_claw"
+		else:
+			spinning_claw_timer = SPINNING_CLAW_DURATION_SEC
+			var ball_center_x := _as_vector2(context.get("ball_pos", Vector2.ZERO), Vector2.ZERO).x + float(context.get("ball_size", 0.0)) * 0.5
+			var boss_center_x := _as_vector2(context.get("boss_pos", Vector2.ZERO), Vector2.ZERO).x + float(context.get("boss_paddle_width", 0.0)) * 0.5
+			spinning_claw_direction = 1 if ball_center_x < boss_center_x else -1
+			claw_triggered = true
+			_play_audio(deps, "play_stage2_molewang_spinning_claw")
 	var result := {
 		"molewang_tunnel_triggered": tunnel_triggered,
 		"molewang_spinning_claw_triggered": claw_triggered,
+		"molewang_parried_skill_id": parried_skill_id,
 	}
 	if claw_triggered:
 		result["ball_vel"] = ball_vel * SPINNING_CLAW_BALL_SPEED_MULTIPLIER

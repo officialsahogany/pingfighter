@@ -987,20 +987,25 @@ func _get_current_training_cost() -> int:
 	)
 
 
-func _is_storage_training_used_this_run() -> bool:
-	for record_value in _training_history:
+func _is_storage_training_node_complete() -> bool:
+	if _get_current_training_success_count() <= 0:
+		return false
+	var offer := _get_or_create_training_offer()
+	for choice_value in offer.get("stat_choices", []):
 		if (
-			record_value is Dictionary
-			and str((record_value as Dictionary).get("choice_id", "")).strip_edges()
-			== TowerTrainingTimingJudgmentPolicy.STORAGE_TRAINING_ID
+			choice_value is Dictionary
+			and str((choice_value as Dictionary).get(
+				"id",
+				(choice_value as Dictionary).get("perk_id", "")
+			)).strip_edges() == TowerTrainingTimingJudgmentPolicy.STORAGE_TRAINING_ID
 		):
 			return true
 	return false
 
 
-func _training_storage_run_limit_message() -> String:
+func _training_storage_node_limit_message() -> String:
 	return TowerAscentNodeModalLocalization.text(
-		TowerAscentNodeModalLocalization.KEY_TRAINING_STORAGE_RUN_LIMIT
+		TowerAscentNodeModalLocalization.KEY_TRAINING_STORAGE_NODE_LIMIT
 	)
 
 func _build_training_action(
@@ -1021,10 +1026,7 @@ func _build_training_action(
 	)).strip_edges()
 	var action_id := "training_%s:%s" % [choice_kind, choice_id]
 	var affordable := int(balances.get("muhon", 0)) >= cost
-	var storage_run_limited := (
-		choice_id == TowerTrainingTimingJudgmentPolicy.STORAGE_TRAINING_ID
-		and _is_storage_training_used_this_run()
-	)
+	var storage_node_limited := _is_storage_training_node_complete()
 	var at_maximum: bool = bool(_training_offer_builder.is_live_choice_at_maximum(
 		choice_kind,
 		live_choice,
@@ -1032,7 +1034,7 @@ func _build_training_action(
 		_active_registry
 	))
 	var enabled: bool = (
-		not storage_run_limited
+		not storage_node_limited
 		and not at_maximum
 		and affordable
 	)
@@ -1056,9 +1058,9 @@ func _build_training_action(
 		)
 	var unavailable_reason := ""
 	var disabled_reason := ""
-	if storage_run_limited:
-		disabled_reason = "training_storage_run_limit"
-		unavailable_reason = _training_storage_run_limit_message()
+	if storage_node_limited:
+		disabled_reason = "training_storage_node_limit"
+		unavailable_reason = _training_storage_node_limit_message()
 	elif at_maximum:
 		disabled_reason = "training_maximum_reached"
 		unavailable_reason = _training_maximum_message(live_choice)
@@ -1174,16 +1176,13 @@ func _prepare_training_timing_action(
 			"reason": "already_committed",
 			"node_resolution_id": requested_resolution,
 		}
-	if (
-		choice_id == TowerTrainingTimingJudgmentPolicy.STORAGE_TRAINING_ID
-		and _is_storage_training_used_this_run()
-	):
-		var storage_limit_message := _training_storage_run_limit_message()
+	if _is_storage_training_node_complete():
+		var storage_limit_message := _training_storage_node_limit_message()
 		_refresh_training_modal(storage_limit_message)
 		return {
 			"accepted": false,
 			"prepared": false,
-			"reason": "training_storage_run_limit",
+			"reason": "training_storage_node_limit",
 			"message": storage_limit_message,
 		}
 	var runtime_state := _get_registry_instance(_active_registry, "runtime_perk_state")
@@ -1273,15 +1272,12 @@ func _execute_training_action(
 			"reason": "already_committed",
 			"node_resolution_id": requested_resolution,
 		}
-	if (
-		choice_id == TowerTrainingTimingJudgmentPolicy.STORAGE_TRAINING_ID
-		and _is_storage_training_used_this_run()
-	):
-		var storage_limit_message := _training_storage_run_limit_message()
+	if _is_storage_training_node_complete():
+		var storage_limit_message := _training_storage_node_limit_message()
 		_refresh_training_modal(storage_limit_message)
 		return {
 			"accepted": false,
-			"reason": "training_storage_run_limit",
+			"reason": "training_storage_node_limit",
 			"message": storage_limit_message,
 		}
 	var runtime_state := _get_registry_instance(_active_registry, "runtime_perk_state")

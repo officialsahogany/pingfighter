@@ -26,6 +26,7 @@ const Stage7AkamuContextBuilder := preload("res://scripts/stages/stage7/stage7_a
 const Stage7AkamuTimingPolicy := preload("res://scripts/stages/stage7/stage7_akamu_timing_policy.gd")
 const Stage7AkamuGeometryState := preload("res://scripts/stages/stage7/stage7_akamu_geometry_state.gd")
 const Stage7AkamuStarpointState := preload("res://scripts/stages/stage7/stage7_akamu_starpoint_state.gd")
+const BossSkillParryGate := preload("res://scripts/stages/common/boss_skill_parry_gate.gd")
 
 const STAGE_ID := 7
 const BOSS_NAME := "아카무 리고"
@@ -79,6 +80,8 @@ const SUPERSPEED_GAUGE_COST := Stage7AkamuSuperspeedState.GAUGE_COST
 const COMMON_BOSS_DASH_GAUGE_COST := Stage7AkamuGaugeState.COMMON_DASH_COST
 
 const CLOUD_INTANGIBLE_SOURCE := Stage7AkamuCloudState.INTANGIBLE_SOURCE
+const PARRY_ELIGIBLE_SKILL_IDS: Array[String] = ["stage7_shuriken", "stage7_cloud"]
+const PARRY_EXCLUDED_SKILL_IDS: Array[String] = ["stage7_clone", "stage7_superspeed"]
 
 const ESCAPE_INTANGIBLE_SOURCE := Stage7AkamuEscapeState.INTANGIBLE_SOURCE
 
@@ -706,7 +709,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 		elif _shuriken_state.casting:
 			_update_shuriken_cast(clamped_delta, context, deps)
 		else:
-			_update_shuriken_scheduler(clamped_delta, context)
+			_update_shuriken_scheduler(clamped_delta, context, deps)
 
 	_sync_presentation_status(skill_cooldown_paused)
 	result.merge(_build_result(), true)
@@ -1181,6 +1184,11 @@ func _try_start_cloud(
 	if result.is_empty():
 		return false
 	_gauge_state.commit_result(result)
+	if BossSkillParryGate.try_parry("stage7_cloud", "구름장막", context, _deps):
+		_cloud_state.cancel_for_superspeed()
+		set_boss_ball_intangible_source(CLOUD_INTANGIBLE_SOURCE, false)
+		_sync_scripted_motion()
+		return false
 	set_boss_ball_intangible_source(CLOUD_INTANGIBLE_SOURCE, true)
 	_sync_scripted_motion()
 	_presentation_state.trigger_boss_attack(
@@ -1452,7 +1460,7 @@ func _play_stage7_audio(deps: Dictionary, method_name: StringName) -> void:
 		audio.call(method_name)
 
 
-func _update_shuriken_scheduler(delta: float, context: Dictionary) -> void:
+func _update_shuriken_scheduler(delta: float, context: Dictionary, deps: Dictionary) -> void:
 	var blocked_by_other_skill: bool = (
 		_superspeed_active
 		or _clone_state.casting
@@ -1468,7 +1476,12 @@ func _update_shuriken_scheduler(delta: float, context: Dictionary) -> void:
 		blocked_by_other_skill,
 		_rng
 	):
-		_start_shuriken_cast(context)
+		if BossSkillParryGate.try_parry("stage7_shuriken", "표창", context, deps):
+			_gauge_state.set_raw(_shuriken_state.start_cast(context, boss_special_gauge))
+			_shuriken_state.cancel_cast_and_pending()
+			_arm_shuriken_cooldown()
+		else:
+			_start_shuriken_cast(context)
 
 
 func _start_shuriken_cast(context: Dictionary) -> void:

@@ -11,11 +11,13 @@ const PHASE_THROWING := "throwing"
 const PHASE_BOUND := "bound"
 const PHASE_RELEASING := "releasing"
 const PHASE_MISS := "miss"
-const THROWING_FRAMES := 45.0
+# ED-4c: exact 0.7-second stationary throw clip at the 60 Hz gameplay rail.
+const THROWING_FRAMES := 42.0
 const BOUND_FRAMES := 180.0
 const RELEASING_FRAMES := 28.0
 const MISS_FRAMES := 30.0
 const PLAYER_SPEED_MULTIPLIER := 0.5
+const BOSS_SPEED_MULTIPLIER := 0.70
 const SMOKE_OPACITY_THRESHOLD := 0.05
 const ATTACK_FRAME_COUNT := 8
 
@@ -24,6 +26,8 @@ var timer_frames := 0.0
 var origin_pos := Vector2.ZERO
 var target_snapshot_pos := Vector2.ZERO
 var visual_target_pos := Vector2.ZERO
+var rope_broken := false
+var rope_break_pos := Vector2.ZERO
 
 
 func _init() -> void:
@@ -40,6 +44,8 @@ func reset_round() -> void:
 	origin_pos = Vector2.ZERO
 	target_snapshot_pos = Vector2.ZERO
 	visual_target_pos = Vector2.ZERO
+	rope_broken = false
+	rope_break_pos = Vector2.ZERO
 
 
 func can_activate(context: Dictionary = {}) -> bool:
@@ -81,9 +87,14 @@ func update(fps_scale: float, context: Dictionary, deps: Dictionary = {}) -> Dic
 		return {}
 	if phase == PHASE_IDLE:
 		return {}
+	# ED-4b: the hand end belongs to the live boss actor, not the activation
+	# snapshot. Keep it attached even when knockback or another owner moves Podo.
+	_sync_origin_to_boss(context)
 	if phase == PHASE_BOUND:
 		visual_target_pos = _get_player_center(context)
 		if _is_player_dash_active(context):
+			rope_broken = true
+			rope_break_pos = origin_pos.lerp(visual_target_pos, 0.58)
 			phase = PHASE_RELEASING
 			timer_frames = RELEASING_FRAMES
 			return {"stage1_pododaejang_arrest_rope_dash_break": true}
@@ -108,13 +119,18 @@ func get_draw_context() -> Dictionary:
 		throw_progress = clampf(1.0 - timer_frames / THROWING_FRAMES, 0.0, 1.0)
 	var attack_frame: int = clampi(int(floor(throw_progress * float(ATTACK_FRAME_COUNT))), 0, ATTACK_FRAME_COUNT - 1)
 	return {
-		"stage1_pododaejang_arrest_rope_visible": phase != PHASE_IDLE,
+		# A resolved miss is gameplay truth, but it is not a captured/bound visual.
+		# This prevents the old one-frame false bind without changing hit geometry.
+		"stage1_pododaejang_arrest_rope_visible": phase in [PHASE_THROWING, PHASE_BOUND, PHASE_RELEASING],
+		"stage1_pododaejang_arrest_rope_bound_visual_active": phase == PHASE_BOUND,
 		"stage1_pododaejang_arrest_rope_phase": phase,
 		"stage1_pododaejang_arrest_rope_timer": timer_frames,
 		"stage1_pododaejang_arrest_rope_origin": origin_pos,
 		"stage1_pododaejang_arrest_rope_target": visual_target_pos,
 		"stage1_pododaejang_arrest_rope_throw_progress": throw_progress,
 		"stage1_pododaejang_arrest_rope_bound_ratio": clampf(timer_frames / BOUND_FRAMES, 0.0, 1.0) if phase == PHASE_BOUND else 0.0,
+		"stage1_pododaejang_arrest_rope_broken": rope_broken,
+		"stage1_pododaejang_arrest_rope_break_pos": rope_break_pos,
 		"stage1_pododaejang_arrest_rope_active": phase == PHASE_THROWING,
 		"stage1_pododaejang_arrest_rope_frame": attack_frame,
 		"boss_arrest_rope_active": phase == PHASE_THROWING,
@@ -122,8 +138,20 @@ func get_draw_context() -> Dictionary:
 	}
 
 
+func get_ai_context() -> Dictionary:
+	return {
+		"stage1_pododaejang_arrest_rope_stationary_active": phase == PHASE_THROWING,
+		"stage1_pododaejang_arrest_rope_boss_slow_active": phase == PHASE_BOUND,
+		"stage1_pododaejang_arrest_rope_boss_slow_multiplier": get_boss_speed_multiplier(),
+	}
+
+
 func get_player_speed_multiplier() -> float:
 	return PLAYER_SPEED_MULTIPLIER if phase == PHASE_BOUND else 1.0
+
+
+func get_boss_speed_multiplier() -> float:
+	return BOSS_SPEED_MULTIPLIER if phase == PHASE_BOUND else 1.0
 
 
 func is_active() -> bool:
@@ -135,15 +163,21 @@ func get_phase() -> String:
 
 
 func _start_throw(context: Dictionary, deps: Dictionary) -> void:
+	_sync_origin_to_boss(context)
+	target_snapshot_pos = _get_player_center(context)
+	visual_target_pos = target_snapshot_pos
+	rope_broken = false
+	rope_break_pos = Vector2.ZERO
+	phase = PHASE_THROWING
+	timer_frames = THROWING_FRAMES
+	_play_throw_audio(deps)
+
+
+func _sync_origin_to_boss(context: Dictionary) -> void:
 	var boss_pos: Vector2 = _get_vector2(context, "boss_pos", Vector2.ZERO)
 	var boss_size: Vector2 = _get_vector2(context, "boss_paddle_size", Vector2(100.0, 40.0))
 	var boss_height: float = maxf(1.0, float(context.get("boss_hitbox_height", boss_size.y)))
 	origin_pos = Vector2(boss_pos.x + boss_size.x * 0.5, boss_pos.y + boss_height)
-	target_snapshot_pos = _get_player_center(context)
-	visual_target_pos = target_snapshot_pos
-	phase = PHASE_THROWING
-	timer_frames = THROWING_FRAMES
-	_play_throw_audio(deps)
 
 
 func _resolve_throw(context: Dictionary, deps: Dictionary) -> void:

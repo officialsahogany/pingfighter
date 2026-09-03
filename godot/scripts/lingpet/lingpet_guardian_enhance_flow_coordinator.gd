@@ -9,6 +9,8 @@ const LingpetGuardianEnhanceApplier := preload(
 const LingpetGuardianEnhanceResultDetail := preload(
 	"res://scripts/lingpet/lingpet_guardian_enhance_result_detail.gd"
 )
+const ABSORPTION_ENHANCE_ROLL_MIN := 1
+const ABSORPTION_ENHANCE_ROLL_MAX := 5
 
 var _offer_engine: Object = null
 var _presentation: Object = null
@@ -93,7 +95,8 @@ func apply_random_roll(
 	registry: Object,
 	trigger_source: String,
 	current_pet_id: String,
-	rng_override: RandomNumberGenerator = null
+	rng_override: RandomNumberGenerator = null,
+	present_result: bool = true
 ) -> Dictionary:
 	var pet_id := resolve_pet_id(owner, current_pet_id)
 	if pet_id == "":
@@ -114,7 +117,8 @@ func apply_random_roll(
 		result,
 		registry
 	)
-	complete_roll(result, pet_id, registry, trigger_source, owner, current_pet_id)
+	if present_result:
+		complete_roll(result, pet_id, registry, trigger_source, owner, current_pet_id)
 	return result
 
 
@@ -147,12 +151,58 @@ func trigger_from_absorption(
 	var pet_id := resolve_pet_id(owner, current_pet_id)
 	if pet_id == "":
 		return {"accepted": false, "blocked_reason": "no_owned_guardian"}
-	return apply_random_roll(
+	# Preserve the established first reward draw, then consume the SAME gameplay RNG
+	# stream for the uniform 1..5 batch size and every remaining reward. Presentation
+	# never owns or advances this stream.
+	var gameplay_rng: RandomNumberGenerator = _roll_rng_for_tests
+	var results: Array[Dictionary] = []
+	results.append(apply_random_roll(
 		build_live_candidates(owner, current_pet_id),
 		owner,
 		registry,
 		"absorb",
-		current_pet_id
+		current_pet_id,
+		gameplay_rng,
+		false
+	))
+	var enhancement_count: int = _roll_absorption_enhancement_count(gameplay_rng)
+	for _roll_index in range(1, enhancement_count):
+		results.append(apply_random_roll(
+			build_live_candidates(owner, current_pet_id),
+			owner,
+			registry,
+			"absorb",
+			current_pet_id,
+			gameplay_rng,
+			false
+		))
+	for result_index in range(results.size()):
+		results[result_index]["sequence_index"] = result_index + 1
+		results[result_index]["sequence_total"] = results.size()
+	_presentation.complete_roll_sequence(
+		results,
+		pet_id,
+		current_pet_id,
+		registry,
+		"absorb",
+		owner
+	)
+	var batch_result: Dictionary = results[0].duplicate(true)
+	batch_result["accepted"] = not results.is_empty() and bool(results[0].get("accepted", false))
+	batch_result["rolled_enhancement_count"] = results.size()
+	batch_result["enhancement_results"] = results.duplicate(true)
+	return batch_result
+
+
+func _roll_absorption_enhancement_count(rng: RandomNumberGenerator) -> int:
+	if rng != null:
+		return rng.randi_range(
+			ABSORPTION_ENHANCE_ROLL_MIN,
+			ABSORPTION_ENHANCE_ROLL_MAX
+		)
+	return randi_range(
+		ABSORPTION_ENHANCE_ROLL_MIN,
+		ABSORPTION_ENHANCE_ROLL_MAX
 	)
 
 

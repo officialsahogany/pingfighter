@@ -3659,7 +3659,9 @@ flow from an eligible Guardian to an applied enhancement: current/owned-pet
 resolution, reward-context configuration, offer and live-candidate assembly,
 weighted roll dispatch and last-moment revalidation, run-state application,
 unlock-triggered loadout refresh, before/after result detail, fallback overfill,
-runtime snapshot/owner synchronization, and the final presentation handoff.
+runtime snapshot/owner synchronization, absorption's uniform one-to-five roll
+count on the same authoritative gameplay RNG stream, and the final presentation
+handoff.
 The focused offer engine retains reservation/cooldown/localization policy;
 `lingpet_guardian_enhance_applier.gd` retains weighted selection mechanics;
 run data remains in `lingpet_guardian_run_state.gd`; and presentation remains
@@ -3680,8 +3682,9 @@ runtime integration smoke.
 `lingpet_guardian_enhance_presentation_coordinator.gd` owns the applied-result
 presentation lifecycle after Guardian Enhancement gameplay has committed: reel
 icon cache filtering, trigger-source labeling and offer reservation commit,
-result retention, cut-in state start/advance/cancel, animation and result-icon
-prewarm, modal cooldown pause/resume safety, and loop-audio shutdown. The
+result retention, ordered multi-result absorption queues, cut-in state
+start/advance/cancel, animation and result-icon prewarm, one modal cooldown
+pause/resume boundary for the full queue, and per-result loop-audio shutdown. The
 five-phase clock remains in `lingpet_guardian_enhance_cutin_state.gd`; cache-
 only host lookup and animation contracts remain in
 `lingpet_guardian_enhance_cutin_overlay_host_resolver.gd`.
@@ -3694,6 +3697,15 @@ Regression guard:
 `lingpet_guardian_enhance_presentation_coordinator_owner_smoke.gd`, Guardian
 Enhancement cut-in/modal/buff smokes, single-growth-source smokes, round reset,
 and the Lingpet egg-runtime integration smoke.
+
+Guardian Egg acquisition cut-in textures are cold-loaded by
+`battle_boot_resource_prewarm_controller.gd` during the existing staged runtime
+loading gate. It walks every hatchable catalog identity through the production
+overlay host one asynchronous step at a time; item activation and incubation
+retain their safety calls, while a completed loading gate moves normal-play
+first creation/upload cost out of those hot entry frames.
+Regression guard: `feedback22_ec_guardian_egg_loading_prewarm_smoke.gd` and the
+cold-entry measurement probe.
 
 ### Lingpet companion-motion coordinator boundary
 

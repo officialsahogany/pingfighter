@@ -7650,9 +7650,11 @@ This section is intentionally long; use search to find the nearest owner.
   Owns boot-time resource prewarm state and resource/audio prewarm actions:
   battle texture groups, resource-cache finalization, staged audio setup,
   BGM priming, Stage 1 pillar background prewarm, stage-intro asset prewarm,
-  and Stage 1 runtime asset prewarm. The warmup controller delegates these
-  actions here while preserving its public `prewarm_battle_resources()`
-  wrapper for existing callers.
+  Stage 1 runtime asset prewarm, and the catalog-wide Guardian Egg acquisition
+  cut-in texture walk. The latter pays cold creation/upload during the staged
+  loading gate rather than the item-use or incubation frame. The warmup
+  controller delegates these actions here while preserving its public
+  `prewarm_battle_resources()` wrapper for existing callers.
 - `scripts/core/battle_pso_prewarmer.gd`
   Owns hidden offscreen draw warmup for first-use GPU / Vulkan paths after
   boot texture resources are cached. This includes HUD / playfield
@@ -11436,7 +11438,8 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   end-to-end gameplay orchestration across those focused owners: Guardian
   resolution/context, offer/live candidates, weighted roll and revalidation,
   run-state application, unlock loadout refresh, result detail/fallback,
-  snapshot and owner sync, and presentation handoff. It retains the egg-runtime
+  snapshot and owner sync, absorption's uniform one-to-five batch count on the
+  same gameplay RNG stream, and presentation handoff. It retains the egg-runtime
   facade through `WeakRef` only; public facade methods are compatibility
   delegates. Regression guard:
   `tests/lingpet_guardian_enhance_flow_coordinator_owner_smoke.gd`.
@@ -11448,8 +11451,9 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
 - `scripts/lingpet/lingpet_guardian_enhance_presentation_coordinator.gd` owns
   the applied-result presentation lifecycle across those focused owners:
   cache-only reel-icon filtering, source labeling and offer reservation commit,
-  retained result, prewarm/start/advance/cancel, modal cooldown pause/resume
-  safety, and enhancement-loop audio shutdown. `lingpet_egg_runtime.gd` keeps
+  retained result, ordered absorption-result queues, prewarm/start/advance/cancel,
+  one modal cooldown pause/resume boundary per queue, and per-result enhancement-
+  loop audio shutdown. `lingpet_egg_runtime.gd` keeps
   only its public compatibility methods and one configured coordinator field.
   Regression guard:
   `tests/lingpet_guardian_enhance_presentation_coordinator_owner_smoke.gd`.

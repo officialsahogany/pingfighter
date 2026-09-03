@@ -11,6 +11,10 @@ const UpgradeFixture := preload(
 const TARGET_PERK_ID := "star_detector"
 const CROWN_PERK_ID := "transcendent_crown"
 const VIEW_SIZE := Vector2i(1400, 1050)
+const VISUAL_QA_ENV := "BACKLOG_EG_REWARD_RAW_RANK_VISUAL_QA"
+const VISUAL_QA_OUTPUT := (
+	"res://.godot/codex_captures/backlog_eg/reward_raw_rank_crown.png"
+)
 
 var _failures: Array[String] = []
 
@@ -32,6 +36,9 @@ func _run() -> void:
 	)
 	if fixture.reward_state != null:
 		_configure_crown_raw_rank_fixture(fixture)
+		await _verify_reward_surface_draw_uses_raw_rank(fixture)
+		if OS.get_environment(VISUAL_QA_ENV) == "1":
+			await _capture_reward_surface_visual(viewport, fixture)
 		_verify_upgrade_surface_uses_raw_rank(fixture)
 		_verify_upgrade_commit_and_battle_projection(fixture)
 	fixture.dispose()
@@ -66,6 +73,109 @@ func _configure_crown_raw_rank_fixture(fixture: Object) -> void:
 		int(fixture.runtime_state.get_runtime_skill_level(TARGET_PERK_ID)) == 3,
 		"Crown fixture must make raw rank one diverge to effective peak rank three"
 	)
+
+
+func _verify_reward_surface_draw_uses_raw_rank(fixture: Object) -> void:
+	fixture.owner.request_battle_redraw()
+	await process_frame
+	await process_frame
+	var receipt: Dictionary = (
+		fixture.renderer_proxy.renderer.get_last_tower_reward_status_badge_draw_receipt()
+	)
+	var crown_badge := _find_entry(
+		receipt.get("badges", []) as Array,
+		"canonical_id",
+		TARGET_PERK_ID
+	)
+	_expect(
+		fixture.owner.production_draw_count > 0
+		and bool(receipt.get("used_fallback", false))
+		and bool(receipt.get("owner_raw_projection", false)),
+		"the production reward draw must reach the raw-projection status fallback"
+	)
+	_expect(
+		str(crown_badge.get("badge_text", "")) == "1성"
+		and int(crown_badge.get("base_level", 0)) == 1
+		and int(crown_badge.get("effective_level", 0)) == 1,
+		"the actually drawn Crown fixture badge must remain raw 1성 instead of 극성"
+	)
+	_expect(
+		bool(fixture.runtime_state.runtime_skill_levels.erase(CROWN_PERK_ID))
+		and bool(fixture.runtime_state.set_item_perk_level_bonus(0)),
+		"the no-Crown control must remove both Crown ownership and its level bonus"
+	)
+	fixture.reward_state.set("_perk_slot_status_dirty", true)
+	fixture.reward_state.call("_refresh_perk_slot_status_if_needed")
+	fixture.owner.request_battle_redraw()
+	await process_frame
+	await process_frame
+	var control_receipt: Dictionary = (
+		fixture.renderer_proxy.renderer.get_last_tower_reward_status_badge_draw_receipt()
+	)
+	var control_badge := _find_entry(
+		control_receipt.get("badges", []) as Array,
+		"canonical_id",
+		TARGET_PERK_ID
+	)
+	_expect(
+		str(control_badge.get("badge_text", "")) == "1성"
+		and int(control_badge.get("effective_level", 0)) == 1,
+		"without Crown, the production reward draw must keep the existing 1성 badge"
+	)
+	fixture.runtime_state.runtime_skill_levels[CROWN_PERK_ID] = 1
+	_expect(
+		bool(fixture.runtime_state.set_item_perk_level_bonus(2))
+		and int(fixture.runtime_state.get_runtime_skill_level(TARGET_PERK_ID)) == 3,
+		"restoring Crown must still project raw rank one to effective rank three in gameplay"
+	)
+	fixture.reward_state.set("_perk_slot_status_dirty", true)
+	fixture.reward_state.call("_refresh_perk_slot_status_if_needed")
+
+
+func _capture_reward_surface_visual(viewport: SubViewport, fixture: Object) -> void:
+	_expect(
+		not DisplayServer.get_name().to_lower().contains("headless"),
+		"raw-rank visual QA requires a real window"
+	)
+	_expect(
+		RenderingServer.get_rendering_device() != null,
+		"raw-rank visual QA requires Vulkan"
+	)
+	fixture.owner.request_battle_redraw()
+	for _frame_index in range(4):
+		await process_frame
+	var receipt: Dictionary = (
+		fixture.renderer_proxy.renderer.get_last_tower_reward_status_badge_draw_receipt()
+	)
+	var crown_badge := _find_entry(
+		receipt.get("badges", []) as Array,
+		"canonical_id",
+		TARGET_PERK_ID
+	)
+	_expect(
+		str(crown_badge.get("badge_text", "")) == "1성"
+		and int(fixture.runtime_state.get_runtime_skill_level(TARGET_PERK_ID)) == 3,
+		"Crown visual capture must pair a raw 1성 badge with effective gameplay level three"
+	)
+	var output_path := ProjectSettings.globalize_path(VISUAL_QA_OUTPUT)
+	var output_dir := output_path.get_base_dir()
+	_expect(
+		DirAccess.make_dir_recursive_absolute(output_dir) == OK,
+		"raw-rank visual capture directory must be writable"
+	)
+	var image := viewport.get_texture().get_image()
+	_expect(
+		image != null
+		and not image.is_empty()
+		and image.get_size() == VIEW_SIZE
+		and image.save_png(output_path) == OK,
+		"raw-rank visual capture must save the production reward surface"
+	)
+	if _failures.is_empty():
+		print(
+			"backlog_eg_reward_raw_rank_visual_qa: badge_raw=1 effective=3 "
+			+ "production_draw=1 vulkan=1 evidence=%s" % output_path
+		)
 
 
 func _verify_upgrade_surface_uses_raw_rank(fixture: Object) -> void:

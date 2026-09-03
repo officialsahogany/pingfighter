@@ -444,7 +444,7 @@ func _run() -> void:
 	):
 		_fail("mockup-direction comparison save failed")
 	if not _failed:
-		var storage_capture_ok := await _capture_storage_run_limit(
+		var storage_capture_ok := await _capture_storage_node_scope(
 			viewport,
 			canvas,
 			owner,
@@ -497,7 +497,7 @@ func _run() -> void:
 	print("tower_training_relayout_visual_qa: captures=%d" % _capture_count)
 	print("tower_training_relayout_visual_qa: four_clicks=ok")
 	print("tower_training_relayout_visual_qa: stats_same_frame=ok")
-	print("tower_training_relayout_visual_qa: storage_run_limit=ok")
+	print("tower_training_relayout_visual_qa: storage_node_scope=ok")
 	print("tower_training_relayout_visual_qa: comparison=ok")
 	print(
 		"feedback18_bc_visual_seal: "
@@ -532,7 +532,7 @@ func _capture_frame(
 	return image
 
 
-func _capture_storage_run_limit(
+func _capture_storage_node_scope(
 	viewport: SubViewport,
 	canvas: CaptureCanvas,
 	owner: CaptureOwner,
@@ -582,12 +582,6 @@ func _capture_storage_run_limit(
 			non_storage_action_id = action_id
 	if not storage_seen or non_storage_action_id.is_empty():
 		return false
-	if await _capture_frame(
-		viewport,
-		canvas,
-		output_dir.path_join("training_relayout_06_storage_badge.png")
-	) == null:
-		return false
 	var result: Dictionary = flow.execute_node_action(
 		non_storage_action_id,
 		"training-storage-visual:first"
@@ -596,48 +590,46 @@ func _capture_storage_run_limit(
 		return false
 	var repeated_model: Dictionary = flow.get_node_modal_view_model(Vector2(VIEW_SIZE))
 	var repeated_actions: Array = repeated_model.get("actions", [])
-	var enabled_count := 0
+	var node_limited_count := 0
 	for action_value: Variant in repeated_actions:
 		if not (action_value is Dictionary):
 			continue
 		var action: Dictionary = action_value
 		if not str(action.get("id", "")).begins_with("training_stat:"):
 			continue
-		enabled_count += int(bool(action.get("enabled", false)))
-	if enabled_count != 4:
+		node_limited_count += int(
+			not bool(action.get("enabled", true))
+			and str(action.get("disabled_reason", ""))
+			== "training_storage_node_limit"
+			and not str(action.get("unavailable_reason", "")).is_empty()
+		)
+	if node_limited_count != 4:
 		return false
-	var storage_result: Dictionary = flow.execute_node_action(
-		storage_action_id,
-		"training-storage-visual:storage"
-	)
-	if not bool(storage_result.get("applied", false)):
+	if await _capture_frame(
+		viewport,
+		canvas,
+		output_dir.path_join("training_relayout_06_storage_node_limit.png")
+	) == null:
 		return false
-	var limited_model: Dictionary = flow.get_node_modal_view_model(Vector2(VIEW_SIZE))
-	var limited_actions: Array = limited_model.get("actions", [])
-	var storage_limited_count := 0
-	var nonstorage_enabled_count := 0
-	for action_value: Variant in limited_actions:
+	flow.set("_current_node_id", "training-storage-visual-next")
+	flow.call("_open_node_modal")
+	var next_model: Dictionary = flow.get_node_modal_view_model(Vector2(VIEW_SIZE))
+	var next_actions: Array = next_model.get("actions", [])
+	var next_storage_enabled := false
+	for action_value: Variant in next_actions:
 		if not (action_value is Dictionary):
 			continue
 		var action: Dictionary = action_value
 		var action_id := str(action.get("id", ""))
-		if not action_id.begins_with("training_stat:"):
-			continue
 		if action_id == storage_action_id:
-			storage_limited_count += int(
-				not bool(action.get("enabled", true))
-				and str(action.get("disabled_reason", ""))
-				== "training_storage_run_limit"
-				and not str(action.get("unavailable_reason", "")).is_empty()
-			)
-		else:
-			nonstorage_enabled_count += int(bool(action.get("enabled", false)))
-	if storage_limited_count != 1 or nonstorage_enabled_count != 3:
+			next_storage_enabled = bool(action.get("enabled", false))
+			break
+	if not next_storage_enabled:
 		return false
 	return await _capture_frame(
 		viewport,
 		canvas,
-		output_dir.path_join("training_relayout_07_storage_run_limit.png")
+		output_dir.path_join("training_relayout_07_storage_next_node.png")
 	) != null
 
 

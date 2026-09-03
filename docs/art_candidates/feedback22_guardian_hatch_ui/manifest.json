@@ -1,0 +1,28 @@
+{
+  "candidate_id": "feedback22_ec_guardian_hatch_ui_c01",
+  "status": "approval_pending",
+  "runtime_wiring": false,
+  "authorship_lane": "bitmap_imagegen",
+  "approval_preview_canvas": [760, 750],
+  "source": "source/guardian_hatch_modal_chrome_imagegen_c01_source.png",
+  "alpha_candidate": "candidate/guardian_hatch_modal_chrome_imagegen_c01_alpha.png",
+  "candidate": "candidate/guardian_hatch_modal_chrome_imagegen_c01.png",
+  "references": {
+    "before_vulkan": "references/guardian_replace_absorb_choice_before.png",
+    "ui007_primary": "references/hwangyeok_unified_button_primary_idle_v1.png",
+    "ui007_secondary": "references/hwangyeok_unified_button_secondary_idle_v1.png"
+  },
+  "qa": {
+    "preview": "qa/guardian_hatch_modal_candidate_preview_760x750.png",
+    "comparison": "qa/guardian_hatch_modal_before_vs_candidate_1520x750.png",
+    "runtime_vulkan_after": "qa/guardian_hatch_modal_runtime_vulkan_after_760x750.png",
+    "report": "qa/qa_report.json"
+  },
+  "runtime_constraints_after_approval": [
+    "retain live seven-locale text",
+    "reuse UI-007 focus hover press and disabled states",
+    "remeasure anchors and hit rectangles",
+    "retain current procedural fallback until promotion is approved",
+    "verify production traversal in a non-headless Vulkan window"
+  ]
+}

@@ -18,6 +18,7 @@ var _host_resolver: Object = LingpetGuardianEnhanceCutinOverlayHostResolver.new(
 var _modal_owner_ref: WeakRef = null
 var _modal_registry_ref: WeakRef = null
 var _last_result: Dictionary = {}
+var _queued_rolls: Array[Dictionary] = []
 var _audio_roll_started := false
 var _audio_stamp_played := false
 var _audio_result_tail_played := false
@@ -64,6 +65,51 @@ func complete_roll(
 	trigger_source: String = "perk",
 	owner: Object = null
 ) -> void:
+	_queued_rolls.clear()
+	_prepare_and_start_roll(
+		result,
+		display_pet_id,
+		current_pet_id,
+		registry,
+		trigger_source,
+		owner,
+		true
+	)
+
+
+func complete_roll_sequence(
+	results: Array[Dictionary],
+	display_pet_id: String,
+	current_pet_id: String,
+	registry: Object = null,
+	trigger_source: String = "absorb",
+	owner: Object = null
+) -> void:
+	_queued_rolls.clear()
+	if results.is_empty():
+		return
+	for result_index in range(results.size()):
+		var result := results[result_index]
+		result["sequence_index"] = result_index + 1
+		result["sequence_total"] = results.size()
+		_queued_rolls.append({
+			"result": result,
+			"display_pet_id": display_pet_id,
+			"current_pet_id": current_pet_id,
+			"trigger_source": trigger_source,
+		})
+	_start_next_queued_roll(registry, owner, true)
+
+
+func _prepare_and_start_roll(
+	result: Dictionary,
+	display_pet_id: String,
+	current_pet_id: String,
+	registry: Object,
+	trigger_source: String,
+	owner: Object,
+	begin_modal: bool
+) -> void:
 	var resolved_pet_id := display_pet_id.strip_edges()
 	if resolved_pet_id == "":
 		resolved_pet_id = current_pet_id
@@ -86,7 +132,30 @@ func complete_roll(
 	)
 	_reset_audio_phase_state()
 	if _cutin_state.start(resolved_pet_id, result):
-		_begin_modal_time(owner, registry)
+		if begin_modal:
+			_begin_modal_time(owner, registry)
+
+
+func _start_next_queued_roll(
+	registry: Object,
+	owner: Object = null,
+	begin_modal: bool = false
+) -> bool:
+	while not _queued_rolls.is_empty():
+		var queued: Dictionary = _queued_rolls.pop_front() as Dictionary
+		var result: Dictionary = queued.get("result", {}) as Dictionary
+		_prepare_and_start_roll(
+			result,
+			str(queued.get("display_pet_id", "")),
+			str(queued.get("current_pet_id", "")),
+			registry,
+			str(queued.get("trigger_source", "absorb")),
+			owner,
+			begin_modal
+		)
+		if is_active():
+			return true
+	return false
 
 
 func is_active() -> bool:
@@ -118,7 +187,8 @@ func advance(delta: float, registry: Object, current_pet_id: String) -> void:
 	if closed:
 		_stop_audio(registry)
 		_reset_audio_phase_state()
-		_finish_modal_time(registry)
+		if not _start_next_queued_roll(registry):
+			_finish_modal_time(registry)
 
 
 func cancel(registry: Object = null) -> bool:
@@ -126,6 +196,7 @@ func cancel(registry: Object = null) -> bool:
 	if cleanup_registry == null:
 		cleanup_registry = _resolve_weak_ref(_modal_registry_ref)
 	var had_modal_context := _modal_owner_ref != null or _modal_registry_ref != null
+	_queued_rolls.clear()
 	var cancelled := bool(_cutin_state.cancel_immediate())
 	if cancelled or had_modal_context:
 		_stop_audio(cleanup_registry)
@@ -145,11 +216,16 @@ func reset_presentation_state() -> void:
 	cancel(_resolve_weak_ref(_modal_registry_ref))
 	_cutin_state.reset()
 	_prewarm_state.reset()
+	_queued_rolls.clear()
 	_reset_audio_phase_state()
 
 
 func get_last_result_for_tests() -> Dictionary:
 	return _last_result.duplicate(true)
+
+
+func get_queued_roll_count_for_tests() -> int:
+	return _queued_rolls.size()
 
 
 func _resolve_trigger_source_label(trigger_source: String) -> String:

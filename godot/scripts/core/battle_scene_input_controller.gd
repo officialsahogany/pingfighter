@@ -471,6 +471,13 @@ func _handle_active_item_hud_input(
 func _handle_runtime_perk_choice_input(event: InputEvent, owner: Object, registry: Object, module_getter: Callable) -> bool:
 	if not _is_runtime_perk_choice_active(module_getter):
 		return false
+	if _tower_map_overlay_input_router.handle_runtime_perk_choice_preview_shortcut(
+		event,
+		owner,
+		registry
+	):
+		_queue_redraw(owner)
+		return true
 	var overlay_input: Object = _get_overlay_input_controller(module_getter)
 	if overlay_input != null and overlay_input.has_method("handle_input"):
 		overlay_input.handle_input(event, owner, registry, module_getter, {})

@@ -1,7 +1,7 @@
 extends RefCounted
 
 # 상한제 폐지(2026-08-08 사용자 결정): 능력치별 상한도 런 전체 상한도 없다. 유일한
-# 예외는 카탈로그가 max_count 3 으로 못박은 수납술(액티브 슬롯 +1)이며, 그 판정은
+# 예외는 카탈로그가 max_count 5 로 못박은 수납술(액티브 슬롯 +1)이며, 그 판정은
 # catalog.get_max_count 한 곳에서만 나온다 — 이 모듈은 별도 총량 게이트를 갖지 않는다.
 # ⚠ 이 모듈의 천장 게이트는 **수련 누적치만** 본다. 기보유 이관 무공과 합성되는 호환
 # 런의 조기 포화는 `RuntimePerkState.is_physique_training_saturated`(최종 소비자 값

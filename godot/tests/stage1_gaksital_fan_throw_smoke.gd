@@ -314,9 +314,9 @@ func _verify_fan_throw_uses_fps_scale_for_windup_and_motion() -> void:
 	var state: Object = Stage1GaksitalFanThrowSkillState.new()
 	var context: Dictionary = _base_context()
 	_expect(state.activate(context, {}), "fan throw should activate before fps_scale smoke")
-	for _idx in range(59):
+	for _idx in range(95):
 		state.update_and_collide(0.5, {}, context, {})
-	_expect(_as_array(state.get_draw_context().get("stage1_fan_throw_fans", [])).is_empty(), "0.5 fps_scale should not finish the 30f windup early")
+	_expect(_as_array(state.get_draw_context().get("stage1_fan_throw_fans", [])).is_empty(), "0.5 fps_scale should not finish the 48f windup early")
 	state.update_and_collide(0.5, {}, context, {})
 	var fans: Array = _as_array(state.get_draw_context().get("stage1_fan_throw_fans", []))
 	_expect(fans.size() == 1, "two half-frames should accumulate to the final windup frame")
@@ -597,7 +597,7 @@ func _verify_gaksital_skill_copy_is_localized() -> void:
 
 
 func _advance_until_launched(state: Object, context: Dictionary, deps: Dictionary = {}) -> void:
-	for _idx in range(40):
+	for _idx in range(60):
 		state.update_and_collide(1.0, {}, context, deps)
 		var fans: Array = _as_array(state.get_draw_context().get("stage1_fan_throw_fans", []))
 		if not fans.is_empty():

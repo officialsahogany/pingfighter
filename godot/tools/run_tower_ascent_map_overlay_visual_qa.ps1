@@ -5,7 +5,8 @@ param(
     [string]$Phase = "phase1",
     [ValidateRange(-1.0, 1.0)]
     [double]$Progress = -1.0,
-    [switch]$MissingIcon
+    [switch]$MissingIcon,
+    [switch]$RewardPreview
 )
 
 $ErrorActionPreference = "Stop"
@@ -30,9 +31,11 @@ try {
     $previousCapturePhase = $env:TOWER_ASCENT_MAP_QA_PHASE
 	$previousCaptureProgress = $env:TOWER_ASCENT_MAP_QA_PROGRESS
     $previousMissingIcon = $env:TOWER_ASCENT_MAP_QA_MISSING_ICON
+	$previousRewardPreview = $env:TOWER_ASCENT_MAP_QA_REWARD_PREVIEW
     $env:TOWER_ASCENT_MAP_QA_PHASE = $Phase
 	$env:TOWER_ASCENT_MAP_QA_PROGRESS = if ($Progress -lt 0.0) { "" } else { $Progress.ToString([System.Globalization.CultureInfo]::InvariantCulture) }
     $env:TOWER_ASCENT_MAP_QA_MISSING_ICON = if ($MissingIcon) { "1" } else { "0" }
+	$env:TOWER_ASCENT_MAP_QA_REWARD_PREVIEW = if ($RewardPreview) { "1" } else { "0" }
     $ErrorActionPreference = "Continue"
     try {
         $output = & $godot `
@@ -49,6 +52,7 @@ try {
         $env:TOWER_ASCENT_MAP_QA_PHASE = $previousCapturePhase
 		$env:TOWER_ASCENT_MAP_QA_PROGRESS = $previousCaptureProgress
         $env:TOWER_ASCENT_MAP_QA_MISSING_ICON = $previousMissingIcon
+		$env:TOWER_ASCENT_MAP_QA_REWARD_PREVIEW = $previousRewardPreview
     }
 
     $output | ForEach-Object { Write-Host $_ }

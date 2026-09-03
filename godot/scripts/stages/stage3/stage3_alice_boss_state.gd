@@ -3,7 +3,11 @@ extends RefCounted
 const PlayerKnockbackImmunity := preload("res://scripts/stages/common/player_knockback_immunity.gd")
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
 const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
+const BossSkillParryGate := preload("res://scripts/stages/common/boss_skill_parry_gate.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const Stage3KuromiAwakeningState := preload(
+	"res://scripts/stages/stage3/stage3_kuromi_awakening_state.gd"
+)
 
 const STAGE_ID := 3
 const VARIANT_ID := "alice"
@@ -45,11 +49,14 @@ const RABBIT_LIFETIME_SEC := 300.0 / LEGACY_FPS
 const RABBIT_PERCH_DURATION_SEC := 120.0 / LEGACY_FPS
 const RABBIT_HOMING_PER_FRAME := 0.02
 const RABBIT_GOLDEN_CHANCE := 0.30
+const PARRY_ELIGIBLE_SKILL_IDS: Array[String] = ["size_shift"]
+const PARRY_EXCLUDED_SKILL_IDS: Array[String] = ["mirror_world", "rabbit_projectile"]
 const RABBIT_NORMAL_BURST_COLORS: Array[Color] = [Color("ffffff"), Color("ffdcdc"), Color("ffc8c8")]
 const RABBIT_GOLDEN_BURST_COLORS: Array[Color] = [Color("ffeb8c"), Color("ffd750"), Color("f0c83c")]
 
 var rng := RandomNumberGenerator.new()
 var presentation_rng := RandomNumberGenerator.new()
+var _kuromi_awakening_state: Object = Stage3KuromiAwakeningState.new(rng)
 var hit_timer := 0.0
 var status := "charging"
 
@@ -84,6 +91,7 @@ func _init() -> void:
 
 
 func reset() -> void:
+	_kuromi_awakening_state.reset()
 	mirror_activation_serial = 0
 	presentation_rng.seed = MIRROR_PRESENTATION_SEED
 	_reset_round_effects()
@@ -97,6 +105,7 @@ func reset_round(deps: Dictionary = {}) -> void:
 
 
 func _reset_round_effects(deps: Dictionary = {}) -> void:
+	_kuromi_awakening_state.reset_round_effects()
 	hit_timer = 0.0
 	status = "charging"
 	mirror_active = false
@@ -127,6 +136,8 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 	if not _is_alice_context(context):
 		return {}
 	var step := clampf(delta, 0.0, 0.05)
+	_kuromi_awakening_state.maybe_start(int(context.get("player_score", 0)), deps)
+	_kuromi_awakening_state.update(step, deps)
 	hit_timer = maxf(0.0, hit_timer - step)
 	if not _is_cooldown_paused(context):
 		mirror_cooldown = maxf(0.0, mirror_cooldown - step)
@@ -180,10 +191,15 @@ func register_boss_hit(_ball_vel: Vector2, context: Dictionary, deps: Dictionary
 	hit_timer = 0.35
 	var size_triggered := false
 	var rabbit_triggered := false
+	var parried_skill_id := ""
 	match _get_next_hit_skill_id():
 		"size_shift":
-			_activate_size_shift(context, deps)
-			size_triggered = true
+			if BossSkillParryGate.try_parry("size_shift", "여의변화", context, deps):
+				size_shift_cooldown = SIZE_SHIFT_COOLDOWN_SEC
+				parried_skill_id = "size_shift"
+			else:
+				_activate_size_shift(context, deps)
+				size_triggered = true
 		"rabbit_projectile":
 			_activate_rabbits()
 			rabbit_triggered = true
@@ -192,14 +208,24 @@ func register_boss_hit(_ball_vel: Vector2, context: Dictionary, deps: Dictionary
 		"alice_mirror_triggered": false,
 		"alice_size_shift_triggered": size_triggered,
 		"alice_rabbit_triggered": rabbit_triggered,
+		"alice_parried_skill_id": parried_skill_id,
 		"ball_size": _get_effective_ball_size(),
 		"stage3_alice_mirror_active": mirror_active,
 		"stage3_alice_mirror_ratio": _get_mirror_fade_ratio(),
 	}
 
 
-func handle_score_event(_scoring_side: String, _score_result: Dictionary, _deps: Dictionary = {}) -> void:
-	pass
+func handle_score_event(scoring_side: String, score_result: Dictionary, deps: Dictionary = {}) -> void:
+	if scoring_side == "player":
+		_kuromi_awakening_state.maybe_start(int(score_result.get("player_score", 0)), deps)
+
+
+func is_kuromi_awakening_active() -> bool:
+	return _kuromi_awakening_state.is_active()
+
+
+func force_kuromi_awake() -> void:
+	_kuromi_awakening_state.force_awake()
 
 
 func _activate_mirror(deps: Dictionary) -> void:
@@ -445,7 +471,7 @@ func get_hud_context(_stage_background: Object = null, _context: Dictionary = {}
 
 
 func get_actor_draw_context(copy_arrays: bool = false) -> Dictionary:
-	return {
+	var actor_context := {
 		"stage_boss_variant": VARIANT_ID,
 		"stage3_alice_hit_ratio": hit_timer / 0.35,
 		"stage3_alice_mirror_active": mirror_active,
@@ -464,6 +490,8 @@ func get_actor_draw_context(copy_arrays: bool = false) -> Dictionary:
 		"stage3_alice_perched_rabbits": _draw_array(perched_rabbits, copy_arrays),
 		"stage3_alice_rabbit_burst_particles": _draw_array(rabbit_burst_particles, copy_arrays),
 	}
+	actor_context.merge(_kuromi_awakening_state.get_actor_draw_context(copy_arrays), true)
+	return actor_context
 
 
 func get_snapshot() -> Dictionary:

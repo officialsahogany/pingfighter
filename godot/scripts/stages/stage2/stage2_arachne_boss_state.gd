@@ -2,6 +2,7 @@ extends RefCounted
 
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
 const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
+const BossSkillParryGate := preload("res://scripts/stages/common/boss_skill_parry_gate.gd")
 
 const STAGE_ID := 2
 const VARIANT_ID := "arachne"
@@ -40,6 +41,8 @@ const BOSS_HITBOX_HEIGHT := 52.0
 const HIT_DURATION_SEC := 0.45
 const MOTION_DIRECTION_CHANGE_SEC := 0.15
 const LEG_COUNT := 8
+const PARRY_ELIGIBLE_SKILL_IDS: Array[String] = ["web_rescue"]
+const PARRY_EXCLUDED_SKILL_IDS: Array[String] = ["web_trap", "spider_rage"]
 
 var rng := RandomNumberGenerator.new()
 var presentation_rng := RandomNumberGenerator.new()
@@ -506,12 +509,22 @@ func _try_activate_web_rescue(context: Dictionary, deps: Dictionary) -> Dictiona
 			"arachne_web_rescue_attempted": true,
 			"arachne_web_rescue_broken": true,
 			"arachne_web_rescue_guarded": false,
+			"arachne_web_rescue_parried": false,
+		}
+	if BossSkillParryGate.try_parry("web_rescue", "실공묶기", context, deps):
+		web_rescue_cooldown = WEB_RESCUE_COOLDOWN_SEC
+		return {
+			"arachne_web_rescue_attempted": true,
+			"arachne_web_rescue_broken": false,
+			"arachne_web_rescue_guarded": false,
+			"arachne_web_rescue_parried": true,
 		}
 	_activate_web_rescue(context, deps)
 	return {
 		"arachne_web_rescue_attempted": true,
 		"arachne_web_rescue_broken": false,
 		"arachne_web_rescue_guarded": true,
+		"arachne_web_rescue_parried": false,
 	}
 
 

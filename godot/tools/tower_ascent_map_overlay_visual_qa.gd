@@ -24,6 +24,7 @@ const OUTPUT_NAME_PHASE_2 := "map_overlay_immortal_realm.png"
 const OUTPUT_NAME_ICON_ZOOM := "map_overlay_boss_icon_zoom8.png"
 const OUTPUT_NAME_FLOOR_ONE_ICONS := "map_overlay_floor_one_three_icons.png"
 const OUTPUT_NAME_MISSING_ICON := "map_overlay_missing_icon_fallback.png"
+const OUTPUT_NAME_REWARD_PREVIEW := "map_overlay_reward_choice_preview.png"
 
 
 class FakePillarDrawPass:
@@ -49,17 +50,27 @@ class FakePlayfieldDrawer:
 class FakeRuntimePerkState:
 	extends RefCounted
 
+	var choice_active := false
+	var selected_index := 1
+	var capture_calls := 0
+	var pause_calls := 0
+	var resume_calls := 0
+	var arm_calls := 0
+
+	func is_choice_active() -> bool:
+		return choice_active
+
 	func _capture_resume_pre_choice_velocity(_owner: Object) -> void:
-		pass
+		capture_calls += 1
 
 	func _pause_skill_cooldowns_for_choice(_owner: Object, _registry: Object) -> void:
-		pass
+		pause_calls += 1
 
 	func _resume_skill_cooldowns_for_choice() -> void:
-		pass
+		resume_calls += 1
 
 	func _try_arm_resume_safety(_owner: Object, _registry: Object) -> void:
-		pass
+		arm_calls += 1
 
 
 class FakeAudio:
@@ -160,6 +171,7 @@ func _run() -> void:
 	var map_seed_text := OS.get_environment("TOWER_ASCENT_MAP_QA_SEED").strip_edges()
 	var map_seed := 83521 if map_seed_text.is_empty() else int(map_seed_text)
 	var missing_icon_probe := OS.get_environment("TOWER_ASCENT_MAP_QA_MISSING_ICON") == "1"
+	var reward_preview := OS.get_environment("TOWER_ASCENT_MAP_QA_REWARD_PREVIEW") == "1"
 	var progress_text := OS.get_environment("TOWER_ASCENT_MAP_QA_PROGRESS").strip_edges()
 	var injected_progress := -1.0 if progress_text.is_empty() else clampf(float(progress_text), 0.0, 1.0)
 	var record_path := "user://tower_map_overlay_visual_%d.cfg" % Time.get_ticks_usec()
@@ -177,6 +189,7 @@ func _run() -> void:
 			return
 		flow_owner.set_record_store_path_for_tests(record_path)
 	var registry := CaptureRegistry.new(flow_owner)
+	registry.runtime_perk_state.choice_active = reward_preview
 	var viewport := SubViewport.new()
 	viewport.size = GAME_SIZE
 	viewport.transparent_bg = false
@@ -184,12 +197,26 @@ func _run() -> void:
 	get_root().add_child(viewport)
 	var canvas := ProductionScreenCanvas.new(registry)
 	viewport.add_child(canvas)
-	if not flow_owner.open_map_overlay(canvas, registry, {
+	var preview_context := {
 		"run_id": "map-overlay-visual-qa-%d" % map_seed,
 		"current_stage": 4,
 		"map_seed": map_seed,
-	}):
+	}
+	var opened := (
+		flow_owner.open_runtime_perk_choice_map_preview(canvas, registry, preview_context)
+		if reward_preview
+		else flow_owner.open_map_overlay(canvas, registry, preview_context)
+	)
+	if not opened:
 		_fail("combat map overlay fixture could not open")
+		return
+	if reward_preview and (
+		not flow_owner.is_map_overlay_read_only()
+		or registry.runtime_perk_state.selected_index != 1
+		or registry.runtime_perk_state.capture_calls != 0
+		or registry.runtime_perk_state.pause_calls != 0
+	):
+		_fail("reward-choice preview did not preserve its borrowed read-only lifecycle")
 		return
 	if capture_phase == "phase2":
 		flow_owner.close_map_overlay()
@@ -222,7 +249,9 @@ func _run() -> void:
 		await process_frame
 	var image: Image = viewport.get_texture().get_image()
 	var output_name := (
-		OUTPUT_NAME_MISSING_ICON
+		OUTPUT_NAME_REWARD_PREVIEW
+		if reward_preview
+		else OUTPUT_NAME_MISSING_ICON
 		if missing_icon_probe
 		else OUTPUT_NAME_PHASE_2
 		if capture_phase == "phase2"
@@ -242,7 +271,7 @@ func _run() -> void:
 		_fail("map-overlay visual QA capture failed: %s" % output_path)
 		return
 	var capture_count := 1
-	if capture_phase == "phase1" and not missing_icon_probe:
+	if capture_phase == "phase1" and not missing_icon_probe and not reward_preview:
 		var zoom_path := output_dir.path_join(OUTPUT_NAME_ICON_ZOOM)
 		if not _save_boss_icon_zoom(image, flow_owner, zoom_path):
 			_fail("map-overlay boss icon zoom capture failed: %s" % zoom_path)
@@ -259,6 +288,8 @@ func _run() -> void:
 		map_seed,
 		capture_count,
 	])
+	if reward_preview:
+		print("tower_ascent_map_overlay_visual_qa: reward_preview=read_only lifecycle=borrowed")
 	print("tower_ascent_map_overlay_visual_qa: ok")
 	if flow_owner.is_map_overlay_active():
 		flow_owner.close_map_overlay()

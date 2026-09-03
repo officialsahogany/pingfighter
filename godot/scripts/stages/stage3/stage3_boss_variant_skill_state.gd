@@ -97,7 +97,11 @@ func is_psychoball_hitstop_active() -> bool:
 
 
 func is_kuromi_awakening_active() -> bool:
-	return false if active_variant in ["teddy_bear", "alice"] else super.is_kuromi_awakening_active()
+	if active_variant == "teddy_bear":
+		return teddy_bear_state.is_kuromi_awakening_active()
+	if active_variant == "alice":
+		return alice_state.is_kuromi_awakening_active()
+	return super.is_kuromi_awakening_active()
 
 
 func is_kuromi_ball_hidden() -> bool:
@@ -105,7 +109,11 @@ func is_kuromi_ball_hidden() -> bool:
 
 
 func force_kuromi_awake() -> void:
-	if active_variant not in ["teddy_bear", "alice"]:
+	if active_variant == "teddy_bear":
+		teddy_bear_state.force_kuromi_awake()
+	elif active_variant == "alice":
+		alice_state.force_kuromi_awake()
+	else:
 		super.force_kuromi_awake()
 
 

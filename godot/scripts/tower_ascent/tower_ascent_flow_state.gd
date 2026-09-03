@@ -225,6 +225,7 @@ var _node_modal_kind := "guardian_spring"
 var _retained_noncombat_background_kind := ""
 var _map_overlay_active := false
 var _map_overlay_closing := false
+var _map_overlay_read_only := false
 var _map_overlay_lifecycle_owned := false
 var _map_overlay_owner: Object = null
 var _map_overlay_registry: Object = null
@@ -413,6 +414,7 @@ func _reset_runtime_state() -> void:
 	_retained_noncombat_background_kind = ""
 	_map_overlay_active = false
 	_map_overlay_closing = false
+	_map_overlay_read_only = false
 	_map_overlay_lifecycle_owned = false
 	_map_overlay_owner = null
 	_map_overlay_registry = null

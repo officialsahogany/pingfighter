@@ -224,11 +224,35 @@ func _verify_direct_presentation_lifecycle() -> void:
 	_expect(coordinator.cancel(registry), "explicit cancel must close an active presentation")
 	_expect(audio.stop_calls == 2, "explicit cancel must stop presentation audio exactly once")
 	_expect(runtime_perk_state.resume_calls == 2 and runtime_perk_state.safety_calls == 2, "explicit cancel must resume the modal clock exactly once")
+	coordinator.complete_roll_sequence(
+		[
+			{"accepted": true, "feedback_text": "first"},
+			{"accepted": true, "feedback_text": "second"},
+			{"accepted": true, "feedback_text": "third"},
+		],
+		"maribo",
+		"maribo",
+		registry,
+		"absorb",
+		owner
+	)
+	_expect(coordinator.is_active(), "absorption batch must start its first cut-in")
+	_expect(coordinator.get_queued_roll_count_for_tests() == 2, "three results must queue two later cut-ins")
+	_expect(runtime_perk_state.pause_calls == 3, "an absorption batch must pause modal time once")
+	coordinator.advance(10.0, registry, "maribo")
+	_expect(coordinator.is_active() and coordinator.get_queued_roll_count_for_tests() == 1, "first close must start only the second cut-in")
+	_expect(runtime_perk_state.resume_calls == 2, "intermediate sequence close must not resume modal time")
+	coordinator.advance(10.0, registry, "maribo")
+	_expect(coordinator.is_active() and coordinator.get_queued_roll_count_for_tests() == 0, "second close must start the final cut-in")
+	coordinator.advance(10.0, registry, "maribo")
+	_expect(not coordinator.is_active(), "final sequence result must close the presentation")
+	_expect(runtime_perk_state.resume_calls == 3 and runtime_perk_state.safety_calls == 3, "a completed absorption batch must resume modal time once")
+	_expect(audio.stop_calls == 5, "each of the three sequential cut-ins must stop its own audio phase")
 	coordinator.complete_roll({"accepted": true}, "maribo", "maribo", registry, "absorb", owner)
 	coordinator.reset_presentation_state()
 	_expect(not coordinator.is_active(), "field-state reset must close an active presentation")
-	_expect(audio.stop_calls == 3, "field-state reset must stop presentation audio exactly once")
-	_expect(runtime_perk_state.resume_calls == 3 and runtime_perk_state.safety_calls == 3, "field-state reset must resume the modal clock exactly once")
+	_expect(audio.stop_calls == 6, "field-state reset must stop presentation audio exactly once")
+	_expect(runtime_perk_state.resume_calls == 4 and runtime_perk_state.safety_calls == 4, "field-state reset must resume the modal clock exactly once")
 	coordinator.reset_for_tests()
 	_expect(offer_engine.reset_calls == 1, "test reset must reset the configured offer lifecycle")
 	_expect(coordinator.get_last_result_for_tests().is_empty(), "test reset must clear retained result state")

@@ -3,6 +3,10 @@ extends RefCounted
 const PlayerKnockbackImmunity := preload("res://scripts/stages/common/player_knockback_immunity.gd")
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
 const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
+const BossSkillParryGate := preload("res://scripts/stages/common/boss_skill_parry_gate.gd")
+const Stage3KuromiAwakeningState := preload(
+	"res://scripts/stages/stage3/stage3_kuromi_awakening_state.gd"
+)
 
 const STAGE_ID := 3
 const VARIANT_ID := "teddy_bear"
@@ -47,12 +51,15 @@ const DEADLY_HUG_STATUS_SOURCE := "teddy_deadly_hug"
 
 const HEART_BEAM_COOLDOWN_SEC := 9.0
 const HEART_BEAM_INITIAL_COOLDOWN_SEC := HEART_BEAM_COOLDOWN_SEC
+const PARRY_ELIGIBLE_SKILL_IDS: Array[String] = ["cotton_throw", "deadly_hug", "heart_beam"]
+const PARRY_EXCLUDED_SKILL_IDS: Array[String] = ["cotton_bomb"]
 const HEART_BEAM_SPEED := 9.0
 const HEART_BEAM_SIZE := 12.0
 const HEART_BEAM_HIT_RADIUS := 18.0
 const HEART_KNOCKBACK_DURATION_SEC := 72.0 / LEGACY_FPS
 
 var rng := RandomNumberGenerator.new()
+var _kuromi_awakening_state: Object = Stage3KuromiAwakeningState.new(rng)
 var hit_timer := 0.0
 var status := "charging"
 
@@ -93,6 +100,7 @@ func _init() -> void:
 
 
 func reset() -> void:
+	_kuromi_awakening_state.reset()
 	cotton_throw_cooldown = COTTON_THROW_INITIAL_COOLDOWN_SEC
 	cotton_bomb_cooldown = COTTON_BOMB_INITIAL_COOLDOWN_SEC
 	deadly_hug_cooldown = DEADLY_HUG_INITIAL_COOLDOWN_SEC
@@ -106,6 +114,7 @@ func reset_round() -> void:
 
 
 func _reset_round_effects() -> void:
+	_kuromi_awakening_state.reset_round_effects()
 	hit_timer = 0.0
 	status = "charging"
 	cotton_throw_windup = 0.0
@@ -133,6 +142,8 @@ func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Diction
 	if int(context.get("current_stage", STAGE_ID)) != STAGE_ID or str(context.get("stage_boss_variant", "")) != VARIANT_ID:
 		return {}
 	var step := clampf(delta, 0.0, 0.05)
+	_kuromi_awakening_state.maybe_start(int(context.get("player_score", 0)), deps)
+	_kuromi_awakening_state.update(step, deps)
 	latest_player_pos = _as_vector2(context.get("player_pos", latest_player_pos), latest_player_pos)
 	latest_player_size = _as_vector2(context.get("player_paddle_size", latest_player_size), latest_player_size)
 	hit_timer = maxf(0.0, hit_timer - step)
@@ -213,7 +224,17 @@ func register_boss_hit(_ball_vel: Vector2, context: Dictionary, deps: Dictionary
 		"deadly_hug": false,
 		"heart_beam": false,
 	}
-	match _get_next_hit_skill_id():
+	var next_skill_id := _get_next_hit_skill_id()
+	var parried_skill_id := ""
+	if next_skill_id in PARRY_ELIGIBLE_SKILL_IDS and BossSkillParryGate.try_parry(
+		next_skill_id,
+		_get_parry_skill_label(next_skill_id),
+		context,
+		deps
+	):
+		_consume_parried_skill(next_skill_id)
+		parried_skill_id = next_skill_id
+	match "" if not parried_skill_id.is_empty() else next_skill_id:
 		"cotton_throw":
 			_activate_cotton_throw(deps)
 			triggered["cotton_throw"] = true
@@ -232,11 +253,42 @@ func register_boss_hit(_ball_vel: Vector2, context: Dictionary, deps: Dictionary
 		"teddy_cotton_bomb_triggered": triggered["cotton_bomb"],
 		"teddy_deadly_hug_triggered": triggered["deadly_hug"],
 		"teddy_heart_beam_triggered": triggered["heart_beam"],
+		"teddy_parried_skill_id": parried_skill_id,
 	}
 
 
-func handle_score_event(_scoring_side: String, _score_result: Dictionary, _deps: Dictionary = {}) -> void:
-	pass
+func _consume_parried_skill(skill_id: String) -> void:
+	match skill_id:
+		"cotton_throw":
+			cotton_throw_cooldown = COTTON_THROW_COOLDOWN_SEC
+		"deadly_hug":
+			deadly_hug_cooldown = DEADLY_HUG_COOLDOWN_SEC
+		"heart_beam":
+			heart_beam_cooldown = HEART_BEAM_COOLDOWN_SEC
+
+
+func _get_parry_skill_label(skill_id: String) -> String:
+	match skill_id:
+		"cotton_throw":
+			return "면운산화"
+		"deadly_hug":
+			return "사혼포옹"
+		"heart_beam":
+			return "심광충파"
+	return skill_id
+
+
+func handle_score_event(scoring_side: String, score_result: Dictionary, deps: Dictionary = {}) -> void:
+	if scoring_side == "player":
+		_kuromi_awakening_state.maybe_start(int(score_result.get("player_score", 0)), deps)
+
+
+func is_kuromi_awakening_active() -> bool:
+	return _kuromi_awakening_state.is_active()
+
+
+func force_kuromi_awake() -> void:
+	_kuromi_awakening_state.force_awake()
 
 
 func _activate_cotton_throw(deps: Dictionary) -> void:
@@ -648,7 +700,7 @@ func get_hud_context(_stage_background: Object = null, _context: Dictionary = {}
 
 
 func get_actor_draw_context(copy_arrays: bool = false) -> Dictionary:
-	return {
+	var actor_context := {
 		"stage_boss_variant": VARIANT_ID,
 		"stage3_teddy_hit_ratio": hit_timer / 0.35,
 		"stage3_teddy_cotton_throw_windup_ratio": cotton_throw_windup / COTTON_THROW_WINDUP_SEC,
@@ -669,6 +721,8 @@ func get_actor_draw_context(copy_arrays: bool = false) -> Dictionary:
 		"stage3_teddy_heart_trail": _draw_array(heart_trail, copy_arrays),
 		"stage3_teddy_heart_particles": _draw_array(heart_particles, copy_arrays),
 	}
+	actor_context.merge(_kuromi_awakening_state.get_actor_draw_context(copy_arrays), true)
+	return actor_context
 
 
 func get_snapshot() -> Dictionary:

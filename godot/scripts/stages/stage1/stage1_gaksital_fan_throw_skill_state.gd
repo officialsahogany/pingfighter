@@ -9,7 +9,8 @@ const Stage1GaksitalFanProjectileContract := preload(
 const STAGE_ID := 1
 const BOSS_VARIANT := "gaksi"
 const GAUGE_COST := 150.0
-const WINDUP_FRAMES := 30.0
+# ED-1: the authored stationary throw clip owns an exact 0.8 second window.
+const WINDUP_FRAMES := 48.0
 const ENRAGED_EXTRA_ANGLE_DEGREES := 35.0
 const DEBUG_FORCE_ENRAGE_ENV := "DISKHEARTS_FORCE_GAKSI_ENRAGE"
 const HIT_EFFECT_FRAMES := 24.0
@@ -114,6 +115,12 @@ func get_draw_context() -> Dictionary:
 		"stage1_fan_throw_hit_effect_pos": hit_effect_pos,
 		"boss_fan_throw_active": windup_timer > 0.0,
 		"boss_fan_throw_frame": get_fan_throw_frame_index(),
+	}
+
+
+func get_ai_context() -> Dictionary:
+	return {
+		"stage1_gaksital_fan_throw_stationary_active": windup_timer > 0.0,
 	}
 
 

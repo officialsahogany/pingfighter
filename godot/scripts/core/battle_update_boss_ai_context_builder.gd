@@ -194,7 +194,14 @@ func _merge_shared_context(context: Dictionary, registry: Object, character_type
 
 func _merge_stage_context(context: Dictionary, registry: Object, current_stage: int) -> void:
 	if current_stage == 1:
-		if _normalize_stage1_boss_variant(context.get("stage1_boss_variant", "dalji")) != "dalji":
+		var stage1_variant := _normalize_stage1_boss_variant(context.get("stage1_boss_variant", "dalji"))
+		if stage1_variant == "gaksi":
+			_merge_ai_state(context, registry, "stage1_gaksital_fan_throw_skill_state")
+			_merge_ai_state(context, registry, "stage1_gaksital_fan_wind_skill_state")
+			return
+		if stage1_variant == "podo":
+			_merge_ai_state(context, registry, "stage1_pododaejang_patrol_guards_skill_state")
+			_merge_ai_state(context, registry, "stage1_pododaejang_arrest_rope_skill_state")
 			return
 		var whip_state: Object = _get_instance(registry, "stage1_dalji_whip_skill_state")
 		if whip_state != null and whip_state.has_method("get_ai_context"):
@@ -229,6 +236,12 @@ func _merge_stage_context(context: Dictionary, registry: Object, current_stage: 
 	var monkey_event: Object = _get_instance(registry, "stage2_monkey_banana_event")
 	if monkey_event != null and monkey_event.has_method("get_boss_ai_context"):
 		context.merge(monkey_event.get_boss_ai_context(), true)
+
+
+func _merge_ai_state(context: Dictionary, registry: Object, key: String) -> void:
+	var state: Object = _get_instance(registry, key)
+	if state != null and state.has_method("get_ai_context"):
+		context.merge(state.get_ai_context(), true)
 
 
 func _merge_character_context(context: Dictionary, registry: Object, character_type: String) -> void:

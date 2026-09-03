@@ -125,6 +125,25 @@ func open_map_overlay(
 	registry: Object,
 	context: Dictionary = {}
 ) -> bool:
+	return _open_map_overlay(owner, registry, context, false)
+
+
+func open_runtime_perk_choice_map_preview(
+	owner: Object,
+	registry: Object,
+	context: Dictionary = {}
+) -> bool:
+	if not _is_runtime_perk_choice_active(registry):
+		return false
+	return _open_map_overlay(owner, registry, context, true)
+
+
+func _open_map_overlay(
+	owner: Object,
+	registry: Object,
+	context: Dictionary,
+	read_only: bool
+) -> bool:
 	if (
 		not TowerAscentFeatureFlags.is_vertical_slice_enabled()
 		or _map_overlay_active
@@ -141,12 +160,15 @@ func open_map_overlay(
 		prepare_context["registry"] = registry
 		if not prepare_vertical_slice_combat(owner, prepare_context):
 			return false
-	var lifecycle_result: Dictionary = _modal_lifecycle.enter(owner, registry)
-	if not bool(lifecycle_result.get("accepted", false)):
-		return false
+	var lifecycle_result := {"accepted": true, "changed": false}
+	if not read_only:
+		lifecycle_result = _modal_lifecycle.enter(owner, registry)
+		if not bool(lifecycle_result.get("accepted", false)):
+			return false
 	_map_drag_state.reset_surface()
 	_map_overlay_active = true
 	_map_overlay_closing = false
+	_map_overlay_read_only = read_only
 	_map_overlay_lifecycle_owned = bool(lifecycle_result.get("changed", false))
 	_map_overlay_owner = weakref(owner) if owner != null else null
 	_map_overlay_registry = weakref(registry) if registry != null else null
@@ -174,6 +196,7 @@ func _finish_map_overlay_close() -> void:
 		return
 	var owner := _map_overlay_owner_value()
 	_map_overlay_closing = false
+	_map_overlay_read_only = false
 	_map_overlay_owner = null
 	_map_overlay_registry = null
 	_request_redraw(owner)
@@ -181,6 +204,10 @@ func _finish_map_overlay_close() -> void:
 
 func is_map_overlay_active() -> bool:
 	return _map_overlay_active
+
+
+func is_map_overlay_read_only() -> bool:
+	return _map_overlay_active and _map_overlay_read_only
 
 
 func can_open_map_overlay() -> bool:
@@ -267,7 +294,7 @@ func handle_input(event: InputEvent) -> bool:
 		if _is_map_close_event(event):
 			close_map_overlay()
 		else:
-			_handle_fullscreen_map_pointer_input(event, true)
+			_handle_fullscreen_map_pointer_input(event, not _map_overlay_read_only)
 		return true
 	if _map_overlay_closing:
 		if _is_map_toggle_event(event):
@@ -685,6 +712,22 @@ func _map_overlay_registry_value() -> Object:
 	if _map_overlay_registry is WeakRef:
 		return (_map_overlay_registry as WeakRef).get_ref()
 	return null
+
+
+func _is_runtime_perk_choice_active(registry: Object) -> bool:
+	if registry == null:
+		return false
+	for method_name in ["get_instance", "get_cached_instance"]:
+		if not registry.has_method(method_name):
+			continue
+		var runtime_state: Variant = registry.call(method_name, "runtime_perk_state")
+		if (
+			runtime_state is Object
+			and runtime_state != null
+			and runtime_state.has_method("is_choice_active")
+		):
+			return bool(runtime_state.call("is_choice_active"))
+	return false
 
 
 func set_transition_progress_for_qa(progress: float) -> void:

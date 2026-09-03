@@ -161,6 +161,7 @@ func _run() -> void:
 	_verify_dynamic_ball_size_consumers_and_restore()
 	_verify_rabbit_lifecycle_smoke_dash_and_knockback()
 	_verify_golden_rabbit_probability_render_and_muhon_route()
+	_verify_kuromi_awakening_lifecycle()
 	_verify_cleanup_hud_and_negative_route()
 	if failures.is_empty():
 		print("stage3_alice_boss_port_smoke: ok")
@@ -226,6 +227,30 @@ func _verify_mirror_contract_and_playfield_transform() -> void:
 	_expect(not state.mirror_active, "mirror must expire after 180f")
 	_expect(absf(state.mirror_cooldown - 66.95) <= 0.001, "180f duration must leave about 67s of the 70-second cooldown")
 	print("[AliceMirrorAuto70Seal] cooldown=70.0 initial=70.0 trigger=update banner=경화수월 audio_calls=%d card=ready_to_casting" % audio.calls.count("mirror"))
+
+
+func _verify_kuromi_awakening_lifecycle() -> void:
+	var state := AliceBossState.new()
+	state.handle_score_event("player", {"player_score": 3}, {})
+	var opening_context := state.get_actor_draw_context(true)
+	_expect(bool(opening_context.get("stage3_kuromi_petrified", false)), "Alice Kuromi must begin the shared score-three awakening petrified")
+	_expect(bool(opening_context.get("stage3_kuromi_awakening", false)), "Alice score-three event must start the shared awakening timer")
+	state.reset_round()
+	_expect(bool(state.get_actor_draw_context().get("stage3_kuromi_awakening", false)), "Alice round cleanup must preserve an in-progress Kuromi awakening")
+	for _index in range(61):
+		state.update(0.05, _context(), {})
+	var awakened_context := state.get_actor_draw_context(true)
+	_expect(bool(awakened_context.get("stage3_kuromi_awakened", false)), "Alice Kuromi must finish on the shared three-second timing")
+	_expect(not bool(awakened_context.get("stage3_kuromi_petrified", true)), "Alice Kuromi must remove the stone state after awakening")
+	var proxy := Stage3BossVariantSkillState.new()
+	proxy.active_variant = "alice"
+	proxy.alice_state = state
+	_expect(not proxy.is_kuromi_awakening_active(), "Alice proxy must expose the completed awakening as no longer freezing")
+	state.reset()
+	var reset_context := state.get_actor_draw_context(true)
+	_expect(bool(reset_context.get("stage3_kuromi_petrified", false)), "Alice match reset must restore petrified Kuromi")
+	_expect(not bool(reset_context.get("stage3_kuromi_awakening", true)) and not bool(reset_context.get("stage3_kuromi_awakened", true)), "Alice match reset must leave no awakening residue")
+	_expect((reset_context.get("stage3_kuromi_crack_particles", []) as Array).is_empty(), "Alice reset must clear detached Kuromi fracture particles")
 
 
 func _verify_mirror_auto_activation_guards_and_hit_rotation() -> void:

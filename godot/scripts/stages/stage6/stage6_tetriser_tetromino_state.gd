@@ -1,5 +1,9 @@
 extends RefCounted
 
+const BossSkillParryGate := preload("res://scripts/stages/common/boss_skill_parry_gate.gd")
+const PARRY_ELIGIBLE_SKILL_IDS: Array[String] = ["stage6_tetro_drop"]
+const PARRY_EXCLUDED_SKILL_IDS: Array[String] = ["stage6_guard", "stage6_wall", "stage6_super"]
+
 # Stage 6 falling/settled tetromino lifecycle.
 #
 # Owns the shared-RNG spawn timer, shape/motion rolls, assembly, discrete fall,
@@ -82,13 +86,22 @@ func arm_timer() -> void:
 
 
 # Returns the exact boss-gauge cost consumed by a successful spawn.
-func update_scheduler(delta: float, context: Dictionary, available_gauge: float, super_active: bool) -> float:
+func update_scheduler(
+	delta: float,
+	context: Dictionary,
+	available_gauge: float,
+	super_active: bool,
+	deps: Dictionary = {}
+) -> float:
 	_timer_sec -= delta
 	if _timer_sec > 0.0:
 		return 0.0
 	if available_gauge < GAUGE_COST or _blocks.size() >= MAX_ACTIVE:
 		_timer_sec = 1.0
 		return 0.0
+	if BossSkillParryGate.try_parry("stage6_tetro_drop", "낙하 테트로", context, deps):
+		arm_timer()
+		return GAUGE_COST
 	spawn(context, super_active)
 	arm_timer()
 	return GAUGE_COST
