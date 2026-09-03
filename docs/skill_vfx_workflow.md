@@ -7,14 +7,25 @@ It complements `CLAUDE.md`, `AGENTS.md`, and the Godot VFX remaster policy in
 
 ## Tool Boundary
 
-- Claude leads aesthetic direction: effect concept, mood, palette, silhouette,
-  role-by-role layer recipe, prompt wording, alpha / nukki visual review, and
-  the final "does this look right" pass.
-- Codex leads executable delivery: Codex imagegen or Live2D-style asset
-  generation when used, copying accepted files into `godot/`, `res://` loader
-  and prewarm wiring, shader family presets, `GPUParticles2D`,
-  `Tween` / `AnimationPlayer`, audio, hitstop, camera shake, flash, lifecycle
-  cleanup, and automated / live verification.
+The boundary is the **pixel source**, not the task type (user decision,
+2026-09-04).
+
+- **Procedural lane — Claude, end to end.** When the effect has no generated
+  bitmap behind it, Claude authors and wires it: procedurally baked texture
+  fragments (`ImageTexture`), `.gdshader` materials, `GPUParticles2D`, `Tween`,
+  and procedural runtime drawing such as skill-card marks and badges. Claude
+  carries that work through prewarm, lifecycle cleanup, tests, warning scan,
+  and live/pixel verification like any other owner.
+- **Bitmap lane — Codex, end to end.** imagegen / AutoSprite / Live2D-style
+  asset generation, nukki, copying accepted files into `godot/`, `res://`
+  loader and prewarm wiring for those assets, and their import state.
+- Claude still leads aesthetic direction on both lanes: effect concept, mood,
+  palette, silhouette, role-by-role layer recipe, prompt wording, alpha / nukki
+  visual review, and the final "does this look right" pass.
+- Codex still owns the shared runtime spine both lanes sit on: audio, hitstop,
+  camera shake, flash, runtime coordinates and clip, and automated verification
+  for non-procedural work.
+- Do not re-route an effect to the other lane to dodge the standard gates.
 - Human review remains important for visual taste, alpha edges, character read,
   and whether a generated asset actually fits the intended identity.
 

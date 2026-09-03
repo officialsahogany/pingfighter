@@ -112,6 +112,11 @@ Current CI/pre-push lists must remain lockstep. The nightly lane is the full
   and focused production tests; the owner checklist defines the full matrix.
 - Visible VFX defaults to modular Godot layers, reusable shaders, particles, and
   explicit lifecycle cleanup. Python visuals are timing/behavior references.
+- VFX authorship splits on pixel source (user decision, 2026-09-04). Procedural
+  high-quality FX — baked texture fragments + `.gdshader` + `GPUParticles2D` +
+  `Tween`, and procedural runtime drawing such as skill-card marks — is authored
+  and wired in a Claude session. Bitmap/imagegen asset work stays with Codex.
+  Do not re-route an effect to the other lane to avoid the standard gates.
 - Large prewarmed sheets should use VRAM-compressed imports or a documented size
   limit. Threaded disk loading does not eliminate first GPU-upload stalls.
 - `@tool` scripts must guard tree/viewport/window access with `is_inside_tree()`

@@ -40,12 +40,24 @@ until a tested `user://` migration exists.
 
 ## Claude / Codex delivery split
 
-- Claude leads aesthetic direction, palette, silhouette, layer recipe, prompt
-  wording, alpha/nukki review, and character-read/beauty review.
-- Codex owns executable delivery: accepted asset placement, loaders/prewarm,
-  shaders/particles/tweens, runtime coordinates and clip, audio/hitstop/camera,
-  lifecycle cleanup, tests, warnings, and live/pixel verification.
-- Art direction alone is not runtime completion.
+Split on how the pixels are produced, not on task type (user decision,
+2026-09-04).
+
+- Procedural high-quality FX belongs to Claude end to end: procedurally baked
+  texture fragments + `.gdshader` + `GPUParticles2D` + `Tween`, and procedural
+  runtime drawing such as skill-card marks and badges. Author, wire, prewarm,
+  clean up, and gate it in a Claude session.
+- Bitmap/imagegen asset work belongs to Codex end to end: imagegen/AutoSprite
+  sheets, atlases, icons, HUD chrome — generation, nukki, accepted placement,
+  import, and the loader/prewarm path for those assets.
+- Claude still leads aesthetic direction, palette, silhouette, layer recipe,
+  prompt wording, alpha/nukki review, and character-read/beauty review on the
+  bitmap lane.
+- Codex still owns the shared runtime spine both lanes sit on: runtime
+  coordinates and clip, audio/hitstop/camera, tests, warnings, and live/pixel
+  verification.
+- Art direction alone is not runtime completion. Whoever authors an effect
+  carries it through prewarm, lifecycle cleanup, and the standard gates.
 
 ## Asset request routing
 
