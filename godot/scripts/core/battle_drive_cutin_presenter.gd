@@ -1,6 +1,9 @@
 extends RefCounted
 
 const DriveCutinFxHost := preload("res://scripts/hud/drive_cutin_fx_host.gd")
+const BattleDetachedFxHostRegistry := preload(
+	"res://scripts/core/battle_detached_fx_host_registry.gd"
+)
 const HOST_NAME := "SmasherDriveCutinFxHost"
 
 var _fx_host: Node = null
@@ -14,9 +17,9 @@ func draw_if_active(
 	module_getter: Callable,
 	view_size: Vector2,
 	perf_logger: Object = null
-) -> void:
+) -> bool:
 	if registry == null or not registry.has_method("get_cached_instance"):
-		return
+		return false
 	var power_state: Variant = registry.get_cached_instance("smasher_power_smash_state")
 	var has_power_state: bool = typeof(power_state) == TYPE_OBJECT and power_state != null
 	var shield_state: Variant = registry.get_cached_instance("smasher_shield_kiting_state")
@@ -28,7 +31,7 @@ func draw_if_active(
 	var overdrive_state: Variant = registry.get_cached_instance("smasher_overdrive_state")
 	var has_overdrive_state: bool = typeof(overdrive_state) == TYPE_OBJECT and overdrive_state != null
 	if not has_power_state and not has_shield_state and not has_magnum_state and not has_plasma_state and not has_overdrive_state:
-		return
+		return false
 
 	var drive_active: bool = (
 		has_power_state
@@ -121,6 +124,7 @@ func draw_if_active(
 		view_size,
 		perf_logger
 	)
+	return draw_now
 
 
 func _draw_immediate_layers(
@@ -262,6 +266,11 @@ func _has_blocking_overlay(module_getter: Callable) -> bool:
 
 func _get_or_create_fx_host(canvas: CanvasItem, allow_create: bool) -> Node:
 	if _is_valid_fx_host(_fx_host):
+		BattleDetachedFxHostRegistry.register_target(
+			_fx_host,
+			canvas as Node,
+			BattleDetachedFxHostRegistry.GROUP_CORE_BATTLE_PRESENTATION
+		)
 		return _fx_host
 	if not allow_create or not (canvas is Node):
 		return null
@@ -270,10 +279,20 @@ func _get_or_create_fx_host(canvas: CanvasItem, allow_create: bool) -> Node:
 	if _is_valid_fx_host(existing):
 		_fx_host = existing
 		_fx_host_add_pending = false
+		BattleDetachedFxHostRegistry.register_target(
+			_fx_host,
+			parent,
+			BattleDetachedFxHostRegistry.GROUP_CORE_BATTLE_PRESENTATION
+		)
 		return _fx_host
 	_fx_host = DriveCutinFxHost.new()
 	_fx_host.name = HOST_NAME
 	_fx_host.visible = false
+	BattleDetachedFxHostRegistry.register_target(
+		_fx_host,
+		parent,
+		BattleDetachedFxHostRegistry.GROUP_CORE_BATTLE_PRESENTATION
+	)
 	if not _fx_host_add_pending:
 		_fx_host_add_pending = true
 		parent.call_deferred("add_child", _fx_host)

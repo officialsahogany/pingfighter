@@ -7,18 +7,19 @@ func draw_if_active(
 	module_getter: Callable,
 	view_size: Vector2,
 	perf_logger: Object = null
-) -> void:
+) -> bool:
 	if registry == null or not registry.has_method("get_cached_instance"):
-		return
+		return false
 	var cutin_state := _get_active_cutin_state(registry)
 	if cutin_state == null or _has_blocking_overlay(module_getter):
-		return
+		return false
 	var cutin_host := _get_cached_object(registry, "skill_cutin_overlay_host")
 	if cutin_host == null or not cutin_host.has_method("draw"):
-		return
+		return true
 	var start_usec := _perf_begin(perf_logger)
 	cutin_host.call("draw", canvas, cutin_state, view_size)
 	_perf_end(perf_logger, "draw.frame.skill_cutin", start_usec)
+	return true
 
 
 func _get_active_cutin_state(registry: Object) -> Object:
