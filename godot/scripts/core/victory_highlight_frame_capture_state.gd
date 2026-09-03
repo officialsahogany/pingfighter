@@ -336,6 +336,18 @@ func force_pending_capture_success_for_tests(bytes: PackedByteArray) -> bool:
 	return true
 
 
+func force_pending_capture_error_for_tests(detail: String = "forced pending capture error") -> bool:
+	if _pending_capture.is_empty():
+		return false
+	var request := _pending_capture.duplicate(true)
+	_pending_capture.clear()
+	if _blit_viewport != null:
+		_blit_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_in_flight += 1
+	_accept_async_error(request, detail)
+	return true
+
+
 func force_capture_success_for_tests(bytes: PackedByteArray, logical_time_sec: float) -> void:
 	_in_flight += 1
 	_accept_async_result(
@@ -834,6 +846,10 @@ func _register_capture_failure(reason: String, detail: String, goal_descriptor: 
 	_last_capture_failure_reason = reason
 	_last_capture_failure_detail = detail
 	if _consecutive_capture_failure_count >= CONSECUTIVE_CAPTURE_FAILURE_THRESHOLD:
+		# The failed readback is not evidence that the already-captured ring is
+		# unusable. Promote the goal from those healthy frames before teardown;
+		# otherwise a third error on the deciding goal silently loses the finisher.
+		_recover_goal_descriptor(goal_descriptor)
 		_fail_runtime(reason, detail)
 		return
 	_last_failure_log = _build_failure_log("runtime", "recover", reason, detail)
