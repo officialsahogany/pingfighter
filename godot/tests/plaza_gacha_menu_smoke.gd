@@ -78,9 +78,9 @@ func _run() -> void:
 	_verify_failed_gacha_actions_do_not_spend_ap()
 	_verify_guardian_items_filtered_at_candidate_time()
 
+	TowerSliceFixture.end_feature_flag_scope()
 	if _failures.is_empty():
 		print("plaza_gacha_menu_smoke: ok")
-		TowerSliceFixture.end_feature_flag_scope()
 		quit(0)
 	else:
 		for failure in _failures:

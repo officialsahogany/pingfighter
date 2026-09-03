@@ -27,9 +27,9 @@ func _init() -> void:
 	_verify_duration_owner_pet_replace_refill_and_cap()
 	_verify_per_pet_buff_isolation_and_uncapped_fallback()
 	_verify_unlock_payload_identifies_the_final_skill()
+	TowerSliceFixture.end_feature_flag_scope()
 	if _failures.is_empty():
 		print("guardian_enhance_buff_apply_smoke: ok")
-		TowerSliceFixture.end_feature_flag_scope()
 		quit(0)
 		return
 	for failure in _failures:

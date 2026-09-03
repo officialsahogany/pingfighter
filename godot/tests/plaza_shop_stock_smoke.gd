@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const PlazaShopPricing := preload("res://scripts/plaza/plaza_shop_pricing.gd")
 const PlazaShopStock := preload("res://scripts/plaza/plaza_shop_stock.gd")
@@ -8,12 +10,23 @@ var _failures: Array[String] = []
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	_run()
 
 
 func _run() -> void:
 	_verify_price_table_samples()
-	_verify_stock_roll_shape()
+	_verify_stock_roll_shape(null, "legacy campaign")
+	TowerSliceFixture.begin_default_tower_slice()
+	var unlock_registry: Object = TowerSliceFixture.build_unlock_all_registry()
+	_verify_stock_roll_shape(unlock_registry, "default Tower slice")
+	_expect(
+		unlock_registry != null
+		and unlock_registry.has_method("get_unlock_check_count")
+		and int(unlock_registry.get_unlock_check_count()) > 0,
+		"default Tower shop stock should traverse the unlock-store filter"
+	)
+	TowerSliceFixture.end_feature_flag_scope()
 	if _failures.is_empty():
 		print("plaza_shop_stock_smoke: ok")
 		quit(0)
@@ -31,11 +44,11 @@ func _verify_price_table_samples() -> void:
 	_expect(PlazaShopPricing.is_shop_priced_item("gold_digger") == false, "items outside the legacy shop table should not enter the plaza shop pool")
 
 
-func _verify_stock_roll_shape() -> void:
+func _verify_stock_roll_shape(registry: Object, lane: String) -> void:
 	var catalog := MythicItemCatalog.new()
 	var stock_builder := PlazaShopStock.new()
-	var stock: Array = stock_builder.build_inventory(catalog, 12, 17017)
-	_expect(stock.size() == 12, "shop stock override should build the requested item count")
+	var stock: Array = stock_builder.build_inventory(catalog, 12, 17017, registry)
+	_expect(stock.size() == 12, "%s shop stock should build the requested item count" % lane)
 	var featured_count := 0
 	var legendary_seen: Dictionary = {}
 	var item_names_seen: Dictionary = {}

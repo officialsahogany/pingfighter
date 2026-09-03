@@ -64,9 +64,9 @@ func _init() -> void:
 	_verify_selection_startup_lifecycle_applies_stage1_boss_variant()
 	_verify_startup_controller_delegates_selection_surface()
 
+	TowerSliceFixture.end_feature_flag_scope()
 	if _failures.is_empty():
 		print("battle_scene_selection_startup_lifecycle_smoke: ok")
-		TowerSliceFixture.end_feature_flag_scope()
 		quit(0)
 	else:
 		for failure in _failures:

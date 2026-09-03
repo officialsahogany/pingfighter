@@ -63,9 +63,9 @@ func _run() -> void:
 	_verify_shop_tab_opens_character_info_overlay()
 	_verify_retired_shop_menu_action_is_noop()
 
+	TowerSliceFixture.end_feature_flag_scope()
 	if _failures.is_empty():
 		print("plaza_shop_menu_smoke: ok")
-		TowerSliceFixture.end_feature_flag_scope()
 		quit(0)
 	else:
 		for failure in _failures:

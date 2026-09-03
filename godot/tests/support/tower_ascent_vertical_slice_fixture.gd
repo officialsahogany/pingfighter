@@ -1,5 +1,8 @@
 extends RefCounted
 
+# Test-only reverse switch. Setting this environment variable to 1 deliberately
+# disables the compatibility fixture so affected smokes reproduce their pre-fix
+# RED. It is not a production feature flag.
 const TowerAscentFeatureFlags := preload(
 	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
 )
@@ -11,7 +14,10 @@ const UNLOCK_STORE_KEY := "tower_ascent_unlock_store"
 class UnlockAllStore:
 	extends RefCounted
 
+	var is_unlocked_calls := 0
+
 	func is_unlocked(_content_type: String, _content_id: String) -> bool:
+		is_unlocked_calls += 1
 		return true
 
 
@@ -25,6 +31,9 @@ class UnlockAllRegistry:
 
 	func get_cached_instance(key: String) -> Object:
 		return get_instance(key)
+
+	func get_unlock_check_count() -> int:
+		return _store.is_unlocked_calls
 
 
 static func begin_legacy_campaign() -> void:

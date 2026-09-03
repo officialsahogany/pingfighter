@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const RuntimePerkStarpointAbsorption := preload("res://scripts/characters/runtime_perk_starpoint_absorption.gd")
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
 
@@ -7,13 +9,16 @@ var _failures: Array[String] = []
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	_verify_collection_update_payload()
 	_verify_collection_state_application()
 	_verify_post_collection_choice_plan()
 	_verify_runtime_state_collection_path()
 	_verify_runtime_state_effect_facade()
 	_verify_state_source_contract()
+	_verify_default_tower_muhon_collection_path()
 
+	TowerSliceFixture.end_feature_flag_scope()
 	if _failures.is_empty():
 		print("runtime_perk_starpoint_absorption_smoke: ok")
 		quit(0)
@@ -85,6 +90,19 @@ func _verify_runtime_state_collection_path() -> void:
 	_expect(state.pending_skill_choices == 1, "runtime state collection should apply pending choices through helper")
 	_expect(str(state.feedback_text) == "무혼 +1", "runtime state collection should keep helper-owned feedback text")
 	_expect(is_equal_approx(state.feedback_timer, RuntimePerkStarpointAbsorption.COLLECTION_FEEDBACK_TIMER), "runtime state collection should keep helper-owned feedback timer")
+
+
+func _verify_default_tower_muhon_collection_path() -> void:
+	TowerSliceFixture.begin_default_tower_slice()
+	var state := RuntimePerkState.new()
+	var flow_owner := FakeTowerFlowOwner.new()
+	var registry := FakeRegistry.new(flow_owner)
+	var owner := FakeOwner.new()
+	var choice_active: bool = state.collect_star_points(3, "smasher", null, owner, registry, true)
+	_expect(not choice_active, "default Tower Muhon collection should not open a legacy perk choice")
+	_expect(flow_owner.collect_calls == 1, "default Tower collection should route through tower_ascent_flow_owner")
+	_expect(flow_owner.collected_muhon == 3, "default Tower collection should preserve the collected Muhon amount")
+	_expect(state.pending_skill_choices == 0, "default Tower collection should not mutate legacy pending choices")
 
 
 func _verify_runtime_state_effect_facade() -> void:
@@ -198,4 +216,22 @@ class FakeFlightLayout:
 
 
 class FakeRegistry:
-	pass
+	var tower_flow_owner: Object = null
+
+	func _init(next_tower_flow_owner: Object = null) -> void:
+		tower_flow_owner = next_tower_flow_owner
+
+	func get_cached_instance(key: String) -> Object:
+		return tower_flow_owner if key == "tower_ascent_flow_owner" else null
+
+
+class FakeTowerFlowOwner:
+	extends RefCounted
+
+	var collect_calls := 0
+	var collected_muhon := 0
+
+	func collect_muhon(amount: int, _owner: Object) -> Dictionary:
+		collect_calls += 1
+		collected_muhon += amount
+		return {"accepted": true, "amount": amount}

@@ -54,9 +54,9 @@ func _init() -> void:
 	_verify_full_slot_unlock_starts_swap_without_dirty_state()
 	_verify_full_slot_swap_confirm_cleans_replaced_unlock()
 
+	TowerSliceFixture.end_feature_flag_scope()
 	if _failures.is_empty():
 		print("commando_perk_catalog_smoke: ok")
-		TowerSliceFixture.end_feature_flag_scope()
 		quit(0)
 	else:
 		for failure in _failures:

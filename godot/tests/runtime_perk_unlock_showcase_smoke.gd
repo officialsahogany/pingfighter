@@ -123,9 +123,9 @@ func _init() -> void:
 	_verify_reset_discards_deferred_finish()
 	_verify_auto_dismiss_and_keycap_normalization()
 
+	TowerSliceFixture.end_feature_flag_scope()
 	if _failures.is_empty():
 		print("runtime_perk_unlock_showcase_smoke: ok")
-		TowerSliceFixture.end_feature_flag_scope()
 		quit(0)
 	else:
 		for failure in _failures:

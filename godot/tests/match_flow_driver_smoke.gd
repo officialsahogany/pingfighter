@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 const BattleSceneState := preload("res://scripts/core/battle_scene_state.gd")
 const MatchFlowDriver := preload("res://scripts/core/battle_scene_match_flow_driver.gd")
 const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
@@ -401,6 +403,58 @@ class FakeVictoryLootState:
 		return start_result
 
 
+class FakeTowerScoreboardState:
+	extends RefCounted
+
+	var player_points := 5
+	var boss_points := 0
+	var margin_transform_calls := 0
+	var last_margin_amount := -1
+
+	func get_player_points() -> int:
+		return player_points
+
+	func get_boss_points() -> int:
+		return boss_points
+
+	func is_victory_margin_transform_active() -> bool:
+		return false
+
+	func start_victory_margin_transform(
+		_registry: Object,
+		reward_amount: int,
+		_finish_callback: Callable
+	) -> bool:
+		margin_transform_calls += 1
+		last_margin_amount = reward_amount
+		return true
+
+
+class FakeTowerFlowOwner:
+	extends RefCounted
+
+	var resolve_defeat_calls := 0
+	var margin_reward_calls := 0
+	var prepare_calls := 0
+
+	func resolve_defeat(
+		_registry: Object,
+		_owner: Object,
+		_continue_callback: Callable,
+		_exit_callback: Callable
+	) -> bool:
+		resolve_defeat_calls += 1
+		return true
+
+	func apply_victory_margin_reward(player_score: int, boss_score: int) -> Dictionary:
+		margin_reward_calls += 1
+		return {"accepted": true, "amount": player_score - boss_score}
+
+	func prepare_vertical_slice_combat(_owner: Object, _context: Dictionary) -> bool:
+		prepare_calls += 1
+		return true
+
+
 class FakeRegistry:
 	extends RefCounted
 
@@ -419,6 +473,7 @@ class FakeRegistry:
 	var stage_clear_result_screen: Object = null
 	var plaza_save_store: Object = null
 	var victory_loot_state: Object = null
+	var tower_flow_owner: Object = null
 
 	func _init(next_context_builder: Object, next_controller: Object) -> void:
 		context_builder = next_context_builder
@@ -456,11 +511,14 @@ class FakeRegistry:
 				return victory_loot_state
 			"plaza_save_store":
 				return plaza_save_store
+			"tower_ascent_flow_owner":
+				return tower_flow_owner
 			_:
 				return null
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	var owner := FakeOwner.new()
 	var context_builder := FakeContextBuilder.new()
 	var controller := FakeController.new()
@@ -732,6 +790,8 @@ func _init() -> void:
 
 func _finish_after_deferred_legs() -> void:
 	_verify_run_end_exits_reset_selection_stage()
+	_verify_default_tower_slice_branches()
+	TowerSliceFixture.end_feature_flag_scope()
 	if _failures.is_empty():
 		print("match_flow_driver_smoke: ok")
 		quit(0)
@@ -739,6 +799,85 @@ func _finish_after_deferred_legs() -> void:
 		for failure in _failures:
 			push_error(failure)
 		quit(1)
+
+
+func _verify_default_tower_slice_branches() -> void:
+	TowerSliceFixture.begin_default_tower_slice()
+	var driver := MatchFlowDriver.new()
+	var owner := FakeOwner.new()
+
+	var defeat_registry := FakeRegistry.new(FakeContextBuilder.new(), FakeController.new())
+	var defeat_scoreboard := FakeTowerScoreboardState.new()
+	defeat_scoreboard.player_points = 1
+	defeat_scoreboard.boss_points = 5
+	var defeat_flow := FakeTowerFlowOwner.new()
+	defeat_registry.scoreboard_state = defeat_scoreboard
+	defeat_registry.tower_flow_owner = defeat_flow
+	driver.apply_scoreboard_update_result(
+		ScoreboardState.UPDATE_RESET_GAME,
+		defeat_registry,
+		owner,
+		Callable(self, "_record_reset_game_callback"),
+		Callable()
+	)
+	_expect(defeat_flow.resolve_defeat_calls == 1, "default Tower defeat should route through tower_ascent_flow_owner")
+
+	var fallback_registry := FakeRegistry.new(FakeContextBuilder.new(), FakeController.new())
+	var fallback_scoreboard := FakeTowerScoreboardState.new()
+	var fallback_stage_clear := FakeStageClearResultScreen.new()
+	fallback_registry.scoreboard_state = fallback_scoreboard
+	fallback_registry.stage_clear_result_screen = fallback_stage_clear
+	_reset_game_callback_calls = 0
+	driver.apply_scoreboard_update_result(
+		ScoreboardState.UPDATE_RESET_GAME,
+		fallback_registry,
+		owner,
+		Callable(self, "_record_reset_game_callback"),
+		Callable()
+	)
+	_expect(_reset_game_callback_calls == 1, "default Tower victory fallback should finish through the tower reset callback")
+	_expect(fallback_stage_clear.show_calls == 0, "default Tower victory fallback should not open the legacy result screen")
+
+	var margin_registry := FakeRegistry.new(FakeContextBuilder.new(), FakeController.new())
+	var margin_scoreboard := FakeTowerScoreboardState.new()
+	var margin_flow := FakeTowerFlowOwner.new()
+	margin_registry.scoreboard_state = margin_scoreboard
+	margin_registry.tower_flow_owner = margin_flow
+	_expect(
+		driver._try_start_victory_margin_transform(margin_registry, owner, Callable()),
+		"default Tower victory should start the score-margin transform"
+	)
+	_expect(margin_flow.margin_reward_calls == 1, "default Tower score-margin branch should apply its Muhon reward")
+	_expect(
+		margin_scoreboard.margin_transform_calls == 1 and margin_scoreboard.last_margin_amount == 5,
+		"default Tower score-margin branch should pass the awarded margin to the scoreboard"
+	)
+
+	var debug_registry := FakeRegistry.new(FakeContextBuilder.new(), FakeController.new())
+	var debug_scoreboard := FakeTowerScoreboardState.new()
+	var debug_flow := FakeTowerFlowOwner.new()
+	var debug_loot := FakeVictoryLootState.new()
+	debug_registry.scoreboard_state = debug_scoreboard
+	debug_registry.tower_flow_owner = debug_flow
+	debug_registry.victory_loot_state = debug_loot
+	_expect(
+		driver.start_debug_tower_reward_pick(owner, debug_registry, Callable()),
+		"default Tower debug reward pick should traverse the vertical-slice gate"
+	)
+	_expect(debug_flow.prepare_calls == 1, "default Tower debug reward pick should prepare vertical-slice combat")
+	_expect(debug_loot.start_calls == 1, "default Tower debug reward pick should start the reward owner")
+
+	var continuation_registry := FakeRegistry.new(FakeContextBuilder.new(), FakeController.new())
+	var continuation_stage_clear := FakeStageClearResultScreen.new()
+	continuation_registry.stage_clear_result_screen = continuation_stage_clear
+	_reset_game_callback_calls = 0
+	driver._continue_after_victory_presentation(
+		continuation_registry,
+		Callable(self, "_record_reset_game_callback"),
+		owner
+	)
+	_expect(_reset_game_callback_calls == 1, "default Tower continuation should finish through the tower reset callback")
+	_expect(continuation_stage_clear.show_calls == 0, "default Tower continuation should not enter the legacy result flow")
 
 
 func _verify_run_end_exits_reset_selection_stage() -> void:

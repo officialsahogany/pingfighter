@@ -67,9 +67,9 @@ func _init() -> void:
 	_verify_swap_dialog_copy_uses_korean_skill_names()
 	_verify_feedback_copy_uses_display_names()
 
+	TowerSliceFixture.end_feature_flag_scope()
 	if _failures.is_empty():
 		print("commando_ui_text_audit_smoke: ok")
-		TowerSliceFixture.end_feature_flag_scope()
 		quit(0)
 	else:
 		for failure in _failures:

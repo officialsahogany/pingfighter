@@ -1,5 +1,7 @@
 extends SceneTree
 
+const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+
 # 승리 전리품 페이즈 씰: 보스 격파 후 상자 드랍 -> 낙하 -> 패들 획득 -> 개봉 시
 # 보상 롤/그랜트 -> 전부 획득하면 종료 콜백(결과화면 진입) 계약을 검증한다.
 # 결과화면 상자 이벤트에서 이관된 롤/그랜트/시네마틱 플래그 계약도 여기서 승계.
@@ -39,9 +41,9 @@ class SchemaGatedOwner:
 	func _init() -> void:
 		scene_state.reset()
 		# This suite validates the ordinary loot rail. Keep the unrelated
-		# boss-Vision 20% lane disabled; its exact hit/miss boundary is sealed by
-		# the dedicated Dalji and Cheongringwi Vision smokes.
-		scene_state.set_value("stage1_boss_variant", "gaksi")
+		# boss-Vision 20% lane disabled with an unmapped fixture variant; its exact
+		# hit/miss boundary is sealed by the dedicated Vision smokes below.
+		scene_state.set_value("stage1_boss_variant", "fixture_no_vision")
 		scene_state.set_value("boss_pos", Vector2(330.0, 25.0))
 		scene_state.set_value("player_pos", Vector2(300.0, 700.0))
 		scene_state.set_value("player_paddle_width", 155.0)
@@ -119,6 +121,7 @@ class FakeRegistry:
 	var active_item_runtime: Object = null
 	var runtime_perk_state: Object = null
 	var runtime_perk_catalog: Object = null
+	var tower_flow_owner: Object = null
 
 	func get_instance(key: String) -> Object:
 		match key:
@@ -130,6 +133,8 @@ class FakeRegistry:
 				return runtime_perk_state
 			"runtime_perk_catalog":
 				return runtime_perk_catalog
+			"tower_ascent_flow_owner":
+				return tower_flow_owner
 			_:
 				return null
 
@@ -159,6 +164,40 @@ class FakePerkChoiceState:
 		open_calls += 1
 		if pending_skill_choices > 0:
 			choice_active = true
+
+
+class FakeTowerFlowOwner:
+	extends RefCounted
+
+	var margin_reward_calls := 0
+	var last_player_score := -1
+	var last_boss_score := -1
+
+	func apply_victory_margin_reward(player_score: int, boss_score: int) -> Dictionary:
+		margin_reward_calls += 1
+		last_player_score = player_score
+		last_boss_score = boss_score
+		return {"accepted": true, "applied": true, "amount": player_score - boss_score}
+
+
+class FakeTowerRewardPickState:
+	extends RefCounted
+
+	var active := false
+	var start_calls := 0
+
+	func start(
+		_owner: Object,
+		_registry: Object,
+		_finish_callback: Callable,
+		_roll_overrides: Dictionary = {}
+	) -> bool:
+		start_calls += 1
+		active = true
+		return true
+
+	func reset() -> void:
+		active = false
 
 
 class FakeRewardResolver:
@@ -239,6 +278,7 @@ class CallbackRecorder:
 
 
 func _init() -> void:
+	TowerSliceFixture.begin_legacy_campaign()
 	call_deferred("_run")
 
 
@@ -259,7 +299,9 @@ func _run() -> void:
 	_verify_finish_waits_for_pending_perk_choice()
 	_verify_slump_impact_beat_and_landing_audio()
 	_verify_power_loss_rumble_sync()
+	_verify_default_tower_reward_pick_and_vision_gate()
 
+	TowerSliceFixture.end_feature_flag_scope()
 	if _failures.is_empty():
 		print("victory_loot_phase_state_smoke: ok")
 		quit(0)
@@ -304,6 +346,45 @@ func _verify_start_guards_and_plan() -> void:
 	_expect(deuce_loot.boxes.size() == 1, "7:6 deuce win should drop exactly one box")
 	deuce_loot.reset(owner)
 	_expect(not bool(owner.value_of("victory_loot_phase_active")), "loot reset should clear the owner schema flag")
+
+
+func _verify_default_tower_reward_pick_and_vision_gate() -> void:
+	TowerSliceFixture.begin_default_tower_slice()
+	var loot := VictoryLootPhaseState.new()
+	var owner := SchemaGatedOwner.new()
+	var registry := FakeRegistry.new()
+	var flow_owner := FakeTowerFlowOwner.new()
+	var reward_pick := FakeTowerRewardPickState.new()
+	registry.tower_flow_owner = flow_owner
+	loot.set("_reward_pick_state", reward_pick)
+	_expect(
+		loot.start(owner, registry, SHUTOUT_WIN_PLAYER_SCORE, SHUTOUT_WIN_BOSS_SCORE, Callable()),
+		"default Tower victory should start the reward-pick rail"
+	)
+	_expect(flow_owner.margin_reward_calls == 1, "default Tower victory should apply the score-margin Muhon reward")
+	_expect(
+		flow_owner.last_player_score == SHUTOUT_WIN_PLAYER_SCORE
+		and flow_owner.last_boss_score == SHUTOUT_WIN_BOSS_SCORE,
+		"default Tower margin reward should receive the final score"
+	)
+	_expect(reward_pick.start_calls == 1 and reward_pick.active, "default Tower victory should activate reward pick")
+	_expect(loot.boxes.is_empty(), "default Tower reward pick should not build legacy falling boxes")
+	loot.reset(owner)
+
+	var vision_loot := VictoryLootPhaseState.new()
+	var vision_owner := SchemaGatedOwner.new()
+	vision_owner.scene_state.set_value("stage1_boss_variant", "dalji")
+	vision_loot.set_vision_offer_roll_for_tests(Callable(self, "_force_boss_vision_hit"))
+	var plan_boxes: Array = [{"kind": VictoryLootPhaseState.BOX_KIND_NORMAL}]
+	vision_loot._try_mark_boss_vision_offer_box(plan_boxes, vision_owner)
+	_expect(
+		not (plan_boxes[0] as Dictionary).has("boss_vision_offer_id"),
+		"default Tower reward plan should skip the legacy random boss-Vision marker"
+	)
+
+
+func _force_boss_vision_hit() -> float:
+	return 0.0
 
 
 func _verify_drop_physics_and_stagger() -> void:

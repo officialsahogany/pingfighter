@@ -12,6 +12,8 @@ const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 
+var _failed := false
+
 
 class FakeOwner:
 	var active_item_slots: Array = []
@@ -320,8 +322,11 @@ func _init() -> void:
 	)
 	_expect(_inventory_has_item(mythic_runtime, "megingjord"), "boomerang pickup should also route mythics into passive inventory")
 
-	print("item_field_spawn_pool_smoke: ok")
 	TowerSliceFixture.end_feature_flag_scope()
+	if _failed:
+		quit(1)
+		return
+	print("item_field_spawn_pool_smoke: ok")
 	quit(0)
 
 
@@ -337,6 +342,10 @@ func _verify_default_tower_slice_contract() -> void:
 	_expect(
 		not unlocked_names.has("dowsing_pendulum"),
 		"default Tower slice should suppress passive and mythic field items"
+	)
+	_expect(
+		not unlocked_names.has("elixir_of_mastery"),
+		"default Tower slice should reject non-common active field items"
 	)
 	_expect(
 		pool.build_spawn_candidates(null).is_empty(),
@@ -475,5 +484,5 @@ func _expect_share_close(shares: Dictionary, key: String, expected: float, messa
 func _expect(condition: bool, message: String) -> void:
 	if condition:
 		return
+	_failed = true
 	push_error(message)
-	quit(1)

@@ -132,9 +132,9 @@ func _run() -> void:
 			"every leg must run to completion (aborted leg = vacuous GREEN); completed=%d/5" % _legs_completed
 		)
 
+	TowerSliceFixture.end_feature_flag_scope()
 	if _failures.is_empty():
 		print("victory_loot_instant_perk_exclusion_smoke: ok")
-		TowerSliceFixture.end_feature_flag_scope()
 		quit(0)
 	else:
 		for failure in _failures:
