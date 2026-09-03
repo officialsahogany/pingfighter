@@ -5,10 +5,11 @@
 
 .DESCRIPTION
     The automatic pre-push / CI gate only runs a small focused subset. This job
-    closes that gap on a schedule: it runs the headless load check + the FULL
-    smoke suite (all *_smoke.gd under godot/tests), captures the complete
-    console output to a persistent timestamped log, records PASS/FAIL in
-    LAST_RESULT.txt, prunes old logs, and exits with the suite's status.
+    closes that gap on a schedule: it runs the committed-symbol integrity gate
+    in -Full mode, the headless load check, and the FULL smoke suite (all
+    *_smoke.gd under godot/tests). It captures the complete console output to a
+    persistent timestamped log, records PASS/FAIL in LAST_RESULT.txt, prunes old
+    logs, and exits with the suite's status.
 
     Non-blocking by design: a failure is logged for review, never pushed or
     committed. The GDScript warning scan is intentionally NOT run here -- it
@@ -585,6 +586,20 @@ try {
     Write-NightlyLog ("Godot: {0}" -f $godot)
     Write-NightlyLog ("Smoke subset count: {0}" -f $SmokeSubset.Count)
     Write-NightlyLog ("Per-test timeout: {0}s" -f $PerTestTimeoutSec)
+
+    $stage = "symbol-integrity"
+    Set-NightlyIncompleteCheckpoint -CheckpointStage $stage
+    $symbolIntegrityResult = Invoke-Sub "committed symbol integrity gate (-Full)" {
+        & (Join-Path $runTools "verify_committed_symbol_integrity.ps1") `
+            -GodotExe $godot `
+            -RepoRoot $repositoryRoot `
+            -Treeish $headForSummary `
+            -Full
+    }
+    $symbolIntegrityCode = Get-NightlyStepExitCode -StepOutput @($symbolIntegrityResult)
+    if ($symbolIntegrityCode -ne 0) {
+        throw "Committed symbol integrity full gate failed with exit code $symbolIntegrityCode"
+    }
 
     $stage = "load"
     Set-NightlyIncompleteCheckpoint -CheckpointStage $stage

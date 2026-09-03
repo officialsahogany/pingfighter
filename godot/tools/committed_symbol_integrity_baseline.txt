@@ -1,0 +1,64 @@
+# Committed-tree symbol integrity debt at b5ef6917e (2026-09-03).
+# Format: repo/path|line|diagnostic_kind|symbol
+# Each entry names the repair batch that owns removal of the debt. The gate
+# allows these exact findings only; another line or symbol is still new debt.
+
+# owner=R5-B reason=Lingpet acquisition audio landed without the loop sidecar.
+godot/scripts/audio/lingpet_acquisition_audio.gd|34|import_sidecar|godot/assets/sounds/lingpet/guardian_enhance_roll_loop.wav.import
+# owner=R5-B reason=Lingpet acquisition audio landed without the stamp sidecar.
+godot/scripts/audio/lingpet_acquisition_audio.gd|39|import_sidecar|godot/assets/sounds/lingpet/guardian_enhance_stamp.wav.import
+# owner=R5-B reason=Lingpet acquisition audio landed without the result-tail sidecar.
+godot/scripts/audio/lingpet_acquisition_audio.gd|44|import_sidecar|godot/assets/sounds/lingpet/guardian_enhance_result_tail.wav.import
+# owner=R5-B reason=Item metadata references the committed revival image without its import sidecar.
+godot/scripts/items/mythic_item_catalog_icon_metadata.gd|32|import_sidecar|godot/assets/sprites/items/revival.png.import
+
+# owner=R5-B reason=Unverified half-landed Pokhwatan renderer aliases remain outside the committed owner.
+godot/tests/active_item_pokhwatan_rebrand_smoke.gd|51|member|POKHWATAN_PROJECTILE_PATH
+# owner=R5-B reason=Unverified half-landed Pokhwatan impact alias remains outside the committed owner.
+godot/tests/active_item_pokhwatan_rebrand_smoke.gd|52|member|POKHWATAN_IMPACT_STAMP_PATH
+# owner=R5-B reason=Unverified half-landed Pokhwatan style alias remains outside the committed owner.
+godot/tests/active_item_pokhwatan_rebrand_smoke.gd|53|member|POKHWATAN_EXPLOSION_STYLE
+# owner=R5-B reason=Unverified half-landed Jinroe-tan style alias remains outside the committed owner.
+godot/tests/active_item_pokhwatan_rebrand_smoke.gd|54|member|JINROE_TAN_EXPLOSION_STYLE
+# owner=R5-B reason=The same half-landed Pokhwatan style is referenced by the comparison assertion.
+godot/tests/active_item_pokhwatan_rebrand_smoke.gd|54|member|POKHWATAN_EXPLOSION_STYLE
+# owner=R5-B reason=Unverified half-landed Pokryeol Hwatong projectile alias remains outside the committed owner.
+godot/tests/active_item_throw_dynamite_renderer_smoke.gd|27|member|POKRYEOL_HWATONG_PROJECTILE_SHEET_PATH
+# owner=R5-B reason=Unverified half-landed Pokryeol Hwatong stamp timing remains outside the committed owner.
+godot/tests/active_item_throw_dynamite_renderer_smoke.gd|30|member|POKRYEOL_HWATONG_STAMP_EXPAND_PROGRESS
+# owner=R5-B reason=Unverified half-landed Pokryeol Hwatong flash timing remains outside the committed owner.
+godot/tests/active_item_throw_dynamite_renderer_smoke.gd|31|member|POKRYEOL_HWATONG_FLASH_EXPAND_PROGRESS
+# owner=R5-B reason=Unverified half-landed Pokryeol Hwatong stamp asset alias remains outside the committed owner.
+godot/tests/active_item_throw_dynamite_renderer_smoke.gd|32|member|POKRYEOL_HWATONG_BLAST_STAMP_PATH
+# owner=R5-B reason=Unverified half-landed Pokryeol Hwatong explosion style remains outside the committed owner.
+godot/tests/active_item_throw_dynamite_renderer_smoke.gd|65|member|POKRYEOL_HWATONG_EXPLOSION_STYLE
+# owner=R5-B reason=Unverified half-landed Pokryeol Hwatong layer count remains outside the committed owner.
+godot/tests/active_item_throw_dynamite_renderer_smoke.gd|65|member|POKRYEOL_HWATONG_EXPLOSION_TEXTURE_LAYER_COUNT
+
+# owner=R5-B reason=Post-D15 Mokrin seal still calls the removed player-control bridge.
+godot/tests/lingpet_mokrin_transform_registration_smoke.gd|313|static_function|is_mokrin_transform_engaged
+# owner=R5-B reason=Post-D15 Mokrin seal repeats the removed player-control bridge call.
+godot/tests/lingpet_mokrin_transform_registration_smoke.gd|325|static_function|is_mokrin_transform_engaged
+# owner=R5-B reason=Post-D15 Mokrin seal repeats the removed player-control bridge call in its final assertion.
+godot/tests/lingpet_mokrin_transform_registration_smoke.gd|329|static_function|is_mokrin_transform_engaged
+# owner=R5-B reason=Void Phantom reveal-dash owner slice has not landed with its committed seal.
+godot/tests/smasher_void_phantom_smoke.gd|1551|member|VOID_PHANTOM_REVEAL_DASH_MAX_DISTANCE
+# owner=R5-B reason=Void Phantom reveal-dash owner slice is also referenced by the upper-bound assertion.
+godot/tests/smasher_void_phantom_smoke.gd|1606|member|VOID_PHANTOM_REVEAL_DASH_MAX_DISTANCE
+# owner=R5-B reason=Void Phantom reveal-dash owner slice is also referenced by the profile assertion.
+godot/tests/smasher_void_phantom_smoke.gd|1666|member|VOID_PHANTOM_REVEAL_DASH_MAX_DISTANCE
+
+# owner=R5-D reason=Rare-ascension QA candidate is committed without the matching import sidecar.
+godot/tools/feedback19_cd_rare_ascension_candidate_visual_qa.gd|36|import_sidecar|godot/assets/art_candidates/feedback19_cd/rare_ascension/core_stabilize_icon_sheet_candidate_v2.png.import
+# owner=R5-D reason=Rare-ascension QA candidate is committed without the matching import sidecar.
+godot/tools/feedback19_cd_rare_ascension_candidate_visual_qa.gd|37|import_sidecar|godot/assets/art_candidates/feedback19_cd/rare_ascension/limit_break_icon_sheet_candidate_v2.png.import
+# owner=R5-D reason=Rare-ascension QA candidate is committed without the matching import sidecar.
+godot/tools/feedback19_cd_rare_ascension_candidate_visual_qa.gd|38|import_sidecar|godot/assets/art_candidates/feedback19_cd/rare_ascension/dual_catalyst_icon_sheet_candidate_v1.png.import
+# owner=R5-D reason=Rare-ascension QA candidate is committed without the matching import sidecar.
+godot/tools/feedback19_cd_rare_ascension_candidate_visual_qa.gd|39|import_sidecar|godot/assets/art_candidates/feedback19_cd/rare_ascension/linked_arsenal_icon_sheet_candidate_v1.png.import
+# owner=R5-D reason=Rare-ascension QA candidate is committed without the matching import sidecar.
+godot/tools/feedback19_cd_rare_ascension_candidate_visual_qa.gd|40|import_sidecar|godot/assets/art_candidates/feedback19_cd/rare_ascension/returning_light_step_icon_sheet_candidate_v2.png.import
+# owner=R5-D reason=Rare-ascension QA candidate is committed without the matching import sidecar.
+godot/tools/feedback19_cd_rare_ascension_candidate_visual_qa.gd|41|import_sidecar|godot/assets/art_candidates/feedback19_cd/rare_ascension/spellbreaker_guard_icon_sheet_candidate_v1.png.import
+# owner=R5-D reason=Fallback visual-QA evidence is tracked under the project without an import sidecar.
+godot/tools/feedback20_df4_star_fallback_visual_qa.gd|22|import_sidecar|godot/docs/qa/feedback20_df4_star_rating_fallback/orosha_legacy_missing_star_migrated_tab.png.import

@@ -7,6 +7,9 @@ func _initialize() -> void:
 	_collect_scripts("res://tools", paths)
 	paths.sort()
 	var include_paths := _get_string_args("--include-path=")
+	var include_list_path := _get_string_arg("--include-list=")
+	if not include_list_path.is_empty():
+		include_paths.append_array(_read_include_list(include_list_path))
 	if not include_paths.is_empty():
 		var all_paths := paths
 		paths = []
@@ -36,8 +39,6 @@ func _initialize() -> void:
 		if path == "res://tools/gd_warning_scan.gd":
 			continue
 		var script := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
-		if script is GDScript:
-			script.reload(true)
 		script = null
 		if not verbose_files and index > 0 and index % 50 == 0:
 			OS.delay_msec(1)
@@ -61,6 +62,26 @@ func _get_string_args(prefix: String) -> Array[String]:
 		var text := str(arg)
 		if text.begins_with(prefix):
 			values.append(text.substr(prefix.length()))
+	return values
+
+
+func _get_string_arg(prefix: String) -> String:
+	var values := _get_string_args(prefix)
+	if values.is_empty():
+		return ""
+	return values[0]
+
+
+func _read_include_list(path: String) -> Array[String]:
+	var values: Array[String] = []
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_error("gd_warning_scan: cannot open include list: %s" % path)
+		return values
+	while not file.eof_reached():
+		var value := file.get_line().strip_edges()
+		if not value.is_empty() and not value.begins_with("#"):
+			values.append(value)
 	return values
 
 
