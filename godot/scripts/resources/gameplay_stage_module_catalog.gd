@@ -157,6 +157,30 @@ const MODULES := {
 		"path": "res://scripts/stages/stage2/stage2_playfield_bounds.gd",
 		"label": "stage2 playfield bounds helper",
 	},
+	"stage2_rock_interaction_coordinator": {
+		"path": "res://scripts/stages/stage2/stage2_rock_interaction_coordinator.gd",
+		"label": "stage2 rock interaction coordinator",
+	},
+	"stage2_rock_lifecycle_coordinator": {
+		"path": "res://scripts/stages/stage2/stage2_rock_lifecycle_coordinator.gd",
+		"label": "stage2 rock lifecycle coordinator",
+	},
+	"stage2_rock_frame_coordinator": {
+		"path": "res://scripts/stages/stage2/stage2_rock_frame_coordinator.gd",
+		"label": "stage2 rock frame coordinator",
+	},
+	"stage2_chaos_rock_absorb_coordinator": {
+		"path": "res://scripts/stages/stage2/stage2_chaos_rock_absorb_coordinator.gd",
+		"label": "stage2 Chaos rock absorb coordinator",
+	},
+	"stage2_starpoint_runtime_state": {
+		"path": "res://scripts/stages/stage2/stage2_starpoint_runtime_state.gd",
+		"label": "stage2 starpoint runtime state",
+	},
+	"stage2_starpoint_coordinator": {
+		"path": "res://scripts/stages/stage2/stage2_starpoint_coordinator.gd",
+		"label": "stage2 starpoint coordinator",
+	},
 	"stage2_pillar_imagegen_renderer": {
 		"path": "res://scripts/stages/stage2/stage2_pillar_imagegen_renderer.gd",
 		"label": "stage2 pillar imagegen renderer",
@@ -181,9 +205,21 @@ const MODULES := {
 		"path": "res://scripts/stages/stage2/stage2_quake_wave_visual_state_builder.gd",
 		"label": "stage2 quake wave visual state builder",
 	},
+	"stage2_quake_runtime_state": {
+		"path": "res://scripts/stages/stage2/stage2_quake_runtime_state.gd",
+		"label": "stage2 quake runtime state",
+	},
+	"stage2_quake_coordinator": {
+		"path": "res://scripts/stages/stage2/stage2_quake_coordinator.gd",
+		"label": "stage2 quake coordinator",
+	},
 	"stage2_water_cannon_geometry": {
 		"path": "res://scripts/stages/stage2/stage2_water_cannon_geometry.gd",
 		"label": "stage2 water cannon geometry helper",
+	},
+	"stage2_water_cannon_coordinator": {
+		"path": "res://scripts/stages/stage2/stage2_water_cannon_coordinator.gd",
+		"label": "stage2 water cannon coordinator",
 	},
 	"stage2_water_trail_payload_factory": {
 		"path": "res://scripts/stages/stage2/stage2_water_trail_payload_factory.gd",
@@ -196,6 +232,10 @@ const MODULES := {
 	"stage2_water_fragment_hit_resolver": {
 		"path": "res://scripts/stages/stage2/stage2_water_fragment_hit_resolver.gd",
 		"label": "stage2 water fragment hit resolver",
+	},
+	"stage2_water_fragment_player_hit_applier": {
+		"path": "res://scripts/stages/stage2/stage2_water_fragment_player_hit_applier.gd",
+		"label": "stage2 water fragment player hit applier",
 	},
 	"stage2_water_fragment_hit_payload_factory": {
 		"path": "res://scripts/stages/stage2/stage2_water_fragment_hit_payload_factory.gd",
@@ -245,6 +285,14 @@ const MODULES := {
 		"path": "res://scripts/stages/stage2/stage2_rustle_payload_factory.gd",
 		"label": "stage2 rustle payload factory",
 	},
+	"stage2_rustle_state": {
+		"path": "res://scripts/stages/stage2/stage2_rustle_state.gd",
+		"label": "stage2 rustle state",
+	},
+	"stage2_rustle_coordinator": {
+		"path": "res://scripts/stages/stage2/stage2_rustle_coordinator.gd",
+		"label": "stage2 rustle coordinator",
+	},
 	"stage2_rustle_snapshot_builder": {
 		"path": "res://scripts/stages/stage2/stage2_rustle_snapshot_builder.gd",
 		"label": "stage2 rustle snapshot builder",
@@ -284,6 +332,14 @@ const MODULES := {
 	"stage2_boss_rage_snapshot_builder": {
 		"path": "res://scripts/stages/stage2/stage2_boss_rage_snapshot_builder.gd",
 		"label": "stage2 boss rage snapshot builder",
+	},
+	"stage2_boss_rage_state": {
+		"path": "res://scripts/stages/stage2/stage2_boss_rage_state.gd",
+		"label": "stage2 boss rage state",
+	},
+	"stage2_boss_rage_coordinator": {
+		"path": "res://scripts/stages/stage2/stage2_boss_rage_coordinator.gd",
+		"label": "stage2 boss rage coordinator",
 	},
 	"stage2_boss_expression_state": {
 		"path": "res://scripts/stages/stage2/stage2_boss_expression_state.gd",

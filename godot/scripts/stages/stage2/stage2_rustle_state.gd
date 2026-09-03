@@ -1,6 +1,99 @@
 extends RefCounted
 
 
+var bushes: Array = []
+var vines: Array = []
+var layout_size := Vector2.ZERO
+var prev_boss_center_x := 380.0
+var prev_player_center_x := 380.0
+var boss_center_valid := false
+var player_center_valid := false
+
+
+func reset() -> void:
+	bushes.clear()
+	vines.clear()
+	layout_size = Vector2.ZERO
+	prev_boss_center_x = 380.0
+	prev_player_center_x = 380.0
+	boss_center_valid = false
+	player_center_valid = false
+
+
+func ensure_layout(size: Vector2, payload_factory: Object) -> bool:
+	if layout_size == size and not bushes.is_empty() and not vines.is_empty():
+		return false
+	layout_size = size
+	var layout: Dictionary = payload_factory.build_layout(size.y)
+	bushes = layout.get("bushes", [])
+	vines = layout.get("vines", [])
+	return true
+
+
+func sample_paddle_motion(area: String, center_x: float) -> Dictionary:
+	if area == "boss":
+		var had_previous := boss_center_valid
+		var delta_x := center_x - prev_boss_center_x if had_previous else 0.0
+		prev_boss_center_x = center_x
+		boss_center_valid = true
+		return {"had_previous": had_previous, "delta_x": delta_x}
+	if area == "player":
+		var had_previous := player_center_valid
+		var delta_x := center_x - prev_player_center_x if had_previous else 0.0
+		prev_player_center_x = center_x
+		player_center_valid = true
+		return {"had_previous": had_previous, "delta_x": delta_x}
+	return {"had_previous": false, "delta_x": 0.0}
+
+
+func trigger_bush_reaction(
+	area: String,
+	paddle_center_x: float,
+	delta_x: float,
+	dash_like: bool,
+	rustle_range: float,
+	normal_amount: float,
+	dash_amount: float
+) -> void:
+	trigger_bush_rustle(
+		bushes,
+		area,
+		paddle_center_x,
+		delta_x,
+		dash_like,
+		rustle_range,
+		normal_amount,
+		dash_amount
+	)
+
+
+func trigger_vine_reaction(
+	paddle_center_x: float,
+	delta_x: float,
+	dash_like: bool,
+	rustle_range: float,
+	normal_amount: float,
+	dash_amount: float
+) -> void:
+	trigger_vine_rustle(
+		vines,
+		paddle_center_x,
+		delta_x,
+		dash_like,
+		rustle_range,
+		normal_amount,
+		dash_amount
+	)
+
+
+func advance(delta: float) -> void:
+	decay(bushes, vines, max(0.0, delta))
+
+
+func has_active_effects() -> bool:
+	return has_active(bushes, vines)
+
+
 static func is_bush_side_wall_hit(impact_y: float, field_height: float, side_wall_band_y: float) -> bool:
 	var band: float = min(side_wall_band_y, max(20.0, field_height * 0.24))
 	return impact_y <= band or impact_y >= field_height - band

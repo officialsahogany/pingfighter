@@ -68,14 +68,14 @@ func _verify_original_drop_lands() -> void:
 
 
 func _verify_background_delegates_drop_state() -> void:
-	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_rock_lifecycle_coordinator.gd")
 	_expect(
 		source.find("Stage2QuakeRockDropState.update_drop") >= 0,
-		"Stage 2 background source should delegate quake rock drop state"
+		"Stage 2 lifecycle coordinator should delegate quake rock drop state"
 	)
 	_expect(
 		source.find("func _step_original_quake_rock_drop") < 0,
-		"Stage 2 background should not keep unused original-drop pass-through wrappers"
+		"Stage 2 lifecycle coordinator should not keep original-drop pass-through wrappers"
 	)
 	var target_pos := Vector2(20.0, 30.0)
 	var background := Stage2PillarBackground.new()

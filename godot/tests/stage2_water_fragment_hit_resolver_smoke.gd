@@ -86,9 +86,10 @@ func _verify_resolver_returns_hits() -> void:
 
 func _verify_background_delegates_fragment_hit_resolution() -> void:
 	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var coordinator_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_water_cannon_coordinator.gd")
 	_expect(
-		source.find("Stage2WaterFragmentHitResolver.resolve_hits") >= 0,
-		"Stage 2 background source should delegate water-fragment hit resolution"
+		coordinator_source.find("Stage2WaterFragmentHitResolver.resolve_hits") >= 0,
+		"Stage 2 water-cannon coordinator should delegate fragment-hit resolution"
 	)
 	var background := Stage2PillarBackground.new()
 	background.water_splashes = [{

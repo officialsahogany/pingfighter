@@ -1,5 +1,106 @@
 extends RefCounted
 
+var crisis_triggered := false
+var pending := false
+var active := false
+var timer := 0.0
+var stomp_count := 0
+var final_stomp_done := false
+var offset_y := 0.0
+var tint := 0.0
+var ai_mode := "champion"
+
+
+func reset() -> void:
+	crisis_triggered = false
+	pending = false
+	active = false
+	timer = 0.0
+	stomp_count = 0
+	final_stomp_done = false
+	offset_y = 0.0
+	tint = 0.0
+	ai_mode = "champion"
+
+
+func reserve_crisis(context: Dictionary, crisis_player_score: int) -> bool:
+	var reservation: Dictionary = get_crisis_reservation(
+		context,
+		crisis_triggered,
+		pending,
+		active,
+		crisis_player_score
+	)
+	if not bool(reservation.get("triggered", false)):
+		return false
+	crisis_triggered = true
+	pending = true
+	ai_mode = str(reservation.get("ai_mode", "champion"))
+	return true
+
+
+func start() -> bool:
+	if not pending or active:
+		return false
+	pending = false
+	active = true
+	timer = 0.0
+	stomp_count = 0
+	final_stomp_done = false
+	offset_y = 0.0
+	tint = 0.0
+	return true
+
+
+func update(
+	delta: float,
+	stomp_interval_sec: float,
+	buildup_sec: float,
+	final_stomp_sec: float,
+	total_sec: float,
+	max_stomp_count: int
+) -> Dictionary:
+	var events := {
+		"stomp_steps": [],
+		"final_stomp": false,
+		"finished": false,
+	}
+	if not active:
+		var inactive_visuals: Dictionary = get_inactive_visuals(offset_y, tint, delta)
+		offset_y = float(inactive_visuals.get("offset_y", offset_y))
+		tint = float(inactive_visuals.get("tint", tint))
+		return events
+
+	var previous_timer := timer
+	timer += delta
+	var visuals: Dictionary = get_visuals(timer, offset_y, buildup_sec, final_stomp_sec, total_sec)
+	tint = float(visuals.get("tint", tint))
+	offset_y = float(visuals.get("offset_y", offset_y))
+
+	var stomp_steps: Array[int] = get_stomp_steps(
+		previous_timer,
+		timer,
+		stomp_interval_sec,
+		buildup_sec,
+		max_stomp_count
+	)
+	for step in stomp_steps:
+		stomp_count += 1
+		offset_y = get_stomp_offset_y(step)
+	events["stomp_steps"] = stomp_steps
+
+	if not final_stomp_done and should_emit_final_stomp(previous_timer, timer, final_stomp_sec):
+		final_stomp_done = true
+		offset_y = 26.0
+		events["final_stomp"] = true
+	if is_finished(timer, total_sec):
+		active = false
+		timer = 0.0
+		offset_y = 0.0
+		tint = 0.0
+		events["finished"] = true
+	return events
+
 
 static func should_trigger_crisis(
 	context: Dictionary,

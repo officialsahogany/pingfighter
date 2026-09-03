@@ -56,10 +56,10 @@ func _verify_spawn_batch_payloads() -> void:
 
 
 func _verify_background_delegates_spawn_factory() -> void:
-	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_rock_lifecycle_coordinator.gd")
 	_expect(
 		source.find("quake_rock_spawn_factory.build_spawn_batch") >= 0,
-		"Stage 2 background source should delegate quake rock spawn batches"
+		"Stage 2 lifecycle coordinator should delegate quake rock spawn batches"
 	)
 	var background := Stage2PillarBackground.new()
 	background.rng.seed = 20260521

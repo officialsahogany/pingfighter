@@ -2,6 +2,7 @@ extends SceneTree
 
 const Stage2PillarBackground := preload("res://scripts/stages/stage2/stage2_pillar_background.gd")
 const Stage2RustleState := preload("res://scripts/stages/stage2/stage2_rustle_state.gd")
+const Stage2RustlePayloadFactory := preload("res://scripts/stages/stage2/stage2_rustle_payload_factory.gd")
 
 var _failures: Array[String] = []
 
@@ -9,6 +10,7 @@ var _failures: Array[String] = []
 func _init() -> void:
 	_verify_side_wall_band()
 	_verify_rustle_mutation_helpers()
+	_verify_retained_rustle_lifecycle()
 	_verify_background_delegates_rustle_state()
 
 	if _failures.is_empty():
@@ -51,6 +53,34 @@ func _verify_rustle_mutation_helpers() -> void:
 	_expect(float((vines[0] as Dictionary).get("angle", 1.0)) == 0.0, "rustle state should clear vine angle after decay threshold")
 
 
+func _verify_retained_rustle_lifecycle() -> void:
+	var state := Stage2RustleState.new()
+	for method_name in ["reset", "ensure_layout", "sample_paddle_motion", "trigger_bush_reaction", "trigger_vine_reaction", "advance", "has_active_effects"]:
+		_expect(state.has_method(method_name), "retained rustle state should own %s" % method_name)
+	if not state.has_method("ensure_layout") or not state.has_method("sample_paddle_motion") or not state.has_method("reset"):
+		return
+	var payload_factory := Stage2RustlePayloadFactory.new()
+	_expect(state.ensure_layout(Vector2(760.0, 750.0), payload_factory), "rustle state should build its first layout")
+	_expect(not state.bushes.is_empty() and not state.vines.is_empty(), "rustle state should retain generated layout payloads")
+	_expect(not state.ensure_layout(Vector2(760.0, 750.0), payload_factory), "rustle state should reuse a complete matching layout")
+	var first_boss_sample: Dictionary = state.sample_paddle_motion("boss", 100.0)
+	_expect(not bool(first_boss_sample.get("had_previous", true)), "first boss paddle sample should not emit synthetic motion")
+	var second_boss_sample: Dictionary = state.sample_paddle_motion("boss", 118.0)
+	_expect(bool(second_boss_sample.get("had_previous", false)), "second boss paddle sample should expose motion")
+	_expect(_is_close(float(second_boss_sample.get("delta_x", 0.0)), 18.0), "boss paddle motion should use the immediately previous center")
+	var first_player_sample: Dictionary = state.sample_paddle_motion("player", 300.0)
+	_expect(not bool(first_player_sample.get("had_previous", true)), "boss history should not prime player motion")
+	state.trigger_bush_reaction("boss", 110.0, 18.0, true, 150.0, 8.0, 15.0)
+	state.trigger_vine_reaction(110.0, 18.0, true, 120.0, 7.0, 12.0)
+	_expect(state.has_active_effects(), "retained rustle state should report triggered effects")
+	state.advance(1.0)
+	_expect(not state.has_active_effects(), "retained rustle state should decay its effects")
+	state.reset()
+	_expect(state.bushes.is_empty() and state.vines.is_empty(), "rustle reset should clear retained payloads")
+	_expect(state.layout_size == Vector2.ZERO, "rustle reset should invalidate layout cache")
+	_expect(not state.boss_center_valid and not state.player_center_valid, "rustle reset should invalidate both paddle histories")
+
+
 func _verify_background_delegates_rustle_state() -> void:
 	var background := Stage2PillarBackground.new()
 	background.rustle_bushes = [
@@ -72,19 +102,36 @@ func _verify_background_delegates_rustle_state() -> void:
 	)
 
 	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var wall_reaction_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_wall_reaction_coordinator.gd")
+	var coordinator_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_rustle_coordinator.gd")
 	_expect(
-		source.find("Stage2RustleState.is_bush_side_wall_hit") >= 0,
-		"Stage 2 background source should call rustle side-wall helper directly"
+		wall_reaction_source.find("Stage2RustleState.is_bush_side_wall_hit") >= 0
+			and source.find("wall_reaction_coordinator.trigger(") >= 0,
+		"Stage 2 wall-reaction coordinator should own the rustle side-wall decision"
 	)
 	_expect(
-		source.find("Stage2RustleState.has_active") >= 0 and source.find("Stage2RustleState.decay") >= 0,
-		"Stage 2 background source should call rustle active and decay helpers directly"
+		source.find("var rustle_state: Object = Stage2RustleState.new()") >= 0,
+		"Stage 2 background should retain one rustle owner"
 	)
 	_expect(
-		source.find("func _is_bush_side_wall_hit") < 0
-		and source.find("func _has_active_rustle") < 0
-		and source.find("func _decay_rustle") < 0,
-		"Stage 2 background source should not keep rustle pass-through wrappers"
+		coordinator_source.find("rustle_state.ensure_layout") >= 0
+			and coordinator_source.find("rustle_state.sample_paddle_motion") >= 0
+			and coordinator_source.find("rustle_state.advance") >= 0,
+		"Stage 2 rustle coordinator should delegate layout, paddle history, and decay"
+	)
+	_expect(
+		coordinator_source.find("rustle_state.trigger_bush_reaction") >= 0
+			and coordinator_source.find("rustle_state.trigger_vine_reaction") >= 0
+			and source.find("rustle_state.has_active_effects") >= 0,
+		"Stage 2 coordinator should own mutation while the background keeps visibility projection"
+	)
+	_expect(
+		source.find("var rustle_bushes: Array = []") < 0
+			and source.find("var rustle_vines: Array = []") < 0
+			and source.find("var rustle_layout_size :=") < 0
+			and source.find("var prev_boss_paddle_center_x :=") < 0
+			and source.find("var prev_player_paddle_center_x :=") < 0,
+		"Stage 2 background should not retain duplicate rustle collections, layout, or paddle history"
 	)
 
 

@@ -1,5 +1,113 @@
 extends RefCounted
 
+var rng := RandomNumberGenerator.new()
+var time := 0.0
+var excitement := 0.0
+var layout_size := Vector2.ZERO
+var game_offset := Vector2.ZERO
+var game_size := Vector2.ZERO
+var falling_leaves: Array = []
+var fireflies: Array = []
+var leaf_particles: Array = []
+
+
+func reset(seed_value: int = -1) -> void:
+	if seed_value >= 0:
+		rng.seed = seed_value
+	time = 0.0
+	excitement = 0.0
+	layout_size = Vector2.ZERO
+	game_offset = Vector2.ZERO
+	game_size = Vector2.ZERO
+	falling_leaves.clear()
+	fireflies.clear()
+	leaf_particles.clear()
+
+
+func ensure_layout(
+	view_size: Vector2,
+	resolved_game_offset: Vector2,
+	resolved_game_size: Vector2,
+	layout_helper: Object,
+	payload_factory: Object,
+	initial_leaf_count: int,
+	firefly_count: int
+) -> bool:
+	if layout_helper.is_current_layout(
+		view_size,
+		resolved_game_offset,
+		resolved_game_size,
+		layout_size,
+		game_offset,
+		game_size,
+		fireflies
+	):
+		return false
+	layout_size = view_size
+	game_offset = resolved_game_offset
+	game_size = resolved_game_size
+	layout_helper.populate_initial_layout(
+		falling_leaves,
+		fireflies,
+		view_size,
+		resolved_game_offset,
+		resolved_game_size,
+		payload_factory,
+		rng,
+		initial_leaf_count,
+		firefly_count
+	)
+	return true
+
+
+func raise_excitement(speed_scale: float) -> void:
+	excitement = min(2.0, max(excitement, 1.0 + speed_scale * 0.35))
+
+
+func advance_ambient(
+	delta: float,
+	layout_helper: Object,
+	payload_factory: Object,
+	spawn_rate: float,
+	max_leaf_count: int
+) -> void:
+	if delta <= 0.0:
+		return
+	time += delta
+	if excitement > 0.0:
+		excitement = max(0.0, excitement - delta * 0.5)
+	update_falling_leaves(falling_leaves, delta, layout_size)
+	update_fireflies(fireflies, delta, layout_size)
+	if layout_helper.should_spawn_ambient_leaf(layout_size, rng, delta, excitement, spawn_rate):
+		append_ambient_leaf(layout_helper, payload_factory, max_leaf_count)
+
+
+func append_ambient_leaf(layout_helper: Object, payload_factory: Object, max_leaf_count: int) -> void:
+	layout_helper.append_ambient_leaf(
+		falling_leaves,
+		layout_size,
+		game_offset,
+		game_size,
+		payload_factory,
+		rng,
+		max_leaf_count
+	)
+
+
+func append_leaf_particle(particle: Dictionary, max_particle_count: int) -> void:
+	leaf_particles.append(particle)
+	trim_leaf_particles(max_particle_count)
+
+
+func trim_leaf_particles(max_particle_count: int) -> void:
+	var keep_count: int = max(0, max_particle_count)
+	while leaf_particles.size() > keep_count:
+		leaf_particles.pop_front()
+
+
+func advance_leaf_particles(delta: float) -> void:
+	update_leaf_particles(leaf_particles, delta)
+
 
 static func update_falling_leaves(falling_leaves: Array, delta: float, layout_size: Vector2) -> void:
 	var write_index := 0

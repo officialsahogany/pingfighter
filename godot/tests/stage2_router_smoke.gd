@@ -6,6 +6,8 @@ const BattleUpdateEffectsContext := preload("res://scripts/core/battle_update_ef
 const BallRoundActorCleanup := preload("res://scripts/ball/ball_round_actor_cleanup.gd")
 const PaddleBounceBossPostHitHandler := preload("res://scripts/ball/paddle_bounce_boss_post_hit_handler.gd")
 const PaddleBouncePlayerPostHitHandler := preload("res://scripts/ball/paddle_bounce_player_post_hit_handler.gd")
+const Stage2BossRageCoordinator := preload("res://scripts/stages/stage2/stage2_boss_rage_coordinator.gd")
+const Stage2BossSkillState := preload("res://scripts/stages/stage2/stage2_boss_skill_state.gd")
 
 
 class FakeAudio:
@@ -402,7 +404,7 @@ func _init() -> void:
 	)
 	_expect(stage2_background.get_water_cannon_phase() == "charging", "water cannon should begin in charge phase")
 	var water_charge_warning: Dictionary = stage2_background.get_skill_warning_snapshot()
-	_expect(str(water_charge_warning.get("text", "")) == "물대포 조준!", "water cannon charge should show Korean warning copy")
+	_expect(str(water_charge_warning.get("text", "")) == "용소격류 조준!", "dragon pool torrent charge should show Korean warning copy")
 	stage2_background.update(0.81, water_context, {"audio": water_audio})
 	_expect(stage2_background.get_water_cannon_phase() == "firing", "water cannon should fire after charging")
 	var water_fire_warning: Dictionary = stage2_background.get_skill_warning_snapshot()
@@ -460,9 +462,10 @@ func _init() -> void:
 	rage_skill_state.water_cannon_delay = 0.0
 	var rage_audio := FakeAudio.new()
 	var rage_feedback := FakeFeedback.new()
+	var rage_player_score: int = Stage2BossRageCoordinator.CRISIS_PLAYER_SCORE
 	stage2_background.update(0.0, {
 		"current_stage": 2,
-		"player_score": 4,
+		"player_score": rage_player_score,
 		"boss_score": 2,
 	}, {})
 	_expect(stage2_background.is_boss_rage_pending(), "Stage 2 should reserve boss rage when the player reaches crisis score")
@@ -474,7 +477,7 @@ func _init() -> void:
 		"feedback": rage_feedback,
 	})
 	_expect(stage2_background.is_boss_rage_active(), "Stage 2 round reset should start pending boss rage")
-	stage2_background.update(0.26, {"current_stage": 2, "player_score": 4, "boss_score": 2}, {
+	stage2_background.update(0.26, {"current_stage": 2, "player_score": rage_player_score, "boss_score": 2}, {
 		"audio": rage_audio,
 		"feedback": rage_feedback,
 	})
@@ -482,7 +485,7 @@ func _init() -> void:
 	_expect(rage_feedback.shake_count > 0, "Stage 2 boss rage should request feedback shake")
 	var rage_draw_context: Dictionary = stage2_background.get_actor_draw_context()
 	_expect(float(rage_draw_context.get("stage2_boss_rage_tint", 0.0)) > 0.0, "Stage 2 boss rage should expose red actor tint")
-	stage2_background.update(1.12, {"current_stage": 2, "player_score": 4, "boss_score": 2}, {
+	stage2_background.update(1.12, {"current_stage": 2, "player_score": rage_player_score, "boss_score": 2}, {
 		"stage2_boss_skill_state": rage_skill_state,
 		"audio": rage_audio,
 		"feedback": rage_feedback,
@@ -505,10 +508,10 @@ func _init() -> void:
 	var rage_feedback_b := FakeFeedback.new()
 	stage2_background.update(0.0, {
 		"current_stage": 2,
-		"player_score": 4,
+		"player_score": rage_player_score,
 		"boss_score": 2,
 	}, {})
-	_expect(stage2_background.is_boss_rage_pending(), "Regression: rage should still pend on player_score=4")
+	_expect(stage2_background.is_boss_rage_pending(), "Regression: rage should still pend at the production crisis score")
 	round_cleanup.reset_actor_round_state({
 		"stage2_pillar_background": stage2_background,
 		"stage2_boss_skill_state": rage_skill_state,
@@ -519,7 +522,7 @@ func _init() -> void:
 	# Simulate the controller's effect_deps with audio=null (waiting_for_serve gate).
 	stage2_background.update(0.26, {
 		"current_stage": 2,
-		"player_score": 4,
+		"player_score": rage_player_score,
 		"boss_score": 2,
 		"waiting_for_serve": true,
 	}, {
@@ -529,7 +532,7 @@ func _init() -> void:
 	_expect(rage_audio_b.boss_cry_count >= 1, "Regression: rage cry SFX must fire even when effect_deps.audio is null")
 	stage2_background.update(1.12, {
 		"current_stage": 2,
-		"player_score": 4,
+		"player_score": rage_player_score,
 		"boss_score": 2,
 		"waiting_for_serve": true,
 	}, {
@@ -552,9 +555,10 @@ func _init() -> void:
 	var pattern_audio := FakeAudio.new()
 	var pattern_context := {
 		"current_stage": 2,
+		"stage_boss_variant": "",
 		"ball_active": true,
 		"waiting_for_serve": false,
-		"player_score": 3,
+		"player_score": Stage2BossSkillState.WATER_CANNON_UNLOCK_PLAYER_SCORE,
 		"ai_mode": "champion",
 		"boss_pos": Vector2(320.0, 25.0),
 		"boss_paddle_width": 100.0,
@@ -633,11 +637,11 @@ func _init() -> void:
 	_expect(bool(ai_context.get("stage2_boss_movement_locked", false)), "water cannon should lock Stage 2 boss movement")
 	var hud_context: Dictionary = stage2_skill_state.get_hud_context(stage2_background, pattern_context)
 	_expect(bool(hud_context.get("stage2_boss_skill_hud_active", false)), "Stage 2 boss skill HUD context should be active")
-	_expect(str(hud_context.get("stage2_boss_skill_hud_boss_name", "")) == "악어장군", "Stage 2 boss skill HUD should use Korean boss copy")
+	_expect(str(hud_context.get("stage2_boss_skill_hud_boss_name", "")) == "청린귀", "Stage 2 boss skill HUD should use the Cheongringwi boss copy")
 	var hud_skills: Array = hud_context.get("stage2_boss_skill_hud_skills", [])
-	_expect(_has_skill_label(hud_skills, "정글지진"), "Stage 2 boss skill HUD should expose jungle quake")
-	_expect(_has_skill_label(hud_skills, "물대포"), "Stage 2 boss skill HUD should expose water cannon")
-	_expect(_has_skill_label(hud_skills, "스피드디펜스"), "Stage 2 boss skill HUD should expose speed defense")
+	_expect(_has_skill_label(hud_skills, "지맥진동"), "Stage 2 boss skill HUD should expose the rebranded earth-vein quake")
+	_expect(_has_skill_label(hud_skills, "용소격류"), "Stage 2 boss skill HUD should expose the rebranded water cannon")
+	_expect(_has_skill_label(hud_skills, "용린호체"), "Stage 2 boss skill HUD should expose the rebranded speed defense")
 	var boss_ai_state: Object = registry.get_instance("boss_ai_state")
 	var locked_ai_result: Dictionary = boss_ai_state.update(0.016, Vector2(250.0, 25.0), 5.0, ai_context)
 	_expect(float(locked_ai_result.get("boss_vel", 1.0)) == 0.0, "boss AI should stop while Stage 2 water cannon is charging or firing")
@@ -645,16 +649,22 @@ func _init() -> void:
 	stage2_background.reset()
 	stage2_skill_state.reset()
 	var round_win_context: Dictionary = pattern_context.duplicate()
-	round_win_context["player_score"] = 0
+	round_win_context["player_score"] = Stage2BossSkillState.WATER_CANNON_UNLOCK_PLAYER_SCORE - 1
 	round_win_context["round_wins"] = 3
 	stage2_background.activate_quake(0.5, 2, false, false, {"audio": pattern_audio})
 	stage2_background.update(4.0, round_win_context, pattern_deps)
 	stage2_skill_state.water_cannon_delay = 0.0
 	stage2_skill_state.update(0.1, round_win_context, pattern_deps)
-	_expect(stage2_background.get_water_cannon_phase() == "charging", "Stage 2 water cannon should auto-trigger from cooldown regardless of score unlock")
+	_expect(stage2_background.get_water_cannon_phase() == "idle", "Stage 2 water cannon should stay locked below the player-score gate even if legacy round_wins is present")
+	var locked_hud_skills: Array = stage2_skill_state.get_hud_context(stage2_background, round_win_context).get("stage2_boss_skill_hud_skills", [])
+	var locked_water_skill: Dictionary = _get_skill_by_id(locked_hud_skills, "water_cannon")
+	_expect(str(locked_water_skill.get("status", "")) == "locked", "Stage 2 water cannon HUD should expose the locked runtime gate")
+	round_win_context["player_score"] = Stage2BossSkillState.WATER_CANNON_UNLOCK_PLAYER_SCORE
+	stage2_skill_state.update(0.1, round_win_context, pattern_deps)
+	_expect(stage2_background.get_water_cannon_phase() == "charging", "Stage 2 water cannon should auto-trigger when the player reaches its score gate")
 
 	var mythic_pressure_context: Dictionary = pattern_context.duplicate()
-	mythic_pressure_context["player_score"] = 5
+	mythic_pressure_context["player_score"] = Stage2BossSkillState.HIGH_PRESSURE_PLAYER_SCORE
 	mythic_pressure_context["ai_mode"] = "mythic"
 	var mythic_pressure: Dictionary = stage2_skill_state.get_pressure_snapshot(mythic_pressure_context)
 	_expect(int(mythic_pressure.get("level", 0)) >= 2, "Stage 2 mythic late score should enter high pressure")
@@ -698,3 +708,10 @@ func _has_skill_label(skills: Array, label: String) -> bool:
 		if skill is Dictionary and str(skill.get("label", "")) == label:
 			return true
 	return false
+
+
+func _get_skill_by_id(skills: Array, skill_id: String) -> Dictionary:
+	for skill in skills:
+		if skill is Dictionary and str(skill.get("id", "")) == skill_id:
+			return skill
+	return {}

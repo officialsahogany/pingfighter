@@ -10,6 +10,7 @@ func _init() -> void:
 	_verify_fragment_motion_updates_payload()
 	_verify_fragment_bounces_at_floor()
 	_verify_fragment_array_compaction()
+	_verify_retained_fragment_collection_lifecycle()
 	_verify_background_delegates_fragment_motion()
 
 	if _failures.is_empty():
@@ -63,16 +64,51 @@ func _verify_fragment_array_compaction() -> void:
 	_expect(is_equal_approx(float((fragments[0] as Dictionary).get("life", 0.0)), 1.5), "rock fragment motion should keep updated survivors")
 
 
+func _verify_retained_fragment_collection_lifecycle() -> void:
+	var state := Stage2RockFragmentMotionState.new()
+	_expect(state.has_method("append_fragments"), "rock fragment state should own capped collection append")
+	_expect(state.has_method("advance"), "rock fragment state should own per-frame collection advance")
+	_expect(state.has_method("reset"), "rock fragment state should own collection reset")
+	if not state.has_method("append_fragments") or not state.has_method("advance") or not state.has_method("reset"):
+		return
+	state.append_fragments([
+		{"id": 1, "life": 2.0, "pos": Vector2.ZERO, "vel": Vector2.ZERO},
+		{"id": 2, "life": 2.0, "pos": Vector2.ZERO, "vel": Vector2.ZERO},
+	], 1)
+	_expect(state.fragments.size() == 1, "rock fragment cap should retain one newest entry")
+	_expect(int((state.fragments[0] as Dictionary).get("id", -1)) == 2, "rock fragment cap should retain the newest entry")
+	state.append_fragments([
+		{"id": 3, "life": 0.2, "pos": Vector2.ZERO, "vel": Vector2.ZERO},
+	], 2)
+	state.advance(0.5)
+	_expect(state.fragments.size() == 1, "rock fragment state should compact expired entries")
+	_expect(int((state.fragments[0] as Dictionary).get("id", -1)) == 2, "rock fragment state should preserve live entries")
+	state.reset()
+	_expect(state.fragments.is_empty(), "rock fragment state reset should clear retained entries")
+
+
 func _verify_background_delegates_fragment_motion() -> void:
 	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var feedback_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_rock_feedback_coordinator.gd")
+	var frame_coordinator_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_rock_frame_coordinator.gd")
 	_expect(
-		source.find("Stage2RockFragmentMotionState.update_fragments") >= 0,
-		"Stage 2 background source should delegate rock fragment motion"
+		source.find("var rock_fragment_state: Object = Stage2RockFragmentMotionState.new()") >= 0,
+		"Stage 2 background should retain one rock fragment state owner"
 	)
 	_expect(
-		source.find("rock_fragment_payload_config_builder.build_config") >= 0
+		frame_coordinator_source.find("rock_fragment_state.advance") >= 0
+			and source.find("rock_frame_coordinator.advance_fragments") >= 0,
+		"Stage 2 rock-frame owner should delegate retained fragment motion"
+	)
+	_expect(
+		source.find("var rock_fragments: Array = []") < 0,
+		"Stage 2 background should not retain a second rock fragment collection"
+	)
+	_expect(
+		source.find("rock_feedback_coordinator.emit_fragment_burst") >= 0
+			and feedback_source.find("fragment_payload_config_builder.build_config") >= 0
 			and source.find("func _get_rock_fragment_payload_config") < 0,
-		"Stage 2 rock fragments should build payload config at the spawn site without a pass-through wrapper"
+		"Stage 2 rock fragments should delegate the shared payload recipe to the feedback coordinator"
 	)
 	var background := Stage2PillarBackground.new()
 	background.rock_fragments = [

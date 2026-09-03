@@ -1,5 +1,38 @@
 extends RefCounted
 
+var trail: Array = []
+var splashes: Array = []
+
+
+func reset() -> void:
+	trail.clear()
+	splashes.clear()
+
+
+func advance(delta: float) -> void:
+	update_trail(trail, delta)
+	update_splashes(splashes, delta)
+
+
+func append_trail(entry: Dictionary, max_count: int) -> void:
+	trail.append(entry)
+	_trim_front(trail, max_count)
+
+
+func append_splashes(entries: Array, max_count: int) -> void:
+	splashes.append_array(entries)
+	_trim_front(splashes, max_count)
+
+
+func get_splashes_snapshot() -> Array:
+	return splashes.duplicate(true)
+
+
+func _trim_front(entries: Array, max_count: int) -> void:
+	var keep_count: int = max(0, max_count)
+	while entries.size() > keep_count:
+		entries.pop_front()
+
 
 static func update_trail(water_trail: Array, delta: float) -> void:
 	var write_index := 0

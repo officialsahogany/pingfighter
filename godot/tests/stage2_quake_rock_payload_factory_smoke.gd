@@ -57,10 +57,10 @@ func _verify_background_delegates_quake_rock_payload() -> void:
 	var first_rock: Dictionary = background.rocks[0]
 	_expect(first_rock.has("style_type"), "spawned quake rocks should include visual style data")
 	_expect(bool(first_rock.get("falling", false)), "spawned quake rocks should begin falling")
-	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_rock_lifecycle_coordinator.gd")
 	_expect(
 		source.find("quake_rock_spawn_factory.build_spawn_batch") >= 0,
-		"Stage 2 background source should keep quake rock spawning delegated"
+		"Stage 2 lifecycle coordinator should keep quake rock spawning delegated"
 	)
 	var spawn_factory_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_quake_rock_spawn_factory.gd")
 	_expect(

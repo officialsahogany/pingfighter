@@ -66,12 +66,14 @@ func _verify_projectile_payload() -> void:
 
 
 func _verify_background_delegates_pistol_bounce_state() -> void:
-	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
-	_expect(source.find("Stage2PistolRockBounceState.is_bounce_limit_reached") >= 0, "background should delegate pistol bounce limits")
-	_expect(source.find("Stage2PistolRockBounceState.get_hit_side") >= 0, "background should delegate pistol bounce side selection")
-	_expect(source.find("Stage2PistolRockBounceState.build_projectile") >= 0, "background should delegate pistol bounce payload construction")
-	_expect(source.find("func _get_pistol_rock_hit_side") < 0, "background should not keep pistol rock hit-side policy")
-	_expect(source.find("func _build_pistol_rock_bounce_projectile") < 0, "background should not keep pistol bounce payload construction")
+	var background_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var coordinator_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_rock_interaction_coordinator.gd")
+	_expect(coordinator_source.find("Stage2PistolRockBounceState.is_bounce_limit_reached") >= 0, "interaction coordinator should delegate pistol bounce limits")
+	_expect(coordinator_source.find("Stage2PistolRockBounceState.get_hit_side") >= 0, "interaction coordinator should delegate pistol bounce side selection")
+	_expect(coordinator_source.find("Stage2PistolRockBounceState.build_projectile") >= 0, "interaction coordinator should delegate pistol bounce payload construction")
+	_expect(background_source.find("rock_interaction_coordinator.resolve_pistol_projectile_rock_bounce") >= 0, "background should delegate pistol rock interaction")
+	_expect(background_source.find("func _get_pistol_rock_hit_side") < 0, "background should not keep pistol rock hit-side policy")
+	_expect(background_source.find("func _build_pistol_rock_bounce_projectile") < 0, "background should not keep pistol bounce payload construction")
 
 	var background := Stage2PillarBackground.new()
 	background.rocks = [_build_landed_rock(8, Vector2(300.0, 300.0))]

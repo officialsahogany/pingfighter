@@ -1,6 +1,33 @@
 extends RefCounted
 
 
+var center := Vector2.ZERO
+var timer := 0.0
+var pending_entries: Array = []
+
+
+func reset() -> void:
+	center = Vector2.ZERO
+	timer = 0.0
+	pending_entries.clear()
+
+
+func advance(delta: float) -> void:
+	timer = max(0.0, timer - max(0.0, delta))
+
+
+func refresh(next_center: Vector2, duration: float) -> Array:
+	var drained_entries: Array = pending_entries.duplicate(true)
+	pending_entries.clear()
+	center = next_center
+	timer = max(0.0, duration)
+	return drained_entries
+
+
+func queue_absorbed_entry(entry: Dictionary) -> void:
+	pending_entries.append(entry)
+
+
 static func step_absorbing_rock(
 	rock: Dictionary,
 	rock_center: Vector2,

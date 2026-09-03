@@ -89,10 +89,10 @@ func _verify_background_delegates_crisis_rock_payload() -> void:
 	var first_rock: Dictionary = background.rocks[0]
 	_expect(bool(first_rock.get("crisis_wall", false)), "spawned crisis wall rocks should be tagged")
 	_expect(first_rock.has("style_type"), "spawned crisis wall rocks should include visual style data")
-	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_rock_lifecycle_coordinator.gd")
 	_expect(
 		source.find("crisis_rock_wall_payload_factory.build_crisis_rock") >= 0,
-		"Stage 2 background source should keep crisis wall payload construction delegated"
+		"Stage 2 lifecycle coordinator should keep crisis wall payload construction delegated"
 	)
 
 
@@ -144,7 +144,7 @@ func _verify_mythic_crisis_rock_wall_count() -> void:
 	background.rng.seed = 20260521
 	var context := {
 		"current_stage": 2,
-		"player_score": 4,
+		"player_score": 6,
 		"boss_score": 2,
 		"ai_mode": "mythic",
 	}

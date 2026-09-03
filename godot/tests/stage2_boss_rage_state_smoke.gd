@@ -10,6 +10,7 @@ func _init() -> void:
 	_verify_crisis_gate()
 	_verify_visual_timing()
 	_verify_stomp_step_window()
+	_verify_mutable_lifecycle_owner()
 	_verify_runtime_delegate()
 
 	if _failures.is_empty():
@@ -91,23 +92,65 @@ func _verify_stomp_step_window() -> void:
 	_expect(Stage2BossRageState.get_stomp_offset_y(2) == 12.0, "even stomp steps should settle the boss")
 
 
+func _verify_mutable_lifecycle_owner() -> void:
+	var state := Stage2BossRageState.new()
+	_expect(state.reserve_crisis({
+		"current_stage": 2,
+		"player_score": 4,
+		"boss_score": 2,
+		"ai_mode": "mythic",
+	}, 4), "mutable rage state should reserve an eligible crisis once")
+	_expect(state.crisis_triggered and state.pending, "crisis reservation should own triggered and pending flags")
+	_expect(state.ai_mode == "mythic", "crisis reservation should retain the normalized AI mode")
+	_expect(not state.reserve_crisis({
+		"current_stage": 2,
+		"player_score": 4,
+		"boss_score": 2,
+	}, 4), "mutable rage state should reject duplicate reservations")
+	_expect(state.start(), "mutable rage state should activate a pending reservation")
+	_expect(state.active and not state.pending, "rage start should transfer pending state to active")
+
+	var buildup_events: Dictionary = state.update(0.8, 0.25, 1.0, 1.333, 1.666, 4)
+	_expect(buildup_events.get("stomp_steps", []) == [1, 2, 3], "mutable rage update should report crossed stomp steps")
+	_expect(state.stomp_count == 3, "mutable rage update should own stomp count")
+	_expect(state.tint > 0.0, "mutable rage update should own visual tint")
+	var final_events: Dictionary = state.update(0.6, 0.25, 1.0, 1.333, 1.666, 4)
+	_expect(bool(final_events.get("final_stomp", false)), "mutable rage update should report the final stomp crossing once")
+	_expect(state.final_stomp_done, "mutable rage state should own the final-stomp latch")
+	_expect(state.offset_y == 26.0, "final stomp should own its actor offset")
+	var finished_events: Dictionary = state.update(0.3, 0.25, 1.0, 1.333, 1.666, 4)
+	_expect(bool(finished_events.get("finished", false)), "mutable rage update should report lifecycle completion")
+	_expect(not state.active and state.timer == 0.0, "completed rage should clear active timing state")
+	_expect(not state.reserve_crisis({
+		"current_stage": 2,
+		"player_score": 4,
+		"boss_score": 2,
+	}, 4), "completed rage should retain its one-shot crisis latch")
+	state.reset()
+	_expect(not state.crisis_triggered and state.ai_mode == "champion", "rage reset should restore the full lifecycle baseline")
+
+
 func _verify_runtime_delegate() -> void:
 	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
-	_expect(source.find("Stage2BossRageState.get_crisis_reservation") >= 0, "background should reserve crisis through the rage state helper")
-	_expect(source.find("Stage2BossRageState.get_crisis_rock_count") >= 0, "background should resolve crisis rock count through the rage state helper")
+	var coordinator_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_boss_rage_coordinator.gd")
+	_expect(source.find("var boss_rage_state: Object = Stage2BossRageState.new()") >= 0, "background should retain the mutable rage state owner")
+	_expect(coordinator_source.find("rage_state.reserve_crisis") >= 0, "rage coordinator should delegate crisis reservation to the retained state")
+	_expect(coordinator_source.find("rage_state.update") >= 0, "rage coordinator should delegate frame progression to the retained state")
+	_expect(source.find("var boss_rage_active := false") < 0, "background should not duplicate mutable rage active storage")
+	_expect(coordinator_source.find("Stage2BossRageState.get_crisis_rock_count") >= 0, "rage coordinator should resolve crisis rock count through the state helper")
 	_expect(source.find("func _get_crisis_ai_mode") < 0, "background should not keep crisis AI mode policy")
 
 	var background := Stage2PillarBackground.new()
 	background.update(0.0, {
 		"current_stage": 2,
-		"player_score": 4,
+		"player_score": Stage2PillarBackground.CRISIS_PLAYER_SCORE,
 		"boss_score": 2,
 	}, {})
 	_expect(background.is_boss_rage_pending(), "background should delegate crisis gating and reserve rage")
 	_expect(background.start_boss_rage_animation({}), "background should start pending boss rage")
 	background.update(0.25, {
 		"current_stage": 2,
-		"player_score": 4,
+		"player_score": Stage2PillarBackground.CRISIS_PLAYER_SCORE,
 		"boss_score": 2,
 	}, {})
 	var snapshot: Dictionary = background.get_boss_rage_snapshot()

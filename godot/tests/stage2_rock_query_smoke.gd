@@ -61,21 +61,25 @@ func _verify_background_delegates_rock_query() -> void:
 		{"id": 32, "pos": Vector2(200.0, 300.0)},
 	]
 	var source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_pillar_background.gd")
+	var chaos_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_chaos_rock_absorb_coordinator.gd")
+	var frame_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_rock_frame_coordinator.gd")
+	var lifecycle_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_rock_lifecycle_coordinator.gd")
+	var water_coordinator_source: String = FileAccess.get_file_as_string("res://scripts/stages/stage2/stage2_water_cannon_coordinator.gd")
 	_expect(
-		source.find("rock_query.select_random_id") >= 0,
-		"Stage 2 background source should call rock query directly for water-cannon target selection"
+		water_coordinator_source.find("rock_query.select_random_id") >= 0,
+		"Stage 2 water-cannon coordinator should call rock query for target selection"
 	)
 	_expect(
-		source.find("rock_query.needs_runtime_update") >= 0,
-		"Stage 2 background source should call rock query directly for runtime-update predicates"
+		frame_source.find("rock_query.needs_runtime_update") >= 0,
+		"Stage 2 rock-frame coordinator should call rock query for runtime-update predicates"
 	)
 	_expect(
-		source.find("rock_query.get_center") >= 0 and source.find("rock_query.set_center") >= 0,
-		"Stage 2 background source should call rock query directly for center lookups and mutation"
+		frame_source.find("rock_query.get_center") >= 0 and chaos_source.find("rock_query.set_center") >= 0,
+		"Stage 2 rock-frame and Chaos owners should delegate center lookup and mutation"
 	)
 	_expect(
-		source.find("rock_query.is_landed") >= 0 and source.find("rock_query.get_target_pos") >= 0,
-		"Stage 2 background source should call rock query directly for landed and target-position queries"
+		chaos_source.find("rock_query.is_landed") >= 0 and lifecycle_source.find("rock_query.get_target_pos") >= 0,
+		"Stage 2 Chaos and lifecycle owners should delegate landed and target-position queries"
 	)
 	_expect(
 		source.find("func _select_water_cannon_target_id") < 0,
