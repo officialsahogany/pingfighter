@@ -69,6 +69,7 @@ var ring_enabled := false
 var frame_ring: Object = null
 var ring_battle_armed := false
 var ring_target_stage := 1
+var ring_loading_armed := false
 var log_interval_checked := false
 var log_interval_sec := DEFAULT_LOG_INTERVAL_SEC
 var spike_threshold_checked := false
@@ -102,6 +103,8 @@ func set_scene_owner(owner: Node) -> void:
 			and live_gate.has_method("is_active")
 			and bool(live_gate.is_active())
 		)
+		if OS.get_environment("STUTTER_G_LOADING_DIAGNOSTICS") == "1":
+			arm_frame_ring_for_loading()
 
 
 # 매 프레임(플레이필드 드로우 말미)에 호출되는 핫 경로다. 두 가지를 지킨다:
@@ -249,16 +252,29 @@ func reset_frame_ring() -> void:
 		return
 	frame_ring.reset()
 	ring_battle_armed = false
+	ring_loading_armed = false
 	frame_ring.set_active(false)
 
 
 func arm_frame_ring_for_battle(stage: int) -> void:
-	if not _is_ring_enabled() or ring_battle_armed or stage != ring_target_stage:
+	if ring_loading_armed or not _is_ring_enabled() or ring_battle_armed or stage != ring_target_stage:
 		return
 	frame_ring.reset()
 	frame_ring.set_active(true)
 	ring_battle_armed = true
 	frame_ring.mark_event(BattlePerfFrameRing.EVENT_STAGE_ENTER, stage)
+
+
+func arm_frame_ring_for_loading() -> void:
+	if ring_loading_armed or not _is_ring_enabled():
+		return
+	frame_ring.configure(32768, 65536, 512, 2_000_000_000, 32768)
+	frame_ring.configure_component_labels(PackedStringArray([
+		"process.intro.boot_warmup_step", "draw.intro_or_boot.loading_renderer_draw",
+		"process.frame.intro", "draw.frame.intro_or_boot",
+	]))
+	frame_ring.set_active(true)
+	ring_loading_armed = true
 
 
 func dump_frame_ring_after_battle() -> String:

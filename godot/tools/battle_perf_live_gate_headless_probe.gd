@@ -7,6 +7,7 @@ const BattleEntryBackgroundPrewarm := preload(
 const TIMEOUT_MSEC := 120_000
 const TARGET_FPS_CAP := 72
 const TARGET_PHYSICS_TICKS := 72
+const ProbePacing := preload("res://tools/battle_perf_probe_pacing.gd")
 
 var _mode := "on"
 var _stop_boundary := "boot_warmup_finished"
@@ -14,6 +15,8 @@ var _started_usec: int = 0
 var _previous_frame_usec: int = 0
 var _frame_deltas := PackedInt32Array()
 var _finished := false
+var _loading_pacing_observed := false
+var _loading_pacing_observed_fps := 0
 var _last_classification_serial := 0
 var _classified_frame_count := 0
 var _classification_totals: Dictionary = {}
@@ -70,10 +73,9 @@ func _on_process_frame() -> void:
 		return
 	# The production window configuration may reapply the saved live cap after
 	# this probe starts. Keep both controlled comparison legs pinned identically.
-	if Engine.max_fps != TARGET_FPS_CAP:
-		Engine.max_fps = TARGET_FPS_CAP
-	if Engine.physics_ticks_per_second != TARGET_PHYSICS_TICKS:
-		Engine.physics_ticks_per_second = TARGET_PHYSICS_TICKS
+	if ProbePacing.apply_pin(current_scene, TARGET_FPS_CAP, TARGET_PHYSICS_TICKS):
+		_loading_pacing_observed = true
+		_loading_pacing_observed_fps = Engine.max_fps
 	var now_usec: int = Time.get_ticks_usec()
 	var delta_usec: int = now_usec - _previous_frame_usec
 	_previous_frame_usec = now_usec
@@ -132,6 +134,8 @@ func _finish(reason: String, exit_code: int) -> void:
 		"frame_count": _frame_deltas.size(),
 		"frame_metrics": metrics,
 		"fps_cap": int(Engine.get("max_fps")),
+		"loading_pacing_observed": _loading_pacing_observed,
+		"loading_pacing_observed_fps": _loading_pacing_observed_fps,
 		"display_server": DisplayServer.get_name(),
 		"gate_active": gate_active,
 		"boot_warmup_classification": {

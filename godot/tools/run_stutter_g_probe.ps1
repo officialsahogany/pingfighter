@@ -1,0 +1,174 @@
+param(
+    [string]$GodotExe = '',
+    [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
+    [ValidateSet('keep','pacing_off','batch_off','lookahead_off')][string]$Variant = 'keep',
+    [ValidateSet('all','perf','off')][string]$Observer = 'all',
+    [switch]$Diagnostics,
+    [switch]$PreflightOnly,
+    [ValidateRange(0,43200)][int]$WaitSeconds = 0
+)
+
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'assert_no_interactive_godot_game.ps1')
+. (Join-Path $PSScriptRoot 'resolve_godot_exe.ps1')
+. (Join-Path $PSScriptRoot 'godot_output_classifier.ps1')
+$caller = [Diagnostics.Process]::GetCurrentProcess()
+$originalPriority = $caller.PriorityClass
+$priorityContext = $null
+$runToken = 'stutter_g_{0}_{1}' -f $PID, [DateTime]::UtcNow.ToString('yyyyMMddHHmmssfff')
+$runRoot = Join-Path $ProjectPath ('.godot/codex_captures/' + $runToken)
+$child = $null
+
+function Stop-GOwnedChild {
+    if ($null -eq $child -or $child.HasExited) { return }
+    $identity = Get-CimInstance Win32_Process -Filter ("ProcessId=" + $child.Id)
+    if ($null -eq $identity -or $identity.ParentProcessId -ne $PID -or
+        -not ([string]$identity.CommandLine).Contains($runRoot)) {
+        throw 'Cannot verify G child ownership; refusing process termination'
+    }
+    & (Join-Path $env:SystemRoot 'System32/taskkill.exe') /PID $child.Id /T /F | Out-Null
+    [void]$child.WaitForExit(10000)
+}
+
+function Get-GMeasurementBlockers {
+    # All Godot processes count, including other checkouts and console hosts.
+    # A Batch F shell also reserves its between-leg gaps.
+    @(Get-CimInstance Win32_Process | Where-Object {
+        $_.ProcessId -ne $PID -and (
+            $_.Name -like 'Godot*' -or
+            ($_.Name -match '^(powershell|pwsh)\.exe$' -and
+             $_.CommandLine -match '(?i)(?:run_stutter_f_|stutter_f.*matrix)')
+        )
+    } | Select-Object ProcessId,ParentProcessId,Name,CommandLine)
+}
+
+try {
+    $priorityContext = Assert-NoInteractiveGodotGame -ProjectPath $ProjectPath -OperationName 'Stutter G diagnostic wrapper' -AllowDuringPlay
+    $caller.PriorityClass = 'BelowNormal'
+    if ($caller.PriorityClass -ne 'BelowNormal') { throw 'BelowNormal verification failed' }
+    New-Item -ItemType Directory -Path $runRoot -Force | Out-Null
+    $deadline = [DateTime]::UtcNow.AddSeconds($WaitSeconds)
+    do {
+        $blockers = @(Get-GMeasurementBlockers)
+        $blockers | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $runRoot 'preflight_processes.json')
+        if ($blockers.Count -eq 0) { break }
+        Write-Output ('STUTTER_G_WAIT companion_processes={0} pids={1}' -f $blockers.Count, (($blockers.ProcessId) -join ','))
+        if ([DateTime]::UtcNow -ge $deadline) {
+            Write-Output ('STUTTER_G_BLOCKED exit=3 reason=exclusive_environment_required output={0}' -f $runRoot)
+            exit 3
+        }
+        Start-Sleep -Seconds 10
+    } while ($true)
+    if ($PreflightOnly) {
+        Write-Output ('STUTTER_G_PREFLIGHT_OK exit=0 companion_processes=0 output={0}' -f $runRoot)
+        exit 0
+    }
+    $flags = @('battle_perf_log.flag','battle_perf_detail.flag','battle_perf_samples.flag','battle_perf_frame_ring.flag','live_gate.flag')
+    foreach ($flag in $flags) {
+        if (Test-Path -LiteralPath (Join-Path $ProjectPath $flag)) { throw "Flag contaminates controlled observer preset: $flag" }
+    }
+    if ($Diagnostics -and $Observer -ne 'all') { throw 'G2 diagnostic events require all observers; run G3 without Diagnostics' }
+    $godot = Resolve-GodotConsolePath -GodotExe $GodotExe
+    $logPath = Join-Path $runRoot 'godot.log'
+    $userData = Join-Path $runRoot 'userdata'
+    New-Item -ItemType Directory -Path $userData -Force | Out-Null
+    $psi = New-Object Diagnostics.ProcessStartInfo
+    $psi.FileName = $godot
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    # Native argument quoting only; no shell evaluates this argument string.
+    $nativeArgs = @('--path',$ProjectPath,'--windowed','--resolution','760x750','--rendering-method','mobile','--rendering-driver','vulkan','--log-file',$logPath,'--script','res://tools/stutter_g_loading_probe.gd')
+    foreach ($arg in $nativeArgs) { if ($arg.Contains('"')) { throw 'Embedded native quote is not supported' } }
+    $psi.Arguments = ($nativeArgs | ForEach-Object { '"' + $_ + '"' }) -join ' '
+    $reverseNames = @('STUTTER_E_REV1_DISABLE_LOADING_PACING_FIXTURE','STUTTER_E_REV1_DISABLE_BATCH_HARVEST_FIXTURE','STUTTER_E_REV1_DISABLE_CROSS_STEP_LOOKAHEAD_FIXTURE')
+    # Presence-based reverse fixtures must be REMOVED, not assigned "0".
+    foreach ($key in @($psi.EnvironmentVariables.Keys)) {
+        if ($key -match '^(STUTTER_|PINGFIGHTER_BATTLE_PERF_|PINGFIGHTER_LIVE_GATE|PINGFIGHTER_BOOT_WARMUP_)') {
+            $psi.EnvironmentVariables.Remove($key)
+        }
+    }
+    $psi.EnvironmentVariables['APPDATA'] = $userData
+    $psi.EnvironmentVariables['STUTTER_G_PROBE_OUTPUT'] = $runRoot
+    if ($Variant -ne 'keep') {
+        $reverseIndex = @{pacing_off=0;batch_off=1;lookahead_off=2}[$Variant]
+        $psi.EnvironmentVariables[$reverseNames[$reverseIndex]] = '1'
+    }
+    if ($Observer -ne 'off') {
+        $psi.EnvironmentVariables['PINGFIGHTER_BATTLE_PERF_LOG'] = '1'
+        $psi.EnvironmentVariables['PINGFIGHTER_BATTLE_PERF_SAMPLES'] = '1'
+    }
+    if ($Observer -eq 'all') {
+        $psi.EnvironmentVariables['PINGFIGHTER_BATTLE_PERF_DETAIL'] = '1'
+        $psi.EnvironmentVariables['PINGFIGHTER_BATTLE_PERF_RING'] = '1'
+        $psi.EnvironmentVariables['PINGFIGHTER_LIVE_GATE'] = '1'
+    }
+    if ($Diagnostics) {
+        $psi.EnvironmentVariables['STUTTER_G_LOADING_DIAGNOSTICS'] = '1'
+        $psi.EnvironmentVariables['PINGFIGHTER_BOOT_WARMUP_CLASSIFY'] = '1'
+    }
+    $metadata = [ordered]@{
+        schema=1; variant=$Variant; observer=$Observer; diagnostics=[bool]$Diagnostics
+        started_utc=[DateTime]::UtcNow.ToString('o'); project=$ProjectPath
+        companion_before=@(); cache_policy='imported and shader cache retained; caller must match seed for causal matrix'
+        environment=@{}; child_priority=$null; companion_during=@(); acceptance='diagnostic_only'
+    }
+    foreach ($key in $psi.EnvironmentVariables.Keys) {
+        if ($key -match '^(STUTTER_|PINGFIGHTER_BATTLE_PERF_|PINGFIGHTER_LIVE_GATE|PINGFIGHTER_BOOT_WARMUP_)') {
+            $metadata.environment[$key] = $psi.EnvironmentVariables[$key]
+        }
+    }
+    # Recheck immediately before launch. Poll throughout so later contamination
+    # invalidates the leg rather than silently accepting a start-only snapshot.
+    if (@(Get-GMeasurementBlockers).Count -ne 0) { throw 'Exclusive environment changed before launch' }
+    $child = New-Object Diagnostics.Process
+    $child.StartInfo = $psi
+    [void]$child.Start()
+    $metadata.child_priority = [string]$child.PriorityClass
+    $stdout = $child.StandardOutput.ReadToEndAsync()
+    $stderr = $child.StandardError.ReadToEndAsync()
+    $owned = @($child.Id)
+    $lastProgress = [DateTime]::MinValue
+    $childDeadline = [DateTime]::UtcNow.AddSeconds(900)
+    while (-not $child.WaitForExit(1000)) {
+        if ([DateTime]::UtcNow -gt $childDeadline) { throw 'G probe watchdog expired after 900 seconds' }
+        $snapshot = @(Get-GMeasurementBlockers)
+        foreach ($process in $snapshot) {
+            if ($owned -contains [int]$process.ParentProcessId) { $owned += [int]$process.ProcessId }
+        }
+        foreach ($process in $snapshot) {
+            if ($owned -notcontains [int]$process.ProcessId) {
+                $metadata.companion_during += @{utc=[DateTime]::UtcNow.ToString('o');pid=$process.ProcessId;command=$process.CommandLine}
+            } else {
+                $priority = (Get-Process -Id $process.ProcessId -ErrorAction SilentlyContinue).PriorityClass
+                if ($null -ne $priority -and $priority -notin @('BelowNormal','Idle')) { throw "Child priority mismatch: $priority" }
+                $metadata.child_priority = [string]$priority
+            }
+        }
+        if (([DateTime]::UtcNow - $lastProgress).TotalSeconds -ge 30) {
+            Write-Output ('STUTTER_G_RUNNING pid={0} variant={1} observer={2} contaminated={3}' -f $child.Id,$Variant,$Observer,($metadata.companion_during.Count -gt 0))
+            $lastProgress = [DateTime]::UtcNow
+        }
+    }
+    $text = $stdout.Result + "`n" + $stderr.Result
+    $text | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $runRoot 'wrapper_output.log')
+    $serious = @($text -split "`r?`n" | Where-Object { Test-GodotSeriousErrorLine -Line $_ })
+    $metadata.engine_exit = $child.ExitCode
+    $metadata.serious_errors = $serious.Count
+    $metadata.finished_utc = [DateTime]::UtcNow.ToString('o')
+    $metadata | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $runRoot 'run.json')
+    if ($child.ExitCode -ne 0 -or $serious.Count -gt 0 -or $text -notmatch 'stutter_g_loading_probe: ok' -or $metadata.companion_during.Count -gt 0) {
+        throw "STUTTER_G_REJECTED engine_exit=$($child.ExitCode) serious=$($serious.Count) companion_events=$($metadata.companion_during.Count) output=$runRoot"
+    }
+    Write-Output ('STUTTER_G_PROBE_OK exit=0 companion_processes=0 acceptance=diagnostic_only output={0}' -f $runRoot)
+}
+catch {
+    Stop-GOwnedChild
+    throw
+}
+finally {
+    Restore-GodotValidationPriority -Context $priorityContext
+    if ($caller.PriorityClass -ne $originalPriority) { $caller.PriorityClass = $originalPriority }
+    if ($caller.PriorityClass -ne $originalPriority) { throw 'Caller priority restoration failed' }
+}

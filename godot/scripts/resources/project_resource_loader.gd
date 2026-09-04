@@ -1,5 +1,7 @@
 extends RefCounted
 
+const LoadingDiagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
+
 static var _texture_cache: Dictionary = {}
 static var _audio_cache: Dictionary = {}
 static var _font_cache: Dictionary = {}
@@ -30,12 +32,17 @@ class ThreadedResourceHarvester:
 	extends RefCounted
 
 	func harvest(path: String) -> Resource:
-		return ResourceLoader.load_threaded_get(path)
+		var started := LoadingDiagnostic.begin()
+		var resource := ResourceLoader.load_threaded_get(path)
+		LoadingDiagnostic.finish(1, started, true)
+		return resource
 
 	func harvest_batch(paths: Array[String]) -> Dictionary:
 		var harvested: Dictionary = {}
 		for path in paths:
+			var started := LoadingDiagnostic.begin()
 			harvested[path] = ResourceLoader.load_threaded_get(path)
+			LoadingDiagnostic.finish(1, started, true)
 		return harvested
 
 
@@ -123,7 +130,9 @@ static func try_resolve_finished_threaded_prewarm(
 			# requires a terminal request to store and free the shared slot in this
 			# call; only the explicit boot prewarm step below defers GPU harvest.
 			var path := _threaded_texture_prewarm_path
+			var diagnostic_started := LoadingDiagnostic.begin()
 			var resource: Resource = ResourceLoader.load_threaded_get(path)
+			LoadingDiagnostic.finish(0, diagnostic_started)
 			var texture := resource as Texture2D
 			if texture != null:
 				store_texture(path, texture)
@@ -150,7 +159,9 @@ static func load_texture(path: String, missing_warning: String = "", failed_warn
 	if raw_exists:
 		var image := Image.load_from_file(ProjectSettings.globalize_path(path))
 		if image != null and not image.is_empty():
+			var diagnostic_started := LoadingDiagnostic.begin()
 			var raw_texture: Texture2D = ImageTexture.create_from_image(image)
+			LoadingDiagnostic.finish(3, diagnostic_started)
 			if not ResourceLoader.has_cached(path):
 				raw_texture.resource_path = path
 			_texture_cache[path] = raw_texture
@@ -201,10 +212,12 @@ static func get_cached_texture(path: String) -> Texture2D:
 static func store_texture(path: String, texture: Texture2D) -> void:
 	if path == "" or texture == null:
 		return
+	var diagnostic_started := LoadingDiagnostic.begin()
 	if texture.resource_path == "":
 		texture.resource_path = path
 	_texture_cache[path] = texture
 	_threaded_texture_batch_requests.erase(path)
+	LoadingDiagnostic.finish(2, diagnostic_started)
 
 
 # Confirmed battle-entry presentation can issue a bounded set of independent
@@ -564,7 +577,9 @@ static func _poll_threaded_resource_harvest(path: String, kind: String) -> Dicti
 		return {"done": false, "resource": null, "phase": "harvest_wait"}
 	if _threaded_resource_harvest_worker.is_alive():
 		return {"done": false, "resource": null, "phase": "harvest_poll"}
+	var diagnostic_started := LoadingDiagnostic.begin()
 	var resource: Variant = _threaded_resource_harvest_worker.wait_to_finish()
+	LoadingDiagnostic.finish(4, diagnostic_started)
 	_threaded_resource_harvest_path = ""
 	_threaded_resource_harvest_paths.clear()
 	_threaded_resource_harvest_kind = ""

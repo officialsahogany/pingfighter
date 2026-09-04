@@ -1,5 +1,7 @@
 extends RefCounted
 
+const LoadingDiagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
+
 const BattleBootWarmupSampleLabels := preload("res://scripts/core/battle_boot_warmup_sample_labels.gd")
 const BattleBootWarmupPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
@@ -421,7 +423,11 @@ func run_boot_warmup_steps_budgeted(
 			or get_current_sample_detail_label(owner, module_getter) != previous_detail
 		)
 		if not made_progress:
+			var diagnostic_started := LoadingDiagnostic.begin()
+			LoadingDiagnostic.in_lookahead = LoadingDiagnostic.enabled
 			_request_cross_step_lookahead(owner, module_getter)
+			LoadingDiagnostic.in_lookahead = false
+			LoadingDiagnostic.finish(9, diagnostic_started)
 		if _is_waiting_on_frame_gated_work(owner, module_getter, made_progress):
 			var classification_elapsed_usec := (
 				Time.get_ticks_usec() - classification_start_usec

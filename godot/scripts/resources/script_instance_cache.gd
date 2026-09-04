@@ -1,5 +1,7 @@
 extends RefCounted
 
+const LoadingDiagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
+
 var script_cache: Dictionary = {}
 var instance_cache: Dictionary = {}
 var threaded_script_requests: Dictionary = {}
@@ -15,7 +17,9 @@ func get_cached_script(path: String, label: String):
 	if threaded_script_requests.has(path) and _try_finish_threaded_script(path, label):
 		return script_cache.get(path, null)
 	if ResourceLoader.exists(path) or FileAccess.file_exists(path):
+		var diagnostic_started := LoadingDiagnostic.begin()
 		var script = load(path)
+		LoadingDiagnostic.finish(5, diagnostic_started)
 		script_cache[path] = script
 		return script
 	push_warning("Missing %s script at %s" % [label, path])
@@ -30,7 +34,9 @@ func request_threaded_script(path: String, label: String, use_sub_threads: bool 
 		return true
 	if threaded_script_requests.has(path):
 		return false
+	var diagnostic_started := LoadingDiagnostic.begin()
 	var request_error := ResourceLoader.load_threaded_request(path, "Script", use_sub_threads)
+	LoadingDiagnostic.finish(8 if LoadingDiagnostic.in_lookahead else 7, diagnostic_started)
 	if request_error != OK and request_error != ERR_BUSY:
 		request_error = ResourceLoader.load_threaded_request(path, "", use_sub_threads)
 	if request_error != OK and request_error != ERR_BUSY:
@@ -91,7 +97,9 @@ func _try_finish_threaded_script(path: String, label: String) -> bool:
 		ResourceLoader.THREAD_LOAD_LOADED:
 			threaded_script_requests.erase(path)
 			threaded_script_request_subthread_flags.erase(path)
+			var diagnostic_started := LoadingDiagnostic.begin()
 			var resource: Resource = ResourceLoader.load_threaded_get(path)
+			LoadingDiagnostic.finish(6, diagnostic_started)
 			if resource is Script:
 				script_cache[path] = resource
 			else:
