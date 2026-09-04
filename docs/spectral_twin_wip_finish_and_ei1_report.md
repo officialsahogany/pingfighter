@@ -1,7 +1,25 @@
 # 보고 — 허실쌍투 WIP 마무리 + EI-1 배선 (본 트리 세션)
 
 지시문 정본: `docs/spectral_twin_wip_finish_and_ei1_handoff.md` (원문 미수정)
-작업 세션: 본 트리 편집 세션. push 없음. 기존 3커밋 amend/rebase 없음.
+작업 세션: 기존 허실쌍투 Claude 세션 `bd2ab877-07ef-4069-9fd5-193a59874f78` 재개.
+새 Claude 세션은 만들지 않았다. 이 세션은 아래 컷인 WIP의 원작성자가 아니며,
+그 원작성 세션은 아직 확인되지 않았다. push 및 이력 재작성 없음.
+
+## 0. 인계 판정 — 전체 완결 아님 (2026-09-05 07시)
+
+코드 기준 커밋은 `ec68300f1ddddc05f26e536b57646b9d9f8278ed`다.
+원 Claude 세션은 커밋 혼입 사고를 전진 수정한 뒤 작업 중단을 회신했다.
+이 절과 사고·검증 범위 정정은 조정 담당 Codex가 해당 세션 종료 후
+`git show`/잔여 diff/세션의 최종 회신을 대조해 기록했다. 런타임 파일은
+Codex가 추가 편집하지 않았다.
+
+- EI-1 배선, 투척 RNG 수정, 무관 HUD WIP 분리 및 표적 QA는 아래 범위까지 진행됐다.
+- `6be490cf4`에 타 WIP가 잘못 포함됐다. `ec68300f1`이 이를 커밋 내용에서
+  제거했고, 실제 파일 내용은 그대로 두어 해당 WIP를 다시 미커밋 상태로 보존했다.
+  사고 커밋 자체는 이력에 남아 있다. §6 참조.
+- 컷인 WIP 원작성 세션 확인·미커밋 변경 마무리, 저장 데이터가 격리된 실제 전투
+  전체 경로 QA, 화염 렌더러 실제 draw RNG 정/역 검증은 미완이다.
+- 지정 스모크 2종의 별도 RED도 남아 있다. 전체 GREEN 또는 최종 수락으로 해석하지 않는다.
 
 ## 1. 커밋별 정확한 파일 목록
 
@@ -64,7 +82,40 @@ godot/tests/spectral_twin_throw_live_visual_qa.gd
 godot/tools/run_spectral_twin_throw_live_visual_qa.ps1
 ```
 
-### 후속 커밋 (충격·폭발 경로 + 정리 계약) — §6 이후 목록 참조
+### `6be490cf4` — 충격·폭발·표시 계층 + 정리 계약 (타 WIP 혼입 발생)
+
+8 files, +334 −74. 이 커밋 단독을 올바른 범위의 후보로 취급하지 않는다.
+
+```
+docs/spectral_twin_wip_finish_and_ei1_report.md
+godot/scripts/items/active_item_throw_banana.gd
+godot/scripts/items/active_item_throw_controller.gd
+godot/scripts/items/active_item_throw_dynamite.gd
+godot/scripts/items/active_item_throw_molotov_renderer.gd
+godot/scripts/items/active_item_throw_reset.gd
+godot/scripts/items/active_item_throw_soap.gd
+godot/tests/perk_fusion_spectral_twin_throw_smoke.gd
+```
+
+### `ec68300f1` — 혼입분 전진 수정, 원 WIP를 미커밋 상태로 보존
+
+2 files, +6 −22. 이력 재작성과 워크트리 파일 덮어쓰기 없이 수정했다.
+
+```
+godot/scripts/items/active_item_throw_dynamite.gd
+godot/scripts/items/active_item_throw_molotov_renderer.gd
+```
+
+### 전체 SHA
+
+```
+4840a494c3e341885390715a80c18f5615d6abda
+2b536524985973db3e5ecfe36529c997aeecfba7
+f9c105a8dbf8fb3e8c0fa3d97d0964d0718a9e56
+3dce5a75bf781db0167ce6956d283cdb2917365b
+6be490cf408795ab58c2a5f2c2f15cea1b7faf62
+ec68300f1ddddc05f26e536b57646b9d9f8278ed
+```
 
 ## 2. EI-1 아이콘
 
@@ -115,7 +166,14 @@ impact:  spectral=false banana=1 dynamite=672 soap=455
 
 부메랑은 수정 전 `clone=22`, tear_gas 파생은 중간 단계에서 `288` 이었다.
 
-## 4. 게이트 (최종 상태)
+## 4. 게이트 (작업 중 확보한 결과, 최종 수락 아님)
+
+아래는 원 세션의 실행 기록이다. 11종·컷인 3종·10파일 경고 검사는 서로 다른
+시점의 결과이며, 마지막 렌더러 변경 뒤 전 항목을 같은 스냅샷에서 재수행한
+증거는 아니다. 일부 PowerShell 호출은 `LASTEXITCODE`가 비어 있어 정상 반환과
+종료선으로 판독했으므로, 아래 exit 0을 모든 항목의 독립 네이티브 종료코드
+실측으로 확대 해석하지 않는다. 수정 커밋 이후에는 diff/blob 보존 검사를 했고,
+깨끗한 커밋 트리만의 전체 재검증은 수행하지 않았다.
 
 | 게이트 | 종료선 | exit |
 |---|---|---|
@@ -147,7 +205,32 @@ impact:  spectral=false banana=1 dynamite=672 soap=455
 - 작업 중 HEAD 가 `e23b152d3` → `9311c8ca1` 로 이동했으나 신규 커밋은 내 파일과 교차하지 않았다.
 - `active_item_throw_grenade_flare.gd` · `active_item_throw_dynamite.gd` 는 타 세션의
   explosion-style WIP 가 섞여 있어 `hash-object` + `update-index --cacheinfo` 로
-  HEAD+내 헝크만 스테이징했다. 그쪽 WIP 는 지금도 더티로 보존된다.
+  HEAD+본 작업 헝크만 스테이징했다. 다만 마지막 커밋 단계에서 아래 사고가
+  있었으므로, 모든 커밋에서 타 WIP가 제외됐다는 주장은 틀리다.
+
+### 부분 스테이징 무효화 사고와 복구
+
+`6be490cf4`의 `git commit --only <paths>`가 준비된 인덱스 블롭 대신 워크트리
+파일 전체를 커밋했다. dynamite의 `DynamiteRenderer`, `POKRYEOL_*`,
+`explosion_style`, secondary-wave/주 충격파 속도와 molotov renderer의
+`render_time_seconds` 2헝크가 혼입됐다.
+
+원 세션은 중단 요청을 받기 전에 `ec68300f1` 전진 수정 커밋을 만들었다.
+조정 담당 Codex가 두 커밋의 합산 diff를 확인해 본 작업 RNG 변경은 유지되고
+위 타 WIP는 커밋 내용에서 빠졌음을 확인했다. 해당 파일의 실제 내용은
+삭제하지 않았으므로, 타 WIP는 다시 워크트리 diff로 남아 있다.
+
+수정 후 HEAD의 정확한 블롭:
+
+```
+godot/scripts/items/active_item_throw_dynamite.gd
+  e90f271d113842bb319afd5d2b72935739b3dfd8
+godot/scripts/items/active_item_throw_molotov_renderer.gd
+  46b277e53bcb774a0158ca9306b8cb28d019bc94
+```
+
+amend/rebase/reset은 하지 않았다. 원 세션의 마지막 확인과 Codex 확인 시
+공유 인덱스는 비어 있었다. 이 기록은 이후 다른 세션의 상태 변경을 보증하지 않는다.
 
 ## 7. 지정 테스트 판독 (읽기 전용, 편집하지 않음)
 
@@ -174,14 +257,15 @@ molotov, boomerang, banana, soap)의 **게임플레이 계층 전역 RNG 잔여 
 정리 계약도 함께 넣었다. `soap_slip_clone_rng` 는 `active_item_throw_reset.gd`
 의 `reset()` 과 미끄러짐 만료 시 null 로 끊는다(리셋 스모크 2종 GREEN).
 
-### 표시 계층도 완료
+### 표시 계층 수정됨 — 실제 draw 검증은 미완
 
 `active_item_throw_molotov_renderer.gd::_draw_molotov_flame` 의 스파크 난수를
 렌더러 인스턴스가 소유한 `_spark_rng`(고정 시드 `MOLOTOV_SPARK_RNG_SEED`, draw
-안에서 `new`/`randomize` 없음)로 옮겼다. 이로써 draw 경로가 전역 권위 스트림도
-허상 클론 스트림도 소비하지 않는다. 씰: 소스 계약 3건(신규 경로 존재, 전역
-폴백 부재, 결정론 시드) + 인스턴스 소유 + 연속 표본 상이(경로 도달) + 표본
-추출이 권위 드로우 0.
+안에서 `new`/`randomize` 없음)로 옮겼다. 씰은 소스 계약 3건(신규 경로 존재,
+전역 폴백 부재, 결정론 시드), 인스턴스 소유, 독립 표본 추출을 검사한다.
+연속 표본이 다르다는 사실은 `_draw_molotov_flame`의 실제 호출이나 스파크
+그리기 도달 증명이 아니다. 실제 draw 전후 전역/클론 RNG 불변 및 전역 호출
+복귀 RED, 해당 화염 화면의 검증은 아직 수행하지 않았다.
 
 ### 남은 것
 
