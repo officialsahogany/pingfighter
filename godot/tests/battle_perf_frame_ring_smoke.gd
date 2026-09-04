@@ -70,8 +70,12 @@ func _new_ring(frame_capacity: int, tick_capacity: int, event_capacity: int, tri
 
 
 func _run() -> void:
+	_test_flags_off_public_surface()
 	_test_inactive_costs_nothing()
+	_test_logger_ingress_and_stage_arm()
+	_test_component_frame_join()
 	_test_multi_physics_tick_linkage()
+	_test_doubling_tick_summary()
 	_test_ring_wrap_order()
 	_test_event_ordering()
 	_test_trigger_freezes_after_post_frames()
@@ -83,6 +87,31 @@ func _run() -> void:
 		return
 	print("battle_perf_frame_ring_smoke: ok")
 	quit(0)
+
+
+func _test_flags_off_public_surface() -> void:
+	var previous: Dictionary = {}
+	var env_names := ["PINGFIGHTER_BATTLE_PERF_LOG", "PINGFIGHTER_BATTLE_PERF_RING"]
+	for env_name: String in env_names:
+		previous[env_name] = {"present": OS.has_environment(env_name), "value": OS.get_environment(env_name)}
+		OS.set_environment(env_name, "0")
+	_expect(not FileAccess.file_exists("res://battle_perf_log.flag"), "off-leg gate tree must not contain a perf flag")
+	_expect(not FileAccess.file_exists("res://battle_perf_frame_ring.flag"), "off-leg gate tree must not contain a ring flag")
+	var logger: Object = BattlePerfLogger.new()
+	_expect_eq(logger.begin_sample(), 0, "flags off must disable clocks on the public timing surface")
+	logger.record_value_sample(DELTA, 40000)
+	logger.arm_frame_ring_for_battle(1)
+	logger.record_value_sample(PHYS, 6000)
+	logger.record_value_sample(DELTA, 40000)
+	_expect_eq(logger.samples.size(), 0, "flags off must not record sample dictionaries")
+	_expect(logger.frame_ring == null, "flags off must not allocate a ring through arm or ingress")
+	_expect_eq(logger.dump_frame_ring_after_battle(), "", "flags off retirement must not write a dump")
+	for env_name: String in env_names:
+		var saved: Dictionary = previous[env_name]
+		if bool(saved["present"]):
+			OS.set_environment(env_name, str(saved["value"]))
+		else:
+			OS.unset_environment(env_name)
 
 
 # 1. 비활성 비용 — 배열 할당도, 기록도 없다.
@@ -111,16 +140,77 @@ func _test_inactive_costs_nothing() -> void:
 
 
 # 3. 다중 physics tick 이 한 프레임에 정확히 연결된다.
+func _test_logger_ingress_and_stage_arm() -> void:
+	var logger: Object = BattlePerfLogger.new()
+	logger.log_checked = true
+	logger.log_enabled = true
+	logger.debug_enable_frame_ring(true)
+	logger.ring_target_stage = 4
+	logger.reset_frame_ring()
+	logger.arm_frame_ring_for_battle(1)
+	logger.record_value_sample(DELTA, 40000)
+	logger.record_value_sample(DELTA, 40000)
+	_expect_eq(logger.frame_ring.get_frame_count(), 0, "startup and non-target stages must not trigger the ring")
+	logger.arm_frame_ring_for_battle(4)
+	logger.record_value_sample(DELTA, 13889)
+	logger.record_value_sample("process.shell.total", 3210)
+	logger.record_value_sample(PHYS, 7000)
+	logger.record_value_sample(PHYS, 7100)
+	logger.record_value_sample(DRAW, 9000)
+	logger.record_value_sample(DELTA, 30000)
+	logger.arm_frame_ring_for_battle(4)
+	var rows := _section_rows(logger.frame_ring.build_dump_text(), "frames")
+	_expect_eq(rows.size(), 1, "repeated battle arm must preserve captured data")
+	if rows.size() == 1:
+		_expect_eq(int(rows[0][3]), 3210, "process time must be measured inside the same interval")
+		_expect_eq(int(rows[0][2]), 30000, "logger ingress must join the closing delta")
+		_expect_eq(int(rows[0][6]), 2, "logger ingress must preserve both physics ticks")
+	# GRT-031: 직접 링을 채우지 않고 실제 로거 퍼널로 쓴 파일이 있어야 한다.
+	var dump_path: String = logger.dump_frame_ring_after_battle()
+	_expect(not dump_path.is_empty(), "logger funnel bridge missing must produce zero dumps and fail")
+	if not dump_path.is_empty():
+		var disk_rows := _section_rows(FileAccess.get_file_as_string(dump_path), "frames")
+		_expect_eq(disk_rows.size(), 1, "production logger dump must contain the ingested frame")
+		var dump_error := DirAccess.remove_absolute(ProjectSettings.globalize_path(dump_path))
+		_expect_eq(dump_error, OK, "remove only the smoke-owned unique dump")
+	logger.debug_enable_frame_ring(false)
+	logger.record_value_sample(DELTA, 40000)
+	_expect_eq(logger.frame_ring.get_frame_count(), 1, "disabled collector must stop ingesting")
+
+
+func _test_component_frame_join() -> void:
+	var ring: Object = _new_ring(8, 16, 8, 1000000, 0)
+	ring.configure_component_labels(PackedStringArray(["01.actors.total", "09.ball"]))
+	for index in range(12):
+		ring.observe_sample(DELTA, 13889)
+		ring.observe_sample("01.actors.total", 100 + index)
+		ring.observe_sample("01.actors.total", 200 + index)
+		ring.observe_sample(PHYS, 1000)
+	var frames := _section_rows(ring.build_dump_text(), "frames")
+	var components := _section_rows(ring.build_dump_text(), "components")
+	_expect_eq(frames.size(), 8, "component ring must share the frame wrap capacity")
+	_expect_eq(components.size(), 16, "every closed frame must include zero-call labels for unbiased p95")
+	if components.size() == 16 and frames.size() == 8:
+		var row: PackedStringArray = components[0]
+		_expect_eq(int(row[0]), int(frames[0][0]), "component frame ID must join its shell frame")
+		_expect_eq(int(row[1]), int(frames[0][1]), "component monotonic end must join its shell frame")
+		_expect_eq(int(row[3]), 2, "multiple component calls must retain their count")
+		_expect_eq(int(row[4]), 306, "wrapped frame 3 total must not contain stale frame costs")
+		_expect_eq(int(row[5]), 203, "component peak must differ from its frame total")
+		_expect_eq(int(components[1][3]), 0, "absent label is zero-call, not missing from the population")
+		_expect(int(frames[0][9]) >= 0, "monotonic wall distance is separate from engine delta")
+
+
 func _test_multi_physics_tick_linkage() -> void:
 	var ring: Object = _new_ring(64, 128, 32, 1000000, 0)
 	# 프레임 A: 물리 3틱 + draw
-	ring.observe_sample(DELTA, 41000)
+	ring.observe_sample(DELTA, 13889)
 	ring.observe_sample(PHYS, 7000)
 	ring.observe_sample(PHYS, 7100)
 	ring.observe_sample(PHYS, 7200)
 	ring.observe_sample(DRAW, 13000)
 	# 프레임 B 시작이 프레임 A 를 확정한다.
-	ring.observe_sample(DELTA, 13889)
+	ring.observe_sample(DELTA, 41000)
 	ring.observe_sample(PHYS, 2000)
 	ring.observe_sample(DRAW, 6000)
 	ring.observe_sample(DELTA, 13889)
@@ -150,6 +240,25 @@ func _test_multi_physics_tick_linkage() -> void:
 		_expect_eq(int((tick_rows[3] as PackedStringArray)[3]), 1, "tick 3 belongs to frame 1")
 
 
+func _test_doubling_tick_summary() -> void:
+	var ring: Object = _new_ring(64, 128, 32, 1000000, 0)
+	ring.observe_sample(DELTA, 13889)
+	ring.observe_sample(PHYS, 7000)
+	ring.observe_sample(PHYS, 7100)
+	ring.observe_sample(DELTA, 30000)
+	ring.observe_sample(PHYS, 2000)
+	ring.observe_sample(DELTA, 20000)
+	ring.observe_sample(PHYS, 4000)
+	ring.observe_sample(DELTA, 27776)
+	var summary: Dictionary = ring.build_doubling_tick_summary()
+	_expect_eq(int(summary.get("threshold_usec", 0)), 27776, "doubling summary should use the canonical 72fps boundary")
+	_expect_eq(int(summary.get("frame_count", 0)), 3, "doubling summary should scan every closed frame")
+	_expect_eq(int(summary.get("doubling_frames", 0)), 2, "doubling summary should count delta >= 27.776ms")
+	_expect_eq(int(summary.get("doubling_with_multiple_physics_ticks", 0)), 1, "doubling summary should count catch-up frames independently")
+	_expect(is_equal_approx(float(summary.get("doubling_with_multiple_physics_ticks_pct", 0.0)), 50.0), "doubling catch-up share should use doubling frames as its denominator")
+	_expect(ring.build_dump_text().contains("# doubling_threshold_usec=27776 doubling_frames=2 doubling_with_phys_ticks_ge_2=1 pct=50.0"), "frame-ring dump should carry the canonical doubling/catch-up summary")
+
+
 # 2. 링 wrap — 용량 초과 시 오래된 것부터 버리고 시간순으로 편다.
 func _test_ring_wrap_order() -> void:
 	var capacity := 8
@@ -169,7 +278,7 @@ func _test_ring_wrap_order() -> void:
 	# 확정된 프레임은 0..18. 마지막 8개는 11..18 이어야 한다.
 	_expect_eq(int((rows[0] as PackedStringArray)[0]), 11, "oldest surviving frame id after wrap")
 	_expect_eq(int((rows[capacity - 1] as PackedStringArray)[0]), 18, "newest surviving frame id after wrap")
-	_expect_eq(int((rows[0] as PackedStringArray)[2]), 10011, "oldest surviving frame keeps its own delta")
+	_expect_eq(int((rows[0] as PackedStringArray)[2]), 10012, "oldest surviving interval keeps its closing delta")
 
 
 # 4. 이벤트 선후와 귀속.
@@ -214,9 +323,8 @@ func _test_trigger_freezes_after_post_frames() -> void:
 	_expect_eq(ring.is_frozen(), false, "normal frames must not freeze the ring")
 	_expect_eq(ring.has_pending_dump(), false, "normal frames must not request a dump")
 
-	# 느린 프레임 하나가 트리거를 무장시킨다(확정은 다음 delta 에서).
+	# 느린 구간의 닫는 delta가 즉시 트리거를 무장시킨다.
 	ring.observe_sample(DELTA, 43000)
-	ring.observe_sample(DELTA, 13889)
 	_expect_eq(ring.is_frozen(), false, "must keep capturing during the post-trigger window")
 	for i in range(post_frames):
 		ring.observe_sample(DELTA, 13889)
@@ -248,8 +356,8 @@ func _test_trigger_freezes_after_post_frames() -> void:
 # 6. reset 이 얼림/대기/카운트를 모두 푼다.
 func _test_reset_clears_state() -> void:
 	var ring: Object = _new_ring(32, 64, 16, 25000, 0)
-	ring.observe_sample(DELTA, 43000)
 	ring.observe_sample(DELTA, 13889)
+	ring.observe_sample(DELTA, 43000)
 	ring.observe_sample(DELTA, 13889)
 	_expect_eq(ring.is_frozen(), true, "precondition: ring froze")
 	ring.reset()

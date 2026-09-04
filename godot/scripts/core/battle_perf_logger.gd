@@ -6,9 +6,12 @@ const PERF_SAMPLES_ENV := "PINGFIGHTER_BATTLE_PERF_SAMPLES"
 const PERF_LOG_INTERVAL_ENV := "PINGFIGHTER_BATTLE_PERF_INTERVAL_SEC"
 const PERF_GAP_THRESHOLD_ENV := "PINGFIGHTER_BATTLE_PERF_GAP_MSEC"
 const PERF_SPIKE_THRESHOLD_ENV := "PINGFIGHTER_BATTLE_PERF_SPIKE_USEC"
+const PERF_RING_ENV := "PINGFIGHTER_BATTLE_PERF_RING"
+const PERF_RING_COMPONENTS_ENV := "PINGFIGHTER_BATTLE_PERF_RING_COMPONENTS"
 const PERF_LOG_FLAG_PATH := "res://battle_perf_log.flag"
 const PERF_DETAIL_FLAG_PATH := "res://battle_perf_detail.flag"
 const PERF_SAMPLES_FLAG_PATH := "res://battle_perf_samples.flag"
+const PERF_RING_FLAG_PATH := "res://battle_perf_frame_ring.flag"
 const DEFAULT_LOG_INTERVAL_SEC := 2.0
 const DEFAULT_SPIKE_THRESHOLD_USEC := 8000
 const DEFAULT_GAP_THRESHOLD_MSEC := 8.0
@@ -49,6 +52,7 @@ const SPIKE_DETAIL_PHYS_TRIGGER_MSEC := 8.0
 const SPIKE_DETAIL_DRAW_TRIGGER_MSEC := 16.0
 const SPIKE_DETAIL_LIMIT := 24
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
+const BattlePerfFrameRing := preload("res://scripts/core/battle_perf_frame_ring.gd")
 const BattlePerfProcessNodeReporter := preload("res://scripts/core/battle_perf_process_node_reporter.gd")
 const BattlePerfSpikeWindowReporter := preload("res://scripts/core/battle_perf_spike_window_reporter.gd")
 const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
@@ -59,6 +63,12 @@ var detail_checked := false
 var detail_enabled := false
 var sample_summary_checked := false
 var sample_summary_enabled := false
+var ring_checked := false
+var ring_enabled := false
+# 링은 명시적으로 활성화할 때만 고정 Packed 배열을 할당한다.
+var frame_ring: Object = null
+var ring_battle_armed := false
+var ring_target_stage := 1
 var log_interval_checked := false
 var log_interval_sec := DEFAULT_LOG_INTERVAL_SEC
 var spike_threshold_checked := false
@@ -184,6 +194,9 @@ func record_counter_sample(label: String, value: float) -> void:
 
 
 func _store_sample(label: String, elapsed_usec: int) -> void:
+	# 단일 계측 퍼널. 비활성 세션은 캐시된 bool 검사만 하고 시계/파일을 건드리지 않는다.
+	if _is_ring_enabled():
+		frame_ring.observe_sample(label, elapsed_usec)
 	var sample: Dictionary = samples.get(label, {"count": 0, "total_usec": 0, "max_usec": 0})
 	sample["count"] = int(sample.get("count", 0)) + 1
 	sample["total_usec"] = int(sample.get("total_usec", 0)) + elapsed_usec
@@ -204,6 +217,69 @@ func should_sample_detail(_label: String = "") -> bool:
 
 func is_enabled() -> bool:
 	return _is_enabled()
+
+
+func is_frame_ring_enabled() -> bool:
+	return _is_ring_enabled()
+
+
+func mark_frame_ring_event(code: int, param: int = 0) -> void:
+	if not _is_ring_enabled():
+		return
+	frame_ring.mark_event(code, param)
+
+
+func has_pending_frame_ring_dump() -> bool:
+	if not _is_ring_enabled():
+		return false
+	return frame_ring.has_pending_dump()
+
+
+func dump_frame_ring(path: String = "") -> String:
+	if not _is_ring_enabled():
+		return ""
+	var target := path
+	if target == "":
+		target = "user://battle_perf_frame_ring.tsv"
+	return frame_ring.dump_to_file(target)
+
+
+func reset_frame_ring() -> void:
+	if not _is_ring_enabled():
+		return
+	frame_ring.reset()
+	ring_battle_armed = false
+	frame_ring.set_active(false)
+
+
+func arm_frame_ring_for_battle(stage: int) -> void:
+	if not _is_ring_enabled() or ring_battle_armed or stage != ring_target_stage:
+		return
+	frame_ring.reset()
+	frame_ring.set_active(true)
+	ring_battle_armed = true
+	frame_ring.mark_event(BattlePerfFrameRing.EVENT_STAGE_ENTER, stage)
+
+
+func dump_frame_ring_after_battle() -> String:
+	if frame_ring == null or frame_ring.get_frame_count() == 0:
+		return ""
+	var path := "user://battle_perf_frame_ring_%d_%d.tsv" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var result: String = frame_ring.dump_to_file(path)
+	if not result.is_empty():
+		print("[BattlePerf-FrameRing] saved=%s" % result)
+	return result
+
+
+func debug_enable_frame_ring(active: bool = true) -> void:
+	ring_checked = true
+	ring_enabled = active
+	if active:
+		if frame_ring == null:
+			frame_ring = BattlePerfFrameRing.new()
+		frame_ring.set_active(true)
+	elif frame_ring != null:
+		frame_ring.set_active(false)
 
 
 func maybe_log(context: Dictionary = {}) -> void:
@@ -1008,6 +1084,21 @@ func _is_enabled() -> bool:
 	var value := OS.get_environment(PERF_LOG_ENV).strip_edges().to_lower()
 	log_enabled = value in ["1", "true", "yes", "on"] or FileAccess.file_exists(PERF_LOG_FLAG_PATH)
 	return log_enabled
+
+
+func _is_ring_enabled() -> bool:
+	if ring_checked:
+		return ring_enabled
+	ring_checked = true
+	var value := OS.get_environment(PERF_RING_ENV).strip_edges().to_lower()
+	ring_enabled = value in ["1", "true", "yes", "on"] or FileAccess.file_exists(PERF_RING_FLAG_PATH)
+	if ring_enabled:
+		frame_ring = BattlePerfFrameRing.new()
+		frame_ring.configure_component_labels(OS.get_environment(PERF_RING_COMPONENTS_ENV).split(",", false))
+		ring_target_stage = maxi(1, int(OS.get_environment("PINGFIGHTER_BATTLE_PERF_RING_STAGE")))
+		# Arm on the selected gameplay stage, after startup/loading has ended.
+		frame_ring.set_active(false)
+	return ring_enabled
 
 
 func _is_detail_enabled() -> bool:

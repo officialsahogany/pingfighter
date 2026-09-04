@@ -10,9 +10,11 @@ var _live_gate_playable_boundary_emitted := false
 
 func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 	var perf_logger: Object = deps.get("perf_logger", null)
+	if perf_logger != null and perf_logger.has_method("arm_frame_ring_for_battle"):
+		perf_logger.arm_frame_ring_for_battle(int(deps.get("current_stage", 1)))
 	# Final normal-path fallback: even if a future intro path bypasses the
 	# loading-screen edge, gameplay can never inherit transient loading pacing.
-	_call(callbacks, "finish_loading_frame_pacing")
+	_call_profiled(callbacks, "finish_loading_frame_pacing", perf_logger, "physics.frame_flow.callback.finish_loading_frame_pacing")
 	_mark_live_gate_battle_playable(perf_logger)
 	var victory_loot_state = deps.get("victory_loot_phase_state", null)
 	var victory_reward_pick_active := _is_victory_reward_pick_active(victory_loot_state)
@@ -21,19 +23,23 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 	var scoreboard_state = deps.get("scoreboard_state", null)
 	if scoreboard_state != null and scoreboard_state.is_active():
 		if _skill_orb_tooltip_pause_active:
-			_call(callbacks, "resume_skill_cooldowns")
-		_call(callbacks, "hide_skill_orb_tooltip_overlay")
+			_call_profiled(callbacks, "resume_skill_cooldowns", perf_logger, "physics.frame_flow.callback.resume_skill_cooldowns")
+		_call_profiled(callbacks, "hide_skill_orb_tooltip_overlay", perf_logger, "physics.frame_flow.callback.hide_skill_orb_tooltip_overlay")
 		_clear_skill_orb_tooltip_pause()
 		if (
 			scoreboard_state.has_method("is_victory_margin_transform_active")
 			and bool(scoreboard_state.is_victory_margin_transform_active())
 		):
 			if scoreboard_state.has_method("update_victory_margin_transform"):
+				var margin_start := _perf_begin(perf_logger)
 				scoreboard_state.update_victory_margin_transform(delta)
-			_call(callbacks, "queue_redraw")
+				_perf_end(perf_logger, "physics.frame_flow.scoreboard.margin_transform", margin_start)
+			_call_profiled(callbacks, "queue_redraw", perf_logger, "physics.frame_flow.callback.queue_redraw")
 			return
+		var rumble_start := _perf_begin(perf_logger)
 		_sync_victory_power_loss_rumble(deps, scoreboard_state)
-		_call_delta(callbacks, "update_effects", delta)
+		_perf_end(perf_logger, "physics.frame_flow.scoreboard.rumble", rumble_start)
+		_call_delta_profiled(callbacks, "update_effects", delta, perf_logger, "physics.frame_flow.callback.update_effects")
 		return
 
 	var victory_highlight_state = deps.get("victory_highlight_playback_state", null)
@@ -42,21 +48,23 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 		and victory_highlight_state.has_method("is_active")
 		and bool(victory_highlight_state.is_active())
 	):
+		var highlight_start := _perf_begin(perf_logger)
 		victory_highlight_state.update(delta)
-		_call(callbacks, "queue_redraw")
+		_perf_end(perf_logger, "physics.frame_flow.victory_highlight", highlight_start)
+		_call_profiled(callbacks, "queue_redraw", perf_logger, "physics.frame_flow.callback.queue_redraw")
 		return
 
 	if bool(deps.get("skill_orb_tooltip_active", false)):
 		var tooltip_key := str(deps.get("skill_orb_tooltip_key", ""))
 		if not _skill_orb_tooltip_pause_active:
-			_call(callbacks, "pause_skill_cooldowns")
-		_call(callbacks, "queue_skill_orb_tooltip_overlay_redraw")
+			_call_profiled(callbacks, "pause_skill_cooldowns", perf_logger, "physics.frame_flow.callback.pause_skill_cooldowns")
+		_call_profiled(callbacks, "queue_skill_orb_tooltip_overlay_redraw", perf_logger, "physics.frame_flow.callback.queue_skill_orb_tooltip_overlay_redraw")
 		_skill_orb_tooltip_pause_active = true
 		_skill_orb_tooltip_pause_key = tooltip_key
 		return
 	if _skill_orb_tooltip_pause_active:
-		_call(callbacks, "resume_skill_cooldowns")
-		_call(callbacks, "hide_skill_orb_tooltip_overlay")
+		_call_profiled(callbacks, "resume_skill_cooldowns", perf_logger, "physics.frame_flow.callback.resume_skill_cooldowns")
+		_call_profiled(callbacks, "hide_skill_orb_tooltip_overlay", perf_logger, "physics.frame_flow.callback.hide_skill_orb_tooltip_overlay")
 	_clear_skill_orb_tooltip_pause()
 
 	if (
@@ -72,31 +80,37 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 			# effects tick re-synchronizes any still-authoritative loop after closing.
 			if not _victory_reward_pick_audio_stop_active:
 				var game_audio: Object = deps.get("game_audio", null)
+				var audio_start := _perf_begin(perf_logger)
 				GameplayLoopAudioCleanup.stop_all(game_audio)
+				_perf_end(perf_logger, "physics.frame_flow.reward_pick.audio_stop", audio_start)
 				_victory_reward_pick_audio_stop_active = true
 			if victory_loot_state.has_method("update"):
+				var reward_start := _perf_begin(perf_logger)
 				victory_loot_state.update(delta)
-			_call(callbacks, "queue_redraw")
+				_perf_end(perf_logger, "physics.frame_flow.reward_pick.update", reward_start)
+			_call_profiled(callbacks, "queue_redraw", perf_logger, "physics.frame_flow.callback.queue_redraw")
 			return
 		# 승리 전리품 페이즈: 공/보스 AI/서브 흐름은 동결하고 플레이어 조작·
 		# 아이템·이펙트만 태운다. 신화 획득 시네마틱이나 퍽 선택 모달이 열리면
 		# 그 프레임은 이펙트만 흐르고 전리품 갱신도 함께 멈춘다.
-		_call_delta(callbacks, "update_weather", delta)
-		_call_delta(callbacks, "update_mythic_items", delta)
+		_call_delta_profiled(callbacks, "update_weather", delta, perf_logger, "physics.frame_flow.callback.update_weather")
+		_call_delta_profiled(callbacks, "update_mythic_items", delta, perf_logger, "physics.frame_flow.callback.update_mythic_items")
 		# S3-a §C-3d: mythic pause(뿔딸기 이벤트 등)가 update_lingpet 앞에서 이
 		# 프레임을 반환하므로, 탑다운 탑승 × 본체 대체 철회는 여기서 이행돼야
 		# 한다(승리 전리품 경로 호출부).
-		_call(callbacks, "reconcile_lingpet_mount_presentation")
+		_call_profiled(callbacks, "reconcile_lingpet_mount_presentation", perf_logger, "physics.frame_flow.callback.reconcile_lingpet_mount_presentation")
 		if _is_mythic_pause_active(deps) or _is_runtime_perk_pause_active(deps):
-			_call_delta(callbacks, "update_effects", delta)
-			_call(callbacks, "queue_redraw")
+			_call_delta_profiled(callbacks, "update_effects", delta, perf_logger, "physics.frame_flow.callback.update_effects")
+			_call_profiled(callbacks, "queue_redraw", perf_logger, "physics.frame_flow.callback.queue_redraw")
 			return
-		_call_delta(callbacks, "update_player_control", delta)
-		_call_delta(callbacks, "update_active_items", delta)
+		_call_delta_profiled(callbacks, "update_player_control", delta, perf_logger, "physics.frame_flow.callback.update_player_control")
+		_call_delta_profiled(callbacks, "update_active_items", delta, perf_logger, "physics.frame_flow.callback.update_active_items")
 		if victory_loot_state.has_method("update"):
+			var loot_start := _perf_begin(perf_logger)
 			victory_loot_state.update(delta)
-		_call_delta(callbacks, "update_effects", delta)
-		_call(callbacks, "queue_redraw")
+			_perf_end(perf_logger, "physics.frame_flow.loot.update", loot_start)
+		_call_delta_profiled(callbacks, "update_effects", delta, perf_logger, "physics.frame_flow.callback.update_effects")
+		_call_profiled(callbacks, "queue_redraw", perf_logger, "physics.frame_flow.callback.queue_redraw")
 		return
 
 	_call_profiled(
@@ -117,11 +131,13 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 		# 태우면 스테이지 투사체/스킬 타이머까지 흐르므로(freeze 의미 파괴)
 		# 다른 업데이트 콜백은 일절 부르지 않고 redraw만 요청한다.
 		if stage7_akamu_state.has_method("advance_gameplay_freeze"):
+			var freeze_start := _perf_begin(perf_logger)
 			stage7_akamu_state.advance_gameplay_freeze(
 				delta,
 				_get_dictionary(deps, "stage7_akamu_freeze_context"),
 				deps
 			)
+			_perf_end(perf_logger, "physics.frame_flow.stage7_freeze.advance", freeze_start)
 		_call_profiled(callbacks, "queue_redraw", perf_logger, "physics.frame_flow.stage7_freeze.redraw")
 		return
 

@@ -57,6 +57,17 @@ class FakeAudio:
 		stop_calls += 1
 
 
+class FakePerfLogger:
+	extends RefCounted
+	var labels: Array[String] = []
+
+	func begin_sample() -> int:
+		return Time.get_ticks_usec()
+
+	func finish_sample(label: String, _start_usec: int) -> void:
+		labels.append(label)
+
+
 class FakeScoreboard:
 	extends RefCounted
 	var player_points := 7
@@ -570,7 +581,20 @@ func _test_host_skip_f9_and_reset() -> void:
 	skip_clip["goal_t_sec"] = 3.5
 	var skip_clips: Array[Dictionary] = [skip_clip]
 	var clips: Array[Dictionary] = [_fixture_clip()]
-	_expect(playback.start(owner, registry, skip_clips, Callable(self, "_on_finish")), "playback must start with a valid clipped host")
+	var perf_logger := FakePerfLogger.new()
+	_expect(playback.start(owner, registry, skip_clips, Callable(self, "_on_finish"), perf_logger), "playback must start with a valid clipped host")
+	for expected_label in [
+		"physics.victory_highlight.start.count_payloads",
+		"physics.victory_highlight.start.resolve_renderer",
+		"physics.victory_highlight.start.payload_log",
+		"physics.victory_highlight.start.initialize_state",
+		"physics.victory_highlight.start.build_host",
+		"physics.victory_highlight.start.prepare_renderer_frame",
+		"physics.victory_highlight.start.stop_gameplay_audio",
+		"physics.victory_highlight.start.transition_cue",
+		"physics.victory_highlight.start.queue_redraw",
+	]:
+		_expect(perf_logger.labels.has(expected_label), "playback startup should expose perf leaf %s" % expected_label)
 	_expect(replay_audio.stop_calls == 1 and replay_audio.transition_calls == 1, "replay entry must stop gameplay loops and emit only its dedicated transition cue")
 	playback.sync_host_layout({"game_offset": Vector2(91.0, 37.0), "render_scale": 0.8})
 	var host: Dictionary = playback.get_host_debug_snapshot()

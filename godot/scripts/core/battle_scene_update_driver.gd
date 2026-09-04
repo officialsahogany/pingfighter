@@ -8,12 +8,15 @@ var _callbacks: Object = BattleSceneUpdateCallbacks.new()
 func update(owner: Object, registry: Object, delta: float) -> void:
 	if owner == null or registry == null:
 		return
-	var flow_controller: Object = _get_instance(registry, "battle_frame_flow_controller")
-	if flow_controller == null:
-		return
-
 	var perf_logger: Object = _get_instance(registry, "battle_perf_logger")
 	var total_start: int = _perf_begin(perf_logger)
+	var lookup_start: int = _perf_begin(perf_logger)
+	var flow_controller: Object = _get_instance(registry, "battle_frame_flow_controller")
+	_perf_end(perf_logger, "physics.update_driver.lookup", lookup_start)
+	if flow_controller == null:
+		_perf_end(perf_logger, "physics.update_driver.total", total_start)
+		return
+
 	var callbacks_start: int = _perf_begin(perf_logger)
 	var frame_callbacks: Dictionary = _callbacks.build_frame_callbacks(owner, registry)
 	_perf_end(perf_logger, "physics.update_driver.build_callbacks", callbacks_start)

@@ -23,8 +23,8 @@ extends RefCounted
 const DEFAULT_FRAME_CAPACITY := 2048
 const DEFAULT_TICK_CAPACITY := 4096
 const DEFAULT_EVENT_CAPACITY := 512
-# 25ms = 40fps 아래. 72fps 예산 13.89ms 의 약 1.8배.
-const DEFAULT_TRIGGER_DELTA_USEC := 25000
+# 정본 72fps 더블링 경계: 2 * 13.888ms.
+const DEFAULT_TRIGGER_DELTA_USEC := 27776
 const DEFAULT_POST_TRIGGER_FRAMES := 360
 
 # 이벤트 코드는 정수로만 다룬다. 이름 해석은 덤프 시점에만 한다.
@@ -57,6 +57,7 @@ const WATCHED_SAMPLES := {
 	"process.shell.delta": 1,
 	"physics.shell.total": 2,
 	"draw.shell.total": 3,
+	"process.shell.total": 4,
 }
 
 var _active := false
@@ -72,6 +73,7 @@ var _post_trigger_frames := DEFAULT_POST_TRIGGER_FRAMES
 # --- process frame columns ---
 var _f_id := PackedInt64Array()
 var _f_mono_usec := PackedInt64Array()
+var _f_wall_usec := PackedInt64Array()
 var _f_delta_usec := PackedInt32Array()
 var _f_process_usec := PackedInt32Array()
 var _f_draw_usec := PackedInt32Array()
@@ -103,12 +105,24 @@ var _e_count := 0
 var _next_frame_id := 0
 var _next_tick_id := 0
 var _open_frame_valid := false
+var _open_mono_usec := 0
 var _open_delta_usec := 0
+var _open_process_usec := 0
 var _open_draw_usec := 0
 var _open_phys_usec := 0
 var _open_phys_tick_count := 0
 var _open_first_tick_id := -1
 var _armed_remaining := -1
+
+# 선택적 하위 컴포넌트 열. 설정 시만 할당하며 프레임 ID로 shell/tick과 합친다.
+var _component_labels := PackedStringArray()
+var _component_indices: Dictionary = {}
+var _component_total := PackedInt64Array()
+var _component_peak := PackedInt64Array()
+var _component_calls := PackedInt32Array()
+var _component_open_total := PackedInt64Array()
+var _component_open_peak := PackedInt64Array()
+var _component_open_calls := PackedInt32Array()
 
 
 func _init() -> void:
@@ -118,6 +132,7 @@ func _init() -> void:
 func _allocate() -> void:
 	_f_id.resize(_frame_capacity)
 	_f_mono_usec.resize(_frame_capacity)
+	_f_wall_usec.resize(_frame_capacity)
 	_f_delta_usec.resize(_frame_capacity)
 	_f_process_usec.resize(_frame_capacity)
 	_f_draw_usec.resize(_frame_capacity)
@@ -134,6 +149,32 @@ func _allocate() -> void:
 	_e_param.resize(_event_capacity)
 	_e_frame_id.resize(_event_capacity)
 	_e_tick_id.resize(_event_capacity)
+	_allocate_components()
+
+
+func configure_component_labels(labels: PackedStringArray) -> void:
+	_component_labels.clear()
+	_component_indices.clear()
+	for raw_label: String in labels:
+		var label := raw_label.strip_edges()
+		if label.is_empty() or _component_indices.has(label):
+			continue
+		if _component_labels.size() >= 96:
+			break
+		_component_indices[label] = _component_labels.size()
+		_component_labels.append(label)
+	_allocate_components()
+	reset()
+
+
+func _allocate_components() -> void:
+	var count := _component_labels.size()
+	_component_total.resize(count * _frame_capacity)
+	_component_peak.resize(count * _frame_capacity)
+	_component_calls.resize(count * _frame_capacity)
+	_component_open_total.resize(count)
+	_component_open_peak.resize(count)
+	_component_open_calls.resize(count)
 
 
 func configure(frame_capacity: int, tick_capacity: int, event_capacity: int, trigger_delta_usec: int, post_trigger_frames: int) -> void:
@@ -191,11 +232,16 @@ func reset() -> void:
 
 func _clear_open_frame() -> void:
 	_open_frame_valid = false
+	_open_mono_usec = 0
 	_open_delta_usec = 0
+	_open_process_usec = 0
 	_open_draw_usec = 0
 	_open_phys_usec = 0
 	_open_phys_tick_count = 0
 	_open_first_tick_id = -1
+	_component_open_total.fill(0)
+	_component_open_peak.fill(0)
+	_component_open_calls.fill(0)
 
 
 # `battle_perf_logger._store_sample` 의 단일 퍼널에서 불린다. 비활성/동결이면
@@ -203,6 +249,12 @@ func _clear_open_frame() -> void:
 func observe_sample(label: String, elapsed_usec: int) -> void:
 	if not _active or _frozen:
 		return
+	if _open_frame_valid and not _component_indices.is_empty():
+		var component_index := int(_component_indices.get(label, -1))
+		if component_index >= 0:
+			_component_open_total[component_index] += elapsed_usec
+			_component_open_peak[component_index] = maxi(_component_open_peak[component_index], elapsed_usec)
+			_component_open_calls[component_index] += 1
 	var kind: int = int(WATCHED_SAMPLES.get(label, 0))
 	if kind == 0:
 		return
@@ -210,11 +262,15 @@ func observe_sample(label: String, elapsed_usec: int) -> void:
 		_begin_frame(elapsed_usec)
 	elif kind == 2:
 		_note_physics_tick(elapsed_usec)
-	else:
+	elif kind == 3:
 		_open_draw_usec += elapsed_usec
+	else:
+		_open_process_usec += elapsed_usec
 
 
 func _note_physics_tick(elapsed_usec: int) -> void:
+	if not _open_frame_valid:
+		return
 	var tick_id := _next_tick_id
 	_next_tick_id += 1
 	_t_id[_t_write] = tick_id
@@ -232,21 +288,26 @@ func _note_physics_tick(elapsed_usec: int) -> void:
 
 
 # `process.shell.delta` 는 프로세스 프레임당 정확히 한 번 기록된다. 그 시점을
-# 프레임 경계로 삼아 직전 프레임을 확정하고 새 프레임을 연다.
+# 프레임 경계로 삼는다. delta는 방금 끝난 구간의 값이므로, 그 구간에
+# 쌓인 draw/physics에 붙인 뒤 새 구간을 연다. 이전 delta를 사용하면
+# 긴 구간과 다중 physics tick이 한 행씩 어긋난다.
 func _begin_frame(delta_usec: int) -> void:
+	var boundary_usec := Time.get_ticks_usec()
 	if _open_frame_valid:
-		_close_open_frame()
+		_open_delta_usec = delta_usec
+		_close_open_frame(boundary_usec)
 	_clear_open_frame()
 	_open_frame_valid = true
-	_open_delta_usec = delta_usec
+	_open_mono_usec = boundary_usec
 
 
-func _close_open_frame() -> void:
+func _close_open_frame(boundary_usec: int) -> void:
 	var frame_id := _next_frame_id
 	_next_frame_id += 1
-	var process_usec := int(Performance.get_monitor(Performance.TIME_PROCESS) * 1000000.0)
+	var process_usec := _open_process_usec
 	_f_id[_f_write] = frame_id
-	_f_mono_usec[_f_write] = Time.get_ticks_usec()
+	_f_mono_usec[_f_write] = boundary_usec
+	_f_wall_usec[_f_write] = maxi(0, boundary_usec - _open_mono_usec)
 	_f_delta_usec[_f_write] = _open_delta_usec
 	_f_process_usec[_f_write] = process_usec
 	_f_draw_usec[_f_write] = _open_draw_usec
@@ -255,6 +316,11 @@ func _close_open_frame() -> void:
 	_f_first_tick_id[_f_write] = _open_first_tick_id
 	# 원인을 단정하지 않는 중립 이름. 엔진 작업·렌더 제출·OS 스케줄링 포함.
 	_f_residual_usec[_f_write] = _open_delta_usec - process_usec
+	for component_index in range(_component_labels.size()):
+		var cell := component_index * _frame_capacity + _f_write
+		_component_total[cell] = _component_open_total[component_index]
+		_component_peak[cell] = _component_open_peak[component_index]
+		_component_calls[cell] = _component_open_calls[component_index]
 	_f_write = (_f_write + 1) % _frame_capacity
 	if _f_count < _frame_capacity:
 		_f_count += 1
@@ -308,20 +374,42 @@ func _oldest_index(write_index: int, count: int, capacity: int) -> int:
 # 링 순서를 시간순으로 펴서 TSV 로 1회 덤프한다. 전투 밖에서만 부를 것.
 func build_dump_text() -> String:
 	var lines := PackedStringArray()
-	lines.append("# battle_perf_frame_ring v1")
+	var doubling_summary := build_doubling_tick_summary()
+	lines.append("# battle_perf_frame_ring v3")
+	lines.append("# frame_id is a process-boundary interval; mono_usec is its end; delta closes that same interval")
+	lines.append("# ring subset only: frame percentages are not the canonical n>=100 sample-window gate")
+	lines.append("# wall_usec is monotonic boundary distance; engine delta_usec can differ and is not a freeze wall-clock")
 	lines.append("# frames=%d ticks=%d events=%d frozen=%s" % [_f_count, _t_count, _e_count, str(_frozen)])
 	lines.append("# trigger_delta_usec=%d post_trigger_frames=%d" % [_trigger_delta_usec, _post_trigger_frames])
-	lines.append("# residual = delta_usec - process_usec (unattributed: engine work, render submit, OS scheduling)")
+	lines.append("# doubling_threshold_usec=%d doubling_frames=%d doubling_with_phys_ticks_ge_2=%d pct=%.1f" % [
+		int(doubling_summary.get("threshold_usec", DEFAULT_TRIGGER_DELTA_USEC)),
+		int(doubling_summary.get("doubling_frames", 0)),
+		int(doubling_summary.get("doubling_with_multiple_physics_ticks", 0)),
+		float(doubling_summary.get("doubling_with_multiple_physics_ticks_pct", 0.0)),
+	])
+	lines.append("# process_usec is process.shell.total; residual=delta-process (includes physics, draw, engine, render submit, pacing, OS)")
 	lines.append("")
 	lines.append("[frames]")
-	lines.append("frame_id\tmono_usec\tdelta_usec\tprocess_usec\tdraw_usec\tphys_usec\tphys_ticks\tfirst_tick_id\tunattributed_residual_usec")
+	lines.append("frame_id\tmono_usec\tdelta_usec\tprocess_usec\tdraw_usec\tphys_usec\tphys_ticks\tfirst_tick_id\tunattributed_residual_usec\twall_usec")
 	var start := _oldest_index(_f_write, _f_count, _frame_capacity)
 	for offset in range(_f_count):
 		var i := (start + offset) % _frame_capacity
-		lines.append("%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d" % [
+		lines.append("%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d" % [
 			_f_id[i], _f_mono_usec[i], _f_delta_usec[i], _f_process_usec[i], _f_draw_usec[i],
 			_f_phys_usec[i], _f_phys_tick_count[i], _f_first_tick_id[i], _f_residual_usec[i],
+			_f_wall_usec[i],
 		])
+	lines.append("")
+	lines.append("[components]")
+	lines.append("frame_id\tmono_usec\tlabel\tcalls\ttotal_usec\tmax_usec")
+	for offset in range(_f_count):
+		var i := (start + offset) % _frame_capacity
+		for component_index in range(_component_labels.size()):
+			var cell := component_index * _frame_capacity + i
+			lines.append("%d\t%d\t%s\t%d\t%d\t%d" % [
+				_f_id[i], _f_mono_usec[i], _component_labels[component_index],
+				_component_calls[cell], _component_total[cell], _component_peak[cell],
+			])
 	lines.append("")
 	lines.append("[ticks]")
 	lines.append("tick_id\tmono_usec\ttick_usec\tframe_id")
@@ -341,6 +429,30 @@ func build_dump_text() -> String:
 			name_text = EVENT_NAMES[code]
 		lines.append("%d\t%d\t%s\t%d\t%d\t%d" % [_e_mono_usec[i], code, name_text, _e_param[i], _e_frame_id[i], _e_tick_id[i]])
 	return "\n".join(lines)
+
+
+func build_doubling_tick_summary(threshold_usec: int = DEFAULT_TRIGGER_DELTA_USEC) -> Dictionary:
+	var threshold := maxi(1, threshold_usec)
+	var doubling_frames := 0
+	var doubling_with_multiple_physics_ticks := 0
+	var start := _oldest_index(_f_write, _f_count, _frame_capacity)
+	for offset in range(_f_count):
+		var i := (start + offset) % _frame_capacity
+		if _f_delta_usec[i] < threshold:
+			continue
+		doubling_frames += 1
+		if _f_phys_tick_count[i] >= 2:
+			doubling_with_multiple_physics_ticks += 1
+	var catchup_pct := 0.0
+	if doubling_frames > 0:
+		catchup_pct = 100.0 * float(doubling_with_multiple_physics_ticks) / float(doubling_frames)
+	return {
+		"threshold_usec": threshold,
+		"frame_count": _f_count,
+		"doubling_frames": doubling_frames,
+		"doubling_with_multiple_physics_ticks": doubling_with_multiple_physics_ticks,
+		"doubling_with_multiple_physics_ticks_pct": catchup_pct,
+	}
 
 
 func dump_to_file(path: String) -> String:

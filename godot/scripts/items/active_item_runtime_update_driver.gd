@@ -76,7 +76,10 @@ func apply_update(
 		input_locked,
 		apply_item_effect_callback,
 		pending_use_backup_callback,
-		detail_perf_logger
+		# Item use is edge-triggered and rare. Always keep its per-item leaf label
+		# even when continuous active-item detail sampling is disabled; otherwise a
+		# first-use stall is visible only as the opaque active_runtime aggregate.
+		perf_logger
 	)
 	_perf_end(detail_perf_logger, "physics.callback.active_items.slots", sample_start)
 	if int(slot_result.get("used_slot", -1)) >= 0:

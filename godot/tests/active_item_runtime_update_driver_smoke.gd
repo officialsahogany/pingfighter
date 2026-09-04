@@ -55,12 +55,16 @@ class FakePerfLogger:
 	extends RefCounted
 
 	var labels: Array[String] = []
+	var detail_enabled := true
 
 	func begin_sample() -> int:
 		return Time.get_ticks_usec()
 
 	func finish_sample(label: String, _start_usec: int) -> void:
 		labels.append(label)
+
+	func should_sample_detail(_label: String = "") -> bool:
+		return detail_enabled
 
 
 class FakeEffectController:
@@ -145,16 +149,19 @@ class FakeSlotController:
 	var update_calls := 0
 	var last_input_locked := false
 	var used_slot := 2
+	var saw_perf_logger: Object = null
 
 	func update(
 		_owner: Object,
 		_registry: Object,
 		input_locked: bool,
 		apply_item_effect_callback: Callable,
-		pending_use_backup_callback: Callable = Callable()
+		pending_use_backup_callback: Callable = Callable(),
+		perf_logger: Object = null
 	) -> Dictionary:
 		update_calls += 1
 		last_input_locked = input_locked
+		saw_perf_logger = perf_logger
 		return {
 			"used_slot": used_slot if (
 				not input_locked
@@ -229,6 +236,7 @@ func _init() -> void:
 	_verify_update_driver_preserves_time_frozen_skip()
 	_verify_update_driver_locks_slots_while_waiting_for_serve()
 	_verify_update_driver_locks_slots_during_spawn_intro()
+	_verify_item_use_logger_survives_disabled_continuous_detail()
 	_verify_runtime_update_delegates_to_driver()
 
 	if _failures.is_empty():
@@ -264,6 +272,7 @@ func _verify_update_driver_runs_normal_frame_lifecycle() -> void:
 	_expect(runtime.throw_controller.update_calls == 1, "update driver should update throws when time is not frozen")
 	_expect(runtime.pending_throw_recovery.clear_calls == 1, "update driver should clear pending throw backup after throw update")
 	_expect(runtime.slot_controller.update_calls == 1, "update driver should update slots")
+	_expect(runtime.slot_controller.saw_perf_logger == perf_logger, "update driver should pass the main logger to rare item-use timing")
 	_expect(not runtime.slot_controller.last_input_locked, "normal update should keep slot input unlocked")
 	_expect(runtime.effect_controller.sync_calls == 1, "update driver should sync owner paddle state after slots")
 	_expect(runtime.field_spawn_controller.collect_callable_used, "update driver should pass field collection callback to throw update")
@@ -276,6 +285,26 @@ func _verify_update_driver_runs_normal_frame_lifecycle() -> void:
 	_expect(perf_logger.labels.has("physics.callback.active_items.pending_throw_recovery"), "update driver should time pending throw recovery")
 	_expect(perf_logger.labels.has("physics.callback.active_items.slots"), "update driver should time active item slot polling")
 	_expect(perf_logger.labels.has("physics.callback.active_items.owner_sync"), "update driver should time owner sync")
+
+
+func _verify_item_use_logger_survives_disabled_continuous_detail() -> void:
+	var driver: Object = ActiveItemRuntimeUpdateDriver.new()
+	var runtime := FakeRuntime.new()
+	var perf_logger := FakePerfLogger.new()
+	perf_logger.detail_enabled = false
+	driver.apply_update(
+		runtime,
+		FakeOwner.new(),
+		FakeRegistry.new(),
+		1.0 / 60.0,
+		Callable(self, "_store_item"),
+		Callable(self, "_pickup_item"),
+		Callable(self, "_apply_item_effect"),
+		Callable(self, "_backup_pending_use"),
+		perf_logger
+	)
+	_expect(runtime.slot_controller.saw_perf_logger == perf_logger, "disabled continuous detail must not suppress per-item use timing")
+	_expect(perf_logger.labels.is_empty(), "disabled continuous detail should still suppress continuous active-item wrapper labels")
 
 
 func _verify_update_driver_skips_post_slot_owner_sync_without_use() -> void:

@@ -3,6 +3,7 @@ extends SceneTree
 const BattleFrameFlowController := preload("res://scripts/core/battle_frame_flow_controller.gd")
 
 const EXPECTED_SERVE_WAIT_LABELS := [
+	"physics.frame_flow.callback.finish_loading_frame_pacing",
 	"physics.frame_flow.observe_viper_pre_gate",
 	"physics.frame_flow.weather",
 	"physics.frame_flow.mythic_items",
@@ -53,6 +54,18 @@ class FakeServeFlow:
 		update_calls += 1
 
 
+class FakeVictoryState:
+	extends RefCounted
+	var updates := 0
+	var reward := false
+	func is_active() -> bool:
+		return true
+	func is_reward_pick_active() -> bool:
+		return reward
+	func update(_delta: float) -> void:
+		updates += 1
+
+
 func _init() -> void:
 	var logger := FakePerfLogger.new()
 	var serve_flow := FakeServeFlow.new()
@@ -81,6 +94,7 @@ func _init() -> void:
 	_expect(logger.labels.size() == EXPECTED_SERVE_WAIT_LABELS.size(), "serve-wait path should have no unlabeled callback gap")
 	_expect(serve_flow.update_calls == 1, "serve-wait controller should execute exactly once")
 	_expect(_callback_calls.count("observe_viper") == 2, "Viper availability observation should retain both production calls")
+	_verify_early_return_labels(callbacks)
 
 	if _failures.is_empty():
 		print("battle_frame_flow_perf_labels_smoke: ok")
@@ -93,6 +107,28 @@ func _init() -> void:
 
 func _mark_call(label: String) -> void:
 	_callback_calls.append(label)
+
+
+func _verify_early_return_labels(callbacks: Dictionary) -> void:
+	var logger := FakePerfLogger.new()
+	var highlight := FakeVictoryState.new()
+	BattleFrameFlowController.new().update(0.1, {
+		"perf_logger": logger, "victory_highlight_playback_state": highlight,
+	}, callbacks)
+	_expect(highlight.updates == 1, "highlight early return must update exactly once")
+	_expect(logger.labels.has("physics.frame_flow.victory_highlight"), "highlight update must be measured")
+	_expect(logger.labels.has("physics.frame_flow.callback.queue_redraw"), "early-return redraw must be measured")
+	logger.labels.clear()
+	var loot := FakeVictoryState.new()
+	loot.reward = true
+	var flow := BattleFrameFlowController.new()
+	var deps := {"perf_logger": logger, "victory_loot_phase_state": loot}
+	flow.update(0.1, deps, callbacks)
+	flow.update(0.1, deps, callbacks)
+	_expect(loot.updates == 2, "reward board clock must keep advancing")
+	_expect(logger.labels.count("physics.frame_flow.reward_pick.audio_stop") == 1, "reward audio cleanup must stay once per entry")
+	_expect(logger.labels.count("physics.frame_flow.reward_pick.update") == 2, "both reward updates must be measured")
+	_expect(not logger.labels.has("physics.frame_flow.active_items"), "reward board must keep combat frozen")
 
 
 func _mark_delta_call(_delta: float, label: String) -> void:

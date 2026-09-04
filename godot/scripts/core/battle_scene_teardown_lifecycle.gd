@@ -8,6 +8,10 @@ const MobileTouchControls := preload("res://scripts/core/mobile_touch_controls.g
 
 
 func exit_tree(owner: Node, registry: Object, cached_module_getter: Callable, callbacks: Dictionary) -> void:
+	# The ring stays in memory during battle; retirement is a safe I/O boundary.
+	var perf_logger: Object = _get_module(cached_module_getter, "battle_perf_logger")
+	if perf_logger != null and perf_logger.has_method("dump_frame_ring_after_battle"):
+		perf_logger.dump_frame_ring_after_battle()
 	# Final scene retirement is the one boundary where registered detached hosts
 	# cannot be reused. Free them before module/cache teardown drops their logical
 	# owners; otherwise detached children can outlive those owners until the

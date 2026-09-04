@@ -76,12 +76,16 @@ func start(
 	owner: Object,
 	registry: Object,
 	clips: Array[Dictionary],
-	finish_callback: Callable
+	finish_callback: Callable,
+	perf_logger: Object = null
 ) -> bool:
 	if _active or clips.is_empty() or not (owner is Node):
 		return false
 	_last_startup_fallback_log = ""
+	var sample_start := _perf_begin(perf_logger)
 	var frame_payload_clip_count := _count_frame_payload_clips(clips)
+	_perf_end(perf_logger, "physics.victory_highlight.start.count_payloads", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	var frame_renderer: Object = _get_instance(registry, "victory_highlight_frame_renderer")
 	var frame_renderer_present := frame_renderer != null
 	var configure_result := "not_applicable"
@@ -113,7 +117,9 @@ func start(
 		renderer = _get_instance(registry, renderer_key)
 	elif renderer_key == "victory_highlight_renderer":
 		renderer = _get_instance(registry, renderer_key)
+	_perf_end(perf_logger, "physics.victory_highlight.start.resolve_renderer", sample_start)
 	if not startup_fallback_reason.is_empty():
+		sample_start = _perf_begin(perf_logger)
 		_last_startup_fallback_log = _build_startup_fallback_log(
 			clips.size(),
 			frame_payload_clip_count,
@@ -123,16 +129,20 @@ func start(
 			registry
 		)
 		print(_last_startup_fallback_log)
+		_perf_end(perf_logger, "physics.victory_highlight.start.fallback_log", sample_start)
 	if renderer == null or not renderer.has_method("draw"):
 		return false
 	_owner = owner
 	_registry = registry
 	_renderer = renderer
 	_renderer_key = renderer_key
+	sample_start = _perf_begin(perf_logger)
 	_last_payload_log = _build_payload_log(clips, registry, renderer_key)
 	print(_last_payload_log)
 	if OS.is_debug_build():
 		print("victory_highlight_playback_renderer: %s" % _renderer_key)
+	_perf_end(perf_logger, "physics.victory_highlight.start.payload_log", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	_clips = clips.duplicate()
 	_clip_index = 0
 	_clip_elapsed_sec = 0.0
@@ -145,13 +155,24 @@ func start(
 	_reset_skip_hold()
 	_finish_callback = finish_callback
 	_timeline_speed = _calculate_timeline_speed(clips)
+	_perf_end(perf_logger, "physics.victory_highlight.start.initialize_state", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	_build_host(owner as Node)
+	_perf_end(perf_logger, "physics.victory_highlight.start.build_host", sample_start)
 	_set_owner_active(true)
 	_active = true
+	sample_start = _perf_begin(perf_logger)
 	_prepare_renderer_frame()
+	_perf_end(perf_logger, "physics.victory_highlight.start.prepare_renderer_frame", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	_stop_gameplay_audio()
+	_perf_end(perf_logger, "physics.victory_highlight.start.stop_gameplay_audio", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	_play_transition_cue()
+	_perf_end(perf_logger, "physics.victory_highlight.start.transition_cue", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	_queue_bridge_redraw()
+	_perf_end(perf_logger, "physics.victory_highlight.start.queue_redraw", sample_start)
 	return true
 
 
@@ -633,3 +654,14 @@ func _get_instance(registry: Object, key: String) -> Object:
 	if typeof(value) == TYPE_OBJECT and is_instance_valid(value):
 		return value as Object
 	return null
+
+
+func _perf_begin(perf_logger: Object) -> int:
+	if perf_logger != null and perf_logger.has_method("begin_sample"):
+		return int(perf_logger.begin_sample())
+	return 0
+
+
+func _perf_end(perf_logger: Object, label: String, start_usec: int) -> void:
+	if perf_logger != null and perf_logger.has_method("finish_sample"):
+		perf_logger.finish_sample(label, start_usec)

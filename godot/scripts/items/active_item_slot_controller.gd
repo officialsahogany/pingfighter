@@ -350,7 +350,7 @@ func _try_use_slot(
 	var item_label: String = _build_item_label(item_data)
 	var sample_start: int = _perf_begin(perf_logger)
 	var applied: bool = bool(apply_item_effect_callback.call(item_data, owner, registry))
-	_perf_end(perf_logger, "physics.callback.active_items.use.%s" % item_label, sample_start)
+	_perf_end(perf_logger, "physics.items.active_runtime.%s" % item_label, sample_start)
 	if not applied:
 		return false
 	sample_start = _perf_begin(perf_logger)

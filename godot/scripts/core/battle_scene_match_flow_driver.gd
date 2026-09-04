@@ -330,10 +330,18 @@ func _try_start_victory_presentation(
 	owner: Object,
 	reset_game_callback: Callable
 ) -> bool:
+	var perf_logger: Object = _get_instance(registry, "battle_perf_logger")
+	var sample_start := _perf_begin(perf_logger)
 	_prepare_tower_ascent_vertical_slice(registry, owner)
-	if _try_start_victory_margin_transform(registry, owner, reset_game_callback):
+	_perf_end(perf_logger, "physics.victory_presentation.prepare_tower", sample_start)
+	sample_start = _perf_begin(perf_logger)
+	var margin_started := _try_start_victory_margin_transform(registry, owner, reset_game_callback)
+	_perf_end(perf_logger, "physics.victory_presentation.margin_transform", sample_start)
+	if margin_started:
 		return true
+	sample_start = _perf_begin(perf_logger)
 	_release_final_victory_scoreboard_handoff(registry)
+	_perf_end(perf_logger, "physics.victory_presentation.scoreboard_handoff", sample_start)
 	return _try_start_victory_highlight_or_loot(registry, owner, reset_game_callback)
 
 
@@ -400,6 +408,7 @@ func _try_start_victory_highlight_or_loot(
 	owner: Object,
 	reset_game_callback: Callable
 ) -> bool:
+	var perf_logger: Object = _get_instance(registry, "battle_perf_logger")
 	var recorder: Object = _get_instance(registry, "victory_highlight_recorder")
 	var playback: Object = _get_instance(registry, "victory_highlight_playback_state")
 	if (
@@ -409,18 +418,32 @@ func _try_start_victory_highlight_or_loot(
 		and playback.has_method("start")
 		and (not playback.has_method("is_active") or not bool(playback.is_active()))
 	):
+		var sample_start := _perf_begin(perf_logger)
 		var clips: Array[Dictionary] = recorder.get_selected_victory_clips()
+		_perf_end(perf_logger, "physics.victory_presentation.select_clips", sample_start)
 		if not clips.is_empty():
 			var finish_callback := Callable(self, "_finish_victory_highlight").bind(
 				registry,
 				reset_game_callback,
 				owner
 			)
-			if bool(playback.start(owner, registry, clips, finish_callback)):
+			sample_start = _perf_begin(perf_logger)
+			var playback_started := (
+				bool(playback.start(owner, registry, clips, finish_callback, perf_logger))
+				if _method_accepts_argument_count(playback, "start", 5)
+				else bool(playback.start(owner, registry, clips, finish_callback))
+			)
+			_perf_end(perf_logger, "physics.victory_presentation.playback_start", sample_start)
+			if playback_started:
 				return true
 	if recorder != null and recorder.has_method("release_match_clips"):
+		var release_start := _perf_begin(perf_logger)
 		recorder.release_match_clips()
-	return _try_start_victory_loot_phase(registry, owner, reset_game_callback)
+		_perf_end(perf_logger, "physics.victory_presentation.release_clips", release_start)
+	var loot_start := _perf_begin(perf_logger)
+	var loot_started := _try_start_victory_loot_phase(registry, owner, reset_game_callback)
+	_perf_end(perf_logger, "physics.victory_presentation.loot_start", loot_start)
+	return loot_started
 
 
 func _finish_victory_margin_transform(

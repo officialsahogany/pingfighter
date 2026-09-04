@@ -51,10 +51,23 @@ class FakePausedActiveItemRuntime:
 		return frozen_time_msec
 
 
+class FakePerfLogger:
+	extends RefCounted
+
+	var labels: Array[String] = []
+
+	func begin_sample() -> int:
+		return Time.get_ticks_usec()
+
+	func finish_sample(label: String, _start_usec: int) -> void:
+		labels.append(label)
+
+
 func _init() -> void:
 	_verify_idle_polling_avoids_slot_deep_copy()
 	_verify_many_slot_idle_polling_stays_noop()
 	_verify_gamepad_selected_slot_flow()
+	_verify_item_use_emits_normalized_runtime_label()
 	_verify_cooldown_pause_freezes_hud_and_shifts_anchors()
 
 	if _failures.is_empty():
@@ -139,6 +152,28 @@ func _verify_gamepad_selected_slot_flow() -> void:
 	_expect(str(owner.active_item_slots[0].get("name", "")) == "first_item", "selected use should leave earlier slots intact")
 	_expect(str(owner.active_item_slots[1].get("name", "")) == "second_item", "selected use should remove the selected third slot")
 	_expect(hud_state.selected_index == 1, "selected index should clamp after the selected item is consumed")
+
+
+func _verify_item_use_emits_normalized_runtime_label() -> void:
+	var controller: Object = ActiveItemSlotController.new()
+	var owner := FakeOwner.new()
+	var hud_state := FakeHudState.new()
+	var registry := FakeRegistry.new(hud_state)
+	var perf_logger := FakePerfLogger.new()
+	owner.active_item_slots = [{"name": "First-Use Probe"}]
+	var used: bool = bool(controller.use_selected_slot(
+		owner,
+		registry,
+		false,
+		Callable(self, "_apply_item_effect"),
+		Callable(self, "_backup_pending_use"),
+		perf_logger
+	))
+	_expect(used, "perf-labelled selected item should still be consumed")
+	_expect(
+		perf_logger.labels == ["physics.items.active_runtime.first_use_probe", "physics.callback.active_items.use_gauge_bonus"],
+		"active item use should emit the canonical per-item runtime leaf"
+	)
 
 
 func _verify_cooldown_pause_freezes_hud_and_shifts_anchors() -> void:
