@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
+const ActiveItemThrowPolicy := preload("res://scripts/items/active_item_throw_policy.gd")
 
 
 func get_gauntlet_context(registry: Object) -> Dictionary:
@@ -51,12 +52,12 @@ func throw_boomerang(controller: Object, owner: Object, pending_throw: Dictionar
 		"target_position",
 		Vector2(start_pos.x, _get_float(controller, "BOOMERANG_MAX_TRAVEL_Y", 25.0))
 	)
-	var curve_dir: int = -1 if randf() < 0.5 else 1
+	var curve_dir: int = -1 if ActiveItemThrowPolicy.clone_randf(pending_throw) < 0.5 else 1
 	var gauntlet_context: Dictionary = get_gauntlet_context(registry)
 	var gauntlet_equipped: bool = bool(gauntlet_context.get("equipped", false))
 	var commando_speed_multiplier: float = _get_commando_boomerang_speed_multiplier(controller, registry)
 	var speed_jitter: float = (
-		randf_range(0.95, 1.05) * float(gauntlet_context.get("launch_speed_multiplier", 1.0)) * commando_speed_multiplier
+		ActiveItemThrowPolicy.clone_randf_range(pending_throw, 0.95, 1.05) * float(gauntlet_context.get("launch_speed_multiplier", 1.0)) * commando_speed_multiplier
 		if gauntlet_equipped
 		else commando_speed_multiplier
 	)
@@ -67,10 +68,10 @@ func throw_boomerang(controller: Object, owner: Object, pending_throw: Dictionar
 		"travel_t": 0.0,
 		"angle_degrees": 0.0,
 		"curve_dir": curve_dir,
-		"main_amp": _get_float(controller, "BOOMERANG_CURVE_AMPLITUDE", 60.0) * (randf_range(0.9, 1.1) if gauntlet_equipped else randf_range(0.7, 1.4)),
-		"wobble_amp": randf_range(3.0, 8.0) if gauntlet_equipped else randf_range(8.0, 20.0),
-		"wobble_freq": randf_range(2.0, 3.2) if gauntlet_equipped else randf_range(2.5, 4.5),
-		"wind_drift": randf_range(-8.0, 8.0) if gauntlet_equipped else randf_range(-25.0, 25.0),
+		"main_amp": _get_float(controller, "BOOMERANG_CURVE_AMPLITUDE", 60.0) * (ActiveItemThrowPolicy.clone_randf_range(pending_throw, 0.9, 1.1) if gauntlet_equipped else ActiveItemThrowPolicy.clone_randf_range(pending_throw, 0.7, 1.4)),
+		"wobble_amp": ActiveItemThrowPolicy.clone_randf_range(pending_throw, 3.0, 8.0) if gauntlet_equipped else ActiveItemThrowPolicy.clone_randf_range(pending_throw, 8.0, 20.0),
+		"wobble_freq": ActiveItemThrowPolicy.clone_randf_range(pending_throw, 2.0, 3.2) if gauntlet_equipped else ActiveItemThrowPolicy.clone_randf_range(pending_throw, 2.5, 4.5),
+		"wind_drift": ActiveItemThrowPolicy.clone_randf_range(pending_throw, -8.0, 8.0) if gauntlet_equipped else ActiveItemThrowPolicy.clone_randf_range(pending_throw, -25.0, 25.0),
 		"speed_jitter": speed_jitter,
 		"homing_offset_x": 0.0,
 		"homing_multiplier": float(gauntlet_context.get("homing_multiplier", 1.0)),
@@ -80,11 +81,14 @@ func throw_boomerang(controller: Object, owner: Object, pending_throw: Dictionar
 		"commando_arm_speed_multiplier": commando_speed_multiplier,
 		"target_boss_x": target_pos.x,
 		"hit_boss": false,
-		"return_wobble_phase": randf_range(0.0, TAU),
-		"return_wobble_amp": randf_range(15.0, 35.0) * (0.5 if gauntlet_equipped else 1.0),
-		"return_wobble_freq": randf_range(0.08, 0.15),
+		"return_wobble_phase": ActiveItemThrowPolicy.clone_randf_range(pending_throw, 0.0, TAU),
+		"return_wobble_amp": ActiveItemThrowPolicy.clone_randf_range(pending_throw, 15.0, 35.0) * (0.5 if gauntlet_equipped else 1.0),
+		"return_wobble_freq": ActiveItemThrowPolicy.clone_randf_range(pending_throw, 0.08, 0.15),
 		"return_ramp_t": 0.0,
 		"picked_items": [],
+		"recover_on_return": bool(pending_throw.get("recover_on_return", true)),
+		"spectral_twin_throw_clone": bool(pending_throw.get("spectral_twin_throw_clone", false)),
+		ActiveItemThrowPolicy.CLONE_RNG_KEY: pending_throw.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null),
 		"trail": [start_pos],
 	})
 
@@ -151,7 +155,11 @@ func update_boomerangs(
 				continue
 			if pos.distance_to(player_center) < 30.0:
 				if boomerang_return_callback.is_valid():
-					boomerang_return_callback.call(owner, {"picked_items": boomerang.get("picked_items", [])}, registry)
+					boomerang_return_callback.call(owner, {
+						"picked_items": boomerang.get("picked_items", []),
+						"recover_on_return": bool(boomerang.get("recover_on_return", true)),
+						"spectral_twin_throw_clone": bool(boomerang.get("spectral_twin_throw_clone", false)),
+					}, registry)
 				play_returned_audio(registry)
 				continue
 
@@ -205,7 +213,7 @@ func update_outgoing(controller: Object, boomerang: Dictionary, boss_rect: Rect2
 	var main_curve: float = sin(travel_t * PI * 1.2) * float(boomerang.get("main_amp", curve_amplitude)) * float(boomerang.get("curve_dir", 1))
 	var wobble: float = sin(travel_t * PI * float(boomerang.get("wobble_freq", 3.0))) * float(boomerang.get("wobble_amp", 12.0))
 	var drift: float = float(boomerang.get("wind_drift", 0.0)) * travel_t
-	var base_x: float = start_pos.x + main_curve + wobble + drift + randf_range(-1.5, 1.5)
+	var base_x: float = start_pos.x + main_curve + wobble + drift + ActiveItemThrowPolicy.clone_randf_range(boomerang, -1.5, 1.5)
 
 	var homing_factor: float = max(0.0, travel_t - 0.2) * homing_strength
 	var homing_offset: float = float(boomerang.get("homing_offset_x", 0.0))

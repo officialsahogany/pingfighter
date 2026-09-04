@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
+const ActiveItemThrowPolicy := preload("res://scripts/items/active_item_throw_policy.gd")
 
 
 func throw_grenade(controller: Object, owner: Object, pending_throw: Dictionary, registry: Object) -> void:
@@ -11,7 +12,7 @@ func throw_grenade(controller: Object, owner: Object, pending_throw: Dictionary,
 		direction = Vector2.UP
 	else:
 		direction = direction.normalized()
-	direction = direction.rotated(deg_to_rad(randf_range(-_get_float(controller, "GRENADE_AIM_ERROR_DEGREES"), _get_float(controller, "GRENADE_AIM_ERROR_DEGREES"))))
+	direction = direction.rotated(deg_to_rad(ActiveItemThrowPolicy.clone_randf_range(pending_throw, -_get_float(controller, "GRENADE_AIM_ERROR_DEGREES"), _get_float(controller, "GRENADE_AIM_ERROR_DEGREES"))))
 	var speed: float = _get_float(controller, "GRENADE_SPEED_PER_FRAME") * _get_commando_throw_speed_multiplier(controller, registry)
 	var velocity: Vector2 = direction * speed
 	var position: Vector2 = start_pos
@@ -38,7 +39,7 @@ func throw_flare(controller: Object, owner: Object, pending_throw: Dictionary, r
 		direction = Vector2.UP
 	else:
 		direction = direction.normalized()
-	direction = direction.rotated(deg_to_rad(randf_range(-_get_float(controller, "FLARE_AIM_ERROR_DEGREES"), _get_float(controller, "FLARE_AIM_ERROR_DEGREES"))))
+	direction = direction.rotated(deg_to_rad(ActiveItemThrowPolicy.clone_randf_range(pending_throw, -_get_float(controller, "FLARE_AIM_ERROR_DEGREES"), _get_float(controller, "FLARE_AIM_ERROR_DEGREES"))))
 	var speed: float = _get_float(controller, "FLARE_SPEED_PER_FRAME") * _get_commando_throw_speed_multiplier(controller, registry)
 	var velocity: Vector2 = direction * speed
 	var position: Vector2 = start_pos

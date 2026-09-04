@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
+const ActiveItemThrowPolicy := preload("res://scripts/items/active_item_throw_policy.gd")
 
 
 func throw_tear_gas(controller: Object, owner: Object, pending_throw: Dictionary, registry: Object) -> void:
@@ -11,7 +12,8 @@ func throw_tear_gas(controller: Object, owner: Object, pending_throw: Dictionary
 		direction = Vector2.UP
 	else:
 		direction = direction.normalized()
-	direction = direction.rotated(deg_to_rad(randf_range(
+	direction = direction.rotated(deg_to_rad(ActiveItemThrowPolicy.clone_randf_range(
+		pending_throw,
 		-_get_float(controller, "TEAR_GAS_AIM_ERROR_DEGREES"),
 		_get_float(controller, "TEAR_GAS_AIM_ERROR_DEGREES")
 	)))

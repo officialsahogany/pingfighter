@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
+const ActiveItemThrowPolicy := preload("res://scripts/items/active_item_throw_policy.gd")
 
 
 func throw_soap(controller: Object, owner: Object, pending_throw: Dictionary, registry: Object) -> void:
@@ -23,7 +24,7 @@ func throw_soap(controller: Object, owner: Object, pending_throw: Dictionary, re
 		),
 		"target_position": target_pos,
 		"rotation_degrees": 0.0,
-		"rotation_speed": randf_range(5.0, 10.0) * (-1.0 if randf() < 0.5 else 1.0),
+		"rotation_speed": ActiveItemThrowPolicy.clone_randf_range(pending_throw, 5.0, 10.0) * (-1.0 if ActiveItemThrowPolicy.clone_randf(pending_throw) < 0.5 else 1.0),
 		"trail": [start_pos],
 	})
 

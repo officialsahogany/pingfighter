@@ -119,6 +119,7 @@ const PERK_ICON_PATHS := {
 	"linked_arsenal": "res://assets/sprites/perks/fusion_byproducts/linked_arsenal_orb.png",
 	"returning_light_step": "res://assets/sprites/perks/fusion_byproducts/returning_light_step_orb.png",
 	"spellbreaker_guard": "res://assets/sprites/perks/fusion_byproducts/spellbreaker_guard_orb.png",
+	"spectral_twin_throw": "res://assets/sprites/perks/fusion_byproducts/spectral_twin_throw_orb.png",
 	"overflow": "res://assets/sprites/perks/fusion_byproducts/overflow_orb.png",
 	"magnet_burst": "res://assets/sprites/perks/fusion_byproducts/magnet_burst_orb.png",
 	"lingpet_resonance": "res://assets/sprites/perks/fusion_byproducts/lingpet_resonance_orb.png",
@@ -175,6 +176,7 @@ const PERK_SHEET_PATHS := {
 	"linked_arsenal": "res://assets/sprites/perks/fusion_byproducts/linked_arsenal_orb_sheet.png",
 	"returning_light_step": "res://assets/sprites/perks/fusion_byproducts/returning_light_step_orb_sheet.png",
 	"spellbreaker_guard": "res://assets/sprites/perks/fusion_byproducts/spellbreaker_guard_orb_sheet.png",
+	"spectral_twin_throw": "res://assets/sprites/perks/fusion_byproducts/spectral_twin_throw_orb_sheet.png",
 }
 
 # The peerless-Mugong seals use two-second AutoSprite internal-motion loops.
@@ -202,6 +204,7 @@ const PERK_SHEET_FRAME_INTERVAL_MSEC := {
 	"linked_arsenal": 250.0,
 	"returning_light_step": 250.0,
 	"spellbreaker_guard": 250.0,
+	"spectral_twin_throw": 250.0,
 }
 
 const SKILL_ICON_PATHS := {

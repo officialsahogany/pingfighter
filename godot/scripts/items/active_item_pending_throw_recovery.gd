@@ -2,19 +2,9 @@ extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const RuntimePerkModalTimeShift := preload("res://scripts/core/runtime_perk_modal_time_shift.gd")
+const ActiveItemThrowPolicy := preload("res://scripts/items/active_item_throw_policy.gd")
 
 const BACKUP_MODAL_TIME_KEYS: Array[String] = ["last_item_use_msec"]
-
-const THROW_WINDUP_ITEM_NAMES := {
-	"grenade": true,
-	"flare": true,
-	"tear_gas": true,
-	"dynamite": true,
-	"molotov": true,
-	"boomerang": true,
-	"banana": true,
-	"soap": true,
-}
 
 var pending_throw_item_backup: Dictionary = {}
 
@@ -71,7 +61,7 @@ func backup_pending_throw_item(
 ) -> void:
 	var item_name: String = str(item_data.get("name", item_data.get("effect", "")))
 	var effect_name: String = str(item_data.get("effect", item_name))
-	if not bool(THROW_WINDUP_ITEM_NAMES.get(item_name, THROW_WINDUP_ITEM_NAMES.get(effect_name, false))):
+	if not ActiveItemThrowPolicy.is_throw_windup_item(item_name) and not ActiveItemThrowPolicy.is_throw_windup_item(effect_name):
 		return
 	if not _is_throw_windup_active(throw_controller):
 		return

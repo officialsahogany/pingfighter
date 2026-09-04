@@ -2,6 +2,7 @@ extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const RuntimePerkModalTimeShift := preload("res://scripts/core/runtime_perk_modal_time_shift.gd")
+const PerkFusionSpectralTwinThrowState := preload("res://scripts/characters/perk_fusion_spectral_twin_throw_state.gd")
 const ActiveItemThrowActivation := preload("res://scripts/items/active_item_throw_activation.gd")
 const ActiveItemThrowBanana := preload("res://scripts/items/active_item_throw_banana.gd")
 const ActiveItemThrowBoomerang := preload("res://scripts/items/active_item_throw_boomerang.gd")
@@ -623,6 +624,13 @@ func _update_throw_windups(owner: Object, registry: Object) -> void:
 
 
 func _release_pending_throw(owner: Object, pending_throw: Dictionary, registry: Object) -> void:
+	_dispatch_pending_throw(owner, pending_throw, registry)
+	var clone: Dictionary = _build_spectral_twin_throw_clone(pending_throw, registry)
+	if not clone.is_empty():
+		_dispatch_pending_throw(owner, clone, registry)
+
+
+func _dispatch_pending_throw(owner: Object, pending_throw: Dictionary, registry: Object) -> void:
 	throw_windup.release_pending_throw(
 		self,
 		owner,
@@ -639,6 +647,24 @@ func _release_pending_throw(owner: Object, pending_throw: Dictionary, registry: 
 			"spider_mine": Callable(self, "_throw_spider_mine"),
 		},
 		Callable(self, "_throw_grenade")
+	)
+
+
+func _build_spectral_twin_throw_clone(pending_throw: Dictionary, registry: Object) -> Dictionary:
+	if not PerkFusionSpectralTwinThrowState.can_attempt(pending_throw):
+		return {}
+	var runtime_perk_state: Object = _get_instance(registry, "runtime_perk_state")
+	if runtime_perk_state == null or not runtime_perk_state.has_method("has_perk_fusion_byproduct"):
+		return {}
+	if not bool(runtime_perk_state.has_perk_fusion_byproduct(PerkFusionSpectralTwinThrowState.BYPRODUCT_ID)):
+		return {}
+	var roll_unit := randf()
+	if pending_throw.has(PerkFusionSpectralTwinThrowState.FORCED_ROLL_KEY):
+		roll_unit = float(pending_throw.get(PerkFusionSpectralTwinThrowState.FORCED_ROLL_KEY, roll_unit))
+	return PerkFusionSpectralTwinThrowState.build_clone_pending_throw(
+		pending_throw,
+		roll_unit,
+		FIELD_WIDTH
 	)
 
 

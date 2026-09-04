@@ -32,6 +32,8 @@ func handle_return(
 			pickup_feedback_callback
 		)
 
+	if not bool(payload.get("recover_on_return", true)):
+		return
 	var boomerang_item: Dictionary = item_catalog.build_item_by_name("boomerang")
 	if boomerang_item.is_empty():
 		return

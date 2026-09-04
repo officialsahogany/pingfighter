@@ -15,6 +15,7 @@ const RARE_BYPRODUCT_IDS := {
 	"linked_arsenal": true,
 	"returning_light_step": true,
 	"spellbreaker_guard": true,
+	"spectral_twin_throw": true,
 }
 
 

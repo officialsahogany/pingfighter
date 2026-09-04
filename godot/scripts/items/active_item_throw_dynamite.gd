@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
+const ActiveItemThrowPolicy := preload("res://scripts/items/active_item_throw_policy.gd")
 
 
 func throw_dynamite(controller: Object, owner: Object, pending_throw: Dictionary, registry: Object) -> void:
@@ -29,7 +30,7 @@ func throw_dynamite(controller: Object, owner: Object, pending_throw: Dictionary
 		),
 		"target_position": target_pos,
 		"rotation_degrees": 0.0,
-		"rotation_speed": randf_range(5.0, 15.0),
+		"rotation_speed": ActiveItemThrowPolicy.clone_randf_range(pending_throw, 5.0, 15.0),
 		"trail": [start_pos],
 	})
 
