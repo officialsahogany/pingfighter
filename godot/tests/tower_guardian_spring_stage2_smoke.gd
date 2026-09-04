@@ -214,17 +214,57 @@ func _verify_effective_stat_projection_and_caps() -> void:
 	var original_training_flag := PerkConversionFlags.is_enabled()
 	PerkConversionFlags.debug_set_enabled(true)
 	runtime_state.runtime_skill_levels["training_mastery"] = 3
+	var move_speed_training_card: Dictionary = PhysiqueTrainingCatalog.new().build_card(
+		"physique_move_speed",
+		0
+	)
 	_expect(
 		runtime_state._apply_physique_training_choice(
-			PhysiqueTrainingCatalog.new().build_card("physique_move_speed", 0),
+			move_speed_training_card,
 			null,
 			null
 		),
 		"prayer composition fixture must apply one numeric training"
 	)
 	_expect(is_equal_approx(runtime_state.get_physique_training_multiplier(), 1.7), "3-star Training Mastery must use the canonical 1.7 multiplier")
-	_expect(is_equal_approx(runtime_state.get_player_speed_multiplier(), 1.128), "prayer +6 percentage points and amplified 4% training must compose to +12.8%")
-	print("tower_guardian_spring_stage2_smoke: prayer=+3%/count mastery=1.7 combined_move=1.128")
+	var training_amount_pct := float(move_speed_training_card.get("training_amount", 0.0))
+	var training_mastery_multiplier := runtime_state.get_physique_training_multiplier()
+	var prayer_bonus_pct := runtime_state.get_tower_spring_prayer_bonus_pct()
+	# Production composes amplified training and prayer as percentage points:
+	# (3.0 * 1.7 + 6.0) / 100.0 + 1.0 = 1.111.
+	var expected_player_speed_multiplier := (
+		1.0
+		+ (
+			training_amount_pct * training_mastery_multiplier
+			+ prayer_bonus_pct
+		) / 100.0
+	)
+	_expect(
+		is_equal_approx(training_amount_pct, 3.0),
+		"EB rev1 move-speed training must expose its production 3 percent amount"
+	)
+	_expect(
+		is_equal_approx(
+			runtime_state.get_player_speed_multiplier(),
+			expected_player_speed_multiplier
+		),
+		"prayer +%.1f percentage points and amplified %.1f%% training must compose to %.3f"
+		% [
+			prayer_bonus_pct,
+			training_amount_pct * training_mastery_multiplier,
+			expected_player_speed_multiplier,
+		]
+	)
+	print(
+		"tower_guardian_spring_stage2_smoke: prayer=+3%%/count mastery=%.1f combined_move=%.3f formula=(%.1f*%.1f+%.1f)/100"
+		% [
+			training_mastery_multiplier,
+			expected_player_speed_multiplier,
+			training_amount_pct,
+			training_mastery_multiplier,
+			prayer_bonus_pct,
+		]
+	)
 	PerkConversionFlags.debug_set_enabled(original_training_flag)
 	runtime_state.set_tower_spring_prayer_count(100)
 	_expect(runtime_state.get_active_item_cooldown_msec(100000) == 5000, "cooldown prayer reduction must respect the 95 percent cap")

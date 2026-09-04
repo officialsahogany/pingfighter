@@ -212,7 +212,8 @@ func _verify_spring_grant_reaches_next_battle_chosik_slots() -> void:
 		flow.call("_complete_map_transition")
 	_expect(not flow.is_active(), "next combat entry must close the Tower map overlay")
 
-	var battle_skill_context := Stage1PillarUiLayout.new().build_skill_orb_context({
+	var pillar_ui_layout := Stage1PillarUiLayout.new()
+	var battle_skill_context := pillar_ui_layout.build_skill_orb_context({
 		"selected_character_type": "smasher",
 		"skill_config_snapshot": skill_config.get_snapshot(),
 	}, null)
@@ -232,6 +233,19 @@ func _verify_spring_grant_reaches_next_battle_chosik_slots() -> void:
 		int(runtime_state.runtime_skill_levels.get(CommonSkillCatalog.SOUL_SUMMON_ART_ID, 0)) == 1,
 		"guardian spring must preserve the common active-skill runtime level bridge"
 	)
+
+	# This smoke owns every RefCounted it constructs. Break the registry cycle and
+	# drop the final fixture references before SceneTree quits so prewarmed texture
+	# caches release their RIDs while the rendering server is still alive.
+	flow.call("_reset_runtime_state")
+	registry.instances.clear()
+	flow = null
+	pillar_ui_layout = null
+	skill_config = null
+	runtime_catalog = null
+	runtime_state = null
+	registry = null
+	owner = null
 
 
 func _find_battle_target(targets: Array) -> Dictionary:

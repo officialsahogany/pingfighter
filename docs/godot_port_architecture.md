@@ -5189,8 +5189,10 @@ and snapshots stay in host coordinates.
 
 The default-off `tower_ascent_flow_owner.gd` remains the sole stable public
 facade for the generated 12-floor flow. It inherits an eager, behavior-preserving
-owner chain: `tower_ascent_flow_runtime.gd` coordinates lifecycle/input/update/
-draw; `tower_ascent_flow_snapshot_progress.gd` owns full-graph snapshots and
+owner chain: `tower_ascent_flow_runtime.gd` coordinates run lifecycle/input/
+update/draw; `tower_ascent_flow_map_overlay_runtime.gd` owns map-overlay open/
+close, pointer drag/zoom, transition fade, and repeated floor reveal;
+`tower_ascent_flow_snapshot_progress.gd` owns full-graph snapshots and
 pending-reward journals; `tower_ascent_flow_ending_progress.gd` owns ending,
 settlement, gauntlet, and defeat progression; `tower_ascent_flow_node_progress.gd`
 owns node-modal routing; `tower_ascent_flow_economy_progress.gd` owns run economy

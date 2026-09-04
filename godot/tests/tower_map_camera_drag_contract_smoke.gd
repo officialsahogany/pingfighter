@@ -381,10 +381,16 @@ func _verify_event_route_and_hot_path_contracts() -> void:
 	var runtime_source := FileAccess.get_file_as_string(
 		"res://scripts/tower_ascent/tower_ascent_flow_runtime.gd"
 	)
+	var map_overlay_runtime_source := FileAccess.get_file_as_string(
+		"res://scripts/tower_ascent/tower_ascent_flow_map_overlay_runtime.gd"
+	)
 	var drag_state_source := FileAccess.get_file_as_string(
 		"res://scripts/tower_ascent/tower_ascent_map_drag_state.gd"
 	)
-	_expect(runtime_source.find("InputEventMouseMotion") >= 0, "production Tower flow must consume routed pointer events")
+	_expect(
+		map_overlay_runtime_source.find("InputEventMouseMotion") >= 0,
+		"production Tower map-overlay owner must consume routed pointer events"
+	)
 	_expect(runtime_source.find("get_snapshot") < 0, "GRT-019: S3 must not add a shared input snapshot consumer")
 	_expect(drag_state_source.find("get_snapshot") < 0, "GRT-019: drag state must stay event-driven")
 	_expect(drag_state_source.find("duplicate(") < 0, "GRT-003: pointer motion must not deep-copy state")

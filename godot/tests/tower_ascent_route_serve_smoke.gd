@@ -2389,22 +2389,28 @@ func _verify_production_source_uses_serve_contract_without_aim_input() -> void:
 	_expect(legacy_serve_source.find("PLAYER_AUTO_SERVE_DELAY") >= 0, "ordinary combat auto-serve timing must remain intact")
 	for retired_aim_input in ["KEY_LEFT", "KEY_RIGHT", "_launch_selector"]:
 		_expect(flow_source.find(retired_aim_input) < 0, "ROUTE_AIM must not retain deterministic aim input: %s" % retired_aim_input)
-	var map_pointer_start := flow_source.find(
+	# 수리R4(50bafadae)가 지도 오버레이 소유자를 tower_ascent_flow_map_overlay_runtime.gd 로
+	# 분리했다(flow_runtime 이 그것을 상속). 포인터 입력 격리 단언은 새 소유 파일을 읽는다.
+	var map_overlay_source := FileAccess.get_file_as_string(
+		"res://scripts/tower_ascent/tower_ascent_flow_map_overlay_runtime.gd"
+	)
+	var map_pointer_start := map_overlay_source.find(
 		"func _handle_fullscreen_map_pointer_input"
 	)
-	var map_pointer_end := flow_source.find("\nfunc ", map_pointer_start + 1)
+	var map_pointer_end := map_overlay_source.find("\nfunc ", map_pointer_start + 1)
 	_expect(
 		map_pointer_start >= 0 and map_pointer_end > map_pointer_start,
 		"fullscreen map pointer input must remain isolated from ROUTE_AIM"
 	)
 	if map_pointer_start >= 0 and map_pointer_end > map_pointer_start:
-		var map_pointer_source := flow_source.substr(
+		var map_pointer_source := map_overlay_source.substr(
 			map_pointer_start,
 			map_pointer_end - map_pointer_start
 		)
 		var non_map_pointer_source := (
-			flow_source.substr(0, map_pointer_start)
-			+ flow_source.substr(map_pointer_end)
+			map_overlay_source.substr(0, map_pointer_start)
+			+ map_overlay_source.substr(map_pointer_end)
+			+ flow_source
 		)
 		_expect(
 			map_pointer_source.find("InputEventMouseMotion") >= 0,

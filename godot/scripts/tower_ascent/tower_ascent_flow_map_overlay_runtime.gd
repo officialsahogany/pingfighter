@@ -1,0 +1,418 @@
+extends "res://scripts/tower_ascent/tower_ascent_flow_snapshot_progress.gd"
+
+
+func open_map_overlay(
+	owner: Object,
+	registry: Object,
+	context: Dictionary = {}
+) -> bool:
+	return _open_map_overlay(owner, registry, context, false)
+
+
+func open_runtime_perk_choice_map_preview(
+	owner: Object,
+	registry: Object,
+	context: Dictionary = {}
+) -> bool:
+	if not _is_runtime_perk_choice_active(registry):
+		return false
+	return _open_map_overlay(owner, registry, context, true)
+
+
+func _open_map_overlay(
+	owner: Object,
+	registry: Object,
+	context: Dictionary,
+	read_only: bool
+) -> bool:
+	if (
+		not TowerAscentFeatureFlags.is_vertical_slice_enabled()
+		or _map_overlay_active
+		or _floor_reveal_state.is_pending()
+		or _route_arrival_flash_state.is_active()
+	):
+		return false
+	if _map_overlay_closing:
+		_finish_map_overlay_close()
+	if _active and _phase not in [PHASE_ROUTE_AIM, PHASE_MAP_TRANSITION]:
+		return false
+	if _graph_nodes.is_empty():
+		var prepare_context := context.duplicate(true)
+		prepare_context["registry"] = registry
+		if not prepare_vertical_slice_combat(owner, prepare_context):
+			return false
+	var lifecycle_result := {"accepted": true, "changed": false}
+	if not read_only:
+		lifecycle_result = _modal_lifecycle.enter(owner, registry)
+		if not bool(lifecycle_result.get("accepted", false)):
+			return false
+	_map_drag_state.reset_surface()
+	_map_overlay_active = true
+	_map_overlay_closing = false
+	_map_overlay_read_only = read_only
+	_map_overlay_lifecycle_owned = bool(lifecycle_result.get("changed", false))
+	_map_overlay_owner = weakref(owner) if owner != null else null
+	_map_overlay_registry = weakref(registry) if registry != null else null
+	_transition_fade_state.begin_map_overlay_open()
+	_request_redraw(owner)
+	return true
+
+
+func close_map_overlay() -> bool:
+	if not _map_overlay_active:
+		return false
+	_map_drag_state.reset_surface()
+	_map_overlay_active = false
+	_map_overlay_closing = true
+	_transition_fade_state.begin_map_overlay_close()
+	if _map_overlay_lifecycle_owned:
+		_modal_lifecycle.leave()
+	_map_overlay_lifecycle_owned = false
+	_request_redraw(_map_overlay_owner_value())
+	return true
+
+
+func _finish_map_overlay_close() -> void:
+	if not _map_overlay_closing:
+		return
+	var owner := _map_overlay_owner_value()
+	_map_overlay_closing = false
+	_map_overlay_read_only = false
+	_map_overlay_owner = null
+	_map_overlay_registry = null
+	_request_redraw(owner)
+
+
+func is_map_overlay_active() -> bool:
+	return _map_overlay_active
+
+
+func is_map_overlay_read_only() -> bool:
+	return _map_overlay_active and _map_overlay_read_only
+
+
+func get_phase_name() -> String:
+	if _map_overlay_active:
+		return "MAP_OVERLAY"
+	match _phase:
+		PHASE_NODE_MODAL:
+			return "NODE_MODAL"
+		PHASE_ROUTE_AIM:
+			return "ROUTE_AIM"
+		PHASE_MAP_TRANSITION:
+			return "MAP_TRANSITION"
+		PHASE_FAKE_ENDING_TEASER:
+			return "FAKE_ENDING_TEASER"
+		PHASE_ENDING_CHOICE:
+			return "ENDING_CHOICE"
+		PHASE_RUN_SETTLEMENT:
+			return "RUN_SETTLEMENT"
+		PHASE_GAUNTLET_TRANSITION:
+			return "GAUNTLET_TRANSITION"
+	return "COMBAT"
+
+
+func can_open_map_overlay() -> bool:
+	return (
+		TowerAscentFeatureFlags.is_vertical_slice_enabled()
+		and not _map_overlay_active
+		and not _floor_reveal_state.is_pending()
+		and not _route_arrival_flash_state.is_active()
+		and (not _active or _phase in [PHASE_ROUTE_AIM, PHASE_MAP_TRANSITION])
+	)
+
+
+func _is_map_toggle_event(event: InputEvent) -> bool:
+	if not (event is InputEventKey):
+		return false
+	var key_event := event as InputEventKey
+	return (
+		key_event.pressed
+		and not key_event.echo
+		and (key_event.keycode == KEY_M or key_event.physical_keycode == KEY_M)
+	)
+
+
+func _is_map_close_event(event: InputEvent) -> bool:
+	if _is_map_toggle_event(event):
+		return true
+	if not (event is InputEventKey):
+		return false
+	var key_event := event as InputEventKey
+	return (
+		key_event.pressed
+		and not key_event.echo
+		and (key_event.keycode == KEY_ESCAPE or key_event.physical_keycode == KEY_ESCAPE)
+	)
+
+
+func _handle_fullscreen_map_pointer_input(
+	event: InputEvent,
+	allow_node_selection: bool
+) -> bool:
+	if event is InputEventMouseMotion:
+		if _map_drag_state.is_press_active():
+			_map_drag_state.update_pointer((event as InputEventMouseMotion).position)
+		return true
+	if not (event is InputEventMouseButton):
+		return false
+	var mouse_event := event as InputEventMouseButton
+	if (
+		_floor_reveal_state.has_visible_animation_started()
+		and mouse_event.button_index == MOUSE_BUTTON_LEFT
+		and mouse_event.pressed
+	):
+		# The reveal repeats every newly reached floor, so a single click skips its
+		# remaining presentation. It is consumed here and cannot also begin a drag.
+		_floor_reveal_state.skip()
+		_complete_pending_floor_reveal()
+		return true
+	if (
+		mouse_event.pressed
+		and mouse_event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]
+	):
+		return _apply_fullscreen_map_wheel_zoom(mouse_event)
+	if mouse_event.button_index != MOUSE_BUTTON_LEFT:
+		return false
+	if mouse_event.pressed:
+		_map_drag_state.begin_press(
+			mouse_event.position,
+			_renderer.get_last_fullscreen_camera_offset()
+		)
+		return true
+	var release_kind := int(_map_drag_state.release(mouse_event.position))
+	if (
+		allow_node_selection
+		and release_kind == TowerAscentMapDragState.RELEASE_CLICK
+	):
+		# Pointer selection is presentation-only focus. Route commitment remains
+		# owned by the selector-ball collision path, so an M-key inspection click
+		# cannot advance authoritative run state.
+		_map_drag_state.select_node(
+			_renderer.resolve_fullscreen_node_id_at_screen_position(
+				mouse_event.position
+			)
+		)
+	return release_kind != TowerAscentMapDragState.RELEASE_NONE
+
+
+func _apply_fullscreen_map_wheel_zoom(mouse_event: InputEventMouseButton) -> bool:
+	var camera_model: Dictionary = _renderer.get_last_fullscreen_camera_model()
+	if camera_model.is_empty():
+		return true
+	var current_zoom := float(camera_model.get(
+		"render_zoom_multiplier",
+		camera_model.get("zoom_multiplier", 1.0)
+	))
+	var wheel_notches := maxf(0.01, absf(mouse_event.factor))
+	var zoom_step := pow(
+		TowerAscentTuning.TEMP_MAP_WHEEL_ZOOM_STEP_MULTIPLIER,
+		wheel_notches
+	)
+	var requested_zoom := (
+		current_zoom * zoom_step
+		if mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP
+		else current_zoom / zoom_step
+	)
+	var minimum_zoom := float(camera_model.get(
+		"minimum_fit_all_zoom",
+		TowerAscentMapCameraModel.minimum_fit_all_zoom(
+			camera_model.get("view_rect", Rect2()),
+			camera_model.get("world_rect", Rect2())
+		)
+	))
+	var zoom_override := TowerAscentMapCameraModel.build_cursor_zoom_override(
+		camera_model,
+		mouse_event.position,
+		requested_zoom,
+		minimum_zoom,
+		float(camera_model.get(
+			"maximum_zoom",
+			TowerAscentTuning.TEMP_MAP_WHEEL_ZOOM_MAX
+		))
+	)
+	if not zoom_override.is_empty():
+		_map_drag_state.apply_zoom_override(
+			float(zoom_override.get("render_zoom_multiplier", current_zoom)),
+			zoom_override.get("offset", Vector2.ZERO)
+		)
+		_request_redraw(
+			_map_overlay_owner_value() if _map_overlay_active else _active_owner
+		)
+	return true
+
+
+func get_map_drag_threshold_screen_px() -> float:
+	return float(_map_drag_state.get_threshold_screen_px())
+
+
+func is_map_camera_dragging() -> bool:
+	return bool(_map_drag_state.is_dragging())
+
+
+func has_map_camera_manual_override() -> bool:
+	return bool(_map_drag_state.has_manual_camera_override())
+
+
+func get_map_camera_manual_offset() -> Vector2:
+	return _map_drag_state.get_manual_camera_offset()
+
+
+func reanchor_map_camera_manual_offset(
+	anchor_screen_position: Vector2,
+	previous_camera_offset: Vector2,
+	previous_manual_camera_offset: Vector2,
+	previous_zoom_multiplier: float,
+	next_zoom_multiplier: float
+) -> Vector2:
+	if (
+		not _map_drag_state.has_manual_camera_override()
+		or _map_drag_state.has_manual_zoom_override()
+	):
+		return _map_drag_state.get_manual_camera_offset()
+	var manual_camera_offset: Vector2 = _map_drag_state.get_manual_camera_offset()
+	var safe_previous_zoom := maxf(0.001, previous_zoom_multiplier)
+	var safe_next_zoom := maxf(0.001, next_zoom_multiplier)
+	var reanchored_offset := TowerAscentMapCameraModel.cursor_anchored_offset(
+		anchor_screen_position,
+		previous_camera_offset,
+		safe_previous_zoom,
+		safe_next_zoom
+	)
+	# Start from the previously applied (and therefore clamped) camera. Carry
+	# only pointer movement received since that frame through the zoom ratio;
+	# fitted-axis overflow from an older drag must never reopen as latent pan.
+	reanchored_offset += (
+		(manual_camera_offset - previous_manual_camera_offset)
+		* (safe_next_zoom / safe_previous_zoom)
+	)
+	_map_drag_state.reanchor_manual_camera_offset(reanchored_offset)
+	return reanchored_offset
+
+
+func has_map_camera_manual_zoom_override() -> bool:
+	return bool(_map_drag_state.has_manual_zoom_override())
+
+
+func get_map_camera_manual_zoom_multiplier() -> float:
+	return float(_map_drag_state.get_manual_zoom_multiplier())
+
+
+func get_map_pointer_selected_node_id() -> String:
+	return str(_map_drag_state.get_selected_node_id())
+
+
+func _update_map_transition_with_floor_reveal(delta: float) -> void:
+	if _floor_reveal_state.is_pending():
+		if not _floor_reveal_state.has_visible_animation_started():
+			var transition_finished := bool(
+				_transition_fade_state.update_map_transition(delta)
+			)
+			_map_transition_progress = _transition_fade_state.get_map_transition_progress()
+			if transition_finished:
+				# Defensive only: the map becomes visible near the start of the timeline,
+				# so a pending reveal must normally take ownership before completion.
+				_floor_reveal_state.cancel()
+				_complete_map_transition()
+				return
+			if bool(get_map_transition_visual_model().get("map_visible", false)):
+				_floor_reveal_state.begin_visible_animation()
+			return
+		if _floor_reveal_state.update(delta):
+			_complete_pending_floor_reveal()
+		return
+	var transition_finished := bool(
+		_transition_fade_state.update_map_transition(delta)
+	)
+	_map_transition_progress = _transition_fade_state.get_map_transition_progress()
+	if transition_finished:
+		_complete_map_transition()
+
+
+func _complete_pending_floor_reveal() -> void:
+	var revealed_floor: int = int(_floor_reveal_state.finish())
+	if revealed_floor <= 0:
+		return
+	_run_state.reveal_floor(revealed_floor)
+
+
+func get_floor_reveal_visual_model() -> Dictionary:
+	var model: Dictionary = _floor_reveal_state.get_visual_model(
+		_run_state.get_revealed_floor()
+	)
+	# The reveal-owned clock ran 0 -> 2s and reset, so clouds froze at idle and
+	# snapped around each reveal. The ambient clock is monotone across both.
+	model["drift_time_sec"] = _map_ambient_drift_sec
+	return model
+
+
+func is_floor_reveal_pending() -> bool:
+	return bool(_floor_reveal_state.is_pending())
+
+
+func should_draw_fullscreen_map() -> bool:
+	if get_phase_name() != "MAP_TRANSITION":
+		return true
+	return bool(_transition_fade_state.get_map_transition_visual_model().get("map_visible", false))
+
+
+func get_map_transition_visual_model() -> Dictionary:
+	return _transition_fade_state.get_map_transition_visual_model()
+
+
+func get_fullscreen_fade_alpha() -> float:
+	if _map_overlay_closing:
+		return 1.0 - _transition_fade_state.get_map_overlay_fade_progress()
+	var phase_name := get_phase_name()
+	if phase_name == "MAP_TRANSITION":
+		return float(get_map_transition_visual_model().get("blackout_alpha", 0.0))
+	if phase_name == "NODE_MODAL":
+		return 1.0 - _transition_fade_state.get_node_modal_fade_progress()
+	if phase_name == "MAP_OVERLAY":
+		return 1.0 - _transition_fade_state.get_map_overlay_fade_progress()
+	return 0.0
+
+
+func is_map_overlay_closing() -> bool:
+	return _map_overlay_closing
+
+
+func _map_overlay_owner_value() -> Object:
+	if _map_overlay_owner is WeakRef:
+		return (_map_overlay_owner as WeakRef).get_ref()
+	return null
+
+
+func _map_overlay_registry_value() -> Object:
+	if _map_overlay_registry is WeakRef:
+		return (_map_overlay_registry as WeakRef).get_ref()
+	return null
+
+
+func _is_runtime_perk_choice_active(registry: Object) -> bool:
+	if registry == null:
+		return false
+	for method_name in ["get_instance", "get_cached_instance"]:
+		if not registry.has_method(method_name):
+			continue
+		var runtime_state: Variant = registry.call(method_name, "runtime_perk_state")
+		if (
+			runtime_state is Object
+			and runtime_state != null
+			and runtime_state.has_method("is_choice_active")
+		):
+			return bool(runtime_state.call("is_choice_active"))
+	return false
+
+
+func set_transition_progress_for_qa(progress: float) -> void:
+	_transition_fade_state.set_map_transition_progress_for_qa(progress)
+	_map_transition_progress = _transition_fade_state.get_map_transition_progress()
+
+
+func set_node_modal_fade_progress_for_qa(progress: float) -> void:
+	_transition_fade_state.set_node_modal_fade_progress_for_qa(progress)
+
+
+func set_map_overlay_fade_progress_for_qa(progress: float) -> void:
+	_transition_fade_state.set_map_overlay_fade_progress_for_qa(progress)

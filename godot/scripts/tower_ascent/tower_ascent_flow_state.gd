@@ -212,6 +212,7 @@ var _renderer: Object = TowerAscentFlowRenderer.new()
 var _map_drag_state: Object = TowerAscentMapDragState.new()
 var _floor_reveal_state: Object = TowerAscentFloorRevealState.new()
 var _map_generator: Object = TowerAscentMapGenerator.new()
+var _boss_registry: Object = TowerAscentBossRegistry.new()
 var _route_candidate_policy: Object = TowerAscentRouteCandidatePolicy.new()
 var _route_serve_runtime: Object = TowerAscentRouteServeRuntime.new()
 var _shop_inventory_builder: Object = TowerAscentShopInventory.new()
@@ -781,7 +782,7 @@ func _warn_boss_identity_mismatch(
 	node: Dictionary,
 	opening_stage1_variant: String = ""
 ) -> bool:
-	var report := TowerAscentBossRegistry.new().analyze_boss_node_identity(
+	var report: Dictionary = _boss_registry.analyze_boss_node_identity(
 		node,
 		opening_stage1_variant
 	)

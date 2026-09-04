@@ -11490,7 +11490,9 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
 - `scripts/tower_ascent/tower_ascent_flow_owner.gd` is the stable one-line
   compatibility facade for the default-off generated run-map flow. Its eager
   inheritance chain splits ownership without changing the public API:
-  `tower_ascent_flow_runtime.gd` owns lifecycle/input/update/draw coordination;
+  `tower_ascent_flow_runtime.gd` owns run lifecycle/input/update/draw
+  coordination; `tower_ascent_flow_map_overlay_runtime.gd` owns map-overlay
+  open/close, pointer drag/zoom, transition fade, and repeated floor reveal;
   `tower_ascent_flow_snapshot_progress.gd` owns full-graph snapshot recovery and
   pending-reward journals; `tower_ascent_flow_ending_progress.gd` owns floor 9
   judgment/choice, settlement, floor 11 gauntlet, floor 12 true ending, and
@@ -11777,4 +11779,3 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   both spring shaders; `WARMUP_DRAW_STEPS` moves 30 to 31 in lockstep with
   `battle_shader_pso_coverage_seal_smoke`. Approved ritual durations
   (palm 3.4 + 0.4, acceptance 3.0) are unchanged.
-

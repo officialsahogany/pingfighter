@@ -341,9 +341,17 @@ func _verify_rest_hero_adapter() -> void:
 		"campfire adapter must reach the shared RPG monologue before the menu"
 	)
 	_expect(
+		_finish_current_campfire_dialogue_typing(modal),
+		"the first RPG activation fixture must wait for the current line to finish typing"
+	)
+	_expect(
 		modal.advance_campfire_intro_dialogue()
 		and modal.is_campfire_intro_dialogue_phase(),
 		"the first RPG activation must reveal the monologue without opening the menu"
+	)
+	_expect(
+		_finish_current_campfire_dialogue_typing(modal),
+		"the second RPG activation fixture must wait for the current line to finish typing"
 	)
 	_expect(
 		modal.advance_campfire_intro_dialogue()
@@ -561,6 +569,17 @@ func _count_area_rects(rects: Array) -> int:
 		if rect_value is Rect2 and (rect_value as Rect2).has_area():
 			count += 1
 	return count
+
+
+func _finish_current_campfire_dialogue_typing(modal: Object) -> bool:
+	for _step in range(20):
+		var debug_state: Dictionary = modal.get_campfire_presentation_debug_state()
+		if not bool(debug_state.get("typing", false)):
+			return true
+		modal.advance_campfire_presentation(0.5)
+	return not bool(
+		modal.get_campfire_presentation_debug_state().get("typing", false)
+	)
 
 
 func _find_action_index(actions: Array, action_id: String) -> int:
