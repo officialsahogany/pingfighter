@@ -1,5 +1,9 @@
 extends RefCounted
 
+const RitualFxHost := preload(
+	"res://scripts/tower_ascent/tower_guardian_spring_ritual_fx_host.gd"
+)
+
 const BASE_VIEW_SIZE := Vector2(760.0, 750.0)
 const PHASE_CLOSED := "closed"
 const PHASE_STATUE := "statue"
@@ -62,6 +66,65 @@ var _forced_cleanup_count := 0
 var _confirmation_selection := 0
 var _confirmation_decline_count := 0
 var _acquisition_target_pos := Vector2(380.0, 690.0)
+# GRT-063: 호스트 생성 소유자가 실제로 존재해야 한다. 호출자가 0 이면 호스트는
+# 영영 null 이고 아무것도 그리지 않은 채 조용히 성공한다. 여기서의 생성 소유자는
+# 타워 진입 프리웜이다:
+#   tower_ascent_flow_map_progress.prepare()
+#     -> tower_ascent_flow_state.prewarm_guardian_spring_presentation_assets()
+#       -> tower_ascent_node_modal_state.prewarm_guardian_spring_ritual_fx()
+#         -> prewarm_ritual_fx()  (아래 _ensure_ritual_fx_host)
+# 생성 시점에 미리 만들지는 않는다. RefCounted 가 소유한 Node 는 엔진 종료까지
+# 살아남으면 ObjectDB 누수로 보고되므로, 실제로 의식을 쓰는 경로에서만 만든다.
+var _ritual_fx_host: Node2D = null
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	if _ritual_fx_host == null or not is_instance_valid(_ritual_fx_host):
+		return
+	# 노드는 소유자 바깥에서 해제해야 한다. 호스트가 자기 메서드 안에서
+	# free() 하면 잠긴 객체로 거부되고 그대로 누수된다.
+	_ritual_fx_host.detach_from_parent()
+	_ritual_fx_host.free()
+	_ritual_fx_host = null
+
+
+# 타워 진입 프리웜 사다리. 조각 베이크 · 셰이더 로드 · 노드 구성을 한 스텝씩
+# 소화한다. 첫 의식 프레임에서는 어떤 굽기도 남아 있지 않아야 한다.
+func prewarm_ritual_fx_step() -> bool:
+	return bool(_ensure_ritual_fx_host().prewarm_step())
+
+
+func prewarm_ritual_fx() -> void:
+	# 호스트가 자기 상한을 들고 있다. 여기서 무한 while 을 돌리면 그 상한이
+	# 무의미해진다.
+	_ensure_ritual_fx_host().prewarm_pipeline()
+
+
+func _ensure_ritual_fx_host() -> Node2D:
+	if _ritual_fx_host == null or not is_instance_valid(_ritual_fx_host):
+		_ritual_fx_host = RitualFxHost.new()
+	return _ritual_fx_host
+
+
+func get_ritual_fx_host() -> Node2D:
+	if _ritual_fx_host == null or not is_instance_valid(_ritual_fx_host):
+		return null
+	return _ritual_fx_host
+
+
+func get_ritual_fx_status() -> Dictionary:
+	if _ritual_fx_host == null or not is_instance_valid(_ritual_fx_host):
+		return {"host_present": false, "route_ready": false}
+	var status: Dictionary = _ritual_fx_host.get_pipeline_status()
+	status["host_present"] = true
+	return status
+
+
+func _reset_ritual_fx() -> void:
+	if _ritual_fx_host != null and is_instance_valid(_ritual_fx_host):
+		_ritual_fx_host.reset_host()
 
 
 func configure(enabled: bool, acquisition_target_pos: Vector2 = Vector2(380.0, 690.0)) -> void:
@@ -92,6 +155,9 @@ func close_scene(count_forced_cleanup: bool = true) -> void:
 	_action_dispatched = false
 	_acquisition_started = false
 	_confirmation_selection = 0
+	# 분리형 FX 호스트는 논리 가시성이 false 가 돼도 살아남는다. 모달 열기 ·
+	# 모달 닫기 · 스테이지 전환 · 강제 정리가 전부 이 경로를 지난다.
+	_reset_ritual_fx()
 
 
 func is_enabled() -> bool:
@@ -223,6 +289,8 @@ func take_completed_action() -> Dictionary:
 	var result := _pending_action.duplicate(true)
 	_pending_action.clear()
 	_ritual_operation = ""
+	# 의식이 정상 완료돼 메뉴로 돌아가는 경로.
+	_reset_ritual_fx()
 	return result
 
 
@@ -300,6 +368,8 @@ func build_visual_model(actions: Array, view_size: Vector2 = BASE_VIEW_SIZE) -> 
 		"confirmation_no_rect": _scale_rect(CONFIRM_NO_RECT, view_size),
 		"confirmation_yes_rect": _scale_rect(CONFIRM_YES_RECT, view_size),
 		"confirmation_selection": _confirmation_selection,
+		"content_scale": float(_content_transform(view_size).scale),
+		"ritual_fx_host": get_ritual_fx_host(),
 		"input_policy": "confirmation_owned" if is_confirmation_active() else "discard_all_no_skip",
 	}
 
@@ -321,6 +391,7 @@ func get_debug_state() -> Dictionary:
 		"confirmation_decline_count": _confirmation_decline_count,
 		"confirmation_selection": _confirmation_selection,
 		"forced_cleanup_count": _forced_cleanup_count,
+		"ritual_fx_host_present": get_ritual_fx_host() != null,
 		"input_policy": "confirmation_owned" if is_confirmation_active() else "discard_all_no_skip",
 	}
 
@@ -372,6 +443,8 @@ func _return_to_menu_without_dispatch() -> void:
 	_completed_action_ready = false
 	_action_dispatched = false
 	_acquisition_started = false
+	# 수락 거부(취소) 경로.
+	_reset_ritual_fx()
 
 
 func _build_capsule_action_rects(actions: Array, view_size: Vector2) -> Array[Rect2]:

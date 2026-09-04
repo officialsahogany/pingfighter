@@ -324,6 +324,18 @@ func handle_guardian_spring_confirmation_input(
 	return true
 
 
+func prewarm_guardian_spring_ritual_fx() -> void:
+	_guardian_spring_presentation.prewarm_ritual_fx()
+
+
+func prewarm_guardian_spring_ritual_fx_step() -> bool:
+	return bool(_guardian_spring_presentation.prewarm_ritual_fx_step())
+
+
+func get_guardian_spring_ritual_fx_status() -> Dictionary:
+	return _guardian_spring_presentation.get_ritual_fx_status()
+
+
 func get_guardian_spring_presentation_debug_state() -> Dictionary:
 	return _guardian_spring_presentation.get_debug_state()
 

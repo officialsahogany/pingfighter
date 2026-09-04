@@ -56,6 +56,12 @@ const Stage3AliceMirrorGlassShader := preload("res://shaders/stage3_alice_mirror
 const TowerRewardUpgradeSuccessFlameShader := preload(
 	"res://shaders/tower_reward_upgrade_success_flame.gdshader"
 )
+const TowerSpringJadeVeilShader := preload(
+	"res://shaders/tower_spring_jade_veil.gdshader"
+)
+const TowerSpringSoulCurrentShader := preload(
+	"res://shaders/tower_spring_soul_current.gdshader"
+)
 const PlazaAssetLoader := preload("res://scripts/plaza/plaza_asset_loader.gd")
 const PlazaMapWorldHost := preload("res://scripts/plaza/plaza_map_world_host.gd")
 
@@ -69,7 +75,7 @@ const OFFSCREEN_POSITION := Vector2(-100000.0, -100000.0)
 # Draw one warmup family per frame so the driver never has to compile every
 # boot PSO candidate in a single visible transition frame. Keep two extra
 # frames after the last draw to let the render server flush before freeing.
-const WARMUP_DRAW_STEPS := 30
+const WARMUP_DRAW_STEPS := 31
 const POST_WARMUP_FLUSH_FRAMES := 2
 const LIFETIME_FRAMES := WARMUP_DRAW_STEPS + POST_WARMUP_FLUSH_FRAMES
 const HWANGYEOK_ONLY_NODE_NAME := "HwangyeokBuildingPsoPrewarmer"
@@ -111,6 +117,8 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/stage3_poungui_spirit_glow.gdshader": "battle_pso.step26_stage3",
 	"res://shaders/stage3_teddy_skill_fx.gdshader": "battle_pso.step26_stage3",
 	"res://shaders/tower_reward_upgrade_success_flame.gdshader": "battle_pso.step29",
+	"res://shaders/tower_spring_jade_veil.gdshader": "battle_pso.step30",
+	"res://shaders/tower_spring_soul_current.gdshader": "battle_pso.step30",
 	"res://shaders/viper_wall_leap_body_heat.gdshader": "battle_pso.step25",
 }
 const PROCEDURAL_PSO_COVERAGE := {
@@ -472,6 +480,8 @@ func _prewarm_draw_step(step_index: int) -> void:
 			_prewarm_stage3_alice_mirror_field_shader()
 		29:
 			_prewarm_tower_reward_upgrade_success_flame_shader()
+		30:
+			_prewarm_tower_guardian_spring_ritual_shader_states()
 
 
 func _prewarm_runtime_perk_hud_activation_shader_state() -> void:
@@ -595,6 +605,48 @@ func _prewarm_tower_reward_upgrade_success_flame_shader() -> void:
 	draw_texture_rect_region(
 		hover_left,
 		Rect2(Vector2(800.0, 0.0), Vector2(96.0, 96.0)),
+		Rect2(Vector2.ZERO, Vector2(96.0, 96.0)),
+		Color.WHITE,
+		false,
+		true
+	)
+	material = previous_material
+
+
+# CF: 수호의 샘터 의식 FX 는 옥 장막 셰이더와 영혼 물살 셰이더를 함께 쓴다.
+# 두 머티리얼 조합을 한 스텝에서 실제로 발행해 첫 의식 프레임이 드라이버
+# 컴파일을 만나지 않게 한다.
+func _prewarm_tower_guardian_spring_ritual_shader_states() -> void:
+	var hover_left: Texture2D = _get_texture(VIPER_HOVER_LEFT_PATH)
+	if hover_left == null:
+		return
+	var previous_material: Material = material
+	var veil_material := ShaderMaterial.new()
+	veil_material.shader = TowerSpringJadeVeilShader
+	veil_material.set_shader_parameter("elapsed", 3.0)
+	veil_material.set_shader_parameter("envelope", 1.0)
+	veil_material.set_shader_parameter("surge", 1.0)
+	veil_material.set_shader_parameter("core_clear_strength", 0.62)
+	veil_material.set_shader_parameter("detail_scale", 1.0)
+	material = veil_material
+	draw_texture_rect_region(
+		hover_left,
+		Rect2(Vector2(900.0, 0.0), Vector2(96.0, 96.0)),
+		Rect2(Vector2.ZERO, Vector2(96.0, 96.0)),
+		Color.WHITE,
+		false,
+		true
+	)
+	var current_material := ShaderMaterial.new()
+	current_material.shader = TowerSpringSoulCurrentShader
+	current_material.set_shader_parameter("elapsed", 3.0)
+	current_material.set_shader_parameter("envelope", 1.0)
+	current_material.set_shader_parameter("intensity", 1.0)
+	current_material.set_shader_parameter("head_bias", 0.5)
+	material = current_material
+	draw_texture_rect_region(
+		hover_left,
+		Rect2(Vector2(1000.0, 0.0), Vector2(96.0, 96.0)),
 		Rect2(Vector2.ZERO, Vector2(96.0, 96.0)),
 		Color.WHITE,
 		false,

@@ -11744,3 +11744,37 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
 - Regression guards: `perk_fusion_spellbreaker_ward_fx_smoke.gd`,
   the existing `perk_fusion_spellbreaker_guard_smoke.gd`, and the windowed
   `run_perk_fusion_spellbreaker_ward_visual_qa.ps1` capture.
+
+## 2026-09-04 Guardian Spring ritual procedural FX
+
+- `scripts/tower_ascent/tower_guardian_spring_fx_texture_cache.gd` owns the
+  seven procedurally baked Guardian Spring ritual fragments (`jade_veil`,
+  `lotus_seal`, `water_band`, `ripple_ring`, `soul_mote`, `spirit_wisp`,
+  `jade_shard`), their jade / spring-water / soul palette, the transparent
+  radial margins, and the one-piece-per-step prewarm ladder. Boundary /
+  compatibility keys are the `PIECE_ROLES` array, `get_texture()` as a
+  cache-only read (GRT-003), and `total_baked_pixels()` as the declared bake
+  budget. No bitmap asset is authored or loaded here.
+- `scripts/tower_ascent/tower_guardian_spring_ritual_fx_host.gd` owns the
+  retained Node2D FX host: eight `ShaderMaterial` sprites over
+  `tower_spring_jade_veil.gdshader` / `tower_spring_soul_current.gdshader`,
+  four `GPUParticles2D` layers (ambient motes, rising spirits, jade burst,
+  absorb converge), the `envelope` / `surge` / `flash` / ripple `Tween`
+  envelopes, quality LOD, and `reset_host()`. It disables physics interpolation
+  at construction (GRT-039) and never allocates from a per-frame engine
+  callback.
+- `tower_guardian_spring_presentation_state.gd` is the host's creation owner
+  (GRT-063) and its cleanup owner: `close_scene`, declined confirmation, and
+  completed dispatch all retire the retained host. It publishes the host and
+  `content_scale` on the existing visual model; it still advances no gameplay
+  RNG.
+- `tower_ascent_flow_renderer.gd` owns the canvas attach and the per-frame
+  `sync_ritual` handoff inside `_draw_guardian_spring_ritual`. The existing
+  immediate-mode ritual layers are unchanged; the host only adds light above
+  them. `tower_ascent_flow_state.gd` extends the existing tower-entry prewarm
+  so the first ritual frame performs no bake, shader load, or node build.
+- `scripts/core/battle_pso_prewarmer.gd` step 30 owns the real PSO warmup for
+  both spring shaders; `WARMUP_DRAW_STEPS` moves 30 to 31 in lockstep with
+  `battle_shader_pso_coverage_seal_smoke`. Approved ritual durations
+  (palm 3.4 + 0.4, acceptance 3.0) are unchanged.
+

@@ -6001,6 +6001,10 @@ func _draw_guardian_spring_ritual(
 	)
 	var progress := float(presentation.get("phase_progress", 0.0))
 	var pulse := 0.72 + 0.28 * sin(float(presentation.get("ritual_elapsed_sec", 0.0)) * 3.4)
+	# CF: 절차 FX 호스트(구운 조각 + 전용 셰이더 + GPUParticles2D + Tween)를 실제
+	# 캔버스에 붙이고 이번 프레임 위상으로 동기화한다. 아래 즉시모드 겹은 그대로
+	# 남는다 — 호스트는 그 위에 빛을 더하지 기존 겹을 대체하지 않는다.
+	_sync_guardian_spring_ritual_fx(canvas, presentation, center)
 	var asset_bundle: Dictionary = render_context.get("guardian_spring_presentation_assets", {})
 	var textures: Dictionary = asset_bundle.get("textures", {})
 	var backplate: Texture2D = textures.get("ritual_backplate", null) as Texture2D
@@ -6095,6 +6099,39 @@ func _draw_guardian_spring_ritual(
 			lerpf(10.0, 34.0, progress),
 			Color(0.94, 1.0, 0.82, (1.0 - progress) * 0.34)
 		)
+
+
+# 호스트는 배틀 씬 캔버스의 자식으로 붙는다. 타워 풀스크린 서피스는 캔버스
+# 변환 없이 화면 좌표로 그려지므로, 이미 스케일된 statue_rect 중심을 자식
+# 노드 좌표로 그대로 쓸 수 있다.
+func _sync_guardian_spring_ritual_fx(
+	canvas: CanvasItem,
+	presentation: Dictionary,
+	center: Vector2
+) -> bool:
+	var host_value: Variant = presentation.get("ritual_fx_host", null)
+	if not (host_value is Node2D):
+		return false
+	var host := host_value as Node2D
+	if not is_instance_valid(host) or not host.has_method("sync_ritual"):
+		return false
+	# 호스트는 프리웜 직후 트리 루트에 붙어 있다(수명 소유). 실제로 그릴
+	# 캔버스를 처음 만나면 그쪽으로 옮긴다. 캔버스가 교체되는 경우에도
+	# 같은 경로로 따라간다.
+	if canvas is Node and host.get_parent() != canvas:
+		var previous_parent := host.get_parent()
+		if previous_parent != null:
+			previous_parent.call_deferred("remove_child", host)
+		(canvas as Node).call_deferred("add_child", host)
+	return bool(host.call("sync_ritual", {
+		"phase": str(presentation.get("phase", "")),
+		"operation": str(presentation.get("operation", "")),
+		"phase_progress": float(presentation.get("phase_progress", 0.0)),
+		"ritual_elapsed_sec": float(presentation.get("ritual_elapsed_sec", 0.0)),
+		"content_scale": float(presentation.get("content_scale", 1.0)),
+		"center": center,
+		"acquisition_target_pos": presentation.get("acquisition_target_pos", center),
+	}))
 
 
 func _draw_guardian_spring_confirmation(

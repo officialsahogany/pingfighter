@@ -461,7 +461,22 @@ func _prewarm_map_scroll_assets() -> Dictionary:
 
 
 func prewarm_guardian_spring_presentation_assets() -> Dictionary:
+	# CF: 승인된 imagegen 번들과 함께 의식 절차 FX(조각 베이크 · 셰이더 ·
+	# 파티클 노드)도 타워 진입에서 굽는다. 첫 의식 프레임은 굽기가 없어야 한다
+	# (GRT-003/GRT-042).
+	if _node_modal_state != null and _node_modal_state.has_method(
+		"prewarm_guardian_spring_ritual_fx"
+	):
+		_node_modal_state.prewarm_guardian_spring_ritual_fx()
 	return _guardian_spring_presentation_asset_catalog.prewarm_all()
+
+
+func get_guardian_spring_ritual_fx_status() -> Dictionary:
+	if _node_modal_state == null or not _node_modal_state.has_method(
+		"get_guardian_spring_ritual_fx_status"
+	):
+		return {}
+	return _node_modal_state.get_guardian_spring_ritual_fx_status()
 
 
 func get_guardian_spring_presentation_asset_bundle() -> Dictionary:

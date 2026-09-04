@@ -55,14 +55,15 @@ func _verify_required_first_battle_draw_families(source: String) -> void:
 		"_prewarm_stage2_arachne_web_primitives",
 		"_prewarm_stage3_alice_mirror_field_shader",
 		"_prewarm_tower_reward_upgrade_success_flame_shader",
+		"_prewarm_tower_guardian_spring_ritual_shader_states",
 	]:
 		_expect(
 			_function_body(source, "func _prewarm_draw_step").contains(dispatch_name),
 			"staged PSO draw must dispatch %s" % dispatch_name
 		)
 	_expect(
-		source.contains("const WARMUP_DRAW_STEPS := 30"),
-		"PSO lifetime must retain all 30 staged draw families"
+		source.contains("const WARMUP_DRAW_STEPS := 31"),
+		"PSO lifetime must retain all 31 staged draw families"
 	)
 
 
