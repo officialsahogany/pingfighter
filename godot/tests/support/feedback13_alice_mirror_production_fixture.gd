@@ -251,6 +251,12 @@ func set_force_legacy_overlap_for_tests(enabled: bool) -> void:
 	)
 
 
+func set_force_legacy_center_transform_for_tests(enabled: bool) -> void:
+	actor_renderer.alice_mirror_presentation.set_modular_fx_force_legacy_center_transform_for_tests(
+		enabled
+	)
+
+
 func get_judgment_snapshot() -> Dictionary:
 	var alice: Object = controller.alice_state
 	return {

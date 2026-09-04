@@ -188,6 +188,7 @@ $focusedSmoke = @(
     "res://tests/feedback13_v2_alice_mirror_modular_fx_smoke.gd",
     "res://tests/feedback14_h2_alice_mirror_identity_cleanup_smoke.gd",
     "res://tests/feedback14_h2_alice_mirror_shader_fallback_smoke.gd",
+    "res://tests/feedback22_cc_alice_mirror_redesign_smoke.gd",
     "res://tests/feedback13_v3_upgrade_modal_interaction_smoke.gd",
     "res://tests/feedback13_v4_upgrade_success_flame_smoke.gd",
     "res://tests/feedback14_h3_upgrade_success_replay_smoke.gd",

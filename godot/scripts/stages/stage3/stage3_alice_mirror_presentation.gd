@@ -7,6 +7,9 @@ const LanguageSettingsLocalePolicy := preload(
 const Stage3AliceMirrorFxHost := preload(
 	"res://scripts/stages/stage3/stage3_alice_mirror_fx_host.gd"
 )
+const BattleDetachedFxHostRegistry := preload(
+	"res://scripts/core/battle_detached_fx_host_registry.gd"
+)
 
 const WIDTH := 760.0
 const HEIGHT := 750.0
@@ -48,6 +51,11 @@ const BANNER_PREFERRED_FONT_SIZE := 42
 const BANNER_MIN_FONT_SIZE := 22
 const SPEECH_PREFERRED_FONT_SIZE := 22
 const SPEECH_MIN_FONT_SIZE := 14
+const CRACK_BODY_VERTEX_INDICES: Array[int] = [1, 2, 5, 6]
+const CRACK_GLOW_TIP := Color(0.30, 0.86, 1.0, 0.0)
+const CRACK_GLOW_BODY := Color(0.30, 0.86, 1.0, 0.30)
+const CRACK_CORE_TIP := Color(0.86, 1.0, 0.96, 0.0)
+const CRACK_CORE_BODY := Color(0.86, 1.0, 0.96, 0.72)
 const BANNER_KEY := "stage3.alice.mirror.banner"
 const SPEECH_KEYS: Array[String] = [
 	"stage3.alice.mirror.speech.0",
@@ -63,6 +71,10 @@ var _edge_glow_points: Array[PackedVector2Array] = []
 var _edge_core_points: Array[PackedVector2Array] = []
 var _crack_glow_points: Array[PackedVector2Array] = []
 var _crack_core_points: Array[PackedVector2Array] = []
+# 피드백22 CC: 균열을 단색 평면에서 정점 그라디언트 빛줄기로 바꾼다. 드로우콜은
+# 그대로(겹 2 x 5)이고 색 배열만 프리웜에서 미리 잡아 draw 경로 할당을 피한다.
+var _crack_glow_colors: Array[PackedColorArray] = []
+var _crack_core_colors: Array[PackedColorArray] = []
 var _sparkle_positions := PackedVector2Array()
 var _speech_tail_points := PackedVector2Array()
 var _geometry_rng := RandomNumberGenerator.new()
@@ -115,7 +127,10 @@ func prewarm_assets_step() -> bool:
 		2:
 			_prewarm_overlay_geometry()
 		3:
-			_modular_fx_host.prewarm_node_pipeline()
+			# 피드백22 CC: 절차 조각 베이크가 6종으로 늘어 한 스텝에 몰면 로딩
+			# 프레임을 잡아먹는다. 호스트 사다리를 그대로 로딩 스텝으로 편다.
+			if not _modular_fx_host.prewarm_node_pipeline_step():
+				return false
 		4:
 			_speech_tail_points = PackedVector2Array([
 				Vector2.ZERO, Vector2.ZERO, Vector2.ZERO,
@@ -235,7 +250,7 @@ func draw_overlay(canvas: CanvasItem, context: Dictionary) -> bool:
 	_record_frame_layer_invocation("overlay")
 	_draw_vignette(canvas, ratio)
 	_draw_edge_plates(canvas, ratio)
-	_draw_filled_cracks(canvas, ratio)
+	_draw_filled_cracks(canvas, ratio, phase)
 	_draw_sparkles(canvas, ratio, phase)
 	return true
 
@@ -339,6 +354,15 @@ func set_force_legacy_identity_overlap_for_tests(enabled: bool) -> void:
 	_force_legacy_identity_overlap_for_tests = enabled
 
 
+func set_modular_fx_force_legacy_center_transform_for_tests(enabled: bool) -> void:
+	if (
+		_modular_fx_host != null
+		and is_instance_valid(_modular_fx_host)
+		and _modular_fx_host.has_method("set_force_legacy_center_transform_for_tests")
+	):
+		_modular_fx_host.set_force_legacy_center_transform_for_tests(enabled)
+
+
 func clear_transient_canvas_items() -> void:
 	reset()
 
@@ -358,6 +382,14 @@ func _sync_modular_fx_host(canvas: CanvasItem, context: Dictionary) -> bool:
 		return false
 	if _modular_fx_host.get_parent() == null and not _host_attachment_pending and canvas is Node:
 		_host_attachment_pending = true
+		# GRT-062: 득점·서브 대기·라운드 재시작·리셋·취소 경계의 detached 호스트
+		# 정리에 등록한다. deferred 부착 전에 등록해야 부착 프레임의 경계 전환도
+		# 놓치지 않는다(형제 계약: stage3_variant_boss_renderer).
+		BattleDetachedFxHostRegistry.register_target(
+			_modular_fx_host,
+			canvas as Node,
+			BattleDetachedFxHostRegistry.GROUP_CORE_BATTLE_PRESENTATION
+		)
 		(canvas as Node).call_deferred("add_child", _modular_fx_host)
 	_modular_fx_host.sync_effect(context)
 	return true
@@ -454,11 +486,25 @@ func _draw_edge_plates(canvas: CanvasItem, ratio: float) -> void:
 		plate_index += 1
 
 
-func _draw_filled_cracks(canvas: CanvasItem, ratio: float) -> void:
+func _draw_filled_cracks(canvas: CanvasItem, ratio: float, phase: float) -> void:
 	var crack_index := 0
 	while crack_index < CRACK_COUNT:
-		canvas.draw_colored_polygon(_crack_glow_points[crack_index], Color(0.24, 0.88, 1.0, 0.25 * ratio))
-		canvas.draw_colored_polygon(_crack_core_points[crack_index], Color(0.92, 0.98, 1.0, 0.68 * ratio))
+		# 균열마다 위상이 다른 숨. 값은 미리 잡아둔 배열에 덮어쓰므로 draw 경로
+		# 할당은 없다(GRT-063 계열의 no-alloc 계약).
+		var breath := 0.62 + 0.38 * sin(phase * 0.09 + float(crack_index) * 1.31)
+		var glow_alpha := CRACK_GLOW_BODY.a * ratio * breath
+		var core_alpha := CRACK_CORE_BODY.a * ratio * breath
+		var glow_colors: PackedColorArray = _crack_glow_colors[crack_index]
+		var core_colors: PackedColorArray = _crack_core_colors[crack_index]
+		for body_index in CRACK_BODY_VERTEX_INDICES:
+			glow_colors[body_index] = Color(
+				CRACK_GLOW_BODY.r, CRACK_GLOW_BODY.g, CRACK_GLOW_BODY.b, glow_alpha
+			)
+			core_colors[body_index] = Color(
+				CRACK_CORE_BODY.r, CRACK_CORE_BODY.g, CRACK_CORE_BODY.b, core_alpha
+			)
+		canvas.draw_polygon(_crack_glow_points[crack_index], glow_colors)
+		canvas.draw_polygon(_crack_core_points[crack_index], core_colors)
 		crack_index += 1
 
 
@@ -607,6 +653,8 @@ func _prewarm_overlay_geometry() -> void:
 		plate_index += 1
 	_crack_glow_points.clear()
 	_crack_core_points.clear()
+	_crack_glow_colors.clear()
+	_crack_core_colors.clear()
 	var crack_index := 0
 	while crack_index < CRACK_COUNT:
 		var start := Vector2(
@@ -628,6 +676,16 @@ func _prewarm_overlay_geometry() -> void:
 		])
 		_crack_glow_points.append(glow)
 		_crack_core_points.append(_scaled_polygon(glow, 0.54))
+		# 8정점 중 0/3/4/7 이 균열의 양 끝, 1/2/5/6 이 배부른 가운데다.
+		# 끝을 투명하게 잡아 폴리곤 모서리가 아니라 빛줄기로 읽히게 한다.
+		_crack_glow_colors.append(PackedColorArray([
+			CRACK_GLOW_TIP, CRACK_GLOW_BODY, CRACK_GLOW_BODY, CRACK_GLOW_TIP,
+			CRACK_GLOW_TIP, CRACK_GLOW_BODY, CRACK_GLOW_BODY, CRACK_GLOW_TIP,
+		]))
+		_crack_core_colors.append(PackedColorArray([
+			CRACK_CORE_TIP, CRACK_CORE_BODY, CRACK_CORE_BODY, CRACK_CORE_TIP,
+			CRACK_CORE_TIP, CRACK_CORE_BODY, CRACK_CORE_BODY, CRACK_CORE_TIP,
+		]))
 		crack_index += 1
 	_sparkle_positions.clear()
 	var sparkle_index := 0

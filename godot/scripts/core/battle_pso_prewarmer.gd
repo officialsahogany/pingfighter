@@ -52,6 +52,7 @@ const SkillCutinOverlayHost := preload("res://scripts/hud/skill_cutin_overlay_ho
 const CharacterTopdownRimShader := preload("res://shaders/character_topdown_rim.gdshader")
 const ViperWallLeapBodyHeatShader := preload("res://shaders/viper_wall_leap_body_heat.gdshader")
 const Stage3AliceMirrorFieldShader := preload("res://shaders/stage3_alice_mirror_field.gdshader")
+const Stage3AliceMirrorGlassShader := preload("res://shaders/stage3_alice_mirror_glass.gdshader")
 const TowerRewardUpgradeSuccessFlameShader := preload(
 	"res://shaders/tower_reward_upgrade_success_flame.gdshader"
 )
@@ -102,6 +103,7 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/mythic_writhe.gdshader": "battle_pso.step20_and_boot17",
 	"res://shaders/runtime_perk_hud_activation_aura.gdshader": "battle_pso.step24",
 	"res://shaders/stage3_alice_mirror_field.gdshader": "battle_pso.step28",
+	"res://shaders/stage3_alice_mirror_glass.gdshader": "battle_pso.step28",
 	"res://shaders/stage3_poungui_spirit_glow.gdshader": "battle_pso.step26_stage3",
 	"res://shaders/stage3_teddy_skill_fx.gdshader": "battle_pso.step26_stage3",
 	"res://shaders/tower_reward_upgrade_success_flame.gdshader": "battle_pso.step29",
@@ -526,6 +528,16 @@ func _prewarm_stage3_alice_mirror_field_shader() -> void:
 	mirror_material.set_shader_parameter("detail_scale", 1.0)
 	material = mirror_material
 	draw_rect(Rect2(Vector2(690.0, 0.0), Vector2(96.0, 96.0)), Color.WHITE)
+	# 피드백22 CC: 경화수월은 유리 조각 셰이더도 같이 쓴다. 70초에 한 번 뜨는
+	# 궁극기라 첫 발동에서 PSO 를 컴파일하면 그 프레임이 그대로 스톨이 된다.
+	var glass_material := ShaderMaterial.new()
+	glass_material.shader = Stage3AliceMirrorGlassShader
+	glass_material.set_shader_parameter("elapsed", 1.0)
+	glass_material.set_shader_parameter("envelope", 1.0)
+	glass_material.set_shader_parameter("intensity", 1.0)
+	glass_material.set_shader_parameter("detail_scale", 1.0)
+	material = glass_material
+	draw_rect(Rect2(Vector2(690.0, 96.0), Vector2(96.0, 96.0)), Color.WHITE)
 	material = previous_material
 
 

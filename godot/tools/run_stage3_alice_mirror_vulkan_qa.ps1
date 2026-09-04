@@ -41,7 +41,11 @@ try {
     $outputText = ($output | Out-String)
     $seriousErrors = @($output | Where-Object { Test-GodotSeriousErrorLine -Line $_.ToString() })
     $markers = @(
-        "stage3_alice_mirror_visual_qa: captures=8",
+        "stage3_alice_mirror_visual_qa: captures=9",
+        "feedback22_cc_field_gain:",
+        "feedback22_cc_letterbox:",
+        "feedback22_cc_frame_cost_ms:",
+        "feedback22_cc_mirror_flip:",
         "stage3_alice_mirror_visual_qa: fallback_bitmap_prewarmed=true pieces=3",
         "feedback14_h2_alice_visual_qa: healthy_legacy_calls=0 pre_fix_overlap_calls=1",
         "feedback14_h2_alice_visual_qa: pre_fix_overlap_modular_host_visible=true",
