@@ -1,4 +1,5 @@
 extends SceneTree
+# expect-zero-object-leaks -- fixture registry cycles must be broken before quit.
 
 const BattleSceneFrameController := preload(
 	"res://scripts/core/battle_scene_frame_controller.gd"
@@ -41,6 +42,8 @@ var _flight_budget_seconds := (
 )
 
 var _failures: Array[String] = []
+var _fixture_registries: Array[FakeRegistry] = []
+var _fixture_registry_refs: Array[WeakRef] = []
 var _reset_calls := 0
 var _shell_finish_calls := 0
 
@@ -401,6 +404,8 @@ func _init() -> void:
 	_verify_physics_gate_updates_only_selector_flow()
 	_verify_input_controller_routes_modal_confirm()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
+	_release_fixture_registries()
+	_verify_fixture_registries_released()
 
 	if _failures.is_empty():
 		print("tower_ascent_vertical_slice_smoke: ok")
@@ -411,11 +416,33 @@ func _init() -> void:
 		quit(1)
 
 
+func _new_fixture_registry() -> FakeRegistry:
+	var registry := FakeRegistry.new()
+	_fixture_registries.append(registry)
+	_fixture_registry_refs.append(weakref(registry))
+	return registry
+
+
+func _release_fixture_registries() -> void:
+	# The flow/runtime keeps its registry and the fixture registry keeps the same
+	# flow/runtime. Release every test-owned registry edge before SceneTree quits.
+	for registry in _fixture_registries:
+		registry.instances.clear()
+	_fixture_registries.clear()
+
+
+func _verify_fixture_registries_released() -> void:
+	for registry_ref in _fixture_registry_refs:
+		_expect(registry_ref.get_ref() == null, "vertical-slice fixture registry cycle must release before quit")
+	print("tower_ascent_vertical_slice_smoke: fixture_registry_weakrefs=%d" % _fixture_registry_refs.size())
+	_fixture_registry_refs.clear()
+
+
 func _verify_real_shell_boot_prewarm_first_and_second_victory() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	_shell_finish_calls = 0
 	var flow := TowerAscentFlowOwner.new()
-	var registry := FakeRegistry.new()
+	var registry := _new_fixture_registry()
 	var runtime_state := FakeTowerModalRuntime.new()
 	registry.instances = {
 		TowerAscentUnlockFilter.STORE_KEY: FakeUnlockStore.new(),
@@ -536,7 +563,7 @@ func _verify_flag_off_preserves_legacy_result_flow() -> void:
 	_reset_calls = 0
 	var flow := TowerAscentFlowOwner.new()
 	var result_screen := FakeResultScreen.new()
-	var registry := FakeRegistry.new()
+	var registry := _new_fixture_registry()
 	registry.instances = {
 		"tower_ascent_flow_owner": flow,
 		"stage_clear_result_screen": result_screen,
@@ -565,7 +592,7 @@ func _verify_match_flow_runs_one_fixed_cycle() -> void:
 	var result_screen := FakeResultScreen.new()
 	var loot_phase := FakeVictoryLootPhase.new()
 	var transition := FakeTransition.new()
-	var registry := FakeRegistry.new()
+	var registry := _new_fixture_registry()
 	registry.instances = {
 		"tower_ascent_flow_owner": flow,
 		"stage_clear_result_screen": result_screen,
@@ -819,7 +846,7 @@ func _verify_physics_gate_updates_only_selector_flow() -> void:
 		"map_seed": 69411,
 	})
 	flow.debug_launch_miss()
-	var registry := FakeRegistry.new()
+	var registry := _new_fixture_registry()
 	registry.instances["tower_ascent_flow_owner"] = flow
 	var holder := ModuleHolder.new()
 	holder.modules = {
@@ -900,7 +927,7 @@ func _verify_input_controller_routes_modal_confirm() -> void:
 		"run_id": "input-route",
 		"map_seed": 78431,
 	})
-	var registry := FakeRegistry.new()
+	var registry := _new_fixture_registry()
 	registry.instances["tower_ascent_flow_owner"] = flow
 	var holder := ModuleHolder.new()
 	var event := InputEventKey.new()

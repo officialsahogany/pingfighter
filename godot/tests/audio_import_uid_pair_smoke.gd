@@ -1,0 +1,44 @@
+extends SceneTree
+
+const AUDIO_PATHS := [
+	"res://assets/sounds/skill_cutin1.wav",
+	"res://assets/sounds/power_smash.wav",
+]
+
+var _failures: Array[String] = []
+
+
+func _init() -> void:
+	var seen_uids: Dictionary = {}
+	var streams: Array[AudioStream] = []
+	for path in AUDIO_PATHS:
+		var metadata := ConfigFile.new()
+		_expect(metadata.load(path + ".import") == OK, "audio import metadata must load: %s" % path)
+		var uid_text := str(metadata.get_value("remap", "uid", ""))
+		var uid := ResourceUID.text_to_id(uid_text)
+		_expect(uid != ResourceUID.INVALID_ID, "audio import must have a valid UID: %s" % path)
+		_expect(not seen_uids.has(uid), "audio import UIDs must be distinct: %s" % uid_text)
+		seen_uids[uid] = path
+		var resolved_uid := ResourceLoader.get_resource_uid(path)
+		_expect(resolved_uid == uid, "loader must resolve the sidecar UID: %s expected=%s actual=%s" % [path, uid_text, ResourceUID.id_to_text(resolved_uid)])
+		var stream := load(path) as AudioStream
+		_expect(stream != null, "both real audio assets must load: %s" % path)
+		if stream != null:
+			_expect(stream.resource_path == path, "audio must retain its own resource identity: %s" % path)
+			_expect(stream.get_length() > 0.0, "audio must contain playable samples: %s" % path)
+			streams.append(stream)
+	_expect(streams.size() == 2 and streams[0] != streams[1], "audio pair must load as two distinct streams")
+	streams.clear()
+	if _failures.is_empty():
+		print("audio_import_uid_pair_smoke: distinct_uids=2 loaded_streams=2")
+		print("audio_import_uid_pair_smoke: ok")
+		quit(0)
+		return
+	for failure in _failures:
+		push_error(failure)
+	quit(1)
+
+
+func _expect(condition: bool, message: String) -> void:
+	if not condition:
+		_failures.append(message)

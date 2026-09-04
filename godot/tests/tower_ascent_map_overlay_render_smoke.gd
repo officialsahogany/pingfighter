@@ -220,6 +220,13 @@ func _verify_graph_state_model_survives_camera_crop() -> void:
 		"map_seed": 83521,
 	}), "map-overlay render fixture must begin")
 	var nodes := flow.get_graph_nodes()
+	var generated_kind_labels: Dictionary = {}
+	for generated_node in nodes:
+		var generated_kind_label := TowerAscentMapOverlayLocalization.node_kind_label(
+			str(generated_node.get("kind", "")),
+			bool(generated_node.get("enraged", false))
+		)
+		generated_kind_labels[generated_kind_label] = true
 	var serialized_node_count := 0
 	for floor_variant in flow.get_graph_floors():
 		if not (floor_variant is Dictionary):
@@ -253,8 +260,47 @@ func _verify_graph_state_model_survives_camera_crop() -> void:
 		has_current = has_current or str(node.get("id", "")) == flow.get_current_node_id()
 		has_completed = has_completed or bool(node.get("completed", false))
 		has_vanished = has_vanished or bool(node.get("skipped", false))
-	for required_label in ["전투", "광폭화", "상점", "수련장", "파계승", "수호의 샘터", "모닥불"]:
-		_expect(visible_kinds.has(required_label), "the graph model must retain node kind: %s" % required_label)
+	for generated_kind_label in generated_kind_labels:
+		_expect(
+			visible_kinds.has(generated_kind_label),
+			"the graph model must retain generated node kind: %s" % generated_kind_label
+		)
+	# tower_map_v19_question_event_pool deliberately conceals Rest and Taiji Elder
+	# behind the question node until arrival. Keep the full localization catalog
+	# sealed without requiring every resolved outcome to appear in one seed.
+	var required_labels_by_kind := {
+		"combat": "전투",
+		"enraged": "광폭화",
+		"shop": "상점",
+		"training": "수련장",
+		"fallen_monk": "파계승",
+		"guardian_spring": "수호의 샘터",
+		"rest": "모닥불",
+		"taiji_elder": "태극노인",
+		"question": "의문의 장소",
+	}
+	for required_kind in required_labels_by_kind:
+		var required_label := str(required_labels_by_kind[required_kind])
+		_expect(
+			TowerAscentMapOverlayLocalization.node_kind_label(
+				required_kind,
+				required_kind == "enraged"
+			) == required_label,
+			"the node-kind catalog must retain label: %s" % required_label
+		)
+	for required_generated_label in ["전투", "광폭화", "상점", "수련장", "파계승", "수호의 샘터", "의문의 장소"]:
+		_expect(
+			visible_kinds.has(required_generated_label),
+			"the v19 graph model must retain node kind: %s" % required_generated_label
+		)
+	var rest_codepoints: PackedStringArray = []
+	for character in "모닥불":
+		rest_codepoints.append("U+%04X" % character.unicode_at(0))
+	print("tower_ascent_map_overlay_render_smoke: concealed_rest_label=%s codepoints=%s" % ["모닥불", " ".join(rest_codepoints)])
+	_expect(
+		not visible_kinds.has("모닥불") and not visible_kinds.has("태극노인"),
+		"the v19 graph model must not reveal question-event outcomes before arrival"
+	)
 	_expect(has_current, "the overlay graph must contain the current player node")
 	_expect(has_completed, "the overlay graph must distinguish a completed node")
 	_expect(has_vanished, "the overlay graph must preserve a vanished skipped boss marker")

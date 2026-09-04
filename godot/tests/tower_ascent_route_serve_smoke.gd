@@ -1,4 +1,5 @@
 extends SceneTree
+# expect-zero-object-leaks -- fixture registry cycles must be broken before quit.
 
 const BallMotionStepper := preload("res://scripts/ball/ball_motion_stepper.gd")
 const BallPhysics := preload("res://scripts/ball/ball_physics.gd")
@@ -41,6 +42,8 @@ const PHYSICS_GATE_COORDINATOR_PATH := (
 const FEEDBACK5_RESWEPT_WIND_FORCE_PER_FRAME := 0.014
 
 var _failures: Array[String] = []
+var _fixture_registries: Array[FakeRegistry] = []
+var _fixture_registry_refs: Array[WeakRef] = []
 var _legacy_serve_calls := 0
 
 
@@ -730,6 +733,8 @@ func _init() -> void:
 	_verify_production_owner_fails_closed_without_serve_dependencies()
 	_verify_production_source_uses_serve_contract_without_aim_input()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
+	_release_fixture_registries()
+	_verify_fixture_registries_released()
 	if _failures.is_empty():
 		print("tower_ascent_route_serve_smoke: ok")
 		quit(0)
@@ -737,6 +742,29 @@ func _init() -> void:
 	for failure in _failures:
 		push_error(failure)
 	quit(1)
+
+
+func _new_fixture_registry() -> FakeRegistry:
+	var registry := FakeRegistry.new()
+	_fixture_registries.append(registry)
+	_fixture_registry_refs.append(weakref(registry))
+	return registry
+
+
+func _release_fixture_registries() -> void:
+	# Several production runtimes retain their registry while the fixture registry
+	# retains those runtimes. Break every test-owned cycle before SceneTree quits so
+	# their preloaded texture/material resources release while RenderingServer lives.
+	for registry in _fixture_registries:
+		registry.instances.clear()
+	_fixture_registries.clear()
+
+
+func _verify_fixture_registries_released() -> void:
+	for registry_ref in _fixture_registry_refs:
+		_expect(registry_ref.get_ref() == null, "route fixture registry cycle must release before quit")
+	print("tower_ascent_route_serve_smoke: fixture_registry_weakrefs=%d" % _fixture_registry_refs.size())
+	_fixture_registry_refs.clear()
 
 
 func _verify_route_wind_probability_and_strength_table() -> void:
@@ -1177,7 +1205,7 @@ func _verify_live_shell_meta_owner_frame_path() -> void:
 	var ball_driver := FakeBallDriver.new(round_state)
 	var motion_stepper := FakeMotionStepper.new()
 	var flow := TowerAscentFlowOwner.new()
-	var registry := FakeRegistry.new()
+	var registry := _new_fixture_registry()
 	registry.instances = {
 		"tower_ascent_flow_owner": flow,
 		"runtime_perk_state": FakeModalRuntime.new(),
@@ -1280,7 +1308,7 @@ func _verify_physics_gate_frame_path_moves_serves_and_hits() -> void:
 	motion_stepper.trace = frame_trace
 	game_audio.trace = frame_trace
 	var flow := TowerAscentFlowOwner.new()
-	var registry := FakeRegistry.new()
+	var registry := _new_fixture_registry()
 	registry.instances = {
 		"tower_ascent_flow_owner": flow,
 		"runtime_perk_state": FakeModalRuntime.new(),
@@ -1476,7 +1504,7 @@ func _verify_free_movement_while_waiting_and_in_flight() -> void:
 	input_reader.snapshot["mouse_left_just_pressed"] = false
 	input_reader.snapshot["direction"] = 1.0
 	var movement_state := FakeMovementState.new()
-	var registry := FakeRegistry.new()
+	var registry := _new_fixture_registry()
 	registry.instances = {
 		"round_flow_state": round_state,
 		"battle_scene_ball_update_driver": ball_driver,
@@ -1524,7 +1552,7 @@ func _verify_route_wall_audio_and_bounce_normalization() -> void:
 	input_reader.snapshot["direction"] = 0.0
 	input_reader.snapshot["mouse_left_just_pressed"] = false
 	var game_audio := FakeGameAudio.new()
-	var registry := FakeRegistry.new()
+	var registry := _new_fixture_registry()
 	registry.instances = {
 		"game_audio": game_audio,
 		"round_flow_state": round_state,
@@ -1778,7 +1806,7 @@ func _verify_top_wall_and_player_paddle_round_trip() -> void:
 	input_reader.snapshot["action_just_pressed"] = false
 	input_reader.snapshot["mouse_left_just_pressed"] = false
 	var game_audio := FakeGameAudio.new()
-	var registry := FakeRegistry.new()
+	var registry := _new_fixture_registry()
 	registry.instances = {
 		"game_audio": game_audio,
 		"round_flow_state": round_state,
@@ -1982,7 +2010,7 @@ func _verify_real_serve_owner_and_bottom_wrap_lock() -> void:
 		Vector2(0.0, -8.7),
 		(left_target - Vector2(380.0, 665.0)).normalized() * 8.7,
 	]
-	var registry := FakeRegistry.new()
+	var registry := _new_fixture_registry()
 	var input_reader := FakeInputReader.new()
 	input_reader.snapshot["direction"] = 0.0
 	input_reader.snapshot["action_pressed"] = false
@@ -2110,7 +2138,7 @@ func _verify_route_wait_never_auto_serves_and_legacy_still_does() -> void:
 		"action_just_pressed": false,
 		"mouse_left_just_pressed": false,
 	}
-	var registry := FakeRegistry.new()
+	var registry := _new_fixture_registry()
 	registry.instances = {
 		"round_flow_state": round_state,
 		"battle_scene_ball_update_driver": ball_driver,
@@ -2166,7 +2194,7 @@ func _verify_entry_arm_discards_held_click_and_preserves_phase() -> void:
 		"mouse_left_pressed": true,
 	}
 	var movement_state := FakeMovementState.new()
-	var registry := FakeRegistry.new()
+	var registry := _new_fixture_registry()
 	registry.instances = {
 		"round_flow_state": round_state,
 		"battle_scene_ball_update_driver": ball_driver,
@@ -2228,7 +2256,7 @@ func _verify_oscillating_gauge_and_mouse_timed_serve() -> void:
 		"action_just_pressed": false,
 		"mouse_left_just_pressed": false,
 	}
-	var registry := FakeRegistry.new()
+	var registry := _new_fixture_registry()
 	registry.instances = {
 		"round_flow_state": round_state,
 		"battle_scene_ball_update_driver": ball_driver,
@@ -2347,7 +2375,7 @@ func _verify_generated_gauge_art_draws_and_fallback() -> void:
 func _verify_production_owner_fails_closed_without_serve_dependencies() -> void:
 	var owner := FakeOwner.new()
 	var runtime := TowerAscentRouteServeRuntime.new()
-	var result: Dictionary = runtime.begin(owner, FakeRegistry.new())
+	var result: Dictionary = runtime.begin(owner, _new_fixture_registry())
 	_expect(not bool(result.get("accepted", true)), "a production Node owner must fail closed without the real serve dependency set")
 	_expect(not owner.ball_active and owner.ball_vel == Vector2.ZERO, "failed acquisition must not invent or launch a fallback selector ball")
 	owner.free()

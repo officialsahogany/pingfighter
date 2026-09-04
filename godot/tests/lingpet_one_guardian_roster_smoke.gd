@@ -1,4 +1,5 @@
 extends SceneTree
+# expect-zero-object-leaks -- the production boot fixture must retire its loads.
 
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const LingpetCollectionState := preload("res://scripts/lingpet/lingpet_collection_state.gd")
@@ -8,8 +9,17 @@ const LingpetOverflowChoiceState := preload("res://scripts/lingpet/lingpet_overf
 const LingpetOverflowReplacePlan := preload("res://scripts/lingpet/lingpet_overflow_replace_plan.gd")
 const LingpetOverflowChoiceOverlayHost := preload("res://scripts/hud/lingpet_overflow_choice_overlay_host.gd")
 const LingpetGuardianEnhanceOfferEngine := preload("res://scripts/lingpet/lingpet_guardian_enhance_offer_engine.gd")
+const BattleBootResourcePrewarmController := preload(
+	"res://scripts/core/battle_boot_resource_prewarm_controller.gd"
+)
+
+const MAX_BOOT_PREWARM_FRAMES := 4096
+const GameplayModuleRegistry := preload("res://scripts/resources/gameplay_module_registry.gd")
+const OVERFLOW_HOST_KEY := "lingpet_overflow_choice_overlay_host"
+const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
 var _failures: Array[String] = []
+var _retained_prewarm_requests: Dictionary = {}
 
 
 class FakeOwner:
@@ -58,23 +68,137 @@ class FakeChoiceRuntime:
 		return true
 
 
+class UnrelatedMythicPrewarmStub:
+	extends RefCounted
+	var prewarmed := false
+
+	func prewarm_assets() -> void:
+		prewarmed = true
+
+	func get_venom_mist_fx_pipeline_status() -> Dictionary:
+		return {"host_prewarmed": prewarmed}
+
+
+class UnrelatedTowerPrewarmStub:
+	extends RefCounted
+
+	func prewarm_muhon_collection(_owner: Object) -> Dictionary:
+		return {"accepted": true, "reason": "overflow_target_seal_stub"}
+
+
+class OverflowPrewarmRegistry:
+	extends RefCounted
+
+	# Only unrelated subsystems are doubled. The target is created lazily through
+	# the production catalog/cache, never by the fixture or a direct prewarm call.
+	var production_registry: Object = GameplayModuleRegistry.new()
+	var mythic := UnrelatedMythicPrewarmStub.new()
+	var tower := UnrelatedTowerPrewarmStub.new()
+	var overflow_host_lookup_count := 0
+
+	func request_threaded_script(key: String) -> bool:
+		if key == OVERFLOW_HOST_KEY:
+			return bool(production_registry.request_threaded_script(key))
+		return true
+
+	func is_threaded_script_ready(key: String) -> bool:
+		if key == OVERFLOW_HOST_KEY:
+			return bool(production_registry.is_threaded_script_ready(key))
+		return true
+
+	func get_instance(key: String) -> Object:
+		if key == OVERFLOW_HOST_KEY:
+			overflow_host_lookup_count += 1
+			return production_registry.get_instance(key)
+		if key == "mythic_item_runtime":
+			return mythic
+		if key == "tower_ascent_flow_owner":
+			return tower
+		return null
+
+
+class BootOwner:
+	extends RefCounted
+
+	var current_stage := 1
+	var stage1_boss_variant := "dalji"
+	var selected_character_type := "smasher"
+	var equipment_slots: Dictionary = {}
+	var passive_item_inventory: Array = []
+	var passive_item_slots: Dictionary = {}
+	var equipped_passive_items: Dictionary = {}
+	var mythic_item_state: Dictionary = {}
+	var lingpet_state := ""
+	var lingpet_id := ""
+	var current_lingpet_id := ""
+	var lingpet_slots: Array = []
+	var lingpet_active_slot_index := -1
+
+
 func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	_verify_live_roster_and_collection_history_are_separate()
 	_verify_legacy_three_slot_restore_takes_first_valid_only()
 	_verify_collection_complete_eggs_become_absorb_only()
 	_verify_two_choice_and_absorb_source_localization()
 	_verify_new_guardian_portrait_and_tooltip_payload()
-	_verify_production_overflow_icon_prewarm_wiring()
+	await _verify_production_overflow_icon_prewarm_wiring()
 	_verify_two_choice_input_routes()
 	_verify_retired_cycle_source_is_absent()
 	_verify_round_reset_closes_absorb_presentation()
+	# This standalone boot fixture has no live frame owner to harvest lookahead
+	# requests after the target completes. Drain those real requests before quit.
+	for _drain_frame in range(MAX_BOOT_PREWARM_FRAMES):
+		ProjectResourceLoader.try_resolve_finished_threaded_prewarm()
+		ProjectResourceLoader.poll_detached_threaded_texture_results()
+		if not ProjectResourceLoader.has_threaded_prewarm_in_flight():
+			break
+		await process_frame
+	_expect(not ProjectResourceLoader.has_threaded_prewarm_in_flight(), "boot fixture must drain its threaded resource requests before quit")
+	# Release the fixture's extra request only after the production consumer and
+	# worker have both completed. This does not populate the host's icon cache.
+	for path in _retained_prewarm_requests:
+		_expect(ResourceLoader.load_threaded_get(path) is Texture2D, "retained boot request must retire a real texture: %s" % path)
+	print("lingpet_one_guardian_roster_smoke: retired_fixture_requests=%d" % _retained_prewarm_requests.size())
+	_retained_prewarm_requests.clear()
 	if _failures.is_empty():
 		print("lingpet_one_guardian_roster_smoke: ok")
-		quit(0)
+		_quit_after_teardown(0)
 		return
 	for failure in _failures:
 		push_error(failure)
-	quit(1)
+	_quit_after_teardown(1)
+
+
+func _quit_after_teardown(exit_code: int) -> void:
+	# The coroutine's locals must unwind before application-owned async teardown,
+	# not remain on the stack during SceneTree's immediate final sweep.
+	var coordinator := get_root().get_node_or_null("ApplicationQuitCoordinator")
+	if coordinator == null:
+		push_error("production application quit coordinator must exist")
+		quit(1)
+		return
+	coordinator.call("request_quit", exit_code)
+
+
+func _retain_inflight_texture_request_for_fixture() -> void:
+	# Godot 4.6 can leave a zero-ref native LoadToken if a very fast headless
+	# consumer claims it before its loader worker drops the final reference.
+	# Retain one user request after production has issued it; claim it at teardown.
+	var path := ProjectResourceLoader.get_threaded_texture_prewarm_path_for_tests()
+	if path.is_empty() or _retained_prewarm_requests.has(path):
+		return
+	var status := ResourceLoader.load_threaded_get_status(path)
+	_expect(status != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, "fixture must not start a texture request before production dispatch")
+	if status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		return
+	var error := ResourceLoader.load_threaded_request(path, "Texture2D", true)
+	_expect(error == OK, "fixture must retain only a production-issued texture request")
+	if error == OK:
+		_retained_prewarm_requests[path] = true
 
 
 func _verify_live_roster_and_collection_history_are_separate() -> void:
@@ -190,7 +314,14 @@ func _verify_new_guardian_portrait_and_tooltip_payload() -> void:
 	_expect(str(snapshot.get("replacement_skill_description", "")).find("보스 주위") >= 0, "overflow tooltip payload must include the active skill description")
 	_expect(is_equal_approx(float(snapshot.get("replacement_skill_cooldown", 0.0)), preview_cooldown), "overflow tooltip payload must expose the profile-resolved active cooldown")
 	var info := LingpetOverflowChoiceOverlayHost.build_guardian_info_for_tests(snapshot, "ko")
-	_expect(str(info.get("title", "")) == "라호세트", "guardian art tooltip must use the acquired guardian name")
+	var expected_guardian_title := "%s %s" % [
+		LingpetCatalog.get_display_name("rahoset"),
+		"★".repeat(int(snapshot.get("guardian_star_rating", 1))),
+	]
+	_expect(
+		str(info.get("title", "")) == expected_guardian_title,
+		"guardian art tooltip must use the acquired guardian name and live star rating"
+	)
 	_expect((info.get("stat_rows", []) as Array).size() >= 4, "guardian art tooltip must present the base stat rows")
 	_expect(str(info.get("skill_title", "")).find("황사진옥") >= 0, "guardian art tooltip must present the active skill name")
 	_expect(str(info.get("skill_icon_path", "")) == str(snapshot.get("replacement_skill_icon_path", "")), "guardian art tooltip must preserve the active skill icon")
@@ -202,17 +333,67 @@ func _verify_new_guardian_portrait_and_tooltip_payload() -> void:
 
 
 func _verify_production_overflow_icon_prewarm_wiring() -> void:
-	var source := FileAccess.get_file_as_string("res://scripts/core/battle_boot_resource_prewarm_controller.gd")
+	var registry := OverflowPrewarmRegistry.new()
+	_expect(
+		registry.production_registry.get_cached_instance(OVERFLOW_HOST_KEY) == null,
+		"overflow host must be absent before production boot dispatch"
+	)
+	var controller := BattleBootResourcePrewarmController.new()
+	var owner := BootOwner.new()
+	var module_getter := Callable(registry, "get_instance")
+	var boot_complete := false
+	for _frame in range(MAX_BOOT_PREWARM_FRAMES):
+		if controller.prewarm_stage_runtime_resources_step(owner, module_getter, false):
+			boot_complete = true
+			break
+		_retain_inflight_texture_request_for_fixture()
+		await process_frame
+	_expect(boot_complete, "battle boot stage-runtime prewarm ladder must complete (step=%s)" % controller.get("stage_runtime_prewarm_step_index"))
+
+	var overflow_complete := false
+	for _frame in range(MAX_BOOT_PREWARM_FRAMES):
+		if controller.prewarm_deferred_runtime_resources_step(module_getter):
+			overflow_complete = true
+			break
+		_retain_inflight_texture_request_for_fixture()
+		await process_frame
+	_expect(overflow_complete, "battle boot deferred prewarm ladder must finish overflow choice assets")
+	var overflow_choice_host: Object = registry.production_registry.get_cached_instance(OVERFLOW_HOST_KEY)
+	_expect(
+		registry.overflow_host_lookup_count > 0 and overflow_choice_host != null,
+		"battle boot prewarm must instantiate the production overflow choice host"
+	)
+	if overflow_choice_host == null:
+		registry.production_registry.clear_all()
+		return
+	_expect(
+		bool(overflow_choice_host.get("_prewarm_assets_complete"))
+		and bool(controller.get("battle_lingpet_overflow_choice_assets_prewarmed")),
+		"battle boot prewarm must warm overflow active/passive skill icons before draw"
+	)
+	var icon_cache: Dictionary = overflow_choice_host.get("_skill_icon_cache") as Dictionary
+	var expected_icon_paths: Dictionary = {}
+	for pet_id in LingpetCatalog.get_pet_ids():
+		for skill in LingpetCatalog.get_active_skill_pool(pet_id):
+			var active_icon_path := str(skill.get("icon_texture_path", ""))
+			if not active_icon_path.is_empty():
+				expected_icon_paths[active_icon_path] = true
+	var passive_pool := LingpetCatalog.get_passive_skill_pool(LingpetCatalog.DEFAULT_PET_ID)
+	_expect(not expected_icon_paths.is_empty() and not passive_pool.is_empty(), "overflow prewarm seal must cover both active and passive catalogs")
+	for passive in passive_pool:
+		var passive_icon_path := str(passive.get("icon_texture_path", ""))
+		if not passive_icon_path.is_empty():
+			expected_icon_paths[passive_icon_path] = true
+	var warmed_icon_count := 0
+	for icon_path in expected_icon_paths:
+		_expect(icon_cache.get(icon_path) is Texture2D, "production overflow host must retain warmed icon: %s" % icon_path)
+		if icon_cache.get(icon_path) is Texture2D:
+			warmed_icon_count += 1
+	print("lingpet_one_guardian_roster_smoke: boot=%s deferred=%s production_host=1 icons=%d/%d" % [boot_complete, overflow_complete, warmed_icon_count, expected_icon_paths.size()])
+	registry.production_registry.clear_all()
 	var host_source := FileAccess.get_file_as_string(
 		"res://scripts/hud/lingpet_overflow_choice_overlay_host.gd"
 	)
-	var step_start := source.find("func _run_stage_runtime_prewarm_step(")
-	var step_end := source.find("\nfunc ", step_start + 1)
-	var step_body := source.substr(step_start, step_end - step_start)
-	var host_lookup := step_body.find('"lingpet_overflow_choice_overlay_host"')
-	var host_prewarm := step_body.find("overflow_choice_host.prewarm_assets()", host_lookup)
-	_expect(host_lookup >= 0, "battle boot prewarm must instantiate the production overflow choice host")
-	_expect(host_prewarm > host_lookup, "battle boot prewarm must warm overflow active/passive skill icons before draw")
 	_expect(
 		host_source.find("HwangyeokUnifiedButtonDrawer") >= 0
 		and host_source.find("_unified_button_drawer.prewarm_assets") >= 0
