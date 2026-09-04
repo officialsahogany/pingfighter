@@ -15,6 +15,8 @@ func begin_vertical_slice(
 	if not _prepared and not prepare_vertical_slice_combat(owner, context):
 		push_warning("[TowerAscent] begin rejected: prepare_vertical_slice_combat_failed")
 		return false
+	if str(get_event_combat_state().get("status", "")) == "victory_pending":
+		return _begin_event_combat_victory(owner, finish_callback, context)
 	var lifecycle_result: Dictionary = _modal_lifecycle.enter(
 		owner,
 		context.get("registry", null)
@@ -76,6 +78,8 @@ func rearm_route_aim_after_failed_combat_arrival(
 	registry: Object,
 	finish_callback: Callable
 ) -> bool:
+	if _scripted_event_node.has_unresolved_combat(_current_node_id):
+		return _recover_event_combat_arrival(owner, registry, finish_callback)
 	if (
 		_active
 		or owner == null

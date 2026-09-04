@@ -611,6 +611,14 @@ func _rebuild_arrived_tower_encounter(
 	registry: Object,
 	fallback_encounter: Dictionary
 ) -> Dictionary:
+	if fallback_encounter.has("encounter_id"):
+		var flow_owner: Object = _get_instance(registry, "tower_ascent_flow_owner")
+		if flow_owner == null or not flow_owner.has_method("get_event_combat_encounter"):
+			return {}
+		var event_encounter: Dictionary = flow_owner.get_event_combat_encounter()
+		if str(event_encounter.get("encounter_id", "")) != str(fallback_encounter.get("encounter_id", "")):
+			return {}
+		return event_encounter
 	var arrived_node := _get_current_tower_node(registry)
 	if not arrived_node.is_empty():
 		var node_encounter := (

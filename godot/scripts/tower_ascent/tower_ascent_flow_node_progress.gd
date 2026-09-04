@@ -931,7 +931,8 @@ func _try_enter_route_aim_from_node_modal() -> bool:
 		return false
 	if (
 		_node_modal_kind == "scripted_event"
-		and not _scripted_event_node.has_committed_choice(_current_node_id)
+		and (not _scripted_event_node.has_committed_choice(_current_node_id)
+			or _scripted_event_node.has_unresolved_combat(_current_node_id))
 	):
 		_node_modal_state.set_status_text(
 			TowerAscentNodeModalLocalization.text(
@@ -1565,4 +1566,6 @@ func _complete_scripted_event_presentation_if_ready() -> bool:
 		or not _node_modal_state.take_completed_scripted_event_route()
 	):
 		return false
+	if _scripted_event_node.has_unresolved_combat(_current_node_id):
+		return bool(call("_start_scripted_event_combat"))
 	return _try_enter_route_aim_from_node_modal()

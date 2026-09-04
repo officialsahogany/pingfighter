@@ -47,7 +47,7 @@ func configure(enabled: bool, modal_snapshot: Dictionary = {}) -> void:
 		return
 	_apply_snapshot(modal_snapshot)
 	_active_portrait_pose = _snapshot_portrait_pose()
-	if bool(_snapshot.get("completed", false)):
+	if bool(_snapshot.get("completed", false)) or bool(_snapshot.get("combat_route_pending", false)):
 		_phase = PHASE_COMPLETED
 		_route_ready = true
 		return
@@ -153,7 +153,7 @@ func begin_action_result(result: Dictionary, modal_snapshot: Dictionary) -> bool
 	if presentation_effect.has("portrait_pose"):
 		_active_portrait_pose = str(presentation_effect.get("portrait_pose", ""))
 	var lines := _dialogue_array(result.get("presentation_lines", []))
-	var final_result := bool(_snapshot.get("completed", false))
+	var final_result := bool(_snapshot.get("completed", false)) or bool(_snapshot.get("combat_route_pending", false))
 	if lines.is_empty():
 		_phase = PHASE_COMPLETED if final_result else PHASE_DECISION
 		_route_ready = final_result

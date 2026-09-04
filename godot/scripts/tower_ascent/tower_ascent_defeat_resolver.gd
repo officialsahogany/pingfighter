@@ -15,6 +15,17 @@ func resolve(
 ) -> bool:
 	if owner == null or not _is_scoreboard_player_defeat(registry):
 		return false
+	return resolve_recorded_defeat(registry, owner, run_state, continue_callback, exit_callback)
+
+
+# A restored event already records the loss; live scoreboard physics are not
+# part of its save. Reuse the same gem consumption and continuation policy.
+func resolve_recorded_defeat(
+	registry: Object, owner: Object, run_state: Object,
+	continue_callback: Callable, exit_callback: Callable
+) -> bool:
+	if owner == null:
+		return false
 	if run_state == null or not run_state.has_method("get_chance_gems"):
 		return false
 	var chance_gems := maxi(0, int(run_state.call("get_chance_gems")))

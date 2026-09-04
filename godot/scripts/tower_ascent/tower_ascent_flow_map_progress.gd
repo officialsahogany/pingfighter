@@ -55,6 +55,8 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 		_last_prepare_status = {"accepted": false, "reason": "flow_active"}
 		push_warning("[TowerAscent] prepare rejected: flow_active")
 		return false
+	if not _scripted_event_node.get_combat_state(_current_node_id).is_empty():
+		return bool(call("_prepare_event_combat_victory", context))
 	var reuse_existing_run: bool = bool(
 		_run_state.has_started() and not context.has("run_id")
 	)

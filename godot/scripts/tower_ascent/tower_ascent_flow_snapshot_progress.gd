@@ -182,6 +182,8 @@ func restore_snapshot(
 		PHASE_NODE_MODAL,
 		PHASE_GAUNTLET_TRANSITION
 	)
+	if snapshot_phase == PHASE_COMBAT and _scripted_event_node.has_unresolved_combat(_current_node_id):
+		_phase = PHASE_COMBAT
 	_retained_noncombat_background_kind = _normalize_retained_noncombat_background_kind(
 		str(snapshot.get("retained_noncombat_background_kind", ""))
 	)
@@ -232,6 +234,24 @@ func restore_snapshot(
 	if not _restore_active_item_build_state(owner, registry):
 		_reset_runtime_state()
 		return false
+	if _phase == PHASE_COMBAT:
+		_active = false
+		_prepared = str(get_event_combat_state().get("status", "")) == "victory_pending"
+		_prepared_resolution_id = str(get_event_combat_state().get("node_resolution_id", "")) if _prepared else ""
+		if _prepared:
+			return _begin_event_combat_victory(owner, finish_callback, {"registry": registry})
+		if str(get_event_combat_state().get("status", "")) == "defeat_pending" and owner != null:
+			# The route callback resumes the saved encounter. Its empty encounter
+			# branch retains the existing run-exit handling if no gems remain.
+			return resolve_defeat(registry, owner, Callable(self, "_restart_restored_event_combat").bind(finish_callback), Callable(self, "_exit_restored_event_combat").bind(finish_callback), true)
+		# Snapshots contain encounter progress, not live ball/score physics. A
+		# supplied production route callback reloads the same encounter on resume.
+		if str(get_event_combat_state().get("status", "")) == "in_combat" and finish_callback.is_valid():
+			var encounter := get_event_combat_encounter()
+			if encounter.is_empty():
+				return false
+			_finish_vertical_slice(encounter)
+		return true
 	var lifecycle_result: Dictionary = _modal_lifecycle.enter(owner, registry)
 	if not bool(lifecycle_result.get("accepted", false)):
 		_reset_runtime_state()
@@ -467,7 +487,7 @@ func export_snapshot() -> Dictionary:
 		"selector_launched": _selector_launched,
 		"aim_target_x": _aim_target_x,
 		"map_transition_progress": _map_transition_progress,
-		"stable_boundary": _phase in [
+		"stable_boundary": (_phase == PHASE_COMBAT and _scripted_event_node.has_unresolved_combat(_current_node_id)) or _phase in [
 			PHASE_NODE_MODAL,
 			PHASE_MAP_TRANSITION,
 			PHASE_FAKE_ENDING_TEASER,

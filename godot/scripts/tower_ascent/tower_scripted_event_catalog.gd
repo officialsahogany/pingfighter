@@ -36,7 +36,7 @@ const CONDITION_TERM_KEYS: Array[String] = [
 	"reason_key",
 ]
 const CONDITION_SOURCES: Array[String] = ["context", "answers", "history"]
-const EFFECT_KEYS: Array[String] = ["rewards", "record", "presentation"]
+const EFFECT_KEYS: Array[String] = ["rewards", "record", "presentation", "combat"]
 const DIALOGUE_LINE_KEYS: Array[String] = [
 	"text_key",
 	"speaker_key",
@@ -474,6 +474,13 @@ static func _validate_effect(
 	for key in effect.keys():
 		if not (effect.get(key, null) is Dictionary):
 			errors.append("%s_effect_%s_not_dictionary:%s" % [scope, str(key), suffix])
+	if effect.get("combat", null) is Dictionary:
+		var combat := effect["combat"] as Dictionary
+		_validate_exact_keys(combat, ["encounter_id", "victory_reply_key", "defeat_reply_key"], [], "combat", errors)
+		if not (combat.get("encounter_id") is String) or str(combat.get("encounter_id", "")).strip_edges().is_empty():
+			errors.append("combat_empty_encounter_id:%s" % suffix)
+		for outcome in ["victory", "defeat"]:
+			_validate_dialogue_line(combat.get("%s_reply_key" % outcome), "combat_%s:%s" % [outcome, suffix], errors)
 	var presentation_value: Variant = effect.get("presentation", {})
 	if presentation_value is Dictionary:
 		var presentation := presentation_value as Dictionary

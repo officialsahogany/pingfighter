@@ -1,18 +1,27 @@
-extends "res://scripts/tower_ascent/tower_ascent_flow_node_progress.gd"
+extends "res://scripts/tower_ascent/tower_ascent_event_combat_lifecycle.gd"
 
 func resolve_defeat(
 	registry: Object,
 	owner: Object,
 	continue_callback: Callable,
-	exit_callback: Callable
+	exit_callback: Callable,
+	resume_recorded_event: bool = false
 ) -> bool:
 	if not TowerAscentFeatureFlags.is_vertical_slice_enabled():
 		return false
-	if not _defeat_resolver.is_scoreboard_player_defeat(registry):
+	var restoring_event := resume_recorded_event and str(get_event_combat_state().get("status", "")) == "defeat_pending"
+	if not restoring_event and not _defeat_resolver.is_scoreboard_player_defeat(registry):
 		return false
 	if not ensure_run_started(owner):
 		return false
-	var defeat_result := record_run_defeat()
+	var event_defeat: Dictionary = {}
+	if _scripted_event_node.has_unresolved_combat(_current_node_id):
+		event_defeat = _scripted_event_node.record_combat_defeat(_current_node_id)
+		if not bool(event_defeat.get("accepted", false)):
+			return false
+		if not bool(event_defeat.get("changed", false)) and not restoring_event:
+			return true
+	var defeat_result := record_run_defeat(str(event_defeat.get("event_id", "")))
 	if not bool(defeat_result.get("accepted", false)):
 		return false
 	if _gauntlet_state.is_active():
@@ -33,11 +42,11 @@ func resolve_defeat(
 			registry
 		)
 		return bool(settlement_result.get("accepted", false))
-	return _defeat_resolver.resolve(
+	return _defeat_resolver.resolve_recorded_defeat(
 		registry,
 		owner,
 		_run_state,
-		continue_callback,
+		Callable(self, "_resume_event_combat_after_defeat").bind(owner, registry, continue_callback) if not event_defeat.is_empty() else continue_callback,
 		exit_callback
 	)
 

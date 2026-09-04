@@ -92,6 +92,40 @@
 빌드를 읽어 **더 좋은 제안이 열리는** 칸이 하나도 없다. 예를 들어 "수호령을
 데리고 있을 때만 열리는 선택지" 같은 것이 그 공백을 메운다.
 
+### effect.combat — 조우 왕복 (배치 A)
+
+기존 option의 `effect` 안에 다음 선언을 넣을 수 있다. 새 이벤트와 대사는
+저작자가 별도로 정하며, 이 채널 자체는 생산 조우나 descriptor를 등록하지 않는다.
+
+```gdscript
+"combat": {
+    "encounter_id": "<등록된 조우 id>",
+    "victory_reply_key": "<승리 결과 대사 키>",
+    "defeat_reply_key": "<패배 결과 대사 키>",
+}
+```
+
+결과 대사는 기존 dialogue-line 딕셔너리도 받는다. `option.next_phase`가
+승리 후 재개 지점이며, `__complete__`이면 결과 대사 뒤 이벤트가 끝난다.
+선택 비용은 진입 전에 한 번, `effect.rewards`는 승리 정산 때 한 번 적용한다.
+패배는 기존 탑의 기회 보석 규칙을 따른다. 재도전 확정으로 보석을 소비한 뒤
+출발 이벤트의 패배 대사를 보여 주고 같은 전투를 재시작한다. 보석이 없으면
+기존 런 패배 정산으로 간다. 패배 선택으로 행로를 건너뛸 수 없다.
+
+조우 id 해석은 배치 B가 소유한다. B는 flow의
+`set_event_combat_encounter_resolver(Callable)`에 해석기를 설치한다. 해석기는
+id 하나를 받아 `{encounter_id, stage, variant, ...표시 메타데이터}`를 반환한다.
+일치하는 id와 이미 PORTED인 stage/variant 조합만 통과한다. 미설치·미등록·잘못된
+런타임 참조는 선택지를 닫으며 기본 보스로 대체하지 않는다. 전투 콜백에서도
+해석기를 다시 조회해 같은 id를 확인한다.
+
+방문 상태의 `combat` 안에 `encounter_id`, `source_node_id`, `resume_phase_id`,
+`result`와 `status`, `attempt`, `node_resolution_id`, 보상·대사 선언이 저장된다.
+기존 `scripted_event_state` / `scripted_event_history`만 사용한다. 전투 중
+스냅샷은 조우 진행 저장이며 공·점수 물리 상태 저장은 아니다. 복원 콜백이 있으면
+같은 조우를 새로 불러오고, 이미 기록된 승패는 다시 싸우거나 보상을 중복 적용하지
+않고 해당 결과 경로로 이어진다.
+
 ### effect — 지금 표현 가능한 것
 
 ```gdscript

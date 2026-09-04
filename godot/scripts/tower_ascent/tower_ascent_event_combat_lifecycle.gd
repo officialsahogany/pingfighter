@@ -1,0 +1,113 @@
+extends "res://scripts/tower_ascent/tower_ascent_flow_node_progress.gd"
+
+
+func set_event_combat_encounter_resolver(resolver: Callable) -> void:
+	_scripted_event_node.set_encounter_resolver(resolver)
+
+
+func get_event_combat_state() -> Dictionary:
+	return _scripted_event_node.get_combat_state(_current_node_id)
+
+
+func get_event_combat_encounter() -> Dictionary:
+	var combat := get_event_combat_state()
+	if str(combat.get("status", "")) != "in_combat":
+		return {}
+	var encounter: Dictionary = _scripted_event_node.resolve_encounter(str(combat.get("encounter_id", "")))
+	if not encounter.is_empty():
+		encounter["source_node_id"] = _current_node_id
+		encounter["node_resolution_id"] = str(combat.get("node_resolution_id", ""))
+	return encounter
+
+
+func _start_scripted_event_combat() -> bool:
+	if not _finish_callback.is_valid():
+		return false
+	var encounter: Dictionary = _scripted_event_node.request_combat(_current_node_id)
+	if encounter.is_empty():
+		return false
+	# Identical cleanup/loading callback to an arrived boss, without route commit.
+	call("_finish_vertical_slice", encounter)
+	return true
+
+
+func _prepare_event_combat_victory(context: Dictionary) -> bool:
+	if not _scripted_event_node.prepare_combat_victory(
+		_current_node_id, _dictionary_copy(context.get("node_reward_bundle", {}))
+	):
+		return false
+	_prepared_resolution_id = str(get_event_combat_state().get("node_resolution_id", ""))
+	_prepared = true
+	_last_prepare_status = {"accepted": true, "reason": "event_combat_prepared", "map_seed": _map_seed}
+	return true
+
+
+func _begin_event_combat_victory(owner: Object, finish_callback: Callable, context: Dictionary) -> bool:
+	var registry: Object = context.get("registry", null)
+	if not _enter_event_combat_modal(owner, registry, finish_callback):
+		return false
+	var result: Dictionary = _scripted_event_node.complete_combat_victory(_current_node_id, _run_state, _resolution_ids)
+	if not bool(result.get("accepted", false)):
+		return false
+	_prepared = false
+	_prepared_resolution_id = ""
+	_open_node_modal()
+	_node_modal_state.begin_scripted_event_action_result(result, _scripted_event_node.get_modal_snapshot(_current_node_id))
+	_request_redraw(owner)
+	return true
+
+
+func _enter_event_combat_modal(owner: Object, registry: Object, finish_callback: Callable) -> bool:
+	var combat := get_event_combat_state()
+	if combat.is_empty() or str(combat.get("source_node_id", "")) != _current_node_id or _get_node(_current_node_id).is_empty():
+		return false
+	var entered: Dictionary = _modal_lifecycle.enter(owner, registry)
+	if not bool(entered.get("accepted", false)):
+		return false
+	_active_owner = owner
+	_active_registry = registry
+	_finish_callback = finish_callback
+	_active = true
+	_phase = PHASE_NODE_MODAL
+	_node_modal_kind = "scripted_event"
+	# The source row, route candidates, graph and floor remain authoritative.
+	_retain_noncombat_node_background(_resolve_background_kind_for_graph_node(_get_node(_current_node_id)))
+	begin_node_modal_render_module_prewarm(registry)
+	prewarm_scripted_event_currency_fx(owner)
+	_start_tower_node_bgm(registry)
+	return true
+
+
+func _resume_event_combat_after_defeat(owner: Object, registry: Object, continue_callback: Callable) -> void:
+	if not _enter_event_combat_modal(owner, registry, continue_callback):
+		return
+	if not _scripted_event_node.rearm_combat(_current_node_id, true):
+		return
+	_open_node_modal()
+	_node_modal_state.begin_scripted_event_action_result({
+		"accepted": true,
+		"presentation_lines": _scripted_event_node.get_combat_result_lines(_current_node_id),
+	}, _scripted_event_node.get_modal_snapshot(_current_node_id))
+	_request_redraw(owner)
+
+
+func _recover_event_combat_arrival(owner: Object, registry: Object, finish_callback: Callable) -> bool:
+	if not _enter_event_combat_modal(owner, registry, finish_callback):
+		return false
+	_scripted_event_node.rearm_combat(_current_node_id)
+	_open_node_modal()
+	_node_modal_state.set_status_text(TowerAscentNodeModalLocalization.text(TowerAscentNodeModalLocalization.KEY_STATUS_DISABLED))
+	_request_redraw(owner)
+	return true
+
+
+func _restart_restored_event_combat(finish_callback: Callable) -> void:
+	_finish_callback = finish_callback
+	var encounter := get_event_combat_encounter()
+	if not encounter.is_empty():
+		call("_finish_vertical_slice", encounter)
+
+
+func _exit_restored_event_combat(finish_callback: Callable) -> void:
+	_finish_callback = finish_callback
+	call("_finish_vertical_slice")

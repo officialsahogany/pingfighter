@@ -5194,7 +5194,13 @@ update/draw; `tower_ascent_flow_map_overlay_runtime.gd` owns map-overlay open/
 close, pointer drag/zoom, transition fade, and repeated floor reveal;
 `tower_ascent_flow_snapshot_progress.gd` owns full-graph snapshots and
 pending-reward journals; `tower_ascent_flow_ending_progress.gd` owns ending,
-settlement, gauntlet, and defeat progression; `tower_ascent_flow_node_progress.gd`
+settlement, gauntlet, and defeat progression;
+`tower_ascent_event_combat_lifecycle.gd` owns scripted-event combat request,
+source-node return, victory settlement and retry resumption, reusing the same
+match-flow transition callback and chance-gem defeat owner without graph/floor
+completion. Encounter resolution is an injected dependency owned by batch B;
+the event node stores progress within scripted_event_state/history.
+`tower_ascent_flow_node_progress.gd`
 owns node-modal routing; `tower_ascent_flow_economy_progress.gd` owns run economy
 and shop/training transactions; `tower_ascent_flow_map_progress.gd` owns graph,
 route, selector-ball, movement, and idempotent resolution state; and

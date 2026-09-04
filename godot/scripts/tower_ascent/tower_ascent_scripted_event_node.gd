@@ -13,6 +13,7 @@ const TowerAscentTaijiElderNode := preload(
 	"res://scripts/tower_ascent/tower_ascent_taiji_elder_node.gd"
 )
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
 
 const STATE_VERSION := 1
 const ACTION_PREFIX := "scripted_event:"
@@ -26,6 +27,7 @@ var _transaction: Object = TowerAscentNodeActionTransaction.new()
 var _taiji_source_reader: Object = TowerAscentTaijiElderNode.new()
 var _visits_by_node_id: Dictionary = {}
 var _history: Array[Dictionary] = []
+var _encounter_resolver := Callable()
 
 
 func _init(catalog: Object = null) -> void:
@@ -153,12 +155,14 @@ func get_modal_snapshot(node_id: String) -> Dictionary:
 		"presentation": presentation,
 		"choice_committed": bool(visit.get("choice_committed", false)),
 		"completed": bool(visit.get("completed", false)),
+		"combat": get_combat_state(node_id),
+		"combat_route_pending": str(get_combat_state(node_id).get("status", "")) in ["entry_pending", "retry_ready"],
 	}
 
 
 func build_actions(node_id: String, condition_context: Dictionary = {}) -> Array[Dictionary]:
 	var visit: Dictionary = _get_visit(node_id)
-	if visit.is_empty() or bool(visit.get("completed", false)):
+	if visit.is_empty() or bool(visit.get("completed", false)) or has_unresolved_combat(node_id):
 		return []
 	var descriptor: Dictionary = _catalog.get_descriptor(str(visit.get("descriptor_id", "")))
 	var phase: Dictionary = _get_current_phase(descriptor, visit)
@@ -191,7 +195,7 @@ func execute_action(
 		return _rejected("unknown_scripted_event_action")
 	var normalized_resolution_id := resolution_id.strip_edges()
 	if (
-		bool(visit.get("completed", false))
+		bool(visit.get("choice_committed", false))
 		and committed_resolution_ids.has(normalized_resolution_id)
 	):
 		var duplicate: Dictionary = _transaction.apply_once(
@@ -205,6 +209,8 @@ func execute_action(
 		if not committed_record.is_empty():
 			duplicate["record"] = committed_record
 		return duplicate
+	if has_unresolved_combat(node_id):
+		return _rejected("already_committed")
 	var phase: Dictionary = _get_current_phase(descriptor, visit)
 	var option: Dictionary = _find_option(phase, action_id.trim_prefix(expected_prefix))
 	if option.is_empty():
@@ -219,7 +225,7 @@ func execute_action(
 			"presentation_lines": [str(built_action.get("unavailable_reason", ""))],
 		}
 	var phase_id := str(visit.get("current_phase_id", ""))
-	if phase_id != TowerScriptedEventCatalog.FINAL_PHASE_ID:
+	if phase_id != TowerScriptedEventCatalog.FINAL_PHASE_ID and not _dictionary(option.get("effect", {})).has("combat"):
 		var answers := _dictionary(visit.get("answers", {}))
 		answers[phase_id] = str(option.get("action_suffix", ""))
 		visit["answers"] = answers
@@ -251,7 +257,7 @@ func execute_action(
 	var result: Dictionary = _transaction.apply_once(
 		normalized_resolution_id,
 		cost,
-		_dictionary(effect.get("rewards", {})),
+		{} if effect.has("combat") else _dictionary(effect.get("rewards", {})),
 		run_state,
 		committed_resolution_ids
 	)
@@ -260,7 +266,7 @@ func execute_action(
 		_apply_presentation_effect(visit, effect)
 		var currency_fx := _dictionary(_dictionary(effect.get("presentation", {})).get("currency_fx", {}))
 		var currency_kind := str(currency_fx.get("kind", ""))
-		var currency_amounts := cost if currency_kind == "spend" else _dictionary(effect.get("rewards", {}))
+		var currency_amounts := cost if currency_kind == "spend" else _dictionary(result.get("rewards", {}))
 		# Only a committed transaction with an actual matching currency delta emits
 		# this transient cue. It never enters history or the modal snapshot.
 		if currency_kind in ["spend", "gain"] and (
@@ -281,8 +287,21 @@ func execute_action(
 		_history.append(record)
 		existing_record = record
 		visit["choice_committed"] = true
-		visit["completed"] = true
-		visit["current_phase_id"] = TowerScriptedEventCatalog.COMPLETE_PHASE_ID
+		visit["completed"] = not effect.has("combat")
+		if effect.has("combat"):
+			visit["combat"] = {
+				"encounter_id": str(_dictionary(effect["combat"]).get("encounter_id", "")).strip_edges(),
+				"source_node_id": node_id,
+				"resume_phase_id": str(option.get("next_phase", "")),
+				"result": "unprocessed",
+				"status": "entry_pending",
+				"attempt": 0,
+				"node_resolution_id": normalized_resolution_id + ":event_combat",
+				"rewards": _dictionary(effect.get("rewards", {})),
+				"dialogue": _dictionary(effect["combat"]),
+			}
+		else:
+			visit["current_phase_id"] = TowerScriptedEventCatalog.COMPLETE_PHASE_ID
 		_visits_by_node_id[str(visit.get("node_id", ""))] = visit
 	if not existing_record.is_empty():
 		result["record"] = existing_record.duplicate(true)
@@ -301,6 +320,133 @@ func execute_action(
 	result["presentation_effect"] = _dictionary(effect.get("presentation", {})) if bool(result.get("applied", false)) else {}
 	result["modal_snapshot"] = get_modal_snapshot(node_id)
 	return result
+
+
+func set_encounter_resolver(resolver: Callable) -> void:
+	# Batch B owns id lookup and installs this dependency. No default encounter.
+	_encounter_resolver = resolver
+
+
+func resolve_encounter(encounter_id: String) -> Dictionary:
+	var normalized_id := encounter_id.strip_edges()
+	if normalized_id.is_empty() or not _encounter_resolver.is_valid():
+		return {}
+	var value: Variant = _encounter_resolver.call(normalized_id)
+	if not (value is Dictionary):
+		return {}
+	var encounter := (value as Dictionary).duplicate(true)
+	if str(encounter.get("encounter_id", "")) != normalized_id:
+		return {}
+	if not StageBossVariantCatalog.is_ported_variant(int(encounter.get("stage", 0)), encounter.get("variant", "")):
+		return {}
+	return encounter
+
+
+func get_combat_state(node_id: String) -> Dictionary:
+	return _dictionary(_get_visit(node_id).get("combat", {}))
+
+
+func has_unresolved_combat(node_id: String) -> bool:
+	var combat := get_combat_state(node_id)
+	return not combat.is_empty() and str(combat.get("status", "")) != "resolved"
+
+
+func request_combat(node_id: String) -> Dictionary:
+	var combat := get_combat_state(node_id)
+	if str(combat.get("status", "")) not in ["entry_pending", "retry_ready"]:
+		return {}
+	var encounter := resolve_encounter(str(combat.get("encounter_id", "")))
+	if encounter.is_empty():
+		return {}
+	combat["status"] = "in_combat"
+	combat["result"] = "unprocessed"
+	combat["attempt"] = int(combat.get("attempt", 0)) + 1
+	_store_combat(node_id, combat)
+	encounter["source_node_id"] = node_id
+	encounter["node_resolution_id"] = str(combat.get("node_resolution_id", ""))
+	return encounter
+
+
+func rearm_combat(node_id: String, retry: bool = false) -> bool:
+	var combat := get_combat_state(node_id)
+	if str(combat.get("status", "")) not in ["in_combat", "defeat_pending"]:
+		return false
+	combat["status"] = "retry_ready" if retry else "entry_pending"
+	_store_combat(node_id, combat)
+	return true
+
+
+func prepare_combat_victory(node_id: String, rewards: Dictionary) -> bool:
+	var combat := get_combat_state(node_id)
+	if str(combat.get("status", "")) == "victory_pending":
+		return true
+	if str(combat.get("status", "")) != "in_combat":
+		return false
+	var bundle := _dictionary(combat.get("rewards", {}))
+	for key in rewards:
+		bundle[key] = int(bundle.get(key, 0)) + int(rewards[key])
+	combat["rewards"] = bundle
+	combat["status"] = "victory_pending"
+	combat["result"] = "victory"
+	_store_combat(node_id, combat)
+	return true
+
+
+func record_combat_defeat(node_id: String) -> Dictionary:
+	var combat := get_combat_state(node_id)
+	if str(combat.get("status", "")) not in ["in_combat", "defeat_pending"]:
+		return _rejected("event_combat_not_running")
+	var changed := str(combat.get("status", "")) == "in_combat"
+	combat["status"] = "defeat_pending"
+	combat["result"] = "defeat"
+	_store_combat(node_id, combat)
+	return {"accepted": true, "changed": changed, "event_id": "%s:defeat:%d" % [str(combat.get("node_resolution_id", "")), int(combat.get("attempt", 0))]}
+
+
+func complete_combat_victory(node_id: String, run_state: Object, resolution_ids: Dictionary) -> Dictionary:
+	var combat := get_combat_state(node_id)
+	if str(combat.get("status", "")) not in ["victory_pending", "resolved"]:
+		return _rejected("event_combat_victory_missing")
+	if str(combat.get("status", "")) == "resolved":
+		# The persisted outcome is itself a receipt even if a caller reconstructs
+		# its transaction-id projection later than the visit state.
+		resolution_ids[str(combat.get("node_resolution_id", ""))] = true
+	var result: Dictionary = _transaction.apply_once(
+		str(combat.get("node_resolution_id", "")), {},
+		_dictionary(combat.get("rewards", {})), run_state, resolution_ids
+	)
+	if not bool(result.get("applied", false)):
+		return result
+	combat["status"] = "resolved"
+	combat["result"] = "victory"
+	_store_combat(node_id, combat)
+	var visit := _get_visit(node_id)
+	visit["current_phase_id"] = str(combat.get("resume_phase_id", ""))
+	visit["completed"] = str(visit["current_phase_id"]) == TowerScriptedEventCatalog.COMPLETE_PHASE_ID
+	_visits_by_node_id[node_id] = visit
+	_history.append({
+		"descriptor_id": str(visit.get("descriptor_id", "")), "node_id": node_id,
+		"node_resolution_id": str(combat.get("node_resolution_id", "")),
+		"combat": combat.duplicate(true),
+	})
+	result["presentation_lines"] = get_combat_result_lines(node_id)
+	return result
+
+
+func get_combat_result_lines(node_id: String) -> Array:
+	var visit := _get_visit(node_id)
+	var combat := get_combat_state(node_id)
+	var result := str(combat.get("result", "unprocessed"))
+	if result not in ["victory", "defeat"]:
+		return []
+	var descriptor: Dictionary = _catalog.get_descriptor(str(visit.get("descriptor_id", "")))
+	return _localized_lines([_dictionary(combat.get("dialogue", {})).get(result + "_reply_key", "")], str(descriptor.get("speaker_key", "")))
+
+
+func _store_combat(node_id: String, combat: Dictionary) -> void:
+	var visit := _get_visit(node_id)
+	visit["combat"] = combat.duplicate(true)
+	_visits_by_node_id[node_id] = visit
 
 
 func has_committed_choice(node_id: String) -> bool:
@@ -352,6 +498,8 @@ func restore_state(state_value: Variant, history_value: Variant = []) -> bool:
 			or _catalog.get_descriptor(descriptor_id).is_empty()
 		):
 			return false
+		if visit.has("combat") and not _valid_combat_state(visit):
+			return false
 		restored_visits[node_id] = visit
 	var restored_history: Array[Dictionary] = []
 	var resolution_ids: Dictionary = {}
@@ -373,6 +521,22 @@ func restore_state(state_value: Variant, history_value: Variant = []) -> bool:
 	return true
 
 
+func _valid_combat_state(visit: Dictionary) -> bool:
+	var combat := _dictionary(visit.get("combat", {}))
+	if (
+		str(combat.get("encounter_id", "")).strip_edges().is_empty()
+		or str(combat.get("source_node_id", "")) != str(visit.get("node_id", ""))
+		or str(combat.get("node_resolution_id", "")).strip_edges().is_empty()
+		or str(combat.get("resume_phase_id", "")).strip_edges().is_empty()
+		or str(combat.get("status", "")) not in ["entry_pending", "in_combat", "victory_pending", "defeat_pending", "retry_ready", "resolved"]
+		or str(combat.get("result", "")) not in ["unprocessed", "victory", "defeat"]
+	):
+		return false
+	var status := str(combat["status"])
+	var result := str(combat["result"])
+	return (status not in ["victory_pending", "resolved"] or result == "victory") and (status not in ["defeat_pending", "retry_ready"] or result == "defeat")
+
+
 func _build_action(
 	descriptor: Dictionary,
 	visit: Dictionary,
@@ -381,6 +545,12 @@ func _build_action(
 ) -> Dictionary:
 	var conditions := _dictionary(option.get("conditions", {}))
 	var condition_result: Dictionary = _evaluate_conditions(conditions, visit, condition_context)
+	var combat := _dictionary(_dictionary(option.get("effect", {})).get("combat", {}))
+	if _dictionary(option.get("effect", {})).has("combat") and resolve_encounter(str(combat.get("encounter_id", ""))).is_empty():
+		condition_result = {
+			"enabled": false, "reason": "unknown_event_encounter",
+			"message": TowerAscentNodeModalLocalization.text(TowerAscentNodeModalLocalization.KEY_STATUS_DISABLED),
+		}
 	var cost := _dictionary(option.get("cost", {}))
 	var suffix := str(option.get("action_suffix", ""))
 	var enabled := bool(condition_result.get("enabled", true))
