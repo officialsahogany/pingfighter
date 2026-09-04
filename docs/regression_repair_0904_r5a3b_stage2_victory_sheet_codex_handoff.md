@@ -5,6 +5,15 @@
 - 격리 워크트리: `D:\codex_tmp\bosspong_r5a3b_<HEAD7>` (브랜치 `codex/r5a3b-stage2-victory-4x2-20260904`).
 - 금지: 본 트리 편집·통합·**푸시**. **격리 브랜치에는 커밋하라.**
 
+## ★트리 위생 (9/4 신설 — 발행 후 추가)
+
+- 트리는 **`GIT_LFS_SKIP_SMUDGE=1`** 로 만들어라. 두 씰은 `PlaceholderTexture2D` 와 격자 산술만 쓴다.
+- 실렌더 캡처(요구 6)에 필요한 자산만 골라 받아라:
+  `git lfs pull --include="godot/assets/sprites/stage2/cheongringwi/stage2_cheongringwi_victory_8f_autosprite_v10_4x2.png"`
+  와 그 장면이 실제로 로드하는 나머지(로그의 포인터 오류로 식별). 전체 물질화 금지.
+- `.godot` 임포트 캐시를 다른 트리에서 복사하지 마라. 캡처에 필요한 것만 생성되게 두라.
+- 트리를 `worktree lock` 하지 마라. 착지 후 관제탑이 삭제한다. 보고에 **트리 크기(GB)** 를 적어라.
+
 ## 왜 이 배치인가
 
 R5-A3 착지 후에도 **커밋된 씰 두 개가 같은 함수에 대해 서로 다른 격자를 요구한다.**
