@@ -9,10 +9,26 @@ const EVENT_REGISTRY := {
 	"rest": {
 		"modal_kind": "rest",
 		"repeat_when_exhausted": true,
+		# Reserved for a future weighted/floor-gated selector; currently unread.
+		"min_floor": 0,
+		"max_floor": 0,
+		"weight": 1.0,
 	},
 	"taiji_elder": {
 		"modal_kind": "taiji_elder",
 		"repeat_when_exhausted": false,
+		# Reserved for a future weighted/floor-gated selector; currently unread.
+		"min_floor": 0,
+		"max_floor": 0,
+		"weight": 1.0,
+	},
+	"first_host_priest": {
+		"modal_kind": "scripted_event",
+		"repeat_when_exhausted": false,
+		# Reserved for a future weighted/floor-gated selector; currently unread.
+		"min_floor": 0,
+		"max_floor": 0,
+		"weight": 1.0,
 	},
 }
 

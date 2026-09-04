@@ -122,7 +122,7 @@ func get_modal_snapshot(node_id: String) -> Dictionary:
 		context_line = TowerAscentNodeModalLocalization.text(
 			str(context_line_keys.get(context_kind, context_line_keys.get(CONTEXT_KIND_NONE, ""))),
 			{"name": str(context.get("name", ""))}
-		)
+		).replace("~", str(context.get("name", "")))
 	var presentation := _dictionary(descriptor.get("presentation", {}))
 	presentation.merge(_dictionary(visit.get("presentation", {})), true)
 	presentation["card_title"] = TowerAscentNodeModalLocalization.text(
@@ -186,6 +186,22 @@ func execute_action(
 	var expected_prefix := "%s%s:" % [ACTION_PREFIX, str(descriptor.get("id", ""))]
 	if not action_id.begins_with(expected_prefix):
 		return _rejected("unknown_scripted_event_action")
+	var normalized_resolution_id := resolution_id.strip_edges()
+	if (
+		bool(visit.get("completed", false))
+		and committed_resolution_ids.has(normalized_resolution_id)
+	):
+		var duplicate: Dictionary = _transaction.apply_once(
+			normalized_resolution_id,
+			{},
+			{},
+			run_state,
+			committed_resolution_ids
+		)
+		var committed_record := _find_history_resolution(normalized_resolution_id)
+		if not committed_record.is_empty():
+			duplicate["record"] = committed_record
+		return duplicate
 	var phase: Dictionary = _get_current_phase(descriptor, visit)
 	var option: Dictionary = _find_option(phase, action_id.trim_prefix(expected_prefix))
 	if option.is_empty():
@@ -222,7 +238,6 @@ func execute_action(
 			"presentation_lines": [reply] if not reply.is_empty() else [],
 			"modal_snapshot": get_modal_snapshot(node_id),
 		}
-	var normalized_resolution_id := resolution_id.strip_edges()
 	var cost := _dictionary(option.get("cost", {}))
 	var effect := _dictionary(option.get("effect", {}))
 	var result: Dictionary = _transaction.apply_once(

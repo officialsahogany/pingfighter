@@ -100,6 +100,16 @@ func get_victory_margin_reward_history() -> Array[Dictionary]:
 	return _victory_margin_reward_history.duplicate(true)
 
 
+static func calculate_victory_margin_reward_amount(
+	player_score: int,
+	boss_score: int,
+	mark_accepted: bool
+) -> int:
+	if mark_accepted:
+		return maxi(0, (player_score - boss_score - 1) * 2)
+	return maxi(0, player_score - boss_score)
+
+
 func apply_victory_margin_reward(player_score: int, boss_score: int) -> Dictionary:
 	if not TowerAscentFeatureFlags.is_vertical_slice_enabled():
 		return {"accepted": false, "applied": false, "reason": "feature_disabled"}
@@ -115,7 +125,11 @@ func apply_victory_margin_reward(player_score: int, boss_score: int) -> Dictiona
 		}
 	# GRT-054: consume the two measured final scores. This formula must not be
 	# rebuilt from WIN_GOAL, the deuce ladder, or a copied winning-score literal.
-	var amount := maxi(0, player_score - boss_score)
+	var amount := calculate_victory_margin_reward_amount(
+		player_score,
+		boss_score,
+		_scripted_event_node.has_history_flag("mark_accepted", true)
+	)
 	var resolution_id := "%s:victory_margin_muhon" % _prepared_resolution_id
 	var result: Dictionary = _node_action_transaction.apply_once(
 		resolution_id,

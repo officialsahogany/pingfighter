@@ -47,10 +47,170 @@ const PRESENTATION_KEYS: Array[String] = [
 	"card_description_key",
 ]
 
-# SE1 intentionally starts with an empty registry. Consumers are pure descriptor
-# entries added here; the runtime owner, modal allowlist, renderer dispatch, and
-# snapshot fields never grow with this dictionary.
-const DESCRIPTORS := {}
+# Consumers are pure descriptor entries. The runtime owner, modal allowlist,
+# renderer dispatch, and snapshot fields never grow with this dictionary.
+const DESCRIPTORS := {
+	"first_host_priest": {
+		"id": "first_host_priest",
+		"speaker_key": "tower_ascent.node_modal.first_host_priest.speaker",
+		"title_key": "tower_ascent.node_modal.first_host_priest.title",
+		"description_key": "tower_ascent.node_modal.first_host_priest.description",
+		"background_kind": "first_host_priest",
+		"intro_line_keys": [
+			"tower_ascent.node_modal.first_host_priest.intro.1",
+			"tower_ascent.node_modal.first_host_priest.intro.2",
+			"tower_ascent.node_modal.first_host_priest.intro.3",
+			"tower_ascent.node_modal.first_host_priest.intro.4",
+			"tower_ascent.node_modal.first_host_priest.intro.5",
+			"tower_ascent.node_modal.first_host_priest.intro.6",
+		],
+		"phases": [
+			{
+				"id": "q1",
+				"question_key": "tower_ascent.node_modal.first_host_priest.question.1",
+				"options": [
+					{
+						"action_suffix": "remain",
+						"label_key": "tower_ascent.node_modal.first_host_priest.option.remain",
+						"cost": {},
+						"conditions": {},
+						"reply_key": "tower_ascent.node_modal.first_host_priest.reply.remain",
+						"fail_key": "tower_ascent.node_modal.status.disabled",
+						"next_phase": "q2_remain",
+						"effect": {},
+					},
+					{
+						"action_suffix": "lost",
+						"label_key": "tower_ascent.node_modal.first_host_priest.option.lost",
+						"cost": {},
+						"conditions": {},
+						"reply_key": "tower_ascent.node_modal.first_host_priest.reply.lost",
+						"fail_key": "tower_ascent.node_modal.status.disabled",
+						"next_phase": "q2_lost",
+						"effect": {},
+					},
+				],
+			},
+			{
+				"id": "q2_remain",
+				"question_key": "tower_ascent.node_modal.first_host_priest.question.2_remain",
+				"context_line_kind": "owned_source",
+				"options": [
+					{
+						"action_suffix": "afraid",
+						"label_key": "tower_ascent.node_modal.first_host_priest.option.afraid",
+						"cost": {},
+						"conditions": {},
+						"reply_key": "tower_ascent.node_modal.first_host_priest.reply.afraid",
+						"fail_key": "tower_ascent.node_modal.status.disabled",
+						"next_phase": "q3",
+						"effect": {},
+					},
+					{
+						"action_suffix": "calm",
+						"label_key": "tower_ascent.node_modal.first_host_priest.option.calm",
+						"cost": {},
+						"conditions": {},
+						"reply_key": "tower_ascent.node_modal.first_host_priest.reply.calm",
+						"fail_key": "tower_ascent.node_modal.status.disabled",
+						"next_phase": "q3",
+						"effect": {},
+					},
+				],
+			},
+			{
+				"id": "q2_lost",
+				"question_key": "tower_ascent.node_modal.first_host_priest.question.2_lost",
+				"context_line_kind": "owned_source",
+				"options": [
+					{
+						"action_suffix": "afraid",
+						"label_key": "tower_ascent.node_modal.first_host_priest.option.afraid",
+						"cost": {},
+						"conditions": {},
+						"reply_key": "tower_ascent.node_modal.first_host_priest.reply.afraid",
+						"fail_key": "tower_ascent.node_modal.status.disabled",
+						"next_phase": "q3",
+						"effect": {},
+					},
+					{
+						"action_suffix": "calm",
+						"label_key": "tower_ascent.node_modal.first_host_priest.option.calm",
+						"cost": {},
+						"conditions": {},
+						"reply_key": "tower_ascent.node_modal.first_host_priest.reply.calm",
+						"fail_key": "tower_ascent.node_modal.status.disabled",
+						"next_phase": "q3",
+						"effect": {},
+					},
+				],
+			},
+			{
+				"id": "q3",
+				"question_key": "tower_ascent.node_modal.first_host_priest.question.3",
+				"options": [
+					{
+						"action_suffix": "deep",
+						"label_key": "tower_ascent.node_modal.first_host_priest.option.deep",
+						"cost": {},
+						"conditions": {},
+						"reply_key": "tower_ascent.node_modal.first_host_priest.reply.deep",
+						"fail_key": "tower_ascent.node_modal.status.disabled",
+						"next_phase": FINAL_PHASE_ID,
+						"effect": {"presentation": {"portrait_pose": "sleeve_raised"}},
+					},
+					{
+						"action_suffix": "spare",
+						"label_key": "tower_ascent.node_modal.first_host_priest.option.spare",
+						"cost": {},
+						"conditions": {},
+						"reply_key": "tower_ascent.node_modal.first_host_priest.reply.spare",
+						"fail_key": "tower_ascent.node_modal.status.disabled",
+						"next_phase": FINAL_PHASE_ID,
+						"effect": {"presentation": {"portrait_pose": "sleeve_raised"}},
+					},
+				],
+			},
+		],
+		"final_question_key": "tower_ascent.node_modal.first_host_priest.question.final",
+		"final_options": [
+			{
+				"action_suffix": "accept_mark",
+				"label_key": "tower_ascent.node_modal.first_host_priest.option.accept_mark",
+				"cost": {},
+				"conditions": {},
+				"reply_key": "tower_ascent.node_modal.first_host_priest.reply.accept_mark",
+				"fail_key": "tower_ascent.node_modal.status.disabled",
+				"next_phase": COMPLETE_PHASE_ID,
+				"effect": {"record": {"mark_accepted": true}},
+			},
+			{
+				"action_suffix": "decline_mark",
+				"label_key": "tower_ascent.node_modal.first_host_priest.option.decline_mark",
+				"cost": {},
+				"conditions": {},
+				"reply_key": "tower_ascent.node_modal.first_host_priest.reply.decline_mark",
+				"fail_key": "tower_ascent.node_modal.status.disabled",
+				"next_phase": COMPLETE_PHASE_ID,
+				"effect": {"record": {"mark_accepted": false}},
+			},
+		],
+		"context_line_keys": {
+			"perk": "tower_ascent.node_modal.first_host_priest.context.perk",
+			"guardian": "tower_ascent.node_modal.first_host_priest.context.guardian",
+			"none": "tower_ascent.node_modal.first_host_priest.context.none",
+		},
+		"presentation": {
+			"portrait_kind": "first_host_priest",
+			"portrait_pose": "closed_sleeve",
+			"backdrop_top": "090d14",
+			"backdrop_bottom": "302426",
+			"backdrop_accent": "c6a660",
+			"card_title_key": "tower_ascent.node_modal.first_host_priest.card.title",
+			"card_description_key": "tower_ascent.node_modal.first_host_priest.card.description",
+		},
+	},
+}
 
 var _descriptors: Dictionary = {}
 
