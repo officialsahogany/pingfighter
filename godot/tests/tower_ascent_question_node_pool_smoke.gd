@@ -53,13 +53,14 @@ func _initialize() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 	_verify_registered_pool_and_exhaustion()
+	_verify_registry_size_state_migration()
 	_verify_generated_map_separation_across_seeds()
 	_verify_actual_arrival_save_restore_and_reset()
 	_verify_question_localization_and_promoted_bitmap()
 	LanguageSettings.set_test_locale_override("")
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
-		print("tower_question_node_q1_seal: production_arrival=1 registry=2 once_per_run=2 exhausted_rest=1 seeds=128 map_separation=1 deterministic=1 gameplay_rng_unchanged=1 save_restore=2 reset=1 locales=7 icon_bitmap=1 icon_missing_fallback_red=1 negative_legs=4")
+		print("tower_question_node_q1_seal: production_arrival=1 registry=2 once_per_run=2 exhausted_rest=1 seeds=128 map_separation=1 deterministic=1 gameplay_rng_unchanged=1 legacy_v1_registry_migration=1 future_version_red=1 invalid_registry_size_red=2 save_restore=2 registry_size_roundtrip=1 reset=1 locales=7 icon_bitmap=1 icon_missing_fallback_red=1 negative_legs=7")
 		print("tower_ascent_question_node_pool_smoke: ok")
 		quit(0)
 		return
@@ -113,6 +114,75 @@ func _verify_registered_pool_and_exhaustion() -> void:
 		not rejected.restore_state(invalid_state, 1729),
 		"restore must reject an unregistered consumed event"
 	)
+
+
+func _verify_registry_size_state_migration() -> void:
+	var legacy_state := _legacy_v1_exhausted_fallback_state(7319)
+	_expect(
+		not legacy_state.has("registry_size"),
+		"the version 1 migration fixture must represent a snapshot without registry_size"
+	)
+	var migrated := TowerAscentQuestionNodePool.new()
+	_expect(
+		migrated.restore_state(legacy_state, 7319),
+		"a version 1 fallback snapshot must restore using its two-entry legacy registry size"
+	)
+	var future_state := legacy_state.duplicate(true)
+	future_state["version"] = 3
+	_expect(
+		not TowerAscentQuestionNodePool.new().restore_state(future_state, 7319),
+		"restore must reject an unsupported future state version"
+	)
+	var missing_registry_size := legacy_state.duplicate(true)
+	missing_registry_size["version"] = 2
+	_expect(
+		not TowerAscentQuestionNodePool.new().restore_state(
+			missing_registry_size,
+			7319
+		),
+		"version 2 restore must reject a missing registry_size field"
+	)
+	var invalid_registry_size := missing_registry_size.duplicate(true)
+	invalid_registry_size["registry_size"] = 0
+	_expect(
+		not TowerAscentQuestionNodePool.new().restore_state(
+			invalid_registry_size,
+			7319
+		),
+		"version 2 restore must reject a registry_size below one"
+	)
+
+
+func _legacy_v1_exhausted_fallback_state(run_seed: int) -> Dictionary:
+	return {
+		"version": 1,
+		"run_seed": run_seed,
+		"generation": 3,
+		"consumed_event_ids": ["rest", "taiji_elder"],
+		"resolved_nodes": [
+			{
+				"node_id": "legacy-rest",
+				"event_id": "rest",
+				"modal_kind": "rest",
+				"generation": 1,
+				"exhausted_fallback": false,
+			},
+			{
+				"node_id": "legacy-taiji",
+				"event_id": "taiji_elder",
+				"modal_kind": "taiji_elder",
+				"generation": 2,
+				"exhausted_fallback": false,
+			},
+			{
+				"node_id": "legacy-fallback",
+				"event_id": "rest",
+				"modal_kind": "rest",
+				"generation": 3,
+				"exhausted_fallback": true,
+			},
+		],
+	}
 
 
 func _verify_generated_map_separation_across_seeds() -> void:
@@ -183,6 +253,14 @@ func _verify_actual_arrival_save_restore_and_reset() -> void:
 		restored.get_node_modal_kind() == "rest"
 		and restored.export_snapshot().get("question_node_pool_state", {}) == pool_state,
 		"restore must keep the exact event identity without rerolling"
+	)
+	var reexported_snapshot := restored.export_persistable_snapshot()
+	_expect(
+		not reexported_snapshot.is_empty()
+		and reexported_snapshot.get("question_node_pool_state", {}) == pool_state
+		and int(pool_state.get("registry_size", 0))
+		== TowerAscentQuestionNodePool.new().get_registered_event_ids().size(),
+		"version 2 export, restore, and reexport must preserve registry_size byte-identically"
 	)
 	var fresh := TowerAscentFlowOwner.new()
 	_expect(fresh.begin_vertical_slice(FakeOwner.new(), Callable(), {

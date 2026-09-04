@@ -1,6 +1,9 @@
 extends RefCounted
 
-const STATE_VERSION := 1
+const STATE_VERSION := 2
+const SUPPORTED_STATE_VERSIONS: Array[int] = [1, 2]
+# Version 1's EVENT_REGISTRY contained only rest and taiji_elder.
+const LEGACY_REGISTRY_SIZE_V1 := 2
 const FALLBACK_EVENT_ID := "rest"
 const EVENT_REGISTRY := {
 	"rest": {
@@ -92,6 +95,7 @@ func export_state() -> Dictionary:
 			)
 	return {
 		"version": STATE_VERSION,
+		"registry_size": EVENT_REGISTRY.size(),
 		"run_seed": _run_seed,
 		"generation": _generation,
 		"consumed_event_ids": _consumed_event_ids.duplicate(),
@@ -103,8 +107,16 @@ func restore_state(value: Variant, expected_run_seed: Variant = null) -> bool:
 	if not (value is Dictionary):
 		return false
 	var state := value as Dictionary
-	if int(state.get("version", 0)) != STATE_VERSION:
+	var restored_version := int(state.get("version", 0))
+	if not SUPPORTED_STATE_VERSIONS.has(restored_version):
 		return false
+	var restored_registry_size := LEGACY_REGISTRY_SIZE_V1
+	if restored_version >= 2:
+		if not state.has("registry_size"):
+			return false
+		restored_registry_size = int(state.get("registry_size", 0))
+		if restored_registry_size < 1:
+			return false
 	var restored_seed := int(state.get("run_seed", 0))
 	if expected_run_seed != null and restored_seed != int(expected_run_seed):
 		return false
@@ -140,7 +152,7 @@ func restore_state(value: Variant, expected_run_seed: Variant = null) -> bool:
 		):
 			return false
 		if exhausted_fallback:
-			if event_id != FALLBACK_EVENT_ID or restored_consumed.size() < EVENT_REGISTRY.size():
+			if event_id != FALLBACK_EVENT_ID or restored_consumed.size() < restored_registry_size:
 				return false
 		else:
 			if unique_resolution_ids.has(event_id):
