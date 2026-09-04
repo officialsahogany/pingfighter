@@ -2,9 +2,13 @@ extends SceneTree
 
 const SpellbreakerGuardState := preload("res://scripts/characters/perk_fusion_spellbreaker_guard_state.gd")
 const BossSkillParryGate := preload("res://scripts/stages/common/boss_skill_parry_gate.gd")
+const WardTextureCache := preload(
+	"res://scripts/characters/perk_fusion_spellbreaker_ward_texture_cache.gd"
+)
 
 const VIEW_SIZE := Vector2i(760, 750)
 const CAPTURE_PATH := "res://.tmp/perk_fusion_spellbreaker_guard_visual_qa.png"
+const SHEET_PATH := "res://.tmp/perk_fusion_spellbreaker_ward_states_sheet.png"
 const BOSS_POS := Vector2(330.0, 25.0)
 const BOSS_SIZE := Vector2(100.0, 40.0)
 
@@ -54,6 +58,10 @@ func _run() -> void:
 		quit(0)
 		return
 
+	# 생산 경로와 같은 프리웜을 먼저 돈다. 조각이 없으면 결계는 폴백 프리미티브만
+	# 남고, 그 화면을 캡처해도 마법진 리디자인을 검증하지 못한다.
+	WardTextureCache.prewarm()
+
 	var baseline_probe := WardProbe.new()
 	var baseline_viewport := _build_viewport(baseline_probe)
 	var runtime := ParryGateRuntime.new()
@@ -74,6 +82,9 @@ func _run() -> void:
 	)
 	if not parried:
 		_fail("the shared parry gate should block through the open ward")
+		return
+	if str(active_state.get_visual_route()) != "baked_fragments":
+		_fail("the captured ward must draw through the baked procedural fragments")
 		return
 	var active_probe := WardProbe.new()
 	active_probe.ward = active_state
@@ -106,6 +117,59 @@ func _run() -> void:
 	if active_image.save_png(CAPTURE_PATH) != OK:
 		_fail("failed to save spellbreaker ward visual QA capture")
 		return
+
+	# 발동 전 / 발동 순간 / 유지 / 파열 네 상태를 한 장의 대조 시트로 남긴다.
+	# 파열 순간만 캡처하면 "유지 겹이 실제로 보이는가"를 판정할 수 없다.
+	var burst_state := SpellbreakerGuardState.new()
+	burst_state.try_activate(["spellbreaker_guard"], 0.0, Vector2(380.0, 700.0))
+	burst_state.advance(0.16, null)
+	var burst_probe := WardProbe.new()
+	burst_probe.ward = burst_state
+	var burst_viewport := _build_viewport(burst_probe)
+
+	var steady_state := SpellbreakerGuardState.new()
+	steady_state.try_activate(["spellbreaker_guard"], 0.0, Vector2(380.0, 700.0))
+	steady_state.advance(2.05, null)
+	var steady_probe := WardProbe.new()
+	steady_probe.ward = steady_state
+	var steady_viewport := _build_viewport(steady_probe)
+
+	burst_probe.queue_redraw()
+	steady_probe.queue_redraw()
+	for _sheet_frame in range(5):
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var burst_image := burst_viewport.get_texture().get_image()
+	var steady_image := steady_viewport.get_texture().get_image()
+	if burst_image == null or steady_image == null or burst_image.is_empty() or steady_image.is_empty():
+		_fail("spellbreaker ward state sheet should render non-empty images")
+		return
+	var steady_ink := _count_ward_pixels(steady_image)
+	if steady_ink < 260:
+		_fail("the sustained ward body must stay readable without any flash (%d pixels)" % steady_ink)
+		return
+	var burst_gain := _count_changed_pixels(steady_image, burst_image)
+	if burst_gain < 400:
+		_fail("the activation burst must add visible light over the sustained ward (%d pixels)" % burst_gain)
+		return
+	var sheet := Image.create(VIEW_SIZE.x * 2, VIEW_SIZE.y * 2, false, baseline_image.get_format())
+	var full_rect := Rect2i(Vector2i.ZERO, VIEW_SIZE)
+	sheet.blit_rect(baseline_image, full_rect, Vector2i.ZERO)
+	sheet.blit_rect(burst_image, full_rect, Vector2i(VIEW_SIZE.x, 0))
+	sheet.blit_rect(steady_image, full_rect, Vector2i(0, VIEW_SIZE.y))
+	sheet.blit_rect(active_image, full_rect, Vector2i(VIEW_SIZE.x, VIEW_SIZE.y))
+	if sheet.save_png(SHEET_PATH) != OK:
+		_fail("failed to save spellbreaker ward state sheet")
+		return
+	print("perk_fusion_spellbreaker_guard_visual_qa: steady_ink=%d burst_gain=%d midfield=%d" % [
+		steady_ink,
+		burst_gain,
+		midfield_ink,
+	])
+	burst_probe.queue_free()
+	burst_viewport.queue_free()
+	steady_probe.queue_free()
+	steady_viewport.queue_free()
 	baseline_probe.queue_free()
 	baseline_viewport.queue_free()
 	active_probe.queue_free()
@@ -113,6 +177,7 @@ func _run() -> void:
 	await process_frame
 	print("perk_fusion_spellbreaker_guard_visual_qa: ok")
 	print(ProjectSettings.globalize_path(CAPTURE_PATH))
+	print(ProjectSettings.globalize_path(SHEET_PATH))
 	quit(0)
 
 

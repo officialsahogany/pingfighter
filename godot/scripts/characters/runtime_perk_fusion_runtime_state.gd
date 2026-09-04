@@ -591,6 +591,20 @@ func draw_byproduct_effects(canvas: CanvasItem, shake_offset: Vector2 = Vector2.
 		_byproduct_runtime.draw(canvas, shake_offset)
 
 
+func bind_spellbreaker_ward_fx_host(host: Node) -> void:
+	_get_byproduct_runtime().bind_spellbreaker_ward_fx_host(host)
+
+
+func get_spellbreaker_ward_fx_host() -> Node:
+	if _byproduct_runtime == null:
+		return null
+	return _byproduct_runtime.get_spellbreaker_ward_fx_host()
+
+
+func get_spellbreaker_ward_fx_snapshot() -> Dictionary:
+	return _get_byproduct_runtime().get_spellbreaker_ward_fx_snapshot()
+
+
 func reset_round_byproducts() -> void:
 	_get_byproduct_runtime().reset_round()
 

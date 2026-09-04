@@ -211,6 +211,12 @@ func draw(
 	_draw_perk_fusion_byproduct_effects(canvas, registry, shake_offset)
 	_perf_end(perf_logger, "01c.perk_fusion_byproduct", sample_start)
 	sample_start = _perf_begin(perf_logger)
+	# 파법호신결 결계 마법진 분리형 호스트: 가시성 게이트 밖에서 매 프레임
+	# 동기화한다. 게이트 안에 두면 결계가 꺼지는 프레임에 호스트가 호출을
+	# 못 받아 셰이더·파티클이 켜진 채 남는다.
+	sync_perk_fusion_spellbreaker_ward_fx(registry, draw_context, shake_offset)
+	_perf_end(perf_logger, "01c2.perk_fusion_ward_fx", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	effects_drawer.draw_smasher_overdrive_meteor_effect(canvas, registry, draw_context, shake_offset)
 	_perf_end(perf_logger, "01d.smasher_overdrive_meteor", sample_start)
 	sample_start = _perf_begin(perf_logger)
@@ -408,6 +414,68 @@ func _draw_perk_fusion_byproduct_effects(
 		and runtime_perk_state.has_method("draw_perk_fusion_byproduct_effects")
 	):
 		runtime_perk_state.draw_perk_fusion_byproduct_effects(canvas, shake_offset)
+
+
+# 결계 마법진 분리형 호스트 동기화. 가시성 게이트 밖에서 매 프레임 호출되며,
+# 닫힌 결계도 active=false 로 호스트에 도달해야 셰이더·파티클이 꺼진다.
+# static 인 이유: 씰이 드로어 인스턴스(무거운 렌더러 멤버들)를 만들지 않고
+# 이 생산 경로를 그대로 왕복시킬 수 있어야 한다.
+static func sync_perk_fusion_spellbreaker_ward_fx(
+	registry: Object,
+	draw_context: Dictionary,
+	shake_offset: Vector2
+) -> void:
+	var runtime_perk_state: Object = _static_cached_instance(registry, "runtime_perk_state")
+	if (
+		runtime_perk_state == null
+		or not runtime_perk_state.has_method("get_perk_fusion_spellbreaker_ward_fx_host")
+		or not runtime_perk_state.has_method("get_perk_fusion_spellbreaker_ward_fx_snapshot")
+	):
+		return
+	var host: Object = runtime_perk_state.get_perk_fusion_spellbreaker_ward_fx_host()
+	if host == null or not host.has_method("sync_state"):
+		return
+	var snapshot: Dictionary = runtime_perk_state.get_perk_fusion_spellbreaker_ward_fx_snapshot()
+	host.sync_state(
+		build_spellbreaker_ward_screen_state(snapshot, draw_context, shake_offset),
+		bool(snapshot.get("active", false))
+	)
+
+
+static func _static_cached_instance(registry: Object, key: String) -> Object:
+	if registry == null or not registry.has_method("get_cached_instance"):
+		return null
+	var value: Variant = registry.get_cached_instance(key)
+	if typeof(value) == TYPE_OBJECT and is_instance_valid(value):
+		return value as Object
+	return null
+
+
+# 순수 매핑 헬퍼 — FX host 좌표식 offset + (pos + shake) × scale, 클립은 렌더된
+# 풀 게임 캔버스(플레이필드 letterbox 침범 금지). 씰이 이 수식을 직접 검증한다.
+static func build_spellbreaker_ward_screen_state(
+	snapshot: Dictionary,
+	draw_context: Dictionary,
+	shake_offset: Vector2
+) -> Dictionary:
+	var game_offset: Vector2 = draw_context.get("game_offset", Vector2.ZERO)
+	var game_size: Vector2 = draw_context.get("game_size", Vector2(760.0, 750.0))
+	var render_scale: float = maxf(0.001, float(draw_context.get("render_scale", 1.0)))
+	var ward_center: Vector2 = snapshot.get("ward_center", Vector2.ZERO)
+	return {
+		"active": bool(snapshot.get("active", false)),
+		"screen_pos": game_offset + (ward_center + shake_offset) * render_scale,
+		"clip_position": game_offset,
+		"clip_size": game_size,
+		"render_scale": render_scale,
+		"ward_radius": float(snapshot.get("ward_radius", 74.0)),
+		"elapsed_seconds": float(snapshot.get("elapsed_seconds", 0.0)),
+		"spin": float(snapshot.get("spin", 0.0)),
+		"intensity": float(snapshot.get("intensity", 1.0)),
+		"activation_serial": int(snapshot.get("activation_serial", 0)),
+		"parry_serial": int(snapshot.get("parry_serial", 0)),
+		"static_lod": bool(draw_context.get("pillar_hud_static_lod", false)),
+	}
 
 
 # S3-b §B-3. 본체·M 두 훅 주입 — 생산 경로와 씰이 공유하는 정본 헬퍼다.

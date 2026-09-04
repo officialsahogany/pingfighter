@@ -167,7 +167,10 @@ func _verify_real_boot_lifecycle_binds_scene_host() -> void:
 	var module_getter := func(key: String) -> Object:
 		return state if key == "runtime_perk_state" else null
 	var step_done := false
-	for _step_index: int in range(8):
+	# 이 부트 스텝은 파법호신결 결계 조각 베이크 사다리(스텝당 픽셀 예산)를
+	# 선두에 두고 있어 완료까지 여러 번 호출된다. 반복 상한은 계약이 아니라
+	# 픽스처 여유값이므로 사다리 길이보다 넉넉히 잡는다.
+	for _step_index: int in range(32):
 		if bool(controller.prewarm_runtime_perk_overlay_resources_step(owner, module_getter)):
 			step_done = true
 			break
@@ -205,7 +208,7 @@ func _verify_real_boot_lifecycle_binds_scene_host() -> void:
 	var owner_next := Node.new()
 	root.add_child(owner_next)
 	var reboot_done := false
-	for _reboot_index: int in range(8):
+	for _reboot_index: int in range(32):
 		if bool(rebooted_controller.prewarm_runtime_perk_overlay_resources_step(owner_next, module_getter)):
 			reboot_done = true
 			break

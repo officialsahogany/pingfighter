@@ -89,6 +89,9 @@ const AngelBlessingRollOverlayHost := preload("res://scripts/hud/angel_blessing_
 const RuntimePerkHudActivationFxHost := preload(
 	"res://scripts/hud/runtime_perk_hud_activation_fx_host.gd"
 )
+const PerkFusionSpellbreakerWardFxHost := preload(
+	"res://scripts/characters/perk_fusion_spellbreaker_ward_fx_host.gd"
+)
 const Stage3TeddySkillFxHost := preload(
 	"res://scripts/stages/stage3/stage3_teddy_skill_fx_host.gd"
 )
@@ -101,6 +104,7 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/character_topdown_rim.gdshader": "battle_pso.step13",
 	"res://shaders/mythic_arc_flow.gdshader": "battle_pso.step20_and_boot17",
 	"res://shaders/mythic_writhe.gdshader": "battle_pso.step20_and_boot17",
+	"res://shaders/perk_fusion_spellbreaker_ward.gdshader": "battle_pso.step24",
 	"res://shaders/runtime_perk_hud_activation_aura.gdshader": "battle_pso.step24",
 	"res://shaders/stage3_alice_mirror_field.gdshader": "battle_pso.step28",
 	"res://shaders/stage3_alice_mirror_glass.gdshader": "battle_pso.step28",
@@ -131,6 +135,7 @@ var _stage4_illusion_ripple_fx_host: Node = null
 var _stage4_awaken_aura_fx_host: Node = null
 var _angel_blessing_fx_host: Node = null
 var _runtime_perk_activation_fx_host: Node = null
+var _perk_fusion_ward_fx_host: Control = null
 var _stage3_teddy_skill_fx_host: Node2D = null
 var stage_id: int = 1
 var _stage7_art_texture_draws_issued: int = 0
@@ -362,6 +367,14 @@ func _ready() -> void:
 	_runtime_perk_activation_fx_host.name = "RuntimePerkActivationFxHost_pso"
 	add_child(_runtime_perk_activation_fx_host)
 	_runtime_perk_activation_fx_host.prepare()
+	# 파법호신결 결계: ADD 셰이더 + 부적/파편 파티클 두 겹의 PSO 가 첫 방어
+	# 프레임에서 컴파일되지 않도록 오프스크린 호스트로 미리 발행한다. 조각
+	# 베이크는 부트 로딩 사다리가 이미 끝냈으면 no-op 이다.
+	PerkFusionSpellbreakerWardFxHost.prewarm_assets()
+	_perk_fusion_ward_fx_host = PerkFusionSpellbreakerWardFxHost.new()
+	_perk_fusion_ward_fx_host.name = "PerkFusionSpellbreakerWardFxHost_pso"
+	add_child(_perk_fusion_ward_fx_host)
+	_perk_fusion_ward_fx_host.prewarm_node_pipeline()
 	if stage_id == 3:
 		_stage3_teddy_skill_fx_host = Stage3TeddySkillFxHost.new()
 		_stage3_teddy_skill_fx_host.name = "Stage3TeddySkillFxHost_pso"
@@ -448,6 +461,7 @@ func _prewarm_draw_step(step_index: int) -> void:
 			_prewarm_stage7_akamu_pillar_field_textures()
 		24:
 			_prewarm_runtime_perk_hud_activation_shader_state()
+			_prewarm_perk_fusion_spellbreaker_ward_shader_state()
 		25:
 			_prewarm_viper_wall_leap_body_heat_shader()
 		26:
@@ -469,6 +483,32 @@ func _prewarm_runtime_perk_hud_activation_shader_state() -> void:
 	_runtime_perk_activation_fx_host.prewarm_pipeline_for_boot(
 		Rect2(Vector2(24.0, 24.0), Vector2(52.0, 52.0))
 	)
+
+
+func _prewarm_perk_fusion_spellbreaker_ward_shader_state() -> void:
+	if _perk_fusion_ward_fx_host == null or not is_instance_valid(_perk_fusion_ward_fx_host):
+		return
+	# 발동 프레임과 패링 프레임 두 상태를 모두 발행해야 파열 유니폼 분기까지
+	# 컴파일된다. 오프스크린 부모의 modulate 0.01 을 물려받아 화면에 안 보인다.
+	var warm_state := {
+		"active": true,
+		"screen_pos": Vector2(120.0, 120.0),
+		"clip_position": Vector2.ZERO,
+		"clip_size": Vector2(760.0, 750.0),
+		"render_scale": 1.0,
+		"ward_radius": 74.0,
+		"elapsed_seconds": 0.35,
+		"spin": 0.35,
+		"intensity": 1.0,
+		"activation_serial": 1,
+		"parry_serial": 0,
+		"static_lod": false,
+	}
+	_perk_fusion_ward_fx_host.sync_state(warm_state, true)
+	warm_state["parry_serial"] = 1
+	warm_state["elapsed_seconds"] = 0.52
+	_perk_fusion_ward_fx_host.sync_state(warm_state, true)
+	_perk_fusion_ward_fx_host.reset_host()
 
 
 func _prewarm_viper_wall_leap_body_heat_shader() -> void:

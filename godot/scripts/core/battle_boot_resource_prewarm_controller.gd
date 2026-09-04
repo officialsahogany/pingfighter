@@ -2,6 +2,12 @@ extends RefCounted
 
 const CharacterInfoLingpetPrewarmFilter := preload("res://scripts/hud/character_info_lingpet_prewarm_filter.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+const PerkFusionSpellbreakerWardFxHost := preload(
+	"res://scripts/characters/perk_fusion_spellbreaker_ward_fx_host.gd"
+)
+const PerkFusionSpellbreakerWardTextureCache := preload(
+	"res://scripts/characters/perk_fusion_spellbreaker_ward_texture_cache.gd"
+)
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const TowerAscentFeatureFlags := preload(
@@ -1772,6 +1778,14 @@ func _prewarm_selected_character_runtime_resources_legacy(owner: Object, module_
 func prewarm_runtime_perk_overlay_resources_step(owner: Object, module_getter: Callable) -> bool:
 	if battle_runtime_perk_overlay_prewarmed:
 		return true
+	# 파법호신결 결계 마법진 절차 조각 베이크(부트 로딩 프레임 — draw 밖).
+	# 스텝당 픽셀 예산이 걸린 행 밴드 사다리라 로딩 프레임을 통째로 잡지 않는다.
+	# 사다리를 이 스텝의 선두에 두는 이유: 뒤에 두면 사다리가 도는 동안 아래의
+	# 일회성 프리웜들이 매 프레임 다시 호출된다(첫 발동 프레임 베이크 금지는
+	# GRT-003, 중복 호출 금지는 로딩 페이싱 예산).
+	if not PerkFusionSpellbreakerWardTextureCache.prewarm_step():
+		stage_runtime_prewarm_detail_label = "spellbreaker_ward_pieces"
+		return false
 	var icon_renderer: Object = _get_module(module_getter, "runtime_perk_icon_renderer")
 	if icon_renderer != null and icon_renderer.has_method("prewarm_assets_step"):
 		if not bool(icon_renderer.prewarm_assets_step()):
@@ -1800,6 +1814,14 @@ func prewarm_runtime_perk_overlay_resources_step(owner: Object, module_getter: C
 	# 씬에 부착·바인딩하지 않으면 실게임에서 오라가 렌더되지 않는다.
 	# 호스트는 배틀 씬의 자식으로 붙어 씬 해제와 함께 정리된다.
 	_ensure_mystic_dice_paddle_fx_host(owner, _get_module(module_getter, "runtime_perk_state"))
+	# 결계 셰이더·파티클 분리형 호스트: 상태는 바인딩된 호스트만 반환하고
+	# 드로어는 조회 전용이라, 여기서 씬에 부착·바인딩하지 않으면 실게임에서
+	# 셰이더/파티클 겹이 영영 렌더되지 않는다(GRT-063). 조각 베이크는 이미
+	# 이 스텝의 선두 사다리가 끝냈다.
+	_ensure_perk_fusion_spellbreaker_ward_fx_host(
+		owner,
+		_get_module(module_getter, "runtime_perk_state")
+	)
 	var overlay_frame_controller: Object = _get_module(module_getter, "battle_scene_overlay_frame_controller")
 	if (
 		overlay_frame_controller != null
@@ -1827,6 +1849,28 @@ func _ensure_mystic_dice_paddle_fx_host(owner: Object, runtime_perk_state: Objec
 	var host: Node = load("res://scripts/characters/mystic_dice_paddle_fx_host.gd").new()
 	(owner as Node).add_child(host)
 	runtime_perk_state.bind_mystic_dice_paddle_fx_host(host)
+
+
+# 결계 마법진 호스트 보증: 유효 호스트가 이미 트리 안에 바인딩돼 있으면
+# no-op(중복 부착 금지), 아니면 생성 -> 씬 부착 -> 상태 바인딩 -> 노드 파이프라인
+# 프리웜(셰이더 재질·파티클 자식). 씬 교체 후 재부트에서는 새 호스트를 다시 붙인다.
+func _ensure_perk_fusion_spellbreaker_ward_fx_host(owner: Object, runtime_perk_state: Object) -> void:
+	if (
+		runtime_perk_state == null
+		or not runtime_perk_state.has_method("bind_perk_fusion_spellbreaker_ward_fx_host")
+	):
+		return
+	if not (owner is Node):
+		return
+	if runtime_perk_state.has_method("get_perk_fusion_spellbreaker_ward_fx_host"):
+		var bound_host: Node = runtime_perk_state.get_perk_fusion_spellbreaker_ward_fx_host()
+		if bound_host != null and is_instance_valid(bound_host) and bound_host.is_inside_tree():
+			return
+	var ward_host: Node = PerkFusionSpellbreakerWardFxHost.new()
+	(owner as Node).add_child(ward_host)
+	if ward_host.has_method("prewarm_node_pipeline"):
+		ward_host.prewarm_node_pipeline()
+	runtime_perk_state.bind_perk_fusion_spellbreaker_ward_fx_host(ward_host)
 
 
 func prewarm_runtime_perk_debug_resources(owner: Object, module_getter: Callable) -> void:

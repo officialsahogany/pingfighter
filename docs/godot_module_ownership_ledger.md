@@ -11710,3 +11710,37 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   star glyph text, and display-name formatting. Boundary / compatibility keys
   are `guardian_quality_score`, `guardian_star_rating`, `normalized_quality`,
   the two skill slots, and the current three-rank skill-level clamp.
+
+## 2026-09-04 Feedback22 CB spellbreaker ward magic circle
+
+- `scripts/characters/perk_fusion_spellbreaker_ward_texture_cache.gd` owns every
+  procedural ward fragment (`sigil_disc`, `rune_plate`, `talisman`, `halo`,
+  `shard`, `beam`), the row-band prewarm ladder, and the cache-lookup-only
+  `get_texture()` contract. It never bakes on a miss and never bakes more than
+  `MAX_PIXELS_PER_STEP` pixels in one loading step.
+- `scripts/characters/perk_fusion_spellbreaker_ward_fx_host.gd` is the sole
+  owner of the ward shader field sprite, both particle layers (talisman motes,
+  break shards), and the activation / release / parry tween envelopes. It
+  exposes `is_modular_route_ready()` before any layer is lit, disables physics
+  interpolation, and owns `reset_host()` as the single shutdown path.
+- `scripts/characters/perk_fusion_spellbreaker_guard_state.gd` keeps the ward
+  clock and judgment state and owns only the immediate-mode fragment layers
+  (halo stack, counter-rotating sigil discs, rune plates, talisman orbit,
+  activation burst, parry break). `get_visual_route()` reports
+  `baked_fragments` on the production path and `fallback_primitives` only when
+  the cache is unprewarmed; the fallback draws fills, never strokes.
+- `scripts/core/battle_playfield_scene_drawer.gd` owns the per-frame host sync
+  outside the byproduct visibility gate plus the pure
+  `build_spellbreaker_ward_screen_state()` mapping
+  (`game_offset + (ward_center + shake) * render_scale`, clip = full game
+  canvas). Both are static so consumers and seals never build the drawer.
+- `scripts/core/battle_boot_resource_prewarm_controller.gd` is the ward host
+  creation owner: it steps the fragment ladder during boot loading, attaches the
+  host to the battle scene, and binds it into `runtime_perk_state`.
+- `scripts/core/battle_pso_prewarmer.gd` step 24 owns the ward shader and
+  particle PSO warmup (open-ward and parry uniform branches) and declares
+  `res://shaders/perk_fusion_spellbreaker_ward.gdshader` in
+  `SHADER_PSO_COVERAGE`.
+- Regression guards: `perk_fusion_spellbreaker_ward_fx_smoke.gd`,
+  the existing `perk_fusion_spellbreaker_guard_smoke.gd`, and the windowed
+  `run_perk_fusion_spellbreaker_ward_visual_qa.ps1` capture.

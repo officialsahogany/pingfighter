@@ -935,6 +935,21 @@ func draw_perk_fusion_byproduct_effects(
 	_fusion_runtime_state.draw_byproduct_effects(canvas, shake_offset)
 
 
+# 파법호신결 결계 마법진 분리형 호스트(셰이더·파티클·트윈). 부트 프리웜이
+# 씬에 부착하고 여기에 바인딩한다 — 호출자가 없으면 호스트는 영영 null 이고
+# 결계가 조용히 절차 겹만 남는다(GRT-063).
+func bind_perk_fusion_spellbreaker_ward_fx_host(host: Node) -> void:
+	_fusion_runtime_state.bind_spellbreaker_ward_fx_host(host)
+
+
+func get_perk_fusion_spellbreaker_ward_fx_host() -> Node:
+	return _fusion_runtime_state.get_spellbreaker_ward_fx_host()
+
+
+func get_perk_fusion_spellbreaker_ward_fx_snapshot() -> Dictionary:
+	return _fusion_runtime_state.get_spellbreaker_ward_fx_snapshot()
+
+
 func reset_perk_fusion_round_byproducts() -> void:
 	_fusion_runtime_state.reset_round_byproducts()
 	_chosik_event_state.reset()

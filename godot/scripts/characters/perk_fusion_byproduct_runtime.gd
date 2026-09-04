@@ -29,6 +29,7 @@ var _pending_point_loss_effects: Dictionary = {}
 var _reverb_vfx_state: Object = PerkFusionReverbVfxState.new()
 var _returning_light_step_state: Object = PerkFusionReturningLightStepState.new()
 var _spellbreaker_guard_state: Object = PerkFusionSpellbreakerGuardState.new()
+var _spellbreaker_ward_fx_host: Node = null
 
 
 func reset() -> void:
@@ -47,6 +48,30 @@ func reset_round() -> void:
 	_reverb_vfx_state.reset_round()
 	_returning_light_step_state.reset_round()
 	_spellbreaker_guard_state.reset_round()
+	# 결계 마법진 분리형 호스트: 논리 가시성이 false 로 떨어지는 것만으로는
+	# 셰이더·파티클이 멈추지 않는다. 득점/서브 대기/라운드 재시작/리셋/취소가
+	# 전부 이 경로를 지나므로 여기서 직접 끈다.
+	reset_spellbreaker_ward_fx_host()
+
+
+func bind_spellbreaker_ward_fx_host(host: Node) -> void:
+	_spellbreaker_ward_fx_host = host
+
+
+func get_spellbreaker_ward_fx_host() -> Node:
+	if _spellbreaker_ward_fx_host != null and is_instance_valid(_spellbreaker_ward_fx_host):
+		return _spellbreaker_ward_fx_host
+	return null
+
+
+func get_spellbreaker_ward_fx_snapshot() -> Dictionary:
+	return _spellbreaker_guard_state.get_ward_fx_snapshot()
+
+
+func reset_spellbreaker_ward_fx_host() -> void:
+	var host: Node = get_spellbreaker_ward_fx_host()
+	if host != null and host.has_method("reset_host"):
+		host.reset_host()
 
 
 func update(
