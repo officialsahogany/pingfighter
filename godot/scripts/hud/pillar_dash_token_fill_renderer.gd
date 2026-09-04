@@ -25,6 +25,11 @@ const BELL_DECORATIVE_SIZE_RATIO := 28.0 / 57.5
 const BELL_DECORATIVE_Y_OFFSET_RATIO := -1.10
 const BELL_VISUAL_CENTER_Y_RATIO := -0.067
 const BELL_DECORATIVE_MODULATE := Color(1.0, 1.0, 1.0, 0.98)
+# The accepted bell source occupies about 86% of its draw rect vertically.
+# Moving the atlas-path rect center inward by 0.52 * draw size keeps those
+# non-transparent pixels inside the measured circular glass window without
+# changing the bell art, size, or legacy-frame placement.
+const BELL_CONTAINED_CENTER_INSET_RATIO := 0.52
 
 var divider_renderer: Object = PillarDashTokenDividerRenderer.new()
 var _static_layer_cache: Object = PillarOrbStaticLayerCache.new()
@@ -180,7 +185,8 @@ func draw_decorative_bell_overlay(
 	canvas: CanvasItem,
 	center: Vector2,
 	inner_radius: float,
-	context: Dictionary
+	context: Dictionary,
+	containment_radius: float = -1.0
 ) -> void:
 	var texture_value: Variant = context.get("bell_cell_texture", null)
 	if not (texture_value is Texture2D):
@@ -188,7 +194,7 @@ func draw_decorative_bell_overlay(
 	var texture: Texture2D = texture_value
 	canvas.draw_texture_rect(
 		texture,
-		_get_decorative_bell_rect(center, inner_radius),
+		_get_decorative_bell_rect(center, inner_radius, containment_radius),
 		false,
 		BELL_DECORATIVE_MODULATE
 	)
@@ -197,24 +203,27 @@ func draw_decorative_bell_overlay(
 func build_decorative_bell_draw_spec(
 	center: Vector2,
 	inner_radius: float,
-	context: Dictionary
+	context: Dictionary,
+	containment_radius: float = -1.0
 ) -> Dictionary:
 	var texture_value: Variant = context.get("bell_cell_texture", null)
 	if not (texture_value is Texture2D):
 		return {}
 	return {
 		"texture": texture_value,
-		"rect": _get_decorative_bell_rect(center, inner_radius),
+		"rect": _get_decorative_bell_rect(center, inner_radius, containment_radius),
 		"modulate": BELL_DECORATIVE_MODULATE,
 	}
 
 
-func _get_decorative_bell_rect(center: Vector2, inner_radius: float) -> Rect2:
+func _get_decorative_bell_rect(center: Vector2, inner_radius: float, containment_radius: float = -1.0) -> Rect2:
 	var bell_size: float = max(10.0, inner_radius * BELL_DECORATIVE_SIZE_RATIO)
 	var bell_center := center + Vector2(
 		0.0,
 		inner_radius * BELL_DECORATIVE_Y_OFFSET_RATIO + bell_size * BELL_VISUAL_CENTER_Y_RATIO
 	)
+	if containment_radius > 0.0:
+		bell_center.y = center.y - containment_radius + bell_size * BELL_CONTAINED_CENTER_INSET_RATIO
 	return Rect2(bell_center - Vector2.ONE * bell_size * 0.5, Vector2.ONE * bell_size)
 
 

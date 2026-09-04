@@ -26,7 +26,14 @@ try {
     }
     $captures = @(
         (Join-Path $OutputDir "dash_orb_state_atlas_6state_1920x1080.png"),
-        (Join-Path $OutputDir "dash_orb_state_atlas_6state_110px_closeup.png")
+        (Join-Path $OutputDir "dash_orb_state_atlas_6state_110px_closeup.png"),
+        (Join-Path $OutputDir "player_2_of_2_after.png"),
+        (Join-Path $OutputDir "player_1_of_2_after.png"),
+        (Join-Path $OutputDir "player_0_of_2_after.png"),
+        (Join-Path $OutputDir "boss_1_of_1_after.png"),
+        (Join-Path $OutputDir "boss_0_of_1_after.png"),
+        (Join-Path $OutputDir "blocked_player_boss_after.png"),
+        (Join-Path $OutputDir "before_81b6faad4_parent_vs_after_7state.png")
     )
     $previousErrorActionPreference = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
@@ -59,7 +66,7 @@ try {
         Write-Host "EI-2 dash-orb visual QA log preserved for triage: $logPath"
         if ($exitCode -ne 0) { throw "$qaPath failed with exit code $exitCode" }
         if ($seriousErrors.Count -gt 0) { throw "$qaPath emitted a Godot error despite exit code 0" }
-        throw "$qaPath did not emit its terminal marker or both captures"
+        throw "$qaPath did not emit its terminal marker or all required captures"
     }
     Remove-Item -LiteralPath $logPath -Force
     if (-not (Get-ChildItem -LiteralPath $logDir -Force)) {

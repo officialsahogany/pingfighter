@@ -11,6 +11,7 @@ const Stage1PillarStatusOrbContextBuilder := preload(
 const Stage1PillarUiLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
 
 const ATLAS_PATH := "res://assets/sprites/orbs/dash_orb_hud_state_atlas_imagegen_v1.png"
+const LEGACY_FRAME_PATH := "res://assets/sprites/orbs/dash_token_frame_imagegen_v3.png"
 const EXPECTED_REGIONS := [
 	Rect2i(0, 0, 240, 240),
 	Rect2i(240, 0, 240, 240),
@@ -92,6 +93,7 @@ func _init() -> void:
 
 func _run() -> void:
 	_verify_asset_contract()
+	_verify_measured_window_and_visual_diameter()
 	_verify_resource_and_prewarm_route()
 	_verify_six_state_mapping()
 	_verify_atlas_owns_blocked_state_without_duplicate_tint()
@@ -229,8 +231,17 @@ func _verify_atlas_owns_blocked_state_without_duplicate_tint() -> void:
 		"approved EI-2 body should not mix the legacy frame over the atlas"
 	)
 	_expect(
-		is_equal_approx(renderer.get_orb_content_radius(55.0, null, true), 55.0),
-		"EI-2 atlas should keep the 55px content radius"
+		is_equal_approx(
+			renderer.get_orb_content_radius(55.0, null, true),
+			55.0 * PillarDashOrbBodyRenderer.STATE_ATLAS_INNER_WINDOW_RATIO
+		),
+		"EI-2 atlas content must stay inside the measured inner window"
+	)
+	var content_radius := renderer.get_orb_content_radius(55.0, null, true)
+	var token_radius := content_radius * PillarDashOrbRenderer.TOKEN_INNER_RADIUS_RATIO
+	_expect(
+		token_radius <= 55.0 * PillarDashOrbBodyRenderer.STATE_ATLAS_INNER_WINDOW_RATIO,
+		"EI-2 liquid and divider radius must not cross the measured inner window"
 	)
 
 
@@ -286,6 +297,54 @@ func _verify_radius_and_anchor_contract() -> void:
 	_expect(layout.get("right_center", Vector2.ZERO) == Vector2(1420.0, 835.0), "player dash-orb anchor should stay fixed")
 	_expect(layout.get("boss_right_top_center", Vector2.ZERO) == Vector2(1420.0, 235.0), "boss dash-orb anchor should stay fixed")
 	_expect(is_equal_approx(float(layout.get("orb_radius", 0.0)), 55.0), "live dash-orb radius should stay 55px")
+
+
+func _verify_measured_window_and_visual_diameter() -> void:
+	_expect(
+		is_equal_approx(PillarDashOrbBodyRenderer.STATE_ATLAS_RING_INNER_SOURCE_RADIUS_PX, 70.0),
+		"EI-2 measured clear-face radius should stay 70px"
+	)
+	_expect(
+		is_equal_approx(PillarDashOrbBodyRenderer.STATE_ATLAS_INNER_WINDOW_SOURCE_RADIUS_PX, 65.0),
+		"EI-2 guarded source-window radius should stay 65px"
+	)
+	_expect(
+		is_equal_approx(PillarDashOrbBodyRenderer.STATE_ATLAS_DRAW_DIAMETER_BASE, 181.0),
+		"EI-2 atlas draw diameter should retain the measured v3-frame match"
+	)
+	_expect(
+		PillarDashOrbBodyRenderer.STATE_ATLAS_INNER_WINDOW_RATIO < 1.0,
+		"EI-2 inner-window ratio must be smaller than the full layout radius"
+	)
+	var atlas := Image.load_from_file(ProjectSettings.globalize_path(ATLAS_PATH))
+	var legacy_frame := Image.load_from_file(ProjectSettings.globalize_path(LEGACY_FRAME_PATH))
+	_expect(atlas != null and not atlas.is_empty(), "EI-2 atlas must decode for measured geometry")
+	_expect(legacy_frame != null and not legacy_frame.is_empty(), "legacy v3 frame must decode for diameter comparison")
+	if atlas == null or atlas.is_empty() or legacy_frame == null or legacy_frame.is_empty():
+		return
+	var legacy_bbox := legacy_frame.get_used_rect().size
+	var legacy_visible_diameter := (
+		(float(legacy_bbox.x) + float(legacy_bbox.y)) * 0.5
+		* 196.0
+		/ 240.0
+	)
+	var atlas_draw_diameter := PillarDashOrbBodyRenderer.new().get_state_atlas_draw_diameter(55.0)
+	for index in range(EXPECTED_REGIONS.size()):
+		var cell := atlas.get_region(EXPECTED_REGIONS[index])
+		var bbox := cell.get_used_rect().size
+		var visible_diameter := (
+			(float(bbox.x) + float(bbox.y)) * 0.5
+			* atlas_draw_diameter
+			/ float(PillarDashOrbBodyRenderer.STATE_ATLAS_CELL_SIZE.x)
+		)
+		_expect(
+			absf(visible_diameter - legacy_visible_diameter) <= 2.0,
+			"EI-2 cell %d visible diameter %.2f must match legacy %.2f within 2px" % [
+				index,
+				visible_diameter,
+				legacy_visible_diameter,
+			]
+		)
 
 
 func _corner_alpha_max(image: Image) -> float:

@@ -24,7 +24,38 @@
 | Frames | `6` |
 | Cell | `240 x 240` |
 | Atlas | `720 x 480` RGBA |
-| Runtime diameter | `110 px` (`ORB_RADIUS_BASE = 55.0`) |
+| Layout diameter | `110 px` (`ORB_RADIUS_BASE = 55.0`, unchanged) |
+| Atlas draw diameter | `181 px` at base scale |
+| Runtime visible diameter | `163.7..164.8 px` (legacy v3 frame: `164.2 px`) |
+
+## EI-2 rev1 measured window and diameter contract
+
+Measurements use the accepted runtime PNG bytes (SHA-256
+`1A7E3153E9E7645E0D5A9ADF09328F9C4E092077DB1EA22819A38874AA9C18FE`).
+The alpha bounds use alpha `> 2/255`. Every cell keeps radius 70px as the common
+clear face before the coloured ring rise and has a peak at source radius
+75..77px. The existing polygon glass highlight can extend beyond its nominal
+radius, so runtime reserves a 5px source-space guard and uses 65px as the safe
+content radius. This follows the rev1 direction to reduce the window radius
+rather than split or rebake the approved cell.
+
+| Cell | Alpha bbox | Clear face | Safe content | Inner-ring peak |
+|---|---:|---:|---:|---:|
+| Player ready | `217 x 220` | `70 px` | `65 px` | `76..77 px` |
+| Player exhausted | `216 x 220` | `70 px` | `65 px` | `76..77 px` |
+| Player blocked | `216 x 220` | `70 px` | `65 px` | `76..77 px` |
+| Boss ready | `215 x 220` | `70 px` | `65 px` | `75..76 px` |
+| Boss exhausted | `215 x 220` | `70 px` | `65 px` | `76..77 px` |
+| Boss blocked | `214 x 220` | `70 px` | `65 px` | `75..76 px` |
+
+The old v3 frame alpha bbox is `200 x 202` and its draw diameter is `196px`,
+so its mean visible diameter is `164.2px`. Scaling the atlas cell to `181px`
+compensates its transparent margin and yields a mean visible diameter of
+`163.7..164.8px`. The guarded content radius is
+`65 / 120 * (181 / 110) = 0.89129` times the unchanged layout radius; runtime
+uses `STATE_ATLAS_INNER_WINDOW_RATIO` from
+`pillar_dash_orb_body_renderer.gd` for liquid, dividers, glass, and bell
+placement. The approved atlas bytes are not rebaked.
 
 셀 매핑은 이미지 치수로 추론하지 않는다.
 

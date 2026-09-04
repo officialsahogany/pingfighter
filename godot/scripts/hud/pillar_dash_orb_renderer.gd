@@ -33,8 +33,15 @@ var token_renderer: Object = PillarDashTokenRenderer.new()
 
 func prewarm_caches(orb_radius: float, context: Dictionary = {}) -> void:
 	var radius: float = max(16.0, orb_radius)
-	var content_radius: float = get_orb_content_radius(radius, context.get("frame_texture", null))
-	body_renderer.prewarm_caches(content_radius, context)
+	var state_atlas_active := bool(body_renderer.get_state_atlas_selection(1, 1, context).get("uses_atlas", false))
+	var content_radius: float = get_orb_content_radius(
+		radius,
+		context.get("frame_texture", null),
+		state_atlas_active
+	)
+	# Content layers use the measured atlas window, while the reachable compact
+	# fallback frame keeps the unchanged layout radius/cache key.
+	body_renderer.prewarm_caches(content_radius, context, radius)
 	token_renderer.prewarm_caches(content_radius, context)
 
 
@@ -121,7 +128,8 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 		canvas,
 		center,
 		inner_radius,
-		context
+		context,
+		content_radius if state_atlas_drawn else -1.0
 	)
 	# The rainbow ring + sector + half-ready + recovery (plasma ball) overlays
 	# migrated to the GPU shader host. When the host is wired into the context
@@ -181,7 +189,7 @@ func _draw_dash_blocked_tint(canvas: CanvasItem, center: Vector2, content_radius
 func get_orb_content_radius(orb_radius: float, frame_texture, state_atlas_active: bool = false) -> float:
 	var radius: float = max(16.0, orb_radius)
 	if state_atlas_active:
-		return radius
+		return radius * PillarDashOrbBodyRenderer.STATE_ATLAS_INNER_WINDOW_RATIO
 	if frame_texture is Texture2D:
 		return radius * TEXTURED_FRAME_CONTENT_RADIUS_RATIO
 	return radius

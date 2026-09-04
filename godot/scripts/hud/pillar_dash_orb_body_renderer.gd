@@ -20,6 +20,28 @@ const STATE_ATLAS_BLOCKED_COLUMN := 2
 const STATE_ATLAS_PLAYER_ROW := 0
 const STATE_ATLAS_BOSS_ROW := 1
 
+# EI-2 rev1 measured geometry. Across all six approved cells the center-row
+# luminance profile stays inside the glass face through source radius 70px;
+# the coloured inner-ring rise starts after that and peaks at 75..77px. The
+# existing polygon glass highlight overhangs its nominal radius, so the shared
+# content radius reserves a 5px source-space guard instead of repainting it.
+const STATE_ATLAS_RING_INNER_SOURCE_RADIUS_PX := 70.0
+const STATE_ATLAS_OVERLAY_GUARD_SOURCE_PX := 5.0
+const STATE_ATLAS_INNER_WINDOW_SOURCE_RADIUS_PX := (
+	STATE_ATLAS_RING_INNER_SOURCE_RADIUS_PX - STATE_ATLAS_OVERLAY_GUARD_SOURCE_PX
+)
+# The legacy v3 frame is drawn at 196px for ORB_RADIUS_BASE and its measured
+# 200x202 alpha bbox produces a 164.2px mean visible diameter. The approved
+# atlas cells have 217..218.5px mean alpha diameters, so a 181px target keeps
+# their visible diameter within 1px of the legacy/gauge-orb chrome.
+const STATE_ATLAS_DRAW_DIAMETER_BASE := 181.0
+const STATE_ATLAS_DRAW_DIAMETER_RATIO := STATE_ATLAS_DRAW_DIAMETER_BASE / (ORB_RADIUS_BASE * 2.0)
+const STATE_ATLAS_INNER_WINDOW_RATIO := (
+	STATE_ATLAS_INNER_WINDOW_SOURCE_RADIUS_PX
+	/ (float(STATE_ATLAS_CELL_SIZE.x) * 0.5)
+	* STATE_ATLAS_DRAW_DIAMETER_RATIO
+)
+
 const OUTER_GLOW_LAYERS := 2
 const OUTER_GLOW_LAYERS_LOD := 1
 const AMBIENT_PARTICLE_COUNT := 2
@@ -33,14 +55,14 @@ var background_cache: Object = PillarOrbBackgroundCache.new()
 var _static_layer_cache: Object = PillarOrbStaticLayerCache.new()
 
 
-func prewarm_caches(radius: float, context: Dictionary = {}) -> void:
+func prewarm_caches(radius: float, context: Dictionary = {}, frame_radius: float = -1.0) -> void:
 	background_cache.prewarm_radial_background(
 		max(1.0, radius),
 		_get_color(context, "orb_background_outer", Color(0.06, 0.02, 0.03, 1.0)),
 		_get_color(context, "orb_background_inner", Color(0.18, 0.06, 0.09, 1.0))
 	)
 	if bool(context.get("compact_fallback_frame", false)):
-		var safe_radius: float = max(16.0, radius)
+		var safe_radius: float = max(16.0, radius if frame_radius <= 0.0 else frame_radius)
 		var scale_factor: float = safe_radius / ORB_RADIUS_BASE
 		var frame_width: float = max(4.0, float(context.get("frame_width_base", 7.0)) * scale_factor)
 		var metal_dark: Color = _get_color(context, "orb_metal_dark", Color(0.16, 0.10, 0.09, 1.0))
@@ -141,13 +163,17 @@ func _draw_state_atlas_cell(
 		return
 	var texture: Texture2D = texture_value
 	var source_rect: Rect2i = source_rect_value
-	var diameter := maxf(1.0, radius * 2.0)
+	var diameter := get_state_atlas_draw_diameter(radius)
 	var target_size := Vector2(diameter, diameter)
 	canvas.draw_texture_rect_region(
 		texture,
 		Rect2(center - target_size * 0.5, target_size),
 		Rect2(source_rect)
 	)
+
+
+func get_state_atlas_draw_diameter(radius: float) -> float:
+	return maxf(1.0, radius * 2.0 * STATE_ATLAS_DRAW_DIAMETER_RATIO)
 
 
 func _draw_outer_glow(canvas: CanvasItem, center: Vector2, radius: float, frame_width: float, outer_glow: float, glow_color: Color, lod_active: bool) -> void:
