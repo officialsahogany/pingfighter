@@ -388,6 +388,17 @@ func _get_perk_hud_activation_snapshot(perk_state: Object) -> Dictionary:
 	return {}
 
 
+# 22-9 강도 3단 비교 캡처용. 생산 기본값은 호스트의 ACTIVE_INTENSITY_TIER 이고
+# 이 경로는 QA 하네스에서만 호출한다.
+func set_perk_hud_activation_fx_intensity_tier_for_test(tier: String) -> void:
+	if (
+		_perk_hud_activation_fx_host == null
+		or not is_instance_valid(_perk_hud_activation_fx_host)
+	):
+		return
+	_perk_hud_activation_fx_host.set_intensity_tier(tier)
+
+
 func get_perk_hud_activation_fx_status_for_test() -> Dictionary:
 	if (
 		_perk_hud_activation_fx_host == null

@@ -297,6 +297,132 @@ func _verify_retained_host_pipeline_and_budget() -> void:
 	_expect(float(visual_contract.get("rim_peak_alpha", 2.0)) <= 0.48, "rim sweep peak alpha must remain restrained")
 	_expect(int(visual_contract.get("full_particle_amount", 0)) == 10, "normal LOD should use ten restrained motes")
 	_expect(int(visual_contract.get("reduced_particle_amount", 0)) == 4, "reduced LOD should retain four motes")
+	# 22-9 강도 3단. DE-1 이 세운 위 상한은 세 단수 전부에서 살아 있어야 하고,
+	# 그 아래에서 단수는 단조 증가해야 한다. 상한 유지와 강화 요구를 함께 못박는다.
+	var tier_names: Array[String] = [
+		RuntimePerkHudActivationFxHost.TIER_SOFT,
+		RuntimePerkHudActivationFxHost.TIER_MEDIUM,
+		RuntimePerkHudActivationFxHost.TIER_STRONG,
+	]
+	var previous_aura_ratio := 0.0
+	var previous_halo_ratio := 0.0
+	var previous_core_ratio := 0.0
+	for tier_name: String in tier_names:
+		var tier_contract: Dictionary = RuntimePerkHudActivationFxHost.get_visual_contract(
+			tier_name
+		)
+		_expect(
+			float(tier_contract.get("peak_scale", 2.0)) <= 1.04,
+			"tier %s must respect the premium pulse ceiling" % tier_name
+		)
+		_expect(
+			float(tier_contract.get("rim_diameter_ratio", 2.0)) <= 1.05,
+			"tier %s must respect the gilded rim ceiling" % tier_name
+		)
+		_expect(
+			float(tier_contract.get("duration_seconds", 2.0)) <= 0.40,
+			"tier %s must respect the short activation tail ceiling" % tier_name
+		)
+		_expect(
+			float(tier_contract.get("aura_peak_alpha", 2.0)) <= 0.32,
+			"tier %s must respect the inner aura alpha ceiling" % tier_name
+		)
+		_expect(
+			float(tier_contract.get("rim_peak_alpha", 2.0)) <= 0.48,
+			"tier %s must respect the rim sweep alpha ceiling" % tier_name
+		)
+		_expect(
+			int(tier_contract.get("full_particle_amount", 0)) == 10
+			and int(tier_contract.get("reduced_particle_amount", 0)) == 4,
+			"tier %s must keep the sealed mote counts" % tier_name
+		)
+		_expect(
+			int(tier_contract.get("layer_count", 0)) == 6,
+			"tier %s must keep all six activation layers" % tier_name
+		)
+		var aura_ratio := float(tier_contract.get("aura_diameter_ratio", 0.0))
+		var halo_ratio := float(tier_contract.get("halo_diameter_ratio", 0.0))
+		var core_ratio := float(tier_contract.get("core_diameter_ratio", 0.0))
+		_expect(
+			aura_ratio > previous_aura_ratio
+			and halo_ratio > previous_halo_ratio
+			and core_ratio > previous_core_ratio,
+			"tier %s must read strictly stronger than the tier below it" % tier_name
+		)
+		previous_aura_ratio = aura_ratio
+		previous_halo_ratio = halo_ratio
+		previous_core_ratio = core_ratio
+	# ★ aura_diameter_ratio 는 DE-1 이 1.72 -> 0.90 으로 잘라 "73.5% 감소"를 만든
+	# 바로 그 축인데 지금까지 어떤 씰도 걸려 있지 않았다. 무봉인이면 다음에도
+	# 조용히 되돌아간다. 단수별로 하한과 상한을 함께 못박는다.
+	var expected_aura_ratios := {
+		RuntimePerkHudActivationFxHost.TIER_SOFT: 1.15,
+		RuntimePerkHudActivationFxHost.TIER_MEDIUM: 1.40,
+		RuntimePerkHudActivationFxHost.TIER_STRONG: 1.72,
+	}
+	for tier_name: String in expected_aura_ratios:
+		var pinned := float(expected_aura_ratios[tier_name])
+		var actual := float(
+			RuntimePerkHudActivationFxHost.get_visual_contract(tier_name).get(
+				"aura_diameter_ratio", 0.0
+			)
+		)
+		_expect(
+			actual >= pinned and actual <= pinned,
+			"tier %s aura footprint is pinned at %.3f, got %.3f" % [tier_name, pinned, actual]
+		)
+	# 22-9 는 FB20-18 의 극성 반전이다. 가장 약한 단수도 DE-1(2aaac06b0) 의
+	# 점등 폭 0.90 을 넘어야 요구 방향이 유지된다.
+	_expect(
+		float(
+			RuntimePerkHudActivationFxHost.get_visual_contract(
+				RuntimePerkHudActivationFxHost.TIER_SOFT
+			).get("aura_diameter_ratio", 0.0)
+		) > 0.90,
+		"even the softest tier must exceed the DE-1 aura footprint"
+	)
+	# 출하 기본값은 반드시 출하 가능한 단수여야 한다. de1_reference 는 QA 계측
+	# 전용 비출하 프리셋이므로 기본값으로 새어 나오면 RED 다.
+	_expect(
+		RuntimePerkHudActivationFxHost.is_shipping_tier(
+			RuntimePerkHudActivationFxHost.ACTIVE_INTENSITY_TIER
+		),
+		"the shipped intensity tier must come from the shipping table"
+	)
+	_expect(
+		not RuntimePerkHudActivationFxHost.is_shipping_tier(
+			RuntimePerkHudActivationFxHost.TIER_DE1_REFERENCE
+		)
+		and not bool(
+			RuntimePerkHudActivationFxHost.get_visual_contract(
+				RuntimePerkHudActivationFxHost.TIER_DE1_REFERENCE
+			).get("shipping", true)
+		),
+		"the DE-1 measurement reference must stay a non-shipping QA fixture"
+	)
+	_expect(
+		RuntimePerkHudActivationFxHost.get_shipping_tiers().size() == 3,
+		"exactly three shipping intensity tiers should be offered for the user decision"
+	)
+	# ★ 22-9 판정 핀. 사용자가 3단 비교 캡처를 보고 2026-09-04 에 "중"을 골랐다.
+	# (점등 면적 DE-1 3,418 / 약 3,962 / 중 5,787 / 강 9,483. 강은 중심 백색
+	# 포화로 DE-1 이 확보한 계열 6색 구분이 링에만 남아 탈락했다.)
+	# 약·강 표 항목은 재조정 재료로 남기되, 출하되는 단수는 여기서 닫는다.
+	_expect(
+		RuntimePerkHudActivationFxHost.ACTIVE_INTENSITY_TIER
+		== RuntimePerkHudActivationFxHost.TIER_MEDIUM,
+		"the 2026-09-04 user decision pinned the shipped activation tier to medium"
+	)
+	# 위 핀이 단수 이름을 닫고, 이 핀이 그 단수가 실제로 내보내는 점등 폭을 닫는다.
+	# 표 안에서 값이 움직여도 출하 기본값은 1.40 에서 벗어날 수 없다.
+	_expect(
+		float(
+			RuntimePerkHudActivationFxHost.get_visual_contract().get(
+				"aura_diameter_ratio", 0.0
+			)
+		) == 1.40,
+		"the shipped default aura footprint is pinned at 1.40 by the 2026-09-04 decision"
+	)
 	var entries := [
 		{
 			"id": "sensor",

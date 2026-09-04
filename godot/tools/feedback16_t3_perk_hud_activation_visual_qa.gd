@@ -7,9 +7,20 @@ const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catal
 const RuntimePerkHudStripRenderer := preload(
 	"res://scripts/hud/runtime_perk_hud_strip_renderer.gd"
 )
+const RuntimePerkHudActivationFxHost := preload(
+	"res://scripts/hud/runtime_perk_hud_activation_fx_host.gd"
+)
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
 
 const VIEW_SIZE := Vector2i(2020, 1246)
+# 22-9 강도 3단 + 맨 앞의 DE-1 재현 기준선. 이름은 호스트 상수를 그대로 따라가
+# 락스텝을 유지한다. 첫 칸이 있어야 "무엇 대비 강해졌는가"가 한 장에 남는다.
+const TIER_ORDER: Array[String] = [
+	RuntimePerkHudActivationFxHost.TIER_DE1_REFERENCE,
+	RuntimePerkHudActivationFxHost.TIER_SOFT,
+	RuntimePerkHudActivationFxHost.TIER_MEDIUM,
+	RuntimePerkHudActivationFxHost.TIER_STRONG,
+]
 const OWNED_LEVELS := {
 	"sensor": 1,
 	"item_caffeine": 1,
@@ -198,6 +209,61 @@ func _run() -> void:
 		output_dir.path_join("feedback20_de_activation_mythic_2020x1246.png")
 	)
 	var mythic_status: Dictionary = mythic_canvas.drawer.get_perk_hud_activation_fx_status_for_test()
+
+	# 22-9 강도 3단 비교. 같은 슬롯·같은 프레임 조건에서 단수만 바꿔 3장을 뽑는다.
+	# 최종 단수는 사용자 판정이므로 여기서 한 장을 고르지 않는다.
+	var tier_images: Array[Image] = []
+	var tier_amounts: Array[int] = []
+	for tier_name: String in TIER_ORDER:
+		canvas.drawer.suspend_runtime_perk_activation_fx(registry)
+		await process_frame
+		canvas.drawer.set_perk_hud_activation_fx_intensity_tier_for_test(tier_name)
+		perk_state.notify_runtime_perk_activated("sensor", "auto_dash_started")
+		var tier_capture := await _capture(
+			viewport,
+			canvas,
+			icon_renderer,
+			90,
+			output_dir.path_join("feedback22_ca_tier_%s_2020x1246.png" % tier_name)
+		)
+		var tier_image_value: Variant = tier_capture.get("image")
+		if not (tier_image_value is Image):
+			return
+		tier_images.append(tier_image_value as Image)
+		var tier_status: Dictionary = (
+			canvas.drawer.get_perk_hud_activation_fx_status_for_test()
+		)
+		if str(tier_status.get("intensity_tier", "")) != tier_name:
+			_fail(
+				"tier switch did not reach the production host: expected=%s actual=%s"
+				% [tier_name, str(tier_status.get("intensity_tier", ""))]
+			)
+			return
+		tier_amounts.append(int(tier_status.get("last_ember_amount", 0)))
+
+	# 프레임 비용 before/after. 벽시계는 max_fps 페이싱에 묻히므로 뷰포트의
+	# 실측 렌더 타임을 쓴다. DE-1 재현 단수와 3단을 같은 프로세스에서 잰다.
+	var cost_tiers: Array[String] = [
+		RuntimePerkHudActivationFxHost.TIER_DE1_REFERENCE,
+		RuntimePerkHudActivationFxHost.TIER_SOFT,
+		RuntimePerkHudActivationFxHost.TIER_MEDIUM,
+		RuntimePerkHudActivationFxHost.TIER_STRONG,
+	]
+	var idle_cost := await _measure_render_cost(viewport, canvas, registry, perk_state, "", false)
+	var cost_report: Array[String] = []
+	for tier_name: String in cost_tiers:
+		var peak_cost := await _measure_render_cost(
+			viewport, canvas, registry, perk_state, tier_name, true
+		)
+		cost_report.append("%s=%.3fms" % [tier_name, peak_cost])
+	print(
+		"feedback22_ca_frame_cost: idle=%.3fms peak %s"
+		% [idle_cost, " ".join(cost_report)]
+	)
+
+	canvas.drawer.set_perk_hud_activation_fx_intensity_tier_for_test(
+		RuntimePerkHudActivationFxHost.ACTIVE_INTENSITY_TIER
+	)
 	Engine.max_fps = previous_max_fps
 
 	var idle_image: Image = idle.get("image")
@@ -304,8 +370,14 @@ func _run() -> void:
 			_fail("baseline comparison images are missing or unreadable: %s" % baseline_dir)
 			return
 		baseline_diff = _count_pixel_differences(baseline_idle, baseline_peak, effect_region)
-		if normal_diff >= baseline_diff:
-			_fail("candidate peak lit area must shrink: baseline=%d candidate=%d" % [baseline_diff, normal_diff])
+		# 22-9 는 FB20-18 의 극성 반전이다. DE-1 은 "점등 면적이 줄어야 한다"를
+		# 게이트로 걸었지만 이번 요구는 정반대이므로 게이트도 뒤집는다.
+		# 이건 tests/ 의 CI 씰이 아니라 tools/ 의 QA 게이트다.
+		if normal_diff <= baseline_diff:
+			_fail(
+				"candidate peak lit area must grow: baseline=%d candidate=%d"
+				% [baseline_diff, normal_diff]
+			)
 			return
 		if not _save_pair_strip(
 			baseline_peak,
@@ -324,6 +396,40 @@ func _run() -> void:
 		output_dir.path_join("feedback20_de_three_family_peak_strip.png")
 	):
 		return
+	var tier_diffs: Array[int] = []
+	for tier_image: Image in tier_images:
+		tier_diffs.append(_count_pixel_differences(idle_image, tier_image, effect_region))
+	# DE-1 재현 → 약 → 중 → 강 순으로 점등 면적이 엄격히 커져야 한다. 첫 칸 대비
+	# 커지지 않으면 22-9 의 강화 요구가 픽셀에서 성립하지 않은 것이다.
+	for tier_index in range(1, tier_diffs.size()):
+		if tier_diffs[tier_index] <= tier_diffs[tier_index - 1]:
+			_fail(
+				"intensity tiers must be strictly increasing in lit area: %s=%d then %s=%d"
+				% [
+					TIER_ORDER[tier_index - 1],
+					tier_diffs[tier_index - 1],
+					TIER_ORDER[tier_index],
+					tier_diffs[tier_index],
+				]
+			)
+			return
+	if not _save_tier_strip(
+		tier_images,
+		target_rect.grow(64.0),
+		output_dir.path_join("feedback22_ca_tier_comparison_strip.png")
+	):
+		return
+	var tier_diff_report: Array[String] = []
+	for tier_index in range(TIER_ORDER.size()):
+		tier_diff_report.append("%s=%d" % [TIER_ORDER[tier_index], tier_diffs[tier_index]])
+	print(
+		"feedback22_ca_intensity_tiers: lit_area %s embers=%s"
+		% [" ".join(tier_diff_report), str(tier_amounts)]
+	)
+	print(
+		"feedback22_ca_intensity_tiers: production_default=%s (user decision pending)"
+		% RuntimePerkHudActivationFxHost.ACTIVE_INTENSITY_TIER
+	)
 
 	print(
 		"feedback16_t3_perk_hud_activation_visual_qa: receipt baseline_diff=%d normal_diff=%d acquisition_diff=%d mythic_diff=%d static_diff=%d"
@@ -336,7 +442,7 @@ func _run() -> void:
 	print("feedback16_t3_perk_hud_activation_visual_qa: production_owner=battle_scene_drawer")
 	print(
 		"feedback16_t3_perk_hud_activation_visual_qa: captures=%d"
-		% (7 if not baseline_dir.is_empty() else 6)
+		% (12 if not baseline_dir.is_empty() else 11)
 	)
 	print("feedback16_t3_perk_hud_activation_visual_qa: output_dir=%s" % output_dir)
 	print("feedback16_t3_perk_hud_activation_visual_qa: ok")
@@ -463,6 +569,69 @@ func _save_family_strip(
 	strip.blit_rect(mythic_crop, Rect2i(Vector2i.ZERO, cell_size), Vector2i(cell_size.x * 2, 0))
 	if strip.save_png(path) != OK:
 		_fail("failed to save three-family peak strip: %s" % path)
+		return false
+	return true
+
+
+# 활성 구간의 뷰포트 실측 렌더 타임(CPU+GPU) 평균을 ms 로 돌려준다.
+# activate=false 면 발동 없이 유휴 비용만 잰다(GRT-043 확인용).
+func _measure_render_cost(
+	viewport: SubViewport,
+	canvas: ProductionDrawHarness,
+	registry: FakeRegistry,
+	perk_state: RuntimePerkState,
+	tier_name: String,
+	activate: bool
+) -> float:
+	const ROUNDS := 6
+	const FRAMES_PER_ROUND := 14
+	var viewport_rid := viewport.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(viewport_rid, true)
+	if not tier_name.is_empty():
+		canvas.drawer.set_perk_hud_activation_fx_intensity_tier_for_test(tier_name)
+	var total_ms := 0.0
+	var samples := 0
+	for _round_index in range(ROUNDS):
+		canvas.drawer.suspend_runtime_perk_activation_fx(registry)
+		await process_frame
+		if activate:
+			perk_state.notify_runtime_perk_activated("sensor", "auto_dash_started")
+		for _frame_index in range(FRAMES_PER_ROUND):
+			canvas.queue_redraw()
+			await process_frame
+			await RenderingServer.frame_post_draw
+			total_ms += (
+				RenderingServer.viewport_get_measured_render_time_cpu(viewport_rid)
+				+ RenderingServer.viewport_get_measured_render_time_gpu(viewport_rid)
+			)
+			samples += 1
+	RenderingServer.viewport_set_measure_render_time(viewport_rid, false)
+	if samples == 0:
+		return 0.0
+	return total_ms / float(samples)
+
+
+# 약/중/강 3단을 같은 크롭으로 가로로 붙인다. 사용자 판정용 단일 이미지다.
+func _save_tier_strip(tier_images: Array[Image], region: Rect2, path: String) -> bool:
+	if tier_images.size() != TIER_ORDER.size():
+		_fail(
+			"tier strip needs %d captures, got %d"
+			% [TIER_ORDER.size(), tier_images.size()]
+		)
+		return false
+	var bounds := _image_region_bounds(tier_images[0], region)
+	var cell_size := bounds.size
+	var strip := Image.create(
+		cell_size.x * tier_images.size(), cell_size.y, false, Image.FORMAT_RGBA8
+	)
+	for tier_index in range(tier_images.size()):
+		var crop := tier_images[tier_index].get_region(Rect2i(bounds.position, cell_size))
+		crop.convert(Image.FORMAT_RGBA8)
+		strip.blit_rect(
+			crop, Rect2i(Vector2i.ZERO, cell_size), Vector2i(cell_size.x * tier_index, 0)
+		)
+	if strip.save_png(path) != OK:
+		_fail("failed to save intensity tier comparison strip: %s" % path)
 		return false
 	return true
 

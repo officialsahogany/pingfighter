@@ -35,12 +35,17 @@ try {
         "feedback16_t3_static_lod_activation_2020x1246.png",
         "feedback20_de_activation_acquisition_2020x1246.png",
         "feedback20_de_activation_mythic_2020x1246.png",
-        "feedback20_de_three_family_peak_strip.png"
+        "feedback20_de_three_family_peak_strip.png",
+        "feedback22_ca_tier_de1_reference_2020x1246.png",
+        "feedback22_ca_tier_soft_2020x1246.png",
+        "feedback22_ca_tier_medium_2020x1246.png",
+        "feedback22_ca_tier_strong_2020x1246.png",
+        "feedback22_ca_tier_comparison_strip.png"
     )
-    $expectedCaptureCount = 6
+    $expectedCaptureCount = 11
     if (-not [string]::IsNullOrWhiteSpace($BaselineDir)) {
         $captureNames += "feedback20_de_before_after_peak_comparison.png"
-        $expectedCaptureCount = 7
+        $expectedCaptureCount = 12
     }
 
     $previousErrorActionPreference = $ErrorActionPreference
