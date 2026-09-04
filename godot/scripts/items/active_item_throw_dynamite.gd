@@ -2,11 +2,6 @@ extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const ActiveItemThrowPolicy := preload("res://scripts/items/active_item_throw_policy.gd")
-const DynamiteRenderer := preload("res://scripts/items/active_item_throw_dynamite_renderer.gd")
-
-const POKRYEOL_HWATONG_PRIMARY_SHOCKWAVE_SPEED := 58.0
-const POKRYEOL_HWATONG_SECONDARY_SHOCKWAVE_SPEEDS := [46.0, 34.0]
-const POKRYEOL_HWATONG_SECONDARY_DELAY_FRAMES := 3.0
 
 
 func throw_dynamite(controller: Object, owner: Object, pending_throw: Dictionary, registry: Object) -> void:
@@ -138,10 +133,9 @@ func trigger_explosion(controller: Object, owner: Object, registry: Object, cent
 		"max_timer_frames": duration_frames,
 		"progress": 0.0,
 		"shockwave_radius": 0.0,
-		"explosion_style": DynamiteRenderer.POKRYEOL_HWATONG_EXPLOSION_STYLE,
 		"secondary_waves": [
-			{"radius": 0.0, "speed": POKRYEOL_HWATONG_SECONDARY_SHOCKWAVE_SPEEDS[0], "delay_frames": 0.0},
-			{"radius": 0.0, "speed": POKRYEOL_HWATONG_SECONDARY_SHOCKWAVE_SPEEDS[1], "delay_frames": POKRYEOL_HWATONG_SECONDARY_DELAY_FRAMES},
+			{"radius": 0.0, "speed": 25.0, "delay_frames": 0.0},
+			{"radius": 0.0, "speed": 17.0, "delay_frames": 5.0},
 		],
 		"particles": [],
 		"sparks": [],
@@ -184,7 +178,7 @@ func update_explosions(controller: Object, delta: float) -> void:
 		explosion["progress"] = 1.0 - timer_frames / max_timer_frames
 		explosion["shockwave_radius"] = min(
 			_get_float(controller, "DYNAMITE_EXPLOSION_RADIUS"),
-			float(explosion.get("shockwave_radius", 0.0)) + POKRYEOL_HWATONG_PRIMARY_SHOCKWAVE_SPEED * fps_scale
+			float(explosion.get("shockwave_radius", 0.0)) + 30.0 * fps_scale
 		)
 		var frames_elapsed: float = max_timer_frames - timer_frames
 
