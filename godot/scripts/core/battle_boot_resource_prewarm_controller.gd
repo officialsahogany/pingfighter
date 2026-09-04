@@ -8,6 +8,12 @@ const PerkFusionSpellbreakerWardFxHost := preload(
 const PerkFusionSpellbreakerWardTextureCache := preload(
 	"res://scripts/characters/perk_fusion_spellbreaker_ward_texture_cache.gd"
 )
+const PerkFusionReverbFxHost := preload(
+	"res://scripts/characters/perk_fusion_reverb_fx_host.gd"
+)
+const PerkFusionReverbTextureCache := preload(
+	"res://scripts/characters/perk_fusion_reverb_texture_cache.gd"
+)
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const TowerAscentFeatureFlags := preload(
@@ -1786,6 +1792,10 @@ func prewarm_runtime_perk_overlay_resources_step(owner: Object, module_getter: C
 	if not PerkFusionSpellbreakerWardTextureCache.prewarm_step():
 		stage_runtime_prewarm_detail_label = "spellbreaker_ward_pieces"
 		return false
+	# 잔향 절차 조각 베이크 사다리(같은 이유로 선두에 둔다).
+	if not PerkFusionReverbTextureCache.prewarm_step():
+		stage_runtime_prewarm_detail_label = "reverb_pieces"
+		return false
 	var icon_renderer: Object = _get_module(module_getter, "runtime_perk_icon_renderer")
 	if icon_renderer != null and icon_renderer.has_method("prewarm_assets_step"):
 		if not bool(icon_renderer.prewarm_assets_step()):
@@ -1819,6 +1829,12 @@ func prewarm_runtime_perk_overlay_resources_step(owner: Object, module_getter: C
 	# 셰이더/파티클 겹이 영영 렌더되지 않는다(GRT-063). 조각 베이크는 이미
 	# 이 스텝의 선두 사다리가 끝냈다.
 	_ensure_perk_fusion_spellbreaker_ward_fx_host(
+		owner,
+		_get_module(module_getter, "runtime_perk_state")
+	)
+	# 잔향 분리형 호스트: 결계와 같은 소유 체인(GRT-063). 조각 베이크는 이 스텝의
+	# 선두 사다리가 끝냈다.
+	_ensure_perk_fusion_reverb_fx_host(
 		owner,
 		_get_module(module_getter, "runtime_perk_state")
 	)
@@ -1871,6 +1887,28 @@ func _ensure_perk_fusion_spellbreaker_ward_fx_host(owner: Object, runtime_perk_s
 	if ward_host.has_method("prewarm_node_pipeline"):
 		ward_host.prewarm_node_pipeline()
 	runtime_perk_state.bind_perk_fusion_spellbreaker_ward_fx_host(ward_host)
+
+
+# 잔향 호스트 보증: 결계 호스트와 같은 계약. 유효 호스트가 이미 트리 안에
+# 바인딩돼 있으면 no-op(중복 부착 금지), 아니면 생성 -> 씬 부착 -> 노드 파이프라인
+# 프리웜 -> 상태 바인딩. 씬 교체 후 재부트에서는 새 호스트를 다시 붙인다.
+func _ensure_perk_fusion_reverb_fx_host(owner: Object, runtime_perk_state: Object) -> void:
+	if (
+		runtime_perk_state == null
+		or not runtime_perk_state.has_method("bind_perk_fusion_reverb_fx_host")
+	):
+		return
+	if not (owner is Node):
+		return
+	if runtime_perk_state.has_method("get_perk_fusion_reverb_fx_host"):
+		var bound_host: Node = runtime_perk_state.get_perk_fusion_reverb_fx_host()
+		if bound_host != null and is_instance_valid(bound_host) and bound_host.is_inside_tree():
+			return
+	var reverb_host: Node = PerkFusionReverbFxHost.new()
+	(owner as Node).add_child(reverb_host)
+	if reverb_host.has_method("prewarm_node_pipeline"):
+		reverb_host.prewarm_node_pipeline()
+	runtime_perk_state.bind_perk_fusion_reverb_fx_host(reverb_host)
 
 
 func prewarm_runtime_perk_debug_resources(owner: Object, module_getter: Callable) -> void:

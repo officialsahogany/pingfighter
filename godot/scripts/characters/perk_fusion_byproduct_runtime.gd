@@ -74,6 +74,26 @@ func reset_spellbreaker_ward_fx_host() -> void:
 		host.reset_host()
 
 
+# 잔향 분리형 호스트(조각·셰이더·파티클·트윈). 바인딩은 시각 상태가 갖고 있어
+# clear_visuals/reset_round/reset_all/만료 틱이 호스트까지 관통한다.
+func bind_reverb_fx_host(host: Node) -> void:
+	_reverb_vfx_state.bind_fx_host(host)
+
+
+func get_reverb_fx_host() -> Node:
+	return _reverb_vfx_state.get_fx_host()
+
+
+func get_reverb_fx_snapshot() -> Dictionary:
+	return _reverb_vfx_state.get_fx_snapshot()
+
+
+func reset_reverb_fx_host() -> void:
+	var host: Node = get_reverb_fx_host()
+	if host != null and host.has_method("reset_host"):
+		host.reset_host()
+
+
 func update(
 	delta: float,
 	owned_ids: Variant = [],
@@ -83,7 +103,9 @@ func update(
 ) -> Dictionary:
 	if delta > 0.0 and _reverb_remaining_sec > 0.0:
 		_reverb_remaining_sec = maxf(0.0, _reverb_remaining_sec - delta)
-	_reverb_vfx_state.advance(delta, owner, _reverb_remaining_sec > 0.0)
+	# 남은 시간을 같이 넘겨 호스트가 만료 직전 잦아드는 페이드를 만든다. 만료 틱
+	# 자체는 buff_active=false 로 떨어져 clear_visuals 가 호스트를 즉시 끈다.
+	_reverb_vfx_state.advance(delta, owner, _reverb_remaining_sec > 0.0, _reverb_remaining_sec)
 	var result: Dictionary = _returning_light_step_state.advance(
 		delta,
 		owned_ids,

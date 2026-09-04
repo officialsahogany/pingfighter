@@ -98,6 +98,9 @@ const RuntimePerkHudActivationFxHost := preload(
 const PerkFusionSpellbreakerWardFxHost := preload(
 	"res://scripts/characters/perk_fusion_spellbreaker_ward_fx_host.gd"
 )
+const PerkFusionReverbFxHost := preload(
+	"res://scripts/characters/perk_fusion_reverb_fx_host.gd"
+)
 const Stage3TeddySkillFxHost := preload(
 	"res://scripts/stages/stage3/stage3_teddy_skill_fx_host.gd"
 )
@@ -110,6 +113,7 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/character_topdown_rim.gdshader": "battle_pso.step13",
 	"res://shaders/mythic_arc_flow.gdshader": "battle_pso.step20_and_boot17",
 	"res://shaders/mythic_writhe.gdshader": "battle_pso.step20_and_boot17",
+	"res://shaders/perk_fusion_reverb_wave.gdshader": "battle_pso.step24",
 	"res://shaders/perk_fusion_spellbreaker_ward.gdshader": "battle_pso.step24",
 	"res://shaders/runtime_perk_hud_activation_aura.gdshader": "battle_pso.step24",
 	"res://shaders/stage3_alice_mirror_field.gdshader": "battle_pso.step28",
@@ -144,6 +148,7 @@ var _stage4_awaken_aura_fx_host: Node = null
 var _angel_blessing_fx_host: Node = null
 var _runtime_perk_activation_fx_host: Node = null
 var _perk_fusion_ward_fx_host: Control = null
+var _perk_fusion_reverb_fx_host: Control = null
 var _stage3_teddy_skill_fx_host: Node2D = null
 var stage_id: int = 1
 var _stage7_art_texture_draws_issued: int = 0
@@ -383,6 +388,13 @@ func _ready() -> void:
 	_perk_fusion_ward_fx_host.name = "PerkFusionSpellbreakerWardFxHost_pso"
 	add_child(_perk_fusion_ward_fx_host)
 	_perk_fusion_ward_fx_host.prewarm_node_pipeline()
+	# 잔향: ADD 음파 셰이더 + 잔상 ADD 즉시모드 + 빛점/빛가루 파티클 두 겹의 PSO 를
+	# 첫 초식 프레임 전에 발행한다. 조각 베이크는 부트 사다리가 끝냈으면 no-op.
+	PerkFusionReverbFxHost.prewarm_assets()
+	_perk_fusion_reverb_fx_host = PerkFusionReverbFxHost.new()
+	_perk_fusion_reverb_fx_host.name = "PerkFusionReverbFxHost_pso"
+	add_child(_perk_fusion_reverb_fx_host)
+	_perk_fusion_reverb_fx_host.prewarm_node_pipeline()
 	if stage_id == 3:
 		_stage3_teddy_skill_fx_host = Stage3TeddySkillFxHost.new()
 		_stage3_teddy_skill_fx_host.name = "Stage3TeddySkillFxHost_pso"
@@ -470,6 +482,7 @@ func _prewarm_draw_step(step_index: int) -> void:
 		24:
 			_prewarm_runtime_perk_hud_activation_shader_state()
 			_prewarm_perk_fusion_spellbreaker_ward_shader_state()
+			_prewarm_perk_fusion_reverb_shader_state()
 		25:
 			_prewarm_viper_wall_leap_body_heat_shader()
 		26:
@@ -519,6 +532,46 @@ func _prewarm_perk_fusion_spellbreaker_ward_shader_state() -> void:
 	warm_state["elapsed_seconds"] = 0.52
 	_perk_fusion_ward_fx_host.sync_state(warm_state, true)
 	_perk_fusion_ward_fx_host.reset_host()
+
+
+func _prewarm_perk_fusion_reverb_shader_state() -> void:
+	if _perk_fusion_reverb_fx_host == null or not is_instance_valid(_perk_fusion_reverb_fx_host):
+		return
+	# 발동 프레임(플래시·버스트) 과 상시 프레임(잔상·음파) 두 상태를 발행해야
+	# 잔상 ADD 쿼드와 파티클 두 겹, 셰이더 core_heat 분기까지 컴파일된다.
+	var warm_echo := {
+		"id": 1,
+		"center": Vector2(112.0, 120.0),
+		"size": Vector2(155.0, 50.0),
+		"direction": Vector2.RIGHT,
+		"age_sec": 0.12,
+	}
+	var warm_state := {
+		"active": true,
+		"screen_pos": Vector2(120.0, 120.0),
+		"clip_position": Vector2.ZERO,
+		"clip_size": Vector2(760.0, 750.0),
+		"render_scale": 1.0,
+		"shake_offset": Vector2.ZERO,
+		"player_center": Vector2(120.0, 120.0),
+		"player_size": Vector2(155.0, 50.0),
+		"move_direction": Vector2.RIGHT,
+		"move_ratio": 0.6,
+		"phase_sec": 0.05,
+		"flash_ratio": 0.9,
+		"remaining_sec": 2.9,
+		"intensity": 1.0,
+		"trigger_serial": 1,
+		"echoes": [warm_echo],
+		"echo_lifetime_sec": 0.44,
+		"static_lod": false,
+	}
+	_perk_fusion_reverb_fx_host.sync_state(warm_state, true)
+	warm_state["flash_ratio"] = 0.0
+	warm_state["phase_sec"] = 1.2
+	warm_state["remaining_sec"] = 0.2
+	_perk_fusion_reverb_fx_host.sync_state(warm_state, true)
+	_perk_fusion_reverb_fx_host.reset_host()
 
 
 func _prewarm_viper_wall_leap_body_heat_shader() -> void:

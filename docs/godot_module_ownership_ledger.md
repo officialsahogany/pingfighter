@@ -11779,3 +11779,63 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   both spring shaders; `WARMUP_DRAW_STEPS` moves 30 to 31 in lockstep with
   `battle_shader_pso_coverage_seal_smoke`. Approved ritual durations
   (palm 3.4 + 0.4, acceptance 3.0) are unchanged.
+
+## 2026-09-05 Batch CG reverb (잔향) procedural FX rebuild
+
+- `scripts/characters/perk_fusion_reverb_texture_cache.gd` owns every
+  procedural reverb fragment (`echo_plate`, `wave_disc`, `ripple_ring`,
+  `mote`, `spark`), the row-band prewarm ladder capped at
+  `MAX_PIXELS_PER_STEP`, and the cache-lookup-only `get_texture()` contract
+  (GRT-003). Pieces bake white-based bright bodies so the vertex tint can run
+  cyan -> gold without losing the red channel (GRT-047). No bitmap asset is
+  authored or loaded here.
+- `scripts/characters/perk_fusion_reverb_fx_host.gd` is the sole owner of
+  every visible reverb layer: the ADD echo-plate layer (stretched quads via
+  `draw_primitive`, GRT-066), the `perk_fusion_reverb_wave.gdshader` sound-wave
+  field sprite (concentric bands, doppler, grain, core heat), the world-space
+  trail motes and the one-shot activation spark burst (`GPUParticles2D`), and
+  the `envelope` / `core_heat` `Tween` envelopes. It clips to the full game
+  canvas (GRT-045), disables physics interpolation (GRT-039), never
+  premultiplies ADD output (GRT-065), and owns `reset_host()` as the single
+  shutdown path. `sync_state(_, false)` cuts every layer on the same tick
+  (expiry contract); the pre-expiry fade is a shader uniform.
+- `scripts/characters/perk_fusion_reverb_vfx_state.gd` keeps the unchanged
+  visual state contract (activation flash, echo cap 6, teleport clear,
+  stationary no-spawn, round/all reset, `reverb_vfx_*` snapshot keys) and adds
+  the fixed echo slot pool (`ECHO_POOL_SIZE`, no per-spawn allocation),
+  `move_ratio`, `remaining_sec`, the host binding (`bind_fx_host`), and the
+  per-frame `get_fx_snapshot()` that passes echo records by reference.
+  `clear_visuals()` resets the bound host, so round reset, full reset, and the
+  gameplay expiry tick all reach the host. The immediate-mode `draw()` draws
+  nothing on the production route (`modular_host`) and only a faint baked
+  fallback plate when no host is bound; the old `draw_arc` / `draw_line`
+  layers are gone.
+- `scripts/characters/perk_fusion_byproduct_runtime.gd`,
+  `runtime_perk_fusion_runtime_state.gd`, and `runtime_perk_state.gd` carry
+  the same bind / get / snapshot chain as the spellbreaker ward
+  (`bind_perk_fusion_reverb_fx_host`, `get_perk_fusion_reverb_fx_host`,
+  `get_perk_fusion_reverb_fx_snapshot`); the byproduct runtime also passes the
+  remaining buff seconds into the visual state.
+- `scripts/core/battle_playfield_scene_drawer.gd` owns the ungated per-frame
+  `sync_perk_fusion_reverb_fx` (perf label `01c3.perk_fusion_reverb_fx`) and
+  the pure `build_reverb_screen_state()` mapping (clip = full game canvas,
+  bridge at the clip origin scaled by `render_scale`, `screen_pos` =
+  `game_offset + (player_center + shake) * render_scale`).
+- `scripts/core/battle_boot_resource_prewarm_controller.gd` is the reverb host
+  creation owner (GRT-063): it steps the reverb fragment ladder right after the
+  ward ladder at the head of the perk-overlay boot step, then attaches the host
+  to the battle scene and binds it via `_ensure_perk_fusion_reverb_fx_host`.
+- `scripts/core/battle_pso_prewarmer.gd` step 24 also owns the reverb shader,
+  echo-quad, and particle PSO warmup and declares
+  `res://shaders/perk_fusion_reverb_wave.gdshader` in `SHADER_PSO_COVERAGE`
+  (`WARMUP_DRAW_STEPS` unchanged at 31).
+- Regression guards: the existing `perk_fusion_reverb_vfx_smoke.gd` (all
+  assertions unchanged), the new `perk_fusion_reverb_fx_host_smoke.gd`
+  (ladder, piece pixels, slot pool, host pipeline, same-tick expiry cut,
+  ungated sync, real boot binding, cleanup paths, no-stroke source seal,
+  reverse leg without the shader), both listed in CI and pre-push in lockstep,
+  and the windowed `run_perk_fusion_reverb_vfx_visual_qa.ps1` pixel seal
+  (activation core delta, echo delta, steady delta, expiry delta == 0,
+  letterbox delta == 0, clip-off leak > 0, host-less fallback below
+  threshold). `tools/perk_fusion_reverb_fx_frame_cost_probe.gd` measures the
+  headless CPU submission cost before/after.

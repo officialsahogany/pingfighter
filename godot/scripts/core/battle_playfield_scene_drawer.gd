@@ -217,6 +217,11 @@ func draw(
 	sync_perk_fusion_spellbreaker_ward_fx(registry, draw_context, shake_offset)
 	_perf_end(perf_logger, "01c2.perk_fusion_ward_fx", sample_start)
 	sample_start = _perf_begin(perf_logger)
+	# 잔향 분리형 호스트: 결계와 같은 이유로 가시성 게이트 밖에서 매 프레임
+	# 동기화한다(만료 틱에 active=false 가 호스트에 도달해야 겹이 꺼진다).
+	sync_perk_fusion_reverb_fx(registry, draw_context, shake_offset)
+	_perf_end(perf_logger, "01c3.perk_fusion_reverb_fx", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	effects_drawer.draw_smasher_overdrive_meteor_effect(canvas, registry, draw_context, shake_offset)
 	_perf_end(perf_logger, "01d.smasher_overdrive_meteor", sample_start)
 	sample_start = _perf_begin(perf_logger)
@@ -440,6 +445,64 @@ static func sync_perk_fusion_spellbreaker_ward_fx(
 		build_spellbreaker_ward_screen_state(snapshot, draw_context, shake_offset),
 		bool(snapshot.get("active", false))
 	)
+
+
+# 잔향 분리형 호스트 동기화. 결계와 같은 계약: 가시성 게이트 밖, 매 프레임,
+# static(씰이 드로어 인스턴스 없이 생산 경로를 왕복한다).
+static func sync_perk_fusion_reverb_fx(
+	registry: Object,
+	draw_context: Dictionary,
+	shake_offset: Vector2
+) -> void:
+	var runtime_perk_state: Object = _static_cached_instance(registry, "runtime_perk_state")
+	if (
+		runtime_perk_state == null
+		or not runtime_perk_state.has_method("get_perk_fusion_reverb_fx_host")
+		or not runtime_perk_state.has_method("get_perk_fusion_reverb_fx_snapshot")
+	):
+		return
+	var host: Object = runtime_perk_state.get_perk_fusion_reverb_fx_host()
+	if host == null or not host.has_method("sync_state"):
+		return
+	var snapshot: Dictionary = runtime_perk_state.get_perk_fusion_reverb_fx_snapshot()
+	host.sync_state(
+		build_reverb_screen_state(snapshot, draw_context, shake_offset),
+		bool(snapshot.get("active", false))
+	)
+
+
+# 순수 매핑 헬퍼 — 잔향 호스트 좌표식. 호스트 브리지는 클립 원점(game_offset)에서
+# render_scale 로 서고 게임 좌표를 그대로 받으므로 screen_pos 는
+# offset + (center + shake) × scale 과 동치다. 클립은 렌더된 풀 게임 캔버스.
+static func build_reverb_screen_state(
+	snapshot: Dictionary,
+	draw_context: Dictionary,
+	shake_offset: Vector2
+) -> Dictionary:
+	var game_offset: Vector2 = draw_context.get("game_offset", Vector2.ZERO)
+	var game_size: Vector2 = draw_context.get("game_size", Vector2(760.0, 750.0))
+	var render_scale: float = maxf(0.001, float(draw_context.get("render_scale", 1.0)))
+	var player_center: Vector2 = snapshot.get("player_center", Vector2.ZERO)
+	return {
+		"active": bool(snapshot.get("active", false)),
+		"screen_pos": game_offset + (player_center + shake_offset) * render_scale,
+		"clip_position": game_offset,
+		"clip_size": game_size,
+		"render_scale": render_scale,
+		"shake_offset": shake_offset,
+		"player_center": player_center,
+		"player_size": snapshot.get("player_size", Vector2(155.0, 50.0)),
+		"move_direction": snapshot.get("move_direction", Vector2.RIGHT),
+		"move_ratio": float(snapshot.get("move_ratio", 0.0)),
+		"phase_sec": float(snapshot.get("phase_sec", 0.0)),
+		"flash_ratio": float(snapshot.get("flash_ratio", 0.0)),
+		"remaining_sec": float(snapshot.get("remaining_sec", -1.0)),
+		"intensity": float(snapshot.get("intensity", 1.0)),
+		"trigger_serial": int(snapshot.get("trigger_serial", 0)),
+		"echoes": snapshot.get("echoes", []),
+		"echo_lifetime_sec": float(snapshot.get("echo_lifetime_sec", 0.44)),
+		"static_lod": bool(draw_context.get("pillar_hud_static_lod", false)),
+	}
 
 
 static func _static_cached_instance(registry: Object, key: String) -> Object:
