@@ -1,0 +1,70 @@
+{
+  "asset_id": "guardian_hatch_modal_chrome_imagegen_v1",
+  "approval": {
+    "feedback_batch": "feedback22_ec5",
+    "selected_candidate": "guardian_hatch_modal_chrome_imagegen_c03_rev2",
+    "approved_on": "2026-09-04"
+  },
+  "approved_source": {
+    "candidate_path": "docs/art_candidates/feedback22_guardian_hatch_ui/candidate/guardian_hatch_modal_chrome_imagegen_c03_rev2.png",
+    "candidate_size": [1672, 815],
+    "candidate_sha256": "7268e709ba6b5a3b26bf34de6859c451a60ffa3bdc1e38f88821106aed379049",
+    "alpha_bbox_xyxy_exclusive": [10, 10, 1662, 805],
+    "corner_alpha": [0, 0, 0, 0],
+    "visible_magenta_pixels": 0
+  },
+  "runtime_texture": {
+    "path": "res://assets/ui/hud/guardian_hatch_modal_chrome_imagegen_v1.png",
+    "size": [1672, 815],
+    "sha256": "7268e709ba6b5a3b26bf34de6859c451a60ffa3bdc1e38f88821106aed379049"
+  },
+  "coordinate_contract": {
+    "rect_format": "xyxy_exclusive",
+    "reference_canvas": [760, 750],
+    "runtime_scale": "uniform_contain_then_center",
+    "source_rects": {
+      "title_band": [165, 220, 1507, 390],
+      "guardian_card": [183, 422, 1489, 605],
+      "replace_button_slot": [145, 619, 723, 775],
+      "absorb_button_slot": [949, 619, 1527, 775],
+      "esc_hint": [1281, 778, 1509, 812]
+    },
+    "preview_rects": {
+      "panel": [45, 190, 715, 517],
+      "title_band": [112, 279, 648, 345],
+      "guardian_card": [118, 359, 642, 433],
+      "replace_button_slot": [103, 438, 335, 501],
+      "absorb_button_slot": [425, 438, 657, 501],
+      "esc_hint": [558, 502, 650, 516]
+    },
+    "text_rects_preview": {
+      "title": [118, 280, 356, 312],
+      "subtitle": [118, 313, 356, 340],
+      "guardian_name": [225, 361, 570, 391],
+      "guardian_skill": [225, 392, 570, 416],
+      "guardian_note": [225, 415, 570, 431],
+      "replace_title": [112, 440, 326, 470],
+      "replace_description": [112, 466, 326, 483],
+      "replace_value": [112, 483, 326, 499],
+      "absorb_title": [434, 440, 648, 470],
+      "absorb_description": [434, 474, 648, 499],
+      "esc_hint": [558, 502, 650, 516]
+    }
+  },
+  "runtime_contract": {
+    "owner": "res://scripts/hud/lingpet_overflow_choice_overlay_host.gd",
+    "frame_prewarm": "ProjectResourceLoader.prewarm_texture_threaded_step",
+    "button_owner": "res://scripts/ui/hwangyeok_unified_button_drawer.gd",
+    "button_contract": "UI-007",
+    "label_policy": "live_runtime_text_only",
+    "missing_or_invalid_fallback": "existing_procedural_hwangyeok_panel",
+    "flat_backing_rect_behind_frame": false
+  },
+  "import_policy": {
+    "compress_mode": 0,
+    "fix_alpha_border": true,
+    "mipmaps_generate": false,
+    "size_limit": 0,
+    "load_route": "ProjectResourceLoader.prewarm_texture_threaded_step"
+  }
+}

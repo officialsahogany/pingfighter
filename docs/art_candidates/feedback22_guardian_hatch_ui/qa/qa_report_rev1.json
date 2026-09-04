@@ -1,0 +1,526 @@
+{
+  "revision": "rev1",
+  "approval_state": "pending",
+  "runtime_wiring": false,
+  "selected_density_option": "a_shorten_frame",
+  "source_sha256": "b80a9ee71881b743c673157eb242e38e8cac572cffda34675479bf5e88912ea0",
+  "candidate_sha256": "24f72db0da3ac9096c1d16320218c354d823f9ef7bc23457fb470a2ed54d31b6",
+  "candidate_size": [
+    1676,
+    762
+  ],
+  "candidate_aspect": 2.1995,
+  "previous_candidate_size": [
+    1462,
+    922
+  ],
+  "previous_preview_panel_height": 410,
+  "rev1_preview_panel_height": 305,
+  "preview_height_reduction_percent": 25.61,
+  "alpha_bbox": [
+    10,
+    10,
+    1666,
+    752
+  ],
+  "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "visible_magenta_pixels": 0,
+  "source_windows": {
+    "header_left_safe": [
+      150,
+      175,
+      690,
+      292
+    ],
+    "main_content": [
+      115,
+      308,
+      1560,
+      590
+    ],
+    "left_button_mount": [
+      130,
+      600,
+      730,
+      703
+    ],
+    "right_button_mount": [
+      950,
+      600,
+      1540,
+      703
+    ],
+    "center_tassel_exclusion": [
+      730,
+      575,
+      950,
+      752
+    ]
+  },
+  "preview_windows": {
+    "header_title": [
+      112,
+      272,
+      334,
+      300
+    ],
+    "header_subtitle": [
+      112,
+      299,
+      334,
+      324
+    ],
+    "card": [
+      126,
+      330,
+      634,
+      422
+    ],
+    "esc_hint": [
+      565,
+      497,
+      665,
+      511
+    ]
+  },
+  "ui007": {
+    "primary_sha256": "7effd7cf4a5b2e2a55a60837c34ada451af254350aedb6120e1e1721ecb7a811",
+    "secondary_sha256": "46c1fc4fdf7461183f41a731377a155ed6b47d0c3fdfee280d5e965489e2a44b",
+    "button_size": [
+      232,
+      63
+    ],
+    "same_baseline": true
+  },
+  "normal_case": {
+    "strings": {
+      "incoming_guardian": "라호세트",
+      "incoming_skill": "황사진옥",
+      "current_guardian": "마리보"
+    },
+    "text_receipts": {
+      "title": {
+        "text": "새 수호령 부화",
+        "font_size": 22,
+        "target_rect": [
+          112,
+          272,
+          334,
+          300
+        ],
+        "bbox": [
+          112,
+          274,
+          247,
+          298
+        ],
+        "fits": true
+      },
+      "subtitle": {
+        "text": "동행 방식을 선택하세요",
+        "font_size": 13,
+        "target_rect": [
+          112,
+          299,
+          334,
+          324
+        ],
+        "bbox": [
+          112,
+          303,
+          240,
+          319
+        ],
+        "fits": true
+      },
+      "incoming_guardian": {
+        "text": "라호세트",
+        "font_size": 19,
+        "target_rect": [
+          225,
+          338,
+          615,
+          367
+        ],
+        "bbox": [
+          225,
+          342,
+          295,
+          363
+        ],
+        "fits": true
+      },
+      "incoming_skill": {
+        "text": "황사진옥",
+        "font_size": 14,
+        "target_rect": [
+          225,
+          367,
+          615,
+          397
+        ],
+        "bbox": [
+          225,
+          373,
+          279,
+          390
+        ],
+        "fits": true
+      },
+      "replace_title": {
+        "text": "교체",
+        "font_size": 18,
+        "target_rect": [
+          112,
+          440,
+          324,
+          463
+        ],
+        "bbox": [
+          201,
+          442,
+          235,
+          461
+        ],
+        "fits": true
+      },
+      "replace_desc": {
+        "text": "현재 수호령과 교체",
+        "font_size": 10,
+        "target_rect": [
+          112,
+          462,
+          324,
+          481
+        ],
+        "bbox": [
+          178,
+          465,
+          258,
+          477
+        ],
+        "fits": true
+      },
+      "replace_value": {
+        "text": "마리보",
+        "font_size": 10,
+        "target_rect": [
+          112,
+          480,
+          324,
+          498
+        ],
+        "bbox": [
+          203,
+          483,
+          232,
+          495
+        ],
+        "fits": true
+      },
+      "absorb_title": {
+        "text": "흡수",
+        "font_size": 18,
+        "target_rect": [
+          436,
+          440,
+          648,
+          463
+        ],
+        "bbox": [
+          525,
+          441,
+          559,
+          461
+        ],
+        "fits": true
+      },
+      "absorb_desc": {
+        "text": "수호령강화 최대 5회",
+        "font_size": 11,
+        "target_rect": [
+          436,
+          470,
+          648,
+          492
+        ],
+        "bbox": [
+          494,
+          474,
+          589,
+          487
+        ],
+        "fits": true
+      },
+      "esc_hint": {
+        "text": "ESC: 흡수",
+        "font_size": 10,
+        "target_rect": [
+          565,
+          497,
+          665,
+          511
+        ],
+        "bbox": [
+          620,
+          498,
+          665,
+          510
+        ],
+        "fits": true
+      }
+    },
+    "panel_rect": [
+      45,
+      205,
+      715,
+      510
+    ],
+    "egg_decoration_exclusion": [
+      340,
+      205,
+      421,
+      299
+    ],
+    "center_tassel_exclusion": [
+      335,
+      433,
+      425,
+      510
+    ],
+    "left_button_rect": [
+      102,
+      436,
+      334,
+      499
+    ],
+    "right_button_rect": [
+      426,
+      436,
+      658,
+      499
+    ],
+    "button_baseline_equal": true,
+    "title_overlaps_egg": false,
+    "left_button_overlaps_tassel": false,
+    "right_button_overlaps_tassel": false
+  },
+  "long_string_case": {
+    "strings": {
+      "incoming_guardian": "네쿠링",
+      "incoming_skill": "백골궁수진",
+      "current_guardian": "파루키라스"
+    },
+    "text_receipts": {
+      "title": {
+        "text": "새 수호령 부화",
+        "font_size": 22,
+        "target_rect": [
+          112,
+          272,
+          334,
+          300
+        ],
+        "bbox": [
+          112,
+          274,
+          247,
+          298
+        ],
+        "fits": true
+      },
+      "subtitle": {
+        "text": "동행 방식을 선택하세요",
+        "font_size": 13,
+        "target_rect": [
+          112,
+          299,
+          334,
+          324
+        ],
+        "bbox": [
+          112,
+          303,
+          240,
+          319
+        ],
+        "fits": true
+      },
+      "incoming_guardian": {
+        "text": "네쿠링",
+        "font_size": 19,
+        "target_rect": [
+          225,
+          338,
+          615,
+          367
+        ],
+        "bbox": [
+          225,
+          342,
+          278,
+          362
+        ],
+        "fits": true
+      },
+      "incoming_skill": {
+        "text": "백골궁수진",
+        "font_size": 14,
+        "target_rect": [
+          225,
+          367,
+          615,
+          397
+        ],
+        "bbox": [
+          225,
+          374,
+          292,
+          390
+        ],
+        "fits": true
+      },
+      "replace_title": {
+        "text": "교체",
+        "font_size": 18,
+        "target_rect": [
+          112,
+          440,
+          324,
+          463
+        ],
+        "bbox": [
+          201,
+          442,
+          235,
+          461
+        ],
+        "fits": true
+      },
+      "replace_desc": {
+        "text": "현재 수호령과 교체",
+        "font_size": 10,
+        "target_rect": [
+          112,
+          462,
+          324,
+          481
+        ],
+        "bbox": [
+          178,
+          465,
+          258,
+          477
+        ],
+        "fits": true
+      },
+      "replace_value": {
+        "text": "파루키라스",
+        "font_size": 10,
+        "target_rect": [
+          112,
+          480,
+          324,
+          498
+        ],
+        "bbox": [
+          194,
+          483,
+          241,
+          495
+        ],
+        "fits": true
+      },
+      "absorb_title": {
+        "text": "흡수",
+        "font_size": 18,
+        "target_rect": [
+          436,
+          440,
+          648,
+          463
+        ],
+        "bbox": [
+          525,
+          441,
+          559,
+          461
+        ],
+        "fits": true
+      },
+      "absorb_desc": {
+        "text": "수호령강화 최대 5회",
+        "font_size": 11,
+        "target_rect": [
+          436,
+          470,
+          648,
+          492
+        ],
+        "bbox": [
+          494,
+          474,
+          589,
+          487
+        ],
+        "fits": true
+      },
+      "esc_hint": {
+        "text": "ESC: 흡수",
+        "font_size": 10,
+        "target_rect": [
+          565,
+          497,
+          665,
+          511
+        ],
+        "bbox": [
+          620,
+          498,
+          665,
+          510
+        ],
+        "fits": true
+      }
+    },
+    "panel_rect": [
+      45,
+      205,
+      715,
+      510
+    ],
+    "egg_decoration_exclusion": [
+      340,
+      205,
+      421,
+      299
+    ],
+    "center_tassel_exclusion": [
+      335,
+      433,
+      425,
+      510
+    ],
+    "left_button_rect": [
+      102,
+      436,
+      334,
+      499
+    ],
+    "right_button_rect": [
+      426,
+      436,
+      658,
+      499
+    ],
+    "button_baseline_equal": true,
+    "title_overlaps_egg": false,
+    "left_button_overlaps_tassel": false,
+    "right_button_overlaps_tassel": false
+  }
+}

@@ -1,24 +1,57 @@
 {
-  "candidate_id": "feedback22_ec_guardian_hatch_ui_c01",
-  "status": "approval_pending",
-  "runtime_wiring": false,
+  "candidate_id": "feedback22_ec_guardian_hatch_ui_c03_rev2",
+  "revision": "rev2",
+  "supersedes": "feedback22_ec_guardian_hatch_ui_c02_rev1",
+  "status": "approved_and_promoted",
+  "runtime_wiring": true,
   "authorship_lane": "bitmap_imagegen",
   "approval_preview_canvas": [760, 750],
-  "source": "source/guardian_hatch_modal_chrome_imagegen_c01_source.png",
-  "alpha_candidate": "candidate/guardian_hatch_modal_chrome_imagegen_c01_alpha.png",
-  "candidate": "candidate/guardian_hatch_modal_chrome_imagegen_c01.png",
+  "source": "source/guardian_hatch_modal_chrome_imagegen_c03_rev2_source.png",
+  "alpha_candidate": "candidate/guardian_hatch_modal_chrome_imagegen_c03_rev2_alpha.png",
+  "candidate": "candidate/guardian_hatch_modal_chrome_imagegen_c03_rev2.png",
+  "production": {
+    "texture": "godot/assets/ui/hud/guardian_hatch_modal_chrome_imagegen_v1.png",
+    "manifest": "godot/assets/ui/hud/guardian_hatch_modal_chrome_imagegen_v1_manifest.json",
+    "sha256": "7268e709ba6b5a3b26bf34de6859c451a60ffa3bdc1e38f88821106aed379049",
+    "owner": "godot/scripts/hud/lingpet_overflow_choice_overlay_host.gd",
+    "promoted_on": "2026-09-04"
+  },
+  "archived_candidates": [
+    "candidate/guardian_hatch_modal_chrome_imagegen_c01.png",
+    "candidate/guardian_hatch_modal_chrome_imagegen_c02_rev1.png"
+  ],
   "references": {
     "before_vulkan": "references/guardian_replace_absorb_choice_before.png",
     "ui007_primary": "references/hwangyeok_unified_button_primary_idle_v1.png",
     "ui007_secondary": "references/hwangyeok_unified_button_secondary_idle_v1.png"
   },
   "qa": {
-    "preview": "qa/guardian_hatch_modal_candidate_preview_760x750.png",
-    "comparison": "qa/guardian_hatch_modal_before_vs_candidate_1520x750.png",
+    "preview": "qa/guardian_hatch_modal_candidate_rev2_760x750.png",
+    "long_string_preview": "qa/guardian_hatch_modal_candidate_rev2_long_strings_760x750.png",
+    "comparison": "qa/guardian_hatch_modal_before_vs_candidate_rev2_1520x750.png",
+    "long_string_comparison": "qa/guardian_hatch_modal_before_vs_candidate_rev2_long_strings_1520x750.png",
+    "normal_vs_long": "qa/guardian_hatch_modal_rev2_normal_vs_long_1520x750.png",
     "runtime_vulkan_after": "qa/guardian_hatch_modal_runtime_vulkan_after_760x750.png",
-    "report": "qa/qa_report.json"
+    "report": "qa/qa_report_rev2.json"
   },
-  "runtime_constraints_after_approval": [
+  "measured_contract": {
+    "source_size": [1672, 815],
+    "source_aspect": 2.0515,
+    "preview_panel_rect": [45, 190, 715, 517],
+    "preview_height_change_from_rev1_percent": 7.21,
+    "title_band_source_rect": [165, 220, 1507, 390],
+    "title_band_preview_rect": [112, 279, 648, 345],
+    "button_baseline_y": 438,
+    "title_inside_dedicated_band": true,
+    "subtitle_inside_dedicated_band": true,
+    "title_overlaps_egg": false,
+    "subtitle_overlaps_egg": false,
+    "buttons_overlap_center_tassel": false,
+    "esc_hint_inside_frame": true,
+    "all_text_heights_at_or_above_before": true,
+    "visible_magenta_pixels": 0
+  },
+  "runtime_promotion_contract": [
     "retain live seven-locale text",
     "reuse UI-007 focus hover press and disabled states",
     "remeasure anchors and hit rectangles",

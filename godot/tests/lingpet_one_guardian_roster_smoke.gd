@@ -140,8 +140,9 @@ func _verify_collection_complete_eggs_become_absorb_only() -> void:
 
 func _verify_two_choice_and_absorb_source_localization() -> void:
 	_expect(
-		LingpetOverflowChoiceOverlayHost.get_art_route_for_tests() == "procedural_approval_pending",
-		"hatch modal must keep generated bitmap chrome approval-pending"
+		LingpetOverflowChoiceOverlayHost.get_art_route_for_tests()
+		== "approved_hatch_chrome_with_procedural_fallback",
+		"hatch modal must expose the approved bitmap route with its retained fallback"
 	)
 	for language in ["ko", "en", "zh", "ja", "es", "pt-BR", "ru"]:
 		var choice_copy := LingpetOverflowChoiceOverlayHost.get_copy_for_language_for_tests(language)
@@ -197,7 +198,7 @@ func _verify_new_guardian_portrait_and_tooltip_payload() -> void:
 	_expect(str(info.get("passive_title", "")).strip_edges() != "", "guardian art tooltip must visibly label the pending passive slot")
 	_expect(str(info.get("passive_note", "")).find("공용 패시브") >= 0, "guardian art tooltip must explain the random passive")
 	var art_rect := LingpetOverflowChoiceOverlayHost.new().get_new_pet_art_rect_for_tests(Vector2(760.0, 750.0))
-	_expect(art_rect.size.x >= 96.0 and art_rect.size.y >= 90.0, "new guardian portrait must have a clearly visible hover target")
+	_expect(art_rect.size.x >= 64.0 and art_rect.size.y >= 64.0, "new guardian portrait must keep the approved visible hover target")
 
 
 func _verify_production_overflow_icon_prewarm_wiring() -> void:

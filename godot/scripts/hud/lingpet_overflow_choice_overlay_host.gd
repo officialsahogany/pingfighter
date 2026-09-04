@@ -13,8 +13,29 @@ const HwangyeokUnifiedButtonDrawer := preload(
 )
 const TITLE_FONT: Font = preload("res://assets/fonts/NanumSquareB.ttf")
 
-const PANEL_SIZE := Vector2(590.0, 394.0)
-const CHOICE_SIZE := Vector2(246.0, 126.0)
+const CHOICE_REFERENCE_SIZE := Vector2(760.0, 750.0)
+const CHOICE_PANEL_RECT := Rect2(45.0, 190.0, 670.0, 327.0)
+const CHOICE_TITLE_BAND_RECT := Rect2(112.0, 279.0, 536.0, 66.0)
+const CHOICE_TITLE_RECT := Rect2(118.0, 280.0, 238.0, 32.0)
+const CHOICE_SUBTITLE_RECT := Rect2(118.0, 313.0, 238.0, 27.0)
+const CHOICE_GUARDIAN_CARD_RECT := Rect2(118.0, 359.0, 524.0, 74.0)
+const CHOICE_GUARDIAN_ART_RECT := Rect2(143.0, 363.0, 66.0, 66.0)
+const CHOICE_GUARDIAN_NAME_RECT := Rect2(225.0, 361.0, 345.0, 30.0)
+const CHOICE_GUARDIAN_SKILL_RECT := Rect2(225.0, 392.0, 345.0, 24.0)
+const CHOICE_GUARDIAN_NOTE_RECT := Rect2(225.0, 415.0, 345.0, 16.0)
+const CHOICE_REPLACE_BUTTON_RECT := Rect2(103.0, 438.0, 232.0, 63.0)
+const CHOICE_REPLACE_TITLE_RECT := Rect2(112.0, 440.0, 214.0, 30.0)
+# UI-007's 7px vertical label inset ends at y=494; keep the name metric at y<=492.
+const CHOICE_REPLACE_DESC_RECT := Rect2(112.0, 462.0, 214.0, 17.0)
+const CHOICE_REPLACE_VALUE_RECT := Rect2(112.0, 476.0, 214.0, 16.0)
+const CHOICE_ABSORB_BUTTON_RECT := Rect2(425.0, 438.0, 232.0, 63.0)
+const CHOICE_ABSORB_TITLE_RECT := Rect2(434.0, 440.0, 214.0, 30.0)
+const CHOICE_ABSORB_DESC_RECT := Rect2(434.0, 474.0, 214.0, 25.0)
+const CHOICE_ESC_HINT_RECT := Rect2(558.0, 502.0, 92.0, 14.0)
+const CHOICE_FRAME_TEXTURE_PATH := (
+	"res://assets/ui/hud/guardian_hatch_modal_chrome_imagegen_v1.png"
+)
+const CHOICE_FRAME_SOURCE_SIZE := Vector2(1672.0, 815.0)
 const COMPARE_PANEL_BASE_SIZE := Vector2(704.0, 664.0)
 const COMPARE_PANEL_WIDTH_SCALE := 1.25
 const COMPARE_PANEL_SIZE := Vector2(
@@ -46,12 +67,14 @@ const CHOICE_ABSORB := 1
 const PHASE_CHOICE := 0
 const PHASE_COMPARE := 1
 const PHASE_CONFIRM := 2
-const ART_ROUTE_PROCEDURAL_APPROVAL_PENDING := "procedural_approval_pending"
+const ART_ROUTE_APPROVED_WITH_FALLBACK := "approved_hatch_chrome_with_procedural_fallback"
+const FRAME_ROUTE_TEXTURE := "approved_texture"
+const FRAME_ROUTE_PROCEDURAL_FALLBACK := "procedural_fallback"
 const TOOLTIP_WIDTH := 390.0
 const TOOLTIP_TEXT_SIZE := 12
 const TOOLTIP_LINE_HEIGHT := 17.0
 const _COPY_BY_LANGUAGE := {
-	"ko": {"skill_none": "없음", "title": "새 수호령", "subtitle": "동행 방식을 선택하세요", "replace": "교체", "replace_desc": "현재 수호령과 교체", "absorb": "흡수", "absorb_desc": "수호령강화 최대 5회", "absorb_only": "수집 완료 · 흡수 전용", "cancel": "ESC: 흡수", "base_note": "개체 보정은 교체 확정 후 결정됩니다.", "passive_note": "획득 시 공용 패시브 풀에서 1개가 결정됩니다.", "passive_pending_title": "획득 후 결정", "compare_title": "수호령 교체", "compare_subtitle": "능력치와 스킬을 비교하세요", "current_guardian": "기존 수호령", "replacement_guardian": "교체 대상", "cancel_action": "취소", "confirm": "확인", "confirm_question": "%s로 교체하시겠습니까?", "back_hint": "ESC: 이전 화면"},
+	"ko": {"skill_none": "없음", "title": "새 수호령 부화", "subtitle": "동행 방식을 선택하세요", "replace": "교체", "replace_desc": "현재 수호령과 교체", "absorb": "흡수", "absorb_desc": "수호령강화 최대 5회", "absorb_only": "수집 완료 · 흡수 전용", "cancel": "ESC: 흡수", "base_note": "개체 보정은 교체 확정 후 결정됩니다.", "passive_note": "획득 시 공용 패시브 풀에서 1개가 결정됩니다.", "passive_pending_title": "획득 후 결정", "compare_title": "수호령 교체", "compare_subtitle": "능력치와 스킬을 비교하세요", "current_guardian": "기존 수호령", "replacement_guardian": "교체 대상", "cancel_action": "취소", "confirm": "확인", "confirm_question": "%s로 교체하시겠습니까?", "back_hint": "ESC: 이전 화면"},
 	"en": {"skill_none": "None", "title": "New Guardian Spirit", "subtitle": "Choose how to receive it", "replace": "Replace", "replace_desc": "Replace the current guardian", "absorb": "Absorb", "absorb_desc": "Gain up to 5 Guardian Enhancements", "absorb_only": "Collected · Absorb only", "cancel": "ESC: Absorb", "base_note": "Individual stat bonuses are rolled after replacement is confirmed.", "passive_note": "One passive is chosen from the shared pool when acquired.", "passive_pending_title": "Chosen on acquisition", "compare_title": "Replace Guardian Spirit", "compare_subtitle": "Compare stats and skills", "current_guardian": "Current Guardian", "replacement_guardian": "Replacement", "cancel_action": "Cancel", "confirm": "Confirm", "confirm_question": "Replace with %s?", "back_hint": "ESC: Back"},
 	"zh": {"skill_none": "无", "title": "新守护灵", "subtitle": "选择接收方式", "replace": "替换", "replace_desc": "替换当前守护灵", "absorb": "吸收", "absorb_desc": "最多获得5次守护灵强化", "absorb_only": "已收集 · 仅可吸收", "cancel": "ESC：吸收", "base_note": "确认替换后决定个体属性加成。", "passive_note": "获得时从公共被动池中决定1个被动。", "passive_pending_title": "获得后决定", "compare_title": "替换守护灵", "compare_subtitle": "比较能力值与技能", "current_guardian": "当前守护灵", "replacement_guardian": "替换对象", "cancel_action": "取消", "confirm": "确认", "confirm_question": "确定替换为%s吗？", "back_hint": "ESC：返回"},
 	"ja": {"skill_none": "なし", "title": "新しい守護霊", "subtitle": "受け入れ方を選択", "replace": "交代", "replace_desc": "現在の守護霊と交代", "absorb": "吸収", "absorb_desc": "守護霊強化を最大5回獲得", "absorb_only": "収集済み · 吸収のみ", "cancel": "ESC：吸収", "base_note": "交代確定後に個体補正が決まります。", "passive_note": "獲得時に共通パッシブプールから1つ決まります。", "passive_pending_title": "獲得後に決定", "compare_title": "守護霊の交代", "compare_subtitle": "能力値とスキルを比較", "current_guardian": "現在の守護霊", "replacement_guardian": "交代対象", "cancel_action": "キャンセル", "confirm": "確認", "confirm_question": "%sと交代しますか？", "back_hint": "ESC：戻る"},
@@ -73,14 +96,24 @@ var _tooltip_layout_cache: Dictionary = {}
 var _active_pending_pet_id := ""
 var _prewarm_icon_paths: Array[String] = []
 var _prewarm_icon_index := 0
+var _prewarm_frame_complete := false
 var _prewarm_assets_complete := false
+var _choice_frame_texture: Texture2D = null
+var _choice_frame_texture_path := CHOICE_FRAME_TEXTURE_PATH
 var _unified_button_drawer: Object = HwangyeokUnifiedButtonDrawer.new()
 var _last_button_receipts: Dictionary = {}
+var _last_frame_receipt: Dictionary = {}
 
 
 func prewarm_assets() -> void:
 	if _prewarm_assets_complete:
 		return
+	_choice_frame_texture = ProjectResourceLoader.load_imported_texture(
+		_choice_frame_texture_path,
+		"Missing approved guardian hatch modal chrome: %s",
+		"Failed to prewarm approved guardian hatch modal chrome: %s"
+	)
+	_prewarm_frame_complete = true
 	_unified_button_drawer.prewarm_assets()
 	for path in _build_prewarm_icon_paths():
 		_prewarm_skill_icon(path)
@@ -92,6 +125,10 @@ func prewarm_assets() -> void:
 func prewarm_assets_step() -> bool:
 	if _prewarm_assets_complete:
 		return true
+	if not _prewarm_frame_complete:
+		if not _prewarm_choice_frame_step():
+			return false
+		return false
 	if not _unified_button_drawer.prewarm_assets_step():
 		return false
 	if _prewarm_icon_paths.is_empty() and _prewarm_icon_index == 0:
@@ -107,6 +144,25 @@ func prewarm_assets_step() -> bool:
 	_prewarm_icon_paths.clear()
 	_prewarm_icon_index = 0
 	_prewarm_assets_complete = true
+	return true
+
+
+func _prewarm_choice_frame_step() -> bool:
+	if _prewarm_frame_complete:
+		return true
+	var frame_result := ProjectResourceLoader.prewarm_texture_threaded_step(
+		_choice_frame_texture_path,
+		"Missing approved guardian hatch modal chrome: %s",
+		"Failed to prewarm approved guardian hatch modal chrome: %s",
+		ProjectResourceLoader.THREADED_TEXTURE_PREWARM_MAX_MSEC,
+		ProjectResourceLoader.THREADED_TEXTURE_PREWARM_MAX_POLLS,
+		false,
+		true
+	)
+	if not bool(frame_result.get("done", false)):
+		return false
+	_choice_frame_texture = frame_result.get("texture", null) as Texture2D
+	_prewarm_frame_complete = true
 	return true
 
 
@@ -155,28 +211,32 @@ func draw(canvas: CanvasItem, runtime: Object, view_size: Vector2) -> void:
 	var layout := _build_layout(view_size)
 	var panel: Rect2 = layout.get("panel", Rect2())
 	_draw_hwangyeok_backdrop(canvas, view_size, 0.84)
-	_draw_hwangyeok_panel(canvas, panel, Color(0.035, 0.065, 0.085, 0.99))
-	var title_pos := panel.position + Vector2(28.0, 40.0)
-	_draw_text(canvas, title_pos, str(copy.get("title", "New Guardian Spirit")), 27, Color(1.0, 0.88, 0.58), true)
-	_draw_text(canvas, title_pos + Vector2(0.0, 29.0), str(copy.get("subtitle", "")), 15, Color(0.68, 0.90, 0.90), false)
-	_draw_new_pet(canvas, layout.get("new_rect", Rect2()), layout.get("new_art_rect", Rect2()), snapshot, copy)
+	_draw_choice_frame(canvas, panel)
+	var text_layout := _build_choice_text_layout(layout, snapshot, copy)
+	_draw_text_receipt(canvas, text_layout.get("title", {}), Color(1.0, 0.88, 0.58), true)
+	_draw_text_receipt(canvas, text_layout.get("subtitle", {}), Color(0.68, 0.90, 0.90), false)
+	_draw_new_pet(
+		canvas,
+		layout.get("new_rect", Rect2()),
+		layout.get("new_art_rect", Rect2()),
+		snapshot,
+		text_layout
+	)
 	_last_button_receipts["choice_replace"] = _draw_choice(
 		canvas,
 		layout.get("replace_rect", Rect2()),
 		CHOICE_REPLACE,
-		copy,
-		snapshot,
-		absorb_only
+		absorb_only,
+		text_layout
 	)
 	_last_button_receipts["choice_absorb"] = _draw_choice(
 		canvas,
 		layout.get("absorb_rect", Rect2()),
 		CHOICE_ABSORB,
-		copy,
-		snapshot,
-		false
+		false,
+		text_layout
 	)
-	_draw_text(canvas, panel.end - Vector2(124.0, 17.0), str(copy.get("cancel", "ESC: Absorb")), 12, Color(0.58, 0.70, 0.76), false)
+	_draw_text_receipt(canvas, text_layout.get("esc_hint", {}), Color(0.58, 0.70, 0.76), false)
 	var art_rect: Rect2 = layout.get("new_art_rect", Rect2()) as Rect2
 	if art_rect.has_point(_mouse_position):
 		_draw_guardian_tooltip(canvas, art_rect, snapshot, copy, view_size)
@@ -367,6 +427,38 @@ func _draw_hwangyeok_panel(
 	_draw_panel_corner(canvas, Vector2(panel.end.x - inset, panel.position.y + inset), corner, -1.0, 1.0, gold)
 	_draw_panel_corner(canvas, Vector2(panel.position.x + inset, panel.end.y - inset), corner, 1.0, -1.0, gold)
 	_draw_panel_corner(canvas, panel.end - Vector2(inset, inset), corner, -1.0, -1.0, gold)
+
+
+func _draw_choice_frame(canvas: CanvasItem, panel: Rect2) -> void:
+	var texture_valid := (
+		_choice_frame_texture != null
+		and _choice_frame_texture.get_size().is_equal_approx(CHOICE_FRAME_SOURCE_SIZE)
+	)
+	if texture_valid:
+		canvas.draw_texture_rect(_choice_frame_texture, panel, false, Color.WHITE)
+		_last_frame_receipt = {
+			"route": FRAME_ROUTE_TEXTURE,
+			"path": _choice_frame_texture_path,
+			"draw_rect": panel,
+			"texture_size": _choice_frame_texture.get_size(),
+			"fallback_reason": "",
+		}
+		return
+	_draw_hwangyeok_panel(canvas, panel, Color(0.035, 0.065, 0.085, 0.99))
+	var fallback_reason := "assets_not_prewarmed"
+	if _prewarm_frame_complete:
+		fallback_reason = "texture_missing"
+		if _choice_frame_texture != null:
+			fallback_reason = "texture_contract_invalid"
+	_last_frame_receipt = {
+		"route": FRAME_ROUTE_PROCEDURAL_FALLBACK,
+		"path": _choice_frame_texture_path,
+		"draw_rect": panel,
+		"texture_size": (
+			_choice_frame_texture.get_size() if _choice_frame_texture != null else Vector2.ZERO
+		),
+		"fallback_reason": fallback_reason,
+	}
 
 
 func _draw_panel_corner(
@@ -611,10 +703,23 @@ func _build_confirmation_question(name: String, copy: Dictionary) -> String:
 	return "%s%s 교체하시겠습니까?" % [name, particle]
 
 
-func _draw_new_pet(canvas: CanvasItem, rect: Rect2, art_rect: Rect2, snapshot: Dictionary, copy: Dictionary) -> void:
+func _draw_new_pet(
+	canvas: CanvasItem,
+	rect: Rect2,
+	art_rect: Rect2,
+	snapshot: Dictionary,
+	text_layout: Dictionary
+) -> void:
 	canvas.draw_rect(rect, Color(0.045, 0.10, 0.12, 0.98), true)
 	canvas.draw_rect(rect, Color(1.0, 0.77, 0.30, 0.88), false, 1.7)
-	canvas.draw_line(rect.position + Vector2(126.0, 12.0), rect.position + Vector2(126.0, rect.size.y - 12.0), Color(0.24, 0.72, 0.70, 0.32), 1.0, true)
+	var divider_x := art_rect.end.x + 9.0
+	canvas.draw_line(
+		Vector2(divider_x, rect.position.y + 4.0),
+		Vector2(divider_x, rect.end.y - 4.0),
+		Color(0.24, 0.72, 0.70, 0.32),
+		1.0,
+		true
+	)
 	var art_hovered := art_rect.has_point(_mouse_position)
 	canvas.draw_rect(art_rect, Color(0.035, 0.055, 0.08, 0.96), true)
 	canvas.draw_circle(
@@ -636,19 +741,31 @@ func _draw_new_pet(canvas: CanvasItem, rect: Rect2, art_rect: Rect2, snapshot: D
 	canvas.draw_circle(badge_center, 7.0, Color(0.06, 0.10, 0.15, 0.96))
 	canvas.draw_circle(badge_center, 7.0, art_border, false, 1.2)
 	_draw_text(canvas, badge_center + Vector2(-1.8, 4.2), "i", 10, art_border, true)
-	var name := str(snapshot.get("pending_display_name", snapshot.get("pending_pet_id", "")))
-	var text_x := art_rect.end.x + 14.0
-	_draw_text(canvas, Vector2(text_x, rect.position.y + 36.0), name, 23, Color(1.0, 0.91, 0.66), true)
-	var skill_name := str(snapshot.get("replacement_skill_name", "")).strip_edges()
 	var icon_rect := Rect2(rect.end - Vector2(56.0, 51.0), Vector2(36.0, 36.0))
 	var icon_path := str(snapshot.get("replacement_skill_icon_path", ""))
 	var texture: Texture2D = _skill_icon_cache.get(icon_path, null) as Texture2D
 	if texture != null:
 		canvas.draw_texture_rect(texture, icon_rect, false, Color.WHITE)
 		canvas.draw_rect(icon_rect, Color(0.74, 1.0, 0.90, 0.8), false, 1.0)
-	_draw_text(canvas, Vector2(text_x, rect.position.y + 70.0), skill_name, 15, Color(0.76, 0.91, 0.95), false)
+	_draw_text_receipt(
+		canvas,
+		text_layout.get("incoming_guardian", {}),
+		Color(1.0, 0.91, 0.66),
+		true
+	)
+	_draw_text_receipt(
+		canvas,
+		text_layout.get("incoming_skill", {}),
+		Color(0.76, 0.91, 0.95),
+		false
+	)
 	if bool(snapshot.get("absorb_only", false)):
-		_draw_text(canvas, Vector2(text_x, rect.position.y + 94.0), str(copy.get("absorb_only", "Absorb only")), 13, Color(1.0, 0.66, 0.58), false)
+		_draw_text_receipt(
+			canvas,
+			text_layout.get("guardian_note", {}),
+			Color(1.0, 0.66, 0.58),
+			false
+		)
 
 
 func _get_guardian_art_texture(guardian: Dictionary) -> Texture2D:
@@ -1102,13 +1219,216 @@ static func build_guardian_stat_row_layout_for_tests(
 	return _build_comparison_stat_row_layout(info.get("stat_rows", []) as Array, card_rect)
 
 
+func _build_choice_text_layout(
+	layout: Dictionary,
+	snapshot: Dictionary,
+	copy: Dictionary
+) -> Dictionary:
+	var slots: Array = snapshot.get("slots", []) as Array
+	var current_name := ""
+	if not slots.is_empty() and slots[0] is Dictionary:
+		current_name = str((slots[0] as Dictionary).get("display_name", ""))
+	return {
+		"title": _build_text_receipt(
+			layout.get("title_rect", Rect2()),
+			str(copy.get("title", "New Guardian Spirit")),
+			25,
+			10,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			true
+		),
+		"subtitle": _build_text_receipt(
+			layout.get("subtitle_rect", Rect2()),
+			str(copy.get("subtitle", "")),
+			15,
+			9,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			false
+		),
+		"incoming_guardian": _build_text_receipt(
+			layout.get("new_name_rect", Rect2()),
+			str(snapshot.get("pending_display_name", snapshot.get("pending_pet_id", ""))),
+			24,
+			12,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			true
+		),
+		"incoming_skill": _build_text_receipt(
+			layout.get("new_skill_rect", Rect2()),
+			str(snapshot.get("replacement_skill_name", "")).strip_edges(),
+			17,
+			10,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			false
+		),
+		"guardian_note": _build_text_receipt(
+			layout.get("new_note_rect", Rect2()),
+			str(copy.get("absorb_only", "Absorb only")),
+			11,
+			8,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			false
+		),
+		"replace_title": _build_text_receipt(
+			layout.get("replace_title_rect", Rect2()),
+			str(copy.get("replace", "Replace")),
+			24,
+			11,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			true
+		),
+		"replace_desc": _build_text_receipt(
+			layout.get("replace_desc_rect", Rect2()),
+			str(copy.get("replace_desc", "")),
+			14,
+			8,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			false
+		),
+		"replace_value": _build_text_receipt(
+			layout.get("replace_value_rect", Rect2()),
+			current_name,
+			13,
+			8,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			false
+		),
+		"absorb_title": _build_text_receipt(
+			layout.get("absorb_title_rect", Rect2()),
+			str(copy.get("absorb", "Absorb")),
+			24,
+			11,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			true
+		),
+		"absorb_desc": _build_text_receipt(
+			layout.get("absorb_desc_rect", Rect2()),
+			str(copy.get("absorb_desc", "")),
+			15,
+			8,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			false
+		),
+		"esc_hint": _build_text_receipt(
+			layout.get("esc_hint_rect", Rect2()),
+			str(copy.get("cancel", "ESC: Absorb")),
+			9,
+			7,
+			HORIZONTAL_ALIGNMENT_RIGHT,
+			false
+		),
+	}
+
+
+func _build_text_receipt(
+	content_rect: Rect2,
+	text: String,
+	preferred_size: int,
+	minimum_size: int,
+	alignment: int,
+	shadow: bool
+) -> Dictionary:
+	var resolved_size := maxi(preferred_size, minimum_size)
+	var text_size := TITLE_FONT.get_string_size(
+		text,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1.0,
+		resolved_size
+	)
+	while (
+		resolved_size > minimum_size
+		and (
+			text_size.x + (1.4 if shadow else 0.0) > content_rect.size.x
+			or (
+				TITLE_FONT.get_ascent(resolved_size)
+				+ TITLE_FONT.get_descent(resolved_size)
+				+ (1.8 if shadow else 0.0)
+				> content_rect.size.y
+			)
+		)
+	):
+		resolved_size -= 1
+		text_size = TITLE_FONT.get_string_size(
+			text,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1.0,
+			resolved_size
+		)
+	var font_ascent := TITLE_FONT.get_ascent(resolved_size)
+	var font_descent := TITLE_FONT.get_descent(resolved_size)
+	var font_metric_height := font_ascent + font_descent
+	var shadow_size := Vector2(1.4, 1.8) if shadow else Vector2.ZERO
+	var draw_size := Vector2(text_size.x, font_metric_height) + shadow_size
+	var x := content_rect.position.x
+	if alignment == HORIZONTAL_ALIGNMENT_CENTER:
+		x += (content_rect.size.x - draw_size.x) * 0.5
+	elif alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		x = content_rect.end.x - draw_size.x
+	var top := content_rect.position.y + (content_rect.size.y - draw_size.y) * 0.5
+	var baseline := Vector2(x, top + font_ascent)
+	var glyph_metric_rect := Rect2(
+		Vector2(x, baseline.y - font_ascent),
+		Vector2(text_size.x, font_ascent + font_descent)
+	)
+	var draw_bounds := glyph_metric_rect
+	if shadow:
+		draw_bounds = draw_bounds.merge(
+			Rect2(glyph_metric_rect.position + Vector2(1.4, 1.8), glyph_metric_rect.size)
+		)
+	return {
+		"text": text,
+		"font_size": resolved_size,
+		"preferred_size": preferred_size,
+		"minimum_size": minimum_size,
+		"alignment": alignment,
+		"shadow": shadow,
+		"content_rect": content_rect,
+		"glyph_metric_rect": glyph_metric_rect,
+		"font_ascent": font_ascent,
+		"font_descent": font_descent,
+		"draw_bounds": draw_bounds,
+		"baseline": baseline,
+		"fits": _rect_contains_rect(content_rect, draw_bounds),
+	}
+
+
+func _receipt_with_offset(receipt: Dictionary, offset: Vector2) -> Dictionary:
+	if offset.is_zero_approx():
+		return receipt
+	var content_rect: Rect2 = receipt.get("content_rect", Rect2()) as Rect2
+	var adjusted_rect := Rect2(
+		content_rect.position + offset,
+		Vector2(
+			maxf(0.0, content_rect.size.x - offset.x),
+			maxf(0.0, content_rect.size.y - offset.y)
+		)
+	)
+	return _build_text_receipt(
+		adjusted_rect,
+		str(receipt.get("text", "")),
+		int(receipt.get("preferred_size", 8)),
+		int(receipt.get("minimum_size", 7)),
+		int(receipt.get("alignment", HORIZONTAL_ALIGNMENT_LEFT)),
+		bool(receipt.get("shadow", false))
+	)
+
+
+static func _rect_contains_rect(outer: Rect2, inner: Rect2) -> bool:
+	return (
+		outer.has_area()
+		and inner.position.x >= outer.position.x - 0.01
+		and inner.position.y >= outer.position.y - 0.01
+		and inner.end.x <= outer.end.x + 0.01
+		and inner.end.y <= outer.end.y + 0.01
+	)
+
+
 func _draw_choice(
 	canvas: CanvasItem,
 	rect: Rect2,
 	choice: int,
-	copy: Dictionary,
-	snapshot: Dictionary,
-	disabled: bool
+	disabled: bool,
+	text_layout: Dictionary
 ) -> Dictionary:
 	var selected := _selected_index == choice or _hover_index == choice
 	var pressed := _pressed_phase == _phase and _pressed_index == choice
@@ -1121,36 +1441,61 @@ func _draw_choice(
 		pressed and not disabled,
 		false
 	)
-	var label := str(copy.get("replace" if choice == CHOICE_REPLACE else "absorb", ""))
-	var desc := str(copy.get("replace_desc" if choice == CHOICE_REPLACE else "absorb_desc", ""))
 	var press_offset := Vector2(0.0, 2.0) if pressed and not disabled else Vector2.ZERO
-	_draw_text(canvas, rect.position + Vector2(24.0, 42.0) + press_offset, label, 23, Color(0.92, 0.98, 1.0) if not disabled else Color(0.48, 0.51, 0.55), true)
-	_draw_text(canvas, rect.position + Vector2(24.0, 76.0) + press_offset, desc, 14, Color(0.72, 0.84, 0.92) if not disabled else Color(0.40, 0.43, 0.47), false)
+	var prefix := "replace" if choice == CHOICE_REPLACE else "absorb"
+	_draw_text_receipt(
+		canvas,
+		_receipt_with_offset(text_layout.get("%s_title" % prefix, {}), press_offset),
+		Color(0.92, 0.98, 1.0) if not disabled else Color(0.48, 0.51, 0.55),
+		true
+	)
+	_draw_text_receipt(
+		canvas,
+		_receipt_with_offset(text_layout.get("%s_desc" % prefix, {}), press_offset),
+		Color(0.72, 0.84, 0.92) if not disabled else Color(0.40, 0.43, 0.47),
+		false
+	)
 	if choice == CHOICE_REPLACE:
-		var slots: Array = snapshot.get("slots", []) as Array
-		var current_name := ""
-		if not slots.is_empty() and slots[0] is Dictionary:
-			current_name = str((slots[0] as Dictionary).get("display_name", ""))
-		_draw_text(canvas, rect.position + Vector2(24.0, 102.0) + press_offset, current_name, 13, Color(0.82, 0.68, 0.92) if not disabled else Color(0.40, 0.43, 0.47), false)
+		_draw_text_receipt(
+			canvas,
+			_receipt_with_offset(text_layout.get("replace_value", {}), press_offset),
+			Color(0.82, 0.68, 0.92) if not disabled else Color(0.40, 0.43, 0.47),
+			false
+		)
 	return receipt
 
 
 func _build_layout(view_size: Vector2) -> Dictionary:
-	var panel_size := Vector2(minf(PANEL_SIZE.x, view_size.x - 36.0), minf(PANEL_SIZE.y, view_size.y - 36.0))
-	var panel := Rect2((view_size - panel_size) * 0.5, panel_size)
-	var new_rect := Rect2(panel.position + Vector2(28.0, 82.0), Vector2(panel_size.x - 56.0, 108.0))
-	var new_art_rect := Rect2(new_rect.position + Vector2(8.0, 5.0), Vector2(104.0, 98.0))
-	var gap := 18.0
-	var total_w := CHOICE_SIZE.x * 2.0 + gap
-	var start_x := panel.position.x + (panel_size.x - total_w) * 0.5
-	var choice_y := panel.position.y + 218.0
+	var scale := minf(
+		view_size.x / CHOICE_REFERENCE_SIZE.x,
+		view_size.y / CHOICE_REFERENCE_SIZE.y
+	)
+	scale = maxf(scale, 0.01)
+	var offset := (view_size - CHOICE_REFERENCE_SIZE * scale) * 0.5
 	return {
-		"panel": panel,
-		"new_rect": new_rect,
-		"new_art_rect": new_art_rect,
-		"replace_rect": Rect2(Vector2(start_x, choice_y), CHOICE_SIZE),
-		"absorb_rect": Rect2(Vector2(start_x + CHOICE_SIZE.x + gap, choice_y), CHOICE_SIZE),
+		"scale": scale,
+		"panel": _transform_choice_rect(CHOICE_PANEL_RECT, offset, scale),
+		"title_band_rect": _transform_choice_rect(CHOICE_TITLE_BAND_RECT, offset, scale),
+		"title_rect": _transform_choice_rect(CHOICE_TITLE_RECT, offset, scale),
+		"subtitle_rect": _transform_choice_rect(CHOICE_SUBTITLE_RECT, offset, scale),
+		"new_rect": _transform_choice_rect(CHOICE_GUARDIAN_CARD_RECT, offset, scale),
+		"new_art_rect": _transform_choice_rect(CHOICE_GUARDIAN_ART_RECT, offset, scale),
+		"new_name_rect": _transform_choice_rect(CHOICE_GUARDIAN_NAME_RECT, offset, scale),
+		"new_skill_rect": _transform_choice_rect(CHOICE_GUARDIAN_SKILL_RECT, offset, scale),
+		"new_note_rect": _transform_choice_rect(CHOICE_GUARDIAN_NOTE_RECT, offset, scale),
+		"replace_rect": _transform_choice_rect(CHOICE_REPLACE_BUTTON_RECT, offset, scale),
+		"replace_title_rect": _transform_choice_rect(CHOICE_REPLACE_TITLE_RECT, offset, scale),
+		"replace_desc_rect": _transform_choice_rect(CHOICE_REPLACE_DESC_RECT, offset, scale),
+		"replace_value_rect": _transform_choice_rect(CHOICE_REPLACE_VALUE_RECT, offset, scale),
+		"absorb_rect": _transform_choice_rect(CHOICE_ABSORB_BUTTON_RECT, offset, scale),
+		"absorb_title_rect": _transform_choice_rect(CHOICE_ABSORB_TITLE_RECT, offset, scale),
+		"absorb_desc_rect": _transform_choice_rect(CHOICE_ABSORB_DESC_RECT, offset, scale),
+		"esc_hint_rect": _transform_choice_rect(CHOICE_ESC_HINT_RECT, offset, scale),
 	}
+
+
+static func _transform_choice_rect(rect: Rect2, offset: Vector2, scale: float) -> Rect2:
+	return Rect2(offset + rect.position * scale, rect.size * scale)
 
 
 func _build_compare_layout(view_size: Vector2) -> Dictionary:
@@ -1246,6 +1591,42 @@ func get_choice_layout_for_tests(view_size: Vector2) -> Dictionary:
 	return _build_layout(view_size).duplicate(true)
 
 
+func get_choice_text_layout_for_tests(
+	view_size: Vector2,
+	snapshot: Dictionary,
+	language: String = "ko"
+) -> Dictionary:
+	var copy_value: Variant = _COPY_BY_LANGUAGE.get(language, _COPY_BY_LANGUAGE["en"])
+	return _build_choice_text_layout(
+		_build_layout(view_size),
+		snapshot,
+		copy_value as Dictionary
+	).duplicate(true)
+
+
+static func get_choice_content_contract_for_tests() -> Dictionary:
+	return {
+		"reference_size": CHOICE_REFERENCE_SIZE,
+		"panel": CHOICE_PANEL_RECT,
+		"title_band": CHOICE_TITLE_BAND_RECT,
+		"guardian_card": CHOICE_GUARDIAN_CARD_RECT,
+		"replace_button": CHOICE_REPLACE_BUTTON_RECT,
+		"absorb_button": CHOICE_ABSORB_BUTTON_RECT,
+		"esc_hint": CHOICE_ESC_HINT_RECT,
+	}
+
+
+func configure_choice_frame_texture_path_for_tests(path: String) -> void:
+	_choice_frame_texture_path = path
+	_choice_frame_texture = null
+	_prewarm_frame_complete = false
+	_prewarm_assets_complete = false
+
+
+func prewarm_choice_frame_step_for_tests() -> bool:
+	return _prewarm_choice_frame_step()
+
+
 func get_pointer_visual_state_for_tests() -> Dictionary:
 	return {
 		"phase": _phase,
@@ -1259,8 +1640,12 @@ func get_last_button_receipts_for_tests() -> Dictionary:
 	return _last_button_receipts.duplicate(true)
 
 
+func get_last_frame_receipt_for_tests() -> Dictionary:
+	return _last_frame_receipt.duplicate(true)
+
+
 static func get_art_route_for_tests() -> String:
-	return ART_ROUTE_PROCEDURAL_APPROVAL_PENDING
+	return ART_ROUTE_APPROVED_WITH_FALLBACK
 
 
 func get_phase_for_tests() -> int:
@@ -1291,6 +1676,25 @@ func _draw_text(canvas: CanvasItem, pos: Vector2, text: String, size: int, color
 	if shadow:
 		canvas.draw_string(TITLE_FONT, pos + Vector2(1.4, 1.8), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, Color(0.0, 0.0, 0.0, 0.62))
 	canvas.draw_string(TITLE_FONT, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, color)
+
+
+func _draw_text_receipt(
+	canvas: CanvasItem,
+	receipt_value: Variant,
+	color: Color,
+	shadow: bool
+) -> void:
+	if not receipt_value is Dictionary:
+		return
+	var receipt := receipt_value as Dictionary
+	_draw_text(
+		canvas,
+		receipt.get("baseline", Vector2.ZERO) as Vector2,
+		str(receipt.get("text", "")),
+		int(receipt.get("font_size", 8)),
+		color,
+		shadow
+	)
 
 
 func _draw_centered_text(canvas: CanvasItem, center_baseline: Vector2, text: String, size: int, color: Color, shadow: bool) -> void:

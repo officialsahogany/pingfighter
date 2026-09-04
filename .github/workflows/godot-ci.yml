@@ -367,6 +367,7 @@ env:
     res://tests/guardian_active_unlock_absorption_smoke.gd
     res://tests/feedback22_ec_guardian_egg_smoke.gd
     res://tests/feedback22_ec_guardian_egg_loading_prewarm_smoke.gd
+    res://tests/feedback22_ec5_guardian_hatch_chrome_smoke.gd
     res://tests/lingpet_guardian_enhance_flow_coordinator_owner_smoke.gd
     res://tests/lingpet_guardian_enhance_presentation_coordinator_owner_smoke.gd
     res://tests/lingpet_egg_crack_capture_smoke.gd

@@ -73,7 +73,7 @@ try {
         -or $missingCaptures.Count -gt 0 `
         -or -not $hoverSeal `
         -or -not $completeFrameSeal `
-        -or -not $outputText.Contains("art_route=procedural_approval_pending") `
+        -or -not $outputText.Contains("art_route=approved_hatch_chrome_with_procedural_fallback") `
         -or -not $outputText.Contains("renderer=mobile") `
         -or -not $outputText.Contains("lingpet_replace_absorb_choice_capture: ok")
     ) {
