@@ -73,6 +73,24 @@ HEAD 파사드는 기준(`a5e1c4edd`, 8/19) 이후 T5(지속시간 게이지 크
    호 3주기)이 0 프레임임을 프레임 로그로 첨부.
 6. 표준 게이트 전체(`.gd` 편집마다 경고 스캔 `-Paths`, headless, `git diff --check`, `git diff` 청결).
 
+## 관제탑 추가 확인 (발행 직후 증보)
+
+- **렌더러는 HEAD 판이 최신이다.** `active_item_chukjibu_renderer`·`yosul_pocket_watch_renderer`·`heupinjin_renderer`·
+  `geumgang_barrier_renderer`·`gyeongsinhwan_particles`·`gyeongsinhwan_particle_payload_factory` 6파일 모두
+  HEAD 블롭 == 복구 브랜치 블롭 == 본 트리 워킹 블롭(해시 동일). 렌더러를 고칠 필요도, 브랜치에서 가져올 것도 없다.
+  캠프파이어 렌더러만 HEAD 가 브랜치보다 새롭다(BA 착지, 유지).
+- **미추적 자산 2건 — 반드시 커밋에 포함.** 본 트리에만 존재하고 git 에 없다(`.import` 도 미추적):
+  `godot/assets/sprites/effects/items/chukjibu_ground_seal_imagegen_v1.png`(2,624B) +`.import`,
+  `godot/assets/sprites/effects/geumgang_barrier_seal_imagegen_v1.png`(3,402B) +`.import`.
+  격리 워크트리에는 없으니 `D:/main/bosspong/godot/...` 같은 경로에서 **복사**해 넣고(내용 변경 금지, SHA-256 보고)
+  두 PNG 와 두 `.import` 를 커밋하라. 임포트 캐시는 본 트리 `godot/.godot/imported/` 의
+  `chukjibu_ground_seal_imagegen_v1.png-4a470d0fcde5d76430918fdb39081f96.{ctex,md5}`·
+  `geumgang_barrier_seal_imagegen_v1.png-9b5221921c5605fd79e598a8ac015061.{ctex,md5}` 를 워크트리로 씨딩(본 트리
+  `--import` 금지). 이 자산이 빠지면 축지부 바닥 인장·금강결계 인장이 클린 체크아웃/CI 에서 사라지고
+  `active_item_chukjibu_rebrand_smoke` 의 `get_ground_seal_texture() != null` 이 RED 다(반쪽-랜딩 재발).
+- 렌더러 5종·씰 5종이 참조하는 나머지 자산(`vitamin_pill_icon_hq_v1`·`dash_boost_icon_hq_v1`·회중시계 카탈로그
+  아이콘 등)은 `git ls-files` 로 추적 확인 결과를 표로 보고하라. 미추적이 더 나오면 같은 방식으로 포함.
+
 ## 범위 밖
 렌더러 미술 변경(선 둘레 금지 규칙은 이미 렌더러에 적용됨), 폭화탄/폭렬화통 반쪽-랜딩(R5-B debt, 별건),
 `mythic_item_*` 리브랜딩 WIP.
