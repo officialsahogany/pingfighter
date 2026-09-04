@@ -115,7 +115,8 @@ static func draw(
 	model: Dictionary,
 	static_hud_lod: bool = false,
 	scene_bitmap_ready: bool = false,
-	chrome_asset_bundle: Dictionary = {}
+	chrome_asset_bundle: Dictionary = {},
+	body_text_color: Color = Color("fff8e2")
 ) -> Dictionary:
 	var receipt := {
 		"render_mode": "none",
@@ -179,7 +180,7 @@ static func draw(
 		)
 		if _variant_rect_has_area(model.get("dialogue_box_rect", Rect2())):
 			receipt["procedural_chrome_draw_count"] = 1
-	_draw_copy(canvas, model, not bitmap_bundle_ready)
+	_draw_copy(canvas, model, not bitmap_bundle_ready, body_text_color)
 	if not bool(model.get("typing", false)):
 		if bitmap_bundle_ready:
 			var marker_rect: Rect2 = model.get(
@@ -307,7 +308,8 @@ static func _draw_dialogue_chrome(
 static func _draw_copy(
 	canvas: CanvasItem,
 	model: Dictionary,
-	draw_procedural_prompt: bool
+	draw_procedural_prompt: bool,
+	body_text_color: Color
 ) -> void:
 	var font := ThemeDB.fallback_font
 	var nameplate: Rect2 = model.get("nameplate_rect", Rect2())
@@ -330,7 +332,7 @@ static func _draw_copy(
 		str(model.get("visible_text", "")),
 		body_rect,
 		maxi(14, int(round(21.0 * scale_value))),
-		Color("fff8e2"),
+		body_text_color,
 		3
 	)
 	if draw_procedural_prompt and not bool(model.get("typing", false)):

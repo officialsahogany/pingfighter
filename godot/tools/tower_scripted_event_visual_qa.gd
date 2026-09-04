@@ -10,6 +10,10 @@ const TowerAscentNodeModalState := preload(
 const TowerAscentScriptedEventNode := preload(
 	"res://scripts/tower_ascent/tower_ascent_scripted_event_node.gd"
 )
+const TowerScriptedEventCatalog := preload(
+	"res://scripts/tower_ascent/tower_scripted_event_catalog.gd"
+)
+const CurrencyFxHost := preload("res://scripts/tower_ascent/tower_scripted_event_currency_fx_host.gd")
 
 const VIEW_SIZE := Vector2i(760, 750)
 const EVENT_ID := "first_host_priest"
@@ -17,6 +21,12 @@ const NODE_ID := "scripted-event-visual"
 const OUTPUT_DIR := "res://.godot/codex_captures/tower_scripted_event"
 const INTRO_CAPTURE := "first_host_priest_intro.png"
 const FINAL_CAPTURE := "first_host_priest_final_offer.png"
+const STRUCTURED_EVENT_ID := "dialogue_line_visual_fixture"
+const SPEAKER_CAPTURE := "dialogue_line_speaker.png"
+const MONOLOGUE_CAPTURE := "dialogue_line_monologue.png"
+const POSE_CAPTURE := "dialogue_line_pose_switch.png"
+const SPEND_CAPTURE := "currency_spend.png"
+const GAIN_CAPTURE := "currency_gain.png"
 const EXPECTED_PORTRAIT_RECT := Rect2(42.0, 118.0, 220.0, 354.0)
 const EXPECTED_NAMEPLATE_RECT := Rect2(52.0, 430.0, 200.0, 42.0)
 const EXPECTED_QUESTION_RECT := Rect2(286.0, 432.0, 420.0, 72.0)
@@ -31,6 +41,7 @@ class QaFlow:
 	extends RefCounted
 
 	var modal_state: Object
+	var background_kind := EVENT_ID
 
 	func _init(modal_state_value: Object) -> void:
 		modal_state = modal_state_value
@@ -52,7 +63,7 @@ class QaFlow:
 
 	func get_retained_noncombat_node_background_resolution() -> Dictionary:
 		return {
-			"kind": EVENT_ID,
+			"kind": background_kind,
 			"source": "procedural",
 			"background_path": "procedural://tower/noncombat/first_host_priest",
 			"ready": true,
@@ -189,6 +200,7 @@ func _run() -> void:
 	var final_image := await _capture(FINAL_CAPTURE)
 	if final_image != null:
 		_verify_final_pixels(final_image, final_presentation)
+	await _capture_structured_dialogue_lines()
 
 	LanguageSettings.set_test_locale_override("")
 	_finish()
@@ -206,7 +218,113 @@ func _advance_narrative(suffix: String, resolution_id: String) -> void:
 		_fail("the production scripted-event node rejected narrative action %s" % suffix)
 
 
-func _capture(file_name: String) -> Image:
+func _capture_structured_dialogue_lines() -> void:
+	var descriptor := TowerScriptedEventCatalog.new().get_descriptor(EVENT_ID)
+	var production_intro: Array = descriptor.get("intro_line_keys", [])
+	descriptor["id"] = STRUCTURED_EVENT_ID
+	descriptor["background_kind"] = STRUCTURED_EVENT_ID
+	descriptor["intro_line_keys"] = [
+		{
+			"text_key": production_intro[0],
+			"speaker_key": descriptor.get("title_key", ""),
+			"portrait_pose": "closed_sleeve",
+		},
+		{"text_key": production_intro[1], "style": "monologue"},
+		{"text_key": production_intro[2], "portrait_pose": "sleeve_raised"},
+	]
+	var catalog := TowerScriptedEventCatalog.new({STRUCTURED_EVENT_ID: descriptor})
+	if catalog.get_descriptor(STRUCTURED_EVENT_ID).is_empty():
+		_fail("the visual structured-line fixture did not satisfy the production catalog schema")
+		return
+	_renderer.set("_scripted_event_catalog", catalog)
+	_flow.set("background_kind", STRUCTURED_EVENT_ID)
+	_scripted_node = TowerAscentScriptedEventNode.new(catalog)
+	_modal_state = TowerAscentNodeModalState.new()
+	_flow.set("modal_state", _modal_state)
+	var snapshot: Dictionary = _scripted_node.begin_visit(
+		STRUCTURED_EVENT_ID,
+		"dialogue-line-visual",
+		90211,
+		null,
+		null,
+		{},
+		{"kind": "none", "id": "", "name": "", "rng_seed": 90211}
+	)
+	_modal_state.open("dialogue-line-visual", "scripted_event", {}, [])
+	_modal_state.configure_scripted_event_presentation(snapshot)
+	_modal_state.advance_scripted_event_typing(10.0)
+	var speaker_presentation := _presentation(
+		_modal_state.build_view_model(Vector2(VIEW_SIZE))
+	)
+	var speaker_dialogue := _dictionary(speaker_presentation.get("rpg_dialogue", {}))
+	if (
+		str(speaker_presentation.get("speaker", "")).is_empty()
+		or not (speaker_dialogue.get("nameplate_chrome_rect", Rect2()) as Rect2).has_area()
+	):
+		_fail("the structured speaker line did not expose its RPG nameplate")
+	var speaker_image := await _capture(SPEAKER_CAPTURE)
+	if speaker_image != null:
+		_verify_dialogue_text_color(
+			speaker_image,
+			speaker_dialogue,
+			Color("fff8e2"),
+			"speaker"
+		)
+
+	_advance_visual_line("speaker_to_monologue")
+	_modal_state.advance_scripted_event_typing(10.0)
+	var monologue_presentation := _presentation(
+		_modal_state.build_view_model(Vector2(VIEW_SIZE))
+	)
+	var monologue_dialogue := _dictionary(monologue_presentation.get("rpg_dialogue", {}))
+	if (
+		str(monologue_presentation.get("dialogue_style", "")) != "monologue"
+		or not str(monologue_presentation.get("speaker", "missing")).is_empty()
+		or (monologue_dialogue.get("nameplate_chrome_rect", Rect2()) as Rect2).has_area()
+	):
+		_fail("the monologue line did not remove the speaker and nameplate chrome")
+	var monologue_image := await _capture(MONOLOGUE_CAPTURE)
+	if monologue_image != null:
+		_verify_dialogue_text_color(
+			monologue_image,
+			monologue_dialogue,
+			Color("a9adb5"),
+			"monologue"
+		)
+
+	_advance_visual_line("monologue_to_pose")
+	_modal_state.advance_scripted_event_typing(10.0)
+	var pose_presentation := _presentation(
+		_modal_state.build_view_model(Vector2(VIEW_SIZE))
+	)
+	if str(pose_presentation.get("portrait_pose", "")) != "sleeve_raised":
+		_fail("the third structured line did not switch the portrait pose")
+	var pose_image := await _capture(POSE_CAPTURE)
+	if speaker_image != null and pose_image != null:
+		var changed_pixels := _count_changed_pixels(
+			speaker_image,
+			pose_image,
+			pose_presentation.get("portrait_rect", Rect2()),
+			0.04
+		)
+		if changed_pixels < 1200:
+			_fail("the line pose switch was not visible in the portrait ROI: %d" % changed_pixels)
+		print("tower_scripted_event_visual_qa: pose_changed_pixels=%d" % changed_pixels)
+	for kind in ["spend", "gain"]:
+		var currency_image := await _capture(SPEND_CAPTURE if kind == "spend" else GAIN_CAPTURE, kind)
+		if pose_image != null and currency_image != null:
+			var fx_pixels := _count_changed_pixels(pose_image, currency_image, Rect2(260.0, 340.0, 240.0, 170.0), 0.08)
+			if fx_pixels < 80:
+				_fail("%s shared currency FX did not draw: %d" % [kind, fx_pixels])
+			print("tower_scripted_event_visual_qa: currency_%s_changed_pixels=%d" % [kind, fx_pixels])
+
+
+func _advance_visual_line(scope: String) -> void:
+	if _modal_state.advance_scripted_event_dialogue() != "advanced_line":
+		_fail("%s did not advance exactly one fully revealed line" % scope)
+
+
+func _capture(file_name: String, currency_kind: String = "") -> Image:
 	var viewport := SubViewport.new()
 	viewport.size = VIEW_SIZE
 	viewport.transparent_bg = false
@@ -214,6 +332,12 @@ func _capture(file_name: String) -> Image:
 	var canvas := CaptureCanvas.new(_renderer, _flow)
 	get_root().add_child(viewport)
 	viewport.add_child(canvas)
+	if not currency_kind.is_empty():
+		var currency_host := CurrencyFxHost.new()
+		canvas.add_child(currency_host)
+		currency_host.prepare()
+		if not currency_host.play_change(currency_kind):
+			_fail("the production currency host rejected visual playback")
 	canvas.queue_redraw()
 	for _frame_index in range(4):
 		await process_frame
@@ -308,6 +432,55 @@ func _count_gold(image: Image, rect: Rect2) -> int:
 	return count
 
 
+func _verify_dialogue_text_color(
+	image: Image,
+	dialogue: Dictionary,
+	expected_color: Color,
+	label: String
+) -> void:
+	var body_rect: Rect2 = dialogue.get("body_text_rect", Rect2())
+	var matching_pixels := _count_color_near(image, body_rect, expected_color, 0.10)
+	if matching_pixels < 24:
+		_fail("%s dialogue text did not use its expected palette color: %d" % [label, matching_pixels])
+	print("tower_scripted_event_visual_qa: %s_text_color_pixels=%d" % [label, matching_pixels])
+
+
+func _count_color_near(image: Image, rect: Rect2, expected: Color, tolerance: float) -> int:
+	var bounds := _clamped_rect(rect, image.get_size())
+	var count := 0
+	for y in range(bounds.position.y, bounds.end.y):
+		for x in range(bounds.position.x, bounds.end.x):
+			var color := image.get_pixel(x, y)
+			if (
+				absf(color.r - expected.r) <= tolerance
+				and absf(color.g - expected.g) <= tolerance
+				and absf(color.b - expected.b) <= tolerance
+			):
+				count += 1
+	return count
+
+
+func _count_changed_pixels(
+	before: Image,
+	after: Image,
+	rect: Rect2,
+	threshold: float
+) -> int:
+	var bounds := _clamped_rect(rect, before.get_size())
+	var count := 0
+	for y in range(bounds.position.y, bounds.end.y):
+		for x in range(bounds.position.x, bounds.end.x):
+			var before_color := before.get_pixel(x, y)
+			var after_color := after.get_pixel(x, y)
+			if (
+				absf(before_color.r - after_color.r) > threshold
+				or absf(before_color.g - after_color.g) > threshold
+				or absf(before_color.b - after_color.b) > threshold
+			):
+				count += 1
+	return count
+
+
 func _clamped_rect(rect: Rect2, image_size: Vector2i) -> Rect2i:
 	var start := Vector2i(
 		clampi(int(floor(rect.position.x)), 0, image_size.x),
@@ -347,9 +520,9 @@ func _fail(message: String) -> void:
 
 func _finish() -> void:
 	if _failures.is_empty():
-		print("tower_scripted_event_visual_qa: windowed=1 vulkan=1 size=760x750 production_modal_state=1 production_renderer=1 procedural_fallback=1 captures=2")
+		print("tower_scripted_event_visual_qa: windowed=1 vulkan=1 size=760x750 production_modal_state=1 production_renderer=1 procedural_fallback=1 captures=7")
 		print("tower_scripted_event_visual_qa: rects=portrait(42,118,220,354) nameplate(52,430,200,42) question(286,432,420,72) card(334,126,324,286) actions_y=526")
-		print("tower_scripted_event_visual_qa: captures=%s,%s" % [INTRO_CAPTURE, FINAL_CAPTURE])
+		print("tower_scripted_event_visual_qa: captures=%s,%s,%s,%s,%s,%s,%s" % [INTRO_CAPTURE, FINAL_CAPTURE, SPEAKER_CAPTURE, MONOLOGUE_CAPTURE, POSE_CAPTURE, SPEND_CAPTURE, GAIN_CAPTURE])
 		print("tower_scripted_event_visual_qa: ok")
 		print(ProjectSettings.globalize_path(OUTPUT_DIR))
 		quit(0)

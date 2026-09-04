@@ -320,6 +320,7 @@ func choose_ending_route(choice: String) -> Dictionary:
 	return result
 
 func _finish_vertical_slice(encounter: Dictionary = {}) -> void:
+	_release_scripted_event_currency_fx()
 	var callback := _finish_callback
 	_finish_callback = Callable()
 	if encounter.is_empty():

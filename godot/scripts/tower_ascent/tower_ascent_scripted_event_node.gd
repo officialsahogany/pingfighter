@@ -141,7 +141,10 @@ func get_modal_snapshot(node_id: String) -> Dictionary:
 		"description": TowerAscentNodeModalLocalization.text(
 			str(descriptor.get("description_key", ""))
 		),
-		"intro_lines": _localized_lines(descriptor.get("intro_line_keys", [])),
+		"intro_lines": _localized_lines(
+			descriptor.get("intro_line_keys", []),
+			str(descriptor.get("speaker_key", ""))
+		),
 		"phase_id": str(visit.get("current_phase_id", "")),
 		"question": TowerAscentNodeModalLocalization.text(str(phase.get("question_key", ""))),
 		"context_line": context_line,
@@ -223,7 +226,11 @@ func execute_action(
 		_apply_presentation_effect(visit, _dictionary(option.get("effect", {})))
 		visit["current_phase_id"] = str(option.get("next_phase", ""))
 		_visits_by_node_id[str(visit.get("node_id", ""))] = visit
-		var reply := TowerAscentNodeModalLocalization.text(str(option.get("reply_key", "")))
+		var reply_lines := _localized_lines(
+			[option.get("reply_key", "")],
+			str(descriptor.get("speaker_key", ""))
+		)
+		var reply := _dialogue_line_text(reply_lines[0]) if not reply_lines.is_empty() else ""
 		return {
 			"accepted": true,
 			"applied": false,
@@ -235,7 +242,8 @@ func execute_action(
 				"answer": str(option.get("action_suffix", "")),
 			},
 			"message": reply,
-			"presentation_lines": [reply] if not reply.is_empty() else [],
+			"presentation_lines": reply_lines,
+			"presentation_effect": _dictionary(_dictionary(option.get("effect", {})).get("presentation", {})),
 			"modal_snapshot": get_modal_snapshot(node_id),
 		}
 	var cost := _dictionary(option.get("cost", {}))
@@ -250,6 +258,15 @@ func execute_action(
 	var existing_record: Dictionary = _find_history_resolution(normalized_resolution_id)
 	if bool(result.get("applied", false)):
 		_apply_presentation_effect(visit, effect)
+		var currency_fx := _dictionary(_dictionary(effect.get("presentation", {})).get("currency_fx", {}))
+		var currency_kind := str(currency_fx.get("kind", ""))
+		var currency_amounts := cost if currency_kind == "spend" else _dictionary(effect.get("rewards", {}))
+		# Only a committed transaction with an actual matching currency delta emits
+		# this transient cue. It never enters history or the modal snapshot.
+		if currency_kind in ["spend", "gain"] and (
+			int(currency_amounts.get("gold", 0)) > 0 or int(currency_amounts.get("muhon", 0)) > 0
+		):
+			result["currency_fx"] = currency_fx
 		var effect_record := _dictionary(effect.get("record", {}))
 		var record := {
 			"descriptor_id": str(descriptor.get("id", "")),
@@ -269,14 +286,19 @@ func execute_action(
 		_visits_by_node_id[str(visit.get("node_id", ""))] = visit
 	if not existing_record.is_empty():
 		result["record"] = existing_record.duplicate(true)
-	var message_key := (
-		str(option.get("reply_key", ""))
+	var message_line: Variant = (
+		option.get("reply_key", "")
 		if bool(result.get("accepted", false))
-		else str(option.get("fail_key", ""))
+		else option.get("fail_key", "")
 	)
-	var message := TowerAscentNodeModalLocalization.text(message_key)
+	var message_lines := _localized_lines(
+		[message_line],
+		str(descriptor.get("speaker_key", ""))
+	)
+	var message := _dialogue_line_text(message_lines[0]) if not message_lines.is_empty() else ""
 	result["message"] = message
-	result["presentation_lines"] = [message] if not message.is_empty() else []
+	result["presentation_lines"] = message_lines
+	result["presentation_effect"] = _dictionary(effect.get("presentation", {})) if bool(result.get("applied", false)) else {}
 	result["modal_snapshot"] = get_modal_snapshot(node_id)
 	return result
 
@@ -378,8 +400,8 @@ func _build_action(
 			"phase_id": str(visit.get("current_phase_id", "")),
 			"cost": cost,
 			"conditions": conditions,
-			"reply_key": str(option.get("reply_key", "")),
-			"fail_key": str(option.get("fail_key", "")),
+			"reply_key": _dialogue_line_copy(option.get("reply_key", "")),
+			"fail_key": _dialogue_line_copy(option.get("fail_key", "")),
 			"next_phase": str(option.get("next_phase", "")),
 			"effect": _dictionary(option.get("effect", {})),
 		},
@@ -548,6 +570,7 @@ func _cost_text(cost: Dictionary) -> String:
 
 func _apply_presentation_effect(visit: Dictionary, effect: Dictionary) -> void:
 	var effect_presentation := _dictionary(effect.get("presentation", {}))
+	effect_presentation.erase("currency_fx")
 	if effect_presentation.is_empty():
 		return
 	var presentation := _dictionary(visit.get("presentation", {}))
@@ -555,12 +578,37 @@ func _apply_presentation_effect(visit: Dictionary, effect: Dictionary) -> void:
 	visit["presentation"] = presentation
 
 
-func _localized_lines(keys_value: Variant) -> Array[String]:
-	var result: Array[String] = []
+func _localized_lines(keys_value: Variant, default_speaker_key: String = "") -> Array:
+	var result: Array = []
 	if keys_value is Array:
 		for key_value: Variant in keys_value as Array:
-			result.append(TowerAscentNodeModalLocalization.text(str(key_value)))
+			if key_value is Dictionary:
+				var source := key_value as Dictionary
+				var style := str(source.get("style", "normal"))
+				var speaker_key := str(source.get("speaker_key", default_speaker_key))
+				var localized := {
+					"text": TowerAscentNodeModalLocalization.text(str(source.get("text_key", ""))),
+					"speaker_name": (
+						""
+						if style == "monologue"
+						else TowerAscentNodeModalLocalization.text(speaker_key)
+					),
+					"style": style,
+				}
+				if source.has("portrait_pose"):
+					localized["portrait_pose"] = str(source.get("portrait_pose", ""))
+				result.append(localized)
+			else:
+				result.append(TowerAscentNodeModalLocalization.text(str(key_value)))
 	return result
+
+
+func _dialogue_line_text(line_value: Variant) -> String:
+	return str((line_value as Dictionary).get("text", "")) if line_value is Dictionary else str(line_value)
+
+
+func _dialogue_line_copy(line_value: Variant) -> Variant:
+	return (line_value as Dictionary).duplicate(true) if line_value is Dictionary else line_value
 
 
 func _get_visit(node_id: String) -> Dictionary:

@@ -31,7 +31,9 @@ var _description := ""
 var _question := ""
 var _context_line := ""
 var _dialogue_scope := ""
-var _active_dialogue_lines: Array[String] = []
+var _active_dialogue_lines: Array = []
+var _active_portrait_pose := ""
+var _dialogue_start_portrait_pose := ""
 var _route_ready := false
 var _dialogue_pointer_armed := false
 # One shared typewriter instance is reconfigured for intro, reply, and result.
@@ -44,19 +46,21 @@ func configure(enabled: bool, modal_snapshot: Dictionary = {}) -> void:
 	if not _enabled:
 		return
 	_apply_snapshot(modal_snapshot)
+	_active_portrait_pose = _snapshot_portrait_pose()
 	if bool(_snapshot.get("completed", false)):
 		_phase = PHASE_COMPLETED
 		_route_ready = true
 		return
 	var intro_value: Variant = _snapshot.get("intro_lines", [])
-	var intro_lines := _string_array(intro_value)
+	var intro_lines := _dialogue_array(intro_value)
 	if intro_lines.is_empty():
 		_phase = PHASE_DECISION
 		return
 	_phase = PHASE_INTRO
 	_dialogue_scope = PHASE_INTRO
 	_active_dialogue_lines.assign(intro_lines)
-	_rpg_dialogue.configure(_speaker, intro_lines)
+	_dialogue_start_portrait_pose = _active_portrait_pose
+	_rpg_dialogue.configure(_speaker, intro_lines, _dialogue_start_portrait_pose)
 
 
 func reset() -> void:
@@ -70,6 +74,8 @@ func reset() -> void:
 	_context_line = ""
 	_dialogue_scope = ""
 	_active_dialogue_lines.clear()
+	_active_portrait_pose = ""
+	_dialogue_start_portrait_pose = ""
 	_route_ready = false
 	_dialogue_pointer_armed = false
 	_rpg_dialogue.reset()
@@ -99,6 +105,7 @@ func activate_dialogue() -> String:
 	if not is_dialogue_phase():
 		return TowerRpgDialogueState.ACTIVATION_NONE
 	var activation := str(_rpg_dialogue.activate())
+	_active_portrait_pose = _rpg_dialogue.get_portrait_pose()
 	if activation != TowerRpgDialogueState.ACTIVATION_COMPLETED:
 		return activation
 	match _phase:
@@ -133,8 +140,19 @@ func release_dialogue_press(position: Vector2, view_size: Vector2 = BASE_VIEW_SI
 func begin_action_result(result: Dictionary, modal_snapshot: Dictionary) -> bool:
 	if not _enabled or not bool(result.get("accepted", false)):
 		return false
+	var prior_snapshot_pose := _snapshot_portrait_pose()
+	var carried_portrait_pose := _current_portrait_pose()
 	_apply_snapshot(modal_snapshot)
-	var lines := _string_array(result.get("presentation_lines", []))
+	var next_snapshot_pose := _snapshot_portrait_pose()
+	_active_portrait_pose = (
+		next_snapshot_pose
+		if next_snapshot_pose != prior_snapshot_pose
+		else carried_portrait_pose
+	)
+	var presentation_effect := _dictionary(result.get("presentation_effect", {}))
+	if presentation_effect.has("portrait_pose"):
+		_active_portrait_pose = str(presentation_effect.get("portrait_pose", ""))
+	var lines := _dialogue_array(result.get("presentation_lines", []))
 	var final_result := bool(_snapshot.get("completed", false))
 	if lines.is_empty():
 		_phase = PHASE_COMPLETED if final_result else PHASE_DECISION
@@ -146,7 +164,8 @@ func begin_action_result(result: Dictionary, modal_snapshot: Dictionary) -> bool
 	_active_dialogue_lines.assign(lines)
 	_route_ready = false
 	_dialogue_pointer_armed = false
-	_rpg_dialogue.configure(_speaker, lines)
+	_dialogue_start_portrait_pose = _active_portrait_pose
+	_rpg_dialogue.configure(_speaker, lines, _dialogue_start_portrait_pose)
 	return true
 
 
@@ -190,12 +209,18 @@ func build_visual_model(
 		else {}
 	)
 	var presentation := _dictionary(_snapshot.get("presentation", {}))
+	var current_speaker := str(dialogue_model.get("speaker_name", _speaker))
+	var current_style := str(dialogue_model.get("style", "normal"))
+	var current_portrait_pose := str(
+		dialogue_model.get("portrait_pose", _active_portrait_pose)
+	)
 	return {
 		"enabled": true,
 		"phase": _phase,
 		"dialogue_scope": _dialogue_scope,
 		"descriptor_id": str(_snapshot.get("descriptor_id", "")),
-		"speaker": _speaker,
+		"speaker": current_speaker,
+		"dialogue_style": current_style,
 		"title": _title,
 		"description": _description,
 		"question": _question,
@@ -206,7 +231,7 @@ func build_visual_model(
 		"final_offer": str(_snapshot.get("phase_id", "")) == "__final__",
 		"route_ready": _route_ready,
 		"portrait_kind": str(presentation.get("portrait_kind", "generic_npc")),
-		"portrait_pose": str(presentation.get("portrait_pose", "neutral")),
+		"portrait_pose": current_portrait_pose,
 		"card_title": str(presentation.get("card_title", "")),
 		"card_description": str(presentation.get("card_description", "")),
 		"portrait_rect": _scale_rect(PORTRAIT_RECT, view_size),
@@ -231,9 +256,9 @@ func get_debug_state() -> Dictionary:
 		"typing": _rpg_dialogue.is_typing(),
 		"visible_character_count": _rpg_dialogue.visible_character_count(),
 		"route_ready": _route_ready,
-		"portrait_pose": str(
-			_dictionary(_snapshot.get("presentation", {})).get("portrait_pose", "")
-		),
+		"speaker": _current_speaker(),
+		"dialogue_style": _current_style(),
+		"portrait_pose": _current_portrait_pose(),
 	}
 
 
@@ -244,7 +269,7 @@ func export_state() -> Dictionary:
 		"phase": _phase,
 		"dialogue_scope": _dialogue_scope,
 		"rpg_dialogue_state": _rpg_dialogue.export_state(),
-		"dialogue_lines": _active_dialogue_lines.duplicate(),
+		"dialogue_lines": _rpg_dialogue.get_normalized_lines(),
 		"route_ready": _route_ready,
 	}
 
@@ -266,15 +291,29 @@ func restore_state(value: Variant) -> bool:
 	if restored_phase in [PHASE_INTRO, PHASE_REPLY, PHASE_RESULT]:
 		if dialogue_scope != restored_phase:
 			return false
-		var restored_lines := _string_array(state.get("dialogue_lines", []))
+		var restored_lines := _dialogue_array(state.get("dialogue_lines", []))
 		if restored_lines.is_empty():
 			return false
 		_active_dialogue_lines.assign(restored_lines)
-		_rpg_dialogue.configure(_speaker, _active_dialogue_lines)
+		_dialogue_start_portrait_pose = _snapshot_portrait_pose()
+		_rpg_dialogue.configure(
+			_speaker,
+			_active_dialogue_lines,
+			_dialogue_start_portrait_pose
+		)
 		if not _rpg_dialogue.restore_state(state.get("rpg_dialogue_state", {})):
 			return false
+		_active_portrait_pose = _rpg_dialogue.get_portrait_pose()
 	else:
 		dialogue_scope = ""
+		var saved_lines := _dialogue_array(state.get("dialogue_lines", []))
+		if not saved_lines.is_empty():
+			_rpg_dialogue.configure(_speaker, saved_lines, _snapshot_portrait_pose())
+			if not _rpg_dialogue.restore_state(state.get("rpg_dialogue_state", {})):
+				return false
+			_active_portrait_pose = _rpg_dialogue.get_portrait_pose()
+		else:
+			_active_portrait_pose = _snapshot_portrait_pose()
 	_phase = restored_phase
 	_dialogue_scope = dialogue_scope
 	_route_ready = bool(state.get("route_ready", false)) if restored_phase == PHASE_COMPLETED else false
@@ -298,14 +337,39 @@ func _scale_rect(rect: Rect2, view_size: Vector2) -> Rect2:
 	return Rect2(offset + rect.position * scale_value, rect.size * scale_value)
 
 
-func _string_array(value: Variant) -> Array[String]:
-	var result: Array[String] = []
+func _dialogue_array(value: Variant) -> Array:
+	var result: Array = []
 	if value is Array:
 		for line_value: Variant in value as Array:
-			var line := str(line_value)
-			if not line.is_empty():
-				result.append(line)
+			if line_value is Dictionary:
+				var structured_line := (line_value as Dictionary).duplicate(true)
+				if not str(structured_line.get("text", "")).is_empty():
+					result.append(structured_line)
+			else:
+				var legacy_line := str(line_value)
+				if not legacy_line.is_empty():
+					result.append(legacy_line)
 	return result
+
+
+func _snapshot_portrait_pose() -> String:
+	return str(_dictionary(_snapshot.get("presentation", {})).get("portrait_pose", "neutral"))
+
+
+func _current_speaker() -> String:
+	return _rpg_dialogue.get_speaker_name() if is_dialogue_phase() else _speaker
+
+
+func _current_style() -> String:
+	return _rpg_dialogue.get_style() if is_dialogue_phase() else "normal"
+
+
+func _current_portrait_pose() -> String:
+	return (
+		_rpg_dialogue.get_portrait_pose()
+		if is_dialogue_phase()
+		else _active_portrait_pose
+	)
 
 
 func _dictionary(value: Variant) -> Dictionary:

@@ -37,6 +37,13 @@ const CONDITION_TERM_KEYS: Array[String] = [
 ]
 const CONDITION_SOURCES: Array[String] = ["context", "answers", "history"]
 const EFFECT_KEYS: Array[String] = ["rewards", "record", "presentation"]
+const DIALOGUE_LINE_KEYS: Array[String] = [
+	"text_key",
+	"speaker_key",
+	"style",
+	"portrait_pose",
+]
+const DIALOGUE_LINE_STYLES: Array[String] = ["normal", "monologue"]
 const PRESENTATION_KEYS: Array[String] = [
 	"portrait_kind",
 	"portrait_pose",
@@ -45,6 +52,10 @@ const PRESENTATION_KEYS: Array[String] = [
 	"backdrop_accent",
 	"card_title_key",
 	"card_description_key",
+]
+const EFFECT_PRESENTATION_KEYS: Array[String] = [
+	"portrait_kind", "portrait_pose", "backdrop_top", "backdrop_bottom",
+	"backdrop_accent", "card_title_key", "card_description_key", "currency_fx",
 ]
 
 # Consumers are pure descriptor entries. The runtime owner, modal allowlist,
@@ -301,9 +312,12 @@ static func validate_descriptor(descriptor: Dictionary) -> Dictionary:
 	if not (intro_value is Array) or (intro_value as Array).is_empty():
 		errors.append("descriptor_empty_intro")
 	else:
-		for line_key_value: Variant in intro_value as Array:
-			if str(line_key_value).strip_edges().is_empty():
-				errors.append("descriptor_empty_intro_key")
+		for line_index in range((intro_value as Array).size()):
+			_validate_dialogue_line(
+				(intro_value as Array)[line_index],
+				"descriptor_intro:%d" % line_index,
+				errors
+			)
 	var phase_ids: Array[String] = []
 	var phases_value: Variant = descriptor.get("phases", null)
 	if not (phases_value is Array):
@@ -391,9 +405,19 @@ static func _validate_options(value: Variant, scope: String, errors: Array[Strin
 			errors.append("%s_duplicate_action_suffix:%s" % [scope, suffix])
 		else:
 			suffixes.append(suffix)
-		for key in ["label_key", "reply_key", "fail_key", "next_phase"]:
+		for key in ["label_key", "next_phase"]:
 			if str(option.get(key, "")).strip_edges().is_empty():
 				errors.append("%s_empty_%s:%s" % [scope, key, suffix])
+		_validate_dialogue_line(
+			option.get("reply_key", null),
+			"%s_reply:%s" % [scope, suffix],
+			errors
+		)
+		_validate_dialogue_line(
+			option.get("fail_key", null),
+			"%s_fail:%s" % [scope, suffix],
+			errors
+		)
 		for dictionary_key in ["cost", "conditions", "effect"]:
 			if not (option.get(dictionary_key, null) is Dictionary):
 				errors.append("%s_%s_not_dictionary:%s" % [scope, dictionary_key, suffix])
@@ -450,6 +474,19 @@ static func _validate_effect(
 	for key in effect.keys():
 		if not (effect.get(key, null) is Dictionary):
 			errors.append("%s_effect_%s_not_dictionary:%s" % [scope, str(key), suffix])
+	var presentation_value: Variant = effect.get("presentation", {})
+	if presentation_value is Dictionary:
+		var presentation := presentation_value as Dictionary
+		_validate_allowed_keys(presentation, EFFECT_PRESENTATION_KEYS, "%s_presentation:%s" % [scope, suffix], errors)
+		if presentation.has("currency_fx"):
+			var currency_value: Variant = presentation.get("currency_fx")
+			if not (currency_value is Dictionary):
+				errors.append("%s_currency_fx_not_dictionary:%s" % [scope, suffix])
+			else:
+				var currency_fx := currency_value as Dictionary
+				_validate_exact_keys(currency_fx, ["kind"], [], "currency_fx", errors)
+				if str(currency_fx.get("kind", "")) not in ["spend", "gain"]:
+					errors.append("%s_currency_fx_unknown_kind:%s" % [scope, suffix])
 
 
 static func _validate_next_phase_targets(
@@ -476,6 +513,37 @@ static func _validate_next_phase_targets(
 				and str((option_value as Dictionary).get("next_phase", "")) != COMPLETE_PHASE_ID
 			):
 				errors.append("final_option_must_complete")
+
+
+static func _validate_dialogue_line(
+	value: Variant,
+	scope: String,
+	errors: Array[String]
+) -> void:
+	if typeof(value) == TYPE_STRING:
+		if str(value).strip_edges().is_empty():
+			errors.append("%s_empty_text_key" % scope)
+		return
+	if not (value is Dictionary):
+		errors.append("%s_not_string_or_dictionary" % scope)
+		return
+	var line := value as Dictionary
+	_validate_exact_keys(line, ["text_key"], ["speaker_key", "style", "portrait_pose"], scope, errors)
+	if typeof(line.get("text_key", null)) != TYPE_STRING or str(
+		line.get("text_key", "")
+	).strip_edges().is_empty():
+		errors.append("%s_empty_text_key" % scope)
+	if line.has("speaker_key") and typeof(line.get("speaker_key", null)) != TYPE_STRING:
+		errors.append("%s_speaker_key_not_string" % scope)
+	if line.has("style"):
+		var style_value: Variant = line.get("style", null)
+		if typeof(style_value) != TYPE_STRING or str(style_value) not in DIALOGUE_LINE_STYLES:
+			errors.append("%s_unknown_style" % scope)
+	if line.has("portrait_pose") and (
+		typeof(line.get("portrait_pose", null)) != TYPE_STRING
+		or str(line.get("portrait_pose", "")).strip_edges().is_empty()
+	):
+		errors.append("%s_invalid_portrait_pose" % scope)
 
 
 static func _validate_exact_keys(

@@ -19,22 +19,25 @@ const CONTINUE_PROMPT_RECT := Rect2(620.0, 648.0, 56.0, 28.0)
 const ADVANCE_MARKER_CHROME_RECT := Rect2(627.0, 640.0, 42.0, 42.0)
 const CHARACTERS_PER_SECOND := 30.0
 
-var _speaker_name := ""
-var _lines: Array[String] = []
+var _default_speaker_name := ""
+var _initial_portrait_pose := ""
+var _lines: Array[Dictionary] = []
 var _line_index := 0
 var _revealed_character_progress := 0.0
 var _completed := false
 
 
-func configure(speaker_name: String, lines: Array) -> void:
+func configure(speaker_name: String, lines: Array, initial_portrait_pose: String = "") -> void:
 	reset()
-	_speaker_name = speaker_name
-	_lines.assign(_string_array(lines))
+	_default_speaker_name = speaker_name
+	_initial_portrait_pose = initial_portrait_pose
+	_lines.assign(_normalize_lines(lines, speaker_name, initial_portrait_pose))
 	_completed = _lines.is_empty()
 
 
 func reset() -> void:
-	_speaker_name = ""
+	_default_speaker_name = ""
+	_initial_portrait_pose = ""
 	_lines.clear()
 	_line_index = 0
 	_revealed_character_progress = 0.0
@@ -90,6 +93,18 @@ func get_line_index() -> int:
 	return _line_index
 
 
+func get_speaker_name() -> String:
+	return str(_current_line_descriptor().get("speaker_name", _default_speaker_name))
+
+
+func get_style() -> String:
+	return str(_current_line_descriptor().get("style", "normal"))
+
+
+func get_portrait_pose() -> String:
+	return str(_current_line_descriptor().get("portrait_pose", _initial_portrait_pose))
+
+
 func visible_character_count() -> int:
 	return clampi(
 		int(floor(_revealed_character_progress)),
@@ -104,17 +119,22 @@ func get_input_rect(view_size: Vector2 = BASE_VIEW_SIZE) -> Rect2:
 
 func build_visual_model(view_size: Vector2 = BASE_VIEW_SIZE) -> Dictionary:
 	var full_text := _current_line()
+	var speaker_name := get_speaker_name()
 	var nameplate_chrome_rect := _scale_rect(NAMEPLATE_CHROME_RECT, view_size)
 	var nameplate_content_rect := (
 		TowerRpgDialogueChromeAssetCatalog.get_nameplate_content_window(
 			nameplate_chrome_rect
 		)
-		if not _speaker_name.strip_edges().is_empty()
+		if not speaker_name.strip_edges().is_empty()
 		else Rect2()
 	)
+	if speaker_name.strip_edges().is_empty():
+		nameplate_chrome_rect = Rect2()
 	return {
 		"enabled": not _lines.is_empty(),
-		"speaker_name": _speaker_name,
+		"speaker_name": speaker_name,
+		"style": get_style(),
+		"portrait_pose": get_portrait_pose(),
 		"line_index": _line_index,
 		"line_count": _lines.size(),
 		"full_text": full_text,
@@ -156,7 +176,8 @@ func restore_state(value: Variant) -> bool:
 	var restored_index := int(state.get("line_index", -1))
 	if restored_index < 0 or restored_index >= _lines.size():
 		return false
-	var max_progress := float(_lines[restored_index].length())
+	var restored_line := _lines[restored_index]
+	var max_progress := float(str(restored_line.get("text", "")).length())
 	var restored_progress := float(state.get("revealed_character_progress", -1.0))
 	if restored_progress < 0.0 or restored_progress > max_progress:
 		return false
@@ -186,8 +207,16 @@ func restore_legacy_line(line_index: int, reveal_line: bool = true) -> bool:
 
 
 func _current_line() -> String:
+	return str(_current_line_descriptor().get("text", ""))
+
+
+func get_normalized_lines() -> Array[Dictionary]:
+	return _lines.duplicate(true)
+
+
+func _current_line_descriptor() -> Dictionary:
 	if _lines.is_empty() or _line_index < 0 or _line_index >= _lines.size():
-		return ""
+		return {}
 	return _lines[_line_index]
 
 
@@ -201,9 +230,33 @@ func _scale_rect(rect: Rect2, view_size: Vector2) -> Rect2:
 	return Rect2(offset + rect.position * scale_value, rect.size * scale_value)
 
 
-func _string_array(value: Variant) -> Array[String]:
-	var result: Array[String] = []
-	if value is Array:
-		for line_value in value as Array:
-			result.append(str(line_value))
+func _normalize_lines(
+	value: Variant,
+	default_speaker_name: String,
+	initial_portrait_pose: String
+) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var carried_portrait_pose := initial_portrait_pose
+	if not (value is Array):
+		return result
+	for line_value: Variant in value as Array:
+		var line := {
+			"text": "",
+			"speaker_name": default_speaker_name,
+			"style": "normal",
+			"portrait_pose": carried_portrait_pose,
+		}
+		if line_value is Dictionary:
+			var source := line_value as Dictionary
+			line["text"] = str(source.get("text", ""))
+			line["speaker_name"] = str(source.get("speaker_name", default_speaker_name))
+			line["style"] = str(source.get("style", "normal"))
+			if source.has("portrait_pose"):
+				carried_portrait_pose = str(source.get("portrait_pose", carried_portrait_pose))
+		else:
+			line["text"] = str(line_value)
+		if str(line.get("style", "normal")) == "monologue":
+			line["speaker_name"] = ""
+		line["portrait_pose"] = carried_portrait_pose
+		result.append(line)
 	return result

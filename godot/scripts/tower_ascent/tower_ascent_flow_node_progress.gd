@@ -1140,6 +1140,7 @@ func _execute_scripted_event_action(
 	_node_modal_state.set_actions(_build_node_modal_actions())
 	_node_modal_state.set_balances(_run_state.export_economy())
 	if bool(result.get("accepted", false)):
+		_play_scripted_event_currency_fx(result)
 		_node_modal_state.begin_scripted_event_action_result(
 			result,
 			_scripted_event_node.get_modal_snapshot(_current_node_id)

@@ -22,6 +22,15 @@ Read this as a ledger, not a rulebook:
 
 This section is intentionally long; use search to find the nearest owner.
 
+- `scripts/tower_ascent/tower_scripted_event_currency_fx_host.gd` (SE-C2)
+  Owns the finite Tower currency presentation and warmed one-shot trade player.
+  It consumes `plaza_coin_trade_fx_runtime_host.gd` and
+  `plaza_coin_trade_aura_renderer.gd`; Plaza still owns FX state, particles,
+  materials, and aura geometry. Tower flow owns entry/restore prewarm, the
+  committed-action caller, modal-close stopping, and run-exit release of the
+  CanvasLayer. Currency cues are transient transaction results, not save data.
+  Authoring schema and limits: `docs/tower_scripted_event_authoring.md`.
+
 - `scripts/plaza/`
   Owns the first Godot plaza shell for 환격전:
   stage-theme fallback, accepted plaza floor/building asset loading and

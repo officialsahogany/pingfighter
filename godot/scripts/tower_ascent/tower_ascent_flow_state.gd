@@ -1,5 +1,9 @@
 extends RefCounted
 
+const TowerScriptedEventCurrencyFxHost := preload(
+	"res://scripts/tower_ascent/tower_scripted_event_currency_fx_host.gd"
+)
+
 const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 const TowerAuditionBuildConfig := preload(
 	"res://scripts/tower_ascent/tower_audition_build_config.gd"
@@ -241,6 +245,8 @@ var _map_overlay_lifecycle_owned := false
 var _map_overlay_owner: Object = null
 var _map_overlay_registry: Object = null
 var _active_owner: Object = null
+var _scripted_event_currency_layer: CanvasLayer
+var _scripted_event_currency_host: TowerScriptedEventCurrencyFxHost
 var _active_registry: Object = null
 var _node_modal_render_prewarm_registry: Object = null
 var _node_modal_render_prewarm_modules: Dictionary = {}
@@ -298,6 +304,56 @@ func _tower_node_game_audio(registry: Object = null) -> Object:
 	return _get_registry_instance(source_registry, "game_audio")
 
 
+func prewarm_scripted_event_currency_fx(owner: Object) -> Dictionary:
+	if is_instance_valid(_scripted_event_currency_host):
+		return get_scripted_event_currency_fx_status()
+	if not (owner is Node) or not (owner as Node).is_inside_tree():
+		return {"host_present": false, "reason": "owner_not_in_tree"}
+	_scripted_event_currency_layer = CanvasLayer.new()
+	_scripted_event_currency_layer.name = "TowerScriptedEventCurrencyFx"
+	_scripted_event_currency_layer.layer = 110
+	(owner as Node).add_child(_scripted_event_currency_layer)
+	_scripted_event_currency_host = TowerScriptedEventCurrencyFxHost.new()
+	_scripted_event_currency_layer.add_child(_scripted_event_currency_host)
+	_scripted_event_currency_host.prepare()
+	if not _node_modal_state.closed.is_connected(_stop_scripted_event_currency_fx):
+		_node_modal_state.closed.connect(_stop_scripted_event_currency_fx)
+	return get_scripted_event_currency_fx_status()
+
+
+func get_scripted_event_currency_fx_status() -> Dictionary:
+	if not is_instance_valid(_scripted_event_currency_host):
+		return {"host_present": false}
+	var status := _scripted_event_currency_host.get_status()
+	status["host_present"] = true
+	return status
+
+
+func _play_scripted_event_currency_fx(result: Dictionary) -> bool:
+	if not bool(result.get("applied", false)) or not is_instance_valid(_scripted_event_currency_host):
+		return false
+	var currency_value: Variant = result.get("currency_fx", {})
+	if not (currency_value is Dictionary):
+		return false
+	return _scripted_event_currency_host.play_change(str((currency_value as Dictionary).get("kind", "")))
+
+
+func _stop_scripted_event_currency_fx() -> void:
+	if is_instance_valid(_scripted_event_currency_host):
+		_scripted_event_currency_host.stop()
+
+
+func _release_scripted_event_currency_fx() -> void:
+	if is_instance_valid(_scripted_event_currency_host):
+		_scripted_event_currency_host.release()
+	if _node_modal_state.closed.is_connected(_stop_scripted_event_currency_fx):
+		_node_modal_state.closed.disconnect(_stop_scripted_event_currency_fx)
+	if is_instance_valid(_scripted_event_currency_layer):
+		_scripted_event_currency_layer.queue_free()
+	_scripted_event_currency_host = null
+	_scripted_event_currency_layer = null
+
+
 func _prepare_tower_node_bgm(registry: Object) -> Dictionary:
 	return _tower_node_bgm_controller.prepare_after_combat(
 		_tower_node_game_audio(registry)
@@ -341,6 +397,7 @@ func _reset_selector() -> void:
 	_aim_target_x = 220.0
 
 func _reset_runtime_state() -> void:
+	_release_scripted_event_currency_fx()
 	_tower_node_bgm_controller.reset(_tower_node_game_audio())
 	_route_serve_runtime.cancel()
 	_route_pickup_state.reset()

@@ -215,6 +215,8 @@ const CINNABAR := Color("9e352d")
 const CINNABAR_DARK := Color("63241f")
 const GOLD := Color("bd8c35")
 const SEALED := Color("5e5145")
+const SCRIPTED_EVENT_NORMAL_TEXT_COLOR := Color("fff8e2")
+const SCRIPTED_EVENT_MONOLOGUE_TEXT_COLOR := Color("a9adb5")
 const MAP_SURROUND_HUMAN := Color(0.018, 0.012, 0.01, 1.0)
 const MAP_SURROUND_IMMORTAL := Color(0.018, 0.03, 0.035, 1.0)
 const MAP_SCROLL_EDGE_INK_SCREEN_PX := 6.0
@@ -5394,12 +5396,19 @@ func _draw_scripted_event_presentation(
 		if dialogue_value is Dictionary and bool(
 			(dialogue_value as Dictionary).get("enabled", false)
 		):
+			var dialogue_model := dialogue_value as Dictionary
+			var dialogue_text_color := (
+				SCRIPTED_EVENT_MONOLOGUE_TEXT_COLOR
+				if str(dialogue_model.get("style", "normal")) == "monologue"
+				else SCRIPTED_EVENT_NORMAL_TEXT_COLOR
+			)
 			_last_rpg_dialogue_draw_receipt = TowerRpgDialogueRenderer.draw(
 				canvas,
-				dialogue_value as Dictionary,
+				dialogue_model,
 				bool(render_context.get("node_modal_static_hud_lod", false)),
 				false,
-				_rpg_dialogue_chrome_bundle(render_context)
+				_rpg_dialogue_chrome_bundle(render_context),
+				dialogue_text_color
 			)
 		return
 	if phase != "decision":
@@ -5514,13 +5523,16 @@ func _draw_scripted_event_portrait(
 		Color("6f5b56"),
 		18.0 * content_scale
 	)
+	var speaker := str(presentation.get("speaker", "")).strip_edges()
+	if speaker.is_empty():
+		return
 	var nameplate_rect: Rect2 = presentation.get("nameplate_rect", Rect2())
 	canvas.draw_rect(nameplate_rect, Color(0.08, 0.065, 0.055, 0.96), true)
 	canvas.draw_rect(nameplate_rect, Color("c6a966"), false, 2.0 * content_scale)
 	canvas.draw_string(
 		ThemeDB.fallback_font,
 		nameplate_rect.position + Vector2(8.0, nameplate_rect.size.y * 0.68),
-		str(presentation.get("speaker", "")),
+		speaker,
 		HORIZONTAL_ALIGNMENT_CENTER,
 		nameplate_rect.size.x - 16.0,
 		maxi(12, int(round(18.0 * content_scale))),

@@ -243,6 +243,7 @@ func restore_snapshot(
 	# restore_snapshot bypasses the normal stage-entry prepare path. Rewarm the
 	# shared imported bundle before a restored or later NPC modal can draw.
 	prewarm_rpg_dialogue_chrome_assets()
+	prewarm_scripted_event_currency_fx(owner)
 	_active = true
 	_prepared = false
 	_prepared_resolution_id = ""

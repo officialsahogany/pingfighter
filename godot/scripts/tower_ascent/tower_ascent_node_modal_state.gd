@@ -1,5 +1,7 @@
 extends RefCounted
 
+signal closed
+
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const TowerAscentNodeModalLocalization := preload(
 	"res://scripts/tower_ascent/tower_ascent_node_modal_localization.gd"
@@ -187,6 +189,7 @@ func open(
 
 
 func close() -> void:
+	closed.emit()
 	_clear_training_stage_presentation()
 	_clear_training_timing()
 	_guardian_spring_presentation.close_scene()

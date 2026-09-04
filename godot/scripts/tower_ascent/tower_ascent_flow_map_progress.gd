@@ -178,6 +178,7 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 		push_warning("[TowerAscent] prepare rejected: resolution_prepare_failed")
 		return false
 	_pending_rewards.append(pending)
+	prewarm_scripted_event_currency_fx(owner)
 	_prepared = true
 	_last_prepare_status = {
 		"accepted": true,
