@@ -12,7 +12,7 @@ const KOREAN_UI_FONT: Font = preload("res://assets/fonts/NanumSquareB.ttf")
 
 const COLLECTION_VIEW_SIZE := Vector2i(1060, 1040)
 const REVEAL_VIEW_SIZE := Vector2i(760, 750)
-const TOOLTIP_VIEW_SIZE := Vector2i(760, 430)
+const TOOLTIP_VIEW_SIZE := Vector2i(760, 520)
 const COLLECTION_CAPTURE_PATH := "res://.tmp/perk_fusion_byproduct_orb_collection_qa.png"
 const REVEAL_CAPTURE_PATH := "res://.tmp/perk_fusion_byproduct_reveal_qa.png"
 const TOOLTIP_CAPTURE_PATH := "res://.tmp/perk_fusion_byproduct_tooltip_qa.png"
@@ -27,10 +27,10 @@ class CollectionProbe:
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, Vector2(COLLECTION_VIEW_SIZE)), Color(0.025, 0.030, 0.052), true)
-		draw_string(KOREAN_UI_FONT, Vector2(26.0, 40.0), "무공 합일 상승무공 21종 · 64px / 24px", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, Color(0.96, 0.84, 0.56))
+		draw_string(KOREAN_UI_FONT, Vector2(26.0, 40.0), "무공 합일 상승무공 22종 · 64px / 24px", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, Color(0.96, 0.84, 0.56))
 		draw_results.clear()
 		# 은퇴 id도 그린다 — 아이콘 경로·PNG는 전수 커버리지 씰을 위해 보존되므로
-		# 이 캡처가 21종 전부를 실제로 렌더해야 그 자산이 검증된다.
+		# 이 캡처가 22종 전부를 실제로 렌더해야 그 자산이 검증된다.
 		var ids: Array = (
 			byproduct_catalog.GENERAL_IDS
 			+ byproduct_catalog.RARE_IDS
@@ -75,7 +75,7 @@ class RevealProbe:
 				"created_revision": 1,
 				"outcome": "byproduct",
 				"sources": ["common_bulk_up", "common_swiftness"],
-				"byproducts": ["reverb", "golden_trajectory", "limit_break"],
+				"byproducts": ["reverb", "golden_trajectory", "spectral_twin_throw"],
 				"byproduct_payloads": {
 					"limit_break": {"eligible_sources": ["common_bulk_up"]},
 				},
@@ -97,8 +97,7 @@ class TooltipProbe:
 				"common_bulk_up": {"paddle_size_pct": {"value": 25.0}},
 				"common_swiftness": {"player_speed_pct": {"value": 18.0}},
 			},
-			"byproducts": ["reverb", "golden_trajectory", "limit_break"],
-			"byproduct_payloads": {"limit_break": {"eligible_sources": ["common_bulk_up"]}},
+			"byproducts": ["spectral_twin_throw"],
 		}
 		var source_labels := {"common_bulk_up": "철산공", "common_swiftness": "유운보"}
 		var tagged_stats := "\n".join(PerkFusionLocalization.tooltip_stat_lines(record, source_labels, {
@@ -112,7 +111,7 @@ class TooltipProbe:
 		overlay_support._draw_tooltip(self, {
 			"title": "철산공 + 유운보 · 무공 합일",
 			"subtitle": "합일",
-			"body": "새 상승무공 3종을 얻은 합일 기록입니다.",
+			"body": "새 상승무공 허실쌍투를 얻은 합일 기록입니다.",
 			"roll_options": roll_entries,
 			"tooltip_kind": "fusion",
 			"right_header": "무공 옵션",
@@ -178,8 +177,8 @@ func _run() -> void:
 	for _frame_index in range(5):
 		await process_frame
 	await RenderingServer.frame_post_draw
-	if collection_probe.draw_results.size() != 42 or collection_probe.draw_results.has(false):
-		push_error("all 21 byproducts should draw through both 64px and 24px runtime paths")
+	if collection_probe.draw_results.size() != 44 or collection_probe.draw_results.has(false):
+		push_error("all 22 byproducts should draw through both 64px and 24px runtime paths")
 		quit(1)
 		return
 	var collection_image := collection_viewport.get_texture().get_image()
