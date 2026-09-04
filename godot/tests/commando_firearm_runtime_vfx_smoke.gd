@@ -31,6 +31,7 @@ class FakeFeedback:
 	var last_amount := 0.0
 	var last_intensity := 0.0
 	var shake_entries: Array = []
+	var decaying_shake_entries: Array = []
 	var gauge_flash_calls := 0
 
 	func update(_delta: float, _dash_token_max: int) -> void:
@@ -41,6 +42,14 @@ class FakeFeedback:
 		last_amount = amount
 		last_intensity = intensity
 		shake_entries.append({"amount": amount, "intensity": intensity})
+
+	func max_decaying_screen_shake(duration_sec: float, peak_x_px: float, peak_y_px: float) -> void:
+		shake_calls += 1
+		decaying_shake_entries.append({
+			"duration": duration_sec,
+			"peak_x": peak_x_px,
+			"peak_y": peak_y_px,
+		})
 
 	func trigger_gauge_flash() -> void:
 		gauge_flash_calls += 1
@@ -361,7 +370,7 @@ func _verify_successful_fire_spawns_visible_runtime() -> void:
 	var ball_effects: Object = setup.get("ball_effects", null)
 	var animation_state: Object = setup.get("animation_state", null)
 	var status_effect_state: Object = setup.get("status_effect_state", null)
-	_expect(feedback.shake_calls >= 2 and _has_bazooka_explosion_shake(feedback), "target bazooka explosion should trigger per-hit feedback and a visible half-strength grenade screen shake")
+	_expect(feedback.shake_calls >= 2 and _has_bazooka_explosion_shake(feedback), "target bazooka explosion should trigger per-hit feedback and the original decaying screen shake")
 	_expect(_get_array(impact_effects.hits).size() == 1, "target impact should spawn shared impact particles")
 	_expect(_get_array(ball_effects.pulses).size() == 1 and str(_get_dict(ball_effects.pulses[0]).get("kind", "")) == "commando_bazooka", "target impact should register a ball hit pulse")
 	_expect(animation_state.boss_hit_calls == 1 and bool(animation_state.last_has_hit_texture), "target impact should trigger boss hit animation")
@@ -413,7 +422,7 @@ func _verify_bazooka_wall_impact_detonates_without_boss_contact() -> void:
 	var status_effect_state: Object = setup.get("status_effect_state", null)
 	_expect(_get_array(audio.impact_calls) == ["bazooka"], "bazooka wall detonation should play the impact/explosion cue")
 	_expect(_get_array(impact_effects.hits).size() == 1, "bazooka wall detonation should spawn shared explosion particles")
-	_expect(feedback.shake_calls >= 2 and _has_bazooka_explosion_shake(feedback), "bazooka wall detonation should trigger per-hit feedback and a visible half-strength grenade screen shake")
+	_expect(feedback.shake_calls >= 2 and _has_bazooka_explosion_shake(feedback), "bazooka wall detonation should trigger per-hit feedback and the original decaying screen shake")
 	_expect(animation_state.boss_hit_calls == 0, "bazooka wall detonation outside radius should not trigger boss hit animation")
 	_expect(_get_array(status_effect_state.get_calls_for_source("commando_firearm_bazooka")).is_empty(), "bazooka wall detonation outside radius should not apply boss stun")
 	_expect(_get_array(runtime.get_recent_hit_events()).is_empty(), "bazooka wall detonation outside radius should not record a boss hit event")
@@ -2242,13 +2251,12 @@ func _has_lingering_effect_for_weapon(runtime: Object, weapon_id: String) -> boo
 func _has_bazooka_explosion_shake(feedback: Object) -> bool:
 	if feedback == null:
 		return false
-	var expected_amount: float = ActiveItemThrowController.GRENADE_SCREEN_SHAKE_AMOUNT
-	var expected_intensity: float = ActiveItemThrowController.GRENADE_SCREEN_SHAKE_INTENSITY * 0.5
-	for value in _get_array(feedback.get("shake_entries")):
+	for value in _get_array(feedback.get("decaying_shake_entries")):
 		var entry: Dictionary = _get_dict(value)
 		if (
-			is_equal_approx(float(entry.get("amount", 0.0)), expected_amount)
-			and is_equal_approx(float(entry.get("intensity", 0.0)), expected_intensity)
+			is_equal_approx(float(entry.get("duration", 0.0)), 10.0 / 60.0)
+			and is_equal_approx(float(entry.get("peak_x", 0.0)), 6.0)
+			and is_equal_approx(float(entry.get("peak_y", 0.0)), 4.8)
 		):
 			return true
 	return false

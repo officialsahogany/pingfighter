@@ -2,7 +2,6 @@ extends SceneTree
 
 const CommandoFirearmProjectileImpactState := preload("res://scripts/characters/commando_firearm_projectile_impact_state.gd")
 const CommandoFirearmRuntime := preload("res://scripts/characters/commando_firearm_runtime.gd")
-const ActiveItemThrowController := preload("res://scripts/items/active_item_throw_controller.gd")
 
 var _failures: Array[String] = []
 
@@ -26,9 +25,13 @@ class FakeFeedback:
 	extends RefCounted
 
 	var calls: Array = []
+	var decaying_calls: Array = []
 
 	func max_screen_shake(amount: float, intensity: float) -> void:
 		calls.append({"amount": amount, "intensity": intensity})
+
+	func max_decaying_screen_shake(duration_sec: float, peak_x_px: float, peak_y_px: float) -> void:
+		decaying_calls.append({"duration": duration_sec, "peak_x": peak_x_px, "peak_y": peak_y_px})
 
 
 class FakeAnimationState:
@@ -210,7 +213,7 @@ func _verify_direct_projectile_impact_state() -> void:
 	_expect(runtime_impact_flashes.size() == 1, "runtime impact dispatcher should append impact flash")
 	_expect(bool(wall_result.get("commando_firearm_environment_impact", false)), "runtime impact dispatcher should return wall impact result")
 	_expect(wall_impact_effects.particles.size() == 1, "runtime impact dispatcher should route wall particles")
-	_expect(wall_feedback.calls.size() >= 2 and _has_bazooka_explosion_shake(wall_feedback.calls), "runtime impact dispatcher should route wall hit feedback plus bazooka explosion shake")
+	_expect(wall_feedback.calls.size() >= 1 and _has_bazooka_explosion_shake(wall_feedback.decaying_calls), "runtime impact dispatcher should route wall hit feedback plus bazooka decaying shake")
 	_expect(wall_audio.impact_calls == ["bazooka"], "runtime impact dispatcher should route wall audio")
 	CommandoFirearmProjectileImpactState.dispatch_runtime_impact(
 		runtime_impact_flashes,
@@ -388,18 +391,17 @@ func _verify_fire_support_impact_screen_shake() -> void:
 		24.0,
 		4
 	)
-	_expect(bazooka_feedback.calls.size() >= 2, "bazooka wall impact should trigger both the per-hit feedback and a dedicated explosion screen shake")
-	_expect(_has_bazooka_explosion_shake(bazooka_feedback.calls), "bazooka explosion screen shake should keep grenade duration with 50 percent intensity")
+	_expect(bazooka_feedback.calls.size() >= 1 and bazooka_feedback.decaying_calls.size() == 1, "bazooka wall impact should trigger per-hit square feedback plus one decaying explosion shake")
+	_expect(_has_bazooka_explosion_shake(bazooka_feedback.decaying_calls), "bazooka explosion shake should restore the original 10f/X6/Y4.8 envelope")
 
 
 func _has_bazooka_explosion_shake(calls: Array) -> bool:
-	var expected_bazooka_amount: float = ActiveItemThrowController.GRENADE_SCREEN_SHAKE_AMOUNT
-	var expected_bazooka_intensity: float = ActiveItemThrowController.GRENADE_SCREEN_SHAKE_INTENSITY * 0.5
 	for entry_value in calls:
 		var entry: Dictionary = entry_value
 		if (
-			is_equal_approx(float(entry.get("amount", 0.0)), expected_bazooka_amount)
-			and is_equal_approx(float(entry.get("intensity", 0.0)), expected_bazooka_intensity)
+			is_equal_approx(float(entry.get("duration", 0.0)), 10.0 / 60.0)
+			and is_equal_approx(float(entry.get("peak_x", 0.0)), 6.0)
+			and is_equal_approx(float(entry.get("peak_y", 0.0)), 4.8)
 		):
 			return true
 	return false

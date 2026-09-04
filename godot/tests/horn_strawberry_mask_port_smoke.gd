@@ -422,8 +422,8 @@ func _verify_eat_and_field_runtime() -> void:
 	_expect(is_equal_approx(float(applied.get("duration_frames", 0.0)), 18.0), "stem projectile stun should last 0.3 seconds")
 	var stem_shake: Dictionary = feedback.screen_shakes.back() if not feedback.screen_shakes.is_empty() else {}
 	_expect(
-		is_equal_approx(float(stem_shake.get("amount", 0.0)), 12.0 / 30.0)
-		and is_equal_approx(float(stem_shake.get("intensity", 0.0)), 15.0 * 9.0 / 35.0),
+		is_equal_approx(float(stem_shake.get("amount", 0.0)), 12.0 / 60.0)
+		and is_equal_approx(float(stem_shake.get("intensity", 0.0)), 15.0),
 		"stem boss hit should trigger the Python-parity screen shake (12f/15)"
 	)
 
@@ -583,9 +583,9 @@ func _verify_horn_charge_and_bomb_runtime() -> void:
 	_expect(int(boss_ai_state.clear_count) >= 1, "horn charge should clear older boss paddle-hit knockback before applying strong knockback")
 	var impact_shake: Dictionary = feedback.screen_shakes.back() if not feedback.screen_shakes.is_empty() else {}
 	_expect(
-		is_equal_approx(float(impact_shake.get("amount", 0.0)), 24.0 / 30.0)
-		and is_equal_approx(float(impact_shake.get("intensity", 0.0)), 9.0),
-		"horn charge impact should trigger the Python-parity screen shake (24f/35 -> 0.8/9.0)"
+		is_equal_approx(float(impact_shake.get("amount", 0.0)), 24.0 / 60.0)
+		and is_equal_approx(float(impact_shake.get("intensity", 0.0)), 35.0),
+		"horn charge impact should trigger the Python-parity screen shake (24f/35px)"
 	)
 
 	var boss_post_hit_handler: Object = PaddleBounceBossPostHitHandler.new()
@@ -722,8 +722,8 @@ func _verify_horn_charge_and_bomb_runtime() -> void:
 		_expect(is_equal_approx(abs(float(bomb_status_data.get("knockback_vel", 0.0))), 50.0), "strawberry bomb knockback should match the reference")
 		var bomb_shake: Dictionary = feedback.screen_shakes.back() if not feedback.screen_shakes.is_empty() else {}
 		_expect(
-			is_equal_approx(float(bomb_shake.get("amount", 0.0)), 8.0 / 30.0)
-			and is_equal_approx(float(bomb_shake.get("intensity", 0.0)), 12.0 * 9.0 / 35.0),
+			is_equal_approx(float(bomb_shake.get("amount", 0.0)), 8.0 / 60.0)
+			and is_equal_approx(float(bomb_shake.get("intensity", 0.0)), 12.0),
 			"strawberry bomb boss hit should trigger the Python-parity screen shake (8f/12)"
 		)
 		runtime.update(owner, registry, 4.0)

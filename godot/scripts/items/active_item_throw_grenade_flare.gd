@@ -212,11 +212,14 @@ func trigger_grenade_explosion(controller: Object, owner: Object, registry: Obje
 	_destroy_stage2_rocks_in_explosion(owner, registry, explosion_center, radius, "grenade")
 
 	var feedback: Object = _get_instance(registry, "battle_feedback_state")
-	if feedback != null and feedback.has_method("max_screen_shake"):
-		feedback.max_screen_shake(
-			_get_float(controller, "GRENADE_SCREEN_SHAKE_AMOUNT", 40.0 / 30.0),
-			_get_float(controller, "GRENADE_SCREEN_SHAKE_INTENSITY", 9.0)
-		)
+	if feedback != null:
+		var shake_duration := _get_float(controller, "GRENADE_SCREEN_SHAKE_DURATION", 40.0 / 60.0)
+		var shake_peak_x := _get_float(controller, "GRENADE_SCREEN_SHAKE_PEAK_X", 12.0)
+		var shake_peak_y := _get_float(controller, "GRENADE_SCREEN_SHAKE_PEAK_Y", 10.0)
+		if feedback.has_method("max_decaying_screen_shake"):
+			feedback.max_decaying_screen_shake(shake_duration, shake_peak_x, shake_peak_y)
+		elif feedback.has_method("max_screen_shake"):
+			feedback.max_screen_shake(shake_duration, maxf(shake_peak_x, shake_peak_y))
 
 	var audio: Object = _get_instance(registry, "game_audio")
 	if audio != null and audio.has_method("play_grenade_explosion"):

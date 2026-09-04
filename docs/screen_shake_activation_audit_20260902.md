@@ -3,16 +3,31 @@
 ## 범위와 계수
 
 `godot/scripts/**/*.gd`에서 `set_screen_shake`, `max_screen_shake`,
-`max_sustained_screen_shake`를 전수 검색했다. 검색 결과 80줄에서 API 정의 3줄,
+`max_sustained_screen_shake`, `max_decaying_screen_shake`를 전수 검색했다. 검색 결과의
+API 정의는 4개이며,
 같은 이벤트의 `max`/`set` 호환 분기 중복 15줄, 현재 어떤 생산 소비자도 참조하지
 않는 `commando_supply_drop_crash_response.gd`의 휴면 헬퍼 1줄을 제외하면 생산
 활성점은 61개다. 휴면 헬퍼는 삭제하지 않았으며 재연결 시 별도 활성점으로 다시
 감사해야 한다.
 
-이번 변경에서 Python 원본 대응점은 `frames / 60.0`, `intensity_px`로 복원했다.
+R6 재감사에서 폭화탄·바주카는 축별 선형 감쇠 채널로, 딸기 3종은 사각 채널의
+`frames / 60.0`, `intensity_px`로 복원했다.
 Godot 전용 값은 범위 확장을 피하려고 유지했다. 아래의 `검토` 표시는 새 사각
 포락에서 2px 미만일 수 있어 2px로 올릴지 호출 자체를 제거할지 연출 판단이
 필요하다는 뜻이다.
+
+## R6 보정 선례 전수 재검색 (2026-09-05)
+
+| 검색식 | 생산 호출자 결과 | 판정 |
+|---|---:|---|
+| `40.0 / 30.0` 및 화면 흔들림 문맥의 `/ 30.0` | 0 | 옛 2배 길이 보정 제거 |
+| `9.0 / 35.0` | 0 | 옛 35px→9px 강도 보정 제거 |
+| `GRENADE_SCREEN_SHAKE` | 폭화탄 정본 3상수와 그 소비/씰만 존재 | 타 호출자의 보정 선례 재사용 없음 |
+
+딸기 원본 근거는 현재 레거시 정본 `pingfighter.py:43284-43285`,
+`:43302-43303`, `:43589-43590`이다. 폭화탄은 `:54445`, `:95861-95866`,
+바주카는 `:112103`, `:95854-95859`에서 재도출했다. 폭렬화통은 공용 사각
+채널 원본과 일치하므로 이번 배치에서 값을 바꾸지 않았다.
 
 ## 생산 활성점 61개
 
@@ -26,8 +41,8 @@ Godot 전용 값은 범위 확장을 피하려고 유지했다. 아래의 `검�
 | 6 | `cheongringwi_vision_chosik_state.gd` 지맥 진입 | 계산식 | 유지 |
 | 7 | `cheongringwi_vision_chosik_state.gd` 지맥 펄스 | `0.040+ratio*0.025, 1.6+ratio*1.2` | 검토 |
 | 8 | `cheongringwi_vision_chosik_state.gd` 지맥 종료 | 계산식 | 유지 |
-| 9 | `commando_firearm_hit_feedback_dispatcher.gd` 총기 프로필 | 프로필, 기본 `0.04, 1.2` | 검토 |
-| 10 | `commando_firearm_hit_feedback_dispatcher.gd` 폭발 프로필 | 화력지원/바주카 상수 | 유지 |
+| 9 | `commando_firearm_hit_feedback_dispatcher.gd` 총기 프로필 | 프로필, 기본 `0.04, 1.2` 사각(바주카 전용 감쇠와 분리) | 검토 |
+| 10 | `commando_firearm_hit_feedback_dispatcher.gd` 폭발 프로필 | 화력지원 사각 유지 / 바주카 `10/60`, X `6`, Y `4.8` 감쇠 | 바주카 원본 복원 |
 | 11 | `lingpet_bomb_surprise_skill.gd` 소폭발 | `0.035, 0.80` | 검토 |
 | 12 | `lingpet_bomb_surprise_skill.gd` 대폭발 | `0.080, 1.40` | 검토 |
 | 13 | `blacksmith_thor_shield_state.gd` 방패 접촉 | `0.018, 0.55` | 검토 |
@@ -42,8 +57,8 @@ Godot 전용 값은 범위 확장을 피하려고 유지했다. 아래의 `검�
 | 22 | `stage3_teddy_bear_boss_state.gd` 테디 타격 | `0.10, 5.0` | 유지 |
 | 23 | `stage3_psychoball_state.gd` 사이코볼 | `0.12, 7.0` | 유지 |
 | 24 | `stage5_hongryun_state.gd` 홍련 연출 | `0.05*scale, 1.2*scale` | 검토 |
-| 25 | `active_item_throw_grenade_flare.gd` 섬광탄 | 계산식 | 유지 |
-| 26 | `active_item_throw_dynamite.gd` 다이너마이트 | `0.67, 35.0` | 유지 |
+| 25 | `active_item_throw_grenade_flare.gd` 폭화탄 | `40/60`, X `12`, Y `10` 감쇠 | 원본 복원 |
+| 26 | `active_item_throw_dynamite.gd` 폭렬화통 | `0.67, 35.0` 사각 | 값 불변(판정 대기) |
 | 27 | `active_item_throw_molotov.gd` 주 폭발 | `0.10, 3.0` | 유지 |
 | 28 | `active_item_throw_molotov.gd` 잔불 | `0.05, 1.5` | 검토 |
 | 29 | `active_item_throw_spider_mine.gd` 거미 지뢰 | `0.18/0.08, 5.0/2.0` | 유지 |
@@ -53,9 +68,9 @@ Godot 전용 값은 범위 확장을 피하려고 유지했다. 아래의 `검�
 | 33 | `stage2_boss_rage_coordinator.gd` 분노 | `duration_sec, strength` | 동적 유지 |
 | 34 | `stage2_molewang_boss_state.gd` 몰왕 | `0.10, 4.0` | 유지 |
 | 35 | `stage2_quake_coordinator.gd` 지진 | `0.040+ratio*0.025, 1.6+ratio*1.2` | 검토 |
-| 36 | `horn_strawberry_bomb_state.gd` 딸기 폭탄 | `8/30, 12*9/35` | 유지 |
-| 37 | `horn_strawberry_eat_state.gd` 딸기 꼭지 | `12/30, 15*9/35` | 유지 |
-| 38 | `horn_strawberry_horn_charge_state.gd` 뿔 돌진 | `24/30, 9.0` | 유지 |
+| 36 | `horn_strawberry_bomb_state.gd` 딸기 폭탄 | `8/60, 12px` 사각 | 원본 복원 |
+| 37 | `horn_strawberry_eat_state.gd` 딸기 꼭지 | `12/60, 15px` 사각 | 원본 복원 |
+| 38 | `horn_strawberry_horn_charge_state.gd` 뿔 돌진 | `24/60, 35px` 사각 | 원본 복원 |
 | 39 | `stage2_rock_feedback_coordinator.gd` 바위 | `0.045, 2.2` | 유지 |
 | 40 | `mythic_item_audio_router.gd` 신화 아이템 공용 | `amount, intensity` | 동적 유지 |
 | 41 | `lingpet_solar_bolt_skill.gd` 태양탄 | `0.055, 2.0` | 유지 |

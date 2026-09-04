@@ -22,10 +22,9 @@ const PAINT_SLOW_MULTIPLIER := 1.0 - PAINT_SLOW_AMOUNT
 const PAINT_RADIUS := 28.0
 const EXPLOSION_DURATION_SEC := 0.5
 const SUPPRESS_WINDOW_FRAMES := 4.0
-# Python bomb-hit shake: screen_shake_timer=max(,8) frames, intensity=max(,12) px. Converted
-# with the grenade/dynamite precedent (Python 40f/35 -> Godot amount 40/30, intensity 9.0).
-const BOSS_HIT_SHAKE_AMOUNT := 8.0 / 30.0
-const BOSS_HIT_SHAKE_INTENSITY := 12.0 * 9.0 / 35.0
+# pingfighter.py:43302-43303 — 공용 사각 포락 max(timer, 8f), max(intensity, 12px).
+const BOSS_HIT_SHAKE_AMOUNT := 8.0 / 60.0
+const BOSS_HIT_SHAKE_INTENSITY := 12.0
 const SOURCE := "horn_strawberry_bomb"
 const PAINT_SOURCE := "horn_strawberry_bomb_paint"
 

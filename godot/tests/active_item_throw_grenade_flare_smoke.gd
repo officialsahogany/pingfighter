@@ -32,9 +32,13 @@ class FakeFeedback:
 	extends RefCounted
 
 	var shakes: Array[Vector2] = []
+	var decaying_shakes: Array[Vector3] = []
 
 	func max_screen_shake(amount: float, intensity: float) -> void:
 		shakes.append(Vector2(amount, intensity))
+
+	func max_decaying_screen_shake(duration_sec: float, peak_x_px: float, peak_y_px: float) -> void:
+		decaying_shakes.append(Vector3(duration_sec, peak_x_px, peak_y_px))
 
 
 class FakeRegistry:
@@ -127,17 +131,17 @@ func _verify_helper_owns_grenade_flare_impact_status() -> void:
 	_expect(is_equal_approx(controller.grenade_boss_knockback_vel, controller.GRENADE_BOSS_KNOCKBACK_POWER), "grenade helper should apply knockback direction")
 	_expect(registry.audio.calls == ["play_grenade_explosion"], "grenade helper should play explosion audio")
 	_expect(
-		registry.feedback.shakes == [Vector2(controller.GRENADE_SCREEN_SHAKE_AMOUNT, controller.GRENADE_SCREEN_SHAKE_INTENSITY)],
-		"grenade helper should request Python-parity explosion shake"
+		registry.feedback.decaying_shakes == [Vector3(
+			controller.GRENADE_SCREEN_SHAKE_DURATION,
+			controller.GRENADE_SCREEN_SHAKE_PEAK_X,
+			controller.GRENADE_SCREEN_SHAKE_PEAK_Y
+		)],
+		"grenade helper should request the Python-parity decaying explosion shake"
 	)
-	_expect(
-		is_equal_approx(controller.GRENADE_SCREEN_SHAKE_AMOUNT, 40.0 / 30.0),
-		"grenade explosion shake should preserve the original 40-frame decay"
-	)
-	_expect(
-		is_equal_approx(controller.GRENADE_SCREEN_SHAKE_AMOUNT * controller.GRENADE_SCREEN_SHAKE_INTENSITY, 12.0),
-		"grenade explosion shake should start near the original 12px horizontal offset"
-	)
+	_expect(registry.feedback.shakes.is_empty(), "grenade helper must not route the restored envelope through the square channel")
+	_expect(is_equal_approx(controller.GRENADE_SCREEN_SHAKE_DURATION, 40.0 / 60.0), "grenade decay should last the original 40 frames")
+	_expect(is_equal_approx(controller.GRENADE_SCREEN_SHAKE_PEAK_X, 12.0), "grenade decay should start at the original 12px X peak")
+	_expect(is_equal_approx(controller.GRENADE_SCREEN_SHAKE_PEAK_Y, 10.0), "grenade decay should start at the original 10px Y peak")
 
 	helper.update_explosion_zones(controller, 1.0 / 60.0)
 	_expect(
@@ -237,7 +241,7 @@ func _verify_controller_grenade_update_delegates_explosion() -> void:
 	_expect(controller.grenade_boss_stun_timer_frames > 0.0, "grenade update should apply boss stun")
 	_expect(controller.grenade_boss_knockback_timer_frames > 0.0, "grenade update should apply boss knockback")
 	_expect(registry.audio.calls == ["play_grenade_explosion"], "grenade update should play explosion audio")
-	_expect(registry.feedback.shakes.size() == 1, "grenade update should request screen shake")
+	_expect(registry.feedback.decaying_shakes.size() == 1, "grenade update should request decaying screen shake")
 
 
 func _verify_controller_flare_update_delegates_flash() -> void:

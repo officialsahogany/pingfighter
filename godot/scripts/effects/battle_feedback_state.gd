@@ -25,10 +25,14 @@ const SHAKE_TIMER_EPSILON := 0.000001
 
 var screen_shake := 0.0
 var screen_shake_intensity := 0.0
-# 두 타이머 채널 모두 원본 pygame처럼 duration 동안 전체 진폭을 유지한 뒤 하드 스톱한다.
-# 지속 채널은 천뢰격 전용 API 호환을 위해 남기며 최종 진폭은 둘의 max로 합친다.
+# 사각/지속 채널은 원본 pygame처럼 duration 동안 전체 진폭을 유지한 뒤 하드 스톱한다.
+# 감쇠 채널은 별도 X/Y 피크에서 0까지 선형 감쇠하며 최종 진폭은 축별 max로 합친다.
 var sustained_shake_timer := 0.0
 var sustained_shake_intensity := 0.0
+var decaying_shake_timer := 0.0
+var decaying_shake_duration := 0.0
+var decaying_shake_peak := Vector2.ZERO
+var decaying_shake_envelopes: Array[Dictionary] = []
 var fixed_shake_offset := Vector2.ZERO
 var gauge_flash_timer := 0.0
 var dash_flash_timer := 0.0
@@ -47,6 +51,14 @@ func update(delta: float, dash_token_max: int) -> void:
 	if sustained_shake_timer <= SHAKE_TIMER_EPSILON:
 		sustained_shake_timer = 0.0
 		sustained_shake_intensity = 0.0
+	var active_decaying_envelopes: Array[Dictionary] = []
+	for envelope in decaying_shake_envelopes:
+		var next_envelope := envelope.duplicate()
+		next_envelope["timer"] = maxf(0.0, float(next_envelope.get("timer", 0.0)) - delta)
+		if float(next_envelope.get("timer", 0.0)) > SHAKE_TIMER_EPSILON:
+			active_decaying_envelopes.append(next_envelope)
+	decaying_shake_envelopes = active_decaying_envelopes
+	_sync_decaying_shake_summary()
 	gauge_flash_timer = max(0.0, gauge_flash_timer - delta)
 	dash_flash_timer = max(0.0, dash_flash_timer - delta)
 	if dash_token_max != dash_prev_token_max:
@@ -62,6 +74,10 @@ func reset_round(dash_token_max: int) -> void:
 	screen_shake_intensity = 0.0
 	sustained_shake_timer = 0.0
 	sustained_shake_intensity = 0.0
+	decaying_shake_timer = 0.0
+	decaying_shake_duration = 0.0
+	decaying_shake_peak = Vector2.ZERO
+	decaying_shake_envelopes.clear()
 	gauge_flash_timer = 0.0
 	dash_flash_timer = 0.0
 	dash_divider_anim_progress = 1.0
@@ -83,6 +99,31 @@ func max_screen_shake(amount: float, intensity: float) -> void:
 func max_sustained_screen_shake(duration: float, intensity: float) -> void:
 	sustained_shake_timer = maxf(sustained_shake_timer, duration)
 	sustained_shake_intensity = maxf(sustained_shake_intensity, intensity)
+
+
+# X/Y 피크에서 0까지 duration초 동안 선형 감쇠한다. 재발동은 남은 시간과
+# 새 요청 시간을 max로 합쳐 pygame의 max(timer, frames) 규칙을 보존한다.
+func max_decaying_screen_shake(duration_sec: float, peak_x_px: float, peak_y_px: float) -> void:
+	var safe_duration := maxf(0.0, duration_sec)
+	var safe_peak := Vector2(maxf(0.0, peak_x_px), maxf(0.0, peak_y_px))
+	if safe_duration <= SHAKE_TIMER_EPSILON or safe_peak == Vector2.ZERO:
+		return
+	for index in range(decaying_shake_envelopes.size()):
+		var envelope := decaying_shake_envelopes[index]
+		var envelope_peak: Vector2 = envelope.get("peak", Vector2.ZERO)
+		if not envelope_peak.is_equal_approx(safe_peak):
+			continue
+		envelope["timer"] = maxf(float(envelope.get("timer", 0.0)), safe_duration)
+		envelope["duration"] = maxf(float(envelope.get("duration", 0.0)), safe_duration)
+		decaying_shake_envelopes[index] = envelope
+		_sync_decaying_shake_summary()
+		return
+	decaying_shake_envelopes.append({
+		"timer": safe_duration,
+		"duration": safe_duration,
+		"peak": safe_peak,
+	})
+	_sync_decaying_shake_summary()
 
 
 func push_fixed_shake_offset(offset: Vector2) -> void:
@@ -176,24 +217,63 @@ func _start_gamepad_vibration(vibration: Dictionary) -> bool:
 
 
 func get_shake_offset() -> Vector2:
-	var amplitude := get_shake_amplitude()
+	var amplitude := get_shake_amplitude_axes()
 	var random_offset := Vector2.ZERO
-	if amplitude > 0.0:
+	if amplitude != Vector2.ZERO:
 		random_offset = Vector2(
-			randf_range(-amplitude, amplitude),
-			randf_range(-amplitude, amplitude)
+			randf_range(-amplitude.x, amplitude.x),
+			randf_range(-amplitude.y, amplitude.y)
 		)
 	return fixed_shake_offset + random_offset
 
 
-# 두 채널 모두 타이머가 살아 있는 동안 설정 진폭 그대로 쓴다.
+# 스칼라 API는 기존 소비자 호환용이며 축별 최댓값을 반환한다.
 func get_shake_amplitude() -> float:
-	var amplitude := 0.0
+	var amplitude_axes := get_shake_amplitude_axes()
+	return maxf(amplitude_axes.x, amplitude_axes.y)
+
+
+func get_shake_amplitude_axes() -> Vector2:
+	var square_amplitude := 0.0
 	if screen_shake > 0.0:
-		amplitude = screen_shake_intensity
+		square_amplitude = screen_shake_intensity
 	if sustained_shake_timer > 0.0:
-		amplitude = maxf(amplitude, sustained_shake_intensity)
+		square_amplitude = maxf(square_amplitude, sustained_shake_intensity)
+	var amplitude := Vector2(square_amplitude, square_amplitude)
+	var decaying_amplitude := get_decaying_shake_amplitude()
+	return Vector2(
+		maxf(amplitude.x, decaying_amplitude.x),
+		maxf(amplitude.y, decaying_amplitude.y)
+	)
+
+
+func get_decaying_shake_amplitude() -> Vector2:
+	var amplitude := Vector2.ZERO
+	for envelope in decaying_shake_envelopes:
+		var duration := float(envelope.get("duration", 0.0))
+		if duration <= SHAKE_TIMER_EPSILON:
+			continue
+		var remaining_ratio := clampf(float(envelope.get("timer", 0.0)) / duration, 0.0, 1.0)
+		var envelope_amplitude: Vector2 = envelope.get("peak", Vector2.ZERO) * remaining_ratio
+		amplitude = Vector2(
+			maxf(amplitude.x, envelope_amplitude.x),
+			maxf(amplitude.y, envelope_amplitude.y)
+		)
 	return amplitude
+
+
+func _sync_decaying_shake_summary() -> void:
+	decaying_shake_timer = 0.0
+	decaying_shake_duration = 0.0
+	decaying_shake_peak = Vector2.ZERO
+	for envelope in decaying_shake_envelopes:
+		decaying_shake_timer = maxf(decaying_shake_timer, float(envelope.get("timer", 0.0)))
+		decaying_shake_duration = maxf(decaying_shake_duration, float(envelope.get("duration", 0.0)))
+		var envelope_peak: Vector2 = envelope.get("peak", Vector2.ZERO)
+		decaying_shake_peak = Vector2(
+			maxf(decaying_shake_peak.x, envelope_peak.x),
+			maxf(decaying_shake_peak.y, envelope_peak.y)
+		)
 
 
 func get_gauge_flash_timer() -> float:

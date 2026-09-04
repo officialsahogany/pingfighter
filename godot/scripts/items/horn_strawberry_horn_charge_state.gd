@@ -17,10 +17,9 @@ const BOSS_KNOCKBACK_FRAMES := 36.0
 const BOSS_KNOCKBACK_DECAY := 0.86
 const SUPPRESS_WINDOW_FRAMES := 4.0
 const TRAIL_LIFE_SEC := 0.28
-# Python impact shake: screen_shake_timer=24 frames, intensity=35 px. Converted with
-# the grenade/dynamite precedent (Python 40f/35 -> Godot amount 40/30, intensity 9.0).
-const IMPACT_SHAKE_AMOUNT := 24.0 / 30.0
-const IMPACT_SHAKE_INTENSITY := 9.0
+# pingfighter.py:43589-43590 — 공용 사각 포락 24f, 35px.
+const IMPACT_SHAKE_AMOUNT := 24.0 / 60.0
+const IMPACT_SHAKE_INTENSITY := 35.0
 const SOURCE := "horn_strawberry_horn_charge"
 
 const PHASE_NONE := ""

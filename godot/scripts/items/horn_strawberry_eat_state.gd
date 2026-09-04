@@ -15,10 +15,9 @@ const STEM_STUN_SEC := 0.3
 const STEM_KNOCKBACK := 32.2
 const STEM_KNOCKBACK_FRAMES := 18.0
 const STEM_KNOCKBACK_DECAY := 0.86
-# Python stem-hit shake: screen_shake_timer=12 frames, intensity=15 px. Converted with
-# the grenade/dynamite precedent (Python 40f/35 -> Godot amount 40/30, intensity 9.0).
-const STEM_HIT_SHAKE_AMOUNT := 12.0 / 30.0
-const STEM_HIT_SHAKE_INTENSITY := 15.0 * 9.0 / 35.0
+# pingfighter.py:43284-43285 — 공용 사각 포락 12f, 15px.
+const STEM_HIT_SHAKE_AMOUNT := 12.0 / 60.0
+const STEM_HIT_SHAKE_INTENSITY := 15.0
 const STEM_SOURCE := "horn_strawberry_stem"
 
 var eating := false
