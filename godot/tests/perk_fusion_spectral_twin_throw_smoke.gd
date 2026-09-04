@@ -26,7 +26,14 @@ const EI1_SHEET_ROWS := 1
 const EI1_SHEET_FRAMES := 8
 const EI1_FRAME_SIZE := 128
 const RNG_PROBE_SEED := 20260905
-const RNG_PROBE_DEPTH := 512
+const RNG_PROBE_DEPTH := 8192
+# 프로덕션 update_boomerangs 를 관통시킬 생명주기 구간. trail 은 outgoing·returning
+# 양쪽에서 매 프레임 돌고, ball 충돌은 spawn_break_particles 경로를 연다.
+const LIFECYCLE_SCENARIOS: Array[Dictionary] = [
+	{"label": "outgoing+trail", "phase": "outgoing", "ball": false},
+	{"label": "returning+trail", "phase": "returning", "ball": false},
+	{"label": "collision-break", "phase": "outgoing", "ball": true},
+]
 
 var _failures: Array[String] = []
 var _boomerang_return_payloads: Array[Dictionary] = []
@@ -38,6 +45,8 @@ class FakeOwner:
 	var player_pos := Vector2(300.0, 680.0)
 	var boss_pos := Vector2(330.0, 25.0)
 	var active_item_slots: Array = []
+	var ball_active := false
+	var ball_pos := Vector2(-999.0, -999.0)
 
 
 class FakeRuntimePerkState:
@@ -142,6 +151,7 @@ func _init() -> void:
 	_verify_dispatch_consumes_no_extra_authoritative_rng()
 	_verify_clone_rng_is_deterministic()
 	_verify_clone_lifecycle_consumes_no_authoritative_rng()
+	_verify_clone_derived_payload_inherits_rng()
 
 	if _failures.is_empty():
 		print("perk_fusion_spectral_twin_throw_smoke: ok")
@@ -538,9 +548,41 @@ func _verify_clone_rng_is_deterministic() -> void:
 	)
 
 
-# 스폰 이후 라이프사이클(부메랑 곡선 갱신)도 허상은 전역 난수열을 밀면 안 된다.
-# 허상 부메랑만 업데이트를 돌려 권위 드로우가 0 인지 잰다. 원본은 기존 전역 경로 유지.
+# 스폰 이후 라이프사이클도 허상은 전역 난수열을 밀면 안 된다. update_outgoing 만
+# 재면 spawn_trail_particle / spawn_break_particles 를 놓치므로, 프로덕션
+# update_boomerangs 를 outgoing·returning·트레일·충돌파괴 구간으로 관통시킨다.
 func _verify_clone_lifecycle_consumes_no_authoritative_rng() -> void:
+	var pair: Dictionary = _spawn_boomerang_pair()
+	if pair.is_empty():
+		return
+	var real_boomerang: Dictionary = pair["real"]
+	var spectral_boomerang: Dictionary = pair["spectral"]
+	_expect(
+		real_boomerang.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null) == null,
+		"the real boomerang must keep using the global authoritative stream"
+	)
+	_expect(
+		spectral_boomerang.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null) is RandomNumberGenerator,
+		"the spectral boomerang must carry its clone RNG into its lifecycle payload"
+	)
+	for scenario: Dictionary in LIFECYCLE_SCENARIOS:
+		var label := str(scenario.get("label", ""))
+		var phase := str(scenario.get("phase", "outgoing"))
+		var ball := bool(scenario.get("ball", false))
+		var spectral_draws := _update_boomerangs_draws(spectral_boomerang, phase, ball)
+		var real_draws := _update_boomerangs_draws(real_boomerang, phase, ball)
+		print("spectral_twin_throw lifecycle: %s spectral=%d real=%d" % [label, spectral_draws, real_draws])
+		_expect(
+			spectral_draws == 0,
+			"%s: the spectral boomerang lifecycle must consume zero authoritative RNG (got %d)" % [label, spectral_draws]
+		)
+		_expect(
+			real_draws > 0,
+			"counterproof %s: the real boomerang lifecycle must still draw from the authoritative stream (got %d)" % [label, real_draws]
+		)
+
+
+func _spawn_boomerang_pair() -> Dictionary:
 	var controller := ActiveItemThrowController.new()
 	controller._release_pending_throw(
 		FakeOwner.new(),
@@ -549,26 +591,125 @@ func _verify_clone_lifecycle_consumes_no_authoritative_rng() -> void:
 	)
 	_expect(controller.boomerangs.size() == 2, "the lifecycle seal needs both the real and the spectral boomerang")
 	if controller.boomerangs.size() != 2:
-		return
-	var real_boomerang: Dictionary = controller.boomerangs[0]
-	var spectral_boomerang: Dictionary = controller.boomerangs[1]
-	_expect(
-		not real_boomerang.has(ActiveItemThrowPolicy.CLONE_RNG_KEY) or real_boomerang.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null) == null,
-		"the real boomerang must keep using the global authoritative stream"
-	)
-	_expect(
-		spectral_boomerang.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null) is RandomNumberGenerator,
-		"the spectral boomerang must carry its clone RNG into its lifecycle payload"
-	)
-	var spectral_update := func() -> void:
-		controller.throw_boomerang.update_outgoing(controller, spectral_boomerang, Rect2(Vector2(330.0, 25.0), Vector2(100.0, 40.0)), 1.0)
-	var real_update := func() -> void:
-		controller.throw_boomerang.update_outgoing(controller, real_boomerang, Rect2(Vector2(330.0, 25.0), Vector2(100.0, 40.0)), 1.0)
-	_expect(
-		_authoritative_draws(spectral_update) == 0,
-		"the spectral boomerang curve update must consume zero authoritative RNG"
-	)
-	_expect(
-		_authoritative_draws(real_update) > 0,
-		"counterproof: the real boomerang curve update must still draw from the authoritative stream"
-	)
+		return {}
+	return {
+		"real": (controller.boomerangs[0] as Dictionary).duplicate(true),
+		"spectral": (controller.boomerangs[1] as Dictionary).duplicate(true),
+	}
+
+
+func _update_boomerangs_draws(template: Dictionary, phase: String, ball_active: bool) -> int:
+	var controller := ActiveItemThrowController.new()
+	var owner := FakeOwner.new()
+	var registry := FakeRegistry.new(FakeRuntimePerkState.new(true))
+	var entry: Dictionary = template.duplicate(true)
+	entry["phase"] = phase
+	if phase == "returning":
+		# 스폰 위치는 플레이어 중심이라 그대로 두면 첫 프레임에 회수돼 트레일을
+		# 타지 않는다. 실제 귀환 비행 중간 지점으로 옮겨 트레일 구간을 연다.
+		entry["position"] = Vector2(380.0, 260.0)
+		entry["start_position"] = Vector2(380.0, 260.0)
+	controller.boomerangs.clear()
+	controller.boomerangs.append(entry)
+	owner.ball_active = ball_active
+	if ball_active:
+		var raw_pos: Variant = entry.get("position", Vector2.ZERO)
+		owner.ball_pos = raw_pos if raw_pos is Vector2 else Vector2.ZERO
+	var action := func() -> void:
+		controller.throw_boomerang.update_boomerangs(
+			controller,
+			owner,
+			registry,
+			0.001,
+			Callable(self, "_collect_no_items"),
+			Callable(self, "_capture_boomerang_return")
+		)
+	return _authoritative_draws(action)
+
+
+# 허상에서 파생된 지대·함정(최루 연막 존, 화염병 화염지대, 비누 착지)도 클론 전용
+# 난수원을 물려받아야 한다. 실제 update 경로로 투사체 → 파생 payload 전환을 일으켜
+# 키 상속과 권위 드로우를 함께 잰다.
+func _verify_clone_derived_payload_inherits_rng() -> void:
+	_check_derived_payload("tear_gas", "tear_gas_projectiles", "tear_gas_zones")
+	_check_derived_payload("molotov", "molotovs", "molotov_fire_zones")
+	_check_derived_payload("soap", "soap_projectiles", "landed_soaps")
+
+
+func _check_derived_payload(item_name: String, projectile_field: String, derived_field: String) -> void:
+	for spectral: bool in [false, true]:
+		var controller := ActiveItemThrowController.new()
+		var owner := FakeOwner.new()
+		var registry := FakeRegistry.new(FakeRuntimePerkState.new(true))
+		controller._release_pending_throw(owner, _pending_throw(item_name, 0.0), registry)
+		var projectiles: Array = controller.get(projectile_field)
+		_expect(projectiles.size() == 2, "%s should hold the real and the spectral projectile" % item_name)
+		if projectiles.size() != 2:
+			return
+		var chosen: Dictionary = projectiles[1] if spectral else projectiles[0]
+		var has_rng: bool = chosen.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null) is RandomNumberGenerator
+		_expect(
+			has_rng == spectral,
+			"%s projectile clone RNG presence should be %s (spectral=%s)" % [item_name, spectral, spectral]
+		)
+		if item_name == "soap":
+			# update_soaps 는 같은 틱에 update_landed 까지 돈다. 기본 FakeOwner 보스는
+			# 착지 지점과 겹쳐 방금 생긴 함정을 즉시 밟아 없애므로, 자연 비행·착지를
+			# 관측하려면 보스를 착지선에서 치워 둔다.
+			owner.boss_pos = Vector2(20.0, 700.0)
+		_force_derived_transition(item_name, chosen, controller)
+		projectiles.clear()
+		projectiles.append(chosen)
+		# 파생 전환은 아이템마다 필요한 프레임 수가 다르다. 프로덕션 update 를 실제로
+		# 반복 호출해 파생 payload 가 생길 때까지 진행시킨다(강제 주입이 아니다).
+		var draws := _authoritative_draws(
+			func() -> void:
+				for _step in range(600):
+					_advance_item(controller, owner, registry, item_name, chosen)
+					if not (controller.get(derived_field) as Array).is_empty():
+						return
+		)
+		var derived: Array = controller.get(derived_field)
+		_expect(derived.size() >= 1, "%s should have produced its derived payload (got %d)" % [item_name, derived.size()])
+		if derived.size() >= 1:
+			var payload: Dictionary = derived[0]
+			var payload_has_rng: bool = payload.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null) is RandomNumberGenerator
+			_expect(
+				payload_has_rng == spectral,
+				"%s derived payload must inherit the clone RNG only for the spectral copy" % item_name
+			)
+		print("spectral_twin_throw derived: %s spectral=%s draws=%d" % [item_name, spectral, draws])
+		if spectral:
+			_expect(
+				draws == 0,
+				"%s: the spectral derived payload lifecycle must consume zero authoritative RNG (got %d)" % [item_name, draws]
+			)
+		else:
+			_expect(
+				draws > 0,
+				"counterproof %s: the real derived payload lifecycle must still draw from the authoritative stream (got %d)" % [item_name, draws]
+			)
+
+
+func _force_derived_transition(item_name: String, projectile: Dictionary, controller: Object) -> void:
+	match item_name:
+		"tear_gas":
+			projectile["arrived"] = true
+			projectile["emitted"] = false
+			projectile["timer_frames"] = 100000.0
+		"molotov":
+			projectile["target_y"] = 10000.0
+		"soap":
+			# 비누는 강제 주입 없이 실제 비행으로 착지시킨다(controller 상수는
+			# Object.get() 으로 읽히지 않아 강제값이 오히려 경로를 왜곡했다).
+			pass
+
+
+func _advance_item(controller: Object, owner: Object, registry: Object, item_name: String, projectile: Dictionary) -> void:
+	match item_name:
+		"tear_gas":
+			controller.throw_tear_gas.update_projectiles(controller, owner, registry, 1.0 / 60.0)
+		"molotov":
+			controller.throw_molotov.update_molotovs(controller, owner, registry, 1.0 / 60.0)
+		"soap":
+			controller.throw_soap.update_soaps(controller, owner, registry, 1.0 / 60.0)

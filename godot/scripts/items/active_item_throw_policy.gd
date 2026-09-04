@@ -58,3 +58,10 @@ static func clone_randf(pending_throw: Dictionary) -> float:
 	if rng_value is RandomNumberGenerator:
 		return (rng_value as RandomNumberGenerator).randf()
 	return randf()
+
+
+static func clone_randi(pending_throw: Dictionary) -> int:
+	var rng_value: Variant = pending_throw.get(CLONE_RNG_KEY, null)
+	if rng_value is RandomNumberGenerator:
+		return (rng_value as RandomNumberGenerator).randi()
+	return randi()

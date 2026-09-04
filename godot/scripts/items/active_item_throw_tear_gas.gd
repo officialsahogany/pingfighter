@@ -26,6 +26,7 @@ func throw_tear_gas(controller: Object, owner: Object, pending_throw: Dictionary
 		"emitted": false,
 		"arrived": false,
 		"trail": [start_pos],
+		ActiveItemThrowPolicy.CLONE_RNG_KEY: pending_throw.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null),
 	})
 
 	_play_throw_audio(registry)
@@ -98,7 +99,7 @@ func update_projectiles(controller: Object, owner: Object, registry: Object, del
 			projectile["timer_frames"] = timer_frames
 			if timer_frames >= _get_float(controller, "TEAR_GAS_ARMED_DELAY_FRAMES"):
 				projectile["emitted"] = true
-				trigger_zone(controller, registry, pos, owner)
+				trigger_zone(controller, registry, pos, owner, projectile)
 				continue
 			projectiles[write_index] = projectile
 			write_index += 1
@@ -203,7 +204,7 @@ func update_zones(controller: Object, owner: Object, registry: Object, delta: fl
 		zones.resize(write_index)
 
 
-func trigger_zone(controller: Object, registry: Object, center: Vector2, owner: Object = null) -> void:
+func trigger_zone(controller: Object, registry: Object, center: Vector2, owner: Object = null, source: Dictionary = {}) -> void:
 	var duration_frames: float = _get_commando_duration_frames(
 		controller,
 		registry,
@@ -226,6 +227,9 @@ func trigger_zone(controller: Object, registry: Object, center: Vector2, owner: 
 		"particles": [],
 		"spawn_timer": 0.0,
 		"boss_in_gas": false,
+		# 허상에서 파생된 존은 클론 전용 난수원을 그대로 물려받아, 존 파티클까지
+		# 권위 난수열을 밀지 않는다. 실체 존은 키가 null 이라 전역 폴백을 탄다.
+		ActiveItemThrowPolicy.CLONE_RNG_KEY: source.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null),
 	}
 	_seed_initial_particles(controller, gas_zone, zone_center)
 	_get_array(controller, "tear_gas_zones").append(gas_zone)
@@ -335,68 +339,72 @@ func _build_stage4_deps(registry: Object) -> Dictionary:
 func _seed_initial_particles(controller: Object, zone: Dictionary, center: Vector2) -> void:
 	var particles: Array = zone.get("particles", [])
 	for _i in range(16):
-		var side := -1.0 if randf() < 0.5 else 1.0
+		var side := -1.0 if ActiveItemThrowPolicy.clone_randf(zone) < 0.5 else 1.0
 		_append_particle(
 			controller,
 			particles,
 			center,
-			Vector2(randf_range(-20.0, 20.0), randf_range(-5.0, 5.0)),
-			Vector2(side * randf_range(1.5, 4.5), randf_range(-0.8, -0.1)),
-			randf_range(18.0, 35.0),
-			randf_range(90.0, 160.0),
+			Vector2(ActiveItemThrowPolicy.clone_randf_range(zone, -20.0, 20.0), ActiveItemThrowPolicy.clone_randf_range(zone, -5.0, 5.0)),
+			Vector2(side * ActiveItemThrowPolicy.clone_randf_range(zone, 1.5, 4.5), ActiveItemThrowPolicy.clone_randf_range(zone, -0.8, -0.1)),
+			ActiveItemThrowPolicy.clone_randf_range(zone, 18.0, 35.0),
+			ActiveItemThrowPolicy.clone_randf_range(zone, 90.0, 160.0),
 			160.0,
 			"smoke_cloud",
-			randf_range(1.3, 2.0),
+			ActiveItemThrowPolicy.clone_randf_range(zone, 1.3, 2.0),
 			0.0,
-			1.0
+			1.0,
+			zone
 		)
 	for _i in range(7):
 		_append_particle(
 			controller,
 			particles,
 			center,
-			Vector2(randf_range(-40.0, 40.0), randf_range(-3.0, 3.0)),
-			Vector2(randf_range(-0.5, 0.5), randf_range(-1.8, -0.4)),
-			randf_range(8.0, 18.0),
-			randf_range(50.0, 100.0),
+			Vector2(ActiveItemThrowPolicy.clone_randf_range(zone, -40.0, 40.0), ActiveItemThrowPolicy.clone_randf_range(zone, -3.0, 3.0)),
+			Vector2(ActiveItemThrowPolicy.clone_randf_range(zone, -0.5, 0.5), ActiveItemThrowPolicy.clone_randf_range(zone, -1.8, -0.4)),
+			ActiveItemThrowPolicy.clone_randf_range(zone, 8.0, 18.0),
+			ActiveItemThrowPolicy.clone_randf_range(zone, 50.0, 100.0),
 			100.0,
 			"smoke_pillar",
-			randf_range(0.5, 0.8),
+			ActiveItemThrowPolicy.clone_randf_range(zone, 0.5, 0.8),
 			0.3,
-			1.0
+			1.0,
+			zone
 		)
 	for _i in range(6):
-		var angle: float = randf_range(0.0, TAU)
-		var speed: float = randf_range(1.0, 5.0)
+		var angle: float = ActiveItemThrowPolicy.clone_randf_range(zone, 0.0, TAU)
+		var speed: float = ActiveItemThrowPolicy.clone_randf_range(zone, 1.0, 5.0)
 		_append_particle(
 			controller,
 			particles,
 			center,
-			Vector2(randf_range(-15.0, 15.0), randf_range(-5.0, 5.0)),
+			Vector2(ActiveItemThrowPolicy.clone_randf_range(zone, -15.0, 15.0), ActiveItemThrowPolicy.clone_randf_range(zone, -5.0, 5.0)),
 			Vector2(cos(angle) * speed, sin(angle) * speed * 0.5 - 0.5),
-			randf_range(2.0, 6.0),
-			randf_range(20.0, 50.0),
+			ActiveItemThrowPolicy.clone_randf_range(zone, 2.0, 6.0),
+			ActiveItemThrowPolicy.clone_randf_range(zone, 20.0, 50.0),
 			50.0,
 			"smoke_wisp",
 			1.0,
 			0.5,
-			1.0
+			1.0,
+			zone
 		)
 	for _i in range(3):
-		var angle: float = randf_range(0.0, TAU)
+		var angle: float = ActiveItemThrowPolicy.clone_randf_range(zone, 0.0, TAU)
 		_append_particle(
 			controller,
 			particles,
 			center,
-			Vector2(cos(angle) * randf_range(5.0, 15.0), sin(angle) * randf_range(3.0, 8.0)),
-			Vector2(cos(angle) * randf_range(2.0, 5.0), sin(angle) * randf_range(0.5, 2.0) - 0.8),
-			randf_range(3.0, 7.0),
-			randf_range(40.0, 80.0),
+			Vector2(cos(angle) * ActiveItemThrowPolicy.clone_randf_range(zone, 5.0, 15.0), sin(angle) * ActiveItemThrowPolicy.clone_randf_range(zone, 3.0, 8.0)),
+			Vector2(cos(angle) * ActiveItemThrowPolicy.clone_randf_range(zone, 2.0, 5.0), sin(angle) * ActiveItemThrowPolicy.clone_randf_range(zone, 0.5, 2.0) - 0.8),
+			ActiveItemThrowPolicy.clone_randf_range(zone, 3.0, 7.0),
+			ActiveItemThrowPolicy.clone_randf_range(zone, 40.0, 80.0),
 			80.0,
 			"smoke_tendril",
-			randf_range(1.5, 3.0),
+			ActiveItemThrowPolicy.clone_randf_range(zone, 1.5, 3.0),
 			0.7,
-			1.0
+			1.0,
+			zone
 		)
 	zone["particles"] = particles
 
@@ -408,70 +416,74 @@ func _seed_particles(controller: Object, zone: Dictionary, center: Vector2, coun
 	var radius_x: float = max(1.0, float(zone.get("radius_x", 30.0)))
 	var radius_y: float = max(1.0, float(zone.get("radius", 30.0)))
 	for _i in range(spawn_count):
-		var roll: float = randf()
+		var roll: float = ActiveItemThrowPolicy.clone_randf(zone)
 		if roll < 0.48:
-			var side := -1.0 if randf() < 0.5 else 1.0
-			var angle: float = randf_range(0.0, TAU)
+			var side := -1.0 if ActiveItemThrowPolicy.clone_randf(zone) < 0.5 else 1.0
+			var angle: float = ActiveItemThrowPolicy.clone_randf_range(zone, 0.0, TAU)
 			_append_particle(
 				controller,
 				particles,
 				center,
-				Vector2(cos(angle) * randf_range(0.0, radius_x * 0.6), sin(angle) * randf_range(0.0, radius_y * 0.5)),
-				Vector2(side * randf_range(0.3, 1.5), randf_range(-0.5, -0.05)),
-				randf_range(20.0, 42.0),
-				randf_range(50.0, 110.0),
+				Vector2(cos(angle) * ActiveItemThrowPolicy.clone_randf_range(zone, 0.0, radius_x * 0.6), sin(angle) * ActiveItemThrowPolicy.clone_randf_range(zone, 0.0, radius_y * 0.5)),
+				Vector2(side * ActiveItemThrowPolicy.clone_randf_range(zone, 0.3, 1.5), ActiveItemThrowPolicy.clone_randf_range(zone, -0.5, -0.05)),
+				ActiveItemThrowPolicy.clone_randf_range(zone, 20.0, 42.0),
+				ActiveItemThrowPolicy.clone_randf_range(zone, 50.0, 110.0),
 				110.0,
 				"smoke_cloud",
-				randf_range(1.3, 2.0),
+				ActiveItemThrowPolicy.clone_randf_range(zone, 1.3, 2.0),
 				0.0,
-				1.0
+				1.0,
+				zone
 			)
 		elif roll < 0.70:
 			_append_particle(
 				controller,
 				particles,
 				center,
-				Vector2(randf_range(-radius_x * 0.4, radius_x * 0.4), randf_range(-radius_y * 0.2, radius_y * 0.2)),
-				Vector2(randf_range(-0.4, 0.4), randf_range(-1.5, -0.3)),
-				randf_range(6.0, 15.0),
-				randf_range(35.0, 70.0),
+				Vector2(ActiveItemThrowPolicy.clone_randf_range(zone, -radius_x * 0.4, radius_x * 0.4), ActiveItemThrowPolicy.clone_randf_range(zone, -radius_y * 0.2, radius_y * 0.2)),
+				Vector2(ActiveItemThrowPolicy.clone_randf_range(zone, -0.4, 0.4), ActiveItemThrowPolicy.clone_randf_range(zone, -1.5, -0.3)),
+				ActiveItemThrowPolicy.clone_randf_range(zone, 6.0, 15.0),
+				ActiveItemThrowPolicy.clone_randf_range(zone, 35.0, 70.0),
 				70.0,
 				"smoke_pillar",
-				randf_range(0.5, 0.8),
+				ActiveItemThrowPolicy.clone_randf_range(zone, 0.5, 0.8),
 				0.3,
-				1.0
+				1.0,
+				zone
 			)
 		elif roll < 0.90:
-			var angle: float = randf_range(0.0, TAU)
+			var angle: float = ActiveItemThrowPolicy.clone_randf_range(zone, 0.0, TAU)
 			_append_particle(
 				controller,
 				particles,
 				center,
-				Vector2(randf_range(-radius_x * 0.5, radius_x * 0.5), randf_range(-radius_y * 0.3, radius_y * 0.3)),
-				Vector2(cos(angle) * randf_range(0.5, 2.0), randf_range(-0.8, -0.1)),
-				randf_range(2.0, 5.0),
-				randf_range(15.0, 40.0),
+				Vector2(ActiveItemThrowPolicy.clone_randf_range(zone, -radius_x * 0.5, radius_x * 0.5), ActiveItemThrowPolicy.clone_randf_range(zone, -radius_y * 0.3, radius_y * 0.3)),
+				Vector2(cos(angle) * ActiveItemThrowPolicy.clone_randf_range(zone, 0.5, 2.0), ActiveItemThrowPolicy.clone_randf_range(zone, -0.8, -0.1)),
+				ActiveItemThrowPolicy.clone_randf_range(zone, 2.0, 5.0),
+				ActiveItemThrowPolicy.clone_randf_range(zone, 15.0, 40.0),
 				40.0,
 				"smoke_wisp",
 				1.0,
 				0.5,
-				1.0
+				1.0,
+				zone
 			)
 		elif radius_x > 30.0:
-			var angle: float = randf_range(0.0, TAU)
+			var angle: float = ActiveItemThrowPolicy.clone_randf_range(zone, 0.0, TAU)
 			_append_particle(
 				controller,
 				particles,
 				center,
 				Vector2(cos(angle) * radius_x * 0.7, sin(angle) * radius_y * 0.5),
-				Vector2(cos(angle) * randf_range(1.0, 3.0), sin(angle) * randf_range(0.3, 1.0) - 0.5),
-				randf_range(3.0, 7.0),
-				randf_range(30.0, 60.0),
+				Vector2(cos(angle) * ActiveItemThrowPolicy.clone_randf_range(zone, 1.0, 3.0), sin(angle) * ActiveItemThrowPolicy.clone_randf_range(zone, 0.3, 1.0) - 0.5),
+				ActiveItemThrowPolicy.clone_randf_range(zone, 3.0, 7.0),
+				ActiveItemThrowPolicy.clone_randf_range(zone, 30.0, 60.0),
 				60.0,
 				"smoke_tendril",
-				randf_range(1.5, 3.0),
+				ActiveItemThrowPolicy.clone_randf_range(zone, 1.5, 3.0),
 				0.7,
-				1.0
+				1.0,
+				zone
 			)
 	zone["particles"] = particles
 
@@ -488,7 +500,8 @@ func _append_particle(
 	particle_type: String,
 	aspect: float,
 	depth_min: float,
-	depth_max: float
+	depth_max: float,
+	source: Dictionary = {}
 ) -> void:
 	if particles.size() >= int(_get_float(controller, "TEAR_GAS_PARTICLE_CAP")):
 		return
@@ -500,11 +513,11 @@ func _append_particle(
 		"max_life_frames": max_life_frames,
 		"type": particle_type,
 		"aspect": aspect,
-		"variant": randi() % 4,
-		"tone": randi() % 3,
-		"depth": randf_range(depth_min, depth_max),
-		"phase": randf_range(0.0, TAU),
-		"seed": randi(),
+		"variant": ActiveItemThrowPolicy.clone_randi(source) % 4,
+		"tone": ActiveItemThrowPolicy.clone_randi(source) % 3,
+		"depth": ActiveItemThrowPolicy.clone_randf_range(source, depth_min, depth_max),
+		"phase": ActiveItemThrowPolicy.clone_randf_range(source, 0.0, TAU),
+		"seed": ActiveItemThrowPolicy.clone_randi(source),
 	})
 
 
@@ -526,8 +539,8 @@ func _update_zone_particles(controller: Object, zone: Dictionary, fps_scale: flo
 		var vel: Vector2 = _get_vector2(particle, "velocity", Vector2.ZERO)
 		var particle_type: String = str(particle.get("type", "smoke_cloud"))
 		if particle_type == "smoke_cloud" or particle_type == "smoke_pillar" or particle_type == "smoke_tendril":
-			vel.x += randf_range(-0.15, 0.15) * fps_scale
-			vel.y += randf_range(-0.08, 0.08) * fps_scale
+			vel.x += ActiveItemThrowPolicy.clone_randf_range(zone, -0.15, 0.15) * fps_scale
+			vel.y += ActiveItemThrowPolicy.clone_randf_range(zone, -0.08, 0.08) * fps_scale
 		pos += vel * fps_scale
 		var size: float = max(1.0, float(particle.get("size", 10.0)))
 		if particle_type == "smoke_cloud":

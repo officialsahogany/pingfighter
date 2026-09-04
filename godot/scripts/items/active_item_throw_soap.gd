@@ -26,6 +26,7 @@ func throw_soap(controller: Object, owner: Object, pending_throw: Dictionary, re
 		"rotation_degrees": 0.0,
 		"rotation_speed": ActiveItemThrowPolicy.clone_randf_range(pending_throw, 5.0, 10.0) * (-1.0 if ActiveItemThrowPolicy.clone_randf(pending_throw) < 0.5 else 1.0),
 		"trail": [start_pos],
+		ActiveItemThrowPolicy.CLONE_RNG_KEY: pending_throw.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null),
 	})
 
 	var audio: Object = _get_instance(registry, "game_audio")
@@ -81,7 +82,7 @@ func update_projectiles(controller: Object, registry: Object, fps_scale: float) 
 		if pos.y <= land_y and vel.y < 0.0:
 			var landing_pos: Vector2 = _get_vector2(projectile, "target_position", pos)
 			landing_pos.y = land_y
-			land_soap(controller, landing_pos, registry)
+			land_soap(controller, landing_pos, registry, projectile)
 			continue
 		if pos.y > field_height + 50.0:
 			continue
@@ -91,7 +92,7 @@ func update_projectiles(controller: Object, registry: Object, fps_scale: float) 
 		projectiles.resize(write_index)
 
 
-func land_soap(controller: Object, pos: Vector2, registry: Object) -> void:
+func land_soap(controller: Object, pos: Vector2, registry: Object, source: Dictionary = {}) -> void:
 	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
 	var land_y: float = _get_float(controller, "SOAP_LAND_Y")
 	var duration_frames: float = _get_float(controller, "SOAP_LAND_DURATION_FRAMES")
@@ -101,7 +102,9 @@ func land_soap(controller: Object, pos: Vector2, registry: Object) -> void:
 		"timer_frames": duration_frames,
 		"max_timer_frames": duration_frames,
 		"triggered": false,
-		"wobble_phase": randf_range(0.0, TAU),
+		"wobble_phase": ActiveItemThrowPolicy.clone_randf_range(source, 0.0, TAU),
+		# 허상 비누에서 파생된 착지 함정은 클론 전용 난수원을 물려받는다.
+		ActiveItemThrowPolicy.CLONE_RNG_KEY: source.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null),
 	})
 	var audio: Object = _get_instance(registry, "game_audio")
 	if audio != null and audio.has_method("play_soap_land"):

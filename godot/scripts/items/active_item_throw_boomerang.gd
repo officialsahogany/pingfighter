@@ -138,7 +138,7 @@ func update_boomerangs(
 			boomerang["position"] = pos
 			try_apply_boss_hit(controller, boomerang, boss_rect, registry)
 			if ball_active and intersects_rect(controller, pos, ball_rect):
-				spawn_break_particles(controller, pos)
+				spawn_break_particles(controller, pos, boomerang)
 				play_destroyed_audio(registry)
 				continue
 			if float(boomerang.get("travel_t", 0.0)) >= 1.0:
@@ -150,7 +150,7 @@ func update_boomerangs(
 			boomerang["position"] = pos
 			collect_items(controller, boomerang, pos, collect_items_callback)
 			if ball_active and intersects_rect(controller, pos, ball_rect):
-				spawn_break_particles(controller, pos)
+				spawn_break_particles(controller, pos, boomerang)
 				play_destroyed_audio(registry)
 				continue
 			if pos.distance_to(player_center) < 30.0:
@@ -164,7 +164,7 @@ func update_boomerangs(
 				continue
 
 		add_trail_point(controller, boomerang, pos)
-		spawn_trail_particle(controller, pos, bool(boomerang.get("gauntlet_equipped", false)))
+		spawn_trail_particle(controller, pos, bool(boomerang.get("gauntlet_equipped", false)), boomerang)
 		boomerangs[write_index] = boomerang
 		write_index += 1
 
@@ -316,8 +316,8 @@ func add_trail_point(controller: Object, boomerang: Dictionary, pos: Vector2) ->
 	boomerang["trail"] = trail
 
 
-func spawn_trail_particle(controller: Object, pos: Vector2, gauntlet_equipped: bool = false) -> void:
-	if randf() >= 0.4:
+func spawn_trail_particle(controller: Object, pos: Vector2, gauntlet_equipped: bool = false, source: Dictionary = {}) -> void:
+	if ActiveItemThrowPolicy.clone_randf(source) >= 0.4:
 		return
 	var colors := [
 		Color(200.0 / 255.0, 150.0 / 255.0, 80.0 / 255.0, 0.78),
@@ -333,16 +333,16 @@ func spawn_trail_particle(controller: Object, pos: Vector2, gauntlet_equipped: b
 			Color(80.0 / 255.0, 180.0 / 255.0, 1.0, 0.70),
 		]
 	_get_array(controller, "boomerang_particles").append({
-		"position": pos + Vector2(randf_range(-6.0, 6.0), randf_range(-6.0, 6.0)),
+		"position": pos + Vector2(ActiveItemThrowPolicy.clone_randf_range(source, -6.0, 6.0), ActiveItemThrowPolicy.clone_randf_range(source, -6.0, 6.0)),
 		"velocity": Vector2.ZERO,
 		"age": 0.0,
 		"lifetime": 0.58 if gauntlet_equipped else 0.48,
-		"radius": randf_range(2.5, 5.8) if gauntlet_equipped else randf_range(2.0, 5.0),
-		"color": colors[randi() % colors.size()],
+		"radius": ActiveItemThrowPolicy.clone_randf_range(source, 2.5, 5.8) if gauntlet_equipped else ActiveItemThrowPolicy.clone_randf_range(source, 2.0, 5.0),
+		"color": colors[ActiveItemThrowPolicy.clone_randi(source) % colors.size()],
 	})
 
 
-func spawn_break_particles(controller: Object, pos: Vector2) -> void:
+func spawn_break_particles(controller: Object, pos: Vector2, source: Dictionary = {}) -> void:
 	var colors := [
 		Color(180.0 / 255.0, 120.0 / 255.0, 60.0 / 255.0, 1.0),
 		Color(160.0 / 255.0, 100.0 / 255.0, 40.0 / 255.0, 1.0),
@@ -353,15 +353,15 @@ func spawn_break_particles(controller: Object, pos: Vector2) -> void:
 	]
 	var particles: Array = _get_array(controller, "boomerang_particles")
 	for _i in range(int(_get_float(controller, "BOOMERANG_BREAK_PARTICLE_COUNT", 22.0))):
-		var angle: float = randf_range(0.0, TAU)
-		var speed: float = randf_range(1.2, 7.0)
+		var angle: float = ActiveItemThrowPolicy.clone_randf_range(source, 0.0, TAU)
+		var speed: float = ActiveItemThrowPolicy.clone_randf_range(source, 1.2, 7.0)
 		particles.append({
-			"position": pos + Vector2(randf_range(-5.0, 5.0), randf_range(-5.0, 5.0)),
-			"velocity": Vector2(cos(angle), sin(angle)) * speed + Vector2(0.0, -randf_range(0.6, 2.4)),
+			"position": pos + Vector2(ActiveItemThrowPolicy.clone_randf_range(source, -5.0, 5.0), ActiveItemThrowPolicy.clone_randf_range(source, -5.0, 5.0)),
+			"velocity": Vector2(cos(angle), sin(angle)) * speed + Vector2(0.0, -ActiveItemThrowPolicy.clone_randf_range(source, 0.6, 2.4)),
 			"age": 0.0,
 			"lifetime": _get_float(controller, "BOOMERANG_BREAK_PARTICLE_DURATION_SEC", 0.86),
-			"radius": randf_range(2.0, 7.0),
-			"color": colors[randi() % colors.size()],
+			"radius": ActiveItemThrowPolicy.clone_randf_range(source, 2.0, 7.0),
+			"color": colors[ActiveItemThrowPolicy.clone_randi(source) % colors.size()],
 		})
 
 

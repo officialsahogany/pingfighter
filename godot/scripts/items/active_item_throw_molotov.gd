@@ -31,6 +31,7 @@ func throw_molotov(controller: Object, owner: Object, pending_throw: Dictionary,
 		"rotation_degrees": 0.0,
 		"rotation_speed": 10.0,
 		"trail": trail,
+		ActiveItemThrowPolicy.CLONE_RNG_KEY: pending_throw.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null),
 	})
 
 	_play_throw_audio(registry)
@@ -82,7 +83,7 @@ func update_molotovs(controller: Object, owner: Object, registry: Object, delta:
 		var target_y: float = float(molotov.get("target_y", 15.0))
 		var explode_y: float = 10.0 if pos.y <= 10.0 else target_y
 		if pos.y <= target_y or pos.y <= 10.0:
-			trigger_fire_zone(controller, owner, registry, Vector2(pos.x, explode_y))
+			trigger_fire_zone(controller, owner, registry, Vector2(pos.x, explode_y), true, molotov)
 			continue
 		molotovs[write_index] = molotov
 		write_index += 1
@@ -95,7 +96,8 @@ func trigger_fire_zone(
 	_owner: Object,
 	registry: Object,
 	center: Vector2,
-	play_feedback_audio: bool = true
+	play_feedback_audio: bool = true,
+	source: Dictionary = {}
 ) -> void:
 	var duration_frames: float = _get_float(controller, "MOLOTOV_FIRE_DURATION_FRAMES")
 	var fire_width: float = _get_commando_range_value(controller, registry, _get_float(controller, "MOLOTOV_FIRE_WIDTH"))
@@ -124,6 +126,8 @@ func trigger_fire_zone(
 		"knockback_vel": 0.0,
 		"engage_dir": 0.0,
 		"boss_in_fire": false,
+		# 허상 화염병에서 파생된 지대는 클론 전용 난수원을 물려받는다.
+		ActiveItemThrowPolicy.CLONE_RNG_KEY: source.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null),
 	}
 	seed_flames(controller, fire_zone, zone_center, int(_get_float(controller, "MOLOTOV_FIRE_INITIAL_FLAMES")), 30.0, 10.0)
 	_get_array(controller, "molotov_fire_zones").append(fire_zone)
@@ -255,11 +259,14 @@ func seed_flames(_controller: Object, zone: Dictionary, center: Vector2, count: 
 	var flames: Array = zone.get("flames", [])
 	for _i in range(count):
 		flames.append({
-			"position": center + Vector2(randf_range(-spread_x, spread_x), randf_range(-spread_y, spread_y)),
-			"size": randf_range(8.0, 20.0),
-			"lifetime_frames": randf_range(20.0, 40.0),
+			"position": center + Vector2(
+				ActiveItemThrowPolicy.clone_randf_range(zone, -spread_x, spread_x),
+				ActiveItemThrowPolicy.clone_randf_range(zone, -spread_y, spread_y)
+			),
+			"size": ActiveItemThrowPolicy.clone_randf_range(zone, 8.0, 20.0),
+			"lifetime_frames": ActiveItemThrowPolicy.clone_randf_range(zone, 20.0, 40.0),
 			"max_lifetime_frames": 40.0,
-			"color_phase": randf(),
+			"color_phase": ActiveItemThrowPolicy.clone_randf(zone),
 		})
 	zone["flames"] = flames
 

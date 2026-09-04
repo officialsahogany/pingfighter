@@ -1,0 +1,165 @@
+# 보고 — 허실쌍투 WIP 마무리 + EI-1 배선 (본 트리 세션)
+
+지시문 정본: `docs/spectral_twin_wip_finish_and_ei1_handoff.md` (원문 미수정)
+작업 세션: 본 트리 편집 세션. push 없음. 기존 3커밋 amend/rebase 없음.
+
+## 1. 커밋별 정확한 파일 목록
+
+### `4840a494c` — feat(perk-fusion): 허실쌍투 상승무공 완결 + EI-1 승인 아이콘 시트 배선
+22 files, +834 −34
+
+```
+.github/workflows/godot-ci.yml
+godot/tools/run_pre_push_checks.ps1
+godot/assets/sprites/perks/fusion_byproducts/spectral_twin_throw_orb.png
+godot/assets/sprites/perks/fusion_byproducts/spectral_twin_throw_orb.png.import
+godot/assets/sprites/perks/fusion_byproducts/spectral_twin_throw_orb_sheet.png
+godot/assets/sprites/perks/fusion_byproducts/spectral_twin_throw_orb_sheet.png.import
+godot/scripts/characters/perk_fusion_byproduct_catalog.gd
+godot/scripts/characters/perk_fusion_result_builder.gd
+godot/scripts/characters/perk_fusion_spectral_twin_throw_state.gd
+godot/scripts/hud/character_info_overlay_tooltip_presenter.gd
+godot/scripts/hud/runtime_perk_icon_renderer.gd
+godot/scripts/items/active_item_boomerang_return_handler.gd
+godot/scripts/items/active_item_pending_throw_recovery.gd
+godot/scripts/items/active_item_throw_boomerang.gd
+godot/scripts/items/active_item_throw_controller.gd
+godot/scripts/items/active_item_throw_dynamite.gd
+godot/scripts/items/active_item_throw_grenade_flare.gd
+godot/scripts/items/active_item_throw_molotov.gd
+godot/scripts/items/active_item_throw_policy.gd
+godot/scripts/items/active_item_throw_soap.gd
+godot/scripts/items/active_item_throw_tear_gas.gd
+godot/tests/perk_fusion_spectral_twin_throw_smoke.gd
+```
+
+### `2b5365249` — fix(hud): 활주구슬 분할선 애니와 회복 플라즈마 연출 은퇴
+2 files, +8 −14. 허실쌍투와 코드·데이터 접점이 없어 분리했다.
+
+```
+godot/scripts/effects/battle_feedback_state.gd
+godot/scripts/hud/pillar_dash_orb_renderer.gd
+```
+
+### `f9c105a8d` — test(perk-fusion): 허실쌍투 아이콘 Vulkan 시각 QA 하니스
+2 files, +78 −9
+
+```
+godot/tests/perk_fusion_byproduct_icon_visual_qa.gd
+godot/tools/run_perk_fusion_byproduct_icon_visual_qa.ps1
+```
+
+### 후속 커밋 (본 라운드) — 아래 §6 참조
+
+## 2. EI-1 아이콘
+
+- 승인 후보: `docs/art_candidates/backlog_ei_missing_assets/ei1_spectral_twin_throw/candidate/spectral_twin_throw_orb_sheet_imagegen_c01_1024x128.png`
+  (브랜치 `codex/backlog-ei-missing-assets-20260904`, blob `7a9e295b71f75e0e3135b192e75ce2ca9a34ca17`)
+- 승격 경로: `godot/assets/sprites/perks/fusion_byproducts/spectral_twin_throw_orb_sheet.png`
+- **시트 SHA256 `6ba5524aab34f0e9c7d78c54faa686e802798f2b61797913f70ac65a0054121d`** (1024×128, 244,081 B)
+- 정적 오브 SHA256 `934c4e8f397813092de63a4ea1d6c93df269f531579ae71bd56d7a1ea31109f2` (64×64)
+- 배선은 양쪽: `PERK_SHEET_PATHS`(runtime_perk_icon_renderer.gd:179) + `PERK_SHEET_FRAME_INTERVAL_MSEC`(:207, 250.0)
+- 격자는 이미지 치수 추정이 아니라 승인 계약을 상수로 선언: `EI1_SHEET_COLS=8 / ROWS=1 / FRAMES=8 / FRAME_SIZE=128`
+- 재임포트: 에디터 열린 채 파일 교체 → 포커스 재임포트 폴링(약 198초). headless `--import` 미실행.
+  uid `uid://dfhogj6tvkwh8`, ctex/md5 생성 확인.
+
+## 3. 정 / 역 씰
+
+명령: `godot/tools/run_smoke_tests.ps1 -Tests res://tests/perk_fusion_spectral_twin_throw_smoke.gd`
+
+| 씰 | 정방향 | 역방향 |
+|---|---|---|
+| 아이콘 집합차 0 | `PASS=1 FAIL=0` | 시트 등재 제거 → `every rare byproduct needs an animated sheet path (missing=["spectral_twin_throw"])`, `PASS=0 FAIL=1` |
+| 스폰 권위 RNG 0드로우 | 8종 전부 `clone=0` | 부메랑 1개 사이트 전역 randf 복귀 → `clone=1`, `proc=24` RED |
+| 클론 RNG 결정성 | 같은 롤·pending → 같은 시드/표본, 다른 롤 → 다른 스트림 | `clone_randf_range({}, 1.0, 1.0) == 1.0` 원본 폴백 |
+| 부메랑 생명주기 | `update_boomerangs` outgoing/returning/충돌파괴 3구간 spectral=0 | 동일 구간 real=14 / 11 / 421 (반증 내장) |
+| 파생 payload | tear_gas·molotov·soap spectral=0 | real=967 / 104 / 3 (반증 내장) |
+| 계측기 | `randf()` 2회 → 정확히 2 | — |
+
+실측 로그(스모크가 매 실행 출력):
+
+```
+rng draws: banana base=0 idle=1 proc=1 clone=0
+rng draws: boomerang base=22 idle=23 proc=23 clone=0
+rng draws: dynamite/flare/grenade/molotov/tear_gas base=3 idle=4 proc=4 clone=0
+rng draws: soap base=4 idle=5 proc=5 clone=0
+lifecycle: outgoing+trail spectral=0 real=14
+lifecycle: returning+trail spectral=0 real=11
+lifecycle: collision-break spectral=0 real=421
+derived: tear_gas spectral=0 real=967
+derived: molotov spectral=0 real=104
+derived: soap  spectral=0 real=3
+```
+
+부메랑은 수정 전 `clone=22`, tear_gas 파생은 중간 단계에서 `288` 이었다.
+
+## 4. 게이트 (최종 상태)
+
+| 게이트 | 종료선 | exit |
+|---|---|---|
+| 집중 스모크 | `All Godot smoke tests passed.` (`PASS=1 FAIL=0`) | 0 |
+| 인접 스모크 11종 | `Smoke summary: PASS=11 FAIL=0 TOTAL=11` | 0 |
+| 컷인 소유자 3종 | `Smoke summary: PASS=3 FAIL=0 TOTAL=3` | 0 |
+| 경고 스캔(10 스크립트) | `Godot warning scan passed with no GDScript warnings.` | 0 |
+| 헤드리스 로드 | `Godot headless load check passed.` | 0 |
+| 하네스 검증 | `agent harness verification: ok` | 0 |
+| `git diff --check` | 출력 없음(줄바꿈 경고만) | 0 |
+
+## 5. 캡처와 검증 범위
+
+| 캡처 | 경로 | 범위 |
+|---|---|---|
+| 허실쌍투 실발동 | `godot/.tmp/spectral_twin_throw_live_qa.png` | **획득→발동→2발→아이콘.** 실 `RuntimePerkState.commit_perk_fusion` 으로 미보유→보유 전이(`owned_before=false committed=true owned_after=true`), 프로덕션 `_release_pending_throw`, 프로덕션 `ActiveItemThrowRenderer.draw`, 프로덕션 아이콘 렌더러 64/24px. 4종 각 2발이 픽셀로 분리 확인. **전체 게임플레이 세션 캡처는 아니다(표적 캡처).** |
+| 컷인 시트 진단 | `godot/.tmp/spectral_twin_throw_cutin_qa.png` | **자산 프리뷰에 한정.** 4096×4096 16셀이 Vulkan 에서 렌더됨을 보이는 진단이며, 프리웜·발동 경로를 타지 않는다. 컷인 발동 증명이 아니다. |
+| 컷인 발동(정본) | `godot/.tmp/smasher_binghon_bigeok_cutin_v2_channel_qa.png` / `..._release_qa.png` / `..._hold_qa.png` | 기존 프로덕션 하니스 `tools/run_smasher_ghost_shot_cutin_visual_qa.ps1` (prewarm → 발동 → `is_cutin_active` → overlay.draw). `Binghon Bigeok cut-in Vulkan visual QA passed.` exit 0 |
+| 아이콘 전수 | `godot/.tmp/perk_fusion_byproduct_orb_collection_qa.png` 외 2 | 22종 오브 전수 + 리빌 + 툴팁 |
+
+환경: Vulkan 1.4.325, NVIDIA RTX 5070, `headless: false`, refresh 144Hz.
+모든 캡처는 이미지로 직접 열어 확인했다.
+
+## 6. 기존 착지분 보존 증거
+
+- `23a978626`(활주구슬 EI-2 rev1) · `5d55a44f9`(R6 셰이크) 모두 HEAD 조상.
+- 두 커밋이 `battle_feedback_state.gd` · `pillar_dash_orb_renderer.gd` 에 추가한 줄이
+  현재 파일에 **전부 생존**(누락 0). 되돌림 없음.
+- 작업 중 HEAD 가 `e23b152d3` → `9311c8ca1` 로 이동했으나 신규 커밋은 내 파일과 교차하지 않았다.
+- `active_item_throw_grenade_flare.gd` · `active_item_throw_dynamite.gd` 는 타 세션의
+  explosion-style WIP 가 섞여 있어 `hash-object` + `update-index --cacheinfo` 로
+  HEAD+내 헝크만 스테이징했다. 그쪽 WIP 는 지금도 더티로 보존된다.
+
+## 7. 지정 테스트 판독 (읽기 전용, 편집하지 않음)
+
+| 테스트 | 결과 | 소유·관련성 |
+|---|---|---|
+| `tower_ascent_route_serve_smoke` | 자체 단언은 `ok`, 래퍼는 티어다운 RID/리소스 누수로 RED | 파일 자체가 타 세션 더티(+39 −1). 마지막 커밋 `f6c5843da` 가 "선재 RED 4종 수리 · chosik 픽스처 누수" 로 같은 누수 계열을 수리 중. 내 3커밋은 이 파일·대상 0건 접촉 |
+| `lingpet_one_guardian_roster_smoke` | RED 3건(guardian 툴팁 이름, overflow choice host 프리웜, overflow 스킬 아이콘) | 파일 더티(+2 −2), lingpet 프로덕션 12+ 파일이 타 세션 더티. 실패는 lingpet 도메인 소스 씰 |
+
+두 스모크 모두 내 변경 심볼(`spectral_twin_throw` / `ActiveItemThrowPolicy` /
+`RuntimePerkIconRenderer` / `perk_fusion`) 참조가 **0건**이다. 본 작업이 깬 것이
+아니므로 편집하지 않았다.
+
+## 8. 미완 — 숨기지 않는다
+
+**8종 전 구간 권위 RNG 격리는 완결이 아니다.** 스폰은 8/8 완료, 생명주기·파생은
+부메랑 전 구간 + tear_gas/molotov/soap 파생까지 완료. 남은 전역 RNG 실측:
+
+| 모듈 | 잔여 | 줄 |
+|---|---|---|
+| grenade_flare / tear_gas / molotov / boomerang | **0** | — |
+| dynamite | 14 | 65, 342, 343, 347, 351, 353, 360, 361, 365, 372, 373, 376, 377, 378 |
+| banana | 1 | 188 (미끄러짐 방향) |
+| soap | 10 | 172, 173, 175, 178, 179, 180 (파열 파티클), 253, 256, 257, 259 (포말) |
+
+dynamite 342~378 은 폭발 파티클 구간으로, 타 세션의 explosion-style WIP 와 같은
+함수 영역이라 헝크 충돌 위험이 있다. banana 는 이미 별도 `presentation_rng` 를
+쓰는 부분이 있어 provenance 확인이 선행되어야 한다.
+
+**렌더러 계층 미착수.** `active_item_throw_molotov_renderer.gd::_draw_molotov_flame`
+(약 414~416) 의 스파크 난수는 표시 계층이며, 클론 궤적 RNG 와 결합하지 않는다는
+제약 때문에 별도 표시 전용 스트림 설계가 필요하다.
+
+**전체 게임플레이 세션 캡처 미수행.** §5 의 실발동 캡처는 프로덕션 소유자·드로어를
+관통하지만 캐릭터 선택→전투 진입→실플레이 입력까지의 세션 캡처는 아니다.
+
+**컷인 프리웜과 허실쌍투는 별개 계통이다.** 컷인 증거(§5)는 기존 프로덕션 하니스
+결과이며, 허실쌍투 발동이 컷인을 띄우는 것은 아니다.
