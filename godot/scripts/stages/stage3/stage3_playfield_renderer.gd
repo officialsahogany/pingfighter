@@ -1,23 +1,18 @@
 extends RefCounted
 
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
+const Stage3EllipseGeometryCache := preload("res://scripts/stages/stage3/stage3_ellipse_geometry_cache.gd")
+const Stage3PlayfieldPresentationState := preload("res://scripts/stages/stage3/stage3_playfield_presentation_state.gd")
+const Stage3PlayfieldTextureCache := preload("res://scripts/stages/stage3/stage3_playfield_texture_cache.gd")
 
-const TILE_SIZE := 50
-const BORDER_THICKNESS := 10.0
-const HEART_PARTICLE_LIMIT := 34
+const HEART_PARTICLE_LIMIT := Stage3PlayfieldPresentationState.HEART_PARTICLE_LIMIT
 const HEART_PARTICLE_DRAW_LIMIT_LOD := 24
 const HEART_PARTICLE_DRAW_LIMIT_SEVERE_LOD := 18
-const HEART_SPAWN_CHANCE_PER_60FPS := 0.010
-const STADIUM_SPARK_MIN_INTERVAL_SEC := 12.0
-const STADIUM_SPARK_MAX_INTERVAL_SEC := 25.0
-const STADIUM_SPARK_BURST_SEC := 0.85
+const STADIUM_SPARK_BURST_SEC := Stage3PlayfieldPresentationState.STADIUM_SPARK_BURST_SEC
+const MAX_ELLIPSE_OUTLINE_POINTS_CACHE_ENTRIES := Stage3EllipseGeometryCache.MAX_OUTLINE_POINTS_CACHE_ENTRIES
 const DEFAULT_CACHE_WIDTH := 760
 const DEFAULT_CACHE_HEIGHT := 750
 const DEFAULT_PREWARM_STEP_COUNT := 7
-const MAX_CHECKER_TEXTURE_CACHE_ENTRIES := 9
-const MAX_BORDER_TEXTURE_CACHE_ENTRIES := 9
-const MAX_ELLIPSE_POINTS_CACHE_ENTRIES := 128
-const MAX_ELLIPSE_OUTLINE_POINTS_CACHE_ENTRIES := 128
 const STADIUM_CIRCLE_SEGMENTS := 96
 const STADIUM_CIRCLE_SEGMENTS_LOD := 72
 const STADIUM_CIRCLE_SEGMENTS_SEVERE_LOD := 64
@@ -80,9 +75,9 @@ const KUROMI_CRACK_PARTICLE_DETAILED_DRAW_LIMIT_SEVERE_LOD := 2
 const KUROMI_CRACK_PARTICLE_SIMPLE_SIZE_THRESHOLD := 8.0
 const KUROMI_SEVERE_RESTORE_QUALITY_SCALE := 0.84
 
-const PASTEL_PINK := Color(1.0, 182.0 / 255.0, 193.0 / 255.0, 1.0)
-const LAVENDER := Color(230.0 / 255.0, 190.0 / 255.0, 1.0, 1.0)
-const BABY_BLUE := Color(137.0 / 255.0, 207.0 / 255.0, 240.0 / 255.0, 1.0)
+const PASTEL_PINK := Stage3PlayfieldTextureCache.PASTEL_PINK
+const LAVENDER := Stage3PlayfieldTextureCache.LAVENDER
+const BABY_BLUE := Stage3PlayfieldTextureCache.BABY_BLUE
 const CRIMSON := Color(220.0 / 255.0, 20.0 / 255.0, 60.0 / 255.0, 1.0)
 const WHITE := Color.WHITE
 const SOFT_BLACK := Color(60.0 / 255.0, 60.0 / 255.0, 60.0 / 255.0, 1.0)
@@ -90,27 +85,53 @@ const STONE := Color(150.0 / 255.0, 150.0 / 255.0, 150.0 / 255.0, 1.0)
 const STONE_DARK := Color(95.0 / 255.0, 95.0 / 255.0, 98.0 / 255.0, 1.0)
 const STONE_LIGHT := Color(198.0 / 255.0, 198.0 / 255.0, 202.0 / 255.0, 1.0)
 
-var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-var last_update_msec: int = 0
-var time_sec: float = 0.0
-var emotional_phase: int = 0
-var heart_particles: Array = []
-var stadium_spark_next_time: float = STADIUM_SPARK_MIN_INTERVAL_SEC
-var stadium_spark_active_start: float = -1.0
-var stadium_spark_cycle_index: int = 0
-var stadium_spark_direction: float = 1.0
-var checker_texture_cache: Dictionary = {}
-var border_texture_cache: Dictionary = {}
-var ellipse_unit_point_cache: Dictionary = {}
-var ellipse_points_cache: Dictionary = {}
-var ellipse_outline_points_cache: Dictionary = {}
+var _ellipse_geometry_cache: Stage3EllipseGeometryCache = Stage3EllipseGeometryCache.new()
+var _playfield_texture_cache: Stage3PlayfieldTextureCache = Stage3PlayfieldTextureCache.new()
+var _presentation_state: Stage3PlayfieldPresentationState = Stage3PlayfieldPresentationState.new()
+
+var rng: RandomNumberGenerator:
+	get: return _presentation_state.rng
+	set(value): _presentation_state.rng = value
+var last_update_msec: int:
+	get: return _presentation_state.last_update_msec
+	set(value): _presentation_state.last_update_msec = value
+var time_sec: float:
+	get: return _presentation_state.time_sec
+	set(value): _presentation_state.time_sec = value
+var emotional_phase: int:
+	get: return _presentation_state.emotional_phase
+	set(value): _presentation_state.emotional_phase = value
+var heart_particles: Array:
+	get: return _presentation_state.heart_particles
+	set(value): _presentation_state.heart_particles = value
+var stadium_spark_next_time: float:
+	get: return _presentation_state.stadium_spark_next_time
+	set(value): _presentation_state.stadium_spark_next_time = value
+var stadium_spark_active_start: float:
+	get: return _presentation_state.stadium_spark_active_start
+	set(value): _presentation_state.stadium_spark_active_start = value
+var stadium_spark_cycle_index: int:
+	get: return _presentation_state.stadium_spark_cycle_index
+	set(value): _presentation_state.stadium_spark_cycle_index = value
+var stadium_spark_direction: float:
+	get: return _presentation_state.stadium_spark_direction
+	set(value): _presentation_state.stadium_spark_direction = value
+var checker_texture_cache: Dictionary:
+	get: return _playfield_texture_cache.checker_texture_cache
+var border_texture_cache: Dictionary:
+	get: return _playfield_texture_cache.border_texture_cache
+var ellipse_unit_point_cache: Dictionary:
+	get: return _ellipse_geometry_cache.unit_point_cache
+var ellipse_points_cache: Dictionary:
+	get: return _ellipse_geometry_cache.points_cache
+var ellipse_outline_points_cache: Dictionary:
+	get: return _ellipse_geometry_cache.outline_points_cache
 var _prewarm_assets_done: bool = false
 var _prewarm_step_index: int = 0
 var _active_quality_scale: float = 1.0
 
 
 func _init() -> void:
-	rng.seed = 3303
 	reset()
 
 
@@ -140,16 +161,7 @@ func prewarm_assets_step() -> bool:
 
 
 func reset() -> void:
-	last_update_msec = 0
-	time_sec = 0.0
-	emotional_phase = 0
-	heart_particles.clear()
-	stadium_spark_next_time = rng.randf_range(STADIUM_SPARK_MIN_INTERVAL_SEC, STADIUM_SPARK_MAX_INTERVAL_SEC)
-	stadium_spark_active_start = -1.0
-	stadium_spark_cycle_index = 0
-	stadium_spark_direction = 1.0
-	for _idx in range(4):
-		heart_particles.append(_make_heart_particle(760.0, 750.0, true))
+	_presentation_state.reset()
 
 
 func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2, perf_logger: Object = null) -> void:
@@ -184,54 +196,19 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2, perf_l
 
 
 func _tick_delta() -> float:
-	var now: int = Time.get_ticks_msec()
-	if last_update_msec <= 0:
-		last_update_msec = now
-		return 1.0 / 60.0
-	var delta: float = clampf(float(now - last_update_msec) / 1000.0, 0.0, 0.05)
-	last_update_msec = now
-	if delta <= 0.0:
-		delta = 1.0 / 60.0
-	time_sec += delta
-	return delta
+	return _presentation_state.tick_delta()
 
 
 func _sync_phase(context: Dictionary) -> void:
-	var phase_value: Variant = context.get("stage3_emotional_phase", null)
-	if phase_value != null:
-		emotional_phase = wrapi(int(phase_value), 0, 3)
+	_presentation_state.sync_phase(context)
 
 
 func _update_particles(delta: float, width: float, height: float) -> void:
-	var fps_scale: float = delta * 60.0
-	if rng.randf() < HEART_SPAWN_CHANCE_PER_60FPS * fps_scale and heart_particles.size() < HEART_PARTICLE_LIMIT:
-		heart_particles.append(_make_heart_particle(width, height, false))
-	var write_idx: int = 0
-	for idx in range(heart_particles.size()):
-		var particle: Dictionary = heart_particles[idx]
-		particle["x"] = float(particle.get("x", 0.0)) + float(particle.get("vx", 0.0)) * fps_scale
-		particle["y"] = float(particle.get("y", 0.0)) + float(particle.get("vy", 0.0)) * fps_scale
-		particle["life"] = float(particle.get("life", 0.0)) - fps_scale
-		particle["twinkle"] = float(particle.get("twinkle", 0.0)) + 0.12 * fps_scale
-		if float(particle.get("life", 0.0)) <= 0.0:
-			continue
-		heart_particles[write_idx] = particle
-		write_idx += 1
-	heart_particles.resize(write_idx)
+	_presentation_state.update_particles(delta, width, height)
 
 
 func _make_heart_particle(width: float, height: float, initial: bool) -> Dictionary:
-	return {
-		"x": rng.randf_range(70.0, maxf(71.0, width - 70.0)),
-		"y": rng.randf_range(90.0, maxf(91.0, height - 90.0)) if initial else height + 22.0,
-		"vx": rng.randf_range(-0.30, 0.30),
-		"vy": rng.randf_range(-1.50, -0.70),
-		"size": rng.randi_range(8, 17),
-		"broken": emotional_phase == 2 or rng.randf() < 0.30,
-		"color_index": rng.randi_range(0, 2),
-		"life": rng.randf_range(210.0, 420.0) if initial else rng.randf_range(260.0, 560.0),
-		"twinkle": rng.randf_range(0.0, TAU),
-	}
+	return _presentation_state.make_heart_particle(width, height, initial)
 
 
 func _draw_background_pattern(canvas: CanvasItem, width: float, height: float) -> void:
@@ -322,48 +299,7 @@ func _prewarm_stadium_geometry(width: float, height: float) -> void:
 
 
 func _get_checker_texture(width: int, height: int, phase: int) -> Texture2D:
-	var safe_width: int = maxi(1, width)
-	var safe_height: int = maxi(1, height)
-	var safe_phase: int = wrapi(phase, 0, 3)
-	var cache_key: String = "%d:%d:%d" % [safe_width, safe_height, safe_phase]
-	var cached: Variant = checker_texture_cache.get(cache_key, null)
-	if cached is Texture2D:
-		return cached
-
-	var base: Color = _get_checker_base_color_for_phase(safe_phase)
-	var alternate: Color = Color(
-		minf(1.0, base.r + 10.0 / 255.0),
-		minf(1.0, base.g + 8.0 / 255.0),
-		minf(1.0, base.b + 10.0 / 255.0),
-		1.0
-	)
-	var outline: Color = Color(
-		maxf(0.0, base.r - 5.0 / 255.0),
-		maxf(0.0, base.g - 5.0 / 255.0),
-		maxf(0.0, base.b - 5.0 / 255.0),
-		1.0
-	)
-	var image: Image = Image.create(safe_width, safe_height, false, Image.FORMAT_RGBA8)
-	image.fill(base)
-	for x in range(0, safe_width, TILE_SIZE):
-		for y in range(0, safe_height, TILE_SIZE):
-			var tile_w: int = mini(TILE_SIZE, safe_width - x)
-			var tile_h: int = mini(TILE_SIZE, safe_height - y)
-			if tile_w <= 0 or tile_h <= 0:
-				continue
-			var tile_rect: Rect2i = Rect2i(x, y, tile_w, tile_h)
-			@warning_ignore("integer_division")
-			if (int(x / TILE_SIZE) + int(y / TILE_SIZE)) % 2 != 0:
-				image.fill_rect(tile_rect, alternate)
-			image.fill_rect(Rect2i(x, y, tile_w, 1), outline)
-			image.fill_rect(Rect2i(x, y + tile_h - 1, tile_w, 1), outline)
-			image.fill_rect(Rect2i(x, y, 1, tile_h), outline)
-			image.fill_rect(Rect2i(x + tile_w - 1, y, 1, tile_h), outline)
-	var texture: Texture2D = ImageTexture.create_from_image(image)
-	if checker_texture_cache.size() >= MAX_CHECKER_TEXTURE_CACHE_ENTRIES:
-		checker_texture_cache.clear()
-	checker_texture_cache[cache_key] = texture
-	return texture
+	return _playfield_texture_cache.get_checker_texture(width, height, phase)
 
 
 func _draw_particles(canvas: CanvasItem, shake_offset: Vector2, quality_scale: float) -> void:
@@ -452,19 +388,9 @@ func _draw_stadium_electric_flow(
 	gap_length: int,
 	quality_scale: float
 ) -> void:
-	var t: float = time_sec
-	if stadium_spark_active_start < 0.0:
-		if t < stadium_spark_next_time:
-			return
-		stadium_spark_active_start = t
-		stadium_spark_cycle_index += 1
-		stadium_spark_direction = -1.0 if stadium_spark_cycle_index % 2 == 1 else 1.0
-	var burst_time: float = t - stadium_spark_active_start
-	if burst_time >= STADIUM_SPARK_BURST_SEC:
-		stadium_spark_active_start = -1.0
-		stadium_spark_next_time = t + rng.randf_range(STADIUM_SPARK_MIN_INTERVAL_SEC, STADIUM_SPARK_MAX_INTERVAL_SEC)
+	if not _presentation_state.advance_stadium_spark():
 		return
-
+	var burst_time := _presentation_state.get_stadium_spark_burst_time()
 	var pulse: float = burst_time / STADIUM_SPARK_BURST_SEC
 	var travel: float = pulse * pulse * (3.0 - 2.0 * pulse)
 	if stadium_spark_direction < 0.0:
@@ -475,10 +401,10 @@ func _draw_stadium_electric_flow(
 	var start_x: float = maxf(0.0, head_x - tail_len) if stadium_spark_direction > 0.0 else maxf(0.0, head_x - 7.0)
 	var end_x: float = minf(width, head_x + 7.0) if stadium_spark_direction > 0.0 else minf(width, head_x + tail_len)
 	if end_x > start_x:
-		canvas.draw_line(Vector2(start_x, center.y), Vector2(end_x, center.y), Color(38.0 / 255.0, 214.0 / 255.0, 224.0 / 255.0, 0.16 + 0.34 * strength), 7.0, true)
-		canvas.draw_line(Vector2(start_x + 2.0, center.y + 2.0), Vector2(end_x - 2.0, center.y + 2.0), Color(224.0 / 255.0, 82.0 / 255.0, 142.0 / 255.0, 0.10 + 0.20 * strength), 3.0, true)
+		canvas.draw_line(Vector2(start_x, center.y), Vector2(end_x, center.y), Color(74.0 / 255.0, 151.0 / 255.0, 128.0 / 255.0, 0.16 + 0.34 * strength), 7.0, true)
+		canvas.draw_line(Vector2(start_x + 2.0, center.y + 2.0), Vector2(end_x - 2.0, center.y + 2.0), Color(182.0 / 255.0, 70.0 / 255.0, 48.0 / 255.0, 0.10 + 0.20 * strength), 3.0, true)
 		canvas.draw_line(Vector2(start_x + 2.0, center.y - 1.0), Vector2(end_x - 2.0, center.y - 1.0), Color(1.0, 1.0, 1.0, 0.22 + 0.42 * strength), 1.0, true)
-		canvas.draw_circle(Vector2(head_x, center.y), 2.2, Color(86.0 / 255.0, 240.0 / 255.0, 246.0 / 255.0, 0.40 + 0.35 * strength))
+		canvas.draw_circle(Vector2(head_x, center.y), 2.2, Color(122.0 / 255.0, 201.0 / 255.0, 168.0 / 255.0, 0.40 + 0.35 * strength))
 
 	var circle_offset: float = absf(head_x - center.x)
 	if circle_offset <= circle_radius * 1.18:
@@ -492,7 +418,7 @@ func _draw_stadium_electric_flow(
 		var upper_angle: float = PI - circle_progress * PI if stadium_spark_direction > 0.0 else (1.0 - circle_progress) * PI
 		var lower_angle: float = PI + circle_progress * PI if stadium_spark_direction > 0.0 else -(1.0 - circle_progress) * PI
 		for angle in [upper_angle, lower_angle]:
-			canvas.draw_arc(center, circle_radius, angle - 0.22, angle + 0.28, flow_segments, Color(58.0 / 255.0, 226.0 / 255.0, 236.0 / 255.0, 0.22 + 0.34 * strength), 3.0, true)
+			canvas.draw_arc(center, circle_radius, angle - 0.22, angle + 0.28, flow_segments, Color(74.0 / 255.0, 151.0 / 255.0, 128.0 / 255.0, 0.22 + 0.34 * strength), 3.0, true)
 			canvas.draw_arc(center, circle_radius - 6.0, angle - 0.12, angle + 0.15, flow_segments, Color(1.0, 1.0, 1.0, 0.18 + 0.32 * strength), 1.0, true)
 
 
@@ -520,10 +446,10 @@ func _draw_kuromi_severe_lod(canvas: CanvasItem, context: Dictionary, center: Ve
 
 func _draw_petrified_kuromi(canvas: CanvasItem, context: Dictionary, center: Vector2, size: float, quality_scale: float) -> void:
 	var head_size: float = size * 0.6
-	var stone_base := Color(120.0 / 255.0, 120.0 / 255.0, 120.0 / 255.0, 1.0)
-	var stone_dark := Color(80.0 / 255.0, 80.0 / 255.0, 80.0 / 255.0, 1.0)
-	var stone_light := Color(150.0 / 255.0, 150.0 / 255.0, 150.0 / 255.0, 1.0)
-	var stone_crack := Color(60.0 / 255.0, 60.0 / 255.0, 60.0 / 255.0, 1.0)
+	var stone_base := Color(82.0 / 255.0, 78.0 / 255.0, 68.0 / 255.0, 1.0)
+	var stone_dark := Color(38.0 / 255.0, 36.0 / 255.0, 32.0 / 255.0, 1.0)
+	var stone_light := Color(143.0 / 255.0, 128.0 / 255.0, 92.0 / 255.0, 1.0)
+	var stone_crack := Color(155.0 / 255.0, 62.0 / 255.0, 42.0 / 255.0, 1.0)
 
 	var shadow_layers: int = _get_lod_count(KUROMI_SHADOW_LAYERS, KUROMI_SHADOW_LAYERS_LOD, KUROMI_SHADOW_LAYERS_SEVERE_LOD, quality_scale)
 	for i in range(shadow_layers, 0, -1):
@@ -533,8 +459,8 @@ func _draw_petrified_kuromi(canvas: CanvasItem, context: Dictionary, center: Vec
 	_draw_ellipse(canvas, face_rect, stone_dark)
 	_draw_ellipse(canvas, face_rect.grow(-2.0), stone_base)
 
-	var ear_height: float = head_size * 1.4
-	var ear_width: float = head_size * 0.5
+	var ear_height: float = head_size * 0.82
+	var ear_width: float = head_size * 0.62
 	var left_ear_points := PackedVector2Array([
 		center + Vector2(-head_size * 0.5, -head_size * 0.5 + 5.0),
 		center + Vector2(-head_size * 0.5 - ear_width * 0.5, -head_size - ear_height),
@@ -558,10 +484,12 @@ func _draw_petrified_kuromi(canvas: CanvasItem, context: Dictionary, center: Vec
 		center + Vector2(head_size / 3.0, -head_size * 0.5 + 5.0),
 	]), stone_base)
 
-	var skull_center := Vector2(center.x, center.y - head_size - ear_height * 0.5 + 5.0)
-	var skull_size: float = ear_width * 0.7
-	canvas.draw_circle(skull_center, skull_size, stone_dark)
-	canvas.draw_circle(skull_center, maxf(1.0, skull_size - 2.0), stone_base)
+	var seal_center := Vector2(center.x, center.y - head_size - ear_height * 0.42 + 5.0)
+	var seal_size: float = ear_width * 0.64
+	canvas.draw_circle(seal_center, seal_size + 2.0, stone_dark)
+	canvas.draw_circle(seal_center, seal_size, stone_light)
+	_draw_kuromi_heart(canvas, seal_center, seal_size * 0.56, stone_dark, Color.TRANSPARENT, false)
+	canvas.draw_circle(seal_center, maxf(1.0, seal_size * 0.15), stone_base)
 
 	var eye_y: float = center.y - head_size * 0.1
 	var eye_spacing: float = head_size / 2.2
@@ -588,6 +516,16 @@ func _draw_petrified_kuromi(canvas: CanvasItem, context: Dictionary, center: Vec
 		Vector2(center.x + head_size / 6.0, mouth_y),
 	]), stone_dark, 2.0, true)
 	canvas.draw_line(Vector2(center.x, nose_y + 2.0), Vector2(center.x, mouth_y - 3.0), stone_dark, 1.0, true)
+	for side in [-1.0, 1.0]:
+		for whisker_idx in range(2):
+			var whisker_y: float = mouth_y - 1.0 + float(whisker_idx) * 5.0
+			canvas.draw_line(
+				Vector2(center.x + side * head_size * 0.22, whisker_y),
+				Vector2(center.x + side * head_size * 0.72, whisker_y + side * float(whisker_idx * 2 - 1)),
+				stone_dark,
+				1.2,
+				true
+			)
 
 	_draw_petrified_tail(canvas, center, head_size, quality_scale)
 	_draw_petrified_stone_cracks(canvas, center, head_size, stone_crack, quality_scale)
@@ -766,13 +704,13 @@ func _draw_awake_kuromi(canvas: CanvasItem, context: Dictionary, center: Vector2
 		_draw_ellipse(
 			canvas,
 			Rect2(face_rect.position + Vector2(offset, offset), face_rect.size - Vector2(offset * 2.0, offset * 2.0)),
-			Color(1.0 - tone, 250.0 / 255.0 - tone, 1.0 - float(idx) * 3.0 / 255.0, 1.0)
+			Color(54.0 / 255.0 - tone, 50.0 / 255.0 - tone, 43.0 / 255.0 - float(idx) * 2.0 / 255.0, 1.0)
 		)
 	_draw_ellipse_outline(canvas, face_rect, Color(PASTEL_PINK.r, PASTEL_PINK.g, PASTEL_PINK.b, 200.0 / 255.0), 3.0)
 	_draw_ellipse_outline(canvas, face_rect, SOFT_BLACK, 1.0)
 
-	var ear_height: float = head_size * 1.4
-	var ear_width: float = head_size * 0.5
+	var ear_height: float = head_size * 0.82
+	var ear_width: float = head_size * 0.62
 	var ear_wiggle: float = sin(frame_time * 0.008) * 2.0
 	var left_base := center + Vector2(-head_size * 0.5, -head_size * 0.5 + 5.0)
 	var right_base := center + Vector2(head_size * 0.5, -head_size * 0.5 + 5.0)
@@ -783,18 +721,16 @@ func _draw_awake_kuromi(canvas: CanvasItem, context: Dictionary, center: Vector2
 	_draw_kuromi_ear(canvas, center, left_base, left_tip, left_inner_base, -1.0, quality_scale)
 	_draw_kuromi_ear(canvas, center, right_base, right_tip, right_inner_base, 1.0, quality_scale)
 
-	var skull_center := Vector2(center.x, center.y - head_size - ear_height * 0.5 + 5.0)
-	var skull_size: float = ear_width * 0.7
+	var skull_center := Vector2(center.x, center.y - head_size - ear_height * 0.42 + 5.0)
+	var skull_size: float = ear_width * 0.64
 	for idx in range(3):
-		canvas.draw_circle(skull_center, skull_size + 3.0 - float(idx), Color(PASTEL_PINK.r, PASTEL_PINK.g, PASTEL_PINK.b, float(100 - idx * 20) / 255.0))
-	canvas.draw_circle(skull_center, skull_size, PASTEL_PINK)
-	canvas.draw_circle(skull_center, maxf(1.0, skull_size - 2.0), Color(1.0, 220.0 / 255.0, 230.0 / 255.0, 1.0))
-	canvas.draw_circle(skull_center, maxf(1.0, skull_size - 4.0), WHITE)
-	_draw_skull_heart_eye(canvas, skull_center + Vector2(-skull_size / 3.0, -2.0), SOFT_BLACK)
-	_draw_skull_heart_eye(canvas, skull_center + Vector2(skull_size / 3.0, -2.0), SOFT_BLACK)
-	_draw_kuromi_heart(canvas, skull_center + Vector2(0.0, 5.0), 2.0, Color(PASTEL_PINK.r, PASTEL_PINK.g, PASTEL_PINK.b, 0.58), Color.TRANSPARENT, false)
-	_draw_ellipse(canvas, Rect2(skull_center + Vector2(-skull_size - 5.0, -3.0), Vector2(6.0, 8.0)), Color(1.0, 150.0 / 255.0, 200.0 / 255.0, 1.0), 14)
-	_draw_ellipse(canvas, Rect2(skull_center + Vector2(skull_size - 1.0, -3.0), Vector2(6.0, 8.0)), Color(1.0, 150.0 / 255.0, 200.0 / 255.0, 1.0), 14)
+		canvas.draw_circle(skull_center, skull_size + 3.0 - float(idx), Color(LAVENDER.r, LAVENDER.g, LAVENDER.b, float(100 - idx * 20) / 255.0))
+	canvas.draw_circle(skull_center, skull_size, SOFT_BLACK)
+	canvas.draw_circle(skull_center, maxf(1.0, skull_size - 2.0), LAVENDER)
+	_draw_kuromi_heart(canvas, skull_center, skull_size * 0.56, SOFT_BLACK, Color.TRANSPARENT, false)
+	canvas.draw_circle(skull_center, maxf(1.0, skull_size * 0.15), WHITE)
+	_draw_ellipse(canvas, Rect2(skull_center + Vector2(-skull_size - 5.0, -3.0), Vector2(6.0, 8.0)), PASTEL_PINK, 14)
+	_draw_ellipse(canvas, Rect2(skull_center + Vector2(skull_size - 1.0, -3.0), Vector2(6.0, 8.0)), PASTEL_PINK, 14)
 
 	var eye_y: float = center.y - head_size / 6.0
 	if emotional == 1:
@@ -816,8 +752,8 @@ func _draw_awake_kuromi(canvas: CanvasItem, context: Dictionary, center: Vector2
 			pupil_offset = Vector2(cos(delta.angle()) * eye_width * 0.1, sin(delta.angle()) * eye_height * 0.1)
 		var pupil_center: Vector2 = eye_center + pupil_offset
 		var pupil_size: float = eye_width * 0.6
-		canvas.draw_circle(pupil_center, pupil_size, Color(80.0 / 255.0, 60.0 / 255.0, 100.0 / 255.0, 1.0))
-		canvas.draw_circle(pupil_center, pupil_size * 0.8, Color(120.0 / 255.0, 90.0 / 255.0, 150.0 / 255.0, 1.0))
+		canvas.draw_circle(pupil_center, pupil_size, Color(83.0 / 255.0, 58.0 / 255.0, 28.0 / 255.0, 1.0))
+		canvas.draw_circle(pupil_center, pupil_size * 0.8, Color(184.0 / 255.0, 126.0 / 255.0, 48.0 / 255.0, 1.0))
 		canvas.draw_circle(pupil_center, pupil_size * 0.5, SOFT_BLACK)
 		canvas.draw_circle(pupil_center + Vector2(-pupil_size / 3.0, -pupil_size / 3.0), pupil_size * 0.4, WHITE)
 		canvas.draw_circle(pupil_center + Vector2(pupil_size / 4.0, -pupil_size / 4.0), pupil_size * 0.2, WHITE)
@@ -833,6 +769,16 @@ func _draw_awake_kuromi(canvas: CanvasItem, context: Dictionary, center: Vector2
 		_draw_kuromi_tongue_capture(canvas, context, center, mouth_y, quality_scale)
 	_draw_kuromi_mouth(canvas, context, center, head_size, emotional, mouth_y)
 	canvas.draw_line(Vector2(center.x, nose_y + 2.0), Vector2(center.x, mouth_y - 3.0), Color(SOFT_BLACK.r, SOFT_BLACK.g, SOFT_BLACK.b, 80.0 / 255.0), 1.0, true)
+	for side in [-1.0, 1.0]:
+		for whisker_idx in range(2):
+			var whisker_y: float = mouth_y - 1.0 + float(whisker_idx) * 5.0
+			canvas.draw_line(
+				Vector2(center.x + side * head_size * 0.22, whisker_y),
+				Vector2(center.x + side * head_size * 0.72, whisker_y + side * float(whisker_idx * 2 - 1)),
+				Color(LAVENDER.r, LAVENDER.g, LAVENDER.b, 0.72),
+				1.2,
+				true
+			)
 
 	if bool(context.get("stage3_kuromi_awakened", false)):
 		var sparkle_time: float = frame_time * 0.01
@@ -858,7 +804,7 @@ func _draw_kuromi_ear(canvas: CanvasItem, center: Vector2, base: Vector2, tip: V
 	var ear_layer_count: int = _get_lod_count(KUROMI_EAR_LAYER_COUNT, KUROMI_EAR_LAYER_COUNT_LOD, KUROMI_EAR_LAYER_COUNT_SEVERE_LOD, quality_scale)
 	for idx in range(ear_layer_count):
 		var scale: float = 1.0 - float(idx) * 0.15
-		var color := Color(1.0 - float(idx) * 10.0 / 255.0, 250.0 / 255.0 - float(idx) * 10.0 / 255.0, 1.0 - float(idx) * 15.0 / 255.0, 1.0)
+		var color := Color(54.0 / 255.0 - float(idx) * 5.0 / 255.0, 50.0 / 255.0 - float(idx) * 5.0 / 255.0, 43.0 / 255.0 - float(idx) * 4.0 / 255.0, 1.0)
 		canvas.draw_colored_polygon(PackedVector2Array([
 			base,
 			center + (tip - center) * scale,
@@ -877,13 +823,13 @@ func _draw_kuromi_ear(canvas: CanvasItem, center: Vector2, base: Vector2, tip: V
 
 
 func _draw_skull_heart_eye(canvas: CanvasItem, center: Vector2, color: Color) -> void:
-	canvas.draw_circle(center + Vector2(-1.0, 0.0), 2.0, color)
-	canvas.draw_circle(center + Vector2(1.0, 0.0), 2.0, color)
 	canvas.draw_colored_polygon(PackedVector2Array([
-		center + Vector2(-2.0, 2.0),
-		center + Vector2(0.0, 4.0),
-		center + Vector2(2.0, 2.0),
+		center + Vector2(0.0, -2.5),
+		center + Vector2(2.5, 0.0),
+		center + Vector2(0.0, 2.5),
+		center + Vector2(-2.5, 0.0),
 	]), color)
+	canvas.draw_circle(center, 0.8, WHITE)
 
 
 func _draw_kuromi_tongue_capture(canvas: CanvasItem, context: Dictionary, center: Vector2, mouth_y: float, quality_scale: float) -> void:
@@ -1137,18 +1083,17 @@ func _draw_petrified_stone_cracks(canvas: CanvasItem, center: Vector2, head_size
 
 
 func _draw_kuromi_heart(canvas: CanvasItem, center: Vector2, size: float, fill: Color, outline: Color, draw_outline: bool) -> void:
-	canvas.draw_circle(center + Vector2(-size / 3.0, -size / 3.0), size * 0.5, fill)
-	canvas.draw_circle(center + Vector2(size / 3.0, -size / 3.0), size * 0.5, fill)
-	var bottom := PackedVector2Array([
-		center + Vector2(-size, 0.0),
+	# Compatibility helper name: central mascot accents are now warding seals.
+	var seal := PackedVector2Array([
+		center + Vector2(0.0, -size),
+		center + Vector2(size * 0.78, 0.0),
 		center + Vector2(0.0, size),
-		center + Vector2(size, 0.0),
+		center + Vector2(-size * 0.78, 0.0),
 	])
-	canvas.draw_colored_polygon(bottom, fill)
+	canvas.draw_colored_polygon(seal, fill)
+	canvas.draw_circle(center, maxf(1.0, size * 0.22), LAVENDER)
 	if draw_outline:
-		canvas.draw_arc(center + Vector2(-size / 3.0, -size / 3.0), size * 0.5, 0.0, TAU, 10, outline, 1.0, true)
-		canvas.draw_arc(center + Vector2(size / 3.0, -size / 3.0), size * 0.5, 0.0, TAU, 10, outline, 1.0, true)
-		canvas.draw_polyline(PackedVector2Array([bottom[0], bottom[1], bottom[2]]), outline, 1.0, true)
+		canvas.draw_polyline(PackedVector2Array([seal[0], seal[1], seal[2], seal[3], seal[0]]), outline, 1.0, true)
 
 
 func _draw_ellipse(canvas: CanvasItem, rect: Rect2, color: Color, segments: int = 32) -> void:
@@ -1180,63 +1125,15 @@ func _draw_ellipse_arc(canvas: CanvasItem, rect: Rect2, start_angle: float, end_
 
 
 func _ellipse_points(rect: Rect2, segments: int) -> PackedVector2Array:
-	var count: int = maxi(8, segments)
-	var cache_key: String = "%d:%d:%d:%d:%d" % [
-		int(round(rect.position.x * 10.0)),
-		int(round(rect.position.y * 10.0)),
-		int(round(rect.size.x * 10.0)),
-		int(round(rect.size.y * 10.0)),
-		count,
-	]
-	var cached: Variant = ellipse_points_cache.get(cache_key, null)
-	if cached is PackedVector2Array:
-		return cached
-	var unit_points: PackedVector2Array = _get_ellipse_unit_points(count)
-	var points := PackedVector2Array()
-	var center: Vector2 = rect.get_center()
-	var radius: Vector2 = rect.size * 0.5
-	for point in unit_points:
-		points.append(center + Vector2(point.x * radius.x, point.y * radius.y))
-	if ellipse_points_cache.size() >= MAX_ELLIPSE_POINTS_CACHE_ENTRIES:
-		ellipse_points_cache.clear()
-	ellipse_points_cache[cache_key] = points
-	return points
+	return _ellipse_geometry_cache.get_points(rect, segments)
 
 
 func _ellipse_outline_points(rect: Rect2, segments: int) -> PackedVector2Array:
-	var count: int = maxi(8, segments)
-	var cache_key: String = "%d:%d:%d:%d:%d" % [
-		int(round(rect.position.x * 10.0)),
-		int(round(rect.position.y * 10.0)),
-		int(round(rect.size.x * 10.0)),
-		int(round(rect.size.y * 10.0)),
-		count,
-	]
-	var cached: Variant = ellipse_outline_points_cache.get(cache_key, null)
-	if cached is PackedVector2Array:
-		return cached
-	var points: PackedVector2Array = _ellipse_points(rect, count)
-	if points.is_empty():
-		return PackedVector2Array()
-	var closed_points := PackedVector2Array()
-	for point in points:
-		closed_points.append(point)
-	closed_points.append(points[0])
-	if ellipse_outline_points_cache.size() >= MAX_ELLIPSE_OUTLINE_POINTS_CACHE_ENTRIES:
-		ellipse_outline_points_cache.clear()
-	ellipse_outline_points_cache[cache_key] = closed_points
-	return closed_points
+	return _ellipse_geometry_cache.get_outline_points(rect, segments)
 
 
 func _get_ellipse_unit_points(segments: int) -> PackedVector2Array:
-	if ellipse_unit_point_cache.has(segments):
-		return ellipse_unit_point_cache[segments]
-	var points := PackedVector2Array()
-	for idx in range(segments):
-		var angle: float = TAU * float(idx) / float(segments)
-		points.append(Vector2(cos(angle), sin(angle)))
-	ellipse_unit_point_cache[segments] = points
-	return points
+	return _ellipse_geometry_cache.get_unit_points(segments)
 
 
 func _lerp_color(a: Color, b: Color, weight: float) -> Color:
@@ -1253,78 +1150,23 @@ func _draw_border(canvas: CanvasItem, width: float, height: float, shake_offset:
 
 
 func _get_border_texture(width: int, height: int, phase: int) -> Texture2D:
-	var safe_width: int = maxi(1, width)
-	var safe_height: int = maxi(1, height)
-	var safe_phase: int = wrapi(phase, 0, 3)
-	var cache_key: String = "%d:%d:%d" % [safe_width, safe_height, safe_phase]
-	var cached: Variant = border_texture_cache.get(cache_key, null)
-	if cached is Texture2D:
-		return cached
-
-	var image: Image = Image.create(safe_width, safe_height, false, Image.FORMAT_RGBA8)
-	image.fill(Color(0.0, 0.0, 0.0, 0.0))
-	_build_border_image(image, safe_width, safe_height, safe_phase)
-	var texture: Texture2D = ImageTexture.create_from_image(image)
-	if border_texture_cache.size() >= MAX_BORDER_TEXTURE_CACHE_ENTRIES:
-		border_texture_cache.clear()
-	border_texture_cache[cache_key] = texture
-	return texture
+	return _playfield_texture_cache.get_border_texture(width, height, phase)
 
 
 func _build_border_image(image: Image, width: int, height: int, phase: int) -> void:
-	var base_color: Color = _get_emotional_color_for_phase(phase)
-	var border_px: int = maxi(1, int(round(BORDER_THICKNESS)))
-	image.fill_rect(Rect2i(0, 0, width, mini(border_px, height)), base_color)
-	image.fill_rect(Rect2i(0, maxi(0, height - border_px), width, mini(border_px, height)), base_color)
-	image.fill_rect(Rect2i(0, 0, mini(border_px, width), height), base_color)
-	image.fill_rect(Rect2i(maxi(0, width - border_px), 0, mini(border_px, width), height), base_color)
-
-	var inner_px: int = 2
-	var inner_offset: int = maxi(0, border_px - inner_px)
-	var inner_width: int = maxi(0, width - 2 * inner_offset)
-	var inner_height: int = maxi(0, height - 2 * inner_offset)
-	if inner_width > 0 and inner_height > 0:
-		image.fill_rect(Rect2i(inner_offset, inner_offset, inner_width, inner_px), WHITE)
-		image.fill_rect(Rect2i(inner_offset, maxi(0, height - border_px), inner_width, inner_px), WHITE)
-		image.fill_rect(Rect2i(inner_offset, inner_offset, inner_px, inner_height), WHITE)
-		image.fill_rect(Rect2i(maxi(0, width - border_px), inner_offset, inner_px, inner_height), WHITE)
-
-	var pattern_size: int = 15
-	for i in range(0, width, pattern_size * 2):
-		var top: Vector2 = Vector2(float(i) + float(pattern_size) * 0.5, BORDER_THICKNESS * 0.5)
-		var bottom: Vector2 = Vector2(top.x, float(height) - BORDER_THICKNESS * 0.5)
-		if i % (pattern_size * 4) == 0:
-			_draw_image_heart(image, top, 4.0, WHITE)
-			_draw_image_heart(image, bottom, 4.0, WHITE)
-		else:
-			_draw_image_star(image, top, 3.0, WHITE)
-			_draw_image_star(image, bottom, 3.0, WHITE)
-	for i in range(0, height, pattern_size * 2):
-		var left: Vector2 = Vector2(BORDER_THICKNESS * 0.5, float(i) + float(pattern_size) * 0.5)
-		var right: Vector2 = Vector2(float(width) - BORDER_THICKNESS * 0.5, left.y)
-		if i % (pattern_size * 4) == 0:
-			_draw_image_heart(image, left, 4.0, WHITE)
-			_draw_image_heart(image, right, 4.0, WHITE)
-		else:
-			_draw_image_star(image, left, 3.0, WHITE)
-			_draw_image_star(image, right, 3.0, WHITE)
-	for corner in [
-		Vector2(BORDER_THICKNESS * 0.5, BORDER_THICKNESS * 0.5),
-		Vector2(float(width) - BORDER_THICKNESS * 0.5, BORDER_THICKNESS * 0.5),
-		Vector2(BORDER_THICKNESS * 0.5, float(height) - BORDER_THICKNESS * 0.5),
-		Vector2(float(width) - BORDER_THICKNESS * 0.5, float(height) - BORDER_THICKNESS * 0.5),
-	]:
-		_draw_image_bandage_ribbon(image, corner, 8.0)
+	_playfield_texture_cache.build_border_image(image, width, height, phase)
 
 
 func _draw_heart(canvas: CanvasItem, center: Vector2, size: float, color: Color) -> void:
-	canvas.draw_circle(center + Vector2(-size * 0.45, -size * 0.34), size * 0.50, color)
-	canvas.draw_circle(center + Vector2(size * 0.45, -size * 0.34), size * 0.50, color)
-	canvas.draw_colored_polygon(PackedVector2Array([
-		center + Vector2(-size, -size * 0.10),
+	# Compatibility helper name: drifting hearts became paper seal motes.
+	var seal := PackedVector2Array([
+		center + Vector2(0.0, -size),
+		center + Vector2(size * 0.72, 0.0),
 		center + Vector2(0.0, size),
-		center + Vector2(size, -size * 0.10),
-	]), color)
+		center + Vector2(-size * 0.72, 0.0),
+	])
+	canvas.draw_colored_polygon(seal, color)
+	canvas.draw_circle(center, maxf(1.0, size * 0.18), Color(PASTEL_PINK.r, PASTEL_PINK.g, PASTEL_PINK.b, color.a))
 
 
 func _draw_broken_heart(canvas: CanvasItem, center: Vector2, size: float, color: Color) -> void:
@@ -1339,112 +1181,44 @@ func _draw_broken_heart(canvas: CanvasItem, center: Vector2, size: float, color:
 
 
 func _draw_star(canvas: CanvasItem, center: Vector2, size: float, color: Color) -> void:
-	var points: PackedVector2Array = PackedVector2Array()
-	for i in range(10):
-		var radius: float = size if i % 2 == 0 else size * 0.5
-		var angle: float = PI * float(i) / 5.0 - PI * 0.5
-		points.append(center + Vector2(cos(angle), sin(angle)) * radius)
-	canvas.draw_colored_polygon(points, color)
+	for index in range(3):
+		var y_offset: float = (float(index) - 1.0) * size * 0.62
+		canvas.draw_line(center + Vector2(-size, y_offset), center + Vector2(size, y_offset), color, 1.2, true)
 
 
 func _draw_bandage_ribbon(canvas: CanvasItem, center: Vector2, size: float) -> void:
 	canvas.draw_line(center + Vector2(-size, -size), center + Vector2(size, size), PASTEL_PINK, 2.0, true)
 	canvas.draw_line(center + Vector2(-size, size), center + Vector2(size, -size), PASTEL_PINK, 2.0, true)
-	canvas.draw_circle(center, size * 0.45, WHITE)
+	canvas.draw_circle(center, size * 0.45, LAVENDER)
+	canvas.draw_circle(center, size * 0.20, WHITE)
 
 
 func _draw_image_heart(image: Image, center: Vector2, size: float, color: Color) -> void:
-	_draw_image_circle(image, center + Vector2(-size * 0.45, -size * 0.34), size * 0.50, color)
-	_draw_image_circle(image, center + Vector2(size * 0.45, -size * 0.34), size * 0.50, color)
-	_draw_image_polygon(image, PackedVector2Array([
-		center + Vector2(-size, -size * 0.10),
-		center + Vector2(0.0, size),
-		center + Vector2(size, -size * 0.10),
-	]), color)
+	_playfield_texture_cache.draw_image_heart(image, center, size, color)
 
 
 func _draw_image_star(image: Image, center: Vector2, size: float, color: Color) -> void:
-	var points: PackedVector2Array = PackedVector2Array()
-	for i in range(10):
-		var radius: float = size if i % 2 == 0 else size * 0.5
-		var angle: float = PI * float(i) / 5.0 - PI * 0.5
-		points.append(center + Vector2(cos(angle), sin(angle)) * radius)
-	_draw_image_polygon(image, points, color)
+	_playfield_texture_cache.draw_image_star(image, center, size, color)
 
 
 func _draw_image_bandage_ribbon(image: Image, center: Vector2, size: float) -> void:
-	_draw_image_line(image, center + Vector2(-size, -size), center + Vector2(size, size), PASTEL_PINK, 2.0)
-	_draw_image_line(image, center + Vector2(-size, size), center + Vector2(size, -size), PASTEL_PINK, 2.0)
-	_draw_image_circle(image, center, size * 0.45, WHITE)
+	_playfield_texture_cache.draw_image_bandage_ribbon(image, center, size)
 
 
 func _draw_image_line(image: Image, start: Vector2, finish: Vector2, color: Color, width: float) -> void:
-	var delta: Vector2 = finish - start
-	var steps: int = maxi(1, int(ceil(maxf(absf(delta.x), absf(delta.y)) * 2.0)))
-	var radius: float = maxf(0.5, width * 0.5)
-	for step in range(steps + 1):
-		var t: float = float(step) / float(steps)
-		_draw_image_circle(image, start.lerp(finish, t), radius, color)
+	_playfield_texture_cache.draw_image_line(image, start, finish, color, width)
 
 
 func _draw_image_circle(image: Image, center: Vector2, radius: float, color: Color) -> void:
-	if radius <= 0.0:
-		return
-	var min_x: int = maxi(0, int(floor(center.x - radius)))
-	var max_x: int = mini(image.get_width() - 1, int(ceil(center.x + radius)))
-	var min_y: int = maxi(0, int(floor(center.y - radius)))
-	var max_y: int = mini(image.get_height() - 1, int(ceil(center.y + radius)))
-	var radius_sq: float = radius * radius
-	for y in range(min_y, max_y + 1):
-		for x in range(min_x, max_x + 1):
-			var dx: float = float(x) + 0.5 - center.x
-			var dy: float = float(y) + 0.5 - center.y
-			if dx * dx + dy * dy <= radius_sq:
-				image.set_pixel(x, y, color)
+	_playfield_texture_cache.draw_image_circle(image, center, radius, color)
 
 
 func _draw_image_polygon(image: Image, points: PackedVector2Array, color: Color) -> void:
-	if points.size() < 3:
-		return
-	var min_x: int = image.get_width() - 1
-	var min_y: int = image.get_height() - 1
-	var max_x: int = 0
-	var max_y: int = 0
-	for point in points:
-		min_x = mini(min_x, int(floor(point.x)))
-		min_y = mini(min_y, int(floor(point.y)))
-		max_x = maxi(max_x, int(ceil(point.x)))
-		max_y = maxi(max_y, int(ceil(point.y)))
-	min_x = clampi(min_x, 0, image.get_width() - 1)
-	min_y = clampi(min_y, 0, image.get_height() - 1)
-	max_x = clampi(max_x, 0, image.get_width() - 1)
-	max_y = clampi(max_y, 0, image.get_height() - 1)
-	for y in range(min_y, max_y + 1):
-		for x in range(min_x, max_x + 1):
-			if _point_in_polygon(Vector2(float(x) + 0.5, float(y) + 0.5), points):
-				image.set_pixel(x, y, color)
+	_playfield_texture_cache.draw_image_polygon(image, points, color)
 
 
 func _point_in_polygon(point: Vector2, points: PackedVector2Array) -> bool:
-	var inside: bool = false
-	var previous_index: int = points.size() - 1
-	for index in range(points.size()):
-		var current: Vector2 = points[index]
-		var previous: Vector2 = points[previous_index]
-		if (current.y > point.y) != (previous.y > point.y):
-			var denominator: float = previous.y - current.y
-			if absf(denominator) < 0.0001:
-				denominator = 0.0001
-			var crossing_x: float = (
-				(previous.x - current.x)
-				* (point.y - current.y)
-				/ denominator
-				+ current.x
-			)
-			if point.x < crossing_x:
-				inside = not inside
-		previous_index = index
-	return inside
+	return _playfield_texture_cache.point_in_polygon(point, points)
 
 
 func _get_checker_base_color() -> Color:
@@ -1452,13 +1226,7 @@ func _get_checker_base_color() -> Color:
 
 
 func _get_checker_base_color_for_phase(phase: int) -> Color:
-	match wrapi(phase, 0, 3):
-		1:
-			return _rgb255(65.0, 40.0, 55.0)
-		2:
-			return _rgb255(40.0, 50.0, 70.0)
-		_:
-			return _rgb255(55.0, 45.0, 65.0)
+	return Stage3PlayfieldTextureCache.get_checker_base_color_for_phase(phase)
 
 
 func _get_emotional_color() -> Color:
@@ -1466,13 +1234,7 @@ func _get_emotional_color() -> Color:
 
 
 func _get_emotional_color_for_phase(phase: int) -> Color:
-	match wrapi(phase, 0, 3):
-		1:
-			return PASTEL_PINK
-		2:
-			return BABY_BLUE
-		_:
-			return LAVENDER
+	return Stage3PlayfieldTextureCache.get_emotional_color_for_phase(phase)
 
 
 func _get_particle_color(index: int) -> Color:
@@ -1533,7 +1295,7 @@ func _get_lod_segment_count(base_segments: int) -> int:
 
 
 func _rgb255(r: float, g: float, b: float) -> Color:
-	return Color(r / 255.0, g / 255.0, b / 255.0, 1.0)
+	return Stage3PlayfieldTextureCache.rgb255(r, g, b)
 
 
 func _perf_begin(perf_logger: Object) -> int:
