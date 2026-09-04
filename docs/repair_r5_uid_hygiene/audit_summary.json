@@ -1,0 +1,23 @@
+{
+    "schema_version":  1,
+    "repository":  "D:/main/bosspong",
+    "head":  "0455ad7bffcda4e708f75db7c7ba228b43407882",
+    "generated_at_utc":  "2026-09-04T16:54:55.4198381Z",
+    "counts":  {
+                   "a_tracked_script_untracked_uid":  401,
+                   "a_apply_paths":  400,
+                   "a_invalid_uid_requires_regeneration":  1,
+                   "excluded_head_tracked_uid_index_deleted":  1,
+                   "b_untracked_script_untracked_uid":  297,
+                   "c_duplicate_uid_groups":  33,
+                   "c_duplicate_metadata_files":  82,
+                   "c_duplicate_pairs":  89,
+                   "d_orphan_uid_sidecars":  4
+               },
+    "duplicate_decision_order":  [
+                                     "tracked metadata first",
+                                     "higher exact res:// resource-path reference count",
+                                     "older generation or first-add evidence",
+                                     "lexical metadata path tie-break"
+                                 ]
+}
