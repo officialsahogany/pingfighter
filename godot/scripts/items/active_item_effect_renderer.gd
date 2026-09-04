@@ -5,6 +5,10 @@ const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const BrickWallEffectRenderer := preload("res://scripts/items/active_item_brick_wall_effect_renderer.gd")
 const ActiveItemCampfireRenderer := preload("res://scripts/items/active_item_campfire_renderer.gd")
 const TrampolineRenderer := preload("res://scripts/items/active_item_trampoline_renderer.gd")
+const GeumgangBarrierRenderer := preload("res://scripts/items/active_item_geumgang_barrier_renderer.gd")
+const ChukjibuRenderer := preload("res://scripts/items/active_item_chukjibu_renderer.gd")
+const HeupinjinRenderer := preload("res://scripts/items/active_item_heupinjin_renderer.gd")
+const YosulPocketWatchRenderer := preload("res://scripts/items/active_item_yosul_pocket_watch_renderer.gd")
 const TimerGaugeRenderer := preload("res://scripts/items/active_item_timer_gauge_renderer.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
@@ -28,14 +32,12 @@ const REGENERATION_POTION_PARTICLE_DURATION_SEC := 0.78
 const REGENERATION_POTION_RING_DURATION_SEC := 0.58
 const EFFECT_PARTICLE_ALPHA_CUTOFF := 0.02
 const FEEDBACK18_BA_REMOVE_CAMPFIRE_RENDER_ROUTE_ENV := "FEEDBACK18_BA_REMOVE_CAMPFIRE_RENDER_ROUTE"
-const STOPWATCH_FACE_NUMBERS := ["12", "3", "6", "9"]
 # 홀로그램 분신 = 진짜 에너지볼 레이어를 같은 텍스처 캐시로 미러링하되
 # 전체 알파만 낮춘 반투명 버전. 단일 레버로 투명도를 튠한다.
 
 var long_boost_icon_texture: Texture2D
 var vitamin_pill_icon_texture: Texture2D
 var strange_vial_icon_texture: Texture2D
-var stopwatch_icon_texture: Texture2D
 var magnet_field_icon_texture: Texture2D
 var holy_barrier_icon_texture: Texture2D
 var dash_boost_icon_texture: Texture2D
@@ -47,6 +49,10 @@ var _prewarm_step_index := 0
 var _brick_wall_renderer: Object = BrickWallEffectRenderer.new()
 var _campfire_renderer: Object = ActiveItemCampfireRenderer.new()
 var _trampoline_renderer: Object = TrampolineRenderer.new()
+var _geumgang_barrier_renderer: Object = GeumgangBarrierRenderer.new()
+var _chukjibu_renderer: Object = ChukjibuRenderer.new()
+var _heupinjin_renderer: Object = HeupinjinRenderer.new()
+var _yosul_pocket_watch_renderer: Object = YosulPocketWatchRenderer.new()
 var _timer_gauge_renderer: Object = TimerGaugeRenderer.new()
 
 
@@ -83,15 +89,24 @@ func prewarm_assets_step(active_item_hud_visuals: Object = null) -> bool:
 		8:
 			_brick_wall_renderer.prewarm_assets()
 			brick_wall_variant_sheet_texture = _brick_wall_renderer.brick_wall_variant_sheet_texture
-			_campfire_renderer.prewarm_assets()
 			_trampoline_renderer.prewarm_assets()
 		9:
+			_campfire_renderer.prewarm_assets()
+		10:
+			_yosul_pocket_watch_renderer.prewarm_assets()
+		11:
+			_chukjibu_renderer.prewarm_assets()
+		12:
+			_heupinjin_renderer.prewarm_assets()
+		13:
+			_geumgang_barrier_renderer.prewarm_assets()
+		14:
 			if active_item_hud_visuals != null and active_item_hud_visuals.has_method("prewarm_catalog_icons_step"):
 				if not bool(active_item_hud_visuals.prewarm_catalog_icons_step()):
 					return false
 			elif active_item_hud_visuals != null and active_item_hud_visuals.has_method("prewarm_catalog_icons"):
 				active_item_hud_visuals.prewarm_catalog_icons()
-		10:
+		15:
 			_prewarm_pickup_text()
 		_:
 			_prewarm_step_index = 0
@@ -288,32 +303,7 @@ func draw_pickup_effect(
 
 
 func _draw_stopwatch_effect(canvas: CanvasItem, stopwatch_context: Dictionary) -> void:
-	if not bool(stopwatch_context.get("active", false)):
-		return
-
-	var flash_timer: float = float(stopwatch_context.get("flash_timer_frames", 0.0))
-	var flash_initial: float = max(1.0, float(stopwatch_context.get("flash_initial_frames", 10.0)))
-	if flash_timer > 0.0:
-		var flash_alpha: float = clamp((flash_timer / flash_initial) * (250.0 / 255.0), 0.0, 0.98)
-		canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(FIELD_WIDTH, FIELD_HEIGHT)), Color(1.0, 1.0, 200.0 / 255.0, flash_alpha))
-
-	var clock_center := Vector2(FIELD_WIDTH * 0.5, 100.0)
-	var clock_radius: float = 60.0
-	canvas.draw_circle(clock_center, clock_radius + 10.0, Color(0.0, 0.0, 0.0, 150.0 / 255.0))
-	canvas.draw_circle(clock_center, clock_radius, Color(180.0 / 255.0, 140.0 / 255.0, 90.0 / 255.0, 1.0))
-	canvas.draw_circle(clock_center, clock_radius - 2.0, Color(220.0 / 255.0, 180.0 / 255.0, 120.0 / 255.0, 1.0))
-	canvas.draw_circle(clock_center, clock_radius - 8.0, Color(1.0, 1.0, 240.0 / 255.0, 1.0))
-
-	for i in range(STOPWATCH_FACE_NUMBERS.size()):
-		var angle: float = float(i) * PI * 0.5 - PI * 0.5
-		var text_pos: Vector2 = clock_center + Vector2(cos(angle), sin(angle)) * (clock_radius - 20.0)
-		_draw_centered_text(canvas, str(STOPWATCH_FACE_NUMBERS[i]), text_pos + Vector2(0.0, 5.0), 16, Color(80.0 / 255.0, 60.0 / 255.0, 40.0 / 255.0, 1.0))
-
-	var clock_angle: float = float(stopwatch_context.get("clock_angle", 0.0))
-	_draw_clock_hand(canvas, clock_center, clock_angle * 0.5, 30.0, Color(40.0 / 255.0, 30.0 / 255.0, 20.0 / 255.0, 1.0), 4.0)
-	_draw_clock_hand(canvas, clock_center, clock_angle * 2.0, 45.0, Color(40.0 / 255.0, 30.0 / 255.0, 20.0 / 255.0, 1.0), 2.0)
-	_draw_clock_hand(canvas, clock_center, clock_angle * 6.0, 50.0, Color(1.0, 0.0, 0.0, 1.0), 1.0)
-	canvas.draw_circle(clock_center, 3.0, Color(60.0 / 255.0, 40.0 / 255.0, 20.0 / 255.0, 1.0))
+	_yosul_pocket_watch_renderer.draw(canvas, stopwatch_context)
 
 
 func _draw_magnet_field_effect(
@@ -322,60 +312,7 @@ func _draw_magnet_field_effect(
 	magnet_particles: Array,
 	shake_offset: Vector2
 ) -> void:
-	if not bool(magnet_context.get("active", false)):
-		return
-
-	var player_center: Vector2 = _get_vector2(
-		magnet_context,
-		"player_center",
-		Vector2(FIELD_WIDTH * 0.5, FIELD_HEIGHT - 25.0)
-	) + shake_offset
-	var timer_frames: float = float(magnet_context.get("timer_frames", 0.0))
-	var initial_timer_frames: float = max(1.0, float(magnet_context.get("initial_timer_frames", 480.0)))
-	var remaining_ratio: float = clamp(timer_frames / initial_timer_frames, 0.0, 1.0)
-	var alpha_base: float = min(180.0 / 255.0, (180.0 / 255.0) * remaining_ratio)
-	var field_phase: float = float(magnet_context.get("field_phase", 0.0))
-
-	for i in range(3):
-		var ring_phase: float = field_phase + float(i) * TAU / 3.0
-		var pulse: float = 0.6 + 0.4 * sin(ring_phase)
-		var radius: float = (60.0 + float(i) * 50.0) * pulse
-		var alpha: float = alpha_base * 0.3 * (1.0 - float(i) / 3.0)
-		if alpha > 0.0 and radius > 0.0:
-			canvas.draw_arc(
-				player_center,
-				radius,
-				0.0,
-				TAU,
-				24,
-				Color(100.0 / 255.0, 150.0 / 255.0, 1.0, alpha),
-				2.0
-			)
-
-	for i in range(4):
-		var line_phase: float = field_phase * 0.5 + float(i) * TAU / 6.0
-		var start_radius: float = 120.0 + 30.0 * sin(line_phase)
-		var angle: float = TAU * float(i) / 6.0
-		var start_pos := Vector2(
-			player_center.x + cos(angle) * start_radius,
-			player_center.y - 80.0 - 20.0 * sin(line_phase)
-		)
-		var mid_pos := Vector2(
-			player_center.x + cos(angle) * start_radius * 0.5,
-			player_center.y - 40.0
-		)
-		var line_alpha: float = alpha_base * 0.4
-		if line_alpha > 0.0:
-			var line_color := Color(150.0 / 255.0, 120.0 / 255.0, 1.0, line_alpha)
-			canvas.draw_line(start_pos, mid_pos, line_color, 1.0)
-			canvas.draw_line(mid_pos, player_center, line_color, 1.0)
-
-	for particle_value in magnet_particles:
-		if particle_value is Dictionary:
-			_draw_magnet_field_particle(canvas, particle_value, shake_offset)
-
-	if timer_frames < 60.0 and int(timer_frames) % 10 < 5:
-		canvas.draw_circle(player_center, 100.0, Color(150.0 / 255.0, 100.0 / 255.0, 1.0, 30.0 / 255.0))
+	_heupinjin_renderer.draw(canvas, magnet_context, magnet_particles, shake_offset)
 
 
 func _draw_holy_barrier_effect(
@@ -384,59 +321,7 @@ func _draw_holy_barrier_effect(
 	holy_barrier_particles: Array,
 	shake_offset: Vector2
 ) -> void:
-	if not bool(barrier_context.get("active", false)):
-		return
-
-	var width: float = float(barrier_context.get("width", FIELD_WIDTH))
-	var barrier_y: float = float(barrier_context.get("barrier_y", FIELD_HEIGHT - 25.0))
-	var barrier_height: float = float(barrier_context.get("barrier_height", 20.0))
-	var center_y: float = barrier_y + barrier_height * 0.5
-	var glow_phase: float = float(barrier_context.get("glow_phase", 0.0))
-	var glow_intensity: float = 0.75 + 0.25 * sin(glow_phase)
-	var gradient_height: int = int(barrier_height + 20.0)
-
-	for i in range(0, gradient_height, 4):
-		var ratio: float = float(i) / max(1.0, float(gradient_height))
-		var alpha: float = (80.0 / 255.0) * glow_intensity * (1.0 - ratio)
-		var y: float = barrier_y - 10.0 + float(i)
-		canvas.draw_line(
-			Vector2(0.0, y) + shake_offset,
-			Vector2(width, y) + shake_offset,
-			Color(1.0, 1.0, 200.0 / 255.0, alpha),
-			2.0
-		)
-
-	var line_alpha: float = (200.0 / 255.0) * glow_intensity
-	for offset in range(-1, 2):
-		var layer_alpha: float = line_alpha * (1.0 - abs(float(offset)) * 0.2)
-		canvas.draw_line(
-			Vector2(0.0, center_y + float(offset)) + shake_offset,
-			Vector2(width, center_y + float(offset)) + shake_offset,
-			Color(1.0, 1.0, 150.0 / 255.0, layer_alpha),
-			2.0
-		)
-
-	var symbol_spacing: int = 120
-	var symbol_size: float = 12.0
-	for x in range(int(symbol_spacing * 0.5), int(width), symbol_spacing):
-		var center := Vector2(float(x), center_y) + shake_offset
-		var pulse: float = 0.7 + 0.3 * sin(glow_phase + float(x) * 0.05)
-		canvas.draw_circle(center, symbol_size * pulse * 0.4, Color(1.0, 1.0, 200.0 / 255.0, 0.88))
-		for angle_degrees in range(0, 360, 90):
-			var angle: float = deg_to_rad(float(angle_degrees))
-			var ray_end: Vector2 = center + Vector2(cos(angle), sin(angle)) * symbol_size * pulse
-			canvas.draw_line(center, ray_end, Color(1.0, 1.0, 180.0 / 255.0, 0.86), 1.0)
-
-	for particle_value in holy_barrier_particles:
-		if particle_value is Dictionary:
-			_draw_holy_barrier_particle(canvas, particle_value, shake_offset)
-
-	var timer_frames: float = float(barrier_context.get("timer_frames", 0.0))
-	if timer_frames < 60.0 and int(timer_frames) % 10 < 5:
-		canvas.draw_rect(
-			Rect2(Vector2(0.0, barrier_y - 5.0) + shake_offset, Vector2(width, barrier_height + 10.0)),
-			Color(1.0, 1.0, 1.0, 50.0 / 255.0)
-		)
+	_geumgang_barrier_renderer.draw(canvas, barrier_context, holy_barrier_particles, shake_offset)
 
 
 func _draw_dash_boost_effect(
@@ -445,56 +330,7 @@ func _draw_dash_boost_effect(
 	dash_boost_particles: Array,
 	shake_offset: Vector2
 ) -> void:
-	if not bool(dash_boost_context.get("active", false)):
-		return
-
-	var glow_phase: float = float(dash_boost_context.get("glow_phase", 0.0))
-	var pulse: float = abs(sin(glow_phase))
-	var player_center: Vector2 = _get_vector2(
-		dash_boost_context,
-		"player_center",
-		Vector2(FIELD_WIDTH * 0.5, FIELD_HEIGHT - 25.0)
-	) + shake_offset
-
-	var aura_radius: float = 60.0 + 10.0 * pulse
-	for i in range(3):
-		var radius: float = aura_radius - float(i) * 15.0
-		if radius <= 0.0:
-			continue
-		var alpha: float = clamp((30.0 + 20.0 * pulse - float(i) * 10.0) / 255.0, 0.0, 1.0)
-		if alpha <= 0.0:
-			continue
-		canvas.draw_arc(player_center, radius, 0.0, TAU, 24, Color(100.0 / 255.0, 200.0 / 255.0, 1.0, alpha), 2.0)
-
-	for i in range(4):
-		var angle: float = glow_phase + float(i) * (PI * 0.5)
-		var length: float = 20.0 + 10.0 * pulse
-		var start_pos: Vector2 = player_center + Vector2(cos(angle), sin(angle)) * 25.0
-		var end_pos: Vector2 = player_center + Vector2(cos(angle), sin(angle)) * (25.0 + length)
-		canvas.draw_line(
-			start_pos,
-			end_pos,
-			Color(150.0 / 255.0, 1.0, 200.0 / 255.0, clamp(100.0 / 255.0 * pulse, 0.0, 1.0)),
-			2.0
-		)
-
-	for particle_value in dash_boost_particles:
-		if particle_value is Dictionary:
-			_draw_dash_boost_particle(canvas, particle_value, shake_offset)
-
-
-func _draw_dash_boost_particle(canvas: CanvasItem, particle: Dictionary, shake_offset: Vector2) -> void:
-	var alpha: float = clamp(float(particle.get("alpha", 0.0)), 0.0, 1.0)
-	if alpha <= 0.0:
-		return
-	var position: Vector2 = _get_vector2(particle, "position", Vector2.ZERO) + shake_offset
-	var radius: float = max(1.0, float(particle.get("radius", 2.0)))
-	var fallback_color := Color(100.0 / 255.0, 200.0 / 255.0, 1.0, 1.0)
-	var color: Color = _get_color(particle.get("color", fallback_color), fallback_color)
-	var core_color := Color(color.r, color.g, color.b, alpha)
-	var glow_color := Color(color.r, color.g, color.b, alpha * 0.3)
-	canvas.draw_circle(position, radius * 1.5, glow_color)
-	canvas.draw_circle(position, radius, core_color)
+	_chukjibu_renderer.draw(canvas, dash_boost_context, dash_boost_particles, shake_offset)
 
 
 func _draw_brick_wall_effect(canvas: CanvasItem, brick_wall_context: Dictionary, shake_offset: Vector2) -> void:
@@ -543,36 +379,36 @@ func _draw_regeneration_potion_effect(
 
 
 func _draw_vitamin_pill_effect(canvas: CanvasItem, timer_context: Dictionary, shake_offset: Vector2) -> void:
-	if not bool(timer_context.get("active", false)):
+	var particle_values: Variant = timer_context.get("particles", [])
+	if not (particle_values is Array):
 		return
+	for particle_value in particle_values:
+		if particle_value is Dictionary:
+			_draw_gyeongsinhwan_feather_particle(canvas, particle_value, shake_offset)
 
-	var player_center: Vector2 = _get_vector2(
-		timer_context,
-		"player_center",
-		Vector2(FIELD_WIDTH * 0.5, FIELD_HEIGHT - 25.0)
-	) + shake_offset
-	var phase: float = float(timer_context.get("phase", 0.0))
-	var timer_frames: float = float(timer_context.get("timer_frames", 0.0))
-	var initial_timer_frames: float = max(1.0, float(timer_context.get("initial_timer_frames", 600.0)))
-	var remaining_ratio: float = clamp(timer_frames / initial_timer_frames, 0.0, 1.0)
-	var flash_timer: float = float(timer_context.get("flash_timer_frames", 0.0))
-	var flash_initial: float = max(1.0, float(timer_context.get("flash_initial_frames", 10.0)))
 
-	if flash_timer > 0.0:
-		var flash_alpha: float = clamp((flash_timer / flash_initial) * 0.12, 0.0, 0.12)
-		canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(FIELD_WIDTH, FIELD_HEIGHT)), Color(0.25, 0.72, 1.0, flash_alpha))
-
-	var aura_alpha: float = 0.16 + 0.08 * sin(phase * 1.7)
-	canvas.draw_circle(player_center, 42.0, Color(80.0 / 255.0, 170.0 / 255.0, 1.0, aura_alpha * remaining_ratio))
-	canvas.draw_arc(player_center, 48.0 + 4.0 * sin(phase), 0.0, TAU, 24, Color(145.0 / 255.0, 220.0 / 255.0, 1.0, 0.34 * remaining_ratio), 2.0)
-
-	for i in range(4):
-		var lane: float = float(i) - 1.5
-		var wave: float = sin(phase * 1.35 + lane * 0.9)
-		var start_pos := player_center + Vector2(-46.0 - 8.0 * wave, lane * 6.0 - 8.0)
-		var end_pos := start_pos + Vector2(-22.0 - 7.0 * abs(wave), -3.0 * wave)
-		var alpha: float = (0.20 + 0.10 * abs(wave)) * remaining_ratio
-		canvas.draw_line(start_pos, end_pos, Color(120.0 / 255.0, 215.0 / 255.0, 1.0, alpha), 2.0)
+func _draw_gyeongsinhwan_feather_particle(
+	canvas: CanvasItem,
+	particle: Dictionary,
+	shake_offset: Vector2
+) -> void:
+	var alpha: float = clamp(float(particle.get("alpha", 0.0)), 0.0, 1.0)
+	if alpha <= 0.0:
+		return
+	var position: Vector2 = _get_vector2(particle, "position", Vector2.ZERO) + shake_offset
+	var velocity: Vector2 = _get_vector2(particle, "velocity", Vector2.RIGHT)
+	var radius: float = max(1.0, float(particle.get("radius", 2.0)))
+	var length: float = max(6.0, float(particle.get("length", 12.0)))
+	var fallback_color := Color(0.42, 1.0, 0.86, 1.0)
+	var color: Color = _get_color(particle.get("color", fallback_color), fallback_color)
+	var direction: Vector2 = velocity.normalized() if velocity.length_squared() > 0.0001 else Vector2.RIGHT
+	var tangent := Vector2(-direction.y, direction.x)
+	var start_pos: Vector2 = position - direction * length * 0.62
+	var mid_pos: Vector2 = position + tangent * (2.0 + radius * 0.5)
+	var end_pos: Vector2 = position + direction * length * 0.38
+	canvas.draw_line(start_pos, mid_pos, Color(color.r, color.g, color.b, alpha * 0.22), radius * 2.5)
+	canvas.draw_line(mid_pos, end_pos, Color(color.r, color.g, color.b, alpha), max(1.0, radius))
+	canvas.draw_circle(end_pos, max(1.0, radius * 0.65), Color(1.0, 0.96, 0.76, alpha * 0.82))
 
 
 func _draw_strange_vial_effect(canvas: CanvasItem, timer_context: Dictionary, shake_offset: Vector2) -> void:
@@ -640,26 +476,6 @@ func _draw_pickup_particle(canvas: CanvasItem, particle: Dictionary, shake_offse
 	)
 
 
-func _draw_magnet_field_particle(canvas: CanvasItem, particle: Dictionary, shake_offset: Vector2) -> void:
-	var alpha: float = clamp(float(particle.get("alpha", 1.0)), 0.0, 1.0)
-	if alpha <= EFFECT_PARTICLE_ALPHA_CUTOFF:
-		return
-	var color: Color = _get_color(particle.get("color", Color(100.0 / 255.0, 150.0 / 255.0, 1.0, 1.0)), Color(100.0 / 255.0, 150.0 / 255.0, 1.0, 1.0))
-	var center: Vector2 = _get_vector2(particle, "position", Vector2.ZERO) + shake_offset
-	var radius: float = max(1.0, float(particle.get("radius", 3.0)))
-	canvas.draw_circle(center, radius * 2.2, Color(color.r, color.g, color.b, 0.15 * alpha))
-	canvas.draw_circle(center, radius, Color(color.r, color.g, color.b, alpha))
-
-
-func _draw_holy_barrier_particle(canvas: CanvasItem, particle: Dictionary, shake_offset: Vector2) -> void:
-	var alpha: float = clamp(float(particle.get("alpha", 1.0)), 0.0, 1.0)
-	if alpha <= EFFECT_PARTICLE_ALPHA_CUTOFF:
-		return
-	var color: Color = _get_color(particle.get("color", Color(1.0, 1.0, 200.0 / 255.0, 1.0)), Color(1.0, 1.0, 200.0 / 255.0, 1.0))
-	var radius: float = max(1.0, float(particle.get("radius", 3.0)))
-	var center: Vector2 = _get_vector2(particle, "position", Vector2.ZERO) + shake_offset
-	canvas.draw_circle(center, radius * 1.85, Color(color.r, color.g, color.b, 0.12 * alpha))
-	canvas.draw_circle(center, radius, Color(color.r, color.g, color.b, alpha))
 
 
 func _draw_pickup_glow(canvas: CanvasItem, center: Vector2, alpha: float) -> void:
@@ -670,10 +486,6 @@ func _draw_pickup_glow(canvas: CanvasItem, center: Vector2, alpha: float) -> voi
 	canvas.draw_circle(center, 30.0, Color(30.0 / 255.0, 40.0 / 255.0, 60.0 / 255.0, 150.0 / 255.0 * alpha))
 	canvas.draw_arc(center, 30.0, 0.0, TAU, PICKUP_GLOW_ARC_POINT_COUNT, Color(100.0 / 255.0, 150.0 / 255.0, 1.0, 150.0 / 255.0 * alpha), 2.0)
 
-
-func _draw_clock_hand(canvas: CanvasItem, center: Vector2, angle: float, length: float, color: Color, width: float) -> void:
-	var end_pos: Vector2 = center + Vector2(cos(angle - PI * 0.5), sin(angle - PI * 0.5)) * length
-	canvas.draw_line(center, end_pos, color, width)
 
 
 func _draw_polygon_outline(

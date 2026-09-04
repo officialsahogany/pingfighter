@@ -3,7 +3,14 @@ extends RefCounted
 const ActiveItemMagnetFieldParticlePayloadFactory := preload("res://scripts/items/active_item_magnet_field_particle_payload_factory.gd")
 
 const MAGNET_PARTICLE_INTERVAL_FRAMES := 3.0
-const MAGNET_FIELD_PARTICLE_CAP := 96
+const MAGNET_FIELD_PARTICLE_CAP := 72
+const PRESENTATION_RNG_SEED := 0x48455550494E4A49
+
+var _presentation_rng := RandomNumberGenerator.new()
+
+
+func _init() -> void:
+	_presentation_rng.seed = PRESENTATION_RNG_SEED
 
 
 func advance_particles(
@@ -21,7 +28,7 @@ func advance_particles(
 
 
 func spawn_particle(particles: Array[Dictionary], player_center: Vector2) -> void:
-	particles.append(ActiveItemMagnetFieldParticlePayloadFactory.build_particle(player_center))
+	particles.append(ActiveItemMagnetFieldParticlePayloadFactory.build_particle(player_center, _presentation_rng))
 	enforce_cap(particles)
 
 
@@ -31,7 +38,7 @@ func update_particles(particles: Array[Dictionary], fps_scale: float) -> void:
 	var write_index := 0
 	for read_index in range(particles.size()):
 		var particle: Dictionary = particles[read_index]
-		var alpha: float = float(particle.get("alpha", 1.0)) - (6.0 / 255.0) * fps_scale
+		var alpha: float = float(particle.get("alpha", 1.0)) - (8.0 / 255.0) * fps_scale
 		if alpha <= 0.0:
 			continue
 		particle["alpha"] = alpha

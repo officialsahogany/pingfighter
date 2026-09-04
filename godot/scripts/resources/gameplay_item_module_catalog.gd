@@ -5,6 +5,10 @@ const MODULES := {
 		"path": "res://scripts/items/active_item_runtime.gd",
 		"label": "active item runtime",
 	},
+	"active_item_yosul_pocket_watch_renderer": {
+		"path": "res://scripts/items/active_item_yosul_pocket_watch_renderer.gd",
+		"label": "Yosul Pocket Watch modular renderer",
+	},
 	"active_item_brick_wall_particles": {
 		"path": "res://scripts/items/active_item_brick_wall_particles.gd",
 		"label": "Brick Wall particle lifecycle",
@@ -15,27 +19,39 @@ const MODULES := {
 	},
 	"active_item_dash_boost_particles": {
 		"path": "res://scripts/items/active_item_dash_boost_particles.gd",
-		"label": "Dash Boost particle lifecycle",
+		"label": "Chukjibu particle lifecycle",
 	},
 	"active_item_dash_boost_particle_payload_factory": {
 		"path": "res://scripts/items/active_item_dash_boost_particle_payload_factory.gd",
-		"label": "Dash Boost particle payload factory",
+		"label": "Chukjibu particle payload factory",
+	},
+	"active_item_chukjibu_renderer": {
+		"path": "res://scripts/items/active_item_chukjibu_renderer.gd",
+		"label": "Chukjibu modular renderer",
 	},
 	"active_item_holy_barrier_particles": {
 		"path": "res://scripts/items/active_item_holy_barrier_particles.gd",
-		"label": "Holy Barrier particle lifecycle",
+		"label": "Geumgang Barrier particle lifecycle",
 	},
 	"active_item_holy_barrier_particle_payload_factory": {
 		"path": "res://scripts/items/active_item_holy_barrier_particle_payload_factory.gd",
-		"label": "Holy Barrier particle payload factory",
+		"label": "Geumgang Barrier particle payload factory",
+	},
+	"active_item_geumgang_barrier_renderer": {
+		"path": "res://scripts/items/active_item_geumgang_barrier_renderer.gd",
+		"label": "Geumgang Barrier modular renderer",
 	},
 	"active_item_magnet_field_particles": {
 		"path": "res://scripts/items/active_item_magnet_field_particles.gd",
-		"label": "Magnet Field particle lifecycle",
+		"label": "Heupinjin particle lifecycle",
 	},
 	"active_item_magnet_field_particle_payload_factory": {
 		"path": "res://scripts/items/active_item_magnet_field_particle_payload_factory.gd",
-		"label": "Magnet Field particle payload factory",
+		"label": "Heupinjin particle payload factory",
+	},
+	"active_item_heupinjin_renderer": {
+		"path": "res://scripts/items/active_item_heupinjin_renderer.gd",
+		"label": "Heupinjin modular renderer",
 	},
 	"active_item_life_elixir_particles": {
 		"path": "res://scripts/items/active_item_life_elixir_particles.gd",
@@ -47,11 +63,11 @@ const MODULES := {
 	},
 	"active_item_regeneration_potion_effect": {
 		"path": "res://scripts/items/active_item_regeneration_potion_effect.gd",
-		"label": "Regeneration Potion effect lifecycle",
+		"label": "Wongitang effect lifecycle",
 	},
 	"active_item_regeneration_potion_payload_factory": {
 		"path": "res://scripts/items/active_item_regeneration_potion_payload_factory.gd",
-		"label": "Regeneration Potion payload factory",
+		"label": "Wongitang payload factory",
 	},
 	"active_item_pickup_effect_state": {
 		"path": "res://scripts/items/active_item_pickup_effect_state.gd",

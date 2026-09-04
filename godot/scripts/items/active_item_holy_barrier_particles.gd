@@ -45,6 +45,7 @@ func update_particles(particles: Array[Dictionary], fps_scale: float, delta: flo
 			continue
 		particle["alpha"] = alpha
 		particle["position"] = _get_vector2(particle, "position", Vector2.ZERO) + _get_vector2(particle, "velocity", Vector2.ZERO) * delta
+		particle["rotation"] = float(particle.get("rotation", 0.0)) + float(particle.get("angular_velocity", 0.0)) * delta
 		particles[particle_write_index] = particle
 		particle_write_index += 1
 	if particle_write_index < particles.size():

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const FacadeTestSupport := preload("res://tests/active_item_fx_facade_test_support.gd")
+
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const ActiveItemDebugSpawnMenu := preload("res://scripts/items/active_item_debug_spawn_menu.gd")
 const ActiveItemPickupFeedback := preload("res://scripts/items/active_item_pickup_feedback.gd")
@@ -24,6 +26,7 @@ var _failures: Array[String] = []
 
 
 func _init() -> void:
+	_expect(FacadeTestSupport.delegation_calls("yosul_pocket_watch") == 1, "field dispatcher must invoke yosul_pocket_watch exactly once")
 	_verify_catalog_and_compatibility_id()
 	_verify_localization()
 	_verify_fallback_consumers()

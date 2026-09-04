@@ -35,15 +35,22 @@ func _init() -> void:
 func _verify_particle_payload_factory() -> void:
 	seed(20260612)
 	var center := Vector2(160.0, 620.0)
-	var particle: Dictionary = ActiveItemMagnetFieldParticlePayloadFactory.build_particle(center)
+	var expected_gameplay_random: float = randf()
+	seed(20260612)
+	var particle_rng := RandomNumberGenerator.new()
+	particle_rng.seed = 44
+	var particle: Dictionary = ActiveItemMagnetFieldParticlePayloadFactory.build_particle(center, particle_rng)
+	_expect(is_equal_approx(randf(), expected_gameplay_random), "Heupinjin presentation particles must not advance gameplay RNG")
 	var position: Vector2 = particle.get("position", Vector2.INF)
 	_expect(position.x >= 10.0 and position.x <= 310.0, "magnet particle should keep radial x range")
-	_expect(position.y >= 500.0 and position.y <= 600.0, "magnet particle should keep vertical spawn range")
+	_expect(position.y >= 484.0 and position.y <= 648.0, "Heupinjin flecks should stay inside the elliptical formation band")
 	var velocity: Vector2 = particle.get("velocity", Vector2.ZERO)
-	_expect(velocity.x >= -0.3 and velocity.x <= 0.3, "magnet particle should keep x velocity range")
-	_expect(velocity.y >= -1.5 and velocity.y <= -0.5, "magnet particle should keep y velocity range")
-	_expect(float(particle.get("radius", 0.0)) >= 2.0 and float(particle.get("radius", 0.0)) <= 4.0, "magnet particle should keep radius range")
-	_expect(is_equal_approx(float(particle.get("alpha", 0.0)), 200.0 / 255.0), "magnet particle should keep initial alpha")
+	var formation_center := center + ActiveItemMagnetFieldParticlePayloadFactory.FORMATION_OFFSET
+	_expect((formation_center - position).dot(velocity) > 0.0, "Heupinjin flecks should travel inward toward the formation")
+	_expect(velocity.length() >= 1.3 and velocity.length() <= 3.1, "Heupinjin flecks should keep their inward travel speed")
+	_expect(float(particle.get("radius", 0.0)) >= 1.0 and float(particle.get("radius", 0.0)) <= 3.0, "Heupinjin flecks should keep a HUD-readable radius")
+	_expect(is_equal_approx(float(particle.get("alpha", 0.0)), 220.0 / 255.0), "Heupinjin flecks should keep initial alpha")
+	_expect(str(particle.get("motif", "")) == "seal_fleck", "Heupinjin particle payload should expose its rebranded motif")
 	_expect(_color_in(particle.get("color", Color.TRANSPARENT), ActiveItemMagnetFieldParticlePayloadFactory.MAGNET_FIELD_PARTICLE_COLORS), "magnet particle should use known palette")
 
 
@@ -56,11 +63,11 @@ func _verify_direct_particle_lifecycle() -> void:
 	var accumulator: float = particles_helper.advance_particles(particles, center, 2.5, 1.0)
 	_expect(is_equal_approx(accumulator, 0.5), "magnet particles should return remaining spawn accumulator")
 	_expect(particles.size() == 1, "magnet particles should spawn after interval threshold")
-	_expect(float(particles[0].get("alpha", 0.0)) < 200.0 / 255.0, "magnet particle should update alpha after spawning")
+	_expect(float(particles[0].get("alpha", 0.0)) < 220.0 / 255.0, "magnet particle should update alpha after spawning")
 
 	for _i in range(120):
 		particles_helper.spawn_particle(particles, center)
-	_expect(particles.size() == 96, "magnet particle helper should enforce cap")
+	_expect(particles.size() == 72, "Heupinjin particle helper should enforce its capped ritual-fleck budget")
 
 	var expired: Array[Dictionary] = [{
 		"position": Vector2.ZERO,

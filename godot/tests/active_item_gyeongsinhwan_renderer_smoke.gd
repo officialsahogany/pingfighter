@@ -1,5 +1,7 @@
 extends SceneTree
 
+const FacadeTestSupport := preload("res://tests/active_item_fx_facade_test_support.gd")
+
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const ActiveItemEffectRenderer := preload("res://scripts/items/active_item_effect_renderer.gd")
 const ActiveItemTimerGaugeRenderer := preload("res://scripts/items/active_item_timer_gauge_renderer.gd")
@@ -24,6 +26,7 @@ class FakeOwner:
 
 
 func _init() -> void:
+	_expect(FacadeTestSupport.delegation_calls("gyeongsinhwan") == 1, "field dispatcher must invoke gyeongsinhwan exactly once")
 	_verify_icon_contract()
 	_verify_feather_vfx_contract()
 	_verify_live_vitamin_particle_route()

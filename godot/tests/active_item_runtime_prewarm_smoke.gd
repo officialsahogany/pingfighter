@@ -1,5 +1,7 @@
 extends SceneTree
 
+const FacadeTestSupport := preload("res://tests/active_item_fx_facade_test_support.gd")
+
 const ActiveItemRuntime := preload("res://scripts/items/active_item_runtime.gd")
 const ActiveItemHudVisuals := preload("res://scripts/hud/active_item_hud_visuals.gd")
 const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
@@ -24,6 +26,7 @@ func _verify_runtime_prewarm_loads_item_draw_assets() -> void:
 	var visuals: Object = ActiveItemHudVisuals.new()
 
 	runtime.prewarm_assets(visuals)
+	_expect(FacadeTestSupport.all_assets_ready(runtime.render_facade.effect_renderer), "runtime prewarm must populate all five delegated field renderer caches before draw")
 	_expect(visuals.texture_cache.size() >= 7, "active item prewarm should cache installed field item icons")
 	var mythic_catalog: Object = MythicItemCatalog.new()
 	_expect(_has_cached_catalog_icon(visuals, mythic_catalog, "dowsing_pendulum"), "active item prewarm should cache passive field item icons")

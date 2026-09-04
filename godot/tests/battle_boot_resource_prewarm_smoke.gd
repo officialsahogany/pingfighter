@@ -1,5 +1,8 @@
 extends SceneTree
 
+const ActiveItemRuntime := preload("res://scripts/items/active_item_runtime.gd")
+const FacadeTestSupport := preload("res://tests/active_item_fx_facade_test_support.gd")
+
 const BattleBootResourcePrewarmController := preload("res://scripts/core/battle_boot_resource_prewarm_controller.gd")
 const BattleBootWarmupController := preload("res://scripts/core/battle_boot_warmup_controller.gd")
 const BattleBootWarmupPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
@@ -683,6 +686,7 @@ var _boot_redraw_calls := 0
 
 
 func _init() -> void:
+	_verify_real_active_item_facade_prewarm()
 	call_deferred("_run")
 
 
@@ -1846,3 +1850,23 @@ func _expect(condition: bool, message: String) -> void:
 	if condition:
 		return
 	_failures.append(message)
+
+
+func _verify_real_active_item_facade_prewarm() -> void:
+	var controller := BattleBootResourcePrewarmController.new()
+	var runtime := ActiveItemRuntime.new()
+	var getter := func(key: String) -> Object:
+		return runtime if key == "active_item_runtime" else null
+	var steps := 0
+	# Script-worker polling counts vary across machines; bound elapsed time,
+	# not an observed number of polls from one already-warm checkout.
+	var deadline := Time.get_ticks_msec() + 15000
+	while Time.get_ticks_msec() < deadline and not controller.battle_active_item_runtime_prewarmed:
+		controller.prewarm_active_item_runtime_resources_step(getter)
+		steps += 1
+	_expect(controller.battle_active_item_runtime_prewarmed, "real active-item boot prewarm must finish")
+	if not controller.battle_active_item_runtime_prewarmed:
+		return
+	_expect(steps > 16, "real boot must traverse the nested field FX ladder")
+	_expect(FacadeTestSupport.all_assets_ready(runtime.render_facade.effect_renderer), "boot completion must include all five focused field renderer caches")
+	print("[R8Prewarm] real_boot_steps=%d assets=%s" % [steps, FacadeTestSupport.field_asset_snapshot(runtime.render_facade.effect_renderer)])

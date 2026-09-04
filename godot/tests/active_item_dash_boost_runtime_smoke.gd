@@ -45,15 +45,17 @@ func _verify_particle_payload_factory() -> void:
 	var center := Vector2(380.0, 720.0)
 	var particle: Dictionary = ActiveItemDashBoostParticlePayloadFactory.build_idle_particle(center)
 	var position: Vector2 = particle.get("position", Vector2.INF)
-	_expect(position.x >= 200.0 and position.x <= 560.0, "dash boost idle particle should keep x jitter range")
-	_expect(position.y >= 690.0 and position.y <= 720.0, "dash boost idle particle should keep y jitter range")
+	_expect(position.x >= 302.0 and position.x <= 458.0, "Chukjibu afterimage should stay close to the player")
+	_expect(position.y >= 707.0 and position.y <= 732.0, "Chukjibu afterimage should hug the folded ground lane")
 	var velocity: Vector2 = particle.get("velocity", Vector2.ZERO)
-	_expect(velocity.x >= -60.0 and velocity.x <= 60.0, "dash boost idle particle should keep x velocity range")
-	_expect(velocity.y >= -120.0 and velocity.y <= -30.0, "dash boost idle particle should keep y velocity range")
-	_expect(float(particle.get("radius", 0.0)) >= 2.0 and float(particle.get("radius", 0.0)) <= 4.0, "dash boost idle particle should keep radius range")
-	_expect(is_equal_approx(float(particle.get("alpha", 0.0)), 200.0 / 255.0), "dash boost idle particle should keep initial alpha")
-	_expect(is_equal_approx(float(particle.get("shrink_per_frame", 0.0)), 0.05), "dash boost idle particle should keep shrink rate")
-	_expect(_color_in(particle.get("color", Color.TRANSPARENT), ActiveItemDashBoostParticlePayloadFactory.DASH_BOOST_PARTICLE_COLORS), "dash boost idle particle should use known palette")
+	_expect(abs(velocity.x) >= 42.0 and abs(velocity.x) <= 92.0, "Chukjibu afterimage should fan horizontally")
+	_expect(velocity.y >= -38.0 and velocity.y <= -8.0, "Chukjibu afterimage should lift slightly")
+	_expect(str(particle.get("kind", "")) == "chukjibu_afterimage", "Chukjibu particle should carry its visual identity")
+	_expect(float(particle.get("length", 0.0)) >= 10.0 and float(particle.get("length", 0.0)) <= 22.0, "Chukjibu afterimage should carry a readable streak length")
+	_expect(float(particle.get("radius", 0.0)) >= 1.0 and float(particle.get("radius", 0.0)) <= 2.2, "Chukjibu afterimage should keep a narrow stroke")
+	_expect(is_equal_approx(float(particle.get("alpha", 0.0)), 220.0 / 255.0), "Chukjibu afterimage should start bright")
+	_expect(is_equal_approx(float(particle.get("shrink_per_frame", 0.0)), 0.025), "Chukjibu afterimage should taper gradually")
+	_expect(_color_in(particle.get("color", Color.TRANSPARENT), ActiveItemDashBoostParticlePayloadFactory.DASH_BOOST_PARTICLE_COLORS), "Chukjibu afterimage should use the gold/cyan palette")
 
 
 func _verify_direct_runtime_state() -> void:
@@ -183,14 +185,14 @@ func _verify_controller_multipliers_and_query() -> void:
 
 func _verify_particle_delegation_and_catalog() -> void:
 	var source := FileAccess.get_file_as_string("res://scripts/items/active_item_dash_boost_particles.gd")
-	_expect(source.find("ActiveItemDashBoostParticlePayloadFactory.build_idle_particle") >= 0, "Dash Boost particles should delegate idle particle payloads")
-	_expect(source.find("particles.append({") < 0, "Dash Boost particles should not inline particle dictionaries")
+	_expect(source.find("ActiveItemDashBoostParticlePayloadFactory.build_idle_particle") >= 0, "Chukjibu particles should delegate idle particle payloads")
+	_expect(source.find("particles.append({") < 0, "Chukjibu particles should not inline particle dictionaries")
 
 	var item_modules: Dictionary = GameplayItemModuleCatalog.MODULES
-	_expect(item_modules.has("active_item_dash_boost_particles"), "item module catalog should list Dash Boost particles")
-	_expect(item_modules.has("active_item_dash_boost_particle_payload_factory"), "item module catalog should list Dash Boost particle payload factory")
+	_expect(item_modules.has("active_item_dash_boost_particles"), "item module catalog should list Chukjibu particles")
+	_expect(item_modules.has("active_item_dash_boost_particle_payload_factory"), "item module catalog should list Chukjibu particle payload factory")
 	var spec: Dictionary = GameplayModuleCatalog.new().get_spec("active_item_dash_boost_particle_payload_factory")
-	_expect(str(spec.get("path", "")) == "res://scripts/items/active_item_dash_boost_particle_payload_factory.gd", "top-level module catalog should resolve Dash Boost particle payload factory")
+	_expect(str(spec.get("path", "")) == "res://scripts/items/active_item_dash_boost_particle_payload_factory.gd", "top-level module catalog should resolve Chukjibu particle payload factory")
 
 
 func _color_in(value: Variant, colors: Array) -> bool:

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const FacadeTestSupport := preload("res://tests/active_item_fx_facade_test_support.gd")
+
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const ActiveItemChukjibuRenderer := preload("res://scripts/items/active_item_chukjibu_renderer.gd")
 const ActiveItemDashBoostRuntime := preload("res://scripts/items/active_item_dash_boost_runtime.gd")
@@ -22,6 +24,7 @@ var _language_settings_snapshot: Dictionary = {}
 
 
 func _init() -> void:
+	_expect(FacadeTestSupport.delegation_calls("chukjibu") == 1, "field dispatcher must invoke chukjibu exactly once")
 	_language_settings_snapshot = _snapshot_settings_file(LanguageSettings.SETTINGS_PATH)
 	_verify_catalog_and_assets()
 	_verify_localization()

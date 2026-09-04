@@ -1,0 +1,35 @@
+{
+  "focused": {
+    "exit": 0,
+    "passed": 25,
+    "failed": 0
+  },
+  "reverse": {
+    "exit_each": 1,
+    "cases": 5
+  },
+  "baseline_controls": {
+    "exit": 1,
+    "passed": 0,
+    "failed": 3
+  },
+  "headless": {
+    "exit": 0
+  },
+  "warnings": {
+    "exit": 0,
+    "scripts": 19
+  },
+  "harness": {
+    "exit": 0
+  },
+  "vulkan": {
+    "exit": 0,
+    "frames": 390,
+    "captures": 6,
+    "playfield": "760x750",
+    "cold_field_renderer_loads_after_boot": 0,
+    "legacy_signature_frames": 0,
+    "residual": "ObjectDB instances leaked at exit warning; no RID/shader/resource errors after QA teardown of unused Venom Mist prewarm host"
+  }
+}

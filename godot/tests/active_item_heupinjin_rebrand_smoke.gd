@@ -1,5 +1,8 @@
 extends SceneTree
 
+const FacadeTestSupport := preload("res://tests/active_item_fx_facade_test_support.gd")
+
+const ActiveItemTimerGaugeRenderer := preload("res://scripts/items/active_item_timer_gauge_renderer.gd")
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const ActiveItemDebugSpawnMenu := preload("res://scripts/items/active_item_debug_spawn_menu.gd")
 const ActiveItemHeupinjinRenderer := preload("res://scripts/items/active_item_heupinjin_renderer.gd")
@@ -23,6 +26,7 @@ var _failures: Array[String] = []
 
 
 func _init() -> void:
+	_expect(FacadeTestSupport.delegation_calls("heupinjin") == 1, "field dispatcher must invoke heupinjin exactly once")
 	_verify_catalog_and_compatibility_id()
 	_verify_localization()
 	_verify_fallback_consumers()
@@ -102,13 +106,14 @@ func _verify_vfx_contract() -> void:
 	_expect(bool(status.get("icon_ready", false)), "Heupinjin renderer should prewarm its icon")
 	var renderer_source := FileAccess.get_file_as_string("res://scripts/items/active_item_heupinjin_renderer.gd")
 	var facade_source := FileAccess.get_file_as_string("res://scripts/items/active_item_effect_renderer.gd")
-	var timer_source := FileAccess.get_file_as_string("res://scripts/items/active_item_timer_gauge_renderer.gd")
 	var particles_source := FileAccess.get_file_as_string("res://scripts/items/active_item_magnet_field_particles.gd")
 	_expect(renderer_source.contains("_draw_elliptical_octagon"), "Heupinjin should draw an eight-sided formation")
 	_expect(renderer_source.contains("_draw_inward_channels"), "Heupinjin should draw visibly inward-moving channels")
 	_expect(renderer_source.contains("AGED_GOLD") and renderer_source.contains("JADE_COLOR"), "Heupinjin should use its gold and jade ritual palette")
 	_expect(facade_source.contains("_heupinjin_renderer.draw"), "active item renderer should delegate the field VFX to Heupinjin")
-	_expect(timer_source.contains("_draw_heupinjin_octagon"), "duration gauge should use the Heupinjin plaque language")
+	# T5 superseded the old per-item plaque with shared two-row chrome.
+	_expect(ActiveItemTimerGaugeRenderer.MAGNET_FIELD_ICON_PATH == ICON_PATH, "T5 duration gauge must retain the Heupinjin catalog icon")
+	_expect(ActiveItemTimerGaugeRenderer.DURATION_GAUGE_STACK_ROW_SPAN == 2, "Heupinjin must preserve the T5 two-row gauge contract")
 	_expect(particles_source.contains("RandomNumberGenerator"), "Heupinjin presentation particles should own an independent RNG")
 	_expect(GameplayItemModuleCatalog.MODULES.has("active_item_heupinjin_renderer"), "item module catalog should list the Heupinjin renderer")
 

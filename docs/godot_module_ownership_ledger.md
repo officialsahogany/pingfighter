@@ -2673,9 +2673,9 @@ This section is intentionally long; use search to find the nearest owner.
 - `scripts/items/active_item_effect_renderer.gd`
   Owns active consumable effect rendering: pickup acquisition popup,
   pickup particles, Regeneration Potion rings / particles, Giant Potion
-  field pulses, Stopwatch flash / clock overlay, Magnet Field rings /
-  pull lines / particles, Geumgang Barrier and Chukjibu draw delegation,
-  Vitamin Pill / Strange Vial field VFX, HUD-visual pickup icon
+  field pulses, Yosul Pocket Watch / Heupinjin / Geumgang Barrier /
+  Chukjibu / Campfire draw delegation and staged asset prewarm,
+  Gyeongsindan wind-feather particles / Strange Vial field VFX, HUD-visual pickup icon
   lookup, pickup text sizing caches, and field-effect draw ordering. The
   runtime passes through the effect controller's exposed state arrays and
   timer context; timer bars are delegated below.

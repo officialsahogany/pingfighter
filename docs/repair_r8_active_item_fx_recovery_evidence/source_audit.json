@@ -1,0 +1,23 @@
+{
+  "baseline": "f9dbb9545",
+  "source": "f86896206",
+  "merge_conflicts": 7,
+  "protected_functions_byte_identical": {
+    "draw_campfire_effect": true,
+    "is_campfire_render_route_enabled": true,
+    "_claim_duration_gauge_rows": true,
+    "draw_field_effects": true
+  },
+  "recovered_functions_source_identical": {
+    "_draw_stopwatch_effect": true,
+    "_draw_magnet_field_effect": true,
+    "_draw_holy_barrier_effect": true,
+    "_draw_dash_boost_effect": true,
+    "_draw_vitamin_pill_effect": true,
+    "_draw_gyeongsinhwan_feather_particle": true
+  },
+  "ci_count": 387,
+  "prepush_count": 387,
+  "ordered_equal": true,
+  "symmetric_difference": 0
+}

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const FacadeTestSupport := preload("res://tests/active_item_fx_facade_test_support.gd")
+
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const ActiveItemEffectRenderer := preload("res://scripts/items/active_item_effect_renderer.gd")
 const ActiveItemGeumgangBarrierRenderer := preload("res://scripts/items/active_item_geumgang_barrier_renderer.gd")
@@ -11,6 +13,7 @@ var _failures: Array[String] = []
 
 
 func _init() -> void:
+	_expect(FacadeTestSupport.delegation_calls("geumgang_barrier") == 1, "field dispatcher must invoke geumgang_barrier exactly once")
 	_verify_generated_assets()
 	_verify_modular_renderer_contract()
 	_verify_particle_identity()
