@@ -2289,7 +2289,7 @@ func _replace_actions(actions: Array) -> void:
 				spring_browse_actions
 				or str(payload.get("operation", "")) == "browse_candidate"
 			)
-	if _node_kind == "taiji_elder":
+	if _node_kind in ["taiji_elder", "scripted_event"]:
 		return
 	_actions.append(_normalize_action({
 		"id": ACTION_END_WORK,

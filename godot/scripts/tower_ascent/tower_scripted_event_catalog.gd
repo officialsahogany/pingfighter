@@ -212,54 +212,68 @@ const DESCRIPTORS := {
 	},
 }
 
+var _descriptor_source: Dictionary = {}
 var _descriptors: Dictionary = {}
+var _descriptor_by_background_kind: Dictionary = {}
 
 
 func _init(descriptor_override: Dictionary = {}) -> void:
-	_descriptors = (
+	_descriptor_source = (
 		descriptor_override.duplicate(true)
 		if not descriptor_override.is_empty()
 		else DESCRIPTORS.duplicate(true)
 	)
+	_rebuild_lookup_tables()
+
+
+func _rebuild_lookup_tables() -> void:
+	_descriptors.clear()
+	_descriptor_by_background_kind.clear()
+	for event_id_value: Variant in _descriptor_source.keys():
+		var event_id := str(event_id_value)
+		var descriptor_value: Variant = _descriptor_source[event_id_value]
+		if not (descriptor_value is Dictionary):
+			continue
+		var descriptor := descriptor_value as Dictionary
+		if str(descriptor.get("id", "")) != event_id:
+			continue
+		if not bool(validate_descriptor(descriptor).get("accepted", false)):
+			continue
+		var stored_descriptor := descriptor.duplicate(true)
+		_descriptors[event_id] = stored_descriptor
+		var background_kind := str(stored_descriptor.get("background_kind", "")).to_lower()
+		if not _descriptor_by_background_kind.has(background_kind):
+			_descriptor_by_background_kind[background_kind] = stored_descriptor
 
 
 func get_descriptor(event_id: String) -> Dictionary:
 	var normalized_id := event_id.strip_edges()
 	if not _descriptors.has(normalized_id):
 		return {}
-	var descriptor_value: Variant = _descriptors[normalized_id]
-	if not (descriptor_value is Dictionary):
-		return {}
-	var descriptor := descriptor_value as Dictionary
-	if not bool(validate_descriptor(descriptor).get("accepted", false)):
-		return {}
-	return descriptor.duplicate(true)
+	return (_descriptors[normalized_id] as Dictionary).duplicate(true)
 
 
 func get_descriptor_ids() -> Array[String]:
 	var result: Array[String] = []
 	for event_id_value: Variant in _descriptors.keys():
 		var event_id := str(event_id_value)
-		if not get_descriptor(event_id).is_empty():
-			result.append(event_id)
+		result.append(event_id)
 	result.sort()
 	return result
 
 
 func get_descriptor_for_background(background_kind: String) -> Dictionary:
 	var normalized_kind := background_kind.strip_edges().to_lower()
-	for event_id in get_descriptor_ids():
-		var descriptor := get_descriptor(event_id)
-		if str(descriptor.get("background_kind", "")).to_lower() == normalized_kind:
-			return descriptor
-	return {}
+	if not _descriptor_by_background_kind.has(normalized_kind):
+		return {}
+	return (_descriptor_by_background_kind[normalized_kind] as Dictionary).duplicate(true)
 
 
 func validate_registry() -> Dictionary:
 	var errors: Array[String] = []
-	for event_id_value: Variant in _descriptors.keys():
+	for event_id_value: Variant in _descriptor_source.keys():
 		var event_id := str(event_id_value)
-		var descriptor_value: Variant = _descriptors[event_id_value]
+		var descriptor_value: Variant = _descriptor_source[event_id_value]
 		if not (descriptor_value is Dictionary):
 			errors.append("descriptor_not_dictionary:%s" % event_id)
 			continue

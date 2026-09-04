@@ -18,6 +18,9 @@ const QUESTION_RECT := Rect2(286.0, 208.0, 420.0, 112.0)
 const OPTION_LEFT_RECT := Rect2(286.0, 342.0, 196.0, 62.0)
 const OPTION_RIGHT_RECT := Rect2(510.0, 342.0, 196.0, 62.0)
 const FINAL_CARD_RECT := Rect2(334.0, 126.0, 324.0, 286.0)
+const FINAL_QUESTION_RECT := Rect2(286.0, 432.0, 420.0, 72.0)
+const FINAL_OPTION_LEFT_RECT := Rect2(286.0, 526.0, 196.0, 62.0)
+const FINAL_OPTION_RIGHT_RECT := Rect2(510.0, 526.0, 196.0, 62.0)
 
 var _enabled := false
 var _phase := PHASE_CLOSED
@@ -156,13 +159,20 @@ func take_route_ready() -> bool:
 
 func get_action_rects(actions: Array, view_size: Vector2 = BASE_VIEW_SIZE) -> Array[Rect2]:
 	var result: Array[Rect2] = []
+	var final_offer := str(_snapshot.get("phase_id", "")) == "__final__"
 	for index in range(actions.size()):
 		var rect := Rect2()
 		if is_decision_phase():
 			if index == 0:
-				rect = _scale_rect(OPTION_LEFT_RECT, view_size)
+				rect = _scale_rect(
+					FINAL_OPTION_LEFT_RECT if final_offer else OPTION_LEFT_RECT,
+					view_size
+				)
 			elif index == 1:
-				rect = _scale_rect(OPTION_RIGHT_RECT, view_size)
+				rect = _scale_rect(
+					FINAL_OPTION_RIGHT_RECT if final_offer else OPTION_RIGHT_RECT,
+					view_size
+				)
 		result.append(rect)
 	return result
 
@@ -201,7 +211,12 @@ func build_visual_model(
 		"card_description": str(presentation.get("card_description", "")),
 		"portrait_rect": _scale_rect(PORTRAIT_RECT, view_size),
 		"nameplate_rect": _scale_rect(NAMEPLATE_RECT, view_size),
-		"question_rect": _scale_rect(QUESTION_RECT, view_size),
+		"question_rect": _scale_rect(
+			FINAL_QUESTION_RECT
+			if str(_snapshot.get("phase_id", "")) == "__final__"
+			else QUESTION_RECT,
+			view_size
+		),
 		"final_card_rect": _scale_rect(FINAL_CARD_RECT, view_size),
 		"action_rects": get_action_rects(actions, view_size),
 	}
