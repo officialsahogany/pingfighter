@@ -13,6 +13,9 @@ const TowerAscentFlowRenderer := preload(
 const TowerAscentRecordStore := preload(
 	"res://scripts/tower_ascent/tower_ascent_record_store.gd"
 )
+const TowerAuditionBuildConfig := preload(
+	"res://scripts/tower_ascent/tower_audition_build_config.gd"
+)
 const BattleSmasherSpritePaths := preload(
 	"res://scripts/resources/battle_smasher_sprite_paths.gd"
 )
@@ -23,6 +26,7 @@ const OUTPUT_NAME_PHASE_1 := "map_overlay_human_realm.png"
 const OUTPUT_NAME_PHASE_2 := "map_overlay_immortal_realm.png"
 const OUTPUT_NAME_ICON_ZOOM := "map_overlay_boss_icon_zoom8.png"
 const OUTPUT_NAME_FLOOR_ONE_ICONS := "map_overlay_floor_one_three_icons.png"
+const OUTPUT_NAME_FLOOR_GATE_ROSTER := "map_overlay_floor_gate_roster.png"
 const OUTPUT_NAME_MISSING_ICON := "map_overlay_missing_icon_fallback.png"
 const OUTPUT_NAME_REWARD_PREVIEW := "map_overlay_reward_choice_preview.png"
 
@@ -172,6 +176,9 @@ func _run() -> void:
 	var map_seed := 83521 if map_seed_text.is_empty() else int(map_seed_text)
 	var missing_icon_probe := OS.get_environment("TOWER_ASCENT_MAP_QA_MISSING_ICON") == "1"
 	var reward_preview := OS.get_environment("TOWER_ASCENT_MAP_QA_REWARD_PREVIEW") == "1"
+	var floor_roster := OS.get_environment("TOWER_ASCENT_MAP_QA_FLOOR_ROSTER") == "1"
+	if floor_roster:
+		TowerAuditionBuildConfig.debug_set_enabled(false)
 	var progress_text := OS.get_environment("TOWER_ASCENT_MAP_QA_PROGRESS").strip_edges()
 	var injected_progress := -1.0 if progress_text.is_empty() else clampf(float(progress_text), 0.0, 1.0)
 	var record_path := "user://tower_map_overlay_visual_%d.cfg" % Time.get_ticks_usec()
@@ -240,6 +247,18 @@ func _run() -> void:
 		_fail("missing-icon fallback fixture could not find a combat node")
 		return
 	_decorate_state_evidence(flow_owner)
+	if floor_roster:
+		(flow_owner.get("_run_state") as Object).call("reveal_floor", 8)
+		var roster_renderer: Object = flow_owner.get("_renderer")
+		var roster_model: Dictionary = roster_renderer.build_fullscreen_map_model(
+			flow_owner, Rect2(Vector2.ZERO, Vector2(GAME_SIZE))
+		)
+		var roster_camera: Dictionary = roster_model.get("camera", {})
+		var fit_zoom := float(roster_camera.get("minimum_fit_all_zoom", 1.0))
+		var fit_world: Rect2 = roster_model.get("fit_all_camera_world_rect", roster_model.get("world_rect", Rect2()))
+		(flow_owner.get("_map_drag_state") as Object).call(
+			"apply_zoom_override", fit_zoom, Vector2(GAME_SIZE) * 0.5 - fit_world.get_center() * fit_zoom
+		)
 	var expected_phase := "MAP_TRANSITION" if capture_phase == "phase2" else "MAP_OVERLAY"
 	if flow_owner.get_phase_name() != expected_phase:
 		_fail("map-overlay visual fixture phase mismatch: %s" % flow_owner.get_phase_name())
@@ -282,6 +301,14 @@ func _run() -> void:
 			_fail("Floor 1 icon contact capture failed: %s" % floor_one_icons_path)
 			return
 		capture_count += 1
+		if floor_roster:
+			var floor_gate_roster_path := output_dir.path_join(
+				OUTPUT_NAME_FLOOR_GATE_ROSTER
+			)
+			if not await _save_floor_gate_roster_contact(viewport, canvas, flow_owner, floor_gate_roster_path):
+				_fail("Floor gate roster contact capture failed: %s" % floor_gate_roster_path)
+				return
+			capture_count += 9
 	print("[TowerMapOverlayVisualQA] %s" % output_path)
 	print("tower_ascent_map_overlay_visual_qa: phase=%s seed=%d captures=%d" % [
 		capture_phase,
@@ -298,6 +325,7 @@ func _run() -> void:
 	if FileAccess.file_exists(record_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(record_path))
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
+	TowerAuditionBuildConfig.debug_clear_enabled_override()
 	get_root().remove_child(viewport)
 	viewport.free()
 	canvas = null
@@ -428,6 +456,96 @@ func _save_floor_one_icon_contact(
 	return contact.save_png(output_path) == OK
 
 
+func _save_floor_gate_roster_contact(
+	viewport: SubViewport,
+	canvas: Node2D,
+	flow_owner: Object,
+	output_path: String
+) -> bool:
+	var renderer: Object = flow_owner.get("_renderer")
+	var model: Dictionary = renderer.build_fullscreen_map_model(
+		flow_owner,
+		Rect2(Vector2.ZERO, Vector2(GAME_SIZE))
+	)
+	var gate_by_floor: Dictionary = {}
+	var boss_ids: Array[String] = []
+	for node_variant in model.get("nodes", []):
+		if not (node_variant is Dictionary):
+			continue
+		var node := node_variant as Dictionary
+		var floor_number := int(node.get("segment_floor", node.get("floor", 0)))
+		if floor_number < 1 or floor_number > 8 or not bool(node.get("gatekeeper", false)):
+			continue
+		if str(node.get("kind", "")) not in ["boss", "combat", "enraged"]:
+			continue
+		if gate_by_floor.has(floor_number):
+			return false
+		var presentation: Dictionary = renderer.build_map_icon_presentation(node)
+		var boss_id := str(presentation.get("boss_id", ""))
+		if (
+			boss_id.is_empty()
+			or boss_ids.has(boss_id)
+			or not (presentation.get("icon_texture") is Texture2D)
+		):
+			return false
+		boss_ids.append(boss_id)
+		gate_by_floor[floor_number] = node
+	if gate_by_floor.size() != 8 or boss_ids.size() != 8:
+		push_error("roster capture expected eight gates: %s" % gate_by_floor.keys())
+		return false
+	var contact := Image.create(1024, 512, false, Image.FORMAT_RGBA8)
+	contact.fill(Color("17120f"))
+	for floor_number in range(1, 9):
+		var node: Dictionary = gate_by_floor[floor_number]
+		var drag_state: Object = flow_owner.get("_map_drag_state")
+		# Use the production camera at readable icon scale, one floor at a time.
+		drag_state.call("apply_zoom_override", 1.0, Vector2(GAME_SIZE) * 0.5 - (node.get("world_position", Vector2.ZERO) as Vector2))
+		model = renderer.build_fullscreen_map_model(flow_owner, Rect2(Vector2.ZERO, Vector2(GAME_SIZE)))
+		for candidate in model.get("nodes", []):
+			if str(candidate.get("id", "")) == str(node.get("id", "")):
+				node = candidate
+		var camera: Dictionary = model.get("camera", {})
+		var camera_offset: Vector2 = camera.get("offset", Vector2.ZERO)
+		var camera_zoom := float(camera.get("render_zoom_multiplier", 1.0))
+		canvas.queue_redraw()
+		for _frame_index in range(3):
+			await process_frame
+		var image: Image = viewport.get_texture().get_image()
+		if image == null or image.is_empty():
+			return false
+		var floor_path := output_path.get_base_dir().path_join("map_overlay_gate_floor_%02d.png" % floor_number)
+		if image.save_png(floor_path) != OK:
+			return false
+		var world_art_rect: Rect2 = node.get("world_art_rect", Rect2())
+		var art_rect := Rect2(
+			world_art_rect.position * camera_zoom + camera_offset,
+			world_art_rect.size * camera_zoom
+		)
+		var bounds := Rect2i(art_rect.grow(6.0)).intersection(
+			Rect2i(Vector2i.ZERO, GAME_SIZE)
+		)
+		if bounds.size.x <= 0 or bounds.size.y <= 0:
+			return false
+		print("[TowerMapOverlayVisualQA] floor=%d slot=%s label=%s capture=%s" % [floor_number, node.get("boss_slot_id", ""), node.get("label", ""), floor_path])
+		var icon := image.get_region(bounds)
+		icon.convert(Image.FORMAT_RGBA8)
+		icon.resize(248, 248, Image.INTERPOLATE_NEAREST)
+		var cell := floor_number - 1
+		contact.blit_rect(
+			icon,
+			Rect2i(Vector2i.ZERO, icon.get_size()),
+			Vector2i(
+				(cell % 4) * 256 + 4,
+				floori(float(cell) / 4.0) * 256 + 4
+			)
+		)
+	print("[TowerMapOverlayVisualQA] floor_gate_boss_ids=%s evidence=%s" % [
+		boss_ids,
+		output_path,
+	])
+	return contact.save_png(output_path) == OK
+
+
 func _decorate_state_evidence(flow_owner: Object) -> void:
 	var nodes: Array[Dictionary] = flow_owner.get_graph_nodes()
 	var selected_target_id := str(flow_owner.get_selected_target_id())
@@ -455,4 +573,5 @@ func _decorate_state_evidence(flow_owner: Object) -> void:
 func _fail(message: String) -> void:
 	push_error(message)
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
+	TowerAuditionBuildConfig.debug_clear_enabled_override()
 	quit(1)

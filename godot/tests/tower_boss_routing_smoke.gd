@@ -45,7 +45,7 @@ class FakeRegistry:
 
 func _init() -> void:
 	_verify_arrival_routes_through_production_selector()
-	_verify_shell_slot_uses_registered_standin()
+	_verify_retired_duplicate_shell_slot_is_unroutable()
 	_verify_resolution_ids_are_unique_per_combat_node()
 	_verify_run_progress_survives_two_combat_preparations()
 	_verify_map_seed_survives_second_combat_preparation()
@@ -109,10 +109,19 @@ func _verify_arrival_routes_through_production_selector() -> void:
 	selection.free()
 
 
-func _verify_shell_slot_uses_registered_standin() -> void:
-	var encounter := TowerAscentBossRegistry.new().resolve_battle_encounter("floor_04_shell_01")
-	_expect(bool(encounter.get("fallback_used", false)), "shell boss slots must explicitly report stand-in fallback")
-	_expect(int(encounter.get("stage", 0)) == 4 and str(encounter.get("boss_id", "")) == "ponk", "shell slot fallback must use the canonical stand-in table")
+func _verify_retired_duplicate_shell_slot_is_unroutable() -> void:
+	var registry := TowerAscentBossRegistry.new()
+	var retired := registry.resolve_battle_encounter("floor_04_shell_01")
+	var shipped := registry.resolve_battle_encounter("floor_04_ponk")
+	_expect(
+		retired.is_empty(),
+		"retired duplicate shell ids must not resolve to a hidden stand-in battle"
+	)
+	_expect(
+		str(shipped.get("boss_id", "")) == "ponk"
+		and not bool(shipped.get("fallback_used", true)),
+		"the shipped floor 4 boss must remain the only routable filled slot"
+	)
 
 
 func _verify_resolution_ids_are_unique_per_combat_node() -> void:
@@ -251,7 +260,7 @@ func _verify_dense_floor_gate_slots_remain_routable() -> void:
 		return
 	var registry := TowerAscentBossRegistry.new()
 	var gate_count_by_floor: Dictionary = {}
-	var four_lane_count_by_floor: Dictionary = {}
+	var wide_lane_count_by_floor: Dictionary = {}
 	for phase_variant in graph.get("phases", []):
 		if not (phase_variant is Dictionary):
 			continue
@@ -271,8 +280,8 @@ func _verify_dense_floor_gate_slots_remain_routable() -> void:
 			var floor_number := int(node.get("segment_floor", 0))
 			if floor_number < 2 or floor_number > 8:
 				continue
-			if int(row_width_by_index.get(int(node.get("global_row", -1)), 0)) == 4:
-				four_lane_count_by_floor[floor_number] = 1
+			if int(row_width_by_index.get(int(node.get("global_row", -1)), 0)) in [3, 4]:
+				wide_lane_count_by_floor[floor_number] = 1
 			if not bool(node.get("gatekeeper", false)):
 				continue
 			gate_count_by_floor[floor_number] = int(
@@ -291,8 +300,8 @@ func _verify_dense_floor_gate_slots_remain_routable() -> void:
 			"floor %d must retain exactly one routed gate node" % floor_number
 		)
 		_expect(
-			int(four_lane_count_by_floor.get(floor_number, 0)) == 1,
-			"floor %d must expose one four-lane route before its routed gate"
+			int(wide_lane_count_by_floor.get(floor_number, 0)) == 1,
+			"floor %d must expose one three-to-four-lane route before its routed gate"
 			% floor_number
 		)
 

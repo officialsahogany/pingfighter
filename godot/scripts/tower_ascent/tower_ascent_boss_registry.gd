@@ -17,6 +17,10 @@ const STATUS_NEW_DESIGN := "new_design"
 const CONTENT_GENERATED := "generated"
 const CONTENT_REGISTRY_ONLY := "registry_only"
 const FOUR_KINGS_GROUP_SLOT_ID := "floor_11_four_kings_group"
+const PLAYABLE_ROSTER_FLOOR_MIN := 1
+const PLAYABLE_ROSTER_FLOOR_MAX := 8
+const MAX_BOSS_SLOTS_PER_FLOOR := 3
+const FLOOR_BOSS_SELECTION_SEED_SALT := 0x4D4150
 const COMBAT_NODE_KINDS := ["boss", "combat", "enraged"]
 const NPC_FILL_KINDS: Array[String] = [
 	"rest",
@@ -39,6 +43,9 @@ const TEMP_OPTIONAL_EXTRA_BOSS_MAX_PER_FLOOR := 2
 const OPTIONAL_EXTRA_BOSS_SEED_SALT := 0x58425234
 const OPTIONAL_EXTRA_BOSS_DISTRIBUTION_KEY := "optional_extra_boss_distribution"
 
+# Floors 1..8 are the live, incrementally populated roster. Keep all three
+# positions visible in this table: an empty position is null until a real boss
+# is ready, and must never be filled by a duplicate stand-in identity.
 const FLOOR_BOSS_SLOTS := {
 	1: [
 		{"slot_id": "floor_01_dalji", "display_name": "달지", "status": STATUS_PORTED, "stage": 1, "boss_id": "dalji", "variant": "dalji"},
@@ -46,40 +53,45 @@ const FLOOR_BOSS_SLOTS := {
 		{"slot_id": "floor_01_podo", "display_name": "포도대장", "status": STATUS_PORTED, "stage": 1, "boss_id": "podo", "variant": "podo"},
 	],
 	2: [
-		{"slot_id": "floor_02_cheongringwi", "status": STATUS_PORTED, "stage": 2, "boss_id": "cheongringwi"},
-		{"slot_id": "floor_02_molewang", "status": STATUS_PORTED, "stage": 2, "boss_id": "cheongringwi", "variant": "molewang"},
-		{"slot_id": "floor_02_arachne", "status": STATUS_PORTED, "stage": 2, "boss_id": "cheongringwi", "variant": "arachne"},
+		{"slot_id": "floor_02_cheongringwi", "status": STATUS_PORTED, "stage": 2, "boss_id": "cheongringwi", "variant": "cheongringwi"},
+		{"slot_id": "floor_02_molewang", "status": STATUS_PORTED, "stage": 2, "boss_id": "molewang", "variant": "molewang"},
+		{"slot_id": "floor_02_arachne", "status": STATUS_PORTED, "stage": 2, "boss_id": "arachne", "variant": "arachne"},
 	],
 	3: [
-		{"slot_id": "floor_03_yeonmyo", "status": STATUS_PORTED, "stage": 3, "boss_id": "yeonmyo"},
-		{"slot_id": "floor_03_teddy_bear", "status": STATUS_PORTED, "stage": 3, "boss_id": "yeonmyo", "variant": "teddy_bear"},
-		{"slot_id": "floor_03_alice", "status": STATUS_PORTED, "stage": 3, "boss_id": "yeonmyo", "variant": "alice"},
+		{"slot_id": "floor_03_yeonmyo", "status": STATUS_PORTED, "stage": 3, "boss_id": "yeonmyo", "variant": "yeonmyo"},
+		{"slot_id": "floor_03_teddy_bear", "status": STATUS_PORTED, "stage": 3, "boss_id": "teddy_bear", "variant": "teddy_bear"},
+		{"slot_id": "floor_03_alice", "status": STATUS_PORTED, "stage": 3, "boss_id": "alice", "variant": "alice"},
 	],
 	4: [
-		{"slot_id": "floor_04_ponk", "display_name": "퐁크", "status": STATUS_PORTED, "stage": 4, "boss_id": "ponk"},
-		{"slot_id": "floor_04_shell_01", "display_name": "임시 보스", "status": STATUS_SHELL},
-		{"slot_id": "floor_04_shell_02", "display_name": "임시 보스", "status": STATUS_SHELL},
+		{"slot_id": "floor_04_ponk", "display_name": "퐁크", "status": STATUS_PORTED, "stage": 4, "boss_id": "ponk", "variant": "ponk"},
+		null, # TODO(F4 slot 2): add only a shipped, uniquely identified boss.
+		null, # TODO(F4 slot 3): add only a shipped, uniquely identified boss.
 	],
 	5: [
-		{"slot_id": "floor_05_hongryun", "display_name": "홍련", "status": STATUS_PORTED, "stage": 5, "boss_id": "hongryun"},
-		{"slot_id": "floor_05_shell_01", "display_name": "임시 보스", "status": STATUS_SHELL},
-		{"slot_id": "floor_05_shell_02", "display_name": "임시 보스", "status": STATUS_SHELL},
+		{"slot_id": "floor_05_hongryun", "display_name": "홍련", "status": STATUS_PORTED, "stage": 5, "boss_id": "hongryun", "variant": "hongryun"},
+		null, # TODO(F5 slot 2): add only a shipped, uniquely identified boss.
+		null, # TODO(F5 slot 3): add only a shipped, uniquely identified boss.
 	],
 	6: [
-		{"slot_id": "floor_06_tetriser", "display_name": "테트리서", "status": STATUS_PORTED, "stage": 6, "boss_id": "tetriser"},
-		{"slot_id": "floor_06_shell_01", "display_name": "임시 보스", "status": STATUS_SHELL},
-		{"slot_id": "floor_06_shell_02", "display_name": "임시 보스", "status": STATUS_SHELL},
+		{"slot_id": "floor_06_tetriser", "display_name": "테트리서", "status": STATUS_PORTED, "stage": 6, "boss_id": "tetriser", "variant": "tetriser"},
+		null, # TODO(F6 slot 2): add only a shipped, uniquely identified boss.
+		null, # TODO(F6 slot 3): add only a shipped, uniquely identified boss.
 	],
 	7: [
-		{"slot_id": "floor_07_akamu_rigo", "display_name": "아카무 리고", "status": STATUS_PORTED, "stage": 7, "boss_id": "akamu_rigo"},
-		{"slot_id": "floor_07_shell_01", "display_name": "임시 보스", "status": STATUS_SHELL},
-		{"slot_id": "floor_07_shell_02", "display_name": "임시 보스", "status": STATUS_SHELL},
+		{"slot_id": "floor_07_akamu_rigo", "display_name": "아카무 리고", "status": STATUS_PORTED, "stage": 7, "boss_id": "akamu_rigo", "variant": "akamu_rigo"},
+		null, # TODO(F7 slot 2): add only a shipped, uniquely identified boss.
+		null, # TODO(F7 slot 3): add only a shipped, uniquely identified boss.
 	],
 	8: [
-		{"slot_id": "floor_08_minotaur", "display_name": "미노타우로스", "status": STATUS_PORTED, "stage": 8, "boss_id": "minotaur"},
-		{"slot_id": "floor_08_shell_01", "display_name": "임시 보스", "status": STATUS_SHELL},
-		{"slot_id": "floor_08_shell_02", "display_name": "임시 보스", "status": STATUS_SHELL},
+		{"slot_id": "floor_08_minotaur", "display_name": "미노타우로스", "status": STATUS_PORTED, "stage": 8, "boss_id": "minotaur", "variant": "minotaur"},
+		null, # TODO(F8 slot 2): add only a shipped, uniquely identified boss.
+		null, # TODO(F8 slot 3): add only a shipped, uniquely identified boss.
 	],
+}
+
+# Ending placeholders and the four-fight group are special encounter contracts,
+# not selectable three-slot boss rosters. Existing slot lookup/save ids stay valid.
+const SPECIAL_FLOOR_ENCOUNTER_SLOTS := {
 	9: [
 		{"slot_id": "floor_09_fake_ending", "display_name": "가짜 엔딩 보스", "status": STATUS_NEW_DESIGN},
 	],
@@ -102,7 +114,9 @@ const FLOOR_BOSS_SLOTS := {
 
 func get_floor_slots(floor_number: int) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for slot_variant in FLOOR_BOSS_SLOTS.get(floor_number, []):
+	for slot_variant in FLOOR_BOSS_SLOTS.get(
+		floor_number, SPECIAL_FLOOR_ENCOUNTER_SLOTS.get(floor_number, [])
+	):
 		if slot_variant is Dictionary:
 			var slot: Dictionary = (slot_variant as Dictionary).duplicate(true)
 			slot["slot_floor"] = floor_number
@@ -124,6 +138,88 @@ func _with_canonical_display_name(slot: Dictionary) -> Dictionary:
 
 func get_seeded_floor_slots(floor_number: int, map_seed: int) -> Array[Dictionary]:
 	return _get_shuffled_generation_slots(floor_number, map_seed)
+
+
+func select_floor_gatekeeper_slot(floor_number: int, map_seed: int) -> Dictionary:
+	var slots := _get_shuffled_generation_slots(floor_number, map_seed)
+	return slots[0].duplicate(true) if not slots.is_empty() else {}
+
+
+func analyze_playable_floor_roster(
+	roster: Dictionary = FLOOR_BOSS_SLOTS
+) -> Dictionary:
+	var issues: Array[String] = []
+	var filled_counts: Dictionary = {}
+	var seen_slot_ids: Dictionary = {}
+	for floor_number in range(
+		PLAYABLE_ROSTER_FLOOR_MIN,
+		PLAYABLE_ROSTER_FLOOR_MAX + 1
+	):
+		var raw_slots_variant: Variant = roster.get(floor_number, [])
+		if not (raw_slots_variant is Array):
+			issues.append("floor_roster_not_array=%d" % floor_number)
+			continue
+		var raw_slots := raw_slots_variant as Array
+		if raw_slots.size() != MAX_BOSS_SLOTS_PER_FLOOR:
+			issues.append(
+				"floor_roster_width=%d:actual_%d:max_%d"
+				% [floor_number, raw_slots.size(), MAX_BOSS_SLOTS_PER_FLOOR]
+			)
+		var seen_boss_ids: Dictionary = {}
+		var filled_count := 0
+		for slot_index in range(raw_slots.size()):
+			var slot_variant: Variant = raw_slots[slot_index]
+			if slot_variant == null:
+				continue
+			if not (slot_variant is Dictionary):
+				issues.append(
+					"floor_roster_slot_not_dictionary=%d:%d"
+					% [floor_number, slot_index]
+				)
+				continue
+			filled_count += 1
+			var slot := slot_variant as Dictionary
+			var slot_id := str(slot.get("slot_id", "")).strip_edges()
+			var boss_id := str(slot.get("boss_id", "")).strip_edges().to_lower()
+			var variant_id := str(slot.get("variant", "")).strip_edges().to_lower()
+			if slot_id.is_empty():
+				issues.append("floor_roster_slot_id_missing=%d:%d" % [floor_number, slot_index])
+			elif seen_slot_ids.has(slot_id):
+				issues.append("duplicate_slot_id=%s" % slot_id)
+			else:
+				seen_slot_ids[slot_id] = floor_number
+			if boss_id.is_empty():
+				issues.append("floor_roster_boss_id_missing=%d:%d" % [floor_number, slot_index])
+			elif seen_boss_ids.has(boss_id):
+				issues.append(
+					"duplicate_floor_boss_id=%d:%s"
+					% [floor_number, boss_id]
+				)
+			else:
+				seen_boss_ids[boss_id] = true
+			if variant_id.is_empty():
+				issues.append("floor_roster_variant_missing=%d:%s" % [floor_number, slot_id])
+			var stage_id := int(slot.get("stage", 0))
+			if stage_id in StageBossVariantCatalog.DEFAULT_VARIANT_BY_STAGE:
+				if not StageBossVariantCatalog.is_ported_variant(stage_id, variant_id):
+					issues.append("floor_roster_unknown_variant=%d:%s" % [floor_number, variant_id])
+				if StageBossVariantCatalog.canonicalize_variant_id(boss_id) != variant_id:
+					issues.append("floor_roster_identity_mismatch=%d:%s" % [floor_number, slot_id])
+			if str(slot.get("status", "")) != STATUS_PORTED:
+				issues.append("floor_roster_unshipped_slot=%d:%s" % [floor_number, slot_id])
+			if int(slot.get("stage", 0)) <= 0:
+				issues.append("floor_roster_stage_missing=%d:%s" % [floor_number, slot_id])
+			if TowerAscentTuning.TEMP_BOSS_STANDIN_BY_SLOT.has(slot_id):
+				issues.append("floor_roster_hidden_standin=%d:%s" % [floor_number, slot_id])
+		filled_counts[floor_number] = filled_count
+		if filled_count == 0:
+			issues.append("floor_roster_empty=%d" % floor_number)
+	return {
+		"valid": issues.is_empty(),
+		"issues": issues,
+		"filled_counts": filled_counts,
+		"max_slots_per_floor": MAX_BOSS_SLOTS_PER_FLOOR,
+	}
 
 
 func get_slot(slot_id: String) -> Dictionary:
@@ -307,11 +403,10 @@ func reseed_gatekeeper_boss_node_identity(node: Dictionary, map_seed: int) -> Di
 		}
 	var floor_number := int(node.get("segment_floor", node.get("floor", 0)))
 	var slots := get_seeded_floor_slots(floor_number, map_seed)
-	for slot in slots:
-		var slot_id := str(slot.get("slot_id", ""))
-		var encounter_key := canonical_encounter_key(get_standin(slot_id))
-		if slot_id.is_empty() or encounter_key.is_empty():
-			continue
+	var slot := select_floor_gatekeeper_slot(floor_number, map_seed)
+	var slot_id := str(slot.get("slot_id", ""))
+	var encounter_key := canonical_encounter_key(get_standin(slot_id))
+	if not slot_id.is_empty() and not encounter_key.is_empty():
 		var reseeded := node.duplicate(true)
 		reseeded.erase("encounter_locked")
 		reseeded.erase("map_icon_boss_id")
@@ -324,7 +419,7 @@ func reseed_gatekeeper_boss_node_identity(node: Dictionary, map_seed: int) -> Di
 		return {
 			"valid": bool(report.get("valid", false)),
 			"changed": true,
-			"reason": "same_floor_live_slot",
+			"reason": "same_floor_seeded_slot",
 			"node": reseeded,
 			"report": report,
 		}
@@ -347,7 +442,10 @@ func analyze_boss_node_identity(
 	var standin: Dictionary = standin_variant if standin_variant is Dictionary else {}
 	var standin_key := canonical_encounter_key(standin)
 	var slot_id := str(node.get("boss_slot_id", ""))
-	var slot_key := canonical_encounter_key(get_standin(slot_id))
+	var slot_route := get_standin(slot_id)
+	var slot_key := canonical_encounter_key(slot_route)
+	if str(standin.get("boss_id", "")) != str(slot_route.get("boss_id", "")):
+		issues.append("standin_boss_id_mismatch=%s" % node_id)
 	if assigned_key.is_empty():
 		issues.append("assigned_key_missing")
 	if standin_key != assigned_key:
@@ -407,7 +505,10 @@ func decorate_graph(graph: Dictionary, map_seed: int) -> Dictionary:
 		)
 		if terminal_slots.is_empty():
 			return {}
-		var terminal_slot := terminal_slots[0]
+		var terminal_slot := select_floor_gatekeeper_slot(
+			active_clear_floor,
+			map_seed
+		)
 		var terminal_key := canonical_encounter_key(
 			get_standin(str(terminal_slot.get("slot_id", "")))
 		)
@@ -440,11 +541,9 @@ func decorate_graph(graph: Dictionary, map_seed: int) -> Dictionary:
 		)
 		if assigned_generated_boss_count > generated_boss_budget:
 			return {}
-	# 피드백2 8항: 모든 생성 관문은 초크포인트 조우다. 예산·라운드로빈보다
-	# 먼저 층 풀에서 배정을 예약하며, 유니크 키가 소진된 층(셸 스탠드인이
-	# 층간 중복 키를 공유)은 첫 유효 슬롯을 중복 표식과 함께 배정한다 —
-	# 관문은 반드시 그 층 보스가 지켜야 하고, 실제 변형 보스가 포팅되면
-	# 중복 표식은 자연 소멸한다.
+	# Every generated gate is a chokepoint encounter. The floor-scoped seeded
+	# selection is the authority for both the visible gate and its battle route;
+	# unrelated candidate allocation must never choose a different gate boss.
 	for gate_index in range(nodes.size()):
 		if gate_index == terminal_node_index or not (nodes[gate_index] is Dictionary):
 			continue
@@ -461,32 +560,20 @@ func decorate_graph(graph: Dictionary, map_seed: int) -> Dictionary:
 		):
 			continue
 		var gate_slots := _get_shuffled_generation_slots(gate_floor, map_seed)
-		var gate_assigned := false
-		for gate_slot in gate_slots:
-			var gate_key := canonical_encounter_key(
-				get_standin(str(gate_slot.get("slot_id", "")))
-			)
-			if gate_key.is_empty() or used_generated_encounter_keys.has(gate_key):
-				continue
-			_assign_boss_slot(gate_node, gate_slot, gate_slots, gate_key)
-			used_generated_encounter_keys[gate_key] = true
-			assigned_generated_boss_count += 1
-			gate_assigned = true
-			break
-		if not gate_assigned:
-			for gate_slot in gate_slots:
-				var gate_key := canonical_encounter_key(
-					get_standin(str(gate_slot.get("slot_id", "")))
-				)
-				if gate_key.is_empty():
-					continue
-				_assign_boss_slot(gate_node, gate_slot, gate_slots, gate_key)
-				gate_node["standin_duplicate_gate"] = true
-				assigned_generated_boss_count += 1
-				gate_assigned = true
-				break
-		if not gate_assigned:
+		var gate_slot := select_floor_gatekeeper_slot(gate_floor, map_seed)
+		var gate_key := canonical_encounter_key(
+			get_standin(str(gate_slot.get("slot_id", "")))
+		)
+		if gate_slot.is_empty() or gate_key.is_empty():
 			return {}
+		_assign_boss_slot(gate_node, gate_slot, gate_slots, gate_key)
+		if used_generated_encounter_keys.has(gate_key):
+			# Only legacy locked/future stand-ins can reach this compatibility path.
+			# The live 1..8 roster validator rejects same-floor duplicate identities.
+			gate_node["standin_duplicate_gate"] = true
+		else:
+			used_generated_encounter_keys[gate_key] = true
+		assigned_generated_boss_count += 1
 	var optional_extra_report := _assign_optional_extra_bosses(
 		result,
 		phase,
@@ -1233,7 +1320,11 @@ func _get_shuffled_generation_slots(
 ) -> Array[Dictionary]:
 	var slots := get_generation_slots(floor_number)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = map_seed ^ 0x4D4150 ^ (floor_number * 0x45D9F3B)
+	rng.seed = (
+		map_seed
+		^ FLOOR_BOSS_SELECTION_SEED_SALT
+		^ (floor_number * 0x45D9F3B)
+	)
 	_shuffle_slots(slots, rng)
 	return slots
 

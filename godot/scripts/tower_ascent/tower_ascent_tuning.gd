@@ -306,16 +306,6 @@ static func guardian_star_rating_for_score(score: float) -> int:
 # content tracks replace the stand-ins. Ported variants route from the boss
 # registry itself and must not retain duplicate entries here.
 const TEMP_BOSS_STANDIN_BY_SLOT := {
-	"floor_04_shell_01": {"stage": 4, "boss_id": "ponk"},
-	"floor_04_shell_02": {"stage": 4, "boss_id": "ponk"},
-	"floor_05_shell_01": {"stage": 5, "boss_id": "hongryun"},
-	"floor_05_shell_02": {"stage": 5, "boss_id": "hongryun"},
-	"floor_06_shell_01": {"stage": 6, "boss_id": "tetriser"},
-	"floor_06_shell_02": {"stage": 6, "boss_id": "tetriser"},
-	"floor_07_shell_01": {"stage": 7, "boss_id": "akamu_rigo"},
-	"floor_07_shell_02": {"stage": 7, "boss_id": "akamu_rigo"},
-	"floor_08_shell_01": {"stage": 8, "boss_id": "minotaur"},
-	"floor_08_shell_02": {"stage": 8, "boss_id": "minotaur"},
 	"floor_09_fake_ending": {"stage": 8, "boss_id": "minotaur"},
 	"floor_10_shell_01": {"stage": 6, "boss_id": "tetriser"},
 	"floor_10_shell_02": {"stage": 7, "boss_id": "akamu_rigo"},

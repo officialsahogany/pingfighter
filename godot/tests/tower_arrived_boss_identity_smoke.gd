@@ -193,6 +193,7 @@ func _verify_production_arrival(case: Dictionary) -> void:
 	var node := _find_node_for_slot(flow, str(case.get("slot_id", "")))
 	_expect(not node.is_empty(), "%s arrival node must exist" % str(case.get("slot_id", "")))
 	if node.is_empty():
+		_release_fixture(flow, module_registry, owner)
 		selection.free()
 		return
 	var route_icon := str(
@@ -233,6 +234,7 @@ func _verify_production_arrival(case: Dictionary) -> void:
 		bool(event_driver.get("_stage_transition_loading_active")),
 		"%s production transition must enter loading" % str(case.get("slot_id", ""))
 	)
+	_release_fixture(flow, module_registry, owner)
 	selection.free()
 
 
@@ -348,7 +350,7 @@ func _verify_failed_transition_rearms_real_flow() -> void:
 		rejecting_driver.begin_calls == 1 and _reset_calls == 1,
 		"unavailable route recovery must land through one legacy reset"
 	)
-	flow.call("_reset_runtime_state")
+	_release_fixture(flow, module_registry, owner)
 	selection.free()
 
 
@@ -382,7 +384,16 @@ func _verify_empty_encounter_never_replays_current_boss() -> void:
 	_expect(transition_driver.begin_calls == 0, "empty encounter must never synthesize or begin combat")
 	_expect(flow.get_current_node_id() == previous_node_id, "empty encounter must not replay or move the previous node")
 	_expect(owner.stage1_boss_variant == "podo", "empty encounter must not mutate the previous boss identity")
+	_release_fixture(flow, module_registry, owner)
 	selection.free()
+
+
+func _release_fixture(flow: Object, module_registry: FakeRegistry, owner: FakeOwner) -> void:
+	# The fake registry owns the flow, while modal prewarm retains the registry.
+	# Match completion preserves run caches; test disposal must break that cycle.
+	flow.call("_reset_runtime_state")
+	module_registry.instances.clear()
+	owner.selection_state = null
 
 
 func _verify_snapshot_restore_repairs_stale_standin() -> void:

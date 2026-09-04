@@ -22,7 +22,7 @@ const TowerAscentFlowRenderer := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
 )
 
-const EXPECTED_GENERATOR_VERSION := "tower_map_v18_taiji_elder_service"
+const EXPECTED_GENERATOR_VERSION := "tower_map_v20_floor_boss_roster"
 const SAMPLE_SEED_COUNT := 128
 const MAX_OUTGOING_EDGES := 2
 const MAX_DOTTED_PATH_DRAW_CALLS := 1536
@@ -89,12 +89,12 @@ func _init() -> void:
 			]
 		)
 		print(
-			"tower_taiji_elder_n3_distribution_seal: seeds=%d count=%d deterministic=%d weight=%d row_budget_wide=%d row_budget_singleton=%d"
+			"tower_question_distribution_seal: seeds=%d count=%d deterministic=%d weight=%d row_budget_wide=%d row_budget_singleton=%d"
 			% [
 				SAMPLE_SEED_COUNT,
-				int(_service_kind_counts.get("taiji_elder", 0)),
+				int(_service_kind_counts.get("question", 0)),
 				_deterministic_seed_count,
-				int(TowerAscentTuning.TEMP_NODE_TYPE_WEIGHTS.get("taiji_elder", 0)),
+				int(TowerAscentTuning.TEMP_NODE_TYPE_WEIGHTS.get("question", 0)),
 				_sample_wide_rows,
 				_sample_singleton_rows,
 			]
@@ -114,8 +114,8 @@ func _verify_many_seed_topology() -> void:
 		"generator version must advance to the branching-lane contract"
 	)
 	_expect(
-		int(TowerAscentTuning.TEMP_NODE_TYPE_WEIGHTS.get("taiji_elder", 0)) == 1,
-		"Taiji Elder must use service-node distribution weight one"
+		int(TowerAscentTuning.TEMP_NODE_TYPE_WEIGHTS.get("question", 0)) == 3,
+		"concealed question nodes must inherit the combined Rest/Taiji weight three"
 	)
 	_expect(
 		"taiji_elder" in TowerAscentMapGenerator.NONCOMBAT_NODE_KINDS,
@@ -185,10 +185,15 @@ func _verify_many_seed_topology() -> void:
 		_standard_varied_run_count > 0,
 		"at least one sampled run must vary standard-floor lane sequences within the run"
 	)
-	for required_kind in TowerAscentMapGenerator.NONCOMBAT_NODE_KINDS:
+	for required_kind in TowerAscentMapGenerator.GENERATED_NONCOMBAT_NODE_KINDS:
 		_expect(
 			int(_service_kind_counts.get(required_kind, 0)) > 0,
 			"multi-seed distribution must retain service kind %s" % required_kind
+		)
+	for concealed_kind in ["rest", "taiji_elder"]:
+		_expect(
+			int(_service_kind_counts.get(concealed_kind, 0)) == 0,
+			"generation must conceal question outcome %s" % concealed_kind
 		)
 	# Feedback 9 keeps one three-to-four-lane route row on each standard floor 2..8.
 	# The compact first floor still has two wide rows, so every seed has exactly

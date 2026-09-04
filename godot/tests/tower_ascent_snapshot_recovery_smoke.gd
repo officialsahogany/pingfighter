@@ -18,6 +18,9 @@ const TowerAscentRouteArrivalFlashState := preload(
 const TowerAscentRunState := preload(
 	"res://scripts/tower_ascent/tower_ascent_run_state.gd"
 )
+const TowerAscentBossRegistry := preload(
+	"res://scripts/tower_ascent/tower_ascent_boss_registry.gd"
+)
 
 var _failures: Array[String] = []
 var _continue_calls := 0
@@ -58,6 +61,7 @@ class FakeRegistry:
 func _init() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	_verify_full_graph_round_trip()
+	_verify_v19_roster_migration_preserves_run()
 	_verify_retry_does_not_regenerate_map()
 	_verify_invalid_snapshot_contracts_fail_closed()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
@@ -91,6 +95,62 @@ func _verify_full_graph_round_trip() -> void:
 	_expect(var_to_bytes(round_trip.map_graph) == source_bytes, "serialize, restore, and re-export must be byte identical")
 	_expect(int(round_trip.map_seed) == 771122, "map seed must survive the full-graph round trip")
 	_expect(round_trip.map_generator_version == snapshot.map_generator_version, "generator version must survive recovery")
+	source.call("_finish_vertical_slice")
+	restored.call("_finish_vertical_slice")
+
+
+func _verify_v19_roster_migration_preserves_run() -> void:
+	var source := TowerAscentFlowOwner.new()
+	_expect(source.begin_vertical_slice(null, Callable(), {
+		"run_id": "v19-roster-migration", "map_seed": 771122,
+	}), "v19 roster fixture must start")
+	_advance_to_stable_map_transition(source)
+	var snapshot := source.export_persistable_snapshot()
+	snapshot["map_generator_version"] = "tower_map_v19_question_event_pool"
+	var source_graph: Dictionary = snapshot.get("map_graph", {})
+	var expected_gates: Dictionary = {}
+	var registry := TowerAscentBossRegistry.new()
+	for phase in source_graph.get("phases", []):
+		for node in phase.get("nodes", []):
+			var floor_number := int(node.get("segment_floor", node.get("floor", 0)))
+			if floor_number < 1 or floor_number > 8 or not bool(node.get("gatekeeper", false)):
+				continue
+			expected_gates[floor_number] = str(node.get("boss_slot_id", ""))
+			if floor_number in [2, 3]:
+				# v19 stored a shared stage boss id even for a distinct variant.
+				node["standin"]["boss_id"] = "cheongringwi" if floor_number == 2 else "yeonmyo"
+			elif floor_number >= 4:
+				node["boss_slot_id"] = "floor_%02d_shell_01" % floor_number
+				node["standin"]["variant"] = ""
+				node["label"] = "임시 보스"
+	_expect(expected_gates.size() == 8, "v19 fixture must cover all eight playable gates")
+	var restored := TowerAscentFlowOwner.new()
+	_expect(restored.restore_snapshot(snapshot), "v19 roster migration must preserve the saved run")
+	var migrated := restored.export_persistable_snapshot()
+	_expect(restored.get_run_id() == "v19-roster-migration", "roster migration must preserve run id")
+	_expect(int(migrated.get("map_seed", -1)) == 771122, "roster migration must preserve authoritative seed")
+	_expect(migrated.get("current_node_id") == snapshot.get("current_node_id"), "migration must preserve current progress")
+	var migrated_graph: Dictionary = migrated.get("map_graph", {})
+	for phase in migrated_graph.get("phases", []):
+		for node in phase.get("nodes", []):
+			var floor_number := int(node.get("segment_floor", node.get("floor", 0)))
+			if not expected_gates.has(floor_number) or not bool(node.get("gatekeeper", false)):
+				continue
+			_expect(str(node.get("boss_slot_id", "")) == expected_gates[floor_number], "migration must retain or repair the same-floor gate")
+			var slot := registry.get_slot(str(node.get("boss_slot_id", "")))
+			var encounter := registry.resolve_battle_encounter_for_node(node)
+			_expect(str(encounter.get("boss_id", "")) == str(slot.get("boss_id", "")), "migrated gate must use its own boss id")
+			_expect(str(node.get("label", "")) == str(slot.get("display_name", "")), "migrated gate label must match the battle boss")
+	var repeated := TowerAscentFlowOwner.new()
+	_expect(repeated.restore_snapshot(migrated), "migrated roster must support repeated restore")
+	_expect(
+		var_to_bytes(repeated.export_persistable_snapshot().get("map_graph", {})) == var_to_bytes(migrated_graph),
+		"repeated restore must not reroll any saved boss"
+	)
+	print("[TowerFloorBossRoster] v19_restore gates=%d repeated_restore=stable" % expected_gates.size())
+	source.call("_finish_vertical_slice")
+	restored.call("_finish_vertical_slice")
+	repeated.call("_finish_vertical_slice")
 
 
 func _verify_retry_does_not_regenerate_map() -> void:

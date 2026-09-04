@@ -190,8 +190,7 @@ func _verify_every_ported_boss_has_one_unique_icon_and_hides_its_name() -> void:
 	var ported_count := 0
 	for floor_number_variant in TowerAscentBossRegistry.FLOOR_BOSS_SLOTS:
 		var floor_number := int(floor_number_variant)
-		for slot_variant in TowerAscentBossRegistry.FLOOR_BOSS_SLOTS[floor_number]:
-			var slot: Dictionary = slot_variant
+		for slot in boss_registry.get_floor_slots(floor_number):
 			if str(slot.get("status", "")) != TowerAscentBossRegistry.STATUS_PORTED:
 				continue
 			ported_count += 1
@@ -212,7 +211,10 @@ func _verify_every_ported_boss_has_one_unique_icon_and_hides_its_name() -> void:
 				str(presentation.get("fallback_label", "")).is_empty(),
 				"%s must hide only its name text while keeping its unique icon" % slot_id
 			)
-	_expect(ported_count == 14, "the current FLOOR_BOSS_SLOTS contract must expose 14 real bosses")
+	_expect(
+		ported_count >= 14 and ported_count <= 8 * TowerAscentBossRegistry.MAX_BOSS_SLOTS_PER_FLOOR,
+		"the playable roster must retain its shipped bosses and allow up to three per floor"
+	)
 	_expect(seen_icon_paths.size() == ported_count, "every real boss must own one unique icon path")
 
 

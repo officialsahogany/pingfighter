@@ -18,7 +18,12 @@ func restore_snapshot(
 		return false
 	if str(snapshot.get("map_graph_storage", "")) != MAP_GRAPH_STORAGE_FULL:
 		return false
-	if str(snapshot.get("map_generator_version", "")) != MAP_GENERATOR_VERSION:
+	# v20 changes roster identities only. Keep the v19 full graph and its selected
+	# bosses; the existing identity repair below migrates retired shell gates.
+	if str(snapshot.get("map_generator_version", "")) not in [
+		MAP_GENERATOR_VERSION,
+		"tower_map_v19_question_event_pool",
+	]:
 		return false
 	if not snapshot.has("map_seed"):
 		return false

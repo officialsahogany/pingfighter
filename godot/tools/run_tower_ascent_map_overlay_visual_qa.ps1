@@ -6,7 +6,8 @@ param(
     [ValidateRange(-1.0, 1.0)]
     [double]$Progress = -1.0,
     [switch]$MissingIcon,
-    [switch]$RewardPreview
+    [switch]$RewardPreview,
+    [switch]$FloorRoster
 )
 
 $ErrorActionPreference = "Stop"
@@ -32,10 +33,12 @@ try {
 	$previousCaptureProgress = $env:TOWER_ASCENT_MAP_QA_PROGRESS
     $previousMissingIcon = $env:TOWER_ASCENT_MAP_QA_MISSING_ICON
 	$previousRewardPreview = $env:TOWER_ASCENT_MAP_QA_REWARD_PREVIEW
+    $previousFloorRoster = $env:TOWER_ASCENT_MAP_QA_FLOOR_ROSTER
     $env:TOWER_ASCENT_MAP_QA_PHASE = $Phase
 	$env:TOWER_ASCENT_MAP_QA_PROGRESS = if ($Progress -lt 0.0) { "" } else { $Progress.ToString([System.Globalization.CultureInfo]::InvariantCulture) }
     $env:TOWER_ASCENT_MAP_QA_MISSING_ICON = if ($MissingIcon) { "1" } else { "0" }
 	$env:TOWER_ASCENT_MAP_QA_REWARD_PREVIEW = if ($RewardPreview) { "1" } else { "0" }
+    $env:TOWER_ASCENT_MAP_QA_FLOOR_ROSTER = if ($FloorRoster) { "1" } else { "0" }
     $ErrorActionPreference = "Continue"
     try {
         $output = & $godot `
@@ -53,6 +56,7 @@ try {
 		$env:TOWER_ASCENT_MAP_QA_PROGRESS = $previousCaptureProgress
         $env:TOWER_ASCENT_MAP_QA_MISSING_ICON = $previousMissingIcon
 		$env:TOWER_ASCENT_MAP_QA_REWARD_PREVIEW = $previousRewardPreview
+        $env:TOWER_ASCENT_MAP_QA_FLOOR_ROSTER = $previousFloorRoster
     }
 
     $output | ForEach-Object { Write-Host $_ }

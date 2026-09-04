@@ -11625,6 +11625,17 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   and `tower_ascent_flow_renderer.gd` retain activation, versioned seeded
   12-floor generation, boss pools/routing, avoided-boss filtering,
   generation-time enraged marking, and code-drawn parchment presentation.
+  Within that boundary, `tower_ascent_boss_registry.gd::FLOOR_BOSS_SLOTS` is
+  the sole 1~8F placement roster: three explicit positions per floor, real
+  shipped identities only, and `null` for unfilled positions. Its
+  floor-scoped seeded selector owns the gatekeeper choice; `_assign_boss_slot`
+  persists that same identity for map label/icon and battle routing. The
+  1~8F roster must not depend on `TEMP_BOSS_STANDIN_BY_SLOT`.
+  `SPECIAL_FLOOR_ENCOUNTER_SLOTS` preserves the 9~12F ending/sequence
+  metadata outside the three-slot roster; existing lookup/save ids stay valid.
+  `tower_ascent_flow_snapshot_progress.gd` accepts the structurally compatible
+  v19 full graph and repairs retired shell gates through the same registry;
+  valid saved selections remain fixed and subsequent exports use v20.
   Existing battle match/input/physics/draw modules only route the facade; the
   legacy result/plaza path remains the fallback until a later atomic production
   promotion.
