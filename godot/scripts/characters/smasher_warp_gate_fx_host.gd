@@ -3,6 +3,7 @@ extends Node2D
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const ImpactShockwaveTextureCache := preload("res://scripts/effects/impact_shockwave_texture_cache.gd")
 const WarpGateFlashTextureCache := preload("res://scripts/effects/warp_gate_flash_texture_cache.gd")
+const ScreenClipCanvasMaterial := preload("res://scripts/effects/screen_clip_canvas_material.gd")
 
 const MAX_PORTAL_NODES := 10
 const SHARD_COUNT := 8
@@ -31,18 +32,23 @@ var _spark_particles: Array[GPUParticles2D] = []
 var _streak_particles: Array[GPUParticles2D] = []
 var _entry_flash_particles: Array[GPUParticles2D] = []
 var _core_materials: Array[ShaderMaterial] = []
-var _additive_material: CanvasItemMaterial = null
+var _additive_material: ShaderMaterial = null
+var _immediate_clip_material: ShaderMaterial = null
 var _pulse_tween: Tween = null
 var _breath_tween: Tween = null
 var _slot_last_spawn_msec: Array[int] = []
 var _slot_open_msec: Array[int] = []
 var _slot_entry_flash_msec: Array[int] = []
+var _screen_clip_enabled := false
+var _screen_clip_min_canvas := Vector2.ZERO
+var _screen_clip_max_canvas := Vector2.ZERO
 
 
 static func prewarm_assets() -> void:
 	ImpactFlareTextureCache.prewarm()
 	ImpactShockwaveTextureCache.prewarm()
 	WarpGateFlashTextureCache.prewarm()
+	ScreenClipCanvasMaterial.prewarm()
 	_build_portal_core_material()
 	_build_aura_particle_material()
 	_build_spark_particle_material()
@@ -54,6 +60,8 @@ func _ready() -> void:
 	z_as_relative = false
 	z_index = 14
 	_additive_material = _make_additive_material()
+	_immediate_clip_material = ScreenClipCanvasMaterial.build_material(false)
+	material = _immediate_clip_material
 	_start_tweens()
 	set_process(false)
 	set_active(false)
@@ -69,6 +77,13 @@ func sync_state(next_portal_states: Array, active: bool) -> void:
 	_apply_portal_slots()
 	_update_core_uniforms()
 	queue_redraw()
+
+
+func sync_playfield_clip(clip_min_canvas: Vector2, clip_max_canvas: Vector2) -> void:
+	_screen_clip_enabled = clip_max_canvas.x > clip_min_canvas.x and clip_max_canvas.y > clip_min_canvas.y
+	_screen_clip_min_canvas = clip_min_canvas
+	_screen_clip_max_canvas = clip_max_canvas
+	_sync_screen_clip_materials()
 
 
 func set_active(active: bool) -> void:
@@ -132,6 +147,7 @@ func _ensure_portal_slot_count(count: int) -> void:
 		add_child(quad)
 		_core_quads.append(quad)
 		_core_materials.append(quad.material as ShaderMaterial)
+		_apply_screen_clip_to_material(quad.material as ShaderMaterial)
 
 		var aura := GPUParticles2D.new()
 		aura.amount = 32
@@ -714,12 +730,25 @@ uniform float open_brightness = 0.0;
 uniform float entry_flash = 0.0;
 uniform vec4 tint_color = vec4(0.92, 0.45, 1.0, 1.0);
 uniform vec4 hot_color = vec4(1.0, 0.84, 0.36, 1.0);
+uniform bool screen_clip_enabled = false;
+uniform vec2 screen_clip_min_px = vec2(-100000.0);
+uniform vec2 screen_clip_max_px = vec2(100000.0);
+uniform float screen_clip_feather_px = 0.0;
 
 float ring_band_at(float r, float center, float width) {
 	return smoothstep(width, 0.0, abs(r - center));
 }
 
 void fragment() {
+	vec2 screen_px = SCREEN_UV / SCREEN_PIXEL_SIZE;
+	if (screen_clip_enabled && (
+		screen_px.x < screen_clip_min_px.x
+		|| screen_px.y < screen_clip_min_px.y
+		|| screen_px.x >= screen_clip_max_px.x
+		|| screen_px.y >= screen_clip_max_px.y
+	)) {
+		discard;
+	}
 	vec2 p = UV * 2.0 - vec2(1.0);
 	p.x *= 1.72;
 	float angle_raw = atan(p.y, p.x);
@@ -924,10 +953,53 @@ static func _build_entry_flash_particle_material() -> ParticleProcessMaterial:
 	return mat
 
 
-func _make_additive_material() -> CanvasItemMaterial:
-	var mat := CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	return mat
+func _make_additive_material() -> ShaderMaterial:
+	return ScreenClipCanvasMaterial.build_material(true)
+
+
+func _sync_screen_clip_materials() -> void:
+	var to_framebuffer: Transform2D = _canvas_to_framebuffer_transform()
+	var fb_min: Vector2 = to_framebuffer * _screen_clip_min_canvas
+	var fb_max: Vector2 = to_framebuffer * _screen_clip_max_canvas
+	ScreenClipCanvasMaterial.apply_clip(
+		_immediate_clip_material,
+		_screen_clip_enabled,
+		fb_min,
+		fb_max
+	)
+	ScreenClipCanvasMaterial.apply_clip(
+		_additive_material,
+		_screen_clip_enabled,
+		fb_min,
+		fb_max
+	)
+	for core_material in _core_materials:
+		_apply_screen_clip_to_material(core_material)
+
+
+func _apply_screen_clip_to_material(clip_material: ShaderMaterial) -> void:
+	if clip_material == null:
+		return
+	var to_framebuffer: Transform2D = _canvas_to_framebuffer_transform()
+	ScreenClipCanvasMaterial.apply_clip(
+		clip_material,
+		_screen_clip_enabled,
+		to_framebuffer * _screen_clip_min_canvas,
+		to_framebuffer * _screen_clip_max_canvas
+	)
+
+
+func _canvas_to_framebuffer_transform() -> Transform2D:
+	if not is_inside_tree():
+		return Transform2D.IDENTITY
+	var viewport: Viewport = get_viewport()
+	if viewport == null:
+		return Transform2D.IDENTITY
+	var xform: Transform2D = viewport.get_final_transform() * get_canvas_transform()
+	var framebuffer_scale: Vector2 = xform.get_scale()
+	if framebuffer_scale.x <= 0.0001 or framebuffer_scale.y <= 0.0001:
+		return Transform2D.IDENTITY
+	return xform
 
 
 func _coerce_portal_states(next_portal_states: Array) -> Array[Dictionary]:

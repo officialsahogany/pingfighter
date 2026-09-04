@@ -21,12 +21,14 @@ const TIMER_BAR_MARGIN := Vector2(16.0, 28.0)
 const TIMER_STACK_SPACING := 18.0
 const TIMER_STACK_KEY := "warp_gate"
 const TIMER_STACK_INDEX := 0
+const FX_CLIP_HOST_NAME := "SmasherWarpGatePlayfieldClip"
 # 입장 번쩍(피드백22-18). 라이브는 항상 node_fx 투영 경로를 타므로(GRT-041)
 # 여기 즉시모드 겹은 node_fx_layout 이 없는 폴백/헤드리스 QA 용 파리티다.
 const ENTRY_FLASH_KIND_PREFIX := "entry_flash"
 const ENTRY_FLASH_RISE_RATIO := 0.153
 
 var _fx_host: Node = null
+var _fx_clip_host: Control = null
 var _fx_host_add_pending := false
 var _prewarm_step_index := 0
 var _prewarm_complete := false
@@ -84,11 +86,14 @@ func draw(
 		last_player_size,
 		portals
 	)
+	# Deferred attachment must not expose one unclipped immediate-mode frame.
+	# The fallback remains available when no node-FX layout is supplied.
+	var draw_fallback := not node_fx_synced and not _fx_host_add_pending
 	if active:
-		if not node_fx_synced:
+		if draw_fallback:
 			_draw_wall_portals(canvas, shake_offset, phase, last_player_pos, last_player_size)
 		_draw_timer_bar(canvas, timer_stack, visual_msec, active, end_msec, total_duration_msec)
-	if not node_fx_synced:
+	if draw_fallback:
 		_draw_portal_bursts(canvas, shake_offset, visual_msec, phase, portals)
 	_draw_afterimage_smoke(canvas, shake_offset, visual_msec, afterimage_smoke_puffs)
 
@@ -154,11 +159,21 @@ func _sync_node_fx(
 	if states.is_empty():
 		hide_node_fx()
 		return false
-	var host: Node = _get_or_create_fx_host(canvas)
+	var host: Node = _get_or_create_fx_host(canvas, node_fx_layout)
 	if host == null or not host.has_method("sync_state"):
 		return false
 	if not host.is_inside_tree():
 		return false
+	if host.has_method("sync_playfield_clip"):
+		var render_scale: float = max(0.01, float(node_fx_layout.get("render_scale", 1.0)))
+		var game_offset: Vector2 = _as_vector2(
+			node_fx_layout.get("game_offset", Vector2.ZERO),
+			Vector2.ZERO
+		)
+		host.sync_playfield_clip(
+			game_offset,
+			game_offset + Vector2(FIELD_WIDTH, FIELD_HEIGHT) * render_scale
+		)
 	host.sync_state(states, true)
 	return true
 
@@ -226,28 +241,77 @@ func _build_node_fx_portal_state(
 	}
 
 
-func _get_or_create_fx_host(canvas: CanvasItem) -> Node:
-	if _is_valid_fx_host():
-		return _fx_host
+func _get_or_create_fx_host(canvas: CanvasItem, node_fx_layout: Dictionary) -> Node:
 	if not (canvas is Node):
 		return null
 	var parent: Node = canvas as Node
-	var existing: Node = parent.get_node_or_null("SmasherWarpGateFxHost")
+	var clip_host: Control = _get_or_create_fx_clip_host(parent)
+	if clip_host == null:
+		return null
+	_sync_fx_clip_layout(node_fx_layout)
+	if _is_valid_fx_host():
+		if _fx_host.is_inside_tree():
+			_fx_host_add_pending = false
+		return _fx_host
+	var existing: Node = clip_host.get_node_or_null("SmasherWarpGateFxHost")
 	if existing != null and is_instance_valid(existing) and not existing.is_queued_for_deletion():
 		_fx_host = existing
 		_fx_host_add_pending = false
+		_sync_fx_clip_layout(node_fx_layout)
 		return _fx_host
 	_fx_host = WarpGateFxHost.new()
 	_fx_host.name = "SmasherWarpGateFxHost"
 	_fx_host.visible = false
-	if not _fx_host_add_pending:
+	clip_host.add_child(_fx_host)
+	_sync_fx_clip_layout(node_fx_layout)
+	if not clip_host.is_inside_tree() and not _fx_host_add_pending:
 		_fx_host_add_pending = true
-		parent.call_deferred("add_child", _fx_host)
+		parent.call_deferred("add_child", clip_host)
 	return _fx_host
+
+
+func _get_or_create_fx_clip_host(parent: Node) -> Control:
+	if _is_valid_fx_clip_host():
+		return _fx_clip_host
+	var existing: Node = parent.get_node_or_null(FX_CLIP_HOST_NAME)
+	if existing is Control and is_instance_valid(existing) and not existing.is_queued_for_deletion():
+		_fx_clip_host = existing as Control
+		return _fx_clip_host
+	_fx_clip_host = Control.new()
+	_fx_clip_host.name = FX_CLIP_HOST_NAME
+	_fx_clip_host.clip_contents = true
+	_fx_clip_host.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	_fx_clip_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return _fx_clip_host
+
+
+func _sync_fx_clip_layout(node_fx_layout: Dictionary) -> void:
+	if not _is_valid_fx_clip_host():
+		return
+	var render_scale: float = max(0.01, float(node_fx_layout.get("render_scale", 1.0)))
+	var game_offset: Vector2 = _as_vector2(
+		node_fx_layout.get("game_offset", Vector2.ZERO),
+		Vector2.ZERO
+	)
+	_fx_clip_host.position = game_offset
+	_fx_clip_host.size = Vector2(FIELD_WIDTH, FIELD_HEIGHT) * render_scale
+	# Portal states stay in screen coordinates. Counter the clip host's screen
+	# offset so every existing child/global position remains byte-for-byte the
+	# same while the ancestor supplies the exact playfield scissor.
+	if _is_valid_fx_host() and _fx_host is Node2D:
+		(_fx_host as Node2D).position = -game_offset
 
 
 func _is_valid_fx_host() -> bool:
 	return _fx_host != null and is_instance_valid(_fx_host) and not _fx_host.is_queued_for_deletion()
+
+
+func _is_valid_fx_clip_host() -> bool:
+	return (
+		_fx_clip_host != null
+		and is_instance_valid(_fx_clip_host)
+		and not _fx_clip_host.is_queued_for_deletion()
+	)
 
 
 func _draw_wall_portals(

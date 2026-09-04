@@ -1,7 +1,8 @@
 param(
     [string]$GodotExe = "",
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path,
-    [string]$OutputDir = ""
+    [string]$OutputDir = "",
+    [switch]$LiveBattle
 )
 
 $ErrorActionPreference = "Stop"
@@ -27,6 +28,10 @@ try {
 
     $previousErrorActionPreference = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
+    $qaArgs = @("--output-dir=$OutputDir")
+    if ($LiveBattle) {
+        $qaArgs += "--live-battle"
+    }
     try {
         $output = & $godot `
             --path $ProjectPath `
@@ -37,7 +42,7 @@ try {
             --log-file $logPath `
             -s $qaPath `
             -- `
-            "--output-dir=$OutputDir" 2>&1
+            @qaArgs 2>&1
         $exitCode = $LASTEXITCODE
     }
     finally {
