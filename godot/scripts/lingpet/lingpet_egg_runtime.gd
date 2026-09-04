@@ -525,6 +525,7 @@ func update(delta: float, owner: Object, registry: Object = null) -> bool:
 
 	if _state == STATE_COMPANION:
 		sample_start = _perf_probe.begin(perf_logger)
+		var prewarm_part_start: Variant = _perf_probe.begin(perf_logger)
 		_companion_click_reaction_visual_prewarm_state.prewarm_step(
 			true,
 			_pet_id,
@@ -533,8 +534,11 @@ func update(delta: float, owner: Object, registry: Object = null) -> bool:
 			CLICK_REACTION_TEXTURE_PREWARM_MAX_MSEC,
 			CLICK_REACTION_TEXTURE_PREWARM_MAX_POLLS
 		)
+		_perf_probe.end(perf_logger, "physics.lingpet.prewarm_step.click_reaction_visuals", prewarm_part_start)
+		prewarm_part_start = _perf_probe.begin(perf_logger)
 		if not _loadout_state.has_applied_runtime_cache():
 			_apply_current_loadout(owner, true, false, registry)
+		_perf_probe.end(perf_logger, "physics.lingpet.prewarm_step.loadout_apply", prewarm_part_start)
 		_perf_probe.end(perf_logger, "physics.lingpet.prewarm_step", sample_start)
 		sample_start = _perf_probe.begin(perf_logger)
 		_advance_duration_pool(delta, owner, registry)
@@ -920,6 +924,24 @@ func prewarm_assets_step() -> bool:
 			return true
 	_prewarm_assets_step_index += 1
 	return false
+
+
+func prewarm_current_companion_runtime_step(owner: Object = null) -> bool:
+	if _state != STATE_COMPANION:
+		return true
+	if not _companion_click_reaction_visual_prewarm_state.prewarm_step(
+		true,
+		_pet_id,
+		_current_profile,
+		LingpetCompanionClickReactionState.PREWARM_VISUAL_KEYS,
+		CLICK_REACTION_TEXTURE_PREWARM_MAX_MSEC,
+		CLICK_REACTION_TEXTURE_PREWARM_MAX_POLLS
+	):
+		return false
+	if not _loadout_state.has_applied_runtime_cache() and owner != null:
+		_apply_current_loadout(owner, true, false)
+	# Missing owner is pending, never proof that the battle loadout is warm.
+	return _loadout_state.has_applied_runtime_cache()
 
 
 func get_prewarm_assets_debug_label() -> String:

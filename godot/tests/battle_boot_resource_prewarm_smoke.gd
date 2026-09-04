@@ -396,6 +396,23 @@ class FakeTowerFlowOwner:
 		return {"accepted": true, "reason": "fake_prewarmed"}
 
 
+class FakeLingpetRuntime:
+	var asset_step_calls := 0
+	var current_companion_step_calls := 0
+	var current_companion_complete_after := 2
+
+	func prewarm_assets_step() -> bool:
+		asset_step_calls += 1
+		return true
+
+	func prewarm_assets() -> void:
+		asset_step_calls += 1
+
+	func prewarm_current_companion_runtime_step(_owner: Object = null) -> bool:
+		current_companion_step_calls += 1
+		return current_companion_step_calls >= current_companion_complete_after
+
+
 class FakeRegistry:
 	var warmup_plan := BattleBootWarmupPlan.new()
 	var tower_ascent_flow_owner := FakeTowerFlowOwner.new()
@@ -413,6 +430,7 @@ class FakeRegistry:
 	var perk_debug_picker := FakePerkDebugPicker.new()
 	var perk_catalog := FakePrewarmModule.new()
 	var character_info := FakeCharacterInfo.new()
+	var lingpet_runtime := FakeLingpetRuntime.new()
 	var result_screen := FakeStagedResultScreen.new()
 	var monkey_blessing_delivery_state := FakeStagedPrewarmModule.new()
 	var commando_reload_delivery_state := FakeStagedPrewarmModule.new()
@@ -494,6 +512,7 @@ class FakeRegistry:
 			"perk_debug_picker",
 			"perk_catalog",
 			"character_info",
+			"lingpet_runtime",
 			"result_screen",
 			"monkey_blessing_delivery_state",
 			"commando_reload_delivery_state",
@@ -572,6 +591,8 @@ class FakeRegistry:
 				return perk_catalog
 			"character_info_overlay":
 				return character_info
+			"lingpet_egg_runtime":
+				return lingpet_runtime
 			"stage_clear_result_screen":
 				return result_screen
 			"monkey_blessing_delivery_state":
@@ -720,6 +741,9 @@ func _run() -> void:
 	_expect(_registry.character_info.last_lingpet_prewarm_pet_ids == ["maribo", "lunabi"], "stage runtime character info prewarm should warm every equipped lingpet slot")
 	_expect(_registry.character_info.last_perf_logger == _registry.battle_perf_logger, "stage runtime character info prewarm should receive the battle perf logger")
 	_expect(_registry.character_info.last_perf_label_prefix == "process.frame.stage_runtime_prewarm.step.6.character_info_prewarm.overlay", "stage runtime character info prewarm should pass the overlay perf label prefix")
+	# The fake completes on its second poll, so the first full ladder polls it twice;
+	# the same-stage rematch (second call) revalidates once more on the cached path.
+	_expect(_registry.lingpet_runtime.current_companion_step_calls == 3, "stage transition loading should finish current-companion prewarm before battle physics resumes (2 ladder polls + 1 same-stage revalidation)")
 	_expect(
 		_registry.battle_perf_logger.has_label_containing("stage_runtime_prewarm.step.6.character_info_prewarm.lingpet_slot_scan.2"),
 		"stage runtime character info prewarm should expose lingpet slot-count scan timing"
@@ -782,6 +806,7 @@ func _run() -> void:
 	_verify_character_info_resolve_waits_for_threaded_script()
 	_verify_character_info_lingpet_prewarm_recomputes_for_stage_transition_slots()
 	_verify_runtime_perk_prewarm_completion_is_idempotent()
+	_verify_lingpet_transition_prewarm_reverse_leg()
 	_verify_mythic_host_is_revalidated_after_cached_battle_entry()
 	_verify_mythic_prewarm_flag_waits_for_a_real_module()
 	await _verify_finished_threaded_script_requests_release_frame_gate()
@@ -812,6 +837,40 @@ func _get_cached_module(key: String) -> Object:
 	# fixture registry is already materialized, so returning its existing fake
 	# objects models that contract without weakening the dedicated zero-create seal.
 	return _registry.get_instance(key)
+
+
+func _verify_lingpet_transition_prewarm_reverse_leg() -> void:
+	const reverse_env := "STUTTER_F4_LINGPET_TRANSITION_PREWARM_REVERSE"
+	var had_previous := OS.has_environment(reverse_env)
+	var previous := OS.get_environment(reverse_env)
+	OS.unset_environment(reverse_env)
+	var controller := BattleBootResourcePrewarmController.new()
+	var lingpet := FakeLingpetRuntime.new()
+	var getter := func(key: String) -> Object:
+		return lingpet if key == "lingpet_egg_runtime" else null
+	_expect(
+		not bool(controller.call("_run_stage_runtime_prewarm_step", FakeOwner.new(), getter, 4, 10, null)),
+		"lingpet transition step should yield until current-companion resources are ready"
+	)
+	_expect(lingpet.current_companion_step_calls == 1, "enabled transition prewarm should drive the current companion owner")
+	_expect(
+		bool(controller.call("_run_stage_runtime_prewarm_step", FakeOwner.new(), getter, 4, 10, null)),
+		"lingpet transition step should complete when the companion finishes its second poll"
+	)
+	_expect(lingpet.current_companion_step_calls == 2, "transition completion must consume the companion ready result")
+	OS.set_environment(reverse_env, "1")
+	var reversed_lingpet := FakeLingpetRuntime.new()
+	var reversed_getter := func(key: String) -> Object:
+		return reversed_lingpet if key == "lingpet_egg_runtime" else null
+	_expect(
+		bool(controller.call("_run_stage_runtime_prewarm_step", FakeOwner.new(), reversed_getter, 4, 10, null)),
+		"reverse fixture should reproduce the old transition path that skips current-companion prewarm"
+	)
+	_expect(reversed_lingpet.current_companion_step_calls == 0, "reverse fixture must leave current-companion prewarm for battle physics")
+	if had_previous:
+		OS.set_environment(reverse_env, previous)
+	else:
+		OS.unset_environment(reverse_env)
 
 
 func _verify_mythic_host_is_revalidated_after_cached_battle_entry() -> void:

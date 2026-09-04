@@ -501,6 +501,15 @@ func invalidate_stage_runtime_resources() -> void:
 	battle_lingpet_overflow_choice_assets_prewarmed = false
 
 
+func _prewarm_current_companion_runtime_step(owner: Object, module_getter: Callable) -> bool:
+	if OS.get_environment("STUTTER_F4_LINGPET_TRANSITION_PREWARM_REVERSE") == "1":
+		return true
+	var runtime: Object = _get_module(module_getter, "lingpet_egg_runtime")
+	if runtime == null or not runtime.has_method("prewarm_current_companion_runtime_step"):
+		return true
+	return bool(runtime.prewarm_current_companion_runtime_step(owner))
+
+
 func get_stage_runtime_prewarm_debug_label(owner: Object) -> String:
 	var current_stage: int = _get_current_stage(owner)
 	var step_index := stage_runtime_prewarm_step_index
@@ -531,7 +540,11 @@ func prewarm_stage_runtime_resources_step(owner: Object, module_getter: Callable
 		# The stage plan is cached, but detached presentation hosts are battle-scoped:
 		# scene teardown/cancel can free one while this controller stays alive. Every
 		# battle-entry caller must revalidate the host before accepting the stage gate.
-		return prewarm_mythic_item_runtime_resources(module_getter)
+		if not prewarm_mythic_item_runtime_resources(module_getter):
+			return false
+		# The companion/loadout can change without changing the stage cache key.
+		# Revalidate its battle readiness even on a same-stage rematch.
+		return _prewarm_current_companion_runtime_step(owner, module_getter)
 	if stage_runtime_prewarm_step_key != prewarm_key:
 		stage_runtime_prewarm_step_key = prewarm_key
 		stage_runtime_prewarm_step_index = 0
@@ -616,6 +629,12 @@ func _run_stage_runtime_prewarm_step(
 					return false
 			elif lingpet_runtime != null and lingpet_runtime.has_method("prewarm_assets"):
 				lingpet_runtime.prewarm_assets()
+			# The current companion's optional click sheets and any invalidated
+			# loadout cache used to be harvested from the first battle physics ticks.
+			# Finish them while the transition/loading owner is still active.
+			if not _prewarm_current_companion_runtime_step(owner, module_getter):
+				stage_runtime_prewarm_detail_label = "lingpet.current_companion_runtime"
+				return false
 			if (
 				not battle_guardian_egg_cutin_assets_prewarmed
 				and not _require_threaded_module_instance_ready(
@@ -2038,9 +2057,15 @@ func prewarm_stage_clear_result_resources_step(module_getter: Callable, owner: O
 	var result_prewarm_key := _get_stage_clear_result_prewarm_key(owner)
 	if battle_stage_clear_result_prewarmed and battle_stage_clear_result_prewarmed_for == result_prewarm_key:
 		return true
+	var perf_logger: Object = _get_module(module_getter, "battle_perf_logger")
+	var sample_start: int = _perf_begin(perf_logger)
 	var result_screen: Object = _get_module(module_getter, "stage_clear_result_screen")
+	_perf_end(perf_logger, "process.frame.stage_transition_loading.step.6.result_screen.resolve", sample_start)
 	if result_screen != null and result_screen.has_method("prewarm_assets_threaded_step"):
-		if not bool(result_screen.prewarm_assets_threaded_step(owner)):
+		sample_start = _perf_begin(perf_logger)
+		var threaded_done := bool(result_screen.prewarm_assets_threaded_step(owner))
+		_perf_end(perf_logger, "process.frame.stage_transition_loading.step.6.result_screen.threaded_step", sample_start)
+		if not threaded_done:
 			if (
 				result_screen.has_method("is_prewarm_script_in_flight")
 				and bool(result_screen.is_prewarm_script_in_flight())
@@ -2048,17 +2073,27 @@ func prewarm_stage_clear_result_resources_step(module_getter: Callable, owner: O
 				required_module_script_wait_in_flight = true
 			return false
 	elif result_screen != null and result_screen.has_method("prewarm_assets_step"):
-		if not bool(result_screen.prewarm_assets_step(owner)):
+		sample_start = _perf_begin(perf_logger)
+		var assets_done := bool(result_screen.prewarm_assets_step(owner))
+		_perf_end(perf_logger, "process.frame.stage_transition_loading.step.6.result_screen.assets_step", sample_start)
+		if not assets_done:
 			return false
 	elif result_screen != null and result_screen.has_method("prewarm_assets"):
+		sample_start = _perf_begin(perf_logger)
 		result_screen.prewarm_assets(owner)
+		_perf_end(perf_logger, "process.frame.stage_transition_loading.step.6.result_screen.full", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	var resources: Object = _get_module(module_getter, "battle_resources")
+	_perf_end(perf_logger, "process.frame.stage_transition_loading.step.6.battle_resources.resolve", sample_start)
 	if resources != null and resources.has_method("prewarm_result_textures_before_first_score_step"):
-		if not bool(resources.prewarm_result_textures_before_first_score_step(
+		sample_start = _perf_begin(perf_logger)
+		var textures_done := bool(resources.prewarm_result_textures_before_first_score_step(
 			_get_selected_character_type(owner),
 			_get_current_stage(owner),
 			{"stage1_boss_variant": _get_stage1_boss_variant(owner)}
-		)):
+		))
+		_perf_end(perf_logger, "process.frame.stage_transition_loading.step.6.result_textures", sample_start)
+		if not textures_done:
 			return false
 	battle_stage_clear_result_prewarmed = true
 	battle_stage_clear_result_prewarmed_for = result_prewarm_key

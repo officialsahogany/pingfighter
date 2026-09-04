@@ -94,10 +94,13 @@ func _test_flags_off_public_surface() -> void:
 	var env_names := ["PINGFIGHTER_BATTLE_PERF_LOG", "PINGFIGHTER_BATTLE_PERF_RING"]
 	for env_name: String in env_names:
 		previous[env_name] = {"present": OS.has_environment(env_name), "value": OS.get_environment(env_name)}
-		OS.set_environment(env_name, "0")
-	_expect(not FileAccess.file_exists("res://battle_perf_log.flag"), "off-leg gate tree must not contain a perf flag")
-	_expect(not FileAccess.file_exists("res://battle_perf_frame_ring.flag"), "off-leg gate tree must not contain a ring flag")
+		# Deliberately hostile ambient configuration. The off-state fixture must
+		# exercise the public ingress without depending on project flag files.
+		OS.set_environment(env_name, "1")
 	var logger: Object = BattlePerfLogger.new()
+	logger.log_checked = true
+	logger.log_enabled = false
+	logger.debug_enable_frame_ring(false)
 	_expect_eq(logger.begin_sample(), 0, "flags off must disable clocks on the public timing surface")
 	logger.record_value_sample(DELTA, 40000)
 	logger.arm_frame_ring_for_battle(1)

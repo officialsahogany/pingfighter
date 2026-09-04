@@ -101,6 +101,7 @@ $focusedSmoke = @(
     "res://tests/battle_frame_flow_perf_labels_smoke.gd",
     "res://tests/battle_perf_frame_ring_smoke.gd",
     "res://tests/stutter_f_victory_start_smoke.gd",
+    "res://tests/stutter_f_lingpet_transition_smoke.gd",
     "res://tests/battle_intro_first_draw_cache_seal_smoke.gd",
     "res://tests/battle_shader_pso_coverage_seal_smoke.gd",
     "res://tests/update_callbacks_stateless_smoke.gd",
