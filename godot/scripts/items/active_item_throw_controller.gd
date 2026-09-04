@@ -168,6 +168,10 @@ const BANANA_SLIP_DURATION_FRAMES := 48.0
 const BANANA_SLIP_BASE_SPEED := 15.0
 const BANANA_SLIP_DECAY_SPEED := 15.0
 const BANANA_COLLISION_RECT := Vector2(80.0, 50.0)
+# A landed banana's contact rect is 80px wide while the production boss paddle
+# is 155px wide. A 170px center gap clears that paddle width so Banana Master's
+# two hazards occupy visibly separate lanes instead of reading as one landing.
+const BANANA_MASTER_TWIN_GAP_PX := 170.0
 const BANANA_BURST_PARTICLE_COUNT := 6
 const BANANA_PARTICLE_CAP := 12
 const SOAP_THROW_LOCK_MSEC := 0

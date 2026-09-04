@@ -16,6 +16,16 @@ func throw_banana(controller: Object, owner: Object, pending_throw: Dictionary, 
 	var speed_per_frame: float = _get_float(controller, "BANANA_THROW_SPEED_PER_FRAME")
 	var travel_frames: float = max(1.0, abs(start_pos.y - target_pos.y) / max(0.001, speed_per_frame))
 	var projectile_count := 2 if _get_owned_perk_level(owner, registry, "banana_master") > 0 else 1
+	var twin_half_gap: float = _get_float(controller, "BANANA_MASTER_TWIN_GAP_PX", 170.0) * 0.5
+	var twin_center_x: float = target_pos.x
+	if projectile_count == 2:
+		# Clamp the pair's center once so both landing points shift inward together;
+		# clamping each projectile independently would collapse their gap at a wall.
+		twin_center_x = clamp(
+			target_pos.x,
+			30.0 + twin_half_gap,
+			field_width - 30.0 - twin_half_gap
+		)
 	var projectiles: Array = _get_array(controller, "banana_projectiles")
 	var presentation_rng := _build_throw_presentation_rng(
 		start_pos,
@@ -25,9 +35,9 @@ func throw_banana(controller: Object, owner: Object, pending_throw: Dictionary, 
 	for projectile_index in range(projectile_count):
 		var lateral_offset := 0.0
 		if projectile_count == 2:
-			lateral_offset = -18.0 if projectile_index == 0 else 18.0
+			lateral_offset = -twin_half_gap if projectile_index == 0 else twin_half_gap
 		var projectile_target := Vector2(
-			clamp(target_pos.x + lateral_offset, 30.0, field_width - 30.0),
+			twin_center_x + lateral_offset,
 			land_y
 		)
 		projectiles.append({

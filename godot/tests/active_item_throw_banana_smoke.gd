@@ -58,6 +58,8 @@ class FakePerkState:
 func _init() -> void:
 	_verify_helper_spawns_banana_projectile()
 	_verify_banana_master_spawns_two_with_one_feedback_pair()
+	_verify_banana_master_left_wall_preserves_spread()
+	_verify_banana_master_right_wall_preserves_spread()
 	_verify_banana_master_throw_and_landing_do_not_advance_global_rng()
 	_verify_controller_windup_release_delegates_banana()
 	_verify_bottom_launch_survives_fractional_frame()
@@ -67,6 +69,7 @@ func _init() -> void:
 	_verify_particle_and_slip_decay()
 
 	if _failures.is_empty():
+		print("active_item_throw_banana_spread_seal: legs=4 gap=170 normal=1 left_wall=1 right_wall=1 single_unchanged=1")
 		print("active_item_throw_banana_n2_seal: banana_master=1 projectiles=2 helper_calls=1 audio_pair_calls=1 authority_rng_throw_landing_unchanged=1 burst_rng_independent=1")
 		print("active_item_throw_banana_smoke: ok")
 		quit(0)
@@ -108,15 +111,59 @@ func _verify_banana_master_spawns_two_with_one_feedback_pair() -> void:
 	helper.throw_banana(controller, FakeOwner.new(), pending_throw, registry)
 
 	var projectiles: Array = controller.get_banana_projectiles()
+	_expect(
+		controller.BANANA_MASTER_TWIN_GAP_PX > 155.0,
+		"Banana Master twin gap must exceed the 155px production boss paddle width"
+	)
 	_expect(projectiles.size() == 2, "Banana Master must append exactly two projectiles from one throw release")
 	_expect(registry.audio.calls == ["play_throw", "play_banana_throw"], "two Banana Master projectiles must keep one throw feedback pair")
 	if projectiles.size() < 2:
 		return
-	_expect(
-		_get_vector2(projectiles[0], "target_position")
-		!= _get_vector2(projectiles[1], "target_position"),
-		"Banana Master projectiles must remain independently visible instead of occupying one identical trajectory"
+	var left_target: Vector2 = _get_vector2(projectiles[0], "target_position")
+	var right_target: Vector2 = _get_vector2(projectiles[1], "target_position")
+	_expect(abs(right_target.x - left_target.x - controller.BANANA_MASTER_TWIN_GAP_PX) <= 1.0, "Banana Master normal landing targets must preserve the configured gap")
+	_expect(left_target.x >= 30.0 and right_target.x <= controller.FIELD_WIDTH - 30.0, "Banana Master normal landing targets must remain inside the field")
+	var travel_frames: float = abs(695.0 - controller.BANANA_LAND_Y) / controller.BANANA_THROW_SPEED_PER_FRAME
+	_expect(is_equal_approx(_get_vector2(projectiles[0], "velocity").x, (left_target.x - 377.5) / travel_frames), "left Banana Master projectile must aim its velocity at its own landing target")
+	_expect(is_equal_approx(_get_vector2(projectiles[1], "velocity").x, (right_target.x - 377.5) / travel_frames), "right Banana Master projectile must aim its velocity at its own landing target")
+	_update_until_bananas_land(controller, registry)
+	var landed: Array = controller.get_landed_bananas()
+	_expect(landed.size() == 2, "Banana Master normal throw must create two landed bananas")
+	if landed.size() == 2:
+		_expect(abs(_get_vector2(landed[1], "position").x - _get_vector2(landed[0], "position").x - controller.BANANA_MASTER_TWIN_GAP_PX) <= 1.0, "Banana Master normal landed bananas must preserve the configured gap")
+
+
+func _verify_banana_master_left_wall_preserves_spread() -> void:
+	_verify_banana_master_wall_spread(35.0, 30.0, "left")
+
+
+func _verify_banana_master_right_wall_preserves_spread() -> void:
+	_verify_banana_master_wall_spread(725.0, 730.0, "right")
+
+
+func _verify_banana_master_wall_spread(target_x: float, wall_x: float, wall_name: String) -> void:
+	var controller: Object = ActiveItemThrowController.new()
+	var registry := FakeRegistry.new(FakePerkState.new())
+	ActiveItemThrowBanana.new().throw_banana(
+		controller,
+		FakeOwner.new(),
+		{
+			"start_position": Vector2(377.5, 695.0),
+			"target_position": Vector2(target_x, controller.BANANA_LAND_Y),
+		},
+		registry
 	)
+	_update_until_bananas_land(controller, registry)
+	var landed: Array = controller.get_landed_bananas()
+	_expect(landed.size() == 2, "Banana Master %s-wall throw must create two landed bananas" % wall_name)
+	if landed.size() < 2:
+		return
+	var left_x: float = _get_vector2(landed[0], "position").x
+	var right_x: float = _get_vector2(landed[1], "position").x
+	_expect(left_x >= 30.0 and right_x <= controller.FIELD_WIDTH - 30.0, "Banana Master %s-wall landings must both remain inside the field" % wall_name)
+	_expect(abs(right_x - left_x - controller.BANANA_MASTER_TWIN_GAP_PX) <= 1.0, "Banana Master %s-wall landings must preserve the configured gap" % wall_name)
+	var actual_wall_x: float = left_x if wall_name == "left" else right_x
+	_expect(is_equal_approx(actual_wall_x, wall_x), "Banana Master %s-wall pair must shift together until the outer banana reaches the field margin" % wall_name)
 
 
 func _verify_banana_master_throw_and_landing_do_not_advance_global_rng() -> void:
@@ -136,11 +183,12 @@ func _verify_banana_master_throw_and_landing_do_not_advance_global_rng() -> void
 		},
 		registry
 	)
-	for _frame in range(80):
-		controller._update_bananas(owner, registry, 1.0 / 60.0)
-		if controller.get_banana_projectiles().is_empty() and controller.get_landed_bananas().is_empty():
-			break
+	_update_until_bananas_land(controller, registry)
 	_expect(controller.get_banana_projectiles().is_empty(), "Banana Master RNG seal must run through both projectile landings")
+	while not controller.get_landed_bananas().is_empty():
+		var next_landing: Vector2 = _get_vector2(controller.get_landed_bananas()[0], "position")
+		owner.boss_pos = Vector2(next_landing.x - 50.0, 25.0)
+		controller._update_landed_bananas(owner, registry, 1.0)
 	_expect(controller.get_landed_bananas().is_empty(), "Banana Master RNG seal must run through both slip collisions")
 	_expect(
 		controller.get_banana_particles().size()
@@ -284,6 +332,13 @@ func _verify_particle_and_slip_decay() -> void:
 
 	_expect(is_equal_approx(controller.banana_boss_slip_timer_frames, 1.0), "banana slip timer should decay by one frame")
 	_expect(is_equal_approx(controller.banana_boss_slip_direction, -1.0), "banana slip direction should remain while timer is active")
+
+
+func _update_until_bananas_land(controller: Object, registry: Object) -> void:
+	for _frame in range(80):
+		if controller.get_banana_projectiles().is_empty():
+			return
+		controller._update_banana_projectiles(registry, 1.0)
 
 
 func _get_vector2(source: Dictionary, key: String) -> Vector2:
