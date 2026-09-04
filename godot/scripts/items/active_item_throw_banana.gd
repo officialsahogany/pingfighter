@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
+const ActiveItemThrowPolicy := preload("res://scripts/items/active_item_throw_policy.gd")
 
 
 func throw_banana(controller: Object, owner: Object, pending_throw: Dictionary, registry: Object) -> void:
@@ -47,6 +48,7 @@ func throw_banana(controller: Object, owner: Object, pending_throw: Dictionary, 
 				-speed_per_frame
 			),
 			"target_position": projectile_target,
+			ActiveItemThrowPolicy.CLONE_RNG_KEY: pending_throw.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null),
 			"rotation_degrees": 0.0,
 			"rotation_speed": presentation_rng.randf_range(8.0, 15.0) * (
 				-1.0 if presentation_rng.randf() < 0.5 else 1.0
@@ -107,7 +109,7 @@ func update_projectiles(controller: Object, registry: Object, fps_scale: float) 
 		if pos.y <= land_y and vel.y < 0.0:
 			var landing_pos: Vector2 = _get_vector2(projectile, "target_position", pos)
 			landing_pos.y = land_y
-			land_banana(controller, landing_pos, registry)
+			land_banana(controller, landing_pos, registry, projectile)
 			continue
 		if pos.y > field_height + 50.0:
 			continue
@@ -117,7 +119,7 @@ func update_projectiles(controller: Object, registry: Object, fps_scale: float) 
 		projectiles.resize(write_index)
 
 
-func land_banana(controller: Object, pos: Vector2, _registry: Object) -> void:
+func land_banana(controller: Object, pos: Vector2, _registry: Object, source: Dictionary = {}) -> void:
 	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
 	var land_y: float = _get_float(controller, "BANANA_LAND_Y")
 	var duration_frames: float = _get_float(controller, "BANANA_LAND_DURATION_FRAMES")
@@ -127,6 +129,8 @@ func land_banana(controller: Object, pos: Vector2, _registry: Object) -> void:
 		"timer_frames": duration_frames,
 		"max_timer_frames": duration_frames,
 		"slip_triggered": false,
+		# 허상 바나나에서 파생된 함정도 클론 전용 난수원을 물려받는다.
+		ActiveItemThrowPolicy.CLONE_RNG_KEY: source.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null),
 	})
 
 
@@ -163,7 +167,7 @@ func update_landed(controller: Object, owner: Object, registry: Object, fps_scal
 				"banana_boss_slip_timer_frames",
 				max(_get_float(controller, "banana_boss_slip_timer_frames"), _get_float(controller, "BANANA_SLIP_DURATION_FRAMES"))
 			)
-			_set_float(controller, "banana_boss_slip_direction", get_boss_slip_direction(owner))
+			_set_float(controller, "banana_boss_slip_direction", get_boss_slip_direction(owner, landed))
 			spawn_burst_particles(controller, pos)
 			var audio: Object = _get_instance(registry, "game_audio")
 			if audio != null and audio.has_method("play_banana_slip"):
@@ -175,7 +179,7 @@ func update_landed(controller: Object, owner: Object, registry: Object, fps_scal
 		landed_bananas.resize(write_index)
 
 
-func get_boss_slip_direction(owner: Object) -> float:
+func get_boss_slip_direction(owner: Object, source: Dictionary = {}) -> float:
 	var boss_vel_value: Variant = BattleSceneOwnerReader.get_value(owner, "boss_vel", 0.0)
 	var boss_vel_type: int = typeof(boss_vel_value)
 	var boss_vel: float = (
@@ -185,7 +189,7 @@ func get_boss_slip_direction(owner: Object) -> float:
 	)
 	if abs(boss_vel) > 0.2:
 		return sign(boss_vel)
-	return -1.0 if randf() < 0.5 else 1.0
+	return -1.0 if ActiveItemThrowPolicy.clone_randf(source) < 0.5 else 1.0
 
 
 func spawn_burst_particles(controller: Object, pos: Vector2) -> void:

@@ -2,6 +2,11 @@ extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const ActiveItemThrowPolicy := preload("res://scripts/items/active_item_throw_policy.gd")
+const DynamiteRenderer := preload("res://scripts/items/active_item_throw_dynamite_renderer.gd")
+
+const POKRYEOL_HWATONG_PRIMARY_SHOCKWAVE_SPEED := 58.0
+const POKRYEOL_HWATONG_SECONDARY_SHOCKWAVE_SPEEDS := [46.0, 34.0]
+const POKRYEOL_HWATONG_SECONDARY_DELAY_FRAMES := 3.0
 
 
 func throw_dynamite(controller: Object, owner: Object, pending_throw: Dictionary, registry: Object) -> void:
@@ -32,6 +37,7 @@ func throw_dynamite(controller: Object, owner: Object, pending_throw: Dictionary
 		"rotation_degrees": 0.0,
 		"rotation_speed": ActiveItemThrowPolicy.clone_randf_range(pending_throw, 5.0, 15.0),
 		"trail": [start_pos],
+		ActiveItemThrowPolicy.CLONE_RNG_KEY: pending_throw.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null),
 	})
 
 	_play_throw_audio(registry)
@@ -51,17 +57,20 @@ func update_placed(controller: Object, owner: Object, registry: Object, fps_scal
 	_update_placed(controller, owner, registry, fps_scale)
 
 
-func place_dynamite(controller: Object, pos: Vector2, registry: Object) -> void:
+func place_dynamite(controller: Object, pos: Vector2, registry: Object, source: Dictionary = {}) -> void:
 	var field_width: float = _get_float(controller, "FIELD_WIDTH", 760.0)
 	var placed_x: float = clamp(pos.x, 20.0, field_width - 20.0)
 	_get_array(controller, "placed_dynamites").append({
 		"position": Vector2(
 			placed_x,
-			randf_range(
+			ActiveItemThrowPolicy.clone_randf_range(
+				source,
 				_get_float(controller, "DYNAMITE_PLACED_MIN_Y"),
 				_get_float(controller, "DYNAMITE_PLACED_MAX_Y")
 			)
 		),
+		# 허상 폭렬화통에서 설치된 폭탄도 클론 전용 난수원을 물려받는다.
+		ActiveItemThrowPolicy.CLONE_RNG_KEY: source.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null),
 		"countdown_frames": _get_float(controller, "DYNAMITE_COUNTDOWN_FRAMES"),
 		"max_countdown_frames": _get_float(controller, "DYNAMITE_COUNTDOWN_FRAMES"),
 		"pulse_timer": 0.0,
@@ -117,11 +126,11 @@ func detonate_placed_on_round_end(controller: Object, owner: Object, registry: O
 	for placed in detonation_queue:
 		var pos: Vector2 = _get_vector2(placed, "position", fallback_pos)
 		stop_fuse(placed, registry)
-		trigger_explosion(controller, owner, registry, pos)
+		trigger_explosion(controller, owner, registry, pos, placed)
 	return detonation_queue.size()
 
 
-func trigger_explosion(controller: Object, owner: Object, registry: Object, center: Vector2) -> void:
+func trigger_explosion(controller: Object, owner: Object, registry: Object, center: Vector2, source: Dictionary = {}) -> void:
 	var duration_frames: float = _get_float(controller, "DYNAMITE_EXPLOSION_DURATION_FRAMES")
 	var explosion := {
 		"position": center,
@@ -129,13 +138,16 @@ func trigger_explosion(controller: Object, owner: Object, registry: Object, cent
 		"max_timer_frames": duration_frames,
 		"progress": 0.0,
 		"shockwave_radius": 0.0,
+		"explosion_style": DynamiteRenderer.POKRYEOL_HWATONG_EXPLOSION_STYLE,
 		"secondary_waves": [
-			{"radius": 0.0, "speed": 25.0, "delay_frames": 0.0},
-			{"radius": 0.0, "speed": 17.0, "delay_frames": 5.0},
+			{"radius": 0.0, "speed": POKRYEOL_HWATONG_SECONDARY_SHOCKWAVE_SPEEDS[0], "delay_frames": 0.0},
+			{"radius": 0.0, "speed": POKRYEOL_HWATONG_SECONDARY_SHOCKWAVE_SPEEDS[1], "delay_frames": POKRYEOL_HWATONG_SECONDARY_DELAY_FRAMES},
 		],
 		"particles": [],
 		"sparks": [],
 		"smoke_clouds": [],
+		# 허상 폭렬화통에서 이어진 폭발은 클론 전용 난수원을 물려받는다.
+		ActiveItemThrowPolicy.CLONE_RNG_KEY: source.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null),
 	}
 	_seed_explosion_particles(controller, explosion, center)
 	_get_array(controller, "dynamite_explosions").append(explosion)
@@ -172,7 +184,7 @@ func update_explosions(controller: Object, delta: float) -> void:
 		explosion["progress"] = 1.0 - timer_frames / max_timer_frames
 		explosion["shockwave_radius"] = min(
 			_get_float(controller, "DYNAMITE_EXPLOSION_RADIUS"),
-			float(explosion.get("shockwave_radius", 0.0)) + 30.0 * fps_scale
+			float(explosion.get("shockwave_radius", 0.0)) + POKRYEOL_HWATONG_PRIMARY_SHOCKWAVE_SPEED * fps_scale
 		)
 		var frames_elapsed: float = max_timer_frames - timer_frames
 
@@ -253,7 +265,7 @@ func _update_projectiles(controller: Object, registry: Object, fps_scale: float)
 		if pos.y <= _get_float(controller, "DYNAMITE_LAND_Y"):
 			var placed_pos: Vector2 = _get_vector2(dynamite, "target_position", pos)
 			placed_pos.y = _get_float(controller, "DYNAMITE_LAND_Y")
-			place_dynamite(controller, placed_pos, registry)
+			place_dynamite(controller, placed_pos, registry, dynamite)
 			continue
 		if pos.y > field_height + 50.0:
 			continue
@@ -322,7 +334,7 @@ func _update_placed(controller: Object, owner: Object, registry: Object, fps_sca
 		placed["pulse_timer"] = float(placed.get("pulse_timer", 0.0)) + fps_scale
 		if countdown_frames <= 0.0:
 			stop_fuse(placed, registry)
-			trigger_explosion(controller, owner, registry, pos)
+			trigger_explosion(controller, owner, registry, pos, placed)
 			continue
 		placed_dynamites[write_index] = placed
 		write_index += 1
@@ -333,43 +345,43 @@ func _update_placed(controller: Object, owner: Object, registry: Object, fps_sca
 func _seed_explosion_particles(controller: Object, explosion: Dictionary, center: Vector2) -> void:
 	var particles: Array = explosion.get("particles", [])
 	for _i in range(int(_get_float(controller, "DYNAMITE_EXPLOSION_FIRE_PARTICLE_COUNT"))):
-		var angle: float = randf_range(0.0, TAU)
-		var speed: float = randf_range(12.0, 35.0)
+		var angle: float = ActiveItemThrowPolicy.clone_randf_range(explosion, 0.0, TAU)
+		var speed: float = ActiveItemThrowPolicy.clone_randf_range(explosion, 12.0, 35.0)
 		var color_types: Array = _get_array(controller, "DYNAMITE_PARTICLE_COLOR_TYPES")
 		var color_type: String = "fire"
 		if not color_types.is_empty():
-			color_type = str(color_types[randi() % color_types.size()])
+			color_type = str(color_types[ActiveItemThrowPolicy.clone_randi(explosion) % color_types.size()])
 		particles.append({
 			"position": center,
 			"velocity": Vector2(cos(angle), sin(angle)) * speed + Vector2(0.0, -5.0),
-			"size": randf_range(3.0, 14.0),
+			"size": ActiveItemThrowPolicy.clone_randf_range(explosion, 3.0, 14.0),
 			"color_type": color_type,
-			"life_frames": randf_range(15.0, 30.0),
+			"life_frames": ActiveItemThrowPolicy.clone_randf_range(explosion, 15.0, 30.0),
 			"max_life_frames": 30.0,
 		})
 	explosion["particles"] = particles
 
 	var sparks: Array = explosion.get("sparks", [])
 	for _i in range(int(_get_float(controller, "DYNAMITE_EXPLOSION_SPARK_COUNT"))):
-		var angle: float = randf_range(0.0, TAU)
-		var speed: float = randf_range(25.0, 50.0)
+		var angle: float = ActiveItemThrowPolicy.clone_randf_range(explosion, 0.0, TAU)
+		var speed: float = ActiveItemThrowPolicy.clone_randf_range(explosion, 25.0, 50.0)
 		sparks.append({
 			"position": center,
 			"velocity": Vector2(cos(angle), sin(angle)) * speed + Vector2(0.0, -8.0),
-			"life_frames": randf_range(10.0, 20.0),
+			"life_frames": ActiveItemThrowPolicy.clone_randf_range(explosion, 10.0, 20.0),
 			"max_life_frames": 20.0,
 		})
 	explosion["sparks"] = sparks
 
 	var smoke_clouds: Array = explosion.get("smoke_clouds", [])
 	for _i in range(int(_get_float(controller, "DYNAMITE_EXPLOSION_SMOKE_CLOUD_COUNT"))):
-		var angle: float = randf_range(0.0, TAU)
-		var distance: float = randf_range(20.0, 60.0)
+		var angle: float = ActiveItemThrowPolicy.clone_randf_range(explosion, 0.0, TAU)
+		var distance: float = ActiveItemThrowPolicy.clone_randf_range(explosion, 20.0, 60.0)
 		smoke_clouds.append({
 			"position": center + Vector2(cos(angle), sin(angle)) * distance,
-			"velocity": Vector2(cos(angle) * 2.0, -randf_range(1.0, 3.0)),
-			"size": randf_range(20.0, 40.0),
-			"life_frames": randf_range(20.0, 36.0),
+			"velocity": Vector2(cos(angle) * 2.0, -ActiveItemThrowPolicy.clone_randf_range(explosion, 1.0, 3.0)),
+			"size": ActiveItemThrowPolicy.clone_randf_range(explosion, 20.0, 40.0),
+			"life_frames": ActiveItemThrowPolicy.clone_randf_range(explosion, 20.0, 36.0),
 			"max_life_frames": 36.0,
 		})
 	explosion["smoke_clouds"] = smoke_clouds

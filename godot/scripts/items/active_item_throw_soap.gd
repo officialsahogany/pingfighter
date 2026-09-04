@@ -146,7 +146,12 @@ func update_landed(controller: Object, owner: Object, registry: Object, fps_scal
 				max(_get_float(controller, "soap_boss_slip_timer_frames"), _get_float(controller, "SOAP_DEBUFF_DURATION_FRAMES"))
 			)
 			_set_float(controller, "soap_foam_spawn_timer_frames", 0.0)
-			spawn_burst_particles(controller, pos)
+			if controller != null:
+				controller.set(
+					"soap_slip_clone_rng",
+					landed.get(ActiveItemThrowPolicy.CLONE_RNG_KEY, null)
+				)
+			spawn_burst_particles(controller, pos, landed)
 			var audio: Object = _get_instance(registry, "game_audio")
 			if audio != null and audio.has_method("play_soap_slip"):
 				audio.play_soap_slip()
@@ -157,7 +162,7 @@ func update_landed(controller: Object, owner: Object, registry: Object, fps_scal
 		landed_soaps.resize(write_index)
 
 
-func spawn_burst_particles(controller: Object, pos: Vector2) -> void:
+func spawn_burst_particles(controller: Object, pos: Vector2, source: Dictionary = {}) -> void:
 	var colors: Array = _get_array_property(controller, "SOAP_BURST_PARTICLE_COLORS")
 	if colors.is_empty():
 		colors = [
@@ -169,15 +174,18 @@ func spawn_burst_particles(controller: Object, pos: Vector2) -> void:
 		]
 	var particles: Array = _get_array(controller, "soap_particles")
 	for _i in range(int(_get_float(controller, "SOAP_BURST_PARTICLE_COUNT"))):
-		var angle: float = randf_range(0.0, TAU)
-		var speed: float = randf_range(1.5, 5.0)
+		var angle: float = ActiveItemThrowPolicy.clone_randf_range(source, 0.0, TAU)
+		var speed: float = ActiveItemThrowPolicy.clone_randf_range(source, 1.5, 5.0)
 		particles.append({
-			"position": pos + Vector2(randf_range(-10.0, 10.0), randf_range(-5.0, 5.0)),
+			"position": pos + Vector2(
+				ActiveItemThrowPolicy.clone_randf_range(source, -10.0, 10.0),
+				ActiveItemThrowPolicy.clone_randf_range(source, -5.0, 5.0)
+			),
 			"velocity": Vector2(cos(angle), sin(angle)) * speed + Vector2(0.0, -2.0),
 			"age": 0.0,
-			"lifetime": randf_range(0.50, 1.0),
-			"radius": randf_range(3.0, 8.0),
-			"color": colors[randi() % colors.size()],
+			"lifetime": ActiveItemThrowPolicy.clone_randf_range(source, 0.50, 1.0),
+			"radius": ActiveItemThrowPolicy.clone_randf_range(source, 3.0, 8.0),
+			"color": colors[ActiveItemThrowPolicy.clone_randi(source) % colors.size()],
 		})
 
 
@@ -230,6 +238,9 @@ func update_boss_slip(controller: Object, owner: Object, delta: float) -> void:
 	var timer_frames: float = _get_float(controller, "soap_boss_slip_timer_frames")
 	if timer_frames <= 0.0:
 		_set_float(controller, "soap_boss_slip_timer_frames", 0.0)
+		# 미끄러짐이 끝나면 클론 난수원 참조도 끊는다.
+		if controller != null:
+			controller.set("soap_slip_clone_rng", null)
 		_set_float(controller, "soap_foam_spawn_timer_frames", 0.0)
 		return
 	timer_frames = max(0.0, timer_frames - fps_scale)
@@ -250,13 +261,18 @@ func update_boss_slip(controller: Object, owner: Object, delta: float) -> void:
 		"boss_pos",
 		Vector2(field_width * 0.5 - 50.0, 25.0)
 	)
-	var foam_life_frames: float = randf_range(30.0, 50.0)
+	var slip_source: Dictionary = {}
+	if controller != null:
+		var slip_rng: Variant = controller.get("soap_slip_clone_rng")
+		if slip_rng is RandomNumberGenerator:
+			slip_source[ActiveItemThrowPolicy.CLONE_RNG_KEY] = slip_rng
+	var foam_life_frames: float = ActiveItemThrowPolicy.clone_randf_range(slip_source, 30.0, 50.0)
 	trails.append({
 		"position": Vector2(
-			boss_pos.x + 50.0 + randf_range(-30.0, 30.0),
-			boss_pos.y + 40.0 + randf_range(-2.0, 3.0)
+			boss_pos.x + 50.0 + ActiveItemThrowPolicy.clone_randf_range(slip_source, -30.0, 30.0),
+			boss_pos.y + 40.0 + ActiveItemThrowPolicy.clone_randf_range(slip_source, -2.0, 3.0)
 		),
-		"size": randf_range(4.0, 9.0),
+		"size": ActiveItemThrowPolicy.clone_randf_range(slip_source, 4.0, 9.0),
 		"life_frames": foam_life_frames,
 		"max_life_frames": foam_life_frames,
 	})

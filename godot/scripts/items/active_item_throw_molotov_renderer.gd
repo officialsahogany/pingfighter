@@ -6,6 +6,12 @@ const MolotovFxHost := preload("res://scripts/items/active_item_molotov_fx_host.
 const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 
+# 화염 스파크 연출 전용 난수원. 렌더러 인스턴스가 소유하고 고정 시드로 시작해
+# draw 경로가 전역 권위 난수열이나 허상 클론 스트림을 소비하지 않게 한다.
+# draw 안에서 new/randomize 하지 않는다(프레임마다 재생성·전역 소비 금지).
+const MOLOTOV_SPARK_RNG_SEED := 0x4D4F4C4F
+var _spark_rng := RandomNumberGenerator.new()
+
 const MOLOTOV_ICON_PATH := ActiveItemCatalog.MOLOTOV_ICON_PATH
 const MOLOTOV_DRAW_SIZE := 36.0
 const MOLOTOV_FIRE_DURATION_FRAMES := 150.0
@@ -39,6 +45,10 @@ var _flame_additive_material: CanvasItemMaterial = null
 # Dragon lingpet breath) can reuse this exact molotov fire-zone effect with a
 # SEPARATE host pool instead of fighting over the same nodes as the molotov item.
 var _fx_host_name_prefix: String = MOLOTOV_FX_HOST_NAME_PREFIX
+
+
+func _init() -> void:
+	_spark_rng.seed = MOLOTOV_SPARK_RNG_SEED
 
 
 func set_fx_host_name_prefix(prefix: String) -> void:
@@ -96,7 +106,12 @@ func draw_molotovs(canvas: CanvasItem, molotovs: Array, shake_offset: Vector2) -
 			draw_molotov_fallback(canvas, center, angle, 1.0)
 
 
-func draw_molotov_fire_zones(canvas: CanvasItem, fire_zones: Array, shake_offset: Vector2) -> void:
+func draw_molotov_fire_zones(
+	canvas: CanvasItem,
+	fire_zones: Array,
+	shake_offset: Vector2,
+	render_time_seconds: float = -1.0
+) -> void:
 	_sync_molotov_fx_hosts(canvas, fire_zones, shake_offset)
 	if fire_zones.is_empty():
 		return
@@ -118,7 +133,11 @@ func draw_molotov_fire_zones(canvas: CanvasItem, fire_zones: Array, shake_offset
 			_draw_filled_ellipse(canvas, Rect2(center - Vector2(width * 0.43, height * 0.43), Vector2(width * 0.86, height * 0.86)), Color(150.0 / 255.0, 40.0 / 255.0, 10.0 / 255.0, 0.30 * life_ratio))
 			_draw_filled_ellipse(canvas, Rect2(center - Vector2(width * 0.30, height * 0.30), Vector2(width * 0.60, height * 0.60)), Color(1.0, 100.0 / 255.0, 20.0 / 255.0, 0.38 * life_ratio))
 
-			var time_phase: float = float(Time.get_ticks_msec()) / 100.0
+			var time_phase := (
+				render_time_seconds * 10.0
+				if render_time_seconds >= 0.0
+				else float(Time.get_ticks_msec()) / 100.0
+			)
 			for wave_i in range(2):
 				var wave_alpha: float = 0.16 * life_ratio * (1.0 - float(wave_i) * 0.18)
 				if wave_alpha <= 0.01:
@@ -401,10 +420,14 @@ func _draw_molotov_flame(canvas: CanvasItem, flame: Dictionary, shake_offset: Ve
 			var trail_size: float = max(2.0, size * 0.28 * (1.0 - float(t) * 0.3))
 			var trail_alpha: float = 0.22 * draw_life * (1.0 - float(t) * 0.4)
 			_draw_flame_glow(canvas, glow, center + Vector2(0.0, -size - float(t) * 6.0), trail_size * 2.4, Color(1.0, 0.70, 0.31, trail_alpha))
-	# Occasional bright spark.
-	if randf() < 0.10 * fl_ratio:
-		var spark_off := Vector2(randf_range(-size, size), randf_range(-size * 1.5, size * 0.5))
-		_draw_flame_glow(canvas, glow, center + spark_off, randf_range(3.0, 5.0), Color(1.0, 0.98, 0.86, 0.85 * draw_life))
+	# Occasional bright spark. 표시 전용 난수원이라 전역(권위) 스트림도, 허상
+	# 궤적 RNG 도 건드리지 않는다. 시드는 고정이라 draw 중 전역 소비가 없다.
+	if _spark_rng.randf() < 0.10 * fl_ratio:
+		var spark_off := Vector2(
+			_spark_rng.randf_range(-size, size),
+			_spark_rng.randf_range(-size * 1.5, size * 0.5)
+		)
+		_draw_flame_glow(canvas, glow, center + spark_off, _spark_rng.randf_range(3.0, 5.0), Color(1.0, 0.98, 0.86, 0.85 * draw_life))
 
 
 func _flame_layer_color(layer: int, cp: float, life: float) -> Color:

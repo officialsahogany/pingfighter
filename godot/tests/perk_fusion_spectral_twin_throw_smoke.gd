@@ -6,6 +6,7 @@ const ActiveItemThrowPolicy := preload("res://scripts/items/active_item_throw_po
 const PerkFusionSpectralTwinThrowState := preload("res://scripts/characters/perk_fusion_spectral_twin_throw_state.gd")
 const PerkFusionByproductCatalog := preload("res://scripts/characters/perk_fusion_byproduct_catalog.gd")
 const RuntimePerkIconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
+const ActiveItemThrowMolotovRenderer := preload("res://scripts/items/active_item_throw_molotov_renderer.gd")
 
 const EXPECTED_THROW_ITEMS: Array[String] = [
 	"banana",
@@ -152,6 +153,9 @@ func _init() -> void:
 	_verify_clone_rng_is_deterministic()
 	_verify_clone_lifecycle_consumes_no_authoritative_rng()
 	_verify_clone_derived_payload_inherits_rng()
+	_verify_clone_impact_paths_consume_no_authoritative_rng()
+	_verify_clone_slip_rng_cleanup_boundaries()
+	_verify_molotov_flame_draw_uses_presentation_rng()
 
 	if _failures.is_empty():
 		print("perk_fusion_spectral_twin_throw_smoke: ok")
@@ -689,6 +693,153 @@ func _check_derived_payload(item_name: String, projectile_field: String, derived
 				draws > 0,
 				"counterproof %s: the real derived payload lifecycle must still draw from the authoritative stream (got %d)" % [item_name, draws]
 			)
+
+
+# 충격·폭발 경로는 파생 payload 생성 이후에 돈다. 바나나 미끄러짐 방향, 폭렬화통
+# 폭발 파티클, 비누 파열·포말이 각각 클론 난수원을 쓰는지 실제 프로덕션 함수를
+# 불러 잰다. 실체 레그는 여전히 전역 난수열을 써야 반증이 성립한다.
+func _verify_clone_impact_paths_consume_no_authoritative_rng() -> void:
+	for spectral: bool in [false, true]:
+		var banana_draws := _impact_draws("banana", spectral)
+		var dynamite_draws := _impact_draws("dynamite", spectral)
+		var soap_draws := _impact_draws("soap", spectral)
+		print("spectral_twin_throw impact: spectral=%s banana=%d dynamite=%d soap=%d" % [
+			spectral, banana_draws, dynamite_draws, soap_draws
+		])
+		for entry: Array in [["banana", banana_draws], ["dynamite", dynamite_draws], ["soap", soap_draws]]:
+			var label := str(entry[0])
+			var draws := int(entry[1])
+			if spectral:
+				_expect(
+					draws == 0,
+					"%s impact path must consume zero authoritative RNG for the spectral copy (got %d)" % [label, draws]
+				)
+			else:
+				_expect(
+					draws > 0,
+					"counterproof %s impact path must still draw for the real copy (got %d)" % [label, draws]
+				)
+
+
+func _impact_draws(item_name: String, spectral: bool) -> int:
+	var controller := ActiveItemThrowController.new()
+	var owner := FakeOwner.new()
+	var registry := FakeRegistry.new(FakeRuntimePerkState.new(true))
+	controller._release_pending_throw(owner, _pending_throw(item_name, 0.0), registry)
+	var projectiles: Array = controller.get(_projectile_field(item_name))
+	if projectiles.size() != 2:
+		_expect(false, "%s impact seal needs both projectiles" % item_name)
+		return -1
+	var projectile: Dictionary = projectiles[1] if spectral else projectiles[0]
+	# 보스를 착지 지점 위에 두어 실제 밟힘/폭발 경로를 연다.
+	owner.boss_pos = Vector2(330.0, 25.0)
+	var landing := Vector2(380.0, 45.0)
+	var action := func() -> void:
+		match item_name:
+			"banana":
+				controller.throw_banana.land_banana(controller, landing, registry, projectile)
+				controller.throw_banana.update_landed(controller, owner, registry, 1.0)
+			"dynamite":
+				controller.throw_dynamite.place_dynamite(controller, Vector2(380.0, 120.0), registry, projectile)
+				var placed: Array = controller.placed_dynamites
+				if not placed.is_empty():
+					controller.throw_dynamite.trigger_explosion(
+						controller, owner, registry, Vector2(380.0, 120.0), placed[0]
+					)
+			"soap":
+				controller.throw_soap.land_soap(controller, landing, registry, projectile)
+				controller.throw_soap.update_landed(controller, owner, registry, 1.0)
+				# 포말은 SOAP_FOAM_SPAWN_INTERVAL_FRAMES 를 넘겨야 실제로 append 된다.
+				for _step in range(180):
+					controller.throw_soap.update_boss_slip(controller, owner, 1.0 / 60.0)
+	var draws := _authoritative_draws(action)
+	# 경로 미도달로 0 이 나오는 공허 통과를 막는다.
+	match item_name:
+		"banana":
+			_expect(controller.banana_particles.size() > 0, "banana impact seal should have produced slip burst particles")
+			_expect(
+				float(controller.get("banana_boss_slip_timer_frames")) > 0.0,
+				"banana impact seal should have armed the boss slip timer"
+			)
+		"dynamite":
+			_expect(controller.dynamite_explosions.size() == 1, "dynamite impact seal should have produced one explosion")
+			if controller.dynamite_explosions.size() == 1:
+				var explosion: Dictionary = controller.dynamite_explosions[0]
+				_expect(
+					(explosion.get("particles", []) as Array).size() > 0,
+					"dynamite impact seal should have seeded explosion particles"
+				)
+		"soap":
+			_expect(controller.soap_particles.size() > 0, "soap impact seal should have produced burst particles")
+			_expect(controller.soap_foam_trails.size() > 0, "soap impact seal should have spawned boss foam")
+	return draws
+
+
+# 화염 스파크는 표시 계층이다. 렌더러가 자기 난수원을 들고 있어야 draw 가 전역
+# 권위 스트림도 허상 클론 스트림도 소비하지 않는다.
+# ★범위 한정: 이 씰은 소스 계약과 난수원 인스턴스만 검사한다.
+# `_draw_molotov_flame` 을 실제로 호출하지 않으므로 draw 경로 도달 증명은 아니다.
+func _verify_molotov_flame_draw_uses_presentation_rng() -> void:
+	var source := FileAccess.get_file_as_string("res://scripts/items/active_item_throw_molotov_renderer.gd")
+	_expect(
+		source.contains("_spark_rng.randf() < 0.10 * fl_ratio"),
+		"the molotov flame spark gate should draw from the renderer-owned presentation RNG"
+	)
+	_expect(
+		not source.contains("if randf() < 0.10 * fl_ratio"),
+		"the molotov flame spark gate must not fall back to the global authoritative stream"
+	)
+	_expect(
+		source.contains("_spark_rng.seed = MOLOTOV_SPARK_RNG_SEED"),
+		"the spark RNG should be seeded deterministically instead of randomize() in draw"
+	)
+	var renderer := ActiveItemThrowMolotovRenderer.new()
+	var spark_rng: Variant = renderer.get("_spark_rng")
+	_expect(spark_rng is RandomNumberGenerator, "the renderer should own a dedicated spark RNG instance")
+	if not (spark_rng is RandomNumberGenerator):
+		return
+	var rng := spark_rng as RandomNumberGenerator
+	var first := rng.randf()
+	var second := rng.randf()
+	_expect(first != second, "the spark RNG should advance its own independent stream")
+	var sample := func() -> void:
+		rng.randf()
+		rng.randf_range(-1.0, 1.0)
+	_expect(
+		_authoritative_draws(sample) == 0,
+		"sampling the renderer spark RNG must consume zero authoritative RNG"
+	)
+
+
+# 클론 난수원 참조는 라운드 리셋과 점수 경계 양쪽에서 끊겨야 한다. 남으면 다음
+# 라운드의 실체 비누 미끄러짐이 죽은 클론 스트림을 물려받는다.
+func _verify_clone_slip_rng_cleanup_boundaries() -> void:
+	for boundary: String in ["reset", "clear_round_boss_status_effects"]:
+		var controller := ActiveItemThrowController.new()
+		controller.set("soap_slip_clone_rng", RandomNumberGenerator.new())
+		_expect(
+			controller.get("soap_slip_clone_rng") is RandomNumberGenerator,
+			"the cleanup seal needs a live clone RNG before the %s boundary" % boundary
+		)
+		if boundary == "reset":
+			controller.reset()
+		else:
+			controller.clear_round_boss_status_effects()
+		_expect(
+			controller.get("soap_slip_clone_rng") == null,
+			"%s must drop the spectral soap slip RNG reference" % boundary
+		)
+
+
+func _projectile_field(item_name: String) -> String:
+	match item_name:
+		"banana":
+			return "banana_projectiles"
+		"dynamite":
+			return "dynamites"
+		"soap":
+			return "soap_projectiles"
+	return ""
 
 
 func _force_derived_transition(item_name: String, projectile: Dictionary, controller: Object) -> void:

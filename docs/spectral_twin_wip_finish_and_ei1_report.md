@@ -49,7 +49,22 @@ godot/tests/perk_fusion_byproduct_icon_visual_qa.gd
 godot/tools/run_perk_fusion_byproduct_icon_visual_qa.ps1
 ```
 
-### 후속 커밋 (본 라운드) — 아래 §6 참조
+### `3dce5a75b` — feat(perk-fusion): 허상 난수 격리를 생명주기·파생 payload 까지 확장
+9 files
+
+```
+docs/spectral_twin_wip_finish_and_ei1_report.md
+godot/scripts/items/active_item_throw_boomerang.gd
+godot/scripts/items/active_item_throw_molotov.gd
+godot/scripts/items/active_item_throw_policy.gd
+godot/scripts/items/active_item_throw_soap.gd
+godot/scripts/items/active_item_throw_tear_gas.gd
+godot/tests/perk_fusion_spectral_twin_throw_smoke.gd
+godot/tests/spectral_twin_throw_live_visual_qa.gd
+godot/tools/run_spectral_twin_throw_live_visual_qa.ps1
+```
+
+### 후속 커밋 (충격·폭발 경로 + 정리 계약) — §6 이후 목록 참조
 
 ## 2. EI-1 아이콘
 
@@ -74,6 +89,8 @@ godot/tools/run_perk_fusion_byproduct_icon_visual_qa.ps1
 | 클론 RNG 결정성 | 같은 롤·pending → 같은 시드/표본, 다른 롤 → 다른 스트림 | `clone_randf_range({}, 1.0, 1.0) == 1.0` 원본 폴백 |
 | 부메랑 생명주기 | `update_boomerangs` outgoing/returning/충돌파괴 3구간 spectral=0 | 동일 구간 real=14 / 11 / 421 (반증 내장) |
 | 파생 payload | tear_gas·molotov·soap spectral=0 | real=967 / 104 / 3 (반증 내장) |
+| 충격·폭발 경로 | 바나나 슬립·폭렬화통 폭발·비누 파열+포말 spectral=0 | real=1 / 672 / 455 (반증 내장) |
+| 경로 도달 | 슬립 타이머 무장, 폭발 1개+파티클, 파열 입자·포말 append 단언 | 미도달 시 0드로우가 공허 통과하지 못하게 함 |
 | 계측기 | `randf()` 2회 → 정확히 2 | — |
 
 실측 로그(스모크가 매 실행 출력):
@@ -89,7 +106,12 @@ lifecycle: collision-break spectral=0 real=421
 derived: tear_gas spectral=0 real=967
 derived: molotov spectral=0 real=104
 derived: soap  spectral=0 real=3
+impact:  spectral=true  banana=0 dynamite=0 soap=0
+impact:  spectral=false banana=1 dynamite=672 soap=455
 ```
+
+충격 씰이 실제 결함 하나를 잡았다. dynamite 투사체 dict 에 클론 키를 넣지 않아
+`placed → explosion` 사슬이 끊겨 있었고(672/672), 키를 이으니 0 이 됐다.
 
 부메랑은 수정 전 `clone=22`, tear_gas 파생은 중간 단계에서 `288` 이었다.
 
@@ -135,31 +157,53 @@ derived: soap  spectral=0 real=3
 | `lingpet_one_guardian_roster_smoke` | RED 3건(guardian 툴팁 이름, overflow choice host 프리웜, overflow 스킬 아이콘) | 파일 더티(+2 −2), lingpet 프로덕션 12+ 파일이 타 세션 더티. 실패는 lingpet 도메인 소스 씰 |
 
 두 스모크 모두 내 변경 심볼(`spectral_twin_throw` / `ActiveItemThrowPolicy` /
-`RuntimePerkIconRenderer` / `perk_fusion`) 참조가 **0건**이다. 본 작업이 깬 것이
-아니므로 편집하지 않았다.
+`RuntimePerkIconRenderer` / `perk_fusion`) 참조가 **0건**이고, 내 커밋들은 이
+파일과 그 대상 도메인을 접촉하지 않았다. 다만 참조 0건만으로 인과를 완전히
+배제할 수는 없으므로 **"본 변경이 원인으로 확인되지 않은 별도 RED"** 로 분류한다.
+편집하지 않았다.
 
-## 8. 미완 — 숨기지 않는다
+## 8. 완료 범위와 남은 것
 
-**8종 전 구간 권위 RNG 격리는 완결이 아니다.** 스폰은 8/8 완료, 생명주기·파생은
-부메랑 전 구간 + tear_gas/molotov/soap 파생까지 완료. 남은 전역 RNG 실측:
+### 완료 — 투척 8종 게임플레이 계층 권위 RNG 격리
 
-| 모듈 | 잔여 | 줄 |
-|---|---|---|
-| grenade_flare / tear_gas / molotov / boomerang | **0** | — |
-| dynamite | 14 | 65, 342, 343, 347, 351, 353, 360, 361, 365, 372, 373, 376, 377, 378 |
-| banana | 1 | 188 (미끄러짐 방향) |
-| soap | 10 | 172, 173, 175, 178, 179, 180 (파열 파티클), 253, 256, 257, 259 (포말) |
+`scripts/items/active_item_throw_*.gd` 7개 모듈(grenade_flare, tear_gas, dynamite,
+molotov, boomerang, banana, soap)의 **게임플레이 계층 전역 RNG 잔여 = 0**.
+스폰·생명주기·파생 payload·충격/폭발까지 클론 전용 난수원으로 연결됐고,
+각 구간마다 spectral=0 단언 + 실체 드로우>0 반증 + 경로 도달 단언을 갖췄다.
 
-dynamite 342~378 은 폭발 파티클 구간으로, 타 세션의 explosion-style WIP 와 같은
-함수 영역이라 헝크 충돌 위험이 있다. banana 는 이미 별도 `presentation_rng` 를
-쓰는 부분이 있어 provenance 확인이 선행되어야 한다.
+정리 계약도 함께 넣었다. `soap_slip_clone_rng` 는 `active_item_throw_reset.gd`
+의 `reset()` 과 미끄러짐 만료 시 null 로 끊는다(리셋 스모크 2종 GREEN).
 
-**렌더러 계층 미착수.** `active_item_throw_molotov_renderer.gd::_draw_molotov_flame`
-(약 414~416) 의 스파크 난수는 표시 계층이며, 클론 궤적 RNG 와 결합하지 않는다는
-제약 때문에 별도 표시 전용 스트림 설계가 필요하다.
+### 표시 계층도 완료
 
-**전체 게임플레이 세션 캡처 미수행.** §5 의 실발동 캡처는 프로덕션 소유자·드로어를
-관통하지만 캐릭터 선택→전투 진입→실플레이 입력까지의 세션 캡처는 아니다.
+`active_item_throw_molotov_renderer.gd::_draw_molotov_flame` 의 스파크 난수를
+렌더러 인스턴스가 소유한 `_spark_rng`(고정 시드 `MOLOTOV_SPARK_RNG_SEED`, draw
+안에서 `new`/`randomize` 없음)로 옮겼다. 이로써 draw 경로가 전역 권위 스트림도
+허상 클론 스트림도 소비하지 않는다. 씰: 소스 계약 3건(신규 경로 존재, 전역
+폴백 부재, 결정론 시드) + 인스턴스 소유 + 연속 표본 상이(경로 도달) + 표본
+추출이 권위 드로우 0.
 
-**컷인 프리웜과 허실쌍투는 별개 계통이다.** 컷인 증거(§5)는 기존 프로덕션 하니스
-결과이며, 허실쌍투 발동이 컷인을 띄우는 것은 아니다.
+### 남은 것
+
+**전체 게임플레이 세션 캡처 미수행 — 구체적 차단 사유.** `main.tscn` 진입
+템플릿을 그대로 쓰면 실제 세이브가 바뀐다.
+`scripts/core/battle_scene_selection_startup_lifecycle.gd:53-75` 의
+`apply_selection_state` 가 `reset_plaza_progress_if_new_game(...)` 를 부르고,
+Node owner 인 경우 `:105-110` 이 `PlazaSaveStore.SAVE_PATH` 를 써서
+`reset_gold_and_ap_for_new_playthrough()` 를 실행한다. 추가로
+`scripts/core/battle_scene_update_callbacks.gd:165-189` 의 lingpet update 는
+`should_save` 가 true 면 canonical `save_runtime` 을 호출한다.
+사용자의 게임이 동시에 실행 중이라 세이브 복사·복원도 충돌을 만든다.
+QA 전용 저장 경로를 주입할 수 있는 seam(선택-스타트업 owner 서브클래스의
+`_default_plaza_save_path` override + `lingpet_save_store.set_save_path`)이
+확인되기 전에는 실행하지 않는 것이 맞다고 판단해 **실행하지 않았다.**
+§5 의 표적 캡처는 이 경로를 타지 않는다.
+
+**컷인 WIP 소유자 미확정.** 지시문이 나열한 컷인 파일들(`skill_cutin_overlay_host.gd`
++281, `skill_cutin_standard_renderer.gd` +379 등)은 여전히 큰 더티 상태다. 본
+세션이 만든 변경이 아니어서 스테이징하지 않았고, **검증만 완료(소유자 스모크
+3/3 GREEN, 프로덕션 컷인 캡처 통과)했을 뿐 미커밋 WIP 가 잔존하며 소유자 확인이
+필요**하다.
+
+**컷인 프리웜과 허실쌍투는 별개 계통이다.** 컷인 증거(§5)는 기존 프로덕션
+하니스 결과이며, 허실쌍투 발동이 컷인을 띄우는 것은 아니다.

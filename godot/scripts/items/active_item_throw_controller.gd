@@ -254,6 +254,10 @@ var boomerang_particles: Array[Dictionary] = []
 var banana_particles: Array[Dictionary] = []
 var soap_particles: Array[Dictionary] = []
 var soap_foam_trails: Array[Dictionary] = []
+# 보스 미끄러짐은 컨트롤러 단일 상태다. 마지막으로 밟힌 비누가 허상이면 그
+# 클론 난수원을 여기 물려, 미끄러짐 중 생기는 포말도 권위 난수열을 밀지 않게 한다.
+# 타이머의 max() 갱신과 같은 last-writer 의미론을 따른다.
+var soap_slip_clone_rng: Variant = null
 var spider_mines: Array[Dictionary] = []
 var spider_mine_particles: Array[Dictionary] = []
 var dynamite_explosions: Array[Dictionary] = []
@@ -303,6 +307,8 @@ func clear_round_boss_status_effects() -> void:
 	banana_boss_slip_timer_frames = 0.0
 	banana_boss_slip_direction = 0.0
 	soap_boss_slip_timer_frames = 0.0
+	# 미끄러짐 타이머를 끊는 라운드 경계에서 클론 난수원 참조도 함께 끊는다.
+	soap_slip_clone_rng = null
 	spider_mine_slow_timer_frames = 0.0
 	spider_mine_slow_text_timer_frames = 0.0
 	molotov_fire_slow_timer_frames = 0.0
