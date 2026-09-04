@@ -143,6 +143,7 @@ $focusedSmoke = @(
     "res://tests/tower_training_screen_layout_smoke.gd",
     "res://tests/tower_training_strike_presentation_smoke.gd",
     "res://tests/tower_training_lucky_bonus_smoke.gd",
+    "res://tests/training_card_accumulated_copy_smoke.gd",
     "res://tests/tower_training_timing_judgment_smoke.gd",
     "res://tests/tower_training_dummy_bitmap_smoke.gd",
     "res://tests/tower_node_modal_feedback_smoke.gd",

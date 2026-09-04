@@ -1083,6 +1083,7 @@ func build_tower_node_hover_detail_layout(
 		action,
 		rect.size,
 		LanguageSettings.get_language(),
+		_text_cache_font_id,
 	])
 	if (
 		layout_signature == _tower_node_hover_layout_signature
@@ -1099,33 +1100,35 @@ func build_tower_node_hover_detail_layout(
 	)).strip_edges()
 	var cost_text := str(action.get("cost_text", "")).strip_edges()
 	var reason_text := str(action.get("unavailable_reason", "")).strip_edges()
+	var accumulated_text := str(
+		choice.get("training_accumulated_tooltip", "")
+	).strip_edges()
 	var source_rows: Array[String] = []
-	if not current_text.is_empty() or not result_text.is_empty():
-		source_rows.append(TowerAscentNodeModalLocalization.text(
-			TowerAscentNodeModalLocalization.KEY_HOVER_CURRENT_RESULT,
-			{"current": current_text, "result": result_text}
-		))
-	if not target_text.is_empty() and not cost_text.is_empty():
-		source_rows.append(TowerAscentNodeModalLocalization.text(
-			TowerAscentNodeModalLocalization.KEY_HOVER_TARGET_COST,
-			{"target": target_text, "cost": cost_text}
-		))
-	elif not target_text.is_empty():
-		source_rows.append(target_text)
-	elif not cost_text.is_empty():
-		source_rows.append(cost_text)
+	if not accumulated_text.is_empty():
+		# Feedback20 DA-2: the card already owns its name and cost. Give the
+		# training-only hover budget to the requested count/accumulated row so long
+		# Spanish and Russian copies cannot be truncated behind duplicate card text.
+		source_rows.append(accumulated_text)
+	else:
+		if not current_text.is_empty() or not result_text.is_empty():
+			source_rows.append(TowerAscentNodeModalLocalization.text(
+				TowerAscentNodeModalLocalization.KEY_HOVER_CURRENT_RESULT,
+				{"current": current_text, "result": result_text}
+			))
+		if not target_text.is_empty() and not cost_text.is_empty():
+			source_rows.append(TowerAscentNodeModalLocalization.text(
+				TowerAscentNodeModalLocalization.KEY_HOVER_TARGET_COST,
+				{"target": target_text, "cost": cost_text}
+			))
+		elif not target_text.is_empty():
+			source_rows.append(target_text)
+		elif not cost_text.is_empty():
+			source_rows.append(cost_text)
 	if not reason_text.is_empty():
 		source_rows.append(TowerAscentNodeModalLocalization.text(
 			TowerAscentNodeModalLocalization.KEY_HOVER_REJECTION,
 			{"reason": reason_text}
 		))
-	var accumulated_text := str(
-		choice.get("training_accumulated_tooltip", "")
-	).strip_edges()
-	if not accumulated_text.is_empty():
-		# Feedback20 DA-2: cumulative training history owns a hover semantic row;
-		# the compact card body remains one unclipped effect line (GRT-021/022).
-		source_rows.insert(mini(2, source_rows.size()), accumulated_text)
 	var font_size := clampi(int(round(rect.size.x * 0.050)), 10, 12)
 	var rows: Array[String] = []
 	var strict_text_budget := bool(presentation.get("strict_text_budget", false))

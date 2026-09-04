@@ -90,9 +90,15 @@ func _verify_catalog_and_acquisition_rules() -> void:
 	# "0% 감소"로 읽히면서도 상태 단언은 전부 통과한다.
 	var deep_card := catalog.build_card("physique_dash_recharge", 12)
 	_expect(int(deep_card.get("training_count_after", 0)) == 13, "an unlimited card should keep counting past the retired cap")
+	var deep_description := str(deep_card.get("description", ""))
+	var deep_tooltip := str(deep_card.get("training_accumulated_tooltip", ""))
 	_expect(
-		str(deep_card.get("description", "")).contains("52%"),
-		"an unlimited card should state the full accumulated value, got '%s'" % str(deep_card.get("description", ""))
+		deep_description.contains("4%") and not deep_description.contains("52%"),
+		"an unlimited card body should keep only the per-level value, got '%s'" % deep_description
+	)
+	_expect(
+		deep_tooltip.contains("52%"),
+		"an unlimited card hover should state the full accumulated value, got '%s'" % deep_tooltip
 	)
 	var storage_state := PhysiqueTrainingState.new()
 	for _index: int in range(5):
@@ -127,8 +133,17 @@ func _verify_effective_ceilings() -> void:
 	_expect(not bool(cooldown_state.commit("physique_active_item_cooldown", catalog).get("accepted", true)), "a saturated training must not commit a dead acquisition")
 	_expect(is_equal_approx(cooldown_state.get_bonus("active_item_cooldown_reduction_pct", catalog), 95.0), "the applied bonus should clamp to the effective ceiling")
 	var saturated_card := catalog.build_card("physique_active_item_cooldown", 14)
-	_expect(str(saturated_card.get("description", "")).contains("95%"), "a saturated card must advertise the effective value, got '%s'" % str(saturated_card.get("description", "")))
-	_expect(not str(saturated_card.get("description", "")).contains("105%"), "a saturated card must not advertise an impossible reduction")
+	var saturated_description := str(saturated_card.get("description", ""))
+	var saturated_tooltip := str(saturated_card.get("training_accumulated_tooltip", ""))
+	_expect(
+		saturated_description.contains("7%") and not saturated_description.contains("95%"),
+		"a saturated card body should keep only the per-level value, got '%s'" % saturated_description
+	)
+	_expect(
+		saturated_tooltip.contains("95%"),
+		"a saturated card hover must advertise the effective value, got '%s'" % saturated_tooltip
+	)
+	_expect(not saturated_tooltip.contains("105%"), "a saturated card hover must not advertise an impossible reduction")
 	# 실경로 왕복: 천장이 곧 실제 포화 지점인지 소비자 출력으로 확인한다.
 	var live_cooldown := RuntimePerkState.new()
 	for _index: int in range(14):
@@ -646,28 +661,33 @@ func _verify_save_reset_and_localization() -> void:
 		LanguageSettings.set_test_locale_override(locale)
 		var card := catalog.build_card("physique_dash_recharge", 1)
 		_expect(not str(card.get("name", "")).strip_edges().is_empty(), "%s should localize the training name" % locale)
-		# 카드 문구 계약(2026-08-24): 앞쪽은 고정 퍼레벨 값, 괄호는 이미 적용된
-		# 판정 배율까지 포함한 다음 누적값이다. 첫 수련 전에는 괄호를 생략한다.
+		# 피드백20 DA-2 계약(2026-09-02): 카드 본문에는 고정 퍼레벨 값만 두고,
+		# 판정 배율까지 포함한 다음 누적값은 호버 전용 행으로 분리한다.
 		var description := str(card.get("description", ""))
+		var accumulated_tooltip := str(card.get("training_accumulated_tooltip", ""))
 		_expect(not description.contains("→"), "%s should drop the before-to-after machine notation" % locale)
-		_expect(description.contains("8%"), "%s should state the accumulated result value" % locale)
+		_expect(not description.contains("8%"), "%s card body must omit the accumulated result value" % locale)
+		_expect(accumulated_tooltip.contains("8%"), "%s hover should state the accumulated result value" % locale)
 		var accumulated_labels := {
 			LanguageSettings.LANGUAGE_KOREAN: "누적",
-			LanguageSettings.LANGUAGE_ENGLISH: "Total",
+			LanguageSettings.LANGUAGE_ENGLISH: "cumulative",
 			LanguageSettings.LANGUAGE_CHINESE: "累计",
 			LanguageSettings.LANGUAGE_JAPANESE: "累計",
-			LanguageSettings.LANGUAGE_SPANISH: "Total",
-			LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: "Total",
-			LanguageSettings.LANGUAGE_RUSSIAN: "Итог",
+			LanguageSettings.LANGUAGE_SPANISH: "acumulada",
+			LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: "acumulada",
+			LanguageSettings.LANGUAGE_RUSSIAN: "суммарное",
 		}
 		_expect(
-			description.contains("(%s " % str(accumulated_labels.get(locale, ""))),
-			"%s should localize the accumulated label, got '%s'" % [locale, description]
+			accumulated_tooltip.contains(str(accumulated_labels.get(locale, ""))),
+			"%s hover should localize the accumulated label, got '%s'" % [locale, accumulated_tooltip]
 		)
 		if locale == LanguageSettings.LANGUAGE_KOREAN:
-			_expect(description == "활주 재충전 시간 4% 감소 (누적 8%)", "korean training accent should separate per-level and accumulated values, got '%s'" % description)
+			_expect(description == "활주 재충전 시간 4% 감소", "korean training card should keep the per-level value in its body, got '%s'" % description)
+			_expect(accumulated_tooltip == "총 2회, 누적 -8% 감소", "korean training hover should carry the accumulated value, got '%s'" % accumulated_tooltip)
+			_expect(not description.contains("—") and not accumulated_tooltip.contains("—"), "korean training copy must not use an em dash")
 		else:
-			_expect(description.contains("-4%") and description.contains("-8%"), "%s should sign both the per-level and accumulated reductions, got '%s'" % [locale, description])
+			_expect(description.contains("-4%") and not description.contains("-8%"), "%s card body should sign only the per-level reduction, got '%s'" % [locale, description])
+			_expect(accumulated_tooltip.contains("-8%"), "%s hover should sign the accumulated reduction, got '%s'" % [locale, accumulated_tooltip])
 		# 카드 카피 계약(정본 §2.3): 등장 확률·체감률·런 총량 같은 튜닝 상수는
 		# 플레이어 카드에 노출하지 않는다 — 설계 문서·계측 로그 전용.
 		_expect(not str(card.get("detail", "")).contains("40%"), "%s detail must not expose tuning rates" % locale)
