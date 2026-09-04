@@ -24,6 +24,10 @@ const WALL_CENTER_Y_OFFSET := -42.0
 const PORTAL_LIFE_MSEC := 620
 const MAX_PORTAL_BURSTS := 12
 const PORTAL_PHASE_SPEED := 0.08
+# 입장 번쩍(피드백22-18). 짧게 끝나야 하므로 일반 포탈보다 수명이 짧다.
+const ENTRY_FLASH_LIFE_MSEC := 360
+const ENTRY_FLASH_KIND_LEFT := "entry_flash_left"
+const ENTRY_FLASH_KIND_RIGHT := "entry_flash_right"
 
 var active := false
 var start_msec := 0
@@ -35,6 +39,8 @@ var hold_consumed := false
 var activated_this_frame := false
 var phase := 0.0
 var portals: Array[Dictionary] = []
+# 마지막으로 통과한 벽문. -1 = 왼쪽, 1 = 오른쪽, 0 = 아직 없음.
+var last_entry_flash_side := 0
 var _last_player_pos := Vector2(FIELD_WIDTH * 0.5 - DEFAULT_PLAYER_SIZE.x * 0.5, FIELD_HEIGHT - DEFAULT_PLAYER_SIZE.y)
 var _last_player_size := DEFAULT_PLAYER_SIZE
 var _presentation: Object = SmasherWarpGatePresentation.new()
@@ -62,6 +68,7 @@ func reset() -> void:
 	activated_this_frame = false
 	phase = 0.0
 	portals.clear()
+	last_entry_flash_side = 0
 	_afterimage_state.reset()
 	_runtime_perk_modal_pause_started_msec = -1
 	_presentation.hide_node_fx()
@@ -108,6 +115,7 @@ func pause_between_rounds(current_msec: int) -> void:
 	hold_consumed = false
 	activated_this_frame = false
 	portals.clear()
+	last_entry_flash_side = 0
 	_afterimage_state.reset()
 	# 라운드 경계에서 앵커가 전부 지워지므로 정지 마커도 같이 버린다.
 	_runtime_perk_modal_pause_started_msec = -1
@@ -284,13 +292,15 @@ func wrap_player_position(
 	var next_gauge: float = special_gauge
 	var wrapped := false
 	var paddle_width: float = max(1.0, paddle_size.x)
+	# 입장 판정은 이 두 분기가 전부다. 여기가 원래 있던 통과 판정이므로
+	# 번쩍도 여기에 건다 — 새 판정을 만들지 않는다.
 	if player_pos.x < 0.0:
-		_spawn_wall_portal_pair("exit_left", 0.0, "enter_right", FIELD_WIDTH)
+		_spawn_entry_flash_portal(-1)
 		player_pos.x += max(1.0, FIELD_WIDTH - paddle_width)
 		next_gauge = max(0.0, next_gauge - WRAP_GAUGE_COST)
 		wrapped = true
 	elif player_pos.x + paddle_width > FIELD_WIDTH:
-		_spawn_wall_portal_pair("exit_right", FIELD_WIDTH, "enter_left", 0.0)
+		_spawn_entry_flash_portal(1)
 		player_pos.x -= max(1.0, FIELD_WIDTH - paddle_width)
 		next_gauge = max(0.0, next_gauge - WRAP_GAUGE_COST)
 		wrapped = true
@@ -482,19 +492,40 @@ func _is_skill_equipped(skill_config: Object) -> bool:
 
 
 func _spawn_wall_portal_pair(left_kind: String, left_x: float, right_kind: String, right_x: float) -> void:
-	var y: float = clamp(_last_player_pos.y + _last_player_size.y * 0.5 + WALL_CENTER_Y_OFFSET, 92.0, FIELD_HEIGHT - 92.0)
+	var y: float = _get_wall_portal_center_y()
 	_spawn_portal(left_kind, Vector2(left_x, y), -1, true)
 	_spawn_portal(right_kind, Vector2(right_x, y), 1, true)
 
 
-func _spawn_portal(kind: String, center: Vector2, side: int, wall_anchor: bool = false) -> void:
+# 피드백22-18: 한미량이 실제로 통과한 쪽 문 하나만 번쩍인다. 반대쪽 벽문은
+# 이미 상시 점등 중이고 새 포탈을 받지 않으므로 섬광 슬롯이 서지 않는다.
+# 양쪽 짝으로 띄우면 두 문이 같이 번쩍여 오답이 된다.
+func _spawn_entry_flash_portal(side: int) -> void:
+	var y: float = _get_wall_portal_center_y()
+	var wall_x: float = 0.0 if side < 0 else FIELD_WIDTH
+	var kind: String = ENTRY_FLASH_KIND_LEFT if side < 0 else ENTRY_FLASH_KIND_RIGHT
+	last_entry_flash_side = -1 if side < 0 else 1
+	_spawn_portal(kind, Vector2(wall_x, y), last_entry_flash_side, true, ENTRY_FLASH_LIFE_MSEC)
+
+
+func _get_wall_portal_center_y() -> float:
+	return clamp(_last_player_pos.y + _last_player_size.y * 0.5 + WALL_CENTER_Y_OFFSET, 92.0, FIELD_HEIGHT - 92.0)
+
+
+func _spawn_portal(
+	kind: String,
+	center: Vector2,
+	side: int,
+	wall_anchor: bool = false,
+	life_msec: int = PORTAL_LIFE_MSEC
+) -> void:
 	portals.append({
 		"kind": kind,
 		"center": center,
 		"side": side,
 		"wall_anchor": wall_anchor,
 		"spawn_msec": Time.get_ticks_msec(),
-		"life_msec": PORTAL_LIFE_MSEC,
+		"life_msec": life_msec,
 	})
 	while portals.size() > MAX_PORTAL_BURSTS:
 		portals.pop_front()

@@ -2,6 +2,7 @@ extends Node2D
 
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const ImpactShockwaveTextureCache := preload("res://scripts/effects/impact_shockwave_texture_cache.gd")
+const WarpGateFlashTextureCache := preload("res://scripts/effects/warp_gate_flash_texture_cache.gd")
 
 const MAX_PORTAL_NODES := 10
 const SHARD_COUNT := 8
@@ -12,6 +13,13 @@ const OPEN_BURST_DURATION_SEC := 0.62
 const OPEN_BRIGHTNESS_DURATION_SEC := 0.42
 const OPEN_BURST_RING_THICKNESS := 0.12
 
+# 입장 번쩍(피드백22-18). 한미량이 실제로 통과한 쪽 벽문 하나에서만 뜬다.
+# 짧아야 한다 — 상승 55ms + 감쇠 300ms. 게임 흐름은 멈추지 않는다.
+const ENTRY_FLASH_KIND_PREFIX := "entry_flash"
+const ENTRY_FLASH_RISE_SEC := 0.055
+const ENTRY_FLASH_DECAY_SEC := 0.300
+const ENTRY_FLASH_SPEAR_COUNT := 7
+
 var pulse_value := 0.0
 var breath_value := 0.0
 var elapsed_sec := 0.0
@@ -21,21 +29,25 @@ var _core_quads: Array[ColorRect] = []
 var _aura_particles: Array[GPUParticles2D] = []
 var _spark_particles: Array[GPUParticles2D] = []
 var _streak_particles: Array[GPUParticles2D] = []
+var _entry_flash_particles: Array[GPUParticles2D] = []
 var _core_materials: Array[ShaderMaterial] = []
 var _additive_material: CanvasItemMaterial = null
 var _pulse_tween: Tween = null
 var _breath_tween: Tween = null
 var _slot_last_spawn_msec: Array[int] = []
 var _slot_open_msec: Array[int] = []
+var _slot_entry_flash_msec: Array[int] = []
 
 
 static func prewarm_assets() -> void:
 	ImpactFlareTextureCache.prewarm()
 	ImpactShockwaveTextureCache.prewarm()
+	WarpGateFlashTextureCache.prewarm()
 	_build_portal_core_material()
 	_build_aura_particle_material()
 	_build_spark_particle_material()
 	_build_streak_particle_material()
+	_build_entry_flash_particle_material()
 
 
 func _ready() -> void:
@@ -69,6 +81,13 @@ func set_active(active: bool) -> void:
 			particles.emitting = false
 		for particles in _streak_particles:
 			particles.emitting = false
+		# 입장 섬광은 one_shot 이라 재진입 때 restart() 로만 다시 뜬다.
+		# 득점 / 서브 대기 / 라운드 재시작 / 리셋 / 취소 / 스테이지 전환은
+		# 전부 이 경로로 내려오므로 잔여 방출과 엔벨로프를 여기서 끊는다.
+		for particles in _entry_flash_particles:
+			particles.emitting = false
+		for slot in range(_slot_entry_flash_msec.size()):
+			_slot_entry_flash_msec[slot] = -1
 		for quad in _core_quads:
 			quad.visible = false
 
@@ -162,8 +181,27 @@ func _ensure_portal_slot_count(count: int) -> void:
 		add_child(streaks)
 		_streak_particles.append(streaks)
 
+		# 입장 번쩍 전용 one_shot 폭발. 상시 방출이 아니라 통과 판정이 선
+		# 프레임에만 restart() 된다.
+		var entry_flash := GPUParticles2D.new()
+		entry_flash.amount = 28
+		entry_flash.lifetime = 0.34
+		entry_flash.one_shot = true
+		entry_flash.explosiveness = 1.0
+		entry_flash.randomness = 0.88
+		entry_flash.fixed_fps = 60
+		entry_flash.local_coords = true
+		entry_flash.visibility_rect = Rect2(-320.0, -340.0, 640.0, 680.0)
+		entry_flash.texture = ImpactFlareTextureCache.get_sparkle_texture()
+		entry_flash.material = _additive_material
+		entry_flash.process_material = _build_entry_flash_particle_material()
+		entry_flash.emitting = false
+		add_child(entry_flash)
+		_entry_flash_particles.append(entry_flash)
+
 		_slot_last_spawn_msec.append(0)
 		_slot_open_msec.append(-1)
+		_slot_entry_flash_msec.append(-1)
 
 
 func _start_tweens() -> void:
@@ -195,12 +233,23 @@ func _apply_portal_slots() -> void:
 		if not slot_active:
 			_slot_last_spawn_msec[slot] = 0
 			_slot_open_msec[slot] = -1
+			_slot_entry_flash_msec[slot] = -1
+			_entry_flash_particles[slot].emitting = false
 			continue
 		var state: Dictionary = portal_states[slot]
 		var spawn_msec: int = int(state.get("spawn_msec", 0))
 		if spawn_msec != _slot_last_spawn_msec[slot]:
 			_slot_last_spawn_msec[slot] = spawn_msec
 			_slot_open_msec[slot] = now_msec
+			# 슬롯이 새 포탈을 물었고 그게 입장 섬광이면 그때만 터뜨린다.
+			# 상시 벽문("active")은 여기 걸리지 않으므로 통과하지 않은 쪽
+			# 문은 절대 번쩍이지 않는다.
+			if str(state.get("kind", "")).begins_with(ENTRY_FLASH_KIND_PREFIX):
+				_slot_entry_flash_msec[slot] = now_msec
+				_entry_flash_particles[slot].restart()
+			else:
+				_slot_entry_flash_msec[slot] = -1
+				_entry_flash_particles[slot].emitting = false
 		_apply_portal_slot(slot, state)
 
 
@@ -214,6 +263,7 @@ func _apply_portal_slot(slot: int, state: Dictionary) -> void:
 	var hot: Color = _as_color(state.get("hot", Color(1.0, 0.84, 0.36)), Color(1.0, 0.84, 0.36))
 	var open_scale: float = _get_slot_open_scale(slot)
 	var open_brightness: float = _get_slot_open_brightness(slot)
+	var entry_flash: float = _get_slot_entry_flash(slot)
 	var core_size := Vector2(size * 0.64, size * 0.98) * open_scale
 	var quad: ColorRect = _core_quads[slot]
 	quad.position = center - core_size * 0.5
@@ -228,6 +278,7 @@ func _apply_portal_slot(slot: int, state: Dictionary) -> void:
 		material.set_shader_parameter("side", -1.0 if side < 0 else 1.0)
 		material.set_shader_parameter("burst_progress", progress)
 		material.set_shader_parameter("open_brightness", open_brightness)
+		material.set_shader_parameter("entry_flash", entry_flash)
 		material.set_shader_parameter("tint_color", Vector4(tint.r, tint.g, tint.b, alpha))
 		material.set_shader_parameter("hot_color", Vector4(hot.r, hot.g, hot.b, 1.0))
 
@@ -238,6 +289,8 @@ func _apply_portal_slot(slot: int, state: Dictionary) -> void:
 	_spark_particles[slot].scale = particle_scale
 	_streak_particles[slot].position = center
 	_streak_particles[slot].scale = particle_scale
+	_entry_flash_particles[slot].position = center
+	_entry_flash_particles[slot].scale = Vector2(size / BASE_SIZE * 0.86, size / BASE_SIZE * 1.14)
 
 	var aura_mat: ParticleProcessMaterial = _aura_particles[slot].process_material
 	if aura_mat != null:
@@ -248,6 +301,9 @@ func _apply_portal_slot(slot: int, state: Dictionary) -> void:
 	var streak_mat: ParticleProcessMaterial = _streak_particles[slot].process_material
 	if streak_mat != null:
 		streak_mat.color = Color(tint.r, tint.g, tint.b, alpha * (0.34 + pulse_value * 0.12 + open_brightness * 0.28))
+	var entry_flash_mat: ParticleProcessMaterial = _entry_flash_particles[slot].process_material
+	if entry_flash_mat != null:
+		entry_flash_mat.color = Color(hot.r, hot.g, hot.b, 0.52 + entry_flash * 0.44)
 
 
 func _update_core_uniforms() -> void:
@@ -260,6 +316,7 @@ func _update_core_uniforms() -> void:
 		material.set_shader_parameter("pulse", pulse_value)
 		material.set_shader_parameter("breath", breath_value)
 		material.set_shader_parameter("open_brightness", _get_slot_open_brightness(slot))
+		material.set_shader_parameter("entry_flash", _get_slot_entry_flash(slot))
 
 
 func _get_slot_open_scale(slot: int) -> float:
@@ -310,6 +367,52 @@ func _get_slot_open_brightness(slot: int) -> float:
 	return Tween.interpolate_value(1.0, -1.0, elapsed, OPEN_BRIGHTNESS_DURATION_SEC, Tween.TRANS_EXPO, Tween.EASE_OUT)
 
 
+# 입장 번쩍 엔벨로프. 상승은 짧고 각지게(CUBIC), 감쇠는 EXPO 로 빠르게
+# 꺼진다 — 총 355ms. 값이 0 이면 아래 겹은 전부 그려지지 않는다.
+func _get_slot_entry_flash(slot: int) -> float:
+	if slot < 0 or slot >= _slot_entry_flash_msec.size():
+		return 0.0
+	var flash_msec: int = _slot_entry_flash_msec[slot]
+	if flash_msec < 0:
+		return 0.0
+	var elapsed: float = float(Time.get_ticks_msec() - flash_msec) / 1000.0
+	if elapsed < 0.0:
+		return 0.0
+	if elapsed < ENTRY_FLASH_RISE_SEC:
+		return Tween.interpolate_value(0.0, 1.0, elapsed, ENTRY_FLASH_RISE_SEC, Tween.TRANS_CUBIC, Tween.EASE_OUT)
+	var decay_elapsed: float = elapsed - ENTRY_FLASH_RISE_SEC
+	if decay_elapsed >= ENTRY_FLASH_DECAY_SEC:
+		return 0.0
+	return Tween.interpolate_value(1.0, -1.0, decay_elapsed, ENTRY_FLASH_DECAY_SEC, Tween.TRANS_EXPO, Tween.EASE_OUT)
+
+
+func get_entry_flash_for_tests(slot: int) -> float:
+	return _get_slot_entry_flash(slot)
+
+
+# 슬롯이 섬광 시각을 물고 있는가. 엔벨로프 값은 점화 직후 0 에서 출발하므로
+# "통과한 쪽만 점화됐다"는 시간과 무관한 이 무장 여부로 판정해야 한다.
+func is_entry_flash_armed_for_tests(slot: int) -> bool:
+	if slot < 0 or slot >= _slot_entry_flash_msec.size():
+		return false
+	return _slot_entry_flash_msec[slot] >= 0
+
+
+# 시각 QA 전용 시간 씨앗. 섬광은 55ms 안에 정점을 찍고 300ms 안에 꺼지므로
+# 실프레임 대기로는 정점을 안정적으로 잡을 수 없다. 엔벨로프 계산식 자체는
+# 건드리지 않고 시작 시각만 뒤로 민다.
+func seed_entry_flash_elapsed_for_tests(slot: int, elapsed_sec: float) -> void:
+	if slot < 0 or slot >= _slot_entry_flash_msec.size():
+		return
+	_slot_entry_flash_msec[slot] = Time.get_ticks_msec() - int(round(max(0.0, elapsed_sec) * 1000.0))
+
+
+func is_entry_flash_emitting_for_tests(slot: int) -> bool:
+	if slot < 0 or slot >= _entry_flash_particles.size():
+		return false
+	return _entry_flash_particles[slot].emitting
+
+
 func _get_slot_inflow_progress(slot: int) -> float:
 	# 0.0 = just-opened (shards far out), 1.0 = settled into orbit (steady state forever).
 	if slot < 0 or slot >= _slot_open_msec.size():
@@ -328,8 +431,10 @@ func _draw_portal_pieces(slot: int, state: Dictionary) -> void:
 	var size: float = max(1.0, float(state.get("screen_size", BASE_SIZE)))
 	var side: int = int(state.get("side", 1))
 	var alpha: float = clamp(float(state.get("alpha", 1.0)), 0.0, 1.0)
+	var entry_flash: float = _get_slot_entry_flash(slot)
 	if alpha <= 0.0:
 		_draw_open_burst_ring(slot, center, size, state)
+		_draw_entry_flash_layers(center, size, side, state, entry_flash)
 		return
 	var progress: float = clamp(float(state.get("progress", 0.0)), 0.0, 1.0)
 	var tint: Color = _as_color(state.get("tint", Color(0.92, 0.45, 1.0, 0.88)), Color(0.92, 0.45, 1.0, 0.88))
@@ -354,6 +459,151 @@ func _draw_portal_pieces(slot: int, state: Dictionary) -> void:
 	)
 
 	_draw_open_burst_ring(slot, center, size, state)
+	_draw_entry_flash_layers(center, size, side, state, entry_flash)
+
+
+# 통과한 벽문 하나에만 얹히는 섬광 겹. 싸구려 둘레선을 긋지 않고 전부
+# 채움 조각(문틀 광검 · 스파이크 관 · 렌즈 스트릭 · 광대 · 빛창)으로 쌓는다.
+func _draw_entry_flash_layers(
+	center: Vector2,
+	size: float,
+	side: int,
+	state: Dictionary,
+	entry_flash: float
+) -> void:
+	if entry_flash <= 0.001:
+		return
+	var tint: Color = _as_color(state.get("tint", Color(0.92, 0.45, 1.0, 0.88)), Color(0.92, 0.45, 1.0, 0.88))
+	var hot: Color = _as_color(state.get("hot", Color(1.0, 0.84, 0.36)), Color(1.0, 0.84, 0.36))
+	var white_hot: Color = hot.lerp(Color(1.0, 1.0, 1.0), 0.62)
+	var side_sign: float = -1.0 if side < 0 else 1.0
+	# 상승 구간은 점 하나에서 터져 나오고, 감쇠 구간에서 퍼진다.
+	var spread: float = 1.0 - entry_flash
+	var radius := Vector2(size * 0.24, size * 0.43)
+
+	# 1) 광대 — 문 전체를 감싸는 빛무리. 정점에서도 문 구조를 덮어
+	#    흰 덩어리로 만들면 안 되므로 얇게 깐다.
+	ImpactFlareTextureCache.draw_glow(
+		self,
+		center,
+		size * (0.46 + spread * 0.40),
+		white_hot,
+		entry_flash * 0.22
+	)
+	# 정체색 광대를 한 겹 더 얹어 보라가 살아남게 한다.
+	ImpactFlareTextureCache.draw_glow(
+		self,
+		center,
+		size * (0.62 + spread * 0.30),
+		tint,
+		entry_flash * 0.20
+	)
+
+	# 2) 스파이크 관 — 봉인이 풀리며 벌어지는 26갈래. 정점의 주 실루엣이다.
+	WarpGateFlashTextureCache.draw_crown(
+		self,
+		center,
+		Vector2(size * (0.30 + spread * 0.34), size * (0.44 + spread * 0.40)),
+		white_hot,
+		entry_flash * 0.82
+	)
+	WarpGateFlashTextureCache.draw_crown(
+		self,
+		center,
+		Vector2(size * (0.44 + spread * 0.46), size * (0.62 + spread * 0.52)),
+		tint,
+		entry_flash * 0.34
+	)
+
+	# 3) 문틀 광검 — 벽에 붙은 세로 틈이 하얗게 달아오른다.
+	var seam_x: float = side_sign * radius.x * 0.30
+	WarpGateFlashTextureCache.draw_seam(
+		self,
+		center + Vector2(seam_x, 0.0),
+		Vector2(max(3.0, size * (0.070 - spread * 0.030)), radius.y * (1.02 + spread * 0.16)),
+		white_hot,
+		entry_flash * 0.86
+	)
+	WarpGateFlashTextureCache.draw_seam(
+		self,
+		center + Vector2(seam_x, 0.0),
+		Vector2(max(6.0, size * (0.150 + spread * 0.070)), radius.y * (1.16 + spread * 0.26)),
+		tint,
+		entry_flash * 0.34
+	)
+
+	# 4) 가로 렌즈 스트릭 — 필드 안쪽으로 터지는 옆광.
+	WarpGateFlashTextureCache.draw_streak(
+		self,
+		center + Vector2(-side_sign * size * 0.10 * spread, 0.0),
+		Vector2(size * (0.52 + spread * 0.62), max(4.0, size * (0.085 - spread * 0.030))),
+		white_hot,
+		entry_flash * 0.52
+	)
+
+	# 5) 빛창 — 문 안쪽 반원으로만 뻗는 방사 빛기둥. 벽 바깥으로는 안 나간다.
+	var base_angle: float = Vector2(-side_sign, 0.0).angle()
+	for i in range(ENTRY_FLASH_SPEAR_COUNT):
+		var ratio: float = float(i) / float(max(1, ENTRY_FLASH_SPEAR_COUNT - 1))
+		var angle: float = base_angle - PI * 0.46 + ratio * PI * 0.92
+		var reach: float = radius.x * (1.15 + spread * 2.20) * (0.68 + 0.46 * sin(ratio * PI))
+		var half_len: float = reach * 0.5
+		var half_thick: float = max(2.0, size * (0.032 - spread * 0.014))
+		_draw_rotated_streak(
+			center + Vector2(cos(angle), sin(angle)) * half_len,
+			angle,
+			half_len,
+			half_thick,
+			tint.lerp(white_hot, 0.55),
+			entry_flash * (0.32 + 0.22 * sin(ratio * PI))
+		)
+
+	# 6) 핫 코어 — 마지막에 흰 점 하나로 못 박는다. 문 구조를 삼키지 않게
+	#    작고 단단하게 유지한다.
+	ImpactFlareTextureCache.draw_glow(
+		self,
+		center + Vector2(seam_x, 0.0),
+		size * (0.048 + spread * 0.040),
+		Color(1.0, 1.0, 1.0),
+		entry_flash * 0.62
+	)
+
+
+# 회전한 렌즈 스트릭 조각. draw_texture_rect 는 회전을 못 하고,
+# draw_set_transform 리셋은 호출자 변환을 오염시키므로(GRT-061) 정규화 UV 를
+# 실은 사각 폴리곤으로 그린다 — 미정규화 UV 는 조용히 사라진다(GRT-033).
+func _draw_rotated_streak(
+	center: Vector2,
+	angle: float,
+	half_len: float,
+	half_thick: float,
+	color: Color,
+	alpha: float
+) -> void:
+	if alpha <= 0.0 or half_len <= 0.0 or half_thick <= 0.0:
+		return
+	var axis := Vector2(cos(angle), sin(angle))
+	var normal := Vector2(-axis.y, axis.x)
+	var long_axis: Vector2 = axis * half_len
+	var short_axis: Vector2 = normal * half_thick
+	var points := PackedVector2Array([
+		center - long_axis - short_axis,
+		center + long_axis - short_axis,
+		center + long_axis + short_axis,
+		center - long_axis + short_axis,
+	])
+	var uvs := PackedVector2Array([
+		Vector2(0.0, 0.0),
+		Vector2(1.0, 0.0),
+		Vector2(1.0, 1.0),
+		Vector2(0.0, 1.0),
+	])
+	draw_colored_polygon(
+		points,
+		Color(color.r, color.g, color.b, alpha),
+		uvs,
+		WarpGateFlashTextureCache.get_streak_texture()
+	)
 
 
 func _draw_open_burst_ring(slot: int, center: Vector2, size: float, state: Dictionary) -> void:
@@ -460,6 +710,8 @@ uniform float portal_alpha = 1.0;
 uniform float side = 1.0;
 uniform float burst_progress = 0.0;
 uniform float open_brightness = 0.0;
+// 입장 번쩍(피드백22-18). 통과한 쪽 문 슬롯에서만 0 을 넘는다.
+uniform float entry_flash = 0.0;
 uniform vec4 tint_color = vec4(0.92, 0.45, 1.0, 1.0);
 uniform vec4 hot_color = vec4(1.0, 0.84, 0.36, 1.0);
 
@@ -519,18 +771,30 @@ void fragment() {
 	float burst = smoothstep(0.16, 0.0, abs(r - (0.36 + burst_progress * 0.52)))
 		* (1.0 - burst_progress);
 
+	// Entry flash — the wall the paddle actually crossed. The iris tears wide
+	// open, a hard shockwave band runs out, and the whole disc washes white.
+	float flash_spread = 1.0 - entry_flash;
+	float flash_iris = smoothstep(0.30 + flash_spread * 0.62, 0.0, abs(p_warp.x - side * (0.46 + flash_spread * 0.20)))
+		* smoothstep(1.08, 0.16, abs(p_warp.y))
+		* entry_flash;
+	float flash_band = smoothstep(0.22, 0.0, abs(r - (0.12 + flash_spread * 1.05)))
+		* entry_flash;
+	float flash_bloom = smoothstep(1.16, 0.0, r) * entry_flash;
+
 	float interior_alpha = inner_void * (
 		spiral * 0.22
 		+ lane * 0.18
 		+ ring_band * 0.36
 		+ throat * 0.40
 		+ burst * 0.50
+		+ flash_iris * 0.72
+		+ flash_band * 0.66
 	);
 	float rim_alpha = (rim_main + rim_red * 0.55 + rim_blue * 0.55) * 0.55;
 	float core_alpha = core * 0.55 + core_pinpoint * 0.55;
 
-	float alpha = outer * (interior_alpha + rim_alpha + core_alpha);
-	alpha *= portal_alpha * (0.78 + pulse * 0.22 + open_brightness * 0.50);
+	float alpha = outer * (interior_alpha + rim_alpha + core_alpha + flash_bloom * 0.30);
+	alpha *= portal_alpha * (0.78 + pulse * 0.22 + open_brightness * 0.50 + entry_flash * 0.95);
 
 	vec3 tint = tint_color.rgb;
 	vec3 hot = hot_color.rgb;
@@ -552,7 +816,12 @@ void fragment() {
 	// Activation flash boost — brief warm-white wash on the whole disc.
 	color = mix(color, mix(hot, vec3(1.0), 0.40), open_brightness * 0.35 * outer);
 
-	COLOR = vec4(color, clamp(alpha, 0.0, 0.95));
+	// Entry flash — the crossed door blows out toward white, hottest at the
+	// iris slit, with the violet identity surviving at the rim.
+	color = mix(color, mix(hot, vec3(1.0), 0.72), clamp(flash_iris * 0.85 + flash_band * 0.55, 0.0, 1.0));
+	color = mix(color, mix(hot, vec3(1.0), 0.45), entry_flash * 0.40 * outer);
+
+	COLOR = vec4(color, clamp(alpha, 0.0, 0.99));
 }
 """
 	@warning_ignore("shadowed_variable_base_class")
@@ -629,6 +898,29 @@ static func _build_streak_particle_material() -> ParticleProcessMaterial:
 	mat.emission_ring_height = 0.0
 	# Stretch particles along their motion vector for streak look.
 	mat.particle_flag_align_y = false
+	return mat
+
+
+static func _build_entry_flash_particle_material() -> ParticleProcessMaterial:
+	# 입장 번쩍 전용 폭발. 문 목에서 바깥으로 한 번에 터지고 급감쇠한다.
+	# 상시 방출이 아니라 one_shot 이라 통과 프레임에만 존재한다.
+	var mat := ParticleProcessMaterial.new()
+	mat.direction = Vector3(1.0, 0.0, 0.0)
+	mat.spread = 180.0
+	mat.gravity = Vector3.ZERO
+	mat.initial_velocity_min = 190.0
+	mat.initial_velocity_max = 470.0
+	mat.radial_accel_min = 40.0
+	mat.radial_accel_max = 220.0
+	mat.tangential_accel_min = -140.0
+	mat.tangential_accel_max = 140.0
+	mat.damping_min = 320.0
+	mat.damping_max = 720.0
+	mat.scale_min = 0.026
+	mat.scale_max = 0.098
+	mat.color = Color(1.0, 0.94, 0.72, 0.88)
+	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	mat.emission_sphere_radius = 26.0
 	return mat
 
 

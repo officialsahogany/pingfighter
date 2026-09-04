@@ -31,7 +31,8 @@ func _verify_host_is_sync_driven_and_lazy_built() -> void:
 
 	_expect(host.visible, "active warp gate host should become visible after sync")
 	_expect(not host.is_processing(), "active warp gate host should remain sync-driven, not _process-driven")
-	_expect(host.get_child_count() == 8, "two warp gate portals should lazily build only two visual slots")
+	# 슬롯당 5노드: 코어 쿼드 + 오라/스파크/스트릭/입장섬광(one_shot) 파티클.
+	_expect(host.get_child_count() == 10, "two warp gate portals should lazily build only two visual slots")
 
 	host.sync_state([], false)
 	_expect(not host.visible, "empty warp gate sync should hide the host")

@@ -418,7 +418,8 @@ $focusedSmoke = @(
     "res://tests/serin_click_runtime_smoke.gd",
     "res://tests/serin_chest_click_runtime_smoke.gd",
     "res://tests/character_select_live2d_touch_cursor_smoke.gd",
-    "res://tests/feedback19_guardian_star_compression_smoke.gd"
+    "res://tests/feedback19_guardian_star_compression_smoke.gd",
+    "res://tests/warp_gate_entry_flash_smoke.gd"
 )
 
 # Resolve Godot once and reuse for every step (avoids 3x disk search).

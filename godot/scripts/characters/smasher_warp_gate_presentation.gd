@@ -2,6 +2,7 @@ extends RefCounted
 
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const ImpactShockwaveTextureCache := preload("res://scripts/effects/impact_shockwave_texture_cache.gd")
+const WarpGateFlashTextureCache := preload("res://scripts/effects/warp_gate_flash_texture_cache.gd")
 const WarpGateFxHost := preload("res://scripts/characters/smasher_warp_gate_fx_host.gd")
 
 const FIELD_WIDTH := 760.0
@@ -20,6 +21,10 @@ const TIMER_BAR_MARGIN := Vector2(16.0, 28.0)
 const TIMER_STACK_SPACING := 18.0
 const TIMER_STACK_KEY := "warp_gate"
 const TIMER_STACK_INDEX := 0
+# 입장 번쩍(피드백22-18). 라이브는 항상 node_fx 투영 경로를 타므로(GRT-041)
+# 여기 즉시모드 겹은 node_fx_layout 이 없는 폴백/헤드리스 QA 용 파리티다.
+const ENTRY_FLASH_KIND_PREFIX := "entry_flash"
+const ENTRY_FLASH_RISE_RATIO := 0.153
 
 var _fx_host: Node = null
 var _fx_host_add_pending := false
@@ -38,6 +43,9 @@ func prewarm_step() -> bool:
 			if not ImpactShockwaveTextureCache.prewarm_step():
 				return false
 		2:
+			if not WarpGateFlashTextureCache.prewarm_step():
+				return false
+		3:
 			WarpGateFxHost.prewarm_assets()
 		_:
 			_prewarm_complete = true
@@ -361,6 +369,74 @@ func _draw_procedural_portal(
 	_draw_portal_vortex(canvas, center, Vector2(radius_x, radius_y), side, tint, hot_color, cyan, alpha, local_phase)
 	_draw_portal_sparks(canvas, center, Vector2(radius_x, radius_y), side, kind, tint, hot_color, alpha, local_phase)
 	_draw_portal_throat(canvas, center, Vector2(radius_x, radius_y), side, hot_color, cyan, alpha, local_phase)
+	if kind.begins_with(ENTRY_FLASH_KIND_PREFIX):
+		# 버스트 포탈의 alpha 는 1 - progress 라 엔벨로프를 여기서 되짚을 수 있다.
+		_draw_entry_flash_layers(canvas, center, size, side, tint, _get_entry_flash_envelope(clamp(1.0 - alpha, 0.0, 1.0)))
+
+
+# 상승 짧고 감쇠 빠른 섬광 엔벨로프. FX 호스트의 Tween 엔벨로프(55ms 상승 +
+# 300ms EXPO 감쇠)를 progress 축으로 옮긴 폴백 근사다.
+static func _get_entry_flash_envelope(progress: float) -> float:
+	if progress <= 0.0:
+		return 0.0
+	if progress < ENTRY_FLASH_RISE_RATIO:
+		return clamp(progress / ENTRY_FLASH_RISE_RATIO, 0.0, 1.0)
+	var decay: float = (progress - ENTRY_FLASH_RISE_RATIO) / max(0.001, 1.0 - ENTRY_FLASH_RISE_RATIO)
+	return clamp(pow(max(0.0, 1.0 - decay), 2.6), 0.0, 1.0)
+
+
+func _draw_entry_flash_layers(
+	canvas: CanvasItem,
+	center: Vector2,
+	size: float,
+	side: int,
+	tint: Color,
+	entry_flash: float
+) -> void:
+	if canvas == null or entry_flash <= 0.001:
+		return
+	var white_hot := Color(1.0, 0.97, 0.86)
+	var side_sign: float = -1.0 if side < 0 else 1.0
+	var spread: float = 1.0 - entry_flash
+	var radius := Vector2(size * 0.24, size * 0.43)
+	var seam_x: float = side_sign * radius.x * 0.30
+
+	_draw_oval_glow(canvas, center, Vector2(size * (0.46 + spread * 0.40), size * (0.52 + spread * 0.44)), white_hot, entry_flash * 0.30)
+	WarpGateFlashTextureCache.draw_crown(
+		canvas,
+		center,
+		Vector2(size * (0.30 + spread * 0.34), size * (0.44 + spread * 0.40)),
+		white_hot,
+		entry_flash * 0.56
+	)
+	WarpGateFlashTextureCache.draw_seam(
+		canvas,
+		center + Vector2(seam_x, 0.0),
+		Vector2(max(3.0, size * (0.070 - spread * 0.030)), radius.y * (1.02 + spread * 0.16)),
+		white_hot,
+		entry_flash * 0.82
+	)
+	WarpGateFlashTextureCache.draw_seam(
+		canvas,
+		center + Vector2(seam_x, 0.0),
+		Vector2(max(6.0, size * (0.150 + spread * 0.070)), radius.y * (1.16 + spread * 0.26)),
+		tint,
+		entry_flash * 0.32
+	)
+	WarpGateFlashTextureCache.draw_streak(
+		canvas,
+		center + Vector2(-side_sign * size * 0.10 * spread, 0.0),
+		Vector2(size * (0.52 + spread * 0.62), max(4.0, size * (0.085 - spread * 0.030))),
+		white_hot,
+		entry_flash * 0.48
+	)
+	_draw_oval_glow(
+		canvas,
+		center + Vector2(seam_x, 0.0),
+		Vector2(size * (0.070 + spread * 0.055), size * (0.070 + spread * 0.055)),
+		Color(1.0, 1.0, 1.0),
+		entry_flash * 0.76
+	)
 
 
 func _draw_portal_rings(
@@ -476,6 +552,8 @@ func _draw_ellipse_arc_polyline(
 
 
 func _get_kind_phase_offset(kind: String) -> float:
+	if kind.begins_with(ENTRY_FLASH_KIND_PREFIX):
+		return 3.5
 	if kind.begins_with("enter"):
 		return 0.7
 	if kind.begins_with("exit"):
@@ -554,6 +632,10 @@ func _claim_timer_stack_index(timer_stack: Object, key: String, fallback_index: 
 
 
 func _get_portal_tint(kind: String, alpha: float) -> Color:
+	# 입장 번쩍은 건곤환문 정체색(보라)을 밝게 올린 자기 색을 쓴다.
+	# "enter"(주황)와 접두사가 겹치지 않지만 판정 순서를 먼저 못 박아 둔다.
+	if kind.begins_with(ENTRY_FLASH_KIND_PREFIX):
+		return Color(0.98, 0.62, 1.0, 0.96 * alpha)
 	if kind.begins_with("fade"):
 		return Color(0.75, 0.34, 1.0, 0.58 * alpha)
 	if kind.begins_with("resume"):
@@ -566,6 +648,8 @@ func _get_portal_tint(kind: String, alpha: float) -> Color:
 
 
 func _get_portal_hot_color(kind: String) -> Color:
+	if kind.begins_with(ENTRY_FLASH_KIND_PREFIX):
+		return Color(1.0, 0.94, 0.72)
 	if kind.begins_with("exit"):
 		return Color(0.40, 1.0, 0.96)
 	if kind.begins_with("enter"):
