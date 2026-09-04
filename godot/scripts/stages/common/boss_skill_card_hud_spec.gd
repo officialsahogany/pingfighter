@@ -27,8 +27,62 @@ const SORT_ACTIVE_REMAINING := -0.001
 const SORT_INACTIVE_REMAINING := 100000000.0
 # 2분법 색 계약: 보스 스킬 카드 좌측 띠 = 붉은 띠(링펫 레일은 렌더러 쪽 청록).
 const BOSS_SKILL_STRIP_COLOR := Color(0.86, 0.22, 0.24, 0.95)
-const HIT_MARK_BRASS := Color(0.86, 0.67, 0.29, 0.98)
-const HIT_MARK_INK := Color(0.075, 0.055, 0.045, 0.96)
+# 피드백22-17 타격 발동 표식: 뻗은 황동 선 4개를 폐기하고 채움 다겹 타격 인장으로
+# 교체한다. 카드가 이미 쓰는 상태 색과 겹치면 안 되는 자리다 — 시전=호박금
+# (1.0,0.84,0.26), 준비=녹(0.40,0.86,0.58), 충전 엣지=노랑(1.0,0.86,0.34), 수호령 레일
+# 코너 배지=하늘 청록(0.333,0.855,1.0). 구형 황동은 시전 호박금과 같은 계열이라
+# 폐기하고, 남아 있으면서 "때리면 터진다"는 경고 의미와도 맞는 주사(朱砂) 계열로
+# 옮긴다. 주사·잉걸·먹·백열 4색이 전부다. 표식은 상태가 아니라 분류이므로 맥동시키지
+# 않는다(맥동은 카드 테두리가 소유). 밝기만 준비/충전/소진에 따라 정적으로 달라진다.
+const HIT_MARK_INK := Color(0.075, 0.055, 0.045, 1.0)
+const HIT_MARK_CINNABAR := Color(0.95, 0.29, 0.16, 1.0)
+const HIT_MARK_EMBER := Color(1.0, 0.44, 0.18, 1.0)
+const HIT_MARK_CORE := Color(1.0, 0.95, 0.88, 1.0)
+# 표식은 스크립트 로드(부트/로딩) 시점에 절차적으로 한 번 굽는 ImageTexture 조각이다.
+# 즉시모드 채움 다겹(draw_colored_polygon/draw_circle 37회)으로 그려 보고 실측한 결과
+# 표식 하나당 424us 였다 — canvas_item_add_polygon 이 호출마다 폴리곤 버퍼를 새로 만든다.
+# 구형 draw_line 8회가 5.4us 였으므로 겹을 유지한 채 비용만 죽이려면 굽는 수밖에 없다.
+# 굽기는 픽셀 단위 합성이라 하드 링이 아니라 진짜 감쇠 광대·부드러운 다트 가장자리를 준다.
+const HIT_MARK_BAKE_SIZE := 64
+const HIT_MARK_BAKE_FEATHER_PX := 1.15
+# 1) 어둠받침 — 밝은 스킬카드 아트 위에서 실루엣을 세우고 어두운 아트 위에서는 사라진다.
+const HIT_MARK_SHADE_ALPHA := 0.66
+const HIT_MARK_SHADE_INNER := 0.30
+const HIT_MARK_SHADE_OUTER := 1.00
+# 2) 주사 광대 — 가우시안 감쇠. 알파와 시그마(half 기준 비율).
+const HIT_MARK_BLOOM_ALPHA := 0.50
+const HIT_MARK_BLOOM_SIGMA := 0.30
+# 3) 파열 다트. Vector2(끝 반경, 밑변 반폭), 전부 half 기준 비율.
+#    대각이 길어 X 실루엣 = 타격, 정방향은 짧은 보조광.
+const HIT_MARK_LONG_INK := Vector2(1.00, 0.260)
+const HIT_MARK_LONG_BODY := Vector2(0.94, 0.190)
+const HIT_MARK_LONG_EMBER := Vector2(0.86, 0.125)
+const HIT_MARK_LONG_CORE := Vector2(0.74, 0.075)
+const HIT_MARK_SHORT_INK := Vector2(0.80, 0.185)
+const HIT_MARK_SHORT_BODY := Vector2(0.74, 0.125)
+const HIT_MARK_SHORT_EMBER := Vector2(0.66, 0.075)
+const HIT_MARK_INK_STAR_ALPHA := 0.92
+# 4) 핵: 주사 blob 위 백열 blob.
+const HIT_MARK_CORE_SIGMA := 0.10
+const HIT_MARK_MID_SIGMA := 0.19
+# 5) 빛점: 대각 다트 끝에 얹는 불티. Vector3(중심거리, 시그마, 알파).
+const HIT_MARK_TIP_SPARK := Vector3(0.70, 0.075, 0.85)
+# 표식 밝기. 준비/시전=점등, 충전 중=미점등, 소진=잔상. 상태 테두리와 달리 정적이다.
+const HIT_MARK_INTENSITY_READY := 1.0
+const HIT_MARK_INTENSITY_CHARGING := 0.72
+const HIT_MARK_INTENSITY_USED := 0.38
+
+# 구운 조각은 CanvasTexture 로 감싸 필터를 이 그리기에만 건다. 카드 렌더러의 공유
+# CanvasItem 필터를 건드리면 같은 캔버스의 다른 드로우가 함께 바뀐다.
+static var _hit_mark_texture: CanvasTexture = null
+# 구운 원본 이미지를 들고 있는다. 헤드리스 씰이 GPU 왕복(Texture2D.get_image) 없이
+# 픽셀을 검사할 수 있어야 "구웠다"가 공허 GREEN 이 되지 않는다.
+static var _hit_mark_image: Image = null
+static var _hit_mark_bake_usec := 0
+
+
+static func _static_init() -> void:
+	_hit_mark_texture = _bake_hit_mark_texture()
 
 
 static func get_scale_factor(pillar_width: float) -> float:
@@ -78,26 +132,153 @@ static func get_trigger_marker_bounds(card_rect: Rect2, scale_factor: float) -> 
 	)
 
 
+static func get_trigger_marker_intensity(skill: Dictionary) -> float:
+	var status: String = str(skill.get("status", ""))
+	if status == "used" or bool(skill.get("used", false)):
+		return HIT_MARK_INTENSITY_USED
+	if status == "ready" or status == "casting" or bool(skill.get("ready", false)):
+		return HIT_MARK_INTENSITY_READY
+	return HIT_MARK_INTENSITY_CHARGING
+
+
+static func get_trigger_marker_texture() -> CanvasTexture:
+	# _static_init 이 이미 구웠다. null 이면 스크립트 초기화가 깨진 것이므로 여기서
+	# 다시 굽되(조용한 무표식 방지) 그 사건 자체가 계약 위반이다.
+	if _hit_mark_texture == null:
+		_hit_mark_texture = _bake_hit_mark_texture()
+	return _hit_mark_texture
+
+
+static func get_hit_mark_bake_report_for_tests() -> Dictionary:
+	var texture := get_trigger_marker_texture()
+	var diffuse: Texture2D = texture.diffuse_texture if texture != null else null
+	return {
+		"bake_usec": _hit_mark_bake_usec,
+		"size": diffuse.get_size() if diffuse != null else Vector2.ZERO,
+		"image": _hit_mark_image,
+		"texture_filter": texture.texture_filter if texture != null else -1,
+	}
+
+
 static func draw_trigger_marker(canvas: CanvasItem, skill: Dictionary, card_rect: Rect2, scale_factor: float) -> void:
 	if canvas == null or not should_draw_trigger_marker(skill):
 		return
+	var texture := get_trigger_marker_texture()
+	if texture == null:
+		return
 	var bounds := get_trigger_marker_bounds(card_rect, scale_factor)
-	var center := bounds.get_center()
-	var half := bounds.size.x * 0.5
-	var points := [
-		[center + Vector2(-half * 0.72, half * 0.56), center + Vector2(-half * 0.12, half * 0.08)],
-		[center + Vector2(-half * 0.18, -half * 0.64), center + Vector2(half * 0.04, -half * 0.08)],
-		[center + Vector2(half * 0.18, half * 0.08), center + Vector2(half * 0.72, -half * 0.58)],
-		[center + Vector2(half * 0.10, half * 0.22), center + Vector2(half * 0.62, half * 0.56)],
-	]
-	var ink_width := maxf(2.0, round(2.0 * maxf(0.75, scale_factor)))
-	var brass_width := maxf(1.0, round(0.85 * maxf(0.75, scale_factor)))
-	for segment_value in points:
-		var segment: Array = segment_value
-		canvas.draw_line(segment[0], segment[1], HIT_MARK_INK, ink_width, true)
-	for segment_value in points:
-		var segment: Array = segment_value
-		canvas.draw_line(segment[0], segment[1], HIT_MARK_BRASS, brass_width, true)
+	if bounds.size.x <= 0.0:
+		return
+	# 구운 조각 한 장이 전부다. 밝기는 상태별 모듈레이트로만 갈린다.
+	canvas.draw_texture_rect(texture, bounds, false, Color(1.0, 1.0, 1.0, get_trigger_marker_intensity(skill)))
+
+
+static func _bake_hit_mark_texture() -> CanvasTexture:
+	var start_usec := Time.get_ticks_usec()
+	var size := HIT_MARK_BAKE_SIZE
+	var image := Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0.0, 0.0, 0.0, 0.0))
+	var center := float(size) * 0.5
+	var feather: float = HIT_MARK_BAKE_FEATHER_PX / center
+	# 표식은 D4 대칭이므로 1/8 쐐기만 계산하고 나머지 7개는 그대로 비춘다.
+	for px in range(int(center), size):
+		var u: float = (float(px) + 0.5 - center) / center
+		var mirror_x: int = size - 1 - px
+		for py in range(int(center), px + 1):
+			var v: float = (float(py) + 0.5 - center) / center
+			var texel := _sample_hit_mark(u, v, feather)
+			if texel.a <= 0.0:
+				continue
+			var mirror_y: int = size - 1 - py
+			image.set_pixel(px, py, texel)
+			image.set_pixel(py, px, texel)
+			image.set_pixel(mirror_x, py, texel)
+			image.set_pixel(mirror_y, px, texel)
+			image.set_pixel(px, mirror_y, texel)
+			image.set_pixel(py, mirror_x, texel)
+			image.set_pixel(mirror_x, mirror_y, texel)
+			image.set_pixel(mirror_y, mirror_x, texel)
+	_hit_mark_image = image
+	var canvas_texture := CanvasTexture.new()
+	canvas_texture.diffuse_texture = ImageTexture.create_from_image(image)
+	# 밉맵 없이 LINEAR 로 그린다. 실제 마커는 11~72px 이고 구운 64px 대비 최대 1.8배
+	# 축소뿐이라, 밉맵 블러보다 겹의 날을 살리는 쪽이 즉독에 유리했다(실창 캡처 대조).
+	# 필터를 CanvasTexture 에 걸어야 카드 렌더러의 공유 CanvasItem 필터를 건드리지 않는다.
+	canvas_texture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_hit_mark_bake_usec = Time.get_ticks_usec() - start_usec
+	return canvas_texture
+
+
+static func _sample_hit_mark(u: float, v: float, feather: float) -> Color:
+	var radius: float = sqrt(u * u + v * v)
+	if radius > 1.0:
+		return Color(0.0, 0.0, 0.0, 0.0)
+	# 쐐기 안에서는 정방향(+X) 스파이크와 대각(45도) 스파이크 둘만 유효하다.
+	var along_short: float = u
+	var perp_short: float = absf(v)
+	var along_long: float = (u + v) * 0.70710678
+	var perp_long: float = absf(u - v) * 0.70710678
+	var ink_star: float = maxf(
+		_hit_mark_spike(along_long, perp_long, HIT_MARK_LONG_INK, feather),
+		_hit_mark_spike(along_short, perp_short, HIT_MARK_SHORT_INK, feather)
+	)
+	var body_star: float = maxf(
+		_hit_mark_spike(along_long, perp_long, HIT_MARK_LONG_BODY, feather),
+		_hit_mark_spike(along_short, perp_short, HIT_MARK_SHORT_BODY, feather)
+	)
+	var ember_star: float = maxf(
+		_hit_mark_spike(along_long, perp_long, HIT_MARK_LONG_EMBER, feather),
+		_hit_mark_spike(along_short, perp_short, HIT_MARK_SHORT_EMBER, feather)
+	)
+	var core_star: float = _hit_mark_spike(along_long, perp_long, HIT_MARK_LONG_CORE, feather)
+	var texel := Color(0.0, 0.0, 0.0, 0.0)
+	# 1) 어둠받침 + 다트 먹 backing
+	var vignette: float = HIT_MARK_SHADE_ALPHA * (1.0 - smoothstep(HIT_MARK_SHADE_INNER, HIT_MARK_SHADE_OUTER, radius))
+	texel = _hit_mark_over(texel, HIT_MARK_INK, maxf(vignette, HIT_MARK_INK_STAR_ALPHA * ink_star))
+	# 2) 주사 광대
+	texel = _hit_mark_over(texel, HIT_MARK_CINNABAR, HIT_MARK_BLOOM_ALPHA * _hit_mark_gauss(radius, HIT_MARK_BLOOM_SIGMA))
+	# 3) 파열 몸통 / 잉걸
+	texel = _hit_mark_over(texel, HIT_MARK_CINNABAR, maxf(body_star, _hit_mark_gauss(radius, HIT_MARK_MID_SIGMA)))
+	texel = _hit_mark_over(texel, HIT_MARK_EMBER, ember_star)
+	# 4) 백열 핵 + 심
+	texel = _hit_mark_over(texel, HIT_MARK_CORE, maxf(core_star, _hit_mark_gauss(radius, HIT_MARK_CORE_SIGMA)))
+	# 5) 빛점 — 대각 다트 끝 불티
+	var tip_offset: float = along_long - HIT_MARK_TIP_SPARK.x
+	var tip: float = HIT_MARK_TIP_SPARK.z * _hit_mark_gauss(sqrt(tip_offset * tip_offset + perp_long * perp_long), HIT_MARK_TIP_SPARK.y)
+	texel = _hit_mark_over(texel, HIT_MARK_CORE, tip)
+	return texel
+
+
+static func _hit_mark_spike(along: float, perp: float, shape: Vector2, feather: float) -> float:
+	if along <= 0.0 or along >= shape.x:
+		return 0.0
+	var width: float = shape.y * (1.0 - along / shape.x)
+	if width <= 0.0:
+		return 0.0
+	return clampf((width - perp) / maxf(feather, 0.0001), 0.0, 1.0)
+
+
+static func _hit_mark_gauss(distance: float, sigma: float) -> float:
+	if sigma <= 0.0:
+		return 0.0
+	var t: float = distance / sigma
+	return exp(-t * t)
+
+
+static func _hit_mark_over(below: Color, tone: Color, alpha: float) -> Color:
+	var source: float = clampf(alpha, 0.0, 1.0)
+	if source <= 0.0:
+		return below
+	var out_alpha: float = source + below.a * (1.0 - source)
+	if out_alpha <= 0.0:
+		return Color(0.0, 0.0, 0.0, 0.0)
+	var keep: float = below.a * (1.0 - source)
+	return Color(
+		(tone.r * source + below.r * keep) / out_alpha,
+		(tone.g * source + below.g * keep) / out_alpha,
+		(tone.b * source + below.b * keep) / out_alpha,
+		out_alpha
+	)
 
 
 static func get_commando_firearm_panel_gap(scale_factor: float) -> float:
