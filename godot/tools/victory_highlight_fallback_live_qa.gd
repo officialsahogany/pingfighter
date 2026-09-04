@@ -145,28 +145,61 @@ func _run() -> void:
 		return
 	if not await _record_defeat("defeat_before_continue", DEFEAT_MATCH_FRAMES):
 		return
-	_match_flow.reset_for_continue(_owner, _registry, Callable(), Callable())
-	await _frames(4)
-	var released: Dictionary = _capture.get_debug_snapshot()
-	if bool(released.get("ready", true)) or int(released.get("owned_rid_count", -1)) != 0:
-		await _fail("continue reset did not close the frame capture owner before rematch")
-		return
-	if not await _revive_frame_lane_through_live_tick():
-		return
-	if not await _record_match("continue_rematch_victory", REMATCH_FRAMES, false):
-		return
-	var replay_capture := await _start_and_capture_replay("defeat_continue_rematch_replay")
-	if replay_capture.is_empty():
-		return
-	var final_snapshot: Dictionary = _capture.get_debug_snapshot()
-	var playback_snapshot: Dictionary = _playback.get_host_debug_snapshot()
-	print("[VictoryHighlightFallbackLiveQA] replay_capture=%s" % replay_capture)
-	print("[VictoryHighlightFallbackLiveQA] capture_snapshot=%s" % JSON.stringify(final_snapshot))
-	print("[VictoryHighlightFallbackLiveQA] payload_log=%s" % str(playback_snapshot.get("payload_log", "")))
+	var replay_captures: Array[String] = []
+	var not_prewarmed_log_count := 0
+	for reentry_index in range(2):
+		var reentry_number := reentry_index + 1
+		_match_flow.reset_for_continue(_owner, _registry, Callable(), Callable())
+		await _frames(4)
+		var released: Dictionary = _capture.get_debug_snapshot()
+		if bool(released.get("ready", true)) or int(released.get("owned_rid_count", -1)) != 0:
+			await _fail(
+				"same-stage reentry %d did not close the frame capture owner before rematch"
+				% reentry_number
+			)
+			return
+		if not await _revive_frame_lane_through_live_tick():
+			return
+		var match_label := "same_stage_reentry_%d_victory" % reentry_number
+		if not await _record_match(match_label, REMATCH_FRAMES, false):
+			return
+		var replay_label := "same_stage_reentry_%d_frame_replay" % reentry_number
+		var replay_capture := await _start_and_capture_replay(replay_label)
+		if replay_capture.is_empty():
+			return
+		var capture_snapshot: Dictionary = _capture.get_debug_snapshot()
+		var playback_snapshot: Dictionary = _playback.get_host_debug_snapshot()
+		var startup_log := str(playback_snapshot.get("startup_fallback_log", ""))
+		var payload_log := str(playback_snapshot.get("payload_log", ""))
+		if (
+			startup_log.contains("frame_lane_not_prewarmed")
+			or payload_log.contains("last_fallback_reason=frame_lane_not_prewarmed")
+		):
+			not_prewarmed_log_count += 1
+			await _fail(
+				"same-stage reentry %d emitted frame_lane_not_prewarmed after revival"
+				% reentry_number
+			)
+			return
+		replay_captures.append(replay_capture)
+		print(
+			"[VictoryHighlightFallbackLiveQA] reentry=%d replay_capture=%s"
+			% [reentry_number, replay_capture]
+		)
+		print(
+			"[VictoryHighlightFallbackLiveQA] reentry=%d capture_snapshot=%s"
+			% [reentry_number, JSON.stringify(capture_snapshot)]
+		)
+		print(
+			"[VictoryHighlightFallbackLiveQA] reentry=%d startup_fallback_log=%s payload_log=%s"
+			% [reentry_number, startup_log, payload_log]
+		)
+		_playback.reset()
+		await _frames(4)
 	print(
-		"victory_highlight_fallback_live_qa: ok defeat_continue_frame_replay=1 fallback_replays=0"
+		"victory_highlight_fallback_live_qa: ok same_stage_reentries=2 frame_replays=%d frame_lane_not_prewarmed_logs=%d fallback_replays=0 captures=%s"
+		% [replay_captures.size(), not_prewarmed_log_count, JSON.stringify(replay_captures)]
 	)
-	_playback.reset()
 	await _shutdown(0)
 
 

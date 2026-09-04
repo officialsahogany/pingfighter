@@ -13,6 +13,8 @@ const EXPECTED_GOAL_RETRY_LIMIT := 30
 
 var _failures: Array[String] = []
 var _modules: Dictionary = {}
+var _same_stage_reentry_frame_clips := 0
+var _same_stage_reentry_not_prewarmed_reasons := 0
 
 
 class TestOwner:
@@ -80,6 +82,8 @@ class RevivalPrewarm:
 
 	func prewarm_victory_highlight_frame_lane_step(owner: Object, _module_getter: Callable) -> bool:
 		calls += 1
+		if calls % 2 == 1:
+			return false
 		if capture != null and capture.has_method("install_ready_capture_pipeline_for_tests"):
 			capture.call("install_ready_capture_pipeline_for_tests", owner)
 		if recorder != null and recorder.has_method("set_frame_capture_state"):
@@ -103,6 +107,10 @@ func _run() -> void:
 	await _test_queued_goal_retry_driver_and_bounded_recovery()
 	await _test_unprewarmed_lane_diagnostic_and_state_fallback()
 	if _failures.is_empty():
+		print(
+			"victory_highlight_frame_lane_revival_smoke: same_stage_reentries=2 frame_clips=%d frame_lane_not_prewarmed=%d"
+			% [_same_stage_reentry_frame_clips, _same_stage_reentry_not_prewarmed_reasons]
+		)
 		print("victory_highlight_frame_lane_revival_smoke: ok")
 		quit(0)
 		return
@@ -129,21 +137,6 @@ func _test_continue_reset_self_heals_and_attaches_goal_frames() -> void:
 		"match_flow_controller": MatchFlowController.new(),
 		"battle_scene_match_reset_result_applier": reset_applier,
 	}
-	BattleSceneMatchFlowDriver.new().reset_for_continue(
-		owner,
-		registry,
-		Callable(),
-		Callable()
-	)
-	var released: Dictionary = capture.get_debug_snapshot()
-	_expect(
-		reset_applier.apply_calls == 1
-		and not capture.is_available()
-		and int(released.get("owned_rid_count", -1)) == 0,
-		"real continue reset must release the recorder-owned frame viewport and ready state"
-	)
-	await process_frame
-
 	var revival := RevivalPrewarm.new()
 	revival.capture = capture
 	revival.recorder = recorder
@@ -152,57 +145,95 @@ func _test_continue_reset_self_heals_and_attaches_goal_frames() -> void:
 		"battle_boot_resource_prewarm_controller": revival,
 		"victory_highlight_frame_capture_state": capture,
 	}
-	BattleSceneFrameController.new().process_idle(
-		1.0 / 60.0,
-		owner,
-		registry,
-		Callable(self, "_get_module"),
-		{
-			"is_battle_initialized": Callable(self, "_return_true"),
-			"is_stage_landing_intro_started": Callable(self, "_return_true"),
-		}
-	)
-	await process_frame
-	_expect(
-		revival.calls == 1 and capture.is_available(),
-		"live process_idle must drive one frame-lane revival step after continue reset"
-	)
-	if not capture.is_available():
-		_modules.clear()
-		owner.queue_free()
-		await process_frame
-		return
-
-	recorder.set_frame_capture_state(null)
-	_record_state_goal_history(recorder, 1.0)
-	recorder.set_frame_capture_state(capture)
 	var frame := _make_frame()
-	for index in range(60):
-		capture.store_frame_for_tests(frame, 0.20 + float(index) / 72.0)
-	var promoted := recorder.record_score_event(
-		"player",
-		{
-			"player_score": 7,
-			"boss_score": 5,
-			"deuce_mode": false,
-			"match_finished": true,
-		},
-		12,
-		"player",
-		"",
-		1.0
-	)
-	if capture.has_method("force_pending_capture_success_for_tests"):
-		capture.call("force_pending_capture_success_for_tests", frame)
-	else:
-		_expect(false, "revived capture lane must expose the pending-goal completion seam")
-	var selected: Array[Dictionary] = recorder.get_selected_victory_clips()
-	_expect(
-		promoted
-		and selected.size() == 1
-		and not (selected[0].get("frame_frames", []) as Array).is_empty(),
-		"the first post-continue player goal must attach real frame-lane payloads"
-	)
+	var frame_controller := BattleSceneFrameController.new()
+	for reentry_index in range(2):
+		BattleSceneMatchFlowDriver.new().reset_for_continue(
+			owner,
+			registry,
+			Callable(),
+			Callable()
+		)
+		var released: Dictionary = capture.get_debug_snapshot()
+		_expect(
+			reset_applier.apply_calls == reentry_index + 1
+			and not capture.is_available()
+			and int(released.get("owned_rid_count", -1)) == 0,
+			"same-stage reentry %d must release the recorder-owned frame viewport and ready state"
+			% (reentry_index + 1)
+		)
+		await process_frame
+
+		# A pending step must resume next idle tick; a ready lane must stop stepping.
+		for prewarm_tick in range(3):
+			frame_controller.process_idle(
+				1.0 / 60.0,
+				owner,
+				registry,
+				Callable(self, "_get_module"),
+				{
+					"is_battle_initialized": Callable(self, "_return_true"),
+					"is_stage_landing_intro_started": Callable(self, "_return_true"),
+				}
+			)
+			await process_frame
+			_expect(
+				revival.calls == reentry_index * 2 + mini(prewarm_tick + 1, 2)
+				and capture.is_available() == (prewarm_tick > 0),
+				"same-stage reentry %d must yield, complete, then skip a ready lane (tick %d)"
+				% [reentry_index + 1, prewarm_tick + 1]
+			)
+		_expect(
+			revival.calls == (reentry_index + 1) * 2 and capture.is_available(),
+			"live process_idle must drive frame-lane revival after same-stage reentry %d"
+			% (reentry_index + 1)
+		)
+		if not capture.is_available():
+			continue
+
+		recorder.set_frame_capture_state(null)
+		_record_state_goal_history(recorder, 1.0)
+		recorder.set_frame_capture_state(capture)
+		for index in range(60):
+			capture.store_frame_for_tests(frame, 0.20 + float(index) / 72.0)
+		var promoted := recorder.record_score_event(
+			"player",
+			{
+				"player_score": 7,
+				"boss_score": 5,
+				"deuce_mode": false,
+				"match_finished": true,
+			},
+			12,
+			"player",
+			"",
+			1.0
+		)
+		if capture.has_method("force_pending_capture_success_for_tests"):
+			capture.call("force_pending_capture_success_for_tests", frame)
+		else:
+			_expect(false, "revived capture lane must expose the pending-goal completion seam")
+		var selected: Array[Dictionary] = recorder.get_selected_victory_clips()
+		var capture_snapshot: Dictionary = capture.get_debug_snapshot()
+		var has_frame_clip := (
+			promoted
+			and selected.size() == 1
+			and not (selected[0].get("frame_frames", []) as Array).is_empty()
+		)
+		if has_frame_clip:
+			_same_stage_reentry_frame_clips += 1
+		if str(capture_snapshot.get("fallback_reason", "")) == "frame_lane_not_prewarmed":
+			_same_stage_reentry_not_prewarmed_reasons += 1
+		_expect(
+			has_frame_clip,
+			"same-stage reentry %d must attach a real frame-lane payload"
+			% (reentry_index + 1)
+		)
+		_expect(
+			str(capture_snapshot.get("fallback_reason", "")) != "frame_lane_not_prewarmed",
+			"same-stage reentry %d must not retain the frame_lane_not_prewarmed fallback reason"
+			% (reentry_index + 1)
+		)
 	recorder.reset()
 	_modules.clear()
 	owner.queue_free()

@@ -10,6 +10,7 @@ const LanguageSettingsData := preload("res://scripts/core/language_settings_data
 const MatchResetController := preload("res://scripts/core/match_reset_controller.gd")
 const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
 const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
+const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 const VictoryHighlightActorResolver := preload("res://scripts/core/victory_highlight_actor_resolver.gd")
 const VictoryHighlightPlaybackState := preload("res://scripts/core/victory_highlight_playback_state.gd")
 const VictoryHighlightRecorder := preload("res://scripts/core/victory_highlight_recorder.gd")
@@ -688,6 +689,8 @@ func _test_host_skip_f9_and_reset() -> void:
 
 
 func _test_two_victory_intercepts_and_fallback() -> void:
+	# This fixture covers the legacy result/reset route, not Tower's victory route.
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(false)
 	var owner := TestOwner.new()
 	root.add_child(owner)
 	var fixture_clips: Array[Dictionary] = [_fixture_clip()]
@@ -738,6 +741,7 @@ func _test_two_victory_intercepts_and_fallback() -> void:
 	softlock_playback.finish_for_tests()
 	_expect(softlock_loot.start_calls == 1 and softlock_result.show_calls == 1 and int(softlock_reset["value"]) == 1, "highlight finish must fall through loot failure, result failure, then reset without softlock")
 	owner.free()
+	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 
 
 func _test_frame_gate() -> void:

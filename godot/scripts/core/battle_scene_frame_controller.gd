@@ -115,6 +115,10 @@ func process_idle(
 		_perf_end(perf_logger, "process.frame.total", total_start)
 		return
 
+	# Continue resets release this match-scoped lane without restarting boot.
+	# Resume one existing staged step per tick until capture reports ready.
+	_update_victory_highlight_frame_lane_revival(owner, module_getter, perf_logger)
+
 	if _lingpet_ungated_idle_coordinator.process_ungated(
 		delta,
 		owner,
@@ -513,6 +517,36 @@ func _draw_lingpet_guardian_enhance_cutin_if_active(
 		"lingpet_guardian_enhance_cutin_overlay_host",
 		"draw.frame.lingpet_guardian_enhance_cutin",
 		perf_logger
+	)
+
+
+func _update_victory_highlight_frame_lane_revival(
+	owner: Object,
+	module_getter: Callable,
+	perf_logger: Object
+) -> void:
+	var frame_capture: Object = _get_module(module_getter, "victory_highlight_frame_capture_state")
+	if (
+		frame_capture == null
+		or not frame_capture.has_method("is_available")
+		or bool(frame_capture.is_available())
+	):
+		return
+	var prewarm_controller: Object = _get_module(
+		module_getter,
+		"battle_boot_resource_prewarm_controller"
+	)
+	if (
+		prewarm_controller == null
+		or not prewarm_controller.has_method("prewarm_victory_highlight_frame_lane_step")
+	):
+		return
+	var sample_start: int = _perf_begin(perf_logger)
+	prewarm_controller.prewarm_victory_highlight_frame_lane_step(owner, module_getter)
+	_perf_end(
+		perf_logger,
+		"process.frame.victory_highlight_frame_lane_revival",
+		sample_start
 	)
 
 

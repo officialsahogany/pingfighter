@@ -86,6 +86,17 @@ class FakeRewarmRecorder:
 		attach_calls += 1
 
 
+class FakeRewarmMythicRuntime:
+	extends RefCounted
+	var host_prewarmed := false
+
+	func prewarm_assets() -> void:
+		host_prewarmed = true
+
+	func get_venom_mist_fx_pipeline_status() -> Dictionary:
+		return {"host_prewarmed": host_prewarmed}
+
+
 class FakeCaptureDiagnostics:
 	extends RefCounted
 	var fallback_reason := "async_capture_error"
@@ -444,6 +455,8 @@ func _test_same_stage_frame_lane_rewarm() -> void:
 	_rewarm_modules = {
 		"victory_highlight_frame_capture_state": capture,
 		"victory_highlight_recorder": recorder,
+		# The cached-stage path also revalidates its battle-scoped mythic host.
+		"mythic_item_runtime": FakeRewarmMythicRuntime.new(),
 	}
 	var controller := BattleBootResourcePrewarmController.new()
 	controller.stage_runtime_resources_prewarmed_for_key = "1:dalji"
