@@ -406,7 +406,7 @@ foreach ($entry in $manifestEntries) {
 $canonicalManifestIdentity = (($manifestEntries | ForEach-Object {
     $_.Groups["id"].Value + "`t" + $_.Groups["title"].Value.Trim()
 }) -join "`n") + "`n"
-$expectedTrapManifestSha256 = "4C868303505A79721BB15ACA2FE701C1DA3D1991F2BE2DC754B46C0BBB3E05AD"
+$expectedTrapManifestSha256 = "23C646DB03A2AE56B84E79D456CCD09492E62FF3FA9DC277B5439DAA7C8F7B12"
 $actualTrapManifestSha256 = Get-Utf8Sha256 $canonicalManifestIdentity
 if ($actualTrapManifestSha256 -cne $expectedTrapManifestSha256) {
     $failures.Add("immutable GRT identity manifest hash changed: $actualTrapManifestSha256")

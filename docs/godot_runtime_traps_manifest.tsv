@@ -64,3 +64,5 @@ grt-061	Godot 하위 즉시 렌더러 Caller-Transform 초기화 트랩
 grt-062	Godot 동일-씬 전투종료 Detached-FX 부모탐색 누락 트랩
 grt-063	Godot Draw-Path No-Alloc 계약의 부트 소유자 부재 트랩 (호출자 없음 ≠ 누수 없음, 호스트가 생성될 길이 없다)
 grt-064	Godot 실창 성능 수용 로그의 교차-씬 경계·환경 혼합 트랩
+grt-065	Godot blend_add 프리멀티플라이 알파² 소멸 트랩 (rgb×alpha 를 ADD 에 넣으면 빛이 alpha² 로 죽는다)
+grt-066	Godot draw_colored_polygon 호출당 삼각분할 비용 트랩 (볼록 쿼드도 예외 없음, 4점 텍스처 쿼드는 draw_primitive)

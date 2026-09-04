@@ -678,3 +678,22 @@ Full rule: `docs/godot_runtime_traps.md`.
 - 경계 완료 스톨은 이전 모집단에 한 프레임 carry하고 playable 소급 배정을 금지한다. 유휴는 60초 뒤 닫고 입력/preview 원샷 및 초과 프레임을 정보 모집단으로 보낸다.
 - 부트 환경은 비교용으로만 남기고 첫 경계와 요약 시점의 cap/vsync/refresh/Vulkan·전용 플래그·실자산/import·F5 프로세스/경합 합집합으로 판정한다. 소스 부재와 LFS 포인터는 별도 사유다.
 - headless H는 진짜 OFF로 `off,on,off,on` 측정하며 비용은 보고만 한다. `stutter_l_live_gate_smoke.gd`는 실제 생산 오너·환경/baseline/래퍼 전제와 수집된 process-frame `pass`를 봉인한다.
+
+## GRT-065 — Godot blend_add 프리멀티플라이 알파² 소멸 트랩 (rgb×alpha 를 ADD 에 넣으면 빛이 alpha² 로 죽는다)
+
+[Full ledger](../../docs/godot_runtime_traps.md#grt-065)
+
+- 증상: ADD 발광이 실행·드로우되어도 어두운 배경에서 거의 읽히지 않으며, 경화수월 1차 캡처에서 이 상태가 확인됐다.
+- 원인: 셰이더가 `rgb *= alpha`로 프리멀티플라이한 뒤 `blend_add`가 또 alpha를 곱해 실제 기여가 `rgb × alpha²`로 감쇠한다.
+- 처방: ADD 출력 RGB를 alpha로 미리 곱하지 말고 alpha 채널로만 감쇠하며, 프리멀티플라이 출력이 필요하면 MIX로 바꾼다.
+- 검증: 실제 ADD 생산 경로를 싸게 대체하지 말고 OFF 대비 발광 델타를 픽셀 QA로 재서 최소 임계를 단언한다.
+
+## GRT-066 — Godot draw_colored_polygon 호출당 삼각분할 비용 트랩 (볼록 쿼드도 예외 없음, 4점 텍스처 쿼드는 draw_primitive)
+
+[Full ledger](../../docs/godot_runtime_traps.md#grt-066)
+
+- 실측: CB 볼록 쿼드의 `draw_colored_polygon`은 12.7µs/쿼드·+461%였고, 12→32겹에서 `draw_primitive`로 바꾸자 즉시모드 비용이 7.8% 줄었다.
+- 원인: `draw_colored_polygon`/`draw_circle`은 호출마다 `canvas_item_add_polygon`이 CPU 삼각분할과 폴리곤 버퍼 생성을 반복하며, 볼록 쿼드·삼각형도 예외가 아니다.
+- 처방: 4점 텍스처 쿼드는 재사용 정점/UV/컬러로 `draw_primitive`를 쓰고, 작은 정적 마크는 `_static_init`/부트에서 조각으로 구워 blit한다.
+- 다각형: 임의 다각형이 필요하면 프리웜에서 `Geometry2D.triangulate_polygon` 결과를 캐시해 `draw_mesh`/`draw_primitive`로 제출한다.
+- 검출: 프레임 프로파일에서 `_draw` 안의 호출 수×실측 단가를 계산하고 프리웜 blit 경로와 비교한다.

@@ -4282,3 +4282,71 @@ headless 2회 중앙값 H도 포함한다. 전제가 깨지거나 경계/60초 �
 Headless H 래퍼는 `off,on,off,on` 순서로 실행하며 OFF는
 `PINGFIGHTER_LIVE_GATE_DISABLE=1`로 실제 수집기를 끈다. 계측 비용은 OFF 반복 노이즈
 바닥에 5% 여유를 더한 단방향 느려짐 보고값일 뿐 baseline 설치 판정에는 참여하지 않는다.
+
+---
+
+<a id="grt-065"></a>
+## Godot blend_add 프리멀티플라이 알파² 소멸 트랩 (rgb×alpha 를 ADD 에 넣으면 빛이 alpha² 로 죽는다)
+
+**사건 (2026-09-04, 피드백22 CC).** 옥토선자 경화수월 절차 FX의 1차
+실창 캡처에서 필드·유리 발광이 호출되고 있었지만 어두운 배경에서 거의
+읽히지 않았다. 이전 필드 셰이더는 `blend_add`인데도 밝기 RGB를
+엔벨로프 alpha로 미리 곱해 출력했다.
+
+**메커니즘.** `blend_add`는 대상에 소스 `rgb × alpha`를 더한다. 셰이더가
+먼저 `rgb *= alpha`를 했으면 블렌드 단계에서 같은 alpha가 한 번 더 곱해져
+실제 발광은 `rgb × alpha²`로 줄어든다. alpha 0.09인 소스는 의도한
+9% 기여가 아니라 0.81%만 남아, 코드상 활성이어도 화면에서는 꺼진 것처럼 보인다.
+
+**규칙.** ADD 셰이더의 RGB는 straight color/밝기로 출력하고 투명도·페이드·
+엔벨로프 감쇠는 alpha 채널에만 반영한다. RGB를 alpha로 프리멀티플라이해야
+하는 표현은 ADD와 섞지 말고 MIX 블렌드로 바꾼다. 리뷰는 `blend_add`와
+`COLOR = vec4(rgb * alpha, alpha)` 또는 동등한 수식이 함께 있는지 우선 탐지한다.
+
+**봉인.** `feedback22_cc_alice_mirror_redesign_smoke.gd`의 `_verify_prewarm()`은
+실제 `stage3_alice_mirror_field.gdshader`와 `stage3_alice_mirror_glass.gdshader` 동적 로드
+경로를 잠그고, `_verify_layer_composition()`은 primary 경로에서 ADD 겹과 레거시
+겹 0회를 단언해 다른 렌더 경로가 결함을 가리지 못하게 한다. 알파² 수식
+자체의 가시성은 실창 `stage3_alice_mirror_visual_qa.gd`의 `_image_difference()`가
+OFF 대비 clean-active 델타 0.07 이상을, `_region_luma()`가 이전 좌표 대비
+`CC_FIELD_GAIN_MIN` 이상을 단언하여 잡는다. 구조 스모크만으로 이 픽셀 봉인을
+대체하지 않는다.
+<a id="grt-066"></a>
+## Godot draw_colored_polygon 호출당 삼각분할 비용 트랩 (볼록 쿼드도 예외 없음, 4점 텍스처 쿼드는 draw_primitive)
+
+**사건 (2026-09-04, 피드백22 CB).** 파법호신결 결계 마법진을 12겹에서
+32겹으로 확장하는 과정에서, 자기교차가 없는 4점 볼록 텍스처 쿼드도
+`draw_colored_polygon`으로 그리면 호출당 12.7µs, 대체 경로 대비 +461%의
+비용이 붙는 것을 실측했다. 쿼드를 `draw_primitive`로 바꾸자 겹이 12→32로
+늘었는데도 즉시모드 드로우는 64.7µs에서 59.6µs로 7.8% 줄었다.
+
+**증보 사건 (2026-09-05, CD 실측 병합).** 보스 스킬카드 타격 표식의
+36겹을 `draw_colored_polygon`/`draw_circle` 37회로 채우면 표식당 424µs,
+200표식 프레임은 129.75ms였다. 볼록 삼각형 하나도 약 11µs가 들었다.
+같은 표식을 부트에서 텍스처로 한 번 구워 blit하면 1.74µs/표식·
+20.83ms/프레임으로 줄었고, 폐기한 구형 `draw_line` 8회는 3.90µs였다.
+이 부트 굽기 실측의 현재 정본은 `c3e1b7722`에서 증보된 GRT-060의
+**타격 표식 굽기 규칙**이며, 066은 같은 비용 축을 교차 참조한다.
+
+**메커니즘.** `draw_colored_polygon`/`draw_circle`은 매 호출마다
+`canvas_item_add_polygon`으로 내려가 CPU 삼각분할과 인덱스/폴리곤 버퍼
+생성을 반복한다. 입력이 볼록이고 삼각분할이 성공해도 이 고정 비용은
+사라지지 않아, 겹 수×호출 수에 비례해 `_draw`의 CPU 시간을 잠식한다.
+
+**규칙.** 4점 텍스처 쿼드는 크기 4의 정점·UV·색 버퍼를 재사용해
+`draw_primitive`로 그린다. 작고 정적인 마크는 `_static_init` 또는 부트에서
+텍스처 조각으로 한 번만 구운 뒤 draw hot path에서는 blit한다. 임의
+다각형이 필요하면 프리웜 시 `Geometry2D.triangulate_polygon`의 인덱스를 캐시하고
+`draw_mesh` 또는 `draw_primitive`로 제출한다. 프레임 프로파일에서 `_draw`
+안의 호출 수에 실측 단가를 곱해 총 예산을 판정한다.
+
+GRT-006은 애니메이션된 자기교차 다각형이 **삼각분할에 실패**해
+`Invalid polygon data`와 소실된 fill을 만드는 정확성 축이다. GRT-066은 자기교차가
+없고 삼각분할이 **성공해도 매 호출 비용이 남는다**는 성능 축이다.
+
+**봉인 상태.** `perk_fusion_spellbreaker_ward_fx_smoke.gd`의
+`_verify_visual_route_switches_on_prewarm()`은 프리웜 후 생산 경로가
+`baked_fragments`임은 단언하지만, `_draw_piece()`에 `draw_colored_polygon`이
+재도입되는 것을 직접 금지하지는 않는다. 따라서 이 회귀는 **미봉인,
+정적 grep 게이트 후보**다. 후보 게이트는 생산 `_draw_piece()` 본문의
+`draw_colored_polygon` 0건과 `draw_primitive` 경로 존재를 함께 검사해야 한다.
