@@ -1,0 +1,297 @@
+extends RefCounted
+
+const TowerRpgDialogueState := preload(
+	"res://scripts/tower_ascent/tower_rpg_dialogue_state.gd"
+)
+
+const PHASE_CLOSED := "closed"
+const PHASE_INTRO := "intro"
+const PHASE_DECISION := "decision"
+const PHASE_REPLY := "reply"
+const PHASE_RESULT := "result"
+const PHASE_COMPLETED := "completed"
+
+const BASE_VIEW_SIZE := Vector2(760.0, 750.0)
+const PORTRAIT_RECT := Rect2(42.0, 118.0, 220.0, 354.0)
+const NAMEPLATE_RECT := Rect2(52.0, 430.0, 200.0, 42.0)
+const QUESTION_RECT := Rect2(286.0, 208.0, 420.0, 112.0)
+const OPTION_LEFT_RECT := Rect2(286.0, 342.0, 196.0, 62.0)
+const OPTION_RIGHT_RECT := Rect2(510.0, 342.0, 196.0, 62.0)
+const FINAL_CARD_RECT := Rect2(334.0, 126.0, 324.0, 286.0)
+
+var _enabled := false
+var _phase := PHASE_CLOSED
+var _snapshot: Dictionary = {}
+var _speaker := ""
+var _title := ""
+var _description := ""
+var _question := ""
+var _context_line := ""
+var _dialogue_scope := ""
+var _active_dialogue_lines: Array[String] = []
+var _route_ready := false
+var _dialogue_pointer_armed := false
+# One shared typewriter instance is reconfigured for intro, reply, and result.
+var _rpg_dialogue: Object = TowerRpgDialogueState.new()
+
+
+func configure(enabled: bool, modal_snapshot: Dictionary = {}) -> void:
+	reset()
+	_enabled = enabled and not modal_snapshot.is_empty()
+	if not _enabled:
+		return
+	_apply_snapshot(modal_snapshot)
+	if bool(_snapshot.get("completed", false)):
+		_phase = PHASE_COMPLETED
+		_route_ready = true
+		return
+	var intro_value: Variant = _snapshot.get("intro_lines", [])
+	var intro_lines := _string_array(intro_value)
+	if intro_lines.is_empty():
+		_phase = PHASE_DECISION
+		return
+	_phase = PHASE_INTRO
+	_dialogue_scope = PHASE_INTRO
+	_active_dialogue_lines.assign(intro_lines)
+	_rpg_dialogue.configure(_speaker, intro_lines)
+
+
+func reset() -> void:
+	_enabled = false
+	_phase = PHASE_CLOSED
+	_snapshot.clear()
+	_speaker = ""
+	_title = ""
+	_description = ""
+	_question = ""
+	_context_line = ""
+	_dialogue_scope = ""
+	_active_dialogue_lines.clear()
+	_route_ready = false
+	_dialogue_pointer_armed = false
+	_rpg_dialogue.reset()
+
+
+func is_enabled() -> bool:
+	return _enabled
+
+
+func is_dialogue_phase() -> bool:
+	return _enabled and _phase in [PHASE_INTRO, PHASE_REPLY, PHASE_RESULT]
+
+
+func is_decision_phase() -> bool:
+	return _enabled and _phase == PHASE_DECISION
+
+
+func is_completed_phase() -> bool:
+	return _enabled and _phase == PHASE_COMPLETED
+
+
+func advance_dialogue_typing(delta: float) -> bool:
+	return is_dialogue_phase() and bool(_rpg_dialogue.advance_typing(delta))
+
+
+func activate_dialogue() -> String:
+	if not is_dialogue_phase():
+		return TowerRpgDialogueState.ACTIVATION_NONE
+	var activation := str(_rpg_dialogue.activate())
+	if activation != TowerRpgDialogueState.ACTIVATION_COMPLETED:
+		return activation
+	match _phase:
+		PHASE_INTRO, PHASE_REPLY:
+			_phase = PHASE_DECISION
+			_dialogue_scope = ""
+		PHASE_RESULT:
+			_phase = PHASE_COMPLETED
+			_dialogue_scope = ""
+			_route_ready = true
+	return activation
+
+
+func begin_dialogue_press(position: Vector2, view_size: Vector2 = BASE_VIEW_SIZE) -> bool:
+	_dialogue_pointer_armed = (
+		is_dialogue_phase()
+		and _rpg_dialogue.get_input_rect(view_size).has_point(position)
+	)
+	return _dialogue_pointer_armed
+
+
+func release_dialogue_press(position: Vector2, view_size: Vector2 = BASE_VIEW_SIZE) -> bool:
+	var activated: bool = (
+		is_dialogue_phase()
+		and _dialogue_pointer_armed
+		and _rpg_dialogue.get_input_rect(view_size).has_point(position)
+	)
+	_dialogue_pointer_armed = false
+	return activated
+
+
+func begin_action_result(result: Dictionary, modal_snapshot: Dictionary) -> bool:
+	if not _enabled or not bool(result.get("accepted", false)):
+		return false
+	_apply_snapshot(modal_snapshot)
+	var lines := _string_array(result.get("presentation_lines", []))
+	var final_result := bool(_snapshot.get("completed", false))
+	if lines.is_empty():
+		_phase = PHASE_COMPLETED if final_result else PHASE_DECISION
+		_route_ready = final_result
+		_dialogue_scope = ""
+		return true
+	_phase = PHASE_RESULT if final_result else PHASE_REPLY
+	_dialogue_scope = _phase
+	_active_dialogue_lines.assign(lines)
+	_route_ready = false
+	_dialogue_pointer_armed = false
+	_rpg_dialogue.configure(_speaker, lines)
+	return true
+
+
+func take_route_ready() -> bool:
+	if not _route_ready:
+		return false
+	_route_ready = false
+	return true
+
+
+func get_action_rects(actions: Array, view_size: Vector2 = BASE_VIEW_SIZE) -> Array[Rect2]:
+	var result: Array[Rect2] = []
+	for index in range(actions.size()):
+		var rect := Rect2()
+		if is_decision_phase():
+			if index == 0:
+				rect = _scale_rect(OPTION_LEFT_RECT, view_size)
+			elif index == 1:
+				rect = _scale_rect(OPTION_RIGHT_RECT, view_size)
+		result.append(rect)
+	return result
+
+
+func build_visual_model(
+	actions: Array,
+	selected_index: int,
+	view_size: Vector2 = BASE_VIEW_SIZE
+) -> Dictionary:
+	if not _enabled:
+		return {}
+	var dialogue_model: Dictionary = (
+		_rpg_dialogue.build_visual_model(view_size)
+		if is_dialogue_phase()
+		else {}
+	)
+	var presentation := _dictionary(_snapshot.get("presentation", {}))
+	return {
+		"enabled": true,
+		"phase": _phase,
+		"dialogue_scope": _dialogue_scope,
+		"descriptor_id": str(_snapshot.get("descriptor_id", "")),
+		"speaker": _speaker,
+		"title": _title,
+		"description": _description,
+		"question": _question,
+		"context_line": _context_line,
+		"rpg_dialogue": dialogue_model,
+		"actions": actions.duplicate(true),
+		"selected_index": selected_index,
+		"final_offer": str(_snapshot.get("phase_id", "")) == "__final__",
+		"route_ready": _route_ready,
+		"portrait_kind": str(presentation.get("portrait_kind", "generic_npc")),
+		"portrait_pose": str(presentation.get("portrait_pose", "neutral")),
+		"card_title": str(presentation.get("card_title", "")),
+		"card_description": str(presentation.get("card_description", "")),
+		"portrait_rect": _scale_rect(PORTRAIT_RECT, view_size),
+		"nameplate_rect": _scale_rect(NAMEPLATE_RECT, view_size),
+		"question_rect": _scale_rect(QUESTION_RECT, view_size),
+		"final_card_rect": _scale_rect(FINAL_CARD_RECT, view_size),
+		"action_rects": get_action_rects(actions, view_size),
+	}
+
+
+func get_debug_state() -> Dictionary:
+	return {
+		"enabled": _enabled,
+		"phase": _phase,
+		"descriptor_id": str(_snapshot.get("descriptor_id", "")),
+		"phase_id": str(_snapshot.get("phase_id", "")),
+		"typing": _rpg_dialogue.is_typing(),
+		"visible_character_count": _rpg_dialogue.visible_character_count(),
+		"route_ready": _route_ready,
+		"portrait_pose": str(
+			_dictionary(_snapshot.get("presentation", {})).get("portrait_pose", "")
+		),
+	}
+
+
+func export_state() -> Dictionary:
+	if not _enabled:
+		return {}
+	return {
+		"phase": _phase,
+		"dialogue_scope": _dialogue_scope,
+		"rpg_dialogue_state": _rpg_dialogue.export_state(),
+		"dialogue_lines": _active_dialogue_lines.duplicate(),
+		"route_ready": _route_ready,
+	}
+
+
+func restore_state(value: Variant) -> bool:
+	if not _enabled or not (value is Dictionary):
+		return false
+	var state := value as Dictionary
+	var restored_phase := str(state.get("phase", ""))
+	if restored_phase not in [
+		PHASE_INTRO,
+		PHASE_DECISION,
+		PHASE_REPLY,
+		PHASE_RESULT,
+		PHASE_COMPLETED,
+	]:
+		return false
+	var dialogue_scope := str(state.get("dialogue_scope", ""))
+	if restored_phase in [PHASE_INTRO, PHASE_REPLY, PHASE_RESULT]:
+		if dialogue_scope != restored_phase:
+			return false
+		var restored_lines := _string_array(state.get("dialogue_lines", []))
+		if restored_lines.is_empty():
+			return false
+		_active_dialogue_lines.assign(restored_lines)
+		_rpg_dialogue.configure(_speaker, _active_dialogue_lines)
+		if not _rpg_dialogue.restore_state(state.get("rpg_dialogue_state", {})):
+			return false
+	else:
+		dialogue_scope = ""
+	_phase = restored_phase
+	_dialogue_scope = dialogue_scope
+	_route_ready = bool(state.get("route_ready", false)) if restored_phase == PHASE_COMPLETED else false
+	_dialogue_pointer_armed = false
+	return true
+
+
+func _apply_snapshot(modal_snapshot: Dictionary) -> void:
+	_snapshot = modal_snapshot.duplicate(true)
+	_speaker = str(_snapshot.get("speaker", ""))
+	_title = str(_snapshot.get("title", ""))
+	_description = str(_snapshot.get("description", ""))
+	_question = str(_snapshot.get("question", ""))
+	_context_line = str(_snapshot.get("context_line", ""))
+
+
+func _scale_rect(rect: Rect2, view_size: Vector2) -> Rect2:
+	var safe_size := Vector2(maxf(1.0, view_size.x), maxf(1.0, view_size.y))
+	var scale_value := minf(safe_size.x / BASE_VIEW_SIZE.x, safe_size.y / BASE_VIEW_SIZE.y)
+	var offset := (safe_size - BASE_VIEW_SIZE * scale_value) * 0.5
+	return Rect2(offset + rect.position * scale_value, rect.size * scale_value)
+
+
+func _string_array(value: Variant) -> Array[String]:
+	var result: Array[String] = []
+	if value is Array:
+		for line_value: Variant in value as Array:
+			var line := str(line_value)
+			if not line.is_empty():
+				result.append(line)
+	return result
+
+
+func _dictionary(value: Variant) -> Dictionary:
+	return (value as Dictionary).duplicate(true) if value is Dictionary else {}

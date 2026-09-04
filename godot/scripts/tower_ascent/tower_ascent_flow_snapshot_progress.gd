@@ -124,6 +124,15 @@ func restore_snapshot(
 			_reset_runtime_state()
 			return false
 	_add_history_resolution_ids(_taiji_elder_node.get_history())
+	_scripted_event_node.reset()
+	if snapshot.has("scripted_event_state"):
+		if not _scripted_event_node.restore_state(
+			snapshot.get("scripted_event_state", {}),
+			snapshot.get("scripted_event_history", [])
+		):
+			_reset_runtime_state()
+			return false
+	_add_history_resolution_ids(_scripted_event_node.get_history())
 	if not _ending_state.restore_state(snapshot.get("ending_state", {})):
 		_reset_runtime_state()
 		return false
@@ -184,10 +193,12 @@ func restore_snapshot(
 		var selected_kind := str(selected_node.get("kind", ""))
 		if selected_kind in TowerAscentMapGenerator.NONCOMBAT_NODE_KINDS:
 			if _retained_noncombat_background_kind.is_empty():
-				var current_kind := str(_get_node(_current_node_id).get("kind", ""))
-				_retain_noncombat_node_background(current_kind)
+				var current_node := _get_node(_current_node_id)
+				_retain_noncombat_node_background(
+					_resolve_background_kind_for_graph_node(current_node)
+				)
 			_prewarm_noncombat_node_background(
-				_resolve_modal_kind_for_graph_node(selected_node)
+				_resolve_background_kind_for_graph_node(selected_node)
 			)
 		else:
 			_clear_retained_noncombat_node_background()
@@ -195,8 +206,9 @@ func restore_snapshot(
 		var current_node := _get_node(_current_node_id)
 		var current_kind := str(current_node.get("kind", ""))
 		if current_kind in TowerAscentMapGenerator.NONCOMBAT_NODE_KINDS:
-			_retain_noncombat_node_background(_node_modal_kind)
-			_prewarm_noncombat_node_background(_node_modal_kind)
+			var background_kind := _resolve_background_kind_for_graph_node(current_node)
+			_retain_noncombat_node_background(background_kind)
+			_prewarm_noncombat_node_background(background_kind)
 	else:
 		_clear_retained_noncombat_node_background()
 	_selector_position = snapshot.get("selector_position", SELECTOR_ORIGIN)
@@ -241,6 +253,15 @@ func restore_snapshot(
 		):
 			if not _node_modal_state.restore_taiji_elder_presentation_state(
 				snapshot.get("taiji_elder_presentation_state", {})
+			):
+				_reset_runtime_state()
+				return false
+		elif (
+			_node_modal_kind == "scripted_event"
+			and snapshot.has("scripted_event_presentation_state")
+		):
+			if not _node_modal_state.restore_scripted_event_presentation_state(
+				snapshot.get("scripted_event_presentation_state", {})
 			):
 				_reset_runtime_state()
 				return false
@@ -403,6 +424,8 @@ func export_snapshot() -> Dictionary:
 		"question_node_pool_state": _question_node_pool.export_state(),
 		"taiji_elder_state": _taiji_elder_node.build_save_snapshot(),
 		"taiji_elder_history": _taiji_elder_node.get_history(),
+		"scripted_event_state": _scripted_event_node.export_state(),
+		"scripted_event_history": _scripted_event_node.get_history(),
 		"campfire_presentation_state": (
 			_node_modal_state.export_campfire_presentation_state()
 			if _phase == PHASE_NODE_MODAL and _node_modal_kind == "rest"
@@ -411,6 +434,11 @@ func export_snapshot() -> Dictionary:
 		"taiji_elder_presentation_state": (
 			_node_modal_state.export_taiji_elder_presentation_state()
 			if _phase == PHASE_NODE_MODAL and _node_modal_kind == "taiji_elder"
+			else {}
+		),
+		"scripted_event_presentation_state": (
+			_node_modal_state.export_scripted_event_presentation_state()
+			if _phase == PHASE_NODE_MODAL and _node_modal_kind == "scripted_event"
 			else {}
 		),
 		"ending_state": _ending_state.export_state(),

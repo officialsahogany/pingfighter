@@ -153,6 +153,8 @@ const KEY_TAIJI_ELDER_SOURCE_CARD_LABEL := "tower_ascent.node_modal.taiji_elder.
 const KEY_TAIJI_ELDER_TARGET_CARD_LABEL := "tower_ascent.node_modal.taiji_elder.card_label.target"
 const KEY_QUESTION_TITLE := "tower_ascent.node_modal.question.title"
 const KEY_QUESTION_DESCRIPTION := "tower_ascent.node_modal.question.description"
+const KEY_SCRIPTED_EVENT_TITLE := "tower_ascent.node_modal.scripted_event.title"
+const KEY_SCRIPTED_EVENT_DESCRIPTION := "tower_ascent.node_modal.scripted_event.description"
 
 const NODE_TITLE_KEYS := {
 	"shop": "tower_ascent.node_modal.shop.title",
@@ -162,6 +164,7 @@ const NODE_TITLE_KEYS := {
 	"rest": "tower_ascent.node_modal.rest.title",
 	"taiji_elder": KEY_TAIJI_ELDER_TITLE,
 	"question": KEY_QUESTION_TITLE,
+	"scripted_event": KEY_SCRIPTED_EVENT_TITLE,
 	"common_shell": "tower_ascent.node_modal.common_shell.title",
 }
 const NODE_DESCRIPTION_KEYS := {
@@ -172,11 +175,14 @@ const NODE_DESCRIPTION_KEYS := {
 	"rest": "tower_ascent.node_modal.rest.description",
 	"taiji_elder": KEY_TAIJI_ELDER_DESCRIPTION,
 	"question": KEY_QUESTION_DESCRIPTION,
+	"scripted_event": KEY_SCRIPTED_EVENT_DESCRIPTION,
 	"common_shell": "tower_ascent.node_modal.common_shell.description",
 }
 
 const TEXT_BY_LOCALE := {
 	LanguageSettings.LANGUAGE_KOREAN: {
+		KEY_SCRIPTED_EVENT_TITLE: "이야기",
+		KEY_SCRIPTED_EVENT_DESCRIPTION: "누군가 말을 건넵니다.",
 		KEY_QUESTION_TITLE: "의문의 장소",
 		KEY_QUESTION_DESCRIPTION: "무엇이 기다리는지 알 수 없습니다.",
 		KEY_TAIJI_ELDER_TITLE: "태극노인",
@@ -337,6 +343,8 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.common_shell.description": "전투가 멎은 사이, 다음 행로를 정비합니다.",
 	},
 	LanguageSettings.LANGUAGE_ENGLISH: {
+		KEY_SCRIPTED_EVENT_TITLE: "Encounter",
+		KEY_SCRIPTED_EVENT_DESCRIPTION: "Someone addresses you.",
 		KEY_QUESTION_TITLE: "Mysterious Place",
 		KEY_QUESTION_DESCRIPTION: "You cannot tell what awaits here.",
 		KEY_TAIJI_ELDER_TITLE: "Taiji Elder",
@@ -446,6 +454,8 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "This does not seem to be an ordinary campfire",
 	},
 	LanguageSettings.LANGUAGE_CHINESE: {
+		KEY_SCRIPTED_EVENT_TITLE: "邂逅",
+		KEY_SCRIPTED_EVENT_DESCRIPTION: "有人向你搭话。",
 		KEY_QUESTION_TITLE: "神秘之地",
 		KEY_QUESTION_DESCRIPTION: "无法得知这里等待着什么。",
 		KEY_TAIJI_ELDER_TITLE: "太极老人",
@@ -555,6 +565,8 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "这似乎不是普通的篝火",
 	},
 	LanguageSettings.LANGUAGE_JAPANESE: {
+		KEY_SCRIPTED_EVENT_TITLE: "邂逅",
+		KEY_SCRIPTED_EVENT_DESCRIPTION: "誰かが話しかけてきます。",
 		KEY_QUESTION_TITLE: "謎の場所",
 		KEY_QUESTION_DESCRIPTION: "何が待っているのか分かりません。",
 		KEY_TAIJI_ELDER_TITLE: "太極老人",
@@ -664,6 +676,8 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "普通の焚き火ではないようだ",
 	},
 	LanguageSettings.LANGUAGE_SPANISH: {
+		KEY_SCRIPTED_EVENT_TITLE: "Encuentro",
+		KEY_SCRIPTED_EVENT_DESCRIPTION: "Alguien se dirige a ti.",
 		KEY_QUESTION_TITLE: "Lugar misterioso",
 		KEY_QUESTION_DESCRIPTION: "No se sabe qué aguarda aquí.",
 		KEY_TAIJI_ELDER_TITLE: "Anciano del Taiji",
@@ -747,6 +761,8 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "No parece una hoguera corriente",
 	},
 	LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: {
+		KEY_SCRIPTED_EVENT_TITLE: "Encontro",
+		KEY_SCRIPTED_EVENT_DESCRIPTION: "Alguém fala com você.",
 		KEY_QUESTION_TITLE: "Lugar misterioso",
 		KEY_QUESTION_DESCRIPTION: "Não se sabe o que aguarda aqui.",
 		KEY_TAIJI_ELDER_TITLE: "Ancião do Taiji",
@@ -830,6 +846,8 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "Esta não parece ser uma fogueira comum",
 	},
 	LanguageSettings.LANGUAGE_RUSSIAN: {
+		KEY_SCRIPTED_EVENT_TITLE: "Встреча",
+		KEY_SCRIPTED_EVENT_DESCRIPTION: "Кто-то обращается к вам.",
 		KEY_QUESTION_TITLE: "Таинственное место",
 		KEY_QUESTION_DESCRIPTION: "Невозможно узнать, что здесь ожидает.",
 		KEY_TAIJI_ELDER_TITLE: "Старец Тайцзи",

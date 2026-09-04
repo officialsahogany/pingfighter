@@ -1,0 +1,331 @@
+extends RefCounted
+
+const MODAL_KIND := "scripted_event"
+const FINAL_PHASE_ID := "__final__"
+const COMPLETE_PHASE_ID := "__complete__"
+
+const REQUIRED_DESCRIPTOR_KEYS: Array[String] = [
+	"id",
+	"speaker_key",
+	"title_key",
+	"description_key",
+	"background_kind",
+	"intro_line_keys",
+	"phases",
+	"final_question_key",
+	"final_options",
+]
+const OPTIONAL_DESCRIPTOR_KEYS: Array[String] = ["presentation", "context_line_keys"]
+const REQUIRED_PHASE_KEYS: Array[String] = ["id", "question_key", "options"]
+const OPTIONAL_PHASE_KEYS: Array[String] = ["context_line_kind"]
+const REQUIRED_OPTION_KEYS: Array[String] = [
+	"action_suffix",
+	"label_key",
+	"cost",
+	"conditions",
+	"reply_key",
+	"fail_key",
+	"next_phase",
+	"effect",
+]
+const CONDITION_KEYS: Array[String] = ["open_all", "block_any"]
+const CONDITION_TERM_KEYS: Array[String] = [
+	"source",
+	"key",
+	"equals",
+	"reason_key",
+]
+const CONDITION_SOURCES: Array[String] = ["context", "answers", "history"]
+const EFFECT_KEYS: Array[String] = ["rewards", "record", "presentation"]
+const PRESENTATION_KEYS: Array[String] = [
+	"portrait_kind",
+	"portrait_pose",
+	"backdrop_top",
+	"backdrop_bottom",
+	"backdrop_accent",
+	"card_title_key",
+	"card_description_key",
+]
+
+# SE1 intentionally starts with an empty registry. Consumers are pure descriptor
+# entries added here; the runtime owner, modal allowlist, renderer dispatch, and
+# snapshot fields never grow with this dictionary.
+const DESCRIPTORS := {}
+
+var _descriptors: Dictionary = {}
+
+
+func _init(descriptor_override: Dictionary = {}) -> void:
+	_descriptors = (
+		descriptor_override.duplicate(true)
+		if not descriptor_override.is_empty()
+		else DESCRIPTORS.duplicate(true)
+	)
+
+
+func get_descriptor(event_id: String) -> Dictionary:
+	var normalized_id := event_id.strip_edges()
+	if not _descriptors.has(normalized_id):
+		return {}
+	var descriptor_value: Variant = _descriptors[normalized_id]
+	if not (descriptor_value is Dictionary):
+		return {}
+	var descriptor := descriptor_value as Dictionary
+	if not bool(validate_descriptor(descriptor).get("accepted", false)):
+		return {}
+	return descriptor.duplicate(true)
+
+
+func get_descriptor_ids() -> Array[String]:
+	var result: Array[String] = []
+	for event_id_value: Variant in _descriptors.keys():
+		var event_id := str(event_id_value)
+		if not get_descriptor(event_id).is_empty():
+			result.append(event_id)
+	result.sort()
+	return result
+
+
+func get_descriptor_for_background(background_kind: String) -> Dictionary:
+	var normalized_kind := background_kind.strip_edges().to_lower()
+	for event_id in get_descriptor_ids():
+		var descriptor := get_descriptor(event_id)
+		if str(descriptor.get("background_kind", "")).to_lower() == normalized_kind:
+			return descriptor
+	return {}
+
+
+func validate_registry() -> Dictionary:
+	var errors: Array[String] = []
+	for event_id_value: Variant in _descriptors.keys():
+		var event_id := str(event_id_value)
+		var descriptor_value: Variant = _descriptors[event_id_value]
+		if not (descriptor_value is Dictionary):
+			errors.append("descriptor_not_dictionary:%s" % event_id)
+			continue
+		var report := validate_descriptor(descriptor_value as Dictionary)
+		for error_value: Variant in report.get("errors", []):
+			errors.append("%s:%s" % [event_id, str(error_value)])
+		if str((descriptor_value as Dictionary).get("id", "")) != event_id:
+			errors.append("%s:registry_id_mismatch" % event_id)
+	return {"accepted": errors.is_empty(), "errors": errors}
+
+
+static func validate_descriptor(descriptor: Dictionary) -> Dictionary:
+	var errors: Array[String] = []
+	_validate_exact_keys(
+		descriptor,
+		REQUIRED_DESCRIPTOR_KEYS,
+		OPTIONAL_DESCRIPTOR_KEYS,
+		"descriptor",
+		errors
+	)
+	for key in ["id", "speaker_key", "title_key", "description_key", "background_kind"]:
+		if str(descriptor.get(key, "")).strip_edges().is_empty():
+			errors.append("descriptor_empty_%s" % key)
+	var intro_value: Variant = descriptor.get("intro_line_keys", null)
+	if not (intro_value is Array) or (intro_value as Array).is_empty():
+		errors.append("descriptor_empty_intro")
+	else:
+		for line_key_value: Variant in intro_value as Array:
+			if str(line_key_value).strip_edges().is_empty():
+				errors.append("descriptor_empty_intro_key")
+	var phase_ids: Array[String] = []
+	var phases_value: Variant = descriptor.get("phases", null)
+	if not (phases_value is Array):
+		errors.append("descriptor_phases_not_array")
+	else:
+		for phase_index in range((phases_value as Array).size()):
+			var phase_value: Variant = (phases_value as Array)[phase_index]
+			if not (phase_value is Dictionary):
+				errors.append("phase_not_dictionary:%d" % phase_index)
+				continue
+			var phase := phase_value as Dictionary
+			_validate_exact_keys(
+				phase,
+				REQUIRED_PHASE_KEYS,
+				OPTIONAL_PHASE_KEYS,
+				"phase:%d" % phase_index,
+				errors
+			)
+			var phase_id := str(phase.get("id", "")).strip_edges()
+			if phase_id.is_empty() or phase_id in [FINAL_PHASE_ID, COMPLETE_PHASE_ID]:
+				errors.append("phase_invalid_id:%d" % phase_index)
+			elif phase_ids.has(phase_id):
+				errors.append("phase_duplicate_id:%s" % phase_id)
+			else:
+				phase_ids.append(phase_id)
+			if str(phase.get("question_key", "")).strip_edges().is_empty():
+				errors.append("phase_empty_question:%s" % phase_id)
+			_validate_options(phase.get("options", null), "phase:%s" % phase_id, errors)
+	if str(descriptor.get("final_question_key", "")).strip_edges().is_empty():
+		errors.append("descriptor_empty_final_question")
+	_validate_options(descriptor.get("final_options", null), "final", errors)
+	_validate_next_phase_targets(descriptor, phase_ids, errors)
+	var presentation_value: Variant = descriptor.get("presentation", {})
+	if not (presentation_value is Dictionary):
+		errors.append("descriptor_presentation_not_dictionary")
+	else:
+		_validate_allowed_keys(
+			presentation_value as Dictionary,
+			PRESENTATION_KEYS,
+			"presentation",
+			errors
+		)
+	var context_keys_value: Variant = descriptor.get("context_line_keys", {})
+	if descriptor.has("context_line_keys") and not (context_keys_value is Dictionary):
+		errors.append("descriptor_context_line_keys_not_dictionary")
+	elif descriptor.has("context_line_keys"):
+		var context_keys := context_keys_value as Dictionary
+		_validate_exact_keys(
+			context_keys,
+			["perk", "guardian", "none"],
+			[],
+			"context_line_keys",
+			errors
+		)
+		for context_kind in ["perk", "guardian", "none"]:
+			if context_keys.has(context_kind) and str(
+				context_keys.get(context_kind, "")
+			).strip_edges().is_empty():
+				errors.append("context_line_keys_empty_%s" % context_kind)
+	return {"accepted": errors.is_empty(), "errors": errors}
+
+
+static func _validate_options(value: Variant, scope: String, errors: Array[String]) -> void:
+	if not (value is Array) or (value as Array).is_empty():
+		errors.append("%s_empty_options" % scope)
+		return
+	var suffixes: Array[String] = []
+	for option_index in range((value as Array).size()):
+		var option_value: Variant = (value as Array)[option_index]
+		if not (option_value is Dictionary):
+			errors.append("%s_option_not_dictionary:%d" % [scope, option_index])
+			continue
+		var option := option_value as Dictionary
+		_validate_exact_keys(
+			option,
+			REQUIRED_OPTION_KEYS,
+			[],
+			"%s_option:%d" % [scope, option_index],
+			errors
+		)
+		var suffix := str(option.get("action_suffix", "")).strip_edges()
+		if suffix.is_empty():
+			errors.append("%s_empty_action_suffix:%d" % [scope, option_index])
+		elif suffixes.has(suffix):
+			errors.append("%s_duplicate_action_suffix:%s" % [scope, suffix])
+		else:
+			suffixes.append(suffix)
+		for key in ["label_key", "reply_key", "fail_key", "next_phase"]:
+			if str(option.get(key, "")).strip_edges().is_empty():
+				errors.append("%s_empty_%s:%s" % [scope, key, suffix])
+		for dictionary_key in ["cost", "conditions", "effect"]:
+			if not (option.get(dictionary_key, null) is Dictionary):
+				errors.append("%s_%s_not_dictionary:%s" % [scope, dictionary_key, suffix])
+		_validate_conditions(option.get("conditions", {}), scope, suffix, errors)
+		_validate_effect(option.get("effect", {}), scope, suffix, errors)
+
+
+static func _validate_conditions(
+	value: Variant,
+	scope: String,
+	suffix: String,
+	errors: Array[String]
+) -> void:
+	if not (value is Dictionary):
+		return
+	var conditions := value as Dictionary
+	_validate_allowed_keys(conditions, CONDITION_KEYS, "%s_conditions:%s" % [scope, suffix], errors)
+	for lane in CONDITION_KEYS:
+		var terms_value: Variant = conditions.get(lane, [])
+		if not (terms_value is Array):
+			errors.append("%s_%s_not_array:%s" % [scope, lane, suffix])
+			continue
+		for term_index in range((terms_value as Array).size()):
+			var term_value: Variant = (terms_value as Array)[term_index]
+			if not (term_value is Dictionary):
+				errors.append("%s_%s_term_not_dictionary:%d" % [scope, lane, term_index])
+				continue
+			var term := term_value as Dictionary
+			_validate_exact_keys(
+				term,
+				CONDITION_TERM_KEYS,
+				[],
+				"%s_%s_term:%d" % [scope, lane, term_index],
+				errors
+			)
+			if str(term.get("source", "")) not in CONDITION_SOURCES:
+				errors.append("%s_%s_unknown_source:%d" % [scope, lane, term_index])
+			if str(term.get("key", "")).strip_edges().is_empty():
+				errors.append("%s_%s_empty_key:%d" % [scope, lane, term_index])
+			if str(term.get("reason_key", "")).strip_edges().is_empty():
+				errors.append("%s_%s_empty_reason:%d" % [scope, lane, term_index])
+
+
+static func _validate_effect(
+	value: Variant,
+	scope: String,
+	suffix: String,
+	errors: Array[String]
+) -> void:
+	if not (value is Dictionary):
+		return
+	var effect := value as Dictionary
+	_validate_allowed_keys(effect, EFFECT_KEYS, "%s_effect:%s" % [scope, suffix], errors)
+	for key in effect.keys():
+		if not (effect.get(key, null) is Dictionary):
+			errors.append("%s_effect_%s_not_dictionary:%s" % [scope, str(key), suffix])
+
+
+static func _validate_next_phase_targets(
+	descriptor: Dictionary,
+	phase_ids: Array[String],
+	errors: Array[String]
+) -> void:
+	var phases_value: Variant = descriptor.get("phases", [])
+	if phases_value is Array:
+		for phase_value: Variant in phases_value as Array:
+			if not (phase_value is Dictionary):
+				continue
+			for option_value: Variant in (phase_value as Dictionary).get("options", []):
+				if not (option_value is Dictionary):
+					continue
+				var next_phase := str((option_value as Dictionary).get("next_phase", ""))
+				if next_phase != FINAL_PHASE_ID and not phase_ids.has(next_phase):
+					errors.append("unknown_next_phase:%s" % next_phase)
+	var final_value: Variant = descriptor.get("final_options", [])
+	if final_value is Array:
+		for option_value: Variant in final_value as Array:
+			if (
+				option_value is Dictionary
+				and str((option_value as Dictionary).get("next_phase", "")) != COMPLETE_PHASE_ID
+			):
+				errors.append("final_option_must_complete")
+
+
+static func _validate_exact_keys(
+	value: Dictionary,
+	required: Array[String],
+	optional: Array[String],
+	scope: String,
+	errors: Array[String]
+) -> void:
+	for key in required:
+		if not value.has(key):
+			errors.append("%s_missing_%s" % [scope, key])
+	var allowed := required.duplicate()
+	allowed.append_array(optional)
+	_validate_allowed_keys(value, allowed, scope, errors)
+
+
+static func _validate_allowed_keys(
+	value: Dictionary,
+	allowed: Array[String],
+	scope: String,
+	errors: Array[String]
+) -> void:
+	for key_value: Variant in value.keys():
+		var key := str(key_value)
+		if not allowed.has(key):
+			errors.append("%s_unknown_%s" % [scope, key])

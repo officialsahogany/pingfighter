@@ -347,6 +347,20 @@ func execute_node_action(action_id: String, requested_resolution_id: String = ""
 				"reason": "taiji_elder_sequence_incomplete",
 			}
 		return _execute_taiji_elder_action(action_id, requested_resolution_id)
+	if (
+		_node_modal_kind == "scripted_event"
+		and action_id.begins_with("scripted_event:")
+	):
+		if (
+			_node_modal_state == null
+			or not _node_modal_state.is_scripted_event_decision_phase()
+		):
+			return {
+				"accepted": false,
+				"applied": false,
+				"reason": "scripted_event_sequence_incomplete",
+			}
+		return _execute_scripted_event_action(action_id, requested_resolution_id)
 	return {"accepted": false, "reason": "unknown_node_action"}
 
 func _open_node_modal() -> void:
@@ -354,6 +368,7 @@ func _open_node_modal() -> void:
 	# it even if a future transition path opens the card early (GRT-019/GRT-058).
 	_floor_reveal_state.cancel()
 	_prepare_taiji_elder_visit()
+	_prepare_scripted_event_visit()
 	_node_modal_state.open(
 		_current_node_id,
 		_node_modal_kind,
@@ -367,6 +382,7 @@ func _open_node_modal() -> void:
 	_configure_guardian_spring_presentation()
 	_configure_campfire_presentation()
 	_configure_taiji_elder_presentation()
+	_configure_scripted_event_presentation()
 	_prepare_training_stats_panel()
 	var shop_inventory := _get_shop_inventory_entry()
 	if _node_modal_kind == "shop" and (
@@ -412,6 +428,11 @@ func _prewarm_shop_trade_cells() -> void:
 
 func _handle_node_modal_input(event: InputEvent) -> void:
 	var view_size := _get_node_modal_view_size()
+	if (
+		_node_modal_kind == "scripted_event"
+		and _handle_scripted_event_owned_input(event, view_size)
+	):
+		return
 	if (
 		_node_modal_kind == "taiji_elder"
 		and _handle_taiji_elder_owned_input(event, view_size)
@@ -710,6 +731,50 @@ func _handle_taiji_elder_owned_input(event: InputEvent, view_size: Vector2) -> b
 	return true
 
 
+func _handle_scripted_event_owned_input(event: InputEvent, view_size: Vector2) -> bool:
+	if (
+		_node_modal_state == null
+		or not _node_modal_state.has_scripted_event_presentation()
+	):
+		return false
+	if _node_modal_state.is_scripted_event_dialogue_phase():
+		if event is InputEventKey:
+			var key_event := event as InputEventKey
+			if (
+				key_event.pressed
+				and not key_event.echo
+				and key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
+			):
+				_node_modal_state.advance_scripted_event_dialogue()
+		elif event is InputEventMouseButton:
+			var mouse_event := event as InputEventMouseButton
+			if mouse_event.button_index == MOUSE_BUTTON_LEFT:
+				if mouse_event.pressed:
+					_node_modal_state.begin_scripted_event_dialogue_press(
+						mouse_event.position,
+						view_size
+					)
+				elif _node_modal_state.release_scripted_event_dialogue_press(
+					mouse_event.position,
+					view_size
+				):
+					_node_modal_state.advance_scripted_event_dialogue()
+		elif event is InputEventScreenTouch:
+			var touch_event := event as InputEventScreenTouch
+			if touch_event.pressed:
+				_node_modal_state.begin_scripted_event_dialogue_press(
+					touch_event.position,
+					view_size
+				)
+			elif _node_modal_state.release_scripted_event_dialogue_press(
+				touch_event.position,
+				view_size
+			):
+				_node_modal_state.advance_scripted_event_dialogue()
+		return true
+	return not _node_modal_state.is_scripted_event_decision_phase()
+
+
 func _handle_training_timing_owned_input(event: InputEvent) -> void:
 	# GRT-019/GRT-022: while the gauge owns input, no press can arm another card,
 	# page control, or the end-work footer. The stop happens on the new press, so
@@ -864,6 +929,16 @@ func _try_enter_route_aim_from_node_modal() -> bool:
 			)
 		)
 		return false
+	if (
+		_node_modal_kind == "scripted_event"
+		and not _scripted_event_node.has_committed_choice(_current_node_id)
+	):
+		_node_modal_state.set_status_text(
+			TowerAscentNodeModalLocalization.text(
+				TowerAscentNodeModalLocalization.KEY_STATUS_DISABLED
+			)
+		)
+		return false
 	_guardian_spring_auto_route_pending = false
 	_guardian_spring_auto_route_elapsed_sec = 0.0
 	_guardian_spring_auto_route_update_count = 0
@@ -978,6 +1053,32 @@ func _configure_taiji_elder_presentation() -> void:
 	)
 
 
+func _current_scripted_event_id() -> String:
+	var resolution: Dictionary = _question_node_pool.get_resolved_node(_current_node_id)
+	return str(resolution.get("event_id", ""))
+
+
+func _prepare_scripted_event_visit() -> void:
+	if _node_modal_kind != "scripted_event":
+		return
+	_scripted_event_node.begin_visit(
+		_current_scripted_event_id(),
+		_current_node_id,
+		_map_seed,
+		_active_owner,
+		_active_registry,
+		_guardian_spring_node.export_state()
+	)
+
+
+func _configure_scripted_event_presentation() -> void:
+	if _node_modal_kind != "scripted_event" or _node_modal_state == null:
+		return
+	_node_modal_state.configure_scripted_event_presentation(
+		_scripted_event_node.get_modal_snapshot(_current_node_id)
+	)
+
+
 func _mark_taiji_elder_confirmation_ready_if_requested() -> bool:
 	if (
 		_node_modal_kind != "taiji_elder"
@@ -1017,7 +1118,34 @@ func _build_node_modal_actions() -> Array[Dictionary]:
 		return _build_rest_actions()
 	if _node_modal_kind == "taiji_elder":
 		return _build_taiji_elder_actions()
+	if _node_modal_kind == "scripted_event":
+		return _scripted_event_node.build_actions(_current_node_id)
 	return []
+
+
+func _execute_scripted_event_action(
+	action_id: String,
+	requested_resolution_id: String = ""
+) -> Dictionary:
+	var resolution_id := requested_resolution_id.strip_edges()
+	if resolution_id.is_empty():
+		resolution_id = _make_resolution_id(_current_node_id, action_id)
+	var result: Dictionary = _scripted_event_node.execute_action(
+		action_id,
+		resolution_id,
+		_current_node_id,
+		_run_state,
+		_resolution_ids
+	)
+	_node_modal_state.set_actions(_build_node_modal_actions())
+	_node_modal_state.set_balances(_run_state.export_economy())
+	if bool(result.get("accepted", false)):
+		_node_modal_state.begin_scripted_event_action_result(
+			result,
+			_scripted_event_node.get_modal_snapshot(_current_node_id)
+		)
+	_node_modal_state.set_status_text(_player_facing_node_status(result))
+	return result
 
 
 func _build_taiji_elder_actions() -> Array[Dictionary]:
@@ -1424,6 +1552,16 @@ func _complete_taiji_elder_presentation_if_ready() -> bool:
 		_node_modal_kind != "taiji_elder"
 		or _node_modal_state == null
 		or not _node_modal_state.take_completed_taiji_elder_route()
+	):
+		return false
+	return _try_enter_route_aim_from_node_modal()
+
+
+func _complete_scripted_event_presentation_if_ready() -> bool:
+	if (
+		_node_modal_kind != "scripted_event"
+		or _node_modal_state == null
+		or not _node_modal_state.take_completed_scripted_event_route()
 	):
 		return false
 	return _try_enter_route_aim_from_node_modal()

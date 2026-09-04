@@ -1,0 +1,588 @@
+extends RefCounted
+
+const TowerScriptedEventCatalog := preload(
+	"res://scripts/tower_ascent/tower_scripted_event_catalog.gd"
+)
+const TowerAscentNodeActionTransaction := preload(
+	"res://scripts/tower_ascent/tower_ascent_node_action_transaction.gd"
+)
+const TowerAscentNodeModalLocalization := preload(
+	"res://scripts/tower_ascent/tower_ascent_node_modal_localization.gd"
+)
+const TowerAscentTaijiElderNode := preload(
+	"res://scripts/tower_ascent/tower_ascent_taiji_elder_node.gd"
+)
+const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
+
+const STATE_VERSION := 1
+const ACTION_PREFIX := "scripted_event:"
+const CONTEXT_LINE_OWNED_SOURCE := "owned_source"
+const CONTEXT_KIND_PERK := "perk"
+const CONTEXT_KIND_GUARDIAN := "guardian"
+const CONTEXT_KIND_NONE := "none"
+
+var _catalog: Object
+var _transaction: Object = TowerAscentNodeActionTransaction.new()
+var _taiji_source_reader: Object = TowerAscentTaijiElderNode.new()
+var _visits_by_node_id: Dictionary = {}
+var _history: Array[Dictionary] = []
+
+
+func _init(catalog: Object = null) -> void:
+	_catalog = catalog if catalog != null else TowerScriptedEventCatalog.new()
+
+
+func reset() -> void:
+	_visits_by_node_id.clear()
+	_history.clear()
+
+
+func begin_visit(
+	descriptor_id: String,
+	node_id: String,
+	map_seed: int,
+	owner: Object = null,
+	registry: Object = null,
+	guardian_state: Dictionary = {},
+	context_override: Dictionary = {}
+) -> Dictionary:
+	var normalized_descriptor_id := descriptor_id.strip_edges()
+	var normalized_node_id := node_id.strip_edges()
+	var descriptor: Dictionary = _catalog.get_descriptor(normalized_descriptor_id)
+	if descriptor.is_empty():
+		return _rejected("unknown_scripted_event")
+	if normalized_node_id.is_empty():
+		return _rejected("invalid_node_id")
+	if _visits_by_node_id.has(normalized_node_id):
+		return get_modal_snapshot(normalized_node_id)
+	var prior_record: Dictionary = _find_history_record(normalized_node_id)
+	if not prior_record.is_empty():
+		var completed_visit := {
+			"descriptor_id": normalized_descriptor_id,
+			"node_id": normalized_node_id,
+			"map_seed": map_seed,
+			"current_phase_id": TowerScriptedEventCatalog.COMPLETE_PHASE_ID,
+			"answers": _dictionary(prior_record.get("answers", {})),
+			"context": _dictionary(prior_record.get("context", {})),
+			"presentation": _dictionary(prior_record.get("presentation", {})),
+			"choice_committed": true,
+			"completed": true,
+		}
+		_visits_by_node_id[normalized_node_id] = completed_visit
+		return get_modal_snapshot(normalized_node_id)
+	var phases_value: Variant = descriptor.get("phases", [])
+	var phases := phases_value as Array if phases_value is Array else []
+	var first_phase_id := (
+		str((phases[0] as Dictionary).get("id", ""))
+		if not phases.is_empty() and phases[0] is Dictionary
+		else TowerScriptedEventCatalog.FINAL_PHASE_ID
+	)
+	var visit := {
+		"descriptor_id": normalized_descriptor_id,
+		"node_id": normalized_node_id,
+		"map_seed": map_seed,
+		"current_phase_id": first_phase_id,
+		"answers": {},
+		"context": _build_visit_context(
+			map_seed,
+			normalized_node_id,
+			owner,
+			registry,
+			guardian_state,
+			context_override
+		),
+		"presentation": {
+			"portrait_pose": str(
+				_dictionary(descriptor.get("presentation", {})).get(
+					"portrait_pose",
+					"closed_sleeve"
+				)
+			),
+		},
+		"choice_committed": false,
+		"completed": false,
+	}
+	_visits_by_node_id[normalized_node_id] = visit
+	return get_modal_snapshot(normalized_node_id)
+
+
+func get_modal_snapshot(node_id: String) -> Dictionary:
+	var visit: Dictionary = _get_visit(node_id)
+	if visit.is_empty():
+		return {}
+	var descriptor: Dictionary = _catalog.get_descriptor(str(visit.get("descriptor_id", "")))
+	if descriptor.is_empty():
+		return {}
+	var phase: Dictionary = _get_current_phase(descriptor, visit)
+	var context := _dictionary(visit.get("context", {}))
+	var context_line := ""
+	if str(phase.get("context_line_kind", "")) == CONTEXT_LINE_OWNED_SOURCE:
+		var context_kind := str(context.get("kind", CONTEXT_KIND_NONE))
+		var context_line_keys := _dictionary(descriptor.get("context_line_keys", {}))
+		context_line = TowerAscentNodeModalLocalization.text(
+			str(context_line_keys.get(context_kind, context_line_keys.get(CONTEXT_KIND_NONE, ""))),
+			{"name": str(context.get("name", ""))}
+		)
+	var presentation := _dictionary(descriptor.get("presentation", {}))
+	presentation.merge(_dictionary(visit.get("presentation", {})), true)
+	presentation["card_title"] = TowerAscentNodeModalLocalization.text(
+		str(presentation.get("card_title_key", ""))
+	)
+	presentation["card_description"] = TowerAscentNodeModalLocalization.text(
+		str(presentation.get("card_description_key", ""))
+	)
+	return {
+		"accepted": true,
+		"descriptor_id": str(descriptor.get("id", "")),
+		"node_id": str(visit.get("node_id", "")),
+		"background_kind": str(descriptor.get("background_kind", "")),
+		"speaker": TowerAscentNodeModalLocalization.text(str(descriptor.get("speaker_key", ""))),
+		"title": TowerAscentNodeModalLocalization.text(str(descriptor.get("title_key", ""))),
+		"description": TowerAscentNodeModalLocalization.text(
+			str(descriptor.get("description_key", ""))
+		),
+		"intro_lines": _localized_lines(descriptor.get("intro_line_keys", [])),
+		"phase_id": str(visit.get("current_phase_id", "")),
+		"question": TowerAscentNodeModalLocalization.text(str(phase.get("question_key", ""))),
+		"context_line": context_line,
+		"context": context,
+		"answers": _dictionary(visit.get("answers", {})),
+		"presentation": presentation,
+		"choice_committed": bool(visit.get("choice_committed", false)),
+		"completed": bool(visit.get("completed", false)),
+	}
+
+
+func build_actions(node_id: String, condition_context: Dictionary = {}) -> Array[Dictionary]:
+	var visit: Dictionary = _get_visit(node_id)
+	if visit.is_empty() or bool(visit.get("completed", false)):
+		return []
+	var descriptor: Dictionary = _catalog.get_descriptor(str(visit.get("descriptor_id", "")))
+	var phase: Dictionary = _get_current_phase(descriptor, visit)
+	var options_value: Variant = phase.get("options", [])
+	if not (options_value is Array):
+		return []
+	var actions: Array[Dictionary] = []
+	for option_value: Variant in options_value as Array:
+		if not (option_value is Dictionary):
+			continue
+		var option := option_value as Dictionary
+		actions.append(_build_action(descriptor, visit, option, condition_context))
+	return actions
+
+
+func execute_action(
+	action_id: String,
+	resolution_id: String,
+	node_id: String,
+	run_state: Object,
+	committed_resolution_ids: Dictionary,
+	condition_context: Dictionary = {}
+) -> Dictionary:
+	var visit: Dictionary = _get_visit(node_id)
+	if visit.is_empty():
+		return _rejected("scripted_event_visit_missing")
+	var descriptor: Dictionary = _catalog.get_descriptor(str(visit.get("descriptor_id", "")))
+	var expected_prefix := "%s%s:" % [ACTION_PREFIX, str(descriptor.get("id", ""))]
+	if not action_id.begins_with(expected_prefix):
+		return _rejected("unknown_scripted_event_action")
+	var phase: Dictionary = _get_current_phase(descriptor, visit)
+	var option: Dictionary = _find_option(phase, action_id.trim_prefix(expected_prefix))
+	if option.is_empty():
+		return _rejected("unknown_scripted_event_action")
+	var built_action: Dictionary = _build_action(descriptor, visit, option, condition_context)
+	if not bool(built_action.get("enabled", false)):
+		return {
+			"accepted": false,
+			"applied": false,
+			"reason": str(built_action.get("disabled_reason", "condition_failed")),
+			"message": str(built_action.get("unavailable_reason", "")),
+			"presentation_lines": [str(built_action.get("unavailable_reason", ""))],
+		}
+	var phase_id := str(visit.get("current_phase_id", ""))
+	if phase_id != TowerScriptedEventCatalog.FINAL_PHASE_ID:
+		var answers := _dictionary(visit.get("answers", {}))
+		answers[phase_id] = str(option.get("action_suffix", ""))
+		visit["answers"] = answers
+		_apply_presentation_effect(visit, _dictionary(option.get("effect", {})))
+		visit["current_phase_id"] = str(option.get("next_phase", ""))
+		_visits_by_node_id[str(visit.get("node_id", ""))] = visit
+		var reply := TowerAscentNodeModalLocalization.text(str(option.get("reply_key", "")))
+		return {
+			"accepted": true,
+			"applied": false,
+			"reason": "phase_advanced",
+			"record": {
+				"descriptor_id": str(descriptor.get("id", "")),
+				"node_id": str(visit.get("node_id", "")),
+				"phase_id": phase_id,
+				"answer": str(option.get("action_suffix", "")),
+			},
+			"message": reply,
+			"presentation_lines": [reply] if not reply.is_empty() else [],
+			"modal_snapshot": get_modal_snapshot(node_id),
+		}
+	var normalized_resolution_id := resolution_id.strip_edges()
+	var cost := _dictionary(option.get("cost", {}))
+	var effect := _dictionary(option.get("effect", {}))
+	var result: Dictionary = _transaction.apply_once(
+		normalized_resolution_id,
+		cost,
+		_dictionary(effect.get("rewards", {})),
+		run_state,
+		committed_resolution_ids
+	)
+	var existing_record: Dictionary = _find_history_resolution(normalized_resolution_id)
+	if bool(result.get("applied", false)):
+		_apply_presentation_effect(visit, effect)
+		var effect_record := _dictionary(effect.get("record", {}))
+		var record := {
+			"descriptor_id": str(descriptor.get("id", "")),
+			"node_id": str(visit.get("node_id", "")),
+			"node_resolution_id": str(result.get("node_resolution_id", normalized_resolution_id)),
+			"action_id": action_id,
+			"answers": _dictionary(visit.get("answers", {})),
+			"context": _dictionary(visit.get("context", {})),
+			"presentation": _dictionary(visit.get("presentation", {})),
+		}
+		record.merge(effect_record, true)
+		_history.append(record)
+		existing_record = record
+		visit["choice_committed"] = true
+		visit["completed"] = true
+		visit["current_phase_id"] = TowerScriptedEventCatalog.COMPLETE_PHASE_ID
+		_visits_by_node_id[str(visit.get("node_id", ""))] = visit
+	if not existing_record.is_empty():
+		result["record"] = existing_record.duplicate(true)
+	var message_key := (
+		str(option.get("reply_key", ""))
+		if bool(result.get("accepted", false))
+		else str(option.get("fail_key", ""))
+	)
+	var message := TowerAscentNodeModalLocalization.text(message_key)
+	result["message"] = message
+	result["presentation_lines"] = [message] if not message.is_empty() else []
+	result["modal_snapshot"] = get_modal_snapshot(node_id)
+	return result
+
+
+func has_committed_choice(node_id: String) -> bool:
+	var visit: Dictionary = _get_visit(node_id)
+	return bool(visit.get("choice_committed", false)) if not visit.is_empty() else false
+
+
+func has_history_flag(key: String, expected: Variant = true) -> bool:
+	for record in _history:
+		if record.get(key, null) == expected:
+			return true
+	return false
+
+
+func get_history() -> Array[Dictionary]:
+	return _history.duplicate(true)
+
+
+func export_state() -> Dictionary:
+	var visits: Array[Dictionary] = []
+	var node_ids: Array[String] = []
+	for node_id_value: Variant in _visits_by_node_id.keys():
+		node_ids.append(str(node_id_value))
+	node_ids.sort()
+	for node_id in node_ids:
+		visits.append((_visits_by_node_id[node_id] as Dictionary).duplicate(true))
+	return {"version": STATE_VERSION, "visits": visits}
+
+
+func restore_state(state_value: Variant, history_value: Variant = []) -> bool:
+	if not (state_value is Dictionary) or not (history_value is Array):
+		return false
+	var state := state_value as Dictionary
+	if int(state.get("version", 0)) != STATE_VERSION:
+		return false
+	var visits_value: Variant = state.get("visits", [])
+	if not (visits_value is Array):
+		return false
+	var restored_visits: Dictionary = {}
+	for visit_value: Variant in visits_value as Array:
+		if not (visit_value is Dictionary):
+			return false
+		var visit := (visit_value as Dictionary).duplicate(true)
+		var node_id := str(visit.get("node_id", "")).strip_edges()
+		var descriptor_id := str(visit.get("descriptor_id", "")).strip_edges()
+		if (
+			node_id.is_empty()
+			or restored_visits.has(node_id)
+			or _catalog.get_descriptor(descriptor_id).is_empty()
+		):
+			return false
+		restored_visits[node_id] = visit
+	var restored_history: Array[Dictionary] = []
+	var resolution_ids: Dictionary = {}
+	for record_value: Variant in history_value as Array:
+		if not (record_value is Dictionary):
+			return false
+		var record := (record_value as Dictionary).duplicate(true)
+		var resolution_id := str(record.get("node_resolution_id", "")).strip_edges()
+		if (
+			resolution_id.is_empty()
+			or resolution_ids.has(resolution_id)
+			or _catalog.get_descriptor(str(record.get("descriptor_id", ""))).is_empty()
+		):
+			return false
+		resolution_ids[resolution_id] = true
+		restored_history.append(record)
+	_visits_by_node_id = restored_visits
+	_history.assign(restored_history)
+	return true
+
+
+func _build_action(
+	descriptor: Dictionary,
+	visit: Dictionary,
+	option: Dictionary,
+	condition_context: Dictionary
+) -> Dictionary:
+	var conditions := _dictionary(option.get("conditions", {}))
+	var condition_result: Dictionary = _evaluate_conditions(conditions, visit, condition_context)
+	var cost := _dictionary(option.get("cost", {}))
+	var suffix := str(option.get("action_suffix", ""))
+	var enabled := bool(condition_result.get("enabled", true))
+	return {
+		"id": "%s%s:%s" % [ACTION_PREFIX, str(descriptor.get("id", "")), suffix],
+		"label": TowerAscentNodeModalLocalization.text(str(option.get("label_key", ""))),
+		"cost_text": _cost_text(cost),
+		"price_text": "",
+		"cost_gold": maxi(0, int(cost.get("gold", 0))),
+		"enabled": enabled,
+		"disabled_reason": str(condition_result.get("reason", "")),
+		"unavailable_reason": str(condition_result.get("message", "")),
+		"first_visit_spoiler_gate": false,
+		"payload": {
+			"descriptor_id": str(descriptor.get("id", "")),
+			"action_suffix": suffix,
+			"phase_id": str(visit.get("current_phase_id", "")),
+			"cost": cost,
+			"conditions": conditions,
+			"reply_key": str(option.get("reply_key", "")),
+			"fail_key": str(option.get("fail_key", "")),
+			"next_phase": str(option.get("next_phase", "")),
+			"effect": _dictionary(option.get("effect", {})),
+		},
+	}
+
+
+func _evaluate_conditions(
+	conditions: Dictionary,
+	visit: Dictionary,
+	condition_context: Dictionary
+) -> Dictionary:
+	for term_value: Variant in conditions.get("open_all", []):
+		if not (term_value is Dictionary):
+			continue
+		var term := term_value as Dictionary
+		if not _condition_matches(term, visit, condition_context):
+			return _condition_rejection("opening_condition_unmet", term)
+	for term_value: Variant in conditions.get("block_any", []):
+		if not (term_value is Dictionary):
+			continue
+		var term := term_value as Dictionary
+		if _condition_matches(term, visit, condition_context):
+			return _condition_rejection("blocking_condition_met", term)
+	return {"enabled": true, "reason": "", "message": ""}
+
+
+func _condition_matches(
+	term: Dictionary,
+	visit: Dictionary,
+	condition_context: Dictionary
+) -> bool:
+	var source := str(term.get("source", ""))
+	var key := str(term.get("key", ""))
+	var expected: Variant = term.get("equals", true)
+	match source:
+		"context":
+			return condition_context.get(key, null) == expected
+		"answers":
+			return _dictionary(visit.get("answers", {})).get(key, null) == expected
+		"history":
+			return has_history_flag(key, expected)
+	return false
+
+
+func _condition_rejection(reason: String, term: Dictionary) -> Dictionary:
+	var reason_key := str(term.get("reason_key", ""))
+	return {
+		"enabled": false,
+		"reason": reason,
+		"message": TowerAscentNodeModalLocalization.text(reason_key),
+	}
+
+
+func _get_current_phase(descriptor: Dictionary, visit: Dictionary) -> Dictionary:
+	var phase_id := str(visit.get("current_phase_id", ""))
+	if phase_id == TowerScriptedEventCatalog.FINAL_PHASE_ID:
+		return {
+			"id": TowerScriptedEventCatalog.FINAL_PHASE_ID,
+			"question_key": str(descriptor.get("final_question_key", "")),
+			"options": descriptor.get("final_options", []),
+		}
+	var phases_value: Variant = descriptor.get("phases", [])
+	if phases_value is Array:
+		for phase_value: Variant in phases_value as Array:
+			if (
+				phase_value is Dictionary
+				and str((phase_value as Dictionary).get("id", "")) == phase_id
+			):
+				return (phase_value as Dictionary).duplicate(true)
+	return {}
+
+
+func _find_option(phase: Dictionary, action_suffix: String) -> Dictionary:
+	var options_value: Variant = phase.get("options", [])
+	if options_value is Array:
+		for option_value: Variant in options_value as Array:
+			if (
+				option_value is Dictionary
+				and str((option_value as Dictionary).get("action_suffix", "")) == action_suffix
+			):
+				return (option_value as Dictionary).duplicate(true)
+	return {}
+
+
+func _build_visit_context(
+	map_seed: int,
+	node_id: String,
+	owner: Object,
+	registry: Object,
+	guardian_state: Dictionary,
+	context_override: Dictionary
+) -> Dictionary:
+	if not context_override.is_empty():
+		return context_override.duplicate(true)
+	var candidate_ids: Array[String] = _taiji_source_reader.build_visible_source_candidate_ids(
+		owner,
+		registry
+	)
+	if not candidate_ids.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = _stable_context_seed(map_seed, node_id)
+		var source_id := candidate_ids[rng.randi_range(0, candidate_ids.size() - 1)]
+		var runtime_catalog: Object = _get_registry_instance(registry, "runtime_perk_catalog")
+		if runtime_catalog == null:
+			runtime_catalog = RuntimePerkCatalog.new()
+		var source_data: Dictionary = {}
+		if runtime_catalog.has_method("get_perk_data"):
+			var source_value: Variant = runtime_catalog.call("get_perk_data", source_id)
+			if source_value is Dictionary:
+				source_data = source_value as Dictionary
+		return {
+			"kind": CONTEXT_KIND_PERK,
+			"id": source_id,
+			"name": str(source_data.get("name", source_id)),
+			"rng_seed": rng.seed,
+		}
+	var active_guardian := _dictionary(guardian_state.get("active_guardian", {}))
+	if not active_guardian.is_empty():
+		return {
+			"kind": CONTEXT_KIND_GUARDIAN,
+			"id": str(active_guardian.get("pet_id", "")),
+			"name": str(active_guardian.get(
+				"display_name",
+				active_guardian.get("pet_id", "")
+			)),
+			"rng_seed": _stable_context_seed(map_seed, node_id),
+		}
+	return {
+		"kind": CONTEXT_KIND_NONE,
+		"id": "",
+		"name": "",
+		"rng_seed": _stable_context_seed(map_seed, node_id),
+	}
+
+
+func _stable_context_seed(map_seed: int, node_id: String) -> int:
+	var mixed := (int(map_seed) ^ 0x51ED270B) & 0x7fffffff
+	for index in range(node_id.length()):
+		mixed = (mixed * 1664525 + node_id.unicode_at(index) + 1013904223) & 0x7fffffff
+	return maxi(1, mixed)
+
+
+func _cost_text(cost: Dictionary) -> String:
+	var parts: Array[String] = []
+	var gold := maxi(0, int(cost.get("gold", 0)))
+	var muhon := maxi(0, int(cost.get("muhon", 0)))
+	if gold > 0:
+		parts.append(TowerAscentNodeModalLocalization.text(
+			TowerAscentNodeModalLocalization.KEY_COST_GOLD,
+			{"amount": gold}
+		))
+	if muhon > 0:
+		parts.append(TowerAscentNodeModalLocalization.text(
+			TowerAscentNodeModalLocalization.KEY_COST_MUHON,
+			{"amount": muhon}
+		))
+	for currency_value: Variant in cost.keys():
+		var currency := str(currency_value)
+		if currency in ["gold", "muhon"]:
+			continue
+		var amount := maxi(0, int(cost[currency_value]))
+		if amount > 0:
+			parts.append("%s %d" % [currency, amount])
+	return " / ".join(parts)
+
+
+func _apply_presentation_effect(visit: Dictionary, effect: Dictionary) -> void:
+	var effect_presentation := _dictionary(effect.get("presentation", {}))
+	if effect_presentation.is_empty():
+		return
+	var presentation := _dictionary(visit.get("presentation", {}))
+	presentation.merge(effect_presentation, true)
+	visit["presentation"] = presentation
+
+
+func _localized_lines(keys_value: Variant) -> Array[String]:
+	var result: Array[String] = []
+	if keys_value is Array:
+		for key_value: Variant in keys_value as Array:
+			result.append(TowerAscentNodeModalLocalization.text(str(key_value)))
+	return result
+
+
+func _get_visit(node_id: String) -> Dictionary:
+	var normalized_node_id := node_id.strip_edges()
+	if not _visits_by_node_id.has(normalized_node_id):
+		return {}
+	return (_visits_by_node_id[normalized_node_id] as Dictionary).duplicate(true)
+
+
+func _find_history_record(node_id: String) -> Dictionary:
+	for record in _history:
+		if str(record.get("node_id", "")) == node_id:
+			return record.duplicate(true)
+	return {}
+
+
+func _find_history_resolution(resolution_id: String) -> Dictionary:
+	for record in _history:
+		if str(record.get("node_resolution_id", "")) == resolution_id:
+			return record.duplicate(true)
+	return {}
+
+
+func _get_registry_instance(registry: Object, key: String) -> Object:
+	if registry == null:
+		return null
+	for method_name in ["get_cached_instance", "get_instance"]:
+		if registry.has_method(method_name):
+			var value: Variant = registry.call(method_name, key)
+			if value is Object and value != null:
+				return value as Object
+	return null
+
+
+func _dictionary(value: Variant) -> Dictionary:
+	return (value as Dictionary).duplicate(true) if value is Dictionary else {}
+
+
+func _rejected(reason: String) -> Dictionary:
+	return {"accepted": false, "applied": false, "reason": reason}

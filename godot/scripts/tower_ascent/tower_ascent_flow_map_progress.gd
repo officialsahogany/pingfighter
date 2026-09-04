@@ -32,6 +32,8 @@ const REENTRY_PROGRESS_FIELDS: Array[String] = [
 	"question_node_pool_state",
 	"taiji_elder_state",
 	"taiji_elder_history",
+	"scripted_event_state",
+	"scripted_event_history",
 	"ending_state",
 	"gauntlet_state",
 	"codex_discoveries",
@@ -207,6 +209,8 @@ func _capture_reentry_progress() -> Dictionary:
 		"question_node_pool_state": _question_node_pool.export_state(),
 		"taiji_elder_state": _taiji_elder_node.build_save_snapshot(),
 		"taiji_elder_history": _taiji_elder_node.get_history(),
+		"scripted_event_state": _scripted_event_node.export_state(),
+		"scripted_event_history": _scripted_event_node.get_history(),
 		"ending_state": _ending_state.export_state(),
 		"gauntlet_state": _gauntlet_state.export_state(),
 		"codex_discoveries": _codex_discoveries,
@@ -280,6 +284,14 @@ func _restore_reentry_progress(progress: Dictionary) -> bool:
 		if not bool(taiji_restore.get("accepted", false)):
 			return false
 	_add_history_resolution_ids(_taiji_elder_node.get_history())
+	_scripted_event_node.reset()
+	if progress.has("scripted_event_state"):
+		if not _scripted_event_node.restore_state(
+			progress.get("scripted_event_state", {}),
+			progress.get("scripted_event_history", [])
+		):
+			return false
+	_add_history_resolution_ids(_scripted_event_node.get_history())
 	if not _ending_state.restore_state(progress.get("ending_state", {})):
 		return false
 	var gauntlet_value: Variant = progress.get("gauntlet_state", {})
@@ -718,7 +730,7 @@ func _begin_route_target_arrival_flash(target_id: String) -> bool:
 		# The stage-entry catalog should already be warm; this idempotent lookup
 		# seals that the one-second presentation cannot end on a first-use load.
 		_prewarm_noncombat_node_background(
-			_resolve_modal_kind_for_graph_node(target_node)
+			_resolve_background_kind_for_graph_node(target_node)
 		)
 	_route_serve_runtime.finish_selection()
 	_route_pickup_state.clear_route()
@@ -852,7 +864,7 @@ func _resolve_route_target(target_id: String) -> void:
 	var target_node := _get_node(target_id)
 	var target_kind := str(target_node.get("kind", ""))
 	if target_kind in TowerAscentMapGenerator.NONCOMBAT_NODE_KINDS:
-		var target_modal_kind := _resolve_modal_kind_for_graph_node(target_node)
+		var target_modal_kind := _resolve_background_kind_for_graph_node(target_node)
 		# Entry is authoritative once the selector commits the target. Warm before
 		# MAP_TRANSITION begins so its arrival frame never performs filesystem IO.
 		_prewarm_noncombat_node_background(target_modal_kind)

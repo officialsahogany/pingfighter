@@ -72,6 +72,12 @@ const TowerAscentQuestionNodePool := preload(
 const TowerAscentTaijiElderNode := preload(
 	"res://scripts/tower_ascent/tower_ascent_taiji_elder_node.gd"
 )
+const TowerScriptedEventCatalog := preload(
+	"res://scripts/tower_ascent/tower_scripted_event_catalog.gd"
+)
+const TowerAscentScriptedEventNode := preload(
+	"res://scripts/tower_ascent/tower_ascent_scripted_event_node.gd"
+)
 const TowerAscentRecordStore := preload(
 	"res://scripts/tower_ascent/tower_ascent_record_store.gd"
 )
@@ -215,6 +221,10 @@ var _guardian_spring_node: Object = TowerAscentGuardianSpringNode.new()
 var _rest_node: Object = TowerAscentRestNode.new()
 var _question_node_pool: Object = TowerAscentQuestionNodePool.new()
 var _taiji_elder_node: Object = TowerAscentTaijiElderNode.new()
+var _scripted_event_catalog: Object = TowerScriptedEventCatalog.new()
+var _scripted_event_node: Object = TowerAscentScriptedEventNode.new(
+	_scripted_event_catalog
+)
 var _record_store: Object = TowerAscentRecordStore.new()
 var _ending_state: Object = TowerAscentEndingState.new()
 var _settlement_state: Object = TowerAscentSettlementState.new()
@@ -376,6 +386,7 @@ func _reset_runtime_state() -> void:
 	_rest_node.reset()
 	_question_node_pool.reset()
 	_taiji_elder_node.reset()
+	_scripted_event_node.reset()
 	_ending_state.reset()
 	_settlement_state.reset()
 	_gauntlet_state.reset()
@@ -816,6 +827,7 @@ func _normalize_node_modal_kind(value: String) -> String:
 		"guardian_spring",
 		"rest",
 		"taiji_elder",
+		"scripted_event",
 		"common_shell",
 	]:
 		return normalized
@@ -832,20 +844,24 @@ func _resolve_modal_kind_for_graph_node(node: Dictionary) -> String:
 	return _normalize_node_modal_kind(str(resolution.get("modal_kind", "rest")))
 
 
+func _resolve_background_kind_for_graph_node(node: Dictionary) -> String:
+	var modal_kind := _resolve_modal_kind_for_graph_node(node)
+	if modal_kind != TowerScriptedEventCatalog.MODAL_KIND:
+		return modal_kind
+	var resolution: Dictionary = _question_node_pool.get_resolved_node(str(node.get("id", "")))
+	if resolution.is_empty():
+		resolution = _question_node_pool.resolve_node(str(node.get("id", "")))
+	var descriptor: Dictionary = _scripted_event_catalog.get_descriptor(
+		str(resolution.get("event_id", ""))
+	)
+	return str(descriptor.get("background_kind", modal_kind))
+
+
 func _normalize_retained_noncombat_background_kind(value: String) -> String:
 	var normalized := value.strip_edges().to_lower()
-	return (
+	return normalized if TowerNoncombatNodeBackgroundCatalog.NODE_BACKGROUND_SPECS.has(
 		normalized
-		if normalized in [
-			"shop",
-			"training",
-			"fallen_monk",
-			"guardian_spring",
-			"rest",
-			"taiji_elder",
-		]
-		else ""
-	)
+	) else ""
 
 
 func _vector2(value: Variant) -> Vector2:

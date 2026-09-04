@@ -66,6 +66,9 @@ const TowerRewardCardSpec := preload(
 const TowerRpgDialogueRenderer := preload(
 	"res://scripts/tower_ascent/tower_rpg_dialogue_renderer.gd"
 )
+const TowerScriptedEventCatalog := preload(
+	"res://scripts/tower_ascent/tower_scripted_event_catalog.gd"
+)
 const HwangyeokUnifiedButtonDrawer := preload(
 	"res://scripts/ui/hwangyeok_unified_button_drawer.gd"
 )
@@ -248,6 +251,7 @@ var _training_timing_gauge_pointer_texture: Texture2D = null
 var _training_hanji_surface_texture: Texture2D = null
 var _training_ledger_frame_texture: Texture2D = null
 var _training_ui_art_catalog: Object = TowerTrainingUiArtCatalog.new()
+var _scripted_event_catalog: Object = TowerScriptedEventCatalog.new()
 var _training_ui_c01_last_draw_receipt: Dictionary = {}
 var _route_wind_effect_renderer: Object = WeatherEventRenderer.new()
 var _route_collision_fx_renderer: Object = TowerAscentRouteCollisionFxRenderer.new()
@@ -3720,11 +3724,25 @@ func build_node_modal_backdrop_model(
 		"taiji_elder": [Color("080b13"), Color("2d3540"), Color("d8c77f")],
 		"common_shell": [Color("17120f"), Color("3b2d24"), GOLD],
 	}
+	var scripted_descriptor: Dictionary = _scripted_event_catalog.get_descriptor_for_background(kind)
+	if not scripted_descriptor.is_empty():
+		var scripted_presentation_value: Variant = scripted_descriptor.get("presentation", {})
+		var scripted_presentation: Dictionary = (
+			scripted_presentation_value as Dictionary
+			if scripted_presentation_value is Dictionary
+			else {}
+		)
+		palettes[kind] = [
+			Color(str(scripted_presentation.get("backdrop_top", "0b1017"))),
+			Color(str(scripted_presentation.get("backdrop_bottom", "302b2a"))),
+			Color(str(scripted_presentation.get("backdrop_accent", "c7aa70"))),
+		]
 	if not palettes.has(kind):
 		kind = "common_shell"
 	var palette: Array = palettes[kind]
 	return {
 		"kind": kind,
+		"scripted_event": not scripted_descriptor.is_empty(),
 		"rect": viewport_rect,
 		"top_color": palette[0],
 		"bottom_color": palette[1],
@@ -3757,6 +3775,9 @@ func _draw_node_modal_backdrop(
 		)
 		return
 	_draw_node_modal_gradient(canvas, model)
+	if bool(model.get("scripted_event", false)):
+		_draw_scripted_event_backdrop(canvas, viewport_rect, accent)
+		return
 	match kind:
 		"training":
 			_draw_training_backdrop(canvas, viewport_rect, accent)
@@ -3906,6 +3927,42 @@ func _draw_taiji_elder_backdrop(canvas: CanvasItem, rect: Rect2, accent: Color) 
 	canvas.draw_circle(seal_center - Vector2(0.0, seal_radius * 0.48), seal_radius * 0.13, Color(0.92, 0.88, 0.74, 0.84))
 	canvas.draw_circle(seal_center + Vector2(0.0, seal_radius * 0.48), seal_radius * 0.13, Color(0.04, 0.05, 0.07, 0.88))
 	canvas.draw_arc(seal_center, seal_radius, 0.0, TAU, 64, Color(accent, 0.74), 2.0)
+
+
+func _draw_scripted_event_backdrop(canvas: CanvasItem, rect: Rect2, accent: Color) -> void:
+	var horizon_y := rect.position.y + rect.size.y * 0.64
+	canvas.draw_circle(
+		rect.position + Vector2(rect.size.x * 0.76, rect.size.y * 0.20),
+		rect.size.y * 0.11,
+		Color(accent, 0.18)
+	)
+	canvas.draw_rect(
+		Rect2(Vector2(rect.position.x, horizon_y), Vector2(rect.size.x, rect.end.y - horizon_y)),
+		Color("171517"),
+		true
+	)
+	for side_value in [-1.0, 1.0]:
+		var side := float(side_value)
+		var pillar_x := rect.get_center().x + side * rect.size.x * 0.39
+		canvas.draw_rect(
+			Rect2(Vector2(pillar_x - 18.0, rect.position.y), Vector2(36.0, rect.size.y)),
+			Color("211c1d"),
+			true
+		)
+		canvas.draw_line(
+			Vector2(pillar_x, rect.position.y),
+			Vector2(pillar_x, rect.end.y),
+			Color(accent, 0.32),
+			3.0
+		)
+	for index in range(7):
+		var x := rect.position.x + rect.size.x * (0.10 + float(index) * 0.135)
+		var y := horizon_y + float(index % 3) * rect.size.y * 0.045
+		canvas.draw_circle(
+			Vector2(x, y),
+			7.0 + float(index % 2) * 4.0,
+			Color(accent, 0.16)
+		)
 
 
 func _draw_campfire_presentation(
@@ -4469,6 +4526,21 @@ func _draw_node_modal(
 	var embedded_render_context: Variant = model.get("render_context", {})
 	if render_context.is_empty() and embedded_render_context is Dictionary:
 		render_context = embedded_render_context as Dictionary
+	var scripted_presentation_value: Variant = model.get(
+		"scripted_event_presentation",
+		{}
+	)
+	if (
+		scripted_presentation_value is Dictionary
+		and bool((scripted_presentation_value as Dictionary).get("enabled", false))
+	):
+		_draw_scripted_event_presentation(
+			canvas,
+			model,
+			scripted_presentation_value as Dictionary,
+			render_context
+		)
+		return
 	var taiji_presentation_value: Variant = model.get(
 		"taiji_elder_presentation",
 		{}
@@ -5284,6 +5356,216 @@ func _draw_shop_item_tooltip(
 		entries,
 		render_context.get("icon_renderer", null)
 	)
+
+
+func _draw_scripted_event_presentation(
+	canvas: CanvasItem,
+	model: Dictionary,
+	presentation: Dictionary,
+	render_context: Dictionary
+) -> void:
+	var font := ThemeDB.fallback_font
+	var content_scale := maxf(0.001, float(model.get("content_scale", 1.0)))
+	var content_offset: Vector2 = model.get("content_offset", Vector2.ZERO)
+	var title_baseline := _screen_point(Vector2(286.0, 78.0), content_scale, content_offset)
+	canvas.draw_string_outline(
+		font,
+		title_baseline,
+		str(presentation.get("title", model.get("title", ""))),
+		HORIZONTAL_ALIGNMENT_CENTER,
+		420.0 * content_scale,
+		maxi(16, int(round(30.0 * content_scale))),
+		7,
+		Color(0.02, 0.02, 0.025, 0.94)
+	)
+	canvas.draw_string(
+		font,
+		title_baseline,
+		str(presentation.get("title", model.get("title", ""))),
+		HORIZONTAL_ALIGNMENT_CENTER,
+		420.0 * content_scale,
+		maxi(16, int(round(30.0 * content_scale))),
+		Color("ead8ad")
+	)
+	_draw_scripted_event_portrait(canvas, presentation, content_scale)
+	var phase := str(presentation.get("phase", ""))
+	if phase in ["intro", "reply", "result"]:
+		var dialogue_value: Variant = presentation.get("rpg_dialogue", {})
+		if dialogue_value is Dictionary and bool(
+			(dialogue_value as Dictionary).get("enabled", false)
+		):
+			_last_rpg_dialogue_draw_receipt = TowerRpgDialogueRenderer.draw(
+				canvas,
+				dialogue_value as Dictionary,
+				bool(render_context.get("node_modal_static_hud_lod", false)),
+				false,
+				_rpg_dialogue_chrome_bundle(render_context)
+			)
+		return
+	if phase != "decision":
+		return
+	var question_rect: Rect2 = presentation.get("question_rect", Rect2())
+	canvas.draw_rect(question_rect, Color(0.035, 0.04, 0.055, 0.88), true)
+	canvas.draw_rect(question_rect, Color("bfa76e"), false, 2.0 * content_scale)
+	var context_line := str(presentation.get("context_line", "")).strip_edges()
+	var question_top := question_rect.position + Vector2(16.0, 16.0) * content_scale
+	if not context_line.is_empty():
+		canvas.draw_multiline_string(
+			font,
+			question_top,
+			context_line,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			question_rect.size.x - 32.0 * content_scale,
+			maxi(12, int(round(16.0 * content_scale))),
+			-1,
+			Color("c7bfae")
+		)
+		question_top.y += 34.0 * content_scale
+	canvas.draw_multiline_string(
+		font,
+		question_top,
+		str(presentation.get("question", "")),
+		HORIZONTAL_ALIGNMENT_LEFT,
+		question_rect.size.x - 32.0 * content_scale,
+		maxi(13, int(round(19.0 * content_scale))),
+		-1,
+		Color("f4ecd8")
+	)
+	if bool(presentation.get("final_offer", false)):
+		var card_rect: Rect2 = presentation.get("final_card_rect", Rect2())
+		canvas.draw_rect(card_rect, Color(0.10, 0.085, 0.08, 0.96), true)
+		canvas.draw_rect(card_rect, Color("d0ad62"), false, 3.0 * content_scale)
+		canvas.draw_circle(
+			card_rect.position + Vector2(card_rect.size.x * 0.5, card_rect.size.y * 0.34),
+			42.0 * content_scale,
+			Color("8f4032")
+		)
+		canvas.draw_arc(
+			card_rect.position + Vector2(card_rect.size.x * 0.5, card_rect.size.y * 0.34),
+			50.0 * content_scale,
+			0.0,
+			TAU,
+			48,
+			Color("e1c17a"),
+			3.0 * content_scale
+		)
+		canvas.draw_string(
+			font,
+			card_rect.position + Vector2(18.0, card_rect.size.y * 0.61),
+			str(presentation.get("card_title", "")),
+			HORIZONTAL_ALIGNMENT_CENTER,
+			card_rect.size.x - 36.0,
+			maxi(15, int(round(23.0 * content_scale))),
+			Color("f2dfae")
+		)
+		canvas.draw_multiline_string(
+			font,
+			card_rect.position + Vector2(22.0, card_rect.size.y * 0.76),
+			str(presentation.get("card_description", "")),
+			HORIZONTAL_ALIGNMENT_CENTER,
+			card_rect.size.x - 44.0,
+			maxi(11, int(round(15.0 * content_scale))),
+			3,
+			Color("d8d0bd")
+		)
+	_draw_scripted_event_options(canvas, presentation, content_scale)
+
+
+func _draw_scripted_event_portrait(
+	canvas: CanvasItem,
+	presentation: Dictionary,
+	content_scale: float
+) -> void:
+	var rect: Rect2 = presentation.get("portrait_rect", Rect2())
+	if not rect.has_area():
+		return
+	canvas.draw_rect(rect, Color(0.025, 0.028, 0.035, 0.84), true)
+	canvas.draw_rect(rect, Color("8f7e62"), false, 2.0 * content_scale)
+	var center := rect.get_center()
+	var head_center := Vector2(center.x, rect.position.y + rect.size.y * 0.27)
+	canvas.draw_circle(head_center, rect.size.x * 0.17, Color("c2aa8a"))
+	canvas.draw_arc(
+		head_center - Vector2(0.0, rect.size.y * 0.035),
+		rect.size.x * 0.18,
+		PI,
+		TAU,
+		24,
+		Color("d8d0c2"),
+		12.0 * content_scale
+	)
+	var robe := PackedVector2Array([
+		Vector2(center.x, rect.position.y + rect.size.y * 0.40),
+		Vector2(rect.position.x + rect.size.x * 0.20, rect.end.y - 8.0 * content_scale),
+		Vector2(rect.end.x - rect.size.x * 0.20, rect.end.y - 8.0 * content_scale),
+	])
+	canvas.draw_colored_polygon(robe, Color("554846"))
+	var sleeve_raised := str(presentation.get("portrait_pose", "")) == "sleeve_raised"
+	var arm_y := rect.position.y + rect.size.y * (0.48 if sleeve_raised else 0.62)
+	var arm_end_y := rect.position.y + rect.size.y * (0.39 if sleeve_raised else 0.70)
+	canvas.draw_line(
+		Vector2(center.x - rect.size.x * 0.10, arm_y),
+		Vector2(rect.position.x + rect.size.x * 0.12, arm_end_y),
+		Color("6f5b56"),
+		18.0 * content_scale
+	)
+	canvas.draw_line(
+		Vector2(center.x + rect.size.x * 0.10, arm_y),
+		Vector2(rect.end.x - rect.size.x * 0.12, arm_end_y),
+		Color("6f5b56"),
+		18.0 * content_scale
+	)
+	var nameplate_rect: Rect2 = presentation.get("nameplate_rect", Rect2())
+	canvas.draw_rect(nameplate_rect, Color(0.08, 0.065, 0.055, 0.96), true)
+	canvas.draw_rect(nameplate_rect, Color("c6a966"), false, 2.0 * content_scale)
+	canvas.draw_string(
+		ThemeDB.fallback_font,
+		nameplate_rect.position + Vector2(8.0, nameplate_rect.size.y * 0.68),
+		str(presentation.get("speaker", "")),
+		HORIZONTAL_ALIGNMENT_CENTER,
+		nameplate_rect.size.x - 16.0,
+		maxi(12, int(round(18.0 * content_scale))),
+		Color("f2e6c7")
+	)
+
+
+func _draw_scripted_event_options(
+	canvas: CanvasItem,
+	presentation: Dictionary,
+	content_scale: float
+) -> void:
+	var actions_value: Variant = presentation.get("actions", [])
+	var rects_value: Variant = presentation.get("action_rects", [])
+	if not (actions_value is Array) or not (rects_value is Array):
+		return
+	var actions := actions_value as Array
+	var rects := rects_value as Array
+	var selected_index := int(presentation.get("selected_index", 0))
+	for index in range(mini(actions.size(), rects.size())):
+		if not (actions[index] is Dictionary) or not (rects[index] is Rect2):
+			continue
+		var action := actions[index] as Dictionary
+		var rect := rects[index] as Rect2
+		var enabled := bool(action.get("enabled", true))
+		var selected := index == selected_index
+		var fill := Color("6a4c32") if selected else Color("272329")
+		if not enabled:
+			fill = Color("28282c")
+		canvas.draw_rect(rect, fill, true)
+		canvas.draw_rect(
+			rect,
+			Color("ebc978") if selected else Color("82725e"),
+			false,
+			2.0 * content_scale
+		)
+		canvas.draw_string(
+			ThemeDB.fallback_font,
+			rect.position + Vector2(10.0, rect.size.y * 0.62),
+			str(action.get("label", "")),
+			HORIZONTAL_ALIGNMENT_CENTER,
+			rect.size.x - 20.0,
+			maxi(11, int(round(16.0 * content_scale))),
+			Color("f6ead0") if enabled else Color("817b72")
+		)
 
 
 func _draw_taiji_elder_presentation(

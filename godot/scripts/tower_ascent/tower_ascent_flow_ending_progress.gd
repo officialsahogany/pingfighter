@@ -395,7 +395,9 @@ func _complete_map_transition() -> void:
 	_refresh_route_target_cache()
 	if arrived_kind in TowerAscentMapGenerator.NONCOMBAT_NODE_KINDS:
 		_node_modal_kind = _resolve_modal_kind_for_graph_node(arrived_node)
-		_retain_noncombat_node_background(_node_modal_kind)
+		_retain_noncombat_node_background(
+			_resolve_background_kind_for_graph_node(arrived_node)
+		)
 		_phase = PHASE_NODE_MODAL
 		_open_node_modal()
 		_transition_fade_state.begin_node_modal_fade()

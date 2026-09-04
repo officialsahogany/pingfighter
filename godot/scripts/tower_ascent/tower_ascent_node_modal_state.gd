@@ -19,6 +19,9 @@ const TowerCampfirePresentationState := preload(
 const TowerTaijiElderPresentationState := preload(
 	"res://scripts/tower_ascent/tower_taiji_elder_presentation_state.gd"
 )
+const TowerScriptedEventPresentationState := preload(
+	"res://scripts/tower_ascent/tower_scripted_event_presentation_state.gd"
+)
 const TowerRewardCardSpec := preload(
 	"res://scripts/tower_ascent/tower_reward_card_spec.gd"
 )
@@ -123,6 +126,7 @@ var _training_timing_strike_started := false
 var _guardian_spring_presentation: Object = TowerGuardianSpringPresentationState.new()
 var _campfire_presentation: Object = TowerCampfirePresentationState.new()
 var _taiji_elder_presentation: Object = TowerTaijiElderPresentationState.new()
+var _scripted_event_presentation: Object = TowerScriptedEventPresentationState.new()
 var _taiji_hovered_surface_id := ""
 var _pointer_position := Vector2(-1.0, -1.0)
 var _training_stats_hovered := false
@@ -153,6 +157,7 @@ func open(
 	_guardian_spring_presentation.close_scene(false)
 	_campfire_presentation.reset()
 	_taiji_elder_presentation.reset()
+	_scripted_event_presentation.reset()
 	_node_id = node_id.strip_edges()
 	_node_kind = node_kind.strip_edges().to_lower()
 	if not TowerAscentNodeModalLocalization.NODE_TITLE_KEYS.has(_node_kind):
@@ -187,6 +192,7 @@ func close() -> void:
 	_guardian_spring_presentation.close_scene()
 	_campfire_presentation.reset()
 	_taiji_elder_presentation.reset()
+	_scripted_event_presentation.reset()
 	_node_id = ""
 	_actions.clear()
 	_keyboard_selected_index = 0
@@ -637,6 +643,93 @@ func restore_taiji_elder_presentation_state(value: Variant) -> bool:
 	if not has_taiji_elder_presentation():
 		return false
 	return bool(_taiji_elder_presentation.restore_state(value))
+
+
+func configure_scripted_event_presentation(modal_snapshot: Dictionary) -> bool:
+	var enabled := _node_kind == "scripted_event" and not modal_snapshot.is_empty()
+	_scripted_event_presentation.configure(enabled, modal_snapshot)
+	_invalidate_layout_cache()
+	return enabled
+
+
+func has_scripted_event_presentation() -> bool:
+	return _node_kind == "scripted_event" and bool(
+		_scripted_event_presentation.is_enabled()
+	)
+
+
+func is_scripted_event_dialogue_phase() -> bool:
+	return has_scripted_event_presentation() and bool(
+		_scripted_event_presentation.is_dialogue_phase()
+	)
+
+
+func is_scripted_event_decision_phase() -> bool:
+	return has_scripted_event_presentation() and bool(
+		_scripted_event_presentation.is_decision_phase()
+	)
+
+
+func advance_scripted_event_dialogue() -> String:
+	if not has_scripted_event_presentation():
+		return "none"
+	return str(_scripted_event_presentation.activate_dialogue())
+
+
+func advance_scripted_event_typing(delta: float) -> bool:
+	return has_scripted_event_presentation() and bool(
+		_scripted_event_presentation.advance_dialogue_typing(delta)
+	)
+
+
+func begin_scripted_event_dialogue_press(
+	position: Vector2,
+	view_size: Vector2 = BASE_VIEW_SIZE
+) -> bool:
+	return has_scripted_event_presentation() and bool(
+		_scripted_event_presentation.begin_dialogue_press(position, view_size)
+	)
+
+
+func release_scripted_event_dialogue_press(
+	position: Vector2,
+	view_size: Vector2 = BASE_VIEW_SIZE
+) -> bool:
+	return has_scripted_event_presentation() and bool(
+		_scripted_event_presentation.release_dialogue_press(position, view_size)
+	)
+
+
+func begin_scripted_event_action_result(
+	result: Dictionary,
+	modal_snapshot: Dictionary
+) -> bool:
+	if not has_scripted_event_presentation():
+		return false
+	cancel_pointer_press()
+	return bool(_scripted_event_presentation.begin_action_result(result, modal_snapshot))
+
+
+func take_completed_scripted_event_route() -> bool:
+	return has_scripted_event_presentation() and bool(
+		_scripted_event_presentation.take_route_ready()
+	)
+
+
+func get_scripted_event_presentation_debug_state() -> Dictionary:
+	return _scripted_event_presentation.get_debug_state()
+
+
+func export_scripted_event_presentation_state() -> Dictionary:
+	if not has_scripted_event_presentation():
+		return {}
+	return _scripted_event_presentation.export_state()
+
+
+func restore_scripted_event_presentation_state(value: Variant) -> bool:
+	if not has_scripted_event_presentation():
+		return false
+	return bool(_scripted_event_presentation.restore_state(value))
 
 
 func begin_training_strike(
@@ -1416,6 +1509,8 @@ func get_action_rects(
 	view_size: Vector2 = BASE_VIEW_SIZE,
 	layout_flags: Dictionary = {}
 ) -> Array[Rect2]:
+	if has_scripted_event_presentation():
+		return _scripted_event_presentation.get_action_rects(_actions, view_size)
 	if has_taiji_elder_presentation():
 		return _taiji_elder_presentation.get_action_rects(_actions, view_size)
 	if has_guardian_spring_presentation():
@@ -1678,6 +1773,19 @@ func build_view_model(view_size: Vector2 = BASE_VIEW_SIZE) -> Dictionary:
 		result["taiji_elder_presentation"] = taiji_presentation
 		if bool(taiji_interaction.get("has_pointer_visuals", false)):
 			result["has_pointer_visuals"] = true
+	if has_scripted_event_presentation():
+		var scripted_presentation: Dictionary = (
+			_scripted_event_presentation.build_visual_model(
+				_actions,
+				_keyboard_selected_index,
+				view_size
+			)
+		)
+		result["scripted_event_presentation"] = scripted_presentation
+		result["title"] = str(scripted_presentation.get("title", result.get("title", "")))
+		result["description"] = str(
+			scripted_presentation.get("description", result.get("description", ""))
+		)
 	return result
 
 

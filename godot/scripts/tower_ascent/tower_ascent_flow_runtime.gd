@@ -560,6 +560,12 @@ func update_selective(delta: float, owner: Object = null) -> void:
 			_node_modal_state.advance_taiji_elder_dialogue_typing(maxf(0.0, delta))
 			_node_modal_state.advance_taiji_elder_result_typing(maxf(0.0, delta))
 			_complete_taiji_elder_presentation_if_ready()
+		elif (
+			_node_modal_kind == "scripted_event"
+			and _node_modal_state.has_scripted_event_presentation()
+		):
+			_node_modal_state.advance_scripted_event_typing(maxf(0.0, delta))
+			_complete_scripted_event_presentation_if_ready()
 		if _node_modal_kind in ["guardian_spring", "fallen_monk"]:
 			_resolve_guardian_spring_chosik_swap_if_ready()
 		if _node_modal_kind == "guardian_spring":
