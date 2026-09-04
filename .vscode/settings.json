@@ -26,8 +26,9 @@
         "default": "refactorer",
         "secondary": "analyzer"
     },
-    // 9/5: 내장 git 확장이 .git/worktrees/* 를 열어 두어 worktree remove 가 삭제 대기(STATUS_DELETE_PENDING)로 남고
-    // 나이틀리 snapshot 재생성이 막혔다(exFAT, 핸들 보유자 = 확장 호스트). 격리 트리가 수십 개라 감지를 끈다.
+    // 9/5: 확장 호스트가 .git/worktrees/* 핸들을 쥐어 worktree remove 가 삭제 대기(STATUS_DELETE_PENDING)로 남고
+    // 나이틀리 snapshot 재생성이 막혔다(exFAT). 이 키의 기본값은 이미 false 라 원인은 아니며 예방적 명시다.
+    // 유력 원인은 autoRepositoryDetection(워크트리 안 파일을 열면 그 gitdir 를 감시) — 재시작 후 핸들 진단으로 확정 예정.
     "git.detectWorktrees": false,
     "files.watcherExclude": {
         "**/._*": true,
