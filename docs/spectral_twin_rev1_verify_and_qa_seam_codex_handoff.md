@@ -67,9 +67,25 @@ R7 착지 전이면 두 씰을 클린 체크아웃(이 워크트리)에서 1회 
 `battle_scene_selection*`·`plaza_save*`·`lingpet_save*` 형제 GREEN. B 는 `perk_fusion_spectral_twin_throw_smoke` +
 `active_item_throw_molotov*` 형제 GREEN. CI/pre-push 등재 변경 시 차집합 0.
 
+## rev2 — A 스폰 오디오 RNG 수리 승인 (관제탑 2026-09-05, 같은 브랜치에 추가 커밋)
+
+rev1 보고(`c70cbcb08 → 30852ad3a`) 수신. A 전체 경로 캡처에서 허상 스폰이 `game_audio.play_throw()` 의 전역
+`randf_range(0.98, 1.02)` 로 전역 RNG 3표본을 소비하는 결함이 잡혔다(스폰 clone=3, 비행/충돌 0). **범위 내**로 확정한다 —
+AGENTS "프레젠테이션 난수는 권위 게임플레이 RNG 를 전진시키지 않는다" 규칙 위반이며 허실쌍투와 무관한 실체 투척에도
+같은 결함이 있다(실체 25 중 3).
+
+1. `play_throw` 피치 난수를 기존 프레젠테이션 RNG `_core_match_feedback_randf_range()` 로 연결(한 줄). 같은 함수 안의
+   다른 전역 `randf*` 호출이 있으면 함께. 허상 오디오 삭제·카운트 차감 금지.
+2. 씰: `play_throw` 호출 전후 전역 RNG 계측(기존 `randf()` continuation 계측기)으로 표본 0 단언 + 역방향(전역 randf_range
+   복귀) RED. CI/pre-push 동시 등재.
+3. 실제 Vulkan 전투 QA 재실행 → 스폰 clone=0, 세 구간 표 갱신, `battle_wrapper.txt` exit 0.
+4. C 는 R7 착지(`70341ddfd`)로 route_serve·roster 가 GREEN 이 됐으니 클린 트리에서 2종 재실행 결과만 표에 추가.
+   `plaza_save_config_codec_smoke` RED 는 별도 baseline 으로 기록만(수리 금지, R9 B 에 이관).
+5. 표준 게이트 후 같은 브랜치 tip SHA 보고.
+
 ## 범위 밖
-컷인 WIP(Codex 01a061b0 세션 소유), 폭화탄/폭렬화통 리브랜딩 WIP·R5-B debt, 지정 RED 2종 수리(R7), 활주구슬
-연출(`2b5365249` 은퇴분은 사용자 판정 대기), 새 투척 아이템·아이콘 미술.
+컷인 WIP(Codex 01a061b0 세션 소유), 폭화탄/폭렬화통 리브랜딩 WIP·R5-B debt, 지정 RED 2종 수리(R7 착지로 종결),
+codec baseline(R9 B), 활주구슬 연출(`2b5365249` 은퇴분은 사용자 판정 대기), 새 투척 아이템·아이콘 미술.
 
 ## 보고
 seam diff 요지·기본값 불변 씰 라인, 세이브 SHA 전/후, 전체 경로 캡처 3장 + 프레임 로그, B 씰 정/역 라인,

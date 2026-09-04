@@ -55,6 +55,10 @@ PNG 임포트 캐시는 본 트리 `godot/.godot/imported/smasher_byeokryeok_yus
    `3c8e21682` 가 `tower_ascent_flow_state.gd:312,316` 에 `CanvasLayer.new()`·`TowerScriptedEventCurrencyFxHost.new()` 를
    더해 `.new()` 38 ≠ EAGER 36. 씰 EAGER 목록에 2종 추가(설계상 eager 가 맞는지 GRT-003/042 관점에서 한 줄 판단 첨부).
 
+4. `plaza_save_config_codec_smoke` — 클린 트리 RED 3단언(typed ConfigFile codec 보유·encode 위임·decode 위임, 허실쌍투 rev1
+   보고 §C 발견). 본 트리에서는 이 씰의 **WIP 판(+더티)** 이 GREEN 이라 테스트 측 반쪽-랜딩. 관제탑이 본 트리 WIP 판을
+   `D:/tmp/r9_meteor_wip/plaza_save_config_codec_smoke.gd.wip` 로 내보내니 그 의도를 흡수해 생산 코덱 계약과 대조 후 커밋.
+
 ## 범위 밖
 벽력유성 설계·미술 변경, 배치 F (b) 보상 캐시·(c) 영물 프리웜(타 관제 세션 소유), 컷인 WIP(Codex 01a061b0 세션).
 
