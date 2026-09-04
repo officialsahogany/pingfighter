@@ -56,7 +56,7 @@ func resolve_node(node_id: String) -> Dictionary:
 			available.append(event_id)
 	var exhausted_fallback := available.is_empty()
 	if exhausted_fallback:
-		available.append(FALLBACK_EVENT_ID)
+		available.assign(_get_exhausted_fallback_event_ids())
 	_generation += 1
 	var local_rng := RandomNumberGenerator.new()
 	local_rng.seed = _stable_generation_seed(normalized_node_id, _generation)
@@ -152,7 +152,10 @@ func restore_state(value: Variant, expected_run_seed: Variant = null) -> bool:
 		):
 			return false
 		if exhausted_fallback:
-			if event_id != FALLBACK_EVENT_ID or restored_consumed.size() < restored_registry_size:
+			if (
+				not _get_exhausted_fallback_event_ids().has(event_id)
+				or restored_consumed.size() < restored_registry_size
+			):
 				return false
 		else:
 			if unique_resolution_ids.has(event_id):
@@ -174,6 +177,17 @@ func restore_state(value: Variant, expected_run_seed: Variant = null) -> bool:
 	_resolved_by_node_id = restored_by_node_id
 	_resolution_order.assign(restored_order)
 	return true
+
+
+func _get_exhausted_fallback_event_ids() -> Array[String]:
+	var repeatable_event_ids: Array[String] = []
+	for event_id in get_registered_event_ids():
+		var spec: Dictionary = EVENT_REGISTRY.get(event_id, {})
+		if bool(spec.get("repeat_when_exhausted", false)):
+			repeatable_event_ids.append(event_id)
+	if repeatable_event_ids.is_empty():
+		repeatable_event_ids.append(FALLBACK_EVENT_ID)
+	return repeatable_event_ids
 
 
 func _stable_generation_seed(node_id: String, generation: int) -> int:

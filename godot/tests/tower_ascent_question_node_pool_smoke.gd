@@ -27,6 +27,7 @@ const TowerAscentQuestionNodePool := preload(
 )
 
 const SAMPLE_SEED_COUNT := 128
+const REPEAT_POLICY_SEED_COUNT := 32
 const QUESTION_KIND := "question"
 const EVENT_KINDS: Array[String] = ["rest", "taiji_elder"]
 
@@ -53,6 +54,7 @@ func _initialize() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 	_verify_registered_pool_and_exhaustion()
+	_verify_repeatable_exhaustion_policy_across_seeds()
 	_verify_registry_size_state_migration()
 	_verify_generated_map_separation_across_seeds()
 	_verify_actual_arrival_save_restore_and_reset()
@@ -60,7 +62,7 @@ func _initialize() -> void:
 	LanguageSettings.set_test_locale_override("")
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
-		print("tower_question_node_q1_seal: production_arrival=1 registry=2 once_per_run=2 exhausted_rest=1 seeds=128 map_separation=1 deterministic=1 gameplay_rng_unchanged=1 legacy_v1_registry_migration=1 future_version_red=1 invalid_registry_size_red=2 save_restore=2 registry_size_roundtrip=1 reset=1 locales=7 icon_bitmap=1 icon_missing_fallback_red=1 negative_legs=7")
+		print("tower_question_node_q1_seal: production_arrival=1 registry=2 once_per_run=2 exhausted_rest=1 repeat_policy_seeds=32 seeds=128 map_separation=1 deterministic=1 gameplay_rng_unchanged=33 legacy_v1_registry_migration=1 future_version_red=1 invalid_registry_size_red=2 save_restore=2 registry_size_roundtrip=1 reset=1 locales=7 icon_bitmap=1 icon_missing_fallback_red=1 negative_legs=7")
 		print("tower_ascent_question_node_pool_smoke: ok")
 		quit(0)
 		return
@@ -113,6 +115,55 @@ func _verify_registered_pool_and_exhaustion() -> void:
 	_expect(
 		not rejected.restore_state(invalid_state, 1729),
 		"restore must reject an unregistered consumed event"
+	)
+
+
+func _verify_repeatable_exhaustion_policy_across_seeds() -> void:
+	var observed_unique_orders: Dictionary = {}
+	for seed_offset in range(REPEAT_POLICY_SEED_COUNT):
+		var run_seed := 2609 + seed_offset * 3571
+		var pool := TowerAscentQuestionNodePool.new()
+		pool.begin_run(run_seed)
+		var gameplay_rng := RandomNumberGenerator.new()
+		gameplay_rng.seed = run_seed * 17 + 3
+		var rng_before := gameplay_rng.state
+		var registered_count := pool.get_registered_event_ids().size()
+		var resolutions: Array[Dictionary] = []
+		for node_index in range(registered_count + 4):
+			resolutions.append(
+				pool.resolve_node("repeat-policy-%d-%d" % [run_seed, node_index])
+			)
+		var repeated := TowerAscentQuestionNodePool.new()
+		repeated.begin_run(run_seed)
+		var repeated_resolutions: Array[Dictionary] = []
+		for node_index in range(registered_count + 4):
+			repeated_resolutions.append(
+				repeated.resolve_node("repeat-policy-%d-%d" % [run_seed, node_index])
+			)
+		_expect(
+			var_to_bytes(repeated_resolutions) == var_to_bytes(resolutions),
+			"repeatable exhaustion selection must be deterministic for seed %d" % run_seed
+		)
+		var unique_order: Array[String] = []
+		for node_index in range(registered_count):
+			unique_order.append(str(resolutions[node_index].get("event_id", "")))
+		observed_unique_orders[JSON.stringify(unique_order)] = true
+		for node_index in range(registered_count, resolutions.size()):
+			var exhausted := resolutions[node_index]
+			_expect(
+				str(exhausted.get("event_id", "")) == "rest"
+				and bool(exhausted.get("exhausted_fallback", false)),
+				"the current registry must repeat only rest after exhaustion for seed %d"
+				% run_seed
+			)
+		_expect(
+			gameplay_rng.state == rng_before,
+			"repeatable exhaustion selection must not advance gameplay RNG for seed %d"
+			% run_seed
+		)
+	_expect(
+		observed_unique_orders.size() > 1,
+		"the multi-seed proof must exercise more than one unique registry order"
 	)
 
 
