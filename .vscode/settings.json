@@ -26,6 +26,9 @@
         "default": "refactorer",
         "secondary": "analyzer"
     },
+    // 9/5: 내장 git 확장이 .git/worktrees/* 를 열어 두어 worktree remove 가 삭제 대기(STATUS_DELETE_PENDING)로 남고
+    // 나이틀리 snapshot 재생성이 막혔다(exFAT, 핸들 보유자 = 확장 호스트). 격리 트리가 수십 개라 감지를 끈다.
+    "git.detectWorktrees": false,
     "files.watcherExclude": {
         "**/._*": true,
         "**/.git/**": true,
