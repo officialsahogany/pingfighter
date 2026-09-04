@@ -107,8 +107,8 @@ func _verify_clear_semantics() -> void:
 
 func _verify_awakening_explosion_routes_through_module() -> void:
 	var state := Stage3BossSkillState.new()
-	state.handle_score_event("player", {"player_score": 2, "boss_score": 0}, {})
-	_expect(state.is_kuromi_awakening_active(), "reaching 2 points should arm Kuromi awakening")
+	state.handle_score_event("player", {"player_score": 3, "boss_score": 0}, {})
+	_expect(state.is_kuromi_awakening_active(), "reaching 3 points should arm Kuromi awakening")
 	var context := {"current_stage": 3, "ball_active": false, "waiting_for_serve": true}
 	for _frame in range(70):
 		state.update(0.05, context, {})
