@@ -33,7 +33,7 @@ func begin_map_transition() -> void:
 	_node_modal_fade_progress = 1.0
 
 
-func update_map_transition(delta: float) -> bool:
+func update_map_transition(delta: float, hold_for_floor_reveal: bool = false) -> bool:
 	if not _transition_active:
 		return false
 	# A one-second-or-larger gap means the app was suspended or the window was
@@ -41,11 +41,19 @@ func update_map_transition(delta: float) -> bool:
 	# 72 Hz ticks still advance the exact six-beat duration deterministically.
 	var elapsed_step := (
 		get_map_transition_duration_sec()
-		if delta >= 1.0
+		if delta >= 1.0 and not hold_for_floor_reveal
 		else maxf(0.0, delta)
 	)
+	# A new-floor title must own the fully uncovered map before travel, including
+	# after a suspended frame. Stop exactly at the fade-in end, not its opaque start.
+	var advance_limit := get_map_transition_duration_sec()
+	if hold_for_floor_reveal:
+		advance_limit = (
+			TowerAscentTuning.TEMP_MAP_TRANSITION_BATTLE_FADE_OUT_SEC
+			+ TowerAscentTuning.TEMP_MAP_TRANSITION_MAP_FADE_IN_SEC
+		)
 	_transition_elapsed_sec = minf(
-		get_map_transition_duration_sec(),
+		advance_limit,
 		_transition_elapsed_sec + elapsed_step
 	)
 	if _transition_elapsed_sec >= get_map_transition_duration_sec():

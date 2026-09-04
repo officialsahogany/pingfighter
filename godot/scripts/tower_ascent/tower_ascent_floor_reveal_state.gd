@@ -3,6 +3,8 @@ extends RefCounted
 const TowerAscentTuning := preload(
 	"res://scripts/tower_ascent/tower_ascent_tuning.gd"
 )
+const MAX_VISIBLE_STEP_SEC := 0.1
+const COMPLETION_EPSILON_SEC := 0.000001
 
 var _target_floor := 0
 var _elapsed_sec := 0.0
@@ -31,7 +33,7 @@ func update(delta: float) -> bool:
 		return false
 	_elapsed_sec = minf(
 		TowerAscentTuning.TEMP_MAP_FLOOR_REVEAL_SEC,
-		_elapsed_sec + maxf(0.0, delta)
+		_elapsed_sec + clampf(delta, 0.0, MAX_VISIBLE_STEP_SEC)
 	)
 	return is_complete()
 
@@ -54,7 +56,7 @@ func has_visible_animation_started() -> bool:
 func is_complete() -> bool:
 	return (
 		_pending
-		and _elapsed_sec >= TowerAscentTuning.TEMP_MAP_FLOOR_REVEAL_SEC
+		and _elapsed_sec >= TowerAscentTuning.TEMP_MAP_FLOOR_REVEAL_SEC - COMPLETION_EPSILON_SEC
 	)
 
 

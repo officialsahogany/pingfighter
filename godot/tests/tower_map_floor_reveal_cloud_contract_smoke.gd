@@ -95,7 +95,10 @@ func _verify_reveal_sequence_persistence_and_rng() -> void:
 		is_equal_approx(float(flow.get_map_transition_progress()), held_transition_progress),
 		"the walker timeline must remain paused throughout cloud clearing"
 	)
-	for _index in range(73):
+	# The completion boundary is exactly 2 seconds, including floating-point
+	# accumulation at 72 Hz. Do not tick once more and then call it completion.
+	var reveal_ticks := ceili(TowerAscentTuning.TEMP_MAP_FLOOR_REVEAL_SEC / TICK_SEC)
+	for _index in range(reveal_ticks - 72):
 		flow.update_selective(TICK_SEC)
 	_expect(not bool(flow.is_floor_reveal_pending()), "the reveal must finish after about 2.0 seconds")
 	var revealed_snapshot: Dictionary = flow.export_snapshot()

@@ -306,7 +306,7 @@ func _update_map_transition_with_floor_reveal(delta: float) -> void:
 	if _floor_reveal_state.is_pending():
 		if not _floor_reveal_state.has_visible_animation_started():
 			var transition_finished := bool(
-				_transition_fade_state.update_map_transition(delta)
+				_transition_fade_state.update_map_transition(delta, true)
 			)
 			_map_transition_progress = _transition_fade_state.get_map_transition_progress()
 			if transition_finished:
@@ -315,7 +315,11 @@ func _update_map_transition_with_floor_reveal(delta: float) -> void:
 				_floor_reveal_state.cancel()
 				_complete_map_transition()
 				return
-			if bool(get_map_transition_visual_model().get("map_visible", false)):
+			var visual := get_map_transition_visual_model()
+			if (
+				bool(visual.get("map_visible", false))
+				and is_zero_approx(float(visual.get("blackout_alpha", 1.0)))
+			):
 				_floor_reveal_state.begin_visible_animation()
 			return
 		if _floor_reveal_state.update(delta):
