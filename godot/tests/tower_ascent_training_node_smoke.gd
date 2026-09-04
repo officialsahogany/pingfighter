@@ -56,6 +56,7 @@ class FakeOwner:
 	var current_stage := 4
 	var selected_character_type := "smasher"
 	var redraw_requests := 0
+	var runtime_perk_levels: Dictionary = {}
 
 	func request_battle_redraw() -> void:
 		redraw_requests += 1
@@ -116,6 +117,7 @@ class FakeRuntimePerkState:
 	var training_counts: Dictionary = {}
 	var apply_calls := 0
 	var restore_calls := 0
+	var sync_owner_calls := 0
 	var allow_apply := true
 	var saturated_ids: Array[String] = []
 
@@ -174,6 +176,10 @@ class FakeRuntimePerkState:
 				training_counts = (counts_value as Dictionary).duplicate(true)
 		return {"restored": true}
 
+	func _sync_owner(owner: Object) -> void:
+		sync_owner_calls += 1
+		if owner != null:
+			owner.set("runtime_perk_levels", runtime_skill_levels.duplicate(true))
 
 class FakeRegistry:
 	extends RefCounted
@@ -351,12 +357,21 @@ func _verify_no_storage_offer_repeated_choice_cost_curve_and_snapshot() -> void:
 		var restored_runtime := FakeRuntimePerkState.new()
 		var restored_catalog := FakeRuntimePerkCatalog.new()
 		var restored_registry := _build_registry(restored_runtime, restored_catalog)
+		var restored_owner := FakeOwner.new()
 		var restored := TowerAscentFlowOwner.new()
-		_expect(restored.restore_snapshot(snapshot, Callable(), FakeOwner.new(), restored_registry), "stable training snapshot must restore")
+		_expect(restored.restore_snapshot(snapshot, Callable(), restored_owner, restored_registry), "stable training snapshot must restore")
 		_expect(restored_catalog.choice_calls == 0, "restoring a training node must not query or reroll Mugong choices")
 		_expect(var_to_bytes(restored.get_generated_training_offers()) == var_to_bytes(all_generated), "restored training offers must match byte-for-byte")
-		_expect(restored_runtime.restore_calls == 1 and restored_runtime.apply_calls == 0, "restore must use the runtime-perk save codec without replaying grants")
+		_expect(restored_runtime.restore_calls == 1 and restored_runtime.sync_owner_calls == 1 and restored_runtime.apply_calls == 0, "restore must use the runtime-perk save codec and owner projection without replaying grants")
+		_expect(restored_owner.runtime_perk_levels == restored_runtime.runtime_skill_levels, "restore must publish the restored raw runtime-perk levels to the owner")
 		_expect(_sum_dictionary_int_values(restored_runtime.training_counts) == 7, "restore must keep all seven training levels across both production node visits")
+		var restored_history := restored.get_training_history()
+		_expect(
+			var_to_bytes(restored_history) == var_to_bytes(snapshot.get("training_history", []))
+			and _training_costs(restored_history) == [1, 1, 2, 2, 3, 3, 1]
+			and int(restored.get_run_state_snapshot().get("muhon", -1)) == 17,
+			"restore must retain training count, arithmetic cost history, and Muhon balance at the saved boundary"
+		)
 		_finish_flow(restored, null)
 	_finish_flow(flow, owner)
 
@@ -448,13 +463,22 @@ func _verify_storage_offer_limits_each_node_to_one_training() -> void:
 	if OS.get_environment(STORAGE_SCOPE_ONLY_ENV) != "1":
 		var first_node_snapshot := flow.export_persistable_snapshot()
 		var restored_runtime := FakeRuntimePerkState.new()
+		var restored_owner := FakeOwner.new()
 		var restored := TowerAscentFlowOwner.new()
 		_expect(restored.restore_snapshot(
 			first_node_snapshot,
 			Callable(),
-			FakeOwner.new(),
+			restored_owner,
 			_build_registry(restored_runtime, FakeRuntimePerkCatalog.new(), unlock_store)
 		), "storage-node snapshot must restore")
+		var restored_storage_history := restored.get_training_history()
+		_expect(
+			restored_runtime.sync_owner_calls == 1
+			and restored_storage_history.size() == 1
+			and int(restored_storage_history[0].get("cost", -1)) == 1
+			and int(restored.get_run_state_snapshot().get("muhon", -1)) == 19,
+			"storage-node restore must retain its one training, paid cost, and saved balance"
+		)
 		var restored_actions: Array = restored.get_node_modal_view_model().get(
 			"actions",
 			[]
@@ -501,17 +525,24 @@ func _verify_storage_offer_limits_each_node_to_one_training() -> void:
 			)
 			legacy_offer["stat_choices"] = legacy_choices
 			legacy_snapshot["generated_training_offers"] = [legacy_offer]
+			var legacy_runtime := FakeRuntimePerkState.new()
 			var legacy_restored := TowerAscentFlowOwner.new()
 			_expect(legacy_restored.restore_snapshot(
 				legacy_snapshot,
 				Callable(),
 				FakeOwner.new(),
 				_build_registry(
-					FakeRuntimePerkState.new(),
+					legacy_runtime,
 					FakeRuntimePerkCatalog.new(),
 					unlock_store
 				)
 			), "legacy six-card storage-offer snapshot must restore")
+			_expect(
+				legacy_runtime.sync_owner_calls == 1
+				and legacy_restored.get_training_history().size() == 1
+				and int(legacy_restored.get_run_state_snapshot().get("muhon", -1)) == 19,
+				"legacy restore must retain the completed training transaction and saved balance"
+			)
 			var migrated_offers := legacy_restored.get_generated_training_offers()
 			var migrated_offer: Dictionary = (
 				migrated_offers[0] if migrated_offers.size() == 1 else {}
@@ -905,6 +936,13 @@ func _sum_dictionary_int_values(values: Dictionary) -> int:
 	for value: Variant in values.values():
 		total += int(value)
 	return total
+
+
+func _training_costs(history: Array[Dictionary]) -> Array[int]:
+	var costs: Array[int] = []
+	for record in history:
+		costs.append(int(record.get("cost", -1)))
+	return costs
 
 
 func _advance_route_to_training_node_modal(flow: Object, owner: Object) -> bool:
