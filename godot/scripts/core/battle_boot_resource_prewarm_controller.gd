@@ -3,6 +3,7 @@ extends RefCounted
 const CharacterInfoLingpetPrewarmFilter := preload("res://scripts/hud/character_info_lingpet_prewarm_filter.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
+const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const TowerAscentFeatureFlags := preload(
 	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
 )
@@ -69,6 +70,80 @@ const BATTLE_PSO_PREWARMER_SCRIPT_PATH := "res://scripts/core/battle_pso_prewarm
 const DEFERRED_RUNTIME_PREWARM_REVERSE_FIXTURE_ENV := (
 	"STUTTER_E_DISABLE_DEFERRED_RUNTIME_PREWARM_FIXTURE"
 )
+const STAGE_RUNTIME_TEXTURE_LOOKAHEAD_REQUEST_LIMIT := 8
+const STAGE_RUNTIME_LOOKAHEAD_TEXTURE_EXTENSIONS := [
+	"png", "jpg", "jpeg", "webp", "svg", "tres",
+]
+const STAGE_RUNTIME_LOOKAHEAD_REVERSE_FIXTURE_ENV := (
+	"STUTTER_E_REV1_DISABLE_STAGE_RESOURCE_LOOKAHEAD_FIXTURE"
+)
+const INTRO_PARALLEL_PREWARM_BUDGET_USEC := 1000
+const INTRO_PARALLEL_PREWARM_REVERSE_FIXTURE_ENV := (
+	"STUTTER_E_REV1_DISABLE_INTRO_PARALLEL_PREWARM_FIXTURE"
+)
+const STAGE_RUNTIME_LOOKAHEAD_COMMON_MODULE_KEYS := [
+	"weather_event_renderer",
+	"active_item_runtime",
+	"mythic_item_runtime",
+	"runtime_perk_overlay_renderer",
+	"character_info_overlay",
+	"ball_renderer",
+	"lingpet_egg_runtime",
+	"lingpet_acquire_cutin_overlay_host",
+	"lingpet_overflow_choice_overlay_host",
+]
+const STAGE_RUNTIME_LOOKAHEAD_MODULE_KEYS_BY_STAGE := {
+	1: [
+		"stage1_han_miryang_prologue_presentation",
+		"stage1_pillar_background",
+		"stage1_pillar_scene_drawer",
+		"stage1_balloon_event",
+		"stage1_pododaejang_boss_skill_hud_renderer",
+		"stage1_dalji_boss_skill_hud_renderer",
+		"stage1_gaksital_boss_skill_hud_renderer",
+		"commando_firearm_selector_renderer",
+		"stage1_actor_renderer",
+	],
+	2: [
+		"stage2_pillar_background", "stage2_pillar_scene_drawer",
+		"stage2_playfield_renderer", "stage2_boss_skill_hud_renderer",
+		"stage2_monkey_banana_event",
+	],
+	3: [
+		"stage3_pillar_background", "stage3_playfield_renderer",
+		"stage3_boss_skill_hud_renderer",
+	],
+	4: [
+		"stage4_pillar_background", "stage4_playfield_renderer",
+		"stage4_actor_renderer", "stage4_ponk_gauge_hud_renderer",
+		"stage4_bird_event", "stage4_brazier_monk_event", "stage4_moon_event",
+		"stage4_ponk_skill_state", "stage4_ponk_boss_skill_hud_renderer",
+	],
+	5: [
+		"stage5_hongryun_pillar_background", "stage5_hongryun_actor_renderer",
+		"stage5_hongryun_pillar_scene_drawer",
+		"stage5_hongryun_boss_skill_hud_renderer",
+	],
+	6: [
+		"stage6_tetriser_pillar_background", "stage6_tetriser_actor_renderer",
+		"stage6_tetriser_pillar_scene_drawer",
+		"stage6_tetriser_boss_skill_hud_renderer",
+	],
+	7: [
+		"stage7_akamu_pillar_background", "stage7_akamu_actor_renderer",
+		"stage7_akamu_pillar_scene_drawer", "stage7_akamu_boss_skill_hud_renderer",
+	],
+}
+# Request-only reflection may cross step boundaries; these stateful operations
+# may not. Their production order remains owned by _run_stage_runtime_prewarm_step:
+# selected-character/runtime-node construction, owner-dependent tower offers,
+# Stage 7 video activation, and frame-gated PSO draws.
+const STAGE_RUNTIME_LOOKAHEAD_SEQUENCE_EXCEPTIONS := [
+	"selected_character_runtime_nodes",
+	"tower_offer_and_runtime_nodes",
+	"stage7_prebattle_video_activation",
+	"battle_pso_prewarmer_draws",
+]
 
 var battle_resources_prewarmed: bool = false
 var battle_core_resources_prewarmed: bool = false
@@ -145,6 +220,10 @@ class ModuleGetterRegistryAdapter:
 
 static func is_deferred_runtime_prewarm_enabled() -> bool:
 	return not OS.has_environment(DEFERRED_RUNTIME_PREWARM_REVERSE_FIXTURE_ENV)
+
+
+static func is_intro_parallel_prewarm_enabled() -> bool:
+	return not OS.has_environment(INTRO_PARALLEL_PREWARM_REVERSE_FIXTURE_ENV)
 
 
 func prewarm_battle_resources(owner: Object, module_getter: Callable) -> void:
@@ -663,6 +742,102 @@ func prewarm_deferred_runtime_resources_step(module_getter: Callable) -> bool:
 	if not is_deferred_runtime_prewarm_enabled():
 		return true
 	return _prewarm_lingpet_overflow_choice_assets_step(module_getter)
+
+
+func prewarm_intro_parallel_resources_step(
+	owner: Object,
+	module_getter: Callable,
+	budget_usec: int = INTRO_PARALLEL_PREWARM_BUDGET_USEC
+) -> bool:
+	if not is_intro_parallel_prewarm_enabled():
+		return false
+	var deadline_usec := Time.get_ticks_usec() + maxi(0, budget_usec)
+	while Time.get_ticks_usec() < deadline_usec:
+		ProjectResourceLoader.try_resolve_finished_threaded_prewarm(
+			maxi(0, deadline_usec - Time.get_ticks_usec())
+		)
+		if has_stage_clear_result_resource_prewarm_work(owner):
+			if not prewarm_stage_clear_result_resources_step(module_getter, owner):
+				return false
+		if _prewarm_lingpet_overflow_choice_assets_step(module_getter):
+			return true
+		if ProjectResourceLoader.has_threaded_prewarm_in_flight():
+			return false
+	return battle_lingpet_overflow_choice_assets_prewarmed
+
+
+func mark_stage_clear_result_resources_intro_deferred() -> void:
+	# Deliberately keep the work flag open: the intro lane below consumes it, and
+	# the established scoreboard lane remains the last-resort fallback.
+	pass
+
+
+func request_stage_runtime_resource_lookahead(
+	owner: Object,
+	module_getter: Callable
+) -> int:
+	if OS.has_environment(STAGE_RUNTIME_LOOKAHEAD_REVERSE_FIXTURE_ENV):
+		return 0
+	var module_keys: Array = STAGE_RUNTIME_LOOKAHEAD_COMMON_MODULE_KEYS.duplicate()
+	module_keys.append_array(
+		STAGE_RUNTIME_LOOKAHEAD_MODULE_KEYS_BY_STAGE.get(_get_current_stage(owner), [])
+	)
+	var requested_before := ProjectResourceLoader.get_threaded_texture_batch_request_count()
+	var seen_paths: Dictionary = {}
+	for module_key_value in module_keys:
+		if (
+			ProjectResourceLoader.get_threaded_texture_batch_request_count()
+			>= STAGE_RUNTIME_TEXTURE_LOOKAHEAD_REQUEST_LIMIT
+		):
+			break
+		var module: Object = _peek_cached_module(module_getter, str(module_key_value))
+		if module == null:
+			continue
+		var script := module.get_script() as Script
+		if script == null:
+			continue
+		var candidate_paths: Array[String] = []
+		_collect_texture_paths_from_constant(
+			script.get_script_constant_map(),
+			candidate_paths,
+			seen_paths
+		)
+		for path in candidate_paths:
+			if (
+				ProjectResourceLoader.get_threaded_texture_batch_request_count()
+				>= STAGE_RUNTIME_TEXTURE_LOOKAHEAD_REQUEST_LIMIT
+			):
+				break
+			ProjectResourceLoader.request_texture_threaded_batch(path)
+	return (
+		ProjectResourceLoader.get_threaded_texture_batch_request_count()
+		- requested_before
+	)
+
+
+func _collect_texture_paths_from_constant(
+	value: Variant,
+	paths: Array[String],
+	seen_paths: Dictionary
+) -> void:
+	if value is String:
+		var path := str(value)
+		if (
+			path.begins_with("res://")
+			and STAGE_RUNTIME_LOOKAHEAD_TEXTURE_EXTENSIONS.has(path.get_extension().to_lower())
+			and not seen_paths.has(path)
+			and ProjectResourceLoader.can_thread_load_texture(path)
+		):
+			seen_paths[path] = true
+			paths.append(path)
+		return
+	if value is Array:
+		for child in value:
+			_collect_texture_paths_from_constant(child, paths, seen_paths)
+		return
+	if value is Dictionary:
+		for child in (value as Dictionary).values():
+			_collect_texture_paths_from_constant(child, paths, seen_paths)
 
 
 func _prewarm_lingpet_overflow_choice_assets_step(module_getter: Callable) -> bool:
@@ -1852,6 +2027,23 @@ func _get_module(module_getter: Callable, key: String) -> Object:
 	if typeof(module) == TYPE_OBJECT and is_instance_valid(module):
 		return module as Object
 	return null
+
+
+func _peek_cached_module(module_getter: Callable, key: String) -> Object:
+	if not module_getter.is_valid():
+		return null
+	var callable_owner: Object = module_getter.get_object()
+	if (
+		callable_owner != null
+		and is_instance_valid(callable_owner)
+		and callable_owner.has_method("_get_cached_module")
+	):
+		var cached: Variant = callable_owner.call("_get_cached_module", key)
+		if typeof(cached) == TYPE_OBJECT and is_instance_valid(cached):
+			return cached as Object
+		return null
+	# Narrow fixtures pass a registry callable without the shell cache API.
+	return _get_module(module_getter, key)
 
 
 func _request_threaded_module_script(module_getter: Callable, key: String) -> void:

@@ -84,6 +84,7 @@ env:
     res://tests/venom_mist_boot_prewarm_smoke.gd
     res://tests/stutter_b_boot_warmup_smoke.gd
     res://tests/stutter_e_loading_wallclock_smoke.gd
+    res://tests/stutter_e_rev1_loading_pacing_smoke.gd
     res://tests/stutter_l_live_gate_smoke.gd
     res://tests/battle_result_texture_prewarm_controller_owner_smoke.gd
     res://tests/battle_scene_ready_lifecycle_smoke.gd

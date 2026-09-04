@@ -10,6 +10,9 @@ var _live_gate_playable_boundary_emitted := false
 
 func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 	var perf_logger: Object = deps.get("perf_logger", null)
+	# Final normal-path fallback: even if a future intro path bypasses the
+	# loading-screen edge, gameplay can never inherit transient loading pacing.
+	_call(callbacks, "finish_loading_frame_pacing")
 	_mark_live_gate_battle_playable(perf_logger)
 	var victory_loot_state = deps.get("victory_loot_phase_state", null)
 	var victory_reward_pick_active := _is_victory_reward_pick_active(victory_loot_state)

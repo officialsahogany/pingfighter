@@ -4,20 +4,30 @@ const GameplayModuleRegistry := preload("res://scripts/resources/gameplay_module
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BattleSceneState := preload("res://scripts/core/battle_scene_state.gd")
 const BallRenderInterpolation := preload("res://scripts/ball/ball_render_interpolation.gd")
+const BattleLoadingFramePacingController := preload(
+	"res://scripts/core/battle_loading_frame_pacing_controller.gd"
+)
 
 var scene_state: Object = BattleSceneState.new()
 var gameplay_modules: Object = GameplayModuleRegistry.new()
 var _battle_redraw_requested := false
 var _boot_warmup_previous_call_usec := 0
+var _loading_frame_pacing: Object = BattleLoadingFramePacingController.new()
 
 
 func _ready() -> void:
 	var startup_controller: Object = _get_battle_startup_controller()
 	if startup_controller != null and startup_controller.has_method("ready"):
 		startup_controller.ready(self, gameplay_modules, Callable(self, "_get_module"), _get_startup_callbacks())
+	# Startup applies the saved display settings. Snapshot and override only after
+	# that owner has established the exact user cap/VSync state to restore.
+	_loading_frame_pacing.begin_loading_pacing()
 
 
 func _exit_tree() -> void:
+	# Second restoration seal: cancellation, startup failure, and teardown all
+	# converge here even if the normal loading-screen edge never ran.
+	_loading_frame_pacing.restore_after_cancel_or_error()
 	var startup_controller: Object = _get_cached_module("battle_scene_startup_controller")
 	if startup_controller == null:
 		startup_controller = _get_battle_startup_controller()
@@ -67,6 +77,7 @@ func _run_boot_warmup_step() -> void:
 			Callable(self, "queue_redraw"),
 			loading_budget_usec
 		)
+		_loading_frame_pacing.maintain_loading_pacing()
 		return
 	if warmup.has_method("run_boot_warmup_step"):
 		warmup.run_boot_warmup_step(
@@ -75,6 +86,7 @@ func _run_boot_warmup_step() -> void:
 			Callable(self, "_initialize_battle"),
 			Callable(self, "queue_redraw")
 		)
+		_loading_frame_pacing.maintain_loading_pacing()
 
 
 func _resolve_boot_loading_budget_usec(warmup: Object) -> int:
@@ -83,9 +95,23 @@ func _resolve_boot_loading_budget_usec(warmup: Object) -> int:
 	if _boot_warmup_previous_call_usec > 0:
 		frame_interval_usec = maxi(0, now_usec - _boot_warmup_previous_call_usec)
 	_boot_warmup_previous_call_usec = now_usec
+	if _loading_frame_pacing != null and _loading_frame_pacing.is_active():
+		return BattleLoadingFramePacingController.get_loading_work_budget_usec()
 	if warmup != null and warmup.has_method("resolve_loading_frame_budget_usec"):
 		return int(warmup.resolve_loading_frame_budget_usec(frame_interval_usec))
 	return 8000
+
+
+func _finish_loading_frame_pacing() -> void:
+	# Normal restoration seal. The loading-screen edge and battle_playable both
+	# call this idempotent path.
+	_loading_frame_pacing.restore_after_loading_screen()
+
+
+func _run_intro_parallel_prewarm_step() -> void:
+	var prewarm: Object = _get_module("battle_boot_resource_prewarm_controller")
+	if prewarm != null and prewarm.has_method("prewarm_intro_parallel_resources_step"):
+		prewarm.prewarm_intro_parallel_resources_step(self, Callable(self, "_get_module"))
 
 
 func _run_logo_intro_warmup_step() -> void:
@@ -365,6 +391,8 @@ func _get_frame_callbacks() -> Dictionary:
 		"sync_mobile_touch_controls_enabled": Callable(self, "_sync_mobile_touch_controls_enabled"),
 		"run_boot_warmup_step": Callable(self, "_run_boot_warmup_step"),
 		"run_logo_intro_warmup_step": Callable(self, "_run_logo_intro_warmup_step"),
+		"finish_loading_frame_pacing": Callable(self, "_finish_loading_frame_pacing"),
+		"run_intro_parallel_prewarm_step": Callable(self, "_run_intro_parallel_prewarm_step"),
 		"initialize_battle": Callable(self, "_initialize_battle"),
 		"begin_stage_landing_intro": Callable(self, "_begin_stage_landing_intro"),
 		"begin_ball_spawn_intro": Callable(self, "_begin_ball_spawn_intro"),

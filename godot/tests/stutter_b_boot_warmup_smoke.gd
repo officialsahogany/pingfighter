@@ -528,8 +528,9 @@ func _verify_stage_clear_result_script_is_requested_ahead_and_gated() -> void:
 	registry.ready_by_key[BattleBootWarmupController.STAGE_CLEAR_RESULT_MODULE_KEY] = true
 	warmup.run_boot_warmup_step(FakeOwner.new(), Callable(registry, "get_instance"), Callable(), Callable())
 	_expect(
-		registry.count_get_instance(BattleBootWarmupController.STAGE_CLEAR_RESULT_MODULE_KEY) == 1,
-		"step 18 should resolve the stage-clear result module only after its threaded script is ready"
+		warmup.boot_warmup_step == 19
+		and registry.count_get_instance(BattleBootWarmupController.STAGE_CLEAR_RESULT_MODULE_KEY) == 0,
+		"step 18 should hand result assets to intro without instantiating their consumer on loading"
 	)
 
 

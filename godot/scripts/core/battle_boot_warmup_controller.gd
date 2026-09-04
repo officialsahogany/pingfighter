@@ -43,6 +43,15 @@ const BOOT_WARMUP_FRAME_CLASS_BUDGET_EXHAUSTED := "budget_exhausted_work"
 const BOOT_WARMUP_FRAME_CLASS_READY_WAIT := "ready_wait_poll"
 const BOOT_WARMUP_FRAME_CLASS_OTHER := "other"
 const MODULE_SCRIPT_REQUEST_AHEAD := 12
+const CROSS_STEP_LOOKAHEAD_REVERSE_FIXTURE_ENV := (
+	"STUTTER_E_REV1_DISABLE_CROSS_STEP_LOOKAHEAD_FIXTURE"
+)
+const NEXT_MODULE_GROUP_BY_BOOT_STEP := {
+	11: "item_runtime",
+	12: "update_runtime",
+	13: "ball_runtime",
+	14: "draw_runtime",
+}
 const STAGE_CLEAR_RESULT_MODULE_KEY := "stage_clear_result_screen"
 const STAGE_CLEAR_RESULT_USE_SUB_THREADS := false
 const RESOURCE_PREWARM_CONTROLLER_MODULE_KEY := "battle_boot_resource_prewarm_controller"
@@ -336,7 +345,10 @@ func run_boot_warmup_step(
 				required_module_script_wait_in_flight = true
 				should_advance = false
 			else:
-				should_advance = _call_stage_clear_result_resources_prewarm_bool(owner, module_getter)
+				should_advance = _defer_stage_clear_result_resources_to_intro(
+					owner,
+					module_getter
+				)
 		19:
 			if initialize_battle.is_valid():
 				initialize_battle.call(false)
@@ -408,6 +420,8 @@ func run_boot_warmup_steps_budgeted(
 			boot_warmup_step != previous_step
 			or get_current_sample_detail_label(owner, module_getter) != previous_detail
 		)
+		if not made_progress:
+			_request_cross_step_lookahead(owner, module_getter)
 		if _is_waiting_on_frame_gated_work(owner, module_getter, made_progress):
 			var classification_elapsed_usec := (
 				Time.get_ticks_usec() - classification_start_usec
@@ -517,6 +531,33 @@ func _request_boot_module_script_once(module_getter: Callable, module_key: Strin
 func _request_early_boot_module_scripts(module_getter: Callable) -> void:
 	for module_key_value in EARLY_THREADED_MODULE_KEYS:
 		_request_boot_module_script_once(module_getter, str(module_key_value))
+
+
+func _request_cross_step_lookahead(owner: Object, module_getter: Callable) -> void:
+	if OS.has_environment(CROSS_STEP_LOOKAHEAD_REVERSE_FIXTURE_ENV):
+		return
+	# Keep initialization/consumption in plan order, but let the next group's
+	# script workers run while the current step is genuinely waiting.
+	var next_group := str(NEXT_MODULE_GROUP_BY_BOOT_STEP.get(boot_warmup_step, ""))
+	if next_group != "":
+		var next_keys := _get_warmup_module_group_for_owner(
+			owner,
+			module_getter,
+			next_group
+		)
+		for request_index in range(mini(MODULE_SCRIPT_REQUEST_AHEAD, next_keys.size())):
+			_request_boot_module_script_once(module_getter, str(next_keys[request_index]))
+	# Step 16 owns intro resources. Its waits are the first safe point where all
+	# first-draw modules have been instantiated, so request-only texture discovery
+	# can fill the shared eight-wide batch for step 17 without reordering module
+	# initialization or any owner-dependent runtime-node construction.
+	if boot_warmup_step == 16:
+		var resource_prewarm: Object = _get_resource_prewarm_controller(module_getter)
+		if (
+			resource_prewarm != null
+			and resource_prewarm.has_method("request_stage_runtime_resource_lookahead")
+		):
+			resource_prewarm.request_stage_runtime_resource_lookahead(owner, module_getter)
 
 
 func _request_stage_clear_result_script(module_getter: Callable) -> void:
@@ -777,6 +818,22 @@ func _call_stage_clear_result_resources_prewarm_bool(owner: Object, module_gette
 	if resource_prewarm == null or not resource_prewarm.has_method("prewarm_stage_clear_result_resources_step"):
 		return true
 	return bool(resource_prewarm.call("prewarm_stage_clear_result_resources_step", module_getter, owner))
+
+
+func _defer_stage_clear_result_resources_to_intro(
+	owner: Object,
+	module_getter: Callable
+) -> bool:
+	var resource_prewarm: Object = _get_resource_prewarm_controller(module_getter)
+	if (
+		resource_prewarm != null
+		and resource_prewarm.has_method("is_intro_parallel_prewarm_enabled")
+		and bool(resource_prewarm.is_intro_parallel_prewarm_enabled())
+		and resource_prewarm.has_method("mark_stage_clear_result_resources_intro_deferred")
+	):
+		resource_prewarm.mark_stage_clear_result_resources_intro_deferred()
+		return true
+	return _call_stage_clear_result_resources_prewarm_bool(owner, module_getter)
 
 
 func _get_boot_warmup_sample_label(owner: Object, module_getter: Callable) -> String:

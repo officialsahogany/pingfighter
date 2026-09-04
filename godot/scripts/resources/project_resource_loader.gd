@@ -19,6 +19,7 @@ static var _threaded_audio_batch_requests: Dictionary = {}
 static var _warned_paths: Dictionary = {}
 static var _threaded_resource_harvest_worker: Thread = null
 static var _threaded_resource_harvest_path := ""
+static var _threaded_resource_harvest_paths: Array[String] = []
 static var _threaded_resource_harvest_kind := ""
 static var _threaded_resource_harvest_worker_allocations := 0
 static var _threaded_resource_harvest_start_count := 0
@@ -30,6 +31,12 @@ class ThreadedResourceHarvester:
 
 	func harvest(path: String) -> Resource:
 		return ResourceLoader.load_threaded_get(path)
+
+	func harvest_batch(paths: Array[String]) -> Dictionary:
+		var harvested: Dictionary = {}
+		for path in paths:
+			harvested[path] = ResourceLoader.load_threaded_get(path)
+		return harvested
 
 
 static var _threaded_resource_harvester: Object = ThreadedResourceHarvester.new()
@@ -65,6 +72,10 @@ const THREADED_TEXTURE_PREWARM_MAX_MSEC := 1800
 const THREADED_TEXTURE_PREWARM_MAX_POLLS := 240
 const THREADED_AUDIO_PREWARM_MAX_MSEC := 1800
 const THREADED_AUDIO_PREWARM_MAX_POLLS := 240
+const THREADED_TEXTURE_BATCH_HARVEST_BUDGET_USEC := 2500
+const THREADED_TEXTURE_BATCH_HARVEST_REVERSE_FIXTURE_ENV := (
+	"STUTTER_E_REV1_DISABLE_BATCH_HARVEST_FIXTURE"
+)
 
 
 # True while either shared threaded prewarm slot (texture or audio) has a load
@@ -89,9 +100,11 @@ static func has_threaded_prewarm_in_flight() -> bool:
 # again (e.g. the menu-idle entry prewarmer after a scene change) frees on the
 # first frame instead of throttling the whole loading batch until a cross-path
 # poll expires it.
-static func try_resolve_finished_threaded_prewarm() -> void:
+static func try_resolve_finished_threaded_prewarm(
+	harvest_budget_usec: int = THREADED_TEXTURE_BATCH_HARVEST_BUDGET_USEC
+) -> void:
 	poll_detached_threaded_texture_results()
-	_poll_threaded_texture_batch_results()
+	_poll_threaded_texture_batch_results(harvest_budget_usec)
 	if _threaded_texture_prewarm_path == "":
 		return
 	if _force_threaded_texture_prewarm_in_progress_for_tests:
@@ -218,7 +231,10 @@ static func get_threaded_texture_batch_request_count() -> int:
 	return _threaded_texture_batch_requests.size()
 
 
-static func _poll_threaded_texture_batch_results() -> void:
+static func _poll_threaded_texture_batch_results(
+	harvest_budget_usec: int = THREADED_TEXTURE_BATCH_HARVEST_BUDGET_USEC
+) -> void:
+	var deadline_usec := Time.get_ticks_usec() + maxi(0, harvest_budget_usec)
 	if (
 		_threaded_resource_harvest_kind == HARVEST_KIND_TEXTURE_BATCH
 		and _threaded_resource_harvest_path != ""
@@ -227,12 +243,20 @@ static func _poll_threaded_texture_batch_results() -> void:
 		var result := _poll_threaded_resource_harvest(active_path, HARVEST_KIND_TEXTURE_BATCH)
 		if not bool(result.get("done", false)):
 			return
-		var resource: Variant = result.get("resource", null)
-		_threaded_texture_batch_requests.erase(active_path)
-		if resource is Texture2D:
-			store_texture(active_path, resource)
+		var harvested: Variant = result.get("resource", {})
+		if harvested is Dictionary:
+			_store_threaded_texture_batch_harvest(harvested)
+		else:
+			_threaded_texture_batch_requests.erase(active_path)
+			if harvested is Texture2D:
+				store_texture(active_path, harvested)
 	if _threaded_resource_harvest_path != "":
 		return
+	# Status checks are cheap: scan the entire request set with no item-count
+	# ceiling. Only the terminal GPU/resource harvest is admitted by the frame
+	# deadline, and every already-ready path admitted together is drained by one
+	# retained worker instead of costing one rendered frame apiece.
+	var ready_paths: Array[String] = []
 	for path_value in _threaded_texture_batch_requests.keys():
 		var path := str(path_value)
 		# The ordered boot owner wins once it adopts a request. Let its ordinary
@@ -247,10 +271,26 @@ static func _poll_threaded_texture_batch_results() -> void:
 		var status := ResourceLoader.load_threaded_get_status(path, progress_values)
 		match status:
 			ResourceLoader.THREAD_LOAD_LOADED:
-				_start_threaded_resource_harvest(path, HARVEST_KIND_TEXTURE_BATCH)
-				return
+				if OS.has_environment(THREADED_TEXTURE_BATCH_HARVEST_REVERSE_FIXTURE_ENV):
+					_start_threaded_resource_harvest(path, HARVEST_KIND_TEXTURE_BATCH)
+					return
+				ready_paths.append(path)
 			ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 				_threaded_texture_batch_requests.erase(path)
+	if ready_paths.is_empty() or Time.get_ticks_usec() >= deadline_usec:
+		return
+	_start_threaded_resource_harvest_batch(ready_paths, HARVEST_KIND_TEXTURE_BATCH)
+
+
+static func _store_threaded_texture_batch_harvest(harvested: Variant) -> void:
+	if not (harvested is Dictionary):
+		return
+	for path_value in (harvested as Dictionary).keys():
+		var path := str(path_value)
+		var resource: Variant = (harvested as Dictionary).get(path_value, null)
+		_threaded_texture_batch_requests.erase(path)
+		if resource is Texture2D:
+			store_texture(path, resource)
 
 
 static func evict_cached_texture(path: String) -> void:
@@ -318,7 +358,7 @@ static func prewarm_texture_threaded_step(
 		return {"done": true, "texture": null}
 	if (
 		_threaded_resource_harvest_kind == HARVEST_KIND_TEXTURE_BATCH
-		and _threaded_resource_harvest_path == path
+		and _threaded_resource_harvest_paths.has(path)
 	):
 		_poll_threaded_texture_batch_results()
 		var batch_texture := get_cached_texture(path)
@@ -474,15 +514,42 @@ static func _start_threaded_resource_harvest(path: String, kind: String) -> bool
 		_threaded_resource_harvest_worker = Thread.new()
 		_threaded_resource_harvest_worker_allocations += 1
 	_threaded_resource_harvest_path = path
+	_threaded_resource_harvest_paths.assign([path])
 	_threaded_resource_harvest_kind = kind
 	var error := _threaded_resource_harvest_worker.start(
 		Callable(_threaded_resource_harvester, "harvest").bind(path)
 	)
 	if error != OK:
 		_threaded_resource_harvest_path = ""
+		_threaded_resource_harvest_paths.clear()
 		_threaded_resource_harvest_kind = ""
 		_threaded_resource_harvest_worker = null
 		push_warning("Failed to start reusable threaded resource harvest for %s" % path)
+		return false
+	_threaded_resource_harvest_start_count += 1
+	return true
+
+
+static func _start_threaded_resource_harvest_batch(paths: Array[String], kind: String) -> bool:
+	if paths.is_empty() or _threaded_resource_harvest_path != "":
+		return false
+	if _threaded_resource_harvest_worker == null:
+		_threaded_resource_harvest_worker = Thread.new()
+		_threaded_resource_harvest_worker_allocations += 1
+	_threaded_resource_harvest_paths.assign(paths)
+	_threaded_resource_harvest_path = _threaded_resource_harvest_paths[0]
+	_threaded_resource_harvest_kind = kind
+	var error := _threaded_resource_harvest_worker.start(
+		Callable(_threaded_resource_harvester, "harvest_batch").bind(
+			_threaded_resource_harvest_paths.duplicate()
+		)
+	)
+	if error != OK:
+		_threaded_resource_harvest_path = ""
+		_threaded_resource_harvest_paths.clear()
+		_threaded_resource_harvest_kind = ""
+		_threaded_resource_harvest_worker = null
+		push_warning("Failed to start reusable threaded batch resource harvest")
 		return false
 	_threaded_resource_harvest_start_count += 1
 	return true
@@ -499,6 +566,7 @@ static func _poll_threaded_resource_harvest(path: String, kind: String) -> Dicti
 		return {"done": false, "resource": null, "phase": "harvest_poll"}
 	var resource: Variant = _threaded_resource_harvest_worker.wait_to_finish()
 	_threaded_resource_harvest_path = ""
+	_threaded_resource_harvest_paths.clear()
 	_threaded_resource_harvest_kind = ""
 	_threaded_resource_harvest_finish_count += 1
 	return {"done": true, "resource": resource, "phase": "harvest_done"}
@@ -1154,9 +1222,11 @@ static func _finish_active_threaded_resource_harvest() -> void:
 	if _threaded_resource_harvest_worker == null or _threaded_resource_harvest_path == "":
 		return
 	var path := _threaded_resource_harvest_path
+	var paths: Array[String] = _threaded_resource_harvest_paths.duplicate()
 	var kind := _threaded_resource_harvest_kind
 	var harvested: Variant = _threaded_resource_harvest_worker.wait_to_finish()
 	_threaded_resource_harvest_path = ""
+	_threaded_resource_harvest_paths.clear()
 	_threaded_resource_harvest_kind = ""
 	_threaded_resource_harvest_finish_count += 1
 	match kind:
@@ -1165,9 +1235,11 @@ static func _finish_active_threaded_resource_harvest() -> void:
 				store_texture(path, harvested)
 			_clear_threaded_texture_prewarm()
 		HARVEST_KIND_TEXTURE_BATCH:
-			if harvested is Texture2D:
-				store_texture(path, harvested)
-			_threaded_texture_batch_requests.erase(path)
+			_store_threaded_texture_batch_harvest(harvested)
+			# A failed worker may return no dictionary. Release every admitted path
+			# so teardown cannot leave the global in-flight gate permanently true.
+			for batch_path in paths:
+				_threaded_texture_batch_requests.erase(batch_path)
 		HARVEST_KIND_AUDIO:
 			if harvested is AudioStream:
 				store_audio_stream(path, harvested)
@@ -1189,6 +1261,7 @@ static func get_threaded_resource_harvest_diagnostics_for_tests() -> Dictionary:
 		"harvest_starts": _threaded_resource_harvest_start_count,
 		"harvest_finishes": _threaded_resource_harvest_finish_count,
 		"active_path": _threaded_resource_harvest_path,
+		"active_paths": _threaded_resource_harvest_paths.duplicate(),
 		"active_kind": _threaded_resource_harvest_kind,
 		"worker_retained": _threaded_resource_harvest_worker != null,
 		"worker_alive": (

@@ -1424,8 +1424,8 @@ func _verify_boot_warmup_uses_staged_runtime_prewarm() -> void:
 		"stage landing intro prewarm should use the threaded texture path"
 	)
 	_expect(
-		source.find("\"prewarm_stage_clear_result_resources_step\"") >= 0,
-		"boot warmup should stage full stage-clear result assets before the first battle frame"
+		source.find("_defer_stage_clear_result_resources_to_intro") >= 0,
+		"boot warmup should hand non-first-frame result assets to the intro-parallel lane"
 	)
 	_expect(
 		source.find("\"prewarm_stage_clear_result_shell_resources_step\"") < 0,
@@ -1447,11 +1447,18 @@ func _verify_boot_warmup_result_step_uses_result_prewarm_signature() -> void:
 	var owner := FakeOwner.new()
 	owner.selected_character_type = "soldier"
 	warmup.set("boot_warmup_step", 18)
+	warmup.run_boot_warmup_step(owner, Callable(self, "_get_module"), Callable(), Callable())
+	_expect(int(warmup.get("boot_warmup_step")) == 19, "boot result warmup should hand off to intro without an extra loading frame")
+	_expect(_registry.result_screen.threaded_step_calls == 0, "boot loading must not consume non-first-frame result assets serially")
+	var resource_prewarm: Object = _get_module("battle_boot_resource_prewarm_controller")
 	for _i in range(4):
-		warmup.run_boot_warmup_step(owner, Callable(self, "_get_module"), Callable(), Callable())
-	_expect(int(warmup.get("boot_warmup_step")) == 19, "boot result warmup should finish without swapping result prewarm arguments")
-	_expect(_registry.result_screen.threaded_step_calls == 4, "boot result warmup should advance the threaded result asset path")
-	_expect(_registry.result_screen.last_owner == owner, "boot result warmup should pass the owner as the result prewarm owner argument")
+		resource_prewarm.prewarm_intro_parallel_resources_step(
+			owner,
+			Callable(self, "_get_module"),
+			1_000_000
+		)
+	_expect(_registry.result_screen.threaded_step_calls == 4, "intro presentation must advance the threaded result asset path")
+	_expect(_registry.result_screen.last_owner == owner, "intro result prewarm must preserve the owner argument")
 
 
 func _verify_full_boot_warmup_finishes_without_stalling() -> void:
@@ -1562,24 +1569,22 @@ func _verify_budgeted_boot_warmup_yields_on_threaded_prewarm() -> void:
 		BUDGETED_TEST_GENEROUS_BUDGET_USEC
 	)
 	_expect(
-		_registry.result_screen.threaded_step_calls == 1,
-		"budgeted boot warmup must poll an in-flight threaded prewarm at most once per frame (spin-polling trips the bounded sync fallback)"
+		_registry.result_screen.threaded_step_calls == 0,
+		"boot loading must not poll non-first-frame result assets before the intro lane"
 	)
-	_expect(int(warmup.get("boot_warmup_step")) == 18, "budgeted boot warmup should stay on the threaded result step while the worker is busy")
+	_expect(int(warmup.get("boot_warmup_step")) > 18, "boot loading should advance past the intro-deferred result step")
 
-	warmup.threaded_in_flight = false
-	warmup.run_boot_warmup_steps_budgeted(
-		owner,
-		Callable(self, "_get_module"),
-		Callable(),
-		Callable(),
-		BUDGETED_TEST_GENEROUS_BUDGET_USEC
-	)
+	var resource_prewarm: Object = _get_module("battle_boot_resource_prewarm_controller")
+	for _intro_frame in range(4):
+		resource_prewarm.prewarm_intro_parallel_resources_step(
+			owner,
+			Callable(self, "_get_module"),
+			BUDGETED_TEST_GENEROUS_BUDGET_USEC
+		)
 	_expect(
 		_registry.result_screen.threaded_step_calls == 4,
-		"budgeted boot warmup should batch the remaining result chunks once the threaded slot is free"
+		"intro presentation should batch ready result chunks inside its time budget"
 	)
-	_expect(int(warmup.get("boot_warmup_step")) > 18, "budgeted boot warmup should advance past the result step once its staged work completes")
 
 
 func _verify_budgeted_boot_warmup_yields_on_battle_resources_threaded_slot() -> void:
