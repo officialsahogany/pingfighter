@@ -63,8 +63,14 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 	var flash_duration: float = max(0.001, float(context.get("flash_duration", 1.0)))
 	var flash_timer: float = max(0.0, float(context.get("flash_timer", 0.0)))
 	var frame_texture = context.get("frame_texture", null)
-	var content_radius: float = get_orb_content_radius(radius, frame_texture)
-	body_renderer.draw(
+	var atlas_selection: Dictionary = body_renderer.get_state_atlas_selection(
+		available_tokens,
+		max_tokens,
+		context
+	)
+	var state_atlas_available := bool(atlas_selection.get("uses_atlas", false))
+	var content_radius: float = get_orb_content_radius(radius, frame_texture, state_atlas_available)
+	var state_atlas_drawn := bool(body_renderer.draw(
 		canvas,
 		pillar_drawer,
 		center,
@@ -78,29 +84,30 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 		frame_texture,
 		context,
 		content_radius
-	)
+	))
 
 	var inner_radius: float = content_radius * TOKEN_INNER_RADIUS_RATIO
 	var start_angle_offset: float = -PI * 0.5
 	var sector_angle: float = TAU / float(max_tokens)
 
-	token_renderer.draw_tokens(
-		canvas,
-		pillar_drawer,
-		center,
-		inner_radius,
-		max_tokens,
-		available_tokens,
-		charge_progress,
-		t,
-		scale_factor,
-		float(context.get("dash_divider_anim_progress", 1.0)),
-		start_angle_offset,
-		sector_angle,
-		context
-	)
+	if should_draw_token_layers(context, state_atlas_drawn):
+		token_renderer.draw_tokens(
+			canvas,
+			pillar_drawer,
+			center,
+			inner_radius,
+			max_tokens,
+			available_tokens,
+			charge_progress,
+			t,
+			scale_factor,
+			float(context.get("dash_divider_anim_progress", 1.0)),
+			start_angle_offset,
+			sector_angle,
+			context
+		)
 
-	if frame_texture is Texture2D:
+	if should_draw_legacy_frame(frame_texture, state_atlas_drawn):
 		var texture: Texture2D = frame_texture
 		var spin_angle: float = _get_frame_spin_angle(context)
 		pillar_drawer.draw_rotating_orb_frame_texture(canvas, texture, center, radius, spin_angle)
@@ -155,6 +162,14 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 
 
 func get_dash_block_tint_alpha(context: Dictionary) -> float:
+	if bool(context.get("dash_blocked", false)):
+		var selection: Dictionary = body_renderer.get_state_atlas_selection(
+			int(context.get("tokens", 0)),
+			int(context.get("max_tokens", 1)),
+			context
+		)
+		if bool(selection.get("uses_atlas", false)):
+			return 0.0
 	return 0.64 if bool(context.get("dash_blocked", false)) else 0.0
 
 
@@ -163,11 +178,21 @@ func _draw_dash_blocked_tint(canvas: CanvasItem, center: Vector2, content_radius
 	canvas.draw_arc(center, content_radius, 0.0, TAU, 28, Color(0.34, 0.42, 0.54, 0.70), maxf(1.0, 1.5 * scale_factor))
 
 
-func get_orb_content_radius(orb_radius: float, frame_texture) -> float:
+func get_orb_content_radius(orb_radius: float, frame_texture, state_atlas_active: bool = false) -> float:
 	var radius: float = max(16.0, orb_radius)
+	if state_atlas_active:
+		return radius
 	if frame_texture is Texture2D:
 		return radius * TEXTURED_FRAME_CONTENT_RADIUS_RATIO
 	return radius
+
+
+func should_draw_token_layers(context: Dictionary, state_atlas_drawn: bool) -> bool:
+	return not (state_atlas_drawn and bool(context.get("dash_blocked", false)))
+
+
+func should_draw_legacy_frame(frame_texture, state_atlas_drawn: bool) -> bool:
+	return frame_texture is Texture2D and not state_atlas_drawn
 
 
 func _is_dash_recovering(context: Dictionary) -> bool:

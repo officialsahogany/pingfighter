@@ -7,6 +7,19 @@ const PillarOrbStaticLayerCache := preload("res://scripts/hud/pillar_orb_static_
 # 항상 orb_radius / 55 이므로 프리웜에서 같은 관계로 복원한다.
 const ORB_RADIUS_BASE := 55.0
 
+# EI-2 approved atlas contract. Never derive this grid from image dimensions:
+# columns are ready / exhausted / blocked, rows are player / boss.
+const STATE_ATLAS_COLUMNS := 3
+const STATE_ATLAS_ROWS := 2
+const STATE_ATLAS_FRAMES := 6
+const STATE_ATLAS_CELL_SIZE := Vector2i(240, 240)
+const STATE_ATLAS_SIZE := Vector2i(720, 480)
+const STATE_ATLAS_READY_COLUMN := 0
+const STATE_ATLAS_EXHAUSTED_COLUMN := 1
+const STATE_ATLAS_BLOCKED_COLUMN := 2
+const STATE_ATLAS_PLAYER_ROW := 0
+const STATE_ATLAS_BOSS_ROW := 1
+
 const OUTER_GLOW_LAYERS := 2
 const OUTER_GLOW_LAYERS_LOD := 1
 const AMBIENT_PARTICLE_COUNT := 2
@@ -54,9 +67,14 @@ func draw(
 	frame_texture,
 	context: Dictionary,
 	content_radius: float = -1.0
-) -> void:
+) -> bool:
 	if canvas == null or pillar_drawer == null:
-		return
+		return false
+
+	var atlas_selection := get_state_atlas_selection(available_tokens, max_tokens, context)
+	if bool(atlas_selection.get("uses_atlas", false)):
+		_draw_state_atlas_cell(canvas, center, radius, atlas_selection)
+		return true
 
 	var pulse: float = 0.5 + 0.5 * sin(t * 4.0)
 	var outer_glow: float = 0.08 + 0.06 * pulse
@@ -76,6 +94,60 @@ func draw(
 	if not static_hud_lod:
 		_draw_ambient_particles(canvas, center, safe_content_radius, t, context)
 	_draw_core(canvas, center, safe_content_radius, t, available_tokens, max_tokens, context)
+	return false
+
+
+func get_state_atlas_selection(available_tokens: int, max_tokens: int, context: Dictionary) -> Dictionary:
+	var texture_value: Variant = context.get("state_atlas_texture", null)
+	if not (texture_value is Texture2D):
+		return {"uses_atlas": false, "fallback_reason": "missing_texture"}
+	var texture: Texture2D = texture_value
+	var texture_size := Vector2i(texture.get_width(), texture.get_height())
+	if texture_size != STATE_ATLAS_SIZE:
+		return {
+			"uses_atlas": false,
+			"fallback_reason": "size_mismatch",
+			"actual_size": texture_size,
+		}
+	var row := int(context.get("state_atlas_row", -1))
+	if row < STATE_ATLAS_PLAYER_ROW or row > STATE_ATLAS_BOSS_ROW:
+		return {"uses_atlas": false, "fallback_reason": "invalid_row", "row": row}
+	var safe_max_tokens := maxi(1, max_tokens)
+	var safe_tokens := clampi(available_tokens, 0, safe_max_tokens)
+	var column := STATE_ATLAS_EXHAUSTED_COLUMN
+	if bool(context.get("dash_blocked", false)):
+		column = STATE_ATLAS_BLOCKED_COLUMN
+	elif safe_tokens > 0:
+		column = STATE_ATLAS_READY_COLUMN
+	var cell_origin := Vector2i(column * STATE_ATLAS_CELL_SIZE.x, row * STATE_ATLAS_CELL_SIZE.y)
+	return {
+		"uses_atlas": true,
+		"texture": texture,
+		"column": column,
+		"row": row,
+		"source_rect": Rect2i(cell_origin, STATE_ATLAS_CELL_SIZE),
+	}
+
+
+func _draw_state_atlas_cell(
+	canvas: CanvasItem,
+	center: Vector2,
+	radius: float,
+	selection: Dictionary
+) -> void:
+	var texture_value: Variant = selection.get("texture", null)
+	var source_rect_value: Variant = selection.get("source_rect", Rect2i())
+	if not (texture_value is Texture2D) or not (source_rect_value is Rect2i):
+		return
+	var texture: Texture2D = texture_value
+	var source_rect: Rect2i = source_rect_value
+	var diameter := maxf(1.0, radius * 2.0)
+	var target_size := Vector2(diameter, diameter)
+	canvas.draw_texture_rect_region(
+		texture,
+		Rect2(center - target_size * 0.5, target_size),
+		Rect2(source_rect)
+	)
 
 
 func _draw_outer_glow(canvas: CanvasItem, center: Vector2, radius: float, frame_width: float, outer_glow: float, glow_color: Color, lod_active: bool) -> void:
