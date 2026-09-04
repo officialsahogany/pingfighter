@@ -29,7 +29,7 @@ const TowerAscentQuestionNodePool := preload(
 const SAMPLE_SEED_COUNT := 128
 const REPEAT_POLICY_SEED_COUNT := 32
 const QUESTION_KIND := "question"
-const EVENT_KINDS: Array[String] = ["rest", "taiji_elder"]
+const REQUIRED_EVENT_KINDS: Array[String] = ["rest", "taiji_elder"]
 
 var _failures: Array[String] = []
 
@@ -62,7 +62,8 @@ func _initialize() -> void:
 	LanguageSettings.set_test_locale_override("")
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
-		print("tower_question_node_q1_seal: production_arrival=1 registry=2 once_per_run=2 exhausted_rest=1 repeat_policy_seeds=32 seeds=128 map_separation=1 deterministic=1 gameplay_rng_unchanged=33 legacy_v1_registry_migration=1 future_version_red=1 invalid_registry_size_red=2 save_restore=2 registry_size_roundtrip=1 reset=1 locales=7 icon_bitmap=1 icon_missing_fallback_red=1 negative_legs=7")
+		var registry_count := TowerAscentQuestionNodePool.new().get_registered_event_ids().size()
+		print("tower_question_node_q1_seal: production_arrival=1 registry=%d required_events=2 once_per_run=1 exhausted_fallback=1 repeat_policy_seeds=32 seeds=128 map_separation=1 deterministic=1 gameplay_rng_unchanged=33 legacy_v1_registry_migration=1 future_version_red=1 invalid_registry_size_red=2 invalid_exhausted_restore_red=2 save_restore=2 registry_size_roundtrip=1 reset=1 locales=7 icon_bitmap=1 icon_missing_fallback_red=1 negative_legs=9" % registry_count)
 		print("tower_ascent_question_node_pool_smoke: ok")
 		quit(0)
 		return
@@ -74,29 +75,45 @@ func _initialize() -> void:
 func _verify_registered_pool_and_exhaustion() -> void:
 	var pool := TowerAscentQuestionNodePool.new()
 	pool.begin_run(1729)
+	var registered_event_ids := pool.get_registered_event_ids()
+	var sorted_event_ids := registered_event_ids.duplicate()
+	sorted_event_ids.sort()
 	_expect(
-		pool.get_registered_event_ids() == EVENT_KINDS,
-		"question pool registry must expose sorted rest and taiji_elder entries"
+		registered_event_ids == sorted_event_ids,
+		"question pool registry must expose its event IDs in sorted order"
 	)
+	for required_event_id in REQUIRED_EVENT_KINDS:
+		_expect(
+			registered_event_ids.has(required_event_id),
+			"question pool registry must retain required event %s" % required_event_id
+		)
 	var gameplay_rng := RandomNumberGenerator.new()
 	gameplay_rng.seed = 991827
 	var rng_before := gameplay_rng.state
-	var first: Dictionary = pool.resolve_node("question-a")
-	var second: Dictionary = pool.resolve_node("question-b")
-	var third: Dictionary = pool.resolve_node("question-c")
+	var unique_resolutions: Array[Dictionary] = []
+	var unique_event_ids: Dictionary = {}
+	for node_index in range(registered_event_ids.size()):
+		var resolution: Dictionary = pool.resolve_node("question-%d" % node_index)
+		var event_id := str(resolution.get("event_id", ""))
+		unique_resolutions.append(resolution)
+		unique_event_ids[event_id] = true
+		_expect(
+			registered_event_ids.has(event_id)
+			and not bool(resolution.get("exhausted_fallback", false)),
+			"each pre-exhaustion visit must consume a registered unique event"
+		)
 	_expect(
-		EVENT_KINDS.has(str(first.get("event_id", "")))
-		and EVENT_KINDS.has(str(second.get("event_id", "")))
-		and str(first.get("event_id", "")) != str(second.get("event_id", "")),
-		"the first two question visits must consume each registered event exactly once"
+		unique_event_ids.size() == registered_event_ids.size(),
+		"pre-exhaustion visits must consume every registered event exactly once"
+	)
+	var exhausted: Dictionary = pool.resolve_node("question-exhausted")
+	_expect(
+		registered_event_ids.has(str(exhausted.get("event_id", "")))
+		and bool(exhausted.get("exhausted_fallback", false)),
+		"the visit after all registered events must use the exhausted fallback policy"
 	)
 	_expect(
-		str(third.get("event_id", "")) == "rest"
-		and bool(third.get("exhausted_fallback", false)),
-		"an exhausted question pool must use the declared rest fallback"
-	)
-	_expect(
-		pool.resolve_node("question-a") == first,
+		pool.resolve_node("question-0") == unique_resolutions[0],
 		"a repeated node lookup must return the stored event without consuming again"
 	)
 	_expect(
@@ -106,7 +123,7 @@ func _verify_registered_pool_and_exhaustion() -> void:
 	var repeated := TowerAscentQuestionNodePool.new()
 	repeated.begin_run(1729)
 	_expect(
-		repeated.resolve_node("question-a") == first,
+		repeated.resolve_node("question-0") == unique_resolutions[0],
 		"same run seed, node id, and generation must resolve byte-deterministically"
 	)
 	var invalid_state := pool.export_state()
@@ -115,6 +132,37 @@ func _verify_registered_pool_and_exhaustion() -> void:
 	_expect(
 		not rejected.restore_state(invalid_state, 1729),
 		"restore must reject an unregistered consumed event"
+	)
+	var wrong_fallback_state := pool.export_state()
+	var wrong_fallback_nodes := wrong_fallback_state.get("resolved_nodes", []) as Array
+	var wrong_fallback := (wrong_fallback_nodes[-1] as Dictionary).duplicate(true)
+	wrong_fallback["event_id"] = "taiji_elder"
+	wrong_fallback["modal_kind"] = "taiji_elder"
+	wrong_fallback_nodes[-1] = wrong_fallback
+	_expect(
+		not TowerAscentQuestionNodePool.new().restore_state(
+			wrong_fallback_state,
+			1729
+		),
+		"restore must reject a non-repeatable exhausted fallback event"
+	)
+	var first_resolution := unique_resolutions[0].duplicate(true)
+	var insufficient_fallback := exhausted.duplicate(true)
+	insufficient_fallback["generation"] = 2
+	var insufficient_consumed_state := {
+		"version": 2,
+		"registry_size": registered_event_ids.size(),
+		"run_seed": 1729,
+		"generation": 2,
+		"consumed_event_ids": [str(first_resolution.get("event_id", ""))],
+		"resolved_nodes": [first_resolution, insufficient_fallback],
+	}
+	_expect(
+		not TowerAscentQuestionNodePool.new().restore_state(
+			insufficient_consumed_state,
+			1729
+		),
+		"restore must reject exhausted fallback before the saved registry is consumed"
 	)
 
 
@@ -238,6 +286,7 @@ func _legacy_v1_exhausted_fallback_state(run_seed: int) -> Dictionary:
 
 func _verify_generated_map_separation_across_seeds() -> void:
 	var generator := TowerAscentMapGenerator.new()
+	var registered_event_ids := TowerAscentQuestionNodePool.new().get_registered_event_ids()
 	var question_count := 0
 	for seed_offset in range(SAMPLE_SEED_COUNT):
 		var map_seed := 6101 + seed_offset * 7919
@@ -255,8 +304,8 @@ func _verify_generated_map_separation_across_seeds() -> void:
 					continue
 				var kind := str((node_variant as Dictionary).get("kind", ""))
 				_expect(
-					kind not in EVENT_KINDS,
-					"generated maps must not reveal pooled rest or taiji_elder kinds"
+					kind not in registered_event_ids,
+					"generated maps must not reveal pooled event IDs"
 				)
 				if kind == QUESTION_KIND:
 					question_count += 1
