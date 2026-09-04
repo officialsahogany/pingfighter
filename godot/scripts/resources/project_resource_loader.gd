@@ -960,7 +960,13 @@ static func load_font(path: String, missing_warning: String = "", failed_warning
 
 static func _push_path_warning(template: String, path: String) -> void:
 	if _claim_path_warning(template, path):
-		push_warning(template % path)
+		# Callers may pass a plain label instead of a "%s" template; a bare label
+		# would make `template % path` raise a format error on the missing-asset
+		# path itself, hiding the real warning.
+		if template.find("%s") == -1:
+			push_warning("%s (%s)" % [template, path])
+		else:
+			push_warning(template % path)
 
 
 static func _claim_path_warning(template: String, path: String) -> bool:

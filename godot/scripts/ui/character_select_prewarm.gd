@@ -242,7 +242,12 @@ func _primary_fullframe_paths(character: Dictionary) -> Array[String]:
 			if _path_exists(path, "Texture2D"):
 				return [path]
 	var fallback_path := str(character.get("live2d_fullframe_sheet_path", ""))
-	return [fallback_path] if _path_exists(fallback_path, "Texture2D") else []
+	# GRT-051: a conditional array literal is inferred as untyped Array and fails
+	# the Array[String] return contract at runtime on the asset-missing path.
+	var fallback_paths: Array[String] = []
+	if _path_exists(fallback_path, "Texture2D"):
+		fallback_paths.append(fallback_path)
+	return fallback_paths
 
 
 func _primary_full_body_path(character: Dictionary) -> String:
