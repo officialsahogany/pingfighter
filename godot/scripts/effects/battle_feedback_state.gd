@@ -4,7 +4,6 @@ const GamepadVibrationSettings := preload("res://scripts/core/gamepad_vibration_
 
 const GAUGE_GAIN_FLASH_DURATION := 0.45
 const DASH_FLASH_DURATION := 0.55
-const DASH_DIVIDER_ANIM_DURATION := 0.60
 const PADDLE_HIT_VIBRATION_BASE_SPEED := 7.65
 const PADDLE_HIT_VIBRATION_MAX_SPEED := 35.0
 const PADDLE_HIT_VIBRATION_MIN_INTERVAL_MSEC := 45
@@ -63,9 +62,9 @@ func update(delta: float, dash_token_max: int) -> void:
 	dash_flash_timer = max(0.0, dash_flash_timer - delta)
 	if dash_token_max != dash_prev_token_max:
 		dash_prev_token_max = dash_token_max
-		dash_divider_anim_progress = 0.0
-	if dash_divider_anim_progress < 1.0:
-		dash_divider_anim_progress = min(1.0, dash_divider_anim_progress + delta / DASH_DIVIDER_ANIM_DURATION)
+	# The retired divider reveal looked like a loose stick moving inside the orb.
+	# Keep the static token separator for readability, but never animate its length.
+	dash_divider_anim_progress = 1.0
 
 
 func reset_round(dash_token_max: int) -> void:

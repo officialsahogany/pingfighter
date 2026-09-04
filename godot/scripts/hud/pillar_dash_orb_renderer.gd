@@ -131,8 +131,8 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 		context,
 		content_radius if state_atlas_drawn else -1.0
 	)
-	# The rainbow ring + sector + half-ready + recovery (plasma ball) overlays
-	# migrated to the GPU shader host. When the host is wired into the context
+	# The rainbow ring + sector + half-ready overlays migrated to the GPU shader
+	# host. When the host is wired into the context
 	# we hand it the current state and skip the legacy CPU draws. The CPU paths
 	# stay as a runtime fallback if the host is absent (e.g. during early boot
 	# frames before deferred add_child lands, or in headless tests).
@@ -140,8 +140,6 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 	var fx_host_owns_boost := _sync_boost_fx_host(boost_fx_host, center, radius, t, scale_factor, context)
 	if not fx_host_owns_boost and _has_boost_charging_visual(context) and not static_hud_lod:
 		_draw_boost_charging_rainbow_ring(canvas, center, radius, t, scale_factor, lod_active)
-	if _is_dash_recovering(context) and not fx_host_owns_boost:
-		_draw_recovery_lock_effect(canvas, center, radius, scale_factor, true if static_hud_lod else lod_active)
 
 	if flash_timer > 0.0 and not static_hud_lod:
 		token_renderer.draw_flash(canvas, center, radius, flash_timer / flash_duration, scale_factor, context)
@@ -286,13 +284,10 @@ func _sync_boost_fx_host(
 	if has_boost:
 		rainbow_intensity = 1.0
 		rainbow_rotation = t * 2.4
-	# Plasma ball replaces the previous CPU recovery lock effect (sparse sparks
-	# + chain arcs + center seal). Triggered for the entire dash-recovering
-	# window (dash_recovering OR dash_stun_timer > 0). Driven by the renderer's
-	# token color palette so each character's dash orb keeps its identity.
+	# The retired recovery plasma/line effect must remain off. Recovery is
+	# already communicated by token depletion and recharge progress; driving the
+	# old shader branch here reintroduced moving bars inside the dash orb.
 	var plasma_ball_intensity := 0.0
-	if _is_dash_recovering(context):
-		plasma_ball_intensity = 1.0
 	# Half-ready blink mirrors the existing "HALF" label gating: empty tokens,
 	# no half-dash already running, no active dash, and the renderer expects the
 	# HALF label to be on.
