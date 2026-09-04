@@ -1,11 +1,20 @@
 extends SceneTree
 
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const CommonSkillCatalog := preload("res://scripts/characters/common_skill_catalog.gd")
+const LingpetEggRuntime := preload("res://scripts/lingpet/lingpet_egg_runtime.gd")
+const TowerAscentShopShelfBuilder := preload(
+	"res://scripts/tower_ascent/tower_ascent_shop_shelf_builder.gd"
+)
 const TowerAscentFeatureFlags := preload(
 	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
 )
 const TowerAscentFlowEconomyProgress := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_economy_progress.gd"
+)
+const TowerAscentNodeModalLocalization := preload(
+	"res://scripts/tower_ascent/tower_ascent_node_modal_localization.gd"
 )
 const TowerAscentShopInventory := preload(
 	"res://scripts/tower_ascent/tower_ascent_shop_inventory.gd"
@@ -14,12 +23,13 @@ const TowerAscentTuning := preload(
 	"res://scripts/tower_ascent/tower_ascent_tuning.gd"
 )
 
+const GUARDIAN_EGG_APPROVED_GOLD_PRICE := 1000
 const EXPECTED_ACTIVE_ITEM_PRICES := {
 	"gauge_charge": 200,
 	"life_elixir": 400,
 	"vitamin_pill": 300,
 	"lingpet_spirit_water": 500,
-	"lingpet_egg": 700,
+	"lingpet_egg": GUARDIAN_EGG_APPROVED_GOLD_PRICE,
 	"aipill": 300,
 	"pandora_box": 800,
 	"mystic_dice": 500,
@@ -88,6 +98,7 @@ class FakeOwner:
 	extends RefCounted
 
 	var selected_character_type := "soldier"
+	var ai_mode := "champion"
 	var current_stage := 4
 	var active_item_slots: Array = []
 	var passive_item_inventory: Array = []
@@ -102,8 +113,19 @@ class FakeOwner:
 class FakeUnlockStore:
 	extends RefCounted
 
-	func is_unlocked(_content_type: String, _content_id: String) -> bool:
-		return true
+	var egg_unlocked := true
+
+	func is_unlocked(_content_type: String, content_id: String) -> bool:
+		return egg_unlocked or content_id != "lingpet_egg"
+
+
+class FakePerkState:
+	extends RefCounted
+
+	var soul_summoning_owned := false
+
+	func get_runtime_skill_level(skill_id: String) -> int:
+		return int(soul_summoning_owned and skill_id == CommonSkillCatalog.SOUL_SUMMON_ART_ID)
 
 
 class FakeActiveItemRuntime:
@@ -141,6 +163,8 @@ class FakeRegistry:
 
 	var unlock_store := FakeUnlockStore.new()
 	var active_item_runtime := FakeActiveItemRuntime.new()
+	var runtime_perk_state := FakePerkState.new()
+	var lingpet_egg_runtime: Object = null
 
 	func get_instance(key: String) -> Variant:
 		match key:
@@ -148,6 +172,10 @@ class FakeRegistry:
 				return unlock_store
 			"active_item_runtime":
 				return active_item_runtime
+			"runtime_perk_state":
+				return runtime_perk_state
+			"lingpet_egg_runtime":
+				return lingpet_egg_runtime
 		return null
 
 	func get_cached_instance(key: String) -> Variant:
@@ -239,6 +267,12 @@ class SupplyOnlyCapsuleCatalog:
 
 func _init() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
+	_verify_guardian_egg_price_constant()
+	_verify_guardian_egg_shop_display_price_and_locales()
+	_verify_guardian_egg_purchase_debit()
+	_verify_guardian_egg_affordability_boundary()
+	_verify_guardian_egg_normal_offer_route()
+	_verify_guardian_egg_cached_price_refresh()
 	_verify_all_twenty_seven_prices_reach_generated_stock()
 	_verify_unpriced_sale_candidate_fails_closed()
 	_verify_unpriced_capsule_candidate_fails_closed()
@@ -253,6 +287,254 @@ func _init() -> void:
 	for failure in _failures:
 		push_error(failure)
 	quit(1)
+
+
+func _verify_guardian_egg_price_constant() -> void:
+	var failures_before := _failures.size()
+	_expect(
+		int(TowerAscentTuning.SHOP_ACTIVE_ITEM_GOLD_PRICE_BY_ID.get("lingpet_egg", -1))
+		== GUARDIAN_EGG_APPROVED_GOLD_PRICE,
+		"guardian egg canonical shop price must be exactly 1000 gold"
+	)
+	_expect(
+		TowerAscentTuning.get_shop_active_item_gold_price("lingpet_egg")
+		== GUARDIAN_EGG_APPROVED_GOLD_PRICE,
+		"guardian egg price lookup must return the canonical 1000-gold value"
+	)
+	_report_egg_leg("constant", failures_before)
+
+
+func _verify_guardian_egg_shop_display_price_and_locales() -> void:
+	var failures_before := _failures.size()
+	var inventory := _build_guardian_egg_inventory("guardian-egg-display")
+	_expect(bool(inventory.get("accepted", false)), "guardian egg display fixture must build production shop inventory")
+	var egg_stock := _find_stock(inventory.get("stock", []), "lingpet_egg", "regular")
+	_expect(not egg_stock.is_empty(), "guardian egg must reach a real regular shop stock card")
+	_expect(
+		int(egg_stock.get("base_price", -1)) == GUARDIAN_EGG_APPROVED_GOLD_PRICE
+		and int(egg_stock.get("price", -1)) == GUARDIAN_EGG_APPROVED_GOLD_PRICE,
+		"floor-1 guardian egg card must display the canonical 1000-gold price"
+	)
+	var locale_count := 0
+	for locale: String in LanguageSettings.SUPPORTED_LANGUAGES:
+		LanguageSettings.set_test_locale_override(locale)
+		var locale_table: Dictionary = TowerAscentNodeModalLocalization.TEXT_BY_LOCALE.get(locale, {})
+		_expect(
+			str(locale_table.get(TowerAscentNodeModalLocalization.KEY_COST_GOLD, "")).contains("{amount}")
+			and str(locale_table.get(TowerAscentNodeModalLocalization.KEY_INSUFFICIENT_GOLD, "")).contains("{required}")
+			and str(locale_table.get(TowerAscentNodeModalLocalization.KEY_INSUFFICIENT_GOLD, "")).contains("{shortfall}")
+			and str(locale_table.get(TowerAscentNodeModalLocalization.KEY_SHOP_PURCHASED, "")).contains("{name}"),
+			"%s must own all shop price/purchase formats without a Korean fallback or price literal" % locale
+		)
+		var localized_item := ActiveItemCatalog.new().build_item_by_name("lingpet_egg")
+		var fixture := _build_guardian_egg_purchase_fixture(
+			GUARDIAN_EGG_APPROVED_GOLD_PRICE, "guardian-egg-display-%s" % locale
+		)
+		var economy: Object = fixture.get("economy")
+		var action := _find_egg_action(economy.call("_build_shop_actions"))
+		var price_text := str(action.get("cost_text", ""))
+		_expect(
+			not str(localized_item.get("display_name", "")).is_empty()
+			and str(action.get("label", "")) == str(localized_item.get("display_name", ""))
+			and int(action.get("cost_gold", -1)) == GUARDIAN_EGG_APPROVED_GOLD_PRICE
+			and price_text == TowerAscentNodeModalLocalization.text(
+				TowerAscentNodeModalLocalization.KEY_COST_GOLD,
+				{"amount": GUARDIAN_EGG_APPROVED_GOLD_PRICE}
+			)
+			and not price_text.contains("{") and bool(action.get("enabled", false)),
+			"%s guardian egg shop card must localize its name and formatted canonical price" % locale
+		)
+		var poor_fixture := _build_guardian_egg_purchase_fixture(
+			GUARDIAN_EGG_APPROVED_GOLD_PRICE - 1, "guardian-egg-display-poor-%s" % locale
+		)
+		var poor_economy: Object = poor_fixture.get("economy")
+		var poor_action := _find_egg_action(poor_economy.call("_build_shop_actions"))
+		var shortage_text := str(poor_action.get("unavailable_reason", ""))
+		_expect(
+			not bool(poor_action.get("enabled", true))
+			and shortage_text == TowerAscentNodeModalLocalization.text(
+				TowerAscentNodeModalLocalization.KEY_INSUFFICIENT_GOLD,
+				{"required": GUARDIAN_EGG_APPROVED_GOLD_PRICE, "shortfall": 1}
+			)
+			and not shortage_text.contains("{"),
+			"%s actual disabled action must format required gold and shortfall" % locale
+		)
+		var purchase: Dictionary = economy.call(
+			"_execute_shop_purchase", str(fixture.get("stock_id", "")), "locale-%s" % locale
+		)
+		var purchase_text := str(purchase.get("message", ""))
+		_expect(
+			bool(purchase.get("accepted", false))
+			and purchase_text.contains(str(localized_item.get("display_name", "")))
+			and not purchase_text.contains("{"),
+			"%s actual purchase confirmation must format the localized item name" % locale
+		)
+		if locale == LanguageSettings.LANGUAGE_KOREAN:
+			_expect(
+				not (price_text + shortage_text + purchase_text).contains("—"),
+				"Korean guardian egg price copy must not use an em dash"
+			)
+		print("fb3b_egg_locale: %s cost=%s shortage=%s purchased=%s" % [
+			locale, price_text, shortage_text, purchase_text,
+		])
+		locale_count += 1
+	LanguageSettings.set_test_locale_override("")
+	_expect(locale_count == 7, "guardian egg price copy seal must traverse all seven supported locales")
+	_report_egg_leg("display_7_locales", failures_before)
+
+
+func _verify_guardian_egg_purchase_debit() -> void:
+	var failures_before := _failures.size()
+	var fixture := _build_guardian_egg_purchase_fixture(
+		GUARDIAN_EGG_APPROVED_GOLD_PRICE,
+		"guardian-egg-debit"
+	)
+	var economy: Object = fixture.get("economy")
+	var result: Dictionary = economy.call(
+		"_execute_shop_purchase",
+		str(fixture.get("stock_id", "")),
+		"guardian-egg-debit:purchase"
+	)
+	_expect(
+		bool(result.get("accepted", false)) and bool(result.get("applied", false)),
+		"guardian egg purchase must commit through the real shop transaction owner"
+	)
+	_expect(
+		int(economy.get_run_state_snapshot().get("gold", -1)) == 0
+		and int(result.get("purchase", {}).get("price", -1))
+		== GUARDIAN_EGG_APPROVED_GOLD_PRICE,
+		"guardian egg purchase must debit the canonical 1000 gold exactly once"
+	)
+	_report_egg_leg("debit", failures_before)
+
+
+func _verify_guardian_egg_affordability_boundary() -> void:
+	var failures_before := _failures.size()
+	var poor_fixture := _build_guardian_egg_purchase_fixture(
+		GUARDIAN_EGG_APPROVED_GOLD_PRICE - 1,
+		"guardian-egg-poor"
+	)
+	var poor_economy: Object = poor_fixture.get("economy")
+	var poor_registry: FakeRegistry = poor_fixture.get("registry")
+	var poor_result: Dictionary = poor_economy.call(
+		"_execute_shop_purchase",
+		str(poor_fixture.get("stock_id", "")),
+		"guardian-egg-poor:purchase"
+	)
+	_expect(
+		not bool(poor_result.get("accepted", true))
+		and str(poor_result.get("reason", "")) == "insufficient_gold"
+		and int(poor_economy.get_run_state_snapshot().get("gold", -1))
+		== GUARDIAN_EGG_APPROVED_GOLD_PRICE - 1
+		and poor_registry.active_item_runtime.granted_item_names.is_empty(),
+		"999 gold must reject guardian egg purchase without a debit or grant"
+	)
+
+	var exact_fixture := _build_guardian_egg_purchase_fixture(
+		GUARDIAN_EGG_APPROVED_GOLD_PRICE,
+		"guardian-egg-exact"
+	)
+	var exact_economy: Object = exact_fixture.get("economy")
+	var exact_registry: FakeRegistry = exact_fixture.get("registry")
+	var exact_result: Dictionary = exact_economy.call(
+		"_execute_shop_purchase",
+		str(exact_fixture.get("stock_id", "")),
+		"guardian-egg-exact:purchase"
+	)
+	_expect(
+		bool(exact_result.get("accepted", false))
+		and bool(exact_result.get("applied", false))
+		and int(exact_economy.get_run_state_snapshot().get("gold", -1)) == 0
+		and exact_registry.active_item_runtime.granted_item_names == ["lingpet_egg"],
+		"1000 gold must purchase and grant exactly one guardian egg"
+	)
+	_report_egg_leg("boundary_999_reject_1000_accept", failures_before)
+
+
+func _verify_guardian_egg_normal_offer_route() -> void:
+	var failures_before := _failures.size()
+	var owner := FakeOwner.new()
+	var registry := FakeRegistry.new()
+	var shelves := TowerAscentShopShelfBuilder.new()
+	_expect(not _shelf_has_egg(shelves.build_candidate_shelves(registry, owner)),
+		"normal shelf must exclude an egg without Soul Summoning Art")
+	registry.runtime_perk_state.soul_summoning_owned = true
+	_expect(_shelf_has_egg(shelves.build_candidate_shelves(registry, owner)),
+		"normal shelf static fallback must include an accessible egg")
+	var runtime := LingpetEggRuntime.new()
+	registry.lingpet_egg_runtime = runtime
+	_expect(_shelf_has_egg(shelves.build_candidate_shelves(registry, owner)),
+		"normal shelf must include the egg through the real cached runtime gate")
+	registry.unlock_store.egg_unlocked = false
+	_expect(not _shelf_has_egg(shelves.build_candidate_shelves(registry, owner)),
+		"normal shelf must respect the item unlock gate")
+	registry.unlock_store.egg_unlocked = true
+	owner.ai_mode = "junior"
+	_expect(not _shelf_has_egg(shelves.build_candidate_shelves(registry, owner)),
+		"normal shelf must exclude the junior auto-present egg")
+	owner.ai_mode = "champion"
+	runtime.set("_state", LingpetEggRuntime.STATE_EGG)
+	_expect(not _shelf_has_egg(shelves.build_candidate_shelves(registry, owner)),
+		"normal shelf must exclude an already incubating egg")
+	runtime.set("_state", LingpetEggRuntime.STATE_NONE)
+	var builder := TowerAscentShopInventory.new()
+	# Do not inject a shelf: measure real candidate filtering and seeded five-card draws.
+	for floor_number: int in [1, 2, 5]:
+		var found := false
+		for map_seed in range(256):
+			var inventory := builder.build_inventory("fb3b-normal-shop", map_seed, owner, registry, floor_number)
+			var stock := _find_stock(inventory.get("stock", []), "lingpet_egg", "regular")
+			if stock.is_empty():
+				continue
+			found = true
+			_expect(int(stock.get("base_price", -1)) == GUARDIAN_EGG_APPROVED_GOLD_PRICE
+				and int(stock.get("price", -1)) == TowerAscentTuning.shop_purchase_price_gold(
+					GUARDIAN_EGG_APPROVED_GOLD_PRICE, floor_number),
+				"normal egg draw must preserve the canonical base and existing floor markup")
+			print("fb3b_egg_route: normal_shelf floor=%d seed=%d stock=%s base=%d price=%d" % [
+				floor_number, map_seed, stock.get("stock_id"), stock.get("base_price"), stock.get("price"),
+			])
+			break
+		_expect(found, "normal unforced shelf must actually draw an egg on floor %d" % floor_number)
+	_report_egg_leg("normal_offer_route", failures_before)
+
+
+func _verify_guardian_egg_cached_price_refresh() -> void:
+	var failures_before := _failures.size()
+	var fixture := _build_guardian_egg_purchase_fixture(GUARDIAN_EGG_APPROVED_GOLD_PRICE, "egg-cache")
+	var economy: Object = fixture.get("economy")
+	var inventories: Array[Dictionary] = economy.get_generated_shop_inventory()
+	var old_egg := _find_stock(inventories[0].get("stock", []), "lingpet_egg", "regular")
+	# Historical saved payload, not a second price authority. Keep the current schema/RNG.
+	old_egg["base_price"] = 700
+	old_egg["price"] = 700
+	economy.set("_generated_shop_inventory", inventories)
+	var action := _find_egg_action(economy.call("_build_shop_actions"))
+	_expect(int(action.get("cost_gold", -1)) == GUARDIAN_EGG_APPROVED_GOLD_PRICE,
+		"same-version cached egg stock must reprice before display without rerolling")
+	var purchase: Dictionary = economy.call("_execute_shop_purchase", fixture.get("stock_id"), "egg-cache-buy")
+	_expect(bool(purchase.get("accepted", false))
+		and int(purchase.get("purchase", {}).get("price", -1)) == GUARDIAN_EGG_APPROVED_GOLD_PRICE,
+		"same-version cached egg stock must reprice before debit")
+	_report_egg_leg("cached_price_refresh", failures_before)
+
+
+func _shelf_has_egg(shelves: Dictionary) -> bool:
+	for item: Dictionary in shelves.get("regular", []):
+		if str(item.get("name", "")) == "lingpet_egg":
+			return true
+	return false
+
+
+func _find_egg_action(actions: Array) -> Dictionary:
+	for action: Dictionary in actions:
+		if str(action.get("payload", {}).get("choice", {}).get("id", "")) == "lingpet_egg":
+			return action
+	return {}
+
+
+func _report_egg_leg(leg: String, failures_before: int) -> void:
+	print("fb3b_egg_seal: %s %s" % [leg, "PASS" if failures_before == _failures.size() else "FAIL"])
 
 
 func _verify_all_twenty_seven_prices_reach_generated_stock() -> void:
@@ -489,6 +771,41 @@ func _verify_restored_unpriced_stock_closes_before_purchase() -> void:
 			and (closed_inventory.get("stock", []) as Array).is_empty(),
 			"closed restored %s inventory must persist its stable reason, missing id, and zero stock" % stock_kind
 		)
+
+
+func _build_guardian_egg_inventory(node_id: String) -> Dictionary:
+	var inventory_builder := TowerAscentShopInventory.new()
+	inventory_builder.set("_shelf_builder", SingleItemShelfBuilder.new("lingpet_egg"))
+	return inventory_builder.build_inventory(
+		node_id,
+		20260905,
+		FakeOwner.new(),
+		FakeRegistry.new()
+	)
+
+
+func _build_guardian_egg_purchase_fixture(starting_gold: int, node_id: String) -> Dictionary:
+	var owner := FakeOwner.new()
+	var registry := FakeRegistry.new()
+	var economy := TowerAscentFlowEconomyProgress.new()
+	economy.set("_active_owner", owner)
+	economy.set("_active_registry", registry)
+	economy.set("_current_node_id", node_id)
+	economy.set("_node_modal_kind", "shop")
+	_expect(economy.ensure_run_started(owner, {
+		"run_id": "%s-run" % node_id,
+		"run_state": {"gold": starting_gold, "chance_gems": 0},
+	}), "%s fixture must start a real Tower run state" % node_id)
+	var inventory := _build_guardian_egg_inventory(node_id)
+	var egg_stock := _find_stock(inventory.get("stock", []), "lingpet_egg", "regular")
+	var inventories: Array[Dictionary] = [inventory]
+	economy.set("_generated_shop_inventory", inventories)
+	return {
+		"economy": economy,
+		"owner": owner,
+		"registry": registry,
+		"stock_id": str(egg_stock.get("stock_id", "")),
+	}
 
 
 func _find_stock(stock_values: Variant, item_name: String, kind: String) -> Dictionary:

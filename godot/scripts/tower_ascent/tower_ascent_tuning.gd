@@ -209,7 +209,7 @@ const SHOP_ACTIVE_ITEM_GOLD_PRICE_BY_ID := {
 	"life_elixir": 400,
 	"vitamin_pill": 300,
 	"lingpet_spirit_water": 500,
-	"lingpet_egg": 700,
+	"lingpet_egg": 1000,
 	"aipill": 300,
 	"pandora_box": 800,
 	"mystic_dice": 500,
