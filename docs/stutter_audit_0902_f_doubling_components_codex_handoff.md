@@ -1,0 +1,127 @@
+# 지시문 끊김조사 0902 배치 F — 실플레이 더블링 61.2%를 만드는 컴포넌트 6종을 제거하라
+
+발행 2026-09-05 (관제탑 Claude). 대상 Codex. 배치 E 수정1(`bd89c816c`)·L 수정3 과 **별건**이며 그 둘을 건드리지 않는다.
+정본 판정 문서: `docs/stutter_audit_0902_live_play_report_20260905.md`. 이 지시문은 그 보고서의 "필요한 증거 2·3" 을
+실제 수정으로 옮긴다.
+
+## 0. 실판 증거 (원본 로그: `D:\tmp\stutter_audit_0902\live_play_20260905_0126\godot.log`, 21.7MB, 읽기 전용)
+
+세션: 에디터 F5, 캡 72·VSync off·Vulkan·144Hz, smasher, 스테이지 1→7 약 36분, companion Godot 0.
+정본 지표(`docs/frame_budget_72fps_optimization_design.md` §측정 방법): 더블링 = `[BattlePerf-Samples]` 창의
+`process.shell.delta max ≥ 27.776ms`, 전투 창 필터 `00.playfield_frame_total n ≥ 100`.
+
+| 스테이지 | 유효 창 | 더블링 | 게이트(<15%) |
+|---|---|---|---|
+| 1 | 96 | 18.8% | FAIL |
+| 2 | 75 | 28.0% | FAIL |
+| 3 | 151 | 61.6% | FAIL |
+| 4 | 72 | 93.1% | FAIL |
+| 5 | 75 | 74.7% | 확장 적용 시 FAIL |
+| 6 | 82 | 85.4% | 확장 적용 시 FAIL |
+| 7 | 37 | 94.6% | 확장 적용 시 FAIL |
+| 전체 | 588 | 61.2% | — |
+
+**관찰자 효과가 아니다.** 더블링 창 284개 전부에서 process/draw/physics 셸 중 하나 이상의 max 가 8.3ms 를 넘었다.
+정본 문서가 남긴 "스크립트 전부 ≤8.3ms + 양자화 스킵" 서명은 0건.
+
+더블링 창에서 8ms 를 넘긴 컴포넌트(창 수 = max ≥ 8ms 인 2초 창 수):
+
+| 샘플 키 | 창 수 | 최악 | 발생 위치 | 소유 파일 |
+|---|---|---|---|---|
+| `physics.items.active_runtime` | 3 | **6,833ms** (w110 s1) | 액티브 아이템 첫 사용 1회 | `scripts/core/battle_scene_item_update_driver.gd` |
+| `physics.scoreboard_result.victory_presentation` | 8 | **1,189ms** (s1), 374(s3), 256(s6), 162(s7), 92(s5) | 스테이지 클리어마다 | `scripts/core/battle_scene_match_flow_driver.gd` `_try_start_victory_presentation` |
+| `draw.scene.tower_reward_pick` | **89** | 123ms (s7), 96·89·79(s4), 54(s2) | 보상 선택 화면이 열려 있는 **모든 프레임** | `scripts/core/battle_scene_drawer.gd` `_draw_tower_reward_pick` → `scripts/hud/runtime_perk_overlay_renderer.gd` |
+| `physics.lingpet.prewarm_step` (flow_update 안) | 2 | 595·306ms (w582-583, 4 진입 직후) | 전투 틱 안에서 프리웜 | lingpet update 콜백 → prewarm_step |
+| `process.frame.stage_transition_loading.step.6` / `draw.pillar_overlay.hud` | 1 | 386ms / 320ms (w580, 4 진입) | 전환 로딩 마지막 스텝 | 전환 로딩 오너 / 필러 HUD |
+| `draw.scene.playfield` | 43 | 68ms (s1), 31, 15, 11(s3), 10(s7) | 상시 | `battle_scene_drawer.gd` `_draw_playfield_scene` |
+| `draw.scene.pillar_scene` / `draw.scene.post_pillar_hud` | 3 / 6 | 53ms (s7) / 11ms ×5 연속(s6) | 상시 | `_draw_pillar_scene` / `_draw_pillar_hud_scene` |
+| `physics.update_driver.flow_update` | **210** | 6,837(=아이템), 601·313(=lingpet), 202, 90 | 상시 8~45ms 스파이크 | `scripts/core/battle_scene_update_driver.gd` |
+
+상시 배경: `draw.frame.battle_scene` 프레임당 avg p50 **6.4ms**, p95 **14.3ms**, max p95 36.7ms. 72fps 예산 13.9ms 를
+물리 틱과 나눠 써야 하는데 그리기만으로 예산을 넘는 창이 5% 다. 틱 10ms + 그리기 10ms = 20ms 프레임 → 다음 프레임에
+틱 2개 → 캐치업 연쇄가 더블링의 상시 기저다(이 인과는 F6 에서 틱 수로 증명할 것, 지금은 가설).
+
+## 1. 요구
+
+### F1 — 액티브 아이템 첫 사용 6.8초 정지 (차단급)
+
+w110(스테이지 1)에서 `physics.items.active_runtime` 단일 틱 6,833ms. 어떤 아이템인지 로그에 없다.
+1. `battle_scene_item_update_driver.gd` 의 액티브 런타임 샘플을 **아이템 키별**로 쪼개라
+   (`physics.items.active_runtime.<item_key>`). 계측이 먼저다.
+2. smasher 로드아웃에서 얻을 수 있는 액티브 아이템 전부를 새 전투에서 1회씩 첫 사용해 6.8초의 주인을 지목하라.
+3. 콜드 작업(스크립트 인스턴스·텍스처·시트·셰이더·파티클 머티리얼)을 부트 프리웜 오너로 옮겨라.
+   GRT-042(경량 값 위해 무거운 모듈 콜드 생성 금지)·GRT-063(호출자 없음 ≠ 누수 없음, 부트 소유자 부재) 규칙 준수.
+   `_draw`/`_process`/`_physics_process` 에서 할당·로드·슬라이스 금지(AGENTS 런타임 안전 규칙).
+4. 씰: 새 전투에서 **모든** 액티브 아이템의 첫 사용 틱 비용 ≤ 4ms. 역검증: 프리웜 등록을 제거한 픽스처에서 RED.
+
+### F2 — 승리 연출 시작이 물리 틱을 92~1,189ms 붙잡는다 (HIGH)
+
+`_try_start_victory_presentation` 이 하이라이트 포즈 커버리지·재생 페이로드·프레임 렌더러를 **동기**로 만든다
+(로그에서 `victory_highlight_pose_coverage/playback_payloads/playback_renderer` 가 그 틱에 함께 찍힘). 스테이지 1 은 1.19초.
+1. 무엇이 1,189ms 인지 하위 샘플로 분해하라(포즈 커버리지 계산·페이로드 빌드·렌더러 인스턴스·텍스처).
+2. 매치 포인트(다음 득점으로 클리어 가능) 진입 시점에 미리 준비하거나, 시작 프레임을 예산 슬라이스(≤4ms/틱)로 나눠라.
+   연출의 첫 프레임 타이밍·모양은 픽셀 동일해야 한다.
+3. 씰: 스테이지 클리어 틱 비용 ≤ 8ms(7 스테이지 전부). 역검증: 선준비를 끄면 RED.
+
+### F3 — 보상 선택 화면이 열려 있는 동안 프레임당 54~123ms (HIGH)
+
+`draw.scene.tower_reward_pick` 이 89개 창에서 8ms 초과, 즉 화면이 떠 있는 내내 10fps 대다. 콜드가 아니라 **매 프레임** 비용.
+1. `_draw_tower_reward_pick` → `runtime_perk_overlay_renderer.gd` 경로에서 프레임마다 반복되는 것(문자열 조립·로컬라이즈
+   조회·레이아웃 계산·TextLine/Paragraph 생성·폰트 셰이핑)을 찍어라.
+2. 선택지 집합이 바뀔 때만 다시 만드는 캐시로 옮겨라(GRT-032 카탈로그 룩업·딥카피 금지 참고). 호버/포커스는 캐시 위에
+   가벼운 오버레이만.
+3. 씰: 보상 화면 표시 중 `draw.scene.tower_reward_pick` ≤ 4ms/프레임(p95). 픽셀 캡처 전후 동일(760x750, 선택지 3종 이상).
+
+### F4 — 스테이지 진입 프리웜이 전투 틱 안에서 돈다 (HIGH)
+
+4 진입 직후 `physics.lingpet.prewarm_step` 이 flow_update 안에서 595·306ms, 같은 구간 전환 로딩 step.6 386ms,
+`draw.pillar_overlay.hud` 320ms.
+1. lingpet prewarm_step 을 전환 로딩 단계로 옮기거나 ≤4ms 슬라이스로 쪼개라. 전투 틱 안에서 4ms 를 넘는 프리웜 금지.
+2. 전환 로딩 step.6 과 필러 HUD 첫 그리기 320ms 의 내용을 분해하고 같은 규칙으로 옮겨라.
+3. 씰: 스테이지 진입 후 첫 5초 동안 `physics.shell.total` max ≤ 8ms, `draw.shell.total` max ≤ 12ms(스테이지 2~7 전부).
+   4 진입은 정본 보고서의 근사 30초 정지 구간이므로 진입 전체 벽시계도 전·후로 보고.
+
+### F5 — 상시 그리기 예산 (HIGH)
+
+`draw.frame.battle_scene` avg p50 6.4 / p95 14.3ms. playfield 68ms(43창), pillar_scene 53ms, post_pillar_hud 11ms 연속.
+`draw.playfield.*` 하위 샘플 키가 Samples 에 **없다**(계측 공백).
+1. `_draw_playfield_scene`·`_draw_pillar_scene`·`_draw_pillar_hud_scene` 하위를 샘플링해 무엇이 p95 를 만드는지 찍어라.
+2. 상위 3개를 고쳐라. 기법은 `docs/godot_perf_optimization_playbook.md` 6기법(캐시·프리베이크·draw_primitive·
+   정적 레이어 분리 등). GRT-066(draw_colored_polygon 호출당 삼각분할)·GRT-006(애니 폴리곤 삼각분할) 확인.
+3. 씰: 전투 중 `draw.frame.battle_scene` p95 ≤ 8ms, 단일 하위 컴포넌트 max ≤ 8ms(스테이지 1~4 각 2분). 픽셀 동일.
+
+### F6 — flow_update 8~45ms 스파이크의 주인을 찍어라 (MEDIUM, 진단 선행)
+
+flow_update 가 210/284 더블링 창에서 8ms 를 넘지만, 샘플된 콜백(ball 18.5ms 14창, active_items 2창) 은 대부분 작다.
+1. update driver 의 콜백 전부와 드라이버 자체 오버헤드(build_callbacks/build_deps/lookup)를 빠짐없이 샘플링하라.
+2. 프레임 링(`battle_perf_frame_ring.gd`)으로 더블링 창의 `process.shell.delta` 를 단조시각·frame ID·**physics tick count**
+   와 연결해 "틱 2개 이상이 한 프레임에 물린 비율"을 보고하라. 이것이 캐치업 가설의 증명/기각이다.
+3. 지목된 상위 2개를 고쳐라. 고치기 전 진단 결과를 먼저 회신해도 된다.
+
+## 2. 하지 말 것
+
+- 시각 변경 금지. 하이라이트·연출·HUD 를 끄거나 줄이는 것은 수정이 아니다.
+- 정본 지표·필터·게이트 정의를 바꾸지 마라. 더블링 임계 27.776ms, n ≥ 100, S1~4 <15% 그대로.
+- 배치 E 수정1 코드(`battle_loading_frame_pacing_controller`, 일괄 수확, 선요청)와 L 게이트 코드를 건드리지 마라. 로딩 132초는
+  별건 역검증(제거→유지 교차 반복)으로 간다.
+- 프레젠테이션 난수는 게임플레이 RNG 를 전진시키지 않는다. `queue_redraw` 직접 호출 금지, `request_battle_redraw()`.
+- 분리된 FX/오디오 호스트는 점수·서브·리셋·취소 정리 필수. 루프 오디오는 `gameplay_loop_audio_cleanup.gd` 등록.
+- 사용자 게임·에디터 종료 금지. 헤드리스 `--import` 금지(에디터 열림). 표준 래퍼는 `-AllowDuringPlay`·BelowNormal·고유 로그.
+
+## 3. 게이트와 회신
+
+1. 항목별 오너 스모크(정·역 레그) + `run_warning_scan.ps1 -Paths` + `run_headless_load_check.ps1` + `git diff --check`.
+   F3·F5 는 760x750 실창 픽셀 캡처 전후 동일.
+2. **실플레이 판정**: 새 프로세스, smasher, 같은 로드아웃, `battle_perf_log.flag`+`battle_perf_samples.flag` 만 켜고
+   (`live_gate.flag`·`victory_highlight_*` 트레이스 플래그는 **끈다** — 프레임당 로깅이 관찰 대상에 얹힌다), companion Godot 0,
+   스테이지 1~4 각 2분. 회신에 정본 더블링 표(스테이지별 유효 창·더블링%)를 전·후로 나란히 싣는다.
+   합격 = 스테이지 1~4 각 <15%. 5~7 은 확장 적용 수치로 보고만.
+3. 컴포넌트 표(§0 형식)를 전·후로 다시 채워라. 사라진 항목은 0 으로, 남은 항목은 최악값으로.
+4. 확정/유예/차단/미검증을 구분해 쓴다. 게이트 최종 라인은 래퍼 exit 와 함께 인용.
+
+## 4. 트리 위생
+
+- 격리 워크트리는 **sparse** 로 만들고(`git worktree add --no-checkout` → `sparse-checkout set` 필요 경로), `GIT_LFS_SKIP_SMUDGE=1`.
+  풀 체크아웃 1개 = 10GB 이상이라 금지(9/4~5 디스크 소진 사고).
+- `.godot` 캐시를 형제 트리에서 복사하지 마라. `git worktree lock` 금지. 후보는 반송이어도 브랜치에 **커밋**한다.
+- 착지는 관제탑이 블롭 단위로 한다. 후보 브랜치에서 본 트리로 직접 병합·푸시 금지.
