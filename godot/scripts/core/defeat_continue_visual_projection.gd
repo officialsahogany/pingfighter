@@ -22,10 +22,7 @@ static func get_boss_victory_source_rect(texture_size: Vector2, stage_id: int, f
 		return Rect2()
 	var columns := 4
 	var rows := 2
-	if stage_id == 2:
-		columns = 8
-		rows = 8
-	elif stage_id >= 4 and texture_size.x <= texture_size.y * 1.05:
+	if stage_id >= 4 and texture_size.x <= texture_size.y * 1.05:
 		columns = 1
 		rows = 1
 	var frame_count := maxi(1, columns * rows)
