@@ -6,6 +6,9 @@ param(
     [switch]$Diagnostics,
     [switch]$RenderBreakdown,
     [switch]$StopAtWarmup,
+    [ValidateRange(0,120)][double]$DwellSeconds=1,
+    [ValidateSet('smasher','viper')][string]$Character='smasher',
+    [switch]$DisableH,
     [switch]$PreflightOnly,
     [ValidateRange(0,43200)][int]$WaitSeconds = 0
 )
@@ -94,6 +97,13 @@ try {
     }
     $psi.EnvironmentVariables['APPDATA'] = $userData
     $psi.EnvironmentVariables['STUTTER_G_PROBE_OUTPUT'] = $runRoot
+    $psi.EnvironmentVariables['STUTTER_G_DWELL_SECONDS'] = $DwellSeconds.ToString([Globalization.CultureInfo]::InvariantCulture)
+    $psi.EnvironmentVariables['STUTTER_G_CHARACTER'] = $Character
+    if ($DisableH) {
+        $psi.EnvironmentVariables['STUTTER_H_DISABLE_INDEPENDENT_WORK_FIXTURE']='1'
+        $psi.EnvironmentVariables['STUTTER_H_DISABLE_TEXTURE_BATCH_FIXTURE']='1'
+        $psi.EnvironmentVariables['STUTTER_H_THREADED_CINEMATIC_BUILD_FIXTURE']='1'
+    }
     if ($Variant -ne 'keep') {
         $reverseIndex = @{pacing_off=0;batch_off=1;lookahead_off=2}[$Variant]
         $psi.EnvironmentVariables[$reverseNames[$reverseIndex]] = '1'

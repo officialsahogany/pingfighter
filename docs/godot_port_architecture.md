@@ -949,6 +949,21 @@ install a temporary cap or restore display snapshots at intro/gameplay edges.
 E-rev2 removes the loading pacing controller while retaining resource batch
 harvesting, request-only lookahead, and parallel intro preparation.
 
+H keeps that display contract and gives the boot controller an explicit
+dependency plan for useful work during resource waits. Detached startup/item
+graphs may advance while textures wait; update/ball/draw preserve group order,
+and battle initialization waits for the entire frontier. The loader's boot
+scope defaults to an eight-request texture batch. Ordered consumers use the
+shared terminal harvester; a foreign cache write cannot release a request,
+and cancellation transfers pending requests to the existing detached owner.
+Other callers retain the single-slot fallback API. The cinematic runtime
+builds its already-prepared node graph during loading on the main thread;
+the existing worker path remains available as a reverse fixture. This changes
+construction scheduling, not the cinematic's node graph or pixel sources.
+The H smoke covers scheduler order, real batch terminal ownership, selected
+character plans, and real active-item initialization. Windowed loading frame
+and wall-clock limits require the exclusive G measurement lane.
+
 `battle_result_prewarm_frame_coordinator.gd` owns the frame-side scheduling
 policy above the resource workers: the visible-scoreboard delay, safe score-pause
 gate, pending game-reset requirement, custom win-goal/player-lead decision,

@@ -1,6 +1,8 @@
 extends RefCounted
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+var _boot_texture_request_jobs: Array = []
+var _boot_texture_request_index := 0
 const SkillOrbTextureNormalizer := preload("res://scripts/resources/skill_orb_texture_normalizer.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const BattleBlacksmithSpritePaths := preload("res://scripts/resources/battle_blacksmith_sprite_paths.gd")
@@ -367,6 +369,8 @@ func get_transition_texture_prewarm_jobs(context: Dictionary = {}) -> Array:
 
 
 func reset_transition_texture_prewarm() -> void:
+	_boot_texture_request_jobs.clear()
+	_boot_texture_request_index = 0
 	_transition_texture_prewarm_key = ""
 	_transition_texture_prewarm_step_index = 0
 	_transition_skill_icon_map_cache.clear()
@@ -393,6 +397,10 @@ func prewarm_transition_textures_step(context: Dictionary = {}) -> bool:
 		_transition_skill_icon_map_cache.clear()
 		_clear_transition_skill_icon_temp_keys()
 		_clear_transition_texture_prewarm_thread()
+		_boot_texture_request_jobs = get_transition_texture_prewarm_jobs(context)
+		_boot_texture_request_index = 0
+	if ProjectResourceLoader.is_boot_texture_batch_enabled():
+		_request_boot_transition_texture_window()
 
 	var core_step_count := _get_core_texture_step_count()
 	var player_step_count := _get_player_texture_step_count(character_type, include_result_sheets)
@@ -437,6 +445,15 @@ func build_transition_texture_prewarm_key(context: Dictionary = {}) -> String:
 		_get_stage1_boss_variant(context),
 		str(_should_include_result_sheets(context)),
 	]
+
+
+func _request_boot_transition_texture_window() -> void:
+	while _boot_texture_request_index < _boot_texture_request_jobs.size():
+		var path := str(_boot_texture_request_jobs[_boot_texture_request_index].get("path", ""))
+		var result := ProjectResourceLoader.request_texture_threaded_batch(path)
+		if str(result.get("phase", "")) == "batch_capacity_wait":
+			return
+		_boot_texture_request_index += 1
 
 
 func ensure_result_textures(
@@ -679,6 +696,20 @@ func _prewarm_texture_spec_step(spec: Dictionary) -> bool:
 		return true
 	if bool(spec.get("clear_boss_textures", false)):
 		_clear_boss_textures()
+		return true
+	var batch_path := str(spec.get("path", ""))
+	if not _transition_texture_prewarm_active and batch_path != "" and (
+		ProjectResourceLoader.is_boot_texture_batch_enabled()
+		or ProjectResourceLoader.is_texture_batch_requested(batch_path)
+	):
+		var result := ProjectResourceLoader.prewarm_texture_threaded_step(
+			batch_path, "", "", 0, 0, false, bool(spec.get("prefer_imported", false))
+		)
+		if not bool(result.get("done", false)):
+			_transition_texture_prewarm_path = batch_path
+			return false
+		_transition_texture_prewarm_path = ""
+		_store_texture_spec(spec, result.get("texture", null) as Texture2D)
 		return true
 	if _is_texture_spec_loaded(spec):
 		return true

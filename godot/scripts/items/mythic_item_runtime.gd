@@ -253,6 +253,14 @@ func has_threaded_initialization_in_flight() -> bool:
 	)
 
 
+func get_initialization_prewarm_debug_label() -> String:
+	if _helpers_initialized:
+		return "done"
+	if _helper_init_step_index >= HelperRegistry.INIT_ORDER.size():
+		return "reset"
+	return "%02d_%s" % [_helper_init_step_index, HelperRegistry.INIT_ORDER[_helper_init_step_index]]
+
+
 func reset() -> void:
 	_ensure_helpers_ready(false)
 	lifecycle_runtime.reset(self, BASE_SPECIAL_GAUGE_MAX, BAAL_BOOTS_CONSTANTS)

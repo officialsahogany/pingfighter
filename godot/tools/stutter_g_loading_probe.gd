@@ -4,6 +4,7 @@ const Diagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd
 const Evaluator := preload("res://scripts/core/battle_perf_live_gate_evaluator.gd")
 const ProbePacing := preload("res://tools/battle_perf_probe_pacing.gd")
 const RenderBreakdown := preload("res://tools/stutter_g_render_breakdown.gd")
+const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const CAPACITY := 65536
 var _output := ""
 var _started := 0
@@ -21,6 +22,12 @@ var _render_start := 0
 var _pacing := []
 var _finished := false
 var _render_breakdown: RefCounted = null
+var _character := "smasher"
+var _dwell_seconds := 1.0
+var _boot_diagnostics: Dictionary = {}
+var _boot_step_totals: Dictionary = {}
+var _boot_group_frames: Dictionary = {}
+var _last_boot_serial := 0
 
 
 func _init() -> void:
@@ -51,6 +58,10 @@ func _run() -> void:
 		RenderingServer.frame_pre_draw.connect(_render_begin)
 		RenderingServer.frame_post_draw.connect(_render_end)
 	var selection: Node = root.get_node("GameSelectionState")
+	if not OS.get_environment("STUTTER_G_CHARACTER").is_empty():
+		_character = OS.get_environment("STUTTER_G_CHARACTER")
+	if not OS.get_environment("STUTTER_G_DWELL_SECONDS").is_empty():
+		_dwell_seconds = clampf(float(OS.get_environment("STUTTER_G_DWELL_SECONDS")), 0.0, 120.0)
 	selection.set_character({"id": "ufo_player", "runtime_id": "smasher", "name": "한미량"})
 	selection.set_stage(1)
 	selection.set_league_mode("champion")
@@ -66,18 +77,26 @@ func _run() -> void:
 	var characters: Array = screen.get("characters")
 	var selected := -1
 	for index in range(characters.size()):
-		if str(characters[index].get("runtime_id", "")) == "smasher":
+		if str(characters[index].get("runtime_id", "")) == _character:
 			selected = index
 			break
 	if selected < 0:
-		await _finish("smasher_catalog_missing", 1)
+		await _finish("requested_character_catalog_missing", 1)
 		return
 	screen.call("_select_index", selected)
-	# Fixed one-second dwell, including the real menu prewarm. Identical in all
-	# legs. This intentionally does not certify the LiveGate 60-second idle gate.
-	var dwell_end := Time.get_ticks_usec() + 1_000_000
+	# Dwell includes the production menu prewarm; H compares 1, 3, and 60 seconds.
+	var dwell_end := Time.get_ticks_usec() + int(_dwell_seconds * 1_000_000)
 	while Time.get_ticks_usec() < dwell_end:
 		await process_frame
+	var idle_owner: Object = screen.get("entry_background_prewarm")
+	if idle_owner != null:
+		_boot_diagnostics["idle_snapshot"] = idle_owner.get_diagnostic_snapshot()
+		var jobs: Array = idle_owner.get("_jobs")
+		var paths: Array[String] = []
+		for job in jobs:
+			paths.append(str(job.get("path", "")))
+		_boot_diagnostics["idle_job_paths"] = paths
+		_boot_diagnostics["idle_completed_jobs"] = idle_owner.get_job_index()
 	_confirm = Time.get_ticks_usec()
 	_previous = _confirm
 	process_frame.connect(_observe_frame)
@@ -118,6 +137,8 @@ func _observe_frame() -> void:
 	var scene := current_scene
 	if scene == null or not scene.has_method("_is_boot_warmup_finished"):
 		return
+	if Diagnostic.enabled:
+		_collect_boot_classification(scene)
 	if _logger == null and Diagnostic.enabled:
 		var registry: Object = scene.get("gameplay_modules")
 		_logger = registry.get_cached_instance("battle_perf_logger")
@@ -141,6 +162,18 @@ func _observe_frame() -> void:
 		if Diagnostic.enabled:
 			print("[StutterG-Pacing] ", JSON.stringify(pacing))
 	if _warmup == 0 and bool(scene.call("_is_boot_warmup_finished")):
+		_boot_diagnostics["selected_character_type"] = str(scene.get("selected_character_type"))
+		var boot_owner: Object = scene.call("_get_boot_warmup_controller")
+		_boot_diagnostics["resource_script_wait_frames"] = boot_owner.get("resource_script_wait_frames")
+		var registry: Object = scene.get("gameplay_modules")
+		_boot_diagnostics["viper_skill_runtime_cached"] = registry.get_cached_instance("viper_skill_runtime") != null
+		_boot_diagnostics["boot_texture_request_paths"] = ProjectResourceLoader.boot_texture_request_paths.keys()
+		var mythic: Object = registry.get_cached_instance("mythic_item_runtime")
+		if mythic != null and mythic.get("acquisition_cinematic_runtime") != null:
+			_boot_diagnostics["mythic_host_build_usec"] = mythic.get("acquisition_cinematic_runtime").get("host_build_elapsed_usec")
+		if str(scene.get("selected_character_type")) != _character:
+			_finish("selected_character_mismatch", 1)
+			return
 		_warmup = now
 		if OS.get_environment("STUTTER_G_STOP_AT_WARMUP") == "1":
 			_finish("boot_warmup_finished", 0)
@@ -156,6 +189,8 @@ func _finish(reason: String, exit_code: int) -> void:
 	if _finished:
 		return
 	_finished = true
+	_boot_diagnostics["substeps"] = _boot_step_totals
+	_boot_diagnostics["group_frames"] = _boot_group_frames
 	var selected_deltas := PackedInt32Array()
 	var all_deltas := PackedInt32Array()
 	var lines := PackedStringArray(["mono_usec\twall_usec\tphase"])
@@ -173,8 +208,13 @@ func _finish(reason: String, exit_code: int) -> void:
 		"selection_to_warmup_frames": Evaluator.build_metrics(selected_deltas),
 		"selection_to_playable_frames": Evaluator.build_metrics(all_deltas),
 		"frame_count": _frame_count, "pacing": _pacing,
-		"fixture": "real character_select confirm; smasher champion S1; 1 second dwell",
+		"fixture": "real character_select confirm; %s champion S1; %.1f second dwell" % [_character, _dwell_seconds],
+		"boot_diagnostics": _boot_diagnostics,
+		"character": _character, "dwell_seconds": _dwell_seconds,
 		"acceptance": "diagnostic_only", "display_server": DisplayServer.get_name(),
+		"rendering_method": RenderingServer.get_current_rendering_method(),
+		"rendering_driver": RenderingServer.get_current_rendering_driver_name(),
+		"video_adapter_api": RenderingServer.get_video_adapter_api_version(),
 	}
 	var gate: Node = root.get_node_or_null("BattlePerfLiveGate")
 	if gate != null and gate.is_active():
@@ -212,3 +252,28 @@ func _finish(reason: String, exit_code: int) -> void:
 	await process_frame
 	await process_frame
 	quit(exit_code)
+
+
+func _collect_boot_classification(scene: Node) -> void:
+	var registry: Object = scene.get("gameplay_modules")
+	var warmup: Object = registry.get_cached_instance("battle_boot_warmup_controller") if registry != null else null
+	if warmup == null:
+		return
+	var sample: Dictionary = warmup.get_last_frame_classification()
+	var serial := int(sample.get("serial", 0))
+	if serial <= _last_boot_serial:
+		return
+	_last_boot_serial = serial
+	var calls: Dictionary = sample.get("step_calls", {})
+	var work: Dictionary = sample.get("step_work_usec", {})
+	var groups: Dictionary = {}
+	for label in calls:
+		var total: Dictionary = _boot_step_totals.get(label, {"frames": 0, "calls": 0, "work_usec": 0})
+		total["frames"] += 1
+		total["calls"] += int(calls[label])
+		total["work_usec"] += int(work.get(label, 0))
+		_boot_step_totals[label] = total
+		var group := str(label).get_slice(".", 0) + "." + str(label).get_slice(".", 1)
+		groups[group] = true
+	for group in groups:
+		_boot_group_frames[group] = int(_boot_group_frames.get(group, 0)) + 1

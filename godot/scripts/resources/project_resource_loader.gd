@@ -10,6 +10,11 @@ static var _threaded_texture_prewarm_started_msec: int = 0
 static var _threaded_texture_prewarm_poll_count: int = 0
 static var _threaded_texture_prewarm_stale_warning_sent: bool = false
 static var _threaded_texture_batch_requests: Dictionary = {}
+static var _failed_threaded_texture_batch_paths: Dictionary = {}
+static var _boot_texture_batch_depth := 0
+static var boot_texture_request_paths: Dictionary = {}
+const BOOT_TEXTURE_BATCH_LIMIT := 8
+const BOOT_TEXTURE_BATCH_REVERSE_FIXTURE_ENV := "STUTTER_H_DISABLE_TEXTURE_BATCH_FIXTURE"
 static var _threaded_texture_wait_started_msec_by_path: Dictionary = {}
 static var _threaded_texture_wait_poll_count_by_path: Dictionary = {}
 static var _detached_threaded_texture_paths: Dictionary = {}
@@ -133,6 +138,7 @@ static func try_resolve_finished_threaded_prewarm(
 			var diagnostic_started := LoadingDiagnostic.begin()
 			var resource: Resource = ResourceLoader.load_threaded_get(path)
 			LoadingDiagnostic.finish(0, diagnostic_started)
+			_threaded_texture_batch_requests.erase(path)
 			var texture := resource as Texture2D
 			if texture != null:
 				store_texture(path, texture)
@@ -142,6 +148,7 @@ static func try_resolve_finished_threaded_prewarm(
 
 
 static func load_texture(path: String, missing_warning: String = "", failed_warning: String = "") -> Texture2D:
+	_trace_boot_texture_request(path)
 	if _texture_cache.has(path):
 		var cached_texture: Variant = _texture_cache[path]
 		if cached_texture is Texture2D:
@@ -183,6 +190,7 @@ static func load_texture(path: String, missing_warning: String = "", failed_warn
 
 
 static func load_imported_texture(path: String, missing_warning: String = "", failed_warning: String = "") -> Texture2D:
+	_trace_boot_texture_request(path)
 	if _texture_cache.has(path):
 		var cached_texture: Variant = _texture_cache[path]
 		if cached_texture is Texture2D:
@@ -216,7 +224,7 @@ static func store_texture(path: String, texture: Texture2D) -> void:
 	if texture.resource_path == "":
 		texture.resource_path = path
 	_texture_cache[path] = texture
-	_threaded_texture_batch_requests.erase(path)
+	# A cache store by a foreign consumer is not a terminal get for our owner.
 	if diagnostic_started > 0:
 		# Metadata estimate only: never read pixels or claim GPU transfer bytes.
 		var rgba8_base_bytes := texture.get_width() * texture.get_height() * 4
@@ -227,20 +235,45 @@ static func store_texture(path: String, texture: Texture2D) -> void:
 # texture requests before the battle scene takes ownership. The ordinary
 # prewarm APIs still harvest in plan order; this only overlaps worker I/O.
 static func request_texture_threaded_batch(path: String) -> Dictionary:
+	_trace_boot_texture_request(path)
 	if path == "":
 		return {"done": true}
+	if _threaded_texture_batch_requests.has(path) or _threaded_texture_prewarm_path == path:
+		return {"done": false}
+	if _failed_threaded_texture_batch_paths.has(path):
+		return {"done": true, "request_error": ERR_CANT_OPEN}
 	if get_cached_texture(path) != null or _get_resource_loader_texture(path) != null:
-		_threaded_texture_batch_requests.erase(path)
 		return {"done": true}
 	if not _is_thread_loadable_texture_path(path):
 		return {"done": true}
-	if _threaded_texture_batch_requests.has(path):
-		return {"done": false}
+	if _threaded_texture_batch_requests.size() >= BOOT_TEXTURE_BATCH_LIMIT:
+		return {"done": false, "phase": "batch_capacity_wait"}
 	var request_error := ResourceLoader.load_threaded_request(path, "Texture2D", true)
 	if request_error != OK and request_error != ERR_BUSY:
 		return {"done": true, "request_error": request_error}
 	_threaded_texture_batch_requests[path] = true
 	return {"done": false}
+
+
+static func begin_boot_texture_batch() -> void:
+	_boot_texture_batch_depth += 1
+
+
+static func _trace_boot_texture_request(path: String) -> void:
+	if _boot_texture_batch_depth > 0 and LoadingDiagnostic.enabled and path != "":
+		boot_texture_request_paths[path] = true
+
+
+static func end_boot_texture_batch() -> void:
+	_boot_texture_batch_depth = maxi(0, _boot_texture_batch_depth - 1)
+
+
+static func is_boot_texture_batch_enabled() -> bool:
+	return _boot_texture_batch_depth > 0 and not OS.has_environment(BOOT_TEXTURE_BATCH_REVERSE_FIXTURE_ENV)
+
+
+static func is_texture_batch_requested(path: String) -> bool:
+	return _threaded_texture_batch_requests.has(path)
 
 
 static func get_threaded_texture_batch_request_count() -> int:
@@ -280,9 +313,7 @@ static func _poll_threaded_texture_batch_results(
 		# the background batch harvester.
 		if path == _threaded_texture_prewarm_path:
 			continue
-		if get_cached_texture(path) != null:
-			_threaded_texture_batch_requests.erase(path)
-			continue
+		# Never bypass the terminal harvest because somebody filled the cache.
 		var progress_values: Array = []
 		var status := ResourceLoader.load_threaded_get_status(path, progress_values)
 		match status:
@@ -293,6 +324,7 @@ static func _poll_threaded_texture_batch_results(
 				ready_paths.append(path)
 			ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 				_threaded_texture_batch_requests.erase(path)
+				_failed_threaded_texture_batch_paths[path] = true
 	if ready_paths.is_empty() or Time.get_ticks_usec() >= deadline_usec:
 		return
 	_start_threaded_resource_harvest_batch(ready_paths, HARVEST_KIND_TEXTURE_BATCH)
@@ -307,6 +339,8 @@ static func _store_threaded_texture_batch_harvest(harvested: Variant) -> void:
 		_threaded_texture_batch_requests.erase(path)
 		if resource is Texture2D:
 			store_texture(path, resource)
+		else:
+			_failed_threaded_texture_batch_paths[path] = true
 
 
 static func evict_cached_texture(path: String) -> void:
@@ -339,6 +373,11 @@ static func poll_detached_threaded_texture_results() -> void:
 	# battle frame; a genuinely wedged worker remains isolated from new owners.
 	for path_value in _detached_threaded_texture_paths.keys():
 		var path := str(path_value)
+		if _threaded_texture_batch_requests.has(path) or _threaded_texture_prewarm_path == path:
+			# A later loading owner adopted the same engine request. Transfer
+			# terminal-get ownership instead of racing its retained harvester.
+			_detached_threaded_texture_paths.erase(path)
+			continue
 		var progress_values: Array = []
 		var status := ResourceLoader.load_threaded_get_status(path, progress_values)
 		match status:
@@ -370,8 +409,34 @@ static func prewarm_texture_threaded_step(
 	allow_sync_fallback: bool = true,
 	collect_loaded_texture: bool = true
 ) -> Dictionary:
+	_trace_boot_texture_request(path)
 	if path == "":
 		return {"done": true, "texture": null}
+	if _threaded_texture_prewarm_path != path and (
+		is_boot_texture_batch_enabled() or _threaded_texture_batch_requests.has(path)
+	):
+		_poll_threaded_texture_batch_results()
+		if _threaded_texture_batch_requests.has(path):
+			return {"done": false, "texture": null, "phase": "batch_wait"}
+		if _failed_threaded_texture_batch_paths.has(path):
+			_failed_threaded_texture_batch_paths.erase(path)
+			if not allow_sync_fallback:
+				return {"done": true, "texture": null, "fallback_blocked": true}
+			return {"done": true, "texture": _load_threaded_texture_fallback(path, missing_warning, failed_warning, prefer_imported_fallback), "phase": "batch_failed_fallback"}
+		var batch_cached := get_cached_texture(path)
+		if batch_cached != null:
+			return {"done": true, "texture": batch_cached, "phase": "batch_cached"}
+		if _is_thread_loadable_texture_path(path):
+			var request := request_texture_threaded_batch(path)
+			if not bool(request.get("done", false)):
+				return {"done": false, "texture": null, "phase": str(request.get("phase", "batch_request"))}
+			if not request.has("request_error"):
+				var cached := _get_resource_loader_texture(path)
+				if cached != null:
+					_texture_cache[path] = cached
+					return {"done": true, "texture": cached, "phase": "batch_engine_cached"}
+		# Preserve the ordinary failure/fallback lane below. A capacity wait or
+		# in-flight owner never gets here and cannot be drained synchronously.
 	if (
 		_threaded_resource_harvest_kind == HARVEST_KIND_TEXTURE_BATCH
 		and _threaded_resource_harvest_paths.has(path)
@@ -507,6 +572,7 @@ static func _poll_threaded_texture_harvest(path: String) -> Dictionary:
 		return {"done": false, "texture": null, "phase": str(result.get("phase", "harvest_wait")), "thread_status": "loaded"}
 	var resource: Variant = result.get("resource", null)
 	_clear_threaded_texture_prewarm()
+	_threaded_texture_batch_requests.erase(path)
 	if resource is Texture2D:
 		var texture := resource as Texture2D
 		store_texture(path, texture)
@@ -1223,7 +1289,7 @@ static func clear_caches() -> void:
 	_clear_threaded_texture_prewarm()
 	_clear_threaded_audio_prewarm()
 	_threaded_audio_batch_requests.clear()
-	_threaded_texture_batch_requests.clear()
+	_detach_texture_batch_requests()
 
 
 static func clear_caches_except(retained_texture_paths: Array = [], retained_audio_paths: Array = []) -> void:
@@ -1239,7 +1305,17 @@ static func clear_caches_except(retained_texture_paths: Array = [], retained_aud
 	_clear_threaded_texture_prewarm()
 	_clear_threaded_audio_prewarm()
 	_threaded_audio_batch_requests.clear()
+	_detach_texture_batch_requests()
+
+
+static func _detach_texture_batch_requests() -> void:
+	# Teardown may cancel a boot while decoders are still running. Keep a global
+	# terminal-get owner for every request; never abandon an in-progress path.
+	for path in _threaded_texture_batch_requests:
+		_detached_threaded_texture_paths[path] = true
 	_threaded_texture_batch_requests.clear()
+	_failed_threaded_texture_batch_paths.clear()
+	poll_detached_threaded_texture_results()
 
 
 static func _finish_active_threaded_resource_harvest() -> void:

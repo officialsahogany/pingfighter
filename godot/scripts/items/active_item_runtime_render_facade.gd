@@ -25,6 +25,18 @@ func prewarm_assets(active_item_hud_visuals: Object = null) -> void:
 		pass
 
 
+func get_prewarm_assets_debug_label() -> String:
+	var renderer: Object = null
+	match _asset_prewarm_step_index:
+		0: renderer = field_renderer
+		1: renderer = throw_renderer
+		2: renderer = effect_renderer
+	var label := "render_%02d" % _asset_prewarm_step_index
+	if renderer != null:
+		label += ".sub_%02d" % int(renderer.get("_prewarm_step_index"))
+	return label
+
+
 func prewarm_assets_step(active_item_hud_visuals: Object = null) -> bool:
 	match _asset_prewarm_step_index:
 		0:

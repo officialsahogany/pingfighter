@@ -1,7 +1,6 @@
 extends RefCounted
 
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
-const ScriptInstanceCache := preload("res://scripts/resources/script_instance_cache.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 
 const PLAYER_BASE_PADDLE_WIDTH := 155.0
@@ -10,50 +9,9 @@ const BANANA_ITEM_ID := "banana"
 const BANANA_MASTER_PERK_ID := "banana_master"
 const TOWER_INVENTORY_SNAPSHOT_VERSION := 1
 const HELPER_SCRIPT_REQUEST_AHEAD := 12
-const HELPER_INIT_ORDER := [
-	"slot_controller",
-	"field_spawn_controller",
-	"throw_controller",
-	"effect_controller",
-	"effect_router",
-	"pickup_feedback",
-	"pickup_router",
-	"boomerang_return_handler",
-	"pending_throw_recovery",
-	"smartphone_auto_use",
-	"debug_spawn_menu",
-	"debug_inventory",
-	"item_catalog",
-	"context_facade",
-	"debug_facade",
-	"lifecycle_facade",
-	"render_facade",
-	"update_driver",
-	"use_facade",
-	"elixir_cinematic_draw",
-]
-const HELPER_SCRIPT_PATHS := {
-	"slot_controller": "res://scripts/items/active_item_slot_controller.gd",
-	"field_spawn_controller": "res://scripts/items/active_item_field_spawn_controller.gd",
-	"throw_controller": "res://scripts/items/active_item_throw_controller.gd",
-	"effect_controller": "res://scripts/items/active_item_effect_controller.gd",
-	"effect_router": "res://scripts/items/active_item_effect_router.gd",
-	"pickup_feedback": "res://scripts/items/active_item_pickup_feedback.gd",
-	"pickup_router": "res://scripts/items/active_item_pickup_router.gd",
-	"boomerang_return_handler": "res://scripts/items/active_item_boomerang_return_handler.gd",
-	"pending_throw_recovery": "res://scripts/items/active_item_pending_throw_recovery.gd",
-	"smartphone_auto_use": "res://scripts/items/active_item_smartphone_auto_use.gd",
-	"debug_spawn_menu": "res://scripts/items/active_item_debug_spawn_menu.gd",
-	"debug_inventory": "res://scripts/items/active_item_debug_inventory.gd",
-	"item_catalog": "res://scripts/items/active_item_catalog.gd",
-	"context_facade": "res://scripts/items/active_item_runtime_context_facade.gd",
-	"debug_facade": "res://scripts/items/active_item_runtime_debug_facade.gd",
-	"lifecycle_facade": "res://scripts/items/active_item_runtime_lifecycle_facade.gd",
-	"render_facade": "res://scripts/items/active_item_runtime_render_facade.gd",
-	"update_driver": "res://scripts/items/active_item_runtime_update_driver.gd",
-	"use_facade": "res://scripts/items/active_item_runtime_use_facade.gd",
-	"elixir_cinematic_draw": "res://scripts/items/elixir_of_mastery_cinematic_draw.gd",
-}
+const HelperPlan := preload("res://scripts/items/active_item_runtime_helper_plan.gd")
+const HELPER_INIT_ORDER := HelperPlan.HELPER_INIT_ORDER
+const HELPER_SCRIPT_PATHS := HelperPlan.HELPER_SCRIPT_PATHS
 var slot_controller: Object = null
 var field_spawn_controller: Object = null
 var throw_controller: Object = null
@@ -76,7 +34,7 @@ var use_facade: Object = null
 var elixir_cinematic_draw: Object = null
 var _helper_init_step_index := 0
 var _helpers_initialized := false
-var _helper_script_cache: Object = ScriptInstanceCache.new()
+var _helper_script_cache: Object = HelperPlan.script_prewarm_cache
 var _runtime_perk_modal_pause_started_msec := -1
 var _asset_prewarm_step_index := 0
 var _method_argument_count_cache: Dictionary = {}
@@ -117,6 +75,14 @@ func has_threaded_initialization_in_flight() -> bool:
 	)
 
 
+func get_initialization_prewarm_debug_label() -> String:
+	if _helpers_initialized:
+		return "done"
+	if _helper_init_step_index >= HELPER_INIT_ORDER.size():
+		return "reset"
+	return "%02d_%s" % [_helper_init_step_index, HELPER_INIT_ORDER[_helper_init_step_index]]
+
+
 func reset() -> void:
 	_ensure_helpers_ready(false)
 	_runtime_perk_modal_pause_started_msec = -1
@@ -150,6 +116,15 @@ func build_starting_slots() -> Array:
 func prewarm_assets(active_item_hud_visuals: Object = null) -> void:
 	while not prewarm_assets_step(active_item_hud_visuals):
 		pass
+
+
+func get_prewarm_assets_debug_label() -> String:
+	var label := "assets_%02d" % _asset_prewarm_step_index
+	if _asset_prewarm_step_index == 0:
+		return label + "." + get_initialization_prewarm_debug_label()
+	if _asset_prewarm_step_index == 1 and render_facade != null:
+		return label + "." + str(render_facade.get_prewarm_assets_debug_label())
+	return label
 
 
 func prewarm_assets_step(active_item_hud_visuals: Object = null) -> bool:

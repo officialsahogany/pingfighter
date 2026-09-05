@@ -3,7 +3,10 @@ param(
     [string]$GodotExe='',
     [string]$ReversePatch='',
     [ValidateSet('commit','components','observer','attribution')][string]$Matrix='commit',
-    [ValidateRange(1,20)][int]$AttributionRuns=1,
+    [Alias('Repeat')][ValidateRange(1,20)][int]$AttributionRuns=1,
+    [ValidateRange(0,120)][double]$DwellSeconds=1,
+    [ValidateSet('smasher','viper')][string]$Character='smasher',
+    [switch]$DisableH,
     [string]$ShaderSeedPath='',
     [switch]$RenderBreakdown,
     [switch]$StopAtWarmup,
@@ -70,6 +73,8 @@ try {
         }
         try {
             $legArgs=@('-NoProfile','-File',$runner,'-ProjectPath',$projectRoot,'-GodotExe',$GodotExe,'-Variant',$leg.variant,'-Observer',$leg.observer,'-WaitSeconds',$WaitSeconds)
+            $legArgs+=@('-DwellSeconds',$DwellSeconds.ToString([Globalization.CultureInfo]::InvariantCulture),'-Character',$Character)
+            if($DisableH){$legArgs+='-DisableH'}
             if($leg.diagnostics){$legArgs+='-Diagnostics'}
             if($RenderBreakdown){$legArgs+='-RenderBreakdown'}
             if($StopAtWarmup){$legArgs+='-StopAtWarmup'}

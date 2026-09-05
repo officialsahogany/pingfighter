@@ -6,6 +6,7 @@ const BattleBootWarmupSampleLabels := preload("res://scripts/core/battle_boot_wa
 const BattleBootWarmupPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const ActiveItemHelperPlan := preload("res://scripts/items/active_item_runtime_helper_plan.gd")
 const StageClearResultHandlerRegistry := preload(
 	"res://scripts/core/stage_clear_result_handler_registry.gd"
 )
@@ -112,6 +113,12 @@ var prewarmed_module_groups: Dictionary = {}
 var prewarm_module_group_indices: Dictionary = {}
 var boot_warmup_step: int = 0
 var boot_warmup_finished: bool = false
+var completed_boot_steps: Dictionary = {}
+var active_helper_script_cache: RefCounted = ActiveItemHelperPlan.script_prewarm_cache
+var active_helper_script_request_index := 0
+var resource_script_wait_frames := 0
+var _resource_script_last_wait_frame := -1
+const INDEPENDENT_WORK_REVERSE_FIXTURE_ENV := "STUTTER_H_DISABLE_INDEPENDENT_WORK_FIXTURE"
 var module_initialization_thread_in_flight: bool = false
 var required_module_script_wait_in_flight: bool = false
 var boot_module_script_requests_started: Dictionary = {}
@@ -236,6 +243,7 @@ func run_boot_warmup_step(
 	var should_advance := true
 	match boot_warmup_step:
 		0:
+			_request_early_boot_module_scripts(module_getter)
 			var loading_renderer: Object = _get_module(module_getter, "battle_loading_screen_renderer")
 			if loading_renderer != null and loading_renderer.has_method("prewarm_assets_step"):
 				should_advance = bool(loading_renderer.prewarm_assets_step())
@@ -274,6 +282,9 @@ func run_boot_warmup_step(
 					resource_script_poll_start
 				)
 				if not resource_script_ready:
+					if _resource_script_last_wait_frame != Engine.get_process_frames():
+						_resource_script_last_wait_frame = Engine.get_process_frames()
+						resource_script_wait_frames += 1
 					required_module_script_wait_in_flight = true
 					should_advance = false
 				else:
@@ -307,6 +318,7 @@ func run_boot_warmup_step(
 		10:
 			should_advance = _call_resource_prewarm_bool(owner, module_getter, "finish_battle_resource_prewarm")
 		11:
+			_request_stage_clear_result_script(module_getter)
 			var result_script_poll_start := _perf_begin(perf_logger)
 			var result_script_ready := _is_threaded_module_script_ready(
 				module_getter,
@@ -362,7 +374,10 @@ func run_boot_warmup_step(
 	_perf_end(perf_logger, perf_label, perf_start)
 	if not should_advance:
 		return
+	completed_boot_steps[boot_warmup_step] = true
 	boot_warmup_step += 1
+	while completed_boot_steps.has(boot_warmup_step):
+		boot_warmup_step += 1
 
 
 func run_boot_warmup_steps_budgeted(
@@ -384,7 +399,11 @@ func run_boot_warmup_steps_budgeted(
 	# to one step per frame. Resolve a finished foreign load before batching.
 	ProjectResourceLoader.try_resolve_finished_threaded_prewarm()
 	var deadline_usec: int = Time.get_ticks_usec() + max(0, budget_usec)
+	_pump_active_helper_scripts(owner)
 	var steps_left: int = BOOT_WARMUP_MAX_STEPS_PER_FRAME
+	var frontier := boot_warmup_step
+	var waiting_steps: Dictionary = {}
+	ProjectResourceLoader.begin_boot_texture_batch()
 	while not boot_warmup_finished and steps_left > 0:
 		if result_script_request_started and boot_warmup_step >= 12:
 			StageClearResultHandlerRegistry.pump_service_script_requests()
@@ -394,6 +413,9 @@ func run_boot_warmup_steps_budgeted(
 			Time.get_ticks_usec() if boot_warmup_frame_classification_enabled else 0
 		)
 		run_boot_warmup_step(owner, module_getter, initialize_battle, request_redraw)
+		var executed_step_after := boot_warmup_step
+		while completed_boot_steps.has(frontier):
+			frontier += 1
 		if boot_warmup_frame_classification_enabled:
 			var classification_step_elapsed_usec := (
 				Time.get_ticks_usec() - classification_step_start_usec
@@ -410,6 +432,8 @@ func run_boot_warmup_steps_budgeted(
 				classification_primary_label = previous_detail
 		steps_left -= 1
 		if Time.get_ticks_usec() >= deadline_usec:
+			boot_warmup_step = frontier
+			ProjectResourceLoader.end_boot_texture_batch()
 			_record_boot_warmup_frame_classification(
 				_classify_boot_warmup_frame_exit(true, false, 0),
 				classification_start_usec,
@@ -419,7 +443,7 @@ func run_boot_warmup_steps_budgeted(
 			)
 			return
 		var made_progress := (
-			boot_warmup_step != previous_step
+			executed_step_after != previous_step
 			or get_current_sample_detail_label(owner, module_getter) != previous_detail
 		)
 		if not made_progress:
@@ -429,6 +453,13 @@ func run_boot_warmup_steps_budgeted(
 			LoadingDiagnostic.in_lookahead = false
 			LoadingDiagnostic.finish(9, diagnostic_started)
 		if _is_waiting_on_frame_gated_work(owner, module_getter, made_progress):
+			waiting_steps[previous_step] = true
+			var next_step := _find_independent_boot_step(frontier, waiting_steps)
+			if next_step >= 0:
+				boot_warmup_step = next_step
+				continue
+			boot_warmup_step = frontier
+			ProjectResourceLoader.end_boot_texture_batch()
 			var classification_elapsed_usec := (
 				Time.get_ticks_usec() - classification_start_usec
 				if boot_warmup_frame_classification_enabled
@@ -447,6 +478,17 @@ func run_boot_warmup_steps_budgeted(
 				classification_step_calls
 			)
 			return
+		if executed_step_after != previous_step:
+			boot_warmup_step = frontier
+			if waiting_steps.has(frontier):
+				var next_step := _find_independent_boot_step(frontier, waiting_steps)
+				if next_step < 0:
+					break
+				boot_warmup_step = next_step
+	boot_warmup_step = frontier
+	ProjectResourceLoader.end_boot_texture_batch()
+	if boot_warmup_finished:
+		_pump_active_helper_scripts(owner)
 	_record_boot_warmup_frame_classification(
 		_classify_boot_warmup_frame_exit(false, false, 0),
 		classification_start_usec,
@@ -454,6 +496,38 @@ func run_boot_warmup_steps_budgeted(
 		classification_step_work_usec,
 		classification_step_calls
 	)
+
+
+func _find_independent_boot_step(frontier: int, waiting_steps: Dictionary) -> int:
+	if OS.has_environment(INDEPENDENT_WORK_REVERSE_FIXTURE_ENV):
+		return -1
+	for step_value in BattleBootWarmupPlan.INDEPENDENT_STEP_DEPENDENCIES:
+		var step := int(step_value)
+		if step <= frontier or completed_boot_steps.has(step) or waiting_steps.has(step):
+			continue
+		var ready := true
+		for dependency in BattleBootWarmupPlan.INDEPENDENT_STEP_DEPENDENCIES[step]:
+			if int(dependency) >= frontier and not completed_boot_steps.has(dependency):
+				ready = false
+				break
+		if ready:
+			return step
+	return -1
+
+
+func _pump_active_helper_scripts(owner: Object) -> void:
+	# Request-only: hold compiled scripts through the texture/audio lane so
+	# item initialization consumes ready scripts in its original group order.
+	# Four submissions per loading frame keep the initial request burst small.
+	if not (owner is Node) or OS.has_environment(INDEPENDENT_WORK_REVERSE_FIXTURE_ENV):
+		return
+	var end := mini(active_helper_script_request_index + 4, ActiveItemHelperPlan.HELPER_INIT_ORDER.size())
+	while active_helper_script_request_index < end:
+		var key := str(ActiveItemHelperPlan.HELPER_INIT_ORDER[active_helper_script_request_index])
+		var path := str(ActiveItemHelperPlan.HELPER_SCRIPT_PATHS[key])
+		active_helper_script_cache.request_threaded_script(path, "boot active item " + key)
+		active_helper_script_request_index += 1
+	active_helper_script_cache.has_threaded_script_request_in_flight()
 
 
 func _classify_boot_warmup_frame_exit(
@@ -710,9 +784,12 @@ func _prewarm_module_initialization_step(group_name: String, module: Object) -> 
 		return true
 	if module == null or not module.has_method("prewarm_initialization_step"):
 		return true
+	var before: String = str(module.get_initialization_prewarm_debug_label()) if module.has_method("get_initialization_prewarm_debug_label") else ""
 	var is_complete: bool = bool(module.prewarm_initialization_step(true, true))
+	var progressed := before != "" and before != str(module.get_initialization_prewarm_debug_label())
 	module_initialization_thread_in_flight = (
 		not is_complete
+		and not progressed
 		and module.has_method("has_threaded_initialization_in_flight")
 		and bool(module.has_threaded_initialization_in_flight())
 	)
@@ -943,7 +1020,12 @@ func _get_module_group_sample_suffix(owner: Object, _module_getter: Callable, gr
 	var module_index := int(prewarm_module_group_indices.get(group_name, 0))
 	if module_index >= module_keys.size():
 		return ".done"
-	return ".%02d_%s" % [module_index, _sanitize_sample_token(str(module_keys[module_index]))]
+	var suffix := ".%02d_%s" % [module_index, _sanitize_sample_token(str(module_keys[module_index]))]
+	if group_name == "item_runtime":
+		var module := _peek_cached_module(_module_getter, str(module_keys[module_index]))
+		if module != null and module.has_method("get_initialization_prewarm_debug_label"):
+			suffix += ".%s" % str(module.get_initialization_prewarm_debug_label())
+	return suffix
 
 
 func _sanitize_sample_token(value: String) -> String:

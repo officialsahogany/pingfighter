@@ -10,6 +10,7 @@ const MythicItemCatalogIconMetadata := preload("res://scripts/items/mythic_item_
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const RuntimePerkIconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
 const PREWARM_TIME_BUDGET_USEC := 8000
+const THREADED_HOST_BUILD_REVERSE_FIXTURE_ENV := "STUTTER_H_THREADED_CINEMATIC_BUILD_FIXTURE"
 
 var _item_texture_prewarm_paths: Array[String] = []
 var _item_texture_prewarm_index := 0
@@ -18,6 +19,8 @@ var _host_prewarm_step_index := 0
 var _host_prewarm_candidate: Node2D = null
 var _host_build_worker: Thread = null
 var _host_prewarm_debug_label := "host.create"
+var _host_built_on_main := false
+var host_build_elapsed_usec := 0
 
 const CONTINUE_HINT_TEXT := "클릭해 계속"
 
@@ -66,6 +69,16 @@ func _prewarm_host_creation_step(runtime: Object, owner: Object) -> bool:
 			return false
 		1:
 			_host_prewarm_debug_label = "host.build_request"
+			if not OS.has_environment(THREADED_HOST_BUILD_REVERSE_FIXTURE_ENV):
+				# Texture preparation has already finished. This retained graph is
+				# mostly RenderingServer-backed materials and nodes. Build on the
+				# server's owner thread; the reverse fixture measures worker waits.
+				var started := Time.get_ticks_usec()
+				_host_prewarm_candidate.call("build_detached_runtime_nodes")
+				host_build_elapsed_usec = Time.get_ticks_usec() - started
+				_host_built_on_main = true
+				_host_prewarm_step_index = 2
+				return false
 			_host_build_worker = Thread.new()
 			var start_error := _host_build_worker.start(
 				Callable(self, "_build_host_nodes_on_worker").bind(_host_prewarm_candidate)
@@ -80,6 +93,10 @@ func _prewarm_host_creation_step(runtime: Object, owner: Object) -> bool:
 			return false
 		2:
 			_host_prewarm_debug_label = "host.build_poll"
+			if _host_built_on_main:
+				_host_built_on_main = false
+				_host_prewarm_step_index = 3
+				return false
 			if _host_build_worker == null:
 				_host_prewarm_step_index = 0
 				return false

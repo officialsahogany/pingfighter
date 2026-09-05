@@ -10366,11 +10366,27 @@ This section is intentionally long; use search to find the nearest owner.
   cross-step requests, and parallel intro prewarm retain their existing owners.
   Seal: `stutter_e_rev1_loading_pacing_smoke.gd` now invokes the production shell
   entry, warmup and teardown to check display-setting preservation.
+  H adds a dependency-aware loading scheduler: a waiting resource frontier can
+  advance detached startup/item initialization within the same frame budget.
+  Completed steps are retained, and initialization/redraw remain barriers after
+  every required step. The plan owns the explicit independent dependencies.
+  `stutter_h_loading_frame_count_smoke.gd` invokes this scheduler with delayed
+  A/B workers, checks fewer frames, and checks that dependent groups wait.
 - `scripts/core/battle_boot_warmup_plan.gd`
   Owns the boot warmup module-group plan used by the warmup controller:
   startup, item runtime, update runtime, ball runtime, and draw runtime
   module keys. Keeping these lists out of the step executor makes future
   port slices easier to audit without changing warmup control flow.
+  `INDEPENDENT_STEP_DEPENDENCIES` is the sole authority for executing ahead of
+  the ordered frontier. Stage-runtime PSO preparation remains after stage intro.
+- `scripts/items/active_item_runtime_helper_plan.gd`
+  Owns the ordered active-item helper names and script paths. The runtime
+  preserves its public constant aliases and creates helpers in this order.
+  Its process-lifetime script-only cache retains one request owner across boot
+  cancellation and fresh runtimes; helper instances are never shared.
+  The boot controller may submit four helper script requests per loading frame
+  from this plan and retain terminal script results while resources load;
+  it does not create item helpers ahead of their module group.
 - `scripts/core/battle_boot_resource_prewarm_controller.gd`
   Owns boot-time resource prewarm state and resource/audio actions: battle
   texture groups, resource-cache finalization, staged audio setup, BGM

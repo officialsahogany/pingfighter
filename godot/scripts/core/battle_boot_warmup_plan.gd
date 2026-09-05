@@ -1,5 +1,20 @@
 extends RefCounted
 
+# Only these lanes may execute ahead of the ordered boot frontier. Startup
+# and item initialization build detached module graphs and do not consume the
+# battle texture cache. Update/ball/draw keep their existing group order and
+# wait for resource finalization. Intro requires the complete draw group;
+# stage presentation, including its final PSO capture, still waits for intro.
+# Initialization (19), redraw (20), and all unlisted steps remain strict barriers.
+const INDEPENDENT_STEP_DEPENDENCIES := {
+	11: [0, 1],
+	12: [11],
+	13: [10, 12],
+	14: [13],
+	15: [14],
+	16: [10, 15],
+}
+
 const MODULE_GROUPS := {
 	"battle_startup": [
 		"battle_scene_config",

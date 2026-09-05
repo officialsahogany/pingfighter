@@ -1,8 +1,8 @@
 extends "res://scripts/items/mythic_item_acquisition_cinematic_v2.gd"
 
 # The production v2 owner remains untouched. This bridge only suppresses its
-# monolithic _ready() while the runtime builds the detached node graph on a
-# worker, then lets the already-built graph enter the SceneTree cheaply.
+# monolithic _ready() while the runtime builds the detached node graph during
+# loading, then lets the already-built graph enter the SceneTree cheaply.
 var _incremental_prewarm_started := false
 
 

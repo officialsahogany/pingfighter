@@ -1462,6 +1462,8 @@ func prewarm_active_item_runtime_resources_step(module_getter: Callable) -> bool
 	var active_item_hud_visuals: Object = _get_module(module_getter, "active_item_hud_visuals")
 	if active_item_runtime != null and active_item_runtime.has_method("prewarm_assets_step"):
 		if not bool(active_item_runtime.prewarm_assets_step(active_item_hud_visuals)):
+			if active_item_runtime.has_method("get_prewarm_assets_debug_label"):
+				stage_runtime_prewarm_detail_label = str(active_item_runtime.get_prewarm_assets_debug_label())
 			return false
 	elif active_item_runtime != null and active_item_runtime.has_method("prewarm_assets"):
 		active_item_runtime.prewarm_assets(active_item_hud_visuals)
