@@ -37,8 +37,34 @@
 4. 실창 캡처 2장(Vulkan): 관문 전투 승리 → 보상 화면에서 M 미리보기 열린 프레임, 이어지는 지도 복귀에서 층 타이틀 표시.
 5. 표준 게이트 전체, CI/pre-push 변경 시 락스텝.
 
+## B. 캐릭터 정보창 수호령 탭 — 수납 중 제목에 별점 누락 (같은 배치, 별건 결함)
+
+사용자 보고(9/5, 캡처): 교체 UI·수호의 샘터엔 별이 보이는데 TAB 캐릭터 정보창 제목은 "세라비" 뿐. 관제탑 확정:
+- 정상 경로 제목은 `character_info_overlay_lingpet_snapshot_builder.gd:195` 가 `LingpetGuardianStarPresentation.format_name
+  (display_name, owner.lingpet_guardian_star_rating)` 로 조립(STAR_MIN=1 이라 별 ≥1 보장).
+- 그런데 수호령이 **수납 중(guardian_stowed)** 이면 `character_info_overlay_lingpet_vitality_projection.gd:49`
+  `_resolve_stowed_title(panel_snapshot, pet_id)` 가 슬롯 탭 `name`(표시 이름만, :56~68)으로 제목을 **덮어써** 별이 사라진다.
+  이 경로는 7/28 수납 패널 복구 때 생겼고, 9/3 별점 착지 2건(`69f79dfd6`·`3f3663dba`)은 일반 제목·교체 UI·샘터만 고쳤다.
+- 글꼴은 원인이 아님(관제탑 실창 프로브: 기본 글꼴·NanumSquareB·궁서 모두 ★ 렌더). 캡처의 툴팁 문구("깨워 함께 싸우게
+  합니다")가 수납 상태를 가리킨다.
+- 수납 중엔 공개 소유자 키가 억제되고(`set_owner_pair_gated`), TAB 전용 `character_info_display_snapshot`
+  (`lingpet_runtime_snapshot_builder.gd:199 build_character_info_display_snapshot`)에는 `guardian_star_rating` 이 없다.
+
+### 지시
+1. `build_character_info_display_snapshot` 페이로드에 `guardian_star_rating`(`_current_profile.get_guardian_star_rating()`)
+   을 추가(수납 중에도 실림 — HUD 전용 채널이라 게임플레이 소비자에겐 영향 0 인지 확인).
+2. `_resolve_stowed_title` 이 `LingpetGuardianStarPresentation.format_name(tab_name, rating)` 을 돌려주게 한다. rating 은
+   위 표시 스냅샷 값 → 없으면 `panel_snapshot.guardian_star_rating` → 없으면 1.
+3. 씰: TAB 수호령 탭 **수납 상태** 스냅샷의 `title` == `format_name(이름, N)` 를 N≥3 픽스처로 단언(N=1 은 공허 통과).
+   역방향: `_resolve_stowed_title` 에서 format_name 제거 시 RED. 기존 `character_info_guardian_egg_sync_render_smoke`·
+   `lingpet_one_guardian_roster_smoke` GREEN 유지. CI/pre-push 등재(락스텝).
+4. 실창 캡처 1장: 수납 중 TAB 수호령 탭 제목에 별점 표시.
+5. 착지 주의: 두 파일 모두 본 트리에 타 세션 WIP(vitality_projection +14 −1 9/2, egg_runtime/snapshot_builder 계열 9/5)가
+   있다. 변경은 최소 헝크로 유지하고 무관 리팩터 금지(관제탑 3-way 착지 대비).
+
 ## 범위 밖
-리빌 타이밍 설계 변경(FB2-9 결정 유지), 지도 미술.
+리빌 타이밍 설계 변경(FB2-9 결정 유지), 지도 미술, 별점 산식·수납 UI 미술.
 
 ## 보고
-원인 재현(pending 상태에서 프리뷰 거부 로그), diff 요지, 씰 정/역 라인, 캡처 2장, 브랜치 tip SHA·접촉 경로.
+A: 원인 재현(pending 상태에서 프리뷰 거부 로그), diff 요지, 씰 정/역 라인, 캡처 2장. B: diff 요지, 씰 정/역 라인, 캡처 1장.
+브랜치 tip SHA·접촉 경로.
