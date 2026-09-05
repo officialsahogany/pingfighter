@@ -10,8 +10,8 @@ const STAGE_OPTIONS := [
 	{"id": 1, "variant": "dalji", "name": "스테이지 1", "desc": "달지"},
 	{"id": 1, "variant": "gaksi", "name": "스테이지 1-B", "desc": "각시탈"},
 	{"id": 1, "variant": "podo", "name": "스테이지 1-C", "desc": "포도대장"},
-	{"id": 2, "name": "스테이지 2", "desc": "정글"},
-	{"id": 3, "name": "스테이지 3", "desc": "멘헤라"},
+	{"id": 2, "name": "스테이지 2", "desc": "봉인된 용소"},
+	{"id": 3, "name": "스테이지 3", "desc": "환몽인형각"},
 	{"id": 4, "name": "스테이지 4", "desc": "소림사"},
 	{"id": 5, "name": "스테이지 5", "desc": "홍련"},
 	{"id": 6, "name": "스테이지 6", "desc": "테트리서"},
@@ -64,6 +64,11 @@ const STAGE_RESET_MODULE_KEYS := [
 	"stage7_akamu_actor_renderer",
 	"stage7_akamu_state",
 	"stage7_akamu_boss_skill_hud_renderer",
+	"stage8_minotaur_pillar_background",
+	"stage8_minotaur_actor_renderer",
+	"stage8_minotaur_pillar_scene_drawer",
+	"stage8_minotaur_state",
+	"stage8_minotaur_boss_skill_hud_renderer",
 	"stage1_dalji_whip_skill_state",
 	"stage1_dalji_spinning_top_skill_state",
 	"stage1_dalji_boss_skill_cooldown_state",
@@ -190,13 +195,13 @@ func draw(canvas: CanvasItem, owner: Object, view_size: Vector2) -> void:
 			_is_current_option(option, current_stage, current_stage1_boss_variant)
 		)
 
-	var foot := "5 홍련 · 6 테트리서 · 7 아카무. 8 미노타우로스는 포팅 예정."
+	var foot := "5 홍련 · 6 테트리서 · 7 아카무 · 8 미노타우로스(파르테논)."
 	canvas.draw_string(font, panel_rect.position + Vector2(22.0, panel_rect.size.y - 18.0), foot, HORIZONTAL_ALIGNMENT_LEFT, panel_rect.size.x - 44.0, 12, Color(0.58, 0.66, 0.74))
 
 
 func _draw_card(canvas: CanvasItem, font: Font, rect: Rect2, option: Dictionary, selected: bool, is_current: bool) -> void:
 	var stage_id: int = int(option.get("id", 1))
-	var implemented: bool = stage_id <= 7
+	var implemented: bool = stage_id <= 7 or stage_id == 8
 	var base := Color(0.10, 0.13, 0.18, 0.96)
 	var border := Color(0.24, 0.34, 0.46, 0.82)
 	if implemented:
@@ -291,6 +296,11 @@ func _reset_match_runtime(owner: Object, registry: Object) -> void:
 	var prebattle_presentation: Object = _get_instance(registry, "stage7_akamu_prebattle_presentation")
 	if prebattle_presentation != null and prebattle_presentation.has_method("reset"):
 		prebattle_presentation.reset()
+	# 정상 match-flow 리셋은 프리배틀 인트로(영상 host·modal gate)를 함께
+	# 정리하지만, driver 없는 fallback은 그 정리가 빠져 활성 영상 host가
+	# 남은 채 새 스테이지 BGM이 겹칠 수 있다 — fallback 전용으로만 정리
+	# (driver 경로에서는 중복 reset하지 않는다).
+
 
 
 func _stop_and_restart_stage_audio(registry: Object, stage_id: int) -> void:
@@ -332,6 +342,9 @@ func _prewarm_selected_stage_modules(owner: Object, registry: Object, stage_id: 
 	if stage_id == 7:
 		_prewarm_stage7_akamu_selected_modules(owner, registry)
 		return
+	if stage_id == 8:
+		_prewarm_stage8_minotaur_selected_modules(owner, registry)
+		return
 	if stage_id != 2:
 		return
 	for key in [
@@ -343,25 +356,6 @@ func _prewarm_selected_stage_modules(owner: Object, registry: Object, stage_id: 
 		var stage_module: Object = _get_instance(registry, str(key))
 		if stage_module != null and stage_module.has_method("prewarm_assets"):
 			stage_module.prewarm_assets()
-
-
-func _prewarm_stage7_akamu_selected_modules(owner: Object, registry: Object) -> void:
-	# 프리배틀 인트로 영상 프리웜은 스테이지 진입 lifecycle(부트/로딩 게이트가
-	# is_video_thread_load_in_flight를 대기)이 소유한다 — 디버그 피커는
-	# 렌더 모듈 프리웜만 담당.
-	var stage_background: Object = _get_instance(registry, "stage7_akamu_pillar_background")
-	if stage_background != null and stage_background.has_method("prewarm_assets"):
-		stage_background.prewarm_assets()
-	var actor_renderer: Object = _get_instance(registry, "stage7_akamu_actor_renderer")
-	if actor_renderer != null and actor_renderer.has_method("prewarm_assets"):
-		actor_renderer.prewarm_assets()
-	var module_getter := Callable(registry, "get_instance") if registry != null and registry.has_method("get_instance") else Callable()
-	var pillar_scene_drawer: Object = _get_instance(registry, "stage7_akamu_pillar_scene_drawer")
-	if pillar_scene_drawer != null and pillar_scene_drawer.has_method("prewarm_assets") and module_getter.is_valid():
-		pillar_scene_drawer.prewarm_assets(module_getter, _get_selected_character_type(owner))
-	var skill_hud: Object = _get_instance(registry, "stage7_akamu_boss_skill_hud_renderer")
-	if skill_hud != null and skill_hud.has_method("prewarm_assets"):
-		skill_hud.prewarm_assets()
 
 
 func _prewarm_active_item_runtime(registry: Object) -> void:
@@ -420,6 +414,42 @@ func _prewarm_stage6_selected_modules(owner: Object, registry: Object) -> void:
 	if pillar_scene_drawer != null and pillar_scene_drawer.has_method("prewarm_assets") and module_getter.is_valid():
 		pillar_scene_drawer.prewarm_assets(module_getter, _get_selected_character_type(owner))
 	var skill_hud: Object = _get_instance(registry, "stage6_tetriser_boss_skill_hud_renderer")
+	if skill_hud != null and skill_hud.has_method("prewarm_assets"):
+		skill_hud.prewarm_assets()
+
+
+func _prewarm_stage7_akamu_selected_modules(owner: Object, registry: Object) -> void:
+	# 프리배틀 인트로 영상 프리웜은 스테이지 진입 lifecycle(부트/로딩 게이트가
+	# is_video_thread_load_in_flight를 대기)이 소유한다 — 디버그 피커는
+	# 렌더 모듈 프리웜만 담당.
+	var stage_background: Object = _get_instance(registry, "stage7_akamu_pillar_background")
+	if stage_background != null and stage_background.has_method("prewarm_assets"):
+		stage_background.prewarm_assets()
+	var actor_renderer: Object = _get_instance(registry, "stage7_akamu_actor_renderer")
+	if actor_renderer != null and actor_renderer.has_method("prewarm_assets"):
+		actor_renderer.prewarm_assets()
+	var module_getter := Callable(registry, "get_instance") if registry != null and registry.has_method("get_instance") else Callable()
+	var pillar_scene_drawer: Object = _get_instance(registry, "stage7_akamu_pillar_scene_drawer")
+	if pillar_scene_drawer != null and pillar_scene_drawer.has_method("prewarm_assets") and module_getter.is_valid():
+		pillar_scene_drawer.prewarm_assets(module_getter, _get_selected_character_type(owner))
+	var skill_hud: Object = _get_instance(registry, "stage7_akamu_boss_skill_hud_renderer")
+	if skill_hud != null and skill_hud.has_method("prewarm_assets"):
+		skill_hud.prewarm_assets()
+
+
+func _prewarm_stage8_minotaur_selected_modules(owner: Object, registry: Object) -> void:
+	# Stage 8 미노타우로스 has no prebattle cinematic; plays BGM normally.
+	var stage_background: Object = _get_instance(registry, "stage8_minotaur_pillar_background")
+	if stage_background != null and stage_background.has_method("prewarm_assets"):
+		stage_background.prewarm_assets()
+	var module_getter := Callable(registry, "get_instance") if registry != null and registry.has_method("get_instance") else Callable()
+	var actor_renderer: Object = _get_instance(registry, "stage8_minotaur_actor_renderer")
+	if actor_renderer != null and actor_renderer.has_method("prewarm_assets"):
+		actor_renderer.prewarm_assets()
+	var pillar_scene_drawer: Object = _get_instance(registry, "stage8_minotaur_pillar_scene_drawer")
+	if pillar_scene_drawer != null and pillar_scene_drawer.has_method("prewarm_assets") and module_getter.is_valid():
+		pillar_scene_drawer.prewarm_assets(module_getter, _get_selected_character_type(owner))
+	var skill_hud: Object = _get_instance(registry, "stage8_minotaur_boss_skill_hud_renderer")
 	if skill_hud != null and skill_hud.has_method("prewarm_assets"):
 		skill_hud.prewarm_assets()
 

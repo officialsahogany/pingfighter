@@ -96,11 +96,13 @@ func _init() -> void:
 		)
 
 	# Stage 8's chosen Slice-5 mechanic is Earthquake Smash. Until that slice is
-	# implemented, the shell must not inherit Stage 7's score-three Awakening.
-	stage8_state.handle_score_event("player", {"player_score": 3})
+	# implemented, the shell must not inherit Stage 7's score-triggered Awakening.
+	# 점수는 소유 상수에서 파생한다 — 리터럴로 굳히면 임계값이 오른 뒤 "임계값에
+	# 못 미쳐서 안 깨어난" 공허-PASS가 된다.
+	stage8_state.handle_score_event("player", {"player_score": Stage8MinotaurState.AWAKEN_SCORE_THRESHOLD})
 	stage8_state.update(1.0 / 60.0, {
 		"current_stage": 8,
-		"player_score": 3,
+		"player_score": Stage8MinotaurState.AWAKEN_SCORE_THRESHOLD,
 		"ball_active": true,
 		"waiting_for_serve": false,
 	})
