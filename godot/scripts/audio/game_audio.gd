@@ -1787,48 +1787,7 @@ func _ensure_audio_setup_stream_paths(step: int) -> void:
 
 
 func _get_audio_setup_stream_paths(step: int) -> Array[String]:
-	match step:
-		0:
-			var core_paths: Array[String] = game_ui_feedback_audio.get_prewarm_stream_paths()
-			core_paths.append_array(core_ball_dash_audio.get_prewarm_stream_paths())
-			return core_paths
-		1:
-			var skill_paths: Array[String] = smasher_skill_audio.get_skill_prewarm_stream_paths()
-			skill_paths.append_array(stage1_boss_skill_audio.get_prewarm_stream_paths())
-			skill_paths.append_array(viper_skill_audio.get_prewarm_stream_paths())
-			return skill_paths
-		2:
-			return commando_skill_audio.get_prewarm_stream_paths()
-		3:
-			var item_paths: Array[String] = item_reward_feedback_audio.get_prewarm_stream_paths()
-			item_paths.append_array(lingpet_acquisition_audio.get_prewarm_stream_paths())
-			item_paths.append_array(lingpet_click_voice_audio.get_prewarm_stream_paths())
-			item_paths.append_array(lingpet_combat_audio.get_item_prewarm_stream_paths())
-			item_paths.append_array(item_reward_feedback_audio.get_cinematic_prewarm_stream_paths())
-			item_paths.append_array(elemental_combat_audio.get_prewarm_stream_paths())
-			item_paths.append_array(item_reward_feedback_audio.get_item_action_prewarm_stream_paths())
-			item_paths.append_array(transformation_item_audio.get_prewarm_stream_paths())
-			return item_paths
-		4:
-			return projectile_item_audio.get_prewarm_stream_paths()
-		5:
-			var stage_paths: Array[String] = smasher_skill_audio.get_stage_primary_prewarm_stream_paths()
-			stage_paths.append_array(shared_stage_feedback_audio.get_primary_prewarm_stream_paths())
-			stage_paths.append_array(stage2_battle_audio.get_prewarm_stream_paths())
-			stage_paths.append_array(stage3_battle_audio.get_prewarm_stream_paths())
-			stage_paths.append_array(lingpet_combat_audio.get_stage_prewarm_stream_paths())
-			stage_paths.append_array(stage4_ponk_audio.get_prewarm_stream_paths())
-			stage_paths.append_array(stage5_hongryun_audio.get_primary_prewarm_stream_paths())
-			stage_paths.append_array(stage7_akamu_audio.get_prewarm_stream_paths())
-			stage_paths.append_array(shared_stage_feedback_audio.get_tail_prewarm_stream_paths())
-			stage_paths.append_array(smasher_skill_audio.get_voice_prewarm_stream_paths())
-			stage_paths.append_array(stage5_hongryun_audio.get_hurt_prewarm_stream_paths())
-			stage_paths.append_array(perk_fusion_combat_audio.get_prewarm_stream_paths())
-			return stage_paths
-		6:
-			return _get_required_bgm_stream_paths()
-	return []
-
+	return preload("res://scripts/audio/game_audio_setup_manifest.gd").get_stream_paths(self, step)
 
 func _get_required_bgm_stream_paths() -> Array[String]:
 	return stage_bgm_audio.get_required_stream_paths(Callable(self, "_should_setup_bgm_player"))

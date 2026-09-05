@@ -1,5 +1,7 @@
 extends RefCounted
 
+const BootScriptQueue := preload("res://scripts/resources/boot_script_request_queue.gd")
+
 const SERVICE_SCRIPT_PATH_BY_FIELD := {
 	"_reward_plan_builder": "res://scripts/core/stage_clear_result_reward_plan_builder.gd",
 	"_stage_snapshot_builder": "res://scripts/core/stage_clear_result_stage_snapshot_builder.gd",
@@ -90,6 +92,8 @@ func create_service(field_name: String) -> Object:
 
 
 static func request_all_service_scripts_threaded() -> void:
+	if BootScriptQueue.active:
+		return
 	# The result shell is requested after audio at boot step 8. Queue every lazy
 	# service at that boundary. A small worker window avoids the measured memory
 	# exhaustion from 21 independent compilers while pump calls across steps 9-17
@@ -113,6 +117,11 @@ static func request_all_service_scripts_threaded() -> void:
 
 
 static func pump_service_script_requests() -> void:
+	if BootScriptQueue.active:
+		for path in SERVICE_SCRIPT_PATH_BY_FIELD.values():
+			BootScriptQueue.enqueue(str(path), false)
+		BootScriptQueue.pump()
+		return
 	if not _shared_service_requests_initialized:
 		return
 	for path_value in _shared_service_active_paths.keys():
@@ -138,6 +147,11 @@ static func is_service_script_request_submitted(path: String) -> bool:
 
 
 static func has_queued_or_active_service_script_request() -> bool:
+	if BootScriptQueue.active:
+		for path in SERVICE_SCRIPT_PATH_BY_FIELD.values():
+			if not BootScriptQueue.is_ready(str(path)):
+				return true
+		return false
 	return (
 		not _shared_service_request_queue.is_empty()
 		or not _shared_service_active_paths.is_empty()
@@ -205,6 +219,16 @@ func _ensure_all_service_requests_submitted() -> void:
 func _try_harvest_pending_service(screen: Object, field_name: String) -> bool:
 	var path := str(SERVICE_SCRIPT_PATH_BY_FIELD.get(field_name, ""))
 	if path == "":
+		return true
+	if BootScriptQueue.jobs.has(path):
+		if not BootScriptQueue.is_ready(path):
+			return false
+		var boot_script: Variant = BootScriptQueue.scripts.get(path)
+		if boot_script is Script:
+			screen.set(field_name, boot_script.new())
+		else:
+			screen.set(field_name, create_service(field_name))
+		_threaded_service_requests.erase(path)
 		return true
 	pump_service_script_requests()
 	if not is_service_script_request_submitted(path):

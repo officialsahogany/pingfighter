@@ -1,6 +1,8 @@
 extends RefCounted
 
 const LoadingDiagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
+const BootScriptQueue := preload("res://scripts/resources/boot_script_request_queue.gd")
+const EntryScriptPrewarm := preload("res://scripts/core/battle_entry_script_prewarm.gd")
 
 const BattleBootWarmupSampleLabels := preload("res://scripts/core/battle_boot_warmup_sample_labels.gd")
 const BattleBootWarmupPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
@@ -130,6 +132,20 @@ var boot_warmup_frame_classification_enabled := (
 )
 var boot_warmup_frame_classification_serial := 0
 var boot_warmup_last_frame_classification: Dictionary = {}
+var independent_cache_completed: Dictionary = {}
+var independent_cache_details: Dictionary = {}
+var completed_script_cache: Dictionary = {}
+
+# These entries only build detached module graphs / resource caches. They do
+# not apply update/ball/draw contexts, attach runtime nodes, or start intro/PSO.
+const INDEPENDENT_CACHE_KEYS := ["active_item_runtime", "mythic_item_runtime",
+	"lingpet_egg_runtime", "runtime_perk_state", "weather_event_renderer",
+	"smasher_overdrive_state", "lingpet_rail_card", "perk_overlay_assets", "active_assets", "guardian_egg_assets"]
+const INDEPENDENT_RESOURCE_KEYS := {
+	"perk_overlay_assets": ["runtime_perk_icon_renderer", "runtime_perk_overlay_renderer"],
+	"active_assets": ["active_item_hud_visuals"],
+	"guardian_egg_assets": ["lingpet_acquire_cutin_overlay_host"],
+}
 
 
 static func resolve_loading_frame_budget_usec(previous_frame_interval_usec: int) -> int:
@@ -243,6 +259,8 @@ func run_boot_warmup_step(
 	var should_advance := true
 	match boot_warmup_step:
 		0:
+			if owner is Node and not BootScriptQueue.active:
+				EntryScriptPrewarm.start(str(owner.get("selected_character_type")), _get_current_stage(owner), (owner as Node).get_tree())
 			_request_early_boot_module_scripts(module_getter)
 			var loading_renderer: Object = _get_module(module_getter, "battle_loading_screen_renderer")
 			if loading_renderer != null and loading_renderer.has_method("prewarm_assets_step"):
@@ -371,6 +389,10 @@ func run_boot_warmup_step(
 				request_redraw.call()
 		_:
 			boot_warmup_finished = true
+			# Intro-deferred consumers (notably result services) still need these
+			# compiled scripts after StopAtWarmup. Retain them for this battle only.
+			completed_script_cache = BootScriptQueue.scripts.duplicate()
+			BootScriptQueue.release_completed()
 	_perf_end(perf_logger, perf_label, perf_start)
 	if not should_advance:
 		return
@@ -394,6 +416,8 @@ func run_boot_warmup_steps_budgeted(
 	var classification_primary_work_usec := -1
 	var classification_step_work_usec: Dictionary = {}
 	var classification_step_calls: Dictionary = {}
+	BootScriptQueue.pump()
+	ProjectResourceLoader.pump_boot_audio_requests()
 	# A slot orphaned by the menu-idle entry prewarmer (scene changed mid-load)
 	# would otherwise hold the in-flight gate true and throttle this whole loop
 	# to one step per frame. Resolve a finished foreign load before batching.
@@ -453,6 +477,8 @@ func run_boot_warmup_steps_budgeted(
 			LoadingDiagnostic.in_lookahead = false
 			LoadingDiagnostic.finish(9, diagnostic_started)
 		if _is_waiting_on_frame_gated_work(owner, module_getter, made_progress):
+			_run_independent_cache_work(owner, module_getter, deadline_usec,
+				classification_step_work_usec, classification_step_calls)
 			waiting_steps[previous_step] = true
 			var next_step := _find_independent_boot_step(frontier, waiting_steps)
 			if next_step >= 0:
@@ -496,6 +522,97 @@ func run_boot_warmup_steps_budgeted(
 		classification_step_work_usec,
 		classification_step_calls
 	)
+
+
+func _run_independent_cache_work(owner: Object, module_getter: Callable, deadline_usec: int,
+	work: Dictionary, calls: Dictionary) -> void:
+	if not (owner is Node) or OS.has_environment("STUTTER_H_REV1_DISABLE_READY_WORK_FIXTURE"):
+		return
+	var waiting: Dictionary = {}
+	var progressed := true
+	var calls_left := BOOT_WARMUP_MAX_STEPS_PER_FRAME
+	while progressed and calls_left > 0 and Time.get_ticks_usec() < deadline_usec:
+		progressed = false
+		for key_value in INDEPENDENT_CACHE_KEYS:
+			var key := str(key_value)
+			if independent_cache_completed.has(key) or waiting.has(key):
+				continue
+			if key == "smasher_overdrive_state" and str(owner.get("selected_character_type")) != "smasher":
+				continue
+			var module: Object
+			if key == "active_assets" and not independent_cache_completed.has("active_item_runtime"):
+				continue
+			var dependencies_ready := true
+			for dependency in INDEPENDENT_RESOURCE_KEYS.get(key, []):
+				_request_threaded_module_script(module_getter, str(dependency))
+				if not _is_threaded_module_script_ready(module_getter, str(dependency)):
+					dependencies_ready = false
+			if not dependencies_ready:
+				continue
+			if key == "lingpet_rail_card" or INDEPENDENT_RESOURCE_KEYS.has(key):
+				module = _peek_cached_module(module_getter, RESOURCE_PREWARM_CONTROLLER_MODULE_KEY)
+			else:
+				_request_threaded_module_script(module_getter, key)
+				if not _is_threaded_module_script_ready(module_getter, key):
+					waiting[key] = true
+					continue
+				module = _peek_cached_module(module_getter, key)
+				if module == null:
+					var construct_started := Time.get_ticks_usec()
+					module = _get_module(module_getter, key)
+					var construct_label := "ready_cache." + key + ".construct"
+					work[construct_label] = int(work.get(construct_label, 0)) + Time.get_ticks_usec() - construct_started
+					calls[construct_label] = int(calls.get(construct_label, 0)) + 1
+			if module == null:
+				waiting[key] = true
+				continue
+			var before := _independent_cache_detail(key, module)
+			var previous_resource_detail := str(module.get("stage_runtime_prewarm_detail_label")) if INDEPENDENT_RESOURCE_KEYS.has(key) else ""
+			var label := "ready_cache." + key + "." + before
+			calls_left -= 1
+			var started := Time.get_ticks_usec()
+			var complete := true
+			if key == "lingpet_rail_card":
+				complete = bool(module.call("prewarm_lingpet_rail_cache_step"))
+			elif key == "perk_overlay_assets":
+				complete = bool(module.call("prewarm_runtime_perk_overlay_assets_step", module_getter))
+			elif key == "active_assets":
+				complete = bool(module.call("prewarm_active_item_runtime_resources_step", module_getter))
+			elif key == "guardian_egg_assets":
+				complete = bool(module.call("_prewarm_guardian_egg_cutin_assets_step", module_getter))
+			elif key == "active_item_runtime" or key == "mythic_item_runtime":
+				if module.has_method("prewarm_initialization_step"):
+					complete = bool(module.prewarm_initialization_step(true, true))
+			elif module.has_method("prewarm_assets_step"):
+				complete = bool(module.prewarm_assets_step())
+			if INDEPENDENT_RESOURCE_KEYS.has(key):
+				independent_cache_details[key] = str(module.get("stage_runtime_prewarm_detail_label"))
+				module.set("stage_runtime_prewarm_detail_label", previous_resource_detail)
+			work[label] = int(work.get(label, 0)) + Time.get_ticks_usec() - started
+			calls[label] = int(calls.get(label, 0)) + 1
+			if complete:
+				independent_cache_completed[key] = true
+				progressed = true
+			elif before != _independent_cache_detail(key, module):
+				progressed = true
+			else:
+				waiting[key] = true
+			if calls_left <= 0 or Time.get_ticks_usec() >= deadline_usec:
+				return
+
+
+func _independent_cache_detail(key: String, module: Object) -> String:
+	if key == "lingpet_rail_card":
+		return str(module.call("get_lingpet_rail_cache_debug_label"))
+	if key == "guardian_egg_assets":
+		return str(module.get("battle_guardian_egg_cutin_prewarm_pet_index"))
+	if INDEPENDENT_RESOURCE_KEYS.has(key):
+		return str(independent_cache_details.get(key, "assets"))
+	if module.has_method("get_initialization_prewarm_debug_label"):
+		return str(module.get_initialization_prewarm_debug_label())
+	if module.has_method("get_prewarm_assets_debug_label"):
+		return str(module.get_prewarm_assets_debug_label())
+	return "assets"
 
 
 func _find_independent_boot_step(frontier: int, waiting_steps: Dictionary) -> int:

@@ -9,6 +9,7 @@ param(
     [ValidateRange(0,120)][double]$DwellSeconds=1,
     [ValidateSet('smasher','viper')][string]$Character='smasher',
     [switch]$DisableH,
+    [ValidateSet('keep','result_subthreads','script_subthreads_off','early_scripts_off','early_audio_off','ready_work_off','audio_harvest_batch_off')][string]$HRev1Variant='keep',
     [switch]$PreflightOnly,
     [ValidateRange(0,43200)][int]$WaitSeconds = 0
 )
@@ -99,6 +100,15 @@ try {
     $psi.EnvironmentVariables['STUTTER_G_PROBE_OUTPUT'] = $runRoot
     $psi.EnvironmentVariables['STUTTER_G_DWELL_SECONDS'] = $DwellSeconds.ToString([Globalization.CultureInfo]::InvariantCulture)
     $psi.EnvironmentVariables['STUTTER_G_CHARACTER'] = $Character
+    $hRev1Flags = @{
+        result_subthreads='STUTTER_H_REV1_RESULT_SUBTHREADS_FIXTURE'
+        script_subthreads_off='STUTTER_H_REV1_SCRIPT_SUBTHREADS_OFF_FIXTURE'
+        early_scripts_off='STUTTER_H_REV1_DISABLE_EARLY_SCRIPTS_FIXTURE'
+        early_audio_off='STUTTER_H_REV1_DISABLE_EARLY_AUDIO_FIXTURE'
+        ready_work_off='STUTTER_H_REV1_DISABLE_READY_WORK_FIXTURE'
+        audio_harvest_batch_off='STUTTER_H_REV1_DISABLE_AUDIO_HARVEST_BATCH_FIXTURE'
+    }
+    if ($HRev1Variant -ne 'keep') { $psi.EnvironmentVariables[$hRev1Flags[$HRev1Variant]]='1' }
     if ($DisableH) {
         $psi.EnvironmentVariables['STUTTER_H_DISABLE_INDEPENDENT_WORK_FIXTURE']='1'
         $psi.EnvironmentVariables['STUTTER_H_DISABLE_TEXTURE_BATCH_FIXTURE']='1'

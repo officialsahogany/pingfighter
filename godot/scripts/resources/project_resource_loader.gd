@@ -1,5 +1,81 @@
 extends RefCounted
 
+const BOOT_AUDIO_MAX_IN_FLIGHT := 8
+static var boot_audio_jobs: Dictionary = {}
+static var boot_audio_pending: Array[String] = []
+static var boot_audio_in_flight: Dictionary = {}
+static var boot_audio_submitting := false
+static var boot_audio_confirmed_frame := 0
+static var boot_audio_peak := 0
+
+
+static func begin_boot_audio_requests(paths: Array[String]) -> void:
+	if boot_audio_pending.is_empty() and boot_audio_in_flight.is_empty():
+		boot_audio_jobs.clear()
+		boot_audio_peak = 0
+	boot_audio_confirmed_frame = Engine.get_process_frames()
+	for path in paths:
+		if path.is_empty() or boot_audio_jobs.has(path):
+			continue
+		boot_audio_jobs[path] = {"queued_frame": 0, "submitted_frame": -1, "completed_frame": -1,
+			"entry_frame": boot_audio_confirmed_frame, "terminal_gets": 0}
+		boot_audio_pending.append(path)
+
+
+static func pump_boot_audio_requests() -> void:
+	_pump_boot_audio_terminal_batch()
+	for path_value in boot_audio_in_flight.keys():
+		var path := str(path_value)
+		if bool(poll_audio_stream_threaded_batch(path).get("done", false)):
+			boot_audio_in_flight.erase(path)
+			boot_audio_jobs[path]["completed_frame"] = Engine.get_process_frames() - int(boot_audio_jobs[path]["entry_frame"])
+	while boot_audio_in_flight.size() < BOOT_AUDIO_MAX_IN_FLIGHT and not boot_audio_pending.is_empty():
+		var path: String = boot_audio_pending.pop_front()
+		boot_audio_jobs[path]["admitted_frame"] = Engine.get_process_frames() - int(boot_audio_jobs[path]["entry_frame"])
+		boot_audio_submitting = true
+		var result := request_audio_stream_threaded_batch(path)
+		boot_audio_submitting = false
+		if bool(result.get("done", false)):
+			boot_audio_jobs[path]["completed_frame"] = Engine.get_process_frames() - int(boot_audio_jobs[path]["entry_frame"])
+			boot_audio_jobs[path]["cache_hit"] = true
+		else:
+			boot_audio_jobs[path]["submitted_frame"] = boot_audio_jobs[path]["admitted_frame"]
+			boot_audio_in_flight[path] = true
+			boot_audio_peak = maxi(boot_audio_peak, boot_audio_in_flight.size())
+
+
+static func get_boot_audio_snapshot() -> Dictionary:
+	return {"jobs": boot_audio_jobs.duplicate(true), "peak": boot_audio_peak,
+		"pending": boot_audio_pending.size(), "in_flight": boot_audio_in_flight.size()}
+
+
+static func _pump_boot_audio_terminal_batch() -> void:
+	if _threaded_resource_harvest_kind == HARVEST_KIND_BOOT_AUDIO_BATCH:
+		var result := _poll_threaded_resource_harvest(_threaded_resource_harvest_path, HARVEST_KIND_BOOT_AUDIO_BATCH)
+		if bool(result.get("done", false)):
+			_store_boot_audio_batch_harvest(result.get("resource", {}))
+		return
+	if _threaded_resource_harvest_path != "" or OS.has_environment("STUTTER_H_REV1_DISABLE_AUDIO_HARVEST_BATCH_FIXTURE"):
+		return
+	var ready: Array[String] = []
+	for path_value in boot_audio_in_flight:
+		var path := str(path_value)
+		if _threaded_audio_batch_requests.has(path) and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+			ready.append(path)
+	if not ready.is_empty():
+		_start_threaded_resource_harvest_batch(ready, HARVEST_KIND_BOOT_AUDIO_BATCH)
+
+
+static func _store_boot_audio_batch_harvest(harvested: Variant) -> void:
+	if not (harvested is Dictionary):
+		return
+	for path in harvested:
+		_threaded_audio_batch_requests.erase(path)
+		if boot_audio_jobs.has(path):
+			boot_audio_jobs[path]["terminal_gets"] += 1
+		if harvested[path] is AudioStream:
+			store_audio_stream(path, harvested[path])
+
 const LoadingDiagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
 
 static var _texture_cache: Dictionary = {}
@@ -57,6 +133,7 @@ const HARVEST_KIND_TEXTURE := "texture"
 const HARVEST_KIND_TEXTURE_BATCH := "texture_batch"
 const HARVEST_KIND_AUDIO := "audio"
 const HARVEST_KIND_AUDIO_BATCH := "audio_batch"
+const HARVEST_KIND_BOOT_AUDIO_BATCH := "boot_audio_batch"
 
 const THREADED_TEXTURE_PREWARM_STALE_WARNING_MSEC := 15000
 const THREADED_TEXTURE_PREWARM_STALE_WARNING_POLLS := 1200
@@ -299,6 +376,9 @@ static func _poll_threaded_texture_batch_results(
 			_threaded_texture_batch_requests.erase(active_path)
 			if harvested is Texture2D:
 				store_texture(active_path, harvested)
+		# Give ready audio a turn after a texture batch; neither resource class
+		# should monopolize the reusable terminal-get worker for hundreds of frames.
+		_pump_boot_audio_terminal_batch()
 	if _threaded_resource_harvest_path != "":
 		return
 	# Status checks are cheap: scan the entire request set with no item-count
@@ -862,6 +942,11 @@ static func request_audio_stream_threaded_batch(
 ) -> Dictionary:
 	if path == "":
 		return {"done": true, "stream": null}
+	# Never let a cache filled by another consumer abandon our terminal get.
+	if _threaded_audio_batch_requests.has(path):
+		return {"done": false, "stream": null}
+	if boot_audio_jobs.has(path) and not boot_audio_submitting and int(boot_audio_jobs[path]["submitted_frame"]) < 0 and int(boot_audio_jobs[path]["completed_frame"]) < 0:
+		return {"done": false, "stream": null}
 	var cached_stream: AudioStream = get_cached_audio_stream(path)
 	if cached_stream != null:
 		_threaded_audio_batch_requests.erase(path)
@@ -899,11 +984,18 @@ static func poll_audio_stream_threaded_batch(path: String) -> Dictionary:
 	if path == "":
 		return {"done": true, "stream": null}
 	var cached_stream: AudioStream = get_cached_audio_stream(path)
-	if cached_stream != null:
+	if cached_stream != null and (not _threaded_audio_batch_requests.has(path) or OS.has_environment("STUTTER_H_REV1_DISABLE_AUDIO_OWNER_GUARD_FIXTURE")):
 		_threaded_audio_batch_requests.erase(path)
 		return {"done": true, "stream": cached_stream}
 	if not _threaded_audio_batch_requests.has(path):
 		return request_audio_stream_threaded_batch(path)
+	if boot_audio_in_flight.has(path) and not OS.has_environment("STUTTER_H_REV1_DISABLE_AUDIO_HARVEST_BATCH_FIXTURE"):
+		_pump_boot_audio_terminal_batch()
+		if not _threaded_audio_batch_requests.has(path):
+			return {"done": true, "stream": get_cached_audio_stream(path), "phase": "batch_harvest_done"}
+		var boot_status := ResourceLoader.load_threaded_get_status(path)
+		if boot_status == ResourceLoader.THREAD_LOAD_LOADED or _threaded_resource_harvest_kind == HARVEST_KIND_BOOT_AUDIO_BATCH:
+			return {"done": false, "stream": null, "phase": "batch_harvest_wait", "thread_status": "loaded"}
 	if (
 		_threaded_resource_harvest_kind == HARVEST_KIND_AUDIO_BATCH
 		and _threaded_resource_harvest_path == path
@@ -924,6 +1016,10 @@ static func poll_audio_stream_threaded_batch(path: String) -> Dictionary:
 			}
 		ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			var failed_metadata: Dictionary = _get_threaded_audio_batch_metadata(path)
+			if boot_audio_in_flight.has(path) and status == ResourceLoader.THREAD_LOAD_FAILED:
+				# FAILED is terminal too. Close the request before the retained fallback.
+				ResourceLoader.load_threaded_get(path)
+				boot_audio_jobs[path]["terminal_gets"] += 1
 			_threaded_audio_batch_requests.erase(path)
 			return {
 				"done": true,
@@ -973,6 +1069,8 @@ static func _poll_audio_stream_threaded_batch_harvest(path: String) -> Dictionar
 		}
 	var resource: Variant = result.get("resource", null)
 	_threaded_audio_batch_requests.erase(path)
+	if boot_audio_jobs.has(path):
+		boot_audio_jobs[path]["terminal_gets"] += 1
 	if resource is AudioStream:
 		var stream := resource as AudioStream
 		store_audio_stream(path, stream)
@@ -996,6 +1094,8 @@ static func release_audio_stream_threaded_batch(paths: Array[String] = []) -> vo
 	if paths.is_empty():
 		return
 	for path in paths:
+		if boot_audio_in_flight.has(path):
+			continue
 		# A started harvest cannot be cancelled. Keep its metadata until a later
 		# poll or cache reset joins it; erasing only the request would orphan the
 		# Thread and make the global in-flight gate lie.
@@ -1288,7 +1388,7 @@ static func clear_caches() -> void:
 	_font_cache.clear()
 	_clear_threaded_texture_prewarm()
 	_clear_threaded_audio_prewarm()
-	_threaded_audio_batch_requests.clear()
+	_retain_cache_entries(_threaded_audio_batch_requests, boot_audio_in_flight.keys())
 	_detach_texture_batch_requests()
 
 
@@ -1304,7 +1404,7 @@ static func clear_caches_except(retained_texture_paths: Array = [], retained_aud
 	_font_cache.clear()
 	_clear_threaded_texture_prewarm()
 	_clear_threaded_audio_prewarm()
-	_threaded_audio_batch_requests.clear()
+	_retain_cache_entries(_threaded_audio_batch_requests, boot_audio_in_flight.keys())
 	_detach_texture_batch_requests()
 
 
@@ -1345,9 +1445,13 @@ static func _finish_active_threaded_resource_harvest() -> void:
 				store_audio_stream(path, harvested)
 			_clear_threaded_audio_prewarm()
 		HARVEST_KIND_AUDIO_BATCH:
+			if boot_audio_jobs.has(path):
+				boot_audio_jobs[path]["terminal_gets"] += 1
 			if harvested is AudioStream:
 				store_audio_stream(path, harvested)
 			_threaded_audio_batch_requests.erase(path)
+		HARVEST_KIND_BOOT_AUDIO_BATCH:
+			_store_boot_audio_batch_harvest(harvested)
 
 
 static func _release_threaded_resource_harvest_worker() -> void:

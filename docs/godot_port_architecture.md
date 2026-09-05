@@ -868,8 +868,10 @@ synchronous shared-cache checks/loading, the one-new-stream-per-call budget,
 group's path list remains cached across loading frames, so progress sampling
 does not rebuild the same combined catalog array each frame.
 
-`game_audio.gd` keeps owner-node adoption, the exact seven group path
-composition and setup side effects, player creation, loop-safe stream
+`game_audio_setup_manifest.gd` owns the exact seven group path composition,
+shared by confirm-time request registration and normal setup. Its metadata
+instances create no players; general setup still excludes the stage BGM pool.
+`game_audio.gd` keeps owner-node adoption and setup side effects, player creation, loop-safe stream
 duplication, BGM id filtering/player creation/mute restore, bus application,
 and its public/private compatibility methods. The four historical setup fields
 remain getter/setter properties because boot performance labels inspect them,

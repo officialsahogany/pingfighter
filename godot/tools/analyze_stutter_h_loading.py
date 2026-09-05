@@ -30,6 +30,14 @@ def score(loading, run):
         "12_modules_item_runtime.00_active_item_runtime")
     script_wait = details.get("resource_script_wait_frames")
     texture_paths = details.get("boot_texture_request_paths")
+    empty_frames = details.get("empty_work_frames")
+    measured_frames = details.get("measured_work_frames", 0)
+    empty_ratio = empty_frames / measured_frames if measured_frames and empty_frames is not None else None
+    script_jobs = details.get("script_requests", {}).get("jobs", {})
+    audio_jobs = details.get("audio_requests", {}).get("jobs", {})
+    poll_frames = sum(value["frames"] for label, value in details.get("substeps", {}).items()
+                      if "script_ready_poll" in label or "instance.request_poll" in label
+                      or ("stream" in label and "status_poll" in label))
     checks = {
         "valid_exit": loading.get("exit") == 0 and run.get("engine_exit") == 0
         and run.get("serious_errors") == 0,
@@ -42,13 +50,29 @@ def score(loading, run):
         "H8_frames_600": isinstance(frames, int) and 0 < frames <= 600,
         "H8_wall_20s": isinstance(wall_ms, (int, float)) and 0 < wall_ms <= 20_000,
         "H8_p50_72fps": isinstance(p50_ms, (int, float)) and abs(p50_ms - 1000 / 72) <= .3,
-        "H4_active_80": isinstance(active_frames, int) and 0 < active_frames <= 80,
+        "H4_active_80": isinstance(active_frames, int) and 0 <= active_frames <= 80
+        and (active_frames > 0 or details.get("active_initialized") is True),
         "H5_script_wait_20": isinstance(script_wait, int) and 0 <= script_wait <= 20,
         "H3_selected_resources": isinstance(texture_paths, list) and bool(texture_paths)
         and not any("viper_subculture" in path for path in texture_paths)
         and details.get("viper_skill_runtime_cached") is False,
     }
-    return {"passed": all(checks.values()), "checks": checks, "frames": frames,
+    rev1_checks = {
+        "all_scripts_enqueued_by_frame_2": bool(script_jobs) and all(job["queued_frame"] <= 2 for job in script_jobs.values()),
+        "all_audio_enqueued_by_frame_2": bool(audio_jobs) and all(job["queued_frame"] <= 2 for job in audio_jobs.values()),
+        "bounded_scripts": details.get("script_requests", {}).get("peak", 999) <= 8,
+        "bounded_audio": details.get("audio_requests", {}).get("peak", 999) <= 8,
+        "script_terminal_ownership": bool(script_jobs) and all(job["completed_frame"] >= 0 and
+            (job["submitted_frame"] < 0 or job["terminal_gets"] == 1) for job in script_jobs.values()),
+        "audio_terminal_ownership": bool(audio_jobs) and all(job["completed_frame"] >= 0 and
+            (job.get("cache_hit", False) or job["terminal_gets"] == 1) for job in audio_jobs.values()),
+        "poll_frames_150": bool(script_jobs) and poll_frames <= 150,
+        "empty_frames_20pct": empty_ratio is not None and empty_ratio <= .2,
+    }
+    return {"passed": all(checks.values()), "checks": checks, "rev1_checks": rev1_checks,
+            "empty_work_ratio": empty_ratio, "poll_frame_sum": poll_frames,
+            "script_requests": details.get("script_requests", {}),
+            "audio_requests": details.get("audio_requests", {}), "frames": frames,
             "wall_ms": wall_ms, "p50_ms": p50_ms, "active_frames": active_frames,
             "resource_script_wait_frames": script_wait,
             "mythic_host_build_usec": details.get("mythic_host_build_usec"),
@@ -81,6 +105,25 @@ def self_test():
     print("analyze_stutter_h_loading: self-test ok")
 
 
+def variance_table(legs):
+    """Keep contaminated rows visible, but never mix them into clean dispersion."""
+    result = {}
+    for population, selected in (
+        ("clean", [leg for leg in legs if leg["checks"]["companion_zero"]]),
+        ("contaminated", [leg for leg in legs if not leg["checks"]["companion_zero"]]),
+    ):
+        labels = sorted({label for leg in selected for label in leg["substeps"]})
+        rows = []
+        for label in labels:
+            counts = [leg["substeps"].get(label, {}).get("frames", 0) for leg in selected]
+            work_ms = [round(leg["substeps"].get(label, {}).get("work_usec", 0) / 1000, 3) for leg in selected]
+            rows.append({"label": label, "frames": counts, "work_ms": work_ms,
+                         "spread": max(counts) - min(counts)})
+        result[population] = {"directories": [leg["directory"] for leg in selected],
+                              "substeps": sorted(rows, key=lambda row: (-row["spread"], -max(row["frames"]), row["label"]))}
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("directories", nargs="*", type=Path)
@@ -96,7 +139,10 @@ def main():
         loading = json.loads((directory / "loading.json").read_text(encoding="utf-8-sig"))
         run = json.loads((directory / "run.json").read_text(encoding="utf-8-sig"))
         legs.append({"directory": str(directory), **score(loading, run)})
-    result = {"acceptance_3_of_3": len(legs) == 3 and all(leg["passed"] for leg in legs), "legs": legs}
+    result = {"acceptance_3_of_3": len(legs) == 3 and all(leg["passed"] and all(leg["rev1_checks"].values()) for leg in legs),
+              "h8_acceptance_3_of_3": len(legs) == 3 and all(all(leg["checks"][key] for key in
+                    ("valid_exit", "companion_zero", "vulkan", "smasher_dwell_1", "H8_frames_600", "H8_wall_20s", "H8_p50_72fps")) for leg in legs),
+              "legs": legs, "variance": variance_table(legs)}
     rendered = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
     if args.output:
         args.output.write_text(rendered, encoding="utf-8")

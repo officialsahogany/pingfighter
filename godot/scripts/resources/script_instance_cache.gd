@@ -1,6 +1,7 @@
 extends RefCounted
 
 const LoadingDiagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
+const BootScriptQueue := preload("res://scripts/resources/boot_script_request_queue.gd")
 
 var script_cache: Dictionary = {}
 var instance_cache: Dictionary = {}
@@ -9,9 +10,13 @@ var threaded_script_retry_requests: Dictionary = {}
 var threaded_script_request_subthread_flags: Dictionary = {}
 var threaded_instance_workers: Dictionary = {}
 var threaded_instance_labels: Dictionary = {}
+var boot_requested_paths: Dictionary = {}
 
 
 func get_cached_script(path: String, label: String):
+	if BootScriptQueue.jobs.has(path) and BootScriptQueue.is_ready(path):
+		if BootScriptQueue.scripts.has(path):
+			script_cache[path] = BootScriptQueue.scripts[path]
 	if script_cache.has(path):
 		return script_cache[path]
 	if threaded_script_requests.has(path) and _try_finish_threaded_script(path, label):
@@ -27,6 +32,10 @@ func get_cached_script(path: String, label: String):
 
 
 func request_threaded_script(path: String, label: String, use_sub_threads: bool = true) -> bool:
+	if BootScriptQueue.active:
+		boot_requested_paths[path] = true
+		BootScriptQueue.enqueue(path, use_sub_threads)
+		return _adopt_boot_script(path)
 	if script_cache.has(path):
 		return true
 	if path == "" or (not ResourceLoader.exists(path) and not FileAccess.file_exists(path)):
@@ -52,6 +61,8 @@ func request_threaded_script(path: String, label: String, use_sub_threads: bool 
 
 
 func is_threaded_script_ready(path: String, label: String) -> bool:
+	if BootScriptQueue.jobs.has(path):
+		return _adopt_boot_script(path, true)
 	if script_cache.has(path):
 		return true
 	if threaded_script_retry_requests.has(path):
@@ -68,6 +79,11 @@ func is_threaded_script_ready(path: String, label: String) -> bool:
 
 
 func has_threaded_script_request_in_flight() -> bool:
+	BootScriptQueue.pump()
+	if BootScriptQueue.active:
+		for path_value in boot_requested_paths:
+			if not BootScriptQueue.is_ready(str(path_value)):
+				return true
 	# A request issued ahead of its consumer may finish while an earlier warmup
 	# step is still running. Harvest terminal requests here; otherwise a stale
 	# dictionary entry keeps the frame gate true and throttles unrelated cheap
@@ -121,6 +137,14 @@ func _try_finish_threaded_script(path: String, label: String) -> bool:
 			push_warning("Threaded %s script load failed: %s" % [label, path])
 			return true
 	return false
+
+
+func _adopt_boot_script(path: String, urgent: bool = false) -> bool:
+	if not BootScriptQueue.is_ready(path, urgent):
+		return false
+	if BootScriptQueue.scripts.has(path):
+		script_cache[path] = BootScriptQueue.scripts[path]
+	return true
 
 
 func create_ref_counted(path: String, label: String):
@@ -220,6 +244,7 @@ func clear_instances() -> void:
 
 
 func clear_all() -> void:
+	boot_requested_paths.clear()
 	_finish_threaded_instances()
 	script_cache.clear()
 	instance_cache.clear()

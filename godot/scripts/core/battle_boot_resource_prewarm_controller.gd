@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WarmupPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
+
 const CharacterInfoLingpetPrewarmFilter := preload("res://scripts/hud/character_info_lingpet_prewarm_filter.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const PerkFusionSpellbreakerWardFxHost := preload(
@@ -93,59 +95,10 @@ const INTRO_PARALLEL_PREWARM_BUDGET_USEC := 1000
 const INTRO_PARALLEL_PREWARM_REVERSE_FIXTURE_ENV := (
 	"STUTTER_E_REV1_DISABLE_INTRO_PARALLEL_PREWARM_FIXTURE"
 )
-const STAGE_RUNTIME_LOOKAHEAD_COMMON_MODULE_KEYS := [
-	"weather_event_renderer",
-	"active_item_runtime",
-	"mythic_item_runtime",
-	"runtime_perk_overlay_renderer",
-	"character_info_overlay",
-	"ball_renderer",
-	"lingpet_egg_runtime",
-	"lingpet_acquire_cutin_overlay_host",
-	"lingpet_overflow_choice_overlay_host",
-]
-const STAGE_RUNTIME_LOOKAHEAD_MODULE_KEYS_BY_STAGE := {
-	1: [
-		"stage1_han_miryang_prologue_presentation",
-		"stage1_pillar_background",
-		"stage1_pillar_scene_drawer",
-		"stage1_balloon_event",
-		"stage1_pododaejang_boss_skill_hud_renderer",
-		"stage1_dalji_boss_skill_hud_renderer",
-		"stage1_gaksital_boss_skill_hud_renderer",
-		"commando_firearm_selector_renderer",
-		"stage1_actor_renderer",
-	],
-	2: [
-		"stage2_pillar_background", "stage2_pillar_scene_drawer",
-		"stage2_playfield_renderer", "stage2_boss_skill_hud_renderer",
-		"stage2_monkey_banana_event",
-	],
-	3: [
-		"stage3_pillar_background", "stage3_playfield_renderer",
-		"stage3_boss_skill_hud_renderer",
-	],
-	4: [
-		"stage4_pillar_background", "stage4_playfield_renderer",
-		"stage4_actor_renderer", "stage4_ponk_gauge_hud_renderer",
-		"stage4_bird_event", "stage4_brazier_monk_event", "stage4_moon_event",
-		"stage4_ponk_skill_state", "stage4_ponk_boss_skill_hud_renderer",
-	],
-	5: [
-		"stage5_hongryun_pillar_background", "stage5_hongryun_actor_renderer",
-		"stage5_hongryun_pillar_scene_drawer",
-		"stage5_hongryun_boss_skill_hud_renderer",
-	],
-	6: [
-		"stage6_tetriser_pillar_background", "stage6_tetriser_actor_renderer",
-		"stage6_tetriser_pillar_scene_drawer",
-		"stage6_tetriser_boss_skill_hud_renderer",
-	],
-	7: [
-		"stage7_akamu_pillar_background", "stage7_akamu_actor_renderer",
-		"stage7_akamu_pillar_scene_drawer", "stage7_akamu_boss_skill_hud_renderer",
-	],
-}
+const STAGE_RUNTIME_LOOKAHEAD_COMMON_MODULE_KEYS := WarmupPlan.STAGE_RUNTIME_LOOKAHEAD_COMMON_MODULE_KEYS
+
+const STAGE_RUNTIME_LOOKAHEAD_MODULE_KEYS_BY_STAGE := WarmupPlan.STAGE_RUNTIME_LOOKAHEAD_MODULE_KEYS_BY_STAGE
+
 # Request-only reflection may cross step boundaries; these stateful operations
 # may not. Their production order remains owned by _run_stage_runtime_prewarm_step:
 # selected-character/runtime-node construction, owner-dependent tower offers,
@@ -728,6 +681,14 @@ func prewarm_tower_ascent_muhon_collection(
 	if not bool(result.get("accepted", false)):
 		push_error("Tower ascent Muhon prewarm failed")
 	return result
+
+
+func prewarm_lingpet_rail_cache_step() -> bool:
+	return bool(LingpetRailCard.prewarm_step())
+
+
+func get_lingpet_rail_cache_debug_label() -> String:
+	return LingpetRailCard.get_prewarm_debug_label()
 
 
 func prewarm_tower_ascent_runtime_step(
@@ -1654,68 +1615,7 @@ func _mark_selected_character_runtime_prewarmed(character_type: String) -> void:
 
 
 func _get_selected_character_runtime_module_keys(character_type: String) -> Array[String]:
-	var keys: Array[String] = [
-		"monkey_blessing_delivery_state",
-		"commando_reload_delivery_state",
-	]
-	match character_type:
-		"smasher":
-			keys.append_array([
-				"smasher_input_reader",
-				"smasher_power_smash_state",
-				"skill_cutin_overlay_host",
-				"lingpet_acquire_cutin_overlay_host",
-				"smasher_drive_input_state",
-				"smasher_combo_state",
-				"smasher_skill_state",
-				"smasher_skill_config",
-				"smasher_plasma_state",
-				"smasher_drive_bounce_state",
-				"smasher_drive_counter_state",
-				"smasher_drive_activation_controller",
-				"smasher_power_smash_activation_controller",
-				"smasher_power_smash_motion_controller",
-				"smasher_magnum_grip_state",
-				"smasher_recovery_state",
-				"smasher_cleanse_state",
-				"smasher_warp_gate_state",
-				"smasher_wheel_state",
-				"smasher_overdrive_state",
-				"smasher_void_phantom_state",
-				"smasher_dash_spirit_state",
-				"smasher_shield_kiting_state",
-				"smasher_dash_state",
-			])
-		"soldier":
-			keys.append_array([
-				"commando_input_reader",
-				"commando_skill_state",
-				"commando_skill_config",
-				"commando_firearm_runtime",
-				"commando_supply_drop_state",
-				"commando_weapon_controller",
-				"commando_emergency_supply_state",
-			])
-		"viper":
-			keys.append_array([
-				"viper_input_reader",
-				"viper_skill_runtime",
-				"skill_cutin_overlay_host",
-				"viper_skill_state",
-				"viper_skill_config",
-				"viper_jetpack_state",
-			])
-		"blacksmith":
-			keys.append_array([
-				"blacksmith_input_reader",
-				"blacksmith_player_controller",
-				"blacksmith_thor_shield_state",
-				"blacksmith_skill_state",
-				"blacksmith_skill_config",
-				"smasher_dash_state",
-			])
-	return keys
-
+	return WarmupPlan.get_selected_character_runtime_module_keys(character_type)
 
 func prewarm_ball_update_runtime_resources_step(owner: Object, module_getter: Callable) -> bool:
 	var ball_renderer: Object = _get_module(module_getter, "ball_renderer")
@@ -1805,6 +1705,14 @@ func _prewarm_selected_character_runtime_resources_legacy(owner: Object, module_
 func prewarm_runtime_perk_overlay_resources_step(owner: Object, module_getter: Callable) -> bool:
 	if battle_runtime_perk_overlay_prewarmed:
 		return true
+	if not prewarm_runtime_perk_overlay_assets_step(module_getter):
+		return false
+	return _finish_runtime_perk_overlay_nodes(owner, module_getter)
+
+
+func prewarm_runtime_perk_overlay_assets_step(module_getter: Callable) -> bool:
+	if battle_runtime_perk_overlay_prewarmed:
+		return true
 	# 파법호신결 결계 마법진 절차 조각 베이크(부트 로딩 프레임 — draw 밖).
 	# 스텝당 픽셀 예산이 걸린 행 밴드 사다리라 로딩 프레임을 통째로 잡지 않는다.
 	# 사다리를 이 스텝의 선두에 두는 이유: 뒤에 두면 사다리가 도는 동안 아래의
@@ -1835,6 +1743,11 @@ func prewarm_runtime_perk_overlay_resources_step(owner: Object, module_getter: C
 			return false
 	elif overlay_renderer != null and overlay_renderer.has_method("prewarm_assets"):
 		overlay_renderer.prewarm_assets()
+	return true
+
+
+func _finish_runtime_perk_overlay_nodes(owner: Object, module_getter: Callable) -> bool:
+	var icon_renderer: Object = _get_module(module_getter, "runtime_perk_icon_renderer")
 	# 융합 재료쌍 합성 텍스처 프리웜(부트 로딩 프레임 — draw 밖): 세이브
 	# 복원으로 이미 융합을 보유한 매치가 첫 표시 프레임에서 합성 히치를
 	# 겪지 않게 한다.

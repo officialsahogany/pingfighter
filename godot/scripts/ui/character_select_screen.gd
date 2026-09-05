@@ -5,6 +5,7 @@ signal character_confirmed(character_id: String, runtime_character_id: String)
 signal back_requested
 
 const CharacterSelectData := preload("res://scripts/ui/character_select_data.gd")
+const BattleEntryScriptPrewarm := preload("res://scripts/core/battle_entry_script_prewarm.gd")
 const CharacterSelectLayout := preload("res://scripts/ui/character_select_layout.gd")
 const CharacterSelectConfirmIntroState := preload(
 	"res://scripts/ui/character_select_confirm_intro_state.gd"
@@ -954,7 +955,11 @@ func _confirm_selection() -> void:
 	_store_selection(character)
 	character_confirmed.emit(str(character.get("id", "")), str(character.get("runtime_id", "")))
 	if auto_start_battle and battle_scene_path != "":
-		if _try_begin_confirm_intro(character, battle_scene_path):
+		# Give the visible confirm sheet its request before cold script compilers
+		# fill the worker window. Both requests still belong to this confirm frame.
+		var intro_started := _try_begin_confirm_intro(character, battle_scene_path)
+		BattleEntryScriptPrewarm.start(_selected_character_runtime_type(), _selected_entry_stage_id(), get_tree())
+		if intro_started:
 			return
 		_change_to_battle_scene(battle_scene_path)
 

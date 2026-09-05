@@ -7,6 +7,7 @@ param(
     [ValidateRange(0,120)][double]$DwellSeconds=1,
     [ValidateSet('smasher','viper')][string]$Character='smasher',
     [switch]$DisableH,
+    [ValidateSet('keep','result_subthreads','script_subthreads_off','early_scripts_off','early_audio_off','ready_work_off','audio_harvest_batch_off')][string]$HRev1Variant='keep',
     [string]$ShaderSeedPath='',
     [switch]$RenderBreakdown,
     [switch]$StopAtWarmup,
@@ -75,6 +76,7 @@ try {
             $legArgs=@('-NoProfile','-File',$runner,'-ProjectPath',$projectRoot,'-GodotExe',$GodotExe,'-Variant',$leg.variant,'-Observer',$leg.observer,'-WaitSeconds',$WaitSeconds)
             $legArgs+=@('-DwellSeconds',$DwellSeconds.ToString([Globalization.CultureInfo]::InvariantCulture),'-Character',$Character)
             if($DisableH){$legArgs+='-DisableH'}
+            $legArgs+=@('-HRev1Variant',$HRev1Variant)
             if($leg.diagnostics){$legArgs+='-Diagnostics'}
             if($RenderBreakdown){$legArgs+='-RenderBreakdown'}
             if($StopAtWarmup){$legArgs+='-StopAtWarmup'}

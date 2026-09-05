@@ -28,6 +28,7 @@ var _boot_diagnostics: Dictionary = {}
 var _boot_step_totals: Dictionary = {}
 var _boot_group_frames: Dictionary = {}
 var _last_boot_serial := 0
+var _scene_phases: Dictionary = {}
 
 
 func _init() -> void:
@@ -135,6 +136,14 @@ func _observe_frame() -> void:
 	_frame_count += 1
 	_previous = now
 	var scene := current_scene
+	var phase_name := "transition" if scene == null else str(scene.scene_file_path)
+	if not _scene_phases.has(phase_name):
+		_scene_phases[phase_name] = {"first_usec": now, "frames": 0, "wall_usec": 0, "fps_caps": []}
+	var phase_record: Dictionary = _scene_phases[phase_name]
+	phase_record["frames"] += 1
+	phase_record["wall_usec"] += _wall[_frame_count - 1]
+	if not phase_record["fps_caps"].has(Engine.max_fps):
+		phase_record["fps_caps"].append(Engine.max_fps)
 	if scene == null or not scene.has_method("_is_boot_warmup_finished"):
 		return
 	if Diagnostic.enabled:
@@ -167,6 +176,8 @@ func _observe_frame() -> void:
 		_boot_diagnostics["resource_script_wait_frames"] = boot_owner.get("resource_script_wait_frames")
 		var registry: Object = scene.get("gameplay_modules")
 		_boot_diagnostics["viper_skill_runtime_cached"] = registry.get_cached_instance("viper_skill_runtime") != null
+		var active: Object = registry.get_cached_instance("active_item_runtime")
+		_boot_diagnostics["active_initialized"] = active != null and str(active.get_initialization_prewarm_debug_label()) == "done"
 		_boot_diagnostics["boot_texture_request_paths"] = ProjectResourceLoader.boot_texture_request_paths.keys()
 		var mythic: Object = registry.get_cached_instance("mythic_item_runtime")
 		if mythic != null and mythic.get("acquisition_cinematic_runtime") != null:
@@ -189,6 +200,8 @@ func _finish(reason: String, exit_code: int) -> void:
 	if _finished:
 		return
 	_finished = true
+	_boot_diagnostics["script_requests"] = preload("res://scripts/resources/boot_script_request_queue.gd").snapshot()
+	_boot_diagnostics["audio_requests"] = preload("res://scripts/resources/project_resource_loader.gd").get_boot_audio_snapshot()
 	_boot_diagnostics["substeps"] = _boot_step_totals
 	_boot_diagnostics["group_frames"] = _boot_group_frames
 	var selected_deltas := PackedInt32Array()
@@ -208,6 +221,7 @@ func _finish(reason: String, exit_code: int) -> void:
 		"selection_to_warmup_frames": Evaluator.build_metrics(selected_deltas),
 		"selection_to_playable_frames": Evaluator.build_metrics(all_deltas),
 		"frame_count": _frame_count, "pacing": _pacing,
+		"scene_phases": _scene_phases,
 		"fixture": "real character_select confirm; %s champion S1; %.1f second dwell" % [_character, _dwell_seconds],
 		"boot_diagnostics": _boot_diagnostics,
 		"character": _character, "dwell_seconds": _dwell_seconds,
@@ -266,6 +280,12 @@ func _collect_boot_classification(scene: Node) -> void:
 	_last_boot_serial = serial
 	var calls: Dictionary = sample.get("step_calls", {})
 	var work: Dictionary = sample.get("step_work_usec", {})
+	var frame_work := 0
+	for usec in work.values():
+		frame_work += int(usec)
+	_boot_diagnostics["measured_work_frames"] = int(_boot_diagnostics.get("measured_work_frames", 0)) + 1
+	if frame_work < 1000:
+		_boot_diagnostics["empty_work_frames"] = int(_boot_diagnostics.get("empty_work_frames", 0)) + 1
 	var groups: Dictionary = {}
 	for label in calls:
 		var total: Dictionary = _boot_step_totals.get(label, {"frames": 0, "calls": 0, "work_usec": 0})

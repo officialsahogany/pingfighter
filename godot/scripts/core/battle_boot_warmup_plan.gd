@@ -156,3 +156,125 @@ const MODULE_GROUPS := {
 
 func get_module_group(group_name: String) -> Array:
 	return MODULE_GROUPS.get(group_name, []).duplicate()
+
+
+static func get_selected_character_runtime_module_keys(character_type: String) -> Array[String]:
+	var keys: Array[String] = [
+		"monkey_blessing_delivery_state",
+		"commando_reload_delivery_state",
+	]
+	match character_type:
+		"smasher":
+			keys.append_array([
+				"smasher_input_reader",
+				"smasher_power_smash_state",
+				"skill_cutin_overlay_host",
+				"lingpet_acquire_cutin_overlay_host",
+				"smasher_drive_input_state",
+				"smasher_combo_state",
+				"smasher_skill_state",
+				"smasher_skill_config",
+				"smasher_plasma_state",
+				"smasher_drive_bounce_state",
+				"smasher_drive_counter_state",
+				"smasher_drive_activation_controller",
+				"smasher_power_smash_activation_controller",
+				"smasher_power_smash_motion_controller",
+				"smasher_magnum_grip_state",
+				"smasher_recovery_state",
+				"smasher_cleanse_state",
+				"smasher_warp_gate_state",
+				"smasher_wheel_state",
+				"smasher_overdrive_state",
+				"smasher_void_phantom_state",
+				"smasher_dash_spirit_state",
+				"smasher_shield_kiting_state",
+				"smasher_dash_state",
+			])
+		"soldier":
+			keys.append_array([
+				"commando_input_reader",
+				"commando_skill_state",
+				"commando_skill_config",
+				"commando_firearm_runtime",
+				"commando_supply_drop_state",
+				"commando_weapon_controller",
+				"commando_emergency_supply_state",
+			])
+		"viper":
+			keys.append_array([
+				"viper_input_reader",
+				"viper_skill_runtime",
+				"skill_cutin_overlay_host",
+				"viper_skill_state",
+				"viper_skill_config",
+				"viper_jetpack_state",
+			])
+		"blacksmith":
+			keys.append_array([
+				"blacksmith_input_reader",
+				"blacksmith_player_controller",
+				"blacksmith_thor_shield_state",
+				"blacksmith_skill_state",
+				"blacksmith_skill_config",
+				"smasher_dash_state",
+			])
+	return keys
+
+
+
+const STAGE_RUNTIME_LOOKAHEAD_COMMON_MODULE_KEYS := [
+	"weather_event_renderer",
+	"active_item_runtime",
+	"mythic_item_runtime",
+	"runtime_perk_overlay_renderer",
+	"character_info_overlay",
+	"ball_renderer",
+	"lingpet_egg_runtime",
+	"lingpet_acquire_cutin_overlay_host",
+	"lingpet_overflow_choice_overlay_host",
+]
+
+
+const STAGE_RUNTIME_LOOKAHEAD_MODULE_KEYS_BY_STAGE := {
+	1: [
+		"stage1_han_miryang_prologue_presentation",
+		"stage1_pillar_background",
+		"stage1_pillar_scene_drawer",
+		"stage1_balloon_event",
+		"stage1_pododaejang_boss_skill_hud_renderer",
+		"stage1_dalji_boss_skill_hud_renderer",
+		"stage1_gaksital_boss_skill_hud_renderer",
+		"commando_firearm_selector_renderer",
+		"stage1_actor_renderer",
+	],
+	2: [
+		"stage2_pillar_background", "stage2_pillar_scene_drawer",
+		"stage2_playfield_renderer", "stage2_boss_skill_hud_renderer",
+		"stage2_monkey_banana_event",
+	],
+	3: [
+		"stage3_pillar_background", "stage3_playfield_renderer",
+		"stage3_boss_skill_hud_renderer",
+	],
+	4: [
+		"stage4_pillar_background", "stage4_playfield_renderer",
+		"stage4_actor_renderer", "stage4_ponk_gauge_hud_renderer",
+		"stage4_bird_event", "stage4_brazier_monk_event", "stage4_moon_event",
+		"stage4_ponk_skill_state", "stage4_ponk_boss_skill_hud_renderer",
+	],
+	5: [
+		"stage5_hongryun_pillar_background", "stage5_hongryun_actor_renderer",
+		"stage5_hongryun_pillar_scene_drawer",
+		"stage5_hongryun_boss_skill_hud_renderer",
+	],
+	6: [
+		"stage6_tetriser_pillar_background", "stage6_tetriser_actor_renderer",
+		"stage6_tetriser_pillar_scene_drawer",
+		"stage6_tetriser_boss_skill_hud_renderer",
+	],
+	7: [
+		"stage7_akamu_pillar_background", "stage7_akamu_actor_renderer",
+		"stage7_akamu_pillar_scene_drawer", "stage7_akamu_boss_skill_hud_renderer",
+	],
+}

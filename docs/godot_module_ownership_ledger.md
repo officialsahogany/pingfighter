@@ -7481,9 +7481,9 @@ This section is intentionally long; use search to find the nearest owner.
   Owns the audio setup group/prewarm/BGM cursors, current group's borrowed
   stream path list, shared-cache checks and synchronous loading, the
   one-new-stream-per-call loading budget, 92/8 progress projection, and setup
-  completion math. `game_audio.gd` retains the exact seven group path
-  composition and setup side effects plus compatibility properties used by
-  boot performance labels.
+  completion math. `game_audio_setup_manifest.gd` owns the exact seven group
+  path composition for early registration and normal setup; `game_audio.gd`
+  retains setup side effects and compatibility properties used by boot labels.
 - `scripts/audio/stage_bgm_audio.gd`
   Owns the ordered 24-track shared combat pool for code stages 1-8, including
   the retained Stage 1 WAV, per-track paths/gains, required-stream projection,
@@ -10372,6 +10372,22 @@ This section is intentionally long; use search to find the nearest owner.
   every required step. The plan owns the explicit independent dependencies.
   `stutter_h_loading_frame_count_smoke.gd` invokes this scheduler with delayed
   A/B workers, checks fewer frames, and checks that dependent groups wait.
+  H rev1 also advances ready detached helper graphs and pure asset caches while
+  an ordered step waits, within the same 24ms deadline. Per-cache progress is
+  separate from the ordered resource label. Node binding, intro, PSO, update /
+  ball / draw completion and the first redraw remain at their original barriers.
+- `scripts/core/battle_entry_script_prewarm.gd`
+  Registers the selected entry's script and seven-group audio manifest at
+  confirmation (or step zero for direct battle entry). The script queue and
+  ProjectResourceLoader audio queue each admit at most eight engine requests;
+  registration time and actual submission time are distinct diagnostics.
+  `boot_prewarm_request_pump.gd` survives menu teardown as a root-owned pump.
+  `boot_script_request_queue.gd` closes its own terminal requests before cache
+  adoption. Runtime instances remain local to ScriptInstanceCache consumers.
+  The battle warmup instance retains completed scripts through intro-deferred
+  result prewarm; teardown releases this battle-local cache, not a static cycle.
+  `boot_item_helper_script_bundle.gd` is an asynchronously loaded script-only
+  preload graph, with parity checked against both canonical helper registries.
 - `scripts/core/battle_boot_warmup_plan.gd`
   Owns the boot warmup module-group plan used by the warmup controller:
   startup, item runtime, update runtime, ball runtime, and draw runtime
@@ -10379,6 +10395,8 @@ This section is intentionally long; use search to find the nearest owner.
   port slices easier to audit without changing warmup control flow.
   `INDEPENDENT_STEP_DEPENDENCIES` is the sole authority for executing ahead of
   the ordered frontier. Stage-runtime PSO preparation remains after stage intro.
+  Also owns selected-character runtime keys and stage lookahead lists, shared
+  by the confirm-time manifest and the resource controller's compatibility aliases.
 - `scripts/items/active_item_runtime_helper_plan.gd`
   Owns the ordered active-item helper names and script paths. The runtime
   preserves its public constant aliases and creates helpers in this order.
@@ -10386,7 +10404,8 @@ This section is intentionally long; use search to find the nearest owner.
   cancellation and fresh runtimes; helper instances are never shared.
   The boot controller may submit four helper script requests per loading frame
   from this plan and retain terminal script results while resources load;
-  it does not create item helpers ahead of their module group.
+  H rev1 also advances detached helper initialization through the independent
+  cache lane. Ordered item-group completion and stateful consumers remain gated.
 - `scripts/core/battle_boot_resource_prewarm_controller.gd`
   Owns boot-time resource prewarm state and resource/audio actions: battle
   texture groups, resource-cache finalization, staged audio setup, BGM

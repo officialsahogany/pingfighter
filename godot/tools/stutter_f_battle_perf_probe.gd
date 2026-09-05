@@ -295,6 +295,9 @@ func _finish(reason: String, accepted: bool) -> void:
 			_logger.frame_ring.set_active(false)
 			_result["ring"] = _logger.frame_ring.dump_to_file(_output_dir.path_join("frames.tsv"))
 			_result["ring_summary"] = _logger.frame_ring.build_doubling_tick_summary()
+	if accepted and not _result.has("capture"):
+		# Capture after measured samples/ring are frozen; PNG I/O is not gameplay.
+		_result["capture"] = _save_capture("final.png")
 	if not _output_dir.is_empty():
 		var file := FileAccess.open(_output_dir.path_join("battle.json"), FileAccess.WRITE)
 		if file != null:
