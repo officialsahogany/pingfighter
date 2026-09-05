@@ -20,6 +20,9 @@ var _item := "grenade"
 var _pet := "maribo"
 var _stage := 1
 var _seconds := 120.0
+var _diagnose_clear := false
+var _native_window_size := false
+var _retire_stage4_cache := false
 var _started_usec := 0
 var _output_dir := ""
 var _scene: Node = null
@@ -45,9 +48,17 @@ func _run() -> void:
 			_pet = argument.trim_prefix("--pet=")
 		elif argument.begins_with("--seconds="):
 			_seconds = argument.trim_prefix("--seconds=").to_float()
+		elif argument == "--diagnose-clear":
+			_diagnose_clear = true
+		elif argument == "--native-window-size":
+			_native_window_size = true
+		elif argument == "--retire-stage4-cache":
+			_retire_stage4_cache = true
 	_started_usec = Time.get_ticks_usec()
 	_output_dir = OS.get_environment("STUTTER_F_PROBE_OUTPUT")
 	_result = {"schema": 1, "mode": _mode, "item": _item, "stage": _stage}
+	_result["clear_diagnostics_enabled"] = _diagnose_clear
+	_result["retire_stage4_cache_diagnostic"] = _retire_stage4_cache
 	if (
 		_mode not in ["item", "clear", "transition", "steady"]
 		or _stage < 1 or _stage > 7 or _seconds <= 0.0 or _seconds > 180.0
@@ -98,10 +109,29 @@ func _run() -> void:
 		_finish("production ring bridge absent", false)
 		return
 	_result["boot_playable_wall_usec"] = Time.get_ticks_usec() - _started_usec
+	_result["boot_input_gate_open"] = bool(_scene.call("_is_boot_warmup_finished"))
+	if not bool(_result["boot_input_gate_open"]):
+		_finish("playable predicate passed while production boot input gate is closed", false)
+		return
 	_result["boot_tail_samples"] = _logger.samples.duplicate(true)
 	print("[StutterF] playable stage=%d wall_us=%d mode=%s" % [
 		boot_stage, _result["boot_playable_wall_usec"], _mode,
 	])
+	# Production configure_window applies 80% desktop geometry after CLI parsing.
+	# Fix only this owned probe window, after the real boot/input barrier and before
+	# any measured operation. The reverse option retains the original fixture.
+	_result["window_before_measurement"] = [root.size.x, root.size.y]
+	_result["native_window_size"] = _native_window_size
+	if not _native_window_size:
+		root.size = Vector2i(760, 750)
+		await process_frame
+		await process_frame
+		_scene.call("request_battle_redraw")
+		await RenderingServer.frame_post_draw
+		if root.size != Vector2i(760, 750):
+			_finish("760x750 measurement window unavailable", false)
+			return
+	_result["measurement_window"] = [root.size.x, root.size.y]
 	# Pin a bounded diagnostic ring at an explicit battle boundary. Normal games
 	# retain the production 2048/trigger/post-trigger defaults.
 	_logger.debug_enable_frame_ring()
@@ -160,6 +190,8 @@ func _measure_clear() -> void:
 	# invoke the shell's production score-event owner (not a presentation helper).
 	await _pulse_key(KEY_SPACE)
 	await _observe_seconds(5.0)
+	if _diagnose_clear:
+		_result["clear_before_score"] = _clear_diagnostic_snapshot()
 	var score: Object = _registry.get_instance("match_score_state")
 	if score == null:
 		_finish("match score owner missing", false)
@@ -169,6 +201,8 @@ func _measure_clear() -> void:
 	var event_driver: Object = _registry.get_instance("battle_scene_match_event_driver")
 	var score_usec := Time.get_ticks_usec()
 	event_driver.handle_score_event("player", _scene, _registry)
+	if _diagnose_clear:
+		_result["clear_after_score"] = _clear_diagnostic_snapshot()
 	var playback: Object = _registry.get_instance("victory_highlight_playback_state")
 	var end_usec := Time.get_ticks_usec() + 40_000_000
 	while Time.get_ticks_usec() < end_usec:
@@ -178,10 +212,34 @@ func _measure_clear() -> void:
 			await RenderingServer.frame_post_draw
 			_result["first_capture_after_score_usec"] = Time.get_ticks_usec() - score_usec
 			_result["capture"] = _save_capture("highlight_first.png")
+			_result["highlight_first_state"] = playback.get_host_debug_snapshot()
 			await _observe_seconds(1.0)
+			await RenderingServer.frame_post_draw
+			_result["highlight_one_second_capture"] = _save_capture("highlight_1sec.png")
+			_result["highlight_one_second_state"] = playback.get_host_debug_snapshot()
 			_finish("victory presentation collected", true)
 			return
+	if _diagnose_clear:
+		_result["clear_timeout"] = _clear_diagnostic_snapshot()
 	_finish("highlight never became active; no first-frame proof", false)
+
+
+func _clear_diagnostic_snapshot() -> Dictionary:
+	# Read existing owners only, outside the score-event timing interval.
+	var recorder: Object = _registry.get_instance("victory_highlight_recorder")
+	var score: Object = _registry.get_instance("match_score_state")
+	var round_state: Object = _registry.get_instance("round_flow_state")
+	var times: Array = recorder.get_visual_times_for_tests() if recorder != null else []
+	var now_sec := Time.get_ticks_usec() / 1_000_000.0
+	return {
+		"boot_input_gate_open": bool(_scene.call("_is_boot_warmup_finished")),
+		"ball_active": bool(_scene.get("ball_active")),
+		"waiting_for_serve": bool(round_state.is_waiting_for_serve()) if round_state != null else false,
+		"score": score.get_snapshot() if score != null else {},
+		"recorder": recorder.get_debug_snapshot() if recorder != null else {},
+		"last_visual_age_sec": now_sec - float(times[-1]) if not times.is_empty() else -1.0,
+		"recent_visual_count": times.filter(func(value: float) -> bool: return value >= now_sec - 1.5).size(),
+	}
 
 
 func _measure_transition() -> void:
@@ -298,6 +356,14 @@ func _finish(reason: String, accepted: bool) -> void:
 	if accepted and not _result.has("capture"):
 		# Capture after measured samples/ring are frozen; PNG I/O is not gameplay.
 		_result["capture"] = _save_capture("final.png")
+	if accepted and (
+		not bool(_result.get("capture", {}).get("captured", false))
+		or (not _native_window_size and not bool(_result["capture"].get("exact_760x750", false)))
+	):
+		accepted = false
+		reason = "required measurement capture unavailable or wrong size"
+		_result["reason"] = reason
+		_result["collected"] = false
 	if not _output_dir.is_empty():
 		var file := FileAccess.open(_output_dir.path_join("battle.json"), FileAccess.WRITE)
 		if file != null:
@@ -316,6 +382,9 @@ func _finish(reason: String, accepted: bool) -> void:
 func _shutdown_probe(exit_code: int) -> void:
 	# Release the real shell through its teardown owner before the SceneTree exits.
 	# Keeping the registry in this probe until process shutdown retains resources.
+	var retirement := _prepare_retirement_diagnostic()
+	var background_ref: WeakRef = retirement.get("background_ref", null)
+	retirement.erase("background_ref")
 	_logger = null
 	_registry = null
 	_scene = null
@@ -324,4 +393,32 @@ func _shutdown_probe(exit_code: int) -> void:
 		current_scene = null
 	await process_frame
 	await process_frame
+	retirement["background_alive_after_scene_teardown"] = (
+		background_ref != null and background_ref.get_ref() != null
+	)
+	if not _output_dir.is_empty():
+		var file := FileAccess.open(_output_dir.path_join("retirement.json"), FileAccess.WRITE)
+		if file != null:
+			file.store_string(JSON.stringify(retirement, "\t"))
+			file.close()
 	quit(exit_code)
+
+
+func _prepare_retirement_diagnostic() -> Dictionary:
+	# Runs only after measured samples/captures are frozen. The opt-in reset is a
+	# causal diagnostic, never a production teardown fix or performance acceptance.
+	var background: Object = _registry.get_cached_instance("stage4_pillar_background") if _registry != null else null
+	var result := {"cache_reset_diagnostic": _retire_stage4_cache, "background_present": background != null}
+	if background == null:
+		return result
+	var deps: Dictionary = background.get("last_stage4_deps")
+	var self_keys: Array[String] = []
+	for key: String in deps:
+		if is_same(deps[key], background):
+			self_keys.append(key)
+	result["self_reference_keys"] = self_keys
+	result["cached_dependency_count"] = deps.size()
+	result["background_ref"] = weakref(background)
+	if _retire_stage4_cache:
+		background.reset()
+	return result

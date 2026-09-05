@@ -4,7 +4,12 @@ param(
     [ValidateSet("reward", "battle")][string]$Probe = "reward",
     [string[]]$ProbeArguments = @(),
     [switch]$RewardCacheReverse,
-    [switch]$CompanionPrewarmReverse
+    [switch]$CompanionPrewarmReverse,
+    [switch]$RequireExclusive,
+    [switch]$PreflightOnly,
+    [switch]$VerboseEngine,
+    [ValidateRange(0,43200)][int]$WaitSeconds = 0,
+    [ValidateRange(1,1800)][int]$TimeoutSeconds = 900
 )
 
 $ErrorActionPreference = "Stop"
@@ -21,6 +26,25 @@ foreach ($name in $environmentNames) {
 }
 $runToken = "stutter_f_probe_{0}_{1}_{2}" -f $Probe, $PID, [DateTime]::UtcNow.ToString("yyyyMMddHHmmssfff")
 $runRoot = Join-Path $ProjectPath (".godot\codex_captures\" + $runToken)
+$child = $null
+$metadata = $null
+
+function Get-FGodotProcesses {
+    @(Get-CimInstance Win32_Process -Filter "Name LIKE 'Godot%'" |
+        Select-Object ProcessId,ParentProcessId,Name,CommandLine)
+}
+
+function Stop-FOwnedChild {
+    if ($null -eq $child -or $child.HasExited) { return }
+    $identity = Get-CimInstance Win32_Process -Filter ("ProcessId=" + $child.Id)
+    if ($null -eq $identity -or $identity.ParentProcessId -ne $PID -or
+        -not ([string]$identity.CommandLine).Contains($runRoot)) {
+        throw 'Cannot verify F child ownership; refusing process termination'
+    }
+    & (Join-Path $env:SystemRoot 'System32/taskkill.exe') /PID $child.Id /T /F | Out-Null
+    [void]$child.WaitForExit(10000)
+}
+
 try {
     $validationPriorityContext = Assert-NoInteractiveGodotGame -ProjectPath $ProjectPath -OperationName "Stutter F isolated diagnostic probe" -AllowDuringPlay
     if ($caller.PriorityClass -notin @("BelowNormal", "Idle")) { $caller.PriorityClass = "BelowNormal" }
@@ -29,7 +53,25 @@ try {
     New-Item -ItemType Directory -Path $runRoot -Force | Out-Null
     $userData = Join-Path $runRoot "userdata"
     New-Item -ItemType Directory -Path $userData -Force | Out-Null
-    $companions = @(Get-CimInstance Win32_Process -Filter "Name LIKE 'Godot%'" | Where-Object { $_.CommandLine -notmatch '_console.exe' })
+    $deadline = [DateTime]::UtcNow.AddSeconds($WaitSeconds)
+    do {
+        $companions = @(Get-FGodotProcesses)
+        ConvertTo-Json -InputObject $companions -Depth 4 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $runRoot 'preflight_processes.json')
+        if (-not $RequireExclusive -or $companions.Count -eq 0) { break }
+        Write-Output ('STUTTER_F_WAIT companion_processes={0} pids={1}' -f $companions.Count,($companions.ProcessId -join ','))
+        if ([DateTime]::UtcNow -ge $deadline) {
+            Write-Output ('STUTTER_F_BLOCKED exit=3 reason=exclusive_environment_required output={0}' -f $runRoot)
+            exit 3
+        }
+        Start-Sleep -Seconds 5
+    } while ($true)
+    $scriptPath = "res://tools/stutter_f_{0}_perf_probe.gd" -f $Probe
+    $sourcePath = Join-Path $ProjectPath ($scriptPath.Substring(6))
+    if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) { throw "Probe source missing: $sourcePath" }
+    if ($PreflightOnly) {
+        Write-Output ('STUTTER_F_PREFLIGHT_OK exit=0 companion_processes={0} output={1}' -f $companions.Count,$runRoot)
+        exit 0
+    }
     Write-Output ("STUTTER_F_PROBE_START probe={0} priority={1} companion_processes={2} output={3}" -f $Probe, $caller.PriorityClass, $companions.Count, $runRoot)
     $env:APPDATA = $userData
     $env:STUTTER_F_PROBE_OUTPUT = $runRoot
@@ -40,15 +82,72 @@ try {
     $env:PINGFIGHTER_BATTLE_PERF_SAMPLES = "1"
     $env:PINGFIGHTER_BATTLE_PERF_RING = "1"
     $env:PINGFIGHTER_BATTLE_PERF_INTERVAL_SEC = "2"
-    $scriptPath = "res://tools/stutter_f_{0}_perf_probe.gd" -f $Probe
     $logPath = Join-Path $runRoot "godot.log"
     $arguments = @("--path", $ProjectPath, "--windowed", "--resolution", "760x750", "--rendering-method", "mobile", "--rendering-driver", "vulkan", "--log-file", $logPath, "-s", $scriptPath, "--") + $ProbeArguments
-    $previousErrorAction = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    try { $output = & $godot @arguments 2>&1; $exitCode = $LASTEXITCODE }
-    finally { $ErrorActionPreference = $previousErrorAction }
+    if ($VerboseEngine) { $arguments = @('--verbose') + $arguments }
+    $metadata = [ordered]@{
+        schema=1; probe=$Probe; arguments=$ProbeArguments; project=$ProjectPath
+        started_utc=[DateTime]::UtcNow.ToString('o'); companion_before=$companions
+        companion_during=@(); priority_drift=@(); require_exclusive=[bool]$RequireExclusive
+        source_sha256=(Get-FileHash -LiteralPath $sourcePath -Algorithm SHA256).Hash
+        wrapper_sha256=(Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash
+        acceptance='diagnostic_only'
+        verbose_engine=[bool]$VerboseEngine
+    }
+    $psi = New-Object Diagnostics.ProcessStartInfo
+    $psi.FileName = $godot
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    foreach ($arg in $arguments) { if ($arg.Contains('"')) { throw 'Embedded native quote is not supported' } }
+    $psi.Arguments = ($arguments | ForEach-Object { '"' + $_ + '"' }) -join ' '
+    if ($RequireExclusive -and @(Get-FGodotProcesses).Count -ne 0) { throw 'Exclusive environment changed before launch' }
+    $child = New-Object Diagnostics.Process
+    $child.StartInfo = $psi
+    [void]$child.Start()
+    $child.PriorityClass = 'BelowNormal'
+    if ($child.PriorityClass -ne 'BelowNormal') { throw 'F child BelowNormal verification failed' }
+    $stdout = $child.StandardOutput.ReadToEndAsync()
+    $stderr = $child.StandardError.ReadToEndAsync()
+    $owned = @($child.Id)
+    $childDeadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    $lastProgress = [DateTime]::MinValue
+    while (-not $child.WaitForExit(1000)) {
+        if ([DateTime]::UtcNow -gt $childDeadline) { throw 'F probe watchdog expired' }
+        $snapshot = @(Get-FGodotProcesses)
+        foreach ($process in $snapshot) {
+            if ($owned -contains [int]$process.ParentProcessId -and $owned -notcontains [int]$process.ProcessId) {
+                $owned += [int]$process.ProcessId
+            }
+        }
+        foreach ($process in $snapshot) {
+            if ($owned -notcontains [int]$process.ProcessId) {
+                $metadata.companion_during += @{utc=[DateTime]::UtcNow.ToString('o');pid=$process.ProcessId;command=$process.CommandLine}
+                continue
+            }
+            $ownedProcess = Get-Process -Id $process.ProcessId -ErrorAction SilentlyContinue
+            if ($null -eq $ownedProcess -or $ownedProcess.HasExited) { continue }
+            if ($ownedProcess.PriorityClass -notin @('BelowNormal','Idle')) {
+                $metadata.priority_drift += @{utc=[DateTime]::UtcNow.ToString('o');pid=$process.ProcessId;priority=[string]$ownedProcess.PriorityClass}
+                $ownedProcess.PriorityClass = 'BelowNormal'
+                if ($ownedProcess.PriorityClass -ne 'BelowNormal') { throw 'F engine BelowNormal restoration failed' }
+            }
+        }
+        if ($RequireExclusive -and $metadata.companion_during.Count -gt 0) { throw 'Companion entered exclusive F measurement; leg invalid' }
+        if (([DateTime]::UtcNow - $lastProgress).TotalSeconds -ge 30) {
+            Write-Output ('STUTTER_F_RUNNING pid={0} probe={1} contaminated={2}' -f $child.Id,$Probe,($metadata.companion_during.Count -gt 0))
+            $lastProgress = [DateTime]::UtcNow
+        }
+    }
+    $exitCode = $child.ExitCode
+    $combined = $stdout.Result + "`n" + $stderr.Result
+    $combined | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $runRoot 'wrapper_output.log')
+    $output = $combined -split "`r?`n"
+    $metadata.engine_exit = $exitCode
     $output | Where-Object { $_.ToString() -match '^\[StutterF|^stutter_f_|^Godot Engine|^Vulkan|^SCRIPT ERROR:|^ERROR:' } | Select-Object -Unique | ForEach-Object { Write-Output $_ }
     $seriousErrors = @($output | Where-Object { Test-GodotSeriousErrorLine -Line $_.ToString() })
+    $metadata.serious_errors = $seriousErrors.Count
     $marker = "stutter_f_{0}_perf_probe: ok" -f $Probe
     if ($exitCode -ne 0 -or $seriousErrors.Count -gt 0 -or -not ($output | Out-String).Contains($marker)) {
         throw "Stutter F probe failed: exit=$exitCode serious=$($seriousErrors.Count) log=$logPath"
@@ -58,10 +157,21 @@ try {
     Write-Output ("STUTTER_F_PROBE_OK exit={0} companion_processes={1} acceptance=diagnostic_only output={2}" -f $exitCode, $companions.Count, $runRoot)
 }
 finally {
-    foreach ($name in $environmentNames) {
-        [Environment]::SetEnvironmentVariable($name, $previousEnvironment[$name], "Process")
+    try { Stop-FOwnedChild }
+    finally {
+        try {
+            if ($null -ne $metadata) {
+                $metadata.finished_utc = [DateTime]::UtcNow.ToString('o')
+                $metadata | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $runRoot 'run.json')
+            }
+        }
+        finally {
+            foreach ($name in $environmentNames) {
+                [Environment]::SetEnvironmentVariable($name, $previousEnvironment[$name], "Process")
+            }
+            Restore-GodotValidationPriority -Context $validationPriorityContext
+            if ($caller.PriorityClass -ne $originalPriority) { $caller.PriorityClass = $originalPriority }
+            if ($caller.PriorityClass -ne $originalPriority) { throw "Caller priority restoration failed" }
+        }
     }
-    Restore-GodotValidationPriority -Context $validationPriorityContext
-    if ($caller.PriorityClass -ne $originalPriority) { $caller.PriorityClass = $originalPriority }
-    if ($caller.PriorityClass -ne $originalPriority) { throw "Caller priority restoration failed" }
 }
