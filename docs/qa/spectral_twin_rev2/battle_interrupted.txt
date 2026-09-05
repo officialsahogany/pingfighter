@@ -1,0 +1,143 @@
+Verified isolated QA caller priority: BelowNormal
+Verified Vulkan child PID 5284: BelowNormal
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+battle save SHA256 before={ "user://plaza_save.cfg": "326d306988902c5cc68254f849432f9da80161ccb92167ca05d5e5230ea114f6"
+, "user://lingpet_save.cfg": "MISSING" }
+battle entry scene=res://scenes/main.tscn isolated_paths={ "plaza": "user://qa_isolated/battle_5284_3032577/plaza_save.
+cfg", "lingpet": "user://qa_isolated/battle_5284_3032577/lingpet_save.cfg" }
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=64.39ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=129.97ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=94.45ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=120.26ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=67.61ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=88.08ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=259.80ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=61.80ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=83.73ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=147.48ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=132.24ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=111.51ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=106.52ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=240.70ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=93.40ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=92.68ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=143.91ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=233.91ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=72.21ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=246.83ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=153
+1.11ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=122
+.31ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=69.
+74ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=512
+.29ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=136
+.22ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=284
+.99ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=53.
+44ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=253
+.16ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=252
+.70ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=257
+.37ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=129
+.49ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=192
+.91ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=212
+.30ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=198
+.47ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=196
+.45ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=149
+.08ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=52.
+77ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=247
+.16ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=83.
+01ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=262
+.46ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=121
+.78ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=180
+.61ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=55.
+26ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=167
+.14ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=56.
+80ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=77.
+73ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=65.
+17ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=73.
+85ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=50.
+29ms
+[BootWarmup-Slice] result_services=request_window max_concurrent=8 total=21
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_intro_resources_step elapsed=
+80.20ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=65.82ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=117.20ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=56.28ms
+WARNING: WritheEmberMaterial: unknown preset 'smasher_void_phantom_writhe'
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] apply_preset (res://scripts/effects/writhe_ember_material.gd:583)
+       [1] build_material (res://scripts/effects/writhe_ember_material.gd:575)
+       [2] _init (res://scripts/characters/smasher_void_phantom_renderer.gd:53)
+       [3] @implicit_new (res://scripts/core/battle_playfield_scene_drawer.gd:34)
+       [4] create_ref_counted (res://scripts/resources/script_instance_cache.gd:122)
+       [5] get_instance (res://scripts/resources/script_instance_cache.gd:192)
+       [6] get_instance (res://scripts/resources/gameplay_module_registry.gd:60)
+       [7] _get_module (res://scripts/core/battle_scene_shell.gd:134)
+       [8] _get_module (res://scripts/core/battle_boot_warmup_controller.gd:1038)
+       [9] _prewarm_module_group_step (res://scripts/core/battle_boot_warmup_controller.gd:684)
+       [10] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:338)
+       [11] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:394)
+       [12] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:73)
+       [13] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:295)
+       [14] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:315)
+       [15] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:43)
+       [16] process_idle (res://scripts/core/battle_scene_frame_controller.gd:108)
+       [17] _process (res://scripts/core/battle_scene_shell.gd:283)
+SCRIPT ERROR: Invalid call. Nonexistent function '_is_boot_warmup_finished' in base 'previously freed'.
+   at: _run (res://tests/spectral_twin_throw_battle_visual_qa.gd:81)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/spectral_twin_throw_battle_visual_qa.gd:81)
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)

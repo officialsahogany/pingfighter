@@ -2829,7 +2829,7 @@ func play_throw_before() -> void:
 
 
 func play_throw() -> void:
-	_play_with_pitch(throw_sfx, randf_range(0.98, 1.02))
+	_play_with_pitch(throw_sfx, _core_match_feedback_randf_range(0.98, 1.02))
 
 
 # 오딘의 눈 5종 원샷 큐 — 루프 SFX 금지 계약(모달 loop-audio 트랩 자체 회피).

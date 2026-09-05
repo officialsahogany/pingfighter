@@ -1,0 +1,18 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_spectral_twin_rev1_verify_20260905\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/battle_qa_save_isolation_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+save isolation: uninjected Node=PlazaSaveStore.SAVE_PATH lingpet=LingpetSaveStore.SAVE_PATH RefCounted=empty
+save isolation: actual selection reset/read/write/clear paths={ "plaza": "user://qa_isolated/seam_43712_731073/plaza_sa
+ve.cfg", "lingpet": "user://qa_isolated/seam_43712_731073/lingpet_save.cfg" }
+save isolation SHA256: before={ "user://plaza_save.cfg": "326d306988902c5cc68254f849432f9da80161ccb92167ca05d5e5230ea11
+4f6", "user://lingpet_save.cfg": "MISSING" } after={ "user://plaza_save.cfg": "326d306988902c5cc68254f849432f9da80161cc
+b92167ca05d5e5230ea114f6", "user://lingpet_save.cfg": "MISSING" } unchanged=true
+battle_qa_save_isolation_smoke: ok
+
+Smoke summary: PASS=1 FAIL=0 TOTAL=1
+All Godot smoke tests passed.

@@ -1,0 +1,30 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_spectral_twin_rev1_verify_20260905\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/active_item_throw_molotov_draw_rng_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+molotov actual draw: { "spectral": true, "calls": 128, "glow_draws": 777, "sparks": 9, "spark_seed_unchanged": true, "s
+park_state_advanced": true, "global_continuation_unchanged": false, "clone_seed_unchanged": true, "clone_state_unchange
+d": true }
+molotov actual draw: { "spectral": false, "calls": 128, "glow_draws": 777, "sparks": 9, "spark_seed_unchanged": true, "
+spark_state_advanced": true, "global_continuation_unchanged": false, "clone_seed_unchanged": true, "clone_state_unchang
+ed": true }
+ERROR: actual flame draw changed the global RNG continuation
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/active_item_throw_molotov_draw_rng_smoke.gd:103)
+ERROR: actual flame draw changed the global RNG continuation
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/active_item_throw_molotov_draw_rng_smoke.gd:103)
+
+FAILED: res://tests/active_item_throw_molotov_draw_rng_smoke.gd
+  res://tests/active_item_throw_molotov_draw_rng_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/active_item_throw_molotov_draw_rng_smoke.gd: res://tests/active_item_throw_molotov_draw_rng_smoke.gd fa
+iled with exit code 1

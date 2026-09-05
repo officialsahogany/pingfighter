@@ -1,0 +1,73 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_spectral_twin_rev1_verify_20260905\godot
+Smoke count: 7
+Per-test timeout: 300s
+
+==> res://tests/battle_qa_save_isolation_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+save isolation: uninjected Node=PlazaSaveStore.SAVE_PATH lingpet=LingpetSaveStore.SAVE_PATH RefCounted=empty
+save isolation: actual selection reset/read/write/clear paths={ "plaza": "user://qa_isolated/seam_44344_1433284/plaza_s
+ave.cfg", "lingpet": "user://qa_isolated/seam_44344_1433284/lingpet_save.cfg" }
+save isolation SHA256: before={ "user://plaza_save.cfg": "326d306988902c5cc68254f849432f9da80161ccb92167ca05d5e5230ea11
+4f6", "user://lingpet_save.cfg": "MISSING" } after={ "user://plaza_save.cfg": "326d306988902c5cc68254f849432f9da80161cc
+b92167ca05d5e5230ea114f6", "user://lingpet_save.cfg": "MISSING" } unchanged=true
+battle_qa_save_isolation_smoke: ok
+
+==> res://tests/active_item_throw_molotov_draw_rng_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+molotov actual draw: { "spectral": true, "calls": 128, "glow_draws": 777, "sparks": 9, "spark_seed_unchanged": true, "s
+park_state_advanced": true, "global_continuation_unchanged": true, "clone_seed_unchanged": true, "clone_state_unchanged
+": true }
+molotov actual draw: { "spectral": false, "calls": 128, "glow_draws": 777, "sparks": 9, "spark_seed_unchanged": true, "
+spark_state_advanced": true, "global_continuation_unchanged": true, "clone_seed_unchanged": true, "clone_state_unchange
+d": true }
+active_item_throw_molotov_draw_rng_smoke: ok
+
+==> res://tests/perk_fusion_spectral_twin_throw_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+spectral_twin_throw rng draws: banana base=0 idle=1 proc=1 clone=0
+spectral_twin_throw rng draws: boomerang base=22 idle=23 proc=23 clone=0
+spectral_twin_throw rng draws: dynamite base=3 idle=4 proc=4 clone=0
+spectral_twin_throw rng draws: flare base=3 idle=4 proc=4 clone=0
+spectral_twin_throw rng draws: grenade base=3 idle=4 proc=4 clone=0
+spectral_twin_throw rng draws: molotov base=3 idle=4 proc=4 clone=0
+spectral_twin_throw rng draws: soap base=4 idle=5 proc=5 clone=0
+spectral_twin_throw rng draws: tear_gas base=3 idle=4 proc=4 clone=0
+spectral_twin_throw lifecycle: outgoing+trail spectral=0 real=14
+spectral_twin_throw lifecycle: returning+trail spectral=0 real=11
+spectral_twin_throw lifecycle: collision-break spectral=0 real=421
+spectral_twin_throw derived: tear_gas spectral=false draws=967
+spectral_twin_throw derived: tear_gas spectral=true draws=0
+spectral_twin_throw derived: molotov spectral=false draws=104
+spectral_twin_throw derived: molotov spectral=true draws=0
+spectral_twin_throw derived: soap spectral=false draws=3
+spectral_twin_throw derived: soap spectral=true draws=0
+spectral_twin_throw impact: spectral=false banana=1 dynamite=672 soap=455
+spectral_twin_throw impact: spectral=true banana=0 dynamite=0 soap=0
+perk_fusion_spectral_twin_throw_smoke: ok
+
+==> res://tests/active_item_throw_molotov_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+active_item_throw_molotov_smoke: ok
+
+==> res://tests/battle_scene_selection_startup_lifecycle_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+battle_scene_selection_startup_lifecycle_smoke: ok
+
+==> res://tests/plaza_save_store_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+plaza_save_store_smoke: ok
+
+==> res://tests/lingpet_save_restore_applier_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+lingpet_save_restore_applier_smoke: ok
+
+Smoke summary: PASS=7 FAIL=0 TOTAL=7
+All Godot smoke tests passed.

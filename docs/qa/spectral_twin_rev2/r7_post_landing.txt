@@ -1,0 +1,34 @@
+Verified owned powershell PID 39776: BelowNormal
+Verified owned powershell PID 4644: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64_console PID 44980: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64 PID 12568: BelowNormal
+Verified owned powershell PID 30788: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64_console PID 40604: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64 PID 29244: BelowNormal
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:/codex_tmp/bosspong_spectral_twin_rev2_r7_70341dd/godot
+Smoke count: 2
+Per-test timeout: 300s
+
+==> res://tests/tower_ascent_route_serve_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_ascent_route_serve_smoke: wind_sweep force=0.014 direction=-1 strength=3 target=left correction_angle=-13.0
+tower_ascent_route_serve_smoke: wind_sweep force=0.014 direction=1 strength=3 target=left correction_angle=-43.0
+tower_ascent_route_serve_smoke: wind_materiality calm_angle=-17.745 margin_px=59.953
+tower_ascent_route_serve_smoke: paddle_policy_probe forbidden_calls=0 accel_scale=1.0 raw_speed=5.385
+tower_ascent_route_serve_smoke: paddle_speed incoming=6.850 outgoing=6.850
+tower_ascent_route_serve_smoke: M2_PADDLE_AUDIO_PROFILE_FALLBACK_OK profile=1 fallback=1
+tower_ascent_route_serve_smoke: fixture_registry_weakrefs=10
+tower_ascent_route_serve_smoke: ok
+
+==> res://tests/lingpet_one_guardian_roster_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+lingpet_one_guardian_roster_smoke: boot=true deferred=true production_host=1 icons=32/32
+lingpet_one_guardian_roster_smoke: retired_fixture_requests=64
+lingpet_one_guardian_roster_smoke: ok
+
+Smoke summary: PASS=2 FAIL=0 TOTAL=2
+All Godot smoke tests passed.
+Gate wrapper=run_smoke_tests.ps1 exit=0

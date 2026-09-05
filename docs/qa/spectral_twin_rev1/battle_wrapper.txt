@@ -1,0 +1,284 @@
+Verified isolated QA caller priority: BelowNormal
+Verified Vulkan child PID 43164: BelowNormal
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+battle save SHA256 before={ "user://plaza_save.cfg": "326d306988902c5cc68254f849432f9da80161ccb92167ca05d5e5230ea114f6"
+, "user://lingpet_save.cfg": "MISSING" }
+battle entry scene=res://scenes/main.tscn isolated_paths={ "plaza": "user://qa_isolated/battle_43164_1974687/plaza_save
+.cfg", "lingpet": "user://qa_isolated/battle_43164_1974687/lingpet_save.cfg" }
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=76.48ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=184.12ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_texture_resources_step elaps
+ed=199.67ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=179
+.63ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=166
+.56ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=168
+.87ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=181
+.24ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=137
+.85ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=163
+.31ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=54.
+61ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=182
+.03ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=72.
+90ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=50.
+38ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=80.
+25ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=52.
+20ms
+[BootWarmup-Slice] result_services=request_window max_concurrent=8 total=21
+[BootWarmup-Slice] owner=battle_playfield_scene_drawer phase=instance elapsed=53.40ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_intro_resources_step elapsed=
+93.82ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=78.33ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=110.09ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=74.34ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=59.69ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=72.19ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=65.78ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=53.94ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=96.59ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=91.86ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=122.66ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=120.81ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=115.64ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=128.74ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=51.30ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=152.76ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=67.63ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=240.92ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=293.99ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=164.65ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=63.09ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=56.37ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=53.90ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=53.46ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=59.17ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=56.11ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=50.17ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=91.43ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=56.84ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=75.16ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=63.65ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=81.52ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=68.98ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=52.67ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=67.02ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=78.08ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=68.78ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=51.13ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=88.19ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=59.19ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=134.28ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=103.04ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=51.79ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=56.70ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=65.61ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=64.90ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=60.48ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapse
+d=129.48ms
+battle viewport=(1060, 860) native_playfield=760x750 layout={ "view_size": (1060.0, 860.0), "safe_rect": [P: (0.0, 0.0)
+, S: (1060.0, 860.0)], "game_offset": (150.0, 55.0), "game_size": (760.0, 750.0), "render_scale": 1.0 }
+battle acquisition owned_before=false committed=true owned_after=true
+battle RNG frame=0 phase=spawn spectral=false draws=25
+battle RNG frame=0 phase=spawn spectral=true draws=3
+battle RNG frame=0 phase=flight spectral=false draws=1
+battle RNG frame=0 phase=flight spectral=true draws=0
+battle spawn count=2 real=1 spectral=1
+battle RNG frame=1 phase=flight spectral=false draws=1
+battle RNG frame=1 phase=flight spectral=true draws=0
+battle RNG frame=2 phase=flight spectral=false draws=1
+battle RNG frame=2 phase=flight spectral=true draws=0
+battle RNG frame=3 phase=flight spectral=false draws=1
+battle RNG frame=3 phase=flight spectral=true draws=0
+battle RNG frame=4 phase=flight spectral=false draws=1
+battle RNG frame=4 phase=flight spectral=true draws=0
+battle RNG frame=5 phase=flight spectral=false draws=1
+battle RNG frame=5 phase=flight spectral=true draws=0
+battle RNG frame=6 phase=flight spectral=false draws=1
+battle RNG frame=6 phase=flight spectral=true draws=0
+battle RNG frame=7 phase=flight spectral=false draws=1
+battle RNG frame=7 phase=flight spectral=true draws=0
+battle RNG frame=8 phase=flight spectral=false draws=1
+battle RNG frame=8 phase=flight spectral=true draws=0
+battle RNG frame=9 phase=flight spectral=false draws=1
+battle RNG frame=9 phase=flight spectral=true draws=0
+battle RNG frame=10 phase=flight spectral=false draws=1
+battle RNG frame=10 phase=flight spectral=true draws=0
+battle RNG frame=11 phase=flight spectral=false draws=1
+battle RNG frame=11 phase=flight spectral=true draws=0
+battle RNG frame=12 phase=flight spectral=false draws=1
+battle RNG frame=12 phase=flight spectral=true draws=0
+battle RNG frame=13 phase=flight spectral=false draws=1
+battle RNG frame=13 phase=flight spectral=true draws=0
+battle RNG frame=14 phase=flight spectral=false draws=1
+battle RNG frame=14 phase=flight spectral=true draws=0
+battle RNG frame=15 phase=flight spectral=false draws=1
+battle RNG frame=15 phase=flight spectral=true draws=0
+battle RNG frame=16 phase=flight spectral=false draws=1
+battle RNG frame=16 phase=flight spectral=true draws=0
+battle RNG frame=17 phase=flight spectral=false draws=1
+battle RNG frame=17 phase=flight spectral=true draws=0
+battle RNG frame=18 phase=flight spectral=false draws=1
+battle RNG frame=18 phase=flight spectral=true draws=0
+battle RNG frame=19 phase=flight spectral=false draws=1
+battle RNG frame=19 phase=flight spectral=true draws=0
+battle RNG frame=20 phase=flight spectral=false draws=1
+battle RNG frame=20 phase=flight spectral=true draws=0
+battle RNG frame=21 phase=flight spectral=false draws=1
+battle RNG frame=21 phase=flight spectral=true draws=0
+battle RNG frame=22 phase=flight spectral=false draws=1
+battle RNG frame=22 phase=flight spectral=true draws=0
+battle capture=D:/codex_tmp/bosspong_spectral_twin_rev1_verify_20260905/godot/.tmp/spectral_twin_rev1/battle_43164_1974
+687/01_flight.png size=(1060, 860)
+battle RNG frame=23 phase=impact spectral=false draws=418
+battle RNG frame=23 phase=flight spectral=true draws=0
+battle RNG frame=24 phase=impact spectral=true draws=0
+battle capture=D:/codex_tmp/bosspong_spectral_twin_rev1_verify_20260905/godot/.tmp/spectral_twin_rev1/battle_43164_1974
+687/02_impact.png size=(1060, 860)
+battle capture=D:/codex_tmp/bosspong_spectral_twin_rev1_verify_20260905/godot/.tmp/spectral_twin_rev1/battle_43164_1974
+687/03_result_hud.png size=(1060, 860)
+battle phase=spawn spectral clone=3 real=25 clone_calls=1 real_calls=1
+battle phase=flight spectral clone=0 real=23 clone_calls=24 real_calls=23
+battle phase=impact spectral clone=0 real=418 clone_calls=1 real_calls=1
+battle QA prewarm host cleanup: before={ "texture_fragments_ready": true, "mix_smoke_shader_ready": true, "bright_mix_c
+ore_ready": true, "gpu_particles_ready": true, "particle_amount": 40, "particle_lod_attenuation_threshold": 0.75, "play
+field_clip_size": (760.0, 750.0), "dark_body_blend": "mix", "highlight_blend": "add", "presentation_rng_domain": "gpu_p
+articles", "host_prewarmed": true, "host_attached": false, "host": { "active": false, "visible": false, "inside_tree":
+false, "activation_envelope": 0.0, "runtime_alpha": 0.0, "quality_scale": 1.0, "fragment_count": 5, "clip_enabled": tru
+e, "clip_size": (760.0, 750.0), "particles_emitting": false, "particle_amount": 40, "particle_amount_ratio": 1.0, "part
+icle_effective_amount": 40, "particle_alpha_scale": 1.0, "core_visible": false, "boss_in_field": false, "boss_emphasis"
+: 0.0, "dark_body_blend": "mix", "highlight_blend": "add" } } after={ "texture_fragments_ready": true, "mix_smoke_shade
+r_ready": true, "bright_mix_core_ready": true, "gpu_particles_ready": true, "particle_amount": 40, "particle_lod_attenu
+ation_threshold": 0.75, "playfield_clip_size": (760.0, 750.0), "dark_body_blend": "mix", "highlight_blend": "add", "pre
+sentation_rng_domain": "gpu_particles", "host_prewarmed": false, "host_attached": false }
+battle save SHA256 after={ "user://plaza_save.cfg": "326d306988902c5cc68254f849432f9da80161ccb92167ca05d5e5230ea114f6",
+ "user://lingpet_save.cfg": "MISSING" } unchanged=true
+WARNING: WritheEmberMaterial: unknown preset 'smasher_void_phantom_writhe'
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] apply_preset (res://scripts/effects/writhe_ember_material.gd:583)
+       [1] build_material (res://scripts/effects/writhe_ember_material.gd:575)
+       [2] _init (res://scripts/characters/smasher_void_phantom_renderer.gd:53)
+       [3] @implicit_new (res://scripts/core/battle_playfield_scene_drawer.gd:34)
+       [4] create_ref_counted (res://scripts/resources/script_instance_cache.gd:122)
+       [5] get_instance (res://scripts/resources/script_instance_cache.gd:192)
+       [6] get_instance (res://scripts/resources/gameplay_module_registry.gd:60)
+       [7] _get_module (res://scripts/core/battle_scene_shell.gd:134)
+       [8] _get_module (res://scripts/core/battle_boot_warmup_controller.gd:1038)
+       [9] _prewarm_module_group_step (res://scripts/core/battle_boot_warmup_controller.gd:684)
+       [10] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:338)
+       [11] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:394)
+       [12] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:73)
+       [13] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:295)
+       [14] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:315)
+       [15] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:43)
+       [16] process_idle (res://scripts/core/battle_scene_frame_controller.gd:108)
+       [17] _process (res://scripts/core/battle_scene_shell.gd:283)
+WARNING: Unknown gameplay module key: baekrin_mount_skill_pillar_renderer
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _get_spec (res://scripts/resources/gameplay_module_registry.gd:87)
+       [1] get_instance (res://scripts/resources/gameplay_module_registry.gd:57)
+       [2] _get_module (res://scripts/core/battle_scene_shell.gd:134)
+       [3] _get_module (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:973)
+       [4] prewarm_assets_step (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:96)
+       [5] prewarm_assets_step (res://scripts/stages/stage1/stage1_pillar_scene_drawer.gd:35)
+       [6] _run_stage1_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:1031)
+       [7] _run_stage_specific_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:1001
+)
+       [8] _run_stage_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:652)
+       [9] prewarm_stage_runtime_resources_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:549)
+       [10] _call_resource_prewarm_bool (res://scripts/core/battle_boot_warmup_controller.gd:785)
+       [11] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:342)
+       [12] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:394)
+       [13] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:73)
+       [14] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:295)
+       [15] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:315)
+       [16] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:43)
+       [17] process_idle (res://scripts/core/battle_scene_frame_controller.gd:108)
+       [18] _process (res://scripts/core/battle_scene_shell.gd:283)
+WARNING: [PrewarmColdInstantiate] stage1_pillar_hud module 'stage1_dalji_boss_skill_hud_renderer' first-fetch 90.5ms
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _get_module (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:976)
+       [1] prewarm_assets_step (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:96)
+       [2] prewarm_assets_step (res://scripts/stages/stage1/stage1_pillar_scene_drawer.gd:35)
+       [3] _run_stage1_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:1031)
+       [4] _run_stage_specific_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:1001
+)
+       [5] _run_stage_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:652)
+       [6] prewarm_stage_runtime_resources_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:549)
+       [7] _call_resource_prewarm_bool (res://scripts/core/battle_boot_warmup_controller.gd:785)
+       [8] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:342)
+       [9] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:394)
+       [10] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:73)
+       [11] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:295)
+       [12] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:315)
+       [13] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:43)
+       [14] process_idle (res://scripts/core/battle_scene_frame_controller.gd:108)
+       [15] _process (res://scripts/core/battle_scene_shell.gd:283)
+ERROR: full battle spawn must reach both roles with clone=0 and real>0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _finish (res://tests/spectral_twin_throw_battle_visual_qa.gd:223)
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)

@@ -1,0 +1,49 @@
+Verified owned powershell PID 49536: BelowNormal
+Verified owned powershell PID 43520: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64_console PID 43396: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64 PID 9612: BelowNormal
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:/codex_tmp/bosspong_spectral_twin_rev1_verify_20260905/godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/game_audio_throw_rng_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+play_throw call=1 cold=true global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.005634
+play_throw call=2 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.993602
+play_throw call=3 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.008343
+play_throw call=4 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.002849
+play_throw call=5 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.999054
+play_throw call=6 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.006888
+play_throw call=7 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.988749
+play_throw call=8 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.995558
+play_throw call=9 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.993276
+play_throw call=10 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.994962
+play_throw call=11 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.008854
+play_throw call=12 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.994717
+play_throw call=13 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.991157
+play_throw call=14 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.004315
+play_throw call=15 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.015794
+play_throw call=16 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.980693
+play_throw call=17 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.994479
+play_throw call=18 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.986027
+play_throw call=19 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.997606
+play_throw call=20 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.004375
+play_throw call=21 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.993950
+play_throw call=22 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.003060
+play_throw call=23 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.997325
+play_throw call=24 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.015848
+play_throw call=25 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.008796
+play_throw call=26 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.985034
+play_throw call=27 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.996836
+play_throw call=28 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.018069
+play_throw call=29 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.999367
+play_throw call=30 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.007067
+play_throw call=31 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.019997
+play_throw call=32 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.001930
+game_audio_throw_rng_smoke: ok
+
+Smoke summary: PASS=1 FAIL=0 TOTAL=1
+All Godot smoke tests passed.
+Gate wrapper=run_smoke_tests.ps1 exit=0

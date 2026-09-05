@@ -1,0 +1,189 @@
+{
+  "copied": [
+    {
+      "artifact": ".godot/imported/stage1bgm.mp3-2097f88520b7308a6002a56911b7b567.mp3str",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/stage1bgm2.ogg-18058226392ca793d1578f39c5c8ab4a.oggvorbisstr",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/stage1bgm3.ogg-4acb4356ae6fc0718f892bbaeeae86bc.oggvorbisstr",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/power_smash.wav-fb9a65eac97f709ae94a4d5efc802439.sample",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/nekuring_companion_click_reaction_98f.png-f1637472b2f28daef22a08fa5ed8236a.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/nekuring_cutin_anim.png-04597b0ddcccca01585416075217a830.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/nekuring_cutin_art.png-6f05b6cc0a8157c5af749670f0a8943a.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/nekuring_cutin_dismiss_anim.png-893c39d2271937051274a392f56b2764.bptc.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/nekuring_cutin_dismiss_anim.png-893c39d2271937051274a392f56b2764.astc.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/smasher_cleanse_skill_orb.png-1551958698b2d80bc192cd85fca61d3c.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/smasher_drive_skill_orb.png-665b9adca5c30b5dec8b1095d2cd4071.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/smasher_ghost_shot_skill_orb.png-cb2edb713052ea9b0a6d649f7484a207.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/smasher_magnum_grip_skill_orb.png-6887dcc2f21bca72a3f1f3868fb2d443.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/smasher_power_smashing_skill_orb.png-e4ff7fc2765428e7f26b941f872e8baa.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/smasher_recovery_skill_orb.png-b976e3bf587e8bfa2e6d7ba574c2d3da.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/smasher_shield_kiting_skill_orb.png-b30808c9276e84b41d2ded462a05a294.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/smasher_warp_gate_skill_orb.png-30de745d43fb9dfcb30c8e63fbaa82a2.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/smasher_wheel_skill_orb.png-95f0cd1e5e07fae820833cb966e039cc.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/hanmiryang_rear_cloud_dash_left_autosprite_v1_mirror_4x2_160_clean.png-d60327c8fa944928252565a5ec95d9f8.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/hanmiryang_rear_cloud_dash_right_autosprite_v1_4x2_160_clean.png-7fe5bce572e2dc4bb2ae6414b8a1f4d7.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/hanmiryang_rear_cloud_glide_left_autosprite_v1_mirror_4x2_160_clean.png-a18e4590dc743661c76e0daebd363858.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/hanmiryang_rear_cloud_glide_right_autosprite_v1_4x2_160_clean.png-5c68da0e56fbc54e6d367c92da3f85e9.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/hanmiryang_rear_cloud_idle_autosprite_v1_4x2_160_clean.png-db117c50d028f2ad552f20a0c1e41c22.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/viper_chaos_impact_burst_imagegen_v3.png-8e27e96ef526240505b3a954ba4f5de8.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/mythic_arc_ribbon.png-3de8acb5f383a794189efbfb6d9f1ba4.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/mythic_backplate.png-731a888a3fdf226fcc6950b3bf8beb3f.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/mythic_shard.png-3cf62dce6d5d6abe7b7e2f71217d485c.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/lingpet_acquire_resonance_backplate_imagegen_v1.png-2607bcb51401b7653106bed09bc763ec.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/spectral_twin_throw_orb.png-b9ae4aa0b58b52781463f408b6aa031e.ctex",
+      "source": "D:\\main\\bosspong\\godot"
+    },
+    {
+      "artifact": ".godot/imported/spectral_twin_throw_orb_sheet.png-bd2a273c9c2d50ab6f60ae92d7f13c11.ctex",
+      "source": "D:\\main\\bosspong\\godot"
+    },
+    {
+      "artifact": ".godot/imported/character_select_city_backdrop_imagegen_v1.png-b52e80928289b5befb8c64e263db1e86.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/character_select_city_backdrop_imagegen_v1_source_1672.png-a751b001f891214b0a22b238c2293380.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/character_select_city_backdrop_io_imagegen_v1.png-21b22db724878b5a9566f6dd4e5f504b.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/character_select_city_backdrop_kohaku_imagegen_v1.png-f5ea1eac0bf3b287e64cd285d4b7c133.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/character_select_city_backdrop_rena_imagegen_v1.png-1455624e4fe0ce1307e4937ae6c3055a.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/character_select_city_backdrop_serin_imagegen_v1.png-24daadfc0eaaf31f7ceeae924283248a.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/character_select_mandala_blacksmith.png-f85452de1346b66c2c1e76c64b5bed5c.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/character_select_mandala_optimus.png-613db027a95d38568db84ab81ec51698.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/character_select_mandala_soldier.png-8553876574818387cf194c470dc78859.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/character_select_mandala_ufo_player.png-c476e551bbcbf4bcbb1d368e20736b5d.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/character_select_mandala_viper.png-ddd647a696002c0d82bf98c930fd776c.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/han_miryang_touch_hand.svg-1c246d82487b964be570984fc3e8cda3.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/han_miryang_touch_hand_chest_hover.svg-2ab48adaa2a71b65a5a45efbeae0fff9.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/smasher_ghost_smashing_cutin_sheet.png-8fc6213b2212fd7fe4e9cb7889314863.astc.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/smasher_ghost_smashing_cutin_sheet.png-8fc6213b2212fd7fe4e9cb7889314863.bptc.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    },
+    {
+      "artifact": ".godot/imported/tower_training_gauge_pointer_imagegen_v2.png-d64df188574f2c6ba1ec6dfc35de7c2e.ctex",
+      "source": "D:\\codex_tmp\\bosspong_repair_r8_active_item_fx_f9dbb9545\\godot"
+    }
+  ],
+  "missing": []
+}

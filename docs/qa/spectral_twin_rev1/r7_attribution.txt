@@ -1,0 +1,54 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_spectral_twin_rev1_verify_20260905\godot
+Smoke count: 2
+Per-test timeout: 300s
+
+==> res://tests/tower_ascent_route_serve_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_ascent_route_serve_smoke: wind_sweep force=0.014 direction=-1 strength=3 target=left correction_angle=-13.0
+tower_ascent_route_serve_smoke: wind_sweep force=0.014 direction=1 strength=3 target=left correction_angle=-43.0
+tower_ascent_route_serve_smoke: wind_materiality calm_angle=-17.745 margin_px=59.953
+tower_ascent_route_serve_smoke: paddle_policy_probe forbidden_calls=0 accel_scale=1.0 raw_speed=5.385
+tower_ascent_route_serve_smoke: paddle_speed incoming=6.850 outgoing=6.850
+tower_ascent_route_serve_smoke: M2_PADDLE_AUDIO_PROFILE_FALLBACK_OK profile=1 fallback=1
+tower_ascent_route_serve_smoke: ok
+WARNING: 26 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2692)
+ERROR: 70 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 8 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+ERROR: 32 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
+ERROR: 6 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)
+ERROR: 152 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:810)
+
+FAILED: res://tests/tower_ascent_route_serve_smoke.gd
+  res://tests/tower_ascent_route_serve_smoke.gd emitted a Godot error despite exit code 0
+
+==> res://tests/lingpet_one_guardian_roster_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: guardian art tooltip must use the acquired guardian name
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/lingpet_one_guardian_roster_smoke.gd:76)
+ERROR: battle boot prewarm must instantiate the production overflow choice host
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/lingpet_one_guardian_roster_smoke.gd:76)
+ERROR: battle boot prewarm must warm overflow active/passive skill icons before draw
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/lingpet_one_guardian_roster_smoke.gd:76)
+
+FAILED: res://tests/lingpet_one_guardian_roster_smoke.gd
+  res://tests/lingpet_one_guardian_roster_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=2 TOTAL=2
+Failed smoke tests:
+  - res://tests/tower_ascent_route_serve_smoke.gd: res://tests/tower_ascent_route_serve_smoke.gd emitted a Godot error
+despite exit code 0
+  - res://tests/lingpet_one_guardian_roster_smoke.gd: res://tests/lingpet_one_guardian_roster_smoke.gd failed with exit
+ code 1

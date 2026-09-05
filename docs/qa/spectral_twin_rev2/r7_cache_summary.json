@@ -1,0 +1,12 @@
+{
+  "imports": 2367,
+  "compatible": 2366,
+  "copied": 2648,
+  "missing": [
+    {
+      "import": "assets\\sounds\\power_smash.wav.import",
+      "artifact": ".godot/imported/power_smash.wav-fb9a65eac97f709ae94a4d5efc802439.sample"
+    }
+  ],
+  "elapsed_seconds": 274.56
+}

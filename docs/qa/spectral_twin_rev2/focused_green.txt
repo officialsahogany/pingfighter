@@ -1,0 +1,140 @@
+Verified owned powershell PID 43084: BelowNormal
+Verified owned powershell PID 35608: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64_console PID 29000: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64 PID 39324: BelowNormal
+Verified owned powershell PID 20884: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64_console PID 49308: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64 PID 45528: BelowNormal
+Verified owned powershell PID 8788: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64_console PID 13996: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64 PID 42160: BelowNormal
+Verified owned powershell PID 26336: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64_console PID 41464: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64 PID 37920: BelowNormal
+Verified owned powershell PID 38148: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64_console PID 11192: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64 PID 47188: BelowNormal
+Verified owned powershell PID 50056: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64_console PID 21232: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64 PID 38440: BelowNormal
+Verified owned powershell PID 35524: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64_console PID 19452: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64 PID 43720: BelowNormal
+Verified owned powershell PID 16832: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64_console PID 8148: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64 PID 38988: BelowNormal
+Verified owned powershell PID 8484: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64_console PID 14716: BelowNormal
+Verified owned Godot_v4.6.2-stable_win64 PID 16292: BelowNormal
+���: Godot smoke tests proceeding while this project is running interactively (PID 43308, PID 5284) because this
+wrapper declares -AllowDuringPlay. Verified process priority: BelowNormal. The live game may still feel brief frame
+drops.
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:/codex_tmp/bosspong_spectral_twin_rev1_verify_20260905/godot
+Smoke count: 9
+Per-test timeout: 300s
+
+==> res://tests/game_audio_throw_rng_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+play_throw call=1 cold=true global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.996045
+play_throw call=2 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.017108
+play_throw call=3 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.991797
+play_throw call=4 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.005290
+play_throw call=5 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.000347
+play_throw call=6 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.013963
+play_throw call=7 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.999881
+play_throw call=8 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.004365
+play_throw call=9 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.994218
+play_throw call=10 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.015272
+play_throw call=11 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.986801
+play_throw call=12 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.980466
+play_throw call=13 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.981120
+play_throw call=14 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.014687
+play_throw call=15 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.996348
+play_throw call=16 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.014594
+play_throw call=17 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.992803
+play_throw call=18 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.011814
+play_throw call=19 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.015776
+play_throw call=20 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.985757
+play_throw call=21 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.017433
+play_throw call=22 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.003687
+play_throw call=23 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.013239
+play_throw call=24 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.008050
+play_throw call=25 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.995305
+play_throw call=26 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.013490
+play_throw call=27 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.016338
+play_throw call=28 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.992068
+play_throw call=29 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.998781
+play_throw call=30 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=0.994002
+play_throw call=31 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.010978
+play_throw call=32 cold=false global_samples=0 continuation_unchanged=true presentation_advanced=true playing=true pitch=1.003327
+game_audio_throw_rng_smoke: ok
+
+==> res://tests/battle_qa_save_isolation_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+save isolation: uninjected Node=PlazaSaveStore.SAVE_PATH lingpet=LingpetSaveStore.SAVE_PATH RefCounted=empty
+save isolation: actual selection reset/read/write/clear paths={ "plaza": "user://qa_isolated/seam_45528_983916/plaza_save.cfg", "lingpet": "user://qa_isolated/seam_45528_983916/lingpet_save.cfg" }
+save isolation SHA256: before={ "user://plaza_save.cfg": "326d306988902c5cc68254f849432f9da80161ccb92167ca05d5e5230ea114f6", "user://lingpet_save.cfg": "MISSING" } after={ "user://plaza_save.cfg": "326d306988902c5cc68254f849432f9da80161ccb92167ca05d5e5230ea114f6", "user://lingpet_save.cfg": "MISSING" } unchanged=true
+battle_qa_save_isolation_smoke: ok
+
+==> res://tests/active_item_throw_molotov_draw_rng_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+molotov actual draw: { "spectral": true, "calls": 128, "glow_draws": 777, "sparks": 9, "spark_seed_unchanged": true, "spark_state_advanced": true, "global_continuation_unchanged": true, "clone_seed_unchanged": true, "clone_state_unchanged": true }
+molotov actual draw: { "spectral": false, "calls": 128, "glow_draws": 777, "sparks": 9, "spark_seed_unchanged": true, "spark_state_advanced": true, "global_continuation_unchanged": true, "clone_seed_unchanged": true, "clone_state_unchanged": true }
+active_item_throw_molotov_draw_rng_smoke: ok
+
+==> res://tests/perk_fusion_spectral_twin_throw_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+spectral_twin_throw rng draws: banana base=0 idle=1 proc=1 clone=0
+spectral_twin_throw rng draws: boomerang base=22 idle=23 proc=23 clone=0
+spectral_twin_throw rng draws: dynamite base=3 idle=4 proc=4 clone=0
+spectral_twin_throw rng draws: flare base=3 idle=4 proc=4 clone=0
+spectral_twin_throw rng draws: grenade base=3 idle=4 proc=4 clone=0
+spectral_twin_throw rng draws: molotov base=3 idle=4 proc=4 clone=0
+spectral_twin_throw rng draws: soap base=4 idle=5 proc=5 clone=0
+spectral_twin_throw rng draws: tear_gas base=3 idle=4 proc=4 clone=0
+spectral_twin_throw lifecycle: outgoing+trail spectral=0 real=14
+spectral_twin_throw lifecycle: returning+trail spectral=0 real=11
+spectral_twin_throw lifecycle: collision-break spectral=0 real=421
+spectral_twin_throw derived: tear_gas spectral=false draws=967
+spectral_twin_throw derived: tear_gas spectral=true draws=0
+spectral_twin_throw derived: molotov spectral=false draws=104
+spectral_twin_throw derived: molotov spectral=true draws=0
+spectral_twin_throw derived: soap spectral=false draws=3
+spectral_twin_throw derived: soap spectral=true draws=0
+spectral_twin_throw impact: spectral=false banana=1 dynamite=672 soap=455
+spectral_twin_throw impact: spectral=true banana=0 dynamite=0 soap=0
+perk_fusion_spectral_twin_throw_smoke: ok
+
+==> res://tests/active_item_throw_molotov_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+active_item_throw_molotov_smoke: ok
+
+==> res://tests/battle_scene_selection_startup_lifecycle_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+battle_scene_selection_startup_lifecycle_smoke: ok
+
+==> res://tests/plaza_save_store_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+plaza_save_store_smoke: ok
+
+==> res://tests/lingpet_save_restore_applier_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+lingpet_save_restore_applier_smoke: ok
+
+==> res://tests/online_match_mvp_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+online_match_mvp_smoke: ok
+
+Smoke summary: PASS=9 FAIL=0 TOTAL=9
+All Godot smoke tests passed.
+Gate wrapper=run_smoke_tests.ps1 exit=0
