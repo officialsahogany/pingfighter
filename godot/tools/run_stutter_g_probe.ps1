@@ -163,15 +163,28 @@ try {
     }
     $text = $stdout.Result + "`n" + $stderr.Result
     $text | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $runRoot 'wrapper_output.log')
-    $serious = @($text -split "`r?`n" | Where-Object { Test-GodotSeriousErrorLine -Line $_ })
+    # Exit-time renderer leak reports (RID/shader 'leaked at exit', 'never freed', 'resources still in
+    # use at exit') are emitted after the measured loading boundary when the probe quits mid-battle;
+    # record them separately instead of rejecting the loading measurement.
+    $allSerious = @($text -split "`r?`n" | Where-Object { Test-GodotSeriousErrorLine -Line $_ })
+    $exitLeaks = @($allSerious | Where-Object { (Test-GodotLeakDiagnosticLine -Line $_) -or ($_ -match 'were never freed|resources still in use at exit|leaked at exit') })
+    $serious = @($allSerious | Where-Object { -not ((Test-GodotLeakDiagnosticLine -Line $_) -or ($_ -match 'were never freed|resources still in use at exit|leaked at exit')) })
+    $metadata.exit_leak_lines = $exitLeaks.Count
     $metadata.engine_exit = $child.ExitCode
     $metadata.serious_errors = $serious.Count
     $metadata.finished_utc = [DateTime]::UtcNow.ToString('o')
     $metadata | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $runRoot 'run.json')
-    if ($child.ExitCode -ne 0 -or $serious.Count -gt 0 -or $text -notmatch 'stutter_g_loading_probe: ok' -or $metadata.companion_during.Count -gt 0) {
-        throw "STUTTER_G_REJECTED engine_exit=$($child.ExitCode) serious=$($serious.Count) companion_events=$($metadata.companion_during.Count) output=$runRoot"
+    # Companion Godot processes during the leg contaminate the causal comparison but do not
+    # invalidate the collected numbers; record the leg as contaminated so the matrix can continue
+    # and the analyzer can exclude it from acceptance.
+    if ($metadata.companion_during.Count -gt 0) {
+        $metadata.acceptance = 'contaminated'
+        $metadata | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $runRoot 'run.json')
     }
-    Write-Output ('STUTTER_G_PROBE_OK exit=0 companion_processes=0 acceptance=diagnostic_only output={0}' -f $runRoot)
+    if ($child.ExitCode -ne 0 -or $serious.Count -gt 0 -or $text -notmatch 'stutter_g_loading_probe: ok') {
+        throw "STUTTER_G_REJECTED engine_exit=$($child.ExitCode) serious=$($serious.Count) exit_leaks=$($exitLeaks.Count) companion_events=$($metadata.companion_during.Count) output=$runRoot"
+    }
+    Write-Output ('STUTTER_G_PROBE_OK exit=0 companion_events={1} acceptance={2} exit_leaks={3} output={0}' -f $runRoot,$metadata.companion_during.Count,$metadata.acceptance,$exitLeaks.Count)
 }
 catch {
     Stop-GOwnedChild
