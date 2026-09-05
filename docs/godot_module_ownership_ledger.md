@@ -11686,6 +11686,16 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   the approved six-state chrome through
   `scripts/ui/hwangyeok_unified_button_drawer.gd`; hit rectangles and live
   localized labels are not transferred to the drawer.
+  UI-007 rev1 extends this same prewarmed drawer instance to generic node rows
+  (shop/Fallen Monk exit and Spring leave/back), Spring Yes/No, scripted-event
+  options, Taiji's fallback, and ending choices. The renderer records
+  `get_last_node_modal_button_draw_receipts()` with route, hit/visual/label
+  rectangles, pointer state, role, enabled/LOD flags, and measured label width.
+  `get_last_scripted_event_question_layout()` records the ascent-corrected
+  question baseline relative to the inset panel. Input and rect ownership stay
+  in their existing state/progress modules; labels stay live and use the current
+  locale. Page arrows use secondary chrome and retain their original hit/glyph
+  rects; the 40px Vulkan sample validates the icon-specific inset exception.
 - `scripts/tower_ascent/tower_reward_card_spec.gd` owns the shared canonical
   Mugong / Chosik reward-card aspect, the at-most-three-column fitted grid, the
   centered single-card geometry, and the Taiji Elder / Fallen Monk two-card row

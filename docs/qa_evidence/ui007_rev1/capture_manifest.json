@@ -1,0 +1,212 @@
+[
+  {
+    "file": "shop_idle_760x750.png",
+    "bytes": 40148,
+    "sha256": "6f98c70b90ee3ca166ebc6d132261ff58cdbd235496735a21fc6c49fbeb7bb09"
+  },
+  {
+    "file": "shop_hover_760x750.png",
+    "bytes": 40224,
+    "sha256": "712d40850d04a82a20651e73ff7ecd2e38751c4efab425105b5f0dde58cd19f3"
+  },
+  {
+    "file": "shop_idle_2020x1246.png",
+    "bytes": 77551,
+    "sha256": "01394528242478571eaacb8f40a87ce54043592796720ad13c2cf9b0d76301d8"
+  },
+  {
+    "file": "shop_hover_2020x1246.png",
+    "bytes": 77226,
+    "sha256": "94ceb7ffa075ab63741728a6f8f226ce4e24c20e67f2fe063b77c90df2f0ceff"
+  },
+  {
+    "file": "fallen_monk_idle_760x750.png",
+    "bytes": 322120,
+    "sha256": "f3f33de9355a1ad9529622c5bd794dc9440fdd1ccd8139ec258d6240bc63129f"
+  },
+  {
+    "file": "fallen_monk_hover_760x750.png",
+    "bytes": 314587,
+    "sha256": "897ff7f171e82fd81340d0e35e2a06fae70f004827028ad222b2a214b1f6e980"
+  },
+  {
+    "file": "fallen_monk_idle_2020x1246.png",
+    "bytes": 928639,
+    "sha256": "67dc79203f01994359aff41a324e33476c788604d498602ca8220017d086f53c"
+  },
+  {
+    "file": "fallen_monk_hover_2020x1246.png",
+    "bytes": 904346,
+    "sha256": "0eb5d484a425ade159eedb5d67a0cf47957a248366bda85ecc73c25e17b91685"
+  },
+  {
+    "file": "spring_menu_idle_760x750.png",
+    "bytes": 1115951,
+    "sha256": "02659795ad684aa4748d25c997fec2d4a604abf1471939b578f39b7c6e2b3833"
+  },
+  {
+    "file": "spring_menu_hover_760x750.png",
+    "bytes": 1116548,
+    "sha256": "907e278bc450754769d55f58b41dda0c235cd7d9d0465cbdd79d9f7d2a0c9512"
+  },
+  {
+    "file": "spring_menu_idle_2020x1246.png",
+    "bytes": 3385877,
+    "sha256": "6a0fd2819356c96ae391c00261101520c9dd0f3ed7178838746ed028b23cb083"
+  },
+  {
+    "file": "spring_menu_hover_2020x1246.png",
+    "bytes": 3382472,
+    "sha256": "d16adeb35b60adbaa48ea9b7f2a9c1053fcc1939238a22fa253b00c114a247f8"
+  },
+  {
+    "file": "spring_back_idle_760x750.png",
+    "bytes": 1120913,
+    "sha256": "42d73d2c9145e75b69c723043d515e48514421280f8e4a630303a59abde70b75"
+  },
+  {
+    "file": "spring_back_hover_760x750.png",
+    "bytes": 1121633,
+    "sha256": "27cab276f56deb10347a2630343711e863f1ae4bed4f7c13a8102ab573de2192"
+  },
+  {
+    "file": "spring_back_idle_2020x1246.png",
+    "bytes": 3205189,
+    "sha256": "28ce22d19908ceaa54b54c4292aef50654fb5ce2c8a6d44ad9be91c91bf7e84c"
+  },
+  {
+    "file": "spring_back_hover_2020x1246.png",
+    "bytes": 3206083,
+    "sha256": "44dea21d49cec8b452f229672a87ed5b499d7d9d5427d7dceb04447d275f0222"
+  },
+  {
+    "file": "spring_confirm_idle_760x750.png",
+    "bytes": 1104384,
+    "sha256": "13a992eb5a792e8e22b60e883aaa5883ebb099ef57641a70685c90547c5e6a3b"
+  },
+  {
+    "file": "spring_confirm_hover_760x750.png",
+    "bytes": 1104558,
+    "sha256": "b632d5f9b817be325918e46fe178f9f603adb5d19a00c19f569efd9e73f36c2e"
+  },
+  {
+    "file": "spring_confirm_idle_2020x1246.png",
+    "bytes": 3212636,
+    "sha256": "3450490c6b7ab14fd7d8350d38b225b8897dfdfede175acb942c348f52094e97"
+  },
+  {
+    "file": "spring_confirm_hover_2020x1246.png",
+    "bytes": 3213442,
+    "sha256": "2653965e3758f2aa9a0af0eabe903493f6db2bf5dc23f52daeb3de9f6885b06c"
+  },
+  {
+    "file": "scripted_event_idle_760x750.png",
+    "bytes": 65635,
+    "sha256": "b5db101fb6fc957c4936656b556ad515b3d448c03f2771edf251352b6f28d177"
+  },
+  {
+    "file": "scripted_event_hover_760x750.png",
+    "bytes": 66193,
+    "sha256": "bf51f00ce6ee8459a1cb25b6741c8a49716dd32764ee08df41e97b82c819f33d"
+  },
+  {
+    "file": "scripted_event_idle_2020x1246.png",
+    "bytes": 138711,
+    "sha256": "0318c6c24ba11e643fadfd74b073963239c6c46ad8ad34993e8199a86665a490"
+  },
+  {
+    "file": "scripted_event_hover_2020x1246.png",
+    "bytes": 139421,
+    "sha256": "c686d10d76831094ace6550fdd21f788225b3cb665be6203fe192d6fe0f56791"
+  },
+  {
+    "file": "ending_idle_760x750.png",
+    "bytes": 75095,
+    "sha256": "a4feebd76106bb0e3f7b3dacfbd1dcbd1d79faee9204a09cbdf691e24d0d1e1c"
+  },
+  {
+    "file": "ending_hover_760x750.png",
+    "bytes": 75018,
+    "sha256": "82e6c3133ed2c601f78d2fb3099cc7b420b287b96d1d93ea64e8033bdce75b0e"
+  },
+  {
+    "file": "ending_idle_2020x1246.png",
+    "bytes": 186595,
+    "sha256": "51a0e3cedff91f728dc94fa5a1df1760667646e0259870922ca16db9203cc82b"
+  },
+  {
+    "file": "ending_hover_2020x1246.png",
+    "bytes": 186711,
+    "sha256": "47796488005d821b502c29e91f28a53560a1e98b5aa31326ecb108ef238a434b"
+  },
+  {
+    "file": "pages_idle_760x750.png",
+    "bytes": 330823,
+    "sha256": "1e18da7df95d57506cc5cc89d81d609a882cd1bf4bfac5123337a9813d6e70ea"
+  },
+  {
+    "file": "pages_hover_760x750.png",
+    "bytes": 330864,
+    "sha256": "8ebde995f23929130280adb18f7bcc309a7696a90c5d020a79ee929f58483ddd"
+  },
+  {
+    "file": "pages_idle_2020x1246.png",
+    "bytes": 946898,
+    "sha256": "4ca85f9dbd79395a187482731eddd94be1edd7a18d48e98ac676ebad7960d980"
+  },
+  {
+    "file": "pages_hover_2020x1246.png",
+    "bytes": 947241,
+    "sha256": "37d141bc02a1aeaa2073ca08754744c28a64e93ea17c0b6297703ccce2196051"
+  },
+  {
+    "file": "shop_locale_es_760x750.png",
+    "bytes": 41426,
+    "sha256": "2be307ed96a34f58eebbf9da4c0635200b8b40851ba58542cabaf1ce349d4213"
+  },
+  {
+    "file": "fallen_monk_locale_es_760x750.png",
+    "bytes": 322818,
+    "sha256": "f245cc6d1228bf7907ad579a0b7a41453e74017822999ce7a5fcda225aa58ae1"
+  },
+  {
+    "file": "spring_menu_locale_es_760x750.png",
+    "bytes": 1117168,
+    "sha256": "4f79313c559b23579fbdcb68abaa52faebe7e2d4c64e215675b34245fd123934"
+  },
+  {
+    "file": "spring_back_locale_es_760x750.png",
+    "bytes": 1120651,
+    "sha256": "8855c257bd6fc440b528ea618907d3336e439aa8b4f4c71ef2a2859ff50d5fb9"
+  },
+  {
+    "file": "spring_confirm_locale_es_760x750.png",
+    "bytes": 1104387,
+    "sha256": "9fe88748ed9cdbc5eb759c37e1ed3276cb662bdc6b1d7029cef35b720b01cb5e"
+  },
+  {
+    "file": "scripted_event_locale_es_760x750.png",
+    "bytes": 78323,
+    "sha256": "366d33bdd061e2237bdb588a3d71c7b70c3ef9c28a27894bba671a863ba9564d"
+  },
+  {
+    "file": "ending_locale_es_760x750.png",
+    "bytes": 75095,
+    "sha256": "a4feebd76106bb0e3f7b3dacfbd1dcbd1d79faee9204a09cbdf691e24d0d1e1c"
+  },
+  {
+    "file": "spring_menu_fallback_locale_es_760x750.png",
+    "bytes": 1143067,
+    "sha256": "e8fff689232c762ae72726e805793d426a891788e21d2bd4fa03d49190b33801"
+  },
+  {
+    "file": "scripted_event_disabled_lod_760x750.png",
+    "bytes": 61245,
+    "sha256": "7c67b6e1078280562d76fdafb351887eba8fdb9a6e2b8441cc40dcbc0cf0f57e"
+  },
+  {
+    "file": "page_secondary_40px.png",
+    "bytes": 6696,
+    "sha256": "657593fdb333be5f12654e0754e2b12c4c9c4de765c56aaccdef43c387cb4b8c"
+  }
+]

@@ -13,6 +13,16 @@ for legacy-source work.
 
 ## How To Use This File
 
+UI-007 rev1: `tower_ascent_flow_renderer.gd` reuses its boot-prewarmed
+`_campfire_unified_button_drawer` for node action rows, Guardian Spring
+confirmation, scripted-event options, Taiji's missing-card-renderer fallback,
+and ending choices. The drawer owns approved nine-patch chrome; the flow
+renderer owns measured live label/cost fitting and per-draw receipts. Modal,
+Spring presentation, scripted-event presentation, and ending input owners retain
+their existing hit rectangles and selection/press semantics. Page arrows use
+secondary chrome with centered icons after the 40px Vulkan review. No assets are loaded or
+created by the new draw paths.
+
 - `Core Rules`, `Godot VFX Remaster Policy`, `Current Godot Workspace
   Checklist`, and `Godot Port Change Checklist` are current operating rules.
 - `Live Godot Layout` and `Planned / Current Module Map` summarize current

@@ -1,5 +1,9 @@
 extends RefCounted
 
+const CharacterInfoOverlayTextUtils := preload(
+	"res://scripts/hud/character_info_overlay_text_utils.gd"
+)
+const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const TowerAscentTuning := preload(
 	"res://scripts/tower_ascent/tower_ascent_tuning.gd"
 )
@@ -259,6 +263,8 @@ var _noncombat_procedural_draw_count_by_kind: Dictionary = {}
 var _last_rpg_dialogue_draw_receipt: Dictionary = {}
 var _campfire_unified_button_drawer: Object = HwangyeokUnifiedButtonDrawer.new()
 var _last_campfire_button_draw_receipts: Array[Dictionary] = []
+var _last_node_modal_button_draw_receipts: Array[Dictionary] = []
+var _last_scripted_event_question_layout: Dictionary = {}
 var _last_campfire_art_draw_receipt: Dictionary = {}
 var _guardian_spring_capsule_draw_observer_for_tests := Callable()
 var _map_cloud_layer := TowerAscentMapCloudLayer.new()
@@ -652,6 +658,8 @@ func draw_fullscreen_node_modal(
 	fallback_rect: Rect2 = Rect2()
 ) -> void:
 	_last_rpg_dialogue_draw_receipt = {}
+	_last_node_modal_button_draw_receipts.clear()
+	_last_scripted_event_question_layout.clear()
 	if canvas == null or flow == null:
 		return
 	if (
@@ -1575,6 +1583,14 @@ func get_last_campfire_button_draw_receipts() -> Array[Dictionary]:
 
 func get_last_campfire_art_draw_receipt() -> Dictionary:
 	return _last_campfire_art_draw_receipt.duplicate(true)
+
+
+func get_last_node_modal_button_draw_receipts() -> Array[Dictionary]:
+	return _last_node_modal_button_draw_receipts.duplicate(true)
+
+
+func get_last_scripted_event_question_layout() -> Dictionary:
+	return _last_scripted_event_question_layout.duplicate(true)
 
 
 func set_guardian_spring_capsule_draw_observer_for_tests(observer: Callable) -> void:
@@ -4867,16 +4883,21 @@ func _draw_node_modal(
 				row_rect,
 				action,
 				index == selected_index,
-				content_scale
+				content_scale,
+				action_visual_state,
+				bool(render_context.get("node_modal_static_hud_lod", false))
 			)
 			if uses_shop_stacked:
 				_tower_shop_draw_debug_state["draw_ops"] = int(
 					_tower_shop_draw_debug_state.get("draw_ops", 0)
-				) + 4
+				) + int(_last_node_modal_button_draw_receipts.back().get("draw_ops", 0))
 	if bool(layout_flags.get(LAYOUT_FLAG_TRAINING_STAGE, false)):
 		_draw_training_stats_panel(canvas, model, render_context)
 	if bool(layout_flags.get(LAYOUT_FLAG_PAGE_CONTROLS, false)):
-		_draw_node_modal_page_controls(canvas, model, node_accent, content_scale)
+		_draw_node_modal_page_controls(
+			canvas, model, node_accent, content_scale,
+			bool(render_context.get("node_modal_static_hud_lod", false))
+		)
 	var status_baseline: Vector2 = model.get(
 		"status_baseline",
 		_screen_point(Vector2(126.0, 680.0), content_scale, content_offset)
@@ -5435,7 +5456,11 @@ func _draw_scripted_event_presentation(
 	canvas.draw_rect(question_rect, Color(0.035, 0.04, 0.055, 0.88), true)
 	canvas.draw_rect(question_rect, Color("bfa76e"), false, 2.0 * content_scale)
 	var context_line := str(presentation.get("context_line", "")).strip_edges()
-	var question_top := question_rect.position + Vector2(16.0, 16.0) * content_scale
+	var question_inner := question_rect.grow(-16.0 * content_scale)
+	var context_size := maxi(12, int(round(16.0 * content_scale)))
+	var question_size := maxi(13, int(round(19.0 * content_scale)))
+	var question_top := question_inner.position
+	question_top.y += font.get_ascent(context_size if not context_line.is_empty() else question_size)
 	if not context_line.is_empty():
 		canvas.draw_multiline_string(
 			font,
@@ -5443,18 +5468,26 @@ func _draw_scripted_event_presentation(
 			context_line,
 			HORIZONTAL_ALIGNMENT_LEFT,
 			question_rect.size.x - 32.0 * content_scale,
-			maxi(12, int(round(16.0 * content_scale))),
+			context_size,
 			-1,
 			Color("c7bfae")
 		)
-		question_top.y += 34.0 * content_scale
+		question_top.y += font.get_multiline_string_size(
+			context_line, HORIZONTAL_ALIGNMENT_LEFT, question_inner.size.x, context_size
+		).y + 6.0 * content_scale + font.get_ascent(question_size) - font.get_ascent(context_size)
+	_last_scripted_event_question_layout = {
+		"inner_rect": question_inner,
+		"question_baseline": question_top,
+		"question_font_size": question_size,
+		"question_top": question_top.y - font.get_ascent(question_size),
+	}
 	canvas.draw_multiline_string(
 		font,
 		question_top,
 		str(presentation.get("question", "")),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		question_rect.size.x - 32.0 * content_scale,
-		maxi(13, int(round(19.0 * content_scale))),
+		question_size,
 		-1,
 		Color("f4ecd8")
 	)
@@ -5495,7 +5528,7 @@ func _draw_scripted_event_presentation(
 			3,
 			Color("d8d0bd")
 		)
-	_draw_scripted_event_options(canvas, presentation, content_scale)
+	_draw_scripted_event_options(canvas, presentation, content_scale, model, render_context)
 
 
 func _draw_scripted_event_portrait(
@@ -5572,7 +5605,9 @@ func _draw_scripted_event_portrait(
 func _draw_scripted_event_options(
 	canvas: CanvasItem,
 	presentation: Dictionary,
-	content_scale: float
+	content_scale: float,
+	model: Dictionary = {},
+	render_context: Dictionary = {}
 ) -> void:
 	var actions_value: Variant = presentation.get("actions", [])
 	var rects_value: Variant = presentation.get("action_rects", [])
@@ -5586,26 +5621,12 @@ func _draw_scripted_event_options(
 			continue
 		var action := actions[index] as Dictionary
 		var rect := rects[index] as Rect2
-		var enabled := bool(action.get("enabled", true))
 		var selected := index == selected_index
-		var fill := Color("6a4c32") if selected else Color("272329")
-		if not enabled:
-			fill = Color("28282c")
-		canvas.draw_rect(rect, fill, true)
-		canvas.draw_rect(
-			rect,
-			Color("ebc978") if selected else Color("82725e"),
-			false,
-			2.0 * content_scale
-		)
-		canvas.draw_string(
-			ThemeDB.fallback_font,
-			rect.position + Vector2(10.0, rect.size.y * 0.62),
-			str(action.get("label", "")),
-			HORIZONTAL_ALIGNMENT_CENTER,
-			rect.size.x - 20.0,
-			maxi(11, int(round(16.0 * content_scale))),
-			Color("f6ead0") if enabled else Color("817b72")
+		_draw_node_modal_unified_button(
+			canvas, rect, action, selected, content_scale,
+			_node_modal_button_visual(model, index),
+			bool(render_context.get("node_modal_static_hud_lod", false)),
+			true, "scripted_event"
 		)
 
 
@@ -5972,13 +5993,10 @@ func _draw_taiji_elder_decision_button(
 				1.5 * content_scale
 			)
 		return
-	var fallback_rect := rect.grow(-3.0) if pressed else rect
-	_draw_modal_action_row(
-		canvas,
-		fallback_rect,
-		action,
-		selected or hovered,
-		content_scale
+	_draw_node_modal_unified_button(
+		canvas, rect, action, primary, content_scale, pointer_visual_state,
+		bool(render_context.get("node_modal_static_hud_lod", false)),
+		true, "taiji_fallback"
 	)
 
 
@@ -6079,7 +6097,10 @@ func _draw_guardian_spring_presentation(
 		if phase == "impact":
 			canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if phase == "confirm":
-			_draw_guardian_spring_confirmation(canvas, presentation)
+			_draw_guardian_spring_confirmation(
+				canvas, presentation,
+				bool(render_context.get("node_modal_static_hud_lod", false))
+			)
 		return
 	if bool(presentation.get("capsule_mode", false)):
 		_draw_guardian_spring_capsules(
@@ -6281,7 +6302,9 @@ func _draw_guardian_spring_menu_actions(
 				rect,
 				action,
 				index == selected_index,
-				maxf(0.001, float(model.get("content_scale", 1.0)))
+				maxf(0.001, float(model.get("content_scale", 1.0))),
+				_node_modal_button_visual(model, index),
+				bool(render_context.get("node_modal_static_hud_lod", false))
 			)
 			continue
 		if card_renderer != null and card_renderer.has_method("draw_tower_node_card"):
@@ -6308,7 +6331,9 @@ func _draw_guardian_spring_menu_actions(
 				rect,
 				action,
 				index == selected_index,
-				maxf(0.001, float(model.get("content_scale", 1.0)))
+				maxf(0.001, float(model.get("content_scale", 1.0))),
+				_node_modal_button_visual(model, index),
+				bool(render_context.get("node_modal_static_hud_lod", false))
 			)
 
 
@@ -6459,7 +6484,8 @@ func _sync_guardian_spring_ritual_fx(
 
 func _draw_guardian_spring_confirmation(
 	canvas: CanvasItem,
-	presentation: Dictionary
+	presentation: Dictionary,
+	reduced_lod: bool = false
 ) -> void:
 	var panel: Rect2 = presentation.get("confirmation_panel_rect", Rect2())
 	var no_rect: Rect2 = presentation.get("confirmation_no_rect", Rect2())
@@ -6481,23 +6507,16 @@ func _draw_guardian_spring_confirmation(
 	for button_index in range(2):
 		var rect := no_rect if button_index == 0 else yes_rect
 		var selected := selection == button_index
-		canvas.draw_rect(
-			rect,
-			Color(0.25, 0.56, 0.43, 0.94) if selected else Color(0.06, 0.18, 0.15, 0.94),
-			true
-		)
-		canvas.draw_rect(rect, Color(0.75, 0.91, 0.68, 0.92), false, 2.0 if selected else 1.0)
-		canvas.draw_string(
-			ThemeDB.fallback_font,
-			rect.position + Vector2(0.0, rect.size.y * 0.68),
-			str(presentation.get(
-				"confirmation_no_text" if button_index == 0 else "confirmation_yes_text",
-				""
-			)),
-			HORIZONTAL_ALIGNMENT_CENTER,
-			rect.size.x,
-			18,
-			Color(0.96, 0.95, 0.80)
+		_draw_node_modal_unified_button(
+			canvas, rect, {
+				"id": "confirmation_no" if button_index == 0 else "confirmation_yes",
+				"label": str(presentation.get(
+					"confirmation_no_text" if button_index == 0 else "confirmation_yes_text", ""
+				)),
+			}, button_index == 1,
+			maxf(0.001, float(presentation.get("content_scale", 1.0))),
+			{"hover_blend": 1.0 if selected else 0.0}, reduced_lod,
+			true, "guardian_spring_confirmation"
 		)
 
 
@@ -6529,7 +6548,9 @@ func _draw_guardian_spring_capsules(
 				rect,
 				action,
 				index == selected_index,
-				maxf(0.001, float(model.get("content_scale", 1.0)))
+				maxf(0.001, float(model.get("content_scale", 1.0))),
+				_node_modal_button_visual(model, index),
+				bool(render_context.get("node_modal_static_hud_lod", false))
 			)
 			continue
 		var active := bool(action.get("enabled", true))
@@ -6733,8 +6754,9 @@ func _draw_guardian_spring_capsule_status(
 func _draw_node_modal_page_controls(
 	canvas: CanvasItem,
 	model: Dictionary,
-	node_accent: Color,
-	content_scale: float
+	_node_accent: Color,
+	content_scale: float,
+	reduced_lod: bool = false
 ) -> void:
 	var page_count := maxi(1, int(model.get("page_count", 1)))
 	if page_count <= 1:
@@ -6764,26 +6786,29 @@ func _draw_node_modal_page_controls(
 		var enabled := bool(spec.get("enabled", false))
 		var hovered := direction == hovered_direction
 		var pressed := direction == pressed_direction
-		var fill := Color(0.95, 0.88, 0.70, 0.94) if enabled else Color(0.55, 0.50, 0.43, 0.32)
-		if hovered and enabled:
-			fill = fill.lerp(Color(node_accent, 0.90), 0.28)
-		if pressed and enabled:
-			fill = fill.darkened(0.12)
-		canvas.draw_rect(rect, fill, true)
-		canvas.draw_rect(
-			rect,
-			Color(node_accent, 0.94 if hovered or pressed else 0.68) if enabled else Color(0.30, 0.27, 0.24, 0.32),
-			false,
-			maxf(1.0, (2.4 if hovered or pressed else 1.5) * content_scale)
+		var visual_rect := Rect2(
+			Vector2(rect.get_center().x - 20.0 * content_scale, rect.position.y),
+			Vector2(40.0 * content_scale, rect.size.y)
 		)
+		var receipt: Dictionary = _campfire_unified_button_drawer.draw_chrome(
+			canvas, visual_rect, enabled, false, hovered, pressed, reduced_lod
+		)
+		receipt.merge({
+			"surface": "page_control", "action_id": "page_previous" if direction < 0 else "page_next",
+			"hit_rect": rect, "visual_rect": visual_rect, "enabled": enabled,
+			"glyph": str(spec.get("label", "")), "glyph_rect": rect,
+		})
+		_last_node_modal_button_draw_receipts.append(receipt)
+		# The 40px Vulkan sample retains a legible centered icon. Arrow controls
+		# deliberately use the glyph rect, not the text button's 34px side insets.
 		canvas.draw_string(
 			font,
-			rect.position + Vector2(0.0, rect.size.y * 0.73),
+			rect.position + Vector2(0.0, rect.size.y * 0.73 + (2.0 if pressed and enabled else 0.0)),
 			str(spec.get("label", "")),
 			HORIZONTAL_ALIGNMENT_CENTER,
 			rect.size.x,
 			maxi(12, int(round(24.0 * content_scale))),
-			INK if enabled else INK_SOFT
+			PAPER if enabled else Color(SEALED, 0.86)
 		)
 	var label_rect: Rect2 = model.get("page_label_rect", Rect2())
 	if label_rect.has_area():
@@ -8135,7 +8160,37 @@ func _draw_modal_action_row(
 	action: Dictionary,
 	selected: bool,
 	content_scale: float = 1.0,
-	visual_state: Dictionary = {}
+	visual_state: Dictionary = {},
+	reduced_lod: bool = false
+) -> void:
+	# Spring's leave and browse-return actions both retain the end_work ID.
+	var secondary := str(action.get("id", "")) == "end_work"
+	_draw_node_modal_unified_button(
+		canvas, rect, action, selected and not secondary,
+		content_scale, visual_state, reduced_lod
+	)
+
+
+func _node_modal_button_visual(model: Dictionary, index: int) -> Dictionary:
+	var visuals: Array = model.get("interaction_visuals", [])
+	if index < visuals.size() and visuals[index] is Dictionary:
+		return visuals[index] as Dictionary
+	return {
+		"hover_blend": 1.0 if index == int(model.get("hovered_index", -1)) else 0.0,
+		"pressed": index == int(model.get("pressed_index", -1)),
+	}
+
+
+func _draw_node_modal_unified_button(
+	canvas: CanvasItem,
+	rect: Rect2,
+	action: Dictionary,
+	primary: bool,
+	content_scale: float,
+	visual_state: Dictionary,
+	reduced_lod: bool,
+	centered: bool = false,
+	surface: String = "modal_action_row"
 ) -> void:
 	var visual_plan := build_modal_action_row_visual_plan(
 		rect,
@@ -8143,70 +8198,76 @@ func _draw_modal_action_row(
 		content_scale
 	)
 	var visual_rect: Rect2 = visual_plan.get("visual_rect", rect)
-	var hover_blend := float(visual_plan.get("hover_blend", 0.0))
-	var pressed := bool(visual_plan.get("pressed", false))
-	var pointer_strength := float(visual_plan.get("pointer_strength", 0.0))
-	var node_accent: Color = visual_state.get("node_accent", Color("f1ba62"))
 	var enabled := bool(action.get("enabled", true))
-	var fill := CINNABAR if selected and enabled else Color(PAPER_DEEP, 0.72)
-	var text_color := PAPER if selected and enabled else INK
-	if not enabled:
-		fill = Color(SEALED, 0.32)
-		text_color = Color(SEALED, 0.84)
-	if pointer_strength > 0.0:
-		canvas.draw_rect(
-			Rect2(
-				visual_rect.position + Vector2(2.0, 3.0) * content_scale,
-				visual_rect.size
-			),
-			Color(0.06, 0.04, 0.02, 0.24 * pointer_strength),
-			true
-		)
-	canvas.draw_rect(visual_rect, fill, true)
-	canvas.draw_rect(
-		visual_rect,
-		CINNABAR_DARK if selected else GOLD,
-		false,
-		(2.0 if selected else 1.0) * content_scale
+	var receipt: Dictionary = _campfire_unified_button_drawer.draw_chrome(
+		canvas, visual_rect, enabled, primary and enabled,
+		float(visual_plan.get("hover_blend", 0.0)) > 0.0,
+		bool(visual_plan.get("pressed", false)), reduced_lod
 	)
-	if pointer_strength > 0.0:
-		canvas.draw_rect(
-			visual_rect.grow(-float(visual_plan.get("border_inset", 4.0))),
-			Color(node_accent, 0.94 * pointer_strength),
-			false,
-			(1.0 + 1.4 * hover_blend + (0.5 if pressed else 0.0)) * content_scale
-		)
+	var label_rect: Rect2 = receipt.get("label_rect", Rect2())
+	var label := str(action.get("label", ""))
+	var cost := str(action.get("cost_text", ""))
+	var font := ThemeDB.fallback_font
+	var text_color := PAPER if enabled else Color(SEALED, 0.86)
+	var gap := 8.0 * content_scale if not cost.is_empty() else 0.0
+	var cost_size := _node_modal_fitted_font_size(
+		font, cost, maxi(9, int(round(14.0 * content_scale))),
+		label_rect.size.x * 0.35, label_rect.size.y
+	)
+	var cost_width := _node_modal_text_size(font, cost, cost_size).x
+	var label_width := maxf(1.0, label_rect.size.x - cost_width - gap)
+	var label_size := _node_modal_fitted_font_size(
+		font, label, maxi(10, int(round(16.0 * content_scale))),
+		label_width, label_rect.size.y
+	)
+	var baseline := label_rect.get_center().y + (
+		font.get_ascent(label_size) - font.get_descent(label_size)
+	) * 0.5
 	canvas.draw_string(
-		ThemeDB.fallback_font,
-		Vector2(
-			visual_rect.position.x + 10.0 * content_scale,
-			visual_rect.position.y + minf(25.0 * content_scale, visual_rect.size.y * 0.56)
-		),
-		str(action.get("label", "")),
-		HORIZONTAL_ALIGNMENT_LEFT,
-		maxf(52.0 * content_scale, visual_rect.size.x - 102.0 * content_scale),
-		maxi(10, int(round((14.0 if visual_rect.size.x < 400.0 * content_scale else 16.0) * content_scale))),
-		text_color
+		font, Vector2(label_rect.position.x, baseline), label,
+		HORIZONTAL_ALIGNMENT_CENTER if centered and cost.is_empty() else HORIZONTAL_ALIGNMENT_LEFT,
+		label_width, label_size, text_color
 	)
-	canvas.draw_string(
-		ThemeDB.fallback_font,
-		Vector2(
-			visual_rect.end.x - 88.0 * content_scale,
-			visual_rect.position.y + minf(25.0 * content_scale, visual_rect.size.y * 0.56)
-		),
-		str(action.get("cost_text", "")),
-		HORIZONTAL_ALIGNMENT_RIGHT,
-		78.0 * content_scale,
-		maxi(9, int(round((12.0 if visual_rect.size.x < 400.0 * content_scale else 14.0) * content_scale))),
-		text_color
-	)
-	var other_dim_amount := float(visual_plan.get("other_dim_amount", 0.0))
-	if other_dim_amount > 0.0:
-		canvas.draw_rect(
-			visual_rect.grow(-2.0 * content_scale),
-			Color(0.03, 0.025, 0.02, other_dim_amount),
-			true
+	if not cost.is_empty():
+		canvas.draw_string(
+			font, Vector2(label_rect.end.x - cost_width, label_rect.get_center().y + (
+				font.get_ascent(cost_size) - font.get_descent(cost_size)
+			) * 0.5), cost, HORIZONTAL_ALIGNMENT_RIGHT, cost_width, cost_size, text_color
 		)
+	# Keep the shop's existing draw budget receipt honest after replacing its
+	# two flat rectangles with nine texture-region draws.
+	var chrome_draw_ops := 9 if bool(receipt.get("nine_patch", false)) else 3
+	if not bool(receipt.get("nine_patch", false)) and not reduced_lod and enabled and str(receipt.get("state", "")) != "pressed":
+		chrome_draw_ops += 1
+	receipt.merge({
+		"surface": surface, "action_id": str(action.get("id", "")),
+		"label": label, "cost_text": cost, "enabled": enabled,
+		"hit_rect": rect, "visual_rect": visual_rect, "live_text": true,
+		"label_font_size": label_size, "label_available_width": label_width,
+		"label_measured_width": _node_modal_text_size(font, label, label_size).x,
+		"cost_measured_width": cost_width,
+		"draw_ops": chrome_draw_ops + 1 + (0 if cost.is_empty() else 1),
+		"label_top": baseline - font.get_ascent(label_size),
+		"label_bottom": baseline + font.get_descent(label_size),
+	})
+	_last_node_modal_button_draw_receipts.append(receipt)
+
+
+static func _node_modal_text_size(font: Font, text: String, size: int) -> Vector2:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size)
+
+
+static func _node_modal_fitted_font_size(
+	font: Font, text: String, preferred: int, width: float, height: float
+) -> int:
+	var size := preferred
+	while size > 1 and (
+		CharacterInfoOverlayTextUtils.measured_text_width(
+			_node_modal_text_size, font, text, size
+		) > width or font.get_height(size) > height
+	):
+		size -= 1
+	return size
 
 
 func _draw_route_aim(canvas: Object, flow: Object) -> void:
@@ -8781,6 +8842,7 @@ func _draw_fake_ending_teaser(canvas: CanvasItem, flow: Object) -> void:
 
 
 func _draw_ending_choice(canvas: CanvasItem, flow: Object) -> void:
+	_last_node_modal_button_draw_receipts.clear()
 	var model: Dictionary = (
 		flow.get_ending_choice_view_model()
 		if flow.has_method("get_ending_choice_view_model")
@@ -8799,9 +8861,12 @@ func _draw_ending_choice(canvas: CanvasItem, flow: Object) -> void:
 	for index in range(actions.size()):
 		var rect := Rect2(158.0, 382.0 + float(index) * 64.0, 444.0, 50.0)
 		var selected := index == selected_index
-		canvas.draw_rect(rect, CINNABAR if selected else Color(PAPER_DEEP, 0.76), true)
-		canvas.draw_rect(rect, CINNABAR_DARK, false, 2.0)
-		canvas.draw_string(font, Vector2(rect.position.x, rect.position.y + 33.0), str((actions[index] as Dictionary).get("label", "")), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 18, PAPER if selected else INK)
+		_draw_node_modal_unified_button(
+			canvas, rect, actions[index] as Dictionary, selected, 1.0,
+			{"hover_blend": 1.0 if selected else 0.0},
+			BattleRenderQuality.is_fps_cap_lod_active() or BattleRenderQuality.is_high_refresh_lod_active(),
+			true, "ending_choice"
+		)
 	canvas.draw_string(font, Vector2(132.0, 548.0), str(model.get("prompt", "")), HORIZONTAL_ALIGNMENT_CENTER, 496.0, 14, CINNABAR_DARK)
 
 
