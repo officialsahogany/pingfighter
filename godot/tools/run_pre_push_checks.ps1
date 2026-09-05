@@ -170,6 +170,8 @@ $focusedSmoke = @(
     "res://tests/tower_ascent_route_serve_smoke.gd",
     "res://tests/tower_ascent_route_wrap_escape_smoke.gd",
     "res://tests/tower_ascent_map_overlay_render_smoke.gd",
+    "res://tests/tower_ascent_map_overlay_input_smoke.gd",
+    "res://tests/character_info_lingpet_duration_bar_smoke.gd",
     "res://tests/lingpet_one_guardian_roster_smoke.gd",
     "res://tests/audio_import_uid_pair_smoke.gd",
     "res://tests/tower_ascent_12_floor_map_smoke.gd",

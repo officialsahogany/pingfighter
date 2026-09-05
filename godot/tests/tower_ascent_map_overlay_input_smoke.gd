@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/tower_floor_entry_title_production_smoke.gd"
 
 const BattleSceneInputController := preload(
 	"res://scripts/core/battle_scene_input_controller.gd"
@@ -16,7 +16,25 @@ const ProjectResourceLoader := preload(
 	"res://scripts/resources/project_resource_loader.gd"
 )
 
-var _failures: Array[String] = []
+var _pending_reward_previews := 0
+
+
+class ObservedFloorReveal:
+	extends "res://scripts/tower_ascent/tower_ascent_floor_reveal_state.gd"
+
+	var mutation_calls := Vector3i.ZERO
+
+	func begin_visible_animation() -> bool:
+		mutation_calls.x += 1
+		return super.begin_visible_animation()
+
+	func update(delta: float) -> bool:
+		mutation_calls.y += 1
+		return super.update(delta)
+
+	func cancel() -> void:
+		mutation_calls.z += 1
+		super.cancel()
 
 
 class FakeSelectionState:
@@ -167,15 +185,90 @@ func _run() -> void:
 	_verify_reward_choice_read_only_map_borrows_modal_lifecycle()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	ProjectResourceLoader.clear_caches()
-	await process_frame
-	await process_frame
-	if _failures.is_empty():
-		print("tower_ascent_map_overlay_input_smoke: ok")
-		quit(0)
+	await super._run()
+
+
+func _prepare_main_scene() -> void:
+	await super._prepare_main_scene()
+	_flow.set("_floor_reveal_state", ObservedFloorReveal.new())
+
+
+func _before_combat_return() -> void:
+	if _combat_returns == 0 and not _flow.is_floor_reveal_pending():
+		# Baseline 93350c065 finishes/cancels reveal before combat arrival.
+		# Explicit condition fixture: retain the first undisclosed floor across
+		# a real combat reward boundary, without changing production timing.
+		var fixture_run: Object = _flow.get("_run_state")
+		var fixture_reveal: Object = _flow.get("_floor_reveal_state")
+		var disclosed := int(fixture_run.get_revealed_floor())
+		_expect(fixture_reveal.begin_if_needed(disclosed + 1, disclosed), "pending reward condition fixture must arm an undisclosed floor")
+		print("[PendingRewardFixture] injected=true natural_baseline_pending=false target_floor=%d" % (disclosed + 1))
+	if not _flow.is_floor_reveal_pending():
 		return
-	for failure in _failures:
-		push_error(failure)
-	quit(1)
+	var reveal: ObservedFloorReveal = _flow.get("_floor_reveal_state")
+	var run_state: Object = _flow.get("_run_state")
+	var before: Dictionary = reveal.get_visual_model(run_state.get_revealed_floor())
+	_expect(not bool(before.active), "combat must preserve an unstarted floor reveal")
+	_expect(not _flow.open_map_overlay(_main, _registry), "pending reveal must still reject the interactive map")
+	var runtime: Object = _registry.get_instance("runtime_perk_state")
+	var catalog: Object = _registry.get_instance("runtime_perk_catalog")
+	runtime.set("pending_skill_choices", 1)
+	runtime.open_next_choice("smasher", catalog, true, _main, _registry)
+	_expect(runtime.is_choice_active(), "combat victory reward must open the production perk choice")
+	var selected_before := int(runtime.get("selected_index"))
+	var run_before: Dictionary = _flow.export_snapshot()
+	var calls_before := reveal.mutation_calls
+	var flash_active: bool = _flow.get("_route_arrival_flash_state").is_active()
+	_expect(not flash_active, "arrival flash must have completed before combat victory reward")
+	_send_production_key(KEY_M)
+	var opened: bool = _flow.is_map_overlay_active()
+	print("[PendingRewardPreview] pending=%s flash=%s choice=%s opened=%s" % [reveal.is_pending(), flash_active, runtime.is_choice_active(), opened])
+	_expect(opened and _flow.is_map_overlay_read_only(), "pending reward M must open read-only map through BattleSceneInputController")
+	if opened:
+		# Longer than the entire reveal: preview update/draw must consume none of it.
+		for _preview_frame in range(150):
+			_flow.update_selective(STEP, _main)
+		if _live:
+			_main.visible = true
+			_main.request_battle_redraw()
+			await process_frame
+			await RenderingServer.frame_post_draw
+			var capture := _viewport.get_texture().get_image()
+			var path := _output_dir.path_join("pending_reward_map_preview.png")
+			_expect(capture != null and capture.get_size() == CAPTURE_SIZE, "pending reward capture must use acceptance resolution")
+			if capture != null:
+				_expect(capture.save_png(path) == OK, "pending reward map capture must save")
+				print("[PendingRewardCapture] path=%s" % path)
+			_main.visible = false
+		_send_production_key(KEY_M)
+		for _close_frame in range(60):
+			_flow.update_selective(STEP, _main)
+	_expect(not _flow.is_map_overlay_active(), "reward M must close the pending preview")
+	_expect(reveal.get_visual_model(run_state.get_revealed_floor()) == before, "preview open/update/draw/close must preserve the complete reveal state")
+	_expect(reveal.mutation_calls == calls_before, "preview must call begin_visible_animation/update/cancel zero times")
+	_expect(_flow.export_snapshot() == run_before, "preview must preserve graph disclosure, route and gameplay RNG")
+	_expect(runtime.is_choice_active() and int(runtime.get("selected_index")) == selected_before, "closing preview must retain the reward selection")
+	_pending_reward_previews += 1
+	print("[PendingRewardPreserved] pending=%s progress=%s mutation_delta=%s" % [reveal.is_pending(), before.progress, reveal.mutation_calls - calls_before])
+	# Resume through the production reward completion boundary, then the parent
+	# route driver proves the pending floor receives exactly one full title.
+	var reward_choice: Dictionary = (runtime.get("current_choices") as Array)[selected_before]
+	runtime.call("_finish_successful_choice", str(reward_choice.get("id", "fb2-9-preview")), _main, _registry, null, reward_choice)
+	_expect(not runtime.is_choice_active(), "reward completion must release the choice before map return")
+
+
+func _send_production_key(keycode: Key) -> void:
+	BattleSceneInputController.new().handle_unhandled_input(
+		_key_event(keycode), _main, _registry, Callable(_main, "_get_module"),
+		{"battle_initialized": true, "stage_landing_intro_started": true}
+	)
+
+
+func _finish() -> void:
+	_expect(_pending_reward_previews > 0, "generated upper-floor combat must exercise the pending reward preview")
+	if _failures.is_empty():
+		print("tower_ascent_map_overlay_input_smoke: ok pending_reward_previews=%d" % _pending_reward_previews)
+	await super._finish()
 
 
 func _verify_combat_open_close_owns_modal_lifecycle() -> void:
@@ -305,6 +398,9 @@ func _verify_reward_choice_read_only_map_borrows_modal_lifecycle() -> void:
 	_send_key(KEY_ESCAPE, owner, registry, holder)
 	_expect(not flow.is_map_overlay_active(), "reward-choice ESC must close the map")
 	_expect(runtime.resume_calls == 0 and runtime.arm_calls == 0, "ESC close must also retain reward modal lifecycle ownership")
+	flow.call("_finish_map_overlay_close")
+	flow.get("_route_arrival_flash_state").begin("reward-flash-guard")
+	_expect(not flow.open_runtime_perk_choice_map_preview(owner, registry), "read-only preview must retain the active route-arrival flash guard")
 	flow.call("_reset_runtime_state")
 
 

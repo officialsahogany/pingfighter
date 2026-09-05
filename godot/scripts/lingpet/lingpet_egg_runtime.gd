@@ -2382,7 +2382,8 @@ func _build_runtime_snapshot_uncached() -> Dictionary:
 		defense_rate,
 		float(profile_surface.get("hit_gauge_gain", COMPANION_HIT_GAUGE_GAIN)),
 		appearance_rate,
-		effect_text
+		effect_text,
+		_current_profile.get_guardian_star_rating()
 	)
 	snapshot.merge(_switch_transition_state.get_snapshot(COMPANION_SWITCH_TRANSITION_SECONDS), true)
 	snapshot["guardian_transition"] = _guardian_transition_state.get_snapshot()

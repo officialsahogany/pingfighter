@@ -28,7 +28,7 @@ func _open_map_overlay(
 	if (
 		not TowerAscentFeatureFlags.is_vertical_slice_enabled()
 		or _map_overlay_active
-		or _floor_reveal_state.is_pending()
+		or (not read_only and _floor_reveal_state.is_pending())
 		or _route_arrival_flash_state.is_active()
 	):
 		return false

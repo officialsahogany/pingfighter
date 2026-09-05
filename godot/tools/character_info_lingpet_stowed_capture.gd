@@ -9,14 +9,14 @@ const CharacterInfoOverlay := preload("res://scripts/hud/character_info_overlay.
 const CharacterInfoOverlayLingpetPresenter := preload("res://scripts/hud/character_info_overlay_lingpet_presenter.gd")
 const CharacterInfoOverlayValueUtils := preload("res://scripts/hud/character_info_overlay_value_utils.gd")
 const LingpetEggRuntime := preload("res://scripts/lingpet/lingpet_egg_runtime.gd")
+const LingpetGuardianStarPresentation := preload("res://scripts/lingpet/lingpet_guardian_star_presentation.gd")
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 const RuntimePerkIconRenderer := preload("res://scripts/hud/runtime_perk_icon_renderer.gd")
 const SmasherSkillConfig := preload("res://scripts/characters/smasher_skill_config.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
-const VIEW_SIZE := Vector2i(1264, 964)
-const OUT_ROOT := "C:/Users/woduq/bosspong_backups/qa_evidence"
+const VIEW_SIZE := Vector2i(2020, 1246)
 
 
 class PermissiveOwner:
@@ -61,6 +61,10 @@ class OverlayCanvas:
 
 func _init() -> void:
 	call_deferred("_run")
+	create_timer(120.0).timeout.connect(func() -> void:
+		push_error("stowed TAB capture timed out")
+		quit(1)
+	)
 
 
 func _run() -> void:
@@ -108,16 +112,15 @@ func _run() -> void:
 		"lingpet_resonance_boost",
 		registry,
 		3,
-		4,
+		3,
 		"",
 		"lingpet_afterglow_leak",
 		0,
-		5
+		3
 	):
 		push_error("failed to activate the capture guardian")
 		quit(1)
 		return
-	runtime.add_affinity_points("hatch", {}, registry)
 	runtime.update(6.1, owner, registry)
 	runtime.set_duration_pool_for_tests(30.0, 60.0)
 	if not runtime.try_toggle_guardian_stow(owner, registry) or not runtime.is_guardian_stowed():
@@ -130,12 +133,16 @@ func _run() -> void:
 		3
 	)
 	CharacterInfoOverlayLingpetPresenter.merge_runtime_display_snapshot(panel_snapshot, runtime.get_snapshot())
+	var rating := int(panel_snapshot.get("guardian_star_rating", 0))
+	var tabs: Array = panel_snapshot.get("slot_tabs", [])
+	var tab_name := str((tabs[0] as Dictionary).get("name", "")) if not tabs.is_empty() else ""
 	if (
 		str(panel_snapshot.get("subtitle", "")) != "수납 중"
+		or rating < 3
+		or str(panel_snapshot.get("title", "")) != LingpetGuardianStarPresentation.format_name(tab_name, rating)
 		or int(panel_snapshot.get("companion_skill_level", 0)) != 3
-		or int(panel_snapshot.get("companion_passive_skill_level", 0)) != 4
+		or int(panel_snapshot.get("companion_passive_skill_level", 0)) != 3
 		or float(panel_snapshot.get("companion_defense_rate", 0.0)) <= 0.0
-		or float(panel_snapshot.get("affinity_next_requirement", 0.0)) <= 0.0
 	):
 		push_error("capture fixture did not preserve the stowed TAB display contract")
 		quit(1)
@@ -162,7 +169,10 @@ func _run() -> void:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var image: Image = viewport.get_texture().get_image()
-	var out_dir := "%s/lingpet_guardian_round2_%d_%d" % [OUT_ROOT, Time.get_ticks_usec(), OS.get_process_id()]
+	var out_dir := ProjectSettings.globalize_path("res://.godot/fb2_9_evidence/stowed_%d" % Time.get_ticks_usec())
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--output-dir="):
+			out_dir = argument.trim_prefix("--output-dir=")
 	var mkdir_error := DirAccess.make_dir_recursive_absolute(out_dir)
 	var output_path := "%s/stowed_tab.png" % out_dir
 	if mkdir_error != OK or image == null or image.is_empty() or image.save_png(output_path) != OK:
@@ -170,6 +180,7 @@ func _run() -> void:
 		quit(1)
 		return
 	print("character_info_lingpet_stowed_capture: ok")
+	print("[StowedGuardianCapture] rating=%d title=%s" % [rating, panel_snapshot.get("title", "")])
 	print("character_info_lingpet_stowed_capture: evidence=", output_path)
 	LanguageSettings.set_test_locale_override("")
 	runtime.reset_for_tests()

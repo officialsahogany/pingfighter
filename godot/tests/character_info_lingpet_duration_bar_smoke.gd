@@ -6,6 +6,7 @@ const BattleLoadingTips := preload("res://scripts/core/battle_loading_tips.gd")
 const CommonSkillCatalog := preload("res://scripts/characters/common_skill_catalog.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const LingpetEggRuntime := preload("res://scripts/lingpet/lingpet_egg_runtime.gd")
+const LingpetGuardianStarPresentation := preload("res://scripts/lingpet/lingpet_guardian_star_presentation.gd")
 const LingpetGuardianEnhanceOfferEngine := preload("res://scripts/lingpet/lingpet_guardian_enhance_offer_engine.gd")
 const LanguageSettingsData := preload("res://scripts/core/language_settings_data.gd")
 const Smoke := preload("res://tests/lingpet_egg_runtime_smoke.gd")
@@ -58,6 +59,15 @@ const STOW_DISPLAY_INVARIANT_KEYS := [
 ]
 
 var _failures: Array[String] = []
+
+
+class RatedOwner:
+	extends Smoke.FakeOwner
+
+	var lingpet_guardian_star_rating := 1
+	var ringpet_guardian_star_rating := 1
+	var lingpet_guardian_quality_score := 0.0
+	var ringpet_guardian_quality_score := 0.0
 
 
 func _init() -> void:
@@ -157,7 +167,7 @@ func _verify_runtime_snapshot_merge() -> void:
 
 
 func _verify_live_stowed_runtime_merge() -> void:
-	var owner := Smoke.FakeOwner.new()
+	var owner := RatedOwner.new()
 	owner.ai_mode = "champion"
 	owner.lingpet_owned_pet_ids = ["maribo"]
 	owner.owned_lingpet_ids = ["maribo"]
@@ -179,11 +189,11 @@ func _verify_live_stowed_runtime_merge() -> void:
 		"lingpet_resonance_boost",
 		registry,
 		3,
-		4,
+		3,
 		"maribo_bubble_trap",
 		"lingpet_afterglow_leak",
 		2,
-		5
+		3
 	), "live TAB fixture should activate Maribo with explicit active and passive levels")
 	runtime.update(6.1, owner, registry)
 	runtime.set_duration_pool_for_tests(30.0, 60.0)
@@ -200,8 +210,8 @@ func _verify_live_stowed_runtime_merge() -> void:
 	_expect(str(summoned_panel_snapshot.get("subtitle", "")) == "동행 중", "summoned TAB fixture should expose only the active status label")
 	_expect(summoned_skill_specs.size() == 3, "summoned TAB fixture should expose the available active slot and both passive slots")
 	_expect(int(summoned_panel_snapshot.get("companion_skill_level", 0)) == 3, "summoned TAB fixture should expose the real active level")
-	_expect(int(summoned_panel_snapshot.get("companion_passive_skill_level", 0)) == 4, "summoned TAB fixture should expose the real primary passive level")
-	_expect(int(summoned_panel_snapshot.get("companion_passive_skill_level_1", 0)) == 5, "summoned TAB fixture should expose the real second passive level")
+	_expect(int(summoned_panel_snapshot.get("companion_passive_skill_level", 0)) == 3, "summoned TAB fixture should expose the real primary passive level")
+	_expect(int(summoned_panel_snapshot.get("companion_passive_skill_level_1", 0)) == 3, "summoned TAB fixture should expose the real second passive level")
 	_expect(is_equal_approx(float(summoned_panel_snapshot.get("companion_defense_rate", 0.0)), 0.30), "summoned TAB fixture should expose Maribo's real defense rate")
 	_expect(is_equal_approx(float(summoned_panel_snapshot.get("companion_hit_gauge_gain", 0.0)), 40.0), "summoned TAB fixture should expose the real hit gauge gain")
 	_expect(runtime.try_toggle_guardian_stow(owner, registry), "live TAB fixture should consume the stow toggle")
@@ -222,11 +232,24 @@ func _verify_live_stowed_runtime_merge() -> void:
 	_expect(str(panel_snapshot.get("state", "")) == "companion", "runtime merge should restore the stowed companion panel")
 	_expect(str(panel_snapshot.get("pet_id", "")) == "maribo", "runtime merge should restore the stowed panel pet id")
 	_expect(str(panel_snapshot.get("subtitle", "")) == "수납 중", "stowed companion panel should use the approved subtitle")
-	_expect(_capture_display_values(panel_snapshot) == summoned_display_values, "real summoned-to-stowed path should preserve every TAB display value")
+	for key in STOW_DISPLAY_INVARIANT_KEYS:
+		_expect(panel_snapshot.get(key) == summoned_display_values.get(key), "stowed display invariant %s: summoned=%s stowed=%s" % [key, summoned_display_values.get(key), panel_snapshot.get(key)])
 	_expect(_build_display_stats(panel_snapshot) == summoned_stats, "real summoned-to-stowed path should preserve every rendered stats row")
 	_expect(CharacterInfoOverlayLingpetPresenter.get_skill_specs(panel_snapshot, Color(0.42, 0.96, 0.78)) == summoned_skill_specs, "real summoned-to-stowed path should preserve every skill card and level")
 	var slot_tabs: Array = panel_snapshot.get("slot_tabs", []) as Array
-	_expect(not slot_tabs.is_empty() and str(panel_snapshot.get("title", "")) == str((slot_tabs[0] as Dictionary).get("name", "")), "stowed panel title should resolve from the live roster tab")
+	var rating := int(runtime_snapshot.get("guardian_star_rating", 0))
+	_expect(rating >= 3, "stowed title fixture must have at least three stars")
+	var display: Dictionary = runtime_snapshot.get("character_info_display_snapshot", {})
+	_expect(int(display.get("guardian_star_rating", 0)) == rating, "ungated TAB display channel must carry the real guardian rating")
+	var tab_name := str((slot_tabs[0] as Dictionary).get("name", "")) if not slot_tabs.is_empty() else ""
+	_expect(not tab_name.is_empty() and str(panel_snapshot.get("title", "")) == LingpetGuardianStarPresentation.format_name(tab_name, rating), "stowed panel title must retain all stars from the live display snapshot")
+	print("[StowedGuardianTitle] rating=%d display_rating=%d title=%s" % [rating, int(display.get("guardian_star_rating", 0)), panel_snapshot.get("title", "")])
+	for fallback_rating in [4, 1]:
+		var fallback_panel := {"slot_tabs": [{"pet_id": "maribo", "name": tab_name}]}
+		if fallback_rating == 4:
+			fallback_panel["guardian_star_rating"] = fallback_rating
+		CharacterInfoOverlayLingpetPresenter.merge_runtime_display_snapshot(fallback_panel, {"state": "companion", "pet_id": "maribo", "guardian_stowed": true})
+		_expect(str(fallback_panel.get("title", "")) == LingpetGuardianStarPresentation.format_name(tab_name, fallback_rating), "legacy stowed title must use panel rating then one-star fallback")
 	var strip: Dictionary = CharacterInfoOverlayLingpetPresenter.get_duration_strip_state(panel_snapshot)
 	_expect(bool(strip.get("visible", false)), "live stowed panel should keep the duration strip visible")
 	_expect(bool(strip.get("stowed", false)), "live stowed panel should preserve the stowed marker")

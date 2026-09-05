@@ -211,7 +211,8 @@ func build_character_info_display_snapshot(
 	defense_rate: float,
 	hit_gauge_gain: float,
 	appearance_rate: float,
-	effect_text: String
+	effect_text: String,
+	guardian_star_rating: int = 1
 ) -> Dictionary:
 	if state != STATE_COMPANION or pet_id.strip_edges() == "":
 		return {}
@@ -223,6 +224,7 @@ func build_character_info_display_snapshot(
 	var second_passive_enabled := _skill_is_enabled(second_passive)
 	return {
 		"body": effect_text,
+		"guardian_star_rating": guardian_star_rating,
 		"gauge_gain_bonus_pct": gauge_gain_bonus_pct,
 		"companion_player_speed_bonus_pct": _skill_value(primary_passive, "player_speed_bonus_pct") if primary_passive_enabled else 0.0,
 		"companion_starpoint_tracking_chance_pct": _skill_value(primary_passive, "starpoint_tracking_chance_pct") if primary_passive_enabled else 0.0,

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const CharacterInfoOverlayTextLineCache := preload("res://scripts/hud/character_info_overlay_text_line_cache.gd")
+const LingpetGuardianStarPresentation := preload("res://scripts/lingpet/lingpet_guardian_star_presentation.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 
 const DURATION_METER_HEIGHT := 8.0
@@ -41,6 +42,8 @@ static func merge_runtime_snapshot(panel_snapshot: Dictionary, runtime_snapshot:
 
 
 static func _resolve_stowed_title(panel_snapshot: Dictionary, pet_id: String) -> String:
+	# The HUD-only display payload has already overridden the owner snapshot.
+	var rating := int(panel_snapshot.get("guardian_star_rating", 1))
 	var tabs_value: Variant = panel_snapshot.get("slot_tabs", [])
 	if tabs_value is Array:
 		for tab_value in tabs_value as Array:
@@ -51,8 +54,8 @@ static func _resolve_stowed_title(panel_snapshot: Dictionary, pet_id: String) ->
 				continue
 			var tab_name := str(tab.get("name", "")).strip_edges()
 			if tab_name != "":
-				return tab_name
-	return pet_id
+				return LingpetGuardianStarPresentation.format_name(tab_name, rating)
+	return LingpetGuardianStarPresentation.format_name(pet_id, rating)
 
 
 static func get_strip_state(snapshot: Dictionary) -> Dictionary:

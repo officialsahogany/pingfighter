@@ -182,11 +182,17 @@ func _drive_route(plan: Dictionary) -> void:
 			_expect(str(_flow.get_phase_name()) == "ROUTE_AIM", "node-modal ESC must return through production input")
 			_modal_returns += 1
 		elif phase == "COMBAT":
+			await _before_combat_return()
 			_expect(_flow.prepare_vertical_slice_combat(_main, {"registry": _registry}), "combat victory must preserve and prepare the generated run")
 			_expect(_flow.begin_vertical_slice(_main, _on_combat_arrival, {"registry": _registry}), "combat victory must re-enter ROUTE_AIM")
 			_combat_returns += 1
 		else:
 			return
+
+
+func _before_combat_return() -> void:
+	# Derived input seals can exercise reward modals on this same generated route.
+	pass
 
 
 func _on_combat_arrival(encounter: Dictionary) -> void:
