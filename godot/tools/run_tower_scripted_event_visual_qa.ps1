@@ -1,4 +1,5 @@
 param(
+    [switch]$EncounterCombat,
     [string]$GodotExe = "",
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 )
@@ -7,11 +8,20 @@ $ErrorActionPreference = "Stop"
 
 . (Join-Path $PSScriptRoot "assert_no_interactive_godot_game.ps1")
 $validationPriorityContext = $null
+$qaCaller = [System.Diagnostics.Process]::GetCurrentProcess()
+$qaOriginalPriority = $qaCaller.PriorityClass
 try {
     $validationPriorityContext = Assert-NoInteractiveGodotGame `
         -ProjectPath $ProjectPath `
         -OperationName "Tower scripted-event Vulkan visual QA" `
         -AllowDuringPlay
+    # Other isolated checkouts may be running a live game too. Keep this
+    # operation BelowNormal even when the same-project guard has no match.
+    $qaCaller.PriorityClass = 'BelowNormal'
+    if ($qaCaller.PriorityClass -ne 'BelowNormal') {
+        throw "Tower visual QA requires BelowNormal priority"
+    }
+    Write-Host "Tower visual QA priority verified: $($qaCaller.PriorityClass)"
 
     . (Join-Path $PSScriptRoot "resolve_godot_exe.ps1")
     . (Join-Path $PSScriptRoot "godot_output_classifier.ps1")
@@ -23,17 +33,49 @@ try {
     $logPath = Join-Path $logDir ("tower_scripted_event_visual_qa_{0}.log" -f $runToken)
 
     $previousErrorActionPreference = $ErrorActionPreference
+    $qaArguments = ""
+    if ($EncounterCombat) { $qaArguments = " --verbose -- --encounter-combat" }
     $ErrorActionPreference = "Continue"
     try {
-        $output = & $godot `
-            --path $ProjectPath `
-            --windowed `
-            --rendering-method mobile `
-            --rendering-driver vulkan `
-            --resolution 760x750 `
-            --log-file $logPath `
-            -s $qaPath 2>&1
-        $exitCode = $LASTEXITCODE
+        $startInfo = [Diagnostics.ProcessStartInfo]::new()
+        $startInfo.FileName = $godot
+        $startInfo.Arguments = ('--path "{0}" --windowed --rendering-method mobile --rendering-driver vulkan --resolution 760x750 --log-file "{1}" -s "{2}"' -f $ProjectPath.Replace('"', '\"'), $logPath.Replace('"', '\"'), $qaPath) + $qaArguments
+        $startInfo.UseShellExecute = $false
+        $startInfo.CreateNoWindow = $true
+        $startInfo.RedirectStandardOutput = $true
+        $startInfo.RedirectStandardError = $true
+        $startInfo.StandardOutputEncoding = [Text.UTF8Encoding]::new()
+        $startInfo.StandardErrorEncoding = [Text.UTF8Encoding]::new()
+        $qaProcess = [Diagnostics.Process]::new()
+        $qaProcess.StartInfo = $startInfo
+        if (-not $qaProcess.Start()) { throw "Could not start Tower visual QA" }
+        $stdoutTask = $qaProcess.StandardOutput.ReadToEndAsync()
+        $stderrTask = $qaProcess.StandardError.ReadToEndAsync()
+        $ownedIds = [Collections.Generic.HashSet[int]]::new()
+        $null = $ownedIds.Add($qaProcess.Id)
+        $prioritySamples = 0
+        while (-not $qaProcess.HasExited) {
+            # The console executable spawns the rendering executable. Some
+            # Windows environments change its priority after launch, so verify
+            # the owned process tree throughout the run, not just its parent.
+            foreach ($ownedId in @($ownedIds)) {
+                foreach ($child in @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$ownedId")) {
+                    if ($child.Name -like 'Godot*') { $null = $ownedIds.Add([int]$child.ProcessId) }
+                }
+                $ownedProcess = Get-Process -Id $ownedId -ErrorAction SilentlyContinue
+                if ($null -ne $ownedProcess -and -not $ownedProcess.HasExited) {
+                    $ownedProcess.PriorityClass = 'BelowNormal'
+                    if ($ownedProcess.PriorityClass -ne 'BelowNormal') { throw "Godot QA priority verification failed" }
+                    $prioritySamples += 1
+                }
+            }
+            $null = $qaProcess.WaitForExit(250)
+        }
+        $qaProcess.WaitForExit()
+        $output = ($stdoutTask.GetAwaiter().GetResult() + $stderrTask.GetAwaiter().GetResult()) -split "\r?\n"
+        $exitCode = $qaProcess.ExitCode
+        $qaProcess.Dispose()
+        Write-Host "Tower visual QA Godot priority verified: BelowNormal samples=$prioritySamples"
     }
     finally {
         $ErrorActionPreference = $previousErrorActionPreference
@@ -44,6 +86,15 @@ try {
     $seriousErrors = @($output | Where-Object {
         Test-GodotSeriousErrorLine -Line $_.ToString()
     })
+    if ($EncounterCombat) {
+        $encounterMarker = "tower_event_encounter_visual: windowed=1 vulkan=1 size=760x750 production_transition=1 podo_draw=1 scoreboard_name=1 restored_name=1"
+        if ($exitCode -ne 0 -or $seriousErrors.Count -gt 0 -or -not $outputText.Contains($encounterMarker) -or -not $outputText.Contains("tower_event_encounter_visual: ok")) {
+            Write-Host "Tower encounter visual QA log preserved for triage: $logPath"
+            throw "Tower encounter visual QA failed: exit=$exitCode serious_errors=$($seriousErrors.Count)"
+        }
+        Write-Host "Tower event-encounter Vulkan visual QA passed."
+        return
+    }
     $routeMarker = "tower_scripted_event_visual_qa: windowed=1 vulkan=1 size=760x750 production_modal_state=1 production_renderer=1 procedural_fallback=1 captures=12"
     $rectMarker = "tower_scripted_event_visual_qa: rects=portrait(42,118,220,354) nameplate(52,430,200,42) question(286,432,420,72) card(334,126,324,286) actions_y=526"
     $captureMarker = "tower_scripted_event_visual_qa: captures=first_host_priest_intro.png,first_host_priest_final_offer.png,dialogue_line_speaker.png,dialogue_line_monologue.png,dialogue_line_pose_switch.png,currency_spend.png,currency_gain.png"
@@ -84,4 +135,5 @@ try {
 }
 finally {
     Restore-GodotValidationPriority -Context $validationPriorityContext
+    $qaCaller.PriorityClass = $qaOriginalPriority
 }

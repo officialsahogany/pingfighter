@@ -122,6 +122,9 @@ func _run() -> void:
 		return
 
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
+	if "--encounter-combat" in OS.get_cmdline_user_args():
+		await _capture_encounter_combat()
+		return
 	_renderer = TowerAscentFlowRenderer.new(false)
 	_scripted_node = TowerAscentScriptedEventNode.new()
 	_modal_state = TowerAscentNodeModalState.new()
@@ -620,6 +623,215 @@ func _dictionary(value: Variant) -> Dictionary:
 
 func _fail(message: String) -> void:
 	_failures.append(message)
+
+
+class EncounterActorProbe:
+	extends "res://scripts/stages/stage1/stage1_boss_actor_renderer.gd"
+	var calls := 0
+	var texture_path := ""
+	var draw_state: Dictionary = {}
+	var suppress := false
+	func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
+		if suppress:
+			return
+		var selection: Dictionary = _select_sheet(context)
+		var texture: Variant = selection.get("texture")
+		draw_state = {"visible": context.get("paddle_hologram_should_draw"), "hologram": context.get("paddle_hologram_active"), "progress": context.get("paddle_hologram_progress"), "pos": context.get("boss_pos"), "size": context.get("boss_sprite_draw_size")}
+		if _is_pododaejang_variant(context) and texture is Texture2D:
+			calls += 1
+			texture_path = texture.resource_path
+		super.draw(canvas, context, shake_offset)
+
+
+class EncounterHeaderProbe:
+	extends "res://scripts/hud/scoreboard_overlay_header_renderer.gd"
+	var calls := 0
+	var name := ""
+	var name_rect := Rect2()
+	func draw(canvas: CanvasItem, board: Rect2, alpha: float, side: String, round_index: int, context: Dictionary, player_alpha: float = 1.0, boss_alpha: float = 1.0) -> void:
+		calls += 1
+		name = resolve_boss_name(context)
+		name_rect = Rect2(board.position + Vector2(board.size.x * 0.55, board.size.y * 0.17), Vector2(board.size.x * 0.27, board.size.y * 0.11))
+		super.draw(canvas, board, alpha, side, round_index, context, player_alpha, boss_alpha)
+
+
+func _capture_encounter_combat() -> void:
+	var fixture: GDScript = load("res://tests/tower_event_encounter_test_fixture.gd")
+	var flags: GDScript = load("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
+	var seed_value: int = fixture.Arrival.find_initial_question_route_seed("scripted_event")
+	flags.debug_set_vertical_slice_enabled(true)
+	var selection := root.get_node_or_null("GameSelectionState")
+	selection.set_character({"id": "viper", "runtime_id": "viper", "name": "세린"})
+	selection.set_stage(1, "dalji", false, "dalji")
+	selection.debug_set_tower_map_seed(seed_value)
+	selection.set_league_mode("champion")
+	selection.request_skip_battle_logo_once()
+	var packed: PackedScene = load("res://scenes/main.tscn")
+	var main: Node2D = packed.instantiate()
+	root.add_child(main)
+	current_scene = main
+	var registry: Object = main.get("gameplay_modules")
+	var warmup: Object = registry.get_instance("battle_boot_warmup_controller")
+	var boot_frames := 0
+	while not bool(warmup.get("boot_warmup_finished")) and boot_frames < 14400:
+		main.queue_redraw()
+		await process_frame
+		boot_frames += 1
+		if boot_frames % 1200 == 0:
+			print("tower_event_encounter_visual: boot_frames=%d step=%s" % [boot_frames, str(warmup.get("boot_warmup_step"))])
+	if not bool(warmup.get("boot_warmup_finished")):
+		_fail("normal battle boot warmup timed out")
+	main.call("_initialize_battle", false)
+	_encounter_skip_intros(main)
+	root.mode = Window.MODE_WINDOWED
+	root.size = VIEW_SIZE
+	DisplayServer.window_set_size(VIEW_SIZE)
+	DisplayServer.window_set_title("이벤트 조우 전투 검증 · 산적")
+	var flow: Object = registry.get_instance("tower_ascent_flow_owner")
+	var driver: Object = registry.get_instance("battle_scene_match_flow_driver")
+	var event_driver: Object = registry.get_instance("battle_scene_match_event_driver")
+	var callback := func(encounter: Dictionary) -> void:
+		driver.call("_finish_tower_boss_route", encounter, registry, main, Callable())
+	fixture.install_declaration(flow, "sanjeok")
+	if not fixture.begin(flow, callback, seed_value):
+		_fail("encounter QA could not reach the existing scripted event node")
+	else:
+		var choice: Dictionary = flow.execute_node_action(fixture.ACTION, "encounter-visual-choice")
+		if not bool(choice.get("accepted", false)):
+			_fail("encounter QA request rejected: %s" % str(choice.get("reason")))
+		fixture.drain(flow)
+		flow.update_selective(0.01)
+	if not event_driver.is_stage_transition_loading_active():
+		_fail("encounter request did not invoke production battle transition")
+	await _encounter_wait_transition(main, event_driver)
+	if int(main.get("current_stage")) != 1 or str(main.get("stage1_boss_variant")) != "podo":
+		_fail("production transition did not consume stage=1 variant=podo")
+	var actor: Object = registry.get_instance("stage1_actor_renderer")
+	var actor_probe := EncounterActorProbe.new()
+	actor.set("boss_renderer", actor_probe)
+	var scoreboard_renderer: Object = registry.get_instance("scoreboard_renderer")
+	var header_probe := EncounterHeaderProbe.new()
+	scoreboard_renderer.get("overlay_renderer").set("header_renderer", header_probe)
+	_encounter_freeze(main)
+	var battle_image := await _encounter_capture(main, "sanjeok_battle.png")
+	actor_probe.suppress = true
+	var absent_image := await _encounter_capture(main, "sanjeok_without_actor.png")
+	actor_probe.suppress = false
+	var changed := 0
+	if battle_image != null and absent_image != null:
+		changed = _count_changed_pixels(battle_image, absent_image, Rect2(260, 0, 240, 160), 0.04)
+	if actor_probe.calls == 0 or changed < 150 or not actor_probe.texture_path.contains("podo"):
+		_fail("actual podo sprite draw failed: calls=%d pixels=%d texture=%s state=%s" % [actor_probe.calls, changed, actor_probe.texture_path, str(actor_probe.draw_state)])
+	var scoreboard: Object = registry.get_instance("scoreboard_state")
+	scoreboard.start(2, 1, false, "player", 7)
+	scoreboard.set("timer", 0.7)
+	await _encounter_capture(main, "sanjeok_scoreboard.png")
+	if header_probe.calls == 0 or header_probe.name != "산적":
+		_fail("production scoreboard header did not draw the encounter name")
+	print("tower_event_encounter_visual: podo_draw_calls=%d actor_removed_changed_pixels=%d texture=%s header_draw_calls=%d header_name=%s name_rect=%s" % [actor_probe.calls, changed, actor_probe.texture_path, header_probe.calls, header_probe.name, str(header_probe.name_rect)])
+	var snapshot: Dictionary = flow.export_persistable_snapshot()
+	scoreboard.reset()
+	main.set_process(true)
+	main.set_physics_process(true)
+	if not flow.restore_snapshot(snapshot, callback, main, registry):
+		_fail("live encounter combat snapshot did not restore")
+	await _encounter_wait_transition(main, event_driver)
+	_encounter_freeze(main)
+	scoreboard.start(2, 1, false, "player", 7)
+	scoreboard.set("timer", 0.7)
+	header_probe.name = ""
+	await _encounter_capture(main, "sanjeok_restored_scoreboard.png")
+	if header_probe.name != "산적":
+		_fail("restored live scoreboard lost encounter name")
+	flags.debug_clear_vertical_slice_override()
+	LanguageSettings.set_test_locale_override("")
+	if _failures.is_empty():
+		print("tower_event_encounter_visual: windowed=1 vulkan=1 size=760x750 production_transition=1 podo_draw=1 scoreboard_name=1 restored_name=1")
+		print("tower_event_encounter_visual: captures=sanjeok_battle.png,sanjeok_scoreboard.png,sanjeok_restored_scoreboard.png")
+		print("tower_event_encounter_visual: ok")
+	else:
+		for failure in _failures:
+			push_error(failure)
+	# A real battle scene must retire threaded work through its normal owner.
+	main.set_process(true)
+	# Baseline prewarm can leave this unused host outside the tree. Invoke its
+	# existing cleanup explicitly in this standalone QA before clearing owners.
+	var mythic: Object = registry.get_cached_instance("mythic_item_runtime")
+	if mythic != null:
+		var field_renderer: Object = mythic.get("field_effect_renderer")
+		if field_renderer != null and field_renderer.has_method("tear_down_venom_mist_fx"):
+			field_renderer.tear_down_venom_mist_fx(true)
+	await process_frame
+	await process_frame
+	# Release the existing ritual host while its parent is stable. The baseline
+	# PREDELETE destructor otherwise detaches it inside the parent's exit_tree.
+	var presentation: Object = flow.get("_node_modal_state").get("_guardian_spring_presentation")
+	var ritual: Node = presentation.get("_ritual_fx_host")
+	if ritual != null and is_instance_valid(ritual):
+		ritual.call("detach_from_parent")
+		ritual.free()
+		presentation.set("_ritual_fx_host", null)
+	flow.call("_reset_runtime_state")
+	callback = Callable()
+	# Match the existing boss-entry QA's stable-parent retirement, invoking the
+	# production teardown before the actual tree removal begins.
+	main.call("_exit_tree")
+	main.set_script(null)
+	var coordinator := root.get_node_or_null("ApplicationQuitCoordinator")
+	coordinator.request_quit(0 if _failures.is_empty() else 1)
+
+
+func _encounter_skip_intros(main: Node) -> void:
+	var registry: Object = main.get("gameplay_modules")
+	var warmup: Object = registry.get_instance("battle_boot_warmup_controller")
+	warmup.set("boot_warmup_finished", true)
+	warmup.set("boot_warmup_step", 999)
+	for key in ["penguin_logo_intro", "stage_landing_intro", "stage_ball_spawn_intro"]:
+		var module: Object = registry.get_instance(key)
+		if module.has_method("reset"):
+			module.reset()
+		module.set("active", false)
+	registry.get_instance("stage_ball_spawn_intro").set("overlay_active", false)
+	var controller: Object = registry.get_instance("battle_scene_flow_controller")
+	controller.set("_battle_initialized", true)
+	controller.set("_stage_landing_intro_started", true)
+	controller.set("_ball_spawn_intro_started", true)
+
+
+func _encounter_wait_transition(main: Node2D, event_driver: Object) -> void:
+	var frames := 0
+	while event_driver.is_stage_transition_loading_active() and frames < 7200:
+		main.queue_redraw()
+		await process_frame
+		frames += 1
+		if frames % 600 == 0:
+			print("tower_event_encounter_visual: loading_frames=%d step=%s" % [frames, str(event_driver.get("_stage_transition_loading_work_step"))])
+	if event_driver.is_stage_transition_loading_active():
+		_fail("production encounter loading timed out")
+
+
+func _encounter_freeze(main: Node2D) -> void:
+	_encounter_skip_intros(main)
+	main.set("boss_pos", Vector2(325, 25))
+	main.set("player_pos", Vector2(310, 650))
+	main.set("ball_active", false)
+	main.set("waiting_for_serve", false)
+	main.set_process(false)
+	main.set_physics_process(false)
+
+
+func _encounter_capture(main: Node2D, file_name: String) -> Image:
+	for frame in range(4):
+		main.queue_redraw()
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var capture := root.get_texture().get_image()
+	if capture == null or capture.get_size() != VIEW_SIZE:
+		_fail("encounter capture must be 760x750")
+		return null
+	if capture.save_png(ProjectSettings.globalize_path(OUTPUT_DIR.path_join(file_name))) != OK:
+		_fail("could not save encounter capture")
+	return capture
 
 
 func _finish() -> void:

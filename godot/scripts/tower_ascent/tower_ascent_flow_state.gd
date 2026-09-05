@@ -79,6 +79,9 @@ const TowerAscentTaijiElderNode := preload(
 const TowerScriptedEventCatalog := preload(
 	"res://scripts/tower_ascent/tower_scripted_event_catalog.gd"
 )
+const TowerEventEncounterCatalog := preload(
+	"res://scripts/tower_ascent/tower_event_encounter_catalog.gd"
+)
 const TowerAscentScriptedEventNode := preload(
 	"res://scripts/tower_ascent/tower_ascent_scripted_event_node.gd"
 )
@@ -227,9 +230,7 @@ var _rest_node: Object = TowerAscentRestNode.new()
 var _question_node_pool: Object = TowerAscentQuestionNodePool.new()
 var _taiji_elder_node: Object = TowerAscentTaijiElderNode.new()
 var _scripted_event_catalog: Object = TowerScriptedEventCatalog.new()
-var _scripted_event_node: Object = TowerAscentScriptedEventNode.new(
-	_scripted_event_catalog
-)
+var _scripted_event_node: Object = _create_scripted_event_node()
 var _record_store: Object = TowerAscentRecordStore.new()
 var _ending_state: Object = TowerAscentEndingState.new()
 var _settlement_state: Object = TowerAscentSettlementState.new()
@@ -389,6 +390,12 @@ func get_tower_node_bgm_debug_state() -> Dictionary:
 
 func _make_resolution_id(node_id: String, resolution_kind: String) -> String:
 	return "%s:%s:%s" % [_run_state.get_run_id(), node_id, resolution_kind]
+
+func _create_scripted_event_node() -> Object:
+	var node := TowerAscentScriptedEventNode.new(_scripted_event_catalog)
+	node.set_encounter_resolver(TowerEventEncounterCatalog.resolve)
+	return node
+
 
 func _reset_selector() -> void:
 	_selector_position = SELECTOR_ORIGIN

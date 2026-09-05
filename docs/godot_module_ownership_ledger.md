@@ -11563,12 +11563,22 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   click selection is pointer focus only because selector-ball collision remains
   the authoritative route-commit owner. The chain must not lazy-create modules
   from `update_selective()` or `draw()`.
+- `tower_event_encounter_catalog.gd` owns the pure event encounter registry,
+  boot schema validation, and exact-id resolution to a localized display name
+  plus an already ported stage/variant. It owns no event descriptors or roster
+  slots; missing ids have no fallback.
+  `tower_event_encounter_localization.gd` owns the seven-locale display-name
+  table and Korean-key-based completeness check.
 - `tower_ascent_event_combat_lifecycle.gd` owns event combat dispatch, source-node
   modal return, victory transaction and retry presentation. The scripted event
   node retains id/source/resume/result and resolution ids in its existing
   state/history. `tower_ascent_defeat_resolver.gd` remains the gem policy owner,
   including recorded losses restored without a live scoreboard. Encounter
-  lookup is supplied by batch B; neither this lifecycle nor the match driver
+  lookup is installed at node creation by `tower_ascent_flow_state.gd`, which
+  retains that node across reset/restore. `battle_draw_playfield_scene_context.gd`
+  projects the cached flow's active encounter display name to the existing
+  scoreboard header override; ordinary boss names retain the catalog fallback.
+  Neither this lifecycle nor the match driver
   registers encounters or falls back to a roster slot for event ids.
 - `tower_ascent_flow_node_progress.gd` owns the creating prewarm pair for the
   node-modal cache-only render context. Tower begin, combat re-entry, and

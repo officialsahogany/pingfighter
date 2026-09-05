@@ -112,12 +112,33 @@
 출발 이벤트의 패배 대사를 보여 주고 같은 전투를 재시작한다. 보석이 없으면
 기존 런 패배 정산으로 간다. 패배 선택으로 행로를 건너뛸 수 없다.
 
-조우 id 해석은 배치 B가 소유한다. B는 flow의
-`set_event_combat_encounter_resolver(Callable)`에 해석기를 설치한다. 해석기는
-id 하나를 받아 `{encounter_id, stage, variant, ...표시 메타데이터}`를 반환한다.
+조우 id 해석은 `tower_event_encounter_catalog.gd`가 소유한다.
+`tower_ascent_flow_state.gd`가 이벤트 노드를 생성하면서 정적 `resolve`를 설치한다.
+리셋과 스냅샷 복원은 같은 노드를 유지하므로 저작자가 해석기를 주입할 필요가 없다.
+해석기는 id 하나를 받아
+`{encounter_id, display_name_key, display_name, stage, variant}`를 반환한다.
 일치하는 id와 이미 PORTED인 stage/variant 조합만 통과한다. 미설치·미등록·잘못된
 런타임 참조는 선택지를 닫으며 기본 보스로 대체하지 않는다. 전투 콜백에서도
 해석기를 다시 조회해 같은 id를 확인한다.
+
+등록된 조우는 다음과 같다. 조우 등록은 이벤트 대사·선택지 등록과 별개다.
+
+| 조우 id | 한국어 표시명 | 재사용 런타임 |
+|---|---|---|
+| `sanjeok` | 산적 | `stage=1`, `variant="podo"` (포도대장) |
+
+조우를 추가할 때는 카탈로그 `ENCOUNTERS`에 정확히 네 키
+`encounter_id`, `display_name_key`, `stage`, `variant`를 등록한다.
+딕셔너리 키와 `encounter_id`가 같아야 하며, 빈 id·결손 키·미지 키·PORTED가
+아닌 stage/variant 조합은 부팅 검증에서 거부된다. 표시명 키는
+`tower_event_encounter_localization.gd`의 한국어·영어·중국어·일본어·스페인어·
+브라질 포르투갈어·러시아어 표에 모두 추가한다. 보스 로스터 슬롯은 추가하지 않는다.
+
+표시 이름은 전투 점수판 헤더까지 전달되고 저장 복원 후에도 같은 조우 이름을
+사용한다. 일반 보스 노드의 이름은 기존 카탈로그를 따른다.
+**조우 등록은 배경·초상을 바꾸지 않는다.** 이벤트 모달 초상은 저작 descriptor의
+표현 지시가 담당하며, 산속 전투 배경은 아트가 준비된 뒤 별도 작업이다.
+조우 항목에는 배경·초상 필드를 넣지 않는다.
 
 방문 상태의 `combat` 안에 `encounter_id`, `source_node_id`, `resume_phase_id`,
 `result`와 `status`, `attempt`, `node_resolution_id`, 보상·대사 선언이 저장된다.
