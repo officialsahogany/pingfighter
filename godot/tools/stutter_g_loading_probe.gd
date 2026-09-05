@@ -286,6 +286,17 @@ func _collect_boot_classification(scene: Node) -> void:
 	_boot_diagnostics["measured_work_frames"] = int(_boot_diagnostics.get("measured_work_frames", 0)) + 1
 	if frame_work < 1000:
 		_boot_diagnostics["empty_work_frames"] = int(_boot_diagnostics.get("empty_work_frames", 0)) + 1
+		if warmup.has_method("get_empty_frame_wait_inventory"):
+			var inventory: Dictionary = warmup.get_empty_frame_wait_inventory(scene, calls)
+			var transition := root.get_node_or_null("BattleTransitionPrewarm")
+			if transition != null and transition.has_method("get_wait_diagnostics"):
+				inventory["transition_worker"] = transition.get_wait_diagnostics()
+			inventory["serial"] = serial
+			inventory["step_work_usec"] = frame_work
+			inventory["primary_label"] = sample.get("primary_label", "")
+			if not _boot_diagnostics.has("empty_wait_inventory"):
+				_boot_diagnostics["empty_wait_inventory"] = []
+			_boot_diagnostics["empty_wait_inventory"].append(inventory)
 	var groups: Dictionary = {}
 	for label in calls:
 		var total: Dictionary = _boot_step_totals.get(label, {"frames": 0, "calls": 0, "work_usec": 0})

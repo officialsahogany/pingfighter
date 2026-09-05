@@ -1,5 +1,8 @@
 extends RefCounted
 
+# The PSO node is instantiated only at its existing final render barrier.
+const BATTLE_PSO_PREWARMER_SCRIPT_PATH := "res://scripts/core/battle_pso_prewarmer.gd"
+
 # Only these lanes may execute ahead of the ordered boot frontier. Startup
 # and item initialization build detached module graphs and do not consume the
 # battle texture cache. Update/ball/draw keep their existing group order and

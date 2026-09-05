@@ -1,5 +1,7 @@
 extends RefCounted
 
+const LazyScripts := preload("res://scripts/characters/runtime_perk_lazy_script_registry.gd")
+
 const RuntimePerkRuntimeStateAccess := preload("res://scripts/characters/runtime_perk_runtime_state_access.gd")
 
 var _state: Object = null
@@ -14,7 +16,7 @@ var _modal_origin := ""
 
 func get_state() -> Object:
 	if _state == null:
-		_state = load("res://scripts/characters/mystic_dice_state.gd").new()
+		_state = load(LazyScripts.PATHS["mystic_dice"]).new()
 	return _state
 
 
@@ -368,5 +370,5 @@ func _get_roller() -> Object:
 
 func _get_paddle_effect() -> Object:
 	if _paddle_effect == null:
-		_paddle_effect = load("res://scripts/characters/mystic_dice_paddle_effect.gd").new()
+		_paddle_effect = load(LazyScripts.PATHS["mystic_dice_paddle"]).new()
 	return _paddle_effect

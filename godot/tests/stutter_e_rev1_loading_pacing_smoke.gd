@@ -299,7 +299,7 @@ func _verify_production_wiring() -> void:
 		"boot must hand non-first-frame result resources to the intro lane"
 	)
 	_expect(
-		loader_source.find("func harvest_batch(paths: Array[String])") >= 0
+		loader_source.find("func harvest_batch(paths: Array[String]") >= 0
 		and loader_source.find("var ready_paths: Array[String] = []") >= 0,
 		"batch harvesting must scan readiness without a one-item completion cap"
 	)

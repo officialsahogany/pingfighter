@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Diagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const LoadingCameoCatalog := preload("res://scripts/core/loading_cameo_catalog.gd")
 const LoadingCameoHost := preload("res://scripts/core/loading_cameo_host.gd")
@@ -24,6 +26,7 @@ var _completion_fade_started_msec: int = -1
 var _legacy_host_sweep_done := false
 var _tip_start_slot: int = -1
 var _asset_prewarm_step_index := 0
+var _first_loading_draw_recorded := false
 
 
 func build_snapshot(owner: Object, module_getter: Callable, context: Dictionary = {}) -> Dictionary:
@@ -55,6 +58,7 @@ func draw(
 ) -> void:
 	if canvas == null:
 		return
+	var diagnostic_started := Diagnostic.begin() if not _first_loading_draw_recorded else 0
 	if view_size.x <= 1.0 or view_size.y <= 1.0:
 		view_size = Vector2(1280.0, 720.0)
 	var perf_logger: Object = _get_module(module_getter, "battle_perf_logger")
@@ -104,6 +108,8 @@ func draw(
 		host.show_loading(view_size, tick_seconds, font, true)
 		_perf_end(perf_logger, "draw.loading.show_cameo", sample_start)
 	_perf_end(perf_logger, "draw.loading.total", total_start)
+	Diagnostic.finish(Diagnostic.Phase.FIRST_LOADING_DRAW, diagnostic_started)
+	_first_loading_draw_recorded = true
 
 
 func prewarm_assets() -> void:

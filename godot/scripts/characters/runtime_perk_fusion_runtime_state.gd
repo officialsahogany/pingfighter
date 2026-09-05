@@ -1,5 +1,7 @@
 extends RefCounted
 
+const LazyScripts := preload("res://scripts/characters/runtime_perk_lazy_script_registry.gd")
+
 const RuntimePerkRuntimeStateAccess := preload("res://scripts/characters/runtime_perk_runtime_state_access.gd")
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
@@ -19,7 +21,7 @@ var _test_offer_roll_override: Array = []
 
 func get_fusion_state() -> Object:
 	if _fusion_state == null:
-		_fusion_state = load("res://scripts/characters/perk_fusion_state.gd").new()
+		_fusion_state = load(LazyScripts.PATHS["fusion_state"]).new()
 	return _fusion_state
 
 
@@ -646,7 +648,7 @@ func reset() -> void:
 
 func _get_byproduct_runtime() -> Object:
 	if _byproduct_runtime == null:
-		_byproduct_runtime = load("res://scripts/characters/perk_fusion_byproduct_runtime.gd").new()
+		_byproduct_runtime = load(LazyScripts.PATHS["fusion_byproduct"]).new()
 	return _byproduct_runtime
 
 

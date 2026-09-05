@@ -1,5 +1,9 @@
 extends RefCounted
 
+const LazyScripts := preload("res://scripts/characters/runtime_perk_lazy_script_registry.gd")
+
+const LoadingDiagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
+
 const RuntimePerkEffectiveStatQuerySurface := preload("res://scripts/characters/runtime_perk_effective_stat_query_surface.gd")
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 
@@ -23,12 +27,15 @@ var _modal_preview_builds := 0
 
 
 func get_composite_projection(runtime_state: Object, catalog: Object = null) -> Dictionary:
+	var phase_started := LoadingDiagnostic.begin()
 	if runtime_state == null:
 		return {}
 	if catalog == null:
 		if _default_catalog == null:
 			_default_catalog = load("res://scripts/characters/runtime_perk_catalog.gd").new()
 		catalog = _default_catalog
+	LoadingDiagnostic.finish(32, phase_started, false, 0, "projection.catalog")
+	phase_started = LoadingDiagnostic.begin()
 	var runtime_skill_levels: Dictionary = _get_dictionary(runtime_state.get("runtime_skill_levels"))
 	var fusion_revision := 0
 	if runtime_state.has_method("get_perk_fusion_state"):
@@ -43,6 +50,8 @@ func get_composite_projection(runtime_state: Object, catalog: Object = null) -> 
 	var item_perk_level_bonus := int(runtime_state.get("item_perk_level_bonus"))
 	var ignition_aura_active := bool(runtime_state.get("viper_ignition_aura_active"))
 	var catalog_instance_id := catalog.get_instance_id() if catalog != null else 0
+	LoadingDiagnostic.finish(32, phase_started, false, 0, "projection.signature")
+	phase_started = LoadingDiagnostic.begin()
 	if _matches_projection_signature(
 		level_hash,
 		fusion_revision,
@@ -63,7 +72,9 @@ func get_composite_projection(runtime_state: Object, catalog: Object = null) -> 
 		catalog_instance_id,
 	])
 	if _perk_fusion_projector == null:
-		_perk_fusion_projector = load("res://scripts/characters/perk_fusion_display_projection.gd").new()
+		_perk_fusion_projector = load(LazyScripts.PATHS["fusion_projection"]).new()
+	LoadingDiagnostic.finish(32, phase_started, false, 0, "projection.projector")
+	phase_started = LoadingDiagnostic.begin()
 	_projection_builds += 1
 	var projection: Dictionary = _perk_fusion_projector.build(
 		runtime_skill_levels,
@@ -72,6 +83,7 @@ func get_composite_projection(runtime_state: Object, catalog: Object = null) -> 
 		_call_dictionary(runtime_state, "get_effective_runtime_skill_levels"),
 		_build_live_source_options(runtime_state)
 	)
+	LoadingDiagnostic.finish(32, phase_started, false, 0, "projection.build")
 	# Mystic Dice bonuses remain in the stat breakdown, but the source is now a
 	# consumed active item and must not occupy the acquired-Mugong/perk grid.
 	projection["cache_signature"] = cache_key

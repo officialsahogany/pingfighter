@@ -74,6 +74,8 @@ func prewarm_step() -> bool:
 	if _prewarm_texture_index >= all_paths.size():
 		_prewarm_texture_index = 0
 		return true
+	if ProjectResourceLoader.is_boot_texture_batch_enabled():
+		ProjectResourceLoader.request_texture_group_threaded(all_paths.slice(_prewarm_texture_index))
 	var result := ProjectResourceLoader.prewarm_texture_threaded_step(
 		str(all_paths[_prewarm_texture_index]),
 		"",

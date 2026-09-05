@@ -75,8 +75,7 @@ static func prewarm_step() -> bool:
 		return true
 	var card_path := str(_prewarm_paths[_prewarm_path_index])
 	if ProjectResourceLoader.is_boot_texture_batch_enabled():
-		for index in range(_prewarm_path_index, mini(_prewarm_paths.size(), _prewarm_path_index + 8)):
-			ProjectResourceLoader.request_texture_threaded_batch(_prewarm_paths[index])
+		ProjectResourceLoader.request_texture_group_threaded(_prewarm_paths.slice(_prewarm_path_index))
 	if not _prewarm_texture_path_step(card_path):
 		return false
 	_prewarm_path_index += 1

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Diagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
+
 const BattleSceneReadyLifecycle := preload("res://scripts/core/battle_scene_ready_lifecycle.gd")
 const BattleSceneSelectionStartupLifecycle := preload("res://scripts/core/battle_scene_selection_startup_lifecycle.gd")
 const BattleSceneTeardownLifecycle := preload("res://scripts/core/battle_scene_teardown_lifecycle.gd")
@@ -47,7 +49,9 @@ func _configure_battle_window(owner: Object, module_getter: Callable) -> void:
 
 
 func _prewarm_first_draw_loading(owner: Object, module_getter: Callable) -> void:
+	var diagnostic_started := Diagnostic.begin()
 	var perf_logger: Object = _get_module(module_getter, "battle_perf_logger")
+	Diagnostic.finish(Diagnostic.Phase.PERF_LOGGER_LOOKUP, diagnostic_started)
 	var sample_start := _perf_begin(perf_logger)
 	# These lookups used to sit inside or immediately above the first visible
 	# draw. Materialize scripts/instances here; disk asset work remains staged.

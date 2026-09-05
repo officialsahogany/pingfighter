@@ -135,16 +135,21 @@ var boot_warmup_last_frame_classification: Dictionary = {}
 var independent_cache_completed: Dictionary = {}
 var independent_cache_details: Dictionary = {}
 var completed_script_cache: Dictionary = {}
+var _character_info_dependency_keys: Array = []
 
 # These entries only build detached module graphs / resource caches. They do
 # not apply update/ball/draw contexts, attach runtime nodes, or start intro/PSO.
-const INDEPENDENT_CACHE_KEYS := ["active_item_runtime", "mythic_item_runtime",
+const INDEPENDENT_CACHE_KEYS := ["battle_textures", "active_item_runtime", "mythic_item_runtime",
+	"dalji_vision_chosik_state", "gaksital_vision_chosik_state", "cheongringwi_vision_chosik_state",
 	"lingpet_egg_runtime", "runtime_perk_state", "weather_event_renderer",
-	"smasher_overdrive_state", "lingpet_rail_card", "perk_overlay_assets", "active_assets", "guardian_egg_assets"]
+	"smasher_overdrive_state", "lingpet_rail_card", "perk_overlay_assets", "active_assets", "guardian_egg_assets", "stage_landing_intro", "mythic_cinematic_assets", "character_info_assets"]
 const INDEPENDENT_RESOURCE_KEYS := {
+	"battle_textures": ["battle_resources", "stage_ball_spawn_intro"],
 	"perk_overlay_assets": ["runtime_perk_icon_renderer", "runtime_perk_overlay_renderer"],
 	"active_assets": ["active_item_hud_visuals"],
 	"guardian_egg_assets": ["lingpet_acquire_cutin_overlay_host"],
+	"mythic_cinematic_assets": ["mythic_item_runtime"],
+	"character_info_assets": ["character_info_overlay"],
 }
 
 
@@ -259,8 +264,10 @@ func run_boot_warmup_step(
 	var should_advance := true
 	match boot_warmup_step:
 		0:
+			var step_zero_started := LoadingDiagnostic.begin()
 			if owner is Node and not BootScriptQueue.active:
 				EntryScriptPrewarm.start(str(owner.get("selected_character_type")), _get_current_stage(owner), (owner as Node).get_tree())
+			LoadingDiagnostic.finish(LoadingDiagnostic.Phase.BOOT_STEP0_REGISTRATION, step_zero_started)
 			_request_early_boot_module_scripts(module_getter)
 			var loading_renderer: Object = _get_module(module_getter, "battle_loading_screen_renderer")
 			if loading_renderer != null and loading_renderer.has_method("prewarm_assets_step"):
@@ -528,6 +535,8 @@ func _run_independent_cache_work(owner: Object, module_getter: Callable, deadlin
 	work: Dictionary, calls: Dictionary) -> void:
 	if not (owner is Node) or OS.has_environment("STUTTER_H_REV1_DISABLE_READY_WORK_FIXTURE"):
 		return
+	if _is_pso_prewarmer_node_alive(owner):
+		return
 	var waiting: Dictionary = {}
 	var progressed := true
 	var calls_left := BOOT_WARMUP_MAX_STEPS_PER_FRAME
@@ -542,6 +551,30 @@ func _run_independent_cache_work(owner: Object, module_getter: Callable, deadlin
 			var module: Object
 			if key == "active_assets" and not independent_cache_completed.has("active_item_runtime"):
 				continue
+			if key == "mythic_cinematic_assets" and not independent_cache_completed.has("mythic_item_runtime"):
+				continue
+			if key == "character_info_assets" and (not independent_cache_completed.has("active_item_runtime") or not independent_cache_completed.has("mythic_item_runtime") or not independent_cache_completed.has("runtime_perk_state")):
+				continue
+			if key == "character_info_assets" or key.ends_with("_vision_chosik_state"):
+				if _character_info_dependency_keys.is_empty():
+					var update_plan := EntryScriptPrewarm.UpdatePlan.new()
+					var character := str(owner.get("selected_character_type"))
+					_character_info_dependency_keys = BattleBootWarmupPlan.get_selected_character_runtime_module_keys(character)
+					_character_info_dependency_keys.append_array(update_plan.get_player_control_context_keys(character))
+					_character_info_dependency_keys.append_array(update_plan.get_effects_context_keys(owner))
+					_character_info_dependency_keys.append_array(update_plan.get_match_flow_context_keys(owner))
+				var info_ready := true
+				if key == "character_info_assets" and BootScriptQueue.active:
+					for path in EntryScriptPrewarm.LazyScripts.PATHS.values():
+						BootScriptQueue.enqueue(str(path), false)
+						if not BootScriptQueue.is_ready(str(path), true):
+							info_ready = false
+				for dependency in _character_info_dependency_keys:
+					_request_threaded_module_script(module_getter, str(dependency))
+					if not _is_threaded_module_script_ready(module_getter, str(dependency)):
+						info_ready = false
+				if not info_ready:
+					continue
 			var dependencies_ready := true
 			for dependency in INDEPENDENT_RESOURCE_KEYS.get(key, []):
 				_request_threaded_module_script(module_getter, str(dependency))
@@ -574,18 +607,30 @@ func _run_independent_cache_work(owner: Object, module_getter: Callable, deadlin
 			var complete := true
 			if key == "lingpet_rail_card":
 				complete = bool(module.call("prewarm_lingpet_rail_cache_step"))
+			elif key == "battle_textures":
+				complete = bool(module.prewarm_battle_texture_resources_step(owner, module_getter))
+				var resources := _peek_cached_module(module_getter, "battle_resources")
+				independent_cache_details[key] = str(resources.get_transition_texture_prewarm_debug_label()) if resources != null and resources.has_method("get_transition_texture_prewarm_debug_label") else "instance"
 			elif key == "perk_overlay_assets":
 				complete = bool(module.call("prewarm_runtime_perk_overlay_assets_step", module_getter))
 			elif key == "active_assets":
 				complete = bool(module.call("prewarm_active_item_runtime_resources_step", module_getter))
 			elif key == "guardian_egg_assets":
 				complete = bool(module.call("_prewarm_guardian_egg_cutin_assets_step", module_getter))
+			elif key == "mythic_cinematic_assets":
+				# Static sheets only. The cinematic host stays behind step 17.
+				var mythic := _peek_cached_module(module_getter, "mythic_item_runtime")
+				complete = mythic != null and bool(mythic.prewarm_acquisition_cinematic_assets_step())
+			elif key == "character_info_assets":
+				complete = bool(module.prewarm_character_info_resources_step(owner, module_getter))
+			elif key == "stage_landing_intro":
+				complete = bool(module.prewarm_assets_step(int(owner.get("current_stage"))))
 			elif key == "active_item_runtime" or key == "mythic_item_runtime":
 				if module.has_method("prewarm_initialization_step"):
 					complete = bool(module.prewarm_initialization_step(true, true))
 			elif module.has_method("prewarm_assets_step"):
 				complete = bool(module.prewarm_assets_step())
-			if INDEPENDENT_RESOURCE_KEYS.has(key):
+			if INDEPENDENT_RESOURCE_KEYS.has(key) and key != "battle_textures":
 				independent_cache_details[key] = str(module.get("stage_runtime_prewarm_detail_label"))
 				module.set("stage_runtime_prewarm_detail_label", previous_resource_detail)
 			work[label] = int(work.get(label, 0)) + Time.get_ticks_usec() - started
@@ -695,6 +740,29 @@ func _is_waiting_on_frame_gated_work(
 	if not made_progress and _is_threaded_prewarm_in_flight(module_getter):
 		return true
 	return _is_pso_prewarmer_node_alive(owner)
+
+
+func get_empty_frame_wait_inventory(owner: Object, calls: Dictionary) -> Dictionary:
+	# Invoked after the recorded work interval by the diagnostic probe. This
+	# reports observable owners; it does not infer disk/compile-lock/GPU time
+	# from an asynchronous IN_PROGRESS status.
+	var remaining: Array[String] = []
+	var polled: Array[String] = []
+	for key in INDEPENDENT_CACHE_KEYS:
+		if independent_cache_completed.has(key):
+			continue
+		if key == "smasher_overdrive_state" and str(owner.get("selected_character_type")) != "smasher":
+			continue
+		remaining.append(key)
+		for label in calls:
+			if str(label).begins_with("ready_cache." + key + "."):
+				polled.append(key)
+				break
+	return {"independent_remaining": remaining, "independent_polled": polled,
+		"script_engine_requests": BootScriptQueue.in_flight.keys(),
+		"script_not_admitted": BootScriptQueue.pending.size(),
+		"resources": ProjectResourceLoader.get_boot_wait_diagnostics(),
+		"pso_render_wait": _is_pso_prewarmer_node_alive(owner)}
 
 
 func _request_threaded_module_script(
@@ -820,19 +888,37 @@ func _is_pso_prewarmer_node_alive(owner: Object) -> bool:
 	return prewarmer != null and is_instance_valid(prewarmer) and not prewarmer.is_queued_for_deletion()
 
 
-func run_logo_intro_warmup_step(_module_getter: Callable) -> void:
+func run_logo_intro_warmup_step(module_getter: Callable) -> void:
 	if boot_warmup_finished:
-		return
-	if boot_warmup_step > 1:
 		return
 	match boot_warmup_step:
 		0:
-			pass
+			var registration_started := LoadingDiagnostic.begin()
+			boot_warmup_step += 1
+			LoadingDiagnostic.finish(LoadingDiagnostic.Phase.BOOT_STEP0_REGISTRATION,
+				registration_started, false, 0, "logo_entry_already_registered")
 		1:
 			# begin() already owns logo preparation on the only path that reaches
 			# this active-logo branch; do not repeat it during the animation.
-			pass
-	boot_warmup_step += 1
+			boot_warmup_step += 1
+	if not module_getter.is_valid() or OS.has_environment("STUTTER_H_REV2_DISABLE_LOGO_CACHE_FIXTURE"):
+		return
+	var owner: Object = module_getter.get_object()
+	if not (owner is Node):
+		return
+	# The logo clock/animation and all ordered boot barriers stay unchanged.
+	# Its otherwise idle frames may build the same detached caches used by the
+	# loading scheduler. No initialize_battle, context apply, node/PSO or redraw
+	# completion is admitted here. Use the visible-animation 8ms budget.
+	var started := Time.get_ticks_usec()
+	var work: Dictionary = {}
+	var calls: Dictionary = {}
+	_get_resource_prewarm_controller(module_getter)
+	ProjectResourceLoader.begin_boot_texture_batch()
+	_run_independent_cache_work(owner, module_getter, started + BOOT_WARMUP_FRAME_BUDGET_USEC, work, calls)
+	ProjectResourceLoader.end_boot_texture_batch()
+	_record_boot_warmup_frame_classification(BOOT_WARMUP_FRAME_CLASS_OTHER,
+		started, "logo_independent_cache", work, calls)
 
 
 func _prewarm_module_group(owner: Object, module_getter: Callable, group_name: String) -> void:

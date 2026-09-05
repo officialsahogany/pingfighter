@@ -202,7 +202,8 @@ func _verify_actual_transition(character: String) -> void:
 		if not done:
 			await process_frame
 	_expect(done, "real transition must complete for " + character)
-	_expect(peak_pending >= 2 and peak_pending <= Loader.BOOT_TEXTURE_BATCH_LIMIT, "real boot consumer must use a bounded parallel request window")
+	var request_limit := Loader.BOOT_TEXTURE_BATCH_LIMIT if OS.has_environment("STUTTER_H_REV2_DISABLE_SIZED_TEXTURES_FIXTURE") else Loader.BOOT_TEXTURE_SIZED_BATCH_LIMIT
+	_expect(peak_pending >= 2 and peak_pending <= request_limit, "real boot consumer must use the configured bounded parallel request window")
 	var viper_calls := 0
 	for path in Loader.boot_texture_request_paths:
 		if "viper_subculture" in str(path):

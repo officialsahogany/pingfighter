@@ -24,7 +24,7 @@ func get_cached_script(path: String, label: String):
 	if ResourceLoader.exists(path) or FileAccess.file_exists(path):
 		var diagnostic_started := LoadingDiagnostic.begin()
 		var script = load(path)
-		LoadingDiagnostic.finish(5, diagnostic_started)
+		LoadingDiagnostic.finish(5, diagnostic_started, false, 0, path)
 		script_cache[path] = script
 		return script
 	push_warning("Missing %s script at %s" % [label, path])

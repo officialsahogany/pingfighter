@@ -964,10 +964,38 @@ harvesting, request-only lookahead, and parallel intro preparation.
 H keeps that display contract and gives the boot controller an explicit
 dependency plan for useful work during resource waits. Detached startup/item
 graphs may advance while textures wait; update/ball/draw preserve group order,
-and battle initialization waits for the entire frontier. The loader's boot
-scope defaults to an eight-request texture batch. Ordered consumers use the
+and battle initialization waits for the entire frontier. H rev2 admits up to
+24 texture requests within a 64MiB imported-storage window, allowing one
+oversized resource alone. These bytes describe stored resources, not decoded
+RAM or VRAM. Metadata preparation is budgeted, grouped sheets request larger
+prepared entries first, and the original eight-slot behavior remains a reverse
+fixture. Ordered consumers use the
 shared terminal harvester; a foreign cache write cannot release a request,
 and cancellation transfers pending requests to the existing detached owner.
+
+The menu's root-owned `battle_transition_prewarm.gd` prepares the main PackedScene
+and its first-draw script roots asynchronously. It shares the global eight-script
+request window with `boot_script_request_queue.gd`; queue consumers adopt its
+scripts only after its terminal get. One persistent worker serializes complete
+script roots; consumers adopt only fully completed preload graphs. Requests
+come from the boot/update plans, helper registries, and selected character/stage
+catalog entries. Runtime perk lazy owners and prewarm share
+`runtime_perk_lazy_script_registry.gd` as their path authority. Actual consumer
+urgency is forwarded to the worker's remaining queue. Battle registries retain
+their detached RefCounted instance workers; catalog entries whose native base
+is Node/Control stop at script readiness. Their scene owner creates and attaches
+the nodes on the main thread. Selection application also stays there. The logo callback
+can advance independent detached caches with the ordinary 8ms budget while its
+authored animation clock runs. Ordered context application, node attachment,
+intro/PSO and completion barriers remain in the boot controller.
+The independent character-info cache waits for the update plan's state scripts;
+step 17 retains the cinematic/node creation and current-scene bindings. The PSO
+script path belongs to the warmup plan and is requested before result services;
+its node and rendered-frame barriers retain their original order. Boot
+ESC and gamepad pause are consumed before inactive modal construction; system
+fullscreen/audio shortcuts and post-boot input routing remain available.
+Audio header/intake validation runs in the existing terminal batch harvester
+and its result stays with the originating boot audio job.
 Other callers retain the single-slot fallback API. The cinematic runtime
 builds its already-prepared node graph during loading on the main thread;
 the existing worker path remains available as a reverse fixture. This changes

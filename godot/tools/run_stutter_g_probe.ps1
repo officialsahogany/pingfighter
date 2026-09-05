@@ -9,6 +9,7 @@ param(
     [ValidateRange(0,120)][double]$DwellSeconds=1,
     [ValidateSet('smasher','viper')][string]$Character='smasher',
     [switch]$DisableH,
+    [ValidateSet('keep','transition_off','sized_textures_off','consumer_scripts_off','logo_cache_off')][string]$HRev2Variant='keep',
     [ValidateSet('keep','result_subthreads','script_subthreads_off','early_scripts_off','early_audio_off','ready_work_off','audio_harvest_batch_off')][string]$HRev1Variant='keep',
     [switch]$PreflightOnly,
     [ValidateRange(0,43200)][int]$WaitSeconds = 0
@@ -109,6 +110,13 @@ try {
         audio_harvest_batch_off='STUTTER_H_REV1_DISABLE_AUDIO_HARVEST_BATCH_FIXTURE'
     }
     if ($HRev1Variant -ne 'keep') { $psi.EnvironmentVariables[$hRev1Flags[$HRev1Variant]]='1' }
+    $hRev2Flags=@{
+        transition_off='STUTTER_H_REV2_DISABLE_TRANSITION_PREWARM_FIXTURE'
+        sized_textures_off='STUTTER_H_REV2_DISABLE_SIZED_TEXTURES_FIXTURE'
+        consumer_scripts_off='STUTTER_H_REV2_DISABLE_CONSUMER_SCRIPTS_FIXTURE'
+        logo_cache_off='STUTTER_H_REV2_DISABLE_LOGO_CACHE_FIXTURE'
+    }
+    if ($HRev2Variant -ne 'keep') { $psi.EnvironmentVariables[$hRev2Flags[$HRev2Variant]]='1' }
     if ($DisableH) {
         $psi.EnvironmentVariables['STUTTER_H_DISABLE_INDEPENDENT_WORK_FIXTURE']='1'
         $psi.EnvironmentVariables['STUTTER_H_DISABLE_TEXTURE_BATCH_FIXTURE']='1'

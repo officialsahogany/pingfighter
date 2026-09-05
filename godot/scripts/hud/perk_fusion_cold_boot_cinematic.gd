@@ -1,5 +1,7 @@
 extends Node2D
 
+const Diagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
+
 # 콜드부트 시네마틱 Node2D 호스트(CB3) — mythic v2 패턴 포크. 타임라인/
 # 프레젠테이션 플랜(CB1/CB2)의 스냅샷과 1회성 전이 이벤트를 외부 update
 # 드라이버가 밀어 넣는다(_process 없음 — 모달 물리 정지 중에도 같은
@@ -129,7 +131,9 @@ static func prewarm_assets_step() -> bool:
 		if not FileAccess.file_exists(path) and not ResourceLoader.exists(path):
 			_prewarm_asset_index += 1
 			return false
+		var started := Diagnostic.begin()
 		var result := ProjectResourceLoader.prewarm_texture_threaded_step(path, "", "", ProjectResourceLoader.THREADED_TEXTURE_PREWARM_MAX_MSEC, ProjectResourceLoader.THREADED_TEXTURE_PREWARM_MAX_POLLS, false, true)
+		Diagnostic.finish(Diagnostic.Phase.FUSION_TEXTURE, started, false, 0, path)
 		if not bool(result.get("done", false)):
 			return false
 		var texture := result.get("texture", null) as Texture2D
@@ -138,7 +142,9 @@ static func prewarm_assets_step() -> bool:
 		_prewarm_asset_index += 1
 		return false
 	if _icon_renderer == null:
+		var started := Diagnostic.begin()
 		_icon_renderer = RuntimePerkIconRenderer.new()
+		Diagnostic.finish(Diagnostic.Phase.FUSION_ICON_INSTANCE, started)
 	_assets_prewarmed = true
 	_prewarm_asset_index = 0
 	return true

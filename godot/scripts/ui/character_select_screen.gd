@@ -6,6 +6,8 @@ signal back_requested
 
 const CharacterSelectData := preload("res://scripts/ui/character_select_data.gd")
 const BattleEntryScriptPrewarm := preload("res://scripts/core/battle_entry_script_prewarm.gd")
+const BattleTransitionPrewarm := preload("res://scripts/resources/battle_transition_prewarm.gd")
+const LoadingDiagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
 const CharacterSelectLayout := preload("res://scripts/ui/character_select_layout.gd")
 const CharacterSelectConfirmIntroState := preload(
 	"res://scripts/ui/character_select_confirm_intro_state.gd"
@@ -168,6 +170,7 @@ var gamepad_menu_horizontal_latch: int = 0
 var gamepad_menu_vertical_latch: int = 0
 var locked_character_feedback_timer: float = 0.0
 var entry_background_prewarm: Object = BattleEntryBackgroundPrewarm.new()
+var _battle_scene_transition_started := false
 var _battle_perf_live_gate: Object = null
 var _battle_perf_live_gate_active := false
 var _live_gate_idle_boundary_emitted := false
@@ -216,6 +219,10 @@ func _ready() -> void:
 	characters = LanguageSettings.localize_character_list(CharacterSelectData.get_characters())
 	_refresh_visible_indices()
 	_load_selection_state()
+	if not Engine.is_editor_hint():
+		# The menu's instantiated preload graph is complete before its art loads.
+		BattleTransitionPrewarm.Scripts.seal_external_graph(get_script())
+		BattleTransitionPrewarm.begin(get_tree(), battle_scene_path, _selected_character_runtime_type(), _selected_entry_stage_id())
 	_prepare_hover_state()
 	_load_hwangyeokjeon_chrome_assets()
 	_load_portraits()
@@ -355,7 +362,7 @@ func _selected_character_runtime_type() -> String:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or _battle_scene_transition_started:
 		return
 	if event is InputEventMouseMotion:
 		_update_hover_from_mouse(event.position)
@@ -426,7 +433,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or _battle_scene_transition_started:
 		return
 	if _handle_bgm_toggle_input(event):
 		return
@@ -942,7 +949,7 @@ func _update_preview_layout() -> void:
 
 
 func _confirm_selection() -> void:
-	if Engine.is_editor_hint() or _confirm_intro_state.active:
+	if Engine.is_editor_hint() or _confirm_intro_state.active or _battle_scene_transition_started:
 		return
 	if selected_index < 0 or selected_index >= characters.size():
 		return
@@ -1291,10 +1298,33 @@ func _on_confirm_intro_exit_flash_finished() -> void:
 
 
 func _change_to_battle_scene(scene_path: String) -> void:
-	if scene_path == "" or not is_inside_tree() or get_tree() == null:
+	if scene_path == "" or not is_inside_tree() or get_tree() == null or _battle_scene_transition_started:
 		return
-	_audio_controller.play_battle_entry(get_tree())
-	get_tree().change_scene_to_file(scene_path)
+	_battle_scene_transition_started = true
+	var tree := get_tree()
+	var transition := BattleTransitionPrewarm.begin(tree, scene_path, _selected_character_runtime_type(), _selected_entry_stage_id())
+	if transition != null:
+		while not transition.is_ready(scene_path):
+			await tree.process_frame
+			if not is_inside_tree():
+				return
+	_audio_controller.play_battle_entry(tree)
+	var total_started := LoadingDiagnostic.begin()
+	var started := LoadingDiagnostic.begin()
+	var packed: PackedScene = transition.get_scene(scene_path) if transition != null else null
+	if packed == null:
+		packed = load(scene_path) as PackedScene
+	LoadingDiagnostic.finish(LoadingDiagnostic.Phase.PACKED_LOAD, started)
+	if packed == null:
+		_battle_scene_transition_started = false
+		return
+	started = LoadingDiagnostic.begin()
+	var next_scene := packed.instantiate()
+	LoadingDiagnostic.finish(LoadingDiagnostic.Phase.INSTANTIATE, started)
+	started = LoadingDiagnostic.begin()
+	tree.change_scene_to_node(next_scene)
+	LoadingDiagnostic.finish(LoadingDiagnostic.Phase.COMMIT_SCENE, started)
+	LoadingDiagnostic.finish(LoadingDiagnostic.Phase.MENU_CHANGE, total_started)
 
 
 func _prepare_click_motion_voice(character: Dictionary) -> void:

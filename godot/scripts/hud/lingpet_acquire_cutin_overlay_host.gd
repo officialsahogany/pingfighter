@@ -20,6 +20,7 @@ extends RefCounted
 
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+var _boot_pet_asset_paths: Array[String] = []
 
 const DEFAULT_PET_ID := "maribo"
 const FALLBACK_CUTIN_ART_PATH := "res://assets/sprites/lingpet/maribo_cutin_art.png"
@@ -320,6 +321,16 @@ func prewarm_pet_assets_step(
 	_pet_texture_prewarm_pet_id = ""
 	_pet_texture_prewarm_index = 0
 	return true
+
+
+func request_boot_pet_asset_group(pet_ids: Array[String]) -> void:
+	if _boot_pet_asset_paths.is_empty():
+		for pet_id in pet_ids:
+			for visual_key in CUTIN_PREWARM_VISUAL_KEYS:
+				var path := LingpetCatalog.get_visual_path(pet_id, str(visual_key))
+				if not path.is_empty() and not _boot_pet_asset_paths.has(path):
+					_boot_pet_asset_paths.append(path)
+	ProjectResourceLoader.request_texture_group_threaded(_boot_pet_asset_paths)
 
 
 func _prewarm_visual_label_suffix(visual_key: String) -> String:

@@ -1,6 +1,9 @@
 extends RefCounted
 
 const WarmupPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
+const BootScripts := preload("res://scripts/resources/boot_script_request_queue.gd")
+const LazyScripts := preload("res://scripts/characters/runtime_perk_lazy_script_registry.gd")
+const EntryPlan := preload("res://scripts/core/battle_entry_script_prewarm.gd")
 
 const CharacterInfoLingpetPrewarmFilter := preload("res://scripts/hud/character_info_lingpet_prewarm_filter.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
@@ -80,7 +83,7 @@ const TOWER_START_CARD_STATE_MODULE_KEY := "tower_start_card_state"
 const MODULE_PHASE_SLOW_LOG_USEC := 50_000
 const SUBSTEP_TIME_BUDGET_USEC := 8000
 const SUBSTEP_MAX_CALLS_PER_BATCH := 128
-const BATTLE_PSO_PREWARMER_SCRIPT_PATH := "res://scripts/core/battle_pso_prewarmer.gd"
+const BATTLE_PSO_PREWARMER_SCRIPT_PATH := WarmupPlan.BATTLE_PSO_PREWARMER_SCRIPT_PATH
 const DEFERRED_RUNTIME_PREWARM_REVERSE_FIXTURE_ENV := (
 	"STUTTER_E_DISABLE_DEFERRED_RUNTIME_PREWARM_FIXTURE"
 )
@@ -148,6 +151,8 @@ var battle_lingpet_overflow_choice_assets_prewarmed := false
 var battle_guardian_egg_cutin_assets_prewarmed := false
 var battle_guardian_egg_cutin_prewarm_pet_ids: Array[String] = []
 var battle_guardian_egg_cutin_prewarm_pet_index := 0
+var _perk_overlay_node_prewarm_step := 0
+var _perk_overlay_asset_caches_prewarmed := false
 var battle_stage_clear_result_shell_prewarmed: bool = false
 var battle_stage_clear_result_prewarmed: bool = false
 var battle_stage_clear_result_prewarmed_for := ""
@@ -161,6 +166,7 @@ var stage_runtime_prewarm_detail_label: String = ""
 var stage_runtime_tower_prewarm_step_index: int = 0
 var required_module_script_wait_in_flight: bool = false
 var required_module_instance_ready_by_key: Dictionary = {}
+var registered_consumer_ref_counted_by_key: Dictionary = {}
 var victory_highlight_frame_lane_prewarmed := false
 var battle_pso_prewarmer_attached: bool = false
 var battle_pso_prewarmer_stage_ids: Dictionary = {}
@@ -482,6 +488,13 @@ func is_waiting_on_required_module_script() -> bool:
 
 func prewarm_stage_runtime_resources_step(owner: Object, module_getter: Callable, wait_for_frame_gated_pso: bool = true) -> bool:
 	required_module_script_wait_in_flight = false
+	if BootScripts.active:
+		var dependencies_ready := true
+		for key in EntryPlan.collect_registered_consumer_keys(_get_selected_character_type(owner), _get_current_stage(owner)):
+			if not prewarm_registered_consumer_step(module_getter, str(key)):
+				dependencies_ready = false
+		if not dependencies_ready:
+			return false
 	var current_stage: int = _get_current_stage(owner)
 	var prewarm_key := _get_stage_runtime_prewarm_key(owner, current_stage)
 	# Frame capture owns match-scoped resources while this controller's stage
@@ -650,6 +663,8 @@ func _prewarm_guardian_egg_cutin_assets_step(
 	if host == null or not host.has_method("prewarm_pet_assets_step"):
 		battle_guardian_egg_cutin_assets_prewarmed = true
 		return true
+	if ProjectResourceLoader.is_boot_texture_batch_enabled() and host.has_method("request_boot_pet_asset_group"):
+		host.request_boot_pet_asset_group(battle_guardian_egg_cutin_prewarm_pet_ids)
 	var pet_id := str(
 		battle_guardian_egg_cutin_prewarm_pet_ids[
 			battle_guardian_egg_cutin_prewarm_pet_index
@@ -1182,7 +1197,9 @@ func _attach_battle_pso_prewarmer(owner: Object) -> void:
 		return
 	battle_pso_prewarmer_attached = true
 	battle_pso_prewarmer_stage_ids[stage_id] = true
+	var script_started := ProjectResourceLoader.LoadingDiagnostic.begin()
 	var prewarmer_script: Variant = load(BATTLE_PSO_PREWARMER_SCRIPT_PATH)
+	ProjectResourceLoader.LoadingDiagnostic.finish(5, script_started, false, 0, BATTLE_PSO_PREWARMER_SCRIPT_PATH)
 	if not (prewarmer_script is Script):
 		return
 	var prewarmer: Node2D = prewarmer_script.new()
@@ -1192,6 +1209,10 @@ func _attach_battle_pso_prewarmer(owner: Object) -> void:
 
 
 func _run_battle_pso_prewarmer_step(owner: Object) -> bool:
+	if BootScripts.active:
+		BootScripts.enqueue(BATTLE_PSO_PREWARMER_SCRIPT_PATH, false)
+		if not BootScripts.is_ready(BATTLE_PSO_PREWARMER_SCRIPT_PATH, true):
+			return false
 	var stage_id: int = max(1, _get_current_stage(owner))
 	if owner == null or not (owner is Node) or not (owner as Node).is_inside_tree():
 		return true
@@ -1711,7 +1732,15 @@ func prewarm_runtime_perk_overlay_resources_step(owner: Object, module_getter: C
 
 
 func prewarm_runtime_perk_overlay_assets_step(module_getter: Callable) -> bool:
-	if battle_runtime_perk_overlay_prewarmed:
+	if BootScripts.active:
+		var scripts_ready := true
+		for path in LazyScripts.PATHS.values():
+			BootScripts.enqueue(path, false)
+			if not BootScripts.is_ready(path, true):
+				scripts_ready = false
+		if not scripts_ready:
+			return false
+	if _perk_overlay_asset_caches_prewarmed:
 		return true
 	# 파법호신결 결계 마법진 절차 조각 베이크(부트 로딩 프레임 — draw 밖).
 	# 스텝당 픽셀 예산이 걸린 행 밴드 사다리라 로딩 프레임을 통째로 잡지 않는다.
@@ -1743,44 +1772,57 @@ func prewarm_runtime_perk_overlay_assets_step(module_getter: Callable) -> bool:
 			return false
 	elif overlay_renderer != null and overlay_renderer.has_method("prewarm_assets"):
 		overlay_renderer.prewarm_assets()
+	_perk_overlay_asset_caches_prewarmed = true
 	return true
 
 
 func _finish_runtime_perk_overlay_nodes(owner: Object, module_getter: Callable) -> bool:
+	# Each host keeps its production creation/binding path. Yield between hosts
+	# so several independent shader/particle pipelines cannot share one frame.
+	var diagnostic_started := ProjectResourceLoader.LoadingDiagnostic.begin()
+	var complete := _finish_runtime_perk_overlay_node_step(owner, module_getter)
+	ProjectResourceLoader.LoadingDiagnostic.finish(
+		ProjectResourceLoader.LoadingDiagnostic.Phase.OVERLAY_NODE,
+		diagnostic_started, false, 0, str(_perk_overlay_node_prewarm_step))
+	if not complete:
+		return false
+	_perk_overlay_node_prewarm_step += 1
+	if _perk_overlay_node_prewarm_step < 4:
+		stage_runtime_prewarm_detail_label = "overlay_nodes.%d" % _perk_overlay_node_prewarm_step
+		return false
+	battle_runtime_perk_overlay_prewarmed = true
+	return true
+
+
+func _finish_runtime_perk_overlay_node_step(owner: Object, module_getter: Callable) -> bool:
+	match _perk_overlay_node_prewarm_step:
+		0:
+			return _finish_runtime_perk_overlay_icons_and_dice(owner, module_getter)
+		1:
+			_ensure_perk_fusion_spellbreaker_ward_fx_host(owner, _get_module(module_getter, "runtime_perk_state"))
+		2:
+			_ensure_perk_fusion_reverb_fx_host(owner, _get_module(module_getter, "runtime_perk_state"))
+		3:
+			var frame: Object = _get_module(module_getter, "battle_scene_overlay_frame_controller")
+			if frame != null and frame.has_method("prewarm_angel_blessing_runtime_nodes"):
+				return bool(frame.prewarm_angel_blessing_runtime_nodes(owner))
+	return true
+
+
+func _finish_runtime_perk_overlay_icons_and_dice(owner: Object, module_getter: Callable) -> bool:
 	var icon_renderer: Object = _get_module(module_getter, "runtime_perk_icon_renderer")
 	# 융합 재료쌍 합성 텍스처 프리웜(부트 로딩 프레임 — draw 밖): 세이브
 	# 복원으로 이미 융합을 보유한 매치가 첫 표시 프레임에서 합성 히치를
 	# 겪지 않게 한다.
 	if icon_renderer != null and icon_renderer.has_method("prewarm_fusion_pair_icons_for_state"):
+		var pair_started := ProjectResourceLoader.LoadingDiagnostic.begin()
 		icon_renderer.prewarm_fusion_pair_icons_for_state(_get_module(module_getter, "runtime_perk_state"))
+		ProjectResourceLoader.LoadingDiagnostic.finish(32, pair_started, false, 0, "fusion_pair_icons")
 	# 신비의 주사위 패들 오라 분리형 스크린 호스트: 상태는 바인딩된 호스트만
 	# 반환하고 드로어는 조회 전용이라, 여기(부트 로딩 프레임 — draw 밖)서
 	# 씬에 부착·바인딩하지 않으면 실게임에서 오라가 렌더되지 않는다.
 	# 호스트는 배틀 씬의 자식으로 붙어 씬 해제와 함께 정리된다.
 	_ensure_mystic_dice_paddle_fx_host(owner, _get_module(module_getter, "runtime_perk_state"))
-	# 결계 셰이더·파티클 분리형 호스트: 상태는 바인딩된 호스트만 반환하고
-	# 드로어는 조회 전용이라, 여기서 씬에 부착·바인딩하지 않으면 실게임에서
-	# 셰이더/파티클 겹이 영영 렌더되지 않는다(GRT-063). 조각 베이크는 이미
-	# 이 스텝의 선두 사다리가 끝냈다.
-	_ensure_perk_fusion_spellbreaker_ward_fx_host(
-		owner,
-		_get_module(module_getter, "runtime_perk_state")
-	)
-	# 잔향 분리형 호스트: 결계와 같은 소유 체인(GRT-063). 조각 베이크는 이 스텝의
-	# 선두 사다리가 끝냈다.
-	_ensure_perk_fusion_reverb_fx_host(
-		owner,
-		_get_module(module_getter, "runtime_perk_state")
-	)
-	var overlay_frame_controller: Object = _get_module(module_getter, "battle_scene_overlay_frame_controller")
-	if (
-		overlay_frame_controller != null
-		and overlay_frame_controller.has_method("prewarm_angel_blessing_runtime_nodes")
-		and not bool(overlay_frame_controller.prewarm_angel_blessing_runtime_nodes(owner))
-	):
-		stage_runtime_prewarm_detail_label = "angel_runtime_nodes"
-		return false
-	battle_runtime_perk_overlay_prewarmed = true
 	return true
 
 
@@ -1796,8 +1838,15 @@ func _ensure_mystic_dice_paddle_fx_host(owner: Object, runtime_perk_state: Objec
 		var bound_host: Node = runtime_perk_state.get_mystic_dice_paddle_fx_host()
 		if bound_host != null and is_instance_valid(bound_host) and bound_host.is_inside_tree():
 			return
-	var host: Node = load("res://scripts/characters/mystic_dice_paddle_fx_host.gd").new()
+	var started := ProjectResourceLoader.LoadingDiagnostic.begin()
+	var script: Script = load(LazyScripts.PATHS["mystic_dice_host"])
+	ProjectResourceLoader.LoadingDiagnostic.finish(32, started, false, 0, "dice_script")
+	started = ProjectResourceLoader.LoadingDiagnostic.begin()
+	var host: Node = script.new()
+	ProjectResourceLoader.LoadingDiagnostic.finish(32, started, false, 0, "dice_instance")
+	started = ProjectResourceLoader.LoadingDiagnostic.begin()
 	(owner as Node).add_child(host)
+	ProjectResourceLoader.LoadingDiagnostic.finish(32, started, false, 0, "dice_attach")
 	runtime_perk_state.bind_mystic_dice_paddle_fx_host(host)
 
 
@@ -2108,6 +2157,28 @@ func _require_threaded_module_script_ready(module_getter: Callable, key: String)
 	_log_slow_module_phase(key, "ready_poll", Time.get_ticks_usec() - poll_started_usec)
 	required_module_script_wait_in_flight = not is_ready
 	return is_ready
+
+
+func prewarm_registered_consumer_step(module_getter: Callable, key: String) -> bool:
+	if required_module_instance_ready_by_key.has(key):
+		return true
+	if not registered_consumer_ref_counted_by_key.has(key):
+		if not _require_threaded_module_script_ready(module_getter, key):
+			return false
+		var spec: Dictionary = EntryPlan.Catalog.new().get_spec(key)
+		var script_path := str(spec.get("path", ""))
+		var script: Script = BootScripts.scripts.get(script_path) as Script
+		if script == null:
+			script = ResourceLoader.get_cached_ref(script_path) as Script
+		if script == null:
+			return false
+		registered_consumer_ref_counted_by_key[key] = ClassDB.is_parent_class(script.get_instance_base_type(), "RefCounted")
+	# Catalogs also register Control/Node scripts. Their scene owner must create
+	# and attach them; the RefCounted worker/cache does not own detached Nodes.
+	if not bool(registered_consumer_ref_counted_by_key[key]):
+		required_module_instance_ready_by_key[key] = true
+		return true
+	return _require_threaded_module_instance_ready(module_getter, key)
 
 
 func _require_threaded_module_instance_ready(module_getter: Callable, key: String) -> bool:

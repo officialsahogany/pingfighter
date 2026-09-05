@@ -1,7 +1,56 @@
 """Score exclusive H loading legs; preserve contaminated runs as evidence."""
 import argparse
+import csv
 import json
 from pathlib import Path
+
+
+def transition_evidence(directory, loading):
+    events_path = directory / "events.tsv"
+    wall_path = directory / "wall_frames.tsv"
+    if not events_path.exists() or not wall_path.exists():
+        return {"observed": False}
+    with events_path.open(encoding="utf-8-sig") as stream:
+        events = list(csv.DictReader(stream, delimiter="\t"))
+    phases = {}
+    for event in events:
+        if event["label"].startswith(("transition.", "entry.")):
+            elapsed = (int(event["end_usec"]) - int(event["start_usec"])) / 1000
+            phases.setdefault(event["label"], []).append(elapsed)
+    draws = [int(event["end_usec"]) for event in events
+             if event["label"] == "transition.first_loading_draw"]
+    # Close after the actual render-server submission following the loading
+    # draw, then include the next wall-frame boundary (engine delta is capped).
+    renders = [int(event["end_usec"]) for event in events if event["label"] == "render_server_frame"
+               and draws and int(event["start_usec"]) >= min(draws)]
+    with wall_path.open(encoding="utf-8-sig") as stream:
+        walls = list(csv.DictReader(stream, delimiter="\t"))
+    presented = next((int(row["mono_usec"]) for row in walls
+                      if renders and int(row["mono_usec"]) >= min(renders)), None)
+    confirm = loading.get("selection_confirm_poll_usec", 0)
+    selected = [int(row["wall_usec"]) / 1000 for row in walls
+                if presented and confirm < int(row["mono_usec"]) <= presented]
+    warmup = loading.get("boot_warmup_finished_poll_usec", 0)
+    sync_loads = [{"path": event.get("resource_path", ""),
+                   "ms": (int(event["end_usec"]) - int(event["start_usec"])) / 1000}
+                  for event in events if event["label"] == "script_load_sync"
+                  and confirm <= int(event["start_usec"]) < warmup]
+    worker = [event for event in events if event["label"] == "transition.bootstrap_harvest"
+              and event["worker"] == "1"]
+    serial_ms = sum(int(event["end_usec"]) - int(event["start_usec"]) for event in worker) / 1000
+    before_confirm_ms = sum(max(0, min(confirm, int(event["end_usec"])) - int(event["start_usec"]))
+                            for event in worker) / 1000
+    return {"observed": bool(selected), "presented_mono_usec": presented,
+            "confirm_to_first_loading_frames": len(selected),
+            "confirm_to_first_loading_max_ms": max(selected, default=None),
+            "phases_ms": phases,
+            "sync_script_loads": sorted(sync_loads, key=lambda row: -row["ms"]),
+            "loading_sync_script_max_ms": max((row["ms"] for row in sync_loads), default=0),
+            "serial_worker_measured_ms": serial_ms,
+            "serial_worker_before_confirm_ms": before_confirm_ms,
+            "serial_worker_residual_ms": serial_ms - before_confirm_ms,
+            "serial_worker_note": "Measured serialized root loading, including parser/dependency/I/O waits; not isolated compiler CPU or an unconditional hardware lower bound.",
+            "note": "Inclusive nested phase timings; do not sum them. Rendering submission is not a monitor photodiode measurement."}
 
 
 def coverage(details):
@@ -82,6 +131,18 @@ def score(loading, run):
             "note": "Substep frame counts overlap when independent work shares a frame; do not sum them."}
 
 
+def rev2_checks(maximum, transition, empty_ratio):
+    transition_maximum = transition.get("confirm_to_first_loading_max_ms")
+    return {
+        "whole_loading_max_250ms": maximum is not None and maximum <= 250,
+        "confirm_to_first_loading_max_250ms": transition.get("observed", False)
+            and transition_maximum is not None and transition_maximum <= 250,
+        "loading_sync_scripts_50ms": "loading_sync_script_max_ms" in transition
+            and transition["loading_sync_script_max_ms"] <= 50,
+        "empty_frames_20pct": empty_ratio is not None and empty_ratio <= .2,
+    }
+
+
 def self_test():
     leg = {"exit": 0, "display_server": "Windows", "rendering_driver": "vulkan", "character": "smasher", "dwell_seconds": 1,
            "selection_to_warmup_frames": {"n": 600, "p50_ms": 13.889},
@@ -102,6 +163,14 @@ def self_test():
     assert sets["idle_plan_only"] == ["idle_only"]
     assert sets["boot_calls_only"] == ["boot_only"]
     assert sets["idle_completed_cached_and_boot_calls"] == ["cached"]
+    transition = {"observed": True, "confirm_to_first_loading_max_ms": 250,
+                  "loading_sync_script_max_ms": 50}
+    assert all(rev2_checks(250, transition, .2).values())
+    assert not all(rev2_checks(250.001, transition, .2).values())
+    assert not all(rev2_checks(250, {**transition, "confirm_to_first_loading_max_ms": 250.001}, .2).values())
+    assert not all(rev2_checks(250, {**transition, "loading_sync_script_max_ms": 50.001}, .2).values())
+    assert not all(rev2_checks(250, {**transition, "observed": False}, .2).values())
+    assert not all(rev2_checks(250, transition, .20001).values())
     print("analyze_stutter_h_loading: self-test ok")
 
 
@@ -129,6 +198,7 @@ def main():
     parser.add_argument("directories", nargs="*", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--require-acceptance", action="store_true")
+    parser.add_argument("--require-h-rev2", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
@@ -138,17 +208,27 @@ def main():
     for directory in args.directories:
         loading = json.loads((directory / "loading.json").read_text(encoding="utf-8-sig"))
         run = json.loads((directory / "run.json").read_text(encoding="utf-8-sig"))
-        legs.append({"directory": str(directory), **score(loading, run)})
+        leg = {"directory": str(directory), **score(loading, run)}
+        transition = transition_evidence(directory, loading)
+        maximum = loading.get("selection_to_warmup_frames", {}).get("max_ms")
+        leg["transition"] = transition
+        leg["max_frame_ms"] = maximum
+        leg["rev2_checks"] = rev2_checks(maximum, transition, leg["empty_work_ratio"])
+        legs.append(leg)
     result = {"acceptance_3_of_3": len(legs) == 3 and all(leg["passed"] and all(leg["rev1_checks"].values()) for leg in legs),
               "h8_acceptance_3_of_3": len(legs) == 3 and all(all(leg["checks"][key] for key in
                     ("valid_exit", "companion_zero", "vulkan", "smasher_dwell_1", "H8_frames_600", "H8_wall_20s", "H8_p50_72fps")) for leg in legs),
               "legs": legs, "variance": variance_table(legs)}
+    result["h_rev2_acceptance_3_of_3"] = result["h8_acceptance_3_of_3"] and all(
+        all(leg["rev2_checks"].values()) for leg in legs)
     rendered = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
     if args.output:
         args.output.write_text(rendered, encoding="utf-8")
     else:
         print(rendered, end="")
-    return 2 if args.require_acceptance and not result["acceptance_3_of_3"] else 0
+    failed = (args.require_acceptance and not result["acceptance_3_of_3"]) or (
+        args.require_h_rev2 and not result["h_rev2_acceptance_3_of_3"])
+    return 2 if failed else 0
 
 
 if __name__ == "__main__":

@@ -10381,11 +10381,29 @@ This section is intentionally long; use search to find the nearest owner.
   confirmation (or step zero for direct battle entry). The script queue and
   ProjectResourceLoader audio queue each admit at most eight engine requests;
   registration time and actual submission time are distinct diagnostics.
+  H rev2 derives common and selected-character requests from the boot/update
+  plans, helper registries, and gameplay catalogs during menu preparation.
+  `runtime_perk_lazy_script_registry.gd` is shared by the actual lazy perk
+  owners and prewarm, preventing a second manually maintained path list.
+  `battle_transition_prewarm.gd` owns those requests, the main PackedScene,
+  and the logo resources across menu reentry/cancellation. Only the transition
+  script bundle, main scene and logo resources gate scene entry; gameplay
+  roots may complete behind the loading screen. A persistent worker loads one
+  complete script root at a time, forwards consumer urgency, and publishes only
+  completed dependency graphs. Each requester performs its own terminal get.
+  The worker owns scripts only; battle instances and bindings
+  remain in their original registries. Catalog-driven instance prewarm admits
+  only RefCounted native bases; Node/Control entries stop at script readiness
+  and retain their scene-owned construction and lifetime. The logo's existing callback may advance
+  detached independent caches with an 8ms cooperative budget; ordered boot,
+  animation duration, FPS, physics, node binding and PSO barriers stay unchanged.
   `boot_prewarm_request_pump.gd` survives menu teardown as a root-owned pump.
   `boot_script_request_queue.gd` closes its own terminal requests before cache
   adoption. Runtime instances remain local to ScriptInstanceCache consumers.
-  The battle warmup instance retains completed scripts through intro-deferred
-  result prewarm; teardown releases this battle-local cache, not a static cycle.
+  The root requester retains compiled scripts through menu reentry and
+  intro-deferred result prewarm. Process shutdown joins its worker and closes
+  outstanding requests; runtime instances remain battle-local. Audio header
+  validation runs on the terminal batch worker and remains attached to its job.
   `boot_item_helper_script_bundle.gd` is an asynchronously loaded script-only
   preload graph, with parity checked against both canonical helper registries.
 - `scripts/core/battle_boot_warmup_plan.gd`

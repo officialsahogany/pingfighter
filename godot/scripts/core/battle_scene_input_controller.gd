@@ -55,6 +55,12 @@ func handle_unhandled_input(
 ) -> void:
 	if _system_shortcut_input_router.handle_input(event, owner, module_getter):
 		return
+	# Before boot completion there cannot be an active gameplay/modal owner.
+	# Mouse motion must not construct those cold graphs while their async script
+	# dependencies are compiling. Keep post-boot prologue/video input routing.
+	if owner != null and owner.has_method("_is_boot_warmup_finished") and not bool(owner.call("_is_boot_warmup_finished")):
+		_mark_handled(owner)
+		return
 	if _handle_online_match_input(event, owner, registry, module_getter):
 		return
 	if _handle_victory_margin_transform_input(event, owner, module_getter):

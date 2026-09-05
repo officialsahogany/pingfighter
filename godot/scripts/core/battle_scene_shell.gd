@@ -4,17 +4,23 @@ const GameplayModuleRegistry := preload("res://scripts/resources/gameplay_module
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BattleSceneState := preload("res://scripts/core/battle_scene_state.gd")
 const BallRenderInterpolation := preload("res://scripts/ball/ball_render_interpolation.gd")
+const LoadingDiagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
 
 var scene_state: Object = BattleSceneState.new()
 var gameplay_modules: Object = GameplayModuleRegistry.new()
 var _battle_redraw_requested := false
 var _boot_warmup_previous_call_usec := 0
+var _first_process_diagnostic_recorded := false
 
 
 func _ready() -> void:
+	var ready_started := LoadingDiagnostic.begin()
+	var lookup_started := LoadingDiagnostic.begin()
 	var startup_controller: Object = _get_battle_startup_controller()
+	LoadingDiagnostic.finish(LoadingDiagnostic.Phase.STARTUP_LOOKUP, lookup_started)
 	if startup_controller != null and startup_controller.has_method("ready"):
 		startup_controller.ready(self, gameplay_modules, Callable(self, "_get_module"), _get_startup_callbacks())
+	LoadingDiagnostic.finish(LoadingDiagnostic.Phase.READY_CHAIN, ready_started)
 
 
 func _exit_tree() -> void:
@@ -246,6 +252,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	var first_process_started := LoadingDiagnostic.begin() if not _first_process_diagnostic_recorded else 0
 	ProjectResourceLoader.poll_detached_threaded_texture_results()
 	var perf_logger: Object = _get_perf_logger()
 	_record_perf_value(perf_logger, "process.shell.delta", int(delta * 1000000.0))
@@ -256,6 +263,8 @@ func _process(delta: float) -> void:
 	if frame_controller == null or not frame_controller.has_method("process_idle"):
 		_flush_battle_redraw_request()
 		_perf_end(perf_logger, "process.shell.total", shell_start)
+		LoadingDiagnostic.finish(LoadingDiagnostic.Phase.FIRST_PROCESS, first_process_started)
+		_first_process_diagnostic_recorded = true
 		return
 	sample_start = _perf_begin(perf_logger)
 	var frame_callbacks: Dictionary = _get_frame_callbacks()
@@ -265,6 +274,8 @@ func _process(delta: float) -> void:
 	_perf_end(perf_logger, "process.shell.frame_controller", sample_start)
 	_flush_battle_redraw_request()
 	_perf_end(perf_logger, "process.shell.total", shell_start)
+	LoadingDiagnostic.finish(LoadingDiagnostic.Phase.FIRST_PROCESS, first_process_started)
+	_first_process_diagnostic_recorded = true
 
 
 # Physics-tick code must not call queue_redraw() directly: Godot flushes the

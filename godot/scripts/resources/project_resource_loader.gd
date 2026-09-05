@@ -69,10 +69,13 @@ static func _pump_boot_audio_terminal_batch() -> void:
 static func _store_boot_audio_batch_harvest(harvested: Variant) -> void:
 	if not (harvested is Dictionary):
 		return
+	var intake_issues: Dictionary = harvested.get("intake_issues", {})
+	harvested = harvested.get("resources", harvested)
 	for path in harvested:
 		_threaded_audio_batch_requests.erase(path)
 		if boot_audio_jobs.has(path):
 			boot_audio_jobs[path]["terminal_gets"] += 1
+			boot_audio_jobs[path]["intake_issue"] = str(intake_issues.get(path, ""))
 		if harvested[path] is AudioStream:
 			store_audio_stream(path, harvested[path])
 
@@ -90,6 +93,12 @@ static var _failed_threaded_texture_batch_paths: Dictionary = {}
 static var _boot_texture_batch_depth := 0
 static var boot_texture_request_paths: Dictionary = {}
 const BOOT_TEXTURE_BATCH_LIMIT := 8
+const BOOT_TEXTURE_SIZED_BATCH_LIMIT := 24
+const BOOT_TEXTURE_STORAGE_BUDGET := 64 * 1024 * 1024
+static var _boot_texture_storage_sizes: Dictionary = {}
+static var _boot_texture_group_request_done: Dictionary = {}
+static var _boot_texture_peak_requests := 0
+static var _boot_texture_peak_storage := 0
 const BOOT_TEXTURE_BATCH_REVERSE_FIXTURE_ENV := "STUTTER_H_DISABLE_TEXTURE_BATCH_FIXTURE"
 static var _threaded_texture_wait_started_msec_by_path: Dictionary = {}
 static var _threaded_texture_wait_poll_count_by_path: Dictionary = {}
@@ -115,15 +124,22 @@ class ThreadedResourceHarvester:
 	func harvest(path: String) -> Resource:
 		var started := LoadingDiagnostic.begin()
 		var resource := ResourceLoader.load_threaded_get(path)
-		LoadingDiagnostic.finish(1, started, true)
+		LoadingDiagnostic.finish(1, started, true, 0, path)
 		return resource
 
-	func harvest_batch(paths: Array[String]) -> Dictionary:
+	func harvest_batch(paths: Array[String], audio_intake: Callable = Callable()) -> Dictionary:
 		var harvested: Dictionary = {}
+		var intake_issues: Dictionary = {}
 		for path in paths:
 			var started := LoadingDiagnostic.begin()
 			harvested[path] = ResourceLoader.load_threaded_get(path)
-			LoadingDiagnostic.finish(1, started, true)
+			LoadingDiagnostic.finish(1, started, true, 0, path)
+			if audio_intake.is_valid():
+				started = LoadingDiagnostic.begin()
+				intake_issues[path] = str(audio_intake.call(path))
+				LoadingDiagnostic.finish(LoadingDiagnostic.Phase.AUDIO_INTAKE, started, true, 0, path)
+		if audio_intake.is_valid():
+			return {"resources": harvested, "intake_issues": intake_issues}
 		return harvested
 
 
@@ -305,7 +321,7 @@ static func store_texture(path: String, texture: Texture2D) -> void:
 	if diagnostic_started > 0:
 		# Metadata estimate only: never read pixels or claim GPU transfer bytes.
 		var rgba8_base_bytes := texture.get_width() * texture.get_height() * 4
-		LoadingDiagnostic.finish(2, diagnostic_started, false, rgba8_base_bytes)
+		LoadingDiagnostic.finish(2, diagnostic_started, false, rgba8_base_bytes, path)
 
 
 # Confirmed battle-entry presentation can issue a bounded set of independent
@@ -323,13 +339,88 @@ static func request_texture_threaded_batch(path: String) -> Dictionary:
 		return {"done": true}
 	if not _is_thread_loadable_texture_path(path):
 		return {"done": true}
-	if _threaded_texture_batch_requests.size() >= BOOT_TEXTURE_BATCH_LIMIT:
+	if not _has_boot_texture_admission(path):
 		return {"done": false, "phase": "batch_capacity_wait"}
 	var request_error := ResourceLoader.load_threaded_request(path, "Texture2D", true)
 	if request_error != OK and request_error != ERR_BUSY:
 		return {"done": true, "request_error": request_error}
 	_threaded_texture_batch_requests[path] = true
+	if LoadingDiagnostic.enabled:
+		_boot_texture_peak_requests = maxi(_boot_texture_peak_requests, _threaded_texture_batch_requests.size())
+		var storage := 0
+		for requested_path in _threaded_texture_batch_requests:
+			storage += _boot_texture_storage_size(str(requested_path))
+		_boot_texture_peak_storage = maxi(_boot_texture_peak_storage, storage)
 	return {"done": false}
+
+
+static func get_boot_wait_diagnostics() -> Dictionary:
+	var texture_loading: Array[String] = []
+	var texture_ready: Array[String] = []
+	for path in _threaded_texture_batch_requests:
+		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+			texture_ready.append(str(path))
+		else:
+			texture_loading.append(str(path))
+	return {"texture_engine_pending": texture_loading, "texture_terminal_ready": texture_ready,
+		"terminal_worker_kind": _threaded_resource_harvest_kind,
+		"terminal_worker_path": _threaded_resource_harvest_path,
+		"audio_engine_requests": boot_audio_in_flight.size(),
+		"texture_peak_requests": _boot_texture_peak_requests,
+		"texture_peak_storage_bytes": _boot_texture_peak_storage}
+
+
+static func _has_boot_texture_admission(path: String) -> bool:
+	if OS.has_environment("STUTTER_H_REV2_DISABLE_SIZED_TEXTURES_FIXTURE"):
+		return _threaded_texture_batch_requests.size() < BOOT_TEXTURE_BATCH_LIMIT
+	if _threaded_texture_batch_requests.size() >= BOOT_TEXTURE_SIZED_BATCH_LIMIT:
+		return false
+	var storage_bytes := _boot_texture_storage_size(path)
+	for requested_path in _threaded_texture_batch_requests:
+		storage_bytes += _boot_texture_storage_size(str(requested_path))
+	# One oversized resource must still make progress. Storage bytes bound the
+	# admission window; they are explicitly not a decoded RAM/VRAM estimate.
+	return _threaded_texture_batch_requests.is_empty() or storage_bytes <= BOOT_TEXTURE_STORAGE_BUDGET
+
+
+static func _boot_texture_storage_size(path: String) -> int:
+	if _boot_texture_storage_sizes.has(path):
+		return int(_boot_texture_storage_sizes[path])
+	var import_config := ConfigFile.new()
+	var storage_bytes := 8 * 1024 * 1024
+	if import_config.load(path + ".import") == OK:
+		var imported_path := str(import_config.get_value("remap", "path", ""))
+		if imported_path.is_empty():
+			var destinations: Variant = import_config.get_value("deps", "dest_files", [])
+			if not destinations.is_empty():
+				imported_path = str(destinations[0])
+		var file := FileAccess.open(imported_path, FileAccess.READ) if not imported_path.is_empty() else null
+		if file != null:
+			storage_bytes = maxi(1, file.get_length())
+	_boot_texture_storage_sizes[path] = storage_bytes
+	return storage_bytes
+
+
+static func request_texture_group_threaded(paths: Array) -> void:
+	# Only metadata is sorted. Each consumer retains its original harvest order.
+	var deadline := Time.get_ticks_usec() + 8000
+	var ordered: Array[String] = []
+	for path_value in paths:
+		var path := str(path_value)
+		if _texture_cache.has(path) or _threaded_texture_batch_requests.has(path) or _failed_threaded_texture_batch_paths.has(path) or _boot_texture_group_request_done.has(path):
+			continue
+		_boot_texture_storage_size(path)
+		ordered.append(path)
+		if Time.get_ticks_usec() >= deadline:
+			break
+	ordered.sort_custom(func(a: Variant, b: Variant) -> bool:
+		return _boot_texture_storage_size(str(a)) > _boot_texture_storage_size(str(b)))
+	for path in ordered:
+		var result := request_texture_threaded_batch(str(path))
+		if bool(result.get("done", false)):
+			_boot_texture_group_request_done[path] = true
+		if Time.get_ticks_usec() >= deadline:
+			break
 
 
 static func begin_boot_texture_batch() -> void:
@@ -703,7 +794,8 @@ static func _start_threaded_resource_harvest_batch(paths: Array[String], kind: S
 	_threaded_resource_harvest_kind = kind
 	var error := _threaded_resource_harvest_worker.start(
 		Callable(_threaded_resource_harvester, "harvest_batch").bind(
-			_threaded_resource_harvest_paths.duplicate()
+			_threaded_resource_harvest_paths.duplicate(),
+			get_audio_stream_intake_issue if kind == HARVEST_KIND_BOOT_AUDIO_BATCH else Callable()
 		)
 	)
 	if error != OK:
@@ -951,12 +1043,21 @@ static func request_audio_stream_threaded_batch(
 	if cached_stream != null:
 		_threaded_audio_batch_requests.erase(path)
 		return {"done": true, "stream": cached_stream}
+	var diagnostic_started := LoadingDiagnostic.begin()
 	var cached_resource: AudioStream = _get_resource_loader_audio_stream(path)
+	LoadingDiagnostic.finish(LoadingDiagnostic.Phase.AUDIO_CACHE_PEEK, diagnostic_started, false, 0, path)
 	if cached_resource != null:
 		_audio_cache[path] = cached_resource
 		_threaded_audio_batch_requests.erase(path)
 		return {"done": true, "stream": cached_resource}
-	if not _is_thread_loadable_audio_path(path):
+	diagnostic_started = LoadingDiagnostic.begin()
+	# Canonical boot-manifest paths go directly to the native requester. Reopening
+	# each .import on the render thread can itself serialize with script I/O.
+	# A rejected native request still uses the existing diagnostic fallback.
+	var canonical_import_exists := boot_audio_submitting and FileAccess.file_exists(path + ".import")
+	var thread_loadable := canonical_import_exists or _is_thread_loadable_audio_path(path)
+	LoadingDiagnostic.finish(LoadingDiagnostic.Phase.AUDIO_EXISTS, diagnostic_started, false, 0, path)
+	if not thread_loadable:
 		return {
 			"done": true,
 			"stream": load_audio_stream(path, missing_warning, failed_warning),
@@ -964,18 +1065,23 @@ static func request_audio_stream_threaded_batch(
 	if _threaded_audio_batch_requests.has(path):
 		return {"done": false, "stream": null}
 
+	diagnostic_started = LoadingDiagnostic.begin()
 	var request_error := ResourceLoader.load_threaded_request(path, "AudioStream", true)
+	LoadingDiagnostic.finish(LoadingDiagnostic.Phase.AUDIO_SUBMIT, diagnostic_started, false, 0, path)
 	if request_error != OK and request_error != ERR_BUSY:
 		return {
 			"done": true,
 			"stream": load_audio_stream(path, missing_warning, failed_warning),
 		}
+	diagnostic_started = LoadingDiagnostic.begin()
+	var intake_issue := "" if boot_audio_submitting else get_audio_stream_intake_issue(path)
+	LoadingDiagnostic.finish(LoadingDiagnostic.Phase.AUDIO_INTAKE, diagnostic_started, false, 0, path)
 	_threaded_audio_batch_requests[path] = {
 		"started_msec": Time.get_ticks_msec(),
 		"poll_count": 0,
 		"missing_warning": missing_warning,
 		"failed_warning": failed_warning,
-		"intake_issue": get_audio_stream_intake_issue(path),
+		"intake_issue": intake_issue,
 	}
 	return {"done": false, "stream": null}
 
@@ -1210,18 +1316,18 @@ static func _has_non_empty_file(path: String) -> bool:
 
 
 static func _get_resource_loader_texture(path: String) -> Texture2D:
-	if not ResourceLoader.has_cached(path):
+	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		return null
-	var cached_resource: Resource = ResourceLoader.load(path)
+	var cached_resource: Resource = ResourceLoader.get_cached_ref(path)
 	if cached_resource is Texture2D:
 		return cached_resource
 	return null
 
 
 static func _get_resource_loader_audio_stream(path: String) -> AudioStream:
-	if not ResourceLoader.has_cached(path):
+	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		return null
-	var cached_resource: Resource = ResourceLoader.load(path)
+	var cached_resource: Resource = ResourceLoader.get_cached_ref(path)
 	if cached_resource is AudioStream:
 		return cached_resource
 	return null
@@ -1336,7 +1442,7 @@ static func _is_threaded_audio_prewarm_expired() -> bool:
 
 
 static func _get_threaded_audio_batch_metadata(path: String) -> Dictionary:
-	var metadata_value: Variant = _threaded_audio_batch_requests.get(path, {})
+	var metadata_value: Variant = _threaded_audio_batch_requests.get(path, boot_audio_jobs.get(path, {}))
 	if metadata_value is Dictionary:
 		return metadata_value
 	return {}
