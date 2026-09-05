@@ -20,6 +20,10 @@ static func prewarm_assets() -> void:
 	LoadingCameoCatalog.prewarm_assets()
 
 
+static func prewarm_assets_threaded_step() -> bool:
+	return LoadingCameoCatalog.prewarm_assets_threaded_step()
+
+
 func _init() -> void:
 	name = HOST_NAME
 	z_as_relative = false

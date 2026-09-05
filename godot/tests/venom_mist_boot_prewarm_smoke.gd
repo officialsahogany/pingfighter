@@ -109,6 +109,7 @@ func _run() -> void:
 	PerkConversionFlags.debug_set_enabled(false)
 	await _verify_dispatch_removal_turns_production_path_red()
 	await _verify_boot_and_stage_transition_rewarm_production_host()
+	await _verify_unactivated_boot_host_retires_with_registry()
 	_verify_draw_path_keeps_allocation_outside_draw()
 	_verify_focused_runner_registration()
 	for _cleanup_frame in range(4):
@@ -202,6 +203,28 @@ func _verify_boot_and_stage_transition_rewarm_production_host() -> void:
 	canvas.queue_free()
 	await process_frame
 	registry.clear_all()
+
+
+func _verify_unactivated_boot_host_retires_with_registry() -> void:
+	var registry := ProductionRegistryAdapter.new()
+	var controller := BattleBootResourcePrewarmController.new()
+	var canvas := BattleCanvas.new()
+	root.add_child(canvas)
+	_expect(await _finish_boot_plan(controller, canvas, registry), "unused-host retirement must traverse production boot")
+	var runtime: Object = registry.get_cached_mythic_runtime()
+	var host: Node = runtime.field_effect_renderer.get("_venom_mist_fx_host")
+	_expect(host != null and host.get_parent() == null, "unused boot host must exist outside the scene tree")
+	var host_ref: WeakRef = weakref(host)
+	host = null
+	runtime = null
+	registry.clear_all()
+	await process_frame
+	_expect(host_ref.get_ref() == null, "registry retirement must free the never-activated prewarmed Venom Mist host")
+	print("[R9UnusedVenomHost] retired=%s" % (host_ref.get_ref() == null))
+	# Clean the deliberate RED fixture after observing its surviving host.
+	if host_ref.get_ref() != null:
+		host_ref.get_ref().free()
+	canvas.free()
 
 
 func _finish_boot_plan(controller: Object, owner: Object, registry: Object) -> bool:

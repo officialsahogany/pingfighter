@@ -17,7 +17,8 @@ const CHAIN := [
 	["tower_ascent_flow_runtime.gd", "tower_ascent_flow_map_overlay_runtime.gd"],
 	["tower_ascent_flow_map_overlay_runtime.gd", "tower_ascent_flow_snapshot_progress.gd"],
 	["tower_ascent_flow_snapshot_progress.gd", "tower_ascent_flow_ending_progress.gd"],
-	["tower_ascent_flow_ending_progress.gd", "tower_ascent_flow_node_progress.gd"],
+	["tower_ascent_flow_ending_progress.gd", "tower_ascent_event_combat_lifecycle.gd"],
+	["tower_ascent_event_combat_lifecycle.gd", "tower_ascent_flow_node_progress.gd"],
 	["tower_ascent_flow_node_progress.gd", "tower_ascent_flow_economy_progress.gd"],
 	["tower_ascent_flow_economy_progress.gd", "tower_ascent_flow_map_progress.gd"],
 	["tower_ascent_flow_map_progress.gd", "tower_ascent_flow_state.gd"],
@@ -61,6 +62,9 @@ const EAGER_DEPENDENCY_TYPES := [
 	# 52222507a(scripted event framework, 본 트리 직접 커밋)가 추가한 eager 의존 — R4 착지 시 관제탑이 병합.
 	"TowerScriptedEventCatalog",
 ]
+# These Nodes require a live owner and prepare at Tower entry. They are not
+# RefCounted field initializers: keep their explicit prewarm boundary sealed.
+const PREWARM_DEPENDENCY_TYPES := ["CanvasLayer", "TowerScriptedEventCurrencyFxHost"]
 
 var _failures: Array[String] = []
 
@@ -119,8 +123,8 @@ func _verify_eager_runtime_contract() -> void:
 	var runtime_source := FileAccess.get_file_as_string(RUNTIME_PATH)
 	var first_function_offset := state_source.find("\nfunc ")
 	_expect(
-		state_source.count(".new()") == EAGER_DEPENDENCY_TYPES.size(),
-		"the sealed shared flow dependency list must remain eager and exact"
+		state_source.count(".new()") == EAGER_DEPENDENCY_TYPES.size() + PREWARM_DEPENDENCY_TYPES.size(),
+		"the sealed shared flow dependency list must remain exact across eager fields and entry prewarm"
 	)
 	for dependency_type in EAGER_DEPENDENCY_TYPES:
 		var initializer := "%s.new()" % dependency_type
@@ -133,6 +137,13 @@ func _verify_eager_runtime_contract() -> void:
 			state_source.count(initializer) == 1,
 			"%s must have exactly one sealed constructor" % dependency_type
 		)
+	var prewarm_body := _function_body(state_source, "prewarm_scripted_event_currency_fx")
+	for dependency_type in PREWARM_DEPENDENCY_TYPES:
+		var initializer := "%s.new()" % dependency_type
+		_expect(state_source.count(initializer) == 1 and prewarm_body.count(initializer) == 1, "%s must be constructed exactly once at entry prewarm" % dependency_type)
+	_expect(prewarm_body.find("is_inside_tree()") < prewarm_body.find("CanvasLayer.new()"), "entry FX prewarm must check its live owner before constructing Nodes")
+	for function_name in ["_play_scripted_event_currency_fx", "get_scripted_event_currency_fx_status"]:
+		_expect(_function_body(state_source, function_name).find(".new()") < 0, "%s must only consume the prewarmed FX host" % function_name)
 	for function_name in ["update_selective", "draw"]:
 		var body := _function_body(runtime_source, function_name)
 		_expect(not body.is_empty(), "%s must remain on the runtime coordinator" % function_name)

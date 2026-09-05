@@ -6,6 +6,8 @@ const FacadeTestSupport := preload("res://tests/active_item_fx_facade_test_suppo
 const BattleBootResourcePrewarmController := preload("res://scripts/core/battle_boot_resource_prewarm_controller.gd")
 const BattleBootWarmupController := preload("res://scripts/core/battle_boot_warmup_controller.gd")
 const BattleBootWarmupPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
+const BattleLoadingScreenRenderer := preload("res://scripts/core/battle_loading_screen_renderer.gd")
+const LoadingCameoCatalog := preload("res://scripts/core/loading_cameo_catalog.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -810,6 +812,7 @@ func _run() -> void:
 	_verify_mythic_host_is_revalidated_after_cached_battle_entry()
 	_verify_mythic_prewarm_flag_waits_for_a_real_module()
 	await _verify_finished_threaded_script_requests_release_frame_gate()
+	await _verify_loading_renderer_waits_for_current_cameo_owner()
 
 	for _cleanup_frame in range(4):
 		_cleanup()
@@ -1797,7 +1800,6 @@ func _verify_module_group_scripts_are_requested_ahead_in_a_bounded_window() -> v
 func _verify_shell_wires_budgeted_boot_warmup() -> void:
 	var shell_source := FileAccess.get_file_as_string("res://scripts/core/battle_scene_shell.gd")
 	var warmup_source := FileAccess.get_file_as_string("res://scripts/core/battle_boot_warmup_controller.gd")
-	var loading_renderer_source := FileAccess.get_file_as_string("res://scripts/core/battle_loading_screen_renderer.gd")
 	var audio_setup_source := FileAccess.get_file_as_string("res://scripts/audio/game_audio_setup_controller.gd")
 	var perk_icon_renderer_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_icon_renderer.gd")
 	var perk_overlay_renderer_source := FileAccess.get_file_as_string("res://scripts/hud/runtime_perk_overlay_renderer.gd")
@@ -1866,9 +1868,8 @@ func _verify_shell_wires_budgeted_boot_warmup() -> void:
 		"skipped or already-active battle logos must not synchronously reload the fullscreen sheet during warmup"
 	)
 	_expect(
-		warmup_source.find("loading_renderer.prewarm_assets_step()") >= 0
-			and loading_renderer_source.find("LoadingInkHazeHost.prewarm_assets_threaded_step") >= 0,
-		"loading-screen textures should use the staged threaded path instead of freezing step zero"
+		warmup_source.find("loading_renderer.prewarm_assets_step()") >= 0,
+		"boot warmup should advance the loading renderer through its staged entry point"
 	)
 	_expect(
 		audio_setup_source.find("ProjectResourceLoader.request_audio_stream_threaded_batch(path)") >= 0
@@ -1903,6 +1904,35 @@ func _verify_shell_wires_budgeted_boot_warmup() -> void:
 			and warmup_source.find("get_prewarm_assets_debug_label") >= 0,
 		"boot perf labels should identify the exact transition/result asset if a handoff still stalls"
 	)
+
+
+func _verify_loading_renderer_waits_for_current_cameo_owner() -> void:
+	var renderer := BattleLoadingScreenRenderer.new()
+	LoadingCameoCatalog._textures_by_path.clear()
+	var entry: Dictionary = LoadingCameoCatalog.ENTRIES[0]
+	var path := str(entry["sheet_path"])
+	ProjectResourceLoader.evict_cached_texture(path)
+	# A foreign owner keeps the shared slot busy. The same-path fixture means
+	# terminal harvest in the current loader contract, not a pending worker.
+	ProjectResourceLoader.force_threaded_texture_prewarm_in_progress_for_tests("res://tests/r9_loading_foreign_owner.png")
+	_expect(not renderer.prewarm_assets_step(), "loading font step should yield before the cameo handoff")
+	for _poll in 3:
+		_expect(not renderer.prewarm_assets_step(), "loading renderer must hold completion while the current cameo texture is pending")
+		_expect(LoadingCameoCatalog.get_prewarmed_texture(entry) == null, "pending loading prewarm must not synchronously fill the cameo cache")
+	ProjectResourceLoader.clear_caches()
+	var completed := false
+	for _frame in 240:
+		if renderer.prewarm_assets_step():
+			completed = true
+			break
+		await process_frame
+	_expect(completed, "loading renderer must complete after the real cameo texture handoff")
+	var texture := LoadingCameoCatalog.get_prewarmed_texture(entry)
+	_expect(texture != null, "completed loading prewarm must retain the current cameo texture")
+	for _repeat in 3:
+		_expect(renderer.prewarm_assets_step(), "completed loading prewarm must remain complete")
+		_expect(LoadingCameoCatalog.get_prewarmed_texture(entry) == texture, "completed loading prewarm must reuse its retained texture")
+	print("[R9LoadingPrewarm] pending_polls=3 complete=%s retained=%s" % [completed, texture != null])
 
 
 func _expect(condition: bool, message: String) -> void:

@@ -1,37 +1,40 @@
 extends RefCounted
 
+const PlazaSaveConfigCodec := preload("res://scripts/plaza/plaza_save_config_codec.gd")
+
 const SAVE_PATH := "user://plaza_save.cfg"
-const SAVE_SCHEMA_VERSION := 6
-const BASE_AP := 3
-const MAX_AP := 10
-const MAX_CHANCE_GEMS := 3
-const MAX_DECODER_LEVEL := 5
+const SAVE_SCHEMA_VERSION := PlazaSaveConfigCodec.SAVE_SCHEMA_VERSION
+const BASE_AP := PlazaSaveConfigCodec.BASE_AP
+const MAX_AP := PlazaSaveConfigCodec.MAX_AP
+const MAX_CHANCE_GEMS := PlazaSaveConfigCodec.MAX_CHANCE_GEMS
+const MAX_DECODER_LEVEL := PlazaSaveConfigCodec.MAX_DECODER_LEVEL
 const BANK_TRANSACTION_AMOUNT := 100
 const BANK_INTEREST_BPS := 500
-const META_SECTION := "meta"
-const META_SCHEMA_VERSION_KEY := "schema_version"
-const LEGACY_META_VERSION_KEY := "version"
-const WALLET_SECTION := "wallet"
-const BANK_SECTION := "bank"
-const PROGRESSION_SECTION := "progression"
-const TAVERN_SECTION := "tavern"
-const AP_AWARDED_STAGES_SECTION := "ap_awarded_stages"
-const BANK_INTEREST_CLAIMED_STAGES_SECTION := "bank_interest_claimed_stages"
-const TAVERN_ACCEPTED_STAGES_SECTION := "tavern_accepted_stages"
-const TAVERN_COMPLETED_QUESTS_SECTION := "tavern_completed_quests"
-const STAGE_MAP_SEEDS_SECTION := "stage_map_seeds"
-const PLAZA_GOLD_KEY := "plaza_gold"
-const AP_CURRENT_KEY := "ap_current"
-const AP_IS_FIRST_STAGE_KEY := "ap_is_first_stage"
-const CHANCE_GEMS_KEY := "chance_gems"
-const DECODER_LEVEL_KEY := "decoder_level"
-const BANK_DEPOSIT_GOLD_KEY := "bank_deposit_gold"
-const TAVERN_ACTIVE_QUEST_ID_KEY := "active_quest_id"
-const TAVERN_ACTIVE_QUEST_NAME_KEY := "active_quest_name"
-const TAVERN_ACTIVE_QUEST_DESCRIPTION_KEY := "active_quest_description"
-const TAVERN_ACTIVE_QUEST_STAGE_KEY := "active_quest_stage"
-const TAVERN_ACTIVE_QUEST_REWARD_GOLD_KEY := "active_quest_reward_gold"
+const META_SECTION := PlazaSaveConfigCodec.META_SECTION
+const META_SCHEMA_VERSION_KEY := PlazaSaveConfigCodec.META_SCHEMA_VERSION_KEY
+const LEGACY_META_VERSION_KEY := PlazaSaveConfigCodec.LEGACY_META_VERSION_KEY
+const WALLET_SECTION := PlazaSaveConfigCodec.WALLET_SECTION
+const BANK_SECTION := PlazaSaveConfigCodec.BANK_SECTION
+const PROGRESSION_SECTION := PlazaSaveConfigCodec.PROGRESSION_SECTION
+const TAVERN_SECTION := PlazaSaveConfigCodec.TAVERN_SECTION
+const AP_AWARDED_STAGES_SECTION := PlazaSaveConfigCodec.AP_AWARDED_STAGES_SECTION
+const BANK_INTEREST_CLAIMED_STAGES_SECTION := PlazaSaveConfigCodec.BANK_INTEREST_CLAIMED_STAGES_SECTION
+const TAVERN_ACCEPTED_STAGES_SECTION := PlazaSaveConfigCodec.TAVERN_ACCEPTED_STAGES_SECTION
+const TAVERN_COMPLETED_QUESTS_SECTION := PlazaSaveConfigCodec.TAVERN_COMPLETED_QUESTS_SECTION
+const STAGE_MAP_SEEDS_SECTION := PlazaSaveConfigCodec.STAGE_MAP_SEEDS_SECTION
+const PLAZA_GOLD_KEY := PlazaSaveConfigCodec.PLAZA_GOLD_KEY
+const AP_CURRENT_KEY := PlazaSaveConfigCodec.AP_CURRENT_KEY
+const AP_IS_FIRST_STAGE_KEY := PlazaSaveConfigCodec.AP_IS_FIRST_STAGE_KEY
+const CHANCE_GEMS_KEY := PlazaSaveConfigCodec.CHANCE_GEMS_KEY
+const DECODER_LEVEL_KEY := PlazaSaveConfigCodec.DECODER_LEVEL_KEY
+const BANK_DEPOSIT_GOLD_KEY := PlazaSaveConfigCodec.BANK_DEPOSIT_GOLD_KEY
+const TAVERN_ACTIVE_QUEST_ID_KEY := PlazaSaveConfigCodec.TAVERN_ACTIVE_QUEST_ID_KEY
+const TAVERN_ACTIVE_QUEST_NAME_KEY := PlazaSaveConfigCodec.TAVERN_ACTIVE_QUEST_NAME_KEY
+const TAVERN_ACTIVE_QUEST_DESCRIPTION_KEY := PlazaSaveConfigCodec.TAVERN_ACTIVE_QUEST_DESCRIPTION_KEY
+const TAVERN_ACTIVE_QUEST_STAGE_KEY := PlazaSaveConfigCodec.TAVERN_ACTIVE_QUEST_STAGE_KEY
+const TAVERN_ACTIVE_QUEST_REWARD_GOLD_KEY := PlazaSaveConfigCodec.TAVERN_ACTIVE_QUEST_REWARD_GOLD_KEY
 
+var _save_config_codec: PlazaSaveConfigCodec = PlazaSaveConfigCodec.new()
 var save_path := SAVE_PATH
 var last_load_summary := "not_loaded"
 var last_save_summary := "not_saved"
@@ -583,145 +586,79 @@ func _load_config_file(config: ConfigFile, path: String) -> int:
 
 
 func _build_save_config() -> ConfigFile:
-	var config := ConfigFile.new()
-	config.set_value(META_SECTION, META_SCHEMA_VERSION_KEY, SAVE_SCHEMA_VERSION)
-	config.set_value(WALLET_SECTION, PLAZA_GOLD_KEY, _sanitize_gold(_plaza_gold))
-	config.set_value(WALLET_SECTION, CHANCE_GEMS_KEY, _sanitize_chance_gems(_chance_gems))
-	config.set_value(WALLET_SECTION, AP_CURRENT_KEY, clampi(_ap_current, 0, MAX_AP))
-	config.set_value(WALLET_SECTION, AP_IS_FIRST_STAGE_KEY, _ap_is_first_stage)
-	config.set_value(PROGRESSION_SECTION, DECODER_LEVEL_KEY, _sanitize_decoder_level(_decoder_level))
-	config.set_value(BANK_SECTION, BANK_DEPOSIT_GOLD_KEY, _sanitize_gold(_bank_deposit_gold))
-	if not _tavern_active_quest.is_empty():
-		config.set_value(TAVERN_SECTION, TAVERN_ACTIVE_QUEST_ID_KEY, str(_tavern_active_quest.get("id", "")))
-		config.set_value(TAVERN_SECTION, TAVERN_ACTIVE_QUEST_NAME_KEY, str(_tavern_active_quest.get("name", "")))
-		config.set_value(TAVERN_SECTION, TAVERN_ACTIVE_QUEST_DESCRIPTION_KEY, str(_tavern_active_quest.get("description", "")))
-		config.set_value(TAVERN_SECTION, TAVERN_ACTIVE_QUEST_STAGE_KEY, maxi(1, int(_tavern_active_quest.get("accepted_stage", 1))))
-		config.set_value(TAVERN_SECTION, TAVERN_ACTIVE_QUEST_REWARD_GOLD_KEY, _sanitize_gold(_tavern_active_quest.get("reward_gold", 0)))
-	for raw_stage in _ap_awarded_stages.keys():
-		var stage_key := str(raw_stage).strip_edges()
-		if stage_key != "" and bool(_ap_awarded_stages.get(raw_stage, false)):
-			config.set_value(AP_AWARDED_STAGES_SECTION, stage_key, true)
-	for raw_stage in _bank_interest_claimed_stages.keys():
-		var stage_key := str(raw_stage).strip_edges()
-		if stage_key != "" and bool(_bank_interest_claimed_stages.get(raw_stage, false)):
-			config.set_value(BANK_INTEREST_CLAIMED_STAGES_SECTION, stage_key, true)
-	for raw_stage in _tavern_accepted_stages.keys():
-		var stage_key := str(raw_stage).strip_edges()
-		if stage_key != "" and bool(_tavern_accepted_stages.get(raw_stage, false)):
-			config.set_value(TAVERN_ACCEPTED_STAGES_SECTION, stage_key, true)
-	for raw_quest_id in _tavern_completed_quests.keys():
-		var quest_id := str(raw_quest_id).strip_edges()
-		if quest_id != "" and bool(_tavern_completed_quests.get(raw_quest_id, false)):
-			config.set_value(TAVERN_COMPLETED_QUESTS_SECTION, quest_id, true)
-	for raw_stage in _stage_map_seeds.keys():
-		var stage_key := str(raw_stage).strip_edges()
-		var map_seed := maxi(1, int(_stage_map_seeds.get(raw_stage, 0)))
-		if stage_key != "" and map_seed > 0:
-			config.set_value(STAGE_MAP_SEEDS_SECTION, stage_key, map_seed)
-	return config
+	return _save_config_codec.encode({
+		"plaza_gold": _plaza_gold,
+		"chance_gems": _chance_gems,
+		"decoder_level": _decoder_level,
+		"ap_current": _ap_current,
+		"ap_is_first_stage": _ap_is_first_stage,
+		"bank_deposit_gold": _bank_deposit_gold,
+		"tavern_active_quest": _tavern_active_quest,
+		"ap_awarded_stages": _ap_awarded_stages,
+		"bank_interest_claimed_stages": _bank_interest_claimed_stages,
+		"tavern_accepted_stages": _tavern_accepted_stages,
+		"tavern_completed_quests": _tavern_completed_quests,
+		"stage_map_seeds": _stage_map_seeds,
+	})
 
 
 func _read_from_config(config: ConfigFile) -> void:
-	_schema_version = _read_schema_version(config)
-	_plaza_gold = _sanitize_gold(config.get_value(WALLET_SECTION, PLAZA_GOLD_KEY, 0))
-	_chance_gems = _sanitize_chance_gems(config.get_value(WALLET_SECTION, CHANCE_GEMS_KEY, MAX_CHANCE_GEMS))
-	_decoder_level = _sanitize_decoder_level(config.get_value(PROGRESSION_SECTION, DECODER_LEVEL_KEY, 0))
-	_ap_current = clampi(int(config.get_value(WALLET_SECTION, AP_CURRENT_KEY, BASE_AP)), 0, MAX_AP)
-	_ap_is_first_stage = bool(config.get_value(WALLET_SECTION, AP_IS_FIRST_STAGE_KEY, true))
-	_bank_deposit_gold = _sanitize_gold(config.get_value(BANK_SECTION, BANK_DEPOSIT_GOLD_KEY, 0))
-	_tavern_active_quest = _read_tavern_active_quest(config)
-	_ap_awarded_stages.clear()
-	_bank_interest_claimed_stages.clear()
-	_tavern_accepted_stages.clear()
-	_tavern_completed_quests.clear()
-	_stage_map_seeds.clear()
-	_load_bool_section(config, AP_AWARDED_STAGES_SECTION, _ap_awarded_stages)
-	_load_bool_section(config, BANK_INTEREST_CLAIMED_STAGES_SECTION, _bank_interest_claimed_stages)
-	_load_bool_section(config, TAVERN_ACCEPTED_STAGES_SECTION, _tavern_accepted_stages)
-	_load_bool_section(config, TAVERN_COMPLETED_QUESTS_SECTION, _tavern_completed_quests)
-	_load_int_section(config, STAGE_MAP_SEEDS_SECTION, _stage_map_seeds)
+	var decoded := _save_config_codec.decode(config)
+	_schema_version = int(decoded.get("schema_version", SAVE_SCHEMA_VERSION))
+	_plaza_gold = int(decoded.get("plaza_gold", 0))
+	_chance_gems = int(decoded.get("chance_gems", MAX_CHANCE_GEMS))
+	_decoder_level = int(decoded.get("decoder_level", 0))
+	_ap_current = int(decoded.get("ap_current", BASE_AP))
+	_ap_is_first_stage = bool(decoded.get("ap_is_first_stage", true))
+	_bank_deposit_gold = int(decoded.get("bank_deposit_gold", 0))
+	_replace_dictionary(_tavern_active_quest, decoded.get("tavern_active_quest", {}))
+	_replace_dictionary(_ap_awarded_stages, decoded.get("ap_awarded_stages", {}))
+	_replace_dictionary(_bank_interest_claimed_stages, decoded.get("bank_interest_claimed_stages", {}))
+	_replace_dictionary(_tavern_accepted_stages, decoded.get("tavern_accepted_stages", {}))
+	_replace_dictionary(_tavern_completed_quests, decoded.get("tavern_completed_quests", {}))
+	_replace_dictionary(_stage_map_seeds, decoded.get("stage_map_seeds", {}))
+
+
+func _replace_dictionary(target: Dictionary, value: Variant) -> void:
+	target.clear()
+	if value is Dictionary:
+		target.merge(value as Dictionary, true)
 
 
 func _read_tavern_active_quest(config: ConfigFile) -> Dictionary:
-	if not config.has_section(TAVERN_SECTION):
-		return {}
-	var quest_id := str(config.get_value(TAVERN_SECTION, TAVERN_ACTIVE_QUEST_ID_KEY, "")).strip_edges()
-	if quest_id == "":
-		return {}
-	return _normalize_tavern_quest({
-		"id": quest_id,
-		"name": str(config.get_value(TAVERN_SECTION, TAVERN_ACTIVE_QUEST_NAME_KEY, "")),
-		"description": str(config.get_value(TAVERN_SECTION, TAVERN_ACTIVE_QUEST_DESCRIPTION_KEY, "")),
-		"accepted_stage": int(config.get_value(TAVERN_SECTION, TAVERN_ACTIVE_QUEST_STAGE_KEY, 1)),
-		"reward_gold": int(config.get_value(TAVERN_SECTION, TAVERN_ACTIVE_QUEST_REWARD_GOLD_KEY, 0)),
-	}, int(config.get_value(TAVERN_SECTION, TAVERN_ACTIVE_QUEST_STAGE_KEY, 1)))
+	return _save_config_codec.read_tavern_active_quest(config)
 
 
 func _normalize_tavern_quest(quest: Dictionary, stage_id: int) -> Dictionary:
-	var normalized_stage := maxi(1, stage_id)
-	var quest_id := str(quest.get("id", "")).strip_edges()
-	var quest_name := str(quest.get("name", "")).strip_edges()
-	if quest_name == "":
-		quest_name = quest_id
-	return {
-		"id": quest_id,
-		"name": quest_name,
-		"description": str(quest.get("description", "")),
-		"accepted_stage": maxi(1, int(quest.get("accepted_stage", normalized_stage))),
-		"reward_gold": _sanitize_gold(quest.get("reward_gold", 0)),
-	}
+	return _save_config_codec.normalize_tavern_quest(quest, stage_id)
 
 
 func _load_bool_section(config: ConfigFile, section: String, target: Dictionary) -> void:
-	if not config.has_section(section):
-		return
-	for raw_key in config.get_section_keys(section):
-		var stage_key := str(raw_key).strip_edges()
-		if stage_key == "":
-			continue
-		if bool(config.get_value(section, raw_key, false)):
-			target[stage_key] = true
+	_replace_dictionary(target, _save_config_codec.load_bool_section(config, section))
 
 
 func _load_int_section(config: ConfigFile, section: String, target: Dictionary) -> void:
-	if not config.has_section(section):
-		return
-	for raw_key in config.get_section_keys(section):
-		var stage_key := str(raw_key).strip_edges()
-		if stage_key == "":
-			continue
-		var int_value := maxi(0, int(config.get_value(section, raw_key, 0)))
-		if int_value > 0:
-			target[stage_key] = int_value
+	_replace_dictionary(target, _save_config_codec.load_int_section(config, section))
 
 
 func _read_schema_version(config: ConfigFile) -> int:
-	var raw_version: Variant = config.get_value(
-		META_SECTION,
-		META_SCHEMA_VERSION_KEY,
-		config.get_value(META_SECTION, LEGACY_META_VERSION_KEY, 1)
-	)
-	return maxi(1, int(raw_version))
+	return _save_config_codec.read_schema_version(config)
 
 
 func _sanitize_gold(value: Variant) -> int:
-	return maxi(0, int(value))
+	return PlazaSaveConfigCodec.sanitize_gold(value)
 
 
 func _sanitize_chance_gems(value: Variant) -> int:
-	return clampi(int(value), 0, MAX_CHANCE_GEMS)
+	return PlazaSaveConfigCodec.sanitize_chance_gems(value)
 
 
 func _sanitize_decoder_level(value: Variant) -> int:
-	return clampi(int(value), 0, MAX_DECODER_LEVEL)
+	return PlazaSaveConfigCodec.sanitize_decoder_level(value)
 
 
 func _has_obvious_config_parse_break(text: String) -> bool:
-	for raw_line in text.split("\n"):
-		var line := str(raw_line).strip_edges()
-		if line.begins_with("[") and line.find("]") < 0:
-			return true
-	return false
+	return PlazaSaveConfigCodec.has_obvious_config_parse_break(text)
 
 
 func _get_ap_awarded_stages() -> Dictionary:

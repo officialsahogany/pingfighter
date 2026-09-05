@@ -107,8 +107,9 @@ func draw(
 
 
 func prewarm_assets() -> void:
-	while not prewarm_assets_step():
-		pass
+	_get_loading_font()
+	LoadingCameoHost.prewarm_assets()
+	_asset_prewarm_step_index = 2
 
 
 func prewarm_assets_step() -> bool:
@@ -116,9 +117,9 @@ func prewarm_assets_step() -> bool:
 		0:
 			_get_loading_font()
 		1:
-			LoadingCameoHost.prewarm_assets()
+			if not LoadingCameoHost.prewarm_assets_threaded_step():
+				return false
 		_:
-			_asset_prewarm_step_index = 0
 			return true
 	_asset_prewarm_step_index += 1
 	return false

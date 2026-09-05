@@ -67,6 +67,16 @@ var _venom_mist_fx_canvas: Object = null
 var _venom_mist_fx_add_pending := false
 
 
+func _notification(what: int) -> void:
+	# Boot creates this host before it has a canvas. If the item never activates,
+	# scene teardown cannot visit it; its retained owner must retire it instead.
+	# PREDELETE cannot dispatch another method on this retiring RefCounted.
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_venom_mist_fx_host):
+		if _venom_mist_fx_host.get_parent() == null and not _venom_mist_fx_add_pending:
+			_venom_mist_fx_host.free()
+			_venom_mist_fx_host = null
+
+
 func prewarm_assets() -> void:
 	if OS.has_environment(VENOM_MIST_PIPELINE_REVERSE_FIXTURE_ENV):
 		return

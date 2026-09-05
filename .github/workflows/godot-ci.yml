@@ -119,6 +119,8 @@ env:
     res://tests/tower_currency_display_term_ban_smoke.gd
     res://tests/ingame_gold_hud_smoke.gd
     res://tests/smasher_walk_motion_drive_smoke.gd
+    res://tests/smasher_overdrive_cutin_smoke.gd
+    res://tests/smasher_overdrive_voice_smoke.gd
     res://tests/tower_ascent_map_hint_smoke.gd
     res://tests/tower_ascent_boss_registry_smoke.gd
     res://tests/tower_ascent_snapshot_recovery_smoke.gd

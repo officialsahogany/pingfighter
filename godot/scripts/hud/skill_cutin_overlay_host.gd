@@ -1,5 +1,7 @@
 extends RefCounted
 
+const SMASHER_OVERDRIVE_CUTIN_PORTRAIT_PATH := "res://assets/ui/skill_cutin/smasher_byeokryeok_yuseong_cutin_miryang_still_v1.png"
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const WritheEmber := preload("res://scripts/effects/writhe_ember_material.gd")
 const DriveCutinFxHost := preload("res://scripts/hud/drive_cutin_fx_host.gd")
@@ -88,6 +90,26 @@ var _asset_prewarm_step_character := ""
 var _asset_prewarm_step_index := 0
 var _asset_prewarm_steps: Array = []
 var _asset_prewarmed_characters: Dictionary = {}
+
+
+func draw_smasher_overdrive_cutin(
+	canvas: CanvasItem,
+	cutin_state: Object,
+	view_size: Vector2
+) -> void:
+	SkillCutinDriveRenderer.draw_smasher_overdrive_cutin(
+		canvas,
+		cutin_state,
+		view_size,
+		Callable(self, "_get_drive_texture"),
+		Callable(self, "_get_localized_skill_title"),
+		Callable(self, "_fit_title_font_size")
+	)
+
+
+func compute_smasher_overdrive_slide_px(progress: float, view_width: float) -> float:
+	return SkillCutinDriveRenderer.compute_smasher_overdrive_slide_px(progress, view_width)
+
 
 
 func prewarm_assets() -> void:
@@ -474,6 +496,7 @@ func _build_asset_prewarm_steps(normalized_character: String) -> Array:
 		steps.append({"kind": "drive_texture", "path": DRIVE_ARC_PATH})
 		steps.append({"kind": "drive_texture", "path": DRIVE_CHARACTER_PATH})
 		steps.append({"kind": "drive_texture", "path": SkillCutinDriveRenderer.SHIELD_KITING_CHARACTER_PATH})
+		steps.append({"kind": "drive_texture", "path": SMASHER_OVERDRIVE_CUTIN_PORTRAIT_PATH})
 		steps.append({"kind": "drive_material", "enraged": false})
 		steps.append({"kind": "drive_material", "enraged": true})
 		steps.append({"kind": "drive_host_assets"})

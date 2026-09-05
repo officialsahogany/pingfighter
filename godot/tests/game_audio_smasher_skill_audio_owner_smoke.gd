@@ -236,7 +236,8 @@ func _verify_production_facade_and_projections() -> void:
 	var stage_players: Array[AudioStreamPlayer] = focused_owner.get_stage_feedback_players()
 	_expect(sfx_players.find(stage_players[0]) == sfx_players.find(prior_stage) + 1, "global SFX list should keep Smasher stage feedback after item feedback")
 	_expect(sfx_players.find(audio.round_set_sfx) == sfx_players.find(stage_players[stage_players.size() - 1]) + 1, "global SFX list should keep shared stage feedback after Smasher")
-	_expect(sfx_players.find(audio.stage_clear_gong_sfx) == sfx_players.find(audio.round_set_sfx) + 1, "stage-clear gong should follow the ordinary round-set cue")
+	_expect(sfx_players.find(audio.round_defeat_sfx) == sfx_players.find(audio.round_set_sfx) + 1, "shared ordinary victory/defeat cue should follow the legacy round-set cue")
+	_expect(sfx_players.find(audio.stage_clear_gong_sfx) == sfx_players.find(audio.round_defeat_sfx) + 1, "stage-clear gong should follow the ordinary result cues in the SFX projection")
 
 	var stage_paths: Array[String] = audio._get_audio_setup_stream_paths(5)
 	_expect(stage_paths.slice(0, 2) == focused_owner.get_stage_primary_prewarm_stream_paths(), "global stage prewarm should begin with Power Smash primary paths")

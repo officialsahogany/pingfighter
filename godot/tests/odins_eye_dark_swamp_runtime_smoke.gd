@@ -1648,22 +1648,24 @@ func _verify_raw_lmb_casts_for_all_characters() -> void:
 
 
 # P3 동봉 정당화 씰(2026-07-21 코덱스 리뷰): 스매셔 리더의 우클릭 채널
-# (secondary_action_*)은 오딘 슬라이스에 동봉된 오버드라이브 실배선이다 —
-# 이 채널이 없으면 S+RMB 오버드라이브도 라이브 전멸(오딘 좌클릭과 같은
-# 클래스). raw S+RMB -> production reader -> smasher_overdrive_state
-# update_input 실소비(활성+게이지 280 소비)까지 봉인한다.
+# (secondary_action_*)은 오딘 슬라이스에 동봉된 벽력유성 실배선이다 —
+# 이 채널이 없으면 벽력유성도 라이브 전멸(오딘 좌클릭과 같은 클래스).
+#
+# ⚠️계약 갱신: 벽력유성은 더 이상 S+RMB 단발 발동이 아니다. 이제 우클릭
+# **홀드(level = secondary_action_pressed)** 로 무장하고, 실제 발사/기력 소비는
+# 플레이어 패들 접촉 프레임(볼-패스)에서 일어난다. 따라서 이 씰이 지켜야 할
+# 채널은 edge 가 아니라 level 이며, 발사/소비 단언은 실전 패들 경로를 관통하는
+# smasher_overdrive_runtime_smoke 가 소유한다. 여기서는 "raw RMB -> production
+# reader -> 무장" 까지만 봉인한다(동봉 정당화의 본래 목적 그대로).
 func _verify_raw_rmb_activates_overdrive_through_production_reader() -> void:
 	var reader := SmasherInputReader.new()
-	_press_raw_key(KEY_S, true)
 	_press_raw_mouse(MOUSE_BUTTON_RIGHT, true)
 	reader._same_frame_snapshot_key = -1
 	var snapshot: Dictionary = reader.get_snapshot()
 	_press_raw_mouse(MOUSE_BUTTON_RIGHT, false)
-	_press_raw_key(KEY_S, false)
-	_expect(bool(snapshot.get("down_pressed", false)), "raw S key must read as down_pressed on the production smasher reader")
 	_expect(
-		bool(snapshot.get("secondary_action_just_pressed", false)),
-		"raw RMB must publish secondary_action_just_pressed on the production smasher reader"
+		bool(snapshot.get("secondary_action_pressed", false)),
+		"raw RMB must publish the LEVEL secondary_action_pressed channel on the production smasher reader"
 	)
 	var overdrive := SmasherOverdriveState.new()
 	var result: Dictionary = overdrive.update_input(
@@ -1679,9 +1681,13 @@ func _verify_raw_rmb_activates_overdrive_through_production_reader() -> void:
 		},
 		{"skill_config": FakeOverdriveSkillConfig.new()}
 	)
-	_expect(bool(result.get("activated", false)), "S+RMB snapshot must activate Smasher overdrive through the real consumer")
-	_expect(overdrive.active, "overdrive state must be active after the S+RMB activation")
+	_expect(bool(result.get("armed", false)), "raw RMB hold must ARM 벽력유성 through the real consumer")
+	_expect(overdrive.is_armed(), "overdrive state must report armed after the raw RMB hold")
 	_expect(
-		is_equal_approx(float(result.get("special_gauge", -1.0)), 220.0),
-		"overdrive activation must consume the 280 skill cost (got %s)" % str(result.get("special_gauge"))
+		not overdrive.is_active(),
+		"arming must not activate the trajectory -- the launch belongs to the paddle-contact path"
+	)
+	_expect(
+		is_equal_approx(float(result.get("special_gauge", -1.0)), 500.0),
+		"arming must be free; the 280 cost is spent at the paddle-contact launch (got %s)" % str(result.get("special_gauge"))
 	)

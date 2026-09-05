@@ -5084,20 +5084,22 @@ observations; collision detection gates only the base player paddle. Lingpet
 RMB arbitration and guardian availability consume the cached facade contract
 without instantiating Viper modules from their hot paths.
 
-## 2026-08-02 Smasher Byeokryeok Yuseong post-cutin meteor boundary
+## 2026-09-05 Smasher Byeokryeok Yuseong recovered meteor boundary (R9)
 
-`smasher_overdrive_state.gd` owns the full-cutin active-to-inactive edge,
-60fps-equivalent descent/impact/linger clock, player-ground anchor, activation
-serial, and reset policy. `smasher_overdrive_meteor_presentation.gd` owns staged
-texture/node prewarm, game-to-screen projection, the full 760x750 playfield clip,
-and direct detached-host cleanup. `smasher_overdrive_meteor_fx_host.gd` owns the
-reused three-piece texture composition, controller-driven sprites/particles,
-and low-cost beam/crack accents; it never advances an independent process loop.
-`battle_effects_update_controller.gd` must update the shared power cut-in before
-the overdrive state so the meteor cannot appear before the final cut-in frame,
-while `battle_playfield_effects_drawer.gd` only routes the resulting snapshot.
-Boss-guard trajectory cleanup preserves an already armed post-cutin meteor;
-round/reset cleanup clears it and hides the host directly.
+The recovered accepted WIP supersedes the earlier post-cutin ground-meteor
+description. `smasher_overdrive_state.gd` owns RMB hold arming, paddle-contact
+launch, bait glide, late reversal, guard termination, and the meteor clock and
+reversal-point anchor. `ball_frame_motion_controller.gd` supplies geometry as
+the fourth `apply_ball_motion` argument; `ball_motion_event_processor.gd` owns
+the actual paddle collision. The state never replaces collision ownership.
+`smasher_overdrive_meteor_presentation.gd` owns staged texture/node prewarm,
+actual-draw completion versus explicit timeout, game-to-screen projection, and
+the full 760x750 playfield clip. `smasher_overdrive_meteor_fx_host.gd` projects
+the accepted sprites/particles and air-burst geometry without an independent
+process clock. Reset paths hide the retained host directly.
+`battle_playfield_effects_drawer.gd` routes the snapshot; the existing cutin
+overlay owns the restored still portrait. R9 changes no accepted art or skill
+design. Evidence and recovery boundaries: `repair_r9_validation_report.md`.
 
 ## Physique Training runtime boundary
 

@@ -65,6 +65,32 @@ static func prewarm_assets() -> void:
 		_get_silhouette_material()
 
 
+static func prewarm_assets_threaded_step() -> bool:
+	for entry_value in ENTRIES:
+		var entry: Dictionary = entry_value
+		var path := str(entry.get("sheet_path", ""))
+		if path == "" or _textures_by_path.has(path):
+			continue
+		var result := ProjectResourceLoader.prewarm_texture_threaded_step(
+			path,
+			"LoadingCameoCatalog: missing cameo sheet",
+			"LoadingCameoCatalog: failed to load cameo sheet",
+			ProjectResourceLoader.THREADED_TEXTURE_PREWARM_MAX_MSEC,
+			ProjectResourceLoader.THREADED_TEXTURE_PREWARM_MAX_POLLS,
+			false,
+			true
+		)
+		if not bool(result.get("done", false)):
+			return false
+		var texture := result.get("texture", null) as Texture2D
+		_textures_by_path[path] = texture
+		# One resource handoff per frame, including future roster entries.
+		return false
+	if LOADING_CAMEO_SILHOUETTE:
+		_get_silhouette_material()
+	return true
+
+
 static func get_prewarmed_entry_count() -> int:
 	var loaded := 0
 	for entry_value in ENTRIES:

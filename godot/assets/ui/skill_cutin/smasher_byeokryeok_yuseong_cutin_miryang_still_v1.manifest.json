@@ -1,0 +1,63 @@
+{
+  "asset_id": "smasher_byeokryeok_yuseong_cutin_miryang_still_v1",
+  "skill_id": "smasher_overdrive",
+  "skill_name_ko": "벽력유성",
+  "character": "한미량",
+  "presentation": "upper_left_half_cutin_static_illustration",
+  "runtime_path": "res://assets/ui/skill_cutin/smasher_byeokryeok_yuseong_cutin_miryang_still_v1.png",
+  "dimensions": [1536, 1024],
+  "runtime_composition": {
+    "duration_seconds": 1.2,
+    "freezes_gameplay": false,
+    "renderer": "skill_cutin_drive_renderer",
+    "animation": "upper-left static portrait slide with meteor accents",
+    "meteor_trigger": "telegraphed_onto_trajectory_break",
+    "activation_sfx": "res://assets/sounds/thunderboltboom.wav"
+  },
+  "source_generation": {
+    "tool": "built-in image_gen",
+    "mode": "new static raster illustration from local visual references",
+    "generated_output": "C:/Users/woduq/.codex/generated_images/019fabff-ac55-7d10-af0f-ab6931d3edaf/exec-112412c7-b634-4479-93dc-3bc57189982e.png",
+    "identity_reference": "res://assets/ui/skill_cutin/smasher_magnum_grip_cutin_miryang_still_v1.png",
+    "action_reference": "res://assets/ui/skill_cutin/smasher_pungun_cheonseonmu_cutin_miryang_still_v1.png",
+    "prompt": "Create one single static 3:2 upper-body half-skill cut-in illustration for 벽력유성, never an animation sheet or grid. Preserve Han Miryang's exact identity: one navy high side ponytail, blue eyes, ivory and navy Korean-fantasy outfit, gold and red ornaments, black gloves, and exactly one bronze circular ritual paddle. Show a fierce three-quarter strike pose that slings one compact blue-white meteor orb with restrained violet lightning and one clearly bent reversal trail. Use a perfectly flat #ff00ff chroma-key background. No text, scenery, UI frame, clouds, suction rings, second weapon, extra character, or AutoSprite layout."
+  },
+  "postprocess": {
+    "chroma_source": ".tmp/imagegen/smasher_byeokryeok_yuseong_cutin_miryang_still_v1_magenta.png",
+    "helper": "C:/Users/woduq/.codex/skills/.system/imagegen/scripts/remove_chroma_key.py",
+    "key_color_observed": "#f505f5",
+    "arguments": [
+      "--auto-key", "border",
+      "--soft-matte",
+      "--transparent-threshold", "12",
+      "--opaque-threshold", "220",
+      "--despill",
+      "--edge-contract", "1"
+    ],
+    "alpha_edge_fades": {
+      "left_px": 56,
+      "right_px": 56,
+      "top_px": 56,
+      "bottom_start_y": 820,
+      "bottom_end_y": 1023
+    }
+  },
+  "identity_lock": {
+    "hair": "one navy high side ponytail",
+    "eyes": "blue",
+    "outfit": "ivory and navy Korean-fantasy attire with gold and red ornaments",
+    "weapon": "exactly one bronze circular ritual paddle",
+    "action": "one blue-white meteor orb with a bent reversal trail"
+  },
+  "qa": {
+    "rgba": true,
+    "alpha_bbox": [2, 2, 1532, 1018],
+    "outer_edge_nonzero_alpha": [0, 0, 0, 0],
+    "alpha_zero_pixels": 583934,
+    "alpha_partial_pixels": 385276,
+    "alpha_opaque_pixels": 603654,
+    "sha256": "f67134ee7d287ff3d890f06e0a9fefae037e5f9677eeb53a0710cb96d08e9a9e",
+    "file_size_bytes": 2421367,
+    "notes": "Single static illustration. Visual inspection confirmed one character, one ritual paddle, one meteor orb, and no chroma fringe or hard rectangular edge after alpha fading."
+  }
+}

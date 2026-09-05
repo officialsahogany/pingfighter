@@ -110,13 +110,7 @@ static func _build_burst_texture() -> ImageTexture:
 	data.resize(BURST_TEXTURE_SIZE * BURST_TEXTURE_SIZE * 4)
 	var center_coord: float = (float(BURST_TEXTURE_SIZE) - 1.0) * 0.5
 	var max_dist: float = max(1.0, center_coord)
-	var ray_angles: Array[float] = []
-	var ray_widths: Array[float] = []
-	var ray_weights: Array[float] = []
-	for ray_idx in range(BURST_RAY_COUNT):
-		ray_angles.append(TAU * float(ray_idx) / float(BURST_RAY_COUNT))
-		ray_widths.append(0.055 + 0.020 * float(ray_idx % 3))
-		ray_weights.append(0.70 + 0.30 * sin(float(ray_idx) * 1.73))
+	var ray_spacing := TAU / float(BURST_RAY_COUNT)
 	var offset := 0
 	for y in range(BURST_TEXTURE_SIZE):
 		var dy: float = float(y) - center_coord
@@ -128,17 +122,19 @@ static func _build_burst_texture() -> ImageTexture:
 				offset += 4
 				continue
 			var angle: float = atan2(dy, dx)
-			var ray_alpha: float = 0.0
-			for ray_idx in range(BURST_RAY_COUNT):
-				var angle_delta: float = abs(wrapf(angle - ray_angles[ray_idx], -PI, PI))
-				var ray_width: float = ray_widths[ray_idx]
-				var ray_shape: float = pow(clamp(1.0 - angle_delta / ray_width, 0.0, 1.0), 3.4)
-				ray_shape *= pow(max(0.0, 1.0 - dist_ratio), 1.25)
-				ray_shape *= ray_weights[ray_idx]
-				ray_alpha = max(ray_alpha, ray_shape)
+			# Rays are TAU / 18 apart while the widest ray is only 0.095 rad,
+			# so at most one ray can contribute to a pixel. Checking all 18 rays
+			# made this tiny shared texture a hundreds-of-ms boot-time CPU job.
+			var ray_idx := wrapi(int(round(angle / ray_spacing)), 0, BURST_RAY_COUNT)
+			var ray_angle := ray_spacing * float(ray_idx)
+			var angle_delta: float = abs(wrapf(angle - ray_angle, -PI, PI))
+			var ray_width: float = 0.055 + 0.020 * float(ray_idx % 3)
+			var ray_shape: float = pow(clamp(1.0 - angle_delta / ray_width, 0.0, 1.0), 3.4)
+			ray_shape *= pow(max(0.0, 1.0 - dist_ratio), 1.25)
+			ray_shape *= 0.70 + 0.30 * sin(float(ray_idx) * 1.73)
 			var core: float = pow(max(0.0, 1.0 - dist_ratio * 2.35), 2.3) * 0.72
 			var haze: float = pow(max(0.0, 1.0 - dist_ratio), 2.8) * 0.20
-			_write_pixel(data, offset, 255, 255, 255, _alpha_to_byte(clamp(ray_alpha + core + haze, 0.0, 1.0)))
+			_write_pixel(data, offset, 255, 255, 255, _alpha_to_byte(clamp(ray_shape + core + haze, 0.0, 1.0)))
 			offset += 4
 	return _create_texture(BURST_TEXTURE_SIZE, BURST_TEXTURE_SIZE, data)
 

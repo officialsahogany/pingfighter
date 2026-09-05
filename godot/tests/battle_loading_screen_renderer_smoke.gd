@@ -364,7 +364,7 @@ func _verify_boot_warmup_process_perf_batch_label() -> void:
 		"boot warmup should expose the budgeted batch start/end step in the perf label"
 	)
 	_expect(
-		perf_logger.labels.has("process.intro.boot_warmup_batch_detail.step_02_to_05.02_texture_resources"),
+		perf_logger.labels.has("process.intro.boot_warmup_batch_detail.step_02_to_05.02_texture_resources.sub_00_battle_resources_script_wait"),
 		"boot warmup should expose the starting warmup detail in a batch-detail perf label"
 	)
 	_expect(
@@ -562,6 +562,11 @@ func _advance_fake_warmup_to_five() -> void:
 	var warmup: Object = _get_module("battle_boot_warmup_controller")
 	if warmup != null:
 		warmup.set("boot_warmup_step", 5)
+
+
+func _get_cached_module(key: String) -> Object:
+	# Match the shell's non-creating peek used by warmup progress and labels.
+	return _modules.get(key, null)
 
 
 func _get_module(key: String) -> Object:

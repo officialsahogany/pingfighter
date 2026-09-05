@@ -11205,6 +11205,15 @@ This section is intentionally long; use search to find the nearest owner.
 
 ## 2026-07-13 — Smasher Overdrive active skill
 
+R9 recovery (2026-09-05) supersedes this historical activation/trajectory
+description with the accepted RMB-hold/paddle-launch/late-reversal WIP.
+The state owns motion and meteor timing, the meteor presentation owns prewarm
+and screen projection, and the meteor FX host owns the accepted rendering.
+The four-argument motion caller and collision owner remain in `scripts/ball/`.
+Plaza save encode/decode now reaches its already documented retained codec;
+the store retains filesystem and recovery ownership. See
+`docs/repair_r9_validation_report.md` for the recovered file set and seals.
+
 - `scripts/characters/smasher_overdrive_state.gd` owns `smasher_overdrive` activation, the 360-frame gameplay-time duration (5 seconds at the shipped 72 Hz physics tick), capped flat speed boost, alternating kink schedule, reflection heading refresh, timer snapshot, and visual-facing kink/active signals.
 - `scripts/ball/ball_frame_motion_controller.gd` applies the non-owning velocity field and temporary speed cap; `ball_motion_event_processor.gd` centrally reports the final velocity after wall, paddle, barrier, terrain, trampoline, and Stage 2 backstop reflections. Overdrive never skips the normal motion step or replaces collision ownership.
 - The skill awards no separate skill gold; normal paddle/rally reward paths remain authoritative.

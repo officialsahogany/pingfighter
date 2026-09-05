@@ -1,5 +1,21 @@
 extends RefCounted
 
+const SMASHER_OVERDRIVE_TITLE_TEXT := "벽력유성"
+const SMASHER_OVERDRIVE_CHARACTER_PATH := "res://assets/ui/skill_cutin/smasher_byeokryeok_yuseong_cutin_miryang_still_v1.png"
+const SMASHER_OVERDRIVE_PORTRAIT_HEIGHT_RATIO := 0.32
+const SMASHER_OVERDRIVE_PORTRAIT_CENTER_X_RATIO := 0.084
+const SMASHER_OVERDRIVE_PORTRAIT_CENTER_Y_RATIO := 0.145
+const SMASHER_OVERDRIVE_PORTRAIT_CHAR_CENTER := Vector2(0.31, 0.27)
+const SMASHER_OVERDRIVE_VFX_CENTER_X_RATIO := 0.19
+const SMASHER_OVERDRIVE_VFX_CENTER_Y_RATIO := 0.19
+const SMASHER_OVERDRIVE_ENTER_RATIO := 0.10
+const SMASHER_OVERDRIVE_EXIT_START_RATIO := 0.80
+const SKILL_SMASHER_OVERDRIVE := "smasher_overdrive"
+const SMASHER_OVERDRIVE_COLOR := Color(0.36, 0.86, 1.0)
+const SMASHER_OVERDRIVE_DEEP_COLOR := Color(0.025, 0.055, 0.22)
+const SMASHER_OVERDRIVE_VIOLET := Color(0.58, 0.34, 1.0)
+const SMASHER_OVERDRIVE_GOLD := Color(1.0, 0.80, 0.30)
+
 const DRIVE_TITLE_FONT: Font = preload("res://assets/fonts/NanumSquareB.ttf")
 const DRIVE_TITLE_TEXT := "드라이브"
 const SHIELD_KITING_TITLE_TEXT := "쉴드카이팅"
@@ -41,6 +57,169 @@ const SHIELD_KITING_SYMBOL_CENTER_X_RATIO := 0.165
 const SHIELD_KITING_SYMBOL_CENTER_Y_RATIO := 0.178
 const SKILL_DRIVE := "drive"
 const SKILL_SHIELD_KITING := "shield_kiting"
+
+
+static func draw_smasher_overdrive_cutin(
+	canvas: CanvasItem,
+	cutin_state: Object,
+	view_size: Vector2,
+	texture_getter: Callable,
+	title_getter: Callable,
+	fit_title_font_size: Callable
+) -> void:
+	if canvas == null:
+		return
+	if cutin_state == null or not cutin_state.has_method("is_active") or not bool(cutin_state.is_active()):
+		return
+	if view_size.x <= 1.0 or view_size.y <= 1.0:
+		return
+	var progress := 0.0
+	if cutin_state.has_method("get_progress"):
+		progress = clampf(float(cutin_state.get_progress()), 0.0, 1.0)
+	var alpha: float = smasher_overdrive_alpha(progress)
+	if alpha <= 0.0:
+		return
+	var slide_px := compute_smasher_overdrive_slide_px(progress, view_size.x)
+	_draw_smasher_overdrive_triangle_panel(canvas, view_size, progress, alpha, slide_px)
+	_draw_smasher_overdrive_portrait(canvas, view_size, progress, alpha, slide_px, texture_getter)
+	_draw_smasher_overdrive_title(canvas, view_size, progress, alpha, slide_px, title_getter, fit_title_font_size)
+
+
+static func compute_smasher_overdrive_slide_px(progress: float, view_width: float) -> float:
+	return -smasher_overdrive_slide_ratio(clampf(progress, 0.0, 1.0)) * view_width * DRIVE_SLIDE_DISTANCE_RATIO
+
+
+static func smasher_overdrive_slide_ratio(progress: float) -> float:
+	var p := clampf(progress, 0.0, 1.0)
+	if p < SMASHER_OVERDRIVE_ENTER_RATIO:
+		return 1.0 - _ease_out_cubic(p / SMASHER_OVERDRIVE_ENTER_RATIO)
+	if p < SMASHER_OVERDRIVE_EXIT_START_RATIO:
+		return 0.0
+	return _ease_in_out((p - SMASHER_OVERDRIVE_EXIT_START_RATIO) / (1.0 - SMASHER_OVERDRIVE_EXIT_START_RATIO))
+
+
+static func smasher_overdrive_alpha(progress: float) -> float:
+	var p := clampf(progress, 0.0, 1.0)
+	if p < 0.06:
+		return p / 0.06
+	if p < SMASHER_OVERDRIVE_EXIT_START_RATIO:
+		return 1.0
+	return clampf((1.0 - p) / (1.0 - SMASHER_OVERDRIVE_EXIT_START_RATIO), 0.0, 1.0)
+
+
+static func _draw_smasher_overdrive_triangle_panel(
+	canvas: CanvasItem,
+	view_size: Vector2,
+	progress: float,
+	alpha: float,
+	slide_px: float
+) -> void:
+	var points := drive_triangle_points(view_size, slide_px)
+	var shadow_points := expanded_drive_polygon(points, view_size.y * 0.020)
+	canvas.draw_colored_polygon(
+		shadow_points,
+		Color(SMASHER_OVERDRIVE_VIOLET.r, SMASHER_OVERDRIVE_VIOLET.g, SMASHER_OVERDRIVE_VIOLET.b, alpha * 0.22)
+	)
+	canvas.draw_colored_polygon(
+		points,
+		Color(SMASHER_OVERDRIVE_DEEP_COLOR.r, SMASHER_OVERDRIVE_DEEP_COLOR.g, SMASHER_OVERDRIVE_DEEP_COLOR.b, alpha * 0.72)
+	)
+	var center := Vector2(
+		view_size.x * SMASHER_OVERDRIVE_VFX_CENTER_X_RATIO + slide_px,
+		view_size.y * SMASHER_OVERDRIVE_VFX_CENTER_Y_RATIO
+	)
+	var pulse := 0.5 + 0.5 * sin(progress * TAU * 2.4 + float(Time.get_ticks_msec()) * 0.006)
+	for ring_index in range(3):
+		var radius := view_size.y * (0.038 + float(ring_index) * 0.018 + pulse * 0.004)
+		canvas.draw_arc(
+			center,
+			radius,
+			-2.7,
+			2.0,
+			36,
+			Color(SMASHER_OVERDRIVE_COLOR.r, SMASHER_OVERDRIVE_COLOR.g, SMASHER_OVERDRIVE_COLOR.b, alpha * (0.34 - float(ring_index) * 0.07)),
+			maxf(1.0, view_size.y * 0.0024),
+			true
+		)
+	var trail_points := PackedVector2Array([
+		center + Vector2(view_size.x * 0.13, view_size.y * 0.04),
+		center + Vector2(view_size.x * 0.045, -view_size.y * 0.035),
+		center + Vector2(-view_size.x * 0.015, view_size.y * 0.020),
+		center + Vector2(-view_size.x * 0.105, -view_size.y * 0.055),
+	])
+	canvas.draw_polyline(
+		trail_points,
+		Color(SMASHER_OVERDRIVE_VIOLET.r, SMASHER_OVERDRIVE_VIOLET.g, SMASHER_OVERDRIVE_VIOLET.b, alpha * 0.62),
+		maxf(2.0, view_size.y * 0.006),
+		true
+	)
+	canvas.draw_polyline(trail_points, Color(0.92, 0.99, 1.0, alpha * 0.82), maxf(1.0, view_size.y * 0.002), true)
+	for edge_index in points.size():
+		var from_point: Vector2 = points[edge_index]
+		var to_point: Vector2 = points[(edge_index + 1) % points.size()]
+		var edge_color := SMASHER_OVERDRIVE_GOLD if edge_index == 1 else SMASHER_OVERDRIVE_COLOR
+		canvas.draw_line(
+			from_point,
+			to_point,
+			Color(edge_color.r, edge_color.g, edge_color.b, alpha * 0.48),
+			maxf(1.0, view_size.y * 0.002),
+			true
+		)
+
+
+static func _draw_smasher_overdrive_portrait(
+	canvas: CanvasItem,
+	view_size: Vector2,
+	progress: float,
+	alpha: float,
+	slide_px: float,
+	texture_getter: Callable
+) -> void:
+	var texture := _get_texture(texture_getter, SMASHER_OVERDRIVE_CHARACTER_PATH)
+	if texture == null:
+		return
+	var texture_size := texture.get_size()
+	if texture_size.x <= 1.0 or texture_size.y <= 1.0:
+		return
+	var draw_h := view_size.y * SMASHER_OVERDRIVE_PORTRAIT_HEIGHT_RATIO * drive_impact_punch(progress)
+	var scale := draw_h / texture_size.y
+	var draw_size := Vector2(texture_size.x * scale, draw_h)
+	var character_center := Vector2(
+		view_size.x * SMASHER_OVERDRIVE_PORTRAIT_CENTER_X_RATIO + slide_px,
+		view_size.y * SMASHER_OVERDRIVE_PORTRAIT_CENTER_Y_RATIO + sin(progress * TAU * 1.7) * view_size.y * 0.004
+	)
+	var position := character_center - SMASHER_OVERDRIVE_PORTRAIT_CHAR_CENTER * draw_size
+	canvas.draw_texture_rect(texture, Rect2(position, draw_size), false, Color(1.0, 1.0, 1.0, alpha))
+
+
+static func _draw_smasher_overdrive_title(
+	canvas: CanvasItem,
+	view_size: Vector2,
+	progress: float,
+	alpha: float,
+	slide_px: float,
+	title_getter: Callable,
+	fit_title_font_size: Callable
+) -> void:
+	var reveal := clampf((progress - 0.12) / 0.11, 0.0, 1.0)
+	var title_alpha := alpha * reveal
+	if title_alpha <= 0.01:
+		return
+	var title_text := str(title_getter.call(SKILL_SMASHER_OVERDRIVE, SMASHER_OVERDRIVE_TITLE_TEXT))
+	var size_px := int(fit_title_font_size.call(DRIVE_TITLE_FONT, title_text, max(12, int(view_size.y * 0.054)), view_size.x * 0.44))
+	var text_dim := DRIVE_TITLE_FONT.get_string_size(title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px)
+	var slide_in := lerpf(view_size.x * 0.05, 0.0, _ease_out_cubic(reveal))
+	var base := Vector2(view_size.x * 0.035 + slide_px + slide_in, view_size.y * 0.385)
+	var bar_rect := Rect2(
+		base.x - view_size.x * 0.010,
+		base.y + view_size.y * 0.012,
+		text_dim.x + view_size.x * 0.022,
+		maxf(3.0, view_size.y * 0.008)
+	)
+	canvas.draw_rect(bar_rect, Color(SMASHER_OVERDRIVE_GOLD.r, SMASHER_OVERDRIVE_GOLD.g, SMASHER_OVERDRIVE_GOLD.b, title_alpha))
+	canvas.draw_string(DRIVE_TITLE_FONT, base + Vector2(3, 3), title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, Color(0.0, 0.0, 0.0, 0.55 * title_alpha))
+	canvas.draw_string(DRIVE_TITLE_FONT, base, title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, Color(1.0, 1.0, 1.0, title_alpha))
+
 
 
 static func draw_drive_cutin(
