@@ -1,0 +1,5 @@
+interactive-play guard GREEN fixture proceeding while this project is running interactively (PID 424242) because this w
+rapper declares -AllowDuringPlay. Verified process priority: BelowNormal. The live game may still feel brief frame drop
+s.
+interactive-play validation guard verification: ok
+agent harness verification: ok

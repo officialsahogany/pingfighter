@@ -1,0 +1,15 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_fb22_ef3_rev1_602a2f4c0\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/stage_debug_picker_floor_grouping_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage_debug_picker_floor_grouping_smoke: catalog locales=7 floors=11 entries=18
+stage_debug_picker_floor_grouping_smoke: roster_addition=1 status_differential=2
+stage_debug_picker_floor_grouping_smoke: routes=18 variants=9 real_selection_state=18 navigation=ok
+stage_debug_picker_floor_grouping_smoke: ok
+
+Smoke summary: PASS=1 FAIL=0 TOTAL=1
+All Godot smoke tests passed.

@@ -1,0 +1,19 @@
+{
+  "base": "602a2f4c057cc194ebf6ac51ddd36df3f2431901",
+  "unchanged_runtime_functions": {
+    "_reset_runtime_for_stage": true,
+    "_reset_match_runtime": true,
+    "_stop_and_restart_stage_audio": true,
+    "_clear_transient_effects": true,
+    "_reset_stage_modules": true,
+    "_prewarm_selected_stage_modules": true,
+    "_prewarm_active_item_runtime": true,
+    "_prewarm_stage1_selected_modules": true,
+    "_prewarm_stage5_selected_modules": true,
+    "_prewarm_stage6_selected_modules": true,
+    "_prewarm_stage7_akamu_selected_modules": true,
+    "_prewarm_stage8_minotaur_selected_modules": true
+  },
+  "existing_entry_call_arguments_unchanged": true,
+  "picker_sha256": "599294f0f1f698e41d796c00067d78ffd712d88341f78d5969dbb7233ec9dff5"
+}

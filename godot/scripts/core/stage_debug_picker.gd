@@ -6,26 +6,15 @@ const StageBossVariantCatalog := preload(
 	"res://scripts/stages/common/stage_boss_variant_catalog.gd"
 )
 
-const STAGE_OPTIONS := [
-	{"id": 1, "variant": "dalji", "name": "스테이지 1", "desc": "달지"},
-	{"id": 1, "variant": "gaksi", "name": "스테이지 1-B", "desc": "각시탈"},
-	{"id": 1, "variant": "podo", "name": "스테이지 1-C", "desc": "포도대장"},
-	{"id": 2, "name": "스테이지 2", "desc": "봉인된 용소"},
-	{"id": 3, "name": "스테이지 3", "desc": "환몽인형각"},
-	{"id": 4, "name": "스테이지 4", "desc": "소림사"},
-	{"id": 5, "name": "스테이지 5", "desc": "홍련"},
-	{"id": 6, "name": "스테이지 6", "desc": "테트리서"},
-	{"id": 7, "name": "스테이지 7", "desc": "아카무 리고"},
-	{"id": 8, "name": "스테이지 8", "desc": "미노타우로스 (파르테논)"},
-	{"id": 10, "name": "스테이지 10", "desc": "최종 관문"},
-	{"id": 11, "name": "4천왕", "desc": "스테이지 11"},
-	{"id": 12, "name": "진엔딩", "desc": "스테이지 12"},
-]
+const TowerAscentBossRegistry := preload("res://scripts/tower_ascent/tower_ascent_boss_registry.gd")
+const FloorTitleCatalog := preload("res://scripts/tower_ascent/tower_ascent_floor_title_catalog.gd")
 
-const COLUMNS := 4
-const CARD_SIZE := Vector2(148.0, 82.0)
-const CARD_GAP := Vector2(14.0, 14.0)
-const PANEL_PADDING := Vector2(28.0, 24.0)
+# Compatibility entry IDs, not a second boss roster. Special floors contain
+# multiple encounter slots but the debug route enters each stage only once.
+const SPECIAL_STAGE_IDS := [10, 11, 12]
+const ROW_HEIGHT := 20.0
+const FLOOR_HEADER_HEIGHT := 20.0
+const PANEL_PADDING := Vector2(28.0, 12.0)
 const HEADER_HEIGHT := 76.0
 const STAGE_RESET_MODULE_KEYS := [
 	"status_effect_state",
@@ -91,12 +80,72 @@ const EFFECT_CLEAR_MODULE_KEYS := [
 var open := false
 var selected_index := 0
 var character_runtime: Object = PlayerCharacterRuntime.new()
+var floor_groups: Array[Dictionary] = []
+var stage_options: Array[Dictionary] = []
+var _entry_offsets: Array[float] = []
+var _floor_offsets: Array[float] = []
+var _content_height := 0.0
+var _scroll_offset := 0.0
+
+
+func _init() -> void:
+	_rebuild_model()
+
+
+func build_floor_groups(roster: Object = null) -> Array[Dictionary]:
+	var source: Object = roster if roster != null else TowerAscentBossRegistry.new()
+	var floors: Array = TowerAscentBossRegistry.FLOOR_BOSS_SLOTS.keys()
+	for floor_number in TowerAscentBossRegistry.SPECIAL_FLOOR_ENCOUNTER_SLOTS:
+		if floor_number in SPECIAL_STAGE_IDS:
+			floors.append(floor_number)
+	floors.sort()
+	var groups: Array[Dictionary] = []
+	for floor_number in floors:
+		var entries: Array[Dictionary] = []
+		var seen_routes: Dictionary = {}
+		for slot in source.get_floor_slots(int(floor_number)):
+			var stage_id: int = int(slot.get("stage", floor_number))
+			var variant: String = str(slot.get("variant", ""))
+			var route_key := "%d:%s" % [stage_id, variant]
+			if seen_routes.has(route_key):
+				continue
+			seen_routes[route_key] = true
+			entries.append({
+				"id": stage_id,
+				"variant": variant,
+				"display_name": str(slot.get("display_name", "")),
+				"implemented": str(slot.get("status", "")) == TowerAscentBossRegistry.STATUS_PORTED,
+			})
+		if not entries.is_empty():
+			groups.append({
+				"floor": int(floor_number),
+				"title": FloorTitleCatalog.floor_title(int(floor_number)),
+				"entries": entries,
+			})
+	return groups
+
+
+func _rebuild_model() -> void:
+	floor_groups = build_floor_groups()
+	stage_options.clear()
+	_entry_offsets.clear()
+	_floor_offsets.clear()
+	_content_height = 0.0
+	_scroll_offset = 0.0
+	for group in floor_groups:
+		_floor_offsets.append(_content_height)
+		_content_height += FLOOR_HEADER_HEIGHT
+		for entry in group["entries"]:
+			stage_options.append(entry)
+			_entry_offsets.append(_content_height)
+			_content_height += ROW_HEIGHT
 
 
 func toggle(owner: Object = null) -> void:
 	open = not open
 	if open:
-		selected_index = _get_stage_index(_get_current_stage(owner), _get_stage1_boss_variant(owner))
+		_rebuild_model()
+		selected_index = _get_stage_index(_get_current_stage(owner), _get_current_boss_variant(owner))
 
 
 func close() -> void:
@@ -122,15 +171,19 @@ func handle_input(event: InputEvent, owner: Object, registry: Object, view_size:
 			return true
 		if _is_key(key_event, KEY_RIGHT) or _is_key(key_event, KEY_D):
 			_move_selection(1, 0)
+			_ensure_selected_visible(view_size)
 			return true
 		if _is_key(key_event, KEY_LEFT) or _is_key(key_event, KEY_A):
 			_move_selection(-1, 0)
+			_ensure_selected_visible(view_size)
 			return true
 		if _is_key(key_event, KEY_DOWN) or _is_key(key_event, KEY_S):
 			_move_selection(0, 1)
+			_ensure_selected_visible(view_size)
 			return true
 		if _is_key(key_event, KEY_UP) or _is_key(key_event, KEY_W):
 			_move_selection(0, -1)
+			_ensure_selected_visible(view_size)
 			return true
 		var digit_index: int = _digit_to_index(key_event)
 		if digit_index >= 0:
@@ -145,6 +198,10 @@ func handle_input(event: InputEvent, owner: Object, registry: Object, view_size:
 			return true
 		if mouse_event.button_index == MOUSE_BUTTON_RIGHT:
 			close()
+			return true
+		if mouse_event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			var direction := -1.0 if mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0
+			_scroll_by(direction * ROW_HEIGHT * 3.0, view_size)
 			return true
 		if mouse_event.button_index != MOUSE_BUTTON_LEFT:
 			return true
@@ -180,28 +237,40 @@ func draw(canvas: CanvasItem, owner: Object, view_size: Vector2) -> void:
 
 	canvas.draw_string(font, panel_rect.position + Vector2(22.0, 32.0), "F5 디버그 스테이지 선택", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 22, Color(0.88, 0.97, 1.0))
 	var current_stage: int = _get_current_stage(owner)
-	var current_stage1_boss_variant: String = _get_stage1_boss_variant(owner)
+	var current_boss_variant: String = _get_current_boss_variant(owner)
 	var info := "현재 스테이지 %d  /  방향키·WASD 이동, Enter·Space 이동, Esc 취소" % current_stage
 	canvas.draw_string(font, panel_rect.position + Vector2(22.0, 58.0), info, HORIZONTAL_ALIGNMENT_LEFT, panel_rect.size.x - 44.0, 13, Color(0.72, 0.80, 0.88))
 
-	for index in range(STAGE_OPTIONS.size()):
-		var option: Dictionary = STAGE_OPTIONS[index]
+	var list_rect := _get_list_rect(panel_rect)
+	for group_index in range(floor_groups.size()):
+		var group: Dictionary = floor_groups[group_index]
+		var header_y := list_rect.position.y + _floor_offsets[group_index] - _scroll_offset
+		if header_y < list_rect.position.y or header_y + FLOOR_HEADER_HEIGHT > list_rect.end.y:
+			continue
+		var label := "%s · %s" % [FloorTitleCatalog.floor_label(int(group["floor"])), group["title"]]
+		canvas.draw_string(font, Vector2(list_rect.position.x, header_y + 15.0), label, HORIZONTAL_ALIGNMENT_LEFT, list_rect.size.x, 15, Color(0.72, 0.80, 0.88))
+
+	for index in range(stage_options.size()):
+		var option: Dictionary = stage_options[index]
+		var card_rect := _get_card_rect(index, panel_rect)
+		if not list_rect.encloses(card_rect):
+			continue
 		_draw_card(
 			canvas,
 			font,
-			_get_card_rect(index, panel_rect),
+			card_rect,
 			option,
 			index == selected_index,
-			_is_current_option(option, current_stage, current_stage1_boss_variant)
+			_is_current_option(option, current_stage, current_boss_variant)
 		)
 
-	var foot := "5 홍련 · 6 테트리서 · 7 아카무 · 8 미노타우로스(파르테논)."
+	var foot := "%d / %d  ·  ↑↓ · 휠 스크롤" % [selected_index + 1, stage_options.size()]
 	canvas.draw_string(font, panel_rect.position + Vector2(22.0, panel_rect.size.y - 18.0), foot, HORIZONTAL_ALIGNMENT_LEFT, panel_rect.size.x - 44.0, 12, Color(0.58, 0.66, 0.74))
 
 
 func _draw_card(canvas: CanvasItem, font: Font, rect: Rect2, option: Dictionary, selected: bool, is_current: bool) -> void:
 	var stage_id: int = int(option.get("id", 1))
-	var implemented: bool = stage_id <= 7 or stage_id == 8
+	var implemented: bool = bool(option.get("implemented", false))
 	var base := Color(0.10, 0.13, 0.18, 0.96)
 	var border := Color(0.24, 0.34, 0.46, 0.82)
 	if implemented:
@@ -218,20 +287,21 @@ func _draw_card(canvas: CanvasItem, font: Font, rect: Rect2, option: Dictionary,
 	canvas.draw_rect(rect, border, false, 2.0 if selected else 1.0)
 
 	var num_text := "%02d" % stage_id
-	canvas.draw_string(font, rect.position + Vector2(12.0, 24.0), num_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, Color(1.0, 0.86, 0.38))
-	canvas.draw_string(font, rect.position + Vector2(12.0, 48.0), str(option.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24.0, 15, Color(0.94, 0.98, 1.0))
+	canvas.draw_string(font, rect.position + Vector2(12.0, 16.0), num_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, Color(1.0, 0.86, 0.38))
 	var desc_color := Color(0.66, 0.78, 0.88) if implemented else Color(0.62, 0.65, 0.70)
-	canvas.draw_string(font, rect.position + Vector2(12.0, 68.0), str(option.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24.0, 11, desc_color)
+	canvas.draw_string(font, rect.position + Vector2(52.0, 15.0), str(option.get("display_name", "")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 64.0, 15, desc_color)
 
 
 func _apply_selected_stage(owner: Object, registry: Object) -> void:
 	if owner == null:
 		return
-	var selected_option: Dictionary = STAGE_OPTIONS[selected_index]
+	var selected_option: Dictionary = stage_options[selected_index]
 	var stage_id: int = int(selected_option.get("id", 1))
 	var stage1_boss_variant: String = _get_option_stage1_boss_variant(selected_option)
 	owner.set("current_stage", stage_id)
 	owner.set("stage1_boss_variant", stage1_boss_variant if stage_id == 1 else "dalji")
+	if stage_id in [2, 3]:
+		owner.set("stage_boss_variant", str(selected_option.get("variant", "")))
 	_sync_selection_state(owner, stage_id, stage1_boss_variant)
 	_reset_runtime_for_stage(owner, registry, stage_id)
 	close()
@@ -460,15 +530,12 @@ func _sync_selection_state(owner: Object, stage_id: int, stage1_boss_variant: St
 	var selection_state: Object = owner.get_node_or_null("/root/GameSelectionState")
 	if selection_state != null and selection_state.has_method("set_stage"):
 		selection_state.set_stage(stage_id, stage1_boss_variant if stage_id == 1 else "dalji", stage_id == 1)
+		if stage_id in [2, 3] and selection_state.has_method("set_stage_boss_variant"):
+			selection_state.set_stage_boss_variant(str(_safe_owner_get(owner, "stage_boss_variant", "")))
 
 
 func _move_selection(dx: int, dy: int) -> void:
-	var row: int = int(floor(float(selected_index) / float(COLUMNS)))
-	var col: int = selected_index % COLUMNS
-	var rows: int = int(ceil(float(STAGE_OPTIONS.size()) / float(COLUMNS)))
-	row = wrapi(row + dy, 0, rows)
-	col = wrapi(col + dx, 0, COLUMNS)
-	selected_index = clampi(row * COLUMNS + col, 0, STAGE_OPTIONS.size() - 1)
+	selected_index = wrapi(selected_index + dx + dy, 0, stage_options.size())
 
 
 func _digit_to_index(key_event: InputEventKey) -> int:
@@ -484,14 +551,14 @@ func _find_stage_index(stage_id: int) -> int:
 	return _find_stage_variant_index(stage_id, "dalji")
 
 
-func _find_stage_variant_index(stage_id: int, stage1_boss_variant: String = "dalji") -> int:
-	for index in range(STAGE_OPTIONS.size()):
-		var option: Dictionary = STAGE_OPTIONS[index]
+func _find_stage_variant_index(stage_id: int, boss_variant: String = "dalji") -> int:
+	for index in range(stage_options.size()):
+		var option: Dictionary = stage_options[index]
 		if (
 			int(option.get("id", 1)) == stage_id
 			and (
-				stage_id != 1
-				or _get_option_stage1_boss_variant(option) == _normalize_stage1_boss_variant(stage1_boss_variant)
+				not StageBossVariantCatalog.DEFAULT_VARIANT_BY_STAGE.has(stage_id)
+				or str(option.get("variant", "")) == StageBossVariantCatalog.normalize_variant(stage_id, boss_variant)
 			)
 		):
 			return index
@@ -499,33 +566,52 @@ func _find_stage_variant_index(stage_id: int, stage1_boss_variant: String = "dal
 
 
 func _get_panel_rect(view_size: Vector2) -> Rect2:
-	var row_count := _get_stage_option_row_count()
-	var grid_size := Vector2(
-		COLUMNS * CARD_SIZE.x + (COLUMNS - 1) * CARD_GAP.x,
-		float(row_count) * CARD_SIZE.y + float(maxi(0, row_count - 1)) * CARD_GAP.y
+	var panel_size := Vector2(
+		minf(690.0, view_size.x - 24.0),
+		minf(_content_height + PANEL_PADDING.y * 2.0 + HEADER_HEIGHT + 30.0, view_size.y - 24.0)
 	)
-	var panel_size := grid_size + PANEL_PADDING * 2.0 + Vector2(0.0, HEADER_HEIGHT + 30.0)
 	var pos := (view_size - panel_size) * 0.5
 	return Rect2(Vector2(max(pos.x, 12.0), max(pos.y, 12.0)), panel_size)
 
 
-func _get_stage_option_row_count() -> int:
-	return int(ceil(float(STAGE_OPTIONS.size()) / float(COLUMNS)))
+func _get_list_rect(panel_rect: Rect2) -> Rect2:
+	return Rect2(
+		panel_rect.position + Vector2(PANEL_PADDING.x, PANEL_PADDING.y + HEADER_HEIGHT),
+		panel_rect.size - PANEL_PADDING * 2.0 - Vector2(0.0, HEADER_HEIGHT + 30.0)
+	)
 
 
 func _get_card_rect(index: int, panel_rect: Rect2) -> Rect2:
-	var row: int = int(floor(float(index) / float(COLUMNS)))
-	var col: int = index % COLUMNS
-	var origin := panel_rect.position + Vector2(PANEL_PADDING.x, PANEL_PADDING.y + HEADER_HEIGHT)
-	return Rect2(origin + Vector2(col * (CARD_SIZE.x + CARD_GAP.x), row * (CARD_SIZE.y + CARD_GAP.y)), CARD_SIZE)
+	var list_rect := _get_list_rect(panel_rect)
+	return Rect2(
+		list_rect.position + Vector2(16.0, _entry_offsets[index] - _scroll_offset),
+		Vector2(list_rect.size.x - 16.0, ROW_HEIGHT - 1.0)
+	)
 
 
 func _get_card_index_at(position: Vector2, view_size: Vector2) -> int:
 	var panel_rect: Rect2 = _get_panel_rect(view_size)
-	for index in range(STAGE_OPTIONS.size()):
-		if _get_card_rect(index, panel_rect).has_point(position):
+	var list_rect := _get_list_rect(panel_rect)
+	for index in range(stage_options.size()):
+		var card_rect := _get_card_rect(index, panel_rect)
+		if list_rect.encloses(card_rect) and card_rect.has_point(position):
 			return index
 	return -1
+
+
+func _scroll_by(amount: float, view_size: Vector2) -> void:
+	var list_rect := _get_list_rect(_get_panel_rect(view_size))
+	_scroll_offset = clampf(_scroll_offset + amount, 0.0, maxf(0.0, _content_height - list_rect.size.y))
+
+
+func _ensure_selected_visible(view_size: Vector2) -> void:
+	var list_rect := _get_list_rect(_get_panel_rect(view_size))
+	var top: float = _entry_offsets[selected_index]
+	if top < _scroll_offset:
+		_scroll_offset = top
+	elif top + ROW_HEIGHT > _scroll_offset + list_rect.size.y:
+		_scroll_offset = top + ROW_HEIGHT - list_rect.size.y
+	_scroll_by(0.0, view_size)
 
 
 func _get_stage_index(stage_id: int, stage1_boss_variant: String = "dalji") -> int:
@@ -539,6 +625,14 @@ func _get_current_stage(owner: Object) -> int:
 
 func _get_stage1_boss_variant(owner: Object) -> String:
 	return _normalize_stage1_boss_variant(str(_safe_owner_get(owner, "stage1_boss_variant", "dalji")))
+
+
+func _get_current_boss_variant(owner: Object) -> String:
+	if _get_current_stage(owner) == 1:
+		return _get_stage1_boss_variant(owner)
+	return StageBossVariantCatalog.normalize_variant(
+		_get_current_stage(owner), _safe_owner_get(owner, "stage_boss_variant", "")
+	)
 
 
 func _get_option_stage1_boss_variant(option: Dictionary) -> String:
@@ -560,13 +654,13 @@ func _get_stage1_boss_skill_hud_key(stage1_boss_variant: String) -> String:
 	return ""
 
 
-func _is_current_option(option: Dictionary, current_stage: int, current_stage1_boss_variant: String) -> bool:
+func _is_current_option(option: Dictionary, current_stage: int, current_boss_variant: String) -> bool:
 	var stage_id: int = int(option.get("id", 1))
 	if stage_id != current_stage:
 		return false
-	if stage_id != 1:
+	if not StageBossVariantCatalog.DEFAULT_VARIANT_BY_STAGE.has(stage_id):
 		return true
-	return _get_option_stage1_boss_variant(option) == _normalize_stage1_boss_variant(current_stage1_boss_variant)
+	return str(option.get("variant", "")) == StageBossVariantCatalog.normalize_variant(stage_id, current_boss_variant)
 
 
 func _get_selected_character_type(owner: Object) -> String:

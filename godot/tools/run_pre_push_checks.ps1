@@ -314,6 +314,7 @@ $focusedSmoke = @(
     "res://tests/odins_eye_revival_penalty_smoke.gd",
     "res://tests/odins_eye_skill_hud_smoke.gd",
     "res://tests/stage_debug_picker_runtime_reset_smoke.gd",
+    "res://tests/stage_debug_picker_floor_grouping_smoke.gd",
     "res://tests/battle_playfield_effects_drawer_character_gate_smoke.gd",
     "res://tests/perk_slot_limit_smoke.gd",
     "res://tests/mobile_touch_accept_channel_smoke.gd",

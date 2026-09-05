@@ -1,0 +1,61 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_fb22_ef3_rev1_602a2f4c0\godot
+Smoke count: 5
+Per-test timeout: 300s
+
+==> res://tests/stage_debug_picker_floor_grouping_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage_debug_picker_floor_grouping_smoke: catalog locales=7 floors=11 entries=17
+stage_debug_picker_floor_grouping_smoke: roster_addition=1 status_differential=2
+stage_debug_picker_floor_grouping_smoke: routes=17 variants=9 real_selection_state=17 navigation=ok
+stage_debug_picker_floor_grouping_smoke: ok
+
+==> res://tests/stage_debug_picker_runtime_reset_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage_debug_picker_runtime_reset_smoke: ok
+
+==> res://tests/tower_ascent_boss_registry_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[TowerFloorBossRoster] filled={ 1: 3, 2: 3, 3: 3, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1 } max_slots=3 valid=true issues=[]
+[TowerFloorBossRoster] seed=1 gate_assignments={ 1: "floor_01_podo", 2: "floor_02_molewang", 3: "floor_03_teddy_bear",
+4: "floor_04_ponk", 5: "floor_05_hongryun", 6: "floor_06_tetriser", 7: "floor_07_akamu_rigo", 8: "floor_08_minotaur" }
+map_equals_battle=true
+tower_ascent_boss_registry_smoke: ok
+WARNING: [TowerAscent] begin rejected: feature_disabled
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] begin_vertical_slice (res://scripts/tower_ascent/tower_ascent_flow_runtime.gd:10)
+       [1] _verify_flag_off_preserves_legacy (res://tests/tower_ascent_boss_registry_smoke.gd:284)
+       [2] _init (res://tests/tower_ascent_boss_registry_smoke.gd:60)
+
+==> res://tests/tower_floor_entry_title_production_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[FloorEntryRoute] seed=1 path=["floor_01_expansion_route_01_lane_01", "floor_01_expansion_route_02_lane_01", "floor_02_
+route_01_lane_01", "floor_02_gatekeeper", "floor_03_route_01_lane_01", "floor_03_route_02_lane_02", "floor_03_gatekeepe
+r"]
+[FloorEntryPrewarm] steps=237
+[FloorEntryResult] floor=2 stats={"duration":2.0,"max_effective_alpha":1.0,"obscured_frames":0,"starts":1,"visible_fram
+es":119}
+[FloorEntryResult] floor=3 stats={"duration":2.0,"max_effective_alpha":1.0,"obscured_frames":0,"starts":1,"visible_fram
+es":119}
+[FloorEntryProduction] combat_returns=4 modal_returns=3 trace=D:/codex_tmp/bosspong_fb22_ef3_rev1_602a2f4c0/godot/.godo
+t/fb2_9_evidence/run_542304
+[FloorEntryLocalization] locales=7 titles=84
+[FloorEntryPrewarm] steps=2
+[FloorEntryPrewarm] steps=2
+[FloorEntryNegativePaths] skip_count=2 hitch_count=4 rng_unchanged=true
+tower_floor_entry_title_production_smoke: ok
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)
+
+==> res://tests/battle_debug_menu_switcher_owner_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+battle_debug_menu_switcher_owner_smoke: ok
+
+Smoke summary: PASS=5 FAIL=0 TOTAL=5
+All Godot smoke tests passed.

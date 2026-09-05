@@ -21,6 +21,7 @@ class FakeSelectionState:
 class FakeOwner:
 	var current_stage := 1
 	var stage1_boss_variant := "dalji"
+	var stage_boss_variant := ""
 	var selected_character_type := "soldier"
 	var ai_mode := "champion"
 	var arena_mode_enabled := false

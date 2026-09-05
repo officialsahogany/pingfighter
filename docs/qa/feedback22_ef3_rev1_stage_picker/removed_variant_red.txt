@@ -1,0 +1,89 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_fb22_ef3_rev1_602a2f4c0\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/stage_debug_picker_floor_grouping_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage_debug_picker_floor_grouping_smoke: catalog locales=7 floors=11 entries=17
+stage_debug_picker_floor_grouping_smoke: roster_addition=1 status_differential=2
+stage_debug_picker_floor_grouping_smoke: FAIL=14
+ERROR: Stage 2/3 variant reaches production owner
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage_debug_picker_floor_grouping_smoke.gd:171)
+       [1] _run (res://tests/stage_debug_picker_floor_grouping_smoke.gd:141)
+ERROR: Stage 2/3 variant reaches production owner
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage_debug_picker_floor_grouping_smoke.gd:171)
+       [1] _run (res://tests/stage_debug_picker_floor_grouping_smoke.gd:141)
+ERROR: Stage 2/3 variant reaches real selection state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage_debug_picker_floor_grouping_smoke.gd:171)
+       [1] _run (res://tests/stage_debug_picker_floor_grouping_smoke.gd:142)
+ERROR: reopen selects current boss variant
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage_debug_picker_floor_grouping_smoke.gd:171)
+       [1] _run (res://tests/stage_debug_picker_floor_grouping_smoke.gd:144)
+ERROR: Stage 2/3 variant reaches production owner
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage_debug_picker_floor_grouping_smoke.gd:171)
+       [1] _run (res://tests/stage_debug_picker_floor_grouping_smoke.gd:141)
+ERROR: Stage 2/3 variant reaches real selection state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage_debug_picker_floor_grouping_smoke.gd:171)
+       [1] _run (res://tests/stage_debug_picker_floor_grouping_smoke.gd:142)
+ERROR: reopen selects current boss variant
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage_debug_picker_floor_grouping_smoke.gd:171)
+       [1] _run (res://tests/stage_debug_picker_floor_grouping_smoke.gd:144)
+ERROR: Stage 2/3 variant reaches production owner
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage_debug_picker_floor_grouping_smoke.gd:171)
+       [1] _run (res://tests/stage_debug_picker_floor_grouping_smoke.gd:141)
+ERROR: Stage 2/3 variant reaches production owner
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage_debug_picker_floor_grouping_smoke.gd:171)
+       [1] _run (res://tests/stage_debug_picker_floor_grouping_smoke.gd:141)
+ERROR: Stage 2/3 variant reaches real selection state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage_debug_picker_floor_grouping_smoke.gd:171)
+       [1] _run (res://tests/stage_debug_picker_floor_grouping_smoke.gd:142)
+ERROR: reopen selects current boss variant
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage_debug_picker_floor_grouping_smoke.gd:171)
+       [1] _run (res://tests/stage_debug_picker_floor_grouping_smoke.gd:144)
+ERROR: Stage 2/3 variant reaches production owner
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage_debug_picker_floor_grouping_smoke.gd:171)
+       [1] _run (res://tests/stage_debug_picker_floor_grouping_smoke.gd:141)
+ERROR: Stage 2/3 variant reaches real selection state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage_debug_picker_floor_grouping_smoke.gd:171)
+       [1] _run (res://tests/stage_debug_picker_floor_grouping_smoke.gd:142)
+ERROR: reopen selects current boss variant
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage_debug_picker_floor_grouping_smoke.gd:171)
+       [1] _run (res://tests/stage_debug_picker_floor_grouping_smoke.gd:144)
+
+FAILED: res://tests/stage_debug_picker_floor_grouping_smoke.gd
+  res://tests/stage_debug_picker_floor_grouping_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/stage_debug_picker_floor_grouping_smoke.gd: res://tests/stage_debug_picker_floor_grouping_smoke.gd fail
+ed with exit code 1
