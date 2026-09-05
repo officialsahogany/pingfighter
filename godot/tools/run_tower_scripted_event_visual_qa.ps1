@@ -44,7 +44,7 @@ try {
     $seriousErrors = @($output | Where-Object {
         Test-GodotSeriousErrorLine -Line $_.ToString()
     })
-    $routeMarker = "tower_scripted_event_visual_qa: windowed=1 vulkan=1 size=760x750 production_modal_state=1 production_renderer=1 procedural_fallback=1 captures=7"
+    $routeMarker = "tower_scripted_event_visual_qa: windowed=1 vulkan=1 size=760x750 production_modal_state=1 production_renderer=1 procedural_fallback=1 captures=12"
     $rectMarker = "tower_scripted_event_visual_qa: rects=portrait(42,118,220,354) nameplate(52,430,200,42) question(286,432,420,72) card(334,126,324,286) actions_y=526"
     $captureMarker = "tower_scripted_event_visual_qa: captures=first_host_priest_intro.png,first_host_priest_final_offer.png,dialogue_line_speaker.png,dialogue_line_monologue.png,dialogue_line_pose_switch.png,currency_spend.png,currency_gain.png"
     if (
@@ -60,6 +60,11 @@ try {
         -or -not $outputText.Contains("tower_scripted_event_visual_qa: pose_changed_pixels=") `
         -or -not $outputText.Contains("tower_scripted_event_visual_qa: currency_spend_changed_pixels=") `
         -or -not $outputText.Contains("tower_scripted_event_visual_qa: currency_gain_changed_pixels=") `
+        -or -not $outputText.Contains("tower_shadow_visual: named shadow_pixels=") `
+        -or -not $outputText.Contains("tower_shadow_visual: unnamed_restored shadow_pixels=") `
+        -or -not $outputText.Contains("tower_shadow_visual: nameplate_combinations=4 ") `
+        -or -not $outputText.Contains("tower_shadow_visual: directive_removed=1 original_portrait_diff=0") `
+        -or -not $outputText.Contains("tower_shadow_visual: captures=shadow_portrait_named.png,shadow_portrait_revealed.png,shadow_portrait_unnamed.png,normal_portrait_unnamed.png,shadow_directive_removed.png") `
         -or -not $outputText.Contains("tower_scripted_event_visual_qa: ok")
     ) {
         Write-Host "Tower scripted-event visual QA log preserved for triage: $logPath"

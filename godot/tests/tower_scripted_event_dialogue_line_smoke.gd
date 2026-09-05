@@ -52,7 +52,7 @@ func _fixture_descriptor() -> Dictionary:
 		{
 			"text_key": production_intro[1],
 			"speaker_key": descriptor.get("title_key", ""),
-			"portrait_pose": "questioning",
+			"portrait_pose": "neutral",
 		},
 		{"text_key": production_intro[2], "speaker_key": ""},
 		{"text_key": production_intro[3], "style": "monologue"},
@@ -64,7 +64,7 @@ func _fixture_descriptor() -> Dictionary:
 	(options[0] as Dictionary)["reply_key"] = {
 		"text_key": production_intro[1],
 		"speaker_key": descriptor.get("title_key", ""),
-		"portrait_pose": "reply_pose",
+		"portrait_pose": "closed_sleeve",
 	}
 	(options[0] as Dictionary)["fail_key"] = {
 		"text_key": production_intro[2],
@@ -144,7 +144,7 @@ func _verify_mixed_runtime_lines_and_snapshot() -> void:
 	var speaker_line := presentation.build_visual_model([], 0, VIEW_SIZE)
 	_expect(
 		str(speaker_line.get("speaker", "")) == str(snapshot.get("title", ""))
-		and str(speaker_line.get("portrait_pose", "")) == "questioning",
+		and str(speaker_line.get("portrait_pose", "")) == "neutral",
 		"a structured line must switch speaker and pose together"
 	)
 	_advance_one_line(presentation, "speaker_to_empty")
@@ -162,7 +162,7 @@ func _verify_mixed_runtime_lines_and_snapshot() -> void:
 	_expect(
 		str(monologue.get("dialogue_style", "")) == "monologue"
 		and str(monologue.get("speaker", "missing")) == ""
-		and str(monologue.get("portrait_pose", "")) == "questioning",
+		and str(monologue.get("portrait_pose", "")) == "neutral",
 		"monologue must hide the speaker while retaining the last explicit pose"
 	)
 	var exported := presentation.export_state()
@@ -187,7 +187,7 @@ func _verify_mixed_runtime_lines_and_snapshot() -> void:
 	_expect(
 		str(carried.get("speaker", "")) == str(snapshot.get("speaker", ""))
 		and str(carried.get("dialogue_style", "")) == "normal"
-		and str(carried.get("portrait_pose", "")) == "questioning",
+		and str(carried.get("portrait_pose", "")) == "neutral",
 		"an omitted line pose must carry the last explicit pose"
 	)
 	_advance_one_line(restored, "carried_to_switched_pose")
@@ -251,7 +251,7 @@ func _verify_qna_line_descriptor() -> void:
 		bool(result.get("accepted", false))
 		and result_lines.size() == 1
 		and result_lines[0] is Dictionary
-		and str((result_lines[0] as Dictionary).get("portrait_pose", "")) == "reply_pose",
+		and str((result_lines[0] as Dictionary).get("portrait_pose", "")) == "closed_sleeve",
 		"an accepted Q&A reply must localize to one structured runtime line"
 	)
 

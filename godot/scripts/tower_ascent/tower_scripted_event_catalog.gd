@@ -44,6 +44,7 @@ const DIALOGUE_LINE_KEYS: Array[String] = [
 	"portrait_pose",
 ]
 const DIALOGUE_LINE_STYLES: Array[String] = ["normal", "monologue"]
+const PORTRAIT_POSES: Array[String] = ["neutral", "closed_sleeve", "sleeve_raised", "shadow"]
 const PRESENTATION_KEYS: Array[String] = [
 	"portrait_kind",
 	"portrait_pose",
@@ -360,6 +361,7 @@ static func validate_descriptor(descriptor: Dictionary) -> Dictionary:
 			"presentation",
 			errors
 		)
+		_validate_portrait_pose(presentation_value as Dictionary, "presentation", errors)
 	var context_keys_value: Variant = descriptor.get("context_line_keys", {})
 	if descriptor.has("context_line_keys") and not (context_keys_value is Dictionary):
 		errors.append("descriptor_context_line_keys_not_dictionary")
@@ -485,6 +487,7 @@ static func _validate_effect(
 	if presentation_value is Dictionary:
 		var presentation := presentation_value as Dictionary
 		_validate_allowed_keys(presentation, EFFECT_PRESENTATION_KEYS, "%s_presentation:%s" % [scope, suffix], errors)
+		_validate_portrait_pose(presentation, "%s_presentation:%s" % [scope, suffix], errors)
 		if presentation.has("currency_fx"):
 			var currency_value: Variant = presentation.get("currency_fx")
 			if not (currency_value is Dictionary):
@@ -546,9 +549,13 @@ static func _validate_dialogue_line(
 		var style_value: Variant = line.get("style", null)
 		if typeof(style_value) != TYPE_STRING or str(style_value) not in DIALOGUE_LINE_STYLES:
 			errors.append("%s_unknown_style" % scope)
-	if line.has("portrait_pose") and (
-		typeof(line.get("portrait_pose", null)) != TYPE_STRING
-		or str(line.get("portrait_pose", "")).strip_edges().is_empty()
+	_validate_portrait_pose(line, scope, errors)
+
+
+static func _validate_portrait_pose(value: Dictionary, scope: String, errors: Array[String]) -> void:
+	if value.has("portrait_pose") and (
+		typeof(value.get("portrait_pose", null)) != TYPE_STRING
+		or str(value.get("portrait_pose", "")) not in PORTRAIT_POSES
 	):
 		errors.append("%s_invalid_portrait_pose" % scope)
 

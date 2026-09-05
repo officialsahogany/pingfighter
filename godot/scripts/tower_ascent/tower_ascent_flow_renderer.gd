@@ -217,12 +217,28 @@ const GOLD := Color("bd8c35")
 const SEALED := Color("5e5145")
 const SCRIPTED_EVENT_NORMAL_TEXT_COLOR := Color("fff8e2")
 const SCRIPTED_EVENT_MONOLOGUE_TEXT_COLOR := Color("a9adb5")
+const SCRIPTED_EVENT_SHADOW_PORTRAIT_COLOR := Color("272832")
+const SCRIPTED_EVENT_SHADOW_PORTRAIT_BACKDROP_COLOR := Color("bfb49e")
 const MAP_SURROUND_HUMAN := Color(0.018, 0.012, 0.01, 1.0)
 const MAP_SURROUND_IMMORTAL := Color(0.018, 0.03, 0.035, 1.0)
 const MAP_SCROLL_EDGE_INK_SCREEN_PX := 6.0
 const MAP_SCROLL_EDGE_GAP_RATIO := 0.08
 const SUBCOVER_ZOOM_EPSILON := 0.0001
 
+# Fixed base geometry is prepared at construction, never allocated or mutated in draw.
+var _scripted_event_portrait_robe_points := PackedVector2Array([
+	Vector2(110.0, 141.6), Vector2(44.0, 346.0), Vector2(176.0, 346.0),
+])
+var _scripted_event_shadow_body_points := PackedVector2Array([
+	Vector2(96.0, 120.0), Vector2(124.0, 120.0),
+	Vector2(124.0, 144.0), Vector2(153.0, 156.0),
+	Vector2(195.0, 245.0), Vector2(173.0, 255.0),
+	Vector2(149.0, 208.0), Vector2(142.0, 248.0),
+	Vector2(176.0, 346.0), Vector2(44.0, 346.0),
+	Vector2(78.0, 248.0), Vector2(71.0, 208.0),
+	Vector2(47.0, 255.0), Vector2(25.0, 245.0),
+	Vector2(67.0, 156.0), Vector2(96.0, 144.0),
+])
 var _cached_graph_key := ""
 var _cached_render_model: Dictionary = {}
 var _cached_fullscreen_key := ""
@@ -5408,7 +5424,9 @@ func _draw_scripted_event_presentation(
 				bool(render_context.get("node_modal_static_hud_lod", false)),
 				false,
 				_rpg_dialogue_chrome_bundle(render_context),
-				dialogue_text_color
+				dialogue_text_color,
+				# The shared fallback elder would expose a second face over the shadow.
+				str(presentation.get("portrait_pose", "")) == "shadow"
 			)
 		return
 	if phase != "decision":
@@ -5488,41 +5506,52 @@ func _draw_scripted_event_portrait(
 	var rect: Rect2 = presentation.get("portrait_rect", Rect2())
 	if not rect.has_area():
 		return
-	canvas.draw_rect(rect, Color(0.025, 0.028, 0.035, 0.84), true)
+	var shadow := str(presentation.get("portrait_pose", "")) == "shadow"
+	canvas.draw_rect(
+		rect,
+		SCRIPTED_EVENT_SHADOW_PORTRAIT_BACKDROP_COLOR if shadow else Color(0.025, 0.028, 0.035, 0.84),
+		true
+	)
 	canvas.draw_rect(rect, Color("8f7e62"), false, 2.0 * content_scale)
 	var center := rect.get_center()
 	var head_center := Vector2(center.x, rect.position.y + rect.size.y * 0.27)
-	canvas.draw_circle(head_center, rect.size.x * 0.17, Color("c2aa8a"))
-	canvas.draw_arc(
-		head_center - Vector2(0.0, rect.size.y * 0.035),
-		rect.size.x * 0.18,
-		PI,
-		TAU,
-		24,
-		Color("d8d0c2"),
-		12.0 * content_scale
+	canvas.draw_circle(
+		head_center,
+		rect.size.x * 0.17,
+		SCRIPTED_EVENT_SHADOW_PORTRAIT_COLOR if shadow else Color("c2aa8a")
 	)
-	var robe := PackedVector2Array([
-		Vector2(center.x, rect.position.y + rect.size.y * 0.40),
-		Vector2(rect.position.x + rect.size.x * 0.20, rect.end.y - 8.0 * content_scale),
-		Vector2(rect.end.x - rect.size.x * 0.20, rect.end.y - 8.0 * content_scale),
-	])
-	canvas.draw_colored_polygon(robe, Color("554846"))
+	if not shadow:
+		canvas.draw_arc(
+			head_center - Vector2(0.0, rect.size.y * 0.035),
+			rect.size.x * 0.18,
+			PI,
+			TAU,
+			24,
+			Color("d8d0c2"),
+			12.0 * content_scale
+		)
+	canvas.draw_set_transform(rect.position, 0.0, rect.size / Vector2(220.0, 354.0))
+	canvas.draw_colored_polygon(
+		_scripted_event_shadow_body_points if shadow else _scripted_event_portrait_robe_points,
+		SCRIPTED_EVENT_SHADOW_PORTRAIT_COLOR if shadow else Color("554846")
+	)
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var sleeve_raised := str(presentation.get("portrait_pose", "")) == "sleeve_raised"
 	var arm_y := rect.position.y + rect.size.y * (0.48 if sleeve_raised else 0.62)
 	var arm_end_y := rect.position.y + rect.size.y * (0.39 if sleeve_raised else 0.70)
-	canvas.draw_line(
-		Vector2(center.x - rect.size.x * 0.10, arm_y),
-		Vector2(rect.position.x + rect.size.x * 0.12, arm_end_y),
-		Color("6f5b56"),
-		18.0 * content_scale
-	)
-	canvas.draw_line(
-		Vector2(center.x + rect.size.x * 0.10, arm_y),
-		Vector2(rect.end.x - rect.size.x * 0.12, arm_end_y),
-		Color("6f5b56"),
-		18.0 * content_scale
-	)
+	if not shadow:
+		canvas.draw_line(
+			Vector2(center.x - rect.size.x * 0.10, arm_y),
+			Vector2(rect.position.x + rect.size.x * 0.12, arm_end_y),
+			Color("6f5b56"),
+			18.0 * content_scale
+		)
+		canvas.draw_line(
+			Vector2(center.x + rect.size.x * 0.10, arm_y),
+			Vector2(rect.end.x - rect.size.x * 0.12, arm_end_y),
+			Color("6f5b56"),
+			18.0 * content_scale
+		)
 	var speaker := str(presentation.get("speaker", "")).strip_edges()
 	if speaker.is_empty():
 		return

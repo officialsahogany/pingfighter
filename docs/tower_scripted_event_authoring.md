@@ -150,7 +150,7 @@ id 하나를 받아 `{encounter_id, stage, variant, ...표시 메타데이터}`�
 | `text_key` | 비어 있지 않은 번역 문자열 키, 필수 | 검증 거부 |
 | `speaker_key` | 번역 문자열 키. 빈 문자열은 화자 없음 | 이벤트의 `speaker_key` |
 | `style` | `normal` 또는 `monologue` | `normal` |
-| `portrait_pose` | 저작자가 정한 비어 있지 않은 포즈 문자열 | 직전 포즈 유지 |
+| `portrait_pose` | `neutral`, `closed_sleeve`, `sleeve_raised`, `shadow` | 직전 포즈 유지 |
 
 네 키 외의 키, `text_key` 결손, 미지 스타일, 잘못된 자료형은 검증에서 거부된다.
 기존 문자열은 이벤트 기본 화자와 `normal` 스타일로 해석한다. 문자열 방식으로
@@ -161,7 +161,7 @@ id 하나를 받아 `{encounter_id, stage, variant, ...표시 메타데이터}`�
     "...(기존 대사 키)",
     {"text_key": "...(대사 키)", "speaker_key": "...(화자 키)"},
     {"text_key": "...(독백 키)", "style": "monologue"},
-    {"text_key": "...(대사 키)", "portrait_pose": "...(포즈 식별자)"},
+    {"text_key": "...(대사 키)", "portrait_pose": "sleeve_raised"},
 ]
 ```
 
@@ -174,8 +174,37 @@ id 하나를 받아 `{encounter_id, stage, variant, ...표시 메타데이터}`�
 
 포즈는 해당 줄에 도달하는 순간부터 적용된다. 이후 줄에서 생략하면 계속 유지되며,
 문답 선택 이후 `effect.presentation.portrait_pose`로 바뀐 포즈도 다음 대사에 전달된다.
-배관은 포즈 문자열을 전달할 뿐, 임의의 이름에 맞는 그림자·새 초상 이미지를 생성하거나
-등록하지 않는다. 실제 표현은 해당 초상 렌더러와 준비된 아트가 지원해야 한다.
+`neutral`과 `closed_sleeve`는 현재 일반 초상, `sleeve_raised`는 기존 소매 걷기,
+`shadow`는 얼굴·머리·옷 내부 디테일을 지운 어두운 단색 인간 실루엣이다.
+명시한 네 값 이외의 포즈, 빈 문자열과 잘못된 자료형은 줄 기술자뿐 아니라
+이벤트 기본 `presentation`과 `effect.presentation`에서도 스키마 검증으로 거부된다.
+
+그림자에서 공개로 바꾸려면 공개할 줄에 일반 포즈를 명시한다.
+
+```gdscript
+"intro_line_keys": [
+    {"text_key": "...(대사 키)", "portrait_pose": "shadow"},
+    {"text_key": "...(대사 키)"}, # 그림자 유지
+    {"text_key": "...(공개 시점 대사 키)", "portrait_pose": "closed_sleeve"},
+]
+```
+
+그림자와 명패는 독립이다. `shadow` 여부는 화자를 바꾸지 않으며, 화자를 비워도
+일반 초상이 그림자로 바뀌지 않는다. 두 초상 모드 각각에서 기본 화자 또는
+`speaker_key`를 지정하면 명패가 있고, `speaker_key: ""` 또는 `monologue`이면 없다.
+`???` 명패가 필요하면 해당 번역 키를 지정한다. `shadow` 자체가 `???`를 생성하지 않는다.
+중간 저장·복원과 선택 대사 전환은 기존 포즈 유지 경로를 사용한다.
+저장 필드는 늘지 않는다(재진입 31 / 연출 5 / 타자 상태 4 / 정규화된 줄 4).
+
+범위의 한계: 공개는 현재 구현된 제관 형상으로의 복귀다. 인물별 초상, 산적 얼굴,
+비트맵 초상, 새 물음표 이벤트·대사·descriptor 등록은 포함하지 않는다.
+`portrait_kind`는 기존 descriptor 메타데이터로만 남아 있으며 초상 렌더러가 소비하지
+않는다. 그림자 지목이나 인물 선택에 사용하지 말고 `portrait_pose`를 사용한다.
+색상은 렌더러의 `SCRIPTED_EVENT_SHADOW_PORTRAIT_COLOR`와
+`SCRIPTED_EVENT_SHADOW_PORTRAIT_BACKDROP_COLOR`가 소유하며 ADD 발광을 사용하지 않는다.
+그림자 모드에서 공용 대사 렌더러의 기본 노인 초상이 겹쳐 얼굴을 드러내지 않도록,
+스크립트 이벤트 렌더러가 `portrait_already_drawn`으로 초상 소유권을 전달한다.
+이 신호는 명패·본문·대사창 크롬을 숨기지 않는다.
 
 중간 저장은 기존 `dialogue_lines` 안에 해석된 화자·스타일·유효 포즈를 보관한다.
 현재 줄 인덱스와 타이핑 진행량을 복원한 뒤 같은 줄에서 이어간다.

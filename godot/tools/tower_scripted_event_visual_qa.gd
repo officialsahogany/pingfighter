@@ -27,6 +27,10 @@ const MONOLOGUE_CAPTURE := "dialogue_line_monologue.png"
 const POSE_CAPTURE := "dialogue_line_pose_switch.png"
 const SPEND_CAPTURE := "currency_spend.png"
 const GAIN_CAPTURE := "currency_gain.png"
+const SHADOW_CAPTURE := "shadow_portrait_named.png"
+const REVEAL_CAPTURE := "shadow_portrait_revealed.png"
+const SHADOW_UNNAMED_CAPTURE := "shadow_portrait_unnamed.png"
+const NORMAL_UNNAMED_CAPTURE := "normal_portrait_unnamed.png"
 const EXPECTED_PORTRAIT_RECT := Rect2(42.0, 118.0, 220.0, 354.0)
 const EXPECTED_NAMEPLATE_RECT := Rect2(52.0, 430.0, 200.0, 42.0)
 const EXPECTED_QUESTION_RECT := Rect2(286.0, 432.0, 420.0, 72.0)
@@ -201,6 +205,7 @@ func _run() -> void:
 	if final_image != null:
 		_verify_final_pixels(final_image, final_presentation)
 	await _capture_structured_dialogue_lines()
+	await _capture_shadow_portraits()
 
 	LanguageSettings.set_test_locale_override("")
 	_finish()
@@ -317,6 +322,105 @@ func _capture_structured_dialogue_lines() -> void:
 			if fx_pixels < 80:
 				_fail("%s shared currency FX did not draw: %d" % [kind, fx_pixels])
 			print("tower_scripted_event_visual_qa: currency_%s_changed_pixels=%d" % [kind, fx_pixels])
+
+
+func _capture_shadow_portraits() -> void:
+	var descriptor := TowerScriptedEventCatalog.new().get_descriptor(EVENT_ID)
+	var text_key: String = descriptor["intro_line_keys"][0]
+	# Reuse production copy; the descriptor variant exists only in this harness.
+	descriptor["intro_line_keys"] = [
+		{"text_key": text_key, "portrait_pose": "shadow"},
+		{"text_key": text_key, "portrait_pose": "closed_sleeve"},
+		{"text_key": text_key, "speaker_key": ""},
+		{"text_key": text_key, "portrait_pose": "shadow", "speaker_key": ""},
+	]
+	var catalog := TowerScriptedEventCatalog.new({EVENT_ID: descriptor})
+	_renderer.set("_scripted_event_catalog", catalog)
+	_flow.set("background_kind", EVENT_ID)
+	_scripted_node = TowerAscentScriptedEventNode.new(catalog)
+	var snapshot: Dictionary = _scripted_node.begin_visit(EVENT_ID, NODE_ID, 90212, null, null, {}, {
+		"kind": "none", "id": "", "name": "", "rng_seed": 90212,
+	})
+	_modal_state = TowerAscentNodeModalState.new()
+	_flow.set("modal_state", _modal_state)
+	_modal_state.open(NODE_ID, "scripted_event", {}, [])
+	_modal_state.configure_scripted_event_presentation(snapshot)
+	_modal_state.advance_scripted_event_typing(10.0)
+	var shadow := await _capture(SHADOW_CAPTURE)
+	var rpg_nameplate: Rect2 = _dictionary(
+		_presentation(_modal_state.build_view_model(Vector2(VIEW_SIZE))).get("rpg_dialogue", {})
+	).get("nameplate_rect", Rect2())
+	if shadow != null:
+		_verify_shadow_pixels(shadow, "named")
+	_advance_visual_line("shadow_to_reveal")
+	_modal_state.advance_scripted_event_typing(10.0)
+	var reveal := await _capture(REVEAL_CAPTURE)
+	if shadow != null and reveal != null:
+		var changed := _count_changed_pixels(shadow, reveal, Rect2(44, 120, 216, 308), 0.04)
+		var skin := _count_color_near(reveal, Rect2(112, 170, 80, 90), Color("c2aa8a"), 0.02)
+		if changed < 12000 or skin < 2000:
+			_fail("shadow reveal must visibly restore the current portrait: changed=%d skin=%d" % [changed, skin])
+		print("tower_shadow_visual: reveal_changed_pixels=%d revealed_skin_pixels=%d" % [changed, skin])
+	_advance_visual_line("reveal_to_unnamed_normal")
+	_modal_state.advance_scripted_event_typing(10.0)
+	var unnamed_normal := await _capture(NORMAL_UNNAMED_CAPTURE)
+	_advance_visual_line("normal_to_unnamed_shadow")
+	_modal_state.advance_scripted_event_typing(10.0)
+	var saved: Dictionary = _modal_state.export_scripted_event_presentation_state()
+	var restored := TowerAscentNodeModalState.new()
+	restored.open(NODE_ID, "scripted_event", {}, [])
+	restored.configure_scripted_event_presentation(snapshot)
+	if not restored.restore_scripted_event_presentation_state(saved):
+		_fail("unnamed shadow snapshot did not restore for the production render")
+	_modal_state = restored
+	_flow.set("modal_state", restored)
+	var unnamed_shadow := await _capture(SHADOW_UNNAMED_CAPTURE)
+	if unnamed_shadow != null:
+		_verify_shadow_pixels(unnamed_shadow, "unnamed_restored")
+	if shadow != null and reveal != null and unnamed_normal != null and unnamed_shadow != null:
+		# The shared RPG nameplate is drawn last, and is the visible dialogue label.
+		# The legacy normal fallback elder overlaps the separate portrait plate.
+		var plate_border := rpg_nameplate.grow(1.0)
+		var named_pixels := _count_color_near(shadow, plate_border, Color("b99348"), 0.02)
+		var unnamed_pixels := _count_color_near(unnamed_shadow, plate_border, Color("b99348"), 0.02)
+		var normal_named := _count_color_near(reveal, plate_border, Color("b99348"), 0.02)
+		var normal_unnamed := _count_color_near(unnamed_normal, plate_border, Color("b99348"), 0.02)
+		var mode_plate_diff := _count_changed_pixels(shadow, reveal, rpg_nameplate, 0.02)
+		var normal_plate_diff := _count_changed_pixels(reveal, unnamed_normal, rpg_nameplate, 0.02)
+		if named_pixels < 100 or unnamed_pixels != 0 or normal_named != named_pixels or normal_unnamed != 0 or mode_plate_diff != 0 or normal_plate_diff < 1000:
+			_fail("portrait/nameplate pixel independence failed")
+		print("tower_shadow_visual: nameplate_combinations=4 named_border_pixels=%d unnamed_border_pixels=%d mode_plate_diff=%d normal_hide_diff=%d" % [named_pixels, unnamed_pixels, mode_plate_diff, normal_plate_diff])
+	# Deliberately remove the directive and render the original base pose through
+	# the same catalog -> node -> modal -> fullscreen renderer path.
+	descriptor["intro_line_keys"] = [text_key]
+	_scripted_node = TowerAscentScriptedEventNode.new(TowerScriptedEventCatalog.new({EVENT_ID: descriptor}))
+	snapshot = _scripted_node.begin_visit(EVENT_ID, NODE_ID, 90212, null, null, {}, {
+		"kind": "none", "id": "", "name": "", "rng_seed": 90212,
+	})
+	_modal_state = TowerAscentNodeModalState.new()
+	_flow.set("modal_state", _modal_state)
+	_modal_state.open(NODE_ID, "scripted_event", {}, [])
+	_modal_state.configure_scripted_event_presentation(snapshot)
+	_modal_state.advance_scripted_event_typing(10.0)
+	var reverse := await _capture("shadow_directive_removed.png")
+	if reverse != null and reveal != null:
+		var reverse_diff := _count_changed_pixels(reverse, reveal, EXPECTED_PORTRAIT_RECT, 0.01)
+		if reverse_diff != 0:
+			_fail("removing the shadow directive changed the original portrait: %d" % reverse_diff)
+		print("tower_shadow_visual: directive_removed=1 original_portrait_diff=%d" % reverse_diff)
+
+
+func _verify_shadow_pixels(image: Image, label: String) -> void:
+	var roi := Rect2(44, 120, 216, 308)
+	var shadow_pixels := _count_color_near(image, roi, Color("272832"), 0.015)
+	var skin_pixels := _count_color_near(image, roi, Color("c2aa8a"), 0.015)
+	var hair_pixels := _count_color_near(image, roi, Color("d8d0c2"), 0.015)
+	var face_pixels := _count_color_near(image, Rect2(132, 199, 40, 30), Color("272832"), 0.015)
+	var fallback_face := _count_color_near(image, Rect2(24, 118, 376, 360), Color("c9a97c"), 0.015)
+	if shadow_pixels < 10000 or skin_pixels != 0 or hair_pixels != 0 or fallback_face != 0 or face_pixels != 1200:
+		_fail("%s must render a flat anonymous silhouette: shadow=%d skin=%d hair=%d flat_face=%d" % [label, shadow_pixels, skin_pixels, hair_pixels, face_pixels])
+	print("tower_shadow_visual: %s shadow_pixels=%d skin_pixels=%d hair_pixels=%d flat_face_pixels=%d" % [label, shadow_pixels, skin_pixels, hair_pixels, face_pixels])
+	print("tower_shadow_visual: %s shared_fallback_face_pixels=%d" % [label, fallback_face])
 
 
 func _advance_visual_line(scope: String) -> void:
@@ -520,9 +624,10 @@ func _fail(message: String) -> void:
 
 func _finish() -> void:
 	if _failures.is_empty():
-		print("tower_scripted_event_visual_qa: windowed=1 vulkan=1 size=760x750 production_modal_state=1 production_renderer=1 procedural_fallback=1 captures=7")
+		print("tower_scripted_event_visual_qa: windowed=1 vulkan=1 size=760x750 production_modal_state=1 production_renderer=1 procedural_fallback=1 captures=12")
 		print("tower_scripted_event_visual_qa: rects=portrait(42,118,220,354) nameplate(52,430,200,42) question(286,432,420,72) card(334,126,324,286) actions_y=526")
 		print("tower_scripted_event_visual_qa: captures=%s,%s,%s,%s,%s,%s,%s" % [INTRO_CAPTURE, FINAL_CAPTURE, SPEAKER_CAPTURE, MONOLOGUE_CAPTURE, POSE_CAPTURE, SPEND_CAPTURE, GAIN_CAPTURE])
+		print("tower_shadow_visual: captures=%s,%s,%s,%s,shadow_directive_removed.png" % [SHADOW_CAPTURE, REVEAL_CAPTURE, SHADOW_UNNAMED_CAPTURE, NORMAL_UNNAMED_CAPTURE])
 		print("tower_scripted_event_visual_qa: ok")
 		print(ProjectSettings.globalize_path(OUTPUT_DIR))
 		quit(0)

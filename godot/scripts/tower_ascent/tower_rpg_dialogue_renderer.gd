@@ -116,7 +116,8 @@ static func draw(
 	static_hud_lod: bool = false,
 	scene_bitmap_ready: bool = false,
 	chrome_asset_bundle: Dictionary = {},
-	body_text_color: Color = Color("fff8e2")
+	body_text_color: Color = Color("fff8e2"),
+	portrait_already_drawn: bool = false
 ) -> Dictionary:
 	var receipt := {
 		"render_mode": "none",
@@ -133,7 +134,8 @@ static func draw(
 	# The approved dialogue-scene bitmap already owns both the elder and the
 	# moonlit background. Keep this procedure only as the resource-failure leg;
 	# drawing it over the bitmap would duplicate the character silhouette.
-	if not scene_bitmap_ready:
+	# A scripted-event shadow also owns its portrait without a scene bitmap.
+	if not scene_bitmap_ready and not portrait_already_drawn:
 		_draw_portrait(
 			canvas,
 			model.get("npc_portrait_rect", Rect2()),
