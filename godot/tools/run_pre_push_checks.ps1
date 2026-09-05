@@ -404,6 +404,8 @@ $focusedSmoke = @(
     "res://tests/lingpet_guardian_duration_lifecycle_coordinator_owner_smoke.gd",
     "res://tests/guardian_active_unlock_absorption_smoke.gd",
     "res://tests/feedback22_ec_guardian_egg_smoke.gd",
+    "res://tests/guardian_enhance_cutin_lifecycle_smoke.gd",
+    "res://tests/guardian_enhance_modal_time_freeze_smoke.gd",
     "res://tests/feedback22_ec_guardian_egg_loading_prewarm_smoke.gd",
     "res://tests/feedback22_ec5_guardian_hatch_chrome_smoke.gd",
     "res://tests/lingpet_guardian_enhance_flow_coordinator_owner_smoke.gd",

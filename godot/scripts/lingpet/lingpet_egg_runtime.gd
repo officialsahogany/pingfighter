@@ -730,6 +730,10 @@ func advance_guardian_enhance_cutin(delta: float, registry: Object = null) -> vo
 	_guardian_enhance_presentation.advance(delta, registry, _pet_id)
 
 
+func skip_guardian_enhance_cutin_roll(registry: Object = null) -> bool:
+	return bool(_guardian_enhance_presentation.skip_current_roll(registry))
+
+
 func cancel_guardian_enhance_cutin(registry: Object = null) -> bool:
 	return bool(_guardian_enhance_presentation.cancel(registry))
 

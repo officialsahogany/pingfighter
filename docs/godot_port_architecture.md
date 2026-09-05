@@ -3706,8 +3706,10 @@ runtime integration smoke.
 presentation lifecycle after Guardian Enhancement gameplay has committed: reel
 icon cache filtering, trigger-source labeling and offer reservation commit,
 result retention, ordered multi-result absorption queues, cut-in state
-start/advance/cancel, animation and result-icon prewarm, one modal cooldown
-pause/resume boundary for the full queue, and per-result loop-audio shutdown. The
+start/advance/skip/cancel, animation and result-icon prewarm, one modal cooldown
+pause/resume boundary for the full queue, and per-result loop-audio shutdown.
+Input skips only the current result and starts the next result synchronously;
+lifecycle cancellation still clears the full queue. The
 five-phase clock remains in `lingpet_guardian_enhance_cutin_state.gd`; cache-
 only host lookup and animation contracts remain in
 `lingpet_guardian_enhance_cutin_overlay_host_resolver.gd`.

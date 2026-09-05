@@ -161,6 +161,7 @@ class FakeLingpetRuntime:
 	extends RefCounted
 
 	var guardian_enhance_cancel_count := 0
+	var guardian_enhance_skip_count := 0
 	var companion_click_reaction_active := false
 	var companion_click_reaction_skip_count := 0
 	var companion_click_begin_count := 0
@@ -172,6 +173,10 @@ class FakeLingpetRuntime:
 
 	func cancel_guardian_enhance_cutin(_registry: Object = null) -> bool:
 		guardian_enhance_cancel_count += 1
+		return true
+
+	func skip_guardian_enhance_cutin_roll(_registry: Object = null) -> bool:
+		guardian_enhance_skip_count += 1
 		return true
 
 	func is_companion_click_reaction_active() -> bool:
@@ -908,7 +913,7 @@ func _verify_guardian_enhance_cutin_blocks_tower_flow() -> void:
 		{}
 	)
 	_expect(
-		lingpet_runtime.guardian_enhance_cancel_count == 1,
+		lingpet_runtime.guardian_enhance_skip_count == 1 and lingpet_runtime.guardian_enhance_cancel_count == 0,
 		"active Guardian enhancement click must be consumed by the cut-in skip route"
 	)
 	_expect(
@@ -968,7 +973,7 @@ func _verify_guardian_enhance_cutin_blocks_tower_flow() -> void:
 		{}
 	)
 	_expect(
-		escape_lingpet_runtime.guardian_enhance_cancel_count == 1,
+		escape_lingpet_runtime.guardian_enhance_skip_count == 1 and escape_lingpet_runtime.guardian_enhance_cancel_count == 0,
 		"active Guardian enhancement Escape must be consumed by the cut-in skip route"
 	)
 	_expect(
@@ -1028,8 +1033,8 @@ func _verify_companion_click_reaction_excludes_tower_flow() -> void:
 		"each active-reaction left click must suppress the matching raw Tower edge"
 	)
 
-	# A guardian hit starts exactly once and returns before the backing Tower
-	# event can consume the same click.
+	# An active Tower is a non-combat surface: even a retained guardian hitbox
+	# must not start a new battle reaction or steal the Tower click.
 	lingpet_runtime.companion_click_accept = true
 	input_controller.handle_unhandled_input(
 		_left_mouse_press(Vector2(640.0, 360.0)),
@@ -1039,22 +1044,22 @@ func _verify_companion_click_reaction_excludes_tower_flow() -> void:
 		{}
 	)
 	_expect(
-		lingpet_runtime.companion_click_begin_count == 1,
-		"the starting guardian hit must be tested and accepted exactly once"
+		lingpet_runtime.companion_click_begin_count == 0,
+		"an active Tower must not probe the retained battle guardian hitbox"
 	)
 	_expect(
 		lingpet_runtime.companion_click_reaction_skip_count == 3,
 		"the starting click must not double-consume through the active-reaction skip route"
 	)
 	_expect(
-		flow_owner.handle_count == 0
-		and flow_owner.node_select_count == 0
-		and flow_owner.ball_launch_count == 0,
-		"the starting guardian hit must be exclusive from Tower node and ball input"
+		flow_owner.handle_count == 1
+		and flow_owner.node_select_count == 1
+		and flow_owner.ball_launch_count == 1,
+		"an inactive battle reaction must leave the Tower click exclusive to Tower"
 	)
 	_expect(
-		flow_owner.route_pointer_suppress_count == 4,
-		"the starting guardian hit must suppress exactly one raw Tower pointer edge"
+		flow_owner.route_pointer_suppress_count == 3,
+		"a normal Tower click must not suppress its raw pointer edge"
 	)
 
 	# Once playback has ended, the first non-guardian click resumes normal Tower
@@ -1068,9 +1073,9 @@ func _verify_companion_click_reaction_excludes_tower_flow() -> void:
 		Callable(registry, "get_instance"),
 		{}
 	)
-	_expect(flow_owner.handle_count == 1, "the first post-reaction click must reach the Tower flow")
-	_expect(flow_owner.node_select_count == 1, "the first post-reaction click must select a Tower node")
-	_expect(flow_owner.ball_launch_count == 1, "the first post-reaction click must launch the route ball")
+	_expect(flow_owner.handle_count == 2, "the next post-reaction click must reach the Tower flow")
+	_expect(flow_owner.node_select_count == 2, "the next post-reaction click must select a Tower node")
+	_expect(flow_owner.ball_launch_count == 2, "the next post-reaction click must launch the route ball")
 
 	# Escape has the same active-reaction skip/consume contract and must not add
 	# a Tower dispatch after the successful post-reaction control leg.
@@ -1087,13 +1092,13 @@ func _verify_companion_click_reaction_excludes_tower_flow() -> void:
 		"active-reaction Escape must enter the same reaction skip owner"
 	)
 	_expect(
-		flow_owner.handle_count == 1
-		and flow_owner.node_select_count == 1
-		and flow_owner.ball_launch_count == 1,
+		flow_owner.handle_count == 2
+		and flow_owner.node_select_count == 2
+		and flow_owner.ball_launch_count == 2,
 		"active-reaction Escape must leave the Tower flow untouched"
 	)
 	_expect(
-		flow_owner.route_pointer_suppress_count == 4,
+		flow_owner.route_pointer_suppress_count == 3,
 		"Escape must not create a synthetic primary-pointer suppression"
 	)
 
@@ -1130,13 +1135,14 @@ func _verify_companion_click_suppresses_live_route_poll() -> void:
 	# Consume the entry arm before publishing a real held-pointer edge.
 	flow_owner.update_selective(1.0, owner)
 
-	# Pre-sample false in this simulated physics frame. The accepted click must
+	# Pre-sample false in this simulated physics frame. The active-reaction skip must
 	# invalidate that cache before the route runtime reads the held raw pointer.
 	input_reader.advance_frame()
 	input_reader.get_snapshot()
 	input_reader.snapshot["mouse_left_pressed"] = true
 	input_reader.snapshot["mouse_left_just_pressed"] = true
 	lingpet_runtime.companion_click_accept = true
+	lingpet_runtime.companion_click_reaction_active = true
 	BattleSceneInputController.new().handle_unhandled_input(
 		_left_mouse_press(Vector2(640.0, 360.0)),
 		owner,
@@ -1149,8 +1155,9 @@ func _verify_companion_click_suppresses_live_route_poll() -> void:
 	input_reader.advance_frame()
 	flow_owner.update_selective(1.0 / 60.0, owner)
 	_expect(
-		lingpet_runtime.companion_click_begin_count == 1,
-		"production controller must accept the route-time guardian hit exactly once"
+		lingpet_runtime.companion_click_begin_count == 0
+		and lingpet_runtime.companion_click_reaction_skip_count == 1,
+		"production controller must skip the active reaction without probing a Tower-time guardian hit"
 	)
 	_expect(
 		ball_driver.serve_count == 0

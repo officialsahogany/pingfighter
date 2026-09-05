@@ -1,6 +1,7 @@
 extends SceneTree
 
 const TowerSliceFixture := preload("res://tests/support/tower_ascent_vertical_slice_fixture.gd")
+const AbsorptionInput := preload("res://tests/support/guardian_enhance_absorption_input_fixture.gd")
 
 const BattleSceneSkillTooltipDriver := preload(
 	"res://scripts/core/battle_scene_skill_tooltip_driver.gd"
@@ -186,6 +187,7 @@ func _init() -> void:
 func _run() -> void:
 	_verify_perk_entry_keeps_modal_time_frozen_until_auto_close()
 	_verify_absorption_entry_owns_pause_and_cancel_release()
+	_verify_absorption_skip_retains_pause_until_last_roll()
 	if _failures.is_empty():
 		print("guardian_enhance_modal_time_freeze_smoke: ok")
 		call_deferred("_finish", 0)
@@ -267,6 +269,30 @@ func _verify_absorption_entry_owns_pause_and_cancel_release() -> void:
 		"absorption cutin cancel must close immediately"
 	)
 	_verify_release_results(fixture, before, "absorption")
+	_cleanup_fixture(fixture)
+
+
+func _verify_absorption_skip_retains_pause_until_last_roll() -> void:
+	var fixture := _make_fixture()
+	var runtime: Object = fixture.lingpet_runtime
+	var perk_state: Object = fixture.perk_state
+	var skill_clock: ClockSkillState = fixture.skill_clock
+	var modal_clock: ModalWindowState = fixture.modal_clock
+	AbsorptionInput.install_input(fixture.registry)
+	AbsorptionInput.seed_batch(runtime, 4)
+	var receipt: Dictionary = runtime.trigger_guardian_enhancement_from_absorption(fixture.owner, fixture.registry)
+	_expect(int(receipt.get("rolled_enhancement_count", 0)) == 4, "pause fixture must apply four production absorption rolls")
+	var before := _capture_clock_values(skill_clock, modal_clock)
+	_rewind_pause_markers(skill_clock, modal_clock)
+	for current_index in range(1, 5):
+		AbsorptionInput.send_key(KEY_ESCAPE if current_index == 2 else KEY_SPACE, fixture.owner, fixture.registry)
+		print("[FB22EC pause] skipped=%d active=%s pause_calls=%d resume_calls=%d" % [current_index, perk_state._skill_cooldown_pause.is_active(), skill_clock.pause_calls, skill_clock.resume_calls])
+		_expect(skill_clock.pause_calls == 1 and modal_clock.pause_calls == 1, "inter-roll skip must never re-enter cooldown or modal pause")
+		if current_index < 4:
+			_expect(perk_state._skill_cooldown_pause.is_active(), "inter-roll skip must retain the shared cooldown pause")
+			_expect(skill_clock.resume_calls == 0 and modal_clock.resume_calls == 0, "inter-roll skip must not release any paused clock")
+			_expect(_capture_clock_values(skill_clock, modal_clock) == before, "paused clock anchors must stay unchanged between rolls")
+	_verify_release_results(fixture, before, "last-roll skip")
 	_cleanup_fixture(fixture)
 
 

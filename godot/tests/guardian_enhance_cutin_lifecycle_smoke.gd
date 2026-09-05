@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Smoke := preload("res://tests/lingpet_egg_runtime_smoke.gd")
+const AbsorptionInput := preload("res://tests/support/guardian_enhance_absorption_input_fixture.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 const LingpetEggRuntime := preload("res://scripts/lingpet/lingpet_egg_runtime.gd")
 const LingpetEnhancementBuffStore := preload(
@@ -90,6 +91,7 @@ class FakeModules:
 func _init() -> void:
 	_verify_reward_precedes_compact_presentation_and_auto_close()
 	_verify_skip_and_round_transition_cleanup()
+	_verify_item_absorption_input_queue()
 	_verify_idle_fallback_and_modal_gate()
 	_verify_compact_host_and_roster_contract()
 	if _failures.is_empty():
@@ -183,7 +185,7 @@ func _verify_skip_and_round_transition_cleanup() -> void:
 			str(runtime.get_guardian_enhance_cutin_snapshot().get("phase", "")) == phase,
 			"skip fixture must reach %s" % phase
 		)
-		_expect(runtime.cancel_guardian_enhance_cutin(fixture.registry), "click/ESC-equivalent skip must close immediately during %s" % phase)
+		_expect(runtime.skip_guardian_enhance_cutin_roll(fixture.registry), "single-roll skip must close immediately during %s" % phase)
 		_expect(not runtime.is_guardian_enhance_cutin_active(), "skip must clear all compact presentation state during %s" % phase)
 		_expect(int(fixture.audio.stop_calls) == 1, "skip must stop enhancement presentation audio during %s" % phase)
 		_cleanup_runtime(runtime)
@@ -196,8 +198,51 @@ func _verify_skip_and_round_transition_cleanup() -> void:
 	_expect(int(round_fixture.audio.stop_calls) == 1, "round transition cleanup must stop enhancement presentation audio")
 	var input_source := FileAccess.get_file_as_string("res://scripts/core/battle_lingpet_priority_input_router.gd")
 	_expect(input_source.find("is_guardian_enhance_cutin_awaiting_dismiss") < 0, "input routing must not retain the old confirm-button wait state")
-	_expect(input_source.find("_is_confirm_event(event) and runtime.has_method(\"cancel_guardian_enhance_cutin\")") >= 0, "click/confirm must route to immediate compact-panel skip")
+	_expect(input_source.find("_is_confirm_event(event) and runtime.has_method(\"skip_guardian_enhance_cutin_roll\")") >= 0, "confirm must route to current-roll skip")
 	_cleanup_runtime(round_runtime)
+
+
+func _verify_item_absorption_input_queue() -> void:
+	var fixture := _make_fixture()
+	var runtime: Object = fixture.runtime
+	var presentation: Object = runtime.get("_guardian_enhance_presentation")
+	var batch_seed := AbsorptionInput.seed_batch(runtime, 4)
+	_expect(batch_seed > 0, "absorption must use a fixed four-roll gameplay seed")
+	_expect(AbsorptionInput.begin_item_absorption(runtime, fixture.owner, fixture.registry), "item egg must hatch, reveal, dismiss, and absorb through production")
+	_expect(presentation.get_queued_roll_count_for_tests() == 3, "four-roll absorption must queue three results")
+	var rewards_before: Dictionary = runtime.get_guardian_enhancement_rewards_for_tests("maribo")
+	for current_index in range(1, 5):
+		runtime.advance_guardian_enhance_cutin(0.14, fixture.registry)
+		var stops_before := int(fixture.audio.stop_calls)
+		var keycode := KEY_ESCAPE if current_index == 2 else KEY_SPACE
+		AbsorptionInput.send_key(keycode, fixture.owner, fixture.registry)
+		var active := bool(runtime.is_guardian_enhance_cutin_active())
+		var snapshot: Dictionary = runtime.get_guardian_enhance_cutin_snapshot()
+		var result: Dictionary = snapshot.get("result", {})
+		var queued := int(presentation.get_queued_roll_count_for_tests())
+		print("[FB22EC input] seed=%d current=%d key=%s active=%s sequence=%d queued=%d" % [batch_seed, current_index, OS.get_keycode_string(keycode), active, int(result.get("sequence_index", 0)), queued])
+		_expect(active == (current_index < 4), "input must skip one result, retaining all later rolls")
+		_expect(queued == maxi(0, 3 - current_index), "each input must consume exactly one queued roll")
+		_expect(int(fixture.audio.stop_calls) == stops_before + 1, "each skip must clean up current audio exactly once")
+		_expect(fixture.audio.calls.back() == "cleanup", "skip must stop audio before the next silent INTRO")
+		if current_index < 4:
+			_expect(int(result.get("sequence_index", 0)) == current_index + 1, "next sequence must start synchronously on the input frame")
+			_expect(str(snapshot.get("phase", "")) == "intro", "next roll must restart at INTRO")
+			_expect(not bool(presentation.get("_audio_roll_started")), "next roll audio phase must reset")
+			_expect(fixture.audio.calls.count("roll") == current_index, "each next roll must play its own roll cue")
+	_expect(runtime.get_guardian_enhancement_rewards_for_tests("maribo") == rewards_before, "skipping presentation must not reroll pre-applied rewards")
+	_cleanup_runtime(runtime)
+
+	var reset_fixture := _make_fixture()
+	var reset_runtime: Object = reset_fixture.runtime
+	AbsorptionInput.seed_batch(reset_runtime, 4)
+	_expect(AbsorptionInput.begin_item_absorption(reset_runtime, reset_fixture.owner, reset_fixture.registry), "reset fixture must absorb a production item egg")
+	var reset_presentation: Object = reset_runtime.get("_guardian_enhance_presentation")
+	_expect(reset_presentation.get_queued_roll_count_for_tests() == 3, "reset fixture must have three pending rolls")
+	reset_runtime.reset_round({"owner": reset_fixture.owner, "registry": reset_fixture.registry})
+	_expect(reset_presentation.get_queued_roll_count_for_tests() == 0 and not reset_runtime.is_guardian_enhance_cutin_active(), "reset_round must still cancel the entire three-result queue")
+	print("[FB22EC reset] queued=%d active=%s" % [reset_presentation.get_queued_roll_count_for_tests(), reset_runtime.is_guardian_enhance_cutin_active()])
+	_cleanup_runtime(reset_runtime)
 
 
 func _verify_idle_fallback_and_modal_gate() -> void:

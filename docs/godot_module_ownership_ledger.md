@@ -11516,9 +11516,11 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
 - `scripts/lingpet/lingpet_guardian_enhance_presentation_coordinator.gd` owns
   the applied-result presentation lifecycle across those focused owners:
   cache-only reel-icon filtering, source labeling and offer reservation commit,
-  retained result, ordered absorption-result queues, prewarm/start/advance/cancel,
+  retained result, ordered absorption-result queues, prewarm/start/advance/skip/cancel,
   one modal cooldown pause/resume boundary per queue, and per-result enhancement-
-  loop audio shutdown. `lingpet_egg_runtime.gd` keeps
+  loop audio shutdown. Current-roll skip starts the next queued result without
+  releasing or re-entering modal time; lifecycle cancel clears the entire queue.
+  `lingpet_egg_runtime.gd` keeps
   only its public compatibility methods and one configured coordinator field.
   Regression guard:
   `tests/lingpet_guardian_enhance_presentation_coordinator_owner_smoke.gd`.

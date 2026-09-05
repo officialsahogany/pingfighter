@@ -191,6 +191,19 @@ func advance(delta: float, registry: Object, current_pet_id: String) -> void:
 			_finish_modal_time(registry)
 
 
+func skip_current_roll(registry: Object = null, owner: Object = null) -> bool:
+	if not _cutin_state.cancel_immediate():
+		return false
+	var cleanup_registry := registry
+	if cleanup_registry == null:
+		cleanup_registry = _resolve_weak_ref(_modal_registry_ref)
+	_stop_audio(cleanup_registry)
+	_reset_audio_phase_state()
+	if not _start_next_queued_roll(cleanup_registry, owner):
+		_finish_modal_time(cleanup_registry)
+	return true
+
+
 func cancel(registry: Object = null) -> bool:
 	var cleanup_registry := registry
 	if cleanup_registry == null:

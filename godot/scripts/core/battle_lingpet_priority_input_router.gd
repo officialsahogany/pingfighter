@@ -88,13 +88,13 @@ func _handle_guardian_enhance_cutin_input(
 	if event is InputEventKey:
 		var key := event as InputEventKey
 		if key.pressed and not key.echo and (key.keycode == KEY_ESCAPE or key.physical_keycode == KEY_ESCAPE):
-			if runtime.has_method("cancel_guardian_enhance_cutin"):
-				runtime.cancel_guardian_enhance_cutin(registry)
+			if runtime.has_method("skip_guardian_enhance_cutin_roll"):
+				runtime.skip_guardian_enhance_cutin_roll(registry)
 			_queue_redraw(owner)
 			_mark_handled(owner)
 			return
-	if _is_confirm_event(event) and runtime.has_method("cancel_guardian_enhance_cutin"):
-		runtime.cancel_guardian_enhance_cutin(registry)
+	if _is_confirm_event(event) and runtime.has_method("skip_guardian_enhance_cutin_roll"):
+		runtime.skip_guardian_enhance_cutin_roll(registry)
 		_queue_redraw(owner)
 		_mark_handled(owner)
 
