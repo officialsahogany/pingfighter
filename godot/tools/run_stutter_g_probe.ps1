@@ -141,8 +141,18 @@ try {
             if ($owned -notcontains [int]$process.ProcessId) {
                 $metadata.companion_during += @{utc=[DateTime]::UtcNow.ToString('o');pid=$process.ProcessId;command=$process.CommandLine}
             } else {
-                $priority = (Get-Process -Id $process.ProcessId -ErrorAction SilentlyContinue).PriorityClass
-                if ($null -ne $priority -and $priority -notin @('BelowNormal','Idle')) { throw "Child priority mismatch: $priority" }
+                $ownedProcess = Get-Process -Id $process.ProcessId -ErrorAction SilentlyContinue
+                $priority = if ($null -ne $ownedProcess) { $ownedProcess.PriorityClass } else { $null }
+                if ($null -ne $priority -and $priority -notin @('BelowNormal','Idle')) {
+                    # A windowed Godot leg can be re-classed by Windows Game Mode (AboveNormal) after
+                    # launch. BelowNormal exists to protect a live user game; with an exclusive
+                    # environment there is nothing to protect, so re-assert, record, and only reject
+                    # when a companion process was actually present.
+                    try { $ownedProcess.PriorityClass = 'BelowNormal' } catch {}
+                    if (-not $metadata.Contains('child_priority_drift')) { $metadata.child_priority_drift = @() }
+                    $metadata.child_priority_drift += @{utc=[DateTime]::UtcNow.ToString('o');pid=$process.ProcessId;priority=[string]$priority}
+                    if ($metadata.companion_during.Count -gt 0) { throw "Child priority mismatch: $priority" }
+                }
                 $metadata.child_priority = [string]$priority
             }
         }

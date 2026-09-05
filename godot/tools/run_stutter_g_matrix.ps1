@@ -60,8 +60,17 @@ try {
         try {
             $legArgs=@('-NoProfile','-File',$runner,'-ProjectPath',$projectRoot,'-GodotExe',$GodotExe,'-Variant',$leg.variant,'-Observer',$leg.observer,'-WaitSeconds',$WaitSeconds)
             if($leg.diagnostics){$legArgs+='-Diagnostics'}
-            $legOutput=& $shell @legArgs 2>&1
-            $legExit=$LASTEXITCODE
+            # Windows PowerShell 5.1: a native child's stderr under 2>&1 becomes ErrorRecords and,
+            # with ErrorActionPreference=Stop, the first stderr line aborts the matrix before the leg
+            # exit code is read. Capture with Continue and flatten records to text; the exit code decides.
+            $previousEap=$ErrorActionPreference
+            $ErrorActionPreference='Continue'
+            try {
+                $legOutput=@(& $shell @legArgs 2>&1 | ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.ToString() } else { [string]$_ } })
+                $legExit=$LASTEXITCODE
+            } finally {
+                $ErrorActionPreference=$previousEap
+            }
             $legOutput | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $matrixRoot ('leg_{0:00}.log' -f $ordinal))
             $results+=@{ordinal=$ordinal;leg=$leg;wrapper_exit=$legExit;terminal=[string]($legOutput | Select-Object -Last 1)}
             $results | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $matrixRoot 'matrix.json')
