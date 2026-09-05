@@ -18,6 +18,9 @@ static var _label := PackedInt32Array()
 static var _worker := PackedByteArray()
 static var _count := 0
 static var _overflow := false
+static var texture_commit_count := 0
+static var texture_commit_rgba8_base_bytes := 0
+static var _rgba8_bytes := PackedInt64Array()
 
 
 static func arm() -> void:
@@ -25,6 +28,9 @@ static func arm() -> void:
 	_end.resize(CAPACITY)
 	_label.resize(CAPACITY)
 	_worker.resize(CAPACITY)
+	_rgba8_bytes.resize(CAPACITY)
+	texture_commit_count = 0
+	texture_commit_rgba8_base_bytes = 0
 	_count = 0
 	_overflow = false
 	enabled = true
@@ -34,7 +40,7 @@ static func begin() -> int:
 	return Time.get_ticks_usec() if enabled else 0
 
 
-static func finish(label: int, started: int, worker: bool = false) -> void:
+static func finish(label: int, started: int, worker: bool = false, rgba8_base_bytes: int = 0) -> void:
 	if started <= 0:
 		return
 	var ended := Time.get_ticks_usec()
@@ -44,6 +50,10 @@ static func finish(label: int, started: int, worker: bool = false) -> void:
 		_end[_count] = ended
 		_label[_count] = label
 		_worker[_count] = int(worker)
+		_rgba8_bytes[_count] = rgba8_base_bytes
+		if label == 2:
+			texture_commit_count += 1
+			texture_commit_rgba8_base_bytes += rgba8_base_bytes
 		_count += 1
 	else:
 		_overflow = true
@@ -54,10 +64,10 @@ static func dump(path: String) -> Dictionary:
 	# Called after the measured loading boundary; worker completion is joined by
 	# the production owner before events are expected to be final.
 	_lock.lock()
-	var lines := PackedStringArray(["start_usec\tend_usec\tlabel\tworker"])
+	var lines := PackedStringArray(["start_usec\tend_usec\tlabel\tworker\trgba8_base_bytes"])
 	for index in range(_count):
-		lines.append("%d\t%d\t%s\t%d" % [
-			_start[index], _end[index], LABELS[_label[index]], _worker[index],
+		lines.append("%d\t%d\t%s\t%d\t%d" % [
+			_start[index], _end[index], LABELS[_label[index]], _worker[index], _rgba8_bytes[index],
 		])
 	var result := {"events": _count, "overflow": _overflow, "path": path}
 	_lock.unlock()

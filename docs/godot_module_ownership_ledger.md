@@ -10360,6 +10360,12 @@ This section is intentionally long; use search to find the nearest owner.
   initialization step. The battle shell only asks this controller to
   advance warmup and checks whether it has finished before allowing input,
   physics, and final battle drawing.
+  Loading uses this owner's adaptive frame budget and preserves the display
+  owner's FPS/VSync state. E-rev2 removes the transient loading pacing
+  controller and its shell/intro/frame-flow restoration hooks; batch harvest,
+  cross-step requests, and parallel intro prewarm retain their existing owners.
+  Seal: `stutter_e_rev1_loading_pacing_smoke.gd` now invokes the production shell
+  entry, warmup and teardown to check display-setting preservation.
 - `scripts/core/battle_boot_warmup_plan.gd`
   Owns the boot warmup module-group plan used by the warmup controller:
   startup, item runtime, update runtime, ball runtime, and draw runtime

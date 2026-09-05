@@ -3,6 +3,7 @@ extends SceneTree
 const Diagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
 const Evaluator := preload("res://scripts/core/battle_perf_live_gate_evaluator.gd")
 const ProbePacing := preload("res://tools/battle_perf_probe_pacing.gd")
+const RenderBreakdown := preload("res://tools/stutter_g_render_breakdown.gd")
 const CAPACITY := 65536
 var _output := ""
 var _started := 0
@@ -19,6 +20,7 @@ var _logger: Object = null
 var _render_start := 0
 var _pacing := []
 var _finished := false
+var _render_breakdown: RefCounted = null
 
 
 func _init() -> void:
@@ -43,6 +45,9 @@ func _run() -> void:
 	_started = Time.get_ticks_usec()
 	if OS.get_environment("STUTTER_G_LOADING_DIAGNOSTICS") == "1":
 		Diagnostic.arm()
+		if OS.get_environment("STUTTER_G_RENDER_BREAKDOWN") == "1":
+			_render_breakdown = RenderBreakdown.new()
+			_render_breakdown.arm(root.get_viewport_rid())
 		RenderingServer.frame_pre_draw.connect(_render_begin)
 		RenderingServer.frame_post_draw.connect(_render_end)
 	var selection: Node = root.get_node("GameSelectionState")
@@ -82,12 +87,20 @@ func _run() -> void:
 
 
 func _render_begin() -> void:
+	if _finished:
+		return
 	_render_start = Diagnostic.begin()
+	if _render_breakdown != null:
+		_render_breakdown.before_frame()
 
 
 func _render_end() -> void:
+	if _finished:
+		return
 	Diagnostic.finish(10, _render_start)
 	_render_start = 0
+	if _render_breakdown != null:
+		_render_breakdown.after_frame()
 
 
 func _observe_frame() -> void:
@@ -129,6 +142,9 @@ func _observe_frame() -> void:
 			print("[StutterG-Pacing] ", JSON.stringify(pacing))
 	if _warmup == 0 and bool(scene.call("_is_boot_warmup_finished")):
 		_warmup = now
+		if OS.get_environment("STUTTER_G_STOP_AT_WARMUP") == "1":
+			_finish("boot_warmup_finished", 0)
+			return
 	if scene.has_method("_is_mobile_touch_scene_ready") and bool(
 		scene.call("_is_mobile_touch_scene_ready")
 	):
@@ -167,6 +183,8 @@ func _finish(reason: String, exit_code: int) -> void:
 		_logger.frame_ring.set_active(false)
 		result["ring_path"] = _logger.frame_ring.dump_to_file(_output.path_join("frames.tsv"))
 	if Diagnostic.enabled:
+		if _render_breakdown != null:
+			result["render_breakdown"] = _render_breakdown.dump(_output)
 		result["events"] = Diagnostic.dump(_output.path_join("events.tsv"))
 		Diagnostic.enabled = false
 	var frame_file := FileAccess.open(_output.path_join("wall_frames.tsv"), FileAccess.WRITE)
@@ -183,6 +201,11 @@ func _finish(reason: String, exit_code: int) -> void:
 		"ok" if exit_code == 0 else "FAILED", reason, _frame_count,
 	])
 	_logger = null
+	if _render_breakdown != null and DisplayServer.get_name() != "headless":
+		# Pixel capture is after all measured boundaries and buffered dumps.
+		await create_timer(1.0).timeout
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(_output.path_join("probe_boundary.png"))
 	if current_scene != null:
 		current_scene.queue_free()
 		current_scene = null

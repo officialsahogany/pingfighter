@@ -1,8 +1,12 @@
 param(
     [Parameter(Mandatory=$true)][string]$ProjectPath,
     [string]$GodotExe='',
-    [Parameter(Mandatory=$true)][string]$ReversePatch,
+    [string]$ReversePatch='',
     [ValidateSet('commit','components','observer','attribution')][string]$Matrix='commit',
+    [ValidateRange(1,20)][int]$AttributionRuns=1,
+    [string]$ShaderSeedPath='',
+    [switch]$RenderBreakdown,
+    [switch]$StopAtWarmup,
     [ValidateRange(0,43200)][int]$WaitSeconds=0
 )
 $ErrorActionPreference='Stop'
@@ -13,6 +17,7 @@ $shell=(Get-Process -Id $PID).Path
 $projectRoot=[IO.Path]::GetFullPath($ProjectPath).TrimEnd('\','/')
 $repoRoot=Split-Path $projectRoot -Parent
 if ($repoRoot -notlike 'D:\codex_tmp\bosspong_g_gate_*') { throw 'Matrix mutations require the dedicated G gate checkout' }
+if ($Matrix -eq 'commit' -and [string]::IsNullOrWhiteSpace($ReversePatch)) { throw 'Commit matrix requires a reviewed reverse patch' }
 $matrixRoot=Join-Path $projectRoot ('.godot/codex_captures/stutter_g_matrix_'+$PID+'_'+[DateTime]::UtcNow.ToString('yyyyMMddHHmmssfff'))
 New-Item -ItemType Directory -Path $matrixRoot -Force | Out-Null
 $reversed=$false
@@ -24,7 +29,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'G matrix waiting: companion Godot or F harness exists; no source/cache mutation performed' }
     $shaderPath=[IO.Path]::GetFullPath((Join-Path $projectRoot '.godot/shader_cache'))
     $shaderSeed=Join-Path $matrixRoot 'shader_seed'
-    if (Test-Path -LiteralPath $shaderPath) { Copy-Item -LiteralPath $shaderPath -Destination $shaderSeed -Recurse }
+    if (-not [string]::IsNullOrWhiteSpace($ShaderSeedPath)) {
+        $sharedSeed=[IO.Path]::GetFullPath($ShaderSeedPath)
+        if (-not (Test-Path -LiteralPath $sharedSeed -PathType Container)) { throw 'Shared shader seed is missing' }
+        Copy-Item -LiteralPath $sharedSeed -Destination $shaderSeed -Recurse
+    } elseif (Test-Path -LiteralPath $shaderPath) {
+        Copy-Item -LiteralPath $shaderPath -Destination $shaderSeed -Recurse
+    }
     $cacheManifest=@(Get-ChildItem -LiteralPath (Join-Path $projectRoot '.godot/imported') -File | Sort-Object Name | ForEach-Object { '{0}|{1}|{2}' -f $_.Name,$_.Length,$_.LastWriteTimeUtc.Ticks })
     $cacheManifest | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $matrixRoot 'imported_before.tsv')
     $legs=@()
@@ -37,7 +48,7 @@ try {
             }
         }
         'observer' { foreach($observer in @('all','perf','off','off','perf','all')){$legs+=@{build='keep';variant='keep';observer=$observer;diagnostics=$false}} }
-        'attribution' { $legs+=@{build='keep';variant='keep';observer='all';diagnostics=$true} }
+        'attribution' { for($repeat=0;$repeat -lt $AttributionRuns;$repeat++){$legs+=@{build='keep';variant='keep';observer='all';diagnostics=$true}} }
     }
     $results=@()
     $ordinal=0
@@ -60,6 +71,8 @@ try {
         try {
             $legArgs=@('-NoProfile','-File',$runner,'-ProjectPath',$projectRoot,'-GodotExe',$GodotExe,'-Variant',$leg.variant,'-Observer',$leg.observer,'-WaitSeconds',$WaitSeconds)
             if($leg.diagnostics){$legArgs+='-Diagnostics'}
+            if($RenderBreakdown){$legArgs+='-RenderBreakdown'}
+            if($StopAtWarmup){$legArgs+='-StopAtWarmup'}
             # Windows PowerShell 5.1: a native child's stderr under 2>&1 becomes ErrorRecords and,
             # with ErrorActionPreference=Stop, the first stderr line aborts the matrix before the leg
             # exit code is read. Capture with Continue and flatten records to text; the exit code decides.

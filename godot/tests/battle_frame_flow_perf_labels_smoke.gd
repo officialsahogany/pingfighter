@@ -3,7 +3,6 @@ extends SceneTree
 const BattleFrameFlowController := preload("res://scripts/core/battle_frame_flow_controller.gd")
 
 const EXPECTED_SERVE_WAIT_LABELS := [
-	"physics.frame_flow.callback.finish_loading_frame_pacing",
 	"physics.frame_flow.observe_viper_pre_gate",
 	"physics.frame_flow.weather",
 	"physics.frame_flow.mythic_items",

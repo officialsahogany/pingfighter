@@ -1,5 +1,10 @@
 # Stutter audit E-rev1 implementation note
 
+Superseded in E-rev2: the loading pacing controller and all restore hooks are
+removed. Loading preserves the display owner's cap/VSync and uses the existing
+adaptive warmup budget. Batch harvesting, lookahead and parallel intro prewarm
+below remain active. See `stutter_audit_0902_e_rev2_codex_result_20260905.md`.
+
 ## Owners
 
 - `battle_loading_frame_pacing_controller.gd` owns the loading-only render cap

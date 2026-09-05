@@ -943,6 +943,12 @@ bootstrap, continue-screen, and stage-transition-loading smokes.
 
 ### Battle result-prewarm frame scheduling boundary
 
+Battle loading preserves the display owner's FPS/VSync settings. The shell
+delegates its loading budget to `battle_boot_warmup_controller.gd`; it does not
+install a temporary cap or restore display snapshots at intro/gameplay edges.
+E-rev2 removes the loading pacing controller while retaining resource batch
+harvesting, request-only lookahead, and parallel intro preparation.
+
 `battle_result_prewarm_frame_coordinator.gd` owns the frame-side scheduling
 policy above the resource workers: the visible-scoreboard delay, safe score-pause
 gate, pending game-reset requirement, custom win-goal/player-lead decision,

@@ -1,18 +1,25 @@
 extends SceneTree
 
 const PerfLogger := preload("res://scripts/core/battle_perf_logger.gd")
-const Pacing := preload("res://scripts/core/battle_loading_frame_pacing_controller.gd")
 const ProbePacing := preload("res://tools/battle_perf_probe_pacing.gd")
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Diagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
 var _failed := false
 
 
+# Keep G4's old-owner compatibility guard testable after production removal.
+class LegacyPacing:
+	extends RefCounted
+	var active := true
+	func is_active() -> bool:
+		return active
+
+
 class PacingScene:
 	extends Node
-	var _loading_frame_pacing: Object = Pacing.new()
+	var _loading_frame_pacing: Object = LegacyPacing.new()
 	func _finish_loading_frame_pacing() -> void:
-		_loading_frame_pacing.restore_after_loading_screen()
+		_loading_frame_pacing.active = false
 
 
 func _init() -> void:
@@ -31,8 +38,7 @@ func _run() -> void:
 	var scene := PacingScene.new()
 	Engine.max_fps = 72
 	Engine.physics_ticks_per_second = 72
-	scene._loading_frame_pacing.begin_loading_pacing()
-	_expect(Engine.max_fps == 240, "production loading owner sets 240")
+	Engine.max_fps = 240 # Legacy fixture only; production no longer overrides the cap.
 	_expect(ProbePacing.apply_pin(scene, 72, 72), "probe observes active production loading owner")
 	_expect(Engine.max_fps == 240, "G4 probe must not overwrite active loading cap")
 	scene._finish_loading_frame_pacing()
@@ -40,6 +46,10 @@ func _run() -> void:
 	_expect(not ProbePacing.apply_pin(scene, 72, 72), "post-loading pin resumes")
 	_expect(Engine.max_fps == 72, "post-loading baseline remains pinned")
 	scene.free()
+	var no_pacing_scene := Node.new()
+	_expect(not ProbePacing.apply_pin(no_pacing_scene, 72, 72), "removed owner leaves G4 inactive")
+	_expect(Engine.max_fps == 72, "production without pacing naturally retains the 72 cap")
+	no_pacing_scene.free()
 	Engine.max_fps = original_fps
 	Engine.physics_ticks_per_second = original_ticks
 
@@ -83,7 +93,16 @@ func _run() -> void:
 	var diagnostics := Diagnostic.dump(diagnostic_path)
 	_expect(int(diagnostics.events) == 0, "IN_PROGRESS orphan poll does not invoke threaded get or join")
 	Loader.force_threaded_texture_prewarm_in_progress_for_tests("")
+	var texture := GradientTexture2D.new()
+	texture.width = 4
+	texture.height = 8
+	Loader.store_texture("res://tests/stutter_g_commit_fixture.tres", texture)
+	_expect(Diagnostic.texture_commit_count == 1, "production texture cache commit is counted")
+	_expect(Diagnostic.texture_commit_rgba8_base_bytes == 128, "commit byte proxy uses metadata only")
 	Diagnostic.enabled = false
 	_expect(Diagnostic.begin() == 0, "disabled diagnostic does not read clock")
+	Loader.store_texture("res://tests/stutter_g_commit_fixture.tres", texture)
+	_expect(Diagnostic.texture_commit_count == 1, "disabled production commit does not observe metadata")
+	Loader.clear_caches()
 	print("stutter_g_loading_diagnostics_smoke: %s" % ("FAILED" if _failed else "ok"))
 	quit(1 if _failed else 0)

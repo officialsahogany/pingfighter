@@ -217,7 +217,10 @@ static func store_texture(path: String, texture: Texture2D) -> void:
 		texture.resource_path = path
 	_texture_cache[path] = texture
 	_threaded_texture_batch_requests.erase(path)
-	LoadingDiagnostic.finish(2, diagnostic_started)
+	if diagnostic_started > 0:
+		# Metadata estimate only: never read pixels or claim GPU transfer bytes.
+		var rgba8_base_bytes := texture.get_width() * texture.get_height() * 4
+		LoadingDiagnostic.finish(2, diagnostic_started, false, rgba8_base_bytes)
 
 
 # Confirmed battle-entry presentation can issue a bounded set of independent

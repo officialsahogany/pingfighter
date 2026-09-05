@@ -52,7 +52,6 @@ func process_idle(
 	if TowerAscentFeatureFlags.is_vertical_slice_enabled():
 		var start_card: Object = _get_module(module_getter, "tower_start_card_state")
 		if _is_active(start_card):
-			_call(callbacks, "finish_loading_frame_pacing")
 			_queue_redraw(owner)
 			return true
 		if start_card != null and start_card.has_method("consume_completed_since_last_idle"):
@@ -65,7 +64,6 @@ func process_idle(
 	var han_miryang_prologue: Object = _get_module(module_getter, "stage1_han_miryang_prologue_presentation")
 	var han_miryang_prologue_completed_this_frame := false
 	if _is_active(han_miryang_prologue):
-		_call(callbacks, "finish_loading_frame_pacing")
 		if han_miryang_prologue.has_method("update"):
 			sample_start = _perf_begin(perf_logger)
 			han_miryang_prologue.update(delta, owner, registry)
@@ -90,7 +88,6 @@ func process_idle(
 	# 이어진다 — 완료 프레임에 로딩 화면이 1프레임 재출현하는 것을 방지.
 	var stage7_prebattle: Object = _get_module(module_getter, "stage7_akamu_prebattle_presentation")
 	if _is_active(stage7_prebattle):
-		_call(callbacks, "finish_loading_frame_pacing")
 		if stage7_prebattle.has_method("update"):
 			sample_start = _perf_begin(perf_logger)
 			stage7_prebattle.update(delta, owner, registry)
@@ -108,7 +105,6 @@ func process_idle(
 	if not _call_bool(callbacks, "is_stage_landing_intro_started"):
 		_queue_redraw(owner)
 		return true
-	_call(callbacks, "finish_loading_frame_pacing")
 
 	var landing_intro: Object = _get_module(module_getter, "stage_landing_intro")
 	if _is_active(landing_intro):

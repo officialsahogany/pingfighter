@@ -4,6 +4,8 @@ param(
     [ValidateSet('keep','pacing_off','batch_off','lookahead_off')][string]$Variant = 'keep',
     [ValidateSet('all','perf','off')][string]$Observer = 'all',
     [switch]$Diagnostics,
+    [switch]$RenderBreakdown,
+    [switch]$StopAtWarmup,
     [switch]$PreflightOnly,
     [ValidateRange(0,43200)][int]$WaitSeconds = 0
 )
@@ -68,6 +70,7 @@ try {
         if (Test-Path -LiteralPath (Join-Path $ProjectPath $flag)) { throw "Flag contaminates controlled observer preset: $flag" }
     }
     if ($Diagnostics -and $Observer -ne 'all') { throw 'G2 diagnostic events require all observers; run G3 without Diagnostics' }
+    if ($RenderBreakdown -and -not $Diagnostics) { throw 'Render breakdown requires Diagnostics' }
     $godot = Resolve-GodotConsolePath -GodotExe $GodotExe
     $logPath = Join-Path $runRoot 'godot.log'
     $userData = Join-Path $runRoot 'userdata'
@@ -108,6 +111,8 @@ try {
         $psi.EnvironmentVariables['STUTTER_G_LOADING_DIAGNOSTICS'] = '1'
         $psi.EnvironmentVariables['PINGFIGHTER_BOOT_WARMUP_CLASSIFY'] = '1'
     }
+    if ($RenderBreakdown) { $psi.EnvironmentVariables['STUTTER_G_RENDER_BREAKDOWN'] = '1' }
+    if ($StopAtWarmup) { $psi.EnvironmentVariables['STUTTER_G_STOP_AT_WARMUP'] = '1' }
     $metadata = [ordered]@{
         schema=1; variant=$Variant; observer=$Observer; diagnostics=[bool]$Diagnostics
         started_utc=[DateTime]::UtcNow.ToString('o'); project=$ProjectPath

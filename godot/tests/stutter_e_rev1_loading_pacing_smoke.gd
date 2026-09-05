@@ -1,15 +1,11 @@
 extends SceneTree
 
-const BattleLoadingFramePacingController := preload(
-	"res://scripts/core/battle_loading_frame_pacing_controller.gd"
-)
 const BattleBootWarmupController := preload(
 	"res://scripts/core/battle_boot_warmup_controller.gd"
 )
 const BattleBootResourcePrewarmController := preload(
 	"res://scripts/core/battle_boot_resource_prewarm_controller.gd"
 )
-const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
 const BattleBootWarmupPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
 const ProjectResourceLoader := preload(
 	"res://scripts/resources/project_resource_loader.gd"
@@ -19,6 +15,30 @@ const BATCH_PATH_A := "res://tests/fixtures/stutter_e_rev1_batch_texture_a.tres"
 const BATCH_PATH_B := "res://tests/fixtures/stutter_e_rev1_batch_texture_b.tres"
 
 var _failures: Array[String] = []
+
+
+class LoadingWarmup:
+	extends RefCounted
+	var calls := 0
+	var budget := 0
+	func resolve_loading_frame_budget_usec(_interval: int) -> int:
+		return 24000
+	func run_boot_warmup_steps_budgeted(
+		_owner: Object, _getter: Callable, _initialize: Callable, _redraw: Callable, usec: int
+	) -> void:
+		calls += 1
+		budget = usec
+
+
+class LoadingShell:
+	extends "res://scripts/core/battle_scene_shell.gd"
+	var warmup: Object = LoadingWarmup.new()
+	func _get_battle_startup_controller() -> Object:
+		return null
+	func _get_cached_module(_key: String) -> Object:
+		return null
+	func _get_boot_warmup_controller() -> Object:
+		return warmup
 
 
 class FakeOwner:
@@ -85,15 +105,17 @@ func _run() -> void:
 	var original_cap := int(Engine.get("max_fps"))
 	var original_ticks := int(Engine.physics_ticks_per_second)
 	var original_vsync := int(DisplayServer.window_get_vsync_mode())
-	_verify_loading_cap_and_two_restore_seals(original_vsync)
+	_verify_loading_preserves_display_settings()
 	await _verify_ready_batch_harvest()
-	_verify_cross_step_requests()
+	await _verify_cross_step_requests()
 	_verify_intro_parallel_prewarm()
 	_verify_production_wiring()
 	Engine.set("max_fps", original_cap)
 	Engine.physics_ticks_per_second = original_ticks
 	DisplayServer.window_set_vsync_mode(original_vsync)
 	ProjectResourceLoader.clear_caches()
+	await process_frame
+	await process_frame
 	if _failures.is_empty():
 		print("stutter_e_rev1_loading_pacing_smoke: ok")
 		quit(0)
@@ -103,68 +125,24 @@ func _run() -> void:
 	quit(1)
 
 
-func _verify_loading_cap_and_two_restore_seals(original_vsync: int) -> void:
-	_expect(
-		BattleLoadingFramePacingController.LOADING_RENDER_FPS_CAP == 240,
-		"loading polling must run at the sealed 240fps cap"
-	)
-	_expect(
-		BattleLoadingFramePacingController.LOADING_WORK_BUDGET_USEC == 2500,
-		"loading work must use 60% of the 240fps interval (2.5ms)"
-	)
-	_expect(
-		is_equal_approx(BattleLoadingFramePacingController.LOADING_WORK_BUDGET_RATIO, 0.60),
-		"loading cap and work ratio must remain separate constants"
-	)
-	_expect(
-		BattleLoadingFramePacingController.resolve_loading_engine_cap(0) == 0
-		and BattleLoadingFramePacingController.resolve_loading_engine_cap(360) == 360,
-		"unlimited and user caps above 240 must never be lowered"
-	)
-
-	Engine.set("max_fps", 72)
-	Engine.physics_ticks_per_second = 72
-	DisplayServer.window_set_vsync_mode(original_vsync)
-	var logical_cap_before := BattleViewLayout.get_runtime_render_fps_cap()
-	var logical_ticks_before := BattleViewLayout.get_runtime_physics_ticks_per_second()
-	var normal := BattleLoadingFramePacingController.new()
-	_expect(normal.begin_loading_pacing(), "shipping loading path must enable transient pacing")
-	_expect(int(Engine.get("max_fps")) == 240, "72fps must be raised to 240 during loading")
-	if DisplayServer.get_name() != "headless":
-		_expect(
-			int(DisplayServer.window_get_vsync_mode()) == DisplayServer.VSYNC_DISABLED,
-			"loading polling must disable the render-thread VSync barrier"
-		)
-	_expect(int(Engine.physics_ticks_per_second) == 72, "loading pacing must not change physics ticks")
-	Engine.set("max_fps", 72)
-	normal.maintain_loading_pacing()
-	_expect(
-		int(Engine.get("max_fps")) == 240
-		and int(Engine.physics_ticks_per_second) == 72,
-		"late window configuration must not disarm loading pacing or change physics"
-	)
-	_expect(
-		BattleViewLayout.get_runtime_render_fps_cap() == logical_cap_before
-		and BattleViewLayout.get_runtime_physics_ticks_per_second() == logical_ticks_before,
-		"transient pacing must not enter the display owner's cap/physics synchronization"
-	)
-	_expect(normal.restore_after_loading_screen(), "normal loading-screen restore must run")
-	_expect(
-		int(Engine.get("max_fps")) == 72
-		and int(DisplayServer.window_get_vsync_mode()) == original_vsync,
-		"normal restore must recover the exact cap and VSync snapshot"
-	)
-
-	Engine.set("max_fps", 60)
-	DisplayServer.window_set_vsync_mode(original_vsync)
-	var abnormal := BattleLoadingFramePacingController.new()
-	_expect(abnormal.begin_loading_pacing(), "abnormal-path fixture must enter loading pacing")
-	_expect(abnormal.restore_after_cancel_or_error(), "teardown restore must run")
-	_expect(
-		int(Engine.get("max_fps")) == 60
-		and int(DisplayServer.window_get_vsync_mode()) == original_vsync,
-		"cancel/error restore must recover the exact cap and VSync snapshot"
-	)
+func _verify_loading_preserves_display_settings() -> void:
+	for cap in [0, 60, 72, 144]:
+		Engine.max_fps = cap
+		Engine.physics_ticks_per_second = 72
+		var vsync_before := int(DisplayServer.window_get_vsync_mode())
+		var shell := LoadingShell.new()
+		root.add_child(shell) # Invokes the production shell _ready.
+		_expect(Engine.max_fps == cap, "loading entry must preserve user cap %d" % cap)
+		shell._run_boot_warmup_step()
+		_expect(shell.warmup.calls == 1, "production shell must invoke budgeted warmup")
+		_expect(shell.warmup.budget == 24000, "loading must use the adaptive owner's budget")
+		_expect(Engine.max_fps == cap, "loading step must preserve user cap %d" % cap)
+		_expect(Engine.physics_ticks_per_second == 72, "loading must preserve physics ticks")
+		_expect(int(DisplayServer.window_get_vsync_mode()) == vsync_before, "loading must preserve VSync")
+		# Teardown must not restore a stale snapshot over a later display setting.
+		Engine.max_fps = 90
+		shell.free() # Invokes the production shell _exit_tree.
+		_expect(Engine.max_fps == 90, "teardown must preserve current display settings")
 
 
 func _verify_ready_batch_harvest() -> void:
@@ -208,6 +186,10 @@ func _verify_ready_batch_harvest() -> void:
 		and ProjectResourceLoader.get_cached_texture(BATCH_PATH_B) != null,
 		"one batch completion must commit every admitted ready texture"
 	)
+	# GradientTexture fixtures defer renderer initialization to the main frame.
+	# Keep them retained until that work drains before the next cache clear.
+	await process_frame
+	await process_frame
 
 
 func _verify_cross_step_requests() -> void:
@@ -247,6 +229,23 @@ func _verify_cross_step_requests() -> void:
 		and ProjectResourceLoader.get_threaded_texture_batch_request_count() == 2,
 		"step 16 must submit step 17 texture constants without executing future state"
 	)
+	# The request-only seal owns these jobs until their completion. Clearing the
+	# request dictionary and quitting immediately races deferred texture init.
+	for _frame in range(180):
+		ProjectResourceLoader.try_resolve_finished_threaded_prewarm(2500)
+		if (
+			ProjectResourceLoader.get_cached_texture(BATCH_PATH_A) != null
+			and ProjectResourceLoader.get_cached_texture(BATCH_PATH_B) != null
+		):
+			break
+		await process_frame
+	_expect(
+		ProjectResourceLoader.get_cached_texture(BATCH_PATH_A) != null
+		and ProjectResourceLoader.get_cached_texture(BATCH_PATH_B) != null,
+		"lookahead fixture jobs must finish before teardown"
+	)
+	await process_frame
+	await process_frame
 	ProjectResourceLoader.clear_caches()
 
 
@@ -269,9 +268,6 @@ func _verify_intro_parallel_prewarm() -> void:
 
 func _verify_production_wiring() -> void:
 	var shell_source := FileAccess.get_file_as_string("res://scripts/core/battle_scene_shell.gd")
-	var pacing_source := FileAccess.get_file_as_string(
-		"res://scripts/core/battle_loading_frame_pacing_controller.gd"
-	)
 	var intro_source := FileAccess.get_file_as_string(
 		"res://scripts/core/battle_scene_intro_frame_controller.gd"
 	)
@@ -288,23 +284,10 @@ func _verify_production_wiring() -> void:
 		"res://scripts/core/battle_boot_resource_prewarm_controller.gd"
 	)
 	_expect(
-		shell_source.find("begin_loading_pacing()") >= 0
-		and shell_source.find("restore_after_cancel_or_error()") >= 0,
-		"battle shell must own loading entry and abnormal teardown restoration"
-	)
-	_expect(
-		pacing_source.find("window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)") >= 0,
-		"loading pacing must remove the VSync barrier as well as raising max_fps"
-	)
-	_expect(
-		shell_source.find("startup_controller.ready")
-		< shell_source.find("_loading_frame_pacing.begin_loading_pacing()"),
-		"loading pacing must snapshot after startup applies the user's display settings"
-	)
-	_expect(
-		intro_source.find('"finish_loading_frame_pacing"') >= 0
-		and flow_source.find('"finish_loading_frame_pacing"') >= 0,
-		"loading-screen exit and battle_playable must both reach normal restoration"
+		not shell_source.contains("loading_frame_pacing")
+		and not intro_source.contains("finish_loading_frame_pacing")
+		and not flow_source.contains("finish_loading_frame_pacing"),
+		"loading pacing and restoration hooks must remain removed from every consumer"
 	)
 	_expect(
 		intro_source.find('"run_intro_parallel_prewarm_step"') >= 0,
