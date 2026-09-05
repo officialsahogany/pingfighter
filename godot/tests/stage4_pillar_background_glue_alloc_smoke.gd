@@ -31,6 +31,7 @@ class FakeBird extends RefCounted:
 func _init() -> void:
 	_verify_shallow_context_preserves_scalar_reads()
 	_verify_resolve_ball_collision_forwards_merged_deps()
+	_verify_cached_deps_drop_self_reference()
 	_verify_structural_seals()
 
 	if _failures.is_empty():
@@ -53,6 +54,29 @@ func _verify_shallow_context_preserves_scalar_reads() -> void:
 	}
 	bg.update(0.016, context, {})
 	_expect(bg.is_brazier_lit() == true, "#1a: cached brazier_lit scalar should survive a shallow context copy")
+
+
+# #1c: the production deps (BattleUpdateStageRuntimeDepsBuilder.build_deps) carry this
+# background itself under "stage_background" next to int-valued keys. The cached shallow
+# copy must drop the self entry (self -> dict -> self cycle survived registry.clear_all()
+# and leaked the stage graph at exit; F2-0 3->4 transition leg, 2026-09-06) while keeping
+# every other key. The int-valued neighbour is the discriminating case: a GDScript `==`
+# comparison against `self` raises "Invalid operands 'int' and 'Object'" and aborts update().
+func _verify_cached_deps_drop_self_reference() -> void:
+	var bg := Stage4PillarBackground.new()
+	var audio := FakeAudio.new()
+	var deps := {
+		"current_stage": 4,  # int-valued key must be compared without a runtime type error
+		"stage_background": bg,
+		"audio": audio,
+	}
+	bg.last_map_state = audio  # sentinel: update() reassigns it from deps only if it ran past the scan
+	bg.update(0.016, {"current_stage": 4}, deps)
+	_expect(not bg.last_stage4_deps.has("stage_background"), "#1c: cached deps must not retain the background itself")
+	_expect(bg.last_stage4_deps.get("current_stage", -1) == 4, "#1c: int-valued deps key must survive the self-reference scan")
+	_expect(is_same(bg.last_stage4_deps.get("audio", null), audio), "#1c: other object-valued deps must survive the self-reference scan")
+	_expect(is_same(deps.get("stage_background", null), bg), "#1c: the caller's deps dictionary must stay untouched")
+	_expect(bg.last_map_state == null, "#1c: update() must run past the self-reference scan (sentinel map_state reassigned)")
 
 
 # #1b: resolve_ball_collision must merge last_stage4_deps + call deps ONCE and forward the

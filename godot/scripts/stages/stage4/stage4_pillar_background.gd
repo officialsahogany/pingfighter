@@ -73,6 +73,15 @@ func update(delta: float, context: Dictionary = {}, deps: Dictionary = {}) -> vo
 	# cached read (:160/:181/:197/:435) is a top-level scalar. Avoids a ~55-key/frame deep copy.
 	last_stage4_context = context.duplicate()
 	last_stage4_deps = deps.duplicate()
+	# The runtime deps carry this background itself under "stage_background".
+	# Retaining that entry makes a strong self-cycle (self -> dict -> self) that
+	# survives registry.clear_all() at teardown and leaks the stage graph (RIDs,
+	# shaders, detached hosts) at exit. Every internal reader uses `self` directly.
+	# `is_same` compares by reference and accepts mixed types; the GDScript `==`
+	# operator raises "Invalid operands 'int' and 'Object'" on the int-valued deps.
+	for cached_key in last_stage4_deps.keys():
+		if is_same(last_stage4_deps[cached_key], self):
+			last_stage4_deps.erase(cached_key)
 	var map_state: Object = deps.get("stage4_map_state", null)
 	last_map_state = map_state
 	if map_state != null:
