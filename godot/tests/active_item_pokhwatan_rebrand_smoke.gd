@@ -18,9 +18,21 @@ const LOCALIZED_NAMES := [
 
 var _failures: Array[String] = []
 var _language_settings_snapshot: Dictionary = {}
+var _projectile_constants: Dictionary = {}
+var _explosion_constants: Dictionary = {}
 
 
 func _init() -> void:
+	_projectile_constants = (ActiveItemThrowGrenadeRenderer as Script).get_script_constant_map()
+	_explosion_constants = (GrenadeExplosionDrawer as Script).get_script_constant_map()
+	_expect(_projectile_constants.has("POKHWATAN_PROJECTILE_PATH"), "Missing required production renderer constant: POKHWATAN_PROJECTILE_PATH")
+	for name: String in ["POKHWATAN_IMPACT_STAMP_PATH", "POKHWATAN_EXPLOSION_STYLE", "JINROE_TAN_EXPLOSION_STYLE"]:
+		_expect(_explosion_constants.has(name), "Missing required production explosion constant: " + name)
+	if not _failures.is_empty():
+		for failure in _failures:
+			push_error(failure)
+		quit(1)
+		return
 	_language_settings_snapshot = _snapshot_settings_file(LanguageSettings.SETTINGS_PATH)
 	_verify_catalog_and_assets()
 	_verify_localization()
@@ -48,10 +60,10 @@ func _verify_catalog_and_assets() -> void:
 	_expect(description.find("진뢰탄") < 0 and description.find("뇌문") < 0, "Pokhwatan tooltip should remove the old lightning-talisman theme")
 	_expect(catalog.build_item_by_name("pokhwatan").is_empty(), "the player-facing rebrand must not create a second runtime id")
 	_expect(ActiveItemCatalog.GRENADE_ICON_PATH == EXPECTED_ICON_PATH, "Pokhwatan should use its generated cast-iron icon")
-	_expect(ActiveItemThrowGrenadeRenderer.POKHWATAN_PROJECTILE_PATH == EXPECTED_ICON_PATH, "the thrown projectile should share the Pokhwatan catalog icon")
-	_expect(GrenadeExplosionDrawer.POKHWATAN_IMPACT_STAMP_PATH == EXPECTED_IMPACT_PATH, "Pokhwatan should retain the previously accepted impact stamp")
-	_expect(GrenadeExplosionDrawer.POKHWATAN_EXPLOSION_STYLE == "jinroe_tan", "Pokhwatan should preserve the saved explosion-style value")
-	_expect(GrenadeExplosionDrawer.JINROE_TAN_EXPLOSION_STYLE == GrenadeExplosionDrawer.POKHWATAN_EXPLOSION_STYLE, "the former explosion-style symbol should remain a compatibility alias")
+	_expect(_projectile_constants["POKHWATAN_PROJECTILE_PATH"] == EXPECTED_ICON_PATH, "the thrown projectile should share the Pokhwatan catalog icon")
+	_expect(_explosion_constants["POKHWATAN_IMPACT_STAMP_PATH"] == EXPECTED_IMPACT_PATH, "Pokhwatan should retain the previously accepted impact stamp")
+	_expect(_explosion_constants["POKHWATAN_EXPLOSION_STYLE"] == "jinroe_tan", "Pokhwatan should preserve the saved explosion-style value")
+	_expect(_explosion_constants["JINROE_TAN_EXPLOSION_STYLE"] == _explosion_constants["POKHWATAN_EXPLOSION_STYLE"], "the former explosion-style symbol should remain a compatibility alias")
 	_verify_texture_alpha_contract(EXPECTED_ICON_PATH, "Pokhwatan icon")
 	_verify_texture_alpha_contract(EXPECTED_IMPACT_PATH, "retained impact stamp")
 

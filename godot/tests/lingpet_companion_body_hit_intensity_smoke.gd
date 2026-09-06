@@ -3,6 +3,7 @@ extends SceneTree
 const BallIntensity := preload("res://scripts/ball/ball_intensity.gd")
 const BallPhysics := preload("res://scripts/ball/ball_physics.gd")
 const LingpetCompanionBodyHitState := preload("res://scripts/lingpet/lingpet_companion_body_hit_state.gd")
+const WhipState := preload("res://scripts/stages/stage1/stage1_dalji_whip_skill_state.gd")
 
 var _failures: Array[String] = []
 
@@ -25,6 +26,7 @@ class FakeRegistry:
 	extends RefCounted
 
 	var instances: Dictionary = {}
+	var whip_creation_requests := 0
 
 	func _init(initial_instances: Dictionary = {}) -> void:
 		instances = initial_instances
@@ -33,6 +35,8 @@ class FakeRegistry:
 		return instances.get(key, null)
 
 	func get_instance(key: String) -> Object:
+		if key == "stage1_dalji_whip_skill_state" and not instances.has(key):
+			whip_creation_requests += 1
 		return instances.get(key, null)
 
 
@@ -48,6 +52,7 @@ func _init() -> void:
 	_verify_companion_guard_saturates_rally_cap_bonus()
 	_verify_companion_guard_clamps_oversized_bonus_on_bounce()
 	_verify_missing_ball_intensity_is_safe()
+	_verify_guard_cleanup_uses_existing_whip_only()
 
 	if _failures.is_empty():
 		print("lingpet_companion_body_hit_intensity_smoke: ok")
@@ -56,6 +61,32 @@ func _init() -> void:
 		for failure in _failures:
 			push_error(failure)
 		quit(1)
+
+
+func _verify_guard_cleanup_uses_existing_whip_only() -> void:
+	var absent_registry := FakeRegistry.new()
+	var owner := _build_owner_at(Vector2(320, 540))
+	owner.current_stage = 6
+	var absent := LingpetCompanionBodyHitState.new()
+	absent.resolve_ball_hit(owner, absent_registry, Vector2(320, 540), 100, 44, 10, true, false)
+	_expect(absent_registry.whip_creation_requests == 0, "F6: cleanup must not request construction of an absent whip on first contact")
+	var receipts: Array[Dictionary] = []
+	for reverse in [false, true]:
+		var state := LingpetCompanionBodyHitState.new()
+		state._cold_cleanup_reverse = reverse
+		var whip := WhipState.new()
+		whip.active = true
+		whip.timer_frames = 48.0
+		var active_owner := _build_owner_at(Vector2(320, 540))
+		var registry := FakeRegistry.new({"stage1_dalji_whip_skill_state": whip})
+		seed(140809)
+		var hit := state.resolve_ball_hit(active_owner, registry, Vector2(320, 540), 100, 44, 10, true, false)
+		receipts.append({"hit": hit, "velocity": active_owner.ball_vel, "position": active_owner.ball_pos,
+			"gauge": active_owner.special_gauge, "bonus": active_owner.rally_speed_cap_bonus,
+			"whip": whip.get_ai_context(), "hit_by_player": whip.hit_by_player, "rng": randi()})
+	_expect(receipts[0] == receipts[1], "cached cleanup must preserve active whip release, bounce, gauge and authoritative RNG exactly")
+	_expect(bool(receipts[0]["hit_by_player"]), "live Stage 1 whip must still receive the guard release")
+	print("F6_COMPANION_CLEANUP existing_owner_equal=true absent_creation_requests=" + str(absent_registry.whip_creation_requests))
 
 
 func _verify_lingpet_contact_registers_player_side_actor() -> void:

@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ScoreboardUpdateDriver := preload("res://scripts/core/battle_scene_scoreboard_update_driver.gd")
+const BattleSceneUpdateDriver := preload("res://scripts/core/battle_scene_update_driver.gd")
 
 var _failures: Array[String] = []
 var _overlay_update_count := 0
@@ -61,6 +62,8 @@ class FakeRegistry:
 
 	var scoreboard_state: Object
 	var match_score_state: Object
+	var scoreboard_driver: Object = null
+	var perf_logger: Object = null
 
 	func _init(scoreboard: Object, match_score: Object) -> void:
 		scoreboard_state = scoreboard
@@ -68,6 +71,10 @@ class FakeRegistry:
 
 	func get_instance(key: String) -> Object:
 		match key:
+			"battle_scene_scoreboard_update_driver":
+				return scoreboard_driver
+			"battle_perf_logger":
+				return perf_logger
 			"scoreboard_state":
 				return scoreboard_state
 			"match_score_state":
@@ -153,6 +160,7 @@ func _init() -> void:
 	match_score.deuce_mode = true
 	driver.update_scoreboard_visuals(owner, registry, 0.1)
 	_expect(owner.redraw_count == 2, "deuce top mini mode should keep owner redraws alive")
+	_verify_parent_dispatch_equivalence()
 
 	if _failures.is_empty():
 		print("scoreboard_update_driver_smoke: ok")
@@ -161,6 +169,57 @@ func _init() -> void:
 		for failure in _failures:
 			push_error(failure)
 		quit(1)
+
+
+func _verify_parent_dispatch_equivalence() -> void:
+	var variable := "STUTTER_F_SCOREBOARD_REFLECTION_REVERSE"
+	var had_variable := OS.has_environment(variable)
+	var previous := OS.get_environment(variable)
+	var receipts: Array[Dictionary] = []
+	for reverse in [false, true]:
+		OS.set_environment(variable, "1" if reverse else "0")
+		var parent := BattleSceneUpdateDriver.new()
+		var child := ScoreboardUpdateDriver.new()
+		var owner := FakeOwner.new()
+		var scoreboard := FakeScoreboardState.new()
+		var registry := FakeRegistry.new(scoreboard, FakeMatchScoreState.new())
+		registry.scoreboard_driver = child
+		var logger := FakePerfLogger.new()
+		registry.perf_logger = logger
+		seed(130806)
+		scoreboard.active = true
+		parent.update_scoreboard_overlay(owner, registry, 0.125)
+		parent.update_scoreboard_overlay(owner, registry, 0.0625)
+		scoreboard.active = false
+		parent.update_scoreboard_overlay(owner, registry, 0.25)
+		scoreboard.active = true
+		scoreboard.update_result = 2
+		parent.update_scoreboard_overlay(owner, registry, 0.5)
+		var dispatched: Array[int] = []
+		var dispatch_ok := child.dispatch_pending_scoreboard_result({
+			"handle_scoreboard_update_result": func(value: int) -> void: dispatched.append(value)
+		}, logger)
+		receipts.append({"updates": scoreboard.update_count, "last_delta": scoreboard.last_update_delta,
+			"redraws": owner.redraw_count, "pending": child.has_pending_scoreboard_result(),
+			"dispatch_ok": dispatch_ok, "dispatched": dispatched, "labels": logger.labels.duplicate(),
+			"next_rng": randi()})
+		# The optional benchmark measures the real parent -> child inactive route.
+		if OS.get_environment("STUTTER_F_SCOREBOARD_DISPATCH_DIAGNOSTIC") == "1":
+			registry.perf_logger = null
+			var start_usec := Time.get_ticks_usec()
+			for _call_index in range(2000):
+				parent.update_scoreboard_overlay(owner, registry, 1.0 / 72.0)
+			print("[F-scoreboard-dispatch] reverse=%s calls=2000 total_usec=%d" % [reverse, Time.get_ticks_usec() - start_usec])
+		registry.scoreboard_driver = null
+	if had_variable:
+		OS.set_environment(variable, previous)
+	else:
+		OS.unset_environment(variable)
+	_expect(receipts[0] == receipts[1], "direct and reflection dispatch must preserve full update/redraw/result/logger/RNG receipts")
+	_expect(receipts[0]["updates"] == 3 and receipts[0]["redraws"] == 3,
+		"parent route must tick active frames exactly once and leave inactive frames unchanged")
+	_expect(receipts[0]["dispatched"] == [2] and not receipts[0]["pending"],
+		"parent route must retain one deferred completion through the child owner")
 
 
 func _record_overlay_update(delta: float) -> void:

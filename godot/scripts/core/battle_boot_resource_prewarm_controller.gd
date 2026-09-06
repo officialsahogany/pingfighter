@@ -758,15 +758,24 @@ func prewarm_intro_parallel_resources_step(
 ) -> bool:
 	if not is_intro_parallel_prewarm_enabled():
 		return false
+	var perf_logger: Object = _get_module(module_getter, "battle_perf_logger")
 	var deadline_usec := Time.get_ticks_usec() + maxi(0, budget_usec)
 	while Time.get_ticks_usec() < deadline_usec:
+		var sample_start := _perf_begin(perf_logger)
 		ProjectResourceLoader.try_resolve_finished_threaded_prewarm(
 			maxi(0, deadline_usec - Time.get_ticks_usec())
 		)
+		_perf_end(perf_logger, "process.intro.parallel_prewarm.harvest", sample_start)
 		if has_stage_clear_result_resource_prewarm_work(owner):
-			if not prewarm_stage_clear_result_resources_step(module_getter, owner):
+			sample_start = _perf_begin(perf_logger)
+			var result_done := prewarm_stage_clear_result_resources_step(module_getter, owner)
+			_perf_end(perf_logger, "process.intro.parallel_prewarm.result", sample_start)
+			if not result_done:
 				return false
-		if _prewarm_lingpet_overflow_choice_assets_step(module_getter):
+		sample_start = _perf_begin(perf_logger)
+		var overflow_done := _prewarm_lingpet_overflow_choice_assets_step(module_getter)
+		_perf_end(perf_logger, "process.intro.parallel_prewarm.overflow", sample_start)
+		if overflow_done:
 			return true
 		if ProjectResourceLoader.has_threaded_prewarm_in_flight():
 			return false
@@ -850,12 +859,21 @@ func _collect_texture_paths_from_constant(
 func _prewarm_lingpet_overflow_choice_assets_step(module_getter: Callable) -> bool:
 	if battle_lingpet_overflow_choice_assets_prewarmed:
 		return true
+	var perf_logger: Object = _get_module(module_getter, "battle_perf_logger")
+	var started := _perf_begin(perf_logger)
 	var overflow_choice_host: Object = _get_module(
 		module_getter,
 		"lingpet_overflow_choice_overlay_host"
 	)
+	_perf_end(perf_logger, "process.intro.parallel_prewarm.overflow.lookup", started)
 	if overflow_choice_host != null and overflow_choice_host.has_method("prewarm_assets_step"):
-		if not bool(overflow_choice_host.prewarm_assets_step()):
+		var label := "process.intro.parallel_prewarm.overflow.assets"
+		if overflow_choice_host.has_method("get_prewarm_debug_label"):
+			label = "process.intro.parallel_prewarm.overflow." + str(overflow_choice_host.get_prewarm_debug_label())
+		started = _perf_begin(perf_logger)
+		var done := bool(overflow_choice_host.prewarm_assets_step())
+		_perf_end(perf_logger, label, started)
+		if not done:
 			return false
 	elif overflow_choice_host != null and overflow_choice_host.has_method("prewarm_assets"):
 		overflow_choice_host.prewarm_assets()
@@ -2043,9 +2061,13 @@ func prewarm_stage_clear_result_resources_step(module_getter: Callable, owner: O
 	var result_screen: Object = _get_module(module_getter, "stage_clear_result_screen")
 	_perf_end(perf_logger, "process.frame.stage_transition_loading.step.6.result_screen.resolve", sample_start)
 	if result_screen != null and result_screen.has_method("prewarm_assets_threaded_step"):
+		var detail_label := "unknown"
+		if result_screen.has_method("get_prewarm_assets_debug_label"):
+			detail_label = str(result_screen.get_prewarm_assets_debug_label())
 		sample_start = _perf_begin(perf_logger)
 		var threaded_done := bool(result_screen.prewarm_assets_threaded_step(owner))
 		_perf_end(perf_logger, "process.frame.stage_transition_loading.step.6.result_screen.threaded_step", sample_start)
+		_perf_end(perf_logger, "process.frame.stage_transition_loading.step.6.result_screen." + detail_label, sample_start)
 		if not threaded_done:
 			if (
 				result_screen.has_method("is_prewarm_script_in_flight")

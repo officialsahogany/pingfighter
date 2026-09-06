@@ -141,7 +141,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary, callbacks: Dict
 	frame_motion_controller.apply_smasher_wheel_rebound(scene, fps_scale, frame_context, frame_deps)
 	scene["previous_ball_pos"] = _get_vector2(scene, "ball_pos", Vector2.ZERO)
 	var motion_step_start: int = _perf_begin(perf_logger)
-	var score_event: String = motion_event_processor.step_motion(scene, fps_scale, frame_context, frame_deps, callbacks)
+	var score_event: String = motion_event_processor.step_motion(scene, fps_scale, frame_context, frame_deps, callbacks, perf_logger)
 	var post_step_observation_context: Dictionary = frame_context.duplicate()
 	post_step_observation_context.merge(scene, true)
 	_observe_viper_wall_leap_ball_availability(post_step_observation_context, frame_deps)

@@ -593,6 +593,8 @@ func update(delta: float, owner: Object, registry: Object = null) -> bool:
 		sample_start = _perf_probe.begin(perf_logger)
 		if guardian_summoned:
 			_resolve_companion_ball_hit(owner, registry, guard_hit_tags)
+		_perf_probe.end(perf_logger, "physics.lingpet.ball_hit.companion", sample_start)
+		var incubation_start: int = _perf_probe.begin(perf_logger)
 		# Stream the NEW pet's heavy acquire cut-in sheets into the cache DURING incubation
 		# (the companion's _pet_id would otherwise prewarm the wrong pet), so the reveal opens
 		# already animated instead of holding on the static fallback.
@@ -617,6 +619,7 @@ func update(delta: float, owner: Object, registry: Object = null) -> bool:
 				hatched_item_egg_pet_id,
 				registry
 			)
+		_perf_probe.end(perf_logger, "physics.lingpet.ball_hit.incubation", incubation_start)
 		_perf_probe.end(perf_logger, "physics.lingpet.ball_hit", sample_start)
 		sample_start = _perf_probe.begin(perf_logger)
 		_afterglow_leak_state.advance(delta, owner, registry, _profile_runtime_surface.get_passive_skill_by_id(_current_profile, LingpetAfterglowLeakState.PASSIVE_ID), guardian_summoned)

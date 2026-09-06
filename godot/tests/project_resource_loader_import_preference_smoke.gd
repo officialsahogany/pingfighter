@@ -11,6 +11,10 @@ var _failed := false
 
 
 func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	# This intentionally pins source-first loading; stale imported cache files
 	# have broken regenerated assets before.
 	ProjectResourceLoader.clear_caches()
@@ -66,6 +70,7 @@ func _init() -> void:
 		"threaded audio prewarm helper should load imported AudioStreams off the main thread and cache them for normal playback"
 	)
 
+	await _verify_owned_poll_validates_once()
 	if _failed:
 		# quit() is deferred, so a failing _expect() that only called quit(1) would be
 		# overwritten by a later quit(0) and exit clean. Gate the success exit on the
@@ -74,6 +79,55 @@ func _init() -> void:
 		return
 	print("project_resource_loader_import_preference_smoke: ok")
 	quit(0)
+
+
+func _verify_owned_poll_validates_once() -> void:
+	var previous_diagnostic := ProjectResourceLoader._f_texture_step_diagnostic
+	var previous_reverse := ProjectResourceLoader._f_owned_texture_validation_reverse
+	var source := FileAccess.get_file_as_string("res://tests/fixtures/stutter_e_rev1_batch_texture_a.tres")
+	var receipts: Array[Dictionary] = []
+	ProjectResourceLoader._f_texture_step_diagnostic = true
+	for reverse in [false, true]:
+		ProjectResourceLoader.clear_caches()
+		# An externally forced old route must fail the positive invariant, while
+		# the second receipt still documents the original result for equivalence.
+		ProjectResourceLoader._f_owned_texture_validation_reverse = reverse or previous_reverse
+		var path := "user://f_owned_poll_%d_%s.tres" % [OS.get_process_id(), str(reverse)]
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(source)
+		file.close()
+		var admitted: Dictionary = ProjectResourceLoader.prewarm_texture_threaded_step(path, "", "", 3000, 600, false, true, false, false)
+		_expect(not bool(admitted.get("done", true)), "fresh texture must enter the real threaded request owner")
+		_expect(ProjectResourceLoader.get_threaded_texture_prewarm_path_for_tests() == path, "request must retain its path ownership")
+		var deadline := Time.get_ticks_msec() + 5000
+		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS and Time.get_ticks_msec() < deadline:
+			await process_frame
+		var ready: Dictionary = ProjectResourceLoader.prewarm_texture_threaded_step(path, "", "", 3000, 600, false, true, false, false)
+		_expect(not bool(ready.get("done", true)) and ready.get("phase", "") == "ready_barrier", "request-only waiter must not consume the terminal result")
+		_expect(ProjectResourceLoader.get_threaded_texture_prewarm_path_for_tests() == path, "ready barrier must retain the owner until collection")
+		var collected: Dictionary = {}
+		while Time.get_ticks_msec() < deadline:
+			collected = ProjectResourceLoader.prewarm_texture_threaded_step(path, "", "", 3000, 600, false, true, false, true)
+			if bool(collected.get("done", false)):
+				break
+			await process_frame
+		var texture := collected.get("texture") as Texture2D
+		_expect(texture != null, "actual terminal harvest must retain a texture")
+		_expect(texture == ProjectResourceLoader.get_cached_texture(path), "terminal owner must store the exact harvested resource")
+		_expect(ProjectResourceLoader.get_threaded_texture_prewarm_path_for_tests().is_empty(), "terminal collection must close its owner")
+		var checks := int(ProjectResourceLoader._f_texture_step_diagnostic_counts.get(path + ":availability", 0))
+		_expect(checks >= 2 if reverse else checks == 1, "owned polls must validate once; reverse must execute the repeated availability path")
+		var gradient_texture := texture as GradientTexture1D
+		_expect(gradient_texture != null, "threaded fixture must retain the concrete gradient texture")
+		receipts.append({"width": gradient_texture.width if gradient_texture != null else 0,
+			"colors": gradient_texture.gradient.colors if gradient_texture != null else PackedColorArray(),
+			"offsets": gradient_texture.gradient.offsets if gradient_texture != null else PackedFloat32Array()})
+		print("F_OWNED_POLL reverse=%s availability_checks=%d collected=%s" % [reverse, checks, texture != null])
+		DirAccess.remove_absolute(path)
+	_expect(receipts[0] == receipts[1], "single admission validation must preserve exact terminal texture content")
+	ProjectResourceLoader.clear_caches()
+	ProjectResourceLoader._f_texture_step_diagnostic = previous_diagnostic
+	ProjectResourceLoader._f_owned_texture_validation_reverse = previous_reverse
 
 
 func _verify_threaded_prewarm_short_guard(threaded_prewarm_body: String) -> void:

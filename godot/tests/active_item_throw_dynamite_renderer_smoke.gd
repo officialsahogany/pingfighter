@@ -4,11 +4,20 @@ const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const DynamiteRenderer := preload("res://scripts/items/active_item_throw_dynamite_renderer.gd")
 
 var _failures: Array[String] = []
+var _renderer_constants: Dictionary = {}
 
 
 func _init() -> void:
-	_verify_pokryeol_hwatong_asset_contract()
-	_verify_pokryeol_hwatong_render_contract()
+	# Missing candidate APIs must fail this smoke, not prevent the editor from
+	# parsing its entire test catalog before any test has been selected.
+	_renderer_constants = (DynamiteRenderer as Script).get_script_constant_map()
+	for name: String in ["POKRYEOL_HWATONG_PROJECTILE_SHEET_PATH", "POKRYEOL_HWATONG_STAMP_EXPAND_PROGRESS",
+		"POKRYEOL_HWATONG_FLASH_EXPAND_PROGRESS", "POKRYEOL_HWATONG_BLAST_STAMP_PATH",
+		"POKRYEOL_HWATONG_EXPLOSION_STYLE", "POKRYEOL_HWATONG_EXPLOSION_TEXTURE_LAYER_COUNT"]:
+		_expect(_renderer_constants.has(name), "Missing required production renderer constant: " + name)
+	if _failures.is_empty():
+		_verify_pokryeol_hwatong_asset_contract()
+		_verify_pokryeol_hwatong_render_contract()
 	if _failures.is_empty():
 		print("active_item_throw_dynamite_renderer_smoke: ok")
 		quit(0)
@@ -24,12 +33,12 @@ func _verify_pokryeol_hwatong_asset_contract() -> void:
 		"Pokryeol Hwatong HUD icon should use the dedicated generated asset"
 	)
 	_expect(
-		DynamiteRenderer.POKRYEOL_HWATONG_PROJECTILE_SHEET_PATH == ActiveItemCatalog.DYNAMITE_ICON_PATH,
+		_renderer_constants["POKRYEOL_HWATONG_PROJECTILE_SHEET_PATH"] == ActiveItemCatalog.DYNAMITE_ICON_PATH,
 		"Pokryeol Hwatong projectile compatibility path should resolve to its catalog icon"
 	)
-	_expect(DynamiteRenderer.POKRYEOL_HWATONG_STAMP_EXPAND_PROGRESS <= 0.14, "Pokryeol Hwatong blast stamp should reach full spread within about five frames")
-	_expect(DynamiteRenderer.POKRYEOL_HWATONG_FLASH_EXPAND_PROGRESS <= 0.12, "Pokryeol Hwatong flash should expand outward instead of visibly collapsing")
-	var blast_texture: Texture2D = load(DynamiteRenderer.POKRYEOL_HWATONG_BLAST_STAMP_PATH) as Texture2D
+	_expect(_renderer_constants["POKRYEOL_HWATONG_STAMP_EXPAND_PROGRESS"] <= 0.14, "Pokryeol Hwatong blast stamp should reach full spread within about five frames")
+	_expect(_renderer_constants["POKRYEOL_HWATONG_FLASH_EXPAND_PROGRESS"] <= 0.12, "Pokryeol Hwatong flash should expand outward instead of visibly collapsing")
+	var blast_texture: Texture2D = load(str(_renderer_constants["POKRYEOL_HWATONG_BLAST_STAMP_PATH"])) as Texture2D
 	_expect(blast_texture != null, "Pokryeol Hwatong explosion should load its dedicated blast stamp")
 	if blast_texture != null:
 		_expect(blast_texture.get_size() == Vector2(512.0, 512.0), "Pokryeol Hwatong blast stamp should use the prepared 512px texture")
@@ -62,7 +71,7 @@ func _verify_pokryeol_hwatong_render_contract() -> void:
 	renderer.prewarm_assets()
 	_expect(renderer.are_explosion_texture_assets_ready(), "Pokryeol Hwatong explosion texture stack should prewarm")
 	_expect(
-		renderer.get_explosion_texture_layer_count({"explosion_style": DynamiteRenderer.POKRYEOL_HWATONG_EXPLOSION_STYLE}) == DynamiteRenderer.POKRYEOL_HWATONG_EXPLOSION_TEXTURE_LAYER_COUNT,
+		renderer.get_explosion_texture_layer_count({"explosion_style": _renderer_constants["POKRYEOL_HWATONG_EXPLOSION_STYLE"]}) == _renderer_constants["POKRYEOL_HWATONG_EXPLOSION_TEXTURE_LAYER_COUNT"],
 		"Pokryeol Hwatong explosion should expose its four-layer texture budget"
 	)
 

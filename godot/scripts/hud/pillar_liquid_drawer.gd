@@ -26,6 +26,8 @@ const DASH_INNER_SECTOR_SEGMENTS := 9
 const DASH_PULSE_ARC_POINTS := 9
 
 var shape_helper: Object = PillarShapeHelper.new()
+var _diagnose_fast_polygon := OS.get_environment("STUTTER_F_FAST_LIQUID_DIAGNOSTIC") == "1"
+var _reverse_fast_polygon_guard := OS.get_environment("STUTTER_F_FAST_LIQUID_GUARD_REVERSE") == "1"
 
 
 func draw_pillar_liquid_fill(
@@ -204,12 +206,27 @@ func _draw_fast_lod_liquid(
 	var fill_points := _build_fast_lod_liquid_points(center, radius, fill_ratio, t)
 	if fill_points.size() < LIQUID_FAST_SURFACE_SAMPLES:
 		return
+	var fill_triangles := Geometry2D.triangulate_polygon(fill_points)
+	if _diagnose_fast_polygon and fill_triangles.is_empty():
+		# Keep exact live input provenance available without submitting an invalid
+		# fill. The original submission is exercised only by the reverse fixture.
+		print("[F-PROD-02-input] frame=%d physics=%d center=(%.17f,%.17f) radius=%.17f fill=%.17f t=%.17f" % [
+			Engine.get_process_frames(), Engine.get_physics_frames(), center.x, center.y, radius, fill_ratio, t,
+		])
 	var fill_colors := PackedColorArray()
 	for point in fill_points:
 		var gradient_t: float = clamp((point.y - (center.y - radius)) / max(1.0, radius * 2.0), 0.0, 1.0)
 		fill_colors.append(top_color.lerp(bottom_color, gradient_t))
 
-	canvas.draw_polygon(fill_points, fill_colors)
+	if _reverse_fast_polygon_guard:
+		canvas.draw_polygon(fill_points, fill_colors)
+	elif not fill_triangles.is_empty():
+		# Same CanvasItem polygon command as draw_polygon, with its triangulation
+		# supplied once. At large production radii the 0.5px arc gap is insufficient;
+		# GRT-006 retains the animated surface below when the fill degenerates.
+		RenderingServer.canvas_item_add_triangle_array(
+			canvas.get_canvas_item(), fill_triangles, fill_points, fill_colors
+		)
 	var surface_points := PackedVector2Array()
 	for idx in range(LIQUID_FAST_SURFACE_SAMPLES):
 		surface_points.append(fill_points[idx])
@@ -218,10 +235,9 @@ func _draw_fast_lod_liquid(
 
 
 # Keep the cheap tier's animated surface provably inside the lower circle arc.
-# The 0.5px gap is larger than the maximum chord sag of the 24-segment arc at
-# the supported orb radii, so the monotonic-x surface can meet the arc only at
-# its pinned endpoints. This avoids a per-frame triangulation probe on the
-# always-visible HUD path while preserving the wave itself.
+# The 0.5px gap covers the original small-radius sweep. Production layout can
+# supply larger radii (F-PROD-02: 134.752px), so the submission also guards its
+# triangulation and retains the visible surface on degenerate frames.
 func _build_fast_lod_liquid_points(
 	center: Vector2,
 	radius: float,

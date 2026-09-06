@@ -3,6 +3,7 @@ extends RefCounted
 const BattleSceneUpdateCallbacks := preload("res://scripts/core/battle_scene_update_callbacks.gd")
 
 var _callbacks: Object = BattleSceneUpdateCallbacks.new()
+var _scoreboard_reflection_reverse := OS.get_environment("STUTTER_F_SCOREBOARD_REFLECTION_REVERSE") == "1"
 
 
 func update(owner: Object, registry: Object, delta: float) -> void:
@@ -45,10 +46,13 @@ func update_scoreboard_overlay(owner: Object, registry: Object, delta: float) ->
 
 	var perf_logger: Object = _get_instance(registry, "battle_perf_logger")
 	var callbacks: Dictionary = _callbacks.build_frame_callbacks(owner, registry)
-	if _method_accepts_argument_count(scoreboard_driver, "update_scoreboard_overlay", 5):
-		scoreboard_driver.update_scoreboard_overlay(owner, registry, delta, callbacks, perf_logger)
-	else:
+	# This key has one production owner, whose fifth (optional) argument is the
+	# perf logger. Rebuilding Object.get_method_list() on every idle frame only
+	# rediscovered that stable interface. Keep the old dispatch for causal QA.
+	if _scoreboard_reflection_reverse and not _method_accepts_argument_count(scoreboard_driver, "update_scoreboard_overlay", 5):
 		scoreboard_driver.update_scoreboard_overlay(owner, registry, delta, callbacks)
+	else:
+		scoreboard_driver.update_scoreboard_overlay(owner, registry, delta, callbacks, perf_logger)
 
 
 func update_scoreboard_visuals(owner: Object, registry: Object, delta: float) -> void:

@@ -7,9 +7,19 @@ const COMMANDO := "soldier"
 const OPTIMUS := "optimus"
 const BLACKSMITH := "blacksmith"
 
+var _canonical_normalize_reverse := OS.get_environment("STUTTER_F_CHARACTER_NORMALIZE_REVERSE") == "1"
+
 
 func normalize(character_type: Variant) -> String:
-	var value: String = str(character_type).strip_edges().to_lower()
+	var value: String = str(character_type)
+	# Physics/draw contexts already carry these canonical IDs. Preserve the full
+	# alias/whitespace/Variant route below without allocating normalized strings
+	# again for each controller/dependency lookup in the same frame.
+	if not _canonical_normalize_reverse:
+		match value:
+			SMASHER, VIPER, COMMANDO, OPTIMUS, BLACKSMITH:
+				return value
+	value = value.strip_edges().to_lower()
 	if value == COMMANDO or value == "commando":
 		return COMMANDO
 	if value == OPTIMUS or value == "io":

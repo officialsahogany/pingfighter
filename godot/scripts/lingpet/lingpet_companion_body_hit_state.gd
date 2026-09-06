@@ -20,6 +20,7 @@ var hit_flash_timer := 0.0
 var gauge_flash_timer := 0.0
 var gauge_trigger_count := 0
 var gauge_last_gain := 0.0
+var _cold_cleanup_reverse := OS.get_environment("STUTTER_F_COMPANION_COLD_CLEANUP_REVERSE") == "1"
 
 
 func advance(delta: float) -> void:
@@ -77,11 +78,24 @@ func resolve_ball_hit(
 	last_contact_pos = ball_pos
 	cooldown = HIT_COOLDOWN_SECONDS
 	hit_flash_timer = HIT_FLASH_SECONDS
+	var perf_logger: Object = _get_registry_instance(registry, "battle_perf_logger")
+	var started: int = int(perf_logger.begin_sample()) if perf_logger != null else 0
 	_release_ball_control_skill_for_companion_guard(owner, registry)
+	if perf_logger != null:
+		perf_logger.finish_sample("physics.lingpet.contact.release_control", started)
+	started = int(perf_logger.begin_sample()) if perf_logger != null else 0
 	_apply_paddle_bounce(owner, registry, ball_pos, ball_radius, companion_pos, half_width, half_height)
 	_register_ball_intensity_contact(registry)
+	if perf_logger != null:
+		perf_logger.finish_sample("physics.lingpet.contact.bounce", started)
+	started = int(perf_logger.begin_sample()) if perf_logger != null else 0
 	_play_paddle_hit(registry)
+	if perf_logger != null:
+		perf_logger.finish_sample("physics.lingpet.contact.audio", started)
+	started = int(perf_logger.begin_sample()) if perf_logger != null else 0
 	_try_apply_hit_gauge_gain(owner, registry, hit_gauge_gain, companion_active)
+	if perf_logger != null:
+		perf_logger.finish_sample("physics.lingpet.contact.gauge", started)
 	return {
 		"hit": true,
 		"should_begin_strike": not strike_active,
@@ -161,7 +175,15 @@ func _try_apply_hit_gauge_gain(owner: Object, registry: Object, hit_gauge_gain: 
 
 
 func _release_ball_control_skill_for_companion_guard(owner: Object, registry: Object) -> void:
-	var whip: Object = _get_registry_instance(registry, "stage1_dalji_whip_skill_state")
+	# Cleanup can only affect an existing owner. Creating a cold Stage 1 whip
+	# during an unrelated stage's first guard used 15.507ms in the production lane.
+	var whip: Object = null
+	if registry != null and registry.has_method("get_cached_instance") and not _cold_cleanup_reverse:
+		var cached: Variant = registry.get_cached_instance("stage1_dalji_whip_skill_state")
+		if cached is Object and is_instance_valid(cached):
+			whip = cached
+	else:
+		whip = _get_registry_instance(registry, "stage1_dalji_whip_skill_state")
 	if whip == null or not whip.has_method("register_player_hit"):
 		return
 	var ball_vel: Vector2 = BattleSceneOwnerReader.get_vector2(owner, "ball_vel", Vector2.ZERO)

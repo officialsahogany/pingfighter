@@ -199,6 +199,7 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	_verify_position_only_orb_dependency()
 	TowerSliceFixture.begin_legacy_campaign()
 	_verify_active_unlock_flight_state_application_helper()
 	_verify_active_unlock_flight_selected_card_builder()
@@ -214,6 +215,33 @@ func _init() -> void:
 	print("runtime_perk_active_unlock_flight_smoke: ok")
 	TowerSliceFixture.end_feature_flag_scope()
 	quit(0)
+
+
+func _verify_position_only_orb_dependency() -> void:
+	var flight := RuntimePerkActiveUnlockFlight.new()
+	var positioner: Object = flight.get("_orb_positioner")
+	_expect(positioner != null, "flight must eagerly prepare its position owner during boot")
+	_expect(not positioner.has_method("draw"), "F-PROD-03: position-only flight must not construct the render graph")
+	var renderer_script: Script = load("res://scripts/hud/smasher_skill_orb_renderer.gd")
+	var renderer: Object = renderer_script.new()
+	var cases := 0
+	for count in [0, 1, 4, 5, 6, 7]:
+		for scale_value in [0.5, 1.0, 2.25]:
+			for center in [Vector2(85, 400), Vector2(-88.83332, 1713.6333)]:
+				var context := {"max_slots": count}
+				var positions: Array = positioner.get_slot_positions(center, 55.0, scale_value, context)
+				var drawn: Array = renderer.get_slot_positions(center, 55.0, scale_value, context)
+				_expect(positions == drawn, "flight and visible HUD slot coordinates must be exactly equal")
+				var expected: Array[Vector2] = []
+				for index in range(count):
+					var angle := (132.0 if count == 6 else 165.0) + float(index) * 33.0
+					if count != 6 and count >= 5 and index >= 4:
+						angle += 5.0
+					var radians := deg_to_rad(angle)
+					expected.append(center + Vector2(cos(radians), sin(radians)) * (55.0 + 24.0 * scale_value + 28.0))
+				_expect(positions == expected, "moved geometry must equal the original coordinate contract")
+				cases += 1
+	print("F_PROD03_LAYOUT_EQUIVALENCE cases=36 actual=" + str(cases))
 
 
 func _verify_active_unlock_flight_state_application_helper() -> void:

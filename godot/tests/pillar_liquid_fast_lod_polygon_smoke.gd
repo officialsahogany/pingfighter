@@ -16,6 +16,15 @@ const FILL_STEP := 0.005
 const TIME_STEP := 0.05
 const FAST_LOD_QUALITY := 0.58
 const CENTER := Vector2(48.0, 48.0)
+# Captured at the real S2 gauge draw owner, source 6eda3b726 + diagnostic labels.
+# stutter_f_probe_battle_42092_20260906033644199, process frames 3234/3236/3237.
+const LIVE_CENTER := Vector2(-88.833320617675781, 1713.63330078125)
+const LIVE_RADIUS := 134.75166666666667
+const LIVE_INPUTS := [
+	[0.11183851532165506, 68.646],
+	[0.13085745895496717, 68.673],
+	[0.13904290927036503, 68.687],
+]
 
 var _failed := false
 var _force_unsafe_geometry := false
@@ -57,6 +66,16 @@ class FastLiquidDrawProbe:
 				"pillar_hud_static_lod": true,
 			}
 		)
+		# Exercise the same gauge -> orb -> liquid submission for every captured
+		# degenerate input. Translate at the canvas, never in the geometry builder.
+		draw_set_transform(Vector2(80.0, 40.0) - LIVE_CENTER)
+		for live_input in LIVE_INPUTS:
+			gauge_fill_renderer.draw(
+				self, pillar_drawer, LIVE_CENTER, LIVE_RADIUS + 5.0,
+				float(live_input[1]), 1.0, float(live_input[0]),
+				{"hud_lod_scale": FAST_LOD_QUALITY, "pillar_hud_static_lod": true}
+			)
+		draw_set_transform(Vector2.ZERO)
 
 
 func _init() -> void:
@@ -85,6 +104,13 @@ func _run() -> void:
 	)
 
 	if not _force_unsafe_geometry:
+		for live_input in LIVE_INPUTS:
+			var live_points: PackedVector2Array = drawer._build_fast_lod_liquid_points(
+				LIVE_CENTER, LIVE_RADIUS, float(live_input[0]), float(live_input[1])
+			)
+			_expect(live_points.size() >= 13, "captured input must retain a visible wave surface")
+			_expect(Geometry2D.triangulate_polygon(live_points).is_empty(),
+				"captured production input must reproduce the original degenerate fill")
 		var counterproof := _find_low_fill_counterproof(drawer)
 		_expect(
 			not counterproof.is_empty(),
@@ -192,6 +218,7 @@ func _exercise_production_draw_path(drawer: Object) -> void:
 		"pillar_liquid_fast_lod_polygon_smoke: "
 		+ "production_draws=dash_low_fill_0.08,gauge_normal_fill_0.55 lod=0.58"
 	)
+	print("pillar_liquid_fast_lod_polygon_smoke: live_degenerate_gauge_inputs=3 surface_retained=true")
 
 
 func _expect(condition: bool, message: String) -> void:

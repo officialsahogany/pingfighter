@@ -7,6 +7,9 @@ static var boot_audio_in_flight: Dictionary = {}
 static var boot_audio_submitting := false
 static var boot_audio_confirmed_frame := 0
 static var boot_audio_peak := 0
+static var _f_texture_step_diagnostic := OS.get_environment("STUTTER_F_TEXTURE_STEP_DIAGNOSTIC") == "1"
+static var _f_owned_texture_validation_reverse := OS.get_environment("STUTTER_F_OWNED_TEXTURE_VALIDATION_REVERSE") == "1"
+static var _f_texture_step_diagnostic_counts: Dictionary = {}
 
 
 static func begin_boot_audio_requests(paths: Array[String]) -> void:
@@ -642,17 +645,30 @@ static func prewarm_texture_threaded_step(
 		if cached_texture != null:
 			return {"done": true, "texture": cached_texture}
 	if not owns_threaded_slot and collect_loaded_texture:
+		var cache_started := Time.get_ticks_usec() if _f_texture_step_diagnostic else 0
 		var resource_loader_texture: Texture2D = _get_resource_loader_texture(path)
+		_diagnose_texture_step_part(path, "engine_cache_peek", cache_started)
 		if resource_loader_texture != null:
 			_texture_cache[path] = resource_loader_texture
 			return {"done": true, "texture": resource_loader_texture}
-	if not _is_thread_loadable_texture_path(path):
+	# Successful request admission already established this owner's path. Opening
+	# import sidecars and every platform texture again while polling the same
+	# in-flight request is redundant (F3: second S3 sheet poll took 83ms here).
+	# The engine's FAILED/INVALID terminal status below still owns load failures.
+	var is_loadable := true
+	if not owns_threaded_slot or _f_owned_texture_validation_reverse:
+		var availability_started := Time.get_ticks_usec() if _f_texture_step_diagnostic else 0
+		is_loadable = _is_thread_loadable_texture_path(path)
+		_diagnose_texture_step_part(path, "availability", availability_started)
+	if not is_loadable:
 		if not allow_sync_fallback:
 			return {"done": true, "texture": null, "fallback_blocked": true}
 		return {"done": true, "texture": _load_threaded_texture_fallback(path, missing_warning, failed_warning, prefer_imported_fallback)}
 
 	if _threaded_texture_prewarm_path == "":
+		var request_started := Time.get_ticks_usec() if _f_texture_step_diagnostic else 0
 		var request_error := ResourceLoader.load_threaded_request(path, "Texture2D", true)
+		_diagnose_texture_step_part(path, "request", request_started)
 		if request_error != OK and request_error != ERR_BUSY:
 			if not allow_sync_fallback:
 				return {"done": true, "texture": null, "fallback_blocked": true}
@@ -731,6 +747,17 @@ static func prewarm_texture_threaded_step(
 	if _is_threaded_texture_prewarm_stale():
 		_push_threaded_texture_prewarm_stale_warning()
 	return {"done": false, "texture": null}
+
+
+static func _diagnose_texture_step_part(path: String, part: String, started: int) -> void:
+	if started <= 0:
+		return
+	var key := path + ":" + part
+	_f_texture_step_diagnostic_counts[key] = int(_f_texture_step_diagnostic_counts.get(key, 0)) + 1
+	var elapsed := Time.get_ticks_usec() - started
+	if elapsed >= 1000:
+		print("[F-texture-part] frame=%d elapsed_usec=%d part=%s path=%s" % [
+			Engine.get_process_frames(), elapsed, part, path])
 
 
 static func _start_threaded_texture_harvest(path: String) -> bool:

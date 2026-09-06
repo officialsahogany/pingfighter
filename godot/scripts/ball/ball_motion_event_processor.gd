@@ -25,18 +25,27 @@ func step_motion(
 	fps_scale: float,
 	context: Dictionary,
 	deps: Dictionary,
-	callbacks: Dictionary
+	callbacks: Dictionary,
+	perf_logger: Object = null
 ) -> String:
 	var motion_stepper = deps.get("motion_stepper", null)
 	if motion_stepper == null:
 		return ""
 
+	var started: int = int(perf_logger.begin_sample()) if perf_logger != null else 0
+	var step_context := _build_step_context(context, scene, deps)
+	if perf_logger != null:
+		perf_logger.finish_sample("ball.motion.context", started)
+	started = int(perf_logger.begin_sample()) if perf_logger != null else 0
 	var step_result: Dictionary = motion_stepper.step(
 		_get_vector2(scene, "ball_pos", Vector2.ZERO),
 		_get_vector2(scene, "ball_vel", Vector2.ZERO) * float(scene.get("ball_impact_boost", 1.0)) * fps_scale * float(context.get("ball_motion_step_multiplier", 1.0)),
 		_get_vector2(scene, "ball_vel", Vector2.ZERO),
-		_build_step_context(context, scene, deps)
+		step_context
 	)
+	if perf_logger != null:
+		perf_logger.finish_sample("ball.motion.collision", started)
+	started = int(perf_logger.begin_sample()) if perf_logger != null else 0
 	scene["ball_pos"] = _get_vector2(step_result, "ball_pos", _get_vector2(scene, "ball_pos", Vector2.ZERO))
 
 	var event: String = str(step_result.get("event", "none"))
@@ -85,6 +94,8 @@ func step_motion(
 			_get_vector2(step_result, "impact_pos", _get_vector2(scene, "ball_pos", Vector2.ZERO)),
 			deps
 		)
+	if perf_logger != null:
+		perf_logger.finish_sample("ball.motion.event." + event, started)
 	return outcome
 
 

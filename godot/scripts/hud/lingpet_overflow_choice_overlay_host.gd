@@ -122,6 +122,18 @@ func prewarm_assets() -> void:
 	_prewarm_assets_complete = true
 
 
+func get_prewarm_debug_label() -> String:
+	if _prewarm_assets_complete:
+		return "done"
+	if not _prewarm_frame_complete:
+		return "frame"
+	if not bool(_unified_button_drawer.get("_assets_prewarmed")):
+		return "buttons"
+	if _prewarm_icon_paths.is_empty() and _prewarm_icon_index == 0:
+		return "icon_manifest"
+	return "icon_%03d" % _prewarm_icon_index
+
+
 func prewarm_assets_step() -> bool:
 	if _prewarm_assets_complete:
 		return true

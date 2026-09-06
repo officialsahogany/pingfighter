@@ -65,6 +65,7 @@ func _init() -> void:
 	_expect(null_deps.get("registry", RefCounted.new()) == null, "null registry should be preserved in deps")
 	_expect(null_deps.get("input_reader", RefCounted.new()) == null, "null registry should produce null input reader")
 	_expect(null_deps.get("smasher_warp_gate_state", RefCounted.new()) == null, "null registry should produce null Smasher state deps")
+	_verify_character_route_equivalence(registry)
 
 	if _failures.is_empty():
 		print("player_control_deps_builder_smoke: ok")
@@ -73,6 +74,39 @@ func _init() -> void:
 		for failure in _failures:
 			push_error(failure)
 		quit(1)
+
+
+func _verify_character_route_equivalence(registry: Object) -> void:
+	var variable := "STUTTER_F_CHARACTER_NORMALIZE_REVERSE"
+	var had_variable := OS.has_environment(variable)
+	var previous := OS.get_environment(variable)
+	var inputs: Array = ["smasher", "viper", "soldier", "optimus", "blacksmith", "commando", "io",
+		"baltor", "kohaku", " VIPER ", "\tSoldier\n", " IO ", "BLACKSMITH", "unknown", "", null, 72,
+		&"smasher", &"viper", &"commando"]
+	var receipts: Array[Array] = []
+	for reverse in [false, true]:
+		OS.set_environment(variable, "1" if reverse else "0")
+		var builder := PlayerControlDepsBuilder.new()
+		var runtime: Object = builder.character_runtime
+		var leg: Array = []
+		seed(130926)
+		for value: Variant in inputs:
+			var normalized: String = runtime.normalize(value)
+			leg.append({"normalized": normalized, "controller": runtime.get_player_controller_key(value),
+				"config": builder.build_config(str(value)), "deps": builder.build_deps(registry, str(value)),
+				"movement": runtime.get_base_movement_config(value)})
+		leg.append(randi())
+		receipts.append(leg)
+		if OS.get_environment("STUTTER_F_CHARACTER_ROUTE_DIAGNOSTIC") == "1":
+			var started := Time.get_ticks_usec()
+			for _index in range(2000):
+				builder.build_deps(registry, "smasher")
+			print("[F-character-route] reverse=%s calls=2000 total_usec=%d" % [reverse, Time.get_ticks_usec() - started])
+	if had_variable:
+		OS.set_environment(variable, previous)
+	else:
+		OS.unset_environment(variable)
+	_expect(receipts[0] == receipts[1], "canonical fast route must exactly preserve aliases, Variant conversion, live deps, movement and RNG")
 
 
 func _verify_config(builder: Object) -> void:

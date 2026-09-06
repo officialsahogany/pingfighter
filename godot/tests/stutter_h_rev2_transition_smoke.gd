@@ -98,6 +98,9 @@ func _run() -> void:
 	for job in Scripts.jobs.values():
 		_expect(int(job["submitted_frame"]) == -1 and int(job["completed_frame"]) >= 0,
 			"boot adopts menu's compiled script without a duplicate engine request")
+	if not host.pending.is_empty() or not host.queued.is_empty() or not host.failed.is_empty():
+		print("H2_INCOMPLETE_QUEUE host=%s pending=%s queued=%s failed=%s" % [
+			str(host.get_wait_diagnostics()), str(host.pending), str(host.queued), str(host.failed)])
 	Scripts.release_completed()
 	_expect(host.pending.is_empty() and host.queued.is_empty() and host.failed.is_empty(), "all real resource requests terminally succeed")
 	_expect(host.is_ready(scene_path), "first-frame barrier opens after its resources complete")

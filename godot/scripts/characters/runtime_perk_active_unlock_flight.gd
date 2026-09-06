@@ -7,7 +7,7 @@ const RuntimePerkPayloadAccess := preload("res://scripts/characters/runtime_perk
 const BattleSceneConfig := preload("res://scripts/core/battle_scene_config.gd")
 const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
 const Stage1PillarUILayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
-const SmasherSkillOrbRenderer := preload("res://scripts/hud/smasher_skill_orb_renderer.gd")
+const SmasherSkillOrbLayout := preload("res://scripts/hud/smasher_skill_orb_layout.gd")
 
 const DURATION := 1.86
 const PARTICLE_COUNT := 18
@@ -17,7 +17,7 @@ const FIELD_HEIGHT := 750.0
 var _scene_config: Object = BattleSceneConfig.new()
 var _view_layout: Object = BattleViewLayout.new()
 var _pillar_layout: Object = Stage1PillarUILayout.new()
-var _orb_positioner: Object = SmasherSkillOrbRenderer.new()
+var _orb_positioner: Object = SmasherSkillOrbLayout.new()
 
 
 func reset(effect: Dictionary) -> void:

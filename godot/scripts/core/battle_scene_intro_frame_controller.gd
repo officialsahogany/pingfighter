@@ -47,7 +47,9 @@ func process_idle(
 			return true
 	# The authored start-card/prologue/landing/ball-spawn durations are unchanged.
 	# Use their otherwise idle frames to finish explicitly non-first-frame art.
+	sample_start = _perf_begin(perf_logger)
 	_call(callbacks, "run_intro_parallel_prewarm_step")
+	_perf_end(perf_logger, "process.intro.parallel_prewarm", sample_start)
 	var start_card_completed_this_frame := false
 	if TowerAscentFeatureFlags.is_vertical_slice_enabled():
 		var start_card: Object = _get_module(module_getter, "tower_start_card_state")
