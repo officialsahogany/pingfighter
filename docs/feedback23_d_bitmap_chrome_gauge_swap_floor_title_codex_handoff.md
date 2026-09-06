@@ -4,7 +4,8 @@
 사용자 목업 = 정본 레퍼런스**), `image9.png`(**층 제목 사용자 목업 = 정본 레퍼런스**).
 기준 HEAD: 발행 커밋의 부모. 격리 워크트리 신규 `codex/fb23-d-bitmap-chrome-20260906`.
 **금지**: 본 트리 편집·통합·푸시. 자기 브랜치에 **커밋** 후 보고. 완전 체크아웃 + 형제 트리 임포트 캐시 씨딩.
-레인: 픽셀 = imagegen(`.claude/skills/ui-hud-generation/SKILL.md` 절차, Gemini imagegen, 누끼·알파 검수) → Codex. 미술 방향·팔레트·
+레인: 픽셀 = imagegen(`.claude/skills/ui-hud-generation/SKILL.md` 절차, **Codex 내장 imagegen**으로 생성, 누끼·알파 검수) → Codex.
+Gemini 는 imagegen 이 불가한 예외 상황에만 쓰고 그 사실을 보고에 남긴다(사용자 결정 2026-09-07). FLUX 금지 불변. 미술 방향·팔레트·
 승인은 관제탑(Claude). 후보는 `docs/art_candidates/feedback23_d_*/` 에 소스·알파·QA 프리뷰로 보존하고 승인 전 런타임 승격 금지
 (후보 → 관제탑 판정 → 승격 배선 순서. 후보 캡처가 오면 관제탑이 회신한다).
 
