@@ -56,6 +56,9 @@ const BLADE_RUSH := "blade_rush"; const DARK_BLADE := "dark_blade"; const NERVE_
 const DIVE_STRIKE := "dive_strike"; const DUAL_GLITCH := "dual_glitch"; const IGNITION_AURA := "ignition_aura"
 const WALL_LEAP_RAID := "wall_leap_raid"
 const SHADOW_STEP_DASH_GRACE_FRAMES := 36.0; const SHADOW_STEP_READY_FRAMES := 60.0
+const ShadowDashDistance := preload("res://scripts/characters/smasher_dash_active_motion_resolver.gd")
+# Default 15-frame dash integral: 28 + 26 + ... + 2 + 0 = 210.
+const SHADOW_STEP_LOCKON_MAX_DISTANCE := 210.0
 const MARSHAL_KICK_READY_FRAMES := 90.0; const MARSHAL_KICK_JUMP_FRAMES := 24.72; const MARSHAL_KICK_CLING_FRAMES := 15.0; const MARSHAL_KICK_CHARGE_FRAMES := 23.4
 const MARSHAL_KICK_RECLIMB_FRAMES := 10.8; const MARSHAL_KICK_RETURN_FRAMES := 21.0; const MARSHAL_KICK_HIT_RADIUS := 90.0; const MARSHAL_KICK_RECLIMB_THRESHOLD := 120.0
 const MARSHAL_KICK_WALL_INSET := 15.0; const MARSHAL_KICK_SPEED_MULT := 2.2; const MARSHAL_KICK_MIN_SPEED := 11.0
@@ -162,6 +165,13 @@ var skill_scaling: Object = ViperSkillScaling.new(); var timer_gauge_renderer: O
 var cutin_state: Object = ViperPhantomKickCutinState.new()
 var wall_leap_state: Object = ViperSkillWallLeapRuntime.new()
 var dash_origin_pos := Vector2.ZERO; var dash_origin_valid := false; var dash_grace_frames := 0.0
+var shadow_lockon_active := false
+var shadow_lockon_radius := 0.0
+var shadow_lockon_in_range := false
+var shadow_lockon_ball_pos := Vector2.ZERO
+var shadow_lockon_target_x := 0.0
+var shadow_lockon_max_distance := SHADOW_STEP_LOCKON_MAX_DISTANCE
+var shadow_step_homing := false
 var shadow_step_ready_frames := 0.0; var shadow_step_activation_msec := -100000
 var shadow_hologram_active := false; var shadow_hologram_frames := 0.0; var shadow_hologram_origin := Vector2.ZERO; var shadow_hologram_target := Vector2.ZERO
 var shadow_hologram_kick_dir := 1; var shadow_hologram_kick_hit := false; var shadow_hologram_dest_shock_spawned := false; var shadow_paddle_size := Vector2(155.0, 50.0)
@@ -328,6 +338,7 @@ func _clear_marshal_ready_window() -> void: marshal_ready = false; marshal_ready
 func _clear_double_marshal_ready_window() -> void: double_marshal_ready = false; double_marshal_ready_frames = 0.0
 func _clear_marshal_first_hit_pending() -> void: marshal_first_hit_pending = false; marshal_first_hit_delay_frames = 0.0
 func try_activate_before_movement(delta: float, player_pos: Vector2, special_gauge: float, config: Dictionary, deps: Dictionary) -> Dictionary:
+	ViperSkillShadowStepRuntime.update_lockon(self, player_pos, config)
 	var result: Dictionary = ViperSkillActivationRuntime.try_activate_before_movement(
 		self,
 		delta,
@@ -356,11 +367,14 @@ func try_activate_before_movement(delta: float, player_pos: Vector2, special_gau
 		)
 	return result
 func _get_activation_runtime_constants() -> Dictionary: return {"shadow_step": SHADOW_STEP, "marshal_kick": MARSHAL_KICK, "phantom_kick": PHANTOM_KICK, "blade_rush": BLADE_RUSH, "dark_blade": DARK_BLADE, "nerve_strike": NERVE_STRIKE, "chaos_spear": CHAOS_SPEAR, "core_flip": CORE_FLIP, "dive_strike": DIVE_STRIKE, "dual_glitch": DUAL_GLITCH, "ignition_aura": IGNITION_AURA, "shadow_step_ready_frames": SHADOW_STEP_READY_FRAMES, "shadow_step_kick_ready_frames": SHADOW_STEP_KICK_READY_FRAMES, "shadow_step_phantom_frames": SHADOW_STEP_PHANTOM_FRAMES, "chaos_cmd_window_msec": CHAOS_CMD_WINDOW_MSEC, "chaos_cmd_buffer_max": CHAOS_CMD_BUFFER_MAX, "chaos_cooldown_seconds": 30.0, "core_flip_ready_window_msec": CORE_FLIP_READY_WINDOW_MSEC, "core_flip_input_frame_gap": CORE_FLIP_INPUT_FRAME_GAP, "core_flip_input_max_age_frames": CORE_FLIP_INPUT_MAX_AGE_FRAMES, "core_flip_fallback_cost": 120.0, "core_flip_start_shake_amount": CORE_FLIP_START_SHAKE_AMOUNT, "core_flip_start_shake_intensity": CORE_FLIP_START_SHAKE_INTENSITY, "core_flip_apex_offset_y": CORE_FLIP_APEX_OFFSET_Y, "dual_glitch_window_msec": DUAL_GLITCH_CMD_WINDOW_MSEC, "dual_glitch_max_key_gap_msec": DUAL_GLITCH_MAX_KEY_GAP_MSEC, "dual_glitch_active_frames": DUAL_GLITCH_ACTIVE_FRAMES, "dual_glitch_duration_pct_values": FOUR_POISONS_DUAL_GLITCH_DURATION_PCT_BY_LEVEL, "dual_glitch_duration_pct_cap": FOUR_POISONS_DUAL_GLITCH_DURATION_PCT_CAP, "dual_glitch_duration_pct_per_extra": FOUR_POISONS_DUAL_GLITCH_DURATION_PCT_PER_EXTRA_LEVEL, "dual_glitch_clone_hp_values": FOUR_POISONS_DUAL_GLITCH_CLONE_HP_BY_LEVEL, "dual_glitch_clone_hp_cap": FOUR_POISONS_DUAL_GLITCH_CLONE_HP_CAP, "dual_glitch_cooldown_seconds": 40.0, "nerve_window_start_frames": NERVE_STRIKE_WINDOW_START_FRAMES, "nerve_window_end_frames": NERVE_STRIKE_WINDOW_END_FRAMES, "nerve_dark_blade_split_frames": NERVE_STRIKE_DARK_BLADE_SPLIT_FRAMES, "nerve_fallback_cost": 90.0, "nerve_cooldown_base": 35.0, "ignition_hold_required_msec": IGNITION_HOLD_REQUIRED_MSEC, "ignition_duration_frames": IGNITION_DURATION_FRAMES, "ignition_gauge_cost": IGNITION_GAUGE_COST, "ignition_particle_limit": IGNITION_PARTICLE_LIMIT, "ignition_charge_particle_limit": IGNITION_CHARGE_PARTICLE_LIMIT, "ignition_fallback_cooldown_seconds": 70.0, "dive_gauge_cost": DIVE_GAUGE_COST, "dive_hold_required_msec": DIVE_HOLD_REQUIRED_MSEC, "dive_charge_particle_limit": DIVE_CHARGE_PARTICLE_LIMIT, "dive_min_airborne_height": 20.0, "debug_emp": DEBUG_EMP}
-func observe_after_movement(delta: float, before_player_pos: Vector2, _after_player_pos: Vector2, deps: Dictionary) -> void:
+func observe_after_movement(delta: float, before_player_pos: Vector2, _after_player_pos: Vector2, deps: Dictionary, config: Dictionary = {}) -> void:
 	if dual_glitch_state in ["spawn", "active", "fade"]:
 		dual_glitch_base_pos = _after_player_pos
 	var dash_snapshot: Dictionary = visibility_query.get_dash_snapshot(deps.get("dash_state", null)); var dash_active: bool = bool(dash_snapshot.get("active", false)); var dash_recovering: bool = bool(dash_snapshot.get("recovering", false))
 	if dash_active and not previous_dash_active:
+		# Reconstruct actual launch duration (half-dash and effective perks
+		# included). Integrate the production curve only once at dash start.
+		shadow_lockon_max_distance = ShadowDashDistance.compute_total_dash_distance(float(dash_snapshot.get("timer", 15.0)) + float(dash_snapshot.get("elapsed_frames", 0.0)), float(dash_snapshot.get("dash_distance_multiplier", 1.0)))
 		dash_origin_pos = before_player_pos; dash_origin_valid = true; core_flip_last_dash_start_msec = Time.get_ticks_msec(); core_flip_consumed = bool(dash_snapshot.get("is_half", false)); core_flip_ready_msec = 0; core_flip_buffered_until_msec = 0
 	if dash_active or dash_recovering:
 		dash_grace_frames = SHADOW_STEP_DASH_GRACE_FRAMES
@@ -369,6 +383,7 @@ func observe_after_movement(delta: float, before_player_pos: Vector2, _after_pla
 		if dash_grace_frames <= 0.0:
 			dash_origin_valid = false
 	previous_dash_active = dash_active; previous_dash_recovering = dash_recovering
+	ViperSkillShadowStepRuntime.update_lockon(self, _after_player_pos, config)
 func get_snapshot() -> Dictionary:
 	var snapshot: Dictionary = snapshot_builder.build(self)
 	snapshot.merge(wall_leap_state.get_snapshot(), true)
@@ -438,7 +453,7 @@ func update_effects(fps_scale: float, _current_msec: int, context: Dictionary, d
 	return ViperSkillChaosSpearRuntime.update_effects(self, fps_scale, context, deps, {"startup_frames": CHAOS_STARTUP_FRAMES, "travel_frames": CHAOS_TRAVEL_FRAMES, "impact_frames": CHAOS_IMPACT_FRAMES, "blackhole_frames": CHAOS_BLACKHOLE_FRAMES, "fade_frames": CHAOS_FADE_FRAMES, "overlap_radius": CHAOS_PULL_RADIUS, "prep_reduction_values": FOUR_POISONS_PREP_REDUCTION_PCT_BY_LEVEL, "prep_reduction_cap": FOUR_POISONS_PREP_REDUCTION_PCT_CAP, "prep_reduction_per_extra": FOUR_POISONS_PREP_REDUCTION_PCT_PER_EXTRA_LEVEL})
 func apply_shadow_step_ball_motion(fps_scale: float, scene: Dictionary, context: Dictionary, deps: Dictionary) -> Dictionary:
 	return ViperSkillShadowStepBallMotionRuntime.apply_motion(self, fps_scale, scene, context, deps, {"wave_speed": SHADOW_STEP_WAVE_SPEED, "wave_trail_max": SHADOW_STEP_WAVE_TRAIL_MAX, "wave_collision_size": SHADOW_STEP_WAVE_COLLISION_SIZE, "wave_gradient_size": SHADOW_STEP_WAVE_GRADIENT_SIZE, "hologram_frames": SHADOW_STEP_HOLOGRAM_FRAMES})
-func _get_shadow_step_hit_constants() -> Dictionary: return {"dark_blade": DARK_BLADE, "core_flip_dash_start_valid_after_msec": CORE_FLIP_DASH_START_VALID_AFTER_MSEC, "marshal_delay_frames": SHADOW_STEP_MARSHAL_DELAY_FRAMES, "hit_speed_min": SHADOW_STEP_HIT_SPEED_MIN, "hit_speed_max": SHADOW_STEP_HIT_SPEED_MAX, "hit_curve_min": SHADOW_STEP_HIT_CURVE_MIN, "hit_curve_max": SHADOW_STEP_HIT_CURVE_MAX, "hit_force_min": SHADOW_STEP_HIT_FORCE_MIN, "hit_force_max": SHADOW_STEP_HIT_FORCE_MAX, "min_hit_speed": SHADOW_STEP_MIN_HIT_SPEED, "hit_gold": SHADOW_STEP_HIT_GOLD, "airborne_gold_mult": SHADOW_STEP_AIRBORNE_GOLD_MULT, "shake_amount_base": SHADOW_HIT_SHAKE_AMOUNT_BASE, "shake_amount_center_bonus": SHADOW_HIT_SHAKE_AMOUNT_CENTER_BONUS, "shake_intensity_base": SHADOW_HIT_SHAKE_INTENSITY_BASE, "shake_intensity_center_bonus": SHADOW_HIT_SHAKE_INTENSITY_CENTER_BONUS, "particle_intensity_base": SHADOW_HIT_PARTICLE_INTENSITY_BASE, "particle_intensity_center_bonus": SHADOW_HIT_PARTICLE_INTENSITY_CENTER_BONUS, "energy_scale_base": SHADOW_HIT_ENERGY_SCALE_BASE, "energy_scale_center_bonus": SHADOW_HIT_ENERGY_SCALE_CENTER_BONUS, "energy_intensity_base": SHADOW_HIT_ENERGY_INTENSITY_BASE, "energy_intensity_center_bonus": SHADOW_HIT_ENERGY_INTENSITY_CENTER_BONUS}
+func _get_shadow_step_hit_constants() -> Dictionary: return {"lockon_max_distance": SHADOW_STEP_LOCKON_MAX_DISTANCE, "dark_blade": DARK_BLADE, "core_flip_dash_start_valid_after_msec": CORE_FLIP_DASH_START_VALID_AFTER_MSEC, "marshal_delay_frames": SHADOW_STEP_MARSHAL_DELAY_FRAMES, "hit_speed_min": SHADOW_STEP_HIT_SPEED_MIN, "hit_speed_max": SHADOW_STEP_HIT_SPEED_MAX, "hit_curve_min": SHADOW_STEP_HIT_CURVE_MIN, "hit_curve_max": SHADOW_STEP_HIT_CURVE_MAX, "hit_force_min": SHADOW_STEP_HIT_FORCE_MIN, "hit_force_max": SHADOW_STEP_HIT_FORCE_MAX, "min_hit_speed": SHADOW_STEP_MIN_HIT_SPEED, "hit_gold": SHADOW_STEP_HIT_GOLD, "airborne_gold_mult": SHADOW_STEP_AIRBORNE_GOLD_MULT, "shake_amount_base": SHADOW_HIT_SHAKE_AMOUNT_BASE, "shake_amount_center_bonus": SHADOW_HIT_SHAKE_AMOUNT_CENTER_BONUS, "shake_intensity_base": SHADOW_HIT_SHAKE_INTENSITY_BASE, "shake_intensity_center_bonus": SHADOW_HIT_SHAKE_INTENSITY_CENTER_BONUS, "particle_intensity_base": SHADOW_HIT_PARTICLE_INTENSITY_BASE, "particle_intensity_center_bonus": SHADOW_HIT_PARTICLE_INTENSITY_CENTER_BONUS, "energy_scale_base": SHADOW_HIT_ENERGY_SCALE_BASE, "energy_scale_center_bonus": SHADOW_HIT_ENERGY_SCALE_CENTER_BONUS, "energy_intensity_base": SHADOW_HIT_ENERGY_INTENSITY_BASE, "energy_intensity_center_bonus": SHADOW_HIT_ENERGY_INTENSITY_CENTER_BONUS}
 func apply_blade_rush_ball_motion(fps_scale: float, scene: Dictionary, context: Dictionary, deps: Dictionary) -> Dictionary:
 	return ViperSkillBladeBallMotionRuntime.apply_motion(self, fps_scale, scene, context, deps, {"projectile_speed": BLADE_PROJECTILE_SPEED, "trail_max": BLADE_TRAIL_MAX, "followup_trail_max": BLADE_FOLLOWUP_TRAIL_MAX, "hitbox_height": BLADE_HITBOX_HEIGHT, "dark_hitbox_height": BLADE_DARK_HITBOX_HEIGHT, "fadeout_frames": BLADE_FADEOUT_FRAMES, "base_width": BLADE_BASE_WIDTH})
 func apply_chaos_spear_ball_motion(fps_scale: float, scene: Dictionary, context: Dictionary, deps: Dictionary) -> Dictionary:

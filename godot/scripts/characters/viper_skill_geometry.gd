@@ -303,6 +303,18 @@ static func ball_rect(scene: Dictionary, context: Dictionary) -> Rect2:
 	return Rect2(resolved_ball_pos - Vector2(ball_size, ball_size) * 0.5, Vector2(ball_size, ball_size))
 
 
+# Allocation-free result: x=radius, y=eligible (0/1), z=player top-left target x,
+# w=kick direction. Compare matching top-left anchors for actual dash travel.
+# 2026-09-07 homing is an intentional Python parity exception.
+static func shadow_step_lockon_target(player_pos: Vector2, dash_origin: Vector2, paddle_size: Vector2, ball_pos: Vector2, ball_velocity: Vector2, max_distance: float, play_left: float, play_right: float) -> Vector4:
+	var center := player_pos + paddle_size * 0.5
+	var radius := minf(absf(player_pos.x - dash_origin.x), maxf(0.0, max_distance))
+	var in_range := radius > 0.0 and center.distance_squared_to(ball_pos) <= radius * radius and ball_pos.y >= dash_origin.y - 50.0
+	var target_center_x := ball_pos.x - signf(ball_velocity.x) * paddle_size.x * 0.5
+	var target := clamp_player_pos(Vector2(target_center_x - paddle_size.x * 0.5, dash_origin.y), play_left, play_right, paddle_size.x)
+	return Vector4(radius, 1.0 if in_range else 0.0, target.x, 1.0 if ball_pos.x >= center.x else -1.0)
+
+
 static func shadow_step_wave_rect(pos: Vector2, collision_size: Vector2) -> Rect2:
 	return Rect2(pos - collision_size * 0.5, collision_size)
 
@@ -870,13 +882,16 @@ static func aimed_kick_launch_angle(
 	boss_pos: Vector2,
 	aim_level: int,
 	base_bias: float,
-	min_angle: float
+	min_angle: float,
+	deterministic: bool = false
 ) -> float:
 	var bias: float = base_bias + (1.0 - base_bias) * RuntimePerkProgression.get_value("kick_enhance", "runtime_aim_gain", aim_level)
 	var boss_dx: float = boss_pos.x - ball_pos.x
 	var away_dir: int = -1 if boss_dx > 0.0 else (1 if boss_dx < 0.0 else kick_dir)
-	var raw_angle: float = randf_range(-55.0, 55.0)
-	var avoidance: float = float(away_dir) * randf_range(25.0, 50.0)
+	# Homing uses interval midpoints in the existing direction/bias formula:
+	# same constraints and perk scaling, without advancing gameplay RNG.
+	var raw_angle: float = float(kick_dir) * 27.5 if deterministic else randf_range(-55.0, 55.0)
+	var avoidance: float = float(away_dir) * (37.5 if deterministic else randf_range(25.0, 50.0))
 	var final_angle: float = raw_angle * (1.0 - bias) + avoidance * bias
 	if kick_dir > 0 and final_angle < 0.0:
 		final_angle = max(final_angle, -min_angle * 0.5)

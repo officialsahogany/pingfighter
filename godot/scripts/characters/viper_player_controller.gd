@@ -61,7 +61,8 @@ func update(
 			delta,
 			player_pos,
 			next_pos if next_pos is Vector2 else player_pos,
-			deps
+			deps,
+			movement_config
 		)
 	return result
 
@@ -149,7 +150,7 @@ func _try_apply_blade_dash_overlay(
 	if skill_runtime.has_method("sync_blade_motion_position"):
 		skill_runtime.sync_blade_motion_position(next_pos)
 	if skill_runtime.has_method("observe_after_movement"):
-		skill_runtime.observe_after_movement(delta, before_player_pos, next_pos, deps)
+		skill_runtime.observe_after_movement(delta, before_player_pos, next_pos, deps, dash_config)
 	var result: Dictionary = _build_skill_control_result(frame_counter, skill_result, before_player_pos, config)
 	result["player_pos"] = next_pos
 	result["player_speed"] = next_speed

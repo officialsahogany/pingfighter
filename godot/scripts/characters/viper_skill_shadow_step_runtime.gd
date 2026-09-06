@@ -4,6 +4,28 @@ const ViperSkillGeometry := preload("res://scripts/characters/viper_skill_geomet
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 
 
+# Scalar/Vector4 presentation path: no new heap containers per frame.
+static func update_lockon(runtime: Object, player_pos: Vector2, config: Dictionary) -> void:
+	runtime.shadow_lockon_active = runtime.dash_origin_valid and runtime.dash_grace_frames > 0.0 and bool(config.get("ball_active", false))
+	if not runtime.shadow_lockon_active:
+		clear_lockon(runtime)
+		return
+	var ball_pos := ViperSkillGeometry.get_ball_pos(config)
+	var target := ViperSkillGeometry.shadow_step_lockon_target(player_pos, runtime.dash_origin_pos, ViperSkillGeometry.get_paddle_size(config), ball_pos, _get_vector2(config.get("ball_vel", Vector2.ZERO), Vector2.ZERO), runtime.shadow_lockon_max_distance, float(config.get("play_left", 0.0)), float(config.get("play_right", 760.0)))
+	runtime.shadow_lockon_radius = target.x
+	runtime.shadow_lockon_in_range = target.y > 0.0
+	runtime.shadow_lockon_ball_pos = ball_pos
+	runtime.shadow_lockon_target_x = target.z
+
+
+static func clear_lockon(runtime: Object) -> void:
+	runtime.shadow_lockon_active = false
+	runtime.shadow_lockon_radius = 0.0
+	runtime.shadow_lockon_in_range = false
+	runtime.shadow_lockon_ball_pos = Vector2.ZERO
+	runtime.shadow_lockon_target_x = 0.0
+
+
 static func try_dash_activation(runtime: Object, pressed_edge: bool, input_snapshot: Dictionary, player_pos: Vector2, special_gauge: float, config: Dictionary, deps: Dictionary, now_msec: int, constants: Dictionary) -> Dictionary:
 	var skill_name: String = str(constants.get("skill_name", "shadow_step"))
 	if not (pressed_edge and runtime.dash_origin_valid and runtime.dash_grace_frames > 0.0 and not runtime._has_lateral_skill_input(input_snapshot) and not (runtime.shadow_hologram_active or runtime.shadow_wave_active or runtime.shadow_marshal_delay_frames > 0.0) and not runtime.marshal_ready and not runtime.marshal_active and not runtime.core_flip_attack_active and not runtime.visibility_query.is_control_locked(deps)):
@@ -17,6 +39,13 @@ static func try_dash_activation(runtime: Object, pressed_edge: bool, input_snaps
 	var shadow_origin_center: Vector2 = player_pos + shadow_player_size * 0.5
 	var shadow_target_center: Vector2 = shadow_target_pos + shadow_player_size * 0.5
 	var shadow_reverse_dir: int = 1 if shadow_target_center.x > shadow_origin_center.x else -1
+	# Preserve the original return calculation above for every failed lock-on.
+	update_lockon(runtime, player_pos, config)
+	var homing := bool(runtime.shadow_lockon_active) and bool(runtime.shadow_lockon_in_range)
+	if homing:
+		shadow_target_pos = Vector2(runtime.shadow_lockon_target_x, runtime.dash_origin_pos.y)
+		shadow_target_center = shadow_target_pos + shadow_player_size * 0.5
+		shadow_reverse_dir = 1 if runtime.shadow_lockon_ball_pos.x >= shadow_origin_center.x else -1
 	var shadow_next_gauge: float = max(0.0, special_gauge - runtime.visibility_query.get_skill_cost(shadow_start_skill_config, skill_name))
 	runtime._trigger_configured_skill_cooldown(skill_name, shadow_start_skill_config, deps, now_msec)
 	runtime._trigger_orb_gauge_spin(deps, now_msec)
@@ -48,12 +77,19 @@ static func try_dash_activation(runtime: Object, pressed_edge: bool, input_snaps
 	runtime.shadow_kick_ready_frames = float(constants.get("kick_ready_frames", 300.0))
 	runtime.shadow_hit_consumed = false
 	runtime.shadow_was_airborne = runtime.visibility_query.is_viper_airborne(deps)
+	runtime.shadow_step_homing = homing
 	runtime.shadow_marshal_delay_frames = 0.0
 	runtime.shadow_curve_active = false
 	runtime.phantom_strike_active = true
 	runtime.phantom_strike_frames = float(constants.get("phantom_frames", 18.0))
 	runtime.phantom_strike_curve_dir = shadow_reverse_dir
-	return {"handled": true, "activated": true, "player_pos": shadow_target_pos, "player_speed": 0.0, "special_gauge": shadow_next_gauge, "skill_name": skill_name}
+	clear_lockon(runtime)
+	var result := {"handled": true, "activated": true, "player_pos": shadow_target_pos, "player_speed": 0.0, "special_gauge": shadow_next_gauge, "skill_name": skill_name}
+	if homing:
+		var hit_rect := ViperSkillGeometry.shadow_step_hologram_hit_rect(shadow_target_center, shadow_player_size, Vector2(60.0, 50.0))
+		if hit_rect.intersects(ViperSkillGeometry.ball_rect(config, config)):
+			result.merge(runtime._apply_shadow_step_hit(hit_rect.get_center(), shadow_player_size + Vector2(60.0, 50.0) + Vector2(120.0, 160.0), shadow_reverse_dir, "hologram", config, config, deps), true)
+	return result
 
 
 static func apply_hit(runtime: Object, hit_center: Vector2, hit_size: Vector2, curve_dir: int, _source: String, scene: Dictionary, context: Dictionary, deps: Dictionary, constants: Dictionary) -> Dictionary:
@@ -97,7 +133,7 @@ static func apply_hit(runtime: Object, hit_center: Vector2, hit_size: Vector2, c
 	var aim_level: int = runtime.visibility_query.get_runtime_skill_level(deps, "kick_enhance")
 	var aim_ball_pos: Vector2 = ViperSkillGeometry.get_ball_pos(context)
 	var boss_pos: Vector2 = _get_vector2(context.get("boss_pos", Vector2(float(context.get("width", 760.0)) * 0.5, 25.0)), Vector2(float(context.get("width", 760.0)) * 0.5, 25.0))
-	var launch_angle: float = ViperSkillGeometry.aimed_kick_launch_angle(safe_dir, aim_ball_pos, boss_pos, aim_level, 0.24, 15.0)
+	var launch_angle: float = ViperSkillGeometry.aimed_kick_launch_angle(safe_dir, aim_ball_pos, boss_pos, aim_level, 0.24, 15.0, runtime.shadow_step_homing)
 	var next_vel: Vector2 = ViperSkillGeometry.aimed_kick_launch_velocity(next_speed, launch_angle)
 	var released_chaos: bool = runtime._release_chaos_blackhole_from_hit_result(deps, context)
 	runtime._set_shadow_curve(curve_frames, curve_force, safe_dir)

@@ -74,6 +74,9 @@ func build_deps(registry: Object, character_type: String = PlayerCharacterRuntim
 		"skill_state": _get_instance(registry, skill_state_key) if skill_state_key != "" else null,
 		"skill_config": _get_instance(registry, skill_config_key) if skill_config_key != "" else null,
 		"viper_skill_runtime": _get_instance(registry, "viper_skill_runtime") if is_viper else null,
+		# Homing shadow-step can hit in the activation frame, before ball update.
+		# Supply the same speed dampening owner used by ball-motion hits.
+		"ball_physics": _get_instance(registry, "ball_physics") if is_viper else null,
 		"viper_jetpack_state": _get_instance(registry, "viper_jetpack_state") if is_viper else null,
 		"optimus_energy_state": _get_instance(registry, "optimus_energy_state") if is_optimus else null,
 		"commando_weapon_controller": _get_instance(registry, "commando_weapon_controller") if is_commando else null,

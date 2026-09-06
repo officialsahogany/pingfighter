@@ -1,5 +1,9 @@
 # Godot Port Architecture
 
+세린 선풍각의 2026-09-07 유도 설계 변경은 기존 geometry/activation/reset
+소유자에 들어간다. 입력 단계의 즉시 타격도 기존 공 물리 감쇠 소유자를 사용한다.
+[선풍각 유도 계약](serin_whirlwind_kick_homing_contract.md) 참조.
+
 This document records the long-term structure for the Godot project now
 officially titled 환격전. The English product title remains undecided. The Python PingFighter version is the
 behavior reference, not the

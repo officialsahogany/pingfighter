@@ -1,5 +1,12 @@
 # Godot Module Ownership Ledger
 
+## 세린 선풍각 유도 (2026-09-07)
+
+기존 `viper_skill_geometry`가 순수 락온 좌표, `viper_skill_shadow_step_runtime`이
+상태 갱신/발동/1회 타격, `viper_skill_reset_runtime`이 초기화를 소유한다.
+`battle_update_player_control_deps_builder`는 즉시 타격의 `ball_physics`를 공급한다.
+드로우 소유권 이동은 없다. [좌표·상태·검증 계약](serin_whirlwind_kick_homing_contract.md).
+
 ## FB23-D c01 chrome promotion (2026-09-07)
 
 - `hud/unlock_swap_chrome_drawer.gd`: approved panel/card/selection/socket,

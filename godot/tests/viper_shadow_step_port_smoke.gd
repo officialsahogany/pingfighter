@@ -1,5 +1,10 @@
 extends SceneTree
 
+# 2026-09-07 design decision (GRT-053): in-range dash homing intentionally
+# diverges from Python's return-only shadow_step. Keep these activation balls
+# out of range, then introduce the original wave-contact fixture after return.
+# Homing, same-frame impact and direction seals: viper_shadow_step_lockon_smoke.
+
 const ViperSkillRuntime := preload("res://scripts/characters/viper_skill_runtime.gd")
 const BattleUpdateEffectsContext := preload("res://scripts/core/battle_update_effects_context.gd")
 
@@ -165,7 +170,7 @@ func _init() -> void:
 		"paddle_height": 50.0,
 		"ball_size": 28.6,
 		"boss_pos": Vector2(380.0, 45.0),
-		"ball_pos": Vector2(472.5, 705.0),
+		"ball_pos": Vector2(750.0, 705.0),
 		"ball_vel": Vector2(0.0, -8.0),
 	}
 	var player_pos := Vector2(420.0, 680.0)
@@ -256,7 +261,7 @@ func _test_airborne_shadow_step_opens_dark_blade_window() -> void:
 		"paddle_height": 50.0,
 		"ball_size": 28.6,
 		"boss_pos": Vector2(380.0, 45.0),
-		"ball_pos": Vector2(472.5, 410.0),
+		"ball_pos": Vector2(750.0, 410.0),
 		"ball_vel": Vector2(0.0, -8.0),
 	}
 	var player_pos := Vector2(420.0, 400.0)

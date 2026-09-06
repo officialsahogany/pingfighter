@@ -7,6 +7,11 @@ var _visibility_query := ViperSkillVisibilityQuery.new()
 
 func build(runtime: Object) -> Dictionary:
 	return {
+		"shadow_lockon_active": runtime.shadow_lockon_active,
+		"shadow_lockon_radius": runtime.shadow_lockon_radius,
+		"shadow_lockon_in_range": runtime.shadow_lockon_in_range,
+		"shadow_lockon_ball_pos": runtime.shadow_lockon_ball_pos,
+		"shadow_lockon_target_x": runtime.shadow_lockon_target_x,
 		"dash_origin_valid": runtime.dash_origin_valid,
 		"dash_origin_pos": runtime.dash_origin_pos,
 		"dash_grace_frames": runtime.dash_grace_frames,
