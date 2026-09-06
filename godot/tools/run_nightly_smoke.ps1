@@ -39,6 +39,12 @@
 .PARAMETER SmokeSubset
     Optional res:// smoke paths for a small diagnostic run. The default remains
     the full *_smoke.gd suite.
+
+.PARAMETER SnapshotRoot
+    Logical snapshot parent. Default: %LOCALAPPDATA%\LingpiaNightlySmoke.
+
+.PARAMETER SnapshotStorageRoot
+    Backing parent. Default: LingpiaNightlySmoke on the repository drive.
 #>
 param(
     [string]$GodotExe = "",
@@ -51,7 +57,9 @@ param(
     [ValidateRange(1, 86400)]
     [int]$PerTestTimeoutSec = 300,
     [ValidateRange(1, 3600)]
-    [int]$FingerprintTimeoutSec = 600
+    [int]$FingerprintTimeoutSec = 600,
+    [string]$SnapshotRoot = "",
+    [string]$SnapshotStorageRoot = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -234,8 +242,29 @@ function Reset-NightlySnapshot {
     $snapshotBackingFull = [System.IO.Path]::GetFullPath($SnapshotBackingPath).TrimEnd('\', '/')
     $cacheBackingFull = [System.IO.Path]::GetFullPath($CacheBackingPath).TrimEnd('\', '/')
     $repositoryFull = [System.IO.Path]::GetFullPath($RepositoryRoot).TrimEnd('\', '/')
+    if ($snapshotPath.Equals($repositoryFull, [StringComparison]::OrdinalIgnoreCase) -or
+        $snapshotPath.StartsWith($repositoryFull + [IO.Path]::DirectorySeparatorChar,
+            [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Nightly logical snapshot path must be outside the source repository"
+    }
+    $storageRootFull = Split-Path $snapshotBackingFull -Parent
+    # Only direct snapshot* children of the configured storage root belong to
+    # this cleanup owner. The fixed cache backing is never a worktree target.
+    $isStorageSnapshot = {
+        param([string]$Path)
+        $full = [System.IO.Path]::GetFullPath($Path).TrimEnd('\', '/')
+        $leaf = Split-Path $full -Leaf
+        (Split-Path $full -Parent).Equals($storageRootFull, [StringComparison]::OrdinalIgnoreCase) -and
+            ($leaf -like "snapshot*" -and $leaf -ne "snapshot.godot-cache") -and
+            -not $full.Equals($repositoryFull, [StringComparison]::OrdinalIgnoreCase)
+    }
+    if (-not (& $isStorageSnapshot $snapshotBackingFull)) {
+        throw "Unexpected nightly snapshot backing name"
+    }
     foreach ($backing in @($snapshotBackingFull, $cacheBackingFull)) {
-        if ($backing.StartsWith(
+        if ($backing.Equals($snapshotRootFull, [StringComparison]::OrdinalIgnoreCase) -or
+            $backing.Equals($repositoryFull, [StringComparison]::OrdinalIgnoreCase) -or
+            $backing.StartsWith(
             $snapshotRootFull + [System.IO.Path]::DirectorySeparatorChar,
             [System.StringComparison]::OrdinalIgnoreCase
         ) -or $backing.StartsWith(
@@ -245,7 +274,8 @@ function Reset-NightlySnapshot {
             throw "Nightly backing paths must be outside the snapshot root and source repository"
         }
     }
-    if ($cacheBackingFull.StartsWith(
+    if ($cacheBackingFull.Equals($snapshotBackingFull, [StringComparison]::OrdinalIgnoreCase) -or
+        $cacheBackingFull.StartsWith(
         $snapshotBackingFull + [System.IO.Path]::DirectorySeparatorChar,
         [System.StringComparison]::OrdinalIgnoreCase
     ) -or $snapshotBackingFull.StartsWith(
@@ -269,6 +299,9 @@ function Reset-NightlySnapshot {
                 throw "Nightly snapshot junction has no target"
             }
             $activeSnapshotBackingFull = [System.IO.Path]::GetFullPath($logicalTarget).TrimEnd('\', '/')
+            if (-not (& $isStorageSnapshot $activeSnapshotBackingFull)) {
+                throw "Nightly snapshot junction target is outside its storage root"
+            }
         }
     }
     if ($activeSnapshotBackingFull.StartsWith(
@@ -295,22 +328,25 @@ function Reset-NightlySnapshot {
         try {
             $registeredFull = [System.IO.Path]::GetFullPath($_).TrimEnd('\', '/')
             $registeredFull.Equals($snapshotPath, [System.StringComparison]::OrdinalIgnoreCase) -or
-                $registeredFull.Equals($snapshotBackingFull, [System.StringComparison]::OrdinalIgnoreCase) -or
-                $registeredFull.Equals($activeSnapshotBackingFull, [System.StringComparison]::OrdinalIgnoreCase)
+                (& $isStorageSnapshot $registeredFull)
         }
         catch {
             $false
         }
     })
-    if ($registeredMatches.Count -gt 1) {
-        throw "Multiple registered nightly snapshot worktrees require manual inspection"
-    }
+    $activeRegistered = @($registeredMatches | Where-Object {
+        [IO.Path]::GetFullPath($_).TrimEnd('\', '/').Equals(
+            $activeSnapshotBackingFull, [StringComparison]::OrdinalIgnoreCase)
+    }).Count -gt 0
     if ($logicalSnapshotIsJunction -and
         -not $activeSnapshotBackingFull.Equals(
             $snapshotBackingFull,
             [System.StringComparison]::OrdinalIgnoreCase
-        ) -and $registeredMatches.Count -ne 1) {
-        throw "Nightly snapshot junction target is not a registered worktree"
+        ) -and -not $activeRegistered) {
+        if ((Split-Path $activeSnapshotBackingFull -Leaf) -eq "snapshot") {
+            throw "Unregistered nightly snapshot storage requires manual inspection"
+        }
+        Write-NightlyLog "WARN snapshot-unregistered: $activeSnapshotBackingFull"
     }
 
     $activeSnapshotCachePath = Join-Path $activeSnapshotBackingFull ".godot"
@@ -375,19 +411,54 @@ function Reset-NightlySnapshot {
             [System.IO.Directory]::Delete($snapshotPath, $false)
         }
 
-        if ($registeredMatches.Count -eq 1) {
-            $registeredSnapshotPath = $registeredMatches[0]
+        $legacyBackingFull = Join-Path $storageRootFull "snapshot"
+        foreach ($legacyPath in @($snapshotPath, $legacyBackingFull)) {
+            $legacyRegistered = @($registeredMatches | Where-Object {
+                [IO.Path]::GetFullPath($_).TrimEnd('\', '/').Equals(
+                    $legacyPath, [StringComparison]::OrdinalIgnoreCase)
+            }).Count -gt 0
+            if ((Test-Path -LiteralPath $legacyPath) -and -not $legacyRegistered) {
+                throw "Unregistered nightly snapshot storage requires manual inspection"
+            }
+        }
+
+        foreach ($registeredSnapshotPath in $registeredMatches) {
             $removeResult = Invoke-NightlyGitCommand `
                 -RepositoryRoot $RepositoryRoot `
                 -Arguments @("worktree", "remove", "--force", "--", $registeredSnapshotPath)
             $removeResult.Output | ForEach-Object { Write-NightlyLog $_.ToString() }
             if ($removeResult.ExitCode -ne 0) {
-                throw "git worktree remove failed with exit code $($removeResult.ExitCode)"
+                Write-NightlyLog "WARN snapshot-stale: $registeredSnapshotPath exit=$($removeResult.ExitCode)"
             }
         }
-        elseif ((Test-Path -LiteralPath $snapshotPath) -or
-            (Test-Path -LiteralPath $snapshotBackingFull)) {
-            throw "Unregistered nightly snapshot storage requires manual inspection"
+
+        $residuals = @(Get-ChildItem -LiteralPath $storageRootFull -Directory -Filter "snapshot_*" -Force |
+            Where-Object { & $isStorageSnapshot $_.FullName } |
+            Sort-Object LastWriteTime, Name)
+        foreach ($residual in $residuals) {
+            Write-NightlyLog "WARN snapshot-residual: $($residual.FullName)"
+        }
+        # Keep at most three leftovers when the filesystem permits removal.
+        # Never follow a junction or recursively delete outside this owner root.
+        foreach ($residual in @($residuals | Select-Object -First ([Math]::Max(0, $residuals.Count - 3)))) {
+            $residualFull = [IO.Path]::GetFullPath($residual.FullName).TrimEnd('\', '/')
+            if (-not (& $isStorageSnapshot $residualFull) -or
+                ($residual.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+                Write-NightlyLog "WARN snapshot-residual-delete: $residualFull skipped=unsafe-path"
+                continue
+            }
+            try {
+                Remove-Item -LiteralPath $residualFull -Recurse -Force -ErrorAction Stop
+                Write-NightlyLog "WARN snapshot-residual-delete: $residualFull result=removed"
+            }
+            catch {
+                Write-NightlyLog "WARN snapshot-residual-delete: $residualFull result=failed error=$($_.Exception.Message)"
+            }
+        }
+        $pruneResult = Invoke-NightlyGitCommand -RepositoryRoot $RepositoryRoot -Arguments @("worktree", "prune")
+        $pruneResult.Output | ForEach-Object { Write-NightlyLog $_.ToString() }
+        if ($pruneResult.ExitCode -ne 0) {
+            Write-NightlyLog "WARN snapshot-prune: exit=$($pruneResult.ExitCode)"
         }
 
         $addResult = Invoke-NightlyGitCommand `
@@ -541,14 +612,18 @@ try {
     if ($Source -eq "snapshot") {
         $stage = "snapshot"
         Set-NightlyIncompleteCheckpoint -CheckpointStage $stage
-        if ([string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) {
-            throw "LOCALAPPDATA is unavailable for nightly snapshot"
+        if ([string]::IsNullOrWhiteSpace($SnapshotRoot)) {
+            if ([string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) {
+                throw "LOCALAPPDATA is unavailable for nightly snapshot"
+            }
+            $SnapshotRoot = Join-Path $env:LOCALAPPDATA "LingpiaNightlySmoke"
         }
-        $snapshotRoot = Join-Path $env:LOCALAPPDATA "LingpiaNightlySmoke"
-        $snapshotStorageRoot = Join-Path `
-            ([System.IO.Path]::GetPathRoot($repositoryRoot)) `
-            "LingpiaNightlySmoke"
-        $snapshotBackingPath = Join-Path $snapshotStorageRoot "snapshot"
+        if ([string]::IsNullOrWhiteSpace($SnapshotStorageRoot)) {
+            $SnapshotStorageRoot = Join-Path `
+                ([System.IO.Path]::GetPathRoot($repositoryRoot)) `
+                "LingpiaNightlySmoke"
+        }
+        $snapshotBackingPath = Join-Path $snapshotStorageRoot ("snapshot_" + $stamp)
         $cacheBackingPath = Join-Path $snapshotStorageRoot "snapshot.godot-cache"
         $snapshot = Reset-NightlySnapshot `
             -RepositoryRoot $repositoryRoot `
