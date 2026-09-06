@@ -48,6 +48,40 @@ function Get-InteractiveGodotProjectProcesses {
     }
 }
 
+function Get-MeasurementLaneFlagPath {
+    # Machine-wide exclusive measurement lane (companion-0 performance legs).
+    # A session that owns the lane writes a random token into this file for the
+    # duration of its measurement window and deletes it afterwards. Every
+    # standard wrapper refuses to launch Godot while the flag exists unless the
+    # caller holds the same token, because any concurrent Godot process
+    # invalidates the exclusive legs. Override the path with
+    # PINGFIGHTER_MEASUREMENT_LANE_FLAG; CI machines never carry the flag.
+    if ($env:PINGFIGHTER_MEASUREMENT_LANE_FLAG) { return $env:PINGFIGHTER_MEASUREMENT_LANE_FLAG }
+    return 'D:\tmp\stutter_audit_0902\LANE_BUSY.flag'
+}
+
+function Assert-MeasurementLaneFree {
+    param([string]$OperationName)
+
+    $flagPath = Get-MeasurementLaneFlagPath
+    if (-not (Test-Path -LiteralPath $flagPath)) { return }
+    $flagItem = Get-Item -LiteralPath $flagPath
+    $ageHours = ((Get-Date) - $flagItem.LastWriteTime).TotalHours
+    if ($ageHours -gt 4) {
+        Write-Warning ("Measurement lane flag {0} is {1:N1} hours old; treating it as stale (owner windows are re-created per run)." -f $flagPath, $ageHours)
+        return
+    }
+    $flagToken = ''
+    try { $flagToken = ([string](Get-Content -LiteralPath $flagPath -Raw -ErrorAction Stop)).Trim() } catch { $flagToken = '' }
+    if ($flagToken -ne '' -and $env:PINGFIGHTER_MEASUREMENT_LANE_TOKEN -eq $flagToken) { return }
+    throw (
+        "{0} blocked: the exclusive performance measurement lane is busy ({1}, written {2:HH:mm:ss}). " +
+        "Another session is running companion-0 legs and any Godot launch invalidates them. " +
+        "Wait until the flag is removed, or run inside the lane owner session " +
+        "(PINGFIGHTER_MEASUREMENT_LANE_TOKEN must equal the flag content)."
+    ) -f $OperationName, $flagPath, $flagItem.LastWriteTime
+}
+
 function Assert-NoInteractiveGodotGame {
     param(
         [string]$ProjectPath,
@@ -58,6 +92,8 @@ function Assert-NoInteractiveGodotGame {
         # OriginalPriorityClass in a finally block.
         [switch]$AllowDuringPlay
     )
+
+    Assert-MeasurementLaneFree -OperationName $OperationName
 
     $interactiveProcesses = @(Get-InteractiveGodotProjectProcesses -TargetProjectPath $ProjectPath)
     if ($interactiveProcesses.Count -eq 0) {
