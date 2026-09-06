@@ -1,0 +1,14 @@
+[
+  {
+    "lane": "D2",
+    "changed_pixels_gt_8": 203258,
+    "positive_sha256": "b1ed3bad5b4d387076a7ebadd9c4ebefc197d2528a309b13ad49dfc38a377dd5",
+    "negative_sha256": "481f63e52f1e9c55a4b65b91be3897042f43441d746ea095dc161bc08eb43f90"
+  },
+  {
+    "lane": "D3",
+    "changed_pixels_gt_8": 96257,
+    "positive_sha256": "61507c20d22db303d4a719b7c58195bffa700d2192c8f95ef7dde73b504ed477",
+    "negative_sha256": "78cd2fa4405c2689821955ca2cb703801ab0e09801732e61d824b4f9399f6263"
+  }
+]

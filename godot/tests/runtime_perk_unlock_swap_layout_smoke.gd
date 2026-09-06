@@ -26,7 +26,7 @@ func _verify_direct_layout_contract() -> void:
 	var layout: Dictionary = helper.build_layout(swap, wide_view)
 	var rects: Array = helper.get_option_rects(swap, wide_view)
 	_expect(rects.size() == 5, "helper should create one option rect per candidate")
-	_expect(_get_rect2(layout.get("panel_rect", Rect2())).size.y == 292.0, "panel height should keep the established swap dialog height")
+	_expect(_get_rect2(layout.get("panel_rect", Rect2())).encloses(layout["inner_content_rect"]), "measured content must remain inside the painted panel")
 	if rects.size() == 5:
 		_expect(helper.get_index_at(swap, _get_rect2(rects[2]).get_center(), wide_view) == 2, "center of third rect should hit index 2")
 		_expect(helper.get_index_at(swap, _get_rect2(rects[0]).position - Vector2(4.0, 4.0), wide_view) == -1, "outside point should miss all rects")
@@ -38,7 +38,7 @@ func _verify_direct_layout_contract() -> void:
 	runtime_state.pending_unlock_swap = swap.duplicate(true)
 	var state_layout: Dictionary = helper.build_layout_from_runtime_state(runtime_state, wide_view)
 	var state_rects: Array = helper.get_option_rects_from_runtime_state(runtime_state, wide_view)
-	_expect(_get_rect2(state_layout.get("panel_rect", Rect2())).size.y == 292.0, "runtime-state layout should preserve panel geometry")
+	_expect(state_layout == layout, "runtime-state facade must preserve the measured layout geometry")
 	_expect(state_rects.size() == 5, "runtime-state rect facade should read pending swap candidates")
 	if state_rects.size() == 5:
 		_expect(

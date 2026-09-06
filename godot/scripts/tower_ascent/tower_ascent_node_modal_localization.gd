@@ -819,6 +819,9 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "普通の焚き火ではないようだ",
 	},
 	LanguageSettings.LANGUAGE_SPANISH: {
+		KEY_SPRING_CHOSIK_SWAP_TITLE: "Cambiar técnica",
+		KEY_SPRING_CHOSIK_SWAP_NEW_LABEL: "Nueva técnica: {name}",
+		KEY_SPRING_CHOSIK_SWAP_HINT: "Enter: elegir, Esc: cancelar",
 		KEY_SCRIPTED_EVENT_TITLE: "Encuentro",
 		KEY_SCRIPTED_EVENT_DESCRIPTION: "Alguien se dirige a ti.",
 		"tower_ascent.node_modal.first_host_priest.speaker": "Antiguo oficiante",
@@ -940,6 +943,9 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "No parece una hoguera corriente",
 	},
 	LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: {
+		KEY_SPRING_CHOSIK_SWAP_TITLE: "Trocar técnica",
+		KEY_SPRING_CHOSIK_SWAP_NEW_LABEL: "Nova técnica: {name}",
+		KEY_SPRING_CHOSIK_SWAP_HINT: "Enter: escolher, Esc: cancelar",
 		KEY_SCRIPTED_EVENT_TITLE: "Encontro",
 		KEY_SCRIPTED_EVENT_DESCRIPTION: "Alguém fala com você.",
 		"tower_ascent.node_modal.first_host_priest.speaker": "Antigo sacerdote",
@@ -1061,6 +1067,9 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "Esta não parece ser uma fogueira comum",
 	},
 	LanguageSettings.LANGUAGE_RUSSIAN: {
+		KEY_SPRING_CHOSIK_SWAP_TITLE: "Замена приёма",
+		KEY_SPRING_CHOSIK_SWAP_NEW_LABEL: "Новый приём: {name}",
+		KEY_SPRING_CHOSIK_SWAP_HINT: "Enter: выбрать, Esc: отмена",
 		KEY_SCRIPTED_EVENT_TITLE: "Встреча",
 		KEY_SCRIPTED_EVENT_DESCRIPTION: "Кто-то обращается к вам.",
 		"tower_ascent.node_modal.first_host_priest.speaker": "Бывший жрец",

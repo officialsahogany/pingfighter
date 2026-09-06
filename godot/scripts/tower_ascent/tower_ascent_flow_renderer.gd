@@ -1,5 +1,8 @@
 extends RefCounted
 
+const FloorTitleChrome := preload("res://scripts/tower_ascent/tower_floor_title_chrome_drawer.gd")
+var _floor_title_chrome := FloorTitleChrome.new()
+
 const CharacterInfoOverlayTextUtils := preload(
 	"res://scripts/hud/character_info_overlay_text_utils.gd"
 )
@@ -297,6 +300,7 @@ func _init(prewarm_assets: bool = true) -> void:
 	prewarm_training_hanji_chrome_assets()
 	_campfire_unified_button_drawer.prewarm_assets()
 	prewarm_training_ui_art_assets()
+	_floor_title_chrome.prewarm_assets()
 
 
 func prewarm_training_ui_art_assets() -> Dictionary:
@@ -1248,7 +1252,7 @@ func _build_static_fullscreen_map_model(
 	)
 	var route_draw_call_budget := maxi(
 		2,
-		TowerAscentTuning.TEMP_MAP_PATH_DRAW_CALL_BUDGET - cloud_draw_call_reserve
+		TowerAscentTuning.TEMP_MAP_PATH_DRAW_CALL_BUDGET - cloud_draw_call_reserve - FloorTitleChrome.BITMAP_DRAW_BUDGET
 	)
 	# This loop runs only while rebuilding the cached graph projection. If a
 	# wider v7 graph exceeds the draw budget, it keeps every route and expresses
@@ -2125,91 +2129,11 @@ func _draw_floor_reveal_title(
 	view_rect: Rect2,
 	reveal_visual: Dictionary
 ) -> void:
-	# 피드백2 9항: 새 층 진입(구름 걷힘) 위로 뜨는 디아블로식 구역 타이틀.
-	# 걷힘의 단일 progress에서 알파를 파생하므로 스킵 클릭과 함께 사라지고,
-	# 별도 타이머·게임플레이 상태를 만들지 않는 표시 전용 연출이다.
-	if not bool(reveal_visual.get("active", false)):
-		return
-	var target_floor := int(reveal_visual.get("target_floor", 0))
-	var title := TowerAscentFloorTitleCatalog.floor_title(target_floor)
-	if title.is_empty():
-		return
-	var alpha := TowerAscentFloorTitleCatalog.title_alpha(
-		float(reveal_visual.get("progress", 0.0))
-	)
-	if alpha <= 0.001:
-		return
-	var font := ThemeDB.fallback_font
-	if font == null:
-		return
-	var title_scale := maxf(0.6, view_rect.size.y / 750.0)
-	var label := TowerAscentFloorTitleCatalog.floor_label(target_floor)
-	var label_font_size := maxi(12, int(round(19.0 * title_scale)))
-	var title_font_size := maxi(24, int(round(50.0 * title_scale)))
-	var label_baseline := Vector2(
-		view_rect.position.x,
-		view_rect.position.y + view_rect.size.y * 0.285
-	)
-	var title_baseline := label_baseline + Vector2(0.0, 58.0 * title_scale)
-	var shadow_ink := Color(0.03, 0.02, 0.012, 0.62 * alpha)
-	var outline_ink := Color(0.10, 0.066, 0.032, 0.90 * alpha)
-	canvas.draw_string(
-		font,
-		label_baseline + Vector2(1.5, 2.0) * title_scale,
-		label,
-		HORIZONTAL_ALIGNMENT_CENTER,
-		view_rect.size.x,
-		label_font_size,
-		shadow_ink
-	)
-	canvas.draw_string_outline(
-		font,
-		label_baseline,
-		label,
-		HORIZONTAL_ALIGNMENT_CENTER,
-		view_rect.size.x,
-		label_font_size,
-		maxi(2, int(round(4.0 * title_scale))),
-		outline_ink
-	)
-	canvas.draw_string(
-		font,
-		label_baseline,
-		label,
-		HORIZONTAL_ALIGNMENT_CENTER,
-		view_rect.size.x,
-		label_font_size,
-		Color(0.90, 0.78, 0.50, alpha)
-	)
-	canvas.draw_string(
-		font,
-		title_baseline + Vector2(2.0, 3.0) * title_scale,
-		title,
-		HORIZONTAL_ALIGNMENT_CENTER,
-		view_rect.size.x,
-		title_font_size,
-		shadow_ink
-	)
-	canvas.draw_string_outline(
-		font,
-		title_baseline,
-		title,
-		HORIZONTAL_ALIGNMENT_CENTER,
-		view_rect.size.x,
-		title_font_size,
-		maxi(3, int(round(8.0 * title_scale))),
-		outline_ink
-	)
-	canvas.draw_string(
-		font,
-		title_baseline,
-		title,
-		HORIZONTAL_ALIGNMENT_CENTER,
-		view_rect.size.x,
-		title_font_size,
-		Color(0.97, 0.87, 0.58, alpha)
-	)
+	_floor_title_chrome.draw(canvas, view_rect, reveal_visual)
 
+
+func get_floor_title_chrome_receipt() -> Dictionary:
+	return _floor_title_chrome.last_receipt.duplicate(true)
 
 func _draw_fullscreen_transition_marker(
 	canvas: CanvasItem,
@@ -3355,7 +3279,8 @@ func get_render_cache_debug_state() -> Dictionary:
 		"path_dot_gap": _path_cached_dot_gap,
 		"path_draw_call_budget": _path_cached_dot_count * 2,
 		"cloud_draw_call_budget": cloud_draw_calls,
-		"total_map_draw_call_budget": _path_cached_dot_count * 2 + cloud_draw_calls,
+		"floor_title_bitmap_draw_call_budget": FloorTitleChrome.BITMAP_DRAW_BUDGET,
+		"total_map_draw_call_budget": _path_cached_dot_count * 2 + cloud_draw_calls + FloorTitleChrome.BITMAP_DRAW_BUDGET,
 		"path_brush_segment_count": _path_cached_brush_segment_count,
 		"path_brush_draw_call_budget": _path_cached_brush_segment_count,
 	}

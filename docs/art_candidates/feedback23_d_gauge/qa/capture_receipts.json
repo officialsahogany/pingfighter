@@ -1,0 +1,91 @@
+{
+	"captures": [
+		{
+			"barrier_row": 2,
+			"chrome": true,
+			"chrome_delta": 0,
+			"file": "d1_v1_760x750.png",
+			"magnet_row": 0,
+			"production_draws": 1,
+			"saved": true,
+			"size": [
+				760,
+				750
+			],
+			"static_lod": false
+		},
+		{
+			"barrier_row": 2,
+			"chrome": false,
+			"chrome_delta": 4371,
+			"file": "d1_removed_760x750.png",
+			"magnet_row": 0,
+			"production_draws": 1,
+			"saved": true,
+			"size": [
+				760,
+				750
+			],
+			"static_lod": false
+		},
+		{
+			"barrier_row": 2,
+			"chrome": true,
+			"chrome_delta": 0,
+			"file": "d1_static_lod_760x750.png",
+			"magnet_row": 0,
+			"production_draws": 1,
+			"saved": true,
+			"size": [
+				760,
+				750
+			],
+			"static_lod": true
+		},
+		{
+			"barrier_row": 2,
+			"chrome": true,
+			"chrome_delta": 0,
+			"file": "d1_v1_2020x1246.png",
+			"magnet_row": 0,
+			"production_draws": 1,
+			"saved": true,
+			"size": [
+				2020,
+				1246
+			],
+			"static_lod": false
+		},
+		{
+			"barrier_row": 2,
+			"chrome": false,
+			"chrome_delta": 4371,
+			"file": "d1_removed_2020x1246.png",
+			"magnet_row": 0,
+			"production_draws": 1,
+			"saved": true,
+			"size": [
+				2020,
+				1246
+			],
+			"static_lod": false
+		},
+		{
+			"barrier_row": 2,
+			"chrome": true,
+			"chrome_delta": 0,
+			"file": "d1_static_lod_2020x1246.png",
+			"magnet_row": 0,
+			"production_draws": 1,
+			"saved": true,
+			"size": [
+				2020,
+				1246
+			],
+			"static_lod": true
+		}
+	],
+	"fixture": "fixed active contexts; production field and gauge renderers, real icons; not a whole battle",
+	"ok": true,
+	"owner": "active_item_effect_renderer->active_item_timer_gauge_renderer"
+}

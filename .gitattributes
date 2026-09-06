@@ -39,6 +39,11 @@ docs/art_candidates/feedback18_campfire_finish/**/*.bin filter=lfs diff=lfs merg
 docs/art_candidates/feedback18_campfire_finish/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 docs/art_candidates/feedback20_serin_black_spear_fx/**/*.png filter=lfs diff=lfs merge=lfs -text
 docs/art_candidates/feedback20_serin_chosik_icons/**/*.png filter=lfs diff=lfs merge=lfs -text
+docs/art_candidates/feedback23_d_swap/**/*.png filter=lfs diff=lfs merge=lfs -text
+docs/art_candidates/feedback23_d_floor/**/*.png filter=lfs diff=lfs merge=lfs -text
+docs/art_candidates/feedback23_d_review/**/*.png filter=lfs diff=lfs merge=lfs -text
+docs/art_candidates/feedback23_d_gauge/**/*.png filter=lfs diff=lfs merge=lfs -text
+docs/qa_evidence/feedback23_d/**/*.png filter=lfs diff=lfs merge=lfs -text
 docs/art_candidates/backlog_ei2_dash_orb_promotion/**/*.png filter=lfs diff=lfs merge=lfs -text
 docs/qa_evidence/feedback18_campfire_finish/**/*.png filter=lfs diff=lfs merge=lfs -text
 docs/qa_evidence/feedback18_campfire_finish/**/*.gif filter=lfs diff=lfs merge=lfs -text

@@ -1,5 +1,37 @@
 extends RefCounted
 
+# Reused circular geometry: no image readback/masking or cache construction in draw.
+var _circle_points := PackedVector2Array()
+var _circle_uvs := PackedVector2Array()
+var _circle_unit := PackedVector2Array()
+var _circle_colors := PackedColorArray([Color.WHITE])
+var _circular_skill_sources: Dictionary = {}
+
+
+func _init() -> void:
+	_circle_points.resize(48)
+	_circle_uvs.resize(48)
+	_circle_unit.resize(48)
+	for index in range(48):
+		_circle_unit[index] = Vector2.from_angle(TAU * index / 48.0)
+
+
+func draw_icon_circular(canvas: CanvasItem, skill_id: String, rect: Rect2) -> bool:
+	# The boot source jobs populate this cache. A missing prewarm fails closed.
+	var source: Dictionary = _circular_skill_sources.get(_resolve_skill_icon_id(skill_id), {})
+	var texture: Texture2D = source.get("texture")
+	if texture == null:
+		return false
+	var region: Rect2 = source.get("region", Rect2())
+	var texture_size := texture.get_size()
+	if not region.has_area():
+		region = Rect2(Vector2.ZERO, texture_size)
+	for index in range(48):
+		_circle_points[index] = rect.get_center() + _circle_unit[index] * rect.size * 0.5
+		_circle_uvs[index] = (region.position + (_circle_unit[index] * 0.5 + Vector2.ONE * 0.5) * region.size) / texture_size
+	canvas.draw_polygon(_circle_points, _circle_colors, _circle_uvs, texture)
+	return true
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const SkillOrbTextureNormalizer := preload("res://scripts/resources/skill_orb_texture_normalizer.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
@@ -771,6 +803,8 @@ func _run_prewarm_asset_job(job_value: Variant) -> bool:
 			_touch_texture(_get_sheet_texture(str(job.get("path", ""))))
 		"source":
 			var source: Dictionary = _get_icon_source(str(job.get("id", "")))
+			_static_source_cache[str(job.get("id", ""))] = source
+			_prewarm_circular_skill_source(str(job.get("id", "")))
 			_touch_texture(source.get("texture", null))
 		"guardian_portrait":
 			# The imported artifact is preferred, but its terminal ResourceLoader
@@ -796,6 +830,21 @@ func _run_prewarm_asset_job(job_value: Variant) -> bool:
 				_texture_cache[path] = portrait_texture
 			_touch_texture(portrait_texture)
 	return true
+
+
+func _prewarm_circular_skill_source(skill_id: String) -> void:
+	var resolved := _resolve_skill_icon_id(skill_id)
+	if _circular_skill_sources.has(resolved) or not SKILL_ICON_PATHS.has(resolved):
+		return
+	var texture := _get_texture(str(SKILL_ICON_PATHS[resolved]))
+	if texture == null:
+		return
+	texture = SkillOrbTextureNormalizer.normalize(resolved, texture)
+	var filtered := CanvasTexture.new()
+	filtered.diffuse_texture = texture
+	filtered.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_circular_skill_sources[resolved] = {"texture": filtered, "region": Rect2()}
+	_touch_texture(filtered)
 
 
 func _get_icon_source(skill_id: String) -> Dictionary:

@@ -1,5 +1,26 @@
 # Godot Module Ownership Ledger
 
+## FB23-D c01 chrome promotion (2026-09-07)
+
+- `hud/unlock_swap_chrome_drawer.gd`: approved panel/card/selection/socket,
+  alpha-spread selection (hover 0.5), live fitted text and ko/ja/zh brush title.
+  `runtime_perk_overlay_renderer.gd` delegates swap drawing and includes this
+  drawer in both existing boot prewarm APIs. No input/state ownership moves.
+- `characters/runtime_perk_unlock_swap_layout.gd`: measured source panel
+  content rectangle, crop transform, 3/5/6 square cards and exact hit rectangles;
+  also owns socket aperture and label geometry shared with renderer consumers.
+- `hud/runtime_perk_icon_renderer.gd`: cached 48-vertex circular textured draw;
+  existing boot source jobs populate the source cache, including atlas regions.
+- `tower_ascent/tower_floor_title_chrome_drawer.gd`: five texture prewarm,
+  per-floor seven-locale maximum width, three fixed-end plaque slices + seal +
+  three clouds (seven bitmap draws). Seal diameter is c01's 98px times 0.85;
+  lower third overlaps the plaque, cloud alpha is 0.87. Batch E consumes anchor
+  receipts without transferring reveal state/alpha ownership from the catalog.
+- The new `feedback23_d_chrome_smoke.gd` executes the production overlay and
+  flow entry points for 252 combinations plus one pointer-hover leg; all 253
+  pass with 38 Vulkan captures. Evidence lives in
+  `docs/qa_evidence/feedback23_d/README.md`. CI/pre-push add the same smoke.
+
 Current implementation target: Godot **환격전**.
 
 This ledger was split out of `docs/godot_port_architecture.md` to keep the

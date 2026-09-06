@@ -159,6 +159,7 @@ func handle_unlock_swap_input(
 	callbacks: Dictionary
 ) -> bool:
 	if GamepadInput.is_gamepad_event(event):
+		RuntimePerkCallbackMap.call_void(callbacks, CALLBACK_SET_STATUS_HOVER, [Vector2(-1, -1)])
 		var horizontal_direction: int = GamepadInput.get_menu_horizontal_event(event)
 		var navigation_direction := RuntimePerkCallbackMap.call_int(
 			callbacks,
@@ -179,6 +180,7 @@ func handle_unlock_swap_input(
 		var key_event: InputEventKey = event
 		if not key_event.pressed or key_event.echo:
 			return true
+		RuntimePerkCallbackMap.call_void(callbacks, CALLBACK_SET_STATUS_HOVER, [Vector2(-1, -1)])
 		match key_event.keycode:
 			KEY_LEFT:
 				RuntimePerkCallbackMap.call_void(callbacks, CALLBACK_MOVE_UNLOCK_SWAP_SELECTION, [-1])
@@ -215,6 +217,7 @@ func handle_unlock_swap_input(
 			[motion_event.position, view_size],
 			-1
 		)
+		RuntimePerkCallbackMap.call_void(callbacks, CALLBACK_SET_STATUS_HOVER, [motion_event.position])
 		if hovered_index >= 0:
 			RuntimePerkCallbackMap.call_void(callbacks, CALLBACK_SELECT_UNLOCK_SWAP_INDEX, [hovered_index])
 		return true

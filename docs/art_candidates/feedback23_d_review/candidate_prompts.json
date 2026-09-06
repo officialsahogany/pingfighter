@@ -1,0 +1,59 @@
+{
+  "status": "Original planning briefs (not an exact imagegen transcript). Built-in imagegen authorized 2026-09-07; nine c01 candidates generated. Cloud 4 not generated: three cloud variants satisfy handoff. See imagegen_provenance.json.",
+  "reference_roles": {
+    "D:/tmp/fb23_ref/image6.png": "D2 user canonical style and composition reference",
+    "D:/tmp/fb23_ref/image9.png": "D3 user canonical material and silhouette reference; excludes procedural rings/rays"
+  },
+  "assets": [
+    {
+      "id": "d2_panel",
+      "aspect_ratio": "21:9",
+      "prompt": "Create ONE production-ready blank Korean fantasy game UI panel background, wide 21:9 composition. Use case: ui-mockup asset, NOT a complete mockup. Warm ivory hanji paper #efe3c8, delicate irregular paper edge, thin restrained aged gold double border, Korean geometric meander corners. Low saturation ink landscape only at the FAR LEFT margin (pine tree, tiny pavilion, distant mountains) and FAR RIGHT margin (plum blossom branch, small hanging norigae ornament in jade #3fd3bd and cinnabar #b3372c). Broad center stays calm nearly blank warm paper: top 25 percent reserved for live heading, middle 50 percent reserved for 3-6 separately drawn cards, bottom 15 percent for live input hints. Match a tasteful painted Korean historical fantasy interface. No cards, no sockets, no buttons, NO text, NO letters, NO numbers, NO seal text, no title, no icons, no outer dark background. Panel itself approx 16:7, perfectly front facing and flat. Entire panel isolated with 4 percent padding on perfectly flat uniform #ff00ff magenta chroma key, no magenta within artwork. No cast shadow, no floor, no glow outside the edge. Measurable straight inner content boundaries. Paint delicate authentic paper and ink, keep gold restrained, 2D game art."
+    },
+    {
+      "id": "d2_card",
+      "aspect_ratio": "1:1",
+      "prompt": "Use case: ui-mockup asset. Painted Korean fantasy UI for 환격전. Warm hanji #efe3c8, dark lacquer #151a1f, restrained aged gold double edges with geometric meander motifs, jade #3fd3bd accents, cinnabar #b3372c where specified. Perfectly front facing, isolated on uniform solid #ff00ff magenta chroma key, 5 percent clear padding, no magenta artwork, no floor or cast shadow. No text, letters, numbers, watermarks, icons, character art or game scene. Source art only; live labels will be rendered separately. One square warm hanji slot card with aged gold thin double border, geometric corner meanders, faint ink mountain wash at bottom corners only. Clear center for separate round socket in upper 55 percent; quiet lower 30 percent for live name. No socket baked in, no selection glow. Straight stretchable central strips for nine patch."
+    },
+    {
+      "id": "d2_selection",
+      "aspect_ratio": "1:1",
+      "prompt": "Use case: ui-mockup asset. Painted Korean fantasy UI for 환격전. Warm hanji #efe3c8, dark lacquer #151a1f, restrained aged gold double edges with geometric meander motifs, jade #3fd3bd accents, cinnabar #b3372c where specified. Perfectly front facing, isolated on uniform solid #ff00ff magenta chroma key, 5 percent clear padding, no magenta artwork, no floor or cast shadow. No text, letters, numbers, watermarks, icons, character art or game scene. Source art only; live labels will be rendered separately. One square selected-card overlay only: delicate luminous gold leaf highlights hugging the INNER edge, restrained flower ornament centered at bottom. Hollow magenta center and exterior. No paper panel, no solid frame background, no outer rectangular pulse stroke, no bright fog. Measurable square inner bounds, matching the card silhouette."
+    },
+    {
+      "id": "d2_socket",
+      "aspect_ratio": "1:1",
+      "prompt": "Use case: ui-mockup asset. Painted Korean fantasy UI for 환격전. Warm hanji #efe3c8, dark lacquer #151a1f, restrained aged gold double edges with geometric meander motifs, jade #3fd3bd accents, cinnabar #b3372c where specified. Perfectly front facing, isolated on uniform solid #ff00ff magenta chroma key, 5 percent clear padding, no magenta artwork, no floor or cast shadow. No text, letters, numbers, watermarks, icons, character art or game scene. Source art only; live labels will be rendered separately. One circular jade icon socket ring, muted polished teal jade with thin aged gold outer rim and a tiny cinnabar accent bead. Smooth completely closed circular aperture filled with exact magenta for removal, empty center. No skill icon, no backdrop. Generous padding."
+    },
+    {
+      "id": "d3_nameplate",
+      "aspect_ratio": "21:9",
+      "prompt": "Use case: ui-mockup asset. Painted Korean fantasy UI for 환격전. Warm hanji #efe3c8, dark lacquer #151a1f, restrained aged gold double edges with geometric meander motifs, jade #3fd3bd accents, cinnabar #b3372c where specified. Perfectly front facing, isolated on uniform solid #ff00ff magenta chroma key, 5 percent clear padding, no magenta artwork, no floor or cast shadow. No text, letters, numbers, watermarks, icons, character art or game scene. Source art only; live labels will be rendered separately. One horizontally stretchable dark lacquer floor title nameplate, actual plate aspect approx 5:1, centered in the wide image. Thin aged gold double border, angular meander corner ornaments, one small jade knot at each end. Plain very dark nearly black center for live gold title. Flat horizontal top and bottom repeatable middle spans for nine patch, fixed ornate ends. No circular floor seal, no clouds, NO concentric circles, NO rays, NO cross light, no particles."
+    },
+    {
+      "id": "d3_seal",
+      "aspect_ratio": "1:1",
+      "prompt": "Use case: ui-mockup asset. Painted Korean fantasy UI for 환격전. Warm hanji #efe3c8, dark lacquer #151a1f, restrained aged gold double edges with geometric meander motifs, jade #3fd3bd accents, cinnabar #b3372c where specified. Perfectly front facing, isolated on uniform solid #ff00ff magenta chroma key, 5 percent clear padding, no magenta artwork, no floor or cast shadow. No text, letters, numbers, watermarks, icons, character art or game scene. Source art only; live labels will be rendered separately. One circular cinnabar lacquer seal disk with restrained gold double rim. Plain dark red center large enough for localized live floor label, no writing or stamped symbols. Smooth round silhouette. No plaque, no clouds, no rays or surrounding rings."
+    },
+    {
+      "id": "d3_cloud_1",
+      "aspect_ratio": "3:2",
+      "prompt": "Use case: ui-mockup asset. Painted Korean fantasy UI for 환격전. Warm hanji #efe3c8, dark lacquer #151a1f, restrained aged gold double edges with geometric meander motifs, jade #3fd3bd accents, cinnabar #b3372c where specified. Perfectly front facing, isolated on uniform solid #ff00ff magenta chroma key, 5 percent clear padding, no magenta artwork, no floor or cast shadow. No text, letters, numbers, watermarks, icons, character art or game scene. Source art only; live labels will be rendered separately. One isolated stylized ink cloud fragment, muted warm ivory with dark ink wash shading and thin aged gold contour. Long low horizontal cloud curling upward at left. Clean readable painted silhouette, no diffuse haze, no mountains, no title plate, no disk, no rays, no concentric rings."
+    },
+    {
+      "id": "d3_cloud_2",
+      "aspect_ratio": "3:2",
+      "prompt": "Use case: ui-mockup asset. Painted Korean fantasy UI for 환격전. Warm hanji #efe3c8, dark lacquer #151a1f, restrained aged gold double edges with geometric meander motifs, jade #3fd3bd accents, cinnabar #b3372c where specified. Perfectly front facing, isolated on uniform solid #ff00ff magenta chroma key, 5 percent clear padding, no magenta artwork, no floor or cast shadow. No text, letters, numbers, watermarks, icons, character art or game scene. Source art only; live labels will be rendered separately. One isolated stylized ink cloud fragment, muted warm ivory with dark ink wash shading and thin aged gold contour. Compact cloud curling upward at right. Clean readable painted silhouette, no diffuse haze, no mountains, no title plate, no disk, no rays, no concentric rings."
+    },
+    {
+      "id": "d3_cloud_3",
+      "aspect_ratio": "3:2",
+      "prompt": "Use case: ui-mockup asset. Painted Korean fantasy UI for 환격전. Warm hanji #efe3c8, dark lacquer #151a1f, restrained aged gold double edges with geometric meander motifs, jade #3fd3bd accents, cinnabar #b3372c where specified. Perfectly front facing, isolated on uniform solid #ff00ff magenta chroma key, 5 percent clear padding, no magenta artwork, no floor or cast shadow. No text, letters, numbers, watermarks, icons, character art or game scene. Source art only; live labels will be rendered separately. One isolated stylized ink cloud fragment, muted warm ivory with dark ink wash shading and thin aged gold contour. Wide layered low cloud with two curled lobes pointing left. Clean readable painted silhouette, no diffuse haze, no mountains, no title plate, no disk, no rays, no concentric rings."
+    },
+    {
+      "id": "d3_cloud_4",
+      "aspect_ratio": "3:2",
+      "prompt": "Use case: ui-mockup asset. Painted Korean fantasy UI for 환격전. Warm hanji #efe3c8, dark lacquer #151a1f, restrained aged gold double edges with geometric meander motifs, jade #3fd3bd accents, cinnabar #b3372c where specified. Perfectly front facing, isolated on uniform solid #ff00ff magenta chroma key, 5 percent clear padding, no magenta artwork, no floor or cast shadow. No text, letters, numbers, watermarks, icons, character art or game scene. Source art only; live labels will be rendered separately. One isolated stylized ink cloud fragment, muted warm ivory with dark ink wash shading and thin aged gold contour. Compact three-lobed drifting cloud pointing right. Clean readable painted silhouette, no diffuse haze, no mountains, no title plate, no disk, no rays, no concentric rings."
+    }
+  ]
+}

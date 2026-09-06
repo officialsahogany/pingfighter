@@ -1,5 +1,9 @@
 extends RefCounted
 
+const UnlockSwapChromeDrawer := preload("res://scripts/hud/unlock_swap_chrome_drawer.gd")
+const UnlockSwapLayout := preload("res://scripts/characters/runtime_perk_unlock_swap_layout.gd")
+var _unlock_swap_chrome := UnlockSwapChromeDrawer.new()
+
 const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const CharacterInfoOverlayPerkPresenter := preload("res://scripts/hud/character_info_overlay_perk_presenter.gd")
@@ -352,6 +356,7 @@ func _notification(what: int) -> void:
 
 
 func prewarm_assets() -> void:
+	_unlock_swap_chrome.prewarm_assets()
 	prewarm_traditional_choice_assets()
 	if _unlock_showcase_panel_texture == null:
 		_unlock_showcase_panel_texture = ProjectResourceLoader.load_texture(
@@ -418,6 +423,8 @@ func prewarm_tower_training_ui_dependencies() -> Dictionary:
 
 
 func prewarm_assets_step() -> bool:
+	if not _unlock_swap_chrome.prewarm_assets_step():
+		return false
 	if _prewarm_assets_complete:
 		return true
 	match _prewarm_assets_step_index:
@@ -498,6 +505,8 @@ func prewarm_assets_step() -> bool:
 
 
 func get_prewarm_assets_debug_label() -> String:
+	if not _unlock_swap_chrome.is_prewarmed():
+		return "unlock_swap_chrome"
 	return str({
 		PREWARM_ASSETS_STEP_TRADITIONAL_ORNAMENT: "traditional_ornament",
 		PREWARM_ASSETS_STEP_TRADITIONAL_PAPER: "traditional_paper",
@@ -5627,27 +5636,11 @@ func draw_standalone_unlock_swap_dialog(
 
 
 func build_unlock_swap_option_content_layout(rect: Rect2) -> Dictionary:
-	var label_font_size := 14
-	var label_baseline := rect.position + Vector2(12.0, rect.size.y - 8.0)
-	var label_top_y := label_baseline.y - float(label_font_size)
-	var icon_max_size := minf(48.0, rect.size.x - 16.0)
-	var icon_size := clampf(
-		minf(icon_max_size, label_top_y - rect.position.y - 12.0),
-		18.0,
-		icon_max_size
-	)
-	var icon_region_height := label_top_y - rect.position.y - 4.0
-	var icon_top := rect.position.y + maxf(8.0, (icon_region_height - icon_size) * 0.5)
-	var icon_rect := Rect2(
-		Vector2(rect.get_center().x - icon_size * 0.5, icon_top),
-		Vector2(icon_size, icon_size)
-	)
-	return {
-		"icon_rect": icon_rect,
-		"label_baseline": label_baseline,
-		"label_font_size": label_font_size,
-		"icon_text_gap": label_top_y - icon_rect.end.y,
-	}
+	return UnlockSwapLayout.build_option_content_layout(rect)
+
+
+func get_unlock_swap_chrome_receipt() -> Dictionary:
+	return _unlock_swap_chrome.last_receipt.duplicate(true)
 
 
 func _draw_unlock_swap_dialog(canvas: CanvasItem, runtime_state: Object, snapshot: Dictionary, view_size: Vector2, icon_renderer: Object) -> void:
@@ -5656,46 +5649,10 @@ func _draw_unlock_swap_dialog(canvas: CanvasItem, runtime_state: Object, snapsho
 	if candidates.is_empty():
 		return
 	var selected_index: int = clampi(int(snapshot.get("unlock_swap_selected_index", 0)), 0, candidates.size() - 1)
-	var layout: Dictionary = runtime_state.build_unlock_swap_layout(view_size) if runtime_state.has_method("build_unlock_swap_layout") else {}
-	var panel_rect: Rect2 = _get_rect2(layout.get("panel_rect", Rect2(Vector2(view_size.x * 0.5 - 240.0, view_size.y * 0.5 - 140.0), Vector2(480.0, 280.0))))
-	canvas.draw_rect(panel_rect, Color(12.0 / 255.0, 18.0 / 255.0, 32.0 / 255.0, 0.95))
-	canvas.draw_rect(panel_rect, Color(1.0, 190.0 / 255.0, 80.0 / 255.0, 0.86), false, 2.5)
-	canvas.draw_line(panel_rect.position + Vector2(18.0, 88.0), Vector2(panel_rect.end.x - 18.0, panel_rect.position.y + 88.0), Color(1.0, 190.0 / 255.0, 80.0 / 255.0, 0.45), 1.0)
-
-	_draw_text_centered(canvas, str(swap.get("dialog_title", "화기 슬롯 교체")), _get_vector2(layout.get("title_pos", panel_rect.position + Vector2(panel_rect.size.x * 0.5, 38.0))), 24, Color(1.0, 225.0 / 255.0, 125.0 / 255.0))
-	var new_skill_name := str(swap.get("new_name", swap.get("unlocks_skill", "")))
-	var new_skill_label := str(swap.get("dialog_new_label", "새 화기: {name}"))
-	_draw_text_centered(canvas, new_skill_label.format({"name": new_skill_name}), _get_vector2(layout.get("new_skill_pos", panel_rect.position + Vector2(panel_rect.size.x * 0.5, 70.0))), 15, Color(210.0 / 255.0, 225.0 / 255.0, 240.0 / 255.0))
-
-	var rects: Array = runtime_state.get_unlock_swap_option_rects(view_size) if runtime_state.has_method("get_unlock_swap_option_rects") else []
-	for index in range(min(candidates.size(), rects.size())):
-		var candidate: Dictionary = _get_dict(candidates[index])
-		var rect: Rect2 = rects[index]
-		var selected: bool = index == selected_index
-		var skill_id: String = str(candidate.get("skill_id", ""))
-		var pulse: float = 0.5 + 0.5 * sin(float(_get_draw_msec()) * 0.006)
-		if selected:
-			for grow in [8.0, 4.0]:
-				canvas.draw_rect(rect.grow(grow), Color(1.0, 190.0 / 255.0, 80.0 / 255.0, (0.16 + 0.12 * pulse)), false, max(1.0, 4.0 - grow * 0.25))
-		canvas.draw_rect(rect, Color(24.0 / 255.0, 31.0 / 255.0, 46.0 / 255.0, 0.94))
-		canvas.draw_rect(rect, Color(1.0, 205.0 / 255.0, 90.0 / 255.0, 0.90 if selected else 0.42), false, 2.0 if selected else 1.2)
-		var content_layout := build_unlock_swap_option_content_layout(rect)
-		var icon_rect: Rect2 = content_layout.get("icon_rect", Rect2())
-		canvas.draw_rect(icon_rect, Color(10.0 / 255.0, 14.0 / 255.0, 24.0 / 255.0, 0.88))
-		if icon_renderer == null or not icon_renderer.has_method("draw_icon") or not bool(icon_renderer.draw_icon(canvas, skill_id, icon_rect.grow(-4.0), 1.0, true)):
-			canvas.draw_circle(icon_rect.get_center(), 18.0, Color(0.52, 0.62, 0.50, 0.92))
-		_draw_text_fitted(
-			canvas,
-			str(candidate.get("name", skill_id)),
-			content_layout.get("label_baseline", rect.end - Vector2(rect.size.x - 12.0, 8.0)),
-			int(content_layout.get("label_font_size", 14)),
-			Color(0.94, 0.97, 1.0),
-			rect.size.x - 24.0,
-			10
-		)
-
-	_draw_text_centered(canvas, str(swap.get("dialog_hint", "Enter 선택 / Esc 취소")), _get_vector2(layout.get("hint_pos", panel_rect.end - Vector2(panel_rect.size.x * 0.5, 34.0))), 13, Color(170.0 / 255.0, 180.0 / 255.0, 210.0 / 255.0, 0.94))
-
+	var layout: Dictionary = runtime_state.build_unlock_swap_layout(view_size)
+	var rects: Array = runtime_state.get_unlock_swap_option_rects(view_size)
+	var mouse: Vector2 = runtime_state.get_status_hover_mouse_pos() if runtime_state.has_method("get_status_hover_mouse_pos") else Vector2(-1, -1)
+	_unlock_swap_chrome.draw(canvas, swap, selected_index, layout, rects, icon_renderer, mouse)
 
 func _draw_character_edge(canvas: CanvasItem, rect: Rect2, restriction: String, alpha: float, pulse: float) -> void:
 	if restriction == "":

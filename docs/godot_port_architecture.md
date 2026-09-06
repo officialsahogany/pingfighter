@@ -13,6 +13,16 @@ for legacy-source work.
 
 ## How To Use This File
 
+FB23-D c01: `unlock_swap_chrome_drawer.gd` owns the approved swap bitmaps,
+locale-specific title font and inner selection alpha spread. The existing
+`runtime_perk_unlock_swap_layout.gd` remains the card/hit owner, deriving all
+rectangles from measured panel source anchors. The perk overlay's synchronous
+and stepped boot prewarm routes fill the drawer before its first visible draw.
+`tower_floor_title_chrome_drawer.gd` owns the five floor-title textures, the
+seven-locale width envelope per floor, seven bitmap submissions, and Batch E
+anchor receipt. The flow renderer prewarms it during construction and delegates
+only drawing; catalog alpha and reveal state retain their ownership.
+
 F-PROD-03 separates skill-orb geometry from renderer construction:
 `smasher_skill_orb_layout.gd` owns the original slot coordinates and bounds.
 The HUD renderer inherits it; `runtime_perk_active_unlock_flight.gd` eagerly

@@ -1,0 +1,55 @@
+{
+  "provider": "built-in imagegen",
+  "authorization": "2026-09-07 user: imagegen으로 변경",
+  "status": "candidates only; art approval pending",
+  "generated_directory": "C:/Users/woduq/.codex/generated_images/01a07690-cf7c-72a0-85af-92cd198a8cbc",
+  "generated_files": {
+    "d2_panel": "exec-d2899f46-667f-4a6b-b59e-13f310cb5a2e.png",
+    "d2_card": "exec-974772df-372c-4435-a45f-483cd9f83bd0.png",
+    "d2_selection": "exec-c8935ec6-c144-4549-aba0-fa9b63b059dd.png",
+    "d2_socket": "exec-81210891-b793-40de-919e-09a48cea8aaf.png",
+    "d3_nameplate": "exec-e7bf0f67-9694-4d9e-a06d-337583ad1fc0.png",
+    "d3_seal": "exec-e85904f6-aead-4d20-93f4-d250a84e1cda.png",
+    "d3_cloud_1": "exec-b839a9cd-da6f-4aed-a2a2-8c4a6c458289.png",
+    "d3_cloud_2": "exec-1c54572b-8a72-4308-8f65-34385e9ca56b.png",
+    "d3_cloud_3": "exec-0eaeda3c-340f-4e0d-a95d-c63c19e7220b.png"
+  },
+  "exact_preserved_requests": {
+    "d2_selection": {
+      "referenced_image_paths": [
+        "D:/codex_tmp/bosspong_fb23_d_b13911a97/docs/art_candidates/feedback23_d_swap/source/d2_card_imagegen_c01_source.png"
+      ],
+      "prompt": "Create ONE matching selected-state OVERLAY for this square Korean fantasy hanji slot card. Preserve square registration: card perimeter from about 6 percent to 94 percent in both axes. Output ONLY sparse painted luminous gold-leaf highlights hugging the INNER edges, small highlights at the four geometric corners, and one elegant small five-petal gold flower ornament centered at the lower INNER edge. Remove ALL paper and mountain texture, remove the base border; entire center and entire exterior must be uniform pure #ff00ff magenta for alpha extraction. The selection should feel like warm gold caught on the card surface: restrained thin inner glints and tiny isolated gold flecks, not an exterior rectangular stroke or thick fluorescent frame. Flower remains fully within card boundary. No cast shadow, no diffuse fog on magenta, no text, no letters, no icon, no numbers. Single square overlay, exactly front facing, all marks contained within 6-94 percent bounds, generous empty margin."
+    },
+    "d2_socket": {
+      "prompt": "Create ONE circular icon SOCKET RING for a Korean fantasy hanji card UI in 환격전. Muted polished jade turquoise #3fd3bd with restrained aged gold double rim, elegant hand-painted shallow relief; tiny aged gold attachment knots only at left and right. One clean fully closed circular aperture completely empty, filled with pure #ff00ff magenta chroma key. Outside the ring is the exact same flat solid #ff00ff, with at least 12 percent clear padding. Keep the ring circular and centered, front facing, geometrically regular so a separate round skill icon can be clipped into the hole. Narrow readable rim, no thick giant medallion. No symbol, no skill icon, no paper/card, no writing, no text, no letters, no numerals, no red seal, no scene, no floor or shadow, no diffuse glow. 2D painted game UI asset, high detail square canvas."
+    },
+    "d3_seal": {
+      "referenced_image_paths": [
+        "D:/tmp/fb23_ref/image9.png"
+      ],
+      "prompt": "Create ONLY one empty round cinnabar floor SEAL DISK based on the small red circular badge in this Korean fantasy title reference. Solid lacquer red #b3372c disk, restrained aged gold double circular rim, subtle painted lacquer texture, plain unmarked dark red central area large enough for a live localized floor label. NO text, NO letters, NO numbers, NO Chinese or Korean calligraphy, NO symbol, NO icon. Perfectly circular, front facing, complete disk on exactly flat solid #ff00ff magenta chroma background with at least 15 percent padding on every side. Keep all gold rim inside frame. No title nameplate, no side ornaments, no mountains, no clouds, no rings beyond the disk, no rays or glow. One separate 2D painted UI bitmap, square canvas."
+    },
+    "d3_cloud_1": {
+      "referenced_image_paths": [
+        "D:/tmp/fb23_ref/image9.png"
+      ],
+      "prompt": "Create ONE separate cloud fragment inspired by the small decorative clouds around the nameplate in this Korean fantasy reference. Cloud shape: elongated low horizontal curled cloud, rising into one graceful upward curl at LEFT, low trailing curls extending RIGHT. Painted warm ivory hanji body, smoky low saturation ink-gray shading, very thin restrained aged gold contour. Distinct clean cutout silhouette, not photorealistic, not fog. Fully visible with generous 15 percent margin. Only one isolated cloud on perfectly flat solid #ff00ff magenta chroma key. Do not include ANY title, nameplate, seal, mountain, landscape, text, character, circle, concentric arc, rays, beam, particles, shadow or other object. No magenta inside cloud art. No soft fog extending into magenta. Wide horizontal asset suitable for a static left-side plaque anchor; 3:2 landscape canvas."
+    },
+    "d3_cloud_2": {
+      "referenced_image_paths": [
+        "D:/codex_tmp/bosspong_fb23_d_b13911a97/docs/art_candidates/feedback23_d_floor/source/d3_cloud_1_imagegen_c01_source.png"
+      ],
+      "prompt": "Create ONE new silhouette variation of this Korean fantasy cloud fragment. Preserve the same painted ivory hanji body, low saturation ink-gray shading and thin restrained aged gold contour. Clean cutout silhouette, front facing, fully visible, generous 15 percent padding. On exactly uniform flat #ff00ff magenta chroma key, with no magenta in artwork. No fog, cast shadow, mountain, nameplate, seal, writing, circles, rays, beams, particles or other objects. New shape: compact cloud gathered into THREE softly layered lobes at the RIGHT, short lower tail curling back to the LEFT. This is a compact right-anchor cloud, not a mirrored copy of the long reference. The painted cloud itself should be about 1.7 times wider than tall. Landscape 3:2 image."
+    },
+    "d3_cloud_3": {
+      "referenced_image_paths": [
+        "D:/codex_tmp/bosspong_fb23_d_b13911a97/docs/art_candidates/feedback23_d_floor/source/d3_cloud_1_imagegen_c01_source.png"
+      ],
+      "prompt": "Create ONE new silhouette variation of this Korean fantasy cloud fragment. Preserve the same painted ivory hanji body, low saturation ink-gray shading and thin restrained aged gold contour. Clean cutout silhouette, front facing, fully visible, generous 15 percent padding. On exactly uniform flat #ff00ff magenta chroma key, with no magenta in artwork. No fog, cast shadow, mountain, nameplate, seal, writing, circles, rays, beams, particles or other objects. New shape: low broad layered cloud with two shallow opposing curls, one small curl on the left and a longer low sweeping tail at the right. No large upstanding vertical lobe. Distinct silhouette from the reference, cloud itself about 3.5 times wider than tall. Landscape 3:2 image."
+    }
+  },
+  "prompt_record_note": "Panel, card, nameplate planning briefs retained in candidate_prompts.json; their final tool requests were not persisted in this artifact. Those three used canonical image6/image9 references respectively. Other six requests above are exact.",
+  "hash_authority": "alpha_qa.json",
+  "socket_note": "Native RGBA original preserved. Magenta review derivative is postprocessed, not original model output."
+}

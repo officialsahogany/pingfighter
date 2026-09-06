@@ -1,0 +1,232 @@
+{
+  "status": "offline_candidate_proposals_not_runtime_geometry",
+  "coordinates": "source xywh unless stated",
+  "anchors": {
+    "d2_panel": {
+      "inner_border": [
+        115,
+        48,
+        1740,
+        690
+      ],
+      "title_safe": [
+        640,
+        85,
+        690,
+        125
+      ],
+      "cards_safe": [
+        160,
+        300,
+        1650,
+        360
+      ],
+      "hint_safe": [
+        620,
+        678,
+        730,
+        45
+      ]
+    },
+    "d2_card": {
+      "label_safe": [
+        215,
+        900,
+        825,
+        150
+      ],
+      "socket_box": [
+        310,
+        200,
+        640,
+        590
+      ]
+    },
+    "d2_selection": {
+      "registration": "identical source canvas and crop to d2_card"
+    },
+    "d2_socket": {
+      "aperture_center": [
+        624,
+        606
+      ],
+      "safe_radius": 425,
+      "measured_center_row_hole": [
+        176,
+        1073
+      ],
+      "measured_center_column_hole": [
+        175,
+        1037
+      ]
+    },
+    "d3_nameplate": {
+      "title_safe": [
+        405,
+        345,
+        990,
+        180
+      ],
+      "horizontal_stretch_strip": [
+        790,
+        249,
+        180,
+        372
+      ],
+      "note": "fixed ends; horizontal stretching only"
+    },
+    "d3_seal": {
+      "label_safe": [
+        340,
+        400,
+        570,
+        410
+      ]
+    },
+    "d3_cloud_1": {
+      "anchor_role": "upper left, behind plaque"
+    },
+    "d3_cloud_2": {
+      "anchor_role": "lower right, behind plaque"
+    },
+    "d3_cloud_3": {
+      "anchor_role": "lower left, behind plaque"
+    }
+  },
+  "swap_preview_rects": {
+    "3": [
+      [
+        148.43,
+        176.23,
+        138.0,
+        138.0
+      ],
+      [
+        296.43,
+        176.23,
+        138.0,
+        138.0
+      ],
+      [
+        444.43,
+        176.23,
+        138.0,
+        138.0
+      ]
+    ],
+    "5": [
+      [
+        49.18,
+        185.98,
+        118.5,
+        118.5
+      ],
+      [
+        177.68,
+        185.98,
+        118.5,
+        118.5
+      ],
+      [
+        306.18,
+        185.98,
+        118.5,
+        118.5
+      ],
+      [
+        434.68,
+        185.98,
+        118.5,
+        118.5
+      ],
+      [
+        563.18,
+        185.98,
+        118.5,
+        118.5
+      ]
+    ],
+    "6": [
+      [
+        49.18,
+        196.69,
+        97.08,
+        97.08
+      ],
+      [
+        156.27,
+        196.69,
+        97.08,
+        97.08
+      ],
+      [
+        263.35,
+        196.69,
+        97.08,
+        97.08
+      ],
+      [
+        370.43,
+        196.69,
+        97.08,
+        97.08
+      ],
+      [
+        477.52,
+        196.69,
+        97.08,
+        97.08
+      ],
+      [
+        584.6,
+        196.69,
+        97.08,
+        97.08
+      ]
+    ]
+  },
+  "floor_examples": [
+    {
+      "locale": "ko",
+      "floor": 2,
+      "width": 500,
+      "font_size": 42,
+      "bitmap_layers": 5
+    },
+    {
+      "locale": "ko",
+      "floor": 2,
+      "width": 500,
+      "font_size": 42,
+      "bitmap_layers": 5
+    },
+    {
+      "locale": "ko",
+      "floor": 9,
+      "width": 500,
+      "font_size": 42,
+      "bitmap_layers": 5
+    },
+    {
+      "locale": "ko",
+      "floor": 9,
+      "width": 500,
+      "font_size": 42,
+      "bitmap_layers": 5
+    },
+    {
+      "locale": "ru",
+      "floor": 11,
+      "width": 588,
+      "font_size": 23,
+      "bitmap_layers": 5
+    },
+    {
+      "locale": "ru",
+      "floor": 11,
+      "width": 588,
+      "font_size": 23,
+      "bitmap_layers": 5
+    }
+  ]
+}

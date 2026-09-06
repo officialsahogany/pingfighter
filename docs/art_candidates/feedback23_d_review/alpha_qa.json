@@ -1,0 +1,456 @@
+{
+  "status": "art_candidates_only_not_runtime_approved",
+  "assets": {
+    "d2_panel": {
+      "source": "docs/art_candidates/feedback23_d_swap/source/d2_panel_imagegen_c01_source.png",
+      "source_sha256": "287825462cc8bb5674654993c1a86bf2d9682c867a8c0cbc97bd1f29429334e5",
+      "source_size": [
+        1973,
+        797
+      ],
+      "source_mode": "RGB",
+      "native_alpha": false,
+      "source_alpha_bbox": [
+        79,
+        18,
+        1967,
+        779
+      ],
+      "cleared_residual_chroma": 859,
+      "removed_native_speck_pixels": 0,
+      "alpha": "docs/art_candidates/feedback23_d_swap/source/d2_panel_imagegen_c01_alpha.png",
+      "size": [
+        1920,
+        793
+      ],
+      "alpha_bbox": [
+        16,
+        16,
+        1904,
+        777
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "nontransparent_edge_pixels": 0,
+      "residual_magenta_pixels": 0,
+      "visible_pixels": 1385709,
+      "candidate": "docs/art_candidates/feedback23_d_swap/candidate/d2_panel_imagegen_c01.png",
+      "candidate_sha256": "be9078973575f089eda918fab1ad4b3aae5ef0b2c33f9603856ac4faf5975484",
+      "source_crop_rect": [
+        79,
+        18,
+        1888,
+        761
+      ],
+      "source_to_candidate_offset": [
+        -63,
+        -2
+      ]
+    },
+    "d2_card": {
+      "source": "docs/art_candidates/feedback23_d_swap/source/d2_card_imagegen_c01_source.png",
+      "source_sha256": "9bc8d3b86c2d66f369816364819f5bbdff2fec9d1cd91c87bb717512f7887baa",
+      "source_size": [
+        1254,
+        1254
+      ],
+      "source_mode": "RGB",
+      "native_alpha": false,
+      "source_alpha_bbox": [
+        80,
+        79,
+        1175,
+        1175
+      ],
+      "cleared_residual_chroma": 0,
+      "removed_native_speck_pixels": 0,
+      "alpha": "docs/art_candidates/feedback23_d_swap/source/d2_card_imagegen_c01_alpha.png",
+      "size": [
+        1127,
+        1128
+      ],
+      "alpha_bbox": [
+        16,
+        16,
+        1111,
+        1112
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "nontransparent_edge_pixels": 0,
+      "residual_magenta_pixels": 0,
+      "visible_pixels": 1200120,
+      "candidate": "docs/art_candidates/feedback23_d_swap/candidate/d2_card_imagegen_c01.png",
+      "candidate_sha256": "2d60ee152abd13509a0bc90d9eb56a3dd94bd51cf3fcbc4301d509d491218ab3",
+      "source_crop_rect": [
+        80,
+        79,
+        1095,
+        1096
+      ],
+      "source_to_candidate_offset": [
+        -64,
+        -63
+      ]
+    },
+    "d2_selection": {
+      "source": "docs/art_candidates/feedback23_d_swap/source/d2_selection_imagegen_c01_source.png",
+      "source_sha256": "3bcc58fa055e641a3bff694881697ecf078eae386cd51264e02664998abeccec",
+      "source_size": [
+        1254,
+        1254
+      ],
+      "source_mode": "RGB",
+      "native_alpha": false,
+      "source_alpha_bbox": [
+        108,
+        105,
+        1144,
+        1151
+      ],
+      "cleared_residual_chroma": 5533,
+      "removed_native_speck_pixels": 0,
+      "alpha": "docs/art_candidates/feedback23_d_swap/source/d2_selection_imagegen_c01_alpha.png",
+      "size": [
+        1127,
+        1128
+      ],
+      "alpha_bbox": [
+        44,
+        42,
+        1080,
+        1088
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "nontransparent_edge_pixels": 0,
+      "residual_magenta_pixels": 0,
+      "visible_pixels": 32690,
+      "candidate": "docs/art_candidates/feedback23_d_swap/candidate/d2_selection_imagegen_c01.png",
+      "candidate_sha256": "ab6a5375ba087e014ec95ad9c8a6efbbf7b21459354d758176af4c212cc2c2db",
+      "source_crop_rect": [
+        80,
+        79,
+        1095,
+        1096
+      ],
+      "source_to_candidate_offset": [
+        -64,
+        -63
+      ]
+    },
+    "d2_socket": {
+      "source": "docs/art_candidates/feedback23_d_swap/source/d2_socket_imagegen_c01_source.png",
+      "source_sha256": "cae6eb87191a1ca769c581d5b604d93b4397e36cc18d57afb49cfa137809ba39",
+      "source_size": [
+        1254,
+        1254
+      ],
+      "source_mode": "RGBA",
+      "native_alpha": true,
+      "source_alpha_bbox": [
+        20,
+        63,
+        1229,
+        1176
+      ],
+      "cleared_residual_chroma": 100,
+      "removed_native_speck_pixels": 2,
+      "alpha": "docs/art_candidates/feedback23_d_swap/source/d2_socket_imagegen_c01_alpha.png",
+      "size": [
+        1241,
+        1145
+      ],
+      "alpha_bbox": [
+        16,
+        16,
+        1225,
+        1129
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "nontransparent_edge_pixels": 0,
+      "residual_magenta_pixels": 0,
+      "visible_pixels": 391973,
+      "candidate": "docs/art_candidates/feedback23_d_swap/candidate/d2_socket_imagegen_c01.png",
+      "candidate_sha256": "cba6ff74bc7ea97e8d7a9a0e717e3cee74b674379587a940a85df598bf2fb815",
+      "source_crop_rect": [
+        20,
+        63,
+        1209,
+        1113
+      ],
+      "source_to_candidate_offset": [
+        -4,
+        -47
+      ],
+      "aperture_center_alpha": 0
+    },
+    "d3_nameplate": {
+      "source": "docs/art_candidates/feedback23_d_floor/source/d3_nameplate_imagegen_c01_source.png",
+      "source_sha256": "508d964c8096edaf02c926a42572367f6c26c380634d8a2f48b27a32286f2c61",
+      "source_size": [
+        1805,
+        871
+      ],
+      "source_mode": "RGB",
+      "native_alpha": false,
+      "source_alpha_bbox": [
+        129,
+        249,
+        1679,
+        621
+      ],
+      "cleared_residual_chroma": 0,
+      "removed_native_speck_pixels": 0,
+      "alpha": "docs/art_candidates/feedback23_d_floor/source/d3_nameplate_imagegen_c01_alpha.png",
+      "size": [
+        1582,
+        404
+      ],
+      "alpha_bbox": [
+        16,
+        16,
+        1566,
+        388
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "nontransparent_edge_pixels": 0,
+      "residual_magenta_pixels": 0,
+      "visible_pixels": 523666,
+      "candidate": "docs/art_candidates/feedback23_d_floor/candidate/d3_nameplate_imagegen_c01.png",
+      "candidate_sha256": "f9e5f79b10d80ee07678f15acf52663ef35f8c0f25fa0d614a278771222a7188",
+      "source_crop_rect": [
+        129,
+        249,
+        1550,
+        372
+      ],
+      "source_to_candidate_offset": [
+        -113,
+        -233
+      ]
+    },
+    "d3_seal": {
+      "source": "docs/art_candidates/feedback23_d_floor/source/d3_seal_imagegen_c01_source.png",
+      "source_sha256": "d67143ac9d7969b59dedbcb01d66096fdf790d035db81ee3853e73873599bbad",
+      "source_size": [
+        1254,
+        1254
+      ],
+      "source_mode": "RGB",
+      "native_alpha": false,
+      "source_alpha_bbox": [
+        160,
+        149,
+        1094,
+        1097
+      ],
+      "cleared_residual_chroma": 0,
+      "removed_native_speck_pixels": 0,
+      "alpha": "docs/art_candidates/feedback23_d_floor/source/d3_seal_imagegen_c01_alpha.png",
+      "size": [
+        966,
+        980
+      ],
+      "alpha_bbox": [
+        16,
+        16,
+        950,
+        964
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "nontransparent_edge_pixels": 0,
+      "residual_magenta_pixels": 0,
+      "visible_pixels": 694092,
+      "candidate": "docs/art_candidates/feedback23_d_floor/candidate/d3_seal_imagegen_c01.png",
+      "candidate_sha256": "364c3686baf04cdc619b2cd0d7cef24ff5c68d1111b09c5166538625d353fab4",
+      "source_crop_rect": [
+        160,
+        149,
+        934,
+        948
+      ],
+      "source_to_candidate_offset": [
+        -144,
+        -133
+      ]
+    },
+    "d3_cloud_1": {
+      "source": "docs/art_candidates/feedback23_d_floor/source/d3_cloud_1_imagegen_c01_source.png",
+      "source_sha256": "1a5d12ae95fc4276f7d8aa252932fca6b908ca58aa253911a8a186e7f7cef5ba",
+      "source_size": [
+        1536,
+        1024
+      ],
+      "source_mode": "RGB",
+      "native_alpha": false,
+      "source_alpha_bbox": [
+        100,
+        282,
+        1450,
+        744
+      ],
+      "cleared_residual_chroma": 0,
+      "removed_native_speck_pixels": 0,
+      "alpha": "docs/art_candidates/feedback23_d_floor/source/d3_cloud_1_imagegen_c01_alpha.png",
+      "size": [
+        1382,
+        494
+      ],
+      "alpha_bbox": [
+        16,
+        16,
+        1366,
+        478
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "nontransparent_edge_pixels": 0,
+      "residual_magenta_pixels": 0,
+      "visible_pixels": 257484,
+      "candidate": "docs/art_candidates/feedback23_d_floor/candidate/d3_cloud_1_imagegen_c01.png",
+      "candidate_sha256": "9cccaef1b952ea57cf226523ca9ea5a36626244d759f9c64da355d7d1697d3a3",
+      "source_crop_rect": [
+        100,
+        282,
+        1350,
+        462
+      ],
+      "source_to_candidate_offset": [
+        -84,
+        -266
+      ]
+    },
+    "d3_cloud_2": {
+      "source": "docs/art_candidates/feedback23_d_floor/source/d3_cloud_2_imagegen_c01_source.png",
+      "source_sha256": "724f931de33a184e36f2e23cedd848a7eb0291d8139864eb8fad723b60044ba9",
+      "source_size": [
+        1536,
+        1024
+      ],
+      "source_mode": "RGB",
+      "native_alpha": false,
+      "source_alpha_bbox": [
+        192,
+        265,
+        1318,
+        793
+      ],
+      "cleared_residual_chroma": 12,
+      "removed_native_speck_pixels": 0,
+      "alpha": "docs/art_candidates/feedback23_d_floor/source/d3_cloud_2_imagegen_c01_alpha.png",
+      "size": [
+        1158,
+        560
+      ],
+      "alpha_bbox": [
+        16,
+        16,
+        1142,
+        544
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "nontransparent_edge_pixels": 0,
+      "residual_magenta_pixels": 0,
+      "visible_pixels": 306290,
+      "candidate": "docs/art_candidates/feedback23_d_floor/candidate/d3_cloud_2_imagegen_c01.png",
+      "candidate_sha256": "7d7f185eb4ef83715ee451ef01bec2f1e1a3edcac70fe3c611e9305c7772862f",
+      "source_crop_rect": [
+        192,
+        265,
+        1126,
+        528
+      ],
+      "source_to_candidate_offset": [
+        -176,
+        -249
+      ]
+    },
+    "d3_cloud_3": {
+      "source": "docs/art_candidates/feedback23_d_floor/source/d3_cloud_3_imagegen_c01_source.png",
+      "source_sha256": "0d9bb59caadf0e8161f0793f96afc6317dfc79ca768d9bfff5d4ac8830da7fe2",
+      "source_size": [
+        1536,
+        1024
+      ],
+      "source_mode": "RGB",
+      "native_alpha": false,
+      "source_alpha_bbox": [
+        112,
+        358,
+        1434,
+        703
+      ],
+      "cleared_residual_chroma": 0,
+      "removed_native_speck_pixels": 0,
+      "alpha": "docs/art_candidates/feedback23_d_floor/source/d3_cloud_3_imagegen_c01_alpha.png",
+      "size": [
+        1354,
+        377
+      ],
+      "alpha_bbox": [
+        16,
+        16,
+        1338,
+        361
+      ],
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "nontransparent_edge_pixels": 0,
+      "residual_magenta_pixels": 0,
+      "visible_pixels": 251110,
+      "candidate": "docs/art_candidates/feedback23_d_floor/candidate/d3_cloud_3_imagegen_c01.png",
+      "candidate_sha256": "1ac310fcb543f5f74c5b37b8e930e136624416edf25f538e9373f64831b527d1",
+      "source_crop_rect": [
+        112,
+        358,
+        1322,
+        345
+      ],
+      "source_to_candidate_offset": [
+        -96,
+        -342
+      ]
+    }
+  }
+}

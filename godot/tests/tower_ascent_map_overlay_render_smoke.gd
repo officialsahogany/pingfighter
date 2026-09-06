@@ -562,6 +562,7 @@ func _verify_live_resolution_map_uses_tracked_zoom() -> void:
 				visible_node_count += 1
 	_expect(visible_node_count > 0 and visible_node_count < (live_model.get("nodes", []) as Array).size(), "v1.13 camera must reveal only a cropped subset of the graph")
 	var cache_state: Dictionary = renderer.get_render_cache_debug_state()
+	_expect(int(cache_state.get("floor_title_bitmap_draw_call_budget", 0)) == 7, "FB23 D3 seven bitmap draws must be included in map budget")
 	_expect(
 		int(cache_state.get("total_map_draw_call_budget", 0))
 			<= TowerAscentTuning.TEMP_MAP_PATH_DRAW_CALL_BUDGET,
