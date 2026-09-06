@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ViperShadowStepLockonIndicatorRenderer := preload("res://scripts/characters/viper_shadow_step_lockon_indicator_renderer.gd")
+
 
 static func draw(runtime: Object, canvas: CanvasItem, shake_offset: Vector2, node_fx_layout: Dictionary, timer_stack: Object, perf_logger: Object, effect_lod_scale: float, constants: Dictionary) -> void:
 	if canvas == null or not runtime.has_visible_effects():
@@ -37,8 +39,10 @@ static func draw(runtime: Object, canvas: CanvasItem, shake_offset: Vector2, nod
 	runtime.kick_effect_renderer.draw_marshal_effect_stack(canvas, shake_offset, runtime, runtime.particle_drawer, float(constants.get("viper_hit_particle_glow_size_threshold", 3.2)), float(constants.get("marshal_dmk_freeze_frames", 60.0)), float(constants.get("marshal_dmk_text_frames", 80.0)), clamped_lod_scale)
 	_perf_end(perf_logger, "viper.skill.marshal", sample_start)
 	sample_start = _perf_begin(perf_logger)
-	runtime.shadow_effect_renderer.draw_shadow_step_wave(canvas, shake_offset, runtime)
 	var shadow_draw_constants: Dictionary = runtime.shadow_effect_renderer.get_draw_constants(float(constants.get("shadow_step_hologram_frames", 30.0)), constants.get("viper_hologram_base_visual_size", Vector2(160.0, 160.0)), float(constants.get("viper_hologram_base_paddle_width", 155.0)), float(constants.get("viper_hologram_feet_offset", 12.0)), int(constants.get("shadow_step_starburst_frames", 5)))
+	# 락온 표식은 파동/홀로그램보다 아래 겹이다 — 발동하면 실제 홀로그램이 예고 실루엣을 덮는다.
+	ViperShadowStepLockonIndicatorRenderer.draw(runtime, canvas, shake_offset, node_fx_layout, shadow_draw_constants, clamped_lod_scale)
+	runtime.shadow_effect_renderer.draw_shadow_step_wave(canvas, shake_offset, runtime)
 	runtime.shadow_effect_renderer.draw_shadow_step_hologram(canvas, shake_offset, runtime, shadow_draw_constants)
 	runtime.shadow_effect_renderer.draw_shadow_starburst(canvas, shake_offset, runtime, shadow_draw_constants)
 	_perf_end(perf_logger, "viper.skill.shadow_step", sample_start)

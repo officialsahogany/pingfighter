@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ViperShadowStepLockonIndicatorRenderer := preload("res://scripts/characters/viper_shadow_step_lockon_indicator_renderer.gd")
+
 
 static func reset_round(runtime: Object, deps: Dictionary, constants: Dictionary) -> void:
 	_refund_unfinished_kick_cooldowns(runtime, deps)
@@ -17,6 +19,9 @@ static func reset_round(runtime: Object, deps: Dictionary, constants: Dictionary
 	runtime.previous_dash_active = false; runtime.previous_dash_recovering = false; runtime.dash_origin_pos = Vector2.ZERO; runtime.dash_origin_valid = false; runtime.dash_grace_frames = 0.0; runtime.shadow_step_ready_frames = 0.0; runtime.shadow_step_activation_msec = int(constants.get("shadow_step_activation_unset_msec", -100000))
 	runtime.shadow_hologram_active = false; runtime.shadow_hologram_frames = 0.0; runtime.shadow_hologram_origin = Vector2.ZERO; runtime.shadow_hologram_target = Vector2.ZERO; runtime.shadow_hologram_kick_dir = 1; runtime.shadow_hologram_kick_hit = false; runtime.shadow_hologram_dest_shock_spawned = false; runtime.shadow_paddle_size = Vector2(155.0, 50.0); runtime.shadow_wave_active = false; runtime.shadow_wave_pos = Vector2.ZERO; runtime.shadow_wave_target_x = 0.0; runtime.shadow_wave_dir = 1; runtime.shadow_wave_hit_ball = false
 	runtime.shadow_wave_trail.clear()
+	# 락온 표식 프레젠테이션 정리(GRT-062). 득점·서브 대기·라운드 재시작·리셋·취소가
+	# 전부 이 경로로 들어오므로 페이드가 남아 다음 랠리로 새지 않는다.
+	ViperShadowStepLockonIndicatorRenderer.clear()
 	runtime._clear_shadow_kick_ready()
 	runtime.shadow_hit_consumed = false; runtime.shadow_was_airborne = false; runtime.shadow_marshal_delay_frames = 0.0; runtime.shadow_marshal_delay_from_shadow_step = false; runtime.shadow_marshal_delay_from_core_flip = false; runtime.shadow_curve_active = false; runtime.shadow_curve_timer = 0.0; runtime.shadow_curve_total = 0.0; runtime.shadow_curve_force = 0.0; runtime.shadow_curve_dir = 1; runtime.shadow_starburst_active = false; runtime.shadow_starburst_pos = Vector2.ZERO; runtime.shadow_starburst_frame = 0; runtime.shadow_starburst_timer = 0.0; runtime.shadow_starburst_is_double = false; runtime.phantom_strike_active = false; runtime.phantom_strike_frames = 0.0; runtime.phantom_strike_curve_dir = 1
 	runtime._clear_marshal_ready_window()

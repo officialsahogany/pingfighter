@@ -350,6 +350,7 @@ $focusedSmoke = @(
     "res://tests/perk_fusion_spellbreaker_ward_fx_smoke.gd",
     "res://tests/perk_fusion_reverb_vfx_smoke.gd",
     "res://tests/perk_fusion_reverb_fx_host_smoke.gd",
+    "res://tests/viper_shadow_step_lockon_indicator_smoke.gd",
     "res://tests/perk_fusion_offer_planner_smoke.gd",
     "res://tests/perk_fusion_modal_flow_smoke.gd",
     "res://tests/perk_fusion_modal_input_smoke.gd",
