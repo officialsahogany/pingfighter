@@ -43,6 +43,9 @@ const TowerAscentMapPathGeometry := preload(
 const TowerAscentMapCloudLayer := preload(
 	"res://scripts/tower_ascent/tower_ascent_map_cloud_layer.gd"
 )
+const TowerAscentFloorRevealPresentation := preload(
+	"res://scripts/tower_ascent/tower_ascent_floor_reveal_presentation.gd"
+)
 const TowerAscentFloorTitleCatalog := preload(
 	"res://scripts/tower_ascent/tower_ascent_floor_title_catalog.gd"
 )
@@ -271,6 +274,7 @@ var _last_scripted_event_question_layout: Dictionary = {}
 var _last_campfire_art_draw_receipt: Dictionary = {}
 var _guardian_spring_capsule_draw_observer_for_tests := Callable()
 var _map_cloud_layer := TowerAscentMapCloudLayer.new()
+var _floor_reveal_presentation := TowerAscentFloorRevealPresentation.new()
 var _route_wind_vane_atlas_texture: Texture2D = null
 var _training_dummy_texture: Texture2D = null
 var _training_timing_gauge_frame_texture: Texture2D = null
@@ -301,6 +305,9 @@ func _init(prewarm_assets: bool = true) -> void:
 	_campfire_unified_button_drawer.prewarm_assets()
 	prewarm_training_ui_art_assets()
 	_floor_title_chrome.prewarm_assets()
+	# FB23-E2: 모션 계층은 프리웜된 조각만 소비하므로 부트 소유자가 있어야 한다
+	# (GRT-063). 구름은 D 가 방금 로드한 것과 같은 Texture2D 를 경로 캐시로 받는다.
+	TowerAscentFloorRevealPresentation.prewarm_assets()
 
 
 func prewarm_training_ui_art_assets() -> Dictionary:
@@ -2132,7 +2139,41 @@ func _draw_floor_reveal_title(
 	view_rect: Rect2,
 	reveal_visual: Dictionary
 ) -> void:
+	# 피드백23-E2: 배치 D 크롬(명판 / 인장 / 구름 / 글자) 앞뒤로 모션을 건다.
+	#   backdrop(먹 번짐 · 금박 원호 · 십자 광선) -> D 크롬 -> overlay(구름 드리프트 · 스윕)
+	# 앵커는 D 의 batch_e_anchors 를 그대로 쓴다 — 명판 폭이 로케일별 최장 제목에서
+	# 나오므로 여기서 다시 계산하면 7개 로케일에서 갈라진다.
+	var anchors: Dictionary = _build_floor_reveal_motion_anchors(view_rect, reveal_visual)
+	var reduced_lod := (
+		BattleRenderQuality.is_fps_cap_lod_active()
+		or BattleRenderQuality.is_high_refresh_lod_active()
+	)
+	var progress := clampf(float(reveal_visual.get("progress", 0.0)), 0.0, 1.0)
+	if not anchors.is_empty():
+		_floor_reveal_presentation.draw_backdrop(canvas, anchors, progress, reduced_lod)
 	_floor_title_chrome.draw(canvas, view_rect, reveal_visual)
+	if not anchors.is_empty():
+		_floor_reveal_presentation.draw_overlay(canvas, anchors, progress, reduced_lod)
+
+
+# 모션 앵커는 D 의 레이아웃에서만 나온다. 크롬이 그리지 않는 프레임
+# (비활성 / 알파 0 / 자산 미로드) 에서는 빈 사전을 돌려 모션도 함께 쉰다.
+func _build_floor_reveal_motion_anchors(
+	view_rect: Rect2,
+	reveal_visual: Dictionary
+) -> Dictionary:
+	if not bool(reveal_visual.get("active", false)):
+		return {}
+	var floor_number := int(reveal_visual.get("target_floor", 0))
+	if TowerAscentFloorTitleCatalog.floor_title(floor_number).is_empty():
+		return {}
+	if TowerAscentFloorTitleCatalog.title_alpha(
+		float(reveal_visual.get("progress", 0.0))
+	) <= 0.001:
+		return {}
+	return TowerAscentFloorRevealPresentation.anchors_from_chrome_layout(
+		_floor_title_chrome.build_layout(view_rect, floor_number)
+	)
 
 
 func get_floor_title_chrome_receipt() -> Dictionary:
@@ -8385,6 +8426,10 @@ func debug_draw_route_arrival_flash(canvas: Object, flow: Object) -> int:
 
 func get_route_collision_fx_debug_snapshot() -> Dictionary:
 	return _route_collision_fx_renderer.get_debug_snapshot()
+
+
+func get_floor_reveal_presentation_prewarm_snapshot() -> Dictionary:
+	return TowerAscentFloorRevealPresentation.build_prewarm_snapshot()
 
 
 func get_route_collision_fx_prewarm_debug_snapshot() -> Dictionary:
