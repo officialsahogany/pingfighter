@@ -1,0 +1,10 @@
+﻿HEAD=836a807da6e7cf1e82ee4369f48cab4926e03319 snap=D:\LingpiaNightlySmoke\snapshot_manual_20260906_173214
+2026-09-06T17:32:36 STAGE=snapshot
+2026-09-06T17:36:45 STAGE=snapshot-cache
+2026-09-06T17:52:37 STAGE=symbol-integrity
+2026-09-06T17:57:35 STAGE=symbol-integrity:done exit=0
+2026-09-06T17:57:35 STAGE=load
+2026-09-06T17:58:08 STAGE=load:done exit=0
+2026-09-06T17:58:08 STAGE=smoke
+2026-09-06T19:15:58 STAGE=smoke:done exit=1
+2026-09-06T19:15:58 STAGE=COMPLETE sym=0 load=0 smoke=1
