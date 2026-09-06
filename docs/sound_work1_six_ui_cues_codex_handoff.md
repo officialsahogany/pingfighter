@@ -55,6 +55,10 @@ RIFF 크기 필드는 6개 모두 파일 길이와 일치. 문제는 트레일�
 1. `godot/tools/wav_intake_normalize.py`(또는 .ps1) 신설: 청크 파싱 → `fmt`/`data` 외 청크 제거 → RIFF 크기 재기록(무손실). 24bit/96k
    는 프로젝트 관례(16bit, 44.1k 또는 48k)로 변환 — 변환은 손실이므로 사용 도구(ffmpeg/sox/soundfile)와 필터를 보고에 명시. 스테레오
    유지. 도구는 `--check` 모드로 6파일 결과(청크 목록·크기·`get_wav_intake_issue` 등가 판정)를 표로 출력.
+   **재사용**: `godot/tools/derive_guardian_enhance_audio.py` 에 GRT-036 정본 컨테이너 원시 함수가 이미 있다 — `_read_pcm_mono`(:30 청크
+   워커), `_canonical_wav`(:193 `fmt`+`data` 만 기록, RIFF = body+4), `_validate_canonical_wav`(:201 RIFF 불일치·비정본 청크 거부),
+   CLI `--write/--check`(:233-237). 이 원시 함수를 공용 모듈로 빼서 새 도구와 기존 스크립트가 같이 쓰게 하고(스테레오·16bit 일반화),
+   `_validate_canonical_wav` 를 신설 씰의 컨테이너 판정에 쓴다.
 2. 파일명(`assets/sounds/`): `ui_overtime_notice.wav`, `tower_spring_palm_touch.wav`, `tower_spring_chosik_learn.wav`, `ui_card_select.wav`,
    `ui_button_hover.wav`, `ui_button_click.wav`. LFS 규칙 자동. 격리 트리 headless import 로 `.import`(uid) 생성(PS 5.1 에서 `2>&1`
    금지). `audio_import_uid_pair_smoke` 에 6쌍 추가.
