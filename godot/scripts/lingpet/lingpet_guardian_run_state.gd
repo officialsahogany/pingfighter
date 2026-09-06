@@ -61,6 +61,26 @@ const RETIRED_RUN_STATE_KEYS := [
 var _pets: Dictionary = {}
 var _dirty := false
 var _duration_state: Object = LingpetDurationState.new()
+var _debug_saved_duration_state: Object = null
+var _debug_vitality_override := -1.0
+
+
+func set_debug_vitality_override(value: float) -> void:
+	if value < 0.0:
+		if _debug_saved_duration_state != null:
+			_duration_state = _debug_saved_duration_state
+		_debug_saved_duration_state = null
+		_debug_vitality_override = -1.0
+		return
+	if _debug_saved_duration_state == null:
+		_debug_saved_duration_state = _duration_state
+		_duration_state = LingpetDurationState.new()
+	_debug_vitality_override = clampf(value, LingpetDurationState.SPRING_OFFER_VITALITY_MIN, LingpetDurationState.SPRING_OFFER_VITALITY_MAX)
+	_duration_state.apply_spring_offer_vitality(_debug_vitality_override)
+
+
+func get_debug_vitality_override() -> float:
+	return _debug_vitality_override
 
 
 func _init() -> void:
@@ -68,6 +88,7 @@ func _init() -> void:
 
 
 func reset_all() -> void:
+	set_debug_vitality_override(-1.0)
 	_pets.clear()
 	_duration_state.reset_run()
 	_dirty = false
@@ -84,11 +105,13 @@ func export_run_state() -> Dictionary:
 		if pet_data is Dictionary:
 			pets_copy[str(raw_pet_id)] = _sanitize_pet_run_state(pet_data as Dictionary)
 	var result := {"pets": pets_copy}
-	result.merge(_duration_state.export_run_state(), true)
+	var stored_duration: Object = _debug_saved_duration_state if _debug_saved_duration_state != null else _duration_state
+	result.merge(stored_duration.export_run_state(), true)
 	return result
 
 
 func import_run_state(data: Dictionary) -> void:
+	set_debug_vitality_override(-1.0)
 	if data.is_empty():
 		return
 	_pets.clear()
@@ -157,7 +180,7 @@ func advance_duration_pool(
 	var result: Dictionary = _duration_state.advance_pool(
 		delta_seconds,
 		summoned,
-		_duration_state.is_drain_exempt_latched(),
+		is_duration_drain_exempt_latched(),
 		active_drain_multiplier,
 		rest_recovery_multiplier
 	)
@@ -198,14 +221,20 @@ func get_duration_resummon_cooldown_ratio() -> float:
 
 
 func latch_duration_drain_exempt(owner: Object, collection_state: Object) -> bool:
+	if _debug_saved_duration_state != null:
+		_debug_saved_duration_state.latch_drain_exempt(owner, collection_state)
 	return _duration_state.latch_drain_exempt(owner, collection_state)
 
 
 func clear_duration_drain_exempt_latch() -> void:
+	if _debug_saved_duration_state != null:
+		_debug_saved_duration_state.clear_drain_exempt_latch()
 	_duration_state.clear_drain_exempt_latch()
 
 
 func is_duration_drain_exempt_latched() -> bool:
+	if _debug_saved_duration_state != null:
+		return _debug_saved_duration_state.is_drain_exempt_latched()
 	return _duration_state.is_drain_exempt_latched()
 
 

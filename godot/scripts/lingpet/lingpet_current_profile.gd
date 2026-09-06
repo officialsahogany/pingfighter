@@ -1,6 +1,7 @@
 extends RefCounted
 
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+const DebugOfferStats := preload("res://scripts/tower_ascent/tower_guardian_spring_offer_builder.gd")
 const LingpetGuardianRunState := preload("res://scripts/lingpet/lingpet_guardian_run_state.gd")
 const LingpetEnhancementBuffStore := preload(
 	"res://scripts/lingpet/lingpet_enhancement_buff_store.gd"
@@ -20,6 +21,8 @@ const ENHANCEMENT_PATROL_DEFENSE_CAP := 0.80
 const ENHANCEMENT_HIT_GAUGE_CARD_BONUS := 5.0
 
 var pet_id := DEFAULT_PET_ID
+var debug_second_active_unlocked := false
+var debug_hit_gauge_gain_override := -1.0
 var active_skill_id := ""
 var active_skill_ids: Array[String] = []
 var active_skill_levels: Dictionary = {}
@@ -57,6 +60,7 @@ func set_pet_id(value: String, fallback: String = DEFAULT_PET_ID) -> String:
 		normalized = DEFAULT_PET_ID
 	pet_id = normalized
 	if previous_pet_id != pet_id:
+		clear_debug_overrides()
 		_guardian_offer_profile.clear()
 	_apply_default_loadout_if_needed()
 	_invalidate_metadata_cache()
@@ -79,6 +83,8 @@ func get_required_hits(fallback: int) -> int:
 
 
 func get_stat(stat_name: String, fallback: float) -> float:
+	if stat_name == "hit_gauge_gain" and debug_hit_gauge_gain_override >= 0.0:
+		return debug_hit_gauge_gain_override
 	var base_value := LingpetCatalog.get_stat(pet_id, stat_name, fallback)
 	if _guardian_offer_profile.has(stat_name):
 		base_value = float(_guardian_offer_profile.get(stat_name, base_value))
@@ -385,7 +391,20 @@ func get_passive_slot_count() -> int:
 
 
 func is_second_active_unlocked() -> bool:
-	return bool(_get_enhancement_rewards().get("second_active_unlocked", false))
+	return debug_second_active_unlocked or bool(_get_enhancement_rewards().get("second_active_unlocked", false))
+
+
+func set_debug_hit_gauge_gain_override(value: float) -> void:
+	debug_hit_gauge_gain_override = -1.0 if value < 0.0 else clampf(value, DebugOfferStats.HIT_GAUGE_GAIN_MIN, DebugOfferStats.HIT_GAUGE_GAIN_MAX)
+	_invalidate_metadata_cache()
+
+
+func clear_debug_overrides() -> void:
+	if not debug_second_active_unlocked and debug_hit_gauge_gain_override < 0.0:
+		return
+	debug_second_active_unlocked = false
+	debug_hit_gauge_gain_override = -1.0
+	_invalidate_metadata_cache()
 
 
 func get_skill_windup_seconds(fallback: float, slot_index: int = 0) -> float:
@@ -402,6 +421,8 @@ func get_player_speed_bonus_pct(fallback: float = 0.0) -> float:
 
 func get_runtime_surface_cache_key() -> Array:
 	return [
+		debug_second_active_unlocked,
+		debug_hit_gauge_gain_override,
 		pet_id,
 		active_slot_count,
 		active_skill_ids.duplicate(),
@@ -542,11 +563,13 @@ func _is_flight_motion_style() -> bool:
 
 func _invalidate_metadata_cache() -> void:
 	_active_skill_cache_key = ""
-	_active_skill_cache.clear()
+	# Runtime/display snapshots borrow these dictionaries. Drop our references
+	# instead of emptying metadata already published to a cached surface.
+	_active_skill_cache = {}
 	_active_skill_cache_keys.clear()
 	_active_skill_caches.clear()
 	_passive_skill_cache_key = ""
-	_passive_skill_cache.clear()
+	_passive_skill_cache = {}
 	_passive_skill_cache_keys.clear()
 	_passive_skill_caches.clear()
 	_passive_effect_cache_key = ""

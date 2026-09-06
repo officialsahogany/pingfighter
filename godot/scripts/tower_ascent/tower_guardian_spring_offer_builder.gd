@@ -1,6 +1,7 @@
 extends RefCounted
 
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+const DurationStats := preload("res://scripts/lingpet/lingpet_duration_state.gd")
 const LingpetGuardianRunState := preload(
 	"res://scripts/lingpet/lingpet_guardian_run_state.gd"
 )
@@ -21,8 +22,8 @@ const HIT_GAUGE_GAIN_STEP := 2.0
 const DEFENSE_OR_APPEARANCE_MIN := 0.15
 const DEFENSE_OR_APPEARANCE_MAX := 0.80
 const DEFENSE_OR_APPEARANCE_STEP := 0.01
-const VITALITY_MIN := 100.0
-const VITALITY_MAX := 200.0
+const VITALITY_MIN := DurationStats.SPRING_OFFER_VITALITY_MIN
+const VITALITY_MAX := DurationStats.SPRING_OFFER_VITALITY_MAX
 const VITALITY_STEP := 5.0
 
 

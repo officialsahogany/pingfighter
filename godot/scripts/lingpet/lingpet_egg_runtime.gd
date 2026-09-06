@@ -209,8 +209,8 @@ var _overflow_guardian_snapshot_builder: Object = LingpetOverflowGuardianSnapsho
 # F7 debug-only stat overrides live in LingpetDebugStatOverrideState.
 var _debug_stat_overrides: Object = LingpetDebugStatOverrideState.new()
 # F7 debug-only defense-rate override. < 0 means "use the pet's catalog/profile
-# value"; >= 0 forces that defense_rate for feel testing. Sticky across rounds so
-# the override can be evaluated over a whole match; only the F7 picker writes it.
+# value"; >= 0 forces that defense_rate for feel testing. F7 reapply and runtime
+# reset clear overrides; only the F7 picker writes them.
 # F7 debug-only appearance-rate override (flight-style only). Same contract as the
 # defense override: < 0 = use catalog/profile, >= 0 forces the value.
 # F7 debug-only move-speed override. < 0 = use catalog/profile speed; >= 0 is a
@@ -1880,6 +1880,9 @@ func _grant_and_activate_pet(
 		or passive_skill_id.strip_edges() != ""
 		or second_active_skill_id.strip_edges() != ""
 		or second_passive_skill_id.strip_edges() != ""
+		# F7 sends level zero for unchecked slots, including an empty loadout.
+		# Legacy debug callers omit levels (default one) to retain their loadout.
+		or (preserve_debug_loadout and active_skill_level == 0 and passive_skill_level == 0)
 	)
 	if has_explicit_loadout:
 		_loadout_state.set_pet_loadout_and_invalidate(
@@ -1906,6 +1909,9 @@ func _grant_and_activate_pet(
 	_duration_warning_stage = 0
 	_soul_summon_overflow_available_for_tests = true
 	_set_current_pet_id(normalized_pet_id)
+	if preserve_debug_loadout:
+		clear_debug_overrides()
+		_current_profile.debug_second_active_unlocked = not second_active_skill_id.strip_edges().is_empty()
 	var skip_unlock_reconcile := has_explicit_loadout and preserve_debug_loadout
 	# Deliberate reverse leg: reproduces the pre-CE Spring first-pick no-op.
 	if OS.get_environment("FEEDBACK19_CE_RESTORE_SPRING_UNLOCK_NOOP") == "1":
@@ -2580,6 +2586,7 @@ func restore_save_snapshot(snapshot: Dictionary, owner: Object = null, registry:
 
 
 func reset_for_tests() -> void:
+	clear_debug_overrides()
 	_guardian_enhance_flow.reset_for_tests()
 	_invalidate_runtime_snapshot_cache()
 	_state = STATE_NONE
@@ -2623,6 +2630,7 @@ func reset_for_tests() -> void:
 
 
 func reset_round(deps: Dictionary = {}) -> void:
+	clear_debug_overrides()
 	_invalidate_runtime_snapshot_cache()
 	_guardian_transition_state.reset()
 	# Round resets may cancel an unreleased portal item, but only a real stage
@@ -3188,6 +3196,33 @@ func _adopt_owned_pet(owner: Object, pet_id: String, registry: Object = null) ->
 func set_debug_defense_rate_override(value: float) -> void:
 	_invalidate_runtime_snapshot_cache()
 	_debug_stat_overrides.set_defense_rate_override(value)
+
+
+func clear_debug_overrides() -> void:
+	_current_profile.clear_debug_overrides()
+	_debug_stat_overrides.set_defense_rate_override(-1.0)
+	_debug_stat_overrides.set_appearance_rate_override(-1.0)
+	_debug_stat_overrides.set_move_speed_override(-1.0)
+	_guardian_run_state.set_debug_vitality_override(-1.0)
+	_invalidate_runtime_snapshot_cache()
+
+
+func set_debug_hit_gauge_gain_override(value: float) -> void:
+	_current_profile.set_debug_hit_gauge_gain_override(value)
+	_invalidate_runtime_snapshot_cache()
+
+
+func get_debug_hit_gauge_gain_override() -> float:
+	return float(_current_profile.debug_hit_gauge_gain_override)
+
+
+func set_debug_vitality_override(value: float) -> void:
+	_guardian_run_state.set_debug_vitality_override(value)
+	_invalidate_runtime_snapshot_cache()
+
+
+func get_debug_vitality_override() -> float:
+	return float(_guardian_run_state.get_debug_vitality_override())
 
 
 func get_debug_defense_rate_override() -> float:

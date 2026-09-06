@@ -240,6 +240,7 @@ func _init() -> void:
 	_verify_defense_rate_slider()
 	_verify_flight_pet_appearance_override()
 	_verify_move_speed_slider()
+	_verify_fb23_two_slots_and_stats()
 	ProjectResourceLoader.clear_caches()
 	if _failures.is_empty():
 		print("lingpet_debug_picker_smoke: ok")
@@ -1006,6 +1007,7 @@ func _verify_click_grants_and_activates_lingpet() -> void:
 	var bubble_trap_index := _find_active_skill_index(picker, "maribo_bubble_trap")
 	_expect(bubble_trap_index >= 0, "Maribo bubble trap should be listed as a selectable active skill")
 	if bubble_trap_index >= 0:
+		picker.handle_input(_key_event(KEY_SPACE), owner, registry, owner.get_viewport_rect().size)
 		var skill_rect := picker.get_active_skill_rect_for_tests(bubble_trap_index, owner.get_viewport_rect().size)
 		handled = bool(picker.handle_input(_mouse_click(skill_rect.position + skill_rect.size * 0.5), owner, registry, owner.get_viewport_rect().size))
 		_expect(handled, "clicking an active skill row should be handled")
@@ -1076,6 +1078,7 @@ func _verify_debug_picker_can_select_koyora_doll_curse() -> void:
 	_expect(handled, "clicking the Koyora card should be handled")
 	_expect(picker.get_selected_pet_id_for_tests() == "koyora", "Koyora card click should switch the F7 skill loadout panel to Koyora")
 	_expect(picker.get_active_skill_id_for_tests() == "koyora_puppet_control", "Koyora should still default to Puppet Control before selecting the second active")
+	picker.handle_input(_key_event(KEY_SPACE), owner, registry, view_size)
 	var doll_curse_index := _find_active_skill_index(picker, "koyora_doll_curse")
 	_expect(doll_curse_index >= 0, "Koyora Doll Curse should be listed as a selectable F7 active skill row")
 	if doll_curse_index < 0:
@@ -1292,6 +1295,9 @@ func _verify_flight_pet_appearance_override() -> void:
 	picker.toggle(owner)
 	maribo_rect = picker.get_card_rect_for_tests(maribo_index, view_size)
 	picker.handle_input(_mouse_click(maribo_rect.position + maribo_rect.size * 0.5), owner, registry, view_size)
+	_expect(picker.get_defense_override_for_tests() < 0.0, "FB23 reopening F7 starts at default")
+	bar_rect = picker.get_defense_bar_rect_for_tests(view_size)
+	picker.handle_input(_mouse_click(bar_rect.get_center()), owner, registry, view_size)
 	apply_rect = picker.get_apply_button_rect_for_tests(view_size)
 	picker.handle_input(_mouse_click(apply_rect.position + apply_rect.size * 0.5), owner, registry, view_size)
 	_expect(is_equal_approx(runtime.get_debug_defense_rate_override(), 0.5), "re-applying a patrol pet should route the staged override back to the defense channel")
@@ -1365,6 +1371,107 @@ func _verify_move_speed_slider() -> void:
 	_expect(base_speed > 0.0, "base patrol speed should be published before scaling")
 	_expect(is_equal_approx(scaled_speed, base_speed * 1.5), "move-speed override should scale the live patrol speed by the multiplier")
 	_cleanup_debug_fixture(picker, runtime, registry)
+
+
+func _verify_fb23_two_slots_and_stats() -> void:
+	var picker := LingpetDebugPicker.new()
+	var runtime := LingpetEggRuntime.new()
+	var owner := FakeOwner.new()
+	var registry := FakeRegistry.new({"lingpet_egg_runtime": runtime})
+	var size := Vector2(2020, 1246)
+	picker.toggle(owner)
+	picker._select_pet_index(_find_pet_index(picker, "maribo"), owner)
+	for key in [KEY_R, KEY_E, KEY_SPACE, KEY_R, KEY_R, KEY_X, KEY_SPACE, KEY_V, KEY_X, KEY_SPACE]:
+		picker.handle_input(_key_event(key), owner, registry, size)
+	_expect(picker.selection.active_ids.size() == 2 and picker.selection.passive_ids.size() == 2, "FB23 2 active and 2 passive checkboxes")
+	_expect(not str(picker.selection.feedback).is_empty(), "FB23 third passive checkbox rejected with feedback")
+	var selected_active: Array = picker.selection.active_ids.duplicate()
+	var selected_passive: Array = picker.selection.passive_ids.duplicate()
+	picker.handle_input(_key_event(KEY_ENTER), owner, registry, size)
+	var snapshot := runtime.get_snapshot()
+	_expect(str(snapshot.get("companion_skill_id", "")) == selected_active[0], "FB23 slot 1 reaches runtime")
+	_expect(str(snapshot.get("companion_skill_id_1", "")) == selected_active[1], "FB23 12 arguments slot 2 reaches runtime HUD")
+	var published: Dictionary = snapshot.get("character_info_display_snapshot", {})
+	print("FB23 passive publication: selected=%s ids=%s,%s levels=%s,%s" % [selected_passive, published.get("companion_passive_skill_id", ""), published.get("companion_passive_skill_id_1", ""), published.get("companion_passive_skill_level", 0), published.get("companion_passive_skill_level_1", 0)])
+	for slot in range(2):
+		var suffix := "" if slot == 0 else "_1"
+		_expect(str(published.get("companion_skill_id" + suffix, "")) == selected_active[slot], "FB23 public snapshot active ID slot %d" % slot)
+		_expect(int(published.get("companion_skill_level" + suffix, 0)) == 2 + slot, "FB23 public snapshot active level slot %d" % slot)
+		_expect(str(published.get("companion_passive_skill_id" + suffix, "")) == selected_passive[slot], "FB23 public snapshot passive ID slot %d" % slot)
+		_expect(int(published.get("companion_passive_skill_level" + suffix, 0)) == 1 + slot, "FB23 public snapshot passive level slot %d" % slot)
+	var profile: Object = runtime._current_profile
+	_expect(profile.get_active_skill_level_for_slot(0) == 2 and profile.get_active_skill_level_for_slot(1) == 3, "FB23 independent active levels")
+	_expect(profile.get_passive_skill_id_for_slot(0) == selected_passive[0] and profile.get_passive_skill_id_for_slot(1) == selected_passive[1], "FB23 both passive slots")
+	_expect(profile.get_passive_skill_level_for_slot(1) == 2, "FB23 second passive level")
+	_expect(profile.is_second_active_unlocked(), "FB23 session unlock enabled")
+	_expect(not bool(profile.enhancement_rewards.get("second_active_unlocked", false)), "FB23 session unlock does not change reward store")
+	var saved_run := runtime.export_guardian_run_state()
+	var saved_profile: Dictionary = profile.enhancement_rewards.duplicate(true)
+	for stat in ["hit_gauge_gain", "vitality", "defense", "move_speed"]:
+		var bounds := picker.get_extra_stat_range(stat)
+		var row_y := 118.0 if stat == "hit_gauge_gain" else 142.0
+		if stat == "defense":
+			bounds = Vector3(picker.DEFENSE_OVERRIDE_MIN, picker.DEFENSE_OVERRIDE_MAX, picker.DEFENSE_OVERRIDE_STEP)
+			row_y = picker.DEFENSE_SLIDER_ROW_Y
+		elif stat == "move_speed":
+			bounds = Vector3(picker.MOVE_SPEED_OVERRIDE_MIN, picker.MOVE_SPEED_OVERRIDE_MAX, picker.MOVE_SPEED_OVERRIDE_STEP)
+			row_y = picker.MOVE_SPEED_SLIDER_ROW_Y
+		for value in [bounds.x, bounds.y, -1.0]:
+			picker.toggle(owner)
+			var panel: Rect2 = picker._get_panel_rect(size, picker._get_entries().size())
+			var bar: Rect2 = picker._slider_bar_rect(panel, row_y)
+			var point := bar.position + Vector2(0.01 if value != bounds.y else bar.size.x - 0.01, bar.size.y * 0.5)
+			picker.handle_input(_mouse_click(point), owner, registry, size)
+			if value < 0.0:
+				picker.handle_input(_mouse_click(picker._slider_dec_rect(panel, row_y).get_center()), owner, registry, size)
+			picker.handle_input(_key_event(KEY_ENTER), owner, registry, size)
+			var actual: float = runtime.get_debug_hit_gauge_gain_override() if stat == "hit_gauge_gain" else runtime.get_debug_vitality_override()
+			if stat == "defense":
+				actual = runtime.get_debug_defense_rate_override()
+			elif stat == "move_speed":
+				actual = runtime.get_debug_move_speed_override()
+			_expect(is_equal_approx(actual, value), "FB23 slider %s value=%s" % [stat, value])
+			if value >= 0.0:
+				var live := runtime.get_snapshot()
+				var live_key := "companion_hit_gauge_gain" if stat == "hit_gauge_gain" else "duration_pool_max"
+				var expected: float = value
+				if stat == "defense":
+					live_key = "companion_defense_rate"
+				elif stat == "move_speed":
+					live_key = "companion_patrol_speed_default"
+					expected = float(profile.get_stat("patrol_speed_default", 0.0)) * value
+				_expect(is_equal_approx(float(live.get(live_key, -1)), expected), "FB23 runtime consumes %s" % stat)
+			_expect(runtime.export_guardian_run_state() == saved_run, "FB23 overrides keep serialized guardian stats unchanged")
+			_expect(profile.enhancement_rewards == saved_profile, "FB23 override does not change reward counts")
+	for view_size in [Vector2(2020, 1246), Vector2(1456, 1086)]:
+		var panel: Rect2 = picker._get_panel_rect(view_size, picker._get_entries().size())
+		_expect(Rect2(Vector2.ZERO, view_size).encloses(panel), "FB23 UI-009 full panel fits %s" % view_size)
+		_expect(panel.encloses(picker.get_apply_button_rect_for_tests(view_size)), "FB23 apply button remains visible")
+	picker.toggle(owner)
+	for id in selected_active:
+		picker.selection.toggle_skill(str(id), true)
+	for id in selected_passive:
+		picker.selection.toggle_skill(str(id), false)
+	picker.handle_input(_key_event(KEY_ENTER), owner, registry, size)
+	_expect(profile.get_skill_id(0).is_empty() and profile.get_passive_skill_id_for_slot(0).is_empty(), "FB23 unchecked loadout stays empty")
+	picker.toggle(owner)
+	_expect(picker.selection.active_ids.is_empty() and picker.selection.passive_ids.is_empty(), "FB23 reopen preserves unchecked columns")
+	for id in selected_active:
+		picker.selection.toggle_skill(str(id), true)
+	for id in selected_passive:
+		picker.selection.toggle_skill(str(id), false)
+	picker.handle_input(_key_event(KEY_ENTER), owner, registry, size)
+	_expect(profile.debug_second_active_unlocked, "FB23 reset starts with debug second slot enabled")
+	runtime.set_debug_defense_rate_override(picker.DEFENSE_OVERRIDE_MAX)
+	runtime.set_debug_move_speed_override(picker.MOVE_SPEED_OVERRIDE_MAX)
+	runtime.set_debug_hit_gauge_gain_override(120)
+	runtime.set_debug_vitality_override(200)
+	runtime.reset_for_tests()
+	_expect(runtime.get_debug_hit_gauge_gain_override() < 0 and runtime.get_debug_vitality_override() < 0, "FB23 runtime reset clears overrides")
+	_expect(runtime.get_debug_defense_rate_override() < 0 and runtime.get_debug_appearance_rate_override() < 0 and runtime.get_debug_move_speed_override() < 0, "FB23 runtime reset clears existing stat overrides")
+	_expect(not profile.debug_second_active_unlocked, "FB23 runtime reset clears second-slot debug unlock")
+	_cleanup_debug_fixture(picker, runtime, registry)
+	print("FB23-B1: dual_active=2 dual_passive=2 third_rejected=1 independent_levels=1 stat_roundtrip=1 save_isolated=1 layouts=2")
 
 
 func _find_pet_index(picker: Object, pet_id: String) -> int:

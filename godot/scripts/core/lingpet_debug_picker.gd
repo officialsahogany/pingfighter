@@ -1,13 +1,15 @@
 extends RefCounted
 
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+const DebugSelection := preload("res://scripts/core/lingpet_debug_loadout_selection.gd")
+const OfferStats := preload("res://scripts/tower_ascent/tower_guardian_spring_offer_builder.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
-const COLUMNS := 3
+const COLUMNS := 5
 const CARD_SIZE := Vector2(214.0, 112.0)
 const CARD_GAP := Vector2(14.0, 14.0)
 const PANEL_PADDING := Vector2(28.0, 24.0)
-const HEADER_HEIGHT := 116.0
+const HEADER_HEIGHT := 164.0
 const PANEL_FOOTER_BAND := 8.0
 const SKILL_SECTION_TITLE_BAND := 28.0
 const SKILL_COLUMN_SIDE_PADDING := 12.0
@@ -74,6 +76,9 @@ var selected_defense_rate_override := -1.0
 # (no motion-style routing) to runtime.set_debug_move_speed_override on apply.
 # -1.0 = no override.
 var selected_move_speed_override := -1.0
+var selected_hit_gauge_gain_override := -1.0
+var selected_vitality_override := -1.0
+var selection: Object = DebugSelection.new()
 var _texture_cache: Dictionary = {}
 var _entries_cache: Array = []
 var _entries_cache_ready := false
@@ -83,9 +88,103 @@ var _passive_skill_pool_cache: Dictionary = {}
 var _max_skill_rows_cache := -1
 
 
+func _toggle_cursor_skill(active: bool) -> void:
+	var skill_id := _get_selected_active_skill_id(_get_selected_pet_id()) if active else _get_selected_passive_skill_id(_get_selected_pet_id())
+	selection.toggle_skill(skill_id, active)
+
+
+func _sync_second_skill(owner: Object, pet_id: String, active: bool) -> void:
+	if owner == null:
+		return
+	var prefix := "active" if active else "passive"
+	for key in ["lingpet_loadouts", "ringpet_loadouts", "owned_lingpet_loadouts", "owned_ringpet_loadouts"]:
+		var collection: Variant = owner.get(key)
+		if not collection is Dictionary:
+			continue
+		var loadout: Dictionary = collection.get(pet_id, {})
+		var skill_id := str(loadout.get("second_" + prefix + "_skill_id", ""))
+		if not skill_id.is_empty():
+			selection.toggle_skill(skill_id, active)
+			selection.set_level(skill_id, int(loadout.get("second_" + prefix + "_skill_level", 1)))
+			return
+
+
+func _has_stored_empty_column(owner: Object, pet_id: String, active: bool) -> bool:
+	if owner == null:
+		return false
+	var slot_key := "active_slot_count" if active else "passive_slot_count"
+	for key in ["lingpet_loadouts", "ringpet_loadouts", "owned_lingpet_loadouts", "owned_ringpet_loadouts"]:
+		var collection: Variant = owner.get(key)
+		if collection is Dictionary and collection.has(pet_id):
+			return int(collection[pet_id].get(slot_key, -1)) == 0
+	return false
+
+
+func get_extra_stat_range(stat: String) -> Vector3:
+	if stat == "hit_gauge_gain":
+		return Vector3(OfferStats.HIT_GAUGE_GAIN_MIN, OfferStats.HIT_GAUGE_GAIN_MAX, OfferStats.HIT_GAUGE_GAIN_STEP)
+	return Vector3(OfferStats.VITALITY_MIN, OfferStats.VITALITY_MAX, OfferStats.VITALITY_STEP)
+
+
+func _get_extra_stat_value(stat: String) -> float:
+	return selected_hit_gauge_gain_override if stat == "hit_gauge_gain" else selected_vitality_override
+
+
+func _set_extra_stat_value(stat: String, value: float) -> void:
+	var bounds := get_extra_stat_range(stat)
+	var normalized := -1.0 if value < 0.0 else clampf(value, bounds.x, bounds.y)
+	if stat == "hit_gauge_gain":
+		selected_hit_gauge_gain_override = normalized
+	else:
+		selected_vitality_override = normalized
+
+
+func _handle_extra_stat_input(event: InputEventMouseButton, panel: Rect2) -> bool:
+	for stat in ["hit_gauge_gain", "vitality"]:
+		var row_y := 118.0 if stat == "hit_gauge_gain" else 142.0
+		var bounds := get_extra_stat_range(stat)
+		var value := _get_extra_stat_value(stat)
+		var direction := 0
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			if not Rect2(panel.position + Vector2(22.0, row_y), Vector2(panel.size.x - 44.0, 20.0)).has_point(event.position):
+				continue
+			direction = 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1
+		elif event.button_index == MOUSE_BUTTON_LEFT:
+			if _slider_bar_rect(panel, row_y).has_point(event.position):
+				var bar := _slider_bar_rect(panel, row_y)
+				var ratio := clampf((event.position.x - bar.position.x) / bar.size.x, 0.0, 1.0)
+				_set_extra_stat_value(stat, snappedf(lerpf(bounds.x, bounds.y, ratio), bounds.z))
+				return true
+			if _slider_dec_rect(panel, row_y).has_point(event.position):
+				direction = -1
+			elif _slider_inc_rect(panel, row_y).has_point(event.position):
+				direction = 1
+		if direction == 0:
+			continue
+		if direction > 0:
+			value = bounds.x if value < 0.0 else minf(bounds.y, value + bounds.z)
+		else:
+			value = -1.0 if value <= bounds.x else maxf(bounds.x, value - bounds.z)
+		_set_extra_stat_value(stat, value)
+		return true
+	return false
+
+
+func _draw_extra_stat_slider(canvas: CanvasItem, font: Font, panel: Rect2, stat: String, row_y: float) -> void:
+	var bounds := get_extra_stat_range(stat)
+	var value := _get_extra_stat_value(stat)
+	var label := "기력획득량 강제" if stat == "hit_gauge_gain" else "생명력 강제"
+	_draw_slider_row(canvas, font, panel, row_y, label, value >= 0.0,
+		clampf((value - bounds.x) / (bounds.y - bounds.x), 0.0, 1.0), "기본" if value < 0.0 else "%.0f" % value)
+
+
 func toggle(owner: Object = null) -> void:
 	open = not open
 	if open:
+		selected_defense_rate_override = -1.0
+		selected_move_speed_override = -1.0
+		selected_hit_gauge_gain_override = -1.0
+		selected_vitality_override = -1.0
 		selected_index = _get_pet_index(_get_current_pet_id(owner))
 		hovered_index = -1
 		_sync_skill_selection_to_current_loadout(owner)
@@ -115,7 +214,11 @@ func handle_input(event: InputEvent, owner: Object, registry: Object, view_size:
 		if _is_key(key_event, KEY_ESCAPE):
 			close()
 			return true
-		if _is_key(key_event, KEY_ENTER) or _is_key(key_event, KEY_SPACE):
+		if _is_key(key_event, KEY_SPACE):
+			_toggle_cursor_skill(bool(selection.active_column))
+			_request_owner_redraw(owner)
+			return true
+		if _is_key(key_event, KEY_ENTER):
 			_apply_selected_lingpet(owner, registry)
 			return true
 		if _is_key(key_event, KEY_RIGHT) or _is_key(key_event, KEY_D):
@@ -184,6 +287,9 @@ func handle_input(event: InputEvent, owner: Object, registry: Object, view_size:
 			close()
 			return true
 		var panel_rect_for_defense: Rect2 = _get_panel_rect(view_size, entries.size())
+		if _handle_extra_stat_input(mouse_event, panel_rect_for_defense):
+			_request_owner_redraw(owner)
+			return true
 		if mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP or mouse_event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			var wheel_dir := 1 if mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP else -1
 			if _get_defense_control_row_rect(panel_rect_for_defense).has_point(mouse_event.position):
@@ -232,11 +338,13 @@ func handle_input(event: InputEvent, owner: Object, registry: Object, view_size:
 		var active_skill_hit: int = _get_active_skill_index_at(mouse_event.position, view_size, entries.size())
 		if active_skill_hit >= 0:
 			selected_active_skill_index = active_skill_hit
+			_toggle_cursor_skill(true)
 			_request_owner_redraw(owner)
 			return true
 		var passive_skill_hit: int = _get_passive_skill_index_at(mouse_event.position, view_size, entries.size())
 		if passive_skill_hit >= 0:
 			selected_passive_skill_index = passive_skill_hit
+			_toggle_cursor_skill(false)
 			_request_owner_redraw(owner)
 			return true
 		if _get_apply_button_rect(view_size, entries.size()).has_point(mouse_event.position):
@@ -280,10 +388,12 @@ func draw(canvas: CanvasItem, owner: Object, registry: Object, view_size: Vector
 	canvas.draw_rect(panel_rect, Color(0.72, 0.82, 1.0, 0.86), false, 2.0)
 
 	canvas.draw_string(font, panel_rect.position + Vector2(22.0, 32.0), "F7 \ub9c1\ud3ab \ub514\ubc84\uadf8 \uc120\ud0dd", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 22, Color(0.92, 0.97, 1.0))
-	var info := "현재: %s  /  클릭·숫자: 수호령 선택, Q/E 액티브, Z/X 패시브, R/F 액티브 Lv, V/C 패시브 Lv, Enter 적용" % current_name
+	var info := "현재: %s / Q·E 액티브, Z·X 패시브 커서 · Space·클릭 체크 · R·F / V·C 레벨 · Enter 적용" % current_name
 	canvas.draw_string(font, panel_rect.position + Vector2(22.0, 58.0), info, HORIZONTAL_ALIGNMENT_LEFT, panel_rect.size.x - 44.0, 13, Color(0.74, 0.82, 0.90))
 	_draw_defense_slider(canvas, font, panel_rect)
 	_draw_move_speed_slider(canvas, font, panel_rect)
+	_draw_extra_stat_slider(canvas, font, panel_rect, "hit_gauge_gain", 118.0)
+	_draw_extra_stat_slider(canvas, font, panel_rect, "vitality", 142.0)
 
 	for index in range(entries.size()):
 		_draw_card(canvas, font, _get_card_rect(index, panel_rect), entries[index], index == selected_index, index == hovered_index, current_pet_id, index)
@@ -293,7 +403,7 @@ func draw(canvas: CanvasItem, owner: Object, registry: Object, view_size: Vector
 	_draw_apply_button(canvas, font, _get_apply_button_rect(view_size, entries.size()))
 
 	var footer := "\uc120\ud0dd\ud55c \ub9c1\ud3ab\uc740 \ubcf4\uc720 \ubaa9\ub85d\uacfc \uc804\ud22c \uc2ac\ub86f\uc5d0 \uc989\uc2dc \ub4f1\ub85d\ub418\uace0 \ud604\uc7ac \uc804\ud22c\uc5d0 \ubc14\ub85c \ub4f1\uc7a5\ud569\ub2c8\ub2e4."
-	canvas.draw_string(font, panel_rect.position + Vector2(22.0, panel_rect.size.y - 18.0), footer, HORIZONTAL_ALIGNMENT_LEFT, panel_rect.size.x - 44.0, 12, Color(0.60, 0.68, 0.76))
+	canvas.draw_string(font, panel_rect.position + Vector2(22.0, panel_rect.size.y - 18.0), footer if str(selection.feedback).is_empty() else str(selection.feedback), HORIZONTAL_ALIGNMENT_LEFT, panel_rect.size.x - 44.0, 12, Color(1.0, 0.78, 0.46))
 
 
 func get_card_rect_for_tests(index: int, view_size: Vector2) -> Rect2:
@@ -480,9 +590,9 @@ func _draw_skill_selection(canvas: CanvasItem, font: Font, view_size: Vector2, p
 	_draw_skill_rows(canvas, font, view_size, entry_count, false, passive_pool, selected_passive_skill_index, selected_passive_skill_level)
 
 
-func _draw_skill_rows(canvas: CanvasItem, font: Font, view_size: Vector2, entry_count: int, active_column: bool, pool: Array, selected_skill_index: int, selected_skill_level: int) -> void:
+func _draw_skill_rows(canvas: CanvasItem, font: Font, view_size: Vector2, entry_count: int, active_column: bool, pool: Array, selected_skill_index: int, _selected_skill_level: int) -> void:
 	var column_rect := _get_skill_column_rect(view_size, entry_count, active_column)
-	var label := "액티브 스킬 1개 · R/F 레벨" if active_column else "패시브 스킬 1개 · V/C 레벨"
+	var label := "액티브 스킬 최대 2개 · R/F 레벨" if active_column else "패시브 스킬 최대 2개 · V/C 레벨"
 	canvas.draw_string(font, column_rect.position + Vector2(0.0, 17.0), label, HORIZONTAL_ALIGNMENT_LEFT, column_rect.size.x, 13, Color(0.78, 0.88, 0.96))
 	if pool.is_empty():
 		var disabled_rect := _get_skill_row_rect(view_size, entry_count, active_column, 0)
@@ -493,7 +603,10 @@ func _draw_skill_rows(canvas: CanvasItem, font: Font, view_size: Vector2, entry_
 	for index in range(pool.size()):
 		var skill := pool[index] as Dictionary
 		var row_rect := _get_skill_row_rect(view_size, entry_count, active_column, index)
-		var selected := index == selected_skill_index
+		var skill_id := str(skill.get("id", ""))
+		var selected_ids: Array = selection.active_ids if active_column else selection.passive_ids
+		var slot := selected_ids.find(skill_id)
+		var selected := slot >= 0
 		var row_base := Color(0.12, 0.16, 0.22, 0.94)
 		var row_border := Color(0.28, 0.38, 0.52, 0.82)
 		if selected:
@@ -505,10 +618,12 @@ func _draw_skill_rows(canvas: CanvasItem, font: Font, view_size: Vector2, entry_
 		var cooldown := float(skill.get("cooldown", 0.0))
 		var suffix := (" / %.0f초" % cooldown) if active_column and cooldown > 0.0 else ""
 		var text_color := Color(0.95, 0.99, 1.0) if selected else Color(0.72, 0.80, 0.88)
-		var text_width := row_rect.size.x - (100.0 if selected else 20.0)
-		canvas.draw_string(font, row_rect.position + Vector2(10.0, _row_text_baseline(row_rect)), "%s%s" % [name, suffix], HORIZONTAL_ALIGNMENT_LEFT, text_width, 12, text_color)
-		if selected:
-			_draw_skill_level_controls(canvas, font, view_size, entry_count, active_column, index, selected_skill_level)
+		var text_width := row_rect.size.x - 100.0
+		var check := "[%d] " % (slot + 1) if selected else "[ ] "
+		canvas.draw_string(font, row_rect.position + Vector2(10.0, _row_text_baseline(row_rect)), check + name + suffix, HORIZONTAL_ALIGNMENT_LEFT, text_width, 12, text_color)
+		if index == selected_skill_index and bool(selection.active_column) == active_column:
+			canvas.draw_rect(row_rect.grow(1.0), Color(1.0, 0.82, 0.3), false, 1.0)
+		_draw_skill_level_controls(canvas, font, view_size, entry_count, active_column, index, int(selection.get_level(skill_id)))
 
 
 func _draw_skill_level_controls(canvas: CanvasItem, font: Font, view_size: Vector2, entry_count: int, active_column: bool, row_index: int, level: int) -> void:
@@ -619,14 +734,18 @@ func _apply_selected_lingpet(owner: Object, registry: Object) -> void:
 			pet_id,
 			owner,
 			true,
-			_get_selected_active_skill_id(pet_id),
-			_get_selected_passive_skill_id(pet_id),
+			selection.get_id(true, 0),
+			selection.get_id(false, 0),
 			registry,
-			selected_active_skill_level,
-			selected_passive_skill_level
+			selection.get_level(selection.get_id(true, 0)),
+			selection.get_level(selection.get_id(false, 0)),
+			selection.get_id(true, 1),
+			selection.get_id(false, 1),
+			selection.get_level(selection.get_id(true, 1)),
+			selection.get_level(selection.get_id(false, 1))
 		)
 		# Commit the F7 stat override after the pet is granted (the grant rebuilds
-		# the profile but does not touch these separate override fields). The staged
+		# the profile and clears previous debug overrides). The staged
 		# value routes by motion style — patrol pets force defense_rate, flight pets
 		# force appearance_rate — and the unused channel is cleared so an override
 		# staged for a previous pet type cannot leak across applies.
@@ -639,6 +758,8 @@ func _apply_selected_lingpet(owner: Object, registry: Object) -> void:
 		# every pet, so it is committed unconditionally (no XOR clearing).
 		if runtime.has_method("set_debug_move_speed_override"):
 			runtime.set_debug_move_speed_override(selected_move_speed_override)
+		runtime.set_debug_hit_gauge_gain_override(selected_hit_gauge_gain_override)
+		runtime.set_debug_vitality_override(selected_vitality_override)
 	close()
 	if owner != null and owner.has_method("queue_redraw"):
 		owner.queue_redraw()
@@ -697,21 +818,33 @@ func _select_pet_index(index: int, owner: Object) -> void:
 
 
 func _cycle_active_skill(direction: int) -> void:
+	selection.active_column = true
 	var pool := _get_skill_pool(_get_selected_pet_id(), true)
 	selected_active_skill_index = _cycle_skill_index(selected_active_skill_index, direction, pool.size())
+	selected_active_skill_level = selection.get_level(_get_selected_active_skill_id(_get_selected_pet_id()))
 
 
 func _cycle_passive_skill(direction: int) -> void:
+	selection.active_column = false
 	var pool := _get_skill_pool(_get_selected_pet_id(), false)
 	selected_passive_skill_index = _cycle_skill_index(selected_passive_skill_index, direction, pool.size())
+	selected_passive_skill_level = selection.get_level(_get_selected_passive_skill_id(_get_selected_pet_id()))
 
 
 func _adjust_active_skill_level(direction: int) -> void:
+	selection.active_column = true
+	var skill_id := _get_selected_active_skill_id(_get_selected_pet_id())
+	selected_active_skill_level = selection.get_level(skill_id)
 	selected_active_skill_level = _adjust_skill_level(selected_active_skill_level, direction)
+	selection.set_level(skill_id, selected_active_skill_level)
 
 
 func _adjust_passive_skill_level(direction: int) -> void:
+	selection.active_column = false
+	var skill_id := _get_selected_passive_skill_id(_get_selected_pet_id())
+	selected_passive_skill_level = selection.get_level(skill_id)
 	selected_passive_skill_level = _adjust_skill_level(selected_passive_skill_level, direction)
+	selection.set_level(skill_id, selected_passive_skill_level)
 
 
 func _adjust_skill_level(current_level: int, direction: int) -> int:
@@ -845,6 +978,15 @@ func _sync_skill_selection_to_current_loadout(owner: Object) -> void:
 	selected_passive_skill_index = clampi(passive_index if passive_index >= 0 else 0, 0, max(0, passive_pool.size() - 1))
 	selected_active_skill_level = _get_stored_skill_level(owner, pet_id, true)
 	selected_passive_skill_level = _get_stored_skill_level(owner, pet_id, false)
+	selection.reset()
+	for active in [true, false]:
+		if _has_stored_empty_column(owner, pet_id, active):
+			continue
+		var first_id := _get_selected_active_skill_id(pet_id) if active else _get_selected_passive_skill_id(pet_id)
+		selection.toggle_skill(first_id, active)
+		selection.set_level(first_id, selected_active_skill_level if active else selected_passive_skill_level)
+		_sync_second_skill(owner, pet_id, active)
+	selection.active_column = true
 
 
 func _get_selected_pet_id() -> String:
@@ -1069,12 +1211,18 @@ func _get_skill_level_delta_at(position: Vector2, view_size: Vector2, entry_coun
 	var pool_size := _get_skill_pool(_get_selected_pet_id(), active_column).size()
 	if pool_size <= 0:
 		return 0
-	var row_index := selected_active_skill_index if active_column else selected_passive_skill_index
-	row_index = clampi(row_index, 0, pool_size - 1)
-	if _get_skill_level_minus_rect(view_size, entry_count, active_column, row_index).has_point(position):
-		return -1
-	if _get_skill_level_plus_rect(view_size, entry_count, active_column, row_index).has_point(position):
-		return 1
+	for row_index in range(pool_size):
+		var delta := 0
+		if _get_skill_level_minus_rect(view_size, entry_count, active_column, row_index).has_point(position):
+			delta = -1
+		if _get_skill_level_plus_rect(view_size, entry_count, active_column, row_index).has_point(position):
+			delta = 1
+		if delta != 0:
+			if active_column:
+				selected_active_skill_index = row_index
+			else:
+				selected_passive_skill_index = row_index
+			return delta
 	return 0
 
 

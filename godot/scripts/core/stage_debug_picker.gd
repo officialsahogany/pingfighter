@@ -8,6 +8,7 @@ const StageBossVariantCatalog := preload(
 
 const TowerAscentBossRegistry := preload("res://scripts/tower_ascent/tower_ascent_boss_registry.gd")
 const FloorTitleCatalog := preload("res://scripts/tower_ascent/tower_ascent_floor_title_catalog.gd")
+const NpcModel := preload("res://scripts/core/stage_debug_npc_model.gd")
 
 # Compatibility entry IDs, not a second boss roster. Special floors contain
 # multiple encounter slots but the debug route enters each stage only once.
@@ -15,7 +16,7 @@ const SPECIAL_STAGE_IDS := [10, 11, 12]
 const ROW_HEIGHT := 20.0
 const FLOOR_HEADER_HEIGHT := 20.0
 const PANEL_PADDING := Vector2(28.0, 12.0)
-const HEADER_HEIGHT := 76.0
+const HEADER_HEIGHT := 112.0
 const STAGE_RESET_MODULE_KEYS := [
 	"status_effect_state",
 	"weather_event_state",
@@ -86,10 +87,16 @@ var _entry_offsets: Array[float] = []
 var _floor_offsets: Array[float] = []
 var _content_height := 0.0
 var _scroll_offset := 0.0
+var selected_tab := 0
+var selected_npc_index := 0
+var question_expanded := true
+var npc_rows: Array[Dictionary] = []
+var _npc_model: Object = NpcModel.new()
 
 
 func _init() -> void:
 	_rebuild_model()
+	_rebuild_npc_model()
 
 
 func build_floor_groups(roster: Object = null) -> Array[Dictionary]:
@@ -145,6 +152,7 @@ func toggle(owner: Object = null) -> void:
 	open = not open
 	if open:
 		_rebuild_model()
+		_rebuild_npc_model()
 		selected_index = _get_stage_index(_get_current_stage(owner), _get_current_boss_variant(owner))
 
 
@@ -159,6 +167,21 @@ func is_open() -> bool:
 func handle_input(event: InputEvent, owner: Object, registry: Object, view_size: Vector2) -> bool:
 	if not open:
 		return false
+	if event is InputEventKey and event.pressed and not event.echo:
+		if _is_key(event, KEY_TAB) or _is_key(event, KEY_LEFT) or _is_key(event, KEY_RIGHT):
+			selected_tab = 1 - selected_tab
+			_scroll_offset = 0.0
+			_rebuild_npc_model()
+			return true
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		for tab in range(2):
+			if get_tab_rect(tab, view_size).has_point(event.position):
+				selected_tab = tab
+				_scroll_offset = 0.0
+				_rebuild_npc_model()
+				return true
+	if selected_tab == 1:
+		return _handle_npc_input(event, owner, registry, view_size)
 	if event is InputEventKey:
 		var key_event: InputEventKey = event
 		if not key_event.pressed or key_event.echo:
@@ -169,11 +192,11 @@ func handle_input(event: InputEvent, owner: Object, registry: Object, view_size:
 		if _is_key(key_event, KEY_ENTER) or _is_key(key_event, KEY_SPACE):
 			_apply_selected_stage(owner, registry)
 			return true
-		if _is_key(key_event, KEY_RIGHT) or _is_key(key_event, KEY_D):
+		if _is_key(key_event, KEY_D):
 			_move_selection(1, 0)
 			_ensure_selected_visible(view_size)
 			return true
-		if _is_key(key_event, KEY_LEFT) or _is_key(key_event, KEY_A):
+		if _is_key(key_event, KEY_A):
 			_move_selection(-1, 0)
 			_ensure_selected_visible(view_size)
 			return true
@@ -238,8 +261,16 @@ func draw(canvas: CanvasItem, owner: Object, view_size: Vector2) -> void:
 	canvas.draw_string(font, panel_rect.position + Vector2(22.0, 32.0), "F5 디버그 스테이지 선택", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 22, Color(0.88, 0.97, 1.0))
 	var current_stage: int = _get_current_stage(owner)
 	var current_boss_variant: String = _get_current_boss_variant(owner)
-	var info := "현재 스테이지 %d  /  방향키·WASD 이동, Enter·Space 이동, Esc 취소" % current_stage
+	var info := "현재 스테이지 %d  /  Tab·←→ 탭, ↑↓ 선택, Enter 진입, Esc 취소" % current_stage
 	canvas.draw_string(font, panel_rect.position + Vector2(22.0, 58.0), info, HORIZONTAL_ALIGNMENT_LEFT, panel_rect.size.x - 44.0, 13, Color(0.72, 0.80, 0.88))
+	for tab in range(2):
+		var tab_rect := get_tab_rect(tab, view_size)
+		canvas.draw_rect(tab_rect, Color(0.15, 0.32, 0.42) if selected_tab == tab else Color(0.08, 0.12, 0.18))
+		canvas.draw_rect(tab_rect, Color(0.5, 0.75, 0.9), false, 1.0)
+		canvas.draw_string(font, tab_rect.position + Vector2(0, 21), "전투 노드" if tab == 0 else "NPC 노드", HORIZONTAL_ALIGNMENT_CENTER, tab_rect.size.x, 16)
+	if selected_tab == 1:
+		_draw_npc_rows(canvas, font, view_size)
+		return
 
 	var list_rect := _get_list_rect(panel_rect)
 	for group_index in range(floor_groups.size()):
@@ -295,6 +326,9 @@ func _draw_card(canvas: CanvasItem, font: Font, rect: Rect2, option: Dictionary,
 func _apply_selected_stage(owner: Object, registry: Object) -> void:
 	if owner == null:
 		return
+	var flow := _get_instance(registry, "tower_ascent_flow_owner")
+	if flow != null and flow.has_method("debug_close_npc_node"):
+		flow.debug_close_npc_node()
 	var selected_option: Dictionary = stage_options[selected_index]
 	var stage_id: int = int(selected_option.get("id", 1))
 	var stage1_boss_variant: String = _get_option_stage1_boss_variant(selected_option)
@@ -566,9 +600,10 @@ func _find_stage_variant_index(stage_id: int, boss_variant: String = "dalji") ->
 
 
 func _get_panel_rect(view_size: Vector2) -> Rect2:
+	var content_height := float(npc_rows.size()) * 34.0 if selected_tab == 1 else _content_height
 	var panel_size := Vector2(
 		minf(690.0, view_size.x - 24.0),
-		minf(_content_height + PANEL_PADDING.y * 2.0 + HEADER_HEIGHT + 30.0, view_size.y - 24.0)
+		minf(content_height + PANEL_PADDING.y * 2.0 + HEADER_HEIGHT + 30.0, view_size.y - 24.0)
 	)
 	var pos := (view_size - panel_size) * 0.5
 	return Rect2(Vector2(max(pos.x, 12.0), max(pos.y, 12.0)), panel_size)
@@ -681,6 +716,76 @@ func _safe_owner_get(owner: Object, key: String, fallback: Variant) -> Variant:
 
 func _is_key(key_event: InputEventKey, keycode: int) -> bool:
 	return key_event.keycode == keycode or key_event.physical_keycode == keycode
+
+
+func get_tab_rect(tab: int, view_size: Vector2) -> Rect2:
+	var panel := _get_panel_rect(view_size)
+	return Rect2(panel.position + Vector2(22.0 + float(tab) * 180.0, 72.0), Vector2(170.0, 30.0))
+
+
+func _rebuild_npc_model() -> void:
+	npc_rows = _npc_model.build_rows(question_expanded)
+	selected_npc_index = clampi(selected_npc_index, 0, maxi(0, npc_rows.size() - 1))
+
+
+func get_npc_row_rect(index: int, view_size: Vector2) -> Rect2:
+	var list := _get_list_rect(_get_panel_rect(view_size))
+	return Rect2(list.position + Vector2(0.0, float(index) * 34.0 - _scroll_offset), Vector2(list.size.x, 30.0))
+
+
+func _handle_npc_input(event: InputEvent, owner: Object, registry: Object, view_size: Vector2) -> bool:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if _is_key(event, KEY_ESCAPE):
+			close()
+		elif _is_key(event, KEY_ENTER) or _is_key(event, KEY_SPACE):
+			_apply_selected_npc(owner, registry)
+		elif _is_key(event, KEY_DOWN) or _is_key(event, KEY_S):
+			selected_npc_index = wrapi(selected_npc_index + 1, 0, npc_rows.size())
+		elif _is_key(event, KEY_UP) or _is_key(event, KEY_W):
+			selected_npc_index = wrapi(selected_npc_index - 1, 0, npc_rows.size())
+		var list := _get_list_rect(_get_panel_rect(view_size))
+		_scroll_offset = clampf(_scroll_offset, float(selected_npc_index + 1) * 34.0 - list.size.y, float(selected_npc_index) * 34.0)
+		_scroll_offset = maxf(0.0, _scroll_offset)
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			close()
+		elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			var list := _get_list_rect(_get_panel_rect(view_size))
+			_scroll_offset = clampf(_scroll_offset + (-68.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 68.0), 0.0, maxf(0.0, float(npc_rows.size()) * 34.0 - list.size.y))
+		elif event.button_index == MOUSE_BUTTON_LEFT:
+			var list := _get_list_rect(_get_panel_rect(view_size))
+			for index in range(npc_rows.size()):
+				var rect := get_npc_row_rect(index, view_size)
+				if list.encloses(rect) and rect.has_point(event.position):
+					selected_npc_index = index
+					_apply_selected_npc(owner, registry)
+					return true
+			if not _get_panel_rect(view_size).has_point(event.position):
+				close()
+	return true
+
+
+func _apply_selected_npc(owner: Object, registry: Object) -> void:
+	var row: Dictionary = npc_rows[selected_npc_index]
+	if str(row["kind"]) == "question":
+		question_expanded = not question_expanded
+		_rebuild_npc_model()
+		return
+	if bool(row.get("group", false)):
+		return
+	var flow := _get_instance(registry, "tower_ascent_flow_owner")
+	if flow != null and flow.debug_open_npc_node(str(row["kind"]), str(row.get("event_id", "")), owner, registry):
+		close()
+
+
+func _draw_npc_rows(canvas: CanvasItem, font: Font, view_size: Vector2) -> void:
+	var list := _get_list_rect(_get_panel_rect(view_size))
+	for index in range(npc_rows.size()):
+		var rect := get_npc_row_rect(index, view_size)
+		if not list.encloses(rect):
+			continue
+		canvas.draw_rect(rect, Color(0.14, 0.28, 0.36) if index == selected_npc_index else Color(0.08, 0.12, 0.17))
+		canvas.draw_string(font, rect.position + Vector2(12, 21), str(npc_rows[index]["display_name"]), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24.0, 16)
 
 
 func _get_instance(registry: Object, key: String) -> Object:

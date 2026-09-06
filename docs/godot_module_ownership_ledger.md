@@ -527,6 +527,12 @@ This section is intentionally long; use search to find the nearest owner.
   shared-module detection, and exclusive resource-class policy for dual active
   loadouts. New active skills should register their runtime kind in the catalog
   and keep any legacy id fallback here until old saves no longer need it.
+- `scripts/core/lingpet_debug_loadout_selection.gd`
+  Owns F7 checkbox order and per-skill raw levels. The picker passes both slots
+  to the egg runtime. Session-only second-slot unlock and hit-gauge overrides
+  live on the current profile; vitality uses a separate duration-state instance
+  while the guardian run-state serializer retains the original duration pool.
+  F7 reapplication and runtime resets clear these debug fields.
 - `scripts/lingpet/lingpet_debug_stat_override_state.gd`
   Owns F7 Ringpet debug stat override state and policy: defense-rate override
   clamp / clear, appearance-rate override clamp / clear, move-speed multiplier
@@ -7698,7 +7704,10 @@ This section is intentionally long; use search to find the nearest owner.
   4천왕(11), and 진엔딩(12). It applies `current_stage` immediately,
   syncs `GameSelectionState`, resets the lightweight battle runtime, and
   lets not-yet-ported stages continue through the current stage-router
-  fallback.
+  fallback. Its session-local combat/NPC tabs delegate NPC roster projection to
+  `scripts/core/stage_debug_npc_model.gd` (question event registry, generated graph
+  kinds, and canonical modal localization) and entry to
+  `tower_ascent_flow_owner.debug_open_npc_node()`.
 - `scripts/core/weather_debug_picker.gd`
   Owns the F6 debug weather picker overlay: modal open / close state,
   Korean weather-card layout, hover / click / keyboard selection, the
@@ -11573,6 +11582,8 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
 - `scripts/tower_ascent/tower_ascent_flow_owner.gd` is the stable one-line
   compatibility facade for the default-off generated run-map flow. Its eager
   inheritance chain splits ownership without changing the public API:
+  `tower_ascent_debug_node_progress.gd` owns F5 synthetic NPC entry and teardown,
+  run-economy isolation, forced event lookup, and persistable snapshot protection;
   `tower_ascent_flow_runtime.gd` owns run lifecycle/input/update/draw
   coordination; `tower_ascent_flow_map_overlay_runtime.gd` owns map-overlay
   open/close, pointer drag/zoom, transition fade, and repeated floor reveal;
