@@ -227,7 +227,32 @@ func _verify_selection_state_owns_the_run_seed() -> void:
 
 func _verify_standard_reverse_leg() -> void:
 	TowerAuditionBuildConfig.debug_set_enabled(false)
+	var registry := TowerAscentBossRegistry.new()
+	_expect(TowerAuditionBuildConfig.TEMP_AUDITION_LINEAR_FLOORS == [4, 5, 6, 7], "audition linear floors must retain the literal 4-7 contract")
+	for floor_number: int in [4, 5, 6, 7]:
+		# FB6-9 (3f03519f6): three reserved positions, with only shipped bosses
+		# returned by get_floor_slots(); empty positions must remain null.
+		var raw_slots: Array = TowerAscentBossRegistry.FLOOR_BOSS_SLOTS.get(floor_number, [])
+		_expect(raw_slots.size() == 3, "master gate OFF must preserve three reserved positions on floor %d" % floor_number)
+		var filled_count := 0
+		var empty_count := 0
+		for slot_variant in raw_slots:
+			if slot_variant is Dictionary:
+				filled_count += 1
+			elif slot_variant == null:
+				empty_count += 1
+		_expect(filled_count == 1 and empty_count == 2, "floor %d must retain one Dictionary boss and two null positions" % floor_number)
+		var playable_slots := registry.get_floor_slots(floor_number)
+		_expect(playable_slots.size() == 1, "master gate OFF must expose only the shipped boss on floor %d" % floor_number)
+		for slot in playable_slots:
+			_expect(str(slot.get("status", "")) == "ported", "canonical floor pool must not recreate shell stand-ins")
+			_expect(int(slot.get("slot_floor", 0)) == floor_number, "canonical floor pool must preserve floor ownership")
+	# Inspect the roster before the graph validator can reject legacy shell
+	# entries, so that the reserved-slot counterproof reaches these assertions.
 	var graph := TowerAscentMapGenerator.new().generate_tower(45190)
+	_expect(graph.has("phases"), "master gate OFF must generate the canonical standard graph")
+	if not graph.has("phases"):
+		return
 	_expect(graph.phases[0].floors.size() == 9, "master gate OFF must restore the 9-floor standard phase")
 	_expect(graph.phases[1].floors.size() == 3, "master gate OFF must restore the 10-12 locked phase")
 	_expect(graph.phases[0].get("locked_phase_hints", []).size() == 1, "master gate OFF must restore the standard locked hint")
@@ -236,9 +261,6 @@ func _verify_standard_reverse_leg() -> void:
 		graph.phases[0].initial_route_candidate_ids == graph.phases[0].floors[1].rows[0].node_ids,
 		"master gate OFF must derive and restore the floor-2 opening choices"
 	)
-	var registry := TowerAscentBossRegistry.new()
-	for floor_number in TowerAuditionBuildConfig.TEMP_AUDITION_LINEAR_FLOORS:
-		_expect(registry.get_floor_slots(floor_number).size() == 3, "master gate OFF must preserve every canonical floor pool")
 
 
 func _verify_standard_clear_reuses_existing_owner() -> void:

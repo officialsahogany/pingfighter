@@ -178,6 +178,9 @@ func _verify_real_boot_lifecycle_binds_scene_host() -> void:
 	var host: Node = state.get_mystic_dice_paddle_fx_host()
 	_expect(host != null and host.is_inside_tree() and host.get_parent() == owner, "boot step must create and attach the paddle host under the battle scene")
 	_expect(host != null and host.has_method("sync_state") and host.has_method("get_debug_status"), "bound host should be the real MysticDicePaddleFxHost")
+	if host == null:
+		owner.free()
+		return
 	var attached_child_count := owner.get_child_count()
 	controller.battle_runtime_perk_overlay_prewarmed = false
 	controller.prewarm_runtime_perk_overlay_resources_step(owner, module_getter)
@@ -245,7 +248,13 @@ func _verify_source_contracts() -> void:
 
 	var boot_source := FileAccess.get_file_as_string("res://scripts/core/battle_boot_resource_prewarm_controller.gd")
 	var boot_body := SourceContractFunctionBody.extract(boot_source, "func prewarm_runtime_perk_overlay_resources_step")
-	_expect(boot_body.contains("_ensure_mystic_dice_paddle_fx_host"), "battle boot loading step must own the scene-host attach/bind wiring")
+	var nodes_body := SourceContractFunctionBody.extract(boot_source, "func _finish_runtime_perk_overlay_nodes(")
+	var node_step_body := SourceContractFunctionBody.extract(boot_source, "func _finish_runtime_perk_overlay_node_step(")
+	var dice_body := SourceContractFunctionBody.extract(boot_source, "func _finish_runtime_perk_overlay_icons_and_dice(")
+	_expect(boot_body.contains("_finish_runtime_perk_overlay_nodes(owner, module_getter)"), "battle boot must enter the node finalization owner")
+	_expect(nodes_body.contains("_finish_runtime_perk_overlay_node_step(owner, module_getter)"), "node finalization must enter the budgeted host step")
+	_expect(node_step_body.contains("_finish_runtime_perk_overlay_icons_and_dice(owner, module_getter)"), "budgeted host step must enter the icons-and-dice owner")
+	_expect(dice_body.contains("_ensure_mystic_dice_paddle_fx_host(owner, _get_module(module_getter, \"runtime_perk_state\"))"), "icons-and-dice completion must own scene-host attach/bind wiring")
 
 	var reset_source := FileAccess.get_file_as_string("res://scripts/characters/runtime_perk_reset_state.gd")
 	_expect(reset_source.contains("_reset_mystic_dice_paddle_effect(runtime_state)"), "new-run reset facade should own direct effect cleanup")

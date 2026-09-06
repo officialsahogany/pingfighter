@@ -1,0 +1,23 @@
+﻿[
+    {
+        "Test":  "smasher_overdrive_cutin_smoke",
+        "Exit":  0,
+        "OkMarker":  true,
+        "Seconds":  3.05,
+        "Log":  "before_import_repair_smasher_overdrive_cutin_smoke.log"
+    },
+    {
+        "Test":  "tower_audition_build_smoke",
+        "Exit":  1,
+        "OkMarker":  false,
+        "Seconds":  15.89,
+        "Log":  "before_import_repair_tower_audition_build_smoke.log"
+    },
+    {
+        "Test":  "tower_noncombat_node_background_retention_smoke",
+        "Exit":  1,
+        "OkMarker":  false,
+        "Seconds":  16.42,
+        "Log":  "before_import_repair_tower_noncombat_node_background_retention_smoke.log"
+    }
+]

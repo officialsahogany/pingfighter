@@ -1,0 +1,7 @@
+﻿{
+    "Test":  "game_audio_lingpet_acquisition_audio_owner_smoke",
+    "Exit":  1,
+    "OkMarker":  true,
+    "Seconds":  1.82,
+    "Log":  "acquisition_verbose_1_game_audio_lingpet_acquisition_audio_owner_smoke.log"
+}

@@ -1,0 +1,7 @@
+﻿{
+    "Test":  "stutter_h_loading_frame_count_smoke",
+    "Exit":  0,
+    "OkMarker":  true,
+    "Seconds":  6.5,
+    "Log":  "h_prepared_stutter_h_loading_frame_count_smoke.log"
+}

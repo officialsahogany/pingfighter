@@ -100,7 +100,10 @@ func _verify_owner_boundary() -> bool:
 	if not focused_facade_ready:
 		return false
 	_expect(facade_source.contains("lingpet_acquisition_audio.setup(owner_node, player_factory)"), "eager acquisition setup should delegate")
-	_expect(facade_source.contains("lingpet_acquisition_audio.get_prewarm_stream_paths()"), "acquisition prewarm projection should delegate")
+	var manifest_source := FileAccess.get_file_as_string("res://scripts/audio/game_audio_setup_manifest.gd")
+	_expect(manifest_source.contains("owners.get(\"lingpet_acquisition_audio\").get_prewarm_stream_paths()"), "setup manifest must own acquisition prewarm projection")
+	_expect(facade_source.contains("preload(\"res://scripts/audio/game_audio_setup_manifest.gd\").get_stream_paths(self, step)"), "GameAudio must delegate prewarm projection to the setup manifest")
+	_expect(not facade_source.contains("lingpet_acquisition_audio.get_prewarm_stream_paths()"), "acquisition prewarm projection must not return to the facade")
 	_expect(facade_source.contains("lingpet_acquisition_audio.ensure_player("), "acquisition lazy recovery should delegate")
 	_expect(not facade_source.contains("const LINGPET_ACQUIRE_CUTIN_SOUND_PATH"), "GameAudio should not retain acquisition path constants")
 	_expect(not facade_source.contains("const LINGPET_ACQUIRE_CUTIN_GAIN_DB"), "GameAudio should not retain acquisition gain constants")
@@ -193,6 +196,7 @@ func _verify_production_facade() -> void:
 	spy.played_pitches.clear()
 	spy.play_lingpet_guardian_enhance_roll_loop()
 	_expect(focused_owner.get_player("guardian_enhance_roll_loop").playing, "ROLL facade must start the dedicated loop player")
+	var roll_playback: WeakRef = weakref(focused_owner.get_player("guardian_enhance_roll_loop").get_stream_playback())
 	spy.stop_lingpet_guardian_enhance_cutin_loop()
 	_expect(not focused_owner.get_player("guardian_enhance_roll_loop").playing, "cut-in cleanup facade must stop the ROLL loop")
 	spy.play_lingpet_guardian_enhance_stamp()
@@ -219,6 +223,10 @@ func _verify_production_facade() -> void:
 	var acquire_head_index: int = item_prewarm.find(acquisition_paths[0])
 	var click_voice_index: int = item_prewarm.find("res://assets/sounds/lingpet/lunabi_click_reaction_voice_v1.mp3")
 	_expect(acquire_head_index == prior_index + 1, "global item prewarm should keep acquisition cues after defeat feedback")
+	var expected_cue_ids: Array[String] = []
+	expected_cue_ids.assign(REQUIRED_CUE_IDS)
+	_expect(prior_index >= 0 and acquire_head_index >= 0, "global item prewarm anchors must exist")
+	_expect(item_prewarm.slice(acquire_head_index, acquire_head_index + 6) == _expected_paths(expected_cue_ids), "manifest delegation must project all six acquisition paths in their literal catalog order")
 	_expect(
 		click_voice_index == acquire_head_index + focused_owner.get_cue_ids().size(),
 		"global item prewarm should derive the click-voice anchor from the focused cue count"
@@ -237,6 +245,18 @@ func _verify_production_facade() -> void:
 	await process_frame
 	await process_frame
 	await process_frame
+	# Uncapped SceneTree frames can finish before the audio mixer releases its
+	# stopped generator playback. Observe actual release instead of quitting
+	# while that independent cleanup is still pending.
+	var release_deadline := Time.get_ticks_msec() + 1000
+	while _playback_is_alive(roll_playback) and Time.get_ticks_msec() < release_deadline:
+		await create_timer(0.01).timeout
+	_expect(not _playback_is_alive(roll_playback), "stopped ROLL fixture playback must be released before exit")
+
+
+func _playback_is_alive(playback: WeakRef) -> bool:
+	# Keep get_ref()'s temporary strong reference out of the awaiting frame.
+	return playback != null and playback.get_ref() != null
 
 
 func _expected_paths(cue_ids: Array[String]) -> Array[String]:

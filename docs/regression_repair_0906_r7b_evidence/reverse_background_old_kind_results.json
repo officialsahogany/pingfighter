@@ -1,0 +1,7 @@
+﻿{
+    "Test":  "tower_noncombat_node_background_contract_smoke",
+    "Exit":  1,
+    "OkMarker":  false,
+    "Seconds":  3.69,
+    "Log":  "reverse_background_old_kind_tower_noncombat_node_background_contract_smoke.log"
+}

@@ -247,14 +247,14 @@ func _verify_flow_owner_prewarm_bridge_and_order() -> void:
 	)
 	var resolve_body := _function_body(map_source, "func _resolve_route_target(")
 	var prewarm_index := resolve_body.find("_prewarm_noncombat_node_background(")
-	var modal_kind_index := resolve_body.find(
-		"_resolve_modal_kind_for_graph_node(target_node)"
+	var background_kind_index := resolve_body.find(
+		"_resolve_background_kind_for_graph_node(target_node)"
 	)
 	var transition_index := resolve_body.find("_phase = PHASE_MAP_TRANSITION")
 	_expect(prewarm_index >= 0, "the route-selection production owner must prewarm the chosen noncombat kind")
 	_expect(
-		modal_kind_index >= 0 and prewarm_index > modal_kind_index and transition_index > prewarm_index,
-		"GRT-003: the resolved modal kind must prewarm before MAP_TRANSITION begins"
+		background_kind_index >= 0 and prewarm_index > background_kind_index and transition_index > prewarm_index,
+		"GRT-003: the resolved background kind must prewarm before MAP_TRANSITION begins"
 	)
 
 
@@ -264,11 +264,12 @@ func _verify_snapshot_restore_rewarms_before_surface_use() -> void:
 	)
 	var restore_body := _function_body(snapshot_source, "func restore_snapshot(")
 	_expect(
-		restore_body.find("_resolve_modal_kind_for_graph_node(selected_node)") >= 0,
+		restore_body.find("_resolve_background_kind_for_graph_node(selected_node)") >= 0,
 		"a MAP_TRANSITION snapshot restore must rebuild the selected-node cache"
 	)
 	_expect(
-		restore_body.find("_prewarm_noncombat_node_background(_node_modal_kind)") >= 0,
+		restore_body.find("_resolve_background_kind_for_graph_node(current_node)") >= 0
+		and restore_body.find("_prewarm_noncombat_node_background(background_kind)") >= 0,
 		"a NODE_MODAL snapshot restore must rebuild the current-node cache"
 	)
 

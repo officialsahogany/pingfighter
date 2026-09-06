@@ -433,8 +433,17 @@ func _verify_shared_boss_projectile_authority() -> void:
 		"player_paddle_size": Vector2(155.0, 50.0),
 	}
 	_expect(boss_state.activate(boss_context), "baseline Gaksital boss throw must still activate")
+	_expect_close(boss_state.windup_timer, 48.0, "ED-1 boss throw must reserve a literal 48-frame windup")
+	# ED-1 owns a literal 48-frame stationary throw windup. Check both sides
+	# of the boundary so restoring the old 30-frame spawn cannot pass.
 	boss_state.update_and_collide(30.0, {}, boss_context, {})
-	_expect_eq(boss_state.fans.size(), 1, "baseline boss throw must still launch one normal fan")
+	_expect(boss_state.fans.is_empty(), "boss throw must not spawn at the retired 30-frame windup")
+	boss_state.update_and_collide(17.0, {}, boss_context, {})
+	_expect(boss_state.fans.is_empty(), "boss throw must remain pending through frame 47")
+	boss_state.update_and_collide(1.0, {}, boss_context, {})
+	_expect_eq(boss_state.fans.size(), 1, "boss throw must launch exactly one normal fan at frame 48")
+	if boss_state.fans.size() != 1:
+		return
 	var boss_fan: Dictionary = boss_state.fans[0]
 	_expect_close(float(boss_fan.get("timer", 0.0)), Stage1GaksitalFanProjectileContract.DURATION_FRAMES, "boss throw duration remains shared")
 	_expect_close(Vector2(float(boss_fan.get("vx", 0.0)), float(boss_fan.get("vy", 0.0))).length(), Stage1GaksitalFanProjectileContract.SPEED, "boss projectile speed remains shared", 0.81)

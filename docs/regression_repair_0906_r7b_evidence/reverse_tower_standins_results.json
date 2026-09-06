@@ -1,0 +1,7 @@
+﻿{
+    "Test":  "tower_audition_build_smoke",
+    "Exit":  1,
+    "OkMarker":  false,
+    "Seconds":  12.87,
+    "Log":  "reverse_tower_standins_tower_audition_build_smoke.log"
+}

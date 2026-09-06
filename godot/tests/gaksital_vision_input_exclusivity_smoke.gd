@@ -528,7 +528,13 @@ func _verify_consumer_negative_legs() -> void:
 		{"ball_active": true, "player_skill_input_locked": false, "ball_vel": Vector2.UP * 8.0},
 		{"skill_config": smasher_config}
 	)
-	_expect(not bool(smasher_result.get("activated", false)) and not smasher.is_active(), "Shift Vision must block Smasher overdrive")
+	_expect(not bool(smasher_result.get("activated", false)) and not smasher.is_active(), "Shift Vision must block Smasher overdrive activation")
+	_expect(not bool(smasher_result.get("armed", false)) and not smasher.is_armed(), "Shift Vision must also block Smasher overdrive arming")
+	var blocked_launch := smasher.try_launch_on_player_hit(
+		Vector2.UP * 8.0, {"ball_active": true, "special_gauge": 500.0},
+		{"skill_config": smasher_config, "input_reader": proxy}
+	)
+	_expect(not bool(blocked_launch.get("launched", false)) and not smasher.is_active(), "Shift-filtered paddle contact must not launch Smasher overdrive")
 	var wall_support := ViperWallLeapTestSupport.new()
 	var wall_fixture: Dictionary = wall_support.make_fixture()
 	wall_support.route_once(wall_fixture, filtered)
@@ -733,8 +739,14 @@ func _verify_release_discard_until_release() -> void:
 	var held_after_shift_release := raw_hold.duplicate(true)
 	held_after_shift_release["secondary_action_just_pressed"] = false
 	var drained: Dictionary = proxy.configure_snapshot(null, held_after_shift_release, false).get_snapshot()
-	overdrive.update_input(drained, 1, 500.0, Vector2.ZERO, config, {"skill_config": skill_config})
-	_expect(not overdrive.is_active(), "RMB held across Shift release must not activate Smasher late")
+	var drained_result := overdrive.update_input(drained, 1, 500.0, Vector2.ZERO, config, {"skill_config": skill_config})
+	_expect(not bool(drained_result.get("armed", false)) and not overdrive.is_armed(), "RMB held across Shift release must not arm Smasher late")
+	_expect(not bool(drained_result.get("activated", false)) and not overdrive.is_active(), "RMB held across Shift release must not activate Smasher late")
+	var drained_launch := overdrive.try_launch_on_player_hit(
+		Vector2.UP * 8.0, {"ball_active": true, "special_gauge": 500.0},
+		{"skill_config": skill_config, "input_reader": proxy}
+	)
+	_expect(not bool(drained_launch.get("launched", false)) and not overdrive.is_active(), "held input must remain suppressed at paddle contact after Shift release")
 	var released: Dictionary = proxy.configure_snapshot(null, {"action_just_released": true}, false).get_snapshot()
 	_expect(not bool(released.get("action_just_released", false)), "blocked action release edge must be discarded")
 	_expect(proxy.should_filter_current_snapshot(), "the physical release frame must still route through the proxy")
@@ -743,7 +755,7 @@ func _verify_release_discard_until_release() -> void:
 	_expect(not proxy.should_filter_current_snapshot(), "the frame after release must return to the raw reader")
 	var fresh_press: Dictionary = proxy.configure_snapshot(null, _combat_snapshot(), false).get_snapshot()
 	var fresh_result := overdrive.update_input(fresh_press, 2, 500.0, Vector2.ZERO, config, {"skill_config": skill_config})
-	_expect(bool(fresh_result.get("activated", false)), "a fresh post-release combat chord must work")
+	_verify_armed_paddle_launch(overdrive, fresh_result, fresh_press, skill_config, "fresh post-release chord")
 
 
 func _verify_release_leak_negative_fixture() -> void:
@@ -760,7 +772,8 @@ func _verify_release_leak_negative_fixture() -> void:
 		{"ball_active": true, "player_skill_input_locked": false, "ball_vel": Vector2.UP * 8.0},
 		{"skill_config": skill_config}
 	)
-	_expect(not bool(result.get("activated", false)), "discard-latch counterproof must catch a deferred Smasher edge")
+	_expect(not bool(result.get("armed", false)) and not overdrive.is_armed(), "discard-latch counterproof must catch deferred Smasher arming")
+	_expect(not bool(result.get("activated", false)) and not overdrive.is_active(), "discard-latch counterproof must catch a deferred Smasher activation")
 
 
 func _verify_no_vision_passthrough() -> void:
@@ -775,7 +788,30 @@ func _verify_no_vision_passthrough() -> void:
 		{"ball_active": true, "player_skill_input_locked": false, "ball_vel": Vector2.UP * 8.0},
 		{"skill_config": no_vision}
 	)
-	_expect(bool(result.get("activated", false)) and overdrive.is_active(), "no-Vision policy must preserve the existing Smasher Down+RMB chord")
+	_verify_armed_paddle_launch(overdrive, result, passthrough, no_vision, "no-Vision passthrough chord")
+
+
+func _verify_armed_paddle_launch(
+	overdrive: Object,
+	input_result: Dictionary,
+	snapshot: Dictionary,
+	skill_config: Object,
+	label: String
+) -> void:
+	_expect(bool(input_result.get("armed", false)) and overdrive.is_armed(), "%s must arm overdrive" % label)
+	_expect(not bool(input_result.get("activated", false)) and not overdrive.is_active(), "%s must wait for paddle contact before activation" % label)
+	_expect_eq(float(input_result.get("special_gauge", -1.0)), 500.0, "%s arming must be free" % label)
+	var reader := FakeInputReader.new()
+	reader.snapshot = snapshot
+	var launched: Dictionary = overdrive.try_launch_on_player_hit(
+		Vector2.UP * 8.0,
+		{"ball_active": true, "special_gauge": 500.0, "current_msec": 3},
+		{"skill_config": skill_config, "input_reader": reader}
+	)
+	_expect(bool(launched.get("launched", false)) and overdrive.is_active(), "%s must launch at actual paddle contact" % label)
+	_expect(not overdrive.is_armed(), "%s launch must consume the armed state" % label)
+	_expect_eq(float(launched.get("special_gauge", -1.0)), 499.0, "%s contact must pay the fixture skill cost exactly once" % label)
+	overdrive.reset()
 
 
 func _verify_ui_priority_legs() -> void:

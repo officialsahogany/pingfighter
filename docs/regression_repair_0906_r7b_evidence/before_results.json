@@ -1,0 +1,198 @@
+﻿[
+    {
+        "Test":  "gaksital_vision_fan_throw_smoke",
+        "Exit":  1,
+        "OkMarker":  false,
+        "Seconds":  30.72,
+        "Log":  "before_gaksital_vision_fan_throw_smoke.log"
+    },
+    {
+        "Test":  "gaksital_vision_input_exclusivity_smoke",
+        "Exit":  1,
+        "OkMarker":  false,
+        "Seconds":  35.93,
+        "Log":  "before_gaksital_vision_input_exclusivity_smoke.log"
+    },
+    {
+        "Test":  "game_audio_lingpet_acquisition_audio_owner_smoke",
+        "Exit":  1,
+        "OkMarker":  false,
+        "Seconds":  28.83,
+        "Log":  "before_game_audio_lingpet_acquisition_audio_owner_smoke.log"
+    },
+    {
+        "Test":  "game_audio_perk_fusion_combat_audio_owner_smoke",
+        "Exit":  1,
+        "OkMarker":  false,
+        "Seconds":  14.71,
+        "Log":  "before_game_audio_perk_fusion_combat_audio_owner_smoke.log"
+    },
+    {
+        "Test":  "game_audio_positional_pan_smoke",
+        "Exit":  0,
+        "OkMarker":  true,
+        "Seconds":  12.84,
+        "Log":  "before_game_audio_positional_pan_smoke.log"
+    },
+    {
+        "Test":  "game_audio_smasher_skill_audio_owner_smoke",
+        "Exit":  1,
+        "OkMarker":  false,
+        "Seconds":  15.37,
+        "Log":  "before_game_audio_smasher_skill_audio_owner_smoke.log"
+    },
+    {
+        "Test":  "game_audio_stage_bgm_audio_owner_smoke",
+        "Exit":  0,
+        "OkMarker":  true,
+        "Seconds":  10.71,
+        "Log":  "before_game_audio_stage_bgm_audio_owner_smoke.log"
+    },
+    {
+        "Test":  "game_audio_stage7_akamu_audio_owner_smoke",
+        "Exit":  1,
+        "OkMarker":  false,
+        "Seconds":  9.48,
+        "Log":  "before_game_audio_stage7_akamu_audio_owner_smoke.log"
+    },
+    {
+        "Test":  "game_audio_throw_rng_smoke",
+        "Exit":  0,
+        "OkMarker":  true,
+        "Seconds":  7.02,
+        "Log":  "before_game_audio_throw_rng_smoke.log"
+    },
+    {
+        "Test":  "game_audio_ui_sfx_smoke",
+        "Exit":  0,
+        "OkMarker":  true,
+        "Seconds":  9.05,
+        "Log":  "before_game_audio_ui_sfx_smoke.log"
+    },
+    {
+        "Test":  "game_audio_volume_settings_smoke",
+        "Exit":  1,
+        "OkMarker":  false,
+        "Seconds":  14.94,
+        "Log":  "before_game_audio_volume_settings_smoke.log"
+    },
+    {
+        "Test":  "mystic_dice_active_item_smoke",
+        "Exit":  0,
+        "OkMarker":  true,
+        "Seconds":  16.58,
+        "Log":  "before_mystic_dice_active_item_smoke.log"
+    },
+    {
+        "Test":  "mystic_dice_display_projection_smoke",
+        "Exit":  0,
+        "OkMarker":  true,
+        "Seconds":  27.78,
+        "Log":  "before_mystic_dice_display_projection_smoke.log"
+    },
+    {
+        "Test":  "mystic_dice_modal_commit_smoke",
+        "Exit":  1,
+        "OkMarker":  false,
+        "Seconds":  21.9,
+        "Log":  "before_mystic_dice_modal_commit_smoke.log"
+    },
+    {
+        "Test":  "mystic_dice_modal_flow_smoke",
+        "Exit":  0,
+        "OkMarker":  true,
+        "Seconds":  4.79,
+        "Log":  "before_mystic_dice_modal_flow_smoke.log"
+    },
+    {
+        "Test":  "mystic_dice_modal_input_smoke",
+        "Exit":  0,
+        "OkMarker":  true,
+        "Seconds":  3.04,
+        "Log":  "before_mystic_dice_modal_input_smoke.log"
+    },
+    {
+        "Test":  "mystic_dice_offer_rotation_smoke",
+        "Exit":  0,
+        "OkMarker":  true,
+        "Seconds":  4.4,
+        "Log":  "before_mystic_dice_offer_rotation_smoke.log"
+    },
+    {
+        "Test":  "mystic_dice_overlay_renderer_smoke",
+        "Exit":  0,
+        "OkMarker":  true,
+        "Seconds":  1.98,
+        "Log":  "before_mystic_dice_overlay_renderer_smoke.log"
+    },
+    {
+        "Test":  "mystic_dice_paddle_effect_smoke",
+        "Exit":  1,
+        "OkMarker":  false,
+        "Seconds":  6.76,
+        "Log":  "before_mystic_dice_paddle_effect_smoke.log"
+    },
+    {
+        "Test":  "mystic_dice_stat_apply_smoke",
+        "Exit":  0,
+        "OkMarker":  true,
+        "Seconds":  6.66,
+        "Log":  "before_mystic_dice_stat_apply_smoke.log"
+    },
+    {
+        "Test":  "mystic_dice_state_smoke",
+        "Exit":  0,
+        "OkMarker":  true,
+        "Seconds":  14.43,
+        "Log":  "before_mystic_dice_state_smoke.log"
+    },
+    {
+        "Test":  "smasher_overdrive_ball_trail_renderer_smoke",
+        "Exit":  0,
+        "OkMarker":  true,
+        "Seconds":  10.81,
+        "Log":  "before_smasher_overdrive_ball_trail_renderer_smoke.log"
+    },
+    {
+        "Test":  "smasher_overdrive_cutin_smoke",
+        "Exit":  1,
+        "OkMarker":  true,
+        "Seconds":  10.69,
+        "Log":  "before_smasher_overdrive_cutin_smoke.log"
+    },
+    {
+        "Test":  "smasher_overdrive_runtime_smoke",
+        "Exit":  0,
+        "OkMarker":  true,
+        "Seconds":  4.49,
+        "Log":  "before_smasher_overdrive_runtime_smoke.log"
+    },
+    {
+        "Test":  "smasher_overdrive_voice_smoke",
+        "Exit":  0,
+        "OkMarker":  true,
+        "Seconds":  11.79,
+        "Log":  "before_smasher_overdrive_voice_smoke.log"
+    },
+    {
+        "Test":  "tower_audition_build_smoke",
+        "Exit":  1,
+        "OkMarker":  false,
+        "Seconds":  30.61,
+        "Log":  "before_tower_audition_build_smoke.log"
+    },
+    {
+        "Test":  "tower_noncombat_node_background_contract_smoke",
+        "Exit":  1,
+        "OkMarker":  false,
+        "Seconds":  13.02,
+        "Log":  "before_tower_noncombat_node_background_contract_smoke.log"
+    },
+    {
+        "Test":  "tower_noncombat_node_background_retention_smoke",
+        "Exit":  1,
+        "OkMarker":  false,
+        "Seconds":  17.9,
+        "Log":  "before_tower_noncombat_node_background_retention_smoke.log"
+    }
+]

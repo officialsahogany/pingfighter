@@ -1,0 +1,7 @@
+﻿{
+    "Test":  "mystic_dice_paddle_effect_smoke",
+    "Exit":  1,
+    "OkMarker":  false,
+    "Seconds":  4.83,
+    "Log":  "reverse_dice_missing_host_mystic_dice_paddle_effect_smoke.log"
+}

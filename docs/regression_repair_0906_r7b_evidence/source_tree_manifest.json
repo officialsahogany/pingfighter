@@ -1,0 +1,38 @@
+{
+  "MeasuredAt": "2026-09-07T02:17:14.567030+09:00",
+  "Tree": "D:\\worktrees\\r7b-stale-seals-20260906",
+  "Bytes": 7257869554,
+  "GB": 7.257869554,
+  "GiB": 6.759417759254575,
+  "FileCount": 21663,
+  "Sources": [
+    {
+      "Path": "godot/tests/gaksital_vision_fan_throw_smoke.gd",
+      "Sha256": "59203561e25eb0613cec15633c2fb731d651e68d53cdb6f1624a2463b32d0084"
+    },
+    {
+      "Path": "godot/tests/gaksital_vision_input_exclusivity_smoke.gd",
+      "Sha256": "bff96586a798e2260c675f9dfa7e71641144157055cffbc491ceaa30a797724e"
+    },
+    {
+      "Path": "godot/tests/game_audio_lingpet_acquisition_audio_owner_smoke.gd",
+      "Sha256": "2a7e7d5296f1f587b0626029c6ecefd1afd0ad327cd646e66083a85d3c5a4540"
+    },
+    {
+      "Path": "godot/tests/game_audio_stage7_akamu_audio_owner_smoke.gd",
+      "Sha256": "96014036ede6cec034b68aef896c182d669da73027dbf36ade6b10529f4540bd"
+    },
+    {
+      "Path": "godot/tests/mystic_dice_paddle_effect_smoke.gd",
+      "Sha256": "43a73480ad0865a5a298dd45265a8f4d58d86ccb9fe1408964057541d908dbc3"
+    },
+    {
+      "Path": "godot/tests/tower_audition_build_smoke.gd",
+      "Sha256": "9d965f8f9604b621f58745de873cdbba6e004663915602bcb8d05db771dc6b07"
+    },
+    {
+      "Path": "godot/tests/tower_noncombat_node_background_contract_smoke.gd",
+      "Sha256": "fb02fb0269918b69d5f51090711092d3cdf2192b3b03bc04b8346385e34780d8"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+﻿{
+    "Test":  "gaksital_vision_input_exclusivity_smoke",
+    "Exit":  1,
+    "OkMarker":  false,
+    "Seconds":  4.41,
+    "Log":  "reverse_input_immediate_gaksital_vision_input_exclusivity_smoke.log"
+}

@@ -1,0 +1,273 @@
+{
+  "Base": "b13911a97fb20f962f0ef096c914c9474fbeb0ef",
+  "OwnerCount": 28,
+  "EffectiveBeforeGreen": 16,
+  "AfterGreen": 23,
+  "NewRed": [],
+  "BaselineRedRemaining": [
+    "game_audio_perk_fusion_combat_audio_owner_smoke",
+    "game_audio_smasher_skill_audio_owner_smoke",
+    "game_audio_volume_settings_smoke",
+    "mystic_dice_modal_commit_smoke",
+    "tower_noncombat_node_background_retention_smoke"
+  ],
+  "Seals": [
+    {
+      "Test": "gaksital_vision_fan_throw_smoke",
+      "Before": {
+        "Test": "gaksital_vision_fan_throw_smoke",
+        "Exit": 1,
+        "OkMarker": false,
+        "Seconds": 30.72,
+        "Log": "before_gaksital_vision_fan_throw_smoke.log"
+      },
+      "After": {
+        "Test": "gaksital_vision_fan_throw_smoke",
+        "Exit": 0,
+        "OkMarker": true,
+        "Seconds": 3.92,
+        "Log": "after_gaksital_vision_fan_throw_smoke.log"
+      }
+    },
+    {
+      "Test": "gaksital_vision_input_exclusivity_smoke",
+      "Before": {
+        "Test": "gaksital_vision_input_exclusivity_smoke",
+        "Exit": 1,
+        "OkMarker": false,
+        "Seconds": 35.93,
+        "Log": "before_gaksital_vision_input_exclusivity_smoke.log"
+      },
+      "After": {
+        "Test": "gaksital_vision_input_exclusivity_smoke",
+        "Exit": 0,
+        "OkMarker": true,
+        "Seconds": 4,
+        "Log": "after_gaksital_vision_input_exclusivity_smoke.log"
+      }
+    },
+    {
+      "Test": "game_audio_lingpet_acquisition_audio_owner_smoke",
+      "Before": {
+        "Test": "game_audio_lingpet_acquisition_audio_owner_smoke",
+        "Exit": 1,
+        "OkMarker": false,
+        "Seconds": 28.83,
+        "Log": "before_game_audio_lingpet_acquisition_audio_owner_smoke.log"
+      },
+      "After": {
+        "Test": "game_audio_lingpet_acquisition_audio_owner_smoke",
+        "Exit": 0,
+        "OkMarker": true,
+        "Seconds": 2.06,
+        "Log": "after_game_audio_lingpet_acquisition_audio_owner_smoke.log"
+      }
+    },
+    {
+      "Test": "game_audio_stage7_akamu_audio_owner_smoke",
+      "Before": {
+        "Test": "game_audio_stage7_akamu_audio_owner_smoke",
+        "Exit": 1,
+        "OkMarker": false,
+        "Seconds": 9.48,
+        "Log": "before_game_audio_stage7_akamu_audio_owner_smoke.log"
+      },
+      "After": {
+        "Test": "game_audio_stage7_akamu_audio_owner_smoke",
+        "Exit": 0,
+        "OkMarker": true,
+        "Seconds": 1.61,
+        "Log": "after_game_audio_stage7_akamu_audio_owner_smoke.log"
+      }
+    },
+    {
+      "Test": "mystic_dice_paddle_effect_smoke",
+      "Before": {
+        "Test": "mystic_dice_paddle_effect_smoke",
+        "Exit": 1,
+        "OkMarker": false,
+        "Seconds": 6.76,
+        "Log": "before_mystic_dice_paddle_effect_smoke.log"
+      },
+      "After": {
+        "Test": "mystic_dice_paddle_effect_smoke",
+        "Exit": 0,
+        "OkMarker": true,
+        "Seconds": 3.51,
+        "Log": "after_mystic_dice_paddle_effect_smoke.log"
+      }
+    },
+    {
+      "Test": "tower_audition_build_smoke",
+      "Before": {
+        "Test": "tower_audition_build_smoke",
+        "Exit": 1,
+        "OkMarker": false,
+        "Seconds": 15.89,
+        "Log": "before_import_repair_tower_audition_build_smoke.log"
+      },
+      "After": {
+        "Test": "tower_audition_build_smoke",
+        "Exit": 0,
+        "OkMarker": true,
+        "Seconds": 11.98,
+        "Log": "after_tower_final_tower_audition_build_smoke.log"
+      }
+    },
+    {
+      "Test": "tower_noncombat_node_background_contract_smoke",
+      "Before": {
+        "Test": "tower_noncombat_node_background_contract_smoke",
+        "Exit": 1,
+        "OkMarker": false,
+        "Seconds": 13.02,
+        "Log": "before_tower_noncombat_node_background_contract_smoke.log"
+      },
+      "After": {
+        "Test": "tower_noncombat_node_background_contract_smoke",
+        "Exit": 0,
+        "OkMarker": true,
+        "Seconds": 3.48,
+        "Log": "after_tower_noncombat_node_background_contract_smoke.log"
+      }
+    }
+  ],
+  "Counterproofs": [
+    {
+      "Fixture": "reverse_fan_30",
+      "Test": "gaksital_vision_fan_throw_smoke",
+      "Exit": 1,
+      "OkMarker": false,
+      "Seconds": 3.46,
+      "Log": "reverse_fan_30_gaksital_vision_fan_throw_smoke.log",
+      "Assertions": [
+        "ERROR: ED-1 boss throw must reserve a literal 48-frame windup: expected 48.0000, got 30.0000",
+        "ERROR: boss throw must not spawn at the retired 30-frame windup",
+        "ERROR: boss throw must remain pending through frame 47",
+        "ERROR: boss throw duration remains shared: expected 180.0000, got 162.0000"
+      ]
+    },
+    {
+      "Fixture": "reverse_input_immediate",
+      "Test": "gaksital_vision_input_exclusivity_smoke",
+      "Exit": 1,
+      "OkMarker": false,
+      "Seconds": 4.41,
+      "Log": "reverse_input_immediate_gaksital_vision_input_exclusivity_smoke.log",
+      "Assertions": [
+        "ERROR: fresh post-release chord must arm overdrive",
+        "ERROR: fresh post-release chord must wait for paddle contact before activation",
+        "ERROR: fresh post-release chord must launch at actual paddle contact",
+        "ERROR: fresh post-release chord contact must pay the fixture skill cost exactly once: expected 499.0, got -1.0",
+        "ERROR: no-Vision passthrough chord must arm overdrive",
+        "ERROR: no-Vision passthrough chord must wait for paddle contact before activation",
+        "ERROR: no-Vision passthrough chord must launch at actual paddle contact",
+        "ERROR: no-Vision passthrough chord contact must pay the fixture skill cost exactly once: expected 499.0, got -1.0"
+      ]
+    },
+    {
+      "Fixture": "reverse_acquisition_facade",
+      "Test": "game_audio_lingpet_acquisition_audio_owner_smoke",
+      "Exit": 1,
+      "OkMarker": false,
+      "Seconds": 1.55,
+      "Log": "reverse_acquisition_facade_game_audio_lingpet_acquisition_audio_owner_smoke.log",
+      "Assertions": [
+        "ERROR: setup manifest must own acquisition prewarm projection",
+        "ERROR: acquisition prewarm projection must not return to the facade"
+      ]
+    },
+    {
+      "Fixture": "reverse_akamu_facade",
+      "Test": "game_audio_stage7_akamu_audio_owner_smoke",
+      "Exit": 1,
+      "OkMarker": false,
+      "Seconds": 1.54,
+      "Log": "reverse_akamu_facade_game_audio_stage7_akamu_audio_owner_smoke.log",
+      "Assertions": [
+        "ERROR: setup manifest must own Stage 7 Akamu prewarm projection",
+        "ERROR: Stage 7 Akamu prewarm projection must not return to the facade"
+      ]
+    },
+    {
+      "Fixture": "reverse_dice_old_owner",
+      "Test": "mystic_dice_paddle_effect_smoke",
+      "Exit": 1,
+      "OkMarker": false,
+      "Seconds": 4.23,
+      "Log": "reverse_dice_old_owner_mystic_dice_paddle_effect_smoke.log",
+      "Assertions": [
+        "ERROR: icons-and-dice completion must own scene-host attach/bind wiring"
+      ]
+    },
+    {
+      "Fixture": "reverse_tower_standins",
+      "Test": "tower_audition_build_smoke",
+      "Exit": 1,
+      "OkMarker": false,
+      "Seconds": 12.87,
+      "Log": "reverse_tower_standins_tower_audition_build_smoke.log",
+      "Assertions": [
+        "ERROR: floor 4 must retain one Dictionary boss and two null positions",
+        "ERROR: master gate OFF must expose only the shipped boss on floor 4",
+        "ERROR: canonical floor pool must not recreate shell stand-ins",
+        "ERROR: master gate OFF must generate the canonical standard graph"
+      ]
+    },
+    {
+      "Fixture": "reverse_background_old_kind",
+      "Test": "tower_noncombat_node_background_contract_smoke",
+      "Exit": 1,
+      "OkMarker": false,
+      "Seconds": 3.69,
+      "Log": "reverse_background_old_kind_tower_noncombat_node_background_contract_smoke.log",
+      "Assertions": [
+        "ERROR: GRT-003: the resolved background kind must prewarm before MAP_TRANSITION begins"
+      ]
+    },
+    {
+      "Fixture": "reverse_dice_missing_host",
+      "Test": "mystic_dice_paddle_effect_smoke",
+      "Exit": 1,
+      "OkMarker": false,
+      "Seconds": 4.83,
+      "Log": "reverse_dice_missing_host_mystic_dice_paddle_effect_smoke.log",
+      "Assertions": [
+        "ERROR: boot step must create and attach the paddle host under the battle scene",
+        "ERROR: bound host should be the real MysticDicePaddleFxHost",
+        "ERROR: icons-and-dice completion must own scene-host attach/bind wiring"
+      ]
+    },
+    {
+      "Fixture": "reverse_background_late_prewarm",
+      "Test": "tower_noncombat_node_background_contract_smoke",
+      "Exit": 1,
+      "OkMarker": false,
+      "Seconds": 3.41,
+      "Log": "reverse_background_late_prewarm_tower_noncombat_node_background_contract_smoke.log",
+      "Assertions": [
+        "ERROR: GRT-003: the resolved background kind must prewarm before MAP_TRANSITION begins"
+      ]
+    },
+    {
+      "Fixture": "reverse_input_discard",
+      "Test": "gaksital_vision_input_exclusivity_smoke",
+      "Exit": 1,
+      "OkMarker": false,
+      "Seconds": 4.23,
+      "Log": "reverse_input_discard_gaksital_vision_input_exclusivity_smoke.log",
+      "Assertions": [
+        "ERROR: discard-latch counterproof must catch deferred Smasher arming"
+      ]
+    }
+  ],
+  "AcquisitionCleanupGreenRuns": 5,
+  "EffectiveBeforeSources": [
+    "before_results.json",
+    "before_import_repair_results.json"
+  ],
+  "EffectiveAfterSources": [
+    "after_results.json",
+    "after_tower_final_results.json"
+  ]
+}
