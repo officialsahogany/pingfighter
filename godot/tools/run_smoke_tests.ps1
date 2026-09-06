@@ -98,6 +98,7 @@ function Invoke-GodotSmoke {
             "-StderrPath", "`"$stderrPath`"",
             "-ExitCodePath", "`"$exitCodePath`""
         )
+        Assert-MeasurementLaneFree -OperationName "Godot smoke test launch"
         $process = Start-Process `
             -FilePath $powerShellExe `
             -ArgumentList $arguments `

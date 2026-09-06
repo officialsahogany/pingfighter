@@ -74,6 +74,7 @@ function Invoke-WarningScanChunk {
     $previousErrorActionPreference = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
+        Assert-MeasurementLaneFree -OperationName "Godot warning scan chunk launch"
         $chunkOutput = & $godotPath @godotArgs 2>&1
         $chunkExitCode = $LASTEXITCODE
     }

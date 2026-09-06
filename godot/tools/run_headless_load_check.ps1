@@ -38,6 +38,7 @@ try {
         # Keep a later engine-level fallback so a broken coordinator cannot hang
         # this wrapper forever; the marker check below proves the fallback was not
         # the path that ended a successful run.
+        Assert-MeasurementLaneFree -OperationName "Godot headless load process launch"
         $output = & $godotPath --headless --path $ProjectPath --log-file $checkLogPath --quit-after 1320 -- --ringpia-headless-load-quit-after=1200 --ringpia-headless-sync-prewarm 2>&1
         $exitCode = $LASTEXITCODE
     }

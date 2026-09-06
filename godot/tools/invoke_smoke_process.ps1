@@ -15,6 +15,8 @@ param(
     [string]$ExitCodePath
 )
 
+. (Join-Path $PSScriptRoot "assert_no_interactive_godot_game.ps1")
+
 $ErrorActionPreference = "Continue"
 $exitCode = 1
 $process = $null
@@ -31,6 +33,9 @@ try {
     $startInfo.RedirectStandardError = $true
     $process = [System.Diagnostics.Process]::new()
     $process.StartInfo = $startInfo
+    # A suite may have passed its initial check before another session acquired
+    # the lane. Recheck in the child immediately before creating Godot.
+    Assert-MeasurementLaneFree -OperationName "Godot smoke process launch"
     if (-not $process.Start()) {
         throw "Failed to start Godot smoke process"
     }
@@ -45,6 +50,12 @@ try {
     [System.IO.File]::WriteAllText($StderrPath, $stderrText, $utf8NoBom)
 }
 catch {
+    # Windows PowerShell 5.1 fragments native stderr across NativeCommandError
+    # records, so the caller cannot recover this message from its log. Persist
+    # the raw reason beside the exit code for lane-guard verification.
+    try {
+        [System.IO.File]::WriteAllText($ExitCodePath + '.reason.txt', [string]$_.Exception.Message, [System.Text.UTF8Encoding]::new($false))
+    } catch {}
     Write-Error $_
 }
 finally {
