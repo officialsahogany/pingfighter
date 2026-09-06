@@ -84,15 +84,15 @@ func _init() -> void:
 	_expect(texture.get_size().x >= 160.0 and texture.get_size().y >= 80.0, "Stage 2 speed defense texture should be usable")
 	var skillcard_texture: Texture2D = ProjectResourceLoader.load_texture("res://assets/sprites/hud/stage2_speed_defense_skillcard_imagegen_v3.png")
 	_expect(skillcard_texture != null, "Stage 2 speed defense skill card texture should load")
-	var run_left_texture: Texture2D = ProjectResourceLoader.load_texture("res://assets/sprites/stage2/stage2_boss_run_left_angled_autosprite_v1_16f.png")
-	var run_right_texture: Texture2D = ProjectResourceLoader.load_texture("res://assets/sprites/stage2/stage2_boss_run_right_angled_autosprite_v1_16f.png")
-	var attack_texture: Texture2D = ProjectResourceLoader.load_texture("res://assets/sprites/stage2/stage2_boss_attack_front_paddle_autosprite_v1_16f.png")
-	_expect(run_left_texture != null, "Stage 2 angled left run sheet should load")
-	_expect(run_right_texture != null, "Stage 2 angled right run sheet should load")
+	var run_left_texture: Texture2D = ProjectResourceLoader.load_texture("res://assets/sprites/stage2/cheongringwi/stage2_cheongringwi_walk_left_8f_autosprite_v10_4x2.png")
+	var run_right_texture: Texture2D = ProjectResourceLoader.load_texture("res://assets/sprites/stage2/cheongringwi/stage2_cheongringwi_walk_right_8f_autosprite_v10_4x2.png")
+	var attack_texture: Texture2D = ProjectResourceLoader.load_texture("res://assets/sprites/stage2/cheongringwi/stage2_cheongringwi_attack_8f_autosprite_v10_4x2.png")
+	_expect(run_left_texture != null, "Stage 2 accepted left walk sheet should load")
+	_expect(run_right_texture != null, "Stage 2 accepted right walk sheet should load")
 	_expect(attack_texture != null, "Stage 2 front paddle attack sheet should load")
-	_expect(run_left_texture.get_size() == Vector2(2048.0, 2048.0), "Stage 2 angled left run sheet should be a 4x4 512px sheet")
-	_expect(run_right_texture.get_size() == Vector2(2048.0, 2048.0), "Stage 2 angled right run sheet should be a 4x4 512px sheet")
-	_expect(attack_texture.get_size() == Vector2(2048.0, 2048.0), "Stage 2 front paddle attack sheet should be a 4x4 512px sheet")
+	_expect(run_left_texture.get_size() == Vector2(2048.0, 1024.0), "Stage 2 accepted left walk sheet should be a 4x2 512px sheet")
+	_expect(run_right_texture.get_size() == Vector2(2048.0, 1024.0), "Stage 2 accepted right walk sheet should be a 4x2 512px sheet")
+	_expect(attack_texture.get_size() == Vector2(2048.0, 1024.0), "Stage 2 front paddle attack sheet should be a 4x2 512px sheet")
 	var stage2_textures: Dictionary = BattleResources.new().load_all({
 		"current_stage": 2,
 		"include_all_stages": false,
@@ -101,7 +101,7 @@ func _init() -> void:
 	_expect(stage2_textures.get("boss_attack_sheet", null) is Texture2D, "Stage 2 resources should expose the attack sheet")
 	var sprite_context: Dictionary = EffectsSpriteContextBuilder.new().build_context(stage2_textures, "smasher")
 	_expect(bool(sprite_context.get("boss_has_hit_sprite", false)), "Stage 2 attack sheet should arm boss hit animation")
-	_expect(int(sprite_context.get("boss_hit_frame_count", 0)) == 16, "Stage 2 attack sheet should animate over 16 hit frames")
+	_expect(int(sprite_context.get("boss_hit_frame_count", 0)) == 8, "Stage 2 attack sheet should animate over 8 accepted hit frames")
 
 	var state: Object = Stage2BossSkillState.new()
 	var audio := FakeAudio.new()
