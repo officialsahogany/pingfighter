@@ -544,7 +544,7 @@ static func _draw_level_badge(
 	rect: Rect2,
 	skill: Dictionary,
 	scale_factor: float,
-	accent: Color,
+	_accent: Color,
 	border_width: float
 ) -> void:
 	var layout := get_level_badge_layout_for_tests(
@@ -557,7 +557,6 @@ static func _draw_level_badge(
 		return
 	var badge_rect: Rect2 = layout.get("badge_rect", Rect2())
 	canvas.draw_rect(badge_rect, Color(0.025, 0.04, 0.065, 0.92), true)
-	canvas.draw_rect(badge_rect, Color(accent.r, accent.g, accent.b, 0.88), false, maxf(1.0, scale_factor))
 	CharacterInfoOverlayTextLineCache.draw_string_cached(
 		canvas,
 		ThemeDB.fallback_font,

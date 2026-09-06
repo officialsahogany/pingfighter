@@ -469,6 +469,9 @@ env:
     res://tests/serin_chest_click_runtime_smoke.gd
     res://tests/character_select_live2d_touch_cursor_smoke.gd
     res://tests/feedback19_guardian_star_compression_smoke.gd
+    res://tests/feedback23_a_character_text_smoke.gd
+    res://tests/feedback23_a_pillar_and_badge_smoke.gd
+    res://tests/feedback23_a_dialogue_pointer_smoke.gd
     res://tests/warp_gate_entry_flash_smoke.gd
 
 jobs:

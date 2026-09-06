@@ -49,6 +49,7 @@ var _selection := 1
 var _pressed_decision := -1
 var _pressed_pointer_surface_id := ""
 var _dialogue_pointer_armed := false
+var _dialogue_pointer_region := -1
 var _offer_snapshot: Dictionary = {}
 var _rpg_dialogue: Object = TowerRpgDialogueState.new()
 
@@ -177,10 +178,8 @@ func begin_dialogue_press(
 	position: Vector2,
 	view_size: Vector2 = BASE_VIEW_SIZE
 ) -> bool:
-	_dialogue_pointer_armed = (
-		is_interactive_dialogue_phase()
-		and _rpg_dialogue.get_input_rect(view_size).has_point(position)
-	)
+	_dialogue_pointer_region = int(_rpg_dialogue.get_pointer_region(position, view_size, _dialogue_reserved_rects(view_size)))
+	_dialogue_pointer_armed = is_interactive_dialogue_phase() and _dialogue_pointer_region >= 0
 	return _dialogue_pointer_armed
 
 
@@ -191,10 +190,17 @@ func release_dialogue_press(
 	var activated: bool = bool(
 		is_interactive_dialogue_phase()
 		and _dialogue_pointer_armed
-		and _rpg_dialogue.get_input_rect(view_size).has_point(position)
+		and _dialogue_pointer_region == int(_rpg_dialogue.get_pointer_region(position, view_size, _dialogue_reserved_rects(view_size)))
 	)
 	_dialogue_pointer_armed = false
 	return activated
+
+
+func _dialogue_reserved_rects(view_size: Vector2) -> Array[Rect2]:
+	var rects := TowerRewardCardSpec.build_node_row_rects(view_size, 2)
+	rects.append(_scale_rect(ACCEPT_RECT, view_size))
+	rects.append(_scale_rect(DECLINE_RECT, view_size))
+	return rects
 
 
 func move_selection(direction: int) -> bool:

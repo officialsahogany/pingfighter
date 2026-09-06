@@ -39,6 +39,7 @@ var _result_action_id := ""
 var _fire_hovered := false
 var _fire_pressed := false
 var _dialogue_pointer_armed := false
+var _dialogue_pointer_region := -1
 var _route_ready := false
 var _rpg_dialogue: Object = TowerRpgDialogueState.new()
 
@@ -192,10 +193,8 @@ func begin_dialogue_press(
 	position: Vector2,
 	view_size: Vector2 = BASE_VIEW_SIZE
 ) -> bool:
-	_dialogue_pointer_armed = (
-		is_dialogue_phase()
-		and _rpg_dialogue.get_input_rect(view_size).has_point(position)
-	)
+	_dialogue_pointer_region = int(_rpg_dialogue.get_pointer_region(position, view_size, _dialogue_reserved_rects(view_size)))
+	_dialogue_pointer_armed = is_dialogue_phase() and _dialogue_pointer_region >= 0
 	return _dialogue_pointer_armed
 
 
@@ -206,10 +205,17 @@ func release_dialogue_press(
 	var activated: bool = bool(
 		is_dialogue_phase()
 		and _dialogue_pointer_armed
-		and _rpg_dialogue.get_input_rect(view_size).has_point(position)
+		and _dialogue_pointer_region == int(_rpg_dialogue.get_pointer_region(position, view_size, _dialogue_reserved_rects(view_size)))
 	)
 	_dialogue_pointer_armed = false
 	return activated
+
+
+func _dialogue_reserved_rects(view_size: Vector2) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	for rect in CHOICE_RECTS:
+		rects.append(_scale_rect(rect, view_size))
+	return rects
 
 
 func advance(delta: float) -> bool:

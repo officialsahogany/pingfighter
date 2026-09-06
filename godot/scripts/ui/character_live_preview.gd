@@ -1891,51 +1891,68 @@ func _draw_nameplate(accent: Color, _glow: Color) -> void:
 	var compact: bool = size.y < 240.0
 	var left: float = size.x * 0.06
 	var base_y: float = min(size.y - (46.0 if compact else 116.0), _stage_floor_y() + size.y * 0.10)
-	var name_size := 24 if compact else 34
-	var chip_font_size := 11
+	var text_width := size.x * 0.925 - left
+	if not compact and nameplate_show_description and not description.is_empty() and size.x >= 520.0:
+		var description_left := _nameplate_description_left()
+		if size.x * 0.925 - description_left >= 190.0:
+			text_width = minf(text_width, description_left - left - 30.0)
+	var name_size := CharacterSelectLayout.fitted_font_size(font, display_name, text_width, 28 if compact else 40, 24 if compact else 34)
+	display_name = CharacterSelectLayout.ellipsized_text(font, display_name, text_width, name_size)
+	var chip_font_size := 13
+	label = CharacterSelectLayout.ellipsized_text(font, label, text_width - 18.0, chip_font_size)
 	var chip_text_size := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, chip_font_size)
-	var chip_rect := Rect2(Vector2(left, base_y - 22.0), Vector2(chip_text_size.x + 18.0, 20.0))
+	var chip_rect := Rect2(Vector2(left, base_y - 26.0), Vector2(chip_text_size.x + 18.0, 24.0))
 	draw_rect(chip_rect, Color(accent.r, accent.g, accent.b, 0.16))
 	draw_rect(chip_rect, Color(accent.r, accent.g, accent.b, 0.80), false, 1.0)
 	_draw_centered_text(font, label, chip_rect.get_center() + Vector2(0.0, -1.0), chip_font_size, Color(0.90, 1.0, 1.0, 0.96))
 	_draw_left_text(font, display_name, Vector2(left, base_y + 6.0), name_size, Color(1.0, 1.0, 1.0, 0.98))
 	if not compact:
-		var sub_y: float = base_y + 6.0 + float(name_size) + 12.0
+		# Font descent grows with the title. Reserve measured glyph bounds
+		# before the smaller subtitle instead of assuming a fixed 12px gap.
+		var sub_y: float = base_y + 6.0 + float(name_size) + font.get_descent(name_size) + font.get_ascent(13) - 13.0 + 6.0
 		if latin_name != "":
-			_draw_left_text(font, latin_name, Vector2(left, sub_y), 11, Color(accent.r, accent.g, accent.b, 0.74))
-			sub_y += 17.0
+			_draw_left_text(font, CharacterSelectLayout.ellipsized_text(font, latin_name, text_width, 13), Vector2(left, sub_y), 13, Color(accent.r, accent.g, accent.b, 0.74))
+			sub_y += font.get_height(13) + 4.0
 		# Affiliation lives in the restored full-body rail's AFFILIATION row
 		# (D7 개정) — draw it here only when the screen reports no rail.
 		if affiliation != "" and nameplate_show_affiliation:
-			_draw_left_text(font, affiliation, Vector2(left, sub_y), 11, Color(0.62, 0.68, 0.76, 0.78))
+			_draw_left_text(font, CharacterSelectLayout.ellipsized_text(font, affiliation, text_width, 13), Vector2(left, sub_y), 13, Color(0.62, 0.68, 0.76, 0.78))
 		if nameplate_show_description:
 			_draw_nameplate_description(font, description, accent, base_y)
+
+
+func _nameplate_description_left() -> float:
+	return maxf(size.x * 0.39, size.x * 0.06 + 250.0)
 
 
 func _draw_nameplate_description(font: Font, description: String, accent: Color, base_y: float) -> void:
 	if description == "" or size.x < 520.0:
 		return
-	var description_left := maxf(size.x * 0.39, size.x * 0.06 + 250.0)
+	var description_left := _nameplate_description_left()
 	var description_right := size.x * 0.925
 	var description_width := description_right - description_left
 	if description_width < 190.0:
 		return
 	var description_top := maxf(_character_bottom_cutline_y() + 34.0, base_y - 10.0)
 	var available_height := size.y - description_top - 20.0
-	var max_lines := 2 if available_height >= 42.0 else 1
+	var description_size := 17
+	while description_size > 15 and CharacterSelectLayout.wrapped_text_lines(font, description, description_width, description_size, 3).size() > 2:
+		description_size -= 1
+	var line_step := ceilf(float(description_size) * 1.5)
+	var max_lines := mini(2, int(floorf(available_height / line_step)))
 	if max_lines <= 0:
 		return
 	var lines: Array[String] = CharacterSelectLayout.wrapped_text_lines(
 		font,
 		description,
 		description_width,
-		14,
+		description_size,
 		max_lines
 	)
 	if lines.is_empty():
 		return
 	var rule_x := description_left - 20.0
-	var rule_height := minf(48.0, float(lines.size()) * 21.0 + 5.0)
+	var rule_height := minf(available_height, float(lines.size()) * line_step + 5.0)
 	draw_line(
 		Vector2(rule_x, description_top - 2.0),
 		Vector2(rule_x, description_top - 2.0 + rule_height),
@@ -1948,8 +1965,8 @@ func _draw_nameplate_description(font: Font, description: String, accent: Color,
 		_draw_left_text(
 			font,
 			lines[line_index],
-			Vector2(description_left, description_top + float(line_index) * 21.0),
-			14,
+			Vector2(description_left, description_top + float(line_index) * line_step),
+			description_size,
 			Color(0.82, 0.78, 0.66, 0.94)
 		)
 

@@ -294,8 +294,9 @@ func _verify_radius_and_anchor_contract() -> void:
 		Vector2(760.0, 750.0),
 		{"height": 750.0}
 	)
-	_expect(layout.get("right_center", Vector2.ZERO) == Vector2(1420.0, 835.0), "player dash-orb anchor should stay fixed")
-	_expect(layout.get("boss_right_top_center", Vector2.ZERO) == Vector2(1420.0, 235.0), "boss dash-orb anchor should stay fixed")
+	var column_x := 580.0 + 760.0 + Stage1PillarUiLayout.PILLAR_UI_SIDE_MARGIN + Stage1PillarUiLayout.PILLAR_ORB_RADIUS_BASE
+	_expect(layout.get("right_center", Vector2.ZERO) == Vector2(column_x, 835.0), "player dash-orb anchor must follow the shared pillar layout")
+	_expect(layout.get("boss_right_top_center", Vector2.ZERO) == Vector2(column_x, 235.0), "boss dash-orb anchor must follow the shared pillar layout")
 	_expect(is_equal_approx(float(layout.get("orb_radius", 0.0)), 55.0), "live dash-orb radius should stay 55px")
 
 

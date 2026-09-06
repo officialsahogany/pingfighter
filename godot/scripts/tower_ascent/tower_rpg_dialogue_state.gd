@@ -117,6 +117,17 @@ func get_input_rect(view_size: Vector2 = BASE_VIEW_SIZE) -> Rect2:
 	return _scale_rect(DIALOGUE_BOX_RECT, view_size)
 
 
+func get_pointer_region(position: Vector2, view_size: Vector2, reserved_rects: Array[Rect2]) -> int:
+	if not Rect2(Vector2.ZERO, view_size).has_point(position):
+		return -1
+	# Reserve controls even during typing. Crossing between the dialogue box
+	# and the surrounding background is a drag, not a click on either surface.
+	for rect in reserved_rects:
+		if rect.has_point(position):
+			return -1
+	return 0 if get_input_rect(view_size).has_point(position) else 1
+
+
 func build_visual_model(view_size: Vector2 = BASE_VIEW_SIZE) -> Dictionary:
 	var full_text := _current_line()
 	var speaker_name := get_speaker_name()

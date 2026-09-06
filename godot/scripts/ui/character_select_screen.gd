@@ -46,9 +46,10 @@ const LEAGUE_BUTTONS := [
 ]
 const CHARACTER_SELECT_SIGNATURE_SKILL_COUNT := 3
 const FULL_BODY_RAIL_DOKKAEBI_WISP_COUNT := 2
-const FULL_BODY_INFO_SECTION_FONT_SIZE := 14
-const FULL_BODY_INFO_LABEL_FONT_SIZE := 12
-const FULL_BODY_INFO_VALUE_FONT_SIZE := 14
+const FULL_BODY_INFO_SECTION_FONT_SIZE := 17
+const FULL_BODY_INFO_LABEL_FONT_SIZE := 14
+const FULL_BODY_INFO_VALUE_FONT_SIZE := 17
+const FULL_BODY_ART_MIN_HEIGHT := 120.0
 
 # 환격전 Phase 1: selection chrome owns a restrained ink / bronze /
 # dokkaebi-fire palette. Character data colors stay untouched because they
@@ -129,6 +130,9 @@ var portrait_textures: Dictionary = {}
 var selected_index: int = 0
 var hovered_index: int = -1
 var hovered_skill_index: int = -1
+var _skill_tooltip_draw_rect := Rect2()
+var _full_body_art_rect := Rect2()
+var _full_body_info_rows_drawn := 0
 var hover_lifts: Array = []
 var hover_scales: Array = []
 var card_rects: Dictionary = {}
@@ -1429,14 +1433,15 @@ func _draw_header(view_size: Vector2) -> void:
 	var title_pos := Vector2(column.position.x + 12.0, 54.0)
 	if not desktop:
 		title_pos = Vector2(34.0, 36.0)
-	var title_size := 30 if desktop else 24
+	var title_size := 36 if desktop else 28
 	draw_rect(Rect2(title_pos + Vector2(-12.0, 5.0), Vector2(3.0, float(title_size) + 5.0)), Color(CHROME_GOLD.r, CHROME_GOLD.g, CHROME_GOLD.b, 0.82))
-	_draw_text_left(font, LanguageSettings.translate_text("캐릭터 선택"), title_pos, title_size, Color(1.0, 1.0, 1.0, 0.98))
+	var title_width := column.size.x - 24.0 if desktop else _language_button_rect(view_size).position.x - title_pos.x - 16.0
+	_draw_text_left_fitted(font, LanguageSettings.translate_text("캐릭터 선택"), title_pos, title_width, title_size, 30 if desktop else 24, Color(1.0, 1.0, 1.0, 0.98))
 	var subtitle := "SELECT YOUR CHARACTER"
 	var subtitle_pos := title_pos + Vector2(0.0, float(title_size) + 8.0)
-	_draw_text_left(font, subtitle, subtitle_pos, 11, Color(0.67, 0.62, 0.50, 0.78))
+	_draw_text_left(font, subtitle, subtitle_pos, 13, Color(0.67, 0.62, 0.50, 0.78))
 	if desktop:
-		var subtitle_size := font.get_string_size(subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11)
+		var subtitle_size := font.get_string_size(subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13)
 		var rule_y := subtitle_pos.y + 7.0
 		var rule_start := subtitle_pos.x + subtitle_size.x + 14.0
 		if rule_start < view_size.x * 0.42:
@@ -1500,7 +1505,7 @@ func _draw_character_card(index: int, rect: Rect2) -> void:
 	if selected:
 		draw_rect(Rect2(name_band.position + Vector2(6.0, 12.0), Vector2(3.0, 10.0)), Color(accent.r, accent.g, accent.b, 0.95))
 	var character_name := str(character.get("character_name", character.get("name", "")))
-	_draw_text_center(font, character_name, Vector2(rect.get_center().x, rect.end.y - 17.0), 15, Color.WHITE if unlocked else Color(0.78, 0.82, 0.88, 0.90))
+	_draw_text_center_fitted(font, character_name, Vector2(rect.get_center().x, rect.end.y - 17.0), rect.size.x - 14.0, 18, 15, Color.WHITE if unlocked else Color(0.78, 0.82, 0.88, 0.90))
 	_draw_roster_seal(rect, index, accent, selected, unlocked)
 
 
@@ -1536,7 +1541,7 @@ func _draw_character_card_horizontal(index: int, rect: Rect2, character: Diction
 		draw_circle(glow_center, rect.size.y * 0.30, Color(accent.r, accent.g, accent.b, 0.20 if unlocked else 0.07))
 	var text_left: float = rect.position.x + rect.size.x * 0.50
 	var character_name := str(character.get("character_name", character.get("name", "")))
-	_draw_text_left(font, character_name, Vector2(text_left, rect.get_center().y - 26.0), 18, Color.WHITE if unlocked else Color(0.76, 0.80, 0.86, 0.88))
+	_draw_text_left_fitted(font, character_name, Vector2(text_left, rect.get_center().y - 28.0), rect.end.x - text_left - 8.0, 22, 18, Color.WHITE if unlocked else Color(0.76, 0.80, 0.86, 0.88))
 	var role_text := str(character.get("role", ""))
 	if role_text.strip_edges() != "":
 		var glyph_center := Vector2(text_left + 5.0, rect.get_center().y + 16.0)
@@ -1576,10 +1581,10 @@ func _get_roster_card_box(fill: Color, border: Color, border_width: int) -> Styl
 
 func _role_tag_draw_spec(role_text: String, max_width: float) -> Dictionary:
 	# Localized role names vary widely in width (Codex G1 review memo) —
-	# shrink 10 -> 9px before ellipsizing so the tag never bleeds off-card.
+	# Prefer 12px, preserving the previous 9px floor before ellipsizing.
 	var font := ThemeDB.fallback_font
 	var trimmed := role_text.strip_edges()
-	for candidate_size_value in [10, 9]:
+	for candidate_size_value in [12, 11, 10, 9]:
 		var candidate_size := int(candidate_size_value)
 		if font.get_string_size(trimmed, HORIZONTAL_ALIGNMENT_LEFT, -1.0, candidate_size).x <= max_width:
 			return {"text": trimmed, "font_size": candidate_size}
@@ -1654,7 +1659,7 @@ func _draw_full_body_rail(view_size: Vector2) -> void:
 		_draw_difficulty(Vector2(header_left, inner.position.y + SCROLL_OVERHANG_HEADER_RESERVE + 10.0), int(character.get("difficulty_stars", 1)), accent)
 		# Labeled sections (reference rhythm): icons without their labels read
 		# as floating decorations.
-		_draw_text_left(font, LanguageSettings.translate_text("대표 스킬"), Vector2(header_left, inner.position.y + SCROLL_OVERHANG_HEADER_RESERVE + 38.0), 12, Color(0.72, 0.67, 0.55, 0.90))
+		_draw_text_left(font, LanguageSettings.translate_text("대표 스킬"), Vector2(header_left, inner.position.y + SCROLL_OVERHANG_HEADER_RESERVE + 38.0), 14, Color(0.72, 0.67, 0.55, 0.90))
 		var icon_row_y: float = inner.position.y + SCROLL_OVERHANG_HEADER_RESERVE + 60.0
 		_draw_skill_icons(Rect2(Vector2(header_left, icon_row_y), Vector2(header_width, 82.0)), selected_index, character, accent, glow)
 		header_height = SCROLL_OVERHANG_HEADER_RESERVE + 60.0 + 82.0 + 14.0
@@ -1698,19 +1703,19 @@ func _draw_info_panel(rect: Rect2) -> void:
 	# Row budget: blocks that would overflow the panel rect are dropped
 	# top-down instead of bleeding over the action bar / card column below.
 	var blocks := _info_panel_visible_blocks(rect, layout, unlocked)
-	_draw_text_line_block(font, _layout_string_lines(layout, "role_lines"), layout.get("role_top_left", rect.position), 14, Color(accent.r, accent.g, accent.b, 0.94), 18.0)
+	_draw_text_line_block(font, _layout_string_lines(layout, "role_lines"), layout.get("role_top_left", rect.position), 17, Color(accent.r, accent.g, accent.b, 0.94), 22.0)
 	if bool(blocks.get("name", false)):
 		_draw_text_left(font, character_name, layout.get("name_top_left", rect.position), int(layout.get("name_font_size", 31)), Color.WHITE)
 		_draw_badge(layout.get("badge_top_left", rect.position), character_class_name, accent)
 	if bool(blocks.get("tagline", false)):
-		_draw_text_line_block(font, _layout_string_lines(layout, "tagline_lines"), layout.get("tagline_top_left", rect.position), 17, Color(0.88, 0.92, 0.97, 0.98), 22.0)
+		_draw_text_line_block(font, _layout_string_lines(layout, "tagline_lines"), layout.get("tagline_top_left", rect.position), 20, Color(0.88, 0.92, 0.97, 0.98), 26.0)
 	if bool(blocks.get("description", false)):
-		_draw_text_line_block(font, _layout_string_lines(layout, "description_lines"), layout.get("description_top_left", rect.position), 14, Color(0.78, 0.75, 0.67, 0.96), 20.0)
+		_draw_text_line_block(font, _layout_string_lines(layout, "description_lines"), layout.get("description_top_left", rect.position), 17, Color(0.78, 0.75, 0.67, 0.96), 25.0)
 	if bool(blocks.get("difficulty", false)):
 		_draw_difficulty(layout.get("difficulty_top_left", rect.position), int(character.get("difficulty_stars", 1)), accent)
 	if unlocked:
 		if bool(blocks.get("skills", false)):
-			_draw_text_left(font, LanguageSettings.translate_text("대표 스킬"), layout.get("skills_label_top_left", rect.position), 13, Color(0.78, 0.73, 0.62, 0.92))
+			_draw_text_left(font, LanguageSettings.translate_text("대표 스킬"), layout.get("skills_label_top_left", rect.position), 15, Color(0.78, 0.73, 0.62, 0.92))
 			_draw_skill_icons(layout.get("skill_rect", Rect2()), selected_index, character, accent, glow)
 		else:
 			skill_icon_rects.clear()
@@ -1761,12 +1766,12 @@ func _draw_seal_badge(rect: Rect2, title: String, hint: String, compact: bool) -
 	draw_line(seal_center + Vector2(-seal_half, 0.0), seal_center + Vector2(seal_half, 0.0), Color(0.96, 0.76, 0.52, 0.70), 1.0)
 	var text_left := seal_center.x + seal_radius + (5.0 if compact else 12.0)
 	if compact:
-		var title_size := 8 if rect.size.y < 22.0 else 10
-		_draw_text_left(font, title, Vector2(text_left, rect.get_center().y - float(title_size) * 0.62), title_size, Color(0.92, 0.82, 0.62, 0.96))
+		var title_size := 10 if rect.size.y < 22.0 else 12
+		_draw_text_left_fitted(font, title, Vector2(text_left, rect.get_center().y - float(title_size) * 0.62), rect.end.x - text_left - 4.0, title_size, 8 if rect.size.y < 22.0 else 10, Color(0.92, 0.82, 0.62, 0.96))
 		return
-	_draw_text_left(font, title, Vector2(text_left, rect.position.y + 10.0), 14, Color(0.94, 0.82, 0.58, 0.98))
+	_draw_text_left_fitted(font, title, Vector2(text_left, rect.position.y + 10.0), rect.end.x - text_left - 8.0, 17, 14, Color(0.94, 0.82, 0.58, 0.98))
 	if hint.strip_edges() != "":
-		_draw_text_left(font, hint, Vector2(text_left, rect.position.y + 38.0), 11, Color(0.76, 0.72, 0.63, 0.90))
+		_draw_text_left_fitted(font, hint, Vector2(text_left, rect.position.y + 38.0), rect.end.x - text_left - 8.0, 13, 11, Color(0.76, 0.72, 0.63, 0.90))
 
 
 func _draw_stats(origin: Vector2, max_width: float, character: Dictionary) -> void:
@@ -1868,8 +1873,9 @@ func _badge_size(font: Font, label: String, font_size: int) -> Vector2:
 
 func _draw_difficulty(top_left: Vector2, stars: int, accent: Color) -> void:
 	var font := ThemeDB.fallback_font
-	_draw_text_left(font, LanguageSettings.translate_text("난이도"), top_left, 13, Color(0.82, 0.88, 0.94, 0.90))
-	var star_x := top_left.x + 52.0
+	var label := LanguageSettings.translate_text("난이도")
+	_draw_text_left(font, label, top_left, 15, Color(0.82, 0.88, 0.94, 0.90))
+	var star_x := top_left.x + font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15).x + 14.0
 	for star_index in range(3):
 		var filled: bool = star_index < int(clamp(stars, 0, 3))
 		var star_color := Color(accent.r, accent.g, accent.b, 0.96) if filled else Color(0.50, 0.58, 0.66, 0.55)
@@ -1905,6 +1911,7 @@ func _draw_skill_icons(rect: Rect2, character_index: int, character: Dictionary,
 
 
 func _draw_skill_hover_tooltip(view_size: Vector2) -> void:
+	_skill_tooltip_draw_rect = Rect2()
 	if hovered_skill_index < 0:
 		return
 	if selected_index < 0 or selected_index >= characters.size():
@@ -1927,17 +1934,17 @@ func _draw_skill_hover_tooltip(view_size: Vector2) -> void:
 	var meta := _format_skill_meta(skill_data)
 	var use_text := str(skill_data.get("how_to_use", "")).strip_edges()
 	var description := str(skill_data.get("description", "")).strip_edges()
-	var title_lines: Array[String] = _get_wrapped_text_lines(font, title, text_width, 17, 2)
-	var meta_lines: Array[String] = _get_wrapped_text_lines(font, meta, text_width, 12, 1)
-	var use_lines: Array[String] = _get_wrapped_text_lines(font, use_text, text_width, 12, 2)
-	var desc_lines: Array[String] = _get_wrapped_text_lines(font, description, text_width, 13, 5)
-	var height := 22.0 + float(title_lines.size()) * 21.0
+	var title_lines: Array[String] = _get_wrapped_text_lines(font, title, text_width, 20, 2)
+	var meta_lines: Array[String] = _get_wrapped_text_lines(font, meta, text_width, 14, 1)
+	var use_lines: Array[String] = _get_wrapped_text_lines(font, use_text, text_width, 14, 2)
+	var desc_lines: Array[String] = _get_wrapped_text_lines(font, description, text_width, 15, 5)
+	var height := 22.0 + float(title_lines.size()) * 25.0
 	if not meta_lines.is_empty():
-		height += float(meta_lines.size()) * 16.0 + 2.0
+		height += float(meta_lines.size()) * 19.0 + 2.0
 	if not use_lines.is_empty():
-		height += float(use_lines.size()) * 16.0 + 4.0
+		height += float(use_lines.size()) * 19.0 + 4.0
 	if not desc_lines.is_empty():
-		height += 8.0 + float(desc_lines.size()) * 18.0
+		height += 13.0 + float(desc_lines.size()) * 22.0
 	height += 10.0
 	var pos := Vector2(anchor_rect.end.x + 14.0, anchor_rect.position.y - 12.0)
 	if pos.x + width > view_size.x - 18.0:
@@ -1945,23 +1952,24 @@ func _draw_skill_hover_tooltip(view_size: Vector2) -> void:
 	pos.x = clamp(pos.x, 18.0, max(18.0, view_size.x - width - 18.0))
 	pos.y = clamp(pos.y, 18.0, max(18.0, view_size.y - height - 18.0))
 	var tooltip_rect := Rect2(pos, Vector2(width, height))
+	_skill_tooltip_draw_rect = tooltip_rect
 	draw_rect(tooltip_rect.grow(7.0), Color(skill_color.r, skill_color.g, skill_color.b, 0.10))
 	draw_rect(tooltip_rect, Color(0.010, 0.012, 0.009, 0.97))
 	draw_rect(tooltip_rect, Color(skill_color.r, skill_color.g, skill_color.b, 0.86), false, 1.5)
 	draw_rect(tooltip_rect.grow(-5.0), Color(1.0, 1.0, 1.0, 0.07), false, 1.0)
 	var y: float = tooltip_rect.position.y + 12.0
-	y = _draw_text_line_block(font, title_lines, Vector2(tooltip_rect.position.x + 12.0, y), 17, Color.WHITE, 21.0)
+	y = _draw_text_line_block(font, title_lines, Vector2(tooltip_rect.position.x + 12.0, y), 20, Color.WHITE, 25.0)
 	if not meta_lines.is_empty():
 		y += 2.0
-		y = _draw_text_line_block(font, meta_lines, Vector2(tooltip_rect.position.x + 12.0, y), 12, Color(skill_color.r, skill_color.g, skill_color.b, 0.94), 16.0)
+		y = _draw_text_line_block(font, meta_lines, Vector2(tooltip_rect.position.x + 12.0, y), 14, Color(skill_color.r, skill_color.g, skill_color.b, 0.94), 19.0)
 	if not use_lines.is_empty():
 		y += 4.0
-		y = _draw_text_line_block(font, use_lines, Vector2(tooltip_rect.position.x + 12.0, y), 12, Color(0.83, 0.91, 1.0, 0.92), 16.0)
+		y = _draw_text_line_block(font, use_lines, Vector2(tooltip_rect.position.x + 12.0, y), 14, Color(0.83, 0.91, 1.0, 0.92), 19.0)
 	if not desc_lines.is_empty():
 		y += 7.0
 		draw_line(Vector2(tooltip_rect.position.x + 12.0, y), Vector2(tooltip_rect.end.x - 12.0, y), Color(skill_color.r, skill_color.g, skill_color.b, 0.26), 1.0)
 		y += 6.0
-		_draw_text_line_block(font, desc_lines, Vector2(tooltip_rect.position.x + 12.0, y), 13, Color(0.84, 0.89, 0.95, 0.96), 18.0)
+		_draw_text_line_block(font, desc_lines, Vector2(tooltip_rect.position.x + 12.0, y), 15, Color(0.84, 0.89, 0.95, 0.96), 22.0)
 
 
 func _get_skill_preview_data(character: Dictionary, icon_index: int) -> Dictionary:
@@ -2018,6 +2026,8 @@ func _draw_text_line_block(font: Font, lines: Array[String], top_left: Vector2, 
 
 
 func _draw_full_body_live2d_panel(rect: Rect2, character_index: int, character: Dictionary, accent: Color) -> void:
+	_full_body_art_rect = Rect2()
+	_full_body_info_rows_drawn = 0
 	_ensure_cache_dictionaries()
 	if rect.size.x <= 1.0 or rect.size.y <= 1.0:
 		return
@@ -2036,7 +2046,10 @@ func _draw_full_body_live2d_panel(rect: Rect2, character_index: int, character: 
 	# fallback for long localized affiliations) so the art card can size to
 	# the true remaining space.
 	var rows := _full_body_microstat_rows(character)
-	var value_left: float = content_left + 72.0
+	var label_width := 72.0
+	for row_value in rows:
+		label_width = maxf(label_width, font.get_string_size(LanguageSettings.translate_text(str(row_value.get("label", ""))), HORIZONTAL_ALIGNMENT_LEFT, -1.0, FULL_BODY_INFO_LABEL_FONT_SIZE).x + 16.0)
+	var value_left: float = content_left + label_width
 	var value_column_width: float = content_right - value_left
 	var row_specs: Array = []
 	var rows_band := 0.0
@@ -2045,20 +2058,27 @@ func _draw_full_body_live2d_panel(rect: Rect2, character_index: int, character: 
 		for row_value in rows:
 			var row: Dictionary = row_value
 			var value_text := str(row.get("value", ""))
-			var value_font_size := CharacterSelectLayout.fitted_font_size(font, value_text, value_column_width, FULL_BODY_INFO_VALUE_FONT_SIZE, 11)
+			var value_font_size := CharacterSelectLayout.fitted_font_size(font, value_text, value_column_width, FULL_BODY_INFO_VALUE_FONT_SIZE, 12)
 			var single_line: bool = font.get_string_size(value_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, value_font_size).x <= value_column_width
-			var row_height := 26.0 if single_line else 44.0
+			var row_height := 32.0 if single_line else 52.0
 			if not single_line:
-				value_font_size = CharacterSelectLayout.fitted_font_size(font, value_text, content_right - content_left, FULL_BODY_INFO_VALUE_FONT_SIZE, 10)
+				value_font_size = CharacterSelectLayout.fitted_font_size(font, value_text, content_right - content_left, FULL_BODY_INFO_VALUE_FONT_SIZE, 12)
 			row_specs.append({"row": row, "single": single_line, "height": row_height, "value_font_size": value_font_size})
 			rows_band += row_height
 	var strip_band := 30.0
+	# GRT-021: yield the entire information section if its enlarged rows would
+	# consume the minimum art budget. Never silently drop only the last row.
+	if rect.size.y - label_band - 4.0 - strip_band - rows_band - 10.0 < FULL_BODY_ART_MIN_HEIGHT:
+		row_specs.clear()
+		rows_band = 0.0
 	var art_card := Rect2(
 		rect.position + Vector2(4.0, label_band + 4.0),
 		Vector2(rect.size.x - 8.0, rect.size.y - label_band - 4.0 - strip_band - rows_band - 10.0)
 	)
-	if art_card.size.y < 40.0:
+	if art_card.size.y < FULL_BODY_ART_MIN_HEIGHT:
 		return
+	_full_body_art_rect = art_card
+	_full_body_info_rows_drawn = row_specs.size()
 
 	if not row_specs.is_empty():
 		var info_top: float = rect.end.y - rows_band
@@ -2071,9 +2091,9 @@ func _draw_full_body_live2d_panel(rect: Rect2, character_index: int, character: 
 			_draw_text_left(font, LanguageSettings.translate_text(str(row.get("label", ""))), Vector2(content_left, row_y), FULL_BODY_INFO_LABEL_FONT_SIZE, Color(0.74, 0.63, 0.42, 0.88))
 			var value_font_size := int(spec.get("value_font_size", FULL_BODY_INFO_VALUE_FONT_SIZE))
 			if bool(spec.get("single", true)):
-				_draw_text_left_fitted(font, str(row.get("value", "")), Vector2(value_left, row_y - 1.0), value_column_width, value_font_size, 11, Color(0.92, 0.88, 0.78, 0.98))
+				_draw_text_left_fitted(font, str(row.get("value", "")), Vector2(value_left, row_y - 1.0), value_column_width, value_font_size, 12, Color(0.92, 0.88, 0.78, 0.98))
 			else:
-				_draw_text_left_fitted(font, str(row.get("value", "")), Vector2(content_left, row_y + 17.0), content_right - content_left, value_font_size, 10, Color(0.92, 0.88, 0.78, 0.98))
+				_draw_text_left_fitted(font, str(row.get("value", "")), Vector2(content_left, row_y + 22.0), content_right - content_left, value_font_size, 12, Color(0.92, 0.88, 0.78, 0.98))
 			row_y += float(spec.get("height", 20.0))
 
 	# The real sheet clock remains visible, but its telemetry is expressed as
@@ -2098,8 +2118,8 @@ func _draw_full_body_live2d_panel(rect: Rect2, character_index: int, character: 
 	var live_on := live_available
 	_draw_jade_live_toggle(toggle_rect, live_on, accent)
 	var state_label := LanguageSettings.translate_text("상태")
-	var state_label_size := font.get_string_size(state_label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9)
-	draw_string(font, Vector2(toggle_rect.position.x - 7.0 - state_label_size.x, strip_center_y + 3.0), state_label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9, Color(0.67, 0.59, 0.42, 0.62))
+	var state_label_size := font.get_string_size(state_label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11)
+	_draw_text_left(font, state_label, Vector2(toggle_rect.position.x - 7.0 - state_label_size.x, strip_center_y - 8.0), 11, Color(0.67, 0.59, 0.42, 0.62))
 
 	# Art sub-card: holo-stage layering via painted 3-piece stills (절차 도형
 	# 제거 교훈) — neutral-luminance pieces tinted by the character accent,
@@ -2249,10 +2269,10 @@ func _rail_blossom_hash(a: float, b: float) -> float:
 	return fposmod(sin(a * 127.1 + b * 311.7) * 43758.5453, 1.0)
 
 
-func _draw_section_label(top_left: Vector2, text: String, accent: Color, font_size: int = 10) -> void:
+func _draw_section_label(top_left: Vector2, text: String, accent: Color, font_size: int = 12) -> void:
 	var glyph_center := top_left + Vector2(5.0, 7.0)
 	_draw_yeopjeon_phase_marker(glyph_center, true, accent, 1.08)
-	draw_string(ThemeDB.fallback_font, top_left + Vector2(17.0, float(font_size) + 1.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color(0.80, 0.69, 0.46, 0.96))
+	_draw_text_left(ThemeDB.fallback_font, text, top_left + Vector2(17.0, 1.0), font_size, Color(0.80, 0.69, 0.46, 0.96))
 
 
 func _draw_yeopjeon_phase_marker(center: Vector2, active: bool, accent: Color, scale: float = 1.0) -> void:
@@ -2423,7 +2443,7 @@ func _draw_button(rect: Rect2, label: String, border: Color, fill: Color, promin
 		PremiumPanelFrame.draw_panel(self, rect, PremiumPanelFrame.KIND_MAIN, fill, Color(border.r, border.g, border.b, 0.92))
 	else:
 		PremiumPanelFrame.draw_panel(self, rect, PremiumPanelFrame.KIND_SLOT, fill, Color(border.r, border.g, border.b, 0.72), 1.0)
-	_draw_text_center_fitted(font, label, rect.get_center(), maxf(1.0, rect.size.x - 24.0), 20 if prominent else 15, 11, Color.WHITE)
+	_draw_text_center_fitted(font, label, rect.get_center(), maxf(1.0, rect.size.x - 24.0), 24 if prominent else 18, 11, Color.WHITE)
 
 
 func _draw_league_button(rect: Rect2, label: String, mode: String, border_color: Color) -> void:
@@ -2436,8 +2456,8 @@ func _draw_league_button(rect: Rect2, label: String, mode: String, border_color:
 		draw_texture_rect(swash_texture, rect.grow(4.0), false, swash_modulate)
 		if selected:
 			_draw_league_brush_mark(rect, mode)
-		var font_size := 16 if rect.size.x >= 100.0 else 10
-		_draw_text_center(ThemeDB.fallback_font, label, rect.get_center() + Vector2(minf(15.0, rect.size.x * 0.09), 0.0), font_size, Color(1.0, 1.0, 1.0, 0.98 if selected else 0.72))
+		var label_offset := minf(15.0, rect.size.x * 0.09)
+		_draw_text_center_fitted(ThemeDB.fallback_font, label, rect.get_center() + Vector2(label_offset, 0.0), rect.size.x - label_offset * 2.0 - 8.0, 19, 16 if rect.size.x >= 100.0 else 10, Color(1.0, 1.0, 1.0, 0.98 if selected else 0.72))
 		return
 	# Asset-missing fallback retains the Phase 1 muted dancheong geometry.
 	var skew := 11.0
@@ -2469,7 +2489,7 @@ func _draw_league_button(rect: Rect2, label: String, mode: String, border_color:
 		Vector2(arrow_x + 5.0, rect.get_center().y),
 		Vector2(arrow_x, rect.get_center().y + 4.0),
 	]), Color(border_color.r, border_color.g, border_color.b, 0.95 if selected else 0.42))
-	_draw_text_center(ThemeDB.fallback_font, label, rect.get_center() + Vector2(-3.0, 0.0), 16, Color(1.0, 1.0, 1.0, 0.98 if selected else 0.70))
+	_draw_text_center_fitted(ThemeDB.fallback_font, label, rect.get_center() + Vector2(-3.0, 0.0), rect.size.x - 24.0, 19, 16, Color(1.0, 1.0, 1.0, 0.98 if selected else 0.70))
 
 
 func _restart_league_brush_mark(mode: String) -> void:

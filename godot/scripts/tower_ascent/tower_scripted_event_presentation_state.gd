@@ -36,6 +36,7 @@ var _active_portrait_pose := ""
 var _dialogue_start_portrait_pose := ""
 var _route_ready := false
 var _dialogue_pointer_armed := false
+var _dialogue_pointer_region := -1
 # One shared typewriter instance is reconfigured for intro, reply, and result.
 var _rpg_dialogue: Object = TowerRpgDialogueState.new()
 
@@ -120,10 +121,8 @@ func activate_dialogue() -> String:
 
 
 func begin_dialogue_press(position: Vector2, view_size: Vector2 = BASE_VIEW_SIZE) -> bool:
-	_dialogue_pointer_armed = (
-		is_dialogue_phase()
-		and _rpg_dialogue.get_input_rect(view_size).has_point(position)
-	)
+	_dialogue_pointer_region = int(_rpg_dialogue.get_pointer_region(position, view_size, _dialogue_reserved_rects(view_size)))
+	_dialogue_pointer_armed = is_dialogue_phase() and _dialogue_pointer_region >= 0
 	return _dialogue_pointer_armed
 
 
@@ -131,10 +130,19 @@ func release_dialogue_press(position: Vector2, view_size: Vector2 = BASE_VIEW_SI
 	var activated: bool = (
 		is_dialogue_phase()
 		and _dialogue_pointer_armed
-		and _rpg_dialogue.get_input_rect(view_size).has_point(position)
+		and _dialogue_pointer_region == int(_rpg_dialogue.get_pointer_region(position, view_size, _dialogue_reserved_rects(view_size)))
 	)
 	_dialogue_pointer_armed = false
 	return activated
+
+
+func _dialogue_reserved_rects(view_size: Vector2) -> Array[Rect2]:
+	var final_offer := str(_snapshot.get("phase_id", "")) == "__final__"
+	return [
+		_scale_rect(FINAL_OPTION_LEFT_RECT if final_offer else OPTION_LEFT_RECT, view_size),
+		_scale_rect(FINAL_OPTION_RIGHT_RECT if final_offer else OPTION_RIGHT_RECT, view_size),
+		_scale_rect(FINAL_CARD_RECT, view_size) if final_offer else Rect2(),
+	]
 
 
 func begin_action_result(result: Dictionary, modal_snapshot: Dictionary) -> bool:

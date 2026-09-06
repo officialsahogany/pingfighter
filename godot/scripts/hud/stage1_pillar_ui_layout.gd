@@ -10,7 +10,8 @@ const PLAYER_SKILL_CLUSTER_SOURCE_SIZE := Vector2(250.0, 650.0)
 const PLAYER_SKILL_CLUSTER_GAUGE_CENTER := Vector2(141.0, 559.0)
 
 const PILLAR_UI_SURFACE_LEFT_SIZE := Vector2(250.0, 650.0)
-const PILLAR_UI_SIDE_MARGIN := 25.0
+const PILLAR_UI_SIDE_MARGIN := 50.0
+const PILLAR_UI_LEFT_SIDE_MARGIN := 25.0
 const PILLAR_UI_BOTTOM_MARGIN := 10.0
 const PILLAR_ORB_RADIUS_BASE := 55.0
 const MOBILE_LEFT_HUD_LIFT_BASE := 155.0
@@ -40,10 +41,10 @@ func build_layout(game_offset: Vector2, game_size: Vector2, context: Dictionary)
 	var left_hud_lift: float = MOBILE_LEFT_HUD_LIFT_BASE * scale_factor if _is_mobile_runtime() else 0.0
 	var right_hud_lift: float = MOBILE_RIGHT_HUD_LIFT_BASE * scale_factor if _is_mobile_runtime() else 0.0
 	var left_center := Vector2(
-		game_offset.x - (PILLAR_UI_SIDE_MARGIN + (PILLAR_UI_SURFACE_LEFT_SIZE.x - PILLAR_ORB_RADIUS_BASE * 2.0) * 0.5) * scale_factor,
+		game_offset.x - (PILLAR_UI_LEFT_SIDE_MARGIN + (PILLAR_UI_SURFACE_LEFT_SIZE.x - PILLAR_ORB_RADIUS_BASE * 2.0) * 0.5) * scale_factor,
 		game_offset.y + game_size.y - (PILLAR_UI_BOTTOM_MARGIN + PILLAR_ORB_RADIUS_BASE) * scale_factor - left_hud_lift
 	)
-	var right_center_x: float = game_offset.x + game_size.x + (PILLAR_UI_SIDE_MARGIN + PILLAR_ORB_RADIUS_BASE) * scale_factor
+	var right_center_x := get_right_orb_center_x(game_offset, game_size, scale_factor)
 	var right_center := Vector2(
 		right_center_x,
 		game_offset.y + game_size.y - (PILLAR_UI_BOTTOM_MARGIN + 70.0) * scale_factor - right_hud_lift
@@ -60,6 +61,13 @@ func build_layout(game_offset: Vector2, game_size: Vector2, context: Dictionary)
 		"orb_radius": PILLAR_ORB_RADIUS_BASE * scale_factor,
 		"mobile_hud_lifted": left_hud_lift > 0.0 or right_hud_lift > 0.0,
 	}
+
+
+static func get_right_orb_center_x(game_offset: Vector2, game_size: Vector2, scale_factor: float) -> float:
+	# The centered playfield has equally wide left and right pillars.
+	# Touch-control avoidance shares this clamped column with the renderer.
+	var right_margin := minf(PILLAR_UI_SIDE_MARGIN * scale_factor, maxf(0.0, game_offset.x - PILLAR_ORB_RADIUS_BASE * 2.0 * scale_factor))
+	return game_offset.x + game_size.x + right_margin + PILLAR_ORB_RADIUS_BASE * scale_factor
 
 
 func build_skill_orb_context(context: Dictionary, orb_drawer: Object) -> Dictionary:

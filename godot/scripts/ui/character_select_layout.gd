@@ -238,41 +238,41 @@ static func build_info_panel_layout(rect: Rect2, character: Dictionary, font: Fo
 			Vector2(content_width, maxf(0.0, rect.size.y - 16.0 - INFO_CONTENT_INSET_BOTTOM))
 		),
 	}
-	var role_lines := wrapped_text_lines(font, str(character.get("role", "")), content_width, 14, 2)
+	var role_lines := wrapped_text_lines(font, str(character.get("role", "")), content_width, 17, 2)
 	layout["role_lines"] = role_lines
-	y += max(18.0, float(role_lines.size()) * 18.0)
+	y += max(22.0, float(role_lines.size()) * 22.0)
 
 	var name_top_left := Vector2(content_left, y + 6.0)
 	layout["name_top_left"] = name_top_left
 	var character_name := str(character.get("character_name", character.get("name", "")))
 	var class_label := str(character.get("class_name", character.get("name", "")))
-	var name_font_size := fitted_font_size(font, character_name, content_width, 31, 20)
+	var name_font_size := fitted_font_size(font, character_name, content_width, 37, 20)
 	layout["name_font_size"] = name_font_size
 	var name_size := font.get_string_size(character_name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, name_font_size)
 	var resolved_badge_size := badge_size(font, class_label, 14)
 	var badge_top_left := Vector2(content_left + name_size.x + 18.0, name_top_left.y + 1.0)
-	var name_bottom: float = name_top_left.y + 37.0
+	var name_bottom: float = name_top_left.y + 45.0
 	if class_label.strip_edges() != "" and badge_top_left.x + resolved_badge_size.x > content_right:
-		badge_top_left = Vector2(content_left, name_top_left.y + 40.0)
+		badge_top_left = Vector2(content_left, name_top_left.y + 48.0)
 		name_bottom = max(name_bottom, badge_top_left.y + resolved_badge_size.y + 6.0)
 	layout["badge_top_left"] = badge_top_left
 	y = name_bottom
 
-	var tagline_lines := wrapped_text_lines(font, str(character.get("tagline", "")), content_width, 17, 2)
+	var tagline_lines := wrapped_text_lines(font, str(character.get("tagline", "")), content_width, 20, 2)
 	var tagline_top_left := Vector2(content_left, y)
 	layout["tagline_top_left"] = tagline_top_left
 	layout["tagline_lines"] = tagline_lines
 	if not tagline_lines.is_empty():
-		y = tagline_top_left.y + float(tagline_lines.size()) * 22.0
+		y = tagline_top_left.y + float(tagline_lines.size()) * 26.0
 	else:
 		y += 4.0
 
-	var description_lines := wrapped_text_lines(font, str(character.get("description", "")), content_width, 14, 3)
+	var description_lines := wrapped_text_lines(font, str(character.get("description", "")), content_width, 17, 3)
 	var description_top_left := Vector2(content_left, y + 5.0)
 	layout["description_top_left"] = description_top_left
 	layout["description_lines"] = description_lines
 	if not description_lines.is_empty():
-		y = description_top_left.y + float(description_lines.size()) * 20.0
+		y = description_top_left.y + float(description_lines.size()) * 25.0
 	else:
 		y = description_top_left.y
 
@@ -352,13 +352,13 @@ static func info_panel_visible_blocks(rect: Rect2, layout: Dictionary, unlocked:
 	var content_bottom: float = rect.end.y - 10.0
 	var blocks := {}
 	var name_top: Vector2 = layout.get("name_top_left", rect.position)
-	blocks["name"] = name_top.y + 37.0 <= content_bottom
+	blocks["name"] = name_top.y + 45.0 <= content_bottom
 	var tagline_top: Vector2 = layout.get("tagline_top_left", rect.position)
 	var tagline_count := layout_string_lines(layout, "tagline_lines").size()
-	blocks["tagline"] = tagline_count > 0 and tagline_top.y + float(tagline_count) * 22.0 <= content_bottom
+	blocks["tagline"] = tagline_count > 0 and tagline_top.y + float(tagline_count) * 26.0 <= content_bottom
 	var description_top: Vector2 = layout.get("description_top_left", rect.position)
 	var description_count := layout_string_lines(layout, "description_lines").size()
-	blocks["description"] = description_count > 0 and description_top.y + float(description_count) * 20.0 <= content_bottom
+	blocks["description"] = description_count > 0 and description_top.y + float(description_count) * 25.0 <= content_bottom
 	var difficulty_top: Vector2 = layout.get("difficulty_top_left", rect.position)
 	blocks["difficulty"] = difficulty_top.y + 20.0 <= content_bottom
 	if unlocked:
@@ -392,6 +392,21 @@ static func wrapped_text_lines(font: Font, source_text: String, max_width: float
 		var current_line := ""
 		for word_value in words:
 			var word := str(word_value)
+			# CJK paragraphs and long localized compounds may exceed one line
+			# without containing spaces. Split those at measured glyph boundaries.
+			while font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x > max_width:
+				if not current_line.is_empty():
+					result.append(current_line)
+					current_line = ""
+					if result.size() >= max_lines:
+						return result
+				var length := 1
+				while length < word.length() and font.get_string_size(word.left(length + 1), HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x <= max_width:
+					length += 1
+				result.append(ellipsized_text(font, word.left(length), max_width, font_size))
+				word = word.substr(length)
+				if result.size() >= max_lines:
+					return result
 			var candidate := word if current_line == "" else "%s %s" % [current_line, word]
 			if font.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x <= max_width or current_line == "":
 				current_line = candidate

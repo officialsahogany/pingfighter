@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Stage1PillarUiLayout := preload("res://scripts/hud/stage1_pillar_ui_layout.gd")
+
 const ACTION_LEFT := "ui_left"
 const ACTION_RIGHT := "ui_right"
 const ACTION_UP := "ui_up"
@@ -32,7 +34,6 @@ const SIDE_STRIP_BOTTOM_INSET_RATIO := 0.055
 const FIELD_HEIGHT_FALLBACK := 750.0
 const PILLAR_HUD_LEFT_CENTER_X_OFFSET := 95.0
 const PILLAR_HUD_LEFT_CENTER_BOTTOM_OFFSET := 65.0
-const PILLAR_HUD_RIGHT_CENTER_X_OFFSET := 80.0
 const PILLAR_HUD_RIGHT_CENTER_BOTTOM_OFFSET := 80.0
 const PILLAR_HUD_LEFT_AVOID_HALF_WIDTH := 165.0
 const PILLAR_HUD_LEFT_AVOID_TOP := 230.0
@@ -323,7 +324,7 @@ func _get_pillar_hud_avoid_rects(safe_rect: Rect2, layout_context: Dictionary, g
 		bottom_y - PILLAR_HUD_LEFT_CENTER_BOTTOM_OFFSET * scale_factor
 	)
 	var right_center := Vector2(
-		game_rect.end.x + PILLAR_HUD_RIGHT_CENTER_X_OFFSET * scale_factor,
+		Stage1PillarUiLayout.get_right_orb_center_x(game_rect.position, game_rect.size, scale_factor),
 		bottom_y - PILLAR_HUD_RIGHT_CENTER_BOTTOM_OFFSET * scale_factor
 	)
 	var left_rect := Rect2(
