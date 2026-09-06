@@ -23,6 +23,7 @@ COMPONENTS = (
     "draw.scene.pillar_scene",
     "draw.scene.post_pillar_hud",
     "physics.update_driver.flow_update",
+    "process.frame.intro",
 )
 
 
@@ -99,7 +100,8 @@ def analyze(windows):
             "stage": stage, "valid_windows": n, "doubling_windows": hits,
             "doubling_pct": round(100 * hits / n, 1),
             "gate_scope": "official" if 1 <= stage <= 4 else "extension",
-            "gate": "PASS" if hits / n < 0.15 else "FAIL",
+            "gate": "BELOW_15_SINGLE_LEG" if hits / n < 0.15 else "FAIL",
+            "acceptance": "requires at least two valid legs per stage, every leg below 15%",
         })
     components = {}
     for key in COMPONENTS:
@@ -107,6 +109,7 @@ def analyze(windows):
         canonical_hits = [w for w in all_hits if w["double"]]
         worst = max(all_hits, key=lambda w: w["samples"][key]["max_us"], default=None)
         components[key] = {
+            "observed_max_us": max((w["samples"][key]["max_us"] for w in windows if key in w["samples"]), default=None),
             "all_window_hits_ge_8ms": len(all_hits),
             "canonical_doubling_window_hits_ge_8ms": len(canonical_hits),
             "canonical_worst_us": max((w["samples"][key]["max_us"] for w in canonical_hits), default=None),
@@ -209,6 +212,13 @@ def self_test():
     component = result["components"][COMPONENTS[0]]
     assert component["all_window_hits_ge_8ms"] == 3
     assert component["canonical_doubling_window_hits_ge_8ms"] == 1
+    intro = analyze(parse_windows([
+        "[BattlePerf-Samples] stage=2 | process.frame.intro avg=1us max=983362us n=1",
+        "[BattlePerf-Samples] stage=2 | 00.playfield_frame_total avg=1us max=1us n=100; process.shell.delta avg=1us max=13000us n=100; process.frame.intro avg=1us max=1234us n=100",
+    ]))
+    assert intro["components"]["process.frame.intro"]["observed_max_us"] == 983362
+    assert intro["freeze_metrics"]["component_ge_250ms_unique_windows"] == 1
+    assert intro["stages"][0]["gate"] == "BELOW_15_SINGLE_LEG"
     freeze_lines = [
         "[BattlePerf-Boundary] stage=1 monitor=fps=1 proc=6000ms phys=1ms | shell=proc=7ms",
         "[BattlePerf-Samples] stage=1 | 00.playfield_frame_total avg=1us max=1us n=64; physics.items.active_runtime avg=1us max=6833231us n=1",

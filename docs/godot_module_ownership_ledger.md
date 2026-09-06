@@ -8353,9 +8353,13 @@ This section is intentionally long; use search to find the nearest owner.
   Owns right dash-token flash drawing: flash rings, expanding arc, and
   burst particles.
 - `scripts/hud/smasher_skill_orb_renderer.gd`
-  Owns the public Smasher skill-orb HUD API plus cluster slot geometry.
+  Owns the public Smasher skill-orb HUD API, inheriting the shared slot layout.
   It preserves `draw_underlay()` / `draw_orbs()` for Stage 1 pillar draw
   ordering and delegates the visual bodies to focused renderers.
+- `scripts/hud/smasher_skill_orb_layout.gd`
+  Owns unchanged slot positions, angles, cluster bounds and geometry caches.
+  The visible HUD and `runtime_perk_active_unlock_flight` share this position-only
+  owner. Perk boot construction must not instantiate the HUD render graph (F-PROD-03).
 - `scripts/hud/smasher_skill_orb_underlay_renderer.gd`
   Owns Smasher skill-orb cluster underlay drawing: generated full cluster
   frame placement, fallback socket rails, connector strokes, socket frame

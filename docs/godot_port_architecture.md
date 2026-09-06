@@ -13,6 +13,12 @@ for legacy-source work.
 
 ## How To Use This File
 
+F-PROD-03 separates skill-orb geometry from renderer construction:
+`smasher_skill_orb_layout.gd` owns the original slot coordinates and bounds.
+The HUD renderer inherits it; `runtime_perk_active_unlock_flight.gd` eagerly
+constructs the position-only owner during boot without constructing textures or
+slot renderers. Visible rendering and prewarm remain owned by the HUD path.
+
 UI-007 rev1: `tower_ascent_flow_renderer.gd` reuses its boot-prewarmed
 `_campfire_unified_button_drawer` for node action rows, Guardian Spring
 confirmation, scripted-event options, Taiji's missing-card-renderer fallback,

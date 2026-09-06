@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory=$true)][string]$GodotExe,
     [Parameter(Mandatory=$true)][string]$CaseFile,
     [Parameter(Mandatory=$true)][string]$OutputDirectory,
-    [string]$ProjectPath=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+    [string]$ProjectPath=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
+    [switch]$LifecycleOnly
 )
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'assert_no_interactive_godot_game.ps1')
@@ -13,6 +14,7 @@ $projectFile=Join-Path $ProjectPath 'project.godot'
 $projectBefore=$null
 $projectPrepared=$null
 $names=@('APPDATA','STUTTER_F_EDITOR_CASE','STUTTER_F_EDITOR_OBSERVER_OUTPUT','PINGFIGHTER_BATTLE_PERF_LOG','PINGFIGHTER_BATTLE_PERF_SAMPLES','PINGFIGHTER_BATTLE_PERF_DETAIL','PINGFIGHTER_BATTLE_PERF_RING','PINGFIGHTER_LIVE_GATE_DISABLE')
+$names+='STUTTER_F_EDITOR_LIFECYCLE_ONLY'
 $previous=@{}
 foreach ($name in $names) { $previous[$name]=[Environment]::GetEnvironmentVariable($name,'Process') }
 try {
@@ -36,6 +38,7 @@ try {
     $eol=if ($projectText.Contains("`r`n")) { "`r`n" } else { "`n" }
     $gameLog=(Join-Path $OutputDirectory 'game.log').Replace('\','/')
     $runArguments='--script res://tools/stutter_f_battle_perf_probe.gd --log-file "'+$gameLog+'" --rendering-method mobile --rendering-driver vulkan'
+    if ($LifecycleOnly) { $runArguments+=' -- --native-window-size' }
     $runArguments=$runArguments.Replace('\','\\').Replace('"','\"')
     $projectText=$projectText -replace '(?m)^run/main_scene="[^"]*"(?=\r?$)','run/main_scene="res://tools/stutter_f_editor_entry.tscn"'
     $projectText=$projectText.Replace($pluginLine,'enabled=PackedStringArray("res://addons/force_external_window/plugin.cfg", "res://tools/stutter_f_editor_observer/plugin.cfg")')
@@ -48,6 +51,7 @@ try {
     New-Item -ItemType Directory -Path $env:APPDATA | Out-Null
     $env:STUTTER_F_EDITOR_CASE=(Resolve-Path -LiteralPath $CaseFile).Path
     $env:STUTTER_F_EDITOR_OBSERVER_OUTPUT=Join-Path $OutputDirectory 'output_line_counts.jsonl'
+    $env:STUTTER_F_EDITOR_LIFECYCLE_ONLY=[string][int]$LifecycleOnly.IsPresent
     $env:PINGFIGHTER_BATTLE_PERF_LOG='1'
     $env:PINGFIGHTER_BATTLE_PERF_SAMPLES='1'
     $env:PINGFIGHTER_BATTLE_PERF_DETAIL='0'
@@ -72,7 +76,8 @@ try {
     $stderr=$editor.StandardError.ReadToEndAsync()
     $owned=@($editor.Id)
     $lastCpu=@{}
-    $metadata=[ordered]@{schema=1;acceptance='editor_observer_only';started_utc=[DateTime]::UtcNow.ToString('o');launcher_pid=$editor.Id;wrapper_pid=$PID;logical_processors=[Environment]::ProcessorCount;process_samples=@();companions=@()}
+    $metadata=[ordered]@{schema=1;acceptance='editor_observer_only';started_utc=[DateTime]::UtcNow.ToString('o');launcher_pid=$editor.Id;wrapper_pid=$PID;logical_processors=[Environment]::ProcessorCount;process_samples=@();companions=@();priority_errors=@()}
+    if ($LifecycleOnly) { $metadata.acceptance='editor_lifecycle_only' }
     Write-Output ('F7_EDITOR_STARTED launcher_pid='+$editor.Id+' output='+$OutputDirectory)
     $sampleCount=0
     while (-not $editor.HasExited) {
@@ -88,8 +93,10 @@ try {
             }
             try {
                 $process=Get-Process -Id $identity.ProcessId -ErrorAction Stop
+                if ($process.HasExited) { continue }
                 $drift=[string]$process.PriorityClass
                 if ($process.PriorityClass -ne 'BelowNormal') { $process.PriorityClass='BelowNormal' }
+                if ($process.PriorityClass -ne 'BelowNormal') { throw 'F7 owned process BelowNormal verification failed' }
                 $now=[DateTime]::UtcNow
                 $cpu=$process.TotalProcessorTime.TotalSeconds
                 $corePercent=$null
@@ -99,7 +106,16 @@ try {
                 }
                 $lastCpu[$identity.ProcessId]=@{cpu=$cpu;time=$now}
                 $metadata.process_samples+=@{pid=$identity.ProcessId;parent=$identity.ParentProcessId;utc=$now.ToString('o');cpu_core_percent=$corePercent;cpu_machine_percent=if($null -eq $corePercent){$null}else{$corePercent/[Environment]::ProcessorCount};priority_before=$drift;priority_after=[string]$process.PriorityClass;is_editor=([string]$identity.CommandLine -match '(?:^|\s)"?--editor"?(?:\s|$)');command_line=$identity.CommandLine}
-            } catch { if (Get-Process -Id $identity.ProcessId -ErrorAction SilentlyContinue) { throw } }
+            } catch {
+                # CIM may still list a just-exited child. A live process whose
+                # priority cannot be verified invalidates the leg, but keep the
+                # host/pipes alive until its normal shutdown and collect evidence.
+                $priorityError=$_.Exception.Message
+                $remaining=Get-Process -Id $identity.ProcessId -ErrorAction SilentlyContinue
+                if ($null -ne $remaining -and -not $remaining.HasExited) {
+                    $metadata.priority_errors+=@{pid=$identity.ProcessId;utc=[DateTime]::UtcNow.ToString('o');error=$priorityError}
+                }
+            }
         }
         $metadata | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $OutputDirectory 'observer.json')
         $sampleCount++
@@ -117,11 +133,14 @@ try {
     $metadata['serious_errors']=$seriousErrors.Count
     $metadata['game_serious_errors']=$gameSeriousErrors.Count
     $metadata['game_collected']=$gameCollected
+    $normalLifecycleQuit=(@($outputLines | Where-Object { $_ -match '^F7_LIFECYCLE_NORMAL_QUIT ' }).Count -eq 1)
+    $metadata['normal_lifecycle_quit']=$normalLifecycleQuit
     $metadata['finished_utc']=[DateTime]::UtcNow.ToString('o')
     $metadata | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $OutputDirectory 'observer.json')
-    Write-Output ('F7_EDITOR_EXIT exit='+$editor.ExitCode+' acceptance=editor_observer_only')
+    Write-Output ('F7_EDITOR_EXIT exit='+$editor.ExitCode+' acceptance='+$metadata.acceptance)
     if ($editor.ExitCode -ne 0 -or $seriousErrors.Count -gt 0 -or $gameSeriousErrors.Count -gt 0 -or
-        -not $gameCollected -or @($metadata.companions).Count -gt 0) {
+        -not $gameCollected -or @($metadata.companions).Count -gt 0 -or @($metadata.priority_errors).Count -gt 0 -or
+        ($LifecycleOnly -and -not $normalLifecycleQuit)) {
         throw ('F7 editor diagnostic invalid: exit='+$editor.ExitCode+' serious='+$seriousErrors.Count+
             ' game_serious='+$gameSeriousErrors.Count+' game_collected='+$gameCollected+' companion_samples='+@($metadata.companions).Count)
     }

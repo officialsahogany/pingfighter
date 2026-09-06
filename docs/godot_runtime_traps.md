@@ -398,6 +398,19 @@ counterproof `run_pillar_liquid_fast_lod_polygon_counterproof.ps1` must stay
 RED with 11,184 failures) and the non-headless pixel QA
 `run_pillar_liquid_fast_lod_visual_qa.ps1` (fill visible at ratio 0.08).
 
+2026-09-06 F-PROD-02 correction: live S2 supplied radius 134.7516666667px,
+center (-88.8333206177, 1713.6333007813), beyond the old r <= 58 assumption.
+The existing 0.5px clearance does not cover that arc chord sag. Three exact
+live fill/time pairs now live in `pillar_liquid_fast_lod_polygon_smoke.gd`.
+The fast draw owner triangulates once and supplies those indices to the same
+RenderingServer polygon command. Failed fills retain their animated surface;
+the guard must not suppress that visible fallback. The opt-in
+`STUTTER_F_FAST_LIQUID_GUARD_REVERSE=1` fixture restores the original submission.
+`run_pillar_liquid_fast_lod_visual_qa.ps1 -LiveDegenerateInput` must be GREEN
+normally and emit the original polygon error with that reverse flag. The
+ordinary low/normal captures must remain byte-for-byte equal in RGBA pixels.
+This error seal alone does not certify the battle frame budget.
+
 <a id="grt-007"></a>
 ## Godot Effect Drawer Static-Frame Trap
 

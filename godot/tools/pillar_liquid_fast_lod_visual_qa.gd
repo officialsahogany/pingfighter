@@ -17,10 +17,15 @@ const SAMPLE_TIME := 3.45
 const LOW_FILL_RATIO := 0.08
 const NORMAL_FILL_RATIO := 0.55
 const PIXEL_DELTA_THRESHOLD := 0.035
+const LIVE_CENTER := Vector2(-88.833320617675781, 1713.63330078125)
+const LIVE_RADIUS := 134.75166666666667
+const LIVE_TIME := 68.646
+const LIVE_FILL_RATIO := 0.11183851532165506
 
 var _failed := false
 var _output_dir := "res://.godot/codex_artifacts/pillar_liquid_fast_lod"
 var _probe: LiquidOrbProbe = null
+var _live_degenerate_input := false
 
 
 class LiquidOrbProbe:
@@ -38,6 +43,16 @@ class LiquidOrbProbe:
 			Color(0.012, 0.018, 0.032, 1.0),
 			true
 		)
+		if branch == "live":
+			# Preserve the captured float geometry; move only the canvas transform.
+			draw_set_transform(DISPLAY_CENTER - LIVE_CENTER)
+			gauge_fill_renderer.draw(
+				self, pillar_drawer, LIVE_CENTER, LIVE_RADIUS + 5.0,
+				LIVE_TIME, 1.0, fill_ratio,
+				{"hud_lod_scale": FAST_LOD_QUALITY, "pillar_hud_static_lod": true}
+			)
+			draw_set_transform(Vector2.ZERO)
+			return
 		draw_set_transform(DISPLAY_CENTER, 0.0, Vector2.ONE * DISPLAY_SCALE)
 		draw_circle(Vector2.ZERO, ORB_RADIUS + 3.0, Color(0.60, 0.72, 0.90, 0.95))
 		draw_circle(Vector2.ZERO, ORB_RADIUS + 1.0, Color(0.025, 0.045, 0.085, 1.0))
@@ -125,6 +140,15 @@ func _run() -> void:
 		"pillar_liquid_fast_lod_visual_qa: "
 		+ "production_paths=dash_token_fill,gauge_orb_fill lod=0.58 captures=2"
 	)
+	if _live_degenerate_input:
+		var live_empty := await _capture("live", 0.0)
+		var live_fallback := await _capture("live", LIVE_FILL_RATIO)
+		if live_empty != null and live_fallback != null:
+			var visible_pixels := _count_changed_pixels(live_empty, live_fallback, false)
+			_expect(visible_pixels > 0, "captured degenerate input must keep a visible surface fallback")
+			_expect(live_fallback.save_png(_output_dir.path_join("pillar_liquid_live_degenerate_surface.png")) == OK,
+				"failed to save captured production fallback")
+			print("pillar_liquid_fast_lod_visual_qa: live_degenerate_surface_pixels=%d" % visible_pixels)
 	_finish()
 
 
@@ -178,6 +202,8 @@ func _count_changed_pixels(
 
 func _parse_args() -> void:
 	for arg in OS.get_cmdline_user_args():
+		if arg == "--live-degenerate-input":
+			_live_degenerate_input = true
 		if arg.begins_with("--output-dir="):
 			_output_dir = arg.trim_prefix("--output-dir=")
 	if _output_dir.begins_with("res://") or _output_dir.begins_with("user://"):

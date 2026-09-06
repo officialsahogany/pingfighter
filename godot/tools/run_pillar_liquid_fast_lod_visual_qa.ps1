@@ -1,7 +1,8 @@
 param(
     [string]$GodotExe = "",
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path,
-    [string]$OutputDir = ""
+    [string]$OutputDir = "",
+    [switch]$LiveDegenerateInput
 )
 
 $ErrorActionPreference = "Stop"
@@ -26,6 +27,8 @@ try {
     }
 
     $previousErrorActionPreference = $ErrorActionPreference
+    $qaArguments = @("--output-dir=$OutputDir")
+    if ($LiveDegenerateInput) { $qaArguments += '--live-degenerate-input' }
     $ErrorActionPreference = "Continue"
     try {
         $output = & $godot `
@@ -37,7 +40,7 @@ try {
             --log-file $logPath `
             -s $qaPath `
             -- `
-            "--output-dir=$OutputDir" 2>&1
+            @qaArguments 2>&1
         $exitCode = $LASTEXITCODE
     }
     finally {
@@ -51,6 +54,10 @@ try {
     })
     $lowCapture = Join-Path $OutputDir "pillar_liquid_low_fill_008_2020x1246.png"
     $normalCapture = Join-Path $OutputDir "pillar_liquid_normal_fill_055_2020x1246.png"
+    if ($LiveDegenerateInput -and (
+        $outputText -notmatch 'live_degenerate_surface_pixels=[1-9][0-9]*' -or
+        -not (Test-Path -LiteralPath (Join-Path $OutputDir 'pillar_liquid_live_degenerate_surface.png'))
+    )) { throw 'Captured production liquid input did not retain a visible fallback' }
     if (
         $exitCode -ne 0 `
         -or $seriousErrors.Count -gt 0 `

@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$GodotExe,
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path,
-    [ValidateSet("reward", "battle")][string]$Probe = "reward",
+    [ValidateSet("reward", "battle", "draw")][string]$Probe = "reward",
     [string[]]$ProbeArguments = @(),
     [switch]$RewardCacheReverse,
     [switch]$CompanionPrewarmReverse,
@@ -24,6 +24,7 @@ $originalPriority = $caller.PriorityClass
 $environmentNames = @("APPDATA", "STUTTER_F_PROBE_OUTPUT", "STUTTER_F3_REWARD_CACHE_REVERSE", "STUTTER_F4_LINGPET_TRANSITION_PREWARM_REVERSE", "PINGFIGHTER_BATTLE_PERF_LOG", "PINGFIGHTER_BATTLE_PERF_DETAIL", "PINGFIGHTER_BATTLE_PERF_SAMPLES", "PINGFIGHTER_BATTLE_PERF_RING", "PINGFIGHTER_BATTLE_PERF_INTERVAL_SEC")
 $previousEnvironment = @{}
 $environmentNames += 'STUTTER_F1_ITEM_PREWARM_REVERSE'
+$environmentNames += 'STUTTER_F_PROBE_PRIORITY_GATE'
 foreach ($name in $environmentNames) {
     $previousEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, "Process")
 }
@@ -78,6 +79,7 @@ try {
     Write-Output ("STUTTER_F_PROBE_START probe={0} priority={1} companion_processes={2} output={3}" -f $Probe, $caller.PriorityClass, $companions.Count, $runRoot)
     $env:APPDATA = $userData
     $env:STUTTER_F_PROBE_OUTPUT = $runRoot
+    $env:STUTTER_F_PROBE_PRIORITY_GATE = [string][int]($Probe -in @('battle','draw'))
     $env:STUTTER_F3_REWARD_CACHE_REVERSE = [string][int]$RewardCacheReverse.IsPresent
     $env:STUTTER_F4_LINGPET_TRANSITION_PREWARM_REVERSE = [string][int]$CompanionPrewarmReverse.IsPresent
     $env:STUTTER_F1_ITEM_PREWARM_REVERSE = [string][int]$ItemPrewarmReverse.IsPresent
@@ -105,6 +107,7 @@ try {
         verbose_engine=[bool]$VerboseEngine
         canonical_windows=[bool]$Canonical
         item_prewarm_reverse=[bool]$ItemPrewarmReverse
+        priority_gate=$null
     }
     $psi = New-Object Diagnostics.ProcessStartInfo
     $psi.FileName = $godot
@@ -142,9 +145,23 @@ try {
             if ($null -eq $ownedProcess -or $ownedProcess.HasExited) { continue }
             if ($ownedProcess.PriorityClass -notin @('BelowNormal','Idle')) {
                 $metadata.priority_drift += @{utc=[DateTime]::UtcNow.ToString('o');pid=$process.ProcessId;priority=[string]$ownedProcess.PriorityClass}
+                if ($null -ne $metadata.priority_gate) { throw 'Priority changed after probe admission; leg invalid' }
                 $ownedProcess.PriorityClass = 'BelowNormal'
                 if ($ownedProcess.PriorityClass -ne 'BelowNormal') { throw 'F engine BelowNormal restoration failed' }
             }
+        }
+        $priorityRequest = Join-Path $runRoot 'priority_request.json'
+        if ($null -eq $metadata.priority_gate -and (Test-Path -LiteralPath $priorityRequest)) {
+            $request = Get-Content -LiteralPath $priorityRequest -Raw -Encoding UTF8 | ConvertFrom-Json
+            $requestedPid = [int]$request.pid
+            if ($owned -notcontains $requestedPid) { throw 'Priority request PID is not an owned process' }
+            $requestedProcess = Get-Process -Id $requestedPid -ErrorAction Stop
+            if ($requestedProcess.PriorityClass -notin @('BelowNormal','Idle')) { throw 'Priority admission requires BelowNormal' }
+            $metadata.priority_gate = @{pid=$requestedPid;utc=[DateTime]::UtcNow.ToString('o');priority=[string]$requestedProcess.PriorityClass}
+            $temporaryGrant = Join-Path $runRoot 'priority_granted.pending'
+            $metadata.priority_gate | ConvertTo-Json | Set-Content -Encoding UTF8 -LiteralPath $temporaryGrant
+            Move-Item -LiteralPath $temporaryGrant -Destination (Join-Path $runRoot 'priority_granted.json')
+            Write-Output ('STUTTER_F_PRIORITY_READY pid={0} priority={1}' -f $requestedPid,$requestedProcess.PriorityClass)
         }
         if ($RequireExclusive -and $metadata.companion_during.Count -gt 0) { throw 'Companion entered exclusive F measurement; leg invalid' }
         if (([DateTime]::UtcNow - $lastProgress).TotalSeconds -ge 30) {

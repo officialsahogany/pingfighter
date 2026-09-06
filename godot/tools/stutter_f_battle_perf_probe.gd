@@ -1,6 +1,5 @@
 extends SceneTree
 
-const EntryPrewarm := preload("res://scripts/ui/battle_entry_background_prewarm.gd")
 const ThrowPolicy := preload("res://scripts/items/active_item_throw_policy.gd")
 const TIMEOUT_USEC := 600_000_000
 const COMPONENT_LABELS := [
@@ -9,13 +8,13 @@ const COMPONENT_LABELS := [
 	"context.actor",
 	"context.build_all",
 	"01.actors.total",
-	"01b.mystic_dice_paddle",
-	"01c.perk_fusion_byproduct",
-	"01c2.perk_fusion_ward_fx",
-	"01c3.perk_fusion_reverb_fx",
-	"01d.smasher_overdrive_meteor",
-	"02.stage1_butterfly",
-	"03.stage1_balloon_bg",
+	"process.frame.intro",
+	"process.intro.parallel_prewarm",
+	"process.intro.parallel_prewarm.harvest",
+	"process.intro.parallel_prewarm.result",
+	"process.intro.parallel_prewarm.overflow",
+	"actors.stage2.playfield",
+	"actors.stage3.playfield",
 	"04.stage_obstacles",
 	"05.stage2_monkey_banana",
 	"06.timer_stack_begin",
@@ -24,29 +23,29 @@ const COMPONENT_LABELS := [
 	"08b.lingpet",
 	"09.ball",
 	"09a.void_phantom",
-	"10.stage1_balloon_fg",
-	"11.stage1_spinning_top",
+	"actors.stage2.player",
+	"actors.stage3.player",
 	"12.stage_overlay",
-	"13.dash_spirit",
-	"14.recovery",
-	"15.cleanse",
-	"16.warp_gate",
-	"17.smasher_wheel",
-	"17b.dalji_vision_chosik",
-	"17d.gaksital_vision_chosik",
-	"17c.cheongringwi_vision_chosik",
-	"18.plasma",
-	"19.shield_kiting",
-	"19b.blacksmith_thor_shield",
-	"20.laurel_leaf_shield",
-	"21.magnum_grip",
-	"22.dash_acceleration",
-	"23.boost_charging",
+	"physics.player_control.build_deps",
+	"physics.player_control.apply",
+	"ball.update.motion_step",
+	"ball.update.motion_apply",
+	"ball.update.frame_context",
+	"ball.update.stage_collision",
+	"ball.update.effects",
+	"stage1.pillar_ui.gauge_orb",
+	"stage1.pillar_ui.player_dash",
+	"stage1.pillar_ui.boss_dash",
+	"scoreboard.overlay.shadow",
+	"scoreboard.overlay.score_panel",
+	"scoreboard.overlay.header",
+	"scoreboard.overlay.footer",
+	"stage3.playfield.stadium",
 	"23b.runtime_perk_timers",
-	"24.viper_skill",
-	"25.commando_supply",
-	"26.monkey_blessing",
-	"26b.commando_reload",
+	"stage2.pillar.background",
+	"stage2.pillar.hud",
+	"stage2.pillar.active_item_hud",
+	"stage3.playfield.kuromi",
 	"27.impact_combo",
 	"28.weather",
 	"29.active_item_field",
@@ -125,6 +124,10 @@ func _init() -> void:
 
 
 func _run() -> void:
+	if not await preload("res://tools/stutter_f_probe_priority.gd").wait_for_wrapper(self):
+		push_error("stutter_f_battle_perf_probe: wrapper priority verification missing")
+		quit(1)
+		return
 	# F7 launches this same script through editor/run/main_run_args. A second
 	# named SceneTree subclass retained the probe's dependency graph when the
 	# standard warning scanner reloaded both scripts; keep one execution owner.
@@ -164,7 +167,7 @@ func _run() -> void:
 	_result["clear_diagnostics_enabled"] = _diagnose_clear
 	_result["retire_stage4_cache_diagnostic"] = _retire_stage4_cache
 	if (
-		_mode not in ["item", "clear", "transition", "steady", "serve_guard"]
+		_mode not in ["item", "clear", "transition", "steady", "serve_guard", "companion_contact"]
 		or _stage < 1 or _stage > 7 or _seconds <= 0.0 or _seconds > 180.0
 		or (_mode == "transition" and _stage < 2)
 		or (_canonical and _mode != "steady")
@@ -192,7 +195,10 @@ func _run() -> void:
 	selection.set_league_mode("champion")
 	selection.set_stage(boot_stage)
 	selection.request_skip_battle_logo_once()
-	var entry := EntryPrewarm.new()
+	# The editor's debugger can send SceneTree messages while this large graph's
+	# static initializers run. Load it after our deferred SceneTree entry exists.
+	var entry_script: Script = load("res://scripts/ui/battle_entry_background_prewarm.gd")
+	var entry: Object = entry_script.new()
 	entry.update("smasher", boot_stage)
 	entry.update_for_confirmed_loading("smasher", boot_stage)
 	if change_scene_to_file("res://scenes/main.tscn") != OK:
@@ -265,6 +271,8 @@ func _run() -> void:
 			await _measure_serve_guard()
 		"transition":
 			await _measure_transition()
+		"companion_contact":
+			await _measure_companion_contact()
 		"steady":
 			await _measure_steady()
 
@@ -518,6 +526,45 @@ func _measure_transition() -> void:
 	await _observe_seconds(5.0)
 	_result["capture"] = _save_capture("entry_5sec.png")
 	_finish("entry first five seconds collected", true)
+
+
+func _measure_companion_contact() -> void:
+	var companion: Object = _registry.get_instance("lingpet_egg_runtime")
+	if not bool(companion.debug_grant_and_activate_pet(_pet, _scene, false, "", "", _registry)):
+		_finish("companion contact fixture activation failed", false)
+		return
+	var body_hit: Object = companion.get("_companion_body_hit_state")
+	var round_state: Object = _registry.get_instance("round_flow_state")
+	var deadline := Time.get_ticks_usec() + 15_000_000
+	while not bool(_scene.get("ball_active")) and Time.get_ticks_usec() < deadline:
+		if bool(round_state.is_waiting_for_serve()):
+			await _pulse_key(KEY_SPACE)
+		await process_frame
+	if not bool(_scene.get("ball_active")) or int(body_hit.get("contact_count")) != 0:
+		_finish("cold companion contact fixture unavailable", false)
+		return
+	_result["fixture"] = "diagnostic only: live serve, ball placed inside companion, main physics owns contact"
+	_result["companion_fixture"] = _pet
+	_logger.samples.clear()
+	for _attempt in range(8):
+		var companion_pos: Vector2 = companion.get("_companion_pos")
+		if companion_pos == Vector2.ZERO:
+			await process_frame
+			continue
+		var player_pos: Vector2 = _scene.get("player_pos")
+		player_pos.x = 0.0 if companion_pos.x > 380.0 else 605.0
+		_scene.set("player_pos", player_pos)
+		_scene.set("ball_pos", companion_pos)
+		_scene.set("ball_vel", Vector2(0.0, 5.0))
+		await physics_frame
+		await process_frame
+		if int(body_hit.get("contact_count")) > 0:
+			_result["contact_count"] = int(body_hit.get("contact_count"))
+			_result["contact_position"] = str(body_hit.get("last_contact_pos"))
+			_result["ball_velocity_after"] = str(_scene.get("ball_vel"))
+			_finish("first production companion contact collected", true)
+			return
+	_finish("production physics did not resolve the arranged companion contact", false)
 
 
 func _measure_steady() -> void:
