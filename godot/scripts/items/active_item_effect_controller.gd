@@ -786,6 +786,8 @@ func activate_elixir_of_mastery(owner: Object, registry: Object) -> bool:
 		return false
 	if registry == null or not registry.has_method("get_instance"):
 		return false
+	var logger: Object = registry.get_cached_instance("battle_perf_logger") if registry.has_method("get_cached_instance") else null
+	var started := int(logger.begin_sample()) if logger != null else 0
 	var perk_state: Object = registry.get_instance("runtime_perk_state")
 	var perk_catalog: Object = registry.get_instance("runtime_perk_catalog")
 	if perk_state == null or perk_catalog == null:
@@ -794,15 +796,25 @@ func activate_elixir_of_mastery(owner: Object, registry: Object) -> bool:
 		return false
 	var runtime_skill_levels: Dictionary = perk_state.runtime_skill_levels if "runtime_skill_levels" in perk_state else {}
 	var all_perk_data: Dictionary = perk_catalog.get_all_perk_data()
+	if logger != null:
+		logger.finish_sample("physics.items.mastery.catalog", started)
+	started = int(logger.begin_sample()) if logger != null else 0
 	var capacity_safe_pool: Dictionary = {}
+	var reverse := OS.get_environment("STUTTER_F1_ITEM_PREWARM_REVERSE") == "1"
 	for skill_id_value in all_perk_data.keys():
 		var skill_id := str(skill_id_value)
+		# The item can only choose owned, unfinished ranks. Preserve catalog order
+		# (and therefore seeded selection) while avoiding slot checks for strangers.
+		if not reverse and int(runtime_skill_levels.get(skill_id, 0)) <= 0:
+			continue
 		var perk_data_value: Variant = all_perk_data.get(skill_id_value, {})
 		if not (perk_data_value is Dictionary):
 			continue
 		var perk_data := perk_data_value as Dictionary
 		var target_level := ElixirOfMasteryRuntime.get_mastery_target_level(skill_id, perk_data)
 		if target_level <= 0:
+			continue
+		if not reverse and int(runtime_skill_levels.get(skill_id, 0)) >= target_level:
 			continue
 		if perk_catalog.has_method("get_perk_slot_apply_status"):
 			var status_value: Variant = perk_catalog.call(
@@ -815,6 +827,8 @@ func activate_elixir_of_mastery(owner: Object, registry: Object) -> bool:
 			if not (status_value is Dictionary) or not bool((status_value as Dictionary).get("accepted", false)):
 				continue
 		capacity_safe_pool[skill_id] = perk_data.duplicate(true)
+	if logger != null:
+		logger.finish_sample("physics.items.mastery.candidate_pool", started)
 	var all_skill_pools: Array = [capacity_safe_pool]
 	var apply_func: Callable = func(skill_id: String) -> void:
 		var perk_data: Dictionary = perk_catalog.get_perk_data(skill_id) if perk_catalog.has_method("get_perk_data") else {}
@@ -822,8 +836,23 @@ func activate_elixir_of_mastery(owner: Object, registry: Object) -> bool:
 			return
 		var choice: Dictionary = perk_data.duplicate(true)
 		choice["id"] = skill_id
+		# Bulk Up moves the float32 paddle at each rank. Keep those intermediate
+		# writes (including edge clamps) so the final owner state is bit-identical.
+		if not reverse and skill_id != "common_bulk_up" and perk_state.has_method("apply_choice_at_target_level"):
+			var mastery_level := ElixirOfMasteryRuntime.get_mastery_target_level(skill_id, perk_data)
+			if int(perk_state.runtime_skill_levels.get(skill_id, 0)) >= mastery_level:
+				return
+			# Existing production rank-delta route performs capacity validation,
+			# owner effects and feedback once at the final rank. Unsupported special
+			# grants retain the original per-rank path below.
+			if bool(perk_state.apply_choice_at_target_level(choice, mastery_level, owner, registry, logger)):
+				return
 		perk_state.apply_choice(choice, owner, registry)
-	return _elixir_of_mastery_runtime.activate(runtime_skill_levels, all_skill_pools, apply_func)
+	started = int(logger.begin_sample()) if logger != null else 0
+	var activated: bool = _elixir_of_mastery_runtime.activate(runtime_skill_levels, all_skill_pools, apply_func)
+	if logger != null:
+		logger.finish_sample("physics.items.mastery.activate", started)
+	return activated
 
 
 func get_elixir_of_mastery_runtime() -> Object:

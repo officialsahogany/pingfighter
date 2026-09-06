@@ -82,8 +82,14 @@ class FakeRegistry:
 	extends RefCounted
 
 	var instances: Dictionary = {}
+	var lazy_skill_requests: Array[String] = []
 
 	func get_instance(key: String) -> Object:
+		if key in ActiveItemRegenerationPotionRuntime.PLAYER_SKILL_COOLDOWN_STATE_KEYS:
+			lazy_skill_requests.append(key)
+		return instances.get(key, null)
+
+	func get_cached_instance(key: String) -> Object:
 		return instances.get(key, null)
 
 
@@ -99,6 +105,7 @@ func _init() -> void:
 	_verify_direct_regeneration_runtime()
 	_verify_commando_emergency_supply_cooldown_reset()
 	_verify_controller_delegates_regeneration_runtime()
+	_verify_no_cold_character_creation()
 
 	if _failures.is_empty():
 		print("active_item_regeneration_potion_runtime_smoke: ok")
@@ -205,3 +212,28 @@ func _verify_controller_delegates_regeneration_runtime() -> void:
 func _expect(condition: bool, message: String) -> void:
 	if not condition:
 		_failures.append(message)
+
+
+func _verify_no_cold_character_creation() -> void:
+	const reverse_env := "STUTTER_F1_ITEM_PREWARM_REVERSE"
+	var existed := OS.has_environment(reverse_env)
+	var original := OS.get_environment(reverse_env)
+	var registry := FakeRegistry.new()
+	var skill := FakeCooldownState.new()
+	registry.instances["smasher_skill_state"] = skill
+	var runtime := ActiveItemRegenerationPotionRuntime.new()
+	OS.set_environment(reverse_env, "0")
+	runtime.apply(registry)
+	_expect(skill.reset_cooldowns_calls == 1, "cached active character cooldown must still reset")
+	_expect(registry.lazy_skill_requests.is_empty(), "regeneration must not create unused character skill states")
+	OS.set_environment(reverse_env, "1")
+	runtime.apply(registry)
+	var legacy_lookup_count: int = ActiveItemRegenerationPotionRuntime.PLAYER_SKILL_COOLDOWN_STATE_KEYS.size()
+	_expect(
+		registry.lazy_skill_requests.size() == legacy_lookup_count,
+		"reverse must restore every legacy cold lookup call (one per PLAYER_SKILL_COOLDOWN_STATE_KEYS entry, %d)" % legacy_lookup_count
+	)
+	if existed:
+		OS.set_environment(reverse_env, original)
+	else:
+		OS.unset_environment(reverse_env)

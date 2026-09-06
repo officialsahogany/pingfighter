@@ -95,8 +95,13 @@ func peek_modal_input() -> Object:
 
 func get_modal_input() -> Object:
 	if _modal_input == null:
-		_modal_input = load("res://scripts/characters/mystic_dice_modal_input.gd").new()
+		_modal_input = load(LazyScripts.MYSTIC_DICE_MODAL_INPUT_PATH).new()
 	return _modal_input
+
+
+func prewarm_active_item_input() -> void:
+	# Construction only: do not roll, open a modal, reset live input or advance RNG.
+	get_modal_input()
 
 
 func set_modal_input(value: Object) -> void:
@@ -156,7 +161,10 @@ func begin_active_item_modal_from_runtime_state(
 		and bool(runtime_state.is_angel_blessing_modal_active())
 	):
 		return false
+	var logger: Object = registry.get_instance("battle_perf_logger") if registry != null else null
+	var started := _perf_begin(logger)
 	var roll_payload: Dictionary = roll(roll_units)
+	_perf_end(logger, "physics.items.mystic_dice.roll", started)
 	if not bool(roll_payload.get("accepted", false)):
 		return false
 	var item_card := {
@@ -165,13 +173,30 @@ func begin_active_item_modal_from_runtime_state(
 		"is_mystic_dice": true,
 		"source": "active_item",
 	}
+	started = _perf_begin(logger)
 	var flow: Object = get_modal_flow()
+	_perf_end(logger, "physics.items.mystic_dice.modal_owner", started)
+	started = _perf_begin(logger)
 	if not bool(flow.start(item_card, [], roll_payload)):
 		return false
+	_perf_end(logger, "physics.items.mystic_dice.modal_start", started)
 	_modal_origin = "active_item"
+	started = _perf_begin(logger)
 	get_modal_input().reset()
+	_perf_end(logger, "physics.items.mystic_dice.input_owner", started)
+	started = _perf_begin(logger)
 	_pause_gameplay_clocks_for_item_modal(runtime_state, owner, registry)
+	_perf_end(logger, "physics.items.mystic_dice.pause_clocks", started)
 	return true
+
+
+func _perf_begin(logger: Object) -> int:
+	return int(logger.begin_sample()) if logger != null and logger.has_method("begin_sample") else 0
+
+
+func _perf_end(logger: Object, label: String, started: int) -> void:
+	if logger != null and logger.has_method("finish_sample"):
+		logger.finish_sample(label, started)
 
 
 # 퍽 선택 모달·천사의 축복 모달과 동일한 개폐 계약을 아이템 경로에도 건다.

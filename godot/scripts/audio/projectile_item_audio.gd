@@ -62,6 +62,8 @@ const POST_LOOP_CUE_IDS := [
 const SETUP_CUE_IDS := PRE_LOOP_CUE_IDS + POST_LOOP_CUE_IDS
 const PREWARM_CUE_IDS := [
 	"grenade",
+	# The player remains per deployed dynamite; decode its shared stream in boot.
+	"dynamite_fuse",
 	"flashbomb",
 	"smokebomb",
 	"firebomb",

@@ -9,6 +9,7 @@ var _failures: Array[String] = []
 func _init() -> void:
 	_verify_owner_boundary()
 	_verify_direct_state_and_runtime_facade()
+	_verify_active_input_prewarm_is_passive()
 	if _failures.is_empty():
 		print("runtime_perk_mystic_dice_runtime_state_refactor_smoke: ok")
 		quit(0)
@@ -148,6 +149,21 @@ func _verify_direct_state_and_runtime_facade() -> void:
 	var modal_input: Object = runtime._get_mystic_dice_modal_input()
 	_expect(modal_flow != null and runtime._mystic_dice_modal_flow == modal_flow, "runtime modal-flow seam should expose the owner-held lazy instance")
 	_expect(modal_input != null and runtime._mystic_dice_modal_input == modal_input, "runtime modal-input seam should expose the owner-held lazy instance")
+
+
+func _verify_active_input_prewarm_is_passive() -> void:
+	var runtime := RuntimePerkState.new()
+	var before: Dictionary = runtime.get_mystic_dice_snapshot().duplicate(true)
+	seed(90603)
+	var expected_next := randf()
+	seed(90603)
+	runtime.prewarm_mystic_dice_active_item_input()
+	var prepared: Object = runtime._mystic_dice_modal_input
+	runtime.prewarm_mystic_dice_active_item_input()
+	_expect(prepared != null and is_same(prepared, runtime._mystic_dice_modal_input), "input prewarm must retain one instance")
+	_expect(randf() == expected_next, "input prewarm must not consume authoritative RNG")
+	_expect(runtime.get_mystic_dice_snapshot() == before, "input prewarm must not roll or commit a Dice use")
+	_expect(not runtime.is_mystic_dice_modal_active(), "prewarm must not open a modal")
 
 
 func _expect(condition: bool, message: String) -> void:

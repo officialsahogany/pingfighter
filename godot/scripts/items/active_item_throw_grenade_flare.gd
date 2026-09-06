@@ -413,7 +413,13 @@ func clear_boss_disable_effects_if_stage2_speed_defense(controller: Object, regi
 
 
 func is_stage2_speed_defense_boss_immune(registry: Object) -> bool:
-	var stage2_skill_state: Object = _get_instance(registry, "stage2_boss_skill_state")
+	# Stage entry owns creation. An absent state cannot have activated immunity;
+	# querying other stages must not cold-construct S2 on the first throw tick.
+	var stage2_skill_state: Object = (
+		registry.get_cached_instance("stage2_boss_skill_state")
+		if registry != null and registry.has_method("get_cached_instance")
+		else _get_instance(registry, "stage2_boss_skill_state")
+	)
 	return (
 		stage2_skill_state != null
 		and stage2_skill_state.has_method("is_boss_status_immune")

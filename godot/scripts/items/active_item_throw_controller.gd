@@ -325,7 +325,12 @@ func update(
 ) -> void:
 	if not _has_runtime_update_work():
 		return
+	var perf_logger: Object = registry.get_cached_instance("battle_perf_logger") if registry != null and registry.has_method("get_cached_instance") else null
+	var sample_start := int(perf_logger.begin_sample()) if perf_logger != null else 0
 	_update_throw_windups(owner, registry)
+	if perf_logger != null:
+		perf_logger.finish_sample("physics.items.throws.release", sample_start)
+	sample_start = int(perf_logger.begin_sample()) if perf_logger != null else 0
 	_update_grenades(owner, registry, delta)
 	_update_flares(owner, registry, delta)
 	_update_tear_gas_boss_pause(delta)
@@ -350,7 +355,12 @@ func update(
 	_update_flare_boss_confusion(delta)
 	_update_banana_boss_slip(delta)
 	_update_soap_boss_slip(owner, delta)
+	if perf_logger != null:
+		perf_logger.finish_sample("physics.items.throws.effects", sample_start)
+	sample_start = int(perf_logger.begin_sample()) if perf_logger != null else 0
 	_clear_boss_disable_effects_if_stage2_speed_defense(registry)
+	if perf_logger != null:
+		perf_logger.finish_sample("physics.items.throws.stage2_immunity", sample_start)
 
 
 func activate_grenade(owner: Object, registry: Object) -> bool:
@@ -630,10 +640,14 @@ func _update_throw_windups(owner: Object, registry: Object) -> void:
 
 
 func _release_pending_throw(owner: Object, pending_throw: Dictionary, registry: Object) -> void:
+	var perf_logger: Object = registry.get_cached_instance("battle_perf_logger") if registry != null and registry.has_method("get_cached_instance") else null
+	var sample_start := int(perf_logger.begin_sample()) if perf_logger != null else 0
 	_dispatch_pending_throw(owner, pending_throw, registry)
 	var clone: Dictionary = _build_spectral_twin_throw_clone(pending_throw, registry)
 	if not clone.is_empty():
 		_dispatch_pending_throw(owner, clone, registry)
+	if perf_logger != null:
+		perf_logger.finish_sample("physics.items.active_runtime." + str(pending_throw.get("item_name", "grenade")) + ".release", sample_start)
 
 
 func _dispatch_pending_throw(owner: Object, pending_throw: Dictionary, registry: Object) -> void:

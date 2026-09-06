@@ -1777,6 +1777,9 @@ func prewarm_runtime_perk_overlay_assets_step(module_getter: Callable) -> bool:
 
 
 func _finish_runtime_perk_overlay_nodes(owner: Object, module_getter: Callable) -> bool:
+	if not _prewarm_mystic_dice_active_item_input_step(module_getter):
+		stage_runtime_prewarm_detail_label = "mystic_dice_active_item_input"
+		return false
 	# Each host keeps its production creation/binding path. Yield between hosts
 	# so several independent shader/particle pipelines cannot share one frame.
 	var diagnostic_started := ProjectResourceLoader.LoadingDiagnostic.begin()
@@ -1791,6 +1794,20 @@ func _finish_runtime_perk_overlay_nodes(owner: Object, module_getter: Callable) 
 		stage_runtime_prewarm_detail_label = "overlay_nodes.%d" % _perk_overlay_node_prewarm_step
 		return false
 	battle_runtime_perk_overlay_prewarmed = true
+	return true
+
+
+func _prewarm_mystic_dice_active_item_input_step(module_getter: Callable) -> bool:
+	if OS.get_environment("STUTTER_F1_ITEM_PREWARM_REVERSE") == "1":
+		return true
+	var path: String = LazyScripts.MYSTIC_DICE_MODAL_INPUT_PATH
+	if BootScripts.active:
+		BootScripts.enqueue(path, false)
+		if not BootScripts.is_ready(path, true):
+			return false
+	var runtime: Object = _get_module(module_getter, "runtime_perk_state")
+	if runtime != null and runtime.has_method("prewarm_mystic_dice_active_item_input"):
+		runtime.prewarm_mystic_dice_active_item_input()
 	return true
 
 

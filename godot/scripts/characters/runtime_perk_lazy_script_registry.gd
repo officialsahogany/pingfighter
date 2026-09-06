@@ -2,6 +2,7 @@ extends RefCounted
 
 # Shared path authority for lazy runtime owners and boot preparation.
 # Metadata only: loading this registry does not compile a consumer graph.
+const MYSTIC_DICE_MODAL_INPUT_PATH := "res://scripts/characters/mystic_dice_modal_input.gd"
 const PATHS := {
 	"fusion_state": "res://scripts/characters/perk_fusion_state.gd",
 	"fusion_byproduct": "res://scripts/characters/perk_fusion_byproduct_runtime.gd",

@@ -415,6 +415,13 @@ class FakeLingpetRuntime:
 		return current_companion_step_calls >= current_companion_complete_after
 
 
+class FakeDiceRuntime:
+	var input_prewarm_calls := 0
+
+	func prewarm_mystic_dice_active_item_input() -> void:
+		input_prewarm_calls += 1
+
+
 class FakeRegistry:
 	var warmup_plan := BattleBootWarmupPlan.new()
 	var tower_ascent_flow_owner := FakeTowerFlowOwner.new()
@@ -429,6 +436,7 @@ class FakeRegistry:
 	var active_item_hud_visuals := FakePrewarmModule.new()
 	var perk_icon_renderer := FakePrewarmModule.new()
 	var perk_overlay_renderer := FakePrewarmModule.new()
+	var perk_state := FakeDiceRuntime.new()
 	var perk_debug_picker := FakePerkDebugPicker.new()
 	var perk_catalog := FakePrewarmModule.new()
 	var character_info := FakeCharacterInfo.new()
@@ -511,6 +519,7 @@ class FakeRegistry:
 			"active_item_hud_visuals",
 			"perk_icon_renderer",
 			"perk_overlay_renderer",
+			"perk_state",
 			"perk_debug_picker",
 			"perk_catalog",
 			"character_info",
@@ -587,6 +596,8 @@ class FakeRegistry:
 				return perk_icon_renderer
 			"runtime_perk_overlay_renderer":
 				return perk_overlay_renderer
+			"runtime_perk_state":
+				return perk_state
 			"runtime_perk_debug_picker":
 				return perk_debug_picker
 			"runtime_perk_catalog":
@@ -808,6 +819,7 @@ func _run() -> void:
 	_verify_character_info_resolve_waits_for_threaded_script()
 	_verify_character_info_lingpet_prewarm_recomputes_for_stage_transition_slots()
 	_verify_runtime_perk_prewarm_completion_is_idempotent()
+	_verify_item_input_is_prepared_before_battle()
 	_verify_lingpet_transition_prewarm_reverse_leg()
 	_verify_mythic_host_is_revalidated_after_cached_battle_entry()
 	_verify_mythic_prewarm_flag_waits_for_a_real_module()
@@ -903,6 +915,31 @@ func _verify_mythic_prewarm_flag_waits_for_a_real_module() -> void:
 		not bool(controller.get("battle_mythic_item_runtime_prewarmed")),
 		"mythic runtime completion flag must stay false until a real module finishes prewarming"
 	)
+
+
+func _verify_item_input_is_prepared_before_battle() -> void:
+	var previous_reverse := OS.get_environment("STUTTER_F1_ITEM_PREWARM_REVERSE")
+	var registry := FakeRegistry.new()
+	var controller := BattleBootResourcePrewarmController.new()
+	var owner := FakeOwner.new()
+	OS.set_environment("STUTTER_F1_ITEM_PREWARM_REVERSE", "0")
+	var complete := false
+	for _step in range(100):
+		if controller.prewarm_runtime_perk_overlay_resources_step(owner, Callable(registry, "get_instance")):
+			complete = true
+			break
+	_expect(complete and registry.perk_state.input_prewarm_calls > 0, "public boot prewarm must prepare dice input before play")
+	registry.perk_state.input_prewarm_calls = 0
+	controller = BattleBootResourcePrewarmController.new()
+	OS.set_environment("STUTTER_F1_ITEM_PREWARM_REVERSE", "1")
+	complete = false
+	for _step in range(100):
+		if controller.prewarm_runtime_perk_overlay_resources_step(owner, Callable(registry, "get_instance")):
+			complete = true
+			break
+	_expect(complete and registry.perk_state.input_prewarm_calls == 0, "reverse leg must remove only dice input prewarm")
+	OS.set_environment("STUTTER_F1_ITEM_PREWARM_REVERSE", previous_reverse)
+	registry.clear_refs()
 
 
 func _verify_runtime_perk_prewarm_completion_is_idempotent() -> void:

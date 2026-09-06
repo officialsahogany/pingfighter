@@ -8,8 +8,20 @@ const PLAYER_SKILL_COOLDOWN_STATE_KEYS := [
 
 
 func apply(registry: Object) -> Dictionary:
+	var logger: Object = _get_instance(registry, "battle_perf_logger")
+	var reverse := OS.get_environment("STUTTER_F1_ITEM_PREWARM_REVERSE") == "1"
 	for state_key in PLAYER_SKILL_COOLDOWN_STATE_KEYS:
-		_reset_skill_cooldowns(_get_instance(registry, str(state_key)))
+		var started := int(logger.begin_sample()) if logger != null and logger.has_method("begin_sample") else 0
+		# Inactive characters have no live cooldown to restore. Their state must
+		# not be constructed merely to reset an unused initial value (GRT-042).
+		var state: Object = (
+			registry.get_cached_instance(str(state_key))
+			if not reverse and registry != null and registry.has_method("get_cached_instance")
+			else _get_instance(registry, str(state_key))
+		)
+		_reset_skill_cooldowns(state)
+		if logger != null and logger.has_method("finish_sample"):
+			logger.finish_sample("physics.items.regeneration." + str(state_key), started)
 
 	var drive_input_state: Object = _get_instance(registry, "smasher_drive_input_state")
 	if drive_input_state != null and drive_input_state.has_method("reset_cooldowns"):

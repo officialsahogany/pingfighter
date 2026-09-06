@@ -20,6 +20,16 @@ var _arachne_web_fx_host: Node2D = null
 var _arachne_web_texture_revert_fixture := false
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		# Prewarm owns this node before it is ever parented; transient cleanup
+		# deliberately detaches it for reuse. Retiring the RefCounted owner is
+		# therefore responsible for freeing both never-attached and reused pools.
+		if is_instance_valid(_arachne_web_fx_host):
+			_arachne_web_fx_host.free()
+		_arachne_web_fx_host = null
+
+
 func prewarm_assets() -> void:
 	Stage2ArachneWebFxHost.prewarm_assets()
 	if _arachne_web_fx_host == null or not is_instance_valid(_arachne_web_fx_host):

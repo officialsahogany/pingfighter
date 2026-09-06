@@ -727,6 +727,10 @@ func begin_mystic_dice_active_item(
 	)
 
 
+func prewarm_mystic_dice_active_item_input() -> void:
+	_mystic_dice_runtime_state.prewarm_active_item_input()
+
+
 func _roll_mystic_dice(roll_units: Array = []) -> Dictionary:
 	return _mystic_dice_runtime_state.roll(roll_units)
 
