@@ -237,11 +237,36 @@ func _verify_atlas_owns_blocked_state_without_duplicate_tint() -> void:
 		),
 		"EI-2 atlas content must stay inside the measured inner window"
 	)
-	var content_radius := renderer.get_orb_content_radius(55.0, null, true)
-	var token_radius := content_radius * PillarDashOrbRenderer.TOKEN_INNER_RADIUS_RATIO
+	# FB23-E1: the token window is no longer content_radius * TOKEN_INNER_RADIUS_RATIO,
+	# so this leg reads the live production accessor the draw path uses. Recomputing
+	# the old expression here would have stayed green through the change (GRT-031).
+	var token_radius := renderer.get_orb_token_window_radius(55.0, null, true)
+	var ring_inner_draw_radius := (
+		55.0
+		* PillarDashOrbBodyRenderer.STATE_ATLAS_RING_INNER_SOURCE_RADIUS_PX
+		/ (float(PillarDashOrbBodyRenderer.STATE_ATLAS_CELL_SIZE.x) * 0.5)
+		* PillarDashOrbBodyRenderer.STATE_ATLAS_DRAW_DIAMETER_RATIO
+	)
 	_expect(
-		token_radius <= 55.0 * PillarDashOrbBodyRenderer.STATE_ATLAS_INNER_WINDOW_RATIO,
-		"EI-2 liquid and divider radius must not cross the measured inner window"
+		token_radius <= ring_inner_draw_radius,
+		"EI-2 liquid and divider radius must not cross the measured ring inner edge (got %.4f, ring %.4f)" % [
+			token_radius,
+			ring_inner_draw_radius,
+		]
+	)
+	# The FB23-E1 fill must also actually be wider than the old double inset,
+	# otherwise the "fills the socket" landing is a no-op that still passes the
+	# containment leg above.
+	var legacy_token_radius := (
+		renderer.get_orb_content_radius(55.0, null, true)
+		* PillarDashOrbRenderer.TOKEN_INNER_RADIUS_RATIO
+	)
+	_expect(
+		token_radius > legacy_token_radius + 4.0,
+		"FB23-E1 token window should reclaim the double-inset gap (got %.4f, legacy %.4f)" % [
+			token_radius,
+			legacy_token_radius,
+		]
 	)
 
 
@@ -316,6 +341,27 @@ func _verify_measured_window_and_visual_diameter() -> void:
 	_expect(
 		PillarDashOrbBodyRenderer.STATE_ATLAS_INNER_WINDOW_RATIO < 1.0,
 		"EI-2 inner-window ratio must be smaller than the full layout radius"
+	)
+	# FB23-E1 measured socket: the tightest coloured-rim rise across the four
+	# cells the token layers draw over (ready / exhausted, both rows) is 69.25px
+	# source, so the liquid window stays strictly inside it.
+	_expect(
+		is_equal_approx(PillarDashOrbBodyRenderer.STATE_ATLAS_LIQUID_WINDOW_SOURCE_RADIUS_PX, 68.0),
+		"FB23-E1 measured liquid window should stay 68px source"
+	)
+	_expect(
+		(
+			PillarDashOrbBodyRenderer.STATE_ATLAS_LIQUID_WINDOW_SOURCE_RADIUS_PX
+			< PillarDashOrbBodyRenderer.STATE_ATLAS_RING_INNER_SOURCE_RADIUS_PX
+		),
+		"FB23-E1 liquid window must stay inside the measured ring inner radius"
+	)
+	_expect(
+		(
+			PillarDashOrbBodyRenderer.STATE_ATLAS_LIQUID_WINDOW_RATIO
+			> PillarDashOrbBodyRenderer.STATE_ATLAS_INNER_WINDOW_RATIO
+		),
+		"FB23-E1 liquid window should be wider than the glass-guarded content window"
 	)
 	var atlas := Image.load_from_file(ProjectSettings.globalize_path(ATLAS_PATH))
 	var legacy_frame := Image.load_from_file(ProjectSettings.globalize_path(LEGACY_FRAME_PATH))

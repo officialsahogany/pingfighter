@@ -2,6 +2,9 @@ extends RefCounted
 
 const PillarDashTokenDividerRenderer := preload("res://scripts/hud/pillar_dash_token_divider_renderer.gd")
 const PillarOrbStaticLayerCache := preload("res://scripts/hud/pillar_orb_static_layer_cache.gd")
+const PillarOrbLiquidRouteReceipt := preload("res://scripts/hud/pillar_orb_liquid_route_receipt.gd")
+const PillarOrbLiquidDetail := preload("res://scripts/hud/pillar_orb_liquid_detail.gd")
+const PillarOrbLiquidFxHost := preload("res://scripts/hud/pillar_orb_liquid_fx_host.gd")
 
 # stage1_pillar_ui_layout.PILLAR_ORB_RADIUS_BASE 미러 (프리웜 스케일 복원용).
 const ORB_RADIUS_BASE := 55.0
@@ -120,7 +123,11 @@ func _draw_single_dash_token(
 	if _should_draw_compact_full_single_token(context, fill_ratio_total, is_boost_charging):
 		_draw_compact_full_single_token(canvas, center, inner_radius, liquid_top, liquid_bottom, wave_glow, inner_glow)
 		return
-	pillar_drawer.draw_pillar_liquid_fill(canvas, center, inner_radius, fill_ratio_total, t, liquid_top, liquid_bottom, wave_glow, float(context.get("hud_lod_scale", 1.0)))
+	# FB23-E1: the shader host owns the liquid when it is attached. The CPU
+	# polygon path stays as the headless / early-boot fallback and the route is
+	# recorded either way (GRT-040).
+	if not _draw_liquid_via_shader_host(canvas, _liquid_slot_key(context), center, inner_radius, fill_ratio_total, t, liquid_top, liquid_bottom, wave_glow, context):
+		pillar_drawer.draw_pillar_liquid_fill(canvas, center, inner_radius, fill_ratio_total, t, liquid_top, liquid_bottom, wave_glow, float(context.get("hud_lod_scale", 1.0)))
 	canvas.draw_circle(center, inner_radius * (0.18 + fill_ratio_total * 0.24), Color(inner_glow.r, inner_glow.g, inner_glow.b, 0.12 + fill_ratio_total * 0.16))
 	canvas.draw_circle(center + Vector2(0.0, inner_radius * 0.10), inner_radius * (0.10 + fill_ratio_total * 0.12), Color(wave_glow.r, wave_glow.g, wave_glow.b, 0.06 + fill_ratio_total * 0.08))
 
@@ -323,7 +330,8 @@ func _draw_single_boost_charging_token(
 	var liquid_bottom: Color = _rainbow_color(hue_base + 0.58, 0.92).darkened(0.22)
 	var wave_glow: Color = Color(1.0, 1.0, 1.0, 0.95)
 	canvas.draw_circle(center, inner_radius, Color(0.04, 0.02, 0.08, 0.34))
-	pillar_drawer.draw_pillar_liquid_fill(canvas, center, inner_radius, fill_ratio, t, liquid_top, liquid_bottom, wave_glow, float(context.get("hud_lod_scale", 1.0)))
+	if not _draw_liquid_via_shader_host(canvas, _liquid_slot_key(context), center, inner_radius, fill_ratio, t, liquid_top, liquid_bottom, wave_glow, context):
+		pillar_drawer.draw_pillar_liquid_fill(canvas, center, inner_radius, fill_ratio, t, liquid_top, liquid_bottom, wave_glow, float(context.get("hud_lod_scale", 1.0)))
 	canvas.draw_circle(center, inner_radius * (0.22 + fill_ratio * 0.26), Color(1.0, 1.0, 1.0, 0.08 + fill_ratio * 0.12))
 	canvas.draw_circle(center + Vector2(0.0, inner_radius * 0.08), inner_radius * (0.12 + fill_ratio * 0.12), Color(liquid_top.r, liquid_top.g, liquid_top.b, 0.10 + fill_ratio * 0.10))
 	var ring_segments: int = BOOST_SINGLE_RING_SEGMENTS_LOD if _is_hud_lod_active(context) else BOOST_SINGLE_RING_SEGMENTS
@@ -431,3 +439,67 @@ func _rainbow_color(phase: float, alpha: float = 1.0) -> Color:
 		clamp(rgb.b * 0.86 + 0.14, 0.0, 1.0),
 		alpha
 	)
+
+
+# 플레이어 / 보스 활주 오브가 같은 슬롯 상태(출렁임)를 물려받지 않도록
+# 컨텍스트가 실어 주는 아틀라스 행으로 키를 나눈다. 행 정보가 없으면
+# 컨텍스트가 직접 지정한 키를, 그것도 없으면 플레이어 키를 쓴다.
+func _liquid_slot_key(context: Dictionary) -> String:
+	var explicit: String = str(context.get("orb_liquid_slot_key", ""))
+	if not explicit.is_empty():
+		return explicit
+	return "boss_dash" if int(context.get("state_atlas_row", 0)) == 1 else "player_dash"
+
+
+# 셰이더 호스트가 붙어 있으면 액체를 GPU 쿼드 1장으로 넘긴다. 호스트가 없거나
+# 셰이더가 준비되지 않았으면 false 를 돌려 호출자가 기존 CPU 경로를 그린다.
+func _draw_liquid_via_shader_host(
+	canvas: CanvasItem,
+	slot_key: String,
+	center: Vector2,
+	inner_radius: float,
+	fill_ratio: float,
+	t: float,
+	top_color: Color,
+	bottom_color: Color,
+	wave_glow: Color,
+	context: Dictionary
+) -> bool:
+	var host_value: Variant = context.get("orb_liquid_fx_host", null)
+	if not (host_value is Object):
+		PillarOrbLiquidRouteReceipt.record_fallback(slot_key, "no_host")
+		return false
+	var host: Object = host_value
+	if host is Node and not (host as Node).is_inside_tree():
+		PillarOrbLiquidRouteReceipt.record_fallback(slot_key, "host_detached")
+		return false
+	if not host.has_method("sync_slot"):
+		PillarOrbLiquidRouteReceipt.record_fallback(slot_key, "host_contract")
+		return false
+	var claimed: bool = bool(host.sync_slot(
+		slot_key,
+		center,
+		inner_radius,
+		fill_ratio,
+		t,
+		{"top": top_color, "bottom": bottom_color, "glow": wave_glow},
+		PillarOrbLiquidDetail.detail_scale(context)
+	))
+	if not claimed:
+		PillarOrbLiquidRouteReceipt.record_fallback(slot_key, "slot_unavailable")
+		return false
+	# 오프스크린 슬롯을 렌더러가 원래 액체를 그리던 그 자리에 블릿한다.
+	# 이래야 유리 하이라이트 / 종 / 개수 글자가 액체 위에 그대로 남는다.
+	var spec: Dictionary = host.get_slot_draw_spec(slot_key) if host.has_method("get_slot_draw_spec") else {}
+	var texture_value: Variant = spec.get("texture", null)
+	var region_value: Variant = spec.get("region", null)
+	if not (texture_value is Texture2D) or not (region_value is Rect2):
+		PillarOrbLiquidRouteReceipt.record_fallback(slot_key, "offscreen_not_ready")
+		return false
+	var quad: float = inner_radius * PillarOrbLiquidFxHost.QUAD_RADIUS_FACTOR
+	canvas.draw_texture_rect_region(
+		texture_value as Texture2D,
+		Rect2(center - Vector2(quad, quad), Vector2(quad, quad) * 2.0),
+		region_value as Rect2
+	)
+	return true

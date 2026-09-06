@@ -41,6 +41,22 @@ const STATE_ATLAS_INNER_WINDOW_RATIO := (
 	/ (float(STATE_ATLAS_CELL_SIZE.x) * 0.5)
 	* STATE_ATLAS_DRAW_DIAMETER_RATIO
 )
+# FB23-E1 measured 2026-09-06 (720-ray luminance-gradient scan of all six
+# approved cells). The coloured inner rim starts rising at 69.25px source at its
+# tightest ray (boss/ready); ready and exhausted are the only cells the token
+# layers ever draw over, because `should_draw_token_layers` suppresses them on
+# the blocked cell. 68px keeps the liquid a full source pixel inside that
+# tightest rise, so the fill meets the rim's inner foot without covering it.
+#
+# This is the socket the liquid fills. It is deliberately larger than
+# STATE_ATLAS_INNER_WINDOW_RATIO, which reserves an extra 5px guard for the
+# overhanging glass highlight that is drawn on top of the liquid anyway.
+const STATE_ATLAS_LIQUID_WINDOW_SOURCE_RADIUS_PX := 68.0
+const STATE_ATLAS_LIQUID_WINDOW_RATIO := (
+	STATE_ATLAS_LIQUID_WINDOW_SOURCE_RADIUS_PX
+	/ (float(STATE_ATLAS_CELL_SIZE.x) * 0.5)
+	* STATE_ATLAS_DRAW_DIAMETER_RATIO
+)
 
 const OUTER_GLOW_LAYERS := 2
 const OUTER_GLOW_LAYERS_LOD := 1

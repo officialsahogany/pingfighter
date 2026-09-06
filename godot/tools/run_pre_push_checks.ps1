@@ -207,6 +207,7 @@ $focusedSmoke = @(
     "res://tests/feedback15_n1_heavenly_cape_slot_clearance_smoke.gd",
     "res://tests/feedback15_n4_boss_dash_orb_round_fallback_smoke.gd",
     "res://tests/backlog_ei2_dash_orb_state_atlas_smoke.gd",
+    "res://tests/pillar_orb_liquid_shader_smoke.gd",
     "res://tests/feedback12_r5_soul_slot_state_contract_smoke.gd",
     "res://tests/feedback14_h4_soul_cooldown_ring_unification_smoke.gd",
     "res://tests/feedback15_n5_guardian_duration_icon_fill_smoke.gd",

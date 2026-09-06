@@ -26,6 +26,12 @@ const RECOVERY_SEAL_INNER_POINTS := 14
 const RECOVERY_SEAL_INNER_POINTS_LOD := 10
 const TEXTURED_FRAME_CONTENT_RADIUS_RATIO := 1.15
 const TOKEN_INNER_RADIUS_RATIO := 50.0 / 55.0
+# FB23-E1: the socket guard for the non-atlas paths. The accepted
+# dash_token_frame_imagegen_v3 socket opens at a measured 63.50px draw radius
+# for orb_radius 55 (720-ray alpha scan, min over rays); content_radius is
+# 63.25px there, so half a pixel of guard keeps the fill inside the socket
+# without reintroducing the old 5px ring of bare background.
+const SOCKET_GUARD_BASE_PX := 0.5
 
 var body_renderer: Object = PillarDashOrbBodyRenderer.new()
 var token_renderer: Object = PillarDashTokenRenderer.new()
@@ -42,7 +48,10 @@ func prewarm_caches(orb_radius: float, context: Dictionary = {}) -> void:
 	# Content layers use the measured atlas window, while the reachable compact
 	# fallback frame keeps the unchanged layout radius/cache key.
 	body_renderer.prewarm_caches(content_radius, context, radius)
-	token_renderer.prewarm_caches(content_radius, context)
+	token_renderer.prewarm_caches(
+		get_orb_token_window_radius(radius, context.get("frame_texture", null), state_atlas_active),
+		context
+	)
 
 
 func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scale_factor: float, context: Dictionary) -> void:
@@ -93,6 +102,13 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 		content_radius
 	))
 
+	# FB23-E1: the liquid / sector window used to be
+	# `content_radius * TOKEN_INNER_RADIUS_RATIO`, which stacked the atlas guard
+	# inset (70 -> 65px source) on top of the legacy 50/55 dial ratio and left a
+	# measured 24% radial gap between the fill and the rim in the live capture.
+	# The window is now one measured socket constant. The decorative bell keeps
+	# the legacy inner radius so its accepted size and anchor do not move.
+	var token_window_radius: float = get_orb_token_window_radius(radius, frame_texture, state_atlas_available)
 	var inner_radius: float = content_radius * TOKEN_INNER_RADIUS_RATIO
 	var start_angle_offset: float = -PI * 0.5
 	var sector_angle: float = TAU / float(max_tokens)
@@ -102,7 +118,7 @@ func draw(canvas: CanvasItem, center: Vector2, orb_radius: float, t: float, scal
 			canvas,
 			pillar_drawer,
 			center,
-			inner_radius,
+			token_window_radius,
 			max_tokens,
 			available_tokens,
 			charge_progress,
@@ -191,6 +207,19 @@ func get_orb_content_radius(orb_radius: float, frame_texture, state_atlas_active
 	if frame_texture is Texture2D:
 		return radius * TEXTURED_FRAME_CONTENT_RADIUS_RATIO
 	return radius
+
+
+# The radius the token liquid / charge sectors / dividers fill, in draw pixels.
+# Production draw and prewarm both read this, so the seal can assert the live
+# value instead of recomputing the old expression (GRT-031: a seal that
+# recomputes what it is meant to guard goes green on a half landing).
+func get_orb_token_window_radius(orb_radius: float, frame_texture, state_atlas_active: bool = false) -> float:
+	var radius: float = max(16.0, orb_radius)
+	if state_atlas_active:
+		return radius * PillarDashOrbBodyRenderer.STATE_ATLAS_LIQUID_WINDOW_RATIO
+	var content_radius: float = get_orb_content_radius(radius, frame_texture, false)
+	var guard: float = SOCKET_GUARD_BASE_PX * (radius / PillarDashOrbBodyRenderer.ORB_RADIUS_BASE)
+	return maxf(2.0, content_radius - guard)
 
 
 func should_draw_token_layers(context: Dictionary, state_atlas_drawn: bool) -> bool:

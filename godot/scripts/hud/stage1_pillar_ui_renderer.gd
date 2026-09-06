@@ -4,6 +4,7 @@ const Stage1PillarUiLayout := preload("res://scripts/hud/stage1_pillar_ui_layout
 const Stage1PillarStatusOrbContextBuilder := preload("res://scripts/hud/stage1_pillar_status_orb_context_builder.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const DashTokenBoostFxHost := preload("res://scripts/hud/dash_token_boost_fx_host.gd")
+const PillarOrbLiquidFxHost := preload("res://scripts/hud/pillar_orb_liquid_fx_host.gd")
 const CommandoFirearmHudRainbowFxHost := preload("res://scripts/hud/commando_firearm_hud_rainbow_fx_host.gd")
 const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
 const RightPillarPortraitRenderer := preload("res://scripts/hud/right_pillar_portrait_renderer.gd")
@@ -48,12 +49,14 @@ const SENSOR_COL_WELL := Color(0.05, 0.04, 0.09)
 const SENSOR_BEZEL_RIVET_COUNT := 6
 const SENSOR_BEZEL_RIVET_COUNT_LOD := 4
 const BOOST_FX_HOST_NAME := "DashTokenBoostFxHost"
+const ORB_LIQUID_FX_HOST_NAME := "PillarOrbLiquidFxHost"
 const COMMANDO_FIREARM_RAINBOW_FX_HOST_NAME := "CommandoFirearmHudRainbowFxHost"
 
 var layout_helper: Object = Stage1PillarUiLayout.new()
 var status_context_builder: Object = Stage1PillarStatusOrbContextBuilder.new()
 var portrait_renderer: Object = RightPillarPortraitRenderer.new()
 var _boost_fx_host_pending: Node = null
+var _orb_liquid_fx_host_pending: Node = null
 var _firearm_rainbow_fx_host_pending: Node = null
 var _gold_text_size_cache: Dictionary = {}
 var _sensor_static_layer_cache: Object = PillarOrbStaticLayerCache.new()
@@ -154,15 +157,24 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 		active_skill_orb_renderer.draw_underlay(canvas, left_center, orb_radius, scale_factor, skill_orb_context)
 		_perf_end(perf_logger, "stage1.pillar_ui.skill_underlay", sample_start)
 
+	# FB23-E1: the orb liquid shader host is shared by the ki gauge and both dash
+	# orbs, so it is claimed once per frame here and released after the boss dash
+	# orb below. Same lazy-attach + begin/end_frame bracket as the boost host.
+	var orb_liquid_fx_host: Node = _get_or_create_orb_liquid_fx_host(canvas)
+	if orb_liquid_fx_host != null and orb_liquid_fx_host.has_method("begin_frame"):
+		orb_liquid_fx_host.begin_frame()
+
 	if status_orb_renderer != null:
 		sample_start = _perf_begin(perf_logger)
+		var gauge_ctx: Dictionary = status_context_builder.build_gauge_orb_context(status_context, orb_drawer)
+		gauge_ctx["orb_liquid_fx_host"] = orb_liquid_fx_host
 		status_orb_renderer.draw_gauge_orb(
 			canvas,
 			left_center,
 			orb_radius,
 			time_seconds,
 			scale_factor,
-			status_context_builder.build_gauge_orb_context(status_context, orb_drawer)
+			gauge_ctx
 		)
 		_perf_end(perf_logger, "stage1.pillar_ui.gauge_orb", sample_start)
 
@@ -190,6 +202,8 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 		sample_start = _perf_begin(perf_logger)
 		var player_dash_ctx: Dictionary = status_context_builder.build_dash_orb_context(status_context, orb_drawer)
 		player_dash_ctx["boost_fx_host"] = boost_fx_host
+		player_dash_ctx["orb_liquid_fx_host"] = orb_liquid_fx_host
+		player_dash_ctx["orb_liquid_slot_key"] = "player_dash"
 		status_orb_renderer.draw_dash_orb(
 			canvas,
 			right_center,
@@ -216,6 +230,8 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 		sample_start = _perf_begin(perf_logger)
 		var boss_dash_ctx: Dictionary = status_context_builder.build_boss_dash_orb_context(status_context, orb_drawer)
 		boss_dash_ctx["boost_fx_host"] = boost_fx_host
+		boss_dash_ctx["orb_liquid_fx_host"] = orb_liquid_fx_host
+		boss_dash_ctx["orb_liquid_slot_key"] = "boss_dash"
 		status_orb_renderer.draw_dash_orb(
 			canvas,
 			boss_right_top_center,
@@ -228,6 +244,8 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 
 	if boost_fx_host != null and boost_fx_host.has_method("end_frame"):
 		boost_fx_host.end_frame()
+	if orb_liquid_fx_host != null and orb_liquid_fx_host.has_method("end_frame"):
+		orb_liquid_fx_host.end_frame()
 
 	if commando_firearm_selector_renderer != null and not horn_strawberry_hud_active and not odins_eye_hud_active:
 		sample_start = _perf_begin(perf_logger)
@@ -748,6 +766,26 @@ func _get_or_create_boost_fx_host(canvas: CanvasItem) -> Node:
 	var host: Node = DashTokenBoostFxHost.new()
 	host.name = BOOST_FX_HOST_NAME
 	_boost_fx_host_pending = host
+	parent.call_deferred("add_child", host)
+	return host
+
+
+# Same lazy-attach pattern as the boost fx host. The orb liquid host renders the
+# ki gauge and both dash orb liquids as one shader quad each, so it is looked up
+# by stable name once per frame and shared across all three call sites.
+func _get_or_create_orb_liquid_fx_host(canvas: CanvasItem) -> Node:
+	if not (canvas is Node):
+		return null
+	var parent: Node = canvas as Node
+	var existing: Node = parent.get_node_or_null(ORB_LIQUID_FX_HOST_NAME)
+	if existing != null and is_instance_valid(existing) and not existing.is_queued_for_deletion():
+		_orb_liquid_fx_host_pending = null
+		return existing
+	if _orb_liquid_fx_host_pending != null and is_instance_valid(_orb_liquid_fx_host_pending) and not _orb_liquid_fx_host_pending.is_queued_for_deletion():
+		return _orb_liquid_fx_host_pending
+	var host: Node = PillarOrbLiquidFxHost.new()
+	host.name = ORB_LIQUID_FX_HOST_NAME
+	_orb_liquid_fx_host_pending = host
 	parent.call_deferred("add_child", host)
 	return host
 

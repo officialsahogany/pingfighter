@@ -3,6 +3,7 @@ extends RefCounted
 const PillarGaugeOrbRenderer := preload("res://scripts/hud/pillar_gauge_orb_renderer.gd")
 const PillarDashOrbRenderer := preload("res://scripts/hud/pillar_dash_orb_renderer.gd")
 const DashTokenBoostFxHost := preload("res://scripts/hud/dash_token_boost_fx_host.gd")
+const PillarOrbLiquidFxHost := preload("res://scripts/hud/pillar_orb_liquid_fx_host.gd")
 const Stage1PillarStatusOrbContextBuilder := preload("res://scripts/hud/stage1_pillar_status_orb_context_builder.gd")
 const BattleCoreTexturePaths := preload("res://scripts/resources/battle_core_texture_paths.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
@@ -36,6 +37,10 @@ func prewarm_caches_step(radii: Array = []) -> bool:
 	# the boost FX host's static fields ready before the first real frame uses
 	# it from stage1_pillar_ui_renderer.
 	DashTokenBoostFxHost.prewarm_assets()
+	# FB23-E1: same contract for the orb liquid shader host. GRT-063 — the draw
+	# path only consumes a prewarmed host, so the boot owner has to exist or the
+	# liquid silently stays on the CPU fallback forever.
+	PillarOrbLiquidFxHost.prewarm_assets()
 	_prewarm_dash_orb_state_atlas()
 	var total_steps: int = requested_radii.size() * PREWARM_PASSES_PER_RADIUS
 	if _prewarm_cache_step_index >= total_steps:
@@ -82,6 +87,12 @@ func _prewarm_dash_orb_state_atlas() -> void:
 # exposing the host's internals.
 func get_boost_fx_host_pipeline_status() -> Dictionary:
 	return DashTokenBoostFxHost.build_pipeline_status()
+
+
+# Same contract for the orb liquid shader host: the seal reads readiness here
+# instead of reaching into the host's static fields.
+func get_orb_liquid_fx_host_pipeline_status() -> Dictionary:
+	return PillarOrbLiquidFxHost.build_pipeline_status()
 
 
 func _get_requested_radii(radii: Array) -> Array:
