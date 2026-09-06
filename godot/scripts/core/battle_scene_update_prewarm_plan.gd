@@ -42,6 +42,10 @@ func get_player_control_context_keys(character_type: String) -> Array:
 		keys.append_array([
 			"viper_skill_runtime",
 			"viper_jetpack_state",
+			# 선풍각 유도(cfb414819)가 발동 프레임 즉시 타격의 감쇠 소유자를 deps 빌더에서
+			# get_instance("ball_physics") 로 공급한다. 프리웜 키가 빌더 요청과 1:1 이어야
+			# stutter_b_boot_warmup 씰이 지키는 콜드 생성 0 계약이 유지된다(GRT-042).
+			"ball_physics",
 		])
 	elif character_runtime.is_optimus(normalized_character):
 		keys.append("optimus_energy_state")
