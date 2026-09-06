@@ -26,6 +26,7 @@ var _skip_titles := false
 var _hitch_titles := false
 var _hitches: Dictionary = {}
 var _skip_count := 0
+var _previous_title_floor := 0
 
 
 func _init() -> void:
@@ -57,8 +58,9 @@ func _run() -> void:
 	_expect(not plan.is_empty(), "generated route must visit a floor-2 modal then cross into floor-3 combat")
 	if not plan.is_empty():
 		print("[FloorEntryRoute] seed=%d path=%s" % [plan.seed, plan.path])
+		await _drive_first_map(int(plan.seed))
 		await _drive_route(plan)
-	for floor_number in [2, 3]:
+	for floor_number in [1, 2, 3]:
 		var stats: Dictionary = _floor_stats.get(floor_number, {})
 		print("[FloorEntryResult] floor=%d stats=%s" % [floor_number, JSON.stringify(stats)])
 		_expect(int(stats.get("visible_frames", 0)) > 0, "floor %d must have visible title frames through the production route" % floor_number)
@@ -69,7 +71,7 @@ func _run() -> void:
 	_expect(_modal_returns > 0, "production modal input must return to the map route")
 	_expect(_combat_returns > 0, "production combat completion must re-enter the route")
 	if _live:
-		_expect(_captures.has(2) and _captures.has(3), "live QA must capture both floor titles")
+		_expect(_captures.has(1) and _captures.has(2) and _captures.has(3), "live QA must capture all three floor titles")
 	print("[FloorEntryProduction] combat_returns=%d modal_returns=%d trace=%s" % [_combat_returns, _modal_returns, _output_dir])
 	_verify_localization()
 	if not _live and not plan.is_empty() and _failures.is_empty():
@@ -131,6 +133,17 @@ func _find_generated_route() -> Dictionary:
 					visited[key] = true
 					queue.append({"id": next_id, "path": path, "modal": modal_crossing})
 	return {}
+
+
+func _drive_first_map(map_seed: int) -> void:
+	var context := {"registry": _registry, "run_id": "fb23-c-first-map", "current_stage": 4, "map_seed": map_seed}
+	_expect(_flow.prepare_new_run_map(_main, context), "first map must prepare before prologue completion")
+	_expect(_flow.begin_new_run_map(_main, _on_combat_arrival, context), "first map must enter without combat victory")
+	_expect(_flow.is_map_overlay_active(), "first title must show the fullscreen graph before route aiming")
+	for _step in range(180):
+		await _tick()
+	_expect(not _flow.is_floor_reveal_pending(), "first title must finish its visible window")
+	_flow.call("_reset_runtime_state")
 
 
 func _drive_route(plan: Dictionary) -> void:
@@ -201,6 +214,10 @@ func _on_combat_arrival(encounter: Dictionary) -> void:
 
 func _tick() -> void:
 	var before: Dictionary = _flow.get_floor_reveal_visual_model()
+	if not _live and str(_flow.get_route_source_node_id()) == "run_entry":
+		# The headless state leg supplies visibility; live mode exercises the
+		# fullscreen draw hook through MainScene instead.
+		_flow.call("_mark_new_run_map_visible")
 	var delta := STEP
 	if _hitch_titles and bool(before.get("pending", false)):
 		var hitch_key := "%d:%s" % [int(before.get("target_floor", 0)), bool(before.get("active", false))]
@@ -224,12 +241,13 @@ func _tick() -> void:
 		_floor_stats[previous_floor] = previous_stats
 	if active:
 		var stats: Dictionary = _floor_stats.get(floor_number, {})
-		if not bool(before.get("active", false)):
+		if floor_number != _previous_title_floor:
 			stats["starts"] = int(stats.get("starts", 0)) + 1
 		stats["visible_frames"] = int(stats.get("visible_frames", 0)) + (1 if effective > 0.001 else 0)
 		stats["max_effective_alpha"] = maxf(float(stats.get("max_effective_alpha", 0.0)), effective)
 		stats["obscured_frames"] = int(stats.get("obscured_frames", 0)) + (1 if alpha > 0.001 and blackout > 0.001 else 0)
 		_floor_stats[floor_number] = stats
+	_previous_title_floor = floor_number if active else 0
 	if _skip_titles and active and progress >= 0.25:
 		var click := InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_LEFT
@@ -248,10 +266,10 @@ func _tick() -> void:
 	if _live:
 		# Only map frames are needed by this capture. They still traverse the
 		# MainScene drawer; battle and loading art are outside this replay's scope.
-		_main.visible = str(_flow.get_phase_name()) == "MAP_TRANSITION" and bool(_flow.should_draw_fullscreen_map())
+		_main.visible = (str(_flow.get_phase_name()) == "MAP_TRANSITION" or str(_flow.get_route_source_node_id()) == "run_entry") and bool(_flow.should_draw_fullscreen_map())
 		_main.queue_redraw()
 		await process_frame
-		if active and floor_number in [2, 3] and progress >= 0.5 and not _captures.has(floor_number):
+		if active and floor_number in [1, 2, 3] and progress >= 0.5 and not _captures.has(floor_number):
 			await RenderingServer.frame_post_draw
 			var capture := _viewport.get_texture().get_image()
 			var path := _output_dir.path_join("floor_%02d_title.png" % floor_number)

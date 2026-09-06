@@ -128,6 +128,7 @@ const TowerNodeBgmController := preload(
 const SNAPSHOT_SCHEMA_VERSION := TowerAscentRunState.SNAPSHOT_SCHEMA_VERSION
 const MAP_GENERATOR_VERSION := TowerAscentMapGenerator.GENERATOR_VERSION
 const MAP_GRAPH_STORAGE_FULL := "full_graph"
+const NEW_RUN_ENTRY_ID := "run_entry"
 const PHASE_COMBAT := 0
 const PHASE_NODE_MODAL := 1
 const PHASE_ROUTE_AIM := 2
@@ -210,9 +211,10 @@ var _map_transition_progress := 0.0
 # 피드백2 5항: 구름 상시 드리프트 앰비언트 클록. 표현 전용이며 게임플레이
 # 상태·RNG에 절대 쓰지 않는다.
 var _map_ambient_drift_sec := 0.0
-# 피드백2 9항 보강(코덱스 리뷰 8/23): 최초 1층 진입은 걷힘이 없어 타이틀이
-# 뜨지 않았다. 런 시작 시 표시 전용 인트로 창의 시작 시각(-1=꺼짐).
-var _run_intro_title_start_sec := -1.0
+# FB23-C: first map entry has no completed graph node yet. Its floor title
+# uses the same visibility-gated reveal state as subsequent floor entries.
+var _new_run_map_pending := false
+var _new_run_map_intro_active := false
 var _map_render_revision := 0
 var _finish_callback := Callable()
 var _renderer: Object = TowerAscentFlowRenderer.new()
@@ -422,6 +424,8 @@ func _reset_runtime_state() -> void:
 	_map_seed = 0
 	_map_seed_available = false
 	_prepared = false
+	_new_run_map_pending = false
+	_new_run_map_intro_active = false
 	_prepared_resolution_id = ""
 	_phase = PHASE_COMBAT
 	_run_state.reset()

@@ -27,6 +27,18 @@ seven-locale width envelope per floor, seven bitmap submissions, and Batch E
 anchor receipt. The flow renderer prewarms it during construction and delegates
 only drawing; catalog alpha and reveal state retain their ownership.
 
+FB23-C new-run entry stays in the existing Tower and battle flow owners.
+`battle_boot_resource_prewarm_controller` prepares the first graph and render
+dependencies while the start-card request is pending. After cards and prologue,
+`battle_scene_stage_intro_flow_lifecycle` delegates to the match-flow driver's
+`try_start_tower_new_run_map`. The Tower runtime prepares ROUTE_AIM from an
+off-graph `run_entry` origin without a victory transaction and opens the existing
+fullscreen map overlay. Its actual uncovered draw starts the shared floor-1
+reveal clock; after the title the overlay closes into player-owned route aiming.
+The selected entry node then uses the
+existing MAP_TRANSITION and arrived-encounter battle preparation. F5 without a
+new-run request retains direct battle entry.
+
 F-PROD-03 separates skill-orb geometry from renderer construction:
 `smasher_skill_orb_layout.gd` owns the original slot coordinates and bounds.
 The HUD renderer inherits it; `runtime_perk_active_unlock_flight.gd` eagerly

@@ -4050,7 +4050,9 @@ cooldown_total`이다. 기본 청린귀/연묘는 reset에서 양수 초기 대�
 
 **표준 규칙.** 각 스킬은 양수 `*_INITIAL_COOLDOWN_*` 상수를 선언하고 reset에서
 남은 값과 양수 total을 게시한다. 기존 재충전 총량이 이미 밸런스 계약이면 그 값을
-초기값으로 재사용한다. 즉시-ready가 정말 의도라면 암묵적 0 대신
+초기값으로 재사용한다. 별도 첫 대기가 설계된 경우 `0 < initial <= total`을
+유지한다(FB23-C 포웅귀: 최초 12/9/15/9초, 재충전 25/18/60/15초).
+즉시-ready가 정말 의도라면 암묵적 0 대신
 `initial_ready_allowed=true`를 게시하고 문서/씰 어댑터에 이유를 등재한다. 현재
 ported 보스의 허용 예외는 없다. 상세 payload와 초기값 표는
 `docs/boss_skill_card_cooldown_contract.md`가 정본이다.

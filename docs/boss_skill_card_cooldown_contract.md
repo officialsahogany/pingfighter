@@ -39,8 +39,11 @@ scripted boss owner가 없어야 한다. HUD만 이 gate 일부를 생략해 rea
 
 - 지굴왕: `tunnel_raid` 25초, `spinning_claw` 20초.
 - 거미각시: `web_trap` 30초, reactive `web_rescue` 25초.
-- 포웅귀: `deadly_hug` 15초, `cotton_throw` 12초, `cotton_bomb` 9초,
-  `heart_beam` 9초. 동시 ready 타격 우선순위는 cotton throw → cotton bomb →
+- 포웅귀(FB23-C): 재충전은 `deadly_hug` 60초, `cotton_throw` 25초,
+  `cotton_bomb` 18초, `heart_beam` 15초. 첫 대기는 각각 15/12/9/9초를
+  유지한다(`min(총량, 기존 초기값)`, `0 < initial <= total`). 사혼포옹이
+  첫 판에서 지나치게 늦게 등장하지 않도록 첫 대기와 반복 간격을 구분한다.
+  동시 ready 타격 우선순위는 cotton throw → cotton bomb →
   deadly hug → heart beam이다.
 - 옥토선자: `mirror_world` 70초, `size_shift` 6초, `rabbit_projectile` 8초.
   경화수월은 원본과 같이 공 활성·serve 대기 아님·경쟁 scripted boss owner 없음
@@ -212,10 +215,10 @@ Stage 4는 controller → pillar background → map state → Ponk state 한 체
 | 거미각시 | web_trap | 30초 | `WEB_TRAP_COOLDOWN_SEC` |
 | 거미각시 | web_rescue | 25초 | `WEB_RESCUE_COOLDOWN_SEC` |
 | 거미각시 | spider_rage | 50초 | 점수 4점에서 즉시 1회 시전 후 `RAGE_COOLDOWN_SEC`, 라운드 잔량 보존 |
-| 포웅귀 | cotton_throw | 12초 | `COTTON_THROW_COOLDOWN_SEC` |
-| 포웅귀 | cotton_bomb | 9초 | `COTTON_BOMB_COOLDOWN_SEC` |
-| 포웅귀 | deadly_hug | 15초 | `DEADLY_HUG_COOLDOWN_SEC` |
-| 포웅귀 | heart_beam | 9초 | `HEART_BEAM_COOLDOWN_SEC` |
+| 포웅귀 | cotton_throw | 12초 | `COTTON_THROW_INITIAL_COOLDOWN_SEC`; 재충전 25초 |
+| 포웅귀 | cotton_bomb | 9초 | `COTTON_BOMB_INITIAL_COOLDOWN_SEC`; 재충전 18초 |
+| 포웅귀 | deadly_hug | 15초 | `DEADLY_HUG_INITIAL_COOLDOWN_SEC`; 재충전 60초 |
+| 포웅귀 | heart_beam | 9초 | `HEART_BEAM_INITIAL_COOLDOWN_SEC`; 재충전 15초 |
 | 옥토선자 | mirror_world | 70초 | `MIRROR_COOLDOWN_SEC` |
 | 옥토선자 | size_shift | 6초 | `SIZE_SHIFT_COOLDOWN_SEC` |
 | 옥토선자 | rabbit_projectile | 8초 | `RABBIT_COOLDOWN_SEC` |

@@ -733,6 +733,10 @@ func prewarm_tower_ascent_runtime_step(
 					if Time.get_ticks_usec() >= deadline_usec:
 						return false
 					continue
+			4:
+				stage_runtime_prewarm_detail_label = "new_run_map.prepare"
+				if not _prewarm_tower_new_run_map(owner, module_getter):
+					return false
 			_:
 				stage_runtime_tower_prewarm_step_index = 0
 				return true
@@ -740,6 +744,30 @@ func prewarm_tower_ascent_runtime_step(
 		if Time.get_ticks_usec() >= deadline_usec:
 			return false
 	return false
+
+
+func _prewarm_tower_new_run_map(owner: Object, module_getter: Callable) -> bool:
+	if owner == null or not owner.has_method("get_node_or_null"):
+		return true
+	var selection: Object = owner.get_node_or_null("/root/GameSelectionState")
+	if (
+		selection == null or not selection.has_method("peek_tower_start_card_entry_request")
+		or not bool(selection.peek_tower_start_card_entry_request())
+	):
+		return true
+	var tower: Object = _get_module(module_getter, TOWER_ASCENT_FLOW_OWNER_MODULE_KEY)
+	if tower == null or not tower.has_method("prepare_new_run_map"):
+		return false
+	# This runs under the boot loading host, before the entry token is consumed.
+	# Graph, scroll art, node backgrounds and map BGM use the existing entry
+	# preparation owner; the prologue-completion frame only activates the map.
+	var registry: Object = owner.get("gameplay_modules")
+	if not bool(tower.prepare_new_run_map(owner, {
+		"registry": registry,
+		"current_stage": _get_current_stage(owner),
+	})):
+		return false
+	return bool(tower.prewarm_new_run_map_render_step(owner, registry))
 
 
 # Overflow-choice art cannot be shown before a scored round creates an excess

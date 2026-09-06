@@ -39,6 +39,17 @@ func _init() -> void:
 
 
 func _verify_positive_cooldown_contracts() -> void:
+	# Acceptance values deliberately pin FB23-C; the behavioral legs below use
+	# owner constants so an old 60 -> 15 hug cannot pass by changing both sides.
+	var teddy_tuning := [
+		[Stage3TeddyState.COTTON_THROW_COOLDOWN_SEC, Stage3TeddyState.COTTON_THROW_INITIAL_COOLDOWN_SEC, 25.0, 12.0],
+		[Stage3TeddyState.COTTON_BOMB_COOLDOWN_SEC, Stage3TeddyState.COTTON_BOMB_INITIAL_COOLDOWN_SEC, 18.0, 9.0],
+		[Stage3TeddyState.DEADLY_HUG_COOLDOWN_SEC, Stage3TeddyState.DEADLY_HUG_INITIAL_COOLDOWN_SEC, 60.0, 15.0],
+		[Stage3TeddyState.HEART_BEAM_COOLDOWN_SEC, Stage3TeddyState.HEART_BEAM_INITIAL_COOLDOWN_SEC, 15.0, 9.0],
+	]
+	for tuning in teddy_tuning:
+		_expect(is_equal_approx(float(tuning[0]), float(tuning[2])), "FB23-C Teddy repeat cooldown must match accepted tuning: %s" % str(tuning))
+		_expect(is_equal_approx(float(tuning[1]), float(tuning[3])), "FB23-C Teddy initial wait must preserve first encounter pacing")
 	var pairs := [
 		[Stage2MolewangState.TUNNEL_COOLDOWN_SEC, Stage2MolewangState.TUNNEL_INITIAL_COOLDOWN_SEC, "molewang/tunnel_raid"],
 		[Stage2MolewangState.SPINNING_CLAW_COOLDOWN_SEC, Stage2MolewangState.SPINNING_CLAW_INITIAL_COOLDOWN_SEC, "molewang/spinning_claw"],
@@ -55,6 +66,7 @@ func _verify_positive_cooldown_contracts() -> void:
 	]
 	for pair in pairs:
 		_expect(float(pair[0]) > 0.0 and float(pair[1]) > 0.0, "%s must declare positive total and initial cooldowns" % pair[2])
+		_expect(float(pair[1]) <= float(pair[0]), "%s initial cooldown must not exceed total" % pair[2])
 
 
 func _verify_molewang() -> void:

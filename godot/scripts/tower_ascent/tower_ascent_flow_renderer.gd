@@ -639,6 +639,9 @@ func draw_fullscreen_map(
 	var model := build_fullscreen_map_model(flow, viewport_rect)
 	if model.is_empty():
 		return
+	# FB23-C: the first-floor clock starts only when a real map model is drawn.
+	if flow.has_method("_mark_new_run_map_visible"):
+		flow.call("_mark_new_run_map_visible")
 	_draw_fullscreen_map_model(canvas, flow, model, walker_model)
 
 

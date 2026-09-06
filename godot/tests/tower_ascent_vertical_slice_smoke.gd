@@ -13,6 +13,8 @@ const BattleSceneMatchFlowDriver := preload(
 const BattleSceneShell := preload(
 	"res://scripts/core/battle_scene_shell.gd"
 )
+const StageIntroFlow := preload("res://scripts/core/battle_scene_stage_intro_flow_lifecycle.gd")
+const ModalGate := preload("res://scripts/core/battle_scene_modal_gate_controller.gd")
 const TowerAscentFeatureFlags := preload(
 	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
 )
@@ -75,6 +77,27 @@ class FakeOwner:
 		if path == NodePath("/root/GameSelectionState"):
 			return selection_state
 		return null
+
+
+class NewRunIntroState:
+	extends RefCounted
+	var _stage_landing_intro_started := false
+	@warning_ignore("unused_private_class_variable")
+	var _battle_initialized := true
+	@warning_ignore("unused_private_class_variable")
+	var _battle_bgm_started := false
+	var ball_spawn_calls := 0
+	func begin_ball_spawn_intro(_owner: Object, _registry: Object, _getter: Callable) -> void:
+		ball_spawn_calls += 1
+
+
+class NewRunPrologue:
+	extends RefCounted
+	var active := true
+	func begin(_owner: Object, _registry: Object) -> bool:
+		return active
+	func blocks_battle_physics() -> bool:
+		return active
 
 
 class FakeResultScreen:
@@ -397,6 +420,7 @@ class ModuleHolder:
 
 func _init() -> void:
 	_verify_flag_off_preserves_legacy_result_flow()
+	_verify_new_run_prologue_map_entry()
 	_verify_real_shell_boot_prewarm_first_and_second_victory()
 	_verify_match_flow_runs_one_fixed_cycle()
 	_verify_bottom_wrap_rng_isolation_across_seeds()
@@ -414,6 +438,93 @@ func _init() -> void:
 		for failure in _failures:
 			push_error(failure)
 		quit(1)
+
+
+func _verify_new_run_prologue_map_entry() -> void:
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
+	var tower := TowerAscentFlowOwner.new()
+	var owner := FakeOwner.new()
+	var registry := _new_fixture_registry()
+	var driver := BattleSceneMatchFlowDriver.new()
+	var prologue := NewRunPrologue.new()
+	var transition := FakeTransition.new()
+	registry.instances = {
+		"tower_ascent_flow_owner": tower,
+		"battle_scene_match_flow_driver": driver,
+		"battle_scene_match_event_driver": transition,
+		"stage1_han_miryang_prologue_presentation": prologue,
+		"runtime_perk_state": FakeTowerModalRuntime.new(),
+	}
+	var context := {"current_stage": 4, "map_seed": 59001, "registry": registry}
+	var direct_state := NewRunIntroState.new()
+	prologue.active = false
+	StageIntroFlow.new().begin_stage_landing_intro(
+		direct_state, owner, registry,
+		Callable(registry, "get_instance"), Callable(registry, "get_cached_instance")
+	)
+	_expect(direct_state.ball_spawn_calls == 1 and not tower.is_active(), "F5 without a new-run request must retain direct battle entry")
+	prologue.active = true
+	_expect(tower.prepare_new_run_map(owner, context), "FB23-C boot must prepare the first map")
+	_expect(not tower.is_active(), "boot-prepared first map must remain hidden during cards/prologue")
+	var start_card := {"consumed": true, "picked_perk_id": "start_card_fixture", "picked_kind": "mugong", "offer_ids": PackedStringArray(["start_card_fixture", "second", "third"])}
+	_expect(tower.record_start_card_result(start_card), "new-run boot preparation must retain the start-card result owner")
+	var intro := StageIntroFlow.new()
+	var state := NewRunIntroState.new()
+	var getter := Callable(registry, "get_instance")
+	var cached := Callable(registry, "get_cached_instance")
+	intro.begin_stage_landing_intro(state, owner, registry, getter, cached)
+	_expect(not tower.is_active() and not state._stage_landing_intro_started, "prologue must precede first map")
+	prologue.active = false
+	intro.begin_stage_landing_intro(state, owner, registry, getter, cached)
+	_expect(tower.is_map_overlay_active() and tower.get_phase() == tower.PHASE_ROUTE_AIM, "FB23-C prologue completion must show the first map over ROUTE_AIM")
+	_expect(state.ball_spawn_calls == 0, "first map must precede ball spawn")
+	_expect(ModalGate.new().should_block_battle_physics(getter), "first map must block battle physics")
+	_expect(tower.get_start_card_result() == start_card, "map activation must preserve start-card ledger")
+	_expect((tower.export_snapshot().get("completed_nodes", []) as Array).is_empty(), "first map must not fabricate a combat victory")
+	var entry_targets: Array = tower.get_route_target_ids()
+	_expect(entry_targets.size() == 1, "current graph has one authored entry combat node")
+	for _index in range(30):
+		tower.update_selective(1.0 / 60.0, owner)
+	_expect(not bool(tower.get_floor_reveal_visual_model().get("active", true)), "title cannot start before the fullscreen map draw")
+	# Headless state leg invokes the same visibility hook used by fullscreen
+	# drawing; the windowed production replay proves its actual draw routing.
+	tower.call("_mark_new_run_map_visible")
+	var visible_frames := 0
+	for _index in range(121):
+		if bool(tower.get_floor_reveal_visual_model().get("active", false)):
+			visible_frames += 1
+		tower.update_selective(1.0 / 60.0, owner)
+	_expect(visible_frames == 120, "floor 1 must receive exactly two visible seconds")
+	_expect(not tower.is_floor_reveal_pending(), "floor 1 title must finish before route serving")
+	for _index in range(30):
+		tower.update_selective(1.0 / 60.0, owner)
+	_expect(tower.get_phase_name() == "ROUTE_AIM" and not tower.is_map_overlay_closing(), "first title must return to the player-owned route launch")
+	var first_map_snapshot: Dictionary = tower.export_snapshot()
+	_expect(not bool(first_map_snapshot.get("stable_boundary", true)) and tower.export_persistable_snapshot().is_empty(), "first route aiming must preserve the existing unstable save boundary")
+	if tower.is_active() and entry_targets.size() == 1:
+		tower.debug_launch_at_target(0)
+		tower.update_selective(_flight_budget_seconds, owner)
+		tower.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC, owner)
+		# MAP_TRANSITION is the existing resumable boundary; ROUTE_AIM is
+		# deliberately unsaveable while the player owns a live selector ball.
+		var restored := TowerAscentFlowOwner.new()
+		_expect(restored.restore_snapshot(tower.export_snapshot()), "first transition snapshot must restore its off-graph entry origin")
+		_expect(restored.get_route_target_ids() == entry_targets, "first transition restore must retain the authored first node")
+		_expect(not restored.is_floor_reveal_pending(), "restoring the first transition must not replay the displayed floor title")
+		restored.call("_reset_runtime_state")
+		for _index in range(300):
+			tower.update_selective(1.0 / 60.0, owner)
+			if not tower.is_active():
+				break
+		_expect(not tower.is_active() and tower.get_phase_name() == "COMBAT", "first node arrival must enter combat")
+		_expect(transition.tower_begin_calls == 1, "first node must invoke the existing battle transition exactly once")
+		_expect(tower.prepare_vertical_slice_combat(owner, context), "first combat victory must prepare the existing reward path")
+		_expect(not tower.is_active(), "prepared combat resolution must not activate the map over victory loot")
+		_expect(tower.begin_vertical_slice(owner, Callable(self, "_on_shell_route_finish"), context), "first victory must return to the ordinary route")
+		_expect(tower.get_run_intro_title_visual_model().is_empty() and not tower.is_floor_reveal_pending(), "first victory must not repeat the floor 1 title")
+		_expect(tower.get_start_card_result() == start_card, "combat return must preserve start-card ledger")
+	print("[FB23CNewRun] prologue_to_map=%s floor1_visible_frames=%d first_combat_transitions=%d ball_spawn_before_map=%d" % [state._stage_landing_intro_started, visible_frames, transition.tower_begin_calls, state.ball_spawn_calls])
+	tower.call("_reset_runtime_state")
 
 
 func _new_fixture_registry() -> FakeRegistry:

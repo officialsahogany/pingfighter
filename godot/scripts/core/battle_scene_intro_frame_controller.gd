@@ -74,6 +74,13 @@ func process_idle(
 			_queue_redraw(owner)
 			return true
 		han_miryang_prologue_completed_this_frame = true
+	# FB23-C: after the prologue, the active Tower map owns selective idle.
+	# Do not restart the loading hold or advance a battle intro over that map.
+	if (
+		TowerAscentFeatureFlags.is_vertical_slice_enabled()
+		and _is_active(_get_module(module_getter, "tower_ascent_flow_owner"))
+	):
+		return false
 	# 완료 프레임에는 로딩 hold를 다시 열지 않고 곧바로 아래 정상 랜딩
 	# 경로로 이어져 로딩 화면이 한 프레임도 재출현하지 않게 한다.
 	if (

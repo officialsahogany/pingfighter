@@ -1,6 +1,75 @@
 extends "res://scripts/tower_ascent/tower_ascent_flow_map_overlay_runtime.gd"
 
 
+func prepare_new_run_map(owner: Object, context: Dictionary = {}) -> bool:
+	if _new_run_map_pending:
+		return true
+	if _active or _prepared or not _graph_nodes.is_empty():
+		return false
+	var entry_context := context.duplicate()
+	entry_context["new_run_map"] = true
+	return prepare_vertical_slice_combat(owner, entry_context)
+
+
+func has_pending_new_run_map() -> bool:
+	return _new_run_map_pending
+
+
+func prewarm_new_run_map_render_step(owner: Object, registry: Object) -> bool:
+	_active_registry = registry
+	if _node_modal_render_prewarm_registry != registry:
+		begin_node_modal_render_module_prewarm(registry)
+	if not prewarm_node_modal_render_modules_step():
+		return false
+	if owner is CanvasItem and (owner as CanvasItem).is_inside_tree():
+		# Bake graph paths and the fullscreen overview under loading. These
+		# caches are keyed by graph revision and viewport, unchanged at begin.
+		_renderer.build_fullscreen_map_model(self, (owner as CanvasItem).get_viewport_rect())
+	return true
+
+
+func begin_new_run_map(owner: Object, finish_callback: Callable, context: Dictionary = {}) -> bool:
+	if not _new_run_map_pending or _active or not TowerAscentFeatureFlags.is_vertical_slice_enabled():
+		return false
+	var registry: Object = context.get("registry", null)
+	var entered: Dictionary = _modal_lifecycle.enter(owner, registry)
+	if not bool(entered.get("accepted", false)):
+		return false
+	_finish_callback = finish_callback
+	_active_owner = owner
+	_active_registry = registry
+	if _node_modal_render_prewarm_registry != registry:
+		begin_node_modal_render_module_prewarm(registry)
+	_guardian_spring_node.sync_owner_projection(owner, _run_state, registry)
+	_active = true
+	if not _enter_route_aim() or not open_map_overlay(owner, registry):
+		_route_serve_runtime.cancel()
+		_route_pickup_state.reset()
+		_modal_lifecycle.leave()
+		_finish_callback = Callable()
+		_active_owner = null
+		_active_registry = null
+		_active = false
+		return false
+	_new_run_map_pending = false
+	_new_run_map_intro_active = true
+	# Floor 1 is already graph-visible. Its title still owns a full visible
+	# reveal window, armed here and started only by the fullscreen draw below.
+	_floor_reveal_state.begin_if_needed(1, 0)
+	_start_tower_node_bgm(registry)
+	_request_redraw(owner)
+	return true
+
+
+func _mark_new_run_map_visible() -> void:
+	if (
+		_active and _map_overlay_active and _new_run_map_intro_active
+		and _route_source_node_id == NEW_RUN_ENTRY_ID
+		and is_zero_approx(get_fullscreen_fade_alpha())
+	):
+		_floor_reveal_state.begin_visible_animation()
+
+
 func begin_vertical_slice(
 	owner: Object,
 	finish_callback: Callable,
@@ -36,10 +105,6 @@ func begin_vertical_slice(
 	begin_node_modal_render_module_prewarm(_active_registry)
 	_guardian_spring_node.sync_owner_projection(owner, _run_state, _active_registry)
 	_active = true
-	if _run_state.get_revealed_floor() <= 1:
-		# 피드백2 9항 보강(코덱스 리뷰): 최초 1층 진입도 '층 진입'이다.
-		# 걷힘이 없는 런 시작은 표시 전용 인트로 창으로 타이틀을 띄운다.
-		_run_intro_title_start_sec = _map_ambient_drift_sec
 	_current_node_id = _route_source_node_id
 	if _is_audition_terminal_node(_get_node(_current_node_id)):
 		var terminal_callback := finish_callback
@@ -152,6 +217,11 @@ func get_phase() -> int:
 
 func handle_input(event: InputEvent) -> bool:
 	if _map_overlay_active:
+		if _new_run_map_intro_active:
+			# Keep the first map present until its visible title ends. The shared
+			# click-to-skip route consumes the click without selecting a node.
+			_handle_fullscreen_map_pointer_input(event, false)
+			return true
 		if _is_map_close_event(event):
 			close_map_overlay()
 		else:
@@ -200,18 +270,18 @@ func update_selective(delta: float, owner: Object = null) -> void:
 	# 피드백2 5항: 구름 상시 드리프트용 단조증가 앰비언트 클록. 걷힘 타이머와
 	# 합류해 하나의 시간원만 소비되므로 걷힘 시작/종료에 구름이 스냅하지 않는다.
 	_map_ambient_drift_sec += maxf(0.0, delta)
-	if (
-		_run_intro_title_start_sec >= 0.0
-		and _map_ambient_drift_sec - _run_intro_title_start_sec
-			> TowerAscentTuning.TEMP_MAP_FLOOR_REVEAL_SEC
-	):
-		_run_intro_title_start_sec = -1.0
 	if _map_overlay_active or _map_overlay_closing:
 		var overlay_finished: bool = bool(
 			_transition_fade_state.update_map_overlay(maxf(0.0, delta))
 		)
 		if overlay_finished and _map_overlay_closing:
 			_finish_map_overlay_close()
+		if _new_run_map_intro_active:
+			if _floor_reveal_state.update(delta):
+				_complete_pending_floor_reveal()
+			if not _floor_reveal_state.is_pending():
+				_new_run_map_intro_active = false
+				close_map_overlay()
 		_request_redraw(owner)
 		return
 	if not _active:
@@ -281,19 +351,8 @@ func update_selective(delta: float, owner: Object = null) -> void:
 
 
 func get_run_intro_title_visual_model() -> Dictionary:
-	# 표시 전용 — 걷힘 모델과 분리해 구름·씰의 reveal 의미론을 건드리지
-	# 않는다. 렌더러는 걷힘 비활성일 때만 이 모델로 타이틀을 그린다.
-	if _run_intro_title_start_sec < 0.0:
-		return {}
-	var duration := maxf(0.001, TowerAscentTuning.TEMP_MAP_FLOOR_REVEAL_SEC)
-	var intro_elapsed := _map_ambient_drift_sec - _run_intro_title_start_sec
-	if intro_elapsed < 0.0 or intro_elapsed > duration:
-		return {}
-	return {
-		"active": true,
-		"target_floor": maxi(1, _run_state.get_revealed_floor()),
-		"progress": clampf(intro_elapsed / duration, 0.0, 1.0),
-	}
+	# Compatibility hook for the renderer; floor_reveal_state owns every title.
+	return {}
 
 
 func draw(canvas: CanvasItem) -> void:

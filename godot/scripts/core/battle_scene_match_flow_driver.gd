@@ -527,6 +527,19 @@ func _prepare_tower_ascent_vertical_slice(registry: Object, owner: Object) -> bo
 	))
 
 
+func try_start_tower_new_run_map(registry: Object, owner: Object) -> bool:
+	var tower: Object = _get_instance(registry, "tower_ascent_flow_owner")
+	if tower == null or not tower.has_method("has_pending_new_run_map") or not bool(tower.has_pending_new_run_map()):
+		return false
+	var event_driver: Object = _get_instance(registry, "battle_scene_match_event_driver")
+	var reset_callback := Callable(event_driver, "reset_after_stage_clear_result").bind(owner, registry)
+	return bool(tower.begin_new_run_map(
+		owner,
+		Callable(self, "_finish_tower_boss_route").bind(registry, owner, reset_callback),
+		_build_tower_flow_context(registry, owner)
+	))
+
+
 func _try_start_tower_ascent_vertical_slice(
 	registry: Object,
 	reset_game_callback: Callable,

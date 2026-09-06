@@ -53,6 +53,20 @@ func begin_stage_landing_intro(
 		start_battle_bgm(flow, owner, module_getter)
 		_queue_redraw(owner)
 		return
+	# FB23-C: the boot-prepared new run enters its first map after start cards
+	# and the optional prologue. Arrived combat uses the existing transition.
+	var tower: Object = _get_module(cached_module_getter, "tower_ascent_flow_owner")
+	if (
+		TowerAscentFeatureFlags.is_vertical_slice_enabled()
+		and tower != null and tower.has_method("has_pending_new_run_map")
+		and bool(tower.has_pending_new_run_map())
+	):
+		var match_flow: Object = _get_module(module_getter, "battle_scene_match_flow_driver")
+		if match_flow != null and bool(match_flow.try_start_tower_new_run_map(registry, owner)):
+			flow.set("_stage_landing_intro_started", true)
+		# Retry a rejected entry without dropping into combat.
+		_queue_redraw(owner)
+		return
 	# 스테이지 7 프리배틀 영상 게이트: 랜딩 BGM 시작 전에 아카무 인트로
 	# 시네마틱을 먼저 재생한다. begin_video가 true면(영상 무장 성공) 랜딩을
 	# 시작하지 않고 반환 — 인트로 프레임 컨트롤러가 영상을 구동하고, 완료 후

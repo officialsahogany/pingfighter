@@ -32,10 +32,10 @@ try {
     if ($code -ne 0 -or $serious.Count -gt 0 -or -not ($output | Out-String).Contains('tower_floor_entry_title_production_smoke: ok')) {
         throw "FB2-9 live QA failed: exit=$code serious=$($serious.Count) log=$log"
     }
-    foreach ($floor in @(2,3)) {
+    foreach ($floor in @(1,2,3)) {
         if (-not (Test-Path -LiteralPath (Join-Path $OutputDir ('floor_{0:00}_title.png' -f $floor)))) { throw "Missing floor $floor capture" }
     }
-    Write-Output "FB2-9 floor entry MainScene Vulkan QA passed: captures=2 output=$OutputDir log=$log"
+    Write-Output "FB2-9 floor entry MainScene Vulkan QA passed: captures=3 output=$OutputDir log=$log"
 }
 finally {
     $env:APPDATA = $previousAppData

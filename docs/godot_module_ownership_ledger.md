@@ -50,6 +50,14 @@ Read this as a ledger, not a rulebook:
 
 This section is intentionally long; use search to find the nearest owner.
 
+- FB23-C: `battle_boot_resource_prewarm_controller.gd` owns loading-time first
+  map preparation, `battle_scene_stage_intro_flow_lifecycle.gd` owns the
+  cards/prologue/map handoff, and `battle_scene_match_flow_driver.gd` retains
+  arrived combat dispatch. `tower_ascent_flow_runtime.gd` owns first visit and
+  the visibility-gated floor-1 title; `tower_ascent_flow_map_progress.gd`
+  distinguishes first entry from victory resolution. No orchestration moves
+  into `main.gd`; later floor reveals keep their existing owner.
+
 - `scripts/tower_ascent/tower_scripted_event_currency_fx_host.gd` (SE-C2)
   Owns the finite Tower currency presentation and warmed one-shot trade player.
   It consumes `plaza_coin_trade_fx_runtime_host.gd` and

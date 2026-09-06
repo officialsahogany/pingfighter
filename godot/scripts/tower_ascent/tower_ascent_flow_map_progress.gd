@@ -164,6 +164,17 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 		else _route_source_node_id
 	)
 	_sync_run_state_phases()
+	if bool(context.get("new_run_map", false)):
+		# The entry boss has not been fought. Use an off-graph route origin so
+		# choosing it cannot mark the boss completed or grant victory rewards.
+		var entry_node_id := _route_source_node_id
+		_current_node_id = NEW_RUN_ENTRY_ID
+		_route_source_node_id = NEW_RUN_ENTRY_ID
+		_route_target_ids.assign([entry_node_id])
+		_refresh_route_target_cache()
+		_new_run_map_pending = true
+		_last_prepare_status = {"accepted": true, "reason": "new_run_map_prepared", "map_seed": _map_seed}
+		return true
 	_prepared_resolution_id = _make_resolution_id(_current_node_id, "combat_victory")
 	var reward_bundle_variant: Variant = context.get("node_reward_bundle", {})
 	var reward_bundle: Dictionary = reward_bundle_variant if reward_bundle_variant is Dictionary else {}
@@ -521,7 +532,7 @@ func get_route_source_node_id() -> String:
 func is_phase_entry_transition() -> bool:
 	return (
 		_phase == PHASE_MAP_TRANSITION
-		and _active_graph_phase_index == 1
+		and (_active_graph_phase_index == 1 or _route_source_node_id == NEW_RUN_ENTRY_ID)
 		and _get_node(_route_source_node_id).is_empty()
 		and not _selected_target_id.is_empty()
 	)
