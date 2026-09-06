@@ -1,5 +1,7 @@
 extends RefCounted
 
+const SustainedGauge := preload("res://scripts/hud/sustained_timer_gauge_drawer.gd")
+
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const ImpactShockwaveTextureCache := preload("res://scripts/effects/impact_shockwave_texture_cache.gd")
 const WarpGateFlashTextureCache := preload("res://scripts/effects/warp_gate_flash_texture_cache.gd")
@@ -16,9 +18,9 @@ const MAX_RENDERED_PORTAL_BURSTS := 8
 const PORTAL_SPARK_COUNT := 9
 const PORTAL_ARC_SEGMENTS := 18
 const PORTAL_ARC_LAYERS := 4
-const TIMER_BAR_SIZE := Vector2(170.0, 14.0)
-const TIMER_BAR_MARGIN := Vector2(16.0, 28.0)
-const TIMER_STACK_SPACING := 18.0
+const TIMER_BAR_SIZE := SustainedGauge.Stack.TIMER_BAR_SIZE
+const TIMER_BAR_MARGIN := SustainedGauge.Stack.TIMER_BAR_MARGIN
+const TIMER_STACK_SPACING := SustainedGauge.Stack.TIMER_STACK_SPACING
 const TIMER_STACK_KEY := "warp_gate"
 const TIMER_STACK_INDEX := 0
 const FX_CLIP_HOST_NAME := "SmasherWarpGatePlayfieldClip"
@@ -659,19 +661,12 @@ func _draw_timer_bar(
 	end_msec: int,
 	total_duration_msec: int
 ) -> void:
-	var ratio: float = _get_remaining_ratio(visual_msec, active, end_msec, total_duration_msec)
+	var ratio := _get_remaining_ratio(visual_msec, active, end_msec, total_duration_msec)
 	if ratio <= 0.0:
 		return
-	var stack_index: int = _claim_timer_stack_index(timer_stack, TIMER_STACK_KEY, TIMER_STACK_INDEX)
-	var rect := Rect2(_get_timer_bar_position(stack_index), TIMER_BAR_SIZE)
-	canvas.draw_rect(rect.grow(3.0), Color(0.0, 0.0, 0.0, 0.45))
-	canvas.draw_rect(rect, Color(0.05, 0.04, 0.12, 0.78))
-	var fill_rect := Rect2(rect.position + Vector2(2.0, 2.0), Vector2((rect.size.x - 4.0) * ratio, rect.size.y - 4.0))
-	canvas.draw_rect(fill_rect, Color(0.95, 0.50, 1.0, 0.92))
-	canvas.draw_rect(rect, Color(1.0, 0.78, 0.38, 0.86), false, 2.0)
-	var font: Font = ThemeDB.fallback_font
-	if font != null:
-		canvas.draw_string(font, rect.position + Vector2(6.0, rect.size.y - 3.0), "WARP", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10, Color(1.0, 0.88, 0.58, 0.95))
+	var row := _claim_timer_stack_index(timer_stack, TIMER_STACK_KEY, TIMER_STACK_INDEX)
+	SustainedGauge.draw(canvas, row, ratio, null, "WARP",
+		&"pink", SustainedGauge.is_reduced_lod(), &"warp_gate")
 
 
 func _get_remaining_ratio(visual_msec: int, active: bool, end_msec: int, total_duration_msec: int) -> float:
@@ -681,18 +676,11 @@ func _get_remaining_ratio(visual_msec: int, active: bool, end_msec: int, total_d
 
 
 func _get_timer_bar_position(stack_index: int) -> Vector2:
-	return Vector2(
-		FIELD_WIDTH - TIMER_BAR_SIZE.x - TIMER_BAR_MARGIN.x,
-		FIELD_HEIGHT - TIMER_BAR_MARGIN.y - float(max(0, stack_index)) * TIMER_STACK_SPACING
-	)
+	return SustainedGauge.get_timer_bar_position(stack_index)
 
 
 func _claim_timer_stack_index(timer_stack: Object, key: String, fallback_index: int) -> int:
-	if timer_stack != null and timer_stack.has_method("claim"):
-		var claimed: int = int(timer_stack.claim(key, true))
-		if claimed >= 0:
-			return claimed
-	return fallback_index
+	return SustainedGauge.claim_stack_index(timer_stack, key, fallback_index)
 
 
 func _get_portal_tint(kind: String, alpha: float) -> Color:

@@ -7,6 +7,24 @@
 `battle_update_player_control_deps_builder`는 즉시 타격의 `ball_physics`를 공급한다.
 드로우 소유권 이동은 없다. [좌표·상태·검증 계약](serin_whirlwind_kick_homing_contract.md).
 
+## FB23-D1 rev1 sustained timers (2026-09-07)
+
+- `hud/sustained_timer_gauge_drawer.gd`: one shared prewarmed v1 texture,
+  measured bar/collar slices, ratio fill, palette, optional icon callback,
+  fitted live label and reduced-LOD glow suppression. Route receipts are
+  explicitly QA-only; production drawing does not allocate receipt dictionaries.
+- `hud/horizontal_timer_gauge_stack.gd`: authoritative 150x12 channel geometry,
+  margin and row pitch, plus the sustained two-row span. Its existing allocator
+  still owns stable activation order and expired-row compaction.
+- Seven active-item timer methods delegate through their compatibility facade.
+  Recovery, cleanse, warp, wheel, Dalji vision, Hyeonmun, Viper ignition/dual,
+  Horn Strawberry and adversity armor delegate directly. Gameplay owners and
+  battle dispatch remain unchanged; warp's former 170x14 exception is removed.
+- The existing active-item staged prewarm and timer PSO job are reused.
+  CI/pre-push both register `sustained_timer_gauge_unified_smoke.gd`.
+  The report at `docs/qa_evidence/feedback23_d1_rev1/README.md` distinguishes
+  scoped GREEN, old-body reverse RED and baseline regression failures.
+
 ## FB23-D c01 chrome promotion (2026-09-07)
 
 - `hud/unlock_swap_chrome_drawer.gd`: approved panel/card/selection/socket,

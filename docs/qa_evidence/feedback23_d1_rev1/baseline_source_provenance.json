@@ -1,0 +1,15 @@
+{
+  "base": "2757034e80cc5c9296e5ce6077e86a85d33093e3",
+  "files": {
+    "active": {
+      "source": "godot/scripts/items/active_item_timer_gauge_renderer.gd",
+      "source_sha256": "307522ebbc7b99919a8a1a8b7842d9085bffbdf7400860a342b66fd01c86bfb1",
+      "probe_sha256": "09407c2a4d6f32ae7a2d4677bcf18bc20e7decb98bfbb1fd77caffba01bd2bd0"
+    },
+    "recovery": {
+      "source": "godot/scripts/characters/smasher_recovery_renderer.gd",
+      "source_sha256": "678ebcafdc009583ab97503404d8f7fb11f1e1f18d0b5b8e60bd0d9893004001",
+      "probe_sha256": "11f90880d0a52c6b0cadd0fd742814abaae1037d710429318740bcb4348a32a8"
+    }
+  }
+}

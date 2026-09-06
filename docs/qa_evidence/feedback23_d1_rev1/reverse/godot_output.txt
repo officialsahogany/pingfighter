@@ -1,0 +1,95 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+ERROR: missing production route receipt: recovery_boost
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/sustained_timer_gauge_unified_smoke.gd:216)
+       [1] _run (res://tests/sustained_timer_gauge_unified_smoke.gd:119)
+       [2] _render (res://tests/sustained_timer_gauge_unified_smoke.gd:182)
+ERROR: missing production route receipt: recovery_boost
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/sustained_timer_gauge_unified_smoke.gd:216)
+       [1] _run (res://tests/sustained_timer_gauge_unified_smoke.gd:119)
+       [2] _render (res://tests/sustained_timer_gauge_unified_smoke.gd:182)
+ERROR: missing production route receipt: recovery_boost
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/sustained_timer_gauge_unified_smoke.gd:216)
+       [1] _run (res://tests/sustained_timer_gauge_unified_smoke.gd:119)
+       [2] _render (res://tests/sustained_timer_gauge_unified_smoke.gd:182)
+ERROR: missing production route receipt: recovery_boost
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/sustained_timer_gauge_unified_smoke.gd:216)
+       [1] _run (res://tests/sustained_timer_gauge_unified_smoke.gd:119)
+       [2] _render (res://tests/sustained_timer_gauge_unified_smoke.gd:182)
+ERROR: missing production route receipt: recovery_boost
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/sustained_timer_gauge_unified_smoke.gd:216)
+       [1] _run (res://tests/sustained_timer_gauge_unified_smoke.gd:119)
+       [2] _render (res://tests/sustained_timer_gauge_unified_smoke.gd:182)
+ERROR: missing production route receipt: recovery_boost
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/sustained_timer_gauge_unified_smoke.gd:216)
+       [1] _run (res://tests/sustained_timer_gauge_unified_smoke.gd:119)
+       [2] _render (res://tests/sustained_timer_gauge_unified_smoke.gd:182)
+ERROR: missing production route receipt: recovery_boost
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/sustained_timer_gauge_unified_smoke.gd:216)
+       [1] _run (res://tests/sustained_timer_gauge_unified_smoke.gd:119)
+       [2] _render (res://tests/sustained_timer_gauge_unified_smoke.gd:182)
+ERROR: missing production route receipt: recovery_boost
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/sustained_timer_gauge_unified_smoke.gd:216)
+       [1] _run (res://tests/sustained_timer_gauge_unified_smoke.gd:119)
+       [2] _render (res://tests/sustained_timer_gauge_unified_smoke.gd:182)
+ERROR: missing production route receipt: recovery_boost
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/sustained_timer_gauge_unified_smoke.gd:216)
+       [1] _run (res://tests/sustained_timer_gauge_unified_smoke.gd:119)
+       [2] _render (res://tests/sustained_timer_gauge_unified_smoke.gd:182)
+ERROR: missing production route receipt: recovery_boost
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/sustained_timer_gauge_unified_smoke.gd:216)
+       [1] _run (res://tests/sustained_timer_gauge_unified_smoke.gd:119)
+       [2] _render (res://tests/sustained_timer_gauge_unified_smoke.gd:182)
+ERROR: missing production route receipt: recovery_boost
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/sustained_timer_gauge_unified_smoke.gd:216)
+       [1] _run (res://tests/sustained_timer_gauge_unified_smoke.gd:119)
+       [2] _render (res://tests/sustained_timer_gauge_unified_smoke.gd:182)
+ERROR: missing production route receipt: recovery_boost
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/sustained_timer_gauge_unified_smoke.gd:216)
+       [1] _run (res://tests/sustained_timer_gauge_unified_smoke.gd:119)
+       [2] _render (res://tests/sustained_timer_gauge_unified_smoke.gd:182)
+ERROR: missing production route receipt: recovery_boost
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/sustained_timer_gauge_unified_smoke.gd:216)
+       [1] _run (res://tests/sustained_timer_gauge_unified_smoke.gd:119)
+       [2] _render (res://tests/sustained_timer_gauge_unified_smoke.gd:182)
+ERROR: missing production route receipt: recovery_boost
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/sustained_timer_gauge_unified_smoke.gd:216)
+       [1] _run (res://tests/sustained_timer_gauge_unified_smoke.gd:119)
+       [2] _render (res://tests/sustained_timer_gauge_unified_smoke.gd:182)
+ERROR: static LOD must remove exactly the three icon glows
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/sustained_timer_gauge_unified_smoke.gd:216)
+       [1] _run (res://tests/sustained_timer_gauge_unified_smoke.gd:147)
+       [2] _render (res://tests/sustained_timer_gauge_unified_smoke.gd:182)
+SUSTAINED_GAUGE_RESULT routes=17 cases=224 failures=15 mixed_draw_ops=14 prewarm_usec=18997
+sustained_timer_gauge_unified_smoke: FAILED

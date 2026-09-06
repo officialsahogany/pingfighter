@@ -1,0 +1,10 @@
+{
+  "reverse_changed_pixels_threshold8": 4703,
+  "approved_v1_sha256": "d26a81b65703faf6dbc6774b38037311e25391b8800f45729100281c1a1a2fac",
+  "captures": {
+    "accepted\\mixed_760x750.png": "9e8a77c85e949b2220beea34d6cafd2ff93e08ead543e9d98015fd78bf7a0a14",
+    "accepted\\mixed_2020x1246.png": "959a08e6728da68abddb4ca4ff0e94d60ed4995ae6040b5ea264bc0b4850636e",
+    "accepted\\mixed_static_lod.png": "78bf9bec853e9c4498060739b68da2a19de48ee18d16859c92eb4cf031776ad2",
+    "accepted\\labels_ru.png": "1c062538ef6ab7a09778cc30cd34d72c5fc4330d5ad8aab58a317276e06a3cc8"
+  }
+}

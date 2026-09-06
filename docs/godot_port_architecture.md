@@ -17,6 +17,15 @@ for legacy-source work.
 
 ## How To Use This File
 
+FB23-D1 rev1: `hud/sustained_timer_gauge_drawer.gd` owns the retained v1
+duration chrome, fill palette, fitted channel label, optional warmed icon and
+static-LOD glow policy for all 17 sustained timer routes. The existing active
+item boot prewarm step fills its shared texture once. `horizontal_timer_gauge_stack.gd`
+owns the channel geometry, row spacing and two-row reservation constant; activation
+order and frame-boundary compaction remain in that allocator. Gameplay timer,
+input, cooldown and effect lifecycle owners are unchanged. See
+`docs/qa_evidence/feedback23_d1_rev1/README.md` for route and validation evidence.
+
 FB23-D c01: `unlock_swap_chrome_drawer.gd` owns the approved swap bitmaps,
 locale-specific title font and inner selection alpha spread. The existing
 `runtime_perk_unlock_swap_layout.gd` remains the card/hit owner, deriving all

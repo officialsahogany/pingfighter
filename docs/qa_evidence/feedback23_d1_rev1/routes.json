@@ -1,0 +1,87 @@
+[
+  {
+    "route": "dalji_vision_chain_top",
+    "file": "godot/scripts/characters/dalji_vision_chosik_renderer.gd",
+    "line": 92
+  },
+  {
+    "route": "hyeonmun_charyeok",
+    "file": "godot/scripts/characters/runtime_perk_hyeonmun_charyeok_renderer.gd",
+    "line": 22
+  },
+  {
+    "route": "cleanse_immunity",
+    "file": "godot/scripts/characters/smasher_cleanse_renderer.gd",
+    "line": 235
+  },
+  {
+    "route": "recovery_boost",
+    "file": "godot/scripts/characters/smasher_recovery_renderer.gd",
+    "line": 517
+  },
+  {
+    "route": "warp_gate",
+    "file": "godot/scripts/characters/smasher_warp_gate_presentation.gd",
+    "line": 668
+  },
+  {
+    "route": "smasher_wheel",
+    "file": "godot/scripts/characters/smasher_wheel_state.gd",
+    "line": 1050
+  },
+  {
+    "route": "ignition_aura",
+    "file": "godot/scripts/characters/viper_skill_timer_gauge_renderer.gd",
+    "line": 49
+  },
+  {
+    "route": "dual_glitch",
+    "file": "godot/scripts/characters/viper_skill_timer_gauge_renderer.gd",
+    "line": 96
+  },
+  {
+    "route": "magnet_field",
+    "file": "godot/scripts/items/active_item_timer_gauge_renderer.gd",
+    "line": 64
+  },
+  {
+    "route": "doping_potion",
+    "file": "godot/scripts/items/active_item_timer_gauge_renderer.gd",
+    "line": 74
+  },
+  {
+    "route": "holy_barrier",
+    "file": "godot/scripts/items/active_item_timer_gauge_renderer.gd",
+    "line": 84
+  },
+  {
+    "route": "dash_boost",
+    "file": "godot/scripts/items/active_item_timer_gauge_renderer.gd",
+    "line": 94
+  },
+  {
+    "route": "vitamin_pill",
+    "file": "godot/scripts/items/active_item_timer_gauge_renderer.gd",
+    "line": 104
+  },
+  {
+    "route": "strange_vial",
+    "file": "godot/scripts/items/active_item_timer_gauge_renderer.gd",
+    "line": 114
+  },
+  {
+    "route": "long_boost",
+    "file": "godot/scripts/items/active_item_timer_gauge_renderer.gd",
+    "line": 124
+  },
+  {
+    "route": "horn_strawberry_mask",
+    "file": "godot/scripts/items/horn_strawberry_timer_gauge_renderer.gd",
+    "line": 30
+  },
+  {
+    "route": "adversity_armor",
+    "file": "godot/scripts/items/mythic_item_armor_field_renderer.gd",
+    "line": 87
+  }
+]

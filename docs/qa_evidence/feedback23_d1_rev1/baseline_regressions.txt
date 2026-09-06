@@ -1,0 +1,244 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20260907033215
+Username: PIKA\woduq
+RunAs User: PIKA\woduq
+Configuration Name:
+Machine: PIKA (Microsoft Windows NT 10.0.26200.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -Command try { [Console]::OutputEncoding=[System.Text.Encoding]::UTF8 } catch {}
+git diff --name-only -- godot/scripts
+while (Test-Path -LiteralPath 'D:/tmp/stutter_audit_0902/LANE_BUSY.flag') { Start-Sleep -Seconds 2 }
+Start-Transcript -Path 'docs/qa_evidence/feedback23_d1_rev1/baseline_regressions.txt' -Force
+try { & ./godot/tools/run_smoke_tests.ps1 -GodotExe 'C:/Users/woduq/Downloads/Godot_v4.6.2-stable_win64.exe/Godot_v4.6.2-stable_win64_console.exe' -Tests @('res://tests/viper_ignition_aura_port_smoke.gd','res://tests/horn_strawberry_mask_port_smoke.gd','res://tests/common_mugong_dash_rebrand_smoke.gd','res://tests/battle_boot_resource_prewarm_smoke.gd') -PerTestTimeoutSec 120 } finally { Stop-Transcript }
+Process ID: 24732
+PSVersion: 5.1.26100.9168
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9168
+BuildVersion: 10.0.26100.9168
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is docs/qa_evidence/feedback23_d1_rev1/baseline_regressions.txt
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_fb23_d1_rev1_20260907\godot
+Smoke count: 4
+Per-test timeout: 120s
+
+==> res://tests/viper_ignition_aura_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_ignition_aura_port_smoke: ok
+ERROR: Ignition tooltip should expose its live +level and gold bonuses
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/viper_ignition_aura_port_smoke.gd:498)
+       [1] _test_tooltip_and_timer_stack_contract (res://tests/viper_ignition_aura_port_smoke.gd:364)
+       [2] _init (res://tests/viper_ignition_aura_port_smoke.gd:138)
+PS>TerminatingError(): "res://tests/viper_ignition_aura_port_smoke.gd emitted a Godot error despite exit code 0"
+
+FAILED: res://tests/viper_ignition_aura_port_smoke.gd
+  res://tests/viper_ignition_aura_port_smoke.gd emitted a Godot error despite exit code 0
+
+==> res://tests/horn_strawberry_mask_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: building strawberry field destruction should not count as a reflect
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/horn_strawberry_mask_port_smoke.gd:173)
+PS>TerminatingError(): "res://tests/horn_strawberry_mask_port_smoke.gd failed with exit code 1"
+
+FAILED: res://tests/horn_strawberry_mask_port_smoke.gd
+  res://tests/horn_strawberry_mask_port_smoke.gd failed with exit code 1
+
+==> res://tests/common_mugong_dash_rebrand_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: dash_amplification level 1 stat should be localized for en
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_amplification level 2 stat should be localized for en
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_amplification level 3 stat should be localized for en
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_amplification level 1 stat should be localized for zh
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_amplification level 2 stat should be localized for zh
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_amplification level 3 stat should be localized for zh
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_amplification level 1 stat should be localized for ja
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_amplification level 2 stat should be localized for ja
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_amplification level 3 stat should be localized for ja
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_amplification level 1 stat should be localized for es
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_amplification level 2 stat should be localized for es
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_amplification level 3 stat should be localized for es
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_amplification level 1 stat should be localized for pt-BR
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_amplification level 2 stat should be localized for pt-BR
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_amplification level 3 stat should be localized for pt-BR
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_amplification level 1 stat should be localized for ru
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_amplification level 2 stat should be localized for ru
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_amplification level 3 stat should be localized for ru
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_names_and_localization (res://tests/common_mugong_dash_rebrand_smoke.gd:105)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:81)
+ERROR: dash_acceleration max level must remain unchanged
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_compatibility_ids_and_values (res://tests/common_mugong_dash_rebrand_smoke.gd:129)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:82)
+ERROR: dash_acceleration first-level value must remain unchanged
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_compatibility_ids_and_values (res://tests/common_mugong_dash_rebrand_smoke.gd:130)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:82)
+ERROR: dash_acceleration final authored value must remain unchanged
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/common_mugong_dash_rebrand_smoke.gd:166)
+       [1] _test_compatibility_ids_and_values (res://tests/common_mugong_dash_rebrand_smoke.gd:131)
+       [2] _init (res://tests/common_mugong_dash_rebrand_smoke.gd:82)
+PS>TerminatingError(): "res://tests/common_mugong_dash_rebrand_smoke.gd failed with exit code 1"
+
+FAILED: res://tests/common_mugong_dash_rebrand_smoke.gd
+  res://tests/common_mugong_dash_rebrand_smoke.gd failed with exit code 1
+
+==> res://tests/battle_boot_resource_prewarm_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[R8Prewarm] real_boot_steps=2065 assets={ "chukjibu": true, "yosul_pocket_watch": true, "heupinjin": true, "geumgang_barrier": true, "campfire": true }
+[R9LoadingPrewarm] pending_polls=3 complete=true retained=true
+ERROR: runtime perk overlay prewarm must expose the approved current-owned stamp stage
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/battle_boot_resource_prewarm_smoke.gd:837)
+ERROR: runtime perk overlay prewarm must expose the shared six-state button stage
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/battle_boot_resource_prewarm_smoke.gd:837)
+ERROR: shared button staged prewarm must hold the parent cursor while its child yields
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/battle_boot_resource_prewarm_smoke.gd:837)
+ERROR: shared button staged prewarm must advance exactly once without using monolithic prewarm
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/battle_boot_resource_prewarm_smoke.gd:837)
+ERROR: runtime perk overlay prewarm must expose its constantized completion boundary
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/battle_boot_resource_prewarm_smoke.gd:837)
+ERROR: runtime perk overlay prewarm should complete after its final staged step
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/battle_boot_resource_prewarm_smoke.gd:837)
+ERROR: runtime perk overlay prewarm should retain completion after resetting its cursor
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/battle_boot_resource_prewarm_smoke.gd:837)
+ERROR: a later parent-stage yield must not restart the runtime perk overlay
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/battle_boot_resource_prewarm_smoke.gd:837)
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)
+PS>TerminatingError(): "res://tests/battle_boot_resource_prewarm_smoke.gd failed with exit code 1"
+
+FAILED: res://tests/battle_boot_resource_prewarm_smoke.gd
+  res://tests/battle_boot_resource_prewarm_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=4 TOTAL=4
+Failed smoke tests:
+  - res://tests/viper_ignition_aura_port_smoke.gd: res://tests/viper_ignition_aura_port_smoke.gd emitted a Godot error despite exit code 0
+  - res://tests/horn_strawberry_mask_port_smoke.gd: res://tests/horn_strawberry_mask_port_smoke.gd failed with exit code 1
+  - res://tests/common_mugong_dash_rebrand_smoke.gd: res://tests/common_mugong_dash_rebrand_smoke.gd failed with exit code 1
+  - res://tests/battle_boot_resource_prewarm_smoke.gd: res://tests/battle_boot_resource_prewarm_smoke.gd failed with exit code 1
+PS>TerminatingError(): "Godot smoke suite failed: 4 of 4 tests failed"
+**********************
+Windows PowerShell transcript end
+End time: 20260907033245
+**********************

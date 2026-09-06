@@ -1,0 +1,64 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20260907033321
+Username: PIKA\woduq
+RunAs User: PIKA\woduq
+Configuration Name:
+Machine: PIKA (Microsoft Windows NT 10.0.26200.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -Command try { [Console]::OutputEncoding=[System.Text.Encoding]::UTF8 } catch {}
+@'
+import pathlib,json
+s=json.loads(pathlib.Path('D:/codex_tmp/fb23_d1_baseline_swap2/snapshots.json').read_text(encoding='utf-8'))
+for p,v in s.items():assert pathlib.Path(p).read_text(encoding='utf-8')==v['now'],p
+print('RESTORED_13_RUNTIME_SOURCES_EXACTLY')
+'@ | py -3 -
+Start-Transcript -Path 'docs/qa_evidence/feedback23_d1_rev1/restored_green.txt' -Force
+try {
+$d1Paths = @(git diff --name-only -- godot/scripts godot/tests | ForEach-Object { $_.Substring(6) }) + @('scripts/hud/sustained_timer_gauge_drawer.gd', 'tests/sustained_timer_gauge_unified_smoke.gd', 'tools/sustained_timer_gauge_baseline_probe.gd')
+& ./godot/tools/run_warning_scan.ps1 -GodotExe 'C:/Users/woduq/Downloads/Godot_v4.6.2-stable_win64.exe/Godot_v4.6.2-stable_win64_console.exe' -Paths $d1Paths
+& ./godot/tools/run_smoke_tests.ps1 -GodotExe 'C:/Users/woduq/Downloads/Godot_v4.6.2-stable_win64.exe/Godot_v4.6.2-stable_win64_console.exe' -Tests @('res://tests/sustained_timer_gauge_unified_smoke.gd','res://tests/feedback16_t5_active_item_duration_gauge_smoke.gd') -PerTestTimeoutSec 120
+} finally { Stop-Transcript }
+Process ID: 29960
+PSVersion: 5.1.26100.9168
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9168
+BuildVersion: 10.0.26100.9168
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is docs/qa_evidence/feedback23_d1_rev1/restored_green.txt
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_fb23_d1_rev1_20260907\godot
+Warning scan: res://tools/gd_warning_scan.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+gd_warning_scan: scanning 18 scripts
+gd_warning_scan: checked 0/18
+gd_warning_scan: checked 18/18
+gd_warning_scan: done
+
+Godot warning scan passed with no GDScript warnings.
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_fb23_d1_rev1_20260907\godot
+Smoke count: 2
+Per-test timeout: 120s
+
+==> res://tests/sustained_timer_gauge_unified_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SUSTAINED_GAUGE_RESULT routes=17 cases=238 failures=0 mixed_draw_ops=22 prewarm_usec=81111
+sustained_timer_gauge_unified_smoke: ok
+
+==> res://tests/feedback16_t5_active_item_duration_gauge_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+feedback16_t5_active_item_duration_gauge_smoke: ok png=2103x748 alpha_anchors=3 import=vram_hq rows=2 production_claim_rows=2 hot_loads=0 pso_regions=2
+
+Smoke summary: PASS=2 FAIL=0 TOTAL=2
+All Godot smoke tests passed.
+**********************
+Windows PowerShell transcript end
+End time: 20260907033337
+**********************

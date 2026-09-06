@@ -1,12 +1,14 @@
 extends RefCounted
 
+const SustainedGauge := preload("res://scripts/hud/sustained_timer_gauge_drawer.gd")
+
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const ImpactShockwaveTextureCache := preload("res://scripts/effects/impact_shockwave_texture_cache.gd")
 
 const MAX_RENDERED_CAST_PARTICLES := 24
-const TIMER_BAR_SIZE := Vector2(150.0, 12.0)
-const TIMER_BAR_MARGIN := Vector2(16.0, 28.0)
-const TIMER_STACK_SPACING := 18.0
+const TIMER_BAR_SIZE := SustainedGauge.Stack.TIMER_BAR_SIZE
+const TIMER_BAR_MARGIN := SustainedGauge.Stack.TIMER_BAR_MARGIN
+const TIMER_STACK_SPACING := SustainedGauge.Stack.TIMER_STACK_SPACING
 const TIMER_STACK_KEY := "cleanse_immunity"
 const TIMER_STACK_INDEX := 0
 
@@ -222,72 +224,30 @@ func _draw_immunity_shield(
 func _draw_immunity_timer(
 	canvas: CanvasItem,
 	timer_stack: Object,
-	visual_time_msec: float,
+	_visual_time_msec: float,
 	immunity_timer_frames: float,
 	immunity_total_frames: float
 ) -> void:
 	if immunity_timer_frames <= 0.0:
 		return
-	var ratio: float = clamp(immunity_timer_frames / max(1.0, immunity_total_frames), 0.0, 1.0)
-	var remaining_seconds: float = immunity_timer_frames / 60.0
-	var stack_index: int = _claim_timer_stack_index(timer_stack, TIMER_STACK_KEY, TIMER_STACK_INDEX)
-	var frame_rect := Rect2(_get_timer_bar_position(stack_index), TIMER_BAR_SIZE)
-	var outer_rect := frame_rect.grow(5.0)
-	var mid_rect := frame_rect.grow(3.0)
-	var border_rect := frame_rect.grow(2.0)
-	canvas.draw_rect(outer_rect, Color(0.0, 0.0, 0.0, 0.28))
-	canvas.draw_rect(outer_rect, Color(16.0 / 255.0, 18.0 / 255.0, 32.0 / 255.0, 0.94))
-	canvas.draw_rect(mid_rect, Color(40.0 / 255.0, 80.0 / 255.0, 130.0 / 255.0, 0.96))
-	canvas.draw_rect(mid_rect, Color(80.0 / 255.0, 140.0 / 255.0, 200.0 / 255.0, 0.92), false, 2.0)
-	canvas.draw_rect(border_rect, Color(20.0 / 255.0, 24.0 / 255.0, 36.0 / 255.0, 0.96))
-	canvas.draw_rect(frame_rect, Color(0.04, 0.06, 0.10, 0.94))
-	var base_color: Color
-	var highlight_color: Color
-	if remaining_seconds > 3.0:
-		base_color = Color(60.0 / 255.0, 180.0 / 255.0, 220.0 / 255.0, 0.98)
-		highlight_color = Color(140.0 / 255.0, 220.0 / 255.0, 1.0, 0.98)
-	elif remaining_seconds > 1.5:
-		base_color = Color(120.0 / 255.0, 160.0 / 255.0, 220.0 / 255.0, 0.98)
-		highlight_color = Color(180.0 / 255.0, 200.0 / 255.0, 1.0, 0.98)
-	else:
-		var pulse: float = abs(sin(visual_time_msec * 0.015))
-		base_color = Color(220.0 / 255.0, (100.0 + 80.0 * pulse) / 255.0, 60.0 / 255.0, 0.99)
-		highlight_color = Color(1.0, (150.0 + 60.0 * pulse) / 255.0, 100.0 / 255.0, 0.99)
-	var fill_width: float = max(1.0, (frame_rect.size.x - 4.0) * ratio)
-	var fill_rect := Rect2(frame_rect.position + Vector2(2.0, 2.0), Vector2(fill_width, frame_rect.size.y - 4.0))
-	canvas.draw_rect(fill_rect, base_color)
-	canvas.draw_rect(Rect2(fill_rect.position, Vector2(fill_rect.size.x, max(2.0, fill_rect.size.y * 0.34))), highlight_color)
-	for i in range(1, 10):
-		var tick_x: float = frame_rect.position.x + 2.0 + (frame_rect.size.x - 4.0) * (float(i) / 10.0)
-		canvas.draw_line(
-			Vector2(tick_x, frame_rect.position.y + frame_rect.size.y - 4.0),
-			Vector2(tick_x, frame_rect.position.y + frame_rect.size.y - 1.0),
-			Color(160.0 / 255.0, 200.0 / 255.0, 230.0 / 255.0, 0.92),
-			1.0
-		)
-	var icon_center := frame_rect.position + Vector2(-16.0, frame_rect.size.y * 0.5)
-	var icon_pulse: float = 1.0 + 0.15 * sin(visual_time_msec * 0.02)
-	var icon_radius: float = max(7.0, 9.0 * icon_pulse)
-	ImpactFlareTextureCache.draw_glow(canvas, icon_center, icon_radius + 4.0, Color(0.0, 0.0, 0.0), 0.28)
-	ImpactFlareTextureCache.draw_glow(canvas, icon_center, icon_radius, Color(40.0 / 255.0, 160.0 / 255.0, 210.0 / 255.0), 0.46)
-	ImpactShockwaveTextureCache.draw_full_ring(canvas, icon_center, icon_radius, Color(100.0 / 255.0, 220.0 / 255.0, 1.0), 0.50)
-	canvas.draw_line(icon_center + Vector2(0.0, -icon_radius * 0.55), icon_center + Vector2(0.0, icon_radius * 0.55), Color.WHITE, 2.0, true)
-	canvas.draw_line(icon_center + Vector2(-icon_radius * 0.55, 0.0), icon_center + Vector2(icon_radius * 0.55, 0.0), Color.WHITE, 2.0, true)
+	var ratio := clampf(immunity_timer_frames / maxf(1.0, immunity_total_frames), 0.0, 1.0)
+	var row := _claim_timer_stack_index(timer_stack, TIMER_STACK_KEY, TIMER_STACK_INDEX)
+	SustainedGauge.draw(canvas, row, ratio, _draw_timer_icon, "",
+		&"cyan", SustainedGauge.is_reduced_lod(), &"cleanse_immunity")
+
+
+func _draw_timer_icon(canvas: CanvasItem, center: Vector2, size: float) -> int:
+	canvas.draw_line(center + Vector2(0.0, -size * 0.275), center + Vector2(0.0, size * 0.275), Color.WHITE, 2.0, true)
+	canvas.draw_line(center + Vector2(-size * 0.275, 0.0), center + Vector2(size * 0.275, 0.0), Color.WHITE, 2.0, true)
+	return 2
 
 
 func _get_timer_bar_position(stack_index: int) -> Vector2:
-	return Vector2(
-		760.0 - TIMER_BAR_SIZE.x - TIMER_BAR_MARGIN.x,
-		750.0 - TIMER_BAR_MARGIN.y - float(max(0, stack_index)) * TIMER_STACK_SPACING
-	)
+	return SustainedGauge.get_timer_bar_position(stack_index)
 
 
 func _claim_timer_stack_index(timer_stack: Object, key: String, fallback_index: int) -> int:
-	if timer_stack != null and timer_stack.has_method("claim"):
-		var claimed: int = int(timer_stack.claim(key, true))
-		if claimed >= 0:
-			return claimed
-	return fallback_index
+	return SustainedGauge.claim_stack_index(timer_stack, key, fallback_index)
 
 
 func _as_vector2(value: Variant, fallback: Vector2) -> Vector2:

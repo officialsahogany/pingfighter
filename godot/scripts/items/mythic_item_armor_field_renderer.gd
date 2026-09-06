@@ -1,5 +1,7 @@
 extends RefCounted
 
+const SustainedGauge := preload("res://scripts/hud/sustained_timer_gauge_drawer.gd")
+
 
 func draw_adversity_armor_effect(
 	canvas: CanvasItem,
@@ -76,58 +78,23 @@ func _draw_adversity_armor_timer_gauge(
 	canvas: CanvasItem,
 	timer_ratio: float,
 	timer_stack: Object,
-	timer_bar_size: Vector2,
-	timer_bar_margin: Vector2,
-	timer_stack_spacing: float,
+	_timer_bar_size: Vector2,
+	_timer_bar_margin: Vector2,
+	_timer_stack_spacing: float,
 	timer_stack_key: String
 ) -> void:
-	var stack_index: int = 0
-	if timer_stack != null and timer_stack.has_method("claim"):
-		stack_index = int(timer_stack.claim(timer_stack_key, true))
-	var frame_rect := Rect2(_get_adversity_armor_timer_bar_position(stack_index, timer_bar_size, timer_bar_margin, timer_stack_spacing), timer_bar_size)
-	var outer_rect := frame_rect.grow(5.0)
-	var mid_rect := frame_rect.grow(3.0)
-	var border_rect := frame_rect.grow(2.0)
-	canvas.draw_rect(outer_rect, Color(0.0, 0.0, 0.0, 0.28))
-	canvas.draw_rect(outer_rect, Color(0.20, 0.12, 0.03, 0.94))
-	canvas.draw_rect(mid_rect, Color(0.82, 0.48, 0.12, 0.96))
-	canvas.draw_rect(mid_rect, Color(1.0, 0.74, 0.24, 0.90), false, 2.0)
-	canvas.draw_rect(border_rect, Color(0.18, 0.10, 0.02, 0.96))
-	canvas.draw_rect(frame_rect, Color(0.10, 0.06, 0.02, 0.94))
-
-	var fill_width: float = max(1.0, (frame_rect.size.x - 4.0) * clamp(timer_ratio, 0.0, 1.0))
-	var fill_rect := Rect2(frame_rect.position + Vector2(2.0, 2.0), Vector2(fill_width, frame_rect.size.y - 4.0))
-	canvas.draw_rect(fill_rect, Color(1.0, 0.68, 0.18, 0.98))
-	canvas.draw_rect(Rect2(fill_rect.position, Vector2(fill_rect.size.x, max(2.0, fill_rect.size.y * 0.34))), Color(1.0, 0.92, 0.45, 0.92))
-	for tick_index in range(1, 10):
-		var tick_x: float = frame_rect.position.x + 2.0 + (frame_rect.size.x - 4.0) * (float(tick_index) / 10.0)
-		canvas.draw_line(
-			Vector2(tick_x, frame_rect.position.y + frame_rect.size.y - 4.0),
-			Vector2(tick_x, frame_rect.position.y + frame_rect.size.y - 1.0),
-			Color(1.0, 0.80, 0.32, 0.76),
-			1.0
-		)
-
-	if fill_width > 2.0 and fill_width < frame_rect.size.x - 4.0:
-		var glint_x: float = frame_rect.position.x + 2.0 + fill_width
-		canvas.draw_line(
-			Vector2(glint_x, frame_rect.position.y + 2.0),
-			Vector2(glint_x, frame_rect.position.y + frame_rect.size.y - 1.0),
-			Color(1.0, 1.0, 1.0, 0.46),
-			2.0
-		)
+	var row := SustainedGauge.claim_stack_index(timer_stack, timer_stack_key)
+	SustainedGauge.draw(canvas, row, timer_ratio, null, "",
+		&"gold", SustainedGauge.is_reduced_lod(), &"adversity_armor")
 
 
 func _get_adversity_armor_timer_bar_position(
 	stack_index: int,
-	timer_bar_size: Vector2,
-	timer_bar_margin: Vector2,
-	timer_stack_spacing: float
+	_timer_bar_size: Vector2,
+	_timer_bar_margin: Vector2,
+	_timer_stack_spacing: float
 ) -> Vector2:
-	return Vector2(
-		760.0 - timer_bar_size.x - timer_bar_margin.x,
-		750.0 - timer_bar_margin.y - float(max(0, stack_index)) * timer_stack_spacing
-	)
+	return SustainedGauge.get_timer_bar_position(stack_index)
 
 
 func _draw_adversity_armor_particle(

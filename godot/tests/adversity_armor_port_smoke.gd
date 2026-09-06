@@ -238,7 +238,7 @@ func _verify_timer_gauge_layout() -> void:
 		"adversity armor timer gauge should not be anchored at the playfield center"
 	)
 	_expect(
-		armor_source.find("timer_stack.claim(timer_stack_key, true)") >= 0,
+		armor_source.find("SustainedGauge.claim_stack_index(timer_stack, timer_stack_key)") >= 0,
 		"adversity armor timer gauge should use the shared horizontal timer stack"
 	)
 	_expect(

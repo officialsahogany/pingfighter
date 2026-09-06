@@ -1,5 +1,7 @@
 extends RefCounted
 
+const TimerGaugeStack := preload("res://scripts/hud/horizontal_timer_gauge_stack.gd")
+
 const AuraFieldRenderer := preload("res://scripts/items/mythic_item_aura_field_renderer.gd")
 const ArmorFieldRenderer := preload("res://scripts/items/mythic_item_armor_field_renderer.gd")
 const BattleDetachedFxHostRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
@@ -42,13 +44,13 @@ const RAINBOW_FUR_GLOVE_RING_SEGMENTS := 44
 const SOUL_BURST_ELLIPSE_SEGMENTS := 48
 const MAX_POSEIDON_TRAIL_ARCS := 4
 const POSEIDON_TRAIL_ARC_SEGMENTS := 8
-const ADVERSITY_ARMOR_TIMER_BAR_SIZE := Vector2(150.0, 12.0)
-const ADVERSITY_ARMOR_TIMER_BAR_MARGIN := Vector2(16.0, 28.0)
-const ADVERSITY_ARMOR_TIMER_STACK_SPACING := 18.0
+const ADVERSITY_ARMOR_TIMER_BAR_SIZE := TimerGaugeStack.TIMER_BAR_SIZE
+const ADVERSITY_ARMOR_TIMER_BAR_MARGIN := TimerGaugeStack.TIMER_BAR_MARGIN
+const ADVERSITY_ARMOR_TIMER_STACK_SPACING := TimerGaugeStack.TIMER_STACK_SPACING
 const ADVERSITY_ARMOR_TIMER_STACK_KEY := "adversity_armor"
-const HORN_STRAWBERRY_TIMER_BAR_SIZE := Vector2(150.0, 12.0)
-const HORN_STRAWBERRY_TIMER_BAR_MARGIN := Vector2(16.0, 28.0)
-const HORN_STRAWBERRY_TIMER_STACK_SPACING := 18.0
+const HORN_STRAWBERRY_TIMER_BAR_SIZE := TimerGaugeStack.TIMER_BAR_SIZE
+const HORN_STRAWBERRY_TIMER_BAR_MARGIN := TimerGaugeStack.TIMER_BAR_MARGIN
+const HORN_STRAWBERRY_TIMER_STACK_SPACING := TimerGaugeStack.TIMER_STACK_SPACING
 const HORN_STRAWBERRY_TIMER_STACK_KEY := "horn_strawberry_mask"
 const VENOM_MIST_FX_HOST_NAME := "MythicVenomMistFxHost"
 const VENOM_MIST_PIPELINE_REVERSE_FIXTURE_ENV := "FEEDBACK19_CB_DISABLE_VENOM_MIST_PIPELINE_FIXTURE"

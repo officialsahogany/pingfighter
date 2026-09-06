@@ -1,5 +1,7 @@
 extends RefCounted
 
+const SustainedGauge := preload("res://scripts/hud/sustained_timer_gauge_drawer.gd")
+
 const SmasherWheelCloudFxHost := preload("res://scripts/characters/smasher_wheel_cloud_fx_host.gd")
 
 const SKILL_NAME := "smasher_wheel"
@@ -80,8 +82,8 @@ const BODY_SPIN_FRAME_MSEC := 40.0 / 1.5
 const BODY_SPIN_GRID_COLS := 4
 const BODY_SPIN_CELL_SIZE := Vector2(160.0, 160.0)
 const BODY_SPIN_SHEET_FRAME_COUNT := 16
-const TIMER_BAR_SIZE := Vector2(150.0, 12.0)
-const TIMER_BAR_MARGIN := Vector2(16.0, 28.0)
+const TIMER_BAR_SIZE := SustainedGauge.Stack.TIMER_BAR_SIZE
+const TIMER_BAR_MARGIN := SustainedGauge.Stack.TIMER_BAR_MARGIN
 const TIMER_STACK_KEY := "smasher_wheel"
 const TIMER_STACK_INDEX := 0
 
@@ -1041,19 +1043,12 @@ func _player_or_mirror_rect_hits_ball(player_rect: Rect2, ball_rect: Rect2, mirr
 
 
 func _draw_timer_bar(canvas: CanvasItem, timer_stack: Object = null, current_msec: int = -1) -> void:
-	var ratio: float = get_remaining_ratio(current_msec)
+	var ratio := get_remaining_ratio(current_msec)
 	if ratio <= 0.0:
 		return
-	var stack_index: int = _claim_timer_stack_index(timer_stack, TIMER_STACK_KEY, TIMER_STACK_INDEX)
-	var rect := Rect2(_get_timer_bar_position(stack_index), TIMER_BAR_SIZE)
-	canvas.draw_rect(rect.grow(3.0), Color(0.0, 0.0, 0.0, 0.45))
-	canvas.draw_rect(rect, Color(0.035, 0.075, 0.15, 0.84))
-	var fill_rect := Rect2(rect.position + Vector2(2.0, 2.0), Vector2((rect.size.x - 4.0) * ratio, rect.size.y - 4.0))
-	canvas.draw_rect(fill_rect, Color(0.58, 0.82, 1.0, 0.94))
-	canvas.draw_rect(rect, Color(0.88, 0.95, 1.0, 0.90), false, 2.0)
-	var font: Font = _get_timer_font()
-	if font != null:
-		canvas.draw_string(font, rect.position + Vector2(6.0, rect.size.y - 3.0), "천선무", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10, Color(0.92, 0.97, 1.0, 0.96))
+	var row := _claim_timer_stack_index(timer_stack, TIMER_STACK_KEY, TIMER_STACK_INDEX)
+	SustainedGauge.draw(canvas, row, ratio, null, "천선무",
+		&"cyan", SustainedGauge.is_reduced_lod(), &"smasher_wheel")
 
 
 func _get_timer_font() -> Font:
@@ -1063,18 +1058,11 @@ func _get_timer_font() -> Font:
 
 
 func _get_timer_bar_position(stack_index: int) -> Vector2:
-	return Vector2(
-		FIELD_WIDTH - TIMER_BAR_SIZE.x - TIMER_BAR_MARGIN.x,
-		FIELD_HEIGHT - TIMER_BAR_MARGIN.y - float(max(0, stack_index)) * 18.0
-	)
+	return SustainedGauge.get_timer_bar_position(stack_index)
 
 
 func _claim_timer_stack_index(timer_stack: Object, key: String, fallback_index: int) -> int:
-	if timer_stack != null and timer_stack.has_method("claim"):
-		var claimed: int = int(timer_stack.claim(key, true))
-		if claimed >= 0:
-			return claimed
-	return fallback_index
+	return SustainedGauge.claim_stack_index(timer_stack, key, fallback_index)
 
 
 func _get_cooldown_remaining(current_msec: int, deps: Dictionary) -> float:

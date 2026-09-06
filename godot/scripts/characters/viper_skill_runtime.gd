@@ -1,4 +1,6 @@
 extends RefCounted
+
+const TimerGaugeStack := preload("res://scripts/hud/horizontal_timer_gauge_stack.gd")
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const ImpactShockwaveTextureCache := preload("res://scripts/effects/impact_shockwave_texture_cache.gd")
 const ChaosSpearFxHost := preload("res://scripts/characters/viper_chaos_spear_fx_host.gd")
@@ -104,11 +106,11 @@ const DIVE_SLIP_DURATION_MIN := 54.0; const DIVE_SLIP_DURATION_MAX := 90.0; cons
 const DIVE_PLAYER_COLLISION_COOLDOWN := 6.0; const DIVE_HIT_TEXT_FRAMES := 50.0; const DIVE_HIT_TEXT_FLOAT_Y := 36.0
 const DUAL_GLITCH_CMD_WINDOW_MSEC := 1200; const DUAL_GLITCH_MAX_KEY_GAP_MSEC := 260; const DUAL_GLITCH_STARTUP_FRAMES := 48.0; const DUAL_GLITCH_SPAWN_FRAMES := 22.8; const DUAL_GLITCH_ACTIVE_FRAMES := 900.0
 const DUAL_GLITCH_FADE_FRAMES := 18.0; const DUAL_GLITCH_EVAPORATION_FRAMES := 13.2; const DUAL_GLITCH_OFFSET_PADDING := -15.0; const DUAL_GLITCH_ALPHA := 0.63; const DUAL_GLITCH_WIGGLE_AMPLITUDE := 3.0
-const DUAL_GLITCH_DIVE_STAGGER_FRAMES := 12.0; const DUAL_GLITCH_DIVE_TELEGRAPH_FRAMES := 6.0; const DUAL_GLITCH_TIMER_BAR_SIZE := Vector2(150.0, 12.0); const DUAL_GLITCH_TIMER_BAR_MARGIN := Vector2(16.0, 28.0)
-const DUAL_GLITCH_TIMER_STACK_SPACING := 18.0; const DUAL_GLITCH_TIMER_STACK_KEY := "dual_glitch"
+const DUAL_GLITCH_DIVE_STAGGER_FRAMES := 12.0; const DUAL_GLITCH_DIVE_TELEGRAPH_FRAMES := 6.0; const DUAL_GLITCH_TIMER_BAR_SIZE := TimerGaugeStack.TIMER_BAR_SIZE; const DUAL_GLITCH_TIMER_BAR_MARGIN := TimerGaugeStack.TIMER_BAR_MARGIN
+const DUAL_GLITCH_TIMER_STACK_SPACING := TimerGaugeStack.TIMER_STACK_SPACING; const DUAL_GLITCH_TIMER_STACK_KEY := "dual_glitch"
 const IGNITION_HOLD_REQUIRED_MSEC := 500; const IGNITION_DURATION_FRAMES := 1500.0; const IGNITION_GAUGE_COST := 230.0; const IGNITION_PARTICLE_LIMIT := 180; const IGNITION_CHARGE_PARTICLE_LIMIT := 80
-const IGNITION_EMBER_LIMIT := 54; const IGNITION_EMBER_INTERVAL_FRAMES := 8.4; const IGNITION_TIMER_BAR_SIZE := Vector2(150.0, 12.0); const IGNITION_TIMER_BAR_MARGIN := Vector2(16.0, 28.0)
-const IGNITION_TIMER_STACK_SPACING := 18.0; const IGNITION_TIMER_STACK_KEY := "ignition_aura"; const IGNITION_AURA_EFFECT_SHEET_PATH := "res://assets/sprites/effects/viper_ignition_aura_effect_sheet.png"
+const IGNITION_EMBER_LIMIT := 54; const IGNITION_EMBER_INTERVAL_FRAMES := 8.4; const IGNITION_TIMER_BAR_SIZE := TimerGaugeStack.TIMER_BAR_SIZE; const IGNITION_TIMER_BAR_MARGIN := TimerGaugeStack.TIMER_BAR_MARGIN
+const IGNITION_TIMER_STACK_SPACING := TimerGaugeStack.TIMER_STACK_SPACING; const IGNITION_TIMER_STACK_KEY := "ignition_aura"; const IGNITION_AURA_EFFECT_SHEET_PATH := "res://assets/sprites/effects/viper_ignition_aura_effect_sheet.png"
 const IGNITION_AURA_EFFECT_SHEET_COLS := 4; const IGNITION_AURA_EFFECT_SHEET_ROWS := 4; const IGNITION_AURA_EFFECT_FRAME_INTERVAL_MSEC := 70
 const BLADE_COMBO_POP_MIN_OFFSET := -40.0; const BLADE_COMBO_POP_EXTRA := 80.0; const DARK_BLADE_AUTO_FIRE_START_FRAMES := 48.0; const DARK_BLADE_AUTO_FIRE_END_FRAMES := 84.0; const DARK_BLADE_AUTO_FIRE_NEAR_Y := 150.0
 const BLADE_AIR_RISE_FRAMES := 18.0; const BLADE_DARK_RISE_FRAMES := 27.0; const BLADE_AIR_JUMP_PEAK := 80.0; const BLADE_DARK_JUMP_PEAK := 320.0

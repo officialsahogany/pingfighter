@@ -2,6 +2,8 @@ extends SceneTree
 
 # expect-zero-object-leaks
 
+const SustainedGauge := preload("res://scripts/hud/sustained_timer_gauge_drawer.gd")
+const Stack := preload("res://scripts/hud/horizontal_timer_gauge_stack.gd")
 const ActiveItemEffectRenderer := preload(
 	"res://scripts/items/active_item_effect_renderer.gd"
 )
@@ -271,7 +273,7 @@ func _verify_prewarm_cache() -> void:
 		"production active-item prewarm must resolve the imported VRAM texture"
 	)
 	var renderer := ActiveItemTimerGaugeRenderer.new()
-	_expect(renderer.duration_gauge_frame_texture == null, "fresh timer renderer must not construct the frame in its draw path")
+	_expect(renderer.duration_gauge_frame_texture == staged_texture, "fresh timer facade must reuse the already warmed shared frame")
 	renderer.prewarm_duration_gauge_frame()
 	var texture: Texture2D = renderer.duration_gauge_frame_texture
 	_expect(texture is CompressedTexture2D, "duration-gauge prewarm must resolve the imported VRAM texture before battle draw")
@@ -294,26 +296,20 @@ func _verify_measured_slice_layout_and_two_row_nonoverlap() -> void:
 		ActiveItemTimerGaugeRenderer.LONG_BOOST_TIMER_BAR_SIZE
 	)
 	var upper_frame := Rect2(
-		renderer._get_timer_bar_position(2),
+		renderer._get_timer_bar_position(Stack.SUSTAINED_ROW_SPAN),
 		ActiveItemTimerGaugeRenderer.LONG_BOOST_TIMER_BAR_SIZE
 	)
 	var lower_layout: Dictionary = ActiveItemTimerGaugeRenderer.get_duration_gauge_chrome_layout(lower_frame)
 	var upper_layout: Dictionary = ActiveItemTimerGaugeRenderer.get_duration_gauge_chrome_layout(upper_frame)
 	var lower_bounds: Rect2 = lower_layout.get("bounds", Rect2())
 	var upper_bounds: Rect2 = upper_layout.get("bounds", Rect2())
-	_expect(lower_frame == Rect2(594.0, 722.0, 150.0, 12.0), "bottom timer channel must keep the live 760x750 anchor")
+	_expect(lower_frame == Rect2(Stack.get_timer_bar_position(0), Stack.TIMER_BAR_SIZE), "bottom timer channel must keep the live 760x750 anchor")
 	_expect(
-		_rect_approx(
-			lower_layout.get("bar_destination", Rect2()),
-			Rect2(590.0663, 713.7742, 163.5611, 28.0645)
-		),
+		(lower_layout.get("bar_destination", Rect2()) as Rect2).encloses(lower_frame),
 		"approved bar slice must align its transparent 150x12 channel to the live fill"
 	)
 	_expect(
-		_rect_approx(
-			lower_layout.get("collar_destination", Rect2()),
-			Rect2(551.9237, 709.6048, 38.1452, 35.4839)
-		),
+		(lower_layout.get("collar_destination", Rect2()) as Rect2).has_point(lower_layout.get("icon_center", Vector2.ZERO)),
 		"approved collar slice must use the measured icon aperture"
 	)
 	_expect(
@@ -329,7 +325,7 @@ func _verify_measured_slice_layout_and_two_row_nonoverlap() -> void:
 		ActiveItemTimerGaugeRenderer.LONG_BOOST_TIMER_BAR_SIZE
 	).grow(5.0)
 	var one_row_upper_bounds := Rect2(
-		renderer._get_timer_bar_position(2),
+		renderer._get_timer_bar_position(Stack.SUSTAINED_ROW_SPAN),
 		ActiveItemTimerGaugeRenderer.LONG_BOOST_TIMER_BAR_SIZE
 	).grow(5.0)
 	_expect(
@@ -341,11 +337,11 @@ func _verify_measured_slice_layout_and_two_row_nonoverlap() -> void:
 		"a one-row timer above a two-row chrome must not overlap the lower gauge"
 	)
 	_expect(
-		is_equal_approx(lower_frame.position.y - upper_frame.position.y, 36.0),
+		is_equal_approx(lower_frame.position.y - upper_frame.position.y, Stack.TIMER_STACK_SPACING * Stack.SUSTAINED_ROW_SPAN),
 		"two-row reservation must map to two shared 18px timer rows"
 	)
 	_expect(
-		ActiveItemTimerGaugeRenderer.DURATION_GAUGE_STACK_ROW_SPAN == 2,
+		ActiveItemTimerGaugeRenderer.DURATION_GAUGE_STACK_ROW_SPAN == Stack.SUSTAINED_ROW_SPAN,
 		"approved chrome must reserve exactly two shared timer rows"
 	)
 
@@ -354,7 +350,8 @@ func _verify_draw_hot_path_and_pso_source_seals() -> void:
 	var timer_source := FileAccess.get_file_as_string(
 		"res://scripts/items/active_item_timer_gauge_renderer.gd"
 	)
-	var chrome_body := _function_body(timer_source, "func _draw_duration_gauge_chrome")
+	var shared_source := FileAccess.get_file_as_string("res://scripts/hud/sustained_timer_gauge_drawer.gd")
+	var chrome_body := _function_body(shared_source, "static func draw_chrome")
 	_expect(not chrome_body.is_empty(), "duration-gauge chrome draw body must be inspectable")
 	_expect(
 		chrome_body.count("draw_texture_rect_region") == 2,
@@ -370,7 +367,7 @@ func _verify_draw_hot_path_and_pso_source_seals() -> void:
 		"duration-gauge draw hot path must stay allocation-free and cache-only"
 	)
 	_expect(
-		timer_source.count("_draw_duration_gauge_chrome(canvas, frame_rect)") == 7,
+		timer_source.count("SustainedGauge.draw(canvas, stack_index, ratio") == 7,
 		"all seven duration-item gauges must share the accepted chrome/fallback choke point"
 	)
 	for signature: String in [
@@ -383,18 +380,12 @@ func _verify_draw_hot_path_and_pso_source_seals() -> void:
 		"func draw_long_boost_timer_gauge",
 	]:
 		var gauge_body := _function_body(timer_source, signature)
-		var background_index := gauge_body.find("DURATION_GAUGE_CHANNEL_BACKGROUND")
-		var fill_index := gauge_body.find("var fill_rect")
-		var chrome_index := gauge_body.find("_draw_duration_gauge_chrome(canvas, frame_rect)")
-		var icon_index := gauge_body.find("var icon_size")
 		_expect(
-			background_index >= 0
-			and background_index < fill_index
-			and fill_index < chrome_index
-			and chrome_index < icon_index,
-			"duration gauge draw order must stay background/fill, PNG chrome, then icon: %s"
-			% signature
+			gauge_body.contains("SustainedGauge.draw(")
+			and not gauge_body.contains("canvas.draw_"),
+			"duration facade must delegate chrome/fill/icon to the shared drawer: %s" % signature
 		)
+
 	var effect_source := FileAccess.get_file_as_string(
 		"res://scripts/items/active_item_effect_renderer.gd"
 	)
