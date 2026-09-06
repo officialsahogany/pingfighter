@@ -1,18 +1,105 @@
 extends SceneTree
 
 const EntryPrewarm := preload("res://scripts/ui/battle_entry_background_prewarm.gd")
+const ThrowPolicy := preload("res://scripts/items/active_item_throw_policy.gd")
 const TIMEOUT_USEC := 600_000_000
 const COMPONENT_LABELS := [
-	"00.playfield_frame_total", "01.actors.total", "01b.mystic_dice_paddle",
-	"02.stage1_butterfly", "03.stage1_balloon_bg", "04.stage_obstacles",
-	"05.stage2_monkey_banana", "07.ball_effects", "08.power_smash",
-	"08b.lingpet", "09.ball", "12.stage_overlay", "23b.runtime_perk_timers",
-	"draw.frame.pillar_overlay", "draw.scene.pillar_scene", "draw.scene.post_pillar_hud",
-	"physics.lingpet.prewarm_step", "physics.scoreboard_result.victory_presentation",
-	"34.scoreboard_overlay", "context.build_all", "28.weather", "29.active_item_field",
-	"30.mythic_item_field", "31b.stage_foreground_overlay", "35.tower_ascent_flow",
-	"draw.frame.battle_scene", "draw.pillar_hud_overlay.context",
-	"draw.pillar_hud_overlay.states", "draw.pillar_hud_overlay.stage_draw",
+	"context.scene",
+	"context.deps",
+	"context.actor",
+	"context.build_all",
+	"01.actors.total",
+	"01b.mystic_dice_paddle",
+	"01c.perk_fusion_byproduct",
+	"01c2.perk_fusion_ward_fx",
+	"01c3.perk_fusion_reverb_fx",
+	"01d.smasher_overdrive_meteor",
+	"02.stage1_butterfly",
+	"03.stage1_balloon_bg",
+	"04.stage_obstacles",
+	"05.stage2_monkey_banana",
+	"06.timer_stack_begin",
+	"07.ball_effects",
+	"08.power_smash",
+	"08b.lingpet",
+	"09.ball",
+	"09a.void_phantom",
+	"10.stage1_balloon_fg",
+	"11.stage1_spinning_top",
+	"12.stage_overlay",
+	"13.dash_spirit",
+	"14.recovery",
+	"15.cleanse",
+	"16.warp_gate",
+	"17.smasher_wheel",
+	"17b.dalji_vision_chosik",
+	"17d.gaksital_vision_chosik",
+	"17c.cheongringwi_vision_chosik",
+	"18.plasma",
+	"19.shield_kiting",
+	"19b.blacksmith_thor_shield",
+	"20.laurel_leaf_shield",
+	"21.magnum_grip",
+	"22.dash_acceleration",
+	"23.boost_charging",
+	"23b.runtime_perk_timers",
+	"24.viper_skill",
+	"25.commando_supply",
+	"26.monkey_blessing",
+	"26b.commando_reload",
+	"27.impact_combo",
+	"28.weather",
+	"29.active_item_field",
+	"29b.victory_loot_boxes",
+	"30.mythic_item_field",
+	"31.timer_stack_end",
+	"31b.stage_foreground_overlay",
+	"32.skill_banners",
+	"33.active_item_pickup",
+	"34.scoreboard_overlay",
+	"35.tower_ascent_flow",
+	"00.playfield_frame_total",
+	"physics.update_driver.lookup",
+	"physics.update_driver.total",
+	"physics.update_driver.build_callbacks",
+	"physics.update_driver.scoreboard_result",
+	"physics.update_driver.build_deps",
+	"physics.update_driver.flow_update",
+	"process.scoreboard_visuals",
+	"process.reset_ball.callback.ball_driver",
+	"process.reset_ball.callback.boss_health",
+	"physics.callback.player_control",
+	"physics.callback.weather",
+	"physics.callback.mythic_items",
+	"physics.callback.active_items",
+	"physics.callback.runtime_perk_resume",
+	"physics.callback.boss_ai",
+	"physics.callback.viper_wall_leap_observe",
+	"physics.callback.lingpet.update",
+	"physics.callback.lingpet.save",
+	"physics.callback.lingpet",
+	"physics.callback.serve_ball",
+	"physics.callback.ball",
+	"physics.effects.consume_boss_health_defeat",
+	"physics.callback.effects",
+	"physics.callback.scoreboard",
+	"draw.frame.battle_scene",
+	"draw.scene.pillar_scene",
+	"draw.scene.post_pillar_hud",
+	"physics.lingpet.prewarm_step",
+	"physics.scoreboard_result.victory_presentation",
+	"actors.lookup_renderer",
+	"actors.renderer_draw",
+	"draw.pillar_overlay.hud",
+	"stage1.pillar.ui_renderer",
+	"stage1.pillar.post_active_hud",
+	"stage1.pillar.gold_hud",
+	"stage1.pillar_ui.skill_orbs",
+	"physics.player_control.build_config",
+	"physics.player_control.controller",
+	"physics.ball.build_context",
+	"physics.ball.controller",
+	"physics.ball.apply_and_events",
 ]
 
 var _mode := "item"
@@ -23,6 +110,7 @@ var _seconds := 120.0
 var _diagnose_clear := false
 var _native_window_size := false
 var _retire_stage4_cache := false
+var _canonical := false
 var _started_usec := 0
 var _output_dir := ""
 var _scene: Node = null
@@ -37,6 +125,19 @@ func _init() -> void:
 
 
 func _run() -> void:
+	# F7 launches this same script through editor/run/main_run_args. A second
+	# named SceneTree subclass retained the probe's dependency graph when the
+	# standard warning scanner reloaded both scripts; keep one execution owner.
+	var editor_case := OS.get_environment("STUTTER_F_EDITOR_CASE")
+	if not editor_case.is_empty():
+		var control: Variant = JSON.parse_string(FileAccess.get_file_as_string(editor_case))
+		_mode = "steady"
+		_canonical = true
+		_stage = -1
+		if control is Dictionary:
+			_stage = int(control.get("stage", -1))
+			_seconds = float(control.get("seconds", 120.0))
+			OS.set_environment("STUTTER_F_PROBE_OUTPUT", str(control.get("output", "")))
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--mode="):
 			_mode = argument.trim_prefix("--mode=")
@@ -54,15 +155,19 @@ func _run() -> void:
 			_native_window_size = true
 		elif argument == "--retire-stage4-cache":
 			_retire_stage4_cache = true
+		elif argument == "--canonical":
+			_canonical = true
 	_started_usec = Time.get_ticks_usec()
 	_output_dir = OS.get_environment("STUTTER_F_PROBE_OUTPUT")
 	_result = {"schema": 1, "mode": _mode, "item": _item, "stage": _stage}
+	_result["editor_observer_only"] = not editor_case.is_empty()
 	_result["clear_diagnostics_enabled"] = _diagnose_clear
 	_result["retire_stage4_cache_diagnostic"] = _retire_stage4_cache
 	if (
-		_mode not in ["item", "clear", "transition", "steady"]
+		_mode not in ["item", "clear", "transition", "steady", "serve_guard"]
 		or _stage < 1 or _stage > 7 or _seconds <= 0.0 or _seconds > 180.0
 		or (_mode == "transition" and _stage < 2)
+		or (_canonical and _mode != "steady")
 	):
 		_finish("invalid arguments", false)
 		return
@@ -134,20 +239,30 @@ func _run() -> void:
 	_result["measurement_window"] = [root.size.x, root.size.y]
 	# Pin a bounded diagnostic ring at an explicit battle boundary. Normal games
 	# retain the production 2048/trigger/post-trigger defaults.
-	_logger.debug_enable_frame_ring()
-	_logger.ring_battle_armed = true
-	_logger.frame_ring.configure(16000, 32000, 1024, 2_000_000_000, 16000)
-	_logger.frame_ring.configure_component_labels(PackedStringArray(COMPONENT_LABELS))
-	_logger.frame_ring.set_active(true)
+	if not _canonical:
+		_logger.debug_enable_frame_ring()
+		_logger.ring_battle_armed = true
+		_logger.frame_ring.configure(16000, 32000, 1024, 2_000_000_000, 16000)
+		_logger.frame_ring.configure_component_labels(PackedStringArray(COMPONENT_LABELS))
+		_logger.frame_ring.set_active(true)
 	_logger.log_interval_checked = true
 	_logger.log_interval_sec = 3600.0
 	_logger.next_log_msec = Time.get_ticks_msec() + 3_600_000
 	_logger.samples.clear()
+	if _canonical:
+		_logger.debug_enable_frame_ring(false)
+		_logger.log_interval_sec = 2.0
+		_logger.next_log_msec = Time.get_ticks_msec() + 2000
+		_result["canonical_windows"] = true
+		_result["measurement_flags"] = ["battle_perf_log", "battle_perf_samples"]
+		print("[StutterF-CanonicalBegin] stage=%d duration_sec=%.3f" % [_stage, _seconds])
 	match _mode:
 		"item":
 			await _measure_item()
 		"clear":
 			await _measure_clear()
+		"serve_guard":
+			await _measure_serve_guard()
 		"transition":
 			await _measure_transition()
 		"steady":
@@ -156,6 +271,8 @@ func _run() -> void:
 
 func _measure_item() -> void:
 	var runtime: Object = _registry.get_instance("active_item_runtime")
+	if not await _prepare_item_case():
+		return
 	# Empty inventory is case setup, not the measured operation. Acquisition still
 	# goes through the production grant policy; unavailable cases fail explicitly.
 	_scene.set("active_item_slots", [])
@@ -178,18 +295,147 @@ func _measure_item() -> void:
 	await _observe_seconds(2.0)
 	_result["first_use_wall_usec"] = Time.get_ticks_usec() - use_started
 	_result["item_leaf"] = _logger.samples.get(leaf, {}).duplicate(true)
+	_result["item_throw_release"] = _logger.samples.get(leaf + ".release", {}).duplicate(true)
+	_result["first_use_observation_sec"] = 2.0
 	_result["slots_after"] = _scene.get("active_item_slots").duplicate(true)
+	_result["item_consumed"] = true
+	for slot: Dictionary in _result["slots_after"]:
+		if str(slot.get("name", "")) == _item:
+			_result["item_consumed"] = false
 	if int(_result["item_leaf"].get("count", 0)) != 1:
 		_finish("first-use leaf must be invoked exactly once:" + leaf, false)
 		return
+	if not bool(_result["item_consumed"]):
+		_finish("effect rejected or unconsumed; invocation alone is not first-use proof:" + _item, false)
+		return
+	if ThrowPolicy.is_throw_windup_item(_item) and int(_result["item_throw_release"].get("count", 0)) != 1:
+		_finish("windup item must complete exactly one production release:" + _item, false)
+		return
 	_finish("first use collected", true)
+
+
+func _prepare_item_case() -> bool:
+	var catalog: Object = _registry.get_instance("active_item_runtime").item_catalog
+	var item_data: Dictionary = catalog.build_item_by_name(_item)
+	if str(item_data.get("character_restriction", "")) not in ["", "smasher"]:
+		_finish("item is excluded by smasher acquisition policy:" + _item, false)
+		return false
+	_result["item_case_setup"] = "default"
+	if _item == "lingpet_egg":
+		var perks: Object = _registry.get_instance("runtime_perk_state")
+		if not bool(perks.debug_set_perk_level(
+			"unlock_soul_summon_art", 1, _scene, _registry,
+			_registry.get_instance("runtime_perk_catalog")
+		)):
+			_finish("soul summon acquisition prerequisite rejected", false)
+			return false
+		# Unlocking Soul Summoning immediately deploys its starter egg. Complete
+		# that prerequisite outside the measured coexisting-item deployment.
+		var companion: Object = _registry.get_instance("lingpet_egg_runtime")
+		if not bool(companion.debug_grant_and_activate_pet(_pet, _scene, false, "", "", _registry)):
+			_finish("egg requires completed starter incubation", false)
+			return false
+		_result["item_case_setup"] = "soul summon unlocked; starter maribo active; coexisting egg first use"
+		await _observe_seconds(1.0)
+	elif _item == "elixir_of_mastery":
+		var perks: Object = _registry.get_instance("runtime_perk_state")
+		if not bool(perks.debug_set_perk_level(
+			"common_swiftness", 1, _scene, _registry,
+			_registry.get_instance("runtime_perk_catalog")
+		)):
+			_finish("mastery item requires an owned non-maximal perk", false)
+			return false
+		_result["item_case_setup"] = "production debug grant common_swiftness=1"
+	elif _item == "lingpet_spirit_water":
+		var companion: Object = _registry.get_instance("lingpet_egg_runtime")
+		if not bool(companion.debug_grant_and_activate_pet(_pet, _scene, false, "", "", _registry)):
+			_finish("spirit water requires owned guardian", false)
+			return false
+		var duration: Object = companion.get("_guardian_run_state")
+		duration.set_duration_pool_for_tests(30.0, 100.0)
+		_result["item_case_setup"] = "owned maribo; duration pool 30/100"
+		await _observe_seconds(1.0)
+	return true
+
+
+func _measure_serve_guard() -> void:
+	# No direct score-event injection: use the actual ball update driver and its
+	# production event owner on both legs. This proves the measured S5 Smasher
+	# route; Commando's configured boss-health route is a separate population.
+	if _stage != 5:
+		_finish("serve guard requires stage 5", false)
+		return
+	var round_state: Object = _registry.get_instance("round_flow_state")
+	var score: Object = _registry.get_instance("match_score_state")
+	var health: Object = _registry.get_instance("battle_scene_boss_health_flow")
+	var ball_driver: Object = _registry.get_instance("battle_scene_ball_update_driver")
+	var event_driver: Object = _registry.get_instance("battle_scene_match_event_driver")
+	var callback := Callable(event_driver, "handle_score_event").bind(_scene, _registry)
+	if bool(_scene.ball_active) or not bool(round_state.is_waiting_for_serve()):
+		_finish("serve guard did not start in a production serve wait", false)
+		return
+	score.force_score(int(score.get_win_goal()) - 1, 0)
+	# Inspect the actual wait synchronously. Waiting three seconds here lets the
+	# production auto-serve advance to an active rally and invalidates this leg.
+	_result["serve_guard_before"] = _clear_diagnostic_snapshot()
+	_result["serve_guard_health"] = {"max": _scene.get("boss_max_health"), "current": _scene.get("boss_current_health"),
+		"pending": health.is_defeat_pending(_scene) if health != null else false}
+	var before_score := int(score.player_score)
+	var original_pos: Vector2 = _scene.ball_pos
+	# Even stale goal geometry cannot cross the production inactive-ball guard.
+	_scene.ball_pos = Vector2(380.0, -100.0)
+	_scene.ball_vel = Vector2(0.0, -10.0)
+	for _tick in range(100):
+		ball_driver.update_ball(_scene, _registry, 1.0 / 72.0, callback)
+	_result["serve_guard_after"] = _clear_diagnostic_snapshot()
+	var blocked := int(score.player_score) == before_score and not bool(_scene.ball_active)
+	_scene.ball_pos = original_pos
+	_scene.ball_vel = Vector2.ZERO
+	if not blocked or int(_result["serve_guard_before"]["recent_visual_count"]) != 0 or int(_scene.get("boss_max_health")) != 0:
+		_finish("production serve-wait guard failed or health route is enabled", false)
+		return
+	await _pulse_key(KEY_SPACE)
+	var deadline := Time.get_ticks_usec() + 8_000_000
+	while Time.get_ticks_usec() < deadline:
+		await process_frame
+		if bool(_scene.ball_active) and int(_clear_diagnostic_snapshot()["recent_visual_count"]) >= 2:
+			break
+	if not bool(_scene.ball_active):
+		_finish("production serve never activated the ball", false)
+		return
+	_scene.ball_pos = Vector2(380.0, -100.0)
+	_scene.ball_vel = Vector2(0.0, -10.0)
+	ball_driver.update_ball(_scene, _registry, 1.0 / 72.0, callback)
+	_result["serve_guard_active_counterproof"] = _clear_diagnostic_snapshot()
+	var scored := int(score.player_score) == before_score + 1
+	_finish("production inactive guard and active goal counterproof collected", blocked and scored)
 
 
 func _measure_clear() -> void:
 	# Feed the real recorder several live frames, then establish match point and
 	# invoke the shell's production score-event owner (not a presentation helper).
-	await _pulse_key(KEY_SPACE)
-	await _observe_seconds(5.0)
+	var round_state: Object = _registry.get_instance("round_flow_state")
+	var setup_score: Object = _registry.get_instance("match_score_state")
+	var minimum_prepare_until := Time.get_ticks_usec() + 5_000_000
+	var prepare_deadline := minimum_prepare_until + 15_000_000
+	var recorder_ready := false
+	while Time.get_ticks_usec() < prepare_deadline:
+		if int(setup_score.player_score) >= 3 or int(setup_score.boss_score) >= 3:
+			setup_score.force_score(0, 0)
+		if bool(round_state.is_waiting_for_serve()):
+			await _pulse_key(KEY_SPACE)
+		await process_frame
+		# A five-second timer can end during the real post-point scoreboard.
+		# Require fresh production poses from an active rally before match point.
+		if Time.get_ticks_usec() >= minimum_prepare_until and bool(_scene.get("ball_active")):
+			var readiness := _clear_diagnostic_snapshot()
+			if int(readiness["recent_visual_count"]) >= 2 and float(readiness["last_visual_age_sec"]) < 0.10:
+				recorder_ready = true
+				break
+	_result["clear_fixture_before_score"] = _clear_diagnostic_snapshot()
+	if not recorder_ready:
+		_finish("clear fixture never reached a fresh recorded rally", false)
+		return
 	if _diagnose_clear:
 		_result["clear_before_score"] = _clear_diagnostic_snapshot()
 	var score: Object = _registry.get_instance("match_score_state")
@@ -291,6 +537,8 @@ func _measure_steady() -> void:
 	_result["duration_sec"] = _seconds
 	_result["serve_pulses"] = serve_pulses
 	_result["fixture"] = "smasher default loadout repeated serve; score reset before match end"
+	if _canonical:
+		print("[StutterF-CanonicalEnd] stage=%d" % _stage)
 	_finish("steady diagnostic collected", true)
 
 

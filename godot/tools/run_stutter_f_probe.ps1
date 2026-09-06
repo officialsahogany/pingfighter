@@ -5,9 +5,11 @@ param(
     [string[]]$ProbeArguments = @(),
     [switch]$RewardCacheReverse,
     [switch]$CompanionPrewarmReverse,
+    [switch]$ItemPrewarmReverse,
     [switch]$RequireExclusive,
     [switch]$PreflightOnly,
     [switch]$VerboseEngine,
+    [switch]$Canonical,
     [ValidateRange(0,43200)][int]$WaitSeconds = 0,
     [ValidateRange(1,1800)][int]$TimeoutSeconds = 900
 )
@@ -21,6 +23,7 @@ $caller = [Diagnostics.Process]::GetCurrentProcess()
 $originalPriority = $caller.PriorityClass
 $environmentNames = @("APPDATA", "STUTTER_F_PROBE_OUTPUT", "STUTTER_F3_REWARD_CACHE_REVERSE", "STUTTER_F4_LINGPET_TRANSITION_PREWARM_REVERSE", "PINGFIGHTER_BATTLE_PERF_LOG", "PINGFIGHTER_BATTLE_PERF_DETAIL", "PINGFIGHTER_BATTLE_PERF_SAMPLES", "PINGFIGHTER_BATTLE_PERF_RING", "PINGFIGHTER_BATTLE_PERF_INTERVAL_SEC")
 $previousEnvironment = @{}
+$environmentNames += 'STUTTER_F1_ITEM_PREWARM_REVERSE'
 foreach ($name in $environmentNames) {
     $previousEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, "Process")
 }
@@ -77,10 +80,17 @@ try {
     $env:STUTTER_F_PROBE_OUTPUT = $runRoot
     $env:STUTTER_F3_REWARD_CACHE_REVERSE = [string][int]$RewardCacheReverse.IsPresent
     $env:STUTTER_F4_LINGPET_TRANSITION_PREWARM_REVERSE = [string][int]$CompanionPrewarmReverse.IsPresent
+    $env:STUTTER_F1_ITEM_PREWARM_REVERSE = [string][int]$ItemPrewarmReverse.IsPresent
     $env:PINGFIGHTER_BATTLE_PERF_LOG = "1"
     $env:PINGFIGHTER_BATTLE_PERF_DETAIL = "1"
     $env:PINGFIGHTER_BATTLE_PERF_SAMPLES = "1"
     $env:PINGFIGHTER_BATTLE_PERF_RING = "1"
+    if ($Canonical) {
+        if ($Probe -ne 'battle') { throw 'Canonical windows require battle probe' }
+        $env:PINGFIGHTER_BATTLE_PERF_DETAIL = "0"
+        $env:PINGFIGHTER_BATTLE_PERF_RING = "0"
+        $ProbeArguments += '--canonical'
+    }
     $env:PINGFIGHTER_BATTLE_PERF_INTERVAL_SEC = "2"
     $logPath = Join-Path $runRoot "godot.log"
     $arguments = @("--path", $ProjectPath, "--windowed", "--resolution", "760x750", "--rendering-method", "mobile", "--rendering-driver", "vulkan", "--log-file", $logPath, "-s", $scriptPath, "--") + $ProbeArguments
@@ -93,6 +103,8 @@ try {
         wrapper_sha256=(Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash
         acceptance='diagnostic_only'
         verbose_engine=[bool]$VerboseEngine
+        canonical_windows=[bool]$Canonical
+        item_prewarm_reverse=[bool]$ItemPrewarmReverse
     }
     $psi = New-Object Diagnostics.ProcessStartInfo
     $psi.FileName = $godot
