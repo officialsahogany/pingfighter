@@ -1,4 +1,6 @@
 extends SceneTree
+
+const EventFixture := preload("res://tests/support/tower_scripted_event_test_fixture.gd")
 # expect-zero-object-leaks
 
 const Flow := preload("res://scripts/tower_ascent/tower_ascent_flow_owner.gd")
@@ -11,8 +13,9 @@ const Driver := preload("res://scripts/core/battle_scene_match_flow_driver.gd")
 const Renderer := preload("res://scripts/tower_ascent/tower_ascent_flow_renderer.gd")
 
 const FIXTURE_ID := "temporary_event_encounter"
-const ACTION := "scripted_event:first_host_priest:accept_mark"
+const ACTION := "scripted_event:taiji_elder:accept"
 var _failures: Array[String] = []
+var _checks := 0
 var _encounters: Array[Dictionary] = []
 var _seed := 0
 var _snapshot_keys := 0
@@ -71,7 +74,7 @@ class TransitionSink:
 
 func _initialize() -> void:
 	Flags.debug_set_vertical_slice_enabled(true)
-	_seed = Arrival.find_initial_question_route_seed("scripted_event")
+	_seed = Arrival.find_initial_question_route_seed("taiji_elder")
 	_verify_node_legs()
 	_verify_production_victory_and_restore()
 	_verify_defeat_and_retry()
@@ -80,6 +83,7 @@ func _initialize() -> void:
 	Flags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
 		print("tower_event_combat_lifecycle_seal: legs=14 entry_pending=1 noncombat_immediate=1 unknown_closed=1 identity_no_fallback=1 c3_fields=4 production_request_return=1 victory_defeat_distinct=1 floor_row_unchanged=1 rewards_once=1 duplicate=already_committed defeat_owner=chance_gems pending_roundtrip=1 midcombat_identity=1 reentry_fields=31 snapshot_keys=%d modal_allowlist_entries=1 renderer_dispatch_entries=1 reentry_state_fields=1 dummy_source_mentions=0" % _snapshot_keys)
+		print("tower_event_combat_lifecycle_checks: %d" % _checks)
 		print("tower_event_combat_lifecycle_smoke: ok")
 		quit(0)
 	else:
@@ -87,7 +91,7 @@ func _initialize() -> void:
 		quit(1)
 
 func _descriptor(encounter_id: String = FIXTURE_ID) -> Dictionary:
-	var descriptor: Dictionary = Catalog.new().get_descriptor("first_host_priest")
+	var descriptor: Dictionary = EventFixture.descriptor()
 	descriptor["phases"] = []
 	var option: Dictionary = descriptor["final_options"][0].duplicate(true)
 	option["cost"] = {"gold": 2}
@@ -101,7 +105,7 @@ func _descriptor(encounter_id: String = FIXTURE_ID) -> Dictionary:
 	return descriptor
 
 func _catalog(encounter_id: String = FIXTURE_ID) -> Object:
-	return Catalog.new({"first_host_priest": _descriptor(encounter_id)})
+	return Catalog.new({"taiji_elder": _descriptor(encounter_id)})
 
 func _resolve(id: String) -> Dictionary:
 	return {"encounter_id": id, "stage": 1, "variant": "podo", "display_name": "fixture"} if id == FIXTURE_ID else {}
@@ -114,6 +118,7 @@ func _capture(encounter: Dictionary) -> void:
 
 func _new_flow() -> Object:
 	var flow := Flow.new()
+	EventFixture.install_pool(flow)
 	flow.set("_scripted_event_catalog", _catalog())
 	flow.set("_scripted_event_node", EventNode.new(flow.get("_scripted_event_catalog")))
 	flow.set_event_combat_encounter_resolver(Callable(self, "_resolve"))
@@ -136,7 +141,7 @@ func _verify_node_legs() -> void:
 	_expect(not bool(Catalog.validate_descriptor(malformed).get("accepted", true)), "arbitrary combat callback must reject")
 	var node := EventNode.new(_catalog())
 	node.set_encounter_resolver(Callable(self, "_resolve"))
-	node.begin_visit("first_host_priest", "origin", 7)
+	node.begin_visit("taiji_elder", "origin", 7)
 	var run := RunState.new()
 	run.begin("node-fixture", {"gold": 30})
 	var ids: Dictionary = {}
@@ -151,14 +156,14 @@ func _verify_node_legs() -> void:
 	_expect(restored.restore_state(node.export_state(), node.get_history()) and restored.export_state() == node.export_state(), "leg 11: pending export restore reexport must be equal")
 	var unknown := EventNode.new(_catalog("missing"))
 	unknown.set_encounter_resolver(Callable(self, "_resolve"))
-	unknown.begin_visit("first_host_priest", "unknown", 7)
+	unknown.begin_visit("taiji_elder", "unknown", 7)
 	_expect(not bool(unknown.build_actions("unknown")[0].enabled) and not bool(unknown.execute_action(ACTION, "unknown", "unknown", run, ids).get("accepted", true)), "leg 4: unknown id must disable and reject the option")
 	node.set_encounter_resolver(Callable(self, "_bad_variant"))
 	_expect(node.request_combat("origin").is_empty(), "invalid runtime variant must reject without catalog default fallback")
 	var plain := _descriptor()
 	plain["final_options"][0]["effect"].erase("combat")
-	var ordinary := EventNode.new(Catalog.new({"first_host_priest": plain}))
-	ordinary.begin_visit("first_host_priest", "plain", 7)
+	var ordinary := EventNode.new(Catalog.new({"taiji_elder": plain}))
+	ordinary.begin_visit("taiji_elder", "plain", 7)
 	ordinary.execute_action(ACTION, "plain", "plain", run, ids)
 	_expect(bool(ordinary.get_modal_snapshot("plain").get("completed", false)), "leg 2 reverse: noncombat option must immediately complete")
 
@@ -173,6 +178,7 @@ func _verify_production_victory_and_restore() -> void:
 	flow.execute_node_action(ACTION, "flow-choice")
 	var pending: Dictionary = flow.export_persistable_snapshot()
 	var restored := Flow.new()
+	EventFixture.install_pool(restored)
 	restored.set("_scripted_event_catalog", _catalog())
 	restored.set("_scripted_event_node", EventNode.new(restored.get("_scripted_event_catalog")))
 	restored.set_event_combat_encounter_resolver(Callable(self, "_resolve"))
@@ -277,11 +283,13 @@ func _verify_extension_contract() -> void:
 		_expect(FIXTURE_ID not in source and "temporary_combat_descriptor" not in source, "temporary fixture must not remain in production sources")
 
 func _expect(condition: bool, message: String) -> void:
+	_checks += 1
 	if not condition: _failures.append(message)
 
 
 func _restore_flow(snapshot: Dictionary, owner: Object = null, registry: Object = null) -> Object:
 	var flow := Flow.new()
+	EventFixture.install_pool(flow)
 	flow.set("_scripted_event_catalog", _catalog())
 	flow.set("_scripted_event_node", EventNode.new(flow.get("_scripted_event_catalog")))
 	flow.set_event_combat_encounter_resolver(Callable(self, "_resolve"))

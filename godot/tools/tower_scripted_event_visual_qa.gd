@@ -1,5 +1,7 @@
 extends SceneTree
 
+const EventFixture := preload("res://tests/support/tower_scripted_event_test_fixture.gd")
+
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const TowerAscentFlowRenderer := preload(
 	"res://scripts/tower_ascent/tower_ascent_flow_renderer.gd"
@@ -16,11 +18,11 @@ const TowerScriptedEventCatalog := preload(
 const CurrencyFxHost := preload("res://scripts/tower_ascent/tower_scripted_event_currency_fx_host.gd")
 
 const VIEW_SIZE := Vector2i(760, 750)
-const EVENT_ID := "first_host_priest"
+const EVENT_ID := "taiji_elder"
 const NODE_ID := "scripted-event-visual"
 const OUTPUT_DIR := "res://.godot/codex_captures/tower_scripted_event"
-const INTRO_CAPTURE := "first_host_priest_intro.png"
-const FINAL_CAPTURE := "first_host_priest_final_offer.png"
+const INTRO_CAPTURE := "taiji_elder_intro.png"
+const FINAL_CAPTURE := "taiji_elder_final_offer.png"
 const STRUCTURED_EVENT_ID := "dialogue_line_visual_fixture"
 const SPEAKER_CAPTURE := "dialogue_line_speaker.png"
 const MONOLOGUE_CAPTURE := "dialogue_line_monologue.png"
@@ -45,7 +47,7 @@ class QaFlow:
 	extends RefCounted
 
 	var modal_state: Object
-	var background_kind := EVENT_ID
+	var background_kind := "scripted_fixture_background"
 
 	func _init(modal_state_value: Object) -> void:
 		modal_state = modal_state_value
@@ -69,7 +71,7 @@ class QaFlow:
 		return {
 			"kind": background_kind,
 			"source": "procedural",
-			"background_path": "procedural://tower/noncombat/first_host_priest",
+			"background_path": "procedural://tower/noncombat/taiji_elder",
 			"ready": true,
 			"fallback_to_stage_background": false,
 		}
@@ -126,7 +128,8 @@ func _run() -> void:
 		await _capture_encounter_combat()
 		return
 	_renderer = TowerAscentFlowRenderer.new(false)
-	_scripted_node = TowerAscentScriptedEventNode.new()
+	_renderer.set("_scripted_event_catalog", EventFixture.catalog())
+	_scripted_node = EventFixture.node()
 	_modal_state = TowerAscentNodeModalState.new()
 	_flow = QaFlow.new(_modal_state)
 
@@ -180,7 +183,7 @@ func _run() -> void:
 	if not bool(final_presentation.get("final_offer", false)):
 		_fail("the final decision did not expose the scripted-event card")
 	if str(final_presentation.get("portrait_pose", "")) != "sleeve_raised":
-		_fail("question three did not raise the priest sleeve")
+		_fail("question three did not raise the fixture sleeve")
 	_assert_rect_equal(
 		final_presentation.get("question_rect", Rect2()),
 		EXPECTED_QUESTION_RECT,
@@ -227,7 +230,7 @@ func _advance_narrative(suffix: String, resolution_id: String) -> void:
 
 
 func _capture_structured_dialogue_lines() -> void:
-	var descriptor := TowerScriptedEventCatalog.new().get_descriptor(EVENT_ID)
+	var descriptor := EventFixture.descriptor()
 	var production_intro: Array = descriptor.get("intro_line_keys", [])
 	descriptor["id"] = STRUCTURED_EVENT_ID
 	descriptor["background_kind"] = STRUCTURED_EVENT_ID
@@ -328,7 +331,7 @@ func _capture_structured_dialogue_lines() -> void:
 
 
 func _capture_shadow_portraits() -> void:
-	var descriptor := TowerScriptedEventCatalog.new().get_descriptor(EVENT_ID)
+	var descriptor := EventFixture.descriptor()
 	var text_key: String = descriptor["intro_line_keys"][0]
 	# Reuse production copy; the descriptor variant exists only in this harness.
 	descriptor["intro_line_keys"] = [
@@ -658,7 +661,7 @@ class EncounterHeaderProbe:
 func _capture_encounter_combat() -> void:
 	var fixture: GDScript = load("res://tests/tower_event_encounter_test_fixture.gd")
 	var flags: GDScript = load("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
-	var seed_value: int = fixture.Arrival.find_initial_question_route_seed("scripted_event")
+	var seed_value: int = fixture.Arrival.find_initial_question_route_seed("taiji_elder")
 	flags.debug_set_vertical_slice_enabled(true)
 	var selection := root.get_node_or_null("GameSelectionState")
 	selection.set_character({"id": "viper", "runtime_id": "viper", "name": "세린"})

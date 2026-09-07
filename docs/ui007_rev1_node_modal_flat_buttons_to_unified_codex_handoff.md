@@ -24,7 +24,7 @@
      최종 제안 대화창 첫 줄("쳐낸 자리에 남은 자국을 받겠나")이 창 상단 테두리에 겹친다(UI-009).
   4. `_draw_ending_choice` :8810(8/17) — 종이색 평면. 히트 = `tower_ascent_flow_ending_progress.gd:497 _ending_choice_index_at`.
   5. `_draw_node_modal_page_controls` :6733(8/22) — ◀▶ 평면 사각형(글자 버튼 아님).
-- 캡처 근거: `tower_scripted_event/first_host_priest_final_offer.png`, `fb3b_guardian_egg_shop/…1000_gold_1456x1086.png`,
+- 캡처 근거: 공용 대사 이벤트 최종 선택 화면(당시 캡처, 해당 이벤트는 현재 제거됨), `fb3b_guardian_egg_shop/…1000_gold_1456x1086.png`,
   `tower_shop_split_feedback7/fallen_monk_hover.png`, `guardian_spring_presentation/{first_visit_safe_actions,palm_confirmation,
   feedback13_browse_idle}.png`.
 

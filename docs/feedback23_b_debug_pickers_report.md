@@ -33,7 +33,7 @@
   전투 탭의 층/보스 로스터와 진입 ID는 기존 경로를 사용한다.
 - `stage_debug_npc_model.gd`는 `EVENT_REGISTRY`,
   `GENERATED_NONCOMBAT_NODE_KINDS`, 노드 모달 로컬라이제이션에서 목록을 만든다.
-  물음표 그룹의 휴식/태극노인/옛 제관과 기타 수련장/파계승을 포함한다.
+  당시 물음표 그룹(휴식/태극노인 및 현재 제거된 대사 이벤트)과 기타 수련장/파계승을 포함한다.
 - `tower_ascent_debug_node_progress.gd`가 공개 `debug_open_npc_node()`를
   소유한다. 런이 없으면 기존 준비 함수로 그래프를 만들되 디버그 진입이
   생성한 가짜 승리 보상 대기 기록은 제거한다.
@@ -107,8 +107,7 @@
   검증 도구의 명시적 정리다. 생산 종료 훅 변경은 이 후보에 포함하지 않는다.
 - 기존 로그 경고 `smasher_void_phantom_writhe` unknown preset,
   `baekrin_mount_skill_pillar_renderer` unknown module, ObjectDB exit leak은 남는다.
-  접촉 스크립트 경고 검사와 구별한다. 옛 제관은 정본의 procedural fallback
-  초상으로 표시된다. 전체 게임/전체 nightly 통과를 주장하지 않는다.
+  접촉 스크립트 경고 검사와 구별한다. 당시 대사 이벤트 캡처는 절차 폴백 초상을 사용했다. 해당 이벤트는 현재 풀에서 제거되었다. 전체 게임/전체 nightly 통과를 주장하지 않는다.
 - CI/pre-push 양쪽에 F7 확장 씰과 NPC 신규 씰을 등록했다.
 
 ## 캡처 산출물

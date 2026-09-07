@@ -97,7 +97,7 @@ try {
     }
     $routeMarker = "tower_scripted_event_visual_qa: windowed=1 vulkan=1 size=760x750 production_modal_state=1 production_renderer=1 procedural_fallback=1 captures=12"
     $rectMarker = "tower_scripted_event_visual_qa: rects=portrait(42,118,220,354) nameplate(52,430,200,42) question(286,432,420,72) card(334,126,324,286) actions_y=526"
-    $captureMarker = "tower_scripted_event_visual_qa: captures=first_host_priest_intro.png,first_host_priest_final_offer.png,dialogue_line_speaker.png,dialogue_line_monologue.png,dialogue_line_pose_switch.png,currency_spend.png,currency_gain.png"
+    $captureMarker = "tower_scripted_event_visual_qa: captures=taiji_elder_intro.png,taiji_elder_final_offer.png,dialogue_line_speaker.png,dialogue_line_monologue.png,dialogue_line_pose_switch.png,currency_spend.png,currency_gain.png"
     if (
         $exitCode -ne 0 `
         -or $seriousErrors.Count -gt 0 `

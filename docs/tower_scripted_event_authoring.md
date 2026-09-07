@@ -174,8 +174,7 @@
 | `portrait_pose` | `neutral`, `closed_sleeve`, `sleeve_raised`, `shadow` | 직전 포즈 유지 |
 
 네 키 외의 키, `text_key` 결손, 미지 스타일, 잘못된 자료형은 검증에서 거부된다.
-기존 문자열은 이벤트 기본 화자와 `normal` 스타일로 해석한다. 문자열 방식으로
-작성된 「옛 제관」은 수정 없이 동작한다.
+기존 문자열은 이벤트 기본 화자와 `normal` 스타일로 해석한다. 문자열 방식의 호환성은 기존 태극 노인 번역을 재사용하는 테스트 전용 기술자로 검증한다.
 
 ```gdscript
 "intro_line_keys": [
@@ -317,18 +316,19 @@
 검증 진입점은 `tower_scripted_event_dialogue_line_smoke.gd`,
 `tower_scripted_event_currency_fx_smoke.gd`, 기존 `tower_ascent_scripted_event_smoke.gd`와
 `tools/run_tower_scripted_event_visual_qa.ps1`다. 검증용 변형은 테스트 실행 중
-기존 기술자를 복제해 주입하고, 생산 등록 목록이나 별도 이벤트 데이터로 남기지 않는다.
+`tests/support/tower_scripted_event_test_fixture.gd`의 태극 노인 기술자를 주입하고, 생산 등록 목록이나 별도 이벤트 데이터로 남기지 않는다.
 
 ---
 
 ## 5. 참고 구현
 
-「옛 제관」이 유일한 실제 예다. 인트로 6줄 + 문답 3단 + 상황 치환 + 최종 2택 +
-히스토리 플래그 효과를 전부 쓴다.
+생산 대사 이벤트 카탈로그는 비어 있다. 물음표 풀은 휴식과 태극 노인만 유지하며,
+태극 노인의 기존 전용 런타임과 대사에는 변경이 없다.
 
-- descriptor: `tower_scripted_event_catalog.gd` 안 `first_host_priest`
-- 문자열: `tower_ascent_node_modal_localization.gd` 의 `KEY_PRIEST_*`
-- 런타임 훅: `tower_ascent_flow_economy_progress.gd` 의 승리 마진 분기
+- 테스트 기술자: `tests/support/tower_scripted_event_test_fixture.gd`
+- 공용 계약: 기술자 주입으로 문답 분기·이력·재화 효과·전투 복귀·그림자 초상을 검증한다.
+- 저장 호환: 풀 v3는 v1/v2를 읽으며, 미등록 이벤트의 소비·해결 기록과 이벤트 방문·이력을 폐기한다.
+- 승리 마진 무혼 보상: `max(0, player_score - boss_score)` 단일식.
 
 ---
 
@@ -345,4 +345,4 @@
 검증 진입점은 `tower_scripted_event_dialogue_line_smoke.gd`,
 `tower_scripted_event_currency_fx_smoke.gd`, 기존 `tower_ascent_scripted_event_smoke.gd`와
 `tools/run_tower_scripted_event_visual_qa.ps1`다. 검증용 변형은 테스트 실행 중
-기존 기술자를 복제해 주입하고, 생산 등록 목록이나 별도 이벤트 데이터로 남기지 않는다.
+`tests/support/tower_scripted_event_test_fixture.gd`의 태극 노인 기술자를 주입하고, 생산 등록 목록이나 별도 이벤트 데이터로 남기지 않는다.

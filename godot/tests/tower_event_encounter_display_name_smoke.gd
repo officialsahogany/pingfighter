@@ -35,7 +35,7 @@ func _initialize() -> void:
 	var builder := DrawContext.new()
 	var header := Header.new()
 	Fixture.install_declaration(flow, "sanjeok")
-	_expect(Fixture.begin(flow, _capture, Fixture.Arrival.find_initial_question_route_seed("scripted_event")), "event node arrival")
+	_expect(Fixture.begin(flow, _capture, Fixture.Arrival.find_initial_question_route_seed("taiji_elder")), "event node arrival")
 	var pending_context: Dictionary = builder.build_scene_context(owner, Vector2.ZERO, registry)
 	_expect(pending_context.get("boss_display_name", "") == "", "event modal must not override combat name")
 	flow.execute_node_action(Fixture.ACTION, "display-choice")

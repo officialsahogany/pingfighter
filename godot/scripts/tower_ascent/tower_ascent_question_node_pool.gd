@@ -1,7 +1,7 @@
 extends RefCounted
 
-const STATE_VERSION := 2
-const SUPPORTED_STATE_VERSIONS: Array[int] = [1, 2]
+const STATE_VERSION := 3
+const SUPPORTED_STATE_VERSIONS: Array[int] = [1, 2, 3]
 # Version 1's EVENT_REGISTRY contained only rest and taiji_elder.
 const LEGACY_REGISTRY_SIZE_V1 := 2
 const FALLBACK_EVENT_ID := "rest"
@@ -16,14 +16,6 @@ const EVENT_REGISTRY := {
 	},
 	"taiji_elder": {
 		"modal_kind": "taiji_elder",
-		"repeat_when_exhausted": false,
-		# Reserved for a future weighted/floor-gated selector; currently unread.
-		"min_floor": 0,
-		"max_floor": 0,
-		"weight": 1.0,
-	},
-	"first_host_priest": {
-		"modal_kind": "scripted_event",
 		"repeat_when_exhausted": false,
 		# Reserved for a future weighted/floor-gated selector; currently unread.
 		"min_floor": 0,
@@ -143,13 +135,18 @@ func restore_state(value: Variant, expected_run_seed: Variant = null) -> bool:
 	var restored_consumed: Array[String] = []
 	for event_id_value in consumed_value as Array:
 		var event_id := str(event_id_value)
-		if not EVENT_REGISTRY.has(event_id) or restored_consumed.has(event_id):
+		if not EVENT_REGISTRY.has(event_id):
+			continue
+		if restored_consumed.has(event_id):
 			return false
 		restored_consumed.append(event_id)
 	restored_consumed.sort()
+	# Removed registry entries cannot make a saved exhausted pool unrestorable.
+	restored_registry_size = mini(restored_registry_size, EVENT_REGISTRY.size())
 	var restored_by_node_id: Dictionary = {}
 	var restored_order: Array[String] = []
 	var expected_generation := 1
+	var seen_node_ids: Dictionary = {}
 	var unique_resolution_ids: Array[String] = []
 	for resolution_value in resolved_value as Array:
 		if not (resolution_value is Dictionary):
@@ -161,11 +158,16 @@ func restore_state(value: Variant, expected_run_seed: Variant = null) -> bool:
 		var exhausted_fallback := bool(resolution.get("exhausted_fallback", false))
 		if (
 			node_id.is_empty()
-			or restored_by_node_id.has(node_id)
-			or spec.is_empty()
-			or str(resolution.get("modal_kind", "")) != str(spec.get("modal_kind", ""))
+			or seen_node_ids.has(node_id)
 			or int(resolution.get("generation", 0)) != expected_generation
 		):
+			return false
+		seen_node_ids[node_id] = true
+		expected_generation += 1
+		# Retired resolutions are dropped with their consumed id; keep known nodes.
+		if spec.is_empty():
+			continue
+		if str(resolution.get("modal_kind", "")) != str(spec.get("modal_kind", "")):
 			return false
 		if exhausted_fallback:
 			if (
@@ -177,10 +179,10 @@ func restore_state(value: Variant, expected_run_seed: Variant = null) -> bool:
 			if unique_resolution_ids.has(event_id):
 				return false
 			unique_resolution_ids.append(event_id)
+		resolution["generation"] = restored_order.size() + 1
 		restored_by_node_id[node_id] = resolution
 		restored_order.append(node_id)
-		expected_generation += 1
-	if int(state.get("generation", -1)) != restored_order.size():
+	if int(state.get("generation", -1)) != (resolved_value as Array).size():
 		return false
 	for event_id in unique_resolution_ids:
 		if not restored_consumed.has(event_id):

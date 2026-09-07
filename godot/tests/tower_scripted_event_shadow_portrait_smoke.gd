@@ -1,5 +1,7 @@
 extends SceneTree
 
+const EventFixture := preload("res://tests/support/tower_scripted_event_test_fixture.gd")
+
 const Catalog := preload("res://scripts/tower_ascent/tower_scripted_event_catalog.gd")
 const EventNode := preload("res://scripts/tower_ascent/tower_ascent_scripted_event_node.gd")
 const Modal := preload("res://scripts/tower_ascent/tower_ascent_node_modal_state.gd")
@@ -10,6 +12,7 @@ const NODE_ID := "shadow-portrait-test-node"
 const VIEW_SIZE := Vector2(760.0, 750.0)
 
 var _failures: Array[String] = []
+var _checks := 0
 
 
 func _initialize() -> void:
@@ -24,12 +27,13 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("tower_shadow_portrait_seal: line_entry=1 carry=1 reveal=1 reverse_normal=1 sleeve_raised=1 combinations=4 snapshot_roundtrips=7 schema_red=5 save_keys_unchanged=1")
+	print("tower_scripted_event_shadow_portrait_checks: %d" % _checks)
 	print("tower_scripted_event_shadow_portrait_smoke: ok")
 	quit(0)
 
 
 func _descriptor() -> Dictionary:
-	var descriptor := Catalog.new().get_descriptor("first_host_priest")
+	var descriptor := EventFixture.descriptor()
 	var keys: Array = descriptor["intro_line_keys"]
 	descriptor["id"] = FIXTURE_ID
 	descriptor["background_kind"] = FIXTURE_ID
@@ -94,7 +98,7 @@ func _verify_runtime_and_reentry() -> void:
 	var decision: Dictionary = modal.export_scripted_event_presentation_state()
 	var restored_decision := _open(snapshot)
 	_expect(restored_decision.restore_scripted_event_presentation_state(decision) and str(_presentation(restored_decision).get("portrait_pose", "")) == "shadow", "last shadow must persist through decision save/restore")
-	var legacy := _open(_snapshot(Catalog.new().get_descriptor("first_host_priest")))
+	var legacy := _open(_snapshot(EventFixture.descriptor()))
 	_expect(str(_presentation(legacy).get("portrait_pose", "")) == "closed_sleeve", "reverse: removing shadow directives must retain the original portrait")
 	print("tower_shadow_save_keys: reentry=31 presentation=5 typewriter=4 normalized_line=4 unchanged=1")
 	print("tower_shadow_reverse: shadow_directives=0 portrait_pose=closed_sleeve")
@@ -145,5 +149,6 @@ func _verify_shared_dispatch() -> void:
 
 
 func _expect(condition: bool, message: String) -> void:
+	_checks += 1
 	if not condition:
 		_failures.append(message)

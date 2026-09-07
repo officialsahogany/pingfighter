@@ -184,6 +184,13 @@ func restore_snapshot(
 	)
 	if snapshot_phase == PHASE_COMBAT and _scripted_event_node.has_unresolved_combat(_current_node_id):
 		_phase = PHASE_COMBAT
+	# A removed descriptor may have been the saved active modal. Its visit and
+	# history were discarded above; resume the same graph node without a reward.
+	var retired_event_modal: bool = (
+		_phase == PHASE_NODE_MODAL
+		and _node_modal_kind == "scripted_event"
+		and _scripted_event_node.get_modal_snapshot(_current_node_id).is_empty()
+	)
 	_retained_noncombat_background_kind = _normalize_retained_noncombat_background_kind(
 		str(snapshot.get("retained_noncombat_background_kind", ""))
 	)
@@ -209,7 +216,7 @@ func restore_snapshot(
 			)
 		else:
 			_clear_retained_noncombat_node_background()
-	elif _phase == PHASE_NODE_MODAL:
+	elif _phase == PHASE_NODE_MODAL and not retired_event_modal:
 		var current_node := _get_node(_current_node_id)
 		var current_kind := str(current_node.get("kind", ""))
 		if current_kind in TowerAscentMapGenerator.NONCOMBAT_NODE_KINDS:
@@ -267,6 +274,9 @@ func restore_snapshot(
 	_active = true
 	_prepared = false
 	_prepared_resolution_id = ""
+	if retired_event_modal:
+		_clear_retained_noncombat_node_background()
+		return _enter_route_aim(true)
 	if _phase == PHASE_NODE_MODAL:
 		_open_node_modal()
 		if _node_modal_kind == "rest":

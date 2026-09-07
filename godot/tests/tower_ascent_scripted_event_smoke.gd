@@ -1,5 +1,10 @@
 extends SceneTree
 
+const EventFixture := preload("res://tests/support/tower_scripted_event_test_fixture.gd")
+const QuestionPool := preload("res://scripts/tower_ascent/tower_ascent_question_node_pool.gd")
+const Flow := preload("res://scripts/tower_ascent/tower_ascent_flow_owner.gd")
+const Arrival := preload("res://tests/tower_ascent_node_arrival_test_fixture.gd")
+
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
@@ -34,18 +39,11 @@ const TowerScriptedEventPresentationState := preload(
 	"res://scripts/tower_ascent/tower_scripted_event_presentation_state.gd"
 )
 
-const EVENT_ID := "first_host_priest"
-const ACTION_PREFIX := "scripted_event:first_host_priest:"
-const EXPECTED_INTRO: Array[String] = [
-	"3년 전 궁에서 나를 본 사람은 없네",
-	"다들 그 자리에서 등을 돌렸으니",
-	"검은 것이 내 안에 들어왔다가 나갔지",
-	"쳐낸 손은 따로 있었고 남은 건 나였네",
-	"자네도 그 공을 쥐어 봤을 테지",
-	"그럼 한 가지만 묻겠네",
-]
+const EVENT_ID := "taiji_elder"
+const ACTION_PREFIX := "scripted_event:taiji_elder:"
 
 var _failures: Array[String] = []
+var _checks := 0
 var _second_descriptor_output := ""
 
 
@@ -75,14 +73,16 @@ func _initialize() -> void:
 	_verify_intro_typewriter_and_branches()
 	_verify_context_variants_and_rng_isolation()
 	_verify_all_answer_combinations()
-	_verify_mark_receipts_duplicate_revisit_and_snapshot()
+	_verify_receipts_duplicate_revisit_and_snapshot()
 	_verify_margin_reward_formula_and_reverse()
 	_verify_localization_completeness()
+	_verify_removed_event_save_compatibility()
 	LanguageSettings.set_test_locale_override("")
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
 		print(_second_descriptor_output)
-		print("tower_scripted_event_seal: legs=17 schema_red=3 action_prefix=1 payload_roundtrip=1 free_cost_empty=1 condition_open=1 condition_block=1 second_descriptor=1 intro_lines=6 typing_skip=1 typing_advance=1 q2_branches=2 context_variants=3 converged_combinations=8 mark_accept=1 mark_decline=1 margin_marked=0,2,4,12 margin_default=1,2,3,7 duplicate_red=1 completed_revisit=1 snapshot_roundtrip=1 gameplay_rng_unchanged=1 differential_context_seeds=1 locales=7")
+		print("tower_scripted_event_seal: schema_red=3 action_prefix=1 payload_roundtrip=1 free_cost_empty=1 condition_open=1 condition_block=1 second_descriptor=1 intro_lines=6 typing_skip=1 typing_advance=1 q2_branches=2 converged_combinations=8 fixture_accept=1 fixture_decline=1 margin_default=0,0,1,2,3,7 pool_v3=1 retired_v2_drop=1 exhausted_rest=1 duplicate_red=1 completed_revisit=1 snapshot_roundtrip=1 gameplay_rng_unchanged=1 differential_context_seeds=1 locales=7")
+		print("tower_ascent_scripted_event_checks: %d" % _checks)
 		print("tower_ascent_scripted_event_smoke: ok")
 		quit(0)
 		return
@@ -93,11 +93,11 @@ func _initialize() -> void:
 
 func _verify_schema_and_extension_seal() -> void:
 	var catalog := TowerScriptedEventCatalog.new()
-	var descriptor: Dictionary = catalog.get_descriptor(EVENT_ID)
-	_expect(not descriptor.is_empty(), "the first host priest descriptor must be registered")
+	_expect(catalog.get_descriptor_ids().is_empty(), "the production scripted catalog must have no unapproved events")
+	var descriptor := EventFixture.descriptor()
 	_expect(
 		bool(TowerScriptedEventCatalog.validate_descriptor(descriptor).get("accepted", false)),
-		"the production descriptor must satisfy the shared schema"
+		"the injected Taiji fixture must satisfy the shared schema"
 	)
 	var missing := descriptor.duplicate(true)
 	missing.erase("speaker_key")
@@ -171,7 +171,7 @@ func _verify_schema_and_extension_seal() -> void:
 
 
 func _verify_action_payload_cost_and_conditions() -> void:
-	var node := TowerAscentScriptedEventNode.new()
+	var node: Object = EventFixture.node()
 	node.begin_visit(EVENT_ID, "payload-node", 1701, null, null, {}, _context("none", ""))
 	var actions: Array[Dictionary] = node.build_actions("payload-node")
 	_expect(actions.size() == 2, "the first question must expose two actions")
@@ -205,7 +205,7 @@ func _verify_action_payload_cost_and_conditions() -> void:
 		"free scripted options must never carry the free-cost label"
 	)
 
-	var conditional := TowerScriptedEventCatalog.new().get_descriptor(EVENT_ID)
+	var conditional := EventFixture.descriptor()
 	conditional["id"] = "conditional"
 	conditional["phases"] = []
 	var final_options: Array = (conditional.get("final_options", []) as Array).duplicate(true)
@@ -253,7 +253,7 @@ func _verify_action_payload_cost_and_conditions() -> void:
 
 
 func _verify_intro_typewriter_and_branches() -> void:
-	var node := TowerAscentScriptedEventNode.new()
+	var node: Object = EventFixture.node()
 	var snapshot: Dictionary = node.begin_visit(
 		EVENT_ID,
 		"intro-node",
@@ -263,7 +263,7 @@ func _verify_intro_typewriter_and_branches() -> void:
 		{},
 		_context("none", "")
 	)
-	_expect(snapshot.get("intro_lines", []) == EXPECTED_INTRO, "the intro must keep all six canon lines")
+	_expect(snapshot.get("intro_lines", []).size() == EventFixture.INTRO_KEYS.size(), "all six existing Taiji lines must reach the typewriter")
 	var presentation := TowerScriptedEventPresentationState.new()
 	presentation.configure(true, snapshot)
 	_expect(
@@ -275,11 +275,11 @@ func _verify_intro_typewriter_and_branches() -> void:
 		"the next activation must advance exactly one intro line"
 	)
 
-	var remain := TowerAscentScriptedEventNode.new()
+	var remain := EventFixture.node()
 	remain.begin_visit(EVENT_ID, "remain", 17, null, null, {}, _context("none", ""))
 	_execute_suffix(remain, "remain", "remain")
 	var remain_question := str(remain.get_modal_snapshot("remain").get("question", ""))
-	var lost := TowerAscentScriptedEventNode.new()
+	var lost := EventFixture.node()
 	lost.begin_visit(EVENT_ID, "lost", 17, null, null, {}, _context("none", ""))
 	_execute_suffix(lost, "lost", "lost")
 	var lost_question := str(lost.get_modal_snapshot("lost").get("question", ""))
@@ -292,23 +292,6 @@ func _verify_intro_typewriter_and_branches() -> void:
 
 
 func _verify_context_variants_and_rng_isolation() -> void:
-	var cases := [
-		{"kind": "perk", "name": "청명검", "needle": "청명검"},
-		{"kind": "guardian", "name": "백호", "needle": "백호"},
-		{"kind": "none", "name": "", "needle": "아무것도"},
-	]
-	for index in range(cases.size()):
-		var case: Dictionary = cases[index]
-		var node := TowerAscentScriptedEventNode.new()
-		var node_id := "context-%d" % index
-		node.begin_visit(EVENT_ID, node_id, 7100 + index, null, null, {}, case)
-		_execute_suffix(node, node_id, "remain")
-		var context_line := str(node.get_modal_snapshot(node_id).get("context_line", ""))
-		_expect(
-			str(case.get("needle", "")) in context_line and "~" not in context_line,
-			"context variant %s must resolve its owned-state copy" % str(case.get("kind", ""))
-		)
-
 	var runtime_state := RuntimePerkState.new()
 	runtime_state.runtime_skill_levels = {
 		"common_swiftness": 2,
@@ -325,7 +308,7 @@ func _verify_context_variants_and_rng_isolation() -> void:
 	var rng_before := authoritative_rng.state
 	var observed_names: Dictionary = {}
 	for seed_offset in range(24):
-		var seeded_node := TowerAscentScriptedEventNode.new()
+		var seeded_node := EventFixture.node()
 		var seeded_id := "rng-context"
 		seeded_node.begin_visit(
 			EVENT_ID,
@@ -340,8 +323,8 @@ func _verify_context_variants_and_rng_isolation() -> void:
 			"the production Taiji source-reader path must win over guardian fallback"
 		)
 		observed_names[str(context.get("name", ""))] = true
-	var repeated_a := TowerAscentScriptedEventNode.new()
-	var repeated_b := TowerAscentScriptedEventNode.new()
+	var repeated_a := EventFixture.node()
+	var repeated_b := EventFixture.node()
 	repeated_a.begin_visit(EVENT_ID, "same-node", 8701, FakeOwner.new(), registry)
 	repeated_b.begin_visit(EVENT_ID, "same-node", 8701, FakeOwner.new(), registry)
 	_expect(
@@ -364,7 +347,7 @@ func _verify_all_answer_combinations() -> void:
 	for q1 in ["remain", "lost"]:
 		for q2 in ["afraid", "calm"]:
 			for q3 in ["deep", "spare"]:
-				var node := TowerAscentScriptedEventNode.new()
+				var node: Object = EventFixture.node()
 				var node_id := "combo-%s-%s-%s" % [q1, q2, q3]
 				node.begin_visit(EVENT_ID, node_id, 101, null, null, {}, _context("none", ""))
 				_execute_suffix(node, node_id, q1)
@@ -385,20 +368,20 @@ func _verify_all_answer_combinations() -> void:
 				_expect(
 					str((snapshot.get("presentation", {}) as Dictionary).get("portrait_pose", ""))
 					== "sleeve_raised",
-					"the third answer must raise the priest's sleeve"
+					"the third answer must raise the fixture sleeve"
 				)
 	_expect(signatures.size() == 1, "all eight answer combinations must converge on one offer")
 
 
-func _verify_mark_receipts_duplicate_revisit_and_snapshot() -> void:
-	var accepted := _completed_node("accept-node", "accept_mark", "accept-resolution")
+func _verify_receipts_duplicate_revisit_and_snapshot() -> void:
+	var accepted := _completed_node("accept-node", "accept", "accept-resolution")
 	var accepted_node: Object = accepted.get("node", null)
 	var accepted_result: Dictionary = accepted.get("result", {})
 	_expect(
 		bool(accepted_result.get("accepted", false))
 		and bool(accepted_result.get("applied", false))
-		and accepted_node.has_history_flag("mark_accepted", true),
-		"accepting the card must commit the mark in history"
+		and accepted_node.has_history_flag("fixture_choice", true),
+		"accepting the card must commit the fixture record in history"
 	)
 	for receipt_key in [
 		"accepted",
@@ -415,7 +398,7 @@ func _verify_mark_receipts_duplicate_revisit_and_snapshot() -> void:
 	]:
 		_expect(accepted_result.has(receipt_key), "accepted receipt must preserve %s" % receipt_key)
 	var duplicate: Dictionary = accepted_node.execute_action(
-		"%saccept_mark" % ACTION_PREFIX,
+		"%saccept" % ACTION_PREFIX,
 		"accept-resolution",
 		"accept-node",
 		accepted.get("run_state", null),
@@ -443,41 +426,40 @@ func _verify_mark_receipts_duplicate_revisit_and_snapshot() -> void:
 		"a completed scripted event revisit must expose completed-only state"
 	)
 
-	var declined := _completed_node("decline-node", "decline_mark", "decline-resolution")
+	var declined := _completed_node("decline-node", "decline", "decline-resolution")
 	var declined_node: Object = declined.get("node", null)
 	_expect(
-		not declined_node.has_history_flag("mark_accepted", true),
-		"declining the card must not activate the mark"
+		not declined_node.has_history_flag("fixture_choice", true),
+		"declining the card must not activate the fixture record"
 	)
 
-	var restored := TowerAscentScriptedEventNode.new()
+	var restored := EventFixture.node()
 	_expect(
 		restored.restore_state(accepted_node.export_state(), accepted_node.get_history()),
 		"scripted event state and history must restore"
 	)
 	_expect(
 		restored.get_history() == accepted_node.get_history()
-		and restored.has_history_flag("mark_accepted", true),
-		"snapshot roundtrip must preserve history and mark activation"
+		and restored.has_history_flag("fixture_choice", true),
+		"snapshot roundtrip must preserve history and the fixture record"
 	)
 
 
 func _verify_margin_reward_formula_and_reverse() -> void:
-	var margins := [1, 2, 3, 7]
-	var expected_marked := [0, 2, 4, 12]
-	for index in range(margins.size()):
-		var marked: Dictionary = _margin_reward(10 + int(margins[index]), 10, true, index)
+	for margin in [-2, 0, 1, 2, 3, 7]:
 		_expect(
-			bool(marked.get("accepted", false))
-			and int(marked.get("amount", -1)) == int(expected_marked[index]),
-			"marked margin %d must grant %d" % [margins[index], expected_marked[index]]
+			TowerAscentFlowEconomyProgress.calculate_victory_margin_reward_amount(10 + margin, 10) == maxi(0, margin),
+			"the single margin formula must clamp negative and tied scores: %d" % margin
 		)
-		var unmarked: Dictionary = _margin_reward(10 + int(margins[index]), 10, false, index + 10)
-		_expect(
-			bool(unmarked.get("accepted", false))
-			and int(unmarked.get("amount", -1)) == int(margins[index]),
-			"reverse leg: unmarked margin %d must retain the default formula" % margins[index]
-		)
+	var flow := Flow.new()
+	_expect(flow.prepare_vertical_slice_combat(null, {"run_id": "margin-removal", "map_seed": 719}), "production battle preparation must accept the margin probe")
+	var balance_before := int(flow.get_run_state_snapshot().get("muhon", 0))
+	var reward: Dictionary = flow.apply_victory_margin_reward(10, 7)
+	_expect(bool(reward.get("applied", false)) and int(reward.get("amount", -1)) == 3, "production victory caller must apply the single margin formula")
+	_expect(int(flow.get_run_state_snapshot().get("muhon", 0)) == balance_before + 3, "production margin reward must reach the run balance")
+	var duplicate: Dictionary = flow.apply_victory_margin_reward(10, 7)
+	_expect(not bool(duplicate.get("applied", true)) and int(flow.get_run_state_snapshot().get("muhon", 0)) == balance_before + 3, "duplicate victory resolution must never pay twice")
+	flow.call("_reset_runtime_state")
 
 
 func _verify_localization_completeness() -> void:
@@ -486,9 +468,9 @@ func _verify_localization_completeness() -> void:
 		"tower_ascent.node_modal.scripted_event.description",
 	]
 	for key in TowerAscentNodeModalLocalization.get_registered_keys():
-		if key.begins_with("tower_ascent.node_modal.first_host_priest."):
+		if key.begins_with("tower_ascent.node_modal.taiji_elder."):
 			event_keys.append(key)
-	_expect(event_keys.size() == 37, "the scripted-event locale key set must stay complete")
+	_expect(event_keys.size() == 19, "the shared and Taiji locale key set must stay complete")
 	for locale in LanguageSettings.SUPPORTED_LANGUAGES:
 		var locale_text: Dictionary = TowerAscentNodeModalLocalization.TEXT_BY_LOCALE.get(
 			locale,
@@ -506,9 +488,9 @@ func _verify_localization_completeness() -> void:
 		LanguageSettings.set_test_locale_override(locale)
 		_expect(
 			TowerAscentNodeModalLocalization.text(
-				"tower_ascent.node_modal.first_host_priest.title"
-			) != "tower_ascent.node_modal.first_host_priest.title",
-			"the first host priest title must be translated for %s" % locale
+				"tower_ascent.node_modal.taiji_elder.title"
+			) != "tower_ascent.node_modal.taiji_elder.title",
+			"the Taiji title must be translated for %s" % locale
 		)
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 
@@ -518,7 +500,7 @@ func _completed_node(
 	final_suffix: String,
 	resolution_id: String
 ) -> Dictionary:
-	var node := TowerAscentScriptedEventNode.new()
+	var node: Object = EventFixture.node()
 	node.begin_visit(EVENT_ID, node_id, 701, null, null, {}, _context("none", ""))
 	_execute_suffix(node, node_id, "remain")
 	_execute_suffix(node, node_id, "afraid")
@@ -559,20 +541,100 @@ func _execute_suffix(node: Object, node_id: String, suffix: String) -> Dictionar
 	)
 
 
-func _margin_reward(
-	player_score: int,
-	boss_score: int,
-	marked: bool,
-	_index: int
-) -> Dictionary:
-	return {
-		"accepted": true,
-		"amount": TowerAscentFlowEconomyProgress.calculate_victory_margin_reward_amount(
-			player_score,
-			boss_score,
-			marked
-		),
-	}
+func _verify_removed_event_save_compatibility() -> void:
+	const RETIRED_ID := "removed_event_fixture"
+	var pool := QuestionPool.new()
+	pool.begin_run(719)
+	_expect(pool.get_registered_event_ids() == ["rest", "taiji_elder"], "the production pool must contain exactly the two approved events")
+	var first_two: Array[String] = []
+	for index in range(5):
+		var resolution := pool.resolve_node("question-%d" % index)
+		if index < 2:
+			first_two.append(str(resolution["event_id"]))
+			_expect(not bool(resolution["exhausted_fallback"]), "the first two nodes must consume distinct entries")
+		else:
+			_expect(resolution["event_id"] == "rest" and bool(resolution["exhausted_fallback"]), "third and later question nodes must repeat rest")
+	first_two.sort()
+	_expect(first_two == ["rest", "taiji_elder"], "both approved events must be consumed before fallback")
+	var saved := pool.export_state()
+	_expect(saved["version"] == 3 and saved["registry_size"] == 2, "new snapshots must declare pool v3 and size two")
+	var restored := QuestionPool.new()
+	_expect(restored.restore_state(saved, 719) and restored.export_state() == saved, "v3 must roundtrip after repeated exhaustion")
+
+	var legacy := saved.duplicate(true)
+	legacy["version"] = 2
+	legacy["registry_size"] = 3
+	legacy["consumed_event_ids"].append(RETIRED_ID)
+	legacy["resolved_nodes"].insert(1, {"node_id": "retired-node", "event_id": RETIRED_ID, "modal_kind": "scripted_event", "generation": 2, "exhausted_fallback": false})
+	for index in range(legacy["resolved_nodes"].size()):
+		legacy["resolved_nodes"][index]["generation"] = index + 1
+	legacy["generation"] = legacy["resolved_nodes"].size()
+	_expect(restored.restore_state(legacy, 719), "v2 unknown consumed and resolved ids must be discarded without rejecting the run")
+	_expect(restored.export_state() == saved and restored.get_resolved_node("retired-node").is_empty(), "v2 migration must preserve every known resolution and drop retired state")
+	_expect(restored.resolve_node("after-v2")["event_id"] == "rest", "migrated exhaustion must continue to rest")
+	var empty := QuestionPool.new().export_state()
+	empty["version"] = 2
+	empty["registry_size"] = 3
+	empty["consumed_event_ids"] = [RETIRED_ID]
+	_expect(QuestionPool.new().restore_state(empty, 0), "a retired consumed id without a visit must also be discarded")
+	var malformed := saved.duplicate(true)
+	malformed["consumed_event_ids"].append("rest")
+	var before := restored.export_state()
+	_expect(not restored.restore_state(malformed, 719) and restored.export_state() == before, "known duplicate ids must still reject atomically")
+	var v1 := saved.duplicate(true)
+	v1["version"] = 1
+	v1.erase("registry_size")
+	_expect(QuestionPool.new().restore_state(v1, 719), "legacy v1 two-event exhaustion must remain compatible")
+
+	var completed := _completed_node("retired-node", "accept", "retired-choice")
+	var obsolete_state: Dictionary = completed["node"].export_state()
+	var obsolete_history: Array = completed["node"].get_history()
+	obsolete_state["visits"][0]["descriptor_id"] = RETIRED_ID
+	obsolete_history[0]["descriptor_id"] = RETIRED_ID
+	var production_node := TowerAscentScriptedEventNode.new()
+	_expect(production_node.restore_state(obsolete_state, obsolete_history), "removed descriptor visits and record fields must not reject an old run")
+	_expect(production_node.export_state()["visits"].is_empty() and production_node.get_history().is_empty(), "removed descriptor state and history must be purged together")
+	_verify_retired_modal_restore(obsolete_state, obsolete_history)
+	print("tower_event_removal_compatibility: v1=1 v2_consumed_only=1 v2_resolved_drop=1 v3_roundtrip=1 exhausted_nodes=3 known_duplicate_red=1 retired_history_drop=1")
+
+
+func _verify_retired_modal_restore(obsolete_state: Dictionary, obsolete_history: Array) -> void:
+	var flow := Flow.new()
+	var seed_value := Arrival.find_initial_question_route_seed("taiji_elder")
+	_expect(flow.begin_vertical_slice(null, Callable(), {"run_id": "retired-modal", "map_seed": seed_value}), "production route must start for the restore probe")
+	_expect(Arrival.advance_to_node_modal(flow, "question", null, "taiji_elder"), "production selector must arrive before save migration")
+	var snapshot: Dictionary = flow.export_persistable_snapshot()
+	var node_id: String = snapshot["current_node_id"]
+	var pool_state: Dictionary = snapshot["question_node_pool_state"]
+	pool_state["version"] = 2
+	pool_state["registry_size"] = 3
+	pool_state["consumed_event_ids"] = ["removed_event_fixture"]
+	pool_state["resolved_nodes"][0]["event_id"] = "removed_event_fixture"
+	pool_state["resolved_nodes"][0]["modal_kind"] = "scripted_event"
+	snapshot["node_modal_kind"] = "scripted_event"
+	snapshot["scripted_event_state"] = obsolete_state.duplicate(true)
+	snapshot["scripted_event_state"]["visits"][0]["node_id"] = node_id
+	snapshot["scripted_event_history"] = obsolete_history.duplicate(true)
+	snapshot["scripted_event_history"][0]["node_id"] = node_id
+	var restored := Flow.new()
+	_expect(restored.restore_snapshot(snapshot), "a full saved run inside a removed event must restore")
+	_expect(restored.get_phase_name() == "ROUTE_AIM" and restored.get_current_node_id() == node_id, "a removed modal must resume the route at the same graph node")
+	_expect(restored.get_run_state_snapshot() == flow.get_run_state_snapshot(), "retiring the modal must grant or spend no currency")
+	# ROUTE_AIM is deliberately not a save boundary. Reach the ordinary next
+	# MAP_TRANSITION before testing a persisted roundtrip. Keep this save probe's
+	# fixture flight calm; wind trajectory has its own production seals.
+	restored.get("_route_serve_runtime").set("_wind_model", {})
+	restored.debug_launch_at_target(0)
+	for _step in range(200):
+		restored.update_selective(0.05)
+		if restored.get_phase_name() == "MAP_TRANSITION":
+			break
+	var resaved: Dictionary = restored.export_persistable_snapshot()
+	var phase_before := str(restored.get_phase_name())
+	var accepted_again: bool = restored.restore_snapshot(resaved)
+	_expect(accepted_again and restored.get_phase_name() == "MAP_TRANSITION", "the migrated full run must save and restore at the next stable boundary: phase=%s keys=%d accepted=%s" % [phase_before, resaved.size(), str(accepted_again)])
+	flow.call("_reset_runtime_state")
+	restored.call("_reset_runtime_state")
 
 
 func _new_run_state(run_id: String) -> Object:
@@ -586,5 +648,6 @@ func _context(kind: String, name: String) -> Dictionary:
 
 
 func _expect(condition: bool, message: String) -> void:
+	_checks += 1
 	if not condition and _failures.size() < 40 and not _failures.has(message):
 		_failures.append(message)

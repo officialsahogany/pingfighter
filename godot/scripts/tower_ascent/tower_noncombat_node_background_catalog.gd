@@ -9,9 +9,6 @@ const SOURCE_PROCEDURAL := "procedural"
 const FALLBACK_STAGE_BACKGROUND := "stage_background"
 const REST_CAMP_PROCEDURAL_PATH := "procedural://tower/noncombat/rest_camp"
 const TAIJI_ELDER_PROCEDURAL_PATH := "procedural://tower/noncombat/taiji_elder"
-const FIRST_HOST_PRIEST_PROCEDURAL_PATH := (
-	"procedural://tower/noncombat/first_host_priest"
-)
 const TAIJI_ELDER_BITMAP_PATH := (
 	"res://assets/sprites/tower/noncombat/taiji_elder_dialogue_scene_imagegen_v1.png"
 )
@@ -54,11 +51,6 @@ const NODE_BACKGROUND_SPECS := {
 		"path": TAIJI_ELDER_BITMAP_PATH,
 		"fallback_source": SOURCE_PROCEDURAL,
 		"fallback_path": TAIJI_ELDER_PROCEDURAL_PATH,
-	},
-	# No bitmap is registered until the separately authored source exists.
-	"first_host_priest": {
-		"source": SOURCE_PROCEDURAL,
-		"path": FIRST_HOST_PRIEST_PROCEDURAL_PATH,
 	},
 }
 

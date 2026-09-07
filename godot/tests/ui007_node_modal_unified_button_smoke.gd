@@ -1,5 +1,7 @@
 extends SceneTree
 
+const EventFixture := preload("res://tests/support/tower_scripted_event_test_fixture.gd")
+
 const Renderer := preload("res://scripts/tower_ascent/tower_ascent_flow_renderer.gd")
 const Modal := preload("res://scripts/tower_ascent/tower_ascent_node_modal_state.gd")
 const FlowOwner := preload("res://scripts/tower_ascent/tower_ascent_flow_owner.gd")
@@ -163,10 +165,10 @@ func _setup(surface: String) -> void:
 		_flow.get("_ending_state").reset()
 		return
 	if surface == "scripted_event":
-		var node := ScriptedNode.new()
-		node.begin_visit("first_host_priest", "ui007-event", 90210, null, null, {}, {"kind": "none", "id": "", "name": "", "rng_seed": 90210})
+		var node := EventFixture.node()
+		node.begin_visit("taiji_elder", "ui007-event", 90210, null, null, {}, {"kind": "none", "id": "", "name": "", "rng_seed": 90210})
 		for suffix: String in ["remain", "afraid", "deep"]:
-			var result := node.execute_action("scripted_event:first_host_priest:" + suffix, "ui007-" + suffix, "ui007-event", null, {})
+			var result := node.execute_action("scripted_event:taiji_elder:" + suffix, "ui007-" + suffix, "ui007-event", null, {})
 			_expect(bool(result.get("accepted", false)), "production narrative advances " + suffix)
 		_flow.modal.open("ui007-event", "scripted_event", {}, node.build_actions("ui007-event"))
 		_flow.modal.configure_scripted_event_presentation(node.get_modal_snapshot("ui007-event"))

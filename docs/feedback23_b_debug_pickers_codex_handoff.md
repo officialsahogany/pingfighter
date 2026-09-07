@@ -49,12 +49,12 @@
 - **NPC 노드 모달을 직접 여는 디버그 경로는 없다.** 실 경로 = 전투 승리 → `begin_vertical_slice` → ROUTE_AIM → 발사 → MAP_TRANSITION →
   NODE_MODAL(`tower_ascent_flow_map_progress.gd:600, :882`). 테스트 전용 `debug_advance_to_route_aim/debug_launch_at_target`(:353-375)
   만 존재.
-- 물음표 노드 풀 `tower_ascent_question_node_pool.gd:8-33 EVENT_REGISTRY` = `rest`, `taiji_elder`, `first_host_priest`(scripted_event)
+- 물음표 노드 풀 `tower_ascent_question_node_pool.gd:8-33 EVENT_REGISTRY` = `rest`, `taiji_elder`
   3종(가중치/층 게이트 필드는 미사용). 그 외 노드 kind: shop, guardian_spring, training, fallen_monk(로스터/그래프 노드).
 
 지시:
 1. F5 상단에 탭 2개: **전투 노드**(현행 층별 보스 목록 그대로) / **NPC 노드**. Tab 키 또는 ←/→ 로 전환, 마지막 탭 기억(세션).
-2. NPC 노드 탭 목록: 상점, 수호의 샘터, 물음표 노드(접힘/펼침 그룹: 휴식, 태극노인, 옛 제관 + 풀에 추가되는 항목이 자동 반영되도록
+2. NPC 노드 탭 목록: 상점, 수호의 샘터, 물음표 노드(접힘/펼침 그룹: 휴식, 태극노인 + 풀에 추가되는 항목이 자동 반영되도록
    `EVENT_REGISTRY` 에서 생성), 그리고 그래프에 실재하는 나머지 비전투 kind(수련장, 파계승)도 "기타" 그룹으로. 이름은 노드 모달
    로컬라이제이션 정본(`TowerAscentNodeModalLocalization`) 재사용.
 3. 진입 경로 **신설**(디버그 전용, 생산 플로 재사용): 선택 시 현재 런이 없으면 `prepare_vertical_slice_combat` 급의 준비로 run
@@ -66,7 +66,7 @@
    정본과 일치(풀에 항목 추가 픽스처 시 자동 반영), 각 kind 진입 → 해당 모달 `is_active`·kind 일치 → end_work → 지도 복귀,
    RNG/route_history 불변. 역방향: 하드코딩 목록으로 바꾸면 자동 반영 단언 RED. `debug_menu_direct_switch_smoke`(선재 RED,
    F5→F9 종료코드)는 원인이 이번 변경과 무관하면 보고만.
-5. 캡처: 전투 탭 1장, NPC 탭(물음표 펼침) 1장, NPC 진입 결과(샘터·옛 제관) 2장.
+5. 캡처: 전투 탭 1장, NPC 탭(물음표 펼침) 1장, NPC 진입 결과(샘터·태극노인) 2장.
 
 ## 공통
 표준 게이트 전체, CI/pre-push 락스텝. 접촉 파일 타 세션 WIP 주의(egg_runtime 계열은 본 트리에 WIP 상시) — 최소 헝크.

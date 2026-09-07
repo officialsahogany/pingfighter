@@ -1,5 +1,7 @@
 extends SceneTree
 
+const EventFixture := preload("res://tests/support/tower_scripted_event_test_fixture.gd")
+
 # expect-zero-object-leaks
 # Acceptance belongs to run_smoke_tests.ps1 after engine shutdown, not the seal.
 
@@ -11,6 +13,7 @@ const FlareCache := preload("res://scripts/effects/impact_flare_texture_cache.gd
 const ShockwaveCache := preload("res://scripts/effects/impact_shockwave_texture_cache.gd")
 
 var _failures: Array[String] = []
+var _checks := 0
 var _retired_playbacks: Array[WeakRef] = []
 
 class Owner:
@@ -54,7 +57,7 @@ func _run() -> void:
 		var node_id := "currency-%s" % kind
 		_install_event(flow, _descriptor(kind), node_id)
 		var before_gold := int(run_state.export_economy().get("gold", 0))
-		var result: Dictionary = flow.execute_node_action("scripted_event:first_host_priest:accept_mark", node_id)
+		var result: Dictionary = flow.execute_node_action("scripted_event:taiji_elder:accept", node_id)
 		_expect(bool(result.get("applied", false)), "production %s action must commit" % kind)
 		var status: Dictionary = flow.get_scripted_event_currency_fx_status()
 		_expect(bool(status.get("playing", false)) and str(status.get("kind", "")) == kind, "production action caller must play %s" % kind)
@@ -68,7 +71,7 @@ func _run() -> void:
 		var node: Object = flow.get("_scripted_event_node")
 		_expect(not str(node.export_state()).contains("currency_fx") and not str(node.get_history()).contains("currency_fx"), "one-shot presentation must never persist or replay from history")
 		var plays := int(status.get("play_count", 0))
-		flow.call("_execute_scripted_event_action", "scripted_event:first_host_priest:accept_mark", node_id)
+		flow.call("_execute_scripted_event_action", "scripted_event:taiji_elder:accept", node_id)
 		_expect(int(flow.get_scripted_event_currency_fx_status().get("play_count", 0)) == plays, "duplicate resolution must not replay FX/audio")
 		var modal: Object = flow.get("_node_modal_state")
 		modal.close()
@@ -77,33 +80,33 @@ func _run() -> void:
 	var removed := _descriptor("spend")
 	removed["final_options"][0]["effect"]["presentation"].erase("currency_fx")
 	_install_event(flow, removed, "removed-channel")
-	flow.execute_node_action("scripted_event:first_host_priest:accept_mark", "removed-channel")
+	flow.execute_node_action("scripted_event:taiji_elder:accept", "removed-channel")
 	_expect(int(flow.get_scripted_event_currency_fx_status().get("play_count", 0)) == played, "removed-channel reverse leg must produce no FX or sound")
 	var no_cost := _descriptor("spend")
 	no_cost["final_options"][0]["cost"] = {}
 	_install_event(flow, no_cost, "no-cost")
-	flow.execute_node_action("scripted_event:first_host_priest:accept_mark", "no-cost")
+	flow.execute_node_action("scripted_event:taiji_elder:accept", "no-cost")
 	_expect(int(flow.get_scripted_event_currency_fx_status().get("play_count", 0)) == played, "zero-delta transactions must not emit a spend cue")
 	var unaffordable := _descriptor("spend")
 	unaffordable["final_options"][0]["cost"] = {"gold": 999999}
 	_install_event(flow, unaffordable, "insufficient")
-	var denied: Dictionary = flow.execute_node_action("scripted_event:first_host_priest:accept_mark", "insufficient")
+	var denied: Dictionary = flow.execute_node_action("scripted_event:taiji_elder:accept", "insufficient")
 	_expect(not bool(denied.get("applied", false)) and int(flow.get_scripted_event_currency_fx_status().get("play_count", 0)) == played, "a failed transaction must never play FX or audio")
 	_install_event(flow, _descriptor("gain"), "node-leave")
-	flow.execute_node_action("scripted_event:first_host_priest:accept_mark", "node-leave")
+	flow.execute_node_action("scripted_event:taiji_elder:accept", "node-leave")
 	_remember_playback(flow)
 	_expect(flow.get("_gameplay_rng_state") == rng_before, "FX and one-shot audio must not advance authoritative gameplay RNG")
 	var host: Object = flow.get("_scripted_event_currency_host")
 	host.call("_process", 0.7)
 	_assert_stopped(flow, "finite_lifetime")
 	_install_event(flow, _descriptor("gain"), "node-leave-active")
-	flow.execute_node_action("scripted_event:first_host_priest:accept_mark", "node-leave-active")
+	flow.execute_node_action("scripted_event:taiji_elder:accept", "node-leave-active")
 	_remember_playback(flow)
 	flow.call("_enter_route_aim", true)
 	_assert_stopped(flow, "node_leave")
 	await _verify_release_roundtrip(flow)
 	_install_event(flow, _descriptor("gain"), "run-exit-active")
-	flow.execute_node_action("scripted_event:first_host_priest:accept_mark", "run-exit-active")
+	flow.execute_node_action("scripted_event:taiji_elder:accept", "run-exit-active")
 	_remember_playback(flow)
 	flow.call("_finish_vertical_slice")
 	_expect(not bool(flow.get_scripted_event_currency_fx_status().get("host_present", true)) and host.get("_audio") == null and host.get("_shared") == null, "run exit must release the live host's children and stream before queued deletion")
@@ -122,6 +125,7 @@ func _run() -> void:
 func _finish() -> void:
 	if _failures.is_empty():
 		print("tower_scripted_event_currency_fx_seal: schema_red=2 production_entry=1 production_caller=1 spend=1 gain=1 audio_one_shot=1 modal_cleanup=1 node_cleanup=1 run_release=1 prewarm_resource_identity=1 first_play_prepare_delta=0 duplicate_red=1 removed_channel_red=1 zero_delta_red=1 transient_snapshot=1")
+		print("tower_scripted_event_currency_fx_checks: %d" % _checks)
 		print("tower_scripted_event_currency_fx_smoke: ok")
 		quit(0)
 	else:
@@ -199,7 +203,7 @@ func _drain_retired_playbacks(active_tail: int = 0) -> void:
 
 
 func _descriptor(kind: String) -> Dictionary:
-	var descriptor := Catalog.new().get_descriptor("first_host_priest")
+	var descriptor := EventFixture.descriptor()
 	descriptor["phases"] = []
 	var option: Dictionary = descriptor["final_options"][0]
 	option["cost"] = {"gold": 7} if kind == "spend" else {}
@@ -208,8 +212,8 @@ func _descriptor(kind: String) -> Dictionary:
 
 
 func _install_event(flow: Object, descriptor: Dictionary, node_id: String) -> void:
-	var node := EventNode.new(Catalog.new({"first_host_priest": descriptor}))
-	var snapshot: Dictionary = node.begin_visit("first_host_priest", node_id, 2105, null, null, {}, {"kind": "none"})
+	var node := EventNode.new(Catalog.new({"taiji_elder": descriptor}))
+	var snapshot: Dictionary = node.begin_visit("taiji_elder", node_id, 2105, null, null, {}, {"kind": "none"})
 	flow.set("_scripted_event_node", node)
 	flow.set("_current_node_id", node_id)
 	flow.set("_node_modal_kind", "scripted_event")
@@ -244,5 +248,6 @@ func _assert_stopped(flow: Object, scope: String) -> void:
 
 
 func _expect(condition: bool, message: String) -> void:
+	_checks += 1
 	if not condition:
 		_failures.append(message)

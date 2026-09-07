@@ -2,6 +2,7 @@ extends "res://tools/feedback22_ca_live_battle_pillar_visual_qa.gd"
 
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const ScriptedNode := preload("res://scripts/tower_ascent/tower_ascent_scripted_event_node.gd")
+const EventFixture := preload("res://tests/support/tower_scripted_event_test_fixture.gd")
 const DialogueModal := preload("res://scripts/tower_ascent/tower_ascent_node_modal_state.gd")
 const FlowRenderer := preload("res://scripts/tower_ascent/tower_ascent_flow_renderer.gd")
 const ScriptedQa := preload("res://tools/tower_scripted_event_visual_qa.gd")
@@ -154,8 +155,8 @@ func _capture_dialogue() -> void:
 	viewport.size = Vector2i(760, 750)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
-	var event_node := ScriptedNode.new()
-	var snapshot := event_node.begin_visit("first_host_priest", "fb23-capture", 90210, null, null, {}, {"kind": "none", "id": "", "name": "", "rng_seed": 90210})
+	var event_node := EventFixture.node()
+	var snapshot := event_node.begin_visit("taiji_elder", "fb23-capture", 90210, null, null, {}, {"kind": "none", "id": "", "name": "", "rng_seed": 90210})
 	var modal := DialogueModal.new()
 	modal.open("fb23-capture", "scripted_event", {}, event_node.build_actions("fb23-capture"))
 	modal.configure_scripted_event_presentation(snapshot)
@@ -171,6 +172,7 @@ func _capture_dialogue() -> void:
 	modal.advance_scripted_event_typing(5.0)
 	var canvas := DialogueCanvas.new()
 	canvas.renderer = FlowRenderer.new(false)
+	canvas.renderer.set("_scripted_event_catalog", EventFixture.catalog())
 	canvas.flow = ScriptedQa.QaFlow.new(modal)
 	viewport.add_child(canvas)
 	await _save_fb23(viewport, "a4_outside_click_next_line_760x750")

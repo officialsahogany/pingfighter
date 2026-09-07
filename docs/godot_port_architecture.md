@@ -5315,6 +5315,11 @@ source-node return, victory settlement and retry resumption, reusing the same
 match-flow transition callback and chance-gem defeat owner without graph/floor
 completion. Encounter resolution is an injected dependency owned by batch B;
 the event node stores progress within scripted_event_state/history.
+The scripted catalog currently has no production descriptors. Question pool v3
+retains only rest/Taiji, reads v1/v2 saves, and discards removed ids and resolutions.
+The event node discards retired visits/history; snapshot progress resumes an old
+active event modal at its route node. Economy progress has one nonnegative
+score-margin reward formula. Shared event seals use injected Taiji text fixtures.
 `tower_ascent_flow_node_progress.gd`
 owns node-modal routing; `tower_ascent_flow_economy_progress.gd` owns run economy
 and shop/training transactions; `tower_ascent_flow_map_progress.gd` owns graph,

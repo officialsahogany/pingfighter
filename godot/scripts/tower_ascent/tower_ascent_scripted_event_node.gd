@@ -492,10 +492,12 @@ func restore_state(state_value: Variant, history_value: Variant = []) -> bool:
 		var visit := (visit_value as Dictionary).duplicate(true)
 		var node_id := str(visit.get("node_id", "")).strip_edges()
 		var descriptor_id := str(visit.get("descriptor_id", "")).strip_edges()
+		# Drop visits for removed descriptors, including their retired record fields.
+		if _catalog.get_descriptor(descriptor_id).is_empty():
+			continue
 		if (
 			node_id.is_empty()
 			or restored_visits.has(node_id)
-			or _catalog.get_descriptor(descriptor_id).is_empty()
 		):
 			return false
 		if visit.has("combat") and not _valid_combat_state(visit):
@@ -508,10 +510,11 @@ func restore_state(state_value: Variant, history_value: Variant = []) -> bool:
 			return false
 		var record := (record_value as Dictionary).duplicate(true)
 		var resolution_id := str(record.get("node_resolution_id", "")).strip_edges()
+		if _catalog.get_descriptor(str(record.get("descriptor_id", ""))).is_empty():
+			continue
 		if (
 			resolution_id.is_empty()
 			or resolution_ids.has(resolution_id)
-			or _catalog.get_descriptor(str(record.get("descriptor_id", ""))).is_empty()
 		):
 			return false
 		resolution_ids[resolution_id] = true

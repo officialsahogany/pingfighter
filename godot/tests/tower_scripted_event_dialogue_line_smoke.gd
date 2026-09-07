@@ -1,5 +1,7 @@
 extends SceneTree
 
+const EventFixture := preload("res://tests/support/tower_scripted_event_test_fixture.gd")
+
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const TowerAscentScriptedEventNode := preload(
 	"res://scripts/tower_ascent/tower_ascent_scripted_event_node.gd"
@@ -22,6 +24,7 @@ const NODE_ID := "line-descriptor-node"
 const VIEW_SIZE := Vector2(760.0, 750.0)
 
 var _failures: Array[String] = []
+var _checks := 0
 
 
 func _initialize() -> void:
@@ -34,6 +37,7 @@ func _initialize() -> void:
 	LanguageSettings.set_test_locale_override("")
 	if _failures.is_empty():
 		print("tower_scripted_event_dialogue_line_seal: mixed=6 schema_red=5 speaker_switch=1 empty_nameplate=1 monologue=1 pose_carry=1 pose_switch=1 snapshot_equivalence=1 qna_descriptor=1 legacy_activation=1 cps=30 long_name_shrink=1 reentry_fields=31 scripted_pairs=2")
+		print("tower_scripted_event_dialogue_line_checks: %d" % _checks)
 		print("tower_scripted_event_dialogue_line_smoke: ok")
 		quit(0)
 		return
@@ -43,7 +47,7 @@ func _initialize() -> void:
 
 
 func _fixture_descriptor() -> Dictionary:
-	var descriptor := TowerScriptedEventCatalog.new().get_descriptor("first_host_priest")
+	var descriptor := EventFixture.descriptor()
 	var production_intro: Array = descriptor.get("intro_line_keys", [])
 	descriptor["id"] = EVENT_ID
 	descriptor["background_kind"] = EVENT_ID
@@ -324,5 +328,6 @@ func _schema_rejects(descriptor: Dictionary) -> bool:
 
 
 func _expect(condition: bool, message: String) -> void:
+	_checks += 1
 	if not condition:
 		_failures.append(message)

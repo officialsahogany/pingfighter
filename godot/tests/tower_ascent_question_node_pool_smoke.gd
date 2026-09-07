@@ -227,7 +227,7 @@ func _verify_registry_size_state_migration() -> void:
 		"a version 1 fallback snapshot must restore using its two-entry legacy registry size"
 	)
 	var future_state := legacy_state.duplicate(true)
-	future_state["version"] = 3
+	future_state["version"] = TowerAscentQuestionNodePool.STATE_VERSION + 1
 	_expect(
 		not TowerAscentQuestionNodePool.new().restore_state(future_state, 7319),
 		"restore must reject an unsupported future state version"
@@ -360,7 +360,7 @@ func _verify_actual_arrival_save_restore_and_reset() -> void:
 		and reexported_snapshot.get("question_node_pool_state", {}) == pool_state
 		and int(pool_state.get("registry_size", 0))
 		== TowerAscentQuestionNodePool.new().get_registered_event_ids().size(),
-		"version 2 export, restore, and reexport must preserve registry_size byte-identically"
+		"current export, restore, and reexport must preserve registry_size byte-identically"
 	)
 	var fresh := TowerAscentFlowOwner.new()
 	_expect(fresh.begin_vertical_slice(FakeOwner.new(), Callable(), {

@@ -90,6 +90,12 @@ This section is intentionally long; use search to find the nearest owner.
   committed-action caller, modal-close stopping, and run-exit release of the
   CanvasLayer. Currency cues are transient transaction results, not save data.
   Authoring schema and limits: `docs/tower_scripted_event_authoring.md`.
+  The production scripted catalog is empty after the unapproved event removal.
+  Question pool v3 retains rest/Taiji and discards unregistered saved ids;
+  the event node drops retired visits/history, and snapshot progress resumes
+  a retired active modal at the same route node. Economy progress uses the
+  single nonnegative score-margin formula. Shared seals use test-only Taiji
+  descriptors; no fixture is registered in production.
 
 - `scripts/plaza/`
   Owns the first Godot plaza shell for 환격전:

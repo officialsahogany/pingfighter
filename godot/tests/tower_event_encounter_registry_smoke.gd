@@ -31,7 +31,7 @@ class Owner:
 
 func _initialize() -> void:
 	Flags.debug_set_vertical_slice_enabled(true)
-	var seed_value := Fixture.Arrival.find_initial_question_route_seed("scripted_event")
+	var seed_value := Fixture.Arrival.find_initial_question_route_seed("taiji_elder")
 	var flow := Flow.new()
 	Fixture.install_declaration(flow, "sanjeok")
 	_expect(Fixture.begin(flow, _capture, seed_value), "boot: arrive at authored node")
