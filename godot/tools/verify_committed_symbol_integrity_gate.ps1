@@ -313,6 +313,36 @@ godot/tests/caller.gd|7|static_function|another_missing
         throw "bulk-marker emitted a warning despite the explicit marker:`n$($bulkAcknowledged.Text)"
     }
 
+    # Only the consumer changes, but its dependency closure exceeds Windows'
+    # native command line limit. Every late archive part must remain available.
+    $archiveConsumer = [Collections.Generic.List[string]]::new()
+    $archiveConsumer.Add('extends RefCounted')
+    for ($index = 0; $index -lt 400; $index++) {
+        $name = 'dependency_{0:D3}_with_a_long_archive_path_for_windows_native_command_limits.gd' -f $index
+        $path = "godot/scripts/archive_closure/$name"
+        Write-FixtureFile -RelativePath $path -Content "extends RefCounted`nstatic func present() -> void:`n`tpass`n"
+        $archiveConsumer.Add(('const Dependency{0:D3} = preload("res://scripts/archive_closure/{1}")' -f $index, $name))
+    }
+    $archiveConsumer.Add("`nfunc verify() -> void:`n`tDependency399.present()`n")
+    $archiveConsumerText = $archiveConsumer -join "`n"
+    Write-FixtureFile -RelativePath 'godot/tests/archive_consumer.gd' -Content $archiveConsumerText
+    Commit-Fixture -Message 'fixture: prepare a large unchanged dependency closure [bulk-landing]'
+    Write-FixtureFile -RelativePath 'godot/tests/archive_consumer.gd' -Content ($archiveConsumerText + "# select this consumer`n")
+    Commit-Fixture -Message 'fixture: select a consumer with a long archive argument list'
+    $longArchive = Invoke-GateLeg -Incremental
+    Assert-Leg -Name 'long-archive-closure-green' -Result $longArchive -ExpectedExit 0 -RequiredText @(
+        'mode=incremental scripts=1/', 'Committed symbol integrity gate passed.'
+    )
+    if ($longArchive.Text -notmatch 'Committed symbol archive: batches=([0-9]+)' -or [int]$Matches[1] -lt 2) {
+        throw 'Long archive fixture did not exercise multiple archive parts.'
+    }
+    Write-FixtureFile -RelativePath 'godot/tests/archive_consumer.gd' -Content $archiveConsumerText.Replace('Dependency399.present()', 'Dependency399.missing_archive_member()')
+    Commit-Fixture -Message 'fixture: reject a missing member in the last archive dependency'
+    $longArchiveRed = Invoke-GateLeg -Incremental
+    Assert-Leg -Name 'long-archive-last-dependency-red' -Result $longArchiveRed -ExpectedExit 1 -RequiredText @(
+        'NEW godot/tests/archive_consumer.gd:', '[static_function] missing_archive_member'
+    )
+
     Write-Host "Committed symbol integrity gate regression: ok"
 }
 finally {

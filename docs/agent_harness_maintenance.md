@@ -63,6 +63,11 @@ current instructions.
 - Stage tracked callers and every newly referenced untracked script, policy,
   workflow, manifest, rule, and fixture atomically. A local GREEN with an
   omitted untracked dependency is not a deliverable commit.
+- The committed-symbol scanner exports large dependency closures in bounded
+  archive commands for Windows. Every part reads the same immutable tree;
+  preserve all selected paths and the original parser include list. Its gate
+  regression must exercise multiple parts and reject a missing member from
+  the last dependency, rather than truncating the export to fit a command line.
 - The current smoke runner still aborts on the first genuine failing test. Until
   a separate continue-and-aggregate slice is implemented and sealed, nightly
   RED proves only the tests reached before that first failure; it does not prove

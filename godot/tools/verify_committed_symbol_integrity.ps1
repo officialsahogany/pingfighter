@@ -55,6 +55,44 @@ function Invoke-RepositoryGit {
     return $cleanOutput
 }
 
+function Expand-RepositoryArchive {
+    param(
+        [string]$Commit,
+        [string[]]$Entries,
+        [string]$ArchivePath,
+        [string]$Destination
+    )
+
+    # Windows limits the entire native command line, not individual filenames.
+    # Keep the exact selected paths and fixed tree while exporting bounded parts.
+    $limit = 16000
+    $fixedCost = 2 * ($safeRepoRoot.Length + $ArchivePath.Length + $Commit.Length) + 512
+    $batches = [Collections.Generic.List[object]]::new()
+    $batch = [Collections.Generic.List[string]]::new()
+    $cost = $fixedCost
+    foreach ($entry in @($Entries | Sort-Object -Unique)) {
+        $entryCost = 2 * $entry.Length + 4
+        if ($fixedCost + $entryCost -gt $limit) {
+            throw "Archive path exceeds the native command budget: $entry"
+        }
+        if ($batch.Count -gt 0 -and $cost + $entryCost -gt $limit) {
+            $batches.Add($batch.ToArray())
+            $batch = [Collections.Generic.List[string]]::new()
+            $cost = $fixedCost
+        }
+        $batch.Add($entry)
+        $cost += $entryCost
+    }
+    if ($batch.Count -gt 0) { $batches.Add($batch.ToArray()) }
+    if ($batches.Count -eq 0) { throw 'Cannot archive an empty selected tree.' }
+    for ($batchIndex = 0; $batchIndex -lt $batches.Count; $batchIndex++) {
+        $partPath = "$ArchivePath.$batchIndex.zip"
+        Invoke-RepositoryGit -Arguments (@("archive", "--format=zip", "--output=$partPath", $Commit, "--") + [string[]]$batches[$batchIndex]) | Out-Null
+        Expand-Archive -LiteralPath $partPath -DestinationPath $Destination -Force
+    }
+    Write-Host "Committed symbol archive: batches=$($batches.Count) paths=$($Entries.Count)"
+}
+
 function Resolve-Commit {
     param([Parameter(Mandatory = $true)][string]$Value)
 
@@ -666,8 +704,7 @@ try {
             [void]$archiveEntries.Add($metadataPath)
         }
     }
-    Invoke-RepositoryGit -Arguments (@("archive", "--format=zip", "--output=$archivePath", $targetCommit, "--") + @($archiveEntries | Sort-Object)) | Out-Null
-    Expand-Archive -LiteralPath $archivePath -DestinationPath $snapshotRoot -Force
+    Expand-RepositoryArchive -Commit $targetCommit -Entries @($archiveEntries) -ArchivePath $archivePath -Destination $snapshotRoot
 
     $scannerPath = Join-Path $snapshotProject "tools\gd_warning_scan.gd"
     if (-not (Test-Path -LiteralPath $scannerPath -PathType Leaf)) {
