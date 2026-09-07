@@ -7,8 +7,8 @@ func _init() -> void:
 
 func _run() -> void:
 	var surface := Smoke.Surface.new()
-	surface.active = load("res://.godot/fb23_d1_baseline/active.gd").new()
-	surface.recovery = load("res://.godot/fb23_d1_baseline/recovery.gd").new()
+	surface.active = load("__BASELINE_RES_DIR__/active.gd").new()
+	surface.recovery = load("__BASELINE_RES_DIR__/recovery.gd").new()
 	surface.active.prewarm_assets()
 	while not surface.recovery.prewarm_step():
 		pass

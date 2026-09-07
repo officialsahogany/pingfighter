@@ -1,5 +1,6 @@
 """Materialize immutable baseline draw probes in the ignored task cache; no runtime edits."""
 from pathlib import Path
+import argparse
 import hashlib
 import json
 import re
@@ -15,7 +16,14 @@ FILES = {
 
 
 def main():
-    DEST.mkdir(parents=True, exist_ok=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, default=DEST)
+    args = parser.parse_args()
+    destination = args.output_dir.resolve()
+    cache_root = (ROOT / "godot/.godot").resolve()
+    if not destination.is_relative_to(cache_root) or destination == cache_root:
+        parser.error("baseline output must be a child of this project's ignored .godot directory")
+    destination.mkdir(parents=True, exist_ok=True)
     report = {"base": BASE, "files": {}}
     for key, source_path in FILES.items():
         source = subprocess.check_output(["git", "show", f"{BASE}:{source_path}"], cwd=ROOT)
@@ -24,11 +32,20 @@ def main():
         # Count submitted primitives, including the two already warmed one-texture icon helpers.
         pattern = r"^(\t+)(?=(?:canvas\.draw_|ImpactFlareTextureCache\.draw_glow|ImpactShockwaveTextureCache\.draw_full_ring))"
         text = re.sub(pattern, r"\1gauge_draw_ops += 1\n\1", text, flags=re.M)
-        target = DEST / f"{key}.gd"
+        target = destination / f"{key}.gd"
         target.write_text(text, encoding="utf-8", newline="\n")
         report["files"][key] = {"source": source_path, "source_sha256": hashlib.sha256(source).hexdigest(),
                                 "probe_sha256": hashlib.sha256(target.read_bytes()).hexdigest()}
-    (DEST / "provenance.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    # The probe is a generated fixture, just like the instrumented historical
+    # renderers it loads. Do not commit an executable script whose literal
+    # dependencies exist only in a developer's cache.
+    template = (ROOT / "godot/tools/sustained_timer_gauge_baseline_probe.gd.in").read_text(encoding="utf-8")
+    res_dir = "res://" + destination.relative_to(ROOT / "godot").as_posix()
+    probe = destination / "sustained_timer_gauge_baseline_probe.gd"
+    probe.write_text(template.replace("__BASELINE_RES_DIR__", res_dir), encoding="utf-8", newline="\n")
+    report["probe"] = {"res_path": f"{res_dir}/{probe.name}",
+                       "sha256": hashlib.sha256(probe.read_bytes()).hexdigest()}
+    (destination / "provenance.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report))
 
 

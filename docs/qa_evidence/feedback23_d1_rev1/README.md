@@ -147,10 +147,13 @@ FB23 D1 rev1 QA RED exit=1 serious=15
 ## 재현
 
 ```
-py -3 godot/tools/prepare_sustained_timer_gauge_baseline.py
-godot/tools/run_smoke_tests.ps1 -GodotExe <console.exe> -Tests res://tools/sustained_timer_gauge_baseline_probe.gd
+godot/tools/run_sustained_timer_gauge_baseline.ps1 -GodotExe <console.exe>
 godot/tools/run_sustained_timer_gauge_qa.ps1 -GodotExe <console.exe> -OutputDir <output>
 ```
+
+기준 비교 래퍼는 고정 커밋의 두 렌더러와 `.gd.in` 프로브 템플릿을 고유한
+`.godot/fb23_d1_baseline/run_*` 경로에 함께 생성하고 SHA-256을 확인한 뒤 실행한다.
+준비되지 않은 개발자 캐시를 참조하는 실행 스크립트는 커밋하지 않는다.
 
 새 워크트리는 전체 체크아웃 후 SHA가 일치하는 LFS 원본 2,048개와 source/import가
 일치하는 임포트 캐시 2,653개를 씨딩했다. D2/D3의 추가 9개도 이전 최소 임포트 프로젝트와
