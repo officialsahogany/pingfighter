@@ -156,6 +156,7 @@ const MODULE_GROUPS := {
 		"lingpet_guardian_enhance_cutin_overlay_host",
 		"scoreboard_renderer",
 		"serve_wait_indicator_renderer",
+		"ember_round_presentation",
 		"battle_feedback_state",
 		"battle_effects_update_controller",
 		"impact_effects",

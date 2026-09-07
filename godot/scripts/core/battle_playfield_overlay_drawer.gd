@@ -1,6 +1,7 @@
 extends RefCounted
 
 const MatchScoreStateScript := preload("res://scripts/core/match_score_state.gd")
+const EmberRoundPresentation := preload("res://scripts/hud/ember_round_presentation.gd")
 const ScoreboardState := preload("res://scripts/hud/scoreboard_state.gd")
 
 
@@ -24,6 +25,9 @@ func draw_skill_banners(
 	var serve_wait_renderer: Object = _get_instance(registry, "serve_wait_indicator_renderer")
 	if serve_wait_renderer != null:
 		serve_wait_renderer.draw(canvas, width, height, draw_context, draw_deps)
+	# 불씨 표현은 서브 대기 인디케이터와 같은 드로우 순서 자리(그 위 겹)에서 돈다.
+	# 상태(ember_run_life_state)가 deps 에 없으면 draw 0 이다.
+	EmberRoundPresentation.draw_overlay(canvas, width, height, draw_context, draw_deps)
 
 
 func draw_scoreboard_overlay(

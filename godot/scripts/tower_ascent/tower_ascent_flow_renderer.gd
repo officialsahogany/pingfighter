@@ -5,6 +5,12 @@ const TextLayoutCache := preload("res://scripts/hud/meta_screen_text_layout_cach
 static var _node_button_text_cache := TextLayoutCache.new()
 
 const FloorTitleChrome := preload("res://scripts/tower_ascent/tower_floor_title_chrome_drawer.gd")
+const TowerAscentEmberMapHudRenderer := preload(
+	"res://scripts/tower_ascent/tower_ascent_ember_map_hud_renderer.gd"
+)
+const EmberPresentationTextureCache := preload(
+	"res://scripts/hud/ember_presentation_texture_cache.gd"
+)
 var _floor_title_chrome := FloorTitleChrome.new()
 
 const CharacterInfoOverlayTextUtils := preload(
@@ -320,6 +326,9 @@ func _init(prewarm_assets: bool = true) -> void:
 	# FB23-E2: 모션 계층은 프리웜된 조각만 소비하므로 부트 소유자가 있어야 한다
 	# (GRT-063). 구름은 D 가 방금 로드한 것과 같은 Texture2D 를 경로 캐시로 받는다.
 	TowerAscentFloorRevealPresentation.prewarm_assets()
+	# 불씨 아이콘 조각: 지도 쪽 부트 소유자(GRT-063). 전투 부트 스텝과 같은 정적
+	# 캐시라 둘 중 먼저 도는 쪽이 굽고 나머지는 즉시 true 다.
+	EmberPresentationTextureCache.prewarm()
 
 
 func prewarm_training_ui_art_assets() -> Dictionary:
@@ -1914,6 +1923,9 @@ func _draw_fullscreen_map_model(
 		# 피드백2 9항 보강: 걷힘이 없는 최초 1층 진입은 런 시작 인트로
 		# 모델이 타이틀을 공급한다(구름은 걷힘 모델만 소비).
 		title_visual = model.get("run_intro_title_visual", {})
+	# 불씨 상단 표시 + 전투 노드 배지는 층 제목 크롬 **앞**(아래 겹)에서 낸다.
+	# 배치 1 미착지 트리에서는 통째로 draw 0 이다.
+	TowerAscentEmberMapHudRenderer.draw(canvas, model, flow, TowerAscentTuning)
 	_draw_floor_reveal_title(
 		canvas,
 		camera_view_rect,

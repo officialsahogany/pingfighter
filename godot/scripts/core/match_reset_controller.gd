@@ -5,6 +5,7 @@ const GameplayLoopAudioCleanup := preload("res://scripts/audio/gameplay_loop_aud
 const BossElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocution_field_fx_host.gd")
 const Stage4PonkAwakenAuraFxHost := preload("res://scripts/stages/stage4/stage4_ponk_awaken_aura_fx_host.gd")
 const AngelBlessingRollOverlayHost := preload("res://scripts/hud/angel_blessing_roll_overlay_host.gd")
+const EmberRoundPresentation := preload("res://scripts/hud/ember_round_presentation.gd")
 
 
 # Runs on the physics tick that closes a match (scoreboard UPDATE_RESET_GAME),
@@ -268,6 +269,9 @@ func reset_stage_state(deps: Dictionary) -> void:
 	# the mandala ring into the result or loading screen.
 	Stage4PonkAwakenAuraFxHost.hide_all_existing_hosts()
 	AngelBlessingRollOverlayHost.hide_all_existing_hosts()
+	# 불씨 표현은 정적 상태 머신이라 리셋·취소·스테이지 전환에서 직접 0 으로 내린다
+	# (GRT-062: 남은 포락이 다음 랠리·다음 전투로 새면 안 된다).
+	EmberRoundPresentation.clear()
 
 
 func _build_reset_result(active_item_slots: Array, deps: Dictionary = {}) -> Dictionary:

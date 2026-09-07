@@ -13,6 +13,10 @@ const MODULES := {
 		"path": "res://scripts/hud/serve_wait_indicator_renderer.gd",
 		"label": "serve wait indicator renderer",
 	},
+	"ember_round_presentation": {
+		"path": "res://scripts/hud/ember_round_presentation.gd",
+		"label": "ember round presentation",
+	},
 	"orb_hud_state": {
 		"path": "res://scripts/hud/orb_hud_state.gd",
 		"label": "orb HUD state",

@@ -6,6 +6,7 @@ const GameplayLoopAudioCleanup := preload("res://scripts/audio/gameplay_loop_aud
 const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const AngelBlessingRollOverlayHost := preload("res://scripts/hud/angel_blessing_roll_overlay_host.gd")
+const EmberRoundPresentation := preload("res://scripts/hud/ember_round_presentation.gd")
 
 var _character_runtime: Object = PlayerCharacterRuntime.new()
 var _live_gate_first_score_boundary_emitted := false
@@ -55,6 +56,9 @@ func handle_score_event(scoring_side: String, deps: Dictionary, callbacks: Dicti
 	sample_start = _perf_begin(perf_logger)
 	_clear_common_vision_round_boundary_fx(deps)
 	_perf_end(perf_logger, "physics.score_event.round_boundary.common_vision", sample_start)
+	# 불씨 연출 포락을 즉시 0 으로 내린다(GRT-062). 이번 득점의 새 last_event 는
+	# msec 이 달라 다음 드로우에서 새 연출로 다시 시작한다.
+	EmberRoundPresentation.clear()
 	_record_victory_highlight_score(scoring_side, score_result, deps)
 	sample_start = _perf_begin(perf_logger)
 	_queue_perk_fusion_round_boundary(scoring_side, deps, score_result)

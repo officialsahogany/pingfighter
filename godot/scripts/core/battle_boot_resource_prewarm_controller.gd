@@ -17,6 +17,10 @@ const PerkFusionSpellbreakerWardTextureCache := preload(
 const PerkFusionReverbFxHost := preload(
 	"res://scripts/characters/perk_fusion_reverb_fx_host.gd"
 )
+const EmberPresentationTextureCache := preload(
+	"res://scripts/hud/ember_presentation_texture_cache.gd"
+)
+const EmberRoundPresentation := preload("res://scripts/hud/ember_round_presentation.gd")
 const PerkFusionReverbTextureCache := preload(
 	"res://scripts/characters/perk_fusion_reverb_texture_cache.gd"
 )
@@ -1801,6 +1805,12 @@ func prewarm_runtime_perk_overlay_assets_step(module_getter: Callable) -> bool:
 	# 사다리를 이 스텝의 선두에 두는 이유: 뒤에 두면 사다리가 도는 동안 아래의
 	# 일회성 프리웜들이 매 프레임 다시 호출된다(첫 발동 프레임 베이크 금지는
 	# GRT-003, 중복 호출 금지는 로딩 페이싱 예산).
+	# 불씨 아이콘 조각 베이크(부트 로딩 프레임 — draw 밖, GRT-063 전투 쪽 소유자).
+	# 같은 이유로 사다리를 이 스텝 선두에 둔다.
+	if not EmberPresentationTextureCache.prewarm_step():
+		stage_runtime_prewarm_detail_label = "ember_presentation_pieces"
+		return false
+	EmberRoundPresentation.prewarm_banner_chrome()
 	if not PerkFusionSpellbreakerWardTextureCache.prewarm_step():
 		stage_runtime_prewarm_detail_label = "spellbreaker_ward_pieces"
 		return false

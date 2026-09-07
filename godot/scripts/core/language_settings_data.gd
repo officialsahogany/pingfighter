@@ -2830,6 +2830,12 @@ const SKILL_DATA_RU := {
 }
 
 const EXACT_TEXT_EN := {
+	# 불씨(ember) 표현 — 마지막 불씨 배너 / 정산 요약 줄.
+	"마지막 불씨!": "Last Ember!",
+	"한 번만 더 놓치면 꺼집니다": "One more miss and it goes out",
+	"남은 불씨": "Embers left",
+	"되살린 불씨": "Embers rekindled",
+	"꺼진 불씨": "Embers lost",
 	"기절": "Stun",
 	"혼란": "Confusion",
 	"둔화": "Slow",
@@ -3515,6 +3521,12 @@ const EXACT_TEXT_EN := {
 }
 
 const EXACT_TEXT_ZH := {
+	# 불씨(ember) 표현 — 마지막 불씨 배너 / 정산 요약 줄.
+	"마지막 불씨!": "最后的火种！",
+	"한 번만 더 놓치면 꺼집니다": "再失一分火种就熄灭",
+	"남은 불씨": "剩余火种",
+	"되살린 불씨": "重燃火种",
+	"꺼진 불씨": "熄灭火种",
 	"기절": "眩晕",
 	"혼란": "混乱",
 	"둔화": "减速",
@@ -4200,6 +4212,12 @@ const EXACT_TEXT_ZH := {
 }
 
 const EXACT_TEXT_JA := {
+	# 불씨(ember) 표현 — 마지막 불씨 배너 / 정산 요약 줄.
+	"마지막 불씨!": "最後の火種！",
+	"한 번만 더 놓치면 꺼집니다": "あと一度失えば消えます",
+	"남은 불씨": "残り火種",
+	"되살린 불씨": "灯し直した火種",
+	"꺼진 불씨": "消えた火種",
 	"기절": "気絶",
 	"혼란": "混乱",
 	"둔화": "鈍化",
@@ -4885,6 +4903,12 @@ const EXACT_TEXT_JA := {
 }
 
 const EXACT_TEXT_ES := {
+	# 불씨(ember) 표현 — 마지막 불씨 배너 / 정산 요약 줄.
+	"마지막 불씨!": "¡Última brasa!",
+	"한 번만 더 놓치면 꺼집니다": "Un fallo más y se apaga",
+	"남은 불씨": "Brasas restantes",
+	"되살린 불씨": "Brasas reavivadas",
+	"꺼진 불씨": "Brasas perdidas",
 	"기절": "Aturdimiento",
 	"혼란": "Confusión",
 	"둔화": "Ralentización",
@@ -5572,6 +5596,12 @@ const EXACT_TEXT_ES := {
 const EXACT_TEXT_PT_BR := EXACT_TEXT_EN
 
 const EXACT_TEXT_PT_BR_OVERRIDES := {
+	# 불씨(ember) 표현 — 마지막 불씨 배너 / 정산 요약 줄.
+	"마지막 불씨!": "Última brasa!",
+	"한 번만 더 놓치면 꺼집니다": "Mais um erro e ela se apaga",
+	"남은 불씨": "Brasas restantes",
+	"되살린 불씨": "Brasas reacendidas",
+	"꺼진 불씨": "Brasas perdidas",
 	"연환무영각": "Chute encadeado sem sombra",
 	"선풍각": "Chute Redemoinho",
 	"무영발": "Chute sem Sombra",
@@ -5890,6 +5920,12 @@ const EXACT_TEXT_PT_BR_OVERRIDES := {
 const EXACT_TEXT_RU := EXACT_TEXT_EN
 
 const EXACT_TEXT_RU_OVERRIDES := {
+	# 불씨(ember) 표현 — 마지막 불씨 배너 / 정산 요약 줄.
+	"마지막 불씨!": "Последний уголёк!",
+	"한 번만 더 놓치면 꺼집니다": "Ещё одна потеря — и он погаснет",
+	"남은 불씨": "Осталось угольков",
+	"되살린 불씨": "Возрождено угольков",
+	"꺼진 불씨": "Потеряно угольков",
 	"연환무영각": "Цепной удар без тени",
 	"선풍각": "Вихревой удар",
 	"무영발": "Удар без тени",

@@ -104,6 +104,9 @@ func draw(canvas: CanvasItem, _owner: Object, _registry: Object, view_size: Vect
 		_format_labels(settlement_snapshot.get("perks", [])),
 	], line_color)
 
+	var ember_summary := _format_ember_summary(settlement_snapshot.get("ember", {}))
+	if not ember_summary.is_empty():
+		_draw_text(canvas, font, ember_summary, Vector2(panel_rect.position.x + 24.0, panel_rect.end.y - 106.0), 14, Color(1.0, 0.80, 0.52, 0.92), panel_rect.size.x - 48.0)
 	var cleared_text := _format_labels(stage.get("cleared_bosses", []))
 	_draw_text(canvas, font, "클리어한 보스  " + cleared_text, Vector2(panel_rect.position.x + 24.0, panel_rect.end.y - 82.0), 14, Color(0.78, 0.82, 0.90, 0.88), panel_rect.size.x - 48.0)
 	_draw_text(canvas, font, "광장의 보유 골드 %dG + 이번 도전 골드 %dG" % [int(gold.get("plaza", 0)), int(gold.get("runtime", 0))], Vector2(panel_rect.position.x + 24.0, panel_rect.end.y - 58.0), 13, Color(0.73, 0.68, 0.64, 0.82), panel_rect.size.x - 250.0)
@@ -138,6 +141,7 @@ func _build_snapshot(owner: Object, registry: Object) -> Dictionary:
 		"passive_items": passive_items,
 		"perks": perks,
 		"progress": progress,
+		"ember": _build_ember_summary(registry),
 	}
 
 
@@ -201,6 +205,65 @@ func _normalize_score_snapshot(snapshot: Dictionary) -> Dictionary:
 		"boss": int(snapshot.get("boss_score", snapshot.get("boss_points", snapshot.get("boss", 0)))),
 		"win_goal": max(1, int(snapshot.get("loss_goal", snapshot.get("win_goal", MatchScoreState.WIN_GOAL)))),
 	}
+
+
+# 불씨 요약. 이력 API 는 배치 1(Codex) 소유라 이름이 갈릴 수 있어 세 경로를 순서대로
+# 시도한다: get_ember_history() -> ember_history 필드 -> 스냅샷 키. 셋 다 없으면
+# 빈 사전을 돌려 요약 줄을 통째로 끈다(없는 값을 0 으로 지어내지 않는다).
+func _build_ember_summary(registry: Object) -> Dictionary:
+	var run_state: Object = _get_instance(registry, "tower_ascent_run_state")
+	if run_state == null or not run_state.has_method("get_ember"):
+		return {}
+	var history: Array = _resolve_ember_history(run_state)
+	var healed := 0
+	var lost := 0
+	for entry_value: Variant in history:
+		if not (entry_value is Dictionary):
+			continue
+		var delta := int((entry_value as Dictionary).get("delta", 0))
+		if delta > 0:
+			healed += delta
+		elif delta < 0:
+			lost += -delta
+	return {
+		"remaining": max(0, int(run_state.call("get_ember"))),
+		"healed": healed,
+		"lost": lost,
+		"has_history": not history.is_empty(),
+	}
+
+
+func _resolve_ember_history(run_state: Object) -> Array:
+	if run_state.has_method("get_ember_history"):
+		var called: Variant = run_state.call("get_ember_history")
+		if called is Array:
+			return called
+	var field_value: Variant = run_state.get(&"ember_history")
+	if field_value is Array:
+		return field_value
+	if run_state.has_method("get_snapshot"):
+		var snapshot: Variant = run_state.call("get_snapshot")
+		if snapshot is Dictionary:
+			var stored: Variant = (snapshot as Dictionary).get("ember_history", null)
+			if stored is Array:
+				return stored
+	return []
+
+
+func _format_ember_summary(value: Variant) -> String:
+	if not (value is Dictionary):
+		return ""
+	var summary: Dictionary = value
+	if summary.is_empty():
+		return ""
+	return "%s %d / %s %d / %s %d" % [
+		LanguageSettings.translate_text("남은 불씨"),
+		int(summary.get("remaining", 0)),
+		LanguageSettings.translate_text("되살린 불씨"),
+		int(summary.get("healed", 0)),
+		LanguageSettings.translate_text("꺼진 불씨"),
+		int(summary.get("lost", 0)),
+	]
 
 
 func _get_plaza_gold(registry: Object) -> int:
