@@ -68,6 +68,9 @@ anchor receipt. The flow renderer prewarms it during construction and delegates
 only drawing; catalog alpha and reveal state retain their ownership.
 
 FB23-C new-run entry stays in the existing Tower and battle flow owners.
+The shared first-floor title clock and cloud disclosure boundary are sealed in
+[the floor-entry title contract](tower_floor_entry_title_contract.md); the retired
+ambient run-intro hook remains empty, including after combat victory.
 `battle_boot_resource_prewarm_controller` prepares the first graph and render
 dependencies while the start-card request is pending. After cards and prologue,
 `battle_scene_stage_intro_flow_lifecycle` delegates to the match-flow driver's

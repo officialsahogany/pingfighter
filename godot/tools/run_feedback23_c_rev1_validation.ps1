@@ -1,6 +1,6 @@
 param(
     [ValidateSet('Smoke', 'Warning', 'Load', 'QA')][string]$Gate = 'Smoke',
-    [string[]]$Tests = @('res://tests/tower_ascent_vertical_slice_smoke.gd', 'res://tests/tower_floor_entry_title_production_smoke.gd'),
+    [string[]]$Tests = @('res://tests/tower_ascent_vertical_slice_smoke.gd', 'res://tests/tower_floor_entry_title_production_smoke.gd', 'res://tests/tower_map_floor_reveal_cloud_contract_smoke.gd'),
     [string]$OutputDir = 'D:/tmp/fb23_c_rev1_evidence'
 )
 $ErrorActionPreference = 'Stop'
@@ -69,6 +69,7 @@ try {
                 'scripts/tower_ascent/tower_ascent_flow_map_overlay_runtime.gd',
                 'tests/tower_ascent_vertical_slice_smoke.gd',
                 'tests/tower_floor_entry_title_production_smoke.gd',
+                'tests/tower_map_floor_reveal_cloud_contract_smoke.gd',
                 'tools/feedback23_c_production_qa.gd'
             )
         }

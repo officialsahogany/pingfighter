@@ -289,41 +289,71 @@ func _verify_floor_reveal_title_catalog_and_wiring() -> void:
 		cloud_draw_index >= 0 and title_draw_index > cloud_draw_index,
 		"the reveal title must draw after the clouds so it floats above the wall"
 	)
-	_expect(
-		renderer_source.find("run_intro_title_visual", cloud_draw_index) > cloud_draw_index,
-		"the renderer must fall back to the run-start title model at the title site"
-	)
-	# 코덱스 리뷰(8/23): 최초 1층 진입도 층 진입이다 — 걷힘 없는 런 시작은
-	# 표시 전용 인트로 창이 타이틀을 공급하고, 구름 걷힘 모델은 오염되지
-	# 않아야 한다.
-	var intro_flow := _new_flow("intro-title")
-	_expect(intro_flow != null, "run-start title leg requires a began floor-1 flow")
-	if intro_flow != null:
-		var intro_model: Dictionary = intro_flow.get_run_intro_title_visual_model()
-		_expect(
-			bool(intro_model.get("active", false)),
-			"a fresh floor-1 run must arm the run-start title window"
-		)
-		_expect(
-			int(intro_model.get("target_floor", 0)) == 1,
-			"the run-start title must name floor one"
-		)
-		_expect(
-			not bool(intro_flow.get_floor_reveal_visual_model().get("active", false)),
-			"the run-start title must not fabricate an active cloud reveal"
-		)
-		for _tick in range(60):
-			intro_flow.update_selective(TICK_SEC)
-		_expect(
-			float(intro_flow.get_run_intro_title_visual_model().get("progress", 0.0)) > 0.0,
-			"the run-start title progress must advance on the ambient clock"
-		)
-		for _tick in range(200):
-			intro_flow.update_selective(TICK_SEC)
-		_expect(
-			intro_flow.get_run_intro_title_visual_model().is_empty(),
-			"the run-start title must retire after its reveal-length window"
-		)
+	_verify_new_run_title_lifecycle()
+
+
+func _verify_new_run_title_lifecycle() -> void:
+	# FB23-C migrated every title to floor_reveal_state. begin_vertical_slice
+	# is a combat-victory entry; the retired ambient intro hook must stay empty.
+	# Contract: docs/tower_floor_entry_title_contract.md.
+	var flow := TowerAscentFlowOwner.new()
+	var context := {"run_id": "intro-title", "map_seed": 83521}
+	var arrivals: Array[Dictionary] = []
+	var on_arrival := func(encounter: Dictionary) -> void: arrivals.append(encounter)
+	var prepared := flow.prepare_new_run_map(null, context)
+	_expect(prepared, "fresh title fixture must prepare the production new-run entry")
+	if not prepared:
+		return
+	var rng_before: Dictionary = flow.export_snapshot().get("gameplay_rng_state", {}).duplicate(true)
+	var began := flow.begin_new_run_map(null, on_arrival, context)
+	_expect(began, "fresh title fixture must enter the production first map")
+	if not began:
+		return
+	var entry_id := str(flow.get_selected_target_id())
+	var armed: Dictionary = flow.get_floor_reveal_visual_model()
+	_expect(bool(armed.get("pending", false)) and int(armed.get("target_floor", 0)) == 1,
+		"a fresh first map must arm the shared floor-1 title window")
+	_expect(not bool(armed.get("active", false)), "arming must wait for an uncovered map draw")
+	_expect(flow.get_run_intro_title_visual_model().is_empty(), "the retired ambient title hook must remain empty")
+	flow.set_map_overlay_fade_progress_for_qa(0.0)
+	flow.call("_mark_new_run_map_visible")
+	_expect(not bool(flow.get_floor_reveal_visual_model().get("active", false)), "blackout must reject title visibility")
+	for _tick in range(72):
+		flow.update_selective(TICK_SEC)
+	var waiting: Dictionary = flow.get_floor_reveal_visual_model()
+	_expect(bool(waiting.get("pending", false)) and is_zero_approx(float(waiting.get("progress", -1.0))),
+		"ambient ticks without a visible draw must not consume the first title")
+	flow.set_map_overlay_fade_progress_for_qa(1.0)
+	flow.call("_mark_new_run_map_visible")
+	var renderer: Object = flow.get("_renderer")
+	var model: Dictionary = renderer.build_fullscreen_map_model(flow, VIEWPORT_RECT)
+	_expect(bool(model.get("floor_reveal_visual", {}).get("active", false)), "renderer must receive the active shared first-title model")
+	var clouds: Dictionary = model.get("cloud_layer", {})
+	var wall_before := TowerAscentMapCloudLayer.wall_visual_state(clouds, flow.get_floor_reveal_visual_model())
+	_expect(bool(wall_before.get("visible", false)), "first-title fixture must retain a locked upper-floor cloud wall")
+	for _tick in range(72):
+		flow.update_selective(TICK_SEC)
+	var middle: Dictionary = flow.get_floor_reveal_visual_model()
+	_expect(bool(middle.get("active", false)) and is_equal_approx(float(middle.get("progress", 0.0)), 0.5),
+		"the first title must reach half of its two-second visible window")
+	_expect(int(middle.get("revealed_floor", 0)) == 1 and TowerAscentMapCloudLayer.wall_visual_state(clouds, middle) == wall_before,
+		"the shared first-title clock must not reveal upper floors or move their cloud boundary")
+	for _tick in range(72):
+		flow.update_selective(TICK_SEC)
+	_expect(not flow.is_floor_reveal_pending(), "the first title must retire at its two-second boundary")
+	var route_aim_seen := flow.get_phase() == flow.PHASE_ROUTE_AIM
+	for _tick in range(72):
+		flow.update_selective(TICK_SEC)
+		route_aim_seen = route_aim_seen or flow.get_phase() == flow.PHASE_ROUTE_AIM
+	_expect(not route_aim_seen and not flow.is_active() and arrivals.size() == 1 and str(arrivals[0].get("node_id", "")) == entry_id,
+		"the title must dispatch the first node exactly once without route aiming")
+	_expect(flow.export_snapshot().get("gameplay_rng_state", {}) == rng_before, "first-title presentation and arrival must preserve gameplay RNG")
+	_expect(flow.begin_vertical_slice(null, on_arrival, context), "first victory must enter the ordinary route")
+	_expect(flow.get_phase() == flow.PHASE_ROUTE_AIM and not flow.is_floor_reveal_pending() and flow.get_run_intro_title_visual_model().is_empty(),
+		"combat-victory route entry must not replay the first title")
+	flow.call("_reset_runtime_state")
+	if _failures.is_empty():
+		print("[FB23CTitleSeal] owner=floor_reveal_state visible_window=2s upper_clouds=unchanged arrivals=", arrivals.size(), " victory_title_replay=false")
 
 
 func _verify_bitmap_density_wrap_parallax_and_fallback() -> void:
