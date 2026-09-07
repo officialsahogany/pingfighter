@@ -92,7 +92,9 @@ func is_map_overlay_read_only() -> bool:
 
 
 func get_phase_name() -> String:
-	if _map_overlay_active:
+	# Keep the first map visible through its closing fade. The stored phase is
+	# already MAP_TRANSITION, but its ordinary travel timeline has not started.
+	if _map_overlay_active or (_map_overlay_closing and _new_run_map_intro_active):
 		return "MAP_OVERLAY"
 	match _phase:
 		PHASE_NODE_MODAL:

@@ -475,56 +475,82 @@ func _verify_new_run_prologue_map_entry() -> void:
 	intro.begin_stage_landing_intro(state, owner, registry, getter, cached)
 	_expect(not tower.is_active() and not state._stage_landing_intro_started, "prologue must precede first map")
 	prologue.active = false
+	var rng_before: Dictionary = tower.export_snapshot().get("gameplay_rng_state", {}).duplicate(true)
 	intro.begin_stage_landing_intro(state, owner, registry, getter, cached)
-	_expect(tower.is_map_overlay_active() and tower.get_phase() == tower.PHASE_ROUTE_AIM, "FB23-C prologue completion must show the first map over ROUTE_AIM")
+	var route_aim_before_first_combat := int(tower.get_phase() == tower.PHASE_ROUTE_AIM)
+	_expect(tower.is_map_overlay_active() and tower.get_phase() == tower.PHASE_MAP_TRANSITION, "FB23-C prologue completion must show the first map over deterministic MAP_TRANSITION")
 	_expect(state.ball_spawn_calls == 0, "first map must precede ball spawn")
 	_expect(ModalGate.new().should_block_battle_physics(getter), "first map must block battle physics")
 	_expect(tower.get_start_card_result() == start_card, "map activation must preserve start-card ledger")
 	_expect((tower.export_snapshot().get("completed_nodes", []) as Array).is_empty(), "first map must not fabricate a combat victory")
-	var entry_targets: Array = tower.get_route_target_ids()
-	_expect(entry_targets.size() == 1, "current graph has one authored entry combat node")
+	var entry_id := str((tower.export_snapshot().get("map_graph", {}).get("phases", []) as Array)[0].get("entry_node_id", ""))
+	_expect(not entry_id.is_empty() and tower.get_selected_target_id() == entry_id, "first arrival must target the authored entry node")
+	_expect(tower.get_route_pickups().is_empty() and tower.get_route_pickup_roll_count() == 0, "first entry must not create or roll route pickups")
+	var blocked_key := InputEventKey.new()
+	blocked_key.keycode = KEY_M
+	blocked_key.pressed = true
+	_expect(tower.handle_input(blocked_key) and tower.is_map_overlay_active(), "title must consume map toggle")
 	for _index in range(30):
 		tower.update_selective(1.0 / 60.0, owner)
 	_expect(not bool(tower.get_floor_reveal_visual_model().get("active", true)), "title cannot start before the fullscreen map draw")
 	# Headless state leg invokes the same visibility hook used by fullscreen
 	# drawing; the windowed production replay proves its actual draw routing.
 	tower.call("_mark_new_run_map_visible")
+	_verify_first_entry_restore(tower.export_persistable_snapshot(), entry_id, "title")
 	var visible_frames := 0
 	for _index in range(121):
 		if bool(tower.get_floor_reveal_visual_model().get("active", false)):
 			visible_frames += 1
 		tower.update_selective(1.0 / 60.0, owner)
+		route_aim_before_first_combat = maxi(route_aim_before_first_combat, int(tower.get_phase() == tower.PHASE_ROUTE_AIM))
 	_expect(visible_frames == 120, "floor 1 must receive exactly two visible seconds")
-	_expect(not tower.is_floor_reveal_pending(), "floor 1 title must finish before route serving")
+	_expect(not tower.is_floor_reveal_pending(), "floor 1 title must finish before automatic arrival")
+	_expect(tower.is_map_overlay_closing() and tower.get_phase_name() == "MAP_OVERLAY" and tower.should_draw_fullscreen_map(), "closing first map must remain visible until its blackout")
+	_verify_first_entry_restore(tower.export_persistable_snapshot(), entry_id, "title_closed")
 	for _index in range(30):
 		tower.update_selective(1.0 / 60.0, owner)
-	_expect(tower.get_phase_name() == "ROUTE_AIM" and not tower.is_map_overlay_closing(), "first title must return to the player-owned route launch")
-	var first_map_snapshot: Dictionary = tower.export_snapshot()
-	_expect(not bool(first_map_snapshot.get("stable_boundary", true)) and tower.export_persistable_snapshot().is_empty(), "first route aiming must preserve the existing unstable save boundary")
-	if tower.is_active() and entry_targets.size() == 1:
-		tower.debug_launch_at_target(0)
-		tower.update_selective(_flight_budget_seconds, owner)
-		tower.update_selective(TowerAscentRouteArrivalFlashState.DURATION_SEC, owner)
-		# MAP_TRANSITION is the existing resumable boundary; ROUTE_AIM is
-		# deliberately unsaveable while the player owns a live selector ball.
-		var restored := TowerAscentFlowOwner.new()
-		_expect(restored.restore_snapshot(tower.export_snapshot()), "first transition snapshot must restore its off-graph entry origin")
-		_expect(restored.get_route_target_ids() == entry_targets, "first transition restore must retain the authored first node")
-		_expect(not restored.is_floor_reveal_pending(), "restoring the first transition must not replay the displayed floor title")
-		restored.call("_reset_runtime_state")
-		for _index in range(300):
-			tower.update_selective(1.0 / 60.0, owner)
-			if not tower.is_active():
-				break
-		_expect(not tower.is_active() and tower.get_phase_name() == "COMBAT", "first node arrival must enter combat")
-		_expect(transition.tower_begin_calls == 1, "first node must invoke the existing battle transition exactly once")
+		route_aim_before_first_combat = maxi(route_aim_before_first_combat, int(tower.get_phase() == tower.PHASE_ROUTE_AIM))
+	_expect(route_aim_before_first_combat == 0, "route_aim_before_first_combat=0 required")
+	_expect(not tower.is_active() and tower.get_phase_name() == "COMBAT", "first title close must automatically enter combat")
+	_expect(transition.tower_begin_calls == 1, "first node must invoke the existing battle transition exactly once")
+	var entry_node_is_first_combat := str(transition.last_encounter.get("node_id", "")) == entry_id
+	_expect(entry_node_is_first_combat, "entry_node_is_first_combat=true required")
+	_expect(tower.export_snapshot().get("gameplay_rng_state", {}) == rng_before, "automatic first entry must not consume gameplay RNG")
+	_expect((tower.export_snapshot().get("route_history", []) as Array).is_empty(), "automatic entry must not fabricate a route selection")
+	_expect((tower.export_snapshot().get("completed_nodes", []) as Array).is_empty(), "automatic entry must not complete the unfought boss")
+	if not tower.is_active():
 		_expect(tower.prepare_vertical_slice_combat(owner, context), "first combat victory must prepare the existing reward path")
 		_expect(not tower.is_active(), "prepared combat resolution must not activate the map over victory loot")
 		_expect(tower.begin_vertical_slice(owner, Callable(self, "_on_shell_route_finish"), context), "first victory must return to the ordinary route")
+		_expect(tower.get_phase() == tower.PHASE_ROUTE_AIM and tower.get_route_target_ids().size() == 2, "victory must retain ordinary two-target route aiming")
 		_expect(tower.get_run_intro_title_visual_model().is_empty() and not tower.is_floor_reveal_pending(), "first victory must not repeat the floor 1 title")
 		_expect(tower.get_start_card_result() == start_card, "combat return must preserve start-card ledger")
-	print("[FB23CNewRun] prologue_to_map=%s floor1_visible_frames=%d first_combat_transitions=%d ball_spawn_before_map=%d" % [state._stage_landing_intro_started, visible_frames, transition.tower_begin_calls, state.ball_spawn_calls])
+	print("[FB23CNewRun] prologue_to_map=%s floor1_visible_frames=%d route_aim_before_first_combat=%d first_combat_transitions=%d ball_spawn_before_map=%d entry_node_is_first_combat=%s" % [state._stage_landing_intro_started, visible_frames, route_aim_before_first_combat, transition.tower_begin_calls, state.ball_spawn_calls, entry_node_is_first_combat])
 	tower.call("_reset_runtime_state")
+
+
+func _verify_first_entry_restore(snapshot: Dictionary, entry_id: String, boundary: String) -> void:
+	var restored := TowerAscentFlowOwner.new()
+	var owner := FakeOwner.new()
+	var registry := _new_fixture_registry()
+	registry.instances["runtime_perk_state"] = FakeTowerModalRuntime.new()
+	var arrivals: Array[Dictionary] = []
+	var callback := func(encounter: Dictionary) -> void: arrivals.append(encounter)
+	var accepted := restored.restore_snapshot(snapshot, callback, owner, registry)
+	_expect(accepted, "first-entry persistable boundary must restore: " + boundary)
+	_expect(restored.get_selected_target_id() == entry_id, "restored target must be authored first combat: " + boundary)
+	var title_replayed := restored.is_floor_reveal_pending()
+	var route_aim_seen := restored.get_phase() == restored.PHASE_ROUTE_AIM
+	for _step in range(600):
+		restored.update_selective(1.0 / 60.0, owner)
+		title_replayed = title_replayed or restored.is_floor_reveal_pending()
+		route_aim_seen = route_aim_seen or restored.get_phase() == restored.PHASE_ROUTE_AIM
+		if not restored.is_active():
+			break
+	_expect(not title_replayed and not route_aim_seen, "restore must not replay first title or route aiming: " + boundary)
+	_expect(arrivals.size() == 1 and str(arrivals[0].get("node_id", "")) == entry_id, "restore must enter first combat exactly once: " + boundary)
+	print("[FB23CNewRunSave] boundary=%s restored=%s title_replayed=%s route_aim=%s arrivals=%d" % [boundary, accepted, title_replayed, route_aim_seen, arrivals.size()])
+	restored.call("_reset_runtime_state")
 
 
 func _new_fixture_registry() -> FakeRegistry:

@@ -27,6 +27,7 @@ var _hitch_titles := false
 var _hitches: Dictionary = {}
 var _skip_count := 0
 var _previous_title_floor := 0
+var _first_entry_arrivals: Array[Dictionary] = []
 
 
 func _init() -> void:
@@ -93,6 +94,10 @@ func _run() -> void:
 			_expect(float(hitch_stats.get("max_effective_alpha", 0.0)) > 0.99, "suspension must not cancel floor %d before display" % floor_number)
 			_expect(float(hitch_stats.get("duration", 0.0)) >= 2.0 - STEP, "suspension must preserve floor %d presentation duration" % floor_number)
 		print("[FloorEntryNegativePaths] skip_count=%d hitch_count=%d rng_unchanged=true" % [_skip_count, _hitches.size()])
+		_flow.call("_reset_runtime_state")
+		_skip_titles = true
+		_hitch_titles = false
+		await _drive_first_map(int(plan.seed))
 	await _finish()
 
 
@@ -138,11 +143,20 @@ func _find_generated_route() -> Dictionary:
 func _drive_first_map(map_seed: int) -> void:
 	var context := {"registry": _registry, "run_id": "fb23-c-first-map", "current_stage": 4, "map_seed": map_seed}
 	_expect(_flow.prepare_new_run_map(_main, context), "first map must prepare before prologue completion")
+	var rng_before: Dictionary = _flow.export_snapshot().get("gameplay_rng_state", {}).duplicate(true)
+	_first_entry_arrivals.clear()
 	_expect(_flow.begin_new_run_map(_main, _on_combat_arrival, context), "first map must enter without combat victory")
-	_expect(_flow.is_map_overlay_active(), "first title must show the fullscreen graph before route aiming")
+	var entry_id := str(_flow.get_selected_target_id())
+	_expect(_flow.is_map_overlay_active(), "first title must show the fullscreen graph before automatic arrival")
+	var route_aim_seen := false
 	for _step in range(180):
 		await _tick()
+		route_aim_seen = route_aim_seen or int(_flow.get_phase()) == int(_flow.PHASE_ROUTE_AIM)
 	_expect(not _flow.is_floor_reveal_pending(), "first title must finish its visible window")
+	_expect(not _flow.is_active() and not route_aim_seen, "first title must automatically enter combat without ROUTE_AIM")
+	_expect(_first_entry_arrivals.size() == 1 and str(_first_entry_arrivals[0].get("node_id", "")) == entry_id, "first title must dispatch the authored first combat exactly once")
+	_expect(_flow.export_snapshot().get("gameplay_rng_state", {}) == rng_before, "first title completion or skip must preserve gameplay RNG")
+	print("[FB23CFirstTitle] skip=%s route_aim=%s first_combat_transitions=%d rng_unchanged=true" % [_skip_titles, route_aim_seen, _first_entry_arrivals.size()])
 	_flow.call("_reset_runtime_state")
 
 
@@ -210,11 +224,12 @@ func _before_combat_return() -> void:
 
 func _on_combat_arrival(encounter: Dictionary) -> void:
 	_expect(not encounter.is_empty(), "combat arrival must deliver its authoritative encounter")
+	_first_entry_arrivals.append(encounter)
 
 
 func _tick() -> void:
 	var before: Dictionary = _flow.get_floor_reveal_visual_model()
-	if not _live and str(_flow.get_route_source_node_id()) == "run_entry":
+	if not _live and _flow.is_map_overlay_active():
 		# The headless state leg supplies visibility; live mode exercises the
 		# fullscreen draw hook through MainScene instead.
 		_flow.call("_mark_new_run_map_visible")
@@ -252,7 +267,7 @@ func _tick() -> void:
 		var click := InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_LEFT
 		click.pressed = true
-		_expect(bool(_flow.handle_input(click)), "skip press must be consumed")
+		_main.call("_unhandled_input", click)
 		_expect(not bool(_flow.is_floor_reveal_pending()), "skip press must finish title immediately")
 		_skip_count += 1
 	if _trace != null and (bool(before.get("pending", false)) or bool(model.get("pending", false)) or str(_flow.get_phase_name()) == "MAP_TRANSITION"):
@@ -266,7 +281,7 @@ func _tick() -> void:
 	if _live:
 		# Only map frames are needed by this capture. They still traverse the
 		# MainScene drawer; battle and loading art are outside this replay's scope.
-		_main.visible = (str(_flow.get_phase_name()) == "MAP_TRANSITION" or str(_flow.get_route_source_node_id()) == "run_entry") and bool(_flow.should_draw_fullscreen_map())
+		_main.visible = (str(_flow.get_phase_name()) == "MAP_TRANSITION" or _flow.is_map_overlay_active()) and bool(_flow.should_draw_fullscreen_map())
 		_main.queue_redraw()
 		await process_frame
 		if active and floor_number in [1, 2, 3] and progress >= 0.5 and not _captures.has(floor_number):

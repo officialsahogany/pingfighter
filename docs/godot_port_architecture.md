@@ -40,13 +40,15 @@ FB23-C new-run entry stays in the existing Tower and battle flow owners.
 `battle_boot_resource_prewarm_controller` prepares the first graph and render
 dependencies while the start-card request is pending. After cards and prologue,
 `battle_scene_stage_intro_flow_lifecycle` delegates to the match-flow driver's
-`try_start_tower_new_run_map`. The Tower runtime prepares ROUTE_AIM from an
-off-graph `run_entry` origin without a victory transaction and opens the existing
-fullscreen map overlay. Its actual uncovered draw starts the shared floor-1
-reveal clock; after the title the overlay closes into player-owned route aiming.
-The selected entry node then uses the
-existing MAP_TRANSITION and arrived-encounter battle preparation. F5 without a
-new-run request retains direct battle entry.
+`try_start_tower_new_run_map`. The Tower runtime selects the authored first node
+as a deterministic MAP_TRANSITION target and opens the existing fullscreen map
+overlay. Its actual uncovered draw starts the shared floor-1 reveal clock.
+Title completion or its consumed click skip closes the overlay and dispatches
+the existing MAP_TRANSITION arrival and encounter preparation exactly once.
+The title and closing overlay are persistable transition boundaries; restore
+enters the same node without replaying the title. No first-entry selector,
+pickup/wind RNG draw, route ledger entry or victory transaction is created.
+Post-victory ROUTE_AIM and F5 without a new-run request retain their behavior.
 
 F rev4: `pillar_hud_live_cache_prewarm.gd` adds the actual viewport-derived
 radius to Stage-5 loading after nominal pillar caches finish. Layout and texture

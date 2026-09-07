@@ -69,9 +69,11 @@ func _run_new_run() -> void:
 	var obscured := 0
 	var previous_title := false
 	var seen_prologue := false
-	var launch_sent := false
+	var skip_sent := false
 	var primary_down := false
-	var launch_attempts := 0
+	var route_aim_seen := false
+	var selector_launched := false
+	var entry_id := ""
 	var max_entry_frame_ms := 0.0
 	var capture_gap := false
 	while Time.get_ticks_usec() - started_usec < 240000000:
@@ -103,6 +105,10 @@ func _run_new_run() -> void:
 			map_start_usec = now
 			_expect(seen_prologue, "first map must follow the real prologue")
 			_expect(tower.is_map_overlay_active(), "first map must open its fullscreen graph")
+			entry_id = str(tower.get_selected_target_id())
+		if map_start_usec > 0:
+			route_aim_seen = route_aim_seen or int(tower.get_phase()) == int(tower.PHASE_ROUTE_AIM)
+			selector_launched = selector_launched or bool(tower.is_selector_launched())
 		if map_start_usec > 0 and now - map_start_usec < 3000000 and not capture_gap:
 			max_entry_frame_ms = maxf(max_entry_frame_ms, frame_ms)
 		capture_gap = false
@@ -112,36 +118,26 @@ func _run_new_run() -> void:
 		if title_active and float(title.get("progress", 0.0)) >= 0.45 and not _captures.has("first_map_title"):
 			await _capture("first_map_title")
 			capture_gap = true
-		if map_start_usec > 0 and phase == "ROUTE_AIM" and not tower.is_map_overlay_closing() and not tower.is_floor_reveal_pending() and not tower.is_selector_launched():
-			var gauge: Dictionary = tower.get_route_aim_gauge_model()
-			var targets: Array = tower.get_route_aim_targets()
-			if bool(gauge.get("visible", false)) and not targets.is_empty():
-				var ball: Vector2 = _main.get("ball_pos")
-				var target: Vector2 = targets[0].get("position", Vector2(380.0, 165.0))
-				var wanted_angle := rad_to_deg(atan2(target.x - ball.x, ball.y - target.y))
-				if absf(float(gauge.get("angle_degrees", 999.0)) - wanted_angle) < 1.5:
-					# Use the live input reader and serve owner. debug_launch_at_target
-					# is a fixture helper and does not release a production serve wait.
-					_primary_pointer(true)
-					primary_down = true
-					launch_attempts += 1
-		if tower.is_selector_launched():
-			launch_sent = true
-		if launch_sent and tower.is_selector_launched() and not _captures.has("first_node_flight"):
-			await _capture("first_node_flight")
-			capture_gap = true
-		if launch_sent and not tower.is_active() and phase == "COMBAT":
+			# The real input reader must consume this press solely as title skip.
+			_primary_pointer(true)
+			primary_down = true
+			skip_sent = true
+		if skip_sent and not tower.is_active() and phase == "COMBAT":
 			var event_driver: Object = _registry.get_cached_instance("battle_scene_match_event_driver")
 			var flow: Object = _registry.get_cached_instance("battle_scene_flow_controller")
 			var spawn: Object = _registry.get_cached_instance("stage_ball_spawn_intro")
 			if event_driver != null and not event_driver.is_stage_transition_loading_active() and flow.is_ball_spawn_intro_started() and spawn != null and not spawn.is_active():
+				_expect(str(tower.get_route_source_node_id()) == entry_id, "automatic arrival must retain the authored first node")
+				var round_state: Object = _registry.get_cached_instance("round_flow_state")
+				_expect(round_state != null and bool(round_state.is_waiting_for_serve()), "title click must leave first combat in serve wait")
 				await _capture("first_node_combat")
 				break
-	_expect(_captures.size() == 3, "new-run replay must capture map title, route flight and arrived combat")
+	_expect(_captures.size() == 2, "new-run replay must capture map title and arrived combat")
+	_expect(skip_sent and not route_aim_seen and not selector_launched, "title click must auto-enter without route aiming or selector flight")
 	_expect(title_starts == 1 and obscured == 0, "floor 1 title must start once without blackout")
 	var duration := float(title_end_usec - title_start_usec) / 1000000.0
-	_expect(duration >= 1.95 and duration < 2.25, "visible floor 1 title must last about two seconds")
-	var result := {"title_starts": title_starts, "title_duration_sec": duration, "obscured_frames": obscured, "first_map_max_frame_ms": max_entry_frame_ms, "capture_gap_excluded": true, "launch_attempts": launch_attempts, "captures": _captures}
+	_expect(duration > 0.0 and duration < 1.95, "live click must skip the remaining two-second title")
+	var result := {"title_starts": title_starts, "title_duration_sec": duration, "obscured_frames": obscured, "first_map_max_frame_ms": max_entry_frame_ms, "capture_gap_excluded": true, "title_skip_clicks": int(skip_sent), "route_aim_before_first_combat": int(route_aim_seen), "selector_launched": selector_launched, "entry_node_id": entry_id, "captures": _captures}
 	_write_result(result)
 	print("[FB23CNewRunLive] %s" % JSON.stringify(result))
 

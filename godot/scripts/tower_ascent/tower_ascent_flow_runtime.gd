@@ -42,14 +42,19 @@ func begin_new_run_map(owner: Object, finish_callback: Callable, context: Dictio
 		begin_node_modal_render_module_prewarm(registry)
 	_guardian_spring_node.sync_owner_projection(owner, _run_state, registry)
 	_active = true
-	if not _enter_route_aim() or not open_map_overlay(owner, registry):
-		_route_serve_runtime.cancel()
-		_route_pickup_state.reset()
+	# Commit only the deterministic arrival target. Keeping the authored node
+	# as the source preserves the regular post-victory routes and save schema.
+	_phase = PHASE_MAP_TRANSITION
+	_selected_target_id = _current_node_id
+	_map_transition_progress = 0.0
+	if not open_map_overlay(owner, registry):
 		_modal_lifecycle.leave()
 		_finish_callback = Callable()
 		_active_owner = null
 		_active_registry = null
 		_active = false
+		_phase = PHASE_COMBAT
+		_selected_target_id = ""
 		return false
 	_new_run_map_pending = false
 	_new_run_map_intro_active = true
@@ -64,7 +69,6 @@ func begin_new_run_map(owner: Object, finish_callback: Callable, context: Dictio
 func _mark_new_run_map_visible() -> void:
 	if (
 		_active and _map_overlay_active and _new_run_map_intro_active
-		and _route_source_node_id == NEW_RUN_ENTRY_ID
 		and is_zero_approx(get_fullscreen_fade_alpha())
 	):
 		_floor_reveal_state.begin_visible_animation()
@@ -218,9 +222,15 @@ func get_phase() -> int:
 func handle_input(event: InputEvent) -> bool:
 	if _map_overlay_active:
 		if _new_run_map_intro_active:
-			# Keep the first map present until its visible title ends. The shared
-			# click-to-skip route consumes the click without selecting a node.
-			_handle_fullscreen_map_pointer_input(event, false)
+			# Before visibility, even a click is inert. During the title only its
+			# shared skip path runs: no wheel zoom, dragging, selection or serve.
+			if (
+				_floor_reveal_state.has_visible_animation_started()
+				and event is InputEventMouseButton
+				and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
+				and (event as InputEventMouseButton).pressed
+			):
+				_handle_fullscreen_map_pointer_input(event, false)
 			return true
 		if _is_map_close_event(event):
 			close_map_overlay()
@@ -228,6 +238,8 @@ func handle_input(event: InputEvent) -> bool:
 			_handle_fullscreen_map_pointer_input(event, not _map_overlay_read_only)
 		return true
 	if _map_overlay_closing:
+		if _new_run_map_intro_active:
+			return true
 		if _is_map_toggle_event(event):
 			var owner := _map_overlay_owner_value()
 			var registry := _map_overlay_registry_value()
@@ -276,11 +288,15 @@ func update_selective(delta: float, owner: Object = null) -> void:
 		)
 		if overlay_finished and _map_overlay_closing:
 			_finish_map_overlay_close()
-		if _new_run_map_intro_active:
+			if _new_run_map_intro_active:
+				_new_run_map_intro_active = false
+				# Reuse the MAP_TRANSITION arrival owner under the closing blackout.
+				# No selector flight, route ledger entry or gameplay RNG draw occurs.
+				_complete_map_transition()
+		if _new_run_map_intro_active and _map_overlay_active:
 			if _floor_reveal_state.update(delta):
 				_complete_pending_floor_reveal()
 			if not _floor_reveal_state.is_pending():
-				_new_run_map_intro_active = false
 				close_map_overlay()
 		_request_redraw(owner)
 		return

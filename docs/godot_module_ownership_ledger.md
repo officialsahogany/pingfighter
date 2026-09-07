@@ -72,7 +72,11 @@ This section is intentionally long; use search to find the nearest owner.
   map preparation, `battle_scene_stage_intro_flow_lifecycle.gd` owns the
   cards/prologue/map handoff, and `battle_scene_match_flow_driver.gd` retains
   arrived combat dispatch. `tower_ascent_flow_runtime.gd` owns first visit and
-  the visibility-gated floor-1 title; `tower_ascent_flow_map_progress.gd`
+  the visibility-gated floor-1 title and its deterministic automatic arrival
+  after overlay close (rev1, no first-entry ROUTE_AIM); the existing
+  `tower_ascent_flow_ending_progress.gd` still owns encounter dispatch and
+  `tower_ascent_flow_snapshot_progress.gd` restores its MAP_TRANSITION boundary.
+  `tower_ascent_flow_map_progress.gd`
   distinguishes first entry from victory resolution. No orchestration moves
   into `main.gd`; later floor reveals keep their existing owner.
 

@@ -128,7 +128,6 @@ const TowerNodeBgmController := preload(
 const SNAPSHOT_SCHEMA_VERSION := TowerAscentRunState.SNAPSHOT_SCHEMA_VERSION
 const MAP_GENERATOR_VERSION := TowerAscentMapGenerator.GENERATOR_VERSION
 const MAP_GRAPH_STORAGE_FULL := "full_graph"
-const NEW_RUN_ENTRY_ID := "run_entry"
 const PHASE_COMBAT := 0
 const PHASE_NODE_MODAL := 1
 const PHASE_ROUTE_AIM := 2
