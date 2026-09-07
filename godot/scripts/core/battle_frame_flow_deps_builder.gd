@@ -144,6 +144,8 @@ func _sync_ball_intensity_stakes(registry: Object) -> void:
 
 
 func _is_deuce_mode(score_state: Object) -> bool:
+	if score_state.has_method("is_ember_mode") and score_state.is_ember_mode():
+		return bool(score_state.is_last_ember_both())
 	if score_state.has_method("get_snapshot"):
 		var snapshot: Dictionary = score_state.get_snapshot()
 		return bool(snapshot.get("deuce_mode", false))

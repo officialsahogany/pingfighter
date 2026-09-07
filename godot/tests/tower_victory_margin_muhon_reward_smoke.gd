@@ -73,6 +73,9 @@ class MutableScoreboard:
 	func get_win_goal() -> int:
 		return win_goal
 
+	func is_match_won() -> bool:
+		return player_points >= win_goal and player_points > boss_points
+
 	func get_last_scoring_side() -> String:
 		return last_scoring_side
 
@@ -208,6 +211,8 @@ class CountingFlowOwner:
 
 
 func _init() -> void:
+	# Preserve this seven-point/gem economy fixture; ember rules have a separate seal.
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	LanguageSettings.set_test_locale_override("ko")
 	_verify_score_margin_cases()

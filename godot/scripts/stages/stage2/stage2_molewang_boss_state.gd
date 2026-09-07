@@ -1,4 +1,5 @@
 extends RefCounted
+const MatchScoreRules := preload("res://scripts/core/match_score_state.gd")
 
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
 const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
@@ -212,7 +213,12 @@ func handle_score_event(scoring_side: String, score_result: Dictionary, deps: Di
 	if _owns_boss:
 		cancel(deps.get("owner", null))
 	_stop_friend_moles()
-	if scoring_side == "player" and int(score_result.get("player_score", 0)) == 4 and not friend_moles_triggered:
+	var phase_score := MatchScoreRules.boss_phase_trigger_score(score_result)
+	if MatchScoreRules.is_boss_phase_terminal(score_result):
+		friend_moles_pending = false
+		return
+	var trigger := phase_score >= 4 if bool(score_result.get("ember_mode", false)) else phase_score == 4
+	if scoring_side == "player" and trigger and not friend_moles_triggered:
 		friend_moles_pending = true
 
 

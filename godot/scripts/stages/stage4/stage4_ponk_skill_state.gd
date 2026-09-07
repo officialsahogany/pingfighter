@@ -443,8 +443,8 @@ func update(delta: float, context: Dictionary = {}, deps: Dictionary = {}) -> Di
 	return get_debug_snapshot()
 
 
-func handle_score_event(scoring_side: String, score_result: Dictionary, _deps: Dictionary = {}) -> void:
-	_runtime_coordinator.handle_score_event(scoring_side, score_result)
+func handle_score_event(scoring_side: String, score_result: Dictionary, deps: Dictionary = {}) -> void:
+	_runtime_coordinator.handle_score_event(scoring_side, score_result, deps)
 
 
 func register_boss_hit(_ball_vel: Vector2, context: Dictionary = {}, deps: Dictionary = {}) -> Dictionary:

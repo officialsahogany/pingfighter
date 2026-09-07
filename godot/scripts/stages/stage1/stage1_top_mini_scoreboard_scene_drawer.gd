@@ -26,7 +26,7 @@ func draw(
 		float(context.get("width", 760.0)),
 		int(score_snapshot.get("player_score", 0)),
 		int(score_snapshot.get("boss_score", 0)),
-		bool(score_snapshot.get("deuce_mode", false)),
+		bool(score_snapshot.get("last_ember_both", score_snapshot.get("deuce_mode", false))),
 		scoreboard_state.get_top_mini_score_sparkle_timer() if scoreboard_state != null else 0.0,
 		float(context.get("top_mini_score_sparkle_duration", 0.35)),
 		time_seconds,
@@ -58,6 +58,7 @@ func _build_stakes(score_state: Object) -> Dictionary:
 		return {}
 	return {
 		"player_can_win": _would_score_finish(score_state, "player"),
+		"ember_mode": score_state != null and score_state.has_method("is_ember_mode") and score_state.is_ember_mode(),
 		"boss_can_win": _is_player_in_danger(score_state),
 	}
 

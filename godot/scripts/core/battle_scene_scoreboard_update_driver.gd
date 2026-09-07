@@ -12,6 +12,15 @@ func update_scoreboard_overlay(
 ) -> void:
 	if owner == null or registry == null:
 		return
+	var ember: Object = _get_instance(registry, "ember_run_life_state")
+	if ember != null:
+		ember.sync()
+		# Presentation is optional until Batch 2 lands. Never construct it here.
+		var presentation: Object = null
+		if registry.has_method("get_optional_cached_instance"):
+			presentation = registry.get_optional_cached_instance("ember_presentation")
+		if ember.should_hold_final(presentation):
+			return
 	var sample_start: int = _perf_begin(perf_logger)
 	var scoreboard_state: Object = _get_instance(registry, "scoreboard_state")
 	var is_scoreboard_active: bool = (

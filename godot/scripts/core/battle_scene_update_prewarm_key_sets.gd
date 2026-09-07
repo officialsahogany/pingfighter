@@ -75,6 +75,7 @@ const EFFECTS_COMMANDO_PREWARM_KEYS := [
 	"commando_firearm_runtime",
 ]
 const MATCH_STATE_PREWARM_KEYS := [
+	"ember_run_life_state",
 	"match_score_state",
 	"round_flow_state",
 	"scoreboard_state",

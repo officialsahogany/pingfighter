@@ -151,6 +151,12 @@ class FakePlayback:
 class FakeScoreboard:
 	extends RefCounted
 
+	func get_win_goal() -> int:
+		return 7
+
+	func is_match_won() -> bool:
+		return get_player_points() >= get_win_goal() and get_player_points() > get_boss_points()
+
 	func get_player_points() -> int:
 		return 7
 

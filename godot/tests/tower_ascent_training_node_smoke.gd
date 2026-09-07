@@ -194,6 +194,8 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	# Preserve this seven-point/gem economy fixture; ember rules have a separate seal.
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	PerkConversionFlags.debug_set_enabled(true)
 	if OS.get_environment(STORAGE_SCOPE_ONLY_ENV) == "1":
 		_verify_no_storage_offer_repeated_choice_cost_curve_and_snapshot()

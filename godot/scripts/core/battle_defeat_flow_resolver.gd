@@ -101,6 +101,8 @@ func _is_scoreboard_player_defeat(registry: Object) -> bool:
 	var scoreboard_state: Object = _get_instance(registry, "scoreboard_state")
 	if scoreboard_state == null:
 		return false
+	if scoreboard_state.has_method("is_player_defeated"):
+		return bool(scoreboard_state.is_player_defeated())
 	var player_points: int = _call_scoreboard_int(scoreboard_state, "get_player_points", 0)
 	var boss_points: int = _call_scoreboard_int(scoreboard_state, "get_boss_points", 0)
 	var win_goal: int = maxi(

@@ -40,6 +40,8 @@ class CachedOnlyRegistry:
 
 
 func _init() -> void:
+	# Preserve this seven-point/gem economy fixture; ember rules have a separate seal.
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	PerkConversionFlags.debug_set_enabled(true)
 	_verify_tower_battle_gold_routes_to_live_run_balance()

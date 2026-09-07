@@ -1,4 +1,5 @@
 extends RefCounted
+const MatchScoreRules := preload("res://scripts/core/match_score_state.gd")
 
 # Stage 8 미노타우로스 (Minotaur) state owner — SLICE 1 PLACEHOLDER SHELL.
 # Ported from stage7_akamu_state.gd: keeps the EXACT public contract the battle
@@ -313,9 +314,13 @@ func _build_result() -> Dictionary:
 
 
 func _sync_awakening_trigger(context: Dictionary) -> void:
+	if MatchScoreRules.is_boss_phase_terminal(context):
+		_awakening_trigger_armed = false
+		_awakening_intro_pending = false
+		return
 	if awakened or _awakening_intro_done or _awakening_trigger_armed:
 		return
-	if int(context.get("player_score", 0)) < AWAKEN_SCORE_THRESHOLD:
+	if MatchScoreRules.boss_phase_trigger_score(context) < AWAKEN_SCORE_THRESHOLD:
 		return
 	if bool(context.get("waiting_for_serve", false)) or not bool(context.get("ball_active", true)):
 		return

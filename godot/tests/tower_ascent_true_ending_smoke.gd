@@ -43,6 +43,8 @@ class FakeOwner:
 
 
 func _init() -> void:
+	# Preserve this seven-point/gem economy fixture; ember rules have a separate seal.
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	var medal_path := "user://tower_ascent_true_ending_medal_%d.cfg" % Time.get_ticks_usec()
 	var defeated_path := "user://tower_ascent_true_ending_defeated_%d.cfg" % Time.get_ticks_usec()

@@ -381,7 +381,7 @@ func _sync_text() -> void:
 		# the character contributes one extra control-tip rotation slot.
 		var tip_tier := str(snapshot.get("tip_tier", BattleLoadingTips.TIER_ADVANCED))
 		var tip_character := str(snapshot.get("tip_character", ""))
-		status_label.text = BattleLoadingTips.rotation_tip_for_elapsed(tip_tier, tip_character, _tip_start_index, animation_time)
+		status_label.text = BattleLoadingTips.rotation_tip_for_elapsed(tip_tier, tip_character, _tip_start_index, animation_time, "", {"ember_mode": bool(snapshot.get("ember_mode", false))})
 	_sync_percent_label()
 	if hint_label != null:
 		hint_label.text = LanguageSettings.translate_text("잠시만 기다려 주세요")

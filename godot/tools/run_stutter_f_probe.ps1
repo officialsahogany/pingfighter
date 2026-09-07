@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$GodotExe,
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path,
-    [ValidateSet("reward", "battle", "draw")][string]$Probe = "reward",
+    [ValidateSet("reward", "battle", "draw", "ember_rules")][string]$Probe = "reward",
     [string[]]$ProbeArguments = @(),
     [switch]$RewardCacheReverse,
     [switch]$CompanionPrewarmReverse,
@@ -11,6 +11,7 @@ param(
     [switch]$VerboseEngine,
     [switch]$Canonical,
     [switch]$CanonicalRing,
+    [switch]$SamplesOnly,
     [switch]$MemoryTelemetry,
     [ValidateRange(0,43200)][int]$WaitSeconds = 0,
     [ValidateRange(1,1800)][int]$TimeoutSeconds = 900
@@ -83,6 +84,7 @@ try {
         Start-Sleep -Seconds 5
     } while ($true)
     $scriptPath = "res://tools/stutter_f_{0}_perf_probe.gd" -f $Probe
+    if ($Probe -eq 'ember_rules') { $scriptPath = 'res://tools/ember_run_life_production_qa.gd' }
     $sourcePath = Join-Path $ProjectPath ($scriptPath.Substring(6))
     if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) { throw "Probe source missing: $sourcePath" }
     if ($PreflightOnly) {
@@ -92,7 +94,7 @@ try {
     Write-Output ("STUTTER_F_PROBE_START probe={0} priority={1} companion_processes={2} output={3}" -f $Probe, $caller.PriorityClass, $companions.Count, $runRoot)
     $env:APPDATA = $userData
     $env:STUTTER_F_PROBE_OUTPUT = $runRoot
-    $env:STUTTER_F_PROBE_PRIORITY_GATE = [string][int]($Probe -in @('battle','draw'))
+    $env:STUTTER_F_PROBE_PRIORITY_GATE = [string][int]($Probe -in @('battle','draw','ember_rules'))
     $env:STUTTER_F3_REWARD_CACHE_REVERSE = [string][int]$RewardCacheReverse.IsPresent
     $env:STUTTER_F4_LINGPET_TRANSITION_PREWARM_REVERSE = [string][int]$CompanionPrewarmReverse.IsPresent
     $env:STUTTER_F1_ITEM_PREWARM_REVERSE = [string][int]$ItemPrewarmReverse.IsPresent
@@ -111,6 +113,14 @@ try {
         $env:PINGFIGHTER_BATTLE_PERF_RING = '1'
         $ProbeArguments += '--canonical-ring'
     }
+    if ($SamplesOnly) {
+        if ($Probe -ne 'battle' -or $Canonical -or $CanonicalRing) {
+            throw 'SamplesOnly requires a non-canonical battle diagnostic'
+        }
+        $env:PINGFIGHTER_BATTLE_PERF_DETAIL = '0'
+        $env:PINGFIGHTER_BATTLE_PERF_RING = '0'
+        $ProbeArguments += '--samples-only'
+    }
     $env:PINGFIGHTER_BATTLE_PERF_INTERVAL_SEC = "2"
     $logPath = Join-Path $runRoot "godot.log"
     $arguments = @("--path", $ProjectPath, "--windowed", "--resolution", "760x750", "--rendering-method", "mobile", "--rendering-driver", "vulkan", "--log-file", $logPath, "-s", $scriptPath, "--") + $ProbeArguments
@@ -125,6 +135,7 @@ try {
         verbose_engine=[bool]$VerboseEngine
         canonical_windows=[bool]$Canonical
         canonical_ring=[bool]$CanonicalRing
+        samples_only=[bool]$SamplesOnly
         item_prewarm_reverse=[bool]$ItemPrewarmReverse
         priority_gate=$null
         disk_samples=@(); disk_min_free_bytes=[long]::MaxValue
@@ -142,6 +153,7 @@ try {
     if ($RequireExclusive -and @(Get-FGodotProcesses).Count -ne 0) { throw 'Exclusive environment changed before launch' }
     $child = New-Object Diagnostics.Process
     $child.StartInfo = $psi
+    Assert-MeasurementLaneFree -OperationName 'Stutter F probe process launch'
     [void]$child.Start()
     $child.PriorityClass = 'BelowNormal'
     if ($child.PriorityClass -ne 'BelowNormal') { throw 'F child BelowNormal verification failed' }

@@ -1,5 +1,35 @@
 extends RefCounted
 
+const EMBER_ENRAGED_BONUS_RESERVED := 1 # Combat enraged mode is not implemented.
+
+
+static func ember_floor(node: Dictionary) -> int:
+	return maxi(1, int(node.get("segment_floor", node.get("floor", 1))))
+
+
+static func ember_range_for_node(node: Dictionary) -> Vector2i:
+	var floor_number := ember_floor(node)
+	var low := 3 if floor_number <= 2 else (4 if floor_number <= 5 else (5 if floor_number <= 8 else 6))
+	if not bool(node.get("gatekeeper", false)):
+		low -= 1
+	return Vector2i(low, low + 1)
+
+
+static func ember_for_node(node: Dictionary) -> int:
+	return maxi(1, int(node.get("boss_ember", ember_range_for_node(node).x)))
+
+
+static func seed_node_embers(graph: Dictionary, map_seed: int) -> void:
+	# Separate map-local stream: topology and all combat RNG stay untouched.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(hash("%d:ember_nodes_v1" % map_seed))
+	for phase in graph.get("phases", []):
+		for node in phase.get("nodes", []):
+			if str(node.get("kind", "")) not in ["boss", "combat"]:
+				continue
+			var limits := ember_range_for_node(node)
+			node["boss_ember"] = rng.randi_range(limits.x, limits.y)
+
 const LingpetGuardianStarPresentation := preload(
 	"res://scripts/lingpet/lingpet_guardian_star_presentation.gd"
 )

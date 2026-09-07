@@ -1,5 +1,21 @@
 # Godot Port Architecture
 
+Batch 1 ember rules keep match outcome authority in `match_score_state`, persisted
+run life/economy in `tower_ascent_run_state`, and a separate allocation-free scalar
+projection in `ember_run_life_state`. Final-score consumers query the outcome;
+raw point ordering cannot decide an asymmetric Tower match. The candidate and
+GRT-053 phase mapping are documented in
+[the ember evidence record](qa_evidence/ember_rules_20260907/README.md).
+
+Rev1 connects both draw-dependency routes to the prewarmed ember projection;
+loading tips and cameo chrome carry ember options in one dictionary argument.
+Rev2 gives terminal ember scores priority over boss phase unlocks
+through `match_score_state.boss_phase_trigger_score`; cleanup stays with each
+boss owner. R1 blueprint preparation assigns fixed node embers after realm
+splitting, before cache publication, with the feature flag in its input key.
+The existing Tower flow ending owner routes Ember defeat to persistable
+RUN_SETTLEMENT independently of legacy gem balance; confirmation owns exit once.
+
 세린 선풍각의 2026-09-07 유도 설계 변경은 기존 geometry/activation/reset
 소유자에 들어간다. 입력 단계의 즉시 타격도 기존 공 물리 감쇠 소유자를 사용한다.
 [선풍각 유도 계약](serin_whirlwind_kick_homing_contract.md) 참조.

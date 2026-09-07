@@ -1,4 +1,5 @@
 extends RefCounted
+const MatchScoreRules := preload("res://scripts/core/match_score_state.gd")
 
 const BossSkillParryGate := preload("res://scripts/stages/common/boss_skill_parry_gate.gd")
 
@@ -118,8 +119,12 @@ func update(delta: float, context: Dictionary = {}, deps: Dictionary = {}) -> vo
 	_sync_illusion_audio(deps)
 
 
-func handle_score_event(scoring_side: String, score_result: Dictionary) -> void:
-	_illusion_state.handle_score_event(scoring_side, int(score_result.get("player_score", 0)))
+func handle_score_event(scoring_side: String, score_result: Dictionary, deps: Dictionary = {}) -> void:
+	if MatchScoreRules.is_boss_phase_terminal(score_result):
+		_clear_stage_transients(deps)
+		_illusion_state.reset()
+		return
+	_illusion_state.handle_score_event(scoring_side, MatchScoreRules.boss_phase_trigger_score(score_result))
 
 
 func register_boss_hit(context: Dictionary = {}, deps: Dictionary = {}) -> void:

@@ -140,6 +140,8 @@ func _should_hide_for_final_victory(registry: Object, draw_deps: Dictionary) -> 
 
 
 func _is_player_final_victory(scoreboard_state: Object) -> bool:
+	if scoreboard_state != null and scoreboard_state.has_method("is_match_won"):
+		return bool(scoreboard_state.is_match_won())
 	if (
 		scoreboard_state == null
 		or not scoreboard_state.has_method("has_pending_game_reset")

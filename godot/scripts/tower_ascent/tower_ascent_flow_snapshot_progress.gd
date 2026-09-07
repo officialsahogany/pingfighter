@@ -62,6 +62,8 @@ func restore_snapshot(
 	_map_render_revision += 1
 	_current_node_id = str(snapshot.get("current_node_id", ""))
 	var restored_current_node := _get_node(_current_node_id)
+	# A restore reveals existing progress; it is not a floor-arrival reward.
+	_run_state.ember_gameplay_floor = maxi(_run_state.ember_gameplay_floor, TowerAscentTuning.ember_floor(restored_current_node))
 	_run_state.reveal_floor(int(restored_current_node.get(
 		"segment_floor",
 		restored_current_node.get("floor", 0)

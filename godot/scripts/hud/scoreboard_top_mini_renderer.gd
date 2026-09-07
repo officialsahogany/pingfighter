@@ -75,7 +75,7 @@ func draw(
 
 	# deuce_mode 플래그가 배선되지 않은 호출자를 위한 폴백. 발동선은 룰 정본에서
 	# 읽어야 한다(리터럴 4를 두면 7점제에서 4:4에 듀스 연출이 잘못 뜬다).
-	var is_deuce := deuce_mode or (
+	var is_deuce := deuce_mode or (not bool(stakes.get("ember_mode", false)) and
 		player_score >= MatchScoreState.DEUCE_TRIGGER
 		and boss_score >= MatchScoreState.DEUCE_TRIGGER
 		and player_score == boss_score

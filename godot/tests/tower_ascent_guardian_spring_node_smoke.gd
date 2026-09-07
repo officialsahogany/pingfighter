@@ -226,6 +226,8 @@ class FakeTowerRevealFlow:
 
 
 func _initialize() -> void:
+	# Preserve this seven-point/gem economy fixture; ember rules have a separate seal.
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	_verify_real_flow_transactions_snapshot_and_display_only_tabs()
 	_verify_insufficient_muhon_and_effect_failure_are_no_ops()

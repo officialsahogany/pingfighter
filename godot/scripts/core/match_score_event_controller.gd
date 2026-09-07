@@ -44,6 +44,11 @@ func handle_score_event(scoring_side: String, deps: Dictionary, callbacks: Dicti
 
 	sample_start = _perf_begin(perf_logger)
 	var score_result: Dictionary = score_state.score_for(scoring_side)
+	var ember_registry: Object = deps.get("registry", null)
+	if ember_registry != null and score_state.has_method("is_ember_mode") and score_state.is_ember_mode():
+		var ember: Object = ember_registry.get_instance("ember_run_life_state")
+		if ember != null:
+			ember.accept_score(scoring_side)
 	PerfEventTrace.emit(3, int(scoring_side == "player"))
 	_perf_end(perf_logger, "physics.score_event.score_state.score_for", sample_start)
 	_mark_live_gate_first_score(scoring_side, perf_logger)
@@ -247,6 +252,8 @@ func _start_scoreboard_or_reset_ball(
 			scoreboard_state.start(player_score, boss_score, match_finished, scoring_side, win_goal)
 		else:
 			scoreboard_state.start(player_score, boss_score, match_finished, scoring_side)
+		if scoreboard_state.has_method("sync_score_rules"):
+			scoreboard_state.sync_score_rules(deps.get("score_state", null))
 
 
 func _start_scoreboard_wait(deps: Dictionary) -> void:
@@ -518,7 +525,12 @@ func _start_boss_score_cancel_stage_hold(deps: Dictionary, callbacks: Dictionary
 	# leaving inventory, equipment, perks, and dash tokens intact.
 	var score_state: Object = deps.get("score_state", null)
 	if score_state != null and score_state.has_method("reset"):
-		score_state.reset()
+		if score_state.has_method("is_ember_mode") and score_state.is_ember_mode():
+			# The item cancels the unconfirmed lethal point. Restart the boss,
+			# keeping confirmed losses and the run's remaining ember authoritative.
+			score_state.force_score(0, score_state.boss_score)
+		else:
+			score_state.reset()
 	var scoreboard_state: Object = deps.get("scoreboard_state", null)
 	if scoreboard_state != null and scoreboard_state.has_method("reset"):
 		scoreboard_state.reset()

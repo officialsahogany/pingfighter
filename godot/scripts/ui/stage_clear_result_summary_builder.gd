@@ -34,7 +34,9 @@ static func resolve_display_gold(runtime_perk_state: Object, fallback_gold: int)
 	return fallback_gold
 
 
-static func calculate_score_rating(player_score: int, boss_score: int) -> int:
+static func calculate_score_rating(player_score: int, boss_score: int, ember_mode: bool = false, boss_ember: int = 0) -> int:
+	if ember_mode:
+		return 3 if boss_score <= 1 else (2 if boss_score * 2 <= boss_ember else 1)
 	var margin: int = player_score - boss_score
 	if margin >= 4:
 		return 3

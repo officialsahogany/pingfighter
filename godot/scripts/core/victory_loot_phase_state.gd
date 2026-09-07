@@ -158,7 +158,11 @@ func start(
 ) -> bool:
 	if active:
 		return false
-	if player_score <= boss_score:
+	var score_rules: Object = registry.get_instance("match_score_state") if registry != null else null
+	if score_rules != null and score_rules.has_method("is_match_won"):
+		if not score_rules.is_match_won():
+			return false
+	elif player_score <= boss_score:
 		return false
 	_current_stage = int(_get_owner_value(owner, "current_stage", 1))
 	if TowerAscentFeatureFlags.is_vertical_slice_enabled():

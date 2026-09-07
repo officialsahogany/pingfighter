@@ -1,0 +1,6051 @@
+{
+  "branch": "codex/ember-run-life-rules-20260907",
+  "candidate_parent": "fd1575e7b4314a0c23cee0d03cf513ba6f079c27",
+  "merged_head": "b1aa3b84adf9f7c56a4bc9774245d0277c465b70",
+  "candidate_only": true,
+  "integrated_or_pushed": false,
+  "performance_accepted": false,
+  "source_sha256": {
+    ".github/workflows/godot-ci.yml": "1d43207dd1158165a67a1f0e9105e405f7d0beb62fe7e05fe3ebba35ee622924",
+    "godot/scripts/core/battle_boot_resource_prewarm_controller.gd": "686bb8e93cf66237227d94daf9e83ed492711e44882f0cf49b2c56747b451134",
+    "godot/scripts/core/battle_scene_drawer.gd": "3c1c1d9a85c21fa84b2a1cb4b2af02dfd6dd5359f4ae58e72d54cf7c4f51298e",
+    "godot/scripts/core/match_score_state.gd": "c613307d42cc7e736c499756b070f6e842a8c44b96170d81cf040f2bf3a1e7dc",
+    "godot/scripts/core/meta_screen_perf.gd": "1dbd44461d379a939bb8893f39c734de6c80b519f22d42bcee23e967bb13e9b4",
+    "godot/scripts/core/meta_screen_perf.gd.uid": "21325eaeb473e946c3865059f3100c63840d2cb85e9ded804106434346404473",
+    "godot/scripts/effects/battle_effects_update_controller.gd": "52c95ca81d467642f3f1c33316d181544b8925863352202c38ae065a3e2bd69c",
+    "godot/scripts/hud/meta_screen_text_layout_cache.gd": "2c62f849983ac5c464008ebd0071f3e34095bd4ff1bb4524b05114f84b13a01b",
+    "godot/scripts/hud/meta_screen_text_layout_cache.gd.uid": "9a4c626ac374c490b04c95e2b62f82b0e22b192095ff6870df4f2a3da8494037",
+    "godot/scripts/hud/runtime_perk_overlay_renderer.gd": "059c3aa2840dee1b07c04639d6a94f1d72af507c8279ea4e5dfd1dac72407629",
+    "godot/scripts/hud/unlock_swap_chrome_drawer.gd": "d86608189360e2d014185ce39e7a2bc5363c346ca145a7b77799a88844a2803f",
+    "godot/scripts/stages/stage2/stage2_arachne_boss_state.gd": "075aa6c12a3e69aae04f4059f047b56f44a5e494c96146ba2d666c93ac5f6614",
+    "godot/scripts/stages/stage2/stage2_boss_skill_state.gd": "df4c7e221d53ae06f99b4eac18d6414e3b1c711ed6d11a5c845aa10b9d5d2a34",
+    "godot/scripts/stages/stage2/stage2_molewang_boss_state.gd": "39526e0707bb397d2b3564d2fdc14f4f2171a21c3a48814aa532654f1070eb33",
+    "godot/scripts/stages/stage3/stage3_alice_boss_state.gd": "5d565da4448c0ad1e1e56dfb10931b10ba891b7c266b9a3dcf4a6038e9d73ac3",
+    "godot/scripts/stages/stage3/stage3_boss_skill_state.gd": "e4a0ab1602ba013efd2b922805c87c80ef879114b0d75d6fc4b5d8e14910dcd9",
+    "godot/scripts/stages/stage3/stage3_boss_skill_update_coordinator.gd": "69fc64e370aa3426038e1bbab62f50ad46431a7e3772a975745f4078c5922b59",
+    "godot/scripts/stages/stage3/stage3_teddy_bear_boss_state.gd": "0aa751fa7ab361123285e1d72aa7785c984c2d36f3edb4c99a09cc6f7655ba1b",
+    "godot/scripts/stages/stage4/stage4_map_state.gd": "8f5fb281bf3b8a98397752bd2538daa51601be596f8859b3fa236ab9f1154e95",
+    "godot/scripts/stages/stage4/stage4_ponk_runtime_coordinator.gd": "7fffa0bffd2f13a270aebf2ba3ee62b79dc36f834ea329a909d277001664ba7a",
+    "godot/scripts/stages/stage4/stage4_ponk_skill_state.gd": "0583277e14cd0fe711a000215a1517d3b8073a98a66e22b80e093a66be947189",
+    "godot/scripts/stages/stage6/stage6_tetriser_crystal_shield_state.gd": "fd47025df8a26ec958711684f75f7cbc5eecfee1775bcee4857e136bcccff215",
+    "godot/scripts/stages/stage7/stage7_akamu_awakening_state.gd": "eb49198d7b9022f1eed383213f664810eb353676d5700122fb82c502c1e15fb6",
+    "godot/scripts/stages/stage8/stage8_minotaur_state.gd": "f69e6fb326aa58a4585eefbe57508054408e938f6c9c5a97d2a804e69926cd26",
+    "godot/scripts/tower_ascent/tower_ascent_debug_node_progress.gd": "7b10013928a3b535d17a3dcd8dabe97beb1353aceb81c99ab960c4f7f5f2530a",
+    "godot/scripts/tower_ascent/tower_ascent_floor_reveal_presentation.gd": "5c4850d80471b1cb72865a5812be344645a9f1f4d2dc9df4b5b88f6759b590e7",
+    "godot/scripts/tower_ascent/tower_ascent_flow_ending_progress.gd": "96069a7b98bb066eecedf39413efd4a7bf3c64b1b6af1af267fbbfb444b018dd",
+    "godot/scripts/tower_ascent/tower_ascent_flow_map_progress.gd": "d1930778fe5c8471d3222a56a3aff62ebd1954ff532fb803527a78b350ccd2d4",
+    "godot/scripts/tower_ascent/tower_ascent_flow_renderer.gd": "1a1b04d8ae03ee474c06284063d75900d4115dcc4bb993022b4fbdab408b152e",
+    "godot/scripts/tower_ascent/tower_ascent_flow_runtime.gd": "397b9c6210a207ec35867dbeea04258747fadac4e3430450ccd420163c286f9b",
+    "godot/scripts/tower_ascent/tower_ascent_flow_state.gd": "58692d1b9cbdcd38d08aea762f0f7e372666f814e15b76af42c563f67de3da61",
+    "godot/scripts/tower_ascent/tower_ascent_map_generator.gd": "3bd64630878fe0aea94ef40b9dfb7319646ec8c18adf7d17d1abf0b97c9f7969",
+    "godot/scripts/tower_ascent/tower_floor_title_chrome_drawer.gd": "e260bada0b7c99e3516afd12ca9297d9e67d5078550fff0315111cc472b0b4ee",
+    "godot/scripts/tower_ascent/tower_reward_pick_state.gd": "5c7b5f580f191459e9ddf92dccc570e26ae7c83acf526d8d68e5ea5b920d6cf7",
+    "godot/tests/ember_run_life_rules_smoke.gd": "e24d0aed997f80ac9eff585cccea50dee517fa3309f5799f4914b157e0fc9116",
+    "godot/tests/feedback23_r1_static_cache_smoke.gd": "38d6eff5e6e4eb88094c19c7ca6a4c0c963811f18bc155499a9b5ddf2d430ef4",
+    "godot/tests/feedback23_r1_static_cache_smoke.gd.uid": "5152b932a3b6712d2aa5d23bfd20e129246b9b85d7d735e4553dfe5f321aa3ab",
+    "godot/tests/tower_ascent_snapshot_recovery_smoke.gd": "7df07d7dc8780a6cf2d12a7c695bd07d9cc1c1610e7a8eae4549e406cfedaa47",
+    "godot/tests/tower_event_combat_lifecycle_smoke.gd": "b753431aea1601e9bbe211f86712b9cb5bff83d9475dc0b8f799ccab78bdbfb6",
+    "godot/tools/analyze_feedback23_r1_meta_perf.py": "ce795b6b5481b182f2aeec7e7a208cc30208b4310bb1f9a01034f9c085e084f3",
+    "godot/tools/build_feedback23_r1_reverse_fixtures.py": "8410f442ee3979b476070b3f0add2cd133d57e88ab8a993dc044dddd6094ecf2",
+    "godot/tools/compare_feedback23_r1_pixels.py": "4a73952332a5a21273949e40e6c7c2844820ac7a689befd1ccad5b1cc74f50c4",
+    "godot/tools/feedback23_r1_meta_perf_probe.gd": "ae44674835535304fef48296164f29d4bdabaab2bcd497a84bfea364e0e10238",
+    "godot/tools/feedback23_r1_meta_perf_probe.gd.uid": "47e5f04e851574ab42203669997d3577159c59bfc6a76974c5fc6b063652f918",
+    "godot/tools/feedback23_r1_prepare_perf_probe.gd": "247bbf122d5e53c693bf55903ad8f61ae278330a1dea2bd3f82f940657ed8a34",
+    "godot/tools/feedback23_r1_prepare_perf_probe.gd.uid": "a18db3f9a2d7f09525ad6725b0a21b92ea776c948747f370ee0d4b94e0134f5e",
+    "godot/tools/manage_feedback23_r1_fixture.py": "d7eb5e11c1bba200454186929c1ba1f5bf17826e3a482f5c6ea3a4d33f4bb435",
+    "godot/tools/run_feedback23_r1_meta_perf_probe.ps1": "5b6059cff3460e1e7f5e551966502a02a8a077f56bbc90b9bcd5185b40986379",
+    "godot/tools/run_pre_push_checks.ps1": "7f410dda554693fe88763913b55a6a40c199c770914f590a0a491ab37187803d",
+    "godot/tools/run_stutter_f_probe.ps1": "e46834572e30b65155fe8515e5863f01108f1dd214b89f20b71643aac3e03b31",
+    "godot/tools/stutter_f_battle_perf_probe.gd": "846b02e521e3777bf72061c91e7590636c30200cd05d542a01b643fee271dd3e"
+  },
+  "protected_functions": {
+    "handle_round_restart": {
+      "unchanged": true,
+      "sha256": "e91ca57de80c643a9b735b55be6dc367b8bf4485925f31dbaf996eecb606a892"
+    },
+    "_get_match_flow_deps": {
+      "unchanged": true,
+      "sha256": "187f6deef259f7edd90e0edd14d7d43b8cb720ad4fce55892c36d56cc00d85f0"
+    }
+  },
+  "logs": [
+    {
+      "path": ".godot/ember_rev2_baseline_and_cache_red.txt",
+      "sha256": "00190b8a494bfedbe3d7d37be7eea13c39ea259946e58fd85386c9cd351137f7",
+      "extracts": [
+        {
+          "line": 9,
+          "text": "ERROR: effects/update deps for stage 8 should inject the stage8_minotaur_state instance"
+        },
+        {
+          "line": 13,
+          "text": "ERROR: include-all reset peek should surface the cached stage8_minotaur_state"
+        },
+        {
+          "line": 25,
+          "text": "EMBER_BLUEPRINT seven_stages=1 flag_roundtrip=on_off_on immutable=1 seeded_once=1"
+        },
+        {
+          "line": 26,
+          "text": "ERROR: 91f719e5e graph parity 0"
+        },
+        {
+          "line": 30,
+          "text": "ERROR: mutable consumer cannot poison blueprint"
+        },
+        {
+          "line": 34,
+          "text": "ERROR: 91f719e5e graph parity 1"
+        },
+        {
+          "line": 38,
+          "text": "ERROR: mutable consumer cannot poison blueprint"
+        },
+        {
+          "line": 42,
+          "text": "ERROR: 91f719e5e graph parity 2"
+        },
+        {
+          "line": 46,
+          "text": "ERROR: mutable consumer cannot poison blueprint"
+        },
+        {
+          "line": 50,
+          "text": "ERROR: 91f719e5e graph parity 3"
+        },
+        {
+          "line": 54,
+          "text": "ERROR: mutable consumer cannot poison blueprint"
+        },
+        {
+          "line": 58,
+          "text": "ERROR: 91f719e5e graph parity 4"
+        },
+        {
+          "line": 62,
+          "text": "ERROR: mutable consumer cannot poison blueprint"
+        },
+        {
+          "line": 66,
+          "text": "ERROR: 91f719e5e graph parity 5"
+        },
+        {
+          "line": 70,
+          "text": "ERROR: mutable consumer cannot poison blueprint"
+        },
+        {
+          "line": 74,
+          "text": "ERROR: 91f719e5e graph parity 6"
+        },
+        {
+          "line": 78,
+          "text": "ERROR: mutable consumer cannot poison blueprint"
+        },
+        {
+          "line": 82,
+          "text": "ERROR: 91f719e5e graph parity 7"
+        },
+        {
+          "line": 86,
+          "text": "ERROR: mutable consumer cannot poison blueprint"
+        },
+        {
+          "line": 90,
+          "text": "ERROR: 91f719e5e graph parity 8"
+        },
+        {
+          "line": 94,
+          "text": "ERROR: mutable consumer cannot poison blueprint"
+        },
+        {
+          "line": 98,
+          "text": "ERROR: 91f719e5e graph parity 9"
+        },
+        {
+          "line": 102,
+          "text": "ERROR: mutable consumer cannot poison blueprint"
+        },
+        {
+          "line": 106,
+          "text": "ERROR: 91f719e5e graph parity 10"
+        },
+        {
+          "line": 110,
+          "text": "ERROR: mutable consumer cannot poison blueprint"
+        },
+        {
+          "line": 114,
+          "text": "ERROR: 91f719e5e graph parity 11"
+        },
+        {
+          "line": 118,
+          "text": "ERROR: mutable consumer cannot poison blueprint"
+        },
+        {
+          "line": 122,
+          "text": "ERROR: ember flag change invalidates same-seed blueprint"
+        },
+        {
+          "line": 126,
+          "text": "ERROR: ember blueprint remains unpublished before final stage"
+        },
+        {
+          "line": 130,
+          "text": "ERROR: partial blueprint never enters ready cache"
+        },
+        {
+          "line": 134,
+          "text": "ERROR: ember blueprint remains unpublished before final stage"
+        },
+        {
+          "line": 138,
+          "text": "ERROR: partial blueprint never enters ready cache"
+        },
+        {
+          "line": 142,
+          "text": "ERROR: ember blueprint remains unpublished before final stage"
+        },
+        {
+          "line": 146,
+          "text": "ERROR: partial blueprint never enters ready cache"
+        },
+        {
+          "line": 150,
+          "text": "ERROR: ember blueprint remains unpublished before final stage"
+        },
+        {
+          "line": 154,
+          "text": "ERROR: partial blueprint never enters ready cache"
+        },
+        {
+          "line": 158,
+          "text": "ERROR: ember blueprint remains unpublished before final stage"
+        },
+        {
+          "line": 162,
+          "text": "ERROR: partial blueprint never enters ready cache"
+        },
+        {
+          "line": 166,
+          "text": "ERROR: ember blueprint remains unpublished before final stage"
+        },
+        {
+          "line": 170,
+          "text": "ERROR: partial blueprint never enters ready cache"
+        },
+        {
+          "line": 174,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 178,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 182,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 186,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 190,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 194,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 198,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 202,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 206,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 210,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 214,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 218,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 222,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 226,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 230,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 234,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 238,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 242,
+          "text": "ERROR: ember node fields follow blueprint flag"
+        },
+        {
+          "line": 246,
+          "text": "ERROR: ember flag change invalidates same-seed blueprint"
+        },
+        {
+          "line": 250,
+          "text": "ERROR: ember blueprint remains unpublished before final stage"
+        },
+        {
+          "line": 254,
+          "text": "ERROR: partial blueprint never enters ready cache"
+        },
+        {
+          "line": 258,
+          "text": "ERROR: ember blueprint remains unpublished before final stage"
+        },
+        {
+          "line": 262,
+          "text": "ERROR: partial blueprint never enters ready cache"
+        },
+        {
+          "line": 266,
+          "text": "ERROR: ember blueprint remains unpublished before final stage"
+        },
+        {
+          "line": 270,
+          "text": "ERROR: partial blueprint never enters ready cache"
+        },
+        {
+          "line": 274,
+          "text": "ERROR: ember blueprint remains unpublished before final stage"
+        },
+        {
+          "line": 278,
+          "text": "ERROR: partial blueprint never enters ready cache"
+        },
+        {
+          "line": 282,
+          "text": "ERROR: ember blueprint remains unpublished before final stage"
+        },
+        {
+          "line": 286,
+          "text": "ERROR: partial blueprint never enters ready cache"
+        },
+        {
+          "line": 290,
+          "text": "ERROR: ember blueprint remains unpublished before final stage"
+        },
+        {
+          "line": 294,
+          "text": "ERROR: partial blueprint never enters ready cache"
+        },
+        {
+          "line": 302,
+          "text": "Smoke summary: PASS=0 FAIL=2 TOTAL=2"
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev2_cache_restored.txt",
+      "sha256": "7a81697dbbb1feeea4151f875cacfbbf2e47d99eb7a13707cae52455123a7734",
+      "extracts": [
+        {
+          "line": 10,
+          "text": "EMBER_BLUEPRINT seven_stages=1 flag_roundtrip=on_off_on immutable=1 seeded_once=1"
+        },
+        {
+          "line": 11,
+          "text": "feedback23_r1_static_cache_smoke: ok graph_cases=12 cache_hits=12 rng=12 mutation_isolation=12 font_invalidation=ok"
+        },
+        {
+          "line": 13,
+          "text": "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+        },
+        {
+          "line": 14,
+          "text": "All Godot smoke tests passed."
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev2_commit_message.txt",
+      "sha256": "1177fbe80c4a43f15df1a29e99424e914f73fed9af9b3d2d99b5fe9d7bcf687a",
+      "extracts": []
+    },
+    {
+      "path": ".godot/ember_rev2_consumers_green.txt",
+      "sha256": "05137e8bfbb45ab4d6728d3dae70b7c118a3a38ed01ccebfaa48db70fb012270",
+      "extracts": [
+        {
+          "line": 9,
+          "text": "EMBER_SEAL default ember flag enabled"
+        },
+        {
+          "line": 10,
+          "text": "EMBER_SEAL b accepted loss 0 deducts once"
+        },
+        {
+          "line": 11,
+          "text": "EMBER_SEAL b accepted loss 1 deducts once"
+        },
+        {
+          "line": 12,
+          "text": "EMBER_SEAL b accepted loss 2 deducts once"
+        },
+        {
+          "line": 13,
+          "text": "EMBER_SEAL b accepted loss 3 deducts once"
+        },
+        {
+          "line": 14,
+          "text": "EMBER_SEAL b player score leaves run unchanged 0"
+        },
+        {
+          "line": 15,
+          "text": "EMBER_SEAL b player score leaves run unchanged 1"
+        },
+        {
+          "line": 16,
+          "text": "EMBER_SEAL b player score leaves run unchanged 2"
+        },
+        {
+          "line": 17,
+          "text": "EMBER_SEAL a asymmetric 3:4 victory"
+        },
+        {
+          "line": 18,
+          "text": "EMBER_SEAL a ember deuce disabled"
+        },
+        {
+          "line": 19,
+          "text": "EMBER_SEAL k 4 of 7 losses bonus 2"
+        },
+        {
+          "line": 20,
+          "text": "EMBER_SEAL k entry denominator frozen"
+        },
+        {
+          "line": 21,
+          "text": "EMBER_SEAL final hold capped 900ms"
+        },
+        {
+          "line": 22,
+          "text": "EMBER_SEAL missing presentation zero hold"
+        },
+        {
+          "line": 23,
+          "text": "EMBER_SEAL c second battle carries 3"
+        },
+        {
+          "line": 24,
+          "text": "EMBER_SEAL c second battle loss carries"
+        },
+        {
+          "line": 25,
+          "text": "EMBER_SEAL last ember both asymmetric goals"
+        },
+        {
+          "line": 26,
+          "text": "EMBER_SEAL stutter_f rearm before two ember goal"
+        },
+        {
+          "line": 27,
+          "text": "EMBER_SEAL stutter_f rearm retains rules"
+        },
+        {
+          "line": 28,
+          "text": "EMBER_SEAL stutter_f clear target finishes new rule"
+        },
+        {
+          "line": 29,
+          "text": "EMBER_SEAL a two ember defeat"
+        },
+        {
+          "line": 30,
+          "text": "EMBER_SEAL n monotone phase 2:0"
+        },
+        {
+          "line": 31,
+          "text": "EMBER_SEAL n monotone phase 2:1"
+        },
+        {
+          "line": 32,
+          "text": "EMBER_SEAL n monotone phase 2:2"
+        },
+        {
+          "line": 33,
+          "text": "EMBER_SEAL n monotone phase 3:0"
+        },
+        {
+          "line": 34,
+          "text": "EMBER_SEAL n monotone phase 3:1"
+        },
+        {
+          "line": 35,
+          "text": "EMBER_SEAL n monotone phase 3:2"
+        },
+        {
+          "line": 36,
+          "text": "EMBER_SEAL n monotone phase 3:3"
+        },
+        {
+          "line": 37,
+          "text": "EMBER_SEAL n monotone phase 4:0"
+        },
+        {
+          "line": 38,
+          "text": "EMBER_SEAL n monotone phase 4:1"
+        },
+        {
+          "line": 39,
+          "text": "EMBER_SEAL n monotone phase 4:2"
+        },
+        {
+          "line": 40,
+          "text": "EMBER_SEAL n monotone phase 4:3"
+        },
+        {
+          "line": 41,
+          "text": "EMBER_SEAL n monotone phase 4:4"
+        },
+        {
+          "line": 42,
+          "text": "EMBER_SEAL n monotone phase 5:0"
+        },
+        {
+          "line": 43,
+          "text": "EMBER_SEAL n monotone phase 5:1"
+        },
+        {
+          "line": 44,
+          "text": "EMBER_SEAL n monotone phase 5:2"
+        },
+        {
+          "line": 45,
+          "text": "EMBER_SEAL n monotone phase 5:3"
+        },
+        {
+          "line": 46,
+          "text": "EMBER_SEAL n monotone phase 5:4"
+        },
+        {
+          "line": 47,
+          "text": "EMBER_SEAL n monotone phase 5:5"
+        },
+        {
+          "line": 48,
+          "text": "EMBER_SEAL n monotone phase 6:0"
+        },
+        {
+          "line": 49,
+          "text": "EMBER_SEAL n monotone phase 6:1"
+        },
+        {
+          "line": 50,
+          "text": "EMBER_SEAL n monotone phase 6:2"
+        },
+        {
+          "line": 51,
+          "text": "EMBER_SEAL n monotone phase 6:3"
+        },
+        {
+          "line": 52,
+          "text": "EMBER_SEAL n monotone phase 6:4"
+        },
+        {
+          "line": 53,
+          "text": "EMBER_SEAL n monotone phase 6:5"
+        },
+        {
+          "line": 54,
+          "text": "EMBER_SEAL n monotone phase 6:6"
+        },
+        {
+          "line": 55,
+          "text": "EMBER_SEAL n monotone phase 7:0"
+        },
+        {
+          "line": 56,
+          "text": "EMBER_SEAL n monotone phase 7:1"
+        },
+        {
+          "line": 57,
+          "text": "EMBER_SEAL n monotone phase 7:2"
+        },
+        {
+          "line": 58,
+          "text": "EMBER_SEAL n monotone phase 7:3"
+        },
+        {
+          "line": 59,
+          "text": "EMBER_SEAL n monotone phase 7:4"
+        },
+        {
+          "line": 60,
+          "text": "EMBER_SEAL n monotone phase 7:5"
+        },
+        {
+          "line": 61,
+          "text": "EMBER_SEAL n monotone phase 7:6"
+        },
+        {
+          "line": 62,
+          "text": "EMBER_SEAL n monotone phase 7:7"
+        },
+        {
+          "line": 63,
+          "text": "EMBER_SEAL k tier 0"
+        },
+        {
+          "line": 64,
+          "text": "EMBER_SEAL k tier 2"
+        },
+        {
+          "line": 65,
+          "text": "EMBER_SEAL k tier 3"
+        },
+        {
+          "line": 66,
+          "text": "EMBER_SEAL k tier 6"
+        },
+        {
+          "line": 67,
+          "text": "EMBER_SEAL k tier 7"
+        },
+        {
+          "line": 68,
+          "text": "EMBER_SEAL k rating tiers"
+        },
+        {
+          "line": 69,
+          "text": "EMBER_SEAL rev1 full draw deps expose active ember owner"
+        },
+        {
+          "line": 70,
+          "text": "EMBER_SEAL rev1 full draw requests ember exactly once"
+        },
+        {
+          "line": 71,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=1 character=smasher"
+        },
+        {
+          "line": 72,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=smasher"
+        },
+        {
+          "line": 73,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=1 character=viper"
+        },
+        {
+          "line": 74,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=viper"
+        },
+        {
+          "line": 75,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=1 character=optimus"
+        },
+        {
+          "line": 76,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=optimus"
+        },
+        {
+          "line": 77,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=1 character=soldier"
+        },
+        {
+          "line": 78,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=soldier"
+        },
+        {
+          "line": 79,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=1 character=blacksmith"
+        },
+        {
+          "line": 80,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=blacksmith"
+        },
+        {
+          "line": 81,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=2 character=smasher"
+        },
+        {
+          "line": 82,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=smasher"
+        },
+        {
+          "line": 83,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=2 character=viper"
+        },
+        {
+          "line": 84,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=viper"
+        },
+        {
+          "line": 85,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=2 character=optimus"
+        },
+        {
+          "line": 86,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=optimus"
+        },
+        {
+          "line": 87,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=2 character=soldier"
+        },
+        {
+          "line": 88,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=soldier"
+        },
+        {
+          "line": 89,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=2 character=blacksmith"
+        },
+        {
+          "line": 90,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=blacksmith"
+        },
+        {
+          "line": 91,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=3 character=smasher"
+        },
+        {
+          "line": 92,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=smasher"
+        },
+        {
+          "line": 93,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=3 character=viper"
+        },
+        {
+          "line": 94,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=viper"
+        },
+        {
+          "line": 95,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=3 character=optimus"
+        },
+        {
+          "line": 96,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=optimus"
+        },
+        {
+          "line": 97,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=3 character=soldier"
+        },
+        {
+          "line": 98,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=soldier"
+        },
+        {
+          "line": 99,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=3 character=blacksmith"
+        },
+        {
+          "line": 100,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=blacksmith"
+        },
+        {
+          "line": 101,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=4 character=smasher"
+        },
+        {
+          "line": 102,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=smasher"
+        },
+        {
+          "line": 103,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=4 character=viper"
+        },
+        {
+          "line": 104,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=viper"
+        },
+        {
+          "line": 105,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=4 character=optimus"
+        },
+        {
+          "line": 106,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=optimus"
+        },
+        {
+          "line": 107,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=4 character=soldier"
+        },
+        {
+          "line": 108,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=soldier"
+        },
+        {
+          "line": 109,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=4 character=blacksmith"
+        },
+        {
+          "line": 110,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=blacksmith"
+        },
+        {
+          "line": 111,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=5 character=smasher"
+        },
+        {
+          "line": 112,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=smasher"
+        },
+        {
+          "line": 113,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=5 character=viper"
+        },
+        {
+          "line": 114,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=viper"
+        },
+        {
+          "line": 115,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=5 character=optimus"
+        },
+        {
+          "line": 116,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=optimus"
+        },
+        {
+          "line": 117,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=5 character=soldier"
+        },
+        {
+          "line": 118,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=soldier"
+        },
+        {
+          "line": 119,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=5 character=blacksmith"
+        },
+        {
+          "line": 120,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=blacksmith"
+        },
+        {
+          "line": 121,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=6 character=smasher"
+        },
+        {
+          "line": 122,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=smasher"
+        },
+        {
+          "line": 123,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=6 character=viper"
+        },
+        {
+          "line": 124,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=viper"
+        },
+        {
+          "line": 125,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=6 character=optimus"
+        },
+        {
+          "line": 126,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=optimus"
+        },
+        {
+          "line": 127,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=6 character=soldier"
+        },
+        {
+          "line": 128,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=soldier"
+        },
+        {
+          "line": 129,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=6 character=blacksmith"
+        },
+        {
+          "line": 130,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=blacksmith"
+        },
+        {
+          "line": 131,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=7 character=smasher"
+        },
+        {
+          "line": 132,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=smasher"
+        },
+        {
+          "line": 133,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=7 character=viper"
+        },
+        {
+          "line": 134,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=viper"
+        },
+        {
+          "line": 135,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=7 character=optimus"
+        },
+        {
+          "line": 136,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=optimus"
+        },
+        {
+          "line": 137,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=7 character=soldier"
+        },
+        {
+          "line": 138,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=soldier"
+        },
+        {
+          "line": 139,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=7 character=blacksmith"
+        },
+        {
+          "line": 140,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=blacksmith"
+        },
+        {
+          "line": 141,
+          "text": "EMBER_SEAL rev1 draw routes and run-owned get_ember_history contract"
+        },
+        {
+          "line": 142,
+          "text": "EMBER_SEAL e no floor one heal"
+        },
+        {
+          "line": 143,
+          "text": "EMBER_SEAL e floor two plus two"
+        },
+        {
+          "line": 144,
+          "text": "EMBER_SEAL e same floor no repeat"
+        },
+        {
+          "line": 145,
+          "text": "EMBER_SEAL d v11 exact roundtrip"
+        },
+        {
+          "line": 146,
+          "text": "EMBER_SEAL e restore no repeat"
+        },
+        {
+          "line": 147,
+          "text": "EMBER_SEAL d v10 migration 7 of 7"
+        },
+        {
+          "line": 148,
+          "text": "EMBER_SEAL l restored gems zero"
+        },
+        {
+          "line": 149,
+          "text": "EMBER_SEAL l bundle gems zero"
+        },
+        {
+          "line": 150,
+          "text": "EMBER_SEAL g purify plus two clamp and gauge"
+        },
+        {
+          "line": 151,
+          "text": "EMBER_SEAL g mutually exclusive"
+        },
+        {
+          "line": 152,
+          "text": "EMBER_SEAL g floor five purify plus three"
+        },
+        {
+          "line": 153,
+          "text": "EMBER_SEAL i shop one ember 1000 gold"
+        },
+        {
+          "line": 154,
+          "text": "EMBER_SEAL i one purchase per floor"
+        },
+        {
+          "line": 155,
+          "text": "EMBER_SEAL i full cannot buy"
+        },
+        {
+          "line": 156,
+          "text": "EMBER_SEAL j capacity only 0"
+        },
+        {
+          "line": 157,
+          "text": "EMBER_SEAL j no reroll duplicate 0"
+        },
+        {
+          "line": 158,
+          "text": "EMBER_SEAL j capacity only 1"
+        },
+        {
+          "line": 159,
+          "text": "EMBER_SEAL j no reroll duplicate 1"
+        },
+        {
+          "line": 160,
+          "text": "EMBER_SEAL j capacity only 2"
+        },
+        {
+          "line": 161,
+          "text": "EMBER_SEAL j no reroll duplicate 2"
+        },
+        {
+          "line": 162,
+          "text": "EMBER_SEAL j capacity only 3"
+        },
+        {
+          "line": 163,
+          "text": "EMBER_SEAL j no reroll duplicate 3"
+        },
+        {
+          "line": 164,
+          "text": "EMBER_SEAL j capacity only 4"
+        },
+        {
+          "line": 165,
+          "text": "EMBER_SEAL j no reroll duplicate 4"
+        },
+        {
+          "line": 166,
+          "text": "EMBER_SEAL j cap twelve five purchases"
+        },
+        {
+          "line": 167,
+          "text": "EMBER_SEAL j rollback restores capacity and history"
+        },
+        {
+          "line": 168,
+          "text": "EMBER_SEAL g seven locale ko"
+        },
+        {
+          "line": 169,
+          "text": "EMBER_SEAL g seven locale en"
+        },
+        {
+          "line": 170,
+          "text": "EMBER_SEAL g seven locale zh"
+        },
+        {
+          "line": 171,
+          "text": "EMBER_SEAL g seven locale ja"
+        },
+        {
+          "line": 172,
+          "text": "EMBER_SEAL g seven locale es"
+        },
+        {
+          "line": 173,
+          "text": "EMBER_SEAL g seven locale pt-BR"
+        },
+        {
+          "line": 174,
+          "text": "EMBER_SEAL g seven locale ru"
+        },
+        {
+          "line": 175,
+          "text": "EMBER_SEAL f generated map"
+        },
+        {
+          "line": 176,
+          "text": "EMBER_SEAL f node floor_01_gatekeeper range"
+        },
+        {
+          "line": 177,
+          "text": "EMBER_SEAL f node floor_01_expansion_route_02_lane_01 range"
+        },
+        {
+          "line": 178,
+          "text": "EMBER_SEAL f node floor_01_expansion_route_02_lane_03 range"
+        },
+        {
+          "line": 179,
+          "text": "EMBER_SEAL f node floor_02_gatekeeper range"
+        },
+        {
+          "line": 180,
+          "text": "EMBER_SEAL f node floor_03_route_01_lane_01 range"
+        },
+        {
+          "line": 181,
+          "text": "EMBER_SEAL f node floor_03_route_02_lane_03 range"
+        },
+        {
+          "line": 182,
+          "text": "EMBER_SEAL f node floor_03_gatekeeper range"
+        },
+        {
+          "line": 183,
+          "text": "EMBER_SEAL f node floor_04_route_01_lane_02 range"
+        },
+        {
+          "line": 184,
+          "text": "EMBER_SEAL f node floor_04_route_02_lane_01 range"
+        },
+        {
+          "line": 185,
+          "text": "EMBER_SEAL f node floor_04_gatekeeper range"
+        },
+        {
+          "line": 186,
+          "text": "EMBER_SEAL f node floor_05_gatekeeper range"
+        },
+        {
+          "line": 187,
+          "text": "EMBER_SEAL f node floor_06_gatekeeper range"
+        },
+        {
+          "line": 188,
+          "text": "EMBER_SEAL f node floor_07_gatekeeper range"
+        },
+        {
+          "line": 189,
+          "text": "EMBER_SEAL f node floor_08_gatekeeper range"
+        },
+        {
+          "line": 190,
+          "text": "EMBER_SEAL f node floor_09_gatekeeper range"
+        },
+        {
+          "line": 191,
+          "text": "EMBER_SEAL f node floor_10_gatekeeper range"
+        },
+        {
+          "line": 192,
+          "text": "EMBER_SEAL f node floor_11_gatekeeper range"
+        },
+        {
+          "line": 193,
+          "text": "EMBER_SEAL f node floor_12_gatekeeper range"
+        },
+        {
+          "line": 194,
+          "text": "EMBER_SEAL f seeded node amounts stable"
+        },
+        {
+          "line": 195,
+          "text": "EMBER_SEAL f ember RNG leaves original map stream unchanged"
+        },
+        {
+          "line": 196,
+          "text": "EMBER_SEAL f segment floor authoritative"
+        },
+        {
+          "line": 197,
+          "text": "EMBER_SEAL h pickup 30 percent sample=306/1000"
+        },
+        {
+          "line": 198,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 199,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 200,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 201,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 202,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 203,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 204,
+          "text": "EMBER_SEAL j final card exposure=257/1000"
+        },
+        {
+          "line": 205,
+          "text": "EMBER_SEAL ember tips ko"
+        },
+        {
+          "line": 206,
+          "text": "EMBER_SEAL ember tips en"
+        },
+        {
+          "line": 207,
+          "text": "EMBER_SEAL ember tips zh"
+        },
+        {
+          "line": 208,
+          "text": "EMBER_SEAL ember tips ja"
+        },
+        {
+          "line": 209,
+          "text": "EMBER_SEAL ember tips es"
+        },
+        {
+          "line": 210,
+          "text": "EMBER_SEAL ember tips pt-BR"
+        },
+        {
+          "line": 211,
+          "text": "EMBER_SEAL ember tips ru"
+        },
+        {
+          "line": 212,
+          "text": "EMBER_SEAL n phase below 2/3"
+        },
+        {
+          "line": 213,
+          "text": "EMBER_SEAL n phase crosses 2/3"
+        },
+        {
+          "line": 214,
+          "text": "EMBER_SEAL n phase below 2/4"
+        },
+        {
+          "line": 215,
+          "text": "EMBER_SEAL n phase crosses 2/4"
+        },
+        {
+          "line": 216,
+          "text": "EMBER_SEAL n phase below 2/6"
+        },
+        {
+          "line": 217,
+          "text": "EMBER_SEAL n phase crosses 2/6"
+        },
+        {
+          "line": 218,
+          "text": "EMBER_SEAL n phase below 2/7"
+        },
+        {
+          "line": 219,
+          "text": "EMBER_SEAL n phase crosses 2/7"
+        },
+        {
+          "line": 220,
+          "text": "EMBER_SEAL n phase below 3/3"
+        },
+        {
+          "line": 221,
+          "text": "EMBER_SEAL n phase crosses 3/3"
+        },
+        {
+          "line": 222,
+          "text": "EMBER_SEAL n phase below 3/4"
+        },
+        {
+          "line": 223,
+          "text": "EMBER_SEAL n phase crosses 3/4"
+        },
+        {
+          "line": 224,
+          "text": "EMBER_SEAL n phase below 3/6"
+        },
+        {
+          "line": 225,
+          "text": "EMBER_SEAL n phase crosses 3/6"
+        },
+        {
+          "line": 226,
+          "text": "EMBER_SEAL n phase below 3/7"
+        },
+        {
+          "line": 227,
+          "text": "EMBER_SEAL n phase crosses 3/7"
+        },
+        {
+          "line": 228,
+          "text": "EMBER_SEAL n phase below 4/3"
+        },
+        {
+          "line": 229,
+          "text": "EMBER_SEAL n phase crosses 4/3"
+        },
+        {
+          "line": 230,
+          "text": "EMBER_SEAL n phase below 4/4"
+        },
+        {
+          "line": 231,
+          "text": "EMBER_SEAL n phase crosses 4/4"
+        },
+        {
+          "line": 232,
+          "text": "EMBER_SEAL n phase below 4/6"
+        },
+        {
+          "line": 233,
+          "text": "EMBER_SEAL n phase crosses 4/6"
+        },
+        {
+          "line": 234,
+          "text": "EMBER_SEAL n phase below 4/7"
+        },
+        {
+          "line": 235,
+          "text": "EMBER_SEAL n phase crosses 4/7"
+        },
+        {
+          "line": 236,
+          "text": "EMBER_SEAL n phase below 5/3"
+        },
+        {
+          "line": 237,
+          "text": "EMBER_SEAL n phase crosses 5/3"
+        },
+        {
+          "line": 238,
+          "text": "EMBER_SEAL n phase below 5/4"
+        },
+        {
+          "line": 239,
+          "text": "EMBER_SEAL n phase crosses 5/4"
+        },
+        {
+          "line": 240,
+          "text": "EMBER_SEAL n phase below 5/6"
+        },
+        {
+          "line": 241,
+          "text": "EMBER_SEAL n phase crosses 5/6"
+        },
+        {
+          "line": 242,
+          "text": "EMBER_SEAL n phase below 5/7"
+        },
+        {
+          "line": 243,
+          "text": "EMBER_SEAL n phase crosses 5/7"
+        },
+        {
+          "line": 244,
+          "text": "EMBER_SEAL n phase below 6/3"
+        },
+        {
+          "line": 245,
+          "text": "EMBER_SEAL n phase crosses 6/3"
+        },
+        {
+          "line": 246,
+          "text": "EMBER_SEAL n phase below 6/4"
+        },
+        {
+          "line": 247,
+          "text": "EMBER_SEAL n phase crosses 6/4"
+        },
+        {
+          "line": 248,
+          "text": "EMBER_SEAL n phase below 6/6"
+        },
+        {
+          "line": 249,
+          "text": "EMBER_SEAL n phase crosses 6/6"
+        },
+        {
+          "line": 250,
+          "text": "EMBER_SEAL n phase below 6/7"
+        },
+        {
+          "line": 251,
+          "text": "EMBER_SEAL n phase crosses 6/7"
+        },
+        {
+          "line": 252,
+          "text": "EMBER_SEAL n phase below 7/3"
+        },
+        {
+          "line": 253,
+          "text": "EMBER_SEAL n phase crosses 7/3"
+        },
+        {
+          "line": 254,
+          "text": "EMBER_SEAL n phase below 7/4"
+        },
+        {
+          "line": 255,
+          "text": "EMBER_SEAL n phase crosses 7/4"
+        },
+        {
+          "line": 256,
+          "text": "EMBER_SEAL n phase below 7/6"
+        },
+        {
+          "line": 257,
+          "text": "EMBER_SEAL n phase crosses 7/6"
+        },
+        {
+          "line": 258,
+          "text": "EMBER_SEAL n phase below 7/7"
+        },
+        {
+          "line": 259,
+          "text": "EMBER_SEAL n phase crosses 7/7"
+        },
+        {
+          "line": 260,
+          "text": "EMBER_SEAL production combat prepared"
+        },
+        {
+          "line": 261,
+          "text": "EMBER_SEAL production ember configured"
+        },
+        {
+          "line": 262,
+          "text": "EMBER_SEAL production 3:4 victory enters reward cards"
+        },
+        {
+          "line": 263,
+          "text": "EMBER_SEAL production loss carry and clear bonus two"
+        },
+        {
+          "line": 264,
+          "text": "EMBER_SEAL production capacity transaction debits two"
+        },
+        {
+          "line": 265,
+          "text": "EMBER_SEAL production refreshed board cannot repeat capacity"
+        },
+        {
+          "line": 266,
+          "text": "EMBER_SEAL production input router cards to next route"
+        },
+        {
+          "line": 267,
+          "text": "EMBER_SEAL p run economy serialization retains ember fields"
+        },
+        {
+          "line": 268,
+          "text": "EMBER_SEAL p ROUTE_AIM is not a stable save boundary"
+        },
+        {
+          "line": 269,
+          "text": "EMBER_SEAL production floor two target exists"
+        },
+        {
+          "line": 270,
+          "text": "EMBER_SEAL production confirmed arrival heals once"
+        },
+        {
+          "line": 271,
+          "text": "EMBER_SEAL production transition reset installs carried goals"
+        },
+        {
+          "line": 272,
+          "text": "EMBER_SEAL p floor history serialized in run economy"
+        },
+        {
+          "line": 273,
+          "text": "EMBER_SEAL p restored arrival cannot pay twice"
+        },
+        {
+          "line": 274,
+          "text": "EMBER_SEAL j production debit failure rolls capacity history and balance back"
+        },
+        {
+          "line": 275,
+          "text": "EMBER_SEAL deuce entry absent at actual six-six ember boundary"
+        },
+        {
+          "line": 276,
+          "text": "EMBER_SEAL n production ball stakes both last ember"
+        },
+        {
+          "line": 277,
+          "text": "EMBER_SEAL n production ball stakes asymmetric match point"
+        },
+        {
+          "line": 278,
+          "text": "EMBER_SEAL b cancelled foul leaves run and score unchanged"
+        },
+        {
+          "line": 279,
+          "text": "EMBER_SEAL b cancelled lethal revival retains confirmed losses and run"
+        },
+        {
+          "line": 280,
+          "text": "EMBER_SEAL n production phase below fraction after first of three"
+        },
+        {
+          "line": 281,
+          "text": "EMBER_SEAL n production map and awakening cross fraction at second of three"
+        },
+        {
+          "line": 282,
+          "text": "EMBER_SEAL n production crisis ignores raw six in ember mode"
+        },
+        {
+          "line": 283,
+          "text": "EMBER_SEAL n production crisis consumes last ember both"
+        },
+        {
+          "line": 284,
+          "text": "EMBER_SEAL g production rest action renamed ko"
+        },
+        {
+          "line": 285,
+          "text": "EMBER_SEAL production ember footer ko"
+        },
+        {
+          "line": 286,
+          "text": "EMBER_SEAL g production rest action renamed en"
+        },
+        {
+          "line": 287,
+          "text": "EMBER_SEAL production ember footer en"
+        },
+        {
+          "line": 288,
+          "text": "EMBER_SEAL g production rest action renamed zh"
+        },
+        {
+          "line": 289,
+          "text": "EMBER_SEAL production ember footer zh"
+        },
+        {
+          "line": 290,
+          "text": "EMBER_SEAL g production rest action renamed ja"
+        },
+        {
+          "line": 291,
+          "text": "EMBER_SEAL production ember footer ja"
+        },
+        {
+          "line": 292,
+          "text": "EMBER_SEAL g production rest action renamed es"
+        },
+        {
+          "line": 293,
+          "text": "EMBER_SEAL production ember footer es"
+        },
+        {
+          "line": 294,
+          "text": "EMBER_SEAL g production rest action renamed pt-BR"
+        },
+        {
+          "line": 295,
+          "text": "EMBER_SEAL production ember footer pt-BR"
+        },
+        {
+          "line": 296,
+          "text": "EMBER_SEAL g production rest action renamed ru"
+        },
+        {
+          "line": 297,
+          "text": "EMBER_SEAL production ember footer ru"
+        },
+        {
+          "line": 298,
+          "text": "EMBER_SEAL terminal phase production final score stage=2 variant=arachne"
+        },
+        {
+          "line": 299,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=2"
+        },
+        {
+          "line": 300,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset arachne"
+        },
+        {
+          "line": 301,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 302,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 303,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 304,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 305,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 306,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 307,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 308,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 309,
+          "text": "EMBER_SEAL terminal phase production final score stage=2 variant=molewang"
+        },
+        {
+          "line": 310,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=2"
+        },
+        {
+          "line": 311,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset molewang"
+        },
+        {
+          "line": 312,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 313,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 314,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 315,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 316,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 317,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 318,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 319,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 320,
+          "text": "EMBER_SEAL terminal phase production final score stage=2 variant=cheongringwi"
+        },
+        {
+          "line": 321,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=2"
+        },
+        {
+          "line": 322,
+          "text": "EMBER_SEAL terminal Cheongringwi suppresses crisis and cannon even when enraged"
+        },
+        {
+          "line": 323,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset cheongringwi"
+        },
+        {
+          "line": 324,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 325,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 326,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 327,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 328,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 329,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 330,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 331,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 332,
+          "text": "EMBER_SEAL two-ember first point can start Kuromi before terminal score"
+        },
+        {
+          "line": 333,
+          "text": "EMBER_SEAL terminal phase production final score stage=3 variant=yeonmyo"
+        },
+        {
+          "line": 334,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=3"
+        },
+        {
+          "line": 335,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset yeonmyo"
+        },
+        {
+          "line": 336,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 337,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 338,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 339,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 340,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 341,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 342,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 343,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 344,
+          "text": "EMBER_SEAL two-ember first point can start Kuromi before terminal score"
+        },
+        {
+          "line": 345,
+          "text": "EMBER_SEAL terminal phase production final score stage=3 variant=alice"
+        },
+        {
+          "line": 346,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=3"
+        },
+        {
+          "line": 347,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset alice"
+        },
+        {
+          "line": 348,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 349,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 350,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 351,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 352,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 353,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 354,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 355,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 356,
+          "text": "EMBER_SEAL two-ember first point can start Kuromi before terminal score"
+        },
+        {
+          "line": 357,
+          "text": "EMBER_SEAL terminal phase production final score stage=3 variant=teddy_bear"
+        },
+        {
+          "line": 358,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=3"
+        },
+        {
+          "line": 359,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset teddy_bear"
+        },
+        {
+          "line": 360,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 361,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 362,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 363,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 364,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 365,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 366,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 367,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 368,
+          "text": "EMBER_SEAL terminal phase production final score stage=4 variant=default"
+        },
+        {
+          "line": 369,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=4"
+        },
+        {
+          "line": 370,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset default"
+        },
+        {
+          "line": 371,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 372,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 373,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 374,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 375,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 376,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 377,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 378,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 379,
+          "text": "EMBER_SEAL terminal phase production final score stage=6 variant=default"
+        },
+        {
+          "line": 380,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=6"
+        },
+        {
+          "line": 381,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset default"
+        },
+        {
+          "line": 382,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 383,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 384,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 385,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 386,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 387,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 388,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 389,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 390,
+          "text": "EMBER_SEAL terminal phase production final score stage=7 variant=default"
+        },
+        {
+          "line": 391,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=7"
+        },
+        {
+          "line": 392,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset default"
+        },
+        {
+          "line": 393,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 394,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 395,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 396,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 397,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 398,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 399,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 400,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 401,
+          "text": "EMBER_SEAL terminal phase production final score stage=8 variant=default"
+        },
+        {
+          "line": 402,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=8"
+        },
+        {
+          "line": 403,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset default"
+        },
+        {
+          "line": 404,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 405,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 406,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 407,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 408,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 409,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 410,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 411,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 412,
+          "text": "EMBER_SEAL nonterminal phase still reserves arachne"
+        },
+        {
+          "line": 413,
+          "text": "EMBER_SEAL nonterminal phase still reserves molewang"
+        },
+        {
+          "line": 414,
+          "text": "EMBER_SEAL first of two Ponk points reserves map phase"
+        },
+        {
+          "line": 415,
+          "text": "EMBER_SEAL terminal Ponk clears earlier unconsumed map reservation"
+        },
+        {
+          "line": 416,
+          "text": "EMBER_PHASE terminal_score_to_result_to_next=10 effect_context=1 result_show_owner=1 next_reset_owner=1 nonterminal_con"
+        },
+        {
+          "line": 418,
+          "text": "EMBER_SEAL m off legacy gems"
+        },
+        {
+          "line": 419,
+          "text": "EMBER_SEAL m legacy seven goal 0"
+        },
+        {
+          "line": 420,
+          "text": "EMBER_SEAL m legacy seven goal 1"
+        },
+        {
+          "line": 421,
+          "text": "EMBER_SEAL m legacy seven goal 2"
+        },
+        {
+          "line": 422,
+          "text": "EMBER_SEAL m legacy seven goal 3"
+        },
+        {
+          "line": 423,
+          "text": "EMBER_SEAL m legacy seven goal 4"
+        },
+        {
+          "line": 424,
+          "text": "EMBER_SEAL m legacy seven goal 5"
+        },
+        {
+          "line": 425,
+          "text": "EMBER_SEAL m legacy seven goal 6"
+        },
+        {
+          "line": 426,
+          "text": "EMBER_SEAL m legacy deuce eight"
+        },
+        {
+          "line": 427,
+          "text": "EMBER_SEAL m legacy deuce nine"
+        },
+        {
+          "line": 428,
+          "text": "EMBER_SEAL m legacy ladder cap ten"
+        },
+        {
+          "line": 429,
+          "text": "ember_run_life_rules_smoke: ok"
+        },
+        {
+          "line": 438,
+          "text": "stage2_arachne_boss_port_smoke: ok"
+        },
+        {
+          "line": 449,
+          "text": "stage2_molewang_boss_port_smoke: ok"
+        },
+        {
+          "line": 459,
+          "text": "stage3_alice_boss_port_smoke: ok"
+        },
+        {
+          "line": 464,
+          "text": "stage3_teddy_bear_boss_port_smoke: ok"
+        },
+        {
+          "line": 470,
+          "text": "stage6_tetriser_crystal_shield_radius_pixel_smoke: ok"
+        },
+        {
+          "line": 475,
+          "text": "stage7_akamu_awakening_state_refactor_smoke: ok"
+        },
+        {
+          "line": 480,
+          "text": "ERROR: effects/update deps for stage 8 should inject the stage8_minotaur_state instance"
+        },
+        {
+          "line": 484,
+          "text": "ERROR: include-all reset peek should surface the cached stage8_minotaur_state"
+        },
+        {
+          "line": 495,
+          "text": "match_flow_driver_smoke: ok"
+        },
+        {
+          "line": 539,
+          "text": "stutter_f_victory_start_smoke: ok"
+        },
+        {
+          "line": 541,
+          "text": "Smoke summary: PASS=9 FAIL=1 TOTAL=10"
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev2_core_green.txt",
+      "sha256": "fbc2be32120b3d359b38f66c2e80c4cdf06f827072a90f2a1d8552f3cc5104cc",
+      "extracts": [
+        {
+          "line": 9,
+          "text": "EMBER_SEAL default ember flag enabled"
+        },
+        {
+          "line": 10,
+          "text": "EMBER_SEAL b accepted loss 0 deducts once"
+        },
+        {
+          "line": 11,
+          "text": "EMBER_SEAL b accepted loss 1 deducts once"
+        },
+        {
+          "line": 12,
+          "text": "EMBER_SEAL b accepted loss 2 deducts once"
+        },
+        {
+          "line": 13,
+          "text": "EMBER_SEAL b accepted loss 3 deducts once"
+        },
+        {
+          "line": 14,
+          "text": "EMBER_SEAL b player score leaves run unchanged 0"
+        },
+        {
+          "line": 15,
+          "text": "EMBER_SEAL b player score leaves run unchanged 1"
+        },
+        {
+          "line": 16,
+          "text": "EMBER_SEAL b player score leaves run unchanged 2"
+        },
+        {
+          "line": 17,
+          "text": "EMBER_SEAL a asymmetric 3:4 victory"
+        },
+        {
+          "line": 18,
+          "text": "EMBER_SEAL a ember deuce disabled"
+        },
+        {
+          "line": 19,
+          "text": "EMBER_SEAL k 4 of 7 losses bonus 2"
+        },
+        {
+          "line": 20,
+          "text": "EMBER_SEAL k entry denominator frozen"
+        },
+        {
+          "line": 21,
+          "text": "EMBER_SEAL final hold capped 900ms"
+        },
+        {
+          "line": 22,
+          "text": "EMBER_SEAL missing presentation zero hold"
+        },
+        {
+          "line": 23,
+          "text": "EMBER_SEAL c second battle carries 3"
+        },
+        {
+          "line": 24,
+          "text": "EMBER_SEAL c second battle loss carries"
+        },
+        {
+          "line": 25,
+          "text": "EMBER_SEAL last ember both asymmetric goals"
+        },
+        {
+          "line": 26,
+          "text": "EMBER_SEAL stutter_f rearm before two ember goal"
+        },
+        {
+          "line": 27,
+          "text": "EMBER_SEAL stutter_f rearm retains rules"
+        },
+        {
+          "line": 28,
+          "text": "EMBER_SEAL stutter_f clear target finishes new rule"
+        },
+        {
+          "line": 29,
+          "text": "EMBER_SEAL a two ember defeat"
+        },
+        {
+          "line": 30,
+          "text": "EMBER_SEAL n monotone phase 2:0"
+        },
+        {
+          "line": 31,
+          "text": "EMBER_SEAL n monotone phase 2:1"
+        },
+        {
+          "line": 32,
+          "text": "EMBER_SEAL n monotone phase 2:2"
+        },
+        {
+          "line": 33,
+          "text": "EMBER_SEAL n monotone phase 3:0"
+        },
+        {
+          "line": 34,
+          "text": "EMBER_SEAL n monotone phase 3:1"
+        },
+        {
+          "line": 35,
+          "text": "EMBER_SEAL n monotone phase 3:2"
+        },
+        {
+          "line": 36,
+          "text": "EMBER_SEAL n monotone phase 3:3"
+        },
+        {
+          "line": 37,
+          "text": "EMBER_SEAL n monotone phase 4:0"
+        },
+        {
+          "line": 38,
+          "text": "EMBER_SEAL n monotone phase 4:1"
+        },
+        {
+          "line": 39,
+          "text": "EMBER_SEAL n monotone phase 4:2"
+        },
+        {
+          "line": 40,
+          "text": "EMBER_SEAL n monotone phase 4:3"
+        },
+        {
+          "line": 41,
+          "text": "EMBER_SEAL n monotone phase 4:4"
+        },
+        {
+          "line": 42,
+          "text": "EMBER_SEAL n monotone phase 5:0"
+        },
+        {
+          "line": 43,
+          "text": "EMBER_SEAL n monotone phase 5:1"
+        },
+        {
+          "line": 44,
+          "text": "EMBER_SEAL n monotone phase 5:2"
+        },
+        {
+          "line": 45,
+          "text": "EMBER_SEAL n monotone phase 5:3"
+        },
+        {
+          "line": 46,
+          "text": "EMBER_SEAL n monotone phase 5:4"
+        },
+        {
+          "line": 47,
+          "text": "EMBER_SEAL n monotone phase 5:5"
+        },
+        {
+          "line": 48,
+          "text": "EMBER_SEAL n monotone phase 6:0"
+        },
+        {
+          "line": 49,
+          "text": "EMBER_SEAL n monotone phase 6:1"
+        },
+        {
+          "line": 50,
+          "text": "EMBER_SEAL n monotone phase 6:2"
+        },
+        {
+          "line": 51,
+          "text": "EMBER_SEAL n monotone phase 6:3"
+        },
+        {
+          "line": 52,
+          "text": "EMBER_SEAL n monotone phase 6:4"
+        },
+        {
+          "line": 53,
+          "text": "EMBER_SEAL n monotone phase 6:5"
+        },
+        {
+          "line": 54,
+          "text": "EMBER_SEAL n monotone phase 6:6"
+        },
+        {
+          "line": 55,
+          "text": "EMBER_SEAL n monotone phase 7:0"
+        },
+        {
+          "line": 56,
+          "text": "EMBER_SEAL n monotone phase 7:1"
+        },
+        {
+          "line": 57,
+          "text": "EMBER_SEAL n monotone phase 7:2"
+        },
+        {
+          "line": 58,
+          "text": "EMBER_SEAL n monotone phase 7:3"
+        },
+        {
+          "line": 59,
+          "text": "EMBER_SEAL n monotone phase 7:4"
+        },
+        {
+          "line": 60,
+          "text": "EMBER_SEAL n monotone phase 7:5"
+        },
+        {
+          "line": 61,
+          "text": "EMBER_SEAL n monotone phase 7:6"
+        },
+        {
+          "line": 62,
+          "text": "EMBER_SEAL n monotone phase 7:7"
+        },
+        {
+          "line": 63,
+          "text": "EMBER_SEAL k tier 0"
+        },
+        {
+          "line": 64,
+          "text": "EMBER_SEAL k tier 2"
+        },
+        {
+          "line": 65,
+          "text": "EMBER_SEAL k tier 3"
+        },
+        {
+          "line": 66,
+          "text": "EMBER_SEAL k tier 6"
+        },
+        {
+          "line": 67,
+          "text": "EMBER_SEAL k tier 7"
+        },
+        {
+          "line": 68,
+          "text": "EMBER_SEAL k rating tiers"
+        },
+        {
+          "line": 69,
+          "text": "EMBER_SEAL rev1 full draw deps expose active ember owner"
+        },
+        {
+          "line": 70,
+          "text": "EMBER_SEAL rev1 full draw requests ember exactly once"
+        },
+        {
+          "line": 71,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=1 character=smasher"
+        },
+        {
+          "line": 72,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=smasher"
+        },
+        {
+          "line": 73,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=1 character=viper"
+        },
+        {
+          "line": 74,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=viper"
+        },
+        {
+          "line": 75,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=1 character=optimus"
+        },
+        {
+          "line": 76,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=optimus"
+        },
+        {
+          "line": 77,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=1 character=soldier"
+        },
+        {
+          "line": 78,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=soldier"
+        },
+        {
+          "line": 79,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=1 character=blacksmith"
+        },
+        {
+          "line": 80,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=blacksmith"
+        },
+        {
+          "line": 81,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=2 character=smasher"
+        },
+        {
+          "line": 82,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=smasher"
+        },
+        {
+          "line": 83,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=2 character=viper"
+        },
+        {
+          "line": 84,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=viper"
+        },
+        {
+          "line": 85,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=2 character=optimus"
+        },
+        {
+          "line": 86,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=optimus"
+        },
+        {
+          "line": 87,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=2 character=soldier"
+        },
+        {
+          "line": 88,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=soldier"
+        },
+        {
+          "line": 89,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=2 character=blacksmith"
+        },
+        {
+          "line": 90,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=blacksmith"
+        },
+        {
+          "line": 91,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=3 character=smasher"
+        },
+        {
+          "line": 92,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=smasher"
+        },
+        {
+          "line": 93,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=3 character=viper"
+        },
+        {
+          "line": 94,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=viper"
+        },
+        {
+          "line": 95,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=3 character=optimus"
+        },
+        {
+          "line": 96,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=optimus"
+        },
+        {
+          "line": 97,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=3 character=soldier"
+        },
+        {
+          "line": 98,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=soldier"
+        },
+        {
+          "line": 99,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=3 character=blacksmith"
+        },
+        {
+          "line": 100,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=blacksmith"
+        },
+        {
+          "line": 101,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=4 character=smasher"
+        },
+        {
+          "line": 102,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=smasher"
+        },
+        {
+          "line": 103,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=4 character=viper"
+        },
+        {
+          "line": 104,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=viper"
+        },
+        {
+          "line": 105,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=4 character=optimus"
+        },
+        {
+          "line": 106,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=optimus"
+        },
+        {
+          "line": 107,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=4 character=soldier"
+        },
+        {
+          "line": 108,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=soldier"
+        },
+        {
+          "line": 109,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=4 character=blacksmith"
+        },
+        {
+          "line": 110,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=blacksmith"
+        },
+        {
+          "line": 111,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=5 character=smasher"
+        },
+        {
+          "line": 112,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=smasher"
+        },
+        {
+          "line": 113,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=5 character=viper"
+        },
+        {
+          "line": 114,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=viper"
+        },
+        {
+          "line": 115,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=5 character=optimus"
+        },
+        {
+          "line": 116,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=optimus"
+        },
+        {
+          "line": 117,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=5 character=soldier"
+        },
+        {
+          "line": 118,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=soldier"
+        },
+        {
+          "line": 119,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=5 character=blacksmith"
+        },
+        {
+          "line": 120,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=blacksmith"
+        },
+        {
+          "line": 121,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=6 character=smasher"
+        },
+        {
+          "line": 122,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=smasher"
+        },
+        {
+          "line": 123,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=6 character=viper"
+        },
+        {
+          "line": 124,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=viper"
+        },
+        {
+          "line": 125,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=6 character=optimus"
+        },
+        {
+          "line": 126,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=optimus"
+        },
+        {
+          "line": 127,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=6 character=soldier"
+        },
+        {
+          "line": 128,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=soldier"
+        },
+        {
+          "line": 129,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=6 character=blacksmith"
+        },
+        {
+          "line": 130,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=blacksmith"
+        },
+        {
+          "line": 131,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=7 character=smasher"
+        },
+        {
+          "line": 132,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=smasher"
+        },
+        {
+          "line": 133,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=7 character=viper"
+        },
+        {
+          "line": 134,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=viper"
+        },
+        {
+          "line": 135,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=7 character=optimus"
+        },
+        {
+          "line": 136,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=optimus"
+        },
+        {
+          "line": 137,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=7 character=soldier"
+        },
+        {
+          "line": 138,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=soldier"
+        },
+        {
+          "line": 139,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=7 character=blacksmith"
+        },
+        {
+          "line": 140,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=blacksmith"
+        },
+        {
+          "line": 141,
+          "text": "EMBER_SEAL rev1 draw routes and run-owned get_ember_history contract"
+        },
+        {
+          "line": 142,
+          "text": "EMBER_SEAL e no floor one heal"
+        },
+        {
+          "line": 143,
+          "text": "EMBER_SEAL e floor two plus two"
+        },
+        {
+          "line": 144,
+          "text": "EMBER_SEAL e same floor no repeat"
+        },
+        {
+          "line": 145,
+          "text": "EMBER_SEAL d v11 exact roundtrip"
+        },
+        {
+          "line": 146,
+          "text": "EMBER_SEAL e restore no repeat"
+        },
+        {
+          "line": 147,
+          "text": "EMBER_SEAL d v10 migration 7 of 7"
+        },
+        {
+          "line": 148,
+          "text": "EMBER_SEAL l restored gems zero"
+        },
+        {
+          "line": 149,
+          "text": "EMBER_SEAL l bundle gems zero"
+        },
+        {
+          "line": 150,
+          "text": "EMBER_SEAL g purify plus two clamp and gauge"
+        },
+        {
+          "line": 151,
+          "text": "EMBER_SEAL g mutually exclusive"
+        },
+        {
+          "line": 152,
+          "text": "EMBER_SEAL g floor five purify plus three"
+        },
+        {
+          "line": 153,
+          "text": "EMBER_SEAL i shop one ember 1000 gold"
+        },
+        {
+          "line": 154,
+          "text": "EMBER_SEAL i one purchase per floor"
+        },
+        {
+          "line": 155,
+          "text": "EMBER_SEAL i full cannot buy"
+        },
+        {
+          "line": 156,
+          "text": "EMBER_SEAL j capacity only 0"
+        },
+        {
+          "line": 157,
+          "text": "EMBER_SEAL j no reroll duplicate 0"
+        },
+        {
+          "line": 158,
+          "text": "EMBER_SEAL j capacity only 1"
+        },
+        {
+          "line": 159,
+          "text": "EMBER_SEAL j no reroll duplicate 1"
+        },
+        {
+          "line": 160,
+          "text": "EMBER_SEAL j capacity only 2"
+        },
+        {
+          "line": 161,
+          "text": "EMBER_SEAL j no reroll duplicate 2"
+        },
+        {
+          "line": 162,
+          "text": "EMBER_SEAL j capacity only 3"
+        },
+        {
+          "line": 163,
+          "text": "EMBER_SEAL j no reroll duplicate 3"
+        },
+        {
+          "line": 164,
+          "text": "EMBER_SEAL j capacity only 4"
+        },
+        {
+          "line": 165,
+          "text": "EMBER_SEAL j no reroll duplicate 4"
+        },
+        {
+          "line": 166,
+          "text": "EMBER_SEAL j cap twelve five purchases"
+        },
+        {
+          "line": 167,
+          "text": "EMBER_SEAL j rollback restores capacity and history"
+        },
+        {
+          "line": 168,
+          "text": "EMBER_SEAL g seven locale ko"
+        },
+        {
+          "line": 169,
+          "text": "EMBER_SEAL g seven locale en"
+        },
+        {
+          "line": 170,
+          "text": "EMBER_SEAL g seven locale zh"
+        },
+        {
+          "line": 171,
+          "text": "EMBER_SEAL g seven locale ja"
+        },
+        {
+          "line": 172,
+          "text": "EMBER_SEAL g seven locale es"
+        },
+        {
+          "line": 173,
+          "text": "EMBER_SEAL g seven locale pt-BR"
+        },
+        {
+          "line": 174,
+          "text": "EMBER_SEAL g seven locale ru"
+        },
+        {
+          "line": 175,
+          "text": "EMBER_SEAL f generated map"
+        },
+        {
+          "line": 176,
+          "text": "EMBER_SEAL f node floor_01_gatekeeper range"
+        },
+        {
+          "line": 177,
+          "text": "EMBER_SEAL f node floor_01_expansion_route_02_lane_01 range"
+        },
+        {
+          "line": 178,
+          "text": "EMBER_SEAL f node floor_01_expansion_route_02_lane_03 range"
+        },
+        {
+          "line": 179,
+          "text": "EMBER_SEAL f node floor_02_gatekeeper range"
+        },
+        {
+          "line": 180,
+          "text": "EMBER_SEAL f node floor_03_route_01_lane_01 range"
+        },
+        {
+          "line": 181,
+          "text": "EMBER_SEAL f node floor_03_route_02_lane_03 range"
+        },
+        {
+          "line": 182,
+          "text": "EMBER_SEAL f node floor_03_gatekeeper range"
+        },
+        {
+          "line": 183,
+          "text": "EMBER_SEAL f node floor_04_route_01_lane_02 range"
+        },
+        {
+          "line": 184,
+          "text": "EMBER_SEAL f node floor_04_route_02_lane_01 range"
+        },
+        {
+          "line": 185,
+          "text": "EMBER_SEAL f node floor_04_gatekeeper range"
+        },
+        {
+          "line": 186,
+          "text": "EMBER_SEAL f node floor_05_gatekeeper range"
+        },
+        {
+          "line": 187,
+          "text": "EMBER_SEAL f node floor_06_gatekeeper range"
+        },
+        {
+          "line": 188,
+          "text": "EMBER_SEAL f node floor_07_gatekeeper range"
+        },
+        {
+          "line": 189,
+          "text": "EMBER_SEAL f node floor_08_gatekeeper range"
+        },
+        {
+          "line": 190,
+          "text": "EMBER_SEAL f node floor_09_gatekeeper range"
+        },
+        {
+          "line": 191,
+          "text": "EMBER_SEAL f node floor_10_gatekeeper range"
+        },
+        {
+          "line": 192,
+          "text": "EMBER_SEAL f node floor_11_gatekeeper range"
+        },
+        {
+          "line": 193,
+          "text": "EMBER_SEAL f node floor_12_gatekeeper range"
+        },
+        {
+          "line": 194,
+          "text": "EMBER_SEAL f seeded node amounts stable"
+        },
+        {
+          "line": 195,
+          "text": "EMBER_SEAL f ember RNG leaves original map stream unchanged"
+        },
+        {
+          "line": 196,
+          "text": "EMBER_SEAL f segment floor authoritative"
+        },
+        {
+          "line": 197,
+          "text": "EMBER_SEAL h pickup 30 percent sample=306/1000"
+        },
+        {
+          "line": 198,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 199,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 200,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 201,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 202,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 203,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 204,
+          "text": "EMBER_SEAL j final card exposure=257/1000"
+        },
+        {
+          "line": 205,
+          "text": "EMBER_SEAL ember tips ko"
+        },
+        {
+          "line": 206,
+          "text": "EMBER_SEAL ember tips en"
+        },
+        {
+          "line": 207,
+          "text": "EMBER_SEAL ember tips zh"
+        },
+        {
+          "line": 208,
+          "text": "EMBER_SEAL ember tips ja"
+        },
+        {
+          "line": 209,
+          "text": "EMBER_SEAL ember tips es"
+        },
+        {
+          "line": 210,
+          "text": "EMBER_SEAL ember tips pt-BR"
+        },
+        {
+          "line": 211,
+          "text": "EMBER_SEAL ember tips ru"
+        },
+        {
+          "line": 212,
+          "text": "EMBER_SEAL n phase below 2/3"
+        },
+        {
+          "line": 213,
+          "text": "EMBER_SEAL n phase crosses 2/3"
+        },
+        {
+          "line": 214,
+          "text": "EMBER_SEAL n phase below 2/4"
+        },
+        {
+          "line": 215,
+          "text": "EMBER_SEAL n phase crosses 2/4"
+        },
+        {
+          "line": 216,
+          "text": "EMBER_SEAL n phase below 2/6"
+        },
+        {
+          "line": 217,
+          "text": "EMBER_SEAL n phase crosses 2/6"
+        },
+        {
+          "line": 218,
+          "text": "EMBER_SEAL n phase below 2/7"
+        },
+        {
+          "line": 219,
+          "text": "EMBER_SEAL n phase crosses 2/7"
+        },
+        {
+          "line": 220,
+          "text": "EMBER_SEAL n phase below 3/3"
+        },
+        {
+          "line": 221,
+          "text": "EMBER_SEAL n phase crosses 3/3"
+        },
+        {
+          "line": 222,
+          "text": "EMBER_SEAL n phase below 3/4"
+        },
+        {
+          "line": 223,
+          "text": "EMBER_SEAL n phase crosses 3/4"
+        },
+        {
+          "line": 224,
+          "text": "EMBER_SEAL n phase below 3/6"
+        },
+        {
+          "line": 225,
+          "text": "EMBER_SEAL n phase crosses 3/6"
+        },
+        {
+          "line": 226,
+          "text": "EMBER_SEAL n phase below 3/7"
+        },
+        {
+          "line": 227,
+          "text": "EMBER_SEAL n phase crosses 3/7"
+        },
+        {
+          "line": 228,
+          "text": "EMBER_SEAL n phase below 4/3"
+        },
+        {
+          "line": 229,
+          "text": "EMBER_SEAL n phase crosses 4/3"
+        },
+        {
+          "line": 230,
+          "text": "EMBER_SEAL n phase below 4/4"
+        },
+        {
+          "line": 231,
+          "text": "EMBER_SEAL n phase crosses 4/4"
+        },
+        {
+          "line": 232,
+          "text": "EMBER_SEAL n phase below 4/6"
+        },
+        {
+          "line": 233,
+          "text": "EMBER_SEAL n phase crosses 4/6"
+        },
+        {
+          "line": 234,
+          "text": "EMBER_SEAL n phase below 4/7"
+        },
+        {
+          "line": 235,
+          "text": "EMBER_SEAL n phase crosses 4/7"
+        },
+        {
+          "line": 236,
+          "text": "EMBER_SEAL n phase below 5/3"
+        },
+        {
+          "line": 237,
+          "text": "EMBER_SEAL n phase crosses 5/3"
+        },
+        {
+          "line": 238,
+          "text": "EMBER_SEAL n phase below 5/4"
+        },
+        {
+          "line": 239,
+          "text": "EMBER_SEAL n phase crosses 5/4"
+        },
+        {
+          "line": 240,
+          "text": "EMBER_SEAL n phase below 5/6"
+        },
+        {
+          "line": 241,
+          "text": "EMBER_SEAL n phase crosses 5/6"
+        },
+        {
+          "line": 242,
+          "text": "EMBER_SEAL n phase below 5/7"
+        },
+        {
+          "line": 243,
+          "text": "EMBER_SEAL n phase crosses 5/7"
+        },
+        {
+          "line": 244,
+          "text": "EMBER_SEAL n phase below 6/3"
+        },
+        {
+          "line": 245,
+          "text": "EMBER_SEAL n phase crosses 6/3"
+        },
+        {
+          "line": 246,
+          "text": "EMBER_SEAL n phase below 6/4"
+        },
+        {
+          "line": 247,
+          "text": "EMBER_SEAL n phase crosses 6/4"
+        },
+        {
+          "line": 248,
+          "text": "EMBER_SEAL n phase below 6/6"
+        },
+        {
+          "line": 249,
+          "text": "EMBER_SEAL n phase crosses 6/6"
+        },
+        {
+          "line": 250,
+          "text": "EMBER_SEAL n phase below 6/7"
+        },
+        {
+          "line": 251,
+          "text": "EMBER_SEAL n phase crosses 6/7"
+        },
+        {
+          "line": 252,
+          "text": "EMBER_SEAL n phase below 7/3"
+        },
+        {
+          "line": 253,
+          "text": "EMBER_SEAL n phase crosses 7/3"
+        },
+        {
+          "line": 254,
+          "text": "EMBER_SEAL n phase below 7/4"
+        },
+        {
+          "line": 255,
+          "text": "EMBER_SEAL n phase crosses 7/4"
+        },
+        {
+          "line": 256,
+          "text": "EMBER_SEAL n phase below 7/6"
+        },
+        {
+          "line": 257,
+          "text": "EMBER_SEAL n phase crosses 7/6"
+        },
+        {
+          "line": 258,
+          "text": "EMBER_SEAL n phase below 7/7"
+        },
+        {
+          "line": 259,
+          "text": "EMBER_SEAL n phase crosses 7/7"
+        },
+        {
+          "line": 260,
+          "text": "EMBER_SEAL production combat prepared"
+        },
+        {
+          "line": 261,
+          "text": "EMBER_SEAL production ember configured"
+        },
+        {
+          "line": 262,
+          "text": "EMBER_SEAL production 3:4 victory enters reward cards"
+        },
+        {
+          "line": 263,
+          "text": "EMBER_SEAL production loss carry and clear bonus two"
+        },
+        {
+          "line": 264,
+          "text": "EMBER_SEAL production capacity transaction debits two"
+        },
+        {
+          "line": 265,
+          "text": "EMBER_SEAL production refreshed board cannot repeat capacity"
+        },
+        {
+          "line": 266,
+          "text": "EMBER_SEAL production input router cards to next route"
+        },
+        {
+          "line": 267,
+          "text": "EMBER_SEAL p run economy serialization retains ember fields"
+        },
+        {
+          "line": 268,
+          "text": "EMBER_SEAL p ROUTE_AIM is not a stable save boundary"
+        },
+        {
+          "line": 269,
+          "text": "EMBER_SEAL production floor two target exists"
+        },
+        {
+          "line": 270,
+          "text": "EMBER_SEAL production confirmed arrival heals once"
+        },
+        {
+          "line": 271,
+          "text": "EMBER_SEAL production transition reset installs carried goals"
+        },
+        {
+          "line": 272,
+          "text": "EMBER_SEAL p floor history serialized in run economy"
+        },
+        {
+          "line": 273,
+          "text": "EMBER_SEAL p restored arrival cannot pay twice"
+        },
+        {
+          "line": 274,
+          "text": "EMBER_SEAL j production debit failure rolls capacity history and balance back"
+        },
+        {
+          "line": 275,
+          "text": "EMBER_SEAL deuce entry absent at actual six-six ember boundary"
+        },
+        {
+          "line": 276,
+          "text": "EMBER_SEAL n production ball stakes both last ember"
+        },
+        {
+          "line": 277,
+          "text": "EMBER_SEAL n production ball stakes asymmetric match point"
+        },
+        {
+          "line": 278,
+          "text": "EMBER_SEAL b cancelled foul leaves run and score unchanged"
+        },
+        {
+          "line": 279,
+          "text": "EMBER_SEAL b cancelled lethal revival retains confirmed losses and run"
+        },
+        {
+          "line": 280,
+          "text": "EMBER_SEAL n production phase below fraction after first of three"
+        },
+        {
+          "line": 281,
+          "text": "EMBER_SEAL n production map and awakening cross fraction at second of three"
+        },
+        {
+          "line": 282,
+          "text": "EMBER_SEAL n production crisis ignores raw six in ember mode"
+        },
+        {
+          "line": 283,
+          "text": "EMBER_SEAL n production crisis consumes last ember both"
+        },
+        {
+          "line": 284,
+          "text": "EMBER_SEAL g production rest action renamed ko"
+        },
+        {
+          "line": 285,
+          "text": "EMBER_SEAL production ember footer ko"
+        },
+        {
+          "line": 286,
+          "text": "EMBER_SEAL g production rest action renamed en"
+        },
+        {
+          "line": 287,
+          "text": "EMBER_SEAL production ember footer en"
+        },
+        {
+          "line": 288,
+          "text": "EMBER_SEAL g production rest action renamed zh"
+        },
+        {
+          "line": 289,
+          "text": "EMBER_SEAL production ember footer zh"
+        },
+        {
+          "line": 290,
+          "text": "EMBER_SEAL g production rest action renamed ja"
+        },
+        {
+          "line": 291,
+          "text": "EMBER_SEAL production ember footer ja"
+        },
+        {
+          "line": 292,
+          "text": "EMBER_SEAL g production rest action renamed es"
+        },
+        {
+          "line": 293,
+          "text": "EMBER_SEAL production ember footer es"
+        },
+        {
+          "line": 294,
+          "text": "EMBER_SEAL g production rest action renamed pt-BR"
+        },
+        {
+          "line": 295,
+          "text": "EMBER_SEAL production ember footer pt-BR"
+        },
+        {
+          "line": 296,
+          "text": "EMBER_SEAL g production rest action renamed ru"
+        },
+        {
+          "line": 297,
+          "text": "EMBER_SEAL production ember footer ru"
+        },
+        {
+          "line": 298,
+          "text": "EMBER_SEAL terminal phase production final score stage=2 variant=arachne"
+        },
+        {
+          "line": 299,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=2"
+        },
+        {
+          "line": 300,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset arachne"
+        },
+        {
+          "line": 301,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 302,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 303,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 304,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 305,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 306,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 307,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 308,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 309,
+          "text": "EMBER_SEAL terminal phase production final score stage=2 variant=molewang"
+        },
+        {
+          "line": 310,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=2"
+        },
+        {
+          "line": 311,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset molewang"
+        },
+        {
+          "line": 312,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 313,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 314,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 315,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 316,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 317,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 318,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 319,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 320,
+          "text": "EMBER_SEAL terminal phase production final score stage=2 variant=cheongringwi"
+        },
+        {
+          "line": 321,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=2"
+        },
+        {
+          "line": 322,
+          "text": "EMBER_SEAL terminal Cheongringwi suppresses crisis and cannon even when enraged"
+        },
+        {
+          "line": 323,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset cheongringwi"
+        },
+        {
+          "line": 324,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 325,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 326,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 327,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 328,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 329,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 330,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 331,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 332,
+          "text": "EMBER_SEAL two-ember first point can start Kuromi before terminal score"
+        },
+        {
+          "line": 333,
+          "text": "EMBER_SEAL terminal phase production final score stage=3 variant=default"
+        },
+        {
+          "line": 334,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=3"
+        },
+        {
+          "line": 335,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset default"
+        },
+        {
+          "line": 336,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 337,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 338,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 339,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 340,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 341,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 342,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 343,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 344,
+          "text": "EMBER_SEAL terminal phase production final score stage=4 variant=default"
+        },
+        {
+          "line": 345,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=4"
+        },
+        {
+          "line": 346,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset default"
+        },
+        {
+          "line": 347,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 348,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 349,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 350,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 351,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 352,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 353,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 354,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 355,
+          "text": "EMBER_SEAL terminal phase production final score stage=6 variant=default"
+        },
+        {
+          "line": 356,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=6"
+        },
+        {
+          "line": 357,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset default"
+        },
+        {
+          "line": 358,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 359,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 360,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 361,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 362,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 363,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 364,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 365,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 366,
+          "text": "EMBER_SEAL terminal phase production final score stage=7 variant=default"
+        },
+        {
+          "line": 367,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=7"
+        },
+        {
+          "line": 368,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset default"
+        },
+        {
+          "line": 369,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 370,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 371,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 372,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 373,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 374,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 375,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 376,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 377,
+          "text": "EMBER_SEAL terminal phase production final score stage=8 variant=default"
+        },
+        {
+          "line": 378,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=8"
+        },
+        {
+          "line": 379,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset default"
+        },
+        {
+          "line": 380,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 381,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 382,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 383,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 384,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 385,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 386,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 387,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 388,
+          "text": "EMBER_SEAL nonterminal phase still reserves arachne"
+        },
+        {
+          "line": 389,
+          "text": "EMBER_SEAL nonterminal phase still reserves molewang"
+        },
+        {
+          "line": 390,
+          "text": "EMBER_SEAL first of two Ponk points reserves map phase"
+        },
+        {
+          "line": 391,
+          "text": "EMBER_SEAL terminal Ponk clears earlier unconsumed map reservation"
+        },
+        {
+          "line": 392,
+          "text": "EMBER_PHASE terminal_score_to_result_to_next=8 effect_context=1 result_show_owner=1 next_reset_owner=1 nonterminal_cont"
+        },
+        {
+          "line": 394,
+          "text": "EMBER_SEAL m off legacy gems"
+        },
+        {
+          "line": 395,
+          "text": "EMBER_SEAL m legacy seven goal 0"
+        },
+        {
+          "line": 396,
+          "text": "EMBER_SEAL m legacy seven goal 1"
+        },
+        {
+          "line": 397,
+          "text": "EMBER_SEAL m legacy seven goal 2"
+        },
+        {
+          "line": 398,
+          "text": "EMBER_SEAL m legacy seven goal 3"
+        },
+        {
+          "line": 399,
+          "text": "EMBER_SEAL m legacy seven goal 4"
+        },
+        {
+          "line": 400,
+          "text": "EMBER_SEAL m legacy seven goal 5"
+        },
+        {
+          "line": 401,
+          "text": "EMBER_SEAL m legacy seven goal 6"
+        },
+        {
+          "line": 402,
+          "text": "EMBER_SEAL m legacy deuce eight"
+        },
+        {
+          "line": 403,
+          "text": "EMBER_SEAL m legacy deuce nine"
+        },
+        {
+          "line": 404,
+          "text": "EMBER_SEAL m legacy ladder cap ten"
+        },
+        {
+          "line": 405,
+          "text": "ember_run_life_rules_smoke: ok"
+        },
+        {
+          "line": 411,
+          "text": "EMBER_SAVE_RECOVERY off legacy_retry=1 gem_spent=1 callback_once=1"
+        },
+        {
+          "line": 412,
+          "text": "EMBER_RESTORE MAP_TRANSITION full_owner=1 resume=1 repeated_restore=2 floor_once=1 fields=all"
+        },
+        {
+          "line": 413,
+          "text": "EMBER_SAVE_RECOVERY on settlement=1 prompt=0 gems_preserved=3 exit_once=1"
+        },
+        {
+          "line": 414,
+          "text": "tower_ascent_snapshot_recovery_smoke: ok"
+        },
+        {
+          "line": 470,
+          "text": "EMBER_EVENT_LIFECYCLE off retry_prompt=1 gem_spent=1 callback_once=1"
+        },
+        {
+          "line": 471,
+          "text": "EMBER_RESTORE NODE_MODAL full_owner=1 resume=event_combat fields=all floor_once=1"
+        },
+        {
+          "line": 472,
+          "text": "EMBER_RESTORE COMBAT full_owner=1 resume=victory fields=all floor_once=1"
+        },
+        {
+          "line": 473,
+          "text": "EMBER_EVENT_LIFECYCLE on settlement=1 prompt=0 gems_preserved=3 exit_once=1"
+        },
+        {
+          "line": 474,
+          "text": "EMBER_RESTORE RUN_SETTLEMENT full_owner=1 resume=exit fields=all continue=0 floor_once=1"
+        },
+        {
+          "line": 480,
+          "text": "tower_event_combat_lifecycle_smoke: ok"
+        },
+        {
+          "line": 486,
+          "text": "EMBER_BLUEPRINT seven_stages=1 flag_roundtrip=on_off_on immutable=1 seeded_once=1"
+        },
+        {
+          "line": 487,
+          "text": "feedback23_r1_static_cache_smoke: ok graph_cases=12 cache_hits=12 rng=12 mutation_isolation=12 font_invalidation=ok"
+        },
+        {
+          "line": 489,
+          "text": "Smoke summary: PASS=4 FAIL=0 TOTAL=4"
+        },
+        {
+          "line": 490,
+          "text": "All Godot smoke tests passed."
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev2_f_clear.txt",
+      "sha256": "10bee5aee552235c19ba3f924ffc5e4264e2c1c92166c7a6738ee95c61e00cf2",
+      "extracts": [
+        {
+          "line": 10,
+          "text": "STUTTER_F_PROBE_OK exit=0 companion_processes=0 acceptance=diagnostic_only output=D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_21676_20260907203730230"
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev2_f_steady.txt",
+      "sha256": "28a6de70f3b75fe3937ea2c52e6bdc6dfc6a4ab9a58805ec7e33db5ac598282a",
+      "extracts": [
+        {
+          "line": 11,
+          "text": "STUTTER_F_PROBE_OK exit=0 companion_processes=0 acceptance=diagnostic_only output=D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_2292_20260907203550762"
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev2_load.txt",
+      "sha256": "ebde7ae770b7c4dc170e7bec227f83ed13baad874f7063190604f37a72396d82",
+      "extracts": [
+        {
+          "line": 6,
+          "text": "[ApplicationQuitCoordinator] graceful headless shutdown complete"
+        },
+        {
+          "line": 8,
+          "text": "Godot headless load check passed."
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev2_p1_before.txt",
+      "sha256": "429673db6f960c13196b4b976a268176f4bbf25e53fd579c8d8f2a453c33cf38",
+      "extracts": [
+        {
+          "line": 10,
+          "text": "EMBER_SAVE_RECOVERY off legacy_retry=1 gem_spent=1 callback_once=1"
+        },
+        {
+          "line": 11,
+          "text": "EMBER_RESTORE MAP_TRANSITION full_owner=1 resume=1 repeated_restore=2 floor_once=1 fields=all"
+        },
+        {
+          "line": 12,
+          "text": "EMBER_SAVE_RECOVERY on settlement=1 prompt=0 gems_preserved=3 exit_once=1"
+        },
+        {
+          "line": 61,
+          "text": "ERROR: ember defeat with gems enters settlement without prompt"
+        },
+        {
+          "line": 65,
+          "text": "ERROR: ember defeat preserves gems and defers exit until confirmation"
+        },
+        {
+          "line": 69,
+          "text": "ERROR: ember settlement exit callback executes exactly once"
+        },
+        {
+          "line": 83,
+          "text": "EMBER_EVENT_LIFECYCLE off retry_prompt=1 gem_spent=1 callback_once=1"
+        },
+        {
+          "line": 84,
+          "text": "EMBER_RESTORE NODE_MODAL full_owner=1 resume=event_combat fields=all floor_once=1"
+        },
+        {
+          "line": 85,
+          "text": "EMBER_RESTORE COMBAT full_owner=1 resume=victory fields=all floor_once=1"
+        },
+        {
+          "line": 86,
+          "text": "EMBER_EVENT_LIFECYCLE on settlement=1 prompt=0 gems_preserved=3 exit_once=1"
+        },
+        {
+          "line": 87,
+          "text": "EMBER_RESTORE RUN_SETTLEMENT full_owner=1 resume=exit fields=all continue=0 floor_once=1"
+        },
+        {
+          "line": 88,
+          "text": "ERROR: ember full flow bypasses continue without spending injected gems or exiting early"
+        },
+        {
+          "line": 92,
+          "text": "ERROR: ember stable boundary preserves all economy fields"
+        },
+        {
+          "line": 96,
+          "text": "ERROR: ember RUN_SETTLEMENT restores zero life"
+        },
+        {
+          "line": 104,
+          "text": "Smoke summary: PASS=0 FAIL=2 TOTAL=2"
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev2_p1_green.txt",
+      "sha256": "445bfa512e5a85946d449310ade1c9f246d4261c085721e0a7a8007000896dd3",
+      "extracts": [
+        {
+          "line": 10,
+          "text": "EMBER_SAVE_RECOVERY off legacy_retry=1 gem_spent=1 callback_once=1"
+        },
+        {
+          "line": 11,
+          "text": "EMBER_RESTORE MAP_TRANSITION full_owner=1 resume=1 repeated_restore=2 floor_once=1 fields=all"
+        },
+        {
+          "line": 12,
+          "text": "EMBER_SAVE_RECOVERY on settlement=1 prompt=0 gems_preserved=3 exit_once=1"
+        },
+        {
+          "line": 61,
+          "text": "ERROR: ember defeat handled by full flow"
+        },
+        {
+          "line": 65,
+          "text": "ERROR: ember defeat handled by full flow"
+        },
+        {
+          "line": 69,
+          "text": "ERROR: ember defeat with gems enters settlement without prompt"
+        },
+        {
+          "line": 73,
+          "text": "ERROR: ember settlement exit callback executes exactly once"
+        },
+        {
+          "line": 87,
+          "text": "EMBER_EVENT_LIFECYCLE off retry_prompt=1 gem_spent=1 callback_once=1"
+        },
+        {
+          "line": 88,
+          "text": "EMBER_RESTORE NODE_MODAL full_owner=1 resume=event_combat fields=all floor_once=1"
+        },
+        {
+          "line": 89,
+          "text": "EMBER_RESTORE COMBAT full_owner=1 resume=victory fields=all floor_once=1"
+        },
+        {
+          "line": 90,
+          "text": "EMBER_EVENT_LIFECYCLE on settlement=1 prompt=0 gems_preserved=3 exit_once=1"
+        },
+        {
+          "line": 91,
+          "text": "EMBER_RESTORE RUN_SETTLEMENT full_owner=1 resume=exit fields=all continue=0 floor_once=1"
+        },
+        {
+          "line": 97,
+          "text": "tower_event_combat_lifecycle_smoke: ok"
+        },
+        {
+          "line": 99,
+          "text": "Smoke summary: PASS=1 FAIL=1 TOTAL=2"
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev2_phase_before.txt",
+      "sha256": "84baac0166c0892ed35af67a161d9e973f934d91c4b11a3eaab226bd81313491",
+      "extracts": [
+        {
+          "line": 9,
+          "text": "EMBER_SEAL default ember flag enabled"
+        },
+        {
+          "line": 10,
+          "text": "EMBER_SEAL b accepted loss 0 deducts once"
+        },
+        {
+          "line": 11,
+          "text": "EMBER_SEAL b accepted loss 1 deducts once"
+        },
+        {
+          "line": 12,
+          "text": "EMBER_SEAL b accepted loss 2 deducts once"
+        },
+        {
+          "line": 13,
+          "text": "EMBER_SEAL b accepted loss 3 deducts once"
+        },
+        {
+          "line": 14,
+          "text": "EMBER_SEAL b player score leaves run unchanged 0"
+        },
+        {
+          "line": 15,
+          "text": "EMBER_SEAL b player score leaves run unchanged 1"
+        },
+        {
+          "line": 16,
+          "text": "EMBER_SEAL b player score leaves run unchanged 2"
+        },
+        {
+          "line": 17,
+          "text": "EMBER_SEAL a asymmetric 3:4 victory"
+        },
+        {
+          "line": 18,
+          "text": "EMBER_SEAL a ember deuce disabled"
+        },
+        {
+          "line": 19,
+          "text": "EMBER_SEAL k 4 of 7 losses bonus 2"
+        },
+        {
+          "line": 20,
+          "text": "EMBER_SEAL k entry denominator frozen"
+        },
+        {
+          "line": 21,
+          "text": "EMBER_SEAL final hold capped 900ms"
+        },
+        {
+          "line": 22,
+          "text": "EMBER_SEAL missing presentation zero hold"
+        },
+        {
+          "line": 23,
+          "text": "EMBER_SEAL c second battle carries 3"
+        },
+        {
+          "line": 24,
+          "text": "EMBER_SEAL c second battle loss carries"
+        },
+        {
+          "line": 25,
+          "text": "EMBER_SEAL last ember both asymmetric goals"
+        },
+        {
+          "line": 26,
+          "text": "EMBER_SEAL stutter_f rearm before two ember goal"
+        },
+        {
+          "line": 27,
+          "text": "EMBER_SEAL stutter_f rearm retains rules"
+        },
+        {
+          "line": 28,
+          "text": "EMBER_SEAL stutter_f clear target finishes new rule"
+        },
+        {
+          "line": 29,
+          "text": "EMBER_SEAL a two ember defeat"
+        },
+        {
+          "line": 30,
+          "text": "EMBER_SEAL n monotone phase 2:0"
+        },
+        {
+          "line": 31,
+          "text": "EMBER_SEAL n monotone phase 2:1"
+        },
+        {
+          "line": 32,
+          "text": "EMBER_SEAL n monotone phase 2:2"
+        },
+        {
+          "line": 33,
+          "text": "EMBER_SEAL n monotone phase 3:0"
+        },
+        {
+          "line": 34,
+          "text": "EMBER_SEAL n monotone phase 3:1"
+        },
+        {
+          "line": 35,
+          "text": "EMBER_SEAL n monotone phase 3:2"
+        },
+        {
+          "line": 36,
+          "text": "EMBER_SEAL n monotone phase 3:3"
+        },
+        {
+          "line": 37,
+          "text": "EMBER_SEAL n monotone phase 4:0"
+        },
+        {
+          "line": 38,
+          "text": "EMBER_SEAL n monotone phase 4:1"
+        },
+        {
+          "line": 39,
+          "text": "EMBER_SEAL n monotone phase 4:2"
+        },
+        {
+          "line": 40,
+          "text": "EMBER_SEAL n monotone phase 4:3"
+        },
+        {
+          "line": 41,
+          "text": "EMBER_SEAL n monotone phase 4:4"
+        },
+        {
+          "line": 42,
+          "text": "EMBER_SEAL n monotone phase 5:0"
+        },
+        {
+          "line": 43,
+          "text": "EMBER_SEAL n monotone phase 5:1"
+        },
+        {
+          "line": 44,
+          "text": "EMBER_SEAL n monotone phase 5:2"
+        },
+        {
+          "line": 45,
+          "text": "EMBER_SEAL n monotone phase 5:3"
+        },
+        {
+          "line": 46,
+          "text": "EMBER_SEAL n monotone phase 5:4"
+        },
+        {
+          "line": 47,
+          "text": "EMBER_SEAL n monotone phase 5:5"
+        },
+        {
+          "line": 48,
+          "text": "EMBER_SEAL n monotone phase 6:0"
+        },
+        {
+          "line": 49,
+          "text": "EMBER_SEAL n monotone phase 6:1"
+        },
+        {
+          "line": 50,
+          "text": "EMBER_SEAL n monotone phase 6:2"
+        },
+        {
+          "line": 51,
+          "text": "EMBER_SEAL n monotone phase 6:3"
+        },
+        {
+          "line": 52,
+          "text": "EMBER_SEAL n monotone phase 6:4"
+        },
+        {
+          "line": 53,
+          "text": "EMBER_SEAL n monotone phase 6:5"
+        },
+        {
+          "line": 54,
+          "text": "EMBER_SEAL n monotone phase 6:6"
+        },
+        {
+          "line": 55,
+          "text": "EMBER_SEAL n monotone phase 7:0"
+        },
+        {
+          "line": 56,
+          "text": "EMBER_SEAL n monotone phase 7:1"
+        },
+        {
+          "line": 57,
+          "text": "EMBER_SEAL n monotone phase 7:2"
+        },
+        {
+          "line": 58,
+          "text": "EMBER_SEAL n monotone phase 7:3"
+        },
+        {
+          "line": 59,
+          "text": "EMBER_SEAL n monotone phase 7:4"
+        },
+        {
+          "line": 60,
+          "text": "EMBER_SEAL n monotone phase 7:5"
+        },
+        {
+          "line": 61,
+          "text": "EMBER_SEAL n monotone phase 7:6"
+        },
+        {
+          "line": 62,
+          "text": "EMBER_SEAL n monotone phase 7:7"
+        },
+        {
+          "line": 63,
+          "text": "EMBER_SEAL k tier 0"
+        },
+        {
+          "line": 64,
+          "text": "EMBER_SEAL k tier 2"
+        },
+        {
+          "line": 65,
+          "text": "EMBER_SEAL k tier 3"
+        },
+        {
+          "line": 66,
+          "text": "EMBER_SEAL k tier 6"
+        },
+        {
+          "line": 67,
+          "text": "EMBER_SEAL k tier 7"
+        },
+        {
+          "line": 68,
+          "text": "EMBER_SEAL k rating tiers"
+        },
+        {
+          "line": 69,
+          "text": "EMBER_SEAL rev1 full draw deps expose active ember owner"
+        },
+        {
+          "line": 70,
+          "text": "EMBER_SEAL rev1 full draw requests ember exactly once"
+        },
+        {
+          "line": 71,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=1 character=smasher"
+        },
+        {
+          "line": 72,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=smasher"
+        },
+        {
+          "line": 73,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=1 character=viper"
+        },
+        {
+          "line": 74,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=viper"
+        },
+        {
+          "line": 75,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=1 character=optimus"
+        },
+        {
+          "line": 76,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=optimus"
+        },
+        {
+          "line": 77,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=1 character=soldier"
+        },
+        {
+          "line": 78,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=soldier"
+        },
+        {
+          "line": 79,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=1 character=blacksmith"
+        },
+        {
+          "line": 80,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=blacksmith"
+        },
+        {
+          "line": 81,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=2 character=smasher"
+        },
+        {
+          "line": 82,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=smasher"
+        },
+        {
+          "line": 83,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=2 character=viper"
+        },
+        {
+          "line": 84,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=viper"
+        },
+        {
+          "line": 85,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=2 character=optimus"
+        },
+        {
+          "line": 86,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=optimus"
+        },
+        {
+          "line": 87,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=2 character=soldier"
+        },
+        {
+          "line": 88,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=soldier"
+        },
+        {
+          "line": 89,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=2 character=blacksmith"
+        },
+        {
+          "line": 90,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=blacksmith"
+        },
+        {
+          "line": 91,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=3 character=smasher"
+        },
+        {
+          "line": 92,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=smasher"
+        },
+        {
+          "line": 93,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=3 character=viper"
+        },
+        {
+          "line": 94,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=viper"
+        },
+        {
+          "line": 95,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=3 character=optimus"
+        },
+        {
+          "line": 96,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=optimus"
+        },
+        {
+          "line": 97,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=3 character=soldier"
+        },
+        {
+          "line": 98,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=soldier"
+        },
+        {
+          "line": 99,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=3 character=blacksmith"
+        },
+        {
+          "line": 100,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=blacksmith"
+        },
+        {
+          "line": 101,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=4 character=smasher"
+        },
+        {
+          "line": 102,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=smasher"
+        },
+        {
+          "line": 103,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=4 character=viper"
+        },
+        {
+          "line": 104,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=viper"
+        },
+        {
+          "line": 105,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=4 character=optimus"
+        },
+        {
+          "line": 106,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=optimus"
+        },
+        {
+          "line": 107,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=4 character=soldier"
+        },
+        {
+          "line": 108,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=soldier"
+        },
+        {
+          "line": 109,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=4 character=blacksmith"
+        },
+        {
+          "line": 110,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=blacksmith"
+        },
+        {
+          "line": 111,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=5 character=smasher"
+        },
+        {
+          "line": 112,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=smasher"
+        },
+        {
+          "line": 113,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=5 character=viper"
+        },
+        {
+          "line": 114,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=viper"
+        },
+        {
+          "line": 115,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=5 character=optimus"
+        },
+        {
+          "line": 116,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=optimus"
+        },
+        {
+          "line": 117,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=5 character=soldier"
+        },
+        {
+          "line": 118,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=soldier"
+        },
+        {
+          "line": 119,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=5 character=blacksmith"
+        },
+        {
+          "line": 120,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=blacksmith"
+        },
+        {
+          "line": 121,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=6 character=smasher"
+        },
+        {
+          "line": 122,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=smasher"
+        },
+        {
+          "line": 123,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=6 character=viper"
+        },
+        {
+          "line": 124,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=viper"
+        },
+        {
+          "line": 125,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=6 character=optimus"
+        },
+        {
+          "line": 126,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=optimus"
+        },
+        {
+          "line": 127,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=6 character=soldier"
+        },
+        {
+          "line": 128,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=soldier"
+        },
+        {
+          "line": 129,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=6 character=blacksmith"
+        },
+        {
+          "line": 130,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=blacksmith"
+        },
+        {
+          "line": 131,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=7 character=smasher"
+        },
+        {
+          "line": 132,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=smasher"
+        },
+        {
+          "line": 133,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=7 character=viper"
+        },
+        {
+          "line": 134,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=viper"
+        },
+        {
+          "line": 135,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=7 character=optimus"
+        },
+        {
+          "line": 136,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=optimus"
+        },
+        {
+          "line": 137,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=7 character=soldier"
+        },
+        {
+          "line": 138,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=soldier"
+        },
+        {
+          "line": 139,
+          "text": "EMBER_SEAL rev1 common draw deps expose ember stage=7 character=blacksmith"
+        },
+        {
+          "line": 140,
+          "text": "EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=blacksmith"
+        },
+        {
+          "line": 141,
+          "text": "EMBER_SEAL rev1 draw routes and run-owned get_ember_history contract"
+        },
+        {
+          "line": 142,
+          "text": "EMBER_SEAL e no floor one heal"
+        },
+        {
+          "line": 143,
+          "text": "EMBER_SEAL e floor two plus two"
+        },
+        {
+          "line": 144,
+          "text": "EMBER_SEAL e same floor no repeat"
+        },
+        {
+          "line": 145,
+          "text": "EMBER_SEAL d v11 exact roundtrip"
+        },
+        {
+          "line": 146,
+          "text": "EMBER_SEAL e restore no repeat"
+        },
+        {
+          "line": 147,
+          "text": "EMBER_SEAL d v10 migration 7 of 7"
+        },
+        {
+          "line": 148,
+          "text": "EMBER_SEAL l restored gems zero"
+        },
+        {
+          "line": 149,
+          "text": "EMBER_SEAL l bundle gems zero"
+        },
+        {
+          "line": 150,
+          "text": "EMBER_SEAL g purify plus two clamp and gauge"
+        },
+        {
+          "line": 151,
+          "text": "EMBER_SEAL g mutually exclusive"
+        },
+        {
+          "line": 152,
+          "text": "EMBER_SEAL g floor five purify plus three"
+        },
+        {
+          "line": 153,
+          "text": "EMBER_SEAL i shop one ember 1000 gold"
+        },
+        {
+          "line": 154,
+          "text": "EMBER_SEAL i one purchase per floor"
+        },
+        {
+          "line": 155,
+          "text": "EMBER_SEAL i full cannot buy"
+        },
+        {
+          "line": 156,
+          "text": "EMBER_SEAL j capacity only 0"
+        },
+        {
+          "line": 157,
+          "text": "EMBER_SEAL j no reroll duplicate 0"
+        },
+        {
+          "line": 158,
+          "text": "EMBER_SEAL j capacity only 1"
+        },
+        {
+          "line": 159,
+          "text": "EMBER_SEAL j no reroll duplicate 1"
+        },
+        {
+          "line": 160,
+          "text": "EMBER_SEAL j capacity only 2"
+        },
+        {
+          "line": 161,
+          "text": "EMBER_SEAL j no reroll duplicate 2"
+        },
+        {
+          "line": 162,
+          "text": "EMBER_SEAL j capacity only 3"
+        },
+        {
+          "line": 163,
+          "text": "EMBER_SEAL j no reroll duplicate 3"
+        },
+        {
+          "line": 164,
+          "text": "EMBER_SEAL j capacity only 4"
+        },
+        {
+          "line": 165,
+          "text": "EMBER_SEAL j no reroll duplicate 4"
+        },
+        {
+          "line": 166,
+          "text": "EMBER_SEAL j cap twelve five purchases"
+        },
+        {
+          "line": 167,
+          "text": "EMBER_SEAL j rollback restores capacity and history"
+        },
+        {
+          "line": 168,
+          "text": "EMBER_SEAL g seven locale ko"
+        },
+        {
+          "line": 169,
+          "text": "EMBER_SEAL g seven locale en"
+        },
+        {
+          "line": 170,
+          "text": "EMBER_SEAL g seven locale zh"
+        },
+        {
+          "line": 171,
+          "text": "EMBER_SEAL g seven locale ja"
+        },
+        {
+          "line": 172,
+          "text": "EMBER_SEAL g seven locale es"
+        },
+        {
+          "line": 173,
+          "text": "EMBER_SEAL g seven locale pt-BR"
+        },
+        {
+          "line": 174,
+          "text": "EMBER_SEAL g seven locale ru"
+        },
+        {
+          "line": 175,
+          "text": "EMBER_SEAL f generated map"
+        },
+        {
+          "line": 176,
+          "text": "EMBER_SEAL f node floor_01_gatekeeper range"
+        },
+        {
+          "line": 177,
+          "text": "EMBER_SEAL f node floor_01_expansion_route_02_lane_01 range"
+        },
+        {
+          "line": 178,
+          "text": "EMBER_SEAL f node floor_01_expansion_route_02_lane_03 range"
+        },
+        {
+          "line": 179,
+          "text": "EMBER_SEAL f node floor_02_gatekeeper range"
+        },
+        {
+          "line": 180,
+          "text": "EMBER_SEAL f node floor_03_route_01_lane_01 range"
+        },
+        {
+          "line": 181,
+          "text": "EMBER_SEAL f node floor_03_route_02_lane_03 range"
+        },
+        {
+          "line": 182,
+          "text": "EMBER_SEAL f node floor_03_gatekeeper range"
+        },
+        {
+          "line": 183,
+          "text": "EMBER_SEAL f node floor_04_route_01_lane_02 range"
+        },
+        {
+          "line": 184,
+          "text": "EMBER_SEAL f node floor_04_route_02_lane_01 range"
+        },
+        {
+          "line": 185,
+          "text": "EMBER_SEAL f node floor_04_gatekeeper range"
+        },
+        {
+          "line": 186,
+          "text": "EMBER_SEAL f node floor_05_gatekeeper range"
+        },
+        {
+          "line": 187,
+          "text": "EMBER_SEAL f node floor_06_gatekeeper range"
+        },
+        {
+          "line": 188,
+          "text": "EMBER_SEAL f node floor_07_gatekeeper range"
+        },
+        {
+          "line": 189,
+          "text": "EMBER_SEAL f node floor_08_gatekeeper range"
+        },
+        {
+          "line": 190,
+          "text": "EMBER_SEAL f node floor_09_gatekeeper range"
+        },
+        {
+          "line": 191,
+          "text": "EMBER_SEAL f node floor_10_gatekeeper range"
+        },
+        {
+          "line": 192,
+          "text": "EMBER_SEAL f node floor_11_gatekeeper range"
+        },
+        {
+          "line": 193,
+          "text": "EMBER_SEAL f node floor_12_gatekeeper range"
+        },
+        {
+          "line": 194,
+          "text": "EMBER_SEAL f seeded node amounts stable"
+        },
+        {
+          "line": 195,
+          "text": "EMBER_SEAL f ember RNG leaves original map stream unchanged"
+        },
+        {
+          "line": 196,
+          "text": "EMBER_SEAL f segment floor authoritative"
+        },
+        {
+          "line": 197,
+          "text": "EMBER_SEAL h pickup 30 percent sample=306/1000"
+        },
+        {
+          "line": 198,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 199,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 200,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 201,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 202,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 203,
+          "text": "EMBER_SEAL h full suppresses ember"
+        },
+        {
+          "line": 204,
+          "text": "EMBER_SEAL j final card exposure=257/1000"
+        },
+        {
+          "line": 205,
+          "text": "EMBER_SEAL ember tips ko"
+        },
+        {
+          "line": 206,
+          "text": "EMBER_SEAL ember tips en"
+        },
+        {
+          "line": 207,
+          "text": "EMBER_SEAL ember tips zh"
+        },
+        {
+          "line": 208,
+          "text": "EMBER_SEAL ember tips ja"
+        },
+        {
+          "line": 209,
+          "text": "EMBER_SEAL ember tips es"
+        },
+        {
+          "line": 210,
+          "text": "EMBER_SEAL ember tips pt-BR"
+        },
+        {
+          "line": 211,
+          "text": "EMBER_SEAL ember tips ru"
+        },
+        {
+          "line": 212,
+          "text": "EMBER_SEAL n phase below 2/3"
+        },
+        {
+          "line": 213,
+          "text": "EMBER_SEAL n phase crosses 2/3"
+        },
+        {
+          "line": 214,
+          "text": "EMBER_SEAL n phase below 2/4"
+        },
+        {
+          "line": 215,
+          "text": "EMBER_SEAL n phase crosses 2/4"
+        },
+        {
+          "line": 216,
+          "text": "EMBER_SEAL n phase below 2/6"
+        },
+        {
+          "line": 217,
+          "text": "EMBER_SEAL n phase crosses 2/6"
+        },
+        {
+          "line": 218,
+          "text": "EMBER_SEAL n phase below 2/7"
+        },
+        {
+          "line": 219,
+          "text": "EMBER_SEAL n phase crosses 2/7"
+        },
+        {
+          "line": 220,
+          "text": "EMBER_SEAL n phase below 3/3"
+        },
+        {
+          "line": 221,
+          "text": "EMBER_SEAL n phase crosses 3/3"
+        },
+        {
+          "line": 222,
+          "text": "EMBER_SEAL n phase below 3/4"
+        },
+        {
+          "line": 223,
+          "text": "EMBER_SEAL n phase crosses 3/4"
+        },
+        {
+          "line": 224,
+          "text": "EMBER_SEAL n phase below 3/6"
+        },
+        {
+          "line": 225,
+          "text": "EMBER_SEAL n phase crosses 3/6"
+        },
+        {
+          "line": 226,
+          "text": "EMBER_SEAL n phase below 3/7"
+        },
+        {
+          "line": 227,
+          "text": "EMBER_SEAL n phase crosses 3/7"
+        },
+        {
+          "line": 228,
+          "text": "EMBER_SEAL n phase below 4/3"
+        },
+        {
+          "line": 229,
+          "text": "EMBER_SEAL n phase crosses 4/3"
+        },
+        {
+          "line": 230,
+          "text": "EMBER_SEAL n phase below 4/4"
+        },
+        {
+          "line": 231,
+          "text": "EMBER_SEAL n phase crosses 4/4"
+        },
+        {
+          "line": 232,
+          "text": "EMBER_SEAL n phase below 4/6"
+        },
+        {
+          "line": 233,
+          "text": "EMBER_SEAL n phase crosses 4/6"
+        },
+        {
+          "line": 234,
+          "text": "EMBER_SEAL n phase below 4/7"
+        },
+        {
+          "line": 235,
+          "text": "EMBER_SEAL n phase crosses 4/7"
+        },
+        {
+          "line": 236,
+          "text": "EMBER_SEAL n phase below 5/3"
+        },
+        {
+          "line": 237,
+          "text": "EMBER_SEAL n phase crosses 5/3"
+        },
+        {
+          "line": 238,
+          "text": "EMBER_SEAL n phase below 5/4"
+        },
+        {
+          "line": 239,
+          "text": "EMBER_SEAL n phase crosses 5/4"
+        },
+        {
+          "line": 240,
+          "text": "EMBER_SEAL n phase below 5/6"
+        },
+        {
+          "line": 241,
+          "text": "EMBER_SEAL n phase crosses 5/6"
+        },
+        {
+          "line": 242,
+          "text": "EMBER_SEAL n phase below 5/7"
+        },
+        {
+          "line": 243,
+          "text": "EMBER_SEAL n phase crosses 5/7"
+        },
+        {
+          "line": 244,
+          "text": "EMBER_SEAL n phase below 6/3"
+        },
+        {
+          "line": 245,
+          "text": "EMBER_SEAL n phase crosses 6/3"
+        },
+        {
+          "line": 246,
+          "text": "EMBER_SEAL n phase below 6/4"
+        },
+        {
+          "line": 247,
+          "text": "EMBER_SEAL n phase crosses 6/4"
+        },
+        {
+          "line": 248,
+          "text": "EMBER_SEAL n phase below 6/6"
+        },
+        {
+          "line": 249,
+          "text": "EMBER_SEAL n phase crosses 6/6"
+        },
+        {
+          "line": 250,
+          "text": "EMBER_SEAL n phase below 6/7"
+        },
+        {
+          "line": 251,
+          "text": "EMBER_SEAL n phase crosses 6/7"
+        },
+        {
+          "line": 252,
+          "text": "EMBER_SEAL n phase below 7/3"
+        },
+        {
+          "line": 253,
+          "text": "EMBER_SEAL n phase crosses 7/3"
+        },
+        {
+          "line": 254,
+          "text": "EMBER_SEAL n phase below 7/4"
+        },
+        {
+          "line": 255,
+          "text": "EMBER_SEAL n phase crosses 7/4"
+        },
+        {
+          "line": 256,
+          "text": "EMBER_SEAL n phase below 7/6"
+        },
+        {
+          "line": 257,
+          "text": "EMBER_SEAL n phase crosses 7/6"
+        },
+        {
+          "line": 258,
+          "text": "EMBER_SEAL n phase below 7/7"
+        },
+        {
+          "line": 259,
+          "text": "EMBER_SEAL n phase crosses 7/7"
+        },
+        {
+          "line": 260,
+          "text": "EMBER_SEAL production combat prepared"
+        },
+        {
+          "line": 261,
+          "text": "EMBER_SEAL production ember configured"
+        },
+        {
+          "line": 262,
+          "text": "EMBER_SEAL production 3:4 victory enters reward cards"
+        },
+        {
+          "line": 263,
+          "text": "EMBER_SEAL production loss carry and clear bonus two"
+        },
+        {
+          "line": 264,
+          "text": "EMBER_SEAL production capacity transaction debits two"
+        },
+        {
+          "line": 265,
+          "text": "EMBER_SEAL production refreshed board cannot repeat capacity"
+        },
+        {
+          "line": 266,
+          "text": "EMBER_SEAL production input router cards to next route"
+        },
+        {
+          "line": 267,
+          "text": "EMBER_SEAL p run economy serialization retains ember fields"
+        },
+        {
+          "line": 268,
+          "text": "EMBER_SEAL p ROUTE_AIM is not a stable save boundary"
+        },
+        {
+          "line": 269,
+          "text": "EMBER_SEAL production floor two target exists"
+        },
+        {
+          "line": 270,
+          "text": "EMBER_SEAL production confirmed arrival heals once"
+        },
+        {
+          "line": 271,
+          "text": "EMBER_SEAL production transition reset installs carried goals"
+        },
+        {
+          "line": 272,
+          "text": "EMBER_SEAL p floor history serialized in run economy"
+        },
+        {
+          "line": 273,
+          "text": "EMBER_SEAL p restored arrival cannot pay twice"
+        },
+        {
+          "line": 274,
+          "text": "EMBER_SEAL j production debit failure rolls capacity history and balance back"
+        },
+        {
+          "line": 275,
+          "text": "EMBER_SEAL deuce entry absent at actual six-six ember boundary"
+        },
+        {
+          "line": 276,
+          "text": "EMBER_SEAL n production ball stakes both last ember"
+        },
+        {
+          "line": 277,
+          "text": "EMBER_SEAL n production ball stakes asymmetric match point"
+        },
+        {
+          "line": 278,
+          "text": "EMBER_SEAL b cancelled foul leaves run and score unchanged"
+        },
+        {
+          "line": 279,
+          "text": "EMBER_SEAL b cancelled lethal revival retains confirmed losses and run"
+        },
+        {
+          "line": 280,
+          "text": "EMBER_SEAL n production phase below fraction after first of three"
+        },
+        {
+          "line": 281,
+          "text": "EMBER_SEAL n production map and awakening cross fraction at second of three"
+        },
+        {
+          "line": 282,
+          "text": "EMBER_SEAL n production crisis ignores raw six in ember mode"
+        },
+        {
+          "line": 283,
+          "text": "EMBER_SEAL n production crisis consumes last ember both"
+        },
+        {
+          "line": 284,
+          "text": "EMBER_SEAL g production rest action renamed ko"
+        },
+        {
+          "line": 285,
+          "text": "EMBER_SEAL production ember footer ko"
+        },
+        {
+          "line": 286,
+          "text": "EMBER_SEAL g production rest action renamed en"
+        },
+        {
+          "line": 287,
+          "text": "EMBER_SEAL production ember footer en"
+        },
+        {
+          "line": 288,
+          "text": "EMBER_SEAL g production rest action renamed zh"
+        },
+        {
+          "line": 289,
+          "text": "EMBER_SEAL production ember footer zh"
+        },
+        {
+          "line": 290,
+          "text": "EMBER_SEAL g production rest action renamed ja"
+        },
+        {
+          "line": 291,
+          "text": "EMBER_SEAL production ember footer ja"
+        },
+        {
+          "line": 292,
+          "text": "EMBER_SEAL g production rest action renamed es"
+        },
+        {
+          "line": 293,
+          "text": "EMBER_SEAL production ember footer es"
+        },
+        {
+          "line": 294,
+          "text": "EMBER_SEAL g production rest action renamed pt-BR"
+        },
+        {
+          "line": 295,
+          "text": "EMBER_SEAL production ember footer pt-BR"
+        },
+        {
+          "line": 296,
+          "text": "EMBER_SEAL g production rest action renamed ru"
+        },
+        {
+          "line": 297,
+          "text": "EMBER_SEAL production ember footer ru"
+        },
+        {
+          "line": 298,
+          "text": "EMBER_SEAL terminal phase production final score stage=2 variant=arachne"
+        },
+        {
+          "line": 299,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=2"
+        },
+        {
+          "line": 300,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset arachne"
+        },
+        {
+          "line": 301,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 302,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 303,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 304,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 305,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 306,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 307,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 308,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 309,
+          "text": "EMBER_SEAL terminal phase production final score stage=2 variant=molewang"
+        },
+        {
+          "line": 310,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=2"
+        },
+        {
+          "line": 311,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset molewang"
+        },
+        {
+          "line": 312,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 313,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 314,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 315,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 316,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 317,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 318,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 319,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 320,
+          "text": "EMBER_SEAL terminal phase production final score stage=2 variant=cheongringwi"
+        },
+        {
+          "line": 321,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=2"
+        },
+        {
+          "line": 322,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset cheongringwi"
+        },
+        {
+          "line": 323,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 324,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 325,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 326,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 327,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 328,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 329,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 330,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 331,
+          "text": "EMBER_SEAL terminal phase production final score stage=3 variant=default"
+        },
+        {
+          "line": 332,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=3"
+        },
+        {
+          "line": 333,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset default"
+        },
+        {
+          "line": 334,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 335,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 336,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 337,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 338,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 339,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 340,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 341,
+          "text": "EMBER_SEAL terminal phase production final score stage=4 variant=default"
+        },
+        {
+          "line": 342,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=4"
+        },
+        {
+          "line": 343,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset default"
+        },
+        {
+          "line": 344,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 345,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 346,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 347,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 348,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 349,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 350,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 351,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 352,
+          "text": "EMBER_SEAL terminal phase production final score stage=6 variant=default"
+        },
+        {
+          "line": 353,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=6"
+        },
+        {
+          "line": 354,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset default"
+        },
+        {
+          "line": 355,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 356,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 357,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 358,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 359,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 360,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 361,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 362,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 363,
+          "text": "EMBER_SEAL terminal phase production final score stage=7 variant=default"
+        },
+        {
+          "line": 364,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=7"
+        },
+        {
+          "line": 365,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset default"
+        },
+        {
+          "line": 366,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 367,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 368,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 369,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 370,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 371,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 372,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 373,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 374,
+          "text": "EMBER_SEAL terminal phase production final score stage=8 variant=default"
+        },
+        {
+          "line": 375,
+          "text": "EMBER_SEAL terminal phase reaches live effects context stage=8"
+        },
+        {
+          "line": 376,
+          "text": "EMBER_SEAL terminal variants cannot launch at scoreboard reset default"
+        },
+        {
+          "line": 377,
+          "text": "EMBER_SEAL terminal Ponk has no map or illusion reservation"
+        },
+        {
+          "line": 378,
+          "text": "EMBER_SEAL terminal shield has no pending phase or blocks"
+        },
+        {
+          "line": 379,
+          "text": "EMBER_SEAL terminal Akamu cannot start delayed intro"
+        },
+        {
+          "line": 380,
+          "text": "EMBER_SEAL terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 381,
+          "text": "EMBER_SEAL terminal Minotaur retains inactive phase policy"
+        },
+        {
+          "line": 382,
+          "text": "EMBER_SEAL terminal two-ember score opens production result show state"
+        },
+        {
+          "line": 383,
+          "text": "EMBER_SEAL terminal production result has no pending phase or active phase FX"
+        },
+        {
+          "line": 384,
+          "text": "EMBER_SEAL terminal result to next battle clears phase state"
+        },
+        {
+          "line": 385,
+          "text": "EMBER_SEAL nonterminal phase still reserves arachne"
+        },
+        {
+          "line": 386,
+          "text": "EMBER_SEAL nonterminal phase still reserves molewang"
+        },
+        {
+          "line": 387,
+          "text": "EMBER_SEAL first of two Ponk points reserves map phase"
+        },
+        {
+          "line": 388,
+          "text": "EMBER_SEAL terminal Ponk clears earlier unconsumed map reservation"
+        },
+        {
+          "line": 389,
+          "text": "EMBER_PHASE terminal_score_to_result_to_next=8 effect_context=1 result_show_owner=1 next_reset_owner=1 nonterminal_cont"
+        },
+        {
+          "line": 391,
+          "text": "EMBER_SEAL m off legacy gems"
+        },
+        {
+          "line": 392,
+          "text": "EMBER_SEAL m legacy seven goal 0"
+        },
+        {
+          "line": 393,
+          "text": "EMBER_SEAL m legacy seven goal 1"
+        },
+        {
+          "line": 394,
+          "text": "EMBER_SEAL m legacy seven goal 2"
+        },
+        {
+          "line": 395,
+          "text": "EMBER_SEAL m legacy seven goal 3"
+        },
+        {
+          "line": 396,
+          "text": "EMBER_SEAL m legacy seven goal 4"
+        },
+        {
+          "line": 397,
+          "text": "EMBER_SEAL m legacy seven goal 5"
+        },
+        {
+          "line": 398,
+          "text": "EMBER_SEAL m legacy seven goal 6"
+        },
+        {
+          "line": 399,
+          "text": "EMBER_SEAL m legacy deuce eight"
+        },
+        {
+          "line": 400,
+          "text": "EMBER_SEAL m legacy deuce nine"
+        },
+        {
+          "line": 401,
+          "text": "EMBER_SEAL m legacy ladder cap ten"
+        },
+        {
+          "line": 403,
+          "text": "ERROR: terminal Cheongringwi suppresses crisis and cannon even when enraged"
+        },
+        {
+          "line": 407,
+          "text": "ERROR: terminal Kuromi cannot newly awaken including forced update"
+        },
+        {
+          "line": 419,
+          "text": "EMBER_SAVE_RECOVERY off legacy_retry=1 gem_spent=1 callback_once=1"
+        },
+        {
+          "line": 420,
+          "text": "EMBER_RESTORE MAP_TRANSITION full_owner=1 resume=1 repeated_restore=2 floor_once=1 fields=all"
+        },
+        {
+          "line": 421,
+          "text": "EMBER_SAVE_RECOVERY on settlement=1 prompt=0 gems_preserved=3 exit_once=1"
+        },
+        {
+          "line": 422,
+          "text": "tower_ascent_snapshot_recovery_smoke: ok"
+        },
+        {
+          "line": 472,
+          "text": "Smoke summary: PASS=1 FAIL=1 TOTAL=2"
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev2_warnings.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "extracts": []
+    },
+    {
+      "path": ".godot/ember_rev2_warnings_final.txt",
+      "sha256": "1b46394cd5722883b8fd801127a6a327bf5d6855784f949d27b45403092b66e3",
+      "extracts": [
+        {
+          "line": 11,
+          "text": "Godot warning scan passed with no GDScript warnings."
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev2_windowed.txt",
+      "sha256": "f05a319e127089472db0316dc0e7e158d719534394469742d5fa040cce88335a",
+      "extracts": [
+        {
+          "line": 11,
+          "text": "STUTTER_F_PROBE_OK exit=0 companion_processes=0 acceptance=diagnostic_only output=D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_19020_20260907203838357"
+        }
+      ]
+    }
+  ],
+  "windowed": [
+    {
+      "run": "stutter_f_probe_battle_2292_20260907203550762",
+      "log": "ember_rev2_f_steady.txt",
+      "engine_exit": 0,
+      "serious_errors": 0,
+      "samples_only": true,
+      "arguments": [
+        "--mode=steady",
+        "--stage=1",
+        "--seconds=30",
+        "--ember-rules",
+        "--samples-only"
+      ],
+      "priority_gate": {
+        "priority": "BelowNormal",
+        "pid": 26096,
+        "utc": "2026-09-07T20:35:57.9351209Z"
+      },
+      "priority_drift": [
+        {
+          "priority": "AboveNormal",
+          "utc": "2026-09-07T20:35:52.2889973Z",
+          "pid": 26096
+        }
+      ],
+      "companion_before": [],
+      "companion_during": [],
+      "performance_accepted": false,
+      "files": {
+        "preflight_processes.json": "84b1c14e68260082e3e79edff0a78f4ebf1942cfd6c593246044ec2149cbb87d",
+        "godot.log": "0ef8e0b4f61b6a2cb2175813b3cb425d437d9aa6a8a15a77dbb6f9f09830ddd3",
+        "priority_request.json": "ebc9fc5c1252b56f0b54249f92c786c2605e34bed63bcf61a01fdfb9d1a02ee3",
+        "priority_granted.json": "e59bff2dc24c6a684999d78cf2f5ee6c93ed8959d60545cc3b741256d5071b12",
+        "final.png": "969c3f8b303835536f8ffccfbef683795ab40d77ee72cc865b4bb524914105fb",
+        "battle.json": "bf86f4005cfee2106e5d40ecc4c29e739a3cb1d29aaa2ccbd848078a1af615d6",
+        "retirement.json": "68eb79ed71ac3ec948a4bca044ccabed728c827b155dd880ee9d897f1b8d744b",
+        "wrapper_output.log": "6cdaed8e491c165ab7a2f24436b5762f14e6561c916b8c3b7e3710539065b7b8",
+        "run.json": "6b778b09bc7421c3eba2312cbdf85a2c60d0c6b94b4cc5831fb1eb6fbdc2da69"
+      },
+      "observations": {
+        "ember_rules_fixture": true,
+        "samples_only": true,
+        "measurement_flags": [
+          "battle_perf_log",
+          "battle_perf_samples"
+        ],
+        "ember_entry_rules": {
+          "boss_phase_score": 0,
+          "boss_score": 0,
+          "deuce_goal": 8,
+          "deuce_mode": false,
+          "ember_mode": true,
+          "last_ember_both": false,
+          "loss_goal": 7,
+          "match_finished": false,
+          "match_won": false,
+          "player_defeated": false,
+          "player_score": 0,
+          "win_goal": 4
+        },
+        "ember_rearm_count": 1,
+        "serve_pulses": 187,
+        "duration_sec": 30.0,
+        "collected": true,
+        "reason": "steady diagnostic collected"
+      },
+      "retirement": {
+        "background_alive_after_scene_teardown": false,
+        "background_present": false,
+        "cache_reset_diagnostic": false,
+        "ember_fixture": {
+          "production_shutdown_certified": false,
+          "spring_host_pre_detached": true
+        }
+      }
+    },
+    {
+      "run": "stutter_f_probe_battle_21676_20260907203730230",
+      "log": "ember_rev2_f_clear.txt",
+      "engine_exit": 0,
+      "serious_errors": 0,
+      "samples_only": true,
+      "arguments": [
+        "--mode=clear",
+        "--stage=1",
+        "--seconds=1",
+        "--ember-rules",
+        "--diagnose-clear",
+        "--samples-only"
+      ],
+      "priority_gate": {
+        "priority": "BelowNormal",
+        "pid": 7868,
+        "utc": "2026-09-07T20:37:36.4236692Z"
+      },
+      "priority_drift": [
+        {
+          "priority": "AboveNormal",
+          "utc": "2026-09-07T20:37:31.6721830Z",
+          "pid": 7868
+        }
+      ],
+      "companion_before": [],
+      "companion_during": [],
+      "performance_accepted": false,
+      "files": {
+        "preflight_processes.json": "84b1c14e68260082e3e79edff0a78f4ebf1942cfd6c593246044ec2149cbb87d",
+        "godot.log": "5aaa67ee2dc1f24bece200036d2ed5da0e4150d2af353cae4b42093aec9218e1",
+        "priority_request.json": "deb0e10aea307032b71f0ccab9144523c865b372f3e8041c34f5b42890c2cd26",
+        "priority_granted.json": "29a4550d2803bc653829ccb93544327f08657d4aa330ece25b332f01370d2ef2",
+        "highlight_first.png": "53e178636d6bc329d227fe0c733d77011fa185e310fe54574ab64965b3c73d6e",
+        "highlight_1sec.png": "645376492e2818b61633a4d9840700bd33568294d6014fb6095d6bdbb70e6632",
+        "battle.json": "fd743f51e450f7eb4120948e1b60a351e1aae4d62dad4dcd1be83e2fea994142",
+        "retirement.json": "68eb79ed71ac3ec948a4bca044ccabed728c827b155dd880ee9d897f1b8d744b",
+        "wrapper_output.log": "d97199cad21a6ed09980fde7803a38f153d936276265356c6b72d6f12fa27a33",
+        "run.json": "8ea39535f7dd4a23b7d1534b0628276b464511f6b47db84b1c8e1d78eb308b4e"
+      },
+      "observations": {
+        "ember_rules_fixture": true,
+        "samples_only": true,
+        "measurement_flags": [
+          "battle_perf_log",
+          "battle_perf_samples"
+        ],
+        "ember_entry_rules": {
+          "boss_phase_score": 0,
+          "boss_score": 0,
+          "deuce_goal": 8,
+          "deuce_mode": false,
+          "ember_mode": true,
+          "last_ember_both": false,
+          "loss_goal": 7,
+          "match_finished": false,
+          "match_won": false,
+          "player_defeated": false,
+          "player_score": 0,
+          "win_goal": 4
+        },
+        "ember_clear_rules": {
+          "boss_phase_score": 7,
+          "boss_score": 0,
+          "deuce_goal": 8,
+          "deuce_mode": false,
+          "ember_mode": true,
+          "last_ember_both": false,
+          "loss_goal": 7,
+          "match_finished": true,
+          "match_won": true,
+          "player_defeated": false,
+          "player_score": 4,
+          "win_goal": 4
+        },
+        "ember_rearm_count": 0,
+        "collected": true,
+        "reason": "victory presentation collected"
+      },
+      "retirement": {
+        "background_alive_after_scene_teardown": false,
+        "background_present": false,
+        "cache_reset_diagnostic": false,
+        "ember_fixture": {
+          "production_shutdown_certified": false,
+          "spring_host_pre_detached": true
+        }
+      }
+    },
+    {
+      "run": "stutter_f_probe_ember_rules_19020_20260907203838357",
+      "log": "ember_rev2_windowed.txt",
+      "engine_exit": 0,
+      "serious_errors": 0,
+      "samples_only": false,
+      "arguments": [
+        "--mode=steady",
+        "--stage=1",
+        "--seconds=1",
+        "--native-window-size"
+      ],
+      "priority_gate": {
+        "priority": "BelowNormal",
+        "pid": 31512,
+        "utc": "2026-09-07T20:38:46.1392769Z"
+      },
+      "priority_drift": [
+        {
+          "priority": "AboveNormal",
+          "utc": "2026-09-07T20:38:40.5997415Z",
+          "pid": 31512
+        }
+      ],
+      "companion_before": [],
+      "companion_during": [],
+      "performance_accepted": false,
+      "files": {
+        "preflight_processes.json": "84b1c14e68260082e3e79edff0a78f4ebf1942cfd6c593246044ec2149cbb87d",
+        "godot.log": "0b71a02938b0e672826d486d141e5220ab54be3794e99f96822840a4cfc0565d",
+        "priority_request.json": "e9cb97d09890213e62f6210c0bd1ac237c7aef8a9594cfbab4399c7101bba2dc",
+        "priority_granted.json": "0f36b6af93a1e72284617d3f122ce76a46e67073e08f08a8f44247585ad3d633",
+        "01_score_3_4.png": "50c80fe0b6dd8bcf1497810a3aaee5790be6c022f27004c1bb18b372c5a15fbb",
+        "02_capacity_card.png": "035f55ed41041c7430d1d62edf7dae813fc009331dd88c9a79f0da12cb742706",
+        "03_route_pickup.png": "6a5cb7f8ed1e45e5e9e136830f5993755d44312d79542c162b07e543632a58b9",
+        "04_purify.png": "f00a92e58eafb060c71656957cb44c92b934a77781c3e642e20a6a788a136ade",
+        "05_shop.png": "888aee5bf974d0f96bae94c542794c03e0a067b1fb1c74b3974b2c42358b172e",
+        "06_defeat.png": "9e2f94c0c0e72cda86980a5c87dc3a8f1c2144816b59a3998f9b4c82660f3faa",
+        "final.png": "9e2f94c0c0e72cda86980a5c87dc3a8f1c2144816b59a3998f9b4c82660f3faa",
+        "battle.json": "2cafb6985ebc6821271c4a4c6982a165e3bf0110c62fdd7eb763df76c2757e61",
+        "retirement.json": "68eb79ed71ac3ec948a4bca044ccabed728c827b155dd880ee9d897f1b8d744b",
+        "wrapper_output.log": "6852ec64d0d26911ab0537ffbaa45305a6bffe721379ddb7c14366473a5e5b55",
+        "run.json": "d9d1f2ef0c4978ab1e30d10abee10eee133d8a1ba643267e6f98f95d85ab0a22"
+      },
+      "observations": {
+        "samples_only": false,
+        "ember_checks": [
+          {
+            "accepted": true,
+            "label": "rev1 ember prewarmed before Tower preparation"
+          },
+          {
+            "accepted": true,
+            "label": "F5 without run token keeps seven points"
+          },
+          {
+            "accepted": true,
+            "label": "Tower battle entry"
+          },
+          {
+            "accepted": true,
+            "label": "rev1 full draw deps hold live ember projection"
+          },
+          {
+            "accepted": true,
+            "label": "rev1 selected draw deps hold live ember projection"
+          },
+          {
+            "accepted": true,
+            "label": "floor one representative seeded goal"
+          },
+          {
+            "accepted": true,
+            "label": "3:4 confirmed victory and carry"
+          },
+          {
+            "accepted": true,
+            "label": "Vulkan 01_score_3_4.png"
+          },
+          {
+            "accepted": true,
+            "label": "victory presentation entry"
+          },
+          {
+            "accepted": true,
+            "label": "3:4 reward cards active"
+          },
+          {
+            "accepted": true,
+            "label": "capacity card visible"
+          },
+          {
+            "accepted": true,
+            "label": "Vulkan 02_capacity_card.png"
+          },
+          {
+            "accepted": true,
+            "label": "input router purchases capacity only"
+          },
+          {
+            "accepted": true,
+            "label": "input router cards to route"
+          },
+          {
+            "accepted": true,
+            "label": "Vulkan 03_route_pickup.png"
+          },
+          {
+            "accepted": true,
+            "label": "route ember contact plus one"
+          },
+          {
+            "accepted": true,
+            "label": "confirmed arrival floor_01_expansion_route_01_lane_02"
+          },
+          {
+            "accepted": true,
+            "label": "purify plus two"
+          },
+          {
+            "accepted": true,
+            "label": "Vulkan 04_purify.png"
+          },
+          {
+            "accepted": true,
+            "label": "confirmed arrival floor_02_route_01_lane_01"
+          },
+          {
+            "accepted": true,
+            "label": "shop 1000 gold plus one"
+          },
+          {
+            "accepted": true,
+            "label": "Vulkan 05_shop.png"
+          },
+          {
+            "accepted": true,
+            "label": "confirmed arrival floor_02_gatekeeper"
+          },
+          {
+            "accepted": true,
+            "label": "floor two heal clamps once"
+          },
+          {
+            "accepted": true,
+            "label": "second battle configures carried ember"
+          },
+          {
+            "accepted": true,
+            "label": "second battle retains max and current"
+          },
+          {
+            "accepted": true,
+            "label": "zero ember defeat"
+          },
+          {
+            "accepted": true,
+            "label": "three gems cannot continue ember defeat"
+          },
+          {
+            "accepted": true,
+            "label": "Vulkan 06_defeat.png"
+          },
+          {
+            "accepted": true,
+            "label": "same path seven point economy replay"
+          },
+          {
+            "accepted": true,
+            "label": "flag off six points incomplete"
+          },
+          {
+            "accepted": true,
+            "label": "flag off seventh point wins"
+          },
+          {
+            "accepted": true,
+            "label": "six captures complete"
+          }
+        ],
+        "ember_captures": [
+          {
+            "captured": true,
+            "exact_760x750": false,
+            "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_19020_20260907203838357/01_score_3_4.png",
+            "size": [
+              2020,
+              1246
+            ]
+          },
+          {
+            "captured": true,
+            "exact_760x750": false,
+            "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_19020_20260907203838357/02_capacity_card.png",
+            "size": [
+              2020,
+              1246
+            ]
+          },
+          {
+            "captured": true,
+            "exact_760x750": false,
+            "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_19020_20260907203838357/03_route_pickup.png",
+            "size": [
+              2020,
+              1246
+            ]
+          },
+          {
+            "captured": true,
+            "exact_760x750": false,
+            "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_19020_20260907203838357/04_purify.png",
+            "size": [
+              2020,
+              1246
+            ]
+          },
+          {
+            "captured": true,
+            "exact_760x750": false,
+            "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_19020_20260907203838357/05_shop.png",
+            "size": [
+              2020,
+              1246
+            ]
+          },
+          {
+            "captured": true,
+            "exact_760x750": false,
+            "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_19020_20260907203838357/06_defeat.png",
+            "size": [
+              2020,
+              1246
+            ]
+          }
+        ],
+        "collected": true,
+        "reason": "ember production boundary QA"
+      },
+      "retirement": {
+        "background_alive_after_scene_teardown": false,
+        "background_present": false,
+        "cache_reset_diagnostic": false,
+        "ember_fixture": {
+          "production_shutdown_certified": false,
+          "spring_host_pre_detached": true
+        }
+      }
+    }
+  ],
+  "ci_prepush": {
+    "ci": 437,
+    "prepush": 437,
+    "equal": true
+  },
+  "touched_paths": [
+    ".github/workflows/godot-ci.yml",
+    "docs/feedback23_perf_regression_r1_phase1_report_20260907.md",
+    "docs/feedback23_perf_regression_r1_phase2_candidate_20260907.md",
+    "docs/feedback23_perf_regression_r1_rev1_cold_first_frames_handoff.md",
+    "docs/godot_module_ownership_ledger.md",
+    "docs/godot_port_architecture.md",
+    "docs/qa_evidence/ember_rules_20260907/README.md",
+    "docs/qa_evidence/ember_rules_20260907/rev1_supplement_receipt.json",
+    "docs/qa_evidence/ember_rules_20260907/rev1_supplement_report.md",
+    "docs/qa_evidence/ember_rules_20260907/rev2_receipt.json",
+    "docs/qa_evidence/ember_rules_20260907/rev2_report.md",
+    "godot/scripts/core/battle_boot_resource_prewarm_controller.gd",
+    "godot/scripts/core/battle_scene_drawer.gd",
+    "godot/scripts/core/match_score_state.gd",
+    "godot/scripts/core/meta_screen_perf.gd",
+    "godot/scripts/core/meta_screen_perf.gd.uid",
+    "godot/scripts/effects/battle_effects_update_controller.gd",
+    "godot/scripts/hud/meta_screen_text_layout_cache.gd",
+    "godot/scripts/hud/meta_screen_text_layout_cache.gd.uid",
+    "godot/scripts/hud/runtime_perk_overlay_renderer.gd",
+    "godot/scripts/hud/unlock_swap_chrome_drawer.gd",
+    "godot/scripts/stages/stage2/stage2_arachne_boss_state.gd",
+    "godot/scripts/stages/stage2/stage2_boss_skill_state.gd",
+    "godot/scripts/stages/stage2/stage2_molewang_boss_state.gd",
+    "godot/scripts/stages/stage3/stage3_alice_boss_state.gd",
+    "godot/scripts/stages/stage3/stage3_boss_skill_state.gd",
+    "godot/scripts/stages/stage3/stage3_boss_skill_update_coordinator.gd",
+    "godot/scripts/stages/stage3/stage3_teddy_bear_boss_state.gd",
+    "godot/scripts/stages/stage4/stage4_map_state.gd",
+    "godot/scripts/stages/stage4/stage4_ponk_runtime_coordinator.gd",
+    "godot/scripts/stages/stage4/stage4_ponk_skill_state.gd",
+    "godot/scripts/stages/stage6/stage6_tetriser_crystal_shield_state.gd",
+    "godot/scripts/stages/stage7/stage7_akamu_awakening_state.gd",
+    "godot/scripts/stages/stage8/stage8_minotaur_state.gd",
+    "godot/scripts/tower_ascent/tower_ascent_debug_node_progress.gd",
+    "godot/scripts/tower_ascent/tower_ascent_floor_reveal_presentation.gd",
+    "godot/scripts/tower_ascent/tower_ascent_flow_ending_progress.gd",
+    "godot/scripts/tower_ascent/tower_ascent_flow_map_progress.gd",
+    "godot/scripts/tower_ascent/tower_ascent_flow_renderer.gd",
+    "godot/scripts/tower_ascent/tower_ascent_flow_runtime.gd",
+    "godot/scripts/tower_ascent/tower_ascent_flow_state.gd",
+    "godot/scripts/tower_ascent/tower_ascent_map_generator.gd",
+    "godot/scripts/tower_ascent/tower_floor_title_chrome_drawer.gd",
+    "godot/scripts/tower_ascent/tower_reward_pick_state.gd",
+    "godot/tests/ember_run_life_rules_smoke.gd",
+    "godot/tests/feedback23_r1_static_cache_smoke.gd",
+    "godot/tests/feedback23_r1_static_cache_smoke.gd.uid",
+    "godot/tests/tower_ascent_snapshot_recovery_smoke.gd",
+    "godot/tests/tower_event_combat_lifecycle_smoke.gd",
+    "godot/tools/analyze_feedback23_r1_meta_perf.py",
+    "godot/tools/build_feedback23_r1_reverse_fixtures.py",
+    "godot/tools/compare_feedback23_r1_pixels.py",
+    "godot/tools/feedback23_r1_meta_perf_probe.gd",
+    "godot/tools/feedback23_r1_meta_perf_probe.gd.uid",
+    "godot/tools/feedback23_r1_prepare_perf_probe.gd",
+    "godot/tools/feedback23_r1_prepare_perf_probe.gd.uid",
+    "godot/tools/manage_feedback23_r1_fixture.py",
+    "godot/tools/run_feedback23_r1_meta_perf_probe.ps1",
+    "godot/tools/run_pre_push_checks.ps1",
+    "godot/tools/run_stutter_f_probe.ps1",
+    "godot/tools/stutter_f_battle_perf_probe.gd"
+  ],
+  "baseline": {
+    "prior_control_red": [
+      "tower_ascent_rest_node_smoke:40",
+      "tower_reward_pick_upgrade_rework_smoke:3"
+    ],
+    "stage8_wiring": "Two missing-dependency assertions also fail with the rev2 phase change removed; unchanged builder/test/ball dependency files versus b1aa3b84a."
+  }
+}

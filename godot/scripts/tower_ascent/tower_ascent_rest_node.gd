@@ -168,6 +168,9 @@ func execute_action(
 		ACTION_REST:
 			_next_battle_full_gauge_pending = true
 			effect_receipt = {"next_battle_full_gauge": true}
+			if preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd").is_ember_rules_enabled() and run_state != null:
+				var floor_number := int(run_state.get("ember_gameplay_floor"))
+				effect_receipt["ember"] = run_state.apply_ember_delta(2 if floor_number <= 4 else 3, "heal")
 		ACTION_COOK_BANANA:
 			var active_item_runtime := _get_registry_instance(
 				registry,

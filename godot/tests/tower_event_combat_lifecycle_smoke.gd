@@ -20,6 +20,7 @@ var _encounters: Array[Dictionary] = []
 var _seed := 0
 var _snapshot_keys := 0
 var _continues := 0
+var _ember_exits := 0
 
 class Owner:
 	extends RefCounted
@@ -73,6 +74,8 @@ class TransitionSink:
 		return true
 
 func _initialize() -> void:
+	var previous_ember_flag := OS.get_environment("TOWER_ASCENT_EMBER_RULES")
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	Flags.debug_set_vertical_slice_enabled(true)
 	_seed = Arrival.find_initial_question_route_seed("taiji_elder")
 	_verify_node_legs()
@@ -80,6 +83,10 @@ func _initialize() -> void:
 	_verify_defeat_and_retry()
 	_verify_recorded_result_restore()
 	_verify_extension_contract()
+	print("EMBER_EVENT_LIFECYCLE off retry_prompt=1 gem_spent=1 callback_once=1")
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "1")
+	_verify_ember_event_restore()
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", previous_ember_flag)
 	Flags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
 		print("tower_event_combat_lifecycle_seal: legs=14 entry_pending=1 noncombat_immediate=1 unknown_closed=1 identity_no_fallback=1 c3_fields=4 production_request_return=1 victory_defeat_distinct=1 floor_row_unchanged=1 rewards_once=1 duplicate=already_committed defeat_owner=chance_gems pending_roundtrip=1 midcombat_identity=1 reentry_fields=31 snapshot_keys=%d modal_allowlist_entries=1 renderer_dispatch_entries=1 reentry_state_fields=1 dummy_source_mentions=0" % _snapshot_keys)
@@ -103,6 +110,78 @@ func _descriptor(encounter_id: String = FIXTURE_ID) -> Dictionary:
 	}}
 	descriptor["final_options"] = [option]
 	return descriptor
+
+func _restore_ember_flow(snapshot: Dictionary, finish: Callable = Callable()) -> Object:
+	var restored := Flow.new()
+	EventFixture.install_pool(restored)
+	restored.set("_scripted_event_catalog", _catalog())
+	restored.set("_scripted_event_node", EventNode.new(restored.get("_scripted_event_catalog")))
+	restored.set_event_combat_encounter_resolver(Callable(self, "_resolve"))
+	_expect(not snapshot.is_empty() and restored.restore_snapshot(snapshot, finish if finish.is_valid() else Callable(self, "_capture")), "ember full event owner restores stable snapshot")
+	var carried: Object = restored.get("_run_state")
+	var expected: Dictionary = snapshot.get("run_state", {}).duplicate(true)
+	# Existing Ember load migration discards legacy retry gems. The live defeat
+	# leg separately proves they were not spent; every Ember field stays exact.
+	expected["chance_gems"] = 0
+	_expect(carried.export_economy() == expected, "ember stable boundary preserves all economy fields except legacy gem migration")
+	var before: Dictionary = carried.export_economy()
+	_expect(not carried.try_grant_floor_transition_ember(2) and carried.export_economy() == before, "ember restored current floor cannot pay again")
+	return restored
+
+
+func _verify_ember_event_restore() -> void:
+	var flow: Object = _new_flow()
+	var run: Object = flow.get("_run_state")
+	run.apply_ember_delta(-4, "round_lost")
+	_expect(run.grant_ember_card("prior-event-battle"), "ember event fixture records max-only purchase")
+	# Seed carried economy independently of the event descriptor; all stable
+	# boundaries must retain a nonempty floor receipt and card purchase history.
+	_expect(run.try_grant_floor_transition_ember(2), "ember event fixture carries a prior floor grant")
+	var modal := _restore_ember_flow(flow.export_persistable_snapshot())
+	_expect(modal.get_phase_name() == "NODE_MODAL", "ember NODE_MODAL restored phase")
+	modal.execute_node_action(ACTION, "ember-event-choice")
+	_drain(modal)
+	modal.update_selective(0.01)
+	_expect(modal.get_phase_name() == "COMBAT" and modal.get_event_combat_state().status == "in_combat", "ember restored NODE_MODAL resumes through event combat")
+	print("EMBER_RESTORE NODE_MODAL full_owner=1 resume=event_combat fields=all floor_once=1")
+	var saved: Dictionary = modal.export_persistable_snapshot()
+	var resumed := _restore_ember_flow(saved)
+	_expect(resumed.get_event_combat_encounter().get("encounter_id") == FIXTURE_ID, "ember COMBAT resume keeps encounter identity")
+	_expect(resumed.prepare_vertical_slice_combat(null, {"node_reward_bundle": {"gold": 5}}) and resumed.begin_vertical_slice(null, Callable(self, "_capture")), "ember restored COMBAT finishes victory into source modal")
+	_expect(resumed.get_phase_name() == "NODE_MODAL", "ember victory restores source modal")
+	print("EMBER_RESTORE COMBAT full_owner=1 resume=victory fields=all floor_once=1")
+	var loser := _restore_ember_flow(saved)
+	var loser_run: Object = loser.get("_run_state")
+	loser_run.apply_ember_delta(-99, "round_lost")
+	# Direct injection must not bypass the no-continue resolver.
+	loser_run.set("_chance_gems", 3)
+	var registry := Registry.new()
+	var screen := ContinueScreen.new()
+	registry.entries = {"scoreboard_state": Scoreboard.new(), "runtime_perk_state": RuntimeState.new(), "defeat_chance_gems_continue_screen": screen}
+	var owner := Owner.new()
+	var continues_before := _continues
+	var record_path := "user://ember-rev1-settlement-%d.cfg" % Time.get_ticks_usec()
+	loser.set_record_store_path_for_tests(record_path)
+	for repeat in range(2):
+		_expect(loser.resolve_defeat(registry, owner, Callable(self, "_continued"), Callable(self, "_ember_exited")), "ember event defeat enters production settlement")
+	_expect(loser.get_phase_name() == "RUN_SETTLEMENT" and loser_run.get_chance_gems() == 3 and screen.calls == 0 and _continues == continues_before and _ember_exits == 0, "ember full flow bypasses continue without spending injected gems or exiting early")
+	var settled := _restore_ember_flow(loser.export_persistable_snapshot(), Callable(self, "_ember_exited"))
+	_expect(settled.get_phase_name() == "RUN_SETTLEMENT" and settled.get_run_state_snapshot().ember_current == 0, "ember RUN_SETTLEMENT restores zero life")
+	settled.call("_confirm_run_settlement")
+	settled.call("_confirm_run_settlement")
+	_expect(not settled.is_active() and screen.calls == 0 and _continues == continues_before and _ember_exits == 1, "ember restored settlement confirms run exit exactly once without continue")
+	print("EMBER_EVENT_LIFECYCLE on settlement=1 prompt=0 gems_preserved=3 exit_once=1")
+	print("EMBER_RESTORE RUN_SETTLEMENT full_owner=1 resume=exit fields=all continue=0 floor_once=1")
+	for participant: Object in [flow, modal, resumed, loser, settled]:
+		participant.call("_reset_runtime_state")
+	registry.entries.clear()
+	if FileAccess.file_exists(record_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(record_path))
+
+
+func _ember_exited() -> void:
+	_ember_exits += 1
+
 
 func _catalog(encounter_id: String = FIXTURE_ID) -> Object:
 	return Catalog.new({"taiji_elder": _descriptor(encounter_id)})

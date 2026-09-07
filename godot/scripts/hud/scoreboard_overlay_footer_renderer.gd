@@ -22,11 +22,12 @@ func draw(
 	overtime_mode: bool,
 	victory_goal: int,
 	overtime_entry: bool = false,
-	scoreboard_timer: float = 1.0
+	scoreboard_timer: float = 1.0,
+	ember_mode: bool = false
 ) -> void:
 	if canvas == null or alpha <= 0.001:
 		return
-	var copy: Dictionary = resolve_rule_copy(overtime_mode, victory_goal)
+	var copy: Dictionary = resolve_rule_copy(overtime_mode, victory_goal, ember_mode)
 	var presentation: Dictionary = resolve_overtime_entry_presentation(scoreboard_timer, overtime_entry)
 	var footer_y: float = board_rect.position.y + board_rect.size.y * FOOTER_Y_RATIO
 	var left_center := Vector2(board_rect.position.x + board_rect.size.x * FOOTER_COLUMN_X_RATIO, footer_y)
@@ -65,7 +66,10 @@ func draw(
 	_draw_result_seal(canvas, board_rect, alpha)
 
 
-func resolve_rule_copy(overtime_mode: bool, victory_goal: int) -> Dictionary:
+func resolve_rule_copy(overtime_mode: bool, victory_goal: int, ember_mode: bool = false) -> Dictionary:
+	if ember_mode:
+		var copy := preload("res://scripts/tower_ascent/ember_localization.gd")
+		return {"left": copy.text(0), "right": copy.finish_rule()}
 	var safe_goal: int = MatchScoreState.WIN_GOAL
 	if overtime_mode:
 		safe_goal = clampi(

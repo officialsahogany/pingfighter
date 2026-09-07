@@ -466,12 +466,15 @@ static func tip_text_for_language(
 	index: int,
 	language: String,
 	catalog_data_override: Dictionary = {},
-	grip_style: String = ""
+	grip_style: String = "",
+	tip_options: Dictionary = {}
 ) -> String:
 	var count := TIPS_KO.size()
 	if count <= 0:
 		return ""
 	var wrapped := ((index % count) + count) % count
+	if bool(tip_options.get("ember_mode", false)) and wrapped in [13, 17]:
+		return preload("res://scripts/tower_ascent/ember_localization.gd").text(4, language)
 	var control_override := _control_tip_text_for_language(wrapped, language, grip_style)
 	if control_override != "":
 		return control_override
@@ -577,7 +580,7 @@ static func get_rotation_tip_count(tier: String, character_type: String = "") ->
 	return get_tier_tip_count(tier) + (1 if has_character_tip(character_type) else 0)
 
 
-static func format_rotation_tip(tier: String, character_type: String, slot: int, grip_style: String = "") -> String:
+static func format_rotation_tip(tier: String, character_type: String, slot: int, grip_style: String = "", tip_options: Dictionary = {}) -> String:
 	var tier_count := get_tier_tip_count(tier)
 	var total := get_rotation_tip_count(tier, character_type)
 	if total <= 0:
@@ -586,6 +589,11 @@ static func format_rotation_tip(tier: String, character_type: String, slot: int,
 	if wrapped >= tier_count:
 		var language := LanguageSettings.get_language()
 		return "%s: %s" % [label_for_language(language), character_tip_text_for_language(character_type, language)]
+	if bool(tip_options.get("ember_mode", false)):
+		var language := LanguageSettings.get_language()
+		return "%s: %s" % [label_for_language(language), tip_text_for_language(
+			int(indices_for_tier(tier)[wrapped]), language, {}, grip_style, tip_options
+		)]
 	return format_tier_tip(tier, wrapped, grip_style)
 
 
@@ -595,11 +603,13 @@ static func rotation_tip_for_elapsed(
 	character_type: String,
 	start_slot: int,
 	elapsed_seconds: float,
-	grip_style: String = ""
+	grip_style: String = "",
+	tip_options: Dictionary = {}
 ) -> String:
 	return format_rotation_tip(
 		tier,
 		character_type,
 		slot_for_elapsed(start_slot, elapsed_seconds, get_rotation_tip_count(tier, character_type)),
-		grip_style
+		grip_style,
+		tip_options
 	)

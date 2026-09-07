@@ -1,4 +1,5 @@
 extends "res://scripts/stages/stage3/stage3_boss_skill_compatibility_surface.gd"
+const MatchScoreRules := preload("res://scripts/core/match_score_state.gd")
 
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
@@ -119,9 +120,12 @@ func register_boss_hit(_ball_vel: Vector2, context: Dictionary, deps: Dictionary
 
 
 func handle_score_event(scoring_side: String, score_result: Dictionary, deps: Dictionary = {}) -> void:
+	if MatchScoreRules.is_boss_phase_terminal(score_result):
+		_kuromi_awakening_state.reset()
+		return
 	if scoring_side != "player":
 		return
-	_kuromi_awakening_state.maybe_start(int(score_result.get("player_score", 0)), deps)
+	_kuromi_awakening_state.maybe_start(MatchScoreRules.boss_phase_trigger_score(score_result), deps)
 
 
 func is_kuromi_awakening_active() -> bool:

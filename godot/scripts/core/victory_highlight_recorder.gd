@@ -308,7 +308,7 @@ func _promote_player_goal(
 
 	var player_score: int = int(score_result.get("player_score", 0))
 	var boss_score: int = int(score_result.get("boss_score", 0))
-	var deuce_mode: bool = bool(score_result.get("deuce_mode", false))
+	var deuce_mode: bool = bool(score_result.get("last_ember_both", score_result.get("deuce_mode", false)))
 	var near_distance: float = _current_near_boss_distance
 	var clutch_score := 0.0
 	if skill_tag != "":

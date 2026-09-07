@@ -350,6 +350,10 @@ func _run_stage_transition_loading_work_step(owner: Object, registry: Object, ne
 				return false
 		2:
 			_reset_match_for_stage_transition(owner, registry)
+			if not _tower_transition_encounter.is_empty():
+				var tower: Object = _get_instance(registry, "tower_ascent_flow_owner")
+				if tower != null and tower.has_method("configure_ember_battle"):
+					tower.configure_ember_battle(registry)
 		3:
 			_prepare_stage_start(owner, registry, next_stage)
 		4:

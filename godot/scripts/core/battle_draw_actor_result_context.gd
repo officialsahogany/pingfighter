@@ -70,6 +70,10 @@ static func get_boss_result_context(deps: Dictionary, current_stage: int) -> Dic
 	var scoring_side: String = ""
 	if scoreboard_state.has_method("get_last_scoring_side"):
 		scoring_side = str(scoreboard_state.get_last_scoring_side())
+	if scoreboard_state.has_method("is_match_won") and scoreboard_state.is_match_won():
+		scoring_side = "player"
+	elif scoreboard_state.has_method("is_player_defeated") and scoreboard_state.is_player_defeated():
+		scoring_side = "boss"
 
 	var player_points: int = 0
 	var boss_points: int = 0

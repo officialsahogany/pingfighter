@@ -111,6 +111,8 @@ class FakeChaosRuntime:
 
 
 func _init() -> void:
+	# Preserve this seven-point/gem economy fixture; ember rules have a separate seal.
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	_verify_catalog_selection_and_size_route()
 	_verify_web_rescue_phase_draw_routes()
 	_verify_rage_target_distance_maximization()

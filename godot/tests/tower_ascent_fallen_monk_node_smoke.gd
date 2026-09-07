@@ -337,6 +337,8 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	# Preserve this seven-point/gem economy fixture; ember rules have a separate seal.
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	_verify_two_card_reward_geometry_and_pointer_identity()
 	_verify_class_only_two_offer_visit_lock_and_snapshot()
 	_verify_offer_pool_exhaustion()

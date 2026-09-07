@@ -1,4 +1,5 @@
 extends RefCounted
+const MatchScoreRules := preload("res://scripts/core/match_score_state.gd")
 
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
@@ -577,9 +578,11 @@ func _has_rocks(stage_background: Object) -> bool:
 
 
 func _is_water_cannon_unlocked(context: Dictionary) -> bool:
+	if MatchScoreRules.is_boss_phase_terminal(context):
+		return false
 	return (
 		bool(context.get("enraged_boss_active", false))
-		or int(context.get("player_score", 0)) >= WATER_CANNON_UNLOCK_PLAYER_SCORE
+		or MatchScoreRules.boss_phase_trigger_score(context) >= WATER_CANNON_UNLOCK_PLAYER_SCORE
 	)
 
 
@@ -649,9 +652,11 @@ func _get_idle_status(context: Dictionary = {}) -> String:
 
 
 func _get_pressure_level(context: Dictionary) -> int:
+	if MatchScoreRules.is_boss_phase_terminal(context):
+		return 0
 	if bool(context.get("enraged_boss_active", false)):
 		return 3
-	var player_score: int = int(context.get("player_score", 0))
+	var player_score: int = MatchScoreRules.boss_phase_trigger_score(context)
 	var ai_mode: String = str(context.get("ai_mode", "champion"))
 	if player_score >= HIGH_PRESSURE_PLAYER_SCORE:
 		return 2

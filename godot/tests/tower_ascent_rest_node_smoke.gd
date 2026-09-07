@@ -86,6 +86,8 @@ class FakeMythicItemRuntime:
 
 
 func _initialize() -> void:
+	# Preserve legacy campfire copy; the ember seal checks the new seven locales.
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
 	_verify_campfire_three_choices_lock_and_rest_restore()

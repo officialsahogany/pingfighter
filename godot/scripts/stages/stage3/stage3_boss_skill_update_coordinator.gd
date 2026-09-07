@@ -1,4 +1,5 @@
 extends RefCounted
+const MatchScoreRules := preload("res://scripts/core/match_score_state.gd")
 
 ## Owns the Stage 3 boss-skill frame order. Focused owners retain their clocks,
 ## payloads, and state; this coordinator preserves when each owner advances,
@@ -45,7 +46,7 @@ func _init(
 
 
 func update(host: Object, delta: float, context: Dictionary, deps: Dictionary, red_target: float) -> Dictionary:
-	if int(context.get("current_stage", _stage_id)) != _stage_id:
+	if int(context.get("current_stage", _stage_id)) != _stage_id or MatchScoreRules.is_boss_phase_terminal(context):
 		var had_starpoints: bool = bool(_starpoint_state.has_runtime_state())
 		host.reset()
 		if had_starpoints:
@@ -56,7 +57,7 @@ func update(host: Object, delta: float, context: Dictionary, deps: Dictionary, r
 	var clamped_delta := clampf(delta, 0.0, 0.05)
 	if bool(context.get("stage3_kuromi_awakened", false)) or bool(context.get("enraged_boss_active", false)):
 		_kuromi_awakening_state.force_awake()
-	_kuromi_awakening_state.maybe_start(int(context.get("player_score", 0)), deps)
+	_kuromi_awakening_state.maybe_start(MatchScoreRules.boss_phase_trigger_score(context), deps)
 	_kuromi_awakening_state.update(clamped_delta, deps)
 	_tail_whip_state.update_bursts(clamped_delta)
 	_starpoint_state.update(clamped_delta * 60.0, context, deps)

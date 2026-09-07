@@ -24,6 +24,7 @@ const TowerAscentBossRegistry := preload(
 
 var _failures: Array[String] = []
 var _continue_calls := 0
+var _exit_calls := 0
 
 
 class FakeOwner:
@@ -53,17 +54,48 @@ class FakeRegistry:
 	extends RefCounted
 
 	var scoreboard := FakeScoreboard.new()
+	var continue_screen := ContinueScreen.new()
+	var runtime := ModalRuntime.new()
 
 	func get_instance(key: String) -> Variant:
+		if key == "runtime_perk_state":
+			return runtime
+		if key == "defeat_chance_gems_continue_screen":
+			return continue_screen
 		return scoreboard if key == "scoreboard_state" else null
 
 
+class ContinueScreen:
+	extends RefCounted
+	var calls := 0
+	func show_with_consume(_owner: Object, _registry: Object, next: Callable, spend: Callable) -> bool:
+		calls += 1
+		spend.call()
+		next.call()
+		return true
+
+
+class ModalRuntime:
+	extends RefCounted
+	func _capture_resume_pre_choice_velocity(_owner: Object) -> void: pass
+	func _pause_skill_cooldowns_for_choice(_owner: Object, _registry: Object) -> void: pass
+	func _resume_skill_cooldowns_for_choice() -> void: pass
+	func _try_arm_resume_safety(_owner: Object, _registry: Object) -> void: pass
+
+
 func _init() -> void:
+	var previous_ember_flag := OS.get_environment("TOWER_ASCENT_EMBER_RULES")
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	_verify_full_graph_round_trip()
 	_verify_v19_roster_migration_preserves_run()
 	_verify_retry_does_not_regenerate_map()
 	_verify_invalid_snapshot_contracts_fail_closed()
+	print("EMBER_SAVE_RECOVERY off legacy_retry=1 gem_spent=1 callback_once=1")
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "1")
+	_verify_ember_stable_boundaries()
+	_verify_ember_defeat()
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", previous_ember_flag)
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
 		print("tower_ascent_snapshot_recovery_smoke: ok")
@@ -214,8 +246,75 @@ func _advance_to_stable_map_transition(flow: Object) -> void:
 	_expect(flow.get_phase_name() == "MAP_TRANSITION", "snapshot fixture must reach the stable map-transition boundary")
 
 
+func _verify_ember_stable_boundaries() -> void:
+	var source := TowerAscentFlowOwner.new()
+	_expect(source.begin_vertical_slice(null, Callable(), {"run_id": "ember-map-restore", "map_seed": 771122}), "ember snapshot run starts")
+	var run: Object = source.get("_run_state")
+	run.apply_ember_delta(-4, "round_lost")
+	_expect(run.grant_ember_card("saved-battle") and run.try_grant_floor_transition_ember(2), "ember map fixture has non-default life and histories")
+	var floor_two := ""
+	var floor_three := ""
+	for node in source.get_graph_nodes():
+		if not bool(node.get("gatekeeper", false)):
+			continue
+		if TowerAscentTuning.ember_floor(node) == 2:
+			floor_two = str(node.id)
+		if TowerAscentTuning.ember_floor(node) == 3:
+			floor_three = str(node.id)
+	_expect(not floor_two.is_empty() and not floor_three.is_empty(), "ember map fixture uses generated gates")
+	# Seed route selection only; restoration and confirmed arrival use the
+	# production owner, including the next-floor reward hook.
+	source.set("_current_node_id", floor_two)
+	source.set("_route_source_node_id", floor_two)
+	source.set("_selected_target_id", floor_three)
+	source.set("_phase", TowerAscentFlowOwner.PHASE_MAP_TRANSITION)
+	var saved := source.export_persistable_snapshot()
+	_expect(not saved.is_empty(), "ember MAP_TRANSITION is persistable")
+	var expected: Dictionary = run.export_economy()
+	for repeat in range(2):
+		var restored := TowerAscentFlowOwner.new()
+		_expect(restored.restore_snapshot(saved), "ember MAP_TRANSITION full owner restores")
+		var carried: Object = restored.get("_run_state")
+		_expect(carried.export_economy() == expected, "ember MAP_TRANSITION all economy fields roundtrip")
+		_expect(not carried.try_grant_floor_transition_ember(2), "ember restored prior floor cannot heal again")
+		restored.call("_complete_map_transition")
+		_expect(restored.get_current_node_id() == floor_three and carried.get_ember() == 7 and carried.ember_gameplay_floor == 3 and carried.ember_floor_grant_history == [2, 3], "ember resumed MAP_TRANSITION grants next floor plus two once")
+		_expect(not carried.try_grant_floor_transition_ember(3) and carried.get_ember() == 7, "ember confirmed arrival cannot replay plus two")
+		restored.call("_reset_runtime_state")
+	source.call("_reset_runtime_state")
+	print("EMBER_RESTORE MAP_TRANSITION full_owner=1 resume=1 repeated_restore=2 floor_once=1 fields=all")
+
+
 func _on_continue() -> void:
 	_continue_calls += 1
+
+
+func _on_exit() -> void:
+	_exit_calls += 1
+
+
+func _verify_ember_defeat() -> void:
+	var flow := TowerAscentFlowOwner.new()
+	var registry := FakeRegistry.new()
+	var owner := FakeOwner.new()
+	_expect(flow.begin_vertical_slice(null, Callable(), {"run_id": "ember-defeat", "map_seed": 771122}), "ember defeat run starts")
+	var run: Object = flow.get("_run_state")
+	run.apply_ember_delta(-99, "round_lost")
+	run.set("_chance_gems", 3)
+	var record_path := "user://ember-rev2-recovery-%d.cfg" % Time.get_ticks_usec()
+	flow.set_record_store_path_for_tests(record_path)
+	var continues_before := _continue_calls
+	for repeat in range(2):
+		_expect(flow.resolve_defeat(registry, owner, Callable(self, "_on_continue"), Callable(self, "_on_exit")), "ember defeat handled by full flow")
+	_expect(flow.get_phase_name() == "RUN_SETTLEMENT" and registry.continue_screen.calls == 0, "ember defeat with gems enters settlement without prompt")
+	_expect(run.get_chance_gems() == 3 and _continue_calls == continues_before and _exit_calls == 0, "ember defeat preserves gems and defers exit until confirmation")
+	flow.call("_confirm_run_settlement")
+	flow.call("_confirm_run_settlement")
+	_expect(_exit_calls == 1 and not flow.is_active(), "ember settlement exit callback executes exactly once")
+	flow.call("_reset_runtime_state")
+	if FileAccess.file_exists(record_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(record_path))
+	print("EMBER_SAVE_RECOVERY on settlement=1 prompt=0 gems_preserved=3 exit_once=1")
 
 
 func _expect(condition: bool, message: String) -> void:

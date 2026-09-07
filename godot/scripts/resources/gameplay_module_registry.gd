@@ -67,6 +67,17 @@ func get_cached_instance(key: String):
 	return cache.get_cached_instance(str(spec["path"]))
 
 
+func get_optional_cached_instance(key: String):
+	# Optional presentation modules may land after their rule owner. Cache even
+	# absent specs, without warnings, allocation or construction on later frames.
+	if not spec_cache.has(key):
+		spec_cache[key] = catalog.get_spec(key)
+	var spec: Dictionary = spec_cache[key]
+	if spec.is_empty():
+		return null
+	return cache.get_cached_instance(str(spec["path"]))
+
+
 func clear_instances() -> void:
 	cache.clear_instances()
 

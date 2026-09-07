@@ -118,6 +118,12 @@ class FakeResultScreen:
 class FakeScoreboard:
 	extends RefCounted
 
+	func get_win_goal() -> int:
+		return 7
+
+	func is_match_won() -> bool:
+		return get_player_points() >= get_win_goal() and get_player_points() > get_boss_points()
+
 	func get_player_points() -> int:
 		return 7
 
@@ -419,6 +425,9 @@ class ModuleHolder:
 
 
 func _init() -> void:
+	# This legacy route fixture grants chance gems; ember routes have their own
+	# production-path seal in ember_run_life_rules_smoke.
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	_verify_flag_off_preserves_legacy_result_flow()
 	_verify_new_run_prologue_map_entry()
 	_verify_real_shell_boot_prewarm_first_and_second_victory()
@@ -931,11 +940,13 @@ func _verify_snapshot_round_trip_and_required_fields() -> void:
 	for key in required_keys:
 		_expect(snapshot.has(key), "snapshot must include required field: %s" % key)
 	_expect(snapshot.run_progress.has("start_card"), "run_progress must include the start-card ledger")
-	# 샘터 S2(6e75b99b9)가 run_state export에 기도 필드 2종을 추가함 —
-	# 정확일치 단언의 기대 딕셔너리 동반 개정(boss_routing 씰의 P8 수리와
-	# 동일 계열, 비행 예산 연쇄 RED에 가려 있던 누락분).
+	# Legacy economy stays exact; schema 11 also exports the inert ember ledger.
 	_expect(
 		snapshot.run_state == {
+			"ember_current": 7, "ember_max": 7,
+			"ember_floor_grant_history": [], "ember_card_purchases": 0,
+			"ember_card_battles": [], "ember_shop_floors": [], "ember_history": [],
+			"ember_gameplay_floor": 1, "ember_intro_seen": false,
 			"gold": 22,
 			"muhon": 25,
 			"chance_gems": 2,

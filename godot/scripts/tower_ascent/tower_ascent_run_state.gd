@@ -1,6 +1,21 @@
 extends RefCounted
 
-const SNAPSHOT_SCHEMA_VERSION := 10
+const SNAPSHOT_SCHEMA_VERSION := 11
+const PRE_EMBER_SCHEMA_VERSION := 10
+const EmberFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
+const EMBER_START := 7
+const EMBER_CAP := 12
+const EMBER_CARD_LIMIT := 5
+var ember_current := EMBER_START
+var ember_max := EMBER_START
+var ember_floor_grant_history: Array[int] = []
+var ember_card_purchases := 0
+var ember_shop_floors: Array[int] = []
+var ember_card_battles: Array[String] = []
+var ember_history: Array[Dictionary] = []
+var ember_last_event: Dictionary = {}
+var ember_gameplay_floor := 1
+var ember_intro_seen := false
 const PRE_GUARDIAN_PRAYER_SCHEMA_VERSION := 9
 const PRE_VISION_BURN_SCHEMA_VERSION := 8
 const LEGACY_SINGLE_PHASE_SCHEMA_VERSION := 7
@@ -68,6 +83,16 @@ func begin(
 
 
 func reset() -> void:
+	ember_current = EMBER_START
+	ember_max = EMBER_START
+	ember_floor_grant_history.clear()
+	ember_card_purchases = 0
+	ember_shop_floors.clear()
+	ember_card_battles.clear()
+	ember_history.clear()
+	ember_last_event.clear()
+	ember_gameplay_floor = 1
+	ember_intro_seen = false
 	_run_id = ""
 	_gold = 0
 	_muhon = 0
@@ -100,9 +125,14 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	var progress_variant: Variant = snapshot.get("run_progress", {})
 	if not (progress_variant is Dictionary):
 		return false
+	var restored_economy: Dictionary = (economy_variant as Dictionary).duplicate(true)
+	if int(snapshot.get("schema_version", 0)) <= PRE_EMBER_SCHEMA_VERSION:
+		for key in restored_economy.keys():
+			if str(key).begins_with("ember_"):
+				restored_economy.erase(key)
 	return begin(
 		run_id,
-		economy_variant as Dictionary,
+		restored_economy,
 		phases_variant as Array,
 		progress_variant as Dictionary
 	)
@@ -164,6 +194,7 @@ static func snapshot_restore_policy(snapshot: Dictionary) -> String:
 	var schema_version := int(snapshot.get("schema_version", -1))
 	if schema_version in [
 		SNAPSHOT_SCHEMA_VERSION,
+		PRE_EMBER_SCHEMA_VERSION,
 		PRE_GUARDIAN_PRAYER_SCHEMA_VERSION,
 		PRE_VISION_BURN_SCHEMA_VERSION,
 	]:
@@ -183,6 +214,15 @@ func has_started() -> bool:
 
 func export_economy() -> Dictionary:
 	return {
+		"ember_current": ember_current,
+		"ember_max": ember_max,
+		"ember_floor_grant_history": ember_floor_grant_history.duplicate(),
+		"ember_card_purchases": ember_card_purchases,
+		"ember_card_battles": ember_card_battles.duplicate(),
+		"ember_shop_floors": ember_shop_floors.duplicate(),
+		"ember_history": ember_history.duplicate(true),
+		"ember_gameplay_floor": ember_gameplay_floor,
+		"ember_intro_seen": ember_intro_seen,
 		"gold": _gold,
 		"muhon": _muhon,
 		"chance_gems": _chance_gems,
@@ -222,7 +262,7 @@ func apply_reward_bundle(reward_bundle: Dictionary) -> Dictionary:
 	var applied := {
 		"gold": maxi(0, int(reward_bundle.get("gold", 0))),
 		"muhon": maxi(0, int(reward_bundle.get("muhon", 0))),
-		"chance_gems": maxi(0, int(reward_bundle.get("chance_gems", 0))),
+		"chance_gems": 0 if EmberFlags.is_ember_rules_enabled() else maxi(0, int(reward_bundle.get("chance_gems", 0))),
 	}
 	_gold += int(applied.gold)
 	_muhon += int(applied.muhon)
@@ -345,15 +385,108 @@ func consume_chance_gem() -> Dictionary:
 
 
 func _import_economy(economy: Dictionary) -> void:
+	restore_ember_state(economy)
 	_gold = maxi(0, int(economy.get("gold", 0)))
 	_muhon = maxi(0, int(economy.get("muhon", 0)))
 	_chance_gems = clampi(
-		int(economy.get("chance_gems", DEFAULT_CHANCE_GEMS)),
+		0 if EmberFlags.is_ember_rules_enabled() else int(economy.get("chance_gems", DEFAULT_CHANCE_GEMS)),
 		0,
 		MAX_CHANCE_GEMS
 	)
 	_prayer_count = maxi(0, int(economy.get("prayer_count", 0)))
 	_prayer_locked = bool(economy.get("prayer_locked", false))
+
+
+func get_ember() -> int:
+	return ember_current
+
+
+func get_ember_max() -> int:
+	return ember_max
+
+
+func get_ember_history() -> Array[Dictionary]:
+	return ember_history.duplicate(true)
+
+
+func apply_ember_delta(delta: int, reason: String) -> Dictionary:
+	var before := ember_current
+	ember_current = clampi(ember_current + delta, 0, ember_max)
+	return _record_ember_event(before, ember_current, reason)
+
+
+func raise_ember_max(delta: int, reason: String) -> Dictionary:
+	var before := ember_max
+	ember_max = clampi(ember_max + maxi(0, delta), EMBER_START, EMBER_CAP)
+	return _record_ember_event(before, ember_max, reason)
+
+
+func _record_ember_event(before: int, after: int, reason: String) -> Dictionary:
+	var kind := reason
+	if reason == "round_lost":
+		kind = "round"
+	ember_last_event = {"side": "player", "from": before, "to": after,
+		"delta": after - before, "reason": reason, "kind": kind, "msec": Time.get_ticks_msec()}
+	ember_history.append(ember_last_event.duplicate())
+	return ember_last_event.duplicate()
+
+
+func try_grant_floor_transition_ember(gameplay_floor: int) -> bool:
+	if not EmberFlags.is_ember_rules_enabled() or gameplay_floor <= 1:
+		return false
+	if gameplay_floor <= ember_gameplay_floor or ember_floor_grant_history.has(gameplay_floor):
+		return false
+	ember_gameplay_floor = gameplay_floor
+	ember_floor_grant_history.append(gameplay_floor)
+	apply_ember_delta(2, "floor")
+	return true
+
+
+func can_buy_ember_card(battle_id: String) -> bool:
+	return EmberFlags.is_ember_rules_enabled() and has_started() and not battle_id.is_empty() and ember_max < EMBER_CAP and ember_card_purchases < EMBER_CARD_LIMIT and not ember_card_battles.has(battle_id)
+
+
+func grant_ember_card(battle_id: String) -> bool:
+	if not can_buy_ember_card(battle_id):
+		return false
+	ember_card_purchases += 1
+	ember_card_battles.append(battle_id)
+	raise_ember_max(1, "card")
+	return true
+
+
+func can_buy_shop_ember(gameplay_floor: int) -> bool:
+	return EmberFlags.is_ember_rules_enabled() and ember_current < ember_max and not ember_shop_floors.has(gameplay_floor)
+
+
+func grant_shop_ember(gameplay_floor: int) -> bool:
+	if not can_buy_shop_ember(gameplay_floor):
+		return false
+	ember_shop_floors.append(gameplay_floor)
+	apply_ember_delta(1, "shop")
+	return true
+
+
+func restore_ember_state(economy: Dictionary) -> void:
+	ember_intro_seen = bool(economy.get("ember_intro_seen", false))
+	ember_max = clampi(int(economy.get("ember_max", EMBER_START)), EMBER_START, EMBER_CAP)
+	ember_current = clampi(int(economy.get("ember_current", EMBER_START)), 0, ember_max)
+	ember_card_purchases = clampi(int(economy.get("ember_card_purchases", 0)), 0, EMBER_CARD_LIMIT)
+	ember_gameplay_floor = maxi(1, int(economy.get("ember_gameplay_floor", 1)))
+	ember_floor_grant_history.clear()
+	for value in economy.get("ember_floor_grant_history", []):
+		if int(value) > 1 and not ember_floor_grant_history.has(int(value)):
+			ember_floor_grant_history.append(int(value))
+	ember_shop_floors.clear()
+	for value in economy.get("ember_shop_floors", []):
+		if int(value) > 0 and not ember_shop_floors.has(int(value)):
+			ember_shop_floors.append(int(value))
+	ember_card_battles.assign(_sanitize_ids(economy.get("ember_card_battles", [])))
+	ember_history.clear()
+	for value in economy.get("ember_history", []):
+		if value is Dictionary:
+			ember_history.append(value.duplicate(true))
+	ember_last_event = ember_history.back() if not ember_history.is_empty() else {}
 
 
 func _sanitize_phases(value: Array) -> Array[Dictionary]:

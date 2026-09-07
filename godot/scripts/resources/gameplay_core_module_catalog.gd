@@ -341,6 +341,10 @@ const MODULES := {
 		"path": "res://scripts/core/match_score_state.gd",
 		"label": "match score state",
 	},
+	"ember_run_life_state": {
+		"path": "res://scripts/core/ember_run_life_state.gd",
+		"label": "ember run life state",
+	},
 	"match_flow_controller": {
 		"path": "res://scripts/core/match_flow_controller.gd",
 		"label": "match flow controller",

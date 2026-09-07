@@ -399,6 +399,10 @@ func _merge_score_context(context: Dictionary, score_state: Object) -> void:
 		return
 	var score_snapshot: Dictionary = score_state.get_snapshot()
 	context["player_score"] = int(score_snapshot.get("player_score", 0))
+	context["boss_phase_score"] = int(score_snapshot.get("boss_phase_score", score_snapshot.get("player_score", 0)))
+	context["ember_mode"] = bool(score_snapshot.get("ember_mode", false))
+	context["match_finished"] = bool(score_snapshot.get("match_finished", false))
+	context["last_ember_both"] = bool(score_snapshot.get("last_ember_both", false))
 	context["boss_score"] = int(score_snapshot.get("boss_score", 0))
 	if score_state.has_method("is_player_in_danger"):
 		context["player_in_danger"] = bool(score_state.is_player_in_danger())

@@ -101,7 +101,11 @@ static func draw_scroll_contents(
 	)
 	var player_score: int = int(draw_context.get("player_score", 0))
 	var boss_score: int = int(draw_context.get("boss_score", 0))
-	var rating: int = StageClearResultSummaryBuilder.calculate_score_rating(player_score, boss_score)
+	var reward_snapshot: Dictionary = draw_context.get("stage_reward_snapshot", {})
+	var rating: int = StageClearResultSummaryBuilder.calculate_score_rating(
+		player_score, boss_score, bool(reward_snapshot.get("ember_mode", false)),
+		int(reward_snapshot.get("boss_ember", 0))
+	)
 	StageClearResultSummaryDrawHelper.draw_result_summary_strip(
 		canvas,
 		font,

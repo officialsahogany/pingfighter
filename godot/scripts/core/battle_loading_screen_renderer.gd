@@ -36,6 +36,9 @@ func build_snapshot(owner: Object, module_getter: Callable, context: Dictionary 
 	var progress := _resolve_progress(module_getter, warmup_finished, battle_initialized, stage_landing_intro_started)
 	if context.has("loading_progress"):
 		progress = clampf(float(context.get("loading_progress", progress)), 0.0, 1.0)
+	var score: Object = _get_module(module_getter, "match_score_state")
+	var ember_mode := score != null and score.has_method("is_ember_mode") and bool(score.is_ember_mode())
+	var ember: Object = _get_module(module_getter, "ember_run_life_state") if ember_mode else null
 	return {
 		"title": LanguageSettings.translate_text(str(context.get("loading_title", "스테이지 진입 준비 중"))),
 		"subtitle": LanguageSettings.translate_text(str(context.get("loading_subtitle", _build_subtitle(owner)))),
@@ -46,6 +49,8 @@ func build_snapshot(owner: Object, module_getter: Callable, context: Dictionary 
 		"progress": progress,
 		"tip_tier": _resolve_tip_tier(owner),
 		"tip_character": _resolve_tip_character(owner),
+		"ember_mode": ember_mode,
+		"ember_intro": ember != null and bool(ember.first_battle_intro),
 	}
 
 
@@ -94,7 +99,11 @@ func draw(
 		tip_character,
 		_elapsed_visible_seconds(),
 		true,
-		tip_start_slot
+		tip_start_slot,
+		{
+			"ember_mode": bool(snapshot.get("ember_mode", false)),
+			"ember_intro": bool(snapshot.get("ember_intro", false)),
+		}
 	)
 	_perf_end(perf_logger, "draw.loading.minimal_chrome", sample_start)
 	sample_start = _perf_begin(perf_logger)

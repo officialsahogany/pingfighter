@@ -47,9 +47,11 @@ var _victory_margin_game_audio: Object = null
 var _victory_margin_reward_audio_played := false
 var _victory_margin_finish_emitted := false
 var _final_victory_handoff_pending := false
+var _score_rules: Object = MatchScoreState.new()
 
 
 func reset() -> void:
+	_score_rules.reset()
 	_reset_victory_margin_transform()
 	active = false
 	timer = 0.0
@@ -88,6 +90,39 @@ func start(
 	timer = 0.0
 	animation_frame = 0
 	active = true
+	_score_rules.reset()
+	_score_rules.force_score(player_points, boss_points)
+	_score_rules.deuce_mode = deuce_mode
+	_score_rules.deuce_goal = deuce_goal
+
+
+func sync_score_rules(score: Object) -> void:
+	if score == null or not score.has_method("is_ember_mode") or not score.is_ember_mode():
+		return
+	_score_rules.configure_ember_goal(score.get_loss_goal(), score.get_win_goal())
+	_score_rules.force_score(player_points, boss_points)
+	win_goal = int(score.get_win_goal())
+	deuce_mode = false
+
+
+func is_ember_mode() -> bool:
+	return bool(_score_rules.is_ember_mode())
+
+
+func is_match_won() -> bool:
+	return bool(_score_rules.is_match_won())
+
+
+func is_player_defeated() -> bool:
+	return bool(_score_rules.is_player_defeated())
+
+
+func get_loss_goal() -> int:
+	return int(_score_rules.get_loss_goal())
+
+
+func is_last_ember_both() -> bool:
+	return bool(_score_rules.is_last_ember_both())
 
 
 func update_scoreboard(delta: float) -> int:
@@ -105,7 +140,7 @@ func update_scoreboard(delta: float) -> int:
 	if (
 		result == UPDATE_RESET_GAME
 		and last_scoring_side == "player"
-		and player_points > boss_points
+		and is_match_won()
 	):
 		# The process-side scoreboard driver defers this result until the next
 		# physics tick. Hold the fully settled scroll through that handoff so the
@@ -130,7 +165,8 @@ func start_victory_margin_transform(
 		not _final_victory_handoff_pending
 		or _victory_margin_transform_active
 		or last_scoring_side != "player"
-		or player_points <= boss_points
+		or not is_match_won()
+		or is_ember_mode()
 		or reward_amount != player_points - boss_points
 	):
 		return false
@@ -266,7 +302,7 @@ func get_overlay_alpha() -> float:
 
 
 func get_total_duration() -> float:
-	if pending_game_reset and player_points > boss_points:
+	if pending_game_reset and is_match_won():
 		return SCOREBOARD_FINAL_VICTORY_TOTAL_DURATION
 	return SCOREBOARD_TOTAL_DURATION
 

@@ -224,6 +224,8 @@ class MissingPriceShelfBuilder:
 
 
 func _init() -> void:
+	# Preserve this seven-point/gem economy fixture; ember rules have a separate seal.
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	call_deferred("_run")
 
 

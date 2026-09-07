@@ -1,4 +1,5 @@
 extends RefCounted
+const MatchScoreRules := preload("res://scripts/core/match_score_state.gd")
 
 # 2026-07-31 7점제 재보정: 3/5(60%) -> 4/7(57%).
 const SCORE_THRESHOLD := 4
@@ -76,16 +77,24 @@ func has_runtime_state() -> bool:
 
 
 func handle_score_event(score_result: Dictionary) -> void:
+	if MatchScoreRules.is_boss_phase_terminal(score_result):
+		trigger_armed = false
+		clear_round_transients()
+		return
 	if awakened or intro_done:
 		return
-	if int(score_result.get("player_score", 0)) >= SCORE_THRESHOLD:
+	if MatchScoreRules.boss_phase_trigger_score(score_result) >= SCORE_THRESHOLD:
 		trigger_armed = true
 
 
 func sync_trigger(context: Dictionary) -> void:
+	if MatchScoreRules.is_boss_phase_terminal(context):
+		trigger_armed = false
+		clear_round_transients()
+		return
 	if awakened or intro_done or trigger_armed:
 		return
-	if int(context.get("player_score", 0)) < SCORE_THRESHOLD:
+	if MatchScoreRules.boss_phase_trigger_score(context) < SCORE_THRESHOLD:
 		return
 	if bool(context.get("waiting_for_serve", false)) or not bool(context.get("ball_active", true)):
 		return

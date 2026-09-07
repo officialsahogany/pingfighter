@@ -223,7 +223,7 @@ func _clear_stage4_ponk_fx_after_victory(registry: Object, owner: Object) -> voi
 		scoreboard_state == null
 		or not scoreboard_state.has_method("get_player_points")
 		or not scoreboard_state.has_method("get_boss_points")
-		or int(scoreboard_state.get_player_points()) <= int(scoreboard_state.get_boss_points())
+		or not bool(scoreboard_state.is_match_won())
 	):
 		return
 	if (
@@ -382,7 +382,7 @@ func _try_start_victory_margin_transform(
 		if scoreboard_state.has_method("get_boss_points")
 		else 0
 	)
-	if player_points <= boss_points:
+	if not bool(scoreboard_state.is_match_won()):
 		return false
 	var reward_result: Dictionary = flow_owner.apply_victory_margin_reward(
 		player_points,
@@ -491,7 +491,7 @@ func _try_start_victory_loot_phase(registry: Object, owner: Object, reset_game_c
 		return false
 	var player_points: int = int(scoreboard_state.get_player_points())
 	var boss_points: int = int(scoreboard_state.get_boss_points()) if scoreboard_state.has_method("get_boss_points") else 0
-	if player_points <= boss_points:
+	if not bool(scoreboard_state.is_match_won()):
 		return false
 	var finish_callback := Callable(self, "_finish_victory_loot_phase").bind(registry, reset_game_callback, owner)
 	return bool(loot_state.start(owner, registry, player_points, boss_points, finish_callback))

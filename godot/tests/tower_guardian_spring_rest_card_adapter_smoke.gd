@@ -102,6 +102,8 @@ class CardDrawProbe:
 
 
 func _init() -> void:
+	# Preserve legacy campfire copy; the ember seal checks the new seven locales.
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	call_deferred("_run")
 
 

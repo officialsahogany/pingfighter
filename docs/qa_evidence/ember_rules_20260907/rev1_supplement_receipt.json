@@ -1,0 +1,414 @@
+{
+  "schema": 1,
+  "date_kst": "2026-09-08",
+  "branch": "codex/ember-run-life-rules-20260907",
+  "pre_supplement_tip": "fd1575e7b4314a0c23cee0d03cf513ba6f079c27",
+  "prepared_merge_parent": "b1aa3b84adf9f7c56a4bc9774245d0277c465b70",
+  "commit_state": "merge_prepared_no_new_commit_by_this_session",
+  "landing": false,
+  "pushed": false,
+  "verification_scope": "Before concurrent rev2 edits starting about 2026-09-08 05:22 KST. These results do not certify the evolving working tree.",
+  "focused_tests": [
+    "res://tests/ember_run_life_rules_smoke.gd",
+    "res://tests/tower_ascent_snapshot_recovery_smoke.gd",
+    "res://tests/tower_event_combat_lifecycle_smoke.gd",
+    "res://tests/feedback23_r1_static_cache_smoke.gd",
+    "res://tests/tower_ascent_run_state_smoke.gd",
+    "res://tests/tower_ascent_vertical_slice_smoke.gd",
+    "res://tests/victory_highlight_replay_smoke.gd",
+    "res://tests/victory_highlight_frame_product_smoke.gd",
+    "res://tests/battle_pre_intro_stage_input_router_owner_smoke.gd",
+    "res://tests/stutter_b_boot_warmup_smoke.gd",
+    "res://tests/stutter_f_victory_start_smoke.gd",
+    "res://tests/tower_ascent_map_generator_smoke.gd",
+    "res://tests/stage2_arachne_boss_port_smoke.gd",
+    "res://tests/stage2_molewang_boss_port_smoke.gd",
+    "res://tests/stage3_alice_boss_port_smoke.gd",
+    "res://tests/stage3_teddy_bear_boss_port_smoke.gd",
+    "res://tests/stage6_tetriser_crystal_shield_radius_pixel_smoke.gd",
+    "res://tests/stage7_akamu_awakening_state_refactor_smoke.gd",
+    "res://tests/match_flow_driver_smoke.gd"
+  ],
+  "focused_summary": {
+    "pass": 19,
+    "fail": 0,
+    "wrapper_exit": 0
+  },
+  "warning_scan": {
+    "gd_count": 37,
+    "warnings": 0,
+    "wrapper_exit": 0
+  },
+  "headless_load": {
+    "wrapper_exit": 0,
+    "graceful_shutdown": true
+  },
+  "harness": {
+    "wrapper_exit": 0,
+    "terminal": "agent harness verification: ok"
+  },
+  "ci_prepush_lockstep": {
+    "ci_unique": 437,
+    "prepush_unique": 437,
+    "symmetric_difference": [],
+    "full_suite_run": false
+  },
+  "reverse_legs": {
+    "terminal_guard_disabled": {
+      "wrapper_exit": 1,
+      "failed_tests": 1,
+      "errors": 12
+    },
+    "restore_histories_erased": {
+      "wrapper_exit": 1,
+      "failed_tests": 2,
+      "errors": 5
+    },
+    "cache_flag_constant": {
+      "wrapper_exit": 1,
+      "failed_tests": 1,
+      "errors": 68
+    }
+  },
+  "fake_inventory": {
+    "count": 63,
+    "matches_prior_rev1_inventory": true,
+    "all_fakes_executed": false
+  },
+  "vulkan_qa": {
+    "wrapper_exit": 0,
+    "checks": [
+      {
+        "accepted": true,
+        "label": "rev1 ember prewarmed before Tower preparation"
+      },
+      {
+        "accepted": true,
+        "label": "F5 without run token keeps seven points"
+      },
+      {
+        "accepted": true,
+        "label": "Tower battle entry"
+      },
+      {
+        "accepted": true,
+        "label": "rev1 full draw deps hold live ember projection"
+      },
+      {
+        "accepted": true,
+        "label": "rev1 selected draw deps hold live ember projection"
+      },
+      {
+        "accepted": true,
+        "label": "floor one representative seeded goal"
+      },
+      {
+        "accepted": true,
+        "label": "3:4 confirmed victory and carry"
+      },
+      {
+        "accepted": true,
+        "label": "Vulkan 01_score_3_4.png"
+      },
+      {
+        "accepted": true,
+        "label": "victory presentation entry"
+      },
+      {
+        "accepted": true,
+        "label": "3:4 reward cards active"
+      },
+      {
+        "accepted": true,
+        "label": "capacity card visible"
+      },
+      {
+        "accepted": true,
+        "label": "Vulkan 02_capacity_card.png"
+      },
+      {
+        "accepted": true,
+        "label": "input router purchases capacity only"
+      },
+      {
+        "accepted": true,
+        "label": "input router cards to route"
+      },
+      {
+        "accepted": true,
+        "label": "Vulkan 03_route_pickup.png"
+      },
+      {
+        "accepted": true,
+        "label": "route ember contact plus one"
+      },
+      {
+        "accepted": true,
+        "label": "confirmed arrival floor_01_expansion_route_01_lane_02"
+      },
+      {
+        "accepted": true,
+        "label": "purify plus two"
+      },
+      {
+        "accepted": true,
+        "label": "Vulkan 04_purify.png"
+      },
+      {
+        "accepted": true,
+        "label": "confirmed arrival floor_02_route_01_lane_01"
+      },
+      {
+        "accepted": true,
+        "label": "shop 1000 gold plus one"
+      },
+      {
+        "accepted": true,
+        "label": "Vulkan 05_shop.png"
+      },
+      {
+        "accepted": true,
+        "label": "confirmed arrival floor_02_gatekeeper"
+      },
+      {
+        "accepted": true,
+        "label": "floor two heal clamps once"
+      },
+      {
+        "accepted": true,
+        "label": "second battle configures carried ember"
+      },
+      {
+        "accepted": true,
+        "label": "second battle retains max and current"
+      },
+      {
+        "accepted": true,
+        "label": "zero ember defeat"
+      },
+      {
+        "accepted": true,
+        "label": "three gems cannot continue ember defeat"
+      },
+      {
+        "accepted": true,
+        "label": "Vulkan 06_defeat.png"
+      },
+      {
+        "accepted": true,
+        "label": "same path seven point economy replay"
+      },
+      {
+        "accepted": true,
+        "label": "flag off six points incomplete"
+      },
+      {
+        "accepted": true,
+        "label": "flag off seventh point wins"
+      },
+      {
+        "accepted": true,
+        "label": "six captures complete"
+      }
+    ],
+    "captures": 6,
+    "priority_gate": {
+      "priority": "BelowNormal",
+      "pid": 12248,
+      "utc": "2026-09-07T20:13:15.8018247Z"
+    },
+    "companion_before_count": 5,
+    "performance_accepted": false,
+    "production_shutdown_certified": false
+  },
+  "samples_only_ember_clear": {
+    "wrapper_exit": 0,
+    "arguments": [
+      "--mode=clear",
+      "--stage=1",
+      "--seconds=1",
+      "--ember-rules",
+      "--diagnose-clear",
+      "--samples-only"
+    ],
+    "samples_only": true,
+    "measurement_flags": [
+      "battle_perf_log",
+      "battle_perf_samples"
+    ],
+    "entry_rules": {
+      "boss_phase_score": 0,
+      "boss_score": 0,
+      "deuce_goal": 8,
+      "deuce_mode": false,
+      "ember_mode": true,
+      "last_ember_both": false,
+      "loss_goal": 7,
+      "match_finished": false,
+      "match_won": false,
+      "player_defeated": false,
+      "player_score": 0,
+      "win_goal": 4
+    },
+    "clear_rules": {
+      "boss_phase_score": 7,
+      "boss_score": 0,
+      "deuce_goal": 8,
+      "deuce_mode": false,
+      "ember_mode": true,
+      "last_ember_both": false,
+      "loss_goal": 7,
+      "match_finished": true,
+      "match_won": true,
+      "player_defeated": false,
+      "player_score": 4,
+      "win_goal": 4
+    },
+    "priority_gate": {
+      "priority": "BelowNormal",
+      "pid": 30404,
+      "utc": "2026-09-07T20:19:22.0005404Z"
+    },
+    "performance_accepted": false
+  },
+  "baseline_failures": {
+    "prior_rev1_report_not_rerun_here": [
+      "tower_ascent_rest_node_smoke:40",
+      "tower_reward_pick_upgrade_rework_smoke:3"
+    ],
+    "reproduced_this_session": {
+      "test": "stage4_ponk_illusion_ripple_smoke",
+      "base": "1bf183cbc",
+      "errors": 37,
+      "exact_error_text_match": true
+    }
+  },
+  "artifacts": {
+    ".godot/ember_rev1_supplement_final_smokes.txt": {
+      "sha256": "6c48bcb19c4b3bdca3854539630325ce1f7afe90c2d8afe535b7f213acd60fcf",
+      "smoke_summary": [
+        "PASS=19 FAIL=0 TOTAL=19\r"
+      ],
+      "error_count": 0
+    },
+    ".godot/ember_rev1_supplement_red_phase.txt": {
+      "sha256": "f9174abf1a041e2b0cb85320e63a936a13e25cb3666f42aad6481c3d8c6b95b0",
+      "smoke_summary": [
+        "PASS=0 FAIL=1 TOTAL=1\r"
+      ],
+      "error_count": 12
+    },
+    ".godot/ember_rev1_supplement_red_restore.txt": {
+      "sha256": "cc83293719e2da9ee32ba4387b7a9388666e778dedbe6e37793db4168066f081",
+      "smoke_summary": [
+        "PASS=0 FAIL=2 TOTAL=2\r"
+      ],
+      "error_count": 5
+    },
+    ".godot/ember_rev1_supplement_red_cache.txt": {
+      "sha256": "8e7c1b312ab7fb0808eec314fc79c21bc57917fdd3f72123d77522c674588494",
+      "smoke_summary": [
+        "PASS=0 FAIL=1 TOTAL=1\r"
+      ],
+      "error_count": 68
+    },
+    ".godot/ember_rev1_supplement_warnings_final.txt": {
+      "sha256": "fccf621c733cf2ffad3add01a3a4a03dd45ba435df2a750f4001d962fba48668",
+      "smoke_summary": [],
+      "error_count": 0
+    },
+    ".godot/ember_rev1_supplement_load.txt": {
+      "sha256": "ebde7ae770b7c4dc170e7bec227f83ed13baad874f7063190604f37a72396d82",
+      "smoke_summary": [],
+      "error_count": 0
+    },
+    ".godot/ember_rev1_supplement_harness.txt": {
+      "sha256": "76f20a8de2b84787051084c62dd98b4f204b355a743c16d8febacefb43349f8e",
+      "smoke_summary": [],
+      "error_count": 0
+    },
+    ".godot/ember_rev1_supplement_windowed.txt": {
+      "sha256": "9ac307556ab882714bf3f269fe81c004a4679748b1a77a5e640d2bc8b2000a09",
+      "smoke_summary": [],
+      "error_count": 0
+    },
+    ".godot/ember_rev1_supplement_samplesonly.txt": {
+      "sha256": "b81b61b6fcb7f521ae291007b8ee258d569814236002832ccb1bf151bb000993",
+      "smoke_summary": [],
+      "error_count": 0
+    },
+    ".godot/ember_rev1_supplement_phase_initial.txt": {
+      "sha256": "dc9d7efeadf7f850ded1bcbe8dc0472160c27d815be7aede7dffc8e2dafcfff9",
+      "smoke_summary": [
+        "PASS=4 FAIL=1 TOTAL=5\r"
+      ],
+      "error_count": 37
+    },
+    "godot/.godot/codex_captures/stutter_f_probe_ember_rules_4016_20260907201307661/run.json": {
+      "sha256": "df372aac0cc8cd0e8d94f2b0c4ec489ccf4e5199bfbd0158f44ef97c1ec44697"
+    },
+    "godot/.godot/codex_captures/stutter_f_probe_ember_rules_4016_20260907201307661/battle.json": {
+      "sha256": "6222a25993741bf582760e7bb2c438dd57fd493a5e2a4d33b054a40b7d86d7cb"
+    },
+    "godot/.godot/codex_captures/stutter_f_probe_ember_rules_4016_20260907201307661/retirement.json": {
+      "sha256": "68eb79ed71ac3ec948a4bca044ccabed728c827b155dd880ee9d897f1b8d744b"
+    },
+    "godot/.godot/codex_captures/stutter_f_probe_battle_33772_20260907201905264/run.json": {
+      "sha256": "5410120b98b0d31780038ac68e5844149826d3421cc3a6ea12fd516f4b5a1897"
+    },
+    "godot/.godot/codex_captures/stutter_f_probe_battle_33772_20260907201905264/battle.json": {
+      "sha256": "d8c728650bd2c44dd0f4dae467ba1c863903d89a7b6667ba6523fd4e30671a4a"
+    },
+    "godot/.godot/codex_captures/stutter_f_probe_battle_33772_20260907201905264/retirement.json": {
+      "sha256": "68eb79ed71ac3ec948a4bca044ccabed728c827b155dd880ee9d897f1b8d744b"
+    },
+    "godot/.godot/codex_captures/stutter_f_probe_ember_rules_4016_20260907201307661/01_score_3_4.png": {
+      "sha256": "aa10ecab463f9936cc6fdceb849a041ca837f824594157a694e8ee847261fe6f",
+      "size": [
+        2020,
+        1246
+      ],
+      "visually_inspected": true
+    },
+    "godot/.godot/codex_captures/stutter_f_probe_ember_rules_4016_20260907201307661/02_capacity_card.png": {
+      "sha256": "275adaf0e2337747c1c18f9c771ccb9caa4bf06ac33b753c5b31f2e307ceb640",
+      "size": [
+        2020,
+        1246
+      ],
+      "visually_inspected": true
+    },
+    "godot/.godot/codex_captures/stutter_f_probe_ember_rules_4016_20260907201307661/03_route_pickup.png": {
+      "sha256": "da89ffc1533c6a101437a9d9ecab6c2fd953f55c85aa78bee4243a91cd8f6ba9",
+      "size": [
+        2020,
+        1246
+      ],
+      "visually_inspected": true
+    },
+    "godot/.godot/codex_captures/stutter_f_probe_ember_rules_4016_20260907201307661/04_purify.png": {
+      "sha256": "4741443fcca27d9b459594827a20d6416a882dda708d40044e70222b9f19d36e",
+      "size": [
+        2020,
+        1246
+      ],
+      "visually_inspected": true
+    },
+    "godot/.godot/codex_captures/stutter_f_probe_ember_rules_4016_20260907201307661/05_shop.png": {
+      "sha256": "61a4b8c4a83e8ed85845cca8baa642967127d09864e9e2ec96e88e2984c36456",
+      "size": [
+        2020,
+        1246
+      ],
+      "visually_inspected": true
+    },
+    "godot/.godot/codex_captures/stutter_f_probe_ember_rules_4016_20260907201307661/06_defeat.png": {
+      "sha256": "c541dec0ab033361caa91d74973af27e731b324a77c244201c61598cb3128e51",
+      "size": [
+        2020,
+        1246
+      ],
+      "visually_inspected": true
+    }
+  }
+}

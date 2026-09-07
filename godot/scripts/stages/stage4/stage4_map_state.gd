@@ -65,9 +65,13 @@ func handle_score_event(scoring_side: String, score_result: Dictionary, deps: Di
 	var ponk_skill_state: Object = _get_stage4_event(deps, "stage4_ponk_skill_state")
 	if ponk_skill_state != null and ponk_skill_state.has_method("handle_score_event"):
 		ponk_skill_state.handle_score_event(scoring_side, score_result, deps)
+	if preload("res://scripts/core/match_score_state.gd").is_boss_phase_terminal(score_result):
+		destruction_pending_next_round = false
+		return
 	if _is_destruction_started(deps):
 		return
-	if int(score_result.get("player_score", 0)) == PLAYER_SCORE_DESTRUCTION_TRIGGER:
+	var ember_threshold_crossed := bool(score_result.get("ember_mode", false)) and int(score_result.get("boss_phase_score", 0)) >= PLAYER_SCORE_DESTRUCTION_TRIGGER and not bool(score_result.get("match_finished", false))
+	if ember_threshold_crossed or (not bool(score_result.get("ember_mode", false)) and int(score_result.get("player_score", 0)) == PLAYER_SCORE_DESTRUCTION_TRIGGER):
 		destruction_pending_next_round = true
 
 

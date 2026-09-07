@@ -1,4 +1,5 @@
 extends RefCounted
+const MatchScoreRules := preload("res://scripts/core/match_score_state.gd")
 
 # Stage 6 Tetriser crystal shield boss skill.
 # Source parity: pillar_tetriser.py CrystalShieldSystem / CrystalShieldBlock.
@@ -40,6 +41,9 @@ func reset(clear_match_state: bool = false) -> void:
 
 
 func update(delta: float, context: Dictionary) -> Dictionary:
+	if MatchScoreRules.is_boss_phase_terminal(context):
+		reset(true)
+		return get_update_result()
 	if int(context.get("current_stage", STAGE_ID)) != STAGE_ID:
 		reset(true)
 		return get_update_result()
@@ -170,7 +174,7 @@ func debug_start(boss_center: Vector2 = DEFAULT_BOSS_POS + DEFAULT_BOSS_SIZE * 0
 func _maybe_schedule_from_score(context: Dictionary) -> void:
 	if score_trigger_consumed:
 		return
-	var player_score: int = int(context.get("player_score", -1))
+	var player_score: int = MatchScoreRules.boss_phase_trigger_score(context)
 	if player_score < TRIGGER_PLAYER_SCORE:
 		return
 	schedule_activation()

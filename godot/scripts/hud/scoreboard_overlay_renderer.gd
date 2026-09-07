@@ -159,7 +159,8 @@ func draw(
 			overtime_mode,
 			victory_goal,
 			overtime_entry,
-			scoreboard_timer
+			scoreboard_timer,
+			hud_state.has_method("is_ember_mode") and bool(hud_state.is_ember_mode())
 		)
 	_perf_end(perf_logger, "scoreboard.overlay.footer", sample_start)
 
@@ -239,6 +240,8 @@ func _get_scoreboard_timer(hud_state) -> float:
 func is_player_stage_clear(hud_state) -> bool:
 	if hud_state == null:
 		return false
+	if hud_state.has_method("is_match_won"):
+		return bool(hud_state.is_match_won())
 	if not hud_state.has_method("has_pending_game_reset") or not bool(hud_state.has_pending_game_reset()):
 		return false
 	if _get_scoring_side(hud_state) != "player":
@@ -273,6 +276,8 @@ func resolve_score_column_alpha_scale(
 
 
 func resolve_overtime_mode(hud_state, player_points: int, boss_points: int) -> bool:
+	if hud_state != null and hud_state.has_method("is_ember_mode") and hud_state.is_ember_mode():
+		return bool(hud_state.is_last_ember_both())
 	if hud_state != null and hud_state.has_method("is_deuce_mode"):
 		return bool(hud_state.is_deuce_mode())
 	if hud_state != null and hud_state.has_method("get_deuce_mode"):
@@ -291,6 +296,8 @@ func resolve_victory_goal(
 	boss_points: int,
 	_win_goal: int = MatchScoreState.WIN_GOAL
 ) -> int:
+	if hud_state != null and hud_state.has_method("is_ember_mode") and hud_state.is_ember_mode():
+		return int(hud_state.get_win_goal())
 	if not resolve_overtime_mode(hud_state, player_points, boss_points):
 		return MatchScoreState.WIN_GOAL
 	if hud_state != null and hud_state.has_method("get_deuce_goal"):
@@ -319,6 +326,10 @@ func resolve_boss_alpha_scale(hud_state) -> float:
 func _get_leading_side_from_state(hud_state) -> String:
 	if hud_state == null:
 		return ""
+	if hud_state.has_method("is_match_won") and hud_state.is_match_won():
+		return "player"
+	if hud_state.has_method("is_player_defeated") and hud_state.is_player_defeated():
+		return "boss"
 	if not hud_state.has_method("get_player_points") or not hud_state.has_method("get_boss_points"):
 		return ""
 	return resolve_leading_side(

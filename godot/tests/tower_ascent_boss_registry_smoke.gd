@@ -52,6 +52,8 @@ class FakeBattleOwner:
 
 
 func _init() -> void:
+	# Preserve this seven-point/gem economy fixture; ember rules have a separate seal.
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	_verify_canonical_floor_pools_and_standins()
 	_verify_ported_slots_route_into_battle_selection()
 	_verify_generated_boss_nodes_are_registry_driven()

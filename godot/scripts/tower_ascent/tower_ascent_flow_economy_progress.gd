@@ -1,5 +1,7 @@
 extends "res://scripts/tower_ascent/tower_ascent_flow_map_progress.gd"
 
+var _ember_battle_state: Object = null
+
 const TowerTrainingTimingJudgmentPolicy := preload(
 	"res://scripts/tower_ascent/tower_training_timing_judgment_policy.gd"
 )
@@ -13,6 +15,26 @@ var _tower_shop_active_item_catalog: Object = TowerShopActiveItemCatalog.new()
 
 func get_run_state_snapshot() -> Dictionary:
 	return _run_state.export_economy()
+
+
+func configure_ember_battle(registry: Object) -> bool:
+	if registry == null or not TowerAscentFeatureFlags.is_ember_rules_enabled() or not _run_state.has_started():
+		return false
+	var node: Dictionary = _get_node(_current_node_id)
+	if node.is_empty():
+		return false
+	var score: Object = registry.get_instance("match_score_state")
+	var ember: Object = registry.get_instance("ember_run_life_state")
+	if score == null or ember == null or _run_state.get_ember() <= 0:
+		return false
+	score.configure_ember_goal(_run_state.get_ember(), TowerAscentTuning.ember_for_node(node))
+	ember.begin_battle(_run_state, score)
+	_ember_battle_state = ember
+	return true
+
+
+func get_ember_run_state() -> Object:
+	return _run_state
 
 
 func collect_gold(amount: int) -> Dictionary:
@@ -112,7 +134,10 @@ func apply_victory_margin_reward(player_score: int, boss_score: int) -> Dictiona
 		return {"accepted": false, "applied": false, "reason": "feature_disabled"}
 	if not _prepared or _prepared_resolution_id.is_empty():
 		return {"accepted": false, "applied": false, "reason": "combat_unprepared"}
-	if player_score <= boss_score:
+	if _ember_battle_state != null:
+		_ember_battle_state.sync()
+	var ember_active := _ember_battle_state != null and bool(_ember_battle_state.rules_active)
+	if (ember_active and _ember_battle_state.boss_current > 0) or (not ember_active and player_score <= boss_score):
 		return {
 			"accepted": true,
 			"applied": false,
@@ -126,6 +151,8 @@ func apply_victory_margin_reward(player_score: int, boss_score: int) -> Dictiona
 		player_score,
 		boss_score
 	)
+	if ember_active:
+		amount = int(_ember_battle_state.get_clear_bonus())
 	var resolution_id := "%s:victory_margin_muhon" % _prepared_resolution_id
 	var result: Dictionary = _node_action_transaction.apply_once(
 		resolution_id,
@@ -195,14 +222,21 @@ func apply_reward_pick_purchase(
 		normalized_cost
 	)
 	var effective_cost := int(waiver.get("effective_cost", maxi(0, cost)))
+	var grant := effect_callback
+	var rollback := rollback_callback
+	if str(choice.get("reward_pick_kind", "")) == "ember_capacity":
+		if not _run_state.can_buy_ember_card(_prepared_resolution_id):
+			return {"accepted": false, "applied": false, "reason": "ember_card_unavailable"}
+		grant = Callable(_run_state, "grant_ember_card").bind(_prepared_resolution_id)
+		rollback = Callable(_run_state, "restore_ember_state").bind(_run_state.export_economy())
 	var result: Dictionary = _node_action_transaction.apply_once(
 		resolution_id,
 		{"muhon": effective_cost},
 		{},
 		_run_state,
 		_resolution_ids,
-		effect_callback,
-		rollback_callback
+		grant,
+		rollback
 	)
 	var waiver_applied := (
 		bool(waiver.get("waived", false))
@@ -437,7 +471,11 @@ func _build_shop_actions() -> Array[Dictionary]:
 		var price := maxi(0, int(stock.get("price", 0)))
 		var affordable := int(balances.get("gold", 0)) >= price
 		var enabled := not sold and affordable
+		if str(stock.get("kind", "")) == "ember":
+			enabled = enabled and _run_state.can_buy_shop_ember(_current_shop_floor_number())
 		var unavailable_reason := ""
+		if str(stock.get("kind", "")) == "ember" and not _run_state.can_buy_shop_ember(_current_shop_floor_number()):
+			unavailable_reason = preload("res://scripts/tower_ascent/ember_localization.gd").text(5 if _run_state.get_ember() >= _run_state.get_ember_max() else 6)
 		if sold:
 			unavailable_reason = TowerAscentNodeModalLocalization.text(
 				TowerAscentNodeModalLocalization.KEY_SHOP_SOLD_OUT
@@ -651,6 +689,9 @@ func _execute_shop_purchase(stock_id: String, requested_resolution_id: String = 
 	var item_name := str(stock.get("item_name", ""))
 	var effect_callback := Callable(self, "_grant_shop_active_item").bind(item_name)
 	var rollback_callback := Callable(self, "_rollback_shop_active_item").bind(item_name)
+	if stock_kind == "ember":
+		effect_callback = Callable(_run_state, "grant_shop_ember").bind(_current_shop_floor_number())
+		rollback_callback = Callable(_run_state, "restore_ember_state").bind(_run_state.export_economy())
 	var resolution_id := requested_resolution_id.strip_edges()
 	if resolution_id.is_empty():
 		resolution_id = _make_resolution_id(
@@ -686,10 +727,11 @@ func _execute_shop_purchase(stock_id: String, requested_resolution_id: String = 
 	}
 	_purchase_history.append(purchase)
 	var active_items: Array = _build_state.get("active_items", [])
-	active_items.append({
-		"item_name": item_name,
-		"node_resolution_id": resolution_id,
-	})
+	if stock_kind != "ember":
+		active_items.append({
+			"item_name": item_name,
+			"node_resolution_id": resolution_id,
+		})
 	_build_state["active_items"] = active_items
 	_sync_owner_chance_gems(_active_owner)
 	var purchased_name := str(stock.get("display_name", item_name))

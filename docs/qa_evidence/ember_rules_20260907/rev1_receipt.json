@@ -1,0 +1,2041 @@
+{
+  "branch": "codex/ember-run-life-rules-20260907",
+  "candidate_parent": "c14b40e3686b243e595cfd546146485636604df9",
+  "original_base": "1bf183cbced0a47358cff82b3cf46c2e36f8a9e9",
+  "merged_head": "486f737deca23030865ed2d56ba151b730619efc",
+  "main_head_observed_before_commit": "b1aa3b84adf9f7c56a4bc9774245d0277c465b70",
+  "post_pin_main_drift_merged": false,
+  "candidate_only": true,
+  "integrated_or_pushed": false,
+  "landing_order": "control tower decides",
+  "performance_accepted": false,
+  "rev1_source_sha256": {
+    "godot/scripts/core/battle_draw_scene_context.gd": "c6e001103d50de2295ba7c3e764329c5282a86341c31c2d46e4e629b1ff06b1b",
+    "godot/scripts/core/battle_loading_screen_renderer.gd": "1ded18ebd14b52e5258e4d0c0d55f64bff6bacac22f12354d42b29fde9977c25",
+    "godot/scripts/core/battle_loading_stained_glass_host.gd": "9936a5aabde5fa8e38f83a650341eebdaf5fae090bf8ee15c100c4cf3cb825af",
+    "godot/scripts/core/battle_loading_tips.gd": "d07d5f73759ef92c01ef948772601b7bc269c079b36ba30efb17ea49a926cc86",
+    "godot/scripts/core/loading_cameo_catalog.gd": "eebfb40d4086fd4e74a6565cdf8903b17f172547b2a1f3fb7abfa35ff3c5e416",
+    "godot/scripts/tower_ascent/tower_ascent_flow_map_overlay_runtime.gd": "b226cf83ca33c471fb78e3db907aece07faa11c45e0b94ca940d5f264243bccc",
+    "godot/scripts/tower_ascent/tower_ascent_flow_map_progress.gd": "35a8ce1b28ad459c800fb239712c5ccf99f05a4521f246c63430b03a4fb778c9",
+    "godot/scripts/tower_ascent/tower_ascent_flow_runtime.gd": "9454442f87b45f76e2c5bc5e4b5eaa901e9f5890fe54f2ef2ec035d29b0537aa",
+    "godot/scripts/tower_ascent/tower_ascent_flow_state.gd": "72770c72637a19fe9dafec5f4c5ab046445263286657dd3c935c65d4ab0caf32",
+    "godot/tests/battle_pre_intro_stage_input_router_owner_smoke.gd": "1863543e44d1ae6ecb743c43f26dd58a2ae4dbddf6055701316158c168a19eb2",
+    "godot/tests/ember_run_life_rules_smoke.gd": "9cb4bfb4fd9b2897aeb276ccb5cbbd34c69a96a34f14b344f5970fe4322c647a",
+    "godot/tests/tower_ascent_run_state_smoke.gd": "bf145798674af3f0e77dcf2fdf198a57284345b6c6f8000dcea011d027e31b97",
+    "godot/tests/tower_ascent_vertical_slice_smoke.gd": "dabddbd353ab67e7ac06a99e7a5b26abdc5e497358845f0d22ea8142db616c40",
+    "godot/tests/tower_floor_entry_title_production_smoke.gd": "19cd5ef54d0be115083218fb8aac6e48719da2ae1d860d76f71ed72a16383240",
+    "godot/tests/victory_highlight_frame_product_smoke.gd": "01d776d89bfa075bc7a7032739fe332e1929c8278cd901b01e06b12e7a140fae",
+    "godot/tests/victory_highlight_replay_smoke.gd": "1217fec222fd25ac847b627ac0ccb274cb979274920016f7caccadf7724e9427",
+    "godot/tools/ember_run_life_production_qa.gd": "e1b01ecf582d9742a7bcb21765b9fe3dfcacb3de378ef4a69b91f595d0e28518",
+    "godot/tools/feedback23_c_production_qa.gd": "6d2c389ff68e43d31260267d2045605cd20fbd995bc44c7c09e54857950301f8",
+    "godot/tools/run_feedback23_c_rev1_validation.ps1": "d24c5c2942058061d3431e47ecd813a073c190aa96b7f0dba7c0e5c48735c3b2"
+  },
+  "protected_functions": {
+    "handle_round_restart": {
+      "unchanged": true,
+      "sha256": "e91ca57de80c643a9b735b55be6dc367b8bf4485925f31dbaf996eecb606a892"
+    },
+    "_get_match_flow_deps": {
+      "unchanged": true,
+      "sha256": "187f6deef259f7edd90e0edd14d7d43b8cb720ad4fce55892c36d56cc00d85f0"
+    }
+  },
+  "match_event_driver_unchanged_from_candidate": true,
+  "fake_inventory": [
+    {
+      "path": "godot/tests/battle_defeat_flow_resolver_owner_smoke.gd",
+      "line": 19,
+      "name": "FakeScoreboard",
+      "methods": [
+        "get_player_points",
+        "get_boss_points",
+        "get_win_goal",
+        "get_last_scoring_side"
+      ]
+    },
+    {
+      "path": "godot/tests/battle_pre_intro_stage_input_router_owner_smoke.gd",
+      "line": 20,
+      "name": "FakeScoreState",
+      "methods": [
+        "get_win_goal",
+        "force_score"
+      ]
+    },
+    {
+      "path": "godot/tests/battle_pre_intro_stage_input_router_owner_smoke.gd",
+      "line": 33,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "start"
+      ]
+    },
+    {
+      "path": "godot/tests/battle_result_prewarm_frame_coordinator_owner_smoke.gd",
+      "line": 14,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "is_active",
+        "get_timer",
+        "get_player_points",
+        "get_boss_points",
+        "get_win_goal",
+        "has_pending_game_reset"
+      ]
+    },
+    {
+      "path": "godot/tests/battle_scene_frame_controller_draw_order_smoke.gd",
+      "line": 142,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "is_active",
+        "get_timer",
+        "get_player_points",
+        "get_boss_points",
+        "get_win_goal",
+        "has_pending_game_reset"
+      ]
+    },
+    {
+      "path": "godot/tests/battle_scene_stage_transition_loading_smoke.gd",
+      "line": 29,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "get_last_scoring_side"
+      ]
+    },
+    {
+      "path": "godot/tests/battle_scene_update_driver_scoreboard_defer_smoke.gd",
+      "line": 36,
+      "name": "FakeScoreboardDriver",
+      "methods": [
+        "dispatch_pending_scoreboard_result"
+      ]
+    },
+    {
+      "path": "godot/tests/blacksmith_player_sprite_port_smoke.gd",
+      "line": 358,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "_init",
+        "is_active",
+        "get_last_scoring_side",
+        "get_player_points",
+        "get_boss_points",
+        "get_timer"
+      ]
+    },
+    {
+      "path": "godot/tests/commando_resource_sprite_smoke.gd",
+      "line": 159,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "_init",
+        "is_active",
+        "get_last_scoring_side",
+        "get_player_points",
+        "get_boss_points",
+        "get_timer"
+      ]
+    },
+    {
+      "path": "godot/tests/defeat_settlement_screen_smoke.gd",
+      "line": 43,
+      "name": "FakeScoreState",
+      "methods": [
+        "get_snapshot"
+      ]
+    },
+    {
+      "path": "godot/tests/demo_stage_progression_smoke.gd",
+      "line": 50,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "get_last_scoring_side"
+      ]
+    },
+    {
+      "path": "godot/tests/effects_audio_round_boundary_smoke.gd",
+      "line": 8,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "_init",
+        "is_active"
+      ]
+    },
+    {
+      "path": "godot/tests/horn_strawberry_round_boundary_smoke.gd",
+      "line": 104,
+      "name": "FakeScoreState",
+      "methods": [
+        "reset",
+        "score_for",
+        "would_score_finish"
+      ]
+    },
+    {
+      "path": "godot/tests/horn_strawberry_round_boundary_smoke.gd",
+      "line": 150,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "reset",
+        "trigger_top_mini_sparkle",
+        "start"
+      ]
+    },
+    {
+      "path": "godot/tests/lingpet_duration_round_transition_smoke.gd",
+      "line": 11,
+      "name": "FakeScoreState",
+      "methods": [
+        "score_for",
+        "would_score_finish"
+      ]
+    },
+    {
+      "path": "godot/tests/lingpet_duration_round_transition_smoke.gd",
+      "line": 42,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "trigger_top_mini_sparkle",
+        "start"
+      ]
+    },
+    {
+      "path": "godot/tests/match_flow_controller_deps_smoke.gd",
+      "line": 8,
+      "name": "FakeScoreEventController",
+      "methods": [
+        "handle_score_event"
+      ]
+    },
+    {
+      "path": "godot/tests/match_flow_controller_deps_smoke.gd",
+      "line": 30,
+      "name": "FakeScoreboardFlowController",
+      "methods": [
+        "update_scoreboard"
+      ]
+    },
+    {
+      "path": "godot/tests/match_flow_driver_smoke.gd",
+      "line": 184,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "update_scoreboard",
+        "get_player_points",
+        "get_boss_points",
+        "get_win_goal",
+        "is_match_won",
+        "get_last_scoring_side"
+      ]
+    },
+    {
+      "path": "godot/tests/match_flow_driver_smoke.gd",
+      "line": 409,
+      "name": "FakeTowerScoreboardState",
+      "methods": [
+        "get_player_points",
+        "get_boss_points",
+        "is_match_won",
+        "is_victory_margin_transform_active",
+        "start_victory_margin_transform"
+      ]
+    },
+    {
+      "path": "godot/tests/match_score_event_controller_smoke.gd",
+      "line": 10,
+      "name": "FakeScoreState",
+      "methods": [
+        "score_for"
+      ]
+    },
+    {
+      "path": "godot/tests/match_score_event_controller_smoke.gd",
+      "line": 28,
+      "name": "FakeCancelableScoreState",
+      "methods": [
+        "score_for",
+        "would_score_finish"
+      ]
+    },
+    {
+      "path": "godot/tests/match_score_event_controller_smoke.gd",
+      "line": 64,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "trigger_top_mini_sparkle",
+        "start"
+      ]
+    },
+    {
+      "path": "godot/tests/match_scoreboard_flow_controller_smoke.gd",
+      "line": 12,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "_init",
+        "update_scoreboard"
+      ]
+    },
+    {
+      "path": "godot/tests/odins_eye_actor_context_merge_smoke.gd",
+      "line": 82,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "trigger_top_mini_sparkle",
+        "start"
+      ]
+    },
+    {
+      "path": "godot/tests/odins_eye_audio_smoke.gd",
+      "line": 23,
+      "name": "FakeScoreState",
+      "methods": [
+        "get_snapshot"
+      ]
+    },
+    {
+      "path": "godot/tests/odins_eye_audio_smoke.gd",
+      "line": 30,
+      "name": "FakeScoreOwner",
+      "methods": [
+        "_get",
+        "_set"
+      ]
+    },
+    {
+      "path": "godot/tests/odins_eye_audio_smoke.gd",
+      "line": 58,
+      "name": "FakeScoreRegistry",
+      "methods": [
+        "get_instance",
+        "get_cached_instance"
+      ]
+    },
+    {
+      "path": "godot/tests/odins_eye_chance_gem_floor_smoke.gd",
+      "line": 29,
+      "name": "FakeScoreState",
+      "methods": [
+        "would_score_finish",
+        "get_snapshot",
+        "score_for"
+      ]
+    },
+    {
+      "path": "godot/tests/odins_eye_chance_gem_floor_smoke.gd",
+      "line": 57,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "trigger_top_mini_sparkle",
+        "start",
+        "get_player_points",
+        "get_boss_points",
+        "get_win_goal",
+        "get_last_scoring_side"
+      ]
+    },
+    {
+      "path": "godot/tests/odins_eye_revival_penalty_smoke.gd",
+      "line": 75,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "trigger_top_mini_sparkle",
+        "start"
+      ]
+    },
+    {
+      "path": "godot/tests/pandora_legacy_port_smoke.gd",
+      "line": 52,
+      "name": "FakeScoreboard",
+      "methods": [
+        "update_scoreboard"
+      ]
+    },
+    {
+      "path": "godot/tests/scoreboard_top_mini_retained_host_smoke.gd",
+      "line": 72,
+      "name": "FakeTransitionScoreboardRenderer",
+      "methods": [
+        "set_top_mini_visible"
+      ]
+    },
+    {
+      "path": "godot/tests/scoreboard_top_mini_retained_host_smoke.gd",
+      "line": 111,
+      "name": "FakeScoreState",
+      "methods": [
+        "get_snapshot",
+        "would_score_finish",
+        "is_player_in_danger"
+      ]
+    },
+    {
+      "path": "godot/tests/scoreboard_top_mini_stakes_director_smoke.gd",
+      "line": 14,
+      "name": "FakeScoreState",
+      "methods": [
+        "get_snapshot",
+        "would_score_finish",
+        "is_player_in_danger"
+      ]
+    },
+    {
+      "path": "godot/tests/scoreboard_top_mini_stakes_director_smoke.gd",
+      "line": 45,
+      "name": "FakeScoreboardRenderer",
+      "methods": [
+        "draw_top_mini"
+      ]
+    },
+    {
+      "path": "godot/tests/scoreboard_update_driver_smoke.gd",
+      "line": 23,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "is_active",
+        "update_scoreboard",
+        "get_top_mini_score_sparkle_timer",
+        "update_top_mini_sparkle"
+      ]
+    },
+    {
+      "path": "godot/tests/scoreboard_update_driver_smoke.gd",
+      "line": 51,
+      "name": "FakeMatchScoreState",
+      "methods": [
+        "get_snapshot"
+      ]
+    },
+    {
+      "path": "godot/tests/stage1_dalji_result_sprite_smoke.gd",
+      "line": 40,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "_init",
+        "is_active",
+        "has_pending_game_reset",
+        "get_last_scoring_side",
+        "get_player_points",
+        "get_boss_points",
+        "get_timer"
+      ]
+    },
+    {
+      "path": "godot/tests/stage1_pododaejang_sprite_smoke.gd",
+      "line": 10,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "_init",
+        "is_active",
+        "get_last_scoring_side",
+        "get_timer",
+        "get_player_points",
+        "get_boss_points"
+      ]
+    },
+    {
+      "path": "godot/tests/stage6_tetriser_state_smoke.gd",
+      "line": 100,
+      "name": "FakeScoreState",
+      "methods": [
+        "get_snapshot",
+        "is_player_in_danger"
+      ]
+    },
+    {
+      "path": "godot/tests/stage6_tetriser_wiring_smoke.gd",
+      "line": 100,
+      "name": "FakeScoreState",
+      "methods": [
+        "get_snapshot",
+        "score_for"
+      ]
+    },
+    {
+      "path": "godot/tests/stage7_akamu_slice1_smoke.gd",
+      "line": 111,
+      "name": "FakeScoreState",
+      "methods": [
+        "score_for"
+      ]
+    },
+    {
+      "path": "godot/tests/stage7_akamu_slice5_smoke.gd",
+      "line": 20,
+      "name": "FakeScoreState",
+      "methods": [
+        "score_for"
+      ]
+    },
+    {
+      "path": "godot/tests/stage7_akamu_slice5_smoke.gd",
+      "line": 40,
+      "name": "FakeScoreboard",
+      "methods": [
+        "is_active"
+      ]
+    },
+    {
+      "path": "godot/tests/stage_clear_result_runtime_context_handler_smoke.gd",
+      "line": 31,
+      "name": "FakeMatchScoreState",
+      "methods": [
+        "get_snapshot"
+      ]
+    },
+    {
+      "path": "godot/tests/stage_clear_result_runtime_context_handler_smoke.gd",
+      "line": 40,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "get_player_points",
+        "get_boss_points"
+      ]
+    },
+    {
+      "path": "godot/tests/stage_clear_result_screen_smoke.gd",
+      "line": 27,
+      "name": "FakeScoreState",
+      "methods": [
+        "get_snapshot"
+      ]
+    },
+    {
+      "path": "godot/tests/stage_clear_result_screen_smoke.gd",
+      "line": 225,
+      "name": "FakeScoreboard",
+      "methods": [
+        "update_scoreboard"
+      ]
+    },
+    {
+      "path": "godot/tests/stutter_l_live_gate_smoke.gd",
+      "line": 40,
+      "name": "FakeScoreState",
+      "methods": [
+        "score_for",
+        "get_snapshot"
+      ]
+    },
+    {
+      "path": "godot/tests/tower_ascent_chance_gem_defeat_smoke.gd",
+      "line": 28,
+      "name": "FakeScoreboard",
+      "methods": [
+        "get_player_points",
+        "get_boss_points",
+        "get_win_goal",
+        "get_last_scoring_side"
+      ]
+    },
+    {
+      "path": "godot/tests/tower_ascent_run_settlement_smoke.gd",
+      "line": 22,
+      "name": "FakeScoreboard",
+      "methods": [
+        "get_player_points",
+        "get_boss_points",
+        "get_win_goal",
+        "get_last_scoring_side"
+      ]
+    },
+    {
+      "path": "godot/tests/tower_ascent_snapshot_recovery_smoke.gd",
+      "line": 36,
+      "name": "FakeScoreboard",
+      "methods": [
+        "get_player_points",
+        "get_boss_points",
+        "get_win_goal",
+        "get_last_scoring_side"
+      ]
+    },
+    {
+      "path": "godot/tests/tower_ascent_true_ending_smoke.gd",
+      "line": 19,
+      "name": "FakeScoreboard",
+      "methods": [
+        "get_player_points",
+        "get_boss_points",
+        "get_win_goal",
+        "get_last_scoring_side"
+      ]
+    },
+    {
+      "path": "godot/tests/tower_ascent_vertical_slice_smoke.gd",
+      "line": 118,
+      "name": "FakeScoreboard",
+      "methods": [
+        "get_win_goal",
+        "is_match_won",
+        "get_player_points",
+        "get_boss_points"
+      ]
+    },
+    {
+      "path": "godot/tests/tower_reward_pick_smoke.gd",
+      "line": 554,
+      "name": "FakeScoreboard",
+      "methods": [
+        "is_match_won",
+        "get_player_points",
+        "get_boss_points"
+      ]
+    },
+    {
+      "path": "godot/tests/tower_victory_margin_muhon_reward_smoke.gd",
+      "line": 59,
+      "name": "MutableScoreboard",
+      "methods": [
+        "get_player_points",
+        "get_boss_points",
+        "get_win_goal",
+        "is_match_won",
+        "get_last_scoring_side"
+      ]
+    },
+    {
+      "path": "godot/tests/victory_highlight_frame_product_smoke.gd",
+      "line": 151,
+      "name": "FakeScoreboard",
+      "methods": [
+        "get_win_goal",
+        "is_match_won",
+        "get_player_points",
+        "get_boss_points"
+      ]
+    },
+    {
+      "path": "godot/tests/victory_highlight_replay_smoke.gd",
+      "line": 71,
+      "name": "FakeScoreboard",
+      "methods": [
+        "get_player_points",
+        "get_boss_points",
+        "get_win_goal",
+        "is_match_won",
+        "get_last_scoring_side",
+        "start"
+      ]
+    },
+    {
+      "path": "godot/tests/victory_highlight_replay_smoke.gd",
+      "line": 96,
+      "name": "FakeScoreState",
+      "methods": [
+        "get_win_goal",
+        "force_score"
+      ]
+    },
+    {
+      "path": "godot/tests/victory_loot_phase_state_smoke.gd",
+      "line": 808,
+      "name": "FakeScoreboardStateForResultContext",
+      "methods": [
+        "is_active",
+        "get_last_scoring_side",
+        "get_player_points",
+        "get_boss_points",
+        "get_timer",
+        "has_pending_game_reset"
+      ]
+    },
+    {
+      "path": "godot/tests/viper_player_sprite_port_smoke.gd",
+      "line": 42,
+      "name": "FakeScoreboardState",
+      "methods": [
+        "_init",
+        "is_active",
+        "get_last_scoring_side",
+        "get_player_points",
+        "get_boss_points",
+        "get_timer"
+      ]
+    },
+    {
+      "path": "godot/tests/yangui_hoechun_wave_contract_smoke.gd",
+      "line": 62,
+      "name": "FakeScoreState",
+      "methods": [
+        "score_for",
+        "would_score_finish",
+        "get_snapshot"
+      ]
+    }
+  ],
+  "logs": [
+    {
+      "path": ".godot/ember_rev1_baseline_red.txt",
+      "sha256": "f4d90d59cf9aaa5707f1f727587703c47302168a9259f15763f88b90eb0e65d3",
+      "extracts": [
+        {
+          "line": 219,
+          "text": "Smoke summary: PASS=0 FAIL=2 TOTAL=2"
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev1_final_smokes.txt",
+      "sha256": "a944730326b45011da29a69cc36e65387ebe2f1b667052781c45b4f8176ae232",
+      "extracts": [
+        {
+          "line": 32,
+          "text": "tower_ascent_vertical_slice_smoke: ok"
+        },
+        {
+          "line": 43,
+          "text": "battle_pre_intro_stage_input_router_owner_smoke: ok"
+        },
+        {
+          "line": 60,
+          "text": "tower_floor_entry_title_production_smoke: ok"
+        },
+        {
+          "line": 67,
+          "text": "match_flow_driver_smoke: ok"
+        },
+        {
+          "line": 95,
+          "text": "stutter_f_victory_start_smoke: ok"
+        },
+        {
+          "line": 97,
+          "text": "Smoke summary: PASS=5 FAIL=0 TOTAL=5"
+        },
+        {
+          "line": 99,
+          "text": "EMBER_REV1_FINAL_SMOKES_WRAPPER_OK"
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev1_focused.txt",
+      "sha256": "856c837bef1c831274ee8ff69d6997fbc70328dd59639ec8d33fe154a40ad9fd",
+      "extracts": [
+        {
+          "line": 49,
+          "text": "victory_highlight_replay_smoke: ok"
+        },
+        {
+          "line": 76,
+          "text": "ERROR: run economy must preserve exact gold/muhon/gems/prayer values"
+        },
+        {
+          "line": 80,
+          "text": "ERROR: ember economy default: ember_gameplay_floor"
+        },
+        {
+          "line": 106,
+          "text": "victory_highlight_frame_product_smoke: ok"
+        },
+        {
+          "line": 429,
+          "text": "ember_run_life_rules_smoke: ok"
+        },
+        {
+          "line": 440,
+          "text": "Smoke summary: PASS=2 FAIL=4 TOTAL=6"
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev1_focused_fixed.txt",
+      "sha256": "84deb419f41ea0527d57a16907c28d14d927d452ee24f711808ccbdbba53e4d3",
+      "extracts": [
+        {
+          "line": 50,
+          "text": "tower_ascent_run_state_smoke: ok"
+        },
+        {
+          "line": 366,
+          "text": "ember_run_life_rules_smoke: ok"
+        },
+        {
+          "line": 371,
+          "text": "battle_loading_screen_renderer_smoke: ok"
+        },
+        {
+          "line": 376,
+          "text": "battle_loading_tips_smoke: ok"
+        },
+        {
+          "line": 381,
+          "text": "stutter_b_boot_warmup_smoke: ok"
+        },
+        {
+          "line": 386,
+          "text": "battle_scene_update_prewarm_plan_owner_smoke: ok"
+        },
+        {
+          "line": 388,
+          "text": "Smoke summary: PASS=6 FAIL=2 TOTAL=8"
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev1_green_restore.txt",
+      "sha256": "7a42937abdcf9bc9941e1121fcef5c4089474b6f4994f9f2a336e82b14f0fa22",
+      "extracts": [
+        {
+          "line": 49,
+          "text": "victory_highlight_replay_smoke: ok"
+        },
+        {
+          "line": 58,
+          "text": "tower_ascent_vertical_slice_smoke: ok"
+        },
+        {
+          "line": 83,
+          "text": "victory_highlight_frame_product_smoke: ok"
+        },
+        {
+          "line": 88,
+          "text": "battle_pre_intro_stage_input_router_owner_smoke: ok"
+        },
+        {
+          "line": 93,
+          "text": "tower_ascent_run_state_smoke: ok"
+        },
+        {
+          "line": 397,
+          "text": "ember_run_life_rules_smoke: ok"
+        },
+        {
+          "line": 399,
+          "text": "Smoke summary: PASS=6 FAIL=0 TOTAL=6"
+        },
+        {
+          "line": 401,
+          "text": "EMBER_REV1_RESTORED_GREEN_WRAPPER_OK"
+        },
+        {
+          "line": 412,
+          "text": "Godot warning scan passed with no GDScript warnings."
+        },
+        {
+          "line": 413,
+          "text": "EMBER_REV1_WARNING_WRAPPER_OK paths=18"
+        },
+        {
+          "line": 421,
+          "text": "Godot headless load check passed."
+        },
+        {
+          "line": 422,
+          "text": "EMBER_REV1_LOAD_WRAPPER_OK"
+        },
+        {
+          "line": 452,
+          "text": "EMBER_REV1_HARNESS_WRAPPER_OK"
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev1_red_draw_common.txt",
+      "sha256": "20939881182cac879548e524fc1f136c61f070bd1264be60c434f6fe334636fe",
+      "extracts": [
+        {
+          "line": 258,
+          "text": "ERROR: rev1 common draw deps expose ember stage=1 character=smasher"
+        },
+        {
+          "line": 262,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=1 character=smasher"
+        },
+        {
+          "line": 266,
+          "text": "ERROR: rev1 common draw deps expose ember stage=1 character=viper"
+        },
+        {
+          "line": 270,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=1 character=viper"
+        },
+        {
+          "line": 274,
+          "text": "ERROR: rev1 common draw deps expose ember stage=1 character=optimus"
+        },
+        {
+          "line": 278,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=1 character=optimus"
+        },
+        {
+          "line": 282,
+          "text": "ERROR: rev1 common draw deps expose ember stage=1 character=soldier"
+        },
+        {
+          "line": 286,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=1 character=soldier"
+        },
+        {
+          "line": 290,
+          "text": "ERROR: rev1 common draw deps expose ember stage=1 character=blacksmith"
+        },
+        {
+          "line": 294,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=1 character=blacksmith"
+        },
+        {
+          "line": 298,
+          "text": "ERROR: rev1 common draw deps expose ember stage=2 character=smasher"
+        },
+        {
+          "line": 302,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=2 character=smasher"
+        },
+        {
+          "line": 306,
+          "text": "ERROR: rev1 common draw deps expose ember stage=2 character=viper"
+        },
+        {
+          "line": 310,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=2 character=viper"
+        },
+        {
+          "line": 314,
+          "text": "ERROR: rev1 common draw deps expose ember stage=2 character=optimus"
+        },
+        {
+          "line": 318,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=2 character=optimus"
+        },
+        {
+          "line": 322,
+          "text": "ERROR: rev1 common draw deps expose ember stage=2 character=soldier"
+        },
+        {
+          "line": 326,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=2 character=soldier"
+        },
+        {
+          "line": 330,
+          "text": "ERROR: rev1 common draw deps expose ember stage=2 character=blacksmith"
+        },
+        {
+          "line": 334,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=2 character=blacksmith"
+        },
+        {
+          "line": 338,
+          "text": "ERROR: rev1 common draw deps expose ember stage=3 character=smasher"
+        },
+        {
+          "line": 342,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=3 character=smasher"
+        },
+        {
+          "line": 346,
+          "text": "ERROR: rev1 common draw deps expose ember stage=3 character=viper"
+        },
+        {
+          "line": 350,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=3 character=viper"
+        },
+        {
+          "line": 354,
+          "text": "ERROR: rev1 common draw deps expose ember stage=3 character=optimus"
+        },
+        {
+          "line": 358,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=3 character=optimus"
+        },
+        {
+          "line": 362,
+          "text": "ERROR: rev1 common draw deps expose ember stage=3 character=soldier"
+        },
+        {
+          "line": 366,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=3 character=soldier"
+        },
+        {
+          "line": 370,
+          "text": "ERROR: rev1 common draw deps expose ember stage=3 character=blacksmith"
+        },
+        {
+          "line": 374,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=3 character=blacksmith"
+        },
+        {
+          "line": 378,
+          "text": "ERROR: rev1 common draw deps expose ember stage=4 character=smasher"
+        },
+        {
+          "line": 382,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=4 character=smasher"
+        },
+        {
+          "line": 386,
+          "text": "ERROR: rev1 common draw deps expose ember stage=4 character=viper"
+        },
+        {
+          "line": 390,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=4 character=viper"
+        },
+        {
+          "line": 394,
+          "text": "ERROR: rev1 common draw deps expose ember stage=4 character=optimus"
+        },
+        {
+          "line": 398,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=4 character=optimus"
+        },
+        {
+          "line": 402,
+          "text": "ERROR: rev1 common draw deps expose ember stage=4 character=soldier"
+        },
+        {
+          "line": 406,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=4 character=soldier"
+        },
+        {
+          "line": 410,
+          "text": "ERROR: rev1 common draw deps expose ember stage=4 character=blacksmith"
+        },
+        {
+          "line": 414,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=4 character=blacksmith"
+        },
+        {
+          "line": 418,
+          "text": "ERROR: rev1 common draw deps expose ember stage=5 character=smasher"
+        },
+        {
+          "line": 422,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=5 character=smasher"
+        },
+        {
+          "line": 426,
+          "text": "ERROR: rev1 common draw deps expose ember stage=5 character=viper"
+        },
+        {
+          "line": 430,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=5 character=viper"
+        },
+        {
+          "line": 434,
+          "text": "ERROR: rev1 common draw deps expose ember stage=5 character=optimus"
+        },
+        {
+          "line": 438,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=5 character=optimus"
+        },
+        {
+          "line": 442,
+          "text": "ERROR: rev1 common draw deps expose ember stage=5 character=soldier"
+        },
+        {
+          "line": 446,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=5 character=soldier"
+        },
+        {
+          "line": 450,
+          "text": "ERROR: rev1 common draw deps expose ember stage=5 character=blacksmith"
+        },
+        {
+          "line": 454,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=5 character=blacksmith"
+        },
+        {
+          "line": 458,
+          "text": "ERROR: rev1 common draw deps expose ember stage=6 character=smasher"
+        },
+        {
+          "line": 462,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=6 character=smasher"
+        },
+        {
+          "line": 466,
+          "text": "ERROR: rev1 common draw deps expose ember stage=6 character=viper"
+        },
+        {
+          "line": 470,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=6 character=viper"
+        },
+        {
+          "line": 474,
+          "text": "ERROR: rev1 common draw deps expose ember stage=6 character=optimus"
+        },
+        {
+          "line": 478,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=6 character=optimus"
+        },
+        {
+          "line": 482,
+          "text": "ERROR: rev1 common draw deps expose ember stage=6 character=soldier"
+        },
+        {
+          "line": 486,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=6 character=soldier"
+        },
+        {
+          "line": 490,
+          "text": "ERROR: rev1 common draw deps expose ember stage=6 character=blacksmith"
+        },
+        {
+          "line": 494,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=6 character=blacksmith"
+        },
+        {
+          "line": 498,
+          "text": "ERROR: rev1 common draw deps expose ember stage=7 character=smasher"
+        },
+        {
+          "line": 502,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=7 character=smasher"
+        },
+        {
+          "line": 506,
+          "text": "ERROR: rev1 common draw deps expose ember stage=7 character=viper"
+        },
+        {
+          "line": 510,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=7 character=viper"
+        },
+        {
+          "line": 514,
+          "text": "ERROR: rev1 common draw deps expose ember stage=7 character=optimus"
+        },
+        {
+          "line": 518,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=7 character=optimus"
+        },
+        {
+          "line": 522,
+          "text": "ERROR: rev1 common draw deps expose ember stage=7 character=soldier"
+        },
+        {
+          "line": 526,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=7 character=soldier"
+        },
+        {
+          "line": 530,
+          "text": "ERROR: rev1 common draw deps expose ember stage=7 character=blacksmith"
+        },
+        {
+          "line": 534,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=7 character=blacksmith"
+        },
+        {
+          "line": 543,
+          "text": "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev1_red_draw_full.txt",
+      "sha256": "41556be806e824eea1ab220d4829df88353a4c57bb7e8b26d3e200cba1ac00cb",
+      "extracts": [
+        {
+          "line": 326,
+          "text": "ERROR: rev1 full draw deps expose active ember owner"
+        },
+        {
+          "line": 330,
+          "text": "ERROR: rev1 full draw requests ember exactly once"
+        },
+        {
+          "line": 339,
+          "text": "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev1_red_economy.txt",
+      "sha256": "54f4c69d14479fed9cdc1705c0bea98e3fcde8d7074fea26c77d66305d41cf70",
+      "extracts": [
+        {
+          "line": 28,
+          "text": "ERROR: ember economy default: ember_max"
+        },
+        {
+          "line": 32,
+          "text": "ERROR: run economy must export exactly the allowed keys"
+        },
+        {
+          "line": 36,
+          "text": "ERROR: run economy must not invent another currency: rev1_currency"
+        },
+        {
+          "line": 40,
+          "text": "ERROR: ember economy default: ember_max"
+        },
+        {
+          "line": 44,
+          "text": "ERROR: run economy must export exactly the allowed keys"
+        },
+        {
+          "line": 48,
+          "text": "ERROR: run economy must not invent another currency: rev1_currency"
+        },
+        {
+          "line": 57,
+          "text": "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev1_red_fakes.txt",
+      "sha256": "d0ed32c4c0ddf2ce1200407cb33ffe242b1904ffeb3d876ae2c91113288f8269",
+      "extracts": [
+        {
+          "line": 199,
+          "text": "Smoke summary: PASS=0 FAIL=4 TOTAL=4"
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev1_red_prewarm.txt",
+      "sha256": "8dd5b9fbf08ab03faf994146a4dc359b9234cde63f1b31aad2d787ab4243a44f",
+      "extracts": [
+        {
+          "line": 293,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=1 character=smasher"
+        },
+        {
+          "line": 297,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=1 character=viper"
+        },
+        {
+          "line": 301,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=1 character=optimus"
+        },
+        {
+          "line": 305,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=1 character=soldier"
+        },
+        {
+          "line": 309,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=1 character=blacksmith"
+        },
+        {
+          "line": 313,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=2 character=smasher"
+        },
+        {
+          "line": 317,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=2 character=viper"
+        },
+        {
+          "line": 321,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=2 character=optimus"
+        },
+        {
+          "line": 325,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=2 character=soldier"
+        },
+        {
+          "line": 329,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=2 character=blacksmith"
+        },
+        {
+          "line": 333,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=3 character=smasher"
+        },
+        {
+          "line": 337,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=3 character=viper"
+        },
+        {
+          "line": 341,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=3 character=optimus"
+        },
+        {
+          "line": 345,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=3 character=soldier"
+        },
+        {
+          "line": 349,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=3 character=blacksmith"
+        },
+        {
+          "line": 353,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=4 character=smasher"
+        },
+        {
+          "line": 357,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=4 character=viper"
+        },
+        {
+          "line": 361,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=4 character=optimus"
+        },
+        {
+          "line": 365,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=4 character=soldier"
+        },
+        {
+          "line": 369,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=4 character=blacksmith"
+        },
+        {
+          "line": 373,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=5 character=smasher"
+        },
+        {
+          "line": 377,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=5 character=viper"
+        },
+        {
+          "line": 381,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=5 character=optimus"
+        },
+        {
+          "line": 385,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=5 character=soldier"
+        },
+        {
+          "line": 389,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=5 character=blacksmith"
+        },
+        {
+          "line": 393,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=6 character=smasher"
+        },
+        {
+          "line": 397,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=6 character=viper"
+        },
+        {
+          "line": 401,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=6 character=optimus"
+        },
+        {
+          "line": 405,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=6 character=soldier"
+        },
+        {
+          "line": 409,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=6 character=blacksmith"
+        },
+        {
+          "line": 413,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=7 character=smasher"
+        },
+        {
+          "line": 417,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=7 character=viper"
+        },
+        {
+          "line": 421,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=7 character=optimus"
+        },
+        {
+          "line": 425,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=7 character=soldier"
+        },
+        {
+          "line": 429,
+          "text": "ERROR: rev1 ember draw/prewarm key equality stage=7 character=blacksmith"
+        },
+        {
+          "line": 438,
+          "text": "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        }
+      ]
+    },
+    {
+      "path": ".godot/ember_rev1_windowed.txt",
+      "sha256": "f0837df070e378a138f6ec92da63e655ee2aeeab2f86927d5d1c7386eb8bd16b",
+      "extracts": [
+        {
+          "line": 30,
+          "text": "STUTTER_F_PROBE_OK exit=0 companion_processes=2 acceptance=diagnostic_only output=D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_25448_20260907104950785"
+        },
+        {
+          "line": 31,
+          "text": "EMBER_REV1_WINDOWED_QA_WRAPPER_OK"
+        },
+        {
+          "line": 42,
+          "text": "STUTTER_F_PROBE_OK exit=0 companion_processes=1 acceptance=diagnostic_only output=D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_25448_20260907105042589"
+        },
+        {
+          "line": 43,
+          "text": "EMBER_REV1_F_STEADY_WRAPPER_OK"
+        },
+        {
+          "line": 53,
+          "text": "STUTTER_F_PROBE_OK exit=0 companion_processes=1 acceptance=diagnostic_only output=D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_25448_20260907105149013"
+        },
+        {
+          "line": 54,
+          "text": "EMBER_REV1_F_CLEAR_WRAPPER_OK"
+        }
+      ]
+    }
+  ],
+  "final_smokes": {
+    "res://tests/tower_ascent_rest_node_smoke.gd": {
+      "passed": false,
+      "log": "ember_rev1_baseline_red.txt",
+      "errors": [
+        "the second exact monologue must enter the shared RPG typewriter with a strict visible prefix",
+        "a click outside the shared RPG dialogue input rect must not reveal or advance the monologue",
+        "mid-type restore must retain the exact visible prefix and typing phase",
+        "the first in-box click must reveal the full line without advancing to the menu",
+        "centered campfire click and two retained lines must unlock the three-choice menu",
+        "each campfire choice must retain a concrete production hit rect",
+        "campfire choice 0 must consume the full UI-001 hover blend in its production row plan",
+        "campfire choice 0 must add the UI-001 press inset and downward response",
+        "press-inside/release-outside must not execute campfire choice 0",
+        "each campfire choice must retain a concrete production hit rect",
+        "campfire choice 1 must consume the full UI-001 hover blend in its production row plan",
+        "campfire choice 1 must add the UI-001 press inset and downward response",
+        "each campfire choice must retain a concrete production hit rect",
+        "campfire choice 2 must consume the full UI-001 hover blend in its production row plan",
+        "campfire choice 2 must add the UI-001 press inset and downward response",
+        "one committed campfire result must end at route selection",
+        "one committed campfire result must end at route selection",
+        "campfire intro sequence must reach its menu phase",
+        "banana cooking must commit through the real node action path",
+        "real banana node choice must consume one banana, preserve unrelated slot order, and grant Banana Master",
+        "successful Banana Master commit must publish the exact raw owner projection",
+        "successful Banana Master commit must start exactly one campfire-owned result presentation",
+        "banana result presentation must retain all canonical Korean copy",
+        "banana cooking must consume exactly one node visit choice",
+        "banana result hold restore must preserve unrelated slot order while keeping the banana consumed",
+        "banana result hold restore must preserve Banana Master",
+        "banana result hold restore must republish the exact raw owner projection",
+        "banana result hold restore must preserve exactly one committed history record",
+        "restored banana resolution must not replay or mutate either committed leg",
+        "later stable export must replace the campfire-time image with the latest active inventory order",
+        "later stable export must preserve latest selection without losing Banana Master",
+        "one committed campfire result must end at route selection",
+        "campfire intro sequence must reach its menu phase",
+        "campfire pickup must commit through the real node action path",
+        "real pickup choice must append exactly one campfire while preserving unrelated slot order",
+        "campfire pickup must consume exactly one node visit choice",
+        "campfire pickup result hold restore must preserve exact inventory order",
+        "campfire pickup restore must preserve one committed history record",
+        "restored campfire pickup resolution must not replay",
+        "one committed campfire result must end at route selection"
+      ],
+      "classification": "baseline RED"
+    },
+    "res://tests/tower_reward_pick_upgrade_rework_smoke.gd": {
+      "passed": false,
+      "log": "ember_rev1_baseline_red.txt",
+      "errors": [
+        "comparison cards must pair effective-rank labels with matching values and reserve deltas for the future card",
+        "all-level mode must derive all five ranks, highlight base rank two, and use the canonical three-column grid",
+        "refreshing away an offered Vision must retain the original boss burn identity until Continue"
+      ],
+      "classification": "baseline RED"
+    },
+    "res://tests/tower_ascent_vertical_slice_smoke.gd": {
+      "passed": true,
+      "log": "ember_rev1_green_restore.txt",
+      "errors": []
+    },
+    "res://tests/battle_pre_intro_stage_input_router_owner_smoke.gd": {
+      "passed": true,
+      "log": "ember_rev1_green_restore.txt",
+      "errors": []
+    },
+    "res://tests/tower_floor_entry_title_production_smoke.gd": {
+      "passed": true,
+      "log": "ember_rev1_final_smokes.txt",
+      "errors": []
+    },
+    "res://tests/match_flow_driver_smoke.gd": {
+      "passed": true,
+      "log": "ember_rev1_final_smokes.txt",
+      "errors": []
+    },
+    "res://tests/stutter_f_victory_start_smoke.gd": {
+      "passed": true,
+      "log": "ember_rev1_final_smokes.txt",
+      "errors": []
+    },
+    "res://tests/tower_ascent_run_state_smoke.gd": {
+      "passed": true,
+      "log": "ember_rev1_green_restore.txt",
+      "errors": []
+    },
+    "res://tests/ember_run_life_rules_smoke.gd": {
+      "passed": true,
+      "log": "ember_rev1_green_restore.txt",
+      "errors": []
+    },
+    "res://tests/battle_loading_screen_renderer_smoke.gd": {
+      "passed": true,
+      "log": "ember_rev1_focused_fixed.txt",
+      "errors": []
+    },
+    "res://tests/battle_loading_tips_smoke.gd": {
+      "passed": true,
+      "log": "ember_rev1_focused_fixed.txt",
+      "errors": []
+    },
+    "res://tests/stutter_b_boot_warmup_smoke.gd": {
+      "passed": true,
+      "log": "ember_rev1_focused_fixed.txt",
+      "errors": []
+    },
+    "res://tests/battle_scene_update_prewarm_plan_owner_smoke.gd": {
+      "passed": true,
+      "log": "ember_rev1_focused_fixed.txt",
+      "errors": []
+    },
+    "res://tests/victory_highlight_replay_smoke.gd": {
+      "passed": true,
+      "log": "ember_rev1_green_restore.txt",
+      "errors": []
+    },
+    "res://tests/victory_highlight_frame_product_smoke.gd": {
+      "passed": true,
+      "log": "ember_rev1_green_restore.txt",
+      "errors": []
+    }
+  },
+  "windowed": [
+    {
+      "run": "stutter_f_probe_battle_25448_20260907105042589",
+      "engine_exit": 0,
+      "serious_errors": 0,
+      "performance_accepted": false,
+      "files": {
+        "preflight_processes.json": "b66505a749abcb95dd668139b13df2aed4cdbe470f82130b8a21ea287546b412",
+        "godot.log": "1ce3145b65a8a8a1ab512ab28b447488a61108edf8b0536b8908893d489233e6",
+        "priority_request.json": "5a5f56f24a29290ec274e03816694caf7fd0ec966684f88859377fedbbdd080e",
+        "priority_granted.json": "33f811d692fe2392a9a945f439d45aed7549f549d5dc010bde814156d5ea2f30",
+        "final.png": "b46d99a969e9c488885de675236132408006e074e804d3642fa19ba4b1aef7b1",
+        "battle.json": "27250eaaa3ea82c5fb85fc454aa2b985cb6b69e65864eccad869842cac2a50cd",
+        "retirement.json": "68eb79ed71ac3ec948a4bca044ccabed728c827b155dd880ee9d897f1b8d744b",
+        "wrapper_output.log": "efd70adac73693567d470ef0bb33e937f1b675e5144c5158399bffd644b1cc33",
+        "run.json": "57df46c7e73f36db3ad030dcbb0baae7d1afcdabeb9c33504432d883b6c9e12b"
+      },
+      "observations": {
+        "ember_entry_rules": {
+          "boss_phase_score": 0,
+          "boss_score": 0,
+          "deuce_goal": 8,
+          "deuce_mode": false,
+          "ember_mode": true,
+          "last_ember_both": false,
+          "loss_goal": 7,
+          "match_won": false,
+          "player_defeated": false,
+          "player_score": 0,
+          "win_goal": 4
+        },
+        "ember_rearm_count": 1,
+        "serve_pulses": 84,
+        "duration_sec": 30,
+        "collected": true,
+        "reason": "steady diagnostic collected"
+      },
+      "retirement": {
+        "background_alive_after_scene_teardown": false,
+        "background_present": false,
+        "cache_reset_diagnostic": false,
+        "ember_fixture": {
+          "production_shutdown_certified": false,
+          "spring_host_pre_detached": true
+        }
+      }
+    },
+    {
+      "run": "stutter_f_probe_battle_25448_20260907105149013",
+      "engine_exit": 0,
+      "serious_errors": 0,
+      "performance_accepted": false,
+      "files": {
+        "preflight_processes.json": "b66505a749abcb95dd668139b13df2aed4cdbe470f82130b8a21ea287546b412",
+        "godot.log": "01c6e7587fc94516505618751b3646f09eeff2d5582ed709edadf9550c02766a",
+        "priority_request.json": "98fb37aa5bf8502842be25a379709bd63978038138be9d999149b847e4e19b73",
+        "priority_granted.json": "e8a3615671bb620a7a048e73e9b4a4f76a2e81adb54fb43179057e290eb21045",
+        "highlight_first.png": "73c380366001e8fad33d672e30329064893630195c871833d90b5027200a2fed",
+        "highlight_1sec.png": "b0f78a4f3e942b0e6129b75074cef9af123b2423058467f51bf7e301bfca4eb3",
+        "battle.json": "2bfb0398290dd64253bfbcc1fa382e71266056643a51c7476c298e6fab28bc96",
+        "retirement.json": "68eb79ed71ac3ec948a4bca044ccabed728c827b155dd880ee9d897f1b8d744b",
+        "wrapper_output.log": "4301703fd41e72e8efc8ba325613924a8414e9a1c57a662729f2880a32583242",
+        "run.json": "648446939364853e1de780215396717abe66750da67f6333acd89448299798b2"
+      },
+      "observations": {
+        "ember_entry_rules": {
+          "boss_phase_score": 0,
+          "boss_score": 0,
+          "deuce_goal": 8,
+          "deuce_mode": false,
+          "ember_mode": true,
+          "last_ember_both": false,
+          "loss_goal": 7,
+          "match_won": false,
+          "player_defeated": false,
+          "player_score": 0,
+          "win_goal": 4
+        },
+        "ember_clear_rules": {
+          "boss_phase_score": 7,
+          "boss_score": 0,
+          "deuce_goal": 8,
+          "deuce_mode": false,
+          "ember_mode": true,
+          "last_ember_both": false,
+          "loss_goal": 7,
+          "match_won": true,
+          "player_defeated": false,
+          "player_score": 4,
+          "win_goal": 4
+        },
+        "ember_rearm_count": 0,
+        "collected": true,
+        "reason": "victory presentation collected"
+      },
+      "retirement": {
+        "background_alive_after_scene_teardown": false,
+        "background_present": false,
+        "cache_reset_diagnostic": false,
+        "ember_fixture": {
+          "production_shutdown_certified": false,
+          "spring_host_pre_detached": true
+        }
+      }
+    },
+    {
+      "run": "stutter_f_probe_ember_rules_25448_20260907104950785",
+      "engine_exit": 0,
+      "serious_errors": 0,
+      "performance_accepted": false,
+      "files": {
+        "preflight_processes.json": "2be8dcd0ce97f5856669c829a8a936e3ca8c4e4026288419ce2647a50f1a7718",
+        "godot.log": "e7c7ce265192c7f083f05b283596115f8274f057f549a56cf0233311791fa78d",
+        "priority_request.json": "3711bf1a0b9d4e422754f4325a687618acc1bc11d85d7a27c8673f66fc9236f6",
+        "priority_granted.json": "07bc3e192d7c7b72788f59ee3861ffb4de2882a2751d050446b3e4d82724f19e",
+        "01_score_3_4.png": "1e7fc569808d285a0f70749bf69e4f284b2be4fcff5a5e0aa66ffc56f4fb5b80",
+        "02_capacity_card.png": "75195e5506aa449067e73f146afc4222b58e0c5ca84a143c319ae46e189041b7",
+        "03_route_pickup.png": "691712b59c0addea216abf5f10651d4e516ea7b9a76062f812be6537fff7da8b",
+        "04_purify.png": "9b7e738a825e41873f836639679def0d309d709582eeb023b40c7b0196b8465d",
+        "05_shop.png": "bcf3281366c9e8117fac2c3bfbfb6770bc2233b839ca3cf78ca70514fa4eaed3",
+        "06_defeat.png": "b0fb576589feba80c9f4be3aec05b4a4efa1b03f29031846daef1d695fb8b5cc",
+        "final.png": "b0fb576589feba80c9f4be3aec05b4a4efa1b03f29031846daef1d695fb8b5cc",
+        "battle.json": "33fc96e916aaf72068b174fbaf61f6a6207db00096ed965ad169053cc7076f52",
+        "retirement.json": "68eb79ed71ac3ec948a4bca044ccabed728c827b155dd880ee9d897f1b8d744b",
+        "wrapper_output.log": "85a5e57259528d9534c40baa990ce9e9129f4327c2f6fcc88d4e33c67de84ebd",
+        "run.json": "f046a19ebd8219c67862e0f5066bd791660b413d20925750eda721d224fae45a"
+      },
+      "observations": {
+        "ember_checks": [
+          {
+            "accepted": true,
+            "label": "rev1 ember prewarmed before Tower preparation"
+          },
+          {
+            "accepted": true,
+            "label": "F5 without run token keeps seven points"
+          },
+          {
+            "accepted": true,
+            "label": "Tower battle entry"
+          },
+          {
+            "accepted": true,
+            "label": "rev1 full draw deps hold live ember projection"
+          },
+          {
+            "accepted": true,
+            "label": "rev1 selected draw deps hold live ember projection"
+          },
+          {
+            "accepted": true,
+            "label": "floor one representative seeded goal"
+          },
+          {
+            "accepted": true,
+            "label": "3:4 confirmed victory and carry"
+          },
+          {
+            "accepted": true,
+            "label": "Vulkan 01_score_3_4.png"
+          },
+          {
+            "accepted": true,
+            "label": "victory presentation entry"
+          },
+          {
+            "accepted": true,
+            "label": "3:4 reward cards active"
+          },
+          {
+            "accepted": true,
+            "label": "capacity card visible"
+          },
+          {
+            "accepted": true,
+            "label": "Vulkan 02_capacity_card.png"
+          },
+          {
+            "accepted": true,
+            "label": "input router purchases capacity only"
+          },
+          {
+            "accepted": true,
+            "label": "input router cards to route"
+          },
+          {
+            "accepted": true,
+            "label": "Vulkan 03_route_pickup.png"
+          },
+          {
+            "accepted": true,
+            "label": "route ember contact plus one"
+          },
+          {
+            "accepted": true,
+            "label": "confirmed arrival floor_01_expansion_route_01_lane_02"
+          },
+          {
+            "accepted": true,
+            "label": "purify plus two"
+          },
+          {
+            "accepted": true,
+            "label": "Vulkan 04_purify.png"
+          },
+          {
+            "accepted": true,
+            "label": "confirmed arrival floor_02_route_01_lane_01"
+          },
+          {
+            "accepted": true,
+            "label": "shop 1000 gold plus one"
+          },
+          {
+            "accepted": true,
+            "label": "Vulkan 05_shop.png"
+          },
+          {
+            "accepted": true,
+            "label": "confirmed arrival floor_02_gatekeeper"
+          },
+          {
+            "accepted": true,
+            "label": "floor two heal clamps once"
+          },
+          {
+            "accepted": true,
+            "label": "second battle configures carried ember"
+          },
+          {
+            "accepted": true,
+            "label": "second battle retains max and current"
+          },
+          {
+            "accepted": true,
+            "label": "zero ember defeat"
+          },
+          {
+            "accepted": true,
+            "label": "three gems cannot continue ember defeat"
+          },
+          {
+            "accepted": true,
+            "label": "Vulkan 06_defeat.png"
+          },
+          {
+            "accepted": true,
+            "label": "same path seven point economy replay"
+          },
+          {
+            "accepted": true,
+            "label": "flag off six points incomplete"
+          },
+          {
+            "accepted": true,
+            "label": "flag off seventh point wins"
+          },
+          {
+            "accepted": true,
+            "label": "six captures complete"
+          }
+        ],
+        "ember_captures": [
+          {
+            "captured": true,
+            "exact_760x750": false,
+            "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_25448_20260907104950785/01_score_3_4.png",
+            "size": [
+              2020,
+              1246
+            ]
+          },
+          {
+            "captured": true,
+            "exact_760x750": false,
+            "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_25448_20260907104950785/02_capacity_card.png",
+            "size": [
+              2020,
+              1246
+            ]
+          },
+          {
+            "captured": true,
+            "exact_760x750": false,
+            "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_25448_20260907104950785/03_route_pickup.png",
+            "size": [
+              2020,
+              1246
+            ]
+          },
+          {
+            "captured": true,
+            "exact_760x750": false,
+            "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_25448_20260907104950785/04_purify.png",
+            "size": [
+              2020,
+              1246
+            ]
+          },
+          {
+            "captured": true,
+            "exact_760x750": false,
+            "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_25448_20260907104950785/05_shop.png",
+            "size": [
+              2020,
+              1246
+            ]
+          },
+          {
+            "captured": true,
+            "exact_760x750": false,
+            "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_25448_20260907104950785/06_defeat.png",
+            "size": [
+              2020,
+              1246
+            ]
+          }
+        ],
+        "ember_economy": {
+          "chance_gems": 3,
+          "ember_card_battles": [
+            "tower-run-22988:floor_01_gatekeeper:combat_victory"
+          ],
+          "ember_card_purchases": 1,
+          "ember_current": 0,
+          "ember_floor_grant_history": [
+            2
+          ],
+          "ember_gameplay_floor": 2,
+          "ember_history": [
+            {
+              "delta": -1,
+              "from": 7,
+              "kind": "round",
+              "msec": 37002,
+              "reason": "round_lost",
+              "side": "player",
+              "to": 6
+            },
+            {
+              "delta": -1,
+              "from": 6,
+              "kind": "round",
+              "msec": 37004,
+              "reason": "round_lost",
+              "side": "player",
+              "to": 5
+            },
+            {
+              "delta": -1,
+              "from": 5,
+              "kind": "round",
+              "msec": 37005,
+              "reason": "round_lost",
+              "side": "player",
+              "to": 4
+            },
+            {
+              "delta": -1,
+              "from": 4,
+              "kind": "round",
+              "msec": 37007,
+              "reason": "round_lost",
+              "side": "player",
+              "to": 3
+            },
+            {
+              "delta": 1,
+              "from": 7,
+              "kind": "card",
+              "msec": 39351,
+              "reason": "card",
+              "side": "player",
+              "to": 8
+            },
+            {
+              "delta": 1,
+              "from": 3,
+              "kind": "pickup",
+              "msec": 40629,
+              "reason": "pickup",
+              "side": "player",
+              "to": 4
+            },
+            {
+              "delta": 2,
+              "from": 4,
+              "kind": "heal",
+              "msec": 40646,
+              "reason": "heal",
+              "side": "player",
+              "to": 6
+            },
+            {
+              "delta": 1,
+              "from": 6,
+              "kind": "shop",
+              "msec": 41594,
+              "reason": "shop",
+              "side": "player",
+              "to": 7
+            },
+            {
+              "delta": 1,
+              "from": 7,
+              "kind": "floor",
+              "msec": 42537,
+              "reason": "floor",
+              "side": "player",
+              "to": 8
+            },
+            {
+              "delta": -1,
+              "from": 8,
+              "kind": "round",
+              "msec": 48207,
+              "reason": "round_lost",
+              "side": "player",
+              "to": 7
+            },
+            {
+              "delta": -1,
+              "from": 7,
+              "kind": "round",
+              "msec": 48209,
+              "reason": "round_lost",
+              "side": "player",
+              "to": 6
+            },
+            {
+              "delta": -1,
+              "from": 6,
+              "kind": "round",
+              "msec": 48211,
+              "reason": "round_lost",
+              "side": "player",
+              "to": 5
+            },
+            {
+              "delta": -1,
+              "from": 5,
+              "kind": "round",
+              "msec": 48213,
+              "reason": "round_lost",
+              "side": "player",
+              "to": 4
+            },
+            {
+              "delta": -1,
+              "from": 4,
+              "kind": "round",
+              "msec": 48215,
+              "reason": "round_lost",
+              "side": "player",
+              "to": 3
+            },
+            {
+              "delta": -1,
+              "from": 3,
+              "kind": "round",
+              "msec": 48216,
+              "reason": "round_lost",
+              "side": "player",
+              "to": 2
+            },
+            {
+              "delta": -1,
+              "from": 2,
+              "kind": "round",
+              "msec": 48218,
+              "reason": "round_lost",
+              "side": "player",
+              "to": 1
+            },
+            {
+              "delta": -1,
+              "from": 1,
+              "kind": "round",
+              "msec": 48220,
+              "reason": "round_lost",
+              "side": "player",
+              "to": 0
+            }
+          ],
+          "ember_intro_seen": true,
+          "ember_max": 8,
+          "ember_shop_floors": [
+            1
+          ],
+          "gold": 1000,
+          "muhon": 14,
+          "prayer_count": 0,
+          "prayer_locked": false
+        },
+        "muhon_observed": {
+          "battle_stars": 0,
+          "card_spend": 2,
+          "clear_bonus": 2,
+          "fixture": "paused deterministic score/contact boundaries; no battle object hits",
+          "route_muhon": 4,
+          "segment_net": 4
+        },
+        "seven_point_comparison": {
+          "accepted": true,
+          "battle_stars": 0,
+          "card_spend": 0,
+          "clear_bonus": 3,
+          "fixture": "same owner/build and route contact payload replay; no battle object hits or legacy card purchase",
+          "map_seed": 1,
+          "route_muhon": 4,
+          "segment_net": 7
+        },
+        "collected": true,
+        "reason": "ember production boundary QA"
+      },
+      "retirement": {
+        "background_alive_after_scene_teardown": false,
+        "background_present": false,
+        "cache_reset_diagnostic": false,
+        "ember_fixture": {
+          "production_shutdown_certified": false,
+          "spring_host_pre_detached": true
+        }
+      }
+    }
+  ],
+  "ci_prepush": {
+    "ci": 436,
+    "prepush": 436,
+    "equal": true
+  },
+  "baseline_red": {
+    "res://tests/tower_ascent_rest_node_smoke.gd": {
+      "candidate_error_count": 40,
+      "original_baseline_error_count": 40,
+      "exact_error_list_equal": true,
+      "baseline_log": ".godot/ember_baseline_regressions.txt",
+      "baseline_log_sha256": "c5f9aa37a8d07addb7705556abe3c43bd134c7de3957a6bf25404c42e398c874",
+      "control_tower_head_confirmation": "docs/ember_run_life_rules_rev1_integration_fixes_codex_handoff.md"
+    },
+    "res://tests/tower_reward_pick_upgrade_rework_smoke.gd": {
+      "candidate_error_count": 3,
+      "original_baseline_error_count": 3,
+      "exact_error_list_equal": true,
+      "baseline_log": ".godot/ember_baseline_regressions.txt",
+      "baseline_log_sha256": "c5f9aa37a8d07addb7705556abe3c43bd134c7de3957a6bf25404c42e398c874",
+      "control_tower_head_confirmation": "docs/ember_run_life_rules_rev1_integration_fixes_codex_handoff.md"
+    }
+  }
+}

@@ -8,9 +8,14 @@ var _failures: Array[String] = []
 
 
 func _init() -> void:
-	_verify_new_run_and_sanitization()
+	var previous_ember_flag := OS.get_environment("TOWER_ASCENT_EMBER_RULES")
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
+	_verify_new_run_and_sanitization(2)
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "1")
+	_verify_new_run_and_sanitization(0)
 	_verify_snapshot_round_trip()
 	_verify_rejected_snapshots_do_not_restore()
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", previous_ember_flag)
 	if _failures.is_empty():
 		print("tower_ascent_run_state_smoke: ok")
 		quit(0)
@@ -20,21 +25,38 @@ func _init() -> void:
 	quit(1)
 
 
-func _verify_new_run_and_sanitization() -> void:
+func _verify_new_run_and_sanitization(expected_gems: int) -> void:
 	var state := TowerAscentRunState.new()
 	_expect(not state.begin("   "), "blank run_id must be rejected")
 	_expect(state.begin("run-state-smoke", {"gold": -5, "muhon": 7, "chance_gems": 2}), "valid run must start")
 	_expect(state.get_run_id() == "run-state-smoke", "run state must own run_id")
+	var economy := state.export_economy()
+	var legacy_economy: Dictionary = {}
+	var legacy_keys := ["gold", "muhon", "chance_gems", "prayer_count", "prayer_locked"]
+	for key in legacy_keys:
+		legacy_economy[key] = economy.get(key)
 	_expect(
-		state.export_economy() == {
+		legacy_economy == {
 			"gold": 0,
 			"muhon": 7,
-			"chance_gems": 2,
+			"chance_gems": expected_gems,
 			"prayer_count": 0,
 			"prayer_locked": false,
 		},
-		"run economy must clamp negative inputs without inventing another currency"
+		"run economy must preserve exact gold/muhon/gems/prayer values"
 	)
+	var ember_defaults := {
+		"ember_current": 7, "ember_max": 7,
+		"ember_floor_grant_history": [], "ember_card_purchases": 0,
+		"ember_card_battles": [], "ember_shop_floors": [], "ember_history": [],
+		"ember_gameplay_floor": 1, "ember_intro_seen": false,
+	}
+	for key in ember_defaults:
+		_expect(economy.has(key) and economy[key] == ember_defaults[key], "ember economy default: " + key)
+	var allowed_keys: Array = legacy_keys + ember_defaults.keys()
+	_expect(economy.size() == allowed_keys.size(), "run economy must export exactly the allowed keys")
+	for key in economy:
+		_expect(allowed_keys.has(key), "run economy must not invent another currency: " + str(key))
 	_expect(
 		state.get_start_card_result() == {
 			"consumed": true,

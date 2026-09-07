@@ -266,6 +266,8 @@ class SupplyOnlyCapsuleCatalog:
 
 
 func _init() -> void:
+	# Preserve this seven-point/gem economy fixture; ember rules have a separate seal.
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	_verify_guardian_egg_price_constant()
 	_verify_guardian_egg_shop_display_price_and_locales()

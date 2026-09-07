@@ -21,6 +21,10 @@ class FakeScoreState:
 	extends RefCounted
 
 	var force_calls: Array[Vector2i] = []
+	var win_goal := 7
+
+	func get_win_goal() -> int:
+		return win_goal
 
 	func force_score(player_score: int, boss_score: int) -> void:
 		force_calls.append(Vector2i(player_score, boss_score))
@@ -140,10 +144,16 @@ func _finish() -> void:
 
 
 func _verify_f9_has_priority_over_stage7_video() -> void:
+	for goal in [7, 3]:
+		_verify_f9_goal_has_priority(goal)
+
+
+func _verify_f9_goal_has_priority(goal: int) -> void:
 	var fixture := _build_fixture()
 	var holder: ModuleHolder = fixture["holder"]
 	var registry: FakeRegistry = fixture["registry"]
 	var score: FakeScoreState = fixture["score"]
+	score.win_goal = goal
 	var scoreboard: FakeScoreboardState = fixture["scoreboard"]
 	var result: FakeResultScreen = fixture["result"]
 	var presentation: FakePresentation = fixture["presentation"]
@@ -160,8 +170,8 @@ func _verify_f9_has_priority_over_stage7_video() -> void:
 		),
 		"ready F9 must consume before Stage 7 video input"
 	)
-	_expect(score.force_calls == [Vector2i(5, 0)], "F9 must force the 5:0 player score")
-	_expect(scoreboard.start_calls == [[5, 0, true, "player"]], "F9 must create the player-win scoreboard snapshot")
+	_expect(score.force_calls == [Vector2i(goal, 0)], "F9 must force the current win goal: " + str(goal))
+	_expect(scoreboard.start_calls == [[goal, 0, true, "player"]], "F9 must create the current-rule player-win scoreboard snapshot")
 	_expect(result.show_count == 1, "F9 must open the stage-clear result once")
 	_expect(result.last_owner == owner and result.last_registry == registry, "F9 result must receive live owner and registry")
 	_expect(result.saw_reset_callback and result.saw_exit_callback, "F9 result must preserve both completion callbacks")
@@ -244,7 +254,7 @@ func _verify_source_ownership_and_order() -> void:
 		"res://scripts/core/battle_scene_input_controller.gd"
 	)
 	_expect(router_source.find("_handle_force_stage_clear_shortcut") < router_source.find("_handle_stage7_prebattle_input"), "F9 force-clear must precede Stage 7 video input")
-	_expect(router_source.contains("FORCE_STAGE_CLEAR_PLAYER_SCORE := 5"), "stage router must own the debug player score")
+	_expect(router_source.contains("FORCE_STAGE_CLEAR_PLAYER_SCORE := MatchScoreState.WIN_GOAL"), "stage router fallback must use the legacy score owner's goal")
 	_expect(router_source.contains("show_from_scoreboard"), "stage router must own result-screen debug handoff")
 	_expect(router_source.contains("stage7_akamu_prebattle_presentation"), "stage router must own Stage 7 presentation resolution")
 	_expect(input_source.contains("BattlePreIntroStageInputRouter.new()"), "scene input controller must compose pre-intro stage router")
@@ -271,6 +281,7 @@ func _build_fixture() -> Dictionary:
 		"stage_clear_result_screen": result,
 		"stage7_akamu_prebattle_presentation": presentation,
 	}
+	registry.instances = holder.modules.duplicate()
 	return {
 		"holder": holder,
 		"registry": registry,

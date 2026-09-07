@@ -141,7 +141,8 @@ static func draw_minimal_chrome(
 	tip_character: String,
 	tick_seconds: float,
 	show_tip: bool = true,
-	tip_start_slot: int = 0
+	tip_start_slot: int = 0,
+	tip_options: Dictionary = {}
 ) -> void:
 	if canvas == null or font == null:
 		return
@@ -150,12 +151,18 @@ static func draw_minimal_chrome(
 		return
 	var view_scale := get_view_scale(view_size)
 	var copy_y := get_copy_band_y(view_size)
+	var ember_mode := bool(tip_options.get("ember_mode", false))
 	var tip_text := BattleLoadingTips.rotation_tip_for_elapsed(
 		tip_tier,
 		tip_character,
 		tip_start_slot,
-		tick_seconds
+		tick_seconds,
+		"",
+		tip_options
 	)
+	if ember_mode and bool(tip_options.get("ember_intro", false)):
+		tip_text = "%s: %s" % [BattleLoadingTips.get_tip_label(),
+			preload("res://scripts/tower_ascent/ember_localization.gd").text(4)]
 	# Every language formats tips as "label: body"; split so the label renders
 	# in the gold accent at a slightly larger size than the body copy.
 	var label_text := ""

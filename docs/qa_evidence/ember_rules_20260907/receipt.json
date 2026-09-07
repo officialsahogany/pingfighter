@@ -1,0 +1,1217 @@
+{
+  "branch": "codex/ember-run-life-rules-20260907",
+  "base_sha": "1bf183cbced0a47358cff82b3cf46c2e36f8a9e9",
+  "candidate_only": true,
+  "source_hash_representation": "validated working tree bytes before staging; Git may normalize line endings",
+  "integrated_or_pushed": false,
+  "landing_after": [
+    "F revision 5",
+    "R1"
+  ],
+  "protected_functions": {
+    "handle_round_restart": {
+      "unchanged": true,
+      "normalized_body_sha256": "e91ca57de80c643a9b735b55be6dc367b8bf4485925f31dbaf996eecb606a892"
+    },
+    "_get_match_flow_deps": {
+      "unchanged": true,
+      "normalized_body_sha256": "187f6deef259f7edd90e0edd14d7d43b8cb720ad4fce55892c36d56cc00d85f0"
+    }
+  },
+  "source_sha256": {
+    ".github/workflows/godot-ci.yml": "2a75c7100f66b6c13c36f1f3494eb13304e9c4d3726f596101cb5f152a55a85f",
+    "godot/scripts/core/battle_defeat_flow_resolver.gd": "42cdc9d30ba2f80630a92609602179092df321b004062aa1aef63c3ebf914719",
+    "godot/scripts/core/battle_draw_actor_result_context.gd": "ddafda62be3941ca450d7935d3ffa37138c32af6d4e6b257168a1d20064e6668",
+    "godot/scripts/core/battle_frame_flow_deps_builder.gd": "732bd3f09fb569ac346126fd31a4ff9b61ed3c21b71bc5b4d17c391e35094ed9",
+    "godot/scripts/core/battle_loading_screen_renderer.gd": "b02f2755abf72a2473abdf7a210989578f2394a10eb610032e8cbaa0e37fcc53",
+    "godot/scripts/core/battle_loading_stained_glass_host.gd": "ba8195735fe46c5412884ee37ca2b4a38a8ba9151ce9334950cae34197506745",
+    "godot/scripts/core/battle_loading_tips.gd": "42cba248d34e53880778ff437695a6aba0d94e7746664aa6428b00673aa705f2",
+    "godot/scripts/core/battle_playfield_ball_drawer.gd": "060a7eb9a7f68a2da1646f89372fbd5b2ffe564e2beff4c899171ac51b4e9355",
+    "godot/scripts/core/battle_pre_intro_stage_input_router.gd": "8af436850438ad60f02750f39d6b1bc22d6741fbac57deec6078c8e3aee4e39f",
+    "godot/scripts/core/battle_result_prewarm_frame_coordinator.gd": "99ac7f5f7d5e81dac5ce9e94b44c34bd9099a1fd17031aa42b1fce1ed4fc1db3",
+    "godot/scripts/core/battle_scene_match_event_driver.gd": "719bae886865933062e0c116d70ef28a4857661a90f39bfd3c72faffd9afe9d9",
+    "godot/scripts/core/battle_scene_match_flow_driver.gd": "b2d33b764f61f784a08a086434a074d9e2c5ddd5069db788e370ed6bd3710955",
+    "godot/scripts/core/battle_scene_scoreboard_update_driver.gd": "481eab3357e5f3978ec079d64d6980b1b62188136817e179e8c19782baf1ac1a",
+    "godot/scripts/core/battle_scene_update_prewarm_key_sets.gd": "6e20755df764bbd99041f42d320f0987b8c45572671c29d424f01c7f7024ce92",
+    "godot/scripts/core/defeat_settlement_screen.gd": "d931880f57a7abe499dd3a60b7c7e24af8fc8bd97e5871c217833f8a31505c11",
+    "godot/scripts/core/ember_run_life_state.gd": "4a8116da436651885153e261794d38d7094c6d6398e317ddc7a18efa275d62b2",
+    "godot/scripts/core/ember_run_life_state.gd.uid": "1ef1c9f521c9deda88b76569cc77abbedf1b3ede19a88f089e3af3038798d580",
+    "godot/scripts/core/loading_cameo_catalog.gd": "647ea798168e008a5eaa540bb936c745a6b58aedc5e47b22abed257fbe7fe66a",
+    "godot/scripts/core/match_score_event_controller.gd": "f72d902f94d2a98a48ba43999d138e4d2eb7172da5efbed5a0aaefa4e95d1a06",
+    "godot/scripts/core/match_score_state.gd": "3eba1bbe37ddf12d06d7d1a5f7360e2e0cce9048d32b6b48e1fc7f2a1953e63c",
+    "godot/scripts/core/stage_clear_result_show_state_data.gd": "fb3d5ee4b5d208a4e60d7a0d06ff78a8fbf108d6d68527e7e1d54b0f801427a3",
+    "godot/scripts/core/victory_highlight_recorder.gd": "86f96820580965bc93ae86f5926171d8c6fa876f74abe19ed292663d66556fa3",
+    "godot/scripts/core/victory_loot_phase_state.gd": "d724c3c09dbd0dfa87efbe606610487a3ea7a1950aae4680780f4e91b17e9370",
+    "godot/scripts/effects/battle_effects_update_controller.gd": "9efcfee53f3f4ee24bff9a26ca5b029ed21e79d908c22214152637838d1f1f78",
+    "godot/scripts/hud/scoreboard_overlay_footer_renderer.gd": "43114ae0b0e2a32bfbed603a2f549828e9280e88f6612f5665339e5608332c51",
+    "godot/scripts/hud/scoreboard_overlay_renderer.gd": "3b7c28f7ccac0c7b52cb3abffbfe5164838ab68999404ba07e3b32c64a10a676",
+    "godot/scripts/hud/scoreboard_renderer.gd": "d73c3abdcc22d7a3cb4806bed3b14412ef326418b8cbd80576c088b9c3d06d0c",
+    "godot/scripts/hud/scoreboard_state.gd": "90bec0c3393cda41d9c508070ccfaeb34bc9f974828399aa4da780eaadda5baf",
+    "godot/scripts/hud/scoreboard_top_mini_renderer.gd": "ddef5aad4ad988244208d0a7f8eb05a60d133997b0f710a5809ed55c8da57f12",
+    "godot/scripts/resources/gameplay_core_module_catalog.gd": "d25230bd758f2dd2c6826c3ac8554a267cacf24c216fe2f0d57e5c9471a2d464",
+    "godot/scripts/resources/gameplay_module_registry.gd": "bfd1995397b250e83dbb356085edc221bcc6a2b66296e38ecf87fe4b55b4b273",
+    "godot/scripts/stages/stage1/stage1_top_mini_scoreboard_scene_drawer.gd": "35f5578d1f2cba568690da2b26a6fed155e9cf64b63491240b4839e3669c1a1a",
+    "godot/scripts/stages/stage2/stage2_arachne_boss_state.gd": "bed4883fc44b702cac1d3d373d579d89d389ae79f38fb07dffc99a7e96fae2b9",
+    "godot/scripts/stages/stage2/stage2_boss_rage_state.gd": "4b6b58fb4bbb318390881d82e6b23979a90b84c6c19452b865c32abdfd1620df",
+    "godot/scripts/stages/stage2/stage2_boss_skill_state.gd": "b572666ce0486091f0654620681ab90c94b077dd361f39cb6012a8ac2c9c3445",
+    "godot/scripts/stages/stage2/stage2_molewang_boss_state.gd": "827097996a445a5e91ca6b66f63693cf626b110645967f1e58c74d31284e83ba",
+    "godot/scripts/stages/stage3/stage3_alice_boss_state.gd": "a6c096a453160962021373715e45688b5664e21aececcf14c0090ef673d93a8d",
+    "godot/scripts/stages/stage3/stage3_boss_skill_state.gd": "774ace59dfd5ea30afa313c8e7c1ac4b65187975ccfbe6937707320cac83ed77",
+    "godot/scripts/stages/stage3/stage3_boss_skill_update_coordinator.gd": "47477efc6850567c9b6d463d221c22519b80403091fa379b567781a9424f5b25",
+    "godot/scripts/stages/stage3/stage3_teddy_bear_boss_state.gd": "e4799bda8dbd86cd1bafbaf2ecd9af1cc6b483d45b21ecdb90d5d5f9d9c02106",
+    "godot/scripts/stages/stage4/stage4_map_state.gd": "8eba00a2c5c31586660a01f148be10f6faf145dffcad103dc3760c92ca0397a0",
+    "godot/scripts/stages/stage4/stage4_ponk_runtime_coordinator.gd": "68adda5e55995ed71194901f9e3ce37394e1a8c906ce08dd79fd7d5c1e4bce4e",
+    "godot/scripts/stages/stage6/stage6_tetriser_crystal_shield_state.gd": "e2498e2303de4a86b66dbd86c8a8912797ca968513934219932ae6d7568a7d9a",
+    "godot/scripts/stages/stage7/stage7_akamu_awakening_state.gd": "de27a7bdc12b0cc7e0b414d09ec636d2fac0725d59586921869c44d4ca39a492",
+    "godot/scripts/stages/stage8/stage8_minotaur_state.gd": "42ee96746cf66f15343ed8cfd9e087ff121da6202931ce504c1724935da00167",
+    "godot/scripts/tower_ascent/ember_localization.gd": "5a11bf251af011bf9ab2f6b954e97e8feee356133e10068d256f1e2dcf77e11f",
+    "godot/scripts/tower_ascent/ember_localization.gd.uid": "64f21ea3791b386c95d1af1758851be7847f96828866aa714e7940d6b5d9aa84",
+    "godot/scripts/tower_ascent/tower_ascent_defeat_resolver.gd": "6560b5ce0c09810220ac41593dbd78cb98b7477606a5be29ce48ad3c752d0052",
+    "godot/scripts/tower_ascent/tower_ascent_feature_flags.gd": "e67cce35fcc526ca008a05120eda9d6e7783a907e8c5e3e4b71ffe5215f55a3b",
+    "godot/scripts/tower_ascent/tower_ascent_flow_economy_progress.gd": "dc2269d7d3f258fc948bef311c28b2b0b733ebcc3357af7aba887ddd2630bd2e",
+    "godot/scripts/tower_ascent/tower_ascent_flow_ending_progress.gd": "0df86f2aa3120a1b46d78d008c45f7c4d1d39f3fde9a95597d1a75600dff1418",
+    "godot/scripts/tower_ascent/tower_ascent_flow_map_progress.gd": "bb7d3b098189edbebb9171bdd837ec21b52d46c7bace533ec3db33d948f60af6",
+    "godot/scripts/tower_ascent/tower_ascent_flow_renderer.gd": "4e63adf5f686ac62e7c65852b60cafb1092b196a9ca1cad56611ffa5f7ac3fb0",
+    "godot/scripts/tower_ascent/tower_ascent_flow_snapshot_progress.gd": "a72039703b5dc2ceeb32ae4b9b9c302c1ea93011a1c214fc3802849aa04d1728",
+    "godot/scripts/tower_ascent/tower_ascent_map_generator.gd": "7d69b0d5f1e0c2c27640c2b82d5571e49a9da2a0d257983eda8ce13289bebed9",
+    "godot/scripts/tower_ascent/tower_ascent_node_modal_localization.gd": "704d2ee490931f8a5a3821e2ebaf70f27fa6c1a4d87faac11a82afe04f657223",
+    "godot/scripts/tower_ascent/tower_ascent_rest_node.gd": "7885ceeb28fb8e1026a7e92d15058487991312546ee518a273eb1dbd6ee73fb3",
+    "godot/scripts/tower_ascent/tower_ascent_route_pickup_state.gd": "748183d5a5e7d7e668f837e20c78a3847a61cf44e4909ede6189c37fb2e5fe41",
+    "godot/scripts/tower_ascent/tower_ascent_run_state.gd": "5b370f751dd253e37dbb7c50722570c130f4a5155a84c3cb355472540e2405c7",
+    "godot/scripts/tower_ascent/tower_ascent_shop_inventory.gd": "870e43fffe3299ccccd24f783283d6eb3380b7443de3807209d87d72db2470f0",
+    "godot/scripts/tower_ascent/tower_ascent_tuning.gd": "80c7c4847319701852ba4a7d64f8dde81f8b7f4f6206d1f1940603bc35e6f5b4",
+    "godot/scripts/tower_ascent/tower_reward_pick_offer_builder.gd": "f0c407f48bc381233463471fcdb3ab512a5b48bd408f058ac93576acb572b98d",
+    "godot/scripts/tower_ascent/tower_reward_pick_state.gd": "85484ad8e289c956678427453844a870a4668a85171e9e6ddf31eead7ee25b62",
+    "godot/scripts/ui/stage_clear_result_scroll_content_draw_helper.gd": "321c6483e0d01ce25cb28cd7e9d11cd0c5236ae59b4db2a79713b772f624700f",
+    "godot/scripts/ui/stage_clear_result_summary_builder.gd": "615b51cd75f1f2f85cd7c05341027c41ca044c586dd6d24e86af66eed8fc88aa",
+    "godot/tests/battle_defeat_flow_resolver_owner_smoke.gd": "78a50c0bfa0ec119c8e0a9522df2dc19e2295b94f015b798a8a213b6d6418584",
+    "godot/tests/defeat_chance_gems_continue_screen_smoke.gd": "0c2f0fa8d1eca3a96dfcea75f77b3266e7c3d58b2ae88ff3fa8e34b6f7f87921",
+    "godot/tests/defeat_continue_scene_render_capture_smoke.gd": "b73bbe144d80ada5b38e3ed25ac6cab52aefecbed5cf7fff0a477fd678991818",
+    "godot/tests/ember_run_life_rules_smoke.gd": "b78e0648147ff1975c86e4a417e1acb324927a13168d80831d368d248c9c3595",
+    "godot/tests/ember_run_life_rules_smoke.gd.uid": "e09e9a03cfdf87815e8dbe84be080d08bdb359bef25cffbb8775ae0e01ef0b63",
+    "godot/tests/match_flow_driver_smoke.gd": "8cefcaa2bedfb8c8b2916c5c71ae511fa62a7bf3740267e08ecf1e8ee7eb0eef",
+    "godot/tests/odins_eye_chance_gem_floor_smoke.gd": "3c2d7310c3382a6a02bcb908189445e27d54342331b6a06ec0e92686ee98c4b4",
+    "godot/tests/stage2_arachne_boss_port_smoke.gd": "450feb9dfb03848664e9adf4709e26c9c5446edf4db66f580d9e394341f39ea4",
+    "godot/tests/stage2_molewang_boss_port_smoke.gd": "9ce459062e00e1a3bba4ef475bf1f6f441fd69be3a5f312e6ba4601f15060eb9",
+    "godot/tests/tower_ascent_boss_registry_smoke.gd": "044446f743cd8b229c8e500e0391a022a2b7de6005b005b7ee82000a19595442",
+    "godot/tests/tower_ascent_chance_gem_defeat_smoke.gd": "837e3756e37a39fdf7c74223a9904d6981bf50383d3b973ffc00df1399f814cb",
+    "godot/tests/tower_ascent_fallen_monk_node_smoke.gd": "b71f2546375bab0a783861ac6c52b00d8693b9abe4e5716629e782b9803f1570",
+    "godot/tests/tower_ascent_four_kings_gauntlet_smoke.gd": "897a3d79d7d19ad0065bfed0098cc0ea4dbc81b0a8008dcc98817c5a0a457d37",
+    "godot/tests/tower_ascent_guardian_spring_node_smoke.gd": "138e56711d56920217532f39d81e36af540331beb393db6102743e357bb7def9",
+    "godot/tests/tower_ascent_phase_a_off_path_smoke.gd": "8a1f08623486ebeef56dcda59a52de1cb007f3e287e7e80876d9ade4495a5454",
+    "godot/tests/tower_ascent_rest_node_smoke.gd": "b3fc7f3fb553f421b8e0c462fb75932c250aa9e962e3a68ebbda4edb6ad83f4b",
+    "godot/tests/tower_ascent_shop_node_smoke.gd": "985b0dd3be6633b3c0ee4d0c1eb17bd500224e1bb2a17444ccb5d2b1f860ef0d",
+    "godot/tests/tower_ascent_training_node_smoke.gd": "07df435436ecc25a20fa01ac4957eeb0f77fd5292106a449afe48bf3886fac2d",
+    "godot/tests/tower_ascent_true_ending_smoke.gd": "59e44ee51fead97b957b0eaf26a50d261d94bb07169f36af94533d90e2643a76",
+    "godot/tests/tower_battle_gold_hud_live_sync_smoke.gd": "9f4756acd1433770eaca92cce9f8431ef8d8f81b4c81da5464f7b93fe605c613",
+    "godot/tests/tower_guardian_spring_chosik_bridge_smoke.gd": "0e20259fd564df99818a6fb8040da304bc7568a032e5c5d1afc138f124d85923",
+    "godot/tests/tower_guardian_spring_presentation_smoke.gd": "6407e5c751666d887256c5b45a8c26768e75d6c3819d96fe5c57cc2d831f28c6",
+    "godot/tests/tower_guardian_spring_rest_card_adapter_smoke.gd": "6b4b681941d53938ba537632a97d07204b9d389bfaae573d8a38918480ca34a0",
+    "godot/tests/tower_reward_pick_smoke.gd": "6be67c1b64b52228dcf64541b30a3f58e1f8cc9e85ddfcba46b2deff29b40711",
+    "godot/tests/tower_reward_pick_upgrade_rework_smoke.gd": "5549b49061063a5b0c5e36d0535ba265b57d21c297017f51b210ef09b2382edc",
+    "godot/tests/tower_shop_item_price_table_smoke.gd": "8d0a46d9c25f7db0e3c087cf363f92ee46fb0308aaf2006917329029183cabb0",
+    "godot/tests/tower_victory_margin_muhon_reward_smoke.gd": "98f3bda94b8a4599d9ee9dd29912aa1c6acf38ec0f97cff0ace6fc8c96b7f3eb",
+    "godot/tests/victory_highlight_replay_smoke.gd": "173e12f5b3e9efa1653d01faadaf65883f0063352b1340d723f35a2974f67c42",
+    "godot/tools/ember_run_life_production_qa.gd": "1c79127bfcf7838a940ddae8fa674b9888b2b4d1d9ebd4db99d9a8dcd59aa1f5",
+    "godot/tools/ember_run_life_production_qa.gd.uid": "e04b01ca74752a239fd36a47e957464fcf0455f4b1d7b32f4667c0321dff4122",
+    "godot/tools/run_ember_run_life_production_qa.ps1": "56c668e37f70cff3820fe68165fc25129890021e506e720ee57172ab01afcdae",
+    "godot/tools/run_pre_push_checks.ps1": "62e83bd434fe40fbf1d2e2cccf478de309bc5ef6a58a35604141f3a03b96b785",
+    "godot/tools/run_stutter_f_probe.ps1": "11dc7d8fafd934d3480c345baa75295329b795891dbfbabb391a5cd7479b69ed",
+    "godot/tools/stutter_f_battle_perf_probe.gd": "4139b640daa9aa2b4b7a2fa4ad46004063ab1263f9942c627bce9d2554a0fc51",
+    "godot/tools/stutter_f_ember_rules_fixture.gd": "8352c954759d08146d036c230faa33b6945bf4bff99516cbeb79d9ad4081ce0b",
+    "godot/tools/stutter_f_ember_rules_fixture.gd.uid": "89580c457943c6ea303f1e59af07060deea735474e7866a1417c5105bd8842e9"
+  },
+  "ci_prepush": {
+    "ci_count": 436,
+    "prepush_count": 436,
+    "equal": true
+  },
+  "logs": [
+    {
+      "path": ".godot/ember_gate_20260907_132619.txt",
+      "sha256": "cdb3992050a34c2e68e6245902d9602afee27cd89cc2dd3f9c981c9d6edd04ef",
+      "summaries": [
+        "Smoke summary: PASS=7 FAIL=1 TOTAL=8"
+      ],
+      "warning_passed": true,
+      "headless_passed": false,
+      "harness_passed": false
+    },
+    {
+      "path": ".godot/ember_gate_20260907_133123.txt",
+      "sha256": "ecb3adf9390d99b3eccc8131600e499b1dfe79d22f0e6ab37fe8b05c61772bf4",
+      "summaries": [
+        "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+      ],
+      "warning_passed": false,
+      "headless_passed": false,
+      "harness_passed": false
+    },
+    {
+      "path": ".godot/ember_load_20260907_133231.txt",
+      "sha256": "8d14763b542f5f83b1f4dd85d621094a51e51bfbd195c70f8ca2442cf7ecbf91",
+      "summaries": [],
+      "warning_passed": false,
+      "headless_passed": true,
+      "harness_passed": true
+    },
+    {
+      "path": ".godot/ember_red_debit.txt",
+      "sha256": "90c8328613d0e2a0a9316d917e51dfb6ab77d5ebb5628c80078024ce55030fb3",
+      "summaries": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "warning_passed": false,
+      "headless_passed": false,
+      "harness_passed": false
+    },
+    {
+      "path": ".godot/ember_red_comparison.txt",
+      "sha256": "dc61c69c0b6aecbab813e89b00cf7f091eadda43ad88153c2e3756a87f4cfe43",
+      "summaries": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "warning_passed": false,
+      "headless_passed": false,
+      "harness_passed": false
+    },
+    {
+      "path": ".godot/ember_red_floor.txt",
+      "sha256": "5e12328be9c22c365fec61d50e249fcb60d31fa9de5d5d02b6b1c31ea0daa35a",
+      "summaries": [
+        "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+      ],
+      "warning_passed": false,
+      "headless_passed": false,
+      "harness_passed": false
+    },
+    {
+      "path": ".godot/ember_final_windowed.txt",
+      "sha256": "d5bbed2063e2746730e1cb7c9135afc9ca330750b68ed7a3f2fa686c06292718",
+      "summaries": [],
+      "warning_passed": false,
+      "headless_passed": false,
+      "harness_passed": false
+    },
+    {
+      "path": ".godot/ember_final_gates.txt",
+      "sha256": "6992f59312031c0077817d2079ea70f8ff41e5ec684940c85fe07825f0aa7cfd",
+      "summaries": [
+        "Smoke summary: PASS=14 FAIL=11 TOTAL=25"
+      ],
+      "warning_passed": true,
+      "headless_passed": false,
+      "harness_passed": false
+    },
+    {
+      "path": ".godot/ember_final_gates_resume.txt",
+      "sha256": "ed54b6da43dab3ea032af5be1417b792fbf68530bdb9ad74c9775c1f5914f23f",
+      "summaries": [
+        "Smoke summary: PASS=7 FAIL=4 TOTAL=11"
+      ],
+      "warning_passed": false,
+      "headless_passed": false,
+      "harness_passed": false
+    },
+    {
+      "path": ".godot/ember_final_stutter_fixture.txt",
+      "sha256": "11b420d9443b0c7571ea27d1b6950c14de9ceb0768a79158e9d4d5e32bbfd78a",
+      "summaries": [
+        "Smoke summary: PASS=2 FAIL=0 TOTAL=2"
+      ],
+      "warning_passed": true,
+      "headless_passed": false,
+      "harness_passed": false
+    },
+    {
+      "path": ".godot/ember_baseline_regressions.txt",
+      "sha256": "c5f9aa37a8d07addb7705556abe3c43bd134c7de3957a6bf25404c42e398c874",
+      "summaries": [
+        "Smoke summary: PASS=1 FAIL=4 TOTAL=5"
+      ],
+      "warning_passed": false,
+      "headless_passed": false,
+      "harness_passed": false
+    }
+  ],
+  "smoke_final": {
+    "res://tests/ember_run_life_rules_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_stutter_fixture.txt",
+      "errors": []
+    },
+    "res://tests/stutter_b_boot_warmup_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_gate_20260907_132619.txt",
+      "errors": []
+    },
+    "res://tests/match_flow_driver_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_gate_20260907_132619.txt",
+      "errors": []
+    },
+    "res://tests/tower_reward_pick_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_gate_20260907_132619.txt",
+      "errors": []
+    },
+    "res://tests/tower_victory_margin_muhon_reward_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_gate_20260907_132619.txt",
+      "errors": []
+    },
+    "res://tests/match_scoreboard_flow_controller_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_gate_20260907_132619.txt",
+      "errors": []
+    },
+    "res://tests/battle_loading_tips_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_gate_20260907_132619.txt",
+      "errors": []
+    },
+    "res://tests/battle_defeat_flow_resolver_owner_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates.txt",
+      "errors": []
+    },
+    "res://tests/defeat_chance_gems_continue_screen_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates.txt",
+      "errors": []
+    },
+    "res://tests/defeat_continue_scene_render_capture_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates.txt",
+      "errors": []
+    },
+    "res://tests/odins_eye_chance_gem_floor_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates.txt",
+      "errors": []
+    },
+    "res://tests/stage2_arachne_boss_port_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates.txt",
+      "errors": []
+    },
+    "res://tests/stage2_molewang_boss_port_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates.txt",
+      "errors": []
+    },
+    "res://tests/tower_ascent_boss_registry_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates.txt",
+      "errors": []
+    },
+    "res://tests/tower_ascent_chance_gem_defeat_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates.txt",
+      "errors": []
+    },
+    "res://tests/tower_ascent_fallen_monk_node_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates.txt",
+      "errors": []
+    },
+    "res://tests/tower_ascent_four_kings_gauntlet_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates.txt",
+      "errors": []
+    },
+    "res://tests/tower_ascent_guardian_spring_node_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates.txt",
+      "errors": []
+    },
+    "res://tests/tower_ascent_phase_a_off_path_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates.txt",
+      "errors": []
+    },
+    "res://tests/tower_ascent_shop_node_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates.txt",
+      "errors": []
+    },
+    "res://tests/tower_ascent_training_node_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates.txt",
+      "errors": []
+    },
+    "res://tests/tower_ascent_true_ending_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates_resume.txt",
+      "errors": []
+    },
+    "res://tests/tower_battle_gold_hud_live_sync_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates_resume.txt",
+      "errors": []
+    },
+    "res://tests/tower_guardian_spring_chosik_bridge_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates_resume.txt",
+      "errors": []
+    },
+    "res://tests/tower_guardian_spring_presentation_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates_resume.txt",
+      "errors": []
+    },
+    "res://tests/tower_reward_pick_upgrade_rework_smoke.gd": {
+      "status": "failed",
+      "log": ".godot/ember_final_gates_resume.txt",
+      "errors": [
+        "comparison cards must pair effective-rank labels with matching values and reserve deltas for the future card",
+        "all-level mode must derive all five ranks, highlight base rank two, and use the canonical three-column grid",
+        "refreshing away an offered Vision must retain the original boss burn identity until Continue"
+      ]
+    },
+    "res://tests/tower_shop_item_price_table_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates_resume.txt",
+      "errors": []
+    },
+    "res://tests/tower_ascent_rest_node_smoke.gd": {
+      "status": "failed",
+      "log": ".godot/ember_final_gates_resume.txt",
+      "errors": [
+        "the second exact monologue must enter the shared RPG typewriter with a strict visible prefix",
+        "a click outside the shared RPG dialogue input rect must not reveal or advance the monologue",
+        "mid-type restore must retain the exact visible prefix and typing phase",
+        "the first in-box click must reveal the full line without advancing to the menu",
+        "centered campfire click and two retained lines must unlock the three-choice menu",
+        "each campfire choice must retain a concrete production hit rect",
+        "campfire choice 0 must consume the full UI-001 hover blend in its production row plan",
+        "campfire choice 0 must add the UI-001 press inset and downward response",
+        "press-inside/release-outside must not execute campfire choice 0",
+        "each campfire choice must retain a concrete production hit rect",
+        "campfire choice 1 must consume the full UI-001 hover blend in its production row plan",
+        "campfire choice 1 must add the UI-001 press inset and downward response",
+        "each campfire choice must retain a concrete production hit rect",
+        "campfire choice 2 must consume the full UI-001 hover blend in its production row plan",
+        "campfire choice 2 must add the UI-001 press inset and downward response",
+        "one committed campfire result must end at route selection",
+        "one committed campfire result must end at route selection",
+        "campfire intro sequence must reach its menu phase",
+        "banana cooking must commit through the real node action path",
+        "real banana node choice must consume one banana, preserve unrelated slot order, and grant Banana Master",
+        "successful Banana Master commit must publish the exact raw owner projection",
+        "successful Banana Master commit must start exactly one campfire-owned result presentation",
+        "banana result presentation must retain all canonical Korean copy",
+        "banana cooking must consume exactly one node visit choice",
+        "banana result hold restore must preserve unrelated slot order while keeping the banana consumed",
+        "banana result hold restore must preserve Banana Master",
+        "banana result hold restore must republish the exact raw owner projection",
+        "banana result hold restore must preserve exactly one committed history record",
+        "restored banana resolution must not replay or mutate either committed leg",
+        "later stable export must replace the campfire-time image with the latest active inventory order",
+        "later stable export must preserve latest selection without losing Banana Master",
+        "one committed campfire result must end at route selection",
+        "campfire intro sequence must reach its menu phase",
+        "campfire pickup must commit through the real node action path",
+        "real pickup choice must append exactly one campfire while preserving unrelated slot order",
+        "campfire pickup must consume exactly one node visit choice",
+        "campfire pickup result hold restore must preserve exact inventory order",
+        "campfire pickup restore must preserve one committed history record",
+        "restored campfire pickup resolution must not replay",
+        "one committed campfire result must end at route selection"
+      ]
+    },
+    "res://tests/tower_guardian_spring_rest_card_adapter_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_gates_resume.txt",
+      "errors": []
+    },
+    "res://tests/stutter_f_victory_start_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_final_stutter_fixture.txt",
+      "errors": []
+    },
+    "res://tests/stage_clear_result_summary_builder_smoke.gd": {
+      "status": "failed",
+      "log": ".godot/ember_final_gates_resume.txt",
+      "errors": [
+        "perk info should use the perk eyebrow",
+        "perk info should keep a readable fallback title",
+        "starpoint info should include the earned amount",
+        "empty perk info should use the no-perk title"
+      ]
+    }
+  },
+  "baseline_source": "1bf183cbced0a47358cff82b3cf46c2e36f8a9e9",
+  "baseline_archive_sha256": "07a2ec8c88660e2d954e7d00938f3ddab7e2ce1c3404efa74bad506dc7ff2f84",
+  "baseline_results": {
+    "res://tests/stutter_f_victory_start_smoke.gd": {
+      "status": "passed",
+      "log": ".godot/ember_baseline_regressions.txt",
+      "errors": []
+    },
+    "res://tests/stage_clear_result_summary_builder_smoke.gd": {
+      "status": "failed",
+      "log": ".godot/ember_baseline_regressions.txt",
+      "errors": [
+        "perk info should use the perk eyebrow",
+        "perk info should keep a readable fallback title",
+        "starpoint info should include the earned amount",
+        "empty perk info should use the no-perk title"
+      ]
+    },
+    "res://tests/tower_reward_pick_upgrade_rework_smoke.gd": {
+      "status": "failed",
+      "log": ".godot/ember_baseline_regressions.txt",
+      "errors": [
+        "comparison cards must pair effective-rank labels with matching values and reserve deltas for the future card",
+        "all-level mode must derive all five ranks, highlight base rank two, and use the canonical three-column grid",
+        "refreshing away an offered Vision must retain the original boss burn identity until Continue"
+      ]
+    },
+    "res://tests/tower_ascent_rest_node_smoke.gd": {
+      "status": "failed",
+      "log": ".godot/ember_baseline_regressions.txt",
+      "errors": [
+        "the second exact monologue must enter the shared RPG typewriter with a strict visible prefix",
+        "a click outside the shared RPG dialogue input rect must not reveal or advance the monologue",
+        "mid-type restore must retain the exact visible prefix and typing phase",
+        "the first in-box click must reveal the full line without advancing to the menu",
+        "centered campfire click and two retained lines must unlock the three-choice menu",
+        "each campfire choice must retain a concrete production hit rect",
+        "campfire choice 0 must consume the full UI-001 hover blend in its production row plan",
+        "campfire choice 0 must add the UI-001 press inset and downward response",
+        "press-inside/release-outside must not execute campfire choice 0",
+        "each campfire choice must retain a concrete production hit rect",
+        "campfire choice 1 must consume the full UI-001 hover blend in its production row plan",
+        "campfire choice 1 must add the UI-001 press inset and downward response",
+        "each campfire choice must retain a concrete production hit rect",
+        "campfire choice 2 must consume the full UI-001 hover blend in its production row plan",
+        "campfire choice 2 must add the UI-001 press inset and downward response",
+        "one committed campfire result must end at route selection",
+        "one committed campfire result must end at route selection",
+        "campfire intro sequence must reach its menu phase",
+        "banana cooking must commit through the real node action path",
+        "real banana node choice must consume one banana, preserve unrelated slot order, and grant Banana Master",
+        "successful Banana Master commit must publish the exact raw owner projection",
+        "successful Banana Master commit must start exactly one campfire-owned result presentation",
+        "banana result presentation must retain all canonical Korean copy",
+        "banana cooking must consume exactly one node visit choice",
+        "banana result hold restore must preserve unrelated slot order while keeping the banana consumed",
+        "banana result hold restore must preserve Banana Master",
+        "banana result hold restore must republish the exact raw owner projection",
+        "banana result hold restore must preserve exactly one committed history record",
+        "restored banana resolution must not replay or mutate either committed leg",
+        "later stable export must replace the campfire-time image with the latest active inventory order",
+        "later stable export must preserve latest selection without losing Banana Master",
+        "one committed campfire result must end at route selection",
+        "campfire intro sequence must reach its menu phase",
+        "campfire pickup must commit through the real node action path",
+        "real pickup choice must append exactly one campfire while preserving unrelated slot order",
+        "campfire pickup must consume exactly one node visit choice",
+        "campfire pickup result hold restore must preserve exact inventory order",
+        "campfire pickup restore must preserve one committed history record",
+        "restored campfire pickup resolution must not replay",
+        "one committed campfire result must end at route selection"
+      ]
+    },
+    "res://tests/match_score_event_controller_smoke.gd": {
+      "status": "failed",
+      "log": ".godot/ember_baseline_regressions.txt",
+      "errors": []
+    }
+  },
+  "windowed_runs": [
+    {
+      "run": "stutter_f_probe_ember_rules_23708_20260907043654554",
+      "engine_exit": 0,
+      "serious_errors": 0,
+      "performance_acceptance": false,
+      "collected": true,
+      "reason": "ember production boundary QA",
+      "files": {
+        "preflight_processes.json": "c208f50a120f4d9bcd501127e3e5af5250e3742b0be306c3f161af0efd3c3bc3",
+        "godot.log": "0d2cc8dfa37fcbae47d7e06d89488cced765ab3170e63c73eff1e326396e8381",
+        "priority_request.json": "e0167c4d9520abadcae523da17913fad02fbd9febc844579c54e04addd845ed8",
+        "priority_granted.json": "1dfc36d42376d7ffbc3bc496271403b8ce626a0ee6a1840ba38d5690e74c0fc8",
+        "01_score_3_4.png": "b7d244194d1653230246b732d878a742776b80b9cc6cdb4e0b8130d73ae7aa1d",
+        "02_capacity_card.png": "c8deb68d1816ee197ebf39872857c68557c38302ce1146b09e8bd52ab32abb6c",
+        "03_route_pickup.png": "6e03d068784b30618f36fd96dfeb4fc2eab1daaf3b442def842fdf21f6714f27",
+        "04_purify.png": "40ebee73512943571d8288eacfc681b3109b74410320351570f5daf08878baa8",
+        "05_shop.png": "66cc4b1260f52857b64ce84c6b99458f2a4278541682b394a85e6a7de818a03e",
+        "06_defeat.png": "1994d84cf31c1665caeaa8b5074fdb08a775363625acd53556464362b1650e18",
+        "final.png": "1994d84cf31c1665caeaa8b5074fdb08a775363625acd53556464362b1650e18",
+        "battle.json": "03060daca0c6dccf446a636f188de85ce6c2c06597cffbf589f2889fc053cd70",
+        "retirement.json": "68eb79ed71ac3ec948a4bca044ccabed728c827b155dd880ee9d897f1b8d744b",
+        "wrapper_output.log": "d3cc16bcdf280c857521ebc6fbc99da940be934d2463f7f7b7feeda722856783",
+        "run.json": "fc397b08edddfaf7f72bbfc3704acdd212bdaf06f6d13f3d3b967d2564c25ae3"
+      },
+      "retirement": {
+        "background_alive_after_scene_teardown": false,
+        "background_present": false,
+        "cache_reset_diagnostic": false,
+        "ember_fixture": {
+          "production_shutdown_certified": false,
+          "spring_host_pre_detached": true
+        }
+      },
+      "ember_checks": [
+        {
+          "accepted": true,
+          "label": "F5 without run token keeps seven points"
+        },
+        {
+          "accepted": true,
+          "label": "Tower battle entry"
+        },
+        {
+          "accepted": true,
+          "label": "floor one representative seeded goal"
+        },
+        {
+          "accepted": true,
+          "label": "3:4 confirmed victory and carry"
+        },
+        {
+          "accepted": true,
+          "label": "Vulkan 01_score_3_4.png"
+        },
+        {
+          "accepted": true,
+          "label": "victory presentation entry"
+        },
+        {
+          "accepted": true,
+          "label": "3:4 reward cards active"
+        },
+        {
+          "accepted": true,
+          "label": "capacity card visible"
+        },
+        {
+          "accepted": true,
+          "label": "Vulkan 02_capacity_card.png"
+        },
+        {
+          "accepted": true,
+          "label": "input router purchases capacity only"
+        },
+        {
+          "accepted": true,
+          "label": "input router cards to route"
+        },
+        {
+          "accepted": true,
+          "label": "Vulkan 03_route_pickup.png"
+        },
+        {
+          "accepted": true,
+          "label": "route ember contact plus one"
+        },
+        {
+          "accepted": true,
+          "label": "confirmed arrival floor_01_expansion_route_01_lane_02"
+        },
+        {
+          "accepted": true,
+          "label": "purify plus two"
+        },
+        {
+          "accepted": true,
+          "label": "Vulkan 04_purify.png"
+        },
+        {
+          "accepted": true,
+          "label": "confirmed arrival floor_02_route_01_lane_01"
+        },
+        {
+          "accepted": true,
+          "label": "shop 1000 gold plus one"
+        },
+        {
+          "accepted": true,
+          "label": "Vulkan 05_shop.png"
+        },
+        {
+          "accepted": true,
+          "label": "confirmed arrival floor_02_gatekeeper"
+        },
+        {
+          "accepted": true,
+          "label": "floor two heal clamps once"
+        },
+        {
+          "accepted": true,
+          "label": "second battle configures carried ember"
+        },
+        {
+          "accepted": true,
+          "label": "second battle retains max and current"
+        },
+        {
+          "accepted": true,
+          "label": "zero ember defeat"
+        },
+        {
+          "accepted": true,
+          "label": "three gems cannot continue ember defeat"
+        },
+        {
+          "accepted": true,
+          "label": "Vulkan 06_defeat.png"
+        },
+        {
+          "accepted": true,
+          "label": "same path seven point economy replay"
+        },
+        {
+          "accepted": true,
+          "label": "flag off six points incomplete"
+        },
+        {
+          "accepted": true,
+          "label": "flag off seventh point wins"
+        },
+        {
+          "accepted": true,
+          "label": "six captures complete"
+        }
+      ],
+      "ember_captures": [
+        {
+          "captured": true,
+          "exact_760x750": false,
+          "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_23708_20260907043654554/01_score_3_4.png",
+          "size": [
+            2020,
+            1246
+          ]
+        },
+        {
+          "captured": true,
+          "exact_760x750": false,
+          "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_23708_20260907043654554/02_capacity_card.png",
+          "size": [
+            2020,
+            1246
+          ]
+        },
+        {
+          "captured": true,
+          "exact_760x750": false,
+          "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_23708_20260907043654554/03_route_pickup.png",
+          "size": [
+            2020,
+            1246
+          ]
+        },
+        {
+          "captured": true,
+          "exact_760x750": false,
+          "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_23708_20260907043654554/04_purify.png",
+          "size": [
+            2020,
+            1246
+          ]
+        },
+        {
+          "captured": true,
+          "exact_760x750": false,
+          "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_23708_20260907043654554/05_shop.png",
+          "size": [
+            2020,
+            1246
+          ]
+        },
+        {
+          "captured": true,
+          "exact_760x750": false,
+          "path": "D:\\codex_tmp\\bosspong_ember_rules_20260907\\godot\\.godot\\codex_captures\\stutter_f_probe_ember_rules_23708_20260907043654554/06_defeat.png",
+          "size": [
+            2020,
+            1246
+          ]
+        }
+      ],
+      "ember_history": [
+        {
+          "delta": -1,
+          "from": 7,
+          "kind": "round",
+          "msec": 35189,
+          "reason": "round_lost",
+          "side": "player",
+          "to": 6
+        },
+        {
+          "delta": -1,
+          "from": 6,
+          "kind": "round",
+          "msec": 35191,
+          "reason": "round_lost",
+          "side": "player",
+          "to": 5
+        },
+        {
+          "delta": -1,
+          "from": 5,
+          "kind": "round",
+          "msec": 35193,
+          "reason": "round_lost",
+          "side": "player",
+          "to": 4
+        },
+        {
+          "delta": -1,
+          "from": 4,
+          "kind": "round",
+          "msec": 35194,
+          "reason": "round_lost",
+          "side": "player",
+          "to": 3
+        },
+        {
+          "delta": 1,
+          "from": 7,
+          "kind": "card",
+          "msec": 37447,
+          "reason": "card",
+          "side": "player",
+          "to": 8
+        },
+        {
+          "delta": 1,
+          "from": 3,
+          "kind": "pickup",
+          "msec": 38730,
+          "reason": "pickup",
+          "side": "player",
+          "to": 4
+        },
+        {
+          "delta": 2,
+          "from": 4,
+          "kind": "heal",
+          "msec": 38735,
+          "reason": "heal",
+          "side": "player",
+          "to": 6
+        },
+        {
+          "delta": 1,
+          "from": 6,
+          "kind": "shop",
+          "msec": 39692,
+          "reason": "shop",
+          "side": "player",
+          "to": 7
+        },
+        {
+          "delta": 1,
+          "from": 7,
+          "kind": "floor",
+          "msec": 40636,
+          "reason": "floor",
+          "side": "player",
+          "to": 8
+        },
+        {
+          "delta": -1,
+          "from": 8,
+          "kind": "round",
+          "msec": 45930,
+          "reason": "round_lost",
+          "side": "player",
+          "to": 7
+        },
+        {
+          "delta": -1,
+          "from": 7,
+          "kind": "round",
+          "msec": 45932,
+          "reason": "round_lost",
+          "side": "player",
+          "to": 6
+        },
+        {
+          "delta": -1,
+          "from": 6,
+          "kind": "round",
+          "msec": 45933,
+          "reason": "round_lost",
+          "side": "player",
+          "to": 5
+        },
+        {
+          "delta": -1,
+          "from": 5,
+          "kind": "round",
+          "msec": 45935,
+          "reason": "round_lost",
+          "side": "player",
+          "to": 4
+        },
+        {
+          "delta": -1,
+          "from": 4,
+          "kind": "round",
+          "msec": 45937,
+          "reason": "round_lost",
+          "side": "player",
+          "to": 3
+        },
+        {
+          "delta": -1,
+          "from": 3,
+          "kind": "round",
+          "msec": 45938,
+          "reason": "round_lost",
+          "side": "player",
+          "to": 2
+        },
+        {
+          "delta": -1,
+          "from": 2,
+          "kind": "round",
+          "msec": 45940,
+          "reason": "round_lost",
+          "side": "player",
+          "to": 1
+        },
+        {
+          "delta": -1,
+          "from": 1,
+          "kind": "round",
+          "msec": 45941,
+          "reason": "round_lost",
+          "side": "player",
+          "to": 0
+        }
+      ],
+      "ember_economy": {
+        "chance_gems": 3,
+        "ember_card_battles": [
+          "tower-run-26794:floor_01_gatekeeper:combat_victory"
+        ],
+        "ember_card_purchases": 1,
+        "ember_current": 0,
+        "ember_floor_grant_history": [
+          2
+        ],
+        "ember_gameplay_floor": 2,
+        "ember_history": [
+          {
+            "delta": -1,
+            "from": 7,
+            "kind": "round",
+            "msec": 35189,
+            "reason": "round_lost",
+            "side": "player",
+            "to": 6
+          },
+          {
+            "delta": -1,
+            "from": 6,
+            "kind": "round",
+            "msec": 35191,
+            "reason": "round_lost",
+            "side": "player",
+            "to": 5
+          },
+          {
+            "delta": -1,
+            "from": 5,
+            "kind": "round",
+            "msec": 35193,
+            "reason": "round_lost",
+            "side": "player",
+            "to": 4
+          },
+          {
+            "delta": -1,
+            "from": 4,
+            "kind": "round",
+            "msec": 35194,
+            "reason": "round_lost",
+            "side": "player",
+            "to": 3
+          },
+          {
+            "delta": 1,
+            "from": 7,
+            "kind": "card",
+            "msec": 37447,
+            "reason": "card",
+            "side": "player",
+            "to": 8
+          },
+          {
+            "delta": 1,
+            "from": 3,
+            "kind": "pickup",
+            "msec": 38730,
+            "reason": "pickup",
+            "side": "player",
+            "to": 4
+          },
+          {
+            "delta": 2,
+            "from": 4,
+            "kind": "heal",
+            "msec": 38735,
+            "reason": "heal",
+            "side": "player",
+            "to": 6
+          },
+          {
+            "delta": 1,
+            "from": 6,
+            "kind": "shop",
+            "msec": 39692,
+            "reason": "shop",
+            "side": "player",
+            "to": 7
+          },
+          {
+            "delta": 1,
+            "from": 7,
+            "kind": "floor",
+            "msec": 40636,
+            "reason": "floor",
+            "side": "player",
+            "to": 8
+          },
+          {
+            "delta": -1,
+            "from": 8,
+            "kind": "round",
+            "msec": 45930,
+            "reason": "round_lost",
+            "side": "player",
+            "to": 7
+          },
+          {
+            "delta": -1,
+            "from": 7,
+            "kind": "round",
+            "msec": 45932,
+            "reason": "round_lost",
+            "side": "player",
+            "to": 6
+          },
+          {
+            "delta": -1,
+            "from": 6,
+            "kind": "round",
+            "msec": 45933,
+            "reason": "round_lost",
+            "side": "player",
+            "to": 5
+          },
+          {
+            "delta": -1,
+            "from": 5,
+            "kind": "round",
+            "msec": 45935,
+            "reason": "round_lost",
+            "side": "player",
+            "to": 4
+          },
+          {
+            "delta": -1,
+            "from": 4,
+            "kind": "round",
+            "msec": 45937,
+            "reason": "round_lost",
+            "side": "player",
+            "to": 3
+          },
+          {
+            "delta": -1,
+            "from": 3,
+            "kind": "round",
+            "msec": 45938,
+            "reason": "round_lost",
+            "side": "player",
+            "to": 2
+          },
+          {
+            "delta": -1,
+            "from": 2,
+            "kind": "round",
+            "msec": 45940,
+            "reason": "round_lost",
+            "side": "player",
+            "to": 1
+          },
+          {
+            "delta": -1,
+            "from": 1,
+            "kind": "round",
+            "msec": 45941,
+            "reason": "round_lost",
+            "side": "player",
+            "to": 0
+          }
+        ],
+        "ember_intro_seen": true,
+        "ember_max": 8,
+        "ember_shop_floors": [
+          1
+        ],
+        "gold": 1000,
+        "muhon": 14,
+        "prayer_count": 0,
+        "prayer_locked": false
+      },
+      "muhon_observed": {
+        "battle_stars": 0,
+        "card_spend": 2,
+        "clear_bonus": 2,
+        "fixture": "paused deterministic score/contact boundaries; no battle object hits",
+        "route_muhon": 4,
+        "segment_net": 4
+      },
+      "seven_point_comparison": {
+        "accepted": true,
+        "battle_stars": 0,
+        "card_spend": 0,
+        "clear_bonus": 3,
+        "fixture": "same owner/build and route contact payload replay; no battle object hits or legacy card purchase",
+        "map_seed": 1,
+        "route_muhon": 4,
+        "segment_net": 7
+      }
+    },
+    {
+      "run": "stutter_f_probe_battle_23708_20260907043743840",
+      "engine_exit": 0,
+      "serious_errors": 0,
+      "performance_acceptance": false,
+      "collected": true,
+      "reason": "steady diagnostic collected",
+      "files": {
+        "preflight_processes.json": "c208f50a120f4d9bcd501127e3e5af5250e3742b0be306c3f161af0efd3c3bc3",
+        "godot.log": "224073d55f4b1d7679d929acd777e2f7718be033bf064d3e169173a0b8a79d3d",
+        "priority_request.json": "4de76dc4c6c5455429ac105206034ae17ed1d5ca0eba268f2893b8b79ec4d5e5",
+        "priority_granted.json": "d8470267b4e794699c5a2a70636fc5ee547e99ddf1bbe61c825c6030af57cde8",
+        "final.png": "deeaa8a1b67c163e87bd9fb95bad00f00c0878104d2e26a79692fdadfe340626",
+        "battle.json": "b4cbad438b886aa35ebe50961b9513b19d6622271057189b291d43c568c424e3",
+        "retirement.json": "68eb79ed71ac3ec948a4bca044ccabed728c827b155dd880ee9d897f1b8d744b",
+        "wrapper_output.log": "a543561d7bbba88203c285961ba1346196af07102c79ca295717c1f717873983",
+        "run.json": "a53618468d486b2e4a713e713181ec6afb2bb9e39c045ccea26af6d339bc2a52"
+      },
+      "retirement": {
+        "background_alive_after_scene_teardown": false,
+        "background_present": false,
+        "cache_reset_diagnostic": false,
+        "ember_fixture": {
+          "production_shutdown_certified": false,
+          "spring_host_pre_detached": true
+        }
+      },
+      "ember_entry_rules": {
+        "boss_phase_score": 0,
+        "boss_score": 0,
+        "deuce_goal": 8,
+        "deuce_mode": false,
+        "ember_mode": true,
+        "last_ember_both": false,
+        "loss_goal": 7,
+        "match_won": false,
+        "player_defeated": false,
+        "player_score": 0,
+        "win_goal": 4
+      },
+      "ember_rearm_count": 1,
+      "serve_pulses": 9,
+      "duration_sec": 30
+    },
+    {
+      "run": "stutter_f_probe_battle_23708_20260907043851075",
+      "engine_exit": 0,
+      "serious_errors": 0,
+      "performance_acceptance": false,
+      "collected": true,
+      "reason": "victory presentation collected",
+      "files": {
+        "preflight_processes.json": "c208f50a120f4d9bcd501127e3e5af5250e3742b0be306c3f161af0efd3c3bc3",
+        "godot.log": "b65fd1712d3d1a2c389e5ac5290f1434d34ded3e5d474115f521526e60789635",
+        "priority_request.json": "05578148958da3308397af9cdb04d4a1f1338ad81f778a6746698fa79da966d8",
+        "priority_granted.json": "558f31117a4c9fd5361a85f5929929d00ca00ea7c0263c259563daf245466737",
+        "highlight_first.png": "8464680d7237b84f08d70f22649a58144e3e08c8359879f7e6c3012f3cb7fad6",
+        "highlight_1sec.png": "982696353352d3c230d5d7f2cc048dc4439080fde3154567d008529c20b9162a",
+        "battle.json": "7e089419911d8937bc22d3232fdc139c54b76037de4cfe7d7e523d1c8a1d98e8",
+        "retirement.json": "68eb79ed71ac3ec948a4bca044ccabed728c827b155dd880ee9d897f1b8d744b",
+        "wrapper_output.log": "bf6d856514ddf4dbf7468c016373b089da7d945950ead7dcdc8bc16bbd67ee85",
+        "run.json": "da2ad127cfe27ae79e3a3b411211a19c7879a904be00aa68588c2622bda79a51"
+      },
+      "retirement": {
+        "background_alive_after_scene_teardown": false,
+        "background_present": false,
+        "cache_reset_diagnostic": false,
+        "ember_fixture": {
+          "production_shutdown_certified": false,
+          "spring_host_pre_detached": true
+        }
+      },
+      "ember_entry_rules": {
+        "boss_phase_score": 0,
+        "boss_score": 0,
+        "deuce_goal": 8,
+        "deuce_mode": false,
+        "ember_mode": true,
+        "last_ember_both": false,
+        "loss_goal": 7,
+        "match_won": false,
+        "player_defeated": false,
+        "player_score": 0,
+        "win_goal": 4
+      },
+      "ember_clear_rules": {
+        "boss_phase_score": 7,
+        "boss_score": 0,
+        "deuce_goal": 8,
+        "deuce_mode": false,
+        "ember_mode": true,
+        "last_ember_both": false,
+        "loss_goal": 7,
+        "match_won": true,
+        "player_defeated": false,
+        "player_score": 4,
+        "win_goal": 4
+      },
+      "ember_rearm_count": 0
+    }
+  ],
+  "limits": [
+    "not integrated with F revision 5 or R1",
+    "nightly not run",
+    "no uncontended performance acceptance",
+    "all-boss animation QA not run",
+    "spring host pre-detached after measurement in probes; production shutdown not certified",
+    "six screenshots include existing missing score portraits/digits and temporary Batch 2 icons",
+    "Muhon comparison is deterministic score/contact replay, no battle-object star hits"
+  ],
+  "baseline_error_comparison": {
+    "res://tests/stage_clear_result_summary_builder_smoke.gd": {
+      "same_assertions": true,
+      "baseline_error_count": 4,
+      "candidate_error_count": 4
+    },
+    "res://tests/tower_reward_pick_upgrade_rework_smoke.gd": {
+      "same_assertions": true,
+      "baseline_error_count": 3,
+      "candidate_error_count": 3
+    },
+    "res://tests/tower_ascent_rest_node_smoke.gd": {
+      "same_assertions": true,
+      "baseline_error_count": 40,
+      "candidate_error_count": 40
+    }
+  },
+  "smoke_counts": {
+    "passed": 28,
+    "failed": 3,
+    "blocked": 0
+  }
+}

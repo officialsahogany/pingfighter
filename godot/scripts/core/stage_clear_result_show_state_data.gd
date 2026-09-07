@@ -17,7 +17,11 @@ static func build_show_state(
 	var snapshot: Dictionary = _get_score_snapshot(runtime_context_handler, registry)
 	var player_score: int = int(snapshot.get("player_score", 0))
 	var boss_score: int = int(snapshot.get("boss_score", 0))
-	if player_score <= boss_score:
+	var rules: Object = registry.get_instance("match_score_state") if registry != null else null
+	if rules != null and rules.has_method("is_match_won"):
+		if not rules.is_match_won():
+			return {"shown": false}
+	elif player_score <= boss_score:
 		return {"shown": false}
 
 	var current_stage: int = _get_current_stage(runtime_context_handler, owner)
@@ -26,6 +30,12 @@ static func build_show_state(
 	_reset_handler(plaza_progress_handler)
 	if starpoint_choice_handler != null and starpoint_choice_handler.has_method("reset"):
 		starpoint_choice_handler.reset(scene_node)
+	var reward_snapshot := _build_stage_reward_snapshot(
+		stage_snapshot_builder, owner, registry, current_stage, stage_start_snapshot
+	)
+	if bool(snapshot.get("ember_mode", false)):
+		reward_snapshot["ember_mode"] = true
+		reward_snapshot["boss_ember"] = int(snapshot.get("win_goal", 1))
 	return {
 		"shown": true,
 		"player_score": player_score,
@@ -35,13 +45,7 @@ static func build_show_state(
 		"pending_exit_callback": exit_to_menu_callback,
 		"pending_owner": owner,
 		"pending_registry": registry,
-		"last_stage_reward_snapshot": _build_stage_reward_snapshot(
-			stage_snapshot_builder,
-			owner,
-			registry,
-			current_stage,
-			stage_start_snapshot
-		),
+		"last_stage_reward_snapshot": reward_snapshot,
 		"active": true,
 		"spawn_pending": true,
 	}

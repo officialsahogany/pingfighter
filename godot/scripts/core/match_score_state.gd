@@ -22,6 +22,9 @@ var player_score := 0
 var boss_score := 0
 var deuce_mode := false
 var deuce_goal := DEUCE_GOAL_BASE
+var _ember_mode := false
+var _ember_player_goal := WIN_GOAL
+var _ember_boss_goal := WIN_GOAL
 
 
 static func resolve_deuce_goal(tied_score: int) -> int:
@@ -31,6 +34,9 @@ static func resolve_deuce_goal(tied_score: int) -> int:
 
 
 func reset() -> void:
+	_ember_mode = false
+	_ember_player_goal = WIN_GOAL
+	_ember_boss_goal = WIN_GOAL
 	player_score = 0
 	boss_score = 0
 	deuce_mode = false
@@ -40,7 +46,7 @@ func reset() -> void:
 func force_score(new_player_score: int, new_boss_score: int) -> Dictionary:
 	player_score = max(0, new_player_score)
 	boss_score = max(0, new_boss_score)
-	deuce_mode = player_score >= DEUCE_TRIGGER and boss_score >= DEUCE_TRIGGER
+	deuce_mode = not _ember_mode and player_score >= DEUCE_TRIGGER and boss_score >= DEUCE_TRIGGER
 	# 강제 주입은 사다리를 밟아 오지 않으므로 이미 지나온 최고 동점
 	# (= 두 점수의 min)에서 목표를 역산한다.
 	deuce_goal = (
@@ -62,6 +68,8 @@ func boss_scored() -> Dictionary:
 func would_score_finish(scoring_side: String) -> bool:
 	var next_player_score := player_score + (1 if scoring_side == SIDE_PLAYER else 0)
 	var next_boss_score := boss_score + (1 if scoring_side == SIDE_BOSS else 0)
+	if _ember_mode:
+		return next_player_score >= _ember_boss_goal or next_boss_score >= _ember_player_goal
 	if deuce_mode:
 		var next_deuce_goal := deuce_goal
 		if next_player_score == next_boss_score:
@@ -75,7 +83,7 @@ func score_for(scoring_side: String) -> Dictionary:
 		player_score += 1
 	elif scoring_side == SIDE_BOSS:
 		boss_score += 1
-	var match_finished := _update_deuce_score_state() if deuce_mode else _update_normal_score_state()
+	var match_finished := _is_match_finished() if _ember_mode else (_update_deuce_score_state() if deuce_mode else _update_normal_score_state())
 	var result: Dictionary = _score_result(match_finished)
 	result["next_player_serves"] = scoring_side == SIDE_BOSS
 	return result
@@ -90,21 +98,88 @@ func is_player_in_danger() -> bool:
 
 
 func get_snapshot() -> Dictionary:
-	return {
+	var snapshot := {
 		"player_score": player_score,
 		"boss_score": boss_score,
 		"deuce_mode": deuce_mode,
 		"deuce_goal": deuce_goal,
 		"win_goal": WIN_GOAL,
 	}
+	if _ember_mode:
+		snapshot.merge(_ember_snapshot(), true)
+	return snapshot
 
 
 func get_win_goal() -> int:
-	return WIN_GOAL
+	return _ember_boss_goal if _ember_mode else WIN_GOAL
+
+
+func configure_ember_goal(player_ember: int, boss_ember: int) -> void:
+	reset()
+	_ember_mode = true
+	_ember_player_goal = maxi(1, player_ember)
+	_ember_boss_goal = maxi(1, boss_ember)
+
+
+func is_ember_mode() -> bool:
+	return _ember_mode
+
+
+func get_loss_goal() -> int:
+	return _ember_player_goal if _ember_mode else get_current_victory_goal()
+
+
+func get_current_victory_goal() -> int:
+	return deuce_goal if deuce_mode else get_win_goal()
+
+
+func is_match_won() -> bool:
+	return _is_match_finished() and player_score >= get_current_victory_goal()
+
+
+func is_player_defeated() -> bool:
+	return _is_match_finished() and not is_match_won() and boss_score >= get_loss_goal()
+
+
+func is_last_ember_both() -> bool:
+	return _ember_mode and _ember_boss_goal - player_score == 1 and _ember_player_goal - boss_score == 1
+
+
+# Phase thresholds retain their original fraction of the normal win goal.
+# Floor preserves the exact fractional threshold. Coarse two-ember encounters
+# can cross later phases only on the terminal point. Trigger consumers use
+# boss_phase_trigger_score, which gives match completion priority over unlocks.
+func get_boss_phase_score() -> int:
+	if not _ember_mode:
+		return player_score
+	return mini(WIN_GOAL, floori(float(player_score * WIN_GOAL) / float(_ember_boss_goal)))
+
+
+static func is_boss_phase_terminal(snapshot: Dictionary) -> bool:
+	return bool(snapshot.get("ember_mode", false)) and (
+		bool(snapshot.get("match_finished", false))
+		or bool(snapshot.get("match_won", false))
+		or bool(snapshot.get("player_defeated", false))
+	)
+
+
+static func boss_phase_trigger_score(snapshot: Dictionary) -> int:
+	if is_boss_phase_terminal(snapshot):
+		return -1
+	return int(snapshot.get("boss_phase_score", snapshot.get("player_score", 0)))
+
+
+func _ember_snapshot() -> Dictionary:
+	return {
+		"ember_mode": true, "win_goal": get_win_goal(), "loss_goal": get_loss_goal(),
+		"match_won": is_match_won(), "player_defeated": is_player_defeated(),
+		"match_finished": _is_match_finished(),
+		"last_ember_both": is_last_ember_both(), "boss_phase_score": get_boss_phase_score(),
+	}
 
 
 func _score_result(match_finished: bool) -> Dictionary:
-	return {
+	var result := {
 		"player_score": player_score,
 		"boss_score": boss_score,
 		"deuce_mode": deuce_mode,
@@ -112,6 +187,9 @@ func _score_result(match_finished: bool) -> Dictionary:
 		"win_goal": WIN_GOAL,
 		"match_finished": match_finished,
 	}
+	if _ember_mode:
+		result.merge(_ember_snapshot(), true)
+	return result
 
 
 func _update_normal_score_state() -> bool:
@@ -131,6 +209,8 @@ func _update_deuce_score_state() -> bool:
 
 
 func _is_match_finished() -> bool:
+	if _ember_mode:
+		return player_score >= _ember_boss_goal or boss_score >= _ember_player_goal
 	if deuce_mode:
 		return player_score >= deuce_goal or boss_score >= deuce_goal
 	return player_score >= WIN_GOAL or boss_score >= WIN_GOAL

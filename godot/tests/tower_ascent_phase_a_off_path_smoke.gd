@@ -31,6 +31,8 @@ class FakeStarpointState:
 
 
 func _init() -> void:
+	# Preserve this seven-point/gem economy fixture; ember rules have a separate seal.
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(false)
 	_verify_score_scaled_chests_remain_legacy()
 	_verify_plaza_gem_store_remains_legacy_owner()

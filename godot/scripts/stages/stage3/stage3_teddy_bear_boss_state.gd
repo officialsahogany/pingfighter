@@ -1,4 +1,5 @@
 extends RefCounted
+const MatchScoreRules := preload("res://scripts/core/match_score_state.gd")
 
 const PlayerKnockbackImmunity := preload("res://scripts/stages/common/player_knockback_immunity.gd")
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
@@ -142,10 +143,13 @@ func _reset_round_effects() -> void:
 
 
 func update(delta: float, context: Dictionary, deps: Dictionary = {}) -> Dictionary:
+	if MatchScoreRules.is_boss_phase_terminal(context):
+		_kuromi_awakening_state.reset()
+		return {}
 	if int(context.get("current_stage", STAGE_ID)) != STAGE_ID or str(context.get("stage_boss_variant", "")) != VARIANT_ID:
 		return {}
 	var step := clampf(delta, 0.0, 0.05)
-	_kuromi_awakening_state.maybe_start(int(context.get("player_score", 0)), deps)
+	_kuromi_awakening_state.maybe_start(MatchScoreRules.boss_phase_trigger_score(context), deps)
 	_kuromi_awakening_state.update(step, deps)
 	latest_player_pos = _as_vector2(context.get("player_pos", latest_player_pos), latest_player_pos)
 	latest_player_size = _as_vector2(context.get("player_paddle_size", latest_player_size), latest_player_size)
@@ -282,8 +286,11 @@ func _get_parry_skill_label(skill_id: String) -> String:
 
 
 func handle_score_event(scoring_side: String, score_result: Dictionary, deps: Dictionary = {}) -> void:
+	if MatchScoreRules.is_boss_phase_terminal(score_result):
+		_kuromi_awakening_state.reset()
+		return
 	if scoring_side == "player":
-		_kuromi_awakening_state.maybe_start(int(score_result.get("player_score", 0)), deps)
+		_kuromi_awakening_state.maybe_start(MatchScoreRules.boss_phase_trigger_score(score_result), deps)
 
 
 func is_kuromi_awakening_active() -> bool:

@@ -149,6 +149,7 @@ const COMPONENT_LABELS := [
 ]
 
 var _mode := "item"
+var _ember_rules_fixture := false
 var _item := "grenade"
 var _pet := "maribo"
 var _stage := 1
@@ -158,6 +159,7 @@ var _native_window_size := false
 var _retire_stage4_cache := false
 var _canonical := false
 var _canonical_ring := false
+var _samples_only := false
 var _started_usec := 0
 var _output_dir := ""
 var _scene: Node = null
@@ -194,6 +196,8 @@ func _run() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--mode="):
 			_mode = argument.trim_prefix("--mode=")
+		elif argument == "--ember-rules":
+			_ember_rules_fixture = true
 		elif argument.begins_with("--item="):
 			_item = argument.trim_prefix("--item=")
 		elif argument.begins_with("--stage="):
@@ -212,9 +216,12 @@ func _run() -> void:
 			_canonical = true
 		elif argument == "--canonical-ring":
 			_canonical_ring = true
+		elif argument == "--samples-only":
+			_samples_only = true
 	_started_usec = Time.get_ticks_usec()
 	_output_dir = OS.get_environment("STUTTER_F_PROBE_OUTPUT")
 	_result = {"schema": 1, "mode": _mode, "item": _item, "stage": _stage}
+	_result["samples_only"] = _samples_only
 	_result["repair_reverse_flags"] = {
 		"logger": OS.get_environment("STUTTER_F_REV4_LOGGER_REVERSE"),
 		"input": OS.get_environment("STUTTER_F_REV4_INPUT_ENTRY_REVERSE"),
@@ -337,9 +344,16 @@ func _run() -> void:
 			if cached:
 				_finish("cold input fixture was prewarmed before the measurement boundary", false)
 				return
+	if _ember_rules_fixture:
+		if not preload("res://tools/stutter_f_ember_rules_fixture.gd").prepare(_registry, _scene):
+			_finish("ember rules fixture did not enter tower battle", false)
+			return
+		_result["ember_rules_fixture"] = true
+		_result["ember_entry_rules"] = _registry.get_instance("match_score_state").get_snapshot()
+		_result["ember_rearm_count"] = 0
 	# Pin a bounded diagnostic ring at an explicit battle boundary. Normal games
 	# retain the production 2048/trigger/post-trigger defaults.
-	if not _canonical or _canonical_ring:
+	if (not _canonical and not _samples_only) or _canonical_ring:
 		_logger.debug_enable_frame_ring()
 		_logger.ring_battle_armed = true
 		_logger.frame_ring.configure(16000, 32000, 131072, 2_000_000_000, 16000)
@@ -350,6 +364,9 @@ func _run() -> void:
 	_logger.log_interval_sec = 3600.0
 	_logger.next_log_msec = Time.get_ticks_msec() + 3_600_000
 	_logger.samples.clear()
+	if _samples_only:
+		_logger.debug_enable_frame_ring(false)
+		_result["measurement_flags"] = ["battle_perf_log", "battle_perf_samples"]
 	if _canonical:
 		if not _canonical_ring:
 			_logger.debug_enable_frame_ring(false)
@@ -526,12 +543,16 @@ func _measure_clear() -> void:
 	# invoke the shell's production score-event owner (not a presentation helper).
 	var round_state: Object = _registry.get_instance("round_flow_state")
 	var setup_score: Object = _registry.get_instance("match_score_state")
+	var setup_ember: Object = _registry.get_instance("ember_run_life_state")
+	var setup_run: Object = _registry.get_instance("tower_ascent_flow_owner").get_ember_run_state()
 	var minimum_prepare_until := Time.get_ticks_usec() + 5_000_000
 	var prepare_deadline := minimum_prepare_until + 15_000_000
 	var recorder_ready := false
 	while Time.get_ticks_usec() < prepare_deadline:
-		if int(setup_score.player_score) >= 3 or int(setup_score.boss_score) >= 3:
-			setup_score.force_score(0, 0)
+		if preload("res://tools/stutter_f_ember_rules_fixture.gd").should_rearm(setup_score):
+			preload("res://tools/stutter_f_ember_rules_fixture.gd").rearm(setup_score, setup_ember, setup_run)
+			if _ember_rules_fixture:
+				_result["ember_rearm_count"] += 1
 		if bool(round_state.is_waiting_for_serve()):
 			await _pulse_key(KEY_SPACE)
 		await process_frame
@@ -557,6 +578,8 @@ func _measure_clear() -> void:
 	var event_driver: Object = _registry.get_instance("battle_scene_match_event_driver")
 	var score_usec := Time.get_ticks_usec()
 	event_driver.handle_score_event("player", _scene, _registry)
+	if _ember_rules_fixture:
+		_result["ember_clear_rules"] = score.get_snapshot()
 	if _diagnose_clear:
 		_result["clear_after_score"] = _clear_diagnostic_snapshot()
 	var playback: Object = _registry.get_instance("victory_highlight_playback_state")
@@ -695,6 +718,9 @@ func _measure_steady() -> void:
 	var round_state: Object = _registry.get_instance("round_flow_state")
 	var score: Object = _registry.get_instance("match_score_state")
 	_result["steady_setup_lookup_usec"] = Time.get_ticks_usec() - setup_start
+	var ember: Object = _registry.get_instance("ember_run_life_state")
+	var tower: Object = _registry.get_instance("tower_ascent_flow_owner")
+	var ember_run: Object = tower.get_ember_run_state() if tower != null else null
 	var serve_pulses := 0
 	while Time.get_ticks_usec() < end_usec:
 		if bool(round_state.is_waiting_for_serve()):
@@ -702,8 +728,10 @@ func _measure_steady() -> void:
 			serve_pulses += 1
 		# Repeated rallies are diagnostic stimulus; avoid ending the match. Do not
 		# certify this controlled no-loadout fixture as user-play acceptance.
-		if score != null and (int(score.player_score) >= 3 or int(score.boss_score) >= 3):
-			score.force_score(0, 0)
+		if preload("res://tools/stutter_f_ember_rules_fixture.gd").should_rearm(score):
+			preload("res://tools/stutter_f_ember_rules_fixture.gd").rearm(score, ember, ember_run)
+			if _ember_rules_fixture:
+				_result["ember_rearm_count"] += 1
 		await process_frame
 	_result["duration_sec"] = _seconds
 	_result["serve_pulses"] = serve_pulses
@@ -850,6 +878,8 @@ func _shutdown_probe(exit_code: int) -> void:
 	# Release the real shell through its teardown owner before the SceneTree exits.
 	# Keeping the registry in this probe until process shutdown retains resources.
 	var retirement := _prepare_retirement_diagnostic()
+	if _ember_rules_fixture:
+		retirement["ember_fixture"] = preload("res://tools/stutter_f_ember_rules_fixture.gd").retire(_registry)
 	var background_ref: WeakRef = retirement.get("background_ref", null)
 	retirement.erase("background_ref")
 	_logger = null

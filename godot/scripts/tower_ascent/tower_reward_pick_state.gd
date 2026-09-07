@@ -1716,6 +1716,8 @@ func _get_effective_reward_pick_cost(choice: Dictionary) -> int:
 
 
 func _get_choice_slot_status(choice: Dictionary, target_level: int = -1) -> Dictionary:
+	if str(choice.get("reward_pick_kind", "")) == "ember_capacity":
+		return {"accepted": true, "blocked_reason": ""}
 	if _catalog == null or not _catalog.has_method("get_perk_slot_apply_status"):
 		return {"accepted": true, "blocked_reason": ""}
 	var status_value: Variant = _catalog.call(

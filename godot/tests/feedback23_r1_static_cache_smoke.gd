@@ -20,6 +20,8 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	var previous_ember_flag := OS.get_environment("TOWER_ASCENT_EMBER_RULES")
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	var generator := Generator.new()
 	var reference_index := 0
 	var cases := 0
@@ -47,6 +49,9 @@ func _run() -> void:
 	Audition.debug_clear_enabled_override()
 	_test_text_cache()
 	_test_loading_geometry()
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "1")
+	_test_ember_blueprint()
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", previous_ember_flag)
 	if not _failures.is_empty():
 		for failure in _failures:
 			push_error(failure)
@@ -60,6 +65,36 @@ func _hash(graph: Dictionary) -> String:
 	context.start(HashingContext.HASH_SHA256)
 	context.update(var_to_bytes(graph))
 	return context.finish().hex_encode()
+
+func _test_ember_blueprint() -> void:
+	var generator := Generator.new()
+	var map_seed := 59001
+	for flag in ["1", "0", "1"]:
+		OS.set_environment("TOWER_ASCENT_EMBER_RULES", flag)
+		_expect(not generator.is_tower_generation_cached(map_seed), "ember flag change invalidates same-seed blueprint")
+		for step in range(6):
+			_expect(not generator.prewarm_tower_step(map_seed), "ember blueprint remains unpublished before final stage")
+			_expect(not generator.is_tower_generation_cached(map_seed), "partial blueprint never enters ready cache")
+		_expect(generator.prewarm_tower_step(map_seed), "ember assignment completes in seventh R1 stage")
+		var graph := generator.generate_tower(map_seed)
+		var expected := _hash(graph)
+		var count := 0
+		for phase in graph.get("phases", []):
+			for node in phase.get("nodes", []):
+				if str(node.get("kind", "")) not in ["boss", "combat"]:
+					continue
+				_expect(node.has("boss_ember") == (flag == "1"), "ember node fields follow blueprint flag")
+				if flag == "1":
+					var limits := preload("res://scripts/tower_ascent/tower_ascent_tuning.gd").ember_range_for_node(node)
+					_expect(int(node.boss_ember) >= limits.x and int(node.boss_ember) <= limits.y, "cached life uses post-split gameplay floor")
+					node.boss_ember = 99
+				count += 1
+		var builds := int(generator.get_tower_generation_receipt().build_count)
+		_expect(count > 0 and _hash(generator.generate_tower(map_seed)) == expected, "ember consumer mutation cannot poison seeded blueprint")
+		_expect(int(generator.get_tower_generation_receipt().build_count) == builds, "ember cache delivery never regenerates")
+		_expect(_hash(Generator.new().generate_tower(map_seed)) == expected, "ember blueprint is deterministic across generators")
+	print("EMBER_BLUEPRINT seven_stages=1 flag_roundtrip=on_off_on immutable=1 seeded_once=1")
+
 
 func _test_text_cache() -> void:
 	var cache := TextCache.new()

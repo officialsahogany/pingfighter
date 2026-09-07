@@ -949,6 +949,8 @@ const TEXT_BY_LOCALE := {
 
 
 static func text(key: String, values: Dictionary = {}) -> String:
+	if key == KEY_CAMPFIRE_REST_OPTION and preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd").is_ember_rules_enabled():
+		return "[%s]" % preload("res://scripts/tower_ascent/ember_localization.gd").text(1)
 	var locale := LanguageSettings.get_language()
 	var locale_text: Dictionary = TEXT_BY_LOCALE.get(locale, {})
 	var fallback_text: Dictionary = TEXT_BY_LOCALE.get(LanguageSettings.LANGUAGE_KOREAN, {})

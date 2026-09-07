@@ -294,6 +294,7 @@ var _scripted_event_catalog: Object = TowerScriptedEventCatalog.new()
 var _training_ui_c01_last_draw_receipt: Dictionary = {}
 var _route_wind_effect_renderer: Object = WeatherEventRenderer.new()
 var _route_collision_fx_renderer: Object = TowerAscentRouteCollisionFxRenderer.new()
+var _ember_pickup_drawer: Script = null
 
 
 func _init(prewarm_assets: bool = true) -> void:
@@ -301,6 +302,9 @@ func _init(prewarm_assets: bool = true) -> void:
 	# presentation and avoid touching unrelated editor-owned import caches.
 	if not prewarm_assets:
 		return
+	var ember_cache_path := "res://scripts/hud/ember_presentation_texture_cache.gd"
+	if ResourceLoader.exists(ember_cache_path):
+		_ember_pickup_drawer = load(ember_cache_path) as Script
 	_route_wind_vane_atlas_texture = ProjectResourceLoader.load_imported_texture(
 		ROUTE_WIND_VANE_ATLAS_PATH,
 		"Tower route wind-vane atlas is missing; using the procedural fallback",
@@ -8420,6 +8424,11 @@ func _draw_route_pickups(canvas: Object, flow: Object) -> void:
 			TowerAscentTuning.TEMP_ROUTE_PICKUP_DRAW_RADIUS
 		)))
 		match str(pickup.get("kind", "")):
+			TowerAscentRoutePickupState.KIND_EMBER:
+				if _ember_pickup_drawer != null and _ember_pickup_drawer.has_method("draw_ember_pickup"):
+					_ember_pickup_drawer.draw_ember_pickup(canvas, center, radius, 1.0)
+				else:
+					canvas.draw_circle(center, radius, Color(0.25, 0.85, 0.95))
 			TowerAscentRoutePickupState.KIND_GOLD:
 				_draw_gold_coin_icon(canvas, center, radius * 1.55, 1.0)
 			TowerAscentRoutePickupState.KIND_MUHON:

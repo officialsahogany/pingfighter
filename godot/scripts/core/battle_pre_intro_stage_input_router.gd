@@ -223,7 +223,7 @@ func _force_player_stage_clear_score(
 		return
 	if score_state.has_method("force_score"):
 		score_state.force_score(
-			FORCE_STAGE_CLEAR_PLAYER_SCORE,
+			int(score_state.get_win_goal()),
 			FORCE_STAGE_CLEAR_BOSS_SCORE
 		)
 		return
@@ -240,12 +240,15 @@ func _start_debug_scoreboard_snapshot(
 	if scoreboard_state == null:
 		scoreboard_state = _get_instance(registry, "scoreboard_state")
 	if scoreboard_state != null and scoreboard_state.has_method("start"):
+		var score: Object = _get_instance(registry, "match_score_state")
 		scoreboard_state.start(
-			FORCE_STAGE_CLEAR_PLAYER_SCORE,
+			int(score.get_win_goal()) if score != null else FORCE_STAGE_CLEAR_PLAYER_SCORE,
 			FORCE_STAGE_CLEAR_BOSS_SCORE,
 			true,
 			"player"
 		)
+		if scoreboard_state.has_method("sync_score_rules"):
+			scoreboard_state.sync_score_rules(score)
 
 
 func _is_key_pressed(event: InputEvent, keycode: int) -> bool:

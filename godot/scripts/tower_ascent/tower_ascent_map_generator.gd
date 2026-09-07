@@ -72,7 +72,8 @@ func generate_tower(map_seed: int, skipped_boss_ids: Array = []) -> Dictionary:
 func _tower_generation_inputs(map_seed: int, skipped_boss_ids: Array) -> Array:
 	return [map_seed, skipped_boss_ids.duplicate(true),
 		TowerAuditionBuildConfig.get_clear_floor(), TowerAuditionBuildConfig.is_enabled(),
-		TowerAscentTuning.NORMAL_BOSS_ENRAGED_CHANCE]
+		TowerAscentTuning.NORMAL_BOSS_ENRAGED_CHANCE,
+		preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd").is_ember_rules_enabled()]
 
 
 func is_tower_generation_cached(map_seed: int, skipped_boss_ids: Array = []) -> bool:
@@ -114,6 +115,10 @@ func prewarm_tower_step(map_seed: int, skipped_boss_ids: Array = []) -> bool:
 			valid = bool(integrity.get("valid", false))
 			if valid:
 				graph["integrity"] = integrity
+				# Realm-local floors are final here. Publish one seeded immutable
+				# blueprint; cache delivery must never assign or reroll node life.
+				if bool(key[5]):
+					TowerAscentTuning.seed_node_embers(graph, map_seed)
 	_tower_generation_step_times.append({"stage": stage, "usec": Time.get_ticks_usec() - started})
 	if not valid or stage == 6:
 		_tower_generation_result = graph if valid else {}

@@ -1,5 +1,31 @@
 # Godot Module Ownership Ledger
 
+## Batch 1 ember run rules candidate (2026-09-07)
+
+`match_score_state` owns asymmetric match goals and final outcome queries.
+`tower_ascent_run_state` owns schema 11 ember economy, floor/shop/card history.
+`ember_run_life_state` exposes the Batch 2 projection and fixed entry denominator;
+the accepted score-event boundary debits life once. Tower confirmed arrival owns
+floor healing, independently of map reveal. The stage transition's existing reset
+step configures the next Tower fight; `main.gd` and F5-1 restart/deps functions
+are untouched. See [candidate evidence and phase mapping](qa_evidence/ember_rules_20260907/README.md).
+
+Rev1 supplies that same ember projection through both `battle_draw_scene_context`
+builders. The existing match-state prewarm list owns its construction before
+drawing; effects dependency keys are unchanged because that builder does not
+request the projection. Settlement history remains `tower_ascent_run_state.get_ember_history()`.
+
+Rev2 centralizes terminal phase eligibility in `match_score_state`;
+boss owners retain their pending-state and FX/audio cleanup. Effects context
+forwards the final outcome. R1's seventh map preparation step seeds node embers
+after realm splitting and before blueprint publication; the ember feature flag
+participates in the cache key, and deep-copy delivery never reseeds.
+
+`tower_ascent_flow_ending_progress.resolve_defeat` owns Ember settlement even
+when legacy gems remain in memory. Full flow snapshots resume at MAP_TRANSITION,
+NODE_MODAL, event COMBAT and RUN_SETTLEMENT. Boss owners cancel final-score phase
+reservations; Stage 3 also clears awakening before forced/update reentry.
+
 ## FB23 R1 static preparation (2026-09-07)
 
 - `hud/meta_screen_text_layout_cache.gd`: bounded font/text/bounds measurement

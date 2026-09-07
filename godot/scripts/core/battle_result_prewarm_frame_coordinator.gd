@@ -45,6 +45,8 @@ func _is_stage_clear_result_prewarm_window(module_getter: Callable) -> bool:
 
 
 func _scoreboard_snapshot_is_player_match_win(scoreboard_state: Object) -> bool:
+	if scoreboard_state != null and scoreboard_state.has_method("is_match_won"):
+		return bool(scoreboard_state.is_match_won())
 	if (
 		scoreboard_state == null
 		or not scoreboard_state.has_method("get_player_points")

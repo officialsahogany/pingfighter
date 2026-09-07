@@ -47,7 +47,7 @@ func draw_top_mini(
 		# 발동선은 룰 정본에서 읽는다. 리터럴 4를 두면 7점제에서 평범한 4:4·5:5가
 		# is_deuce로 잡혀 redraw 플래그가 매 프레임 서고(픽셀 불변인데도 재드로),
 		# 상태 키까지 오염된다 — 듀스 표시가 안 뜨므로 눈으로는 안 보이는 회귀다.
-		var is_deuce: bool = deuce_mode or (
+		var is_deuce: bool = deuce_mode or (not bool(stakes.get("ember_mode", false)) and
 			player_score >= MatchScoreState.DEUCE_TRIGGER
 			and boss_score >= MatchScoreState.DEUCE_TRIGGER
 			and player_score == boss_score

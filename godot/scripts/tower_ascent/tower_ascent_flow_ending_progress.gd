@@ -28,7 +28,7 @@ func resolve_defeat(
 		_gauntlet_state.record_defeat(
 			str(defeat_result.get("event_id", ""))
 		)
-	if _run_state.get_chance_gems() <= 0:
+	if TowerAscentFeatureFlags.is_ember_rules_enabled() or _run_state.get_chance_gems() <= 0:
 		var floor := maxi(
 			int(get_current_node_risk_context().get("floor", 1)),
 			_get_owner_int(owner, "current_stage", 1)
@@ -399,6 +399,7 @@ func _complete_map_transition() -> void:
 		# The following node-modal frame can then stay cache-only.
 		return
 	_current_node_id = _selected_target_id
+	_run_state.try_grant_floor_transition_ember(TowerAscentTuning.ember_floor(arrived_node))
 	_route_source_node_id = _current_node_id
 	_route_target_ids.assign(_outgoing_target_ids(_current_node_id))
 	_selected_target_id = ""

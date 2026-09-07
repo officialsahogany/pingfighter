@@ -15,14 +15,16 @@ func resolve(
 ) -> bool:
 	if owner == null or not _is_scoreboard_player_defeat(registry):
 		return false
-	return resolve_recorded_defeat(registry, owner, run_state, continue_callback, exit_callback)
+	var scoreboard := _get_instance(registry, "scoreboard_state")
+	var ember_mode := scoreboard != null and scoreboard.has_method("is_ember_mode") and bool(scoreboard.is_ember_mode())
+	return resolve_recorded_defeat(registry, owner, run_state, continue_callback, exit_callback, ember_mode)
 
 
 # A restored event already records the loss; live scoreboard physics are not
 # part of its save. Reuse the same gem consumption and continuation policy.
 func resolve_recorded_defeat(
 	registry: Object, owner: Object, run_state: Object,
-	continue_callback: Callable, exit_callback: Callable
+	continue_callback: Callable, exit_callback: Callable, ember_mode: bool = true
 ) -> bool:
 	if owner == null:
 		return false
@@ -30,6 +32,8 @@ func resolve_recorded_defeat(
 		return false
 	var chance_gems := maxi(0, int(run_state.call("get_chance_gems")))
 	_sync_owner(owner, chance_gems)
+	if ember_mode and preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd").is_ember_rules_enabled():
+		return _show_settlement_or_exit(registry, owner, exit_callback)
 	if chance_gems <= 0:
 		return _show_settlement_or_exit(registry, owner, exit_callback)
 	var continue_screen := _get_instance(registry, "defeat_chance_gems_continue_screen")
@@ -112,6 +116,8 @@ func _is_scoreboard_player_defeat(registry: Object) -> bool:
 	var scoreboard := _get_instance(registry, "scoreboard_state")
 	if scoreboard == null:
 		return false
+	if scoreboard.has_method("is_player_defeated"):
+		return bool(scoreboard.is_player_defeated())
 	var player_points := _call_int(scoreboard, "get_player_points", 0)
 	var boss_points := _call_int(scoreboard, "get_boss_points", 0)
 	var win_goal := maxi(1, _call_int(scoreboard, "get_win_goal", MatchScoreState.WIN_GOAL))

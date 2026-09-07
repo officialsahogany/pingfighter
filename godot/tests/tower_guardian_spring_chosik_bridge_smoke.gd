@@ -116,6 +116,8 @@ class Registry:
 
 
 func _initialize() -> void:
+	# Preserve this seven-point/gem economy fixture; ember rules have a separate seal.
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	_verify_spring_grant_reaches_next_battle_chosik_slots()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()

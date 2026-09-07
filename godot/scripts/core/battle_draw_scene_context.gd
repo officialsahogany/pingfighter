@@ -47,6 +47,7 @@ func build_scene_deps(registry, feedback, power_state, draw_context: Dictionary 
 func _build_full_scene_deps(registry, feedback, power_state) -> Dictionary:
 	return {
 		"feedback": feedback,
+		"ember_run_life_state": _get_instance(registry, "ember_run_life_state"),
 		"animation_state": _get_instance(registry, "actor_animation_state"),
 		"scoreboard_state": _get_instance(registry, "scoreboard_state"),
 		"boss_ai_state": _get_instance(registry, "boss_ai_state"),
@@ -103,6 +104,7 @@ func _build_full_scene_deps(registry, feedback, power_state) -> Dictionary:
 func _build_common_scene_deps(registry, feedback, power_state) -> Dictionary:
 	return {
 		"feedback": feedback,
+		"ember_run_life_state": _get_instance(registry, "ember_run_life_state"),
 		"animation_state": _get_instance(registry, "actor_animation_state"),
 		"scoreboard_state": _get_instance(registry, "scoreboard_state"),
 		"boss_ai_state": _get_instance(registry, "boss_ai_state"),

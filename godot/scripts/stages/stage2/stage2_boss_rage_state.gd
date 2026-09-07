@@ -113,6 +113,8 @@ static func should_trigger_crisis(
 		return false
 	if crisis_triggered or boss_rage_pending or boss_rage_active:
 		return false
+	if bool(context.get("ember_mode", false)):
+		return bool(context.get("last_ember_both", false))
 	var player_score: int = int(context.get("player_score", 0))
 	var boss_score: int = int(context.get("boss_score", 0))
 	return player_score == crisis_player_score and boss_score <= crisis_player_score

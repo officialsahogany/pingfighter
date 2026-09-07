@@ -554,6 +554,11 @@ class FakeOfferBuilder:
 class FakeScoreboard:
 	extends RefCounted
 
+	func is_match_won() -> bool:
+		var rules := preload("res://scripts/core/match_score_state.gd").new()
+		rules.force_score(get_player_points(), get_boss_points())
+		return rules.is_match_won()
+
 	func get_player_points() -> int:
 		return 7
 
@@ -624,6 +629,8 @@ class RewardHoverDrawCallSpy:
 
 
 func _init() -> void:
+	# Preserve this seven-point/gem economy fixture; ember rules have a separate seal.
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	call_deferred("_run")
 
 

@@ -20,7 +20,7 @@ const TowerAscentUnlockFilter := preload(
 	"res://scripts/tower_ascent/tower_ascent_unlock_filter.gd"
 )
 
-const INVENTORY_VERSION := "tower_shop_inventory_v6"
+const INVENTORY_VERSION := "tower_shop_inventory_v7"
 # Price-schema migration must not reroll the pre-existing unvisited stock pool.
 const INVENTORY_RNG_VERSION := "tower_shop_inventory_v5"
 const REGULAR_STOCK_COUNT := 5
@@ -101,6 +101,7 @@ func build_inventory(
 	}
 	capsule_stock.merge(_item_card_metadata(capsule), true)
 	stock.append(capsule_stock)
+	_ensure_ember_stock(stock)
 	return {
 		"accepted": true,
 		"reason": "generated",
@@ -133,6 +134,17 @@ func _build_capsule_candidates(owner: Object, registry: Object) -> Array[Diction
 			continue
 		result.append(item_data)
 	return result
+
+
+func _ensure_ember_stock(stock: Array) -> void:
+	if not preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd").is_ember_rules_enabled():
+		return
+	for entry in stock:
+		if str(entry.get("kind", "")) == "ember":
+			return
+	stock.append({"stock_id": "ember_1", "kind": "ember", "item_name": "ember",
+		"display_name": preload("res://scripts/tower_ascent/ember_localization.gd").text(0),
+		"rarity": "common", "base_price": 1000, "price": 1000, "sold": false})
 
 
 func _take_candidate(candidates: Array[Dictionary], rng: RandomNumberGenerator) -> Dictionary:
@@ -236,6 +248,10 @@ func normalize_existing_inventory_prices(
 		if str(stock.get("kind", "")) == "chance_gem":
 			continue
 		stock_array.append(stock)
+		if str(stock.get("kind", "")) == "ember":
+			if not preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd").is_ember_rules_enabled():
+				stock_array.pop_back()
+			continue
 		var item_name := str(stock.get("item_name", "")).strip_edges()
 		if TowerAscentTuning.get_shop_active_item_gold_price(item_name) < 0:
 			if not missing_item_names.has(item_name):
@@ -257,6 +273,10 @@ func normalize_existing_inventory_prices(
 			continue
 		var stock := stock_value as Dictionary
 		var base_price := -1
+		if str(stock.get("kind", "")) == "ember":
+			stock["base_price"] = 1000
+			stock["price"] = 1000
+			continue
 		match str(stock.get("kind", "")):
 			"capsule":
 				base_price = TowerAscentTuning.TEMP_PHASE_C_SHOP_CAPSULE_PRICE
@@ -270,6 +290,7 @@ func normalize_existing_inventory_prices(
 			normalized_floor
 		)
 		stock_array[stock_index] = stock
+	_ensure_ember_stock(stock_array)
 	inventory["stock"] = stock_array
 	inventory["inventory_version"] = INVENTORY_VERSION
 	inventory["floor_number"] = normalized_floor

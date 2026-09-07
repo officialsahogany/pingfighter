@@ -204,6 +204,9 @@ class FakeScoreboardState:
 	func get_win_goal() -> int:
 		return win_goal
 
+	func is_match_won() -> bool:
+		return player_points >= win_goal and player_points > boss_points
+
 	func get_last_scoring_side() -> String:
 		return last_scoring_side
 
@@ -417,6 +420,9 @@ class FakeTowerScoreboardState:
 	func get_boss_points() -> int:
 		return boss_points
 
+	func is_match_won() -> bool:
+		return player_points >= 5 and player_points > boss_points
+
 	func is_victory_margin_transform_active() -> bool:
 		return false
 
@@ -518,6 +524,8 @@ class FakeRegistry:
 
 
 func _init() -> void:
+	# Preserve this seven-point/gem economy fixture; ember rules have a separate seal.
+	OS.set_environment("TOWER_ASCENT_EMBER_RULES", "0")
 	TowerSliceFixture.begin_legacy_campaign()
 	var owner := FakeOwner.new()
 	var context_builder := FakeContextBuilder.new()

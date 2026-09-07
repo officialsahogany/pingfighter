@@ -191,7 +191,7 @@ func _get_score_snapshot(registry: Object) -> Dictionary:
 	return {
 		"player": _call_int(scoreboard_state, "get_player_points", 0),
 		"boss": _call_int(scoreboard_state, "get_boss_points", 0),
-		"win_goal": max(1, _call_int(scoreboard_state, "get_win_goal", MatchScoreState.WIN_GOAL)),
+		"win_goal": max(1, _call_int(scoreboard_state, "get_loss_goal", MatchScoreState.WIN_GOAL)),
 	}
 
 
@@ -199,7 +199,7 @@ func _normalize_score_snapshot(snapshot: Dictionary) -> Dictionary:
 	return {
 		"player": int(snapshot.get("player_score", snapshot.get("player_points", snapshot.get("player", 0)))),
 		"boss": int(snapshot.get("boss_score", snapshot.get("boss_points", snapshot.get("boss", 0)))),
-		"win_goal": max(1, int(snapshot.get("win_goal", MatchScoreState.WIN_GOAL))),
+		"win_goal": max(1, int(snapshot.get("loss_goal", snapshot.get("win_goal", MatchScoreState.WIN_GOAL)))),
 	}
 
 

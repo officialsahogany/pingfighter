@@ -11,6 +11,10 @@ const DEFAULT_VERTICAL_SLICE_ENABLED := true
 static var _vertical_slice_override: int = -1
 
 
+static func is_ember_rules_enabled() -> bool:
+	return OS.get_environment("TOWER_ASCENT_EMBER_RULES").strip_edges().to_lower() not in ["0", "false", "no", "off"]
+
+
 static func is_vertical_slice_enabled() -> bool:
 	if _vertical_slice_override >= 0:
 		return _vertical_slice_override == 1

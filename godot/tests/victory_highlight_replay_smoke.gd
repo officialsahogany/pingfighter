@@ -83,6 +83,9 @@ class FakeScoreboard:
 	func get_win_goal() -> int:
 		return 7
 
+	func is_match_won() -> bool:
+		return player_points >= get_win_goal() and player_points > boss_points
+
 	func get_last_scoring_side() -> String:
 		return "player"
 
@@ -94,6 +97,9 @@ class FakeScoreState:
 	extends RefCounted
 	var player_score := 0
 	var boss_score := 0
+
+	func get_win_goal() -> int:
+		return preload("res://scripts/core/match_score_state.gd").WIN_GOAL
 
 	func force_score(next_player: int, next_boss: int) -> Dictionary:
 		player_score = next_player

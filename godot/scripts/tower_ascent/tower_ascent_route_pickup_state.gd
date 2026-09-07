@@ -10,6 +10,7 @@ const TowerAscentTuning := preload(
 
 const KIND_GOLD := "gold"
 const KIND_MUHON := "muhon"
+const KIND_EMBER := "ember"
 const KIND_ACTIVE_ITEM := "active_item"
 const FIXTURE_FALLBACK_ACTIVE_ITEM_NAME := "gauge_charge"
 
@@ -39,7 +40,8 @@ func build_active_candidates(registry: Object, owner: Object) -> Array[Dictionar
 func begin(
 	gameplay_rng_state: Dictionary,
 	targets: Array[Dictionary],
-	active_candidates: Array[Dictionary]
+	active_candidates: Array[Dictionary],
+	run_state: Object = null
 ) -> Dictionary:
 	clear_route()
 	var eligible_candidates := _eligible_active_candidates(active_candidates)
@@ -90,6 +92,12 @@ func begin(
 	):
 		return _placement_failure(gameplay_rng_state)
 
+	if run_state != null and preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd").is_ember_rules_enabled() and run_state.get_ember() < run_state.get_ember_max():
+		# A separate route stream keeps the existing currency/item sequence stable.
+		var ember_rng := RandomNumberGenerator.new()
+		ember_rng.seed = absi(hash("%d:%d:ember_pickup" % [seed_value, state_value]))
+		if ember_rng.randf() < 0.30:
+			_append_pickup(KIND_EMBER, 0, targets, ember_rng)
 	_roll_count += 1
 	return {
 		"accepted": true,

@@ -492,6 +492,7 @@ func get_reward_pick_context() -> Dictionary:
 		return {}
 	var context := get_current_node_risk_context()
 	context.merge({
+		"ember_card_available": _run_state.can_buy_ember_card(_prepared_resolution_id),
 		"run_id": _run_state.get_run_id(),
 		"node_id": _current_node_id,
 		"node_resolution_id": _prepared_resolution_id,
@@ -651,7 +652,8 @@ func _enter_route_aim(finish_on_empty: bool = false) -> bool:
 	var pickup_roll: Dictionary = _route_pickup_state.begin(
 		_gameplay_rng_state,
 		_route_aim_targets_cache,
-		_route_pickup_state.build_active_candidates(_active_registry, _active_owner)
+		_route_pickup_state.build_active_candidates(_active_registry, _active_owner),
+		_run_state
 	)
 	if not bool(pickup_roll.get("accepted", false)):
 		push_warning(
@@ -803,6 +805,9 @@ func _collect_route_pickup_contacts(pickup_ids: Variant) -> void:
 		)
 		var awarded_amount := int(award.get("amount", pickup_amount))
 		match pickup_kind:
+			TowerAscentRoutePickupState.KIND_EMBER:
+				_run_state.apply_ember_delta(1, "pickup")
+				accepted = true
 			TowerAscentRoutePickupState.KIND_GOLD:
 				var gold_result: Variant = call("collect_gold", awarded_amount)
 				accepted = (

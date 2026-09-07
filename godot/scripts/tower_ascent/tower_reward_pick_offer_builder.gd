@@ -154,7 +154,20 @@ func build_offer(
 		if not supreme.is_empty():
 			_append_choice(choices, seen, supreme, TEMP_SUPREME_COST, "supreme")
 
-	var refresh_roll_performed: bool = choices.size() < target_card_count
+	# Reserve the rolled ember slot before ordinary competition. Keep room for
+	# the existing mandatory new-Mugong lane; refresh yields only if both fill it.
+	var ember_offered := bool(context.get("ember_card_available", false)) and float(
+		roll_overrides.get("ember", _rng_for(seed_key, "ember_capacity").randf())
+	) < 0.25
+	if ember_offered:
+		var copy := preload("res://scripts/tower_ascent/ember_localization.gd")
+		_append_choice(choices, seen, {
+			"id": "tower_ember_capacity", "name": copy.text(2), "description": copy.text(3),
+			"detail": copy.text(3), "current_level": 0, "next_level": 0, "max_level": 0,
+			"tree": "instant", "is_instant": true, "offer_lane": "tower_reward_special",
+			"offer_protected": true,
+		}, 2, "ember_capacity")
+	var refresh_roll_performed: bool = choices.size() < target_card_count - (1 if ember_offered else 0)
 	var refresh_roll := 1.0
 	if refresh_roll_performed:
 		refresh_roll = (
