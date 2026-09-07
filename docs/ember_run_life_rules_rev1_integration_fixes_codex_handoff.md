@@ -1,4 +1,4 @@
-# 지시문 불씨 배치 1 rev1 — 착지 검수 결함 3건 + 배치 2 통합 배선 (Codex)
+# 지시문 불씨 배치 1 rev1 — 착지 검수 결함 3건 + 배치 2 통합 배선 + 코덱스 리뷰 필수 보완 3건 (Codex)
 
 발행: 관제탑 2026-09-07. 대상: `codex/ember-run-life-rules-20260907` tip `c14b40e36`(기준 1bf183cbc). 관제탑 검수(나이틀리 클린 스냅샷에 HEAD 드리프트 +
 후보 오버레이, 씰 31종 + 접촉 .gd 92 경고 0) 결과 **26 GREEN / RED 5** 중 2건(`tower_ascent_rest_node_smoke`, `tower_reward_pick_upgrade_rework_smoke`)은 기준 HEAD
@@ -34,5 +34,32 @@
   변경 최소화만: 로딩 팁/카메오 인자 추가는 **키워드 사전 인자 1개** 로 바꿔 위치 인자 충돌을 피할 수 있으면 그렇게.
 - 신규 .gd 의 `.uid` 형제 파일이 없으면 에디터 포커스 재임포트로 생성해 함께 커밋(헤드리스는 생성하지 않음).
 
+## 코덱스 착지 전 리뷰(9/8, `docs/ember_run_life_codex_review_handoff.md`) 필수 보완 — 관제탑 채택
+판정 "착지 보류". 동의 4건(판정 일원화·층 전환 이력+단조 층값·승자의 여유 예약·컨티뉴 차단)은 그대로.
+
+### 4. [P1] 저장 스모크 회귀 2건 + 전체 FlowOwner 스냅샷 왕복
+- `tests/tower_ascent_snapshot_recovery_smoke.gd:164`, `tests/tower_event_combat_lifecycle_smoke.gd:247` — 기준 PASS / 후보 기본값(불씨 on) FAIL / 플래그 off PASS.
+  둘 다 CI 등록 씰. 원인은 보석 컨티뉴 기대. **기존 단언은 플래그 off 픽스처로 보존하고 불씨 on 레그를 추가**한다(단언 삭제 금지).
+- 신규 `ember_run_life_rules_smoke.gd:303/322` 는 RunState 만 복원한다. **지도 전환·노드 모달·정산·이벤트 전투** 네 경계 각각에서
+  `export_persistable_snapshot → 새 FlowOwner.restore_snapshot → 진행 재개` 를 검증: 현재치·최대치·게임플레이 층값·층 전환 지급 이력·카드 구매 횟수/이력 유지,
+  층 +2 재지급 없음. ROUTE_AIM 스냅샷은 저장 불가 경계이므로 대상이 아니다.
+
+### 5. [P2] 2불씨 보스의 페이즈 종료 정책
+- 환산은 맞다(2불씨: 기존 임계 3 = 첫 득점, 4/6/7 = 종료 득점). 그러나 `stage2_arachne_boss_state.gd:226` 은 종료 득점에도 `rage_pending` 을 예약하고
+  `stage4_ponk_runtime_coordinator.gd:121` 은 종료 여부를 전달하지 않는다. **정책 확정: 종료 득점(승리 확정 득점)에서는 새 페이즈 예약·실행 금지.**
+  보스별 표(README GRT-053 절)에 "종료 우선 / 예약 허용 여부" 열을 추가하고 소비자에 반영. 수치 재튜닝은 계속 보류.
+- 씰: 2불씨 보스에서 마지막 득점 → 결과 화면 → 다음 전투까지 pending 페이즈·FX 정리 검증(현재는 3불씨 퐁크 맵·아카무만, `ember_run_life_rules_smoke.gd:220`).
+
+### 6. HEAD 병합 (R1 착지됨, F 수정5 미착지)
+- 본 트리 HEAD `b1aa3b84a`: **R1 은 착지**(`e0eeeba2a` 지도 생성 7단계 분할·청사진 캐시, `58f9d9568` 도구), **F 수정5(`dad7875e8`)는 미착지**. 후보 경로와 HEAD 드리프트
+  8건: `tower_ascent_map_generator.gd`·`tower_reward_pick_state.gd`·`tower_ascent_flow_renderer.gd`·`tower_ascent_flow_map_progress.gd`·CI·pre-push·원장·아키텍처.
+- rev1 은 **HEAD 를 브랜치에 병합한 뒤** 작업한다(`git merge` 는 격리 브랜치 안에서만; reset/checkout 금지). `seed_node_embers()`(`map_generator.gd:242`)는
+  **R1 realm 분리 후, 청사진 캐시 공개 전** 으로 이관하고, R1 캐시 입력(`:72`)에 불씨 플래그를 넣어 on/off 결과 혼용을 막는다. 캐시 반환 때마다 재배정 금지
+  (노드 `boss_ember` 는 생성 시 1회 고정).
+- F 수정5 와의 충돌은 `godot/tools/run_stutter_f_probe.ps1` 한 곳: rev1 은 `-SamplesOnly` 와 `--ember-rules` 옵션이 **둘 다 살아남는 형태** 로 인자 처리를 정리하고
+  레인 검사 중복을 없앤다(F 수정5 착지 시 관제탑이 3-way). driver 의 round restart 헝크와 불씨 승리 질의 3헝크는 직접 충돌 없음 확인됨.
+- 병합 후 재검: 3:4 승리 → 보상 카드 → 다음 전투, 층 +2, 지도 불씨 고정, R1 게이트(지도 생성·청사진 캐시 씰)와 CI/pre-push 락스텝.
+
 ## 보고
-결함 3건의 씰 라인(정/역), 페이크 전수 목록, 프리웜 키 동등 씰 라인, rev1 tip SHA·접촉 경로. 선재 RED 2건은 그대로 분리 기록.
+결함 3건 + 보완 3건의 씰 라인(정/역), 페이크 전수 목록, 프리웜 키 동등 씰 라인, 네 저장 경계 왕복 라인, 보스별 종료 정책 표, R1 병합 후 게이트, rev1 tip SHA·접촉 경로.
+선재 RED 2건은 그대로 분리 기록.
