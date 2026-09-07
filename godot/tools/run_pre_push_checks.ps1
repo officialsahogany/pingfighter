@@ -147,6 +147,7 @@ $focusedSmoke = @(
     "res://tests/tower_floor_entry_title_production_smoke.gd",
     "res://tests/floor_reveal_presentation_smoke.gd",
     "res://tests/feedback23_d_chrome_smoke.gd",
+    "res://tests/feedback23_r1_static_cache_smoke.gd",
     "res://tests/sustained_timer_gauge_unified_smoke.gd",
     "res://tests/tower_character_exclusive_item_acquisition_smoke.gd",
     "res://tests/tower_guardian_spring_chosik_bridge_smoke.gd",

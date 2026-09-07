@@ -1,5 +1,24 @@
 # Godot Module Ownership Ledger
 
+## FB23 R1 static preparation (2026-09-07)
+
+- `hud/meta_screen_text_layout_cache.gd`: bounded font/text/bounds measurement
+  and fitting cache for D chrome and UI-007; font-change invalidation. Existing
+  drawers retain native text submissions, colors, outlines and input geometry.
+- `tower_ascent_map_generator.gd`: one immutable seeded blueprint, seven loading
+  stages, deep-copy delivery, seed/skipped-boss/build-mode invalidation.
+- `tower_ascent_flow_runtime.gd`: cooperative graph, catalog and icon loading;
+  `battle_boot_resource_prewarm_controller.gd` invokes its production step API.
+- `tower_ascent_flow_renderer.gd`: same projection/curves/dots/brush algorithms,
+  yielding between stages and eight-edge brush batches during loading.
+  Two pure-geometry entries survive revision-only changes; active visibility and
+  camera remain live. Existing map text and floor glyphs/outlines are prewarmed.
+- `tower_ascent_flow_state.gd`: combat preparation may retain static catalogs;
+  full reset releases them. Currency FX and audio cleanup retain their owners.
+- `feedback23_r1_static_cache_smoke.gd` is registered in CI and pre-push.
+  Whole-screen and cold-boot numeric acceptance remains RED; see the
+  [phase 2 candidate report](feedback23_perf_regression_r1_phase2_candidate_20260907.md).
+
 ## 세린 선풍각 유도 (2026-09-07)
 
 기존 `viper_skill_geometry`가 순수 락온 좌표, `viper_skill_shadow_step_runtime`이

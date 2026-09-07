@@ -17,6 +17,21 @@ for legacy-source work.
 
 ## How To Use This File
 
+FB23 R1: `hud/meta_screen_text_layout_cache.gd` owns bounded text measurements
+and fitting for D chrome and UI-007, keyed by font, translated text and bounds;
+`Font.changed` invalidates metrics. Native text drawing and hit geometry retain
+their existing owners. The map generator retains one immutable seeded blueprint
+and exposes seven cooperative stages; consumers receive deep copies. The boot
+controller calls `prepare_new_run_map_step`, then prepares icons and unchanged
+map geometry under loading. The renderer yields between curves, dots and batches
+of eight brush edges. Combat re-entry preserves immutable presentation catalogs;
+full reset still clears them, and event FX/audio cleanup is unchanged.
+Pure route geometry also survives revision-only refreshes in a two-entry cache;
+node visibility, active phase and camera state are rebuilt by their existing
+owners. Floor glyphs/outlines are prepared one floor per loading step. Swap
+title glyphs use the existing asset-prewarm paths at the current window size.
+The existing Spring ritual cooperative API is reused without changing its bake.
+
 FB23-D1 rev1: `hud/sustained_timer_gauge_drawer.gd` owns the retained v1
 duration chrome, fill palette, fitted channel label, optional warmed icon and
 static-LOD glow policy for all 17 sustained timer routes. The existing active
