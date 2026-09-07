@@ -191,6 +191,7 @@ env:
     res://tests/stutter_f_mastery_apply_smoke.gd
     res://tests/stutter_f_stage2_web_retirement_smoke.gd
     res://tests/stutter_f_throw_stage2_lookup_smoke.gd
+    res://tests/stutter_f_live_pillar_cache_smoke.gd
     res://tests/stutter_f_dynamite_audio_prewarm_smoke.gd
     res://tests/runtime_perk_mystic_dice_runtime_state_refactor_smoke.gd
     res://tests/active_item_regeneration_potion_runtime_smoke.gd
@@ -297,6 +298,8 @@ env:
     res://tests/lingpet_duration_field_gauge_smoke.gd
     res://tests/weather_event_render_budget_smoke.gd
     res://tests/player_rain_wetness_lifecycle_smoke.gd
+    res://tests/battle_fx_scope_contract_smoke.gd
+    res://tests/battle_fx_map_boundary_smoke.gd
     res://tests/energy_ball_fx_host_lifecycle_smoke.gd
     res://tests/stage4_ponk_fx_host_lifecycle_smoke.gd
     res://tests/stage_ball_spawn_intro_map_boundary_lifecycle_smoke.gd

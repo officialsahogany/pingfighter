@@ -10,6 +10,8 @@ param(
     [switch]$PreflightOnly,
     [switch]$VerboseEngine,
     [switch]$Canonical,
+    [switch]$CanonicalRing,
+    [switch]$MemoryTelemetry,
     [ValidateRange(0,43200)][int]$WaitSeconds = 0,
     [ValidateRange(1,1800)][int]$TimeoutSeconds = 900
 )
@@ -36,6 +38,17 @@ $metadata = $null
 function Get-FGodotProcesses {
     @(Get-CimInstance Win32_Process -Filter "Name LIKE 'Godot%'" |
         Select-Object ProcessId,ParentProcessId,Name,CommandLine)
+}
+
+function Add-FDiskSample {
+    param([string]$Phase)
+    $diskWatch = [Diagnostics.Stopwatch]::StartNew()
+    $disk = [IO.DriveInfo]::new('D:\')
+    $row = @{utc=[DateTime]::UtcNow.ToString('o');phase=$Phase;free_bytes=[long]$disk.AvailableFreeSpace}
+    $row.query_msec = $diskWatch.Elapsed.TotalMilliseconds
+    $metadata.disk_samples += $row
+    if ($row.free_bytes -lt $metadata.disk_min_free_bytes) { $metadata.disk_min_free_bytes = $row.free_bytes }
+    if ($row.free_bytes -lt $metadata.disk_threshold_bytes) { $metadata.disk_environment_contaminated = $true }
 }
 
 function Stop-FOwnedChild {
@@ -93,6 +106,11 @@ try {
         $env:PINGFIGHTER_BATTLE_PERF_RING = "0"
         $ProbeArguments += '--canonical'
     }
+    if ($CanonicalRing) {
+        if (-not $Canonical) { throw 'CanonicalRing requires Canonical' }
+        $env:PINGFIGHTER_BATTLE_PERF_RING = '1'
+        $ProbeArguments += '--canonical-ring'
+    }
     $env:PINGFIGHTER_BATTLE_PERF_INTERVAL_SEC = "2"
     $logPath = Join-Path $runRoot "godot.log"
     $arguments = @("--path", $ProjectPath, "--windowed", "--resolution", "760x750", "--rendering-method", "mobile", "--rendering-driver", "vulkan", "--log-file", $logPath, "-s", $scriptPath, "--") + $ProbeArguments
@@ -106,9 +124,13 @@ try {
         acceptance='diagnostic_only'
         verbose_engine=[bool]$VerboseEngine
         canonical_windows=[bool]$Canonical
+        canonical_ring=[bool]$CanonicalRing
         item_prewarm_reverse=[bool]$ItemPrewarmReverse
         priority_gate=$null
+        disk_samples=@(); disk_min_free_bytes=[long]::MaxValue
+        disk_threshold_bytes=5000000000L; disk_environment_contaminated=$false
     }
+    Add-FDiskSample -Phase 'before_launch'
     $psi = New-Object Diagnostics.ProcessStartInfo
     $psi.FileName = $godot
     $psi.UseShellExecute = $false
@@ -128,7 +150,11 @@ try {
     $owned = @($child.Id)
     $childDeadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     $lastProgress = [DateTime]::MinValue
+    $lastMemorySample = [DateTime]::MinValue
+    $metadata.memory_telemetry = [bool]$MemoryTelemetry
+    $metadata.memory_samples = @()
     while (-not $child.WaitForExit(1000)) {
+        Add-FDiskSample -Phase 'running'
         if ([DateTime]::UtcNow -gt $childDeadline) { throw 'F probe watchdog expired' }
         $snapshot = @(Get-FGodotProcesses)
         foreach ($process in $snapshot) {
@@ -164,6 +190,28 @@ try {
             Write-Output ('STUTTER_F_PRIORITY_READY pid={0} priority={1}' -f $requestedPid,$requestedProcess.PriorityClass)
         }
         if ($RequireExclusive -and $metadata.companion_during.Count -gt 0) { throw 'Companion entered exclusive F measurement; leg invalid' }
+        if ($MemoryTelemetry -and ([DateTime]::UtcNow - $lastMemorySample).TotalSeconds -ge 5) {
+            $memoryWatch = [Diagnostics.Stopwatch]::StartNew()
+            $memoryRow = [ordered]@{utc=[DateTime]::UtcNow.ToString('o');owned=@()}
+            try {
+                $memory = Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory -ErrorAction Stop
+                $memoryRow.available_mib = [long]$memory.AvailableMBytes
+                $memoryRow.committed_bytes = [long]$memory.CommittedBytes
+                $memoryRow.commit_limit_bytes = [long]$memory.CommitLimit
+                $memoryRow.page_reads_per_sec = [long]$memory.PageReadsPersec
+                $memoryRow.pages_input_per_sec = [long]$memory.PagesInputPersec
+                $memoryRow.pages_output_per_sec = [long]$memory.PagesOutputPersec
+                foreach ($ownedPid in $owned) {
+                    $memoryProcess = Get-Process -Id $ownedPid -ErrorAction SilentlyContinue
+                    if ($null -ne $memoryProcess) {
+                        $memoryRow.owned += @{pid=$ownedPid;private_bytes=$memoryProcess.PrivateMemorySize64;working_set_bytes=$memoryProcess.WorkingSet64;cpu_sec=$memoryProcess.CPU}
+                    }
+                }
+            } catch { $memoryRow.error = $_.Exception.Message }
+            $memoryRow.query_msec = $memoryWatch.Elapsed.TotalMilliseconds
+            $metadata.memory_samples += $memoryRow
+            $lastMemorySample = [DateTime]::UtcNow
+        }
         if (([DateTime]::UtcNow - $lastProgress).TotalSeconds -ge 30) {
             Write-Output ('STUTTER_F_RUNNING pid={0} probe={1} contaminated={2}' -f $child.Id,$Probe,($metadata.companion_during.Count -gt 0))
             $lastProgress = [DateTime]::UtcNow
@@ -190,6 +238,7 @@ finally {
     finally {
         try {
             if ($null -ne $metadata) {
+                Add-FDiskSample -Phase 'after_exit'
                 $metadata.finished_utc = [DateTime]::UtcNow.ToString('o')
                 $metadata | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $runRoot 'run.json')
             }

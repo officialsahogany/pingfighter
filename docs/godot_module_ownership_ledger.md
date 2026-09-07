@@ -76,6 +76,12 @@ This section is intentionally long; use search to find the nearest owner.
   distinguishes first entry from victory resolution. No orchestration moves
   into `main.gd`; later floor reveals keep their existing owner.
 
+- `scripts/hud/pillar_hud_live_cache_prewarm.gd` (F rev4)
+  Resolves the real viewport radius through the existing battle and pillar UI
+  layout owners, then finishes the retained status-orb cache in loading steps.
+  Stage-5 pillar loading calls it after nominal-radius preparation, before the
+  first visible overlay. It does not draw, change gameplay RNG, or advance HUD state.
+
 - `scripts/tower_ascent/tower_scripted_event_currency_fx_host.gd` (SE-C2)
   Owns the finite Tower currency presentation and warmed one-shot trade player.
   It consumes `plaza_coin_trade_fx_runtime_host.gd` and

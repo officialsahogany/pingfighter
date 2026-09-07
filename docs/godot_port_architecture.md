@@ -48,6 +48,11 @@ The selected entry node then uses the
 existing MAP_TRANSITION and arrived-encounter battle preparation. F5 without a
 new-run request retains direct battle entry.
 
+F rev4: `pillar_hud_live_cache_prewarm.gd` adds the actual viewport-derived
+radius to Stage-5 loading after nominal pillar caches finish. Layout and texture
+generation remain with their existing owners; first overlay drawing consumes
+the retained texture instead of generating a smaller, previously missing bucket.
+
 F-PROD-03 separates skill-orb geometry from renderer construction:
 `smasher_skill_orb_layout.gd` owns the original slot coordinates and bounds.
 The HUD renderer inherits it; `runtime_perk_active_unlock_flight.gd` eagerly
