@@ -96,6 +96,7 @@ env:
     res://tests/stutter_h_loading_frame_count_smoke.gd
     res://tests/stutter_h_rev1_loading_requests_smoke.gd
     res://tests/stutter_h_rev2_transition_smoke.gd
+    res://tests/loading_i_budget_tripwire_smoke.gd
     res://tests/stutter_l_live_gate_smoke.gd
     res://tests/battle_result_texture_prewarm_controller_owner_smoke.gd
     res://tests/battle_scene_ready_lifecycle_smoke.gd

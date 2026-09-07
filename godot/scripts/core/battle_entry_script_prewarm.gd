@@ -31,11 +31,7 @@ static func start(character: String, stage: int, tree: SceneTree = null) -> void
 		pump.set_process(true)
 	var metadata_started := Diagnostic.begin()
 	if not OS.has_environment("STUTTER_H_REV1_DISABLE_EARLY_AUDIO_FIXTURE"):
-		var audio_metadata := AudioManifest.new()
-		var streams: Array[String] = []
-		for step in range(7):
-			streams.append_array(AudioManifest.get_stream_paths(audio_metadata, step))
-		Resources.begin_boot_audio_requests(streams)
+		Resources.begin_boot_audio_requests(collect_audio_paths())
 	Diagnostic.finish(Diagnostic.Phase.AUDIO_METADATA, metadata_started)
 	if OS.has_environment("STUTTER_H_REV1_DISABLE_EARLY_SCRIPTS_FIXTURE"):
 		Diagnostic.finish(Diagnostic.Phase.ENTRY_REGISTRATION, registration_started)
@@ -52,6 +48,15 @@ static func start(character: String, stage: int, tree: SceneTree = null) -> void
 	Queue.pump()
 	Diagnostic.finish(Diagnostic.Phase.SCRIPT_PUMP, metadata_started)
 	Diagnostic.finish(Diagnostic.Phase.ENTRY_REGISTRATION, registration_started)
+
+
+static func collect_audio_paths() -> Array[String]:
+	# Metadata only: shared by confirmed entry and the loading budget seal.
+	var metadata := AudioManifest.new()
+	var paths: Array[String] = []
+	for step in range(7):
+		paths.append_array(AudioManifest.get_stream_paths(metadata, step))
+	return paths
 
 
 class ScriptRequests:

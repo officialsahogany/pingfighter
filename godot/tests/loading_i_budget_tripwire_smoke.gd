@@ -1,0 +1,119 @@
+extends SceneTree
+
+const Entry := preload("res://scripts/core/battle_entry_script_prewarm.gd")
+const Warmup := preload("res://scripts/core/battle_boot_warmup_controller.gd")
+const Resources := preload("res://scripts/resources/battle_resources.gd")
+const Loader := preload("res://scripts/resources/project_resource_loader.gd")
+const Queue := preload("res://scripts/resources/boot_script_request_queue.gd")
+
+# Measured on dcde9b488 (338 / 214 / 59), Smasher S1 / Dalji, result sheets excluded.
+# Re-measured by the control tower on HEAD 58f9d9568 after FB23 R1 phase 2 landed
+# (new-run map + floor-title chrome preparation moved into boot): 339 / 214 / 85.
+# Content growth requires a reviewed explicit change to these ceilings.
+# Counts are unique registrations, not uncached requests or elapsed time.
+const MAX_CONFIRM_SCRIPTS := 339
+const MAX_CONFIRM_AUDIO := 214
+const MAX_TRANSITION_TEXTURES := 85
+const MAX_SYNTHETIC_FRAMES := 4
+const REVERSE_ENV := "LOADING_I_BUDGET_REVERSE"
+
+var failures: Array[String] = []
+
+class Owner:
+	extends RefCounted
+	var current_stage := 1
+	var selected_character_type := "smasher"
+
+class Item:
+	extends RefCounted
+	var tick := 0
+	var last_tick := -1
+	var steps := 0
+	func prewarm_initialization_step(_reset: bool, _threaded: bool) -> bool:
+		if tick != last_tick:
+			last_tick = tick
+			steps += 1
+		return steps >= 3
+	func get_initialization_prewarm_debug_label() -> String:
+		return str(steps)
+	func has_threaded_initialization_in_flight() -> bool:
+		return steps < 3
+
+class Registry:
+	extends RefCounted
+	var tick := 0
+	var item := Item.new()
+	func get_instance(key: String) -> Object:
+		return item if key == "active_item_runtime" else null
+	func get_cached_instance(key: String) -> Object:
+		return get_instance(key)
+	func request_threaded_script(_key: String, _subthreads: bool = true) -> bool:
+		return true
+	func is_threaded_script_ready(key: String) -> bool:
+		return key != "battle_resources" or tick >= 4
+
+func _init() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var scripts: Dictionary = {}
+	for request in Entry.collect_script_requests("smasher", 1):
+		scripts[request["path"]] = true
+	var audio_paths: Dictionary = {}
+	for path in Entry.collect_audio_paths():
+		audio_paths[path] = true
+	var textures: Dictionary = {}
+	var resources := Resources.new()
+	for job in resources.get_transition_texture_prewarm_jobs({
+		"selected_character_type": "smasher", "current_stage": 1,
+		"stage1_boss_variant": "dalji", "include_result_sheets": false,
+	}):
+		textures[job["path"]] = true
+	match OS.get_environment(REVERSE_ENV):
+		"script":
+			for index in range(MAX_CONFIRM_SCRIPTS + 1):
+				scripts["fixture://script/%d" % index] = true
+		"audio":
+			for index in range(MAX_CONFIRM_AUDIO + 1):
+				audio_paths["fixture://audio/%d" % index] = true
+		"texture":
+			for index in range(MAX_TRANSITION_TEXTURES + 1):
+				textures["fixture://texture/%d" % index] = true
+	var frames := _synthetic_frames()
+	_expect(scripts.size() <= MAX_CONFIRM_SCRIPTS, "confirmed script budget exceeded")
+	_expect(audio_paths.size() <= MAX_CONFIRM_AUDIO, "confirmed audio budget exceeded")
+	_expect(textures.size() <= MAX_TRANSITION_TEXTURES, "transition texture budget exceeded")
+	_expect(frames <= MAX_SYNTHETIC_FRAMES, "synthetic warmup frame budget exceeded")
+	_expect(not Queue.active and Queue.jobs.is_empty(), "seal must not enqueue/load scripts")
+	_expect(Loader.boot_audio_jobs.is_empty(), "seal must not enqueue/load audio")
+	_expect(Loader.get_threaded_texture_batch_request_count() == 0, "seal must not enqueue/load textures")
+	print("LOADING_I_BUDGET scripts=%d audio=%d textures=%d synthetic_frames=%d" % [scripts.size(), audio_paths.size(), textures.size(), frames])
+	for failure in failures:
+		push_error(failure)
+	print("loading_i_budget_tripwire_smoke: %s failures=%d" % ["ok" if failures.is_empty() else "FAILED", failures.size()])
+	quit(0 if failures.is_empty() else 1)
+
+func _synthetic_frames() -> int:
+	var reverse := OS.get_environment(REVERSE_ENV) == "frames"
+	if reverse:
+		OS.set_environment(Warmup.INDEPENDENT_WORK_REVERSE_FIXTURE_ENV, "1")
+	var warmup := Warmup.new()
+	var registry := Registry.new()
+	var owner := Owner.new()
+	# Bypass registration: this fixture never calls a loader or creates assets.
+	warmup.boot_warmup_step = 2
+	var frames := 0
+	while not warmup.is_finished() and frames < 30:
+		frames += 1
+		registry.tick = frames
+		registry.item.tick = frames
+		warmup.run_boot_warmup_steps_budgeted(owner, Callable(registry, "get_instance"), Callable(), Callable(), 1_000_000)
+	_expect(warmup.is_finished(), "production scheduler must reach its terminal barrier")
+	_expect(not Loader.is_boot_texture_batch_enabled(), "scheduler must release its batch scope")
+	if reverse:
+		OS.unset_environment(Warmup.INDEPENDENT_WORK_REVERSE_FIXTURE_ENV)
+	return frames
+
+func _expect(condition: bool, message: String) -> void:
+	if not condition:
+		failures.append(message)
