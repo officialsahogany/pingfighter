@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
 
 const BossSkillParryGate := preload("res://scripts/stages/common/boss_skill_parry_gate.gd")
@@ -344,6 +346,7 @@ func _update_speed_defense_activation(context: Dictionary, deps: Dictionary, sta
 
 func _activate_speed_defense(predicted_x: float, deps: Dictionary, context: Dictionary) -> void:
 	speed_defense_active = true
+	PerfEventTrace.emit(11, 102)
 	speed_defense_timer = SPEED_DEFENSE_DURATION_SEC
 	speed_defense_since_activation = 0.0
 	speed_defense_target_x = predicted_x

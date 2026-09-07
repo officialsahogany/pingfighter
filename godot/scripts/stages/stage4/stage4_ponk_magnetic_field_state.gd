@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 const COOLDOWN_SEC := 25.0
 const DURATION_FRAMES := 200.0
 const ENRAGED_DURATION_FRAMES := 300.0
@@ -77,6 +79,7 @@ func activate(enraged: bool, boss_center: Vector2, release_min_speed: float) -> 
 	magnetic_center = boss_center
 	magnet_curve_angle_degrees = 0.0
 	magnetic_active = true
+	PerfEventTrace.emit(11, 107)
 	magnetic_release_pending = false
 	magnetic_release_min_speed = release_min_speed
 	magnetic_cooldown_seconds = COOLDOWN_SEC

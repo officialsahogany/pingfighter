@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
 const Stage1DaljiSpinningTopPayloadFactory := preload("res://scripts/stages/stage1/stage1_dalji_spinning_top_payload_factory.gd")
 
@@ -97,6 +99,7 @@ func activate(context: Dictionary, deps: Dictionary = {}) -> bool:
 		return false
 
 	active = true
+	PerfEventTrace.emit(11, 100)
 	timer_frames = DURATION_FRAMES
 	hit_index = 0
 	hit_whip_timer = 0.0

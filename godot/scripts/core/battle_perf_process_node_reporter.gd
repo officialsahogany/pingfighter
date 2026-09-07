@@ -4,9 +4,13 @@ const TRACE_NODE_LIMIT := 10
 const PROCESS_SCAN_VERSION := 2
 const STALE_LOADING_HOST_NAME := "BattleLoadingStainedGlassHost"
 const STALE_LOADING_HOST_SCRIPT := "battle_loading_stained_glass_host.gd"
+const REVERSE_FIXTURE_ENV := "STUTTER_F_REV4_LOGGER_REVERSE"
+
+var last_script_method_list_reads := 0
 
 
 func build(scene_owner: Node) -> String:
+	last_script_method_list_reads = 0
 	if scene_owner == null or not is_instance_valid(scene_owner):
 		return "process_nodes=unavailable"
 	var root: Node = scene_owner
@@ -40,7 +44,12 @@ func build(scene_owner: Node) -> String:
 		if tree != null and tree.root != null:
 			root = tree.root
 			result["scan_scope"] = "root"
-	_collect_process_nodes(root, scene_owner, result)
+	# Scripts shared by many FX nodes expose identical callback declarations.
+	# Keep only this synchronous scan's answers; the next scan sees reloads and
+	# script changes, and node activity is still inspected for every live node.
+	var callback_cache: Dictionary = {}
+	var reuse_callbacks := OS.get_environment(REVERSE_FIXTURE_ENV) != "1"
+	_collect_process_nodes(root, scene_owner, result, callback_cache, reuse_callbacks)
 	return (
 		"scan=%s nodes=%d script_nodes=%d"
 		+ " ignored_stale=%d [%s] scan_v=%d"
@@ -76,7 +85,7 @@ func build(scene_owner: Node) -> String:
 	]
 
 
-func _collect_process_nodes(node: Node, scene_owner: Node, result: Dictionary) -> void:
+func _collect_process_nodes(node: Node, scene_owner: Node, result: Dictionary, callback_cache: Dictionary, reuse_callbacks: bool) -> void:
 	result["nodes_scanned"] = int(result.get("nodes_scanned", 0)) + 1
 	if _is_stale_loading_host(node):
 		result["ignored_stale_count"] = int(result.get("ignored_stale_count", 0)) + 1
@@ -87,9 +96,9 @@ func _collect_process_nodes(node: Node, scene_owner: Node, result: Dictionary) -
 		return
 	if node.get_script() != null:
 		result["script_count"] = int(result.get("script_count", 0)) + 1
-	if _script_defines_callback(node, "_process"):
+	if _script_defines_callback(node, "_process", callback_cache, reuse_callbacks):
 		_record_callback_node(result, "process", node, scene_owner)
-	if _script_defines_callback(node, "_physics_process"):
+	if _script_defines_callback(node, "_physics_process", callback_cache, reuse_callbacks):
 		_record_callback_node(result, "physics", node, scene_owner)
 	if node.is_processing():
 		_record_process_node(result, "process", node, scene_owner)
@@ -97,19 +106,32 @@ func _collect_process_nodes(node: Node, scene_owner: Node, result: Dictionary) -
 		_record_process_node(result, "physics", node, scene_owner)
 	for child in node.get_children():
 		if child is Node:
-			_collect_process_nodes(child as Node, scene_owner, result)
+			_collect_process_nodes(child as Node, scene_owner, result, callback_cache, reuse_callbacks)
 
 
-func _script_defines_callback(node: Node, callback_name: String) -> bool:
+func _script_defines_callback(node: Node, callback_name: String, callback_cache: Dictionary, reuse_callbacks: bool) -> bool:
 	var script_resource: Variant = node.get_script()
 	if not (script_resource is Script):
 		return false
+	var wanted_bit := 1 if callback_name == "_process" else 2
+	if reuse_callbacks and callback_cache.has(script_resource):
+		return (int(callback_cache[script_resource]) & wanted_bit) != 0
+	last_script_method_list_reads += 1
+	var callback_bits := 0
 	for method_value in (script_resource as Script).get_script_method_list():
 		if not (method_value is Dictionary):
 			continue
-		if str((method_value as Dictionary).get("name", "")) == callback_name:
-			return true
-	return false
+		var method_name := str((method_value as Dictionary).get("name", ""))
+		if not reuse_callbacks:
+			if method_name == callback_name:
+				return true
+		elif method_name == "_process":
+			callback_bits |= 1
+		elif method_name == "_physics_process":
+			callback_bits |= 2
+	if reuse_callbacks:
+		callback_cache[script_resource] = callback_bits
+	return (callback_bits & wanted_bit) != 0
 
 
 func _is_stale_loading_host(node: Node) -> bool:

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const BallUpdateStaticConfig := preload("res://scripts/ball/ball_update_static_config.gd")
 
@@ -75,6 +77,7 @@ func resolve_ball_hit(
 		return {"hit": false}
 
 	contact_count += 1
+	PerfEventTrace.emit(14, contact_count)
 	last_contact_pos = ball_pos
 	cooldown = HIT_COOLDOWN_SECONDS
 	hit_flash_timer = HIT_FLASH_SECONDS

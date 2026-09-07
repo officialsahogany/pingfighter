@@ -183,9 +183,11 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 		active_skill_orb_renderer.draw_orbs(canvas, left_center, orb_radius, time_seconds, scale_factor, skill_orb_context)
 		_perf_end(perf_logger, "stage1.pillar_ui.skill_orbs", sample_start)
 
+	sample_start = _perf_begin(perf_logger)
 	var skill_cluster_bounds := Rect2()
 	if active_skill_orb_renderer != null and active_skill_orb_renderer.has_method("get_cluster_bounds"):
 		skill_cluster_bounds = active_skill_orb_renderer.get_cluster_bounds(left_center, orb_radius, scale_factor, skill_orb_context)
+	_perf_end(perf_logger, "stage1.pillar_ui.cluster_bounds", sample_start)
 	# The hatched lingpet's skill card now rides the Dalji boss skill-card rail
 	# (composed in stage1_pillar_hud_scene_drawer._build_lingpet_boss_rail_entry),
 	# and the battle-slot list HUD is intentionally hidden in the play screen.
@@ -194,9 +196,11 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 	# (or lazily create) the host once per frame so player + boss dash share the
 	# same slot pool, and bracket the dash orb calls with begin/end_frame so any
 	# slot the previous frame used gets hidden if its owner stopped drawing.
+	sample_start = _perf_begin(perf_logger)
 	var boost_fx_host: Node = _get_or_create_boost_fx_host(canvas)
 	if boost_fx_host != null and boost_fx_host.has_method("begin_frame"):
 		boost_fx_host.begin_frame()
+	_perf_end(perf_logger, "stage1.pillar_ui.boost_begin", sample_start)
 
 	if status_orb_renderer != null:
 		sample_start = _perf_begin(perf_logger)
@@ -242,10 +246,12 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 		)
 		_perf_end(perf_logger, "stage1.pillar_ui.boss_dash", sample_start)
 
+	sample_start = _perf_begin(perf_logger)
 	if boost_fx_host != null and boost_fx_host.has_method("end_frame"):
 		boost_fx_host.end_frame()
 	if orb_liquid_fx_host != null and orb_liquid_fx_host.has_method("end_frame"):
 		orb_liquid_fx_host.end_frame()
+	_perf_end(perf_logger, "stage1.pillar_ui.boost_end", sample_start)
 
 	if commando_firearm_selector_renderer != null and not horn_strawberry_hud_active and not odins_eye_hud_active:
 		sample_start = _perf_begin(perf_logger)
@@ -268,7 +274,9 @@ func draw(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, time_sec
 			firearm_rainbow_fx_host.end_frame()
 		_perf_end(perf_logger, "stage1.pillar_ui.commando_selector", sample_start)
 	else:
+		sample_start = _perf_begin(perf_logger)
 		_hide_firearm_rainbow_fx_host(canvas)
+		_perf_end(perf_logger, "stage1.pillar_ui.firearm_hide", sample_start)
 
 	if combo_renderer != null:
 		sample_start = _perf_begin(perf_logger)

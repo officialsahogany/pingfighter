@@ -74,7 +74,7 @@ static func collect_script_requests(character: String, stage: int) -> Array[Dict
 	var update_plan := UpdatePlan.new()
 	# Item roots and helper registries establish the first independent cache lane.
 	var menu_keys: Array = ["stage_clear_result_screen"]
-	menu_keys.append_array(Plan.MODULE_GROUPS["item_runtime"])
+	menu_keys.append_array(Plan.get_effective_module_group("item_runtime"))
 	menu_keys.append_array(Plan.STAGE_RUNTIME_LOOKAHEAD_COMMON_MODULE_KEYS)
 	for key in menu_keys:
 		var spec: Dictionary = catalog.get_spec(str(key))
@@ -101,7 +101,7 @@ static func collect_script_requests(character: String, stage: int) -> Array[Dict
 		"stage_landing_intro", "stage_ball_spawn_intro", "character_info_overlay",
 		"weather_event_renderer", "runtime_perk_overlay_renderer", "lingpet_overflow_choice_overlay_host"]
 	for group_name in ["battle_startup", "item_runtime", "update_runtime"]:
-		var group: Array = Plan.MODULE_GROUPS[group_name]
+		var group: Array = Plan.get_effective_module_group(group_name)
 		for key_value in group:
 			var key := str(key_value)
 			if key.begins_with("stage") and key.length() > 6 and key[5].is_valid_int() and int(key[5]) != stage:
@@ -113,7 +113,7 @@ static func collect_script_requests(character: String, stage: int) -> Array[Dict
 	keys.append_array(update_plan.get_effects_context_keys(selection))
 	keys.append_array(update_plan.get_match_flow_context_keys(selection))
 	for group_name in ["ball_runtime", "draw_runtime"]:
-		for key_value in Plan.MODULE_GROUPS[group_name]:
+		for key_value in Plan.get_effective_module_group(group_name):
 			var key := str(key_value)
 			if key.begins_with("stage") and key.length() > 6 and key[5].is_valid_int() and int(key[5]) != stage:
 				continue

@@ -231,14 +231,18 @@ func debug_equip_megingjord() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	var perf_logger: Object = _get_perf_logger()
+	var input_start := _perf_begin(perf_logger)
 	var input_controller: Object = _get_battle_input_controller()
+	_perf_end(perf_logger, "input.shell.controller_lookup", input_start)
 	if input_controller == null or not input_controller.has_method("handle_unhandled_input"):
 		return
+	var dispatch_start := _perf_begin(perf_logger)
 	input_controller.handle_unhandled_input(
 		event,
 		self,
 		gameplay_modules,
-		Callable(self, "_get_module"),
+		Callable(self, "_get_input_module_with_perf"),
 		{
 			"battle_initialized": _is_battle_initialized(),
 			"stage_landing_intro_started": _is_stage_landing_intro_started(),
@@ -249,6 +253,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			"exit_to_menu_after_stage_clear": Callable(self, "_exit_to_main_menu_after_stage_clear"),
 		}
 	)
+	_perf_end(perf_logger, "input.shell.dispatch", dispatch_start)
+	_perf_end(perf_logger, "input.shell.total", input_start)
 
 
 func _process(delta: float) -> void:
@@ -437,6 +443,15 @@ func _get_mobile_touch_controller() -> Object:
 
 func _get_battle_input_controller() -> Object:
 	return _get_module("battle_scene_input_controller")
+
+
+func _get_input_module_with_perf(key: String) -> Object:
+	var perf_logger: Object = _get_perf_logger()
+	var started := _perf_begin(perf_logger)
+	var module: Object = _get_module(key)
+	if started > 0:
+		_perf_end(perf_logger, "input.module." + key, started)
+	return module
 
 
 func _get_battle_frame_controller() -> Object:

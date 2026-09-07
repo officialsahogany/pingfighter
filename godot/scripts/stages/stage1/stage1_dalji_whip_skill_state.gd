@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 const STAGE_ID := 1
 const BOSS_GAUGE_MAX := 500.0
 const BOSS_GAUGE_GAIN_ON_HIT := 50.0
@@ -251,6 +253,7 @@ func _consume_whip_hit_cooldown(context: Dictionary, deps: Dictionary) -> bool:
 
 func _activate(ball_vel: Vector2, deps: Dictionary) -> Vector2:
 	active = true
+	PerfEventTrace.emit(11, 101)
 	timer_frames = WHIP_DURATION_FRAMES
 	wave_phase = 0.0
 	hit_by_player = false

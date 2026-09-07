@@ -8,6 +8,7 @@ const PERF_GAP_THRESHOLD_ENV := "PINGFIGHTER_BATTLE_PERF_GAP_MSEC"
 const PERF_SPIKE_THRESHOLD_ENV := "PINGFIGHTER_BATTLE_PERF_SPIKE_USEC"
 const PERF_RING_ENV := "PINGFIGHTER_BATTLE_PERF_RING"
 const PERF_RING_COMPONENTS_ENV := "PINGFIGHTER_BATTLE_PERF_RING_COMPONENTS"
+const DISPLAY_BOOT_CACHE_REVERSE_ENV := "STUTTER_F_REV4_DISPLAY_BOOT_CACHE_REVERSE"
 const PERF_LOG_FLAG_PATH := "res://battle_perf_log.flag"
 const PERF_DETAIL_FLAG_PATH := "res://battle_perf_detail.flag"
 const PERF_SAMPLES_FLAG_PATH := "res://battle_perf_samples.flag"
@@ -88,6 +89,35 @@ var process_node_reporter: Object = BattlePerfProcessNodeReporter.new()
 var spike_window_reporter: Object = BattlePerfSpikeWindowReporter.new()
 var live_gate: Object = null
 var live_gate_active := false
+var _display_flush_active := false
+var _display_flush_snapshot := ""
+var _display_boot_metadata: Dictionary = {}
+var _display_boot_metadata_ready := false
+var _display_boot_query_count := 0
+var _display_periodic_query_count := 0
+var _display_boot_capture_usec := 0
+var _display_boot_cache_reverse := OS.get_environment(DISPLAY_BOOT_CACHE_REVERSE_ENV) == "1"
+
+
+func prewarm_display_metadata(owner: Node = null) -> void:
+	if _display_boot_metadata_ready or not _is_enabled():
+		return
+	if owner != null:
+		set_scene_owner(owner)
+	_display_boot_metadata = _query_display_metadata()
+	_display_boot_query_count += 1
+	_display_boot_capture_usec = Time.get_ticks_usec()
+	_display_boot_metadata_ready = true
+
+
+func get_display_metadata_status() -> Dictionary:
+	return {
+		"ready": _display_boot_metadata_ready,
+		"boot_queries": _display_boot_query_count,
+		"periodic_queries": _display_periodic_query_count,
+		"captured_usec": _display_boot_capture_usec,
+		"reverse": _display_boot_cache_reverse,
+	}
 
 
 func set_scene_owner(owner: Node) -> void:
@@ -307,25 +337,51 @@ func maybe_log(context: Dictionary = {}) -> void:
 	if now_msec < next_log_msec:
 		return
 	next_log_msec = now_msec + int(_get_log_interval_sec() * 1000.0)
+	# This runs after draw.shell.total. Attribute its otherwise invisible cost
+	# directly to the diagnostic ring, without changing the sample-window data.
+	var trace_ring: Object = frame_ring if ring_enabled else null
+	var trace_start: int = Time.get_ticks_usec() if trace_ring != null else 0
+	var trace_step: int = trace_start
+	_display_flush_active = OS.get_environment(BattlePerfProcessNodeReporter.REVERSE_FIXTURE_ENV) != "1"
+	_display_flush_snapshot = ""
 	var header := _build_log_header(context)
 	print("[BattlePerf-Boundary] ", header, " ", _build_boundary_summary())
+	trace_step = _trace_log_step(trace_ring, "diagnostic.logger.boundary", trace_step)
 	var gap_summary: String = _build_gap_summary()
 	if gap_summary != "":
 		print("[BattlePerf-Gap] ", header, " | ", gap_summary)
+	trace_step = _trace_log_step(trace_ring, "diagnostic.logger.gap", trace_step)
 	var spike_summary: String = _build_spike_summary()
 	if spike_summary != "":
 		print("[BattlePerf-Spikes] ", header, " | ", spike_summary)
+	trace_step = _trace_log_step(trace_ring, "diagnostic.logger.spikes", trace_step)
 	var spike_window_summary: String = _build_spike_window_summary()
 	if spike_window_summary != "":
 		print("[BattlePerf-SpikeWindow] ", header, " | ", spike_window_summary)
+	trace_step = _trace_log_step(trace_ring, "diagnostic.logger.spike_window", trace_step)
 	print("[BattlePerf-Physics] ", header, " | ", _build_physics_monitor_summary())
+	trace_step = _trace_log_step(trace_ring, "diagnostic.logger.physics", trace_step)
 	if _is_detail_enabled() and _should_emit_spike_detail():
 		print("[BattlePerf-Detail] ", header, " | ", _build_spike_detail_summary())
 	if _is_sample_summary_enabled():
 		print("[BattlePerf-Samples] ", header, " | ", _build_sample_summary())
+	_trace_log_step(trace_ring, "diagnostic.logger.samples", trace_step)
 	samples.clear()
 	counters.clear()
 	_reset_jetpack_state_counts()
+	_display_flush_active = false
+	_display_flush_snapshot = ""
+	if trace_ring != null:
+		trace_ring.observe_sample("diagnostic.logger.total", Time.get_ticks_usec() - trace_start)
+		trace_ring.mark_event(BattlePerfFrameRing.EVENT_LOG_FLUSH)
+
+
+func _trace_log_step(trace_ring: Object, label: String, started: int) -> int:
+	if trace_ring == null:
+		return 0
+	var finished := Time.get_ticks_usec()
+	trace_ring.observe_sample(label, finished - started)
+	return finished
 
 
 func _build_log_header(context: Dictionary = {}) -> String:
@@ -463,12 +519,18 @@ func _build_gap_summary() -> String:
 	if max(proc_gap_ms, phys_gap_ms, proc_delta_max_ms) < threshold_msec:
 		return ""
 	var gap_class: String = _classify_gap(metrics, proc_delta_max_ms)
+	var trace_ring: Object = frame_ring if ring_enabled else null
+	var trace_step: int = Time.get_ticks_usec() if trace_ring != null else 0
 	var hot_summary: String = _build_gap_hot_sample_summary()
 	var playfield_hot_summary: String = _build_gap_playfield_hot_sample_summary()
 	var stage_hot_summary: String = _build_gap_stage_hot_sample_summary()
+	trace_step = _trace_log_step(trace_ring, "diagnostic.logger.gap.hot", trace_step)
 	var node_summary: String = _build_process_node_summary()
-	var display_summary: String = _build_display_summary()
+	trace_step = _trace_log_step(trace_ring, "diagnostic.logger.gap.nodes", trace_step)
+	var display_summary: String = _build_measured_display_summary()
+	trace_step = _trace_log_step(trace_ring, "diagnostic.logger.gap.display", trace_step)
 	var counter_summary: String = _build_counter_summary()
+	_trace_log_step(trace_ring, "diagnostic.logger.gap.counters", trace_step)
 	return (
 		"gap=mon-shell proc=%+.2fms phys=%+.2fms gap_v=%d class=%s render=calls=%d prims=%d"
 		+ " | %s"
@@ -931,7 +993,7 @@ func _build_boundary_summary() -> String:
 	var phys_shell_gap_ms: float = phys_shell_ms - phys_total_ms if phys_shell_ms > 0.0 else 0.0
 	var proc_shell_gap_ms: float = proc_shell_ms - proc_total_ms if proc_shell_ms > 0.0 else 0.0
 	var draw_shell_gap_ms: float = draw_shell_ms - draw_total_ms if draw_shell_ms > 0.0 else 0.0
-	var display_summary: String = _build_display_summary()
+	var display_summary: String = _build_measured_display_summary()
 	return (
 		"monitor=fps=%.1f proc=%.2fms phys=%.2fms calls=%d prims=%d"
 		+ " | %s"
@@ -974,7 +1036,31 @@ func _build_boundary_summary() -> String:
 	]
 
 
+func _build_measured_display_summary() -> String:
+	var trace_ring: Object = frame_ring if ring_enabled else null
+	var started: int = Time.get_ticks_usec() if trace_ring != null else 0
+	var summary := _display_flush_snapshot if _display_flush_active else ""
+	if summary.is_empty():
+		summary = _build_display_summary()
+		if _display_flush_active:
+			_display_flush_snapshot = summary
+	_trace_log_step(trace_ring, "diagnostic.logger.display", started)
+	return summary
+
+
 func _build_display_summary() -> String:
+	var metadata := _display_boot_metadata
+	if _display_boot_cache_reverse:
+		_display_periodic_query_count += 1
+		metadata = _query_display_metadata()
+	# No lazy fallback: missing boot preparation must not move file/monitor I/O
+	# into the first visible log flush. Unknown boot fields remain explicit.
+	return _format_display_summary(metadata)
+
+
+func _query_display_metadata() -> Dictionary:
+	var trace_ring: Object = frame_ring if ring_enabled else null
+	var trace_step: int = Time.get_ticks_usec() if trace_ring != null else 0
 	var window: Window = null
 	if scene_owner != null and scene_owner.is_inside_tree():
 		window = scene_owner.get_window()
@@ -986,41 +1072,47 @@ func _build_display_summary() -> String:
 	var refresh_rate: float = DisplayServer.screen_get_refresh_rate(screen_index)
 	if refresh_rate <= 0.0:
 		refresh_rate = 0.0
-	var max_fps: int = int(Engine.get("max_fps"))
-	var physics_ticks: int = int(Engine.physics_ticks_per_second)
+	trace_step = _trace_log_step(trace_ring, "diagnostic.logger.display.refresh", trace_step)
 	var layout: Object = BattleViewLayout.new()
 	var cap_label: String = _render_fps_cap_label(window, layout)
+	trace_step = _trace_log_step(trace_ring, "diagnostic.logger.display.cap", trace_step)
 	var vsync_mode: int = int(DisplayServer.window_get_vsync_mode())
 	var saved_vsync_mode: int = int(layout.get_saved_vsync_mode())
 	var saved_window_mode := _format_display_token(str(layout.get_saved_display_mode()))
 	var remember_window_mode := "on" if bool(layout.get_remember_display_mode()) else "off"
+	trace_step = _trace_log_step(trace_ring, "diagnostic.logger.display.settings", trace_step)
 	var embedded_mode := "on" if Engine.is_embedded_in_editor() else "off"
 	var settings_path := _format_display_token(ProjectSettings.globalize_path(BattleViewLayout.SETTINGS_PATH))
 	var configure_summary := _format_display_token(BattleViewLayout.get_configure_window_summary())
 	var save_summary := _format_display_token(BattleViewLayout.get_settings_save_summary())
 	var load_summary := _format_display_token(BattleViewLayout.get_settings_load_summary())
-	var interp_fraction: float = Engine.get_physics_interpolation_fraction()
-	var lod_scale: float = BattleRenderQuality.effect_scale(last_context)
-	return "display=screen=%d hz=%.1f max_fps=%d ptick=%d cap=%s vsync=%s window=%s saved_window=%s remember=%s saved_vsync=%s embedded=%s settings=%s configure=%s save=%s load=%s driver=%s api=%s interp=%.2f lod=%.2f" % [
-		screen_index,
-		refresh_rate,
-		max_fps,
-		physics_ticks,
-		cap_label,
-		_vsync_mode_label(vsync_mode),
-		_window_mode_label(window_mode),
-		saved_window_mode,
-		remember_window_mode,
-		_vsync_mode_label(saved_vsync_mode),
-		embedded_mode,
-		settings_path,
-		configure_summary,
-		save_summary,
-		load_summary,
-		_render_driver_label(),
-		_video_adapter_api_label(),
-		interp_fraction,
-		lod_scale,
+	trace_step = _trace_log_step(trace_ring, "diagnostic.logger.display.metadata", trace_step)
+	var driver_label := _render_driver_label()
+	var adapter_label := _video_adapter_api_label()
+	_trace_log_step(trace_ring, "diagnostic.logger.display.adapter", trace_step)
+	return {
+		"screen": screen_index, "hz": refresh_rate, "cap": cap_label,
+		"vsync": _vsync_mode_label(vsync_mode), "window": _window_mode_label(window_mode), "saved_window": saved_window_mode,
+		"remember": remember_window_mode, "saved_vsync": _vsync_mode_label(saved_vsync_mode),
+		"embedded": embedded_mode, "settings": settings_path, "configure": configure_summary,
+		"save": save_summary, "load": load_summary, "driver": driver_label, "api": adapter_label,
+	}
+
+
+func _format_display_summary(metadata: Dictionary) -> String:
+	return "display=screen=%d hz=%.1f max_fps=%d ptick=%d cap=%s vsync=%s window=%s saved_window=%s remember=%s saved_vsync=%s embedded=%s settings=%s configure=%s save=%s load=%s driver=%s api=%s interp=%.2f lod=%.2f display_snapshot=%s display_boot_usec=%d" % [
+		int(metadata.get("screen", -1)), float(metadata.get("hz", 0.0)),
+		int(Engine.get("max_fps")), int(Engine.physics_ticks_per_second),
+		str(metadata.get("cap", "unknown")), str(metadata.get("vsync", "unknown")),
+		str(metadata.get("window", "unknown")), str(metadata.get("saved_window", "unknown")),
+		str(metadata.get("remember", "unknown")), str(metadata.get("saved_vsync", "unknown")),
+		str(metadata.get("embedded", "unknown")), str(metadata.get("settings", "unknown")),
+		str(metadata.get("configure", "not_captured")), str(metadata.get("save", "not_captured")),
+		str(metadata.get("load", "not_captured")), str(metadata.get("driver", "unknown")),
+		str(metadata.get("api", "unknown")), Engine.get_physics_interpolation_fraction(),
+		BattleRenderQuality.effect_scale(last_context),
+		"reverse_live" if _display_boot_cache_reverse else ("boot_once" if _display_boot_metadata_ready else "boot_pending"),
+		_display_boot_capture_usec,
 	]
 
 

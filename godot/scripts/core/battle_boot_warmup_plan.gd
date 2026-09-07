@@ -2,6 +2,13 @@ extends RefCounted
 
 # The PSO node is instantiated only at its existing final render barrier.
 const BATTLE_PSO_PREWARMER_SCRIPT_PATH := "res://scripts/core/battle_pso_prewarmer.gd"
+const INPUT_ENTRY_REVERSE_FIXTURE_ENV := "STUTTER_F_REV4_INPUT_ENTRY_REVERSE"
+const INPUT_ENTRY_MODULE_KEYS := [
+	"battle_scene_input_controller",
+	"battle_scene_overlay_input_controller",
+	"battle_scene_intro_input_controller",
+	"commando_input_reader",
+]
 
 # Only these lanes may execute ahead of the ordered boot frontier. Startup
 # and item initialization build detached module graphs and do not consume the
@@ -158,7 +165,16 @@ const MODULE_GROUPS := {
 
 
 func get_module_group(group_name: String) -> Array:
-	return MODULE_GROUPS.get(group_name, []).duplicate()
+	return get_effective_module_group(group_name)
+
+
+static func get_effective_module_group(group_name: String) -> Array:
+	var keys: Array = MODULE_GROUPS.get(group_name, []).duplicate()
+	# The early script queue and object construction must share this decision.
+	# Reversing only object creation leaves the new cold scripts precompiled.
+	if group_name == "battle_startup" and OS.get_environment(INPUT_ENTRY_REVERSE_FIXTURE_ENV) != "1":
+		keys.append_array(INPUT_ENTRY_MODULE_KEYS)
+	return keys
 
 
 static func get_selected_character_runtime_module_keys(character_type: String) -> Array[String]:

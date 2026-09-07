@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 var delay := -1.0
 var phase := "idle"
 var timer := 0.0
@@ -34,6 +36,7 @@ func activate(
 	if phase != "idle" or resolved_target_id < 0:
 		return false
 	target_id = resolved_target_id
+	PerfEventTrace.emit(11, 104)
 	start = start_position
 	target = target_position
 	current = start

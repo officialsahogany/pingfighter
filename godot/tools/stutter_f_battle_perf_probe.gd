@@ -1,7 +1,19 @@
 extends SceneTree
 
 const ThrowPolicy := preload("res://scripts/items/active_item_throw_policy.gd")
+const EventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 const TIMEOUT_USEC := 600_000_000
+
+class BootInputGuard extends Node:
+	var block_input := true
+	var event_classes: Dictionary = {}
+
+	func _input(event: InputEvent) -> void:
+		var kind := event.get_class()
+		event_classes[kind] = int(event_classes.get(kind, 0)) + 1
+		if block_input:
+			get_viewport().set_input_as_handled()
+
 const COMPONENT_LABELS := [
 	"context.scene",
 	"context.deps",
@@ -99,6 +111,41 @@ const COMPONENT_LABELS := [
 	"physics.ball.build_context",
 	"physics.ball.controller",
 	"physics.ball.apply_and_events",
+	"stage1.pillar_ui.layout",
+	"stage1.pillar_ui.portrait",
+	"stage1.pillar_ui.skill_context",
+	"stage1.pillar_ui.skill_underlay",
+	"stage1.pillar_ui.sensor",
+	"stage1.pillar_ui.commando_selector",
+	"stage1.pillar_ui.combo",
+	"physics.lingpet.contact.release_control",
+	"physics.lingpet.contact.bounce",
+	"physics.lingpet.contact.audio",
+	"physics.lingpet.contact.gauge",
+	"diagnostic.logger.boundary",
+	"diagnostic.logger.gap",
+	"diagnostic.logger.spikes",
+	"diagnostic.logger.spike_window",
+	"diagnostic.logger.physics",
+	"diagnostic.logger.samples",
+	"diagnostic.logger.total",
+	"diagnostic.logger.gap.hot",
+	"diagnostic.logger.gap.nodes",
+	"diagnostic.logger.gap.display",
+	"diagnostic.logger.gap.counters",
+	"diagnostic.logger.display",
+	"diagnostic.logger.display.refresh",
+	"diagnostic.logger.display.cap",
+	"diagnostic.logger.display.settings",
+	"diagnostic.logger.display.metadata",
+	"diagnostic.logger.display.adapter",
+	"input.shell.controller_lookup",
+	"input.shell.dispatch",
+	"input.shell.total",
+	"stage1.pillar_ui.cluster_bounds",
+	"stage1.pillar_ui.boost_begin",
+	"stage1.pillar_ui.boost_end",
+	"stage1.pillar_ui.firearm_hide",
 ]
 
 var _mode := "item"
@@ -110,6 +157,7 @@ var _diagnose_clear := false
 var _native_window_size := false
 var _retire_stage4_cache := false
 var _canonical := false
+var _canonical_ring := false
 var _started_usec := 0
 var _output_dir := ""
 var _scene: Node = null
@@ -117,6 +165,8 @@ var _registry: Object = null
 var _logger: Object = null
 var _result: Dictionary = {}
 var _keys: Dictionary = {}
+var _boot_input_guard: BootInputGuard = null
+var _boot_input_probe_injected := false
 
 
 func _init() -> void:
@@ -160,9 +210,16 @@ func _run() -> void:
 			_retire_stage4_cache = true
 		elif argument == "--canonical":
 			_canonical = true
+		elif argument == "--canonical-ring":
+			_canonical_ring = true
 	_started_usec = Time.get_ticks_usec()
 	_output_dir = OS.get_environment("STUTTER_F_PROBE_OUTPUT")
 	_result = {"schema": 1, "mode": _mode, "item": _item, "stage": _stage}
+	_result["repair_reverse_flags"] = {
+		"logger": OS.get_environment("STUTTER_F_REV4_LOGGER_REVERSE"),
+		"input": OS.get_environment("STUTTER_F_REV4_INPUT_ENTRY_REVERSE"),
+		"overflow": OS.get_environment("STUTTER_F_REV4_OVERFLOW_ENTRY_REVERSE"),
+	}
 	_result["editor_observer_only"] = not editor_case.is_empty()
 	_result["clear_diagnostics_enabled"] = _diagnose_clear
 	_result["retire_stage4_cache_diagnostic"] = _retire_stage4_cache
@@ -186,6 +243,12 @@ func _run() -> void:
 		return
 	Engine.max_fps = 72
 	Engine.physics_ticks_per_second = 72
+	# The production shell creates its input controller before the controller's
+	# boot gate rejects an event. Incidental OS input must not secretly prewarm a
+	# BEFORE fixture. This probe-only guard is removed before measured input.
+	_boot_input_guard = BootInputGuard.new()
+	_boot_input_guard.block_input = OS.get_environment("STUTTER_F_BOOT_INPUT_GUARD_REVERSE") != "1"
+	root.add_child(_boot_input_guard)
 	var boot_stage := _stage - 1 if _mode == "transition" else _stage
 	var selection: Node = root.get_node_or_null("GameSelectionState")
 	if selection == null:
@@ -209,6 +272,15 @@ func _run() -> void:
 		Engine.max_fps = 72
 		Engine.physics_ticks_per_second = 72
 		_scene = current_scene
+		if not _boot_input_probe_injected and OS.get_environment("STUTTER_F_BOOT_INPUT_GUARD_PROBE") == "1" and _scene != null:
+			if _scene.has_method("_is_boot_warmup_finished") and not bool(_scene.call("_is_boot_warmup_finished")):
+				var boot_registry: Object = _scene.get("gameplay_modules")
+				_result["injected_boot_input_cache_before"] = boot_registry.get_cached_instance("battle_scene_input_controller") != null
+				var motion := InputEventMouseMotion.new()
+				motion.position = Vector2(380, 375)
+				motion.relative = Vector2.ONE
+				Input.parse_input_event(motion)
+				_boot_input_probe_injected = true
 		if _is_playable():
 			break
 	if not _is_playable():
@@ -225,6 +297,14 @@ func _run() -> void:
 		_finish("playable predicate passed while production boot input gate is closed", false)
 		return
 	_result["boot_tail_samples"] = _logger.samples.duplicate(true)
+	_result["display_metadata_at_playable"] = _logger.get_display_metadata_status()
+	if not _display_boot_contract_holds(_result["display_metadata_at_playable"]):
+		_finish("display metadata must be captured once in production boot with zero periodic queries", false)
+		return
+	var input_cache: Dictionary = {}
+	for key in ["battle_scene_input_controller", "battle_scene_overlay_input_controller", "battle_scene_intro_input_controller", "commando_input_reader"]:
+		input_cache[key] = _registry.get_cached_instance(key) != null
+	_result["input_modules_cached_at_playable"] = input_cache
 	print("[StutterF] playable stage=%d wall_us=%d mode=%s" % [
 		boot_stage, _result["boot_playable_wall_usec"], _mode,
 	])
@@ -243,25 +323,47 @@ func _run() -> void:
 			_finish("760x750 measurement window unavailable", false)
 			return
 	_result["measurement_window"] = [root.size.x, root.size.y]
+	var input_cache_before_measurement: Dictionary = {}
+	for key in input_cache:
+		input_cache_before_measurement[key] = _registry.get_cached_instance(key) != null
+	_result["input_modules_cached_before_measurement"] = input_cache_before_measurement
+	var input_samples_before_measurement: Dictionary = {}
+	for label in ["input.shell.controller_lookup", "input.shell.dispatch", "input.shell.total"]:
+		input_samples_before_measurement[label] = _logger.samples.get(label, {}).duplicate(true)
+	_result["input_samples_before_measurement"] = input_samples_before_measurement
+	_release_boot_input_guard()
+	if OS.get_environment("STUTTER_F_REV4_INPUT_ENTRY_REVERSE") == "1":
+		for cached: bool in input_cache_before_measurement.values():
+			if cached:
+				_finish("cold input fixture was prewarmed before the measurement boundary", false)
+				return
 	# Pin a bounded diagnostic ring at an explicit battle boundary. Normal games
 	# retain the production 2048/trigger/post-trigger defaults.
-	if not _canonical:
+	if not _canonical or _canonical_ring:
 		_logger.debug_enable_frame_ring()
 		_logger.ring_battle_armed = true
-		_logger.frame_ring.configure(16000, 32000, 1024, 2_000_000_000, 16000)
+		_logger.frame_ring.configure(16000, 32000, 131072, 2_000_000_000, 16000)
 		_logger.frame_ring.configure_component_labels(PackedStringArray(COMPONENT_LABELS))
 		_logger.frame_ring.set_active(true)
+		EventTrace.attach(Callable(_logger.frame_ring, "mark_event"))
 	_logger.log_interval_checked = true
 	_logger.log_interval_sec = 3600.0
 	_logger.next_log_msec = Time.get_ticks_msec() + 3_600_000
 	_logger.samples.clear()
 	if _canonical:
-		_logger.debug_enable_frame_ring(false)
+		if not _canonical_ring:
+			_logger.debug_enable_frame_ring(false)
 		_logger.log_interval_sec = 2.0
 		_logger.next_log_msec = Time.get_ticks_msec() + 2000
 		_result["canonical_windows"] = true
+		_result["canonical_ring"] = _canonical_ring
+		_result["measurement_begin_usec"] = Time.get_ticks_usec()
+		_result["measurement_begin_unix_msec"] = int(Time.get_unix_time_from_system() * 1000.0)
+		if _canonical_ring:
+			_result["first_ring_interval_partial"] = _logger.frame_ring.begin_capture_interval()
 		_result["measurement_flags"] = ["battle_perf_log", "battle_perf_samples"]
 		print("[StutterF-CanonicalBegin] stage=%d duration_sec=%.3f" % [_stage, _seconds])
+		_result["canonical_begin_print_usec"] = Time.get_ticks_usec() - int(_result["measurement_begin_usec"])
 	match _mode:
 		"item":
 			await _measure_item()
@@ -505,7 +607,10 @@ func _measure_transition() -> void:
 	_result["companion_fixture"] = _pet
 	_result["companion_active_before_transition"] = bool(companion.is_companion_active(_pet))
 	_logger.samples.clear()
+	_logger.frame_ring.reset()
 	var transition_start := Time.get_ticks_usec()
+	_result["transition_begin_usec"] = transition_start
+	_result["transition_first_interval_partial"] = _logger.frame_ring.begin_capture_interval()
 	# This is the same transition entry called by the tower flow. It retains all
 	# staged loading steps, assets, final reveal and intro readiness checks.
 	if not bool(driver.begin_tower_boss_transition(_scene, _registry, {"stage": _stage})):
@@ -519,11 +624,28 @@ func _measure_transition() -> void:
 		_finish("transition timeout", false)
 		return
 	_result["transition_wall_usec"] = Time.get_ticks_usec() - transition_start
+	_result["transition_end_usec"] = Time.get_ticks_usec()
+	await RenderingServer.frame_post_draw
+	if not _logger.frame_ring.has_closed_interval_through(int(_result["transition_end_usec"])):
+		_finish("last transition frame interval did not close", false)
+		return
 	_result["transition_samples"] = _logger.samples.duplicate(true)
-	_result["transition_ring"] = _logger.frame_ring.dump_to_file(_output_dir.path_join("transition_frames.tsv"))
 	_logger.samples.clear()
-	_logger.frame_ring.reset()
+	# Keep one continuous ring across the boundary. Writing a TSV here would
+	# inject disk latency into the next engine delta and manufacture entry ticks.
+	_result["transition_dump_deferred"] = true
+	_result["measurement_begin_usec"] = Time.get_ticks_usec()
+	_result["measurement_begin_unix_msec"] = int(Time.get_unix_time_from_system() * 1000.0)
+	_result["first_ring_interval_partial"] = true
 	await _observe_seconds(5.0)
+	_result["measurement_end_usec"] = Time.get_ticks_usec()
+	_result["duration_sec"] = 5.0
+	await RenderingServer.frame_post_draw
+	if not _logger.frame_ring.has_closed_interval_through(int(_result["measurement_end_usec"])):
+		_finish("last entry observation interval did not close", false)
+		return
+	_logger.frame_ring.set_active(false)
+	_result["transition_ring"] = _logger.frame_ring.dump_to_file(_output_dir.path_join("transition_frames.tsv"))
 	_result["capture"] = _save_capture("entry_5sec.png")
 	_finish("entry first five seconds collected", true)
 
@@ -568,9 +690,11 @@ func _measure_companion_contact() -> void:
 
 
 func _measure_steady() -> void:
+	var setup_start := Time.get_ticks_usec()
 	var end_usec := Time.get_ticks_usec() + int(_seconds * 1_000_000.0)
 	var round_state: Object = _registry.get_instance("round_flow_state")
 	var score: Object = _registry.get_instance("match_score_state")
+	_result["steady_setup_lookup_usec"] = Time.get_ticks_usec() - setup_start
 	var serve_pulses := 0
 	while Time.get_ticks_usec() < end_usec:
 		if bool(round_state.is_waiting_for_serve()):
@@ -585,7 +709,17 @@ func _measure_steady() -> void:
 	_result["serve_pulses"] = serve_pulses
 	_result["fixture"] = "smasher default loadout repeated serve; score reset before match end"
 	if _canonical:
+		_result["measurement_end_usec"] = Time.get_ticks_usec()
 		print("[StutterF-CanonicalEnd] stage=%d" % _stage)
+		# process_frame resumes this probe before the shell's matching _process.
+		# Let that boundary close the final measured interval before freezing the
+		# ring. Apply the same end fence to ON and OFF; samples beyond the explicit
+		# CanonicalEnd marker are outside the requested window in both cases.
+		if OS.get_environment("STUTTER_F_CAPTURE_FENCE_REVERSE") != "1":
+			await RenderingServer.frame_post_draw
+		if _canonical_ring and not _logger.frame_ring.has_closed_interval_through(int(_result["measurement_end_usec"])):
+			_finish("last measured frame interval did not close", false)
+			return
 	_finish("steady diagnostic collected", true)
 
 
@@ -600,7 +734,15 @@ func _pulse_key(keycode: Key) -> void:
 	pressed.keycode = keycode
 	pressed.pressed = true
 	_keys[keycode] = true
+	var input_started := Time.get_ticks_usec()
 	Input.parse_input_event(pressed)
+	var input_finished := Time.get_ticks_usec()
+	if not _result.has("input_dispatch_samples"):
+		_result["input_dispatch_samples"] = []
+	_result["input_dispatch_samples"].append({
+		"started_usec": input_started, "finished_usec": input_finished,
+		"elapsed_usec": input_finished - input_started, "keycode": keycode,
+	})
 	await physics_frame
 	await process_frame
 	var released := InputEventKey.new()
@@ -634,6 +776,8 @@ func _save_capture(file_name: String) -> Dictionary:
 
 
 func _finish(reason: String, accepted: bool) -> void:
+	_release_boot_input_guard()
+	EventTrace.detach()
 	for keycode: int in _keys:
 		var released := InputEventKey.new()
 		released.keycode = keycode
@@ -643,6 +787,12 @@ func _finish(reason: String, accepted: bool) -> void:
 	_result["collected"] = accepted
 	_result["wall_usec"] = Time.get_ticks_usec() - _started_usec
 	if _logger != null:
+		_result["display_metadata_at_finish"] = _logger.get_display_metadata_status()
+		if accepted and not _display_boot_contract_holds(_result["display_metadata_at_finish"]):
+			accepted = false
+			reason = "periodic display settings/monitor query detected after boot"
+			_result["reason"] = reason
+			_result["collected"] = false
 		_result["samples"] = _logger.samples.duplicate(true)
 		if _logger.frame_ring != null:
 			_logger.frame_ring.set_active(false)
@@ -672,6 +822,28 @@ func _finish(reason: String, accepted: bool) -> void:
 	else:
 		push_error("stutter_f_battle_perf_probe: " + reason)
 	call_deferred("_shutdown_probe", 0 if accepted else 1)
+
+
+func _display_boot_contract_holds(status: Dictionary) -> bool:
+	return (
+		bool(status.get("ready", false))
+		and int(status.get("boot_queries", 0)) == 1
+		and int(status.get("periodic_queries", -1)) == 0
+		and int(status.get("captured_usec", 0)) > 0
+	)
+
+
+func _release_boot_input_guard() -> void:
+	if _boot_input_guard == null:
+		return
+	_result["boot_input_guard"] = {
+		"enabled": _boot_input_guard.block_input,
+		"event_classes": _boot_input_guard.event_classes.duplicate(),
+		"probe_injected": _boot_input_probe_injected,
+		"released_usec": Time.get_ticks_usec(),
+	}
+	_boot_input_guard.free()
+	_boot_input_guard = null
 
 
 func _shutdown_probe(exit_code: int) -> void:

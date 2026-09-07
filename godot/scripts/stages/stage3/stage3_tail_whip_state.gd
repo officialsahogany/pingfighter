@@ -1,4 +1,5 @@
 extends RefCounted
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 const StageActorDrawContextArrays := preload("res://scripts/stages/common/stage_actor_draw_context_arrays.gd")
 const Stage3BossSkillPayloadFactory := preload("res://scripts/stages/stage3/stage3_boss_skill_payload_factory.gd")
@@ -73,6 +74,7 @@ func is_ready() -> bool:
 
 func activate(target: Vector2, elapsed_msec: int) -> void:
 	tail_whip_active = true
+	PerfEventTrace.emit(11, 111)
 	tail_whip_timer = DURATION_SEC
 	tail_hit_ball = false
 	tail_whip_target = target

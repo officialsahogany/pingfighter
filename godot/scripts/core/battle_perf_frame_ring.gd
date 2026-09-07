@@ -37,6 +37,15 @@ const EVENT_PERK_FUSION_COMMIT := 5
 const EVENT_ROUND_RESTART := 6
 const EVENT_STAGE_ENTER := 7
 const EVENT_TRIGGER_ARMED := 8
+const EVENT_SERVE := 9
+const EVENT_RALLY_CONTACT := 10
+const EVENT_BOSS_CAST := 11
+const EVENT_ITEM_GRANT := 12
+const EVENT_ITEM_USE := 13
+const EVENT_COMPANION_CONTACT := 14
+const EVENT_VFX_SPAWN := 15
+const EVENT_AUDIO_START := 16
+const EVENT_LOG_FLUSH := 17
 
 # ⚠️ `PackedStringArray([...])` 는 상수식이 아니라 파스 에러가 난다. 배열 리터럴로 둘 것.
 const EVENT_NAMES := [
@@ -49,6 +58,15 @@ const EVENT_NAMES := [
 	"round_restart",
 	"stage_enter",
 	"trigger_armed",
+	"serve",
+	"rally_contact",
+	"boss_cast",
+	"item_grant",
+	"item_use",
+	"companion_contact",
+	"vfx_spawn",
+	"audio_start",
+	"log_flush",
 ]
 
 # `_store_sample` 이 흘려보내는 라벨 중 링이 보는 것. 문자열 비교를 반복하지
@@ -123,6 +141,10 @@ var _component_calls := PackedInt32Array()
 var _component_open_total := PackedInt64Array()
 var _component_open_peak := PackedInt64Array()
 var _component_open_calls := PackedInt32Array()
+var _tick_component_indices := PackedInt32Array()
+var _tick_component_open := PackedInt64Array()
+var _tick_component_total := PackedInt64Array()
+var _events_written := 0
 
 
 func _init() -> void:
@@ -159,8 +181,7 @@ func configure_component_labels(labels: PackedStringArray) -> void:
 		var label := raw_label.strip_edges()
 		if label.is_empty() or _component_indices.has(label):
 			continue
-		if _component_labels.size() >= 96:
-			break
+		assert(_component_labels.size() < 160, "component label capacity exceeded")
 		_component_indices[label] = _component_labels.size()
 		_component_labels.append(label)
 	_allocate_components()
@@ -175,6 +196,13 @@ func _allocate_components() -> void:
 	_component_open_total.resize(count)
 	_component_open_peak.resize(count)
 	_component_open_calls.resize(count)
+	_tick_component_indices.clear()
+	for index in range(count):
+		if _component_labels[index].begins_with("physics.") or _component_labels[index].begins_with("ball.update."):
+			_tick_component_indices.append(index)
+	_tick_component_open.resize(count)
+	_tick_component_open.fill(0)
+	_tick_component_total.resize(_tick_component_indices.size() * _tick_capacity)
 
 
 func configure(frame_capacity: int, tick_capacity: int, event_capacity: int, trigger_delta_usec: int, post_trigger_frames: int) -> void:
@@ -224,6 +252,7 @@ func reset() -> void:
 	_t_count = 0
 	_e_write = 0
 	_e_count = 0
+	_events_written = 0
 	_next_frame_id = 0
 	_next_tick_id = 0
 	_armed_remaining = -1
@@ -242,6 +271,7 @@ func _clear_open_frame() -> void:
 	_component_open_total.fill(0)
 	_component_open_peak.fill(0)
 	_component_open_calls.fill(0)
+	_tick_component_open.fill(0)
 
 
 # `battle_perf_logger._store_sample` 의 단일 퍼널에서 불린다. 비활성/동결이면
@@ -255,6 +285,7 @@ func observe_sample(label: String, elapsed_usec: int) -> void:
 			_component_open_total[component_index] += elapsed_usec
 			_component_open_peak[component_index] = maxi(_component_open_peak[component_index], elapsed_usec)
 			_component_open_calls[component_index] += 1
+			_tick_component_open[component_index] += elapsed_usec
 	var kind: int = int(WATCHED_SAMPLES.get(label, 0))
 	if kind == 0:
 		return
@@ -278,6 +309,10 @@ func _note_physics_tick(elapsed_usec: int) -> void:
 	_t_usec[_t_write] = elapsed_usec
 	# 아직 닫히지 않은 프레임에 귀속된다. 프레임 ID 는 현재 열린 프레임 번호.
 	_t_frame_id[_t_write] = _next_frame_id
+	for column in range(_tick_component_indices.size()):
+		var component_index := _tick_component_indices[column]
+		_tick_component_total[column * _tick_capacity + _t_write] = _tick_component_open[component_index]
+	_tick_component_open.fill(0)
 	_t_write = (_t_write + 1) % _tick_capacity
 	if _t_count < _tick_capacity:
 		_t_count += 1
@@ -354,7 +389,25 @@ func mark_event(code: int, param: int = 0) -> void:
 	_record_event(code, param, _next_frame_id)
 
 
+# A probe may start between process callbacks. Open its first, explicitly partial
+# interval before sending input, so that initial input and catch-up ticks are not
+# silently dropped. Normal process-boundary capture keeps its existing behavior.
+func begin_capture_interval() -> bool:
+	if not _active or _frozen or _open_frame_valid:
+		return false
+	_begin_frame(0)
+	return true
+
+
+func has_closed_interval_through(boundary_usec: int) -> bool:
+	if _f_count <= 0:
+		return false
+	var last_index := (_f_write - 1 + _frame_capacity) % _frame_capacity
+	return _f_mono_usec[last_index] >= boundary_usec
+
+
 func _record_event(code: int, param: int, frame_id: int) -> void:
+	_events_written += 1
 	_e_mono_usec[_e_write] = Time.get_ticks_usec()
 	_e_code[_e_write] = code
 	_e_param[_e_write] = param
@@ -380,6 +433,7 @@ func build_dump_text() -> String:
 	lines.append("# ring subset only: frame percentages are not the canonical n>=100 sample-window gate")
 	lines.append("# wall_usec is monotonic boundary distance; engine delta_usec can differ and is not a freeze wall-clock")
 	lines.append("# frames=%d ticks=%d events=%d frozen=%s" % [_f_count, _t_count, _e_count, str(_frozen)])
+	lines.append("# events_written=%d events_overwritten=%d component_labels=%d" % [_events_written, maxi(0, _events_written - _event_capacity), _component_labels.size()])
 	lines.append("# trigger_delta_usec=%d post_trigger_frames=%d" % [_trigger_delta_usec, _post_trigger_frames])
 	lines.append("# doubling_threshold_usec=%d doubling_frames=%d doubling_with_phys_ticks_ge_2=%d pct=%.1f" % [
 		int(doubling_summary.get("threshold_usec", DEFAULT_TRIGGER_DELTA_USEC)),
@@ -417,6 +471,15 @@ func build_dump_text() -> String:
 	for offset in range(_t_count):
 		var i := (start + offset) % _tick_capacity
 		lines.append("%d\t%d\t%d\t%d" % [_t_id[i], _t_mono_usec[i], _t_usec[i], _t_frame_id[i]])
+	lines.append("")
+	lines.append("[tick_components]")
+	lines.append("tick_id\tframe_id\tlabel\ttotal_usec")
+	for offset in range(_t_count):
+		var i := (start + offset) % _tick_capacity
+		for column in range(_tick_component_indices.size()):
+			var elapsed := _tick_component_total[column * _tick_capacity + i]
+			if elapsed > 0:
+				lines.append("%d\t%d\t%s\t%d" % [_t_id[i], _t_frame_id[i], _component_labels[_tick_component_indices[column]], elapsed])
 	lines.append("")
 	lines.append("[events]")
 	lines.append("mono_usec\tcode\tname\tparam\tframe_id\ttick_id")

@@ -1,4 +1,5 @@
 extends RefCounted
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 const StageActorDrawContextArrays := preload("res://scripts/stages/common/stage_actor_draw_context_arrays.gd")
 const Stage3BossSkillPayloadFactory := preload("res://scripts/stages/stage3/stage3_boss_skill_payload_factory.gd")
@@ -79,6 +80,7 @@ func is_reverse_active() -> bool:
 
 func activate(deps: Dictionary) -> void:
 	curse_phase = "windup"
+	PerfEventTrace.emit(11, 113)
 	curse_windup_timer = WINDUP_SEC
 	curse_target = Vector2(_rng.randf_range(60.0, WIDTH - 60.0), _rng.randf_range(700.0, 730.0))
 	curse_cooldown = COOLDOWN_SEC

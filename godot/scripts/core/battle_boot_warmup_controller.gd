@@ -1000,7 +1000,7 @@ func _prewarm_module_initialization_step(group_name: String, module: Object) -> 
 
 
 func _get_warmup_module_group(_module_getter: Callable, group_name: String) -> Array:
-	return BattleBootWarmupPlan.MODULE_GROUPS.get(group_name, []).duplicate()
+	return BattleBootWarmupPlan.get_effective_module_group(group_name)
 
 
 func _get_warmup_module_group_for_owner(owner: Object, module_getter: Callable, group_name: String) -> Array:
@@ -1216,7 +1216,7 @@ func _get_module_group_sample_suffix(owner: Object, _module_getter: Callable, gr
 	var module_keys: Array = _filter_current_stage_module_group(
 		owner,
 		group_name,
-		BattleBootWarmupPlan.MODULE_GROUPS.get(group_name, []).duplicate()
+		_get_warmup_module_group(_module_getter, group_name)
 	)
 	if module_keys.is_empty():
 		return ".empty"

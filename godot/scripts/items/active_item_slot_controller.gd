@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 const BattleSceneOwnerReader := preload("res://scripts/core/battle_scene_owner_reader.gd")
 const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const ActiveItemCooldownComposer := preload("res://scripts/items/active_item_cooldown_composer.gd")
@@ -278,6 +280,7 @@ func store_active_item(
 	item_data["revealed"] = true
 	item_data["last_use_msec"] = _cooldown_state.get_inherited_last_use_msec()
 	active_item_slots.append(item_data)
+	PerfEventTrace.emit(12, 0)
 	var stored_slot_index: int = active_item_slots.size() - 1
 	field_item["stored_active_slot_index"] = stored_slot_index
 	_select_slot(registry, stored_slot_index)
@@ -316,6 +319,7 @@ func append_item_data(
 	next_item["revealed"] = true
 	next_item["last_use_msec"] = _cooldown_state.get_inherited_last_use_msec()
 	active_item_slots.append(next_item)
+	PerfEventTrace.emit(12, 0)
 	owner.set("active_item_slots", active_item_slots)
 	_select_slot(registry, active_item_slots.size() - 1)
 	return true
@@ -353,6 +357,7 @@ func _try_use_slot(
 	_perf_end(perf_logger, "physics.items.active_runtime.%s" % item_label, sample_start)
 	if not applied:
 		return false
+	PerfEventTrace.emit(13, slot_index)
 	sample_start = _perf_begin(perf_logger)
 	_apply_active_item_use_gauge_bonus(owner, registry)
 	_perf_end(perf_logger, "physics.callback.active_items.use_gauge_bonus", sample_start)

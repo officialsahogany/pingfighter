@@ -349,6 +349,10 @@ func _verify_production_overflow_icon_prewarm_wiring() -> void:
 		_retain_inflight_texture_request_for_fixture()
 		await process_frame
 	_expect(boot_complete, "battle boot stage-runtime prewarm ladder must complete (step=%s)" % controller.get("stage_runtime_prewarm_step_index"))
+	_expect(
+		bool(controller.battle_lingpet_overflow_choice_assets_prewarmed),
+		"production entry must finish overflow art before the playable/intro consumer"
+	)
 
 	var overflow_complete := false
 	for _frame in range(MAX_BOOT_PREWARM_FRAMES):
@@ -390,6 +394,22 @@ func _verify_production_overflow_icon_prewarm_wiring() -> void:
 		if icon_cache.get(icon_path) is Texture2D:
 			warmed_icon_count += 1
 	print("lingpet_one_guardian_roster_smoke: boot=%s deferred=%s production_host=1 icons=%d/%d" % [boot_complete, overflow_complete, warmed_icon_count, expected_icon_paths.size()])
+	# Every actual asset-prewarm slice must leave the authoritative RNG stream
+	# unchanged. Check synchronously around each call, outside frame callbacks.
+	seed(71623)
+	var expected_next := randi()
+	seed(71623)
+	var rng_host := LingpetOverflowChoiceOverlayHost.new()
+	_expect(randi() == expected_next, "overflow host construction must preserve authoritative RNG")
+	var rng_prewarm_complete := false
+	for _frame in range(MAX_BOOT_PREWARM_FRAMES):
+		seed(71623)
+		rng_prewarm_complete = rng_host.prewarm_assets_step()
+		_expect(randi() == expected_next, "overflow art slice must preserve authoritative RNG exactly")
+		if rng_prewarm_complete:
+			break
+		await process_frame
+	_expect(rng_prewarm_complete, "real overflow RNG prewarm must complete")
 	registry.production_registry.clear_all()
 	var host_source := FileAccess.get_file_as_string(
 		"res://scripts/hud/lingpet_overflow_choice_overlay_host.gd"

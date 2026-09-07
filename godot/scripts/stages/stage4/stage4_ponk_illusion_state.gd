@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 # 2026-07-31 7점제 재보정: 4/5(80%) -> 6/7(86%).
 const ILLUSION_UNLOCK_PLAYER_SCORE := 6
 const ILLUSION_DURATION_FRAMES := 360.0
@@ -139,6 +141,7 @@ func activate() -> void:
 	illusion_awaken_stage = ILLUSION_AWAKEN_STAGE_LOOP
 	illusion_first_cast_delay_frames = 0.0
 	illusion_active = true
+	PerfEventTrace.emit(11, 106)
 	illusion_timer_frames = ILLUSION_DURATION_FRAMES
 	illusion_cooldown_seconds = ILLUSION_COOLDOWN_SEC
 

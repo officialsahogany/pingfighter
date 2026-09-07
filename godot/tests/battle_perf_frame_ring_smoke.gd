@@ -12,10 +12,18 @@ extends SceneTree
 
 const BattlePerfFrameRing := preload("res://scripts/core/battle_perf_frame_ring.gd")
 const BattlePerfLogger := preload("res://scripts/core/battle_perf_logger.gd")
+const EventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+const BallIntensity := preload("res://scripts/ball/ball_intensity.gd")
+const PayloadFactory := preload("res://scripts/ball/ball_effect_payload_factory.gd")
 
 const DELTA := "process.shell.delta"
 const PHYS := "physics.shell.total"
 const DRAW := "draw.shell.total"
+
+class DelayedBoundaryLogger extends BattlePerfLogger:
+	func _build_boundary_summary() -> String:
+		OS.delay_usec(12000)
+		return "controlled diagnostic cost"
 
 var _failed := false
 
@@ -74,6 +82,9 @@ func _run() -> void:
 	_test_inactive_costs_nothing()
 	_test_logger_ingress_and_stage_arm()
 	_test_component_frame_join()
+	_test_explicit_capture_boundary()
+	_test_tick_components_and_producer_trace()
+	_test_logger_flush_attribution()
 	_test_multi_physics_tick_linkage()
 	_test_doubling_tick_summary()
 	_test_ring_wrap_order()
@@ -87,6 +98,81 @@ func _run() -> void:
 		return
 	print("battle_perf_frame_ring_smoke: ok")
 	quit(0)
+
+
+func _test_explicit_capture_boundary() -> void:
+	var ring := _new_ring(8, 8, 32, 999999, 0)
+	if OS.get_environment("STUTTER_F_BOUNDARY_REVERSE") != "1":
+		_expect(ring.begin_capture_interval(), "capture opens before first input")
+	ring.mark_event(BattlePerfFrameRing.EVENT_SERVE)
+	ring.observe_sample(PHYS, 1200)
+	var requested_end := Time.get_ticks_usec()
+	ring.observe_sample(DELTA, 31000)
+	_expect(ring.has_closed_interval_through(requested_end), "capture must close through its requested end")
+	_expect(not ring.has_closed_interval_through(Time.get_ticks_usec() + 1000000), "capture cannot certify an unobserved future boundary")
+	var dump: String = ring.build_dump_text()
+	_expect_eq(_section_rows(dump, "frames").size(), 1, "initial interval cannot disappear")
+	_expect_eq(_section_rows(dump, "ticks").size(), 1, "initial catch-up tick cannot disappear")
+	_expect_eq(_section_rows(dump, "events").size(), 1, "initial serve belongs to captured interval")
+
+
+func _test_tick_components_and_producer_trace() -> void:
+	var ring := _new_ring(8, 8, 32, 999999, 0)
+	ring.configure_component_labels(PackedStringArray(["physics.callback.ball"]))
+	ring.observe_sample(DELTA, 13888)
+	var reverse := OS.get_environment("STUTTER_F_TRACE_REVERSE") == "1"
+	if not reverse:
+		EventTrace.attach(Callable(ring, "mark_event"))
+	var intensity: Object = BallIntensity.new()
+	intensity.register_contact("player", "player")
+	ring.observe_sample("physics.callback.ball", 7100)
+	ring.observe_sample(PHYS, 8200)
+	intensity.register_contact("boss", "boss")
+	ring.observe_sample("physics.callback.ball", 700)
+	ring.observe_sample(PHYS, 1400)
+	ring.observe_sample(DELTA, 29000)
+	EventTrace.detach()
+	var dump: String = ring.build_dump_text()
+	var ticks := _section_rows(dump, "tick_components")
+	_expect_eq(ticks.size(), 2, "two separately attributed tick components")
+	if ticks.size() == 2:
+		_expect_eq(int(ticks[0][3]), 7100, "earliest tick keeps its own component cost")
+		_expect_eq(int(ticks[1][3]), 700, "catch-up tick cannot inherit the first cost")
+	var events := _section_rows(dump, "events")
+	_expect_eq(events.size(), 2, "actual contact producer must reach the ring")
+	if events.size() == 2:
+		_expect_eq(int(events[0][5]), 0, "first contact belongs to first tick")
+		_expect_eq(int(events[1][5]), 1, "second contact belongs to catch-up tick")
+	_expect_eq(intensity.get_rally_contact_count(), 2, "trace preserves production contact count")
+	var colors: Array[Color] = [Color.RED, Color.BLUE]
+	seed(71623)
+	var without_trace := PayloadFactory.build_intensity_particle(Vector2(5, 9), Vector2(8, 7), 0.7, colors)
+	var next_without := randi()
+	seed(71623)
+	EventTrace.attach(Callable(ring, "mark_event"))
+	var with_trace := PayloadFactory.build_intensity_particle(Vector2(5, 9), Vector2(8, 7), 0.7, colors)
+	var next_with := randi()
+	EventTrace.detach()
+	_expect_eq(with_trace, without_trace, "trace preserves the actual VFX payload")
+	_expect_eq(next_with, next_without, "trace does not consume authoritative RNG")
+
+
+func _test_logger_flush_attribution() -> void:
+	var logger := DelayedBoundaryLogger.new()
+	logger.log_checked = true
+	logger.log_enabled = true
+	logger.debug_enable_frame_ring()
+	logger.frame_ring.configure_component_labels(PackedStringArray(["diagnostic.logger.boundary", "diagnostic.logger.total"]))
+	logger.frame_ring.set_active(true)
+	logger.frame_ring.observe_sample(DELTA, 13888)
+	logger.record_value_sample("00.playfield_frame_total", 1000)
+	logger.maybe_log({"current_stage": 2})
+	logger.frame_ring.observe_sample(DELTA, 29000)
+	var components := _section_rows(logger.frame_ring.build_dump_text(), "components")
+	_expect_eq(components.size(), 2, "logger flush writes both declared components")
+	if components.size() == 2:
+		_expect(int(components[0][4]) >= 12000, "actual flush boundary includes the controlled delay")
+	_expect_eq(logger.samples.size(), 0, "diagnostic flush costs must not change canonical sample windows")
 
 
 func _test_flags_off_public_surface() -> void:

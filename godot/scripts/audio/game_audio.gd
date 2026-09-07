@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 # Core match feedback must not advance gameplay's global RNG stream.
 var _core_match_feedback_rng := RandomNumberGenerator.new()
 var _core_match_feedback_rng_ready := false
@@ -1850,6 +1852,7 @@ func play_plasma_charge() -> void:
 	if plasma_charge_sfx.playing:
 		return
 	plasma_charge_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 200)
 	plasma_charge_sfx.play()
 
 
@@ -1875,6 +1878,7 @@ func play_plasma_shock() -> void:
 	if plasma_shock_sfx.playing:
 		return
 	plasma_shock_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 201)
 	plasma_shock_sfx.play()
 
 
@@ -1930,6 +1934,7 @@ func play_warp_gate_loop() -> void:
 	if warp_gate_sfx.playing:
 		return
 	warp_gate_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 202)
 	warp_gate_sfx.play()
 
 
@@ -1951,6 +1956,7 @@ func play_magnum_grip() -> void:
 	if magnum_grip_sfx.playing:
 		return
 	magnum_grip_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 203)
 	magnum_grip_sfx.play()
 
 
@@ -1972,6 +1978,7 @@ func play_smasher_wheel_loop() -> void:
 	if smasher_wheel_sfx.playing:
 		return
 	smasher_wheel_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 204)
 	smasher_wheel_sfx.play()
 
 
@@ -2046,6 +2053,7 @@ func play_viper_jetpack_loop() -> void:
 	if viper_jetpack_sfx.playing:
 		return
 	viper_jetpack_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 205)
 	viper_jetpack_sfx.play()
 
 
@@ -2192,6 +2200,7 @@ func play_chaos_spear_blackhole_loop() -> void:
 	if chaos_spear_blackhole_sfx.playing:
 		return
 	chaos_spear_blackhole_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 206)
 	chaos_spear_blackhole_sfx.play()
 
 
@@ -2218,6 +2227,7 @@ func play_commando_supply_radio_loop() -> void:
 	if commando_supply_radio_loop_sfx.playing:
 		return
 	commando_supply_radio_loop_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 207)
 	commando_supply_radio_loop_sfx.play()
 
 
@@ -2239,6 +2249,7 @@ func play_commando_supply_aircraft_loop() -> void:
 	if commando_supply_aircraft_sfx.playing:
 		return
 	commando_supply_aircraft_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 208)
 	commando_supply_aircraft_sfx.play()
 
 
@@ -2275,6 +2286,7 @@ func play_commando_fire_support_aircraft_loop() -> void:
 	if commando_fire_support_aircraft_sfx.playing:
 		return
 	commando_fire_support_aircraft_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 209)
 	commando_fire_support_aircraft_sfx.play()
 
 
@@ -2388,6 +2400,7 @@ func play_commando_suicide_drone_launch() -> void:
 	if commando_suicide_drone_sfx != null and commando_suicide_drone_sfx.stream != null:
 		if not commando_suicide_drone_sfx.playing:
 			commando_suicide_drone_sfx.pitch_scale = 1.0
+			PerfEventTrace.emit(16, 210)
 			commando_suicide_drone_sfx.play()
 		return
 	if not _play_with_pitch(ragnarok_shot_sfx, randf_range(1.05, 1.12)):
@@ -2546,6 +2559,7 @@ func play_lingpet_guardian_enhance_roll_loop() -> void:
 	if player == null or player.stream == null or player.playing:
 		return
 	player.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 211)
 	player.play()
 
 
@@ -2631,6 +2645,7 @@ func play_lingpet_star_coil_move() -> void:
 	if player.playing:
 		return
 	player.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 212)
 	player.play()
 
 
@@ -2743,6 +2758,7 @@ func play_ragnarok_shock_loop() -> void:
 	if ragnarok_shock_sfx.playing:
 		return
 	ragnarok_shock_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 213)
 	ragnarok_shock_sfx.play()
 
 
@@ -2764,6 +2780,7 @@ func play_electric_shock_loop() -> void:
 	if electric_shock_sfx.playing:
 		return
 	electric_shock_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 214)
 	electric_shock_sfx.play()
 
 
@@ -2891,6 +2908,7 @@ func play_dynamite_fuse() -> AudioStreamPlayer:
 	_configure_sfx_player(player)
 	player.finished.connect(Callable(player, "queue_free"))
 	player.pitch_scale = randf_range(0.98, 1.02)
+	PerfEventTrace.emit(16, 215)
 	player.play()
 	return player
 
@@ -2940,6 +2958,7 @@ func play_boomerang_loop() -> void:
 	if boomerang_sfx.playing:
 		return
 	boomerang_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 216)
 	boomerang_sfx.play()
 
 
@@ -2992,6 +3011,7 @@ func play_spider_mine_walk_loop() -> void:
 	if spider_mine_walk_sfx.playing:
 		return
 	spider_mine_walk_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 217)
 	spider_mine_walk_sfx.play()
 
 
@@ -3033,6 +3053,7 @@ func play_bomb_surprise_urgent_tick() -> void:
 		return
 	bomb_surprise_urgent_tick_sfx.volume_db = BOMB_SURPRISE_URGENT_TICK_GAIN_DB
 	bomb_surprise_urgent_tick_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 218)
 	bomb_surprise_urgent_tick_sfx.play()
 
 
@@ -3072,6 +3093,7 @@ func play_lingpet_gatling_loop() -> void:
 	if player.playing:
 		return
 	player.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 219)
 	player.play()
 
 
@@ -3223,6 +3245,7 @@ func play_dash_delay() -> void:
 	if dash_delay_sfx.playing:
 		return
 	dash_delay_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 220)
 	dash_delay_sfx.play()
 
 
@@ -3281,6 +3304,7 @@ func _play_exclusive_round_result_sfx(target: AudioStreamPlayer) -> void:
 	for player: AudioStreamPlayer in [round_set_sfx, round_defeat_sfx, stage_clear_gong_sfx]:
 		if player != null and player.playing:
 			player.stop()
+	PerfEventTrace.emit(16, 221)
 	target.play()
 
 
@@ -3290,6 +3314,7 @@ func play_ball_spawn_intro() -> void:
 	if ball_spawn_intro_sfx.playing:
 		ball_spawn_intro_sfx.stop()
 	ball_spawn_intro_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 222)
 	ball_spawn_intro_sfx.play()
 
 
@@ -3304,6 +3329,7 @@ func play_stage_landing_zoom_intro() -> void:
 	if stage_landing_zoom_intro_sfx.playing:
 		stage_landing_zoom_intro_sfx.stop()
 	stage_landing_zoom_intro_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 223)
 	stage_landing_zoom_intro_sfx.play()
 
 
@@ -3328,6 +3354,7 @@ func play_void_phantom_charge() -> void:
 	if void_phantom_charge_sfx.playing:
 		void_phantom_charge_sfx.stop()
 	void_phantom_charge_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 224)
 	void_phantom_charge_sfx.play()
 
 
@@ -3343,6 +3370,7 @@ func play_void_phantom_launch() -> void:
 	if void_phantom_launch_sfx.playing:
 		void_phantom_launch_sfx.stop()
 	void_phantom_launch_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 225)
 	void_phantom_launch_sfx.play()
 
 
@@ -3472,6 +3500,7 @@ func play_stage2_quake_loop() -> void:
 	if stage2_quake_sfx.playing:
 		return
 	stage2_quake_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 226)
 	stage2_quake_sfx.play()
 
 
@@ -3571,6 +3600,7 @@ func play_stage3_psychoball_loop() -> void:
 	if stage3_psychoball_sfx.playing:
 		return
 	stage3_psychoball_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 227)
 	stage3_psychoball_sfx.play()
 
 
@@ -3616,6 +3646,7 @@ func play_stage4_magnetic_loop() -> void:
 	if stage4_magnetic_sfx.playing:
 		return
 	stage4_magnetic_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 228)
 	stage4_magnetic_sfx.play()
 
 
@@ -3639,6 +3670,7 @@ func play_stage4_illusion_loop() -> void:
 	if stage4_illusion_sfx.playing:
 		return
 	stage4_illusion_sfx.pitch_scale = 1.0
+	PerfEventTrace.emit(16, 229)
 	stage4_illusion_sfx.play()
 
 
@@ -3906,6 +3938,7 @@ func _play_with_pitch(player: AudioStreamPlayer, pitch: float) -> bool:
 	player.pitch_scale = pitch
 	if player.playing:
 		player.stop()
+	PerfEventTrace.emit(16, 230)
 	player.play()
 	return true
 
@@ -3918,6 +3951,7 @@ func _play_with_pitch_at(player: AudioStreamPlayer, pitch: float, source_x: floa
 	player.pitch_scale = pitch
 	if player.playing:
 		player.stop()
+	PerfEventTrace.emit(16, 231)
 	player.play()
 	return true
 
@@ -3961,6 +3995,7 @@ func _play_gaksital_fan_layer(volume: float, pitch: float) -> bool:
 			gaksital_fan_sfx_cursor = (index + 1) % valid_players.size()
 			_set_sfx_player_linear_volume(player, clamped_volume)
 			player.pitch_scale = pitch
+			PerfEventTrace.emit(16, 232)
 			player.play()
 			return true
 	var fallback_index: int = gaksital_fan_sfx_cursor % valid_players.size()
@@ -3969,6 +4004,7 @@ func _play_gaksital_fan_layer(volume: float, pitch: float) -> bool:
 	_set_sfx_player_linear_volume(fallback_player, clamped_volume)
 	fallback_player.pitch_scale = pitch
 	fallback_player.stop()
+	PerfEventTrace.emit(16, 233)
 	fallback_player.play()
 	return true
 
@@ -3988,6 +4024,7 @@ func _play_commando_ak47_fire_layer(pitch: float) -> bool:
 		if not player.playing:
 			commando_ak47_fire_sfx_cursor = (index + 1) % valid_players.size()
 			player.pitch_scale = pitch
+			PerfEventTrace.emit(16, 234)
 			player.play()
 			return true
 	var fallback_index: int = commando_ak47_fire_sfx_cursor % valid_players.size()
@@ -3995,6 +4032,7 @@ func _play_commando_ak47_fire_layer(pitch: float) -> bool:
 	commando_ak47_fire_sfx_cursor = (fallback_index + 1) % valid_players.size()
 	fallback_player.pitch_scale = pitch
 	fallback_player.stop()
+	PerfEventTrace.emit(16, 235)
 	fallback_player.play()
 	return true
 
@@ -4015,6 +4053,7 @@ func _play_angel_blessing_absorb_layer() -> bool:
 			continue
 		angel_blessing_absorb_sfx_cursor = (index + 1) % valid_players.size()
 		player.pitch_scale = 1.0
+		PerfEventTrace.emit(16, 236)
 		player.play()
 		return true
 	var fallback_index: int = angel_blessing_absorb_sfx_cursor % valid_players.size()
@@ -4022,6 +4061,7 @@ func _play_angel_blessing_absorb_layer() -> bool:
 	angel_blessing_absorb_sfx_cursor = (fallback_index + 1) % valid_players.size()
 	fallback_player.pitch_scale = 1.0
 	fallback_player.stop()
+	PerfEventTrace.emit(16, 237)
 	fallback_player.play()
 	return true
 

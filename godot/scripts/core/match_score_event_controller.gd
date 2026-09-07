@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 const GameplayLoopAudioCleanup := preload("res://scripts/audio/gameplay_loop_audio_cleanup.gd")
 const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
@@ -42,6 +44,7 @@ func handle_score_event(scoring_side: String, deps: Dictionary, callbacks: Dicti
 
 	sample_start = _perf_begin(perf_logger)
 	var score_result: Dictionary = score_state.score_for(scoring_side)
+	PerfEventTrace.emit(3, int(scoring_side == "player"))
 	_perf_end(perf_logger, "physics.score_event.score_state.score_for", sample_start)
 	_mark_live_gate_first_score(scoring_side, perf_logger)
 	sample_start = _perf_begin(perf_logger)

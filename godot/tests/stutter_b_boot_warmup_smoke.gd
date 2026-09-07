@@ -5,6 +5,7 @@ extends SceneTree
 const BattleBootResourcePrewarmController := preload("res://scripts/core/battle_boot_resource_prewarm_controller.gd")
 const BattleBootWarmupController := preload("res://scripts/core/battle_boot_warmup_controller.gd")
 const BattleBootWarmupPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
+const BattleEntryScriptPrewarm := preload("res://scripts/core/battle_entry_script_prewarm.gd")
 const BattleSceneUpdatePrewarmPlan := preload("res://scripts/core/battle_scene_update_prewarm_plan.gd")
 const BattleUpdatePlayerControlDepsBuilder := preload("res://scripts/core/battle_update_player_control_deps_builder.gd")
 const GameplayModuleRegistry := preload("res://scripts/resources/gameplay_module_registry.gd")
@@ -102,6 +103,31 @@ class FakeTowerFlowOwner:
 		return {"accepted": true}
 
 
+class InputEntryRegistry extends FakeWarmupRegistry:
+	var production := GameplayModuleRegistry.new()
+	var authoritative_rng_unchanged := true
+
+	func get_instance(key: String) -> Object:
+		if key not in BattleBootWarmupPlan.INPUT_ENTRY_MODULE_KEYS:
+			return super.get_instance(key)
+		seed(71623)
+		var expected_next := randi()
+		seed(71623)
+		var value: Object = production.get_instance(key)
+		authoritative_rng_unchanged = authoritative_rng_unchanged and randi() == expected_next
+		return value
+
+	func request_threaded_script(key: String, use_sub_threads: bool = true) -> bool:
+		if key in BattleBootWarmupPlan.INPUT_ENTRY_MODULE_KEYS:
+			return bool(production.request_threaded_script(key, use_sub_threads))
+		return super.request_threaded_script(key, use_sub_threads)
+
+	func is_threaded_script_ready(key: String) -> bool:
+		if key in BattleBootWarmupPlan.INPUT_ENTRY_MODULE_KEYS:
+			return bool(production.is_threaded_script_ready(key))
+		return super.is_threaded_script_ready(key)
+
+
 class FakeTowerStartCard:
 	extends RefCounted
 
@@ -134,6 +160,7 @@ func _init() -> void:
 
 func _run() -> void:
 	await _verify_real_registry_step_11_first_call_is_non_blocking()
+	await _verify_real_input_entry_prewarm()
 	await _verify_rev4_threaded_instance_stages()
 	await _verify_rev4_loaded_resource_harvest_stages()
 	await _verify_rev4_mythic_host_stages()
@@ -161,6 +188,31 @@ func _run() -> void:
 	for failure in _failures:
 		push_error(failure)
 	quit(1)
+
+
+func _verify_real_input_entry_prewarm() -> void:
+	var early_paths: Array[String] = []
+	for request in BattleEntryScriptPrewarm.collect_script_requests("smasher", 1):
+		early_paths.append(str(request["path"]))
+	var input_enabled := OS.get_environment(BattleBootWarmupPlan.INPUT_ENTRY_REVERSE_FIXTURE_ENV) != "1"
+	for key in ["battle_scene_input_controller", "battle_scene_overlay_input_controller", "battle_scene_intro_input_controller"]:
+		_expect(early_paths.has("res://scripts/core/%s.gd" % key) == input_enabled, "input reverse must also control the real early script request: %s" % key)
+	var registry := InputEntryRegistry.new()
+	var owner := FakeOwner.new()
+	var warmup := BattleBootWarmupController.new()
+	var done := false
+	var deadline := Time.get_ticks_msec() + THREADED_SCRIPT_TIMEOUT_MSEC
+	while Time.get_ticks_msec() < deadline:
+		done = warmup._prewarm_module_group_step(owner, Callable(registry, "get_instance"), "battle_startup")
+		if done:
+			break
+		await process_frame
+	_expect(done, "production startup group must complete input module prewarm")
+	for key in BattleBootWarmupPlan.INPUT_ENTRY_MODULE_KEYS:
+		_expect(registry.production.get_cached_instance(key) != null, "first-input module must exist behind the boot gate: %s" % key)
+	_expect(registry.authoritative_rng_unchanged, "input module construction must preserve authoritative RNG exactly")
+	_expect(owner.current_stage == 1 and owner.selected_character_type == "smasher", "input prewarm must preserve the owner selection")
+	registry.production.clear_all()
 
 
 func _verify_rev4_threaded_instance_stages() -> void:
@@ -619,7 +671,7 @@ func _verify_rev3_budget_slice_contracts() -> void:
 	_expect(
 		warmup_source.find("EARLY_THREADED_MODULE_KEYS") >= 0
 			and warmup_source.find("not made_progress and _is_threaded_prewarm_in_flight") >= 0
-			and warmup_source.find("BattleBootWarmupPlan.MODULE_GROUPS.get") >= 0,
+			and warmup_source.find("BattleBootWarmupPlan.get_effective_module_group") >= 0,
 		"boot batching must yield only for an actual not-ready poll, not every unrelated in-flight request"
 	)
 	_expect(

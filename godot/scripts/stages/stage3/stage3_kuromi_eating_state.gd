@@ -1,4 +1,5 @@
 extends RefCounted
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 const StageActorDrawContextArrays := preload("res://scripts/stages/common/stage_actor_draw_context_arrays.gd")
 const Stage3BossSkillPayloadFactory := preload("res://scripts/stages/stage3/stage3_boss_skill_payload_factory.gd")
@@ -182,6 +183,7 @@ func _should_defer_for_ball_owner(
 func _start_eating(ball_pos: Vector2, deps: Dictionary) -> void:
 	var center := Vector2(WIDTH * 0.5, HEIGHT * 0.5)
 	kuromi_eating_active = true
+	PerfEventTrace.emit(11, 109)
 	kuromi_eating_timer = 0.0
 	kuromi_eating_cooldown = EAT_COOLDOWN_SEC
 	kuromi_has_spit_angle = false

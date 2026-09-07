@@ -1,6 +1,7 @@
 extends SceneTree
 
 const BattlePerfLogger := preload("res://scripts/core/battle_perf_logger.gd")
+const ProcessReporter := preload("res://scripts/core/battle_perf_process_node_reporter.gd")
 const GameplayCoreModuleCatalog := preload("res://scripts/resources/gameplay_core_module_catalog.gd")
 const BattleLoadingStainedGlassHost := preload("res://scripts/core/battle_loading_stained_glass_host.gd")
 
@@ -29,6 +30,22 @@ class HeaderOwner:
 	var weather_type := ""
 
 
+class CountingDisplayLogger extends BattlePerfLogger:
+	var display_reads := 0
+
+	func _build_display_summary() -> String:
+		display_reads += 1
+		return "display=fixture"
+
+
+class CountingBootMetadataLogger extends BattlePerfLogger:
+	var metadata_queries := 0
+
+	func _query_display_metadata() -> Dictionary:
+		metadata_queries += 1
+		return {"screen": 2, "hz": 144.0, "cap": "Stable_72_FPS", "driver": "fixture", "api": "fixture"}
+
+
 func _init() -> void:
 	_verify_catalog_registration()
 	_verify_sample_collection()
@@ -37,6 +54,8 @@ func _init() -> void:
 	_verify_status_contract()
 	_verify_live_owner_header_context()
 	_verify_process_node_summary()
+	_verify_periodic_snapshot_reuse()
+	_verify_display_boot_cache()
 	_verify_jetpack_state_label()
 	_verify_physics_monitor_summary()
 	_verify_spike_detail_summary()
@@ -333,6 +352,75 @@ func _verify_process_node_summary() -> void:
 	_expect(summary.find("DetachedFxHost") >= 0, "gap summary should list process nodes outside the battle shell")
 	_expect(summary.find("ScriptProcessProbe") >= 0, "gap summary should list process callback nodes outside the battle shell")
 	_expect(summary.find("ScriptPhysicsProbe") >= 0, "gap summary should list physics callback nodes outside the battle shell")
+	owner.free()
+
+
+func _verify_display_boot_cache() -> void:
+	var logger := CountingBootMetadataLogger.new()
+	logger.log_checked = true
+	logger.log_enabled = true
+	var pending := logger._build_display_summary()
+	_expect(logger.metadata_queries == 0, "missing boot metadata must never cause first-log file/monitor queries")
+	_expect(pending.contains("display_snapshot=boot_pending"), "uncaptured metadata must be explicit")
+	logger.prewarm_display_metadata()
+	logger.prewarm_display_metadata()
+	_expect(logger.metadata_queries == 1, "display metadata must be queried exactly once in boot")
+	var old_fps: int = int(Engine.get("max_fps"))
+	var old_ticks := Engine.physics_ticks_per_second
+	Engine.max_fps = 42
+	Engine.physics_ticks_per_second = 73
+	var current := logger._build_display_summary()
+	Engine.max_fps = old_fps
+	Engine.physics_ticks_per_second = old_ticks
+	_expect(current.contains("max_fps=42 ptick=73"), "live FPS and physics tick values must not freeze in the boot metadata cache")
+	_expect(current.contains("screen=2 hz=144.0"), "boot metadata values must survive formatting exactly")
+	logger.gap_threshold_checked = true
+	logger.gap_threshold_msec = 0.0
+	for _flush in range(3):
+		logger.next_log_msec = 0
+		logger.record_value_sample("process.shell.delta", 30000)
+		logger.maybe_log()
+	_expect(logger.metadata_queries == 1, "periodic public flushes must perform zero settings-file or monitor queries")
+	_expect(int(logger.get_display_metadata_status()["periodic_queries"]) == 0, "periodic query counter must remain zero")
+
+
+func _verify_periodic_snapshot_reuse() -> void:
+	var logger := CountingDisplayLogger.new()
+	logger.log_checked = true
+	logger.log_enabled = true
+	logger.gap_threshold_checked = true
+	logger.gap_threshold_msec = 0.0
+	for _flush in range(2):
+		logger.next_log_msec = 0
+		logger.record_value_sample("process.shell.delta", 30000)
+		logger.maybe_log()
+	_expect(logger.display_reads == 2, "two public flushes must take two fresh display snapshots, not four duplicate reads")
+	logger._build_measured_display_summary()
+	_expect(logger.display_reads == 3, "a read outside a flush cannot reuse stale display settings")
+	var owner := Node.new()
+	for index in range(16):
+		var probe := ProcessProbe.new()
+		probe.name = "SharedScript%d" % index
+		owner.add_child(probe)
+		probe.set_process(false)
+	var reporter := ProcessReporter.new()
+	var observed := reporter.build(owner)
+	_expect(reporter.last_script_method_list_reads == 1, "one shared script must materialize its method list once per scan")
+	var had_reverse := OS.has_environment(ProcessReporter.REVERSE_FIXTURE_ENV)
+	var saved_reverse := OS.get_environment(ProcessReporter.REVERSE_FIXTURE_ENV)
+	OS.set_environment(ProcessReporter.REVERSE_FIXTURE_ENV, "1")
+	var legacy := reporter.build(owner)
+	_expect(observed == legacy, "cached and original scans must report exactly the same nodes, callbacks and states")
+	OS.set_environment(ProcessReporter.REVERSE_FIXTURE_ENV, "0")
+	owner.get_child(0).set_process(true)
+	var changed := reporter.build(owner)
+	OS.set_environment(ProcessReporter.REVERSE_FIXTURE_ENV, "1")
+	var changed_legacy := reporter.build(owner)
+	_expect(changed == changed_legacy and changed != observed, "a later scan must observe changed node activity with exact legacy output")
+	if had_reverse:
+		OS.set_environment(ProcessReporter.REVERSE_FIXTURE_ENV, saved_reverse)
+	else:
+		OS.unset_environment(ProcessReporter.REVERSE_FIXTURE_ENV)
 	owner.free()
 
 

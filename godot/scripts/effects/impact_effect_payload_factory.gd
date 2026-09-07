@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 
 static func build_energy_burst(
 	pos: Vector2,
@@ -11,6 +13,7 @@ static func build_energy_burst(
 	life_base: float,
 	life_intensity_bonus: float
 ) -> Dictionary:
+	PerfEventTrace.emit(15, 400)
 	var normalized_intensity := clampf(intensity, 0.0, 1.5)
 	var clamped_scale := maxf(0.10, scale)
 	return {
@@ -25,6 +28,7 @@ static func build_energy_burst(
 
 
 static func build_drive_spark(pos: Vector2, colors: Array[Color]) -> Dictionary:
+	PerfEventTrace.emit(15, 401)
 	var angle := randf_range(0.0, TAU)
 	var speed := randf_range(3.0, 8.0)
 	return {
@@ -39,6 +43,7 @@ static func build_drive_spark(pos: Vector2, colors: Array[Color]) -> Dictionary:
 
 
 static func build_wall_ring(pos: Vector2, side: String, speed_bonus: float, ring_life: float, colors: Array[Color]) -> Dictionary:
+	PerfEventTrace.emit(15, 402)
 	return {
 		"pos": pos,
 		"side": side,
@@ -59,6 +64,7 @@ static func build_wall_particle(
 	life_max: float,
 	colors: Array[Color]
 ) -> Dictionary:
+	PerfEventTrace.emit(15, 403)
 	var angle := randf_range(-0.8, 0.8)
 	var speed := randf_range(3.0, 6.4 + speed_bonus * 2.4)
 	var max_life := randf_range(life_min, life_max)
@@ -82,6 +88,7 @@ static func build_paddle_spark(
 	life_min: float,
 	life_max: float
 ) -> Dictionary:
+	PerfEventTrace.emit(15, 404)
 	var spread := randf_range(-1.0, 1.0)
 	var push: Vector2 = (direction * randf_range(3.0, 6.4 + force * 3.0)) + (tangent * spread * randf_range(1.2, 4.6))
 	push += Vector2(randf_range(-0.55, 0.55), randf_range(-0.55, 0.55))
@@ -98,6 +105,7 @@ static func build_paddle_spark(
 
 
 static func build_paddle_primary_ring(pos: Vector2, color: Color, force: float, ring_life: float) -> Dictionary:
+	PerfEventTrace.emit(15, 405)
 	return {
 		"pos": pos,
 		"life": ring_life + force * 0.04,
@@ -117,6 +125,7 @@ static func build_paddle_core_ring(
 	ring_life: float,
 	core_flash_color: Color
 ) -> Dictionary:
+	PerfEventTrace.emit(15, 406)
 	return {
 		"pos": pos - direction * (4.0 + force * 3.0),
 		"life": ring_life * 0.72,
@@ -129,6 +138,7 @@ static func build_paddle_core_ring(
 
 
 static func build_paddle_streak(pos: Vector2, color: Color, direction: Vector2, tangent: Vector2, force: float, streak_life: float) -> Dictionary:
+	PerfEventTrace.emit(15, 407)
 	var tangent_bias := randf_range(-1.0, 1.0)
 	var streak_dir: Vector2 = (tangent * tangent_bias * randf_range(0.7, 1.45) + direction * randf_range(0.45, 1.0)).normalized()
 	if streak_dir.length_squared() <= 0.001:
@@ -146,6 +156,7 @@ static func build_paddle_streak(pos: Vector2, color: Color, direction: Vector2, 
 
 
 static func build_paddle_flash(pos: Vector2, color: Color, force: float, flash_life: float, core_flash_color: Color) -> Dictionary:
+	PerfEventTrace.emit(15, 408)
 	return {
 		"pos": pos,
 		"life": flash_life,

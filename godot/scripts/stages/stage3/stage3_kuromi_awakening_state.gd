@@ -1,4 +1,5 @@
 extends RefCounted
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 const StageActorDrawContextArrays := preload("res://scripts/stages/common/stage_actor_draw_context_arrays.gd")
 const Stage3KuromiFractureParticles := preload("res://scripts/stages/stage3/stage3_kuromi_fracture_particles.gd")
@@ -41,6 +42,7 @@ func maybe_start(player_score: int, deps: Dictionary = {}) -> bool:
 	if not kuromi_petrified or kuromi_awakening or kuromi_awakened:
 		return false
 	kuromi_awakening = true
+	PerfEventTrace.emit(11, 110)
 	kuromi_awakening_timer = AWAKENING_SEC
 	kuromi_awakening_explosion_spawned = false
 	_fracture.clear()

@@ -1,5 +1,7 @@
 extends "res://scripts/stages/stage3/stage3_boss_skill_compatibility_surface.gd"
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 const Stage3CurseChestState := preload("res://scripts/stages/stage3/stage3_curse_chest_state.gd")
 const Stage3BossSkillContextBuilder := preload("res://scripts/stages/stage3/stage3_boss_skill_context_builder.gd")
 const Stage3BossSkillHandoffCoordinator := preload("res://scripts/stages/stage3/stage3_boss_skill_handoff_coordinator.gd")
@@ -192,6 +194,7 @@ func _get_red_target() -> float:
 
 func _activate_overdrive(context: Dictionary, deps: Dictionary) -> void:
 	_psychoball_state.activate(context)
+	PerfEventTrace.emit(11, 105)
 	boss_special_ready = false
 	boss_special_gauge = 0.0
 	boss_red_intensity = 0.0

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
 const BallRenderInterpolation := preload("res://scripts/ball/ball_render_interpolation.gd")
 const BallRoundCleanup := preload("res://scripts/ball/ball_round_cleanup.gd")
@@ -44,6 +46,7 @@ func serve_ball(config: Dictionary, deps: Dictionary, callbacks: Dictionary) -> 
 	if round_state != null:
 		round_state.begin_serve(int(config.get("current_msec", Time.get_ticks_msec())))
 	var player_is_serving: bool = round_state == null or round_state.does_player_serve()
+	PerfEventTrace.emit(9, int(player_is_serving))
 	cleanup.reset_for_serve(deps)
 
 	var ball_round_state = deps.get("ball_round_state", null)

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 var timer := 0.0
 var duration := 0.0
 var cooldown := 0.0
@@ -49,6 +51,7 @@ func activate(
 	should_affect_ball: bool
 ) -> void:
 	duration = max(minimum_duration_sec, duration_sec)
+	PerfEventTrace.emit(11, 103)
 	timer = duration
 	cooldown = repeat_cooldown_sec
 	ball_velocity_backup = Vector2.ZERO

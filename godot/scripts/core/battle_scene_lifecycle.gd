@@ -19,6 +19,12 @@ func initialize(owner: CanvasItem, registry: Object, context: Dictionary = {}) -
 		sample_start = _perf_begin(perf_logger)
 		view_layout.configure_window(owner.get_window())
 		_perf_end(perf_logger, "process.intro.initialize_battle.lifecycle.configure_window", sample_start)
+	# Display diagnostics may read settings and monitor metadata only behind the
+	# boot gate, after the actual window configuration has been applied.
+	if perf_logger != null and perf_logger.has_method("prewarm_display_metadata"):
+		sample_start = _perf_begin(perf_logger)
+		perf_logger.prewarm_display_metadata(owner)
+		_perf_end(perf_logger, "process.intro.initialize_battle.lifecycle.perf_display_metadata", sample_start)
 
 	var bootstrap: Object = _get_instance(registry, "battle_scene_bootstrap")
 	if bootstrap != null:

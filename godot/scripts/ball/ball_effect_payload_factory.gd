@@ -1,7 +1,10 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 
 static func build_ghost_trail_point(pos: Vector2, alpha: float, size: float) -> Dictionary:
+	PerfEventTrace.emit(15, 500)
 	return {
 		"pos": pos,
 		"alpha": alpha,
@@ -11,6 +14,7 @@ static func build_ghost_trail_point(pos: Vector2, alpha: float, size: float) -> 
 
 
 static func build_intensity_trail_point(pos: Vector2, alpha: float, size: float, color: Color) -> Dictionary:
+	PerfEventTrace.emit(15, 501)
 	return {
 		"pos": pos,
 		"alpha": alpha,
@@ -20,6 +24,7 @@ static func build_intensity_trail_point(pos: Vector2, alpha: float, size: float,
 
 
 static func build_intensity_particle(ball_center: Vector2, ball_velocity: Vector2, intensity: float, colors: Array[Color]) -> Dictionary:
+	PerfEventTrace.emit(15, 502)
 	var angle := atan2(-ball_velocity.y, -ball_velocity.x) + randf_range(-0.5, 0.5)
 	var speed := randf_range(1.0, 3.0) * (1.0 + intensity)
 	var life := 15.0 + intensity * 25.0

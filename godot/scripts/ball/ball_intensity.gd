@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 const BallIntensityPalette := preload("res://scripts/ball/ball_intensity_palette.gd")
 
 const INTENSITY_TRANSITION_SPEED := 0.033
@@ -54,6 +56,7 @@ func register_hit(hit_by: String) -> void:
 
 
 func register_contact(actor_id: String, side: String, tags: Dictionary = {}) -> void:
+	PerfEventTrace.emit(10, 0)
 	var normalized_actor := actor_id.strip_edges()
 	var normalized_side := side.strip_edges()
 	if normalized_side == "":

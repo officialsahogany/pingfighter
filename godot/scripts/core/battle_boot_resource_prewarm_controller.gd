@@ -4,6 +4,7 @@ const WarmupPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
 const BootScripts := preload("res://scripts/resources/boot_script_request_queue.gd")
 const LazyScripts := preload("res://scripts/characters/runtime_perk_lazy_script_registry.gd")
 const EntryPlan := preload("res://scripts/core/battle_entry_script_prewarm.gd")
+const PillarHudLiveCachePrewarm := preload("res://scripts/hud/pillar_hud_live_cache_prewarm.gd")
 
 const CharacterInfoLingpetPrewarmFilter := preload("res://scripts/hud/character_info_lingpet_prewarm_filter.gd")
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
@@ -87,6 +88,7 @@ const BATTLE_PSO_PREWARMER_SCRIPT_PATH := WarmupPlan.BATTLE_PSO_PREWARMER_SCRIPT
 const DEFERRED_RUNTIME_PREWARM_REVERSE_FIXTURE_ENV := (
 	"STUTTER_E_DISABLE_DEFERRED_RUNTIME_PREWARM_FIXTURE"
 )
+const OVERFLOW_ENTRY_REVERSE_FIXTURE_ENV := "STUTTER_F_REV4_OVERFLOW_ENTRY_REVERSE"
 const STAGE_RUNTIME_TEXTURE_LOOKAHEAD_REQUEST_LIMIT := 8
 const STAGE_RUNTIME_LOOKAHEAD_TEXTURE_EXTENSIONS := [
 	"png", "jpg", "jpeg", "webp", "svg", "tres",
@@ -162,6 +164,7 @@ var stage_intro_resources_prewarm_detail_label := ""
 var stage_runtime_resources_prewarmed_for_key := ""
 var stage_runtime_prewarm_step_key := ""
 var stage_runtime_prewarm_step_index: int = 0
+var _pillar_live_cache_prewarm: Object = PillarHudLiveCachePrewarm.new()
 var stage_runtime_prewarm_detail_label: String = ""
 var stage_runtime_tower_prewarm_step_index: int = 0
 var required_module_script_wait_in_flight: bool = false
@@ -618,7 +621,10 @@ func _run_stage_runtime_prewarm_step(
 				stage_runtime_prewarm_detail_label = "lingpet.guardian_egg_cutin.%02d" % battle_guardian_egg_cutin_prewarm_pet_index
 				return false
 			if (
-				not is_deferred_runtime_prewarm_enabled()
+				(
+					OS.get_environment(OVERFLOW_ENTRY_REVERSE_FIXTURE_ENV) != "1"
+					or not is_deferred_runtime_prewarm_enabled()
+				)
 				and not _prewarm_lingpet_overflow_choice_assets_step(module_getter)
 			):
 				stage_runtime_prewarm_detail_label = "lingpet.overflow_choice_icons"
@@ -770,9 +776,9 @@ func _prewarm_tower_new_run_map(owner: Object, module_getter: Callable) -> bool:
 	return bool(tower.prewarm_new_run_map_render_step(owner, registry))
 
 
-# Overflow-choice art cannot be shown before a scored round creates an excess
-# hatch. Keep it out of battle entry and finish it inside the existing visible
-# scoreboard pause after battle_playable.
+# Entry step 10 completes overflow art before input opens. Retain the existing
+# deferred consumer for compatibility and the reverse fixture; normal battle
+# and scoreboard calls now observe the already-complete owner.
 func prewarm_deferred_runtime_resources_step(module_getter: Callable) -> bool:
 	if not is_deferred_runtime_prewarm_enabled():
 		return true
@@ -1170,7 +1176,9 @@ func _run_stage5_runtime_prewarm_step(owner: Object, module_getter: Callable, st
 			var module_key := str(STAGE5_RUNTIME_PREWARM_MODULE_KEYS[module_index])
 			var module: Object = _get_module(module_getter, STAGE5_RUNTIME_PREWARM_MODULE_KEYS[module_index])
 			if module_key == "stage5_hongryun_pillar_scene_drawer":
-				return _prewarm_pillar_scene_assets_step(module, module_getter, _get_selected_character_type(owner))
+				if not _prewarm_pillar_scene_assets_step(module, module_getter, _get_selected_character_type(owner)):
+					return false
+				return bool(_pillar_live_cache_prewarm.prewarm_step(owner, module_getter))
 			return _prewarm_module_assets_step(module)
 
 
