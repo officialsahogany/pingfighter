@@ -1,5 +1,7 @@
 # 런 자동저장·이어하기 설계 rev1 — Codex 리뷰 반영 보완안 (관제탑)
 
+> **★이 문서는 [rev2](tower_run_autosave_resume_design_rev2.md) 로 대체됐다 (2026-09-08).** 선행 조사가 rev1 의 권고 두 개를 뒤집었고 사실 오류 4건을 지적했으며, 관제탑이 전부 재확인해 수용했다. 특히 **§4 의 처방(`export_snapshot` 에서 퍽 캡처 1회 통일)은 폐기됐다.** 그 구간에 registry 가 null 이라 조용히 no-op 된다. **§5.2 의 ROUTE_AIM 재진입안과 §5.3 의 B안 선호도 폐기됐다.** rev1 은 이력 보존용이며 구현 근거로 쓰지 않는다.
+
 작성: 관제탑 2026-09-08. 선행 문서: [리뷰 패킷](tower_run_autosave_resume_codex_review_packet.md), [Codex 설계 리뷰 보고서](tower_run_autosave_resume_codex_review_report.md), [Claude 전달 핸드오프](tower_run_autosave_resume_claude_handoff.md).
 
 **이 문서는 설계 보완안이며 구현 지시문이 아니다.** 구현·브랜치 생성·커밋·착지·푸시는 수행하지 않았다. §8 의 배치 초안은 사용자 결정 3건과 불씨 착지가 끝난 뒤에야 지시문으로 발행한다.
