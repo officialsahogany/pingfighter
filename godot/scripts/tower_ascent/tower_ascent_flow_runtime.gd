@@ -1,5 +1,67 @@
 extends "res://scripts/tower_ascent/tower_ascent_flow_map_overlay_runtime.gd"
 
+var _new_run_asset_prewarm_jobs: Array[Dictionary] = []
+var _new_run_asset_prewarm_index := 0
+var _new_run_asset_prewarm_key: Array = []
+var _new_run_icon_prewarm_index := 0
+var _new_run_floor_text_prewarm_index := 1
+var _new_run_prewarm_detail := ""
+
+
+func get_new_run_map_prewarm_detail() -> String:
+	return _new_run_prewarm_detail
+
+
+func _reset_runtime_state(preserve_static_assets: bool = false) -> void:
+	if not preserve_static_assets:
+		_new_run_asset_prewarm_jobs.clear()
+		_new_run_asset_prewarm_key.clear()
+		_new_run_asset_prewarm_index = 0
+		_new_run_icon_prewarm_index = 0
+		_new_run_floor_text_prewarm_index = 1
+		_new_run_prewarm_detail = ""
+	super._reset_runtime_state(preserve_static_assets)
+
+
+func prepare_new_run_map_step(owner: Object, context: Dictionary = {}) -> bool:
+	if _new_run_map_pending:
+		return true
+	if _active or _prepared or not _graph_nodes.is_empty():
+		return false
+	var seed_status := _resolve_prepare_map_seed(owner, context, _run_state.has_started())
+	if not bool(seed_status.get("accepted", false)):
+		_last_prepare_status = seed_status
+		return false
+	var map_seed := int(seed_status.map_seed)
+	var skipped: Array = _run_state.get_skipped_boss_ids()
+	_new_run_prewarm_detail = "graph"
+	if not _map_generator.prewarm_tower_step(map_seed, skipped):
+		return false
+	var key := [map_seed, skipped, TowerAuditionBuildConfig.is_enabled()]
+	if key != _new_run_asset_prewarm_key:
+		_new_run_asset_prewarm_key = key.duplicate(true)
+		_new_run_asset_prewarm_jobs.clear()
+		_new_run_asset_prewarm_index = 0
+		_new_run_icon_prewarm_index = 0
+		_new_run_floor_text_prewarm_index = 1
+		for catalog: Object in [_map_scroll_asset_catalog, _guardian_spring_presentation_asset_catalog,
+			_campfire_presentation_asset_catalog, _rpg_dialogue_chrome_asset_catalog]:
+			for asset_key: String in catalog.ASSET_SPECS:
+				_new_run_asset_prewarm_jobs.append({"catalog": catalog, "key": asset_key})
+	if _new_run_asset_prewarm_index < _new_run_asset_prewarm_jobs.size():
+		var job := _new_run_asset_prewarm_jobs[_new_run_asset_prewarm_index]
+		_new_run_prewarm_detail = "asset:" + str(job.key)
+		job.catalog.prewarm_asset(job.key)
+		_new_run_asset_prewarm_index += 1
+		return false
+	# Reuse the existing ritual owner's cooperative API; do not alter its art,
+	# bake algorithm, shader, particles or effect lifecycle.
+	_new_run_prewarm_detail = "guardian_spring.ritual_fx"
+	if not _node_modal_state.prewarm_guardian_spring_ritual_fx_step():
+		return false
+	_new_run_prewarm_detail = "publish_graph"
+	return prepare_new_run_map(owner, context)
+
 
 func prepare_new_run_map(owner: Object, context: Dictionary = {}) -> bool:
 	if _new_run_map_pending:
@@ -16,15 +78,33 @@ func has_pending_new_run_map() -> bool:
 
 
 func prewarm_new_run_map_render_step(owner: Object, registry: Object) -> bool:
+	_new_run_prewarm_detail = "node_modal_modules"
 	_active_registry = registry
 	if _node_modal_render_prewarm_registry != registry:
 		begin_node_modal_render_module_prewarm(registry)
 	if not prewarm_node_modal_render_modules_step():
 		return false
+	var nodes: Array = _graph_nodes
+	if _new_run_icon_prewarm_index < nodes.size():
+		_new_run_prewarm_detail = "map_icon:%d" % _new_run_icon_prewarm_index
+		_renderer.build_map_icon_presentation(nodes[_new_run_icon_prewarm_index])
+		_new_run_icon_prewarm_index += 1
+		return false
 	if owner is CanvasItem and (owner as CanvasItem).is_inside_tree():
+		if _new_run_floor_text_prewarm_index <= TowerAscentMapGenerator.TOWER_FLOOR_COUNT:
+			_new_run_prewarm_detail = "floor_text:%d" % _new_run_floor_text_prewarm_index
+			_renderer.prewarm_floor_title_text((owner as CanvasItem).get_viewport_rect(), _new_run_floor_text_prewarm_index)
+			_new_run_floor_text_prewarm_index += 1
+			return false
+		if _new_run_floor_text_prewarm_index == TowerAscentMapGenerator.TOWER_FLOOR_COUNT + 1:
+			_new_run_prewarm_detail = "map_chrome_text"
+			_renderer.prewarm_map_chrome_text(self)
+			_new_run_floor_text_prewarm_index += 1
+			return false
 		# Bake graph paths and the fullscreen overview under loading. These
 		# caches are keyed by graph revision and viewport, unchanged at begin.
-		_renderer.build_fullscreen_map_model(self, (owner as CanvasItem).get_viewport_rect())
+		_new_run_prewarm_detail = "map_geometry"
+		return not _renderer.build_fullscreen_map_model(self, (owner as CanvasItem).get_viewport_rect(), true).is_empty()
 	return true
 
 

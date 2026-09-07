@@ -316,11 +316,14 @@ func draw(canvas: CanvasItem, view_size: Vector2 = VIEW_SIZE) -> void:
 	if not active or _card_renderer == null:
 		return
 	if _card_renderer.has_method("draw_tower_reward_pick"):
+		var model_start := preload("res://scripts/core/meta_screen_perf.gd").begin()
 		var snapshot := _build_reward_runtime_snapshot()
+		var view_model := build_view_model(view_size, snapshot)
+		preload("res://scripts/core/meta_screen_perf.gd").finish("model_snapshot", model_start)
 		_card_renderer.call(
 			"draw_tower_reward_pick",
 			canvas,
-			build_view_model(view_size, snapshot),
+			view_model,
 			_runtime_state,
 			_catalog,
 			_icon_renderer,

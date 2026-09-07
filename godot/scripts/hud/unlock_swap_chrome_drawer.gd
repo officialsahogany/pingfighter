@@ -1,5 +1,9 @@
 extends RefCounted
 
+const MetaPerf := preload("res://scripts/core/meta_screen_perf.gd")
+const TextLayoutCache := preload("res://scripts/hud/meta_screen_text_layout_cache.gd")
+var _text_layout_cache := TextLayoutCache.new()
+
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Language := preload("res://scripts/core/language_settings.gd")
 const Layout := preload("res://scripts/characters/runtime_perk_unlock_swap_layout.gd")
@@ -10,6 +14,7 @@ const GLOW_OFFSETS := [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0,
 var _textures: Dictionary = {}
 var _brush: Font = null
 var _step := 0
+var _prepared_title_glyphs: Dictionary = {}
 var last_receipt: Dictionary = {}
 var remove_chrome_for_tests := false
 
@@ -24,6 +29,7 @@ func prewarm_assets_step() -> bool:
 		_step += 1
 		return false
 	_prepare_font()
+	prewarm_title_text(Vector2(DisplayServer.window_get_size()))
 	return true
 
 
@@ -33,6 +39,28 @@ func prewarm_assets() -> void:
 			_textures[key] = _linear_texture(Loader.load_texture(ROOT + key + "_imagegen_c01.png"))
 	_step = ASSETS.size()
 	_prepare_font()
+	prewarm_title_text(Vector2(DisplayServer.window_get_size()))
+
+
+func prewarm_title_text(view_size: Vector2) -> void:
+	if _brush == null or view_size.x <= 0 or view_size.y <= 0:
+		return
+	var layout := Layout.new().build_layout({}, view_size)
+	var panel: Rect2 = layout.panel_rect
+	var scale := float(layout.scale)
+	var font := title_font(Language.get_language())
+	for raw in ["초식 교체", "화기 슬롯 교체"]:
+		var text := Language.translate_text(raw)
+		var fitted := _text_layout_cache.two_line_layout(font, text, int(36 * scale), panel.size.x * 0.60, false)
+		var key := var_to_str([font.get_instance_id(), text, int(fitted.size), _text_layout_cache.get_status().generation])
+		if _prepared_title_glyphs.has(key):
+			continue
+		var canvas_rid := RenderingServer.canvas_item_create()
+		font.draw_string(canvas_rid, Vector2.ZERO, text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fitted.size))
+		RenderingServer.free_rid(canvas_rid)
+		if _prepared_title_glyphs.size() >= 32:
+			_prepared_title_glyphs.clear()
+		_prepared_title_glyphs[key] = true
 
 
 func _prepare_font() -> void:
@@ -73,7 +101,9 @@ func draw(canvas: CanvasItem, swap: Dictionary, selected: int, layout: Dictionar
 		if _textures[key] == null:
 			return
 	var panel: Rect2 = layout["panel_rect"]
+	var panel_start := MetaPerf.begin()
 	canvas.draw_texture_rect(_textures["d2_panel"], panel, false)
+	MetaPerf.finish("swap.panel_blit", panel_start)
 	last_receipt["panel"] = 1
 	var scale: float = layout["scale"]
 	var locale := Language.get_language()
@@ -85,6 +115,7 @@ func draw(canvas: CanvasItem, swap: Dictionary, selected: int, layout: Dictionar
 	for index in range(mini(candidates.size(), rects.size())):
 		var rect: Rect2 = rects[index]
 		var candidate: Dictionary = candidates[index]
+		var card_start := MetaPerf.begin()
 		canvas.draw_texture_rect(_textures["d2_card"], rect, false)
 		last_receipt["cards"] += 1
 		var hover := rect.has_point(mouse)
@@ -98,6 +129,7 @@ func draw(canvas: CanvasItem, swap: Dictionary, selected: int, layout: Dictionar
 			last_receipt["selection"] += 1
 			if hover:
 				last_receipt["hover_alpha"] = glow_alpha
+		MetaPerf.finish("swap.card_selection_blit", card_start)
 		var content := Layout.build_option_content_layout(rect)
 		var icon_rect: Rect2 = content["icon_rect"]
 		if icons != null and icons.has_method("draw_icon_circular") and icons.draw_icon_circular(canvas, str(candidate.get("skill_id", "")), icon_rect):
@@ -109,35 +141,30 @@ func draw(canvas: CanvasItem, swap: Dictionary, selected: int, layout: Dictionar
 
 
 func _text(canvas: CanvasItem, raw: String, center: Vector2, size: int, width: float, font: Font, color: Color, wrap: bool = false) -> void:
+	var text_start := MetaPerf.begin()
+	_text_unmeasured(canvas, raw, center, size, width, font, color, wrap)
+	MetaPerf.finish("swap.text", text_start)
+
+
+func _text_unmeasured(canvas: CanvasItem, raw: String, center: Vector2, size: int, width: float, font: Font, color: Color, wrap: bool) -> void:
 	if font == null:
 		last_receipt["text_fits"] = false
 		return
 	var text := Language.translate_text(raw)
-	var fitted := maxi(9, size)
-	if wrap and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > width:
-		var best_lines: Array[String] = []
-		while fitted >= 9:
-			var best_width := INF
-			for split in range(1, text.length()):
-				if text.contains(" ") and text.substr(split, 1) != " ":
-					continue
-				var left := text.left(split).strip_edges()
-				var right := text.substr(split).strip_edges()
-				var line_width := maxf(font.get_string_size(left, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x, font.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x)
-				if line_width < best_width:
-					best_width = line_width
-					best_lines = [left, right]
-			if best_width <= width:
-				var height := font.get_height(fitted)
-				var baseline := center + Vector2(-width * 0.5, -height * 0.5 + (font.get_ascent(fitted) - font.get_descent(fitted)) * 0.5)
-				canvas.draw_string(font, baseline, best_lines[0], HORIZONTAL_ALIGNMENT_CENTER, width, fitted, color)
-				canvas.draw_string(font, baseline + Vector2(0, height), best_lines[1], HORIZONTAL_ALIGNMENT_CENTER, width, fitted, color)
-				return
-			fitted -= 1
-		fitted = 9
-	while fitted > 9 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > width:
-		fitted -= 1
-	last_receipt["text_fits"] = bool(last_receipt["text_fits"]) and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x <= width
-	if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > width:
+	var layout := _text_layout_cache.two_line_layout(font, text, size, width, wrap)
+	var fitted := int(layout["size"])
+	if bool(layout["wrapped"]):
+		var lines: Array = layout["lines"]
+		var height := font.get_height(fitted)
+		var baseline := center + Vector2(-width * 0.5, -height * 0.5 + (font.get_ascent(fitted) - font.get_descent(fitted)) * 0.5)
+		canvas.draw_string(font, baseline, lines[0], HORIZONTAL_ALIGNMENT_CENTER, width, fitted, color)
+		canvas.draw_string(font, baseline + Vector2(0, height), lines[1], HORIZONTAL_ALIGNMENT_CENTER, width, fitted, color)
+		return
+	last_receipt["text_fits"] = bool(last_receipt["text_fits"]) and bool(layout["fits"])
+	if not bool(layout["fits"]):
 		last_receipt["text_overflows"].append({"text": text, "font_size": fitted, "width": width})
 	canvas.draw_string(font, center + Vector2(-width * 0.5, (font.get_ascent(fitted) - font.get_descent(fitted)) * 0.5), text, HORIZONTAL_ALIGNMENT_CENTER, width, fitted, color)
+
+
+func get_text_layout_cache_status() -> Dictionary:
+	return _text_layout_cache.get_status()

@@ -163,11 +163,11 @@ func _finish_vertical_slice(encounter: Dictionary = {}) -> void:
 	super._finish_vertical_slice(encounter)
 
 
-func _reset_runtime_state() -> void:
+func _reset_runtime_state(preserve_static_assets: bool = false) -> void:
 	if _debug_npc_saved_run != null:
 		_run_state = _debug_npc_saved_run
 	_debug_npc_saved_run = null
 	_debug_npc_node.clear()
 	_debug_npc_return_progress.clear()
 	_debug_npc_saved_snapshot.clear()
-	super._reset_runtime_state()
+	super._reset_runtime_state(preserve_static_assets)

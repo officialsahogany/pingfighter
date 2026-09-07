@@ -762,13 +762,13 @@ func _prewarm_tower_new_run_map(owner: Object, module_getter: Callable) -> bool:
 	):
 		return true
 	var tower: Object = _get_module(module_getter, TOWER_ASCENT_FLOW_OWNER_MODULE_KEY)
-	if tower == null or not tower.has_method("prepare_new_run_map"):
+	if tower == null or not tower.has_method("prepare_new_run_map_step"):
 		return false
 	# This runs under the boot loading host, before the entry token is consumed.
 	# Graph, scroll art, node backgrounds and map BGM use the existing entry
 	# preparation owner; the prologue-completion frame only activates the map.
 	var registry: Object = owner.get("gameplay_modules")
-	if not bool(tower.prepare_new_run_map(owner, {
+	if not bool(tower.prepare_new_run_map_step(owner, {
 		"registry": registry,
 		"current_stage": _get_current_stage(owner),
 	})):

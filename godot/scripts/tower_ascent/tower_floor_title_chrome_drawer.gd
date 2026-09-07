@@ -1,5 +1,9 @@
 extends RefCounted
 
+const MetaPerf := preload("res://scripts/core/meta_screen_perf.gd")
+const TextLayoutCache := preload("res://scripts/hud/meta_screen_text_layout_cache.gd")
+var _text_layout_cache := TextLayoutCache.new()
+
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
 const Catalog := preload("res://scripts/tower_ascent/tower_ascent_floor_title_catalog.gd")
 const ROOT := "res://assets/ui/feedback23_d/"
@@ -53,6 +57,29 @@ func build_layout(view: Rect2, floor_number: int) -> Dictionary:
 		"batch_e_anchors": {"center": plate.get_center(), "seal_center": seal.get_center(), "plate_rect": plate}}
 
 
+func prewarm_text_for_floor(view: Rect2, floor_number: int) -> void:
+	# Called by the loading owner, one floor per step. Font's native canvas
+	# submissions materialize the same glyph/outline cache used by CanvasItem.
+	# This temporary RID never enters a visible canvas and is freed immediately.
+	var layout := build_layout(view, floor_number)
+	if layout.is_empty():
+		return
+	var font := ThemeDB.fallback_font
+	var title := Catalog.floor_title(floor_number)
+	var label := Catalog.floor_label(floor_number)
+	var scale := float(layout.scale)
+	var seal: Rect2 = layout.seal
+	var label_size := _text_layout_cache.fit_size(font, label, maxi(9, int(19 * scale)), seal.size.x * 0.80, INF, 9)
+	var title_size := int(layout.title_font_size)
+	_text_layout_cache.measure(font, title, title_size)
+	var canvas_rid := RenderingServer.canvas_item_create()
+	font.draw_string(canvas_rid, Vector2.ZERO, label, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size)
+	font.draw_string_outline(canvas_rid, Vector2.ZERO, label, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, maxi(2, int(4 * scale)))
+	font.draw_string(canvas_rid, Vector2.ZERO, title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size)
+	font.draw_string_outline(canvas_rid, Vector2.ZERO, title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size, maxi(2, int(8 * scale)))
+	RenderingServer.free_rid(canvas_rid)
+
+
 func draw(canvas: CanvasItem, view: Rect2, visual: Dictionary) -> void:
 	last_receipt = {"plaque": 0, "seal": 0, "clouds": 0, "bitmap_draws": 0, "draw_loads": 0}
 	if not bool(visual.get("active", false)):
@@ -75,30 +102,40 @@ func draw(canvas: CanvasItem, view: Rect2, visual: Dictionary) -> void:
 	last_receipt["alpha"] = alpha
 	last_receipt["cloud_alpha"] = CLOUD_ALPHA
 	if not remove_chrome_for_tests:
+		var chrome_start := MetaPerf.begin()
 		# All clouds are behind the plaque, including the approved cloud_2 anchor.
 		_cloud(canvas, "d3_cloud_1", Vector2(maxf(view.position.x + 16 * scale, plate.position.x - 85 * scale), plate.position.y - 50 * scale), 238 * scale, alpha)
 		_cloud(canvas, "d3_cloud_2", Vector2(minf(view.end.x - 234 * scale, plate.end.x - 105 * scale), plate.position.y + 52 * scale), 218 * scale, alpha)
 		_cloud(canvas, "d3_cloud_3", Vector2(plate.position.x + 30 * scale, plate.end.y - 20 * scale), 250 * scale, alpha)
 		last_receipt["clouds"] = 3
+		MetaPerf.finish("floor_title.cloud_blit", chrome_start)
+		chrome_start = MetaPerf.begin()
 		var texture: Texture2D = _textures["d3_nameplate"]
 		var end_width := 570.0 * plate.size.y / 404.0
 		canvas.draw_texture_rect_region(texture, Rect2(plate.position, Vector2(end_width, plate.size.y)), Rect2(0, 0, 570, 404), Color(1, 1, 1, alpha))
 		canvas.draw_texture_rect_region(texture, Rect2(plate.position + Vector2(end_width, 0), Vector2(plate.size.x - 2 * end_width, plate.size.y)), Rect2(570, 0, 442, 404), Color(1, 1, 1, alpha))
 		canvas.draw_texture_rect_region(texture, Rect2(Vector2(plate.end.x - end_width, plate.position.y), Vector2(end_width, plate.size.y)), Rect2(1012, 0, 570, 404), Color(1, 1, 1, alpha))
+		MetaPerf.finish("floor_title.plaque_blit", chrome_start)
+		chrome_start = MetaPerf.begin()
 		canvas.draw_texture_rect(_textures["d3_seal"], seal, false, Color(1, 1, 1, alpha))
+		MetaPerf.finish("floor_title.seal_blit", chrome_start)
 		last_receipt["plaque"] = 1
 		last_receipt["seal"] = 1
 		last_receipt["bitmap_draws"] = BITMAP_DRAW_BUDGET
+	var text_start := MetaPerf.begin()
 	var font := ThemeDB.fallback_font
 	var label := Catalog.floor_label(floor_number)
-	var label_size := maxi(9, int(19 * scale))
-	while label_size > 9 and font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x > seal.size.x * 0.80:
-		label_size -= 1
-	last_receipt["label_fits"] = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x <= seal.size.x * 0.80
+	var label_size := _text_layout_cache.fit_size(font, label, maxi(9, int(19 * scale)), seal.size.x * 0.80, INF, 9)
+	last_receipt["label_fits"] = _text_layout_cache.measure(font, label, label_size).x <= seal.size.x * 0.80
 	var title_size: int = layout["title_font_size"]
-	last_receipt["title_fits"] = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x <= plate.size.x - 140 * scale
+	last_receipt["title_fits"] = _text_layout_cache.measure(font, title, title_size).x <= plate.size.x - 140 * scale
 	_text(canvas, label, seal.get_center(), seal.size.x, label_size, alpha, scale, 4)
 	_text(canvas, title, plate.get_center(), plate.size.x - 140 * scale, title_size, alpha, scale, 8)
+	MetaPerf.finish("floor_title.text", text_start)
+
+
+func get_text_layout_cache_status() -> Dictionary:
+	return _text_layout_cache.get_status()
 
 
 func _cloud(canvas: CanvasItem, key: String, position: Vector2, width: float, alpha: float) -> void:

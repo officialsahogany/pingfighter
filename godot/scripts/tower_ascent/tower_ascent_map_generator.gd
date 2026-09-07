@@ -53,7 +53,103 @@ const TEMP_EARLY_GUARDIAN_SPRING_FLOOR_MAX := 2
 const TEMP_EARLY_GUARDIAN_SPRING_GUARANTEE_COUNT := 1
 
 
+var _tower_generation_key: Array = []
+var _tower_generation_result: Dictionary = {}
+var _tower_generation_job: Dictionary = {}
+var _tower_generation_job_key: Array = []
+var _tower_generation_step_times: Array[Dictionary] = []
+var _tower_generation_build_count := 0
+
+
 func generate_tower(map_seed: int, skipped_boss_ids: Array = []) -> Dictionary:
+	# Synchronous compatibility surface. Loading owners use one cooperative
+	# step per frame and arrive here with an immutable blueprint already ready.
+	while not prewarm_tower_step(map_seed, skipped_boss_ids):
+		pass
+	return _tower_generation_result.duplicate(true)
+
+
+func _tower_generation_inputs(map_seed: int, skipped_boss_ids: Array) -> Array:
+	return [map_seed, skipped_boss_ids.duplicate(true),
+		TowerAuditionBuildConfig.get_clear_floor(), TowerAuditionBuildConfig.is_enabled(),
+		TowerAscentTuning.NORMAL_BOSS_ENRAGED_CHANCE]
+
+
+func is_tower_generation_cached(map_seed: int, skipped_boss_ids: Array = []) -> bool:
+	return _tower_generation_key == _tower_generation_inputs(map_seed, skipped_boss_ids)
+
+
+func prewarm_tower_step(map_seed: int, skipped_boss_ids: Array = []) -> bool:
+	var key := _tower_generation_inputs(map_seed, skipped_boss_ids)
+	if key == _tower_generation_key:
+		return true
+	if _tower_generation_job.is_empty() or key != _tower_generation_job_key:
+		_tower_generation_job = {"stage": 0, "graph": {}}
+		_tower_generation_job_key = key
+		_tower_generation_step_times.clear()
+		_tower_generation_build_count += 1
+	var stage := int(_tower_generation_job["stage"])
+	var started := Time.get_ticks_usec()
+	var valid := true
+	var graph: Dictionary = _tower_generation_job["graph"]
+	match stage:
+		0:
+			_tower_generation_job["floor_specs"] = _build_tower_floor_specs(map_seed)
+		1:
+			graph = generate(map_seed, _tower_generation_job["floor_specs"])
+			_tower_generation_job.erase("floor_specs")
+			graph = _prepare_generated_tower_phase(graph, int(key[2]), bool(key[3]))
+			valid = not graph.is_empty()
+		2:
+			graph = TowerAscentBossRegistry.new().decorate_graph(graph, map_seed)
+		3:
+			graph = TowerAscentEnragedPolicy.new().decorate_graph(graph, map_seed, float(key[4]))
+		4:
+			graph = TowerAscentRouteCandidatePolicy.new().apply_skipped_markers(graph, skipped_boss_ids)
+			graph = _apply_early_guardian_spring_guarantee(graph)
+		5:
+			graph = _split_tower_realms(graph)
+		6:
+			var integrity := analyze_graph_integrity(graph, true, true)
+			valid = bool(integrity.get("valid", false))
+			if valid:
+				graph["integrity"] = integrity
+	_tower_generation_step_times.append({"stage": stage, "usec": Time.get_ticks_usec() - started})
+	if not valid or stage == 6:
+		_tower_generation_result = graph if valid else {}
+		_tower_generation_key = key.duplicate(true)
+		_tower_generation_job.clear()
+		return true
+	_tower_generation_job["graph"] = graph
+	_tower_generation_job["stage"] = stage + 1
+	return false
+
+
+func get_tower_generation_receipt() -> Dictionary:
+	return {"build_count": _tower_generation_build_count,
+		"pending": not _tower_generation_job.is_empty(),
+		"ready": not _tower_generation_result.is_empty(),
+		"steps": _tower_generation_step_times.duplicate(true)}
+
+
+func _prepare_generated_tower_phase(generated: Dictionary, active_clear_floor: int, audition_enabled: bool) -> Dictionary:
+	if generated.is_empty():
+		return {}
+	var phase: Dictionary = generated.phases[0]
+	phase["total_floors"] = TOWER_FLOOR_COUNT
+	phase["standard_clear_floor"] = active_clear_floor
+	var entry_node_id := _derive_entry_node_id(phase)
+	var initial_route_candidate_ids := _derive_outgoing_target_ids(phase, entry_node_id)
+	if entry_node_id.is_empty() or initial_route_candidate_ids.size() != ROUTE_CANDIDATE_COUNT:
+		return {}
+	phase["entry_node_id"] = entry_node_id
+	phase["initial_route_candidate_ids"] = initial_route_candidate_ids
+	generated["phases"] = [phase]
+	generated["floor_one_expansion_row_count"] = 0 if audition_enabled else FLOOR_ONE_EXPANSION_ROW_ROLES.size()
+	return generated
+
+
+func _build_tower_floor_specs(map_seed: int) -> Array[Dictionary]:
 	var active_clear_floor := TowerAuditionBuildConfig.get_clear_floor()
 	var audition_enabled := TowerAuditionBuildConfig.is_enabled()
 	var rng := RandomNumberGenerator.new()
@@ -204,42 +300,7 @@ func generate_tower(map_seed: int, skipped_boss_ids: Array = []) -> Dictionary:
 			))
 			global_row_index += 1
 		floor_specs.append({"floor": floor_number, "rows": rows})
-	var generated := generate(map_seed, floor_specs)
-	if generated.is_empty():
-		return {}
-	var phase: Dictionary = generated.phases[0]
-	phase["total_floors"] = TOWER_FLOOR_COUNT
-	phase["standard_clear_floor"] = active_clear_floor
-	var entry_node_id := _derive_entry_node_id(phase)
-	var initial_route_candidate_ids := _derive_outgoing_target_ids(
-		phase,
-		entry_node_id
-	)
-	if entry_node_id.is_empty() or initial_route_candidate_ids.size() != ROUTE_CANDIDATE_COUNT:
-		return {}
-	phase["entry_node_id"] = entry_node_id
-	phase["initial_route_candidate_ids"] = initial_route_candidate_ids
-	generated["phases"] = [phase]
-	generated["floor_one_expansion_row_count"] = (
-		0 if audition_enabled else FLOOR_ONE_EXPANSION_ROW_ROLES.size()
-	)
-	var boss_decorated := TowerAscentBossRegistry.new().decorate_graph(generated, map_seed)
-	var decorated := TowerAscentEnragedPolicy.new().decorate_graph(
-		boss_decorated,
-		map_seed,
-		TowerAscentTuning.NORMAL_BOSS_ENRAGED_CHANCE
-	)
-	var marked := TowerAscentRouteCandidatePolicy.new().apply_skipped_markers(
-		decorated,
-		skipped_boss_ids
-	)
-	var early_guaranteed := _apply_early_guardian_spring_guarantee(marked)
-	var split := _split_tower_realms(early_guaranteed)
-	var split_integrity := analyze_graph_integrity(split, true, true)
-	if not bool(split_integrity.get("valid", false)):
-		return {}
-	split["integrity"] = split_integrity
-	return split
+	return floor_specs
 
 
 func _apply_early_guardian_spring_guarantee(graph: Dictionary) -> Dictionary:

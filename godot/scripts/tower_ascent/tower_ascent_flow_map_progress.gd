@@ -47,6 +47,12 @@ const REENTRY_PROGRESS_FIELDS: Array[String] = [
 ]
 
 func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> bool:
+	var perf_registry: Object = context.get("registry", null)
+	var perf_logger: Object = (
+		perf_registry.get_instance("battle_perf_logger")
+		if perf_registry != null and perf_registry.has_method("get_instance") else null
+	)
+	var prepare_start := _meta_prepare_begin(perf_logger)
 	if not TowerAscentFeatureFlags.is_vertical_slice_enabled():
 		_last_prepare_status = {"accepted": false, "reason": "feature_disabled"}
 		push_warning("[TowerAscent] prepare rejected: feature_disabled")
@@ -90,7 +96,11 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 	)
 	var existing_progress := _capture_reentry_progress() if restore_existing_progress else {}
 	var existing_combat_node_id := str(existing_progress.get("current_node_id", ""))
-	_reset_runtime_state()
+	_meta_prepare_end(perf_logger, "capture_reentry", prepare_start)
+	prepare_start = _meta_prepare_begin(perf_logger)
+	# Run-state reset still releases event FX/audio and all modal ownership.
+	# Imported, immutable presentation resources survive combat re-entry.
+	_reset_runtime_state(true)
 	var run_id := str(context.get(
 		"run_id",
 		existing_run_id if reuse_existing_run else "vertical-slice-%d" % Time.get_ticks_msec()
@@ -117,10 +127,14 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 		"guardian_spring"
 	)))
 	_header_subtitle = "생성 지도 검증판 · %s" % _run_state.get_run_id()
+	_meta_prepare_end(perf_logger, "reset_run", prepare_start)
+	prepare_start = _meta_prepare_begin(perf_logger)
 	if not _build_generated_graph(current_stage):
 		_last_prepare_status = {"accepted": false, "reason": "generated_graph_invalid"}
 		push_warning("[TowerAscent] prepare rejected: generated_graph_invalid")
 		return false
+	_meta_prepare_end(perf_logger, "graph", prepare_start)
+	prepare_start = _meta_prepare_begin(perf_logger)
 	if not restore_existing_progress and current_stage == 1 and owner != null:
 		var opening_variant_value: Variant = owner.get("stage1_boss_variant")
 		if opening_variant_value != null:
@@ -137,23 +151,33 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 				}
 				return false
 	_prewarm_map_scroll_assets()
+	_meta_prepare_end(perf_logger, "scroll_assets", prepare_start)
+	prepare_start = _meta_prepare_begin(perf_logger)
 	var node_bgm_prepare_result := _prepare_tower_node_bgm(
 		context.get("registry", null)
 	)
+	_meta_prepare_end(perf_logger, "bgm", prepare_start)
+	prepare_start = _meta_prepare_begin(perf_logger)
 	# S5: the rich Spring scene is warmed at Tower stage entry, not on the first
 	# guardian-spring node frame. Its catalog is all-or-nothing and the modal keeps
 	# the existing card v1 path when any member is unavailable (GRT-004/GRT-042).
 	prewarm_guardian_spring_presentation_assets()
+	_meta_prepare_end(perf_logger, "spring_assets", prepare_start)
+	prepare_start = _meta_prepare_begin(perf_logger)
 	# W1/W3: the approved campfire background, dormant hearth, three wisps, and
 	# fixed-grid flame atlas are one atomic bundle. Warm the six imported
 	# textures at Tower entry so arrival, click ignition, and the first loop frame
 	# perform no lookup, decode, or atlas work (GRT-042).
 	prewarm_campfire_presentation_assets()
+	_meta_prepare_end(perf_logger, "campfire_assets", prepare_start)
+	prepare_start = _meta_prepare_begin(perf_logger)
 	# U1: the shared Taiji/campfire dialogue chrome is a complete three-texture
 	# bundle. Resolve it at Tower entry so neither consumer performs file or
 	# resource work on its first visible line (GRT-028/GRT-057).
 	prewarm_rpg_dialogue_chrome_assets()
 	_route_pickup_state.prewarm_candidates()
+	_meta_prepare_end(perf_logger, "dialogue_pickup_assets", prepare_start)
+	prepare_start = _meta_prepare_begin(perf_logger)
 	if restore_existing_progress and not _restore_reentry_progress(existing_progress):
 		_last_prepare_status = {"accepted": false, "reason": "reentry_progress_invalid"}
 		push_warning("[TowerAscent] prepare rejected: reentry_progress_invalid")
@@ -164,12 +188,14 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 		else _route_source_node_id
 	)
 	_sync_run_state_phases()
+	_meta_prepare_end(perf_logger, "restore_progress", prepare_start)
 	if bool(context.get("new_run_map", false)):
 		# The authored entry boss is still unresolved. Its first arrival needs
 		# neither a route selection nor a fabricated victory transaction.
 		_new_run_map_pending = true
 		_last_prepare_status = {"accepted": true, "reason": "new_run_map_prepared", "map_seed": _map_seed}
 		return true
+	prepare_start = _meta_prepare_begin(perf_logger)
 	_prepared_resolution_id = _make_resolution_id(_current_node_id, "combat_victory")
 	var reward_bundle_variant: Variant = context.get("node_reward_bundle", {})
 	var reward_bundle: Dictionary = reward_bundle_variant if reward_bundle_variant is Dictionary else {}
@@ -186,7 +212,10 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 		push_warning("[TowerAscent] prepare rejected: resolution_prepare_failed")
 		return false
 	_pending_rewards.append(pending)
+	_meta_prepare_end(perf_logger, "resolution", prepare_start)
+	prepare_start = _meta_prepare_begin(perf_logger)
 	prewarm_scripted_event_currency_fx(owner)
+	_meta_prepare_end(perf_logger, "currency_fx", prepare_start)
 	_prepared = true
 	_last_prepare_status = {
 		"accepted": true,
@@ -195,6 +224,15 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 		"node_bgm": node_bgm_prepare_result,
 	}
 	return true
+
+
+func _meta_prepare_begin(logger: Object) -> int:
+	return int(logger.begin_sample()) if logger != null else 0
+
+
+func _meta_prepare_end(logger: Object, label: String, started: int) -> void:
+	if logger != null and started > 0:
+		logger.finish_sample("tower.prepare." + label, started)
 
 
 func _capture_reentry_progress() -> Dictionary:

@@ -1,5 +1,9 @@
 extends RefCounted
 
+const MetaPerf := preload("res://scripts/core/meta_screen_perf.gd")
+const TextLayoutCache := preload("res://scripts/hud/meta_screen_text_layout_cache.gd")
+static var _node_button_text_cache := TextLayoutCache.new()
+
 const FloorTitleChrome := preload("res://scripts/tower_ascent/tower_floor_title_chrome_drawer.gd")
 var _floor_title_chrome := FloorTitleChrome.new()
 
@@ -252,6 +256,10 @@ var _scripted_event_shadow_body_points := PackedVector2Array([
 var _cached_graph_key := ""
 var _cached_render_model: Dictionary = {}
 var _cached_fullscreen_key := ""
+var _fullscreen_geometry_prewarm: Dictionary = {}
+var _route_geometry_cache: Dictionary = {}
+var _route_geometry_hit_count := 0
+var _route_geometry_build_count := 0
 var _cached_fullscreen_model: Dictionary = {}
 var _last_fullscreen_model: Dictionary = {}
 var _graph_cache_build_count := 0
@@ -643,7 +651,9 @@ func draw_fullscreen_map(
 	var viewport_rect := resolve_fullscreen_rect(canvas, fallback_rect)
 	if viewport_rect.size.x <= 0.0 or viewport_rect.size.y <= 0.0:
 		return
+	var model_start := MetaPerf.begin()
 	var model := build_fullscreen_map_model(flow, viewport_rect)
+	MetaPerf.finish("model", model_start)
 	if model.is_empty():
 		return
 	# FB23-C: the first-floor clock starts only when a real map model is drawn.
@@ -836,17 +846,29 @@ func _texture_cover_source_rect(texture: Texture2D, target_rect: Rect2) -> Rect2
 	return Rect2((texture_size - source_size) * 0.5, source_size)
 
 
-func build_fullscreen_map_model(flow: Object, viewport_rect: Rect2) -> Dictionary:
+func prewarm_floor_title_text(viewport_rect: Rect2, floor_number: int) -> void:
+	_floor_title_chrome.prewarm_text_for_floor(viewport_rect, floor_number)
+
+
+func prewarm_map_chrome_text(flow: Object) -> void:
+	var font := ThemeDB.fallback_font
+	var canvas_rid := RenderingServer.canvas_item_create()
+	for realm in ["human_realm", "immortal_realm"]:
+		var title := "%s · %s" % [TowerAscentMapOverlayLocalization.text(TowerAscentMapOverlayLocalization.KEY_TITLE), TowerAscentMapOverlayLocalization.realm_label(realm)]
+		font.draw_string(canvas_rid, Vector2.ZERO, title, HORIZONTAL_ALIGNMENT_LEFT, -1, 30)
+	font.draw_string(canvas_rid, Vector2.ZERO, str(flow.get_header_subtitle()), HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
+	font.draw_string(canvas_rid, Vector2.ZERO, TowerAscentMapOverlayLocalization.text(TowerAscentMapOverlayLocalization.KEY_CLOSE_HINT), HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
+	font.draw_string(canvas_rid, Vector2.ZERO, TowerAscentMapOverlayLocalization.text(TowerAscentMapOverlayLocalization.KEY_ENTER_IMMORTAL), HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
+	font.draw_string(canvas_rid, Vector2.ZERO, TowerAscentMapOverlayLocalization.text(TowerAscentMapOverlayLocalization.KEY_REALM_IMMORTAL_LOCKED), HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+	RenderingServer.free_rid(canvas_rid)
+
+
+func build_fullscreen_map_model(flow: Object, viewport_rect: Rect2, allow_yield: bool = false) -> Dictionary:
 	var base := build_render_model(flow)
 	if base.is_empty() or viewport_rect.size.x <= 0.0 or viewport_rect.size.y <= 0.0:
 		_last_fullscreen_model = {}
 		return {}
 	var fit_content_width := str(flow.get_phase_name()) != "MAP_TRANSITION"
-	var static_base := (
-		_build_full_tower_overview_base(flow, base)
-		if fit_content_width
-		else base
-	)
 	var fullscreen_key := "%s:%0.3f:%0.3f:%s" % [
 		_cached_graph_key,
 		viewport_rect.size.x,
@@ -854,12 +876,18 @@ func build_fullscreen_map_model(flow: Object, viewport_rect: Rect2) -> Dictionar
 		"overview_fit" if fit_content_width else "walking_source",
 	]
 	if fullscreen_key != _cached_fullscreen_key:
-		_cached_fullscreen_key = fullscreen_key
-		_cached_fullscreen_model = _build_static_fullscreen_map_model(
+		var static_base := _build_full_tower_overview_base(flow, base) if fit_content_width else base
+		var prepared_model := _build_static_fullscreen_map_model(
 			static_base,
 			viewport_rect,
-			fit_content_width
+			fit_content_width,
+			fullscreen_key,
+			allow_yield
 		)
+		if prepared_model.is_empty():
+			return {}
+		_cached_fullscreen_key = fullscreen_key
+		_cached_fullscreen_model = prepared_model
 		_fullscreen_cache_build_count += 1
 	if _cached_fullscreen_model.is_empty():
 		return {}
@@ -1086,7 +1114,9 @@ func _build_full_tower_overview_base(flow: Object, active_base: Dictionary) -> D
 func _build_static_fullscreen_map_model(
 	base: Dictionary,
 	viewport_rect: Rect2,
-	fit_content_width: bool = true
+	fit_content_width: bool = true,
+	_prewarm_key: String = "",
+	allow_yield: bool = false
 ) -> Dictionary:
 	var outer_margin := minf(viewport_rect.size.x, viewport_rect.size.y) * TowerAscentTuning.TEMP_MAP_OUTER_MARGIN_RATIO
 	var safe_content_bounds := viewport_rect.grow(-outer_margin)
@@ -1242,47 +1272,92 @@ func _build_static_fullscreen_map_model(
 			"from_position": position_by_id[from_id],
 			"to_position": position_by_id[to_id],
 		})
-	var curved_edges := TowerAscentMapPathGeometry.build(
-		straight_edges,
-		int(base.get("map_seed", 0)),
-		art_size,
-		TowerAscentTuning.TEMP_MAP_PATH_CURVE_MIN_RATIO,
-		TowerAscentTuning.TEMP_MAP_PATH_CURVE_MAX_RATIO,
-		TowerAscentTuning.TEMP_MAP_PATH_CURVE_SKEW_RATIO,
-		MAP_SCROLL_ROUTE_ENDPOINT_CLEARANCE_RATIO,
-		TowerAscentTuning.TEMP_MAP_PATH_SAMPLE_MIN,
-		TowerAscentTuning.TEMP_MAP_PATH_SAMPLE_MAX
-	)
-	var dot_gap := art_size * TowerAscentTuning.TEMP_MAP_PATH_DOT_GAP_ART_RATIO
-	var dotted_edges: Array[Dictionary] = []
-	var cloud_draw_call_reserve := TowerAscentMapCloudLayer.estimate_draw_calls(
-		projected_nodes,
-		art_size,
-		map_scale
-	)
-	var route_draw_call_budget := maxi(
-		2,
-		TowerAscentTuning.TEMP_MAP_PATH_DRAW_CALL_BUDGET - cloud_draw_call_reserve - FloorTitleChrome.BITMAP_DRAW_BUDGET
-	)
-	# This loop runs only while rebuilding the cached graph projection. If a
-	# wider v7 graph exceeds the draw budget, it keeps every route and expresses
-	# the same paths with wider dot spacing instead of clipping connections.
-	for _budget_attempt in range(4):
-		dotted_edges = TowerAscentMapPathGeometry.attach_dots(
-			curved_edges,
-			dot_gap,
-			art_size * TowerAscentTuning.TEMP_MAP_PATH_DOT_OUTER_RADIUS_ART_RATIO,
-			art_size * TowerAscentTuning.TEMP_MAP_PATH_DOT_INNER_RADIUS_ART_RATIO,
-			TowerAscentTuning.TEMP_MAP_PATH_DOT_CIRCLE_SEGMENTS
-		)
-		var draw_call_count := TowerAscentMapPathGeometry.dot_count(dotted_edges) * 2
-		if draw_call_count <= route_draw_call_budget:
-			break
-		dot_gap *= maxf(
-			1.05,
-			float(draw_call_count) / float(route_draw_call_budget)
-		)
-	var projected_edges := _attach_route_brush_strips(dotted_edges, map_scale)
+	# Graph revisions can update completion/selection without changing paths.
+	# Cache only pure route geometry, never node visibility or camera state.
+	var geometry_key := var_to_bytes([straight_edges, int(base.get("map_seed", 0)),
+		art_size, map_scale, TowerAscentMapCloudLayer.estimate_draw_calls(projected_nodes, art_size, map_scale)]).hex_encode().sha256_text()
+	var prepared_geometry: Dictionary = _route_geometry_cache.get(geometry_key, {})
+	if prepared_geometry.is_empty():
+		# The exact geometry algorithms and edge order are shared by synchronous
+		# callers and the loading owner. Loading yields between stages and after
+		# eight brush edges; no route, sample, polygon or texture is removed.
+		if geometry_key.is_empty() or str(_fullscreen_geometry_prewarm.get("key", "")) != geometry_key:
+			_fullscreen_geometry_prewarm = {"key": geometry_key}
+		if not _fullscreen_geometry_prewarm.has("curves"):
+			var geometry_start := MetaPerf.begin()
+			var curved_edges := TowerAscentMapPathGeometry.build(
+				straight_edges,
+				int(base.get("map_seed", 0)),
+				art_size,
+				TowerAscentTuning.TEMP_MAP_PATH_CURVE_MIN_RATIO,
+				TowerAscentTuning.TEMP_MAP_PATH_CURVE_MAX_RATIO,
+				TowerAscentTuning.TEMP_MAP_PATH_CURVE_SKEW_RATIO,
+				MAP_SCROLL_ROUTE_ENDPOINT_CLEARANCE_RATIO,
+				TowerAscentTuning.TEMP_MAP_PATH_SAMPLE_MIN,
+				TowerAscentTuning.TEMP_MAP_PATH_SAMPLE_MAX
+			)
+			MetaPerf.finish("geometry.curves", geometry_start)
+			_fullscreen_geometry_prewarm["curves"] = curved_edges
+			if allow_yield:
+				return {}
+		var curved_edges: Array[Dictionary] = _fullscreen_geometry_prewarm["curves"]
+		if not _fullscreen_geometry_prewarm.has("dots"):
+			var geometry_start := MetaPerf.begin()
+			var dot_gap := art_size * TowerAscentTuning.TEMP_MAP_PATH_DOT_GAP_ART_RATIO
+			var dotted_edges: Array[Dictionary] = []
+			var cloud_draw_call_reserve := TowerAscentMapCloudLayer.estimate_draw_calls(
+				projected_nodes,
+				art_size,
+				map_scale
+			)
+			var route_draw_call_budget := maxi(
+				2,
+				TowerAscentTuning.TEMP_MAP_PATH_DRAW_CALL_BUDGET - cloud_draw_call_reserve - FloorTitleChrome.BITMAP_DRAW_BUDGET
+			)
+			# This loop runs only while rebuilding the cached graph projection. If a
+			# wider v7 graph exceeds the draw budget, it keeps every route and expresses
+			# the same paths with wider dot spacing instead of clipping connections.
+			for _budget_attempt in range(4):
+				dotted_edges = TowerAscentMapPathGeometry.attach_dots(
+					curved_edges,
+					dot_gap,
+					art_size * TowerAscentTuning.TEMP_MAP_PATH_DOT_OUTER_RADIUS_ART_RATIO,
+					art_size * TowerAscentTuning.TEMP_MAP_PATH_DOT_INNER_RADIUS_ART_RATIO,
+					TowerAscentTuning.TEMP_MAP_PATH_DOT_CIRCLE_SEGMENTS
+				)
+				var draw_call_count := TowerAscentMapPathGeometry.dot_count(dotted_edges) * 2
+				if draw_call_count <= route_draw_call_budget:
+					break
+				dot_gap *= maxf(
+					1.05,
+					float(draw_call_count) / float(route_draw_call_budget)
+				)
+			MetaPerf.finish("geometry.dots", geometry_start)
+			_fullscreen_geometry_prewarm["dots"] = dotted_edges
+			_fullscreen_geometry_prewarm["dot_gap"] = dot_gap
+			_fullscreen_geometry_prewarm["brushes"] = [] as Array[Dictionary]
+			if allow_yield:
+				return {}
+		var dotted_edges: Array[Dictionary] = _fullscreen_geometry_prewarm["dots"]
+		var dot_gap := float(_fullscreen_geometry_prewarm["dot_gap"])
+		var projected_edges: Array[Dictionary] = _fullscreen_geometry_prewarm["brushes"]
+		var geometry_start := MetaPerf.begin()
+		var edge_end := mini(dotted_edges.size(), projected_edges.size() + 8) if allow_yield else dotted_edges.size()
+		for edge_index in range(projected_edges.size(), edge_end):
+			projected_edges.append_array(_attach_route_brush_strips([dotted_edges[edge_index]], map_scale))
+		MetaPerf.finish("geometry.brush_strips", geometry_start)
+		if projected_edges.size() < dotted_edges.size():
+			return {}
+		_fullscreen_geometry_prewarm.clear()
+		prepared_geometry = {"edges": projected_edges, "dot_gap": dot_gap}
+		if _route_geometry_cache.size() >= 2:
+			_route_geometry_cache.clear()
+		_route_geometry_cache[geometry_key] = prepared_geometry
+		_route_geometry_build_count += 1
+	else:
+		_route_geometry_hit_count += 1
+	var projected_edges: Array[Dictionary] = prepared_geometry["edges"]
+	var dot_gap := float(prepared_geometry["dot_gap"])
 	var active_projected_nodes: Array[Dictionary] = []
 	var active_position_by_id: Dictionary = {}
 	for node in projected_nodes:
@@ -1694,6 +1769,7 @@ func _draw_fullscreen_map_model(
 	model: Dictionary,
 	walker_model: Dictionary = {}
 ) -> void:
+	var part_start := MetaPerf.begin()
 	var viewport_rect: Rect2 = model.get("viewport_rect", Rect2())
 	var panel_rect: Rect2 = model.get("panel_rect", Rect2())
 	var content_rect: Rect2 = model.get("content_rect", Rect2())
@@ -1739,6 +1815,8 @@ func _draw_fullscreen_map_model(
 			realm_kind,
 			camera_model
 		)
+	MetaPerf.finish("background", part_start)
+	part_start = MetaPerf.begin()
 	for edge_variant in model.get("edges", []):
 		if not (edge_variant is Dictionary):
 			continue
@@ -1776,6 +1854,8 @@ func _draw_fullscreen_map_model(
 				camera_model,
 				float(model.get("art_size", 0.0))
 			)
+	MetaPerf.finish("routes", part_start)
+	part_start = MetaPerf.begin()
 	if scroll_background_ready:
 		_draw_fullscreen_floor_guides(
 			canvas,
@@ -1785,6 +1865,8 @@ func _draw_fullscreen_map_model(
 			model.get("map_scroll_assets", {}),
 			float(model.get("map_scale", 1.0))
 		)
+	MetaPerf.finish("floor_guides", part_start)
+	part_start = MetaPerf.begin()
 	var active_candidate_ids: Array = model.get("active_candidate_ids", [])
 	var current_node_id := str(model.get("current_node_id", ""))
 	var selected_target_id := str(model.get("selected_target_id", ""))
@@ -1814,12 +1896,15 @@ func _draw_fullscreen_map_model(
 	# Clouds own spatial disclosure inside the camera. The locked-phase hint is a
 	# single status badge in fixed screen chrome and is drawn later, so the two
 	# roles never stack text or outlines over an obscured floor.
+	MetaPerf.finish("nodes_marker", part_start)
+	part_start = MetaPerf.begin()
 	_map_cloud_layer.draw(
 		canvas,
 		model.get("cloud_layer", {}),
 		camera_model,
 		model.get("floor_reveal_visual", {})
 	)
+	MetaPerf.finish("map_clouds", part_start)
 	var title_visual: Dictionary = model.get("floor_reveal_visual", {})
 	if not bool(title_visual.get("active", false)):
 		# 피드백2 9항 보강: 걷힘이 없는 최초 1층 진입은 런 시작 인트로
@@ -2149,11 +2234,17 @@ func _draw_floor_reveal_title(
 		or BattleRenderQuality.is_high_refresh_lod_active()
 	)
 	var progress := clampf(float(reveal_visual.get("progress", 0.0)), 0.0, 1.0)
+	var part_start := MetaPerf.begin()
 	if not anchors.is_empty():
 		_floor_reveal_presentation.draw_backdrop(canvas, anchors, progress, reduced_lod)
+	MetaPerf.finish("floor_title.e_backdrop", part_start)
+	part_start = MetaPerf.begin()
 	_floor_title_chrome.draw(canvas, view_rect, reveal_visual)
+	MetaPerf.finish("floor_title.d_chrome", part_start)
+	part_start = MetaPerf.begin()
 	if not anchors.is_empty():
 		_floor_reveal_presentation.draw_overlay(canvas, anchors, progress, reduced_lod)
+	MetaPerf.finish("floor_title.e_overlay", part_start)
 
 
 # 모션 앵커는 D 의 레이아웃에서만 나온다. 크롬이 그리지 않는 프레임
@@ -3315,6 +3406,9 @@ func get_render_cache_debug_state() -> Dictionary:
 	var cloud_draw_calls := int(cloud_model.get("draw_call_count", 0))
 	return {
 		"graph_key": _cached_graph_key,
+		"route_geometry_build_count": _route_geometry_build_count,
+		"route_geometry_hit_count": _route_geometry_hit_count,
+		"route_geometry_entries": _route_geometry_cache.size(),
 		"graph_build_count": _graph_cache_build_count,
 		"fullscreen_key": _cached_fullscreen_key,
 		"fullscreen_build_count": _fullscreen_cache_build_count,
@@ -8168,11 +8262,14 @@ func _draw_node_modal_unified_button(
 	)
 	var visual_rect: Rect2 = visual_plan.get("visual_rect", rect)
 	var enabled := bool(action.get("enabled", true))
+	var button_start := MetaPerf.begin()
 	var receipt: Dictionary = _campfire_unified_button_drawer.draw_chrome(
 		canvas, visual_rect, enabled, primary and enabled,
 		float(visual_plan.get("hover_blend", 0.0)) > 0.0,
 		bool(visual_plan.get("pressed", false)), reduced_lod
 	)
+	MetaPerf.finish("button.chrome", button_start)
+	button_start = MetaPerf.begin()
 	var label_rect: Rect2 = receipt.get("label_rect", Rect2())
 	var label := str(action.get("label", ""))
 	var cost := str(action.get("cost_text", ""))
@@ -8220,23 +8317,21 @@ func _draw_node_modal_unified_button(
 		"label_bottom": baseline + font.get_descent(label_size),
 	})
 	_last_node_modal_button_draw_receipts.append(receipt)
+	MetaPerf.finish("button.text", button_start)
 
 
 static func _node_modal_text_size(font: Font, text: String, size: int) -> Vector2:
-	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size)
+	return _node_button_text_cache.measure(font, text, size)
 
 
 static func _node_modal_fitted_font_size(
 	font: Font, text: String, preferred: int, width: float, height: float
 ) -> int:
-	var size := preferred
-	while size > 1 and (
-		CharacterInfoOverlayTextUtils.measured_text_width(
-			_node_modal_text_size, font, text, size
-		) > width or font.get_height(size) > height
-	):
-		size -= 1
-	return size
+	return _node_button_text_cache.fit_size(font, text, preferred, width, height)
+
+
+func get_node_button_text_cache_status() -> Dictionary:
+	return _node_button_text_cache.get_status()
 
 
 func _draw_route_aim(canvas: Object, flow: Object) -> void:

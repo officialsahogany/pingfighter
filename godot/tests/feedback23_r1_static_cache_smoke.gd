@@ -1,0 +1,119 @@
+extends SceneTree
+
+const Generator := preload("res://scripts/tower_ascent/tower_ascent_map_generator.gd")
+const Audition := preload("res://scripts/tower_ascent/tower_audition_build_config.gd")
+const TextCache := preload("res://scripts/hud/meta_screen_text_layout_cache.gd")
+const FlowOwner := preload("res://scripts/tower_ascent/tower_ascent_flow_owner.gd")
+const Renderer := preload("res://scripts/tower_ascent/tower_ascent_flow_renderer.gd")
+const Fixture := preload("res://tests/tower_ascent_vertical_slice_smoke.gd")
+const REFERENCE_HASHES := [
+	"4e42852fe4a711d7f0a37e108638007265ccf9e306555baecc5d1c2c120c3064",
+	"3e68e0c7b2ea824ceed24fe52670fafccb8d72ca267d667017e167e5a786a038",
+	"3736fd0cad2c76c51a4098cce77885211d5aca7d41a0ca89c1d673f83f032c5c",
+	"bb894458f02b83bc05c394acdd27f9027cb4bf1b530b0a6682cd921e280c1b8d",
+	"9d715a6fd18220e93d2aca65ec90ece290ac105678a930c2b0324fec3db4c324",
+	"197e2e5d930d791ed716cddfc33836f0de12de1eb77918d449fd88e7d83bd898",
+]
+var _failures: Array[String] = []
+
+func _init() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var generator := Generator.new()
+	var reference_index := 0
+	var cases := 0
+	for audition in [false, true]:
+		Audition.debug_set_enabled(audition)
+		for map_seed in [59001, 83521, 13579]:
+			for skipped: Array in [[], ["dalji"]]:
+				seed(89271)
+				var expected_random := randi()
+				seed(89271)
+				var steps := 1
+				while not generator.prewarm_tower_step(map_seed, skipped) and steps < 20:
+					steps += 1
+				_expect(steps == 7, "cooperative graph requires seven bounded owner stages")
+				var graph := generator.generate_tower(map_seed, skipped)
+				_expect(randi() == expected_random, "presentation generation preserves global RNG")
+				_expect(_hash(graph) == REFERENCE_HASHES[reference_index], "91f719e5e graph parity %d" % cases)
+				var builds := int(generator.get_tower_generation_receipt().build_count)
+				graph.phases.clear()
+				var repeated := generator.generate_tower(map_seed, skipped)
+				_expect(_hash(repeated) == REFERENCE_HASHES[reference_index], "mutable consumer cannot poison blueprint")
+				_expect(int(generator.get_tower_generation_receipt().build_count) == builds, "same graph key never rebuilds")
+				cases += 1
+			reference_index += 1
+	Audition.debug_clear_enabled_override()
+	_test_text_cache()
+	_test_loading_geometry()
+	if not _failures.is_empty():
+		for failure in _failures:
+			push_error(failure)
+		quit(1)
+		return
+	print("feedback23_r1_static_cache_smoke: ok graph_cases=", cases, " cache_hits=12 rng=12 mutation_isolation=12 font_invalidation=ok")
+	quit(0)
+
+func _hash(graph: Dictionary) -> String:
+	var context := HashingContext.new()
+	context.start(HashingContext.HASH_SHA256)
+	context.update(var_to_bytes(graph))
+	return context.finish().hex_encode()
+
+func _test_text_cache() -> void:
+	var cache := TextCache.new()
+	var font: Font = ThemeDB.fallback_font
+	var alternate := FontVariation.new()
+	alternate.base_font = font
+	for text in ["제 2층", "Choose an existing technique", "Название приема", "新しい技を選択"]:
+		for width in [91.25, 188.0, 300.0]:
+			var expected := 24
+			while expected > 9 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, expected).x > width:
+				expected -= 1
+			_expect(cache.fit_size(font, text, 24, width, INF, 9) == expected, "native fitting parity")
+			var layout := cache.two_line_layout(font, text, 24, width, true)
+			cache.measure(alternate, text, 24)
+			var before := cache.get_status()
+			_expect(cache.two_line_layout(font, text, 24, width, true) == layout, "alternating-font layout retained")
+			_expect(cache.get_status() == before, "warm text hit has no new measurements or layout")
+	var before_change := int(cache.get_status().measurement_count)
+	alternate.emit_changed()
+	cache.measure(font, "제 2층", 24)
+	_expect(int(cache.get_status().measurement_count) == before_change + 1, "Font.changed invalidates cached metrics")
+
+func _expect(condition: bool, message: String) -> void:
+	if not condition:
+		_failures.append(message)
+
+func _test_loading_geometry() -> void:
+	var flow := FlowOwner.new()
+	var owner := Fixture.FakeOwner.new()
+	var context := {"current_stage": 4, "map_seed": 59001}
+	var steps := 1
+	while not flow.prepare_new_run_map_step(owner, context) and steps < 512:
+		steps += 1
+	_expect(steps > 7 and steps < 512 and flow.has_pending_new_run_map(), "C production preparation yields graph and asset jobs")
+	var synchronous := Renderer.new(false)
+	var cooperative := Renderer.new(false)
+	for size in [Vector2(760, 750), Vector2(2020, 1246), Vector2(3840, 2160)]:
+		var viewport := Rect2(Vector2.ZERO, size)
+		var expected: Dictionary = synchronous.build_fullscreen_map_model(flow, viewport)
+		var actual: Dictionary = {}
+		var geometry_steps := 0
+		while actual.is_empty() and geometry_steps < 512:
+			actual = cooperative.build_fullscreen_map_model(flow, viewport, true)
+			geometry_steps += 1
+		_expect(geometry_steps > 2 and geometry_steps < 512, "geometry yields between curves, dots and brush batches")
+		_expect(actual == expected, "cooperative geometry and camera equal synchronous production model at %s" % size)
+		var before: Dictionary = cooperative.get_render_cache_debug_state()
+		cooperative.build_fullscreen_map_model(flow, viewport)
+		_expect(cooperative.get_render_cache_debug_state() == before, "first draw reuses loading geometry")
+		flow.set("_map_render_revision", int(flow.get("_map_render_revision")) + 1)
+		var refreshed: Dictionary = cooperative.build_fullscreen_map_model(flow, viewport)
+		_expect(refreshed == actual, "revision-only refresh preserves all geometry and camera values")
+		var after: Dictionary = cooperative.get_render_cache_debug_state()
+		_expect(after.route_geometry_build_count == before.route_geometry_build_count and after.route_geometry_hit_count == before.route_geometry_hit_count + 1, "revision-only refresh reuses pure route geometry")
+	flow.call("_reset_runtime_state")
+	_expect(flow.get_map_scroll_asset_debug_state().get("entry_count", 0) == 0, "full reset releases map asset catalog")
+	print("feedback23_r1_static_cache_smoke: loading_steps=", steps, " geometry_parity_resolutions=3")

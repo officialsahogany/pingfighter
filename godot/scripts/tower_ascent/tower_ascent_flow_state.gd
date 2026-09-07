@@ -404,7 +404,7 @@ func _reset_selector() -> void:
 	_selector_launched = false
 	_aim_target_x = 220.0
 
-func _reset_runtime_state() -> void:
+func _reset_runtime_state(preserve_static_assets: bool = false) -> void:
 	_release_scripted_event_currency_fx()
 	_tower_node_bgm_controller.reset(_tower_node_game_audio())
 	_route_serve_runtime.cancel()
@@ -502,13 +502,14 @@ func _reset_runtime_state() -> void:
 	_selected_target_id = ""
 	_map_transition_progress = 0.0
 	_transition_fade_state.reset()
-	_noncombat_node_background_catalog.clear_cache()
-	_map_scroll_asset_catalog.clear_cache()
-	_guardian_spring_presentation_asset_catalog.clear_cache()
-	_campfire_presentation_asset_catalog.clear_cache()
-	_campfire_presentation_asset_bundle = {}
-	_rpg_dialogue_chrome_asset_catalog.clear_cache()
-	_rpg_dialogue_chrome_asset_bundle = {}
+	if not preserve_static_assets:
+		_noncombat_node_background_catalog.clear_cache()
+		_map_scroll_asset_catalog.clear_cache()
+		_guardian_spring_presentation_asset_catalog.clear_cache()
+		_campfire_presentation_asset_catalog.clear_cache()
+		_campfire_presentation_asset_bundle = {}
+		_rpg_dialogue_chrome_asset_catalog.clear_cache()
+		_rpg_dialogue_chrome_asset_bundle = {}
 	if _renderer != null and _renderer.has_method("invalidate_map_icon_node_cache"):
 		_renderer.invalidate_map_icon_node_cache()
 	_finish_callback = Callable()

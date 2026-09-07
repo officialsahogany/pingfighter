@@ -1,5 +1,7 @@
 extends RefCounted
 
+const MetaPerf := preload("res://scripts/core/meta_screen_perf.gd")
+
 # 층 제목 등장 / 소멸 모션 계층 (피드백23-E2, 배치 D 착지 위 재구성).
 #
 # 역할 분담
@@ -277,10 +279,14 @@ func draw_backdrop(
 		return model
 	var plate: Rect2 = anchors["plate_rect"]
 	var center: Vector2 = anchors.get("center", plate.get_center())
+	var part_start := MetaPerf.begin()
 	_draw_ink_wash(canvas, center, plate, model)
+	MetaPerf.finish("floor_title.ink", part_start)
+	part_start = MetaPerf.begin()
 	if not reduced_lod:
 		_draw_rays(canvas, center, plate, model)
 		_draw_arcs(canvas, center, plate, model)
+	MetaPerf.finish("floor_title.gold_arcs_rays", part_start)
 	model["backdrop_draw_calls_actual"] = _last_backdrop_draw_calls
 	return model
 
@@ -301,9 +307,13 @@ func draw_overlay(
 		return model
 	var plate: Rect2 = anchors["plate_rect"]
 	var center: Vector2 = anchors.get("center", plate.get_center())
+	var part_start := MetaPerf.begin()
 	_draw_drift_clouds(canvas, plate, model)
+	MetaPerf.finish("floor_title.drift_clouds", part_start)
+	part_start = MetaPerf.begin()
 	if not reduced_lod:
 		_draw_sweep(canvas, center, plate, model)
+	MetaPerf.finish("floor_title.gold_sweep", part_start)
 	model["overlay_draw_calls_actual"] = _last_overlay_draw_calls
 	return model
 

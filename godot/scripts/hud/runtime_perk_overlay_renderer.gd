@@ -1,5 +1,7 @@
 extends RefCounted
 
+const MetaPerf := preload("res://scripts/core/meta_screen_perf.gd")
+
 const UnlockSwapChromeDrawer := preload("res://scripts/hud/unlock_swap_chrome_drawer.gd")
 const UnlockSwapLayout := preload("res://scripts/characters/runtime_perk_unlock_swap_layout.gd")
 var _unlock_swap_chrome := UnlockSwapChromeDrawer.new()
@@ -2714,12 +2716,15 @@ func draw_tower_reward_pick(
 		"continue_blocked_reason": continue_blocked_reason,
 	}
 	var selected_index := int(view_model.get("selected_index", 0))
+	var reward_part_start := MetaPerf.begin()
 	RuntimePerkTraditionalChrome.draw_backdrop(
 		canvas,
 		view_size,
 		alpha,
 		_traditional_ornament_atlas_texture
 	)
+	MetaPerf.finish("renderer.backdrop", reward_part_start)
+	reward_part_start = MetaPerf.begin()
 	_draw_particles(canvas, snapshot)
 	var font := _get_font()
 	var title_pos := _get_vector2(layout.get("title_pos", Vector2(view_size.x * 0.5, 72.0)))
@@ -2754,6 +2759,8 @@ func draw_tower_reward_pick(
 	)
 	for acquisition_row in acquisition_rows:
 		_draw_tower_reward_acquisition_row(canvas, acquisition_row, alpha)
+	MetaPerf.finish("renderer.title_text_particles", reward_part_start)
+	reward_part_start = MetaPerf.begin()
 	_sync_choice_visual_selection(choices, selected_index)
 	var deferred_absorptions: Array[Dictionary] = []
 	for index in range(mini(choices.size(), rects.size())):
@@ -2798,6 +2805,8 @@ func draw_tower_reward_pick(
 		)
 		if not enabled:
 			canvas.draw_rect(rect, Color(0.02, 0.02, 0.025, 0.28 * alpha), true)
+	MetaPerf.finish("renderer.cards", reward_part_start)
+	reward_part_start = MetaPerf.begin()
 	_draw_per_card_descriptions(
 		canvas,
 		runtime_state,
@@ -2806,6 +2815,8 @@ func draw_tower_reward_pick(
 		layout,
 		animation_time
 	)
+	MetaPerf.finish("renderer.descriptions", reward_part_start)
+	reward_part_start = MetaPerf.begin()
 	_draw_status_panel(
 		canvas,
 		runtime_state,
@@ -2837,6 +2848,8 @@ func draw_tower_reward_pick(
 		absorption_target_keys,
 		true
 	)
+	MetaPerf.finish("renderer.status_panel", reward_part_start)
+	reward_part_start = MetaPerf.begin()
 	absorption_draw_sequence.append("ledger")
 	for deferred_value: Dictionary in deferred_absorptions:
 		var deferred_choice := _get_dict(deferred_value.get("choice", {}))
@@ -2878,6 +2891,7 @@ func draw_tower_reward_pick(
 		choices,
 		rects
 	)
+	MetaPerf.finish("renderer.absorption_stats", reward_part_start)
 	var continue_rect := _get_rect2(view_model.get("continue_rect", Rect2()))
 	var continue_fill := (
 		Color(0.34, 0.12, 0.08, 0.96 * alpha)
@@ -5337,6 +5351,7 @@ static func get_card_medallion_geometry(rect: Rect2) -> Dictionary:
 
 
 func _draw_card(canvas: CanvasItem, choice: Dictionary, rect: Rect2, selected: bool, animation_time: float, icon_renderer: Object, selection_blend: float = 0.0, paper_variant: int = 0) -> void:
+	var card_part_start := MetaPerf.begin()
 	# The hit target remains the stable layout rect. Only the painted card lifts and
 	# grows, so mouse/keyboard ownership cannot drift during the 160 ms transition.
 	var visual_scale: float = 1.0 + CARD_SELECTION_SCALE * selection_blend
@@ -5368,6 +5383,8 @@ func _draw_card(canvas: CanvasItem, choice: Dictionary, rect: Rect2, selected: b
 		canvas.draw_rect(rect.grow(7.0), jade_glow, false, 2.0)
 	_draw_character_outer_glow(canvas, rect, str(choice.get("character_restriction", "")), alpha * 0.42, pulse)
 
+	MetaPerf.finish("card.glow", card_part_start)
+	card_part_start = MetaPerf.begin()
 	var paper_rect: Rect2 = RuntimePerkTraditionalChrome.draw_card_base(
 		canvas,
 		rect,
@@ -5381,6 +5398,8 @@ func _draw_card(canvas: CanvasItem, choice: Dictionary, rect: Rect2, selected: b
 	)
 	_draw_character_edge(canvas, rect.grow(-3.0), str(choice.get("character_restriction", "")), alpha * 0.46, pulse)
 
+	MetaPerf.finish("card.base_border", card_part_start)
+	card_part_start = MetaPerf.begin()
 	var medallion: Dictionary = get_card_medallion_geometry(rect)
 	var icon_size: float = float(medallion.get("icon_size", 56.0))
 	var icon_center: Vector2 = medallion.get("center", rect.get_center())
@@ -5402,6 +5421,8 @@ func _draw_card(canvas: CanvasItem, choice: Dictionary, rect: Rect2, selected: b
 		alpha
 	)
 
+	MetaPerf.finish("card.medallion_icon", card_part_start)
+	card_part_start = MetaPerf.begin()
 	var nameplate_h: float = clamp(rect.size.y * CARD_NAMEPLATE_HEIGHT_RATIO, 27.0, 38.0)
 	var nameplate_y: float = float(medallion.get("nameplate_top", rect.position.y + rect.size.y * CARD_NAMEPLATE_TOP_RATIO))
 	var nameplate := Rect2(
@@ -5441,6 +5462,7 @@ func _draw_card(canvas: CanvasItem, choice: Dictionary, rect: Rect2, selected: b
 	# 절세무공 금빛 프레임(오너먼트)은 카드 내용 전부 위에 — 소유 그리드와 동일한 프리미엄 표현.
 	if is_mythic:
 		_draw_mythic_ornament_frame(canvas, rect, alpha, 0.9)
+	MetaPerf.finish("card.nameplate_text_finish", card_part_start)
 
 
 func _draw_unlock_showcase(canvas: CanvasItem, snapshot: Dictionary, view_size: Vector2, icon_renderer: Object) -> void:
@@ -7481,10 +7503,15 @@ func _draw_stats_band(
 	elif runtime_state.has_method("get_status_hover_mouse_pos"):
 		mouse_pos = runtime_state.get_status_hover_mouse_pos()
 	var hovering: bool = rect.has_point(mouse_pos)
+	var stats_start := MetaPerf.begin()
 	_refresh_stats_rows(owner, registry, snapshot, hovering)
+	MetaPerf.finish("stats.rows", stats_start)
 	if _stats_rows.is_empty():
 		return
+	stats_start = MetaPerf.begin()
 	var inner: Rect2 = RuntimePerkTraditionalChrome.draw_stats_ledger(canvas, rect)
+	MetaPerf.finish("stats.ledger", stats_start)
+	stats_start = MetaPerf.begin()
 	_stats_hover_row_rects.clear()
 	# _fill_hover_data는 hover된 행이 있을 때만 dict를 덮어쓴다 -- 직접 비우지
 	# 않으면 마우스가 띠 밖으로 나가도 지난 프레임 툴팁이 계속 뜬다.
@@ -7510,6 +7537,8 @@ func _draw_stats_band(
 		_stats_hover_data,
 		_stats_hover_row_rects
 	)
+	MetaPerf.finish("stats.text_rows", stats_start)
+	stats_start = MetaPerf.begin()
 	var training_preview: Dictionary = _resolve_training_stat_preview(
 		runtime_state,
 		snapshot,
@@ -7530,6 +7559,7 @@ func _draw_stats_band(
 			CharacterInfoOverlayState.UI_TEXT_SCALE,
 			training_stat_preview_alpha_at(_get_draw_msec())
 		)
+	MetaPerf.finish("stats.preview", stats_start)
 	if not _stats_hover_data.is_empty() and view_size.x > 0.0:
 		_draw_stats_row_tooltip(canvas, registry, font, mouse_pos, view_size, icon_renderer)
 
@@ -7666,6 +7696,7 @@ func _refresh_stats_rows(owner: Object, registry: Object, snapshot: Dictionary, 
 		_stats_rows_built_msec = now_msec
 		# 소스별 증감 내역은 hover 툴팁 전용이라 마우스가 띠 위에 있을 때만
 		# 조립한다(캐릭터 정보창의 hover 게이팅과 같은 이유).
+		var stat_build_start := MetaPerf.begin()
 		_stats_rows = CharacterInfoOverlayStatsPresenter.build_player_stat_rows(
 			owner,
 			registry,
@@ -7684,8 +7715,10 @@ func _refresh_stats_rows(owner: Object, registry: Object, snapshot: Dictionary, 
 			CharacterInfoOverlayState.STAT_DEBUFF_COLOR,
 			include_breakdown
 		)
+		MetaPerf.finish("stats.build_rows", stat_build_start)
 	if _stats_rows.is_empty():
 		return
+	var stat_cache_start := MetaPerf.begin()
 	CharacterInfoOverlayStatsPresenter.refresh_player_stat_cache(
 		_stats_rows,
 		CharacterInfoOverlayState.STAT_ROW_COUNT,
@@ -7699,6 +7732,7 @@ func _refresh_stats_rows(owner: Object, registry: Object, snapshot: Dictionary, 
 		_stats_value_width_size_cache,
 		_stats_value_width_font_id_cache
 	)
+	MetaPerf.finish("stats.refresh_cache", stat_cache_start)
 
 
 # 성급 금박 명패 문구의 정본.
