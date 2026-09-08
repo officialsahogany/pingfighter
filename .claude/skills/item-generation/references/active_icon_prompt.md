@@ -3,6 +3,10 @@
 Replace `[ITEM_NAME]`, `[CONCEPT]`, `[ACCENT_COLOR]` before sending to
 Gemini MCP. See `SKILL.md` §4 for the rules behind this prompt.
 
+For an existing asset, apply the collection manifest's landed size exceptions
+before using this new-asset template. Fate Yut (`mystic_dice`) remains 32px;
+this template does not authorize converting it back to 256px.
+
 ```
 Premium high-fidelity Korean-fantasy game item icon for
 "[ITEM_NAME]" — [CONCEPT].

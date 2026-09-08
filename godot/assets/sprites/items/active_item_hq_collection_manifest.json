@@ -1,0 +1,70 @@
+{
+  "collection": "active_item_hq_v1",
+  "style": "premium hand-painted Korean-fantasy active-item object isolated directly on transparency without a shared tray or border",
+  "source_size": [1024, 1024],
+  "production_size": [256, 256],
+  "production_size_exceptions": {
+    "mystic_dice": {
+      "production_size": [32, 32],
+      "reason": "Landed Fate Yut restoration; retained by user decision on 2026-09-08. Re-transition requires a separate user decision.",
+      "decision_commit": "b67f8ca5cad8ffed7c5656eaceb0a37d4d6899fd",
+      "owner_contract": "docs/mystic_dice_paljja_yut_rebrand_codex_handoff.md",
+      "verification": "res://tests/mystic_dice_active_item_smoke.gd",
+      "visual_qa": "godot/tools/run_mystic_dice_active_item_icon_qa.ps1"
+    }
+  },
+  "runtime_readability_sizes": [24, 36, 42],
+  "alpha_contract": "straight RGBA with transparent outer corners",
+  "retired_exclusions": ["strange_vial"],
+  "unlanded_candidates": {
+    "grenade": {
+      "candidate_path": "res://assets/sprites/items/grenade_icon_hq_v1.png",
+      "runtime_path": "res://assets/sprites/items/pokhwatan_icon_imagegen_v1.png",
+      "reason": "Untracked candidate, not promoted. The landed catalog uses Pokhwatan artwork. Candidate presence is optional and never proves registration."
+    }
+  },
+  "non_active_assets": {
+    "lucky_pouch": {
+      "usage": "Tower shop capsule option icon; not an active inventory item",
+      "owner": "res://scripts/hud/runtime_perk_overlay_renderer.gd",
+      "production_size": [256, 256],
+      "verification": "res://tests/feedback17_y_approved_icon_wiring_smoke.gd"
+    }
+  },
+  "items": [
+    "gauge_charge",
+    "lingpet_spirit_water",
+    "lingpet_egg",
+    "life_elixir",
+    "ammo_box",
+    "doping_potion",
+    "vitamin_pill",
+    "aipill",
+    "pandora_box",
+    "mystic_dice",
+    "lucky_pouch",
+    "flare",
+    "tear_gas",
+    "dynamite",
+    "molotov",
+    "stopwatch",
+    "magnet_field",
+    "long_boost",
+    "regeneration_potion",
+    "holy_barrier",
+    "dash_boost",
+    "wall",
+    "trampoline",
+    "campfire",
+    "boomerang",
+    "boomerang_metal",
+    "banana",
+    "soap",
+    "spider_mine",
+    "elixir_of_mastery",
+    "milk_bottle",
+    "cheddar_cheese",
+    "camembert_cheese",
+    "emmental_cheese"
+  ]
+}

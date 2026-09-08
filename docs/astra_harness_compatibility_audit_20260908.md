@@ -78,16 +78,26 @@ HUD SKILL 두 파일의 해시는 일치했다.
 [아이템 매니페스트](../godot/assets/sprites/items/active_item_hq_collection_manifest.json)는
 1024px 생성 원본·256px RGBA·회화적 한국 판타지 스타일을 선언하며,
 [액티브 카탈로그](../godot/scripts/items/active_item_catalog.gd)도 `hq_v1` 경로를
-직접 사용한다. hq_v1 PNG 35장 중 34장이 매니페스트에 등록되어 있고 결손은
-없다. 미등록 1장(`lucky_pouch_icon_hq_v1.png`)은 256×256 RGBA 규격을 지킨다.
-반면 **등록 항목 중** `mystic_dice_icon_hq_v1.png` 한 건이 32×32 RGBA로
-매니페스트의 `production_size [256,256]`를 위반한다. 따라서 미등록 문제와
-등록 항목의 규격 위반은 서로 다른 파일에서 발생한다.
+직접 사용한다. 최초 조사에서 디스크의 hq_v1 PNG는 35장, 미추적 매니페스트의
+등록은 34개였다. 그러나 **추적된 PNG 34장과 매니페스트 34개는 구성원이
+다르다.** 다음 구분은 후속 Git 이력 확인과 사용자 정정을 반영한다.
+
+| 대상 | 조사 시점 상태 | 정합 결손의 귀속 |
+| --- | --- | --- |
+| `mystic_dice` | 커밋된 32px PNG와 전용 검사·QA | 착지된 예외를 미추적 매니페스트가 기록하지 않음 |
+| `lucky_pouch` | 커밋된 256px PNG | 미추적 매니페스트의 등록 누락 |
+| `grenade_icon_hq_v1.png` | 미추적 후보 | 출하 목록에 혼입; 별도 착지 판단 필요 |
+
+팔자윷은 `b67f8ca5c`에서 32px로 **복원**됐으며 전용 스모크와 QA 래퍼가
+함께 착지했다. 복원 사유는 커밋 본문에 없으므로 추측하지 않는다.
+이는 대등한 두 계약의 충돌이나 출하된 PNG의 규격 위반이 아니다.
+미추적 명세와 검사가 착지된 예외를 누락한 것이다.
 
 `retired_exclusions`의 `strange_vial`은 대응하는 `strange_vial_icon_hq_v1.png`의
-부재와 일치하므로 결함이 아니다. 새 제작 기준의 채택은 확인되지만 기존
-자산 전환은 완료되지 않았다. 그 근거는 미등록 잔재의 크기가 아니라 등록
-항목 자체의 계약 위반이다. 이번 조사에서 매니페스트나 자산은 수정하지 않았다.
+부재와 일치하므로 결함이 아니다. 새 제작 기준의 채택은 추적된 HQ PNG
+34장 중 33장이 256px라는 사실로 뒷받침된다. 팔자윷의 의도된 예외를
+전환 미완료 결함으로 계산하지 않는다. 이 절은 조사 시점 상태이며, 명세와
+검사의 후속 수정은 §6에 구분한다.
 
 사본에만 남은 내용도 세 스킬 트리의 Markdown 전체를 한 번 비교했다.
 UTF-8 BOM·줄바꿈·행 끝 공백을 정규화하고, 삭제/교체된 사본 측 행만 세었다.
@@ -291,31 +301,67 @@ PID 424242는 fixture의 가상 값이다. 실제 Godot를 실행한 결과가 �
   권한에서 검증했다. Godot 런타임·렌더·성능 A/B는 이 하네스 변경의
   검사로 실행하지 않았으며, 시간·토큰 개선율은 아직 주장하지 않는다.
 
-### 자산 후속 조사: 목록 누락과 서로 충돌하는 계약
+### 자산 후속 정정: 착지된 결정과 미추적 WIP의 권한 구분
 
 `lucky_pouch`의 실제 소유자는
 `runtime_perk_overlay_renderer.gd`의 `SHOP_LUCKY_POUCH_ICON_PATH`,
 `_prewarm_shop_lucky_pouch_icon()`, `content_kind == "capsule"` 표시 경로다.
 `feedback17_y_approved_icon_wiring_smoke.gd`도 이 상점 그림을 검증한다.
-따라서 액티브 `items` 목록에 추가하지 않고, 매니페스트의
-`non_active_assets`에 상점 전용 용도·소유자·256px 규격·검사 경로를 명시하는
-수정안을 작성했다. PNG나 런타임 코드는 바꾸지 않았다.
+매니페스트 `items`에 등록하고 `non_active_assets`로 상점 전용 용도·소유자·
+256px 규격·검사 경로를 명시했다. 여기서 `items`는 PNG 자산 등록이며,
+상점 그림을 액티브 인벤토리 아이템으로 새로 생성한다는 뜻이 아니다.
 
 팔자윷은 추가 조사에서 기존의 명시적 32px 계약을 발견했다.
 `docs/mystic_dice_paljja_yut_rebrand_codex_handoff.md` §2.1과
 `b67f8ca5cad8ffed7c5656eaceb0a37d4d6899fd`의
 `fix(item): restore Fate Yut 32px icon contract`가 그 근거다.
 현재 `mystic_dice_active_item_smoke.gd`는 임포트된 텍스처 크기가 아니라
-실제 PNG 바이트를 읽어 32×32를 요구한다. 반면 미커밋
-`active_item_hq_icon_collection_smoke.gd`와 매니페스트는 일괄 256×256을
-요구한다. 두 테스트를 현재 상태에서 동시에 만족할 수 없다.
+실제 PNG 바이트를 읽어 32×32를 요구한다. 일괄 256px를 요구하던
+매니페스트와 컬렉션 스모크는 모두 미추적이었다. 앞서 이를 대등한 선택지로
+제시한 설명은 잘못됐다. 사용자는 2026-09-08에 **32px 예외 유지**와
+매니페스트·컬렉션 검사 수정 방향을 명시했다. PNG, 전용 32px 단언,
+전용 QA 래퍼는 그대로 보존한다. 미추적 WIP가 착지된 복원 결정을
+무효화하지 않도록 스킬과 프롬프트에도 예외 우선 경로를 연결했다.
 
-따라서 최초의 "매니페스트 일괄 계약 위반" 관찰은 맞지만, 이것만으로
-32px 그림이 실수라고 결론 내릴 수 없다. 현재 승인 그림을 유지하며 근거가
-있는 예외를 명시할지, 256px로 전환하고 전용 검사·렌더까지 갱신할지 사용자
-선택을 요청했다. 그 선택 전에는 그림과 32px 테스트를 변경하지 않는다.
+`grenade`는 현재 HEAD의 `ActiveItemCatalog.GRENADE_ICON_PATH`가 이미
+`res://assets/sprites/items/pokhwatan_icon_imagegen_v1.png`를 사용하고,
+`active_item_pokhwatan_rebrand_smoke.gd`에도 그 경로가 명시돼 있다.
+미추적 HQ 후보를 이번에 승격할 근거가 없으므로 등록에서 제외하고
+`unlanded_candidates`에 현재 출하 경로와 함께 기록했다. 후보 파일은 삭제하지
+않고 미추적 WIP로 보존한다. 후보가 없는 깨끗한 체크아웃에서도 검사가
+성립해야 하며, 후보의 존재 자체는 등록·착지 근거가 아니다.
 
-현재 매니페스트와 HQ 전체 smoke는 미커밋 파일이다. PNG 35개 중
-`grenade_icon_hq_v1.png` 한 개도 미추적이므로, 자산 계약을 착지할 때는
-그 의존성을 함께 검토해야 한다. 하네스 두 커밋의 완료를 자산 전환 완료로
-보고하지 않는다. `strange_vial`의 은퇴와 HQ PNG 부재는 계속 일치한다.
+최종 등록 대상은 **추적된 HQ PNG 34장과 동일한 집합**이다. 구성은
+256px 33장과 팔자윷 32px 1장이며, 상점용 `lucky_pouch`가 포함된다.
+`strange_vial`의 은퇴와 HQ PNG 부재는 계속 일치한다.
+
+### 자산 명세·검사 검증 결과
+
+- 수정 전 컬렉션 스모크는 exit 1, `PASS=0 FAIL=1 TOTAL=1`이었다.
+  팔자윷을 256px로 요구했고 32px 이미지의 255번 좌표를 읽는 경계 오류를
+  냈으며, 폭화탄의 착지된 아이콘 경로도 낡은 HQ 후보 경로로 오판했다.
+- 수정 후 팔자윷 예외 키를 임시로 제거한 반증은 실제 PNG 32px와 기본
+  256px의 불일치를 검출해 exit 1로 실패했다. `lucky_pouch` 등록을 제거한
+  반증도 등록 수·상점 자산 등록·미등록 PNG 검사에서 exit 1로 실패했다.
+  각 반증 후 원래 명세를 복구했다.
+- 최종 focused wrapper는 컬렉션, 팔자윷 전용, 승인 아이콘 배선의 3개
+  스모크에서 `PASS=3 FAIL=0 TOTAL=3`, exit 0을 기록했다.
+- 변경한 컬렉션 `.gd`의 focused warning scan과 정상 종료 마커를 요구하는
+  headless load가 exit 0으로 통과했다. 전체 하네스, 미러 64개 파일 비교,
+  생성기 행동 테스트 10개, item 스킬 형식 검사도 통과했다.
+- 컬렉션 스모크를 CI와 pre-push의 동일 위치에 추가했다. 명세·스모크·UID와
+  두 호출부는 함께 착지하며, 스모크 파일명으로 nightly 전체 수집에도 포함된다.
+- 불변 Git 트리의 focused 인벤토리 검사는 변경 전 HEAD `4169984c9`에서
+  440개 중 8개 누락, 이번 스테이징 트리에서 441개 중 **같은 8개 누락**으로
+  exit 1이었다. 두 목록의 순서는 일치하고 새 컬렉션 스모크는 트리에 있다.
+  기존 결손은 `battle_fx_map_boundary`, `battle_fx_scope_contract`,
+  `character_select_live2d_touch_cursor`, `mika_hanmiryang_fullmotion_runtime`,
+  `mika_hanmiryang_max_idle_runtime`, `serin_chest_click_runtime`,
+  `serin_click_runtime`, `serin_max_idle_runtime`의 각 `_smoke.gd`다.
+  이들 WIP를 이번 커밋에 흡수하지 않았으며, 전체 CI가 통과했다고 보고하지 않는다.
+- 별도 보조 확인인 `active_item_pokhwatan_rebrand_smoke.gd`는 영문 툴팁
+  설명 단언 한 건에서 실패했다. 이 작업은 해당 런타임·번역·테스트를
+  수정하지 않았으며, 그 실패를 해결했다고 보고하지 않는다.
+- 어떤 PNG도 교체하지 않았고, 기존 팔자윷 전용 32px 검사와 전용 Vulkan
+  QA 래퍼도 그대로 보존했다. 이번 명세 정리에서 새로운 렌더나 성능 A/B를
+  실행했다고 주장하지 않는다.

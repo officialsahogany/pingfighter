@@ -274,6 +274,15 @@ master**, not the legacy 32 px pixel-art rule. Generate at 1024 px and
 ship a 256 × 256 transparent production PNG. The game downsizes that
 master into 42 px battle slots and smaller compact surfaces.
 
+For existing assets, first read
+`godot/assets/sprites/items/active_item_hq_collection_manifest.json`.
+Its `production_size_exceptions` preserve landed decisions: Fate Yut
+(`mystic_dice`) remains 32 × 32 following restoration commit `b67f8ca5c`.
+The general 256 px rule does not authorize reversing that decision.
+Re-transition requires a separate user instruction. Registered shop-only
+assets are identified by `non_active_assets`; `unlanded_candidates` are
+not production registrations or permission to replace current catalog art.
+
 Active items share one premium Korean-fantasy presentation language:
 
 - a clearly identifiable usable object in front;
