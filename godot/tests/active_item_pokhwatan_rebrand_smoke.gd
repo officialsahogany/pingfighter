@@ -76,8 +76,14 @@ func _verify_localization() -> void:
 		LanguageSettings.set_language(language)
 		_expect(str(catalog.build_item_by_name("grenade").get("display_name", "")) == expected_name, "%s catalog should localize Pokhwatan" % language)
 	LanguageSettings.set_language(LanguageSettings.LANGUAGE_ENGLISH)
-	_expect(str(catalog.build_item_by_name("grenade").get("description", "")) == str(LanguageSettings.ACTIVE_ITEM_DESCRIPTION_EN["grenade"]), "English Pokhwatan tooltip should use the localized active-item description")
-	_expect(str(LanguageSettings.ACTIVE_ITEM_DESCRIPTION_EN["grenade"]).find("talisman") < 0, "English Pokhwatan tooltip should remove the old talisman theme")
+	var description := str(catalog.build_item_by_name("grenade").get("description", ""))
+	# The effective map may include locale overrides on top of the English fallback.
+	var descriptions := LanguageSettings._get_active_item_description_map(LanguageSettings.LANGUAGE_ENGLISH)
+	_expect(descriptions.has("grenade") and description == str(descriptions["grenade"]), "English Pokhwatan tooltip should use the effective localized active-item description")
+	var normalized := description.to_lower()
+	for required_word: String in ["iron", "gunpowder", "stuns", "boss", "radius"]:
+		_expect(normalized.contains(required_word), "English Pokhwatan tooltip should describe %s" % required_word)
+	_expect(not normalized.contains("talisman"), "English Pokhwatan tooltip should remove the old talisman theme")
 
 
 func _verify_runtime_consumers() -> void:
