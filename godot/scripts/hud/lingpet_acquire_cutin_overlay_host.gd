@@ -19,6 +19,7 @@ extends RefCounted
 # their explicit compatibility overrides.
 
 const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 var _boot_pet_asset_paths: Array[String] = []
 
@@ -499,11 +500,11 @@ func _sync_assets_for_pet(pet_id: String) -> void:
 	var normalized := pet_id.strip_edges().to_lower()
 	if normalized == "" or not LingpetCatalog.has_pet(normalized):
 		normalized = DEFAULT_PET_ID
+	_title_text = LanguageSettings.translate_text(LingpetCatalog.get_display_name(normalized))
 	if normalized == _asset_pet_id:
 		_refresh_deferred_cutin_sheets(normalized)
 		return
 	_asset_pet_id = normalized
-	_title_text = LingpetCatalog.get_display_name(normalized)
 	# Static, anim, and dismiss textures are all pulled from the threaded prewarm
 	# cache. If a texture is not ready yet, the early portal/data restore frames
 	# keep animating instead of forcing a synchronous PNG decode on the draw path.
@@ -1048,11 +1049,11 @@ func _draw_dismiss_spray(canvas: CanvasItem, origin: Vector2, view_size: Vector2
 
 
 func _draw_dismiss_title(canvas: CanvasItem, view_size: Vector2, out_fade: float) -> void:
-	var title_size_px: int = int(view_size.y * 0.072)
-	var title_dim: Vector2 = TITLE_FONT.get_string_size(_title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size_px)
+	var title_size_px: int = _fit_copy_size(_title_text, int(view_size.y * 0.072), view_size.x * 0.88)
+	var title_dim: Vector2 = _copy_font().get_string_size(_title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size_px)
 	var title_pos := Vector2((view_size.x - title_dim.x) * 0.5, view_size.y * 0.80)
-	canvas.draw_string(TITLE_FONT, title_pos + Vector2(2, 2), _title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size_px, Color(0.0, 0.05, 0.10, 0.55 * out_fade))
-	canvas.draw_string(TITLE_FONT, title_pos, _title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size_px, Color(TITLE_COLOR.r, TITLE_COLOR.g, TITLE_COLOR.b, out_fade))
+	canvas.draw_string(_copy_font(), title_pos + Vector2(2, 2), _title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size_px, Color(0.0, 0.05, 0.10, 0.55 * out_fade))
+	canvas.draw_string(_copy_font(), title_pos, _title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size_px, Color(TITLE_COLOR.r, TITLE_COLOR.g, TITLE_COLOR.b, out_fade))
 
 
 func _draw_art_static(
@@ -1460,24 +1461,25 @@ func _draw_title(canvas: CanvasItem, view_size: Vector2, progress: float) -> voi
 	if alpha <= 0.0:
 		return
 
-	var title_size_px: int = int(view_size.y * 0.072)
-	var title_dim: Vector2 = TITLE_FONT.get_string_size(_title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size_px)
+	var title_size_px: int = _fit_copy_size(_title_text, int(view_size.y * 0.072), view_size.x * 0.88)
+	var title_dim: Vector2 = _copy_font().get_string_size(_title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size_px)
 	var slide: float = lerpf(view_size.y * 0.04, 0.0, appear)
 	var title_pos := Vector2(
 		(view_size.x - title_dim.x) * 0.5,
 		view_size.y * 0.80 + slide
 	)
-	canvas.draw_string(TITLE_FONT, title_pos + Vector2(2, 2), _title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size_px, Color(0.0, 0.05, 0.10, 0.55 * alpha))
-	canvas.draw_string(TITLE_FONT, title_pos, _title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size_px, Color(TITLE_COLOR.r, TITLE_COLOR.g, TITLE_COLOR.b, alpha))
+	canvas.draw_string(_copy_font(), title_pos + Vector2(2, 2), _title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size_px, Color(0.0, 0.05, 0.10, 0.55 * alpha))
+	canvas.draw_string(_copy_font(), title_pos, _title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size_px, Color(TITLE_COLOR.r, TITLE_COLOR.g, TITLE_COLOR.b, alpha))
 
-	var sub_size_px: int = int(view_size.y * 0.032)
-	var sub_dim: Vector2 = TITLE_FONT.get_string_size(SUBTITLE_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size_px)
+	var subtitle := LanguageSettings.translate_text(SUBTITLE_TEXT)
+	var sub_size_px: int = _fit_copy_size(subtitle, int(view_size.y * 0.032), view_size.x * 0.90)
+	var sub_dim: Vector2 = _copy_font().get_string_size(subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size_px)
 	var sub_pos := Vector2(
 		(view_size.x - sub_dim.x) * 0.5,
 		title_pos.y + title_dim.y * 0.78
 	)
-	canvas.draw_string(TITLE_FONT, sub_pos + Vector2(1, 1), SUBTITLE_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size_px, Color(0.0, 0.05, 0.10, 0.5 * alpha))
-	canvas.draw_string(TITLE_FONT, sub_pos, SUBTITLE_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size_px, Color(0.86, 0.97, 1.0, 0.92 * alpha))
+	canvas.draw_string(_copy_font(), sub_pos + Vector2(1, 1), subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size_px, Color(0.0, 0.05, 0.10, 0.5 * alpha))
+	canvas.draw_string(_copy_font(), sub_pos, subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size_px, Color(0.86, 0.97, 1.0, 0.92 * alpha))
 
 
 func _draw_flash(canvas: CanvasItem, view_size: Vector2, progress: float) -> void:
@@ -1498,12 +1500,23 @@ func _draw_dismiss_hint(canvas: CanvasItem, view_size: Vector2, progress: float)
 	if progress < HOLD_PROGRESS:
 		return
 	var pulse: float = 0.55 + 0.45 * sin(float(Time.get_ticks_msec()) * 0.006)
-	var hint_text := "클릭하여 계속"
+	var hint_text := LanguageSettings.translate_text("클릭하여 계속")
 	var hint_size_px: int = int(view_size.y * 0.028)
-	var hint_dim: Vector2 = TITLE_FONT.get_string_size(hint_text, HORIZONTAL_ALIGNMENT_LEFT, -1, hint_size_px)
+	var hint_dim: Vector2 = _copy_font().get_string_size(hint_text, HORIZONTAL_ALIGNMENT_LEFT, -1, hint_size_px)
 	var hint_pos := Vector2(
 		(view_size.x - hint_dim.x) * 0.5,
 		view_size.y * 0.93
 	)
-	canvas.draw_string(TITLE_FONT, hint_pos + Vector2(1, 1), hint_text, HORIZONTAL_ALIGNMENT_LEFT, -1, hint_size_px, Color(0.0, 0.05, 0.10, 0.45 * pulse))
-	canvas.draw_string(TITLE_FONT, hint_pos, hint_text, HORIZONTAL_ALIGNMENT_LEFT, -1, hint_size_px, Color(0.92, 1.0, 1.0, 0.5 + 0.45 * pulse))
+	canvas.draw_string(_copy_font(), hint_pos + Vector2(1, 1), hint_text, HORIZONTAL_ALIGNMENT_LEFT, -1, hint_size_px, Color(0.0, 0.05, 0.10, 0.45 * pulse))
+	canvas.draw_string(_copy_font(), hint_pos, hint_text, HORIZONTAL_ALIGNMENT_LEFT, -1, hint_size_px, Color(0.92, 1.0, 1.0, 0.5 + 0.45 * pulse))
+
+
+func _copy_font() -> Font:
+	return TITLE_FONT if LanguageSettings.get_language() == "ko" else ThemeDB.fallback_font
+
+
+func _fit_copy_size(text: String, preferred: int, width: float) -> int:
+	var size := preferred
+	while size > 14 and _copy_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x > width:
+		size -= 1
+	return size

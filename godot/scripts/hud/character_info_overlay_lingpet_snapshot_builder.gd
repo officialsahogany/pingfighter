@@ -9,12 +9,12 @@ const LingpetGuardianStarPresentation := preload(
 
 static func _get_display_name(lingpet_id: String) -> String:
 	if LingpetCatalog.has_pet(lingpet_id):
-		return LingpetCatalog.get_display_name(lingpet_id)
+		return LanguageSettings.translate_text(LingpetCatalog.get_display_name(lingpet_id))
 	match lingpet_id:
 		"maribo":
-			return "마리보"
+			return LanguageSettings.translate_text("마리보")
 		"":
-			return "수호령"
+			return LanguageSettings.translate_text("수호령")
 		_:
 			return lingpet_id
 
@@ -199,7 +199,7 @@ static func build_panel_snapshot(owner: Object, safe_owner_get: Callable, hatch_
 				"guardian_quality_score": float(safe_owner_get.call(owner, "lingpet_guardian_quality_score", safe_owner_get.call(owner, "ringpet_guardian_quality_score", 0.0))),
 				"guardian_star_rating": int(safe_owner_get.call(owner, "lingpet_guardian_star_rating", safe_owner_get.call(owner, "ringpet_guardian_star_rating", 1))),
 				"subtitle": LanguageSettings.translate_text("동행 중"),
-				"body": str(safe_owner_get.call(owner, "lingpet_effect_text", "수호령 효과는 다음 단계에서 연결됩니다.")),
+				"body": LanguageSettings.translate_text(str(safe_owner_get.call(owner, "lingpet_effect_text", LingpetCatalog.get_effect_text(lingpet_id)))),
 				"gauge_gain_bonus_pct": float(safe_owner_get.call(owner, "lingpet_gauge_gain_bonus_pct", safe_owner_get.call(owner, "ringpet_gauge_gain_bonus_pct", catalog_gauge_bonus))),
 				"companion_player_speed_bonus_pct": float(safe_owner_get.call(owner, "lingpet_player_speed_bonus_pct", safe_owner_get.call(owner, "ringpet_player_speed_bonus_pct", catalog_player_speed_bonus))),
 				"companion_starpoint_tracking_chance_pct": float(safe_owner_get.call(owner, "lingpet_starpoint_tracking_chance_pct", safe_owner_get.call(owner, "ringpet_starpoint_tracking_chance_pct", catalog_starpoint_tracking_chance))),

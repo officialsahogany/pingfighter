@@ -267,7 +267,7 @@ static func format_result_feedback(
 	var localized := localize_candidate(candidate)
 	var label := str(localized.get("label", copy.get("name", "Guardian Enhancement")))
 	var kind := str(detail.get("kind", ""))
-	var skill_name := str(detail.get("skill_display_name", "")).strip_edges()
+	var skill_name := LanguageSettings.translate_text(str(detail.get("skill_display_name", "")).strip_edges())
 	if kind == "skill_level" and skill_name != "":
 		return str(copy.get("result_level", "{name} {before} → {after}")).format({
 			"name": skill_name,
@@ -277,10 +277,16 @@ static func format_result_feedback(
 	if kind == "skill_unlock" and skill_name != "":
 		return str(copy.get("result_unlock", "Unlocked {name}")).format({"name": skill_name})
 	if kind == "stat" and float(detail.get("stat_amount", 0.0)) > 0.0:
+		var amount_text := _format_amount(float(detail.get("stat_amount", 0.0)))
+		var unit_text := _result_unit(str(detail.get("stat_unit", "")), copy)
+		# Duration candidate labels already contain their +5 second value in every
+		# locale. Reuse that complete label instead of rendering "+5 sec" twice.
+		if label.find("+%s%s" % [amount_text, unit_text]) >= 0:
+			return label
 		return str(copy.get("result_amount", "{label} +{amount}{unit}")).format({
 			"label": label,
-			"amount": _format_amount(float(detail.get("stat_amount", 0.0))),
-			"unit": _result_unit(str(detail.get("stat_unit", "")), copy),
+			"amount": amount_text,
+			"unit": unit_text,
 		})
 	return str(copy.get("result_acquired", "Gained {label}")).format({"label": label})
 

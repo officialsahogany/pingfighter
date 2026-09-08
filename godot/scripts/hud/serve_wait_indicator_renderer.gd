@@ -58,15 +58,15 @@ func _draw_player_serve(
 	var serve_rect: Rect2 = _draw_text_centered(canvas, center, serve_label, SERVE_FONT_SIZE, Color.WHITE)
 	_draw_accent_line(canvas, width, serve_rect, accent_color)
 
-	var info_text := "Manual serve"
+	var info_text := LanguageSettings.translate_text("수동 서브 · SPACE / 클릭 / A·X·RT")
 	if serve_timer >= 1.0:
 		var remaining: int = int(max(0.0, ceil(PLAYER_AUTO_SERVE_DELAY - serve_timer)))
 		if remaining > 0:
-			info_text = "SPACE (%ds)" % remaining
+			info_text = LanguageSettings.translate_text("%d초 후 자동 서브") % remaining
 		else:
-			info_text = "Auto serve"
+			info_text = LanguageSettings.translate_text("자동 서브")
 	var info_color := Color(0.78, 0.78, 0.78)
-	if info_text == "Auto serve":
+	if serve_timer >= PLAYER_AUTO_SERVE_DELAY:
 		info_color = Color(1.0, 1.0, 0.39)
 	_draw_text_centered(canvas, Vector2(width * 0.5, serve_rect.position.y + serve_rect.size.y + 20.0), info_text, INFO_FONT_SIZE, info_color)
 
@@ -183,12 +183,18 @@ func _draw_text_centered(
 	text: String,
 	font_size: int,
 	color: Color,
-	shadow_alpha: float = 1.0
+	shadow_alpha: float = 1.0,
+	font_override: Font = null
 ) -> Rect2:
 	text = LanguageSettings.translate_text(text)
-	var font: Font = SERVE_FONT if SERVE_FONT != null else ThemeDB.fallback_font
+	var font: Font = font_override if font_override != null else SERVE_FONT
+	if font == null:
+		font = ThemeDB.fallback_font
 	if font == null:
 		return Rect2(center, Vector2.ZERO)
+	var max_width := maxf(120.0, center.x * 2.0 - 96.0)
+	while font_size > 14 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x > max_width:
+		font_size -= 1
 	var text_size: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
 	var baseline := Vector2(center.x - text_size.x * 0.5, center.y + text_size.y * 0.35)
 	for offset in [Vector2(-1.0, 0.0), Vector2(1.0, 0.0), Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(2.0, 2.0)]:

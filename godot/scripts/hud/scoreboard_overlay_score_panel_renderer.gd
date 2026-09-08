@@ -1,5 +1,6 @@
 extends RefCounted
 
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const SCOREBOARD_FONT: Font = preload("res://assets/fonts/NanumSquareB.ttf")
 const ScoreboardTopMiniDigitAtlasRenderer := preload("res://scripts/hud/scoreboard_top_mini_digit_atlas_renderer.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
@@ -654,16 +655,20 @@ func _draw_water_drops(
 		)
 
 
+func _reward_caption_font() -> Font:
+	return SCOREBOARD_FONT if LanguageSettings.get_language() == "ko" else ThemeDB.fallback_font
+
+
 func _draw_reward_caption(
 	canvas: CanvasItem,
 	center: Vector2,
 	board_height: float,
 	alpha: float
 ) -> void:
-	var font: Font = SCOREBOARD_FONT if SCOREBOARD_FONT != null else ThemeDB.fallback_font
+	var font: Font = _reward_caption_font()
 	if font == null:
 		return
-	var text := "무혼 획득!"
+	var text := LanguageSettings.translate_text("무혼 획득!")
 	var font_size: int = int(clampf(roundf(board_height * 0.052), 17.0, 21.0))
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
 	var baseline := Vector2(

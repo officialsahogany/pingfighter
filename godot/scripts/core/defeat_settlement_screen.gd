@@ -6,6 +6,7 @@ const ActiveItemCatalog := preload("res://scripts/items/active_item_catalog.gd")
 const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const RuntimePerkCatalog := preload("res://scripts/characters/runtime_perk_catalog.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const TextUtils := preload("res://scripts/hud/character_info_overlay_text_utils.gd")
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
 
 const BUTTON_SIZE := Vector2(190.0, 42.0)
@@ -82,7 +83,7 @@ func draw(canvas: CanvasItem, _owner: Object, _registry: Object, view_size: Vect
 	canvas.draw_rect(Rect2(panel_rect.position, Vector2(panel_rect.size.x, 4.0)), Color(0.96, 0.34, 0.24, 0.80))
 
 	_draw_centered_text(canvas, font, "도전 종료", panel_rect.position + Vector2(panel_rect.size.x * 0.5, 46.0), 31, Color(1.0, 0.94, 0.90, 0.98))
-	_draw_centered_text(canvas, font, "이번 링피아 여정의 기록입니다", panel_rect.position + Vector2(panel_rect.size.x * 0.5, 78.0), 15, Color(0.88, 0.76, 0.72, 0.88))
+	_draw_centered_text(canvas, font, "이번 도전의 기록입니다", panel_rect.position + Vector2(panel_rect.size.x * 0.5, 78.0), 15, Color(0.88, 0.76, 0.72, 0.88))
 
 	var gold: Dictionary = settlement_snapshot.get("gold", {})
 	var score: Dictionary = settlement_snapshot.get("score", {})
@@ -97,8 +98,8 @@ func draw(canvas: CanvasItem, _owner: Object, _registry: Object, view_size: Vect
 	var left_rect := Rect2(panel_rect.position + Vector2(22.0, details_y - panel_rect.position.y), Vector2((panel_rect.size.x - 58.0) * 0.5, 218.0))
 	var right_rect := Rect2(Vector2(left_rect.end.x + 14.0, left_rect.position.y), left_rect.size)
 	_draw_section(canvas, font, left_rect, "아이템", [
-		"액티브  " + _format_labels(settlement_snapshot.get("active_items", [])),
-		"패시브  " + _format_labels(settlement_snapshot.get("passive_items", [])),
+		LanguageSettings.translate_text("액티브  %s") % _format_labels(settlement_snapshot.get("active_items", [])),
+		LanguageSettings.translate_text("패시브  %s") % _format_labels(settlement_snapshot.get("passive_items", [])),
 	], line_color)
 	_draw_section(canvas, font, right_rect, "무공", [
 		_format_labels(settlement_snapshot.get("perks", [])),
@@ -108,8 +109,11 @@ func draw(canvas: CanvasItem, _owner: Object, _registry: Object, view_size: Vect
 	if not ember_summary.is_empty():
 		_draw_text(canvas, font, ember_summary, Vector2(panel_rect.position.x + 24.0, panel_rect.end.y - 106.0), 14, Color(1.0, 0.80, 0.52, 0.92), panel_rect.size.x - 48.0)
 	var cleared_text := _format_labels(stage.get("cleared_bosses", []))
-	_draw_text(canvas, font, "클리어한 보스  " + cleared_text, Vector2(panel_rect.position.x + 24.0, panel_rect.end.y - 82.0), 14, Color(0.78, 0.82, 0.90, 0.88), panel_rect.size.x - 48.0)
-	_draw_text(canvas, font, "광장의 보유 골드 %dG + 이번 도전 골드 %dG" % [int(gold.get("plaza", 0)), int(gold.get("runtime", 0))], Vector2(panel_rect.position.x + 24.0, panel_rect.end.y - 58.0), 13, Color(0.73, 0.68, 0.64, 0.82), panel_rect.size.x - 250.0)
+	_draw_text(canvas, font, LanguageSettings.translate_text("클리어한 보스  %s") % cleared_text, Vector2(panel_rect.position.x + 24.0, panel_rect.end.y - 82.0), 14, Color(0.78, 0.82, 0.90, 0.88), panel_rect.size.x - 48.0)
+	var gold_copy := LanguageSettings.translate_text("광장의 보유 골드 %dG + 이번 도전 골드 %dG") % [int(gold.get("plaza", 0)), int(gold.get("runtime", 0))]
+	var gold_lines := _wrap_summary_line(gold_copy, panel_rect.size.x - 250.0, font, 12)
+	for index in range(gold_lines.size()):
+		_draw_text(canvas, font, gold_lines[index], Vector2(panel_rect.position.x + 24.0, panel_rect.end.y - 58.0 + index * 16.0), 12, Color(0.73, 0.68, 0.64, 0.82), panel_rect.size.x - 250.0)
 
 	var button_rect := _get_button_rect(view_size)
 	canvas.draw_rect(button_rect, Color(0.22, 0.050, 0.046, 0.96))
@@ -176,7 +180,7 @@ func _build_stage_snapshot(
 	return {
 		"current_stage": stage_id,
 		"current_boss": _get_stage_boss_name(stage_id, current_variant),
-		"reached_stage_label": "스테이지 %d" % stage_id,
+		"reached_stage_label": LanguageSettings.translate_text("스테이지 %d") % stage_id,
 		"cleared_bosses": cleared,
 	}
 
@@ -348,8 +352,10 @@ func _get_stage_boss_name(stage_id: int, stage_boss_variant: String = "") -> Str
 	var entry: Dictionary = StageBossVariantCatalog.get_entry(stage_id, stage_boss_variant)
 	var display_name: String = str(entry.get("display_name", ""))
 	if display_name != "":
-		return display_name
-	return str(STAGE_BOSS_NAMES.get(stage_id, "스테이지 %d 보스" % stage_id))
+		return LanguageSettings.translate_text(display_name)
+	if STAGE_BOSS_NAMES.has(stage_id):
+		return LanguageSettings.translate_text(str(STAGE_BOSS_NAMES[stage_id]))
+	return LanguageSettings.translate_text("스테이지 %d 보스") % stage_id
 
 
 func _is_dismiss_event(event: InputEvent, view_size: Vector2) -> bool:
@@ -406,49 +412,45 @@ func _draw_section(canvas: CanvasItem, font: Font, rect: Rect2, title: String, l
 	canvas.draw_rect(rect, Color(0.35, 0.14, 0.13, 0.55), false, 1.0)
 	canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x, 2.0)), accent)
 	_draw_text(canvas, font, title, rect.position + Vector2(12.0, 27.0), 15, Color(0.95, 0.82, 0.76, 0.96), rect.size.x - 24.0)
-	var y := rect.position.y + 62.0
-	for line_value in lines:
-		var wrapped := _wrap_summary_line(str(line_value), rect.size.x - 24.0, font, 13)
-		for line in wrapped:
-			_draw_text(canvas, font, line, Vector2(rect.position.x + 12.0, y), 13, Color(0.80, 0.82, 0.88, 0.90), rect.size.x - 24.0)
-			y += 24.0
-			if y > rect.end.y - 14.0:
-				return
+	var size := 13
+	var wrapped: Array[String] = []
+	while true:
+		wrapped.clear()
+		for line_value in lines:
+			wrapped.append_array(_wrap_summary_line(str(line_value), rect.size.x - 24.0, font, size))
+		if float(wrapped.size()) * (size + 5.0) <= rect.size.y - 52.0 or size <= 10:
+			break
+		size -= 1
+	var y := rect.position.y + 51.0
+	for line in wrapped:
+		_draw_text(canvas, font, line, Vector2(rect.position.x + 12.0, y), size, Color(0.80, 0.82, 0.88, 0.90), rect.size.x - 24.0)
+		y += size + 5.0
 
 
 func _format_labels(labels_value: Variant) -> String:
 	var labels := _as_array(labels_value)
 	if labels.is_empty():
-		return "없음"
+		return LanguageSettings.translate_text("없음")
 	var visible: Array[String] = []
 	var limit := mini(labels.size(), LIST_LIMIT)
 	for index in range(limit):
-		visible.append(str(labels[index]))
+		visible.append(LanguageSettings.translate_text(str(labels[index])))
 	if labels.size() > LIST_LIMIT:
 		visible.append("+%d" % (labels.size() - LIST_LIMIT))
 	return " · ".join(visible)
 
 
 func _wrap_summary_line(text: String, width: float, font: Font, font_size: int) -> Array[String]:
-	if font == null or font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x <= width:
-		return [text]
-	var parts := text.split(" · ", false)
 	var lines: Array[String] = []
-	var current := ""
-	for part in parts:
-		var next := part if current == "" else current + " · " + part
-		if font.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x <= width:
-			current = next
-		else:
-			if current != "":
-				lines.append(current)
-			current = part
-	if current != "":
-		lines.append(current)
+	var wrapped: Array = []
+	TextUtils.append_wrapped_paragraph_lines(wrapped, text, font, font_size, width, 100, func(f: Font, value: String, size: int) -> Vector2: return f.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size))
+	for line in wrapped:
+		lines.append(str(line))
 	return lines
 
 
 func _draw_centered_text(canvas: CanvasItem, font: Font, text: String, center: Vector2, font_size: int, color: Color) -> void:
+	text = LanguageSettings.translate_text(text)
 	if font == null or text == "":
 		return
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
@@ -458,6 +460,7 @@ func _draw_centered_text(canvas: CanvasItem, font: Font, text: String, center: V
 
 
 func _draw_text(canvas: CanvasItem, font: Font, text: String, baseline: Vector2, font_size: int, color: Color, max_width: float) -> void:
+	text = LanguageSettings.translate_text(text)
 	if font == null or text == "":
 		return
 	var fit_size := _fit_font_size(font, text, font_size, max_width)

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const TextUtils := preload("res://scripts/hud/character_info_overlay_text_utils.gd")
 
 # Drawing-based confirm modal for discarding an item from the character-info
 # overlay (trash-drop). Mirrors the CharacterInfoOverlayPendulumInterior pattern:
@@ -67,7 +68,10 @@ func draw(canvas: CanvasItem, font: Font, panel_rect: Rect2, view_size: Vector2,
 	var title: String = LanguageSettings.translate_text("아이템을 버릴까요?")
 	font.draw_string(canvas.get_canvas_item(), modal_pos + Vector2(0.0, 42.0), title, HORIZONTAL_ALIGNMENT_CENTER, modal_size.x, 18, Color(1.0, 0.92, 0.92, 1.0))
 	if _item_label != "":
-		font.draw_string(canvas.get_canvas_item(), modal_pos + Vector2(0.0, 78.0), _item_label, HORIZONTAL_ALIGNMENT_CENTER, modal_size.x, 15, Color(0.95, 0.85, 0.6, 1.0))
+		var lines: Array = []
+		TextUtils.append_wrapped_paragraph_lines(lines, LanguageSettings.translate_text(_item_label), font, 15, modal_size.x - 32.0, 2, func(f: Font, value: String, size: int) -> Vector2: return f.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size))
+		for index in range(lines.size()):
+			font.draw_string(canvas.get_canvas_item(), modal_pos + Vector2(16.0, 72.0 + index * 18.0), str(lines[index]), HORIZONTAL_ALIGNMENT_CENTER, modal_size.x - 32.0, 15, Color(0.95, 0.85, 0.6, 1.0))
 
 	var button_size := Vector2(132.0, 44.0)
 	var button_y := modal_pos.y + modal_size.y - button_size.y - 18.0

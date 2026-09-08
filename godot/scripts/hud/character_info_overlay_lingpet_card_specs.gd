@@ -7,12 +7,12 @@ const LingpetCatalog := preload("res://scripts/lingpet/lingpet_catalog.gd")
 
 static func get_display_name(lingpet_id: String) -> String:
 	if LingpetCatalog.has_pet(lingpet_id):
-		return LingpetCatalog.get_display_name(lingpet_id)
+		return LanguageSettings.translate_text(LingpetCatalog.get_display_name(lingpet_id))
 	match lingpet_id:
 		"maribo":
-			return "마리보"
+			return LanguageSettings.translate_text("마리보")
 		"":
-			return "수호령"
+			return LanguageSettings.translate_text("수호령")
 		_:
 			return lingpet_id
 
@@ -115,7 +115,7 @@ static func get_skill_specs(snapshot: Dictionary, stat_buff_color: Color) -> Arr
 		specs.append({
 			"id": fallback_passive_id,
 			"title": fallback_passive_title,
-			"subtitle": "패시브 · 받아치기 +" + CharacterInfoOverlayFormatter.format_percent_text(gauge_bonus_pct),
+			"subtitle": LanguageSettings.translate_text("패시브") + " · " + LanguageSettings.translate_text("받아치기") + " +" + CharacterInfoOverlayFormatter.format_percent_text(gauge_bonus_pct),
 			"body": fallback_passive_description,
 			"color": stat_buff_color,
 			"badge": "P",
@@ -142,6 +142,11 @@ static func get_skill_specs(snapshot: Dictionary, stat_buff_color: Color) -> Arr
 			"badge": "P",
 			"icon_texture_id": str(snapshot.get("companion_passive_skill_icon_path_1", "")),
 		})
+	# Localize complete source strings before wrapping or interpolating them.
+	# Catalog/snapshot IDs, paths and numeric gameplay values remain unchanged.
+	for spec: Dictionary in specs:
+		spec["title"] = LanguageSettings.translate_text(str(spec.get("title", "")))
+		spec["body"] = LanguageSettings.translate_text(str(spec.get("body", "")))
 	return specs
 
 
@@ -192,9 +197,9 @@ static func unlock_candidate_spec(pet_id: String, choice_key: String, candidate_
 		icon_path = LingpetCatalog.get_passive_icon_path(pet_id, candidate_id)
 	return {
 		"id": candidate_id,
-		"title": title,
-		"subtitle": unlock_choice_subtitle(choice_key),
-		"body": body,
+		"title": LanguageSettings.translate_text(title),
+		"subtitle": LanguageSettings.translate_text(unlock_choice_subtitle(choice_key)),
+		"body": LanguageSettings.translate_text(body),
 		"color": accent_blue if active_choice else stat_buff_color,
 		"badge": "A" if active_choice else "P",
 		"use_card": active_choice and not str(entry.get("card_texture_path", "")).strip_edges().is_empty(),

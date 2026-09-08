@@ -1,5 +1,6 @@
 extends Control
 
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const BATTLE_SCENE_PATH := "res://scenes/main.tscn"
 const MAIN_MENU_SCENE_PATH := "res://scenes/main_menu.tscn"
 const DEFAULT_PORT := 24777
@@ -15,6 +16,7 @@ var _transitioning := false
 
 
 func _ready() -> void:
+	_localize_controls($CenterPanel)
 	if port_input != null:
 		port_input.value = DEFAULT_PORT
 	if host_button != null:
@@ -98,7 +100,7 @@ func _start_online_battle(request: Dictionary) -> void:
 		selection_state.cancel_online_match_request()
 		_transitioning = false
 		_set_controls_disabled(false)
-		_set_status("전투 씬을 열지 못했습니다. 오류 %d" % error, true)
+		_set_status(LanguageSettings.translate_text("전투 씬을 열지 못했습니다. 오류 %d") % error, true)
 
 
 func _get_port() -> int:
@@ -118,9 +120,24 @@ func _set_controls_disabled(disabled: bool) -> void:
 func _set_status(message: String, is_error: bool) -> void:
 	if status_label == null:
 		return
-	status_label.text = message
+	status_label.text = LanguageSettings.translate_text(message)
 	status_label.modulate = Color(1.0, 0.55, 0.62) if is_error else Color(0.72, 0.92, 1.0)
 
 
 func _get_selection_state() -> Node:
 	return get_node_or_null("/root/GameSelectionState")
+
+
+func _localize_controls(node: Node) -> void:
+	if node is Label:
+		var label := node as Label
+		label.text = LanguageSettings.translate_text(label.text)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	elif node is Button:
+		var button := node as Button
+		button.text = LanguageSettings.translate_text(button.text)
+	elif node is LineEdit:
+		var line_edit := node as LineEdit
+		line_edit.placeholder_text = LanguageSettings.translate_text(line_edit.placeholder_text)
+	for child in node.get_children():
+		_localize_controls(child)

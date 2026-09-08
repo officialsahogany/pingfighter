@@ -2239,10 +2239,16 @@ func _draw_locked_phase_hints(
 	for hint_variant in hints:
 		if not (hint_variant is Dictionary) or not bool((hint_variant as Dictionary).get("locked", false)):
 			continue
+		var hint_text := TowerAscentMapOverlayLocalization.text(
+			TowerAscentMapOverlayLocalization.KEY_REALM_IMMORTAL_LOCKED
+		)
+		var hint_width := minf(panel_rect.size.x - 68.0, maxf(
+			244.0, _node_modal_text_size(ThemeDB.fallback_font, hint_text, 13).x + 24.0
+		))
 		var hint_rect := Rect2(
-			panel_rect.end.x - 278.0,
+			panel_rect.end.x - 34.0 - hint_width,
 			panel_rect.position.y + 78.0,
-			244.0,
+			hint_width,
 			34.0
 		)
 		canvas.draw_rect(hint_rect, Color(SEALED, 0.78), true)
@@ -2250,9 +2256,7 @@ func _draw_locked_phase_hints(
 		canvas.draw_string(
 			ThemeDB.fallback_font,
 			hint_rect.position + Vector2(0.0, 23.0),
-			TowerAscentMapOverlayLocalization.text(
-				TowerAscentMapOverlayLocalization.KEY_REALM_IMMORTAL_LOCKED
-			),
+			hint_text,
 			HORIZONTAL_ALIGNMENT_CENTER,
 			hint_rect.size.x,
 			13,
@@ -8996,9 +9000,11 @@ func _draw_run_settlement(canvas: CanvasItem, flow: Object) -> void:
 	canvas.draw_rect(panel, CINNABAR_DARK, false, 5.0)
 	canvas.draw_rect(panel.grow(-12.0), GOLD, false, 1.5)
 	var font := ThemeDB.fallback_font
-	canvas.draw_string(font, Vector2(126.0, 137.0), str(model.get("title", "등정 종료")), HORIZONTAL_ALIGNMENT_CENTER, 508.0, 30, INK)
-	canvas.draw_string(font, Vector2(544.0, 137.0), str(model.get("floor_text", "")), HORIZONTAL_ALIGNMENT_RIGHT, 70.0, 17, CINNABAR_DARK)
-	canvas.draw_string(font, Vector2(116.0, 177.0), str(model.get("body", "")), HORIZONTAL_ALIGNMENT_CENTER, 528.0, 16, INK_SOFT)
+	var title := str(model.get("title", ""))
+	var title_size := _node_modal_fitted_font_size(font, title, 30, 508.0, 38.0)
+	canvas.draw_string(font, Vector2(126.0, 125.0), title, HORIZONTAL_ALIGNMENT_CENTER, 508.0, title_size, INK)
+	canvas.draw_string(font, Vector2(514.0, 150.0), str(model.get("floor_text", "")), HORIZONTAL_ALIGNMENT_RIGHT, 120.0, 15, CINNABAR_DARK)
+	canvas.draw_multiline_string(font, Vector2(116.0, 177.0), str(model.get("body", "")), HORIZONTAL_ALIGNMENT_CENTER, 528.0, 16, -1, INK_SOFT)
 	_draw_settlement_section(
 		canvas,
 		Rect2(116.0, 208.0, 528.0, 176.0),

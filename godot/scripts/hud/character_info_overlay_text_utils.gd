@@ -1,5 +1,8 @@
 extends RefCounted
 
+const CJK_LINE_START_PROHIBITED := "、。，．？！：；）］｝〉》」』】〕〗〙〛ー々ぁぃぅぇぉゃゅょっァィゥェォャュョッヮゎゕゖ・,.:;!?)]}"
+const CJK_LINE_END_PROHIBITED := "（［｛〈《「『【〔〖〘〚([{"
+
 
 static func wrap_text_to_width_cached(
 	font: Font,
@@ -118,11 +121,26 @@ static func split_unbroken_text_to_width(font: Font, text: String, size: int, ma
 		if chunk == "" or measured_text_width(text_size_callable, font, candidate, size) <= max_width:
 			chunk = candidate
 			continue
-		chunks.append(chunk)
-		chunk = next_character
+		var break_at := _unbroken_break_index(candidate, chunk.length())
+		chunks.append(candidate.left(break_at))
+		chunk = candidate.substr(break_at)
 	if chunk != "":
 		chunks.append(chunk)
 	return chunks
+
+
+static func _unbroken_break_index(candidate: String, preferred: int) -> int:
+	var index := preferred
+	# Move the preceding character with closing punctuation, or carry an opening
+	# bracket to its following text. The measured width stays bounded instead of
+	# hanging punctuation outside the tooltip. Tiny one-glyph widths still make
+	# progress even when a complete punctuation pair cannot physically fit.
+	while index > 1 and (
+		CJK_LINE_START_PROHIBITED.contains(candidate.substr(index, 1))
+		or CJK_LINE_END_PROHIBITED.contains(candidate.substr(index - 1, 1))
+	):
+		index -= 1
+	return index
 
 
 static func refresh_tooltip_entry_lines(

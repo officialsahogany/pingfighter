@@ -1,5 +1,8 @@
 extends RefCounted
 
+const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const TextUtils := preload("res://scripts/hud/character_info_overlay_text_utils.gd")
+
 # Kept under the shipped registry key for compatibility, but this is no longer
 # an acquisition-style cut-in. It owns only the compact Guardian Enhancement
 # result panel and the small companion reaction sheet drawn inside that panel.
@@ -448,13 +451,13 @@ func _draw_companion(
 
 func _draw_copy(canvas: CanvasItem, panel: Rect2, snapshot: Dictionary) -> void:
 	var panel_alpha := clampf(float(snapshot.get("presentation_alpha", 1.0)), 0.0, 1.0)
-	var title := "수호령 강화"
+	var title := LanguageSettings.translate_text("수호령 강화")
 	var title_size := int(clampf(panel.size.x * 0.060, 27.0, 37.0))
 	_draw_centered_text(
 		canvas,
 		title,
 		panel.position.y + panel.size.y * 0.145,
-		panel,
+		Rect2(panel.position + Vector2(panel.size.x * 0.28, 0.0), Vector2(panel.size.x * 0.44, panel.size.y)),
 		title_size,
 		_with_alpha(PAPER_COLOR, panel_alpha),
 		TITLE_FONT,
@@ -505,7 +508,7 @@ func _draw_copy(canvas: CanvasItem, panel: Rect2, snapshot: Dictionary) -> void:
 			)
 		_draw_centered_text(
 			canvas,
-			"강화 공명 중 %s" % dots,
+			LanguageSettings.translate_text("강화 공명 중 %s") % dots,
 			result_baseline,
 			copy_rect,
 			19,
@@ -532,7 +535,7 @@ func _draw_copy(canvas: CanvasItem, panel: Rect2, snapshot: Dictionary) -> void:
 	_draw_result_icon(canvas, icon_rect, detail, panel_alpha, true, stamp_scale)
 	_draw_result_feedback(
 		canvas,
-		str(snapshot.get("feedback_text", "강화 획득")),
+		LanguageSettings.translate_text(str(snapshot.get("feedback_text", "강화 획득"))),
 		result_baseline + baseline_offset,
 		copy_rect,
 		panel_alpha * reveal_progress,
@@ -614,6 +617,13 @@ func _draw_result_feedback(
 ) -> void:
 	var safe_alpha := clampf(alpha, 0.0, 1.0)
 	var font_size := _fit_font_size(text, rect.size.x, 22, 13)
+	if _body_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x > rect.size.x:
+		var lines: Array = []
+		TextUtils.append_wrapped_paragraph_lines(lines, text, _body_font(), font_size, rect.size.x, 8, func(f: Font, value: String, size: int) -> Vector2: return f.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size))
+		var start_y := baseline_y - float(lines.size() - 1) * 8.0
+		for index in range(lines.size()):
+			_draw_centered_text(canvas, str(lines[index]), start_y + index * 16.0, rect, font_size, _with_alpha(INK_COLOR, safe_alpha))
+		return
 	var accent_index := text.rfind(" +")
 	if accent_index < 0:
 		accent_index = text.find(" → ")
@@ -633,8 +643,8 @@ func _draw_result_feedback(
 		return
 	var prefix := text.substr(0, accent_index)
 	var accent := text.substr(accent_index)
-	var prefix_size := BODY_FONT.get_string_size(prefix, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
-	var accent_size := BODY_FONT.get_string_size(accent, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
+	var prefix_size := _body_font().get_string_size(prefix, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
+	var accent_size := _body_font().get_string_size(accent, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
 	var start_x := rect.position.x + (rect.size.x - prefix_size.x - accent_size.x) * 0.5
 	_draw_text_segment(
 		canvas,
@@ -654,7 +664,7 @@ func _draw_result_feedback(
 
 func _fit_font_size(text: String, max_width: float, preferred: int, minimum: int) -> int:
 	var font_size := preferred
-	while font_size > minimum and BODY_FONT.get_string_size(
+	while font_size > minimum and _body_font().get_string_size(
 		text,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1.0,
@@ -673,8 +683,8 @@ func _draw_text_segment(
 ) -> void:
 	var paper_outline := Color(PAPER_COLOR.r, PAPER_COLOR.g, PAPER_COLOR.b, color.a * 0.74)
 	for offset in [Vector2(-1.0, 0.0), Vector2(1.0, 0.0), Vector2(0.0, -1.0), Vector2(0.0, 1.0)]:
-		canvas.draw_string(BODY_FONT, position + offset, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, paper_outline)
-	canvas.draw_string(BODY_FONT, position, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, color)
+		canvas.draw_string(_body_font(), position + offset, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, paper_outline)
+	canvas.draw_string(_body_font(), position, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, color)
 
 
 func _draw_centered_text(
@@ -687,10 +697,18 @@ func _draw_centered_text(
 	font: Font = BODY_FONT,
 	shadow_color: Color = Color(0.0, 0.0, 0.0, 0.60)
 ) -> void:
+	if font == BODY_FONT:
+		font = _body_font()
+	while font_size > 12 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x > rect.size.x * 0.90:
+		font_size -= 1
 	var dim := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
 	var pos := Vector2(rect.position.x + (rect.size.x - dim.x) * 0.5, baseline_y)
 	canvas.draw_string(font, pos + Vector2(1.2, 1.4), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, shadow_color)
 	canvas.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, color)
+
+
+func _body_font() -> Font:
+	return BODY_FONT if LanguageSettings.get_language() == "ko" else ThemeDB.fallback_font
 
 
 static func _ease_out_cubic(value: float) -> float:

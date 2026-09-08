@@ -464,6 +464,12 @@ static func translate_text(text: String, fallback: String = "") -> String:
 		return _translate_korean_martial_terms(text)
 	if text.is_empty():
 		return text
+	var battle_ui_text := preload("res://scripts/core/battle_ui_localization.gd").translate_text(text, language)
+	if not battle_ui_text.is_empty():
+		return battle_ui_text
+	var guardian_text := preload("res://scripts/lingpet/lingpet_localization.gd").translate_text(text, language)
+	if not guardian_text.is_empty():
+		return guardian_text
 	if language == LANGUAGE_RUSSIAN and EXACT_TEXT_RU_OVERRIDES.has(text):
 		return str(EXACT_TEXT_RU_OVERRIDES[text])
 	if language == LANGUAGE_PORTUGUESE_BRAZIL and EXACT_TEXT_PT_BR_OVERRIDES.has(text):

@@ -113,7 +113,9 @@ func build_view_model() -> Dictionary:
 	return {
 		"title": TowerAscentSettlementLocalization.text(_settlement_title_key(clear, true_ending)),
 		"body": TowerAscentSettlementLocalization.text(_settlement_body_key(clear, true_ending)),
-		"floor_text": "%d층" % int(_state.get("floor", 0)),
+		"floor_text": TowerAscentSettlementLocalization.text(
+			TowerAscentSettlementLocalization.KEY_FLOOR, {"floor": int(_state.get("floor", 0))}
+		),
 		"lost_build_title": TowerAscentSettlementLocalization.text(
 			TowerAscentSettlementLocalization.KEY_LOST_BUILD_TITLE
 		),
@@ -135,15 +137,19 @@ static func build_lost_build_summary(
 	guardian_state: Dictionary
 ) -> Dictionary:
 	var rows: Array[String] = []
-	_append_count_row(rows, "무공", build_state.get("mugong", []))
-	_append_count_row(rows, "초식", build_state.get("chosik", []))
-	_append_count_row(rows, "액티브 아이템", build_state.get("active_items", []))
+	_append_count_row(rows, TowerAscentSettlementLocalization.KEY_MUGONG_COUNT, build_state.get("mugong", []))
+	_append_count_row(rows, TowerAscentSettlementLocalization.KEY_FORM_COUNT, build_state.get("chosik", []))
+	_append_count_row(rows, TowerAscentSettlementLocalization.KEY_ACTIVE_COUNT, build_state.get("active_items", []))
 	var mythic := _static_dictionary(build_state.get("mythic", {}))
 	if not mythic.is_empty():
-		rows.append("신화 진행 %d종" % mythic.size())
+		rows.append(TowerAscentSettlementLocalization.text(
+			TowerAscentSettlementLocalization.KEY_MYTHIC_COUNT, {"count": mythic.size()}
+		))
 	var active_guardian := _static_dictionary(guardian_state.get("active_guardian", {}))
 	if not active_guardian.is_empty():
-		rows.append("수호령 1종")
+		rows.append(TowerAscentSettlementLocalization.text(
+			TowerAscentSettlementLocalization.KEY_GUARDIAN_COUNT, {"count": 1}
+		))
 	var muhon := maxi(0, int(run_economy.get("muhon", 0)))
 	var gold := maxi(0, int(run_economy.get("gold", 0)))
 	if muhon > 0 or gold > 0:
@@ -180,11 +186,20 @@ static func build_persistent_income(
 			TowerAscentSettlementLocalization.KEY_NO_NEW_DISCOVERY
 		))
 	else:
-		rows.append("도감 신규 등록 %d종 · %s" % [discovery_names.size(), ", ".join(discovery_names)])
-	rows.append("최고 층 기록 %d층" % maxi(0, int(record_snapshot.get("highest_floor", 0))))
-	rows.append("클리어 기록 %d회" % maxi(0, int(record_snapshot.get("clear_count", 0))))
+		rows.append(TowerAscentSettlementLocalization.text(
+			TowerAscentSettlementLocalization.KEY_DISCOVERIES,
+			{"count": discovery_names.size(), "names": ", ".join(discovery_names)}
+		))
+	rows.append(TowerAscentSettlementLocalization.text(
+		TowerAscentSettlementLocalization.KEY_HIGHEST_FLOOR,
+		{"floor": maxi(0, int(record_snapshot.get("highest_floor", 0)))}
+	))
+	rows.append(TowerAscentSettlementLocalization.text(
+		TowerAscentSettlementLocalization.KEY_CLEAR_COUNT,
+		{"count": maxi(0, int(record_snapshot.get("clear_count", 0)))}
+	))
 	if bool(record_snapshot.get("undefeated_true_ending_medal", false)):
-		rows.append("무패 진엔딩 훈장")
+		rows.append(TowerAscentSettlementLocalization.text(TowerAscentSettlementLocalization.KEY_UNDEFEATED_MEDAL))
 	return {
 		"rows": rows,
 		"codex_new_discoveries": codex_discoveries.duplicate(true),
@@ -192,10 +207,10 @@ static func build_persistent_income(
 	}
 
 
-static func _append_count_row(rows: Array[String], label: String, value: Variant) -> void:
+static func _append_count_row(rows: Array[String], key: String, value: Variant) -> void:
 	var count := _static_array(value).size()
 	if count > 0:
-		rows.append("%s %d종" % [label, count])
+		rows.append(TowerAscentSettlementLocalization.text(key, {"count": count}))
 
 
 static func _static_array(value: Variant) -> Array:

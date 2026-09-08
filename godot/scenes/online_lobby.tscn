@@ -159,7 +159,7 @@ custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.72, 0.92, 1, 1)
 theme_override_font_sizes/font_size = 15
-text = "호스트는 UDP 24777을 열고, 상대는 호스트 IP로 참가하세요."
+text = "호스트는 선택한 UDP 포트(기본 24777)를 열고, 상대는 호스트 IP로 참가하세요."
 horizontal_alignment = 1
 vertical_alignment = 1
 
