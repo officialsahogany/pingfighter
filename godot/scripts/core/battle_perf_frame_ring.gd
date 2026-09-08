@@ -46,6 +46,7 @@ const EVENT_COMPANION_CONTACT := 14
 const EVENT_VFX_SPAWN := 15
 const EVENT_AUDIO_START := 16
 const EVENT_LOG_FLUSH := 17
+const EVENT_STAGE7_VIDEO := 18
 
 # ⚠️ `PackedStringArray([...])` 는 상수식이 아니라 파스 에러가 난다. 배열 리터럴로 둘 것.
 const EVENT_NAMES := [
@@ -67,6 +68,7 @@ const EVENT_NAMES := [
 	"vfx_spawn",
 	"audio_start",
 	"log_flush",
+	"stage7_video",
 ]
 
 # `_store_sample` 이 흘려보내는 라벨 중 링이 보는 것. 문자열 비교를 반복하지

@@ -1,5 +1,7 @@
 extends Node2D
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 # 홍련폭염 trail이 플레이어 또는 safety timeout에 도달했을 때 한 번 발동하는
 # 1회성 폭발 burst. Charge / Trail host의 지속 VFX와 달리 trigger_burst() 한
 # 번이면 자체 tween으로 0.08초 페이드인 → 0.10초 hold → 0.42초 페이드아웃 후
@@ -69,6 +71,7 @@ func _ready() -> void:
 # screen-space 좌표. render_scale은 host node에 적용해 자식 sprite/
 # particle 크기까지 한 번에 맞춘다 (stage1_commando_firearm_fx_host 패턴).
 func trigger_burst(burst_pos: Vector2, enraged: bool = false, quality_scale: float = 1.0, render_scale: float = 1.0) -> void:
+	PerfEventTrace.emit(15, 5501)
 	if _core_sprite == null:
 		_build_children()
 	_state = {

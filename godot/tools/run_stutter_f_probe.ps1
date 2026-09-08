@@ -37,7 +37,9 @@ $child = $null
 $metadata = $null
 
 function Get-FGodotProcesses {
-    @(Get-CimInstance Win32_Process -Filter "Name LIKE 'Godot%'" |
+    # Exported project binaries keep compatibility names rather than Godot*.
+    # They compete for the same renderer and invalidate an exclusive leg too.
+    @(Get-CimInstance Win32_Process -Filter "Name LIKE 'Godot%' OR Name LIKE 'DiskHearts%' OR Name LIKE 'Lingpia%' OR Name LIKE 'PingFighter%'" |
         Select-Object ProcessId,ParentProcessId,Name,CommandLine)
 }
 

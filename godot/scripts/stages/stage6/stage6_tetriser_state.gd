@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 const CrystalShieldState := preload("res://scripts/stages/stage6/stage6_tetriser_crystal_shield_state.gd")
 const TetriserCombatFeedbackState := preload("res://scripts/stages/stage6/stage6_tetriser_combat_feedback_state.gd")
 const TetriserContextBuilder := preload("res://scripts/stages/stage6/stage6_tetriser_context_builder.gd")
@@ -214,6 +216,7 @@ func _update_super_state(delta: float) -> void:
 	if bool(result.get("status_super", false)):
 		status = "super"
 	if bool(result.get("activated", false)):
+		PerfEventTrace.emit(11, 605)
 		_combat_feedback.queue_sound(TetriserCombatFeedbackState.SOUND_SUPER)
 
 

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 const Stage5HongryunPayloadFactory := preload("res://scripts/stages/stage5/stage5_hongryun_payload_factory.gd")
 const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
 const LingpetStarlightTrackingBridge := preload("res://scripts/stages/common/lingpet_starlight_tracking_bridge.gd")
@@ -459,6 +461,7 @@ func register_fireball_parried() -> Dictionary:
 # ============================================================================
 
 func _start_inferno(ball_vel: Vector2, deps: Dictionary, context: Dictionary = {}) -> void:
+	PerfEventTrace.emit(11, 501)
 	var perf_logger: Object = deps.get("perf_logger", null)
 	var sample_start: int = _perf_begin(perf_logger)
 	inferno_active = true
@@ -516,6 +519,7 @@ func _spawn_fireball_volley(context: Dictionary, deps: Dictionary, result: Dicti
 		_perf_end(perf_logger, "physics.stage5.hongryun.fireball_spawn", sample_start)
 		return
 	var boss_origin: Vector2 = _get_boss_fireball_origin(context)
+	PerfEventTrace.emit(11, 502)
 	var target_center: Vector2 = _get_player_rect(context).get_center()
 	var count := 1
 	if rng.randf() < FIREBALL_MULTI_SHOT_CHANCE:

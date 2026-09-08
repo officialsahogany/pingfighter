@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 const Stage5HongryunFireMachinePayloadFactory := preload("res://scripts/stages/stage5/stage5_hongryun_fire_machine_payload_factory.gd")
 
 const STAGE_ID := 5
@@ -188,6 +190,7 @@ func _clear_all_state() -> void:
 func _activate() -> void:
 	if active:
 		return
+	PerfEventTrace.emit(11, 503)
 	active = true
 	phase = "door_opening"
 	timer_frames = 0.0

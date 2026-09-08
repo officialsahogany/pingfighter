@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 # Stage 7 Akamu Rigo state owner.
 #
 # Slice 1 established lifecycle/collision/AI/draw/HUD boundaries. Slice 2 owns
@@ -613,6 +615,7 @@ func handle_score_event(_scoring_side: String, score_result: Dictionary) -> void
 func try_begin_pending_awakening() -> bool:
 	if not _awakening_state.try_begin_intro(is_gameplay_freeze_active()):
 		return false
+	PerfEventTrace.emit(11, 701)
 	_freeze_state.begin("awakening", AWAKEN_FREEZE_SEC)
 	status = "awakening_freeze"
 	return true
@@ -1190,6 +1193,7 @@ func _try_start_cloud(
 		_sync_scripted_motion()
 		return false
 	set_boss_ball_intangible_source(CLOUD_INTANGIBLE_SOURCE, true)
+	PerfEventTrace.emit(11, 702)
 	_sync_scripted_motion()
 	_presentation_state.trigger_boss_attack(
 		"cloud_" + source,
@@ -1251,6 +1255,7 @@ func _start_escape(
 func _apply_escape_start_result(start_result: Dictionary) -> bool:
 	if not bool(start_result.get("started", false)):
 		return false
+	PerfEventTrace.emit(11, 703)
 	_gauge_state.commit_result(start_result)
 	set_boss_ball_intangible_source(ESCAPE_INTANGIBLE_SOURCE, true)
 	_sync_scripted_motion()
@@ -1304,6 +1309,7 @@ func _try_start_clone_cast(
 		_rng
 	):
 		return false
+	PerfEventTrace.emit(11, 704)
 	_sync_scripted_motion()
 	_sync_boss_ball_intangible()
 	return true
@@ -1485,6 +1491,7 @@ func _update_shuriken_scheduler(delta: float, context: Dictionary, deps: Diction
 
 
 func _start_shuriken_cast(context: Dictionary) -> void:
+	PerfEventTrace.emit(11, 705)
 	_gauge_state.set_raw(_shuriken_state.start_cast(context, boss_special_gauge))
 	_sync_scripted_motion()
 
@@ -1611,6 +1618,7 @@ func _try_start_superspeed(context: Dictionary) -> bool:
 	if not bool(start_result.get("started", false)):
 		return false
 	_gauge_state.commit_result(start_result)
+	PerfEventTrace.emit(11, 706)
 	_cancel_skills_for_superspeed()
 	_freeze_state.begin("superspeed", SUPERSPEED_ACTIVATION_FREEZE_SEC)
 	_sync_awakening_draw_context()

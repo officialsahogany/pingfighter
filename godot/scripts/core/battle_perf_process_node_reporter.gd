@@ -5,6 +5,7 @@ const PROCESS_SCAN_VERSION := 2
 const STALE_LOADING_HOST_NAME := "BattleLoadingStainedGlassHost"
 const STALE_LOADING_HOST_SCRIPT := "battle_loading_stained_glass_host.gd"
 const REVERSE_FIXTURE_ENV := "STUTTER_F_REV4_LOGGER_REVERSE"
+const CALLBACK_QUERY_REVERSE_ENV := "STUTTER_S57_CALLBACK_QUERY_REVERSE"
 
 var last_script_method_list_reads := 0
 
@@ -116,6 +117,14 @@ func _script_defines_callback(node: Node, callback_name: String, callback_cache:
 	var wanted_bit := 1 if callback_name == "_process" else 2
 	if reuse_callbacks and callback_cache.has(script_resource):
 		return (int(callback_cache[script_resource]) & wanted_bit) != 0
+	# Query the two declarations directly instead of allocating every method's
+	# metadata at each periodic flush. Cache only within this synchronous scan;
+	# later scans still observe script replacement and current node activity.
+	if reuse_callbacks and OS.get_environment(CALLBACK_QUERY_REVERSE_ENV) != "1":
+		var queried_bits := (1 if node.has_method("_process") else 0) \
+			| (2 if node.has_method("_physics_process") else 0)
+		callback_cache[script_resource] = queried_bits
+		return (queried_bits & wanted_bit) != 0
 	last_script_method_list_reads += 1
 	var callback_bits := 0
 	for method_value in (script_resource as Script).get_script_method_list():

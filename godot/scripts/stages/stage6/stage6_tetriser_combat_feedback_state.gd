@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 # Stage 6 Tetriser transient combat feedback owner.
 #
 # Debris flashes, EMP ripples, and one-frame-deduplicated sound requests share
@@ -50,6 +52,7 @@ func has_runtime_state() -> bool:
 
 
 func emit_debris(origin: Vector2, cells: Array, color: Color, cell_size: float) -> void:
+	PerfEventTrace.emit(15, 5601)
 	var rects: Array = []
 	for cell in cells:
 		rects.append(Rect2(origin + cell * cell_size, Vector2(cell_size, cell_size)))
@@ -72,6 +75,7 @@ func emit_debris_events(events: Array, fallback_color: Color, default_cell_size:
 
 
 func emit_emp(center: Vector2) -> void:
+	PerfEventTrace.emit(15, 5602)
 	_emp_ripples.append({
 		"center": center,
 		"timer": EMP_LIFE_SEC,

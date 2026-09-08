@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 # Stage 6 Tetriser guard-bar lifecycle.
 #
 # Owns the shared-RNG spawn timer, side balancing, assembly/slide transitions,
@@ -192,6 +194,7 @@ func _count_side(side: String) -> int:
 
 
 func _spawn_block(side: String, context: Dictionary) -> void:
+	PerfEventTrace.emit(11, 602)
 	var boss_pos: Vector2 = context.get("boss_pos", Vector2(330.0, 25.0))
 	var boss_size: Vector2 = context.get("boss_paddle_size", Vector2(100.0, 40.0))
 	var center_x: float = boss_pos.x + boss_size.x * 0.5

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 const BossSkillTriggerClass := preload("res://scripts/stages/common/boss_skill_trigger_class.gd")
 
 const LEGACY_FPS := 60.0
@@ -234,6 +236,7 @@ func advance_cast(
 
 
 func spawn_entities(center: Vector2, spawn_awakened: bool, rng: RandomNumberGenerator) -> void:
+	PerfEventTrace.emit(15, 5701)
 	var offsets: Array = (
 		[-120.0, -60.0, 60.0, 120.0]
 		if spawn_awakened

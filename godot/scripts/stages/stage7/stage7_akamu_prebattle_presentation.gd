@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 const Stage7AkamuPrebattleOverlayHost := preload("res://scripts/stages/stage7/stage7_akamu_prebattle_overlay_host.gd")
 
 const STAGE_ID := 7
@@ -248,7 +250,10 @@ func _start_loaded_video(owner: Object, registry: Object) -> bool:
 		return false
 	_stop_battle_bgm(registry)
 	_sync_host_layout(owner, registry)
+	# Include first decoder/player activation, not just the following update.
+	PerfEventTrace.emit(18, 1)
 	if not bool(host.begin_video(_video_stream, _is_bgm_muted(registry))):
+		PerfEventTrace.emit(18, -1)
 		_video_completed_for_entry = true
 		_completion_reason = "host_start_failed"
 		_phase = PHASE_COMPLETE
@@ -270,6 +275,7 @@ func _begin_fade(reason: String) -> void:
 
 func _finish_video() -> void:
 	_stop_and_hide_host()
+	PerfEventTrace.emit(18, 0)
 	_video_completed_for_entry = true
 	_phase = PHASE_COMPLETE
 

@@ -8,6 +8,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+. (Join-Path $PSScriptRoot "assert_no_interactive_godot_game.ps1")
+$validationPriorityContext = $null
+try {
+$validationPriorityContext = Assert-NoInteractiveGodotGame -ProjectPath $ProjectPath -OperationName "Stage 7 video QA" -AllowDuringPlay
+
 . (Join-Path $PSScriptRoot "resolve_godot_exe.ps1")
 . (Join-Path $PSScriptRoot "godot_output_classifier.ps1")
 
@@ -81,12 +86,15 @@ function Invoke-WindowedSmoke {
 
     $logDir = Join-Path $ProjectPath ".godot\codex_logs"
     New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-    $logPath = Join-Path $logDir ("stage7_video_qa_{0}x{1}_{2}.log" -f $Width, $Height, $PID)
+    $logPath = Join-Path $logDir ("stage7_video_qa_{0}x{1}_{2}_{3}.log" -f $Width, $Height, $PID, [DateTime]::UtcNow.ToString("yyyyMMddHHmmssfff"))
     $previousErrorActionPreference = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
+        Assert-MeasurementLaneFree -OperationName "Stage 7 video windowed QA launch"
         $output = & $GodotPath `
             --windowed `
+            --rendering-method mobile `
+            --rendering-driver vulkan `
             --path $ProjectPath `
             --resolution ("{0}x{1}" -f $Width, $Height) `
             --position 40,40 `
@@ -165,10 +173,11 @@ function Invoke-HeadlessSmoke {
 
     $logDir = Join-Path $ProjectPath ".godot\codex_logs"
     New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-    $logPath = Join-Path $logDir ("stage7_video_qa_headless_{0}.log" -f $PID)
+    $logPath = Join-Path $logDir ("stage7_video_qa_headless_{0}_{1}.log" -f $PID, [DateTime]::UtcNow.ToString("yyyyMMddHHmmssfff"))
     $previousErrorActionPreference = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
+        Assert-MeasurementLaneFree -OperationName "Stage 7 video headless QA launch"
         $output = & $GodotPath `
             --headless `
             --path $ProjectPath `
@@ -294,3 +303,7 @@ foreach ($windowSize in $WindowSizes) {
 
 Write-Host ""
 Write-Host "Stage 7 Akamu prebattle video QA passed."
+}
+finally {
+    Restore-GodotValidationPriority -Context $validationPriorityContext
+}

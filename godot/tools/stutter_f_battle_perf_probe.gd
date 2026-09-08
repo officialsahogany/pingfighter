@@ -2,6 +2,7 @@ extends SceneTree
 
 const ThrowPolicy := preload("res://scripts/items/active_item_throw_policy.gd")
 const EventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+const S57TraceProfile := preload("res://tools/stutter_s57_trace_profile.gd")
 const TIMEOUT_USEC := 600_000_000
 
 class BootInputGuard extends Node:
@@ -241,6 +242,7 @@ func _run() -> void:
 	_result = {"schema": 1, "mode": _mode, "item": _item, "stage": _stage}
 	_result["samples_only"] = _samples_only
 	_result["repair_reverse_flags"] = {
+		"callback_query": OS.get_environment("STUTTER_S57_CALLBACK_QUERY_REVERSE"),
 		"logger": OS.get_environment("STUTTER_F_REV4_LOGGER_REVERSE"),
 		"input": OS.get_environment("STUTTER_F_REV4_INPUT_ENTRY_REVERSE"),
 		"overflow": OS.get_environment("STUTTER_F_REV4_OVERFLOW_ENTRY_REVERSE"),
@@ -386,7 +388,18 @@ func _run() -> void:
 		_logger.debug_enable_frame_ring()
 		_logger.ring_battle_armed = true
 		_logger.frame_ring.configure(16000, 32000, 131072, 2_000_000_000, 16000)
-		_logger.frame_ring.configure_component_labels(PackedStringArray(COMPONENT_LABELS))
+		var labels := PackedStringArray(COMPONENT_LABELS)
+		if _stage >= 5 and _stage <= 7:
+			labels = S57TraceProfile.build(_stage, COMPONENT_LABELS)
+			_result["s57_trace_profile"] = "stage_detail_v1"
+			if _mode == "transition":
+				var prewarm_owner: Object = _registry.get_cached_instance("battle_boot_resource_prewarm_controller")
+				if prewarm_owner == null:
+					_finish("entry trace requires an already-created production prewarm owner", false)
+					return
+				labels = S57TraceProfile.build_entry(_stage, COMPONENT_LABELS, prewarm_owner)
+				_result["s57_trace_profile"] = "entry_followup_detail_v2"
+		_logger.frame_ring.configure_component_labels(labels)
 		_logger.frame_ring.set_active(true)
 		EventTrace.attach(Callable(_logger.frame_ring, "mark_event"))
 	_logger.log_interval_checked = true

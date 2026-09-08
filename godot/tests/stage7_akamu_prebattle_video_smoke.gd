@@ -57,6 +57,10 @@ class RegistryProbe:
 		var value: Variant = instances.get(key, null)
 		return value as Object if value is Object else null
 
+	func get_cached_instance(key: String) -> Object:
+		var value: Variant = instances.get(key, null)
+		return value as Object if value is Object else null
+
 
 class ShellLikeGetterProbe:
 	extends RefCounted
@@ -432,7 +436,7 @@ func _verify_boot_gate_and_transition_order() -> void:
 	inflight_probe.set("_video_load_requested", false)
 	inflight_probe = null
 
-	# 스테이지 6→7 전환의 워크스텝 9는 BGM 키를 선요청하지 않는다. 비-7
+	# 워크스텝 9의 stream prime 뒤 실제 재생은 10이다. 6→7의 재생은 유예한다. 비-7
 	# 스테이지는 키 요청 시임을 유지하며, 미등록 키는 production GameAudio에서
 	# 경고 없는 무음 no-op이 된다.
 	var transition_owner := OwnerProbe.new()
@@ -441,19 +445,19 @@ func _verify_boot_gate_and_transition_order() -> void:
 	var stage7_registry := RegistryProbe.new()
 	stage7_registry.instances = {"game_audio": stage7_audio}
 	var stage7_driver: Object = BattleSceneMatchEventDriver.new()
-	stage7_driver.set("_stage_transition_loading_work_step", 9)
+	stage7_driver.set("_stage_transition_loading_work_step", 10)
 	stage7_driver._run_stage_transition_loading_work_step(transition_owner, stage7_registry, 7)
-	_expect(stage7_audio.played_stages.is_empty(), "stage 6->7 transition step 9 must defer BGM to the post-video landing path")
+	_expect(stage7_audio.played_stages.is_empty(), "stage 6->7 transition step 10 must defer BGM to the post-video landing path")
 	var stage6_audio := AudioProbe.new()
 	var stage6_registry := RegistryProbe.new()
 	stage6_registry.instances = {"game_audio": stage6_audio}
 	var stage6_driver: Object = BattleSceneMatchEventDriver.new()
-	stage6_driver.set("_stage_transition_loading_work_step", 9)
+	stage6_driver.set("_stage_transition_loading_work_step", 10)
 	stage6_driver._run_stage_transition_loading_work_step(transition_owner, stage6_registry, 6)
-	_expect(stage6_audio.played_stages == [6], "non-stage-7 transitions should keep the step-9 BGM key request")
+	_expect(stage6_audio.played_stages == [6], "non-stage-7 transitions should keep the step-10 BGM playback request")
 	transition_owner.free()
 
-	# 코덱스 P2 봉인: 실제 6→7 전환 연속 경로 — step 9 무재생 → 전환 완료
+	# 코덱스 P2 봉인: 실제 6→7 전환 연속 경로 — step 10 무재생 → 전환 완료
 	# replay(전체 인트로 재무장, BGM 래치 해제) → 영상 중 무요청 → 영상 종료
 	# 후 랜딩 재진입에서 Stage 7 키 요청 정확히 1회. 등록 부재는 별도 무음 씰.
 	var chain_owner := OwnerProbe.new()
@@ -473,9 +477,9 @@ func _verify_boot_gate_and_transition_order() -> void:
 		"stage7_akamu_prebattle_presentation": chain_presentation,
 	}
 	var chain_driver: Object = BattleSceneMatchEventDriver.new()
-	chain_driver.set("_stage_transition_loading_work_step", 9)
+	chain_driver.set("_stage_transition_loading_work_step", 10)
 	chain_driver._run_stage_transition_loading_work_step(chain_owner, chain_registry, 7)
-	_expect(chain_audio.played_stages.is_empty(), "chained 6->7 step 9 must not pre-play stage 7 BGM")
+	_expect(chain_audio.played_stages.is_empty(), "chained 6->7 step 10 must not pre-play stage 7 BGM")
 	chain_driver._replay_ball_spawn_intro_for_stage_transition(chain_owner, chain_registry)
 	_expect(chain_presentation.get_phase() == "video", "transition replay should re-arm and start the cinematic")
 	_expect(chain_audio.played_stages.is_empty(), "BGM key request must stay deferred while the transition cinematic plays")
@@ -514,7 +518,7 @@ func _verify_boot_gate_and_transition_order() -> void:
 		"stage7_akamu_prebattle_presentation": degraded_presentation,
 	}
 	var degraded_driver: Object = BattleSceneMatchEventDriver.new()
-	degraded_driver.set("_stage_transition_loading_work_step", 9)
+	degraded_driver.set("_stage_transition_loading_work_step", 10)
 	degraded_driver._run_stage_transition_loading_work_step(degraded_owner, degraded_registry, 7)
 	degraded_driver._replay_ball_spawn_intro_for_stage_transition(degraded_owner, degraded_registry)
 	_expect(

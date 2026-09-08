@@ -74,10 +74,18 @@ func draw(canvas: CanvasItem, context: Dictionary, perf_logger: Object = null) -
 	if canvas == null:
 		return
 	var shake_offset: Vector2 = _as_vector2(context.get("shake_offset", Vector2.ZERO), Vector2.ZERO)
+	var sample_start: int = _perf_begin(perf_logger)
 	playfield_renderer.draw(canvas, context, shake_offset, perf_logger)
+	_perf_end(perf_logger, "actors.stage6.playfield", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	player_renderer.draw(canvas, context, shake_offset, perf_logger)
+	_perf_end(perf_logger, "actors.stage6.player", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	boss_renderer.draw(canvas, context, shake_offset)
+	_perf_end(perf_logger, "actors.stage6.boss", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	commando_firearm_renderer.draw(canvas, context, shake_offset)
+	_perf_end(perf_logger, "actors.stage6.commando_firearm", sample_start)
 
 
 func clear_transient_canvas_items() -> void:
@@ -95,6 +103,17 @@ func _as_vector2(value: Variant, fallback: Vector2) -> Vector2:
 	if value is Vector2:
 		return value
 	return fallback
+
+
+func _perf_begin(perf_logger: Object) -> int:
+	if perf_logger != null and perf_logger.has_method("begin_sample"):
+		return int(perf_logger.begin_sample())
+	return 0
+
+
+func _perf_end(perf_logger: Object, label: String, start_usec: int) -> void:
+	if perf_logger != null and perf_logger.has_method("finish_sample"):
+		perf_logger.finish_sample(label, start_usec)
 
 
 func _clear_renderer_transients(renderer: Object) -> void:

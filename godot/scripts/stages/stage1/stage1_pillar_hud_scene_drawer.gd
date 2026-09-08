@@ -551,6 +551,9 @@ func _draw_gold_hud(
 		"height": float(context.get("height", 750.0)),
 		"gold_hud_amount": _build_gold_hud_amount(context, registry),
 	}
+	var perf_logger: Object = context.get("battle_perf_logger", null)
+	if perf_logger != null and perf_logger.has_method("should_sample_detail") and bool(perf_logger.should_sample_detail()):
+		hud_context["battle_perf_logger"] = perf_logger
 	hud_context.merge(_build_tower_muhon_hud_context(registry), true)
 	renderer.draw_gold_hud(canvas, game_offset, game_size, hud_context)
 

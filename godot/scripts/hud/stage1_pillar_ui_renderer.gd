@@ -427,6 +427,8 @@ func draw_gold_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2,
 func _draw_gold_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, context: Dictionary) -> void:
 	if canvas == null:
 		return
+	var perf_logger: Object = context.get("battle_perf_logger", null)
+	var sample_start: int = _perf_begin(perf_logger)
 	var amount: int = int(context.get("gold_hud_amount", 0))
 	var text: String = format_gold_amount(amount)
 	var layout: Dictionary = build_currency_hud_layout(game_offset, game_size, context)
@@ -451,8 +453,11 @@ func _draw_gold_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2
 		rect.position.y + (rect.size.y - text_size.y) * 0.5 + font.get_ascent(font_size)
 	)
 	var outline_size: int = max(1, int(round(CURRENCY_HUD_TEXT_OUTLINE_SOURCE_SIZE * scale_factor)))
+	_perf_end(perf_logger, "stage1.pillar.gold_hud.prepare", sample_start)
+	sample_start = _perf_begin(perf_logger)
 	canvas.draw_string_outline(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, outline_size, Color(0.02, 0.015, 0.01, 0.88))
 	canvas.draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color(1.0, 0.86, 0.32, 1.0))
+	_perf_end(perf_logger, "stage1.pillar.gold_hud.submit", sample_start)
 
 
 func _draw_muhon_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, context: Dictionary) -> void:

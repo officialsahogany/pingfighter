@@ -1,6 +1,8 @@
 extends RefCounted
 const MatchScoreRules := preload("res://scripts/core/match_score_state.gd")
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 # Stage 6 Tetriser crystal shield boss skill.
 # Source parity: pillar_tetriser.py CrystalShieldSystem / CrystalShieldBlock.
 
@@ -62,6 +64,7 @@ func update(delta: float, context: Dictionary) -> Dictionary:
 func start_activation(boss_center: Vector2) -> bool:
 	if phase != "idle" and phase != "spent":
 		return false
+	PerfEventTrace.emit(11, 604)
 	pending_activation = false
 	phase = "forming"
 	animation_timer = 0.0

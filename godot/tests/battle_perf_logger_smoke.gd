@@ -405,7 +405,17 @@ func _verify_periodic_snapshot_reuse() -> void:
 		probe.set_process(false)
 	var reporter := ProcessReporter.new()
 	var observed := reporter.build(owner)
-	_expect(reporter.last_script_method_list_reads == 1, "one shared script must materialize its method list once per scan")
+	_expect(reporter.last_script_method_list_reads == 0, "periodic callback queries must not materialize script method lists")
+	var had_query_reverse := OS.has_environment(ProcessReporter.CALLBACK_QUERY_REVERSE_ENV)
+	var saved_query_reverse := OS.get_environment(ProcessReporter.CALLBACK_QUERY_REVERSE_ENV)
+	OS.set_environment(ProcessReporter.CALLBACK_QUERY_REVERSE_ENV, "1")
+	var prior_cached := reporter.build(owner)
+	_expect(reporter.last_script_method_list_reads == 1, "S57 reverse must restore the exact prior one-list-per-script scan")
+	_expect(observed == prior_cached, "direct queries must preserve the prior reporter output byte for byte")
+	if had_query_reverse:
+		OS.set_environment(ProcessReporter.CALLBACK_QUERY_REVERSE_ENV, saved_query_reverse)
+	else:
+		OS.unset_environment(ProcessReporter.CALLBACK_QUERY_REVERSE_ENV)
 	var had_reverse := OS.has_environment(ProcessReporter.REVERSE_FIXTURE_ENV)
 	var saved_reverse := OS.get_environment(ProcessReporter.REVERSE_FIXTURE_ENV)
 	OS.set_environment(ProcessReporter.REVERSE_FIXTURE_ENV, "1")
@@ -417,6 +427,14 @@ func _verify_periodic_snapshot_reuse() -> void:
 	OS.set_environment(ProcessReporter.REVERSE_FIXTURE_ENV, "1")
 	var changed_legacy := reporter.build(owner)
 	_expect(changed == changed_legacy and changed != observed, "a later scan must observe changed node activity with exact legacy output")
+	owner.get_child(1).set_script(PhysicsProbe)
+	owner.get_child(1).set_process(false)
+	owner.get_child(1).set_physics_process(true)
+	OS.set_environment(ProcessReporter.REVERSE_FIXTURE_ENV, "0")
+	var replaced := reporter.build(owner)
+	OS.set_environment(ProcessReporter.REVERSE_FIXTURE_ENV, "1")
+	var replaced_legacy := reporter.build(owner)
+	_expect(replaced == replaced_legacy and replaced != changed, "a later scan must observe a replaced script without stale callback declarations")
 	if had_reverse:
 		OS.set_environment(ProcessReporter.REVERSE_FIXTURE_ENV, saved_reverse)
 	else:

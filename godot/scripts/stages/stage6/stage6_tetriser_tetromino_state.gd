@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 const BossSkillParryGate := preload("res://scripts/stages/common/boss_skill_parry_gate.gd")
 const PARRY_ELIGIBLE_SKILL_IDS: Array[String] = ["stage6_tetro_drop"]
 const PARRY_EXCLUDED_SKILL_IDS: Array[String] = ["stage6_guard", "stage6_wall", "stage6_super"]
@@ -108,6 +110,7 @@ func update_scheduler(
 
 
 func spawn(context: Dictionary = {}, super_active: bool = false) -> void:
+	PerfEventTrace.emit(11, 601)
 	var shape_name: String = String(_shape_keys[_rng.randi_range(0, _shape_keys.size() - 1)])
 	var cells: Array = _rotate_cells(SHAPES[shape_name], _rng.randi_range(0, 3))
 	var cell_size: float = CELL_SIZE * (SUPER_CELL_SCALE if super_active else 1.0)

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+
 # Stage 6 Tetriser edge-wall lifecycle.
 #
 # Owns the fixed cooldown, shared-RNG piece generation, assembly/install/
@@ -86,6 +88,7 @@ func update_lifetime(delta: float) -> Array:
 
 
 func spawn_wall() -> void:
+	PerfEventTrace.emit(11, 603)
 	_blocks.clear()
 	var grid_width: float = float(COLS) * CELL_SIZE
 	_spawn_side(0.0)
