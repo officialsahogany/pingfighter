@@ -5436,3 +5436,24 @@ player creation, duplicate-before-loop mutation, shared BGM bus/mute/volume,
 and generic prime/play/stop state. Tower BGM is intentionally absent from
 `gameplay_loop_audio_cleanup.gd`: GRT-034 modal cleanup targets gameplay SFX,
 while this BGM must survive the GRT-058 node-modal lifetime uninterrupted.
+
+### Tower run disk persistence (S1, 2026-09-09)
+
+`tower_ascent_run_save_store.gd` is a lazy RefCounted catalog entry with no
+production caller. It owns `user://tower_run_save.cfg`, verified temporary
+writes, `.last_good` rotation, quarantine, retry/dirty/generation state and a
+durable `.tombstone` generation barrier. It never changes selection or calls
+Flow restore. `save(selection, snapshot)` takes detached data; `load()` reads a
+whole validated envelope from one file; `delete(run_id)` logically revokes
+both data files through the barrier, retained across later runs. S2 must supply
+one writer per path; the synchronous API is not a cross-process writer lock.
+
+`tower_ascent_run_save_codec.gd` owns the primitive ConfigFile envelope, ten
+session fields, exact engine/codec compatibility and data-semantic admission.
+`tower_ascent_run_save_binary_guard.gd` bounds the binary stream before
+object-disabled decoding (size, nesting, count, allowed types). RunState owns
+snapshot schema migration policy; Flow restore remains the final runtime
+installation authority. No trigger, bootstrap/resume, journal, route boundary,
+perk capture or user-policy change belongs to S1. The focused disk seal is
+`tower_ascent_run_save_store_smoke.gd`; its production export fixtures inject
+private paths into both the new owner and the existing record owner.

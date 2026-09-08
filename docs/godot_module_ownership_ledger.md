@@ -12130,3 +12130,21 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   letterbox delta == 0, clip-off leak > 0, host-less fallback below
   threshold). `tools/perk_fusion_reverb_fx_frame_cost_probe.gd` measures the
   headless CPU submission cost before/after.
+
+### 2026-09-09 — Tower autosave S1 disk owner
+
+- `scripts/tower_ascent/tower_ascent_run_save_store.gd`: standalone RefCounted
+  disk owner; save/load/retry/delete/path injection, temporary write and verified
+  rotation, quarantine, generation, dirty state, durable deletion barrier.
+- `scripts/tower_ascent/tower_ascent_run_save_codec.gd`: primitive envelope,
+  selection whitelist, binary base64, checksums binding session/meta/payload,
+  compatibility and data-semantic admission; no live owner installation.
+- `scripts/tower_ascent/tower_ascent_run_save_binary_guard.gd`: allocation/depth
+  and Object/container-type admission before object-disabled decoding.
+- `scripts/resources/gameplay_core_module_catalog.gd`: lazy registration only.
+  S1 adds no production caller, trigger, restore entry, reward journal or perk
+  capture change. RunState/Flow retain migration and live-restore authority.
+- Seal: `tests/tower_ascent_run_save_store_smoke.gd` and
+  `tests/support/tower_ascent_run_save_fixture.gd`; isolated actual disk roundtrip,
+  failed I/O and retry, corruption/versions, tombstone, consumed-flag exclusion,
+  non-vacuous negative legs and late-history diagnostic measurements.

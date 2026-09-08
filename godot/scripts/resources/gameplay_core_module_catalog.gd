@@ -125,6 +125,10 @@ const MODULES := {
 		"path": "res://scripts/plaza/plaza_save_store.gd",
 		"label": "plaza save store",
 	},
+	"tower_ascent_run_save_store": {
+		"path": "res://scripts/tower_ascent/tower_ascent_run_save_store.gd",
+		"label": "tower run disk save store",
+	},
 	"stage_clear_reward_resolver": {
 		"path": "res://scripts/core/stage_clear_reward_resolver.gd",
 		"label": "stage clear reward resolver",
