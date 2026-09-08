@@ -9,6 +9,22 @@
 이 폴더는 후보 브랜치 자체의 워크트리이고 status 는 clean 이다. 신규 워크트리를
 만들지 말 것. 저장공간 예산 검사에 걸릴 뿐 아니라 필요도 없다.
 
+## 작업 트리의 실측 제약 (먼저 읽을 것)
+
+`D:/claude_tmp/bosspong_v0_seal_9f7bcf023` 은 실측 0.52GiB, `core.sparseCheckout=true`,
+에셋이 LFS 포인터(샘플 131바이트, 첫 줄 `version https://git-lfs.github.com/spec/v1`),
+`.godot/imported` 없음이다. 소스 편집과 정적 씰에는 충분하지만 **전체 게임
+헤드리스 로드와 실창 픽셀 검사는 이 트리에서 성립하지 않는다.**
+
+- 이 트리의 headless load RED 는 환경 결함이다. 회귀로 보고하지 말 것.
+- 아래 반증 요구 4(픽셀 증거)는 검토 세션이 쓴 방식을 따른다. 후보 blob 과
+  일치하는 렌더러·텍스처 캐시·셰이더만 담은 작은 외부 프로젝트를 만들어
+  검사한다(`D:/codex_tmp/v0_review_20260909/material_probe/` 가 동작 예시다).
+  전체 프로젝트나 임포트 캐시를 복제하지 말 것.
+- 본 지시문은 후보 HEAD `19a94cc70` 에 **없다**. 본 트리 경로
+  `D:/main/bosspong/docs/vfx_shader_audit_v0_prewarm_seal_recursion_rev1_codex_handoff.md`
+  에서 읽는다(커밋 `946782d88`).
+
 ## 보류 사유
 
 재귀 열거 개선은 통과다. 그러나 후보가 새로 추가한 프리웜 배선 3종 중 1종이
