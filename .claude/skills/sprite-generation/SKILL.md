@@ -18,12 +18,11 @@ Asset-generation plays for boss and character sprite sheets.
 Current runtime target is the Godot project **환격전** under
 `godot/`. Original Python/Pygame PingFighter sprite/runtime paths are legacy
 porting references only.
-**Updated 2026-05-03: the implementing agent owns the full pipeline end-to-end —
-generation, QA, repo asset-tree commit, loader / cache wiring, runtime
-scaling, and in-game QA. The previous cross-agent hand-off step is
-removed.** `AGENTS.md` remains as a continuity reference for prior
-boss-sprite runtime invariants, but it is no longer the single source of
-truth for runtime promotion: the current agent commits the final apply.
+**The implementing agent owns the full pipeline end-to-end:** generation,
+QA, loader / cache wiring, runtime scaling, and in-game QA. The previous
+mandatory cross-agent hand-off is removed. Implementation ownership does not
+authorize a commit or push: follow the user's existing authorization and
+`AGENTS.md` for these actions. Do not request the same authorization again.
 
 Companion files in this skill directory:
 
@@ -77,17 +76,14 @@ bonus-line budget is already saturated). Route that to
   file naming, reject/regenerate judgment, canonical-reference
   continuity, Godot runtime module scaffold (`godot/scripts/...`), runtime integration
   (loader / cache wiring, per-frame scaling, render branch, turn-vs-
-  walk priority), performance audit, and **final apply (commit the
-  PNGs to the runtime asset path and verify they are loaded
-  in-game)**. Legacy Python sprite classes such as
+  walk priority), performance audit, and **final apply (place the PNGs
+  at the runtime asset path and verify they are loaded in-game)**.
+  Commit only within the user's authorization. Legacy Python sprite classes such as
   `entities/[name]_boss_sprite.py` are touched only when the user
   explicitly asks for original PingFighter source work. There is no
   default cross-agent hand-off step.
-- **AGENTS.md:** continuity reference for prior boss-sprite runtime
-  invariants and shipped-art provenance. Read it before promotion to
-  avoid breaking an existing invariant; do NOT treat it as the single
-  source of truth for new runtime work — the current implementing agent
-  commits the apply.
+- **AGENTS.md:** shared work, runtime-safety, validation, and authorization
+  contract. This skill supplies asset-specific procedures within that contract.
 
 Performance + clone-overlay audit notes that used to be cross-agent hand-off
 bullets are now implementing-agent self-checks before promotion:

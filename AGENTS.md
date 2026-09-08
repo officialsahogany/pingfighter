@@ -28,8 +28,12 @@ player-facing rebranding. In particular, preserve `godot/project.godot`
   `-AllowDuringPlay`, run at verified BelowNormal priority, use unique log paths,
   and restore caller priority in `finally`. Never terminate the user's game or
   editor for automation.
-- Do not commit, push, rotate credentials, or rewrite history unless the user
-  authorizes that external-state change.
+- Commit only within the scope the user has authorized for this task.
+- Push only to the destination and branch the user has authorized.
+- Rotate credentials only with explicit user authorization.
+- Rewrite history only with explicit user authorization.
+- Existing authorization persists within its scope; do not ask for it again.
+  Implementation ownership does not itself grant any of these permissions.
 
 ## Routing and authority
 
@@ -57,7 +61,7 @@ player-facing rebranding. In particular, preserve `godot/project.godot`
 2. Run focused production-path smokes, including a negative/reverse leg. A helper
    or final `ok` alone is not proof; require the wrapper exit and terminal line.
 3. From `godot/`, run `./tools/run_headless_load_check.ps1`.
-4. After every `.gd` edit, run `./tools/run_warning_scan.ps1`; use its `-Paths`
+4. After completing a `.gd` change, run `./tools/run_warning_scan.ps1`; use its `-Paths`
    focused mode for touched-file proof and keep full-scan baseline failures
    separate.
 5. Run `git diff --check`. For visible work, also inspect a real windowed/Vulkan
@@ -67,6 +71,12 @@ player-facing rebranding. In particular, preserve `godot/project.godot`
 
 Current CI/pre-push lists must remain lockstep. The nightly lane is the full
 `*_smoke.gd` suite; focused CI is not evidence that nightly completed.
+
+These runtime gates apply to changes affecting Godot behavior, resources,
+imports, or rendering. For documentation-only work and reuse of proven checks,
+see [validation exemptions](docs/agent_operating_posture.md#validation-exemptions).
+After the relevant gates pass, repeat or broaden them only for new changes,
+failures, or unresolved concerns.
 
 ## Core Godot compatibility and stage rules
 
@@ -180,9 +190,10 @@ Current CI/pre-push lists must remain lockstep. The nightly lane is the full
 ## Skills and mirrors
 
 - `.claude/skills/` is the canonical repository skill tree.
-- `.agents/skills/` is a Codex loader mirror only. Do not hand-edit both trees.
-  Its tracking/sync policy is intentionally deferred until current sprite-skill
-  WIP is settled; no CI check may silently skip an absent ignored mirror.
+- `.agents/skills/` is an ignored, generated Codex loader mirror. Do not hand-edit
+  both trees. Regenerate it after canonical edits and check normalized content
+  through the [mirror workflow](docs/agent_harness_maintenance.md#skill-mirror).
+  A missing mirror is a failed check; CI must generate it before verification.
 - Sprite workflow defaults to `fast`; this changes asset-side depth only and
   never relaxes runtime safety or verification.
 

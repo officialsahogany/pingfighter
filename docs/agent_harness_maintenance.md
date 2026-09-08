@@ -76,9 +76,37 @@ current instructions.
   configs, match Context7/AutoSprite/provider-key and signed-URL forms, and emit
   only path plus rule ID. Enable it only after provider revocation and local
   plaintext removal; a tracked-only GREEN does not close the current exposure.
-- `.claude/skills/` is canonical. `.agents/skills/` remains an ignored local
-  loader mirror until its tracked-generation policy is explicitly settled; a
-  CI check must not silently skip an absent mirror.
+- `.claude/skills/` is canonical. `.agents/skills/` is an ignored, generated
+  local loader mirror. The generator and its tests are tracked; mirror payloads
+  are not. A missing mirror fails verification, including on CI.
+
+<a id="skill-mirror"></a>
+## Skill mirror workflow
+
+After editing canonical skills, run from the repository root:
+
+```powershell
+py -3 -B tools/sync_agent_skills.py --write
+./tools/verify_agent_skill_mirror.ps1
+```
+
+The generator covers entrypoints, metadata, references, helper scripts, and
+assets. It ignores only Python bytecode/cache files. UTF-8 BOM and platform
+line endings are normalized for text comparison; wording, numeric contracts,
+indentation, Markdown hard breaks, and binary payloads remain significant.
+There are no pinned content hashes. The audit/archive hashes elsewhere are
+historical evidence, not the mirror equality rule.
+
+Checks never generate or silently skip missing files. CI explicitly generates
+the ignored mirror from its checkout before running the harness verifier, which
+also runs the generator's behavioral regression and checks the actual mirror.
+Normal local harness verification is read-only with respect to the real mirror.
+
+Generation changes only missing or different source-owned files. Extra mirror
+files fail before any write and require review; the tool never deletes local
+work. Source and destination must not overlap or traverse symlinks/junctions.
+Do not hand-edit a mirror or copy fixes back from it over newer canonical rules.
+Commit canonical changes and their new referenced dependencies together.
 
 ## Interactive-play validation contract
 

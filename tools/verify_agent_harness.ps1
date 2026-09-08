@@ -1018,6 +1018,9 @@ foreach ($requiredHarnessPath in @(
     '"godot/tools/verify_smoke_runner_classifier.ps1"',
     '"godot/tests/fixtures/**"',
     '"tools/verify_agent_harness.ps1"',
+    '"tools/sync_agent_skills.py"',
+    '"tools/test_agent_skill_mirror.py"',
+    '"tools/verify_agent_skill_mirror.ps1"',
     '"tools/verify_no_project_secrets.ps1"',
     '"tools/verify_project_secret_scanner.ps1"'
 )) {
@@ -1035,6 +1038,13 @@ try {
 }
 catch {
     $failures.Add("interactive-play validation guard regression failed: $($_.Exception.Message)")
+}
+
+try {
+    & (Join-Path $RepoRoot 'tools/verify_agent_skill_mirror.ps1') -RepoRoot $RepoRoot
+}
+catch {
+    $failures.Add("agent skill mirror verification failed: $($_.Exception.Message)")
 }
 
 foreach ($warning in $warnings) {

@@ -34,6 +34,9 @@ on:
       - "godot/tools/verify_smoke_runner_classifier.ps1"
       - "godot/tests/fixtures/**"
       - "tools/verify_agent_harness.ps1"
+      - "tools/sync_agent_skills.py"
+      - "tools/test_agent_skill_mirror.py"
+      - "tools/verify_agent_skill_mirror.ps1"
       - "tools/verify_no_project_secrets.ps1"
       - "tools/verify_project_secret_scanner.ps1"
   push:
@@ -69,6 +72,9 @@ on:
       - "godot/tools/verify_smoke_runner_classifier.ps1"
       - "godot/tests/fixtures/**"
       - "tools/verify_agent_harness.ps1"
+      - "tools/sync_agent_skills.py"
+      - "tools/test_agent_skill_mirror.py"
+      - "tools/verify_agent_skill_mirror.ps1"
       - "tools/verify_no_project_secrets.ps1"
       - "tools/verify_project_secret_scanner.ps1"
   workflow_dispatch:
@@ -89,5 +95,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Verify agent harness contracts
+        # The ignored mirror is deliberately materialized, never skipped on CI.
+        # Generation is separate from the verifier's read-only comparison.
         shell: pwsh
-        run: .\tools\verify_agent_harness.ps1
+        run: |
+          python tools/sync_agent_skills.py --write
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\tools\verify_agent_harness.ps1
