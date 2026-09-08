@@ -1,0 +1,2102 @@
+{
+  "schema": "s7_variance_offline_v1",
+  "canonical": [
+    {
+      "leg": 1,
+      "case": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_27348_20260908185942066",
+      "windows": 59,
+      "valid": 59,
+      "doubles": 1,
+      "double_pct": 1.694915254237288,
+      "double_window_ordinals": [
+        45
+      ],
+      "ordinal_gaps": [],
+      "doubles_by_approx_midpoint_30sec_bin": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "weighted_call_avg_us": {
+        "first11": {
+          "draw.frame.battle_scene": 4823.0,
+          "physics.frame.update_driver": 2210.0,
+          "stage7.pillar.hud_scene": 851.5,
+          "physics.ball.controller": 494.9,
+          "draw.scene.post_pillar_hud": 768.7
+        },
+        "all59": {
+          "draw.frame.battle_scene": 5006.3,
+          "physics.frame.update_driver": 2052.6,
+          "stage7.pillar.hud_scene": 856.9,
+          "physics.ball.controller": 519.4,
+          "draw.scene.post_pillar_hud": 782.6
+        }
+      },
+      "canonical_active_hud_warning_lines": [
+        158
+      ],
+      "logged_delta_sum_sec": 118.40513130000002,
+      "begin_usec": 49464645,
+      "end_usec": 169473484,
+      "excluded": [],
+      "input_attempts_total": 407,
+      "memory_queries_during_canonical": [
+        {
+          "utc": "2026-09-08T19:00:34.9732997Z",
+          "owned": [
+            {
+              "working_set_bytes": 11259904,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2805760
+            },
+            {
+              "working_set_bytes": 2752667648,
+              "pid": 5628,
+              "cpu_sec": 47.140625,
+              "private_bytes": 6137831424
+            }
+          ],
+          "available_mib": 10772,
+          "committed_bytes": 47995801600,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 0,
+          "pages_input_per_sec": 0,
+          "pages_output_per_sec": 0,
+          "query_msec": 280.8499,
+          "relative_start_sec": 3.0542991161346436,
+          "relative_end_sec": 3.3351490161346433
+        },
+        {
+          "utc": "2026-09-08T19:00:40.6847564Z",
+          "owned": [
+            {
+              "working_set_bytes": 11259904,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2805760
+            },
+            {
+              "working_set_bytes": 2751983616,
+              "pid": 5628,
+              "cpu_sec": 51.515625,
+              "private_bytes": 6137110528
+            }
+          ],
+          "available_mib": 10731,
+          "committed_bytes": 48080199680,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 11,
+          "pages_input_per_sec": 181,
+          "pages_output_per_sec": 0,
+          "query_msec": 291.7222,
+          "relative_start_sec": 8.765756130218506,
+          "relative_end_sec": 9.057478330218506
+        },
+        {
+          "utc": "2026-09-08T19:00:46.3982214Z",
+          "owned": [
+            {
+              "working_set_bytes": 11210752,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2707456
+            },
+            {
+              "working_set_bytes": 2779312128,
+              "pid": 5628,
+              "cpu_sec": 55.609375,
+              "private_bytes": 6164393984
+            }
+          ],
+          "available_mib": 10740,
+          "committed_bytes": 48082575360,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 0,
+          "pages_input_per_sec": 0,
+          "pages_output_per_sec": 0,
+          "query_msec": 276.4254,
+          "relative_start_sec": 14.479221105575562,
+          "relative_end_sec": 14.755646505575562
+        },
+        {
+          "utc": "2026-09-08T19:00:52.2564031Z",
+          "owned": [
+            {
+              "working_set_bytes": 11210752,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2707456
+            },
+            {
+              "working_set_bytes": 2914025472,
+              "pid": 5628,
+              "cpu_sec": 60.8125,
+              "private_bytes": 6299271168
+            }
+          ],
+          "available_mib": 10319,
+          "committed_bytes": 48574443520,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 259,
+          "pages_input_per_sec": 6119,
+          "pages_output_per_sec": 0,
+          "query_msec": 294.3115,
+          "relative_start_sec": 20.337403059005737,
+          "relative_end_sec": 20.631714559005736
+        },
+        {
+          "utc": "2026-09-08T19:00:58.0672139Z",
+          "owned": [
+            {
+              "working_set_bytes": 11210752,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2707456
+            },
+            {
+              "working_set_bytes": 3019001856,
+              "pid": 5628,
+              "cpu_sec": 65.953125,
+              "private_bytes": 6404427776
+            }
+          ],
+          "available_mib": 10250,
+          "committed_bytes": 48652591104,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 250,
+          "pages_input_per_sec": 1968,
+          "pages_output_per_sec": 0,
+          "query_msec": 297.8749,
+          "relative_start_sec": 26.148213148117065,
+          "relative_end_sec": 26.446088048117065
+        },
+        {
+          "utc": "2026-09-08T19:01:03.8570004Z",
+          "owned": [
+            {
+              "working_set_bytes": 11210752,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2707456
+            },
+            {
+              "working_set_bytes": 3071504384,
+              "pid": 5628,
+              "cpu_sec": 70.59375,
+              "private_bytes": 6457024512
+            }
+          ],
+          "available_mib": 10239,
+          "committed_bytes": 48627576832,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 372,
+          "pages_input_per_sec": 3109,
+          "pages_output_per_sec": 0,
+          "query_msec": 280.6718,
+          "relative_start_sec": 31.938000202178955,
+          "relative_end_sec": 32.218672002178955
+        },
+        {
+          "utc": "2026-09-08T19:01:09.6310565Z",
+          "owned": [
+            {
+              "working_set_bytes": 11210752,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2707456
+            },
+            {
+              "working_set_bytes": 3071533056,
+              "pid": 5628,
+              "cpu_sec": 74.90625,
+              "private_bytes": 6457016320
+            }
+          ],
+          "available_mib": 10257,
+          "committed_bytes": 48617459712,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 340,
+          "pages_input_per_sec": 3321,
+          "pages_output_per_sec": 0,
+          "query_msec": 282.3844,
+          "relative_start_sec": 37.712056159973145,
+          "relative_end_sec": 37.99444055997314
+        },
+        {
+          "utc": "2026-09-08T19:01:15.3982805Z",
+          "owned": [
+            {
+              "working_set_bytes": 11210752,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2707456
+            },
+            {
+              "working_set_bytes": 3071557632,
+              "pid": 5628,
+              "cpu_sec": 79.8125,
+              "private_bytes": 6457016320
+            }
+          ],
+          "available_mib": 10113,
+          "committed_bytes": 48963174400,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 347,
+          "pages_input_per_sec": 3237,
+          "pages_output_per_sec": 0,
+          "query_msec": 285.3698,
+          "relative_start_sec": 43.4792799949646,
+          "relative_end_sec": 43.7646497949646
+        },
+        {
+          "utc": "2026-09-08T19:01:21.1737792Z",
+          "owned": [
+            {
+              "working_set_bytes": 11210752,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2707456
+            },
+            {
+              "working_set_bytes": 3071586304,
+              "pid": 5628,
+              "cpu_sec": 84.6875,
+              "private_bytes": 6457012224
+            }
+          ],
+          "available_mib": 10413,
+          "committed_bytes": 48456155136,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 319,
+          "pages_input_per_sec": 1796,
+          "pages_output_per_sec": 0,
+          "query_msec": 288.8056,
+          "relative_start_sec": 49.25477910041809,
+          "relative_end_sec": 49.543584700418094
+        },
+        {
+          "utc": "2026-09-08T19:01:26.9189904Z",
+          "owned": [
+            {
+              "working_set_bytes": 11210752,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2707456
+            },
+            {
+              "working_set_bytes": 3071610880,
+              "pid": 5628,
+              "cpu_sec": 89.03125,
+              "private_bytes": 6457024512
+            }
+          ],
+          "available_mib": 10479,
+          "committed_bytes": 48266547200,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 225,
+          "pages_input_per_sec": 330,
+          "pages_output_per_sec": 0,
+          "query_msec": 285.00600000000003,
+          "relative_start_sec": 54.99998998641968,
+          "relative_end_sec": 55.28499598641968
+        },
+        {
+          "utc": "2026-09-08T19:01:32.6654660Z",
+          "owned": [
+            {
+              "working_set_bytes": 11210752,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2707456
+            },
+            {
+              "working_set_bytes": 2914213888,
+              "pid": 5628,
+              "cpu_sec": 93.1875,
+              "private_bytes": 6299291648
+            }
+          ],
+          "available_mib": 10631,
+          "committed_bytes": 48096600064,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 239,
+          "pages_input_per_sec": 494,
+          "pages_output_per_sec": 0,
+          "query_msec": 288.5325,
+          "relative_start_sec": 60.74646615982056,
+          "relative_end_sec": 61.03499865982056
+        },
+        {
+          "utc": "2026-09-08T19:01:38.4020743Z",
+          "owned": [
+            {
+              "working_set_bytes": 11210752,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2707456
+            },
+            {
+              "working_set_bytes": 3073945600,
+              "pid": 5628,
+              "cpu_sec": 97.28125,
+              "private_bytes": 6459318272
+            }
+          ],
+          "available_mib": 10395,
+          "committed_bytes": 48383770624,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 211,
+          "pages_input_per_sec": 479,
+          "pages_output_per_sec": 0,
+          "query_msec": 291.29830000000004,
+          "relative_start_sec": 66.48307418823242,
+          "relative_end_sec": 66.77437248823242
+        },
+        {
+          "utc": "2026-09-08T19:01:44.1480282Z",
+          "owned": [
+            {
+              "working_set_bytes": 11210752,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2707456
+            },
+            {
+              "working_set_bytes": 3071688704,
+              "pid": 5628,
+              "cpu_sec": 101.78125,
+              "private_bytes": 6457028608
+            }
+          ],
+          "available_mib": 10301,
+          "committed_bytes": 48478699520,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 202,
+          "pages_input_per_sec": 413,
+          "pages_output_per_sec": 0,
+          "query_msec": 288.14050000000003,
+          "relative_start_sec": 72.22902798652649,
+          "relative_end_sec": 72.51716848652649
+        },
+        {
+          "utc": "2026-09-08T19:01:49.8874535Z",
+          "owned": [
+            {
+              "working_set_bytes": 11210752,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2707456
+            },
+            {
+              "working_set_bytes": 3071700992,
+              "pid": 5628,
+              "cpu_sec": 106.09375,
+              "private_bytes": 6456999936
+            }
+          ],
+          "available_mib": 10425,
+          "committed_bytes": 48358342656,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 347,
+          "pages_input_per_sec": 1053,
+          "pages_output_per_sec": 0,
+          "query_msec": 282.1698,
+          "relative_start_sec": 77.96845316886902,
+          "relative_end_sec": 78.25062296886902
+        },
+        {
+          "utc": "2026-09-08T19:01:55.6300251Z",
+          "owned": [
+            {
+              "working_set_bytes": 11210752,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2707456
+            },
+            {
+              "working_set_bytes": 3071700992,
+              "pid": 5628,
+              "cpu_sec": 110.734375,
+              "private_bytes": 6457004032
+            }
+          ],
+          "available_mib": 10460,
+          "committed_bytes": 48364290048,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 179,
+          "pages_input_per_sec": 308,
+          "pages_output_per_sec": 0,
+          "query_msec": 289.15950000000004,
+          "relative_start_sec": 83.71102499961853,
+          "relative_end_sec": 84.00018449961853
+        },
+        {
+          "utc": "2026-09-08T19:02:01.3664808Z",
+          "owned": [
+            {
+              "working_set_bytes": 11169792,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2633728
+            },
+            {
+              "working_set_bytes": 3071668224,
+              "pid": 5628,
+              "cpu_sec": 115.515625,
+              "private_bytes": 6456926208
+            }
+          ],
+          "available_mib": 10242,
+          "committed_bytes": 48696164352,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 4106,
+          "pages_input_per_sec": 8782,
+          "pages_output_per_sec": 0,
+          "query_msec": 282.9477,
+          "relative_start_sec": 89.44748020172119,
+          "relative_end_sec": 89.73042790172119
+        },
+        {
+          "utc": "2026-09-08T19:02:07.1200346Z",
+          "owned": [
+            {
+              "working_set_bytes": 11169792,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2633728
+            },
+            {
+              "working_set_bytes": 3071668224,
+              "pid": 5628,
+              "cpu_sec": 120.375,
+              "private_bytes": 6456934400
+            }
+          ],
+          "available_mib": 10237,
+          "committed_bytes": 48824516608,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 401,
+          "pages_input_per_sec": 6875,
+          "pages_output_per_sec": 0,
+          "query_msec": 289.6795,
+          "relative_start_sec": 95.20103406906128,
+          "relative_end_sec": 95.49071356906128
+        },
+        {
+          "utc": "2026-09-08T19:02:12.8514442Z",
+          "owned": [
+            {
+              "working_set_bytes": 11169792,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2633728
+            },
+            {
+              "working_set_bytes": 3071668224,
+              "pid": 5628,
+              "cpu_sec": 124.6875,
+              "private_bytes": 6456930304
+            }
+          ],
+          "available_mib": 10313,
+          "committed_bytes": 48627638272,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 480,
+          "pages_input_per_sec": 7524,
+          "pages_output_per_sec": 0,
+          "query_msec": 279.8371,
+          "relative_start_sec": 100.93244409561157,
+          "relative_end_sec": 101.21228119561157
+        },
+        {
+          "utc": "2026-09-08T19:02:18.7161824Z",
+          "owned": [
+            {
+              "working_set_bytes": 11169792,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2633728
+            },
+            {
+              "working_set_bytes": 3073949696,
+              "pid": 5628,
+              "cpu_sec": 129.6875,
+              "private_bytes": 6459219968
+            }
+          ],
+          "available_mib": 10206,
+          "committed_bytes": 48713723904,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 3,
+          "pages_input_per_sec": 41,
+          "pages_output_per_sec": 0,
+          "query_msec": 291.8756,
+          "relative_start_sec": 106.79718208312988,
+          "relative_end_sec": 107.08905768312988
+        },
+        {
+          "utc": "2026-09-08T19:02:24.4996606Z",
+          "owned": [
+            {
+              "working_set_bytes": 11169792,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2633728
+            },
+            {
+              "working_set_bytes": 3071668224,
+              "pid": 5628,
+              "cpu_sec": 134.203125,
+              "private_bytes": 6456938496
+            }
+          ],
+          "available_mib": 10010,
+          "committed_bytes": 49120620544,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 7,
+          "pages_input_per_sec": 7,
+          "pages_output_per_sec": 0,
+          "query_msec": 287.17470000000003,
+          "relative_start_sec": 112.58066010475159,
+          "relative_end_sec": 112.86783480475158
+        },
+        {
+          "utc": "2026-09-08T19:02:30.2632223Z",
+          "owned": [
+            {
+              "working_set_bytes": 11169792,
+              "pid": 2548,
+              "cpu_sec": 0.1875,
+              "private_bytes": 2633728
+            },
+            {
+              "working_set_bytes": 2916536320,
+              "pid": 5628,
+              "cpu_sec": 138.703125,
+              "private_bytes": 6298542080
+            }
+          ],
+          "available_mib": 10074,
+          "committed_bytes": 48999104512,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 747,
+          "pages_input_per_sec": 11962,
+          "pages_output_per_sec": 0,
+          "query_msec": 283.1369,
+          "relative_start_sec": 118.34422206878662,
+          "relative_end_sec": 118.62735896878662
+        }
+      ],
+      "memory_overlap_valid_windows": 23,
+      "memory_overlap_double_windows": 1,
+      "source_sha256": "704DB3BF395DE22B8185028DEE0FD2F264F8E6BB4D4B2ED2F41DCF1BFC0B3037"
+    },
+    {
+      "leg": 2,
+      "case": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_27348_20260908190255888",
+      "windows": 59,
+      "valid": 59,
+      "doubles": 1,
+      "double_pct": 1.694915254237288,
+      "double_window_ordinals": [
+        35
+      ],
+      "ordinal_gaps": [],
+      "doubles_by_approx_midpoint_30sec_bin": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "weighted_call_avg_us": {
+        "first11": {
+          "draw.frame.battle_scene": 4611.1,
+          "physics.frame.update_driver": 2080.6,
+          "stage7.pillar.hud_scene": 830.5,
+          "physics.ball.controller": 486.4,
+          "draw.scene.post_pillar_hud": 732.6
+        },
+        "all59": {
+          "draw.frame.battle_scene": 4668.6,
+          "physics.frame.update_driver": 2085.8,
+          "stage7.pillar.hud_scene": 847.2,
+          "physics.ball.controller": 484.1,
+          "draw.scene.post_pillar_hud": 736.4
+        }
+      },
+      "canonical_active_hud_warning_lines": [
+        155
+      ],
+      "logged_delta_sum_sec": 118.36369170000002,
+      "begin_usec": 42922615,
+      "end_usec": 162935520,
+      "excluded": [],
+      "input_attempts_total": 304,
+      "memory_queries_during_canonical": [
+        {
+          "utc": "2026-09-08T19:03:43.4174338Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2741645312,
+              "pid": 8528,
+              "cpu_sec": 47.890625,
+              "private_bytes": 6124584960
+            }
+          ],
+          "available_mib": 10219,
+          "committed_bytes": 48748052480,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1213,
+          "pages_input_per_sec": 31596,
+          "pages_output_per_sec": 0,
+          "query_msec": 293.2053,
+          "relative_start_sec": 4.299432992935181,
+          "relative_end_sec": 4.592638292935181
+        },
+        {
+          "utc": "2026-09-08T19:03:49.2366142Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2743402496,
+              "pid": 8528,
+              "cpu_sec": 52.546875,
+              "private_bytes": 6126305280
+            }
+          ],
+          "available_mib": 10250,
+          "committed_bytes": 48675209216,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1335,
+          "pages_input_per_sec": 33248,
+          "pages_output_per_sec": 0,
+          "query_msec": 282.9263,
+          "relative_start_sec": 10.118613958358765,
+          "relative_end_sec": 10.401540258358764
+        },
+        {
+          "utc": "2026-09-08T19:03:54.9962758Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2741174272,
+              "pid": 8528,
+              "cpu_sec": 57.015625,
+              "private_bytes": 6124015616
+            }
+          ],
+          "available_mib": 10444,
+          "committed_bytes": 48738893824,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 255,
+          "pages_input_per_sec": 6221,
+          "pages_output_per_sec": 0,
+          "query_msec": 289.96340000000004,
+          "relative_start_sec": 15.878274917602539,
+          "relative_end_sec": 16.16823831760254
+        },
+        {
+          "utc": "2026-09-08T19:04:00.7800016Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2741121024,
+              "pid": 8528,
+              "cpu_sec": 61.234375,
+              "private_bytes": 6123876352
+            }
+          ],
+          "available_mib": 10339,
+          "committed_bytes": 48933249024,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 635,
+          "pages_input_per_sec": 15955,
+          "pages_output_per_sec": 0,
+          "query_msec": 286.5886,
+          "relative_start_sec": 21.66200089454651,
+          "relative_end_sec": 21.94858949454651
+        },
+        {
+          "utc": "2026-09-08T19:04:06.5385137Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2741145600,
+              "pid": 8528,
+              "cpu_sec": 65.578125,
+              "private_bytes": 6123868160
+            }
+          ],
+          "available_mib": 10442,
+          "committed_bytes": 48819646464,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1112,
+          "pages_input_per_sec": 27492,
+          "pages_output_per_sec": 0,
+          "query_msec": 281.68670000000003,
+          "relative_start_sec": 27.420512914657593,
+          "relative_end_sec": 27.702199614657594
+        },
+        {
+          "utc": "2026-09-08T19:04:12.2847468Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2741174272,
+              "pid": 8528,
+              "cpu_sec": 70.078125,
+              "private_bytes": 6123872256
+            }
+          ],
+          "available_mib": 10454,
+          "committed_bytes": 48806260736,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1205,
+          "pages_input_per_sec": 30765,
+          "pages_output_per_sec": 0,
+          "query_msec": 286.8945,
+          "relative_start_sec": 33.16674590110779,
+          "relative_end_sec": 33.45364040110779
+        },
+        {
+          "utc": "2026-09-08T19:04:18.0345423Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2741198848,
+              "pid": 8528,
+              "cpu_sec": 74.515625,
+              "private_bytes": 6123868160
+            }
+          ],
+          "available_mib": 10510,
+          "committed_bytes": 48740057088,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 94,
+          "pages_input_per_sec": 2182,
+          "pages_output_per_sec": 0,
+          "query_msec": 287.22020000000003,
+          "relative_start_sec": 38.916542053222656,
+          "relative_end_sec": 39.203762253222656
+        },
+        {
+          "utc": "2026-09-08T19:04:23.8160212Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2743508992,
+              "pid": 8528,
+              "cpu_sec": 78.890625,
+              "private_bytes": 6126153728
+            }
+          ],
+          "available_mib": 10505,
+          "committed_bytes": 48696160256,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1769,
+          "pages_input_per_sec": 44602,
+          "pages_output_per_sec": 0,
+          "query_msec": 291.8783,
+          "relative_start_sec": 44.698020935058594,
+          "relative_end_sec": 44.989899235058594
+        },
+        {
+          "utc": "2026-09-08T19:04:29.6090255Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2741354496,
+              "pid": 8528,
+              "cpu_sec": 83.390625,
+              "private_bytes": 6123991040
+            }
+          ],
+          "available_mib": 10514,
+          "committed_bytes": 48830398464,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 323,
+          "pages_input_per_sec": 518,
+          "pages_output_per_sec": 0,
+          "query_msec": 281.353,
+          "relative_start_sec": 50.4910249710083,
+          "relative_end_sec": 50.772377971008304
+        },
+        {
+          "utc": "2026-09-08T19:04:35.0832121Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2812104704,
+              "pid": 8528,
+              "cpu_sec": 87.59375,
+              "private_bytes": 6194851840
+            }
+          ],
+          "available_mib": 10375,
+          "committed_bytes": 48982843392,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 918,
+          "pages_input_per_sec": 21588,
+          "pages_output_per_sec": 0,
+          "query_msec": 283.808,
+          "relative_start_sec": 55.96521186828613,
+          "relative_end_sec": 56.24901986828613
+        },
+        {
+          "utc": "2026-09-08T19:04:40.8449875Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2901114880,
+              "pid": 8528,
+              "cpu_sec": 92.125,
+              "private_bytes": 6284021760
+            }
+          ],
+          "available_mib": 10374,
+          "committed_bytes": 48899481600,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1116,
+          "pages_input_per_sec": 28456,
+          "pages_output_per_sec": 0,
+          "query_msec": 276.21410000000003,
+          "relative_start_sec": 61.7269868850708,
+          "relative_end_sec": 62.0032009850708
+        },
+        {
+          "utc": "2026-09-08T19:04:46.6073352Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2898857984,
+              "pid": 8528,
+              "cpu_sec": 96.515625,
+              "private_bytes": 6281728000
+            }
+          ],
+          "available_mib": 10372,
+          "committed_bytes": 48899223552,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1150,
+          "pages_input_per_sec": 28791,
+          "pages_output_per_sec": 0,
+          "query_msec": 286.97270000000003,
+          "relative_start_sec": 67.48933506011963,
+          "relative_end_sec": 67.77630776011964
+        },
+        {
+          "utc": "2026-09-08T19:04:52.4318392Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2898886656,
+              "pid": 8528,
+              "cpu_sec": 101.15625,
+              "private_bytes": 6281723904
+            }
+          ],
+          "available_mib": 10431,
+          "committed_bytes": 48840015872,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 0,
+          "pages_input_per_sec": 0,
+          "pages_output_per_sec": 0,
+          "query_msec": 282.0495,
+          "relative_start_sec": 73.31383895874023,
+          "relative_end_sec": 73.59588845874023
+        },
+        {
+          "utc": "2026-09-08T19:04:58.1941796Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2901192704,
+              "pid": 8528,
+              "cpu_sec": 106,
+              "private_bytes": 6284009472
+            }
+          ],
+          "available_mib": 10362,
+          "committed_bytes": 48818552832,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1916,
+          "pages_input_per_sec": 48549,
+          "pages_output_per_sec": 0,
+          "query_msec": 286.2979,
+          "relative_start_sec": 79.07617902755737,
+          "relative_end_sec": 79.36247692755737
+        },
+        {
+          "utc": "2026-09-08T19:05:03.9737486Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2764300288,
+              "pid": 8528,
+              "cpu_sec": 110.828125,
+              "private_bytes": 6146818048
+            }
+          ],
+          "available_mib": 10504,
+          "committed_bytes": 48695005184,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1784,
+          "pages_input_per_sec": 45658,
+          "pages_output_per_sec": 0,
+          "query_msec": 283.9827,
+          "relative_start_sec": 84.85574793815613,
+          "relative_end_sec": 85.13973063815612
+        },
+        {
+          "utc": "2026-09-08T19:05:09.7060048Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2905751552,
+              "pid": 8528,
+              "cpu_sec": 115.265625,
+              "private_bytes": 6288556032
+            }
+          ],
+          "available_mib": 10423,
+          "committed_bytes": 48784965632,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 0,
+          "pages_input_per_sec": 0,
+          "pages_output_per_sec": 0,
+          "query_msec": 278.0521,
+          "relative_start_sec": 90.58800387382507,
+          "relative_end_sec": 90.86605597382507
+        },
+        {
+          "utc": "2026-09-08T19:05:15.4435755Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2905698304,
+              "pid": 8528,
+              "cpu_sec": 119.59375,
+              "private_bytes": 6288449536
+            }
+          ],
+          "available_mib": 10434,
+          "committed_bytes": 48798101504,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 0,
+          "pages_input_per_sec": 0,
+          "pages_output_per_sec": 0,
+          "query_msec": 290.0573,
+          "relative_start_sec": 96.32557487487793,
+          "relative_end_sec": 96.61563217487793
+        },
+        {
+          "utc": "2026-09-08T19:05:21.2143330Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2907979776,
+              "pid": 8528,
+              "cpu_sec": 123.78125,
+              "private_bytes": 6290739200
+            }
+          ],
+          "available_mib": 10469,
+          "committed_bytes": 48764563456,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1160,
+          "pages_input_per_sec": 29388,
+          "pages_output_per_sec": 0,
+          "query_msec": 277.3032,
+          "relative_start_sec": 102.09633302688599,
+          "relative_end_sec": 102.37363622688599
+        },
+        {
+          "utc": "2026-09-08T19:05:26.9599775Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2905698304,
+              "pid": 8528,
+              "cpu_sec": 128.3125,
+              "private_bytes": 6285373440
+            }
+          ],
+          "available_mib": 10476,
+          "committed_bytes": 48748720128,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1471,
+          "pages_input_per_sec": 36983,
+          "pages_output_per_sec": 0,
+          "query_msec": 278.2003,
+          "relative_start_sec": 107.84197688102722,
+          "relative_end_sec": 108.12017718102722
+        },
+        {
+          "utc": "2026-09-08T19:05:32.7139062Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2907979776,
+              "pid": 8528,
+              "cpu_sec": 133.109375,
+              "private_bytes": 6287659008
+            }
+          ],
+          "available_mib": 10426,
+          "committed_bytes": 48804417536,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1208,
+          "pages_input_per_sec": 30278,
+          "pages_output_per_sec": 0,
+          "query_msec": 291.6023,
+          "relative_start_sec": 113.59590601921082,
+          "relative_end_sec": 113.88750831921081
+        },
+        {
+          "utc": "2026-09-08T19:05:38.5392328Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 22236,
+              "cpu_sec": 0,
+              "private_bytes": 1204224
+            },
+            {
+              "working_set_bytes": 2905698304,
+              "pid": 8528,
+              "cpu_sec": 138.140625,
+              "private_bytes": 6285381632
+            }
+          ],
+          "available_mib": 10292,
+          "committed_bytes": 49045184512,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1776,
+          "pages_input_per_sec": 41994,
+          "pages_output_per_sec": 0,
+          "query_msec": 289.86850000000004,
+          "relative_start_sec": 119.42123198509216,
+          "relative_end_sec": 119.71110048509216
+        }
+      ],
+      "memory_overlap_valid_windows": 23,
+      "memory_overlap_double_windows": 0,
+      "source_sha256": "704DB3BF395DE22B8185028DEE0FD2F264F8E6BB4D4B2ED2F41DCF1BFC0B3037"
+    },
+    {
+      "leg": 3,
+      "case": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_27348_20260908190707851",
+      "windows": 59,
+      "valid": 58,
+      "doubles": 10,
+      "double_pct": 17.24137931034483,
+      "double_window_ordinals": [
+        1,
+        2,
+        3,
+        6,
+        7,
+        11,
+        23,
+        37,
+        56,
+        57
+      ],
+      "ordinal_gaps": [
+        1,
+        1,
+        3,
+        1,
+        4,
+        12,
+        14,
+        19,
+        1
+      ],
+      "doubles_by_approx_midpoint_30sec_bin": [
+        6,
+        1,
+        1,
+        2
+      ],
+      "weighted_call_avg_us": {
+        "first11": {
+          "draw.frame.battle_scene": 6257.2,
+          "physics.frame.update_driver": 2396.7,
+          "stage7.pillar.hud_scene": 1085.5,
+          "physics.ball.controller": 662.5,
+          "draw.scene.post_pillar_hud": 973.3
+        },
+        "all59": {
+          "draw.frame.battle_scene": 5338.4,
+          "physics.frame.update_driver": 2184.5,
+          "stage7.pillar.hud_scene": 923.9,
+          "physics.ball.controller": 556.7,
+          "draw.scene.post_pillar_hud": 861.6
+        }
+      },
+      "canonical_active_hud_warning_lines": [
+        253
+      ],
+      "logged_delta_sum_sec": 118.38699180000002,
+      "begin_usec": 59511257,
+      "end_usec": 179521230,
+      "excluded": [
+        {
+          "leg": 3,
+          "window": 51,
+          "sample_line": 554,
+          "approx_start_sec": 100.320474,
+          "approx_end_sec": 102.326058,
+          "valid": 0,
+          "double": 0,
+          "playfield_n": 80,
+          "delta_max_us": 97983,
+          "draw_frame_call_max_us": 32605,
+          "physics_driver_call_max_us": 14830,
+          "trace_label_window_top3_call_max": "physics.update_driver.scoreboard_result=7476;stage7.pillar.hud_scene=6595;draw.scene.post_pillar_hud=5671",
+          "input_attempts": 12,
+          "memory_query_approx_overlaps": 1,
+          "case": "stutter_f_probe_battle_27348_20260908190707851"
+        }
+      ],
+      "input_attempts_total": 330,
+      "memory_queries_during_canonical": [
+        {
+          "utc": "2026-09-08T19:08:08.3525627Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2180542464,
+              "pid": 49804,
+              "cpu_sec": 48.34375,
+              "private_bytes": 5564342272
+            }
+          ],
+          "available_mib": 9869,
+          "committed_bytes": 49737551872,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1017,
+          "pages_input_per_sec": 69484,
+          "pages_output_per_sec": 0,
+          "query_msec": 295.1558,
+          "relative_start_sec": 0.6185619831085205,
+          "relative_end_sec": 0.9137177831085206
+        },
+        {
+          "utc": "2026-09-08T19:08:14.2674671Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2442211328,
+              "pid": 49804,
+              "cpu_sec": 53.8125,
+              "private_bytes": 5826506752
+            }
+          ],
+          "available_mib": 9484,
+          "committed_bytes": 50135269376,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 277,
+          "pages_input_per_sec": 80642,
+          "pages_output_per_sec": 0,
+          "query_msec": 295.1225,
+          "relative_start_sec": 6.533467054367065,
+          "relative_end_sec": 6.828589554367065
+        },
+        {
+          "utc": "2026-09-08T19:08:20.2469704Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2439987200,
+              "pid": 49804,
+              "cpu_sec": 59.515625,
+              "private_bytes": 5824225280
+            }
+          ],
+          "available_mib": 9157,
+          "committed_bytes": 50495651840,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 482,
+          "pages_input_per_sec": 91430,
+          "pages_output_per_sec": 0,
+          "query_msec": 292.5417,
+          "relative_start_sec": 12.512969970703125,
+          "relative_end_sec": 12.805511670703124
+        },
+        {
+          "utc": "2026-09-08T19:08:26.1030865Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2565509120,
+              "pid": 49804,
+              "cpu_sec": 64.40625,
+              "private_bytes": 5949960192
+            }
+          ],
+          "available_mib": 8968,
+          "committed_bytes": 50708402176,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1380,
+          "pages_input_per_sec": 55337,
+          "pages_output_per_sec": 0,
+          "query_msec": 293.10400000000004,
+          "relative_start_sec": 18.369086027145386,
+          "relative_end_sec": 18.662190027145385
+        },
+        {
+          "utc": "2026-09-08T19:08:31.9945607Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2725236736,
+              "pid": 49804,
+              "cpu_sec": 69.625,
+              "private_bytes": 6109986816
+            }
+          ],
+          "available_mib": 8676,
+          "committed_bytes": 51178651648,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1245,
+          "pages_input_per_sec": 30147,
+          "pages_output_per_sec": 0,
+          "query_msec": 283.9022,
+          "relative_start_sec": 24.260560035705566,
+          "relative_end_sec": 24.544462235705566
+        },
+        {
+          "utc": "2026-09-08T19:08:37.8253250Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2727546880,
+              "pid": 49804,
+              "cpu_sec": 74.421875,
+              "private_bytes": 6112272384
+            }
+          ],
+          "available_mib": 8688,
+          "committed_bytes": 51017818112,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1157,
+          "pages_input_per_sec": 19613,
+          "pages_output_per_sec": 0,
+          "query_msec": 290.1718,
+          "relative_start_sec": 30.091325044631958,
+          "relative_end_sec": 30.381496844631958
+        },
+        {
+          "utc": "2026-09-08T19:08:43.7112668Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2727571456,
+              "pid": 49804,
+              "cpu_sec": 79.5625,
+              "private_bytes": 6112272384
+            }
+          ],
+          "available_mib": 8452,
+          "committed_bytes": 51429105664,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 930,
+          "pages_input_per_sec": 19554,
+          "pages_output_per_sec": 0,
+          "query_msec": 295.2874,
+          "relative_start_sec": 35.97726607322693,
+          "relative_end_sec": 36.27255347322693
+        },
+        {
+          "utc": "2026-09-08T19:08:49.5234778Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2725318656,
+              "pid": 49804,
+              "cpu_sec": 84.328125,
+              "private_bytes": 6109986816
+            }
+          ],
+          "available_mib": 8498,
+          "committed_bytes": 51297038336,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 488,
+          "pages_input_per_sec": 78174,
+          "pages_output_per_sec": 0,
+          "query_msec": 290.5303,
+          "relative_start_sec": 41.78947710990906,
+          "relative_end_sec": 42.08000740990906
+        },
+        {
+          "utc": "2026-09-08T19:08:55.3202745Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2583891968,
+              "pid": 49804,
+              "cpu_sec": 88.84375,
+              "private_bytes": 5968252928
+            }
+          ],
+          "available_mib": 8681,
+          "committed_bytes": 51024625664,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 977,
+          "pages_input_per_sec": 90979,
+          "pages_output_per_sec": 0,
+          "query_msec": 293.32460000000003,
+          "relative_start_sec": 47.58627414703369,
+          "relative_end_sec": 47.87959874703369
+        },
+        {
+          "utc": "2026-09-08T19:09:01.1480933Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2729938944,
+              "pid": 49804,
+              "cpu_sec": 93.390625,
+              "private_bytes": 6114562048
+            }
+          ],
+          "available_mib": 8555,
+          "committed_bytes": 51138564096,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1157,
+          "pages_input_per_sec": 85095,
+          "pages_output_per_sec": 0,
+          "query_msec": 292.7806,
+          "relative_start_sec": 53.414093017578125,
+          "relative_end_sec": 53.706873617578125
+        },
+        {
+          "utc": "2026-09-08T19:09:06.9683889Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2729967616,
+              "pid": 49804,
+              "cpu_sec": 98.21875,
+              "private_bytes": 6114553856
+            }
+          ],
+          "available_mib": 8577,
+          "committed_bytes": 51186262016,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 327,
+          "pages_input_per_sec": 85946,
+          "pages_output_per_sec": 0,
+          "query_msec": 291.8014,
+          "relative_start_sec": 59.23438811302185,
+          "relative_end_sec": 59.52618951302185
+        },
+        {
+          "utc": "2026-09-08T19:09:12.8411033Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2727694336,
+              "pid": 49804,
+              "cpu_sec": 102.96875,
+              "private_bytes": 6112251904
+            }
+          ],
+          "available_mib": 8546,
+          "committed_bytes": 51225059328,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 524,
+          "pages_input_per_sec": 94258,
+          "pages_output_per_sec": 0,
+          "query_msec": 294.74780000000004,
+          "relative_start_sec": 65.10710310935974,
+          "relative_end_sec": 65.40185090935974
+        },
+        {
+          "utc": "2026-09-08T19:09:18.7303147Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2727723008,
+              "pid": 49804,
+              "cpu_sec": 107.703125,
+              "private_bytes": 6112235520
+            }
+          ],
+          "available_mib": 8606,
+          "committed_bytes": 51111211008,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 2132,
+          "pages_input_per_sec": 72419,
+          "pages_output_per_sec": 0,
+          "query_msec": 283.3154,
+          "relative_start_sec": 70.99631404876709,
+          "relative_end_sec": 71.2796294487671
+        },
+        {
+          "utc": "2026-09-08T19:09:24.7144312Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2729975808,
+              "pid": 49804,
+              "cpu_sec": 113.078125,
+              "private_bytes": 6114422784
+            }
+          ],
+          "available_mib": 8046,
+          "committed_bytes": 51741356032,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1412,
+          "pages_input_per_sec": 37735,
+          "pages_output_per_sec": 0,
+          "query_msec": 299.081,
+          "relative_start_sec": 76.9804310798645,
+          "relative_end_sec": 77.2795120798645
+        },
+        {
+          "utc": "2026-09-08T19:09:30.5994361Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2727714816,
+              "pid": 49804,
+              "cpu_sec": 117.796875,
+              "private_bytes": 6112133120
+            }
+          ],
+          "available_mib": 8198,
+          "committed_bytes": 51553062912,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 2791,
+          "pages_input_per_sec": 37576,
+          "pages_output_per_sec": 0,
+          "query_msec": 290.6816,
+          "relative_start_sec": 82.86543607711792,
+          "relative_end_sec": 83.15611767711792
+        },
+        {
+          "utc": "2026-09-08T19:09:36.4445127Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2727714816,
+              "pid": 49804,
+              "cpu_sec": 122.15625,
+              "private_bytes": 6112145408
+            }
+          ],
+          "available_mib": 8293,
+          "committed_bytes": 51316985856,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 31,
+          "pages_input_per_sec": 2697,
+          "pages_output_per_sec": 0,
+          "query_msec": 280.44350000000003,
+          "relative_start_sec": 88.7105119228363,
+          "relative_end_sec": 88.99095542283631
+        },
+        {
+          "utc": "2026-09-08T19:09:42.2283040Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2729996288,
+              "pid": 49804,
+              "cpu_sec": 126.53125,
+              "private_bytes": 6114422784
+            }
+          ],
+          "available_mib": 8424,
+          "committed_bytes": 51262562304,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 487,
+          "pages_input_per_sec": 10929,
+          "pages_output_per_sec": 0,
+          "query_msec": 289.3288,
+          "relative_start_sec": 94.49430394172668,
+          "relative_end_sec": 94.78363274172669
+        },
+        {
+          "utc": "2026-09-08T19:09:48.0480700Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2568015872,
+              "pid": 49804,
+              "cpu_sec": 131,
+              "private_bytes": 5952114688
+            }
+          ],
+          "available_mib": 8451,
+          "committed_bytes": 51179327488,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 75,
+          "pages_input_per_sec": 9136,
+          "pages_output_per_sec": 0,
+          "query_msec": 280.7988,
+          "relative_start_sec": 100.31406998634338,
+          "relative_end_sec": 100.59486878634338
+        },
+        {
+          "utc": "2026-09-08T19:09:54.1625119Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2730008576,
+              "pid": 49804,
+              "cpu_sec": 135.6875,
+              "private_bytes": 6114430976
+            }
+          ],
+          "available_mib": 8385,
+          "committed_bytes": 51363717120,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 82,
+          "pages_input_per_sec": 9182,
+          "pages_output_per_sec": 0,
+          "query_msec": 284.37780000000004,
+          "relative_start_sec": 106.42851114273071,
+          "relative_end_sec": 106.71288894273071
+        },
+        {
+          "utc": "2026-09-08T19:10:00.0894704Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2730008576,
+              "pid": 49804,
+              "cpu_sec": 140.5625,
+              "private_bytes": 6111342592
+            }
+          ],
+          "available_mib": 8134,
+          "committed_bytes": 51620380672,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1207,
+          "pages_input_per_sec": 28608,
+          "pages_output_per_sec": 0,
+          "query_msec": 298.0119,
+          "relative_start_sec": 112.3554699420929,
+          "relative_end_sec": 112.6534818420929
+        },
+        {
+          "utc": "2026-09-08T19:10:06.3638666Z",
+          "owned": [
+            {
+              "working_set_bytes": 6578176,
+              "pid": 39136,
+              "cpu_sec": 0,
+              "private_bytes": 1196032
+            },
+            {
+              "working_set_bytes": 2732290048,
+              "pid": 49804,
+              "cpu_sec": 146.28125,
+              "private_bytes": 6113632256
+            }
+          ],
+          "available_mib": 8210,
+          "committed_bytes": 51568553984,
+          "commit_limit_bytes": 64875069440,
+          "page_reads_per_sec": 1344,
+          "pages_input_per_sec": 9584,
+          "pages_output_per_sec": 0,
+          "query_msec": 294.8543,
+          "relative_start_sec": 118.62986612319946,
+          "relative_end_sec": 118.92472042319946
+        }
+      ],
+      "memory_overlap_valid_windows": 22,
+      "memory_overlap_double_windows": 3,
+      "source_sha256": "704DB3BF395DE22B8185028DEE0FD2F264F8E6BB4D4B2ED2F41DCF1BFC0B3037"
+    }
+  ],
+  "rings": [
+    {
+      "leg": "formal1",
+      "case": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_22956_20260908052256892",
+      "observed_frames": 8595,
+      "double_frames": 5,
+      "doubles_by_30sec_bin": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "owner_counts": {
+        "diagnostic.logger.gap": 5
+      },
+      "same_frame_flush_doubles": 5,
+      "flushes": 59,
+      "flush_gap_sec_min_median_max": [
+        1.999315,
+        2.00485,
+        2.01326
+      ],
+      "phys_ticks_in_double": {
+        "2": 5
+      },
+      "source_manifest_sha256": "709efe355e7c4ca24ad2cbcfb9053e5fcf960871a3cded1715789fa1dde67788",
+      "recorded_trace_sha256": "3be459b2c4d2fef566e9187c2e0feb4c9c7bc8048de5237969fdf6bd4873ab9a",
+      "trace_hash_rechecked_in_this_analysis": false
+    },
+    {
+      "leg": "formal2",
+      "case": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_22956_20260908052604859",
+      "observed_frames": 8611,
+      "double_frames": 7,
+      "doubles_by_30sec_bin": [
+        0,
+        2,
+        3,
+        2
+      ],
+      "owner_counts": {
+        "diagnostic.logger.gap": 6,
+        "physics.callback.effects": 1
+      },
+      "same_frame_flush_doubles": 6,
+      "flushes": 59,
+      "flush_gap_sec_min_median_max": [
+        1.99534,
+        2.0069165,
+        2.02209
+      ],
+      "phys_ticks_in_double": {
+        "3": 1,
+        "2": 6
+      },
+      "source_manifest_sha256": "709efe355e7c4ca24ad2cbcfb9053e5fcf960871a3cded1715789fa1dde67788",
+      "recorded_trace_sha256": "fd7ddee3f95611760030692735612db5a7856834555a9394a3171519c2070a8a",
+      "trace_hash_rechecked_in_this_analysis": false
+    },
+    {
+      "leg": "B1",
+      "case": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_37004_20260908063206509",
+      "observed_frames": 8566,
+      "double_frames": 14,
+      "doubles_by_30sec_bin": [
+        4,
+        10,
+        0,
+        0
+      ],
+      "owner_counts": {
+        "stage7.pillar.hud_scene": 6,
+        "stage7.pillar.background": 1,
+        "diagnostic.logger.gap": 3,
+        "physics.ball.controller": 4
+      },
+      "same_frame_flush_doubles": 3,
+      "flushes": 59,
+      "flush_gap_sec_min_median_max": [
+        1.998457,
+        2.0051354999999997,
+        2.018181
+      ],
+      "phys_ticks_in_double": {
+        "2": 12,
+        "3": 2
+      },
+      "source_manifest_sha256": "644fae99e89c80d524dd21f0bb782c178bde4ce6283b4cc7835390ac9c531bf6",
+      "recorded_trace_sha256": "daf0682c1f83816b504d717868f3d3c7e8b0612c8ed025a5c14e0f4ad0b40427",
+      "trace_hash_rechecked_in_this_analysis": false
+    },
+    {
+      "leg": "A1",
+      "case": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_37004_20260908063517639",
+      "observed_frames": 8196,
+      "double_frames": 86,
+      "doubles_by_30sec_bin": [
+        20,
+        23,
+        12,
+        31
+      ],
+      "owner_counts": {
+        "stage7.pillar.hud_scene": 22,
+        "physics.callback.effects": 9,
+        "physics.ball.controller": 45,
+        "draw.scene.post_pillar_hud": 2,
+        "physics.ball.apply_and_events": 1,
+        "diagnostic.logger.gap": 6,
+        "diagnostic.logger.spike_window": 1
+      },
+      "same_frame_flush_doubles": 8,
+      "flushes": 59,
+      "flush_gap_sec_min_median_max": [
+        1.99626,
+        2.0054375,
+        2.0404
+      ],
+      "phys_ticks_in_double": {
+        "2": 65,
+        "3": 18,
+        "4": 3
+      },
+      "source_manifest_sha256": "644fae99e89c80d524dd21f0bb782c178bde4ce6283b4cc7835390ac9c531bf6",
+      "recorded_trace_sha256": "ae099a25e0658a4d1e549460eb498cc5631b9a45b655ccbfb17fd06bd28a81b5",
+      "trace_hash_rechecked_in_this_analysis": false
+    },
+    {
+      "leg": "B2",
+      "case": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_37004_20260908064015498",
+      "observed_frames": 8259,
+      "double_frames": 82,
+      "doubles_by_30sec_bin": [
+        31,
+        8,
+        43,
+        0
+      ],
+      "owner_counts": {
+        "physics.callback.effects": 6,
+        "stage7.pillar.hud_scene": 21,
+        "diagnostic.logger.gap": 9,
+        "draw.scene.post_pillar_hud": 6,
+        "physics.ball.controller": 35,
+        "stage7.pillar.background": 3,
+        "physics.ball.apply_and_events": 2
+      },
+      "same_frame_flush_doubles": 9,
+      "flushes": 59,
+      "flush_gap_sec_min_median_max": [
+        1.995853,
+        2.0069615,
+        2.028673
+      ],
+      "phys_ticks_in_double": {
+        "3": 10,
+        "2": 72
+      },
+      "source_manifest_sha256": "644fae99e89c80d524dd21f0bb782c178bde4ce6283b4cc7835390ac9c531bf6",
+      "recorded_trace_sha256": "99be8cb9dcc49d90bf78b227eee872d58ffe6b7722b0fb9975c4df0b7567a400",
+      "trace_hash_rechecked_in_this_analysis": false
+    },
+    {
+      "leg": "A2",
+      "case": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_37004_20260908064427679",
+      "observed_frames": 8569,
+      "double_frames": 7,
+      "doubles_by_30sec_bin": [
+        7,
+        0,
+        0,
+        0
+      ],
+      "owner_counts": {
+        "diagnostic.logger.gap": 3,
+        "physics.ball.controller": 2,
+        "stage7.pillar.hud_scene": 2
+      },
+      "same_frame_flush_doubles": 3,
+      "flushes": 59,
+      "flush_gap_sec_min_median_max": [
+        1.997931,
+        2.003913,
+        2.015393
+      ],
+      "phys_ticks_in_double": {
+        "2": 7
+      },
+      "source_manifest_sha256": "644fae99e89c80d524dd21f0bb782c178bde4ce6283b4cc7835390ac9c531bf6",
+      "recorded_trace_sha256": "988178199914b34bd42e8692ee32983c5354ae372268bcb9be469c1020c4ae4f",
+      "trace_hash_rechecked_in_this_analysis": false
+    }
+  ],
+  "inputs": [
+    {
+      "path": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_27348_20260908185942066\\battle.json",
+      "sha256": "ddcad14c63006c2090dfb1f8b84230503053c95fe838ffac5488ab71545eb086"
+    },
+    {
+      "path": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_27348_20260908185942066\\run.json",
+      "sha256": "b2b511a4bd6bc555c0a58c4f0eca515d47634467686dd951f3358f4050785f31"
+    },
+    {
+      "path": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_27348_20260908185942066\\godot.log",
+      "sha256": "1440507aab28202286ea87b6d45762d64330d321ba2316ca1c64c4d0a832112f"
+    },
+    {
+      "path": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_27348_20260908190255888\\battle.json",
+      "sha256": "04156aff0d14a9b97160a2e0ed672e2d6c3c4c013a7a9706b79aecf3f0f20fb9"
+    },
+    {
+      "path": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_27348_20260908190255888\\run.json",
+      "sha256": "15b3964e968f5e7cf79a41ca7e6ac79096be9900df80d17ce6755891b0aa8e7f"
+    },
+    {
+      "path": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_27348_20260908190255888\\godot.log",
+      "sha256": "6df0c2680ce92a7fe6123192ce4f2435c3194515a435ecd22a6b489daec6076c"
+    },
+    {
+      "path": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_27348_20260908190707851\\battle.json",
+      "sha256": "24ba695195a2685497f8776e2241fcc47e61a8faede1494a1d9da048aea3eea7"
+    },
+    {
+      "path": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_27348_20260908190707851\\run.json",
+      "sha256": "f6b77de5e3723ff7afdd74a909975bb3d568b819d1449677db4008d73370d634"
+    },
+    {
+      "path": "D:\\codex_tmp\\bosspong_g_gate_4e6817c99\\godot\\.godot\\codex_captures\\stutter_f_probe_battle_27348_20260908190707851\\godot.log",
+      "sha256": "e69538e77d9f10deb257fd5f9414023437ad10a8ba38468156ef4e658af5ba00"
+    },
+    {
+      "path": "D:\\tmp\\stutter_audit_0902\\s57_resume_20260908\\ring_s7_01_analysis\\stage7_leg1.json",
+      "sha256": "ddc45f2896e6d20a1872189af682c6d2e3c9916c9f4324664effe4b4bb768402"
+    },
+    {
+      "path": "D:\\tmp\\stutter_audit_0902\\s57_resume_20260908\\ring_s7_01_analysis\\stage7_leg1.csv",
+      "sha256": "1454778c9ea08ec5228db57a66f68d54a3653cc2a76f0a0ecba5c98930b041e8"
+    },
+    {
+      "path": "D:\\tmp\\stutter_audit_0902\\s57_resume_20260908\\ring_s7_01_analysis\\stage7_leg2.json",
+      "sha256": "afd9c589396022dd087b7d6f8582d20303ef5d5ff0a09ba9a76aee4619781758"
+    },
+    {
+      "path": "D:\\tmp\\stutter_audit_0902\\s57_resume_20260908\\ring_s7_01_analysis\\stage7_leg2.csv",
+      "sha256": "9e196cb0c03ffe989b50d02cfb1222f2e4a044e9c3b3c187032c1a01eadf4aa3"
+    },
+    {
+      "path": "D:\\tmp\\stutter_audit_0902\\s57_resume_20260908\\callback_cross_s7_02_analysis\\stage7_legB1.json",
+      "sha256": "b9d1aeaf821a1c3f360182b178c403c1ddfbb2d428e802b665827489860674a0"
+    },
+    {
+      "path": "D:\\tmp\\stutter_audit_0902\\s57_resume_20260908\\callback_cross_s7_02_analysis\\stage7_legB1.csv",
+      "sha256": "d00eb2baf231dd4ff5ea1bef2879f2e3e83dad568a3232baefb0ac318ab55012"
+    },
+    {
+      "path": "D:\\tmp\\stutter_audit_0902\\s57_resume_20260908\\callback_cross_s7_02_analysis\\stage7_legA1.json",
+      "sha256": "d157d98a97432667e1e20d0f5d2a95c2356793142cd7897406d9d4311deabeff"
+    },
+    {
+      "path": "D:\\tmp\\stutter_audit_0902\\s57_resume_20260908\\callback_cross_s7_02_analysis\\stage7_legA1.csv",
+      "sha256": "a5b2463758972c9bff174dfa06e22f843699dbbc9581bd068db0aedd5dc1a0c5"
+    },
+    {
+      "path": "D:\\tmp\\stutter_audit_0902\\s57_resume_20260908\\callback_cross_s7_02_analysis\\stage7_legB2.json",
+      "sha256": "1ca05c19677b63021a71b084e96e8d2ac8dba3aead592aa44dc6acaa2a47efca"
+    },
+    {
+      "path": "D:\\tmp\\stutter_audit_0902\\s57_resume_20260908\\callback_cross_s7_02_analysis\\stage7_legB2.csv",
+      "sha256": "6fc82fa96447594ca5a062a5225357a8a9457ca533862cc3f68ae150f8f0a02d"
+    },
+    {
+      "path": "D:\\tmp\\stutter_audit_0902\\s57_resume_20260908\\callback_cross_s7_02_analysis\\stage7_legA2.json",
+      "sha256": "9b10aebcd35e8c4d75454631166de0668b45e93613785aa51e0d51b4a515c7ff"
+    },
+    {
+      "path": "D:\\tmp\\stutter_audit_0902\\s57_resume_20260908\\callback_cross_s7_02_analysis\\stage7_legA2.csv",
+      "sha256": "42d123bd3c77d50f3fbff5e0c27d86aa99f633ccda6909007cc636f1b9331377"
+    }
+  ],
+  "tool_sha256": "cf6a874e90e67490334a5b8a98335977ea7dc577fe7c9a71d48726722d308a0c",
+  "timing_caution": "Canonical: summed avg_delta*n, rounded and phase-uncalibrated. Ring: end-of-interval monotonic timestamp. Exposure is association, not causation."
+}
