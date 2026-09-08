@@ -11,7 +11,11 @@ const Queue := preload("res://scripts/resources/boot_script_request_queue.gd")
 # (new-run map + floor-title chrome preparation moved into boot): 339 / 214 / 85.
 # Content growth requires a reviewed explicit change to these ceilings.
 # Counts are unique registrations, not uncached requests or elapsed time.
-const MAX_CONFIRM_SCRIPTS := 339
+# F rev5 rebase onto a4b89184b: the base metadata is 340 after Ember landed.
+# F adds exactly seven unique registrations: Viper/Commando skill configs,
+# modal gate and character/stage/weather/Lingpet debug pickers (347 total).
+# These are loading owners replacing cold first-use work, not new content.
+const MAX_CONFIRM_SCRIPTS := 347
 const MAX_CONFIRM_AUDIO := 214
 const MAX_TRANSITION_TEXTURES := 85
 const MAX_SYNTHETIC_FRAMES := 4

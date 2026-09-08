@@ -1,5 +1,7 @@
 extends RefCounted
 
+const FBootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const Stage1PillarAmbientState := preload("res://scripts/stages/stage1/stage1_pillar_ambient_state.gd")
 const Stage1PillarBackgroundAssets := preload("res://scripts/stages/stage1/stage1_pillar_background_assets.gd")
@@ -38,10 +40,7 @@ var butterfly_sheet_texture: Texture2D
 var ambient_state: Object = Stage1PillarAmbientState.new()
 var layer_renderer: Object = Stage1PillarLayerRenderer.new()
 var _prewarm_assets_step_index := 0
-
-
-func _init() -> void:
-	ambient_state.init_state()
+var _ambient_state_initialized := false
 
 
 func _load_textures() -> void:
@@ -69,6 +68,19 @@ func prewarm_assets_step(
 	game_offset: Vector2 = Vector2(260.0, 0.0),
 	game_size: Vector2 = Vector2(760.0, 750.0)
 ) -> bool:
+	var trace_start := FBootTrace.begin()
+	var phase := _prewarm_assets_step_index
+	var complete := _prewarm_assets_step_with_phase_trace(view_size, game_offset, game_size)
+	if trace_start > 0:
+		FBootTrace.finish("boot.stage1.background_step.%d" % phase, trace_start)
+	return complete
+
+
+func _prewarm_assets_step_with_phase_trace(
+	view_size: Vector2 = Vector2(1280.0, 800.0),
+	game_offset: Vector2 = Vector2(260.0, 0.0),
+	game_size: Vector2 = Vector2(760.0, 750.0)
+) -> bool:
 	match _prewarm_assets_step_index:
 		0:
 			var hanji_result: Dictionary = _prewarm_texture_step(HANJI_TEXTURE_PATH)
@@ -91,6 +103,11 @@ func prewarm_assets_step(
 				return false
 			butterfly_sheet_texture = butterfly_result.get("texture", butterfly_sheet_texture) as Texture2D
 		4:
+			# Generic registry construction can occur in a different stage. Roll
+			# the butterfly event only in selected-stage loading, before visibility.
+			if not _ambient_state_initialized:
+				ambient_state.init_state()
+				_ambient_state_initialized = true
 			ambient_state.update_layout(view_size, game_offset, game_size)
 		5:
 			_touch_texture(hanji_texture)
@@ -109,6 +126,7 @@ func prewarm_assets_step(
 
 func reset() -> void:
 	ambient_state.reset()
+	_ambient_state_initialized = true
 
 
 func update(delta: float, context: Dictionary = {}, _deps: Dictionary = {}) -> void:

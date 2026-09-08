@@ -3,6 +3,7 @@ extends RefCounted
 const MetaPerf := preload("res://scripts/core/meta_screen_perf.gd")
 const TextLayoutCache := preload("res://scripts/hud/meta_screen_text_layout_cache.gd")
 static var _node_button_text_cache := TextLayoutCache.new()
+const FBootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
 
 const FloorTitleChrome := preload("res://scripts/tower_ascent/tower_floor_title_chrome_drawer.gd")
 const TowerAscentEmberMapHudRenderer := preload(
@@ -301,34 +302,58 @@ var _training_ui_c01_last_draw_receipt: Dictionary = {}
 var _route_wind_effect_renderer: Object = WeatherEventRenderer.new()
 var _route_collision_fx_renderer: Object = TowerAscentRouteCollisionFxRenderer.new()
 var _ember_pickup_drawer: Script = null
+var _boot_asset_step := 0
+var _boot_assets_prewarmed := false
 
 
 func _init(prewarm_assets: bool = true) -> void:
-	# Focused visual harnesses can inject complete in-memory assets for one
-	# presentation and avoid touching unrelated editor-owned import caches.
-	if not prewarm_assets:
-		return
-	var ember_cache_path := "res://scripts/hud/ember_presentation_texture_cache.gd"
-	if ResourceLoader.exists(ember_cache_path):
-		_ember_pickup_drawer = load(ember_cache_path) as Script
-	_route_wind_vane_atlas_texture = ProjectResourceLoader.load_imported_texture(
-		ROUTE_WIND_VANE_ATLAS_PATH,
-		"Tower route wind-vane atlas is missing; using the procedural fallback",
-		"Tower route wind-vane atlas failed to load; using the procedural fallback"
-	)
-	_route_wind_effect_renderer.prewarm_wind_assets()
-	prewarm_training_dummy_asset()
-	prewarm_training_timing_gauge_assets()
-	prewarm_training_hanji_chrome_assets()
-	_campfire_unified_button_drawer.prewarm_assets()
-	prewarm_training_ui_art_assets()
-	_floor_title_chrome.prewarm_assets()
-	# FB23-E2: 모션 계층은 프리웜된 조각만 소비하므로 부트 소유자가 있어야 한다
-	# (GRT-063). 구름은 D 가 방금 로드한 것과 같은 Texture2D 를 경로 캐시로 받는다.
-	TowerAscentFloorRevealPresentation.prewarm_assets()
-	# 불씨 아이콘 조각: 지도 쪽 부트 소유자(GRT-063). 전투 부트 스텝과 같은 정적
-	# 캐시라 둘 중 먼저 도는 쪽이 굽고 나머지는 즉시 true 다.
-	EmberPresentationTextureCache.prewarm()
+	# Direct callers retain eager readiness. The boot owner explicitly drains
+	# the same jobs through its cooperative loading stage before display.
+	if prewarm_assets:
+		while not prewarm_boot_assets_step():
+			pass
+
+
+func prewarm_boot_assets_step() -> bool:
+	if _boot_assets_prewarmed:
+		return true
+	var phase := _boot_asset_step
+	var trace_start := FBootTrace.begin()
+	var phase_done := true
+	match phase:
+		0:
+			_route_wind_vane_atlas_texture = ProjectResourceLoader.load_imported_texture(
+				ROUTE_WIND_VANE_ATLAS_PATH,
+				"Tower route wind-vane atlas is missing; using the procedural fallback",
+				"Tower route wind-vane atlas failed to load; using the procedural fallback"
+			)
+		1:
+			_route_wind_effect_renderer.prewarm_wind_assets()
+		2:
+			prewarm_training_dummy_asset()
+		3:
+			prewarm_training_timing_gauge_assets()
+		4:
+			prewarm_training_hanji_chrome_assets()
+		5:
+			_campfire_unified_button_drawer.prewarm_assets()
+		6:
+			prewarm_training_ui_art_assets()
+		7:
+			_floor_title_chrome.prewarm_assets()
+		8:
+			TowerAscentFloorRevealPresentation.prewarm_assets()
+		9:
+			# Preserve the landed map-side Ember owner, sharing the battle cache.
+			_ember_pickup_drawer = EmberPresentationTextureCache
+			phase_done = EmberPresentationTextureCache.prewarm_step()
+	if trace_start > 0:
+		FBootTrace.finish("boot.tower.renderer_step.%d" % phase, trace_start)
+	if not phase_done:
+		return false
+	_boot_asset_step += 1
+	_boot_assets_prewarmed = _boot_asset_step >= 10
+	return _boot_assets_prewarmed
 
 
 func prewarm_training_ui_art_assets() -> Dictionary:

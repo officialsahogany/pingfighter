@@ -1,5 +1,7 @@
 extends RefCounted
 
+const FBootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
+
 
 static func prewarm_active_item_text(
 	font: Font,
@@ -110,13 +112,19 @@ static func build_skill_text_prewarm_entries(
 		var config_key := "smasher_skill_config"
 		if character_runtime != null and character_runtime.has_method("get_skill_config_key"):
 			config_key = str(character_runtime.get_skill_config_key(character_type))
+		var lookup_trace_start := FBootTrace.begin()
 		var skill_config_value: Variant = get_prewarm_instance_callable.call(registry, module_getter, config_key)
+		if lookup_trace_start > 0:
+			FBootTrace.finish("boot.character_info.skill_config.lookup." + config_key, lookup_trace_start)
 		if not (skill_config_value is Object):
 			continue
 		var skill_config: Object = skill_config_value
 		if skill_config == null or not skill_config.has_method("get_snapshot"):
 			continue
+		var snapshot_trace_start := FBootTrace.begin()
 		var snapshot_value: Variant = skill_config.get_snapshot()
+		if snapshot_trace_start > 0:
+			FBootTrace.finish("boot.character_info.skill_config.snapshot." + config_key, snapshot_trace_start)
 		var snapshot: Dictionary = snapshot_value if snapshot_value is Dictionary else {}
 		var skill_data_value: Variant = snapshot.get("skill_data", {})
 		var skill_data: Dictionary = skill_data_value if skill_data_value is Dictionary else {}
@@ -151,10 +159,13 @@ static func prewarm_skill_text_entries_step(
 		var name: String = str(entry.get("name", ""))
 		if name == "":
 			continue
+		var text_trace_start := FBootTrace.begin()
 		text_size_callable.call(font, name, 10)
 		text_size_callable.call(font, name, 15)
 		text_size_callable.call(font, trim_label_callable.call(name, 7), 10)
 		prewarm_text_block_callable.call(font, str(entry.get("description", "")), 13, 312.0, 5)
+		if text_trace_start > 0:
+			FBootTrace.finish("boot.character_info.skill_text.entry.%d" % i, text_trace_start)
 	return end_index
 
 

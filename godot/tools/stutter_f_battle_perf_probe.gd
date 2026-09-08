@@ -14,6 +14,15 @@ class BootInputGuard extends Node:
 		if block_input:
 			get_viewport().set_input_as_handled()
 
+
+class PhysicsAction extends Node:
+	var callback: Callable
+	var done := false
+	func _physics_process(_delta: float) -> void:
+		set_physics_process(false)
+		callback.call()
+		done = true
+
 const COMPONENT_LABELS := [
 	"context.scene",
 	"context.deps",
@@ -148,6 +157,13 @@ const COMPONENT_LABELS := [
 	"stage1.pillar_ui.firearm_hide",
 ]
 
+const DEBUG_PROBE_MODULE_KEYS := [
+	"battle_scene_overlay_input_controller", "battle_scene_modal_gate_controller",
+	"character_debug_picker", "active_item_runtime", "mythic_item_runtime",
+	"runtime_perk_debug_picker", "stage_debug_picker", "weather_debug_picker",
+	"lingpet_debug_picker",
+]
+
 var _mode := "item"
 var _ember_rules_fixture := false
 var _item := "grenade"
@@ -176,6 +192,8 @@ func _init() -> void:
 
 
 func _run() -> void:
+	if OS.get_environment("STUTTER_F5_BOOT_PHASE_DIAGNOSTICS") == "1":
+		preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd").arm()
 	if not await preload("res://tools/stutter_f_probe_priority.gd").wait_for_wrapper(self):
 		push_error("stutter_f_battle_perf_probe: wrapper priority verification missing")
 		quit(1)
@@ -226,15 +244,20 @@ func _run() -> void:
 		"logger": OS.get_environment("STUTTER_F_REV4_LOGGER_REVERSE"),
 		"input": OS.get_environment("STUTTER_F_REV4_INPUT_ENTRY_REVERSE"),
 		"overflow": OS.get_environment("STUTTER_F_REV4_OVERFLOW_ENTRY_REVERSE"),
+		"restart_all_deps": "1" if OS.get_environment("STUTTER_F5_RESTART_ALL_DEPS") == "1" else "0",
 	}
+	_result["debug_boot_reverse"] = OS.get_environment("STUTTER_F5_DEBUG_BOOT_REVERSE") == "1"
+	_result["restart_lookup_diagnostics"] = OS.get_environment("STUTTER_F5_RESTART_LOOKUPS") == "1"
+	_result["samples_only"] = _samples_only
 	_result["editor_observer_only"] = not editor_case.is_empty()
 	_result["clear_diagnostics_enabled"] = _diagnose_clear
 	_result["retire_stage4_cache_diagnostic"] = _retire_stage4_cache
 	if (
-		_mode not in ["item", "clear", "transition", "steady", "serve_guard", "companion_contact"]
+		_mode not in ["item", "clear", "transition", "steady", "serve_guard", "companion_contact", "round_restart", "debug"]
 		or _stage < 1 or _stage > 7 or _seconds <= 0.0 or _seconds > 180.0
 		or (_mode == "transition" and _stage < 2)
 		or (_canonical and _mode != "steady")
+		or (_samples_only and (_canonical or _canonical_ring))
 	):
 		_finish("invalid arguments", false)
 		return
@@ -299,10 +322,16 @@ func _run() -> void:
 		_finish("production ring bridge absent", false)
 		return
 	_result["boot_playable_wall_usec"] = Time.get_ticks_usec() - _started_usec
+	_result["boot_phase_diagnostics"] = preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd").snapshot()
+	if bool(_result["boot_phase_diagnostics"]["enabled"]):
+		_result["boot_script_queue_diagnostics"] = preload("res://scripts/resources/boot_script_request_queue.gd").snapshot()
 	_result["boot_input_gate_open"] = bool(_scene.call("_is_boot_warmup_finished"))
 	if not bool(_result["boot_input_gate_open"]):
 		_finish("playable predicate passed while production boot input gate is closed", false)
 		return
+	if _mode == "debug":
+		_result["debug_cache_at_playable"] = _debug_cache_snapshot()
+		_result["debug_assets_at_playable"] = _debug_asset_snapshot()
 	_result["boot_tail_samples"] = _logger.samples.duplicate(true)
 	_result["display_metadata_at_playable"] = _logger.get_display_metadata_status()
 	if not _display_boot_contract_holds(_result["display_metadata_at_playable"]):
@@ -394,6 +423,177 @@ func _run() -> void:
 			await _measure_companion_contact()
 		"steady":
 			await _measure_steady()
+		"round_restart":
+			await _measure_round_restart()
+		"debug":
+			await _measure_debug_menus()
+
+
+func _debug_registry_cache_snapshot() -> Dictionary:
+	# Probe-only observation surrounds the timed synchronous input dispatch.
+	# Include every registry path, including consumers outside the menu key list.
+	var cache: Object = _registry.get("cache")
+	var instances: Dictionary = cache.get("instance_cache")
+	var scripts: Dictionary = cache.get("script_cache")
+	return {"instances": instances.keys(), "scripts": scripts.keys()}
+
+
+func _debug_cache_snapshot() -> Dictionary:
+	var snapshot: Dictionary = {}
+	for key: String in DEBUG_PROBE_MODULE_KEYS:
+		snapshot[key] = _registry.get_cached_instance(key) != null
+	return snapshot
+
+
+func _debug_asset_snapshot() -> Dictionary:
+	var perk: Object = _registry.get_cached_instance("runtime_perk_debug_picker")
+	var pet: Object = _registry.get_cached_instance("lingpet_debug_picker")
+	return {
+		"perk_text_ready": perk != null and bool(perk.get("_text_prewarmed")),
+		"pet_cards_ready": pet != null and bool(pet.get("_assets_prewarmed")),
+	}
+
+
+func _debug_menu_open(menu: String) -> bool:
+	var overlay_input: Object = _registry.get_cached_instance("battle_scene_overlay_input_controller")
+	var shortcut_router: Object = overlay_input.get("_debug_menu_shortcut_router") if overlay_input != null else null
+	var switcher: Object = shortcut_router.get("_debug_menu_switcher") if shortcut_router != null else null
+	return switcher != null and bool(switcher._is_debug_menu_open(menu, Callable(_registry, "get_instance")))
+
+
+func _measure_debug_menus() -> void:
+	var routes := [
+		{"menu": "character_picker", "key": KEY_F1, "label": "F1"},
+		{"menu": "item_spawn", "key": KEY_F2, "label": "F2"},
+		{"menu": "item_management", "key": KEY_F3, "label": "F3"},
+		{"menu": "perk_picker", "key": KEY_F4, "label": "F4"},
+		{"menu": "stage_picker", "key": KEY_F5, "label": "F5"},
+		{"menu": "weather_picker", "key": KEY_F6, "label": "F6"},
+		{"menu": "lingpet_picker", "key": KEY_F7, "label": "F7"},
+	]
+	var cache_at_playable: Dictionary = _result["debug_cache_at_playable"]
+	var assets_at_playable: Dictionary = _result["debug_assets_at_playable"]
+	var prepared := not cache_at_playable.values().has(false) and not assets_at_playable.values().has(false)
+	var functional := true
+	_result["debug_input_delivery"] = "Input.parse_input_event + Input.flush_buffered_events; production shell dispatch counted"
+	_result["debug_excluded_key"] = "F9 is owned by pre-intro force-stage-clear before the legacy ball-speed shortcut"
+	var rows: Array[Dictionary] = []
+	var character_before: String = str(_scene.get("selected_character_type"))
+	var stage_before: int = int(_scene.get("current_stage"))
+	for route: Dictionary in routes:
+		for repetition in range(2):
+			var before := _debug_cache_snapshot()
+			_logger.samples.clear()
+			await _pulse_key(int(route["key"]) as Key)
+			var after := _debug_cache_snapshot()
+			var cold: Array[String] = []
+			for key: String in after:
+				if bool(after[key]) and not bool(before[key]):
+					cold.append(key)
+			var input_rows: Array = _result.get("input_dispatch_samples", [])
+			var pressed: Dictionary = input_rows.back() if not input_rows.is_empty() else {}
+			var opened := _debug_menu_open(str(route["menu"]))
+			var row: Dictionary = {"menu": route["menu"], "key": route["label"],
+				"repetition": repetition + 1, "opened": opened, "cold_modules": cold,
+				"press_usec": int(pressed.get("elapsed_usec", -1)),
+				"dispatch_cold_instances": pressed.get("cold_instances", []),
+				"dispatch_cold_scripts": pressed.get("cold_scripts", []),
+				"shell_dispatch_delta": int(pressed.get("shell_dispatch_delta", 0)),
+				"samples": _logger.samples.duplicate(true), "cache_before": before,
+				"cache_after": after, "assets_after": _debug_asset_snapshot()}
+			functional = functional and opened and int(row["shell_dispatch_delta"]) > 0
+			if repetition == 0:
+				await RenderingServer.frame_post_draw
+				row["capture"] = _save_capture("debug_%s_first.png" % str(route["label"]))
+				functional = functional and bool(row["capture"].get("captured", false)) and bool(row["capture"].get("exact_760x750", false))
+			await _pulse_key(int(route["key"]) as Key)
+			row["same_key_closed"] = not _debug_menu_open(str(route["menu"]))
+			functional = functional and bool(row["same_key_closed"])
+			rows.append(row)
+			await _observe_seconds(0.1)
+	await _pulse_key(KEY_F5)
+	await _pulse_key(KEY_F6)
+	var direct_switch := not _debug_menu_open("stage_picker") and _debug_menu_open("weather_picker")
+	await _pulse_key(KEY_F6)
+	_result["debug_rows"] = rows
+	_result["debug_loading_prepared"] = prepared
+	_result["debug_functional"] = functional
+	_result["debug_direct_switch"] = direct_switch
+	_result["debug_selection_unchanged"] = character_before == str(_scene.get("selected_character_type")) and stage_before == int(_scene.get("current_stage"))
+	_result["fixture"] = "real F1/F2/F3/F4/F5/F6/F7 input: first/repeat open, same-key close, direct F5-to-F6 switch; no grant/selection"
+	var no_cold := true
+	for row: Dictionary in rows:
+		no_cold = no_cold and (row["cold_modules"] as Array).is_empty()
+		no_cold = no_cold and (row["dispatch_cold_instances"] as Array).is_empty() and (row["dispatch_cold_scripts"] as Array).is_empty()
+	_result["debug_no_cold_open"] = no_cold
+	_finish("debug menus collected; loading readiness and cold-open contract", prepared and functional and direct_switch and no_cold and bool(_result["debug_selection_unchanged"]))
+
+
+func _measure_round_restart() -> void:
+	var required := [
+		"battle_scene_match_event_driver", "battle_scene_match_flow_driver",
+		"match_flow_controller", "match_round_restart_controller",
+		"round_flow_state", "game_audio", "battle_scene_actor_update_driver",
+	]
+	var cache_before := {}
+	for key in required:
+		cache_before[key] = _registry.get_cached_instance(key) != null
+	_result["restart_cache_before"] = cache_before
+	if cache_before.values().has(false):
+		_finish("restart production owner missing from loading prewarm", false)
+		return
+	# Invoke the real event owner once on a physics tick. Stop the shell's normal
+	# updates so an unrelated serve cannot consume RNG between the two snapshots.
+	_scene.set_process(false)
+	_scene.set_physics_process(false)
+	var action := PhysicsAction.new()
+	action.callback = Callable(self, "_invoke_restart_event")
+	root.add_child(action)
+	while not action.done and not _timed_out():
+		await process_frame
+	var completed := action.done
+	action.queue_free()
+	if not completed:
+		_finish("restart physics action timeout", false)
+		return
+	_scene.call("request_battle_redraw")
+	await RenderingServer.frame_post_draw
+	_finish("round restart diagnostic collected; cross-leg acceptance required", true)
+
+
+func _invoke_restart_event() -> void:
+	_result["restart_before"] = _restart_state_snapshot()
+	_result["restart_physics_tick"] = Engine.get_physics_frames()
+	_result["restart_seed"] = 5_072_026
+	var event_driver: Object = _registry.get_cached_instance("battle_scene_match_event_driver")
+	seed(5_072_026)
+	var started := Time.get_ticks_usec()
+	event_driver.handle_round_restart_event("rematch", _scene, _registry)
+	_result["restart_event_usec"] = Time.get_ticks_usec() - started
+	var rng_tail: Array[int] = []
+	for _index in range(8):
+		rng_tail.append(randi())
+	_result["restart_global_rng_tail"] = rng_tail
+	_result["restart_after"] = _restart_state_snapshot()
+	_result["restart_samples"] = _logger.samples.duplicate(true)
+	print("[StutterF-RoundRestart] stage=%d physics_tick=%d elapsed_usec=%d" % [
+		_stage, _result["restart_physics_tick"], _result["restart_event_usec"],
+	])
+
+
+func _restart_state_snapshot() -> Dictionary:
+	var score: Object = _registry.get_cached_instance("match_score_state")
+	var round_state: Object = _registry.get_cached_instance("round_flow_state")
+	var state := {
+		"score": [score.player_score, score.boss_score, score.deuce_mode, score.deuce_goal],
+		"round": {}, "owner": {},
+	}
+	for key in ["waiting_for_serve", "player_serves", "serve_timer", "serve_target_delay",
+		"serve_banner_timer", "round_restart_notice_timer", "deuce_entry_announcement_timer"]:
+		state["round"][key] = round_state.get(key)
+	for key in ["current_stage", "selected_character_type", "ball_pos", "ball_vel", "special_gauge"]:
+		state["owner"][key] = var_to_str(_scene.get(key))
+	return state
 
 
 func _measure_item() -> void:
@@ -762,8 +962,16 @@ func _pulse_key(keycode: Key) -> void:
 	pressed.keycode = keycode
 	pressed.pressed = true
 	_keys[keycode] = true
+	var debug_dispatch_before: Dictionary = {}
+	var debug_shell_count_before := 0
+	if _mode == "debug":
+		Input.flush_buffered_events()
+		debug_dispatch_before = _debug_registry_cache_snapshot()
+		debug_shell_count_before = int(_logger.samples.get("input.shell.dispatch", {}).get("count", 0))
 	var input_started := Time.get_ticks_usec()
 	Input.parse_input_event(pressed)
+	if _mode == "debug":
+		Input.flush_buffered_events()
 	var input_finished := Time.get_ticks_usec()
 	if not _result.has("input_dispatch_samples"):
 		_result["input_dispatch_samples"] = []
@@ -771,6 +979,16 @@ func _pulse_key(keycode: Key) -> void:
 		"started_usec": input_started, "finished_usec": input_finished,
 		"elapsed_usec": input_finished - input_started, "keycode": keycode,
 	})
+	if _mode == "debug":
+		var dispatch_row: Dictionary = _result["input_dispatch_samples"].back()
+		dispatch_row["shell_dispatch_delta"] = int(_logger.samples.get("input.shell.dispatch", {}).get("count", 0)) - debug_shell_count_before
+		var debug_dispatch_after := _debug_registry_cache_snapshot()
+		for group: String in ["instances", "scripts"]:
+			var added: Array[String] = []
+			for path: String in debug_dispatch_after[group]:
+				if not (debug_dispatch_before[group] as Array).has(path):
+					added.append(path)
+			dispatch_row["cold_" + group] = added
 	await physics_frame
 	await process_frame
 	var released := InputEventKey.new()

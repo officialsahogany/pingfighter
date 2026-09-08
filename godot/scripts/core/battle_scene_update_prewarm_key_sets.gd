@@ -74,6 +74,13 @@ const EFFECTS_VIPER_PREWARM_KEYS := [
 const EFFECTS_COMMANDO_PREWARM_KEYS := [
 	"commando_firearm_runtime",
 ]
+const ROUND_RESTART_PREWARM_KEYS := [
+	"match_flow_controller",
+	"round_flow_state",
+	"game_audio",
+	"match_round_restart_controller",
+	"battle_scene_actor_update_driver",
+]
 const MATCH_STATE_PREWARM_KEYS := [
 	"ember_run_life_state",
 	"match_score_state",

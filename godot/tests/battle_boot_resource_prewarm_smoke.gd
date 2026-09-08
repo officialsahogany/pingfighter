@@ -742,9 +742,12 @@ func _run() -> void:
 	_expect(_registry.mythic_item_runtime.acquisition_prewarm_count == 1, "stage runtime prewarm should build the mythic field-pickup Node2D host before ball-spawn intro")
 	_expect(_registry.mythic_item_runtime.last_acquisition_owner == owner, "mythic field-pickup host prewarm should receive the battle owner")
 	_expect(_registry.mythic_item_runtime.last_acquisition_registry != null, "mythic field-pickup host prewarm should receive a registry adapter")
-	_expect(_registry.perk_icon_renderer.prewarm_count == 1, "stage runtime prewarm should warm runtime perk choice icons before the first card draw")
+	# This fake counts requests. Overlay and debug loading now both reach the
+	# same icon owner; the real renderer retains its completed asset jobs.
+	_expect(_registry.perk_icon_renderer.prewarm_count == 2, "overlay and debug loading should both reach the shared icon prewarm owner")
+	_expect(_registry.perk_debug_picker.last_icon_renderer == _registry.perk_icon_renderer, "debug loading must reuse the overlay's icon renderer")
 	_expect(_registry.perk_overlay_renderer.prewarm_count == 1, "stage runtime prewarm should warm runtime perk overlay text caches before the first overlay draw")
-	_expect(_registry.perk_debug_picker.prewarm_count == 0, "stage runtime prewarm should defer perk debug picker assets until opened")
+	_expect(_registry.perk_debug_picker.prewarm_count == 1, "stage runtime prewarm should prepare perk debug assets once before input")
 	_expect(_registry.character_info.step_calls == 3, "stage runtime prewarm should stage character info assets before the first TAB open")
 	_expect(_registry.character_info.prewarm_count == 0, "stage runtime prewarm should avoid monolithic character info loading")
 	_expect(_registry.character_info.last_owner == owner, "stage runtime character info prewarm should receive owner")

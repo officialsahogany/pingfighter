@@ -1,5 +1,7 @@
 extends RefCounted
 
+const FBootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
+
 const LoadingDiagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
 const BootScriptQueue := preload("res://scripts/resources/boot_script_request_queue.gd")
 const EntryScriptPrewarm := preload("res://scripts/core/battle_entry_script_prewarm.gd")
@@ -423,21 +425,31 @@ func run_boot_warmup_steps_budgeted(
 	var classification_primary_work_usec := -1
 	var classification_step_work_usec: Dictionary = {}
 	var classification_step_calls: Dictionary = {}
+	var common_phase_start := FBootTrace.begin()
 	BootScriptQueue.pump()
+	FBootTrace.finish("boot.common.script_pump", common_phase_start)
+	common_phase_start = FBootTrace.begin()
 	ProjectResourceLoader.pump_boot_audio_requests()
+	FBootTrace.finish("boot.common.audio_pump", common_phase_start)
 	# A slot orphaned by the menu-idle entry prewarmer (scene changed mid-load)
 	# would otherwise hold the in-flight gate true and throttle this whole loop
 	# to one step per frame. Resolve a finished foreign load before batching.
+	common_phase_start = FBootTrace.begin()
 	ProjectResourceLoader.try_resolve_finished_threaded_prewarm()
+	FBootTrace.finish("boot.common.texture_terminal", common_phase_start)
 	var deadline_usec: int = Time.get_ticks_usec() + max(0, budget_usec)
+	common_phase_start = FBootTrace.begin()
 	_pump_active_helper_scripts(owner)
+	FBootTrace.finish("boot.common.active_helper_pump", common_phase_start)
 	var steps_left: int = BOOT_WARMUP_MAX_STEPS_PER_FRAME
 	var frontier := boot_warmup_step
 	var waiting_steps: Dictionary = {}
 	ProjectResourceLoader.begin_boot_texture_batch()
 	while not boot_warmup_finished and steps_left > 0:
 		if result_script_request_started and boot_warmup_step >= 12:
+			common_phase_start = FBootTrace.begin()
 			StageClearResultHandlerRegistry.pump_service_script_requests()
+			FBootTrace.finish("boot.common.result_service_pump", common_phase_start)
 		var previous_step := boot_warmup_step
 		var previous_detail := get_current_sample_detail_label(owner, module_getter)
 		var classification_step_start_usec := (
@@ -483,9 +495,14 @@ func run_boot_warmup_steps_budgeted(
 			_request_cross_step_lookahead(owner, module_getter)
 			LoadingDiagnostic.in_lookahead = false
 			LoadingDiagnostic.finish(9, diagnostic_started)
-		if _is_waiting_on_frame_gated_work(owner, module_getter, made_progress):
+		common_phase_start = FBootTrace.begin()
+		var waiting_on_frame := _is_waiting_on_frame_gated_work(owner, module_getter, made_progress)
+		FBootTrace.finish("boot.common.wait_inventory", common_phase_start)
+		if waiting_on_frame:
+			common_phase_start = FBootTrace.begin()
 			_run_independent_cache_work(owner, module_getter, deadline_usec,
 				classification_step_work_usec, classification_step_calls)
+			FBootTrace.finish("boot.common.independent_cache_work", common_phase_start)
 			waiting_steps[previous_step] = true
 			var next_step := _find_independent_boot_step(frontier, waiting_steps)
 			if next_step >= 0:
@@ -521,7 +538,9 @@ func run_boot_warmup_steps_budgeted(
 	boot_warmup_step = frontier
 	ProjectResourceLoader.end_boot_texture_batch()
 	if boot_warmup_finished:
+		common_phase_start = FBootTrace.begin()
 		_pump_active_helper_scripts(owner)
+		FBootTrace.finish("boot.common.active_helper_pump", common_phase_start)
 	_record_boot_warmup_frame_classification(
 		_classify_boot_warmup_frame_exit(false, false, 0),
 		classification_start_usec,
@@ -594,6 +613,8 @@ func _run_independent_cache_work(owner: Object, module_getter: Callable, deadlin
 					var construct_started := Time.get_ticks_usec()
 					module = _get_module(module_getter, key)
 					var construct_label := "ready_cache." + key + ".construct"
+					if FBootTrace.enabled:
+						FBootTrace.finish(construct_label, construct_started)
 					work[construct_label] = int(work.get(construct_label, 0)) + Time.get_ticks_usec() - construct_started
 					calls[construct_label] = int(calls.get(construct_label, 0)) + 1
 			if module == null:
@@ -634,6 +655,8 @@ func _run_independent_cache_work(owner: Object, module_getter: Callable, deadlin
 				independent_cache_details[key] = str(module.get("stage_runtime_prewarm_detail_label"))
 				module.set("stage_runtime_prewarm_detail_label", previous_resource_detail)
 			work[label] = int(work.get(label, 0)) + Time.get_ticks_usec() - started
+			if FBootTrace.enabled:
+				FBootTrace.finish(label, started)
 			calls[label] = int(calls.get(label, 0)) + 1
 			if complete:
 				independent_cache_completed[key] = true
@@ -776,10 +799,13 @@ func _request_threaded_module_script(
 	if callable_owner == null or not is_instance_valid(callable_owner):
 		return
 	if callable_owner.has_method("request_threaded_script"):
+		var trace_start := FBootTrace.begin()
 		if use_sub_threads:
 			callable_owner.call("request_threaded_script", key)
 		else:
 			callable_owner.call("request_threaded_script", key, false)
+		if trace_start > 0:
+			FBootTrace.finish("boot.module.request." + key, trace_start)
 
 
 func _request_boot_module_script_once(module_getter: Callable, module_key: String) -> void:
@@ -854,7 +880,11 @@ func _is_threaded_module_script_ready(module_getter: Callable, key: String) -> b
 	if callable_owner == null or not is_instance_valid(callable_owner):
 		return true
 	if callable_owner.has_method("is_threaded_script_ready"):
-		return bool(callable_owner.call("is_threaded_script_ready", key))
+		var trace_start := FBootTrace.begin()
+		var ready := bool(callable_owner.call("is_threaded_script_ready", key))
+		if trace_start > 0:
+			FBootTrace.finish("boot.module.ready." + key, trace_start)
+		return ready
 	return true
 
 
@@ -965,6 +995,8 @@ func _prewarm_module_group_step(owner: Object, module_getter: Callable, group_na
 		return false
 	var instance_started_usec := Time.get_ticks_usec()
 	var module: Object = _get_module(module_getter, module_key)
+	if FBootTrace.enabled:
+		FBootTrace.finish("boot.module.instance." + module_key, instance_started_usec)
 	_log_slow_warmup_phase(
 		module_key,
 		"instance",

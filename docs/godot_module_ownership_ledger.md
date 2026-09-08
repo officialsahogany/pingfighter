@@ -45,6 +45,44 @@ reservations; Stage 3 also clears awakening before forced/update reentry.
   Whole-screen and cold-boot numeric acceptance remains RED; see the
   [phase 2 candidate report](feedback23_perf_regression_r1_phase2_candidate_20260907.md).
 
+## F rev5 debug loading preparation (2026-09-09)
+
+- `battle_boot_warmup_plan.gd` and `battle_entry_script_prewarm.gd` list and
+  request the actual registered debug menu consumers. Common resource step 5
+  in `battle_boot_resource_prewarm_controller.gd` waits for these instances,
+  staged perk text and Lingpet cards before input readiness. It uses the
+  existing cooperative loading budget and does not move work to first open.
+- `battle_debug_menu_switcher.gd` keeps selected-menu open behavior but uses
+  cache-only lookup for closing or checking unopened menus. The switcher is
+  still a field of the existing shortcut/input owner, not a registry entry.
+- `runtime_perk_debug_picker.gd` owns staged text readiness and cached entries
+  keyed by character, language, catalogue identity and conversion setting.
+  Input reuses that cache; repeated ready prewarm retains tooltip layouts.
+- `lingpet_debug_picker.gd` owns one-card-per-step texture/skill-pool prewarm
+  and its completion/reset barrier. Per-open loadout synchronization and stage
+  picker's live model refresh remain with their original owners.
+- `stutter_f_debug_loading_smoke.gd` seals cold registry closing, real input
+  entry reuse/context invalidation and the production common-step barrier.
+  Probe debug mode observes actual F1-F7 input and registry additions;
+  F9 belongs to pre-intro force-stage-clear before the legacy ball-speed route.
+  These diagnostic operations are separate from canonical steady legs.
+
+## F rev5 boot asset preparation (2026-09-08)
+
+- `battle_boot_warmup_plan.gd` lists all three character-info skill text
+  config consumers. `battle_entry_script_prewarm.gd` queues their scripts;
+  `battle_boot_resource_prewarm_controller.gd` gates the existing text builder
+  on readiness so nonselected character configs cannot bypass the boot queue.
+- `tower_ascent_flow_renderer.gd` owns the same asset preparation jobs in a
+  resumable sequence. `tower_ascent_flow_state.gd` exposes that readiness;
+  the enabled Tower stage in `battle_boot_resource_prewarm_controller.gd`
+  holds its existing instance step until all renderer jobs finish, before
+  collection and map preparation. Direct callers retain eager readiness.
+- `stage2_actor_renderer.gd` advances the selected and fallback boss through
+  their existing staged asset APIs before the firearm stage. Each parent
+  call advances at most one staged child chunk. Draw geometry and state
+  ownership remain in their existing renderers.
+
 ## 세린 선풍각 유도 (2026-09-07)
 
 기존 `viper_skill_geometry`가 순수 락온 좌표, `viper_skill_shadow_step_runtime`이
@@ -7989,6 +8027,8 @@ This section is intentionally long; use search to find the nearest owner.
   character-specific player/effects/match dependency composition, current-
   stage/all-stage selection, and stable nonempty deduplication. It has no
   registry or staged-execution state.
+  Round-restart collaborators are explicitly included in the match-flow
+  loading/transition plan through `ROUND_RESTART_PREWARM_KEYS`.
 - `scripts/core/battle_scene_update_prewarm_key_sets.gd`
   Owns the ordered static dependency groups consumed by the update-prewarm
   plan. Keep runtime selection policy in the plan and step execution in the
@@ -8043,6 +8083,10 @@ This section is intentionally long; use search to find the nearest owner.
   callbacks use the same lazy-load and warmup path as other update drivers.
   Reset-result application prefers the registry-owned applier and falls
   back to an internal instance for direct unit callers.
+  Round restart composes only the round state, audio, and restart controller
+  consumed by `match_round_restart_controller.gd`; it must not build the
+  all-character/all-stage match-reset graph. Opt-in restart lookup tracing
+  preserves non-instantiating cache peeks.
 - `scripts/core/battle_defeat_flow_resolver.gd`
   Owns scoreboard defeat classification, chance-gem save-store reads and
   owner mirroring, delayed confirmation-time consumption, legacy/missing

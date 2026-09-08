@@ -26,6 +26,33 @@ const STAGE4_CLEAR_FX_CLEANUP_REVERSE_FIXTURE_ENV := (
 var _fallback_scene_config: Object = BattleSceneConfig.new()
 var _fallback_reset_result_applier: Object = BattleSceneMatchResetResultApplier.new()
 var _defeat_flow_resolver: Object = BattleDefeatFlowResolver.new()
+var _trace_restart_lookups := OS.get_environment("STUTTER_F5_RESTART_LOOKUPS") == "1"
+var _restart_all_deps_fixture := OS.get_environment("STUTTER_F5_RESTART_ALL_DEPS") == "1"
+
+
+# Diagnostic only: preserve cache-peek semantics so tracing cannot instantiate
+# the foreign stage modules that the production all-stage reset deliberately skips.
+class RestartLookupRegistry:
+	extends RefCounted
+	var registry: Object
+	var perf_logger: Object
+
+	func _init(source: Object, logger: Object) -> void:
+		registry = source
+		perf_logger = logger
+
+	func get_cached_instance(key: String) -> Object:
+		return registry.get_cached_instance(key) if registry.has_method("get_cached_instance") else null
+
+	func get_instance(key: String) -> Object:
+		var cold := get_cached_instance(key) == null
+		var started: int = int(perf_logger.begin_sample())
+		var instance: Object = registry.get_instance(key)
+		perf_logger.finish_sample(
+			"physics.round_restart.lookup.%s.%s" % ["cold" if cold else "cached", key],
+			started
+		)
+		return instance
 
 
 func handle_score_event(
@@ -61,7 +88,27 @@ func handle_round_restart(registry: Object, reason: String, reset_ball_callback:
 		return
 	var perf_logger: Object = _get_instance(registry, "battle_perf_logger")
 	var sample_start: int = _perf_begin(perf_logger)
-	var deps: Dictionary = _get_match_flow_deps(registry)
+	var lookup_registry: Object = registry
+	if (
+		_trace_restart_lookups and registry.has_method("get_cached_instance")
+		and perf_logger != null and _perf_begin(perf_logger) > 0
+	):
+		lookup_registry = RestartLookupRegistry.new(registry, perf_logger)
+	var deps: Dictionary
+	if _restart_all_deps_fixture:
+		deps = _get_match_flow_deps(
+			lookup_registry, 1, null, "physics.round_restart.match_flow.deps"
+		)
+		deps["registry"] = registry
+	else:
+		# Round restart consumes only these collaborators. The full match-reset
+		# graph also constructs unused character skills and the stage-1 backdrop.
+		# All restart owners are stepped by the loading/transition prewarm plan.
+		deps = {
+			"round_state": _get_instance(lookup_registry, "round_flow_state"),
+			"audio": _get_instance(lookup_registry, "game_audio"),
+			"match_round_restart_controller": _get_instance(lookup_registry, "match_round_restart_controller"),
+		}
 	_perf_end(perf_logger, "physics.round_restart.match_flow.build_deps", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	var callbacks := {"reset_ball": reset_ball_callback}

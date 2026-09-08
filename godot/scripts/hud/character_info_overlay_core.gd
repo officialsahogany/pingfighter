@@ -278,6 +278,10 @@ func prewarm_assets(
 	if fusion_icon_renderer != null and fusion_icon_renderer.has_method("prewarm_fusion_pair_icons_for_state"):
 		fusion_icon_renderer.prewarm_fusion_pair_icons_for_state(fusion_runtime_state)
 
+func get_prewarm_assets_debug_label() -> String:
+	return "phase_%d.text_%d" % [_prewarm_assets_step_index, _prewarm_text_step_index]
+
+
 func prewarm_assets_step(
 	owner: Object = null,
 	registry: Object = null,

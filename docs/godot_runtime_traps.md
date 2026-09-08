@@ -137,6 +137,17 @@ modules must look up through `registry.get_cached_instance` (the
 non-instantiating peek — a never-created module has no state to reset);
 reference: `battle_update_stage_runtime_deps_builder` include-all branch,
 sealed by `stage_runtime_deps_builder_smoke`'s cold-instantiation guard.
+The F-PROD-05 round-restart variant (2026-09-07 candidate) also requested
+unselected character states/runtimes and the default stage-1 background
+through the full match-flow dependency builder. A real cache-peek stage
+branch alone does not prevent those separate `get_instance()` calls.
+Compose restart dependencies from its actual controller consumers, and
+explicitly prepare their owners through `ROUND_RESTART_PREWARM_KEYS` during
+loading/transition. The scope smoke checks cold creation, score state,
+dispatch RNG, and callback/audio order; whole-game RNG equivalence and the
+8ms performance gate still require the separate production restart probe.
+Diagnostic registry adapters must forward `get_cached_instance()` without
+falling back to construction, or the observer recreates the very defect.
 The lingpet fix pattern is prewarming at the discrete loadout-apply / boot
 moment (`lingpet_egg_runtime._prewarm_current_skill_runtime`, sealed by
 `lingpet_egg_runtime_smoke._verify_loadout_apply_prewarms_active_skill_runtime`);

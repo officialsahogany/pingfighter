@@ -48,6 +48,13 @@ owners. Floor glyphs/outlines are prepared one floor per loading step. Swap
 title glyphs use the existing asset-prewarm paths at the current window size.
 The existing Spring ritual cooperative API is reused without changing its bake.
 
+F rev5 debug preparation stays in the existing boot resource controller's
+common loading step, with early script requests from the warmup plan. Perk
+text and Lingpet card preparation expose resumable owner methods; their
+completion is required before input. The existing debug switcher closes only
+cached menus and opens the selected consumer. No switcher registry or shell
+orchestration is added; see the F rev5 section in the ownership ledger.
+
 FB23-D1 rev1: `hud/sustained_timer_gauge_drawer.gd` owns the retained v1
 duration chrome, fill palette, fitted channel label, optional warmed icon and
 static-LOD glow policy for all 17 sustained timer routes. The existing active
@@ -64,8 +71,10 @@ rectangles from measured panel source anchors. The perk overlay's synchronous
 and stepped boot prewarm routes fill the drawer before its first visible draw.
 `tower_floor_title_chrome_drawer.gd` owns the five floor-title textures, the
 seven-locale width envelope per floor, seven bitmap submissions, and Batch E
-anchor receipt. The flow renderer prewarms it during construction and delegates
-only drawing; catalog alpha and reveal state retain their ownership.
+anchor receipt. The enabled Tower loading stage drains the flow renderer asset
+steps before collection and map preparation; direct construction outside that
+loading stage retains eager readiness. The flow delegates drawing; catalog alpha
+and reveal state retain their ownership.
 
 FB23-C new-run entry stays in the existing Tower and battle flow owners.
 The shared first-floor title clock and cloud disclosure boundary are sealed in

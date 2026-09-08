@@ -116,7 +116,7 @@ func _close_debug_menu(menu_key: String, module_getter: Callable) -> void:
 
 
 func _close_active_item_debug_menu(module_getter: Callable) -> void:
-	var active_item_runtime := _get_module(module_getter, "active_item_runtime")
+	var active_item_runtime := _get_cached_module(module_getter, "active_item_runtime")
 	if active_item_runtime == null:
 		return
 	if active_item_runtime.has_method("close_debug_spawn_menu"):
@@ -129,7 +129,7 @@ func _close_active_item_debug_menu(module_getter: Callable) -> void:
 
 
 func _close_mythic_management_debug_menu(module_getter: Callable) -> void:
-	var mythic_item_runtime := _get_module(module_getter, "mythic_item_runtime")
+	var mythic_item_runtime := _get_cached_module(module_getter, "mythic_item_runtime")
 	if mythic_item_runtime == null:
 		return
 	if mythic_item_runtime.has_method("close_debug_management_menu"):
@@ -142,7 +142,7 @@ func _close_mythic_management_debug_menu(module_getter: Callable) -> void:
 
 
 func _close_ball_speed_debug(module_getter: Callable) -> void:
-	var ball_speed_debug := _get_module(module_getter, "ball_speed_debug_overlay")
+	var ball_speed_debug := _get_cached_module(module_getter, "ball_speed_debug_overlay")
 	if ball_speed_debug == null:
 		return
 	if ball_speed_debug.has_method("close"):
@@ -174,7 +174,7 @@ func _prewarm_mythic_management_menu(mythic_item_runtime: Object) -> void:
 
 
 func _is_ball_speed_debug_active(module_getter: Callable) -> bool:
-	var ball_speed_debug := _get_module(module_getter, "ball_speed_debug_overlay")
+	var ball_speed_debug := _get_cached_module(module_getter, "ball_speed_debug_overlay")
 	return (
 		ball_speed_debug != null
 		and ball_speed_debug.has_method("is_active")
@@ -198,9 +198,26 @@ func _close_overlay_menu(
 	close_method: String,
 	module_getter: Callable
 ) -> void:
-	var module := _get_module(module_getter, module_key)
+	var module := _get_cached_module(module_getter, module_key)
 	if module != null and module.has_method(close_method):
 		module.call(close_method)
+
+
+func _get_cached_module(module_getter: Callable, key: String) -> Object:
+	if not module_getter.is_valid():
+		return null
+	var getter_owner: Object = module_getter.get_object()
+	if getter_owner != null and is_instance_valid(getter_owner):
+		var cache_method := ""
+		if getter_owner.has_method("_get_cached_module"):
+			cache_method = "_get_cached_module"
+		elif getter_owner.has_method("get_cached_instance"):
+			cache_method = "get_cached_instance"
+		if cache_method != "":
+			var value: Variant = getter_owner.call(cache_method, key)
+			return value as Object if value is Object and is_instance_valid(value) else null
+	# Legacy callable fixtures have no cache API; retain their eager lookup contract.
+	return _get_module(module_getter, key)
 
 
 func _get_module(module_getter: Callable, key: String) -> Object:

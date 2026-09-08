@@ -1,6 +1,7 @@
 extends RefCounted
 
 const TowerAscentRunIdentity := preload("res://scripts/tower_ascent/tower_ascent_run_identity.gd")
+const BootScripts := preload("res://scripts/resources/boot_script_request_queue.gd")
 
 const TowerScriptedEventCurrencyFxHost := preload(
 	"res://scripts/tower_ascent/tower_scripted_event_currency_fx_host.gd"
@@ -218,7 +219,10 @@ var _new_run_map_pending := false
 var _new_run_map_intro_active := false
 var _map_render_revision := 0
 var _finish_callback := Callable()
-var _renderer: Object = TowerAscentFlowRenderer.new()
+# The enabled Tower boot stage owns renderer readiness while loading.
+var _renderer: Object = TowerAscentFlowRenderer.new(
+	not (BootScripts.active and TowerAscentFeatureFlags.is_vertical_slice_enabled())
+)
 var _map_drag_state: Object = TowerAscentMapDragState.new()
 var _floor_reveal_state: Object = TowerAscentFloorRevealState.new()
 var _map_generator: Object = TowerAscentMapGenerator.new()
@@ -284,6 +288,10 @@ var _guardian_spring_absorption_target_resolver: Object = (
 	TowerCardAbsorptionTargetResolver.new()
 )
 var _tower_node_bgm_controller: Object = TowerNodeBgmController.new()
+
+func prewarm_boot_renderer_assets_step() -> bool:
+	return _renderer == null or bool(_renderer.prewarm_boot_assets_step())
+
 
 func _get_registry_instance(registry: Object, key: String) -> Object:
 	if registry == null:

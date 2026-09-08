@@ -1,5 +1,7 @@
 extends RefCounted
 
+const FBootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
+
 const WarmupPlan := preload("res://scripts/core/battle_boot_warmup_plan.gd")
 const BootScripts := preload("res://scripts/resources/boot_script_request_queue.gd")
 const LazyScripts := preload("res://scripts/characters/runtime_perk_lazy_script_registry.gd")
@@ -37,7 +39,7 @@ const STAGE_RUNTIME_PREWARM_COMMON_LABELS := [
 	"mythic_runtime",
 	"mythic_cinematic",
 	"perk_overlay",
-	"perk_debug_deferred",
+	"debug_menu_prewarm",
 	"character_info_prewarm",
 	"selected_character",
 	"ball_update",
@@ -150,6 +152,8 @@ var battle_stage5_pillar_background_prewarmed: bool = false
 var battle_stage6_pillar_background_prewarmed: bool = false
 var battle_runtime_perk_overlay_prewarmed: bool = false
 var battle_runtime_perk_debug_prewarmed: bool = false
+var battle_debug_menu_resources_prewarmed := false
+var _debug_menu_module_index := 0
 var battle_character_info_prewarmed: bool = false
 var battle_character_info_lingpet_prewarmed_for_key := ""
 var battle_character_info_lingpet_prewarm_pet_ids: Array[String] = []
@@ -578,7 +582,7 @@ func _run_stage_runtime_prewarm_step(
 		4:
 			return prewarm_runtime_perk_overlay_resources_step(owner, module_getter)
 		5:
-			mark_runtime_perk_debug_assets_deferred()
+			return prewarm_debug_menu_resources_step(owner, module_getter)
 		6:
 			return prewarm_character_info_resources_step(
 				owner,
@@ -733,6 +737,11 @@ func prewarm_tower_ascent_runtime_step(
 				stage_runtime_prewarm_detail_label = "instance.request_poll"
 				if not _require_threaded_module_instance_ready(module_getter, TOWER_ASCENT_FLOW_OWNER_MODULE_KEY):
 					return false
+				var tower: Object = _get_module(module_getter, TOWER_ASCENT_FLOW_OWNER_MODULE_KEY)
+				if tower != null and tower.has_method("prewarm_boot_renderer_assets_step"):
+					stage_runtime_prewarm_detail_label = "renderer.assets_step"
+					if not bool(tower.prewarm_boot_renderer_assets_step()):
+						return false
 			1:
 				prewarm_tower_ascent_muhon_collection(owner, module_getter)
 			2:
@@ -1975,17 +1984,47 @@ func _ensure_perk_fusion_reverb_fx_host(owner: Object, runtime_perk_state: Objec
 	runtime_perk_state.bind_perk_fusion_reverb_fx_host(reverb_host)
 
 
+func prewarm_debug_menu_resources_step(owner: Object, module_getter: Callable) -> bool:
+	if OS.get_environment(WarmupPlan.DEBUG_MENU_PREWARM_REVERSE_FIXTURE_ENV) == "1":
+		return true
+	if battle_debug_menu_resources_prewarmed:
+		return true
+	if _debug_menu_module_index < WarmupPlan.DEBUG_MENU_MODULE_KEYS.size():
+		var key: String = WarmupPlan.DEBUG_MENU_MODULE_KEYS[_debug_menu_module_index]
+		if not _require_threaded_module_instance_ready(module_getter, key):
+			return false
+		_debug_menu_module_index += 1
+		return false
+	if not prewarm_runtime_perk_debug_resources_step(owner, module_getter):
+		return false
+	var lingpet_picker: Object = _get_module(module_getter, "lingpet_debug_picker")
+	if lingpet_picker != null and lingpet_picker.has_method("prewarm_assets_step"):
+		if not bool(lingpet_picker.prewarm_assets_step()):
+			return false
+	battle_debug_menu_resources_prewarmed = true
+	return true
+
+
 func prewarm_runtime_perk_debug_resources(owner: Object, module_getter: Callable) -> void:
+	while not prewarm_runtime_perk_debug_resources_step(owner, module_getter):
+		pass
+
+
+func prewarm_runtime_perk_debug_resources_step(owner: Object, module_getter: Callable) -> bool:
 	if battle_runtime_perk_debug_prewarmed:
-		return
-	battle_runtime_perk_debug_prewarmed = true
+		return true
 	var icon_renderer: Object = _get_module(module_getter, "runtime_perk_icon_renderer")
 	var perk_debug_picker: Object = _get_module(module_getter, "runtime_perk_debug_picker")
 	var catalog: Object = _get_module(module_getter, "runtime_perk_catalog")
-	if perk_debug_picker != null and perk_debug_picker.has_method("prewarm_assets"):
+	if perk_debug_picker != null and perk_debug_picker.has_method("prewarm_assets_step"):
+		if not bool(perk_debug_picker.prewarm_assets_step(catalog, owner, icon_renderer)):
+			return false
+	elif perk_debug_picker != null and perk_debug_picker.has_method("prewarm_assets"):
 		perk_debug_picker.prewarm_assets(catalog, owner, icon_renderer)
 	elif icon_renderer != null and icon_renderer.has_method("prewarm_assets"):
 		icon_renderer.prewarm_assets()
+	battle_runtime_perk_debug_prewarmed = true
+	return true
 
 
 func mark_runtime_perk_debug_assets_deferred() -> void:
@@ -2003,6 +2042,17 @@ func prewarm_character_info_resources_step(
 	perf_logger: Object = null,
 	perf_label_prefix: String = "process.frame.character_info_prewarm"
 ) -> bool:
+	if BootScripts.active:
+		var skill_text_scripts_ready := true
+		for key: String in WarmupPlan.CHARACTER_INFO_SKILL_TEXT_MODULE_KEYS:
+			_request_threaded_module_script(module_getter, key)
+			if not _is_threaded_module_script_ready(module_getter, key):
+				skill_text_scripts_ready = false
+		if not skill_text_scripts_ready:
+			# The entry builder resolves nonselected character configs too. A
+			# creating lookup here would bypass the queue and synchronously load.
+			required_module_script_wait_in_flight = true
+			return false
 	var sample_start: int = _perf_begin(perf_logger)
 	var script_sample_start: int = _perf_begin(perf_logger)
 	_request_threaded_module_script(module_getter, CHARACTER_INFO_OVERLAY_MODULE_KEY)
@@ -2042,6 +2092,10 @@ func prewarm_character_info_resources_step(
 		return true
 	if character_info != null and character_info.has_method("prewarm_assets_step"):
 		sample_start = _perf_begin(perf_logger)
+		var character_info_trace_start := FBootTrace.begin()
+		var character_info_phase := "unknown"
+		if character_info_trace_start > 0 and character_info.has_method("get_prewarm_assets_debug_label"):
+			character_info_phase = str(character_info.get_prewarm_assets_debug_label())
 		var overlay_done := bool(character_info.prewarm_assets_step(
 			owner,
 			registry_adapter,
@@ -2052,6 +2106,8 @@ func prewarm_character_info_resources_step(
 			perf_logger,
 			"%s.overlay" % perf_label_prefix
 		))
+		if character_info_trace_start > 0:
+			FBootTrace.finish("boot.character_info." + character_info_phase, character_info_trace_start)
 		_perf_end(perf_logger, "%s.overlay_step" % perf_label_prefix, sample_start)
 		if not overlay_done:
 			return false
@@ -2189,7 +2245,10 @@ func _perf_end(perf_logger: Object, label: String, start_usec: int) -> void:
 func _get_module(module_getter: Callable, key: String) -> Object:
 	if not module_getter.is_valid():
 		return null
+	var trace_start := FBootTrace.begin()
 	var module: Variant = module_getter.call(key)
+	if trace_start > 0:
+		FBootTrace.finish("boot.resource.lookup." + key, trace_start)
 	if typeof(module) == TYPE_OBJECT and is_instance_valid(module):
 		return module as Object
 	return null

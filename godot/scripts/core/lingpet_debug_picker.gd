@@ -86,6 +86,8 @@ var _entries_cache_build_count := 0
 var _active_skill_pool_cache: Dictionary = {}
 var _passive_skill_pool_cache: Dictionary = {}
 var _max_skill_rows_cache := -1
+var _asset_prewarm_cursor := 0
+var _assets_prewarmed := false
 
 
 func _toggle_cursor_skill(active: bool) -> void:
@@ -496,6 +498,8 @@ func clear_for_tests() -> void:
 	_active_skill_pool_cache.clear()
 	_passive_skill_pool_cache.clear()
 	_max_skill_rows_cache = -1
+	_asset_prewarm_cursor = 0
+	_assets_prewarmed = false
 
 
 func get_active_skill_id_for_tests(index: int = -1) -> String:
@@ -796,11 +800,27 @@ func _get_skill_pool(pet_id: String, active_skill: bool) -> Array:
 	return pool
 
 
-func _prewarm_card_textures() -> void:
-	for entry_value in _get_entries():
-		var entry := entry_value as Dictionary
+func prewarm_assets_step() -> bool:
+	if _assets_prewarmed:
+		return true
+	var entries := _get_entries()
+	if _asset_prewarm_cursor < entries.size():
+		var entry := entries[_asset_prewarm_cursor] as Dictionary
 		var visuals := entry.get("visuals", {}) as Dictionary
 		_get_texture(str(visuals.get("companion_walk", "")))
+		_get_skill_pool(str(entry.get("id", "")), true)
+		_asset_prewarm_cursor += 1
+		return false
+	_get_max_skill_rows()
+	_assets_prewarmed = true
+	return true
+
+
+func _prewarm_card_textures() -> void:
+	# Direct compatibility callers retain eager completion; production boot
+	# reaches the same cache through one pet per loading step.
+	while not prewarm_assets_step():
+		pass
 
 
 func _select_pet_index(index: int, owner: Object) -> void:

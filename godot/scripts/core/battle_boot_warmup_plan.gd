@@ -10,6 +10,22 @@ const INPUT_ENTRY_MODULE_KEYS := [
 	"commando_input_reader",
 ]
 
+# These are the actual debug switch/open consumers, prepared before input.
+const DEBUG_MENU_PREWARM_REVERSE_FIXTURE_ENV := "STUTTER_F5_DEBUG_BOOT_REVERSE"
+const DEBUG_MENU_MODULE_KEYS := [
+	"battle_scene_modal_gate_controller",
+	"character_debug_picker", "stage_debug_picker", "weather_debug_picker",
+	"lingpet_debug_picker", "runtime_perk_debug_picker",
+	"runtime_perk_catalog", "runtime_perk_icon_renderer",
+	"active_item_runtime", "mythic_item_runtime",
+]
+
+# Character-info text preparation reads all three combat skill catalogues,
+# including the two that are not the selected character's runtime consumers.
+const CHARACTER_INFO_SKILL_TEXT_MODULE_KEYS := [
+	"smasher_skill_config", "viper_skill_config", "commando_skill_config",
+]
+
 # Only these lanes may execute ahead of the ordered boot frontier. Startup
 # and item initialization build detached module graphs and do not consume the
 # battle texture cache. Update/ball/draw keep their existing group order and

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const FBootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
+
 const Stage1PlayerActorRenderer := preload("res://scripts/stages/stage1/stage1_player_actor_renderer.gd")
 const Stage1CommandoFirearmRenderer := preload("res://scripts/stages/stage1/stage1_commando_firearm_renderer.gd")
 const Stage2PlayfieldRenderer := preload("res://scripts/stages/stage2/stage2_playfield_renderer.gd")
@@ -22,6 +24,15 @@ func prewarm_assets() -> void:
 
 
 func prewarm_assets_step() -> bool:
+	var trace_start := FBootTrace.begin()
+	var phase := prewarm_step_index
+	var complete := _prewarm_assets_step_with_phase_trace()
+	if trace_start > 0:
+		FBootTrace.finish("boot.stage2.actor_step.%d" % phase, trace_start)
+	return complete
+
+
+func _prewarm_assets_step_with_phase_trace() -> bool:
 	if prewarm_done:
 		return true
 	match prewarm_step_index:
@@ -40,9 +51,15 @@ func prewarm_assets_step() -> bool:
 						return false
 				elif selected_boss_renderer.has_method("prewarm_assets"):
 					selected_boss_renderer.prewarm_assets()
-			if boss_renderer != null and boss_renderer != selected_boss_renderer and boss_renderer.has_method("prewarm_assets"):
-				boss_renderer.prewarm_assets()
 		2:
+			# Keep the fallback boss inside the loading ladder, one child step per call.
+			if boss_renderer != null and variant_boss_renderer != null and boss_renderer != variant_boss_renderer:
+				if boss_renderer.has_method("prewarm_assets_step"):
+					if not bool(boss_renderer.prewarm_assets_step()):
+						return false
+				elif boss_renderer.has_method("prewarm_assets"):
+					boss_renderer.prewarm_assets()
+		3:
 			if commando_firearm_renderer != null:
 				if commando_firearm_renderer.has_method("prewarm_assets_step"):
 					if not bool(commando_firearm_renderer.prewarm_assets_step()):
@@ -54,7 +71,7 @@ func prewarm_assets_step() -> bool:
 			prewarm_step_index = 0
 			return true
 	prewarm_step_index += 1
-	if prewarm_step_index > 2:
+	if prewarm_step_index > 3:
 		prewarm_done = true
 		prewarm_step_index = 0
 		return true

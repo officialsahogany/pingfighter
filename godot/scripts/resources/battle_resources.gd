@@ -1,5 +1,7 @@
 extends RefCounted
 
+const FBootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 var _boot_texture_request_jobs: Array = []
 var _boot_texture_request_index := 0
@@ -379,6 +381,15 @@ func reset_transition_texture_prewarm() -> void:
 
 
 func prewarm_transition_textures_step(context: Dictionary = {}) -> bool:
+	var trace_start := FBootTrace.begin()
+	var phase := _transition_texture_prewarm_step_index
+	var complete := _prewarm_transition_textures_step_with_trace(context)
+	if trace_start > 0:
+		FBootTrace.finish("boot.texture_step.%d" % phase, trace_start)
+	return complete
+
+
+func _prewarm_transition_textures_step_with_trace(context: Dictionary = {}) -> bool:
 	var character_type: String = _get_selected_character_type(context)
 	var current_stage: int = _get_current_stage(context)
 	var stage1_boss_variant: String = _get_stage1_boss_variant(context)
@@ -397,10 +408,14 @@ func prewarm_transition_textures_step(context: Dictionary = {}) -> bool:
 		_transition_skill_icon_map_cache.clear()
 		_clear_transition_skill_icon_temp_keys()
 		_clear_transition_texture_prewarm_thread()
+		var jobs_trace_start := FBootTrace.begin()
 		_boot_texture_request_jobs = get_transition_texture_prewarm_jobs(context)
+		FBootTrace.finish("boot.texture_jobs.build", jobs_trace_start)
 		_boot_texture_request_index = 0
 	if ProjectResourceLoader.is_boot_texture_batch_enabled():
+		var request_trace_start := FBootTrace.begin()
 		_request_boot_transition_texture_window()
+		FBootTrace.finish("boot.texture_jobs.request_window", request_trace_start)
 
 	var core_step_count := _get_core_texture_step_count()
 	var player_step_count := _get_player_texture_step_count(character_type, include_result_sheets)

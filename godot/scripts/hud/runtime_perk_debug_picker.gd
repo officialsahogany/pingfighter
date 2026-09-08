@@ -1,6 +1,8 @@
 extends RefCounted
 
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_flags.gd")
+const PREWARM_TEXT_ENTRIES_PER_STEP := 2
 
 const PANEL_MARGIN := 28.0
 const PANEL_MAX_WIDTH := 1180.0
@@ -41,6 +43,12 @@ var _text_prewarmed := false
 var _text_prewarmed_char_type := ""
 var _cached_entries: Array = []
 var _cached_entries_char_type: String = ""
+var _cached_entries_language := ""
+var _cached_entries_catalog_id := 0
+var _cached_entries_conversion_enabled := false
+var _cached_entries_ready := false
+var _text_prewarm_headers_ready := false
+var _text_prewarm_entry_cursor := 0
 var _cached_panel_rect: Rect2 = Rect2()
 var _cached_layout: Dictionary = {}
 var _cached_layout_view_w: float = -1.0
@@ -50,19 +58,38 @@ var _tooltip_layout_cache: Dictionary = {}
 
 
 func prewarm_assets(catalog: Object = null, owner: Object = null, icon_renderer: Object = null) -> void:
-	if not _icon_prewarmed and icon_renderer != null and icon_renderer.has_method("prewarm_assets"):
-		icon_renderer.prewarm_assets()
+	while not prewarm_assets_step(catalog, owner, icon_renderer):
+		pass
+
+
+func prewarm_assets_step(catalog: Object = null, owner: Object = null, icon_renderer: Object = null) -> bool:
+	if not _icon_prewarmed and icon_renderer != null:
+		if icon_renderer.has_method("prewarm_assets_step"):
+			if not bool(icon_renderer.prewarm_assets_step()):
+				return false
+		elif icon_renderer.has_method("prewarm_assets"):
+			icon_renderer.prewarm_assets()
 		_icon_prewarmed = true
-	var char_type: String = _get_character_type(owner)
-	var entries: Array = _cached_entries
-	if entries.is_empty() or _cached_entries_char_type != char_type:
-		entries = _get_entries(catalog, owner)
-	_cache_entries_for_owner(owner, entries)
-	if _text_prewarmed and _text_prewarmed_char_type == char_type:
-		return
-	_text_prewarmed = true
-	_text_prewarmed_char_type = char_type
-	_prewarm_text_metrics(entries)
+	var entries: Array = _get_cached_entries(catalog, owner)
+	if _text_prewarmed:
+		return true
+	var font: Font = ThemeDB.fallback_font
+	if font == null:
+		_text_prewarmed = true
+		_text_prewarmed_char_type = _get_character_type(owner)
+		return true
+	if not _text_prewarm_headers_ready:
+		_prewarm_text_headers(font, entries)
+		_text_prewarm_headers_ready = true
+		return false
+	var end_index := mini(entries.size(), _text_prewarm_entry_cursor + PREWARM_TEXT_ENTRIES_PER_STEP)
+	for index in range(_text_prewarm_entry_cursor, end_index):
+		_prewarm_text_entry(font, entries[index])
+	_text_prewarm_entry_cursor = end_index
+	_text_prewarmed = end_index >= entries.size()
+	if _text_prewarmed:
+		_text_prewarmed_char_type = _get_character_type(owner)
+	return _text_prewarmed
 
 
 func toggle() -> void:
@@ -84,7 +111,7 @@ func handle_input(event: InputEvent, owner: Object, registry: Object, view_size:
 	if not open:
 		return false
 	var catalog: Object = _get_instance(registry, "runtime_perk_catalog")
-	var all_entries: Array = _get_entries(catalog, owner)
+	var all_entries: Array = _get_cached_entries(catalog, owner)
 	var entries: Array = _get_entries_for_tab(all_entries, selected_tab_index)
 
 	if event is InputEventKey:
@@ -717,17 +744,32 @@ func _get_entries(catalog: Object, owner: Object) -> Array:
 
 
 func _get_cached_entries(catalog: Object, owner: Object) -> Array:
-	var char_type: String = _get_character_type(owner)
-	if not _cached_entries.is_empty() and char_type == _cached_entries_char_type:
+	if _cached_entries_ready and _entries_context_matches(catalog, owner):
 		return _cached_entries
-	_cache_entries_for_owner(owner, _get_entries(catalog, owner))
+	_cache_entries_for_owner(owner, _get_entries(catalog, owner), catalog)
 	_clamp_page_index(_cached_entries.size())
 	return _cached_entries
 
 
-func _cache_entries_for_owner(owner: Object, entries: Array) -> void:
+func _entries_context_matches(catalog: Object, owner: Object) -> bool:
+	return (
+		_cached_entries_char_type == _get_character_type(owner)
+		and _cached_entries_language == LanguageSettings.get_language()
+		and _cached_entries_catalog_id == (catalog.get_instance_id() if catalog != null else 0)
+		and _cached_entries_conversion_enabled == PerkConversionFlags.is_enabled()
+	)
+
+
+func _cache_entries_for_owner(owner: Object, entries: Array, catalog: Object = null) -> void:
 	_cached_entries = entries
 	_cached_entries_char_type = _get_character_type(owner)
+	_cached_entries_language = LanguageSettings.get_language()
+	_cached_entries_catalog_id = catalog.get_instance_id() if catalog != null else 0
+	_cached_entries_conversion_enabled = PerkConversionFlags.is_enabled()
+	_cached_entries_ready = true
+	_text_prewarmed = false
+	_text_prewarm_headers_ready = false
+	_text_prewarm_entry_cursor = 0
 	_tooltip_layout_cache.clear()
 
 
@@ -789,6 +831,12 @@ func _prewarm_text_metrics(entries: Array) -> void:
 	var font: Font = ThemeDB.fallback_font
 	if font == null:
 		return
+	_prewarm_text_headers(font, entries)
+	for entry in entries:
+		_prewarm_text_entry(font, entry)
+
+
+func _prewarm_text_headers(font: Font, entries: Array) -> void:
 	var prewarm_max_level := 1
 	for entry_value in entries:
 		if entry_value is Dictionary:
@@ -808,26 +856,27 @@ func _prewarm_text_metrics(entries: Array) -> void:
 		_touch_font_text(font, LanguageSettings.format_mugong_level(level, prewarm_max_level), 12)
 		_touch_font_text(font, "Lv.%d" % level, 12)
 	_touch_font_text(font, "GO", 12)
-	for entry in entries:
-		if not (entry is Dictionary):
-			continue
-		var entry_data: Dictionary = entry
-		var perk_id: String = str(entry_data.get("id", ""))
-		var title: String = str(entry_data.get("name", perk_id)).strip_edges()
-		if title.is_empty():
-			title = perk_id
-		_touch_font_text(font, title, 13)
-		var max_level: int = max(0, int(entry_data.get("max_level", 1)))
-		var sample_level: int = 0 if max_level <= 0 or bool(entry_data.get("is_instant", false)) else clampi(target_level, 1, max_level)
-		_touch_font_text(font, _get_status_text(entry_data, 0, sample_level), 11)
-		_touch_font_text(font, _get_level_badge(entry_data, sample_level), 12)
-		_touch_font_text(font, str(entry_data.get("detail", "")), 13)
-		_touch_font_text(font, str(entry_data.get("description", "")), 13)
-		var descriptions_value: Variant = entry_data.get("descriptions", {})
-		if descriptions_value is Dictionary:
-			for description_value in (descriptions_value as Dictionary).values():
-				_touch_font_text(font, str(description_value), 13)
 
+
+func _prewarm_text_entry(font: Font, entry: Variant) -> void:
+	if not (entry is Dictionary):
+		return
+	var entry_data: Dictionary = entry
+	var perk_id: String = str(entry_data.get("id", ""))
+	var title: String = str(entry_data.get("name", perk_id)).strip_edges()
+	if title.is_empty():
+		title = perk_id
+	_touch_font_text(font, title, 13)
+	var max_level: int = max(0, int(entry_data.get("max_level", 1)))
+	var sample_level: int = 0 if max_level <= 0 or bool(entry_data.get("is_instant", false)) else clampi(target_level, 1, max_level)
+	_touch_font_text(font, _get_status_text(entry_data, 0, sample_level), 11)
+	_touch_font_text(font, _get_level_badge(entry_data, sample_level), 12)
+	_touch_font_text(font, str(entry_data.get("detail", "")), 13)
+	_touch_font_text(font, str(entry_data.get("description", "")), 13)
+	var descriptions_value: Variant = entry_data.get("descriptions", {})
+	if descriptions_value is Dictionary:
+		for description_value in (descriptions_value as Dictionary).values():
+			_touch_font_text(font, str(description_value), 13)
 
 func _touch_font_text(font: Font, text: String, font_size: int) -> void:
 	if text.is_empty():

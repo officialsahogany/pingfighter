@@ -1,5 +1,7 @@
 extends RefCounted
 
+const FBootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 
@@ -228,6 +230,15 @@ func prewarm_assets() -> void:
 
 
 func prewarm_assets_step() -> bool:
+	var trace_start := FBootTrace.begin()
+	var phase := prewarm_step_index
+	var complete := _prewarm_assets_step_with_phase_trace()
+	if trace_start > 0:
+		FBootTrace.finish("boot.stage2.playfield_step.%d" % phase, trace_start)
+	return complete
+
+
+func _prewarm_assets_step_with_phase_trace() -> bool:
 	if prewarm_done:
 		return true
 	if textures_loaded and layout_ready:

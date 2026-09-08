@@ -127,6 +127,7 @@ func get_match_flow_context_keys(owner: Object) -> Array:
 	))
 	var current_stage: int = int(_get_owner_value(owner, "current_stage", 1))
 	var keys: Array = []
+	keys.append_array(BattleSceneUpdatePrewarmKeySets.ROUND_RESTART_PREWARM_KEYS)
 	keys.append_array(BattleSceneUpdatePrewarmKeySets.MATCH_STATE_PREWARM_KEYS)
 	keys.append_array(BattleSceneUpdatePrewarmKeySets.MATCH_ITEM_RUNTIME_PREWARM_KEYS)
 	keys.append_array(_get_match_player_skill_keys(character_type))

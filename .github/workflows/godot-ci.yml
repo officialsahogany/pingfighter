@@ -199,6 +199,9 @@ env:
     res://tests/stutter_f_throw_stage2_lookup_smoke.gd
     res://tests/stutter_f_live_pillar_cache_smoke.gd
     res://tests/stutter_f_dynamite_audio_prewarm_smoke.gd
+    res://tests/stutter_f_round_restart_scope_smoke.gd
+    res://tests/stutter_f_boot_split_smoke.gd
+    res://tests/stutter_f_debug_loading_smoke.gd
     res://tests/runtime_perk_mystic_dice_runtime_state_refactor_smoke.gd
     res://tests/active_item_regeneration_potion_runtime_smoke.gd
     res://tests/tower_reward_pick_v3_offer_smoke.gd

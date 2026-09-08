@@ -81,6 +81,9 @@ static func collect_script_requests(character: String, stage: int) -> Array[Dict
 	var menu_keys: Array = ["stage_clear_result_screen"]
 	menu_keys.append_array(Plan.get_effective_module_group("item_runtime"))
 	menu_keys.append_array(Plan.STAGE_RUNTIME_LOOKAHEAD_COMMON_MODULE_KEYS)
+	menu_keys.append_array(Plan.CHARACTER_INFO_SKILL_TEXT_MODULE_KEYS)
+	if OS.get_environment(Plan.DEBUG_MENU_PREWARM_REVERSE_FIXTURE_ENV) != "1":
+		menu_keys.append_array(Plan.DEBUG_MENU_MODULE_KEYS)
 	for key in menu_keys:
 		var spec: Dictionary = catalog.get_spec(str(key))
 		if not spec.is_empty():
