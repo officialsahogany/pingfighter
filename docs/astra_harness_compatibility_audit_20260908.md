@@ -431,3 +431,464 @@ RED**다. 나머지는 FX 묶음 → 캐릭터별 Live2D 묶음 순서로 정확
 이번 변경의 scoped/cached `git diff --check`는 통과했다. 작업트리 전체 검사는
 기존 `godot/assets/fonts/NanumBrushScript-OFL.txt` 2·24행의 trailing whitespace
 두 건으로 exit 2였다. 해당 폰트 라이선스 WIP는 수정하거나 스테이징하지 않았다.
+
+## 8. 추가 16건 분류와 타워·플레이어 안내의 HEAD 검증 (2026-09-09)
+
+사용자가 별도로 검토한 16건은 로컬라이제이션 8건과 스테이지 8건의 두
+슬라이스로 분류한다. 파일 부재가 아니라 생산 모듈·소비자·스모크가 함께
+미착지된 WIP라는 검토 결과를 반영한다. 이번 직접 실행 범위는 그중
+`tower_ascent_localization_complete_smoke.gd`와
+`player_guidance_localization_smoke.gd` 두 개다. 나머지 14건과 스테이지 PNG/LFS
+전체를 이번에 재검증했다는 뜻은 아니며, §7의 FX·Live2D 묶음도 변경하지 않았다.
+
+### 검증 입력과 실행 경계
+
+- 기준 커밋: `5144e98a422f5f5169ab85c1ed40424fddea2b9c`.
+  조사 중 추가된 두 커밋은 별도 인계 문서만 변경했다. 실행 기준은 계속 고정했다.
+- `.tmp/localization_head_probe_20260909_011917/head/godot`에 기준 커밋의
+  생산 소스를 `git archive`로 추출했다. 현재 테스트 2개와
+  `tower_route_localization_fixture.gd`, 각각의 UID만 추가했다.
+  따라서 이는 **HEAD 생산 코드 + 검증할 미착지 테스트/픽스처**이며,
+  테스트조차 없는 원래 HEAD를 그대로 실행했다는 표현과 구별한다.
+- player-guidance preload에 필요한 자산 11개는 HEAD에서 가져왔다. LFS 자산은
+  원본 SHA-256, import 설정은 HEAD와의 내용 일치를 확인한 후 로컬 캐시 출력
+  12개를 이 격리 디렉터리에만 복사했다. HEAD의 전역 클래스 4개도 별도 캐시에
+  등록했다. 라이브 `.godot`를 공유하거나 headless import를 실행하지 않았다.
+- 처음에는 01:18에 시작된 성능 레인 가드가 실행 전에 차단했다. 이후 레인이
+  해제되어 표준 smoke wrapper로 재실행했다. 아래 RED는 그 후 실제 Godot
+  실행의 결과이며, 레인 차단이나 자산/import 부재를 테스트 실패로 센 것이 아니다.
+
+### 실제 RED와 분리 후보
+
+| 실행 입력 | 결과 | 의미 |
+|---|---|---|
+| HEAD 생산 코드 + 타워 테스트 | `PASS=0 FAIL=1 TOTAL=1`, wrapper exit 1 | 번역표의 누락과 한국어 폴백, 치환자 불일치, 정산 동적 문구 누출을 검출했다. |
+| HEAD 생산 코드 + player-guidance 테스트/픽스처 | `PASS=0 FAIL=1 TOTAL=1`, wrapper exit 1 | HEAD에 없는 생산 API/상수 때문에 테스트가 parse 단계에서 RED였다. 기능 단언까지 실행됐다고 주장하지 않는다. |
+| HEAD + 타워 소유 파일 4개만 현재 WIP로 교체 | `PASS=1 FAIL=0 TOTAL=1`, wrapper exit 0 | `outputs=1442 locales=7 removed_translation_red=detected`. `language_settings.gd`와 `language_settings_data.gd`는 HEAD 그대로였다. |
+| 현재 전체 작업트리 + 두 테스트 | `PASS=2 FAIL=0 TOTAL=2`, wrapper exit 0 | 로컬 WIP에서는 타워 1,442개·player-guidance 567개 출력을 검사하고 기존 반증도 통과했다. 전체 WIP의 독립 착지 증거로 사용하지 않는다. |
+
+타워 분리 후보는 다음 네 생산 파일과 테스트/UID다.
+
+1. `scripts/tower_ascent/tower_ascent_map_overlay_localization.gd`
+2. `scripts/tower_ascent/tower_ascent_node_modal_localization.gd`
+3. `scripts/tower_ascent/tower_ascent_settlement_localization.gd`
+4. `scripts/tower_ascent/tower_ascent_settlement_state.gd`
+
+이 후보는 별도 `tower_candidate/godot`에만 구성했다. 신규 생산 모듈이 없다는
+사실만으로 테스트 단독 착지가 가능하지는 않지만, 이 타워 테스트에는 중앙
+`LanguageSettings`의 더티 변경을 가져올 필요가 없음을 실제 실행으로 확인했다.
+
+player-guidance의 HEAD parse 실패에는 다음이 직접 나타났다.
+
+- `LanguageSettings._has_korean_text()`
+- `ViperSkillTimerGaugeRenderer.format_timer_label()`
+- `CharacterSelectLayout.wrapped_skill_tooltip_lines()`
+- `Stage1HanMiryangProloguePresentation.SKIP_HOLD_SECONDS`
+- 지도 번역의 `KEY_ROUTE_AIM_HINT`, `KEY_ROUTE_RETRY_HINT`, `KEY_ROUTE_MOVING`
+
+그 테스트의 기능 범위에는 스킬 메타데이터와 세린 설명, 툴팁 CJK 줄바꿈,
+수호령 능력치 6행·소수점 표시, 프롤로그 hold 안내·읽기 시간,
+실제 행로 renderer 호출도 포함된다. 따라서 중앙 언어 헝크와 픽스처만 넣는
+작업으로 분류하면 안 된다. parse 이후 기능별로 필요한 소비자 헝크를 분리해야 한다.
+
+수정된 우선순위는 **타워 단독 4파일 후보 검증·착지 → player-guidance 소비자
+분리 → 나머지 로컬라이제이션 → 스테이지 자산/소비자 묶음**이다. 이번에는 조사와
+격리 후보의 focused smoke까지만 수행했다. 타워 후보의 warning/load/Vulkan,
+불변 Git 트리의 CI 인벤토리 검증·스테이징·커밋은 아직 수행하지 않았다.
+
+입력 해시와 자산 캐시 근거는 로컬 probe 디렉터리의 `receipt.json`,
+`preload_asset_receipt.json`, `tower_candidate_receipt.json`에 있다.
+HEAD RED 원문은 `tower_ascent_localization_complete_smoke.head.log`,
+`player_guidance_localization_smoke.head.log`, 분류 결과는 `head_failures.json`으로 남겼다.
+
+## 9. 심볼 대조 보완과 타워 시각 검증 (2026-09-09 후속)
+
+§8의 우선순위는 아래 순서로 갱신한다. 사용자가 추가로 대조한 심볼 목록은
+정적 분석의 하한이며, 해당 파일을 추가하면 스모크가 통과한다는 판정은 아니다.
+
+1. 타워 후보의 나머지 검증.
+2. `battle_ui`의 고정 HEAD 실행과 소비자 범위 확정.
+3. `LanguageSettings._has_korean_text` 공통 헝크 분리 후 central,
+   plaza_facility, plaza_interface를 각각 실행.
+4. item_perk와 lingpet의 소유 모듈·소비자를 개별 검증.
+5. player_guidance의 helper·타이머·툴팁 레이아웃·행로 소비자 분리.
+6. 스테이지 8건의 자산/LFS·공유 소비자 묶음.
+
+`_has_korean_text`는 세 스모크의 공통 심볼 결손을 해소하는 후보이다.
+동적 호출, 이미 존재하는 메서드의 동작 변경, 실제 번역 데이터 의존성은 별도로
+검증해야 한다. tower_ascent가 이 helper 없이 통과한 §8의 실행 결과는 유지된다.
+
+### 타워: 기능 후보 4파일에 renderer의 두 영역이 추가로 필요
+
+§8의 4파일 후보에서 실제 Vulkan 캡처를 확인하니 러시아어 정산 제목이 층 표시와
+겹치고 제목·본문이 잘렸으며, 지도 잠금 안내의 끝도 잘렸다. 캡처 생성 wrapper가
+exit 0을 반환해도 픽셀의 배치가 올바르다는 뜻은 아니다.
+
+이미 작업트리에 있던 `tower_ascent_flow_renderer.gd` 수정 중
+`_draw_locked_phase_hints`의 문구 폭 계산과 `_draw_run_settlement`의 제목 크기·층
+표시 위치·본문 줄바꿈 헝크만 격리 후보에 추가했다. 행로 안내와 pickup 그림 관련
+다른 WIP는 가져오지 않았다. 따라서 시각 검증을 포함한 후보는 **생산 5파일**이며,
+renderer는 파일 전체가 아니라 선택 헝크가 착지 단위이다.
+
+- 수정 후 7개 로케일 × 지도/노드/정산의 21개 캡처를 생성했다.
+  2020×1246, RTX 5070, Vulkan 1.4.325, wrapper exit 0.
+- 러시아어 정산·지도와 스페인어 정산, 일본어 노드, 중국어 정산을 직접 확인했고
+  위 겹침·잘림이 해소됐다. 전체 게임 UI 또는 모든 타워 노드의 번역 완료 판정은 아니다.
+- 격리 캡처의 훈련 게이지 pointer 1개는 HEAD와 로컬 import 설정이 달라
+  캐시를 복사하지 않았다. 해당 자산의 fallback 경고는 남으며, 이번에 촬영하지 않은
+  훈련 화면의 자산/렌더 검증으로 사용하지 않는다.
+- 4파일 후보의 focused warning scan은 테스트·QA를 포함한 6개 스크립트에서 통과했다.
+  renderer 추가 후에도 `outputs=1442 locales=7 removed_translation_red=detected`,
+  `PASS=1 FAIL=0 TOTAL=1`, exit 0이었다. 생산 5개·스모크·QA의 7개 스크립트
+  focused warning scan도 exit 0이었다.
+- 메인 작업트리의 headless load는 정상 종료 마커와 함께 통과했다. 이는 전체 WIP의
+  통합 로드 증거이며, 격리 후보의 클린 부팅 증거와 구분한다.
+
+캡처는 `.tmp/localization_head_probe_20260909_011917/tower_candidate/godot/.godot/`
+`codex_captures/localization_46152_20260908164751911/`에, 로그는 같은 probe의
+`tower_visual_postlayout.log`에 있다. 검증 기준은 계속 `5144e98a4`로 고정했다.
+조사 중 HEAD에는 별도 S0a 복구와 VFX 변경이 착지했으므로, 이후 커밋하려면
+그때의 HEAD에 후보를 구성해 통합 검증해야 한다.
+
+### battle_ui: 모듈 존재와 소비자 동작을 구분
+
+고정 HEAD에 `battle_ui_localization.gd`와 해당 스모크/UID만 추가한 후보는
+`PASS=0 FAIL=1 TOTAL=1`, wrapper exit 1이었다. parse를 넘어 번역·화면 소비자의
+단언에서 실패했다. 신규 모듈 61줄이라는 수치만으로 독립 착지 크기를 정할 수 없다.
+로그는 `battle_ui_module_only.log`이다.
+
+별도로 중앙 언어 설정의 battle 전용 3줄 route와 직접 소비자 5파일을 넣은 후보도
+준비했다. 다른 localization route와 `_has_korean_text`는 추가하지 않았다.
+이 후보의 첫 실행은 01:48:28에 시작된 측정 레인 가드가 엔진 실행 전에 차단했다.
+이는 스모크의 RED가 아니다. 레인이 해제된 뒤 다음 결과를 얻었다.
+
+| 고정 HEAD 위의 후보 | 실제 결과 | 판정 |
+|---|---|---|
+| battle 모듈·스모크만 추가 | `PASS=0 FAIL=1`, exit 1 | 번역 route와 소비자 동작이 빠져 있다. |
+| 위 구성 + battle 전용 route + 직접 소비자 5파일 | `PASS=0 FAIL=1`, exit 1 | `cached acquisition title failed to refresh locale` 단언 한 개가 남았다. |
+| 위 구성 + `lingpet_localization.gd`/UID + guardian 전용 route 3줄 | `PASS=1 FAIL=0`, exit 0 | `outputs=700 locales=7 removed_translation_red=detected removed_lobby_wiring_red=detected`. |
+
+두 번째 후보에 진단 출력만 잠시 추가했더니 러시아어 상태에서도
+`cached_title=마리보 translated_name=마리보`였다. 제목 갱신은 호출됐지만,
+HEAD 중앙 번역에는 그 이름이 없었다. 실제 WIP의 수호령 번역 모듈 38행에는
+`마리보 → Марибо`가 있다. 그 모듈과 route를 넣으면 같은 스모크가 통과하므로
+이것은 **심볼 결손이 아닌 번역 데이터 의존성**이다. 진단 출력은 제거했고
+최종 테스트 파일은 원래 입력 해시로 복구했다.
+
+GREEN을 낸 구성은 생산 8파일이다: battle/lingpet 번역 모듈 2개,
+`language_settings.gd`의 두 route, 그리고 다음 소비자 5개다.
+
+- `scripts/core/defeat_settlement_screen.gd`
+- `scripts/ui/online_lobby_scene.gd`
+- `scenes/online_lobby.tscn`
+- `scripts/lingpet/lingpet_guardian_enhance_offer_engine.gd`
+- `scripts/hud/lingpet_acquire_cutin_overlay_host.gd`
+
+중앙 언어 설정의 `_has_korean_text`, 다른 번역 route, `language_settings_data.gd`,
+수호령 catalog와 CJK helper는 HEAD 그대로다. 따라서 이 결과는 lingpet 전체
+슬라이스의 착지 완료나 CJK 관련 스모크 통과를 뜻하지 않는다. 소비자 파일은 WIP를
+통째로 넣어 실행했으므로 **통과하는 충분한 구성**을 찾은 것이며, 모든 헝크의
+필요성을 증명한 최소 구성은 아니다. 착지할 때에는 인접한 피드백·레이아웃 변경을
+따로 검토해야 한다.
+
+최종 battle 후보의 생산 GDScript 7개와 스모크 1개에 대한 focused warning scan도
+exit 0이었다. battle의 화면 QA와 최신 HEAD에 구성한 클린 부팅·CI 인벤토리 검증은
+수행하지 않았다. 이번 후속은 격리 후보 검증이며 스테이징·커밋·푸시는 하지 않았다.
+메인 생산 파일은 편집하지 않았고 보고서만 갱신했다.
+
+후속 착지 순서는 타워의 최신 HEAD 통합 확인을 먼저 하고, battle_ui는
+Lingpet 번역 데이터의 공통 착지 범위를 함께 정한 뒤 화면 검증을 진행하는 것으로
+보완한다. `_has_korean_text`를 공유하는 세 건은 여전히 각자 고정 HEAD 실행이 필요하다.
+
+추가 증거는 같은 probe의 `battle_ui_consumers_retry.log`,
+`battle_ui_name_diagnostic.log`, `battle_ui_with_guardian_copy.log`,
+`battle_ui_warning.log`, `tower_smoke_postlayout.log`, `tower_warning_postlayout.log`에 있다.
+타워의 선별 패치와 10개 파일의 해시는 `tower_five_file_candidate.patch`와
+`tower_five_file_candidate_receipt.json`, battle의 최종 구성 해시는
+`battle_ui_with_guardian_receipt.json`에 남겼다.
+
+## 10. 화면 문자열 의존성과 최신 HEAD 통합 후보 (2026-09-09 재검증)
+
+사용자가 조사한 7개 미착지 번역 모듈의 상호 참조 부재는 독립 착지를 뜻하지 않는다.
+`res://` 검사와 심볼 검사는 각각 파일·API 결손을 찾지만, 화면이 표시하는 문자열의
+번역 소유 모듈까지 포괄하지 않는다. §9의 마리보 사례는 세 번째 부류인 번역 데이터
+의존성이다. 이 두 정적 검사의 통과를 화면의 데이터 완결성으로 해석하지 않는다.
+
+후속 순서는 다음과 같이 갱신한다.
+
+1. 타워의 최신 HEAD 통합 확인.
+2. Lingpet 번역 데이터를 포함한 battle_ui 범위 확정과 7언어 화면 QA.
+3. lingpet: 공유 번역 데이터 뒤에 남는 픽스처·text_utils·소비자 동작을 실행 검증.
+4. central: `_has_korean_text`와 boss_skill_localization의 자체 완결 여부 검증.
+5. plaza_interface → plaza_facility: 아이템·수호령 이름의 연쇄 의존성을 함께 확인.
+6. item_perk.
+7. player_guidance.
+8. 스테이지 8건.
+
+lingpet의 잔여 범위가 픽스처와 text_utils뿐이라는 판단, central의 자체 완결성,
+plaza가 item/lingpet 번역을 함께 요구할 것이라는 판단은 실행 전 가설로 둔다.
+plaza_interface의 상점 거래·아이템 표시명 단언은 두 도메인을 실행 행렬에 포함할
+근거이며, 필요한 모듈을 미리 모두 넣어 통과시키는 근거로 사용하지 않는다.
+
+### 최신 HEAD에 구성한 타워 후보
+
+이번 기준은 `a4b89184b1da330fed2234d6355257bb2653804a`이다. 기존 격리 폴더를
+재사용해 종전 기준 이후 바뀐 생산 소스 42개를 각 프로젝트에 갱신했다. 복사 전에
+대상 파일이 종전 HEAD와 같은지 검사해 다른 후보 편집을 덮어쓰지 않았고,
+세 폴더 전체에 복사한 소스는 합계 2,506,905바이트이다. 종전 소스 archive와
+패치·해시 기록은 보존했으며 메인 `.godot` 전체 복사나 headless import는 하지 않았다.
+
+타워 생산 5파일·검증 5파일에 CI/pre-push 등록 1줄씩을 더한 검토 전용 Git 트리는
+`fdb34e124cb53a1fc585f7e2a03f43cfb9652c13`이다. 별도 인덱스에서만 구성했으며
+메인 인덱스·브랜치·커밋은 변경하지 않았다. 해당 불변 트리의 인벤토리는
+`tests=443 missing=7 allowed=7 new=0 stale=0 errors=0`, exit 0이었다.
+기존 허용 누락 7건은 이 작업에서 수정하거나 새로 허용한 것이 아니다.
+
+구성 근거는 같은 probe의 `current_head_refresh_receipt.json`,
+`tower_review_tree_receipt.json`, `tower_latest_head_candidate.patch`,
+`tower_review_inventory.log`에 있다.
+
+### battle 화면 QA의 기능 경계
+
+기존 미착지 화면 QA는 기능 스모크보다 넓다. 정산·획득 제목 외에 강화 패널,
+서브 안내, 보상 문구, 아이템 버리기 확인창의 실제 renderer를 호출한다. 이를 위해
+해당 HUD 소유자 4개에서 번역·폰트·줄바꿈 헝크를 격리 후보에 추가했다.
+
+반면 `serve_wait_indicator_renderer.gd` WIP에는 새 듀스 진입 연출과 이미지 preload,
+round-state 연결도 섞여 있었다. 기준 HEAD에는 그 메서드가 없다. 이 신규 기능을
+번역 착지에 포함하지 않고, probe QA에서는 기존 재시작 안내를 검사하도록 분리했다.
+원래 QA 파일은 메인에서 편집하지 않았다. 강화 패널의 별도 아이콘 위치 변경 3헝크도
+가져오지 않았다. 따라서 이 probe의 통과를 신규 듀스 연출 검증으로 해석하면 안 된다.
+
+측정 레인의 사용 여부를 존중하면서 기존 wrappers로 실행한다. 실행 전 레인 대기는
+RED로 세지 않으며, 실제 스모크·부팅·각 언어 화면 결과를 구분해 아래에 기록한다.
+
+### 실행 결과와 최종 후보
+
+- 타워 후보는 새 기준에서도 `outputs=1442 locales=7 removed_translation_red=detected`,
+  `PASS=1 FAIL=0 TOTAL=1`, exit 0이었다. 생산 5개·스모크·QA의 7개 스크립트에 대한
+  focused warning scan도 통과했다. 관련 렌더러와 번역 변경은 §9에서 촬영한 것과 같아
+  기존 타워 Vulkan 21개 캡처를 재사용한다.
+- 첫 격리 부팅은 메뉴 폰트·ambient 리소스 6개가 없어 parse/compile 오류를 냈다.
+  정상 종료 마커가 있어도 wrapper는 exit 1이었다. HEAD 원본·import와 일치하는
+  누락 자산/캐시 약 1.5MB를 추가한 뒤 같은 후보는 headless load exit 0이었다.
+  메뉴 로고·배경·BGM의 미실체화 fallback 경고는 남는다. 메뉴 아트/음원의 시각·청각
+  검증이나 전체 게임 에셋 검증으로 확대 해석하지 않는다.
+- battle의 첫 7언어 자동 QA는 모두 GREEN이었지만, 직접 캡처를 확인하니 러시아어
+  강화 제목의 끝이 배경의 붉은 인장과 겹쳤다. 화면 경계 이내라는 검사만으로는
+  배경 장식과의 겹침을 검출하지 못했다.
+- 격리 QA에 제목 오른쪽 경계를 패널의 70% 지점으로 제한하는 검사를 추가했다.
+  기존 제목은 게임 좌표 `x + width = 528.0`, 허용 끝 `503.9603`으로 실제 RED였다.
+  같은 제목을 쓰는 강화 56개 케이스에서 검출된 **하나의 배치 결함**이다.
+- 격리 소유자의 제목 rect를 중심을 유지한 채 `x=0.28, width=0.44` 비율로 좁혔다.
+  새 경계 검사로 재실행한 최종 7언어는 569개 케이스·93개 PNG에서 모두 GREEN이었다.
+  러시아어 수정 화면에서 제목과 인장의 간격을 확인했다. 7언어 정산과 러시아어 로비,
+  중국어 획득/강화 등도 직접 확인했다. 기존 빈 글리프 검출 반증도 유지됐다.
+- 최종 battle GDScript 11개·스모크·QA의 focused warning scan 13개가 통과했다.
+  기능 스모크는 `outputs=700 locales=7`과 기존 번역 제거·로비 연결 제거 반증을 통과했다.
+
+따라서 화면 범위까지 포함한 battle 후보는 종전 생산 8파일에서 **12파일**이 된다.
+추가 4개는 `lingpet_guardian_enhance_cutin_overlay_host.gd`,
+`serve_wait_indicator_renderer.gd`, `scoreboard_overlay_score_panel_renderer.gd`,
+`character_info_overlay_discard_confirm.gd`이다. 앞서 분리한 신규 듀스 연출과 강화
+아이콘 위치 헝크는 포함하지 않는다. `item_localization`, `runtime_perk_localization`,
+`_has_korean_text`, CJK text_utils WIP도 추가하지 않았다. 이번 화면에서 사용한 아이템/
+무공 표시명은 HEAD 카탈로그의 기존 번역으로 성립했다. plaza의 더 넓은 문자열 범위는
+여전히 별도 실행이 필요하다.
+
+타워 5파일과 battle 12파일을 합친 검토 전용 트리는
+`688971f1b7c09e259244a817cbb48c8b8252b980`이다. 두 스모크·QA·UID와 CI/pre-push
+등록을 포함한 변경 경로는 31개이며, 인벤토리는 `tests=444 missing=7 allowed=7
+new=0 stale=0 errors=0`, exit 0이었다. 이 구성과 같은 격리 폴더에서 두 기능 스모크를
+함께 실행해 `PASS=2 FAIL=0 TOTAL=2`, exit 0을 얻었고, 합친 후보의 headless load도
+정상 종료 마커와 함께 exit 0이었다.
+
+조사 중 HEAD는 `61682e166`으로 이동했으나 `a4b89184b` 이후 두 커밋은 문서/QA 증거만
+변경했고 Godot 생산 소스는 동일했다. 이번에는 **검증과 후보 확정까지** 수행했다.
+메인 생산 소스·인덱스를 편집하거나 커밋·푸시하지 않았다. 제목 rect 수정과 새 QA
+경계 검사도 격리 후보에만 있으며, 실제 착지 때 메인 WIP에 해당 헝크를 반영해야 한다.
+
+최종 근거는 같은 probe의 다음 파일에 있다.
+
+- `localization_review_tree_receipt.json`, `localization_review_candidate.patch`:
+  합친 후보의 정확한 경로·해시·Git 트리. 메인 인덱스와 독립된 검토용이다.
+- `localization_review_inventory.log`, `localization_combined_smoke_en.log`,
+  `localization_combined_load_en.log`: 불변 트리 등록과 함께 구성한 실행 증거.
+- `battle_title_slot_red_ru.log`, `battle_visual_current_final_<locale>.log`,
+  `battle_visual_final_summary.json`: 제목 경계 RED와 최종 7언어 캡처/배치 결과.
+- `battle_final_warning_en.log`, `tower_smoke_latest_head.log`,
+  `tower_warning_latest_head.log`, `tower_load_current_hydrated_en.log`: 개별 검증 결과.
+
+후보가 아직 착지되지 않았으므로 패치·receipt·캡처를 담은 기존 probe 폴더는 보존한다.
+다음 검증 단위는 공유 번역 데이터를 전제로 한 lingpet이며, 픽스처/text_utils만으로
+충분한지는 그 스모크의 고정 HEAD 실행으로 확인한다.
+
+## 11. Lingpet 계열 WIP 축소 실행 (2026-09-09)
+
+### 기준과 범위
+
+§10의 Tower+Battle 검토 트리 `688971f1b7c09e259244a817cbb48c8b8252b980`을 고정했다.
+따라서 battle 번역 경로, `lingpet_localization.gd`, 기존 discard-confirm 변경은 이미
+포함하지만 다른 localization 도메인과 `_has_korean_text`는 추가하지 않았다.
+기존 `.tmp/localization_head_probe_20260909_011917/battle_ui_consumers_candidate`를
+재사용하고 계열별 원본/후보 바이트와 해시를 `lingpet_reduction/`에 먼저 보존했다.
+각 제외 실험은 이 격리 폴더의 저장된 기준본으로만 수행했다.
+
+실제 더티 tracked 계열은 23개였지만, `character_info_overlay_discard_confirm.gd`는
+Battle 후보와 같아 잔여에서 제외했다. 넓은 초기 집합은 **tracked 22개 + 신규
+opening_fx presenter 1개 = GDScript 23개**였다. 신규 UID는 별도 지원 파일이다.
+스모크·픽스처·Vulkan QA와 각 UID, QA wrapper도 격리 후보에 넣었다.
+
+기존 검사의 호출 범위는 다음과 같다.
+
+- 기능 스모크: catalog → fixture → `lingpet_snapshot_builder` 및 `lingpet_card_specs`.
+  15종 수호령, 액티브 26종·패시브 6종, fallback, 숫자 보존, 번역 제거 반증과 CJK
+  금칙 줄바꿈 반증을 검사한다. `split_unbroken_text_to_width` 자체는 이미 기준에 있다.
+- Vulkan QA: `character_info_overlay`를 로드하고 실제 `_draw_tooltip`을 호출한다.
+  카탈로그/보유 카드의 제목·부제·본문 79개를 언어별로 측정하고 긴 항목 등을 캡처한다.
+  **전체 수호령 패널, 통계 행, 지속시간 표시를 그리는 검사는 아니다.**
+
+### 축소 결과
+
+| 후보 / 제외 실험 | 실제 결과 | 해석 |
+| --- | --- | --- |
+| 계열 23개 전체 | 기능 GREEN, RU Vulkan wrapper exit 1 | 부팅 진단 모듈 부재와 알 렌더러 API 부재까지 끌어왔다. 전체 계열도 고정 기준에서는 닫힌 집합이 아니었다. |
+| localization 관련 6개 | RU Vulkan exit 0 | card_specs, snapshot_builder, stats_projection, vitality_projection, text_utils, tooltip_presenter를 유지해 첫 렌더 GREEN 확보. |
+| 위에서 stats_projection·vitality_projection·tooltip_presenter 제외 | 7언어 기능 GREEN, RU Vulkan exit 0 | 기존 검사 범위는 생산 3개로 성립. 나머지 계열은 기준본으로 복귀. |
+| 3개에서 snapshot_builder 제외 | 기능 exit 1 | 영문 마리보부터 패널 제목·본문에 한국어가 남고, 번역명 뒤 별 접미사 단언도 실패. |
+| 3개에서 card_specs 제외 | 기능 exit 1 | 카드 표시명/제목/본문 번역 실패. 기존 body 번역 제거 반증의 대상 헝크도 사라짐. |
+| 3개에서 text_utils 제외 | 기능 exit 1 | CJK 상수 2개가 없어 파싱 실패. 정상 후보는 기존 금칙 줄바꿈 반증도 통과. |
+
+초기 Vulkan 로그는 compile 오류 뒤에도 `ok layouts=79 captures=5`를 출력했다.
+wrapper가 앞선 오류를 검사해 exit 1로 판정했으므로 GREEN으로 세지 않았다.
+넓은 집합의 구체적인 결손은 `stutter_f_boot_phase_diagnostics.gd`와
+`lingpet_egg_field_renderer.get_variant_texture_path/get_accumulated_crack_texture_path`였다.
+이를 해결하려고 부팅/알 WIP를 더 가져오지 않고 해당 기능 묶음을 제외했다.
+
+최종 잔여 생산 변경은 아래 **3파일, +36/−13**이다. 셋 모두 원래 WIP의 해당 파일
+내용과 같으며, 이번 조사에서 새 생산 헝크를 만들지는 않았다.
+
+1. `godot/scripts/hud/character_info_overlay_lingpet_card_specs.gd` — +12/−7.
+2. `godot/scripts/hud/character_info_overlay_lingpet_snapshot_builder.gd` — +4/−4.
+3. `godot/scripts/hud/character_info_overlay_text_utils.gd` — +20/−2.
+
+각 파일을 하나씩 빼면 실패한다는 **고정 기준·기존 검사에 대한 파일 단위 축소 결과**다.
+가능한 모든 조합/헝크의 전역 최소이거나 수호령 UI 전체의 최소라는 뜻은 아니다.
+따라서 "22개면 이분 탐색 5회 이내"라는 상한은 적용하지 않는다. 여러 필수 파일이
+서로 다른 묶음에 있으면 어느 절반을 빼도 RED가 될 수 있다.
+
+### 최종 증거와 착지 경계
+
+- 기능: `outputs=658 cards=3052 locales=7 removed_translation_red=detected`.
+- 통합 회귀: Tower, Battle, Lingpet localization 및 기존
+  `character_info_lingpet_card_specs_smoke.gd`를 함께 실행해
+  `PASS=4 FAIL=0 TOTAL=4`, wrapper exit 0.
+  처음에는 sparse probe에 기존 카드 스모크와 그 tracked helper
+  `source_contract_function_body.gd`가 없어 RED였다. 둘을 고정 Git 기준본에서
+  보충한 뒤 통과했으며, 신규 생산 의존/회귀로 세지 않는다.
+- 변경 생산 3개 + fixture·스모크·QA의 focused warning scan: 6개, exit 0.
+- Windowed Vulkan / RTX 5070: 7언어 모두 `layouts=79 captures=5`, wrapper exit 0.
+  합계 553개 배치 검사·35 PNG, 캡처 해상도 2020×1246.
+  러시아어·중국어·일본어의 긴 황사금옥 툴팁을 직접 확인해 잘림/겹침이 없음을 확인했다.
+- 합친 후보 headless load: graceful shutdown 마커와 wrapper exit 0.
+  §10과 같은 메뉴 로고·배경·BGM fallback 경고 4건은 남는다.
+- 검토 트리 `fd283e0e7b04d8c840f9b72740d3b31c87234bb0`:
+  §10 대비 12경로(생산 3 + 신규 지원 7 + CI/pre-push 2), 원래 기준 대비 총 41경로.
+  실행 폴더의 `scripts/`·`scenes/` GDScript/scene 2,052개가 이 트리와 정규화 기준으로
+  모두 일치했다. CI/pre-push 등록은 동일 항목을 한 줄씩 추가했다.
+- 고정 트리 inventory: `tests=445 missing=7 allowed=7 new=0 stale=0 errors=0`, exit 0.
+  전체 CI/nightly 실행 결과가 아니라 등록 집합 검사다. 후보 diff check도 통과했다.
+
+근거 파일은 같은 probe 루트의 `lingpet_review_tree_receipt.json`,
+`lingpet_review_candidate.patch`(§10 후보 대비),
+`localization_with_lingpet_candidate.patch`(원래 기준 대비),
+`lingpet_review_inventory.log`, `lingpet_final3_regression_complete_fixture_en.log`,
+`lingpet_final3_warning_en.log`, `lingpet_final3_load_en.log`,
+`lingpet_final3_visual_<locale>.log`와 `lingpet_reduction/*.json`이다.
+
+조사 시작 HEAD는 `61682e166`, 종료 전 확인 HEAD는 `85d002728`이다. 그 사이 다른
+작업에서 부팅/프리웜 생산 변경이 착지했고, `tower_ascent_flow_renderer.gd`도 바뀌었다.
+넓은 초기 WIP의 prewarm_text_utils 내용 변경도 감지했다. 이번 실험은 처음 고정한
+후보를 유지했으므로 **새 HEAD 통합 통과로 간주할 수 없다.** 실제 착지 전에는 새
+HEAD의 부팅/타워 헝크를 보존해 합친 뒤 관련 검사를 다시 실행해야 한다.
+
+이번 작업은 잔여 범위 검증과 보고서 갱신까지다. 메인 생산 파일·인덱스를 편집하거나
+커밋·푸시하지 않았다. 전체 패널 렌더와 통계/지속시간 로컬라이제이션 완료 판정도
+이번 결과에 포함하지 않는다. 그 표면을 승인하려면 해당 production draw 경로를
+실행하는 별도 QA가 필요하다.
+
+## 12. 최신 HEAD 재구성과 타워 형제 착지 보존 (2026-09-09)
+
+§11에 남긴 최신 HEAD 통합 미검증을 후속 확인했다. 이번 기준은
+`a1cadf47d225b1c0ea12c28ea0c5e356d0f3acf1`이며, 종료 시에도 동일했다.
+기존 격리 실행 폴더를 재사용했고 메인 생산 파일이나 인덱스는 변경하지 않았다.
+
+### 실제 병합 대상
+
+- `lingpet_card_specs`, `lingpet_snapshot_builder`, `text_utils`와
+  `language_settings.gd`에는 기준 이후 HEAD 드리프트가 없었다.
+- 타워의 localization 3개와 settlement_state도 기존 후보 델타를 그대로 유지했다.
+- `tower_ascent_flow_renderer.gd`는 기준 `a4b89184b` / 최신 HEAD / §11 후보를
+  각각 보존해 3-way 병합했다. 부트 변경과 표시 변경은 겹치지 않아 충돌 없이 성립했다.
+  최신 HEAD 대비 남은 델타는 **+14/−8**로, 잠금 힌트와 정산 표시 두 영역뿐이다.
+  병합 전후 renderer 로컬라이제이션 patch-id는 모두
+  `4ac7108c402505a7f17f9e76749a06e8cf026517`이었다.
+- `tower_ascent_flow_state.gd`는 §11 후보가 이미 `a4b89184b` 기준본과 같았다.
+  따라서 추가할 후보 변경이 없으며, 최신 HEAD의 BootScripts 조건부 renderer 생성과
+  `prewarm_boot_renderer_assets_step`을 그대로 유지했다. **착지 델타에서는 제외**했다.
+- S0a의 `flow_economy_progress`, `flow_map_progress`, `flow_snapshot_progress`,
+  `run_identity`, `snapshot_restore_rollback` 다섯 파일도 §11 후보와 그 기준본이 같았다.
+  즉 §11의 `a4b89184b` 대비 변경 목록에는 이미 없었다. 이번에는 최신 HEAD 대비
+  명시적 경로 목록과 해시 증거를 만들어, 다섯 파일이 재포함되지 않음을 다시 확인했다.
+
+### 실행 결과
+
+| 검사 | 결과 |
+| --- | --- |
+| Battle+Lingpet 선행 후보 | Battle·Lingpet localization 및 기존 카드 회귀, PASS=3 FAIL=0, wrapper exit 0 |
+| 타워를 합친 후보 | 위 3개 + Tower localization, PASS=4 FAIL=0, wrapper exit 0 |
+| 부트/타워 owner 보존 | `stutter_f_boot_split_smoke` + `tower_ascent_flow_owner_refactor_smoke`, PASS=2 FAIL=0, wrapper exit 0 |
+| 강제 eager 반증 | 격리 renderer가 `prewarm_assets=false`도 무시하게 한 줄 변경하자, 부트 생성 중 자산 작업·training catalog 동기 처리·복수 loading step 단언 3개가 RED, wrapper exit 1 |
+| 반증 원복 | 원래 조건으로 복구 후 부트/owner 2개 재실행 GREEN, renderer 해시도 검토 트리와 일치 |
+| 변경 renderer + 최신 flow_state warning scan | 2개 스크립트, exit 0 |
+| 합친 후보 headless load | graceful shutdown 마커, wrapper exit 0. 기존 메뉴 fallback 경고는 별도 유지 |
+| 타워 RU windowed Vulkan | map/node/settlement 3개, 2020×1246, wrapper exit 0. 잠금 힌트와 정산 영역을 직접 확인 |
+
+첫 부트 보존 실행은 sparse probe에 타워 자산이 없어 RED였다. 누락 10개 경로를
+고정 HEAD와 대조해 필요한 원본/캐시 약 16MB를 보충한 후 통과했다. 게이지 포인터
+한 건은 메인 import의 UID 한 줄만 달랐다. 원본 SHA-256, UID를 제외한 전체 import,
+source/destination MD5를 각각 대조하고 **HEAD UID를 포함한 HEAD import**를 격리에
+유지했다. 이 보충은 생산 변경이 아니며, 메인 파일이나 import 캐시는 수정하지 않았다.
+압축·크기 등 다른 import 차이를 포괄적으로 허용한 것도 아니다.
+
+표시/번역 델타가 동일하므로 앞선 7언어 화면 증거를 재사용하고, 이번에는 병합된
+타워의 러시아어 화면을 다시 실행했다. 전체 패널 번역이나 부트 성능 수치의 재승인,
+전체 CI/nightly 완료 판정은 포함하지 않는다.
+
+### 분리된 검토 패치
+
+증거 폴더는 `.tmp/localization_head_probe_20260909_011917/rebase_a1cadf47d/`이다.
+
+1. `battle_lingpet_first.patch` — 최신 HEAD 대비 31경로, 검토 트리
+   `b4552a1fc4d5a2291641d9b7acd2abd7f15b5281`.
+   Lingpet 3파일만의 단독 패치는 아니다. 앞서 필요성이 입증된 Battle 번역 경로와
+   공유 lingpet 번역 모듈, 검사/QA를 포함해 타워와 독립적으로 성립시켰다.
+2. `tower_after_battle_lingpet.patch` — 위 선행 트리 뒤에 적용할 타워 생산 5개와
+   검사/QA/등록 변경. 부트 renderer/state와 S0a 착지를 보존한다.
+3. `combined.patch` — 최신 HEAD 대비 총 41경로, 최종 검토 트리
+   `6b46bdf76c46adfc227d78c9d1b6573e183ad90f`.
+
+CI/pre-push에는 최신 HEAD의 기존 부트 등록 3개를 유지하고 localization 등록만
+추가했다. 고정 트리 inventory는 선행 `tests=447`, 통합 `tests=448`이며 둘 다
+`missing=7 allowed=7 new=0 stale=0 errors=0`, exit 0이었다.
+실행 폴더의 생산 GDScript/scene/shader/project 설정 **2,081개**가 최종 트리와
+정규화 기준으로 일치했다. 후보 diff check 및 메인 인덱스 무변경도 확인했다.
+
+`receipt.json`, `unchanged_owner_proof.json`, `renderer_head_delta.patch`,
+`final_execution_proof.json`이 범위/해시 근거다. 실제 wrapper 결과는
+`first_smoke_ru.log`, `combined_smoke_ru.log`, `restored_boot_green_ru.log`,
+`forced_eager_red_ru.log`, `merged_warning_ru.log`, `merged_load_ru.log`,
+`merged_tower_visual_ru.log`, 각 `*_inventory.log`에 있다.
+
+이번 결과는 **최신 기준에 맞춘 분리 후보와 검증 완료**다. 실제 커밋·메인 착지·푸시는
+수행하지 않았다. 원래 후보 파일을 메인에 통째로 복사하는 절차는 사용하지 않는다.
