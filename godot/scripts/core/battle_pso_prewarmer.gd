@@ -91,6 +91,9 @@ const DefeatGemShatterFxHost := preload("res://scripts/effects/defeat_gem_shatte
 const DefeatContinueColorRestoreFxHost := preload("res://scripts/effects/defeat_continue_color_restore_fx_host.gd")
 const Stage4PonkIllusionRippleFxHost := preload("res://scripts/stages/stage4/stage4_ponk_illusion_ripple_fx_host.gd")
 const Stage4PonkAwakenAuraFxHost := preload("res://scripts/stages/stage4/stage4_ponk_awaken_aura_fx_host.gd")
+const Stage7AkamuAfterimageFxHost := preload(
+	"res://scripts/stages/stage7/stage7_akamu_afterimage_fx_host.gd"
+)
 const AngelBlessingRollOverlayHost := preload("res://scripts/hud/angel_blessing_roll_overlay_host.gd")
 const RuntimePerkHudActivationFxHost := preload(
 	"res://scripts/hud/runtime_perk_hud_activation_fx_host.gd"
@@ -135,6 +138,8 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/stage3_alice_mirror_glass.gdshader": "battle_pso.step28",
 	"res://shaders/stage3_poungui_spirit_glow.gdshader": "battle_pso.step26_stage3",
 	"res://shaders/stage3_teddy_skill_fx.gdshader": "battle_pso.step26_stage3",
+	"res://shaders/stage7_akamu_afterimage.gdshader": "battle_pso.step23_stage7",
+	"res://shaders/stage7_akamu_hologram_glitch.gdshader": "battle_pso.step23_stage7",
 	"res://shaders/tower_reward_upgrade_success_flame.gdshader": "battle_pso.step29",
 	"res://shaders/tower_spring_jade_veil.gdshader": "battle_pso.step30",
 	"res://shaders/tower_spring_soul_current.gdshader": "battle_pso.step30",
@@ -160,6 +165,7 @@ var _defeat_gem_shatter_fx_host: Node = null
 var _defeat_color_restore_fx_host: Node = null
 var _stage4_illusion_ripple_fx_host: Node = null
 var _stage4_awaken_aura_fx_host: Node = null
+var _stage7_akamu_afterimage_fx_host: Node = null
 var _angel_blessing_fx_host: Node = null
 var _runtime_perk_activation_fx_host: Node = null
 var _perk_fusion_ward_fx_host: Control = null
@@ -390,6 +396,14 @@ func _ready() -> void:
 	_stage4_awaken_aura_fx_host = Stage4PonkAwakenAuraFxHost.new()
 	_stage4_awaken_aura_fx_host.name = "PonkAwakenAuraFxHost_pso"
 	add_child(_stage4_awaken_aura_fx_host)
+	# Stage 7 아카무 잔상/홀로그램/분신: MIX 글리치 몸통 + ADD 빛 두 셰이더와
+	# Line2D 리본 / 파티클 PSO 를 첫 분신 소환 프레임 전에 컴파일해 둔다.
+	# 조각 베이크는 스테이지 프리웜 사다리가 끝냈으면 no-op 이다.
+	Stage7AkamuAfterimageFxHost.prewarm_assets()
+	_stage7_akamu_afterimage_fx_host = Stage7AkamuAfterimageFxHost.new()
+	_stage7_akamu_afterimage_fx_host.name = "Stage7AkamuAfterimageFxHost_pso"
+	add_child(_stage7_akamu_afterimage_fx_host)
+	_stage7_akamu_afterimage_fx_host.prewarm_runtime_nodes()
 	_angel_blessing_fx_host = AngelBlessingRollOverlayHost.new()
 	_angel_blessing_fx_host.name = "AngelBlessingRollOverlayHost_pso"
 	add_child(_angel_blessing_fx_host)
@@ -512,6 +526,7 @@ func _prewarm_draw_step(step_index: int) -> void:
 			_prewarm_angel_blessing_absorb_shader_state()
 		23:
 			_prewarm_stage7_akamu_pillar_field_textures()
+			_prewarm_stage7_akamu_afterimage_shader_states()
 		24:
 			_prewarm_runtime_perk_hud_activation_shader_state()
 			_prewarm_perk_fusion_spellbreaker_ward_shader_state()
@@ -1654,6 +1669,94 @@ func _prewarm_stage7_akamu_pillar_field_textures() -> void:
 			Color(1.0, 1.0, 1.0, 0.72)
 		)
 		_stage7_art_texture_draws_issued += 1
+
+
+# Stage 7 아카무 잔상 레인. 세 채널(홀로그램 몸통 MIX / 잔상 리본·웨이크 ADD /
+# 분신 몸통 + 접지 발광)을 한 프레임에 오프스크린으로 발행해 두 셰이더와
+# Line2D 리본, 파티클 PSO 를 전부 컴파일시킨다. 부모가 오프스크린이라 화면에
+# 픽셀이 나가지 않는다.
+func _prewarm_stage7_akamu_afterimage_shader_states() -> void:
+	if stage_id != 7:
+		return
+	if (
+		_stage7_akamu_afterimage_fx_host == null
+		or not is_instance_valid(_stage7_akamu_afterimage_fx_host)
+		or not _stage7_akamu_afterimage_fx_host.has_method("sync_state")
+	):
+		return
+	var warm_texture := _get_texture(Stage7AkamuPillarBackground.BASE_TEXTURE_PATH)
+	if warm_texture == null:
+		return
+	var warm_region := Rect2(
+		Vector2.ZERO,
+		Vector2(minf(96.0, warm_texture.get_width()), minf(96.0, warm_texture.get_height()))
+	)
+	if warm_region.size.x <= 0.0 or warm_region.size.y <= 0.0:
+		return
+	var ghost_entry := {
+		"kind": "escape",
+		"index": 0,
+		"center": Vector2(320.0, 300.0),
+		"size": Vector2(100.0, 40.0),
+		"visual_scale": 0.6,
+		"alpha": 0.7,
+		"progress": 0.8,
+		"delay_remaining_sec": 0.0,
+	}
+	_stage7_akamu_afterimage_fx_host.sync_state(
+		{
+			"game_offset": OFFSCREEN_POSITION,
+			"render_scale": 1.0,
+			"shake_offset": Vector2.ZERO,
+			"elapsed_sec": 0.5,
+			"ghost_texture": warm_texture,
+			"ghost_region": warm_region,
+			"superspeed_active": true,
+			"dash_direction": 1,
+			"dash_center": Vector2(380.0, 120.0),
+			"trails": [
+				{"center": Vector2(300.0, 120.0), "alpha": 0.7},
+				{"center": Vector2(340.0, 120.0), "alpha": 0.7},
+				{"center": Vector2(380.0, 120.0), "alpha": 0.7},
+			],
+			"superspeed_ghosts": [ghost_entry],
+			"escape_ghosts": [ghost_entry],
+			"hologram": {
+				"active": true,
+				"center": Vector2(400.0, 220.0),
+				"size": Vector2(100.0, 40.0),
+				"visual_scale": 0.6,
+				"alpha": 0.7,
+				"remaining_sec": 0.2,
+				"total_sec": 0.8,
+			},
+			"clones": [
+				{
+					"id": 0,
+					"center": Vector2(240.0, 420.0),
+					"size": Vector2(110.0, 96.0),
+					"alpha": 0.7,
+					"phase": "dying",
+					"death_progress": 0.4,
+					"emerge_progress": 1.0,
+					"golden": false,
+					"hop_offset": 0.0,
+				},
+				{
+					"id": 1,
+					"center": Vector2(480.0, 420.0),
+					"size": Vector2(110.0, 96.0),
+					"alpha": 0.7,
+					"phase": "emerging",
+					"death_progress": 0.0,
+					"emerge_progress": 0.5,
+					"golden": true,
+					"hop_offset": 0.0,
+				},
+			],
+		},
+		true
+	)
 
 
 func _prewarm_stage1_result_pose_textures() -> void:

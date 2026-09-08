@@ -8,6 +8,9 @@ extends RefCounted
 
 const VfxTextureCache := preload("res://scripts/stages/stage7/stage7_akamu_vfx_texture_cache.gd")
 const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
+const AfterimageFxHost := preload("res://scripts/stages/stage7/stage7_akamu_afterimage_fx_host.gd")
+
+const AFTERIMAGE_FX_HOST_NAME := "Stage7AkamuAfterimageFxHost"
 
 const FIELD_SIZE := Vector2(760.0, 750.0)
 const CLONE_VISUAL_CENTER_Y_OFFSET := 12.0
@@ -92,6 +95,15 @@ var _ghost_frame_spec: Dictionary = {}
 # 진입 시) 갱신하며, false면 모든 프리미티브 헬퍼가 원본 벡터 드로로
 # 폴백한다(correctness-identical fallback — 프리웜 전 로딩 프레임 한정).
 var _vfx_baked := false
+# 배치 V3 잔상/홀로그램/초고속 FX 호스트. 셰이더 + Line2D 리본 + 파티클 +
+# Tween 이 세 채널을 가져간다. 호스트가 살아 있고 파이프라인이 준비된 프레임에만
+# 소유권을 넘기고, 프리웜 전 로딩 프레임에는 기존 벡터 프리미티브가 그대로
+# 그려진다(correctness-identical fallback).
+var _afterimage_fx_host: Node = null
+var _afterimage_fx_host_add_pending := false
+# 호스트 상태 딕셔너리는 프레임마다 새로 만들지 않고 키만 덮어쓴다(드로 경로
+# 무할당). 배열 값은 상태 소유자의 빌린 참조라 딥카피하지 않는다.
+var _afterimage_fx_state: Dictionary = {}
 
 
 func set_clone_sprite_source(source: Object) -> void:
@@ -111,19 +123,36 @@ func get_debug_starpoint_coordinate_payload(
 
 
 func prewarm_assets() -> void:
-	VfxTextureCache.prewarm()
+	AfterimageFxHost.prewarm_assets()
 
 
+# 베이크 사다리가 선두다. AfterimageFxHost.prewarm_assets_step() 이 텍스처
+# 조각을 스텝당 1장씩 굽고, 전부 구워진 뒤에야 셰이더 2장을 스텝당 1장씩 올린다.
 func prewarm_assets_step() -> bool:
-	return VfxTextureCache.prewarm_step()
+	return AfterimageFxHost.prewarm_assets_step()
+
+
+func get_pipeline_status() -> Dictionary:
+	return AfterimageFxHost.build_pipeline_status()
 
 
 func reset() -> void:
 	CommonStarpointVisualHost.hide_all_existing_hosts()
+	_tear_down_afterimage_fx_host()
 
 
 func clear_transient_canvas_items() -> void:
 	CommonStarpointVisualHost.hide_all_existing_hosts()
+	_tear_down_afterimage_fx_host()
+
+
+func _tear_down_afterimage_fx_host() -> void:
+	if _is_valid_fx_host(_afterimage_fx_host) and _afterimage_fx_host.has_method("tear_down"):
+		_afterimage_fx_host.tear_down(false)
+
+
+func _is_valid_fx_host(host: Object) -> bool:
+	return host != null and is_instance_valid(host)
 
 
 func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2, _perf_logger: Object = null) -> void:
@@ -143,19 +172,23 @@ func draw_underlay(
 	# 보스 프레임 고스트(환영/trail/탈출 잔상/홀로그램)용 스펙을 프레임당 1회
 	# 해석한다. 원본은 이들 전부 보스 이미지 블릿이다.
 	_ghost_frame_spec = _resolve_clone_frame_spec(context)
-	_draw_superspeed_dash_wake(canvas, context, shake_offset)
-	var trail_values: Variant = context.get("stage7_akamu_superspeed_trails", [])
-	if trail_values is Array:
-		for value in trail_values:
-			if value is Dictionary:
-				_draw_superspeed_silhouette(canvas, value, shake_offset, true)
-	var superspeed_ghost_values: Variant = context.get("stage7_akamu_superspeed_afterimages", [])
-	if superspeed_ghost_values is Array:
-		var superspeed_ghosts: Array = superspeed_ghost_values
-		for index in range(superspeed_ghosts.size() - 1, -1, -1):
-			var value: Variant = superspeed_ghosts[index]
-			if value is Dictionary:
-				_draw_superspeed_silhouette(canvas, value, shake_offset, false)
+	# 배치 V3: 잔상/홀로그램/분신 세 채널의 소유권을 셰이더 호스트에 넘긴다.
+	# 넘어간 프레임에는 아래 벡터 경로를 건너뛴다(이중 드로 금지).
+	var fx_host_owns_channels := _sync_afterimage_fx_host(canvas, context, shake_offset)
+	if not fx_host_owns_channels:
+		_draw_superspeed_dash_wake(canvas, context, shake_offset)
+		var trail_values: Variant = context.get("stage7_akamu_superspeed_trails", [])
+		if trail_values is Array:
+			for value in trail_values:
+				if value is Dictionary:
+					_draw_superspeed_silhouette(canvas, value, shake_offset, true)
+		var superspeed_ghost_values: Variant = context.get("stage7_akamu_superspeed_afterimages", [])
+		if superspeed_ghost_values is Array:
+			var superspeed_ghosts: Array = superspeed_ghost_values
+			for index in range(superspeed_ghosts.size() - 1, -1, -1):
+				var value: Variant = superspeed_ghosts[index]
+				if value is Dictionary:
+					_draw_superspeed_silhouette(canvas, value, shake_offset, false)
 	var dark_particle_values: Variant = context.get("stage7_akamu_superspeed_dark_particles", [])
 	if dark_particle_values is Array:
 		for value in dark_particle_values:
@@ -168,16 +201,22 @@ func draw_underlay(
 		# remains the topmost trail image.
 		for index in range(afterimages.size() - 1, -1, -1):
 			var value: Variant = afterimages[index]
-			if value is Dictionary:
-				_draw_afterimage(canvas, value, shake_offset)
-	var hologram: Variant = context.get("stage7_akamu_hologram", {})
-	if hologram is Dictionary:
-		_draw_hologram(canvas, hologram, shake_offset)
-	var clone_values: Variant = context.get("stage7_akamu_clones", [])
-	if clone_values is Array and not (clone_values as Array).is_empty():
-		for value in clone_values:
-			if value is Dictionary:
-				_draw_clone(canvas, value, shake_offset, _ghost_frame_spec)
+			if not (value is Dictionary):
+				continue
+			# 탈출 잔상만 FX 호스트가 가져간다. 그 밖의 kind 는 소유자가 없으므로
+			# 기존 벡터 경로가 계속 그린다.
+			if fx_host_owns_channels and str((value as Dictionary).get("kind", "")) == "escape":
+				continue
+			_draw_afterimage(canvas, value, shake_offset)
+	if not fx_host_owns_channels:
+		var hologram: Variant = context.get("stage7_akamu_hologram", {})
+		if hologram is Dictionary:
+			_draw_hologram(canvas, hologram, shake_offset)
+		var clone_values: Variant = context.get("stage7_akamu_clones", [])
+		if clone_values is Array and not (clone_values as Array).is_empty():
+			for value in clone_values:
+				if value is Dictionary:
+					_draw_clone(canvas, value, shake_offset, _ghost_frame_spec)
 	_draw_starpoint_particles(canvas, context, shake_offset)
 	_draw_starpoint_drops(canvas, context, shake_offset)
 	for value in context.get("stage7_akamu_shurikens", []):
@@ -218,6 +257,93 @@ func draw_overlay(
 			if value is Dictionary:
 				_draw_wind_burst_particle(canvas, value, shake_offset)
 	_draw_slice5_cinematic_overlay(canvas, context)
+
+
+# 배치 V3 FX 호스트 동기화. 반환값이 true 면 잔상/홀로그램/분신 세 채널의
+# 드로 소유권이 호스트에 있다는 뜻이고, 호출부는 벡터 경로를 건너뛴다.
+#
+# 좌표: 호스트는 position=game_offset / scale=render_scale 이고 자식은 플레이필드
+# px 를 그대로 쓴다. 셰이더 시드는 개체 id 에서만 뽑으므로 셰이크가 무늬를
+# 흔들지 않는다.
+func _sync_afterimage_fx_host(
+	canvas: CanvasItem,
+	context: Dictionary,
+	shake_offset: Vector2
+) -> bool:
+	# 프리웜 전 로딩 프레임에는 호스트를 만들지 않는다. 여기서 만들면 첫 가시
+	# 전투 프레임에 셰이더 컴파일과 텍스처 bake 가 걸린다(GRT-003).
+	if not AfterimageFxHost.is_pipeline_ready():
+		return false
+	var host: Node = _get_or_create_afterimage_fx_host(canvas)
+	if host == null or not host.is_inside_tree() or not host.has_method("sync_state"):
+		return false
+	if not host.has_method("has_runtime_nodes") or not bool(host.has_runtime_nodes()):
+		# 호스트가 트리에 붙은 첫 프레임. 노드 풀이 생기기 전까지는 벡터 경로가
+		# 계속 그린다 — 반쪽 랜딩(표시 없는 브리지) 금지.
+		host.sync_state(_afterimage_fx_state, false)
+		return false
+
+	var texture_value: Variant = _ghost_frame_spec.get("texture", null)
+	var source_value: Variant = _ghost_frame_spec.get("source_rect", null)
+	if not (texture_value is Texture2D) or not (source_value is Rect2):
+		# 보스 시트 프레임이 없으면 원본 코드-네이티브 폴백이 담당한다.
+		host.sync_state(_afterimage_fx_state, false)
+		return false
+
+	var fallback_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)))
+	var dash_center: Vector2 = _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0))) \
+		+ fallback_size * 0.5
+	var aura := _as_dictionary(context.get("stage7_akamu_wind_aura", {}))
+	dash_center = _as_vector2(aura.get("center", dash_center))
+
+	# 상태 딕셔너리는 재사용한다. 배열 값은 상태 소유자의 빌린 참조이므로
+	# 절대 딥카피하지 않는다(context_builder 계약).
+	_afterimage_fx_state["game_offset"] = _as_vector2(context.get("game_offset", Vector2.ZERO))
+	_afterimage_fx_state["render_scale"] = maxf(0.01, float(context.get("render_scale", 1.0)))
+	_afterimage_fx_state["shake_offset"] = shake_offset
+	# 연출 시계는 게임플레이 RNG/타이밍과 무관한 벽시계다.
+	_afterimage_fx_state["elapsed_sec"] = float(Time.get_ticks_msec()) / 1000.0
+	_afterimage_fx_state["ghost_texture"] = texture_value
+	_afterimage_fx_state["ghost_region"] = source_value
+	_afterimage_fx_state["superspeed_active"] = bool(
+		context.get("stage7_akamu_superspeed_active", false)
+	)
+	_afterimage_fx_state["dash_direction"] = clampi(
+		int(context.get("stage7_akamu_superspeed_dash_direction", 0)),
+		-1,
+		1
+	)
+	_afterimage_fx_state["dash_center"] = dash_center
+	_afterimage_fx_state["trails"] = context.get("stage7_akamu_superspeed_trails", [])
+	_afterimage_fx_state["superspeed_ghosts"] = context.get(
+		"stage7_akamu_superspeed_afterimages",
+		[]
+	)
+	_afterimage_fx_state["escape_ghosts"] = context.get("stage7_akamu_afterimages", [])
+	_afterimage_fx_state["hologram"] = context.get("stage7_akamu_hologram", {})
+	_afterimage_fx_state["clones"] = context.get("stage7_akamu_clones", [])
+	host.sync_state(_afterimage_fx_state, true)
+	return true
+
+
+func _get_or_create_afterimage_fx_host(canvas: CanvasItem) -> Node:
+	if _is_valid_fx_host(_afterimage_fx_host):
+		return _afterimage_fx_host
+	if not (canvas is Node):
+		return null
+	var parent: Node = canvas as Node
+	var existing: Node = parent.get_node_or_null(AFTERIMAGE_FX_HOST_NAME)
+	if _is_valid_fx_host(existing):
+		_afterimage_fx_host = existing
+		_afterimage_fx_host_add_pending = false
+		return _afterimage_fx_host
+	_afterimage_fx_host = AfterimageFxHost.new()
+	_afterimage_fx_host.name = AFTERIMAGE_FX_HOST_NAME
+	_afterimage_fx_host.visible = false
+	if not _afterimage_fx_host_add_pending:
+		_afterimage_fx_host_add_pending = true
+		parent.call_deferred("add_child", _afterimage_fx_host)
+	return _afterimage_fx_host
 
 
 func get_asset_status() -> Dictionary:

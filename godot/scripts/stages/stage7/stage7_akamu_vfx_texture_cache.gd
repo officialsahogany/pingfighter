@@ -18,12 +18,18 @@ const KEY_PARTICLE_RIM := "particle_rim"
 const KEY_THIN_RING := "thin_ring"
 const KEY_AURA_GLOW_STACK := "aura_glow_stack"
 const KEY_DARK_FLAME := "dark_flame"
+# 배치 V3 잔상 레인 기저 조각. 둘 다 화이트 + 알파 프로파일이고, 색과 겹은
+# stage7_akamu_afterimage.gdshader 가 얹는다.
+const KEY_SPEED_STREAK := "speed_streak"
+const KEY_SOFT_GLOW := "soft_glow"
 const BAKE_KEYS := [
 	KEY_FLAT_DISC,
 	KEY_PARTICLE_RIM,
 	KEY_THIN_RING,
 	KEY_AURA_GLOW_STACK,
 	KEY_DARK_FLAME,
+	KEY_SPEED_STREAK,
+	KEY_SOFT_GLOW,
 ]
 
 # 블릿 스케일 기준 반경(px). 소비자는 (목표 반경 / 기준 반경)으로 쿼드를
@@ -41,6 +47,14 @@ const AURA_GLOW_RING_COUNT := 6
 const AURA_GLOW_RING_STEP := 5.0
 const DARK_FLAME_CORE_BAKE_RADIUS := 14.0
 const DARK_FLAME_TEXTURE_SIZE := 64
+# 속도 스트리크 기저: u=0 꼬리, u=1 머리. 꼬리는 얇고 옅으며 머리로 갈수록
+# 굵고 진해진다. Line2D 리본과 Sprite2D 쿼드가 같은 조각을 공유한다.
+const SPEED_STREAK_TEXTURE_WIDTH := 192
+const SPEED_STREAK_TEXTURE_HEIGHT := 48
+# 소프트 글로우: FLAT_DISC(가장자리 1px 페더의 평평한 채움)와 달리 중심에서
+# 가장자리까지 연속으로 떨어지는 광원 프로파일이다. 접지 발광/헤일로/섬광용.
+const SOFT_GLOW_TEXTURE_SIZE := 128
+const SOFT_GLOW_BAKE_RADIUS := 62.0
 
 static var _cache: Dictionary = {}
 
@@ -105,6 +119,10 @@ static func _bake(key: String) -> Texture2D:
 			return _bake_ring(AURA_GLOW_TEXTURE_SIZE, rings)
 		KEY_DARK_FLAME:
 			return _bake_dark_flame()
+		KEY_SPEED_STREAK:
+			return _bake_speed_streak()
+		KEY_SOFT_GLOW:
+			return _bake_soft_glow()
 	return null
 
 
@@ -145,6 +163,51 @@ static func _bake_ring(size: int, rings: Array) -> Texture2D:
 				var coverage := clampf(1.0 - edge / feather, 0.0, 1.0)
 				a = maxf(a, coverage * ring_alpha)
 			if a > 0.001:
+				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
+	return ImageTexture.create_from_image(img)
+
+
+# 속도 스트리크 기저 조각. 진행축(u)으로 굵기와 밀도가 자라고, 횡단면(v)은
+# 가우시안 페더라 어느 배율로 늘여도 둘레 선이 생기지 않는다. 셰이더가
+# 필라멘트/색분리/머리 광원을 얹으므로 여기서는 실루엣만 굽는다.
+static func _bake_speed_streak() -> Texture2D:
+	var width := SPEED_STREAK_TEXTURE_WIDTH
+	var height := SPEED_STREAK_TEXTURE_HEIGHT
+	var img := Image.create(width, height, false, Image.FORMAT_RGBA8)
+	var center_y := float(height) * 0.5
+	var half_height := center_y - 1.0
+	for x in range(width):
+		var u := float(x) / maxf(1.0, float(width - 1))
+		# 꼬리 0.12 -> 머리 1.0 반너비. 머리 끝은 살짝 둥글게 닫는다.
+		var half_width := (0.12 + 0.88 * pow(u, 0.72)) * half_height
+		if u > 0.94:
+			# 머리 끝 6%는 반원으로 닫아 사각 절단면이 보이지 않게 한다.
+			half_width *= sqrt(clampf((1.0 - u) / 0.06, 0.0, 1.0))
+		if half_width <= 0.25:
+			continue
+		var longitudinal := pow(u, 0.85)
+		for y in range(height):
+			var v := (float(y) + 0.5 - center_y) / half_width
+			var falloff := exp(-v * v * 2.35)
+			var a := clampf(falloff * longitudinal, 0.0, 1.0)
+			if a > 0.003:
+				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
+	return ImageTexture.create_from_image(img)
+
+
+# 연속 감쇠 광원 디스크. 접지 발광, 홀로그램 헤일로, 붕괴 섬광 공용.
+static func _bake_soft_glow() -> Texture2D:
+	var size := SOFT_GLOW_TEXTURE_SIZE
+	var radius := SOFT_GLOW_BAKE_RADIUS
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var half := float(size) * 0.5
+	for y in range(size):
+		for x in range(size):
+			var d := Vector2((float(x) + 0.5) - half, (float(y) + 0.5) - half).length()
+			var t := clampf(1.0 - d / radius, 0.0, 1.0)
+			# 넓은 발 + 뚜렷한 코어. 단일 pow 는 코어가 밋밋해서 두 항을 섞는다.
+			var a := clampf(pow(t, 2.4) * 0.72 + pow(t, 6.0) * 0.45, 0.0, 1.0)
+			if a > 0.003:
 				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
 	return ImageTexture.create_from_image(img)
 
