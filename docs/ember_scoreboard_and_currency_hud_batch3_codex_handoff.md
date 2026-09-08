@@ -57,3 +57,18 @@
 
 ## 보고
 씰 라인(정/역), `get_player_points` 소비자 전수 표(표시 vs 판정), 캡처 7장, 두 자리 렌더 실측, 브랜치 tip SHA·접촉 경로.
+
+## 작업 트리 — 신규 생성 금지, 종료된 트리 재사용 (관제탑 지정 2026-09-08)
+디스크 여유가 D: 37GiB 라 저장공간 가드(생성 20.2GiB + 잔여 80GiB)가 신규 격리 트리 생성을 막는다. 아래 트리를 **재사용**한다. 재사용은 생성이 아니므로 가드 대상이 아니고,
+12GiB 짜리 임포트 캐시가 이미 데워져 있어 새 트리의 캐시 시딩(1시간+)도 건너뛴다.
+
+- 경로: `D:/codex_tmp/bosspong_fb23_perf_r1_91f719e5e`
+- 상태(관제탑 실측 9/8): 작업 종료(FB23 R1 은 본 트리 `e0eeeba2a` 로 착지 완료), dirty 0, 24시간 내 쓰기 0, 미추적 91건은 **전부 `.import`/`.uid` 생성물**(소스 0건).
+  기존 브랜치 `codex/fb23-perf-r1-91f719e5e-20260907`(tip `9fbdb1a3b`)는 그대로 보존되므로 커밋 손실이 없다.
+
+절차:
+1. 본 트리에서 잠금 해제 — `git -C D:/main/bosspong worktree unlock D:/codex_tmp/bosspong_fb23_perf_r1_91f719e5e` (잠금 사유 문자열은 종료된 세션이 남긴 잔여물이다).
+2. 재사용 트리 안에서 새 브랜치 — `git -C D:/codex_tmp/bosspong_fb23_perf_r1_91f719e5e switch -c codex/ember-scoreboard-currency-20260908 5144e98a4`.
+   기준 HEAD 는 `4e0caf884` 가 아니라 **현재 본 트리 HEAD `5144e98a4`** 다.
+3. 미추적 `.import`/`.uid` 91건은 **지우지 말고 그대로 둔다**(임포트 캐시). `git clean` 금지.
+4. 이후는 지시문 본문대로. 본 트리 편집·통합·푸시 금지는 그대로다.
