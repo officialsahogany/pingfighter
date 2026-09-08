@@ -209,6 +209,7 @@ $focusedSmoke = @(
     "res://tests/stutter_f_round_restart_scope_smoke.gd",
     "res://tests/stutter_f_boot_split_smoke.gd",
     "res://tests/stutter_f_debug_loading_smoke.gd",
+    "res://tests/stutter_f6_boot_owners_smoke.gd",
     "res://tests/runtime_perk_mystic_dice_runtime_state_refactor_smoke.gd",
     "res://tests/active_item_regeneration_potion_runtime_smoke.gd",
     "res://tests/tower_reward_pick_v3_offer_smoke.gd",
@@ -525,6 +526,9 @@ try {
         }
         Invoke-Step "committed focused smoke inventory" {
             & (Join-Path $tools "verify_focused_smoke_inventory.ps1")
+        }
+        Invoke-Step "stutter F external IO admission guard" {
+            & (Join-Path $tools "tests\stutter_f_external_io_guard.ps1")
         }
     }
     if ($Mode -eq "full" -or $Mode -eq "all") {

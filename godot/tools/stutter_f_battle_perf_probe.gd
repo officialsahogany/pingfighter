@@ -249,6 +249,11 @@ func _run() -> void:
 		"restart_all_deps": "1" if OS.get_environment("STUTTER_F5_RESTART_ALL_DEPS") == "1" else "0",
 	}
 	_result["debug_boot_reverse"] = OS.get_environment("STUTTER_F5_DEBUG_BOOT_REVERSE") == "1"
+	_result["f6_reverse_flags"] = {
+		"frame": OS.get_environment("STUTTER_F6_FRAME_COLD_REVERSE") == "1",
+		"intro": OS.get_environment("STUTTER_F6_INTRO_COLD_REVERSE") == "1",
+		"resource": OS.get_environment("STUTTER_F6_RESOURCE_EARLY_REVERSE") == "1",
+	}
 	_result["restart_lookup_diagnostics"] = OS.get_environment("STUTTER_F5_RESTART_LOOKUPS") == "1"
 	_result["samples_only"] = _samples_only
 	_result["editor_observer_only"] = not editor_case.is_empty()
@@ -324,6 +329,12 @@ func _run() -> void:
 		_finish("production ring bridge absent", false)
 		return
 	_result["boot_playable_wall_usec"] = Time.get_ticks_usec() - _started_usec
+	var frame_preparation: Object = _scene.get("_boot_frame_preparation")
+	_result["boot_frame_preparation"] = {
+		"finished": frame_preparation.finished,
+		"requested": frame_preparation.requested.keys(),
+		"completed": frame_preparation.completed.keys(),
+	}
 	_result["boot_phase_diagnostics"] = preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd").snapshot()
 	if bool(_result["boot_phase_diagnostics"]["enabled"]):
 		_result["boot_script_queue_diagnostics"] = preload("res://scripts/resources/boot_script_request_queue.gd").snapshot()

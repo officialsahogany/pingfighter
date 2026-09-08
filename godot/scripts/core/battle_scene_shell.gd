@@ -5,12 +5,14 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 const BattleSceneState := preload("res://scripts/core/battle_scene_state.gd")
 const BallRenderInterpolation := preload("res://scripts/ball/ball_render_interpolation.gd")
 const LoadingDiagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
+const BootFramePreparation := preload("res://scripts/core/battle_boot_frame_preparation.gd")
 
 var scene_state: Object = BattleSceneState.new()
 var gameplay_modules: Object = GameplayModuleRegistry.new()
 var _battle_redraw_requested := false
 var _boot_warmup_previous_call_usec := 0
 var _first_process_diagnostic_recorded := false
+var _boot_frame_preparation: Object = BootFramePreparation.new()
 
 
 func _ready() -> void:
@@ -20,6 +22,7 @@ func _ready() -> void:
 	LoadingDiagnostic.finish(LoadingDiagnostic.Phase.STARTUP_LOOKUP, lookup_started)
 	if startup_controller != null and startup_controller.has_method("ready"):
 		startup_controller.ready(self, gameplay_modules, Callable(self, "_get_module"), _get_startup_callbacks())
+	_boot_frame_preparation.begin(gameplay_modules)
 	LoadingDiagnostic.finish(LoadingDiagnostic.Phase.READY_CHAIN, ready_started)
 
 
@@ -108,6 +111,8 @@ func _run_logo_intro_warmup_step() -> void:
 
 
 func _is_boot_warmup_finished() -> bool:
+	if not _boot_frame_preparation.finished:
+		return false
 	return _call_readiness_bool("is_boot_warmup_finished", true)
 
 
@@ -231,6 +236,8 @@ func debug_equip_megingjord() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not _boot_frame_preparation.finished:
+		return
 	var perf_logger: Object = _get_perf_logger()
 	var input_start := _perf_begin(perf_logger)
 	var input_controller: Object = _get_battle_input_controller()
@@ -264,6 +271,13 @@ func _process(delta: float) -> void:
 	_record_perf_value(perf_logger, "process.shell.delta", int(delta * 1000000.0))
 	var shell_start: int = _perf_begin(perf_logger)
 	var sample_start: int = _perf_begin(perf_logger)
+	var frame_ready := bool(_boot_frame_preparation.step(gameplay_modules))
+	_perf_end(perf_logger, "process.shell.boot_frame_preparation", sample_start)
+	if not frame_ready:
+		queue_redraw()
+		_perf_end(perf_logger, "process.shell.total", shell_start)
+		return
+	sample_start = _perf_begin(perf_logger)
 	var frame_controller: Object = _get_battle_frame_controller()
 	_perf_end(perf_logger, "process.shell.lookup_frame_controller", sample_start)
 	if frame_controller == null or not frame_controller.has_method("process_idle"):
@@ -307,6 +321,9 @@ func _physics_process(delta: float) -> void:
 	_record_perf_value(perf_logger, "physics.shell.delta", int(delta * 1000000.0))
 	var shell_start: int = _perf_begin(perf_logger)
 	var sample_start: int = _perf_begin(perf_logger)
+	if not _boot_frame_preparation.finished:
+		_perf_end(perf_logger, "physics.shell.total", shell_start)
+		return
 	var frame_controller: Object = _get_battle_frame_controller()
 	_perf_end(perf_logger, "physics.shell.lookup_frame_controller", sample_start)
 	if frame_controller == null or not frame_controller.has_method("process_physics"):
@@ -325,8 +342,17 @@ func _draw() -> void:
 	var perf_logger: Object = _get_perf_logger()
 	var shell_start: int = _perf_begin(perf_logger)
 	var sample_start: int = _perf_begin(perf_logger)
+	# The reverse fixture restores precisely the old cold draw owner. The
+	# production getter below always remains a non-instantiating peek.
+	if OS.get_environment(BootFramePreparation.FRAME_REVERSE_ENV) == "1":
+		_get_module("battle_scene_frame_controller")
 	var frame_controller: Object = _get_battle_frame_controller()
 	_perf_end(perf_logger, "draw.shell.lookup_frame_controller", sample_start)
+	if not _boot_frame_preparation.finished:
+		_boot_frame_preparation.draw_loading(self, gameplay_modules, get_viewport_rect().size)
+		_perf_end(perf_logger, "draw.shell.total", shell_start)
+		_perf_maybe_log(perf_logger)
+		return
 	if frame_controller == null or not frame_controller.has_method("draw"):
 		_perf_end(perf_logger, "draw.shell.total", shell_start)
 		return
@@ -455,7 +481,7 @@ func _get_input_module_with_perf(key: String) -> Object:
 
 
 func _get_battle_frame_controller() -> Object:
-	return _get_module("battle_scene_frame_controller")
+	return _get_cached_module("battle_scene_frame_controller")
 
 
 func _get_battle_scene_api() -> Object:

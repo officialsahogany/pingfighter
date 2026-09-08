@@ -77,6 +77,17 @@ static func collect_script_requests(character: String, stage: int) -> Array[Dict
 	selection.current_stage = stage
 	var catalog := Catalog.new()
 	var update_plan := UpdatePlan.new()
+	# These are consumed before warmup step zero on every battle entry. Put
+	# them ahead of broad item/draw lookahead, at selection confirmation.
+	var critical_keys: Array = []
+	if OS.get_environment("STUTTER_F6_FRAME_COLD_REVERSE") != "1":
+		critical_keys.append("battle_scene_frame_controller")
+	if OS.get_environment("STUTTER_F6_INTRO_COLD_REVERSE") != "1":
+		critical_keys.append("battle_boot_warmup_controller")
+	if OS.get_environment("STUTTER_F6_RESOURCE_EARLY_REVERSE") != "1":
+		critical_keys.append("battle_resources")
+	for key in critical_keys:
+		collector.enqueue(str(catalog.get_spec(str(key)).get("path", "")))
 	# Item roots and helper registries establish the first independent cache lane.
 	var menu_keys: Array = ["stage_clear_result_screen"]
 	menu_keys.append_array(Plan.get_effective_module_group("item_runtime"))

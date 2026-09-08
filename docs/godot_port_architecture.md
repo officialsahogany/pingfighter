@@ -5457,3 +5457,15 @@ installation authority. No trigger, bootstrap/resume, journal, route boundary,
 perk capture or user-policy change belongs to S1. The focused disk seal is
 `tower_ascent_run_save_store_smoke.gd`; its production export fixtures inject
 private paths into both the new owner and the existing record owner.
+## Batch F rev6 pre-frame boot barrier
+
+`battle_boot_frame_preparation.gd` prepares the frame and warmup controllers
+before normal shell callbacks, using the registry's existing detached-instance
+worker contract. Script requests start at selection confirmation, with a direct
+entry fallback in ready. The shell getter only peeks the cached frame controller;
+loading draw keeps its existing cached intro/renderer while preparation is pending.
+The preparation owner and script request pump yield at a 24ms cooperative boundary;
+native request, status poll, terminal get, synchronous fallback and constructor
+labels separate engine wait from texture metadata/admission/request work. A native
+call itself cannot be preempted by the cooperative budget. Asset consumers retain
+their existing plan order and the registry retains teardown/join ownership.

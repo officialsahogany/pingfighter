@@ -18,9 +18,13 @@ func process_idle(
 	callbacks: Dictionary
 ) -> bool:
 	var perf_logger: Object = _get_module(module_getter, "battle_perf_logger")
+	var readiness_started := _perf_begin(perf_logger)
 	_mark_live_gate_boot_warmup_finished(module_getter, perf_logger)
+	_perf_end(perf_logger, "process.intro.initial_readiness", readiness_started)
 	var sample_start: int = 0
+	sample_start = _perf_begin(perf_logger)
 	var logo_intro: Object = _get_module(module_getter, "penguin_logo_intro")
+	_perf_end(perf_logger, "process.intro.logo_lookup", sample_start)
 	if _is_active(logo_intro):
 		if logo_intro.has_method("update"):
 			sample_start = _perf_begin(perf_logger)
@@ -313,7 +317,9 @@ func _run_boot_warmup_step_with_perf(
 	callbacks: Dictionary,
 	perf_logger: Object
 ) -> void:
+	var lookup_started := _perf_begin(perf_logger)
 	var warmup: Object = _get_module(module_getter, "battle_boot_warmup_controller")
+	_perf_end(perf_logger, "process.intro.warmup_controller_lookup", lookup_started)
 	var start_step := _get_int_property(warmup, "boot_warmup_step", -1)
 	var start_detail_label := _get_boot_warmup_detail_label(warmup, _owner, module_getter)
 	var sample_start: int = _perf_begin(perf_logger)

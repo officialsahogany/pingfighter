@@ -84,6 +84,11 @@ func _verify_script_ownership() -> void:
 		_expect(int(Queue.jobs[path]["terminal_gets"]) == 1, "exactly one owned terminal get: " + str(path))
 	_expect(consumer.is_threaded_script_ready(first, "ownership fixture"), "consumer adopts completed owner")
 	_expect(consumer.get_cached_script(first, "ownership fixture") != Warmup, "terminal script replaces foreign cache value")
+	_expect(Queue.reserve_external(first), "completed path can be reserved by the next external owner")
+	_expect(not Queue.is_ready(first), "completed cache must not bypass a new external owner reservation")
+	_expect(int(Queue.jobs[first]["terminal_gets"]) == 1, "reservation cannot duplicate the previous owner's terminal get")
+	Queue.release_external(first)
+	_expect(Queue.is_ready(first), "released reservation exposes the completed cache again")
 	consumer.clear_all()
 	var completion_owner := Warmup.new()
 	completion_owner.boot_warmup_step = 21

@@ -1,5 +1,8 @@
 extends RefCounted
 
+const BootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
+const PUMP_BUDGET_USEC := 24000
+
 # Script-only ownership survives menu teardown. Runtime instances remain local
 # to their gameplay registry. A requester always harvests its own terminal get.
 const MAX_IN_FLIGHT := 8
@@ -81,13 +84,20 @@ static func enqueue(path: String, use_sub_threads: bool = true) -> void:
 static func pump() -> void:
 	if not active:
 		return
+	var deadline := Time.get_ticks_usec() + PUMP_BUDGET_USEC
 	for path_value in in_flight.keys():
+		if Time.get_ticks_usec() >= deadline:
+			return
 		var path := str(path_value)
+		var poll_started := BootTrace.begin()
 		var status := ResourceLoader.load_threaded_get_status(path)
+		BootTrace.finish("boot.script.status_poll." + path.get_file(), poll_started)
 		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			continue
 		if status == ResourceLoader.THREAD_LOAD_LOADED or status == ResourceLoader.THREAD_LOAD_FAILED:
+			var get_started := BootTrace.begin()
 			var resource: Resource = ResourceLoader.load_threaded_get(path)
+			BootTrace.finish("boot.script.terminal_get." + path.get_file(), get_started)
 			jobs[path]["terminal_gets"] += 1
 			if resource is Script:
 				scripts[path] = resource
@@ -99,6 +109,8 @@ static func pump() -> void:
 		in_flight.erase(path)
 	var remaining := pending.size()
 	while not pending.is_empty() and remaining > 0:
+		if Time.get_ticks_usec() >= deadline:
+			return
 		remaining -= 1
 		var path: String = pending.pop_front()
 		if external_pending.has(path):
@@ -124,6 +136,8 @@ static func pump() -> void:
 		var started := Time.get_ticks_usec()
 		var error := ResourceLoader.load_threaded_request(path, "Script", bool(jobs[path]["use_sub_threads"]))
 		jobs[path]["submit_usec"] = Time.get_ticks_usec() - started
+		if BootTrace.enabled:
+			BootTrace.finish("boot.script.native_request." + path.get_file(), started)
 		if error != OK:
 			pending.push_front(path)
 			break
@@ -138,6 +152,8 @@ static func is_ready(path: String, urgent: bool = false) -> bool:
 		urgent_paths[path] = true
 	if external_pending.has(path):
 		return false
+	if jobs.has(path) and int(jobs[path]["completed_frame"]) >= 0:
+		return true
 	if pending.has(path) and sealed_scripts.has(path):
 		pending.erase(path)
 		_adopt_sealed(path)

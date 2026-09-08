@@ -463,12 +463,17 @@ func build_transition_texture_prewarm_key(context: Dictionary = {}) -> String:
 
 
 func _request_boot_transition_texture_window() -> void:
+	var deadline := Time.get_ticks_usec() + 24000
 	while _boot_texture_request_index < _boot_texture_request_jobs.size():
 		var path := str(_boot_texture_request_jobs[_boot_texture_request_index].get("path", ""))
+		var request_started := FBootTrace.begin()
 		var result := ProjectResourceLoader.request_texture_threaded_batch(path)
+		FBootTrace.finish("boot.texture_jobs.request.%s" % path.get_file(), request_started)
 		if str(result.get("phase", "")) == "batch_capacity_wait":
 			return
 		_boot_texture_request_index += 1
+		if OS.get_environment("STUTTER_F6_RESOURCE_EARLY_REVERSE") != "1" and Time.get_ticks_usec() >= deadline:
+			return
 
 
 func ensure_result_textures(

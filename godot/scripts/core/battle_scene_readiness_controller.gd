@@ -1,5 +1,7 @@
 extends RefCounted
 
+const BootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
+
 const TowerAscentFeatureFlags := preload(
 	"res://scripts/tower_ascent/tower_ascent_feature_flags.gd"
 )
@@ -45,7 +47,9 @@ func is_logo_intro_active(module_getter: Callable) -> bool:
 
 
 func is_boot_warmup_finished(module_getter: Callable) -> bool:
+	var started := BootTrace.begin()
 	var warmup: Object = _get_module(module_getter, "battle_boot_warmup_controller")
+	BootTrace.finish("boot.intro.readiness.warmup_controller_lookup", started)
 	if warmup == null or not warmup.has_method("is_finished"):
 		return true
 	return bool(warmup.is_finished())

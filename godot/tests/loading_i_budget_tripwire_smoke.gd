@@ -17,7 +17,10 @@ const Queue := preload("res://scripts/resources/boot_script_request_queue.gd")
 # These are loading owners replacing cold first-use work, not new content.
 # 2026-09-09 S5~7 계측 착지로 +1(진단 전용 `battle_perf_event_trace.gd` 가 확정 경로
 # 스크립트에 preload 됨). 게임플레이 콘텐츠 증가가 아니므로 상한만 올린다.
-const MAX_CONFIRM_SCRIPTS := 348
+# F rev6 adds the frame and warmup controllers before first-use callbacks.
+# battle_resources was already registered; its priority changes, not its count.
+# 관제탑 합산 재측정(2026-09-09, S5~7 계측 + F rev6 부트 오너 동시 착지 기준): 351.
+const MAX_CONFIRM_SCRIPTS := 351
 const MAX_CONFIRM_AUDIO := 214
 const MAX_TRANSITION_TEXTURES := 85
 const MAX_SYNTHETIC_FRAMES := 4

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const FBootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
+
 const BOOT_AUDIO_MAX_IN_FLIGHT := 8
 static var boot_audio_jobs: Dictionary = {}
 static var boot_audio_pending: Array[String] = []
@@ -340,11 +342,19 @@ static func request_texture_threaded_batch(path: String) -> Dictionary:
 		return {"done": true, "request_error": ERR_CANT_OPEN}
 	if get_cached_texture(path) != null or _get_resource_loader_texture(path) != null:
 		return {"done": true}
-	if not _is_thread_loadable_texture_path(path):
+	var metadata_started := FBootTrace.begin()
+	var loadable := _is_thread_loadable_texture_path(path)
+	FBootTrace.finish("boot.texture_request.disk_metadata." + path.get_file(), metadata_started)
+	if not loadable:
 		return {"done": true}
-	if not _has_boot_texture_admission(path):
+	metadata_started = FBootTrace.begin()
+	var admitted := _has_boot_texture_admission(path)
+	FBootTrace.finish("boot.texture_request.storage_admission." + path.get_file(), metadata_started)
+	if not admitted:
 		return {"done": false, "phase": "batch_capacity_wait"}
+	var request_started := FBootTrace.begin()
 	var request_error := ResourceLoader.load_threaded_request(path, "Texture2D", true)
+	FBootTrace.finish("boot.texture_request.native_request." + path.get_file(), request_started)
 	if request_error != OK and request_error != ERR_BUSY:
 		return {"done": true, "request_error": request_error}
 	_threaded_texture_batch_requests[path] = true

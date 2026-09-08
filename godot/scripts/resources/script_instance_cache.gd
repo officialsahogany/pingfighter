@@ -2,6 +2,7 @@ extends RefCounted
 
 const LoadingDiagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
 const BootScriptQueue := preload("res://scripts/resources/boot_script_request_queue.gd")
+const BootTrace := preload("res://scripts/core/stutter_f_boot_phase_diagnostics.gd")
 
 var script_cache: Dictionary = {}
 var instance_cache: Dictionary = {}
@@ -23,7 +24,9 @@ func get_cached_script(path: String, label: String):
 		return script_cache.get(path, null)
 	if ResourceLoader.exists(path) or FileAccess.file_exists(path):
 		var diagnostic_started := LoadingDiagnostic.begin()
+		var load_started := BootTrace.begin()
 		var script = load(path)
+		BootTrace.finish("boot.script.synchronous_load." + path.get_file(), load_started)
 		LoadingDiagnostic.finish(5, diagnostic_started, false, 0, path)
 		script_cache[path] = script
 		return script
@@ -44,7 +47,9 @@ func request_threaded_script(path: String, label: String, use_sub_threads: bool 
 	if threaded_script_requests.has(path):
 		return false
 	var diagnostic_started := LoadingDiagnostic.begin()
+	var request_started := BootTrace.begin()
 	var request_error := ResourceLoader.load_threaded_request(path, "Script", use_sub_threads)
+	BootTrace.finish("boot.script.direct_native_request." + path.get_file(), request_started)
 	LoadingDiagnostic.finish(8 if LoadingDiagnostic.in_lookahead else 7, diagnostic_started)
 	if request_error != OK and request_error != ERR_BUSY:
 		request_error = ResourceLoader.load_threaded_request(path, "", use_sub_threads)
@@ -108,13 +113,17 @@ func has_threaded_script_request_in_flight() -> bool:
 
 func _try_finish_threaded_script(path: String, label: String) -> bool:
 	var progress_values: Array = []
+	var poll_started := BootTrace.begin()
 	var status := ResourceLoader.load_threaded_get_status(path, progress_values)
+	BootTrace.finish("boot.script.direct_status_poll." + path.get_file(), poll_started)
 	match status:
 		ResourceLoader.THREAD_LOAD_LOADED:
 			threaded_script_requests.erase(path)
 			threaded_script_request_subthread_flags.erase(path)
 			var diagnostic_started := LoadingDiagnostic.begin()
+			var get_started := BootTrace.begin()
 			var resource: Resource = ResourceLoader.load_threaded_get(path)
+			BootTrace.finish("boot.script.direct_terminal_get." + path.get_file(), get_started)
 			LoadingDiagnostic.finish(6, diagnostic_started)
 			if resource is Script:
 				script_cache[path] = resource
@@ -151,7 +160,10 @@ func create_ref_counted(path: String, label: String):
 	var script = get_cached_script(path, label)
 	if script == null:
 		return null
-	return script.new()
+	var started := BootTrace.begin()
+	var instance: Object = script.new()
+	BootTrace.finish("boot.script.main_instance_new." + path.get_file(), started)
+	return instance
 
 
 # Some owner scripts do most of their cold dependency initialization inside

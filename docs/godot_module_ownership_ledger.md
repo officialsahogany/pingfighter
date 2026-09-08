@@ -12148,3 +12148,18 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   `tests/support/tower_ascent_run_save_fixture.gd`; isolated actual disk roundtrip,
   failed I/O and retry, corruption/versions, tombstone, consumed-flag exclusion,
   non-vacuous negative legs and late-history diagnostic measurements.
+### Batch F rev6 boot frame preparation (2026-09-09)
+
+- `scripts/core/battle_boot_frame_preparation.gd` owns the pre-frame barrier:
+  request controller/resource scripts, poll readiness, create the detached frame
+  and warmup controller graphs on existing `ScriptInstanceCache` workers, harvest
+  only completed workers. Each main-thread slice has a 24ms cooperative budget.
+- `battle_scene_shell.gd` only delegates preparation and holds idle/physics/input
+  until completion. `_get_battle_frame_controller()` is cached-only. Before the
+  barrier, draw consumes the existing intro/loading renderer through a cached-only
+  getter; there is no asset/instance preparation in that draw path.
+- Confirmed entry prioritizes these scripts through `battle_entry_script_prewarm`;
+  direct entry uses the same registry request/poll contract during ready/loading.
+  Registry teardown retains worker join ownership. `stutter_f6_boot_owners_smoke`
+  checks real preparation, RNG preservation, repeat identity and cold peek, with
+  separate frame/intro/resource reverse fixtures.

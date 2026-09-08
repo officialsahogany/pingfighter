@@ -7,6 +7,7 @@ param(
     [switch]$CompanionPrewarmReverse,
     [switch]$ItemPrewarmReverse,
     [switch]$RequireExclusive,
+    [switch]$RequireQuiescentIo,
     [switch]$PreflightOnly,
     [switch]$VerboseEngine,
     [switch]$Canonical,
@@ -21,6 +22,7 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "assert_no_interactive_godot_game.ps1")
 . (Join-Path $PSScriptRoot "resolve_godot_exe.ps1")
 . (Join-Path $PSScriptRoot "godot_output_classifier.ps1")
+. (Join-Path $PSScriptRoot "stutter_f_external_io_guard.ps1")
 $validationPriorityContext = $null
 $caller = [Diagnostics.Process]::GetCurrentProcess()
 $originalPriority = $caller.PriorityClass
@@ -65,6 +67,14 @@ function Stop-FOwnedChild {
     [void]$child.WaitForExit(10000)
 }
 
+function Add-FExternalIoSample {
+    param([string]$Phase)
+    if(-not $RequireQuiescentIo){return}
+    $sample=Get-StutterFExternalIoSample
+    $metadata.external_io_samples+=@{phase=$Phase;sample=$sample}
+    if(-not (Test-StutterFExternalIoClear $sample)){$metadata.external_io_contaminated=$true}
+}
+
 try {
     $validationPriorityContext = Assert-NoInteractiveGodotGame -ProjectPath $ProjectPath -OperationName "Stutter F isolated diagnostic probe" -AllowDuringPlay
     if ($caller.PriorityClass -notin @("BelowNormal", "Idle")) { $caller.PriorityClass = "BelowNormal" }
@@ -77,10 +87,16 @@ try {
     do {
         $companions = @(Get-FGodotProcesses)
         ConvertTo-Json -InputObject $companions -Depth 4 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $runRoot 'preflight_processes.json')
-        if (-not $RequireExclusive -or $companions.Count -eq 0) { break }
+        $ioClear=$true
+        if($RequireQuiescentIo){
+            $ioSample=Get-StutterFExternalIoSample
+            $ioSample | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $runRoot 'preflight_io.json')
+            $ioClear=Test-StutterFExternalIoClear $ioSample
+        }
+        if ((-not $RequireExclusive -or $companions.Count -eq 0) -and $ioClear) { break }
         Write-Output ('STUTTER_F_WAIT companion_processes={0} pids={1}' -f $companions.Count,($companions.ProcessId -join ','))
         if ([DateTime]::UtcNow -ge $deadline) {
-            Write-Output ('STUTTER_F_BLOCKED exit=3 reason=exclusive_environment_required output={0}' -f $runRoot)
+            Write-Output ('STUTTER_F_BLOCKED exit=3 reason=exclusive_or_io_environment_required output={0}' -f $runRoot)
             exit 3
         }
         Start-Sleep -Seconds 5
@@ -142,8 +158,13 @@ try {
         priority_gate=$null
         disk_samples=@(); disk_min_free_bytes=[long]::MaxValue
         disk_threshold_bytes=5000000000L; disk_environment_contaminated=$false
+        require_quiescent_io=[bool]$RequireQuiescentIo
+        external_io_samples=@(); external_io_contaminated=$false
+        external_io_guard_sha256=(Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'stutter_f_external_io_guard.ps1') -Algorithm SHA256).Hash
     }
     Add-FDiskSample -Phase 'before_launch'
+    Add-FExternalIoSample -Phase 'before_launch'
+    if($metadata.external_io_contaminated){throw 'Bulk Git/LFS IO or unavailable counter before launch; leg blocked'}
     $psi = New-Object Diagnostics.ProcessStartInfo
     $psi.FileName = $godot
     $psi.UseShellExecute = $false
@@ -165,6 +186,7 @@ try {
     $childDeadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     $lastProgress = [DateTime]::MinValue
     $lastMemorySample = [DateTime]::MinValue
+    $lastIoSample = [DateTime]::MinValue
     $metadata.memory_telemetry = [bool]$MemoryTelemetry
     $metadata.memory_samples = @()
     while (-not $child.WaitForExit(1000)) {
@@ -204,6 +226,11 @@ try {
             Write-Output ('STUTTER_F_PRIORITY_READY pid={0} priority={1}' -f $requestedPid,$requestedProcess.PriorityClass)
         }
         if ($RequireExclusive -and $metadata.companion_during.Count -gt 0) { throw 'Companion entered exclusive F measurement; leg invalid' }
+        if($RequireQuiescentIo -and ([DateTime]::UtcNow-$lastIoSample).TotalSeconds -ge 2){
+            Add-FExternalIoSample -Phase 'during_probe'
+            $lastIoSample=[DateTime]::UtcNow
+            if($metadata.external_io_contaminated){throw 'Bulk Git/LFS IO or unavailable counter during F measurement; leg invalid'}
+        }
         if ($MemoryTelemetry -and ([DateTime]::UtcNow - $lastMemorySample).TotalSeconds -ge 5) {
             $memoryWatch = [Diagnostics.Stopwatch]::StartNew()
             $memoryRow = [ordered]@{utc=[DateTime]::UtcNow.ToString('o');owned=@()}
@@ -231,6 +258,8 @@ try {
             $lastProgress = [DateTime]::UtcNow
         }
     }
+    Add-FExternalIoSample -Phase 'after_exit'
+    if($metadata.external_io_contaminated){throw 'Bulk Git/LFS IO or unavailable counter at F measurement exit; leg invalid'}
     $exitCode = $child.ExitCode
     $combined = $stdout.Result + "`n" + $stderr.Result
     $combined | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $runRoot 'wrapper_output.log')

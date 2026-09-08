@@ -1165,7 +1165,9 @@ func _get_boot_warmup_sample_label(owner: Object, module_getter: Callable) -> St
 			if resources != null and resources.has_method("get_transition_texture_prewarm_debug_label"):
 				label += ".%s" % _sanitize_sample_token(str(resources.get_transition_texture_prewarm_debug_label()))
 			elif resources == null:
-				label += ".sub_00_battle_resources_script_wait"
+				# This is sampled before the call: a completed script can enter
+				# texture requests in this same slice. Actual owners have sublabels.
+				label += ".sub_00_battle_resources_not_instantiated"
 		8:
 			var audio: Object = _peek_cached_module(module_getter, "game_audio")
 			var audio_step := _get_int_property(audio, "_audio_setup_step", -1)
