@@ -46,6 +46,7 @@ env:
   # godot/tools/run_pre_push_checks.ps1 (the local pre-push gate). The two are
   # separate literal copies; if you add/remove a focused smoke, edit BOTH.
   FOCUSED_SMOKE_TESTS: >-
+    res://tests/release_parser_compatibility_smoke.gd
     res://tests/character_info_passive_ui_retire_smoke.gd
     res://tests/viper_shadow_step_lockon_smoke.gd
     res://tests/character_info_chukjisin_haeng_attribution_smoke.gd
@@ -594,6 +595,12 @@ jobs:
         working-directory: godot
         run: |
           .\tools\verify_nightly_smoke_status.ps1
+
+      - name: Release export gate regression (no templates required)
+        shell: pwsh
+        working-directory: godot
+        run: |
+          .\tools\verify_release_export_gate.ps1
 
       - name: Warning scan
         shell: pwsh

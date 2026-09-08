@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "patterns": [
+    {
+      "id": "GDR001_BARE_FREE",
+      "regex": "(?<![\\w.])\\bfree\\s*\\(\\s*\\)",
+      "reason": "Godot 4.6.2 Release rejects an unqualified Object.free() call; qualified, queued and dynamic calls are allowed."
+    }
+  ]
+}

@@ -37,13 +37,24 @@ function Get-NightlyCombinedExitCode {
     return 1
 }
 
+function Get-NightlyExportOutcome {
+    param([Parameter(Mandatory = $true)]$GateResult)
+    if ($GateResult.Status -notin @('PASS', 'FAIL', 'BLOCKED')) {
+        throw 'Release gate returned an invalid or missing terminal status'
+    }
+    [pscustomobject]@{
+        Result = $GateResult.Status
+        ExitCode = $(if ($GateResult.Status -eq 'PASS') { 0 } else { 1 })
+    }
+}
+
 function New-NightlySmokeSummary {
     param(
         [Parameter(Mandatory = $true)]
         [datetime]$Timestamp,
 
         [Parameter(Mandatory = $true)]
-        [ValidateSet("INCOMPLETE", "ABORTED", "PASS", "FAIL")]
+        [ValidateSet("INCOMPLETE", "ABORTED", "PASS", "FAIL", "BLOCKED")]
         [string]$Result,
 
         [Parameter(Mandatory = $true)]
@@ -64,10 +75,12 @@ function New-NightlySmokeSummary {
         [string]$Head,
 
         [Parameter(Mandatory = $true)]
-        [string]$LogPath
+        [string]$LogPath,
+
+        [string]$Detail = ""
     )
 
-    return ("{0} | RESULT={1} STAGE={2} EXIT={3} ELAPSED={4}s | SOURCE={5} HEAD={6} LOG={7}" -f `
+    $summary = ("{0} | RESULT={1} STAGE={2} EXIT={3} ELAPSED={4}s | SOURCE={5} HEAD={6} LOG={7}" -f `
         $Timestamp.ToString("yyyyMMdd_HHmmss"),
         $Result,
         $Stage,
@@ -76,6 +89,8 @@ function New-NightlySmokeSummary {
         $Source,
         $Head,
         $LogPath)
+    if ($Detail) { $summary += ' | EXPORT_DETAIL=' + ($Detail -replace '[\r\n]+', ' ') }
+    return $summary
 }
 
 function ConvertTo-NightlyAbortedSummary {
@@ -100,5 +115,7 @@ function Test-NightlyShouldWriteSuccess {
         [string]$Summary
     )
 
-    return $Summary -match '(?:^|\s)RESULT=PASS(?:\s|$)'
+    # A passed export detail can accompany a failed load/smoke. Only the leading
+    # nightly result owns LAST_SUCCESS, never a nested stage's RESULT=PASS.
+    return $Summary -match '^[^|]+\|\s*RESULT=PASS(?:\s|$)'
 }

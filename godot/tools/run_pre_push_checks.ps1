@@ -49,6 +49,7 @@ if ($Mode -notin @("full", "all", "light", "load")) {
 # .github/workflows/godot-ci.yml. The two are separate literal copies; if you
 # add/remove a focused smoke, edit BOTH.
 $focusedSmoke = @(
+    "res://tests/release_parser_compatibility_smoke.gd",
     "res://tests/character_info_passive_ui_retire_smoke.gd",
     "res://tests/viper_shadow_step_lockon_smoke.gd",
     "res://tests/character_info_chukjisin_haeng_attribution_smoke.gd",
@@ -556,6 +557,9 @@ try {
         }
         Invoke-Step "nightly smoke status regression" {
             & (Join-Path $tools "verify_nightly_smoke_status.ps1")
+        }
+        Invoke-Step "Release export gate regression (no templates required)" {
+            & (Join-Path $tools "verify_release_export_gate.ps1")
         }
     } else {
         Write-Host ""

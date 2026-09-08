@@ -6,7 +6,7 @@
 .DESCRIPTION
     The automatic pre-push / CI gate only runs a small focused subset. This job
     closes that gap on a schedule: it runs the committed-symbol integrity gate
-    in -Full mode, the headless load check, and the FULL smoke suite (all
+    in -Full mode, a real Release export and artifact boot, the headless load check, and the FULL smoke suite (all
     *_smoke.gd under godot/tests). It captures the complete console output to a
     persistent timestamped log, records PASS/FAIL in LAST_RESULT.txt, prunes old
     logs, and exits with the suite's status.
@@ -59,7 +59,10 @@ param(
     [ValidateRange(1, 3600)]
     [int]$FingerprintTimeoutSec = 600,
     [string]$SnapshotRoot = "",
-    [string]$SnapshotStorageRoot = ""
+    [string]$SnapshotStorageRoot = "",
+    [ValidateRange(1, 300)]
+    [int]$ExportBudgetSec = 300,
+    [string]$ExportTemplateRoot = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -67,6 +70,8 @@ $tools = $PSScriptRoot
 
 . (Join-Path $tools "nightly_smoke_result_policy.ps1")
 . (Join-Path $tools "nightly_snapshot_cache.ps1")
+. (Join-Path $tools "assert_no_interactive_godot_game.ps1")
+. (Join-Path $tools "release_export_gate.ps1")
 
 function Write-NightlyLog {
     param([AllowEmptyString()][string]$Message)
@@ -512,6 +517,7 @@ $lastAbortedPath = Join-Path $LogDir "LAST_ABORTED.txt"
 $lastSuccessPath = Join-Path $LogDir "LAST_SUCCESS.txt"
 $headForSummary = "pending"
 $stage = "start"
+$exportDetail = ""
 $code = 1
 $result = "FAIL"
 
@@ -662,6 +668,29 @@ try {
     Write-NightlyLog ("Smoke subset count: {0}" -f $SmokeSubset.Count)
     Write-NightlyLog ("Per-test timeout: {0}s" -f $PerTestTimeoutSec)
 
+    $stage = "export"
+    Set-NightlyIncompleteCheckpoint -CheckpointStage $stage
+    if ($Source -ne "snapshot") {
+        $exportGate = New-ReleaseExportResult -Status BLOCKED -Reason 'snapshot_required_for_release_export' `
+            -ElapsedSec 0 -OutputDir $LogDir
+    }
+    else {
+        $exportRecords = @(Invoke-ReleaseExportGate -ProjectPath $runProjectPath -GodotExe $godot `
+            -OutputRoot (Join-Path $SnapshotStorageRoot 'release_exports') `
+            -BudgetSec $ExportBudgetSec -TemplateRoot $ExportTemplateRoot 6>&1)
+        $exportGate = $exportRecords[-1]
+        foreach ($record in @($exportRecords | Select-Object -SkipLast 1)) {
+            Write-NightlyLog $record.ToString()
+        }
+    }
+    $exportDetail = Format-ReleaseExportResult -GateResult $exportGate
+    Write-NightlyLog $exportDetail
+    $exportOutcome = Get-NightlyExportOutcome -GateResult $exportGate
+    if ($exportOutcome.ExitCode -ne 0) {
+        $result = $exportOutcome.Result
+        throw "Release export gate did not pass: $($exportGate.Reason)"
+    }
+
     $stage = "symbol-integrity"
     Set-NightlyIncompleteCheckpoint -CheckpointStage $stage
     $symbolIntegrityResult = Invoke-Sub "committed symbol integrity gate (-Full)" {
@@ -724,7 +753,7 @@ try {
 }
 catch {
     $code = 1
-    $result = "FAIL"
+    if ($result -ne "BLOCKED") { $result = "FAIL" }
     if (Test-Path -LiteralPath $logPath -PathType Leaf) {
         Write-NightlyLog ("--- nightly runner: FAIL ({0}) ---" -f $_.Exception.Message)
     }
@@ -739,7 +768,8 @@ finally {
         -ElapsedSec $elapsed `
         -Source $Source `
         -Head $headForSummary `
-        -LogPath $logPath
+        -LogPath $logPath `
+        -Detail $exportDetail
 
     if (Test-Path -LiteralPath $logPath -PathType Leaf) {
         Write-NightlyLog ""
