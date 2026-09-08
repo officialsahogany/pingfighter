@@ -97,10 +97,13 @@ func set_active(value: bool) -> void:
 
 
 func tear_down(deferred: bool = true) -> void:
+	# Release exports reject the bare Object.free() call used by the old
+	# immediate branch. Dynamic dispatch preserves the synchronous cleanup
+	# contract for test and shutdown callers.
 	if deferred:
 		queue_free()
 	else:
-		free()
+		call("free")
 
 
 func _build_slot_pool() -> void:

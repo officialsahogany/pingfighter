@@ -276,10 +276,13 @@ func _kill_slot_tween(slot_index: int) -> void:
 
 
 func tear_down(deferred: bool = true) -> void:
+	# Godot's release script exporter rejects the bare Object.free() call even
+	# though editor/debug parsing accepts it. Dynamic dispatch keeps the existing
+	# synchronous test/teardown branch without triggering that release parser bug.
 	if deferred:
 		queue_free()
 	else:
-		free()
+		call("free")
 
 
 func _build_slot_pool() -> void:

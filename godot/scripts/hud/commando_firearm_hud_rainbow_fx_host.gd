@@ -140,10 +140,12 @@ func set_active(value: bool) -> void:
 
 
 func tear_down(deferred: bool = true) -> void:
+	# Keep this host compatible with the release script exporter: bare free()
+	# is rejected there even though the editor/debug parser accepts it.
 	if deferred:
 		queue_free()
 	else:
-		free()
+		call("free")
 
 
 func _build_slot() -> void:
