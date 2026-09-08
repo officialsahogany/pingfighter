@@ -160,11 +160,14 @@ func _verify_inventory_boundary() -> void:
 	_expect(not registered.has("grenade"), "unlanded grenade HQ must not enter the production collection")
 	_expect(str(grenade.get("runtime_path", "")) == ActiveItemCatalog.GRENADE_ICON_PATH, "grenade should retain its landed Pokhwatan catalog path")
 	_expect(str(grenade.get("candidate_path", "")) != ActiveItemCatalog.GRENADE_ICON_PATH, "candidate art must not replace the landed grenade icon")
+	var scanned := 0
 	for file_name: String in DirAccess.get_files_at("res://assets/sprites/items"):
 		if not file_name.ends_with("_icon_hq_v1.png"):
 			continue
+		scanned += 1
 		var item_id := file_name.trim_suffix("_icon_hq_v1.png")
 		_expect(registered.has(item_id) or candidates.has(item_id), "%s must be registered or explicitly identified as an unlanded candidate" % file_name)
+	_expect(scanned >= EXPECTED_IDS.size(), "inventory scan should observe the HQ icon directory")
 
 
 func _verify_duplicate_consumers() -> void:
