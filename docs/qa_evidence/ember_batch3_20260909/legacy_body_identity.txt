@@ -1,0 +1,7 @@
+build_currency_hud_layout: base body byte-identical after removing only Ember-on branch
+draw_gold_hud: base body byte-identical after removing only Ember-on branch
+_build_currency_hud_item_size: base body byte-identical after removing only Ember-on branch
+_draw_gold_hud: base body byte-identical after removing only Ember-on branch
+_draw_muhon_hud: base body byte-identical after removing only Ember-on branch
+_fit_gold_font_size: base body byte-identical after removing only Ember-on branch
+LEGACY_BODY_IDENTITY: PASS 6 functions; runtime flag-off serialization check in focused_green.txt

@@ -1,5 +1,19 @@
 # Godot Module Ownership Ledger
 
+## Ember Batch 3 score and currency presentation (2026-09-09)
+
+- `hud/ember_score_display.gd`: shared presentation mode query, cached projection
+  lookup and display snapshot fields; no life arithmetic or rule ownership.
+- `scoreboard_state.gd`: run-life projection binding and live display getters.
+  Existing cumulative getters remain the contract for result/loot decisions.
+- Stage 1 mini/pillar scene drawers: cached projection and current/max HUD input.
+  `stage1_pillar_ui_renderer.gd`: Ember-only third-cell sizing and cached icon
+  drawing, with the existing off-mode layout preserved.
+- Result runtime/show-state/scroll owners: display fields travel in the existing
+  reward snapshot while rating inputs stay cumulative. Defeat settlement stores
+  remaining life at show time. Batch 1 rules and Batch 2 animation owners retain
+  their responsibilities. [Validation](qa_evidence/ember_batch3_20260909/README.md).
+
 ## Batch 1 ember run rules candidate (2026-09-07)
 
 `match_score_state` owns asymmetric match goals and final outcome queries.

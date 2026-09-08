@@ -257,7 +257,9 @@ func _start_scoreboard_or_reset_ball(
 		else:
 			scoreboard_state.start(player_score, boss_score, match_finished, scoring_side)
 		if scoreboard_state.has_method("sync_score_rules"):
-			scoreboard_state.sync_score_rules(deps.get("score_state", null))
+			var registry: Object = deps.get("registry", null)
+			var ember: Object = registry.get_cached_instance("ember_run_life_state") if registry != null and registry.has_method("get_cached_instance") else null
+			scoreboard_state.sync_score_rules(deps.get("score_state", null), ember)
 
 
 func _start_scoreboard_wait(deps: Dictionary) -> void:

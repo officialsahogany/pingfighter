@@ -555,6 +555,7 @@ func _draw_gold_hud(
 	if perf_logger != null and perf_logger.has_method("should_sample_detail") and bool(perf_logger.should_sample_detail()):
 		hud_context["battle_perf_logger"] = perf_logger
 	hud_context.merge(_build_tower_muhon_hud_context(registry), true)
+	hud_context.merge(_build_ember_hud_context(registry), true)
 	renderer.draw_gold_hud(canvas, game_offset, game_size, hud_context)
 
 
@@ -693,6 +694,21 @@ func _build_tower_muhon_hud_context(registry: Object) -> Dictionary:
 		"tower_muhon_hud_visible": true,
 		"tower_muhon_hud_amount": maxi(0, int(economy.get("muhon", 0))),
 	}
+
+
+func _build_ember_hud_context(registry: Object) -> Dictionary:
+	var display := preload("res://scripts/hud/ember_score_display.gd")
+	var score: Object = _get_cached_module(registry, "match_score_state")
+	if not display.is_ember_mode(score):
+		return {}
+	var ember: Object = display.cached_projection(registry, score)
+	if ember != null:
+		return {"ember_hud_visible": true, "ember_hud_current": int(ember.player_current), "ember_hud_max": int(ember.player_max)}
+	var flow: Object = _get_cached_module(registry, "tower_ascent_flow_owner")
+	var run: Object = flow.get_ember_run_state() if flow != null and flow.has_method("get_ember_run_state") else null
+	if run == null or not run.has_method("get_ember") or not run.has_method("get_ember_max"):
+		return {}
+	return {"ember_hud_visible": true, "ember_hud_current": int(run.get_ember()), "ember_hud_max": int(run.get_ember_max())}
 
 
 func _get_tower_run_economy(registry: Object) -> Dictionary:

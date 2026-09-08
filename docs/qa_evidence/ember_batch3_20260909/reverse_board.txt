@@ -1,0 +1,138 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_fb23_perf_r1_91f719e5e\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/ember_scoreboard_currency_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+EMBER_BATCH3_FORWARD values=(7, 3)
+EMBER_BATCH3_FORWARD values=(6, 3)
+EMBER_BATCH3_FORWARD values=(6, 2)
+EMBER_BATCH3_FORWARD values=(7, 2)
+EMBER_BATCH3_FORWARD values=(3, 0)
+EMBER_BATCH3_FORWARD values=(1, 3)
+EMBER_BATCH3_FORWARD values=(3, 1)
+EMBER_BATCH3_FORWARD values=(1, 1)
+EMBER_BATCH3_FORWARD values=(12, 8)
+EMBER_BATCH3_FORWARD hud=three-cells narrow=fit cold-icon=numeric
+EMBER_BATCH3_WIDTH resolution=760x750 surface=overlay number_px=148.035 limit_px=148.035
+EMBER_BATCH3_WIDTH resolution=760x750 surface=mini number_px=27.725 limit_px=35.670
+EMBER_BATCH3_WIDTH resolution=2020x1246 surface=overlay number_px=245.819 limit_px=245.819
+EMBER_BATCH3_WIDTH resolution=2020x1246 surface=mini number_px=46.737 limit_px=60.129
+ERROR: EMBER_BATCH3_RED board projection frame 0 (7, 3)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 1 (7, 3)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 2 (7, 3)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 0 (6, 3)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 1 (6, 3)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 2 (6, 3)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 0 (6, 2)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 1 (6, 2)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 2 (6, 2)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 0 (7, 2)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 1 (7, 2)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 2 (7, 2)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 0 (3, 0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 1 (3, 0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 2 (3, 0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 0 (1, 3)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 1 (1, 3)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 2 (1, 3)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 0 (3, 1)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 1 (3, 1)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 2 (3, 1)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 0 (1, 1)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 1 (1, 1)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 2 (1, 1)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 0 (12, 8)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 1 (12, 8)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+ERROR: EMBER_BATCH3_RED board projection frame 2 (12, 8)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/ember_scoreboard_currency_smoke.gd:73)
+
+FAILED: res://tests/ember_scoreboard_currency_smoke.gd
+  res://tests/ember_scoreboard_currency_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/ember_scoreboard_currency_smoke.gd: res://tests/ember_scoreboard_currency_smoke.gd failed with exit cod
+e 1

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
+const EmberScoreDisplay := preload("res://scripts/hud/ember_score_display.gd")
 
 
 func draw(
@@ -18,14 +19,15 @@ func draw(
 	var score_state: Object = registry.get_instance("match_score_state")
 	var scoreboard_state: Object = states.get("scoreboard_state", null)
 	var score_snapshot: Dictionary = score_state.get_snapshot() if score_state != null and score_state.has_method("get_snapshot") else {}
-	var stakes: Dictionary = _build_stakes(score_state)
+	var ember: Object = EmberScoreDisplay.cached_projection(registry, score_state)
+	var stakes: Dictionary = _build_stakes(score_state, ember)
 	scoreboard_renderer.draw_top_mini(
 		canvas,
 		game_offset,
 		game_size,
 		float(context.get("width", 760.0)),
-		int(score_snapshot.get("player_score", 0)),
-		int(score_snapshot.get("boss_score", 0)),
+		int(ember.player_current) if ember != null else int(score_snapshot.get("player_score", 0)),
+		int(ember.boss_current) if ember != null else int(score_snapshot.get("boss_score", 0)),
 		bool(score_snapshot.get("last_ember_both", score_snapshot.get("deuce_mode", false))),
 		scoreboard_state.get_top_mini_score_sparkle_timer() if scoreboard_state != null else 0.0,
 		float(context.get("top_mini_score_sparkle_duration", 0.35)),
@@ -53,13 +55,13 @@ func _get_top_mini_quality_scale(context: Dictionary) -> float:
 	return BattleRenderQuality.effect_scale(context)
 
 
-func _build_stakes(score_state: Object) -> Dictionary:
+func _build_stakes(score_state: Object, ember: Object = null) -> Dictionary:
 	if score_state == null:
 		return {}
 	return {
-		"player_can_win": _would_score_finish(score_state, "player"),
-		"ember_mode": score_state != null and score_state.has_method("is_ember_mode") and score_state.is_ember_mode(),
-		"boss_can_win": _is_player_in_danger(score_state),
+		"player_can_win": int(ember.boss_current) == 1 if ember != null else _would_score_finish(score_state, "player"),
+		"ember_mode": EmberScoreDisplay.is_ember_mode(score_state),
+		"boss_can_win": int(ember.player_current) == 1 if ember != null else _is_player_in_danger(score_state),
 	}
 
 

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
+const EmberScoreDisplay := preload("res://scripts/hud/ember_score_display.gd")
 
 const UPDATE_NONE := 0
 const UPDATE_START_SERVE := 1
@@ -48,9 +49,11 @@ var _victory_margin_reward_audio_played := false
 var _victory_margin_finish_emitted := false
 var _final_victory_handoff_pending := false
 var _score_rules: Object = MatchScoreState.new()
+var _ember_projection: Object = null
 
 
 func reset() -> void:
+	_ember_projection = null
 	_score_rules.reset()
 	_reset_victory_margin_transform()
 	active = false
@@ -96,7 +99,9 @@ func start(
 	_score_rules.deuce_goal = deuce_goal
 
 
-func sync_score_rules(score: Object) -> void:
+func sync_score_rules(score: Object, ember: Object = null) -> void:
+	if ember != null:
+		_ember_projection = ember
 	if score == null or not score.has_method("is_ember_mode") or not score.is_ember_mode():
 		return
 	_score_rules.configure_ember_goal(score.get_loss_goal(), score.get_win_goal())
@@ -323,6 +328,16 @@ func get_player_points() -> int:
 
 func get_boss_points() -> int:
 	return boss_points
+
+
+func get_player_display_points() -> int:
+	var ember: Object = EmberScoreDisplay.resolve(_score_rules, _ember_projection)
+	return int(ember.player_current) if ember != null else player_points
+
+
+func get_boss_display_points() -> int:
+	var ember: Object = EmberScoreDisplay.resolve(_score_rules, _ember_projection)
+	return int(ember.boss_current) if ember != null else boss_points
 
 
 func get_win_goal() -> int:

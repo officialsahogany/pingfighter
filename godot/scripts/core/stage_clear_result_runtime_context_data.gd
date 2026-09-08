@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
+const EmberScoreDisplay := preload("res://scripts/hud/ember_score_display.gd")
 const Stage4PonkAwakenAuraFxHost := preload("res://scripts/stages/stage4/stage4_ponk_awaken_aura_fx_host.gd")
 
 
@@ -9,6 +10,7 @@ static func get_score_snapshot(registry: Object) -> Dictionary:
 	if score_state != null and score_state.has_method("get_snapshot"):
 		var snapshot: Variant = score_state.get_snapshot()
 		if snapshot is Dictionary:
+			EmberScoreDisplay.add_display_snapshot(snapshot, EmberScoreDisplay.cached_projection(registry, score_state))
 			return snapshot
 
 	var scoreboard_state: Object = get_instance(registry, "scoreboard_state")

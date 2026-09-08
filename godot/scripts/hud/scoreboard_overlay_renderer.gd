@@ -61,6 +61,8 @@ func draw(
 	var scoring_side: String = _get_scoring_side(hud_state)
 	var player_points: int = int(hud_state.get_player_points())
 	var boss_points: int = int(hud_state.get_boss_points())
+	var display_player: int = int(hud_state.get_player_display_points()) if hud_state.has_method("get_player_display_points") else player_points
+	var display_boss: int = int(hud_state.get_boss_display_points()) if hud_state.has_method("get_boss_display_points") else boss_points
 	var emphasis_side: String = resolve_emphasis_side(scoring_side, player_points, boss_points)
 	var overtime_mode: bool = resolve_overtime_mode(hud_state, player_points, boss_points)
 	var victory_goal: int = resolve_victory_goal(hud_state, player_points, boss_points, win_goal)
@@ -125,8 +127,8 @@ func draw(
 		score_panel_renderer.draw(
 			canvas,
 			board_rect,
-			player_points,
-			boss_points,
+			display_player,
+			display_boss,
 			content_alpha,
 			emphasis_side,
 			player_alpha_scale,

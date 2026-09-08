@@ -1,5 +1,12 @@
 # Godot Port Architecture
 
+Ember Batch 3 isolates visible score projection in `hud/ember_score_display.gd`.
+`scoreboard_state` binds the existing run-life projection at battle entry and
+exposes display getters separately from cumulative point getters. Mini-board
+and currency drawers inspect cached owners only. Result snapshots carry
+display-only values through the existing scene payload; rating and rewards
+continue to consume raw points. [Batch 3 evidence](qa_evidence/ember_batch3_20260909/README.md).
+
 Batch 1 ember rules keep match outcome authority in `match_score_state`, persisted
 run life/economy in `tower_ascent_run_state`, and a separate allocation-free scalar
 projection in `ember_run_life_state`. Final-score consumers query the outcome;

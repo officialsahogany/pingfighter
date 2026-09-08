@@ -326,6 +326,8 @@ func build_currency_hud_layout(
 	game_size: Vector2,
 	context: Dictionary = {}
 ) -> Dictionary:
+	if bool(context.get("ember_hud_visible", false)):
+		return _build_ember_currency_hud_layout(game_offset, game_size, context)
 	var scale_factor: float = _get_gold_hud_scale(game_size, context)
 	var gold_text: String = format_gold_amount(int(context.get("gold_hud_amount", 0)))
 	var gold_size: Vector2 = _build_currency_hud_item_size(gold_text, scale_factor)
@@ -385,6 +387,52 @@ func build_currency_hud_layout(
 	}
 
 
+func _build_ember_currency_hud_layout(game_offset: Vector2, game_size: Vector2, context: Dictionary) -> Dictionary:
+	var scale_factor: float = _get_gold_hud_scale(game_size, context)
+	var texts: Array[String] = [format_gold_amount(int(context.get("gold_hud_amount", 0)))]
+	var keys: Array[String] = ["gold_rect"]
+	if bool(context.get("tower_muhon_hud_visible", false)):
+		texts.append(format_gold_amount(int(context.get("tower_muhon_hud_amount", 0))))
+		keys.append("muhon_rect")
+	texts.append(_ember_hud_text(context))
+	keys.append("ember_rect")
+	var base_width := CURRENCY_HUD_PAIR_GAP * scale_factor * float(texts.size() - 1)
+	for text: String in texts:
+		base_width += _build_currency_hud_item_size(text, scale_factor).x
+	var side_margin := GOLD_HUD_SIDE_MARGIN * scale_factor
+	var right_edge := game_offset.x - GOLD_HUD_PILLAR_GAP * scale_factor
+	var available := maxf(0.0, right_edge - side_margin)
+	var inside := available < base_width * CURRENCY_HUD_MIN_CONTENT_RATIO
+	if inside:
+		# No letterbox at 760x750: keep all currencies inside the playfield.
+		available = maxf(1.0, game_size.x - side_margin * 2.0)
+	var content_scale := scale_factor * minf(1.0, available / maxf(1.0, base_width))
+	var sizes: Array[Vector2] = []
+	var total_width := 0.0
+	# Font rounding can add a pixel after proportional scaling. Fit the same
+	# item-size contract again, keeping every currency on one shared scale.
+	for attempt in range(8):
+		sizes.clear()
+		total_width = CURRENCY_HUD_PAIR_GAP * content_scale * float(texts.size() - 1)
+		for text: String in texts:
+			var size := _build_currency_hud_item_size(text, content_scale)
+			sizes.append(size)
+			total_width += size.x
+		if total_width <= available + 0.01:
+			break
+		content_scale *= available / total_width * 0.99
+	var cursor_x := game_offset.x + side_margin if inside else right_edge - total_width
+	var layout := {"gold_rect": Rect2(), "muhon_rect": Rect2(), "ember_rect": Rect2(), "content_scale": content_scale, "pair_fits": total_width <= available + 0.01}
+	for index in range(keys.size()):
+		layout[keys[index]] = Rect2(Vector2(cursor_x, game_offset.y + GOLD_HUD_TOP_MARGIN * scale_factor), sizes[index])
+		cursor_x += sizes[index].x + CURRENCY_HUD_PAIR_GAP * content_scale
+	return layout
+
+
+func _ember_hud_text(context: Dictionary) -> String:
+	return "%d/%d" % [maxi(0, int(context.get("ember_hud_current", 0))), maxi(0, int(context.get("ember_hud_max", 0)))]
+
+
 func build_gold_hud_rect(game_offset: Vector2, game_size: Vector2, context: Dictionary = {}) -> Rect2:
 	var layout: Dictionary = build_currency_hud_layout(game_offset, game_size, context)
 	return layout.get("gold_rect", Rect2())
@@ -422,6 +470,36 @@ func draw_gold_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2,
 	_draw_gold_hud(canvas, game_offset, game_size, context)
 	if bool(context.get("tower_muhon_hud_visible", false)):
 		_draw_muhon_hud(canvas, game_offset, game_size, context)
+	if bool(context.get("ember_hud_visible", false)):
+		_draw_ember_hud(canvas, game_offset, game_size, context)
+
+
+func _draw_ember_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, context: Dictionary) -> void:
+	if canvas == null:
+		return
+	var layout := build_currency_hud_layout(game_offset, game_size, context)
+	var rect: Rect2 = layout.get("ember_rect", Rect2())
+	if not rect.has_area():
+		return
+	var scale_factor := float(layout.get("content_scale", 1.0))
+	var cache: Object = context.get("ember_icon_cache", preload("res://scripts/hud/ember_presentation_texture_cache.gd"))
+	var texture: Texture2D = cache.get_texture("flame") if cache != null and cache.has_method("get_texture") else null
+	var text_left := rect.position.x + GOLD_HUD_SIDE_MARGIN * scale_factor
+	if texture != null:
+		var icon_size := GOLD_HUD_COIN_SIZE * scale_factor
+		var icon_rect := Rect2(Vector2(text_left, rect.get_center().y - icon_size * 0.5), Vector2.ONE * icon_size)
+		canvas.draw_texture_rect_region(texture, icon_rect, Rect2(0.0, 0.0, 96.0, 96.0), Color(0.50, 0.89, 1.0))
+		text_left += icon_size + GOLD_HUD_TEXT_GAP * scale_factor
+	var font: Font = ThemeDB.fallback_font
+	if font == null:
+		return
+	var text := _ember_hud_text(context)
+	var width := maxf(1.0, rect.end.x - text_left - GOLD_HUD_TEXT_RIGHT_PAD * scale_factor)
+	var font_size := _fit_gold_font_size(font, text, int(round(float(GOLD_HUD_FONT_SIZE) * scale_factor)), width)
+	var size := _get_gold_text_size(text, font_size)
+	var baseline := Vector2(text_left, rect.position.y + (rect.size.y - size.y) * 0.5 + font.get_ascent(font_size))
+	canvas.draw_string_outline(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, maxi(1, int(round(CURRENCY_HUD_TEXT_OUTLINE_SOURCE_SIZE * scale_factor))), Color(0.02, 0.015, 0.01, 0.88))
+	canvas.draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color(0.70, 0.94, 1.0))
 
 
 func _draw_gold_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector2, context: Dictionary) -> void:

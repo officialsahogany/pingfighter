@@ -1,0 +1,26 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+EMBER_BATCH3_CAPTURE D:/codex_tmp/bosspong_fb23_perf_r1_91f719e5e/godot/../docs/qa_evidence/ember_batch3_20260909/captu
+res/start_7_3_2020x1246.png display=7:3
+EMBER_BATCH3_CAPTURE D:/codex_tmp/bosspong_fb23_perf_r1_91f719e5e/godot/../docs/qa_evidence/ember_batch3_20260909/captu
+res/loss_6_3_2020x1246.png display=6:3
+EMBER_BATCH3_CAPTURE D:/codex_tmp/bosspong_fb23_perf_r1_91f719e5e/godot/../docs/qa_evidence/ember_batch3_20260909/captu
+res/win_6_2_2020x1246.png display=6:2
+EMBER_BATCH3_CAPTURE D:/codex_tmp/bosspong_fb23_perf_r1_91f719e5e/godot/../docs/qa_evidence/ember_batch3_20260909/captu
+res/last_1_1_2020x1246.png display=1:1
+EMBER_BATCH3_CAPTURE D:/codex_tmp/bosspong_fb23_perf_r1_91f719e5e/godot/../docs/qa_evidence/ember_batch3_20260909/captu
+res/currency_three_2020x1246.png display=6:2
+EMBER_BATCH3_CAPTURE D:/codex_tmp/bosspong_fb23_perf_r1_91f719e5e/godot/../docs/qa_evidence/ember_batch3_20260909/captu
+res/double_12_2020x1246.png display=12:8
+EMBER_BATCH3_CAPTURE D:/codex_tmp/bosspong_fb23_perf_r1_91f719e5e/godot/../docs/qa_evidence/ember_batch3_20260909/captu
+res/legacy_off_2020x1246.png display=1:0
+EMBER_BATCH3_CAPTURE D:/codex_tmp/bosspong_fb23_perf_r1_91f719e5e/godot/../docs/qa_evidence/ember_batch3_20260909/captu
+res/cold_icon_2020x1246.png display=6:2
+EMBER_BATCH3_CAPTURE D:/codex_tmp/bosspong_fb23_perf_r1_91f719e5e/godot/../docs/qa_evidence/ember_batch3_20260909/captu
+res/result_3_0_2020x1246.png display=3:0
+EMBER_BATCH3_CAPTURE D:/codex_tmp/bosspong_fb23_perf_r1_91f719e5e/godot/../docs/qa_evidence/ember_batch3_20260909/captu
+res/settlement_0_3_2020x1246.png display=0:3
+ember_scoreboard_currency_visual_qa: ok captures=10 resolution=2020x1246
+Ember Batch 3 Vulkan QA passed (2020x1246) engine_exit=0 priority=BelowNormal log=D:\codex_tmp\bosspong_fb23_perf_r1_91
+f719e5e\godot\.godot\codex_logs\ember_batch3_44980_20260908194939613.log

@@ -1,0 +1,210 @@
+BASELINE production scripts = 5144e98a4 (all Batch 3 tracked runtime hunks absent)
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_fb23_perf_r1_91f719e5e\godot
+Smoke count: 3
+Per-test timeout: 20s
+
+==> res://tests/match_score_event_controller_smoke.gd
+
+FAILED: res://tests/match_score_event_controller_smoke.gd
+  res://tests/match_score_event_controller_smoke.gd timed out after 20s
+
+==> res://tests/stage_clear_result_show_flow_handler_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SCRIPT ERROR: Invalid call. Nonexistent function 'get_instance' in base 'RefCounted (FakeRegistry)'.
+   at: build_show_state (res://scripts/core/stage_clear_result_show_state_data.gd:20)
+   GDScript backtrace (most recent call first):
+       [0] build_show_state (res://scripts/core/stage_clear_result_show_state_data.gd:20)
+       [1] build_show_state (res://scripts/core/stage_clear_result_show_flow_handler.gd:20)
+       [2] _verify_player_win_builds_show_state (res://tests/stage_clear_result_show_flow_handler_smoke.gd:187)
+       [3] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:162)
+SCRIPT ERROR: Invalid call. Nonexistent function 'get_instance' in base 'RefCounted (FakeRegistry)'.
+   at: build_show_state (res://scripts/core/stage_clear_result_show_state_data.gd:20)
+   GDScript backtrace (most recent call first):
+       [0] build_show_state (res://scripts/core/stage_clear_result_show_state_data.gd:20)
+       [1] build_show_state (res://scripts/core/stage_clear_result_show_flow_handler.gd:20)
+       [2] build_show_state_from_screen (res://scripts/core/stage_clear_result_show_screen_data.gd:16)
+       [3] show_from_screen (res://scripts/core/stage_clear_result_show_flow_handler.gd:45)
+       [4] _verify_screen_adapter_applies_show_and_spawn_state (res://tests/stage_clear_result_show_flow_handler_smoke.
+gd:246)
+       [5] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:163)
+SCRIPT ERROR: Invalid call. Nonexistent function 'get_instance' in base 'RefCounted (FakeRegistry)'.
+   at: build_show_state (res://scripts/core/stage_clear_result_show_state_data.gd:20)
+   GDScript backtrace (most recent call first):
+       [0] build_show_state (res://scripts/core/stage_clear_result_show_state_data.gd:20)
+       [1] build_show_state (res://scripts/core/stage_clear_result_show_flow_handler.gd:20)
+       [2] build_show_state_from_screen (res://scripts/core/stage_clear_result_show_screen_data.gd:16)
+       [3] show_from_screen (res://scripts/core/stage_clear_result_show_flow_handler.gd:45)
+       [4] _verify_screen_adapter_ignores_boss_wins (res://tests/stage_clear_result_show_flow_handler_smoke.gd:295)
+       [5] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:164)
+SCRIPT ERROR: Invalid call. Nonexistent function 'get_instance' in base 'RefCounted (FakeRegistry)'.
+   at: build_show_state (res://scripts/core/stage_clear_result_show_state_data.gd:20)
+   GDScript backtrace (most recent call first):
+       [0] build_show_state (res://scripts/core/stage_clear_result_show_state_data.gd:20)
+       [1] build_show_state (res://scripts/core/stage_clear_result_show_flow_handler.gd:20)
+       [2] _verify_boss_win_is_ignored (res://tests/stage_clear_result_show_flow_handler_smoke.gd:313)
+       [3] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:165)
+ERROR: show flow should open for a player win
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should expose player score
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should expose boss score
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should expose current stage
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should preserve pending owner
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should preserve pending registry
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should build stage reward snapshot
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should pass stage-start snapshot
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should activate the result screen
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should begin in pending-spawn state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should query score and stage through runtime context
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should reset stage-specific result state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should build one stage reward snapshot
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should reset reward grant state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should reset plaza progress state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should reset starpoint choice state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should return applied spawn state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should apply show state through the screen state handler
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should apply spawn state through the screen state handler
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should pass current stage into show state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should pass stage-start snapshot into show state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should start scene spawn from the screen
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should pass starpoint reward delay to spawn flow
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should pass the screen reset callback to spawn flow
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should reset show-time handlers
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should reset starpoint state with the current scene
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should ignore boss wins
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+
+FAILED: res://tests/stage_clear_result_show_flow_handler_smoke.gd
+  res://tests/stage_clear_result_show_flow_handler_smoke.gd failed with exit code 1
+
+==> res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: scoreboard should preserve the live selected character name
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+ERROR: scoreboard should replace a legacy class label with the character name
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+ERROR: scoreboard must show Han Miryang instead of the Hwangyeok class name
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+ERROR: battle core prewarm must include the round-result high-resolution brush atlas
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+ERROR: smasher battle prewarm should include its scoreboard portrait
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+ERROR: soldier battle prewarm should include its scoreboard portrait
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+ERROR: blacksmith battle prewarm should include its scoreboard portrait
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+ERROR: optimus battle prewarm should include its scoreboard portrait
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+ERROR: viper battle prewarm should include its scoreboard portrait
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+
+FAILED: res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd
+  res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=3 TOTAL=3
+Failed smoke tests:
+  - res://tests/match_score_event_controller_smoke.gd: res://tests/match_score_event_controller_smoke.gd timed out afte
+r 20s
+  - res://tests/stage_clear_result_show_flow_handler_smoke.gd: res://tests/stage_clear_result_show_flow_handler_smoke.g
+d failed with exit code 1
+  - res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd: res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd failed w
+ith exit code 1

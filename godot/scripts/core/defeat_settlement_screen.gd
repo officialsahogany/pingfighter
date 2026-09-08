@@ -187,6 +187,9 @@ func _build_stage_snapshot(
 
 func _get_score_snapshot(registry: Object) -> Dictionary:
 	var score_state: Object = _get_instance(registry, "match_score_state")
+	var ember: Object = preload("res://scripts/hud/ember_score_display.gd").cached_projection(registry, score_state)
+	if ember != null:
+		return {"player": int(ember.player_current), "boss": int(ember.boss_current), "win_goal": maxi(1, int(ember.player_max))}
 	if score_state != null and score_state.has_method("get_snapshot"):
 		var snapshot_value: Variant = score_state.get_snapshot()
 		if snapshot_value is Dictionary:

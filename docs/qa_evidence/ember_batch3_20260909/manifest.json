@@ -1,0 +1,302 @@
+{
+    "base":  "5144e98a422f5f5169ab85c1ed40424fddea2b9c",
+    "branch":  "codex/ember-scoreboard-currency-20260908",
+    "worktree":  "D:\\codex_tmp\\bosspong_fb23_perf_r1_91f719e5e",
+    "generated_utc":  "2026-09-08T20:01:32.4093425Z",
+    "source_paths":  [
+                         ".github/workflows/godot-ci.yml",
+                         "docs/ember_run_life_design.md",
+                         "docs/godot_module_ownership_ledger.md",
+                         "docs/godot_port_architecture.md",
+                         "godot/scripts/core/defeat_settlement_screen.gd",
+                         "godot/scripts/core/match_score_event_controller.gd",
+                         "godot/scripts/core/stage_clear_result_runtime_context_data.gd",
+                         "godot/scripts/core/stage_clear_result_show_state_data.gd",
+                         "godot/scripts/hud/ember_score_display.gd",
+                         "godot/scripts/hud/scoreboard_overlay_renderer.gd",
+                         "godot/scripts/hud/scoreboard_state.gd",
+                         "godot/scripts/hud/stage1_pillar_ui_renderer.gd",
+                         "godot/scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd",
+                         "godot/scripts/stages/stage1/stage1_top_mini_scoreboard_scene_drawer.gd",
+                         "godot/scripts/tower_ascent/tower_ascent_flow_economy_progress.gd",
+                         "godot/scripts/ui/stage_clear_result_scroll_content_draw_helper.gd",
+                         "godot/tests/ember_scoreboard_currency_smoke.gd",
+                         "godot/tests/support/ember_scoreboard_currency_fixture.gd",
+                         "godot/tools/ember_scoreboard_currency_visual_qa.gd",
+                         "godot/tools/run_ember_scoreboard_currency_visual_qa.ps1",
+                         "godot/tools/run_pre_push_checks.ps1"
+                     ],
+    "capture_count":  20,
+    "files":  [
+                  {
+                      "path":  ".github/workflows/godot-ci.yml",
+                      "sha256":  "7767672f36b4e5be1cf15d985b35d3f5d77c081b28f2b28156bf44a7131aea17",
+                      "bytes":  31991
+                  },
+                  {
+                      "path":  "docs/ember_run_life_design.md",
+                      "sha256":  "6426ff54a1b20ad998f09d7937c151537aa63689d81cb88183e923b1b1f424ad",
+                      "bytes":  22281
+                  },
+                  {
+                      "path":  "docs/godot_module_ownership_ledger.md",
+                      "sha256":  "c7e0d9a6beb85798476d54653fc86a1d5cf5ba876f4a44811f6a18e5d30136f2",
+                      "bytes":  814439
+                  },
+                  {
+                      "path":  "docs/godot_port_architecture.md",
+                      "sha256":  "8aea16978a49e13d89eb439eb97f750eaa81632571c380595e91282a690e9963",
+                      "bytes":  332364
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/baseline_recheck.txt",
+                      "sha256":  "5ec06f6e40b8c58a213f495efebf850dd27d2827767f50e0cdc76372650ca75b",
+                      "bytes":  13435
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/cold_icon_2020x1246.png",
+                      "sha256":  "2ffc95a0abefc54b5c3794d0e3edc6ce66a0e82df1d71e69ac1e8b59e98225ac",
+                      "bytes":  43183
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/cold_icon_760x750.png",
+                      "sha256":  "d2bc14b0097a3806a8b39a9f98df81bde6c069fdd8c6e781ac7fbdf82ab4e8af",
+                      "bytes":  17961
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/currency_three_2020x1246.png",
+                      "sha256":  "847dab6652c0e92e64be0fa929321dd43f5667fb11e20ab05b943b44473b9d67",
+                      "bytes":  44957
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/currency_three_760x750.png",
+                      "sha256":  "7aee20b7b29ce92369d87d29bd198a4e40c210fd639c46a86efdbb2b32c1e407",
+                      "bytes":  18830
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/double_12_2020x1246.png",
+                      "sha256":  "c09f9e6c5cbf9ab7f4ab75f4db45409a49aa1663d2f5cccb5904f585bd4af9c6",
+                      "bytes":  809689
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/double_12_760x750.png",
+                      "sha256":  "239b2aae8a51169b51c1ef272778576d307eb6603021e0c81fe161dfbe90d03c",
+                      "bytes":  316998
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/last_1_1_2020x1246.png",
+                      "sha256":  "73fca0412c30579d661ba5be081c33d7ae70824ba4cd7b57d193e2b3595cd2c6",
+                      "bytes":  116355
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/last_1_1_760x750.png",
+                      "sha256":  "3ee807afa1128346c756e82d6b34c09736a407c43a5a17873db6ddf34bfe6f65",
+                      "bytes":  50124
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/legacy_off_2020x1246.png",
+                      "sha256":  "b1be19284ffff734b556efd5e1f00dd4cd4c44a12e260874d30617d00786ec84",
+                      "bytes":  832678
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/legacy_off_760x750.png",
+                      "sha256":  "ae19cfc92a459525d7afee52b4061e1c234565af8f2d8748b109e26e0be9cced",
+                      "bytes":  322769
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/loss_6_3_2020x1246.png",
+                      "sha256":  "f0491108b60ec5b5f62475663b0069b063528887036ea870fff8c511d281d543",
+                      "bytes":  835073
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/loss_6_3_760x750.png",
+                      "sha256":  "1006e858dd2d83780de63a374fa97a3260bbf07181dbcc073cb496e6776f131c",
+                      "bytes":  328354
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/result_3_0_2020x1246.png",
+                      "sha256":  "efd151be79ee89452d7933f4e2b37142822b230e43190f2551fac938f668944a",
+                      "bytes":  74198
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/result_3_0_760x750.png",
+                      "sha256":  "3611eb7f074d8f4af39088cdf21cae7b9ac374c9965a27a6192a6f7dd3d18e86",
+                      "bytes":  40882
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/settlement_0_3_2020x1246.png",
+                      "sha256":  "91d3a50371d8eaf9b22f20f847aa2a71005ac9709b20bf3f0ca56647ad4f7d59",
+                      "bytes":  46103
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/settlement_0_3_760x750.png",
+                      "sha256":  "ae9d16a2902cec9c815adebf36e373106cc7fd94b872d484c18b4cc2edc89cc6",
+                      "bytes":  37550
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/start_7_3_2020x1246.png",
+                      "sha256":  "942b62ca486968095749c709c4ba60637d381956684bf2c519f3834f31f015ff",
+                      "bytes":  814319
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/start_7_3_760x750.png",
+                      "sha256":  "9e119c4d3804818e57fef7f137632ad775331579154d3795a121dfb67252109a",
+                      "bytes":  318546
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/win_6_2_2020x1246.png",
+                      "sha256":  "ab880608b2e0c79cc5bc23f4f62fe0f9d1e10297b5ce0a54ff0fe487cf8a9e2f",
+                      "bytes":  831323
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/captures/win_6_2_760x750.png",
+                      "sha256":  "bcf4546c628afc19f8d3c46bdee0151e0ccc5974d1f9788308fc765654108367",
+                      "bytes":  328435
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/final_checks.txt",
+                      "sha256":  "383e14e88ee0a33fe2c78bcc6e8efa3a5da70b6ea10f7f59a159e1ff4c717cb9",
+                      "bytes":  580
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/focused_green.txt",
+                      "sha256":  "58d0654e1947b0ad53776ec2195426726fe25cae60fcb6bab750d06ddbab9ed9",
+                      "bytes":  1196
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/headless_load.txt",
+                      "sha256":  "9116e2c6338d5960cbf026faa4cf45f28248b308d91e1bf52e357a7d408c4d97",
+                      "bytes":  361
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/legacy_body_identity.txt",
+                      "sha256":  "3c881f0a1b37a101f2a98eb69b52575177673a48180f8417fbee91eb0fbde5e4",
+                      "bytes":  598
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/README.md",
+                      "sha256":  "42bb91810a75afc374354a06fd4c23fbd0f8c9d670d2c87dd4e270d13891d54d",
+                      "bytes":  13258
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/regressions.txt",
+                      "sha256":  "fd8d4914f27a10808aadacc22cbce20456edcdf6fe8558de55cbbf7840ccb3b8",
+                      "bytes":  38855
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/reverse_board.txt",
+                      "sha256":  "2c4ad58132fe135711282b80563805105fd883bc7e1c4d6cc6f936f3b7cd2747",
+                      "bytes":  7717
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/reverse_hud.txt",
+                      "sha256":  "8d9d8bfa1853c37f6ccf4d8478d553190b5ab9578cc061f7bad4f4e7ab3f8a3a",
+                      "bytes":  5696
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/vulkan_2020x1246.txt",
+                      "sha256":  "9b5e08fb6e433f6cbdc4636aaf0f101bde10e48ad91bf0927ce9c6eae428d864",
+                      "bytes":  2058
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/vulkan_760x750.txt",
+                      "sha256":  "22e0548690653428785f6e8d437d80f3b04111276bf8293da73e75cee83102f1",
+                      "bytes":  2034
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/warnings.txt",
+                      "sha256":  "c01e5ad4bbb7438c8455ba539f8ab469a42579dbdab19e3df55681b3cef76e11",
+                      "bytes":  463
+                  },
+                  {
+                      "path":  "docs/qa_evidence/ember_batch3_20260909/warnings_qa_final.txt",
+                      "sha256":  "3b23a0cd7e37ba8e94fd571f2599f1a18f6dcd224e8b317f3399e724de769a14",
+                      "bytes":  459
+                  },
+                  {
+                      "path":  "godot/scripts/core/defeat_settlement_screen.gd",
+                      "sha256":  "8814065c09c639e16172189eec83d3b8d4b6f32358a317785927fe228ca7fdee",
+                      "bytes":  21817
+                  },
+                  {
+                      "path":  "godot/scripts/core/match_score_event_controller.gd",
+                      "sha256":  "6abb0d6cf198991ea2b7c536fd37892a11c9bfc01954098177d8ce3ef2ba8103",
+                      "bytes":  32890
+                  },
+                  {
+                      "path":  "godot/scripts/core/stage_clear_result_runtime_context_data.gd",
+                      "sha256":  "e79d94e9f70e4c6b681ba16dccf96b693d21cfb52b8ec86166e58a873c61d663",
+                      "bytes":  5038
+                  },
+                  {
+                      "path":  "godot/scripts/core/stage_clear_result_show_state_data.gd",
+                      "sha256":  "f85eeacdc808dadd6764f4921c41abffd22d4e2e2ecd8b9f8e0ee2d57bab7eb2",
+                      "bytes":  3735
+                  },
+                  {
+                      "path":  "godot/scripts/hud/ember_score_display.gd",
+                      "sha256":  "750221a88cf4cc0587bafb7cf043154365f05bf94527c2c4faa80fbf021e10b2",
+                      "bytes":  1029
+                  },
+                  {
+                      "path":  "godot/scripts/hud/scoreboard_overlay_renderer.gd",
+                      "sha256":  "c200163c16d901afa38aeb3ba11761fc9843984ba7e142c71aa84b6bb0eff2c6",
+                      "bytes":  22346
+                  },
+                  {
+                      "path":  "godot/scripts/hud/scoreboard_state.gd",
+                      "sha256":  "f04102153137efdb5834b50d912766ebad63622659a86a1d46ee88068ca4d018",
+                      "bytes":  12466
+                  },
+                  {
+                      "path":  "godot/scripts/hud/stage1_pillar_ui_renderer.gd",
+                      "sha256":  "838a47b74fde12e919faa6fa0f6395a91797fc9059191491d745d027c7db214b",
+                      "bytes":  47034
+                  },
+                  {
+                      "path":  "godot/scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd",
+                      "sha256":  "5d7e722f4aa881eb6a6d280cf40b303a67dfd411d089605a65b310436ad9115c",
+                      "bytes":  48342
+                  },
+                  {
+                      "path":  "godot/scripts/stages/stage1/stage1_top_mini_scoreboard_scene_drawer.gd",
+                      "sha256":  "aceb843af0ea7fd8d5b23d754f36095deb138903d535bae82c2193bf6718b5e3",
+                      "bytes":  3379
+                  },
+                  {
+                      "path":  "godot/scripts/tower_ascent/tower_ascent_flow_economy_progress.gd",
+                      "sha256":  "9765345d382edb50f820ae98c57d75dc921f2efb289d7f8c482e40c5c29c88a7",
+                      "bytes":  63960
+                  },
+                  {
+                      "path":  "godot/scripts/ui/stage_clear_result_scroll_content_draw_helper.gd",
+                      "sha256":  "286be51a17a99efaf144bcbb8a632b625643814b55665e19aae20a6e0ed3f7b4",
+                      "bytes":  11434
+                  },
+                  {
+                      "path":  "godot/tests/ember_scoreboard_currency_smoke.gd",
+                      "sha256":  "b21ca27cd52b0342f8a883b2075f50b03e48967626f8e166034f194c0d8252ac",
+                      "bytes":  8614
+                  },
+                  {
+                      "path":  "godot/tests/support/ember_scoreboard_currency_fixture.gd",
+                      "sha256":  "b6f8d143d73ee8d21fb43625b61513b2bb2a9719f254408e745d99cae710411e",
+                      "bytes":  2256
+                  },
+                  {
+                      "path":  "godot/tools/ember_scoreboard_currency_visual_qa.gd",
+                      "sha256":  "bd7ce0696ce1cf72619a709a8d7abfcf7cfefeaf80732859f2916c247caf1bf7",
+                      "bytes":  6945
+                  },
+                  {
+                      "path":  "godot/tools/run_ember_scoreboard_currency_visual_qa.ps1",
+                      "sha256":  "5fae098f3b9c7b6f12fb96c8e95a1f595356f69d0e5d132ecac35d7cc6d3712e",
+                      "bytes":  2203
+                  },
+                  {
+                      "path":  "godot/tools/run_pre_push_checks.ps1",
+                      "sha256":  "6b5faa05fe25694a9c14c4e01b8b8482004bf0a970a8e868a86c386a07b64070",
+                      "bytes":  33420
+                  }
+              ]
+}

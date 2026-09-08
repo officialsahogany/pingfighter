@@ -36,6 +36,9 @@ static func build_show_state(
 	if bool(snapshot.get("ember_mode", false)):
 		reward_snapshot["ember_mode"] = true
 		reward_snapshot["boss_ember"] = int(snapshot.get("win_goal", 1))
+		# Rating/rewards keep their cumulative inputs; only visible numbers project life.
+		reward_snapshot["display_player_score"] = int(snapshot.get("display_player_score", player_score))
+		reward_snapshot["display_boss_score"] = int(snapshot.get("display_boss_score", boss_score))
 	return {
 		"shown": true,
 		"player_score": player_score,

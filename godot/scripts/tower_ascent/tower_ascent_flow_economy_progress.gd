@@ -29,6 +29,9 @@ func configure_ember_battle(registry: Object) -> bool:
 		return false
 	score.configure_ember_goal(_run_state.get_ember(), TowerAscentTuning.ember_for_node(node))
 	ember.begin_battle(_run_state, score)
+	var scoreboard: Object = registry.get_instance("scoreboard_state")
+	if scoreboard != null and scoreboard.has_method("sync_score_rules"):
+		scoreboard.sync_score_rules(score, ember)
 	_ember_battle_state = ember
 	return true
 

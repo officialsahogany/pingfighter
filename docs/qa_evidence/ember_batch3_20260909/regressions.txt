@@ -1,0 +1,723 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_fb23_perf_r1_91f719e5e\godot
+Smoke count: 20
+Per-test timeout: 300s
+
+==> res://tests/ingame_gold_hud_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ingame_gold_hud_smoke: ok
+
+==> res://tests/tower_battle_gold_hud_live_sync_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_battle_gold_hud_live_sync_smoke: ok
+
+==> res://tests/tower_currency_display_term_ban_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_currency_display_term_ban_smoke: ok
+
+==> res://tests/ember_run_life_rules_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+EMBER_SEAL default ember flag enabled
+EMBER_SEAL b accepted loss 0 deducts once
+EMBER_SEAL b accepted loss 1 deducts once
+EMBER_SEAL b accepted loss 2 deducts once
+EMBER_SEAL b accepted loss 3 deducts once
+EMBER_SEAL b player score leaves run unchanged 0
+EMBER_SEAL b player score leaves run unchanged 1
+EMBER_SEAL b player score leaves run unchanged 2
+EMBER_SEAL a asymmetric 3:4 victory
+EMBER_SEAL a ember deuce disabled
+EMBER_SEAL k 4 of 7 losses bonus 2
+EMBER_SEAL k entry denominator frozen
+EMBER_SEAL final hold capped 900ms
+EMBER_SEAL missing presentation zero hold
+EMBER_SEAL c second battle carries 3
+EMBER_SEAL c second battle loss carries
+EMBER_SEAL last ember both asymmetric goals
+EMBER_SEAL stutter_f rearm before two ember goal
+EMBER_SEAL stutter_f rearm retains rules
+EMBER_SEAL stutter_f clear target finishes new rule
+EMBER_SEAL a two ember defeat
+EMBER_SEAL n monotone phase 2:0
+EMBER_SEAL n monotone phase 2:1
+EMBER_SEAL n monotone phase 2:2
+EMBER_SEAL n monotone phase 3:0
+EMBER_SEAL n monotone phase 3:1
+EMBER_SEAL n monotone phase 3:2
+EMBER_SEAL n monotone phase 3:3
+EMBER_SEAL n monotone phase 4:0
+EMBER_SEAL n monotone phase 4:1
+EMBER_SEAL n monotone phase 4:2
+EMBER_SEAL n monotone phase 4:3
+EMBER_SEAL n monotone phase 4:4
+EMBER_SEAL n monotone phase 5:0
+EMBER_SEAL n monotone phase 5:1
+EMBER_SEAL n monotone phase 5:2
+EMBER_SEAL n monotone phase 5:3
+EMBER_SEAL n monotone phase 5:4
+EMBER_SEAL n monotone phase 5:5
+EMBER_SEAL n monotone phase 6:0
+EMBER_SEAL n monotone phase 6:1
+EMBER_SEAL n monotone phase 6:2
+EMBER_SEAL n monotone phase 6:3
+EMBER_SEAL n monotone phase 6:4
+EMBER_SEAL n monotone phase 6:5
+EMBER_SEAL n monotone phase 6:6
+EMBER_SEAL n monotone phase 7:0
+EMBER_SEAL n monotone phase 7:1
+EMBER_SEAL n monotone phase 7:2
+EMBER_SEAL n monotone phase 7:3
+EMBER_SEAL n monotone phase 7:4
+EMBER_SEAL n monotone phase 7:5
+EMBER_SEAL n monotone phase 7:6
+EMBER_SEAL n monotone phase 7:7
+EMBER_SEAL k tier 0
+EMBER_SEAL k tier 2
+EMBER_SEAL k tier 3
+EMBER_SEAL k tier 6
+EMBER_SEAL k tier 7
+EMBER_SEAL k rating tiers
+EMBER_SEAL rev1 full draw deps expose active ember owner
+EMBER_SEAL rev1 full draw requests ember exactly once
+EMBER_SEAL rev1 common draw deps expose ember stage=1 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=1 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=1 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=1 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=1 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=1 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=2 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=2 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=2 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=2 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=2 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=2 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=3 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=3 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=3 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=3 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=3 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=3 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=4 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=4 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=4 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=4 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=4 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=4 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=5 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=5 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=5 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=5 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=5 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=5 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=6 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=6 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=6 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=6 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=6 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=6 character=blacksmith
+EMBER_SEAL rev1 common draw deps expose ember stage=7 character=smasher
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=smasher
+EMBER_SEAL rev1 common draw deps expose ember stage=7 character=viper
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=viper
+EMBER_SEAL rev1 common draw deps expose ember stage=7 character=optimus
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=optimus
+EMBER_SEAL rev1 common draw deps expose ember stage=7 character=soldier
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=soldier
+EMBER_SEAL rev1 common draw deps expose ember stage=7 character=blacksmith
+EMBER_SEAL rev1 ember draw/prewarm key equality stage=7 character=blacksmith
+EMBER_SEAL rev1 draw routes and run-owned get_ember_history contract
+EMBER_SEAL e no floor one heal
+EMBER_SEAL e floor two plus two
+EMBER_SEAL e same floor no repeat
+EMBER_SEAL d v11 exact roundtrip
+EMBER_SEAL e restore no repeat
+EMBER_SEAL d v10 migration 7 of 7
+EMBER_SEAL l restored gems zero
+EMBER_SEAL l bundle gems zero
+EMBER_SEAL g purify plus two clamp and gauge
+EMBER_SEAL g mutually exclusive
+EMBER_SEAL g floor five purify plus three
+EMBER_SEAL i shop one ember 1000 gold
+EMBER_SEAL i one purchase per floor
+EMBER_SEAL i full cannot buy
+EMBER_SEAL j capacity only 0
+EMBER_SEAL j no reroll duplicate 0
+EMBER_SEAL j capacity only 1
+EMBER_SEAL j no reroll duplicate 1
+EMBER_SEAL j capacity only 2
+EMBER_SEAL j no reroll duplicate 2
+EMBER_SEAL j capacity only 3
+EMBER_SEAL j no reroll duplicate 3
+EMBER_SEAL j capacity only 4
+EMBER_SEAL j no reroll duplicate 4
+EMBER_SEAL j cap twelve five purchases
+EMBER_SEAL j rollback restores capacity and history
+EMBER_SEAL g seven locale ko
+EMBER_SEAL g seven locale en
+EMBER_SEAL g seven locale zh
+EMBER_SEAL g seven locale ja
+EMBER_SEAL g seven locale es
+EMBER_SEAL g seven locale pt-BR
+EMBER_SEAL g seven locale ru
+EMBER_SEAL f generated map
+EMBER_SEAL f node floor_01_gatekeeper range
+EMBER_SEAL f node floor_01_expansion_route_02_lane_01 range
+EMBER_SEAL f node floor_01_expansion_route_02_lane_03 range
+EMBER_SEAL f node floor_02_gatekeeper range
+EMBER_SEAL f node floor_03_route_01_lane_01 range
+EMBER_SEAL f node floor_03_route_02_lane_03 range
+EMBER_SEAL f node floor_03_gatekeeper range
+EMBER_SEAL f node floor_04_route_01_lane_02 range
+EMBER_SEAL f node floor_04_route_02_lane_01 range
+EMBER_SEAL f node floor_04_gatekeeper range
+EMBER_SEAL f node floor_05_gatekeeper range
+EMBER_SEAL f node floor_06_gatekeeper range
+EMBER_SEAL f node floor_07_gatekeeper range
+EMBER_SEAL f node floor_08_gatekeeper range
+EMBER_SEAL f node floor_09_gatekeeper range
+EMBER_SEAL f node floor_10_gatekeeper range
+EMBER_SEAL f node floor_11_gatekeeper range
+EMBER_SEAL f node floor_12_gatekeeper range
+EMBER_SEAL f seeded node amounts stable
+EMBER_SEAL f ember RNG leaves original map stream unchanged
+EMBER_SEAL f segment floor authoritative
+EMBER_SEAL h pickup 30 percent sample=306/1000
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL h full suppresses ember
+EMBER_SEAL j final card exposure=257/1000
+EMBER_SEAL ember tips ko
+EMBER_SEAL ember tips en
+EMBER_SEAL ember tips zh
+EMBER_SEAL ember tips ja
+EMBER_SEAL ember tips es
+EMBER_SEAL ember tips pt-BR
+EMBER_SEAL ember tips ru
+EMBER_SEAL n phase below 2/3
+EMBER_SEAL n phase crosses 2/3
+EMBER_SEAL n phase below 2/4
+EMBER_SEAL n phase crosses 2/4
+EMBER_SEAL n phase below 2/6
+EMBER_SEAL n phase crosses 2/6
+EMBER_SEAL n phase below 2/7
+EMBER_SEAL n phase crosses 2/7
+EMBER_SEAL n phase below 3/3
+EMBER_SEAL n phase crosses 3/3
+EMBER_SEAL n phase below 3/4
+EMBER_SEAL n phase crosses 3/4
+EMBER_SEAL n phase below 3/6
+EMBER_SEAL n phase crosses 3/6
+EMBER_SEAL n phase below 3/7
+EMBER_SEAL n phase crosses 3/7
+EMBER_SEAL n phase below 4/3
+EMBER_SEAL n phase crosses 4/3
+EMBER_SEAL n phase below 4/4
+EMBER_SEAL n phase crosses 4/4
+EMBER_SEAL n phase below 4/6
+EMBER_SEAL n phase crosses 4/6
+EMBER_SEAL n phase below 4/7
+EMBER_SEAL n phase crosses 4/7
+EMBER_SEAL n phase below 5/3
+EMBER_SEAL n phase crosses 5/3
+EMBER_SEAL n phase below 5/4
+EMBER_SEAL n phase crosses 5/4
+EMBER_SEAL n phase below 5/6
+EMBER_SEAL n phase crosses 5/6
+EMBER_SEAL n phase below 5/7
+EMBER_SEAL n phase crosses 5/7
+EMBER_SEAL n phase below 6/3
+EMBER_SEAL n phase crosses 6/3
+EMBER_SEAL n phase below 6/4
+EMBER_SEAL n phase crosses 6/4
+EMBER_SEAL n phase below 6/6
+EMBER_SEAL n phase crosses 6/6
+EMBER_SEAL n phase below 6/7
+EMBER_SEAL n phase crosses 6/7
+EMBER_SEAL n phase below 7/3
+EMBER_SEAL n phase crosses 7/3
+EMBER_SEAL n phase below 7/4
+EMBER_SEAL n phase crosses 7/4
+EMBER_SEAL n phase below 7/6
+EMBER_SEAL n phase crosses 7/6
+EMBER_SEAL n phase below 7/7
+EMBER_SEAL n phase crosses 7/7
+EMBER_SEAL production combat prepared
+EMBER_SEAL production ember configured
+EMBER_SEAL production 3:4 victory enters reward cards
+EMBER_SEAL production loss carry and clear bonus two
+EMBER_SEAL production capacity transaction debits two
+EMBER_SEAL production refreshed board cannot repeat capacity
+EMBER_SEAL production input router cards to next route
+EMBER_SEAL p run economy serialization retains ember fields
+EMBER_SEAL p ROUTE_AIM is not a stable save boundary
+EMBER_SEAL production floor two target exists
+EMBER_SEAL production confirmed arrival heals once
+EMBER_SEAL production transition reset installs carried goals
+EMBER_SEAL p floor history serialized in run economy
+EMBER_SEAL p restored arrival cannot pay twice
+EMBER_SEAL j production debit failure rolls capacity history and balance back
+EMBER_SEAL deuce entry absent at actual six-six ember boundary
+EMBER_SEAL n production ball stakes both last ember
+EMBER_SEAL n production ball stakes asymmetric match point
+EMBER_SEAL b cancelled foul leaves run and score unchanged
+EMBER_SEAL b cancelled lethal revival retains confirmed losses and run
+EMBER_SEAL n production phase below fraction after first of three
+EMBER_SEAL n production map and awakening cross fraction at second of three
+EMBER_SEAL n production crisis ignores raw six in ember mode
+EMBER_SEAL n production crisis consumes last ember both
+EMBER_SEAL g production rest action renamed ko
+EMBER_SEAL production ember footer ko
+EMBER_SEAL g production rest action renamed en
+EMBER_SEAL production ember footer en
+EMBER_SEAL g production rest action renamed zh
+EMBER_SEAL production ember footer zh
+EMBER_SEAL g production rest action renamed ja
+EMBER_SEAL production ember footer ja
+EMBER_SEAL g production rest action renamed es
+EMBER_SEAL production ember footer es
+EMBER_SEAL g production rest action renamed pt-BR
+EMBER_SEAL production ember footer pt-BR
+EMBER_SEAL g production rest action renamed ru
+EMBER_SEAL production ember footer ru
+EMBER_SEAL terminal phase production final score stage=2 variant=arachne
+EMBER_SEAL terminal phase reaches live effects context stage=2
+EMBER_SEAL terminal variants cannot launch at scoreboard reset arachne
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=2 variant=molewang
+EMBER_SEAL terminal phase reaches live effects context stage=2
+EMBER_SEAL terminal variants cannot launch at scoreboard reset molewang
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=2 variant=cheongringwi
+EMBER_SEAL terminal phase reaches live effects context stage=2
+EMBER_SEAL terminal Cheongringwi suppresses crisis and cannon even when enraged
+EMBER_SEAL terminal variants cannot launch at scoreboard reset cheongringwi
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL two-ember first point can start Kuromi before terminal score
+EMBER_SEAL terminal phase production final score stage=3 variant=yeonmyo
+EMBER_SEAL terminal phase reaches live effects context stage=3
+EMBER_SEAL terminal variants cannot launch at scoreboard reset yeonmyo
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL two-ember first point can start Kuromi before terminal score
+EMBER_SEAL terminal phase production final score stage=3 variant=alice
+EMBER_SEAL terminal phase reaches live effects context stage=3
+EMBER_SEAL terminal variants cannot launch at scoreboard reset alice
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL two-ember first point can start Kuromi before terminal score
+EMBER_SEAL terminal phase production final score stage=3 variant=teddy_bear
+EMBER_SEAL terminal phase reaches live effects context stage=3
+EMBER_SEAL terminal variants cannot launch at scoreboard reset teddy_bear
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=4 variant=default
+EMBER_SEAL terminal phase reaches live effects context stage=4
+EMBER_SEAL terminal variants cannot launch at scoreboard reset default
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=6 variant=default
+EMBER_SEAL terminal phase reaches live effects context stage=6
+EMBER_SEAL terminal variants cannot launch at scoreboard reset default
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=7 variant=default
+EMBER_SEAL terminal phase reaches live effects context stage=7
+EMBER_SEAL terminal variants cannot launch at scoreboard reset default
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL terminal phase production final score stage=8 variant=default
+EMBER_SEAL terminal phase reaches live effects context stage=8
+EMBER_SEAL terminal variants cannot launch at scoreboard reset default
+EMBER_SEAL terminal Ponk has no map or illusion reservation
+EMBER_SEAL terminal shield has no pending phase or blocks
+EMBER_SEAL terminal Akamu cannot start delayed intro
+EMBER_SEAL terminal Kuromi cannot newly awaken including forced update
+EMBER_SEAL terminal Minotaur retains inactive phase policy
+EMBER_SEAL terminal two-ember score opens production result show state
+EMBER_SEAL terminal production result has no pending phase or active phase FX
+EMBER_SEAL terminal result to next battle clears phase state
+EMBER_SEAL nonterminal phase still reserves arachne
+EMBER_SEAL nonterminal phase still reserves molewang
+EMBER_SEAL first of two Ponk points reserves map phase
+EMBER_SEAL terminal Ponk clears earlier unconsumed map reservation
+EMBER_PHASE terminal_score_to_result_to_next=10 effect_context=1 result_show_owner=1 next_reset_owner=1 nonterminal_con
+trols=3
+EMBER_SEAL m off legacy gems
+EMBER_SEAL m legacy seven goal 0
+EMBER_SEAL m legacy seven goal 1
+EMBER_SEAL m legacy seven goal 2
+EMBER_SEAL m legacy seven goal 3
+EMBER_SEAL m legacy seven goal 4
+EMBER_SEAL m legacy seven goal 5
+EMBER_SEAL m legacy seven goal 6
+EMBER_SEAL m legacy deuce eight
+EMBER_SEAL m legacy deuce nine
+EMBER_SEAL m legacy ladder cap ten
+ember_run_life_rules_smoke: ok
+
+==> res://tests/ember_round_presentation_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ember_round_presentation_smoke: 174 checks
+ember_round_presentation_smoke: battle_overlay_usec_before = 0.3
+ember_round_presentation_smoke: battle_overlay_usec_after = 81.8
+ember_round_presentation_smoke: battle_overlay_usec_delta = 81.5
+ember_round_presentation_smoke: map_layer_usec_before = 0.1
+ember_round_presentation_smoke: map_layer_usec_after = 243.8
+ember_round_presentation_smoke: map_layer_usec_delta = 243.7
+ember_round_presentation_smoke: battle_frames = 123
+ember_round_presentation_smoke: map_frames = 123
+ember_round_presentation_smoke: ok
+
+==> res://tests/match_score_event_controller_smoke.gd
+
+FAILED: res://tests/match_score_event_controller_smoke.gd
+  res://tests/match_score_event_controller_smoke.gd timed out after 300s
+
+==> res://tests/stage_clear_result_runtime_context_handler_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage_clear_result_runtime_context_handler_smoke: ok
+
+==> res://tests/stage_clear_result_show_flow_handler_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SCRIPT ERROR: Invalid call. Nonexistent function 'get_instance' in base 'RefCounted (FakeRegistry)'.
+   at: build_show_state (res://scripts/core/stage_clear_result_show_state_data.gd:20)
+   GDScript backtrace (most recent call first):
+       [0] build_show_state (res://scripts/core/stage_clear_result_show_state_data.gd:20)
+       [1] build_show_state (res://scripts/core/stage_clear_result_show_flow_handler.gd:20)
+       [2] _verify_player_win_builds_show_state (res://tests/stage_clear_result_show_flow_handler_smoke.gd:187)
+       [3] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:162)
+SCRIPT ERROR: Invalid call. Nonexistent function 'get_instance' in base 'RefCounted (FakeRegistry)'.
+   at: build_show_state (res://scripts/core/stage_clear_result_show_state_data.gd:20)
+   GDScript backtrace (most recent call first):
+       [0] build_show_state (res://scripts/core/stage_clear_result_show_state_data.gd:20)
+       [1] build_show_state (res://scripts/core/stage_clear_result_show_flow_handler.gd:20)
+       [2] build_show_state_from_screen (res://scripts/core/stage_clear_result_show_screen_data.gd:16)
+       [3] show_from_screen (res://scripts/core/stage_clear_result_show_flow_handler.gd:45)
+       [4] _verify_screen_adapter_applies_show_and_spawn_state (res://tests/stage_clear_result_show_flow_handler_smoke.
+gd:246)
+       [5] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:163)
+SCRIPT ERROR: Invalid call. Nonexistent function 'get_instance' in base 'RefCounted (FakeRegistry)'.
+   at: build_show_state (res://scripts/core/stage_clear_result_show_state_data.gd:20)
+   GDScript backtrace (most recent call first):
+       [0] build_show_state (res://scripts/core/stage_clear_result_show_state_data.gd:20)
+       [1] build_show_state (res://scripts/core/stage_clear_result_show_flow_handler.gd:20)
+       [2] build_show_state_from_screen (res://scripts/core/stage_clear_result_show_screen_data.gd:16)
+       [3] show_from_screen (res://scripts/core/stage_clear_result_show_flow_handler.gd:45)
+       [4] _verify_screen_adapter_ignores_boss_wins (res://tests/stage_clear_result_show_flow_handler_smoke.gd:295)
+       [5] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:164)
+SCRIPT ERROR: Invalid call. Nonexistent function 'get_instance' in base 'RefCounted (FakeRegistry)'.
+   at: build_show_state (res://scripts/core/stage_clear_result_show_state_data.gd:20)
+   GDScript backtrace (most recent call first):
+       [0] build_show_state (res://scripts/core/stage_clear_result_show_state_data.gd:20)
+       [1] build_show_state (res://scripts/core/stage_clear_result_show_flow_handler.gd:20)
+       [2] _verify_boss_win_is_ignored (res://tests/stage_clear_result_show_flow_handler_smoke.gd:313)
+       [3] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:165)
+ERROR: show flow should open for a player win
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should expose player score
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should expose boss score
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should expose current stage
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should preserve pending owner
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should preserve pending registry
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should build stage reward snapshot
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should pass stage-start snapshot
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should activate the result screen
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should begin in pending-spawn state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should query score and stage through runtime context
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should reset stage-specific result state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should build one stage reward snapshot
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should reset reward grant state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should reset plaza progress state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should reset starpoint choice state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should return applied spawn state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should apply show state through the screen state handler
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should apply spawn state through the screen state handler
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should pass current stage into show state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should pass stage-start snapshot into show state
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should start scene spawn from the screen
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should pass starpoint reward delay to spawn flow
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should pass the screen reset callback to spawn flow
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should reset show-time handlers
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: screen show adapter should reset starpoint state with the current scene
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+ERROR: show flow should ignore boss wins
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/stage_clear_result_show_flow_handler_smoke.gd:173)
+
+FAILED: res://tests/stage_clear_result_show_flow_handler_smoke.gd
+  res://tests/stage_clear_result_show_flow_handler_smoke.gd failed with exit code 1
+
+==> res://tests/stage_clear_result_scroll_content_draw_helper_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage_clear_result_scroll_content_draw_helper_smoke: ok
+
+==> res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: scoreboard should preserve the live selected character name
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+ERROR: scoreboard should replace a legacy class label with the character name
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+ERROR: scoreboard must show Han Miryang instead of the Hwangyeok class name
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+ERROR: battle core prewarm must include the round-result high-resolution brush atlas
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+ERROR: smasher battle prewarm should include its scoreboard portrait
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+ERROR: soldier battle prewarm should include its scoreboard portrait
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+ERROR: blacksmith battle prewarm should include its scoreboard portrait
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+ERROR: optimus battle prewarm should include its scoreboard portrait
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+ERROR: viper battle prewarm should include its scoreboard portrait
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd:40)
+
+FAILED: res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd
+  res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd failed with exit code 1
+
+==> res://tests/scoreboard_led_digits_cache_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+scoreboard_led_digits_cache_smoke: ok
+
+==> res://tests/scoreboard_led_digits_visual_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+scoreboard_led_digits_visual_smoke: ok
+
+==> res://tests/scoreboard_mini_deuce_flame_polygon_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+scoreboard_mini_deuce_flame_polygon_smoke: ok
+
+==> res://tests/scoreboard_overlay_renderer_budget_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+scoreboard_overlay_renderer_budget_smoke: ok
+
+==> res://tests/scoreboard_result_focus_side_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+scoreboard_result_focus_side_smoke: ok
+
+==> res://tests/scoreboard_state_timing_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+scoreboard_state_timing_smoke: ok
+
+==> res://tests/scoreboard_top_mini_hwangyeok_restyle_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+scoreboard_top_mini_hwangyeok_restyle_smoke: ok
+
+==> res://tests/scoreboard_top_mini_retained_host_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+scoreboard_top_mini_retained_host_smoke: ok
+
+==> res://tests/scoreboard_top_mini_stakes_director_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+scoreboard_top_mini_stakes_director_smoke: ok
+
+==> res://tests/scoreboard_update_driver_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+scoreboard_update_driver_smoke: ok
+
+Smoke summary: PASS=17 FAIL=3 TOTAL=20
+Failed smoke tests:
+  - res://tests/match_score_event_controller_smoke.gd: res://tests/match_score_event_controller_smoke.gd timed out afte
+r 300s
+  - res://tests/stage_clear_result_show_flow_handler_smoke.gd: res://tests/stage_clear_result_show_flow_handler_smoke.g
+d failed with exit code 1
+  - res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd: res://tests/scoreboard_hwangyeokjeon_scroll_smoke.gd failed w
+ith exit code 1
