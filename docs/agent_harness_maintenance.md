@@ -60,6 +60,17 @@ current instructions.
   whose mutation can invalidate the verifier.
 - CI and pre-push checks that claim lockstep must call the same regression
   policies; a green focused lane does not prove the nightly suite completed.
+- `godot/tools/verify_focused_smoke_inventory.ps1` reads both focused lists
+  and every registered test path from one immutable Git tree. Local untracked
+  tests cannot satisfy this check. CI and pre-push run its fixture regression;
+  nightly checks its pinned revision before materializing the snapshot.
+  The same tree's `godot/tools/focused_smoke_inventory_allowlist.txt` records
+  exact deferred paths with an owner batch and reentry condition. Keep both
+  focused references: `ALLOWED` means deferred coverage; `NEW` missing paths
+  are RED. A restored test or removed reference makes its entry `STALE`/RED;
+  remove that entry when the verified owner/test landing restores coverage.
+  `-AllowlistOverride` is an explicit, logged pre-landing review option only;
+  normal gates never read a dirty or untracked local allowlist implicitly.
 - Stage tracked callers and every newly referenced untracked script, policy,
   workflow, manifest, rule, and fixture atomically. A local GREEN with an
   omitted untracked dependency is not a deliverable commit.
@@ -68,10 +79,10 @@ current instructions.
   preserve all selected paths and the original parser include list. Its gate
   regression must exercise multiple parts and reject a missing member from
   the last dependency, rather than truncating the export to fit a command line.
-- The current smoke runner still aborts on the first genuine failing test. Until
-  a separate continue-and-aggregate slice is implemented and sealed, nightly
-  RED proves only the tests reached before that first failure; it does not prove
-  full-suite coverage.
+- The smoke runner continues through individual failures and reports
+  `Smoke summary: PASS=... FAIL=... TOTAL=...`. A gate failure before that
+  runner starts proves no full-suite execution; require the terminal summary,
+  selected revision, and wrapper exit before reporting nightly coverage.
 - A credential gate must scan tracked files plus the exact ignored project MCP
   configs, match Context7/AutoSprite/provider-key and signed-URL forms, and emit
   only path plus rule ID. Enable it only after provider revocation and local

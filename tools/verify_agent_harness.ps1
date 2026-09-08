@@ -479,7 +479,7 @@ foreach ($maintenanceMarker in @(
     "## Backfill and graduation",
     "## Compaction and archive recovery",
     "omitted untracked dependency",
-    "aborts on the first genuine failing test"
+    "continues through individual failures"
 )) {
     if (-not $harnessMaintenanceText.Contains($maintenanceMarker)) {
         $failures.Add("harness maintenance doc is missing a standing section: $maintenanceMarker")
@@ -799,6 +799,30 @@ if ($workflowFocusedBlock.Success -and $prePushFocusedBlock.Success) {
         }
     }
 }
+foreach ($inventoryRoute in @(
+    @{ Name = 'CI inventory regression'; Text = $workflowText; Call = 'run: .\godot\tools\tests\verify_focused_smoke_inventory.ps1' },
+    @{ Name = 'CI committed inventory'; Text = $workflowText; Call = 'run: .\godot\tools\verify_focused_smoke_inventory.ps1' },
+    @{ Name = 'pre-push inventory regression'; Text = $prePushText; Call = '& (Join-Path $tools "tests\verify_focused_smoke_inventory.ps1")' },
+    @{ Name = 'pre-push committed inventory'; Text = $prePushText; Call = '& (Join-Path $tools "verify_focused_smoke_inventory.ps1")' },
+    @{ Name = 'nightly committed inventory'; Text = $nightlySmokeText; Call = '& (Join-Path $tools "verify_focused_smoke_inventory.ps1") `' }
+)) {
+    if ([regex]::Matches($inventoryRoute.Text, '(?m)^[ \t]*' + [regex]::Escape($inventoryRoute.Call) + '[ \t]*\r?$').Count -ne 1) {
+        $failures.Add("Missing or duplicated focused inventory route: $($inventoryRoute.Name)")
+    }
+}
+foreach ($inventoryInput in @('godot/tools/verify_focused_smoke_inventory.ps1',
+    'godot/tools/tests/verify_focused_smoke_inventory.ps1', 'godot/tools/focused_smoke_inventory_allowlist.txt')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot $inventoryInput) -PathType Leaf)) {
+        $failures.Add("Missing focused inventory owner: $inventoryInput")
+    }
+    if ([regex]::Matches($harnessWorkflowText, [regex]::Escape('"' + $inventoryInput + '"')).Count -ne 2) {
+        $failures.Add("Focused inventory input must trigger both push and PR: $inventoryInput")
+    }
+}
+if (-not $nightlySmokeText.Contains('-RepoRoot $repositoryRoot -Treeish $headForSummary') -or
+    $nightlySmokeText.IndexOf('verify_focused_smoke_inventory.ps1') -gt $nightlySmokeText.IndexOf('$stage = "fingerprint"')) {
+    $failures.Add('Nightly must verify its pinned focused inventory before snapshot preparation')
+}
 $workflowNightlyPattern = '(?m)^[ \t]*\.\\tools\\verify_nightly_smoke_status\.ps1[ \t]*\r?$'
 $workflowSmokePattern = '(?m)^[ \t]*\.\\tools\\run_smoke_tests\.ps1[ \t]+-GodotExe[^\r\n]*\r?$'
 $workflowNightlyMatches = [regex]::Matches($workflowText, $workflowNightlyPattern)
@@ -1038,6 +1062,25 @@ try {
 }
 catch {
     $failures.Add("interactive-play validation guard regression failed: $($_.Exception.Message)")
+}
+
+foreach ($storageInput in @(
+    'godot/tools/nightly_snapshot_cache.ps1', 'godot/tools/agent_storage_budget.ps1',
+    'godot/tools/estimate_agent_checkout.py',
+    'godot/tools/tests/verify_nightly_snapshot_unique_backing.ps1', 'tools/audit_godot_cache.py',
+    'tools/clear_verified_godot_cache.ps1', 'tools/agent_worktree_lifecycle.ps1', 'tools/remove_completed_agent_worktree.ps1',
+    'tools/verify_storage_cleanup.ps1', 'tools/verify_agent_storage_budget.ps1'
+)) {
+    if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot $storageInput) -PathType Leaf)) {
+        $failures.Add("Missing storage lifecycle owner: $storageInput")
+    }
+    if ([regex]::Matches($harnessWorkflowText, [regex]::Escape('"' + $storageInput + '"')).Count -ne 2) {
+        $failures.Add("Storage lifecycle input must trigger both push and PR: $storageInput")
+    }
+}
+if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot 'docs/agent_storage_lifecycle.md')) -or
+    -not (Read-Utf8Text 'docs/agent_operating_posture.md').Contains('docs/agent_storage_lifecycle.md')) {
+    $failures.Add('Storage lifecycle policy has no active owner route')
 }
 
 try {

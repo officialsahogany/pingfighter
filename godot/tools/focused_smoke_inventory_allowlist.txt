@@ -1,0 +1,18 @@
+# K1 disposition, 2026-09-09: retain both CI/pre-push references to these seven
+# exact missing tests until their production owners and assets land together.
+# Format: repo_path|owner_batch|reentry_condition
+# ALLOWED is deferred coverage, never a smoke PASS. No globs or directory rules.
+# A restored test or deleted focused reference makes this entry STALE/RED.
+# Remove the entry in the same landing that restores the verified test.
+# character_select_live2d_touch_cursor_smoke.gd is NOT allowed: control tower
+# owns its separate K1 landing. Any other missing test remains NEW/RED.
+# Owner grouping and dependency evidence: K1 control-tower disposition and
+# docs/astra_harness_compatibility_audit_20260908.md section 7.
+
+godot/tests/battle_fx_map_boundary_smoke.gd|Z2R core detached FX map-boundary batch|Land BattleDetachedFxHostRegistry.find_host, suspend/resume, matching boundary/reset consumers and battle_fx_legacy_host_inventory.json; pass the production-path smoke and reverse cleanup leg, then land the smoke and remove this entry together.
+godot/tests/battle_fx_scope_contract_smoke.gd|FX scope and host lifecycle batch (K1-2 follow-up)|Land battle_field_fx_scope.gd, battle_field_fx_host.gd and battle_fx_legacy_host_inventory.json with every production consumer and preserve the reviewed type fix; pass the scope lifecycle smoke and reverse leg, then land the smoke and remove this entry together.
+godot/tests/mika_hanmiryang_fullmotion_runtime_smoke.gd|Han Miryang Live2D edge-stabilization batch|Land character_live2d_outer_haze_draw.gd, matching preview/screen consumers, v47 idle and accepted click/chest assets with 97-frame motion configuration; pass the fullmotion smoke and visual gates, then land the smoke and remove this entry together.
+godot/tests/mika_hanmiryang_max_idle_runtime_smoke.gd|Han Miryang Live2D edge-stabilization batch|Land character_live2d_outer_haze_draw.gd, v47 idle assets, preview consumers and 97-frame idle configuration; pass the max-idle smoke and visual gates, then land the smoke and remove this entry together.
+godot/tests/serin_chest_click_runtime_smoke.gd|Serin Live2D motion promotion batch|Land v12 chest assets, v11 comparison fixtures and matching chest-click/click/idle configuration with preview consumers; pass the chest-click smoke and visual gates, then land the smoke and remove this entry together.
+godot/tests/serin_click_runtime_smoke.gd|Serin Live2D motion promotion batch|Land v4 click configuration and consumers with the v12 chest dependency referenced by this test; pass the click smoke and visual gates, then land the smoke and remove this entry together.
+godot/tests/serin_max_idle_runtime_smoke.gd|Serin Live2D motion promotion batch|Land the v5 idle 97-frame/four-page configuration and preview/prewarm consumers matching the tracked PNG/import set; pass the max-idle smoke and visual gates, then land the smoke and remove this entry together.

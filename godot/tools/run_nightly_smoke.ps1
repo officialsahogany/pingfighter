@@ -45,6 +45,10 @@
 
 .PARAMETER SnapshotStorageRoot
     Backing parent. Default: LingpiaNightlySmoke on the repository drive.
+
+.PARAMETER CacheSourceProjectPath
+    Optional existing Godot project to read compatible imported artifacts from.
+    Defaults to the source checkout. This donor is never modified by this runner.
 #>
 param(
     [string]$GodotExe = "",
@@ -60,6 +64,9 @@ param(
     [int]$FingerprintTimeoutSec = 600,
     [string]$SnapshotRoot = "",
     [string]$SnapshotStorageRoot = "",
+    [string]$CacheSourceProjectPath = "",
+    [ValidateRange(0, 10000)]
+    [double]$SnapshotReserveGiB = 80,
     [ValidateRange(1, 300)]
     [int]$ExportBudgetSec = 300,
     [string]$ExportTemplateRoot = ""
@@ -70,6 +77,7 @@ $tools = $PSScriptRoot
 
 . (Join-Path $tools "nightly_smoke_result_policy.ps1")
 . (Join-Path $tools "nightly_snapshot_cache.ps1")
+. (Join-Path $tools "agent_storage_budget.ps1")
 . (Join-Path $tools "assert_no_interactive_godot_game.ps1")
 . (Join-Path $tools "release_export_gate.ps1")
 
@@ -225,6 +233,45 @@ function Invoke-NightlyGitCommand {
     }
 }
 
+function Assert-NightlySnapshotPhysicalPath {
+    param([string]$Path)
+    $current = [IO.Path]::GetFullPath($Path)
+    while ($current) {
+        if ((Test-Path -LiteralPath $current) -and
+            ((Get-Item -LiteralPath $current -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+            throw "Nightly snapshot physical path contains a reparse point: $current"
+        }
+        $parent = Split-Path $current -Parent
+        if ($parent -eq $current) { break }
+        $current = $parent
+    }
+}
+
+function Resolve-NightlyCacheSourceProject {
+    param([string]$DefaultProjectPath, [string]$CacheSourceProjectPath,
+        [string]$SnapshotRoot, [string]$SnapshotStorageRoot)
+    $source = $DefaultProjectPath
+    if (-not [string]::IsNullOrWhiteSpace($CacheSourceProjectPath)) {
+        $source = [IO.Path]::GetFullPath($CacheSourceProjectPath).TrimEnd('\', '/')
+        Assert-NightlySnapshotPhysicalPath -Path $source
+        Assert-NightlySnapshotPhysicalPath -Path (Join-Path $source '.godot\imported')
+        if (-not (Test-Path -LiteralPath (Join-Path $source 'project.godot') -PathType Leaf) -or
+            -not (Test-Path -LiteralPath (Join-Path $source '.godot\imported') -PathType Container)) {
+            throw 'Explicit cache donor must be a Godot project with an existing imported cache'
+        }
+    }
+    $source = [IO.Path]::GetFullPath($source).TrimEnd('\', '/')
+    foreach ($destination in @($SnapshotRoot, $SnapshotStorageRoot)) {
+        $destination = [IO.Path]::GetFullPath($destination).TrimEnd('\', '/')
+        if ($source.Equals($destination, [StringComparison]::OrdinalIgnoreCase) -or
+            $source.StartsWith($destination + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase) -or
+            $destination.StartsWith($source + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'Cache donor must be outside nightly snapshot cleanup roots'
+        }
+    }
+    return $source
+}
+
 function Reset-NightlySnapshot {
     param(
         [Parameter(Mandatory = $true)]
@@ -236,9 +283,15 @@ function Reset-NightlySnapshot {
         [Parameter(Mandatory = $true)]
         [string]$SnapshotBackingPath,
         [Parameter(Mandatory = $true)]
-        [string]$CacheBackingPath
+        [string]$CacheBackingPath,
+        [long]$EstimatedCheckoutBytes = 0,
+        [string]$SourceImportedPath = '',
+        [double]$ReserveGiB = 0
     )
 
+    Assert-NightlySnapshotPhysicalPath -Path $SnapshotRoot
+    Assert-NightlySnapshotPhysicalPath -Path $SnapshotBackingPath
+    Assert-NightlySnapshotPhysicalPath -Path $CacheBackingPath
     New-Item -ItemType Directory -Force -Path $SnapshotRoot | Out-Null
     $snapshotPath = Assert-NightlySnapshotPath `
         -SnapshotRoot $SnapshotRoot `
@@ -354,15 +407,24 @@ function Reset-NightlySnapshot {
         Write-NightlyLog "WARN snapshot-unregistered: $activeSnapshotBackingFull"
     }
 
-    $activeSnapshotCachePath = Join-Path $activeSnapshotBackingFull ".godot"
-    $snapshotCachePath = Join-Path $snapshotBackingFull ".godot"
-    $legacyCachePath = Join-Path $snapshotPath ".godot"
+    Assert-NightlySnapshotPhysicalPath -Path (Join-Path $activeSnapshotBackingFull "godot")
+    $activeSnapshotCachePath = Join-Path $activeSnapshotBackingFull "godot\.godot"
+    $snapshotCachePath = Join-Path $snapshotBackingFull "godot\.godot"
+    $legacyCachePath = Join-Path $snapshotPath "godot\.godot"
     $cacheCandidates = @()
-    if (Test-Path -LiteralPath $activeSnapshotCachePath) {
-        $cacheCandidates += $activeSnapshotCachePath
+    $possibleCaches = @($activeSnapshotCachePath, (Join-Path $activeSnapshotBackingFull ".godot"))
+    if (-not $logicalSnapshotIsJunction) {
+        $possibleCaches += @($legacyCachePath, (Join-Path $snapshotPath ".godot"))
     }
-    if (-not $logicalSnapshotIsJunction -and (Test-Path -LiteralPath $legacyCachePath)) {
-        $cacheCandidates += $legacyCachePath
+    foreach ($candidate in @($possibleCaches | Select-Object -Unique)) {
+        if (Test-Path -LiteralPath $candidate -PathType Container) {
+            $item = Get-Item -LiteralPath $candidate -Force
+            # Do not follow a link until its exact target has been validated.
+            if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or
+                @(Get-ChildItem -LiteralPath $candidate -Force | Select-Object -First 1).Count -gt 0) {
+                $cacheCandidates += $candidate
+            }
+        }
     }
     if ($cacheCandidates.Count -gt 1) {
         throw "Multiple nightly snapshot caches require manual inspection"
@@ -396,8 +458,8 @@ function Reset-NightlySnapshot {
                 Remove-Item -LiteralPath $cacheBackingFull -Force
             }
             Move-Item -LiteralPath $cacheSourcePath -Destination $cacheBackingFull
-            $cacheState = if ($cacheSourcePath.Equals(
-                $legacyCachePath,
+            $cacheState = if (-not $cacheSourcePath.Equals(
+                $activeSnapshotCachePath,
                 [System.StringComparison]::OrdinalIgnoreCase
             )) {
                 "migrated"
@@ -466,14 +528,24 @@ function Reset-NightlySnapshot {
             Write-NightlyLog "WARN snapshot-prune: exit=$($pruneResult.ExitCode)"
         }
 
+        if ($EstimatedCheckoutBytes -gt 0) {
+            $cacheBudget = Get-AgentCacheCopyEstimate -SourceImportedRoot $SourceImportedPath `
+                -RetainedImportedRoot (Join-Path $cacheBackingFull 'imported')
+            $allocationBudget = Assert-AgentStorageBudget -Destination $snapshotBackingFull `
+                -EstimatedBytes ($EstimatedCheckoutBytes + $cacheBudget.EstimatedAdditionalBytes) -ReserveGiB $ReserveGiB
+            Write-NightlyLog ("Storage allocation after cleanup: " + ($allocationBudget | ConvertTo-Json -Compress))
+            Write-NightlyLog ("Storage cache allocation: " + ($cacheBudget | ConvertTo-Json -Compress))
+        }
         $addResult = Invoke-NightlyGitCommand `
             -RepositoryRoot $RepositoryRoot `
-            -Arguments @("worktree", "add", "--detach", "--", $snapshotBackingFull, $Head)
+            -Arguments @("-c", "core.sparseCheckout=false", "worktree", "add", "--detach", "--", $snapshotBackingFull, $Head)
+        # A sparse source checkout must still produce the full committed suite.
         $addResult.Output | ForEach-Object { Write-NightlyLog $_.ToString() }
         if ($addResult.ExitCode -ne 0) {
             throw "git worktree add failed with exit code $($addResult.ExitCode)"
         }
 
+        New-Item -ItemType Directory -Force -Path (Split-Path $snapshotCachePath -Parent) | Out-Null
         if (Test-Path -LiteralPath $cacheBackingFull -PathType Container) {
             Move-Item -LiteralPath $cacheBackingFull -Destination $snapshotCachePath
         }
@@ -595,6 +667,32 @@ try {
         $ErrorActionPreference = $previousErrorActionPreference
     }
 
+    # Reject an incomplete committed suite before creating/copying a snapshot.
+    $stage = "smoke-inventory"
+    Set-NightlyIncompleteCheckpoint -CheckpointStage $stage
+    $inventoryResult = Invoke-Sub "committed focused smoke inventory" {
+        & (Join-Path $tools "verify_focused_smoke_inventory.ps1") `
+            -RepoRoot $repositoryRoot -Treeish $headForSummary
+    }
+    if ((Get-NightlyStepExitCode -StepOutput @($inventoryResult)) -ne 0) {
+        throw "Committed focused smoke inventory failed"
+    }
+
+    $stage = "storage-lifecycle"
+    Set-NightlyIncompleteCheckpoint -CheckpointStage $stage
+    foreach ($storageCheck in @(
+        'godot/tools/tests/verify_nightly_snapshot_unique_backing.ps1',
+        'tools/verify_storage_cleanup.ps1',
+        'tools/verify_agent_storage_budget.ps1'
+    )) {
+        $storageResult = Invoke-Sub $storageCheck {
+            & (Join-Path $repositoryRoot $storageCheck)
+        }
+        if ((Get-NightlyStepExitCode -StepOutput @($storageResult)) -ne 0) {
+            throw "Storage lifecycle regression failed: $storageCheck"
+        }
+    }
+
     $stage = "fingerprint"
     Set-NightlyIncompleteCheckpoint -CheckpointStage $stage
     $fingerprint = Get-NightlySourceFingerprint `
@@ -631,12 +729,35 @@ try {
         }
         $snapshotBackingPath = Join-Path $snapshotStorageRoot ("snapshot_" + $stamp)
         $cacheBackingPath = Join-Path $snapshotStorageRoot "snapshot.godot-cache"
+        $cacheSourceProject = Resolve-NightlyCacheSourceProject -DefaultProjectPath $liveProjectPath `
+            -CacheSourceProjectPath $CacheSourceProjectPath -SnapshotRoot $SnapshotRoot -SnapshotStorageRoot $SnapshotStorageRoot
+        Write-NightlyLog "Snapshot cache source: $cacheSourceProject"
+        $checkoutEstimate = Get-AgentCheckoutEstimate -RepositoryRoot $repositoryRoot -Head $headForSummary
+        $importedPath = Join-Path $cacheSourceProject '.godot\imported'
+        [long]$cacheEstimate = 0
+        if (Test-Path -LiteralPath $importedPath) {
+            foreach ($artifact in @(Get-ChildItem -LiteralPath $importedPath -File)) {
+                $cacheEstimate += [long]([Math]::Ceiling($artifact.Length / 131072.0) * 131072)
+            }
+        }
+        $hasRetainedCache = (Test-Path -LiteralPath (Join-Path $snapshotRoot 'snapshot\godot\.godot') -PathType Container) -or
+            (Test-Path -LiteralPath $cacheBackingPath -PathType Container)
+        if (-not $hasRetainedCache) {
+            $budget = Assert-AgentStorageBudget -Destination $snapshotBackingPath `
+                -EstimatedBytes ($checkoutEstimate + $cacheEstimate) -ReserveGiB $SnapshotReserveGiB
+            Write-NightlyLog ("Storage preflight: " + ($budget | ConvertTo-Json -Compress))
+        }
+        else {
+            Write-NightlyLog 'Storage preflight: retained cache; fresh allocation budget enforced after cleanup and before checkout'
+        }
+        Write-NightlyLog ("Storage before: " + (Get-AgentStorageSample | ConvertTo-Json -Compress -Depth 4))
         $snapshot = Reset-NightlySnapshot `
             -RepositoryRoot $repositoryRoot `
             -Head $headForSummary `
             -SnapshotRoot $snapshotRoot `
             -SnapshotBackingPath $snapshotBackingPath `
-            -CacheBackingPath $cacheBackingPath
+            -CacheBackingPath $cacheBackingPath `
+            -EstimatedCheckoutBytes $checkoutEstimate -SourceImportedPath $importedPath -ReserveGiB $SnapshotReserveGiB
         $runProjectPath = Join-Path $snapshot.Path "godot"
         $runTools = Join-Path $runProjectPath "tools"
         Write-NightlyLog ("Snapshot: path={0} head={1} storage_backing={2} reimport_cache={3} cache_path={4} prepare_elapsed={5}s" -f `
@@ -649,14 +770,19 @@ try {
         $stage = "snapshot-cache"
         Set-NightlyIncompleteCheckpoint -CheckpointStage $stage
         $cacheSync = Sync-NightlySnapshotImportedCache `
-            -SourceProjectPath $liveProjectPath `
+            -SourceProjectPath $cacheSourceProject `
             -SnapshotProjectPath $runProjectPath
-        Write-NightlyLog ("Snapshot cache: scanned={0} compatible={1} copied={2} invalidated={3} reimport_seed_elapsed={4}s" -f `
+        Write-NightlyLog ("Snapshot cache: scanned={0} compatible={1} copied={2} invalidated={3} reimport_seed_elapsed={4}s skipped={5} copied_bytes={6} skipped_bytes={7} invalidated_bytes={8}" -f `
             $cacheSync.ScannedImports,
             $cacheSync.CompatibleImports,
             $cacheSync.CopiedArtifacts,
             $cacheSync.InvalidatedArtifacts,
-            $cacheSync.ElapsedSec)
+            $cacheSync.ElapsedSec,
+            $cacheSync.SkippedArtifacts,
+            $cacheSync.CopiedBytes,
+            $cacheSync.SkippedBytes,
+            $cacheSync.InvalidatedBytes)
+        Write-NightlyLog ("Storage after: " + (Get-AgentStorageSample | ConvertTo-Json -Compress -Depth 4))
     }
     else {
         Write-NightlyLog ("Live: path={0}" -f $runProjectPath)

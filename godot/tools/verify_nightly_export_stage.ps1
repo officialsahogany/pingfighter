@@ -7,6 +7,8 @@ $fixtureTools = Join-Path $repo 'godot\tools'
 New-Item -ItemType Directory -Path $fixtureTools -Force | Out-Null
 $nativeShell = (Get-Process -Id $PID).Path
 $previousCase = $env:J1_NIGHTLY_CASE
+$cases = @('pass', 'export_failure', 'templates_missing', 'later_load_failure',
+    'smoke_inventory_failure', 'storage_lifecycle_failure', 'storage_budget_failure')
 try {
     Copy-Item -LiteralPath $RunnerPath -Destination (Join-Path $fixtureTools 'run_nightly_smoke.ps1')
     # Derive the dependency list from the runner itself so a newly added
@@ -24,12 +26,48 @@ try {
     [IO.File]::WriteAllText((Join-Path $fixtureTools 'resolve_godot_exe.ps1'), 'function Resolve-GodotConsolePath { param($GodotExe) return "fixture_never_launched.exe" }')
     [IO.File]::WriteAllText((Join-Path $fixtureTools 'verify_committed_symbol_integrity.ps1'), 'Write-Host "fixture symbol: ok"')
     [IO.File]::WriteAllText((Join-Path $fixtureTools 'run_smoke_tests.ps1'), 'Write-Host "fixture smoke: ok"')
+    [IO.File]::WriteAllText((Join-Path $fixtureTools 'verify_focused_smoke_inventory.ps1'), @'
+param($RepoRoot, $Treeish)
+if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot '.git')) -or $Treeish -notmatch '^[0-9a-f]{40,64}$') {
+    throw 'inventory must receive the source repository and pinned revision'
+}
+Write-Host 'fixture inventory: entered'
+if ($env:J1_NIGHTLY_CASE -eq 'smoke_inventory_failure') { throw 'intentional inventory failure' }
+Write-Host 'fixture inventory: ok'
+'@)
+    foreach ($relative in @('godot/tools/tests/verify_nightly_snapshot_unique_backing.ps1',
+        'tools/verify_storage_cleanup.ps1', 'tools/verify_agent_storage_budget.ps1')) {
+        $stubPath = Join-Path $repo $relative
+        New-Item -ItemType Directory -Path (Split-Path $stubPath -Parent) -Force | Out-Null
+        [IO.File]::WriteAllText($stubPath, @'
+Write-Host "fixture storage lifecycle: $([IO.Path]::GetFileName($PSCommandPath))"
+if ($env:J1_NIGHTLY_CASE -eq 'storage_lifecycle_failure') { throw 'intentional storage lifecycle failure' }
+'@)
+    }
+    # Keep the pure budget policy; replace checkout sizing and machine-specific
+    # free-space/pagefile probes so this tiny fixture has no Python/disk dependency.
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'agent_storage_budget.ps1') `
+        -Destination (Join-Path $fixtureTools 'fixture_storage_budget_policy.ps1')
+    [IO.File]::WriteAllText((Join-Path $fixtureTools 'agent_storage_budget.ps1'), @'
+. (Join-Path $PSScriptRoot 'fixture_storage_budget_policy.ps1')
+function Get-AgentCheckoutEstimate { param($RepositoryRoot, $Head) return 1024 }
+function Get-AgentStorageSample { [pscustomobject]@{fixture=$true} }
+function Assert-AgentStorageBudget {
+    param($Destination, $EstimatedBytes, $ReserveGiB)
+    if ($ReserveGiB -ne 0) { throw 'fixture must explicitly request zero reserve' }
+    $available = if ($env:J1_NIGHTLY_CASE -eq 'storage_budget_failure') { 0 } else { 1MB }
+    $budget = Get-AgentStorageBudget -AvailableBytes $available -EstimatedBytes $EstimatedBytes -ReserveBytes 0
+    Write-Host "fixture storage budget: allowed=$($budget.Allowed)"
+    if (-not $budget.Allowed) { throw 'intentional storage budget failure' }
+    return $budget
+}
+'@)
     [IO.File]::WriteAllText((Join-Path $fixtureTools 'run_headless_load_check.ps1'), @'
 if ($env:J1_NIGHTLY_CASE -eq 'later_load_failure') { throw 'intentional later load failure' }
 Write-Host 'fixture load: ok'
 '@)
-    # Only the expensive export/engine boundary is replaced. The actual runner,
-    # snapshot machinery, result policy, catch/finally and summary I/O execute.
+    # External preflight checks and export/engine boundaries are replaced. The
+    # runner, snapshot machinery, result policy, catch/finally and summary I/O execute.
     [IO.File]::WriteAllText((Join-Path $fixtureTools 'release_export_gate.ps1'), @'
 function New-ReleaseExportResult {
     param($Status, $Reason, $ElapsedSec, $OutputDir)
@@ -54,10 +92,10 @@ function Invoke-ReleaseExportGate {
     & git -C $repo init --quiet
     if ($LASTEXITCODE -ne 0) { throw 'fixture git init failed' }
     # This freshly generated test repository has no user WIP.
-    & git -C $repo -c core.autocrlf=false add -- godot
+    & git -C $repo -c core.autocrlf=false add -- godot tools
     & git -C $repo -c core.hooksPath= -c user.name=J1Fixture -c user.email=j1-fixture@localhost commit --quiet -m 'fixture inputs'
     if ($LASTEXITCODE -ne 0) { throw 'fixture commit failed' }
-    foreach ($case in @('pass', 'export_failure', 'templates_missing', 'later_load_failure')) {
+    foreach ($case in $cases) {
         $env:J1_NIGHTLY_CASE = $case
         $caseRoot = Join-Path $root $case
         $logDir = Join-Path $caseRoot 'logs'
@@ -65,7 +103,7 @@ function Invoke-ReleaseExportGate {
         $output = Join-Path $caseRoot 'console.log'
         & $nativeShell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $fixtureTools 'run_nightly_smoke.ps1') `
             -Source snapshot -LogDir $logDir -SnapshotRoot (Join-Path $caseRoot 'logical') `
-            -SnapshotStorageRoot (Join-Path $caseRoot 'backing') *> $output
+            -SnapshotStorageRoot (Join-Path $caseRoot 'backing') -SnapshotReserveGiB 0 *> $output
         $exitCode = $LASTEXITCODE
         $summary = [IO.File]::ReadAllText((Join-Path $logDir 'LAST_RESULT.txt'))
         $expected = if ($case -eq 'pass') { 'PASS' } elseif ($case -eq 'templates_missing') { 'BLOCKED' } else { 'FAIL' }
@@ -80,11 +118,31 @@ function Invoke-ReleaseExportGate {
         if ($case -eq 'export_failure' -and $summary -notmatch 'res://scripts/host.gd:282') { throw 'nightly dropped script/line in LAST_RESULT' }
         if ($case -in @('export_failure','templates_missing') -and $summary -notmatch 'STAGE=export EXIT=1') { throw 'nightly lost export failure stage' }
         $log = Get-Content -LiteralPath (Get-ChildItem -LiteralPath $logDir -Filter 'nightly_smoke_*.log')[0].FullName -Raw
-        if ($log -notmatch 'STAGE=export PHASE=fixture-boundary') { throw 'nightly failed to persist export phase output' }
+        if ($log -notmatch 'fixture inventory: entered') { throw 'nightly skipped inventory preflight' }
+        $preflightStage = switch ($case) {
+            'smoke_inventory_failure' { 'smoke-inventory' }
+            'storage_lifecycle_failure' { 'storage-lifecycle' }
+            'storage_budget_failure' { 'snapshot' }
+            default { '' }
+        }
+        if ($preflightStage) {
+            if ($summary -notmatch ("STAGE=$preflightStage EXIT=1")) { throw "nightly lost $case stage" }
+            if ($log -match 'STAGE=export PHASE=fixture-boundary' -or
+                (Test-Path -LiteralPath (Join-Path $caseRoot 'logical\snapshot'))) {
+                throw 'failed preflight must not create a snapshot or reach export'
+            }
+        }
+        else {
+            if ($log -notmatch 'STAGE=export PHASE=fixture-boundary') { throw 'nightly failed to persist export phase output' }
+            foreach ($name in @('verify_nightly_snapshot_unique_backing.ps1', 'verify_storage_cleanup.ps1', 'verify_agent_storage_budget.ps1')) {
+                if (-not $log.Contains("fixture storage lifecycle: $name")) { throw "nightly skipped storage check: $name" }
+            }
+            if ($log -notmatch 'Storage preflight: .*"Allowed":true') { throw 'nightly skipped allocation budget' }
+        }
         Write-Host "NIGHTLY_EXPORT_CASE=$case RESULT=$expected EXIT=$exitCode LAST_SUCCESS=$($case -eq 'pass')"
         if ($case -eq 'export_failure') { Write-Host "NIGHTLY_FAILURE_EXAMPLE $($summary.Trim())" }
     }
-    Write-Host 'verify_nightly_export_stage: ok (actual runner, 4 snapshot cases, no Godot launched)'
+    Write-Host "verify_nightly_export_stage: ok (actual runner, $($cases.Count) cases, no Godot launched)"
 }
 finally {
     $env:J1_NIGHTLY_CASE = $previousCase
@@ -93,7 +151,7 @@ finally {
     if (-not $full.StartsWith($temp + '\', [StringComparison]::OrdinalIgnoreCase) -or
         [IO.Path]::GetFileName($full) -notlike 'nightly_export_fixture_*') { throw 'Unsafe nightly fixture cleanup target' }
     # Remove only this fixture's junctions before recursively deleting its root.
-    foreach ($case in @('pass', 'export_failure', 'templates_missing', 'later_load_failure')) {
+    foreach ($case in $cases) {
         $link = Join-Path $root "$case\logical\snapshot"
         if ((Test-Path -LiteralPath $link) -and (Get-Item -LiteralPath $link).Attributes -band [IO.FileAttributes]::ReparsePoint) {
             [IO.Directory]::Delete($link, $false)

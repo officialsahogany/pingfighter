@@ -530,6 +530,14 @@ jobs:
           "godot_console=$($consoleExe.FullName)" >> $env:GITHUB_OUTPUT
           & $consoleExe.FullName --version
 
+      - name: Focused smoke inventory regression
+        shell: pwsh
+        run: .\godot\tools\tests\verify_focused_smoke_inventory.ps1
+
+      - name: Committed focused smoke inventory
+        shell: pwsh
+        run: .\godot\tools\verify_focused_smoke_inventory.ps1
+
       - name: Committed symbol integrity gate regression
         shell: pwsh
         working-directory: godot
@@ -597,6 +605,12 @@ jobs:
         run: |
           .\tools\verify_nightly_smoke_status.ps1
 
+      - name: Storage lifecycle regression
+        shell: pwsh
+        run: |
+          .\godot\tools\tests\verify_nightly_snapshot_unique_backing.ps1
+          .\tools\verify_storage_cleanup.ps1
+          .\tools\verify_agent_storage_budget.ps1
       - name: Release export gate regression (no templates required)
         shell: pwsh
         working-directory: godot

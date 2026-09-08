@@ -511,6 +511,14 @@ function Invoke-Step {
 }
 
 try {
+    if ($Mode -ne "load") {
+        Invoke-Step "focused smoke inventory regression" {
+            & (Join-Path $tools "tests\verify_focused_smoke_inventory.ps1")
+        }
+        Invoke-Step "committed focused smoke inventory" {
+            & (Join-Path $tools "verify_focused_smoke_inventory.ps1")
+        }
+    }
     if ($Mode -eq "full" -or $Mode -eq "all") {
         Invoke-Step "committed symbol integrity gate regression" {
             & (Join-Path $tools "verify_committed_symbol_integrity_gate.ps1") -GodotExe $godot
@@ -558,6 +566,11 @@ try {
         }
         Invoke-Step "nightly smoke status regression" {
             & (Join-Path $tools "verify_nightly_smoke_status.ps1")
+        }
+        Invoke-Step "storage lifecycle regression" {
+            & (Join-Path $tools "tests\verify_nightly_snapshot_unique_backing.ps1")
+            & (Join-Path $repoRoot "tools\verify_storage_cleanup.ps1")
+            & (Join-Path $repoRoot "tools\verify_agent_storage_budget.ps1")
         }
         Invoke-Step "Release export gate regression (no templates required)" {
             & (Join-Path $tools "verify_release_export_gate.ps1")
