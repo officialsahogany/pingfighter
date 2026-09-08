@@ -53,6 +53,9 @@ const CharacterTopdownRimShader := preload("res://shaders/character_topdown_rim.
 const ViperWallLeapBodyHeatShader := preload("res://shaders/viper_wall_leap_body_heat.gdshader")
 const Stage3AliceMirrorFieldShader := preload("res://shaders/stage3_alice_mirror_field.gdshader")
 const Stage3AliceMirrorGlassShader := preload("res://shaders/stage3_alice_mirror_glass.gdshader")
+const Stage5HongryunFlameShader := preload(
+	"res://shaders/stage5_hongryun_flame.gdshader"
+)
 const TowerRewardUpgradeSuccessFlameShader := preload(
 	"res://shaders/tower_reward_upgrade_success_flame.gdshader"
 )
@@ -138,6 +141,7 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/stage3_alice_mirror_glass.gdshader": "battle_pso.step28",
 	"res://shaders/stage3_poungui_spirit_glow.gdshader": "battle_pso.step26_stage3",
 	"res://shaders/stage3_teddy_skill_fx.gdshader": "battle_pso.step26_stage3",
+	"res://shaders/stage5_hongryun_flame.gdshader": "battle_pso.step26_stage5",
 	"res://shaders/stage7_akamu_afterimage.gdshader": "battle_pso.step23_stage7",
 	"res://shaders/stage7_akamu_hologram_glitch.gdshader": "battle_pso.step23_stage7",
 	"res://shaders/tower_reward_upgrade_success_flame.gdshader": "battle_pso.step29",
@@ -535,6 +539,11 @@ func _prewarm_draw_step(step_index: int) -> void:
 			_prewarm_viper_wall_leap_body_heat_shader()
 		26:
 			_prewarm_stage3_teddy_shader_states()
+			# 스테이지 전용 보스 스킬 셰이더 스텝. 두 함수 모두 자기
+			# stage_id 밖에서는 즉시 반환하므로 실제로 그리는 것은 한
+			# 스테이지뿐이다. 새 스텝을 열지 않는 이유는 형제 배치가
+			# WARMUP_DRAW_STEPS 를 리터럴로 핀하고 있어서다(GRT-035).
+			_prewarm_stage5_hongryun_flame_shader()
 		27:
 			_prewarm_stage2_arachne_web_primitives()
 		28:
@@ -661,6 +670,22 @@ func _prewarm_stage3_teddy_shader_states() -> void:
 		"stage3_teddy_cotton_throw_windup_ratio": 0.65,
 		"stage3_teddy_cotton_projectiles": [],
 	})
+
+
+# 홍련(stage5) 전용 화염 셰이더. charge / trail / burst 세 호스트가 같은
+# Shader 인스턴스를 공유하므로 여기서 한 번만 발행하면 세 단계의 PSO 가
+# 전부 굽힌다. 프리셋은 유니폼 테이블일 뿐이라 재컴파일을 만들지 않는다.
+func _prewarm_stage5_hongryun_flame_shader() -> void:
+	if stage_id != 5:
+		return
+	var previous_material: Material = material
+	var flame_material := ShaderMaterial.new()
+	flame_material.shader = Stage5HongryunFlameShader
+	flame_material.set_shader_parameter("elapsed", 1.0)
+	flame_material.set_shader_parameter("intensity", 1.0)
+	material = flame_material
+	draw_rect(Rect2(Vector2(896.0, 0.0), Vector2(96.0, 96.0)), Color.WHITE)
+	material = previous_material
 
 
 func _prewarm_stage2_arachne_web_primitives() -> void:

@@ -5,9 +5,12 @@ extends Node2D
 # 번이면 자체 tween으로 0.08초 페이드인 → 0.10초 hold → 0.42초 페이드아웃 후
 # 자동으로 visible=false로 내려간다. 같은 burst가 연속으로 트리거되면 직전
 # burst를 즉시 끝내고 새 burst로 재시작 (state leak 차단).
+#
+# 겹 구성(3겹, 유지). z0=확장 용린 고리, z1=화심 코어, z2=outward ember
+# GPUParticles2D. 셰이더는 stage5 전용 화염 셰이더이고 코어와 고리가 서로
+# 다른 프리셋을 쓴다. 고리는 난류를 낮게 잡아야 확장 중에도 비늘이 읽힌다.
 
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
-const WritheEmber := preload("res://scripts/effects/writhe_ember_material.gd")
 const InfernoChargeFxHost := preload("res://scripts/stages/stage5/stage5_hongryun_inferno_charge_fx_host.gd")
 
 const BURST_PEAK_SIZE := 360.0
@@ -38,7 +41,6 @@ static func prewarm_assets() -> void:
 	if _prewarmed:
 		return
 	ImpactFlareTextureCache.prewarm()
-	WritheEmber.prewarm()
 	InfernoChargeFxHost.prewarm_assets()
 	_prewarmed = true
 
@@ -46,8 +48,10 @@ static func prewarm_assets() -> void:
 static func build_pipeline_status() -> Dictionary:
 	prewarm_assets()
 	return {
-		"stage5_hongryun_inferno_burst_shader_ready":
-			WritheEmber.has_preset("hongryun_inferno_burst"),
+		"stage5_hongryun_inferno_burst_shader_ready": (
+			InfernoChargeFxHost.has_flame_preset("hongryun_flame_burst")
+			and InfernoChargeFxHost.has_flame_preset("hongryun_flame_burst_ring")
+		),
 		"stage5_hongryun_inferno_burst_particle_amount": BURST_PARTICLE_AMOUNT,
 	}
 
@@ -119,7 +123,8 @@ func get_debug_status() -> Dictionary:
 	return {
 		"active": visible,
 		"intensity": _intensity,
-		"core_shader_ready": _core_material != null and WritheEmber.is_material_using_shader(_core_material),
+		"core_shader_ready": InfernoChargeFxHost.is_flame_material(_core_material),
+		"ring_shader_ready": InfernoChargeFxHost.is_flame_material(_ring_material),
 	}
 
 
@@ -146,7 +151,7 @@ func _apply_intensity(value: float) -> void:
 		var core_alpha: float = clamp(_intensity * (1.10 if enraged else 1.0) * quality_damp, 0.0, 1.0)
 		_core_sprite.modulate = Color(1.0, 1.0, 1.0, core_alpha)
 		var core_grow: float = 0.85 + _intensity * 0.30
-		var core_tex := InfernoChargeFxHost._get_heat_texture()
+		var core_tex := InfernoChargeFxHost._get_flame_core_texture()
 		if core_tex != null:
 			var core_tex_size: Vector2 = core_tex.get_size()
 			if core_tex_size.x > 0.0 and core_tex_size.y > 0.0:
@@ -195,8 +200,8 @@ func _build_children() -> void:
 		_core_sprite = Sprite2D.new()
 		_core_sprite.name = "InfernoBurstCore"
 		_core_sprite.centered = true
-		_core_sprite.texture = InfernoChargeFxHost._get_heat_texture()
-		_core_sprite.material = WritheEmber.build_material("hongryun_inferno_burst")
+		_core_sprite.texture = InfernoChargeFxHost._get_flame_core_texture()
+		_core_sprite.material = InfernoChargeFxHost.build_flame_material("hongryun_flame_burst")
 		_core_sprite.visible = false
 		_core_sprite.z_index = 1
 		add_child(_core_sprite)
@@ -207,7 +212,9 @@ func _build_children() -> void:
 		_ring_sprite.name = "InfernoBurstRing"
 		_ring_sprite.centered = true
 		_ring_sprite.texture = InfernoChargeFxHost._get_dragon_ring_texture()
-		_ring_sprite.material = WritheEmber.build_material("hongryun_inferno_burst")
+		_ring_sprite.material = InfernoChargeFxHost.build_flame_material(
+			"hongryun_flame_burst_ring"
+		)
 		_ring_sprite.visible = false
 		_ring_sprite.z_index = 0
 		add_child(_ring_sprite)

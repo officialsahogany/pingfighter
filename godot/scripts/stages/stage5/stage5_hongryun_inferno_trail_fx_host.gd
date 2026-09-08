@@ -2,7 +2,7 @@ extends Node2D
 
 # 홍련폭염 trail phase(phase 2) head VFX 호스트.
 # Charge phase의 모듈러 VFX 패턴을 trail head에 적용 — head sprite + dragon
-# scale ring + inward ember particles의 3-layer를 trail의 가장 최근 점에
+# scale ring + inward ember particles의 3-layer(겹 수 유지)를 가장 최근 점에
 #마운트해서 공이 화면을 가로지를 때 head가 살아있는 잔불처럼 보이게 한다.
 # 기존 playfield_renderer의 line-based trail draw는 그대로 유지되고, 이 호스트는
 # 그 위에 head 강조 layer만 추가한다.
@@ -13,7 +13,8 @@ extends Node2D
 # + emitting=false로 내려가서 leak 없음.
 
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
-const WritheEmber := preload("res://scripts/effects/writhe_ember_material.gd")
+# 화염 셰이더 · 프리셋 · 연료 텍스처는 charge 호스트가 소유하고 세 단계가
+# 같은 Shader 인스턴스를 공유한다(같은 PSO).
 const InfernoChargeFxHost := preload("res://scripts/stages/stage5/stage5_hongryun_inferno_charge_fx_host.gd")
 
 const HEAD_QUAD_SIZE := 200.0
@@ -39,7 +40,6 @@ static func prewarm_assets() -> void:
 	if _prewarmed:
 		return
 	ImpactFlareTextureCache.prewarm()
-	WritheEmber.prewarm()
 	InfernoChargeFxHost.prewarm_assets()
 	_prewarmed = true
 
@@ -48,9 +48,11 @@ static func build_pipeline_status() -> Dictionary:
 	prewarm_assets()
 	return {
 		"stage5_hongryun_inferno_trail_shader_ready":
-			WritheEmber.has_preset("hongryun_inferno_trail"),
+			InfernoChargeFxHost.has_flame_preset("hongryun_flame_trail"),
 		"stage5_hongryun_inferno_trail_dragon_ring_ready":
-			WritheEmber.has_preset("hongryun_inferno_dragon_ring"),
+			InfernoChargeFxHost.has_flame_preset("hongryun_flame_dragon_ring"),
+		"stage5_hongryun_inferno_trail_flame_texture_ready":
+			InfernoChargeFxHost._get_flame_core_texture() != null,
 		"stage5_hongryun_inferno_trail_particle_amount": EMBER_PARTICLE_AMOUNT,
 	}
 
@@ -101,7 +103,7 @@ func tear_down(free_self: bool = false) -> void:
 func get_debug_status() -> Dictionary:
 	return {
 		"active": visible,
-		"head_shader_ready": _head_material != null and WritheEmber.is_material_using_shader(_head_material),
+		"head_shader_ready": InfernoChargeFxHost.is_flame_material(_head_material),
 		"dragon_ring_visible": _dragon_ring_sprite != null and _dragon_ring_sprite.visible,
 		"ember_emitting": _ember_particles != null and _ember_particles.emitting,
 	}
@@ -126,7 +128,7 @@ func _apply_state() -> void:
 	var growth: float = clamp(trail_elapsed / 4.0, 0.0, 1.0)
 	var head_size: float = HEAD_QUAD_SIZE * (0.85 + growth * 0.35)
 	_head_sprite.position = Vector2.ZERO
-	var head_texture := InfernoChargeFxHost._get_heat_texture()
+	var head_texture := InfernoChargeFxHost._get_flame_core_texture()
 	if head_texture != null:
 		var tex_size: Vector2 = head_texture.get_size()
 		if tex_size.x > 0.0 and tex_size.y > 0.0:
@@ -185,8 +187,8 @@ func _build_children() -> void:
 		_head_sprite = Sprite2D.new()
 		_head_sprite.name = "InfernoTrailHeadCore"
 		_head_sprite.centered = true
-		_head_sprite.texture = InfernoChargeFxHost._get_heat_texture()
-		_head_sprite.material = WritheEmber.build_material("hongryun_inferno_trail")
+		_head_sprite.texture = InfernoChargeFxHost._get_flame_core_texture()
+		_head_sprite.material = InfernoChargeFxHost.build_flame_material("hongryun_flame_trail")
 		_head_sprite.visible = false
 		_head_sprite.z_index = 0
 		add_child(_head_sprite)
@@ -197,7 +199,9 @@ func _build_children() -> void:
 		_dragon_ring_sprite.name = "InfernoTrailDragonRing"
 		_dragon_ring_sprite.centered = true
 		_dragon_ring_sprite.texture = InfernoChargeFxHost._get_dragon_ring_texture()
-		_dragon_ring_sprite.material = WritheEmber.build_material("hongryun_inferno_dragon_ring")
+		_dragon_ring_sprite.material = InfernoChargeFxHost.build_flame_material(
+			"hongryun_flame_dragon_ring"
+		)
 		_dragon_ring_sprite.visible = false
 		_dragon_ring_sprite.z_index = 1
 		add_child(_dragon_ring_sprite)
