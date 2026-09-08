@@ -288,6 +288,8 @@ AutoSprite sheet into a runtime sheet. Different failure class, different owner.
 | 6 | Grid-phase clustering `R < 0.25` on the upscaled alpha (see below) | yes |
 | 7 | The upscaled alpha ramp is REQUANTIZED (SDF band) to match the reference character's on-screen ramp — measure semi-alpha run lengths at real display scale and match the accepted-clean reference (Io: median 2 / p90 4 px). Continuous unmix alone PRESERVES removeBg ultra's mushy 4–9px matte, which reads as a body-colored fuzz band ("번짐") once the hard kill that was accidentally trimming it is removed. Fix = subpixel SDF (0.5 level-set preserved) upscaled then requantized with a band tuned by screen-scale eyeball QA (Mika: band 1.8 → ramp 5/12 → 2/5, area −0.004%); too-narrow bands notch thin hair wisps | yes |
 | 8 | SDF hardening's side effect is handled: narrowing the ramp PROMOTES formerly-faint semi-transparent rim contamination to full opacity (the wide-matte era's nearest-solid RGB fill grabbed flower/skin colors over thin hair — invisible at alpha 100–200, exposed as a peach/brown/purple mottle band once opaque). Counter as a PAIR: (a) bias the level-set slightly inward (~0.75 source px, silhouette −2% — the restrained version of what the old hard kill did), and (b) pull rim-band RGB (final-alpha basis, ~6.5px @1320) toward the nearest LOCAL interior color when Lab ab-distance > ~20 under a luma guard — local reference auto-protects flowers / red tassels / gold trim. Verify on a 1x + 4x screen-scale board (Mika: rimfix_final_board) | yes |
+| 9 | This gate binds EVERY new runtime-sheet builder, not just the track that discovered it. A fresh "simple" builder that LANCZOS-upscales the removeBg alpha and skips rows 7–8 recreates the gray hair-halo on dark backdrops (Han Miryang bust_v25 incident: shipped with `near_white_partial_fraction` up to 11.6% measured in its own QC — measured but not gated). Port the reference edge stack (rows 7–8 + exterior island removal <48px@640) into the new builder before first accept | yes |
+| 10 | Edge metrics are GATES against the previous accepted build, not reports: absolute partial-alpha px and near-white partial px per frame must not regress vs the prior accepted sheet of the same character (bust_v25→v28edge: partial 75.9k→27.5k, near-white 2.5k→0.8k). A QC that only records the number ships the fringe | yes |
 
 **Why binary kill is wrong.** A partially covered edge pixel is by definition
 `observed = subject * a + bg * (1 - a)`, so it *is* partly key-colored. A
@@ -311,6 +313,32 @@ the character's own colors — that is what does the protecting, not the band.
 up" the keyer. Ablation shows it REDUCES frame-to-frame boil (128.8 → 142.5
 when removed). The nearby `<=8 / >=247` clamps are measured no-ops; leave them.
 
+## 0.4c. Live2D motion (image-to-video) chroma-key gate — the ONLY deterministic path
+
+A TRANSPARENT-background anchor fed to image-to-video makes the model INVENT a
+background (white → drifting dark teal), and neural removeBg then re-segments
+every frame against that moving background. Each generation rolls new dice and
+fails a different way: dark props crossing dark hair get shredded to floating
+fragments, open-mouth interiors become transparent holes, and motion blur bakes
+background color INTO opaque hair-edge pixels (gray fuzz halo on dark backdrops
+— the classic "번들번들"). Prompt-side fixes (stay in frame / never crossing
+face) remove single symptoms but not the root. (Han Miryang click v2–v5 arc.)
+
+Standard recipe for ALL Live2D click / motion generation:
+
+| # | Step | Why |
+|---|---|---|
+| 1 | Upload the anchor WITH its flat chroma background baked in (§0.4 raw, e.g. pure `#00ff00`) as a NEW asset — do not animate the transparent alpha PNG | image-to-video preserves composition INCLUDING the background |
+| 2 | Put "on flat solid green screen" (or the key color) in the animation prompt | pins the invented background to the key color for the whole clip (measured dom 174–200 held over 4s) |
+| 3 | IGNORE the removeBg spritesheet. Download `videoUrl` (pre-removeBg) and extract the frame budget yourself (ffmpeg, even spacing) | removeBg is the nondeterministic stage; the raw video is not |
+| 4 | Key each frame with a PHYSICAL ramp + full unmix — NOT the still-anchor's fixed dom ramp + crude despill. Per frame: `dom_bg = median(dom over dom>150)`, `a = clip(1 - dom/dom_bg)` (opaque at dom≤5, drop a<0.12), then reconstruct `fg = (obs - bg_med*(1-a))/a` for partial pixels; keep per-frame gates (border key-out ≥98.5%, opaque residue ≤ threshold) | a fixed 20/60 ramp leaves dom<20 hair+key mixes FULLY OPAQUE as gray-olive speckles hugging the face (despill turns them neutral-gray, not hair-colored), and over-clears dom 20–60; the physical model catches weak contamination (a≈0.9) and unmix restores the TRUE hair color — video 4:2:0 chroma bleed makes weak mixes common |
+| 5 | Feed the keyed cells into the §0.4b edge-stack builder as usual | rows 7–10 still apply |
+
+Both idle and click generated from the SAME baked-background anchor also start
+at a near-identical F0 (1px silhouette delta), which makes the idle↔click
+blend alignment free. Reference implementation: Han Miryang click greenkey64_v6
+(`video_greenkey_sheet.py` + `build_flawless_runtime.py`).
+
 **Matte acceptance gates must be motion-normalized.** An absolute
 "quietest-tile wobble" threshold measures how STILL the take is, not how clean
 the matte is — it rejects lively takes and passes near-frozen ones. Bucket by
@@ -327,7 +355,90 @@ character path (`regenerate_spritesheet`, free) exposes those.
 
 Reference implementation: `preview_outputs/mika_hwangyeok_io_grade_source_v4/
 build_io_grade_runtime_sheets_v9.py` (module docstring carries the full
-measurement record).
+measurement record). Portable rows-7/8 edge stack for alpha-source (no chroma
+key) builders: `preview_outputs/han_miryang_upperbody_bust_v25_live2d_v1_autosprite/
+build_idle_runtime.py` (`sdf_resized_alpha` + `pull_rim_rgb`, v28edge).
+
+---
+
+## 0.4d. Character-select pristine-master promotion gate
+
+Run this for every fixed-crop anime-style character-select Live2D branch that
+claims the Han Miryang pristine rebuild quality standard. The exact pose and
+motion remain character-specific; the source, matte, framing, rigid-prop,
+upscale, import, and real-render gates do not.
+
+| # | Check | Pass |
+|---|---|---|
+| 1 | Promotion ran in `precise` mode; a `fast` exploration candidate was not mislabeled as final | yes |
+| 2 | A clean still master was rebuilt or explicitly accepted before animation instead of repeatedly patching a structurally broken sheet | yes |
+| 3 | Both the raw flat chroma-key source and cleaned alpha master are retained, with key color and cleanup method recorded | yes |
+| 4 | The cleaned alpha master has transparent corners, a non-edge-touching bbox, no visible key-colored/white/black rim on dark and light composites, and nearest-opaque-body RGB bleed under transparent/semi-transparent edges | yes |
+| 5 | The final idle/click source frames are AutoSprite-derived; imagegen may own the still master only, never the final motion sheet | yes |
+| 6 | Idle and click use the same accepted identity, crop, camera, and scale anchor; rigid props and hands are explicitly locked in the prompt | yes |
+| 7 | Every raw AutoSprite take was reviewed across all frames; any warped, missing, duplicated, or shredded rigid prop caused rejection/regeneration rather than cosmetic patching | yes |
+| 8 | One fixed crop/scale/placement transform is applied to all frames; there is no per-frame recenter or per-frame scale normalization | yes |
+| 9 | Any temporal round-trip construction only resamples accepted AutoSprite frames and is recorded as deterministic post-processing | yes |
+| 10 | When final content exceeds the native AutoSprite cell, RGB was alpha-bled before Real-ESRGAN and resized source alpha was recombined afterward; model, scale, source cell, and final cell are recorded | yes |
+| 11 | Every runtime cell has transparent corners and zero nonzero-alpha pixels on all four cell edges; union bbox and interior-hole checks also pass | yes |
+| 12 | Idle and click share a measured apparent scale and compatible trim; no click-time crop, scale, anchor, hand, or rigid-prop pop appears | yes |
+| 13 | A neutral-ending click returns to the accepted idle neutral without a hard swap; exact first/last RGBA equality is required when deterministic round-trip processing claims it | yes |
+| 14 | Representative full-size frames and the complete motion were inspected on dark and light backgrounds, not only on white or as a sheet thumbnail | yes |
+| 15 | The actual production character-select renderer was captured at real menu scale for idle and click; the screenshot shows no halo, broken hair/sleeve edge, detached debris, or prop deformation | yes |
+| 16 | Runtime asset path, grid, frame count, cell size, interval, trim, hashes, AutoSprite IDs, rejected-take provenance, and post-process recipe are stored in a manifest/QC record | yes |
+| 17 | Import mode follows a same-PNG controlled A/B: large sheets default to high-quality VRAM compression plus owner prewarm, while a measured character-specific exception such as Han Miryang uses Lossless + paging/prewarm; imported cache regeneration is verified separately from visual QA | yes |
+| 18 | Focused Live2D/resource smoke and headless project load pass; unrelated baseline failures are reported separately rather than hidden or called green | yes |
+| 19 | Every new or regenerated fixed-crop character-select idle/click/chest-click/confirm/preview uses exactly `97` runtime frames at `0.021` sec/frame (~`47.6 fps`), a `2.037` sec (~`2.04` sec) timeline, and four 5x5 pages containing `25 + 25 + 25 + 22` frames; only a newer explicit user instruction may change this template | yes |
+
+Historical visual/matte gold reference record:
+`godot/assets/ui/character_live2d/mika_hanmiryang_pristine_autosprite_v1_production_record.json`.
+Its AutoSprite 49-frame / 7x7 / `0.042` sec profile remains provenance for the
+accepted framing, matte, upscale, transform, and edge quality. It is not the
+current cadence or page-layout template. Current production authority is exactly
+97 runtime frames at `0.021` sec/frame (~`47.6 fps`), a `2.037` sec (~`2.04`
+sec) timeline, and four 5x5 pages containing `25 + 25 + 25 + 22` frames, as
+specified by `docs/character_select_live2d_interaction_contract.md`.
+
+Fail any row -> do not call the branch Han-Miryang-pristine quality. Repair the
+still master, regenerate the AutoSprite take, rebuild the deterministic matte /
+upscale, or rerun actual-menu QA before promotion.
+
+---
+
+## 0.4e. Character-select temporal edge diagnosis / stabilization gate
+
+Run this when a Live2D sheet shows nukki shimmer, colored fringe, periodic
+browning, black edge spots, or corrosion-like contours. The full authority is
+`docs/character_select_live2d_edge_stabilization_contract.md`.
+
+| # | Check | Pass |
+|---|---|---|
+| 1 | The current production asset path, SHA-256, grid, cell size, trim, fixed transform, filter, mipmap, import mode, and actual display scale were recorded before repair | yes |
+| 2 | Problem ROIs and protected ROIs were declared separately; whole-screen averages do not replace hair/cloth/metal edge measurements | yes |
+| 3 | Alpha-only, RGB-only, premultiplied composite, and actual-render views were compared before choosing a repair | yes |
+| 4 | Source/matte, alpha contour, edge RGB, compression, sampling, and transform were diagnosed as separate layers; only one experimental variable changed per A/B | yes |
+| 5 | Compression was isolated with byte-identical PNGs under current BPTC/VRAM versus separate-file Lossless imports, and the actual `.import`/`.ctex` mode was verified | yes |
+| 6 | Resolution was not reduced before the compression A/B; accepted source/runtime resolution stayed fixed so downscale stair-stepping could not contaminate the result | yes |
+| 7 | Sampling was tested only from the Lossless baseline, with position, filter, and scale changed separately and no project-wide pixel-snap toggle used as the first experiment | yes |
+| 8 | Frame comparison was motion-compensated before temporal edge metrics were calculated, so real pose motion was not counted as matte jitter | yes |
+| 9 | Loop analysis treats frames as a circular buffer; the common 97-frame loop includes the `95 -> 96 -> 0 -> 1` boundary | yes |
+| 10 | Alpha was not blurred, averaged, threshold-killed, or eroded merely because the RGB composite shimmered | yes |
+| 11 | Any temporal alpha/SDF repair materially improves motion-normalized alpha flip/edge variance while preserving thin details, interior holes, area/perimeter, and loop seam; otherwise original alpha is retained | yes |
+| 12 | If alpha is stable and RGB is defective, repair is restricted to the external RGB contour/declared ROI with alpha, silhouette, opaque-interior RGB, and protected ROIs unchanged | yes |
+| 13 | Black dots, brown corrosion, or colored fringe are repaired locally from valid spatial/temporal body color; no global blur, hue shift, or threshold kill is used | yes |
+| 14 | RGB alpha-bleed happens before Real-ESRGAN, reviewed source alpha is recombined afterward, and final-alpha rim pull/unmatte is recorded | yes |
+| 15 | Changed pixels outside the allowed band/ROI are zero for alpha and RGB; protected ornaments, skin, eyes, highlights, and unaffected props remain unchanged | yes |
+| 16 | Han Miryang keeps 1024px cells, current fixed transform, Linear filtering, Lossless, no mipmaps, paging/prewarm, and alpha-preserving external-RGB temporal consensus unless a newer controlled A/B supersedes it | yes |
+| 17 | Dark/light composites plus actual 1920x1080 Vulkan playback cover hair, dark clothing, metal props, the reported defect ROI, and the complete loop/return seam | yes |
+| 18 | The production record stores the diagnosis, rejected experiments, repair band/parameters, alpha/RGB/area/perimeter invariants, import settings, page/prewarm policy, and any blocked/unverified runtime gate | yes |
+| 19 | Optional aura/glow is disabled for the base-matte acceptance capture; at normal 1920x1080 Vulkan playback the result is no worse than the Han Miryang v45 no-outer-haze minimum floor, with almost no distracting nukki crawl across the complete idle and click/return timelines | yes |
+| 20 | The zoomed ROI review explicitly covers both shoulders and the screen-left prop-holding hand/forearm, which are known slight residual-shimmer areas in the Han Miryang v45 floor; a new final branch improves or eliminates those residuals instead of silently inheriting them | yes |
+
+Fail any row -> do not promote the edge repair. Preserve the previous accepted
+asset and either narrow the repair, restore the original alpha/RGB outside the
+target, or continue the next single-variable diagnostic leg. Do not regenerate
+an otherwise accepted AutoSprite motion until the evidence points to source art,
+motion, identity, or prop deformation rather than an edge-only defect.
 
 ---
 
@@ -344,7 +455,7 @@ than a one-shot gameplay attack.
 | 3 | Do not "solve" a one-way action by forced ping-pong unless the user explicitly accepts that mechanical rebound; if it looks artificial, regenerate with a loop-first prompt | yes |
 | 4 | If a blade, jetpack flame, hair, coat, or other large secondary element moves, the path returns to the first pose organically instead of teleporting or reversing at a visibly hard pivot | yes |
 | 5 | AutoSprite result metadata was checked after generation: `frameCount`, `columns`, `frameWidth`, `frameHeight`, and actual PNG dimensions match the intended runtime grid | yes |
-| 6 | If AutoSprite returns 49 frames / 7x7 after a 64-frame request, record that source and only expand deterministically from AutoSprite-derived frames; do not present non-AutoSprite interpolation as a new source generation | yes |
+| 6 | If AutoSprite returns any non-97 source count, record it and regenerate or deterministically map only AutoSprite-derived frames to exactly 97; do not present interpolation as fresh generation and do not use repeated holds to fake `47.6 fps` | yes |
 | 7 | First/last loop continuity was measured: compare `frame0 -> frame1` against `lastFrame -> frame0`; the loop seam should be near a normal adjacent-frame delta, not several times larger | yes |
 | 8 | Visual playback was inspected in motion, not only as a full sheet thumbnail; full-sheet grid view is not enough to prove a seamless Live2D-style loop | yes |
 | 9 | Every frame has transparent corners and zero alpha on all cell edges; if the moving weapon/effect touches an edge, make a safe inset version or regenerate with more margin | yes |
@@ -352,10 +463,10 @@ than a one-shot gameplay attack.
 | 11 | Runtime fallback order is explicit: accepted loop sheet -> previous safe loop / motion sheet -> static cutout -> older legacy sheet, so the card never breaks when a new PNG fails to load | yes |
 | 12 | Godot import and smoke checks ran after adding the PNG / `.import`: headless load plus the focused character-select smoke test or equivalent | yes |
 | 13 | Interior transparency holes were checked on a loud contrast background, especially hair-to-jetpack / hair-to-weapon gaps; no gray/white matte islands remain inside the silhouette | yes |
-| 14 | For long chained card loops such as `49 + 49 + 49`, do not merely concatenate independent completed loops; generate each segment with the same first-frame and last-frame pose anchor so the segment seams share a real neutral pose | yes |
+| 14 | For long chained card loops such as `97 + 97 + 97`, do not merely concatenate independent completed loops; generate each segment with the same first-frame and last-frame pose anchor so the segment seams share a real neutral pose | yes |
 | 15 | Prefer the uploaded original transparent pose as the shared anchor for chained card loops. A newly generated anchor pose can improve numeric seam continuity but may bake in card frames, backgrounds, borders, or lighting that are not part of the cutout | yes |
-| 16 | Measure chained-loop segment seams separately, especially `A49 -> B1`, `B49 -> C1`, and `C49 -> A1`. Keep a seam preview strip and numeric diff notes in the handoff; reject or re-anchor if the boundary reads as a cut | yes |
-| 17 | For any high-frame Live2D-style loop at 49 frames or more per segment, the final runtime timeline must return to the starting pose naturally: `lastFrame -> frame0` should be seamless, and chained `49 + 49` / larger loops must share the same neutral start/end anchor unless the user explicitly accepts a visible one-shot finish | yes |
+| 16 | Measure chained-loop segment seams separately, especially `A97 -> B1`, `B97 -> C1`, and `C97 -> A1`. Keep a seam preview strip and numeric diff notes in the handoff; reject or re-anchor if the boundary reads as a cut | yes |
+| 17 | Every new Live2D segment has exactly 97 runtime frames and must return to the starting pose naturally: `frame96 -> frame0` is seamless, and chained `97 + 97` / larger loops share the same neutral start/end anchor unless a newer explicit user instruction changes the universal cadence | yes |
 | 18 | When **regenerating** a loop for more / different motion (not a first build), the final shipped sheet's frame-to-frame motion was **measured against the previous sheet** (e.g. mean per-cell delta of `frame_i` vs `frame_0`), not assumed from the manifest's source label. A reused prep / repack script with a hardcoded source path (`RAW = '...'`) can silently re-process the OLD frames, shipping a rescaled sheet whose **motion is unchanged** while the manifest claims the new AutoSprite source. Reference failure: a `v4_steady_head_size_matched` cut-in manifest named the steady-loop spritesheet but reused the v3 `prep_cells.py`, so it re-upscaled the low-motion v3 frames (max frame-diff stayed 7.5) and the in-game cut-in still read as a static picture only floating up/down. Pass = measured motion actually changed in the intended direction | yes |
 | 19 | Cell fill ratio is treated as the DOMINANT sharpness lever, before any matte-algorithm work: the anchor's subject fills ~85% of the upload canvas vertically (union-bbox across ALL frames must stay ≤ ~0.95 with zero edge-touch), and the motion prompt suppresses vertical excursions (`no zoom`, `no vertical rise`, prop action at chest height). Measured 2026-07-20: Io ships at 0.92 fill vs old Mika 0.59 — 1.57x subject pixels from the SAME 512 matte and pipeline is why Io reads clean; reframing Mika to 0.85 lifted on-screen subject 528→643px and cut idle rim contamination 896→225px. Do not spend credits on higher tiers or bigger frameSize chasing sharpness the framing already owns (native video is 640×640 at every tier) | yes |
 | 20 | A click / reaction prompt animates ONE prop at a time. Asking for two simultaneous prop actions ("swing mirror + sweep shield") makes the model drop or morph one prop mid-take (measured: mirror deformed at f18 then vanished f24+); a single in-place verb ("shake the bell-mirror at chest height, shield stays still") preserves prop integrity AND the round trip. If the raw take already round-trips (low `mad(f0,f48)`), retime with a native even resample — do NOT fold it through the old forward+reverse ping-pong, which would double the gesture | yes |
@@ -379,24 +490,65 @@ main failure points.
 | 2 | Idle -> click alignment was checked in the actual runtime renderer, including `trim_rect`, `stage_scale`, and `stage_x/y_offset_ratio`; raw cell centering alone is not enough | yes |
 | 3 | The click first frame does not jump left/right/up/down against the idle Live2D preview when clicked; if it does, fix the runtime offset or regenerate from a better idle anchor before sign-off | yes |
 | 4 | Prefer a unified idle-to-click one-shot generated from the accepted idle pose. Do not concatenate unrelated `idle loop + transition + click` segments unless the user explicitly accepts the stitched feeling | yes |
-| 5 | If any segments are chained, every seam is measured separately (`idleLast -> clickFirst`, `A49 -> B1`, `B49 -> C1`, etc.) and a seam preview strip plus numeric notes are kept in the handoff | yes |
+| 5 | If any segments are chained, every seam is measured separately (`idleLast -> clickFirst`, `A97 -> B1`, `B97 -> C1`, etc.) and a seam preview strip plus numeric notes are kept in the handoff | yes |
 | 6 | For mouth / voice confirm shots, the prompt asks for visible mouth-shape motion during the spoken syllables; a tiny first-frame mouth twitch does not count as lip motion | yes |
 | 7 | Voice sync was tested against the animation: `confirm_intro_voice_delay` starts near the intended mouth-open frames, and the line does not finish before the readable mouth motion begins | yes |
 | 8 | Voice mix is part of acceptance: current `confirm_intro_voice_volume_db` is checked in the character-select screen and is not judged only from the raw mp3 loudness | yes |
 | 9 | The selected voice preset is saved with runtime asset path, source audio path, voice ID, model ID, seed, settings, text / intended text, output format, SHA256, runtime delay, and runtime volume | yes |
-| 10 | Frame-count expansion is explicit: record AutoSprite source frame count, repeat / hold factor, final rows / columns / frame count, frame interval, and min duration in the manifest or QC notes | yes |
+| 10 | Frame-count mapping is explicit: record AutoSprite source frame count, deterministic source-to-97 mapping, final four-page counts (`25 + 25 + 25 + 22`), frame interval, and timeline in the manifest or QC notes | yes |
 | 11 | Expansion / reduction is deterministic from AutoSprite-derived frames only; do not present pitch, motion, or local interpolation as a fresh AutoSprite generation | yes |
-| 12 | If 49-frame AutoSprite output is held to 98 or 147 frames, the user-facing handoff names that clearly so later iteration does not confuse it with newly generated motion | yes |
+| 12 | If the AutoSprite source count differs from 97, the user-facing handoff states the exact deterministic source-to-97 mapping and confirms no repeated-frame hold was used to claim the required cadence | yes |
 | 13 | The final sheet has transparent corners, no cell-edge alpha, a clean union alpha bbox, and no detached matte debris when viewed on a loud contrast background | yes |
 | 14 | A precomputed trim rect is stored in runtime data for large click sheets so first playback does not rely on expensive or unstable first-use scanning | yes |
 | 15 | Runtime data and tests agree on sheet path, columns, rows, frame count, interval, min duration, trim behavior, alignment offsets, voice path, voice delay, and voice volume | yes |
 | 16 | Godot import was refreshed after adding or replacing PNG / MP3 files, and the `.import` files exist before claiming the asset is wired | yes |
 | 17 | A focused character-select smoke test or equivalent proves the click intro can start, lock the selection screen, load the sheet / voice, and prewarm both assets | yes |
-| 18 | The final handoff states whether the click sheet is a new unified generation, a deterministic hold-expanded sheet, or a user-approved stitched exception | yes |
+| 18 | The final handoff states whether the click sheet is a native 97-frame unified generation or a deterministic AutoSprite-derived source-to-97 mapping; repeated-frame hold expansion is not an accepted cadence substitute | yes |
+| 19 | Both round-trip seams were measured separately: `idleLast -> clickFirst` and `clickLast -> idleFirst`; neither boundary produces a visible pose, crop, scale, or anchor pop in runtime playback | yes |
+| 20 | The click sheet finishes by settling into the accepted idle neutral pose; runtime returns with `idle -> click -> return -> idle` semantics instead of hard-swapping from an unrelated finish pose | yes |
+| 21 | Mouth motion is quiet before speech, uses several varied natural open / close shapes across the audible syllables, and closes / settles after the line; frozen-mouth, one-twitch, and constant-flap results are rejected | yes |
+| 22 | The complete real voice line, not only its first syllable, overlaps readable mouth motion after applying the runtime voice delay; the audio-synced preview was inspected before acceptance | yes |
+| 23 | The voice duration, intended mouth-motion window, runtime delay, and return-to-idle timing are recorded together in the QC manifest / handoff so later audio replacements trigger a lip-sync recheck | yes |
+| 24 | The click has one clearly readable characterful peak gesture with meaningful torso and/or signature-prop travel; it is not merely the idle pose plus blink, tiny nod, or mouth motion | yes |
+| 25 | A timed contact strip or real-size playback proves the peak silhouette reads substantially differently from idle while preserving the same identity, crop, scale, and camera | yes |
+| 26 | Hair, sleeves, tassels, and ornaments follow through naturally after the large gesture instead of remaining frozen or snapping independently | yes |
+| 27 | The large gesture follows neutral -> anticipation -> peak plus speech -> follow-through -> recovery -> exact neutral, and the final recovery restores head, shoulders, hands, and rigid props before idle resumes | yes |
 
 Fail any row -> do not ship the confirm click Live2D one-shot as final.
 Regenerate from a better idle-anchored AutoSprite prompt, retune runtime
 alignment / voice timing, or document the explicit user-approved exception.
+
+---
+
+## 0.7. Character-select idle / click / chest-click set gate
+
+Run this after sections 0.4~0.6 whenever any member of the three-state set is
+created, replaced, or rewired. The full authority is
+`docs/character_select_live2d_interaction_contract.md`.
+
+| # | Check | Pass |
+|---|---|---|
+| 1 | Idle loops through the same approved neutral pose; normal click and chest-click both start and finish at that neutral pose | yes |
+| 2 | All four seams were measured and played separately: `idleLast -> clickFirst`, `clickLast -> idleFirst`, `idleLast -> chestFirst`, `chestLast -> idleFirst` | yes |
+| 3 | Identity, camera, crop, fixed transform, apparent scale, body anchor, and bottom cutline remain compatible across all three motions | yes |
+| 4 | No reaction makes the character smaller, farther away, or visibly detached from the approved lower screen boundary | yes |
+| 5 | Character-specific composition locks are preserved; Han Miryang remains 5-head, large-faced, thigh-contacting at the bottom, with knees hidden | yes |
+| 6 | Every held prop preserves identity, shape, hand connection, side, and carry mode; no prop warps, duplicates, disappears, or teleports to the back | yes |
+| 7 | No new underwear strap, clothing seam, skin line, ornament, or exposure appears in either reaction | yes |
+| 8 | Normal click owns non-chest character clicks; chest-click wins inside the transformed chest hit region; neither action or voice double-triggers | yes |
+| 9 | Chest-click covers the actual chest rather than only the clavicle/neck, using coherent shoulder/arm/torso/face motion rather than a sliding hand overlay | yes |
+| 10 | Chest acting matches the character: Han Miryang is restrained/shy with blush; Serin is blushing and mildly pouty/angry without overacting; other characters use their accepted record | yes |
+| 11 | Equipment remains held while covering; Han Miryang keeps racket and shield and uses her arms/raised shield instead of dropping either prop | yes |
+| 12 | Voice plays once at one-shot start; mouth is quiet before speech, varies through audible syllables, closes afterward, and returns neutral before idle resumes | yes |
+| 13 | Every state meets the shared `97` frames / `0.021` sec / ~`47.6 fps` / `2.037` sec and `25 + 25 + 25 + 22` page contract; smoothness comes from native/AutoSprite-derived motion rather than long holds or repeated-frame slowdown | yes |
+| 14 | Every interactive character Live2D uses the shared touching-hand hover cursor, and runtime blocks re-entry until the active one-shot returns to idle | yes |
+| 15 | Section 0.4e passes; dark/light composites and actual 1920x1080 production playback show no colored rim, corrosion, periodic browning, shimmer, detached debris, or seam pop | yes |
+| 16 | Import/filter policy follows measured character evidence; Han Miryang keeps Lossless + Linear + fixed transform + no mipmaps + paging/prewarm unless a new controlled A/B supersedes it | yes |
+| 17 | The production record contains assets/IDs/hashes, transform/trim/cutline, cadence, four seams, hit coordinates, cursor/re-entry, voice timing, edge/import settings, and real-render evidence | yes |
+
+Fail any row -> do not promote the three-state set. Regenerate the AutoSprite
+take, repair deterministic framing/matte, retime voice, or fix runtime routing;
+do not hide a failed pose/scale seam with crossfade or hand-only compositing.
 
 ---
 
@@ -489,7 +641,7 @@ runtime mirror flip). Run this section for any new walk brief.
 | 6 | Direction-asymmetric props stay on the SAME ANATOMICAL BODY SIDE in both sheets (mentally label each prop by character anatomy, then verify the prop appears on the matching anatomy side in both directions) | yes |
 | 7 | Hair flower / ear ornament / hairpin appears on the same anatomical side of head in both sheets | yes |
 | 8 | Instrument / weapon / tool carried on hip stays on the same anatomical hip in both sheets | yes |
-| 9 | Sash, ribbon, hair, and cloth trails go OPPOSITE the motion direction in each sheet (left-walker trails right, right-walker trails left) | yes |
+| 9 | Sash, ribbon, hair, cloth trails AND mount trails (nimbus-cloud tail, board wake, exhaust wisps) go OPPOSITE the motion direction in each sheet (left-walker trails right, right-walker trails left). Judge the DOMINANT tail at a zoomed band crop — a small decorative wisp on the correct side can mask a longer tail baked toward the travel direction (한미량 glide cloud-tail incident) | yes |
 | 10 | Ribbon length is consistent across the pair (no asymmetric streamer where one direction has a much longer trail than the other) | yes |
 | 11 | Walk energy matches across the pair (knee lift height, body bob amplitude, stride length) — one bouncy + one calm asymmetry visibly pops on direction change | yes |
 | 12 | Both sheets pass the §8 composition hygiene checks (no grid lines, no borders, pure white background, etc.) | yes |
@@ -507,6 +659,46 @@ If only one sheet of the pair drifts, regenerate THAT sheet against the
 accepted partner using the partner's exact prompt family (with facing /
 anatomy flips). Do NOT rebuild both prompts from scratch unless both
 sheets fail.
+
+### Cross-motion-state prop CARRY-POSITION lock (idle ↔ walk/glide ↔ dash)
+
+Prop QA across a character's motion-state set is TWO separate checks, and
+both must pass per prop per sheet:
+
+| # | Check | Pass |
+|---|---|---|
+| 1 | Prop PRESENCE: every carried prop (shield, weapon, charm, instrument) appears in EVERY frame of EVERY motion sheet — a state transition must never make a prop pop in/out | yes |
+| 2 | Prop CARRY POSITION: each prop is mounted the SAME WAY in every motion sheet (held in the same hand at the same body region vs slung on back vs hip-mounted). idle=hand + move=back reads as the prop TELEPORTING on the first input and fails QA even though check 1 passes | yes |
+
+Prompt-side rules learned from the 한미량 shield incident (2026-07-22):
+- A prop-lock clause must name the CARRY MODE AND SIDE explicitly
+  ("round shield HELD IN HER LEFT HAND at her side"), never just
+  "the shield stays visible in every frame". Before wording the clause,
+  open the ACCEPTED reference sheet and describe what it actually
+  shows — do not invent a plausible mount point from memory (the
+  original failure wrote "slung on her back" while idle held it in
+  hand).
+- The carry mode itself is a CHARACTER-CONCEPT decision the user owns —
+  confirm it FIRST (한미량 final: hand-carry, "등에 맨 건 컨셉과 안
+  어울림"). Only when the user has not specified may you pick the
+  unification direction by motion cost (unify toward the accepted-motion
+  sheets, regenerate the most static sheet). Once the concept says
+  hand-carry but dynamic sheets keep drifting the prop to the back,
+  the working recipe is candidate FARMING with the full motion clauses
+  intact + a body-angle lock ("Her body angle stays IDENTICAL in every
+  frame, never rotating"), then filter candidates on carry position —
+  do NOT weaken the motion clauses to force the prop (that trades away
+  the flutter the sheet passes on). Zoom-verify ambiguous carries: a
+  domed prop at the FLANK with NO strap and position continuous with
+  idle/walk counts as held; a strapped center-back mount does not.
+- Dynamic poses (crouched dash) attract shields to the back even when the
+  clause says hand-held. If two escalating rewrites fail, switch strategy:
+  give the model a physical REASON for the hand carry ("thrusts her round
+  shield FORWARD like a windshield cutting the wind") instead of
+  repeating prohibitions.
+- Never describe the empty back as "her back is bare" — the model reads
+  that as bare SKIN and mutates the outfit into a backless variant. Say
+  "nothing is strapped on her back" or drop the back mention entirely.
 
 ---
 

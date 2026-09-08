@@ -169,9 +169,11 @@ companion icon, tooltip, text-path, and cooldown trap reference.
 
 **Do not import boss / character sprite-sheet rules (scale lock,
 turn-sheet layout, front-biased walk, etc.) into this skill.** Item icons
-are flat 32 or 64 px single-cell renders; cross-sheet identity lock is not
-relevant. The instant-trigger perk icon sheet exception above is a runtime
-perk-icon handoff rule, not a boss sprite or normal item-icon rule.
+are single-cell renders; cross-sheet identity lock is not relevant. Godot
+active items use the 256 px production contract in §3, while legacy passive
+and legendary families keep their own sizes. The instant-trigger perk icon
+sheet exception above is a runtime perk-icon handoff rule, not a boss sprite
+or normal item-icon rule.
 
 ---
 
@@ -265,38 +267,61 @@ changing item prompts:
 
 ---
 
-## 3. Style unification — match existing icon wall
+## 3. Style unification — high-fidelity Godot active icons
 
-All existing item icons share one look: 32 or 64 px pixel art, thick
-black pixel outlines, flat limited-saturation palette, clear center
-subject, readable at ~24 px in the inventory HUD. Painterly rendering,
-anti-aliased blur, photoreal product shots, and oil-painting style are
-all forbidden.
+The current Godot active-item wall uses a **high-fidelity illustrated
+master**, not the legacy 32 px pixel-art rule. Generate at 1024 px and
+ship a 256 × 256 transparent production PNG. The game downsizes that
+master into 42 px battle slots and smaller compact surfaces.
 
-Required English phrasing inside every item icon prompt:
+Active items share one premium Korean-fantasy presentation language:
+
+- a clearly identifiable usable object in front;
+- the usable object isolated directly on transparency, with no common
+  pedestal, plaque, backing plate, border, or tray behind it;
+- hand-painted material detail, smooth anti-aliased edges, controlled
+  soft shading, and a crisp silhouette;
+- one effect-colored accent plus warm metal highlights;
+- no words, numerals, watermark, full square background, or character.
+
+The runtime slot already supplies the shared UI frame. Active-item art
+must therefore stay frameless: do not bake an octagonal / hexagonal
+brass base, dark-indigo plaque, inventory tile, halo plate, or floor
+under the subject. Identity comes from the prop silhouette and its own
+small effect accent.
+
+Required English phrasing inside every Godot active-item prompt:
 
 ```
-pixel art item icon, 32px (or 64px) canvas, centered subject,
-thick black pixel outline, flat limited-saturation palette,
-clean hard-edged pixels, readable at ~24px in-game HUD,
-NO painterly rendering, NO soft shading, NO photoreal product shot
+premium high-fidelity Korean-fantasy game item icon, generated at
+1024x1024 and delivered as a 256x256 transparent PNG, centered usable
+usable object isolated directly on transparency with no tray or backing plate,
+hand-painted material detail, smooth anti-aliased edges, controlled soft
+shading, crisp silhouette, readable at 24-42px in-game HUD,
+NO pixel art, NO text, NO numerals, NO character, NO full square background
 ```
 
-Style knobs:
+Active-icon style knobs:
 
 | Aspect | Required |
 |---|---|
-| Canvas | 32 × 32 px (inventory / HUD icon) or 64 × 64 px (shop card) |
-| Subject fill | 60–75 % of canvas, centered, with breathing room |
-| Outline | 1–2 px thick black pixel outline |
-| Color | Flat, limited-saturation, hard-edged; no gradient-heavy renders |
-| Background | Pure transparent OR the legendary frame stack (see §6) |
-| Forbidden | Painterly shading, anti-aliased blur, photoreal, realistic metal SSS |
+| Generation master | 1024 × 1024 px |
+| Production PNG | 256 × 256 px RGBA |
+| Subject fill | 68–82 % of canvas, centered; object silhouette fully readable |
+| Edge | Smooth anti-aliased silhouette with a restrained dark contour |
+| Color | Rich but controlled material shading; one strong effect accent |
+| Background | Fully transparent around the isolated object |
+| Forbidden | Pixel art, text/numerals, photoreal product shot, full opaque square, pedestal, plaque, tray, border |
+
+Passive icons and pose-locked equip visuals retain their existing family
+rules unless their own task explicitly requests a matching high-fidelity
+conversion. Legendary / mythic frame rules in §6 still take precedence.
 
 ### 3.1. Readability at HUD scale is a first-generation requirement
 
-Item icons must read at roughly 24 px in the inventory / HUD — not
-just at 256 px preview size. An icon that is clear at source size but
+Active icons must read at 24 px in compact lists, about 36 px inside the
+default 42 px battle slot, and at larger acquisition sizes — not just at
+the 256 px production preview. An icon that is clear at source size but
 becomes a colored blob in-game must be regenerated, not patched with a
 runtime outline.
 
@@ -304,10 +329,10 @@ Required prompt fragment:
 
 ```
 HUD-scale readability is mandatory from the first generation.
-The item must remain identifiable at ~24px in-game: keep the
+The item must remain identifiable at 24-42px in-game: keep the
 silhouette strong, keep the central motif high-contrast, avoid muddy
-midtones, and keep any text / numerals out of the icon. Outline must
-survive downscaling without breaking.
+midtones, and keep any text / numerals out of the icon. Do not add a
+shared tray, pedestal, backing plate, or border around the object.
 ```
 
 ### 3.2. Transparency-indicator caveat (Gemini outputs)
@@ -335,24 +360,26 @@ Rules:
   from the baked checker. These pixels are invisible at source size
   but `LANCZOS` downsample blends them into an opaque gray square at
   32 px. The viewer's own transparency indicator masks the failure.
-- **Verify alpha distribution of the FINAL 32 px PNG numerically.**
-  Count `opaque (a>200)`, `semi (8<a<=200)`, and `transparent (a<=8)`
-  pixels over the 1024-pixel canvas. For a well-cut item icon, `semi`
-  should be at most ~5 % (roughly `<50`). A `semi` count in the 500s
-  means checker residue survived and will render as a gray square on
-  the in-game inventory cell, even though the file looks clean in a
-  viewer.
+- **Verify alpha distribution of the final 256 px production PNG and a
+  derived 42 px HUD preview numerically.** Count `opaque (a>200)`,
+  `semi (8<a<=200)`, and `transparent (a<=8)`. Smooth high-fidelity
+  edges legitimately contain semi-transparent pixels, so do not apply
+  the legacy `<50` pixel-art threshold. Instead require transparent
+  corners, meaningful transparent outer coverage, and confirm that semi
+  pixels form only an edge/fringe around the subject rather than a
+  square or checker-shaped field.
 - **If residue is detected, re-run cleanup on the 1024 source AND on
-  every intermediate resize step before `NEAREST` to 32.** The
+  every intermediate resize step before high-quality downsampling to
+  256.** The
   canonical cleanup band is:
   `alpha < 230 AND saturation < 14 AND 55 < luminance < 160 -> alpha 0`,
   applied to the source and after each resample. A single pre-resize
   cleanup is not enough, because `LANCZOS` can promote near-invisible
   fringe back above the threshold during downscale.
 - **Final-size QA must happen against a dark inventory-like
-  background, not a viewer's transparency checker.** Blit the 32 px
-  PNG onto a solid navy / charcoal surface (for example `(28, 36, 64)`)
-  at 1x and 4–8x before shipping. The viewer's transparency indicator
+  background, not a viewer's transparency checker.** Blit derived 24,
+  36, and 42 px previews onto a solid navy / charcoal surface (for
+  example `(28, 36, 64)`) at 1x and 4–8x before shipping. The viewer's transparency indicator
   and the in-game dark inventory cell reveal completely different
   failures; only the dark preview catches the checker-survived case.
 - **Do not rely on global color-band cleanup when the icon contains
@@ -465,7 +492,7 @@ Rules:
 
 ## 4. Active item icon
 
-Active items go into the active slot (5-orb cooldown UI). The icon must
+Active items go into the active slot. The icon must
 read as a **usable consumable or gadget** — a thing the player clicks
 to trigger an effect.
 
@@ -474,15 +501,17 @@ Required mood cues:
 - **Silhouette reads as an object, not a buff aura.** A potion looks
   like a bottle; a bomb looks like a bomb; a dice looks like a dice.
 - **No character limbs / body parts.** Active icons are props.
-- **Subtle shine / spec highlight** on the object's main face — 1–2 px
-  of lighter tone, not a painted gradient.
+- **Controlled material highlights** on the object's main face — enough
+  to describe brass, ceramic, glass, cloth, wood, or food without
+  becoming a photoreal product shot.
 - **Bright saturated accent color** tied to the item's theme (red for
   damage, cyan for utility, gold for reward, purple for chaotic /
   pandora-like, green for heal / poison by context).
 
-Transparent background. **No legendary frame stack.** (Active items
-never use the legendary frame — that is reserved for legendary /
-mythic items, see §6.)
+Fully transparent background with the item isolated and no shared tray,
+pedestal, plaque, backing plate, or border.
+**No legendary frame stack.** (Active items never use the legendary
+frame — that is reserved for legendary / mythic items, see §6.)
 
 Copy-paste prompt: `references/active_icon_prompt.md`.
 
@@ -614,7 +643,9 @@ renders ON the character, not the thing that renders IN the inventory.
 
 Rules:
 
-- Same 16-bit pixel art style as the player paddle and the item icons.
+- Same 16-bit pixel art style as the player paddle and existing passive
+  equipment overlay family; the high-fidelity active-icon rule in §3 does
+  not apply to pose-locked character overlays.
 - Pose-locked to the paddle / player rig — the asset is drawn in the
   pose it will be composited in, not a standalone portrait.
 - Consistent outline thickness and palette with the player character.
@@ -656,7 +687,7 @@ tree and wired through the owning Godot module.
 
 | Asset | Path | Notes |
 |---|---|---|
-| Godot active item icon | `godot/assets/...` item icon folder used by the current item catalog | 32 × 32 px, transparent BG unless the catalog requires another size |
+| Godot active item icon | `godot/assets/...` item icon folder used by the current item catalog | 256 × 256 px RGBA production PNG from a 1024 px master; transparent outer corners |
 | Godot passive / legendary icon | `godot/assets/...` item icon folder used by the current item catalog | Preserve rarity frame / animation expectations from the runtime owner |
 | Godot legendary animation frames / sheet | `godot/assets/...` item VFX or icon folder used by the current item owner | Document frame count and cadence beside the loader |
 | Godot equip visual | `godot/assets/...` player / equipment visual folder used by the current visual owner | Pose-locked overlay, slot documented in the runtime note |
@@ -683,17 +714,17 @@ Apply before accepting any item asset.
 
 | # | Check | Reject if |
 |---|---|---|
-| 1 | Reads as the correct item at ~24 px HUD scale | silhouette blurs into a colored blob |
-| 2 | Outline survives downscaling (1–2 px thick black) | outline breaks into dots or disappears |
+| 1 | Reads as the correct item at 24 / 36 / 42 px HUD scales | silhouette blurs into a colored blob |
+| 2 | Smooth contour and material hierarchy survive downscaling | edge breaks, a shared tray / border appears, or detail turns to noise |
 | 3 | Palette matches theme band in §6.1 or §5 mood cues | hue drifts away from concept (e.g. fire item rendered cool gray) |
 | 4 | Active icons read as props, not character parts | an active icon looks like an arm or head |
 | 5 | Passive icons read as wearable gear | a passive icon looks like a bottle or bomb |
 | 6 | Legendary icons have the full frame stack baked in | frame missing, corners missing, or frame drawn at runtime |
 | 7 | No stray text / numerals / watermarks | any letters or numbers inside the canvas |
-| 8 | Transparent background (non-legendary), verified BOTH on a dark inventory-like preview AND via numerical alpha distribution on the final 32 px PNG | any off-white fringe, JPEG halo, baked gray checkerboard transparency pattern, OR `semi-transparent (8<a<=200)` pixel count exceeding ~5 % of the 1024-pixel canvas on the final 32 px PNG (see §3.2) |
+| 8 | Transparent outer background (non-legendary), verified BOTH on dark 24 / 36 / 42 px previews AND via numerical alpha distribution on the final 256 px PNG | any off-white fringe, key-color halo, baked checkerboard, opaque corner, or square-shaped semi-transparent field (see §3.2) |
 | 9 | If legendary: 8 frames consistent, only frame-color animates | subject drifts between frames |
 | 10 | If equip visual: pose-locked to player rig, outline matches paddle | freestanding portrait or different outline weight |
-| 11 | No painterly rendering / anti-aliased blur | soft gradient or oil-paint feel |
+| 11 | Premium illustrated finish without photoreal drift | pixel-art leftovers, muddy blur, or product-photo realism |
 | 12 | Runtime loader precedence sanity check for replacements | the repo still shows an old/procedural icon because a special-case branch returns before reading the new PNG |
 | 13 | Enlarged acquisition / showcase presentation stays clean | faint square padding box, leftover transparency indicator, or halo residue appears only when the icon is shown large |
 | 14 | If the user asked for upscaling, the Real-ESRGAN gate was completed and recorded | the final asset only changed draw size, import filtering, local resize, or imagegen repaint |

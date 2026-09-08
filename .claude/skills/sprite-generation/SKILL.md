@@ -1,21 +1,15 @@
 ---
 name: sprite-generation
 description: |
-  Boss/character sprite sheet creation pipeline for 환격전. Covers walk,
-  attack, dash, and turn (facing transition) sheets, character identity lock
-  across sheets, body scale lock (+/-5%), color palette drift prevention,
-  AutoSprite-MCP-first sprite-sheet workflows (Gemini/FLUX/built-in imagegen are not final sheet generators),
-  content-filter bypass vocabulary, background removal (nukki) via a 2-step
-  hard-edge algorithm on JPEG to PNG, file naming and output paths,
-  reject/regenerate QA checklists, and end-to-end implementing-agent-owned runtime
-  promotion (the current agent commits the final apply; previous cross-agent hand-off
-  step is removed). Use this skill whenever the
-  user asks to create, regenerate, reshoot, redraw, or fix a boss sprite
-  sheet, walking sheet, attack sheet, dash sheet, or turn sheet, or to run
-  background removal / nukki on a generated PNG or JPEG. Item icons route to
-  the item-generation skill. 한국어
-  트리거 키워드 - 스프라이트, 보스 시트, 걷기 시트, 공격 시트, 대쉬 시트, 턴 시트, 누끼,
-  재생성, 스프라이트 시트, 보스 이미지, 배경 제거.
+  Boss/character sprite-sheet and character-select Live2D/AutoSprite pipeline
+  for 환격전. Covers walk, attack, dash, turn, fixed-crop idle/click/chest-click,
+  identity/scale/palette locks, AutoSprite-MCP-first generation, nukki, QA,
+  naming, and implementing-agent-owned Godot promotion. Use whenever the user
+  asks to create, regenerate, redraw, repair, or remove backgrounds from boss or
+  character sheets and character-select Live2D motions. Gemini/FLUX/built-in
+  imagegen are not final sheet generators. Item icons route to item-generation.
+  한국어 트리거 - 스프라이트, 보스 시트, 걷기, 공격, 대쉬, 턴, 누끼,
+  재생성, 배경 제거, 라투디, 클릭라투디, 가슴라투디.
 ---
 
 # Sprite Generation Pipeline (환격전)
@@ -401,6 +395,204 @@ production anchors.
 Use the checklist gate in `checklists.md` §0.4 before accepting the source
 art. Keep both the raw chroma-key source and the cleaned alpha PNG, and record
 the key color plus cleanup method in the handoff / manifest.
+
+### 2.4.1. Character-select pristine-master gold standard (Han Miryang, 2026-07-29)
+
+For fixed-crop anime-style character-select Live2D source art, use the shipped
+Han Miryang pristine rebuild as the visual and technical quality floor. This
+gold reference governs source cleanliness, matte quality, rigid-prop stability,
+fixed framing, upscale order, and actual-menu QA. It does not force every
+character to copy Han Miryang's pose, costume, motion amplitude, or expression.
+
+Gold reference files:
+
+- Raw keyed master: `godot/assets/ui/character_live2d/mika_hanmiryang_pristine_upperbody_source_imagegen_v1_raw_green.png`
+- Accepted clean alpha master: `godot/assets/ui/character_live2d/mika_hanmiryang_pristine_upperbody_source_imagegen_v1_alpha_safe.png`
+- Idle runtime sheet: `godot/assets/ui/character_live2d/mika_hanmiryang_pristine_idle_loop49_autosprite_v1_realesrgan_animev3_hq1024_safe.png`
+- Click runtime sheet: `godot/assets/ui/character_live2d/mika_hanmiryang_pristine_click_talk_roundtrip49_autosprite_v2_realesrgan_animev3_hq1024_safe.png`
+- Provenance and QC record: `godot/assets/ui/character_live2d/mika_hanmiryang_pristine_autosprite_v1_production_record.json`
+
+Required production order:
+
+1. Switch to `precise` mode before promotion. `fast` mode may explore a look,
+   but it cannot declare a production Live2D anchor accepted.
+2. Rebuild a clean still master instead of repeatedly repairing an already
+   broken or halo-contaminated animation sheet. Built-in image generation may
+   create this STILL master; final animated frames must remain AutoSprite-derived.
+3. Generate the still on a perfectly flat, palette-safe chroma background and
+   keep both the raw keyed source and cleaned alpha master.
+4. Finish nukki before animation: continuous key removal / despill, transparent
+   corner and bbox checks, plus nearest-opaque-body RGB bleed under transparent
+   and semi-transparent edge pixels. A visually transparent pixel with dirty
+   green, magenta, white, or black RGB is still a failure.
+5. Register the accepted fixed-crop master in AutoSprite and generate idle and
+   click from the same identity/framing anchor. The fixed-crop asset route may
+   use the cleaned alpha master when AutoSprite preserves that transparent
+   composition. If the chosen image-to-video route invents or drifts a
+   background, fall back to the baked-chroma/raw-video recipe in checklist
+   section 0.4c; do not fight a moving neural matte in post.
+6. Lock camera, crop, body scale, hands, and rigid identity props in the motion
+   prompt. Animate one semantic action at a time. Reject any take that warps,
+   drops, duplicates, or shreds a shield, gong, weapon, bell, handle, or hand,
+   even if the face looks attractive. Han Miryang click v1 was rejected for
+   shield deformation; only the stable regeneration was promoted.
+7. Apply one fixed crop / scale / placement transform to every accepted frame.
+   Never per-frame recenter. If a generated click does not return cleanly,
+   deterministic temporal resampling of AutoSprite frames may build a
+   neutral -> peak -> neutral round trip; do not paint new motion frames.
+8. For the standard 512 px AutoSprite asset cells, alpha-bleed RGB first, run
+   `realesr-animevideov3` x2, resize/recombine the source alpha, then place the
+   result into a 1024 px runtime cell with a safe inset. The Han Miryang
+   reference uses 962 px content at offset 31 in every 1024 px cell.
+9. Pack the accepted AutoSprite frames without changing order or transform.
+   Every newly produced character-select Live2D state uses exactly 97 runtime
+   frames in four 5x5 pages containing `25 + 25 + 25 + 22` frames. The older
+   Han Miryang 49-frame/7x7 sheet remains historical provenance, not the current
+   cadence or packing template.
+10. Gate promotion on per-cell edge alpha = 0, transparent corners, clean
+    interior holes, rigid-prop continuity, and dark + light composites across
+    representative frames. For a deterministic round-trip click, require the
+    final neutral frame to equal the first neutral frame when the motion design
+    permits it (Han Miryang is exact RGBA equality).
+11. Verify the real production renderer at actual menu scale on its dark
+    background for both idle and click. A sheet montage or synthetic smoke is
+    supporting evidence only. Keep the focused resource/runtime smoke and the
+    real character-select screenshots in the QC record.
+12. Choose Godot import mode from a controlled visual A/B. Large sheets default
+    to VRAM import (`compress/mode=2`, `compress/high_quality=true`,
+    `metadata.vram_texture=true`) plus owner prewarm, but a character-specific
+    Lossless exception wins when the same-PNG A/B proves compression shimmer.
+    Han Miryang upper-body currently requires `compress/mode=0`,
+    `vram_texture=false`, no mipmaps, paging, and prewarm. Reimport the `.ctex`
+    before sign-off; do not run a competing headless import while the editor is
+    open.
+
+Current universal character-select Live2D cadence (explicitly user-approved on
+2026-09-02, using Serin's Max/flagship click as the template):
+
+- Every new or regenerated idle, normal-click, chest-click, confirm, and preview
+  motion uses exactly `97` runtime frames at `0.021` seconds per frame. This is
+  approximately `47.6 fps` and gives a configured timeline of `2.037` seconds,
+  displayed to the user as approximately `2.04` seconds.
+- Pack the 97 frames into four 5x5 pages with counts
+  `25 + 25 + 25 + 22`. All pages use the same cell size, fixed transform,
+  trim, import/filter policy, and production-renderer prewarm path.
+- If AutoSprite returns a different native frame count, regenerate or map only
+  AutoSprite-derived frames deterministically to 97. Never use simple repeated
+  holds to claim the required effective cadence, and record source count, final
+  count, and mapping in the production record.
+- Voice/input lock timing may be documented separately, but it must not alter,
+  hold, or duplicate the `97 x 0.021` playback timeline.
+- The accepted handoff feel uses a `0.10` second idle-to-click transition,
+  `0.12` second click-to-idle return blend, and `restore_elapsed_mode = restart`.
+- The former `49 x 0.042` and optional `64 x 0.042` profiles are legacy asset
+  records only. Do not use them as templates for future Live2D. Change this
+  universal cadence only when the user gives a newer explicit instruction.
+
+The acceptance table for this baseline lives in `checklists.md` section 0.4d.
+For motion continuity and voice timing, sections 0.5 and 0.6 still apply in
+full. This gold reference raises the cleanup and delivery floor; it does not
+weaken existing identity, motion-readability, or dialogue requirements.
+
+### 2.4.2. Character-select temporal edge diagnosis and stabilization
+
+Before repairing Live2D nukki shimmer, colored fringe, periodic browning, black
+edge spots, or corrosion-like prop contours, read
+`../../../docs/character_select_live2d_edge_stabilization_contract.md` in full
+and run `checklists.md` section 0.4e.
+
+The reusable rule is the diagnostic order, not one universal filter: separate
+source/matte, alpha contour, edge RGB, compression, sampling, and transform;
+change one variable at a time; and preserve every non-target region. Do not
+average or erode alpha merely because the composite shimmers. Han Miryang's
+accepted temporal-alpha experiment was rejected; her approved repair preserves
+alpha and opaque-interior RGB while applying motion-compensated consensus only
+to the external RGB contour band. Other characters must earn their own repair
+strength and import exception through the same controlled evidence.
+
+The user-approved Han Miryang v45 **no-outer-haze** production playback is the
+minimum acceptable visual floor for future character-select Live2D matte
+stability, not a claim of perfection. It has almost eliminated distracting
+nukki crawl at normal menu playback, but slight residual shimmer remains on
+both shoulder contours and on the screen-left prop-holding hand and forearm.
+Every new or rebuilt Live2D branch must be judged with its optional aura/glow
+disabled in the actual 1920x1080 Vulkan renderer, must be no worse than this
+overall floor, and should eliminate those known residual classes rather than
+copying them. Zoom and review both shoulders, both hands/forearms, hair tips,
+dark cloth, skin boundaries, and rigid-prop contact edges across the complete
+idle loop and click/return seams. Passing aggregate metrics alone is not enough
+when any of those regions still visibly crawls during normal playback.
+
+### 2.5. Character Live2D idle <-> click dialogue continuity
+
+Every character-select or result-screen Live2D click reaction must be designed
+as one continuous round trip, not as an unrelated replacement animation:
+
+```
+accepted idle neutral -> click / spoken reaction -> accepted idle neutral
+```
+
+This is the default production principle for all new Live2D-style character
+work, including upper-body cards, full-body previews, result actors, and later
+theme-overhaul replacements.
+
+- Generate the click reaction from the accepted idle source pose, crop, and
+  identity anchor. Face size, body scale, prop positions, camera, stage fit,
+  and bottom cutline must stay locked.
+- The click sheet must start from the idle neutral pose and finish by settling
+  back into that same neutral pose. A one-way finish pose followed by a hard
+  swap is not acceptable.
+- Measure the two handoffs independently: `idleLast -> clickFirst` and
+  `clickLast -> idleFirst`. Also inspect both seams in actual runtime playback;
+  a numerically small delta does not excuse a visible crop, scale, or anchor
+  pop.
+- Runtime should play `idle -> click -> return -> idle`. Prefer a click sheet
+  whose own final frames already settle to neutral, then restart the accepted
+  idle loop from its neutral first frame. A short crossfade may hide residual
+  texture differences, but it does not replace pose continuity.
+- Spoken click reactions require a deliberate mouth-motion window. Keep the
+  mouth settled before speech, show several varied and natural open / close
+  mouth shapes during the audible syllables, then close and settle after the
+  line. Reject a frozen mouth, one tiny twitch, or constant mechanical flapping.
+- Click reactions must be visibly more animated than the idle loop. Give every
+  click one readable, characterful peak action that changes the silhouette at
+  card scale: a torso lean / turn, a confident prop lift or sweep, a shield or
+  sleeve presentation, a playful flourish, or another appealing identity-led
+  gesture. A click that only blinks, nods a few pixels, or moves the mouth while
+  the body and signature props remain effectively still is a regenerate case.
+- Large click motion still belongs to the same round trip. Stage it as neutral
+  hold -> anticipation -> clear peak gesture plus speech -> hair / cloth /
+  ornament follow-through -> deliberate recovery -> exact neutral. Do not use
+  camera zoom, crop changes, a one-way attack finish, or unrelated acting to
+  manufacture motion amplitude.
+- Review the click as a timed contact strip or playback at the real menu size.
+  The peak gesture must read immediately beside the idle frame, while the final
+  frames must visibly restore the original head, shoulders, hands, rigid props,
+  crop, and anchor before runtime switches back to idle.
+- Mouth motion should lead and trail the actual voice only slightly. Record the
+  voice duration and runtime delay, preview the animation with the real audio,
+  and retune the delay so readable mouth motion overlaps the complete line.
+- If final voice audio does not exist yet, author a clearly documented generic
+  short-speech window, then rerun lip-timing QA as soon as the final line lands.
+- Shield, paddle, mirror, hair ornaments, and other rigid identity props must
+  not warp or drift while the face speaks. No camera zoom, pan, or crop change.
+
+The acceptance table for this round-trip and speech timing lives in
+`checklists.md` section 0.6. Failing either seam or the audible mouth window is
+a regenerate / retime condition, not optional polish.
+
+### 2.6. Character-select idle / click / chest-click interaction contract
+
+Before generating, replacing, or wiring any character-select idle, normal-click,
+or chest-click Live2D motion, read
+`../../../docs/character_select_live2d_interaction_contract.md` in full. For
+matte, temporal contour, RGB fringe, compression, or sampling work, also read
+`../../../docs/character_select_live2d_edge_stabilization_contract.md`. These
+are the canonical three-state and edge-quality contracts for neutral round
+trips, all four seams, fixed apparent scale and bottom cutline, chest-hit
+priority, character-specific covering acting, held-prop continuity, hover
+cursor, voice/lip timing, measured import exceptions, and production-renderer
+acceptance. Run `checklists.md` sections 0.4~0.7, including 0.4e for edge work.
 
 ---
 
@@ -1001,6 +1193,36 @@ Forbidden drift patterns:
 
 If any of these show up in the output, reject and regenerate. Do not "fix"
 with code/post-processing.
+
+### 8.4. Anatomy-distribution routing (which generator per body type)
+
+AutoSprite's animation model is trained on standard grounded-biped
+locomotion. Route sheet generation by how far the character sits from
+that distribution — this is a measured boundary, not a preference:
+
+- **Standard grounded biped** (two legs on the ground, one main prop —
+  e.g. the blacksmith): AutoSprite native. Verified stable (idle residual
+  6px / motion 3px class).
+- **Out-of-distribution bodies** (mount/vehicle riders like the Han
+  Miryang cloud rider, quadrupeds/tailed builds like Mokrin, rear-view +
+  multi-prop stacks): do NOT burn retries on AutoSprite motion sheets.
+  Evidence: Han Miryang unified candidates were rolled back 2026-08-10
+  (dash frames were static holds), and her accepted glide/attack sheets
+  are Gemini session-converged replacements; Mokrin iso_walk failed 4
+  runs including a pose-locked one (palette dE 6.6-8.45 vs gate 1.5).
+  Route these to **Gemini session convergence** (one session, iterate to
+  convergence — independent runs drift), then gate acceptance with a
+  per-sheet Lab dE check against the accepted anchor sheet (Mokrin QA
+  precedent: body dE gate 1.5, accent gate 2.5).
+- **Escalation** if session convergence also fails: split the character
+  from the mount — generate the biped alone (back in distribution) and
+  composite the mount as a separate layer. This changes the runtime
+  contract, so it needs an explicit owner decision first.
+
+Whole-sheet mean color is NOT a drift metric — large FX pixels (dash
+speed swirls) and composition changes (front-view skin, big cloud area)
+legitimately move it. Measure identity drift on character regions, or
+eyeball per-cell against the anchor.
 
 ---
 
@@ -1663,7 +1885,8 @@ ported from legacy Python Stage 7. Original Python Stage 6 Nemesis is excluded.
 
 See `checklists.md` in this skill directory for the full tables
 (AutoSprite source gate, Real-ESRGAN upscale gate, character Live2D
-source-art chroma-key gate, character-select Live2D card loop gate,
+source-art chroma-key gate, character-select pristine-master promotion gate,
+character-select Live2D card loop gate,
 identity lock, scale lock, palette drift, turn sheet).
 
 Global rule: if any fixed element (Section 8.2) drifts, reject and
