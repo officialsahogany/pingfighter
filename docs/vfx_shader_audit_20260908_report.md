@@ -52,6 +52,29 @@
 
 판정: 정적 근거 확정, 런타임 스톨 실측은 미실행.
 
+### F1 정정 (배치 V0 실행 결과, 2026-09-08)
+
+위 표의 "프리웜 언급 0회 4종" 중 **`starpoint_soft_halo`는 오탐**이었습니다.
+
+프리웜 파일 안의 경로 문자열을 센 결과였을 뿐이고, 실제로는 step10
+(`_prewarm_common_starpoint_drop_shader`)이 부르는 `sync_drop`이
+`common_starpoint_visual_host.gd:223-225`에서 헤일로 슬롯의 `ShaderMaterial`
+까지 발행합니다. 커버됩니다.
+
+`dash_token_boost_ring`도 step3에서 이미 프리웜됩니다.
+
+따라서 실제 미프리웜은 3종입니다. `pillar_orb_liquid`,
+`commando_firearm_hud_rainbow_border`, `tower_route_collision_fx`.
+V0이 각각 step31·32·33으로 배선했습니다.
+
+교훈: 프리웜 커버리지를 경로 문자열 계수로 판정하면 안 됩니다. 호스트가
+간접 발행하는 슬롯까지 따라가야 합니다.
+
+**잔여 갭(유예)**: `tower_route_collision_fx`는 배틀 부트에서 데워지는데 탑 경로
+픽업은 `PHASE_ROUTE_AIM`(노드 사이 이동)에서 납니다. 프로세스의 첫 경로 서브는
+여전히 콜드입니다. 정답 소유자인 타워 맵 쪽 프리웜이 존재하지 않아 후속 배치
+안건으로 남깁니다.
+
 ### F1b. 워킹트리 신규 셰이더 2종이 씰 밖 (WIP 귀속)
 
 `shaders/player_rain_wetness.gdshader`와 `shaders/vfx_forge_preview.gdshader`는
