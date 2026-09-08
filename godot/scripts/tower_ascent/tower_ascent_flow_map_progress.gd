@@ -103,7 +103,7 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 	_reset_runtime_state(true)
 	var run_id := str(context.get(
 		"run_id",
-		existing_run_id if reuse_existing_run else "vertical-slice-%d" % Time.get_ticks_msec()
+		existing_run_id if reuse_existing_run else _new_run_id("vertical-slice-")
 	))
 	var economy_variant: Variant = context.get(
 		"run_state",
@@ -126,7 +126,7 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 		"node_modal_kind",
 		"guardian_spring"
 	)))
-	_header_subtitle = "생성 지도 검증판 · %s" % _run_state.get_run_id()
+	_header_subtitle = "생성 지도 검증판"
 	_meta_prepare_end(perf_logger, "reset_run", prepare_start)
 	prepare_start = _meta_prepare_begin(perf_logger)
 	if not _build_generated_graph(current_stage):

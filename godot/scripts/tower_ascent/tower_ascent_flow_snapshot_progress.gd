@@ -1,5 +1,7 @@
 extends "res://scripts/tower_ascent/tower_ascent_flow_ending_progress.gd"
 
+const TowerAscentSnapshotRestoreRollback := preload("res://scripts/tower_ascent/tower_ascent_snapshot_restore_rollback.gd")
+
 func restore_snapshot(
 	snapshot: Dictionary,
 	finish_callback: Callable = Callable(),
@@ -15,6 +17,15 @@ func restore_snapshot(
 	):
 		return false
 	if not bool(snapshot.get("stable_boundary", false)):
+		return false
+	if not snapshot.has("phase") or typeof(snapshot["phase"]) != TYPE_INT:
+		return false
+	var snapshot_phase: int = snapshot["phase"]
+	if snapshot_phase not in [
+		PHASE_NODE_MODAL, PHASE_MAP_TRANSITION, PHASE_FAKE_ENDING_TEASER,
+		PHASE_ENDING_CHOICE, PHASE_RUN_SETTLEMENT, PHASE_GAUNTLET_TRANSITION,
+		PHASE_COMBAT, # Its unresolved-event condition is checked after event restore.
+	]:
 		return false
 	if str(snapshot.get("map_graph_storage", "")) != MAP_GRAPH_STORAGE_FULL:
 		return false
@@ -55,7 +66,7 @@ func restore_snapshot(
 	):
 		_reset_runtime_state()
 		return false
-	_header_subtitle = "생성 지도 검증판 · %s" % _run_state.get_run_id()
+	_header_subtitle = "생성 지도 검증판"
 	_graph_nodes.assign((nodes_variant as Array).duplicate(true))
 	_graph_edges.assign((edges_variant as Array).duplicate(true))
 	_rebuild_graph_indices()
@@ -100,9 +111,12 @@ func restore_snapshot(
 		var monk_resolution_id := str(monk_record.get("node_resolution_id", ""))
 		if not monk_resolution_id.is_empty():
 			_resolution_ids[monk_resolution_id] = true
-	if not _fallen_monk_node.restore_runtime(owner, registry):
+	var rollback := TowerAscentSnapshotRestoreRollback.new()
+	if not rollback.capture(owner, registry, snapshot):
 		_reset_runtime_state()
 		return false
+	if not _fallen_monk_node.restore_runtime(owner, registry):
+		return _reject_snapshot_restore(rollback, owner, registry)
 	_claimed_decoration_ids.assign(_string_array(snapshot.get("claimed_decoration_ids", [])))
 	_build_state = _dictionary_copy(snapshot.get("build_state", {}))
 	_guardian_state = _dictionary_copy(snapshot.get("guardian_state", {}))
@@ -112,8 +126,7 @@ func restore_snapshot(
 		if not guardian_resolution_id.is_empty():
 			_resolution_ids[guardian_resolution_id] = true
 	if not _guardian_spring_node.restore_runtime(owner, registry):
-		_reset_runtime_state()
-		return false
+		return _reject_snapshot_restore(rollback, owner, registry)
 	_rest_node.restore_state(snapshot.get(
 		"rest_state",
 		snapshot.get("rest_history", [])
@@ -128,8 +141,7 @@ func restore_snapshot(
 			snapshot.get("taiji_elder_state", {})
 		)
 		if not bool(taiji_restore.get("accepted", false)):
-			_reset_runtime_state()
-			return false
+			return _reject_snapshot_restore(rollback, owner, registry)
 	_add_history_resolution_ids(_taiji_elder_node.get_history())
 	_scripted_event_node.reset()
 	if snapshot.has("scripted_event_state"):
@@ -137,32 +149,26 @@ func restore_snapshot(
 			snapshot.get("scripted_event_state", {}),
 			snapshot.get("scripted_event_history", [])
 		):
-			_reset_runtime_state()
-			return false
+			return _reject_snapshot_restore(rollback, owner, registry)
 	_add_history_resolution_ids(_scripted_event_node.get_history())
 	if not _ending_state.restore_state(snapshot.get("ending_state", {})):
-		_reset_runtime_state()
-		return false
-	var snapshot_phase := int(snapshot.get("phase", PHASE_NODE_MODAL))
+		return _reject_snapshot_restore(rollback, owner, registry)
 	if snapshot_phase == PHASE_RUN_SETTLEMENT:
 		var settlement_snapshot: Variant = snapshot.get("settlement_state", {})
 		if not _settlement_state.restore_state(settlement_snapshot):
-			_reset_runtime_state()
-			return false
+			return _reject_snapshot_restore(rollback, owner, registry)
 	var gauntlet_snapshot: Variant = snapshot.get("gauntlet_state", {})
 	if gauntlet_snapshot is Dictionary and not (gauntlet_snapshot as Dictionary).is_empty():
 		var gauntlet_has_identity := not str(
 			(gauntlet_snapshot as Dictionary).get("node_resolution_id", "")
 		).is_empty()
 		if gauntlet_has_identity and not _gauntlet_state.restore_state(gauntlet_snapshot):
-			_reset_runtime_state()
-			return false
+			return _reject_snapshot_restore(rollback, owner, registry)
 	_codex_discoveries.assign(_dictionary_array(snapshot.get("codex_discoveries", [])))
 	_run_defeat_count = maxi(0, int(snapshot.get("run_defeat_count", 0)))
 	_defeat_event_ids.assign(_string_array(snapshot.get("defeat_event_ids", [])))
 	if _run_defeat_count != _defeat_event_ids.size():
-		_reset_runtime_state()
-		return false
+		return _reject_snapshot_restore(rollback, owner, registry)
 	_gameplay_rng_state = _dictionary_copy(snapshot.get("gameplay_rng_state", {}))
 	_training_timing_roll_count = maxi(0, int(snapshot.get(
 		"training_timing_roll_count",
@@ -171,21 +177,17 @@ func restore_snapshot(
 	_route_history.assign(_dictionary_array(snapshot.get("route_history", [])))
 	_route_source_node_id = str(snapshot.get("route_source_node_id", ""))
 	_route_target_ids.assign(_string_array(snapshot.get("route_target_ids", [])))
-	if _route_source_node_id.is_empty() or _route_target_ids.size() not in [1, 2]:
-		return false
+	if _route_source_node_id.is_empty() or not _snapshot_route_target_count_valid(snapshot_phase, _route_target_ids.size()):
+		return _reject_snapshot_restore(rollback, owner, registry)
 	_refresh_route_target_cache()
 	_selected_target_id = str(snapshot.get("selected_target_id", ""))
 	_node_modal_kind = _normalize_node_modal_kind(str(snapshot.get(
 		"node_modal_kind",
 		"guardian_spring"
 	)))
-	_phase = clampi(
-		snapshot_phase,
-		PHASE_NODE_MODAL,
-		PHASE_GAUNTLET_TRANSITION
-	)
-	if snapshot_phase == PHASE_COMBAT and _scripted_event_node.has_unresolved_combat(_current_node_id):
-		_phase = PHASE_COMBAT
+	if snapshot_phase == PHASE_COMBAT and not _scripted_event_node.has_unresolved_combat(_current_node_id):
+		return _reject_snapshot_restore(rollback, owner, registry)
+	_phase = snapshot_phase
 	# A removed descriptor may have been the saved active modal. Its visit and
 	# history were discarded above; resume the same graph node without a reward.
 	var retired_event_modal: bool = (
@@ -238,33 +240,30 @@ func restore_snapshot(
 	_finish_callback = finish_callback
 	_gauntlet_transition_callback = gauntlet_transition_callback
 	if not _restore_runtime_perk_build_state(owner, registry):
-		_reset_runtime_state()
-		return false
+		return _reject_snapshot_restore(rollback, owner, registry)
 	if not _restore_active_item_build_state(owner, registry):
-		_reset_runtime_state()
-		return false
+		return _reject_snapshot_restore(rollback, owner, registry)
 	if _phase == PHASE_COMBAT:
 		_active = false
 		_prepared = str(get_event_combat_state().get("status", "")) == "victory_pending"
 		_prepared_resolution_id = str(get_event_combat_state().get("node_resolution_id", "")) if _prepared else ""
 		if _prepared:
-			return _begin_event_combat_victory(owner, finish_callback, {"registry": registry})
+			return _finish_snapshot_restore(_begin_event_combat_victory(owner, finish_callback, {"registry": registry}), rollback, owner, registry)
 		if str(get_event_combat_state().get("status", "")) == "defeat_pending" and owner != null:
 			# The route callback resumes the saved encounter. Its empty encounter
 			# branch retains the existing run-exit handling if no gems remain.
-			return resolve_defeat(registry, owner, Callable(self, "_restart_restored_event_combat").bind(finish_callback), Callable(self, "_exit_restored_event_combat").bind(finish_callback), true)
+			return _finish_snapshot_restore(resolve_defeat(registry, owner, Callable(self, "_restart_restored_event_combat").bind(finish_callback), Callable(self, "_exit_restored_event_combat").bind(finish_callback), true), rollback, owner, registry)
 		# Snapshots contain encounter progress, not live ball/score physics. A
 		# supplied production route callback reloads the same encounter on resume.
 		if str(get_event_combat_state().get("status", "")) == "in_combat" and finish_callback.is_valid():
 			var encounter := get_event_combat_encounter()
 			if encounter.is_empty():
-				return false
+				return _reject_snapshot_restore(rollback, owner, registry)
 			_finish_vertical_slice(encounter)
 		return true
 	var lifecycle_result: Dictionary = _modal_lifecycle.enter(owner, registry)
 	if not bool(lifecycle_result.get("accepted", false)):
-		_reset_runtime_state()
-		return false
+		return _reject_snapshot_restore(rollback, owner, registry)
 	_active_owner = owner
 	_active_registry = registry
 	begin_node_modal_render_module_prewarm(_active_registry)
@@ -278,7 +277,7 @@ func restore_snapshot(
 	_prepared_resolution_id = ""
 	if retired_event_modal:
 		_clear_retained_noncombat_node_background()
-		return _enter_route_aim(true)
+		return _finish_snapshot_restore(_enter_route_aim(true), rollback, owner, registry)
 	if _phase == PHASE_NODE_MODAL:
 		_open_node_modal()
 		if _node_modal_kind == "rest":
@@ -292,8 +291,7 @@ func restore_snapshot(
 			if not _node_modal_state.restore_taiji_elder_presentation_state(
 				snapshot.get("taiji_elder_presentation_state", {})
 			):
-				_reset_runtime_state()
-				return false
+				return _reject_snapshot_restore(rollback, owner, registry)
 		elif (
 			_node_modal_kind == "scripted_event"
 			and snapshot.has("scripted_event_presentation_state")
@@ -301,26 +299,44 @@ func restore_snapshot(
 			if not _node_modal_state.restore_scripted_event_presentation_state(
 				snapshot.get("scripted_event_presentation_state", {})
 			):
-				_reset_runtime_state()
-				return false
+				return _reject_snapshot_restore(rollback, owner, registry)
 	else:
 		_node_modal_state.close()
 	if _phase == PHASE_FAKE_ENDING_TEASER and not _ending_state.is_teaser_pending():
-		_reset_runtime_state()
-		return false
+		return _reject_snapshot_restore(rollback, owner, registry)
 	if (
 		_phase == PHASE_ENDING_CHOICE
 		and not bool(_ending_state.export_state().get("choice_required", false))
 	):
-		_reset_runtime_state()
-		return false
+		return _reject_snapshot_restore(rollback, owner, registry)
 	if _phase == PHASE_RUN_SETTLEMENT and not _settlement_state.is_active():
-		_reset_runtime_state()
-		return false
+		return _reject_snapshot_restore(rollback, owner, registry)
 	if _phase == PHASE_GAUNTLET_TRANSITION and not _gauntlet_state.is_transition_pending():
-		_reset_runtime_state()
-		return false
+		return _reject_snapshot_restore(rollback, owner, registry)
 	return true
+
+
+func _snapshot_route_target_count_valid(phase: int, count: int) -> bool:
+	match phase:
+		PHASE_NODE_MODAL, PHASE_MAP_TRANSITION, PHASE_COMBAT, PHASE_GAUNTLET_TRANSITION:
+			return count in [1, 2]
+		PHASE_FAKE_ENDING_TEASER, PHASE_ENDING_CHOICE, PHASE_RUN_SETTLEMENT:
+			# Actual floor-nine terminal exports have no outgoing route. Earlier
+			# defeat/ending entry points may retain one or two route candidates.
+			return count in [0, 1, 2]
+	return false
+
+
+func _reject_snapshot_restore(rollback: TowerAscentSnapshotRestoreRollback, owner: Object, registry: Object) -> bool:
+	# Close modal/FX/audio ownership before reinstalling the pre-restore build.
+	_reset_runtime_state()
+	if not rollback.restore(owner, registry):
+		push_error("[TowerAscent] snapshot rollback failed; live runtime restoration incomplete")
+	return false
+
+
+func _finish_snapshot_restore(accepted: bool, rollback: TowerAscentSnapshotRestoreRollback, owner: Object, registry: Object) -> bool:
+	return true if accepted else _reject_snapshot_restore(rollback, owner, registry)
 
 
 func _repair_restored_boss_node_identities(map_seed: int) -> bool:

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const TowerAscentRunIdentity := preload("res://scripts/tower_ascent/tower_ascent_run_identity.gd")
+
 const TowerScriptedEventCurrencyFxHost := preload(
 	"res://scripts/tower_ascent/tower_scripted_event_currency_fx_host.gd"
 )
@@ -941,3 +943,7 @@ func _vector2(value: Variant) -> Vector2:
 	if value is Array and (value as Array).size() >= 2:
 		return Vector2(float((value as Array)[0]), float((value as Array)[1]))
 	return Vector2.ZERO
+
+
+func _new_run_id(prefix: String) -> String:
+	return TowerAscentRunIdentity.generate(prefix)

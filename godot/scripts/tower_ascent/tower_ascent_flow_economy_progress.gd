@@ -91,7 +91,7 @@ func ensure_run_started(owner: Object, context: Dictionary = {}) -> bool:
 		return true
 	var run_id := str(context.get(
 		"run_id",
-		"tower-run-%d" % Time.get_ticks_msec()
+		_new_run_id("tower-run-")
 	))
 	var economy_variant: Variant = context.get("run_state", {})
 	var economy: Dictionary = economy_variant if economy_variant is Dictionary else {}

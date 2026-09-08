@@ -133,6 +133,7 @@ env:
     res://tests/tower_ascent_map_hint_smoke.gd
     res://tests/tower_ascent_boss_registry_smoke.gd
     res://tests/tower_ascent_snapshot_recovery_smoke.gd
+    res://tests/tower_ascent_restore_validator_smoke.gd
     res://tests/tower_map_iconography_contract_smoke.gd
     res://tests/tower_route_serve_wind_target_smoke.gd
     res://tests/feedback18_ba_active_campfire_visibility_smoke.gd
