@@ -1,5 +1,7 @@
 extends RefCounted
 
+const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
+
 # Stage 7 Akamu Rigo boss actor renderer.
 #
 # The eight native 4x2 sheets are prewarmed one texture per loading step. The
@@ -144,11 +146,13 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	# an always-on ring behind while the five-hit shield is depleted.
 	if wind_aura_active and not wind_aura_depleted:
 		_draw_awakened_aura(canvas, center, draw_size)
+	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
 	if not _assets_prewarmed:
 		_draw_placeholder_actor(canvas, context, center, draw_size)
 	else:
 		var pose: Dictionary = _select_pose(context)
 		_draw_sprite_pose(canvas, pose, context, center, draw_size)
+	HitFlashVisual.end_body_flash(canvas, flash_token)
 	# 원본 파리티(2026-07-11): 바람 오오라 내구 피드백은 점 카운터가 아니라
 	# 오라 자체가 남은 횟수에 비례해 약해지는 것(playfield 오라 strength
 	# 스케일)이다. 점 5개 + 재충전 바 오버레이는 원본에 없어 제거했고,

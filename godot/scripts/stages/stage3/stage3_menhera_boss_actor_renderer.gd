@@ -4,14 +4,19 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
+const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocution_field_fx_host.gd")
 
-const WALK_TEXTURE_PATH := "res://assets/sprites/stage3/menhera_boss_sheet.png"
-const ATTACK_TEXTURE_PATH := "res://assets/sprites/stage3/menhera_boss_attack.png"
-const DASH_TEXTURE_PATH := "res://assets/sprites/stage3/menhera_boss_dash.png"
-const TURN_TEXTURE_PATH := "res://assets/sprites/stage3/menhera_boss_turn.png"
-const VICTORY_TEXTURE_PATH := "res://assets/sprites/stage3/menhera_boss_victory.png"
-const DEFEAT_TEXTURE_PATH := "res://assets/sprites/stage3/menhera_boss_defeat.png"
+const WALK_RIGHT_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_right_8f_autosprite_v4_4x2.png"
+const WALK_LEFT_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_left_8f_autosprite_v1_4x2.png"
+const TEARFALL_CAST_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_tearfall_cast_8f_autosprite_v1_4x2.png"
+const CURSE_CHEST_THROW_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_curse_chest_throw_8f_autosprite_v1_4x2.png"
+const ATTACK_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_attack_8f_autosprite_v2v3_4x2.png"
+const DASH_RIGHT_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_right_8f_autosprite_v2_4x2.png"
+const DASH_LEFT_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_left_8f_autosprite_v1_4x2.png"
+const TURN_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_turn_8f_autosprite_v1_4x2.png"
+const VICTORY_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_victory_8f_autosprite_v1_4x2.png"
+const DEFEAT_TEXTURE_PATH := "res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_defeat_8f_autosprite_v1_4x2.png"
 const GRID_COLS := 4
 const GRID_ROWS := 2
 const FRAME_COUNT := GRID_COLS * GRID_ROWS
@@ -20,7 +25,7 @@ const DEFAULT_DRAW_SIZE := Vector2(176.0, 88.0)
 const VISUAL_CENTER_Y_OFFSET := 31.0
 const WALK_FRAME_INTERVAL_SEC := 0.08
 const ATTACK_FRAME_INTERVAL_SEC := 0.055
-const ATTACK_IMPACT_FRAME := 5
+const ATTACK_IMPACT_FRAME := 4
 const ATTACK_IMPACT_HOLD_SEC := 0.12
 const DASH_FRAME_INTERVAL_SEC := 0.07
 const TURN_HOLD_SEC := 0.08
@@ -29,87 +34,145 @@ const TURN_PLAYBACK_FRAME_COUNT := 7
 const TURN_HOP_HEIGHT_RATIO := 0.018
 const MOVING_THRESHOLD := 0.12
 const MOVE_RELEASE_SEC := 0.12
-const PREWARM_TEXTURE_KEYS := ["walk", "attack", "dash", "turn", "victory", "defeat"]
-const FRAME_METADATA_TEXTURE_SIZE := Vector2(2752.0, 1536.0)
+const PREWARM_TEXTURE_KEYS := ["walk_right", "walk_left", "tearfall_cast", "curse_chest_throw", "attack", "dash_right", "dash_left", "turn", "victory", "defeat"]
+const BODY_SCALE_LOCK_KEYS := ["walk_right", "walk_left", "tearfall_cast", "curse_chest_throw", "attack", "dash_right", "dash_left", "turn", "victory", "defeat"]
+const FRAME_METADATA_TEXTURE_SIZE := Vector2(2048.0, 1024.0)
 # Alpha-bbox metadata is baked from the source sheets so boot and first draw
 # never have to scan millions of pixels in GDScript.
 const FRAME_SOURCE_METADATA := {
-	"walk": {
-		"reference": [528, 729],
+	"walk_right": {
+		"reference": [275, 329],
 		"frames": [
-			[80, 17, 527, 729],
-			[768, 17, 528, 729],
-			[1456, 17, 528, 729],
-			[2145, 17, 527, 729],
-			[80, 791, 527, 728],
-			[769, 791, 526, 728],
-			[1456, 791, 528, 728],
-			[2145, 791, 527, 728],
+			[120, 95, 274, 327],
+			[634, 88, 273, 325],
+			[1146, 95, 273, 329],
+			[1656, 89, 275, 323],
+			[120, 607, 274, 327],
+			[634, 601, 273, 324],
+			[1146, 607, 273, 329],
+			[1656, 601, 275, 323],
+		],
+	},
+	"walk_left": {
+		"reference": [277, 333],
+		"frames": [
+			[120, 95, 274, 327],
+			[632, 90, 277, 321],
+			[1142, 95, 276, 332],
+			[1653, 91, 277, 325],
+			[120, 607, 274, 327],
+			[632, 603, 277, 319],
+			[1142, 607, 276, 333],
+			[1653, 603, 277, 325],
+		],
+	},
+	# The union crop is intentionally identical in every 512px cell. Keeping
+	# Yeonmyo registered to one fixed window prevents the orbiting talismans
+	# from making her planted casting pose wobble as their alpha bounds change.
+	"tearfall_cast": {
+		"reference": [366, 351],
+		"frames": [
+			[70, 66, 366, 351],
+			[582, 66, 366, 351],
+			[1094, 66, 366, 351],
+			[1606, 66, 366, 351],
+			[70, 578, 366, 351],
+			[582, 578, 366, 351],
+			[1094, 578, 366, 351],
+			[1606, 578, 366, 351],
+		],
+	},
+	# Keep the whole throw registered to one crop so the departing chest does
+	# not pull Yeonmyo sideways during the empty-paw follow-through.
+	"curse_chest_throw": {
+		"reference": [405, 343],
+		"frames": [
+			[107, 92, 405, 343],
+			[619, 92, 405, 343],
+			[1131, 92, 405, 343],
+			[1643, 92, 405, 343],
+			[107, 604, 405, 343],
+			[619, 604, 405, 343],
+			[1131, 604, 405, 343],
+			[1643, 604, 405, 343],
 		],
 	},
 	"attack": {
-		"reference": [555, 737],
+		"reference": [354, 397],
 		"frames": [
-			[118, 28, 467, 726],
-			[804, 28, 466, 726],
-			[1484, 28, 467, 726],
-			[2129, 51, 509, 703],
-			[70, 785, 555, 737],
-			[746, 842, 548, 680],
-			[1431, 807, 542, 715],
-			[2130, 785, 517, 737],
+			[120, 95, 274, 327],
+			[632, 95, 275, 327],
+			[1139, 95, 280, 326],
+			[1633, 95, 297, 327],
+			[61, 607, 354, 397],
+			[635, 604, 270, 331],
+			[1144, 604, 274, 331],
+			[1656, 607, 274, 327],
 		],
 	},
-	"dash": {
-		"reference": [660, 699],
+	"dash_right": {
+		"reference": [275, 328],
 		"frames": [
-			[126, 134, 498, 583],
-			[716, 63, 646, 648],
-			[1390, 148, 660, 556],
-			[2078, 172, 640, 429],
-			[86, 883, 588, 527],
-			[702, 831, 651, 654],
-			[1509, 803, 440, 683],
-			[2149, 786, 406, 699],
+			[120, 95, 274, 327],
+			[632, 95, 274, 327],
+			[1144, 129, 274, 300],
+			[1656, 148, 274, 284],
+			[120, 627, 275, 311],
+			[632, 608, 275, 326],
+			[1144, 606, 275, 328],
+			[1656, 607, 274, 327],
+		],
+	},
+	"dash_left": {
+		"reference": [277, 327],
+		"frames": [
+			[120, 95, 274, 327],
+			[634, 97, 272, 325],
+			[1151, 140, 266, 291],
+			[1662, 168, 271, 263],
+			[122, 630, 275, 304],
+			[632, 609, 277, 325],
+			[1144, 607, 275, 327],
+			[1656, 607, 274, 327],
 		],
 	},
 	"turn": {
-		"reference": [487, 694],
+		"reference": [275, 331],
 		"frames": [
-			[123, 38, 441, 694],
-			[789, 39, 487, 691],
-			[1492, 38, 455, 693],
-			[2189, 38, 438, 694],
-			[133, 806, 423, 693],
-			[802, 806, 461, 693],
-			[1521, 806, 398, 693],
-			[2187, 806, 441, 694],
+			[120, 95, 274, 327],
+			[633, 95, 275, 327],
+			[1150, 94, 264, 329],
+			[1672, 92, 238, 331],
+			[180, 604, 153, 330],
+			[678, 605, 162, 329],
+			[1147, 606, 267, 329],
+			[1658, 607, 274, 328],
 		],
 	},
 	"victory": {
-		"reference": [514, 705],
+		"reference": [355, 351],
 		"frames": [
-			[115, 57, 458, 655],
-			[786, 47, 491, 669],
-			[1491, 59, 457, 649],
-			[2186, 51, 444, 667],
-			[93, 807, 501, 689],
-			[807, 838, 450, 628],
-			[1463, 810, 514, 684],
-			[2155, 799, 505, 705],
+			[120, 95, 274, 326],
+			[619, 96, 300, 326],
+			[1117, 93, 329, 332],
+			[1625, 78, 340, 343],
+			[86, 585, 348, 350],
+			[596, 586, 355, 351],
+			[1110, 587, 351, 350],
+			[1623, 589, 348, 346],
 		],
 	},
 	"defeat": {
-		"reference": [625, 740],
+		"reference": [291, 328],
 		"frames": [
-			[136, 14, 418, 740],
-			[787, 18, 497, 736],
-			[1502, 91, 482, 663],
-			[2188, 146, 481, 608],
-			[123, 881, 508, 641],
-			[737, 965, 625, 557],
-			[1476, 906, 479, 616],
-			[2163, 952, 486, 570],
+			[120, 95, 275, 327],
+			[635, 90, 271, 328],
+			[1155, 92, 259, 325],
+			[1676, 97, 246, 320],
+			[113, 619, 291, 321],
+			[621, 665, 291, 277],
+			[1149, 676, 255, 267],
+			[1664, 679, 248, 264],
 		],
 	},
 }
@@ -199,7 +262,9 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 
 	var pose: Dictionary = _select_pose(context)
 	var draw_size: Vector2 = _as_vector2(context.get("stage3_menhera_boss_draw_size", DEFAULT_DRAW_SIZE), DEFAULT_DRAW_SIZE)
-	center.y += _get_turn_hop_offset(draw_size.y)
+	var pose_key: String = str(pose.get("key", ""))
+	if pose_key != "tearfall_cast" and pose_key != "curse_chest_throw":
+		center.y += _get_turn_hop_offset(draw_size.y)
 	center += ElectricStunVisual.body_jitter(context)
 	ElectrocutionFieldHost.drive_from_context(canvas, center, context)
 	var red_ratio: float = clamp(float(context.get("stage3_boss_red_ratio", 0.0)), 0.0, 1.0)
@@ -211,11 +276,13 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	if ready_glow or overdrive_active:
 		_draw_ready_aura(canvas, center, draw_size, overdrive_active)
 
+	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
 	var drawn: bool = _draw_pose(canvas, pose, center, draw_size, false, ElectricStunVisual.body_modulate(context))
 	if drawn and red_ratio > 0.0:
 		_draw_pose(canvas, pose, center, draw_size, false, Color(1.0, 0.08, 0.16, 0.12 + red_ratio * 0.45))
 	if not drawn:
 		_draw_fallback(canvas, center, draw_size, red_ratio)
+	HitFlashVisual.end_body_flash(canvas, flash_token)
 	_draw_status_overlays(canvas, context, boss_pos, boss_paddle_size, boss_hitbox_height, shake_offset)
 
 
@@ -233,10 +300,25 @@ func _select_pose(context: Dictionary) -> Dictionary:
 			"flip_h": false,
 		}
 	if bool(context.get("boss_dash_active", false)):
+		var dash_direction: int = int(context.get("boss_dash_direction", _facing))
 		return {
-			"key": "dash",
+			"key": "dash_left" if dash_direction < 0 else "dash_right",
 			"frame": int(context.get("boss_dash_frame", _time_frame(DASH_FRAME_INTERVAL_SEC))) % FRAME_COUNT,
-			"flip_h": int(context.get("boss_dash_direction", _facing)) < 0,
+			"flip_h": false,
+		}
+	if bool(context.get("stage3_curse_chest_throw_anim_active", false)):
+		var throw_progress: float = clamp(float(context.get("stage3_curse_chest_throw_anim_progress", 0.0)), 0.0, 1.0)
+		return {
+			"key": "curse_chest_throw",
+			"frame": _curse_chest_throw_frame(throw_progress),
+			"flip_h": false,
+		}
+	if bool(context.get("stage3_tear_shower_cast_active", false)):
+		var cast_progress: float = clamp(float(context.get("stage3_tear_shower_cast_progress", 0.0)), 0.0, 1.0)
+		return {
+			"key": "tearfall_cast",
+			"frame": clampi(int(floor(cast_progress * float(FRAME_COUNT))), 0, FRAME_COUNT - 1),
+			"flip_h": false,
 		}
 	if bool(context.get("boss_hit_active", false)):
 		return {
@@ -251,10 +333,23 @@ func _select_pose(context: Dictionary) -> Dictionary:
 			"flip_h": false,
 		}
 	return {
-		"key": "walk",
+		"key": "walk_left" if _facing < 0 else "walk_right",
 		"frame": int(context.get("boss_sprite_frame", _time_frame(WALK_FRAME_INTERVAL_SEC))) % FRAME_COUNT if _is_moving else 0,
 		"flip_h": false,
 	}
+
+
+func _curse_chest_throw_frame(progress: float) -> int:
+	var clamped_progress := clampf(progress, 0.0, 1.0)
+	if clamped_progress < 0.5:
+		return clampi(int(floor(clamped_progress * 8.0)), 0, 3)
+	if clamped_progress < 2.0 / 3.0:
+		return 4
+	if clamped_progress < 5.0 / 6.0:
+		return 5
+	if clamped_progress < 11.0 / 12.0:
+		return 6
+	return 7
 
 
 func _draw_pose(
@@ -277,9 +372,7 @@ func _draw_pose(
 		return false
 	var visible_size: Vector2 = _as_vector2(source.get("visible_size", source_rect.size), source_rect.size)
 	@warning_ignore("shadowed_variable_base_class")
-	var reference: Vector2 = _as_vector2(_frame_references.get(key, draw_size), draw_size)
-	if key in ["dash", "victory", "defeat"] and _frame_references.has("walk"):
-		reference = _as_vector2(_frame_references.get("walk", reference), reference)
+	var reference: Vector2 = _resolve_pose_reference(key, draw_size)
 	reference.x = max(1.0, reference.x)
 	reference.y = max(1.0, reference.y)
 	var scale: float = min(draw_size.x / reference.x, draw_size.y / reference.y)
@@ -293,6 +386,13 @@ func _draw_pose(
 	else:
 		canvas.draw_texture_rect_region(texture, target_rect, source_rect, modulate, false, true)
 	return true
+
+
+func _resolve_pose_reference(key: String, fallback: Vector2) -> Vector2:
+	var reference: Vector2 = _as_vector2(_frame_references.get(key, fallback), fallback)
+	if BODY_SCALE_LOCK_KEYS.has(key) and _frame_references.has("walk_right"):
+		reference = _as_vector2(_frame_references.get("walk_right", reference), reference)
+	return reference
 
 
 func _draw_overdrive_trails(canvas: CanvasItem, context: Dictionary, pose: Dictionary, draw_size: Vector2) -> void:
@@ -467,12 +567,20 @@ func _get_texture(key: String) -> Texture2D:
 
 func _get_texture_path(key: String) -> String:
 	match key:
-		"walk":
-			return WALK_TEXTURE_PATH
+		"walk_right":
+			return WALK_RIGHT_TEXTURE_PATH
+		"walk_left":
+			return WALK_LEFT_TEXTURE_PATH
+		"tearfall_cast":
+			return TEARFALL_CAST_TEXTURE_PATH
+		"curse_chest_throw":
+			return CURSE_CHEST_THROW_TEXTURE_PATH
 		"attack":
 			return ATTACK_TEXTURE_PATH
-		"dash":
-			return DASH_TEXTURE_PATH
+		"dash_right":
+			return DASH_RIGHT_TEXTURE_PATH
+		"dash_left":
+			return DASH_LEFT_TEXTURE_PATH
 		"turn":
 			return TURN_TEXTURE_PATH
 		"victory":
@@ -637,13 +745,21 @@ func _draw_flipped_texture_region(
 func get_asset_status() -> Dictionary:
 	prewarm_assets()
 	return {
-		"walk": _get_texture("walk") != null,
+		"walk": _get_texture("walk_right") != null and _get_texture("walk_left") != null,
+		"walk_right": _get_texture("walk_right") != null,
+		"walk_left": _get_texture("walk_left") != null,
+		"tearfall_cast": _get_texture("tearfall_cast") != null,
+		"curse_chest_throw": _get_texture("curse_chest_throw") != null,
 		"attack": _get_texture("attack") != null,
-		"dash": _get_texture("dash") != null,
+		"dash": _get_texture("dash_right") != null and _get_texture("dash_left") != null,
+		"dash_right": _get_texture("dash_right") != null,
+		"dash_left": _get_texture("dash_left") != null,
 		"turn": _get_texture("turn") != null,
 		"victory": _get_texture("victory") != null,
 		"defeat": _get_texture("defeat") != null,
-		"walk_frame_count": _get_frame_source("walk").size(),
+		"walk_frame_count": _get_frame_source("walk_right").size(),
+		"tearfall_cast_frame_count": _get_frame_source("tearfall_cast").size(),
+		"curse_chest_throw_frame_count": _get_frame_source("curse_chest_throw").size(),
 		"viper_airborne_lod_supported": true,
 		"shared_render_quality_lod_supported": true,
 	}

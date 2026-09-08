@@ -80,6 +80,7 @@ func _verify_required_first_battle_draw_families(source: String) -> void:
 		"_prewarm_stage3_alice_mirror_field_shader",
 		"_prewarm_tower_reward_upgrade_success_flame_shader",
 		"_prewarm_tower_guardian_spring_ritual_shader_states",
+		"_prewarm_boss_hit_flash_shader",
 	]:
 		_expect(
 			_function_body(source, "func _prewarm_draw_step").contains(dispatch_name),
@@ -91,7 +92,7 @@ func _verify_required_first_battle_draw_families(source: String) -> void:
 	var declared_steps := _parse_int_constant(source, "const WARMUP_DRAW_STEPS := ")
 	_expect(
 		declared_steps >= 31,
-		"PSO lifetime must retain all 31 staged draw families (declared=%d)" % declared_steps
+		"PSO lifetime must retain all staged draw families (declared=%d)" % declared_steps
 	)
 
 

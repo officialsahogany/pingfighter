@@ -1,5 +1,7 @@
 extends RefCounted
 
+const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
+
 # Stage 6 테트리서 boss actor renderer.
 #
 # AutoSprite로 생성한 16-bit 픽셀아트 7종 시트
@@ -99,7 +101,9 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	var draw_size: Vector2 = DRAW_SIZE * super_scale
 
 	var state: String = _select_state(context)
+	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
 	_draw_frame(canvas, state, _frame_for_state(state, context), center, draw_size)
+	HitFlashVisual.end_body_flash(canvas, flash_token)
 	draw_status_overlays(canvas, context, shake_offset, super_scale)
 
 

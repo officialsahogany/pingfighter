@@ -3,6 +3,7 @@ extends RefCounted
 const BallContextReader := preload("res://scripts/ball/ball_context_reader.gd")
 const PaddleBounceRallyFeedbackRouter := preload("res://scripts/ball/paddle_bounce_rally_feedback_router.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
+const BossHitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 
 const POWER_COUNTER_BASE_KNOCKBACK: float = 2.4 * 2.0
 const POWER_COUNTER_KNOCKBACK_FRAMES: float = 18.0
@@ -40,23 +41,6 @@ func register_player_hit(
 	var combo_state = _get_smasher_combo_state(context, deps) if not horn_strawberry_transformed else null
 	if combo_state != null and (power_state == null or not power_state.is_freeze_active()):
 		combo_state.register_hit(ball_pos)
-
-	# 묵린변신 가드 통지 (E' X1~X3). MUST sit BEFORE the AIPill early return below
-	# (X2) — with both autopilots co-active the transform still counts its guards.
-	# X3 filter: only BASE-paddle bounces count. Thor-shield and dual-glitch-clone
-	# bounces flow through this same is_player path with their marker flags, and a
-	# guard credited to them would inflate the stage ladder. Companion body guards
-	# and defense intercepts never reach register_player_hit at all.
-	if (
-		not bool(context.get("blacksmith_thor_shield_hit", false))
-		and not bool(context.get("viper_dual_glitch_clone_hit", false))
-	):
-		var mokrin_egg_runtime: Object = deps.get("lingpet_egg_runtime", null)
-		if (
-			mokrin_egg_runtime != null
-			and mokrin_egg_runtime.has_method("notify_mokrin_transform_player_guard")
-		):
-			mokrin_egg_runtime.notify_mokrin_transform_player_guard(deps.get("registry", null))
 
 	var updated_gauge: float = special_gauge
 	var active_item_runtime: Object = deps.get("active_item_runtime", null)
@@ -138,10 +122,6 @@ static func compute_gauge_gain_per_hit(
 		var ring_gain: float = float(mythic_item_runtime.calculate_bluetooth_ring_gauge_charge(gauge_gain))
 		_collect_gauge_step(collector, "bluetooth_ring", gauge_gain, ring_gain)
 		gauge_gain = ring_gain
-	if mythic_item_runtime != null and mythic_item_runtime.has_method("apply_gold_digger_gauge_bonus"):
-		var digger_gain: float = float(mythic_item_runtime.apply_gold_digger_gauge_bonus(gauge_gain))
-		_collect_gauge_step(collector, "gold_digger", gauge_gain, digger_gain)
-		gauge_gain = digger_gain
 	if lingpet_runtime != null and lingpet_runtime.has_method("get_gauge_gain_per_hit"):
 		var lingpet_gain: float = float(lingpet_runtime.get_gauge_gain_per_hit(gauge_gain))
 		_collect_gauge_step(collector, "lingpet", gauge_gain, lingpet_gain)
@@ -256,6 +236,20 @@ func trigger_boss_hit_anim(boss_vel: float, context: Dictionary, deps: Dictionar
 	if animation_state == null:
 		return
 	animation_state.trigger_boss_hit(boss_vel, bool(context.get("boss_has_hit_sprite", false)))
+
+
+## 보스 바디 피격 플래시 점화. 스프라이트 시트 유무와 무관하다 - 셰이더는
+## 코드-네이티브 폴백 몸통에도 똑같이 걸리므로 시트가 없는 스테이지도 반응한다.
+func trigger_boss_hit_flash(drive_active: bool, power_active: bool, deps: Dictionary) -> void:
+	var animation_state = deps.get("animation_state", null)
+	if animation_state == null or not animation_state.has_method("trigger_boss_hit_flash"):
+		return
+	var tier: int = BossHitFlashVisual.TIER_NORMAL
+	if power_active:
+		tier = BossHitFlashVisual.TIER_POWER
+	elif drive_active:
+		tier = BossHitFlashVisual.TIER_DRIVE
+	animation_state.trigger_boss_hit_flash(tier)
 
 
 func _trigger_player_hit_anim(hit_pos: float, context: Dictionary, deps: Dictionary, intensity: float = PLAYER_HIT_INTENSITY_NORMAL) -> void:

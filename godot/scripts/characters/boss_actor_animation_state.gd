@@ -16,6 +16,27 @@ const IDLE_FRAME_SPEED := 0.25
 const STATIONARY_VELOCITY_THRESHOLD := 0.2
 const ATTACK_X_TOLERANCE_EXTRA := 12.0
 
+# --- 피격 바디 플래시(과노출) 포락 -------------------------------------------
+# 접촉 지점 이펙트(impact_effects_renderer)와 별개로, 보스 스프라이트 "본체"가
+# 맞는 순간 하얗게 타오르는 반응. 부드러운 감쇠가 아니라 60Hz 스텝으로 끊어서
+# 내려간다("짧고 날카롭게, 프레임 단위로"). 스텝 폭을 실제 프레임 시간이 아니라
+# 고정 60Hz 로 두는 이유는 고주사율 모니터에서 지속이 짧아지지 않게 하기
+# 위해서다(GRT-002 페이싱 트랩).
+#
+# 값은 "있다"가 아니라 "보이는가"가 기준이다. peak x curve[i] 가 셰이더
+# flash_strength 로 그대로 들어가고, 셰이더는 s 만큼 틴트로 lerp 한 뒤
+# s^2 * 0.30 을 더한다. 실측 표는 boss_hit_flash_visual_smoke.gd 가 출력한다.
+const DAMAGE_FLASH_STEP_SEC := 1.0 / 60.0
+const DAMAGE_FLASH_TIER_NORMAL := 0
+const DAMAGE_FLASH_TIER_DRIVE := 1
+const DAMAGE_FLASH_TIER_POWER := 2
+const DAMAGE_FLASH_PEAK_NORMAL := 0.62
+const DAMAGE_FLASH_PEAK_DRIVE := 0.82
+const DAMAGE_FLASH_PEAK_POWER := 1.0
+const DAMAGE_FLASH_CURVE_NORMAL := [1.0, 1.0, 0.55, 0.24, 0.08]
+const DAMAGE_FLASH_CURVE_DRIVE := [1.0, 1.0, 1.0, 0.70, 0.42, 0.20, 0.07]
+const DAMAGE_FLASH_CURVE_POWER := [1.0, 1.0, 1.0, 1.0, 0.84, 0.60, 0.38, 0.22, 0.10]
+
 # facing: -1 = left, 1 = right (0 means "no facing yet" -> defaults to right).
 var sprite_frame := 0
 var sprite_timer := 0.0
@@ -29,6 +50,13 @@ var hit_frame := 0
 var hit_frame_timer := 0.0
 var hit_facing := 1
 var attack_anticipation_latched := false
+# -1 = 플래시 없음. 그 외에는 DAMAGE_FLASH_TIER_* 단계.
+# 스텝은 부동소수 나눗셈(floor(elapsed / step))이 아니라 정수 카운터로 센다.
+# 1/60 을 반복 누산한 뒤 나누면 k 스텝째가 k - epsilon 으로 떨어져 프레임이
+# 하나씩 밀리거나 겹친다.
+var damage_flash_tier := -1
+var damage_flash_step_index := 0
+var damage_flash_step_accum := 0.0
 
 
 func reset() -> void:
@@ -44,12 +72,16 @@ func reset() -> void:
 	hit_frame_timer = 0.0
 	hit_facing = 1
 	attack_anticipation_latched = false
+	damage_flash_tier = -1
+	damage_flash_step_index = 0
+	damage_flash_step_accum = 0.0
 
 
 func update(delta: float, context: Dictionary) -> void:
 	_maybe_trigger_anticipated_hit(context)
 	_update_sprite_animation(delta, context)
 	_update_hit_animation(delta, context)
+	_update_damage_flash(delta)
 
 
 func trigger_hit(
@@ -67,6 +99,71 @@ func trigger_hit(
 	hit_facing = -1 if boss_vel < 0.0 else 1
 
 
+## 공이 보스 패들에 닿은 순간의 바디 플래시 점화.
+## tier: 0 = 일반 타격, 1 = 드라이브, 2 = 파워 스매시.
+## 재점화 규칙 - 항상 새 단계로 리스타트한다. 보스 피격은
+## BOSS_COLLISION_COOLDOWN_FRAMES(10프레임) 쿨다운을 거치므로 가장 긴 파워
+## 포락(9프레임)보다 촘촘히 다시 들어올 수 없다. 즉 "약한 타격이 강한 플래시를
+## 조기에 덮어쓴다"는 상황은 볼 경로에서 발생하지 않는다.
+func trigger_damage_flash(tier: int) -> void:
+	damage_flash_tier = clampi(tier, DAMAGE_FLASH_TIER_NORMAL, DAMAGE_FLASH_TIER_POWER)
+	damage_flash_step_index = 0
+	damage_flash_step_accum = 0.0
+
+
+func is_damage_flash_active() -> bool:
+	return damage_flash_tier >= 0
+
+
+## 현재 프레임에 셰이더로 들어갈 0~1 세기. 비활성이면 정확히 0.0.
+func get_damage_flash_strength() -> float:
+	if damage_flash_tier < 0:
+		return 0.0
+	var curve: Array = get_damage_flash_curve(damage_flash_tier)
+	if damage_flash_step_index < 0 or damage_flash_step_index >= curve.size():
+		return 0.0
+	return clampf(
+		get_damage_flash_peak(damage_flash_tier) * float(curve[damage_flash_step_index]),
+		0.0,
+		1.0
+	)
+
+
+func get_damage_flash_step_index() -> int:
+	return damage_flash_step_index
+
+
+static func get_damage_flash_curve(tier: int) -> Array:
+	if tier == DAMAGE_FLASH_TIER_POWER:
+		return DAMAGE_FLASH_CURVE_POWER
+	if tier == DAMAGE_FLASH_TIER_DRIVE:
+		return DAMAGE_FLASH_CURVE_DRIVE
+	return DAMAGE_FLASH_CURVE_NORMAL
+
+
+static func get_damage_flash_peak(tier: int) -> float:
+	if tier == DAMAGE_FLASH_TIER_POWER:
+		return DAMAGE_FLASH_PEAK_POWER
+	if tier == DAMAGE_FLASH_TIER_DRIVE:
+		return DAMAGE_FLASH_PEAK_DRIVE
+	return DAMAGE_FLASH_PEAK_NORMAL
+
+
+func _update_damage_flash(delta: float) -> void:
+	if damage_flash_tier < 0:
+		return
+	var step_count: int = get_damage_flash_curve(damage_flash_tier).size()
+	damage_flash_step_accum += max(0.0, delta)
+	while damage_flash_step_accum >= DAMAGE_FLASH_STEP_SEC:
+		damage_flash_step_accum -= DAMAGE_FLASH_STEP_SEC
+		damage_flash_step_index += 1
+		if damage_flash_step_index >= step_count:
+			damage_flash_tier = -1
+			damage_flash_step_index = 0
+			damage_flash_step_accum = 0.0
+			return
+
+
 func get_draw_context() -> Dictionary:
 	return {
 		"boss_sprite_frame": sprite_frame,
@@ -76,6 +173,9 @@ func get_draw_context() -> Dictionary:
 		"boss_hit_active": hit_active,
 		"boss_hit_frame": hit_frame,
 		"boss_hit_facing": hit_facing,
+		"boss_hit_flash_active": damage_flash_tier >= 0,
+		"boss_hit_flash_strength": get_damage_flash_strength(),
+		"boss_hit_flash_tier": damage_flash_tier,
 	}
 
 

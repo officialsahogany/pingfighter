@@ -4,6 +4,7 @@ const Stage1ContextReader := preload("res://scripts/stages/stage1/stage1_context
 const BossHealthBarRenderer := preload("res://scripts/status/boss_health_bar_renderer.gd")
 const PaddleHologramGlitchRenderer := preload("res://scripts/effects/paddle_hologram_glitch_renderer.gd")
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
+const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocution_field_fx_host.gd")
 
 # Stage 1 Dalji boss render contract:
@@ -116,6 +117,7 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 			int(sheet_selection.get("frame_count", STATIC_FRAME_COUNT))
 		)
 		var flip_h: bool = bool(sheet_selection.get("flip_h", false))
+		var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
 		if bool(context.get("boss_whip_deactivation_active", false)):
 			_draw_whip_deactivation(
 				canvas,
@@ -131,11 +133,16 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 			_draw_flipped_texture_region(canvas, sheet, region, boss_visual_rect, emp_modulate)
 		else:
 			canvas.draw_texture_rect_region(sheet, boss_visual_rect, region, emp_modulate, false, true)
+		HitFlashVisual.end_body_flash(canvas, flash_token)
 		_draw_boss_emp_status_overlay(canvas, boss_visual_rect, context)
 		if paddle_hologram_active:
 			PaddleHologramGlitchRenderer.draw_overlays(canvas, boss_visual_rect, paddle_hologram_plan)
 	else:
+		var fallback_flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
+		var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
 		_draw_boss_fallback(canvas, context, boss_pos, boss_paddle_size, shake_offset)
+		HitFlashVisual.end_body_flash(canvas, flash_token)
+		HitFlashVisual.end_body_flash(canvas, fallback_flash_token)
 		_draw_boss_emp_status_overlay(
 			canvas,
 			Rect2(boss_pos + shake_offset + emp_offset, boss_paddle_size),

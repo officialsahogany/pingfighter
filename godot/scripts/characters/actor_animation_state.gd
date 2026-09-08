@@ -38,6 +38,12 @@ func trigger_boss_hit(boss_vel: float, has_hit_texture: bool, hit_duration: floa
 	boss_state.trigger_hit(boss_vel, has_hit_texture, hit_duration)
 
 
+## 보스 "본체" 피격 과노출 플래시. trigger_boss_hit(공격 모션)과 별개다 -
+## 공격 모션은 접촉 전에 선행 재생되고, 플래시는 실제 접촉 프레임에 점화된다.
+func trigger_boss_hit_flash(tier: int) -> void:
+	boss_state.trigger_damage_flash(tier)
+
+
 func set_player_pending_contact_offset(offset_x: float) -> void:
 	player_state.set_pending_contact_offset(offset_x)
 

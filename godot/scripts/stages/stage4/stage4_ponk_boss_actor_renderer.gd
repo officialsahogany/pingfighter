@@ -1,6 +1,7 @@
 extends RefCounted
 
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
+const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocution_field_fx_host.gd")
 
 const SHEET_PATH := "res://assets/sprites/stage4/stage4_ponk_idle_sheet_imagegen_v1.png"
@@ -64,12 +65,14 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	_draw_illusion_awaken_burst(canvas, center, context)
 	_draw_chi_orbit(canvas, center, red, meditation_active, 0.0 if modular_aura_ready else illusion_aura_intensity)
 	var has_sprite_sheet := _sheet != null and _cell_size_px != Vector2.ZERO
+	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
 	if has_sprite_sheet:
 		_draw_body_sheet(canvas, center, hit_active, red, ElectricStunVisual.body_modulate(context))
 	else:
 		_draw_robes_fallback(canvas, center, hit_active, red)
 		_draw_head_fallback(canvas, center, hit_active, red)
 		_draw_prayer_beads_fallback(canvas, center, red)
+	HitFlashVisual.end_body_flash(canvas, flash_token)
 	if not has_sprite_sheet or bool(context.get("stage4_ponk_show_legacy_paddle", DRAW_LEGACY_PADDLE_WITH_SHEET)):
 		_draw_paddle(canvas, boss_pos, boss_size, shake_offset, red)
 

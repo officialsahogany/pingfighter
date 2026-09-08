@@ -4,6 +4,7 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 const StatusEffectOverlayRenderer := preload("res://scripts/status/status_effect_overlay_renderer.gd")
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const ElectricStunVisual := preload("res://scripts/status/boss_electric_stun_visual.gd")
+const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 const ElectrocutionFieldHost := preload("res://scripts/effects/boss_electrocution_field_fx_host.gd")
 
 const WALK_TEXTURE_PATH := "res://assets/sprites/stage5/stage5_hongryun_boss_sheet.png"
@@ -132,11 +133,13 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	# 공을 잡고 응축하는 시점)에만 inferno aura/dragon_head 오버레이를 그림.
 	if inferno_active and inferno_phase == 1:
 		_draw_inferno_aura(canvas, center, inferno_phase)
+	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
 	var drawn := _draw_pose(canvas, context, pose, center, draw_size, ElectricStunVisual.body_modulate(context))
 	if drawn and (hit_active or bool(context.get("stage5_hongryun_boss_throwing", false))):
 		_draw_pose(canvas, context, pose, center, draw_size, Color(1.0, 0.24, 0.12, 0.28))
 	if not drawn:
 		_draw_fallback(canvas, center, draw_size, hit_active, inferno_active)
+	HitFlashVisual.end_body_flash(canvas, flash_token)
 	if inferno_active and inferno_phase == 1:
 		_draw_dragon_head(canvas, context, center)
 	_draw_status_overlays(canvas, context, boss_pos, boss_size, boss_hitbox_height, shake_offset)

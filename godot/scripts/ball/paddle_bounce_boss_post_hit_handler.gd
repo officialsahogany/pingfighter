@@ -49,6 +49,14 @@ func apply(
 		if was_power_smashing:
 			next_ball_vel = event_router.end_power_smashing_on_boss_counter(next_ball_vel, power_state, deps, next_ball_pos, context)
 		event_router.trigger_boss_hit_anim(float(context.get("boss_vel", 0.0)), context, deps)
+		# 보스 바디 과노출 플래시. 강도 3단은 여기서만 갈린다 -
+		# 파워 스매시 > 드라이브 > 일반 타격.
+		if event_router.has_method("trigger_boss_hit_flash"):
+			event_router.trigger_boss_hit_flash(
+				drive_ball_active or next_drive_hit_boss,
+				was_power_smashing,
+				deps
+			)
 
 	var whip_state: Object = deps.get("stage1_dalji_whip_skill_state", null)
 	var whip_result: Dictionary = {}
@@ -237,7 +245,13 @@ func apply(
 			if key != "ball_vel":
 				result[key] = wild_roar_boost_result[key]
 	if not stage5_hongryun_result.is_empty():
+		# Apply this charge to the final contact velocity, preserving player
+		# effects such as kick guard rather than replacing their result.
+		var mirror_multiplier := float(stage5_hongryun_result.get("stage5_mukhyeon_contact_multiplier", 1.0))
+		stage5_hongryun_result.erase("stage5_mukhyeon_contact_multiplier")
 		result.merge(stage5_hongryun_result, true)
+		if not is_equal_approx(mirror_multiplier, 1.0):
+			result["ball_vel"] = _get_vector2(result, "ball_vel", next_ball_vel) * mirror_multiplier
 	return result
 
 

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const HitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
+
 # Stage 8 미노타우로스 boss actor renderer (Slice 1 bootable placeholder shell).
 #
 # Ported from stage7_akamu_boss_actor_renderer. Slice 1 preserves the public
@@ -160,11 +162,13 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> voi
 	# Slice 1: _textures is always empty (sheets absent → prewarm guard skips
 	# every load), so the code-native placeholder is what renders every frame.
 	# Slice 2 populates _textures and the sprite branch takes over unchanged.
+	var flash_token: Variant = HitFlashVisual.begin_body_flash(canvas, context)
 	if not _assets_prewarmed or _textures.is_empty():
 		_draw_placeholder_actor(canvas, context, center, draw_size)
 	else:
 		var pose: Dictionary = _select_pose(context)
 		_draw_sprite_pose(canvas, pose, context, center, draw_size)
+	HitFlashVisual.end_body_flash(canvas, flash_token)
 	_draw_status_overlays(canvas, context, boss_pos, boss_size, hitbox_h, shake_offset)
 
 

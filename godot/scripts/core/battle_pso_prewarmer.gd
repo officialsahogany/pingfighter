@@ -49,6 +49,7 @@ const Stage2PillarAssets := preload("res://scripts/stages/stage2/stage2_pillar_a
 const Stage3PillarBackground := preload("res://scripts/stages/stage3/stage3_pillar_background.gd")
 const Stage7AkamuPillarBackground := preload("res://scripts/stages/stage7/stage7_akamu_pillar_background.gd")
 const SkillCutinOverlayHost := preload("res://scripts/hud/skill_cutin_overlay_host.gd")
+const BossHitFlashVisual := preload("res://scripts/status/boss_hit_flash_visual.gd")
 const CharacterTopdownRimShader := preload("res://shaders/character_topdown_rim.gdshader")
 const ViperWallLeapBodyHeatShader := preload("res://shaders/viper_wall_leap_body_heat.gdshader")
 const Stage3AliceMirrorFieldShader := preload("res://shaders/stage3_alice_mirror_field.gdshader")
@@ -78,7 +79,7 @@ const OFFSCREEN_POSITION := Vector2(-100000.0, -100000.0)
 # Draw one warmup family per frame so the driver never has to compile every
 # boot PSO candidate in a single visible transition frame. Keep two extra
 # frames after the last draw to let the render server flush before freeing.
-const WARMUP_DRAW_STEPS := 34
+const WARMUP_DRAW_STEPS := 35
 const POST_WARMUP_FLUSH_FRAMES := 2
 const LIFETIME_FRAMES := WARMUP_DRAW_STEPS + POST_WARMUP_FLUSH_FRAMES
 const HWANGYEOK_ONLY_NODE_NAME := "HwangyeokBuildingPsoPrewarmer"
@@ -131,6 +132,7 @@ const Stage6TetriserCrystalFxHost := preload(
 # a new file is added without an explicit owner here.
 const SHADER_PSO_COVERAGE := {
 	"res://shaders/angel_blessing_halo.gdshader": "battle_pso.step21_22",
+	"res://shaders/boss_hit_flash.gdshader": "battle_pso.step34",
 	"res://shaders/character_topdown_rim.gdshader": "battle_pso.step13",
 	"res://shaders/hud/commando_firearm_hud_rainbow_border.gdshader": "battle_pso.step32",
 	"res://shaders/hud/dash_token_boost_ring.gdshader": "battle_pso.step3",
@@ -584,6 +586,8 @@ func _prewarm_draw_step(step_index: int) -> void:
 			_prewarm_commando_firearm_rainbow_shader_state()
 		33:
 			_prewarm_tower_route_collision_fx_shader()
+		34:
+			_prewarm_boss_hit_flash_shader()
 
 
 func _prewarm_runtime_perk_hud_activation_shader_state() -> void:
@@ -2076,3 +2080,32 @@ func _prewarm_stage6_tetriser_beam_crystal_shader_states() -> void:
 		_stage6_tetriser_beam_fx_host.prewarm_pipeline_for_boot()
 	if _stage6_tetriser_crystal_fx_host != null and is_instance_valid(_stage6_tetriser_crystal_fx_host):
 		_stage6_tetriser_crystal_fx_host.prewarm_pipeline_for_boot()
+## 보스 피격 바디 플래시 셰이더 PSO. 실전에서 이 머티리얼은 보스 시트를 그리는
+## immediate draw 명령 사이에 끼워 넣어지므로, 프리웜도 같은 형태의
+## texture_rect_region 한 장으로 굽는다. PSO 는 텍스처가 아니라 셰이더 x 블렌드
+## 조합에 걸리므로 워밍 텍스처는 아무 시트나 상관없다. 전기 스턴 합성 분기도
+## 같은 셰이더 하나이므로 stun_blend=1 로 한 번만 구우면 된다.
+func _prewarm_boss_hit_flash_shader() -> void:
+	var warm_texture: Texture2D = _get_texture(VIPER_HOVER_LEFT_PATH)
+	if warm_texture == null:
+		return
+	BossHitFlashVisual.prewarm()
+	var flash_material: ShaderMaterial = BossHitFlashVisual.get_shader_material()
+	if flash_material == null:
+		return
+	flash_material.set_shader_parameter("flash_strength", 1.0)
+	flash_material.set_shader_parameter("flash_tint", BossHitFlashVisual.TINT_POWER)
+	flash_material.set_shader_parameter("stun_blend", 1.0)
+	var previous_material: Material = material
+	material = flash_material
+	draw_texture_rect_region(
+		warm_texture,
+		Rect2(Vector2(680.0, 0.0), Vector2(160.0, 160.0)),
+		Rect2(Vector2.ZERO, Vector2(160.0, 160.0)),
+		Color.WHITE,
+		false,
+		true
+	)
+	material = previous_material
+	flash_material.set_shader_parameter("flash_strength", 0.0)
+	flash_material.set_shader_parameter("stun_blend", 0.0)
