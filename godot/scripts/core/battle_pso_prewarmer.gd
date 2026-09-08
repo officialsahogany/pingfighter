@@ -119,6 +119,12 @@ const CommandoFirearmHudRainbowFxHost := preload(
 const TowerAscentRouteCollisionFxRenderer := preload(
 	"res://scripts/tower_ascent/tower_ascent_route_collision_fx_renderer.gd"
 )
+const Stage6TetriserBeamFxHost := preload(
+	"res://scripts/stages/stage6/stage6_tetriser_beam_fx_host.gd"
+)
+const Stage6TetriserCrystalFxHost := preload(
+	"res://scripts/stages/stage6/stage6_tetriser_crystal_fx_host.gd"
+)
 
 # Repository-wide seal: every canvas shader must name its real prewarm owner.
 # battle_shader_pso_coverage_seal_smoke enumerates res://shaders and REDs when
@@ -142,6 +148,8 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/stage3_poungui_spirit_glow.gdshader": "battle_pso.step26_stage3",
 	"res://shaders/stage3_teddy_skill_fx.gdshader": "battle_pso.step26_stage3",
 	"res://shaders/stage5_hongryun_flame.gdshader": "battle_pso.step26_stage5",
+	"res://shaders/stage6_tetriser_beam.gdshader": "battle_pso.step27_stage6",
+	"res://shaders/stage6_tetriser_crystal.gdshader": "battle_pso.step27_stage6",
 	"res://shaders/stage7_akamu_afterimage.gdshader": "battle_pso.step23_stage7",
 	"res://shaders/stage7_akamu_hologram_glitch.gdshader": "battle_pso.step23_stage7",
 	"res://shaders/tower_reward_upgrade_success_flame.gdshader": "battle_pso.step29",
@@ -178,6 +186,8 @@ var _stage3_teddy_skill_fx_host: Node2D = null
 var _pillar_orb_liquid_fx_host: Node2D = null
 var _commando_firearm_rainbow_fx_host: Node2D = null
 var _tower_route_collision_fx_renderer: Object = null
+var _stage6_tetriser_beam_fx_host: Control = null
+var _stage6_tetriser_crystal_fx_host: Control = null
 var stage_id: int = 1
 var _stage7_art_texture_draws_issued: int = 0
 var _hwangyeok_only: bool = false
@@ -451,6 +461,17 @@ func _ready() -> void:
 	# RefCounted 즉시모드 렌더러. `_init` 이 정적 텍스처/머티리얼 캐시를 채우고,
 	# 이미 채워져 있으면 no-op 이다 (GRT-042: 무거운 콜드 생성이 아니다).
 	_tower_route_collision_fx_renderer = TowerAscentRouteCollisionFxRenderer.new()
+	if stage_id == 6:
+		# 조각 베이크와 셰이더 로드를 먼저 끝내고 노드를 붙인다. 호스트 자신은
+		# 프리웜 전에는 자식을 짓지 않는다.
+		Stage6TetriserBeamFxHost.prewarm_assets()
+		Stage6TetriserCrystalFxHost.prewarm_assets()
+		_stage6_tetriser_beam_fx_host = Stage6TetriserBeamFxHost.new()
+		_stage6_tetriser_beam_fx_host.name = "Stage6TetriserBeamFxHost_pso"
+		add_child(_stage6_tetriser_beam_fx_host)
+		_stage6_tetriser_crystal_fx_host = Stage6TetriserCrystalFxHost.new()
+		_stage6_tetriser_crystal_fx_host.name = "Stage6TetriserCrystalFxHost_pso"
+		add_child(_stage6_tetriser_crystal_fx_host)
 	queue_redraw()
 
 
@@ -545,7 +566,12 @@ func _prewarm_draw_step(step_index: int) -> void:
 			# WARMUP_DRAW_STEPS 를 리터럴로 핀하고 있어서다(GRT-035).
 			_prewarm_stage5_hongryun_flame_shader()
 		27:
+			# 스테이지 게이트가 서로 배타적인 가족만 한 슬롯에 둔다. stage2 에서는
+			# 거미줄만, stage6 에서는 테트리서 빔/크리스탈만 발행된다. 새 스텝
+			# 인덱스를 만들지 않으므로 WARMUP_DRAW_STEPS 와 형제 씰의 절대
+			# 길이(GRT-035)를 건드리지 않는다.
 			_prewarm_stage2_arachne_web_primitives()
+			_prewarm_stage6_tetriser_beam_crystal_shader_states()
 		28:
 			_prewarm_stage3_alice_mirror_field_shader()
 		29:
@@ -2041,3 +2067,12 @@ func _prewarm_tower_route_collision_fx_shader() -> void:
 			{"position": Vector2(268.0, 418.0), "size": 4.0, "rotation": 0.6},
 		],
 	})
+# 배치 V2 — stage6 테트리서 초인 광선 / 크리스탈 실드 셰이더 PSO.
+# 새 프리웜 함수는 파일 끝에 추가한다(기존 함수 사이에 끼우지 않는다).
+func _prewarm_stage6_tetriser_beam_crystal_shader_states() -> void:
+	if stage_id != 6:
+		return
+	if _stage6_tetriser_beam_fx_host != null and is_instance_valid(_stage6_tetriser_beam_fx_host):
+		_stage6_tetriser_beam_fx_host.prewarm_pipeline_for_boot()
+	if _stage6_tetriser_crystal_fx_host != null and is_instance_valid(_stage6_tetriser_crystal_fx_host):
+		_stage6_tetriser_crystal_fx_host.prewarm_pipeline_for_boot()

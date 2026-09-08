@@ -1,11 +1,31 @@
 extends RefCounted
 
+const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
+const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
+const FxTextureCache := preload("res://scripts/stages/stage6/stage6_tetriser_fx_texture_cache.gd")
+const BeamFxHost := preload("res://scripts/stages/stage6/stage6_tetriser_beam_fx_host.gd")
+const CrystalFxHost := preload("res://scripts/stages/stage6/stage6_tetriser_crystal_fx_host.gd")
+
 # Stage 6 Tetriser playfield renderer.
 #
 # Planning: docs/stage6_tetriser_port_plan.md
 # Draws the procedural Stage 6 battle-layer state from actor draw context:
 # tetrominoes, guard bars, edge walls, debris, central cube, laser, EMP, and
 # Crystal Shield blocks.
+#
+# 초인 광선과 크리스탈 실드 두 채널만 모듈러 fx_host(셰이더 + 파티클) 경로를
+# 쓴다. 나머지 채널(테트로미노/가드/큐브/EMP/벽/파편)은 이번 범위 밖이라
+# 손대지 않았다.
+#
+# 즉시모드 폴백 처분(배치 V2 판정): 남긴다. 다만 스트로크를 걷어내고 빛으로
+# 다시 그렸다. 근거는 세 가지다.
+#   1) `canvas` 가 Node 가 아닌 호출자(헤드리스 프로브 등)에서는 호스트를
+#      붙일 자리가 없다.
+#   2) 호스트는 `call_deferred("add_child")` 로 붙는다. 생성 직후 최소 한
+#      프레임은 트리 밖이라 폴백이 없으면 그 프레임이 빈다.
+#   3) 노드 FX 품질 게이트 아래에서 실드/레이저가 통째로 사라지면 그건 연출
+#      손실이 아니라 게임플레이 가독성 손실이다(실드는 충돌체이고 레이저
+#      충전은 공정성 신호다).
 
 const ASSEMBLING_ALPHA := 0.5
 const BORDER_COLOR := Color(1.0, 1.0, 1.0, 0.22)
@@ -25,26 +45,65 @@ const CUBE_FACE_PURPLE := Color(200.0 / 255.0, 80.0 / 255.0, 1.0, 1.0)
 const CUBE_EDGE_GLOW := Color(120.0 / 255.0, 200.0 / 255.0, 1.0, 1.0)
 const CUBE_EDGE_MAIN := Color(220.0 / 255.0, 240.0 / 255.0, 1.0, 1.0)
 
+const BEAM_FX_HOST_NAME := "Stage6TetriserBeamFxHost"
+const CRYSTAL_FX_HOST_NAME := "Stage6TetriserCrystalFxHost"
+# 노드 FX 게이트. 이 아래에서는 호스트를 띄우지 않고 빛 폴백만 그린다.
+const NODE_FX_QUALITY_GATE := 0.28
+const DEFAULT_GAME_SIZE := Vector2(760.0, 750.0)
+
+var _prewarm_step_index: int = 0
+var _prewarmed: bool = false
+var _beam_fx_host: Node = null
+var _beam_fx_host_add_pending: bool = false
+var _crystal_fx_host: Node = null
+var _crystal_fx_host_add_pending: bool = false
+
 
 func prewarm_assets() -> void:
-	pass
+	while not prewarm_assets_step():
+		pass
 
 
+# 절차 베이크 조각과 셰이더 로드는 전부 여기서 돈다(스테이지 진입 프리웜
+# 체인이 stage6_tetriser_actor_renderer 를 통해 호출한다). `_draw` 안에서
+# 굽지 않는다.
 func prewarm_assets_step() -> bool:
-	return true
+	if _prewarmed:
+		return true
+	match _prewarm_step_index:
+		0:
+			if not FxTextureCache.prewarm_step():
+				return false
+		1:
+			BeamFxHost.prewarm_assets()
+		2:
+			CrystalFxHost.prewarm_assets()
+		_:
+			_prewarmed = true
+			_prewarm_step_index = 0
+			return true
+	_prewarm_step_index += 1
+	return false
 
 
 func reset() -> void:
-	pass
+	if _is_valid_fx_host(_beam_fx_host) and _beam_fx_host.has_method("tear_down"):
+		_beam_fx_host.tear_down(false)
+	if _is_valid_fx_host(_crystal_fx_host) and _crystal_fx_host.has_method("tear_down"):
+		_crystal_fx_host.tear_down(false)
 
 
+# 득점 / 서브 대기 / 라운드 재시작 / 리셋 / 취소 경로가 이 훅으로 들어온다.
+# 논리적 가시성이 false 가 되는 것만으로는 부족하므로 노드 자체를 free 한다.
 func clear_transient_canvas_items() -> void:
-	pass
+	_tear_down_beam_fx_host()
+	_tear_down_crystal_fx_host()
 
 
 func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2, _perf_logger: Object = null) -> void:
 	if canvas == null:
 		return
+	_ensure_prewarmed()
 	var cell_size: float = float(context.get("stage6_tetriser_cell_size", 20.0))
 	var cube: Dictionary = context.get("stage6_tetriser_cube", {})
 	if not cube.is_empty():
@@ -69,20 +128,122 @@ func draw(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2, _perf_
 
 func _draw_laser(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
 	var laser: Dictionary = context.get("stage6_tetriser_laser", {})
+	var quality_scale: float = _get_quality_scale(context)
+	var geometry: Dictionary = _laser_geometry(laser, context, shake_offset)
+	var host_showing: bool = _sync_beam_fx_host(canvas, context, geometry, quality_scale)
+	if host_showing:
+		return
 	if laser.is_empty():
 		return
-	var target: Vector2 = _as_vector2(laser.get("target", Vector2.ZERO)) + shake_offset
+	_draw_laser_light_fallback(canvas, geometry)
+
+
+func _laser_geometry(laser: Dictionary, context: Dictionary, shake_offset: Vector2) -> Dictionary:
 	var boss_pos: Vector2 = _as_vector2(context.get("boss_pos", Vector2(330.0, 25.0)))
 	var boss_size: Vector2 = _as_vector2(context.get("boss_paddle_size", Vector2(100.0, 40.0)))
-	var origin: Vector2 = boss_pos + Vector2(boss_size.x * 0.5, boss_size.y) + shake_offset
-	var progress: float = clampf(float(laser.get("progress", 0.0)), 0.0, 1.0)
-	match String(laser.get("state", "")):
-		"charging":
-			canvas.draw_line(origin, target, Color(1.0, 0.4, 0.2, 0.18 + 0.5 * progress), 1.0 + 3.0 * progress, true)
-		"firing":
-			var fade: float = 1.0 - progress
-			canvas.draw_line(origin, target, Color(1.0, 0.5, 0.2, 0.6 * fade), 14.0, true)
-			canvas.draw_line(origin, target, Color(1.0, 0.95, 0.7, 0.9 * fade), 5.0, true)
+	return {
+		"state": String(laser.get("state", "")),
+		"progress": clampf(float(laser.get("progress", 0.0)), 0.0, 1.0),
+		"origin": boss_pos + Vector2(boss_size.x * 0.5, boss_size.y) + shake_offset,
+		"target": _as_vector2(laser.get("target", Vector2.ZERO)) + shake_offset,
+	}
+
+
+# 즉시모드 빛 폴백. draw_line 두 줄이 아니라 지면 반사 / 헤일로 / 코어 세 겹의
+# 채움 쿼드 + 발사점·착탄점 플레어다. 4점 텍스처 쿼드는 draw_primitive 로
+# 그린다(draw_colored_polygon 은 호출마다 삼각분할 비용, GRT-066).
+func _draw_laser_light_fallback(canvas: CanvasItem, geometry: Dictionary) -> void:
+	var state: String = String(geometry.get("state", ""))
+	if state != "charging" and state != "firing":
+		return
+	var origin: Vector2 = _as_vector2(geometry.get("origin", Vector2.ZERO))
+	var target: Vector2 = _as_vector2(geometry.get("target", Vector2.ZERO))
+	var progress: float = clampf(float(geometry.get("progress", 0.0)), 0.0, 1.0)
+	var profile: Texture2D = FxTextureCache.get_texture("beam_profile")
+	var ground: Texture2D = FxTextureCache.get_texture("beam_ground")
+	var flare: Texture2D = FxTextureCache.get_texture("beam_flare")
+	if profile == null or ground == null or flare == null:
+		return
+	var core_width: float = 0.0
+	var halo_width: float = 0.0
+	var ground_width: float = 0.0
+	var gain: float = 0.0
+	if state == "charging":
+		core_width = 3.0 + 6.0 * progress
+		halo_width = 16.0 + 18.0 * progress
+		ground_width = 46.0
+		gain = 0.30 + 0.55 * progress
+	else:
+		var fade: float = 1.0 - progress
+		core_width = 18.0 * (0.55 + 0.45 * fade)
+		halo_width = 62.0 * (0.55 + 0.45 * fade)
+		ground_width = 124.0 * fade
+		gain = 0.45 + 0.55 * fade
+	_draw_beam_quad(canvas, ground, origin, target, ground_width, Color(1.0, 0.44, 0.18, 0.16 * gain))
+	_draw_beam_quad(canvas, profile, origin, target, halo_width, Color(1.0, 0.56, 0.24, 0.34 * gain))
+	_draw_beam_quad(canvas, profile, origin, target, core_width, Color(1.0, 0.94, 0.76, 0.88 * gain))
+	var muzzle_size: float = (118.0 if state == "firing" else 58.0) * gain
+	_draw_flare_quad(canvas, flare, origin, muzzle_size, Color(1.0, 0.92, 0.78, 0.85 * gain))
+	var impact_size: float = (96.0 if state == "firing" else 44.0) * gain
+	_draw_flare_quad(canvas, flare, target, impact_size, Color(1.0, 0.84, 0.62, 0.72 * gain))
+
+
+func _draw_beam_quad(
+	canvas: CanvasItem,
+	texture: Texture2D,
+	origin: Vector2,
+	target: Vector2,
+	width: float,
+	color: Color
+) -> void:
+	if texture == null or width <= 0.01 or color.a <= 0.002:
+		return
+	var delta: Vector2 = target - origin
+	if delta.length_squared() <= 0.0001:
+		return
+	var along: Vector2 = delta.normalized()
+	var across: Vector2 = Vector2(-along.y, along.x) * (width * 0.5)
+	var points := PackedVector2Array([
+		origin - across,
+		target - across,
+		target + across,
+		origin + across,
+	])
+	# UV 는 0~1 로 정규화한다(GRT-033: 비정규화 UV 는 쿼드를 통째로 날린다).
+	var uvs := PackedVector2Array([
+		Vector2(0.0, 0.0),
+		Vector2(1.0, 0.0),
+		Vector2(1.0, 1.0),
+		Vector2(0.0, 1.0),
+	])
+	var colors := PackedColorArray([color, color, color, color])
+	canvas.draw_primitive(points, colors, uvs, texture)
+
+
+func _draw_flare_quad(
+	canvas: CanvasItem,
+	texture: Texture2D,
+	center: Vector2,
+	extent: float,
+	color: Color
+) -> void:
+	if texture == null or extent <= 0.5 or color.a <= 0.002:
+		return
+	var half: float = extent * 0.5
+	var points := PackedVector2Array([
+		center + Vector2(-half, -half),
+		center + Vector2(half, -half),
+		center + Vector2(half, half),
+		center + Vector2(-half, half),
+	])
+	var uvs := PackedVector2Array([
+		Vector2(0.0, 0.0),
+		Vector2(1.0, 0.0),
+		Vector2(1.0, 1.0),
+		Vector2(0.0, 1.0),
+	])
+	var colors := PackedColorArray([color, color, color, color])
+	canvas.draw_primitive(points, colors, uvs, texture)
 
 
 func _draw_emp(canvas: CanvasItem, emp: Dictionary, shake_offset: Vector2) -> void:
@@ -330,53 +491,316 @@ func _draw_starpoint_drop(canvas: CanvasItem, drop: Dictionary, shake_offset: Ve
 	var glow: float = clampf(float(drop.get("glow_intensity", 1.0)), 0.0, 1.4)
 	var life: float = maxf(0.0, float(drop.get("life", 600.0)))
 	var alpha: float = clampf(life / 60.0, 0.0, 1.0)
-	var rotation: float = float(drop.get("rotation", 0.0))
-	var core := Color(1.0, 0.94, 0.36, 0.92 * alpha)
-	var rim := Color(1.0, 0.62, 0.12, 0.78 * alpha)
-	canvas.draw_circle(pos, size * (1.35 + 0.15 * glow), Color(1.0, 0.78, 0.18, 0.13 * glow * alpha))
-	canvas.draw_circle(pos, size * 0.44, core)
-	for i in range(5):
-		var angle: float = rotation + float(i) * TAU / 5.0
-		var tip: Vector2 = pos + Vector2(cos(angle), sin(angle)) * size
-		canvas.draw_line(pos, tip, rim, 2.2, true)
-		canvas.draw_circle(tip, size * 0.16, core)
+	var phase: float = float(Time.get_ticks_msec()) / 1000.0 * 2.8 + float(drop.get("rotation", 0.0))
+	CommonStarpointVisualHost.draw_muhon_fallback(
+		canvas,
+		pos,
+		size,
+		alpha,
+		glow,
+		bool(drop.get("star_detector_bonus", false)),
+		phase
+	)
 
 
 func _draw_crystal_shield(canvas: CanvasItem, context: Dictionary, shake_offset: Vector2) -> void:
 	var blocks: Array = context.get("stage6_tetriser_crystal_shield_blocks", [])
-	if blocks.is_empty():
+	var quality_scale: float = _get_quality_scale(context)
+	var shield: Dictionary = _crystal_shield_snapshot(blocks, context, shake_offset)
+	var host_showing: bool = _sync_crystal_fx_host(canvas, context, shield, quality_scale)
+	if host_showing or blocks.is_empty():
 		return
-	var center: Vector2 = _as_vector2(context.get("stage6_tetriser_crystal_shield_center", Vector2.ZERO)) + shake_offset
-	var radius: float = float(context.get("stage6_tetriser_crystal_shield_radius", CRYSTAL_SHIELD_ORBIT_RADIUS_FALLBACK))
-	var progress: float = clampf(float(context.get("stage6_tetriser_crystal_shield_progress", 0.0)), 0.0, 1.0)
-	if bool(context.get("stage6_tetriser_crystal_shield_freeze_active", false)):
-		canvas.draw_arc(center, radius + 14.0 + sin(progress * TAU) * 6.0, 0.0, TAU, 64, Color(0.55, 0.92, 1.0, 0.28), 3.0, true)
-		canvas.draw_arc(center, radius - 10.0, -PI * 0.5, -PI * 0.5 + TAU * progress, 64, Color(1.0, 0.86, 0.35, 0.64), 4.0, true)
+	_draw_crystal_shield_light_fallback(canvas, shield)
+
+
+func _crystal_shield_snapshot(blocks: Array, context: Dictionary, shake_offset: Vector2) -> Dictionary:
+	var shifted: Array = []
 	for value in blocks:
+		if not (value is Dictionary):
+			continue
+		var block: Dictionary = value
+		shifted.append({
+			"position": _as_vector2(block.get("position", Vector2.ZERO)) + shake_offset,
+			"source": _as_vector2(block.get("source", Vector2.ZERO)),
+			"size": maxf(4.0, float(block.get("size", 16.0))),
+			"color": block.get("color", Color(0.55, 0.90, 1.0)),
+			"alpha": clampf(float(block.get("alpha", 1.0)), 0.0, 1.0),
+			"evaporating": bool(block.get("evaporating", false)),
+		})
+	return {
+		"blocks": shifted,
+		"center": _as_vector2(context.get("stage6_tetriser_crystal_shield_center", Vector2.ZERO)) + shake_offset,
+		"radius": float(context.get("stage6_tetriser_crystal_shield_radius", CRYSTAL_SHIELD_ORBIT_RADIUS_FALLBACK)),
+		"formation_progress": clampf(float(context.get("stage6_tetriser_crystal_shield_progress", 0.0)), 0.0, 1.0),
+		"freeze_active": bool(context.get("stage6_tetriser_crystal_shield_freeze_active", false)),
+	}
+
+
+# 즉시모드 빛 폴백. draw_rect 네 개(글로우/본체/하이라이트/테두리선)가 아니라
+# 헤일로 / 결정 본체 / 코스틱 코어 세 겹의 채움 쿼드다. 형성 띠도 draw_arc
+# 스트로크가 아니라 채움 고리 텍스처로 그린다.
+func _draw_crystal_shield_light_fallback(canvas: CanvasItem, shield: Dictionary) -> void:
+	var body: Texture2D = FxTextureCache.get_texture("crystal_body")
+	var ring: Texture2D = FxTextureCache.get_texture("crystal_ring")
+	var sweep: Texture2D = FxTextureCache.get_texture("crystal_sweep")
+	if body == null:
+		return
+	if bool(shield.get("freeze_active", false)) and ring != null and sweep != null:
+		var center: Vector2 = _as_vector2(shield.get("center", Vector2.ZERO))
+		var radius: float = maxf(8.0, float(shield.get("radius", CRYSTAL_SHIELD_ORBIT_RADIUS_FALLBACK)))
+		var progress: float = clampf(float(shield.get("formation_progress", 0.0)), 0.0, 1.0)
+		var band_extent: float = (radius + 14.0 + sin(progress * TAU) * 6.0) * 2.0 / 0.78
+		_draw_flare_quad(canvas, ring, center, band_extent, Color(0.55, 0.92, 1.0, 0.30))
+		var sweep_extent: float = (radius - 10.0) * 2.0 / 0.72
+		_draw_rotated_quad(
+			canvas,
+			sweep,
+			center,
+			sweep_extent,
+			-PI * 0.5 + TAU * progress,
+			Color(1.0, 0.88, 0.42, clampf(0.28 + 0.50 * progress, 0.0, 1.0))
+		)
+	for value in shield.get("blocks", []):
 		if value is Dictionary:
-			_draw_crystal_shield_block(canvas, value, shake_offset)
+			_draw_crystal_shield_block(canvas, body, value)
 
 
-func _draw_crystal_shield_block(canvas: CanvasItem, block: Dictionary, shake_offset: Vector2) -> void:
+func _draw_crystal_shield_block(canvas: CanvasItem, body: Texture2D, block: Dictionary) -> void:
 	var alpha: float = clampf(float(block.get("alpha", 1.0)), 0.0, 1.0)
 	if alpha <= 0.0:
 		return
-	var pos: Vector2 = _as_vector2(block.get("position", Vector2.ZERO)) + shake_offset
+	var pos: Vector2 = _as_vector2(block.get("position", Vector2.ZERO))
 	var size: float = maxf(4.0, float(block.get("size", 16.0)))
 	var color: Color = block.get("color", Color(0.55, 0.90, 1.0))
-	var glow_rect := Rect2(pos - Vector2(size + 12.0, size + 12.0) * 0.5, Vector2(size + 12.0, size + 12.0))
-	var block_rect := Rect2(pos - Vector2(size, size) * 0.5, Vector2(size, size))
-	canvas.draw_rect(glow_rect, Color(color.r, color.g, color.b, 0.10 * alpha))
-	canvas.draw_rect(block_rect, Color(color.r, color.g, color.b, 0.62 * alpha))
-	canvas.draw_rect(Rect2(block_rect.position + Vector2(3.0, 3.0), block_rect.size - Vector2(6.0, 6.0)), Color(1.0, 1.0, 1.0, 0.16 * alpha))
-	canvas.draw_rect(block_rect, Color(1.0, 1.0, 1.0, 0.46 * alpha), false, 2.0)
+	# 겹 1 — 바깥 헤일로(넓고 흐린 채움).
+	_draw_flare_quad(canvas, body, pos, size * 2.6, Color(color.r, color.g, color.b, 0.16 * alpha))
+	# 겹 2 — 결정 본체(빛으로 찬 몸통).
+	_draw_flare_quad(canvas, body, pos, size * 1.55, Color(color.r, color.g, color.b, 0.62 * alpha))
+	# 겹 3 — 코스틱 코어(내부 반사가 모이는 백열점).
+	_draw_flare_quad(canvas, body, pos, size * 0.72, Color(1.0, 1.0, 1.0, 0.52 * alpha))
+
+
+func _draw_rotated_quad(
+	canvas: CanvasItem,
+	texture: Texture2D,
+	center: Vector2,
+	extent: float,
+	rotation_rad: float,
+	color: Color
+) -> void:
+	if texture == null or extent <= 0.5 or color.a <= 0.002:
+		return
+	var half: float = extent * 0.5
+	var right: Vector2 = Vector2(cos(rotation_rad), sin(rotation_rad)) * half
+	var down: Vector2 = Vector2(-sin(rotation_rad), cos(rotation_rad)) * half
+	var points := PackedVector2Array([
+		center - right - down,
+		center + right - down,
+		center + right + down,
+		center - right + down,
+	])
+	var uvs := PackedVector2Array([
+		Vector2(0.0, 0.0),
+		Vector2(1.0, 0.0),
+		Vector2(1.0, 1.0),
+		Vector2(0.0, 1.0),
+	])
+	var colors := PackedColorArray([color, color, color, color])
+	canvas.draw_primitive(points, colors, uvs, texture)
 
 
 func get_imagegen_asset_status() -> Dictionary:
-	return {}
+	var status := {
+		"stage6_tetriser_fx_texture_roles": FxTextureCache.BAKE_STEPS.size(),
+		"stage6_tetriser_fx_texture_prewarmed": FxTextureCache.is_prewarmed(),
+	}
+	status.merge(BeamFxHost.build_pipeline_status(), true)
+	status.merge(CrystalFxHost.build_pipeline_status(), true)
+	return status
+
+
+func get_beam_fx_host_debug_status() -> Dictionary:
+	if not _is_valid_fx_host(_beam_fx_host) or not _beam_fx_host.has_method("get_debug_status"):
+		return {}
+	return _beam_fx_host.get_debug_status()
+
+
+func get_crystal_fx_host_debug_status() -> Dictionary:
+	if not _is_valid_fx_host(_crystal_fx_host) or not _crystal_fx_host.has_method("get_debug_status"):
+		return {}
+	return _crystal_fx_host.get_debug_status()
+
+
+# 스테이지 진입 프리웜이 이미 돌았으면 no-op 이다. 프리웜 체인을 타지 않는
+# 호출자(픽셀 프로브 등)에서만 방어적으로 한 번 굽는다.
+func _ensure_prewarmed() -> void:
+	if _prewarmed:
+		return
+	prewarm_assets()
+
+
+func _get_quality_scale(context: Dictionary) -> float:
+	return clampf(BattleRenderQuality.effect_scale(context), 0.0, 1.0)
+
+
+func _clip_state(context: Dictionary) -> Dictionary:
+	return {
+		"clip_position": _as_vector2(context.get("game_offset", Vector2.ZERO)),
+		"clip_size": _as_vector2_or(context.get("game_size", DEFAULT_GAME_SIZE), DEFAULT_GAME_SIZE),
+		"render_scale": maxf(0.001, float(context.get("render_scale", 1.0))),
+	}
+
+
+# 반환값은 "호스트가 이 프레임을 실제로 그리고 있는가"다. false 면 호출자가
+# 즉시모드 빛 폴백을 그린다.
+func _sync_beam_fx_host(
+	canvas: CanvasItem,
+	context: Dictionary,
+	geometry: Dictionary,
+	quality_scale: float
+) -> bool:
+	var state_name: String = String(geometry.get("state", ""))
+	var wants_beam: bool = state_name == "charging" or state_name == "firing"
+	if quality_scale < NODE_FX_QUALITY_GATE:
+		_hide_beam_fx_host()
+		return false
+	if not wants_beam and not _beam_fx_host_is_showing():
+		_hide_beam_fx_host()
+		return false
+	var host: Node = _get_or_create_beam_fx_host(canvas)
+	if host == null or not host.has_method("sync_state"):
+		return false
+	var state: Dictionary = _clip_state(context)
+	state["laser_state"] = state_name
+	state["progress"] = clampf(float(geometry.get("progress", 0.0)), 0.0, 1.0)
+	state["origin"] = _as_vector2(geometry.get("origin", Vector2.ZERO))
+	state["target"] = _as_vector2(geometry.get("target", Vector2.ZERO))
+	state["quality_scale"] = quality_scale
+	host.sync_state(state, true)
+	return _beam_fx_host_is_showing()
+
+
+func _sync_crystal_fx_host(
+	canvas: CanvasItem,
+	context: Dictionary,
+	shield: Dictionary,
+	quality_scale: float
+) -> bool:
+	var blocks: Array = shield.get("blocks", []) as Array
+	if quality_scale < NODE_FX_QUALITY_GATE or blocks.is_empty():
+		_hide_crystal_fx_host()
+		return false
+	var host: Node = _get_or_create_crystal_fx_host(canvas)
+	if host == null or not host.has_method("sync_state"):
+		return false
+	var state: Dictionary = _clip_state(context)
+	state["blocks"] = blocks
+	state["center"] = shield.get("center", Vector2.ZERO)
+	state["radius"] = shield.get("radius", CRYSTAL_SHIELD_ORBIT_RADIUS_FALLBACK)
+	state["formation_progress"] = shield.get("formation_progress", 0.0)
+	state["freeze_active"] = shield.get("freeze_active", false)
+	state["quality_scale"] = quality_scale
+	host.sync_state(state, true)
+	return _crystal_fx_host_is_showing()
+
+
+func _beam_fx_host_is_showing() -> bool:
+	if not _is_valid_fx_host(_beam_fx_host) or not _beam_fx_host.has_method("is_showing"):
+		return false
+	if not _beam_fx_host.is_inside_tree():
+		return false
+	return bool(_beam_fx_host.is_showing())
+
+
+func _crystal_fx_host_is_showing() -> bool:
+	if not _is_valid_fx_host(_crystal_fx_host) or not _crystal_fx_host.has_method("is_showing"):
+		return false
+	if not _crystal_fx_host.is_inside_tree():
+		return false
+	return bool(_crystal_fx_host.is_showing())
+
+
+func _hide_beam_fx_host() -> void:
+	if _is_valid_fx_host(_beam_fx_host) and _beam_fx_host.has_method("set_active"):
+		_beam_fx_host.set_active(false)
+
+
+func _hide_crystal_fx_host() -> void:
+	if _is_valid_fx_host(_crystal_fx_host) and _crystal_fx_host.has_method("set_active"):
+		_crystal_fx_host.set_active(false)
+
+
+func _tear_down_beam_fx_host() -> void:
+	if _is_valid_fx_host(_beam_fx_host):
+		if _beam_fx_host.has_method("tear_down"):
+			_beam_fx_host.tear_down(true)
+		else:
+			_beam_fx_host.queue_free()
+	_beam_fx_host = null
+	_beam_fx_host_add_pending = false
+
+
+func _tear_down_crystal_fx_host() -> void:
+	if _is_valid_fx_host(_crystal_fx_host):
+		if _crystal_fx_host.has_method("tear_down"):
+			_crystal_fx_host.tear_down(true)
+		else:
+			_crystal_fx_host.queue_free()
+	_crystal_fx_host = null
+	_crystal_fx_host_add_pending = false
+
+
+func _get_or_create_beam_fx_host(canvas: CanvasItem) -> Node:
+	if _is_valid_fx_host(_beam_fx_host):
+		return _beam_fx_host
+	if not (canvas is Node):
+		return null
+	var parent: Node = canvas as Node
+	var existing: Node = parent.get_node_or_null(BEAM_FX_HOST_NAME)
+	if _is_valid_fx_host(existing):
+		_beam_fx_host = existing
+		_beam_fx_host_add_pending = false
+		return _beam_fx_host
+	_beam_fx_host = BeamFxHost.new()
+	_beam_fx_host.name = BEAM_FX_HOST_NAME
+	_beam_fx_host.visible = false
+	if not _beam_fx_host_add_pending:
+		_beam_fx_host_add_pending = true
+		parent.call_deferred("add_child", _beam_fx_host)
+	return _beam_fx_host
+
+
+func _get_or_create_crystal_fx_host(canvas: CanvasItem) -> Node:
+	if _is_valid_fx_host(_crystal_fx_host):
+		return _crystal_fx_host
+	if not (canvas is Node):
+		return null
+	var parent: Node = canvas as Node
+	var existing: Node = parent.get_node_or_null(CRYSTAL_FX_HOST_NAME)
+	if _is_valid_fx_host(existing):
+		_crystal_fx_host = existing
+		_crystal_fx_host_add_pending = false
+		return _crystal_fx_host
+	_crystal_fx_host = CrystalFxHost.new()
+	_crystal_fx_host.name = CRYSTAL_FX_HOST_NAME
+	_crystal_fx_host.visible = false
+	if not _crystal_fx_host_add_pending:
+		_crystal_fx_host_add_pending = true
+		parent.call_deferred("add_child", _crystal_fx_host)
+	return _crystal_fx_host
+
+
+func _is_valid_fx_host(host: Node) -> bool:
+	return host != null and is_instance_valid(host) and not host.is_queued_for_deletion()
 
 
 func _as_vector2(value: Variant) -> Vector2:
 	if value is Vector2:
 		return value
 	return Vector2.ZERO
+
+
+func _as_vector2_or(value: Variant, fallback: Vector2) -> Vector2:
+	if value is Vector2 and (value as Vector2).length_squared() > 0.0:
+		return value
+	return fallback
