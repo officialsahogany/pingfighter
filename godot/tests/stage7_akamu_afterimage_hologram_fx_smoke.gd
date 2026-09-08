@@ -523,10 +523,14 @@ func _verify_pso_coverage_seal() -> void:
 		prewarmer_source.find("_prewarm_stage7_akamu_afterimage_shader_states()") >= 0,
 		"staged PSO draw must dispatch the stage7 afterimage shader states"
 	)
-	_expect(
-		prewarmer_source.find("const WARMUP_DRAW_STEPS := 31") >= 0,
-		"stage7 afterimage prewarm must ride the existing stage7 step, not add a new one"
-	)
+	# GRT-035: 형제 배치가 스텝을 추가하면 WARMUP_DRAW_STEPS 리터럴 고정 검사는
+	# 이 씰과 무관하게 RED 가 된다. 계약은 "스테이지7 이 자기 스텝을 새로 만들지
+	# 않고 기존 stage7 스텝에 올라탄다"이므로 owner 문자열을 직접 본다.
+	for shader_path in [GLITCH_SHADER_PATH, LIGHT_SHADER_PATH]:
+		_expect(
+			String(BattlePsoPrewarmer.SHADER_PSO_COVERAGE.get(shader_path, "")) == "battle_pso.step23_stage7",
+			"stage7 afterimage prewarm must ride the existing stage7 step, not add a new one: %s" % shader_path
+		)
 
 
 func _verify_bake_ladder() -> void:
