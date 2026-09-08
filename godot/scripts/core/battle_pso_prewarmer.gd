@@ -75,7 +75,7 @@ const OFFSCREEN_POSITION := Vector2(-100000.0, -100000.0)
 # Draw one warmup family per frame so the driver never has to compile every
 # boot PSO candidate in a single visible transition frame. Keep two extra
 # frames after the last draw to let the render server flush before freeing.
-const WARMUP_DRAW_STEPS := 31
+const WARMUP_DRAW_STEPS := 34
 const POST_WARMUP_FLUSH_FRAMES := 2
 const LIFETIME_FRAMES := WARMUP_DRAW_STEPS + POST_WARMUP_FLUSH_FRAMES
 const HWANGYEOK_ONLY_NODE_NAME := "HwangyeokBuildingPsoPrewarmer"
@@ -104,6 +104,15 @@ const PerkFusionReverbFxHost := preload(
 const Stage3TeddySkillFxHost := preload(
 	"res://scripts/stages/stage3/stage3_teddy_skill_fx_host.gd"
 )
+const PillarOrbLiquidFxHost := preload(
+	"res://scripts/hud/pillar_orb_liquid_fx_host.gd"
+)
+const CommandoFirearmHudRainbowFxHost := preload(
+	"res://scripts/hud/commando_firearm_hud_rainbow_fx_host.gd"
+)
+const TowerAscentRouteCollisionFxRenderer := preload(
+	"res://scripts/tower_ascent/tower_ascent_route_collision_fx_renderer.gd"
+)
 
 # Repository-wide seal: every canvas shader must name its real prewarm owner.
 # battle_shader_pso_coverage_seal_smoke enumerates res://shaders and REDs when
@@ -111,10 +120,16 @@ const Stage3TeddySkillFxHost := preload(
 const SHADER_PSO_COVERAGE := {
 	"res://shaders/angel_blessing_halo.gdshader": "battle_pso.step21_22",
 	"res://shaders/character_topdown_rim.gdshader": "battle_pso.step13",
+	"res://shaders/hud/commando_firearm_hud_rainbow_border.gdshader": "battle_pso.step32",
+	"res://shaders/hud/dash_token_boost_ring.gdshader": "battle_pso.step3",
+	"res://shaders/hud/pillar_orb_liquid.gdshader": "battle_pso.step31",
 	"res://shaders/mythic_arc_flow.gdshader": "battle_pso.step20_and_boot17",
 	"res://shaders/mythic_writhe.gdshader": "battle_pso.step20_and_boot17",
 	"res://shaders/perk_fusion_reverb_wave.gdshader": "battle_pso.step24",
 	"res://shaders/perk_fusion_spellbreaker_ward.gdshader": "battle_pso.step24",
+	"res://shaders/playfield/starpoint_drop.gdshader": "battle_pso.step10",
+	"res://shaders/playfield/starpoint_soft_halo.gdshader": "battle_pso.step10",
+	"res://shaders/playfield/tower_route_collision_fx.gdshader": "battle_pso.step33",
 	"res://shaders/runtime_perk_hud_activation_aura.gdshader": "battle_pso.step24",
 	"res://shaders/stage3_alice_mirror_field.gdshader": "battle_pso.step28",
 	"res://shaders/stage3_alice_mirror_glass.gdshader": "battle_pso.step28",
@@ -150,6 +165,9 @@ var _runtime_perk_activation_fx_host: Node = null
 var _perk_fusion_ward_fx_host: Control = null
 var _perk_fusion_reverb_fx_host: Control = null
 var _stage3_teddy_skill_fx_host: Node2D = null
+var _pillar_orb_liquid_fx_host: Node2D = null
+var _commando_firearm_rainbow_fx_host: Node2D = null
+var _tower_route_collision_fx_renderer: Object = null
 var stage_id: int = 1
 var _stage7_art_texture_draws_issued: int = 0
 var _hwangyeok_only: bool = false
@@ -400,6 +418,21 @@ func _ready() -> void:
 		_stage3_teddy_skill_fx_host.name = "Stage3TeddySkillFxHost_pso"
 		add_child(_stage3_teddy_skill_fx_host)
 		_stage3_teddy_skill_fx_host.prewarm_node_pipeline()
+	# V0: 아래 세 셰이더는 res://shaders 하위 디렉터리에 있어 씰의 비재귀 열거
+	# 밖이었고, 실제로도 PSO 발행 지점이 없었다. 리소스 프리웜(prewarm_assets)은
+	# 셰이더 리소스와 텍스처만 확보할 뿐 드로우를 내지 않으므로 PSO 를 세우지
+	# 못한다. 호스트를 여기서 만들어 두고 스텝 31~33 에서 실제로 발행한다.
+	PillarOrbLiquidFxHost.prewarm_assets()
+	_pillar_orb_liquid_fx_host = PillarOrbLiquidFxHost.new()
+	_pillar_orb_liquid_fx_host.name = "PillarOrbLiquidFxHost_pso"
+	add_child(_pillar_orb_liquid_fx_host)
+	CommandoFirearmHudRainbowFxHost.prewarm_assets()
+	_commando_firearm_rainbow_fx_host = CommandoFirearmHudRainbowFxHost.new()
+	_commando_firearm_rainbow_fx_host.name = "CommandoFirearmHudRainbowFxHost_pso"
+	add_child(_commando_firearm_rainbow_fx_host)
+	# RefCounted 즉시모드 렌더러. `_init` 이 정적 텍스처/머티리얼 캐시를 채우고,
+	# 이미 채워져 있으면 no-op 이다 (GRT-042: 무거운 콜드 생성이 아니다).
+	_tower_route_collision_fx_renderer = TowerAscentRouteCollisionFxRenderer.new()
 	queue_redraw()
 
 
@@ -495,6 +528,12 @@ func _prewarm_draw_step(step_index: int) -> void:
 			_prewarm_tower_reward_upgrade_success_flame_shader()
 		30:
 			_prewarm_tower_guardian_spring_ritual_shader_states()
+		31:
+			_prewarm_pillar_orb_liquid_shader_states()
+		32:
+			_prewarm_commando_firearm_rainbow_shader_state()
+		33:
+			_prewarm_tower_route_collision_fx_shader()
 
 
 func _prewarm_runtime_perk_hud_activation_shader_state() -> void:
@@ -974,7 +1013,7 @@ func _prewarm_pillar_overlay_primitives() -> void:
 			"recharge_frames": 60.0,
 			"flash_timer": 0.42,
 			"flash_duration": 0.55,
-			"dash_divider_anim_progress": 0.7,
+			"dash_divider_anim_progress": 1.0,
 			"dash_recovering": true,
 			"boost_charging_active": true,
 			"frame_texture": dash_frame,
@@ -1754,3 +1793,123 @@ func _closed_points(points: PackedVector2Array) -> PackedVector2Array:
 	if points.size() > 0:
 		closed.append(points[0])
 	return closed
+
+
+# V0-31: 필러 구슬 액체는 호스트의 오프스크린 SubViewport 안에서 그려지고,
+# 렌더러가 그 칸을 원래 자리에 블릿한다. 그래서 셰이더 리소스 프리웜만으로는
+# PSO 가 서지 않고 첫 HUD 프레임이 드라이버 컴파일을 만난다. 여기서 슬롯을
+# 실제로 발행한다. 뷰포트가 UPDATE_ALWAYS 라 다음 렌더 프레임에 컴파일된다.
+#
+# 슬롯 키는 라이브 키("player" / "boss" / "ki")와 겹치지 않게 둔다. 겹치면
+# 프리웜 기록이 PillarOrbLiquidRouteReceipt 의 라이브 폴백 사유를 덮어써서
+# 폴백이 조용히 기본이 되는 공허 GREEN(GRT-040)을 만든다.
+func _prewarm_pillar_orb_liquid_shader_states() -> void:
+	if _pillar_orb_liquid_fx_host == null or not is_instance_valid(_pillar_orb_liquid_fx_host):
+		return
+	# GRT-048: 훅 이름만 보고 부르지 않는다. 실제로 부르는 메서드를 전부 건다.
+	if (
+		not _pillar_orb_liquid_fx_host.has_method("begin_frame")
+		or not _pillar_orb_liquid_fx_host.has_method("sync_slot")
+		or not _pillar_orb_liquid_fx_host.has_method("end_frame")
+	):
+		return
+	_pillar_orb_liquid_fx_host.begin_frame()
+	_pillar_orb_liquid_fx_host.sync_slot(
+		"pso_prewarm_full",
+		Vector2(60.0, 250.0),
+		38.0,
+		1.0,
+		0.6,
+		{
+			"top": Color(0.98, 0.46, 0.36, 1.0),
+			"bottom": Color(0.42, 0.10, 0.12, 1.0),
+			"glow": Color(1.0, 0.78, 0.70, 1.0),
+		},
+		1.0
+	)
+	_pillar_orb_liquid_fx_host.sync_slot(
+		"pso_prewarm_partial",
+		Vector2(170.0, 250.0),
+		38.0,
+		0.42,
+		1.2,
+		{
+			"top": Color(0.72, 0.34, 1.0, 1.0),
+			"bottom": Color(0.20, 0.08, 0.34, 1.0),
+			"glow": Color(0.92, 0.76, 1.0, 1.0),
+		},
+		0.0
+	)
+	_pillar_orb_liquid_fx_host.end_frame()
+
+
+# V0-32: 커맨도 화기 HUD 무지개 테두리는 화기 획득 프레임에 처음 켜진다. 그
+# 프레임에서 ADD 셰이더 쿼드와 코너 스파크 GPUParticles2D 를 동시에 컴파일하면
+# 획득 연출이 그대로 끊긴다. 오프스크린에서 한 번 발행해 둔다.
+# `end_frame()` 은 이번 프레임에 sync 가 있었으면 슬롯을 그대로 두므로, 남은
+# 프리웜 프레임 동안 쿼드가 화면 밖 alpha 0.01 로 계속 발행된다.
+func _prewarm_commando_firearm_rainbow_shader_state() -> void:
+	if (
+		_commando_firearm_rainbow_fx_host == null
+		or not is_instance_valid(_commando_firearm_rainbow_fx_host)
+	):
+		return
+	if (
+		not _commando_firearm_rainbow_fx_host.has_method("begin_frame")
+		or not _commando_firearm_rainbow_fx_host.has_method("sync_panel")
+		or not _commando_firearm_rainbow_fx_host.has_method("end_frame")
+	):
+		return
+	_commando_firearm_rainbow_fx_host.begin_frame()
+	_commando_firearm_rainbow_fx_host.sync_panel(
+		Rect2(Vector2(24.0, 320.0), Vector2(168.0, 46.0)),
+		0.92,
+		"pso_prewarm",
+		0.75
+	)
+	_commando_firearm_rainbow_fx_host.end_frame()
+
+
+# V0-33: 탑 경로 픽업 / 도착 섬광은 tower_route_collision_fx.gdshader 를 halo /
+# piece 두 머티리얼로 쓴다. 렌더러 `_init` 의 prewarm_assets 는 텍스처와
+# 머티리얼만 만들 뿐 드로우를 내지 않아 PSO 가 서지 않는다. 여기서 두 머티리얼
+# 경로를 모두 발행한다. 렌더러가 `canvas.material` 을 직접 복원하므로
+# step29(타워 보상 화염)와 같은 즉시모드 패턴이다.
+func _prewarm_tower_route_collision_fx_shader() -> void:
+	if _tower_route_collision_fx_renderer == null:
+		return
+	if (
+		not _tower_route_collision_fx_renderer.has_method("draw_pickup_events")
+		or not _tower_route_collision_fx_renderer.has_method("draw_arrival_flash")
+	):
+		return
+	_tower_route_collision_fx_renderer.draw_pickup_events(self, [
+		{
+			"id": 1,
+			"kind": "gold",
+			"center": Vector2(60.0, 430.0),
+			"progress": 0.35,
+			"alpha": 1.0,
+			"flare_radius": 9.0,
+		},
+		{
+			"id": 2,
+			"kind": "muhon",
+			"center": Vector2(150.0, 430.0),
+			"progress": 0.55,
+			"alpha": 1.0,
+			"flare_radius": 9.0,
+		},
+	])
+	_tower_route_collision_fx_renderer.draw_arrival_flash(self, {
+		"active": true,
+		"position": Vector2(250.0, 430.0),
+		"draw_radius": 30.0,
+		"progress": 0.40,
+		"strength": 1.0,
+		"radius_scale": 1.0,
+		"enraged": false,
+		"particles": [
+			{"position": Vector2(268.0, 418.0), "size": 4.0, "rotation": 0.6},
+		],
+	})

@@ -22,16 +22,40 @@ func _init() -> void:
 
 func _verify_shader_inventory(source: String) -> void:
 	var discovered: Array[String] = []
-	for file_name in DirAccess.get_files_at("res://shaders"):
-		if str(file_name).ends_with(".gdshader"):
-			discovered.append("res://shaders/%s" % str(file_name))
+	_collect_shader_paths("res://shaders", discovered)
 	discovered.sort()
 	var covered := _extract_dictionary_paths(source, "const SHADER_PSO_COVERAGE := {")
 	covered.sort()
 	_expect(
 		discovered == covered,
-		"every res://shaders/*.gdshader file must declare its real prewarm owner"
+		(
+			"every res://shaders/**/*.gdshader file must declare its real prewarm owner"
+			+ " (unowned=%s, stale=%s)" % [
+				_missing_from(discovered, covered),
+				_missing_from(covered, discovered),
+			]
+		)
 	)
+
+
+# res://shaders holds sub-directories (hud/, playfield/). DirAccess.get_files_at
+# does not recurse, so before this walk every shader below the root sat outside
+# the coverage contract: a new sub-directory shader could ship with no prewarm
+# owner at all and this seal still read GREEN.
+func _collect_shader_paths(dir_path: String, out: Array[String]) -> void:
+	for file_name in DirAccess.get_files_at(dir_path):
+		if str(file_name).ends_with(".gdshader"):
+			out.append("%s/%s" % [dir_path, str(file_name)])
+	for sub_dir in DirAccess.get_directories_at(dir_path):
+		_collect_shader_paths("%s/%s" % [dir_path, str(sub_dir)], out)
+
+
+func _missing_from(left: Array[String], right: Array[String]) -> Array[String]:
+	var result: Array[String] = []
+	for value in left:
+		if not right.has(value):
+			result.append(value)
+	return result
 
 
 func _verify_required_first_battle_draw_families(source: String) -> void:
@@ -61,9 +85,13 @@ func _verify_required_first_battle_draw_families(source: String) -> void:
 			_function_body(source, "func _prewarm_draw_step").contains(dispatch_name),
 			"staged PSO draw must dispatch %s" % dispatch_name
 		)
+	# Anti-regression only: later batches may append staged draw families but
+	# never drop one. Pinning the exact literal would make every batch that adds
+	# a step collide on this single line (GRT-035).
+	var declared_steps := _parse_int_constant(source, "const WARMUP_DRAW_STEPS := ")
 	_expect(
-		source.contains("const WARMUP_DRAW_STEPS := 31"),
-		"PSO lifetime must retain all 31 staged draw families"
+		declared_steps >= 31,
+		"PSO lifetime must retain all 31 staged draw families (declared=%d)" % declared_steps
 	)
 
 
@@ -111,6 +139,17 @@ func _function_body(source: String, signature: String) -> String:
 	if next_function < 0:
 		return source.substr(start)
 	return source.substr(start, next_function - start)
+
+
+func _parse_int_constant(source: String, signature: String) -> int:
+	var start := source.find(signature)
+	if start < 0:
+		return -1
+	var value_start := start + signature.length()
+	var finish := source.find("\n", value_start)
+	if finish < 0:
+		finish = source.length()
+	return int(source.substr(value_start, finish - value_start).strip_edges())
 
 
 func _expect(condition: bool, message: String) -> void:
