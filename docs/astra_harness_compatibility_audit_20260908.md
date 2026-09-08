@@ -365,3 +365,69 @@ PID 424242는 fixture의 가상 값이다. 실제 Godot를 실행한 결과가 �
 - 어떤 PNG도 교체하지 않았고, 기존 팔자윷 전용 32px 검사와 전용 Vulkan
   QA 래퍼도 그대로 보존했다. 이번 명세 정리에서 새로운 렌더나 성능 A/B를
   실행했다고 주장하지 않는다.
+
+## 7. 후속 조사: CI 미착지 8개와 폭화탄 영문 단언 (2026-09-09)
+
+조사 기준은 `56e8b5dacf18bc991dbf485db50632698309770e`이다. 이후 다른
+세션의 문서 커밋 두 건이 HEAD에 추가됐지만 아래 런타임·테스트·CI 경로는
+바뀌지 않았다. 이 절은 §6의 남은 두 건에 대한 후속 상태이며, 아이콘 계약을
+다시 변경하지 않는다.
+
+### 폭화탄: 실제 설명의 소유 경로를 검사하도록 수정
+
+실패는 현재 작업트리에서 `PASS=0 FAIL=1 TOTAL=1`, exit 1로 재현했다.
+`ActiveItemCatalog.build_item_by_name()`은 `LanguageSettings.localize_item_data()`를
+거쳐 설명을 받는다. 착지된 `language_settings.gd`는 영문 폴백 상수를 사용하지만,
+미커밋 버전은 미추적 `scripts/items/item_localization.gd`의 언어별 설명을 병합한다.
+
+- 착지된 폴백: `Throws a cast-iron Gunpowder Bomb that stuns the boss inside the explosion radius.`
+- 미착지 번역: `Throws a gunpowder-filled iron bomb that stuns the boss within its blast radius.`
+
+둘 다 현재 화약·무쇠·보스 기절 계약에 맞는다. 기존 스모크는 병합 전 상수와
+문장 전체를 비교했고, 옛 부적 테마 검사도 실제 출력 대신 그 상수만 읽었다.
+`642905b34`는 유효한 설명 맵과 실제 카탈로그 출력의 일치, 실제 출력의
+`iron / gunpowder / stuns / boss / radius`, `talisman` 부재를 함께 검사한다.
+언어별 번역 WIP나 런타임은 이 커밋에 포함하지 않았다.
+
+검증 결과:
+
+- 실제 번역의 영문 폭화탄 설명만 옛 부적 문구로 바꾼 반증은 새 의미 단언
+  6건에서 RED, wrapper exit 1이었다. 유효 맵과 출력은 같았으므로 맵끼리의
+  자기 비교만으로 통과한 검사가 아니다.
+- 번역 병합을 잠시 제외한 기존 영문 폴백 경로도 `PASS=1 FAIL=0`, exit 0이었다.
+  이는 작업트리의 폴백 분기 검증이며, 클린 HEAD 전체 실행으로 표현하지 않는다.
+- 두 임시 변경을 복구한 뒤 `item_localization.gd`와 `language_settings.gd`의
+  SHA-256이 반증 전과 정확히 같음을 확인했다.
+- 복구 후 폭화탄·커서 스모크는 `PASS=2 FAIL=0 TOTAL=2`, exit 0이었다.
+  두 테스트의 focused warning scan과 정상 종료 마커를 요구하는 headless load도
+  exit 0이었다. 런타임 출력이나 이미지를 변경하지 않아 새 Vulkan 검사는 생략했다.
+
+### CI: 독립 착지 1개와 구현·자산이 필요한 7개 분리
+
+기준 트리의 인벤토리 검사는 `tests=441 missing=8 errors=8`, exit 1이었다.
+누락 테스트를 모두 파일만 추가하면 해결되는 상태는 아니다.
+
+| 대상 (`_smoke.gd`) | 기준 트리와 작업트리의 차이 | 처리 범위 |
+|---|---|---|
+| `character_select_live2d_touch_cursor` | 커서 소유 모듈, SVG 2개와 import 2개가 모두 추적되며 HEAD blob과 동일하다. 화면의 생성·setup·update·teardown 호출도 HEAD에 있다. | 기존 테스트와 UID를 독립 착지한다. |
+| `battle_fx_scope_contract`, `battle_fx_map_boundary` | `core/battle_field_fx_host.gd`, `core/battle_field_fx_scope.gd`, `tests/fixtures/battle_fx_legacy_host_inventory.json`이 미추적이다. registry의 suspend/resume 및 전환·리셋 호출도 미커밋이다. | FX 소유 모듈·소비자·fixture·테스트를 함께 검증하고 착지해야 한다. |
+| `mika_hanmiryang_fullmotion_runtime`, `mika_hanmiryang_max_idle_runtime` | v47 idle 자산과 `ui/character_live2d_outer_haze_draw.gd`가 미추적이다. `character_select_data.gd`의 v47·97프레임 설정 및 preview/screen 연결도 미커밋이다. | 한미량 자산·설정·preview 소유 모듈·테스트를 함께 착지해야 한다. |
+| `serin_max_idle_runtime` | v5 idle PNG/import는 추적되지만 해당 97프레임·4페이지 설정은 HEAD의 `CharacterSelectData.get_characters()`에 없다. | PNG 추적만으로 통합 완료로 판정할 수 없다. 설정·소비자 검증이 먼저다. |
+| `serin_click_runtime`, `serin_chest_click_runtime` | v4 click PNG/import는 추적됐지만 click 설정은 미커밋이다. 두 테스트가 요구하는 v12 chest 경로는 미추적이며 chest 테스트의 이전 v11 비교 자산도 미추적이다. | 세린 설정·click/chest 소비자·v12 자산·비교 fixture를 함께 검증해야 한다. |
+
+이는 대표적인 미착지 의존성 목록이며, 7개 묶음의 전체 transitive closure나
+시각 QA 완료 선언이 아니다. 특히 `character_select_data.gd`에는 여러 캐릭터의
+변경이 섞여 있으므로 파일 전체를 이 후속 커밋에 흡수하지 않는다. 실제 작업트리의
+97프레임 실행 설정과 **착지된 Git 트리**의 재현 가능성도 구별해야 한다.
+
+커서 테스트를 추가한 후보 트리에서도 CI/pre-push 등록 목록은 441개로 그대로이며,
+누락은 나머지 7개다. 후보 `e13078a29ff65ad2802ebee5d8c011eadc6cf084`의 검증기는
+`missing=7 allowed=0 new=7 stale=0 errors=7`, exit 1을 기록했다. 이번 작업은
+등록을 삭제하거나 누락을 허용하는 예외를 추가하지 않는다.
+따라서 이 후속은 폭화탄 실패와 커서 테스트 누락을 해소하며, **전체 CI는 여전히
+RED**다. 나머지는 FX 묶음 → 캐릭터별 Live2D 묶음 순서로 정확한 변경 묶음을
+정한 뒤, 각 소유 계약의 production·반증·Vulkan 검증과 함께 착지하는 것이 다음 작업이다.
+
+이번 변경의 scoped/cached `git diff --check`는 통과했다. 작업트리 전체 검사는
+기존 `godot/assets/fonts/NanumBrushScript-OFL.txt` 2·24행의 trailing whitespace
+두 건으로 exit 2였다. 해당 폰트 라이선스 WIP는 수정하거나 스테이징하지 않았다.
