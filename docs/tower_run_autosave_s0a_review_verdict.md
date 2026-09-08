@@ -120,9 +120,73 @@
 
 **판정: 착지 불가.** 반송은 해소됐으나 현재 tip 의 실행 증거가 없다. 레인이 비면 `6688a6aaa` 에서 5종 매트릭스 off/on, 접촉 warning scan, 헤드리스 로드를 실행한 뒤 다시 판정한다. **`2e6c7c788` 의 GREEN 을 현재 tip 의 GREEN 으로 승격하지 않는다.**
 
-## 4. 착지 시 확인할 것
+---
 
-1. 후보 기준은 `4ad6dbef9`, 본 트리 HEAD 는 `23d60619d` 다. **2커밋 드리프트가 있다.** 착지 시 그 사이 커밋이 접촉 경로를 건드렸는지 확인하고 merge-base 기준 3-way 로 통합한다. HEAD 대비 단순 diff 는 금지다.
-2. **본 트리 WIP 보존.** 접촉 파일 중 `tower_ascent_flow_runtime.gd` 는 본 트리가 더티다. 반송 수정 후에는 후보가 이 파일을 건드리지 않아야 하며, 착지 시 이 파일이 스테이징에 들어가면 사고다.
-3. CI/pre-push 두 목록의 락스텝을 착지 시점에 다시 대조한다.
-4. 브랜치 tip 은 `cd8d0f869` 가 아니라 **반송 수정 후의 새 tip** 이다.
+## 3.7 최종 게이트 검증 확인 — 착지 가능 (추가: 2026-09-09)
+
+레인이 4시간 만료 규칙으로 풀려 후보가 남은 게이트를 완주했다. **관제탑이 후보 보고를 믿지 않고 증거 로그를 직접 열어 대조했다. 전부 일치한다.**
+
+| 게이트 | 후보 주장 | 관제탑이 로그에서 실제 확인한 줄 |
+|---|---|---|
+| 스모크 불씨 off | 5/5 | `Smoke summary: PASS=5 FAIL=0 TOTAL=5` + `All Godot smoke tests passed.` |
+| 스모크 불씨 on | 5/5 | 동일 두 줄 |
+| 신규 씰 단언 | 620 | `S0A_VALIDATOR ember=0 checks=620 failures=0 phases=7` 및 `ember=1` 동일 |
+| 접촉 경로 warning | 3/3 | `gd_warning_scan: checked 3/3` + `Godot warning scan passed with no GDScript warnings.` |
+| 헤드리스 로드 | 통과 | `[ApplicationQuitCoordinator] graceful headless shutdown complete` + `Godot headless load check passed.` |
+
+**레인 사용은 정당하다.** 가드가 스스로 `is 7.0 hours old; treating it as stale` 를 출력하고 허용했다. 이 만료 규칙은 `assert_no_interactive_godot_game.ps1` 에 원래 있는 동작이며, 플래그 삭제·토큰 복제 같은 우회가 아니다. 관제탑이 해당 경고 줄을 로그에서 확인했다.
+
+**헤드리스 로드의 첫 실패는 환경 문제로 수용한다.** 격리 트리에 `.ctex` 3개가 없어 wrapper exit=1 이었고, 소스와 `.import` 해시가 본 트리와 일치하는 항목만 보충한 뒤 통과했다. 코드 변경 없이 해소됐으므로 코드 회귀가 아니다. 알려진 신규 워크트리 임포트 캐시 공백이다.
+
+**tip 은 `6688a6aaa` 그대로이고 코드 변경이 없다.** 재검증이 새 커밋을 만들지 않았다.
+
+**판정: 검증 게이트 충족. 착지 가능.** 남은 것은 통합 절차뿐이며 §4 를 반드시 따른다.
+
+## 4. 착지 절차 — ★드리프트가 21커밋으로 늘었다
+
+검수 시점 본 트리 HEAD `fba22cce3`. 후보 기준 `4ad6dbef9` 대비 **21커밋** 앞섰다(첫 검수 때는 2커밋). 관제탑이 경로별로 실측했다.
+
+### 4.1 경로별 착지 판정
+
+| 경로 | 드리프트 겹침 | 본 트리 더티 | 착지 방법 |
+|---|---|---|---|
+| `flow_snapshot_progress.gd` | 없음 | clean | 그대로 적용 |
+| `flow_state.gd` | 없음 | clean | 그대로 적용 |
+| `flow_map_progress.gd` | 없음 | clean | 그대로 적용 |
+| `flow_economy_progress.gd` | 없음 | clean | 그대로 적용 |
+| `tower_ascent_run_identity.gd` (+uid) | 신규 | 없음 | 신규 추가 |
+| `tower_ascent_snapshot_restore_rollback.gd` (+uid) | 신규 | 없음 | 신규 추가 |
+| `tests/tower_ascent_restore_validator_smoke.gd` (+uid) | 신규 | 없음 | 신규 추가 |
+| **`flow_runtime.gd`** | 없음 | **★더티** | **착지 대상에서 완전히 제외** |
+| **`.github/workflows/godot-ci.yml`** | **★있음** | **★더티** | **헝크 단위 3-way** |
+| **`godot/tools/run_pre_push_checks.ps1`** | **★있음** | **★더티** | **헝크 단위 3-way** |
+
+### 4.2 `flow_runtime.gd` 는 손대지 마라
+
+반송 수정으로 후보의 이 파일은 `4ad6dbef9` 와 바이트 동일해졌고 드리프트도 이 파일을 건드리지 않았다. 즉 **후보와 본 트리 HEAD 가 동일**하며 착지할 변경이 0바이트다.
+
+그런데 본 트리 워킹 카피는 더티다. 그 더티가 바로 §2 에서 반송한 남의 헤더 WIP 다. **이 파일이 스테이징에 들어가면 그 WIP 가 동반 착지된다.** 파일 단위 `git add` 금지.
+
+### 4.3 두 목록 파일은 반드시 3-way
+
+드리프트가 두 목록에 **씰 3개와 릴리스 익스포트 게이트 스텝**을 추가했다.
+
+```
+res://tests/release_parser_compatibility_smoke.gd
+res://tests/active_item_hq_icon_collection_smoke.gd
+res://tests/ember_round_presentation_smoke.gd
++ "Release export gate regression (no templates required)" 스텝
+```
+
+후보는 같은 영역에 `tower_ascent_restore_validator_smoke` 1줄을 더한다. **후보 버전으로 통짜 checkout 하면 위 4개가 전부 사라진다.** 두 파일 다 본 트리에서 더티이기도 하다.
+
+- 목록 추가 1줄만 헝크로 집어 넣는다.
+- 착지 후 두 목록의 락스텝을 `comm` 으로 재대조한다.
+- `tools/verify_focused_smoke_inventory.ps1` 을 착지 시점 HEAD 에서 다시 돌린다.
+
+### 4.4 공통
+
+1. 스테이징 직전 HEAD·인덱스·스코프 diff 를 재스냅샷한다. 착지 도구가 더티 파일을 통짜로 집는 사고가 이 저장소에 있었다.
+2. 커밋 블롭은 부모와 후보 것만이어야 한다. 3-way 합집합을 그대로 커밋하면 WIP 가 딸려 간다.
+3. inventory 누락 8건은 선재이며 이 후보가 해소하지 않는다. 착지 후에도 RED 다. GREEN 으로 기록하지 않는다.
+4. 착지 후 본 트리에서 5종 매트릭스와 접촉 경로 warning 을 다시 돌린다. **격리 트리의 GREEN 을 본 트리 GREEN 으로 승격하지 않는다.**
