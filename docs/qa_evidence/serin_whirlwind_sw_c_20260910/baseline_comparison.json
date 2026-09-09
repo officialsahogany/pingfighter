@@ -1,0 +1,44 @@
+[
+  {
+    "test": "res://tests/battle_boot_resource_prewarm_smoke.gd",
+    "same_error_set": true,
+    "error_count": 8,
+    "kind": "semantic"
+  },
+  {
+    "test": "res://tests/character_selection_viper_start_smoke.gd",
+    "same_error_set": true,
+    "error_count": 81,
+    "kind": "semantic"
+  },
+  {
+    "test": "res://tests/horn_strawberry_mask_port_smoke.gd",
+    "same_error_set": true,
+    "error_count": 1,
+    "kind": "semantic"
+  },
+  {
+    "test": "res://tests/lingpet_egg_runtime_smoke.gd",
+    "same_error_set": true,
+    "error_count": 6,
+    "kind": "semantic"
+  },
+  {
+    "test": "res://tests/match_score_event_controller_smoke.gd",
+    "same_error_set": true,
+    "error_count": 0,
+    "kind": "timeout"
+  },
+  {
+    "test": "res://tests/stage3_map_port_smoke.gd",
+    "same_error_set": true,
+    "error_count": 8,
+    "kind": "semantic"
+  },
+  {
+    "test": "res://tests/viper_air_blade_venom_edge_fallback_smoke.gd",
+    "same_error_set": true,
+    "error_count": 3,
+    "kind": "semantic"
+  }
+]

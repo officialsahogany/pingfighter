@@ -78,6 +78,8 @@ static func consume_kick_guard_speed_reduction(runtime: Object, ball_vel: Vector
 
 
 static func apply_shadow_step_paddle_hit(runtime: Object, ball_vel: Vector2, context: Dictionary, deps: Dictionary, constants: Dictionary) -> Dictionary:
+	if runtime.shadow_windup_frames > 0.0:
+		return {}
 	if not bool(runtime.shadow_kick_ready) or bool(runtime.shadow_hit_consumed):
 		return {}
 	if int(runtime.shadow_step_activation_msec) > int(constants.get("shadow_step_activation_valid_after_msec", -99999)):

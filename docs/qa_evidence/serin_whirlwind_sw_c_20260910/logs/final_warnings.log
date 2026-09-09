@@ -1,0 +1,11 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\claude_tmp\bosspong_serin_kick_20260909\godot
+Warning scan: res://tools/gd_warning_scan.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+gd_warning_scan: scanning 14 scripts
+gd_warning_scan: checked 0/14
+gd_warning_scan: checked 14/14
+gd_warning_scan: done
+
+Godot warning scan passed with no GDScript warnings.

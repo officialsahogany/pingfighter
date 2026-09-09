@@ -3,6 +3,7 @@ extends RefCounted
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const ImpactShockwaveTextureCache := preload("res://scripts/effects/impact_shockwave_texture_cache.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
+const ViperSkillGeometry := preload("res://scripts/characters/viper_skill_geometry.gd")
 
 # 각도 발차기 쿼드 버퍼. 드로우 경로에서 할당하지 않기 위해 인스턴스 생성 시점에
 # 한 번만 잡고 이후에는 인덱스 대입으로만 갱신한다(GRT-003 지연 초기화 금지 —
@@ -88,7 +89,13 @@ func draw_shadow_step_hologram(canvas: CanvasItem, shake_offset: Vector2, runtim
 	var attack_sheet: Texture2D = runtime._get_viper_hologram_attack_sheet(runtime.shadow_hologram_kick_dir)
 	if attack_sheet == null:
 		return
-	var source_region: Rect2 = runtime._get_viper_hologram_attack_source_region(t)
+	var homing := bool(runtime.shadow_step_homing)
+	var motion_progress := t
+	if homing:
+		var elapsed: float = runtime.shadow_hologram_frames
+		var windup := ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES
+		motion_progress = 0.5 * minf(1.0, elapsed / windup) if elapsed <= windup else 0.5 + 0.5 * clampf((elapsed - windup) / (30.0 - windup), 0.0, 1.0)
+	var source_region: Rect2 = runtime._get_viper_hologram_attack_source_region(motion_progress)
 	# 공을 향해 몸 전체를 기울여 다리를 뻗는다. 각도의 단일 진실 원천은 런타임이고
 	# 필드가 없는 트리에서는 kick_dir 폴백으로 축 정렬이 된다.
 	var kick_angle: float = get_shadow_step_kick_angle(runtime)
@@ -98,6 +105,9 @@ func draw_shadow_step_hologram(canvas: CanvasItem, shake_offset: Vector2, runtim
 	# 회전 피벗은 스프라이트 중심이다(발끝 고정이 아니다) — 레퍼런스 4장이
 	# 몸 전체가 공 방향으로 기운 그림이다.
 	var center_base := Vector2(center_x, visual_top_y + visual_size.y * 0.5)
+	if homing:
+		# Cell-4 hip (80,112) is the gameplay body pivot; cell center is 32px up.
+		center_base = runtime.shadow_hologram_target - Vector2(0.0, 32.0 * paddle_scale).rotated(sprite_rotation)
 	var now_ms: int = Time.get_ticks_msec()
 	var shimmer: float = 1.0 - ease_value
 	var shimmer_offset := Vector2(
@@ -131,6 +141,8 @@ func draw_shadow_step_hologram(canvas: CanvasItem, shake_offset: Vector2, runtim
 			)
 
 	var main_alpha: float = ease_value
+	if homing:
+		main_alpha = 0.25 + 0.75 * minf(1.0, runtime.shadow_hologram_frames / ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES)
 	if main_alpha <= 0.0:
 		return
 	_draw_hologram_quad(

@@ -1,0 +1,241 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\claude_tmp\bosspong_serin_kick_20260909\godot
+Smoke count: 1
+Per-test timeout: 60s
+
+==> res://tests/viper_shadow_step_lockon_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[SW-C windup] dir=-1 activation=0 hit_frame=9 reach=51 owner_y=PASS gold=16 chain=PASS
+[SW-C windup] dir=1 activation=0 hit_frame=9 reach=51 owner_y=PASS gold=16 chain=PASS
+[SW-C loss-line] hit_before_frame9=true audio=1 scene_position=PASS velocity_y=12.000
+[SW-C landing] natural_descent=3 hold_time_preserved=true floor=680 air_gold=24 cancel/reset=PASS
+[SW-C symmetry] high/short/front/rear/same-x/wall/frozen-angle=PASS
+[SW-C strength] ball_y=625.0 center_t=-0.250000 expected=0.757143
+[SW-C strength] ball_y=525.0 center_t=-0.250000 expected=0.757143
+[SW-C advance] dir=-1 target_x=140.0 wave_dir=-1
+[SW-C advance] dir=1 target_x=560.0 wave_dir=1
+[SW-C guards] inactive-ball/zero-radius return; invalid/expired ticket; real edge=PASS
+[Lockon observer/i] active/grace/expiry/reset_round/reset=PASS
+[Lockon h/bonus] duration=20 multiplier=1.5 cap=570
+[SW-C RNG differential] seeds=17,91007,20260909 homing=0 nonhoming=2 global draws
+[SW-C controller] result propagation and real deps dampening=PASS
+[Lockon production-input] raw KEY_S -> BattleSceneInputController -> ViperInputReader -> command tracker -> hit
+ERROR: SW-C measured reach 51px and matching ball altitude
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C jetpack owns rising position
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C next jetpack tick descends naturally, not to floor
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C fallback window does not expire in windup
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C exact windup hit frame=9
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C impact body within measured reach on both axes
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C grounded activation remains 16 gold after rise
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C hit opens hwarang and schedules marshal
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C one-hit fallback consumption and boss speed restore
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C marshal chain opens after delayed hit
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C one authoritative hit and audio
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C measured reach 51px and matching ball altitude
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C jetpack owns rising position
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C next jetpack tick descends naturally, not to floor
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C fallback window does not expire in windup
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C exact windup hit frame=9
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C impact body within measured reach on both axes
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C grounded activation remains 16 gold after rise
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C hit opens hwarang and schedules marshal
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C one-hit fallback consumption and boss speed restore
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C marshal chain opens after delayed hit
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C one authoritative hit and audio
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C loss-line hit accelerated before nine frames
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C accelerated hit prevents loss
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C emergency position survives ball scene snapshot bridge
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C hit returns via natural 3px descent
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C already-airborne activation retains 1.5 gold multiplier
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C held thrust above jetpack ceiling descends gradually instead of snapping to 200px
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C inactive ball cancels pending hit
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C high ball approached and hit
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C short dash guaranteed hit
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C short dash guaranteed hit
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C angle frozen after actual impact
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C wall clamp and guaranteed hit
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C wall clamp and guaranteed hit
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C same radius-based profile at new 51px contact
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C same radius-based profile at new 51px contact
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C homing preserves both RNG streams through approach/hit
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C controller propagates delayed velocity/gold
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C homing preserves both RNG streams through approach/hit
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C controller propagates delayed velocity/gold
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C homing preserves both RNG streams through approach/hit
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C controller propagates delayed velocity/gold
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C homing preserves both RNG streams through approach/hit
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C controller propagates delayed velocity/gold
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C homing preserves both RNG streams through approach/hit
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C controller propagates delayed velocity/gold
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C homing preserves both RNG streams through approach/hit
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C controller propagates delayed velocity/gold
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: SW-C delayed hit preserves dampened multiplier
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+ERROR: GRT-050 real reader reaches delayed hit
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/viper_shadow_step_lockon_smoke.gd:55)
+
+FAILED: res://tests/viper_shadow_step_lockon_smoke.gd
+  res://tests/viper_shadow_step_lockon_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/viper_shadow_step_lockon_smoke.gd: res://tests/viper_shadow_step_lockon_smoke.gd failed with exit code
+1
+Godot smoke suite failed: 1 of 1 tests failed
+At D:\claude_tmp\bosspong_serin_kick_20260909\godot\tools\run_smoke_tests.ps1:237 char:5
++     throw ("Godot smoke suite failed: {0} of {1} tests failed" -f `
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Godot smoke sui... 1 tests failed:String) [], RuntimeException
+    + FullyQualifiedErrorId : Godot smoke suite failed: 1 of 1 tests failed

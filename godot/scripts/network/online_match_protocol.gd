@@ -1,6 +1,6 @@
 extends RefCounted
 
-const PROTOCOL_VERSION := 2
+const PROTOCOL_VERSION := 3
 const MAX_PACKET_BYTES := 64 * 1024
 const MAX_TICK := 2_147_483_647
 
@@ -115,6 +115,7 @@ static func sanitize_match_snapshot(source: Dictionary) -> Dictionary:
 		"ball_pos": sanitize_wire_vector(source.get("ball_pos", {})),
 		"ball_vel": sanitize_wire_vector(source.get("ball_vel", {})),
 		"ball_active": _safe_bool(source.get("ball_active", false), false),
+		"hitstop_frames": clampf(_safe_float(source.get("hitstop_frames", 0.0), 0.0), 0.0, 60.0),
 		"p_host": _sanitize_paddle(host_value if host_value is Dictionary else {}),
 		"p_client": _sanitize_paddle(client_value if client_value is Dictionary else {}),
 		"score": _sanitize_score(score_value if score_value is Dictionary else {}),
@@ -206,6 +207,7 @@ static func _payload_to_wire(kind: String, payload: Dictionary) -> Array:
 				str(payload.get("winner_side", "")),
 				_event_to_wire(payload.get("event", {})),
 				float(payload.get("countdown_remaining", 0.0)),
+				float(payload.get("hitstop_frames", 0.0)),
 			]
 		KIND_HELLO:
 			return [str(payload.get("character_id", "ufo_player")), str(payload.get("runtime_character_id", "smasher"))]
@@ -250,6 +252,7 @@ static func _payload_from_wire(kind: String, wire: Variant) -> Dictionary:
 				"winner_side": _array_get(values, 12, ""),
 				"event": _event_from_wire(_array_get(values, 13, [])),
 				"countdown_remaining": _array_get(values, 14, 0.0),
+				"hitstop_frames": _array_get(values, 15, 0.0),
 			}
 		KIND_HELLO:
 			return {"character_id": _array_get(values, 0, "ufo_player"), "runtime_character_id": _array_get(values, 1, "smasher")}
@@ -278,7 +281,7 @@ static func _is_valid_wire_payload(kind: String, wire: Variant) -> bool:
 			)
 		KIND_SNAPSHOT:
 			return (
-				values.size() == 15
+				values.size() == 16
 				and _is_wire_int(values[0])
 				and _is_wire_int(values[1])
 				and _all_wire_numbers(values, 2, 6)
@@ -291,6 +294,7 @@ static func _is_valid_wire_payload(kind: String, wire: Variant) -> bool:
 				and _is_wire_string(values[12])
 				and _is_valid_event_wire(values[13])
 				and _is_wire_number(values[14])
+				and _is_wire_number(values[15])
 			)
 		KIND_HELLO:
 			return values.size() == 2 and _is_wire_string(values[0]) and _is_wire_string(values[1])

@@ -174,6 +174,10 @@ var shadow_lockon_ball_pos := Vector2.ZERO
 var shadow_lockon_target_x := 0.0
 var shadow_lockon_max_distance := SHADOW_STEP_LOCKON_MAX_DISTANCE
 var shadow_step_homing := false
+var shadow_windup_frames := 0.0
+var shadow_windup_origin := Vector2.ZERO
+var shadow_windup_target := Vector2.ZERO
+var shadow_homing_radius := 0.0
 var shadow_kick_angle := 0.0
 var shadow_step_ready_frames := 0.0; var shadow_step_activation_msec := -100000
 var shadow_hologram_active := false; var shadow_hologram_frames := 0.0; var shadow_hologram_origin := Vector2.ZERO; var shadow_hologram_target := Vector2.ZERO
@@ -440,6 +444,16 @@ func has_visible_effects() -> bool: return visibility_query.has_visible_effects(
 func needs_ball_motion_update() -> bool: return visibility_query.needs_ball_motion_update(self)
 func needs_effect_update() -> bool: return visibility_query.needs_effect_update(self)
 func is_chaos_blackhole_audio_active() -> bool: return visibility_query.is_chaos_blackhole_audio_active(self)
+func update_hitstop_particles(fps_scale: float) -> void:
+	particle_drawer.update_dive_particle_array(dive_charge_particles, fps_scale)
+	particle_drawer.update_dive_particle_array(dive_particles, fps_scale)
+	particle_drawer.update_particle_list(marshal_particles, fps_scale, 0.985, 0.0)
+	particle_drawer.update_particle_list(phantom_hit_particles, fps_scale, 0.97, 0.04)
+	particle_drawer.update_ignition_particle_array(ignition_charge_particles, fps_scale)
+	particle_drawer.update_ignition_particle_array(ignition_burst_particles, fps_scale)
+	particle_drawer.update_ignition_particle_array(ignition_live_embers, fps_scale)
+
+
 func update_effects(fps_scale: float, _current_msec: int, context: Dictionary, deps: Dictionary) -> Dictionary:
 	ViperSkillShadowStepRuntime.update_effects(self, fps_scale, context, deps, {"hologram_frames": SHADOW_STEP_HOLOGRAM_FRAMES, "marshal_kick": MARSHAL_KICK, "phantom_kick": PHANTOM_KICK, "starburst_frames": SHADOW_STEP_STARBURST_FRAMES, "starburst_frame_duration": SHADOW_STEP_STARBURST_FRAME_DURATION})
 	ViperSkillBladeWindowRuntime.update_windows(self, fps_scale, context, deps, {"combo_delay_frames": BLADE_COMBO_DELAY_FRAMES})
@@ -482,7 +496,7 @@ func _is_core_flip_ready_window_active(now_msec: int) -> bool:
 		core_flip_ready_msec = 0; core_flip_buffered_until_msec = 0
 		return false
 	return true
-func _has_viper_attack_motion_active(include_dive: bool = false) -> bool: return (include_dive and dive_active) or core_flip_attack_active or marshal_active or blade_motion_active or blade_projectile_active
+func _has_viper_attack_motion_active(include_dive: bool = false) -> bool: return shadow_windup_frames > 0.0 or (include_dive and dive_active) or core_flip_attack_active or marshal_active or blade_motion_active or blade_projectile_active
 func _get_skill_cost_with_fallback(skill_config: Object, skill_name: String, fallback_cost: float) -> float: var configured_cost: float = visibility_query.get_skill_cost(skill_config, skill_name); return configured_cost if configured_cost > 0.0 else fallback_cost
 func _get_skill_cooldown_seconds_with_fallback(skill_config: Object, skill_name: String, fallback_seconds: float, reject_nonpositive: bool = true) -> float: var cooldown_seconds: float = float(skill_config.get_cooldown_seconds(skill_name)) if skill_config != null and skill_config.has_method("get_cooldown_seconds") else fallback_seconds; return fallback_seconds if reject_nonpositive and cooldown_seconds <= 0.0 else cooldown_seconds
 func _can_activate_configured_skill(skill_config: Object, special_gauge: float, deps: Dictionary, skill_name: String, now_msec: int = -1) -> bool: return visibility_query.is_skill_equipped(skill_config, skill_name) and special_gauge >= visibility_query.get_skill_cost(skill_config, skill_name) and visibility_query.is_configured_skill_ready(skill_name, deps, now_msec)

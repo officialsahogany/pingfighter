@@ -22,7 +22,10 @@ func update(ball_center: Vector2, ball_size: float, fps_scale: float) -> void:
 
 	while ghost_trail.size() > BALL_GHOST_MAX_LENGTH:
 		ghost_trail.pop_front()
+	update_lifetime(fps_scale)
 
+
+func update_lifetime(fps_scale: float) -> void:
 	var write_idx: int = 0
 	var fade: float = pow(BALL_GHOST_FADE_SPEED, fps_scale)
 	for i in range(ghost_trail.size()):

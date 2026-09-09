@@ -1,0 +1,43 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\claude_tmp\bosspong_v2_gate_45e53995\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/short_hitstop_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[SWD-1/2] request=6 ticks=6; overlap=5,10
+[SWD-3/4] frozen=(380,350) x6; resumed=(380,342); audio_ticks=6 cooldown=0.900000 particle_life=14.0
+[SWD-6] start_scoreboard_wait remaining=0.0
+[SWD-6] prepare_serve_after_scoreboard remaining=0.0
+[SWD-6] reset_round_wait remaining=0.0
+[SWD-6] reset_game remaining=0.0
+[SWD-6] cancel_hitstop remaining=0.0
+[SWD-6] pause_serve_for_intro remaining=0.0
+[SWD-6] prepare_serve_after_intro remaining=0.0
+[SWD-7] homing requests=1 frames=6.0
+[SWD-7] wave requests=1 frames=6.0
+[SWD-7] paddle requests=1 frames=6.0
+[SWD-online] host/prediction frozen x6; wire roundtrip=6; tick7 resumed
+[SWD-online-session] snapshot_hz=1 stop/release packets=6; replay/render/cancel checked
+[SWD-5] simulated_hz=60 ticks=6 seconds=0.100000
+[SWD-5] simulated_hz=72 ticks=6 seconds=0.083333
+[SWD-5] simulated_hz=144 ticks=6 seconds=0.041667
+ERROR: SWD-5 rate-independent time hz=72 elapsed=0.083333
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/short_hitstop_smoke.gd:76)
+ERROR: SWD-5 rate-independent time hz=144 elapsed=0.041667
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/short_hitstop_smoke.gd:76)
+
+FAILED: res://tests/short_hitstop_smoke.gd
+  res://tests/short_hitstop_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/short_hitstop_smoke.gd: res://tests/short_hitstop_smoke.gd failed with exit code 1
+SWD_CHILD_PRIORITY verified=True processes=2 checks=20 evidence=D:\claude_tmp\bosspong_v2_gate_45e53995\godot\.tmp\sw_d\priority_Smoke_52788_20260909192426298.json
+SWD_CALLER_PRIORITY_RESTORED=Normal
+WRAPPER_EXIT=1

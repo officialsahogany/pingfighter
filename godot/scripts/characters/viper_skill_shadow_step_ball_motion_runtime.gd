@@ -1,6 +1,7 @@
 extends RefCounted
 
 const ViperSkillGeometry := preload("res://scripts/characters/viper_skill_geometry.gd")
+const ShadowStep := preload("res://scripts/characters/viper_skill_shadow_step_runtime.gd")
 
 
 static func apply_motion(runtime: Object, fps_scale: float, scene: Dictionary, context: Dictionary, deps: Dictionary, constants: Dictionary) -> Dictionary:
@@ -10,6 +11,9 @@ static func apply_motion(runtime: Object, fps_scale: float, scene: Dictionary, c
 	var motion_context: Dictionary = context.duplicate()
 	motion_context.merge(scene, true)
 	var ball_vel: Vector2 = _get_vector2(scene.get("ball_vel", Vector2.ZERO), Vector2.ZERO)
+	if runtime.shadow_windup_frames > 0.0 and ShadowStep.would_cross_loss_line(fps_scale, motion_context):
+		result.merge(ShadowStep.finish_homing(runtime, _get_vector2(motion_context.get("player_pos", Vector2.ZERO), Vector2.ZERO), motion_context, deps), true)
+		ball_vel = _get_vector2(result.get("ball_vel", ball_vel), ball_vel)
 	if runtime.shadow_wave_active:
 		ball_vel = _apply_wave_motion(runtime, fps_scale, scene, motion_context, deps, constants, result, ball_vel)
 	if result.is_empty() and runtime.shadow_hologram_active:
@@ -34,7 +38,7 @@ static func _apply_wave_motion(runtime: Object, fps_scale: float, scene: Diction
 	if bool(wave_motion.get("reached_target", false)):
 		runtime.shadow_wave_active = false
 		runtime.shadow_wave_trail.clear()
-	if runtime.shadow_wave_active and not runtime.shadow_wave_hit_ball and not runtime.shadow_hit_consumed:
+	if runtime.shadow_wave_active and not runtime.shadow_wave_hit_ball and not runtime.shadow_hit_consumed and runtime.shadow_windup_frames <= 0.0:
 		var collision_size: Vector2 = _get_vector2(constants.get("wave_collision_size", Vector2(110.0, 90.0)), Vector2(110.0, 90.0))
 		var wave_rect: Rect2 = ViperSkillGeometry.shadow_step_wave_rect(runtime.shadow_wave_pos, collision_size)
 		if wave_rect.intersects(ViperSkillGeometry.ball_rect(scene, motion_context)):
@@ -45,7 +49,7 @@ static func _apply_wave_motion(runtime: Object, fps_scale: float, scene: Diction
 
 
 static func _apply_hologram_motion(runtime: Object, scene: Dictionary, motion_context: Dictionary, deps: Dictionary, constants: Dictionary, result: Dictionary, ball_vel: Vector2) -> Vector2:
-	if not (runtime.shadow_hit_consumed or runtime.shadow_hologram_kick_hit):
+	if not (runtime.shadow_hit_consumed or runtime.shadow_hologram_kick_hit) and runtime.shadow_windup_frames <= 0.0:
 		if ViperSkillGeometry.shadow_step_hologram_progress(runtime.shadow_hologram_frames, float(constants.get("hologram_frames", 30.0))) > 0.30:
 			var hologram_collision_size: Vector2 = Vector2(runtime.shadow_paddle_size.x + 60.0, runtime.shadow_paddle_size.y + 50.0)
 			var hologram_hit_rect: Rect2 = ViperSkillGeometry.shadow_step_hologram_hit_rect(runtime.shadow_hologram_target, runtime.shadow_paddle_size, Vector2(60.0, 50.0))

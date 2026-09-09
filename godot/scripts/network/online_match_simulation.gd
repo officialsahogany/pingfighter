@@ -60,6 +60,11 @@ func reset_match() -> void:
 func step(delta: float, host_input: Dictionary, client_input: Dictionary, match_phase: String) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if match_phase == "finished":
+		round_flow_state.cancel_hitstop()
+		return events
+	if match_phase == "serve_wait":
+		round_flow_state.cancel_hitstop()
+	if _advance_hitstop(delta):
 		return events
 
 	var host_motion: Dictionary = host_paddle.step(delta, host_input)
@@ -86,6 +91,20 @@ func step(delta: float, host_input: Dictionary, client_input: Dictionary, match_
 	return events
 
 
+func _advance_hitstop(delta: float) -> bool:
+	var hitstop: Object = round_flow_state.get_hitstop_state()
+	if not hitstop.is_active():
+		return false
+	hitstop.advance(delta * 60.0)
+	return true
+
+
+func step_predicted_client(delta: float, input_frame: Dictionary) -> Dictionary:
+	if _advance_hitstop(delta):
+		return {}
+	return client_paddle.step(delta, input_frame)
+
+
 func build_snapshot(
 	tick: int,
 	match_phase: String,
@@ -101,6 +120,7 @@ func build_snapshot(
 		"ball_pos": OnlineMatchProtocol.vector_to_wire(ball_pos),
 		"ball_vel": OnlineMatchProtocol.vector_to_wire(ball_vel),
 		"ball_active": ball_active,
+		"hitstop_frames": round_flow_state.get_hitstop_state().remaining_frames,
 		"p_host": host_paddle.get_snapshot(),
 		"p_client": client_paddle.get_snapshot(),
 		"score": {
@@ -129,6 +149,9 @@ func apply_authoritative_snapshot(snapshot: Dictionary) -> void:
 	ball_pos = OnlineMatchProtocol.wire_to_vector(clean.get("ball_pos", {}), ball_pos)
 	ball_vel = OnlineMatchProtocol.wire_to_vector(clean.get("ball_vel", {}), ball_vel)
 	ball_active = bool(clean.get("ball_active", false))
+	var hitstop: Object = round_flow_state.get_hitstop_state()
+	hitstop.reset()
+	hitstop.request_frames(float(clean.get("hitstop_frames", 0.0)))
 	host_paddle.apply_snapshot(clean.get("p_host", {}))
 	client_paddle.apply_snapshot(clean.get("p_client", {}))
 	var score: Dictionary = clean.get("score", {})
@@ -225,6 +248,7 @@ func _try_paddle_collision(previous_pos: Vector2, paddle: Object, outgoing_y: fl
 
 
 func _score_point(scoring_side: String) -> Array[Dictionary]:
+	round_flow_state.cancel_hitstop()
 	ball_active = false
 	ball_vel = Vector2.ZERO
 	ball_pos = Vector2(FIELD_WIDTH * 0.5, FIELD_HEIGHT * 0.5)

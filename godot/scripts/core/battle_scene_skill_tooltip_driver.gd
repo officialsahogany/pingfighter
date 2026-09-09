@@ -27,6 +27,21 @@ const RUNTIME_PERK_MODAL_TIME_STATE_KEYS: Array[String] = [
 ]
 
 var _character_runtime: Object = PlayerCharacterRuntime.new()
+var _hitstop_fractional_msec := 0.0
+
+
+func shift_hitstop_skill_timers(delta: float, owner: Object, registry: Object) -> void:
+	_hitstop_fractional_msec += maxf(0.0, delta) * 1000.0
+	var elapsed_msec := int(floor(_hitstop_fractional_msec + 0.000001))
+	_hitstop_fractional_msec -= elapsed_msec
+	var now_msec := Time.get_ticks_msec()
+	var skill_state: Object = _get_active_skill_state(owner, registry)
+	if skill_state != null and skill_state.has_method("shift_cooldowns"):
+		skill_state.shift_cooldowns(elapsed_msec)
+	for state_key: String in RUNTIME_PERK_MODAL_TIME_STATE_KEYS:
+		var state: Object = _get_cached_instance(registry, state_key)
+		if state != null and state.has_method("shift_runtime_perk_modal_time"):
+			state.shift_runtime_perk_modal_time(now_msec, now_msec + elapsed_msec)
 
 
 func pause_skill_cooldowns(owner: Object, registry: Object) -> void:

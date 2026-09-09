@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ShortHitstopState := preload("res://scripts/core/short_hitstop_state.gd")
+
 const ViperSkillGeometry := preload("res://scripts/characters/viper_skill_geometry.gd")
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 
@@ -39,17 +41,23 @@ static func try_dash_activation(runtime: Object, pressed_edge: bool, input_snaps
 	var shadow_origin_center: Vector2 = player_pos + shadow_player_size * 0.5
 	var shadow_target_center: Vector2 = shadow_target_pos + shadow_player_size * 0.5
 	var shadow_reverse_dir: int = 1 if shadow_target_center.x > shadow_origin_center.x else -1
-	# Preserve the original return calculation above for every failed lock-on.
+	# Inactive ball / zero radius keep the return fallback. Active out-of-range
+	# balls advance in their direction (SW-C intentional Python parity exception).
 	update_lockon(runtime, player_pos, config)
 	var homing := bool(runtime.shadow_lockon_active) and bool(runtime.shadow_lockon_in_range)
 	# Keep the activation snapshot before clear_lockon consumes the dash ticket.
 	var lockon_radius: float = runtime.shadow_lockon_radius
 	if homing:
-		shadow_target_pos = Vector2(runtime.shadow_lockon_target_x, runtime.dash_origin_pos.y)
-		shadow_target_center = shadow_target_pos + shadow_player_size * 0.5
 		shadow_reverse_dir = 1 if runtime.shadow_lockon_ball_pos.x >= shadow_origin_center.x else -1
+		shadow_target_pos = _near_ball_target(ViperSkillGeometry.shadow_step_predicted_ball(config, ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES), shadow_reverse_dir, shadow_player_size, config)
+		shadow_target_center = shadow_target_pos + shadow_player_size * 0.5
+	elif runtime.shadow_lockon_active and lockon_radius > 0.0:
+		var advance_dir := 1.0 if runtime.shadow_lockon_ball_pos.x >= shadow_origin_center.x else -1.0
+		shadow_target_pos = ViperSkillGeometry.clamp_player_pos(Vector2(player_pos.x + advance_dir * lockon_radius, runtime.dash_origin_pos.y), float(config.get("play_left", 0.0)), float(config.get("play_right", 760.0)), shadow_player_size.x)
+		shadow_target_center = shadow_target_pos + shadow_player_size * 0.5
+		shadow_reverse_dir = 1 if shadow_target_center.x >= shadow_origin_center.x else -1
 	# Destination paddle center is the pivot; screen-up is a negative radian angle.
-	runtime.shadow_kick_angle = (runtime.shadow_lockon_ball_pos - shadow_target_center).angle() if homing else (0.0 if shadow_reverse_dir > 0 else PI)
+	runtime.shadow_kick_angle = (ViperSkillGeometry.shadow_step_predicted_ball(config, ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES) - shadow_target_center).angle() if homing else (0.0 if shadow_reverse_dir > 0 else PI)
 	var shadow_next_gauge: float = max(0.0, special_gauge - runtime.visibility_query.get_skill_cost(shadow_start_skill_config, skill_name))
 	runtime._trigger_configured_skill_cooldown(skill_name, shadow_start_skill_config, deps, now_msec)
 	runtime._trigger_orb_gauge_spin(deps, now_msec)
@@ -82,15 +90,80 @@ static func try_dash_activation(runtime: Object, pressed_edge: bool, input_snaps
 	runtime.shadow_hit_consumed = false
 	runtime.shadow_was_airborne = runtime.visibility_query.is_viper_airborne(deps)
 	runtime.shadow_step_homing = homing
+	runtime.shadow_windup_frames = ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES if homing else 0.0
+	runtime.shadow_windup_origin = player_pos
+	runtime.shadow_windup_target = shadow_target_pos
+	runtime.shadow_homing_radius = lockon_radius
+	if homing:
+		# The draw destination follows the moving body during the nine-frame approach.
+		runtime.shadow_hologram_target = shadow_origin_center
 	runtime.shadow_marshal_delay_frames = 0.0
 	runtime.shadow_curve_active = false
 	runtime.phantom_strike_active = true
 	runtime.phantom_strike_frames = float(constants.get("phantom_frames", 18.0))
 	runtime.phantom_strike_curve_dir = shadow_reverse_dir
 	clear_lockon(runtime)
-	var result := {"handled": true, "activated": true, "player_pos": shadow_target_pos, "player_speed": 0.0, "special_gauge": shadow_next_gauge, "skill_name": skill_name}
+	var result := {"handled": true, "activated": true, "player_pos": player_pos if homing else shadow_target_pos, "player_speed": 0.0, "special_gauge": shadow_next_gauge, "skill_name": skill_name}
 	if homing:
-		result.merge(runtime._apply_shadow_step_hit(shadow_target_center, Vector2(lockon_radius * 2.0, lockon_radius * 2.0), shadow_reverse_dir, "hologram", config, config, deps), true)
+		# Suppress an ordinary paddle bounce during approach; the ball still moves.
+		result["player_collision_cooldown"] = maxf(2.0, float(config.get("player_collision_cooldown", 0.0)))
+	return result
+
+
+static func _near_ball_target(ball_pos: Vector2, direction: int, size: Vector2, config: Dictionary) -> Vector2:
+	return ViperSkillGeometry.shadow_step_near_ball_target(ball_pos, direction, size, float(config.get("player_floor_y", float(config.get("height", 750.0)) - size.y)), float(config.get("play_left", 0.0)), float(config.get("play_right", 760.0)))
+
+
+static func _move_through_jetpack(target: Vector2, player_pos: Vector2, _config: Dictionary, deps: Dictionary) -> Dictionary:
+	var jetpack: Object = deps.get("viper_jetpack_state", null)
+	if jetpack == null:
+		return {"player_pos": Vector2(target.x, player_pos.y)}
+	var floor_y := float(jetpack.get_ball_collision_context().viper_jetpack_floor_y)
+	# Projection only: do not tick thrust/hold/recharge or spawn RNG-consuming
+	# particles on the controller's handled branch. Normal descent resumes later.
+	jetpack.set_offset_y(target.y - floor_y, deps)
+	return jetpack.get_ball_collision_context(Vector2(target.x, player_pos.y))
+
+
+static func update_windup(runtime: Object, fps_scale: float, player_pos: Vector2, special_gauge: float, config: Dictionary, deps: Dictionary) -> Dictionary:
+	if not bool(config.get("ball_active", false)):
+		runtime.shadow_windup_frames = 0.0
+		runtime.shadow_hologram_active = false
+		runtime.shadow_wave_active = false
+		runtime.shadow_wave_trail.clear()
+		runtime.phantom_strike_active = false
+		runtime._clear_shadow_kick_ready()
+		return {"handled": false, "special_gauge": special_gauge}
+	runtime.shadow_windup_frames = maxf(0.0, runtime.shadow_windup_frames - maxf(0.0, fps_scale))
+	var result := {"handled": true, "player_speed": 0.0, "special_gauge": special_gauge, "skill_name": "shadow_step", "player_collision_cooldown": maxf(2.0, float(config.get("player_collision_cooldown", 0.0)))}
+	if runtime.shadow_windup_frames <= 0.0:
+		result.merge(finish_homing(runtime, player_pos, config, deps), true)
+		return result
+	var progress := 1.0 - float(runtime.shadow_windup_frames) / ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES
+	var target: Vector2 = runtime.shadow_windup_origin.lerp(runtime.shadow_windup_target, progress)
+	result.merge(_move_through_jetpack(target, player_pos, config, deps), true)
+	runtime.shadow_hologram_target = result.player_pos + runtime.shadow_paddle_size * 0.5
+	return result
+
+
+static func would_cross_loss_line(fps_scale: float, config: Dictionary) -> bool:
+	var velocity := _get_vector2(config.get("ball_vel", Vector2.ZERO), Vector2.ZERO)
+	return velocity.y > 0.0 and ViperSkillGeometry.get_ball_pos(config).y + velocity.y * fps_scale + float(config.get("ball_size", 28.6)) * 0.5 >= float(config.get("height", 750.0))
+
+
+static func finish_homing(runtime: Object, player_pos: Vector2, config: Dictionary, deps: Dictionary) -> Dictionary:
+	var ball := ViperSkillGeometry.get_ball_pos(config)
+	# Correct prediction error (wall bounce / spin) at impact, without moving or
+	# holding the ball. The activation direction and airborne reward stay frozen.
+	var target := _near_ball_target(ball, runtime.shadow_hologram_kick_dir, runtime.shadow_paddle_size, config)
+	var result := _move_through_jetpack(target, player_pos, config, deps)
+	runtime.shadow_windup_frames = 0.0
+	runtime.shadow_hologram_target = result.player_pos + runtime.shadow_paddle_size * 0.5
+	runtime.shadow_windup_target = result.player_pos
+	runtime.shadow_kick_angle = (ball - runtime.shadow_hologram_target).angle()
+	# Impact is cell 4; the remaining 21 frames retain the existing recovery FX.
+	runtime.shadow_hologram_frames = maxf(runtime.shadow_hologram_frames, ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES)
+	result.merge(runtime._apply_shadow_step_hit(runtime.shadow_hologram_target, Vector2.ONE * runtime.shadow_homing_radius * 2.0, runtime.shadow_hologram_kick_dir, "hologram", config, config, deps), true)
 	return result
 
 
@@ -143,6 +216,9 @@ static func apply_hit(runtime: Object, hit_center: Vector2, hit_size: Vector2, c
 	var shake_amount: float = float(constants.get("shake_amount_base", 0.09)) + center_t * float(constants.get("shake_amount_center_bonus", 0.07))
 	var shake_intensity: float = float(constants.get("shake_intensity_base", 3.2)) + center_t * float(constants.get("shake_intensity_center_bonus", 1.8))
 	runtime.runtime_action_router.trigger_feedback(deps, shake_amount, shake_intensity)
+	var hitstop: Object = ShortHitstopState.from_round(deps.get("round_state", null))
+	if hitstop != null:
+		hitstop.request_frames(ShortHitstopState.IMPACT_FRAMES)
 	var energy_intensity: float = float(constants.get("energy_intensity_base", 0.62)) + center_t * float(constants.get("energy_intensity_center_bonus", 0.30))
 	if not runtime._register_ball_hit_pulse(ball_pos, next_vel, deps, energy_intensity, "viper_shadow_step"):
 		var particle_intensity: float = float(constants.get("particle_intensity_base", 0.72)) + center_t * float(constants.get("particle_intensity_center_bonus", 0.36))
@@ -178,6 +254,8 @@ static func update_effects(runtime: Object, fps_scale: float, context: Dictionar
 
 
 static func _update_shadow_kick_ready(runtime: Object, fps_scale: float) -> void:
+	if runtime.shadow_windup_frames > 0.0:
+		return
 	if not runtime.shadow_kick_ready:
 		return
 	runtime.shadow_kick_ready_frames = max(0.0, runtime.shadow_kick_ready_frames - fps_scale)
@@ -198,6 +276,8 @@ static func _update_hologram(runtime: Object, fps_scale: float, deps: Dictionary
 
 
 static func _update_phantom_strike(runtime: Object, fps_scale: float) -> void:
+	if runtime.shadow_windup_frames > 0.0:
+		return
 	if not runtime.phantom_strike_active:
 		return
 	runtime.phantom_strike_frames = max(0.0, runtime.phantom_strike_frames - fps_scale)

@@ -82,6 +82,8 @@ func begin(request: Dictionary, transport: Object, simulation: Object, view_layo
 
 
 func stop(view_layout_override: Object = null) -> void:
+	if _simulation != null:
+		_simulation.round_flow_state.cancel_hitstop()
 	if _transport != null:
 		_disconnect_transport_signals()
 		if _transport.has_method("close"):
@@ -273,6 +275,7 @@ func _process_host_tick(delta: float, local_input: Dictionary) -> void:
 		if countdown_remaining <= 0.0:
 			match_phase = "serve_wait"
 			status_message = "서브 대기"
+	var hitstop_was_active: bool = _simulation.round_flow_state.get_hitstop_state().is_active()
 	var events: Array[Dictionary] = _simulation.step(delta, local_input, remote_input, match_phase)
 	for event in events:
 		_publish_local_event(event)
@@ -286,7 +289,8 @@ func _process_host_tick(delta: float, local_input: Dictionary) -> void:
 	elif match_phase == "rally" and not _simulation.ball_active:
 		match_phase = "serve_wait"
 		status_message = "서브 대기"
-	var should_snapshot := _advance_snapshot_schedule() or not events.is_empty()
+	# Publish stop and release even when the ordinary snapshot rate is low.
+	var should_snapshot := _advance_snapshot_schedule() or not events.is_empty() or hitstop_was_active
 	if should_snapshot and _has_remote_peer():
 		var network_event := _select_network_event(events)
 		if not network_event.is_empty():
@@ -316,7 +320,7 @@ func _process_client_tick(delta: float, local_input: Dictionary) -> void:
 	while _client_input_history.size() > CLIENT_INPUT_HISTORY_LIMIT:
 		_client_input_history.pop_front()
 	var before_x: float = _simulation.client_paddle.position.x
-	var result: Dictionary = _simulation.client_paddle.step(delta, local_input)
+	var result: Dictionary = _simulation.step_predicted_client(delta, local_input)
 	var predicted_x: float = _simulation.client_paddle.position.x
 	if not _client_render_initialized:
 		_client_render_x = predicted_x
@@ -499,7 +503,7 @@ func _receive_snapshot(payload: Dictionary) -> void:
 			replay_frames.append(frame)
 	_client_input_history = replay_frames
 	for frame in _client_input_history:
-		_simulation.client_paddle.step(1.0 / float(SIMULATION_HZ), frame)
+		_simulation.step_predicted_client(1.0 / float(SIMULATION_HZ), frame)
 	if _client_render_initialized:
 		_client_render_x = previous_render_x
 	else:
@@ -540,6 +544,10 @@ func _build_interpolated_world_state() -> Dictionary:
 			countdown_remaining
 		)
 	var state := _current_snapshot.duplicate(true)
+	# A stopped authoritative snapshot must not visually coast from the previous
+	# moving snapshot. Local prediction uses the same remaining-frame owner.
+	if float(state.get("hitstop_frames", 0.0)) > 0.0:
+		return state
 	var alpha := clampf(_snapshot_interpolation_alpha, 0.0, 1.0)
 	var previous_ball := OnlineMatchProtocol.wire_to_vector(_previous_snapshot.get("ball_pos", {}))
 	var current_ball := OnlineMatchProtocol.wire_to_vector(_current_snapshot.get("ball_pos", {}))

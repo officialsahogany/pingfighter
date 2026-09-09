@@ -35,6 +35,13 @@ func update_intensity_particles(
 	intensity_effect_state.update(ball_center, ball_velocity, fps_scale, intensity, colors, effect_lod_scale)
 
 
+func update_hitstop_particles(fps_scale: float) -> void:
+	# Retire existing particles/trails without spawn rolls or gameplay RNG draws.
+	ghost_trail_state.update_lifetime(fps_scale)
+	intensity_effect_state.particle_state.update_low_intensity(fps_scale)
+	intensity_effect_state.trail_state.update_lifetime(fps_scale)
+
+
 func get_ghost_trail() -> Array[Dictionary]:
 	return ghost_trail_state.get_trail()
 

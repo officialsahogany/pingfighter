@@ -8,6 +8,9 @@ const MobileTouchControls := preload("res://scripts/core/mobile_touch_controls.g
 
 
 func exit_tree(owner: Node, registry: Object, cached_module_getter: Callable, callbacks: Dictionary) -> void:
+	var round_state: Object = _get_module(cached_module_getter, "round_flow_state")
+	if round_state != null and round_state.has_method("cancel_hitstop"):
+		round_state.cancel_hitstop()
 	# The ring stays in memory during battle; retirement is a safe I/O boundary.
 	var perf_logger: Object = _get_module(cached_module_getter, "battle_perf_logger")
 	if perf_logger != null and perf_logger.has_method("dump_frame_ring_after_battle"):

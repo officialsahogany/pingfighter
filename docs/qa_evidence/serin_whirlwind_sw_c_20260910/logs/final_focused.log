@@ -1,0 +1,50 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\claude_tmp\bosspong_serin_kick_20260909\godot
+Smoke count: 5
+Per-test timeout: 300s
+
+==> res://tests/viper_shadow_step_lockon_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[SW-C windup] dir=-1 activation=0 hit_frame=9 reach=51 owner_y=PASS gold=16 chain=PASS
+[SW-C windup] dir=1 activation=0 hit_frame=9 reach=51 owner_y=PASS gold=16 chain=PASS
+[SW-C loss-line] hit_before_frame9=true audio=1 scene_position=PASS velocity_y=-19.067
+[SW-C landing] natural_descent=3 hold_time_preserved=true floor=680 air_gold=24 cancel/reset=PASS
+[SW-C symmetry] high/short/front/rear/same-x/wall/frozen-angle=PASS
+[SW-C strength] ball_y=625.0 center_t=0.757143 expected=0.757143
+[SW-C strength] ball_y=525.0 center_t=0.757143 expected=0.757143
+[SW-C advance] dir=-1 target_x=140.0 wave_dir=-1
+[SW-C advance] dir=1 target_x=560.0 wave_dir=1
+[SW-C guards] inactive-ball/zero-radius return; invalid/expired ticket; real edge=PASS
+[Lockon observer/i] active/grace/expiry/reset_round/reset=PASS
+[Lockon h/bonus] duration=20 multiplier=1.5 cap=570
+[SW-C RNG differential] seeds=17,91007,20260909 homing=0 nonhoming=2 global draws
+[SW-C controller] result propagation and real deps dampening=PASS
+[Lockon production-input] raw KEY_S -> BattleSceneInputController -> ViperInputReader -> command tracker -> hit
+viper_shadow_step_lockon_smoke: ok
+
+==> res://tests/viper_shadow_step_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_shadow_step_port_smoke: ok
+
+==> res://tests/viper_shadow_step_angled_kick_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_shadow_step_angled_kick_smoke: production quads/frame=9 rotation(up)=-1.5708
+viper_shadow_step_angled_kick_smoke: non-homing worst corner deviation = 0.000015259 px
+viper_shadow_step_angled_kick_smoke: 277 checks
+viper_shadow_step_angled_kick_smoke: ok
+
+==> res://tests/viper_jetpack_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_jetpack_port_smoke: ok
+
+==> res://tests/stutter_b_boot_warmup_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stutter_b_boot_warmup_smoke: ok
+
+Smoke summary: PASS=5 FAIL=0 TOTAL=5
+All Godot smoke tests passed.

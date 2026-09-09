@@ -1,9 +1,8 @@
 extends SceneTree
 
-# 2026-09-07 design decision (GRT-053): in-range dash homing intentionally
-# diverges from Python's return-only shadow_step. Keep these activation balls
-# out of range, then introduce the original wave-contact fixture after return.
-# Homing, same-frame impact and direction seals: viper_shadow_step_lockon_smoke.
+# SW-C design decision (GRT-053): out-of-range active balls advance toward the
+# ball. Keep these activation balls outside, then test the existing wave hit.
+# Homing, nine-frame impact and direction seals: viper_shadow_step_lockon_smoke.
 
 const ViperSkillRuntime := preload("res://scripts/characters/viper_skill_runtime.gd")
 const BattleUpdateEffectsContext := preload("res://scripts/core/battle_update_effects_context.gd")
@@ -170,7 +169,7 @@ func _init() -> void:
 		"paddle_height": 50.0,
 		"ball_size": 28.6,
 		"boss_pos": Vector2(380.0, 45.0),
-		"ball_pos": Vector2(750.0, 705.0),
+		"ball_pos": Vector2(50.0, 705.0),
 		"ball_vel": Vector2(0.0, -8.0),
 	}
 	var player_pos := Vector2(420.0, 680.0)
@@ -183,13 +182,13 @@ func _init() -> void:
 	_expect(bool(result.get("activated", false)), "down edge during dash grace should activate shadow step")
 	_expect(str(skill_state.triggered) == "shadow_step", "activation should trigger shadow step cooldown")
 	_expect(abs(float(result.get("special_gauge", 0.0)) - 200.0) < 0.01, "activation should spend 100 gauge")
-	_expect(_get_vector2(result, "player_pos", Vector2.ZERO).x == 120.0, "activation should snap back to the dash origin")
+	_expect(_get_vector2(result, "player_pos", Vector2.ZERO).x == 210.0, "active out-of-range ball should advance left by radius")
 	_expect(audio.backstep == 1 and audio.dash_start == 0, "activation should play the original backstep sound")
 	_expect(orb.spins == 1, "activation should spin the orb HUD once")
 	var snap: Dictionary = runtime.get_snapshot()
 	_expect(bool(snap.get("shadow_hologram_active", false)), "activation should start the hologram kick window")
 	_expect(bool(snap.get("shadow_wave_active", false)), "activation should launch the shadow wave")
-	_expect(int(snap.get("shadow_hologram_kick_dir", 0)) == -1, "snapback to the left should kick left")
+	_expect(int(snap.get("shadow_hologram_kick_dir", 0)) == -1, "advance toward the left ball should kick left")
 
 	var scene := {
 		"ball_pos": Vector2(472.5, 705.0),
@@ -261,7 +260,7 @@ func _test_airborne_shadow_step_opens_dark_blade_window() -> void:
 		"paddle_height": 50.0,
 		"ball_size": 28.6,
 		"boss_pos": Vector2(380.0, 45.0),
-		"ball_pos": Vector2(750.0, 410.0),
+		"ball_pos": Vector2(50.0, 410.0),
 		"ball_vel": Vector2(0.0, -8.0),
 	}
 	var player_pos := Vector2(420.0, 400.0)

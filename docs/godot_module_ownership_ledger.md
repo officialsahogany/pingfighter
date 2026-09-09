@@ -1,5 +1,18 @@
 # Godot Module Ownership Ledger
 
+## SW-D short combat hitstop (2026-09-10)
+
+- `core/short_hitstop_state.gd`: 60Hz reference-frame request/max/advance/reset.
+- `core/round_flow_state.gd`: instance lifetime and score/serve/reset boundaries.
+- `core/battle_frame_flow_controller.gd`: stop gates around input and ball hits.
+- Effects driver/controller: audio/feedback and resident-particle maintenance;
+  callbacks reset ball interpolation and use the normal deferred redraw request.
+- Skill tooltip driver: character skill cooldown and wall-clock anchor shifting.
+- Viper shadow-step hit owner: exactly one six-frame request for each consumed hit.
+- Online simulation/session/protocol: authoritative stop snapshot and prediction.
+- Scene teardown/online stop: cancel residual stop state before retirement.
+- [Full contract and evidence routing](short_hitstop_contract.md).
+
 ## Ember Batch 3 score and currency presentation (2026-09-09)
 
 - `hud/ember_score_display.gd`: shared presentation mode query, cached projection
@@ -97,12 +110,15 @@ reservations; Stage 3 also clears awakening before forced/update reentry.
   call advances at most one staged child chunk. Draw geometry and state
   ownership remain in their existing renderers.
 
-## 세린 선풍각 유도 (2026-09-07)
+## 세린 선풍각 유도 (2026-09-10, SW-C)
 
 기존 `viper_skill_geometry`가 순수 락온 좌표, `viper_skill_shadow_step_runtime`이
-상태 갱신/발동/1회 타격, `viper_skill_reset_runtime`이 초기화를 소유한다.
-`battle_update_player_control_deps_builder`는 즉시 타격의 `ball_physics`를 공급한다.
-드로우 소유권 이동은 없다. [좌표·상태·검증 계약](serin_whirlwind_kick_homing_contract.md).
+상태 갱신/발동/9프레임 전개/1회 타격, `viper_skill_reset_runtime`이 초기화를 소유한다.
+높이와 자연 착지는 기존 `viper_jetpack_state`의 오프셋/위치 투영을 사용한다.
+공 모션 소유자는 실점 직전 타격을 앞당기고, `ball_frame_motion_controller`가
+제트팩 위치를 scene snapshot까지 전달한다. 기존 deps의 `ball_physics`를 재사용한다.
+기존 드로어가 근접 앵커/발 뻗음 타이밍을 맞춘다.
+[좌표·상태·검증 계약](serin_whirlwind_kick_homing_contract.md).
 
 ## FB23-D1 rev1 sustained timers (2026-09-07)
 

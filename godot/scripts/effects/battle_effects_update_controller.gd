@@ -34,6 +34,12 @@ func update(delta: float, context: Dictionary, deps: Dictionary) -> Dictionary:
 		elif not loop_audio_allowed:
 			GameplayLoopAudioCleanup.stop_all(audio, true)
 
+	# Keep cooldown/feedback maintenance above this gate exactly once. Existing
+	# autonomous FX hosts keep their own lifetime clocks; skill owners do not tick.
+	if bool(context.get("short_hitstop_active", false)):
+		_update_hitstop_particles(delta, deps, loop_audio_allowed)
+		return {}
+
 	var status_effect_state: Object = deps.get("status_effect_state", null)
 	if status_effect_state != null and status_effect_state.has_method("update"):
 		status_effect_state.update(fps_scale, context, effect_deps)
@@ -318,6 +324,32 @@ func update(delta: float, context: Dictionary, deps: Dictionary) -> Dictionary:
 	result.merge(blacksmith_thor_shield_result, true)
 	result["special_gauge"] = next_special_gauge
 	return result
+
+
+func _update_hitstop_particles(delta: float, deps: Dictionary, loop_audio_allowed: bool) -> void:
+	var ball_effects: Object = deps.get("ball_effects", null)
+	if ball_effects != null:
+		ball_effects.update_hitstop_particles(delta * 60.0)
+	var impact: Object = deps.get("impact_effects", null)
+	if impact != null:
+		impact.update(delta)
+	var viper: Object = deps.get("viper_skill_runtime", null)
+	if viper != null:
+		viper.update_hitstop_particles(delta * 60.0)
+	# State cannot change under hitstop. Reconcile retained loops from that same
+	# state, without calling the skill update methods that also advance attacks.
+	var audio: Object = deps.get("audio", null)
+	if audio == null:
+		return
+	for entry in [
+		["smasher_warp_gate_state", "sync_warp_gate_loop", "is_active"],
+		["smasher_wheel_state", "sync_smasher_wheel_loop", "is_active"],
+		["smasher_magnum_grip_state", "sync_magnum_grip", "is_active"],
+		["viper_skill_runtime", "sync_chaos_spear_blackhole_loop", "is_chaos_blackhole_audio_active"],
+	]:
+		var state: Object = deps.get(entry[0], null)
+		if state != null and audio.has_method(entry[1]) and state.has_method(entry[2]):
+			audio.call(entry[1], loop_audio_allowed and bool(state.call(entry[2])))
 
 
 # 오딘의 눈 부활/사망 시네마틱 화면흔들림: state 곡선(px)을 프레임-리셋되는

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const GameplayLoopAudioCleanup := preload("res://scripts/audio/gameplay_loop_audio_cleanup.gd")
+const ShortHitstopState := preload("res://scripts/core/short_hitstop_state.gd")
 
 var _skill_orb_tooltip_pause_active := false
 var _skill_orb_tooltip_pause_key := ""
@@ -13,6 +14,8 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 	if perf_logger != null and perf_logger.has_method("arm_frame_ring_for_battle"):
 		perf_logger.arm_frame_ring_for_battle(int(deps.get("current_stage", 1)))
 	_mark_live_gate_battle_playable(perf_logger)
+	if _process_hitstop(delta, deps, callbacks):
+		return
 	var victory_loot_state = deps.get("victory_loot_phase_state", null)
 	var victory_reward_pick_active := _is_victory_reward_pick_active(victory_loot_state)
 	if not victory_reward_pick_active:
@@ -176,6 +179,9 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 		return
 
 	_call_delta_profiled(callbacks, "update_player_control", delta, perf_logger, "physics.frame_flow.player_control")
+	# Homing kick can request a stop inside player input, before ball movement.
+	if _process_hitstop(delta, deps, callbacks):
+		return
 	_call_delta_profiled(callbacks, "update_runtime_perk_resume", delta, perf_logger, "physics.frame_flow.runtime_perk_resume")
 	_call_delta_profiled(callbacks, "update_active_items", delta, perf_logger, "physics.frame_flow.active_items")
 	_call_delta_profiled(callbacks, "update_boss_ai", delta, perf_logger, "physics.frame_flow.boss_ai")
@@ -208,9 +214,28 @@ func update(delta: float, deps: Dictionary, callbacks: Dictionary) -> void:
 		if not _is_stage3_kuromi_ball_hidden(deps):
 			_call_delta_profiled(callbacks, "update_ball", delta, perf_logger, "physics.frame_flow.ball")
 
+	# Wave/paddle fallback may request the same pause during ball contacts.
+	if _process_hitstop(delta, deps, callbacks):
+		return
 	_call_delta_profiled(callbacks, "update_lingpet", delta, perf_logger, "physics.frame_flow.lingpet")
 	_call_delta_profiled(callbacks, "update_effects", delta, perf_logger, "physics.frame_flow.effects")
 	_call_profiled(callbacks, "queue_redraw", perf_logger, "physics.frame_flow.redraw")
+
+
+func _process_hitstop(delta: float, deps: Dictionary, callbacks: Dictionary) -> bool:
+	var round_state: Object = deps.get("round_state", null)
+	var hitstop: Object = ShortHitstopState.from_round(round_state)
+	if hitstop == null or not hitstop.is_active():
+		return false
+	var scoreboard: Object = deps.get("scoreboard_state", null)
+	if round_state.is_waiting_for_serve() or (scoreboard != null and scoreboard.is_active()):
+		hitstop.reset()
+		return false
+	_call_delta(callbacks, "shift_hitstop_skill_timers", delta)
+	_call_delta(callbacks, "update_hitstop_effects", delta)
+	hitstop.advance(delta * ShortHitstopState.REFERENCE_HZ)
+	_call(callbacks, "queue_redraw")
+	return true
 
 
 func _mark_live_gate_battle_playable(perf_logger: Object) -> void:

@@ -1,0 +1,60 @@
+[
+  {
+    "path": "godot/assets/sprites/characters/viper/viper_subculture_right_attack_sheet.png",
+    "sha256": "05291512ab1a0d88e7a3c96217024c70f3ef6a8a23961d156cc6eab6e0c11678",
+    "grid": [
+      4,
+      2,
+      8
+    ],
+    "cell": [
+      160,
+      160
+    ],
+    "frame": 4,
+    "pivot": [
+      80,
+      112
+    ],
+    "toe_x_rows_108_to_115": [
+      131,
+      131,
+      131,
+      131,
+      131,
+      131,
+      131,
+      131
+    ],
+    "reach": 51
+  },
+  {
+    "path": "godot/assets/sprites/characters/viper/viper_subculture_left_attack_sheet.png",
+    "sha256": "9f1c3156400db22e66e9bbc68c246a505b8fde6486b8f5b87b0d94fc4a47a1fa",
+    "grid": [
+      4,
+      2,
+      8
+    ],
+    "cell": [
+      160,
+      160
+    ],
+    "frame": 4,
+    "pivot": [
+      80,
+      112
+    ],
+    "toe_x_rows_108_to_115": [
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28
+    ],
+    "reach": 52
+  }
+]

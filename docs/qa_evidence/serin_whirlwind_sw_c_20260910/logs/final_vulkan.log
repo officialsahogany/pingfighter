@@ -1,0 +1,112 @@
+SERIN_QA_START priority=BelowNormal log=D:\claude_tmp\bosspong_serin_kick_20260909\godot\.tmp\serin_windup\vulkan_25564_20260909193011359.log
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+Godot_v4.6.2-stable_win64_console.exe : WARNING: [TowerAscent] floor1_identity rejected: authoritative map_seed is miss
+ing
+At D:\claude_tmp\bosspong_serin_kick_20260909\godot\tools\run_serin_whirlwind_windup_visual_qa.ps1:23 char:15
++ ...   $output = & $exe --path $ProjectPath --rendering-method mobile --re ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: [Tower...seed is missing:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] resolve_stage1_boss_variant (res://scripts/core/battle_scene_selection_startup_lifecycle.gd:149)
+       [1] apply_selection_state (res://scripts/core/battle_scene_selection_startup_lifecycle.gd:36)
+       [2] _apply_selection_state (res://scripts/core/battle_scene_startup_controller.gd:23)
+       [3] ready (res://scripts/core/battle_scene_ready_lifecycle.gd:10)
+       [4] ready (res://scripts/core/battle_scene_startup_controller.gd:15)
+       [5] _ready (res://scripts/core/battle_scene_shell.gd:24)
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_battle_audio_setup_step elapsed=110.30ms
+WARNING: WritheEmberMaterial: unknown preset 'smasher_void_phantom_writhe'
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] apply_preset (res://scripts/effects/writhe_ember_material.gd:583)
+       [1] build_material (res://scripts/effects/writhe_ember_material.gd:575)
+       [2] _init (res://scripts/characters/smasher_void_phantom_renderer.gd:53)
+       [3] @implicit_new (res://scripts/core/battle_playfield_scene_drawer.gd:34)
+       [4] create_ref_counted (res://scripts/resources/script_instance_cache.gd:164)
+       [5] get_instance (res://scripts/resources/script_instance_cache.gd:236)
+       [6] get_instance (res://scripts/resources/gameplay_module_registry.gd:60)
+       [7] _get_module (res://scripts/core/battle_scene_shell.gd:126)
+       [8] _get_module (res://scripts/core/battle_boot_warmup_controller.gd:1363)
+       [9] _prewarm_module_group_step (res://scripts/core/battle_boot_warmup_controller.gd:997)
+       [10] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:379)
+       [11] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:458)
+       [12] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:72)
+       [13] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:304)
+       [14] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:326)
+       [15] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:47)
+       [16] process_idle (res://scripts/core/battle_scene_frame_controller.gd:108)
+       [17] _process (res://scripts/core/battle_scene_shell.gd:293)
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=90.86ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=123.03ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=116.25ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=147.70ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=134.56ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=122.92ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=136.51ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=110.58ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=151.76ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=135.15ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=90.16ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=56.42ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=165.81ms
+WARNING: Unknown gameplay module key: baekrin_mount_skill_pillar_renderer
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _get_spec (res://scripts/resources/gameplay_module_registry.gd:98)
+       [1] get_instance (res://scripts/resources/gameplay_module_registry.gd:57)
+       [2] _get_module (res://scripts/core/battle_scene_shell.gd:126)
+       [3] _get_module (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:992)
+       [4] prewarm_assets_step (res://scripts/stages/stage1/stage1_pillar_hud_scene_drawer.gd:96)
+       [5] prewarm_assets_step (res://scripts/stages/stage1/stage1_pillar_scene_drawer.gd:35)
+       [6] _run_stage1_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:1091)
+       [7] _run_stage_specific_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:1061
+)
+       [8] _run_stage_runtime_prewarm_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:651)
+       [9] prewarm_stage_runtime_resources_step (res://scripts/core/battle_boot_resource_prewarm_controller.gd:539)
+       [10] _call_resource_prewarm_bool (res://scripts/core/battle_boot_warmup_controller.gd:1103)
+       [11] run_boot_warmup_step (res://scripts/core/battle_boot_warmup_controller.gd:383)
+       [12] run_boot_warmup_steps_budgeted (res://scripts/core/battle_boot_warmup_controller.gd:458)
+       [13] _run_boot_warmup_step (res://scripts/core/battle_scene_shell.gd:72)
+       [14] _call (res://scripts/core/battle_scene_intro_frame_controller.gd:304)
+       [15] _run_boot_warmup_step_with_perf (res://scripts/core/battle_scene_intro_frame_controller.gd:326)
+       [16] process_idle (res://scripts/core/battle_scene_intro_frame_controller.gd:47)
+       [17] process_idle (res://scripts/core/battle_scene_frame_controller.gd:108)
+       [18] _process (res://scripts/core/battle_scene_shell.gd:293)
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=53.64ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=79.85ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=51.69ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=63.21ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=100.11ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=184.77ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=61.53ms
+[BootWarmup-Slice] owner=battle_boot_resource_prewarm_controller phase=call_prewarm_stage_runtime_resources_step elapsed=286.29ms
+[BootWarmup-Slice] result_services=request_window max_concurrent=8 total=21
+WARNING: Unknown gameplay module key: active_item_hud_interaction
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _get_spec (res://scripts/resources/gameplay_module_registry.gd:98)
+       [1] get_instance (res://scripts/resources/gameplay_module_registry.gd:57)
+       [2] _get_module (res://scripts/core/battle_scene_shell.gd:126)
+       [3] _get_input_module_with_perf (res://scripts/core/battle_scene_shell.gd:477)
+       [4] _get_module (res://scripts/core/battle_scene_input_controller.gd:541)
+       [5] _handle_active_item_hud_input (res://scripts/core/battle_scene_input_controller.gd:463)
+       [6] handle_unhandled_input (res://scripts/core/battle_scene_input_controller.gd:119)
+       [7] _unhandled_input (res://scripts/core/battle_scene_shell.gd:248)
+       [8] _press (res://tools/serin_whirlwind_windup_visual_qa.gd:177)
+       [9] _prepare_trial (res://tools/serin_whirlwind_windup_visual_qa.gd:142)
+       [10] _run (res://tools/serin_whirlwind_windup_visual_qa.gd:59)
+[SerinCapture] 01_advance_right frames_drawn=2837 size=(760, 750) content_scale_mode=0 hit=false windup=0.0
+[SerinCapture] 02_advance_left frames_drawn=2839 size=(760, 750) content_scale_mode=0 hit=false windup=0.0
+[SerinCapture] 04_windup_frame4_unhit frames_drawn=2841 size=(760, 750) content_scale_mode=0 hit=false windup=5.0
+[SerinCapture] 03_homing_contact frames_drawn=2843 size=(760, 750) content_scale_mode=0 hit=true windup=0.0
+[SW-C real contact] player=(447.3085, 602.4625) ball=(575.8085, 627.4625) jetpack_offset=-97.537
+[SerinCapture] 05_after_landing frames_drawn=2845 size=(760, 750) content_scale_mode=0 hit=true windup=0.0
+[SW-C real chain] raw S -> marshal active after windup and landing
+serin_whirlwind_windup_visual_qa: ok
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)
+SERIN_QA_OK exit=0

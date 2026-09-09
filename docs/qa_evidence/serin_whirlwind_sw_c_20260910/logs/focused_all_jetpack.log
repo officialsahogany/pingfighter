@@ -1,0 +1,1152 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\claude_tmp\bosspong_serin_kick_20260909\godot
+Smoke count: 51
+Per-test timeout: 120s
+
+==> res://tests/actor_context_groups_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+actor_context_groups_smoke: ok
+
+==> res://tests/angel_blessing_horn_strawberry_speed_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+angel_blessing_horn_strawberry_speed_smoke: ok
+
+==> res://tests/ball_dependency_context_scope_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ball_dependency_context_scope_smoke: ok
+
+==> res://tests/battle_boot_resource_prewarm_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[R8Prewarm] real_boot_steps=2065 assets={ "chukjibu": true, "yosul_pocket_watch": true, "heupinjin": true, "geumgang_ba
+rrier": true, "campfire": true }
+[R9LoadingPrewarm] pending_polls=3 complete=true retained=true
+ERROR: runtime perk overlay prewarm must expose the approved current-owned stamp stage
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/battle_boot_resource_prewarm_smoke.gd:840)
+ERROR: runtime perk overlay prewarm must expose the shared six-state button stage
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/battle_boot_resource_prewarm_smoke.gd:840)
+ERROR: shared button staged prewarm must hold the parent cursor while its child yields
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/battle_boot_resource_prewarm_smoke.gd:840)
+ERROR: shared button staged prewarm must advance exactly once without using monolithic prewarm
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/battle_boot_resource_prewarm_smoke.gd:840)
+ERROR: runtime perk overlay prewarm must expose its constantized completion boundary
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/battle_boot_resource_prewarm_smoke.gd:840)
+ERROR: runtime perk overlay prewarm should complete after its final staged step
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/battle_boot_resource_prewarm_smoke.gd:840)
+ERROR: runtime perk overlay prewarm should retain completion after resetting its cursor
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/battle_boot_resource_prewarm_smoke.gd:840)
+ERROR: a later parent-stage yield must not restart the runtime perk overlay
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/battle_boot_resource_prewarm_smoke.gd:840)
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)
+
+FAILED: res://tests/battle_boot_resource_prewarm_smoke.gd
+  res://tests/battle_boot_resource_prewarm_smoke.gd failed with exit code 1
+
+==> res://tests/battle_perf_logger_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[BattlePerf-Boundary] stage=1 char=smasher weather= monitor=fps=1.0 proc=0.00ms phys=0.00ms calls=0 prims=0 | display=f
+ixture | delta=proc=30.00ms(max=30.00) phys=0.00ms(max=0.00) | shell=phys=0.00ms(max=0.00) proc=0.00ms(max=0.00) draw=0
+.00ms(max=0.00) | frame=phys=0.00ms(max=0.00) proc=0.00ms(max=0.00) draw=0.00ms(max=0.00) playfield=0.00ms(max=0.00) |
+gap=mon-shell phys=+0.00ms proc=+0.00ms proc_after_draw=+0.00ms idle=frame=+30.00ms shell-frame phys=+0.00ms proc=+0.00
+ms draw=+0.00ms
+[BattlePerf-Gap] stage=1 char=smasher weather= | gap=mon-shell proc=+0.00ms phys=+0.00ms gap_v=2 class=frame-pacing ren
+der=calls=0 prims=0 | display=fixture | proc_after_draw=+0.00ms(draw=0.00ms) | perf=proc-shell=+0.00ms proc-shell-draw=
++0.00ms phys-shell=+0.00ms | monitor=proc=0.00ms phys=0.00ms | shell=proc=0.00ms phys=0.00ms | delta=proc=30.00ms(max=3
+0.00) idle=frame=+30.00ms | samples=proc=0 phys=0 draw=0 | hot=- | playfield_hot=- | stage_hot=- | counters=- | process
+_nodes=unavailable
+[BattlePerf-Physics] stage=1 char=smasher weather= | phys2d=active=0 pairs=0 islands=0 | nodes=total=0 orphans=1 | obje
+cts=1507 resources=38
+[BattlePerf-Boundary] stage=1 char=smasher weather= monitor=fps=1.0 proc=0.00ms phys=0.00ms calls=0 prims=0 | display=f
+ixture | delta=proc=30.00ms(max=30.00) phys=0.00ms(max=0.00) | shell=phys=0.00ms(max=0.00) proc=0.00ms(max=0.00) draw=0
+.00ms(max=0.00) | frame=phys=0.00ms(max=0.00) proc=0.00ms(max=0.00) draw=0.00ms(max=0.00) playfield=0.00ms(max=0.00) |
+gap=mon-shell phys=+0.00ms proc=+0.00ms proc_after_draw=+0.00ms idle=frame=+30.00ms shell-frame phys=+0.00ms proc=+0.00
+ms draw=+0.00ms
+[BattlePerf-Gap] stage=1 char=smasher weather= | gap=mon-shell proc=+0.00ms phys=+0.00ms gap_v=2 class=frame-pacing ren
+der=calls=0 prims=0 | display=fixture | proc_after_draw=+0.00ms(draw=0.00ms) | perf=proc-shell=+0.00ms proc-shell-draw=
++0.00ms phys-shell=+0.00ms | monitor=proc=0.00ms phys=0.00ms | shell=proc=0.00ms phys=0.00ms | delta=proc=30.00ms(max=3
+0.00) idle=frame=+30.00ms | samples=proc=0 phys=0 draw=0 | hot=- | playfield_hot=- | stage_hot=- | counters=- | process
+_nodes=unavailable
+[BattlePerf-Physics] stage=1 char=smasher weather= | phys2d=active=0 pairs=0 islands=0 | nodes=total=0 orphans=1 | obje
+cts=1507 resources=38
+[BattlePerf-Boundary] stage=1 char=smasher weather= monitor=fps=1.0 proc=0.00ms phys=0.00ms calls=0 prims=0 | display=s
+creen=2 hz=144.0 max_fps=48 ptick=72 cap=Stable_72_FPS vsync=unknown window=unknown saved_window=unknown remember=unkno
+wn saved_vsync=unknown embedded=unknown settings=unknown configure=not_captured save=not_captured load=not_captured dri
+ver=fixture api=fixture interp=0.00 lod=0.58 display_snapshot=boot_once display_boot_usec=838395 | delta=proc=30.00ms(m
+ax=30.00) phys=0.00ms(max=0.00) | shell=phys=0.00ms(max=0.00) proc=0.00ms(max=0.00) draw=0.00ms(max=0.00) | frame=phys=
+0.00ms(max=0.00) proc=0.00ms(max=0.00) draw=0.00ms(max=0.00) playfield=0.00ms(max=0.00) | gap=mon-shell phys=+0.00ms pr
+oc=+0.00ms proc_after_draw=+0.00ms idle=frame=+30.00ms shell-frame phys=+0.00ms proc=+0.00ms draw=+0.00ms
+[BattlePerf-Gap] stage=1 char=smasher weather= | gap=mon-shell proc=+0.00ms phys=+0.00ms gap_v=2 class=frame-pacing ren
+der=calls=0 prims=0 | display=screen=2 hz=144.0 max_fps=48 ptick=72 cap=Stable_72_FPS vsync=unknown window=unknown save
+d_window=unknown remember=unknown saved_vsync=unknown embedded=unknown settings=unknown configure=not_captured save=not
+_captured load=not_captured driver=fixture api=fixture interp=0.00 lod=0.58 display_snapshot=boot_once display_boot_use
+c=838395 | proc_after_draw=+0.00ms(draw=0.00ms) | perf=proc-shell=+0.00ms proc-shell-draw=+0.00ms phys-shell=+0.00ms |
+monitor=proc=0.00ms phys=0.00ms | shell=proc=0.00ms phys=0.00ms | delta=proc=30.00ms(max=30.00) idle=frame=+30.00ms | s
+amples=proc=0 phys=0 draw=0 | hot=- | playfield_hot=- | stage_hot=- | counters=- | process_nodes=unavailable
+[BattlePerf-Physics] stage=1 char=smasher weather= | phys2d=active=0 pairs=0 islands=0 | nodes=total=0 orphans=1 | obje
+cts=1507 resources=38
+[BattlePerf-Boundary] stage=1 char=smasher weather= monitor=fps=1.0 proc=0.00ms phys=0.00ms calls=0 prims=0 | display=s
+creen=2 hz=144.0 max_fps=48 ptick=72 cap=Stable_72_FPS vsync=unknown window=unknown saved_window=unknown remember=unkno
+wn saved_vsync=unknown embedded=unknown settings=unknown configure=not_captured save=not_captured load=not_captured dri
+ver=fixture api=fixture interp=0.00 lod=0.58 display_snapshot=boot_once display_boot_usec=838395 | delta=proc=30.00ms(m
+ax=30.00) phys=0.00ms(max=0.00) | shell=phys=0.00ms(max=0.00) proc=0.00ms(max=0.00) draw=0.00ms(max=0.00) | frame=phys=
+0.00ms(max=0.00) proc=0.00ms(max=0.00) draw=0.00ms(max=0.00) playfield=0.00ms(max=0.00) | gap=mon-shell phys=+0.00ms pr
+oc=+0.00ms proc_after_draw=+0.00ms idle=frame=+30.00ms shell-frame phys=+0.00ms proc=+0.00ms draw=+0.00ms
+[BattlePerf-Gap] stage=1 char=smasher weather= | gap=mon-shell proc=+0.00ms phys=+0.00ms gap_v=2 class=frame-pacing ren
+der=calls=0 prims=0 | display=screen=2 hz=144.0 max_fps=48 ptick=72 cap=Stable_72_FPS vsync=unknown window=unknown save
+d_window=unknown remember=unknown saved_vsync=unknown embedded=unknown settings=unknown configure=not_captured save=not
+_captured load=not_captured driver=fixture api=fixture interp=0.00 lod=0.58 display_snapshot=boot_once display_boot_use
+c=838395 | proc_after_draw=+0.00ms(draw=0.00ms) | perf=proc-shell=+0.00ms proc-shell-draw=+0.00ms phys-shell=+0.00ms |
+monitor=proc=0.00ms phys=0.00ms | shell=proc=0.00ms phys=0.00ms | delta=proc=30.00ms(max=30.00) idle=frame=+30.00ms | s
+amples=proc=0 phys=0 draw=0 | hot=- | playfield_hot=- | stage_hot=- | counters=- | process_nodes=unavailable
+[BattlePerf-Physics] stage=1 char=smasher weather= | phys2d=active=0 pairs=0 islands=0 | nodes=total=0 orphans=1 | obje
+cts=1507 resources=38
+[BattlePerf-Boundary] stage=1 char=smasher weather= monitor=fps=1.0 proc=0.00ms phys=0.00ms calls=0 prims=0 | display=s
+creen=2 hz=144.0 max_fps=48 ptick=72 cap=Stable_72_FPS vsync=unknown window=unknown saved_window=unknown remember=unkno
+wn saved_vsync=unknown embedded=unknown settings=unknown configure=not_captured save=not_captured load=not_captured dri
+ver=fixture api=fixture interp=0.00 lod=0.58 display_snapshot=boot_once display_boot_usec=838395 | delta=proc=30.00ms(m
+ax=30.00) phys=0.00ms(max=0.00) | shell=phys=0.00ms(max=0.00) proc=0.00ms(max=0.00) draw=0.00ms(max=0.00) | frame=phys=
+0.00ms(max=0.00) proc=0.00ms(max=0.00) draw=0.00ms(max=0.00) playfield=0.00ms(max=0.00) | gap=mon-shell phys=+0.00ms pr
+oc=+0.00ms proc_after_draw=+0.00ms idle=frame=+30.00ms shell-frame phys=+0.00ms proc=+0.00ms draw=+0.00ms
+[BattlePerf-Gap] stage=1 char=smasher weather= | gap=mon-shell proc=+0.00ms phys=+0.00ms gap_v=2 class=frame-pacing ren
+der=calls=0 prims=0 | display=screen=2 hz=144.0 max_fps=48 ptick=72 cap=Stable_72_FPS vsync=unknown window=unknown save
+d_window=unknown remember=unknown saved_vsync=unknown embedded=unknown settings=unknown configure=not_captured save=not
+_captured load=not_captured driver=fixture api=fixture interp=0.00 lod=0.58 display_snapshot=boot_once display_boot_use
+c=838395 | proc_after_draw=+0.00ms(draw=0.00ms) | perf=proc-shell=+0.00ms proc-shell-draw=+0.00ms phys-shell=+0.00ms |
+monitor=proc=0.00ms phys=0.00ms | shell=proc=0.00ms phys=0.00ms | delta=proc=30.00ms(max=30.00) idle=frame=+30.00ms | s
+amples=proc=0 phys=0 draw=0 | hot=- | playfield_hot=- | stage_hot=- | counters=- | process_nodes=unavailable
+[BattlePerf-Physics] stage=1 char=smasher weather= | phys2d=active=0 pairs=0 islands=0 | nodes=total=0 orphans=1 | obje
+cts=1507 resources=38
+battle_perf_logger_smoke: ok
+
+==> res://tests/battle_scene_update_prewarm_plan_owner_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+battle_scene_update_prewarm_plan_owner_smoke: ok
+
+==> res://tests/battle_tutorial_draw_coordinator_owner_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+battle_tutorial_draw_coordinator_owner_smoke: ok
+
+==> res://tests/battle_tutorial_idle_coordinator_owner_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+battle_tutorial_idle_coordinator_owner_smoke: ok
+
+==> res://tests/chaos_spear_hover_combo_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+chaos_spear_hover_combo_smoke: ok
+
+==> res://tests/character_selection_viper_start_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[TowerAscent] floor1_identity map_seed=982095074 opening_variant=dalji gate_slot=floor_01_dalji
+ERROR: Smasher select card should expose Han Miryang as the character name
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:63)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Commando select card should expose Horan as the character name
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:64)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Commando select card should expose HORAN as the Latin character name
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:65)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Serin select surfaces should use the Dokyeong Rogue class while retaining the viper runtime id
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:69)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Han Miryang select card should use the approved celestial spirit-striker class
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:78)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Horan select card should use Sangun Gunner as the class name
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:79)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Han Miryang catalog portrait should share the accepted exact-five-head design
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:93)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Han Miryang live actor should use the current white-edge-locked Max still
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:97)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Han Miryang should retain G17 as the one-sheet rollback
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:101)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: smasher AutoSprite idle should not stack bob
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:109)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: smasher AutoSprite idle should not stack sway
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:110)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: smasher AutoSprite idle should not stack scale
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:111)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: smasher trim fallback should cover the native Max sequence
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:112)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Han Miryang full-body rail should preserve the accepted body width
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:118)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Han Miryang full-body rail should preserve the accepted body height
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:119)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Han Miryang confirm should use the current 97-frame lossless paged reaction
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:124)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Han Miryang preview click should share the accepted confirm reaction
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:128)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Han Miryang preview click reaction should remain enabled
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:129)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Han Miryang idle should use the promoted legacy1536 crop
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:130)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Han Miryang confirm voice should align with the accepted click reaction speech window
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:135)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Rena preview should use the cleaned Hwangyeok bandit upper-body AutoSprite loop first
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:254)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Rena idle should use the generated two-second cadence
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:259)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Rena still should keep the musket rigid
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:260)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Rena preview should not double-bob the generated AutoSprite motion
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:263)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Rena confirm intro should use the cleaned neutral-to-neutral click round-trip
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:268)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Rena confirm intro should use the seven-column runtime sheet
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:272)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Rena confirm intro should expose all 49 authored frames
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:274)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Rena confirm intro should preserve the generated two-second bang-and-blow cadence
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:275)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Rena confirm intro should hold its neutral return through the restored voice tail
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:276)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Rena confirm intro should use the all-frame complete-musket trim
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:278)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Rena confirm intro trim should preserve idle-sized padding
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:280)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Rena confirm intro should not need a horizontal correction
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:283)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Rena preview click should share the cleaned confirm round-trip
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:285)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Rena preview click should blend back to idle
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:286)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Rena preview click should restart the idle loop after returning
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:287)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Rena confirm voice should restore the previous timing
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:292)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: baltor portrait should use the compact 4.5-head Kohaku Live2D still
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:309)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: baltor preview should use the compact 4.5-head Kohaku AutoSprite loop as the idle base
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:313)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: baltor idle should use the fixed-crop 49-frame production cadence
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:320)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: baltor bishoujo preview should fill the hero stage without crowding its upper-thigh crop
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:323)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: baltor bishoujo preview should preserve the accepted horizontal proportions
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:324)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: baltor bishoujo preview should preserve the accepted vertical proportions
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:325)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: baltor idle candidate order should prefer the compact 4.5-head sheet
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:347)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: baltor confirm intro should use the matching confused hammer-wobble click sheet
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:383)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: baltor confirm intro should use the native 7-column runtime sheet
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:387)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: baltor confirm intro should expose the native 49-frame gesture
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:389)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: baltor confirm intro should use the fixed-crop 49-frame production cadence
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:390)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: baltor confirm intro should hold the complete confused hammer-wobble motion
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:391)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: baltor confirm intro should softly return to the idle anchor
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:403)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: viper preview still should match the promoted Max 97-frame idle
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:425)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Serin left-card portrait should retain the accepted legacy1536 card art
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:429)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: viper should retain the v4edge one-sheet rollback path
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:433)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: viper one-sheet fallback should retain its native cadence
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:438)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: viper idle candidate order should prefer the Max native97 pages
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:448)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: viper Max idle should declare four bounded pages
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:453)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: viper Max idle should expose every native source frame
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:454)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: viper Max idle should use the reviewed 0.042 cadence
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:455)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: viper Max idle trim should preserve the reviewed fixed transform and cutline
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:458)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: viper idle candidates should retain the approved legacy1536 pages as the immediate rollback
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:477)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: viper idle candidates should retain the accepted v4edge 1024 sheet as a secondary rollback
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:478)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: viper idle candidates should retain the v3 matte-hair redraw as a secondary rollback fallback
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:479)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: viper idle candidates should retain the previous Hwangyeok redraw as the first safe fallback
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:480)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Serin right-side full-body panel should use the approved five-head Hwangyeok bandit AutoSprite loop
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:482)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Serin right-side full-body panel should retain the matching five-head frame-zero fallback
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:486)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Serin five-head full-body idle should preserve the natural four-second source motion
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:493)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Serin five-head full-body trim should preserve the measured hair and dagger safety margin
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:496)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Serin full-body trim should use the 49-frame union alpha bbox (291,24)..(726,999) plus 8 px safety
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:497)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Serin five-head full-body AutoSprite should preserve the accepted body scale
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:499)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: viper Max upper-body still should load at its runtime cell size
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:541)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: viper Hwangyeok bandit idle sheet should use 1024 px cells in a 7x7 grid
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:545)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: smasher click Live2D voice should inherit the tuned delay
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _expect_click_motion_voice (res://tests/character_selection_viper_start_smoke.gd:926)
+       [2] _run (res://tests/character_selection_viper_start_smoke.gd:599)
+       [3] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: Han Miryang preview click config should route to the production click sheet
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:603)
+       [2] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: commando click Live2D voice should inherit the tuned delay
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _expect_click_motion_voice (res://tests/character_selection_viper_start_smoke.gd:926)
+       [2] _run (res://tests/character_selection_viper_start_smoke.gd:609)
+       [3] _process (res://tests/character_selection_viper_start_smoke.gd:44)
+ERROR: baltor confirm intro should use the native 7-column click sheet
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:633)
+       [2] _wait_for_one_shot_load (res://tests/character_selection_viper_start_smoke.gd:748)
+ERROR: baltor confirm intro should expose all 49 confused hammer-wobble frames
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:635)
+       [2] _wait_for_one_shot_load (res://tests/character_selection_viper_start_smoke.gd:748)
+ERROR: Serin's silent dagger glance should not inherit the select-confirm voice
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:649)
+       [2] _wait_for_one_shot_load (res://tests/character_selection_viper_start_smoke.gd:748)
+ERROR: Serin's silent click should leave the click voice channel empty
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:653)
+       [2] _wait_for_one_shot_load (res://tests/character_selection_viper_start_smoke.gd:748)
+ERROR: Serin's silent click should not arm delayed confirm audio
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:654)
+       [2] _wait_for_one_shot_load (res://tests/character_selection_viper_start_smoke.gd:748)
+ERROR: viper preview click should route to the Max coy dagger-lick round trip
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:658)
+       [2] _wait_for_one_shot_load (res://tests/character_selection_viper_start_smoke.gd:748)
+ERROR: viper preview click should expose all 97 Max-native frames
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:660)
+       [2] _wait_for_one_shot_load (res://tests/character_selection_viper_start_smoke.gd:748)
+ERROR: viper preview click config should preserve its dedicated minimum duration
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/character_selection_viper_start_smoke.gd:948)
+       [1] _run (res://tests/character_selection_viper_start_smoke.gd:661)
+       [2] _wait_for_one_shot_load (res://tests/character_selection_viper_start_smoke.gd:748)
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+   at: cleanup (core/object/object.cpp:2641)
+
+FAILED: res://tests/character_selection_viper_start_smoke.gd
+  res://tests/character_selection_viper_start_smoke.gd failed with exit code 1
+
+==> res://tests/effects_audio_round_boundary_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+effects_audio_round_boundary_smoke: ok
+
+==> res://tests/effects_character_deps_builder_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+effects_character_deps_builder_smoke: ok
+
+==> res://tests/effects_deps_builder_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+effects_deps_builder_smoke: ok
+
+==> res://tests/gaksital_vision_input_exclusivity_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[GaksitalVisionInputExclusivitySeal] CONSUMERS=GREEN smasher=0 viper=0 commando=0 baekrin_mount=0
+[GaksitalVisionInputExclusivitySeal] PADDLE_CONTACT=GREEN power_smash=0 void_phantom=0 shared_proxy=true
+[GaksitalVisionInputExclusivitySeal] MYTHIC=GREEN odins_eye=0 horn_strawberry=0 shared_proxy=true
+[GaksitalVisionInputExclusivitySeal] POSITIVE=GREEN gaksital=1 cost=80 cooldown=5
+[GaksitalVisionInputExclusivitySeal] VISIONS=GREEN dalji=1 yeonmyo=1 cheongringwi_lrl=1 shared_gauge=unlocked
+[GaksitalVisionInputExclusivitySeal] RELEASE=GREEN discard_until_release=true delayed_combat=0
+[GaksitalVisionInputExclusivitySeal] NO_VISION=GREEN policy=passthrough smasher_baseline=1
+[GaksitalVisionInputExclusivitySeal] UI=GREEN pause_rmb=preserved character_info_rmb=preserved map_priority=preserved
+[GaksitalVisionInputExclusivitySeal] SNAPSHOT=GREEN raw_reader_calls=1 reader_split=status_proxy_vs_raw cache_key=frame
+_owner
+gaksital_vision_input_exclusivity_smoke: ok
+
+==> res://tests/horn_strawberry_mask_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: building strawberry field destruction should not count as a reflect
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/horn_strawberry_mask_port_smoke.gd:173)
+
+FAILED: res://tests/horn_strawberry_mask_port_smoke.gd
+  res://tests/horn_strawberry_mask_port_smoke.gd failed with exit code 1
+
+==> res://tests/horn_strawberry_round_boundary_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+horn_strawberry_round_boundary_smoke: ok
+
+==> res://tests/lingpet_egg_runtime_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: character-info panel should reveal the hatched lingpet after hatching
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/lingpet_egg_runtime_smoke.gd:661)
+ERROR: BALL_OWNER loser should arm once slot 0 no longer holds the class
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/lingpet_egg_runtime_smoke.gd:661)
+ERROR: slot 1 headbutt windup should clear after launch
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/lingpet_egg_runtime_smoke.gd:661)
+ERROR: slot 1 headbutt launch should spend slot 1 cooldown
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/lingpet_egg_runtime_smoke.gd:661)
+ERROR: slot 1 headbutt launch should consume its strike request
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/lingpet_egg_runtime_smoke.gd:661)
+ERROR: slot 1 strike request should start the shared animator at the wind-up strike frame (expected 18, got 0)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/lingpet_egg_runtime_smoke.gd:661)
+
+FAILED: res://tests/lingpet_egg_runtime_smoke.gd
+  res://tests/lingpet_egg_runtime_smoke.gd failed with exit code 1
+
+==> res://tests/match_reset_controller_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+match_reset_controller_smoke: ok
+
+==> res://tests/match_round_restart_controller_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+match_round_restart_controller_smoke: ok
+
+==> res://tests/match_score_event_controller_smoke.gd
+
+FAILED: res://tests/match_score_event_controller_smoke.gd
+  res://tests/match_score_event_controller_smoke.gd timed out after 120s
+
+==> res://tests/mobile_touch_accept_channel_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+mobile_touch_accept_channel_smoke: ok
+
+==> res://tests/odins_eye_dark_swamp_runtime_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+odins_eye_dark_swamp_runtime_smoke: ok
+
+==> res://tests/odins_eye_finalize_paddle_land_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+odins_eye_finalize_paddle_land_smoke: ok
+
+==> res://tests/player_control_deps_builder_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+player_control_deps_builder_smoke: ok
+
+==> res://tests/remaining_mugong_collection_rebrand_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+remaining_mugong_collection_rebrand_smoke: ok
+
+==> res://tests/runtime_perk_overflow_description_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+runtime_perk_overflow_description_smoke: ok
+
+==> res://tests/runtime_perk_progression_equivalence_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+runtime_perk_progression_equivalence_smoke: ok TARGETS=37 CURVE=0.25/0.58/1.00 TRAINING=0.20/0.40/0.70 OVERFLOW=Lv4-10=
+=legacyLv6-12 NEGATIVE=RED ELIXIR=47
+
+==> res://tests/smasher_power_smash_skill_lock_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+smasher_power_smash_skill_lock_smoke: ok
+
+==> res://tests/stage1_actor_render_budget_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage1_actor_render_budget_smoke: ok
+
+==> res://tests/stage1_dash_side_gauge_anchor_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage1_dash_side_gauge_anchor_smoke: ok
+
+==> res://tests/stage3_map_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+WARNING: [Stage3MenheraBoss] missing texture: res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_right_8f_autospri
+te_v4_4x2.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1296)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:284)
+       [2] _get_texture (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:560)
+       [3] _prepare_frame_source (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:602)
+       [4] prewarm_assets_step (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:224)
+       [5] _prewarm_renderer_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:197)
+       [6] prewarm_assets_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:41)
+       [7] prewarm_assets (res://scripts/stages/stage3/stage3_actor_renderer.gd:27)
+       [8] _init (res://tests/stage3_map_port_smoke.gd:211)
+WARNING: [Stage3MenheraBoss] missing texture: res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_walk_left_8f_autosprit
+e_v1_4x2.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1296)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:284)
+       [2] _get_texture (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:560)
+       [3] _prepare_frame_source (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:602)
+       [4] prewarm_assets_step (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:224)
+       [5] _prewarm_renderer_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:197)
+       [6] prewarm_assets_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:41)
+       [7] prewarm_assets (res://scripts/stages/stage3/stage3_actor_renderer.gd:27)
+       [8] _init (res://tests/stage3_map_port_smoke.gd:211)
+WARNING: [Stage3MenheraBoss] missing texture: res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_tearfall_cast_8f_autos
+prite_v1_4x2.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1296)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:284)
+       [2] _get_texture (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:560)
+       [3] _prepare_frame_source (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:602)
+       [4] prewarm_assets_step (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:224)
+       [5] _prewarm_renderer_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:197)
+       [6] prewarm_assets_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:41)
+       [7] prewarm_assets (res://scripts/stages/stage3/stage3_actor_renderer.gd:27)
+       [8] _init (res://tests/stage3_map_port_smoke.gd:211)
+WARNING: [Stage3MenheraBoss] missing texture: res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_curse_chest_throw_8f_a
+utosprite_v1_4x2.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1296)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:284)
+       [2] _get_texture (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:560)
+       [3] _prepare_frame_source (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:602)
+       [4] prewarm_assets_step (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:224)
+       [5] _prewarm_renderer_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:197)
+       [6] prewarm_assets_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:41)
+       [7] prewarm_assets (res://scripts/stages/stage3/stage3_actor_renderer.gd:27)
+       [8] _init (res://tests/stage3_map_port_smoke.gd:211)
+WARNING: [Stage3MenheraBoss] missing texture: res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_attack_8f_autosprite_v
+2v3_4x2.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1296)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:284)
+       [2] _get_texture (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:560)
+       [3] _prepare_frame_source (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:602)
+       [4] prewarm_assets_step (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:224)
+       [5] _prewarm_renderer_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:197)
+       [6] prewarm_assets_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:41)
+       [7] prewarm_assets (res://scripts/stages/stage3/stage3_actor_renderer.gd:27)
+       [8] _init (res://tests/stage3_map_port_smoke.gd:211)
+WARNING: [Stage3MenheraBoss] missing texture: res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_right_8f_autospri
+te_v2_4x2.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1296)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:284)
+       [2] _get_texture (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:560)
+       [3] _prepare_frame_source (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:602)
+       [4] prewarm_assets_step (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:224)
+       [5] _prewarm_renderer_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:197)
+       [6] prewarm_assets_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:41)
+       [7] prewarm_assets (res://scripts/stages/stage3/stage3_actor_renderer.gd:27)
+       [8] _init (res://tests/stage3_map_port_smoke.gd:211)
+WARNING: [Stage3MenheraBoss] missing texture: res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_dash_left_8f_autosprit
+e_v1_4x2.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1296)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:284)
+       [2] _get_texture (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:560)
+       [3] _prepare_frame_source (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:602)
+       [4] prewarm_assets_step (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:224)
+       [5] _prewarm_renderer_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:197)
+       [6] prewarm_assets_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:41)
+       [7] prewarm_assets (res://scripts/stages/stage3/stage3_actor_renderer.gd:27)
+       [8] _init (res://tests/stage3_map_port_smoke.gd:211)
+WARNING: [Stage3MenheraBoss] missing texture: res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_turn_8f_autosprite_v1_
+4x2.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1296)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:284)
+       [2] _get_texture (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:560)
+       [3] _prepare_frame_source (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:602)
+       [4] prewarm_assets_step (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:224)
+       [5] _prewarm_renderer_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:197)
+       [6] prewarm_assets_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:41)
+       [7] prewarm_assets (res://scripts/stages/stage3/stage3_actor_renderer.gd:27)
+       [8] _init (res://tests/stage3_map_port_smoke.gd:211)
+WARNING: [Stage3MenheraBoss] missing texture: res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_victory_8f_autosprite_
+v1_4x2.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1296)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:284)
+       [2] _get_texture (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:560)
+       [3] _prepare_frame_source (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:602)
+       [4] prewarm_assets_step (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:224)
+       [5] _prewarm_renderer_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:197)
+       [6] prewarm_assets_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:41)
+       [7] prewarm_assets (res://scripts/stages/stage3/stage3_actor_renderer.gd:27)
+       [8] _init (res://tests/stage3_map_port_smoke.gd:211)
+WARNING: [Stage3MenheraBoss] missing texture: res://assets/sprites/stage3/yeonmyo/stage3_yeonmyo_defeat_8f_autosprite_v
+1_4x2.png
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _push_path_warning (res://scripts/resources/project_resource_loader.gd:1296)
+       [1] load_texture (res://scripts/resources/project_resource_loader.gd:284)
+       [2] _get_texture (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:560)
+       [3] _prepare_frame_source (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:602)
+       [4] prewarm_assets_step (res://scripts/stages/stage3/stage3_menhera_boss_actor_renderer.gd:224)
+       [5] _prewarm_renderer_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:197)
+       [6] prewarm_assets_step (res://scripts/stages/stage3/stage3_actor_renderer.gd:41)
+       [7] prewarm_assets (res://scripts/stages/stage3/stage3_actor_renderer.gd:27)
+       [8] _init (res://tests/stage3_map_port_smoke.gd:211)
+ERROR: Stage 3 Menhera boss prewarm should advance one sheet per staged step
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage3_map_port_smoke.gd:624)
+       [1] _init (res://tests/stage3_map_port_smoke.gd:345)
+ERROR: Stage 3 Menhera walk sheet should be available to the boss renderer
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage3_map_port_smoke.gd:624)
+       [1] _init (res://tests/stage3_map_port_smoke.gd:349)
+ERROR: Stage 3 Menhera attack sheet should be available to the boss renderer
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage3_map_port_smoke.gd:624)
+       [1] _init (res://tests/stage3_map_port_smoke.gd:350)
+ERROR: Stage 3 Menhera dash sheet should be available to the boss renderer
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage3_map_port_smoke.gd:624)
+       [1] _init (res://tests/stage3_map_port_smoke.gd:351)
+ERROR: Stage 3 Menhera turn sheet should be available to the boss renderer
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage3_map_port_smoke.gd:624)
+       [1] _init (res://tests/stage3_map_port_smoke.gd:352)
+ERROR: Stage 3 Menhera victory sheet should be available to the boss renderer
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage3_map_port_smoke.gd:624)
+       [1] _init (res://tests/stage3_map_port_smoke.gd:353)
+ERROR: Stage 3 Menhera defeat sheet should be available to the boss renderer
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage3_map_port_smoke.gd:624)
+       [1] _init (res://tests/stage3_map_port_smoke.gd:354)
+ERROR: Stage 3 Menhera walk sheet should slice into eight frames
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/stage3_map_port_smoke.gd:624)
+       [1] _init (res://tests/stage3_map_port_smoke.gd:355)
+
+FAILED: res://tests/stage3_map_port_smoke.gd
+  res://tests/stage3_map_port_smoke.gd failed with exit code 1
+
+==> res://tests/stage3_menhera_effect_render_budget_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage3_menhera_effect_render_budget_smoke: ok
+
+==> res://tests/stage4_playfield_render_budget_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stage4_playfield_render_budget_smoke: ok
+
+==> res://tests/stutter_b_boot_warmup_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stutter_b_boot_warmup_smoke: ok
+
+==> res://tests/tower_ascent_taiji_elder_node_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_taiji_elder_n3_node_seal: arrival=1 pair_deterministic=1 pools_sorted=1 authority_rng_unchanged=1 rng_domains_ind
+ependent=1 ko_copy=6 card_labels=2x7 map_locales=7 yes_atomic=1 owner_raw_projection=1 failure_retry=2 decline_noop=1 r
+esult_dialogue=2 result_no_auto=2 result_click_route=2 result_persist=1 fresh_runtime_restore=1 fresh_owner_raw_project
+ion=1 history_restore=1 pair_no_reroll=1 decline_build_noop=1 zero_pool=2 restore_mid_modal=1 legacy_missing_fields=1 p
+ointer_pairs=4 typing_skip=2 duplicate_noop=1 source_exclusions=9 fusion_hidden=1 icon_unmapped_fallback=1
+tower_ascent_taiji_elder_node_smoke: ok
+
+==> res://tests/tower_reward_runtime_mutations_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_taiji_elder_atomic_exchange_seal: target_pool_sorted=1 unlocked=1 compatible=1 source_whole=1 target_lv1=1 grant_
+rejection_precommit=1 postcondition_precommit=1 partial_commit_rollback=1 fusion_hidden_rejected=1 source_character_rej
+ected=1 acquisition_only_rejected=1 training_migrated_rejected=1 slot_expansion_rejected=1 owner_raw_sync_success_once=
+1 failure_owner_raw_sync=0 dash_whole=1 dash_resync=1 dash_owner_raw_sync_once=1 dash_mythic_refresh_once=1 dash_reject
+ion_side_effects=0 cinematic_started=0 angel_acquisition_unchanged=1 angel_next_stage_active=1 mythic_refresh_success_o
+nce=1 failure_external_side_effects=0 unlock_byte_exact=1 fusion_byte_exact=1
+tower_reward_runtime_mutations_smoke: ok
+
+==> res://tests/viper_air_blade_venom_edge_fallback_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_air_blade_venom_edge_fallback_smoke: ok
+ERROR: Moon Shadow Slash follow-up should activate Venom Edge when Dark Blade is on cooldown
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/viper_air_blade_venom_edge_fallback_smoke.gd:211)
+       [1] _test_dark_blade_on_cooldown_falls_back_to_venom_edge (res://tests/viper_air_blade_venom_edge_fallback_smoke
+.gd:102)
+       [2] _init (res://tests/viper_air_blade_venom_edge_fallback_smoke.gd:91)
+ERROR: cooldown fallback should fire nerve_strike (Venom Edge), got 'blade_rush'
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/viper_air_blade_venom_edge_fallback_smoke.gd:211)
+       [1] _test_dark_blade_on_cooldown_falls_back_to_venom_edge (res://tests/viper_air_blade_venom_edge_fallback_smoke
+.gd:103)
+       [2] _init (res://tests/viper_air_blade_venom_edge_fallback_smoke.gd:91)
+ERROR: Venom Edge fallback should enter the nerve strike runtime
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _expect (res://tests/viper_air_blade_venom_edge_fallback_smoke.gd:211)
+       [1] _test_dark_blade_on_cooldown_falls_back_to_venom_edge (res://tests/viper_air_blade_venom_edge_fallback_smoke
+.gd:105)
+       [2] _init (res://tests/viper_air_blade_venom_edge_fallback_smoke.gd:91)
+
+FAILED: res://tests/viper_air_blade_venom_edge_fallback_smoke.gd
+  res://tests/viper_air_blade_venom_edge_fallback_smoke.gd emitted a Godot error despite exit code 0
+
+==> res://tests/viper_air_strike_flash_override_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_air_strike_flash_override_smoke: ok
+
+==> res://tests/viper_airborne_lod_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_airborne_lod_smoke: ok
+
+==> res://tests/viper_airborne_render_toggles_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_airborne_render_toggles_smoke: ok
+
+==> res://tests/viper_blade_rush_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_blade_rush_port_smoke: ok
+
+==> res://tests/viper_core_flip_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_core_flip_port_smoke: ok
+
+==> res://tests/viper_emp_strike_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_emp_strike_port_smoke: ok
+
+==> res://tests/viper_hover_sheet_override_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_hover_sheet_override_smoke: ok
+
+==> res://tests/viper_jetpack_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_jetpack_port_smoke: ok
+
+==> res://tests/viper_jetpack_tutorial_hint_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_jetpack_tutorial_hint_smoke: ok
+
+==> res://tests/viper_marshal_kick_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_marshal_kick_port_smoke: ok
+
+==> res://tests/viper_practice_mode_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_practice_mode_smoke: ok
+
+==> res://tests/viper_shadow_step_angled_kick_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_shadow_step_angled_kick_smoke: production quads/frame=9 rotation(up)=-1.5708
+viper_shadow_step_angled_kick_smoke: non-homing worst corner deviation = 0.000015259 px
+viper_shadow_step_angled_kick_smoke: 277 checks
+viper_shadow_step_angled_kick_smoke: ok
+
+==> res://tests/viper_shadow_step_lockon_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[SW-C windup] dir=-1 activation=0 hit_frame=9 reach=51 owner_y=PASS gold=16 chain=PASS
+[SW-C windup] dir=1 activation=0 hit_frame=9 reach=51 owner_y=PASS gold=16 chain=PASS
+[SW-C loss-line] hit_before_frame9=true audio=1 scene_position=PASS velocity_y=-19.067
+[SW-C landing] natural_descent=3 hold_time_preserved=true floor=680 air_gold=24 cancel/reset=PASS
+[SW-C symmetry] high/short/front/rear/same-x/wall/frozen-angle=PASS
+[SW-C strength] ball_y=625.0 center_t=0.757143 expected=0.757143
+[SW-C strength] ball_y=525.0 center_t=0.757143 expected=0.757143
+[SW-C advance] dir=-1 target_x=140.0 wave_dir=-1
+[SW-C advance] dir=1 target_x=560.0 wave_dir=1
+[SW-C guards] inactive-ball/zero-radius return; invalid/expired ticket; real edge=PASS
+[Lockon observer/i] active/grace/expiry/reset_round/reset=PASS
+[Lockon h/bonus] duration=20 multiplier=1.5 cap=570
+[SW-C RNG differential] seeds=17,91007,20260909 homing=0 nonhoming=2 global draws
+[SW-C controller] result propagation and real deps dampening=PASS
+[Lockon production-input] raw KEY_S -> BattleSceneInputController -> ViperInputReader -> command tracker -> hit
+viper_shadow_step_lockon_smoke: ok
+
+==> res://tests/viper_shadow_step_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_shadow_step_port_smoke: ok
+
+Smoke summary: PASS=44 FAIL=7 TOTAL=51
+Failed smoke tests:
+  - res://tests/battle_boot_resource_prewarm_smoke.gd: res://tests/battle_boot_resource_prewarm_smoke.gd failed with ex
+it code 1
+  - res://tests/character_selection_viper_start_smoke.gd: res://tests/character_selection_viper_start_smoke.gd failed w
+ith exit code 1
+  - res://tests/horn_strawberry_mask_port_smoke.gd: res://tests/horn_strawberry_mask_port_smoke.gd failed with exit cod
+e 1
+  - res://tests/lingpet_egg_runtime_smoke.gd: res://tests/lingpet_egg_runtime_smoke.gd failed with exit code 1
+  - res://tests/match_score_event_controller_smoke.gd: res://tests/match_score_event_controller_smoke.gd timed out afte
+r 120s
+  - res://tests/stage3_map_port_smoke.gd: res://tests/stage3_map_port_smoke.gd failed with exit code 1
+  - res://tests/viper_air_blade_venom_edge_fallback_smoke.gd: res://tests/viper_air_blade_venom_edge_fallback_smoke.gd
+emitted a Godot error despite exit code 0
+Godot smoke suite failed: 7 of 51 tests failed
+At D:\claude_tmp\bosspong_serin_kick_20260909\godot\tools\run_smoke_tests.ps1:237 char:5
++     throw ("Godot smoke suite failed: {0} of {1} tests failed" -f `
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Godot smoke sui...51 tests failed:String) [], RuntimeException
+    + FullyQualifiedErrorId : Godot smoke suite failed: 7 of 51 tests failed

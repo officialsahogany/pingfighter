@@ -101,7 +101,12 @@ func update(delta: float, player_pos: Vector2, config: Dictionary, deps: Diction
 			active = false
 			overheat = true
 		else:
-			offset_y = max(-MAX_HEIGHT, offset_y - RISE_SPEED * fps_scale)
+			if offset_y < -MAX_HEIGHT:
+				# A skill may lift above the thrust ceiling. Holding SPACE afterwards
+				# must not teleport down to 200px; settle at the usual fall rate.
+				offset_y = min(-MAX_HEIGHT, offset_y + FALL_SPEED * _get_emp_hold_fall_multiplier(deps) * fps_scale)
+			else:
+				offset_y = max(-MAX_HEIGHT, offset_y - RISE_SPEED * fps_scale)
 	else:
 		active = false
 
@@ -276,6 +281,8 @@ func _is_jetpack_blocked(config: Dictionary, deps: Dictionary) -> bool:
 	if viper_skill_runtime != null and viper_skill_runtime.has_method("get_snapshot"):
 		var snapshot: Variant = viper_skill_runtime.get_snapshot()
 		if snapshot is Dictionary:
+			if float(snapshot.get("shadow_windup_frames", 0.0)) > 0.0:
+				return true
 			if bool(snapshot.get("dive_active", false)):
 				return true
 			if bool(snapshot.get("marshal_active", false)):

@@ -6,7 +6,7 @@ const BattleSceneEffectsUpdateResultApplier := preload("res://scripts/core/battl
 var _fallback_result_applier: Object = BattleSceneEffectsUpdateResultApplier.new()
 
 
-func update_effects(owner: Object, registry: Object, delta: float) -> void:
+func update_effects(owner: Object, registry: Object, delta: float, hitstop_only: bool = false) -> void:
 	var controller: Object = _get_instance(registry, "battle_effects_update_controller")
 	var context_builder: Object = _get_instance(registry, "battle_update_context")
 	if owner == null or controller == null or context_builder == null:
@@ -16,6 +16,7 @@ func update_effects(owner: Object, registry: Object, delta: float) -> void:
 	var total_start: int = _perf_begin(perf_logger)
 	var sample_start: int = _perf_begin(perf_logger)
 	var effects_context: Dictionary = context_builder.build_effects_context(owner, registry)
+	effects_context["short_hitstop_active"] = hitstop_only
 	_perf_end(perf_logger, "physics.effects.build_context", sample_start)
 	sample_start = _perf_begin(perf_logger)
 	var effects_deps: Dictionary = context_builder.build_effects_deps(

@@ -315,6 +315,10 @@ func apply_smasher_void_phantom_charge(
 
 
 func _apply_viper_motion_result(scene: Dictionary, result: Dictionary) -> void:
+	# SW-C loss-line acceleration may finish approach in the ball pass. Preserve
+	# the jetpack-owned position through the scene snapshot (GRT-049).
+	if result.has("player_pos"):
+		scene["player_pos"] = _get_vector2(result, "player_pos", Vector2.ZERO)
 	if result.has("ball_pos"):
 		scene["ball_pos"] = _get_vector2(result, "ball_pos", _get_vector2(scene, "ball_pos", Vector2.ZERO))
 	if result.has("ball_vel"):

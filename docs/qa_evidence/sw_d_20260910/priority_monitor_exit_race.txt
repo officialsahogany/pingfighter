@@ -1,0 +1,98 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\claude_tmp\bosspong_v2_gate_45e53995\godot
+Smoke count: 10
+Per-test timeout: 300s
+
+==> res://tests/short_hitstop_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[SWD-1/2] request=6 ticks=6; overlap=5,10
+[SWD-3/4] frozen=(380,350) x6; resumed=(380,342); audio_ticks=6 cooldown=0.900000 particle_life=14.0
+[SWD-6] start_scoreboard_wait remaining=0.0
+[SWD-6] prepare_serve_after_scoreboard remaining=0.0
+[SWD-6] reset_round_wait remaining=0.0
+[SWD-6] reset_game remaining=0.0
+[SWD-6] cancel_hitstop remaining=0.0
+[SWD-6] pause_serve_for_intro remaining=0.0
+[SWD-6] prepare_serve_after_intro remaining=0.0
+[SWD-7] homing requests=1 frames=6.0
+[SWD-7] wave requests=1 frames=6.0
+[SWD-7] paddle requests=1 frames=6.0
+[SWD-online] host/prediction frozen x6; wire roundtrip=6; tick7 resumed
+[SWD-online-session] snapshot_hz=1 stop/release packets=6; replay/render/cancel checked
+[SWD-5] simulated_hz=60 ticks=6 seconds=0.100000
+[SWD-5] simulated_hz=72 ticks=8 seconds=0.111111
+[SWD-5] simulated_hz=144 ticks=15 seconds=0.104167
+short_hitstop_smoke: ok
+
+==> res://tests/viper_shadow_step_lockon_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[Lockon a/d/g] ball_x=500.0 vx=6.0 target_x=345.0 dir=1 hits=1
+[Lockon a/d/g] ball_x=380.0 vx=-6.0 target_x=380.0 dir=-1 hits=1
+[Lockon a/d/g] ball_x=500.0 vx=0.0 target_x=422.5 dir=1 hits=1
+[Lockon e] ball_x=20.0 target_x=0.0
+[Lockon e] ball_x=740.0 target_x=605.0
+[SW-A angle] actual=-1.570796 expected=-1.570796 frozen=true
+[SW-A angle] actual=-0.785398 expected=-0.785398 frozen=true
+[SW-A symmetry] high-front/short-front/short-rear/floor-lane=PASS
+[SW-A strength] dy=80.0 center_t=0.619048 expected=0.619048
+[SW-A strength] dy=180.0 center_t=0.142857 expected=0.142857
+[Lockon b radius left] return_x=200.0 hit=false
+[Lockon b radius right] return_x=500.0 hit=false
+[SW-A guards] stale max=210 invalid-origin/expired-grace/inactive-ball/zero-radius=PASS
+[Lockon input-gate] lateral blocks; held edge discarded; fresh edge accepted
+[Lockon observer/i] active/grace/expiry/reset_round/reset=PASS
+[Lockon h/bonus] duration=20 multiplier=1.5 cap=570
+[Lockon j/controller] RNG unchanged; hit result propagated
+[SW-A RNG differential] seeds=17,91007,20260909 front/rear=0 global draws; nonhoming=2; instance RNG unchanged
+[Lockon dampening] production deps and hit multiplier=PASS
+[Lockon production-input] raw KEY_S -> BattleSceneInputController -> ViperInputReader -> command tracker -> hit
+viper_shadow_step_lockon_smoke: ok
+
+==> res://tests/viper_shadow_step_port_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+viper_shadow_step_port_smoke: ok
+
+==> res://tests/gameplay_loop_audio_cleanup_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+gameplay_loop_audio_cleanup_smoke: ok
+
+==> res://tests/battle_scene_frame_controller_modal_loop_audio_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+battle_scene_frame_controller_modal_loop_audio_smoke: ok
+
+==> res://tests/stutter_b_boot_warmup_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+stutter_b_boot_warmup_smoke: ok
+
+==> res://tests/online_match_mvp_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+online_match_mvp_smoke: ok
+
+==> res://tests/online_session_loopback_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+online_session_loopback_smoke: ok
+
+==> res://tests/runtime_perk_skill_cooldown_pause_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+runtime_perk_skill_cooldown_pause_smoke: ok
+
+==> res://tests/character_info_skill_cooldown_pause_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+character_info_skill_cooldown_pause_smoke: ok
+
+Smoke summary: PASS=10 FAIL=0 TOTAL=10
+All Godot smoke tests passed.
+SWD_CHILD_PRIORITY verified=False processes=20 checks=184 evidence=D:\claude_tmp\bosspong_v2_gate_45e53995\godot\.tmp\sw_d\priority_Smoke_35972_20260909192553717.json
+SWD_CALLER_PRIORITY_RESTORED=Normal
+SW-D Godot child priority verification failed
+WRAPPER_EXIT=1

@@ -2,6 +2,7 @@ extends RefCounted
 
 const RuntimePerkModalTimeShift := preload("res://scripts/core/runtime_perk_modal_time_shift.gd")
 const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
+const ShortHitstopState := preload("res://scripts/core/short_hitstop_state.gd")
 
 const SERVE_DELAY := 1.0
 const SERVE_BANNER_DURATION := 0.85
@@ -22,6 +23,15 @@ var deuce_entry_goal := MatchScoreState.DEUCE_GOAL_BASE
 var _deuce_entry_announcement_active := false
 var _deuce_entry_announcement_pending := false
 var _runtime_perk_modal_pause_started_msec := -1
+var _hitstop_state: Object = ShortHitstopState.new()
+
+
+func get_hitstop_state() -> Object:
+	return _hitstop_state
+
+
+func cancel_hitstop() -> void:
+	_hitstop_state.reset()
 
 
 func reset_game() -> void:
@@ -56,6 +66,7 @@ func shift_runtime_perk_modal_time(pause_started_msec: int, resumed_msec: int) -
 
 
 func reset_round_wait() -> void:
+	cancel_hitstop()
 	waiting_for_serve = true
 	serve_timer = 0.0
 	serve_target_delay = SERVE_DELAY
@@ -69,11 +80,13 @@ func reset_round_wait() -> void:
 
 
 func start_scoreboard_wait() -> void:
+	cancel_hitstop()
 	serve_timer = 0.0
 	serve_target_delay = SERVE_DELAY
 
 
 func prepare_serve_after_scoreboard() -> void:
+	cancel_hitstop()
 	waiting_for_serve = true
 	serve_timer = 0.0
 	serve_target_delay = SERVE_DELAY
@@ -100,6 +113,7 @@ func queue_deuce_entry_announcement(current_goal: int = MatchScoreState.DEUCE_GO
 
 
 func pause_serve_for_intro() -> void:
+	cancel_hitstop()
 	waiting_for_serve = false
 	serve_timer = 0.0
 	serve_target_delay = SERVE_DELAY
@@ -112,6 +126,7 @@ func pause_serve_for_intro() -> void:
 
 
 func prepare_serve_after_intro() -> void:
+	cancel_hitstop()
 	waiting_for_serve = true
 	serve_timer = 0.0
 	serve_target_delay = SERVE_DELAY
@@ -126,6 +141,7 @@ func update_waiting(delta: float, target_delay: float = SERVE_DELAY) -> bool:
 
 
 func begin_serve(start_time_msec: int) -> void:
+	cancel_hitstop()
 	waiting_for_serve = false
 	serve_timer = 0.0
 	serve_target_delay = SERVE_DELAY

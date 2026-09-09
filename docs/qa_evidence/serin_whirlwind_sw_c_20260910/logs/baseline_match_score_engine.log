@@ -1,0 +1,6 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SCRIPT ERROR: Out of bounds get index '0' (on base: 'Array[Dictionary]')
+   at: _init (res://tests/match_score_event_controller_smoke.gd:312)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/match_score_event_controller_smoke.gd:312)

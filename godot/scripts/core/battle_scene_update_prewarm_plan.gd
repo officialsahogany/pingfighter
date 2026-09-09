@@ -89,6 +89,7 @@ func get_player_control_context_keys(character_type: String) -> Array:
 		"orb_hud_state",
 		"active_item_runtime",
 		"round_flow_state",
+		# Also constructs its short_hitstop_state before the first input/ball hit.
 		"game_audio",
 		"battle_feedback_state",
 	])

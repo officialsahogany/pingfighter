@@ -45,7 +45,10 @@ func update(
 
 	while intensity_trail.size() > trail_length:
 		intensity_trail.pop_front()
+	update_lifetime(fps_scale, intensity)
 
+
+func update_lifetime(fps_scale: float, intensity: float = 0.0) -> void:
 	var write_idx: int = 0
 	var trail_fade: float = pow(0.8 + intensity * 0.08, fps_scale)
 	for i in range(intensity_trail.size()):

@@ -1,5 +1,17 @@
 # Godot Port Architecture
 
+Serin SW-C keeps approach and delayed hit authority in the existing shadow-step
+runtime. The jetpack owns height and natural landing; the ball-motion owner
+accelerates a pending hit before loss and returns position through the scene
+snapshot bridge. Existing renderer ownership remains unchanged.
+[SW-C contract](serin_whirlwind_kick_homing_contract.md).
+
+SW-D short combat hitstop lives in `core/short_hitstop_state.gd`, owned by
+`round_flow_state`. Frame flow separates frozen combat updates from effects/audio
+maintenance; online simulation and prediction serialize the same remaining-frame
+contract. Existing cinematic freeze owners remain separate.
+[Ownership, lifecycle and validation](short_hitstop_contract.md).
+
 Ember Batch 3 isolates visible score projection in `hud/ember_score_display.gd`.
 `scoreboard_state` binds the existing run-life projection at battle entry and
 exposes display getters separately from cumulative point getters. Mini-board

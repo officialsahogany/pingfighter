@@ -39,6 +39,11 @@ func resume_cooldowns(time_now: int) -> void:
 	if cooldown_pause_started_msec < 0:
 		return
 	var pause_duration_msec: int = max(0, time_now - cooldown_pause_started_msec)
+	shift_cooldowns(pause_duration_msec)
+	cooldown_pause_started_msec = -1
+
+
+func shift_cooldowns(pause_duration_msec: int) -> void:
 	if pause_duration_msec > 0:
 		for skill_name in cooldowns.keys():
 			var data: Variant = cooldowns[skill_name]
@@ -48,7 +53,6 @@ func resume_cooldowns(time_now: int) -> void:
 				cooldowns[skill_name] = next_data
 			else:
 				cooldowns[skill_name] = int(data) + pause_duration_msec
-	cooldown_pause_started_msec = -1
 
 
 func get_cooldown_remaining(skill_name: String, time_now: int, fallback_cooldown_seconds: float) -> float:

@@ -2,9 +2,10 @@
 
 Current development target: Godot **환격전**.
 
-세린 `shadow_step` (2026-09-07): 활주 반경 내 공 뒤쪽 유도는 승인된 설계 변경이며
-Python의 복귀 전용 파리티로 되돌리지 않는다. 비용/쿨다운/타격 프로파일과 범위 밖
-복귀는 유지한다. [좌표 해석 및 씰 계약](serin_whirlwind_kick_homing_contract.md).
+세린 `shadow_step` (2026-09-10, SW-C): 반경 안은 공 옆으로 9프레임 접근 후 타격,
+반경 밖 활성 공은 공 방향 전진이다. 상승/자연 착지는 제트팩이 소유한다.
+Python 복귀 전용 동작, 바닥 고정, 즉시 타격으로 되돌리지 않는다.
+[좌표·실점 방지·연계·검증 계약](serin_whirlwind_kick_homing_contract.md).
 
 The original Python/Pygame PingFighter character skill and perk system is
 frozen. Use Python-side sections in this checklist as legacy porting

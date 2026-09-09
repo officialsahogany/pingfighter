@@ -24,6 +24,8 @@ func build_frame_callbacks(owner: Object, registry: Object) -> Dictionary:
 		"update_ball": Callable(self, "_update_ball").bind(owner, registry),
 		"update_runtime_perk_resume": Callable(self, "_update_runtime_perk_resume").bind(owner, registry),
 		"update_player_control": Callable(self, "_update_player_control").bind(owner, registry),
+		"update_hitstop_effects": Callable(self, "_update_hitstop_effects").bind(owner, registry),
+		"shift_hitstop_skill_timers": Callable(self, "_shift_hitstop_skill_timers").bind(owner, registry),
 		"update_mythic_items": Callable(self, "_update_mythic_items").bind(owner, registry),
 		"reconcile_lingpet_mount_presentation": Callable(self, "_reconcile_lingpet_mount_presentation").bind(owner, registry),
 		"update_active_items": Callable(self, "_update_active_items").bind(owner, registry),
@@ -50,6 +52,20 @@ func reset_ball(owner: Object, registry: Object) -> void:
 	var health_start: int = _perf_begin(perf_logger)
 	_reset_boss_round_health(owner, registry)
 	_perf_end(perf_logger, "process.reset_ball.callback.boss_health", health_start)
+
+
+func _update_hitstop_effects(delta: float, owner: Object, registry: Object) -> void:
+	if owner != null and owner.has_method("reset_ball_interpolation"):
+		owner.reset_ball_interpolation()
+	var driver: Object = _get_instance(registry, "battle_scene_effects_update_driver")
+	if driver != null:
+		driver.update_effects(owner, registry, delta, true)
+
+
+func _shift_hitstop_skill_timers(delta: float, owner: Object, registry: Object) -> void:
+	var driver: Object = _get_skill_tooltip_driver(registry)
+	if driver != null:
+		driver.shift_hitstop_skill_timers(delta, owner, registry)
 
 
 func _update_player_control(delta: float, owner: Object, registry: Object) -> void:

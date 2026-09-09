@@ -1,5 +1,23 @@
 extends RefCounted
 
+# SW-C: 160px attack cell 4, hip/body pivot (80,112), extended boot tip
+# (131,112), alpha >= 128 at rows 108..115. Source pixels, no hot-path scan.
+const SHADOW_STEP_KICK_REACH := 51.0
+const SHADOW_STEP_WINDUP_FRAMES := 9.0 # 210px / 25px per wave frame = 8.4.
+
+
+static func shadow_step_near_ball_target(ball_pos: Vector2, kick_dir: int, paddle_size: Vector2, floor_y: float, play_left: float, play_right: float) -> Vector2:
+	var reach := SHADOW_STEP_KICK_REACH * maxf(1.0, paddle_size.x / 155.0)
+	var center := ball_pos - Vector2(float(kick_dir) * reach, 0.0)
+	center.y = clampf(center.y, paddle_size.y * 0.5, floor_y + paddle_size.y * 0.5)
+	return clamp_player_pos(center - paddle_size * 0.5, play_left, play_right, paddle_size.x)
+
+
+static func shadow_step_predicted_ball(config: Dictionary, frames: float) -> Vector2:
+	var predicted := get_ball_pos(config) + _get_vector2(config.get("ball_vel", Vector2.ZERO), Vector2.ZERO) * frames
+	var radius := float(config.get("ball_size", 28.6)) * 0.5
+	return Vector2(clampf(predicted.x, float(config.get("play_left", 0.0)) + radius, float(config.get("play_right", 760.0)) - radius), clampf(predicted.y, radius, float(config.get("height", 750.0)) - radius))
+
 const RuntimePerkProgression := preload("res://scripts/characters/runtime_perk_progression.gd")
 
 
@@ -306,11 +324,11 @@ static func ball_rect(scene: Dictionary, context: Dictionary) -> Rect2:
 # Allocation-free result: x=radius, y=eligible (0/1), z=player top-left target x,
 # w=kick direction. Radius is this dash's total distance snapshot, not travel so far.
 # 2026-09-09 homing is an intentional Python parity exception.
-static func shadow_step_lockon_target(player_pos: Vector2, dash_origin: Vector2, paddle_size: Vector2, ball_pos: Vector2, ball_velocity: Vector2, max_distance: float, play_left: float, play_right: float) -> Vector4:
+static func shadow_step_lockon_target(player_pos: Vector2, dash_origin: Vector2, paddle_size: Vector2, ball_pos: Vector2, _ball_velocity: Vector2, max_distance: float, play_left: float, play_right: float) -> Vector4:
 	var center := player_pos + paddle_size * 0.5
 	var radius := maxf(0.0, max_distance)
 	var in_range := radius > 0.0 and center.distance_squared_to(ball_pos) <= radius * radius
-	var target_center_x := ball_pos.x - signf(ball_velocity.x) * paddle_size.x * 0.5
+	var target_center_x := ball_pos.x - (1.0 if ball_pos.x >= center.x else -1.0) * SHADOW_STEP_KICK_REACH * maxf(1.0, paddle_size.x / 155.0)
 	var target := clamp_player_pos(Vector2(target_center_x - paddle_size.x * 0.5, dash_origin.y), play_left, play_right, paddle_size.x)
 	return Vector4(radius, 1.0 if in_range else 0.0, target.x, 1.0 if ball_pos.x >= center.x else -1.0)
 
