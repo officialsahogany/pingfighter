@@ -7,6 +7,7 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 const HEADLESS_LOAD_QUIT_ARG_PREFIX := "--ringpia-headless-load-quit-after="
 const HEADLESS_LOAD_QUIT_MARKER := "[ApplicationQuitCoordinator] graceful headless shutdown complete"
 const AUDIO_DRAIN_MSEC := 300
+const SAVE_DRAIN_MSEC := 4000
 
 var _quit_pending: bool = false
 var _quit_exit_code: int = 0
@@ -66,6 +67,9 @@ func _begin_shutdown_drain() -> void:
 	var tree := get_tree()
 	if tree == null:
 		return
+	var save_coordinator := _get_save_coordinator()
+	if save_coordinator != null:
+		save_coordinator.begin_shutdown(SAVE_DRAIN_MSEC)
 	_release_current_scene_if_present(tree)
 	ProjectResourceLoader.clear_caches()
 	_restart_drain_window()
@@ -111,10 +115,21 @@ func _advance_pending_quit() -> void:
 		return
 	if Time.get_ticks_msec() - _audio_drain_started_msec < AUDIO_DRAIN_MSEC:
 		return
+	if not _advance_save_drain():
+		return
 	if _post_drain_frames_remaining > 0:
 		_post_drain_frames_remaining -= 1
 		return
 	_finalize_quit()
+
+
+func _get_save_coordinator() -> Node:
+	return get_node_or_null("/root/TowerRunSaveCoordinator")
+
+
+func _advance_save_drain() -> bool:
+	var save_coordinator := _get_save_coordinator()
+	return save_coordinator == null or save_coordinator.advance_shutdown()
 
 
 func _finalize_quit() -> void:

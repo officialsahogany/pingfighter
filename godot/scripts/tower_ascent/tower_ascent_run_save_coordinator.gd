@@ -1,0 +1,252 @@
+extends Node
+
+const Job := preload("res://scripts/tower_ascent/tower_ascent_run_save_async_job.gd")
+const Codec := preload("res://scripts/tower_ascent/tower_ascent_run_save_codec.gd")
+const DEFAULT_SAVE_PATH := "user://tower_run_save.cfg"
+const DRAIN_TIMEOUT_MSEC := 4000
+
+var _save_path := DEFAULT_SAVE_PATH
+var _writer: RefCounted
+var _pending := {}
+var _pending_ready := false
+var _thread: Thread
+var _job: RefCounted
+var _generation := 0
+var _next_request_id := 0
+var _last_result := {}
+var _closing := false
+var _deadline_msec := 0
+var _drain_budget_msec := 0
+var _drain_timed_out := false
+var _timeout_logged := false
+var _retry_after_msec := 0
+var _scene: WeakRef
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_process(is_dirty())
+
+
+func set_save_path(path: String) -> bool:
+	if is_dirty() or _thread != null: return false
+	var normalized := path.strip_edges()
+	if normalized.is_empty() or normalized.begins_with("res://") or not (normalized.is_absolute_path() or normalized.begins_with("user://")):
+		return false
+	_save_path = normalized
+	_writer = null
+	_generation = 0
+	_last_result.clear()
+	_closing = false
+	_drain_timed_out = false
+	_timeout_logged = false
+	return true
+
+
+func get_save_path() -> String:
+	return _save_path
+
+
+func request_snapshot(snapshot: Dictionary, session: Dictionary, source_scene: Node = null) -> Dictionary:
+	# Empty export is a strict no-op, including counters, scheduling and dirty.
+	if snapshot.is_empty(): return {"accepted": false, "reason": "empty_snapshot", "durable": false}
+	if _closing: return {"accepted": false, "reason": "shutting_down", "durable": false}
+	var saved_session := Codec.select_session(session)
+	if saved_session.is_empty() or _has_live_reference(snapshot):
+		return {"accepted": false, "reason": "invalid_handoff", "durable": false}
+	_next_request_id += 1
+	_replace_pending({"snapshot": _copy_snapshot(snapshot), "session": saved_session, "id": _next_request_id})
+	_pending_ready = true
+	_bind_scene(source_scene)
+	# All requests in this main-thread turn coalesce before the next process pass.
+	# Only data admission/copy occurs here; encoding, semantic validation, disk
+	# access and thread joins belong to execution/completion, never this call site.
+	set_process(true)
+	return {"accepted": true, "reason": "queued_latest", "durable": false, "request_id": _next_request_id}
+
+
+func _copy_snapshot(snapshot: Dictionary) -> Dictionary:
+	return snapshot.duplicate(true)
+
+
+static func _has_live_reference(value: Variant, depth: int = 0) -> bool:
+	# duplicate(true) preserves Object references. Reject them BEFORE handoff,
+	# including typed-container script references, and bound cyclic containers.
+	if depth > 64 or typeof(value) in [TYPE_OBJECT, TYPE_CALLABLE, TYPE_SIGNAL, TYPE_RID]: return true
+	if value is Array:
+		if value.get_typed_builtin() == TYPE_OBJECT: return true
+		for entry: Variant in value:
+			if _has_live_reference(entry, depth + 1): return true
+	elif value is Dictionary:
+		if value.get_typed_key_builtin() == TYPE_OBJECT or value.get_typed_value_builtin() == TYPE_OBJECT: return true
+		for key: Variant in value:
+			if _has_live_reference(key, depth + 1) or _has_live_reference(value[key], depth + 1): return true
+	return false
+
+
+func _replace_pending(request: Dictionary) -> void:
+	_pending = request
+
+
+func is_dirty() -> bool:
+	return _thread != null or not _pending.is_empty()
+
+
+func get_generation() -> int:
+	return _generation
+
+
+func get_status() -> Dictionary:
+	return {"dirty": is_dirty(), "generation": _generation,
+		"pending_count": get_pending_count(), "active_count": get_active_count(),
+		"accepted_requests": _next_request_id, "last_result": _last_result.duplicate(true),
+		"drain_timed_out": _drain_timed_out, "timeout_logged": _timeout_logged}
+
+
+func get_pending_count() -> int:
+	return 0 if _pending.is_empty() else 1
+
+
+func get_active_count() -> int:
+	return 0 if _thread == null else 1
+
+
+func retry() -> bool:
+	if _closing or _pending.is_empty(): return false
+	_pending_ready = true
+	set_process(true)
+	return true
+
+
+func _process(_delta: float) -> void:
+	poll()
+
+
+func poll() -> void:
+	_reap_completed()
+	if not _drain_timed_out:
+		if _closing and not _pending.is_empty() and Time.get_ticks_msec() >= _retry_after_msec:
+			_pending_ready = true
+		_start_pending()
+	set_process(_thread != null or _pending_ready or (_closing and is_dirty() and not _drain_timed_out))
+
+
+func _start_pending() -> void:
+	if _thread != null or _pending.is_empty() or not _pending_ready: return
+	if _closing and Time.get_ticks_msec() >= _deadline_msec: return
+	if _writer == null:
+		_writer = Job.WriterState.new()
+		_writer.path = _save_path
+	_job = _make_job()
+	_job.writer = _writer
+	_job.snapshot = _pending.snapshot
+	_job.session = _pending.session
+	_job.request_id = int(_pending.id)
+	_pending = {}
+	_pending_ready = false
+	_thread = Thread.new()
+	var error := _thread.start(Callable(_job, "run"), Thread.PRIORITY_LOW)
+	if error != OK:
+		_thread = null
+		_accept_completion({"status": {"ok": false, "reason": "thread_start", "error": error}})
+
+
+func _make_job() -> RefCounted:
+	return Job.new()
+
+
+func _reap_completed() -> void:
+	if _thread == null or _thread.is_alive(): return
+	var result: Dictionary = _thread.wait_to_finish()
+	_thread = null
+	_accept_completion(result)
+
+
+func _accept_completion(result: Dictionary) -> void:
+	_last_result = result
+	var status: Dictionary = result.status
+	if bool(status.get("ok", false)):
+		_generation = int(status.generation)
+		print("TOWER_SAVE_DURABLE request=%d generation=%d worker_usec=%d" % [_job.request_id, _generation, int(result.get("worker_usec", 0))])
+	else:
+		if _pending.is_empty():
+			_pending = {"snapshot": _job.snapshot, "session": _job.session, "id": _job.request_id}
+			_pending_ready = false
+		_retry_after_msec = Time.get_ticks_msec() + 100
+		print("TOWER_SAVE_ASYNC_FAILURE reason=%s error=%d generation=%d dirty=true" % [status.get("reason", "unknown"), int(status.get("error", FAILED)), _generation])
+	_job = null
+
+
+func begin_shutdown(timeout_msec: int = DRAIN_TIMEOUT_MSEC) -> void:
+	if _closing: return
+	_closing = true
+	_drain_timed_out = false
+	_timeout_logged = false
+	_drain_budget_msec = maxi(timeout_msec, 0)
+	_deadline_msec = Time.get_ticks_msec() + _drain_budget_msec
+	_pending_ready = not _pending.is_empty()
+	set_process(is_dirty())
+
+
+func advance_shutdown() -> bool:
+	_reap_completed()
+	if not is_dirty(): return true
+	if _drain_timed_out: return true
+	if Time.get_ticks_msec() >= _deadline_msec:
+		_drain_timed_out = true
+		_pending_ready = false
+		if _job != null: _job.cancel()
+		_log_drain_timeout()
+		return true
+	poll()
+	return not is_dirty()
+
+
+func _log_drain_timeout() -> void:
+	_timeout_logged = true
+	print("TOWER_SAVE_DRAIN_TIMEOUT budget_msec=%d active=%d pending=%d dirty=true" % [_drain_budget_msec, get_active_count(), get_pending_count()])
+
+
+func drain_scene_exit(timeout_msec: int = DRAIN_TIMEOUT_MSEC) -> Dictionary:
+	begin_shutdown(timeout_msec)
+	while not advance_shutdown(): OS.delay_msec(1)
+	# Cancelled work cannot outlive its owner. A system call already executing is
+	# not forcibly interruptible by Godot; expose any cleanup tail, never hide it.
+	_join_cancelled_worker()
+	var result := get_status()
+	_closing = false
+	_drain_timed_out = false
+	_pending_ready = false
+	return result
+
+
+func _join_cancelled_worker() -> void:
+	if _thread == null: return
+	var started := Time.get_ticks_msec()
+	_job.cancel()
+	var result: Dictionary = _thread.wait_to_finish()
+	_thread = null
+	_accept_completion(result)
+	print("TOWER_SAVE_WORKER_REAP cleanup_msec=%d timed_out=%s active=0" % [Time.get_ticks_msec() - started, _drain_timed_out])
+
+
+func _bind_scene(source_scene: Node) -> void:
+	if source_scene == null or not source_scene.is_inside_tree(): return
+	var previous: Node = _scene.get_ref() if _scene != null else null
+	if previous == source_scene: return
+	if previous != null and previous.tree_exiting.is_connected(_on_scene_exiting):
+		previous.tree_exiting.disconnect(_on_scene_exiting)
+	_scene = weakref(source_scene)
+	source_scene.tree_exiting.connect(_on_scene_exiting, CONNECT_ONE_SHOT)
+
+
+func _on_scene_exiting() -> void:
+	_scene = null
+	# ApplicationQuitCoordinator already owns the bounded application drain.
+	if not _closing: drain_scene_exit()
+
+
+func _exit_tree() -> void:
+	if not _closing: begin_shutdown()
+	while not advance_shutdown(): OS.delay_msec(1)
+	_join_cancelled_worker()

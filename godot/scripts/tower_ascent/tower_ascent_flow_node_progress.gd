@@ -3,6 +3,7 @@ extends "res://scripts/tower_ascent/tower_ascent_flow_economy_progress.gd"
 const BattleRenderQuality := preload(
 	"res://scripts/core/battle_render_quality.gd"
 )
+const RunSaveTrigger := preload("res://scripts/tower_ascent/tower_ascent_run_save_trigger.gd")
 
 func has_soul_summoning() -> bool:
 	return (
@@ -1128,6 +1129,7 @@ func _execute_scripted_event_action(
 	action_id: String,
 	requested_resolution_id: String = ""
 ) -> Dictionary:
+	var save_before: Dictionary = _scripted_event_node.export_state()
 	var resolution_id := requested_resolution_id.strip_edges()
 	if resolution_id.is_empty():
 		resolution_id = _make_resolution_id(_current_node_id, action_id)
@@ -1148,7 +1150,12 @@ func _execute_scripted_event_action(
 			_scripted_event_node.get_modal_snapshot(_current_node_id)
 		)
 	_node_modal_state.set_status_text(_player_facing_node_status(result))
+	_request_scripted_event_autosave(save_before, result)
 	return result
+
+
+func _request_scripted_event_autosave(before: Dictionary, result: Dictionary) -> void:
+	RunSaveTrigger.after_scripted_event(self, before, result)
 
 
 func _build_taiji_elder_actions() -> Array[Dictionary]:

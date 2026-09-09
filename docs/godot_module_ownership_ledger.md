@@ -12163,6 +12163,28 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   `tests/support/tower_ascent_run_save_fixture.gd`; isolated actual disk roundtrip,
   failed I/O and retry, corruption/versions, tombstone, consumed-flag exclusion,
   non-vacuous negative legs and late-history diagnostic measurements.
+
+### 2026-09-09 — Tower autosave S2 asynchronous execution
+
+- `scripts/tower_ascent/tower_ascent_run_save_coordinator.gd`: autoload and main
+  thread request/dirty owner; one pending slot, one active Thread, completion
+  harvest, explicit retry, weak scene binding and bounded cooperative drain.
+- `scripts/tower_ascent/tower_ascent_run_save_async_job.gd`: detached plain-data
+  job, cancellation token, serial worker-only S1 writer; no live gameplay reads.
+- `scripts/tower_ascent/tower_ascent_run_save_trigger.gd`: the single scripted
+  event commit adapter. `tower_ascent_flow_node_progress.gd` calls it after all
+  wrapper postprocessing; accepted-but-unchanged and empty exports are no-ops.
+  The production descriptor catalog stays empty; the seal injects a descriptor
+  into the real event path. This is machinery proof, not S3 trigger coverage.
+- `scripts/core/application_quit_coordinator.gd`: closes save admission before
+  releasing the current scene, then waits for save completion alongside its
+  existing audio drain. Timeout is logged, work is cooperatively cancelled and
+  joined; a blocking OS I/O call can extend the reported cleanup tail.
+- Seal: `tests/tower_ascent_run_save_async_smoke.gd` and
+  `tests/support/tower_ascent_run_save_async_fixture.gd`; coalescing, dirty,
+  alias rejection, failure retry, empty exports, actual scene/quit lifecycles,
+  timeout diagnostics, reverse faults and main-thread timing.
+
 ### Batch F rev6 boot frame preparation (2026-09-09)
 
 - `scripts/core/battle_boot_frame_preparation.gd` owns the pre-frame barrier:

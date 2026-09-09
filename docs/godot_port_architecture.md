@@ -5465,6 +5465,42 @@ installation authority. No trigger, bootstrap/resume, journal, route boundary,
 perk capture or user-policy change belongs to S1. The focused disk seal is
 `tower_ascent_run_save_store_smoke.gd`; its production export fixtures inject
 private paths into both the new owner and the existing record owner.
+
+### Tower asynchronous save execution (S2, 2026-09-09)
+
+`TowerRunSaveCoordinator` is the process-lifetime Node autoload in
+`tower_ascent_run_save_coordinator.gd`. Its request API copies snapshot/session
+data on the main thread and replaces one pending slot. The next process pass
+dispatches at most one low-priority `Thread`. It joins a completed worker before
+publishing durable status or starting the next job; acceptance is not a save.
+Failed requests stay dirty and can be retried. It binds the source scene through
+a weak reference and drains on `tree_exiting`, reopening admission for the next
+scene. `ApplicationQuitCoordinator` closes admission before releasing that scene
+and advances the same drain after its existing audio wait.
+
+`tower_ascent_run_save_async_job.gd` owns the detached callable, mutex-protected
+cancellation flag and worker-only serial S1 writer state. No Flow, scene, runtime
+registry or selection singleton is passed to the worker. S1 retains codec,
+generation advancement, rename and recovery authority. The drain budget is
+4000ms; timeout is logged, retries stop and cancellation is observed at S1 I/O
+checkpoints. A running OS filesystem call cannot be forcibly interrupted by
+Godot. Teardown must still join the thread and logs any cancellation cleanup
+tail; this is a cooperative budget, not a hard deadline for a wedged kernel.
+
+Exactly one production request site exists: `_execute_scripted_event_action`
+in `tower_ascent_flow_node_progress.gd`, after actions, balances, currency FX,
+result dialogue and status have been updated. `tower_ascent_run_save_trigger.gd`
+admits accepted actions with changed event state, including `phase_advanced`
+with `applied=false`, then exports the final persistable snapshot. Empty exports
+do nothing. This route currently needs an injected descriptor in tests because
+the production scripted catalog is empty; S2 does not add an event or claim
+general player autosave coverage. Other commit triggers belong to S3.
+
+`tower_ascent_run_save_async_smoke.gd` uses the real wrapper, disk owner and quit
+pipeline with isolated paths. Its support module supplies deterministic slow
+workers and deliberately broken implementations for reverse seals. Shared-CPU
+trigger/worker timings are diagnostics (`performance_accepted=false`).
+
 ## Batch F rev6 pre-frame boot barrier
 
 `battle_boot_frame_preparation.gd` prepares the frame and warmup controllers
