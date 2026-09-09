@@ -231,7 +231,7 @@ class FakeRuntimePerkOverlayRenderer:
 	var visible_checks := 0
 	var draw_calls := 0
 
-	func has_visible_effects(_runtime_state: Object, _mythic_item_runtime: Object = null, _treasure_hunt_runtime: Object = null) -> bool:
+	func has_visible_effects(_runtime_state: Object, _mythic_item_runtime: Object = null) -> bool:
 		visible_checks += 1
 		return visible
 

@@ -71,8 +71,7 @@ static func should_draw_overlay(
 	if runtime_perk_overlay_renderer != null and runtime_perk_overlay_renderer.has_method("has_visible_effects"):
 		return bool(runtime_perk_overlay_renderer.has_visible_effects(
 			runtime_perk_state,
-			mythic_item_runtime,
-			treasure_hunt_runtime
+			mythic_item_runtime
 		))
 	return false
 
