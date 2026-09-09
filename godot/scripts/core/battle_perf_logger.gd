@@ -57,6 +57,7 @@ const BattlePerfFrameRing := preload("res://scripts/core/battle_perf_frame_ring.
 const BattlePerfProcessNodeReporter := preload("res://scripts/core/battle_perf_process_node_reporter.gd")
 const BattlePerfSpikeWindowReporter := preload("res://scripts/core/battle_perf_spike_window_reporter.gd")
 const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
+const BattlePerfLoadoutSnapshot := preload("res://scripts/core/battle_perf_loadout_snapshot.gd")
 
 var log_checked := false
 var log_enabled := false
@@ -81,6 +82,10 @@ var next_log_msec := 0
 var samples := {}
 var counters := {}
 var scene_owner: Node = null
+var loadout_entry_count := 0
+var last_loadout_capture_usec := 0
+var last_loadout_print_usec := 0
+var last_loadout_snapshot: Dictionary = {}
 var last_context: Dictionary = {}
 var jetpack_state_counts: Dictionary = {"thrust": 0, "glide": 0, "ground": 0}
 var air_strike_event_counts: Dictionary = {"hits": 0, "post_hit_frames": 0}
@@ -97,6 +102,26 @@ var _display_boot_query_count := 0
 var _display_periodic_query_count := 0
 var _display_boot_capture_usec := 0
 var _display_boot_cache_reverse := OS.get_environment(DISPLAY_BOOT_CACHE_REVERSE_ENV) == "1"
+
+
+# Entry lifecycle owns the once-only latch. Never call from maybe_log,
+# remember_context, ring arming, sample recording, _process, _physics_process,
+# or _draw. Disabled logging does not even read the registry or clock.
+func log_battle_entry_loadout(owner: Object, registry: Object) -> void:
+	if not _is_enabled():
+		return
+	var started := Time.get_ticks_usec()
+	loadout_entry_count += 1
+	last_loadout_snapshot = BattlePerfLoadoutSnapshot.build(owner, registry, loadout_entry_count)
+	var line := "[BattlePerf-Loadout] " + JSON.stringify(last_loadout_snapshot)
+	last_loadout_capture_usec = Time.get_ticks_usec() - started
+	started = Time.get_ticks_usec()
+	_emit_loadout_line(line)
+	last_loadout_print_usec = Time.get_ticks_usec() - started
+
+
+func _emit_loadout_line(line: String) -> void:
+	print(line)
 
 
 func prewarm_display_metadata(owner: Node = null) -> void:

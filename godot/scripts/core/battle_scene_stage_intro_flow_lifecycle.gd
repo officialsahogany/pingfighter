@@ -109,6 +109,10 @@ func begin_ball_spawn_intro(flow: Object, owner: Object, registry: Object, modul
 		return
 	var perf_logger: Object = _get_cached_module_or_fixture(registry, module_getter, "battle_perf_logger")
 	flow.set("_ball_spawn_intro_started", true)
+	# One snapshot after the entry latch, before the authored intro and all
+	# playable battle frames. Repeated idle callbacks cannot serialize again.
+	if perf_logger != null and perf_logger.has_method("log_battle_entry_loadout"):
+		perf_logger.log_battle_entry_loadout(owner, registry)
 	var sample_start := _perf_begin(perf_logger)
 	_stage_acquisition_cinematic(registry, module_getter)
 	_perf_end(perf_logger, "process.intro.begin_ball_spawn.acquisition_cinematic", sample_start)

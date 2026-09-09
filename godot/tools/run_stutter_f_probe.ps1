@@ -14,6 +14,11 @@ param(
     [switch]$CanonicalRing,
     [switch]$SamplesOnly,
     [switch]$MemoryTelemetry,
+    [ValidateSet('mobile','forward_plus')][string]$RenderingMethod = 'mobile',
+    [ValidateRange(320,7680)][int]$Width = 760,
+    [ValidateRange(320,4320)][int]$Height = 750,
+    [switch]$Fullscreen,
+    [switch]$M1DisplayProfile,
     [ValidateRange(0,43200)][int]$WaitSeconds = 0,
     [ValidateRange(1,1800)][int]$TimeoutSeconds = 900
 )
@@ -30,6 +35,7 @@ $environmentNames = @("APPDATA", "STUTTER_F_PROBE_OUTPUT", "STUTTER_F3_REWARD_CA
 $previousEnvironment = @{}
 $environmentNames += 'STUTTER_F1_ITEM_PREWARM_REVERSE'
 $environmentNames += 'STUTTER_F_PROBE_PRIORITY_GATE'
+$environmentNames += 'STUTTER_M1_DISPLAY_PROFILE'
 foreach ($name in $environmentNames) {
     $previousEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, "Process")
 }
@@ -113,6 +119,13 @@ try {
     $env:APPDATA = $userData
     $env:STUTTER_F_PROBE_OUTPUT = $runRoot
     $env:STUTTER_F_PROBE_PRIORITY_GATE = [string][int]($Probe -in @('battle','draw','ember_rules'))
+    $env:STUTTER_M1_DISPLAY_PROFILE = $null
+    if ($M1DisplayProfile) {
+        if ($Probe -ne 'battle') { throw 'M1 display contract requires the battle probe' }
+        $env:STUTTER_M1_DISPLAY_PROFILE = @{renderer=$RenderingMethod;width=$Width;height=$Height;fullscreen=[bool]$Fullscreen;screen=0;vsync='off'} | ConvertTo-Json -Compress
+    } elseif ($RenderingMethod -ne 'mobile' -or $Width -ne 760 -or $Height -ne 750 -or $Fullscreen) {
+        throw 'Non-default display arguments require M1DisplayProfile (post-boot verification)'
+    }
     $env:STUTTER_F3_REWARD_CACHE_REVERSE = [string][int]$RewardCacheReverse.IsPresent
     $env:STUTTER_F4_LINGPET_TRANSITION_PREWARM_REVERSE = [string][int]$CompanionPrewarmReverse.IsPresent
     $env:STUTTER_F1_ITEM_PREWARM_REVERSE = [string][int]$ItemPrewarmReverse.IsPresent
@@ -141,7 +154,8 @@ try {
     }
     $env:PINGFIGHTER_BATTLE_PERF_INTERVAL_SEC = "2"
     $logPath = Join-Path $runRoot "godot.log"
-    $arguments = @("--path", $ProjectPath, "--windowed", "--resolution", "760x750", "--rendering-method", "mobile", "--rendering-driver", "vulkan", "--log-file", $logPath, "-s", $scriptPath, "--") + $ProbeArguments
+    $windowArgument = if ($Fullscreen) { '--fullscreen' } else { '--windowed' }
+    $arguments = @("--path", $ProjectPath, $windowArgument, "--resolution", ('{0}x{1}' -f $Width,$Height), "--rendering-method", $RenderingMethod, "--rendering-driver", "vulkan", "--log-file", $logPath, "-s", $scriptPath, "--") + $ProbeArguments
     if ($VerboseEngine) { $arguments = @('--verbose') + $arguments }
     $metadata = [ordered]@{
         schema=1; probe=$Probe; arguments=$ProbeArguments; project=$ProjectPath
@@ -150,6 +164,8 @@ try {
         source_sha256=(Get-FileHash -LiteralPath $sourcePath -Algorithm SHA256).Hash
         wrapper_sha256=(Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash
         acceptance='diagnostic_only'
+        m1_display_profile=[bool]$M1DisplayProfile
+        requested_display=@{renderer=$RenderingMethod;width=$Width;height=$Height;fullscreen=[bool]$Fullscreen;screen=0;vsync=$(if($M1DisplayProfile){'off'}else{'unchanged'})}
         verbose_engine=[bool]$VerboseEngine
         canonical_windows=[bool]$Canonical
         canonical_ring=[bool]$CanonicalRing

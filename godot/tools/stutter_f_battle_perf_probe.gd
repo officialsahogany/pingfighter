@@ -362,7 +362,13 @@ func _run() -> void:
 	# any measured operation. The reverse option retains the original fixture.
 	_result["window_before_measurement"] = [root.size.x, root.size.y]
 	_result["native_window_size"] = _native_window_size
-	if not _native_window_size:
+	if not OS.get_environment("STUTTER_M1_DISPLAY_PROFILE").is_empty():
+		var display_contract: Dictionary = await preload("res://tools/stutter_m1_display_profile.gd").apply(self, _scene)
+		_result["m1_display"] = display_contract
+		if not bool(display_contract.get("ok", false)):
+			_finish("M1 display contract failed: " + str(display_contract.get("reason", "unknown")), false)
+			return
+	elif not _native_window_size:
 		root.size = Vector2i(760, 750)
 		await process_frame
 		await process_frame
@@ -372,6 +378,16 @@ func _run() -> void:
 			_finish("760x750 measurement window unavailable", false)
 			return
 	_result["measurement_window"] = [root.size.x, root.size.y]
+	if not OS.get_environment("STUTTER_M1_DISPLAY_PROFILE").is_empty():
+		_result["m1_loadout_before"] = {
+			"entries": _logger.loadout_entry_count,
+			"capture_usec": _logger.last_loadout_capture_usec,
+			"print_usec": _logger.last_loadout_print_usec,
+			"snapshot": _logger.last_loadout_snapshot.duplicate(true),
+		}
+		if _logger.loadout_entry_count != 1 or not bool(_logger.last_loadout_snapshot.get("complete", false)):
+			_finish("M1 entry snapshot missing, incomplete, or repeated before steady battle", false)
+			return
 	var input_cache_before_measurement: Dictionary = {}
 	for key in input_cache:
 		input_cache_before_measurement[key] = _registry.get_cached_instance(key) != null
@@ -959,6 +975,11 @@ func _measure_steady() -> void:
 		await process_frame
 	_result["duration_sec"] = _seconds
 	_result["serve_pulses"] = serve_pulses
+	if not OS.get_environment("STUTTER_M1_DISPLAY_PROFILE").is_empty():
+		_result["m1_loadout_after_entries"] = _logger.loadout_entry_count
+		if _logger.loadout_entry_count != int(_result["m1_loadout_before"]["entries"]):
+			_finish("M1 loadout serialization entered measured steady frames", false)
+			return
 	_result["fixture"] = "smasher default loadout repeated serve; score reset before match end"
 	if _canonical:
 		_result["measurement_end_usec"] = Time.get_ticks_usec()
@@ -1071,9 +1092,15 @@ func _finish(reason: String, accepted: bool) -> void:
 	if accepted and not _result.has("capture"):
 		# Capture after measured samples/ring are frozen; PNG I/O is not gameplay.
 		_result["capture"] = _save_capture("final.png")
+	var capture_size_matches := _native_window_size or bool(_result.get("capture", {}).get("exact_760x750", false))
+	if _result.has("m1_display"):
+		capture_size_matches = (
+			bool(_result["m1_display"].get("ok", false))
+			and _result.get("capture", {}).get("size", []) == _result["m1_display"].get("framebuffer_size", [])
+		)
 	if accepted and (
 		not bool(_result.get("capture", {}).get("captured", false))
-		or (not _native_window_size and not bool(_result["capture"].get("exact_760x750", false)))
+		or not capture_size_matches
 	):
 		accepted = false
 		reason = "required measurement capture unavailable or wrong size"

@@ -1,0 +1,219 @@
+{
+  "schema": 1,
+  "source": "D:\\tmp\\stutter_audit_0902\\live_play_20260909_full\\godot.log",
+  "source_sha256": "79f5b3f3783911040a3a989c6a1096cd5417aab218942beeafc0f707b45c6562",
+  "source_bytes": 19869959,
+  "line_count": 4978,
+  "tag_counts": {
+    "BattlePerf-Boundary": 841,
+    "BattlePerf-Gap": 841,
+    "BattlePerf-Physics": 841,
+    "BattlePerf-Samples": 841,
+    "BattlePerf-SpikeWindow": 765,
+    "BattlePerf-Spikes": 799,
+    "BootWarmup-Slice": 20,
+    "TowerAscent": 1
+  },
+  "renderer_headers": [
+    {
+      "line": 2,
+      "text": "Vulkan 1.4.325 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070"
+    }
+  ],
+  "display_profiles": [
+    {
+      "first_line": 5,
+      "window_count": 15,
+      "size": null,
+      "window": "unknown",
+      "vsync": "unknown",
+      "max_fps": 72,
+      "physics_ticks_per_second": 72
+    },
+    {
+      "first_line": 101,
+      "window_count": 826,
+      "size": [
+        3840,
+        2160
+      ],
+      "window": "fullscreen",
+      "vsync": "off",
+      "max_fps": 72,
+      "physics_ticks_per_second": 72
+    }
+  ],
+  "serialized_json_candidates": [],
+  "unfiltered_stage_statistics": [
+    {
+      "stage": 1,
+      "sample_windows": 138,
+      "labels": {
+        "draw.scene.playfield": {
+          "windows": 115,
+          "calls": 14971,
+          "max_window_mean_usec": 5691.4,
+          "max_window_mean_line": 269,
+          "max_call_usec": 35160,
+          "weighted_mean_usec": 2658.9619330706023
+        },
+        "physics.update_driver.flow_update": {
+          "windows": 82,
+          "calls": 11288,
+          "max_window_mean_usec": 6025.3,
+          "max_window_mean_line": 257,
+          "max_call_usec": 123331,
+          "weighted_mean_usec": 2858.557707299788
+        }
+      }
+    },
+    {
+      "stage": 2,
+      "sample_windows": 109,
+      "labels": {
+        "draw.scene.playfield": {
+          "windows": 107,
+          "calls": 14453,
+          "max_window_mean_usec": 3955.2,
+          "max_window_mean_line": 1229,
+          "max_call_usec": 7313,
+          "weighted_mean_usec": 2682.6131114647483
+        },
+        "physics.update_driver.flow_update": {
+          "windows": 71,
+          "calls": 9655,
+          "max_window_mean_usec": 4045.7,
+          "max_window_mean_line": 1002,
+          "max_call_usec": 44202,
+          "weighted_mean_usec": 2673.7696219575346
+        }
+      }
+    },
+    {
+      "stage": 3,
+      "sample_windows": 160,
+      "labels": {
+        "draw.scene.playfield": {
+          "windows": 158,
+          "calls": 20016,
+          "max_window_mean_usec": 6048.7,
+          "max_window_mean_line": 1935,
+          "max_call_usec": 9495,
+          "weighted_mean_usec": 3371.290702438049
+        },
+        "physics.update_driver.flow_update": {
+          "windows": 124,
+          "calls": 17208,
+          "max_window_mean_usec": 3957.9,
+          "max_window_mean_line": 1875,
+          "max_call_usec": 42374,
+          "weighted_mean_usec": 2372.159228265923
+        }
+      }
+    },
+    {
+      "stage": 4,
+      "sample_windows": 152,
+      "labels": {
+        "draw.scene.playfield": {
+          "windows": 149,
+          "calls": 17143,
+          "max_window_mean_usec": 4433.2,
+          "max_window_mean_line": 2527,
+          "max_call_usec": 8139,
+          "weighted_mean_usec": 2869.9114390713385
+        },
+        "physics.update_driver.flow_update": {
+          "windows": 126,
+          "calls": 17790,
+          "max_window_mean_usec": 4925.8,
+          "max_window_mean_line": 2509,
+          "max_call_usec": 30051,
+          "weighted_mean_usec": 1867.232917369309
+        }
+      }
+    },
+    {
+      "stage": 5,
+      "sample_windows": 111,
+      "labels": {
+        "draw.scene.playfield": {
+          "windows": 109,
+          "calls": 12941,
+          "max_window_mean_usec": 5543.0,
+          "max_window_mean_line": 3588,
+          "max_call_usec": 7266,
+          "weighted_mean_usec": 2373.159948999305
+        },
+        "physics.update_driver.flow_update": {
+          "windows": 63,
+          "calls": 8426,
+          "max_window_mean_usec": 5030.1,
+          "max_window_mean_line": 3678,
+          "max_call_usec": 30157,
+          "weighted_mean_usec": 3122.0935437930216
+        }
+      }
+    },
+    {
+      "stage": 6,
+      "sample_windows": 79,
+      "labels": {
+        "draw.scene.playfield": {
+          "windows": 77,
+          "calls": 8806,
+          "max_window_mean_usec": 4448.2,
+          "max_window_mean_line": 4128,
+          "max_call_usec": 8927,
+          "weighted_mean_usec": 2710.7179196002735
+        },
+        "physics.update_driver.flow_update": {
+          "windows": 49,
+          "calls": 6679,
+          "max_window_mean_usec": 5729.9,
+          "max_window_mean_line": 4128,
+          "max_call_usec": 37785,
+          "weighted_mean_usec": 3926.1797424764186
+        }
+      }
+    },
+    {
+      "stage": 7,
+      "sample_windows": 92,
+      "labels": {
+        "draw.scene.playfield": {
+          "windows": 89,
+          "calls": 11011,
+          "max_window_mean_usec": 4088.5,
+          "max_window_mean_line": 4702,
+          "max_call_usec": 7653,
+          "weighted_mean_usec": 2027.443883389338
+        },
+        "physics.update_driver.flow_update": {
+          "windows": 56,
+          "calls": 7598,
+          "max_window_mean_usec": 5907.0,
+          "max_window_mean_line": 4702,
+          "max_call_usec": 39983,
+          "weighted_mean_usec": 3465.838207423007
+        }
+      }
+    }
+  ],
+  "statistic_population": "all logged windows; meta and external contention NOT excluded",
+  "acceptance": "not_evaluated",
+  "missing_evidence": [
+    "stage-specific owned/equipped item IDs, rolls and slot state",
+    "perk IDs/levels, fusion records and cumulative growth",
+    "guardian loadout, active/passive skills and equipped player skills",
+    "rally/input/skill replay or representative stimulus",
+    "per-frame ring and same-frame game state",
+    "exact live battle-window inclusion list and external-contention exclusion ranges"
+  ],
+  "notes": [
+    "JSON candidates need semantic review; their presence is not a valid fixture.",
+    "Window maxima do not reveal which frame or holding caused a spike.",
+    "Unfiltered means and max_window_mean are diagnostics, not the handoff's 379-window baseline.",
+    "Zero JSON candidates plus the tag inventory disproves extraction of a JSON loadout from this log."
+  ]
+}
