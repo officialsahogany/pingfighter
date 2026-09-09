@@ -675,6 +675,7 @@ func _run() -> void:
 	_verify_vision_purchase_and_continue_burn_semantics()
 	_verify_full_slot_vision_swap_confirm_and_cancel()
 	_verify_production_flow_transactions_and_burn_snapshot()
+	_verify_dowsing_bonus_slot_fusion_route()
 	_verify_victory_highlight_reward_pick_route_sequence()
 	_verify_f9_debug_path_still_enters_reward_pick()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
@@ -3162,6 +3163,110 @@ func _vision_offer(vision_id: String) -> Dictionary:
 			_card("supreme", "supreme_filler", 99),
 		],
 	}
+
+
+func _verify_dowsing_bonus_slot_fusion_route() -> void:
+	# 다우징 고글 보너스 카드는 기본 4장 뒤 슬롯 4 로 붙는다. 경제 플로우의
+	# 슬롯 상한이 리터럴 4 였을 때 그 자리의 카드는 종류를 가리지 않고
+	# invalid_reward_pick_slot 으로 거절됐다. 여기서는 성공 콜백 대리가 아니라
+	# 실제 합일 진입 경로(_purchase -> _grant_choice -> 합일 모달)를
+	# 생산 TowerAscentFlowOwner 위에서 슬롯 4 로 구동한다.
+	var runtime := FakeRuntimeState.new()
+	var flow := TowerAscentFlowOwner.new()
+	_expect(flow.prepare_vertical_slice_combat(FakeOwner.new(), {
+		"run_id": "reward-pick-dowsing-bonus-slot",
+		"current_stage": 1,
+		"map_seed": 921,
+		"run_state": {"muhon": 20, "gold": 0, "chance_gems": 3},
+	}), "다우징 보너스 슬롯 픽스처가 생산 플로우를 준비해야 한다")
+	var registry := _build_registry(runtime, FakeSkillConfig.new(), flow)
+	registry.instances["runtime_perk_overlay_renderer"] = FakeCardRenderer.new()
+	registry.instances["runtime_perk_icon_renderer"] = FakeIconRenderer.new()
+	var bonus_index := TowerRewardPickOfferBuilder.CARD_COUNT
+	var bonus_fusion := _card("fusion", "fusion_dowsing_bonus", 3)
+	bonus_fusion["is_dowsing_goggles_bonus"] = true
+	bonus_fusion["offer_lane"] = "dowsing_bonus"
+	var offer_builder := FakeOfferBuilder.new()
+	offer_builder.offer = {
+		"accepted": true,
+		"boss_slot_id": "floor_01_dalji",
+		"vision_unlock_id": "",
+		"dowsing_bonus_card_count": 1,
+		"dowsing_bonus_card_index": bonus_index,
+		"choices": [
+			_card("mugong", "mugong_slot_zero", 2),
+			_card("mugong", "mugong_slot_one", 2),
+			_card("mugong", "mugong_slot_two", 2),
+			_card("mugong", "mugong_slot_three", 2),
+			bonus_fusion,
+		],
+	}
+	var state := TowerRewardPickState.new()
+	state.set("_offer_builder", offer_builder)
+	_expect(
+		state.start(FakeOwner.new(), registry, Callable(self, "_on_finish")),
+		"다섯 장 보드(기본 4 + 다우징 보너스 1)가 생산 레지스트리에서 시작해야 한다"
+	)
+	state.update(1.0)
+	_expect(
+		state.choices.size() == bonus_index + 1,
+		"다우징 보너스 보드는 슬롯 %d 까지 실제로 존재해야 한다" % bonus_index
+	)
+	var muhon_before := int(flow.get_run_state_snapshot().get("muhon", -1))
+	state.call("_purchase", bonus_index)
+	var muhon_after := int(flow.get_run_state_snapshot().get("muhon", -1))
+	_expect(
+		runtime.fusion_active,
+		"슬롯 %d 의 합일 카드는 실제 합일 모달 진입까지 도달해야 한다" % bonus_index
+	)
+	_expect(
+		bool(state.spent_flags[bonus_index]) and muhon_after < muhon_before,
+		"슬롯 %d 합일 구매는 소비 표시와 무혼 차감을 남겨야 한다" % bonus_index
+	)
+	var history: Array = flow.get_reward_pick_history()
+	var last_record: Dictionary = history[history.size() - 1] if not history.is_empty() else {}
+	_expect(
+		int(last_record.get("slot_index", -1)) == bonus_index
+		and str(last_record.get("choice_kind", "")) == "fusion",
+		"생산 보상 이력이 슬롯 %d 합일 구매를 기록해야 한다" % bonus_index
+	)
+	_expect(
+		str(state.get("_status_text")) != "invalid_reward_pick_slot",
+		"슬롯 %d 구매는 invalid_reward_pick_slot 실패 래치를 남기지 않아야 한다" % bonus_index
+	)
+
+	# 역방향 레그: 상한을 넓혔어도 보너스 슬롯을 넘어선 인덱스와 음수는
+	# 계속 거절되어야 한다.
+	_effect_calls = 0
+	var beyond := flow.apply_reward_pick_purchase(
+		bonus_index + 1,
+		_card("mugong", "mugong_out_of_range", 2),
+		2,
+		Callable(self, "_accept_effect")
+	)
+	_expect(
+		not bool(beyond.get("accepted", true))
+		and str(beyond.get("reason", "")) == "invalid_reward_pick_slot"
+		and _effect_calls == 0,
+		"보너스 슬롯을 넘어선 인덱스는 계속 invalid_reward_pick_slot 이어야 한다"
+	)
+	var negative := flow.apply_reward_pick_purchase(
+		-1,
+		_card("mugong", "mugong_negative", 2),
+		2,
+		Callable(self, "_accept_effect")
+	)
+	_expect(
+		not bool(negative.get("accepted", true))
+		and str(negative.get("reason", "")) == "invalid_reward_pick_slot"
+		and _effect_calls == 0,
+		"음수 슬롯은 계속 invalid_reward_pick_slot 이어야 한다"
+	)
+	print("tower_reward_pick_smoke: dowsing_bonus_slot=%d fusion_modal=%s debit=%d" % [
+		bonus_index,
+		str(runtime.fusion_active),
+		muhon_before - muhon_after,
+	])
 
 
 func _card(kind: String, choice_id: String, cost: int) -> Dictionary:
