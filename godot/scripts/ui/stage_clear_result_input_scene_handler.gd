@@ -11,6 +11,10 @@ const StageClearResultScrollSceneHandler := preload("res://scripts/ui/stage_clea
 static func handle_result_input(scene: Control, event: InputEvent, dalji_click_dialogue_duration: float) -> bool:
 	if scene == null:
 		return false
+	# A focused result Control sees keys before _unhandled_input. Let M reach
+	# BattleSceneInputController, which owns preview eligibility and consumption.
+	if event is InputEventKey and (event.keycode == KEY_M or event.physical_keycode == KEY_M):
+		return false
 	var result: Dictionary = StageClearResultInputRouter.get_result_input_route(
 		event,
 		get_input_router_context(scene)

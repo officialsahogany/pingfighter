@@ -369,6 +369,8 @@ func _handle_victory_loot_input(
 		and bool(loot_state.is_reward_pick_external_modal_active())
 	):
 		return false
+	if _tower_map_overlay_input_router.handle_read_only_preview_shortcut(event, owner, registry):
+		return true
 	if loot_state.has_method("handle_input"):
 		loot_state.handle_input(
 			event,

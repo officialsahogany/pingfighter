@@ -19,6 +19,62 @@ const ProjectResourceLoader := preload(
 var _pending_reward_previews := 0
 
 
+class ObservedRewardPick:
+	extends "res://scripts/tower_ascent/tower_reward_pick_state.gd"
+
+	var purchases: Array[int] = []
+	var finishes := 0
+
+	func _purchase(index: int, _view_size: Vector2 = VIEW_SIZE) -> void:
+		purchases.append(index)
+
+	func _finish() -> void:
+		finishes += 1
+
+
+class ObservedVictoryLoot:
+	extends "res://scripts/core/victory_loot_phase_state.gd"
+
+	var input_calls := 0
+	var external_modal := false
+
+	func handle_input(event: InputEvent, view_size: Vector2 = Vector2(760, 750)) -> bool:
+		input_calls += 1
+		return super.handle_input(event, view_size)
+
+	func is_reward_pick_external_modal_active() -> bool:
+		return external_modal
+
+	func update(_delta: float) -> void:
+		pass
+
+
+class ObservedResultScreen:
+	extends "res://scripts/core/stage_clear_result_screen.gd"
+
+	var keys: Array[int] = []
+	var scroll_position := 137.0
+	var update_calls := 0
+
+	func update(_delta: float) -> void:
+		update_calls += 1
+
+	func handle_input(event: InputEvent, _owner: Object, _registry: Object, _view_size: Vector2) -> bool:
+		if event is InputEventKey:
+			keys.append(event.keycode)
+		return true
+
+
+class CombatTickProbe:
+	extends RefCounted
+
+	var ticks := 0
+
+	func update(_delta: float) -> void:
+		ticks += 1
+
+
+
 class ObservedFloorReveal:
 	extends "res://scripts/tower_ascent/tower_ascent_floor_reveal_state.gd"
 
@@ -183,6 +239,13 @@ func _run() -> void:
 	_verify_flag_off_is_inert_and_does_not_instantiate()
 	_verify_active_route_flow_borrows_modal_lifecycle()
 	_verify_reward_choice_read_only_map_borrows_modal_lifecycle()
+	_verify_terminal_preview_routing(false)
+	_verify_terminal_preview_routing(true)
+	if not _failures.is_empty():
+		for failure in _failures:
+			push_error(failure)
+		quit(1)
+		return
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	ProjectResourceLoader.clear_caches()
 	await super._run()
@@ -190,6 +253,14 @@ func _run() -> void:
 
 func _prepare_main_scene() -> void:
 	await super._prepare_main_scene()
+	# This fixture disables _process, so explicitly drain the same production
+	# preparation pump that materializes the frame owner before input/drawing.
+	var preparation: Object = _main.get("_boot_frame_preparation")
+	for _prepare_step in range(1200):
+		if preparation.step(_registry):
+			break
+		await process_frame
+	_expect(bool(preparation.get("finished")), "production boot frame preparation must finish")
 	_flow.set("_floor_reveal_state", ObservedFloorReveal.new())
 
 
@@ -402,6 +473,122 @@ func _verify_reward_choice_read_only_map_borrows_modal_lifecycle() -> void:
 	flow.get("_route_arrival_flash_state").begin("reward-flash-guard")
 	_expect(not flow.open_runtime_perk_choice_map_preview(owner, registry), "read-only preview must retain the active route-arrival flash guard")
 	flow.call("_reset_runtime_state")
+
+
+func _verify_terminal_preview_routing(result_mode: bool) -> void:
+	var failures_before := _failures.size()
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
+	var label := "result" if result_mode else "victory_reward"
+	var owner := FakeOwner.new()
+	var flow := TowerAscentFlowOwner.new()
+	var runtime := FakeRuntimePerkState.new()
+	var loot := ObservedVictoryLoot.new()
+	var pick := ObservedRewardPick.new()
+	pick.active = true
+	pick.choices = [{"id": "one"}, {"id": "two"}, {"id": "three"}]
+	pick.spent_flags = [true, false, false]
+	pick.selected_index = 1
+	loot.set("_reward_pick_state", pick)
+	loot.active = not result_mode
+	var result_screen := ObservedResultScreen.new()
+	result_screen.active = result_mode
+	var result_control := Control.new()
+	result_screen.set("_scene_node", result_control)
+	var registry := FakeRegistry.new()
+	registry.instances = {
+		"tower_ascent_flow_owner": flow, "runtime_perk_state": runtime,
+		"victory_loot_phase_state": loot, "stage_clear_result_screen": result_screen,
+	}
+	var holder := _combat_holder()
+	holder.modules.merge(registry.instances)
+	_expect(flow.prepare_vertical_slice_combat(owner, {"registry": registry}), label + " graph must prepare")
+	var reveal: Object = flow.get("_floor_reveal_state")
+	_expect(reveal.begin_if_needed(2, 1), label + " pending fixture must arm")
+	_expect(not flow.open_map_overlay(owner, registry), label + " pending must still reject interactive open")
+	var before: Dictionary = flow.export_snapshot()
+	var spent_before := pick.spent_flags.duplicate()
+	for close_key in [KEY_M, KEY_ESCAPE]:
+		_verify_terminal_freeze(result_mode, owner, registry, holder, label + " before")
+		_send_key(KEY_M, owner, registry, holder)
+		_expect(flow.is_map_overlay_active() and flow.is_map_overlay_read_only(), label + " M must open read-only via production input controller")
+		if result_mode:
+			var idle := preload("res://scripts/core/battle_terminal_overlay_idle_coordinator.gd").new()
+			var draw := preload("res://scripts/core/battle_terminal_overlay_draw_presenter.gd").new()
+			_expect(idle.process_idle(STEP, owner, registry, Callable(holder, "get_module")), "result preview idle remains terminal-owned")
+			_expect(result_screen.update_calls == 0 and not result_control.visible, "result preview must suspend scene display and scroll updates")
+			_expect(not draw.draw_result_if_active(null, owner, registry, Callable(holder, "get_module"), Vector2(760, 750)), "result preview must reach the existing fullscreen map draw path")
+			_expect(not preload("res://scripts/ui/stage_clear_result_input_scene_handler.gd").handle_result_input(result_control, _key_event(KEY_M), 0.0), "focused result GUI must let M reach the production controller")
+		_expect(loot.input_calls == 0 and result_screen.keys.is_empty(), label + " opening M must not reach the underlying screen")
+		_verify_terminal_freeze(result_mode, owner, registry, holder, label + " open")
+		_send_key(KEY_RIGHT, owner, registry, holder)
+		_send_key(KEY_ENTER, owner, registry, holder)
+		_expect(pick.selected_index == 1 and pick.purchases.is_empty() and result_screen.keys.is_empty(), label + " preview must own non-M input while open")
+		_send_key(close_key, owner, registry, holder)
+		_expect(not flow.is_map_overlay_active(), label + " M/ESC must close preview")
+		if result_mode:
+			var idle := preload("res://scripts/core/battle_terminal_overlay_idle_coordinator.gd").new()
+			for _frame_index in range(90):
+				if not flow.is_read_only_map_preview_visible():
+					break
+				idle.process_idle(STEP, owner, registry, Callable(holder, "get_module"))
+			_expect(not flow.is_read_only_map_preview_visible() and result_control.visible, "terminal idle must finish map close and restore the original result Control")
+			_expect(result_screen.update_calls == 0, "result updates stay frozen through the final closing frame")
+		flow.call("_finish_map_overlay_close")
+		_verify_terminal_freeze(result_mode, owner, registry, holder, label + " closed")
+		_expect(pick.selected_index == 1 and pick.spent_flags == spent_before and pick.purchases.is_empty(), label + " close must preserve card selection and purchase history")
+		_expect(result_screen.active == result_mode and result_screen.scroll_position == 137.0 and result_screen.keys.is_empty(), label + " close must preserve result state")
+		_expect(flow.export_snapshot() == before and reveal.is_pending(), label + " preview must preserve run, RNG and pending reveal")
+	_expect(runtime.capture_calls == 0 and runtime.pause_calls == 0 and runtime.resume_calls == 0 and runtime.arm_calls == 0, label + " borrowed lifecycle must call all four GRT-058 hooks zero times")
+	for key in [KEY_LEFT, KEY_RIGHT, KEY_ENTER, KEY_SPACE]:
+		_send_key(key, owner, registry, holder)
+		_expect(not flow.is_map_overlay_active(), label + " normal screen keys must not open map")
+	if result_mode:
+		_expect(result_screen.keys == [KEY_LEFT, KEY_RIGHT, KEY_ENTER, KEY_SPACE], "result must receive all existing normal keys in order")
+	else:
+		_expect(loot.input_calls == 4 and pick.selected_index == 1 and pick.purchases == [1] and pick.finishes == 1, "reward must retain real left/right/enter/space routing")
+	var input_count := result_screen.keys.size() if result_mode else loot.input_calls
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(false)
+	_send_key(KEY_M, owner, registry, holder)
+	_expect(not flow.is_map_overlay_active(), label + " flag off must decline preview")
+	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
+	registry.instances.erase("tower_ascent_flow_owner")
+	holder.modules.erase("tower_ascent_flow_owner")
+	_send_key(KEY_M, owner, registry, holder)
+	_expect(not flow.is_map_overlay_active(), label + " missing flow must decline preview")
+	registry.instances["tower_ascent_flow_owner"] = flow
+	holder.modules["tower_ascent_flow_owner"] = flow
+	var modal_key := "stage_clear_result_screen" if result_mode else "victory_loot_phase_state"
+	registry.instances.erase(modal_key)
+	_send_key(KEY_M, owner, registry, holder)
+	_expect(not flow.is_map_overlay_active(), label + " missing authoritative modal contract must decline preview")
+	var after_count := result_screen.keys.size() if result_mode else loot.input_calls
+	_expect(after_count == input_count + 3, label + " unavailable M must remain consumed by its original screen")
+	if not result_mode:
+		registry.instances[modal_key] = loot
+		loot.external_modal = true
+		_send_key(KEY_M, owner, registry, holder)
+		_expect(not flow.is_map_overlay_active() and loot.input_calls == after_count, "external reward modal must retain priority")
+	flow.call("_reset_runtime_state")
+	loot.set("_reward_pick_state", null)
+	result_screen.set("_scene_node", null)
+	result_control.free()
+	print("[TerminalMapPreview] screen=%s passed=%s production_input=true freeze_checks=6 lifecycle_hooks=%s" % [label, _failures.size() == failures_before, [runtime.capture_calls, runtime.pause_calls, runtime.resume_calls, runtime.arm_calls]])
+
+
+func _verify_terminal_freeze(result_mode: bool, owner: Object, registry: FakeRegistry, holder: ModuleHolder, label: String) -> void:
+	if result_mode:
+		var gate := preload("res://scripts/core/battle_physics_gate_coordinator.gd").new()
+		var ready := func() -> bool: return true
+		var callbacks := {"is_battle_initialized": ready, "is_stage_landing_intro_started": ready}
+		_expect(gate.should_block(STEP, owner, registry, Callable(holder, "get_module"), callbacks, null), label + " result physics gate must block")
+	else:
+		var frame_flow := preload("res://scripts/core/battle_frame_flow_controller.gd").new()
+		var probe := CombatTickProbe.new()
+		var callbacks: Dictionary = {}
+		for key in ["update_player_control", "update_ball", "update_boss_ai", "update_lingpet", "update_active_items", "update_effects"]:
+			callbacks[key] = Callable(probe, "update")
+		frame_flow.update(STEP, registry.instances, callbacks)
+		_expect(probe.ticks == 0, label + " reward freeze must block every combat callback")
 
 
 func _combat_holder() -> ModuleHolder:

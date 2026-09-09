@@ -35,15 +35,23 @@ func handle_runtime_perk_choice_preview_shortcut(
 	owner: Object,
 	registry: Object
 ) -> bool:
+	return handle_read_only_preview_shortcut(event, owner, registry)
+
+
+func handle_read_only_preview_shortcut(
+	event: InputEvent,
+	owner: Object,
+	registry: Object
+) -> bool:
 	if not _is_map_toggle_event(event):
 		return false
 	if not TowerAscentFeatureFlags.is_vertical_slice_enabled():
 		return false
 	var flow_owner := _get_instance(registry, "tower_ascent_flow_owner")
-	if flow_owner == null or not flow_owner.has_method("open_runtime_perk_choice_map_preview"):
+	if flow_owner == null or not flow_owner.has_method("open_read_only_map_preview"):
 		return false
 	var opened := bool(flow_owner.call(
-		"open_runtime_perk_choice_map_preview",
+		"open_read_only_map_preview",
 		owner,
 		registry,
 		{"current_stage": _get_owner_int(owner, "current_stage", 1)}

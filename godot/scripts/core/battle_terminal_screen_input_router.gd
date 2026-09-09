@@ -1,5 +1,11 @@
 extends RefCounted
 
+const BattleTowerMapOverlayInputRouter := preload(
+	"res://scripts/core/battle_tower_map_overlay_input_router.gd"
+)
+
+var _tower_map_overlay_input_router := BattleTowerMapOverlayInputRouter.new()
+
 
 func handle_input(
 	event: InputEvent,
@@ -62,6 +68,8 @@ func _handle_stage_clear_result(
 			overlay_input.handle_input(event, owner, registry, module_getter, {})
 		_queue_redraw(owner)
 		_mark_handled(owner)
+		return true
+	if _tower_map_overlay_input_router.handle_read_only_preview_shortcut(event, owner, registry):
 		return true
 	if result_screen.has_method("handle_input"):
 		result_screen.handle_input(event, owner, registry, _get_view_size(owner))

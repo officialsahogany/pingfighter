@@ -12177,3 +12177,21 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   Registry teardown retains worker join ownership. `stutter_f6_boot_owners_smoke`
   checks real preparation, RNG preservation, repeat identity and cold peek, with
   separate frame/intro/resource reverse fixtures.
+
+### Victory reward/result read-only map preview (2026-09-09)
+
+- `battle_scene_input_controller` retains victory-loot input precedence;
+  `battle_terminal_screen_input_router` retains stage-clear input precedence.
+  Both delegate M to `battle_tower_map_overlay_input_router` before consumption.
+- `tower_ascent_flow_map_overlay_runtime` owns shared modal eligibility and the
+  existing read-only open/close/fade path. It borrows rather than enters the
+  underlying modal lifecycle; no gameplay RNG or floor-reveal rule changes.
+- `stage_clear_result_input_scene_handler` lets the focused Control's M reach
+  the input controller. `battle_terminal_overlay_idle_coordinator` owns map-only
+  idle ticks during result previews; `battle_terminal_overlay_draw_presenter`
+  delegates rendering to the existing fullscreen-map pass while suspended.
+- `stage_clear_result_screen` owns temporary retained-scene visibility/focus
+  preservation and reset cleanup. Its active flag and physics freeze stay set.
+- Existing `tower_ascent_map_overlay_input_smoke` owns input, selection/history,
+  result suspension, physics and lifecycle evidence; the Vulkan QA wrapper is
+  `tools/run_victory_reward_result_map_preview_visual_qa.ps1` (both resolutions).

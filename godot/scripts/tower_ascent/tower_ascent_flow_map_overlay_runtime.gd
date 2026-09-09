@@ -16,6 +16,19 @@ func open_runtime_perk_choice_map_preview(
 ) -> bool:
 	if not _is_runtime_perk_choice_active(registry):
 		return false
+	return open_read_only_map_preview(owner, registry, context)
+
+
+func open_read_only_map_preview(
+	owner: Object,
+	registry: Object,
+	context: Dictionary = {}
+) -> bool:
+	if not _is_read_only_preview_modal_active(registry):
+		return false
+	# GRT-058: the underlying choice/reward/result retains its freeze. A preview
+	# borrows it: enter/leave are both skipped, so none of the four runtime-perk
+	# capture/pause/resume/arm hooks can overwrite or release the owning modal.
 	return _open_map_overlay(owner, registry, context, true)
 
 
@@ -89,6 +102,10 @@ func is_map_overlay_active() -> bool:
 
 func is_map_overlay_read_only() -> bool:
 	return _map_overlay_active and _map_overlay_read_only
+
+
+func is_read_only_map_preview_visible() -> bool:
+	return _map_overlay_read_only and (_map_overlay_active or _map_overlay_closing)
 
 
 func get_phase_name() -> String:
@@ -395,20 +412,34 @@ func _map_overlay_registry_value() -> Object:
 	return null
 
 
-func _is_runtime_perk_choice_active(registry: Object) -> bool:
+func _is_read_only_preview_modal_active(registry: Object) -> bool:
+	if _is_runtime_perk_choice_active(registry):
+		return true
+	var loot := _get_preview_module(registry, "victory_loot_phase_state")
+	if loot != null and loot.has_method("is_reward_pick_active") and bool(loot.is_reward_pick_active()):
+		return not (
+			loot.has_method("is_reward_pick_external_modal_active")
+			and bool(loot.is_reward_pick_external_modal_active())
+		)
+	var result_screen := _get_preview_module(registry, "stage_clear_result_screen")
+	return result_screen != null and result_screen.has_method("is_active") and bool(result_screen.is_active())
+
+
+func _get_preview_module(registry: Object, key: String) -> Object:
 	if registry == null:
-		return false
+		return null
 	for method_name in ["get_instance", "get_cached_instance"]:
 		if not registry.has_method(method_name):
 			continue
-		var runtime_state: Variant = registry.call(method_name, "runtime_perk_state")
-		if (
-			runtime_state is Object
-			and runtime_state != null
-			and runtime_state.has_method("is_choice_active")
-		):
-			return bool(runtime_state.call("is_choice_active"))
-	return false
+		var instance: Variant = registry.call(method_name, key)
+		if instance is Object and instance != null:
+			return instance as Object
+	return null
+
+
+func _is_runtime_perk_choice_active(registry: Object) -> bool:
+	var runtime_state := _get_preview_module(registry, "runtime_perk_state")
+	return runtime_state != null and runtime_state.has_method("is_choice_active") and bool(runtime_state.is_choice_active())
 
 
 func set_transition_progress_for_qa(progress: float) -> void:

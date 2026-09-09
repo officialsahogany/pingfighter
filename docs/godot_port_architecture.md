@@ -5476,3 +5476,22 @@ native request, status poll, terminal get, synchronous fallback and constructor
 labels separate engine wait from texture metadata/admission/request work. A native
 call itself cannot be preempted by the cooperative budget. Asset consumers retain
 their existing plan order and the registry retains teardown/join ownership.
+
+## Victory reward and result map previews (2026-09-09)
+
+The victory-loot and stage-clear terminal input owners dispatch M before their
+unconditional consumption, through `battle_tower_map_overlay_input_router` and
+the existing flow owner's shared `open_read_only_map_preview`. Perk choice,
+active victory reward pick and active stage-clear result are the only eligible
+modal owners. Ordinary interactive-map eligibility and router priority stay fixed.
+The preview borrows the owning screen's freeze: GRT-058 enter/leave and all four
+runtime-perk capture/pause/resume/arm hooks run zero additional times.
+
+The result's focused Control forwards M to unhandled input. The terminal idle
+coordinator advances only the map presentation while its preview/fade is visible;
+the terminal draw presenter lets the existing fullscreen-map draw pass run.
+`stage_clear_result_screen` temporarily hides its retained Control and restores
+its visibility/focus, keeping its active flag, reward state and scroll unchanged.
+The result physics gate remains closed throughout. No map renderer or shell
+ownership moves. `tower_ascent_map_overlay_input_smoke` covers both input routes,
+unavailable shortcuts, pending-floor rejection, preservation and freeze boundaries.

@@ -12,6 +12,15 @@ func draw_result_if_active(
 	var screen := _get_module(module_getter, "stage_clear_result_screen")
 	if not _is_active(screen):
 		return false
+	var map_flow := _get_module(module_getter, "tower_ascent_flow_owner")
+	var preview_visible := (
+		map_flow != null and map_flow.has_method("is_read_only_map_preview_visible")
+		and bool(map_flow.is_read_only_map_preview_visible())
+	)
+	if screen.has_method("set_map_preview_suspended"):
+		screen.set_map_preview_suspended(preview_visible)
+	if preview_visible:
+		return false
 	if screen.has_method("draw"):
 		var start_usec := _perf_begin(perf_logger)
 		screen.call("draw", canvas, owner, registry, view_size)

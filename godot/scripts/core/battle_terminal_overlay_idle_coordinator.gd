@@ -10,6 +10,21 @@ func process_idle(
 ) -> bool:
 	var result_screen := _get_module(module_getter, "stage_clear_result_screen")
 	if _is_active(result_screen):
+		var map_flow := _get_module(module_getter, "tower_ascent_flow_owner")
+		var preview_visible := (
+			map_flow != null and map_flow.has_method("is_read_only_map_preview_visible")
+			and bool(map_flow.is_read_only_map_preview_visible())
+		)
+		if result_screen.has_method("set_map_preview_suspended"):
+			result_screen.set_map_preview_suspended(preview_visible)
+		if preview_visible:
+			# The result's physics gate stays closed. Only the borrowed map's
+			# presentation clock advances, exactly once on this idle branch.
+			map_flow.update_selective(delta, owner)
+			if result_screen.has_method("set_map_preview_suspended"):
+				result_screen.set_map_preview_suspended(map_flow.is_read_only_map_preview_visible())
+			_queue_redraw(owner)
+			return true
 		_update_screen(result_screen, delta, perf_logger, "process.frame.result_screen")
 		if _is_runtime_perk_choice_active(module_getter):
 			var overlay_frame := _get_module(

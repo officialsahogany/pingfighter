@@ -19,6 +19,9 @@ var _handler_registry: Object = StageClearResultHandlerRegistry.new()
 var _services: Dictionary = {}
 var _stage_start_snapshot: Dictionary = {}
 var _last_stage_reward_snapshot: Dictionary = {}
+var _map_preview_suspended := false
+var _map_preview_was_visible := false
+var _map_preview_had_focus := false
 
 
 func _init() -> void:
@@ -65,6 +68,7 @@ func is_scene_ready() -> bool:
 
 
 func reset() -> void:
+	set_map_preview_suspended(false)
 	_service("_screen_state_handler").reset_screen_state(
 		self,
 		_service("_reward_grant_handler"),
@@ -76,7 +80,25 @@ func reset() -> void:
 	)
 
 
+func set_map_preview_suspended(suspended: bool) -> void:
+	if suspended == _map_preview_suspended:
+		return
+	_map_preview_suspended = suspended
+	if not is_instance_valid(_scene_node):
+		return
+	if suspended:
+		_map_preview_was_visible = _scene_node.visible
+		_map_preview_had_focus = _scene_node.has_focus()
+		_scene_node.hide()
+	else:
+		_scene_node.visible = _map_preview_was_visible
+		if _map_preview_had_focus and _scene_node.is_inside_tree() and _scene_node.is_visible_in_tree():
+			_scene_node.grab_focus()
+
+
 func update(delta: float) -> void:
+	if _map_preview_suspended:
+		return
 	_service("_update_flow_handler").update_screen_flow_from_screen(
 		self,
 		delta,
