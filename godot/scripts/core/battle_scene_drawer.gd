@@ -527,26 +527,25 @@ func _draw_transformed_playfield_scene(canvas: CanvasItem, registry: Object, sur
 		_get_vector2(transform_state, "scale", Vector2.ONE)
 	)
 	if _should_draw_tower_battle_playfield(registry):
-		# 원본 파리티 — 실전 프레임 경로는 `draw_field()`(pingfighter.py:162375) +
-		# `draw_objects()`(:128034) 이고, 셰이크를 **더하는 쪽은 액터**다.
-		# `:131046` 보스, `:133042`/`:133072` 플레이어, `:136056` 공, `:135698` 벽이
-		# 전부 `+ screen_shake_offset_x/y` 로 그려진다. 반면 스테이지 배경은
-		# `animated_bg_stage2.draw(SCREEN)`(:162547)처럼 외부 오프셋을 받지 않는다.
-		# 지맥진동은 `draw_shaking_screen()`(:82978)에서
-		# `screen_shake_offset = animated_bg_stage2.get_earthquake_offset()`(:83015)
-		# 로 바로 이 액터 오프셋이 된다.
+		# 스테이지 2 원본 파리티 = **통합 카메라**. 실전 루프
+		# (`pingfighter.py:191379~191458`)는 셰이크가 있으면 SCREEN 을 temp
+		# surface 로 바꿔 그리는데, 스테이지 2 는 `stage2_unified_camera` 로
+		# `screen_shake_offset_x/y` 를 **일시적으로 0 으로 만든 뒤**(:191386)
+		# `draw_field()` + `draw_objects()` 를 돌린다. 즉 temp 위에서는 배경도
+		# 액터도 오프셋이 없다. 마지막에 오프셋을 되돌리고
+		# `SCREEN.blit(temp_surface, (shake_x, shake_y))`(:191458) 로 배경·액터를
+		# 포함한 **월드 전체를 한 번** 민다. 원본 주석 그대로 "월드 전체를 한 번에
+		# 흔들어야 지면이 들썩이는 느낌이 산다".
 		#
-		# ⚠ `:30195` 의 "배경만 민다" 블록은 실전 프레임이 아니라
-		# `_render_stage_background_for_overlay()`(:30151) 오버레이 스냅샷
-		# 렌더러다. 그 경로를 근거로 액터를 고정하면 지맥진동처럼 배경이
-		# 셰이크를 소비하지 않는 스테이지에서 화면 흔들림이 통째로 사라진다.
-		#
-		# 그래서 변환은 셰이크를 싣지 않고(배경 고정), 셰이크를 좌표에 **더하는**
-		# 계약을 이미 지키는 액터·공·이펙트 렌더러에 +shake 를 실어 보낸다.
+		# 그래서 셰이크는 이 변환 하나가 소유하고 여기에는 ZERO 를 넘긴다.
+		# ⚠ 액터에 -shake(3a369fbea) 나 +shake(801343eb5) 를 실어 배경과
+		# 갈라놓으면 둘 다 원본이 아니다. 전자는 지면이 셰이크를 소비하지 않는
+		# 스테이지 2 에서 실제로 움직이는 것을 지우고, 후자는 지면을 고정해
+		# 지맥진동의 들썩임을 없앤다.
 		_draw_playfield_scene(
 			canvas,
 			registry,
-			resolve_playfield_draw_shake(surface),
+			Vector2.ZERO,
 			width,
 			height,
 			pillar_width
@@ -639,24 +638,15 @@ func _draw_tower_ascent_playfield_flow_only(
 		flow_owner.draw(canvas)
 
 
-# 플레이필드 렌더러가 좌표에 더할 셰이크(게임 좌표). 액터·공·이펙트는
-# `context["shake_offset"]` 를 더하므로 이 값만큼 움직이고, 셰이크를 소비하지 않는
-# 스테이지 배경은 제자리에 남는다 — 원본 `draw_objects()` 의 계약 그대로다.
-# 반드시 `_resolve_playfield_transform` 과 **같은 저장된 surface 값**에서 파생해야
-# 한다 — `feedback.get_shake_offset()` 은 호출마다 재추첨하므로 각자 부르면
-# 액터끼리도 따로 떨린다.
-static func resolve_playfield_draw_shake(surface: Dictionary) -> Vector2:
-	return BattleContextReader.get_vector2(surface, "shake_offset", Vector2.ZERO)
-
-
 func _resolve_playfield_transform(surface: Dictionary) -> Dictionary:
 	var width: float = float(surface.get("width", 760.0))
 	var render_scale: float = float(surface.get("render_scale", 1.0))
 	var game_offset: Vector2 = _get_vector2(surface, "game_offset", Vector2.ZERO)
-	# 셰이크는 이 변환이 아니라 `resolve_playfield_draw_shake()` 로 액터·공·이펙트
-	# 렌더러에 실린다. 여기서 다시 밀면 배경까지 같은 양으로 움직여 상대 운동이
-	# 0 이 되고, 눈이 공을 따라가는 순간 흔들림이 지각적으로 사라진다.
-	var origin := game_offset
+	# 통합 카메라: 이 변환 하나가 배경·액터·공·이펙트를 함께 민다
+	# (원본 `SCREEN.blit(temp_surface, (shake_x, shake_y))`, pingfighter.py:191458).
+	# 여기서 셰이크를 빼고 액터에만 실으면 지면이 고정돼 지맥진동이 죽는다.
+	var shake_offset: Vector2 = _get_vector2(surface, "shake_offset", Vector2.ZERO)
+	var origin := game_offset + shake_offset * render_scale
 	var scale_value := Vector2(render_scale, render_scale)
 	var context_owner: Object = _get_context_owner(null, surface)
 	var mirror_active := (
