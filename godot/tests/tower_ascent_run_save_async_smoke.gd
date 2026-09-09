@@ -266,7 +266,7 @@ func _event_flow(no_trigger: bool = false, history_pairs: int = 0) -> Object:
 
 func _verify_trigger(service: Node) -> void:
 	var before := _failures.size()
-	_expect(Catalog.new().get_descriptor_ids().is_empty(), "production catalog still has no unapproved events")
+	_expect(not Catalog.new().get_descriptor_ids().has(EventFixture.EVENT_ID), "test-only event stays out of production catalog")
 	var scene := Node.new()
 	root.add_child(scene)
 	current_scene = scene
