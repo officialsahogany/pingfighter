@@ -199,12 +199,12 @@ func _init() -> void:
 	PerkConversionFlags.debug_set_enabled(true)
 	if OS.get_environment(STORAGE_SCOPE_ONLY_ENV) == "1":
 		_verify_no_storage_offer_repeated_choice_cost_curve_and_snapshot()
-		_verify_storage_offer_limits_each_node_to_one_training()
+		_verify_storage_card_limits_itself_once_per_node()
 		_verify_storage_node_limit_locales()
 		_verify_source_contract()
 	else:
 		_verify_no_storage_offer_repeated_choice_cost_curve_and_snapshot()
-		_verify_storage_offer_limits_each_node_to_one_training()
+		_verify_storage_card_limits_itself_once_per_node()
 		_verify_finite_maximum_rejection_is_no_op()
 		_verify_unlimited_physique_level_contract()
 		_verify_saturated_fallback_and_candidate_shortage_boundary()
@@ -378,7 +378,7 @@ func _verify_no_storage_offer_repeated_choice_cost_curve_and_snapshot() -> void:
 	_finish_flow(flow, owner)
 
 
-func _verify_storage_offer_limits_each_node_to_one_training() -> void:
+func _verify_storage_card_limits_itself_once_per_node() -> void:
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	var runtime_state := FakeRuntimePerkState.new()
 	var unlock_store := FakeUnlockStore.new()
@@ -406,32 +406,36 @@ func _verify_storage_offer_limits_each_node_to_one_training() -> void:
 	var nonstorage_actions := _find_nonstorage_training_actions(opening_actions)
 	_expect(not storage_action.is_empty(), "storage-offer fixture must expose the storage card")
 	_expect(nonstorage_actions.size() == 3, "storage-offer fixture must expose three non-storage cards")
-	var first_action: Dictionary = (
-		nonstorage_actions[0] if nonstorage_actions.size() > 0 else {}
-	)
-	var first_result := flow.execute_node_action(
-		str(first_action.get("id", "")),
-		"training-storage-node:first"
+	var storage_result := flow.execute_node_action(
+		"training_stat:physique_storage",
+		"training-storage-node:storage"
 	)
 	_expect(
-		bool(first_result.get("applied", false))
-		and int(first_result.get("training", {}).get("cost", -1)) == 1,
-		"the first non-storage training in a storage offer must commit for one Muhon"
+		bool(storage_result.get("applied", false))
+		and int(storage_result.get("training", {}).get("cost", -1)) == 1,
+		"Storage Art must commit once at a storage-offer node for one Muhon"
 	)
-	var after_first_actions: Array = flow.get_node_modal_view_model().get("actions", [])
+	var after_storage_actions: Array = flow.get_node_modal_view_model().get("actions", [])
+	var locked_storage := _find_action_by_id(
+		after_storage_actions,
+		"training_stat:physique_storage"
+	)
 	_expect(
-		_count_enabled_training_actions(after_first_actions) == 0,
-		"one arbitrary success must disable every training card at a storage-offer node"
+		not bool(locked_storage.get("enabled", true))
+		and str(locked_storage.get("disabled_reason", ""))
+		== "training_storage_node_limit",
+		"the Storage Art card itself must lock after its one success at this node"
 	)
-	for action_value in after_first_actions:
-		if not (action_value is Dictionary):
-			continue
-		var action: Dictionary = action_value
-		if not str(action.get("id", "")).begins_with("training_stat:"):
-			continue
+	_expect(
+		_count_enabled_training_actions(after_storage_actions) == 3,
+		"the three non-storage cards must stay repeatable after Storage Art is trained"
+	)
+	for sibling_action in _find_nonstorage_training_actions(after_storage_actions):
 		_expect(
-			str(action.get("disabled_reason", "")) == "training_storage_node_limit",
-			"every training card must publish the shared storage-node limit reason"
+			bool(sibling_action.get("enabled", false))
+			and str(sibling_action.get("disabled_reason", "")).is_empty()
+			and str(sibling_action.get("unavailable_reason", "")).is_empty(),
+			"%s must not inherit the Storage Art node limit" % str(sibling_action.get("id", ""))
 		)
 	var prepared_rejection: Dictionary = flow.call(
 		"_prepare_training_timing_action",
@@ -442,7 +446,7 @@ func _verify_storage_offer_limits_each_node_to_one_training() -> void:
 		not bool(prepared_rejection.get("prepared", true))
 		and str(prepared_rejection.get("reason", ""))
 		== "training_storage_node_limit",
-		"the timing prepare path must reject every second choice at this node"
+		"the timing prepare path must reject a second Storage Art choice at this node"
 	)
 	var balance_before_node_rejection := int(
 		flow.get_run_state_snapshot().get("muhon", -1)
@@ -453,14 +457,36 @@ func _verify_storage_offer_limits_each_node_to_one_training() -> void:
 	)
 	_expect(
 		str(node_rejection.get("reason", "")) == "training_storage_node_limit",
-		"direct execution must reject a second choice even when it targets storage"
+		"direct execution must reject a second Storage Art choice at this node"
 	)
 	_expect(
 		runtime_state.apply_calls == 1
 		and flow.get_training_history().size() == 1
 		and int(flow.get_run_state_snapshot().get("muhon", -1))
 		== balance_before_node_rejection,
-		"a rejected second choice must not grant, debit, or append history"
+		"a rejected second Storage Art choice must not grant, debit, or append history"
+	)
+	var sibling_repeat_action: Dictionary = (
+		nonstorage_actions[0] if nonstorage_actions.size() > 0 else {}
+	)
+	var sibling_repeat_result := flow.execute_node_action(
+		str(sibling_repeat_action.get("id", "")),
+		"training-storage-node:sibling-after-storage"
+	)
+	_expect(
+		bool(sibling_repeat_result.get("applied", false))
+		and runtime_state.apply_calls == 2
+		and flow.get_training_history().size() == 2,
+		"a non-storage training must still commit at the node where Storage Art was trained"
+	)
+	var after_sibling_actions: Array = flow.get_node_modal_view_model().get("actions", [])
+	_expect(
+		_count_enabled_training_actions(after_sibling_actions) == 3
+		and str(_find_action_by_id(
+			after_sibling_actions,
+			"training_stat:physique_storage"
+		).get("disabled_reason", "")) == "training_storage_node_limit",
+		"only Storage Art stays locked while the sibling cards keep repeating"
 	)
 	if OS.get_environment(STORAGE_SCOPE_ONLY_ENV) != "1":
 		var first_node_snapshot := flow.export_persistable_snapshot()
@@ -476,10 +502,10 @@ func _verify_storage_offer_limits_each_node_to_one_training() -> void:
 		var restored_storage_history := restored.get_training_history()
 		_expect(
 			restored_runtime.sync_owner_calls == 1
-			and restored_storage_history.size() == 1
+			and restored_storage_history.size() == 2
 			and int(restored_storage_history[0].get("cost", -1)) == 1
-			and int(restored.get_run_state_snapshot().get("muhon", -1)) == 19,
-			"storage-node restore must retain its one training, paid cost, and saved balance"
+			and int(restored.get_run_state_snapshot().get("muhon", -1)) == 18,
+			"storage-node restore must retain both trainings, paid cost, and saved balance"
 		)
 		var restored_actions: Array = restored.get_node_modal_view_model().get(
 			"actions",
@@ -490,10 +516,10 @@ func _verify_storage_offer_limits_each_node_to_one_training() -> void:
 			"training_stat:physique_storage"
 		)
 		_expect(
-			_count_enabled_training_actions(restored_actions) == 0
+			_count_enabled_training_actions(restored_actions) == 3
 			and str(restored_storage.get("disabled_reason", ""))
 			== "training_storage_node_limit",
-			"snapshot restore must preserve the completed storage-offer node gate"
+			"snapshot restore must preserve the Storage Art lock without locking its siblings"
 		)
 		_finish_flow(restored, null)
 
@@ -541,9 +567,9 @@ func _verify_storage_offer_limits_each_node_to_one_training() -> void:
 			), "legacy six-card storage-offer snapshot must restore")
 			_expect(
 				legacy_runtime.sync_owner_calls == 1
-				and legacy_restored.get_training_history().size() == 1
-				and int(legacy_restored.get_run_state_snapshot().get("muhon", -1)) == 19,
-				"legacy restore must retain the completed training transaction and saved balance"
+				and legacy_restored.get_training_history().size() == 2
+				and int(legacy_restored.get_run_state_snapshot().get("muhon", -1)) == 18,
+				"legacy restore must retain the completed training transactions and saved balance"
 			)
 			var migrated_offers := legacy_restored.get_generated_training_offers()
 			var migrated_offer: Dictionary = (
@@ -564,8 +590,12 @@ func _verify_storage_offer_limits_each_node_to_one_training() -> void:
 				"legacy v2 offer must migrate without losing its storage presence"
 			)
 			_expect(
-				_count_enabled_training_actions(legacy_actions) == 0,
-				"legacy migration must preserve the completed storage-offer node gate"
+				_count_enabled_training_actions(legacy_actions) == 3
+				and str(_find_action_by_id(
+					legacy_actions,
+					"training_stat:physique_storage"
+				).get("disabled_reason", "")) == "training_storage_node_limit",
+				"legacy migration must preserve the Storage Art lock without locking its siblings"
 			)
 			_finish_flow(legacy_restored, null)
 	var first_training_node_id := str(flow.get("_current_node_id"))
@@ -601,19 +631,23 @@ func _verify_storage_offer_limits_each_node_to_one_training() -> void:
 	)
 	var after_second_storage: Array = flow.get_node_modal_view_model().get("actions", [])
 	_expect(
-		_count_enabled_training_actions(after_second_storage) == 0,
-		"choosing Storage Art itself must also finish every training card at that node"
+		_count_enabled_training_actions(after_second_storage) == 3
+		and str(_find_action_by_id(
+			after_second_storage,
+			"training_stat:physique_storage"
+		).get("disabled_reason", "")) == "training_storage_node_limit",
+		"the later node must lock only its Storage Art card after that one success"
 	)
 	_expect(
-		runtime_state.apply_calls == 2
-		and int(runtime_state.training_counts.get("physique_storage", 0)) == 1
-		and flow.get_training_history().size() == 2,
-		"the two-node leg must commit one non-storage level and one Storage Art level"
+		runtime_state.apply_calls == 3
+		and int(runtime_state.training_counts.get("physique_storage", 0)) == 2
+		and flow.get_training_history().size() == 3,
+		"the two-node leg must commit two Storage Art levels and one sibling level"
 	)
 	var snapshot := flow.export_persistable_snapshot()
 	_expect(
 		(snapshot.get("generated_training_offers", []) as Array).size() == 2
-		and (snapshot.get("training_history", []) as Array).size() == 2,
+		and (snapshot.get("training_history", []) as Array).size() == 3,
 		"the stable snapshot must retain both storage-offer nodes and their node-local results"
 	)
 	_finish_flow(flow, owner)
@@ -790,13 +824,13 @@ func _verify_training_subtitle_locales() -> void:
 
 func _verify_storage_node_limit_locales() -> void:
 	var expected := {
-		LanguageSettings.LANGUAGE_KOREAN: "수납술이 등장한 수련장에서는 한 번만 수련할 수 있습니다.",
-		LanguageSettings.LANGUAGE_ENGLISH: "You can train only once at a training hall where Storage Art appears.",
-		LanguageSettings.LANGUAGE_CHINESE: "在出现收纳术的修炼场中只能修炼一次。",
-		LanguageSettings.LANGUAGE_JAPANESE: "収納術が登場する修練場では、一度だけ修練できます。",
-		LanguageSettings.LANGUAGE_SPANISH: "Solo puedes entrenar una vez en una sala donde aparezca el Entrenamiento de Almacenamiento.",
-		LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: "Em uma sala onde apareça o Treino de Armazenamento, você só pode treinar uma vez.",
-		LanguageSettings.LANGUAGE_RUSSIAN: "В зале, где доступно Искусство Хранения, можно тренироваться только один раз.",
+		LanguageSettings.LANGUAGE_KOREAN: "수납술은 수련장마다 한 번만 가능합니다.",
+		LanguageSettings.LANGUAGE_ENGLISH: "Storage Art can be trained only once per Training Hall.",
+		LanguageSettings.LANGUAGE_CHINESE: "收纳术在同一修炼场中只能修炼一次。",
+		LanguageSettings.LANGUAGE_JAPANESE: "収納術は一つの修練場で一度だけ修練できます。",
+		LanguageSettings.LANGUAGE_SPANISH: "El Entrenamiento de Almacenamiento solo puede entrenarse una vez por sala de entrenamiento.",
+		LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: "O Treino de Armazenamento só pode ser treinado uma vez por sala de treinamento.",
+		LanguageSettings.LANGUAGE_RUSSIAN: "Искусство Хранения можно тренировать только один раз в одном зале.",
 	}
 	for locale: String in LanguageSettings.SUPPORTED_LANGUAGES:
 		LanguageSettings.set_test_locale_override(locale)
@@ -836,14 +870,16 @@ func _verify_source_contract() -> void:
 	_expect(tuning_source.contains("TEMP_PHASE_C_TRAINING_STAT_BASE_COST := 1"), "training cost must retain its Tower tuning base")
 	_expect(tuning_source.contains("TEMP_PHASE_C_TRAINING_STAT_COST_STEP_SUCCESSES := 2"), "training cost must advance every two successes")
 	_expect(
-		flow_source.contains("_is_storage_training_node_complete")
+		flow_source.contains("_is_storage_choice_node_limited")
+		and flow_source.contains("_is_storage_training_used_at_current_node")
 		and flow_source.contains("training_storage_node_limit"),
-		"display, prepare, and execution paths must share the storage-offer node gate"
+		"display, prepare, and execution paths must share the per-card Storage Art node gate"
 	)
 	_expect(
 		not flow_source.contains("_is_storage_training_used_this_run")
-		and not flow_source.contains("training_storage_run_limit"),
-		"Storage Art must not retain a run-wide training lock"
+		and not flow_source.contains("training_storage_run_limit")
+		and not flow_source.contains("_is_storage_training_node_complete"),
+		"Storage Art must keep neither a run-wide lock nor the whole-node completion gate"
 	)
 	_expect(
 		not flow_source.contains("_is_training_visit_complete")

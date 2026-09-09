@@ -583,7 +583,7 @@ func _capture_storage_node_scope(
 	if not storage_seen or non_storage_action_id.is_empty():
 		return false
 	var result: Dictionary = flow.execute_node_action(
-		non_storage_action_id,
+		storage_action_id,
 		"training-storage-visual:first"
 	)
 	if not bool(result.get("applied", false)):
@@ -591,19 +591,27 @@ func _capture_storage_node_scope(
 	var repeated_model: Dictionary = flow.get_node_modal_view_model(Vector2(VIEW_SIZE))
 	var repeated_actions: Array = repeated_model.get("actions", [])
 	var node_limited_count := 0
+	var repeatable_sibling_count := 0
 	for action_value: Variant in repeated_actions:
 		if not (action_value is Dictionary):
 			continue
 		var action: Dictionary = action_value
-		if not str(action.get("id", "")).begins_with("training_stat:"):
+		var repeated_id := str(action.get("id", ""))
+		if not repeated_id.begins_with("training_stat:"):
 			continue
-		node_limited_count += int(
-			not bool(action.get("enabled", true))
-			and str(action.get("disabled_reason", ""))
-			== "training_storage_node_limit"
-			and not str(action.get("unavailable_reason", "")).is_empty()
-		)
-	if node_limited_count != 4:
+		if repeated_id == storage_action_id:
+			node_limited_count += int(
+				not bool(action.get("enabled", true))
+				and str(action.get("disabled_reason", ""))
+				== "training_storage_node_limit"
+				and not str(action.get("unavailable_reason", "")).is_empty()
+			)
+		else:
+			repeatable_sibling_count += int(
+				bool(action.get("enabled", false))
+				and str(action.get("disabled_reason", "")).is_empty()
+			)
+	if node_limited_count != 1 or repeatable_sibling_count != 3:
 		return false
 	if await _capture_frame(
 		viewport,

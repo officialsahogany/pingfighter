@@ -763,7 +763,6 @@ func _execute_shop_purchase(stock_id: String, requested_resolution_id: String = 
 		"item_name": purchased_name,
 	}
 	transaction_result["message"] = success_message
-	_play_tower_shop_trade_sound()
 	return transaction_result
 
 func _get_or_create_shop_inventory() -> Dictionary:
@@ -1054,20 +1053,30 @@ func _get_current_training_cost() -> int:
 	)
 
 
-func _is_storage_training_node_complete() -> bool:
-	if _get_current_training_success_count() <= 0:
-		return false
-	var offer := _get_or_create_training_offer()
-	for choice_value in offer.get("stat_choices", []):
+# 노드 1회 제한은 **수납술 카드에만** 걸린다(사용자 2026-09-10). 같은 수련장의
+# 다른 수련은 종전대로 무제한 반복이며, 비용 등차만 오른다. 판정 근거는 이 노드의
+# 수련 이력에 수납술이 있는지 하나뿐이다 — "아무 수련 1회 + 오퍼에 수납술 존재"로
+# 보면 무관한 카드까지 함께 잠긴다.
+func _is_storage_training_used_at_current_node() -> bool:
+	for record_value in _training_history:
+		if not (record_value is Dictionary):
+			continue
+		var record: Dictionary = record_value
+		if str(record.get("node_id", "")) != _current_node_id:
+			continue
 		if (
-			choice_value is Dictionary
-			and str((choice_value as Dictionary).get(
-				"id",
-				(choice_value as Dictionary).get("perk_id", "")
-			)).strip_edges() == TowerTrainingTimingJudgmentPolicy.STORAGE_TRAINING_ID
+			str(record.get("choice_id", "")).strip_edges()
+			== TowerTrainingTimingJudgmentPolicy.STORAGE_TRAINING_ID
 		):
 			return true
 	return false
+
+
+func _is_storage_choice_node_limited(choice_id: String) -> bool:
+	return (
+		choice_id.strip_edges() == TowerTrainingTimingJudgmentPolicy.STORAGE_TRAINING_ID
+		and _is_storage_training_used_at_current_node()
+	)
 
 
 func _training_storage_node_limit_message() -> String:
@@ -1093,7 +1102,7 @@ func _build_training_action(
 	)).strip_edges()
 	var action_id := "training_%s:%s" % [choice_kind, choice_id]
 	var affordable := int(balances.get("muhon", 0)) >= cost
-	var storage_node_limited := _is_storage_training_node_complete()
+	var storage_node_limited := _is_storage_choice_node_limited(choice_id)
 	var at_maximum: bool = bool(_training_offer_builder.is_live_choice_at_maximum(
 		choice_kind,
 		live_choice,
@@ -1243,7 +1252,7 @@ func _prepare_training_timing_action(
 			"reason": "already_committed",
 			"node_resolution_id": requested_resolution,
 		}
-	if _is_storage_training_node_complete():
+	if _is_storage_choice_node_limited(choice_id):
 		var storage_limit_message := _training_storage_node_limit_message()
 		_refresh_training_modal(storage_limit_message)
 		return {
@@ -1339,7 +1348,7 @@ func _execute_training_action(
 			"reason": "already_committed",
 			"node_resolution_id": requested_resolution,
 		}
-	if _is_storage_training_node_complete():
+	if _is_storage_choice_node_limited(choice_id):
 		var storage_limit_message := _training_storage_node_limit_message()
 		_refresh_training_modal(storage_limit_message)
 		return {
