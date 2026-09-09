@@ -375,6 +375,32 @@ func _verify_elixir_respects_target_slot_delta() -> void:
 	_expect_eq(int(accepted_state.runtime_skill_levels.get("star_detector", 0)), 3, "accepted elixir must reach the catalog mastery target")
 	_expect_eq(catalog.count_owned_slot_perks(accepted_state.runtime_skill_levels, accepted_registry), 6, "elixir-owned upgrade must preserve the full 6/6 slot count")
 
+	# MasteryCatalogProbe는 get_perk_data 결과를 돌려주므로 항목에 "id"가 실려
+	# 있다. 하지만 프로덕션 소비 경로는 get_all_perk_data() 이고,
+	# 한국어에서는 그 항목에 "id"가 없다. 슬롯 판정이 빈 id 로
+	# 현재 레벨을 0으로 읽으면 이미 보유한 무공도 "새 슬롯 1칸 필요"로
+	# 오판돼 6/6 런에서 후보가 전멸한다. 같은 6/6 상태를 실
+	# 카탈로그로 한 번 더 봉해 프로브 계약 불일치를 뚫는다.
+	var live_catalog := RuntimePerkCatalog.new()
+	var live_state := RuntimePerkState.new()
+	live_state.runtime_skill_levels = _full_slot_levels()
+	var live_registry := FakeRegistry.new({
+		"runtime_perk_state": live_state,
+		"runtime_perk_catalog": live_catalog,
+	})
+	var live_before: Dictionary = live_state.runtime_skill_levels.duplicate(true)
+	var live_controller := ActiveItemEffectController.new()
+	seed(17)
+	_expect(live_controller.activate_elixir_of_mastery(null, live_registry), "elixir must stay usable at 6/6 through the production get_all_perk_data() shape")
+	var live_selected: String = str(live_controller.get_elixir_of_mastery_runtime().selected_perk_id)
+	_expect(live_before.has(live_selected), "the production elixir must pick one of the owned unfinished Mugong")
+	_expect_eq(
+		int(live_state.runtime_skill_levels.get(live_selected, 0)),
+		int(live_catalog.get_perk_data(live_selected).get("max_level", 0)),
+		"the production elixir must raise the chosen Mugong to its catalog mastery target"
+	)
+	_expect_eq(live_catalog.count_owned_slot_perks(live_state.runtime_skill_levels, live_registry), 6, "the production elixir upgrade must preserve the full 6/6 slot count")
+
 
 func _verify_mythic_grant_respects_slots() -> void:
 	var catalog := RuntimePerkCatalog.new()

@@ -816,17 +816,25 @@ func activate_elixir_of_mastery(owner: Object, registry: Object) -> bool:
 			continue
 		if not reverse and int(runtime_skill_levels.get(skill_id, 0)) >= target_level:
 			continue
+		# get_all_perk_data()항목은 한국어 경로에서 "id"가 없다(영어
+		# 경로만 로컬라이즈하며 채운다). 슬롯 판정은 id 로 현재
+		# 레벨과 점유 비용을 읽으니, 빈 id 를 넘기면 현재 비용이 0으로
+		# 읽혀 이미 보유한 무공도 "새 슬롯 1칸이 더 필요"로 오판된다
+		# → 슬롯이 가득 찬 런에서 후보가 전멸하고 대성영단이 소모되지
+		# 않는다. 형제 호출자들처럼 id 를 실어서 넘긴다.
+		var candidate_data := perk_data.duplicate(true)
+		candidate_data["id"] = skill_id
 		if perk_catalog.has_method("get_perk_slot_apply_status"):
 			var status_value: Variant = perk_catalog.call(
 				"get_perk_slot_apply_status",
-				perk_data,
+				candidate_data,
 				runtime_skill_levels,
 				registry,
 				target_level
 			)
 			if not (status_value is Dictionary) or not bool((status_value as Dictionary).get("accepted", false)):
 				continue
-		capacity_safe_pool[skill_id] = perk_data.duplicate(true)
+		capacity_safe_pool[skill_id] = candidate_data
 	if logger != null:
 		logger.finish_sample("physics.items.mastery.candidate_pool", started)
 	var all_skill_pools: Array = [capacity_safe_pool]
