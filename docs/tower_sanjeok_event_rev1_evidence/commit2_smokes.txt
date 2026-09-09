@@ -1,0 +1,50 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_sanjeok_d96b041\godot
+Smoke count: 4
+Per-test timeout: 300s
+
+==> res://tests/tower_sanjeok_event_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_sanjeok_event: original_copy=15 locales=7 intro=4 shadow_monologue_reveal=1 pay_once=1 insufficient_999=1 reply_o
+rder=3 currency_fx=1 state_last=1 full_restore=1 transition=stage1_podo victory_defeat=2 reward_once=1 floor_row_unchan
+ged=1 fallback=rest,sanjeok reentry_fields=31 checks=284
+tower_sanjeok_event_smoke: ok
+
+==> res://tests/tower_ascent_scripted_event_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_event_removal_compatibility: v1=1 v2_consumed_only=1 v2_resolved_drop=1 v3_roundtrip=1 exhausted_nodes=3 known_du
+plicate_red=1 retired_history_drop=1
+tower_scripted_event_second_descriptor: descriptors=2 modal_allowlist_entries=1 renderer_dispatch_entries=1 reentry_sta
+te_fields=1 reentry_history_fields=1 dummy_source_mentions=0
+tower_scripted_event_seal: schema_red=3 action_prefix=1 payload_roundtrip=1 free_cost_empty=1 condition_open=1 conditio
+n_block=1 second_descriptor=1 intro_lines=6 typing_skip=1 typing_advance=1 q2_branches=2 converged_combinations=8 fixtu
+re_accept=1 fixture_decline=1 margin_default=0,0,1,2,3,7 pool_v3=1 retired_v2_drop=1 exhausted_rest=1 duplicate_red=1 c
+ompleted_revisit=1 snapshot_roundtrip=1 gameplay_rng_unchanged=1 differential_context_seeds=1 locales=7
+tower_ascent_scripted_event_checks: 158
+tower_ascent_scripted_event_smoke: ok
+
+==> res://tests/tower_ascent_question_node_pool_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_question_node_q1_seal: production_arrival=1 registry=3 required_events=2 once_per_run=1 exhausted_fallback=1 repe
+at_policy_seeds=32 seeds=128 map_separation=1 deterministic=1 gameplay_rng_unchanged=33 legacy_v1_registry_migration=1
+future_version_red=1 invalid_registry_size_red=2 invalid_exhausted_restore_red=2 save_restore=2 registry_size_roundtrip
+=1 reset=1 locales=7 icon_bitmap=1 icon_missing_fallback_red=1 negative_legs=9
+tower_ascent_question_node_pool_smoke: ok
+
+==> res://tests/tower_event_encounter_registry_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_event_encounter_install: path=boot accepted=1 reason=committed resolver_injected=0 node_replaced=0
+tower_event_encounter_transition: encounter_id=sanjeok stage=1 variant=podo
+tower_event_encounter_unknown: accepted=0 reason=unknown_event_encounter
+tower_event_encounter_save: reentry_fields=31 snapshot_keys=55 pending_roundtrip=1 midcombat_identity=1
+tower_event_encounter_registry_seal: production_install=1 resolver_injected=0 node_replaced=0 boot_reset_restore=3 unkn
+own_closed=1 transition=1 modal_allowlist_entries=1 renderer_dispatch_entries=1 reentry_state_fields=1 dummy_source_men
+tions=0 roster_slots_unchanged=1
+tower_event_encounter_registry_smoke: ok
+
+Smoke summary: PASS=4 FAIL=0 TOTAL=4
+All Godot smoke tests passed.

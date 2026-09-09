@@ -1,0 +1,23 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_sanjeok_d96b041\godot
+Smoke count: 2
+Per-test timeout: 300s
+
+==> res://tests/tower_scripted_event_reply_array_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_scripted_event_reply_array: shapes=3 channels=4 narrative=3 final=3 failure=3 victory=3 defeat=3 deep_copy=1 typi
+ng_restore=1 message_last=1 presentation_fields=5 typing_fields=4 line_fields=4 checks=160
+tower_scripted_event_reply_array_smoke: ok
+
+==> res://tests/tower_scripted_event_dialogue_line_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_scripted_event_dialogue_line_seal: mixed=6 schema_red=5 speaker_switch=1 empty_nameplate=1 monologue=1 pose_carry
+=1 pose_switch=1 snapshot_equivalence=1 qna_descriptor=1 legacy_activation=1 cps=30 long_name_shrink=1 reentry_fields=3
+1 scripted_pairs=2
+tower_scripted_event_dialogue_line_checks: 41
+tower_scripted_event_dialogue_line_smoke: ok
+
+Smoke summary: PASS=2 FAIL=0 TOTAL=2
+All Godot smoke tests passed.

@@ -1,0 +1,69 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_sanjeok_d96b041\godot
+Smoke count: 4
+Per-test timeout: 300s
+
+==> res://tests/tower_sanjeok_ember_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_sanjeok_ember_event: floor=1 actual=3 expected=3 node_fallback=2 player=5
+tower_sanjeok_ember_event: floor=2 actual=3 expected=3 node_fallback=2 player=5
+tower_sanjeok_ember_event: floor=3 actual=3 expected=3 node_fallback=3 player=5
+tower_sanjeok_ember_event: floor=4 actual=3 expected=3 node_fallback=3 player=5
+tower_sanjeok_ember_event: floor=5 actual=3 expected=3 node_fallback=3 player=5
+tower_sanjeok_ember_event: floor=6 actual=3 expected=3 node_fallback=4 player=5
+tower_sanjeok_ember_event: floor=7 actual=3 expected=3 node_fallback=4 player=5
+tower_sanjeok_ember_event: floor=8 actual=3 expected=3 node_fallback=4 player=5
+tower_sanjeok_ember_event: floor=9 actual=3 expected=3 node_fallback=5 player=5
+tower_sanjeok_ember_event: floor=10 actual=3 expected=3 node_fallback=5 player=5
+tower_sanjeok_ember_event: floor=11 actual=3 expected=3 node_fallback=5 player=5
+tower_sanjeok_ember_event: floor=12 actual=3 expected=3 node_fallback=5 player=5
+tower_sanjeok_ember_normal: floor=1 actual=3 expected=3
+tower_sanjeok_ember_normal: floor=2 actual=3 expected=3
+tower_sanjeok_ember_normal: floor=3 actual=4 expected=4
+tower_sanjeok_ember_normal: floor=4 actual=4 expected=4
+tower_sanjeok_ember_normal: floor=5 actual=4 expected=4
+tower_sanjeok_ember_normal: floor=6 actual=5 expected=5
+tower_sanjeok_ember_normal: floor=7 actual=5 expected=5
+tower_sanjeok_ember_normal: floor=8 actual=5 expected=5
+tower_sanjeok_ember_normal: floor=9 actual=6 expected=6
+tower_sanjeok_ember_normal: floor=10 actual=6 expected=6
+tower_sanjeok_ember_normal: floor=11 actual=6 expected=6
+tower_sanjeok_ember_normal: floor=12 actual=6 expected=6
+tower_sanjeok_ember_normal_seeded: nodes=18 distinct_goals=6
+tower_sanjeok_ember: event_floors=12 boss_ember=3 pending_restore=1 combat_restore=1 player_unchanged=1 ordinary_seeded
+_nodes=1 normal_floor_fallback=12 single_encounter_source=1 checks=157
+tower_sanjeok_ember_smoke: ok
+
+==> res://tests/tower_ascent_question_node_pool_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_question_node_q1_seal: production_arrival=1 registry=3 required_events=3 once_per_run=1 exhausted_fallback=1 repe
+at_policy_seeds=32 seeds=128 map_separation=1 deterministic=1 gameplay_rng_unchanged=33 legacy_v1_registry_migration=1
+future_version_red=1 invalid_registry_size_red=2 invalid_exhausted_restore_red=2 save_restore=2 registry_size_roundtrip
+=1 reset=1 locales=7 icon_bitmap=1 icon_missing_fallback_red=1 negative_legs=9
+tower_ascent_question_node_pool_smoke: ok
+
+==> res://tests/tower_ascent_scripted_event_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_event_removal_compatibility: v1=1 v2_consumed_only=1 v2_resolved_drop=1 v3_roundtrip=1 exhausted_nodes=3 known_du
+plicate_red=1 retired_history_drop=1
+tower_scripted_event_second_descriptor: descriptors=2 modal_allowlist_entries=1 renderer_dispatch_entries=1 reentry_sta
+te_fields=1 reentry_history_fields=1 dummy_source_mentions=0
+tower_scripted_event_seal: schema_red=3 action_prefix=1 payload_roundtrip=1 free_cost_empty=1 condition_open=1 conditio
+n_block=1 second_descriptor=1 intro_lines=6 typing_skip=1 typing_advance=1 q2_branches=2 converged_combinations=8 fixtu
+re_accept=1 fixture_decline=1 margin_default=0,0,1,2,3,7 pool_v3=1 retired_v2_drop=1 exhausted_rest_sanjeok=1 duplicate
+_red=1 completed_revisit=1 snapshot_roundtrip=1 gameplay_rng_unchanged=1 differential_context_seeds=1 locales=7
+tower_ascent_scripted_event_checks: 158
+tower_ascent_scripted_event_smoke: ok
+
+==> res://tests/tower_event_encounter_catalog_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_event_encounter_catalog_seal: exact_id=1 unknown_empty=1 missing_keys=5 boss_ember_invalid=6 unknown_keys=3 unpor
+ted_rejected=3 blank_id=2 boot_schema=1 locales=7 header_idempotent=7
+tower_event_encounter_catalog_smoke: ok
+
+Smoke summary: PASS=4 FAIL=0 TOTAL=4
+All Godot smoke tests passed.

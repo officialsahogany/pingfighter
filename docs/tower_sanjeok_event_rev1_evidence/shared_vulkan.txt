@@ -1,0 +1,33 @@
+Tower visual QA priority verified: BelowNormal
+Tower visual QA Godot priority verified: BelowNormal samples=18
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+tower_scripted_event_visual_qa: intro portrait_non_dark=42728 nameplate_gold=182 dialogue_non_dark=107133
+tower_scripted_event_visual_qa: final portrait_non_dark=19824 card_non_dark=10778 card_gold=1887 question_non_dark=2254
+ actions_non_dark=23776
+tower_scripted_event_visual_qa: speaker_text_color_pixels=1148
+tower_scripted_event_visual_qa: monologue_text_color_pixels=2723
+tower_scripted_event_visual_qa: pose_changed_pixels=2223
+tower_scripted_event_visual_qa: currency_spend_changed_pixels=3855
+tower_scripted_event_visual_qa: currency_gain_changed_pixels=3677
+tower_shadow_visual: named shadow_pixels=21629 skin_pixels=0 hair_pixels=0 flat_face_pixels=1200
+tower_shadow_visual: named shared_fallback_face_pixels=0
+tower_shadow_visual: reveal_changed_pixels=55792 revealed_skin_pixels=2175
+tower_shadow_visual: unnamed_restored shadow_pixels=21629 skin_pixels=0 hair_pixels=0 flat_face_pixels=1200
+tower_shadow_visual: unnamed_restored shared_fallback_face_pixels=0
+tower_shadow_visual: nameplate_combinations=4 named_border_pixels=652 unnamed_border_pixels=0 mode_plate_diff=0 normal_
+hide_diff=3024
+tower_shadow_visual: directive_removed=1 original_portrait_diff=0
+tower_scripted_event_visual_qa: windowed=1 vulkan=1 size=760x750 production_modal_state=1 production_renderer=1 procedu
+ral_fallback=1 captures=12
+tower_scripted_event_visual_qa: rects=portrait(42,118,220,354) nameplate(52,430,200,42) question(286,432,420,72) card(3
+34,126,324,286) actions_y=526
+tower_scripted_event_visual_qa: captures=taiji_elder_intro.png,taiji_elder_final_offer.png,dialogue_line_speaker.png,di
+alogue_line_monologue.png,dialogue_line_pose_switch.png,currency_spend.png,currency_gain.png
+tower_shadow_visual: captures=shadow_portrait_named.png,shadow_portrait_revealed.png,shadow_portrait_unnamed.png,normal
+_portrait_unnamed.png,shadow_directive_removed.png
+tower_scripted_event_visual_qa: ok
+D:/codex_tmp/bosspong_sanjeok_d96b041/godot/.godot/codex_captures/tower_scripted_event
+
+Tower scripted-event Vulkan visual QA passed.

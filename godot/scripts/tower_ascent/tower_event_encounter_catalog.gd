@@ -3,7 +3,7 @@ extends RefCounted
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
 const Localization := preload("res://scripts/tower_ascent/tower_event_encounter_localization.gd")
 
-const REQUIRED_KEYS: Array[String] = ["encounter_id", "display_name_key", "stage", "variant"]
+const REQUIRED_KEYS: Array[String] = ["encounter_id", "display_name_key", "stage", "variant", "boss_ember"]
 
 # Pure encounter entries. Event descriptors, roster slots and runtime owners
 # do not grow with this dictionary. Display identity is separate from reuse.
@@ -13,6 +13,7 @@ const ENCOUNTERS := {
 		"display_name_key": Localization.KEY_ENCOUNTER_SANJEOK,
 		"stage": 1,
 		"variant": "podo",
+		"boss_ember": 3,
 	},
 }
 
@@ -67,6 +68,9 @@ static func validate_entry(entry: Dictionary) -> Dictionary:
 		if not value is String or str(value).strip_edges().is_empty():
 			errors.append("invalid_string:%s" % key)
 	var stage: Variant = entry.get("stage")
+	var boss_ember: Variant = entry.get("boss_ember")
+	if not boss_ember is int or int(boss_ember) < 1:
+		errors.append("invalid_boss_ember")
 	if not stage is int:
 		errors.append("invalid_stage")
 	elif not StageBossVariantCatalog.is_ported_variant(stage, entry.get("variant", "")):

@@ -10,6 +10,12 @@ const TowerShopActiveItemCatalog := preload("res://scripts/items/active_item_cat
 const TowerShopOwnerState := preload(
 	"res://scripts/hud/character_info_overlay_owner_state.gd"
 )
+const TowerRewardPickOfferBuilder := preload(
+	"res://scripts/tower_ascent/tower_reward_pick_offer_builder.gd"
+)
+# 다우징 고글 보너스 카드는 기본 4장 뒤 다섯 번째 슬롯으로 붙는다. 상한을
+# 리터럴 4 로 두면 그 보너스 슬롯의 카드는 영구히 구매 거절된다.
+const REWARD_PICK_MAX_SLOT_COUNT := TowerRewardPickOfferBuilder.CARD_COUNT + 1
 
 var _tower_shop_active_item_catalog: Object = TowerShopActiveItemCatalog.new()
 
@@ -27,7 +33,13 @@ func configure_ember_battle(registry: Object) -> bool:
 	var ember: Object = registry.get_instance("ember_run_life_state")
 	if score == null or ember == null or _run_state.get_ember() <= 0:
 		return false
-	score.configure_ember_goal(_run_state.get_ember(), TowerAscentTuning.ember_for_node(node))
+	# The facade's event lifecycle is the sole active-encounter lookup. Event
+	# source nodes are questions and do not carry a seeded boss_ember.
+	var encounter: Dictionary = call("get_event_combat_encounter")
+	var boss_ember := TowerAscentTuning.ember_for_node(node)
+	if not encounter.is_empty():
+		boss_ember = int(encounter["boss_ember"])
+	score.configure_ember_goal(_run_state.get_ember(), boss_ember)
 	ember.begin_battle(_run_state, score)
 	var scoreboard: Object = registry.get_instance("scoreboard_state")
 	if scoreboard != null and scoreboard.has_method("sync_score_rules"):
@@ -202,7 +214,7 @@ func apply_reward_pick_purchase(
 ) -> Dictionary:
 	if not TowerAscentFeatureFlags.is_vertical_slice_enabled() or not _prepared:
 		return {"accepted": false, "applied": false, "reason": "reward_pick_unprepared"}
-	if slot_index < 0 or slot_index >= 4:
+	if slot_index < 0 or slot_index >= REWARD_PICK_MAX_SLOT_COUNT:
 		return {"accepted": false, "applied": false, "reason": "invalid_reward_pick_slot"}
 	var choice_id := str(choice.get("id", choice.get("perk_id", ""))).strip_edges()
 	if choice_id.is_empty():

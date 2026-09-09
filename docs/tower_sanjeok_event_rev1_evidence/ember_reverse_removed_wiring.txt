@@ -1,0 +1,94 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: D:\codex_tmp\bosspong_sanjeok_d96b041\godot
+Smoke count: 1
+Per-test timeout: 300s
+
+==> res://tests/tower_sanjeok_ember_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+SANJEOK_NEW_SCRIPT_UID=uid://d3t21a4u1wdw
+SANJEOK_NEW_SCRIPT_UID=uid://cdjuk8j18hfo8
+SANJEOK_NEW_SCRIPT_UID=uid://bnl1k5i0nhoch
+SANJEOK_NEW_SCRIPT_UID=uid://csul8ms1w4jne
+tower_sanjeok_ember_event: floor=1 actual=2 expected=3 node_fallback=2 player=5
+tower_sanjeok_ember_event: floor=2 actual=2 expected=3 node_fallback=2 player=5
+tower_sanjeok_ember_event: floor=3 actual=3 expected=3 node_fallback=3 player=5
+tower_sanjeok_ember_event: floor=4 actual=3 expected=3 node_fallback=3 player=5
+tower_sanjeok_ember_event: floor=5 actual=3 expected=3 node_fallback=3 player=5
+tower_sanjeok_ember_event: floor=6 actual=4 expected=3 node_fallback=4 player=5
+tower_sanjeok_ember_event: floor=7 actual=4 expected=3 node_fallback=4 player=5
+tower_sanjeok_ember_event: floor=8 actual=4 expected=3 node_fallback=4 player=5
+tower_sanjeok_ember_event: floor=9 actual=5 expected=3 node_fallback=5 player=5
+tower_sanjeok_ember_event: floor=10 actual=5 expected=3 node_fallback=5 player=5
+tower_sanjeok_ember_event: floor=11 actual=5 expected=3 node_fallback=5 player=5
+tower_sanjeok_ember_event: floor=12 actual=5 expected=3 node_fallback=5 player=5
+tower_sanjeok_ember_normal: floor=1 actual=3 expected=3
+tower_sanjeok_ember_normal: floor=2 actual=3 expected=3
+tower_sanjeok_ember_normal: floor=3 actual=4 expected=4
+tower_sanjeok_ember_normal: floor=4 actual=4 expected=4
+tower_sanjeok_ember_normal: floor=5 actual=4 expected=4
+tower_sanjeok_ember_normal: floor=6 actual=5 expected=5
+tower_sanjeok_ember_normal: floor=7 actual=5 expected=5
+tower_sanjeok_ember_normal: floor=8 actual=5 expected=5
+tower_sanjeok_ember_normal: floor=9 actual=6 expected=6
+tower_sanjeok_ember_normal: floor=10 actual=6 expected=6
+tower_sanjeok_ember_normal: floor=11 actual=6 expected=6
+tower_sanjeok_ember_normal: floor=12 actual=6 expected=6
+tower_sanjeok_ember_normal_seeded: nodes=18 distinct_goals=6
+ERROR: event floor=1 boss ember expected=3 actual=2
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_sanjeok_ember_smoke.gd:38)
+ERROR: event floor=2 boss ember expected=3 actual=2
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_sanjeok_ember_smoke.gd:38)
+ERROR: event floor=6 boss ember expected=3 actual=4
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_sanjeok_ember_smoke.gd:38)
+ERROR: event floor=7 boss ember expected=3 actual=4
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_sanjeok_ember_smoke.gd:38)
+ERROR: event floor=8 boss ember expected=3 actual=4
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_sanjeok_ember_smoke.gd:38)
+ERROR: event floor=9 boss ember expected=3 actual=5
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_sanjeok_ember_smoke.gd:38)
+ERROR: event floor=10 boss ember expected=3 actual=5
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_sanjeok_ember_smoke.gd:38)
+ERROR: event floor=11 boss ember expected=3 actual=5
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_sanjeok_ember_smoke.gd:38)
+ERROR: event floor=12 boss ember expected=3 actual=5
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_sanjeok_ember_smoke.gd:38)
+ERROR: restored encounter boss ember expected=3 actual=2
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_sanjeok_ember_smoke.gd:38)
+ERROR: restored encounter boss ember expected=3 actual=2
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://tests/tower_sanjeok_ember_smoke.gd:38)
+
+FAILED: res://tests/tower_sanjeok_ember_smoke.gd
+  res://tests/tower_sanjeok_ember_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/tower_sanjeok_ember_smoke.gd: res://tests/tower_sanjeok_ember_smoke.gd failed with exit code 1
+Godot smoke suite failed: 1 of 1 tests failed
+At D:\codex_tmp\bosspong_sanjeok_d96b041\godot\tools\run_smoke_tests.ps1:237 char:5
++     throw ("Godot smoke suite failed: {0} of {1} tests failed" -f `
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Godot smoke sui... 1 tests failed:String) [], RuntimeException
+    + FullyQualifiedErrorId : Godot smoke suite failed: 1 of 1 tests failed

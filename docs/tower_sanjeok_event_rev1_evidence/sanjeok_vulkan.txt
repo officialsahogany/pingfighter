@@ -1,0 +1,18 @@
+Tower visual QA priority verified: BelowNormal
+Tower visual QA Godot priority verified: BelowNormal samples=16
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+tower_shadow_visual: sanjeok_0 shadow_pixels=21629 skin_pixels=0 hair_pixels=0 flat_face_pixels=1200
+tower_shadow_visual: sanjeok_0 shared_fallback_face_pixels=0
+tower_shadow_visual: sanjeok_1 shadow_pixels=21629 skin_pixels=0 hair_pixels=0 flat_face_pixels=1200
+tower_shadow_visual: sanjeok_1 shared_fallback_face_pixels=0
+tower_scripted_event_visual_qa: sanjeok_monologue_text_color_pixels=4278
+tower_sanjeok_visual: reveal_changed_pixels=55792
+tower_sanjeok_visual: currency_spend_changed_pixels=4025 gold=0
+tower_sanjeok_visual: windowed=1 vulkan=1 size=760x750 production_descriptor=1 production_modal=1 production_renderer=1
+ transaction_currency_fx=1 captures=4
+tower_sanjeok_visual: captures=sanjeok_shadow.png,sanjeok_monologue.png,sanjeok_revealed.png,sanjeok_pay_currency.png
+tower_sanjeok_visual: ok
+
+Tower sanjeok Vulkan visual QA passed.

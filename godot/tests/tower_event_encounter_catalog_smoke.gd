@@ -31,6 +31,11 @@ func _initialize() -> void:
 	_expect(not Catalog.validate_registry({"other": entry}).accepted, "registry identity mismatch must reject")
 	_expect(not Catalog.validate_registry({"sanjeok": 1}).accepted, "non-dictionary must reject")
 	var bad_type := entry.duplicate(true)
+	for invalid_ember: Variant in [null, "3", 3.0, true, 0, -1]:
+		var invalid := entry.duplicate(true)
+		invalid.boss_ember = invalid_ember
+		_expect(not Catalog.validate_entry(invalid).accepted, "invalid boss ember must reject: %s" % str(invalid_ember))
+	_expect(Catalog.resolve("sanjeok").get("boss_ember") == 3, "sanjeok boss ember is explicitly three")
 	bad_type.stage = "1"
 	_expect(not Catalog.validate_entry(bad_type).accepted, "stage type must reject")
 	for id in ["", "missing", " sanjeok", "SANJEOK"]:
@@ -49,7 +54,7 @@ func _initialize() -> void:
 	_expect(Localization.get_missing_translation_locales().is_empty(), "all Korean-registered keys need seven locales")
 	Language.set_test_locale_override("")
 	if _failures.is_empty():
-		print("tower_event_encounter_catalog_seal: exact_id=1 unknown_empty=1 missing_keys=4 unknown_keys=3 unported_rejected=3 blank_id=2 boot_schema=1 locales=7 header_idempotent=7")
+		print("tower_event_encounter_catalog_seal: exact_id=1 unknown_empty=1 missing_keys=5 boss_ember_invalid=6 unknown_keys=3 unported_rejected=3 blank_id=2 boot_schema=1 locales=7 header_idempotent=7")
 		print("tower_event_encounter_catalog_smoke: ok")
 		quit(0)
 	else:

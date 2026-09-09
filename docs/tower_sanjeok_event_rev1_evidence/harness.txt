@@ -1,0 +1,52 @@
+interactive-play guard GREEN fixture proceeding while this project is running interactively (PID 424242) because this w
+rapper declares -AllowDuringPlay. Verified process priority: BelowNormal. The live game may still feel brief frame drop
+s.
+measurement-lane launch fixture free: ok
+measurement-lane launch fixture foreign: ok
+measurement-lane launch fixture owner: ok
+measurement-lane launch fixture empty: ok
+measurement-lane launch guard verification: ok
+interactive-play validation guard verification: ok
+py.exe : ..........
+At D:\codex_tmp\bosspong_sanjeok_d96b041\tools\verify_agent_skill_mirror.ps1:21 char:5
++     & $python.Source @pythonArgs (Join-Path $RepoRoot 'tools/test_age ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (..........:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+----------------------------------------------------------------------
+Ran 10 tests in 1.746s
+
+OK
+agent skill mirror: ok (64 files)
+agent skill mirror verification: ok
+D:\codex_tmp\bosspong_sanjeok_d96b041\tools\verify_agent_harness.ps1 : Missing storage lifecycle owner: tools/clear_ver
+ified_godot_cache.ps1
+At line:2 char:134
++ ... LASTEXITCODE }; try { & .\tools\verify_agent_harness.ps1 *>&1 | Tee-O ...
++                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,verify_agent_harness.ps1
+
+D:\codex_tmp\bosspong_sanjeok_d96b041\tools\verify_agent_harness.ps1 : Missing storage lifecycle owner: tools/remove_co
+mpleted_agent_worktree.ps1
+At line:2 char:134
++ ... LASTEXITCODE }; try { & .\tools\verify_agent_harness.ps1 *>&1 | Tee-O ...
++                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,verify_agent_harness.ps1
+
+D:\codex_tmp\bosspong_sanjeok_d96b041\tools\verify_agent_harness.ps1 : Storage lifecycle policy has no active owner rou
+te
+At line:2 char:134
++ ... LASTEXITCODE }; try { & .\tools\verify_agent_harness.ps1 *>&1 | Tee-O ...
++                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,verify_agent_harness.ps1
+
+Agent harness verification failed with 3 issue(s)
+At D:\codex_tmp\bosspong_sanjeok_d96b041\tools\verify_agent_harness.ps1:1101 char:5
++     throw "Agent harness verification failed with $($failures.Count)  ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Agent harness v...with 3 issue(s):String) [], RuntimeException
+    + FullyQualifiedErrorId : Agent harness verification failed with 3 issue(s)
