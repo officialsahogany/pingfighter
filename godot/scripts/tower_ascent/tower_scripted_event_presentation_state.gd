@@ -157,7 +157,10 @@ func _dialogue_reserved_rects(view_size: Vector2) -> Array[Rect2]:
 
 
 func begin_action_result(result: Dictionary, modal_snapshot: Dictionary) -> bool:
-	if not _enabled or not bool(result.get("accepted", false)):
+	if not _enabled or (
+		not bool(result.get("accepted", false))
+		and _dialogue_array(result.get("presentation_lines", [])).is_empty()
+	):
 		return false
 	var prior_snapshot_pose := _snapshot_portrait_pose()
 	var carried_portrait_pose := _current_portrait_pose()

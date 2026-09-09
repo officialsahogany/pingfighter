@@ -105,7 +105,7 @@
 }
 ```
 
-결과 대사는 기존 dialogue-line 딕셔너리도 받는다. `option.next_phase`가
+결과 대사는 문자열, 기존 dialogue-line 딕셔너리, 또는 이 둘의 비어 있지 않은 배열을 받는다. `option.next_phase`가
 승리 후 재개 지점이며, `__complete__`이면 결과 대사 뒤 이벤트가 끝난다.
 선택 비용은 진입 전에 한 번, `effect.rewards`는 승리 정산 때 한 번 적용한다.
 패배는 기존 탑의 기회 보석 규칙을 따른다. 재도전 확정으로 보석을 소비한 뒤
@@ -116,7 +116,7 @@
 `tower_ascent_flow_state.gd`가 이벤트 노드를 생성하면서 정적 `resolve`를 설치한다.
 리셋과 스냅샷 복원은 같은 노드를 유지하므로 저작자가 해석기를 주입할 필요가 없다.
 해석기는 id 하나를 받아
-`{encounter_id, display_name_key, display_name, stage, variant}`를 반환한다.
+`{encounter_id, display_name_key, display_name, stage, variant, boss_ember}`를 반환한다.
 일치하는 id와 이미 PORTED인 stage/variant 조합만 통과한다. 미설치·미등록·잘못된
 런타임 참조는 선택지를 닫으며 기본 보스로 대체하지 않는다. 전투 콜백에서도
 해석기를 다시 조회해 같은 id를 확인한다.
@@ -127,8 +127,12 @@
 |---|---|---|
 | `sanjeok` | 산적 | `stage=1`, `variant="podo"` (포도대장) |
 
-조우를 추가할 때는 카탈로그 `ENCOUNTERS`에 정확히 네 키
-`encounter_id`, `display_name_key`, `stage`, `variant`를 등록한다.
+조우를 추가할 때는 카탈로그 `ENCOUNTERS`에 정확히 다섯 키
+`encounter_id`, `display_name_key`, `stage`, `variant`, `boss_ember`를 등록한다.
+`boss_ember`는 1 이상의 정수이며 산적은 3이다. 결손·비정수·1 미만은
+부팅 검증에서 거부한다. Economy progress는 활성 이벤트 전투의
+`get_event_combat_encounter()`에서 이 값을 읽으며, 일반 노드 계산과
+플레이어가 가진 불씨는 유지한다. 복원도 같은 조우 해석 경로를 사용한다.
 딕셔너리 키와 `encounter_id`가 같아야 하며, 빈 id·결손 키·미지 키·PORTED가
 아닌 stage/variant 조합은 부팅 검증에서 거부된다. 표시명 키는
 `tower_event_encounter_localization.gd`의 한국어·영어·중국어·일본어·스페인어·
@@ -164,7 +168,12 @@
 ## 1-A. 대사 줄 기술자
 
 `intro_line_keys`에는 기존 문자열과 다음 딕셔너리를 섞어 쓸 수 있다.
-선택지의 `reply_key`와 `fail_key`도 문자열 또는 동일한 줄 기술자를 받는다.
+선택지의 `reply_key`와 `fail_key`, 전투의 `victory_reply_key`와
+`defeat_reply_key`는 문자열, 동일한 줄 기술자, 또는 이 둘을 섞은 비어 있지
+않은 배열을 받는다. 중첩 배열은 거부한다. 반응도 30cps 및 클릭 진행을
+재사용하며, 상태줄 `message`는 마지막 줄이다. 비용 부족 반응은 기존 거래의
+`required`와 `shortfall`로 시스템 문구를 채우고 선택 단계로 돌아온다.
+배열은 깊게 복사되며 진행 저장은 기존 `dialogue_lines`를 사용한다.
 
 | 키 | 허용 값 | 생략 시 |
 |---|---|---|

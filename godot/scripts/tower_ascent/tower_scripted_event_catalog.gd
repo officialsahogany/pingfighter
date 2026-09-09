@@ -61,7 +61,54 @@ const EFFECT_PRESENTATION_KEYS: Array[String] = [
 
 # Consumers are pure descriptor entries. The runtime owner, modal allowlist,
 # renderer dispatch, and snapshot fields never grow with this dictionary.
-const DESCRIPTORS: Dictionary = {}
+const DESCRIPTORS: Dictionary = {
+	"sanjeok": {
+		"id": "sanjeok",
+		"speaker_key": "tower_ascent.node_modal.sanjeok.title",
+		"title_key": "tower_ascent.node_modal.sanjeok.title",
+		"description_key": "tower_ascent.node_modal.sanjeok.description",
+		"background_kind": "sanjeok",
+		"intro_line_keys": [
+			{"text_key": "tower_ascent.node_modal.sanjeok.intro_1", "speaker_key": "tower_ascent.node_modal.sanjeok.unknown", "portrait_pose": "shadow"},
+			{"text_key": "tower_ascent.node_modal.sanjeok.intro_2", "style": "monologue"},
+			{"text_key": "tower_ascent.node_modal.sanjeok.intro_3", "speaker_key": "tower_ascent.node_modal.sanjeok.title", "portrait_pose": "closed_sleeve"},
+			{"text_key": "tower_ascent.node_modal.sanjeok.intro_4", "speaker_key": "tower_ascent.node_modal.sanjeok.title"},
+		],
+		"phases": [],
+		# No authored question exists; reuse the existing system prompt.
+		"final_question_key": "tower_ascent.node_modal.status.ready",
+		"final_options": [
+			{
+				"action_suffix": "pay", "label_key": "tower_ascent.node_modal.sanjeok.pay",
+				"cost": {"gold": 1000}, "conditions": {},
+				"reply_key": [
+					{"text_key": "tower_ascent.node_modal.sanjeok.pay_reply_1", "speaker_key": "tower_ascent.node_modal.sanjeok.title"},
+					{"text_key": "tower_ascent.node_modal.sanjeok.pay_reply_2", "speaker_key": "tower_ascent.node_modal.sanjeok.title"},
+					{"text_key": "tower_ascent.node_modal.sanjeok.pay_reply_3", "style": "monologue"},
+				],
+				"fail_key": "tower_ascent.node_modal.insufficient.gold",
+				"next_phase": COMPLETE_PHASE_ID,
+				"effect": {"presentation": {"currency_fx": {"kind": "spend"}}},
+			},
+			{
+				"action_suffix": "fight", "label_key": "tower_ascent.node_modal.sanjeok.fight",
+				"cost": {}, "conditions": {},
+				"reply_key": {"text_key": "tower_ascent.node_modal.sanjeok.fight_reply", "speaker_key": "tower_ascent.node_modal.sanjeok.title"},
+				"fail_key": "tower_ascent.node_modal.status.disabled",
+				"next_phase": COMPLETE_PHASE_ID,
+				"effect": {"combat": {
+					"encounter_id": "sanjeok",
+					"victory_reply_key": {"text_key": "tower_ascent.node_modal.sanjeok.victory", "speaker_key": "tower_ascent.node_modal.sanjeok.title"},
+					"defeat_reply_key": {"text_key": "tower_ascent.node_modal.sanjeok.defeat", "speaker_key": "tower_ascent.node_modal.sanjeok.title"},
+				}},
+			},
+		],
+		"presentation": {
+			"portrait_pose": "closed_sleeve",
+			"backdrop_top": "#0b1a14", "backdrop_bottom": "#14251b", "backdrop_accent": "#8fa38a",
+		},
+	},
+}
 
 var _descriptor_source: Dictionary = {}
 var _descriptors: Dictionary = {}
@@ -249,12 +296,12 @@ static func _validate_options(value: Variant, scope: String, errors: Array[Strin
 		for key in ["label_key", "next_phase"]:
 			if str(option.get(key, "")).strip_edges().is_empty():
 				errors.append("%s_empty_%s:%s" % [scope, key, suffix])
-		_validate_dialogue_line(
+		_validate_response_lines(
 			option.get("reply_key", null),
 			"%s_reply:%s" % [scope, suffix],
 			errors
 		)
-		_validate_dialogue_line(
+		_validate_response_lines(
 			option.get("fail_key", null),
 			"%s_fail:%s" % [scope, suffix],
 			errors
@@ -321,7 +368,7 @@ static func _validate_effect(
 		if not (combat.get("encounter_id") is String) or str(combat.get("encounter_id", "")).strip_edges().is_empty():
 			errors.append("combat_empty_encounter_id:%s" % suffix)
 		for outcome in ["victory", "defeat"]:
-			_validate_dialogue_line(combat.get("%s_reply_key" % outcome), "combat_%s:%s" % [outcome, suffix], errors)
+			_validate_response_lines(combat.get("%s_reply_key" % outcome), "combat_%s:%s" % [outcome, suffix], errors)
 	var presentation_value: Variant = effect.get("presentation", {})
 	if presentation_value is Dictionary:
 		var presentation := presentation_value as Dictionary
@@ -362,6 +409,16 @@ static func _validate_next_phase_targets(
 				and str((option_value as Dictionary).get("next_phase", "")) != COMPLETE_PHASE_ID
 			):
 				errors.append("final_option_must_complete")
+
+
+static func _validate_response_lines(value: Variant, scope: String, errors: Array[String]) -> void:
+	if value is Array:
+		if (value as Array).is_empty():
+			errors.append("%s_empty_response" % scope)
+		for index in range((value as Array).size()):
+			_validate_dialogue_line(value[index], "%s:%d" % [scope, index], errors)
+		return
+	_validate_dialogue_line(value, scope, errors)
 
 
 static func _validate_dialogue_line(

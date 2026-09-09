@@ -233,10 +233,10 @@ func execute_action(
 		visit["current_phase_id"] = str(option.get("next_phase", ""))
 		_visits_by_node_id[str(visit.get("node_id", ""))] = visit
 		var reply_lines := _localized_lines(
-			[option.get("reply_key", "")],
+			option.get("reply_key", ""),
 			str(descriptor.get("speaker_key", ""))
 		)
-		var reply := _dialogue_line_text(reply_lines[0]) if not reply_lines.is_empty() else ""
+		var reply := _dialogue_line_text(reply_lines.back()) if not reply_lines.is_empty() else ""
 		return {
 			"accepted": true,
 			"applied": false,
@@ -311,10 +311,11 @@ func execute_action(
 		else option.get("fail_key", "")
 	)
 	var message_lines := _localized_lines(
-		[message_line],
-		str(descriptor.get("speaker_key", ""))
+		message_line,
+		str(descriptor.get("speaker_key", "")),
+		result
 	)
-	var message := _dialogue_line_text(message_lines[0]) if not message_lines.is_empty() else ""
+	var message := _dialogue_line_text(message_lines.back()) if not message_lines.is_empty() else ""
 	result["message"] = message
 	result["presentation_lines"] = message_lines
 	result["presentation_effect"] = _dictionary(effect.get("presentation", {})) if bool(result.get("applied", false)) else {}
@@ -430,6 +431,8 @@ func complete_combat_victory(node_id: String, run_state: Object, resolution_ids:
 		"combat": combat.duplicate(true),
 	})
 	result["presentation_lines"] = get_combat_result_lines(node_id)
+	var result_lines: Array = result["presentation_lines"]
+	result["message"] = _dialogue_line_text(result_lines.back()) if not result_lines.is_empty() else ""
 	return result
 
 
@@ -440,7 +443,7 @@ func get_combat_result_lines(node_id: String) -> Array:
 	if result not in ["victory", "defeat"]:
 		return []
 	var descriptor: Dictionary = _catalog.get_descriptor(str(visit.get("descriptor_id", "")))
-	return _localized_lines([_dictionary(combat.get("dialogue", {})).get(result + "_reply_key", "")], str(descriptor.get("speaker_key", "")))
+	return _localized_lines(_dictionary(combat.get("dialogue", {})).get(result + "_reply_key", ""), str(descriptor.get("speaker_key", "")))
 
 
 func _store_combat(node_id: String, combat: Dictionary) -> void:
@@ -751,8 +754,10 @@ func _apply_presentation_effect(visit: Dictionary, effect: Dictionary) -> void:
 	visit["presentation"] = presentation
 
 
-func _localized_lines(keys_value: Variant, default_speaker_key: String = "") -> Array:
+func _localized_lines(keys_value: Variant, default_speaker_key: String = "", values: Dictionary = {}) -> Array:
 	var result: Array = []
+	if keys_value is String or keys_value is Dictionary:
+		keys_value = [keys_value]
 	if keys_value is Array:
 		for key_value: Variant in keys_value as Array:
 			if key_value is Dictionary:
@@ -760,7 +765,7 @@ func _localized_lines(keys_value: Variant, default_speaker_key: String = "") -> 
 				var style := str(source.get("style", "normal"))
 				var speaker_key := str(source.get("speaker_key", default_speaker_key))
 				var localized := {
-					"text": TowerAscentNodeModalLocalization.text(str(source.get("text_key", ""))),
+					"text": TowerAscentNodeModalLocalization.text(str(source.get("text_key", "")), values),
 					"speaker_name": (
 						""
 						if style == "monologue"
@@ -772,7 +777,7 @@ func _localized_lines(keys_value: Variant, default_speaker_key: String = "") -> 
 					localized["portrait_pose"] = str(source.get("portrait_pose", ""))
 				result.append(localized)
 			else:
-				result.append(TowerAscentNodeModalLocalization.text(str(key_value)))
+				result.append(TowerAscentNodeModalLocalization.text(str(key_value), values))
 	return result
 
 
@@ -781,6 +786,8 @@ func _dialogue_line_text(line_value: Variant) -> String:
 
 
 func _dialogue_line_copy(line_value: Variant) -> Variant:
+	if line_value is Array:
+		return (line_value as Array).duplicate(true)
 	return (line_value as Dictionary).duplicate(true) if line_value is Dictionary else line_value
 
 
