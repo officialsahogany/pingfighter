@@ -49,7 +49,24 @@ R6 은 `동적 유지`/`동적 검토` 로 표시한 행(4·21·40)에서 **라�
 
 씰: `screen_shake_caller_parity_smoke`(화력지원),
 `ragnarok_hammer_port_smoke`, `lingpet_headbutt_skill_smoke`,
-`lingpet_gatling_burst_skill_smoke`.
+`lingpet_gatling_burst_skill_smoke`,
+`commando_firearm_projectile_impact_state_smoke`(화력지원 채널 분리).
+
+실창 Vulkan 씰: `run_screen_shake_caller_envelope_visual_qa.ps1`. 네 생산
+호출자를 실제로 무장시킨 뒤 프레임마다 생산 진폭으로 플레이필드를 옮겨 그려
+정지 프레임과 픽셀 변화를 잰다. 측정값(RTX 5070, Forward Mobile, 2020x1246):
+
+| 케이스 | 최고 진폭 | 첫 프레임 변화 | 하드 스톱 | 그 프레임의 폐기값 |
+|---|---:|---:|---:|---:|
+| 천뢰진경 명중 | 14.00px | 149,639px | 18프레임에서 0px | 22.00px (162,554px) |
+| 화력지원 폭발 | 16.00px | 153,519px | 48프레임에서 0px | 10.00px (139,259px) |
+| 링펫 지면강타 | 14.40px | 151,068px | 18프레임에서 0px | 24.00px (165,771px) |
+| 링펫 개틀링 | 2.00px | 110,945px | 5프레임에서 0px | 0.08px(서브픽셀) |
+
+교차 오염 레그: 개틀링 직후 랠리 타격(`0.12s / 4px`)을 걸면 수정본은 랠리
+자기 정지 프레임(8)에서 `0.00px / 0px` 로 끝나지만, 인자 뒤바뀐 폐기값에서는
+같은 프레임에 `4.00px / 118,036px` 로 계속 흔들린다. 개틀링 폐기값은 진폭이
+서브픽셀이라 자기 가시성으로는 반증되지 않으므로 이 레그가 정본 반증이다.
 
 ## 생산 활성점 61개
 

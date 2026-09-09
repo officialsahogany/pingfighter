@@ -358,14 +358,25 @@ func _verify_fire_support_impact_screen_shake() -> void:
 		48.0,
 		4
 	)
-	_expect(feedback.calls.size() >= 2, "fire-support wall impact should trigger both the per-hit feedback AND the dedicated airstrike screen shake")
-	var has_explosion_shake: bool = false
+	# 화력지원 벽 충돌은 채널이 둘로 갈린다: 일반 타격 피드백은 사각 채널로 남고,
+	# 폭발만 감쇠 채널을 쓴다. 폭발의 `1.6s / 10px` 사각 값은 9/3 사각 포락 복원
+	# 이전 감쇠 의미론에 맞춘 보정값이라 저작 포락(16px -> 0, 0.8초)으로 되돌렸다.
+	_expect(feedback.calls.size() == 1, "fire-support wall impact should still trigger exactly one per-hit square feedback")
+	_expect(feedback.decaying_calls.size() == 1, "fire-support wall impact should trigger exactly one dedicated airstrike decay shake")
+	if feedback.decaying_calls.size() == 1:
+		var explosion: Dictionary = feedback.decaying_calls[0]
+		_expect(
+			is_equal_approx(float(explosion.get("duration", 0.0)), 0.8)
+			and is_equal_approx(float(explosion.get("peak_x", 0.0)), 16.0)
+			and is_equal_approx(float(explosion.get("peak_y", 0.0)), 16.0),
+			"fire-support airstrike must apply the authored 0.8s/16px big-bomb decay, not the retired 1.6s/10px square hold"
+		)
 	for entry_value in feedback.calls:
 		var entry: Dictionary = entry_value
-		if float(entry.get("amount", 0.0)) >= 1.5 and float(entry.get("intensity", 0.0)) >= 10.0:
-			has_explosion_shake = true
-			break
-	_expect(has_explosion_shake, "fire-support airstrike must apply the dedicated big-bomb screen shake amount/intensity")
+		_expect(
+			float(entry.get("amount", 0.0)) < 1.5,
+			"fire-support per-hit feedback must not hold the square channel for the retired 1.6s explosion amount"
+		)
 
 	var bazooka_flashes: Array = []
 	var bazooka_feedback := FakeFeedback.new()
