@@ -34,7 +34,6 @@ class FakeRegistry:
 			"active_item_hud_state",
 			"active_item_runtime",
 			"mythic_item_runtime",
-			"treasure_hunt_runtime",
 			"smasher_skill_state",
 			"viper_skill_state",
 			"smasher_drive_input_state",

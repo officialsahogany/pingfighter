@@ -7,7 +7,6 @@ const RUNTIME_OBJECT_KEYS := [
 	"runtime_perk_owner",
 	"runtime_perk_registry",
 	"mythic_item_runtime",
-	"treasure_hunt_runtime",
 	"game_audio",
 ]
 

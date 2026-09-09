@@ -28,9 +28,6 @@ static func handle_result_input(scene: Control, event: InputEvent, dalji_click_d
 		StageClearResultInputRouter.ROUTE_RUNTIME_PERK:
 			StageClearResultScrollSceneHandler.cancel_scroll_drag(scene)
 			return StageClearResultRuntimeOverlaySceneHandler.handle_runtime_perk_input(scene, event)
-		StageClearResultInputRouter.ROUTE_TREASURE_HUNT:
-			StageClearResultScrollSceneHandler.cancel_scroll_drag(scene)
-			return true
 		StageClearResultInputRouter.ROUTE_ADVANCE:
 			return StageClearResultNavigationSceneHandler.handle_advance_input(scene)
 		StageClearResultInputRouter.ROUTE_ESCAPE:
@@ -57,7 +54,6 @@ static func get_input_router_context(scene: Object) -> Dictionary:
 	return StageClearResultInputRouter.get_input_router_context(
 		StageClearResultRuntimeOverlaySceneHandler.is_mythic_acquisition_cinematic_active(scene),
 		StageClearResultRuntimeOverlaySceneHandler.is_runtime_perk_choice_active(scene),
-		StageClearResultRuntimeOverlaySceneHandler.is_treasure_hunt_effect_active(scene),
 		bool(scene.get("_scroll_dragging")) if scene != null else false,
 		_get_scene_string(scene, &"_scroll_phase", "hidden")
 	)

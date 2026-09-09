@@ -73,7 +73,6 @@ static func _get_scene_control_status(context: Dictionary, scroll_phase: String)
 		"starpoint_choice_gate_active": bool(context.get("starpoint_choice_gate_active", false)),
 		"starpoint_choice_gate_box_index": int(context.get("starpoint_choice_gate_box_index", -1)),
 		"runtime_perk_choice_active": bool(context.get("runtime_perk_choice_active", false)),
-		"treasure_hunt_effect_active": bool(context.get("treasure_hunt_effect_active", false)),
 		"box_open_audio_ready": bool(context.get("box_open_audio_ready", false)),
 	}
 

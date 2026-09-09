@@ -32,14 +32,6 @@ static func is_mythic_acquisition_cinematic_active(mythic_item_runtime: Object) 
 	)
 
 
-static func is_treasure_hunt_effect_active(treasure_hunt_runtime: Object) -> bool:
-	return (
-		treasure_hunt_runtime != null
-		and treasure_hunt_runtime.has_method("is_effect_active")
-		and bool(treasure_hunt_runtime.is_effect_active())
-	)
-
-
 static func is_runtime_perk_choice_active(runtime_perk_state: Object) -> bool:
 	return (
 		runtime_perk_state != null
@@ -50,23 +42,20 @@ static func is_runtime_perk_choice_active(runtime_perk_state: Object) -> bool:
 
 static func is_interaction_blocked(
 	starpoint_choice_gate_active: bool,
-	runtime_perk_state: Object,
-	treasure_hunt_runtime: Object
+	runtime_perk_state: Object
 ) -> bool:
 	return (
 		starpoint_choice_gate_active
 		or is_runtime_perk_choice_active(runtime_perk_state)
-		or is_treasure_hunt_effect_active(treasure_hunt_runtime)
 	)
 
 
 static func should_draw_overlay(
 	runtime_perk_overlay_renderer: Object,
 	runtime_perk_state: Object,
-	mythic_item_runtime: Object,
-	treasure_hunt_runtime: Object
+	mythic_item_runtime: Object
 ) -> bool:
-	if is_runtime_perk_choice_active(runtime_perk_state) or is_treasure_hunt_effect_active(treasure_hunt_runtime):
+	if is_runtime_perk_choice_active(runtime_perk_state):
 		return true
 	if runtime_perk_overlay_renderer != null and runtime_perk_overlay_renderer.has_method("has_visible_effects"):
 		return bool(runtime_perk_overlay_renderer.has_visible_effects(
@@ -85,14 +74,12 @@ static func draw_overlay(
 	fallback_perk_icon_renderer: Object,
 	runtime_perk_icon_renderer: Object,
 	view_size: Vector2,
-	mythic_item_runtime: Object,
-	treasure_hunt_runtime: Object
+	mythic_item_runtime: Object
 ) -> bool:
 	if not should_draw_overlay(
 		runtime_perk_overlay_renderer,
 		runtime_perk_state,
-		mythic_item_runtime,
-		treasure_hunt_runtime
+		mythic_item_runtime
 	):
 		return false
 	if runtime_perk_overlay_renderer == null or not runtime_perk_overlay_renderer.has_method("draw"):
@@ -105,7 +92,6 @@ static func draw_overlay(
 		catalog,
 		view_size,
 		icon_renderer,
-		mythic_item_runtime,
-		treasure_hunt_runtime
+		mythic_item_runtime
 	)
 	return true

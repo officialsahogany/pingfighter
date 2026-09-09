@@ -53,7 +53,6 @@ const MODULE_GROUPS := {
 	"item_runtime": [
 		"active_item_runtime",
 		"mythic_item_runtime",
-		"treasure_hunt_runtime",
 	],
 	"update_runtime": [
 		"battle_frame_flow_controller",

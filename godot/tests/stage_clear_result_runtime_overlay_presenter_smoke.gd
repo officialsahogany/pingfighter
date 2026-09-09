@@ -47,15 +47,6 @@ class FakeMythicRuntime:
 		input_calls += 1
 
 
-class FakeTreasureHuntRuntime:
-	extends RefCounted
-
-	var effect_active := false
-
-	func is_effect_active() -> bool:
-		return effect_active
-
-
 class FakeOverlayRenderer:
 	extends RefCounted
 
@@ -76,8 +67,7 @@ class FakeOverlayRenderer:
 		catalog: Object,
 		_view_size: Vector2,
 		icon_renderer: Object = null,
-		_mythic_item_runtime: Object = null,
-		_treasure_hunt_runtime: Object = null
+		_mythic_item_runtime: Object = null
 	) -> void:
 		draw_calls += 1
 		received_catalog = catalog
@@ -103,18 +93,14 @@ func _init() -> void:
 func _verify_active_checks_and_input() -> void:
 	var runtime_state := FakeRuntimePerkState.new()
 	var mythic_runtime := FakeMythicRuntime.new()
-	var treasure_runtime := FakeTreasureHuntRuntime.new()
 	_expect(not StageClearResultRuntimeOverlayPresenter.is_runtime_perk_choice_active(runtime_state), "inactive runtime perk choice should be false")
 	runtime_state.choice_active = true
 	_expect(StageClearResultRuntimeOverlayPresenter.is_runtime_perk_choice_active(runtime_state), "active runtime perk choice should be true")
 	mythic_runtime.acquisition_active = true
 	_expect(StageClearResultRuntimeOverlayPresenter.is_mythic_acquisition_cinematic_active(mythic_runtime), "active mythic acquisition should be true")
-	treasure_runtime.effect_active = true
-	_expect(StageClearResultRuntimeOverlayPresenter.is_treasure_hunt_effect_active(treasure_runtime), "active treasure hunt effect should be true")
-	_expect(StageClearResultRuntimeOverlayPresenter.is_interaction_blocked(false, runtime_state, null), "runtime choice should block result interaction")
+	_expect(StageClearResultRuntimeOverlayPresenter.is_interaction_blocked(false, runtime_state), "runtime choice should block result interaction")
 	runtime_state.choice_active = false
-	_expect(StageClearResultRuntimeOverlayPresenter.is_interaction_blocked(true, runtime_state, null), "starpoint gate should block result interaction")
-	_expect(StageClearResultRuntimeOverlayPresenter.is_interaction_blocked(false, runtime_state, treasure_runtime), "treasure hunt effect should block result interaction")
+	_expect(StageClearResultRuntimeOverlayPresenter.is_interaction_blocked(true, runtime_state), "starpoint gate should block result interaction")
 
 	var event := InputEventKey.new()
 	StageClearResultRuntimeOverlayPresenter.handle_runtime_perk_input(event, runtime_state, null, null, Vector2(1920.0, 1080.0))
@@ -127,20 +113,20 @@ func _verify_active_checks_and_input() -> void:
 func _verify_overlay_visibility_and_draw() -> void:
 	var runtime_state := FakeRuntimePerkState.new()
 	var mythic_runtime := FakeMythicRuntime.new()
-	var treasure_runtime := FakeTreasureHuntRuntime.new()
 	var overlay_renderer := FakeOverlayRenderer.new()
-	_expect(not StageClearResultRuntimeOverlayPresenter.should_draw_overlay(overlay_renderer, runtime_state, mythic_runtime, treasure_runtime), "inactive overlay should not draw")
+	_expect(not StageClearResultRuntimeOverlayPresenter.should_draw_overlay(overlay_renderer, runtime_state, mythic_runtime), "inactive overlay should not draw")
 	overlay_renderer.visible_effects = true
-	_expect(StageClearResultRuntimeOverlayPresenter.should_draw_overlay(overlay_renderer, runtime_state, mythic_runtime, treasure_runtime), "visible overlay effects should request draw")
+	_expect(StageClearResultRuntimeOverlayPresenter.should_draw_overlay(overlay_renderer, runtime_state, mythic_runtime), "visible overlay effects should request draw")
 	_expect(overlay_renderer.visible_checks == 2, "inactive and visible effects should reach the two-argument renderer")
 	overlay_renderer.visible_effects = false
 	runtime_state.choice_active = true
-	_expect(StageClearResultRuntimeOverlayPresenter.should_draw_overlay(overlay_renderer, runtime_state, mythic_runtime, treasure_runtime), "active perk choice should request draw without querying the renderer")
+	_expect(StageClearResultRuntimeOverlayPresenter.should_draw_overlay(overlay_renderer, runtime_state, mythic_runtime), "active perk choice should request draw without querying the renderer")
 	runtime_state.choice_active = false
-	treasure_runtime.effect_active = true
-	_expect(StageClearResultRuntimeOverlayPresenter.should_draw_overlay(overlay_renderer, runtime_state, mythic_runtime, treasure_runtime), "active treasure hunt effect should request draw")
-	_expect(overlay_renderer.visible_checks == 2, "perk choice and treasure hunt must retain their visibility short circuits")
+	_expect(overlay_renderer.visible_checks == 2, "the perk-choice short circuit must not query the renderer")
 
+	# The treasure-hunt short circuit used to make this leg active. Drive the
+	# draw through the renderer instead now that only two sources remain.
+	overlay_renderer.visible_effects = true
 	var canvas := Control.new()
 	var fallback_catalog := RefCounted.new()
 	var runtime_catalog := RefCounted.new()
@@ -155,8 +141,7 @@ func _verify_overlay_visibility_and_draw() -> void:
 		fallback_icon,
 		runtime_icon,
 		Vector2(1280.0, 720.0),
-		mythic_runtime,
-		treasure_runtime
+		mythic_runtime
 	)
 	_expect(drawn, "draw overlay should report a draw when active")
 	_expect(overlay_renderer.draw_calls == 1, "draw overlay should call renderer.draw once")
@@ -170,18 +155,17 @@ func _verify_real_renderer_visibility() -> void:
 	var renderer := RuntimePerkOverlayRenderer.new()
 	var runtime_state := FakeRuntimePerkState.new()
 	var mythic_runtime := FakeMythicRuntime.new()
-	var treasure_runtime := FakeTreasureHuntRuntime.new()
-	_expect(not StageClearResultRuntimeOverlayPresenter.should_draw_overlay(renderer, null, null, null), "real renderer should return false without dependencies")
-	_expect(not StageClearResultRuntimeOverlayPresenter.should_draw_overlay(renderer, runtime_state, mythic_runtime, treasure_runtime), "real renderer should return false for inactive effects")
-	# Keep both presenter short circuits false: these positive legs must reach
+	_expect(not StageClearResultRuntimeOverlayPresenter.should_draw_overlay(renderer, null, null), "real renderer should return false without dependencies")
+	_expect(not StageClearResultRuntimeOverlayPresenter.should_draw_overlay(renderer, runtime_state, mythic_runtime), "real renderer should return false for inactive effects")
+	# Keep the perk-choice short circuit false: these positive legs must reach
 	# the production renderer through should_draw_overlay (GRT-048).
 	runtime_state.feedback_active = true
-	_expect(StageClearResultRuntimeOverlayPresenter.should_draw_overlay(renderer, runtime_state, mythic_runtime, treasure_runtime), "real renderer should expose runtime feedback through the presenter")
+	_expect(StageClearResultRuntimeOverlayPresenter.should_draw_overlay(renderer, runtime_state, mythic_runtime), "real renderer should expose runtime feedback through the presenter")
 	runtime_state.feedback_active = false
 	mythic_runtime.activation_effect_active = true
-	_expect(StageClearResultRuntimeOverlayPresenter.should_draw_overlay(renderer, runtime_state, mythic_runtime, treasure_runtime), "real renderer should expose the forwarded mythic activation effect")
+	_expect(StageClearResultRuntimeOverlayPresenter.should_draw_overlay(renderer, runtime_state, mythic_runtime), "real renderer should expose the forwarded mythic activation effect")
 	mythic_runtime.activation_effect_active = false
-	_expect(not StageClearResultRuntimeOverlayPresenter.should_draw_overlay(renderer, runtime_state, mythic_runtime, treasure_runtime), "real renderer should return false after effects end")
+	_expect(not StageClearResultRuntimeOverlayPresenter.should_draw_overlay(renderer, runtime_state, mythic_runtime), "real renderer should return false after effects end")
 	if _failures.size() == failures_before:
 		print("[ResultOverlayArity] real_renderer: ok null/inactive/feedback/mythic/cleared caller=should_draw_overlay")
 
@@ -191,13 +175,11 @@ func _verify_scene_handler_uses_scene_dependencies() -> void:
 	scene.size = Vector2(1280.0, 720.0)
 	var runtime_state := FakeRuntimePerkState.new()
 	var mythic_runtime := FakeMythicRuntime.new()
-	var treasure_runtime := FakeTreasureHuntRuntime.new()
 	var overlay_renderer := FakeOverlayRenderer.new()
 	var runtime_catalog := RefCounted.new()
 	var runtime_icon := RefCounted.new()
 	scene.set("_runtime_perk_state", runtime_state)
 	scene.set("_mythic_item_runtime", mythic_runtime)
-	scene.set("_treasure_hunt_runtime", treasure_runtime)
 	scene.set("_runtime_perk_overlay_renderer", overlay_renderer)
 	scene.set("_runtime_perk_catalog", runtime_catalog)
 	scene.set("_runtime_perk_icon_renderer", runtime_icon)
@@ -214,8 +196,6 @@ func _verify_scene_handler_uses_scene_dependencies() -> void:
 	_expect(int(scene.get("_starpoint_choice_gate_box_index")) == -1, "scene handler should clear the starpoint gate box index")
 	mythic_runtime.acquisition_active = true
 	_expect(StageClearResultRuntimeOverlaySceneHandler.is_mythic_acquisition_cinematic_active(scene), "scene handler should read mythic acquisition state")
-	treasure_runtime.effect_active = true
-	_expect(StageClearResultRuntimeOverlaySceneHandler.is_treasure_hunt_effect_active(scene), "scene handler should read treasure-hunt state")
 
 	var event := InputEventKey.new()
 	StageClearResultRuntimeOverlaySceneHandler.handle_runtime_perk_input(scene, event)
@@ -224,7 +204,8 @@ func _verify_scene_handler_uses_scene_dependencies() -> void:
 	StageClearResultRuntimeOverlaySceneHandler.handle_mythic_acquisition_input(scene, event)
 	_expect(mythic_runtime.input_calls == 1, "scene handler should route mythic acquisition input through the presenter")
 
-	_expect(StageClearResultRuntimeOverlaySceneHandler.should_draw_overlay(scene), "scene handler should draw while treasure hunt is active")
+	overlay_renderer.visible_effects = true
+	_expect(StageClearResultRuntimeOverlaySceneHandler.should_draw_overlay(scene), "scene handler should draw while the renderer reports visible effects")
 	var drawn: bool = StageClearResultRuntimeOverlaySceneHandler.draw_overlay(scene, scene.size)
 	_expect(drawn, "scene handler should report overlay draw when active")
 	_expect(overlay_renderer.draw_calls == 1, "scene handler should call the runtime overlay renderer once")
@@ -266,7 +247,6 @@ func _verify_scene_delegates_runtime_overlay() -> void:
 	_expect(input_scene_handler_source.find("StageClearResultRuntimeOverlaySceneHandler.handle_runtime_perk_input") >= 0, "input scene handler should delegate runtime perk input to the runtime overlay scene handler")
 	_expect(input_scene_handler_source.find("StageClearResultRuntimeOverlaySceneHandler.handle_mythic_acquisition_input") >= 0, "input scene handler should delegate mythic acquisition input to the runtime overlay scene handler")
 	_expect(scene_context_source.find("StageClearResultRuntimeOverlaySceneHandler.is_runtime_perk_choice_active") >= 0, "scene context builder should delegate runtime perk state to the runtime overlay scene handler")
-	_expect(scene_context_source.find("StageClearResultRuntimeOverlaySceneHandler.is_treasure_hunt_effect_active") >= 0, "scene context builder should delegate treasure-hunt state to the runtime overlay scene handler")
 	_expect(source.find("StageClearResultRuntimeOverlayPresenter.") < 0, "result scene should not call runtime overlay presenter directly")
 	_expect(scene_handler_source.find("StageClearResultRuntimeOverlayPresenter.draw_overlay") >= 0, "scene handler should delegate runtime overlay drawing to the presenter")
 	_expect(scene_handler_source.find("StageClearResultRuntimeOverlayPresenter.should_draw_overlay") >= 0, "scene handler should delegate runtime overlay visibility to the presenter")

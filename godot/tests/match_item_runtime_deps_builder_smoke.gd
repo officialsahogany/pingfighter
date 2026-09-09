@@ -18,7 +18,6 @@ class FakeRegistry:
 			"active_item_hud_state",
 			"active_item_runtime",
 			"mythic_item_runtime",
-			"treasure_hunt_runtime",
 		]:
 			instances[key] = RefCounted.new()
 
@@ -42,7 +41,6 @@ func _init() -> void:
 		"active_hud_state",
 		"active_item_runtime",
 		"mythic_item_runtime",
-		"treasure_hunt_runtime",
 	]:
 		_expect(null_deps.get(key, RefCounted.new()) == null, "null registry should produce null %s" % key)
 
@@ -60,7 +58,6 @@ func _verify_item_deps(deps: Dictionary, registry: FakeRegistry, source: String)
 	_expect(deps.get("active_hud_state", null) == registry.instances["active_item_hud_state"], "%s should include active-item HUD state" % source)
 	_expect(deps.get("active_item_runtime", null) == registry.instances["active_item_runtime"], "%s should include active item runtime" % source)
 	_expect(deps.get("mythic_item_runtime", null) == registry.instances["mythic_item_runtime"], "%s should include mythic item runtime" % source)
-	_expect(deps.get("treasure_hunt_runtime", null) == registry.instances["treasure_hunt_runtime"], "%s should include treasure-hunt runtime" % source)
 
 
 func _expect(condition: bool, message: String) -> void:

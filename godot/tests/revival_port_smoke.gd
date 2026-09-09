@@ -7,7 +7,6 @@ const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
 const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
-const TreasureHuntRuntime := preload("res://scripts/items/treasure_hunt_runtime.gd")
 const TowerAscentFeatureFlags := preload("res://scripts/tower_ascent/tower_ascent_feature_flags.gd")
 
 
@@ -179,11 +178,6 @@ func _verify_match_loss_revival(_catalog: Object) -> void:
 	_expect(
 		not _array_has_item(spawn_pool.build_spawn_candidates(registry, owner), "revival"),
 		"used Revival should be excluded from field spawn candidates"
-	)
-	var treasure_runtime: Object = TreasureHuntRuntime.new()
-	_expect(
-		not treasure_runtime._get_passive_reward_pool(registry).has("revival"),
-		"used Revival should be excluded from treasure-hunt passive rewards"
 	)
 
 	# After the stage-restart reset the score is back to 0-0, so climb to match

@@ -75,7 +75,6 @@ var _runtime_perk_icon_renderer: Object
 var _runtime_perk_owner: Object
 var _runtime_perk_registry: Object
 var _mythic_item_runtime: Object
-var _treasure_hunt_runtime: Object
 var _game_audio: Object
 var _driven_by_controller: bool = false
 var _dalji_base_timer: float = 0.0

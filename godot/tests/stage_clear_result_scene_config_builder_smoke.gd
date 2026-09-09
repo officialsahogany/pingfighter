@@ -53,7 +53,6 @@ func _verify_build_config_maps_result_scene_runtime_refs() -> void:
 		"runtime_perk_catalog",
 		"runtime_perk_icon_renderer",
 		"mythic_item_runtime",
-		"treasure_hunt_runtime",
 		"game_audio",
 	]:
 		registry.instances[key] = FakeRuntimeModule.new()
@@ -97,9 +96,7 @@ func _verify_source_boundary() -> void:
 	_expect(StageClearResultHandlerRegistry.FIELD_NAMES.has(REGISTRY_FIELD_NAME), "handler registry should list the scene-config service field")
 	_expect(ResourceLoader.exists(REGISTRY_SERVICE_PATH), "scene-config registry path should resolve to a resource")
 	_expect(screen_source.find("\"runtime_perk_icon_renderer\"") < 0, "result screen should not collect result-scene icon renderer directly")
-	_expect(screen_source.find("\"treasure_hunt_runtime\"") < 0, "result screen should not collect treasure hunt runtime for result config directly")
 	_expect(builder_source.find("\"runtime_perk_icon_renderer\"") >= 0, "scene config builder should own result-scene icon renderer lookup")
-	_expect(builder_source.find("\"treasure_hunt_runtime\"") >= 0, "scene config builder should own treasure hunt runtime lookup")
 
 
 func _expect(condition: bool, message: String) -> void:

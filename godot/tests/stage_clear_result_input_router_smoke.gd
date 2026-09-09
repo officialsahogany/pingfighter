@@ -28,12 +28,10 @@ func _verify_context_builder_contract() -> void:
 		true,
 		false,
 		true,
-		true,
 		StageClearResultInteractionState.PHASE_VISIBLE
 	)
 	_expect(bool(context.get("mythic_acquisition_active", false)), "input context should include mythic acquisition gate")
 	_expect(not bool(context.get("runtime_perk_choice_active", true)), "input context should include runtime perk choice gate")
-	_expect(bool(context.get("treasure_hunt_effect_active", false)), "input context should include treasure hunt gate")
 	_expect(bool(context.get("scroll_dragging", false)), "input context should include scroll drag state")
 	_expect(str(context.get("scroll_phase", "")) == StageClearResultInteractionState.PHASE_VISIBLE, "input context should include scroll phase")
 
@@ -51,12 +49,6 @@ func _verify_modal_gate_routes() -> void:
 		StageClearResultInputRouter.ROUTE_RUNTIME_PERK,
 		true,
 		"runtime perk choice should capture result-scene input"
-	)
-	_expect_route(
-		StageClearResultInputRouter.get_result_input_route(click, {"treasure_hunt_effect_active": true}),
-		StageClearResultInputRouter.ROUTE_TREASURE_HUNT,
-		true,
-		"treasure hunt effect should consume result-scene input"
 	)
 
 

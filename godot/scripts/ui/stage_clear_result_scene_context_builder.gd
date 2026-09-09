@@ -69,7 +69,6 @@ static func _get_scene_control_scene_context(scene: Object) -> Dictionary:
 		"starpoint_choice_gate_active": scene.get("_starpoint_choice_gate_active"),
 		"starpoint_choice_gate_box_index": scene.get("_starpoint_choice_gate_box_index"),
 		"runtime_perk_choice_active": StageClearResultRuntimeOverlaySceneHandler.is_runtime_perk_choice_active(scene),
-		"treasure_hunt_effect_active": StageClearResultRuntimeOverlaySceneHandler.is_treasure_hunt_effect_active(scene),
 		"box_open_audio_ready": game_audio != null and game_audio.has_method("play_result_box_open"),
 	}
 

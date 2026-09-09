@@ -147,7 +147,6 @@ func _init() -> void:
 	var active_hud := FakeResettable.new()
 	var active_item := FakeActiveItemRuntime.new()
 	var mythic := FakeResettable.new()
-	var treasure := FakeResettable.new()
 	var skill_a := FakeResettable.new()
 	var skill_b := FakeResettable.new()
 	var drive_input := FakeDriveInputState.new()
@@ -170,7 +169,6 @@ func _init() -> void:
 		"active_hud_state": active_hud,
 		"active_item_runtime": active_item,
 		"mythic_item_runtime": mythic,
-		"treasure_hunt_runtime": treasure,
 		"skill_states": [skill_a, skill_b],
 		"drive_input_state": drive_input,
 		"smasher_plasma_state": smasher_state,
@@ -191,7 +189,7 @@ func _init() -> void:
 	_expect(round_state.reset_game_calls == 1, "round flow state should reset game")
 	_expect(orb_hud.reset_gauge_value == 0 and active_hud.reset_calls == 1, "HUD state should reset")
 	_expect(active_item.reset_calls == 1 and result.get("active_item_slots", []).size() == 1, "active item runtime should reset and return starting slots")
-	_expect(mythic.reset_calls == 1 and treasure.reset_calls == 1, "mythic and treasure runtimes should reset")
+	_expect(mythic.reset_calls == 1, "mythic item runtime should reset")
 	_expect(skill_a.reset_calls == 1 and skill_b.reset_calls == 1, "registered skill states should reset")
 	_expect(drive_input.reset_cooldowns_calls == 1, "drive input cooldowns should reset")
 	_expect(smasher_state.reset_calls == 1 and runtime_perk.reset_calls == 1 and optimus_energy.reset_calls == 1, "character runtime states should reset")

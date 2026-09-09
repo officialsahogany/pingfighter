@@ -24,7 +24,6 @@ func build_config(
 		"runtime_perk_owner": owner,
 		"runtime_perk_registry": registry,
 		"mythic_item_runtime": _get_instance(registry, "mythic_item_runtime"),
-		"treasure_hunt_runtime": _get_instance(registry, "treasure_hunt_runtime"),
 		"game_audio": _get_instance(registry, "game_audio"),
 	}
 

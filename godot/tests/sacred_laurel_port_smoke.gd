@@ -8,7 +8,6 @@ const MythicItemCatalog := preload("res://scripts/items/mythic_item_catalog.gd")
 const MythicItemRuntime := preload("res://scripts/items/mythic_item_runtime.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const RuntimePerkState := preload("res://scripts/characters/runtime_perk_state.gd")
-const TreasureHuntRuntime := preload("res://scripts/items/treasure_hunt_runtime.gd")
 
 
 class FakeOwner:
@@ -100,8 +99,6 @@ func _init() -> void:
 	var fresh_registry := FakeRegistry.new(MythicItemRuntime.new(), RuntimePerkState.new())
 	_expect(spawn_pool.get_field_spawn_candidate_names(fresh_registry, owner).has("sacred_laurel"), "fresh field-spawn candidates should include Sacred Laurel")
 	_expect(not spawn_pool.get_field_spawn_candidate_names(registry, owner).has("sacred_laurel"), "owned Sacred Laurel should be excluded from one-time field spawns")
-	var treasure_runtime := TreasureHuntRuntime.new()
-	_expect(not treasure_runtime._get_mythic_reward_pool(registry).has("sacred_laurel"), "owned Sacred Laurel should be excluded from treasure-hunt mythic rewards")
 
 	_expect(runtime.unequip_item("sacred_laurel", owner, registry), "Sacred Laurel should unequip cleanly")
 	_expect(not owner.sacred_laurel_equipped, "owner should clear Sacred Laurel equipped state after unequip")

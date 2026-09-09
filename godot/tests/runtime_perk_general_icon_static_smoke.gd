@@ -36,10 +36,6 @@ const CONSUMER_ROUTE_SEALS := {
 		"path": "res://scripts/ui/stage_clear_result_reward_card_draw_helper.gd",
 		"tokens": ["perk_icon_renderer.draw_icon(canvas, perk_id"],
 	},
-	"treasure_hunt_reward": {
-		"path": "res://scripts/items/treasure_hunt_runtime.gd",
-		"tokens": ["renderer.draw_icon(canvas, perk_id"],
-	},
 }
 
 

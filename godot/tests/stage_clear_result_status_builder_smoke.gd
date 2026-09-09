@@ -142,7 +142,6 @@ func _verify_status_builder_fields() -> void:
 		"starpoint_choice_gate_active": true,
 		"starpoint_choice_gate_box_index": 4,
 		"runtime_perk_choice_active": true,
-		"treasure_hunt_effect_active": false,
 		"box_open_audio_ready": true,
 	})
 
@@ -232,11 +231,9 @@ func _verify_scene_delegates_status_builder() -> void:
 	_expect(scene_context_source.find("StageClearResultViewportSceneHandler.get_current_view_size") >= 0, "scene context builder should route view-size lookup through the viewport scene handler")
 	_expect(scene_context_source.find("StageClearResultViewportSceneHandler.get_layout_scale") >= 0, "scene context builder should route layout-scale lookup through the viewport scene handler")
 	_expect(scene_context_source.find("StageClearResultRuntimeOverlaySceneHandler.is_runtime_perk_choice_active") >= 0, "scene context builder should route runtime perk state through the runtime overlay scene handler")
-	_expect(scene_context_source.find("StageClearResultRuntimeOverlaySceneHandler.is_treasure_hunt_effect_active") >= 0, "scene context builder should route treasure-hunt state through the runtime overlay scene handler")
 	_expect(scene_context_source.find("scene.call(\"_get_current_view_size\"") < 0, "scene context builder should not bounce view-size lookup through the result scene wrapper")
 	_expect(scene_context_source.find("scene.call(\"_get_layout_scale\"") < 0, "scene context builder should not bounce layout-scale lookup through the result scene wrapper")
 	_expect(scene_context_source.find("scene.call(\"_is_runtime_perk_choice_active\"") < 0, "scene context builder should not bounce runtime perk state through the result scene wrapper")
-	_expect(scene_context_source.find("scene.call(\"_is_treasure_hunt_effect_active\"") < 0, "scene context builder should not bounce treasure-hunt state through the result scene wrapper")
 	_expect(actor_scene_context_source.find("static func _get_dalji_scene_context") >= 0, "actor scene context builder should centralize Dalji scene context assembly")
 	_expect(actor_status_source.find("static func _get_dalji_status") >= 0, "actor status builder should centralize Dalji public status assembly")
 	_expect(non_actor_status_source.find("static func _get_reward_status") >= 0, "non-actor status builder should centralize reward public status assembly")

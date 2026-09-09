@@ -242,7 +242,6 @@ class FakeRuntimePerkOverlayRenderer:
 		_view_size: Vector2,
 		_icon_renderer: Object = null,
 		_mythic_item_runtime: Object = null,
-		_treasure_hunt_runtime: Object = null,
 		_perf_logger: Object = null
 	) -> void:
 		draw_calls += 1

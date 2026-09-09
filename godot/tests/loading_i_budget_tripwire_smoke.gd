@@ -20,7 +20,10 @@ const Queue := preload("res://scripts/resources/boot_script_request_queue.gd")
 # F rev6 adds the frame and warmup controllers before first-use callbacks.
 # battle_resources was already registered; its priority changes, not its count.
 # 관제탑 합산 재측정(2026-09-09, S5~7 계측 + F rev6 부트 오너 동시 착지 기준): 351.
-const MAX_CONFIRM_SCRIPTS := 351
+# 2026-09-09 트레저 헌트 런타임 제거로 -2(폐지된 instant_treasure_hunt 의 잔재인
+# treasure_hunt_runtime 과 그 프리웜 키가 확정 큐에서 빠졌다). 상한은 상한이라
+# 줄어도 GREEN 이 나므로 실측 349 로 함께 내려 게이트를 조인다(c4 요청).
+const MAX_CONFIRM_SCRIPTS := 349
 const MAX_CONFIRM_AUDIO := 214
 const MAX_TRANSITION_TEXTURES := 85
 const MAX_SYNTHETIC_FRAMES := 4

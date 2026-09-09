@@ -34,12 +34,6 @@ static func is_mythic_acquisition_cinematic_active(scene: Object) -> bool:
 	)
 
 
-static func is_treasure_hunt_effect_active(scene: Object) -> bool:
-	return StageClearResultRuntimeOverlayPresenter.is_treasure_hunt_effect_active(
-		_get_scene_object(scene, &"_treasure_hunt_runtime")
-	)
-
-
 static func is_runtime_perk_choice_active(scene: Object) -> bool:
 	return StageClearResultRuntimeOverlayPresenter.is_runtime_perk_choice_active(
 		_get_scene_object(scene, &"_runtime_perk_state")
@@ -49,8 +43,7 @@ static func is_runtime_perk_choice_active(scene: Object) -> bool:
 static func is_interaction_blocked(scene: Object) -> bool:
 	return StageClearResultRuntimeOverlayPresenter.is_interaction_blocked(
 		bool(scene.get("_starpoint_choice_gate_active")) if scene != null else false,
-		_get_scene_object(scene, &"_runtime_perk_state"),
-		_get_scene_object(scene, &"_treasure_hunt_runtime")
+		_get_scene_object(scene, &"_runtime_perk_state")
 	)
 
 
@@ -58,8 +51,7 @@ static func should_draw_overlay(scene: Object) -> bool:
 	return StageClearResultRuntimeOverlayPresenter.should_draw_overlay(
 		_get_scene_object(scene, &"_runtime_perk_overlay_renderer"),
 		_get_scene_object(scene, &"_runtime_perk_state"),
-		_get_scene_object(scene, &"_mythic_item_runtime"),
-		_get_scene_object(scene, &"_treasure_hunt_runtime")
+		_get_scene_object(scene, &"_mythic_item_runtime")
 	)
 
 
@@ -73,8 +65,7 @@ static func draw_overlay(scene: CanvasItem, view_size: Vector2) -> bool:
 		_get_scene_object(scene, &"_perk_icon_renderer"),
 		_get_scene_object(scene, &"_runtime_perk_icon_renderer"),
 		view_size,
-		_get_scene_object(scene, &"_mythic_item_runtime"),
-		_get_scene_object(scene, &"_treasure_hunt_runtime")
+		_get_scene_object(scene, &"_mythic_item_runtime")
 	)
 
 
