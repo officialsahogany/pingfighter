@@ -1,21 +1,5 @@
 # Godot Port Architecture
 
-Stage 4's `stage4_ponk_skill_state` registry key resolves the
-`stage4_boss_variant_skill_state` facade. Its Biyeon branch preserves the existing
-map/effects update owner and dispatches independent combat state, swept ball
-queries and prewarmed bitmap presentation. See [Biyeon design](stage4_biyeon_design.md).
-
-Stage 5's historic `stage5_hongryun_state` registry key now resolves the
-`stage5_boss_state` facade. Danhong's independent state, swept-ball collision
-commit and prewarmed bitmap presentation are described in
-[the Danhong design](stage5_danhong_design.md) and the ownership ledger.
-
-Its third branch, [Mukhyeon](stage5_mukhyeon_design.md), uses the same update
-owner. The stepper/event processor query and commit paired-mirror transfers
-and shard interceptions before pending player damage. The boss post-hit handler
-applies the charged return to its final velocity. The dedicated asset cache,
-actor and bitmap host share the Stage 5 loading and detached-FX cleanup paths.
-
 Ember Batch 3 isolates visible score projection in `hud/ember_score_display.gd`.
 `scoreboard_state` binds the existing run-life projection at battle entry and
 exposes display getters separately from cumulative point getters. Mini-board
@@ -1014,18 +998,6 @@ alias writes. It deliberately operates only when an existing load or prewarm
 path asks for a spec, so this split adds no boot, transition, or render hot-path
 work.
 
-`smasher_pixel_textures.gd` supplies cached nearest-filter `CanvasTexture`
-wrappers for the approved Han Miryang pixel idle/left/right PNGs. The store
-prepares them during synchronous load and cached/threaded adoption; source-path
-checks and wall insets resolve the diffuse texture's PNG path. Online idle
-reuses the same preparation at renderer construction. Frame cadence belongs
-to the effects sprite context builder; `battle_effects_update_controller.gd`
-forwards the pixel idle override while preserving other sheets' historic
-animation fallback. There is no pixel processing or wrapper
-allocation in drawing. The offline 4x2/8-frame/160px export keeps the existing
-body scale and cloud baseline. See `smasher_pixel_motion_smoke.gd` and the
-1920x1080 Vulkan `run_smasher_pixel_motion_visual_qa.ps1`.
-
 `battle_resources.gd` keeps the public path aliases, domain-specific spec and
 cache-key composition, pseudo-spec cleanup, skill-icon normalization, staged
 ordering, and transition/result compatibility facades. Its `_resource_cache`
@@ -1261,15 +1233,6 @@ Regression guard: `battle_spawn_overlay_draw_coordinator_owner_smoke.gd`,
 draw/finish/FX lifecycle smokes.
 
 ### Battle detached-FX same-scene cleanup boundary
-
-New battle-only hosts follow [the field FX lifecycle contract](battle_field_fx_lifecycle_contract.md).
-`battle_field_fx_scope.gd` supplies the identity-transform parent hidden and
-paused throughout Tower map presentation, including deferred attachment and
-stale synchronization. `battle_scene_ready_lifecycle.gd` prepares the battle
-canvas scope before drawing. The registry suspends successful map transitions;
-the real ball-reset owner resumes it only after clearing and initializing the
-next round. `battle_field_fx_host.gd` supplies the new-host attachment/teardown
-base, enforced by the scope-contract inventory smoke in CI and pre-push.
 
 `battle_detached_fx_host_registry.gd` owns the cross-stage weak target/owner
 registration used by same-battle-scene score, Tower map, and final scene-exit
@@ -5481,117 +5444,6 @@ player creation, duplicate-before-loop mutation, shared BGM bus/mute/volume,
 and generic prime/play/stop state. Tower BGM is intentionally absent from
 `gameplay_loop_audio_cleanup.gd`: GRT-034 modal cleanup targets gameplay SFX,
 while this BGM must survive the GRT-058 node-modal lifetime uninterrupted.
-
-### Catalog localization and numeric perk presentation (2026-09-08)
-
-`lingpet_localization.gd` owns complete guardian names and sentences; guardian
-card specs and the panel snapshot builder translate them before wrapping.
-`item_localization.gd` owns the 33 active item descriptions and missing mythic
-option labels. `runtime_perk_localization.gd` and `runtime_perk_stat_text.gd`
-own complete numeric stat sentences, with a bounded per-locale lookup cache.
-`LanguageSettings` composes these presentation owners without translating IDs
-or changing source catalogs. Repeated localization preserves translated rank
-values, and reward cards retain their offered level's description.
-
-`runtime_perk_overflow_descriptions.gd` computes authored/overflow/polish values
-through existing gameplay owners, then localizes the completed stat line.
-`character_info_overlay_perk_presenter.gd` selects effective-level text even
-when a localized summary is present and keeps decimal commas inside numbers.
-TAB and owned-perk tooltip renderers wrap titles and use the available viewport
-height to retain long localized effects. Fusion-specific layouts retain their
-existing owner and limits. Focused localization and overflow smokes cover the
-producer/consumer paths; windowed localization QA records actual draw calls.
-
-### Guardian localization presentation (2026-09-08)
-
-`lingpet_localization.gd` owns complete Guardian source-string translations for
-the six non-Korean locales. `LanguageSettings.translate_text()` consults it before
-general exact/pattern fallbacks; the data owner does not preload LanguageSettings
-or the catalog. `LingpetCatalog` and runtime snapshots retain authored Korean
-strings and compatibility IDs. `character_info_overlay_lingpet_card_specs.gd`
-translates complete titles/bodies before wrapping, and the panel snapshot builder
-translates a pet name before adding its star suffix. The existing
-`character_info_overlay_text_utils.gd` owns bounded CJK punctuation-aware breaks
-in its cached unbroken-text path. `lingpet_localization_complete_smoke.gd` covers
-catalog fields, both card slots, unlock/fallback cards, locale switching, numeric
-meaning, and private-copy reverse legs. The windowed
-`run_lingpet_localization_visual_qa.ps1` checks actual tooltip layouts and captures.
-
-### Battle-flow localization presentation (2026-09-08)
-
-`core/battle_ui_localization.gd` owns fixed battle UI source-string translations;
-LanguageSettings consults it before the catalog and general fallback maps.
-Defeat settlement, the actual online lobby controls/status, Guardian acquisition
-and enhancement cutins, discard confirmation, scoreboard reward caption, and
-serve/overtime presentation keep their existing runtime/input owners. Format
-templates are translated before arguments are inserted. Enhancement feedback
-localizes the raw catalog skill name before constructing its complete sentence.
-
-The acquisition host, enhancement body and reward caption use the default UI
-font outside Korean: the shipped NanumSquareB font rendered blank Chinese glyphs.
-Korean retains the existing font, and imported shared Font resources are not
-mutated. Settlement summaries fit the five displayed entries per list into their
-existing panels. The online scene wraps translated Labels through its runtime
-controller; IP/port values and protocol requests remain unchanged.
-
-`battle_ui_localization_complete_smoke.gd` tests actual control initialization,
-invalid-address feedback, catalog names, enhancement feedback and removed-copy /
-removed-lobby-wiring reverse legs. `battle_ui_localization_visual_qa.gd` exercises
-the production draw owners at 2020x1246, checks long catalog lists and input hit
-regions, and detects blank glyphs from rendered pixels with a legacy-font RED.
-
-### Central catalog and boss tooltip localization (2026-09-08)
-
-LanguageSettingsData keeps PT-BR/RU central overrides and stable-key copy. The
-public LanguageSettings facade also consults `stages/common/boss_skill_localization.gd`
-for complete boss source strings. Stage skill identities, state, costs, cooldowns
-and trigger logic stay in their existing owners.
-
-BossSkillCardHudSpec translates first, wraps words/CJK through the shared text
-utility, and measures all title/status/meta/body lines before drawing. Descriptions
-are not truncated at eight lines. Guardian stat projection applies localization
-before dynamic name substitution, including its second-active cooldown template.
-
-The central completeness smoke audits actual PT-BR/RU outputs with explicit
-source-key exceptions, all-locale Guardian stats and boss copy, placeholders and
-boss numbers. Its reverse legs remove an override and dynamic-template wiring.
-The Vulkan runner records the production common boss renderer, checks overlap,
-complete text and actual glyph pixels, and reinstates the old line cap in a
-private script to prove the truncation detector.
-
-### Player guidance localization (2026-09-08)
-
-CharacterSelectSkillPreviewResolver owns translated cost/cooldown formatting.
-CharacterSelectLayout owns cached word/CJK wrapping for complete skill tooltips;
-the screen retains tooltip placement and drawing. This does not change the
-separate character information rail's wrapping or truncation contracts.
-
-ViperSkillConfig translates its appended 50% return-speed penalty through the
-central facade. Its existing English copy branch and the five localized skill
-maps preserve the live one-second red chain window, ball-speed cap, guard effects
-and input instructions. ViperSkillTimerGaugeRenderer formats decimal countdowns
-before long labels; ViperSkillParticleDrawer owns only caption text layout here.
-
-Stage1HanMiryangPrologueText preserves timeline/input timing and carries concise
-localized dialogue and explicit hold-to-skip instructions. The guidance smoke
-and Vulkan runner validate those presentation paths without loading character
-Live2D art or changing gameplay state. The existing full prologue smoke remains
-responsible for external bitmap asset-contract validation.
-
-### Stage 4 Ure variant (2026-09-08)
-
-The existing registered Stage 4 variant facade dispatches Ponk, Biyeon and Ure.
-`stage4_ure_state` owns three non-overlapping skill phases, locked thunder
-positions, automatic counter stance and deferred wave/player contact.
-Effects -> pillar -> map remains the single update route. The real boss
-post-hit handler consumes the counter; ball stepper queries and event processor
-commits wave interception before the pillar's post-motion player contact.
-It preserves ball velocity and uses source-scoped status effects.
-
-Ure assets, actor and bitmap FX host own prewarmed presentation; the shared
-Stage 4 HUD, Tower registry/iconography, variant catalog and replay resolver
-consume those owners. No new shell orchestration or gameplay RNG is added.
-Details: `docs/stage4_ure_design.md`, `docs/sprites/stage4_ure.md`.
 
 ### Tower run disk persistence (S1, 2026-09-09)
 
