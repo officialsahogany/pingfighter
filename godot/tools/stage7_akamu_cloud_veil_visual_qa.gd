@@ -1,0 +1,297 @@
+extends SceneTree
+
+# 스테이지7 아카무 "구름장막" 연막 실창(Vulkan) 픽셀 QA.
+#
+# 같은 컨텍스트를 두 번 캡처한다. 기하·중심·알파 봉투가 완전히 같으므로 두
+# 캡처의 차이는 오직 그리는 방식의 차이다.
+#   before — 호스트 파이프라인을 내려 렌더러의 절차 폴백이 그린다
+#            (채운 타원 1 + 나선 배치 채움 원 50~60).
+#   after  — 착지 상태 그대로(전용 연막 셰이더 쿼드).
+#
+# 판정 축 셋
+#   1) coverage — 은신 계약. 연막은 보스를 가려야 한다. after 가 before 보다
+#      크게 얇아지면 RED. 셰이더가 예쁘지만 안 가리면 스킬이 죽는다.
+#   2) edge_soft — 실루엣이 매끈한 타원이 아니라 찢어진 자락이어야 한다.
+#      경계 밴드에서 부분 알파 비율. 폴백은 하드 타원 채움이라 낮다.
+#   3) interior_std — 본체 안 구조. 평평한 채움이 아니라 밀도 결·자기 그림자·
+#      산란이 있어야 한다.
+#
+# 헤드리스 스모크는 노드/유니폼/생명주기 계약만 본다. 픽셀 판정은 여기다.
+
+const PlayfieldRenderer := preload(
+	"res://scripts/stages/stage7/stage7_akamu_playfield_renderer.gd"
+)
+const CloudVeilFxHost := preload(
+	"res://scripts/stages/stage7/stage7_akamu_cloud_veil_fx_host.gd"
+)
+
+# 플레이필드 = 풀 캔버스 760x750. 레거시 80px 인셋을 넣지 않는다.
+const VIEW_SIZE := Vector2i(760, 750)
+const CLOUD_CENTER := Vector2(380.0, 300.0)
+# 아카무 무대의 어두운 바닥. 연막 판정은 이 위에서 한다.
+const DARK_STAGE := Color(0.031, 0.027, 0.055)
+const FIXED_ELAPSED := 2.75
+# 연막이 덮어야 할 보스 몸 영역(은신 계약 판정 창).
+const BOSS_RECT := Rect2(280.0, 250.0, 200.0, 100.0)
+
+var _failures: Array[String] = []
+var _report: Array[String] = []
+var _metrics: Dictionary = {}
+
+
+class CloudDrawProbe:
+	extends Node2D
+
+	var renderer: Object = null
+	var context: Dictionary = {}
+
+	func _draw() -> void:
+		if renderer != null:
+			renderer.draw_overlay(self, context, Vector2.ZERO)
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var root_window: Window = get_root()
+	# 프로젝트는 논리 2020x1246 에 stretch "canvas_items" 다. 그대로 두면 760x750
+	# 창에서 캔버스가 0.376 배로 축소돼 연막이 좌상단에 조그맣게 찍히고 배경도
+	# 화면 일부만 덮어 측정이 무의미해진다(V5 가 겪은 공허 GREEN).
+	root_window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	root_window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
+	root_window.content_scale_size = VIEW_SIZE
+	root_window.size = VIEW_SIZE
+
+	var output_dir: String = _resolve_output_dir()
+	DirAccess.make_dir_recursive_absolute(output_dir)
+
+	await _capture_phase("before", output_dir)
+	await _capture_phase("after", output_dir)
+	_compare_phases()
+	_finish()
+
+
+func _capture_phase(phase: String, output_dir: String) -> void:
+	var backdrop := ColorRect.new()
+	backdrop.color = DARK_STAGE
+	backdrop.position = Vector2.ZERO
+	backdrop.size = Vector2(VIEW_SIZE)
+	get_root().add_child(backdrop)
+
+	var renderer: Object = PlayfieldRenderer.new()
+	if phase == "after":
+		renderer.prewarm_assets()
+	else:
+		# 폴백 레그. 파이프라인을 내려 두면 렌더러가 절차 경로로 그린다.
+		CloudVeilFxHost.debug_reset_static_cache()
+
+	var probe := CloudDrawProbe.new()
+	probe.renderer = renderer
+	probe.context = _build_context()
+	get_root().add_child(probe)
+
+	# 호스트가 call_deferred 로 붙고 노드 풀을 만들 시간을 준다.
+	for _index in range(8):
+		probe.queue_redraw()
+		await process_frame
+
+	var image: Image = await _grab()
+	_verify_dark_backdrop(image, phase)
+	_save(image, "%s/cloud_veil_%s.png" % [output_dir, phase])
+	_metrics[phase] = _measure(image)
+	_report.append(
+		"%s: coverage=%.4f edge_soft=%.4f interior_std=%.4f"
+		% [
+			phase,
+			float(_metrics[phase].get("coverage", 0.0)),
+			float(_metrics[phase].get("edge_soft", 0.0)),
+			float(_metrics[phase].get("interior_std", 0.0)),
+		]
+	)
+
+	if renderer.has_method("reset"):
+		renderer.reset()
+	probe.queue_free()
+	backdrop.queue_free()
+	await process_frame
+
+
+func _build_context() -> Dictionary:
+	return {
+		"game_offset": Vector2.ZERO,
+		"render_scale": 1.0,
+		"current_stage": 7,
+		"boss_pos": Vector2(BOSS_RECT.position.x, BOSS_RECT.position.y),
+		"boss_paddle_size": Vector2(BOSS_RECT.size.x, 40.0),
+		"stage7_akamu_cloud": {
+			"active": true,
+			"alpha": 1.0,
+			"elapsed_sec": FIXED_ELAPSED,
+			"expand_progress": 1.0,
+			"center": CLOUD_CENTER,
+			"logical_size": Vector2(235.0, 56.0),
+		},
+	}
+
+
+func _grab() -> Image:
+	await RenderingServer.frame_post_draw
+	var texture: ViewportTexture = get_root().get_texture()
+	return texture.get_image()
+
+
+func _save(image: Image, path: String) -> void:
+	var err: int = image.save_png(path)
+	if err != OK:
+		_failures.append("failed to save capture: %s (err=%d)" % [path, err])
+
+
+# 세 축을 한 번에 잰다.
+func _measure(image: Image) -> Dictionary:
+	var w: int = image.get_width()
+	var h: int = image.get_height()
+	var center := CLOUD_CENTER
+	# 지속 위상의 공칭 반지름(_resolve_cloud_draw_profile 과 같은 식).
+	var full := Vector2(235.0, 56.0) + Vector2(253.0 * 2.0, 253.0 * 2.0 + 138.0)
+	var radii := Vector2(full.x * 0.85, full.y * 0.65) * 0.5
+
+	var boss_covered: int = 0
+	var boss_total: int = 0
+	var edge_partial: int = 0
+	var edge_total: int = 0
+	var interior_sum: float = 0.0
+	var interior_sq: float = 0.0
+	var interior_n: int = 0
+
+	for y in range(0, h, 2):
+		for x in range(0, w, 2):
+			var px := Vector2(float(x), float(y))
+			var col: Color = image.get_pixel(x, y)
+			var delta: float = _distance_from_backdrop(col)
+			var covered: bool = delta > 0.02
+
+			if BOSS_RECT.has_point(px):
+				boss_total += 1
+				if covered:
+					boss_covered += 1
+
+			var nx: float = (px.x - center.x) / maxf(1.0, radii.x)
+			var ny: float = (px.y - center.y) / maxf(1.0, radii.y)
+			var r: float = sqrt(nx * nx + ny * ny)
+			# 경계 밴드. 하드 타원 채움은 여기서 0/1 로만 갈리고, 침식된
+			# 실루엣은 부분 알파가 넓게 퍼진다.
+			if r >= 0.82 and r <= 1.18:
+				edge_total += 1
+				if delta > 0.015 and delta < 0.30:
+					edge_partial += 1
+			elif r < 0.70 and covered:
+				var luma: float = _luma(col)
+				interior_sum += luma
+				interior_sq += luma * luma
+				interior_n += 1
+
+	var interior_std: float = 0.0
+	if interior_n > 1:
+		var mean: float = interior_sum / float(interior_n)
+		var variance: float = maxf(0.0, interior_sq / float(interior_n) - mean * mean)
+		interior_std = sqrt(variance)
+
+	return {
+		"coverage": float(boss_covered) / maxf(1.0, float(boss_total)),
+		"edge_soft": float(edge_partial) / maxf(1.0, float(edge_total)),
+		"interior_std": interior_std,
+	}
+
+
+func _compare_phases() -> void:
+	var before: Dictionary = _metrics.get("before", {})
+	var after: Dictionary = _metrics.get("after", {})
+	if before.is_empty() or after.is_empty():
+		_failures.append("both phases must produce metrics")
+		return
+
+	var cov_before: float = float(before.get("coverage", 0.0))
+	var cov_after: float = float(after.get("coverage", 0.0))
+	# 은신 계약이 미학보다 우선한다. 예뻐도 안 가리면 스킬이 죽는다.
+	_expect(
+		cov_after >= 0.80,
+		"veil must conceal the boss body (after coverage=%.4f < 0.80)" % cov_after
+	)
+	_expect(
+		cov_after >= cov_before - 0.08,
+		"shader veil must not conceal materially less than the fallback (%.4f vs %.4f)"
+			% [cov_after, cov_before]
+	)
+
+	var edge_before: float = float(before.get("edge_soft", 0.0))
+	var edge_after: float = float(after.get("edge_soft", 0.0))
+	_expect(
+		edge_after > edge_before,
+		"eroded silhouette must feather more than the hard ellipse fill (%.4f vs %.4f)"
+			% [edge_after, edge_before]
+	)
+
+	var std_before: float = float(before.get("interior_std", 0.0))
+	var std_after: float = float(after.get("interior_std", 0.0))
+	_expect(
+		std_after > std_before * 0.9,
+		"veil interior must keep at least the fallback's structure (%.4f vs %.4f)"
+			% [std_after, std_before]
+	)
+
+
+func _verify_dark_backdrop(image: Image, phase: String) -> void:
+	# 배경 위생. 캔버스가 화면 일부만 덮으면 측정이 통째로 무의미해진다.
+	var corners := [
+		Vector2i(2, 2),
+		Vector2i(image.get_width() - 3, 2),
+		Vector2i(2, image.get_height() - 3),
+		Vector2i(image.get_width() - 3, image.get_height() - 3),
+	]
+	for corner in corners:
+		var col: Color = image.get_pixel(corner.x, corner.y)
+		if _distance_from_backdrop(col) > 0.06:
+			_failures.append(
+				"%s: backdrop must cover the whole capture (corner %s = %s)"
+					% [phase, str(corner), str(col)]
+			)
+			return
+
+
+func _distance_from_backdrop(col: Color) -> float:
+	return (
+		absf(col.r - DARK_STAGE.r)
+		+ absf(col.g - DARK_STAGE.g)
+		+ absf(col.b - DARK_STAGE.b)
+	) / 3.0
+
+
+func _luma(color: Color) -> float:
+	return color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722
+
+
+func _resolve_output_dir() -> String:
+	for arg in OS.get_cmdline_user_args():
+		var text := String(arg)
+		if text.begins_with("--output-dir="):
+			return text.substr("--output-dir=".length())
+	return ProjectSettings.globalize_path("res://.godot/codex_artifacts/stage7_cloud_veil")
+
+
+func _expect(condition: bool, message: String) -> void:
+	if not condition:
+		_failures.append(message)
+
+
+func _finish() -> void:
+	for line in _report:
+		print("stage7_akamu_cloud_veil_visual_qa: %s" % line)
+	if _failures.is_empty():
+		print("stage7_akamu_cloud_veil_visual_qa: ok")
+		quit(0)
+		return
+	for failure in _failures:
+		push_error(failure)
+	quit(1)

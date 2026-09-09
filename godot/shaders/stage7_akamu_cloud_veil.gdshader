@@ -35,8 +35,14 @@ uniform float mote_gain : hint_range(0.0, 2.0) = 1.0;
 
 varying vec4 v_modulate;
 
+// ⚠ 고전 `fract(sin(dot(p, ...)) * 43758.5)` 해시는 정밀도에 취약하다. mediump
+// 경로(모바일 렌더러)에서 넓은 영역이 같은 값으로 뭉쳐 축 정렬 사각형 블록이
+// 찍힌다 — 1차 실창 캡처에서 그 상태로 잡혔다. sin 을 쓰지 않고 작은 상수만
+// 다루는 highp 해시로 바꾼다.
 float hash21(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+	highp vec3 p3 = fract(vec3(p.x, p.y, p.x) * 0.1031);
+	p3 += dot(p3, vec3(p3.y, p3.z, p3.x) + vec3(33.33));
+	return fract((p3.x + p3.y) * p3.z);
 }
 
 float vnoise(vec2 p) {
@@ -123,11 +129,19 @@ void fragment() {
 	col += chakra_color * scatter * (0.35 + thin * 0.9) * chakra_gain;
 
 	// 부유 정기. 고주파 밝은 알갱이가 결을 따라 떠다닌다.
-	vec2 mp = np * 2.6 + vec2(0.0, -t * 0.55);
-	float mote_cell = hash21(floor(mp));
-	float mote = smoothstep(0.986, 0.999, mote_cell);
+	//
+	// ⚠ 셀 해시를 그대로 임계 처리하면 알갱이가 아니라 **셀 크기 정사각형**이
+	// 찍힌다(1차 실창 캡처에서 블록 아티팩트로 잡혔다). 셀 안 반경 감쇠를
+	// 곱해서 둥근 점으로 만든다.
+	vec2 mp = np * 5.2 + vec2(0.0, -t * 0.55);
+	vec2 mcell = floor(mp);
+	vec2 mfrac = fract(mp) - vec2(0.5);
+	float mote_cell = hash21(mcell);
+	float mote_pick = smoothstep(0.982, 0.998, mote_cell);
+	// 셀 중심에서 멀어질수록 0. 정사각형 경계가 드러나지 않는다.
+	float mote_falloff = smoothstep(0.34, 0.0, length(mfrac));
 	float mote_blink = 0.5 + 0.5 * sin(t * 3.4 + mote_cell * 40.0);
-	col += mote_color * mote * mote_blink * density * mote_gain;
+	col += mote_color * mote_pick * mote_falloff * mote_blink * density * mote_gain;
 
 	COLOR = vec4(col * v_modulate.rgb, density * v_modulate.a);
 }
