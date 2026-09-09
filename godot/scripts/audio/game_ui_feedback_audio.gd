@@ -1,9 +1,8 @@
 extends RefCounted
 
-## Owns in-game UI move/confirm/back/perk-select/character-info cue metadata, eager setup,
-## step-0 prewarm and SFX-bus projections, and player cache. Public playback,
-## pitch/fallback policy, bus volume, and modal event timing remain in
-## GameAudio and the focused UI owners.
+## Owns UI cue metadata, step-0 prewarm/SFX projections, players, isolated pitch
+## RNG and the Spring bed's private loop stream. GameAudio exposes semantic
+## methods; the production input/presentation owners decide when they fire.
 
 const UI_MOVE_SOUND_PATH := "res://assets/sounds/ui_move.wav"
 const UI_CONFIRM_SOUND_PATH := "res://assets/sounds/ui_confirm.wav"
@@ -16,8 +15,15 @@ const UI_BACK_GAIN_DB := -8.0
 const UI_PERK_SELECT_GAIN_DB := 0.0
 const CHARACTER_INFO_TOGGLE_GAIN_DB := 0.0
 
-const CUE_IDS := ["ui_move", "ui_confirm", "ui_back", "ui_perk_select", "character_info_toggle"]
+const SOUND_WORK1_IDS := ["ui_overtime_notice", "tower_spring_palm_touch", "tower_spring_chosik_learn", "ui_card_select", "ui_button_hover", "ui_button_click"]
+const CUE_IDS := ["ui_move", "ui_confirm", "ui_back", "ui_perk_select", "character_info_toggle", "ui_overtime_notice", "tower_spring_palm_touch", "tower_spring_chosik_learn", "ui_card_select", "ui_button_hover", "ui_button_click"]
 const CUE_SPECS := {
+	"ui_overtime_notice": {"player_name": "UiOvertimeNoticeSfx", "path": "res://assets/sounds/ui_overtime_notice.wav", "gain_db": -2.0},
+	"tower_spring_palm_touch": {"player_name": "TowerSpringPalmTouchSfx", "path": "res://assets/sounds/tower_spring_palm_touch.wav", "gain_db": -6.0, "loop": true},
+	"tower_spring_chosik_learn": {"player_name": "TowerSpringChosikLearnSfx", "path": "res://assets/sounds/tower_spring_chosik_learn.wav", "gain_db": -4.0},
+	"ui_card_select": {"player_name": "UiCardSelectSfx", "path": "res://assets/sounds/ui_card_select.wav", "gain_db": -7.0},
+	"ui_button_hover": {"player_name": "UiButtonHoverSfx", "path": "res://assets/sounds/ui_button_hover.wav", "gain_db": -14.0},
+	"ui_button_click": {"player_name": "UiButtonClickSfx", "path": "res://assets/sounds/ui_button_click.wav", "gain_db": -9.0},
 	"ui_move": {"player_name": "UiMoveSfx", "path": UI_MOVE_SOUND_PATH, "gain_db": UI_MOVE_GAIN_DB},
 	"ui_confirm": {"player_name": "UiConfirmSfx", "path": UI_CONFIRM_SOUND_PATH, "gain_db": UI_CONFIRM_GAIN_DB},
 	"ui_back": {"player_name": "UiBackSfx", "path": UI_BACK_SOUND_PATH, "gain_db": UI_BACK_GAIN_DB},
@@ -26,9 +32,15 @@ const CUE_SPECS := {
 }
 
 var _players: Dictionary = {}
+var _presentation_rng := RandomNumberGenerator.new()
+
+
+func _init() -> void:
+	_presentation_rng.randomize()
 
 
 func setup(parent: Node, player_factory: Object) -> void:
+	_presentation_rng.randomize()
 	for cue_id: String in CUE_IDS:
 		var spec: Dictionary = CUE_SPECS[cue_id]
 		_players[cue_id] = player_factory.create(
@@ -37,6 +49,29 @@ func setup(parent: Node, player_factory: Object) -> void:
 			str(spec.get("path", "")),
 			float(spec.get("gain_db", 0.0))
 		)
+		var player := get_player(cue_id)
+		if bool(spec.get("loop", false)) and player != null and player.stream is AudioStreamWAV:
+			var stream := player.stream.duplicate() as AudioStreamWAV
+			stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			stream.loop_begin = 0
+			stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
+			player.stream = stream
+
+
+func play_cue(cue_id: String) -> void:
+	var player := get_player(cue_id)
+	if player == null or not is_instance_valid(player) or player.stream == null:
+		return
+	player.pitch_scale = _presentation_rng.randf_range(0.97, 1.03) if cue_id in ["ui_button_hover", "ui_button_click", "ui_card_select"] else 1.0
+	player.play()
+	if OS.get_environment("SOUND_WORK1_AUDIO_TRACE") == "1":
+		print("[GameAudio] cue=%s frame=%d playing=%s" % [cue_id, Engine.get_process_frames(), player.playing])
+
+
+func stop_cue(cue_id: String) -> void:
+	var player := get_player(cue_id)
+	if player != null and is_instance_valid(player):
+		player.stop()
 
 
 func get_cue_ids() -> Array[String]:

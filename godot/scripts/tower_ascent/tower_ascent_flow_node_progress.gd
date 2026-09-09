@@ -380,6 +380,7 @@ func _open_node_modal() -> void:
 		_node_modal_state.set_shop_owned_items(_build_shop_owned_items())
 		_prewarm_shop_trade_cells()
 	_configure_training_stage_presentation()
+	_node_modal_state.configure_button_audio(_get_cached_node_modal_render_module("game_audio"))
 	_configure_guardian_spring_presentation()
 	_configure_campfire_presentation()
 	_configure_taiji_elder_presentation()
@@ -505,6 +506,7 @@ func _handle_node_modal_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var motion_event := event as InputEventMouseMotion
 		_node_modal_state.update_hover_at_position(motion_event.position, view_size)
+		_node_modal_state.handle_button_hover_audio(event, view_size)
 		return
 	if event is InputEventScreenDrag:
 		var drag_event := event as InputEventScreenDrag
@@ -684,6 +686,7 @@ func _handle_taiji_elder_owned_input(event: InputEvent, view_size: Vector2) -> b
 		return true
 	if not _node_modal_state.is_taiji_elder_decision_phase():
 		return true
+	_node_modal_state.handle_button_hover_audio(event, view_size)
 	if event is InputEventKey:
 		var key_event := event as InputEventKey
 		if not key_event.pressed or key_event.echo:
@@ -850,6 +853,7 @@ func _confirm_node_modal_action(pointer_action: Dictionary = {}) -> void:
 			"message": unavailable_reason,
 		}, _get_node_modal_view_size())
 		return
+	_node_modal_state.play_action_audio(action)
 	if str(action.get("id", "")) == TowerAscentNodeModalState.ACTION_END_WORK:
 		if return_guardian_spring_browse():
 			return
@@ -1008,7 +1012,8 @@ func _configure_guardian_spring_presentation() -> void:
 				)
 	_node_modal_state.configure_guardian_spring_presentation(
 		bool(bundle.get("ready", false)),
-		acquisition_target_pos
+		acquisition_target_pos,
+		_get_cached_node_modal_render_module("game_audio")
 	)
 
 

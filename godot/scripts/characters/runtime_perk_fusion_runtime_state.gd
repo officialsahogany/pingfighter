@@ -1,5 +1,8 @@
 extends RefCounted
 
+const UiButtonAudioFeedback := preload("res://scripts/ui/ui_button_audio_feedback.gd")
+var _button_audio_feedback := UiButtonAudioFeedback.new()
+
 const LazyScripts := preload("res://scripts/characters/runtime_perk_lazy_script_registry.gd")
 
 const RuntimePerkRuntimeStateAccess := preload("res://scripts/characters/runtime_perk_runtime_state_access.gd")
@@ -164,6 +167,7 @@ func begin_modal_from_runtime_state(
 	_reset_modal_preview_cache(runtime_state)
 	var modal_input: Object = get_modal_input()
 	modal_input.reset()
+	_button_audio_feedback.reset()
 	if entered_via_rt:
 		modal_input.suppress_confirm_until_release()
 	if runtime_state.has_method("_play_perk_select_audio"):
@@ -254,6 +258,8 @@ func handle_modal_input_from_runtime_state(
 		flow.set_outcome_hover_index(int(resolution.get("outcome_hover_index", -1)))
 	if resolution.has("pointer_visual_state"):
 		var pointer_value: Variant = resolution.get("pointer_visual_state", {})
+		var hover_action := str((pointer_value as Dictionary).get("hover_action", "")) if pointer_value is Dictionary else ""
+		_button_audio_feedback.motion(event, "fusion", ["back", "confirm"].find(hover_action), UiButtonAudioFeedback.registry_audio(registry))
 		flow.set_pointer_visual_state(
 			pointer_value if pointer_value is Dictionary else {}
 		)
@@ -262,12 +268,16 @@ func handle_modal_input_from_runtime_state(
 			bool(resolution.get("navigation_focus_active", false))
 		)
 	if bool(resolution.get("toggle_highlighted", false)):
-		flow.toggle_highlighted_source()
+		if bool(flow.toggle_highlighted_source()):
+			UiButtonAudioFeedback.play_registry(registry, "play_ui_card_select")
 	if resolution.has("select_index"):
-		flow.select_source_at(int(resolution.get("select_index", -1)))
+		if bool(flow.select_source_at(int(resolution.get("select_index", -1)))):
+			UiButtonAudioFeedback.play_registry(registry, "play_ui_card_select")
 	if bool(resolution.get("cancel", false)):
+		UiButtonAudioFeedback.play_registry(registry, "play_ui_back" if UiButtonAudioFeedback.is_escape(event) else "play_ui_button_click")
 		cancel_modal_from_runtime_state(runtime_state)
 	if bool(resolution.get("confirm", false)):
+		UiButtonAudioFeedback.play_registry(registry, "play_ui_button_click")
 		confirm_modal_from_runtime_state(runtime_state, owner, registry)
 	return bool(resolution.get("consumed", true))
 

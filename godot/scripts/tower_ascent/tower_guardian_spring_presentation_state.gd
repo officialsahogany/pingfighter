@@ -49,6 +49,8 @@ const CONFIRM_NO_RECT := Rect2(172.0, 532.0, 184.0, 48.0)
 const CONFIRM_YES_RECT := Rect2(404.0, 532.0, 184.0, 48.0)
 
 var _enabled := false
+var _audio: Object = null
+var _palm_audio_active := false
 var _phase := PHASE_CLOSED
 var _elapsed_sec := 0.0
 var _phase_elapsed_sec := 0.0
@@ -127,8 +129,9 @@ func _reset_ritual_fx() -> void:
 		_ritual_fx_host.reset_host()
 
 
-func configure(enabled: bool, acquisition_target_pos: Vector2 = Vector2(380.0, 690.0)) -> void:
+func configure(enabled: bool, acquisition_target_pos: Vector2 = Vector2(380.0, 690.0), audio: Object = null) -> void:
 	close_scene(false)
+	_audio = audio
 	_enabled = enabled
 	_acquisition_target_pos = (
 		acquisition_target_pos
@@ -140,6 +143,7 @@ func configure(enabled: bool, acquisition_target_pos: Vector2 = Vector2(380.0, 6
 
 
 func close_scene(count_forced_cleanup: bool = true) -> void:
+	_stop_palm_audio()
 	if count_forced_cleanup and is_ritual_active():
 		_forced_cleanup_count += 1
 	_phase = PHASE_CLOSED
@@ -224,6 +228,9 @@ func begin_ritual(action: Dictionary) -> bool:
 	):
 		return false
 	_phase = PHASE_ASCEND if operation == "palm" else PHASE_PRAYER
+	if operation == "palm":
+		_palm_audio_active = true
+		_play_audio("play_tower_spring_palm_touch")
 	_phase_elapsed_sec = 0.0
 	_ritual_elapsed_sec = 0.0
 	_pending_action = action.duplicate(true)
@@ -250,14 +257,18 @@ func advance(delta: float) -> bool:
 	return step > 0.0
 
 
-func confirm_palm_absorption(accepted: bool) -> bool:
+func confirm_palm_absorption(accepted: bool, escape_cancel: bool = false) -> bool:
 	if not is_confirmation_active():
 		return false
 	if not accepted:
+		_play_audio("play_ui_back" if escape_cancel else "play_ui_button_click")
+		_stop_palm_audio()
 		_confirmation_decline_count += 1
 		_return_to_menu_without_dispatch()
 		return true
 	_phase = PHASE_ABSORB
+	_stop_palm_audio()
+	_play_audio("play_tower_spring_chosik_learn")
 	_phase_elapsed_sec = 0.0
 	_acquisition_started = true
 	_acquisition_start_count += 1
@@ -281,6 +292,7 @@ func take_completed_action() -> Dictionary:
 	if not _completed_action_ready or _action_dispatched or _pending_action.is_empty():
 		return {}
 	_action_dispatched = true
+	_stop_palm_audio()
 	_action_dispatch_count += 1
 	_completed_action_ready = false
 	_phase = PHASE_MENU
@@ -292,6 +304,18 @@ func take_completed_action() -> Dictionary:
 	# 의식이 정상 완료돼 메뉴로 돌아가는 경로.
 	_reset_ritual_fx()
 	return result
+
+
+func _play_audio(method: String) -> void:
+	if _audio != null and is_instance_valid(_audio) and _audio.has_method(method):
+		_audio.call(method)
+
+
+func _stop_palm_audio() -> void:
+	if not _palm_audio_active:
+		return
+	_palm_audio_active = false
+	_play_audio("stop_tower_spring_palm_touch")
 
 
 func get_statue_rect(view_size: Vector2 = BASE_VIEW_SIZE) -> Rect2:

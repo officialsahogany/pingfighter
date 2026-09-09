@@ -1,5 +1,51 @@
 extends RefCounted
 
+const UiButtonAudioFeedback := preload("res://scripts/ui/ui_button_audio_feedback.gd")
+var _button_audio_feedback := UiButtonAudioFeedback.new()
+var _button_audio: Object = null
+
+
+func configure_button_audio(audio: Object) -> void:
+	_button_audio = audio
+	_button_audio_feedback.reset()
+
+
+func is_button_action(action: Dictionary) -> bool:
+	if str(action.get("id", "")) == ACTION_END_WORK:
+		return true
+	var payload: Dictionary = action.get("payload", {})
+	if _node_kind == "guardian_spring":
+		return str(payload.get("operation", "")) not in ["first_pick", "browse_candidate"]
+	if _node_kind == "rest" or has_scripted_event_presentation():
+		return true
+	if has_taiji_elder_presentation():
+		return str(action.get("id", "")) in ["taiji_elder:accept", "taiji_elder:decline"]
+	return false
+
+
+func play_action_audio(action: Dictionary) -> void:
+	if action.is_empty() or not bool(action.get("enabled", true)):
+		return
+	var payload: Dictionary = action.get("payload", {})
+	if str(payload.get("operation", "")) == "palm" or str(action.get("id", "")).begins_with("shop_sell"):
+		return
+	UiButtonAudioFeedback.play(_button_audio, "play_ui_button_click" if is_button_action(action) else "play_ui_card_select")
+
+
+func handle_button_hover_audio(event: InputEvent, view_size: Vector2) -> void:
+	if not event is InputEventMouseMotion:
+		return
+	var index := _action_index_at_position(event.position, view_size)
+	if has_taiji_elder_presentation():
+		var surface := str(_taiji_elder_presentation.get_pointer_surface_id_at(event.position, view_size))
+		index = _find_action_index_by_id(surface) if surface in ["taiji_elder:accept", "taiji_elder:decline"] else -1
+	if index >= 0 and (not is_button_action(_action_at_index(index)) or not bool(_action_at_index(index).get("enabled", true))):
+		index = -1
+	var page := _page_direction_at_position(event.position, view_size)
+	if page != 0:
+		index = 10000 + page
+	_button_audio_feedback.motion(event, _node_kind, index, _button_audio)
+
 signal closed
 
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
@@ -233,10 +279,11 @@ func configure_training_stage_presentation(
 
 func configure_guardian_spring_presentation(
 	ready: bool,
-	acquisition_target_pos: Vector2 = Vector2(380.0, 690.0)
+	acquisition_target_pos: Vector2 = Vector2(380.0, 690.0),
+	audio: Object = null
 ) -> bool:
 	var enabled := _node_kind == "guardian_spring" and ready
-	_guardian_spring_presentation.configure(enabled, acquisition_target_pos)
+	_guardian_spring_presentation.configure(enabled, acquisition_target_pos, audio)
 	return enabled
 
 
@@ -304,6 +351,8 @@ func handle_guardian_spring_confirmation_input(
 	var no_rect: Rect2 = model.get("confirmation_no_rect", Rect2())
 	var yes_rect: Rect2 = model.get("confirmation_yes_rect", Rect2())
 	if event is InputEventMouseMotion:
+		var button_index := 1 if yes_rect.has_point(event.position) else (0 if no_rect.has_point(event.position) else -1)
+		_button_audio_feedback.motion(event, "spring_confirmation", button_index, _button_audio)
 		if yes_rect.has_point(event.position):
 			_guardian_spring_presentation.select_confirmation(1)
 		elif no_rect.has_point(event.position):
@@ -322,7 +371,7 @@ func handle_guardian_spring_confirmation_input(
 			return bool(_guardian_spring_presentation.confirm_palm_absorption(false))
 		return true
 	if event.is_action_pressed("ui_cancel"):
-		return bool(_guardian_spring_presentation.confirm_palm_absorption(false))
+		return bool(_guardian_spring_presentation.confirm_palm_absorption(false, UiButtonAudioFeedback.is_escape(event)))
 	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
 		_guardian_spring_presentation.select_confirmation(
 			1 - int(model.get("confirmation_selection", 0))
@@ -1459,6 +1508,7 @@ func change_visible_page(direction: int) -> bool:
 	_pressed_index = -1
 	_pressed_page_direction = 0
 	_select_first_action_on_visible_page()
+	UiButtonAudioFeedback.play(_button_audio, "play_ui_button_click")
 	return true
 
 

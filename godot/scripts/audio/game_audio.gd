@@ -3899,6 +3899,49 @@ func set_sfx_volume(value: float) -> float:
 	return game_audio_bus_controller.set_sfx_volume(value)
 
 
+var _overtime_notice_generation := 0
+
+
+func play_ui_overtime_notice() -> void:
+	_overtime_notice_generation += 1
+	var generation := _overtime_notice_generation
+	if is_instance_valid(round_set_sfx) and round_set_sfx.playing and is_instance_valid(owner_node) and owner_node.is_inside_tree():
+		await owner_node.get_tree().create_timer(0.15).timeout
+		if not is_instance_valid(owner_node) or not owner_node.is_inside_tree():
+			return
+	if generation == _overtime_notice_generation:
+		game_ui_feedback_audio.play_cue("ui_overtime_notice")
+
+
+func stop_ui_overtime_notice() -> void:
+	_overtime_notice_generation += 1
+	game_ui_feedback_audio.stop_cue("ui_overtime_notice")
+
+
+func play_tower_spring_palm_touch() -> void:
+	game_ui_feedback_audio.play_cue("tower_spring_palm_touch")
+
+
+func stop_tower_spring_palm_touch() -> void:
+	game_ui_feedback_audio.stop_cue("tower_spring_palm_touch")
+
+
+func play_tower_spring_chosik_learn() -> void:
+	game_ui_feedback_audio.play_cue("tower_spring_chosik_learn")
+
+
+func play_ui_card_select() -> void:
+	game_ui_feedback_audio.play_cue("ui_card_select")
+
+
+func play_ui_button_hover() -> void:
+	game_ui_feedback_audio.play_cue("ui_button_hover")
+
+
+func play_ui_button_click() -> void:
+	game_ui_feedback_audio.play_cue("ui_button_click")
+
+
 func play_ui_move() -> void:
 	_play_with_pitch(ui_move_sfx, randf_range(0.96, 1.05))
 

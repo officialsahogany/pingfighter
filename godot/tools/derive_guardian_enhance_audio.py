@@ -16,6 +16,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from wav_container import canonical_wav, read_chunks, validate_canonical_wav as _validate_canonical_wav
+
 
 TARGET_RATE = 44_100
 Q15 = 1 << 15
@@ -29,24 +31,9 @@ class PcmSource:
 
 def _read_pcm_mono(path: Path) -> PcmSource:
     payload = path.read_bytes()
-    if len(payload) < 12 or payload[:4] != b"RIFF" or payload[8:12] != b"WAVE":
-        raise ValueError(f"not a RIFF/WAVE file: {path}")
-
-    fmt_payload: bytes | None = None
-    data_payload: bytes | None = None
-    offset = 12
-    while offset + 8 <= len(payload):
-        chunk_id = payload[offset : offset + 4]
-        chunk_size = struct.unpack_from("<I", payload, offset + 4)[0]
-        chunk_start = offset + 8
-        chunk_end = chunk_start + chunk_size
-        if chunk_end > len(payload):
-            raise ValueError(f"truncated {chunk_id!r} chunk: {path}")
-        if chunk_id == b"fmt " and fmt_payload is None:
-            fmt_payload = payload[chunk_start:chunk_end]
-        elif chunk_id == b"data" and data_payload is None:
-            data_payload = payload[chunk_start:chunk_end]
-        offset = chunk_end + (chunk_size & 1)
+    chunks = dict(read_chunks(payload, str(path)))
+    fmt_payload = chunks.get(b"fmt ")
+    data_payload = chunks.get(b"data")
 
     if fmt_payload is None or data_payload is None or len(fmt_payload) < 16:
         raise ValueError(f"missing fmt/data chunk: {path}")
@@ -192,27 +179,7 @@ def _make_result_tail(round_gong: PcmSource) -> list[int]:
 
 def _canonical_wav(samples: list[int]) -> bytes:
     pcm = b"".join(struct.pack("<h", max(-32_768, min(32_767, value))) for value in samples)
-    fmt = struct.pack("<HHIIHH", 1, 1, TARGET_RATE, TARGET_RATE * 2, 2, 16)
-    body = b"fmt " + struct.pack("<I", len(fmt)) + fmt
-    body += b"data" + struct.pack("<I", len(pcm)) + pcm
-    return b"RIFF" + struct.pack("<I", len(body) + 4) + b"WAVE" + body
-
-
-def _validate_canonical_wav(payload: bytes, label: str) -> None:
-    if payload[:4] != b"RIFF" or payload[8:12] != b"WAVE":
-        raise ValueError(f"{label}: missing RIFF/WAVE header")
-    declared_size = struct.unpack_from("<I", payload, 4)[0] + 8
-    if declared_size != len(payload):
-        raise ValueError(f"{label}: RIFF size {declared_size} != actual {len(payload)}")
-    chunk_ids: list[bytes] = []
-    offset = 12
-    while offset + 8 <= len(payload):
-        chunk_id = payload[offset : offset + 4]
-        chunk_size = struct.unpack_from("<I", payload, offset + 4)[0]
-        chunk_ids.append(chunk_id)
-        offset += 8 + chunk_size + (chunk_size & 1)
-    if offset != len(payload) or chunk_ids != [b"fmt ", b"data"]:
-        raise ValueError(f"{label}: non-canonical chunks {chunk_ids!r} or trailing bytes")
+    return canonical_wav(pcm, TARGET_RATE, 1)
 
 
 def _build_outputs(godot_root: Path) -> dict[Path, bytes]:

@@ -253,6 +253,10 @@ static func handle_confirm_mouse_button(target: Object, mouse_pos: Vector2, butt
 	if confirm == null or not bool(confirm.is_active()):
 		return false
 	var action: StringName = confirm.handle_mouse_button(mouse_pos, button_index)
+	var button_hit := (confirm.get("_confirm_rect") as Rect2).has_point(mouse_pos) or (confirm.get("_cancel_rect") as Rect2).has_point(mouse_pos)
+	if button_hit and action in [&"confirmed", &"cancelled"]:
+		var feedback: Object = target.get("_button_audio_feedback")
+		feedback.play_registry(registry, "play_ui_button_click")
 	if action == &"confirmed":
 		_apply_confirmed_discard(target, owner, registry)
 	elif action == &"cancelled":

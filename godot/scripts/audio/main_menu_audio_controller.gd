@@ -16,6 +16,25 @@ const DEFAULT_SFX_VOLUME := 0.7
 const PRELOADED_BGM_PLAYER_NAME := "PreloadedMenuBgmPlayer"
 
 var audio_settings: Object = null
+var button_audio := preload("res://scripts/audio/menu_button_audio.gd").new()
+
+
+func setup_button_audio(owner: Node) -> void:
+	button_audio.setup(owner)
+
+
+func play_ui_button_hover() -> void:
+	button_audio.play_ui_button_hover()
+
+
+func play_ui_button_click() -> void:
+	button_audio.play_ui_button_click()
+
+
+func play_ui_back() -> void:
+	button_audio.play_ui_back()
+
+
 var bgm_player: AudioStreamPlayer = null
 var start_sfx_player: AudioStreamPlayer = null
 var muted: bool = false
@@ -207,6 +226,7 @@ func stop_start_sfx() -> void:
 func get_audio_settings() -> Object:
 	if audio_settings == null:
 		audio_settings = MainMenuAudioSettings.new()
+		audio_settings.button_audio = button_audio
 	return audio_settings
 
 

@@ -48,6 +48,7 @@ const START_TRANSITION_BEAM_STRIP_MAX := 96
 
 var transitioning: bool = false
 var main_menu_audio_controller: MainMenuAudioController = MainMenuAudioController.new()
+var _button_audio_feedback := preload("res://scripts/ui/ui_button_audio_feedback.gd").new()
 var start_transition_state: MainMenuStartTransitionState = MainMenuStartTransitionState.new(
 	START_TRANSITION_DURATION_SEC
 )
@@ -90,6 +91,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_ensure_main_menu_background()
 	_restore_main_menu_bgm_muted()
+	main_menu_audio_controller.setup_button_audio(self)
 	_setup_touch_start_prompt()
 	_setup_settings_overlay()
 	_setup_start_transition_layer()
@@ -170,6 +172,8 @@ func _exit_tree() -> void:
 	character_select_prewarm = null
 	touch_start_prompt = null
 	start_transition_state = null
+	if main_menu_audio_controller != null:
+		main_menu_audio_controller.button_audio.teardown()
 	main_menu_audio_controller = null
 
 
@@ -190,6 +194,15 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and not transitioning and not intro_reveal_active and not _is_settings_overlay_active():
+		var buttons := [quit_confirm_yes_button, quit_confirm_no_button] if _is_quit_confirmation_open() else [start_button, settings_button, quit_button, online_button]
+		var index := -1
+		for ordinal in range(buttons.size()):
+			var button := buttons[ordinal] as Button
+			if button != null and button.is_visible_in_tree() and not button.disabled and button.get_global_rect().has_point(event.position):
+				index = ordinal
+				break
+		_button_audio_feedback.motion(event, "quit_confirm" if _is_quit_confirmation_open() else "main_menu", index, main_menu_audio_controller)
 	if _handle_bgm_toggle_input(event):
 		return
 	if _handle_online_shortcut_input(event):
@@ -285,7 +298,7 @@ func _gui_input(event: InputEvent) -> void:
 		elif GamepadInput.is_cancel_event(event):
 			_on_quit_canceled()
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-			_on_quit_canceled()
+			_on_quit_canceled(true)
 		accept_event()
 		return
 	if GamepadInput.is_confirm_event(event):
@@ -326,6 +339,7 @@ func _on_start_pressed() -> void:
 		return
 	transitioning = true
 	_start_character_select_entry_transition()
+	main_menu_audio_controller.play_ui_button_click()
 
 
 func _on_settings_pressed() -> void:
@@ -334,11 +348,13 @@ func _on_settings_pressed() -> void:
 	if intro_reveal_active:
 		return
 	_open_main_menu_settings()
+	main_menu_audio_controller.play_ui_button_click()
 
 
 func _on_online_pressed() -> void:
 	if transitioning or intro_reveal_active or _is_settings_overlay_active():
 		return
+	main_menu_audio_controller.play_ui_button_click()
 	transitioning = true
 	var tree := get_tree()
 	if tree == null:
@@ -388,11 +404,13 @@ func _on_quit_pressed() -> void:
 	if _is_quit_confirmation_open():
 		return
 	_open_quit_confirmation()
+	main_menu_audio_controller.play_ui_button_click()
 
 
 func _on_quit_confirmed() -> void:
 	if transitioning:
 		return
+	main_menu_audio_controller.play_ui_button_click()
 	transitioning = true
 	if quit_confirm_overlay != null:
 		quit_confirm_overlay.visible = false
@@ -409,9 +427,13 @@ func _on_quit_confirmed() -> void:
 	tree.quit()
 
 
-func _on_quit_canceled() -> void:
+func _on_quit_canceled(escape_cancel: bool = false) -> void:
 	if transitioning:
 		return
+	if escape_cancel:
+		main_menu_audio_controller.play_ui_back()
+	else:
+		main_menu_audio_controller.play_ui_button_click()
 	if quit_confirm_overlay != null:
 		quit_confirm_overlay.visible = false
 	if quit_button != null and quit_button.visible:

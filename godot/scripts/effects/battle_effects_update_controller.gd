@@ -32,7 +32,7 @@ func update(delta: float, context: Dictionary, deps: Dictionary) -> Dictionary:
 		if loop_audio_allowed and audio.has_method("sync_dash_delay"):
 			audio.sync_dash_delay(_is_dash_recovery_audio_active(dash_snapshot))
 		elif not loop_audio_allowed:
-			GameplayLoopAudioCleanup.stop_all(audio)
+			GameplayLoopAudioCleanup.stop_all(audio, true)
 
 	var status_effect_state: Object = deps.get("status_effect_state", null)
 	if status_effect_state != null and status_effect_state.has_method("update"):

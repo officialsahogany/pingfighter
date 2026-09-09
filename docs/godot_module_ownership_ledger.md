@@ -145,6 +145,18 @@ reservations; Stage 3 also clears awakening before forced/update reentry.
 
 Current implementation target: Godot **환격전**.
 
+### 사운드작업1 UI 큐 (2026-09-06)
+
+- `audio/game_ui_feedback_audio.gd`: 6개 신규 큐 사양, step 0 경로,
+  SFX 투영, 피치 전용 RNG, 샘터 bed의 복제 스트림 루프.
+- `audio/menu_button_audio.gd`: 메인 메뉴·캐릭터 선택용 사전 준비 플레이어.
+- `ui/ui_button_audio_feedback.gd`: 입력 기반 버튼 진입 dedupe/60ms 제한.
+- 연장전 발화는 `core/battle_scene_match_flow_driver.gd`의 알림판 활성 엣지,
+  샘터 발화/정지는 `tower_guardian_spring_presentation_state.gd`, 카드/버튼 발화는
+  각 생산 입력·커밋 오너에 남는다. 공용 드로어에는 오디오 부작용이 없다.
+- `tools/wav_container.py`: GRT-036 RIFF/PCM16 공용 컨테이너 원시 함수.
+  `derive_guardian_enhance_audio.py`의 기존 3개 출력 바이트를 보존한다.
+
 This ledger was split out of `docs/godot_port_architecture.md` to keep the
 architecture guide readable. It records module ownership, split history, and
 current port status so future work can resume without re-discovering every

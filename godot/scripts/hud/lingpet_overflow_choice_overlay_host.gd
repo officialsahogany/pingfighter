@@ -86,6 +86,7 @@ const _COPY_BY_LANGUAGE := {
 var _phase := PHASE_CHOICE
 var _selected_index := CHOICE_REPLACE
 var _hover_index := -1
+var _button_audio_feedback := preload("res://scripts/ui/ui_button_audio_feedback.gd").new()
 var _pressed_index := -1
 var _pressed_phase := -1
 var _mouse_position := Vector2(-10000.0, -10000.0)
@@ -265,6 +266,11 @@ func handle_input(event: InputEvent, runtime: Object, owner: Object, registry: O
 	if event is InputEventMouseMotion:
 		_mouse_position = (event as InputEventMouseMotion).position
 		_hover_index = _phase_action_at_position(_mouse_position, layout)
+		var enabled_hover := _hover_index
+		if _phase == PHASE_CHOICE and absorb_only and enabled_hover == CHOICE_REPLACE:
+			enabled_hover = -1
+		# These hit rectangles are the footer buttons, never the guardian artwork.
+		_button_audio_feedback.motion(event, "lingpet_overflow_%d" % _phase, enabled_hover, _button_audio_feedback.registry_audio(registry))
 		if _phase != PHASE_CHOICE or _hover_index == CHOICE_ABSORB or (_hover_index == CHOICE_REPLACE and not absorb_only):
 			_selected_index = _hover_index
 		return true
@@ -301,6 +307,7 @@ func handle_input(event: InputEvent, runtime: Object, owner: Object, registry: O
 			return true
 		_clear_pointer_press()
 		if key_event.keycode in [KEY_ESCAPE, KEY_BACKSPACE] or key_event.physical_keycode in [KEY_ESCAPE, KEY_BACKSPACE]:
+			_button_audio_feedback.play_registry(registry, "play_ui_back" if _button_audio_feedback.is_escape(event) else "play_ui_button_click")
 			return _cancel_current_phase(runtime, owner, registry, compare_only)
 		if key_event.keycode in [KEY_LEFT, KEY_RIGHT] or key_event.physical_keycode in [KEY_LEFT, KEY_RIGHT]:
 			_selected_index = CHOICE_ABSORB if _phase == PHASE_CHOICE and absorb_only else 1 - _selected_index
@@ -327,6 +334,8 @@ func _commit_phase_action(
 ) -> bool:
 	if choice < 0:
 		return true
+	if not (_phase == PHASE_CHOICE and choice == CHOICE_REPLACE and absorb_only):
+		_button_audio_feedback.play_registry(registry, "play_ui_button_click" if _phase == PHASE_CONFIRM else "play_ui_card_select")
 	match _phase:
 		PHASE_CHOICE:
 			if choice == CHOICE_REPLACE and not absorb_only:

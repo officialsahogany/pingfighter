@@ -9,6 +9,27 @@ const AUDIO_BGM_BUS_NAME := "BGM"
 const AUDIO_SFX_BUS_NAME := "SFX"
 const AUDIO_DEFAULT_BGM_VOLUME := 0.4
 const AUDIO_DEFAULT_SFX_VOLUME := 0.7
+var button_audio: Object = null
+
+
+func play_ui_button_hover() -> void:
+	if button_audio != null:
+		button_audio.play_ui_button_hover()
+
+
+func play_ui_button_click() -> void:
+	if button_audio != null:
+		button_audio.play_ui_button_click()
+
+
+func play_ui_move() -> void:
+	if button_audio != null:
+		button_audio.play_ui_move()
+
+
+func play_ui_back() -> void:
+	if button_audio != null:
+		button_audio.play_ui_back()
 
 
 func _init() -> void:

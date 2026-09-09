@@ -20,6 +20,18 @@ func play_active_unlock_flight(registry: Object, get_instance: Callable) -> bool
 	return false
 
 
+func play_card_select_from_runtime_state(runtime_state: Object, registry: Object) -> bool:
+	return play_card_select(registry, RuntimePerkRuntimeStateAccess.build_callable(runtime_state, "_get_instance"))
+
+
+func play_card_select(registry: Object, get_instance: Callable) -> bool:
+	var game_audio: Object = _get_game_audio(registry, get_instance)
+	if game_audio == null or not game_audio.has_method("play_ui_card_select"):
+		return false
+	game_audio.play_ui_card_select()
+	return true
+
+
 func play_perk_select_from_runtime_state(runtime_state: Object, registry: Object) -> bool:
 	return play_perk_select(registry, RuntimePerkRuntimeStateAccess.build_callable(runtime_state, "_get_instance"))
 

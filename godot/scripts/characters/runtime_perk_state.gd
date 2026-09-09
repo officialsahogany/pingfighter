@@ -1468,6 +1468,10 @@ func _play_perk_select_audio(registry: Object) -> void:
 	_choice_audio.play_perk_select_from_runtime_state(self, registry)
 
 
+func _play_card_select_audio(registry: Object) -> void:
+	_choice_audio.play_card_select_from_runtime_state(self, registry)
+
+
 func _apply_choice_failure_feedback() -> void:
 	_choice_feedback.apply_failure_feedback_from_runtime_state(self)
 

@@ -11,6 +11,20 @@ static func handle_input(target: Object, event: InputEvent, owner: Object, regis
 	if not input_ready:
 		return true
 	if event is InputEventMouseMotion:
+		var feedback: Object = target.get("_button_audio_feedback")
+		var index := -1
+		var rects: Array = target.get("_last_lingpet_slot_tab_rects")
+		for ordinal in range(rects.size()):
+			if rects[ordinal] is Dictionary and (rects[ordinal].get("rect", Rect2()) as Rect2).has_point(event.position):
+				index = ordinal
+		var confirm: Object = target.get("_discard_confirm")
+		if confirm != null and bool(confirm.is_active()):
+			index = -1
+			if (confirm.get("_confirm_rect") as Rect2).has_point(event.position):
+				index = 100
+			elif (confirm.get("_cancel_rect") as Rect2).has_point(event.position):
+				index = 101
+		feedback.motion(event, "character_info", index, feedback.registry_audio(registry))
 		return _handle_mouse_motion(target, event)
 	if event is InputEventMouseButton:
 		return _handle_mouse_button(target, event, owner, registry)
@@ -35,6 +49,10 @@ static func _handle_key(target: Object, event: InputEvent, registry: Object) -> 
 	var is_tab := key_event.keycode == KEY_TAB or key_event.physical_keycode == KEY_TAB
 	var is_escape := key_event.keycode == KEY_ESCAPE or key_event.physical_keycode == KEY_ESCAPE
 	if is_tab or is_escape:
+		if is_escape and not (target.has_method("is_closing") and bool(target.call("is_closing"))):
+			var feedback: Object = target.get("_button_audio_feedback")
+			if feedback != null:
+				feedback.play_registry(registry, "play_ui_back")
 		if bool(target.call("_is_discard_confirm_active")):
 			target.call("_cancel_discard_confirm")
 			target.call("_reset_hover_and_request_redraw", true)
@@ -85,6 +103,8 @@ static func _handle_mouse_button(target: Object, event: InputEvent, owner: Objec
 		return true
 	if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT:
 		if bool(target.call("_try_handle_lingpet_slot_tab_click", mouse_event.position, owner, registry)):
+			var feedback: Object = target.get("_button_audio_feedback")
+			feedback.play_registry(registry, "play_ui_button_click")
 			target.call("_reset_hover_and_request_redraw", true)
 			return true
 		if bool(target.call("_try_handle_lingpet_unlock_pick_click", mouse_event.position, owner, registry)):

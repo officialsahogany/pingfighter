@@ -243,8 +243,14 @@ func _apply_scoreboard_update_result(
 		var prepare_serve_start: int = _perf_begin(perf_logger)
 		var round_state: Object = deps.get("round_state", null)
 		if round_state != null and round_state.has_method("prepare_serve_after_scoreboard"):
+			var has_announcement := round_state.has_method("is_deuce_entry_announcement_active")
+			var announcement_was_active := has_announcement and bool(round_state.is_deuce_entry_announcement_active())
 			_queue_deuce_entry_announcement(scoreboard_state, round_state)
 			round_state.prepare_serve_after_scoreboard()
+			if has_announcement and not announcement_was_active and bool(round_state.is_deuce_entry_announcement_active()):
+				var audio := _get_instance(registry, "game_audio")
+				if audio != null and audio.has_method("play_ui_overtime_notice"):
+					audio.play_ui_overtime_notice()
 		_perf_end(perf_logger, "physics.scoreboard_result.prepare_serve", prepare_serve_start)
 		var stage4_start: int = _perf_begin(perf_logger)
 		_start_stage4_pending_destruction(deps)

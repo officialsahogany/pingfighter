@@ -27,7 +27,7 @@ class FakeAudio:
 	func play_ui_move() -> void:
 		move_count += 1
 
-	func play_ui_confirm() -> void:
+	func play_ui_button_click() -> void:
 		confirm_count += 1
 
 	func play_ui_back() -> void:

@@ -183,6 +183,7 @@ var _discard_confirm: Object = null
 var _last_lingpet_skill_icon_rects: Array[Rect2] = []
 var _last_lingpet_unlock_card_rects: Array = []
 var _last_lingpet_slot_tab_rects: Array = []
+var _button_audio_feedback := preload("res://scripts/ui/ui_button_audio_feedback.gd").new()
 var _last_lingpet_stat_row_rects: Array[Rect2] = []
 var _last_equipment_slot_rects: Dictionary = {}
 var _equipment_hover_uses_indexed_layout := false

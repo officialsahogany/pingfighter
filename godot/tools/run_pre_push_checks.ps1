@@ -96,6 +96,7 @@ $focusedSmoke = @(
     "res://tests/battle_boot_resource_prewarm_smoke.gd",
     "res://tests/venom_mist_boot_prewarm_smoke.gd",
     "res://tests/stutter_b_boot_warmup_smoke.gd",
+    "res://tests/sound_work1_ui_cues_smoke.gd",
     "res://tests/stutter_e_loading_wallclock_smoke.gd",
     "res://tests/stutter_e_rev1_loading_pacing_smoke.gd",
     "res://tests/stutter_g_loading_diagnostics_smoke.gd",

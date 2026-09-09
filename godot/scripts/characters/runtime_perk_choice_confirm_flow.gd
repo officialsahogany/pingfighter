@@ -12,6 +12,7 @@ const CALLBACK_APPLY_CHOICE := "apply_choice"
 const CALLBACK_APPLY_CHOICE_FAILURE_FEEDBACK := "apply_choice_failure_feedback"
 const CALLBACK_PLAY_ACTIVE_UNLOCK_FLIGHT_AUDIO := "play_active_unlock_flight_audio"
 const CALLBACK_PLAY_PERK_SELECT_AUDIO := "play_perk_select_audio"
+const CALLBACK_PLAY_CARD_SELECT_AUDIO := "play_card_select_audio"
 const CALLBACK_FINISH_OR_OPEN_UNLOCK_SHOWCASE := "finish_or_open_unlock_showcase"
 
 
@@ -25,6 +26,7 @@ func build_state_callbacks(runtime_state: Object) -> Dictionary:
 		CALLBACK_APPLY_CHOICE_FAILURE_FEEDBACK: RuntimePerkRuntimeStateAccess.build_callable(runtime_state, "_apply_choice_failure_feedback"),
 		CALLBACK_PLAY_ACTIVE_UNLOCK_FLIGHT_AUDIO: RuntimePerkRuntimeStateAccess.build_callable(runtime_state, "_play_active_unlock_flight_audio"),
 		CALLBACK_PLAY_PERK_SELECT_AUDIO: RuntimePerkRuntimeStateAccess.build_callable(runtime_state, "_play_perk_select_audio"),
+		CALLBACK_PLAY_CARD_SELECT_AUDIO: RuntimePerkRuntimeStateAccess.build_callable(runtime_state, "_play_card_select_audio"),
 		CALLBACK_FINISH_OR_OPEN_UNLOCK_SHOWCASE: RuntimePerkRuntimeStateAccess.build_callable(runtime_state, "_finish_or_open_unlock_showcase"),
 	}
 
@@ -101,7 +103,7 @@ func choose_selected(
 			"blocked_reason": "choice_apply_failed",
 		}
 
-	RuntimePerkCallbackMap.call_optional(callbacks, CALLBACK_PLAY_PERK_SELECT_AUDIO, [registry])
+	RuntimePerkCallbackMap.call_optional(callbacks, CALLBACK_PLAY_CARD_SELECT_AUDIO, [registry])
 	RuntimePerkCallbackMap.call_optional(
 		callbacks,
 		CALLBACK_FINISH_OR_OPEN_UNLOCK_SHOWCASE,

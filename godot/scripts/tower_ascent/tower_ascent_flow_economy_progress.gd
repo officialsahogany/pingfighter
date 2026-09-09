@@ -763,7 +763,6 @@ func _execute_shop_purchase(stock_id: String, requested_resolution_id: String = 
 		"item_name": purchased_name,
 	}
 	transaction_result["message"] = success_message
-	_play_tower_shop_trade_sound()
 	return transaction_result
 
 func _get_or_create_shop_inventory() -> Dictionary:

@@ -1,6 +1,12 @@
 extends SceneTree
 
 const AUDIO_PATHS := [
+	"res://assets/sounds/ui_overtime_notice.wav",
+	"res://assets/sounds/tower_spring_palm_touch.wav",
+	"res://assets/sounds/tower_spring_chosik_learn.wav",
+	"res://assets/sounds/ui_card_select.wav",
+	"res://assets/sounds/ui_button_hover.wav",
+	"res://assets/sounds/ui_button_click.wav",
 	"res://assets/sounds/skill_cutin1.wav",
 	"res://assets/sounds/power_smash.wav",
 ]
@@ -27,10 +33,13 @@ func _init() -> void:
 			_expect(stream.resource_path == path, "audio must retain its own resource identity: %s" % path)
 			_expect(stream.get_length() > 0.0, "audio must contain playable samples: %s" % path)
 			streams.append(stream)
-	_expect(streams.size() == 2 and streams[0] != streams[1], "audio pair must load as two distinct streams")
+	_expect(streams.size() == AUDIO_PATHS.size(), "all audio pairs must load")
+	for index in range(streams.size()):
+		for other in range(index):
+			_expect(streams[index] != streams[other], "audio paths must load distinct streams")
 	streams.clear()
 	if _failures.is_empty():
-		print("audio_import_uid_pair_smoke: distinct_uids=2 loaded_streams=2")
+		print("audio_import_uid_pair_smoke: distinct_uids=%d loaded_streams=%d" % [AUDIO_PATHS.size(), AUDIO_PATHS.size()])
 		print("audio_import_uid_pair_smoke: ok")
 		quit(0)
 		return

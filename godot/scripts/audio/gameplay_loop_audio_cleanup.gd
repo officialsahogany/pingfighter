@@ -1,6 +1,8 @@
 extends RefCounted
 
 const STOP_METHODS := [
+	"stop_ui_overtime_notice",
+	"stop_tower_spring_palm_touch",
 	"stop_dash_delay",
 	"stop_boomerang_loop",
 	"stop_spider_mine_walk_loop",
@@ -37,9 +39,14 @@ const STOP_METHODS := [
 ]
 
 
-static func stop_all(audio: Object) -> void:
+static func stop_all(audio: Object, preserve_ui_presentation: bool = false) -> void:
 	if audio == null:
 		return
 	for method in STOP_METHODS:
+		# The effects driver enforces silence for combat loops on every serve-wait
+		# tick. These two UI presentations live in that very wait/modal window.
+		# Score/reset/cancel callers keep the default full cleanup.
+		if preserve_ui_presentation and method in ["stop_ui_overtime_notice", "stop_tower_spring_palm_touch"]:
+			continue
 		if audio.has_method(method):
 			audio.call(method)

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SoundWork1Smoke := preload("res://tests/sound_work1_ui_cues_smoke.gd")
+
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const GuardianCodexStore := preload(
 	"res://scripts/lingpet/guardian_codex_store.gd"
@@ -414,6 +416,7 @@ func _verify_staged_ritual_confirmation_prayer_and_exactly_once_dispatch() -> vo
 
 
 func _verify_production_flow_ritual_route() -> void:
+	var sound_audio := SoundWork1Smoke.FakeAudio.new()
 	TowerAscentFeatureFlags.debug_set_vertical_slice_enabled(true)
 	var owner := GuardianSpringProductionFixtureTypes.FakeOwner.new()
 	var runtime := GuardianSpringProductionFixtureTypes.FakeLingpetRuntime.new()
@@ -422,6 +425,7 @@ func _verify_production_flow_ritual_route() -> void:
 	codex.set_save_path("user://tower_guardian_spring_presentation_smoke.cfg")
 	codex.clear()
 	registry.instances = {
+		"game_audio": sound_audio,
 		"guardian_codex_store": codex,
 		"lingpet_egg_runtime": runtime,
 		"runtime_perk_catalog": RuntimePerkCatalog.new(),
@@ -463,6 +467,7 @@ func _verify_production_flow_ritual_route() -> void:
 		flow.handle_input(_pressed_key(KEY_ENTER))
 		debug = flow.get_guardian_spring_presentation_debug_state()
 		_expect(bool(debug.get("ritual_active", false)), "production palm action starts retained ritual")
+		_expect(sound_audio.count("palm") == 1, "production palm route injects and starts audio")
 		var rng_before: Dictionary = flow.export_snapshot().get("gameplay_rng_state", {}).duplicate(true)
 		flow.update_selective(3.79, owner)
 		flow.handle_input(_pressed_key(KEY_ESCAPE))
@@ -475,13 +480,16 @@ func _verify_production_flow_ritual_route() -> void:
 		flow.update_selective(0.02, owner)
 		debug = flow.get_guardian_spring_presentation_debug_state()
 		_expect(bool(debug.get("confirmation_active", false)), "production palm reaches owned confirmation")
+		var stop_palm_before_esc := sound_audio.count("stop_palm")
 		flow.handle_guardian_spring_confirmation_input(_pressed_key(KEY_ESCAPE), Vector2(760.0, 750.0))
+		_expect(sound_audio.count("stop_palm") == stop_palm_before_esc + 1, "production ESC stops palm bed")
 		_expect(not flow.has_soul_summoning(), "No performs no production transaction")
 		_expect(flow.get_guardian_spring_history().is_empty(), "No records no history")
 		flow.handle_input(_pressed_key(KEY_ENTER))
 		flow.update_selective(3.81, owner)
 		flow.handle_guardian_spring_confirmation_input(_pressed_action("ui_right"), Vector2(760.0, 750.0))
 		flow.handle_guardian_spring_confirmation_input(_pressed_action("ui_accept"), Vector2(760.0, 750.0))
+		_expect(sound_audio.count("palm") == 2 and sound_audio.count("learn") == 1 and sound_audio.count("click") == 0 and sound_audio.count("back") == 1, "production Yes learns once without a click; prior ESC uses back")
 		flow.update_selective(3.39, owner)
 		_expect(not flow.has_soul_summoning(), "production palm waits through absorption and impact")
 		flow.update_selective(0.02, owner)

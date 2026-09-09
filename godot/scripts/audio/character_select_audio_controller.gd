@@ -17,6 +17,21 @@ const DIFFICULTY_SELECT_GAIN_DB := 2.0
 const BATTLE_ENTRY_GAIN_DB := -4.0
 
 var bgm_player: AudioStreamPlayer = null
+var button_audio := preload("res://scripts/audio/menu_button_audio.gd").new()
+
+
+func play_ui_button_hover() -> void:
+	button_audio.play_ui_button_hover()
+
+
+func play_ui_button_click() -> void:
+	button_audio.play_ui_button_click()
+
+
+func play_ui_back() -> void:
+	button_audio.play_ui_back()
+
+
 var bgm_loop_enabled := false
 var bgm_muted := false
 var _menu_bgm: MainMenuAudioController = MainMenuAudioController.new()
@@ -55,6 +70,7 @@ func setup(host: Node, bgm_finished_callback: Callable) -> void:
 	if host == null or Engine.is_editor_hint():
 		return
 	teardown(bgm_finished_callback)
+	button_audio.setup(host)
 
 	# /root 상주 메뉴 BGM 플레이어를 입양(부트/메인메뉴에서 이미 재생 중이면
 	# 그대로 이어짐), 없으면 같은 트랙으로 /root에 새로 만든다 — 전투 복귀
@@ -218,6 +234,7 @@ func stop_confirm_voice() -> void:
 
 
 func teardown(bgm_finished_callback: Callable = Callable()) -> void:
+	button_audio.teardown()
 	bgm_loop_enabled = false
 	stop_click_voice()
 	stop_confirm_voice()

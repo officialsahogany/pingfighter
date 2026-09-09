@@ -84,7 +84,7 @@ func _verify_choose_applies_and_finishes_without_flight() -> void:
 	)
 	_expect(bool(result.get("accepted", false)), "confirm flow should apply ordinary selected choices")
 	_expect(state.apply_choice_calls == 1, "ordinary selected choice should apply once")
-	_expect(state.perk_select_audio_calls == 1, "ordinary selected choice should play perk-select audio")
+	_expect(state.card_select_audio_calls == 1 and state.perk_select_audio_calls == 0, "ordinary selected choice should play card-select without perk-select")
 	_expect(state.finish_or_showcase_calls == 1, "ordinary selected choice should hand off to finish/showcase")
 	_expect(state.failure_feedback_calls == 0, "ordinary selected choice should not show failure feedback")
 
@@ -246,6 +246,7 @@ class FakeRuntimeState:
 	var apply_choice_calls := 0
 	var active_flight_audio_calls := 0
 	var perk_select_audio_calls := 0
+	var card_select_audio_calls := 0
 	var failure_feedback_calls := 0
 	var finish_or_showcase_calls := 0
 	var card_rects: Array = [Rect2(Vector2(10.0, 20.0), Vector2(100.0, 60.0))]
@@ -268,6 +269,9 @@ class FakeRuntimeState:
 
 	func _play_perk_select_audio(_registry: Object) -> void:
 		perk_select_audio_calls += 1
+
+	func _play_card_select_audio(_registry: Object) -> void:
+		card_select_audio_calls += 1
 
 	func _finish_or_open_unlock_showcase(
 		_choice_id: String,

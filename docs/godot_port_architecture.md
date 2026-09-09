@@ -27,6 +27,18 @@ RUN_SETTLEMENT independently of legacy gem balance; confirmation owns exit once.
 소유자에 들어간다. 입력 단계의 즉시 타격도 기존 공 물리 감쇠 소유자를 사용한다.
 [선풍각 유도 계약](serin_whirlwind_kick_homing_contract.md) 참조.
 
+## UI 효과음 6종 (사운드작업1, 2026-09-06)
+
+`game_ui_feedback_audio.gd`가 큐 사양·step 0 프리웜·SFX 플레이어 투영과
+프레젠테이션 RNG를 소유한다. `GameAudio`의 의미별 메서드는 기존 입력/연출
+오너에서 호출한다. 메뉴/캐릭터 선택은 `menu_button_audio.gd`로 동일 사양의
+플레이어를 준비한다. `ui_button_audio_feedback.gd`는 마우스 모션의 버튼
+`(scope, index)` 진입만 판정하며, 레이아웃 갱신과 카드 드로어는 소리를 내지 않는다.
+샘터 bed 정지는 의식 오너와 `gameplay_loop_audio_cleanup.gd`에 등록한다.
+서브 대기의 반복 효과 갱신은 UI 연출을 보존하고, 명시적 리셋/취소는 전체 정리를
+수행한다. WAV 청크 워커·PCM16 정본 작성/검사는 `tools/wav_container.py`를
+신규 인테이크와 기존 수호령 강화 파생 도구가 공유한다.
+
 This document records the long-term structure for the Godot project now
 officially titled 환격전. The English product title remains undecided. The Python PingFighter version is the
 behavior reference, not the

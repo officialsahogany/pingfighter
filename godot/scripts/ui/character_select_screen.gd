@@ -168,6 +168,7 @@ var _roster_card_box: StyleBoxFlat = null
 var _rail_stage_switch_at: float = -10.0
 
 var _audio_controller: CharacterSelectAudioController = CharacterSelectAudioController.new()
+var _button_audio_feedback := preload("res://scripts/ui/ui_button_audio_feedback.gd").new()
 var _confirm_intro_state: CharacterSelectConfirmIntroState = CharacterSelectConfirmIntroState.new()
 var confirm_intro_exit_flash_overlay: Control = null
 var gamepad_menu_horizontal_latch: int = 0
@@ -370,6 +371,16 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		_update_hover_from_mouse(event.position)
+		var button_index := -1
+		var buttons := [confirm_rect, back_rect, junior_rect, champion_rect, limit_rect, mythic_rect, language_rect]
+		if not _confirm_intro_state.active:
+			for index in range(buttons.size()):
+				if (buttons[index] as Rect2).has_point(event.position):
+					button_index = index
+					break
+		if button_index == 0 and (selected_index < 0 or selected_index >= characters.size() or not _is_character_unlocked(characters[selected_index])):
+			button_index = -1
+		_button_audio_feedback.motion(event, "character_select", button_index, _audio_controller)
 		_update_live2d_touch_cursor(event.position)
 		return
 	if not (event is InputEventMouseButton):
@@ -413,7 +424,7 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if back_rect.has_point(pos):
 		_note_live_gate_idle_interaction("back")
-		_go_back()
+		_go_back(false)
 		accept_event()
 		return
 	if preview_rect_cache.has_point(pos) and selected_index >= 0 and selected_index < characters.size():
@@ -516,7 +527,7 @@ func _handle_gamepad_unhandled_input(event: InputEvent) -> void:
 		return
 	if GamepadInput.is_cancel_event(event):
 		_note_live_gate_idle_interaction("back")
-		_go_back()
+		_go_back(false)
 		if is_inside_tree() and get_viewport() != null:
 			get_viewport().set_input_as_handled()
 
@@ -963,6 +974,7 @@ func _confirm_selection() -> void:
 		_show_locked_character_feedback()
 		return
 	_mark_live_gate_boundary("selection_confirm")
+	_audio_controller.play_ui_button_click()
 	_store_selection(character)
 	character_confirmed.emit(str(character.get("id", "")), str(character.get("runtime_id", "")))
 	if auto_start_battle and battle_scene_path != "":
@@ -1046,9 +1058,13 @@ func _show_locked_character_feedback() -> void:
 	queue_redraw()
 
 
-func _go_back() -> void:
+func _go_back(keyboard_cancel: bool = true) -> void:
 	if _confirm_intro_state.active:
 		return
+	if keyboard_cancel:
+		_audio_controller.play_ui_back()
+	else:
+		_audio_controller.play_ui_button_click()
 	back_requested.emit()
 	if main_menu_scene_path != "":
 		call_deferred("_change_to_main_menu")
@@ -1078,7 +1094,7 @@ func _store_selection(character: Dictionary) -> void:
 
 func _select_league_mode(mode: String) -> void:
 	selected_league_mode = _normalize_league_mode(mode)
-	_audio_controller.play_difficulty_select()
+	_audio_controller.play_ui_button_click()
 	_restart_league_brush_mark(selected_league_mode)
 	var state: Node = get_node_or_null("/root/GameSelectionState") if is_inside_tree() else null
 	if state != null and state.has_method("set_league_mode"):
@@ -1101,6 +1117,7 @@ func _cycle_language() -> void:
 	var options := LanguageSettings.get_language_options()
 	if options.is_empty():
 		return
+	_audio_controller.play_ui_button_click()
 	var current_language := LanguageSettings.get_language()
 	var current_index := options.find(current_language)
 	var next_index := 0

@@ -1,5 +1,8 @@
 extends RefCounted
 
+var _button_audio_feedback := preload("res://scripts/ui/ui_button_audio_feedback.gd").new()
+var _feedback_escape_cancel := false
+
 const GamepadInput := preload("res://scripts/core/gamepad_input.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const PauseMenuAudioController := preload("res://scripts/hud/pause_menu_audio_controller.gd")
@@ -266,6 +269,7 @@ func update(delta: float) -> void:
 
 
 func handle_input(event: InputEvent, owner: Object, registry: Object, view_size: Vector2) -> Dictionary:
+	_feedback_escape_cancel = event is InputEventKey and (event.keycode == KEY_ESCAPE or event.physical_keycode == KEY_ESCAPE)
 	if not active:
 		return {"handled": false}
 	if event is InputEventKey:
@@ -498,7 +502,7 @@ func _handle_mouse_motion(mouse_event: InputEventMouseMotion, registry: Object, 
 		null,
 		registry
 	)
-	_update_hover_feedback(mouse_event.position, registry, view_size)
+	_update_hover_feedback(mouse_event, registry, view_size)
 	return result
 
 
@@ -818,7 +822,10 @@ func _play_ui_confirm(registry: Object) -> void:
 
 
 func _play_ui_back(registry: Object) -> void:
-	_audio_controller.play_back(registry)
+	if _feedback_escape_cancel:
+		_audio_controller.play_back(registry)
+	else:
+		_audio_controller.play_confirm(registry)
 
 
 func _play_ui_feedback(registry: Object, method_name: String) -> void:
@@ -1250,12 +1257,15 @@ func _reset_selection_feedback(scope: String, index: int) -> void:
 
 func _reset_hover_tracking() -> void:
 	_selection_feedback_state.reset_hover_tracking()
+	_button_audio_feedback.reset()
 
 
-func _update_hover_feedback(position: Vector2, registry: Object, view_size: Vector2) -> void:
+func _update_hover_feedback(motion: InputEventMouseMotion, registry: Object, view_size: Vector2) -> void:
+	var position := motion.position
 	var scope := _get_options_feedback_scope() if options_open else SELECTION_SCOPE_MAIN
 	var panel_rect := _get_options_panel_rect(view_size) if options_open else _get_active_panel_rect(view_size)
 	var hovered_index := _hovered_index_at(panel_rect, scope, position)
+	_button_audio_feedback.motion(motion, scope, hovered_index, _get_instance(registry, "game_audio"))
 	if not _selection_feedback_state.consume_hover_change(scope, hovered_index):
 		return
 	if hovered_index < 0:
@@ -1268,7 +1278,6 @@ func _update_hover_feedback(position: Vector2, registry: Object, view_size: Vect
 	else:
 		selected_index = hovered_index
 	_begin_selection_feedback(scope, current_index, hovered_index)
-	_play_ui_move(registry)
 
 
 func _hovered_index_at(panel_rect: Rect2, scope: String, position: Vector2) -> int:

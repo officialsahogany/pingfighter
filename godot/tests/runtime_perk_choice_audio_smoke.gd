@@ -10,6 +10,7 @@ func _init() -> void:
 	_verify_direct_audio_priority()
 	_verify_runtime_state_facade_audio_paths()
 	_verify_state_wrapper_audio_paths()
+	_verify_card_select_audio()
 	_verify_source_contract()
 
 	if _failures.is_empty():
@@ -19,6 +20,24 @@ func _init() -> void:
 		for failure in _failures:
 			push_error(failure)
 		quit(1)
+
+
+func _verify_card_select_audio() -> void:
+	var audio := CardAudio.new()
+	var registry := FakeRegistry.new({"game_audio": audio})
+	var state := RuntimePerkState.new()
+	state._play_card_select_audio(registry)
+	_expect(audio.card_calls == 1 and audio.perk_calls == 0, "card commit must use card cue without the modal-open cue")
+	state._play_perk_select_audio(registry)
+	_expect(audio.card_calls == 1 and audio.perk_calls == 1, "fusion/dice opening must retain the existing cue")
+
+
+class CardAudio:
+	extends RefCounted
+	var card_calls := 0
+	var perk_calls := 0
+	func play_ui_card_select() -> void: card_calls += 1
+	func play_runtime_perk_select() -> void: perk_calls += 1
 
 
 func _verify_direct_audio_priority() -> void:
