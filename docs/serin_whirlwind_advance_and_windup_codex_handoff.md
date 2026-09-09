@@ -2,12 +2,23 @@
 
 - 기준 HEAD: `cb5d28ad7` (선행 착지 `05594f05d` = SW-A + SW-B 통합분 포함)
 - 브랜치: `codex/serin-whirlwind-advance-20260910`
-- 격리 워크트리: `D:/claude_tmp/bosspong_serin_advance_20260910`
-  ★**임포트 캐시 시딩을 반드시 끝까지 하라.** 직전 배치가 부분 시딩(8,589 중 2,216)으로
-  실창 게이트를 자기 트리에서 닫지 못했다. 프리웜은 첫 결손에서 멈춰 자산이 한 건씩만
-  드러나므로, 형제 트리에서 `.godot/imported` 를 통째로 robocopy 하고 시작하라.
-  D: 여유가 부족하면 **작업 시작 전에 보고**하라 — 게이트를 못 닫는 채로 진행하지 말 것.
-- 짝 배치: `docs/serin_whirlwind_hitstop_codex_handoff.md` (배치 SW-D, 히트스톱)
+- 워크트리: **기존 트리 `D:/claude_tmp/bosspong_serin_kick_20260909` 를 재사용하라.**
+  ★**새 워크트리를 만들지 마라.** 완전 시딩된 임포트 캐시는 트리당 **39GB** 인데 D: 여유가
+  82GiB, 저장소 예산의 80GiB 예비를 지키면 쓸 수 있는 여유가 약 2GiB 뿐이다. 새 트리를
+  만들면 캐시를 못 채우고, 부분 시딩 트리는 프리웜이 첫 결손에서 멈춰 자산이 한 건씩만
+  드러나므로 실창 게이트를 영영 닫지 못한다(직전 배치 실사고).
+  이 트리는 캐시 8,575개로 완전 시딩돼 있고 더티 0 이며, 얹혀 있던 배치 SW-B 는
+  `05594f05d` 로 이미 착지됐다. 브랜치 `claude/serin-angled-kick-20260909` 는 ref 로 보존되니
+  거기서 새 브랜치를 끊어 쓰면 된다. 작업 전 `git status --porcelain` 으로 더티 0 을 확인하고,
+  0 이 아니면 손대지 말고 보고하라.
+- 짝 배치: `docs/serin_whirlwind_hitstop_codex_handoff.md` (배치 SW-D, 히트스톱).
+  SW-D 는 `bosspong_v2_gate_45e53995` 트리를 쓴다 — **그 트리를 건드리지 마라.**
+  ★트리당 Godot 프로세스는 1개다. 각자 트리를 쓰므로 병행 가능하다.
+  ★**충돌 예상 2면**: (a) 둘 다 `viper_skill_shadow_step_runtime.gd` 를 만진다(SW-C 는
+  `try_dash_activation`, SW-D 는 `apply_hit` — 함수가 다르니 텍스트 충돌은 낮다).
+  (b) 둘 다 씰을 추가하면 `.github/workflows/godot-ci.yml` 과
+  `godot/tools/run_pre_push_checks.ps1` 의 정렬된 목록에서 **거의 확실히 충돌한다.**
+  통합 시 3-way 로 합집합을 만들고 `comm` 으로 락스텝을 증명한다.
 
 ## 1. 사용자 피드백 (2026-09-10, 실플레이)
 
