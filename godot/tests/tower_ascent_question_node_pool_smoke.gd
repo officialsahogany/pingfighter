@@ -29,7 +29,7 @@ const TowerAscentQuestionNodePool := preload(
 const SAMPLE_SEED_COUNT := 128
 const REPEAT_POLICY_SEED_COUNT := 32
 const QUESTION_KIND := "question"
-const REQUIRED_EVENT_KINDS: Array[String] = ["rest", "taiji_elder"]
+const REQUIRED_EVENT_KINDS: Array[String] = ["rest", "sanjeok", "taiji_elder"]
 
 var _failures: Array[String] = []
 
@@ -63,7 +63,7 @@ func _initialize() -> void:
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	if _failures.is_empty():
 		var registry_count := TowerAscentQuestionNodePool.new().get_registered_event_ids().size()
-		print("tower_question_node_q1_seal: production_arrival=1 registry=%d required_events=2 once_per_run=1 exhausted_fallback=1 repeat_policy_seeds=32 seeds=128 map_separation=1 deterministic=1 gameplay_rng_unchanged=33 legacy_v1_registry_migration=1 future_version_red=1 invalid_registry_size_red=2 invalid_exhausted_restore_red=2 save_restore=2 registry_size_roundtrip=1 reset=1 locales=7 icon_bitmap=1 icon_missing_fallback_red=1 negative_legs=9" % registry_count)
+		print("tower_question_node_q1_seal: production_arrival=1 registry=%d required_events=3 once_per_run=1 exhausted_fallback=1 repeat_policy_seeds=32 seeds=128 map_separation=1 deterministic=1 gameplay_rng_unchanged=33 legacy_v1_registry_migration=1 future_version_red=1 invalid_registry_size_red=2 invalid_exhausted_restore_red=2 save_restore=2 registry_size_roundtrip=1 reset=1 locales=7 icon_bitmap=1 icon_missing_fallback_red=1 negative_legs=9" % registry_count)
 		print("tower_ascent_question_node_pool_smoke: ok")
 		quit(0)
 		return
@@ -199,9 +199,9 @@ func _verify_repeatable_exhaustion_policy_across_seeds() -> void:
 		for node_index in range(registered_count, resolutions.size()):
 			var exhausted := resolutions[node_index]
 			_expect(
-				str(exhausted.get("event_id", "")) == "rest"
+				str(exhausted.get("event_id", "")) in ["rest", "sanjeok"]
 				and bool(exhausted.get("exhausted_fallback", false)),
-				"the current registry must repeat only rest after exhaustion for seed %d"
+				"the current registry must repeat rest or sanjeok after exhaustion for seed %d"
 				% run_seed
 			)
 		_expect(

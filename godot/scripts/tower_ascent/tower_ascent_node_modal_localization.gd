@@ -152,6 +152,21 @@ const KEY_TAIJI_ELDER_UNAVAILABLE_TARGET := "tower_ascent.node_modal.taiji_elder
 const KEY_TAIJI_ELDER_SOURCE_CARD_LABEL := "tower_ascent.node_modal.taiji_elder.card_label.source"
 const KEY_TAIJI_ELDER_TARGET_CARD_LABEL := "tower_ascent.node_modal.taiji_elder.card_label.target"
 const KEY_QUESTION_TITLE := "tower_ascent.node_modal.question.title"
+const KEY_SANJEOK_TITLE := "tower_ascent.node_modal.sanjeok.title"
+const KEY_SANJEOK_DESCRIPTION := "tower_ascent.node_modal.sanjeok.description"
+const KEY_SANJEOK_UNKNOWN := "tower_ascent.node_modal.sanjeok.unknown"
+const KEY_SANJEOK_INTRO_1 := "tower_ascent.node_modal.sanjeok.intro_1"
+const KEY_SANJEOK_INTRO_2 := "tower_ascent.node_modal.sanjeok.intro_2"
+const KEY_SANJEOK_INTRO_3 := "tower_ascent.node_modal.sanjeok.intro_3"
+const KEY_SANJEOK_INTRO_4 := "tower_ascent.node_modal.sanjeok.intro_4"
+const KEY_SANJEOK_PAY := "tower_ascent.node_modal.sanjeok.pay"
+const KEY_SANJEOK_FIGHT := "tower_ascent.node_modal.sanjeok.fight"
+const KEY_SANJEOK_PAY_REPLY_1 := "tower_ascent.node_modal.sanjeok.pay_reply_1"
+const KEY_SANJEOK_PAY_REPLY_2 := "tower_ascent.node_modal.sanjeok.pay_reply_2"
+const KEY_SANJEOK_PAY_REPLY_3 := "tower_ascent.node_modal.sanjeok.pay_reply_3"
+const KEY_SANJEOK_FIGHT_REPLY := "tower_ascent.node_modal.sanjeok.fight_reply"
+const KEY_SANJEOK_VICTORY := "tower_ascent.node_modal.sanjeok.victory"
+const KEY_SANJEOK_DEFEAT := "tower_ascent.node_modal.sanjeok.defeat"
 const KEY_QUESTION_DESCRIPTION := "tower_ascent.node_modal.question.description"
 const KEY_SCRIPTED_EVENT_TITLE := "tower_ascent.node_modal.scripted_event.title"
 const KEY_SCRIPTED_EVENT_DESCRIPTION := "tower_ascent.node_modal.scripted_event.description"
@@ -181,6 +196,21 @@ const NODE_DESCRIPTION_KEYS := {
 
 const TEXT_BY_LOCALE := {
 	LanguageSettings.LANGUAGE_KOREAN: {
+		KEY_SANJEOK_TITLE: "산적",
+		KEY_SANJEOK_DESCRIPTION: "숲길을 막아선 자가 있습니다.",
+		KEY_SANJEOK_UNKNOWN: "???",
+		KEY_SANJEOK_INTRO_1: "어이",
+		KEY_SANJEOK_INTRO_2: "숲속 멀리서 숲속 멀리서 호랑이가죽으로 된 거적대기를 입은 험상궂게 생긴 녀석이 다가온다",
+		KEY_SANJEOK_INTRO_3: "어이 형씨 좋게 협조하면 그냥 보내줄께",
+		KEY_SANJEOK_INTRO_4: "다 먹고살자고 하는건데 서로 상부상조하자고~",
+		KEY_SANJEOK_PAY: "1000금화를 건내준다",
+		KEY_SANJEOK_FIGHT: "산적과 맞서 싸운다",
+		KEY_SANJEOK_PAY_REPLY_1: "역시 대화가 통하는 녀석이잖아~!",
+		KEY_SANJEOK_PAY_REPLY_2: "무사히 살려는 줄께 ~ 지나가봐",
+		KEY_SANJEOK_PAY_REPLY_3: "산적이 흡족한 웃음을 지으며 가던길을 갔다",
+		KEY_SANJEOK_FIGHT_REPLY: "그 표정은 뭐야? 네놈이 실성했구나 !",
+		KEY_SANJEOK_VICTORY: "잠깐만 .. 살려줘!! 그만해",
+		KEY_SANJEOK_DEFEAT: "그러니까 왜 까불어?",
 		KEY_SCRIPTED_EVENT_TITLE: "이야기",
 		KEY_SCRIPTED_EVENT_DESCRIPTION: "누군가 말을 건넵니다.",
 		KEY_QUESTION_TITLE: "의문의 장소",
@@ -343,6 +373,21 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.common_shell.description": "전투가 멎은 사이, 다음 행로를 정비합니다.",
 	},
 	LanguageSettings.LANGUAGE_ENGLISH: {
+		KEY_SANJEOK_TITLE: "Bandit",
+		KEY_SANJEOK_DESCRIPTION: "Someone is blocking the forest path.",
+		KEY_SANJEOK_UNKNOWN: "???",
+		KEY_SANJEOK_INTRO_1: "Hey",
+		KEY_SANJEOK_INTRO_2: "From deep in the woods, from deep in the woods, a mean-looking fellow wearing a ragged tiger-hide cloak approaches",
+		KEY_SANJEOK_INTRO_3: "Hey, pal. Play nice and I'll let you go",
+		KEY_SANJEOK_INTRO_4: "We're all just trying to get by, so let's help each other out~",
+		KEY_SANJEOK_PAY: "Hand over 1000 gold",
+		KEY_SANJEOK_FIGHT: "Stand and fight the bandit",
+		KEY_SANJEOK_PAY_REPLY_1: "Knew you were someone I could talk sense into~!",
+		KEY_SANJEOK_PAY_REPLY_2: "I'll let you walk out of here alive ~ Go on, get moving",
+		KEY_SANJEOK_PAY_REPLY_3: "The bandit walks away with a satisfied grin",
+		KEY_SANJEOK_FIGHT_REPLY: "What's that look for? You've lost your mind !",
+		KEY_SANJEOK_VICTORY: "Wait .. Spare me!! Stop it",
+		KEY_SANJEOK_DEFEAT: "See? Why'd you have to get smart?",
 		KEY_HEADER_TITLE: "Tower Route",
 		KEY_BALANCE_MUHON: "Martial Souls: {amount}",
 		KEY_END_WORK: "Finish",
@@ -505,6 +550,21 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "This does not seem to be an ordinary campfire",
 	},
 	LanguageSettings.LANGUAGE_CHINESE: {
+		KEY_SANJEOK_TITLE: "山贼",
+		KEY_SANJEOK_DESCRIPTION: "有人挡住了林间小路。",
+		KEY_SANJEOK_UNKNOWN: "???",
+		KEY_SANJEOK_INTRO_1: "喂",
+		KEY_SANJEOK_INTRO_2: "从树林深处，从树林深处，一个披着破烂虎皮、凶神恶煞的家伙走了过来",
+		KEY_SANJEOK_INTRO_3: "喂，老兄，乖乖配合就放你过去",
+		KEY_SANJEOK_INTRO_4: "大家都是为了混口饭吃，互相帮衬一下嘛~",
+		KEY_SANJEOK_PAY: "交出1000金币",
+		KEY_SANJEOK_FIGHT: "迎战山贼",
+		KEY_SANJEOK_PAY_REPLY_1: "果然是个讲得通道理的家伙嘛~！",
+		KEY_SANJEOK_PAY_REPLY_2: "就让你平安活着过去吧 ~ 走吧",
+		KEY_SANJEOK_PAY_REPLY_3: "山贼露出满意的笑容，沿着原路走了",
+		KEY_SANJEOK_FIGHT_REPLY: "你那是什么表情？你小子疯了吧 ！",
+		KEY_SANJEOK_VICTORY: "等等 .. 饶命！！别打了",
+		KEY_SANJEOK_DEFEAT: "所以说，干吗非要逞能？",
 		KEY_HEADER_TITLE: "升天塔行程",
 		KEY_BALANCE_MUHON: "武魂 {amount}",
 		KEY_END_WORK: "离开",
@@ -667,6 +727,21 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "这似乎不是普通的篝火",
 	},
 	LanguageSettings.LANGUAGE_JAPANESE: {
+		KEY_SANJEOK_TITLE: "山賊",
+		KEY_SANJEOK_DESCRIPTION: "森の道を塞いでいる者がいます。",
+		KEY_SANJEOK_UNKNOWN: "???",
+		KEY_SANJEOK_INTRO_1: "おい",
+		KEY_SANJEOK_INTRO_2: "森の奥から、森の奥から、虎の皮でできたぼろをまとった、いかにも凶悪そうな奴が近づいてくる",
+		KEY_SANJEOK_INTRO_3: "おい、兄ちゃん。おとなしく協力すりゃ、そのまま通してやるよ",
+		KEY_SANJEOK_INTRO_4: "こっちも食ってくためなんだ、お互い助け合おうぜ〜",
+		KEY_SANJEOK_PAY: "1000金貨を渡す",
+		KEY_SANJEOK_FIGHT: "山賊に立ち向かう",
+		KEY_SANJEOK_PAY_REPLY_1: "やっぱ話の通じる奴じゃねえか〜！",
+		KEY_SANJEOK_PAY_REPLY_2: "無事に生かしてやるよ 〜 通りな",
+		KEY_SANJEOK_PAY_REPLY_3: "山賊は満足そうに笑い、去っていった",
+		KEY_SANJEOK_FIGHT_REPLY: "なんだ、その顔は？てめえ、正気を失ったか ！",
+		KEY_SANJEOK_VICTORY: "待て .. 助けてくれ！！もうやめろ",
+		KEY_SANJEOK_DEFEAT: "だからよ、なんで調子に乗った？",
 		KEY_HEADER_TITLE: "昇天塔の道程",
 		KEY_BALANCE_MUHON: "武魂 {amount}",
 		KEY_END_WORK: "ここを離れる",
@@ -829,6 +904,21 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "普通の焚き火ではないようだ",
 	},
 	LanguageSettings.LANGUAGE_SPANISH: {
+		KEY_SANJEOK_TITLE: "Bandido",
+		KEY_SANJEOK_DESCRIPTION: "Alguien bloquea el sendero del bosque.",
+		KEY_SANJEOK_UNKNOWN: "???",
+		KEY_SANJEOK_INTRO_1: "Eh",
+		KEY_SANJEOK_INTRO_2: "Desde lo más hondo del bosque, desde lo más hondo del bosque, se acerca un tipo de aspecto feroz envuelto en una piel de tigre raída",
+		KEY_SANJEOK_INTRO_3: "Eh, colega. Coopera por las buenas y te dejo pasar",
+		KEY_SANJEOK_INTRO_4: "Todos tenemos que ganarnos el pan, así que echémonos una mano~",
+		KEY_SANJEOK_PAY: "Entregar 1000 de oro",
+		KEY_SANJEOK_FIGHT: "Enfrentarse al bandido",
+		KEY_SANJEOK_PAY_REPLY_1: "¡Sabía que contigo se podía hablar~!",
+		KEY_SANJEOK_PAY_REPLY_2: "Te dejaré salir de aquí con vida ~ Anda, pasa",
+		KEY_SANJEOK_PAY_REPLY_3: "El bandido se marcha con una sonrisa de satisfacción",
+		KEY_SANJEOK_FIGHT_REPLY: "¿A qué viene esa cara? ¡Has perdido la cabeza !",
+		KEY_SANJEOK_VICTORY: "Espera .. ¡¡Perdóname la vida!! Basta",
+		KEY_SANJEOK_DEFEAT: "¿Lo ves? ¿Para qué te haces el valiente?",
 		KEY_HEADER_TITLE: "Ruta de la torre",
 		KEY_BALANCE_MUHON: "Almas marciales: {amount}",
 		KEY_END_WORK: "Terminar",
@@ -991,6 +1081,21 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "No parece una hoguera corriente",
 	},
 	LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: {
+		KEY_SANJEOK_TITLE: "Bandido",
+		KEY_SANJEOK_DESCRIPTION: "Alguém está bloqueando a trilha da floresta.",
+		KEY_SANJEOK_UNKNOWN: "???",
+		KEY_SANJEOK_INTRO_1: "Ei",
+		KEY_SANJEOK_INTRO_2: "Do fundo da floresta, do fundo da floresta, se aproxima um sujeito de cara feroz, coberto por uma pele de tigre esfarrapada",
+		KEY_SANJEOK_INTRO_3: "Ei, camarada. Coopera numa boa que eu te deixo passar",
+		KEY_SANJEOK_INTRO_4: "Todo mundo precisa ganhar o pão, então vamos nos ajudar~",
+		KEY_SANJEOK_PAY: "Entregar 1000 de ouro",
+		KEY_SANJEOK_FIGHT: "Enfrentar o bandido",
+		KEY_SANJEOK_PAY_REPLY_1: "Sabia que dava pra conversar com você~!",
+		KEY_SANJEOK_PAY_REPLY_2: "Vou te deixar sair daqui vivo ~ Vai, pode passar",
+		KEY_SANJEOK_PAY_REPLY_3: "O bandido vai embora com um sorriso satisfeito",
+		KEY_SANJEOK_FIGHT_REPLY: "Que cara é essa? Você perdeu o juízo !",
+		KEY_SANJEOK_VICTORY: "Espera .. Poupa minha vida!! Para",
+		KEY_SANJEOK_DEFEAT: "Tá vendo? Pra que bancar o valente?",
 		KEY_HEADER_TITLE: "Rota da torre",
 		KEY_BALANCE_MUHON: "Almas marciais: {amount}",
 		KEY_END_WORK: "Concluir",
@@ -1153,6 +1258,21 @@ const TEXT_BY_LOCALE := {
 		"tower_ascent.node_modal.rest.description": "Esta não parece ser uma fogueira comum",
 	},
 	LanguageSettings.LANGUAGE_RUSSIAN: {
+		KEY_SANJEOK_TITLE: "Разбойник",
+		KEY_SANJEOK_DESCRIPTION: "Кто-то преградил лесную тропу.",
+		KEY_SANJEOK_UNKNOWN: "???",
+		KEY_SANJEOK_INTRO_1: "Эй",
+		KEY_SANJEOK_INTRO_2: "Из глубины леса, из глубины леса приближается свирепый на вид тип, закутанный в рваную тигриную шкуру",
+		KEY_SANJEOK_INTRO_3: "Эй, браток. По-хорошему договоримся — пропущу тебя",
+		KEY_SANJEOK_INTRO_4: "Всем же надо на что-то жить, давай друг другу поможем~",
+		KEY_SANJEOK_PAY: "Отдать 1000 золота",
+		KEY_SANJEOK_FIGHT: "Дать бой разбойнику",
+		KEY_SANJEOK_PAY_REPLY_1: "Я так и знал, что с тобой можно договориться~!",
+		KEY_SANJEOK_PAY_REPLY_2: "Так и быть, отпущу живым ~ Давай, проходи",
+		KEY_SANJEOK_PAY_REPLY_3: "Разбойник уходит с довольной ухмылкой",
+		KEY_SANJEOK_FIGHT_REPLY: "Ты чего так смотришь? Совсем рехнулся !",
+		KEY_SANJEOK_VICTORY: "Погоди .. Пощади!! Хватит",
+		KEY_SANJEOK_DEFEAT: "Ну вот, чего было выёживаться?",
 		KEY_HEADER_TITLE: "Путь по башне",
 		KEY_BALANCE_MUHON: "Боевой дух: {amount}",
 		KEY_END_WORK: "Завершить",

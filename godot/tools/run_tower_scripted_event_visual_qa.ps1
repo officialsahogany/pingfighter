@@ -1,10 +1,12 @@
 param(
+    [switch]$Sanjeok,
     [switch]$EncounterCombat,
     [string]$GodotExe = "",
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 )
 
 $ErrorActionPreference = "Stop"
+if ($Sanjeok -and $EncounterCombat) { throw 'Select one Tower visual QA scenario per run' }
 
 . (Join-Path $PSScriptRoot "assert_no_interactive_godot_game.ps1")
 $validationPriorityContext = $null
@@ -35,6 +37,7 @@ try {
     $previousErrorActionPreference = $ErrorActionPreference
     $qaArguments = ""
     if ($EncounterCombat) { $qaArguments = " --verbose -- --encounter-combat" }
+    if ($Sanjeok) { $qaArguments = " -- --sanjeok" }
     $ErrorActionPreference = "Continue"
     try {
         $startInfo = [Diagnostics.ProcessStartInfo]::new()
@@ -86,6 +89,15 @@ try {
     $seriousErrors = @($output | Where-Object {
         Test-GodotSeriousErrorLine -Line $_.ToString()
     })
+    if ($Sanjeok) {
+        $sanjeokMarker = "tower_sanjeok_visual: windowed=1 vulkan=1 size=760x750 production_descriptor=1 production_modal=1 production_renderer=1 transaction_currency_fx=1 captures=4"
+        if ($exitCode -ne 0 -or $seriousErrors.Count -gt 0 -or -not $outputText.Contains($sanjeokMarker) -or -not $outputText.Contains("tower_sanjeok_visual: ok")) {
+            Write-Host "Tower sanjeok visual QA log preserved for triage: $logPath"
+            throw "Tower sanjeok visual QA failed: exit=$exitCode serious_errors=$($seriousErrors.Count)"
+        }
+        Write-Host "Tower sanjeok Vulkan visual QA passed."
+        return
+    }
     if ($EncounterCombat) {
         $encounterMarker = "tower_event_encounter_visual: windowed=1 vulkan=1 size=760x750 production_transition=1 podo_draw=1 scoreboard_name=1 restored_name=1"
         if ($exitCode -ne 0 -or $seriousErrors.Count -gt 0 -or -not $outputText.Contains($encounterMarker) -or -not $outputText.Contains("tower_event_encounter_visual: ok")) {

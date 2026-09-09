@@ -71,7 +71,7 @@ class QaFlow:
 		return {
 			"kind": background_kind,
 			"source": "procedural",
-			"background_path": "procedural://tower/noncombat/taiji_elder",
+			"background_path": "procedural://tower/noncombat/%s" % background_kind,
 			"ready": true,
 			"fallback_to_stage_background": false,
 		}
@@ -124,6 +124,9 @@ func _run() -> void:
 		return
 
 	LanguageSettings.set_test_locale_override(LanguageSettings.LANGUAGE_KOREAN)
+	if "--sanjeok" in OS.get_cmdline_user_args():
+		await _capture_sanjeok()
+		return
 	if "--encounter-combat" in OS.get_cmdline_user_args():
 		await _capture_encounter_combat()
 		return
@@ -215,6 +218,72 @@ func _run() -> void:
 
 	LanguageSettings.set_test_locale_override("")
 	_finish()
+
+
+func _capture_sanjeok() -> void:
+	_renderer = TowerAscentFlowRenderer.new(false)
+	_scripted_node = TowerAscentScriptedEventNode.new()
+	_scripted_node.set_encounter_resolver(preload("res://scripts/tower_ascent/tower_event_encounter_catalog.gd").resolve)
+	_modal_state = TowerAscentNodeModalState.new()
+	_flow = QaFlow.new(_modal_state)
+	_flow.background_kind = "sanjeok"
+	var run := preload("res://scripts/tower_ascent/tower_ascent_run_state.gd").new()
+	run.begin("sanjeok-visual", {"gold": 1000})
+	var snapshot: Dictionary = _scripted_node.begin_visit("sanjeok", NODE_ID, 90213)
+	_modal_state.open(NODE_ID, "scripted_event", run.export_economy(), _scripted_node.build_actions(NODE_ID))
+	_modal_state.configure_scripted_event_presentation(snapshot)
+	var names := ["sanjeok_shadow.png", "sanjeok_monologue.png", "sanjeok_revealed.png"]
+	var images: Array[Image] = []
+	for index in range(3):
+		_modal_state.advance_scripted_event_typing(20.0)
+		var presentation := _presentation(_modal_state.build_view_model(Vector2(VIEW_SIZE)))
+		var expected_speaker := "???" if index == 0 else ("" if index == 1 else "산적")
+		if str(presentation.get("speaker")) != expected_speaker:
+			_fail("sanjeok intro nameplate mismatch at line %d" % (index + 1))
+		var captured := await _capture(names[index])
+		images.append(captured)
+		if captured != null and index < 2: _verify_shadow_pixels(captured, "sanjeok_%d" % index)
+		if captured != null and index == 1:
+			var dialogue := _dictionary(presentation.get("rpg_dialogue", {}))
+			if (dialogue.get("nameplate_rect", Rect2()) as Rect2).has_area():
+				_fail("sanjeok monologue must hide the nameplate")
+			_verify_dialogue_text_color(captured, dialogue, TowerAscentFlowRenderer.SCRIPTED_EVENT_MONOLOGUE_TEXT_COLOR, "sanjeok_monologue")
+		_advance_visual_line("sanjeok_intro_%d" % index)
+	if images[0] != null and images[2] != null:
+		var changed := _count_changed_pixels(images[0], images[2], Rect2(44, 120, 216, 308), 0.04)
+		if changed < 12000: _fail("sanjeok reveal did not visibly expose the shared portrait")
+		print("tower_sanjeok_visual: reveal_changed_pixels=%d" % changed)
+	_modal_state.advance_scripted_event_typing(20.0)
+	_modal_state.advance_scripted_event_dialogue()
+	var result: Dictionary = _scripted_node.execute_action("scripted_event:sanjeok:pay", "sanjeok-visual-pay", NODE_ID, run, {})
+	if not bool(result.get("applied")) or result.get("currency_fx") != {"kind": "spend"}:
+		_fail("sanjeok capture requires the production spend transaction")
+		_finish_sanjeok()
+		return
+	_modal_state.set_actions(_scripted_node.build_actions(NODE_ID))
+	_modal_state.set_balances(run.export_economy())
+	_modal_state.begin_scripted_event_action_result(result, _scripted_node.get_modal_snapshot(NODE_ID))
+	_modal_state.set_status_text(str(result.get("message", "")))
+	_modal_state.advance_scripted_event_typing(20.0)
+	var before := await _capture("sanjeok_pay_without_fx.png")
+	var spend := await _capture("sanjeok_pay_currency.png", str(result.currency_fx.kind))
+	if before != null and spend != null:
+		var changed := _count_changed_pixels(before, spend, Rect2(260, 340, 240, 170), 0.08)
+		if changed < 80: _fail("sanjeok committed currency cue did not draw")
+		print("tower_sanjeok_visual: currency_spend_changed_pixels=%d gold=%d" % [changed, int(run.export_economy().gold)])
+	_finish_sanjeok()
+
+
+func _finish_sanjeok() -> void:
+	LanguageSettings.set_test_locale_override("")
+	if _failures.is_empty():
+		print("tower_sanjeok_visual: windowed=1 vulkan=1 size=760x750 production_descriptor=1 production_modal=1 production_renderer=1 transaction_currency_fx=1 captures=4")
+		print("tower_sanjeok_visual: captures=sanjeok_shadow.png,sanjeok_monologue.png,sanjeok_revealed.png,sanjeok_pay_currency.png")
+		print("tower_sanjeok_visual: ok")
+		quit(0)
+	else:
+		for failure in _failures: push_error(failure)
+		quit(1)
 
 
 func _advance_narrative(suffix: String, resolution_id: String) -> void:

@@ -20,6 +20,10 @@ const LEGACY_TRAINING_BACKGROUND_PATH := (
 # sheets must move to the repository's prewarmed VRAM-compressed policy.
 const LOSSLESS_BACKGROUND_PIXEL_LIMIT := 1_600_000
 const NODE_BACKGROUND_SPECS := {
+	"sanjeok": {
+		"source": SOURCE_PROCEDURAL,
+		"path": "procedural://tower/noncombat/sanjeok",
+	},
 	"shop": {
 		"source": SOURCE_BITMAP,
 		"path": "res://assets/sprites/tower/noncombat/shop_arena_background_imagegen_v1.png",

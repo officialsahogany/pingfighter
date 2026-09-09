@@ -6,6 +6,14 @@ const SUPPORTED_STATE_VERSIONS: Array[int] = [1, 2, 3]
 const LEGACY_REGISTRY_SIZE_V1 := 2
 const FALLBACK_EVENT_ID := "rest"
 const EVENT_REGISTRY := {
+	"sanjeok": {
+		"modal_kind": "scripted_event",
+		"repeat_when_exhausted": true,
+		# Reserved, matching the existing unweighted entries.
+		"min_floor": 0,
+		"max_floor": 0,
+		"weight": 1.0,
+	},
 	"rest": {
 		"modal_kind": "rest",
 		"repeat_when_exhausted": true,

@@ -1,5 +1,43 @@
 # Godot Module Ownership Ledger
 
+## Stage 5 Mukhyeon variant (2026-09-08)
+
+`stage5_boss_state` also dispatches `stage5_mukhyeon_state` through the existing
+effects-controller update. The child owns mirror warnings, one-use paired
+portals, falling shards, charge cooldowns and source-specific status cleanup.
+`ball_motion_stepper` queries swept contacts; `ball_motion_event_processor`
+commits them and then resolves pending player hits, so ball interception wins
+same-frame shard contact. `paddle_bounce_boss_post_hit_handler` composes the
+one-shot charge with the final velocity after other player effects.
+The facade retains real boss-contact Starpoint rolls and default Hongryun.
+`stage5_mukhyeon_assets`, actor and clipped bitmap host own loading-time assets
+and rendering. Stage 5 actor/HUD, Tower registry/portrait and result replay
+consume this identity. No new main.gd orchestration or procedural VFX.
+See [Mukhyeon design](stage5_mukhyeon_design.md).
+
+## Stage 4 Biyeon variant (2026-09-08)
+
+`stage4_boss_variant_skill_state` retains the historic `stage4_ponk_skill_state`
+registry/API key. The existing effects -> pillar background -> map update chain
+dispatches Ponk or the independent `stage4_biyeon_state` exactly once. Biyeon
+owns wind, three interceptable blades, contact-triggered strike and cleanup.
+The ball stepper queries collisions; its event processor commits them. The
+existing boss post-hit handler arms the strike and the pillar ball-motion path
+consumes it before common speed limits. Prewarmed `stage4_biyeon_assets`, actor
+and clipped bitmap FX host own presentation; Stage 4 environment remains shared.
+See [Biyeon design](stage4_biyeon_design.md). No new `main.gd` orchestration.
+
+## Stage 5 Danhong variant (2026-09-08)
+
+`stage5_boss_state` retains the `stage5_hongryun_state` registry/API key and
+dispatches Hongryun or `stage5_danhong_state`. Danhong owns the fixed mark,
+three breakable talismans, survivor ritual, cooldowns and status cleanup.
+`ball_motion_stepper` queries the swept interception; `ball_motion_event_processor`
+commits the break through that same registered owner. `stage5_danhong_assets`
+owns loading-time bitmap caches; the dedicated actor and scoped, clipped
+`stage5_danhong_fx_host` consume them. No new orchestration lives in `main.gd`.
+See [design and acceptance](stage5_danhong_design.md).
+
 ## Ember Batch 3 score and currency presentation (2026-09-09)
 
 - `hud/ember_score_display.gd`: shared presentation mode query, cached projection
@@ -191,8 +229,9 @@ This section is intentionally long; use search to find the nearest owner.
   committed-action caller, modal-close stopping, and run-exit release of the
   CanvasLayer. Currency cues are transient transaction results, not save data.
   Authoring schema and limits: `docs/tower_scripted_event_authoring.md`.
-  The production scripted catalog is empty after the unapproved event removal.
-  Question pool v3 retains rest/Taiji and discards unregistered saved ids;
+  The production scripted catalog contains only the approved sanjeok event.
+  Question pool v3 retains rest/Taiji/sanjeok, repeats rest/sanjeok after exhaustion,
+  and discards unregistered saved ids;
   the event node drops retired visits/history, and snapshot progress resumes
   a retired active modal at the same route node. Economy progress uses the
   single nonnegative score-margin formula. Shared seals use test-only Taiji
@@ -233,6 +272,22 @@ This section is intentionally long; use search to find the nearest owner.
   Store, blacksmith, academy, and tavern transaction summaries, including shop
   item-name localization. `plaza_scene.gd` retains only compatibility facades
   that delegate each facility summary to this formatter.
+- `scripts/plaza/plaza_facility_localization.gd`
+  Owns seven-locale display templates for non-shop facility transaction results
+  and the current tavern quest names. The transaction formatter selects stable
+  display keys and inserts unchanged amounts, signs, levels, and localized names.
+  Shop templates remain in the central language catalog. Transaction reason codes,
+  saved quest IDs, payments, rewards, and menu state remain with their existing owners.
+- `scripts/plaza/plaza_interface_localization.gd`
+  Owns seven-locale facility titles, subtitles, NPC display names, menu actions,
+  buttons, shop-floor trade labels, default guidance and scene action feedback.
+  Existing menu/transaction providers retain action
+  order and actual cost constants; authored source catalogs and saved IDs stay intact.
+- `scripts/plaza/plaza_localized_text_layout.gd`
+  Owns cached full-text wrapping and size fitting for Plaza chrome, standard action
+  labels, buttons, and outdoor transaction guidance. It reuses the shared CJK wrap
+  policy and reports overflow explicitly; geometry and input ownership stay in the
+  existing layout/projection owners. Optional draw receipts serve focused visual QA.
 - `scripts/plaza/plaza_transition_state.gd`
   Owns building enter/return and plaza arrival/exit warp phase, timer, target,
   actor-anchor snapshots, clamped progress, and actor fade/lift envelopes.
@@ -679,6 +734,12 @@ This section is intentionally long; use search to find the nearest owner.
   Owns pure Ringpet language decoder math: decoder level clamping, 20% reveal
   increments, token-tier reveal, hidden glyph segments, decoded Korean key
   segments, and emotion-token visibility. It should stay catalog- and UI-agnostic.
+- `scripts/lingpet/lingpet_localization.gd`
+  Owns the six-locale translations for current guardian passive names and
+  descriptions. `language_settings.gd` consults this independent table before
+  its general catalog. Unknown source/locale pairs return an empty string so
+  the caller can continue its fallback; this owner does not preload either
+  LanguageSettings or LingpetCatalog, avoiding a dependency cycle.
 - `scripts/lingpet/lingpet_language_catalog.gd`
   Owns the static Ringpet language line catalog: line ids, speaker / emotion
   metadata, glyph text, token tiers, generic emotion buckets, and random generic
@@ -8379,6 +8440,12 @@ This section is intentionally long; use search to find the nearest owner.
   shared cached-texture adoption, and writes to every compatibility alias.
   `battle_resources.gd` retains domain composition and exposes this same
   dictionary reference to existing consumers.
+- `scripts/resources/smasher_pixel_textures.gd`
+  Owns the approved pixel-sheet path/cadence contract and cached per-texture
+  nearest-filter wrappers. Battle texture load/prewarm and online renderer
+  construction call preparation; diffuse-source lookup preserves cache
+  completeness and generated wall-inset metadata. Offline frame preparation
+  remains in `art_sources/hanmiryang_pixel_idle_20260909/`.
 - `scripts/resources/battle_transition_texture_prewarm_controller.gd`
   Owns the active transition key, fine-grained step cursor, one threaded
   texture request/status/completion slot, central export-safe threadability
@@ -8569,6 +8636,13 @@ This section is intentionally long; use search to find the nearest owner.
   panel handoff, and combo-HUD draw handoff.
   `stage1_pillar_hud_scene_drawer.gd` gathers live gameplay snapshots and
   passes them into this renderer.
+- `scripts/hud/pillar_orb_liquid_fx_host.gd`
+  Owns the pillar liquid offscreen viewport and its HUD-canvas lifetime.
+  Deferred attachment uses a weak canvas reference and releases canceled hosts;
+  the pillar renderer reuses pending hosts per canvas, including interleaved
+  preparation. Inactive HUD rendering disables viewport updates. Canvas exit
+  frees the viewport. This screen owner stays outside the battle-only FX scope;
+  `battle_fx_scope_contract_smoke.gd` verifies that boundary and lifecycle.
 - `scripts/hud/stage1_pillar_ui_layout.gd`
   Owns Stage 1 pillar HUD placement and draw-context assembly: gauge /
   dash orb centers, mobile-only pillar HUD lift above the thumb-control
@@ -10764,6 +10838,12 @@ This section is intentionally long; use search to find the nearest owner.
   skip input handling, and serve-input edge synchronization so a skipped
   intro does not immediately fire the opening serve.
 - `scripts/core/battle_detached_fx_host_registry.gd`
+  The 2026-09-06 field-scope extension owns canvas preparation, registration
+  before deferred attachment, scoped name lookup, and map suspend/round resume.
+  `battle_field_fx_scope.gd` owns the hidden/paused identity-transform parent and
+  retirement after late attachment; `battle_field_fx_host.gd` is the required
+  base for new battle-only hosts. Existing clipping/layout owners are unchanged.
+  The lifecycle contract and two `battle_fx_*_smoke.gd` suites seal this boundary.
   Owns cross-stage detached battle-FX lifecycle registration and boundary
   cleanup: weak teardown-target/canvas-owner references, canvas-ancestry
   filtering, instance-id deduplication, group-scoped compatibility shims, exact
@@ -11390,7 +11470,9 @@ This section is intentionally long; use search to find the nearest owner.
   and unlock candidate/title/subtitle projection.
 - `scripts/hud/character_info_overlay_lingpet_stats_projection.gd`
   Owns Lingpet character-info stat rows, row-budget policy, cache invalidation
-  hash, and cached row payloads.
+  hash, and cached row payloads. Numeric display values and patrol-range tooltip
+  arguments follow the selected language's decimal convention after unit translation;
+  shared numeric rounding and authoritative snapshot values stay unchanged.
 - `scripts/hud/character_info_overlay_lingpet_ring_core_projection.gd`
   Owns Ring Core/chip row geometry, labels, hover/tooltip projection, icon inset,
   and stable vertical pip geometry. The Lingpet presenter retains drawing and
@@ -12144,6 +12226,106 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   letterbox delta == 0, clip-off leak > 0, host-less fallback below
   threshold). `tools/perk_fusion_reverb_fx_frame_cost_probe.gd` measures the
   headless CPU submission cost before/after.
+
+### Catalog localization presentation (2026-09-08)
+
+- Guardian text: `lingpet_localization.gd`, consumed by `LanguageSettings`,
+  `character_info_overlay_lingpet_card_specs.gd` and the lingpet snapshot builder.
+- Active item text and mythic option labels: `item_localization.gd`.
+  `passive_item_quality.gd` owns numeric option formatting, including sign
+  placement and locale decimal separators; stored rolls stay numeric.
+- Numeric perk sentences: `runtime_perk_localization.gd` plus
+  `runtime_perk_stat_text.gd`. Overflow and polish calculations remain in
+  `runtime_perk_overflow_descriptions.gd` and its existing gameplay dependencies.
+- Effective-level TAB selection and decimal-safe stat splitting:
+  `character_info_overlay_perk_presenter.gd`. Tooltip layout owners remain
+  `character_info_overlay_tooltip_presenter.gd` and `runtime_perk_overlay_renderer.gd`.
+- Tests: `lingpet_localization_complete_smoke.gd`,
+  `item_perk_localization_complete_smoke.gd`, and
+  `runtime_perk_overflow_description_smoke.gd`; real Vulkan draw coverage in
+  `lingpet_localization_visual_qa.gd` and `item_perk_localization_visual_qa.gd`.
+
+### Guardian localization presentation (2026-09-08)
+
+- `scripts/lingpet/lingpet_localization.gd` owns full Guardian name/description
+  translations and the related card labels. LanguageSettings remains the public
+  locale/fallback facade; the catalog keeps raw Korean data and stable IDs.
+- `scripts/hud/character_info_overlay_lingpet_card_specs.gd` translates visible
+  card titles/bodies; the snapshot builder translates names before star formatting.
+- `scripts/hud/character_info_overlay_text_utils.gd` keeps CJK closing punctuation
+  off the start of wrapped lines, within the existing width/cache contract.
+- Guards: `lingpet_localization_complete_smoke.gd` and
+  `run_lingpet_localization_visual_qa.ps1`; CI/pre-push register the smoke together.
+
+### Battle-flow localization presentation (2026-09-08)
+
+- `scripts/core/battle_ui_localization.gd`: fixed source-string translations only;
+  LanguageSettings is the public locale/fallback facade.
+- Existing settlement, online lobby, Guardian cutin, discard, scoreboard and
+  serve HUD owners translate their visible copy before formatting/wrapping.
+  `lingpet_guardian_enhance_offer_engine.gd` localizes the skill name before the
+  result template. Runtime IDs, input dispatch and balance owners do not move.
+- Acquisition/enhancement/reward-caption draw owners select the default UI font
+  outside Korean to avoid blank NanumSquareB glyphs; no shared font mutation.
+- Guards: `battle_ui_localization_complete_smoke.gd`, existing settlement/serve /
+  cutin tests, and `run_battle_ui_localization_visual_qa.ps1`. The new smoke is
+  registered in both CI and pre-push.
+
+### Central catalog and boss tooltip localization (2026-09-08)
+
+- `core/language_settings_data.gd` owns the PT-BR/RU central exact overrides and
+  stable-key templates. `stages/common/boss_skill_localization.gd` owns the newly
+  audited complete boss tooltip translations; LanguageSettings remains the facade.
+- `stages/common/boss_skill_card_hud_spec.gd` owns complete word-aware wrapping
+  and separate title/status/meta rows. Gameplay, trigger and timing owners stay
+  in their stage modules. Its legacy line constant is a minimum allocation bound,
+  not permission to truncate a translated description.
+- Guardian stat projection translates names and format templates before inserting
+  arguments, including the second active skill. Existing row budget rules remain.
+- Guards: `central_localization_complete_smoke.gd` and
+  `run_central_localization_visual_qa.ps1`; exact source-key exceptions distinguish
+  proper names/common words from English fallback. Both CI/pre-push list the smoke.
+
+### Player guidance localization (2026-09-08)
+
+- `core/language_settings_data.gd` owns the missing fixed labels and skill-meta
+  templates, perk summary wording and non-English Viper skill descriptions.
+  `characters/viper_skill_config.gd` keeps its English skill-copy branch and uses
+  LanguageSettings for the appended guard-return penalty in every locale.
+- `ui/character_select_skill_preview_resolver.gd` translates metadata templates
+  before inserting values and uses decimal commas for ES/PT-BR/RU.
+  `character_select_layout.gd` delegates only skill-tooltip wrapping to the
+  cached CJK-aware utility. The screen measures and draws all tooltip rows.
+- Viper timer presentation puts localized remaining seconds before the name so
+  narrow-gauge ellipsis cannot hide the countdown. The particle drawer's text-only
+  caption helper wraps the complete localized name and clamps it to the canvas.
+  Existing VFX, cooldown, input and projectile owners remain unchanged.
+- Prologue text owns copy and timing. The skip hint describes holding either
+  SPACE or the left mouse button. The 0.60-second input threshold and authored
+  segment times stay unchanged; copy must fit the existing reading-time budget.
+- `player_guidance_localization_smoke.gd` checks production outputs, values and
+  removed metadata/copy/line-cap/CJK rules. The Vulkan runner exercises the
+  production character tooltip, prologue labels and Viper caption/timers, plus
+  actual font pixels. CI and pre-push register the same smoke.
+
+### Stage 4 Ure (2026-09-08)
+
+- `stages/stage4/stage4_ure_state.gd`: three-beat thunder, interceptable wave,
+  counter stance, cooldowns, immunity/parry/freeze and source-scoped status cleanup.
+  The registered variant facade owns this state; effects/pillar/map ticks once.
+- `ball/ball_motion_stepper.gd` queries a swept wave band without mutation;
+  `ball_motion_event_processor.gd` consumes the wave once. The existing pillar
+  post-motion callback resolves any remaining player contact, preserving same-frame
+  ball counterplay. Boss post-hit contact arms one delayed counter thunder.
+- `stage4_ure_assets.gd`, `stage4_ure_actor_renderer.gd`,
+  `stage4_ure_fx_host.gd`: prewarmed explicit-grid bitmaps, fixed body baseline,
+  pose priority and clipped 760x750 FX with detached registry cleanup.
+- Shared Stage 4 HUD/actor prewarm, Tower catalog/portrait, display names,
+  result identity and replay body resolution include Ure. Existing Ponk default
+  and compatibility module keys are retained.
+- `stage4_ure_combat_smoke.gd` and `stage4_ure_integration_smoke.gd` exercise
+  production update/contact/collision/cleanup; common floor/name/cooldown suites
+  include the third floor-4 boss. Vulkan QA enters the real Tower variant route.
 
 ### 2026-09-09 — Tower autosave S1 disk owner
 
