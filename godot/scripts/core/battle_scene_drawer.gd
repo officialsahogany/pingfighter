@@ -527,7 +527,25 @@ func _draw_transformed_playfield_scene(canvas: CanvasItem, registry: Object, sur
 		_get_vector2(transform_state, "scale", Vector2.ONE)
 	)
 	if _should_draw_tower_battle_playfield(registry):
-		_draw_playfield_scene(canvas, registry, Vector2.ZERO, width, height, pillar_width)
+		# 원본 파리티(pingfighter.py:30195) — 화면 흔들림은 **배경만** 움직이고
+		# 플레이어·보스·공·이펙트는 제자리에 남는다. 원본은 `SCREEN.blit(CURRENT_BG,
+		# (shake_x, shake_y))` 로 배경만 밀고 `SCREEN.blit(player_surface, PLAYER)`,
+		# `SCREEN.blit(boss_surface, BOSS)`, `draw.ellipse(SCREEN, WHITE, BALL)` 는
+		# 오프셋 없이 그린다. 그 상대 운동이 흔들림을 읽히게 만든다.
+		#
+		# 위 변환은 배경을 포함한 플레이필드 전체를 +shake 로 민다. 액터 렌더러는
+		# 이미 `context["shake_offset"]` 를 좌표에 **더하므로**, 여기에 -shake 를
+		# 실어 보내면 액터만 정확히 상쇄되어 화면상 제자리에 남는다. 전부 같은
+		# 오프셋으로 평행이동하면(= 여기에 ZERO 를 넘기면) 상대 운동이 0 이라
+		# 눈이 공을 따라가는 순간 흔들림이 지각적으로 사라진다.
+		_draw_playfield_scene(
+			canvas,
+			registry,
+			resolve_actor_counter_shake(surface),
+			width,
+			height,
+			pillar_width
+		)
 	else:
 		# Tower route aim owns a deliberately small same-scene composition. The
 		# full stage pass also owns the previous boss, balloons/obstacles, combat
@@ -614,6 +632,15 @@ func _draw_tower_ascent_playfield_flow_only(
 					height
 				)
 		flow_owner.draw(canvas)
+
+
+# 액터가 화면상 제자리에 남도록 플레이필드 변환의 셰이크를 정확히 상쇄하는 값.
+# 액터 렌더러는 `context["shake_offset"]` 를 좌표에 더하므로 부호만 뒤집으면 된다.
+# 반드시 `_resolve_playfield_transform` 과 **같은 저장된 surface 값**에서 파생해야
+# 한다 — `feedback.get_shake_offset()` 은 호출마다 재추첨하므로 각자 부르면
+# 상쇄되지 않고 액터가 배경과 따로 떨린다.
+static func resolve_actor_counter_shake(surface: Dictionary) -> Vector2:
+	return -BattleContextReader.get_vector2(surface, "shake_offset", Vector2.ZERO)
 
 
 func _resolve_playfield_transform(surface: Dictionary) -> Dictionary:
