@@ -12,6 +12,7 @@ func build(runtime: Object) -> Dictionary:
 		"shadow_lockon_in_range": runtime.shadow_lockon_in_range,
 		"shadow_lockon_ball_pos": runtime.shadow_lockon_ball_pos,
 		"shadow_lockon_target_x": runtime.shadow_lockon_target_x,
+		"shadow_kick_angle": runtime.shadow_kick_angle,
 		"dash_origin_valid": runtime.dash_origin_valid,
 		"dash_origin_pos": runtime.dash_origin_pos,
 		"dash_grace_frames": runtime.dash_grace_frames,

@@ -304,12 +304,12 @@ static func ball_rect(scene: Dictionary, context: Dictionary) -> Rect2:
 
 
 # Allocation-free result: x=radius, y=eligible (0/1), z=player top-left target x,
-# w=kick direction. Compare matching top-left anchors for actual dash travel.
-# 2026-09-07 homing is an intentional Python parity exception.
+# w=kick direction. Radius is this dash's total distance snapshot, not travel so far.
+# 2026-09-09 homing is an intentional Python parity exception.
 static func shadow_step_lockon_target(player_pos: Vector2, dash_origin: Vector2, paddle_size: Vector2, ball_pos: Vector2, ball_velocity: Vector2, max_distance: float, play_left: float, play_right: float) -> Vector4:
 	var center := player_pos + paddle_size * 0.5
-	var radius := minf(absf(player_pos.x - dash_origin.x), maxf(0.0, max_distance))
-	var in_range := radius > 0.0 and center.distance_squared_to(ball_pos) <= radius * radius and ball_pos.y >= dash_origin.y - 50.0
+	var radius := maxf(0.0, max_distance)
+	var in_range := radius > 0.0 and center.distance_squared_to(ball_pos) <= radius * radius
 	var target_center_x := ball_pos.x - signf(ball_velocity.x) * paddle_size.x * 0.5
 	var target := clamp_player_pos(Vector2(target_center_x - paddle_size.x * 0.5, dash_origin.y), play_left, play_right, paddle_size.x)
 	return Vector4(radius, 1.0 if in_range else 0.0, target.x, 1.0 if ball_pos.x >= center.x else -1.0)

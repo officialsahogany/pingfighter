@@ -12,16 +12,16 @@ $validationPriorityContext = $null
 try {
     $validationPriorityContext = Assert-NoInteractiveGodotGame `
         -ProjectPath $ProjectPath `
-        -OperationName "Serin whirlwind-kick lock-on indicator Vulkan visual QA" `
+        -OperationName "Serin whirlwind-kick angled-kick Vulkan visual QA" `
         -AllowDuringPlay
 
     . (Join-Path $PSScriptRoot "resolve_godot_exe.ps1")
     . (Join-Path $PSScriptRoot "godot_output_classifier.ps1")
     $godot = Resolve-GodotConsolePath -GodotExe $GodotExe
-    $qaPath = "res://tests/viper_shadow_step_lockon_indicator_visual_qa.gd"
+    $qaPath = "res://tests/viper_shadow_step_angled_kick_visual_qa.gd"
     $logDir = Join-Path $ProjectPath ".godot\codex_logs"
     New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-    $logPath = Join-Path $logDir ("viper_shadow_step_lockon_indicator_visual_qa_{0}_{1}.log" -f `
+    $logPath = Join-Path $logDir ("viper_shadow_step_angled_kick_visual_qa_{0}_{1}.log" -f `
         $PID,
         [DateTime]::UtcNow.ToString("yyyyMMddHHmmssfff")
     )
@@ -48,9 +48,9 @@ try {
     $seriousErrors = @($output | Where-Object {
         Test-GodotSeriousErrorLine -Line $_.ToString()
     })
-    $okMarker = "viper_shadow_step_lockon_indicator_visual_qa: ok"
+    $okMarker = "viper_shadow_step_angled_kick_visual_qa: ok"
     if ($exitCode -ne 0 -or $seriousErrors.Count -gt 0 -or -not $outputText.Contains($okMarker)) {
-        Write-Host "Lock-on indicator visual QA log preserved for triage: $logPath"
+        Write-Host "Angled-kick visual QA log preserved for triage: $logPath"
         if ($exitCode -ne 0) {
             throw "$qaPath failed with exit code $exitCode"
         }
@@ -63,7 +63,7 @@ try {
     if (-not (Get-ChildItem -LiteralPath $logDir -Force)) {
         Remove-Item -LiteralPath $logDir -Force
     }
-    Write-Host "Serin lock-on indicator Vulkan visual QA passed ($Resolution)."
+    Write-Host "Serin angled-kick Vulkan visual QA passed ($Resolution)."
 }
 finally {
     Restore-GodotValidationPriority -Context $validationPriorityContext

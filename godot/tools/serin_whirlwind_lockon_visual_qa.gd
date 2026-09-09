@@ -4,7 +4,7 @@ extends SceneTree
 # main._unhandled_input/BattleSceneInputController, the real Viper reader,
 # command tracker, dash/controller, result applier and existing renderers.
 const FIELD_SIZE := Vector2i(760, 750)
-const CAPTURE_DIR := "res://.tmp/serin_lockon"
+const CAPTURE_DIR := "res://.tmp/sw_a/visual"
 const TICK := 1.0 / 60.0
 var owner: Node
 var registry: Object
@@ -71,7 +71,7 @@ func _run() -> void:
 		var height: float = owner.get("player_paddle_height")
 		var side := 1.0 if trial % 2 == 0 else -1.0
 		var velocity_x := side * (4.0 + trial)
-		var ball := before + Vector2(width * 0.5 + side * (35.0 + trial * 3.0), height * 0.5 - 10.0)
+		var ball := before + Vector2(width * 0.5 + side * (35.0 + trial * 3.0), height * 0.5 - (180.0 if side > 0.0 else 10.0))
 		_stage_ball(ball, Vector2(velocity_x, 8.0))
 		var hits_before: int = runtime.kick_read_event_id
 		_press(KEY_S, true)
@@ -79,9 +79,9 @@ func _run() -> void:
 		var hit: bool = runtime.shadow_hit_consumed and runtime.kick_read_event_id == hits_before + 1 and owner.get("ball_vel").y < 0.0
 		if hit:
 			successes += 1
-		print("[SerinTrial] trial=%d dash=%.2f ball=%s vx=%.1f target=%s hit=%s" % [trial + 1, absf(before.x - start.x), str(ball), velocity_x, str(owner.get("player_pos")), str(hit)])
+		print("[SerinTrial] trial=%d dash=%.2f ball=%s vx=%.1f target=%s hit=%s angle=%.6f" % [trial + 1, absf(before.x - start.x), str(ball), velocity_x, str(owner.get("player_pos")), str(hit), runtime.shadow_kick_angle])
 		if trial == 0:
-			await _capture("01_in_range_activation")
+			await _capture("01_front_high_homing")
 			_press(KEY_S, false)
 			_tick()
 			for _frame in range(18):
@@ -97,7 +97,8 @@ func _run() -> void:
 			for _frame in range(12):
 				_tick()
 				_effect_tick()
-			await _capture("03_marshal_chain")
+		if trial == 1:
+			await _capture("02_rear_homing")
 		_press(KEY_S, false)
 	_prepare_trial()
 	_press(KEY_D, true)
@@ -114,7 +115,7 @@ func _run() -> void:
 	if owner.get("player_pos") != origin or runtime.shadow_hit_consumed:
 		_fail("out of range must return without immediate hit")
 		return
-	await _capture("02_out_of_range_return")
+	await _capture("03_out_of_range_return")
 	print("[SerinTrials] scripted_production_play=%d/10 (not human exhibition acceptance)" % successes)
 	if successes != 10:
 		_fail("homing hit matrix")
@@ -181,7 +182,7 @@ func _capture(label: String) -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(CAPTURE_DIR))
 	if capture.save_png(CAPTURE_DIR.path_join(label + ".png")) != OK:
 		_fail("capture save")
-	print("[SerinCapture] %s frames_drawn=%d" % [label, Engine.get_frames_drawn()])
+	print("[SerinCapture] %s frames_drawn=%d size=%s content_scale_mode=%d" % [label, Engine.get_frames_drawn(), str(capture.get_size()), root.content_scale_mode])
 
 
 func _fail(message: String) -> void:

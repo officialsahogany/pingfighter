@@ -423,17 +423,6 @@ func draw_viper_skill_effects(
 	if _has_visible_effects(viper_skill_runtime) and viper_skill_runtime.has_method("draw"):
 		var effect_lod_scale: float = ViperAirborneLod.effect_scale(draw_context)
 		var node_fx_layout: Dictionary = _build_node_fx_layout(canvas, registry)
-		# 선풍각 락온 표식은 플레이어 중심에 반경 원을 세운다. 스킬 런타임은 프레임
-		# 단위 패들 위치를 들고 있지 않으므로 드로우 컨텍스트의 값을 실어 보낸다.
-		# 둘 다 있을 때만 싣는다 — 반쪽 값으로 좌상단을 중심이라고 우기면 원이
-		# 패들에서 어긋난 채 조용히 그려진다.
-		var player_paddle_size: Vector2 = _get_vector2(draw_context.get("player_paddle_size", Vector2.ZERO), Vector2.ZERO)
-		if draw_context.has("player_pos") and player_paddle_size.x > 0.0 and player_paddle_size.y > 0.0:
-			node_fx_layout["player_center"] = (
-				_get_vector2(draw_context.get("player_pos", Vector2.ZERO), Vector2.ZERO)
-				+ player_paddle_size * 0.5
-			)
-			node_fx_layout["player_paddle_size"] = player_paddle_size
 		viper_skill_runtime.draw(
 			canvas,
 			shake_offset,

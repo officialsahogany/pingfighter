@@ -8,6 +8,7 @@ const Parity := preload("res://tests/viper_shadow_step_port_smoke.gd")
 const ControlDeps := preload("res://scripts/core/battle_update_player_control_deps_builder.gd")
 const SceneInput := preload("res://scripts/core/battle_scene_input_controller.gd")
 const ViperReader := preload("res://scripts/characters/viper_input_reader.gd")
+const ShadowStep := preload("res://scripts/characters/viper_skill_shadow_step_runtime.gd")
 
 var failures: Array[String] = []
 
@@ -37,6 +38,8 @@ class InputOwner:
 
 func _init() -> void:
 	_verify_targets_and_hits()
+	_verify_symmetry_and_angles()
+	_verify_homing_strength()
 	_verify_fallbacks()
 	_verify_observer_and_reset()
 	_verify_rng_and_controller()
@@ -101,25 +104,80 @@ func _verify_targets_and_hits() -> void:
 		print("[Lockon e] ball_x=%.1f target_x=%.1f" % [row[0], result.player_pos.x])
 
 
+func _verify_symmetry_and_angles() -> void:
+	# +150 x / 180 above the paddle top is 254.02 from its center.
+	# Use the existing 1.5 distance bonus (315), not an invalid 210-radius fixture.
+	var high := _fixture(Vector2(577.5, 500.0), 6.0)
+	high.runtime.shadow_lockon_max_distance = 315.0
+	ShadowStep.update_lockon(high.runtime, high.player, high.config)
+	_expect(high.runtime.shadow_lockon_in_range, "SW-A front high ball in total radius without vertical cut")
+	var high_result := _activate(high)
+	_expect(high.runtime.shadow_hit_consumed and high_result.has("ball_vel"), "SW-A front high ball guaranteed hit outside hologram rect")
+	_expect(high_result.get("player_pos").y == 680.0, "SW-A homing stays on floor lane")
+	_expect(high.runtime.shadow_kick_angle < 0.0 and high.runtime.shadow_kick_angle > -PI / 2.0, "SW-A high ball kick points up-right")
+	for direction in [-1.0, 1.0]:
+		var early := _fixture(Vector2(307.5 + direction * 200.0, 705.0), direction * 6.0, 200.0, 230.0)
+		ShadowStep.update_lockon(early.runtime, early.player, early.config)
+		_expect(early.runtime.shadow_lockon_radius == 210.0 and early.runtime.shadow_lockon_in_range, "SW-A short dash 30 reaches 200 in either direction")
+		_expect(_activate(early).has("ball_vel"), "SW-A short dash guaranteed hit")
+	for row in [[Vector2(427.5, 505.0), 0.0, -PI / 2.0], [Vector2(500.0, 627.5), 6.0, -PI / 4.0]]:
+		var angled := _fixture(row[0], row[1])
+		var result := _activate(angled)
+		_expect(result.has("ball_vel"), "SW-A default radius high/diagonal hit")
+		var angle: float = angled.runtime.get_snapshot().shadow_kick_angle
+		_expect(absf(angle - row[2]) < 0.15, "SW-A angle expected=" + str(row[2]))
+		angled.config.ball_pos = Vector2(20.0, 730.0)
+		for _frame in range(35):
+			angled.runtime.update_effects(1.0, Time.get_ticks_msec(), angled.config, angled.deps)
+			angled.runtime.apply_shadow_step_ball_motion(1.0, result, angled.config, angled.deps)
+		_expect(angled.runtime.shadow_kick_angle == angle and angled.deps.audio.shadow_kick == 1, "SW-A angle immutable and hit once after ball moves")
+		print("[SW-A angle] actual=%.6f expected=%.6f frozen=true" % [angle, row[2]])
+	print("[SW-A symmetry] high-front/short-front/short-rear/floor-lane=PASS")
+
+
+func _verify_homing_strength() -> void:
+	var strengths: Array[float] = []
+	for ball_y in [625.0, 525.0]:
+		var fixture := _fixture(Vector2(500.0, ball_y), 6.0)
+		var result := _activate(fixture)
+		var expected_t: float = 1.0 - (705.0 - ball_y) / 210.0
+		var actual_t: float = (fixture.runtime.shadow_curve_total - 10.0) / 40.0
+		_expect(result.has("ball_vel") and is_equal_approx(actual_t, expected_t), "SW-A homing strength uses captured radius; distant center_t must not saturate to zero")
+		_expect(fixture.runtime.shadow_lockon_radius == 0.0, "SW-A radius cleared after captured strength")
+		_expect(fixture.runtime.kick_guard_speed_reduction_pending_pct == 50, "SW-A guaranteed hit arms boss speed restore")
+		strengths.append(actual_t)
+		print("[SW-A strength] dy=%.1f center_t=%.6f expected=%.6f" % [705.0 - ball_y, actual_t, expected_t])
+	_expect(strengths[0] > strengths[1] and strengths[1] > 0.0, "SW-A near hit stronger; far hit retains nonzero center_t")
+
+
 func _verify_fallbacks() -> void:
-	for row in [[Vector2(700.0, 700.0), 200.0, "b radius"], [Vector2(427.5, 629.0), 200.0, "c vertical"], [Vector2(427.5, 700.0), 350.0, "f zero"]]:
+	for row in [[Vector2(697.5, 705.0), 200.0, "b radius left"], [Vector2(697.5, 705.0), 500.0, "b radius right"]]:
 		var fixture := _fixture(row[0], 6.0, row[1])
 		var result := _activate(fixture)
 		_expect(result.get("player_pos") == Vector2(row[1], 680.0), str(row[2]) + " original return")
 		_expect(not fixture.runtime.shadow_hit_consumed and not result.has("ball_vel"), str(row[2]) + " no immediate hit")
+		_expect(is_equal_approx(fixture.runtime.shadow_kick_angle, PI if row[1] < fixture.player.x else 0.0), "SW-A outside radius keeps horizontal kick angle")
 		print("[Lockon %s] return_x=%.1f hit=false" % [row[2], result.player_pos.x])
 	var capped := _fixture(Vector2(680.0, 700.0), 6.0, 0.0)
 	var cap_result := _activate(capped)
 	_expect(cap_result.get("player_pos") == Vector2(0.0, 680.0), "h displacement 350 capped at default dash 210")
-	var pending := _fixture(Vector2(500.0, 630.0), 6.0)
-	var pending_result := _activate(pending)
-	_expect(pending_result.get("player_pos") == Vector2(345.0, 680.0) and not pending.runtime.shadow_hit_consumed, "vertical gate may qualify before actual rect overlap")
-	_expect(pending.runtime.shadow_wave_active and pending.runtime.shadow_kick_ready, "nonoverlap retains wave/hologram window")
-	pending.config.ball_pos = Vector2(500.0, 700.0)
-	pending.runtime.shadow_hologram_frames = 12.0
-	pending.runtime.apply_shadow_step_ball_motion(1.0, pending.config, pending.config, pending.deps)
-	_expect(pending.runtime.shadow_hit_consumed, "pending window later hits")
-	print("[Lockon h/pending] cap=210 later_overlap=true")
+	for guard in ["origin", "grace", "ball", "radius"]:
+		var invalid := _fixture(Vector2(427.5, 705.0), 6.0)
+		invalid.runtime.shadow_lockon_active = true
+		invalid.runtime.shadow_lockon_in_range = true
+		invalid.runtime.shadow_lockon_radius = 210.0
+		match guard:
+			"origin": invalid.runtime.dash_origin_valid = false
+			"grace": invalid.runtime.dash_grace_frames = 0.0
+			"ball": invalid.config.ball_active = false
+			"radius": invalid.runtime.shadow_lockon_max_distance = 0.0
+		ShadowStep.update_lockon(invalid.runtime, invalid.player, invalid.config)
+		_expect(not invalid.runtime.shadow_lockon_in_range, "SW-A no stale lockon: " + guard)
+		if guard != "radius":
+			_expect(not invalid.runtime.shadow_lockon_active and invalid.runtime.shadow_lockon_radius == 0.0, "SW-A invalid ticket clears active/radius: " + guard)
+		var invalid_result := _activate(invalid)
+		_expect(not invalid.runtime.shadow_hit_consumed and not invalid_result.has("ball_vel"), "SW-A invalid ticket cannot home: " + guard)
+	print("[SW-A guards] stale max=210 invalid-origin/expired-grace/inactive-ball/zero-radius=PASS")
 	var gated := _fixture(Vector2(500.0, 700.0), 6.0)
 	gated.deps.input_reader.snapshot["right_pressed"] = true
 	_expect(not bool(_activate(gated).get("activated", false)), "lateral input still blocks activation")
@@ -139,10 +197,10 @@ func _verify_observer_and_reset() -> void:
 	dash.start(1.0, false)
 	fixture.runtime.observe_after_movement(1.0 / 60.0, Vector2(200.0, 680.0), Vector2(250.0, 680.0), fixture.deps, fixture.config)
 	var snapshot: Dictionary = fixture.runtime.get_snapshot()
-	_expect(snapshot.shadow_lockon_active and snapshot.shadow_lockon_radius == 50.0 and not snapshot.shadow_lockon_in_range, "observer starts with real displacement")
+	_expect(snapshot.shadow_lockon_active and snapshot.shadow_lockon_radius == 210.0 and snapshot.shadow_lockon_in_range, "observer starts with total dash radius")
 	fixture.runtime.observe_after_movement(1.0 / 60.0, Vector2(250.0, 680.0), Vector2(350.0, 680.0), fixture.deps, fixture.config)
 	snapshot = fixture.runtime.get_snapshot()
-	_expect(snapshot.shadow_lockon_radius == 150.0 and snapshot.shadow_lockon_in_range and snapshot.shadow_lockon_ball_pos == fixture.config.ball_pos, "observer updates presentation each movement frame")
+	_expect(snapshot.shadow_lockon_radius == 210.0 and snapshot.shadow_lockon_in_range and snapshot.shadow_lockon_ball_pos == fixture.config.ball_pos, "observer keeps total radius each movement frame")
 	_expect(is_equal_approx(fixture.runtime.shadow_lockon_max_distance, 210.0), "h cap from production dash curve")
 	dash.cancel_until_key_release()
 	fixture.runtime.observe_after_movement(0.01, fixture.player, fixture.player, fixture.deps, fixture.config)
@@ -155,9 +213,11 @@ func _verify_observer_and_reset() -> void:
 		fixture.runtime.shadow_lockon_radius = 200.0
 		fixture.runtime.shadow_lockon_ball_pos = Vector2.ONE
 		fixture.runtime.shadow_lockon_target_x = 100.0
+		fixture.runtime.shadow_kick_angle = -PI / 3.0
 		fixture.runtime.call(reset_name)
 		snapshot = fixture.runtime.get_snapshot()
 		_expect(not snapshot.shadow_lockon_active and not snapshot.shadow_lockon_in_range and snapshot.shadow_lockon_radius == 0.0 and snapshot.shadow_lockon_ball_pos == Vector2.ZERO and snapshot.shadow_lockon_target_x == 0.0, "i " + reset_name)
+		_expect(snapshot.shadow_kick_angle == 0.0, "SW-A kick angle " + reset_name)
 	print("[Lockon observer/i] active/grace/expiry/reset_round/reset=PASS")
 	dash.reset_full()
 	dash.start(1.0, false, DashBonus.new())
@@ -180,6 +240,33 @@ func _verify_rng_and_controller() -> void:
 	_expect(rng.state == before and randi() == expected, "j instance and global RNG unchanged")
 	_expect(result.get("ball_vel", Vector2.ZERO).y < 0.0 and result.get("player_collision_cooldown", 0.0) >= 6.0 and result.get("runtime_perk_gold", 0) == 16, "controller retains velocity/cooldown/gold hit result")
 	print("[Lockon j/controller] RNG unchanged; hit result propagated")
+	for test_seed in [17, 91007, 20260909]:
+		for ball in [Vector2(462.5, 525.0), Vector2(300.0, 625.0)]:
+			fixture = _fixture(ball, 6.0)
+			rng.seed = test_seed
+			fixture.deps["rng"] = rng
+			before = rng.state
+			seed(test_seed)
+			expected = randi()
+			seed(test_seed)
+			result = _activate(fixture)
+			for _frame in range(35):
+				fixture.runtime.update_effects(1.0, Time.get_ticks_msec(), fixture.config, fixture.deps)
+			_expect(result.has("ball_vel") and rng.state == before and randi() == expected, "SW-A front/rear homing activation and effects preserve both RNG streams")
+		fixture = _fixture(Vector2(697.5, 705.0), 6.0)
+		fixture.deps["rng"] = rng
+		before = rng.state
+		result = _activate(fixture)
+		fixture.config.ball_pos = fixture.runtime.shadow_hologram_target
+		fixture.runtime.shadow_hologram_frames = 12.0
+		seed(test_seed)
+		randf_range(-55.0, 55.0)
+		randf_range(25.0, 50.0)
+		expected = randi()
+		seed(test_seed)
+		result = fixture.runtime.apply_shadow_step_ball_motion(1.0, fixture.config, fixture.config, fixture.deps)
+		_expect(result.has("ball_vel") and rng.state == before and randi() == expected, "SW-A nonhoming hit preserves exactly two legacy global draws")
+	print("[SW-A RNG differential] seeds=17,91007,20260909 front/rear=0 global draws; nonhoming=2; instance RNG unchanged")
 	var physics := DampenedPhysics.new()
 	var registry := Parity.FakeRegistry.new()
 	registry.instances["ball_physics"] = physics

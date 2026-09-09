@@ -39,7 +39,6 @@ const ViperSkillParticleDrawer := preload("res://scripts/characters/viper_skill_
 const ViperSkillResetRuntime := preload("res://scripts/characters/viper_skill_reset_runtime.gd")
 const ViperSkillRuntimeActionRouter := preload("res://scripts/characters/viper_skill_runtime_action_router.gd")
 const ViperSkillShadowEffectRenderer := preload("res://scripts/characters/viper_skill_shadow_effect_renderer.gd")
-const ViperShadowStepLockonTextureCache := preload("res://scripts/characters/viper_shadow_step_lockon_texture_cache.gd")
 const ViperSkillShadowStepBallMotionRuntime := preload("res://scripts/characters/viper_skill_shadow_step_ball_motion_runtime.gd")
 const ViperSkillShadowStepRuntime := preload("res://scripts/characters/viper_skill_shadow_step_runtime.gd")
 const ViperSkillSnapshotBuilder := preload("res://scripts/characters/viper_skill_snapshot_builder.gd")
@@ -175,6 +174,7 @@ var shadow_lockon_ball_pos := Vector2.ZERO
 var shadow_lockon_target_x := 0.0
 var shadow_lockon_max_distance := SHADOW_STEP_LOCKON_MAX_DISTANCE
 var shadow_step_homing := false
+var shadow_kick_angle := 0.0
 var shadow_step_ready_frames := 0.0; var shadow_step_activation_msec := -100000
 var shadow_hologram_active := false; var shadow_hologram_frames := 0.0; var shadow_hologram_origin := Vector2.ZERO; var shadow_hologram_target := Vector2.ZERO
 var shadow_hologram_kick_dir := 1; var shadow_hologram_kick_hit := false; var shadow_hologram_dest_shock_spawned := false; var shadow_paddle_size := Vector2(155.0, 50.0)
@@ -273,11 +273,6 @@ func prewarm_assets_step() -> bool:
 				return false
 		5:
 			if not bool(wall_leap_state.prewarm_assets_step()):
-				return false
-		6:
-			# 선풍각 락온 표식 절차 조각(GRT-063 부트 소유자). 드로우 경로는
-			# 캐시 조회만 하므로 여기서 굽지 않으면 표식이 영영 null 이다.
-			if not bool(ViperShadowStepLockonTextureCache.prewarm_step()):
 				return false
 		_:
 			_asset_prewarm_step_index = 0

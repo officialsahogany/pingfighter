@@ -42,10 +42,14 @@ static func try_dash_activation(runtime: Object, pressed_edge: bool, input_snaps
 	# Preserve the original return calculation above for every failed lock-on.
 	update_lockon(runtime, player_pos, config)
 	var homing := bool(runtime.shadow_lockon_active) and bool(runtime.shadow_lockon_in_range)
+	# Keep the activation snapshot before clear_lockon consumes the dash ticket.
+	var lockon_radius: float = runtime.shadow_lockon_radius
 	if homing:
 		shadow_target_pos = Vector2(runtime.shadow_lockon_target_x, runtime.dash_origin_pos.y)
 		shadow_target_center = shadow_target_pos + shadow_player_size * 0.5
 		shadow_reverse_dir = 1 if runtime.shadow_lockon_ball_pos.x >= shadow_origin_center.x else -1
+	# Destination paddle center is the pivot; screen-up is a negative radian angle.
+	runtime.shadow_kick_angle = (runtime.shadow_lockon_ball_pos - shadow_target_center).angle() if homing else (0.0 if shadow_reverse_dir > 0 else PI)
 	var shadow_next_gauge: float = max(0.0, special_gauge - runtime.visibility_query.get_skill_cost(shadow_start_skill_config, skill_name))
 	runtime._trigger_configured_skill_cooldown(skill_name, shadow_start_skill_config, deps, now_msec)
 	runtime._trigger_orb_gauge_spin(deps, now_msec)
@@ -86,9 +90,7 @@ static func try_dash_activation(runtime: Object, pressed_edge: bool, input_snaps
 	clear_lockon(runtime)
 	var result := {"handled": true, "activated": true, "player_pos": shadow_target_pos, "player_speed": 0.0, "special_gauge": shadow_next_gauge, "skill_name": skill_name}
 	if homing:
-		var hit_rect := ViperSkillGeometry.shadow_step_hologram_hit_rect(shadow_target_center, shadow_player_size, Vector2(60.0, 50.0))
-		if hit_rect.intersects(ViperSkillGeometry.ball_rect(config, config)):
-			result.merge(runtime._apply_shadow_step_hit(hit_rect.get_center(), shadow_player_size + Vector2(60.0, 50.0) + Vector2(120.0, 160.0), shadow_reverse_dir, "hologram", config, config, deps), true)
+		result.merge(runtime._apply_shadow_step_hit(shadow_target_center, Vector2(lockon_radius * 2.0, lockon_radius * 2.0), shadow_reverse_dir, "hologram", config, config, deps), true)
 	return result
 
 

@@ -15,20 +15,7 @@ func has_visible_effects(runtime: Object) -> bool:
 		or has_core_flip_visuals(runtime)
 		or has_venom_edge_visuals(runtime)
 		or has_chaos_spear_visuals(runtime)
-		or has_shadow_lockon_indicator_visuals(runtime)
 	)
-
-
-# 락온 표식은 활주 중(아직 발동 전)에만 살아 있어서 기존 shadow_step 가시성
-# 조건 어디에도 걸리지 않는다. 여기에 넣지 않으면 드로우 경로가 통째로 조기
-# return 하고 표식은 영영 그려지지 않는다(GRT-016 VISIBLE vs LIVE).
-# 필드가 없는 트리에서는 get() 이 null 이라 false 다.
-func has_shadow_lockon_indicator_visuals(runtime: Object) -> bool:
-	var active: Variant = runtime.get(&"shadow_lockon_active")
-	if active == null or not bool(active):
-		return false
-	var radius: Variant = runtime.get(&"shadow_lockon_radius")
-	return (radius is float or radius is int) and float(radius) > 0.0
 
 
 func has_shadow_step_visuals(runtime: Object) -> bool:
