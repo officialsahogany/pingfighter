@@ -21,3 +21,5 @@ $unavailable=Get-StutterFExternalIoSample -ProcessRows @()
 $unavailable.error='counter unavailable fixture'
 Assert-IoGuard (-not (Test-StutterFExternalIoClear $unavailable)) 'Unavailable telemetry must fail closed'
 Write-Output ("stutter_f_external_io_guard: ok checks=$checks")
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'stutter_f_native_io_guard.ps1')
+if($LASTEXITCODE -ne 0){throw 'Native IO admission seal failed'}
