@@ -216,10 +216,18 @@ func _init() -> void:
 	_expect(_get_vec(capped_scene, "ball_vel").length() <= 26.01, "normal frame speed cap should return after Ragnarok boss guard")
 	_expect(audio.boom_count == 1, "Ragnarok boss impact should play the boom cue")
 	_expect(audio.electric_play_count == 1 and audio.electric_loop_active, "Ragnarok electric stun should start the Lightning Fury shock loop")
-	_expect(feedback.shake_amount >= 1.38 and feedback.shake_intensity >= 22.0, "Ragnarok stun-ball boss impact should trigger the extended strong screen shake")
+	# pingfighter.py:174358-174359 — 18프레임 사각 포락 14px. 옛 감쇠 채널 보정값
+	# 1.38 / 22.0 을 그대로 두면 사각 포락에서 1.38초 동안 22px 로 흔들린다.
+	_expect(
+		is_equal_approx(feedback.shake_amount, 18.0 / 60.0) and is_equal_approx(feedback.shake_intensity, 14.0),
+		"Ragnarok stun-ball boss impact should request the original 18f/14px square shake"
+	)
 	var rally_feedback_router := PaddleBounceRallyFeedbackRouter.new()
 	rally_feedback_router.register(Vector2(380.0, 65.0), Vector2(0.0, 10.0), false, false, deps)
-	_expect(feedback.shake_amount >= 1.38 and feedback.shake_intensity >= 22.0, "basic paddle feedback should not overwrite Ragnarok impact shake")
+	_expect(
+		is_equal_approx(feedback.shake_amount, 18.0 / 60.0) and is_equal_approx(feedback.shake_intensity, 14.0),
+		"basic paddle feedback should not overwrite Ragnarok impact shake"
+	)
 	_expect(bool(runtime.get_boss_ai_context().get("ragnarok_hammer_boss_stun_active", false)), "boss AI context should receive Ragnarok stun")
 	_expect(abs(float(runtime.get_boss_ai_context().get("ragnarok_hammer_boss_knockback_vel", 0.0))) >= 40.0, "Ragnarok boss knockback should use the increased impact distance")
 	_expect(abs(float(runtime.get_boss_ai_context().get("ragnarok_hammer_electric_stun_drift_vel", 0.0))) > 0.0, "electric stun should preserve a tiny previous-direction drift")

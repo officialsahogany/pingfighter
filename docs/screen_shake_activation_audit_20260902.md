@@ -29,6 +29,28 @@ Godot 전용 값은 범위 확장을 피하려고 유지했다. 아래의 `검�
 바주카는 `:112103`, `:95854-95859`에서 재도출했다. 폭렬화통은 공용 사각
 채널 원본과 일치하므로 이번 배치에서 값을 바꾸지 않았다.
 
+## 동적 전달 호출자 재도출 (2026-09-09)
+
+R6 은 `동적 유지`/`동적 검토` 로 표시한 행(4·21·40)에서 **라우터까지만** 보고
+실제 상수를 따라가지 않았다. 사용자 보고(천뢰진경 스턴공 명중 흔들림 과다)로
+그 행들을 끝까지 추적해 9/3 이전 감쇠 의미론에 맞춘 보정값 3건과 인자 순서
+뒤바뀜 1건을 찾았다. 넷 다 2026-09-03 사각 포락 복원 이전 커밋이다.
+
+| 행 | 호출자 | 변경 전 | 변경 후 | 근거 |
+|---:|---|---|---|---|
+| 40 | 천뢰진경(라그나로크) 스턴공 명중 | `1.38s`, `22px` 사각 | `18/60s`, `14px` 사각 | `pingfighter.py:174358-174359` |
+| 10 | 화력지원 폭발 | `1.6s`, `10px` 사각 | `0.8s`, `16px` 선형 감쇠 | Python 정본 없음, 저작 시 감쇠 포락(`10 x 1.6 = 16px`, `1.6 / 2 = 0.8s`) |
+| 30 | 링펫 지면 강타 | `0.60s`, `24px` 사각 | `0.30s`, `14.4px` 선형 감쇠 | 저작 주석이 "14.4px peak, decaying over ~0.30s" 로 의도를 명시 |
+| 21 | 링펫 개틀링 마운트/발사 | `(2.0, 0.08)`, `(3.0, 0.15)` | `(0.08, 2.0)`, `(0.15, 3.0)` | `_trigger_feedback_shake(registry, amount, intensity)` 인자 순서 |
+
+개틀링은 강도가 서브픽셀이라 감쇠 채널에서는 안 보였지만, 사각 포락에서는
+`max_screen_shake` 가 타이머와 강도를 **축별로 따로** `max` 하므로 2~3초 동안
+흔들림 타이머를 붙잡아 그 사이 발생한 다른 흔들림의 지속을 같이 늘렸다.
+
+씰: `screen_shake_caller_parity_smoke`(화력지원),
+`ragnarok_hammer_port_smoke`, `lingpet_headbutt_skill_smoke`,
+`lingpet_gatling_burst_skill_smoke`.
+
 ## 생산 활성점 61개
 
 | # | 소유자 / 이벤트 | 요청값 또는 전달식 | 판정 |
@@ -42,7 +64,7 @@ Godot 전용 값은 범위 확장을 피하려고 유지했다. 아래의 `검�
 | 7 | `cheongringwi_vision_chosik_state.gd` 지맥 펄스 | `0.040+ratio*0.025, 1.6+ratio*1.2` | 검토 |
 | 8 | `cheongringwi_vision_chosik_state.gd` 지맥 종료 | 계산식 | 유지 |
 | 9 | `commando_firearm_hit_feedback_dispatcher.gd` 총기 프로필 | 프로필, 기본 `0.04, 1.2` 사각(바주카 전용 감쇠와 분리) | 검토 |
-| 10 | `commando_firearm_hit_feedback_dispatcher.gd` 폭발 프로필 | 화력지원 사각 유지 / 바주카 `10/60`, X `6`, Y `4.8` 감쇠 | 바주카 원본 복원 |
+| 10 | `commando_firearm_hit_feedback_dispatcher.gd` 폭발 프로필 | 화력지원 `0.8s`, `16px` 감쇠 / 바주카 `10/60`, X `6`, Y `4.8` 감쇠 | 둘 다 저작 포락 복원(9/9) |
 | 11 | `lingpet_bomb_surprise_skill.gd` 소폭발 | `0.035, 0.80` | 검토 |
 | 12 | `lingpet_bomb_surprise_skill.gd` 대폭발 | `0.080, 1.40` | 검토 |
 | 13 | `blacksmith_thor_shield_state.gd` 방패 접촉 | `0.018, 0.55` | 검토 |
@@ -53,7 +75,7 @@ Godot 전용 값은 범위 확장을 피하려고 유지했다. 아래의 `검�
 | 18 | `lingpet_dragon_breath_skill.gd` 용숨결 | `0.05, 1.5` | 검토 |
 | 19 | `stage3_kuromi_awakening_state.gd` 각성 진행 | `0.10+progress*0.12, 7+progress*8` | 유지 |
 | 20 | `stage3_kuromi_awakening_state.gd` 각성 파열 | `0.35, 15.0` | 유지 |
-| 21 | `lingpet_gatling_burst_skill.gd` 개틀링 | `amount, intensity` | 동적 유지 |
+| 21 | `lingpet_gatling_burst_skill.gd` 개틀링 | `0.08, 2.0` / `0.15, 3.0` | 인자 순서 수정(9/9) |
 | 22 | `stage3_teddy_bear_boss_state.gd` 테디 타격 | `0.10, 5.0` | 유지 |
 | 23 | `stage3_psychoball_state.gd` 사이코볼 | `0.12, 7.0` | 유지 |
 | 24 | `stage5_hongryun_state.gd` 홍련 연출 | `0.05*scale, 1.2*scale` | 검토 |
@@ -62,7 +84,7 @@ Godot 전용 값은 범위 확장을 피하려고 유지했다. 아래의 `검�
 | 27 | `active_item_throw_molotov.gd` 주 폭발 | `0.10, 3.0` | 유지 |
 | 28 | `active_item_throw_molotov.gd` 잔불 | `0.05, 1.5` | 검토 |
 | 29 | `active_item_throw_spider_mine.gd` 거미 지뢰 | `0.18/0.08, 5.0/2.0` | 유지 |
-| 30 | `lingpet_headbutt_skill.gd` 지면 강타 | `0.60, 24.0` | 유지 |
+| 30 | `lingpet_headbutt_skill.gd` 지면 강타 | `0.30s`, `14.4px` 감쇠 | 저작 포락 복원(9/9) |
 | 31 | `active_item_throw_tear_gas.gd` 최루탄 | `0.07, 2.0` | 유지 |
 | 32 | `stage2_arachne_boss_state.gd` 아라크네 | `0.10, 4.0` | 유지 |
 | 33 | `stage2_boss_rage_coordinator.gd` 분노 | `duration_sec, strength` | 동적 유지 |
@@ -72,7 +94,7 @@ Godot 전용 값은 범위 확장을 피하려고 유지했다. 아래의 `검�
 | 37 | `horn_strawberry_eat_state.gd` 딸기 꼭지 | `12/60, 15px` 사각 | 원본 복원 |
 | 38 | `horn_strawberry_horn_charge_state.gd` 뿔 돌진 | `24/60, 35px` 사각 | 원본 복원 |
 | 39 | `stage2_rock_feedback_coordinator.gd` 바위 | `0.045, 2.2` | 유지 |
-| 40 | `mythic_item_audio_router.gd` 신화 아이템 공용 | `amount, intensity` | 동적 유지 |
+| 40 | `mythic_item_audio_router.gd` 신화 아이템 공용 | 천뢰진경 명중 `18/60`, `14px` 사각 / 그 외 `amount, intensity` | 천뢰진경 원본 복원(9/9) |
 | 41 | `lingpet_solar_bolt_skill.gd` 태양탄 | `0.055, 2.0` | 유지 |
 | 42 | `stage2_water_cannon_impact_coordinator.gd` 물대포 | `0.060, 3.0` | 유지 |
 | 43 | `stage2_water_fragment_player_hit_applier.gd` 물 파편 | `0.048, 2.5` | 유지 |

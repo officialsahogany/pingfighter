@@ -84,9 +84,13 @@ class FakeFeedback:
 	extends RefCounted
 
 	var shakes: Array[Vector2] = []
+	var decaying_shakes: Array[Vector3] = []
 
 	func max_screen_shake(amount: float, intensity: float) -> void:
 		shakes.append(Vector2(amount, intensity))
+
+	func max_decaying_screen_shake(duration_sec: float, peak_x_px: float, peak_y_px: float) -> void:
+		decaying_shakes.append(Vector3(duration_sec, peak_x_px, peak_y_px))
 
 
 class FakeRegistry:
@@ -259,12 +263,14 @@ func _verify_onimaru_hit_stun_and_self_stun() -> void:
 	# Ground-slam impact feel (arena HornCharge parity): earthquake shake + heavy slam cue.
 	var post_hit: Dictionary = skill.get_snapshot()
 	_expect(bool(post_hit.get("headbutt_ground_slam", false)), "Onimaru headbutt should flag the ground-slam feel")
-	_expect(feedback.shakes.size() >= 1, "Onimaru ground slam should trigger an earthquake screen shake on impact")
-	if feedback.shakes.size() >= 1:
-		# Locked to the heavy-quake tier: the old 0.40 / 8.0 (~3.2px, ~0.2s) read as no
-		# shake next to the explosion VFX, so keep this well above it (0.60 / 24.0 ships).
-		_expect(feedback.shakes[0].x >= 0.55, "Onimaru ground-slam shake amount must read as a heavy quake, not the old barely-there 0.4 impulse")
-		_expect(feedback.shakes[0].y >= 20.0, "Onimaru ground-slam shake intensity must land in the heavy-explosion tier, not the old tiny 8.0 jitter")
+	_expect(feedback.decaying_shakes.size() >= 1, "Onimaru ground slam should trigger an earthquake screen shake on impact")
+	if feedback.decaying_shakes.size() >= 1:
+		# Locked to the heavy-quake tier: the old 0.40 / 8.0 (~3.2px, ~0.2s) read as no shake
+		# next to the explosion VFX. The authored envelope is a 14.4px peak decaying over
+		# 0.30s; the retired `0.60 / 24.0` pair only meant that on the old decaying channel
+		# and became a flat 24px hold for 0.60s once the square envelope was restored.
+		_expect(feedback.decaying_shakes[0] == Vector3(0.30, 14.4, 14.4), "Onimaru ground-slam shake should request the authored 0.30s/14.4px decaying quake")
+	_expect(feedback.shakes.is_empty(), "Onimaru ground-slam shake must not fall back to the square channel's flat hold")
 	_expect(audio.horn_charge_count == 1, "Onimaru ground slam should not replay the launch horncharge cue on impact")
 	_expect(audio.dynamite_count == 0, "Onimaru ground slam should use the dedicated horncharge cue instead of the dynamite/grenade fallback")
 	_expect(audio.boomerang_hit_count == 0, "Onimaru ground slam should NOT fall back to the light boomerang hit sound")
@@ -322,7 +328,7 @@ func _verify_onimaru_hit_stun_and_self_stun() -> void:
 	_expect((dodge_snap.get("headbutt_fixed_target", Vector2.ZERO) as Vector2).distance_to(dodge_initial_target) <= 0.01, "committed slam must keep the original fixed wall target after the boss moves")
 	_expect(dodge_skill.get_hit_count_for_tests() == 0, "a dodged slam should not count as a boss hit")
 	_expect(dodge_status.get_calls_for_source("lingpet_headbutt_hit").size() == 0, "a dodged / empty-wall slam must NOT stun or knock back the boss")
-	_expect(dodge_feedback.shakes.size() >= 1, "the empty-wall slam should STILL shake the screen (the slam landed on the wall)")
+	_expect(dodge_feedback.decaying_shakes.size() >= 1, "the empty-wall slam should STILL shake the screen (the slam landed on the wall)")
 	# And a boss that STAYS on the locked spot is still hit (control case).
 	var stay_owner := FakeOwner.new()
 	stay_owner.boss_pos = Vector2(330.0, 25.0)

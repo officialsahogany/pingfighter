@@ -158,8 +158,8 @@ func apply_boss_hit(
 	runtime.audio_router.apply_ragnarok_feedback(
 		runtime,
 		deps,
-		float(constants.get("impact_shake_amount", 1.38)),
-		float(constants.get("impact_shake_intensity", 22.0))
+		float(constants.get("impact_shake_amount", 18.0 / 60.0)),
+		float(constants.get("impact_shake_intensity", 14.0))
 	)
 	return {
 		"ball_vel": next_ball_vel,

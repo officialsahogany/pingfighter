@@ -52,8 +52,11 @@ const GROUND_SLAM_DASH_SECONDS := 0.43
 # read as "no shake at all" next to the explosion VFX -- roughly 7x weaker than the
 # dynamite reference (0.67 / 35.0). Bumped to a heavy, readable quake that lands just
 # under dynamite: 0.60 * 24.0 ≈ 14.4px peak, decaying over ~0.30s.
-const GROUND_SLAM_SHAKE_AMOUNT := 0.60
-const GROUND_SLAM_SHAKE_INTENSITY := 24.0
+# That 0.60 / 24.0 pair was authored for the old decaying channel. After the square
+# envelope was restored it read as a flat 24px hold for a full 0.60s, so the authored
+# envelope now goes through the decaying channel verbatim.
+const GROUND_SLAM_SHAKE_DURATION := 0.30
+const GROUND_SLAM_SHAKE_PEAK := 14.4
 const GROUND_SLAM_MAX_RADIUS := 120.0
 # Flame aura is sized off the companion DRAW size (~82px WALK_DRAW_SIZE, half-extent ≈ 38),
 # Presentation-only flame geometry is owned by LingpetHeadbuttRenderer.
@@ -938,9 +941,16 @@ func _play_horn_charge_sound(registry: Object) -> bool:
 
 func _apply_ground_slam_shake(registry: Object) -> void:
 	var feedback := _get_registry_instance(registry, "battle_feedback_state")
-	if feedback == null or not feedback.has_method("max_screen_shake"):
+	if feedback == null:
 		return
-	feedback.max_screen_shake(GROUND_SLAM_SHAKE_AMOUNT, GROUND_SLAM_SHAKE_INTENSITY)
+	if feedback.has_method("max_decaying_screen_shake"):
+		feedback.max_decaying_screen_shake(
+			GROUND_SLAM_SHAKE_DURATION,
+			GROUND_SLAM_SHAKE_PEAK,
+			GROUND_SLAM_SHAKE_PEAK
+		)
+	elif feedback.has_method("max_screen_shake"):
+		feedback.max_screen_shake(GROUND_SLAM_SHAKE_DURATION, GROUND_SLAM_SHAKE_PEAK)
 
 
 func _get_owner_value(owner: Object, key: String, fallback: Variant) -> Variant:

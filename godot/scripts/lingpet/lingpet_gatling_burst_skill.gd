@@ -95,7 +95,9 @@ func launch(origin: Vector2, owner: Object = null, launch_context: Dictionary = 
 	_home_pos = _body_pos
 	_aim_angle = _get_aim_angle(owner, _body_pos)
 	_play_transform_feedback(_registry)
-	_trigger_feedback_shake(_registry, 2.0, 0.08)
+	# 인자 순서는 (amount_sec, intensity_px) 다. 예전에는 뒤집힌 채로 2.0초 동안
+	# 0.08px 를 요청해 사각 포락 복원 뒤 흔들림 타이머만 2초 붙잡고 있었다.
+	_trigger_feedback_shake(_registry, 0.08, 2.0)
 	return true
 
 
@@ -217,7 +219,7 @@ func _update_mounting(_owner: Object, registry: Object) -> void:
 	_phase_timer = 0.0
 	_fire_timer = 0.0
 	_sync_gatling_loop(registry, true)
-	_trigger_feedback_shake(registry, 3.0, 0.15)
+	_trigger_feedback_shake(registry, 0.15, 3.0)
 
 
 func _update_firing(delta: float, owner: Object, registry: Object) -> void:

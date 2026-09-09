@@ -2,8 +2,11 @@ extends RefCounted
 
 const CommandoFirearmAudioResolver := preload("res://scripts/characters/commando_firearm_audio_resolver.gd")
 
-const FIRE_SUPPORT_EXPLOSION_SHAKE_AMOUNT := 1.6
-const FIRE_SUPPORT_EXPLOSION_SHAKE_INTENSITY := 10.0
+# Godot 전용 연출값. 원래 `1.6 / 10.0` 은 옛 감쇠 채널(진폭 = 강도 x 남은 초,
+# 2배속 감쇠)에 맞춰 "16px 에서 0까지 0.8초" 로 저작됐다. 사각 포락 복원 뒤
+# 1.6초 동안 10px 로 눌러앉아 있었으므로 저작된 포락 그대로 감쇠 채널로 옮긴다.
+const FIRE_SUPPORT_EXPLOSION_SHAKE_DURATION := 0.8
+const FIRE_SUPPORT_EXPLOSION_SHAKE_PEAK := 16.0
 # pingfighter.py:112103, 95854-95859 — 10f 동안 X 6px/Y 4.8px에서 0까지 선형 감쇠.
 const BAZOOKA_EXPLOSION_SHAKE_DURATION := 10.0 / 60.0
 const BAZOOKA_EXPLOSION_SHAKE_PEAK_X := 6.0
@@ -40,10 +43,14 @@ static func trigger_explosion_screen_shake(weapon_id: String, deps: Dictionary) 
 	if feedback == null:
 		return
 	if weapon_id == "fire_support":
-		if feedback.has_method("max_screen_shake"):
-			feedback.max_screen_shake(FIRE_SUPPORT_EXPLOSION_SHAKE_AMOUNT, FIRE_SUPPORT_EXPLOSION_SHAKE_INTENSITY)
-		elif feedback.has_method("set_screen_shake"):
-			feedback.set_screen_shake(FIRE_SUPPORT_EXPLOSION_SHAKE_AMOUNT, FIRE_SUPPORT_EXPLOSION_SHAKE_INTENSITY)
+		if feedback.has_method("max_decaying_screen_shake"):
+			feedback.max_decaying_screen_shake(
+				FIRE_SUPPORT_EXPLOSION_SHAKE_DURATION,
+				FIRE_SUPPORT_EXPLOSION_SHAKE_PEAK,
+				FIRE_SUPPORT_EXPLOSION_SHAKE_PEAK
+			)
+		elif feedback.has_method("max_screen_shake"):
+			feedback.max_screen_shake(FIRE_SUPPORT_EXPLOSION_SHAKE_DURATION, FIRE_SUPPORT_EXPLOSION_SHAKE_PEAK)
 	elif weapon_id == "bazooka":
 		if feedback.has_method("max_decaying_screen_shake"):
 			feedback.max_decaying_screen_shake(

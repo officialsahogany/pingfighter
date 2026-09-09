@@ -196,6 +196,13 @@ func _verify_phase_flow_and_audio() -> void:
 	_expect(host.has_method("suppresses_companion_body_draw") and bool(host.suppresses_companion_body_draw("volty_gatling_burst")), "Gatling Burst should replace the normal Volty SD draw instead of rendering over it")
 	_expect(is_equal_approx(float(snapshot.get("gatling_burst_tank_draw_size", 0.0)), 96.0), "Gatling Burst tank draw size should be scaled down to match Volty's SD companion body")
 	_expect(float(snapshot.get("gatling_burst_tank_visual_scale", 1.0)) < 0.82, "Gatling Burst cannon and fallback accents should share the tank body scale")
+	# 인자 순서 (amount_sec, intensity_px). 뒤집힌 (2.0, 0.08) 은 사각 포락에서
+	# 서브픽셀 흔들림으로 타이머만 2초 붙잡아 다른 흔들림의 강도를 그만큼 늘였다.
+	var expected_mount_shakes: Array[Vector2] = [Vector2(0.08, 2.0)]
+	_expect(
+		feedback.shakes == expected_mount_shakes,
+		"Gatling mount should request 0.08s/2.0px, not a 2-second sub-pixel timer hold"
+	)
 
 	host.update(0.50, owner, registry, "volty_gatling_burst")
 	snapshot = host.get_snapshot()
@@ -207,6 +214,11 @@ func _verify_phase_flow_and_audio() -> void:
 	_expect(str(snapshot.get("gatling_burst_phase", "")) == "firing", "Gatling Burst should enter firing after the 1-second mount")
 	_expect(audio.loop_start_count == 1, "Gatling Burst should start the original gatling.wav loop when firing begins")
 	_expect(bool(snapshot.get("gatling_burst_loop_playing", false)), "Gatling snapshot should expose loop playback state")
+	var expected_firing_shakes: Array[Vector2] = [Vector2(0.08, 2.0), Vector2(0.15, 3.0)]
+	_expect(
+		feedback.shakes == expected_firing_shakes,
+		"Gatling firing start should request 0.15s/3.0px, not a 3-second sub-pixel timer hold"
+	)
 	_expect(int(snapshot.get("gatling_burst_transform_frame_index", 0)) == int(snapshot.get("gatling_burst_transform_chassis_frame_index", -1)), "Gatling Burst should hold on the no-baked-barrel chassis frame while firing")
 
 	host.update(0.25, owner, registry, "volty_gatling_burst")

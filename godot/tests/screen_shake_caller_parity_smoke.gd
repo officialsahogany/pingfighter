@@ -80,6 +80,17 @@ func _verify_five_production_callers_and_dynamite_hold() -> void:
 	)
 	_expect(bazooka_feedback.square_calls.is_empty(), "bazooka production caller must not use the square channel")
 
+	# 화력지원은 Python 정본이 없는 Godot 전용 연출이다. `1.6 / 10.0` 은 옛 감쇠
+	# 채널에서 "16px -> 0, 0.8초"를 뜻했고, 사각 포락 복원 뒤 1.6초 동안 10px 로
+	# 눌러앉아 있었다. 저작된 포락을 감쇠 채널에 그대로 옮긴다.
+	var fire_support_feedback := RecordingFeedback.new()
+	CommandoFirearmHitFeedbackDispatcher.trigger_explosion_screen_shake("fire_support", {"feedback": fire_support_feedback})
+	_expect(
+		fire_support_feedback.decaying_calls == [Vector3(0.8, 16.0, 16.0)],
+		"fire support production caller should request the authored 0.8s/16px decay"
+	)
+	_expect(fire_support_feedback.square_calls.is_empty(), "fire support production caller must not hold the square channel for 1.6s")
+
 	var stem_feedback := RecordingFeedback.new()
 	HornStrawberryEatState.new()._apply_boss_hit(
 		{"position": Vector2(320.0, 75.0)},
