@@ -1,4 +1,4 @@
-extends Node2D
+extends "res://scripts/core/battle_field_fx_host.gd"
 
 # Stage 7 아카무 잔상 / 홀로그램 / 초고속 FX 호스트 (배치 V3).
 #
@@ -261,7 +261,9 @@ func sync_state(state: Dictionary, active: bool) -> void:
 	var render_scale: float = maxf(0.01, float(state.get("render_scale", 1.0)))
 	position = _as_vector2(state.get("game_offset", Vector2.ZERO), Vector2.ZERO)
 	scale = Vector2(render_scale, render_scale)
-	visible = true
+	# 활성 경로는 set_active 하나로 모은다. 공용 베이스의 tear_down 이 끈
+	# process_mode 복원이 여기서만 일어난다.
+	set_active(true)
 	_playfield_clip.visible = true
 	elapsed_sec = float(state.get("elapsed_sec", elapsed_sec))
 
@@ -285,6 +287,8 @@ func sync_state(state: Dictionary, active: bool) -> void:
 func set_active(enabled: bool) -> void:
 	visible = enabled
 	if enabled:
+		# 공용 FX 베이스의 tear_down 이 process_mode 를 끈다. 재활성은 명시 복원이다.
+		process_mode = Node.PROCESS_MODE_INHERIT
 		return
 	# 비활성 경로는 단일 질의다. 득점/서브/라운드 재시작/리셋/취소가 전부
 	# 여기로 수렴하므로 잔상·분신·리본·불똥·Tween 이 남지 않는다.
@@ -313,8 +317,7 @@ func set_active(enabled: bool) -> void:
 func tear_down(free_self: bool = false) -> void:
 	set_active(false)
 	elapsed_sec = 0.0
-	if free_self:
-		queue_free()
+	super.tear_down(free_self)
 
 
 func get_debug_status() -> Dictionary:

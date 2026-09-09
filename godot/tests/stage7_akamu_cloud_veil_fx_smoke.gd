@@ -110,7 +110,8 @@ func _verify_host_lifecycle() -> void:
 	var probe := Node2D.new()
 	root.add_child(probe)
 	var host = CloudVeilFxHost.new()
-	probe.add_child(host)
+	# 공용 스코프 부착 계약. 캔버스 직계 add_child 는 베이스가 막는다.
+	host.attach_to_canvas(probe)
 	await _advance(2)
 
 	_expect(bool(host.has_runtime_nodes()), "host must build its node pool once the pipeline is ready")
@@ -153,6 +154,21 @@ func _verify_host_lifecycle() -> void:
 	await _advance(1)
 	status = host.get_debug_status()
 	_expect(not bool(status.get("veil_visible", false)), "tear_down() must hide the veil quad")
+
+	# 재활성 씰. 공용 FX 베이스의 tear_down 은 process_mode 를 끈다. 다음
+	# 활성 sync_state 가 그것을 되돌리지 못하면 장막은 보이기만 하고 죽어
+	# 있다(셰이더 시계·Tween 정지).
+	_expect(
+		host.process_mode == Node.PROCESS_MODE_DISABLED,
+		"tear_down should leave the shared-base host process-disabled"
+	)
+	host.sync_state(_build_state(false, 1.0, 1.0), true)
+	await _advance(1)
+	_expect(
+		host.process_mode == Node.PROCESS_MODE_INHERIT,
+		"the next active sync_state must restore process mode after tear_down"
+	)
+	_expect(host.visible, "the reactivated host must become visible again")
 
 	probe.queue_free()
 

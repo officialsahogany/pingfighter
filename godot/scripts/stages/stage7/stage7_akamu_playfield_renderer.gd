@@ -9,6 +9,7 @@ extends RefCounted
 const VfxTextureCache := preload("res://scripts/stages/stage7/stage7_akamu_vfx_texture_cache.gd")
 const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoint_visual_host.gd")
 const AfterimageFxHost := preload("res://scripts/stages/stage7/stage7_akamu_afterimage_fx_host.gd")
+const BattleFxRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
 
 const AFTERIMAGE_FX_HOST_NAME := "Stage7AkamuAfterimageFxHost"
 const CloudVeilFxHost := preload("res://scripts/stages/stage7/stage7_akamu_cloud_veil_fx_host.gd")
@@ -407,8 +408,7 @@ func _get_or_create_cloud_veil_fx_host(canvas: CanvasItem) -> Node:
 		return _cloud_veil_fx_host
 	if not (canvas is Node):
 		return null
-	var parent: Node = canvas as Node
-	var existing: Node = parent.get_node_or_null(CLOUD_VEIL_FX_HOST_NAME)
+	var existing: Node = BattleFxRegistry.find_host(canvas, CLOUD_VEIL_FX_HOST_NAME)
 	if _is_valid_fx_host(existing):
 		_cloud_veil_fx_host = existing
 		_cloud_veil_fx_host_add_pending = false
@@ -418,7 +418,8 @@ func _get_or_create_cloud_veil_fx_host(canvas: CanvasItem) -> Node:
 	_cloud_veil_fx_host.visible = false
 	if not _cloud_veil_fx_host_add_pending:
 		_cloud_veil_fx_host_add_pending = true
-		parent.call_deferred("add_child", _cloud_veil_fx_host)
+		# 공용 스코프 부착. 레지스트리가 등록과 지연 add_child 를 함께 처리한다.
+		_cloud_veil_fx_host.attach_to_canvas(canvas, true)
 	return _cloud_veil_fx_host
 
 
@@ -427,8 +428,7 @@ func _get_or_create_afterimage_fx_host(canvas: CanvasItem) -> Node:
 		return _afterimage_fx_host
 	if not (canvas is Node):
 		return null
-	var parent: Node = canvas as Node
-	var existing: Node = parent.get_node_or_null(AFTERIMAGE_FX_HOST_NAME)
+	var existing: Node = BattleFxRegistry.find_host(canvas, AFTERIMAGE_FX_HOST_NAME)
 	if _is_valid_fx_host(existing):
 		_afterimage_fx_host = existing
 		_afterimage_fx_host_add_pending = false
@@ -438,7 +438,8 @@ func _get_or_create_afterimage_fx_host(canvas: CanvasItem) -> Node:
 	_afterimage_fx_host.visible = false
 	if not _afterimage_fx_host_add_pending:
 		_afterimage_fx_host_add_pending = true
-		parent.call_deferred("add_child", _afterimage_fx_host)
+		# 공용 스코프 부착. 레지스트리가 등록과 지연 add_child 를 함께 처리한다.
+		_afterimage_fx_host.attach_to_canvas(canvas, true)
 	return _afterimage_fx_host
 
 

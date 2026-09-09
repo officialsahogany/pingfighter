@@ -28,6 +28,7 @@ const Stage7AkamuVfxTextureCache := preload(
 	"res://scripts/stages/stage7/stage7_akamu_vfx_texture_cache.gd"
 )
 const BattlePsoPrewarmer := preload("res://scripts/core/battle_pso_prewarmer.gd")
+const BattleFxRegistry := preload("res://scripts/core/battle_detached_fx_host_registry.gd")
 
 const COUNTERPROOF_ENV := "STAGE7_V3_COUNTERPROOF"
 const HOST_NAME := "Stage7AkamuAfterimageFxHost"
@@ -103,7 +104,7 @@ func _run() -> void:
 	await _draw_frames(probe, 4)
 	_expect(probe.draw_count > 0, "probe should execute a real CanvasItem draw pass")
 	_expect(
-		probe.get_node_or_null(HOST_NAME) == null,
+		BattleFxRegistry.find_host(probe, HOST_NAME) == null,
 		"pre-prewarm loading frames must not create the FX host (hot-path lazy init ban)"
 	)
 
@@ -114,7 +115,8 @@ func _run() -> void:
 		"prewarm should leave both shaders and every baked fragment ready"
 	)
 	await _draw_frames(probe, 6)
-	var host: Node = probe.get_node_or_null(HOST_NAME)
+	# 공용 스코프 부착이라 호스트는 캔버스 직계가 아니다. 레지스트리로 찾는다.
+	var host: Node = BattleFxRegistry.find_host(probe, HOST_NAME)
 	_expect(host != null, "prewarmed draw should attach the stage7 afterimage FX host")
 	if host == null:
 		_finish()
@@ -271,6 +273,34 @@ func _run() -> void:
 	_expect(
 		int(status.get("residual_visual_count", 0)) == 0,
 		"renderer.reset() must leave zero residual FX visuals"
+	)
+
+	# ── 레그 4: 재활성 씰. 공용 FX 베이스의 tear_down 은 process_mode 를 끈다.
+	# 다음 라운드의 첫 활성 sync_state 가 그것을 되돌리지 못하면 호스트는
+	# 보이기만 하고 죽어 있다(파티클·Tween 정지).
+	_expect(
+		host.process_mode == Node.PROCESS_MODE_DISABLED,
+		"tear_down should leave the shared-base host process-disabled"
+	)
+	probe.context = _build_context(true, true, true)
+	await _draw_frames(probe, 3)
+	_expect(
+		host.process_mode == Node.PROCESS_MODE_INHERIT,
+		"the next active sync_state must restore process mode after tear_down"
+	)
+	_expect(host.visible, "the reactivated host must become visible again")
+	# 아래 두 줄은 재활성 시 sync_state 가 방출/가시성 플래그를 다시 세우는지
+	# 만 본다. process_mode 결함은 관측하지 못한다 — 프로세스가 꺼져도 이
+	# 플래그들은 참이고, 파티클이 실제로 도는지는 헤드리스에서 보이지 않는다.
+	# 재활성 결함을 잡는 것은 위의 process_mode 단언 하나뿐이다(반증 확인).
+	status = host.get_debug_status()
+	_expect(
+		int(status.get("residual_visual_count", 0)) > 0,
+		"the reactivated host must draw live visuals again"
+	)
+	_expect(
+		bool(status.get("wake_sparks_emitting", false)),
+		"the reactivated host must resume its wake spark emitter"
 	)
 
 	viewport.queue_free()

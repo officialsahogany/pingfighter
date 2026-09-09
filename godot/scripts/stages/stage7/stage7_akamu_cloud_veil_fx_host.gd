@@ -1,4 +1,4 @@
-extends Node2D
+extends "res://scripts/core/battle_field_fx_host.gd"
 
 # 스테이지7 아카무 리고 "구름장막" 연막 FX 호스트.
 #
@@ -111,7 +111,9 @@ func sync_state(state: Dictionary, active: bool) -> void:
 	var render_scale: float = maxf(0.01, float(state.get("render_scale", 1.0)))
 	position = _as_vector2(state.get("game_offset", Vector2.ZERO), Vector2.ZERO)
 	scale = Vector2(render_scale, render_scale)
-	visible = true
+	# 활성 경로는 set_active 하나로 모은다. 공용 베이스의 tear_down 이 끈
+	# process_mode 복원이 여기서만 일어난다.
+	set_active(true)
 	_playfield_clip.visible = true
 	elapsed_sec = float(state.get("elapsed_sec", elapsed_sec))
 
@@ -143,6 +145,8 @@ func sync_state(state: Dictionary, active: bool) -> void:
 func set_active(enabled: bool) -> void:
 	visible = enabled
 	if enabled:
+		# 공용 FX 베이스의 tear_down 이 process_mode 를 끈다. 재활성은 명시 복원이다.
+		process_mode = Node.PROCESS_MODE_INHERIT
 		return
 	if _playfield_clip != null and is_instance_valid(_playfield_clip):
 		_playfield_clip.visible = false
@@ -152,8 +156,7 @@ func set_active(enabled: bool) -> void:
 
 func tear_down(free_self: bool = false) -> void:
 	set_active(false)
-	if free_self and is_inside_tree():
-		queue_free()
+	super.tear_down(free_self)
 
 
 func get_debug_status() -> Dictionary:
