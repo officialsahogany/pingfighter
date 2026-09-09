@@ -279,10 +279,18 @@ func _run() -> void:
 		Rect2()
 	)
 	var dialogue_center := dialogue_rect.get_center()
+	# FB23-A moved the advance contract from "inside the box only" to "anywhere
+	# inside the view that is not a live control", so a background click now
+	# arms; only a pointer outside the view itself stays inert.
 	_expect(
-		not campfire_state.begin_dialogue_press(Vector2.ZERO, Vector2(VIEW_SIZE))
-		and not campfire_state.release_dialogue_press(Vector2.ZERO, Vector2(VIEW_SIZE)),
-		"campfire dialogue clicks outside the production hit rect must remain inert"
+		not campfire_state.begin_dialogue_press(Vector2(-10.0, -10.0), Vector2(VIEW_SIZE))
+		and not campfire_state.release_dialogue_press(Vector2(-10.0, -10.0), Vector2(VIEW_SIZE)),
+		"campfire dialogue clicks outside the view must remain inert"
+	)
+	_expect(
+		campfire_state.begin_dialogue_press(Vector2.ZERO, Vector2(VIEW_SIZE))
+		and campfire_state.release_dialogue_press(Vector2.ZERO, Vector2(VIEW_SIZE)),
+		"campfire dialogue clicks outside the box but inside the view must arm"
 	)
 	_expect(
 		campfire_state.begin_dialogue_press(dialogue_center, Vector2(VIEW_SIZE))

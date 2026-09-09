@@ -197,6 +197,12 @@ func release_dialogue_press(
 
 
 func _dialogue_reserved_rects(view_size: Vector2) -> Array[Rect2]:
+	# Exchange cards and the accept/decline buttons only take pointer input in
+	# the decision phase. During dialogue and result copy they are inert, and
+	# reserving them would make the lower half of the dialogue box dead.
+	if not is_decision_phase():
+		var empty_rects: Array[Rect2] = []
+		return empty_rects
 	var rects := TowerRewardCardSpec.build_node_row_rects(view_size, 2)
 	rects.append(_scale_rect(ACCEPT_RECT, view_size))
 	rects.append(_scale_rect(DECLINE_RECT, view_size))

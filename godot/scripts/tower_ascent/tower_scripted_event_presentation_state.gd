@@ -137,12 +137,23 @@ func release_dialogue_press(position: Vector2, view_size: Vector2 = BASE_VIEW_SI
 
 
 func _dialogue_reserved_rects(view_size: Vector2) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	# The option buttons exist only in the decision phase; get_action_rects()
+	# hands back empty rects otherwise. Reserving them while intro/reply/result
+	# copy is on screen would leave invisible dead zones over the screen centre
+	# and, in the __final__ layout, inside the dialogue box itself.
+	if not is_decision_phase():
+		return rects
 	var final_offer := str(_snapshot.get("phase_id", "")) == "__final__"
-	return [
-		_scale_rect(FINAL_OPTION_LEFT_RECT if final_offer else OPTION_LEFT_RECT, view_size),
-		_scale_rect(FINAL_OPTION_RIGHT_RECT if final_offer else OPTION_RIGHT_RECT, view_size),
-		_scale_rect(FINAL_CARD_RECT, view_size) if final_offer else Rect2(),
-	]
+	rects.append(
+		_scale_rect(FINAL_OPTION_LEFT_RECT if final_offer else OPTION_LEFT_RECT, view_size)
+	)
+	rects.append(
+		_scale_rect(FINAL_OPTION_RIGHT_RECT if final_offer else OPTION_RIGHT_RECT, view_size)
+	)
+	if final_offer:
+		rects.append(_scale_rect(FINAL_CARD_RECT, view_size))
+	return rects
 
 
 func begin_action_result(result: Dictionary, modal_snapshot: Dictionary) -> bool:

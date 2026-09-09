@@ -213,6 +213,11 @@ func release_dialogue_press(
 
 func _dialogue_reserved_rects(view_size: Vector2) -> Array[Rect2]:
 	var rects: Array[Rect2] = []
+	# The rest choices are drawn and clickable only in the menu phase. Two of
+	# the three CHOICE_RECTS sit inside the dialogue box, so reserving them
+	# during intro/result monologue would swallow clicks on the text itself.
+	if not is_menu_phase():
+		return rects
 	for rect in CHOICE_RECTS:
 		rects.append(_scale_rect(rect, view_size))
 	return rects
