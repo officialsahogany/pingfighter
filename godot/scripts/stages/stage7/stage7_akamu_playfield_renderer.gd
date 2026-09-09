@@ -11,6 +11,8 @@ const CommonStarpointVisualHost := preload("res://scripts/effects/common_starpoi
 const AfterimageFxHost := preload("res://scripts/stages/stage7/stage7_akamu_afterimage_fx_host.gd")
 
 const AFTERIMAGE_FX_HOST_NAME := "Stage7AkamuAfterimageFxHost"
+const CloudVeilFxHost := preload("res://scripts/stages/stage7/stage7_akamu_cloud_veil_fx_host.gd")
+const CLOUD_VEIL_FX_HOST_NAME := "Stage7AkamuCloudVeilFxHost"
 
 const FIELD_SIZE := Vector2(760.0, 750.0)
 const CLONE_VISUAL_CENTER_Y_OFFSET := 12.0
@@ -101,6 +103,10 @@ var _vfx_baked := false
 # 그려진다(correctness-identical fallback).
 var _afterimage_fx_host: Node = null
 var _afterimage_fx_host_add_pending := false
+var _cloud_veil_fx_host: Node = null
+var _cloud_veil_fx_host_add_pending := false
+# 상태 딕셔너리는 재사용한다. 프레임마다 리터럴을 만들지 않는다(드로 무할당).
+var _cloud_veil_fx_state: Dictionary = {}
 # 호스트 상태 딕셔너리는 프레임마다 새로 만들지 않고 키만 덮어쓴다(드로 경로
 # 무할당). 배열 값은 상태 소유자의 빌린 참조라 딥카피하지 않는다.
 var _afterimage_fx_state: Dictionary = {}
@@ -124,6 +130,7 @@ func get_debug_starpoint_coordinate_payload(
 
 func prewarm_assets() -> void:
 	AfterimageFxHost.prewarm_assets()
+	CloudVeilFxHost.prewarm_assets()
 
 
 # 베이크 사다리가 선두다. AfterimageFxHost.prewarm_assets_step() 이 텍스처
@@ -133,7 +140,9 @@ func prewarm_assets_step() -> bool:
 
 
 func get_pipeline_status() -> Dictionary:
-	return AfterimageFxHost.build_pipeline_status()
+	var status: Dictionary = AfterimageFxHost.build_pipeline_status()
+	status.merge(CloudVeilFxHost.build_pipeline_status(), true)
+	return status
 
 
 func reset() -> void:
@@ -149,6 +158,12 @@ func clear_transient_canvas_items() -> void:
 func _tear_down_afterimage_fx_host() -> void:
 	if _is_valid_fx_host(_afterimage_fx_host) and _afterimage_fx_host.has_method("tear_down"):
 		_afterimage_fx_host.tear_down(false)
+	_tear_down_cloud_veil_fx_host()
+
+
+func _tear_down_cloud_veil_fx_host() -> void:
+	if _is_valid_fx_host(_cloud_veil_fx_host) and _cloud_veil_fx_host.has_method("tear_down"):
+		_cloud_veil_fx_host.tear_down(false)
 
 
 func _is_valid_fx_host(host: Object) -> bool:
@@ -247,7 +262,7 @@ func draw_overlay(
 		_draw_aura(canvas, overlay_aura, shake_offset)
 	var cloud: Variant = context.get("stage7_akamu_cloud", {})
 	if cloud is Dictionary:
-		_draw_cloud(canvas, cloud, shake_offset)
+		_draw_cloud(canvas, cloud, shake_offset, context)
 	var wind_aura: Variant = context.get("stage7_akamu_wind_aura", {})
 	if wind_aura is Dictionary:
 		_draw_wind_aura(canvas, wind_aura, shake_offset)
@@ -324,6 +339,87 @@ func _sync_afterimage_fx_host(
 	_afterimage_fx_state["clones"] = context.get("stage7_akamu_clones", [])
 	host.sync_state(_afterimage_fx_state, true)
 	return true
+
+
+# 확장 초기 차크라 버스트 링 2개 (원본 glow ring 파리티). 셰이더 경로와 절차
+# 폴백이 같은 악센트를 공유한다.
+func _draw_cloud_burst_rings(
+	canvas: CanvasItem,
+	center: Vector2,
+	eased_expand: float,
+	alpha: float
+) -> void:
+	var burst_intensity: float = maxf(0.0, 1.0 - eased_expand * 1.5)
+	if burst_intensity <= 0.15:
+		return
+	for ring in range(2):
+		var ring_color := CLOUD_BURST_COLOR
+		ring_color.a = maxf(0.0, (200.0 * burst_intensity - float(ring) * 60.0) / 255.0) * alpha
+		canvas.draw_arc(
+			center,
+			50.0 * (1.0 - burst_intensity) + float(ring) * 35.0,
+			0.0,
+			TAU,
+			36,
+			ring_color,
+			3.0,
+			true
+		)
+
+
+# 반환값이 곧 소유권이다. false 면 절차 폴백이 본체를 계속 그린다.
+func _sync_cloud_veil_fx_host(
+	canvas: CanvasItem,
+	profile: Dictionary,
+	shake_offset: Vector2,
+	alpha: float,
+	elapsed_sec: float,
+	context: Dictionary
+) -> bool:
+	# 프리웜 전 로딩 프레임에는 호스트를 만들지 않는다(GRT-003).
+	if not CloudVeilFxHost.is_pipeline_ready():
+		return false
+	var host: Node = _get_or_create_cloud_veil_fx_host(canvas)
+	if host == null or not host.is_inside_tree() or not host.has_method("sync_state"):
+		return false
+	if not host.has_method("has_runtime_nodes") or not bool(host.has_runtime_nodes()):
+		# 트리에 붙은 첫 프레임. 노드 풀이 생기기 전까지는 절차 경로가 그린다 —
+		# 표시 없는 브리지(GRT-031) 금지.
+		host.sync_state(_cloud_veil_fx_state, false)
+		return false
+
+	_cloud_veil_fx_state["game_offset"] = _as_vector2(context.get("game_offset", Vector2.ZERO))
+	_cloud_veil_fx_state["render_scale"] = maxf(0.01, float(context.get("render_scale", 1.0)))
+	_cloud_veil_fx_state["shake_offset"] = shake_offset
+	# 연출 시계는 게임플레이 RNG/타이밍과 무관한 스킬 경과 시간이다.
+	_cloud_veil_fx_state["elapsed_sec"] = elapsed_sec
+	_cloud_veil_fx_state["ellipse_center"] = profile.get("ellipse_center", Vector2.ZERO)
+	_cloud_veil_fx_state["ellipse_size"] = profile.get("ellipse_size", Vector2.ZERO)
+	_cloud_veil_fx_state["eased_expand"] = float(profile.get("eased_expand", 1.0))
+	_cloud_veil_fx_state["expanding"] = str(profile.get("mode", "sustained")) == "expanding"
+	_cloud_veil_fx_state["alpha"] = alpha
+	host.sync_state(_cloud_veil_fx_state, true)
+	return true
+
+
+func _get_or_create_cloud_veil_fx_host(canvas: CanvasItem) -> Node:
+	if _is_valid_fx_host(_cloud_veil_fx_host):
+		return _cloud_veil_fx_host
+	if not (canvas is Node):
+		return null
+	var parent: Node = canvas as Node
+	var existing: Node = parent.get_node_or_null(CLOUD_VEIL_FX_HOST_NAME)
+	if _is_valid_fx_host(existing):
+		_cloud_veil_fx_host = existing
+		_cloud_veil_fx_host_add_pending = false
+		return _cloud_veil_fx_host
+	_cloud_veil_fx_host = CloudVeilFxHost.new()
+	_cloud_veil_fx_host.name = CLOUD_VEIL_FX_HOST_NAME
+	_cloud_veil_fx_host.visible = false
+	if not _cloud_veil_fx_host_add_pending:
+		_cloud_veil_fx_host_add_pending = true
+		parent.call_deferred("add_child", _cloud_veil_fx_host)
+	return _cloud_veil_fx_host
 
 
 func _get_or_create_afterimage_fx_host(canvas: CanvasItem) -> Node:
@@ -689,7 +785,12 @@ func _draw_shuriken(canvas: CanvasItem, shuriken: Dictionary, shake_offset: Vect
 	canvas.draw_circle(center, 3.0, SHURIKEN_HUB_HOLE_COLOR)
 
 
-func _draw_cloud(canvas: CanvasItem, cloud: Dictionary, shake_offset: Vector2) -> void:
+func _draw_cloud(
+	canvas: CanvasItem,
+	cloud: Dictionary,
+	shake_offset: Vector2,
+	context: Dictionary
+) -> void:
 	if cloud.is_empty() or not bool(cloud.get("active", true)):
 		return
 	var alpha: float = clampf(float(cloud.get("alpha", 0.0)), 0.0, 1.0)
@@ -703,6 +804,16 @@ func _draw_cloud(canvas: CanvasItem, cloud: Dictionary, shake_offset: Vector2) -
 	var elapsed_sec: float = maxf(0.0, float(cloud.get("elapsed_sec", 0.0)))
 	if smoke_size.x <= 40.0:
 		return
+
+	# 셰이더 호스트가 연막 본체(타원 채움 + 파티클 레이어 + 스파클 + 덩어리)를
+	# 가져간다. 차크라 버스트 링은 확장 순간의 별개 악센트라 그대로 남긴다.
+	# 호스트가 준비되지 않았으면 아래 절차 경로가 전부 그린다 — 구름장막은
+	# 보스를 가리는 게임플레이 계약이라 사라지면 판정 불가가 된다.
+	if _sync_cloud_veil_fx_host(canvas, profile, shake_offset, alpha, elapsed_sec, context):
+		if expanding:
+			_draw_cloud_burst_rings(canvas, center, eased_expand, alpha)
+		return
+
 	# 원본 draw_stage8_cloud 파리티: 착지 중심의 짙은 보라 연막 타원(45,38,70) +
 	# 나선 배치 파티클 레이어. 741x700 풋프린트의 위쪽 138px는 파티클 헤드룸.
 	var fill := CLOUD_FILL_COLOR
@@ -734,22 +845,7 @@ func _draw_cloud(canvas: CanvasItem, cloud: Dictionary, shake_offset: Vector2) -
 					particle_size,
 					layer_color
 				)
-		# 확장 초기 차크라 버스트 링 2개 (원본 glow ring 파리티).
-		var burst_intensity: float = maxf(0.0, 1.0 - eased_expand * 1.5)
-		if burst_intensity > 0.15:
-			for ring in range(2):
-				var ring_color := CLOUD_BURST_COLOR
-				ring_color.a = maxf(0.0, (200.0 * burst_intensity - float(ring) * 60.0) / 255.0) * alpha
-				canvas.draw_arc(
-					center,
-					50.0 * (1.0 - burst_intensity) + float(ring) * 35.0,
-					0.0,
-					TAU,
-					36,
-					ring_color,
-					3.0,
-					true
-				)
+		_draw_cloud_burst_rings(canvas, center, eased_expand, alpha)
 		return
 
 	# 지속 상태: 파티클 레이어 3 + 신비 스파클 8 + 부유 연막 덩어리 4 (원본 파리티).

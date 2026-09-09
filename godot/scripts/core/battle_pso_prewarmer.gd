@@ -153,6 +153,7 @@ const SHADER_PSO_COVERAGE := {
 	"res://shaders/stage6_tetriser_beam.gdshader": "battle_pso.step27_stage6",
 	"res://shaders/stage6_tetriser_crystal.gdshader": "battle_pso.step27_stage6",
 	"res://shaders/stage7_akamu_afterimage.gdshader": "battle_pso.step23_stage7",
+	"res://shaders/stage7_akamu_cloud_veil.gdshader": "battle_pso.step23_stage7",
 	"res://shaders/stage7_akamu_hologram_glitch.gdshader": "battle_pso.step23_stage7",
 	"res://shaders/tower_reward_upgrade_success_flame.gdshader": "battle_pso.step29",
 	"res://shaders/tower_spring_jade_veil.gdshader": "battle_pso.step30",
