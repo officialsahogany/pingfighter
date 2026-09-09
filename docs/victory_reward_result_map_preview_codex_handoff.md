@@ -58,3 +58,17 @@ CI/pre-push 등재는 신규 씰 파일이 생길 때만(락스텝). 기존 씰 
 ## 보고
 
 씰 라인(정·역), 삽입한 파일:라인 두 곳, 닫은 뒤 선택 상태 무변화 증거, 물리 게이트 유지 증거, 캡처 4장, 브랜치 tip SHA·접촉 경로.
+
+## 작업 트리 — 신규 생성 금지, 종료된 트리 재사용 (관제탑 지정 2026-09-09)
+
+D: 여유 86.6GiB 로 저장공간 가드(잔여 80GiB 기준)가 신규 트리 생성을 막는다. 아래 트리를 **재사용**한다. 재사용은 생성이 아니라 가드 대상이 아니고, 12GiB 임포트 캐시가 이미 데워져 있어 새 트리의 캐시 시딩도 건너뛴다.
+
+- 경로: `D:/codex_tmp/bosspong_fb23_perf_r1_91f719e5e`
+- 상태(관제탑 실측 2026-09-09): 직전 점유였던 불씨 배치 3 이 본 트리 `b6bf6343c` 로 **착지 완료**되어 작업이 끝났다. dirty 0, staged 0, 3시간 내 쓰기 0. 미추적 91건은 전부 `.import`/`.uid` 생성물(소스 0건).
+  기존 브랜치 `codex/ember-scoreboard-currency-20260908`(tip `5f913a575`)과 그 이전 `codex/fb23-perf-r1-91f719e5e-20260907`(tip `9fbdb1a3b`)은 모두 보존되므로 커밋 손실이 없다.
+
+절차:
+1. 본 트리에서 잠금 해제 — `git -C D:/main/bosspong worktree unlock D:/codex_tmp/bosspong_fb23_perf_r1_91f719e5e` (잠겨 있지 않으면 `is not locked` 가 나오며 정상이다).
+2. 재사용 트리 안에서 새 브랜치 — `git -C D:/codex_tmp/bosspong_fb23_perf_r1_91f719e5e switch -c codex/victory-reward-map-preview-20260909 b6bf6343c`.
+3. 미추적 `.import`/`.uid` 91건은 **지우지 말고 그대로 둔다**(임포트 캐시). `git clean` 금지.
+4. 이후는 지시문 본문대로. 본 트리 편집·통합·푸시 금지는 그대로다.
