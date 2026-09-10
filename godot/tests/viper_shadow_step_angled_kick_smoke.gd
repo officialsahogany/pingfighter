@@ -5,7 +5,7 @@ extends SceneTree
 # 봉인 대상
 #   - 공을 향한 각도로 몸 전체가 회전한다(쿼드 4점의 실좌표로 단언 — 불리언 금지)
 #   - 잔상 8장이 x 축 고정이 아니라 킥 방향 벡터를 따라 늘어선다
-#   - 비유도(0 / PI)는 개정 전 축 정렬 rect 와 픽셀 동일하다(실측 편차 1.5e-5 px,
+#   - 공 비활성/활주 0 복귀(0 / PI)는 개정 전 축 정렬 rect 와 픽셀 동일하다(실측 편차 1.5e-5 px,
 #     float32 반올림 1회 차이 — 씰이 그 수치를 찍는다)
 #   - shadow_kick_angle 이 없는 트리(= 배치 SW-A 착지 전)는 kick_dir 폴백으로 축 정렬
 #   - GRT-033: draw_primitive 의 UV 는 정규화 좌표이고 4열 2행 셀에 대응한다
@@ -15,6 +15,7 @@ extends SceneTree
 #     실 CanvasItem._draw) 관통. 헬퍼 단독 호출은 증거가 아니다.
 
 const ViperSkillRuntime := preload("res://scripts/characters/viper_skill_runtime.gd")
+const Parity := preload("res://tests/viper_shadow_step_port_smoke.gd")
 const ViperSkillVisibilityQuery := preload("res://scripts/characters/viper_skill_visibility_query.gd")
 const BattlePlayfieldEffectsDrawer := preload("res://scripts/core/battle_playfield_effects_drawer.gd")
 
@@ -344,9 +345,9 @@ func _verify_lockon_indicator_wiring_is_gone() -> void:
 func _start_production_probe() -> void:
 	_probe = AngledKickProbe.new()
 	_probe.effects_drawer = BattlePlayfieldEffectsDrawer.new()
-	# 유도 없이 우향(개정 전과 픽셀 동일해야 하는 기준선)
+	# 활주 0 우향 복귀: 실제 발동에서 얻은 수평 각도로 픽셀 동일성을 유지한다.
 	_probe.scenarios.append(_build_scenario("axis_right", 1, 0.0, true))
-	# 유도 없이 좌향(좌향 시트 보정 뒤 회전 0)
+	# 공 비활성 좌향 복귀: 좌향 시트 보정 뒤 회전 0.
 	_probe.scenarios.append(_build_scenario("axis_left", -1, PI, true))
 	# 공이 바로 위 — 몸이 세로로 선다
 	_probe.scenarios.append(_build_scenario("up", 1, -PI * 0.5, true))
@@ -370,7 +371,10 @@ func _build_scenario(label: String, kick_dir: int, kick_angle: float, has_angle_
 	runtime.shadow_hologram_kick_dir = kick_dir
 	runtime.shadow_paddle_size = PADDLE_SIZE
 	if has_angle_field:
-		runtime.shadow_kick_angle = kick_angle
+		if label in ["axis_right", "axis_left"]:
+			_activate_axis_return(runtime, kick_dir)
+		else:
+			runtime.shadow_kick_angle = kick_angle
 	var registry := StubRegistry.new()
 	registry.instances["viper_skill_runtime"] = runtime
 	return {
@@ -385,8 +389,26 @@ func _build_scenario(label: String, kick_dir: int, kick_angle: float, has_angle_
 	}
 
 
-# 활주 중(발동 전)에는 홀로그램·파동·별섬광이 전부 꺼져 있다. 표식 항이 사라진
-# 지금 viper 드로우 경로는 이 프레임에 아무것도 그리지 않아야 한다.
+# 축 정렬 레그도 임의 각도 주입 대신 실제 예외 복귀 발동을 거친다.
+func _activate_axis_return(runtime: Object, direction: int) -> void:
+	var origin := PLAYER_CENTER - PADDLE_SIZE * 0.5
+	runtime.dash_origin_pos = origin
+	runtime.dash_origin_valid = true
+	runtime.dash_grace_frames = 36.0
+	runtime.shadow_lockon_max_distance = 0.0 if direction > 0 else 210.0
+	# Start with no FX, then retain the production activation's angle/direction.
+	runtime.shadow_hologram_active = false
+	var reader := Parity.FakeInput.new()
+	reader.snapshot.down_pressed = true
+	var config := {"selected_character_type": "viper", "ball_active": direction > 0, "ball_pos": Vector2(600.0, 200.0), "ball_vel": Vector2.ZERO, "paddle_width": 155.0, "paddle_height": 50.0, "player_floor_y": origin.y, "width": 760.0, "height": 750.0}
+	var deps := {"input_reader": reader, "skill_config": Parity.FakeSkillConfig.new(), "skill_state": Parity.FakeSkillState.new(), "audio": Parity.FakeAudio.new()}
+	var result: Dictionary = runtime.try_activate_before_movement(1.0 / 60.0, origin - Vector2(direction * 100.0, 0.0), 300.0, config, deps)
+	_expect(bool(result.get("activated", false)) and result.get("player_pos") == origin, "SW-E axis render follows production inactive/zero-distance return")
+	_expect_near(runtime.shadow_kick_angle, 0.0 if direction > 0 else PI, EXACT, "SW-E axis return produces exact horizontal angle")
+	runtime.shadow_hologram_frames = ViperSkillRuntime.SHADOW_STEP_HOLOGRAM_FRAMES * GHOST_T
+
+
+# 활주 중(발동 전)에는 홀로그램·파동·별섬광이 전부 꺼져 있다.
 func _build_dash_only_scenario() -> Dictionary:
 	var runtime := AngledRuntime.new()
 	_seed_hologram_sheet(runtime)
@@ -484,7 +506,7 @@ func _verify_production_probe() -> void:
 			upward += 1
 	_expect(upward == 8, "all eight ghosts must trail upward on a straight-up kick (got %d)" % upward)
 
-	# 2) 비유도 픽셀 동일. 잔상 8장은 shimmer 가 없어 결정적이므로 개정 전
+	# 2) 공 비활성/활주 0 복귀 픽셀 동일. 잔상 8장은 shimmer 가 없어 결정적이므로 개정 전
 	# draw_texture_rect_region 이 냈을 rect 의 네 모서리와 픽셀 단위로 같아야 한다
 	# (SUBPIXEL — float32 반올림 1회 차이만 허용).
 	_expect_near(float(axis_right.get("rotation", 1.0)), 0.0, EXACT, "a straight-right kick must not rotate")

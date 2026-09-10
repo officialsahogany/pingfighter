@@ -4,7 +4,8 @@ extends SceneTree
 # main._unhandled_input/BattleSceneInputController, the real Viper reader,
 # command tracker, dash/controller, result applier and existing renderers.
 const FIELD_SIZE := Vector2i(760, 750)
-const CAPTURE_DIR := "res://.tmp/sw_c/visual"
+const CAPTURE_DIR := "res://.tmp/sw_e/visual"
+const Geometry := preload("res://scripts/characters/viper_skill_geometry.gd")
 const TICK := 1.0 / 60.0
 var owner: Node
 var registry: Object
@@ -55,6 +56,9 @@ func _run() -> void:
 	root.size = FIELD_SIZE
 	root.position = Vector2i(50, 50)
 	registry.get_instance("battle_scene_ball_update_driver").serve_ball(owner, registry)
+	await _vertical_reach_trials()
+	if failed:
+		return
 	for direction in [1, -1]:
 		_prepare_trial()
 		_dash(direction)
@@ -113,6 +117,74 @@ func _run() -> void:
 	print("[SW-C real chain] raw S -> marshal active after windup and landing")
 	print("serin_whirlwind_windup_visual_qa: ok")
 	_finish(0)
+
+
+func _vertical_reach_trials() -> void:
+	for index in range(2):
+		_prepare_trial()
+		_dash(1)
+		var start: Vector2 = owner.get("player_pos")
+		var size := Vector2(owner.get("player_paddle_width"), owner.get("player_paddle_height"))
+		var offset := Vector2(180.0, -180.0) if index == 0 else Vector2(0.0, -350.0)
+		_stage_ball(start + size * 0.5 + offset, Vector2.ZERO)
+		_press(KEY_S, true)
+		_tick()
+		_press(KEY_S, false)
+		if runtime.shadow_windup_frames <= 0.0 or not runtime.shadow_step_homing or not is_equal_approx(runtime.shadow_windup_target.y, start.y + offset.y):
+			_fail("SW-E homing target altitude offset=%s target=%s" % [offset, runtime.shadow_windup_target])
+			return
+		for _frame in range(4):
+			_simulation_tick()
+		if owner.get("player_pos").y >= start.y or registry.get_instance("viper_jetpack_state").get_offset_y() >= 0.0:
+			_fail("SW-E visible homing rise")
+			return
+		await _capture("E01_upper_right_homing" if index == 0 else "E02_far_above_homing")
+		print("[SW-E visual homing] offset=%s target=%s player=%s" % [offset, runtime.shadow_windup_target, owner.get("player_pos")])
+		for _frame in range(5):
+			_simulation_tick()
+		if not runtime.shadow_hit_consumed:
+			_fail("SW-E visual guaranteed hit after approach")
+			return
+	_prepare_trial()
+	_dash(1)
+	var start: Vector2 = owner.get("player_pos")
+	var size := Vector2(owner.get("player_paddle_width"), owner.get("player_paddle_height"))
+	var offset := Vector2(280.0, -450.0)
+	_stage_ball(start + size * 0.5 + offset, Vector2.ZERO)
+	var rx: float = runtime.shadow_lockon_max_distance
+	var ry := rx * Geometry.SHADOW_STEP_VERTICAL_REACH_RATIO
+	var expected := start + offset / sqrt(pow(offset.x / rx, 2.0) + pow(offset.y / ry, 2.0))
+	_press(KEY_S, true)
+	_tick()
+	_press(KEY_S, false)
+	var destination: Vector2 = owner.get("player_pos")
+	if destination.distance_to(expected) > 0.001 or runtime.shadow_step_homing or runtime.shadow_windup_frames != 0.0 or runtime.shadow_kick_angle >= 0.0:
+		_fail("SW-E real 2D fallback expected=%s actual=%s" % [expected, destination])
+		return
+	print("[SW-E visual advance] expected=%s actual=%s angle=%.6f offset_y=%.3f" % [expected, destination, runtime.shadow_kick_angle, registry.get_instance("viper_jetpack_state").get_offset_y()])
+	for _frame in range(10):
+		_simulation_tick()
+	await _capture("E03_outside_ellipse_2d_advance")
+	for _frame in range(150):
+		_simulation_tick()
+	if registry.get_instance("viper_jetpack_state").get_offset_y() != 0.0 or owner.get("player_pos").y != start.y or runtime.shadow_hit_consumed:
+		_fail("SW-E fallback natural landing without hit")
+		return
+	await _capture("E04_fallback_landed")
+	_prepare_trial()
+	_dash(1)
+	var origin: Vector2 = runtime.dash_origin_pos
+	owner.set("ball_active", false)
+	_press(KEY_S, true)
+	_tick()
+	_press(KEY_S, false)
+	if owner.get("player_pos") != origin or runtime.shadow_step_homing or runtime.shadow_kick_angle != PI:
+		_fail("SW-E inactive ball retains origin return and PI angle")
+		return
+	for _frame in range(10):
+		_effect_tick()
+	await _capture("E05_inactive_ball_return")
+	print("[SW-E visual return] origin=%s actual=%s angle=%.6f" % [origin, owner.get("player_pos"), runtime.shadow_kick_angle])
 
 
 func _dash(direction: int) -> void:

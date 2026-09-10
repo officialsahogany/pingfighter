@@ -4,6 +4,10 @@ extends RefCounted
 # (131,112), alpha >= 128 at rows 108..115. Source pixels, no hot-path scan.
 const SHADOW_STEP_KICK_REACH := 51.0
 const SHADOW_STEP_WINDUP_FRAMES := 9.0 # 210px / 25px per wave frame = 8.4.
+# SW-E: floor paddle center 725 in a 750px field left only a 235px vertical
+# band with the old 210px circle. Keep horizontal reach; raise ry to 378px.
+# Scaling the ratio with dash distance also preserves effective-level bonuses.
+const SHADOW_STEP_VERTICAL_REACH_RATIO := 1.8
 
 
 static func shadow_step_near_ball_target(ball_pos: Vector2, kick_dir: int, paddle_size: Vector2, floor_y: float, play_left: float, play_right: float) -> Vector2:
@@ -322,12 +326,14 @@ static func ball_rect(scene: Dictionary, context: Dictionary) -> Rect2:
 
 
 # Allocation-free result: x=radius, y=eligible (0/1), z=player top-left target x,
-# w=kick direction. Radius is this dash's total distance snapshot, not travel so far.
+# w=kick direction. Radius is rx, this dash's total distance, not travel so far.
+# Consumers derive ry with SHADOW_STEP_VERTICAL_REACH_RATIO; keep Vector4 ABI.
 # 2026-09-09 homing is an intentional Python parity exception.
 static func shadow_step_lockon_target(player_pos: Vector2, dash_origin: Vector2, paddle_size: Vector2, ball_pos: Vector2, _ball_velocity: Vector2, max_distance: float, play_left: float, play_right: float) -> Vector4:
 	var center := player_pos + paddle_size * 0.5
 	var radius := maxf(0.0, max_distance)
-	var in_range := radius > 0.0 and center.distance_squared_to(ball_pos) <= radius * radius
+	var offset := ball_pos - center
+	var in_range := radius > 0.0 and (offset / Vector2(radius, radius * SHADOW_STEP_VERTICAL_REACH_RATIO)).length_squared() <= 1.0
 	var target_center_x := ball_pos.x - (1.0 if ball_pos.x >= center.x else -1.0) * SHADOW_STEP_KICK_REACH * maxf(1.0, paddle_size.x / 155.0)
 	var target := clamp_player_pos(Vector2(target_center_x - paddle_size.x * 0.5, dash_origin.y), play_left, play_right, paddle_size.x)
 	return Vector4(radius, 1.0 if in_range else 0.0, target.x, 1.0 if ball_pos.x >= center.x else -1.0)

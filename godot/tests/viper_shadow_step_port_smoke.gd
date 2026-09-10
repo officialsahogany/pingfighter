@@ -5,6 +5,7 @@ extends SceneTree
 # Homing, nine-frame impact and direction seals: viper_shadow_step_lockon_smoke.
 
 const ViperSkillRuntime := preload("res://scripts/characters/viper_skill_runtime.gd")
+const Jetpack := preload("res://scripts/characters/viper_jetpack_state.gd")
 const BattleUpdateEffectsContext := preload("res://scripts/core/battle_update_effects_context.gd")
 
 
@@ -37,13 +38,6 @@ class FakeSkillConfig:
 		if skill_name == "dark_blade":
 			return 150.0
 		return 0.0
-
-
-class FakeJetpackState:
-	var airborne := false
-
-	func is_airborne(_threshold: float = 0.0) -> bool:
-		return airborne
 
 
 class FakeSkillState:
@@ -236,8 +230,9 @@ func _test_airborne_shadow_step_opens_dark_blade_window() -> void:
 	var feedback := FakeFeedback.new()
 	var perk_state := FakePerkState.new()
 	var ball_physics := FakeBallPhysics.new()
-	var jetpack_state := FakeJetpackState.new()
-	jetpack_state.airborne = true
+	var jetpack_state := Jetpack.new()
+	jetpack_state.update(0.0, Vector2(420.0, 400.0), {"player_floor_y": 680.0}, {})
+	jetpack_state.set_offset_y(-280.0)
 	var deps := {
 		"input_reader": input,
 		"skill_config": skill_config,

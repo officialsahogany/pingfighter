@@ -47,17 +47,24 @@ static func try_dash_activation(runtime: Object, pressed_edge: bool, input_snaps
 	var homing := bool(runtime.shadow_lockon_active) and bool(runtime.shadow_lockon_in_range)
 	# Keep the activation snapshot before clear_lockon consumes the dash ticket.
 	var lockon_radius: float = runtime.shadow_lockon_radius
+	var advance := bool(runtime.shadow_lockon_active) and lockon_radius > 0.0 and not homing
 	if homing:
 		shadow_reverse_dir = 1 if runtime.shadow_lockon_ball_pos.x >= shadow_origin_center.x else -1
 		shadow_target_pos = _near_ball_target(ViperSkillGeometry.shadow_step_predicted_ball(config, ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES), shadow_reverse_dir, shadow_player_size, config)
 		shadow_target_center = shadow_target_pos + shadow_player_size * 0.5
-	elif runtime.shadow_lockon_active and lockon_radius > 0.0:
-		var advance_dir := 1.0 if runtime.shadow_lockon_ball_pos.x >= shadow_origin_center.x else -1.0
-		shadow_target_pos = ViperSkillGeometry.clamp_player_pos(Vector2(player_pos.x + advance_dir * lockon_radius, runtime.dash_origin_pos.y), float(config.get("play_left", 0.0)), float(config.get("play_right", 760.0)), shadow_player_size.x)
+	elif advance:
+		var advance_dir: Vector2 = (runtime.shadow_lockon_ball_pos - shadow_origin_center).normalized()
+		var axes := Vector2(lockon_radius, lockon_radius * ViperSkillGeometry.SHADOW_STEP_VERTICAL_REACH_RATIO)
+		# Preserve exact legacy x coordinates for an axis-aligned advance.
+		var boundary_distance := lockon_radius if advance_dir.y == 0.0 else 1.0 / (advance_dir / axes).length()
+		shadow_target_pos = ViperSkillGeometry.clamp_player_pos(player_pos + advance_dir * boundary_distance, float(config.get("play_left", 0.0)), float(config.get("play_right", 760.0)), shadow_player_size.x)
+		shadow_target_pos.y = clampf(shadow_target_pos.y, 0.0, ViperSkillGeometry.player_floor_y(config))
 		shadow_target_center = shadow_target_pos + shadow_player_size * 0.5
 		shadow_reverse_dir = 1 if shadow_target_center.x >= shadow_origin_center.x else -1
 	# Destination paddle center is the pivot; screen-up is a negative radian angle.
 	runtime.shadow_kick_angle = (ViperSkillGeometry.shadow_step_predicted_ball(config, ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES) - shadow_target_center).angle() if homing else (0.0 if shadow_reverse_dir > 0 else PI)
+	if advance:
+		runtime.shadow_kick_angle = (runtime.shadow_lockon_ball_pos - shadow_target_center).angle()
 	var shadow_next_gauge: float = max(0.0, special_gauge - runtime.visibility_query.get_skill_cost(shadow_start_skill_config, skill_name))
 	runtime._trigger_configured_skill_cooldown(skill_name, shadow_start_skill_config, deps, now_msec)
 	runtime._trigger_orb_gauge_spin(deps, now_msec)
@@ -104,6 +111,8 @@ static func try_dash_activation(runtime: Object, pressed_edge: bool, input_snaps
 	runtime.phantom_strike_curve_dir = shadow_reverse_dir
 	clear_lockon(runtime)
 	var result := {"handled": true, "activated": true, "player_pos": player_pos if homing else shadow_target_pos, "player_speed": 0.0, "special_gauge": shadow_next_gauge, "skill_name": skill_name}
+	if advance:
+		result.merge(_move_through_jetpack(shadow_target_pos, player_pos, config, deps), true)
 	if homing:
 		# Suppress an ordinary paddle bounce during approach; the ball still moves.
 		result["player_collision_cooldown"] = maxf(2.0, float(config.get("player_collision_cooldown", 0.0)))
@@ -163,7 +172,8 @@ static func finish_homing(runtime: Object, player_pos: Vector2, config: Dictiona
 	runtime.shadow_kick_angle = (ball - runtime.shadow_hologram_target).angle()
 	# Impact is cell 4; the remaining 21 frames retain the existing recovery FX.
 	runtime.shadow_hologram_frames = maxf(runtime.shadow_hologram_frames, ViperSkillGeometry.SHADOW_STEP_WINDUP_FRAMES)
-	result.merge(runtime._apply_shadow_step_hit(runtime.shadow_hologram_target, Vector2.ONE * runtime.shadow_homing_radius * 2.0, runtime.shadow_hologram_kick_dir, "hologram", config, config, deps), true)
+	var hit_size: Vector2 = Vector2(1.0, ViperSkillGeometry.SHADOW_STEP_VERTICAL_REACH_RATIO) * runtime.shadow_homing_radius * 2.0
+	result.merge(runtime._apply_shadow_step_hit(runtime.shadow_hologram_target, hit_size, runtime.shadow_hologram_kick_dir, "hologram", config, config, deps), true)
 	return result
 
 

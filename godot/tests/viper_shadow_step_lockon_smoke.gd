@@ -16,6 +16,14 @@ const BallStepper := preload("res://scripts/ball/ball_motion_stepper.gd")
 var failures: Array[String] = []
 
 
+class ReachRuntime:
+	extends Runtime
+	var observed_hit_size := Vector2.ZERO
+	func _apply_shadow_step_hit(hit_center: Vector2, hit_size: Vector2, curve_dir: int, source: String, scene: Dictionary, context: Dictionary, deps: Dictionary) -> Dictionary:
+		observed_hit_size = hit_size
+		return super._apply_shadow_step_hit(hit_center, hit_size, curve_dir, source, scene, context, deps)
+
+
 class DampenedPhysics:
 	var calls := 0
 	func apply_dampened_multiplier(_speed: float, _multiplier: float) -> float:
@@ -47,6 +55,9 @@ func _init() -> void:
 	_verify_observer_and_reset()
 	_verify_rng_and_controller()
 	_verify_real_reader()
+	_verify_vertical_reach()
+	_verify_ellipse_advance()
+	_verify_ellipse_strength()
 	if failures.is_empty():
 		print("viper_shadow_step_lockon_smoke: ok")
 		quit(0)
@@ -57,7 +68,7 @@ func _init() -> void:
 
 
 func _fixture(ball_pos: Vector2, velocity_x: float, origin_x: float = 200.0, player_x: float = 350.0) -> Dictionary:
-	var runtime: Object = Runtime.new()
+	var runtime: Object = ReachRuntime.new()
 	runtime.dash_origin_pos = Vector2(origin_x, 680.0)
 	runtime.dash_origin_valid = true
 	runtime.dash_grace_frames = 36.0
@@ -346,8 +357,16 @@ func _verify_rng_and_controller() -> void:
 			_complete(fixture)
 			_expect(fixture.runtime.shadow_hit_consumed and rng.state == before and randi() == expected, "SW-C homing preserves both RNG streams through approach/hit")
 			_expect(fixture.config.ball_vel.y < 0.0 and fixture.deps.runtime_perk_state.gold == 16, "SW-C controller propagates delayed velocity/gold")
-		var nonhoming := _fixture(Vector2(727.5, 705.0), 6.0)
+		var nonhoming := _fixture(Vector2(727.5, 250.0), 6.0)
+		var fallback_rng := RandomNumberGenerator.new()
+		fallback_rng.seed = test_seed
+		nonhoming.deps.rng = fallback_rng
+		var fallback_before: int = fallback_rng.state
+		seed(test_seed)
+		var activation_expected := randi()
+		seed(test_seed)
 		_activate(nonhoming)
+		_expect(randi() == activation_expected, "SW-E diagonal fallback activation consumes no global RNG")
 		nonhoming.config.ball_pos = nonhoming.runtime.shadow_hologram_target
 		nonhoming.runtime.shadow_hologram_frames = 12.0
 		seed(test_seed)
@@ -357,6 +376,7 @@ func _verify_rng_and_controller() -> void:
 		seed(test_seed)
 		var result: Dictionary = nonhoming.runtime.apply_shadow_step_ball_motion(1.0, nonhoming.config, nonhoming.config, nonhoming.deps)
 		_expect(result.has("ball_vel") and randi() == expected, "SW-C nonhoming retains exactly two legacy global draws")
+		_expect(fallback_rng.state == fallback_before, "SW-E diagonal fallback activation/contact preserves injected RNG")
 	print("[SW-C RNG differential] seeds=17,91007,20260909 homing=0 nonhoming=2 global draws")
 	var physics := DampenedPhysics.new()
 	var registry := Parity.FakeRegistry.new()
@@ -369,6 +389,105 @@ func _verify_rng_and_controller() -> void:
 	_complete(fixture)
 	_expect(physics.calls == 1 and is_equal_approx(fixture.config.ball_vel.length(), 10.0 * 1.25), "SW-C delayed hit preserves dampened multiplier")
 	print("[SW-C controller] result propagation and real deps dampening=PASS")
+
+func _reach_fixture(offset: Vector2, radius: float = 210.0) -> Dictionary:
+	var fixture := _fixture(Vector2(427.5, 725.0) + offset, 0.0)
+	fixture.player.y = 700.0
+	fixture.runtime.dash_origin_pos.y = 700.0
+	fixture.runtime.shadow_lockon_max_distance = radius
+	fixture.config.player_floor_y = 700.0
+	fixture.config.ball_vel = Vector2.ZERO
+	fixture.deps.viper_jetpack_state.update(0.0, fixture.player, fixture.config, fixture.deps)
+	return fixture
+
+
+func _verify_vertical_reach() -> void:
+	# Correct the handoff arithmetic: (200,-150) is outside 210x378 (1.0645).
+	# Keep the requested 378px vertical budget, and test those exact offsets too.
+	for row in [[Vector2(180.0, -180.0), 210.0], [Vector2(190.0, -150.0), 210.0], [Vector2(200.0, -180.0), 240.0], [Vector2(200.0, -150.0), 240.0]]:
+		var offset: Vector2 = row[0]
+		var radius: float = row[1]
+		var fixture := _reach_fixture(offset, radius)
+		ShadowStep.update_lockon(fixture.runtime, fixture.player, fixture.config)
+		_expect(offset.length() > radius, "SW-E diagonal counterfactual is outside old circle")
+		_expect(fixture.runtime.shadow_lockon_in_range, "SW-E ellipse diagonal eligible offset=%s rx=%.1f" % [offset, radius])
+		_activate(fixture)
+		var target: Vector2 = fixture.runtime.shadow_windup_target
+		_expect(fixture.runtime.shadow_windup_frames > 0.0 and is_equal_approx(target.y, 700.0 + offset.y), "SW-E diagonal homing target y offset=%s actual=%.3f" % [offset, target.y])
+		_complete(fixture)
+		_expect(fixture.runtime.shadow_hit_consumed and is_equal_approx(fixture.player.y, target.y), "SW-E diagonal production approach reaches target altitude")
+		print("[SW-E diagonal] offset=%s rx=%.1f target=%s hit=%s" % [offset, radius, target, fixture.runtime.shadow_hit_consumed])
+	for offset in [Vector2(200.0, -150.0), Vector2(200.0, -180.0)]:
+		var outside := _reach_fixture(offset)
+		ShadowStep.update_lockon(outside.runtime, outside.player, outside.config)
+		_expect(not outside.runtime.shadow_lockon_in_range, "SW-E original handoff coordinates are outside default ellipse: %s" % offset)
+	for row in [[Vector2(0.0, -377.9), true], [Vector2(0.0, -378.0), true], [Vector2(0.0, -378.1), false], [Vector2(209.9, 0.0), true], [Vector2(210.0, 0.0), true], [Vector2(210.1, 0.0), false], [Vector2(-210.0, 0.0), true], [Vector2(-210.1, 0.0), false]]:
+		var fixture := _reach_fixture(row[0])
+		ShadowStep.update_lockon(fixture.runtime, fixture.player, fixture.config)
+		_expect(fixture.runtime.shadow_lockon_radius == 210.0 and fixture.runtime.shadow_lockon_in_range == row[1], "SW-E ellipse boundary offset=%s expected=%s actual=%s rx=%.1f" % [row[0], row[1], fixture.runtime.shadow_lockon_in_range, fixture.runtime.shadow_lockon_radius])
+	# Derive increased distance from the real dash owner.
+	var bonus := _reach_fixture(Vector2.ZERO)
+	var dash: Object = Dash.new()
+	bonus.deps.dash_state = dash
+	dash.start(1.0, false, DashBonus.new())
+	bonus.runtime.observe_after_movement(1.0 / 60.0, bonus.player, bonus.player, bonus.deps, bonus.config)
+	var rx: float = bonus.runtime.shadow_lockon_max_distance
+	for scale_y in [1.8 - 0.001, 1.8 + 0.001]:
+		bonus.config.ball_pos = bonus.player + Vector2(77.5, 25.0 - rx * scale_y)
+		ShadowStep.update_lockon(bonus.runtime, bonus.player, bonus.config)
+		_expect(bonus.runtime.shadow_lockon_in_range == (scale_y < 1.8), "SW-E dash bonus scales measured vertical boundary")
+	print("[SW-E boundary] default rx=210 ry=378 y_min=347 horizontal=210; measured bonus rx=%.1f ry=%.1f" % [rx, rx * Geometry.SHADOW_STEP_VERTICAL_REACH_RATIO])
+
+
+func _verify_ellipse_advance() -> void:
+	for offset in [Vector2(300.0, -450.0), Vector2(-300.0, -450.0), Vector2(0.0, -450.0)]:
+		var fixture := _reach_fixture(offset)
+		fixture.deps.viper_jetpack_state.hold_timer = 37.0
+		var result := _activate(fixture)
+		var norm := sqrt(pow(offset.x / 210.0, 2.0) + pow(offset.y / 378.0, 2.0))
+		var expected: Vector2 = fixture.player + offset / norm
+		var actual: Vector2 = result.player_pos
+		_expect(actual.distance_to(expected) < 0.001, "SW-E 2D destination offset=%s expected=%s actual=%s" % [offset, expected, actual])
+		_expect(actual.y < 700.0 and fixture.runtime.shadow_windup_frames == 0.0 and not result.has("ball_vel"), "SW-E 2D fallback rises immediately without guaranteed hit or windup")
+		var expected_angle: float = (fixture.config.ball_pos - (actual + Vector2(77.5, 25.0))).angle()
+		_expect(absf(angle_difference(fixture.runtime.shadow_kick_angle, expected_angle)) < 0.001 and fixture.runtime.shadow_kick_angle < 0.0, "SW-E 2D kick aims upward toward ball")
+		_expect(fixture.runtime.shadow_hologram_target.distance_to(actual + Vector2(77.5, 25.0)) < 0.001, "SW-E hologram target matches projected body destination")
+		var owned_y: float = fixture.deps.viper_jetpack_state.get_offset_y()
+		_expect(is_equal_approx(owned_y, expected.y - 700.0), "SW-E jetpack ownership expected_offset=%.3f actual=%.3f" % [expected.y - 700.0, owned_y])
+		_expect(fixture.deps.viper_jetpack_state.hold_timer == 37.0 and fixture.deps.viper_jetpack_state.particles.is_empty(), "SW-E projection spends no hold/recharge/particle tick")
+		var next: Dictionary = fixture.deps.viper_jetpack_state.update(1.0 / 60.0, actual, fixture.config, fixture.deps)
+		_expect(is_equal_approx(next.player_pos.y, expected.y + 3.0), "SW-E jetpack next tick retains rise and descends 3px expected=%.3f actual=%.3f" % [expected.y + 3.0, next.player_pos.y])
+		print("[SW-E advance] offset=%s destination=%s angle=%.6f owned_y=%.3f next_y=%.3f" % [offset, actual, fixture.runtime.shadow_kick_angle, owned_y, next.player_pos.y])
+		for _frame in range(150):
+			next = fixture.deps.viper_jetpack_state.update(1.0 / 60.0, next.player_pos, fixture.config, fixture.deps)
+		_expect(next.player_pos.y == 700.0 and fixture.deps.viper_jetpack_state.get_offset_y() == 0.0, "SW-E fallback naturally lands")
+	for row in [[Vector2(3000.0, -1000.0), 900.0, 605.0], [Vector2(-3000.0, -1000.0), 900.0, 0.0], [Vector2(0.0, -3000.0), 900.0, 350.0], [Vector2(0.0, 1000.0), 210.0, 350.0]]:
+		var fixture := _reach_fixture(row[0], row[1])
+		var result := _activate(fixture)
+		_expect(is_equal_approx(result.player_pos.x, row[2]) and result.player_pos.y >= 0.0 and result.player_pos.y <= 700.0, "SW-E field/ceiling/floor clamp offset=%s actual=%s" % [row[0], result.player_pos])
+		if row[0].x == 0.0:
+			_expect(result.player_pos.y == (0.0 if row[0].y < 0.0 else 700.0), "SW-E exact ceiling/floor clamp")
+
+
+func _verify_ellipse_strength() -> void:
+	var fixture := _reach_fixture(Vector2(0.0, -350.0))
+	_activate(fixture)
+	_complete(fixture)
+	var size: Vector2 = fixture.runtime.observed_hit_size
+	_expect(fixture.runtime.shadow_hit_consumed and fixture.runtime.shadow_lockon_radius == 0.0, "SW-E strength observed at production hit after lockon clear")
+	_expect(size.distance_to(Vector2(420.0, 756.0)) < 0.001, "SW-E production hit_size expected=(420,756) actual=%s" % size)
+	# The approach normally centers y on the ball. Observe the actual finish_homing
+	# argument before probing vertical attenuation; a helper-only size would miss RED5.
+	var previous := 2.0
+	for dy in [0.0, 100.0, 250.0, 350.0, 378.0, 500.0]:
+		var profile := Geometry.shadow_step_hit_profile(Vector2(0.0, -dy), Vector2.ZERO, size, 1.48, 1.96, 10.0, 50.0, 0.4, 2.0)
+		var expected := maxf(0.0, 1.0 - dy / 378.0)
+		var actual: float = profile.center_t
+		_expect(is_equal_approx(actual, expected), "SW-E vertical strength dy=%.1f expected=%.6f actual=%.6f" % [dy, expected, actual])
+		_expect(actual >= 0.0 and actual <= 1.0 and actual <= previous, "SW-E strength bounded and monotonic")
+		previous = actual
+		print("[SW-E strength] observed_size=%s dy=%.1f center_t=%.6f" % [size, dy, actual])
+
 
 func _verify_real_reader() -> void:
 	var fixture := _fixture(Vector2(500.0, 700.0), 6.0)
