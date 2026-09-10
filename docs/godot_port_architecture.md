@@ -4984,6 +4984,35 @@ drawing, character-select prewarm polling, and the final scene change.
   narrow AudioServer and dependency-registry adapters required by the shared
   pause/settings overlay.
 
+MT-A boot/menu continuity reuses `loading_ink_haze_host.gd`: its single-use static
+handoff carries loading elapsed, the complete stall-absorbing visual clock, and
+resolved view size. Boot presents the final full-alpha frame before publishing
+and synchronously releasing its host. `main_menu_reveal_effect.gd` consumes the
+handoff, seeds a new instance of the same host, and fades its existing alpha to
+zero with the boot lightweight profile and the same live-viewport policy. It
+retains the reveal-finished/input-gate contract and releases the host on completion
+or tree exit; direct menu reentry consumes no stale transition. Its prewarm entry
+runs during boot loading, including the menu background and boot ink texture.
+MI-C/MI-D replaced the night-gate plate with the approved hanji ink plate.
+`tools/bake_main_menu_hwangyeokjeon_artwork.py` remains the canonical producer:
+it composes the accepted MI-B v3 paper and distant-ink layers with the authored
+ink cloud at the manifest's recorded target rect, then bakes both the textless
+and title-baked plates together with the moving ink mist. The manifest is
+schema 8 and records a sha256 for every input, so
+`main_menu_hwangyeokjeon_artwork_smoke.gd` compares the bake against the
+approved sources instead of a hardcoded plate identity.
+
+`main_menu_ambient_projection.gd` owns `GATE_LIGHT_ENABLED`, which defaults off.
+The retired gate-seam classifier accepted any bright low-chroma column, and a
+hanji plate satisfies that across the whole rect; left on, the bake produced a
+37x780 luminous column in the orb mask and the ambient breathed it every frame.
+One switch gates both classification and rendering, and
+`main_menu_ambient_mask_data_smoke.gd` asserts the baked orb mask is entirely
+off plus a shape check, because the mask pixel count grows rather than shrinks
+when the defect is present. The remaining ambient layers were re-judged for a
+light plate: neutral ink drift, dimmed specks, sepia paper edge, and ink mist.
+
+
 `boot_flow_scene.gd` keeps logo/loading/progress/navigation ownership and uses
 the same audio controller for early BGM preloading. Both boot and menu must
 drain any in-flight `character_select_prewarm.gd` threaded request before the

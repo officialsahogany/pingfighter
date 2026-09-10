@@ -11449,6 +11449,29 @@ This section is intentionally long; use search to find the nearest owner.
   character-select scene handoff. Focused owners provide clocks, prompt UI,
   audio lifetime, and settings services; the scene explicitly releases those
   short-lived owners during tree exit.
+- `scripts/core/loading_ink_haze_host.gd` / `scripts/ui/main_menu_reveal_effect.gd`
+  MT-A: the existing ink host owns a single-use static elapsed/visual-clock/view
+  handoff. Boot publishes only after its final rendered cover and destroys the
+  outgoing host before menu creation. The reveal owner seeds the same host class,
+  uses the boot lightweight/live-viewport profile, lowers existing fade alpha,
+  and preserves completion/input gating. Completion and exit free the new host;
+  direct reentry has no cream reveal or stale handoff. Menu reveal assets prewarm
+  during boot loading. Proof: `loading_ink_menu_handoff_smoke.gd` and
+  `tools/run_loading_ink_menu_vulkan_qa.ps1` (recorded and measurement-only runs).
+- `scripts/ui/main_menu_ambient_projection.gd`
+  MI-D: owns `GATE_LIGHT_ENABLED`, defaulting off, which gates gate-seam
+  classification and rendering together. The hanji plate satisfies the legacy
+  bright/low-chroma predicate across the whole rect, so the switch is the only
+  thing keeping a 37x780 luminous column out of the baked orb mask. Proof:
+  `main_menu_ambient_mask_data_smoke.gd` asserts an entirely-off orb mask and
+  its shape, since the pixel count rises when the defect is present.
+- `tools/bake_main_menu_hwangyeokjeon_artwork.py`
+  MI-C: canonical plate producer. Composes the approved MI-B v3 paper and
+  distant-ink layers with the authored ink cloud at the manifest target rect,
+  bakes the textless and title plates and the moving ink mist, and writes the
+  schema 8 manifest with a sha256 per input. Proof:
+  `main_menu_hwangyeokjeon_artwork_smoke.gd`.
+
 - `scripts/ui/main_menu_start_transition_state.gd`
   Owns the deterministic start-transition duration, elapsed clock, normalized
   progress, cancel/reset, and one-shot completion edge.
