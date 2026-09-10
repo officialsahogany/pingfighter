@@ -1,0 +1,1081 @@
+{
+  "base": "9c44dfecfe0371b95c9c9b77a077e996e1509f03",
+  "branch": "codex/autosave-s6-run-end-discard-20260911",
+  "production_gate": "RETURN_CANDIDATE_BASELINE_RED",
+  "temporary_support": {
+    "path": "godot/assets/ui/main_menu/main_menu_ink_cloud_mask.tres",
+    "evidence": "temporary_menu_dependency.tres.txt",
+    "removed_before_commit": true,
+    "basis": "tracked artwork manifest and bake_main_menu_hwangyeokjeon_artwork.py; no main-tree WIP copied"
+  },
+  "runs": [
+    {
+      "name": "s6_positive_off",
+      "log": "s6_0__47036.log",
+      "exit": 0,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_0__47036.log",
+      "original_sha256": "eef75ba81d74b30fd0cc084832e8fa7fd473b720fde99b8abe9ba57b3dcb82b2",
+      "evidence": "s6_positive_off.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 52,
+          "failures": [],
+          "ember": 0,
+          "reverse": "",
+          "pid": 3468,
+          "exit": 0,
+          "evidence": "s6_positive_off_read.log",
+          "original_sha256": "1663f2e2244cf4d5848f96885212ee5c4c3e8b494d5baf9111059a0ae1d0bf8c",
+          "sha256": "6660c8547f8abe7796f5faa187cd1eb6749c96d2e12f5e82c482cbac8272d3ed"
+        },
+        {
+          "mode": "write",
+          "assertions": 200,
+          "failures": [],
+          "ember": 0,
+          "reverse": "",
+          "pid": 22340,
+          "exit": 0,
+          "evidence": "s6_positive_off_write.log",
+          "original_sha256": "e543485fb583673beb855f5700109be3555b454a13d4a14d88c2043fb0290350",
+          "sha256": "6ef45f128c91d4d273d006c093351419eae219bfa80022b44ef3838039fbe33b"
+        }
+      ]
+    },
+    {
+      "name": "s6_positive_on",
+      "log": "s6_1__43612.log",
+      "exit": 0,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_1__43612.log",
+      "original_sha256": "49b2514ffebd65acbfb0744227917acc740dab70a9b56dd697c43cb1d5c997d2",
+      "evidence": "s6_positive_on.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 52,
+          "failures": [],
+          "ember": 1,
+          "reverse": "",
+          "pid": 38452,
+          "exit": 0,
+          "evidence": "s6_positive_on_read.log",
+          "original_sha256": "32491287225e3f35f03706b60f7f0f009b497cee8881234caff9b646c7d9a9fa",
+          "sha256": "2a82f9a9d1aa8c523abb2ea1ea4d2fc657fb3ae22858932156f4706dfe326d57"
+        },
+        {
+          "mode": "write",
+          "assertions": 200,
+          "failures": [],
+          "ember": 1,
+          "reverse": "",
+          "pid": 22848,
+          "exit": 0,
+          "evidence": "s6_positive_on_write.log",
+          "original_sha256": "2d97d2c6d72d0adeda77fabcdda78e5291b91b93a76c734be1ca5cb99f9f44a6",
+          "sha256": "995e8e7bf66ca64568922b5e8f1ff43837a03b9a2726683e4dfe72c5ca913648"
+        }
+      ]
+    },
+    {
+      "name": "s6_no_delete_off",
+      "log": "s6_0_no_delete_45072.log",
+      "exit": 1,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_0_no_delete_45072.log",
+      "original_sha256": "f0ece53e23553b7e7057a7592c0bffece75cd8912c764658bcaef90b14ddd5c7",
+      "evidence": "s6_no_delete_off.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 49,
+          "failures": [
+            "fresh-process confirmed slot absent: standard_clear",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button",
+            "fresh-process confirmed slot absent: defeat",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button",
+            "fresh-process confirmed slot absent: true_ending",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button",
+            "fresh-process confirmed slot absent: standard_descend",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button"
+          ],
+          "ember": 0,
+          "reverse": "no_delete",
+          "pid": 57284,
+          "exit": 1,
+          "evidence": "s6_no_delete_off_read.log",
+          "original_sha256": "a148e3f9d727cd61c0c355802bfbebb9aeb5b987b5cac7c7ddd017615c3dcfa1",
+          "sha256": "944dcc20700d4b48f51d83b6acbbe24c3b12ca3bd51b187556aa5281dc28d6a2"
+        },
+        {
+          "mode": "write",
+          "assertions": 126,
+          "failures": [
+            "confirmation never exits before durable barrier",
+            "settlement visible while delete pending",
+            "delete invalidates coalesced snapshot",
+            "confirmed run discarded: standard_clear",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write",
+            "confirmation never exits before durable barrier",
+            "settlement visible while delete pending",
+            "delete invalidates coalesced snapshot",
+            "confirmed run discarded: defeat",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write",
+            "confirmation never exits before durable barrier",
+            "settlement visible while delete pending",
+            "delete invalidates coalesced snapshot",
+            "confirmed run discarded: true_ending",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write",
+            "confirmation never exits before durable barrier",
+            "settlement visible while delete pending",
+            "delete invalidates coalesced snapshot",
+            "confirmed run discarded: standard_descend",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write"
+          ],
+          "ember": 0,
+          "reverse": "no_delete",
+          "pid": 17220,
+          "exit": 1,
+          "evidence": "s6_no_delete_off_write.log",
+          "original_sha256": "176f9c41c3961742b5a61dcf3a6785692c9cc54ef28ebab9f16b7354f5c229ff",
+          "sha256": "81daa1be7ba3e7c1d883cb3962b39526c86d81df7e7df94cf4a52fa2d0f6e78a"
+        }
+      ]
+    },
+    {
+      "name": "s6_no_delete_on",
+      "log": "s6_1_no_delete_22356.log",
+      "exit": 1,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_1_no_delete_22356.log",
+      "original_sha256": "332825f341fb77167df997e425b9662c7c4d41af3bf664e4107bbaa32357d369",
+      "evidence": "s6_no_delete_on.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 49,
+          "failures": [
+            "fresh-process confirmed slot absent: standard_clear",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button",
+            "fresh-process confirmed slot absent: defeat",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button",
+            "fresh-process confirmed slot absent: true_ending",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button",
+            "fresh-process confirmed slot absent: standard_descend",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button"
+          ],
+          "ember": 1,
+          "reverse": "no_delete",
+          "pid": 26732,
+          "exit": 1,
+          "evidence": "s6_no_delete_on_read.log",
+          "original_sha256": "8ee0b6eea2658d8c6ea3d5a2e585963b1e3471f6555b39bc44e0b6565e12c53f",
+          "sha256": "1b79eecf38df76e56ea886f14307292780557ebe0bc5f051bdd093f48597c7f3"
+        },
+        {
+          "mode": "write",
+          "assertions": 126,
+          "failures": [
+            "confirmation never exits before durable barrier",
+            "settlement visible while delete pending",
+            "delete invalidates coalesced snapshot",
+            "confirmed run discarded: standard_clear",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write",
+            "confirmation never exits before durable barrier",
+            "settlement visible while delete pending",
+            "delete invalidates coalesced snapshot",
+            "confirmed run discarded: defeat",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write",
+            "confirmation never exits before durable barrier",
+            "settlement visible while delete pending",
+            "delete invalidates coalesced snapshot",
+            "confirmed run discarded: true_ending",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write",
+            "confirmation never exits before durable barrier",
+            "settlement visible while delete pending",
+            "delete invalidates coalesced snapshot",
+            "confirmed run discarded: standard_descend",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write"
+          ],
+          "ember": 1,
+          "reverse": "no_delete",
+          "pid": 50700,
+          "exit": 1,
+          "evidence": "s6_no_delete_on_write.log",
+          "original_sha256": "7d6eba0b2b0770e10790ca09cef7307244bb44e29bcdf021f7eff1a633438074",
+          "sha256": "c09f17443078ac0ef4da2b492f1d2ad2d15bfe903d8e850d5f6c41ee806342f1"
+        }
+      ]
+    },
+    {
+      "name": "s6_defeat_only_off",
+      "log": "s6_0_defeat_only_50532.log",
+      "exit": 1,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_0_defeat_only_50532.log",
+      "original_sha256": "adf124b823f0f90f9a54df6f42c84b6f4d19eb51c43705588a8f520075ef69f9",
+      "evidence": "s6_defeat_only_off.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 49,
+          "failures": [
+            "fresh-process confirmed slot absent: standard_clear",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button",
+            "fresh-process confirmed slot absent: true_ending",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button",
+            "fresh-process confirmed slot absent: standard_descend",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button"
+          ],
+          "ember": 0,
+          "reverse": "defeat_only",
+          "pid": 35712,
+          "exit": 1,
+          "evidence": "s6_defeat_only_off_read.log",
+          "original_sha256": "fe130b959bc80704d001dc5ddaa44e5af2c52f83a4afedf62ca2b64cca0ed82d",
+          "sha256": "6bab200eb60d03f6e69eced2f179b756de20ff43e1c577867815b8b5d38f4743"
+        },
+        {
+          "mode": "write",
+          "assertions": 126,
+          "failures": [
+            "confirmation never exits before durable barrier",
+            "settlement visible while delete pending",
+            "delete invalidates coalesced snapshot",
+            "confirmed run discarded: standard_clear",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write",
+            "confirmation never exits before durable barrier",
+            "settlement visible while delete pending",
+            "delete invalidates coalesced snapshot",
+            "confirmed run discarded: true_ending",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write",
+            "confirmation never exits before durable barrier",
+            "settlement visible while delete pending",
+            "delete invalidates coalesced snapshot",
+            "confirmed run discarded: standard_descend",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write"
+          ],
+          "ember": 0,
+          "reverse": "defeat_only",
+          "pid": 2504,
+          "exit": 1,
+          "evidence": "s6_defeat_only_off_write.log",
+          "original_sha256": "c6355ba70a27e33be2dec94fbc3f7ba9f1f93486de076249cd337e8827b36757",
+          "sha256": "43afe18a33dd456b9ff6b4bf1919574f999813c40fc0c47d4e70df6242c649cd"
+        }
+      ]
+    },
+    {
+      "name": "s6_defeat_only_on",
+      "log": "s6_1_defeat_only_420.log",
+      "exit": 1,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_1_defeat_only_420.log",
+      "original_sha256": "4cff6dfaeabc02ece4886c0080197ed1eef490abe9118a72633611cda7ce9986",
+      "evidence": "s6_defeat_only_on.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 49,
+          "failures": [
+            "fresh-process confirmed slot absent: standard_clear",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button",
+            "fresh-process confirmed slot absent: true_ending",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button",
+            "fresh-process confirmed slot absent: standard_descend",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button"
+          ],
+          "ember": 1,
+          "reverse": "defeat_only",
+          "pid": 15784,
+          "exit": 1,
+          "evidence": "s6_defeat_only_on_read.log",
+          "original_sha256": "94337f62c5d5aab16c040aef34979fd32698ffa1ece7df82c53e4e581010e5e9",
+          "sha256": "3ebe26f4e3aa170797f1617de177eb755684c2b957c958fdfe76312b9e59e9dc"
+        },
+        {
+          "mode": "write",
+          "assertions": 126,
+          "failures": [
+            "confirmation never exits before durable barrier",
+            "settlement visible while delete pending",
+            "delete invalidates coalesced snapshot",
+            "confirmed run discarded: standard_clear",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write",
+            "confirmation never exits before durable barrier",
+            "settlement visible while delete pending",
+            "delete invalidates coalesced snapshot",
+            "confirmed run discarded: true_ending",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write",
+            "confirmation never exits before durable barrier",
+            "settlement visible while delete pending",
+            "delete invalidates coalesced snapshot",
+            "confirmed run discarded: standard_descend",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write"
+          ],
+          "ember": 1,
+          "reverse": "defeat_only",
+          "pid": 41508,
+          "exit": 1,
+          "evidence": "s6_defeat_only_on_write.log",
+          "original_sha256": "1aacac851da2e00bc197f4956a6dea759a3f9276e79e22cf9defb40d17b8aea3",
+          "sha256": "3454dbbdba52e47bd7748cafe0fe468bb3af1e1b5e41c25f56d098cb6b6b0d0b"
+        }
+      ]
+    },
+    {
+      "name": "s6_early_off",
+      "log": "s6_0_early_41780.log",
+      "exit": 1,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_0_early_41780.log",
+      "original_sha256": "6c8d67e60fc6a9a27a6d41569ff1f08cdfc63eff8fb5d17c609b4a400a2fb5b6",
+      "evidence": "s6_early_off.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 36,
+          "failures": [
+            "fresh-process permanent data unchanged: standard_clear",
+            "fresh-process unconfirmed slot available: standard_clear",
+            "fresh-process permanent data unchanged: defeat",
+            "fresh-process unconfirmed slot available: defeat",
+            "fresh-process permanent data unchanged: true_ending",
+            "fresh-process unconfirmed slot available: true_ending",
+            "fresh-process permanent data unchanged: standard_descend",
+            "fresh-process unconfirmed slot available: standard_descend"
+          ],
+          "ember": 0,
+          "reverse": "early",
+          "pid": 18912,
+          "exit": 1,
+          "evidence": "s6_early_off_read.log",
+          "original_sha256": "8cc6fb1162d66d57eac8c02878f8affac1f118927e1cd66ae5ddb2d543379706",
+          "sha256": "d32232684c47ce86e5d76bf39eea8b75a50993ec851fb604ea5cf194bf6f1884"
+        },
+        {
+          "mode": "write",
+          "assertions": 50,
+          "failures": [
+            "unconfirmed settlement remains: standard_clear",
+            "unconfirmed settlement remains: defeat",
+            "unconfirmed settlement remains: true_ending",
+            "unconfirmed settlement remains: standard_descend"
+          ],
+          "ember": 0,
+          "reverse": "early",
+          "pid": 33424,
+          "exit": 1,
+          "evidence": "s6_early_off_write.log",
+          "original_sha256": "d1de2c31e849fd2c4501fc0a53a50bebafedfba30495ee6d7f352885ed76aac0",
+          "sha256": "7e8025e05f1bab47d6cc7aea4302adc32125c50cd2d725d21aed29ed6b586986"
+        }
+      ]
+    },
+    {
+      "name": "s6_early_on",
+      "log": "s6_1_early_11232.log",
+      "exit": 1,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_1_early_11232.log",
+      "original_sha256": "fe196009e4f5274d73617f6d4415d967733f54bb0c854fd61444825817fe3e79",
+      "evidence": "s6_early_on.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 36,
+          "failures": [
+            "fresh-process permanent data unchanged: standard_clear",
+            "fresh-process unconfirmed slot available: standard_clear",
+            "fresh-process permanent data unchanged: defeat",
+            "fresh-process unconfirmed slot available: defeat",
+            "fresh-process permanent data unchanged: true_ending",
+            "fresh-process unconfirmed slot available: true_ending",
+            "fresh-process permanent data unchanged: standard_descend",
+            "fresh-process unconfirmed slot available: standard_descend"
+          ],
+          "ember": 1,
+          "reverse": "early",
+          "pid": 824,
+          "exit": 1,
+          "evidence": "s6_early_on_read.log",
+          "original_sha256": "24571a33b4b63c375b01c6a5888e9d7f1b60a337890927c3039c445f59b4d8d6",
+          "sha256": "f42a887bb06919e1dae2cb9c8a0128f278b4860e3a006d8371b7f1781d063647"
+        },
+        {
+          "mode": "write",
+          "assertions": 50,
+          "failures": [
+            "unconfirmed settlement remains: standard_clear",
+            "unconfirmed settlement remains: defeat",
+            "unconfirmed settlement remains: true_ending",
+            "unconfirmed settlement remains: standard_descend"
+          ],
+          "ember": 1,
+          "reverse": "early",
+          "pid": 34652,
+          "exit": 1,
+          "evidence": "s6_early_on_write.log",
+          "original_sha256": "d8014cb41a9e476c9ea0517c114d55d394dfe037bf08271effd21db1e0095b04",
+          "sha256": "100ef81b951d5dbb615262ad55fe7a9472b608e742ac0fabdafb8f33f21d1e2e"
+        }
+      ]
+    },
+    {
+      "name": "s6_barrier_off",
+      "log": "s6_0_barrier_27024.log",
+      "exit": 1,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_0_barrier_27024.log",
+      "original_sha256": "8142cd09e1f439b1f901e98daeca6b51219c09376dde6138a6d274299cb58d68",
+      "evidence": "s6_barrier_off.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 49,
+          "failures": [
+            "fresh-process confirmed slot absent: standard_clear",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button",
+            "fresh-process confirmed slot absent: defeat",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button",
+            "fresh-process confirmed slot absent: true_ending",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button",
+            "fresh-process confirmed slot absent: standard_descend",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button"
+          ],
+          "ember": 0,
+          "reverse": "barrier",
+          "pid": 28728,
+          "exit": 1,
+          "evidence": "s6_barrier_off_read.log",
+          "original_sha256": "3213e3d06d4aafdb4f37c9068bd9ab49f98743154511a12fc39d238e363b5be0",
+          "sha256": "7f37a103d137038e50aba3c2d0e117d5c7a26f847f4ac29740919c2c1482fee4"
+        },
+        {
+          "mode": "write",
+          "assertions": 126,
+          "failures": [
+            "confirmed run discarded: standard_clear",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write",
+            "confirmed run discarded: defeat",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write",
+            "confirmed run discarded: true_ending",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write",
+            "confirmed run discarded: standard_descend",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write"
+          ],
+          "ember": 0,
+          "reverse": "barrier",
+          "pid": 35784,
+          "exit": 1,
+          "evidence": "s6_barrier_off_write.log",
+          "original_sha256": "5adaa712700f9c01fab598e04ccb328cb6845feff40415137e296b699dcd96de",
+          "sha256": "7373bdc16f1044f4594f5cbbcdf9ba9f96188ff4c2d05aba7f68dae9c3875673"
+        }
+      ]
+    },
+    {
+      "name": "s6_barrier_on",
+      "log": "s6_1_barrier_50748.log",
+      "exit": 1,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_1_barrier_50748.log",
+      "original_sha256": "e1ad00dc2bb3d612277360450a5c29ec99355302aefb783c8aa1befd5c105b68",
+      "evidence": "s6_barrier_on.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 49,
+          "failures": [
+            "fresh-process confirmed slot absent: standard_clear",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button",
+            "fresh-process confirmed slot absent: defeat",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button",
+            "fresh-process confirmed slot absent: true_ending",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button",
+            "fresh-process confirmed slot absent: standard_descend",
+            "menu entry has no confirmed run",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "no separate abandon-existing-run button"
+          ],
+          "ember": 1,
+          "reverse": "barrier",
+          "pid": 51172,
+          "exit": 1,
+          "evidence": "s6_barrier_on_read.log",
+          "original_sha256": "50889d6350d0f91f1b68d5fc9eafd5ad1684b3ec4bfa7bb93bdb029b2538395d",
+          "sha256": "23caced7705071f55b323b536d114d60c13eeba0fbd5510e10b12f4e5d0fdb1c"
+        },
+        {
+          "mode": "write",
+          "assertions": 126,
+          "failures": [
+            "confirmed run discarded: standard_clear",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write",
+            "confirmed run discarded: defeat",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write",
+            "confirmed run discarded: true_ending",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write",
+            "confirmed run discarded: standard_descend",
+            "late stale writer cannot revive confirmed run",
+            "no resurrection after late write"
+          ],
+          "ember": 1,
+          "reverse": "barrier",
+          "pid": 46812,
+          "exit": 1,
+          "evidence": "s6_barrier_on_write.log",
+          "original_sha256": "e4ffcc0582f102d247d87c2d5e6bda6ca1696a07cf2c22bb5dbb0a5664d17eb9",
+          "sha256": "9c3f7253621d2b77519f6c73d9e70e1e228bb9ce492c9508d1de5dc4fb414129"
+        }
+      ]
+    },
+    {
+      "name": "s6_permanent_off",
+      "log": "s6_0_permanent_740.log",
+      "exit": 1,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_0_permanent_740.log",
+      "original_sha256": "5ded3193e74bae2e534be20146d2d10348c613295223c1629c72e49ade2be28d",
+      "evidence": "s6_permanent_off.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 49,
+          "failures": [
+            "fresh-process permanent data unchanged: standard_clear",
+            "fresh-process permanent data unchanged: defeat",
+            "fresh-process permanent data unchanged: true_ending",
+            "fresh-process permanent data unchanged: standard_descend"
+          ],
+          "ember": 0,
+          "reverse": "permanent",
+          "pid": 41248,
+          "exit": 1,
+          "evidence": "s6_permanent_off_read.log",
+          "original_sha256": "7b6b9b501dc1f3d567a3232aa6ad84e2191dc0da8fa6e968c2a4df52979a1c31",
+          "sha256": "2f29a50549ea1f9716b65e5c2c0c2d25a4814a855a27452e49f910c965f42a94"
+        },
+        {
+          "mode": "write",
+          "assertions": 126,
+          "failures": [
+            "all permanent data unchanged across discard",
+            "all permanent data unchanged across discard",
+            "all permanent data unchanged across discard",
+            "all permanent data unchanged across discard"
+          ],
+          "ember": 0,
+          "reverse": "permanent",
+          "pid": 46976,
+          "exit": 1,
+          "evidence": "s6_permanent_off_write.log",
+          "original_sha256": "7ffc72a36181d847d63d416f6139de2d8f7d391853bf600c8088079d5c9fbc6d",
+          "sha256": "523979e23f13fe389963ae7f370efae35bdbad2b9ad71a3e0d08038a7f88314b"
+        }
+      ]
+    },
+    {
+      "name": "s6_permanent_on",
+      "log": "s6_1_permanent_49696.log",
+      "exit": 1,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_1_permanent_49696.log",
+      "original_sha256": "2fba7cb97067fd3210782eafccbedd28c0c686e01f81177cfae64a316e58f870",
+      "evidence": "s6_permanent_on.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 49,
+          "failures": [
+            "fresh-process permanent data unchanged: standard_clear",
+            "fresh-process permanent data unchanged: defeat",
+            "fresh-process permanent data unchanged: true_ending",
+            "fresh-process permanent data unchanged: standard_descend"
+          ],
+          "ember": 1,
+          "reverse": "permanent",
+          "pid": 34512,
+          "exit": 1,
+          "evidence": "s6_permanent_on_read.log",
+          "original_sha256": "ae879bed140f75eea9c262b8519041323154854ca7d5c57b201bbf626fe0f44b",
+          "sha256": "470bdfb6f17b75363ee7e0fbc7cdb48abafe440a3e0ea28b356fc3990663cabc"
+        },
+        {
+          "mode": "write",
+          "assertions": 126,
+          "failures": [
+            "all permanent data unchanged across discard",
+            "all permanent data unchanged across discard",
+            "all permanent data unchanged across discard",
+            "all permanent data unchanged across discard"
+          ],
+          "ember": 1,
+          "reverse": "permanent",
+          "pid": 28648,
+          "exit": 1,
+          "evidence": "s6_permanent_on_write.log",
+          "original_sha256": "df374e8ca26149f062f696a35e99d4dce7a0c548d61f321c0c23025810d7c8fc",
+          "sha256": "1f5b342974e671b5ee4cf0c974cd9fc0b670b401bcf1b58089d3f129ad2f1ef5"
+        }
+      ]
+    },
+    {
+      "name": "s6_order_off",
+      "log": "s6_0_order_54392.log",
+      "exit": 1,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_0_order_54392.log",
+      "original_sha256": "b2fb4f583fa903cb58fe4b767bb0ac74597f4d27ca00890622a1f4d4502292e8",
+      "evidence": "s6_order_off.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 49,
+          "failures": [
+            "fresh-process permanent data unchanged: standard_clear",
+            "fresh-process permanent data unchanged: defeat",
+            "fresh-process permanent data unchanged: true_ending",
+            "fresh-process permanent data unchanged: standard_descend"
+          ],
+          "ember": 0,
+          "reverse": "order",
+          "pid": 55684,
+          "exit": 1,
+          "evidence": "s6_order_off_read.log",
+          "original_sha256": "66a6d627c761863dbce0e878bbbf10e1ae44adf564fd3c08373a3c939f0f206c",
+          "sha256": "60720005e4b42970c40a509c3e33742e922e40e346c424bf46408f54aaad1f33"
+        },
+        {
+          "mode": "write",
+          "assertions": 126,
+          "failures": [
+            "records durable before confirmation and equal displayed gains",
+            "floor record already committed",
+            "clear recorded before discard",
+            "all permanent data unchanged across discard",
+            "records durable before confirmation and equal displayed gains",
+            "floor record already committed",
+            "all permanent data unchanged across discard",
+            "records durable before confirmation and equal displayed gains",
+            "floor record already committed",
+            "clear recorded before discard",
+            "true clear recorded before discard",
+            "all permanent data unchanged across discard",
+            "records durable before confirmation and equal displayed gains",
+            "floor record already committed",
+            "clear recorded before discard",
+            "all permanent data unchanged across discard"
+          ],
+          "ember": 0,
+          "reverse": "order",
+          "pid": 13176,
+          "exit": 1,
+          "evidence": "s6_order_off_write.log",
+          "original_sha256": "0e8a8cca893f448b9ae92693b1cba90582201f0de6fa32bf7732a4ac9f1ecf96",
+          "sha256": "95664f409d379b12237bc8694745c903c97ff23073e610f042a10757e478eb6c"
+        }
+      ]
+    },
+    {
+      "name": "s6_order_on",
+      "log": "s6_1_order_52368.log",
+      "exit": 1,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_1_order_52368.log",
+      "original_sha256": "c0fedd6903c41366b26fce2447bd6abd9f82b394c101d447b86641db2bffdb24",
+      "evidence": "s6_order_on.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 49,
+          "failures": [
+            "fresh-process permanent data unchanged: standard_clear",
+            "fresh-process permanent data unchanged: defeat",
+            "fresh-process permanent data unchanged: true_ending",
+            "fresh-process permanent data unchanged: standard_descend"
+          ],
+          "ember": 1,
+          "reverse": "order",
+          "pid": 26032,
+          "exit": 1,
+          "evidence": "s6_order_on_read.log",
+          "original_sha256": "c432953a9045e1a3e69bf4990a5273aa45a548ccc4e9c3f8fb5e70706e68e477",
+          "sha256": "9cfc3d8bab1c4c6a9dbcbd22ff6c67d63c0dce076f555b6523ea995ac90ed5e0"
+        },
+        {
+          "mode": "write",
+          "assertions": 126,
+          "failures": [
+            "records durable before confirmation and equal displayed gains",
+            "floor record already committed",
+            "clear recorded before discard",
+            "all permanent data unchanged across discard",
+            "records durable before confirmation and equal displayed gains",
+            "floor record already committed",
+            "all permanent data unchanged across discard",
+            "records durable before confirmation and equal displayed gains",
+            "floor record already committed",
+            "clear recorded before discard",
+            "true clear recorded before discard",
+            "all permanent data unchanged across discard",
+            "records durable before confirmation and equal displayed gains",
+            "floor record already committed",
+            "clear recorded before discard",
+            "all permanent data unchanged across discard"
+          ],
+          "ember": 1,
+          "reverse": "order",
+          "pid": 48192,
+          "exit": 1,
+          "evidence": "s6_order_on_write.log",
+          "original_sha256": "8ace2df4af190cdf29c3ce232b7b860f6ddc25a48a317b033ab87a6ad3a72195",
+          "sha256": "37eec9ac1d71a2a96b74b73a5b29594c7e54ab8e3e538780bcd981aabc459614"
+        }
+      ]
+    },
+    {
+      "name": "s6_menu_off",
+      "log": "s6_0_menu_22688.log",
+      "exit": 1,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_0_menu_22688.log",
+      "original_sha256": "b6230228eea2670b2f1d3b6c8a0a9bdae5b503bdb957b17cdf4f793e74b4223a",
+      "evidence": "s6_menu_off.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 49,
+          "failures": [
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry"
+          ],
+          "ember": 0,
+          "reverse": "menu",
+          "pid": 41360,
+          "exit": 1,
+          "evidence": "s6_menu_off_read.log",
+          "original_sha256": "5e68c362490609aa8ca6194f8443b45be1885667a015c95c1d433e4a963eedb1",
+          "sha256": "4b3622f01ede79607b9fb615e0e03d89c360639a4f9db5bbdf7df649d2c8b234"
+        },
+        {
+          "mode": "write",
+          "assertions": 126,
+          "failures": [],
+          "ember": 0,
+          "reverse": "menu",
+          "pid": 56232,
+          "exit": 0,
+          "evidence": "s6_menu_off_write.log",
+          "original_sha256": "9d6cf57e89c020785ee6b07689b7a252e735664dd81b2c1e7e3665bdecb5b97d",
+          "sha256": "1ec1f184e588fba31e1be7a967600e7ef7cde7d8d8ec0c00633dbb64b1cfbfb2"
+        }
+      ]
+    },
+    {
+      "name": "s6_menu_on",
+      "log": "s6_1_menu_25248.log",
+      "exit": 1,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_1_menu_25248.log",
+      "original_sha256": "bc9ed6523348cd041e0a94ca3341a161b19416acf834c0264750b231d3b9c541",
+      "evidence": "s6_menu_on.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 49,
+          "failures": [
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry",
+            "Continue absent after discard",
+            "drawn label offers the production fresh-start entry"
+          ],
+          "ember": 1,
+          "reverse": "menu",
+          "pid": 26688,
+          "exit": 1,
+          "evidence": "s6_menu_on_read.log",
+          "original_sha256": "5fd6f371696a63668b47728ea68e90e2ff163a69cbc566c484ae6680803bb1f2",
+          "sha256": "49ed67bef9146d79f4c1c816c44de31c08c8927307e8963380fbfc95f3a5fbc8"
+        },
+        {
+          "mode": "write",
+          "assertions": 126,
+          "failures": [],
+          "ember": 1,
+          "reverse": "menu",
+          "pid": 9196,
+          "exit": 0,
+          "evidence": "s6_menu_on_write.log",
+          "original_sha256": "3834b0b95cc9ccceb396805f4a4dcfcdcb3765606e6b7d2bd7823ec0c6cd50d1",
+          "sha256": "7f5fa02911c698296a652408b1df4633874338b1dedd44da8e95343e3a2e7a24"
+        }
+      ]
+    },
+    {
+      "name": "s6_new_journey_off",
+      "log": "s6_0_new_journey_31028.log",
+      "exit": 1,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_0_new_journey_31028.log",
+      "original_sha256": "47b2dd44be8d9bb40b5e9e6f9a2bd239e0ac1c1dba366162ad655ca8bd22f1f3",
+      "evidence": "s6_new_journey_off.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 49,
+          "failures": [
+            "S4 new journey still deletes before transition"
+          ],
+          "ember": 0,
+          "reverse": "new_journey",
+          "pid": 3180,
+          "exit": 1,
+          "evidence": "s6_new_journey_off_read.log",
+          "original_sha256": "5134f82dcdd756b2d35ac8f7281f4c898c801521144e99273875895903cc84a5",
+          "sha256": "8896c5d5e1abf8c1981fc749db359fddfe24752501e89f8c83585884d459ea58"
+        },
+        {
+          "mode": "write",
+          "assertions": 126,
+          "failures": [],
+          "ember": 0,
+          "reverse": "new_journey",
+          "pid": 54252,
+          "exit": 0,
+          "evidence": "s6_new_journey_off_write.log",
+          "original_sha256": "9d33e64f38313165e2076756d8258b0d999a45807359118164550dff0a96bf22",
+          "sha256": "721c8a8ecc759d9df3b7ec479e9effd92c8ed4435432c973adac160b06297106"
+        }
+      ]
+    },
+    {
+      "name": "s6_new_journey_on",
+      "log": "s6_1_new_journey_11676.log",
+      "exit": 1,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\s6_1_new_journey_11676.log",
+      "original_sha256": "5e2cd17fc5419c9e7d8815406fa01831dd455f32adc537a943fbd81ff9c996d4",
+      "evidence": "s6_new_journey_on.log",
+      "children": [
+        {
+          "mode": "read",
+          "assertions": 49,
+          "failures": [
+            "S4 new journey still deletes before transition"
+          ],
+          "ember": 1,
+          "reverse": "new_journey",
+          "pid": 56484,
+          "exit": 1,
+          "evidence": "s6_new_journey_on_read.log",
+          "original_sha256": "d5f1dee4cb18e6026579f831b2bd6f8a0d6bb818432a674e5df36baee29f8e04",
+          "sha256": "56a91287c3e5a8206d4acde5595dc10c146ffaa68ff065aa34710aafdd8697df"
+        },
+        {
+          "mode": "write",
+          "assertions": 126,
+          "failures": [],
+          "ember": 1,
+          "reverse": "new_journey",
+          "pid": 10088,
+          "exit": 0,
+          "evidence": "s6_new_journey_on_write.log",
+          "original_sha256": "827425396180c65295f8c8cbe6d8f57ddbdc0bedc1e9b55fdbf2cc81efd1c615",
+          "sha256": "6846848421dd93f2e5a2fd3222e8771b8e41456a2cbe41cd6c6dd8aa20d356a1"
+        }
+      ]
+    },
+    {
+      "name": "resume_off",
+      "log": "resume_0__31572.log",
+      "exit": 0,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\resume_0__31572.log",
+      "original_sha256": "991158ca9419c22486b00a75176a2ed847365697576e475d87bbc34d3500767b",
+      "evidence": "resume_off.log"
+    },
+    {
+      "name": "resume_on",
+      "log": "resume_1__13588.log",
+      "exit": 0,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\resume_1__13588.log",
+      "original_sha256": "737755872df53f54087c54ced6a470f36a1a9b2812165753e5c4559c8dd0b6bf",
+      "evidence": "resume_on.log"
+    },
+    {
+      "name": "vulkan",
+      "log": "vulkan_0__8132.log",
+      "exit": 0,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\vulkan_0__8132.log",
+      "original_sha256": "eb23266d9933046c544e3b2534ee021850956b44791654214e6bd987cf2ef67d",
+      "evidence": "vulkan.log"
+    },
+    {
+      "name": "regression_before_s4_fixture_update",
+      "log": "regression_0__28904.log",
+      "exit": 1,
+      "temporary_menu_support": true,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\regression_0__28904.log",
+      "original_sha256": "ee7a0bf8de4a80551797db71d471e05cbefac54e1799d11ffe779d04a016d5e2",
+      "evidence": "regression_before_s4_fixture_update.log"
+    },
+    {
+      "name": "harness_baseline",
+      "log": "harness.log",
+      "exit": 1,
+      "temporary_menu_support": false,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\harness.log",
+      "original_sha256": "abc9d3b0f02f32128e37b362aa825b783593ceb9e4a0583a33c727c95ad906ab",
+      "evidence": "harness_baseline.log"
+    },
+    {
+      "name": "headless_candidate_baseline",
+      "log": "load_0__27600.log",
+      "exit": 1,
+      "excerpt": true,
+      "temporary_menu_support": false,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\load_0__27600.log",
+      "original_sha256": "1499f1e115c4a8b6758c1cf6830ac86f690ecbb37cc3857ad0bac470ebaf71e8",
+      "evidence": "headless_candidate_baseline.log"
+    },
+    {
+      "name": "warning_candidate",
+      "log": "warning_0__45488.log",
+      "exit": 0,
+      "temporary_menu_support": false,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s6_9c44dfecf\\.tmp\\s6_validation\\warning_0__45488.log",
+      "original_sha256": "66ac0ef0a635f9d5717433f8a63fd8d67948d6908ba8234a3a09cfccd61faac9",
+      "evidence": "warning_candidate.log"
+    }
+  ],
+  "captures": [
+    {
+      "path": "post_discard_main_menu.png",
+      "sha256": "868c2f7a17a15874890408aa379a7e54dd5e992bb65b6538c6a8c0d308774c77",
+      "bytes": 2199112,
+      "resolution": [
+        2020,
+        1246
+      ]
+    },
+    {
+      "path": "settlement_delete_failed.png",
+      "sha256": "3b97dbf869fb90218538fc22c13ae599ba1bf5112b6182d3e45686babb821645",
+      "bytes": 43255,
+      "resolution": [
+        2020,
+        1246
+      ]
+    },
+    {
+      "path": "settlement_unconfirmed.png",
+      "sha256": "c43fd08e6970e554bcb1d3c017166446b0e6c6304093e9a1bcdcff257157b13b",
+      "bytes": 39961,
+      "resolution": [
+        2020,
+        1246
+      ]
+    }
+  ],
+  "log_normalization": "UTF-8; normalized line endings and trailing whitespace; original source SHA-256 retained"
+}

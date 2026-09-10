@@ -1,0 +1,12 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=76084
+TOWER_SAVE_DURABLE request=2 generation=2 worker_usec=33005
+TOWER_SAVE_DURABLE request=3 generation=1 worker_usec=80662
+TOWER_SAVE_DURABLE request=4 generation=2 worker_usec=34163
+TOWER_SAVE_DURABLE request=5 generation=1 worker_usec=75169
+TOWER_SAVE_DURABLE request=6 generation=2 worker_usec=36440
+TOWER_SAVE_DURABLE request=7 generation=1 worker_usec=73392
+TOWER_SAVE_DURABLE request=8 generation=2 worker_usec=32894
+S6_CHECKS mode=write assertions=50 failures=["unconfirmed settlement remains: standard_clear","unconfirmed settlement remains: defeat","unconfirmed settlement remains: true_ending","unconfirmed settlement remains: standard_descend"] ember=0 reverse=early
+S6_CHILD_DONE mode=write failures=4

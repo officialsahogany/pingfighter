@@ -1,0 +1,54 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=80860
+TOWER_SAVE_DURABLE request=2 generation=2 worker_usec=322743
+TOWER_SAVE_DURABLE request=4 generation=3 worker_usec=246624
+TOWER_RUN_END_DISCARD durable=true run_id=s6-standard_clear
+TOWER_SAVE_FAILURE reason=run_deleted error=30 generation=3 dirty=true
+S6_SEAL kind=standard_clear assertions=28 failures=0 records_before_discard=true
+TOWER_SAVE_DURABLE request=5 generation=1 worker_usec=72430
+TOWER_SAVE_DURABLE request=6 generation=2 worker_usec=303537
+TOWER_SAVE_DURABLE request=8 generation=3 worker_usec=226682
+TOWER_RUN_END_DISCARD durable=true run_id=s6-defeat
+TOWER_SAVE_FAILURE reason=run_deleted error=30 generation=3 dirty=true
+S6_SEAL kind=defeat assertions=27 failures=0 records_before_discard=true
+TOWER_SAVE_DURABLE request=9 generation=1 worker_usec=68560
+TOWER_SAVE_DURABLE request=10 generation=2 worker_usec=311036
+TOWER_SAVE_DURABLE request=12 generation=3 worker_usec=241119
+TOWER_RUN_END_DISCARD durable=true run_id=s6-true_ending
+TOWER_SAVE_FAILURE reason=run_deleted error=30 generation=3 dirty=true
+S6_SEAL kind=true_ending assertions=38 failures=0 records_before_discard=true
+TOWER_SAVE_DURABLE request=13 generation=1 worker_usec=67365
+TOWER_SAVE_DURABLE request=14 generation=2 worker_usec=301777
+TOWER_SAVE_DURABLE request=16 generation=3 worker_usec=234189
+TOWER_RUN_END_DISCARD durable=true run_id=s6-standard_descend
+TOWER_SAVE_FAILURE reason=run_deleted error=30 generation=3 dirty=true
+S6_SEAL kind=standard_descend assertions=30 failures=0 records_before_discard=true
+TOWER_SAVE_DURABLE request=17 generation=1 worker_usec=260340
+TOWER_SAVE_DURABLE request=19 generation=2 worker_usec=218881
+TOWER_RUN_END_DISCARD durable=true run_id=s6-entry_pending_standard_clear
+S6_ENTRY_WORKER kind=standard_clear actual_entry_autosave=true discarded=true
+TOWER_SAVE_DURABLE request=20 generation=1 worker_usec=260940
+TOWER_SAVE_DURABLE request=22 generation=2 worker_usec=217651
+TOWER_RUN_END_DISCARD durable=true run_id=s6-entry_pending_defeat
+S6_ENTRY_WORKER kind=defeat actual_entry_autosave=true discarded=true
+TOWER_SAVE_DURABLE request=23 generation=1 worker_usec=265006
+TOWER_SAVE_DURABLE request=25 generation=2 worker_usec=213138
+TOWER_RUN_END_DISCARD durable=true run_id=s6-entry_pending_true_ending
+S6_ENTRY_WORKER kind=true_ending actual_entry_autosave=true discarded=true
+TOWER_SAVE_DURABLE request=26 generation=1 worker_usec=72380
+TOWER_SAVE_ASYNC_FAILURE reason=prepare_worker error=13 generation=1 dirty=true
+TOWER_RUN_END_DISCARD durable=false reason=prepare_worker retry_on_confirm=true
+TOWER_SAVE_DURABLE request=27 generation=2 worker_usec=24995
+TOWER_RUN_END_DISCARD durable=true run_id=s6-failure
+TOWER_SAVE_DURABLE request=28 generation=1 worker_usec=71346
+TOWER_RUN_END_DISCARD durable=false reason=delete_timeout retry_on_confirm=true
+TOWER_SAVE_DURABLE request=29 generation=2 worker_usec=215437
+TOWER_RUN_END_DISCARD durable=true run_id=s6-timeout
+S6_FAILURE_POLICY retry=true bounded_wait=true false_success=false
+TOWER_SAVE_DURABLE request=30 generation=1 worker_usec=72925
+TOWER_SAVE_DURABLE request=31 generation=2 worker_usec=219299
+TOWER_RUN_END_DISCARD durable=true run_id=s6-reset_pending
+S6_RESET_PENDING old_completion_cannot_finish_new_run=true
+S6_CHECKS mode=write assertions=200 failures=[] ember=0 reverse=
+S6_CHILD_DONE mode=write failures=0

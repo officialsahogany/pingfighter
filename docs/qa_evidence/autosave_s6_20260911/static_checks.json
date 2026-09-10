@@ -1,0 +1,25 @@
+{
+  "direct_reference_count": 62,
+  "touched_gd_count": 9,
+  "missing_direct_references": [],
+  "ci_entries": 460,
+  "prepush_entries": 460,
+  "ordered_lockstep": true,
+  "diff_check_exit": 0,
+  "warning_wrapper_exit": 0,
+  "temporary_baseline_resource_removed": true,
+  "source_sha256": {
+    ".github/workflows/godot-ci.yml": "bff5f78dc3f5d3659aa890d0a482114422fae9b6287f4019035ed812c9cbf77c",
+    "godot/scripts/tower_ascent/tower_ascent_flow_ending_progress.gd": "344433b26ccd974501f156aeb000605ba6b49c52fffd83ed4c4be27930d80fc0",
+    "godot/scripts/tower_ascent/tower_ascent_run_end_discard.gd": "3e77d1bea91f61fbe6794871b403facb94d0639266635f3e4a4091dec05cf4e9",
+    "godot/scripts/tower_ascent/tower_ascent_settlement_localization.gd": "6542698e13b599254e74b9656c2e259b2942bcebb83a6c08b173e44eea6329e5",
+    "godot/tests/support/tower_ascent_resume_entry_fixture.gd": "87930f2e7fa6b3fd45281de2c8160fda4a88cebbe0ee32daef9fcb1a406291f2",
+    "godot/tests/support/tower_ascent_run_end_discard_fixture.gd": "1125d1e984f5a7118442e8ad7652a085a8250b18a9045f6737ea8e523088b1d4",
+    "godot/tests/support/tower_ascent_run_end_discard_visual_fixture.gd": "3000380b4effe64a7daa13954532b1164af1a8779ba79be1e3db3aa4136de517",
+    "godot/tests/support/tower_ascent_run_end_menu_fixture.gd": "c920f83f81a7a65fdcf4ccc70c06f3ea1fe8818257a834d23dd8ace952b32feb",
+    "godot/tests/tower_ascent_run_end_discard_smoke.gd": "6d83695d09ef7d474e59cc8da01509c661aff98981c6015d6a4eee142be632fd",
+    "godot/tools/run_tower_ascent_run_end_discard_visual_qa.ps1": "580669b57785615fe567b93f7ee111e0001a1b3a9154cecd95b7a2508b5313d7",
+    "godot/tools/tower_ascent_run_end_discard_visual_qa.gd": "1e534bc555b4b970aae0a65082978ba4329f4d63713359735c04fb4631401fa0",
+    "godot/tools/run_pre_push_checks.ps1": "054a034d0d223f1623fe8e460419b60043a7120c712edb1e176c68b4dc1077c5"
+  }
+}

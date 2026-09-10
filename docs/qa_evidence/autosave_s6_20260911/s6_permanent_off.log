@@ -1,0 +1,65 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_autosave_s6_9c44dfecf\godot
+Smoke count: 1
+Per-test timeout: 240s
+
+==> res://tests/tower_ascent_run_end_discard_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=66885
+TOWER_SAVE_DURABLE request=2 generation=2 worker_usec=275440
+TOWER_SAVE_DURABLE request=4 generation=3 worker_usec=220608
+TOWER_RUN_END_DISCARD durable=true run_id=s6-standard_clear
+TOWER_SAVE_FAILURE reason=run_deleted error=30 generation=3 dirty=true
+S6_SEAL kind=standard_clear assertions=28 failures=1 records_before_discard=true
+TOWER_SAVE_DURABLE request=5 generation=1 worker_usec=65387
+TOWER_SAVE_DURABLE request=6 generation=2 worker_usec=272363
+TOWER_SAVE_DURABLE request=8 generation=3 worker_usec=218526
+TOWER_RUN_END_DISCARD durable=true run_id=s6-defeat
+TOWER_SAVE_FAILURE reason=run_deleted error=30 generation=3 dirty=true
+S6_SEAL kind=defeat assertions=27 failures=1 records_before_discard=true
+TOWER_SAVE_DURABLE request=9 generation=1 worker_usec=67119
+TOWER_SAVE_DURABLE request=10 generation=2 worker_usec=274422
+TOWER_SAVE_DURABLE request=12 generation=3 worker_usec=225984
+TOWER_RUN_END_DISCARD durable=true run_id=s6-true_ending
+TOWER_SAVE_FAILURE reason=run_deleted error=30 generation=3 dirty=true
+S6_SEAL kind=true_ending assertions=38 failures=1 records_before_discard=true
+TOWER_SAVE_DURABLE request=13 generation=1 worker_usec=58227
+TOWER_SAVE_DURABLE request=14 generation=2 worker_usec=277555
+TOWER_SAVE_DURABLE request=16 generation=3 worker_usec=219561
+TOWER_RUN_END_DISCARD durable=true run_id=s6-standard_descend
+TOWER_SAVE_FAILURE reason=run_deleted error=30 generation=3 dirty=true
+S6_SEAL kind=standard_descend assertions=30 failures=1 records_before_discard=true
+S6_CHECKS mode=write assertions=126 failures=["all permanent data unchanged across discard","all permanent data unchang
+ed across discard","all permanent data unchanged across discard","all permanent data unchanged across discard"] ember=0
+ reverse=permanent
+S6_CHILD_DONE mode=write failures=4
+
+S6_CHILD_EXIT mode=write pid=46976 exit=1 log=C:/codex_tmp/autosave_s6_userdata/s6_0_permanent_740/local/tower_s6_33100
+_1107286/project/s6_write_33100.log
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S6_FRESH_READ kind=standard_clear confirmed_found=false unconfirmed_found=true pid=41248
+S6_FRESH_READ kind=defeat confirmed_found=false unconfirmed_found=true pid=41248
+S6_FRESH_READ kind=true_ending confirmed_found=false unconfirmed_found=true pid=41248
+S6_FRESH_READ kind=standard_descend confirmed_found=false unconfirmed_found=true pid=41248
+TOWER_SAVE_DURABLE request=1 generation=2 worker_usec=32011
+S6_CHECKS mode=read assertions=49 failures=["fresh-process permanent data unchanged: standard_clear","fresh-process per
+manent data unchanged: defeat","fresh-process permanent data unchanged: true_ending","fresh-process permanent data unch
+anged: standard_descend"] ember=0 reverse=permanent
+S6_CHILD_DONE mode=read failures=4
+
+S6_CHILD_EXIT mode=read pid=41248 exit=1 log=C:/codex_tmp/autosave_s6_userdata/s6_0_permanent_740/local/tower_s6_33100_
+1107286/project/s6_read_33100.log
+S6_SUPERVISOR assertions=9 failures=["real child exit: write","terminal proof: write","real child exit: read","terminal
+ proof: read"] ember=0
+
+FAILED: res://tests/tower_ascent_run_end_discard_smoke.gd
+  res://tests/tower_ascent_run_end_discard_smoke.gd failed with exit code 1
+
+Smoke summary: PASS=0 FAIL=1 TOTAL=1
+Failed smoke tests:
+  - res://tests/tower_ascent_run_end_discard_smoke.gd: res://tests/tower_ascent_run_end_discard_smoke.gd failed with ex
+it code 1

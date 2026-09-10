@@ -1,0 +1,28 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=84348
+TOWER_SAVE_DURABLE request=2 generation=2 worker_usec=311015
+TOWER_SAVE_DURABLE request=4 generation=3 worker_usec=241458
+TOWER_RUN_END_DISCARD durable=true run_id=s6-standard_clear
+TOWER_SAVE_FAILURE reason=run_deleted error=30 generation=3 dirty=true
+S6_SEAL kind=standard_clear assertions=28 failures=1 records_before_discard=true
+TOWER_SAVE_DURABLE request=5 generation=1 worker_usec=82245
+TOWER_SAVE_DURABLE request=6 generation=2 worker_usec=315720
+TOWER_SAVE_DURABLE request=8 generation=3 worker_usec=255428
+TOWER_RUN_END_DISCARD durable=true run_id=s6-defeat
+TOWER_SAVE_FAILURE reason=run_deleted error=30 generation=3 dirty=true
+S6_SEAL kind=defeat assertions=27 failures=1 records_before_discard=true
+TOWER_SAVE_DURABLE request=9 generation=1 worker_usec=81367
+TOWER_SAVE_DURABLE request=10 generation=2 worker_usec=324146
+TOWER_SAVE_DURABLE request=12 generation=3 worker_usec=244592
+TOWER_RUN_END_DISCARD durable=true run_id=s6-true_ending
+TOWER_SAVE_FAILURE reason=run_deleted error=30 generation=3 dirty=true
+S6_SEAL kind=true_ending assertions=38 failures=1 records_before_discard=true
+TOWER_SAVE_DURABLE request=13 generation=1 worker_usec=76995
+TOWER_SAVE_DURABLE request=14 generation=2 worker_usec=316537
+TOWER_SAVE_DURABLE request=16 generation=3 worker_usec=242522
+TOWER_RUN_END_DISCARD durable=true run_id=s6-standard_descend
+TOWER_SAVE_FAILURE reason=run_deleted error=30 generation=3 dirty=true
+S6_SEAL kind=standard_descend assertions=30 failures=1 records_before_discard=true
+S6_CHECKS mode=write assertions=126 failures=["all permanent data unchanged across discard","all permanent data unchanged across discard","all permanent data unchanged across discard","all permanent data unchanged across discard"] ember=1 reverse=permanent
+S6_CHILD_DONE mode=write failures=4

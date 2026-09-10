@@ -1,0 +1,22 @@
+S6 QA verified BelowNormal priority; children inherit it.
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S6_VULKAN_CHILD pid=54796 token=tower_s6_visual_41192_1069197
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+Vulkan 1.4.325 - Forward Mobile - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5070
+
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=63197
+S6_VULKAN_CAPTURE C:/codex_tmp/autosave_s6_userdata/vulkan_0__8132/roaming/tower_s6_visual_41192_1069197/settlement_unconfirmed.png
+TOWER_SAVE_ASYNC_FAILURE reason=prepare_worker error=13 generation=1 dirty=true
+TOWER_RUN_END_DISCARD durable=false reason=prepare_worker retry_on_confirm=true
+S6_VULKAN_CAPTURE C:/codex_tmp/autosave_s6_userdata/vulkan_0__8132/roaming/tower_s6_visual_41192_1069197/settlement_delete_failed.png
+TOWER_SAVE_DURABLE request=2 generation=2 worker_usec=24536
+TOWER_RUN_END_DISCARD durable=true run_id=s6-visual_defeat
+S6_VULKAN_CAPTURE C:/codex_tmp/autosave_s6_userdata/vulkan_0__8132/roaming/tower_s6_visual_41192_1069197/post_discard_main_menu.png
+S6_VULKAN_CHECKS assertions=20 failures=[] userdir=C:/codex_tmp/autosave_s6_userdata/vulkan_0__8132/roaming/tower_s6_visual_41192_1069197
+S6_VULKAN_CHILD: ok
+
+S6_VULKAN_CHILD_EXIT=0 log=C:/codex_tmp/autosave_s6_userdata/vulkan_0__8132/local/tower_s6_visual_41192_1069197/project/visual_41192.log
+tower_ascent_run_end_discard_visual_qa: ok
+S6_VISUAL_CHILD_SUPERVISOR_EXIT=0 log=E:\codex_tmp\bosspong_autosave_s6_9c44dfecf\godot\tools\..\.godot\codex_logs\s6_visual_8132_20260910170100448.log
+S6_VISUAL_WRAPPER: ok

@@ -144,6 +144,7 @@ $focusedSmoke = @(
     "res://tests/tower_ascent_run_save_async_smoke.gd",
     "res://tests/tower_ascent_run_save_fanout_smoke.gd",
     "res://tests/tower_ascent_resume_entry_smoke.gd",
+    "res://tests/tower_ascent_run_end_discard_smoke.gd",
     "res://tests/tower_ascent_localization_complete_smoke.gd",
     "res://tests/battle_ui_localization_complete_smoke.gd",
     "res://tests/lingpet_localization_complete_smoke.gd",

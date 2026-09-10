@@ -1,0 +1,639 @@
+Godot: C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe
+Project: E:\codex_tmp\bosspong_autosave_s6_9c44dfecf\godot
+Smoke count: 8
+Per-test timeout: 300s
+
+==> res://tests/tower_ascent_run_save_store_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S1_SEAL name=four_boundaries added_failures=0 disk_reopen=4 memory_alias_rejected=true
+S1_FLOAT_NEGATIVE changed=18 first=snapshot.map_graph.phases[0].nodes[0].enraged_roll
+S1_SEAL name=type_fidelity added_failures=0 text_equal=false json_equal=false binary_equal=true
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_15.cfg rea
+son=binary_forbidden_type_24 error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_15.cfg
+.quarantine.8628.-9223371831820416507.6545845.1 reason=binary_forbidden_type_24
+TOWER_SAVE_FAILURE reason=validate_snapshot_data_limits error=30 generation=0 dirty=true
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/object_config.
+cfg reason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/object_con
+fig.cfg.quarantine.8628.-9223371831098996306.6575065.1 reason=config_syntax
+S1_SEAL name=object_refusal added_failures=0 safe_disk_rejected=true unsafe_local_materialized=true
+TOWER_SAVE_FAILURE reason=temporary_write error=13 generation=2 dirty=true
+S1_ATOMIC point=during_write failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=before_verify error=13 generation=2 dirty=true
+S1_ATOMIC point=before_verify failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=before_rotate error=13 generation=2 dirty=true
+S1_ATOMIC point=before_rotate failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=before_promote error=13 generation=2 dirty=true
+S1_ATOMIC point=before_promote failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=temporary_verification error=30 generation=2 dirty=true
+S1_ATOMIC point=corrupt_tmp failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=rotate_rename error=10 generation=2 dirty=true
+S1_ATOMIC point=rotate failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=promote_rename error=11 generation=2 dirty=true
+S1_ATOMIC point=promote failure_generation=2 survivor=2 retry=3
+TOWER_SAVE_FAILURE reason=temporary_write error=13 generation=0 dirty=true
+S1_SEAL name=atomic_generation added_failures=0 fault_points=7 latest_survives=true retry_plus_one=true
+S1_CORRUPTION kind=bom found=true generation=2 reason=primary
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_37.cfg re
+ason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_37.cf
+g.quarantine.8628.-9223371770717795835.10685357.1 reason=config_syntax
+S1_CORRUPTION kind=truncated found=true generation=1 reason=recovered_last_good
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_39.cfg re
+ason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_39.cf
+g.quarantine.8628.-9223371766842259026.10927319.1 reason=config_syntax
+S1_CORRUPTION kind=syntax found=true generation=1 reason=recovered_last_good
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_41.cfg re
+ason=envelope_checksum error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_41.cf
+g.quarantine.8628.-9223371763335820795.11189148.1 reason=envelope_checksum
+S1_CORRUPTION kind=checksum found=true generation=1 reason=recovered_last_good
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_43.cfg re
+ason=meta_fields error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_43.cf
+g.quarantine.8628.-9223371759443506770.11434947.1 reason=meta_fields
+S1_CORRUPTION kind=missing_field found=true generation=1 reason=recovered_last_good
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_45.cfg.la
+st_good reason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_45.cf
+g.last_good.quarantine.8628.-9223371755903514107.11683849.1 reason=config_syntax
+S1_CORRUPTION kind=backup_only found=true generation=2 reason=primary
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_47.cfg re
+ason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_47.cf
+g.quarantine.8628.-9223371752380298834.11908452.1 reason=config_syntax
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_47.cfg.la
+st_good reason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_47.cf
+g.last_good.quarantine.8628.-9223371752380298834.11908988.2 reason=config_syntax
+S1_CORRUPTION kind=both found=false generation=0 reason=invalid_no_save
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_49.cfg re
+ason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_49.cf
+g.quarantine.8628.-9223371749226182139.12122806.1 reason=config_syntax
+S1_CORRUPTION kind=primary_only found=false generation=0 reason=invalid_no_save
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_51.cfg re
+ason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_51.cf
+g.quarantine.8628.-9223371749024855634.12437330.4 reason=config_syntax
+S1_SEAL name=corruption_fallback added_failures=0 cases=8 corrupt_backup_promotion=false
+S1_VERSION schema=11 found=true
+S1_VERSION schema=10 found=true
+S1_VERSION schema=9 found=true
+S1_VERSION schema=8 found=true
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_62.cfg rea
+son=snapshot_version error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_62.cfg
+.quarantine.8628.-9223371740736910930.12760042.1 reason=snapshot_version
+S1_VERSION schema=7 found=false
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_64.cfg rea
+son=snapshot_version error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_64.cfg
+.quarantine.8628.-9223371739998713426.12791773.1 reason=snapshot_version
+S1_VERSION schema=12 found=false
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_66.cfg re
+ason=disk_version error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_66.cf
+g.quarantine.8628.-9223371738455209467.12882621.1 reason=disk_version
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_68.cfg re
+ason=codec_version error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_68.cf
+g.quarantine.8628.-9223371736911705682.12971067.1 reason=codec_version
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_70.cfg re
+ason=engine_version error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_70.cf
+g.quarantine.8628.-9223371735368201723.13060777.1 reason=engine_version
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_72.cfg re
+ason=snapshot_version error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_72.cf
+g.quarantine.8628.-9223371733824697938.13149251.1 reason=snapshot_version
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_74.cfg rea
+son=phase error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_74.cfg
+.quarantine.8628.-9223371733086500347.13209757.1 reason=phase
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_76.cfg rea
+son=route_targets error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_76.cfg
+.quarantine.8628.-9223371732297971195.13268855.1 reason=route_targets
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_78.cfg rea
+son=map_version error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_78.cfg
+.quarantine.8628.-9223371731509442043.13325495.1 reason=map_version
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_80.cfg rea
+son=session_seed_mismatch error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_80.cfg
+.quarantine.8628.-9223371730653804027.13392650.1 reason=session_seed_mismatch
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_82.cfg rea
+son=graph_cursor error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_82.cfg
+.quarantine.8628.-9223371729865274875.13451706.1 reason=graph_cursor
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_84.cfg rea
+son=snapshot_required_fields error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_84.cfg
+.quarantine.8628.-9223371729076745723.13482868.1 reason=snapshot_required_fields
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_86.cfg rea
+son=snapshot_required_fields error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_86.cfg
+.quarantine.8628.-9223371728288216571.13541259.1 reason=snapshot_required_fields
+S1_SEAL name=versions_semantics added_failures=0 schemas=8,9,10,11 reject=7,12 incompatible=4 semantic_negative=7
+TOWER_SAVE_FAILURE reason=delete_run_id_mismatch error=31 generation=2 dirty=true
+TOWER_SAVE_FAILURE reason=run_deleted error=30 generation=3 dirty=true
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_88.cfg re
+ason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/save_88.cf
+g.quarantine.8628.-9223371713725593232.14276823.1 reason=config_syntax
+TOWER_SAVE_FAILURE reason=before_promote error=13 generation=1 dirty=true
+S1_SEAL name=tombstone added_failures=0 primary_backup_memory_revoked=true failed_delete_retry=true
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_96.cfg rea
+son=payload_depth_or_values error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s1_8628_3777238/raw_96.cfg
+.quarantine.8628.-9223371708155557520.14530255.1 reason=payload_depth_or_values
+TOWER_SAVE_FAILURE reason=validate_snapshot_data_limits error=30 generation=0 dirty=true
+S1_SEAL name=limits added_failures=0 bytes=1048576 depth=32 values=100000 before_decode=true
+S1_SEAL name=session added_failures=0 whitelist=10 consumed_excluded=true owner_unchanged=true
+S1_MEASURE sample=early payload_bytes=78760 base64_bytes=105016 file_bytes=105657 depth=9 values=4659 completed=2 route
+s=1 ember_history=0 n=7 min_ms=77.148 median_ms=155.451 max_ms=168.533 performance_accepted=false
+S1_MEASURE sample=late_route payload_bytes=144500 base64_bytes=192668 file_bytes=193313 depth=9 values=9247 completed=6
+1 routes=30 ember_history=240 n=7 min_ms=150.053 median_ms=296.890 max_ms=311.967 performance_accepted=false
+S1_MEASURE sample=late_history_stress payload_bytes=456980 base64_bytes=609308 file_bytes=609953 depth=9 values=34447 c
+ompleted=61 routes=30 ember_history=1920 n=7 min_ms=497.338 median_ms=1053.417 max_ms=1072.841 performance_accepted=fal
+se
+S1_SEAL name=measurement added_failures=0 real_disk_commits=21 performance_accepted=false
+S1_SAVE_STORE checks=442 failures=0 failure_array=[] reverse= root=C:/codex_tmp/autosave_s6_userdata/regression_0__2890
+4/local/tower_s1_8628_3777238
+tower_ascent_run_save_store_smoke: ok
+
+==> res://tests/tower_ascent_run_save_async_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+TOWER_SAVE_DURABLE request=3 generation=1 worker_usec=74869
+S2_SEAL coalescing PASS requests=3 expected_generation=1 pending_max=1
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=205677
+S2_SEAL handoff_durable PASS caller_mutated=true completion_generation=1
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=156255
+TOWER_SAVE_DURABLE request=4 generation=2 worker_usec=219780
+TOWER_SAVE_ASYNC_FAILURE reason=prepare_worker error=13 generation=0 dirty=true
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=80166
+S2_SEAL active_retry PASS active_max=1 pending_max=1 failure_dirty=true retry_generation=1
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=84151
+S2_SEAL empty_noop PASS phases=ROUTE_AIM,ordinary_COMBAT bytes_generation_mtime_unchanged=true
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=221469
+TOWER_SAVE_DURABLE request=2 generation=2 worker_usec=279977
+TOWER_SAVE_DRAIN_TIMEOUT budget_msec=25 active=1 pending=0 dirty=true
+TOWER_SAVE_ASYNC_FAILURE reason=cancelled_before_write error=24 generation=0 dirty=true
+TOWER_SAVE_WORKER_REAP cleanup_msec=2 timed_out=true active=0
+S2_TIMEOUT elapsed_msec=27 budget_msec=25 active=0 logged=true
+S2_SEAL scene_timeout_reap PASS scene_exit=real_tree_exiting timeout_cancel=cooperative
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=69135
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=81514
+TOWER_SAVE_DURABLE request=4 generation=2 worker_usec=132870
+S2_SEAL one_trigger PASS wrapper=scripted_event phase_advanced=true descriptor_source=test_only
+TOWER_SAVE_DURABLE request=5 generation=1 worker_usec=80894
+TOWER_SAVE_DURABLE request=6 generation=2 worker_usec=134587
+TOWER_SAVE_DURABLE request=7 generation=1 worker_usec=72934
+TOWER_SAVE_DURABLE request=8 generation=2 worker_usec=129404
+TOWER_SAVE_DURABLE request=9 generation=1 worker_usec=74705
+TOWER_SAVE_DURABLE request=10 generation=2 worker_usec=124092
+TOWER_SAVE_DURABLE request=11 generation=1 worker_usec=78398
+TOWER_SAVE_DURABLE request=12 generation=2 worker_usec=123428
+TOWER_SAVE_DURABLE request=13 generation=1 worker_usec=71044
+TOWER_SAVE_DURABLE request=14 generation=2 worker_usec=123569
+S2_MAIN_THREAD samples=5 existing_primary=true history_pairs=0 payload_bytes=76000 trigger_usec=[4726, 5287, 5288, 5367
+, 5610] s1_sync_usec=[123588, 124264, 131827, 135169, 138415] worker_usec=[123428, 123569, 124092, 129404, 134587] perf
+ormance_accepted=false
+TOWER_SAVE_DURABLE request=15 generation=1 worker_usec=125338
+TOWER_SAVE_DURABLE request=16 generation=2 worker_usec=209630
+TOWER_SAVE_DURABLE request=17 generation=1 worker_usec=136784
+TOWER_SAVE_DURABLE request=18 generation=2 worker_usec=224883
+TOWER_SAVE_DURABLE request=19 generation=1 worker_usec=132972
+TOWER_SAVE_DURABLE request=20 generation=2 worker_usec=211624
+TOWER_SAVE_DURABLE request=21 generation=1 worker_usec=123837
+TOWER_SAVE_DURABLE request=22 generation=2 worker_usec=223476
+TOWER_SAVE_DURABLE request=23 generation=1 worker_usec=129298
+TOWER_SAVE_DURABLE request=24 generation=2 worker_usec=217755
+S2_MAIN_THREAD samples=5 existing_primary=true history_pairs=120 payload_bytes=120640 trigger_usec=[8867, 10457, 10492,
+ 10685, 10740] s1_sync_usec=[195966, 214904, 218253, 220548, 221788] worker_usec=[209630, 211624, 217755, 223476, 22488
+3] performance_accepted=false
+TOWER_SAVE_DRAIN_TIMEOUT budget_msec=25 active=1 pending=0 dirty=true
+TOWER_SAVE_ASYNC_FAILURE reason=cancelled_before_write error=24 generation=0 dirty=true
+S2_SEAL quit_timeout PASS request_quit_to_finalize=true wait_abandoned=true
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=980458
+S2_QUIT elapsed_msec=1066 active=0 disk_complete=true
+S2_SEAL normal_quit PASS actual_SceneTree_quit=true delayed_worker_msec=900
+S2_CHECKS assertions=214 failures=[] reverse= private_root=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/
+tower_s2_50484_3174803
+tower_ascent_run_save_async_smoke: ok
+
+==> res://tests/tower_ascent_run_save_fanout_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=74768
+S3_POINT route_target snapshots=1 requests=1 action_usec=34582 sites=["_resolve_route_target"]
+S3_POINT route_target_duplicate snapshots=0 requests=0 action_usec=5 sites=[]
+TOWER_SAVE_DURABLE request=2 generation=2 worker_usec=130571
+S3_POINT node_arrival_floor snapshots=1 requests=1 action_usec=228844 sites=["_complete_map_transition_scoped"]
+S3_POINT node_arrival_duplicate snapshots=0 requests=0 action_usec=7 sites=[]
+S3_POINT start_card_unstable snapshots=1 requests=0 action_usec=1928 sites=["record_start_card_result"]
+TOWER_SAVE_DURABLE request=3 generation=1 worker_usec=74660
+S3_POINT new_run_map snapshots=1 requests=1 action_usec=5750 sites=["begin_new_run_map"]
+S3_POINT new_run_map_duplicate snapshots=0 requests=0 action_usec=6 sites=[]
+S3_POINT start_card_duplicate snapshots=0 requests=0 action_usec=57 sites=[]
+TOWER_SAVE_DURABLE request=4 generation=1 worker_usec=79137
+TOWER_SAVE_DURABLE request=5 generation=2 worker_usec=137260
+S3_POINT shop_purchase snapshots=1 requests=1 action_usec=2061995 sites=["_execute_shop_purchase"]
+S3_POINT shop_sold_out snapshots=0 requests=0 action_usec=135 sites=[]
+TOWER_SAVE_DURABLE request=6 generation=3 worker_usec=155570
+S3_POINT shop_sale snapshots=1 requests=1 action_usec=7082 sites=["_execute_shop_sale"]
+S3_POINT shop_sale_restored_duplicate snapshots=0 requests=0 action_usec=938 sites=[]
+S3_POINT shop_insufficient snapshots=0 requests=0 action_usec=797 sites=[]
+TOWER_SAVE_DURABLE request=7 generation=1 worker_usec=78098
+TOWER_SAVE_DURABLE request=8 generation=2 worker_usec=132104
+S3_POINT training_timing_start snapshots=1 requests=1 action_usec=7461 sites=["_begin_training_timing_action"]
+TOWER_SAVE_DURABLE request=9 generation=3 worker_usec=166482
+S3_POINT training_timing_cancel snapshots=1 requests=1 action_usec=6578 sites=["_cancel_training_timing"]
+S3_POINT training_cancel_duplicate snapshots=0 requests=0 action_usec=39 sites=[]
+TOWER_SAVE_DURABLE request=10 generation=4 worker_usec=164958
+S3_POINT training_purchase snapshots=1 requests=1 action_usec=9049 sites=["_execute_training_action"]
+S3_POINT training_resolution_duplicate snapshots=0 requests=0 action_usec=54 sites=[]
+TOWER_SAVE_DURABLE request=11 generation=5 worker_usec=164770
+S3_POINT training_timing_restart snapshots=1 requests=1 action_usec=5414 sites=["_begin_training_timing_action"]
+TOWER_SAVE_DURABLE request=12 generation=6 worker_usec=170658
+S3_POINT training_timing_result snapshots=1 requests=1 action_usec=9232 sites=["_execute_training_action"]
+S3_POINT training_result_duplicate snapshots=0 requests=0 action_usec=21 sites=[]
+TOWER_SAVE_DURABLE request=13 generation=1 worker_usec=73574
+TOWER_SAVE_DURABLE request=14 generation=2 worker_usec=129421
+S3_POINT campfire_ignite snapshots=1 requests=1 action_usec=4893 sites=["_ignite_campfire_with_autosave"]
+TOWER_SAVE_DURABLE request=15 generation=3 worker_usec=149999
+TOWER_SAVE_DURABLE request=16 generation=4 worker_usec=153513
+TOWER_SAVE_DURABLE request=17 generation=5 worker_usec=150910
+S3_POINT rest:rest snapshots=1 requests=1 action_usec=5731 sites=["_execute_rest_action"]
+S3_POINT rest_resolution_duplicate snapshots=0 requests=0 action_usec=192 sites=[]
+TOWER_SAVE_DURABLE request=18 generation=1 worker_usec=81382
+TOWER_SAVE_DURABLE request=19 generation=2 worker_usec=134065
+S3_POINT campfire_ignite snapshots=1 requests=1 action_usec=5306 sites=["_ignite_campfire_with_autosave"]
+TOWER_SAVE_DURABLE request=20 generation=3 worker_usec=167208
+TOWER_SAVE_DURABLE request=21 generation=4 worker_usec=155499
+TOWER_SAVE_DURABLE request=22 generation=5 worker_usec=155259
+S3_POINT rest:cook_banana snapshots=1 requests=1 action_usec=7978 sites=["_execute_rest_action"]
+S3_POINT rest_resolution_duplicate snapshots=0 requests=0 action_usec=164 sites=[]
+TOWER_SAVE_DURABLE request=23 generation=1 worker_usec=75132
+TOWER_SAVE_DURABLE request=24 generation=2 worker_usec=121497
+S3_POINT campfire_ignite snapshots=1 requests=1 action_usec=4628 sites=["_ignite_campfire_with_autosave"]
+TOWER_SAVE_DURABLE request=25 generation=3 worker_usec=153950
+TOWER_SAVE_DURABLE request=26 generation=4 worker_usec=151848
+TOWER_SAVE_DURABLE request=27 generation=5 worker_usec=151165
+S3_POINT rest:take_campfire snapshots=1 requests=1 action_usec=6893 sites=["_execute_rest_action"]
+S3_POINT rest_resolution_duplicate snapshots=0 requests=0 action_usec=187 sites=[]
+TOWER_SAVE_DURABLE request=28 generation=1 worker_usec=78218
+TOWER_SAVE_DURABLE request=29 generation=2 worker_usec=130118
+S3_POINT spring_palm snapshots=1 requests=1 action_usec=8532 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=30 generation=3 worker_usec=153120
+S3_POINT spring_first_pick_outer snapshots=1 requests=1 action_usec=6281 sites=["_execute_guardian_spring_action_scoped
+"]
+TOWER_SAVE_DURABLE request=31 generation=4 worker_usec=151280
+S3_POINT guardian_identity snapshots=1 requests=1 action_usec=6002 sites=["record_guardian_identity_reveal"]
+S3_POINT guardian_identity_duplicate snapshots=0 requests=0 action_usec=447 sites=[]
+TOWER_SAVE_DURABLE request=32 generation=1 worker_usec=72359
+TOWER_SAVE_DURABLE request=33 generation=2 worker_usec=120291
+S3_POINT spring_enhance snapshots=1 requests=1 action_usec=6261 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=34 generation=3 worker_usec=152423
+S3_POINT spring_browse snapshots=1 requests=1 action_usec=6444 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=35 generation=4 worker_usec=162884
+S3_POINT spring_compare snapshots=1 requests=1 action_usec=7589 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=36 generation=5 worker_usec=160178
+S3_POINT spring_compare_cancel snapshots=1 requests=1 action_usec=6083 sites=["cancel_guardian_spring_browse_compare"]
+S3_POINT spring_compare_cancel_duplicate snapshots=0 requests=0 action_usec=206 sites=[]
+TOWER_SAVE_DURABLE request=37 generation=6 worker_usec=165033
+S3_POINT spring_compare_reopen snapshots=1 requests=1 action_usec=6714 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=38 generation=7 worker_usec=168332
+S3_POINT spring_browse_purchase snapshots=1 requests=1 action_usec=9214 sites=["record_guardian_identity_reveal", "comm
+it_guardian_spring_browse_purchase_scoped"]
+S3_POINT spring_purchase_duplicate snapshots=0 requests=0 action_usec=147 sites=[]
+TOWER_SAVE_DURABLE request=39 generation=8 worker_usec=152293
+S3_POINT spring_browse_return snapshots=1 requests=1 action_usec=6136 sites=["return_guardian_spring_browse"]
+TOWER_SAVE_DURABLE request=40 generation=1 worker_usec=67164
+TOWER_SAVE_DURABLE request=41 generation=2 worker_usec=111098
+S3_POINT spring_enhance snapshots=1 requests=1 action_usec=5116 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=42 generation=3 worker_usec=151598
+S3_POINT spring_browse snapshots=1 requests=1 action_usec=7684 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=43 generation=4 worker_usec=158206
+S3_POINT spring_compare snapshots=1 requests=1 action_usec=6671 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=44 generation=5 worker_usec=154217
+S3_POINT spring_compare_cancel snapshots=1 requests=1 action_usec=7610 sites=["cancel_guardian_spring_browse_compare"]
+S3_POINT spring_compare_cancel_duplicate snapshots=0 requests=0 action_usec=152 sites=[]
+TOWER_SAVE_DURABLE request=45 generation=6 worker_usec=154978
+S3_POINT spring_compare_reopen snapshots=1 requests=1 action_usec=7028 sites=["_execute_guardian_spring_action_scoped"]
+TOWER_SAVE_DURABLE request=46 generation=7 worker_usec=165230
+TOWER_SAVE_DURABLE request=47 generation=8 worker_usec=156058
+S3_POINT spring_browse_purchase_known snapshots=1 requests=1 action_usec=7288 sites=["commit_guardian_spring_browse_pur
+chase_scoped"]
+S3_POINT spring_purchase_duplicate snapshots=0 requests=0 action_usec=182 sites=[]
+TOWER_SAVE_DURABLE request=48 generation=9 worker_usec=168092
+S3_POINT spring_browse_return snapshots=1 requests=1 action_usec=7026 sites=["return_guardian_spring_browse"]
+TOWER_SAVE_DURABLE request=49 generation=1 worker_usec=75460
+TOWER_SAVE_DURABLE request=50 generation=2 worker_usec=117202
+S3_POINT spring_ritual_complete snapshots=1 requests=1 action_usec=7350 sites=["_execute_guardian_spring_action_scoped"
+]
+S3_POINT spring_ritual_duplicate snapshots=0 requests=0 action_usec=12 sites=[]
+TOWER_SAVE_DURABLE request=51 generation=1 worker_usec=68854
+S3_POINT guardian_spring_swap_open snapshots=0 requests=0 action_usec=1163 sites=[]
+TOWER_SAVE_DURABLE request=52 generation=2 worker_usec=110462
+S3_POINT guardian_spring_swap_cancel snapshots=1 requests=1 action_usec=6313 sites=["cancel_guardian_spring_chosik_swap
+"]
+S3_POINT guardian_spring_swap_cancel_duplicate snapshots=0 requests=0 action_usec=43 sites=[]
+S3_POINT guardian_spring_swap_reopen snapshots=0 requests=0 action_usec=1207 sites=[]
+TOWER_SAVE_DURABLE request=53 generation=3 worker_usec=142457
+S3_POINT guardian_spring_swap_commit snapshots=1 requests=1 action_usec=6414 sites=["commit_guardian_spring_chosik_swap
+_scoped"]
+S3_POINT guardian_spring_swap_commit_duplicate snapshots=0 requests=0 action_usec=65 sites=[]
+TOWER_SAVE_DURABLE request=54 generation=1 worker_usec=68364
+S3_POINT fallen_monk_swap_open snapshots=0 requests=0 action_usec=1335 sites=[]
+TOWER_SAVE_DURABLE request=55 generation=2 worker_usec=120256
+S3_POINT fallen_monk_swap_cancel snapshots=1 requests=1 action_usec=6835 sites=["cancel_guardian_spring_chosik_swap"]
+S3_POINT fallen_monk_swap_cancel_duplicate snapshots=0 requests=0 action_usec=35 sites=[]
+S3_POINT fallen_monk_swap_reopen snapshots=0 requests=0 action_usec=857 sites=[]
+TOWER_SAVE_DURABLE request=56 generation=3 worker_usec=146942
+S3_POINT fallen_monk_swap_commit snapshots=1 requests=1 action_usec=6005 sites=["commit_guardian_spring_chosik_swap_sco
+ped"]
+S3_POINT fallen_monk_swap_commit_duplicate snapshots=0 requests=0 action_usec=40 sites=[]
+TOWER_SAVE_DURABLE request=57 generation=1 worker_usec=74984
+TOWER_SAVE_DURABLE request=58 generation=2 worker_usec=114052
+TOWER_SAVE_DURABLE request=59 generation=3 worker_usec=141577
+TOWER_SAVE_DURABLE request=60 generation=4 worker_usec=139249
+TOWER_SAVE_DURABLE request=61 generation=5 worker_usec=146654
+TOWER_SAVE_DURABLE request=62 generation=6 worker_usec=147130
+TOWER_SAVE_DURABLE request=63 generation=7 worker_usec=148210
+TOWER_SAVE_DURABLE request=64 generation=8 worker_usec=153705
+S3_POINT taiji_choice snapshots=1 requests=1 action_usec=9476 sites=["_execute_taiji_elder_action"]
+S3_POINT taiji_duplicate snapshots=0 requests=0 action_usec=213 sites=[]
+TOWER_SAVE_DURABLE request=65 generation=9 worker_usec=151675
+TOWER_SAVE_DURABLE request=66 generation=1 worker_usec=84742
+TOWER_SAVE_DURABLE request=67 generation=2 worker_usec=132911
+S3_POINT fallen_monk_choice snapshots=1 requests=1 action_usec=9263 sites=["_execute_fallen_monk_action_scoped"]
+S3_POINT fallen_monk_duplicate snapshots=0 requests=0 action_usec=113 sites=[]
+TOWER_SAVE_DURABLE request=68 generation=1 worker_usec=82348
+TOWER_SAVE_DURABLE request=69 generation=2 worker_usec=128836
+S3_POINT event_node_arrival snapshots=1 requests=1 action_usec=26312 sites=["_complete_map_transition_scoped"]
+TOWER_SAVE_DURABLE request=70 generation=3 worker_usec=156590
+TOWER_SAVE_DURABLE request=71 generation=4 worker_usec=145956
+TOWER_SAVE_DURABLE request=72 generation=5 worker_usec=150176
+TOWER_SAVE_DURABLE request=73 generation=6 worker_usec=145979
+TOWER_SAVE_DURABLE request=74 generation=7 worker_usec=148633
+TOWER_SAVE_DURABLE request=75 generation=8 worker_usec=149161
+TOWER_SAVE_DURABLE request=76 generation=9 worker_usec=149638
+S3_POINT event_remain snapshots=1 requests=1 action_usec=5847 sites=["_request_scripted_event_autosave"]
+TOWER_SAVE_DURABLE request=77 generation=10 worker_usec=147437
+TOWER_SAVE_DURABLE request=78 generation=11 worker_usec=146929
+S3_POINT event_afraid snapshots=1 requests=1 action_usec=5687 sites=["_request_scripted_event_autosave"]
+TOWER_SAVE_DURABLE request=79 generation=12 worker_usec=155788
+TOWER_SAVE_DURABLE request=80 generation=13 worker_usec=162629
+S3_POINT event_deep snapshots=1 requests=1 action_usec=5720 sites=["_request_scripted_event_autosave"]
+TOWER_SAVE_DURABLE request=81 generation=14 worker_usec=151549
+TOWER_SAVE_DURABLE request=82 generation=15 worker_usec=157082
+S3_POINT event_accept snapshots=1 requests=1 action_usec=6701 sites=["_request_scripted_event_autosave"]
+S3_POINT event_duplicate snapshots=0 requests=0 action_usec=299 sites=[]
+S3_POINT event_node_exit snapshots=0 requests=0 action_usec=847 sites=[]
+S3_NODE_COST kind=scripted_event late=false action_count=25 snapshot_count=14 cumulative_main_usec=96064 payload_bytes=
+76848 performance_accepted=false
+TOWER_SAVE_DURABLE request=83 generation=1 worker_usec=132084
+TOWER_SAVE_DURABLE request=84 generation=2 worker_usec=229589
+S3_POINT event_node_arrival snapshots=1 requests=1 action_usec=9890 sites=["_complete_map_transition_scoped"]
+TOWER_SAVE_DURABLE request=85 generation=3 worker_usec=269844
+TOWER_SAVE_DURABLE request=86 generation=4 worker_usec=273226
+TOWER_SAVE_DURABLE request=87 generation=5 worker_usec=271567
+TOWER_SAVE_DURABLE request=88 generation=6 worker_usec=271828
+TOWER_SAVE_DURABLE request=89 generation=7 worker_usec=272482
+TOWER_SAVE_DURABLE request=90 generation=8 worker_usec=277324
+TOWER_SAVE_DURABLE request=91 generation=9 worker_usec=265125
+S3_POINT event_remain snapshots=1 requests=1 action_usec=8506 sites=["_request_scripted_event_autosave"]
+TOWER_SAVE_DURABLE request=92 generation=10 worker_usec=276168
+TOWER_SAVE_DURABLE request=93 generation=11 worker_usec=277150
+S3_POINT event_afraid snapshots=1 requests=1 action_usec=8977 sites=["_request_scripted_event_autosave"]
+TOWER_SAVE_DURABLE request=94 generation=12 worker_usec=263486
+TOWER_SAVE_DURABLE request=95 generation=13 worker_usec=273351
+S3_POINT event_deep snapshots=1 requests=1 action_usec=8352 sites=["_request_scripted_event_autosave"]
+TOWER_SAVE_DURABLE request=96 generation=14 worker_usec=277106
+TOWER_SAVE_DURABLE request=97 generation=15 worker_usec=285195
+S3_POINT event_accept snapshots=1 requests=1 action_usec=15583 sites=["_request_scripted_event_autosave"]
+S3_POINT event_duplicate snapshots=0 requests=0 action_usec=599 sites=[]
+S3_POINT event_node_exit snapshots=0 requests=0 action_usec=810 sites=[]
+S3_NODE_COST kind=scripted_event late=true action_count=25 snapshot_count=14 cumulative_main_usec=126451 payload_bytes=
+135144 performance_accepted=false
+TOWER_SAVE_DURABLE request=98 generation=1 worker_usec=75267
+TOWER_SAVE_DURABLE request=99 generation=2 worker_usec=132662
+TOWER_SAVE_DURABLE request=100 generation=3 worker_usec=158267
+TOWER_SAVE_DURABLE request=101 generation=4 worker_usec=156203
+TOWER_SAVE_DURABLE request=102 generation=5 worker_usec=154308
+TOWER_SAVE_DURABLE request=103 generation=6 worker_usec=144983
+TOWER_SAVE_DURABLE request=104 generation=7 worker_usec=156294
+TOWER_SAVE_DURABLE request=105 generation=8 worker_usec=156743
+S3_POINT event_combat_entry_pending snapshots=1 requests=1 action_usec=5237 sites=["_request_scripted_event_autosave"]
+TOWER_SAVE_DURABLE request=106 generation=9 worker_usec=153800
+S3_POINT event_combat_in_combat snapshots=1 requests=1 action_usec=6184 sites=["_start_scripted_event_combat_scoped"]
+TOWER_SAVE_DURABLE request=107 generation=10 worker_usec=159393
+S3_POINT event_combat_victory_pending snapshots=1 requests=1 action_usec=5579 sites=["prepare_vertical_slice_combat"]
+S3_POINT event_victory_prepare_duplicate snapshots=0 requests=0 action_usec=96 sites=[]
+TOWER_SAVE_DURABLE request=108 generation=11 worker_usec=157140
+S3_POINT event_combat_victory_complete snapshots=1 requests=1 action_usec=8649 sites=["_begin_event_combat_victory_scop
+ed"]
+S3_POINT event_combat_victory_duplicate snapshots=0 requests=0 action_usec=710 sites=[]
+TOWER_SAVE_DURABLE request=109 generation=1 worker_usec=73465
+TOWER_SAVE_DURABLE request=110 generation=2 worker_usec=127751
+TOWER_SAVE_DURABLE request=111 generation=3 worker_usec=162246
+TOWER_SAVE_DURABLE request=112 generation=4 worker_usec=153968
+TOWER_SAVE_DURABLE request=113 generation=5 worker_usec=159006
+TOWER_SAVE_DURABLE request=114 generation=6 worker_usec=156696
+TOWER_SAVE_DURABLE request=115 generation=7 worker_usec=156999
+TOWER_SAVE_DURABLE request=116 generation=8 worker_usec=140849
+S3_POINT event_retry_entry snapshots=1 requests=1 action_usec=4973 sites=["_request_scripted_event_autosave"]
+TOWER_SAVE_DURABLE request=117 generation=9 worker_usec=141484
+S3_POINT event_retry_start snapshots=1 requests=1 action_usec=5206 sites=["_start_scripted_event_combat_scoped"]
+TOWER_SAVE_DURABLE request=118 generation=10 worker_usec=136426
+S3_POINT event_arrival_recovery snapshots=1 requests=1 action_usec=7468 sites=["_recover_event_combat_arrival_scoped"]
+TOWER_SAVE_DURABLE request=119 generation=11 worker_usec=143174
+S3_POINT event_recovered_start snapshots=1 requests=1 action_usec=5841 sites=["_start_scripted_event_combat_scoped"]
+TOWER_SAVE_DURABLE request=120 generation=12 worker_usec=142213
+S3_POINT event_defeat_retry snapshots=1 requests=1 action_usec=6814 sites=["_resume_event_combat_after_defeat_scoped"]
+TOWER_SAVE_DURABLE request=121 generation=13 worker_usec=162309
+S3_POINT event_defeat_restart snapshots=1 requests=1 action_usec=6241 sites=["_start_scripted_event_combat_scoped"]
+TOWER_SAVE_DURABLE request=122 generation=14 worker_usec=160144
+S3_POINT event_resolve_defeat snapshots=1 requests=1 action_usec=5407 sites=["resolve_defeat_scoped"]
+S3_POINT event_resolve_defeat_duplicate snapshots=0 requests=0 action_usec=126 sites=[]
+TOWER_SAVE_DURABLE request=123 generation=15 worker_usec=170338
+S3_POINT event_defeat_continue snapshots=1 requests=1 action_usec=6285 sites=["_resume_event_combat_after_defeat_scoped
+"]
+TOWER_SAVE_DURABLE request=124 generation=1 worker_usec=82043
+TOWER_SAVE_DURABLE request=125 generation=2 worker_usec=131187
+S3_POINT ending_teaser_open snapshots=1 requests=1 action_usec=8627 sites=["begin_floor_nine_resolution"]
+TOWER_SAVE_DURABLE request=126 generation=3 worker_usec=199708
+S3_POINT ending_teaser_confirm_settlement snapshots=1 requests=1 action_usec=7198 sites=["begin_run_settlement"]
+S3_POINT settlement_reopen snapshots=0 requests=0 action_usec=355 sites=[]
+TOWER_SAVE_DURABLE request=127 generation=1 worker_usec=78830
+S3_POINT gauntlet_start_combat_boundary snapshots=1 requests=0 action_usec=2004 sites=["begin_floor_eleven_gauntlet"]
+TOWER_SAVE_DURABLE request=128 generation=2 worker_usec=121177
+S3_POINT gauntlet_victory snapshots=1 requests=1 action_usec=4532 sites=["resolve_gauntlet_victory_scoped"]
+S3_POINT gauntlet_victory_duplicate snapshots=0 requests=0 action_usec=49 sites=[]
+S3_POINT gauntlet_confirm_combat snapshots=0 requests=0 action_usec=153 sites=[]
+TOWER_SAVE_DURABLE request=129 generation=3 worker_usec=160299
+S3_POINT gauntlet_followup_victory snapshots=1 requests=1 action_usec=4501 sites=["resolve_gauntlet_victory_scoped"]
+S3_POINT gauntlet_followup_confirm snapshots=0 requests=0 action_usec=157 sites=[]
+TOWER_SAVE_DURABLE request=130 generation=4 worker_usec=148184
+S3_POINT gauntlet_followup_victory snapshots=1 requests=1 action_usec=4891 sites=["resolve_gauntlet_victory_scoped"]
+S3_POINT gauntlet_followup_confirm snapshots=0 requests=0 action_usec=182 sites=[]
+S3_POINT gauntlet_terminal_reward_boundary snapshots=0 requests=0 action_usec=57 sites=[]
+TOWER_SAVE_DURABLE request=131 generation=5 worker_usec=145042
+S3_POINT true_ending_settlement snapshots=1 requests=1 action_usec=7659 sites=["begin_run_settlement"]
+S3_POINT true_ending_duplicate snapshots=0 requests=0 action_usec=296 sites=[]
+TOWER_SAVE_DURABLE request=132 generation=1 worker_usec=80345
+S3_POINT ending_choice_open snapshots=1 requests=1 action_usec=5900 sites=["begin_floor_nine_resolution"]
+TOWER_SAVE_DURABLE request=133 generation=2 worker_usec=137135
+S3_POINT ending_choose_descend snapshots=1 requests=1 action_usec=21347 sites=["begin_run_settlement"]
+S3_POINT ending_choice_duplicate snapshots=0 requests=0 action_usec=30 sites=[]
+TOWER_SAVE_DURABLE request=134 generation=1 worker_usec=77378
+S3_POINT ending_choice_open snapshots=1 requests=1 action_usec=5471 sites=["begin_floor_nine_resolution"]
+TOWER_SAVE_DURABLE request=135 generation=2 worker_usec=121949
+S3_POINT ending_choose_continue snapshots=1 requests=1 action_usec=10294 sites=["choose_ending_route_scoped"]
+S3_POINT ending_choice_duplicate snapshots=0 requests=0 action_usec=29 sites=[]
+TOWER_SAVE_DURABLE request=136 generation=1 worker_usec=69913
+S3_POINT rejected_action snapshots=0 requests=0 action_usec=25 sites=[]
+S3_POINT not_current_scene snapshots=0 requests=0 action_usec=592 sites=["_request_scripted_event_autosave"]
+S3_POINT empty_boundary_0 snapshots=1 requests=0 action_usec=2306 sites=["_perform"]
+S3_POINT empty_boundary_2 snapshots=1 requests=0 action_usec=2121 sites=["_perform"]
+S3_CHECKS assertions=1665 failures=[] points=["route_target", "route_target_duplicate", "node_arrival_floor", "node_arr
+ival_duplicate", "start_card_unstable", "new_run_map", "new_run_map_duplicate", "start_card_duplicate", "shop_purchase"
+, "shop_sold_out", "shop_sale", "shop_sale_restored_duplicate", "shop_insufficient", "training_timing_start", "training
+_timing_cancel", "training_cancel_duplicate", "training_purchase", "training_resolution_duplicate", "training_timing_re
+start", "training_timing_result", "training_result_duplicate", "campfire_ignite", "dialogue_rest", "dialogue_rest", "re
+st:rest", "rest_resolution_duplicate", "campfire_ignite", "dialogue_rest", "dialogue_rest", "rest:cook_banana", "rest_r
+esolution_duplicate", "campfire_ignite", "dialogue_rest", "dialogue_rest", "rest:take_campfire", "rest_resolution_dupli
+cate", "spring_palm", "spring_first_pick_outer", "guardian_identity", "guardian_identity_duplicate", "spring_enhance",
+"spring_browse", "spring_compare", "spring_compare_cancel", "spring_compare_cancel_duplicate", "spring_compare_reopen",
+ "spring_browse_purchase", "spring_purchase_duplicate", "spring_browse_return", "spring_enhance", "spring_browse", "spr
+ing_compare", "spring_compare_cancel", "spring_compare_cancel_duplicate", "spring_compare_reopen", "spring_browse_purch
+ase_known", "spring_purchase_duplicate", "spring_browse_return", "spring_ritual_complete", "spring_ritual_duplicate", "
+guardian_spring_swap_open", "guardian_spring_swap_cancel", "guardian_spring_swap_cancel_duplicate", "guardian_spring_sw
+ap_reopen", "guardian_spring_swap_commit", "guardian_spring_swap_commit_duplicate", "fallen_monk_swap_open", "fallen_mo
+nk_swap_cancel", "fallen_monk_swap_cancel_duplicate", "fallen_monk_swap_reopen", "fallen_monk_swap_commit", "fallen_mon
+k_swap_commit_duplicate", "dialogue_taiji_elder", "dialogue_taiji_elder", "dialogue_taiji_elder", "dialogue_taiji_elder
+", "dialogue_taiji_elder", "dialogue_taiji_elder", "taiji_choice", "taiji_duplicate", "dialogue_taiji_elder", "fallen_m
+onk_choice", "fallen_monk_duplicate", "event_node_arrival", "dialogue_scripted_event", "dialogue_scripted_event", "dial
+ogue_scripted_event", "dialogue_scripted_event", "dialogue_scripted_event", "dialogue_scripted_event", "event_remain",
+"dialogue_scripted_event", "event_afraid", "dialogue_scripted_event", "event_deep", "dialogue_scripted_event", "event_a
+ccept", "event_duplicate", "event_node_exit", "event_node_arrival", "dialogue_scripted_event", "dialogue_scripted_event
+", "dialogue_scripted_event", "dialogue_scripted_event", "dialogue_scripted_event", "dialogue_scripted_event", "event_r
+emain", "dialogue_scripted_event", "event_afraid", "dialogue_scripted_event", "event_deep", "dialogue_scripted_event",
+"event_accept", "event_duplicate", "event_node_exit", "dialogue_scripted_event", "dialogue_scripted_event", "dialogue_s
+cripted_event", "dialogue_scripted_event", "dialogue_scripted_event", "dialogue_scripted_event", "event_combat_entry_pe
+nding", "event_combat_in_combat", "event_combat_victory_pending", "event_victory_prepare_duplicate", "event_combat_vict
+ory_complete", "event_combat_victory_duplicate", "dialogue_scripted_event", "dialogue_scripted_event", "dialogue_script
+ed_event", "dialogue_scripted_event", "dialogue_scripted_event", "dialogue_scripted_event", "event_retry_entry", "event
+_retry_start", "event_arrival_recovery", "event_recovered_start", "event_defeat_retry", "event_defeat_restart", "event_
+resolve_defeat", "event_resolve_defeat_duplicate", "event_defeat_continue", "ending_teaser_open", "ending_teaser_confir
+m_settlement", "settlement_reopen", "gauntlet_start_combat_boundary", "gauntlet_victory", "gauntlet_victory_duplicate",
+ "gauntlet_confirm_combat", "gauntlet_followup_victory", "gauntlet_followup_confirm", "gauntlet_followup_victory", "gau
+ntlet_followup_confirm", "gauntlet_terminal_reward_boundary", "true_ending_settlement", "true_ending_duplicate", "endin
+g_choice_open", "ending_choose_descend", "ending_choice_duplicate", "ending_choice_open", "ending_choose_continue", "en
+ding_choice_duplicate", "rejected_action", "not_current_scene", "empty_boundary_0", "empty_boundary_2"] reverse= drop_s
+ite= private_root=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/local/tower_s3_9436_5557726 performance_accepte
+d=false
+tower_ascent_run_save_fanout_smoke: ok
+
+==> res://tests/tower_ascent_resume_entry_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S4_CHILD_EXIT mode=write pid=46928 exit=0
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S4_CHILD_BEGIN mode=write pid=46928 private=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/roaming/tower_s4_5482
+4_1192609
+S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=46928
+S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=46928
+S4_DISK_WRITE phase=COMBAT generation=1 pid=46928
+S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=46928
+S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=0 reverse=
+S4_CHILD_DONE mode=write failures=0
+
+S4_CHILD_EXIT mode=read pid=52040 exit=1
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S4_CHILD_BEGIN mode=read pid=52040 private=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/roaming/tower_s4_54824
+_1192609
+S4_BOUNDARY phase=NODE_MODAL writer=46928 reader=52040 assertions=21 failures=0 continued=true
+S4_BOUNDARY phase=MAP_TRANSITION writer=46928 reader=52040 assertions=20 failures=0 continued=true
+S4_BOUNDARY phase=COMBAT writer=46928 reader=52040 assertions=16 failures=0 continued=true
+TOWER_RUN_END_DISCARD durable=false reason=not_current_scene retry_on_confirm=true
+S4_BOUNDARY phase=RUN_SETTLEMENT writer=46928 reader=52040 assertions=22 failures=1 continued=false
+S4_BOUNDARY phase=INITIAL_MAP writer=46928 reader=52040 assertions=21 failures=0 continued=true
+S4_BOUNDARY phase=GAUNTLET writer=46928 reader=52040 assertions=23 failures=0 continued=true
+S4_EVENT_VICTORY assertions=10
+TOWER_RESUME_FALLBACK reason=resume_bgm_unavailable count=1
+S4_FAILURE partial_rollback=true assertions_total=145
+TOWER_SAVE_DURABLE request=1 generation=2 worker_usec=31709
+TOWER_SAVE_REJECT path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/roaming/tower_s4_54824_1192609/corrupt_men
+u.cfg reason=config_syntax error=30
+TOWER_SAVE_QUARANTINE path=C:/codex_tmp/autosave_s6_userdata/regression_0__28904/roaming/tower_s4_54824_1192609/corrupt
+_menu.cfg.quarantine.52040.-9223371414436836657.31927595.1 reason=config_syntax
+TOWER_RESUME_FALLBACK reason=invalid_no_save count=1 menu=true
+S4_MENU cancel_unchanged=true permanent_unchanged=true single_fresh_entry=true
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=277062
+TOWER_SAVE_DURABLE request=3 generation=2 worker_usec=321730
+TOWER_SAVE_DURABLE request=4 generation=3 worker_usec=349799
+TOWER_SAVE_DURABLE request=5 generation=4 worker_usec=260594
+TOWER_SAVE_ASYNC_FAILURE reason=prepare_worker error=13 generation=0 dirty=true
+TOWER_SAVE_DURABLE request=6 generation=1 worker_usec=275534
+S4_DURABLE nonblocking=true specific_request=true superseded_not_durable=true
+S4_CHILD_CHECKS mode=read assertions=191 failures=["settlement callback exits to menu once"] ember=0 reverse=
+S4_CHILD_DONE mode=read failures=1
+
+S4_RESUME_SUPERVISOR assertions=9 failures=["real child exit code: read","child terminal proof: read"] ember=0
+
+FAILED: res://tests/tower_ascent_resume_entry_smoke.gd
+  res://tests/tower_ascent_resume_entry_smoke.gd failed with exit code 1
+
+==> res://tests/tower_ascent_run_settlement_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+ERROR: en settlement currency row must use its locale block
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/tower_ascent_run_settlement_smoke.gd:98)
+ERROR: es settlement currency row must use its locale block
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/tower_ascent_run_settlement_smoke.gd:98)
+ERROR: pt-BR settlement currency row must use its locale block
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/tower_ascent_run_settlement_smoke.gd:98)
+ERROR: ru settlement currency row must use its locale block
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/tower_ascent_run_settlement_smoke.gd:98)
+
+FAILED: res://tests/tower_ascent_run_settlement_smoke.gd
+  res://tests/tower_ascent_run_settlement_smoke.gd failed with exit code 1
+
+==> res://tests/tower_ascent_floor_nine_ending_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_ascent_floor_nine_ending_smoke: ok
+
+==> res://tests/tower_ascent_ending_choice_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_ascent_ending_choice_smoke: ok
+
+==> res://tests/tower_ascent_true_ending_smoke.gd
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+tower_ascent_true_ending_smoke: ok
+
+Smoke summary: PASS=6 FAIL=2 TOTAL=8
+Failed smoke tests:
+  - res://tests/tower_ascent_resume_entry_smoke.gd: res://tests/tower_ascent_resume_entry_smoke.gd failed with exit cod
+e 1
+  - res://tests/tower_ascent_run_settlement_smoke.gd: res://tests/tower_ascent_run_settlement_smoke.gd failed with exit
+ code 1

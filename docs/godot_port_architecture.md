@@ -5624,6 +5624,31 @@ pipeline with isolated paths. Its support module supplies deterministic slow
 workers and deliberately broken implementations for reverse seals. Shared-CPU
 trigger/worker timings are diagnostics (`performance_accepted=false`).
 
+### Tower run-end save discard (S6, 2026-09-11)
+
+`tower_ascent_flow_ending_progress._confirm_run_settlement` requests discard
+before confirming the settlement state or dispatching its finish callback.
+Settlement entry still records permanent gains and autosaves the unread report.
+`_finish_vertical_slice` also dispatches combat and degenerate map arrivals, so
+it has no discard authority. Existing snapshot boundaries are unchanged.
+
+`tower_ascent_run_end_discard` owns the per-Flow receipt and bounded asynchronous
+wait. The current battle scene uses S4's serial `request_delete`: it supersedes
+the coalescing snapshot, rejects new saves, waits for the active worker, then
+commits S1's generation tombstone. That barrier revokes both primary and
+`.last_good`; the codec, disk writer, permanent stores and resume reader retain
+their ownership. Model-only Flows have no live save owner and do not write.
+
+Only durable deletion permits exit. Failure/timeout keeps settlement active,
+shows localized retry text and accepts another confirmation against the same
+receipt. Reset replaces the waiter identity, preventing an old coroutine from
+finishing a new run. The existing resume reader checks the tombstone on disk;
+no second settlement marker or automatic resume-time deletion is introduced.
+Before durable confirmation a restart may still reopen the unread settlement.
+The fresh writer/reader smoke and Vulkan capture wrappers are
+`tower_ascent_run_end_discard_smoke.gd` and
+`run_tower_ascent_run_end_discard_visual_qa.ps1`.
+
 ## Batch F rev6 pre-frame boot barrier
 
 `battle_boot_frame_preparation.gd` prepares the frame and warmup controllers

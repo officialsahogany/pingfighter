@@ -14,6 +14,8 @@ const KEY_EMPTY_BUILD := "tower_ascent.settlement.lost_build.empty"
 const KEY_LOST_BUILD_CURRENCY_ROW := "tower_ascent.settlement.lost_build.currency_row"
 const KEY_NO_NEW_DISCOVERY := "tower_ascent.settlement.persistent_income.no_discovery"
 const KEY_PROMPT := "tower_ascent.settlement.prompt"
+const KEY_DISCARD_PENDING := "tower_ascent.settlement.discard_pending"
+const KEY_DISCARD_FAILED := "tower_ascent.settlement.discard_failed"
 const KEY_FLOOR := "tower_ascent.settlement.floor"
 const KEY_MUGONG_COUNT := "tower_ascent.settlement.mugong_count"
 const KEY_FORM_COUNT := "tower_ascent.settlement.form_count"
@@ -49,6 +51,8 @@ const TEXT_BY_LOCALE := {
 		KEY_LOST_BUILD_CURRENCY_ROW: "무혼 {muhon} · 금화 {gold}",
 		KEY_NO_NEW_DISCOVERY: "새 도감 발견 없음",
 		KEY_PROMPT: "확인하여 등정을 마칩니다.",
+		KEY_DISCARD_PENDING: "등정을 마무리하고 있습니다.",
+		KEY_DISCARD_FAILED: "등정을 마치지 못했습니다. 확인을 눌러 다시 시도해 주세요.",
 	},
 	LanguageSettings.LANGUAGE_ENGLISH: {
 		KEY_FLOOR: "Floor {floor}",
@@ -72,6 +76,8 @@ const TEXT_BY_LOCALE := {
 		KEY_EMPTY_BUILD: "No abilities, items, companions or currency remain from this ascent.",
 		KEY_NO_NEW_DISCOVERY: "No new collection entries",
 		KEY_PROMPT: "Confirm to end this ascent.",
+		KEY_DISCARD_PENDING: "Finishing this ascent…",
+		KEY_DISCARD_FAILED: "Could not finish this ascent. Confirm to retry.",
 		KEY_LOST_BUILD_CURRENCY_ROW: "Martial Souls: {muhon} · Gold: {gold}",
 	},
 	LanguageSettings.LANGUAGE_CHINESE: {
@@ -96,6 +102,8 @@ const TEXT_BY_LOCALE := {
 		KEY_EMPTY_BUILD: "本次登塔未留下能力、道具、伙伴或货币。",
 		KEY_NO_NEW_DISCOVERY: "未发现新图鉴条目",
 		KEY_PROMPT: "确认以结束本次登塔。",
+		KEY_DISCARD_PENDING: "正在结束本次登塔。",
+		KEY_DISCARD_FAILED: "未能结束本次登塔。请确认重试。",
 		KEY_LOST_BUILD_CURRENCY_ROW: "武魂 {muhon} · 金币 {gold}",
 	},
 	LanguageSettings.LANGUAGE_JAPANESE: {
@@ -120,6 +128,8 @@ const TEXT_BY_LOCALE := {
 		KEY_EMPTY_BUILD: "今回の登塔で残された能力・アイテム・仲間・通貨はありません。",
 		KEY_NO_NEW_DISCOVERY: "図鑑への新規登録なし",
 		KEY_PROMPT: "確認して今回の挑戦を終えます。",
+		KEY_DISCARD_PENDING: "今回の登塔を終了しています。",
+		KEY_DISCARD_FAILED: "登塔を終了できませんでした。確認を押して再試行してください。",
 		KEY_LOST_BUILD_CURRENCY_ROW: "武魂 {muhon} · 金貨 {gold}",
 	},
 	LanguageSettings.LANGUAGE_SPANISH: {
@@ -144,6 +154,8 @@ const TEXT_BY_LOCALE := {
 		KEY_EMPTY_BUILD: "No quedan habilidades, objetos, compañeros ni moneda de este ascenso.",
 		KEY_NO_NEW_DISCOVERY: "Sin nuevas entradas en la colección",
 		KEY_PROMPT: "Confirma para terminar este ascenso.",
+		KEY_DISCARD_PENDING: "Terminando este ascenso…",
+		KEY_DISCARD_FAILED: "No se pudo terminar este ascenso. Confirma para reintentar.",
 		KEY_LOST_BUILD_CURRENCY_ROW: "Almas marciales: {muhon} · Oro: {gold}",
 	},
 	LanguageSettings.LANGUAGE_PORTUGUESE_BRAZIL: {
@@ -168,6 +180,8 @@ const TEXT_BY_LOCALE := {
 		KEY_EMPTY_BUILD: "Não restam habilidades, itens, companheiros nem moedas desta ascensão.",
 		KEY_NO_NEW_DISCOVERY: "Nenhuma nova entrada na coleção",
 		KEY_PROMPT: "Confirme para encerrar esta ascensão.",
+		KEY_DISCARD_PENDING: "Encerrando esta ascensão…",
+		KEY_DISCARD_FAILED: "Não foi possível encerrar esta ascensão. Confirme para tentar novamente.",
 		KEY_LOST_BUILD_CURRENCY_ROW: "Almas marciais: {muhon} · Ouro: {gold}",
 	},
 	LanguageSettings.LANGUAGE_RUSSIAN: {
@@ -192,6 +206,8 @@ const TEXT_BY_LOCALE := {
 		KEY_EMPTY_BUILD: "После восхождения не осталось умений, предметов, спутников или валюты.",
 		KEY_NO_NEW_DISCOVERY: "Новых записей в коллекции нет",
 		KEY_PROMPT: "Подтвердите завершение восхождения.",
+		KEY_DISCARD_PENDING: "Завершение восхождения…",
+		KEY_DISCARD_FAILED: "Не удалось завершить восхождение. Подтвердите повторную попытку.",
 		KEY_LOST_BUILD_CURRENCY_ROW: "Боевой дух: {muhon} · Золото: {gold}",
 	},
 }

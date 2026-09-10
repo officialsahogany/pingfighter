@@ -12263,6 +12263,21 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   and private user directories configured before autoload creation; the visual
   wrapper launches a private Vulkan child through the real menu/bootstrap route.
 
+### 2026-09-11 — Tower autosave S6 run-end discard
+
+- `tower_ascent_flow_ending_progress`: shared settlement-confirm input boundary,
+  await-before-confirm/exit order, waiter reset identity and prompt projection.
+  No deletion at settlement entry or `_finish_vertical_slice`.
+- `tower_ascent_run_end_discard`: receipt retention, live-scene guard, bounded
+  asynchronous wait and explicit confirm-to-retry failure policy.
+- Existing coordinator/job/store: serial worker, pending-slot replacement,
+  durable generation barrier and primary/backup revocation, unchanged.
+- `tower_ascent_settlement_localization`: pending/failure prompt translations.
+- Seals: `tower_ascent_run_end_discard_smoke`, separate private writer/reader
+  fixture, deliberate counterproofs, S4 new-journey regression and real menu
+  Vulkan capture. Permanent records/unlocks/codex/settings, S5 checkpoints,
+  exhibition/F10, W1/W2 and stable-boundary policy do not move.
+
 ### 2026-09-09 — Tower autosave S2 asynchronous execution
 
 - `scripts/tower_ascent/tower_ascent_run_save_coordinator.gd`: autoload and main

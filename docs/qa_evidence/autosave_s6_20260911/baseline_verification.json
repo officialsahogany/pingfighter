@@ -1,0 +1,19 @@
+{
+  "base": "9c44dfecfe0371b95c9c9b77a077e996e1509f03",
+  "currency_rows_unchanged": true,
+  "currency_rows": [
+    "KEY_LOST_BUILD_CURRENCY_ROW: \"무혼 {muhon} · 금화 {gold}\",",
+    "KEY_LOST_BUILD_CURRENCY_ROW: \"Martial Souls: {muhon} · Gold: {gold}\",",
+    "KEY_LOST_BUILD_CURRENCY_ROW: \"武魂 {muhon} · 金币 {gold}\",",
+    "KEY_LOST_BUILD_CURRENCY_ROW: \"武魂 {muhon} · 金貨 {gold}\",",
+    "KEY_LOST_BUILD_CURRENCY_ROW: \"Almas marciales: {muhon} · Oro: {gold}\",",
+    "KEY_LOST_BUILD_CURRENCY_ROW: \"Almas marciais: {muhon} · Ouro: {gold}\",",
+    "KEY_LOST_BUILD_CURRENCY_ROW: \"Боевой дух: {muhon} · Золото: {gold}\","
+  ],
+  "smoke_unchanged_from_base": true,
+  "smoke_git_sha256": "0fdfaa855f70d9f33cbd6cdfe6121baa3b9e4627b6b9d6a10f9309491c5ef2e4",
+  "missing_resource": "godot/assets/ui/main_menu/main_menu_ink_cloud_mask.tres",
+  "git_cat_file_exit": 128,
+  "temporary_support_derived_from_tracked_manifest": true,
+  "manifest_sha256": "53a78dbdffc160fc122573952e69237e283e1e6b50d554c8dcee48b8aaa5f8b5"
+}

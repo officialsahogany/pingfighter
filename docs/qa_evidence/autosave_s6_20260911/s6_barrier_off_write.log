@@ -1,0 +1,24 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=79006
+TOWER_SAVE_DURABLE request=2 generation=2 worker_usec=317224
+TOWER_SAVE_DURABLE request=4 generation=1 worker_usec=181583
+TOWER_RUN_END_DISCARD durable=true run_id=s6-standard_clear
+S6_SEAL kind=standard_clear assertions=28 failures=3 records_before_discard=true
+TOWER_SAVE_DURABLE request=5 generation=1 worker_usec=75232
+TOWER_SAVE_DURABLE request=6 generation=2 worker_usec=311719
+TOWER_SAVE_DURABLE request=8 generation=1 worker_usec=180256
+TOWER_RUN_END_DISCARD durable=true run_id=s6-defeat
+S6_SEAL kind=defeat assertions=27 failures=3 records_before_discard=true
+TOWER_SAVE_DURABLE request=9 generation=1 worker_usec=79149
+TOWER_SAVE_DURABLE request=10 generation=2 worker_usec=305970
+TOWER_SAVE_DURABLE request=12 generation=1 worker_usec=182740
+TOWER_RUN_END_DISCARD durable=true run_id=s6-true_ending
+S6_SEAL kind=true_ending assertions=38 failures=3 records_before_discard=true
+TOWER_SAVE_DURABLE request=13 generation=1 worker_usec=76946
+TOWER_SAVE_DURABLE request=14 generation=2 worker_usec=314739
+TOWER_SAVE_DURABLE request=16 generation=1 worker_usec=180789
+TOWER_RUN_END_DISCARD durable=true run_id=s6-standard_descend
+S6_SEAL kind=standard_descend assertions=30 failures=3 records_before_discard=true
+S6_CHECKS mode=write assertions=126 failures=["confirmed run discarded: standard_clear","late stale writer cannot revive confirmed run","no resurrection after late write","confirmed run discarded: defeat","late stale writer cannot revive confirmed run","no resurrection after late write","confirmed run discarded: true_ending","late stale writer cannot revive confirmed run","no resurrection after late write","confirmed run discarded: standard_descend","late stale writer cannot revive confirmed run","no resurrection after late write"] ember=0 reverse=barrier
+S6_CHILD_DONE mode=write failures=12

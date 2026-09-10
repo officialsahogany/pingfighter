@@ -1,5 +1,15 @@
 extends "res://scripts/tower_ascent/tower_ascent_event_combat_lifecycle.gd"
 
+const RunEndDiscard := preload("res://scripts/tower_ascent/tower_ascent_run_end_discard.gd")
+var _settlement_discard: RefCounted = RunEndDiscard.new()
+
+
+func _reset_runtime_state(preserve_static_assets: bool = false) -> void:
+	# A pending coroutine may finish after reset; its captured owner below must
+	# never confirm a later run. The coordinator retains the authorized delete.
+	_settlement_discard = RunEndDiscard.new()
+	super._reset_runtime_state(preserve_static_assets)
+
 func resolve_defeat(
 	registry: Object,
 	owner: Object,
@@ -129,7 +139,11 @@ func get_settlement_state_snapshot() -> Dictionary:
 	return _settlement_state.export_state()
 
 func get_settlement_view_model() -> Dictionary:
-	return _settlement_state.build_view_model()
+	var model: Dictionary = _settlement_state.build_view_model()
+	var prompt_key: String = _settlement_discard.prompt_key()
+	if not prompt_key.is_empty():
+		model["prompt"] = RunEndDiscard.Localization.text(prompt_key)
+	return model
 
 func get_gauntlet_state_snapshot() -> Dictionary:
 	return _gauntlet_state.export_state()
@@ -504,10 +518,27 @@ func _dismiss_fake_ending_teaser_scoped() -> void:
 	)
 
 func _confirm_run_settlement() -> void:
+	if not _settlement_state.is_active() or _settlement_discard.busy:
+		return
+	var discard_owner := _settlement_discard
+	var run_id: String = _run_state.get_run_id()
+	_request_redraw(_active_owner)
+	# Confirmation is the only run-end boundary. _finish_vertical_slice also
+	# dispatches combat encounters and degenerate arrivals, so it cannot delete.
+	var discarded := await _discard_settlement_save()
+	if discard_owner != _settlement_discard or run_id != _run_state.get_run_id():
+		return
+	_request_redraw(_active_owner)
+	if not discarded:
+		return
 	var result: Dictionary = _settlement_state.confirm()
 	if not bool(result.get("accepted", false)) or not bool(result.get("changed", false)):
 		return
 	_finish_vertical_slice()
+
+
+func _discard_settlement_save() -> bool:
+	return await _settlement_discard.discard(_active_owner as Node, _run_state.get_run_id())
 
 func _confirm_gauntlet_transition() -> void:
 	var result: Dictionary = _gauntlet_state.acknowledge_transition()

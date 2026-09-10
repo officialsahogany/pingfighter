@@ -1,0 +1,9 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S6_FRESH_READ kind=standard_clear confirmed_found=false unconfirmed_found=true pid=26032
+S6_FRESH_READ kind=defeat confirmed_found=false unconfirmed_found=true pid=26032
+S6_FRESH_READ kind=true_ending confirmed_found=false unconfirmed_found=true pid=26032
+S6_FRESH_READ kind=standard_descend confirmed_found=false unconfirmed_found=true pid=26032
+TOWER_SAVE_DURABLE request=1 generation=2 worker_usec=40037
+S6_CHECKS mode=read assertions=49 failures=["fresh-process permanent data unchanged: standard_clear","fresh-process permanent data unchanged: defeat","fresh-process permanent data unchanged: true_ending","fresh-process permanent data unchanged: standard_descend"] ember=1 reverse=order
+S6_CHILD_DONE mode=read failures=4

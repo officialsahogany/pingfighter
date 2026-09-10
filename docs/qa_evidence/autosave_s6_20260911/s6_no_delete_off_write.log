@@ -1,0 +1,20 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+TOWER_SAVE_DURABLE request=1 generation=1 worker_usec=71740
+TOWER_SAVE_DURABLE request=2 generation=2 worker_usec=308569
+TOWER_SAVE_DURABLE request=3 generation=3 worker_usec=340418
+S6_SEAL kind=standard_clear assertions=28 failures=6 records_before_discard=true
+TOWER_SAVE_DURABLE request=4 generation=1 worker_usec=74796
+TOWER_SAVE_DURABLE request=5 generation=2 worker_usec=307284
+TOWER_SAVE_DURABLE request=6 generation=3 worker_usec=330998
+S6_SEAL kind=defeat assertions=27 failures=6 records_before_discard=true
+TOWER_SAVE_DURABLE request=7 generation=1 worker_usec=75536
+TOWER_SAVE_DURABLE request=8 generation=2 worker_usec=315228
+TOWER_SAVE_DURABLE request=9 generation=3 worker_usec=344479
+S6_SEAL kind=true_ending assertions=38 failures=6 records_before_discard=true
+TOWER_SAVE_DURABLE request=10 generation=1 worker_usec=76566
+TOWER_SAVE_DURABLE request=11 generation=2 worker_usec=313059
+TOWER_SAVE_DURABLE request=12 generation=3 worker_usec=335800
+S6_SEAL kind=standard_descend assertions=30 failures=6 records_before_discard=true
+S6_CHECKS mode=write assertions=126 failures=["confirmation never exits before durable barrier","settlement visible while delete pending","delete invalidates coalesced snapshot","confirmed run discarded: standard_clear","late stale writer cannot revive confirmed run","no resurrection after late write","confirmation never exits before durable barrier","settlement visible while delete pending","delete invalidates coalesced snapshot","confirmed run discarded: defeat","late stale writer cannot revive confirmed run","no resurrection after late write","confirmation never exits before durable barrier","settlement visible while delete pending","delete invalidates coalesced snapshot","confirmed run discarded: true_ending","late stale writer cannot revive confirmed run","no resurrection after late write","confirmation never exits before durable barrier","settlement visible while delete pending","delete invalidates coalesced snapshot","confirmed run discarded: standard_descend","late stale writer cannot revive confirmed run","no resurrection after late write"] ember=0 reverse=no_delete
+S6_CHILD_DONE mode=write failures=24
