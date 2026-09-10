@@ -21,14 +21,13 @@ const TRACK_ORDER := [
 	"battle_gutpan_drumbeat_v1",
 	"battle_gutpan_drumbeat_v2",
 	"battle_gutpan_drumbeat_v3",
-	"battle_gutpan_drumbeat_v4",
 	"battle_gutpan_drumbeat_v5",
 	"battle_gutpan_drumbeat_v6",
+	"battle_gutpan_drumbeat_v7",
 	"battle_gutpan_wave",
 	"battle_dalgut_whirlwind",
 	"battle_moonlight_chaser",
 	"battle_fleeing_shadow",
-	"battle_fleeing_footsteps",
 	"battle_mudang_drum_rotation",
 	"battle_drumbeat_rampage",
 	"battle_drum_charge",
@@ -42,7 +41,12 @@ const REAL_STREAM_REPRESENTATIVES := [
 	"stage1",
 	"battle_gut_fire",
 	"battle_gutpan_drumbeat_v2",
+	"battle_gutpan_drumbeat_v7",
 	"battle_moonlight_chaser",
+]
+const RETIRED_TRACK_IDS := [
+	"battle_fleeing_footsteps",
+	"battle_gutpan_drumbeat_v4",
 ]
 
 var _failures: Array[String] = []
@@ -127,10 +131,14 @@ func _verify_owner_boundary() -> void:
 
 func _verify_catalog_and_cache() -> void:
 	var owner: Object = _new_owner()
-	_expect(owner.get_bgm_ids() == TRACK_ORDER, "combat BGM catalog order should remain stable at 24 tracks")
+	_expect(owner.get_bgm_ids() == TRACK_ORDER, "combat BGM catalog order should remain stable at 23 tracks")
 	for stage_id: int in range(1, 9):
 		_expect(owner.get_stage_pool(stage_id) == TRACK_ORDER, "Stage %d should expose the same shared pool" % stage_id)
 	_expect(owner.get_stage_pool(0).is_empty(), "non-battle stages should expose no pool")
+	for bgm_id: String in RETIRED_TRACK_IDS:
+		_expect(not owner.get_bgm_ids().has(bgm_id), "%s should remain retired from random battle selection" % bgm_id)
+		_expect(owner.get_spec(bgm_id).is_empty(), "%s should remain absent from the lazy stream catalog" % bgm_id)
+		_expect(not FileAccess.file_exists(_expected_path(bgm_id)), "%s source asset should remain deleted" % bgm_id)
 	var player_names: Dictionary = {}
 	for bgm_id: String in TRACK_ORDER:
 		var spec: Dictionary = owner.get_spec(bgm_id)
@@ -173,7 +181,7 @@ func _verify_production_lazy_facade() -> void:
 	audio.owner_node = host
 	audio.player_factory = factory
 	audio._setup_bgm_players()
-	_expect(factory.calls.is_empty(), "production general setup should not create any of the 24 players")
+	_expect(factory.calls.is_empty(), "production general setup should not create any of the 23 players")
 	_expect(audio._get_required_bgm_stream_paths().is_empty(), "production general setup should prewarm no combat pool paths")
 	_expect(audio._is_setup_complete(), "lazy combat BGM setup should complete after mute-state finalize")
 	audio.battle_bgm_rng.seed = 440831

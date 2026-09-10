@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Owns the shared combat BGM catalog, ordered 24-track pool, and lazy player
+## Owns the shared combat BGM catalog, ordered 23-track pool, and lazy player
 ## cache. Selection and playback state remain in StageBgmPlaybackController.
 
 const STAGE1_BGM_PATH := "res://assets/bgm/stage1_shamanic_bell_rite_bgm.ogg"
@@ -24,14 +24,13 @@ const BATTLE_BGM_NAMES := [
 	"battle_gutpan_drumbeat_v1",
 	"battle_gutpan_drumbeat_v2",
 	"battle_gutpan_drumbeat_v3",
-	"battle_gutpan_drumbeat_v4",
 	"battle_gutpan_drumbeat_v5",
 	"battle_gutpan_drumbeat_v6",
+	"battle_gutpan_drumbeat_v7",
 	"battle_gutpan_wave",
 	"battle_dalgut_whirlwind",
 	"battle_moonlight_chaser",
 	"battle_fleeing_shadow",
-	"battle_fleeing_footsteps",
 	"battle_mudang_drum_rotation",
 	"battle_drumbeat_rampage",
 	"battle_drum_charge",
@@ -56,15 +55,14 @@ const BGM_SPECS := {
 	# Source "굿판의 북소리 (1)" is the only strong quiet outlier in the set.
 	"battle_gutpan_drumbeat_v2": {"player_name": "BattleGutpanDrumbeatV2Bgm", "path": "res://assets/bgm/battle_gutpan_drumbeat_v2.ogg", "gain": 1.0},
 	"battle_gutpan_drumbeat_v3": {"player_name": "BattleGutpanDrumbeatV3Bgm", "path": "res://assets/bgm/battle_gutpan_drumbeat_v3.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
-	"battle_gutpan_drumbeat_v4": {"player_name": "BattleGutpanDrumbeatV4Bgm", "path": "res://assets/bgm/battle_gutpan_drumbeat_v4.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
 	"battle_gutpan_drumbeat_v5": {"player_name": "BattleGutpanDrumbeatV5Bgm", "path": "res://assets/bgm/battle_gutpan_drumbeat_v5.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
 	"battle_gutpan_drumbeat_v6": {"player_name": "BattleGutpanDrumbeatV6Bgm", "path": "res://assets/bgm/battle_gutpan_drumbeat_v6.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_gutpan_drumbeat_v7": {"player_name": "BattleGutpanDrumbeatV7Bgm", "path": "res://assets/bgm/battle_gutpan_drumbeat_v7.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
 	"battle_gutpan_wave": {"player_name": "BattleGutpanWaveBgm", "path": "res://assets/bgm/battle_gutpan_wave.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
 	"battle_dalgut_whirlwind": {"player_name": "BattleDalgutWhirlwindBgm", "path": "res://assets/bgm/battle_dalgut_whirlwind.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
 	# Source "달빛 추격자" is the only strong loud outlier in the set.
 	"battle_moonlight_chaser": {"player_name": "BattleMoonlightChaserBgm", "path": "res://assets/bgm/battle_moonlight_chaser.ogg", "gain": 0.6},
 	"battle_fleeing_shadow": {"player_name": "BattleFleeingShadowBgm", "path": "res://assets/bgm/battle_fleeing_shadow.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
-	"battle_fleeing_footsteps": {"player_name": "BattleFleeingFootstepsBgm", "path": "res://assets/bgm/battle_fleeing_footsteps.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
 	# Source "무당북 회전" is a secondary quiet outlier with safe peak headroom.
 	"battle_mudang_drum_rotation": {"player_name": "BattleMudangDrumRotationBgm", "path": "res://assets/bgm/battle_mudang_drum_rotation.ogg", "gain": 0.95},
 	"battle_drumbeat_rampage": {"player_name": "BattleDrumbeatRampageBgm", "path": "res://assets/bgm/battle_drumbeat_rampage.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
