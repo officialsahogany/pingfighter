@@ -111,6 +111,16 @@ func handle_score_event(scoring_side: String, deps: Dictionary, callbacks: Dicti
 	sample_start = _perf_begin(perf_logger)
 	_play_score_audio(scoring_side, score_result, deps)
 	_perf_end(perf_logger, "physics.score_event.audio.total", sample_start)
+	# This edge is below every cancellation/revival return and all accepted-score
+	# consumers. The scoreboard owns the nonblocking durable-to-serve gate.
+	var registry: Object = deps.get("registry")
+	if registry != null and registry.has_method("get_cached_instance"):
+		var tower: Object = registry.get_cached_instance("tower_ascent_flow_owner")
+		if tower != null:
+			var gate: RefCounted = tower.get("combat_checkpoint_gate")
+			if gate != null and gate.accepted_score(tower, deps.get("owner") as Node, registry):
+				var scoreboard: Object = deps.get("scoreboard_state")
+				if scoreboard != null: scoreboard.set("combat_checkpoint_gate", gate)
 
 
 func _mark_live_gate_first_score(scoring_side: String, perf_logger: Object) -> void:

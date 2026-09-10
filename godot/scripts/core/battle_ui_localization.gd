@@ -3,6 +3,11 @@ extends RefCounted
 # Fixed battle-flow copy. IDs, snapshots and gameplay values remain in their owners.
 const LOCALE_INDEX := {"en": 0, "zh": 1, "ja": 2, "es": 3, "pt-BR": 4, "ru": 5}
 const TEXT := {
+	"저장 중..": ["Saving..", "正在保存..", "保存中..", "Guardando..", "Salvando..", "Сохранение.."],
+	"저장 실패": ["Save failed", "保存失败", "保存に失敗しました", "Error al guardar", "Falha ao salvar", "Не удалось сохранить"],
+	"다시 시도": ["Try again", "重试", "再試行", "Reintentar", "Tentar novamente", "Повторить"],
+	"저장 없이 계속": ["Continue without saving", "不保存并继续", "保存せずに続ける", "Continuar sin guardar", "Continuar sem salvar", "Продолжить без сохранения"],
+	"저장 없이 계속하면 기록하지 못한 점수와 소모 상태가 강제종료 후 되돌아갈 수 있습니다.": ["If you continue without saving, unsaved scores and consumed resources may be rolled back after a forced exit.", "不保存并继续后，强制退出可能使未保存的比分和资源消耗回退。", "保存せずに続けると、強制終了後に未保存の得点や消費した資源が元に戻る場合があります。", "Si continúas sin guardar, al forzar el cierre pueden revertirse los puntos y recursos consumidos que no se hayan guardado.", "Se continuar sem salvar, pontos e recursos consumidos não salvos podem ser revertidos após um encerramento forçado.", "Если продолжить без сохранения, после принудительного выхода несохранённый счёт и расход ресурсов могут откатиться."],
 	"퐁크": ["Ponk", "庞克", "ポンク", "Ponk", "Ponk", "Понк"],
 	"폰크": ["Ponk", "庞克", "ポンク", "Ponk", "Ponk", "Понк"],
 	"아이템": ["Items", "道具", "アイテム", "Objetos", "Itens", "Предметы"],

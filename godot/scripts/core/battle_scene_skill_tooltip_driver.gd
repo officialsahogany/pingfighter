@@ -28,6 +28,7 @@ const RUNTIME_PERK_MODAL_TIME_STATE_KEYS: Array[String] = [
 
 var _character_runtime: Object = PlayerCharacterRuntime.new()
 var _hitstop_fractional_msec := 0.0
+var _modal_pause_leases: Dictionary = {}
 
 
 func shift_hitstop_skill_timers(delta: float, owner: Object, registry: Object) -> void:
@@ -44,7 +45,12 @@ func shift_hitstop_skill_timers(delta: float, owner: Object, registry: Object) -
 			state.shift_runtime_perk_modal_time(now_msec, now_msec + elapsed_msec)
 
 
-func pause_skill_cooldowns(owner: Object, registry: Object) -> void:
+func pause_skill_cooldowns(owner: Object, registry: Object, lease_id: int = 0) -> void:
+	# Existing callers keep their idempotent shared pause. A save failure owns a
+	# separate lease: closing it must not release a choice/info modal underneath.
+	if _modal_pause_leases.has(lease_id): return
+	_modal_pause_leases[lease_id] = true
+	if _modal_pause_leases.size() > 1: return
 	var current_msec: int = Time.get_ticks_msec()
 	var skill_state: Object = _get_active_skill_state(owner, registry)
 	if skill_state != null and skill_state.has_method("pause_cooldowns"):
@@ -53,13 +59,19 @@ func pause_skill_cooldowns(owner: Object, registry: Object) -> void:
 	_pause_runtime_perk_modal_time(registry, current_msec)
 
 
-func resume_skill_cooldowns(owner: Object, registry: Object) -> void:
+func resume_skill_cooldowns(owner: Object, registry: Object, lease_id: int = 0) -> void:
+	_modal_pause_leases.erase(lease_id)
+	if not _modal_pause_leases.is_empty(): return
 	var current_msec: int = Time.get_ticks_msec()
 	var skill_state: Object = _get_active_skill_state(owner, registry)
 	if skill_state != null and skill_state.has_method("resume_cooldowns"):
 		skill_state.resume_cooldowns(current_msec)
 	_resume_active_item_cooldowns(owner, registry)
 	_resume_runtime_perk_modal_time(registry, current_msec)
+
+
+func has_skill_cooldown_pause() -> bool:
+	return not _modal_pause_leases.is_empty()
 
 
 func queue_tooltip_overlay_redraw(owner: Object, registry: Object) -> void:

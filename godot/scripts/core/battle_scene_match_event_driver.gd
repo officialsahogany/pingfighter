@@ -7,6 +7,7 @@ const GameplayLoopAudioCleanup := preload("res://scripts/audio/gameplay_loop_aud
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 const BallDependencyContext := preload("res://scripts/ball/ball_dependency_context.gd")
 const StageBossVariantCatalog := preload("res://scripts/stages/common/stage_boss_variant_catalog.gd")
+const CombatSaveOverlay := preload("res://scripts/tower_ascent/tower_combat_save_overlay.gd")
 
 # Engine code-stage id where the demo sequence stops advancing automatically.
 # Keep this as a code-stage boundary; public stage numbering can differ from
@@ -222,14 +223,15 @@ func _reset_current_match(owner: Object, registry: Object) -> void:
 
 func _reset_match_for_stage_transition(owner: Object, registry: Object) -> void:
 	var resume_gauntlet: bool = not _tower_transition_encounter.get("resume_gauntlet_plan", {}).is_empty()
-	if not resume_gauntlet:
+	var combat_resume := _has_combat_checkpoint_restore(registry)
+	if not resume_gauntlet and not combat_resume:
 		_prepare_guardian_for_stage_transition(registry)
 	var match_flow_driver: Object = _get_match_flow_driver(registry)
 	if match_flow_driver == null:
 		return
 	var reset_drive_input_callback := Callable(self, "_reset_drive_input_frames").bind(registry)
 	var reset_ball_callback := Callable(self, "_reset_ball").bind(owner, registry)
-	if resume_gauntlet:
+	if resume_gauntlet or combat_resume:
 		# A restored intra-node opponent is not a newly cleared floor. Reuse the
 		# existing match-only reset: no mythic stage advance or recovery callback.
 		match_flow_driver.reset_for_continue(owner, registry, reset_drive_input_callback, reset_ball_callback)
@@ -292,6 +294,10 @@ func begin_tower_boss_transition(owner: Object, registry: Object, encounter: Dic
 		normalized["resume_gauntlet_plan"] = resume_gauntlet_plan.duplicate(true)
 	normalized["stage"] = stage_id
 	_tower_transition_encounter = normalized
+	var checkpoint_tower: Object = _get_instance(registry, "tower_ascent_flow_owner")
+	if checkpoint_tower != null:
+		var gate: RefCounted = checkpoint_tower.get("combat_checkpoint_gate")
+		if gate != null: gate.begin_entry(normalized)
 	_apply_tower_encounter_identity(owner, normalized)
 	_invalidate_stage_runtime_resources(registry)
 	_begin_stage_transition_loading(owner, registry, stage_id)
@@ -372,6 +378,13 @@ func _run_stage_transition_loading_work_step(owner: Object, registry: Object, ne
 		5:
 			if not _prewarm_stage_transition_runtime_resources(owner, registry):
 				return false
+			if not _tower_transition_encounter.is_empty():
+				var checkpoint_tower: Object = _get_instance(registry, "tower_ascent_flow_owner")
+				if checkpoint_tower != null:
+					var checkpoint_gate: RefCounted = checkpoint_tower.get("combat_checkpoint_gate")
+					if checkpoint_gate != null:
+						checkpoint_gate.prepare_owners(owner, registry)
+						CombatSaveOverlay.prepare(owner, checkpoint_gate)
 		6:
 			if not _prewarm_stage_clear_result_transition_resources(owner, registry):
 				return false
@@ -396,6 +409,13 @@ func _run_stage_transition_loading_work_step(owner: Object, registry: Object, ne
 
 
 func _finish_stage_transition_loading(owner: Object, registry: Object) -> void:
+	var checkpoint_tower: Object = _get_instance(registry, "tower_ascent_flow_owner")
+	var checkpoint_gate: RefCounted = checkpoint_tower.get("combat_checkpoint_gate") if checkpoint_tower != null else null
+	var combat_resume: bool = checkpoint_gate != null and checkpoint_gate.has_restore()
+	if combat_resume and not checkpoint_gate.finish_restore(checkpoint_tower, owner, registry):
+		# Keep the loading/input barrier closed. Partial owner restoration never
+		# becomes a new playable battle or a fresh-run fallback.
+		return
 	var loading_renderer: Object = _get_instance(registry, "battle_loading_screen_renderer")
 	if loading_renderer != null and loading_renderer.has_method("hide_loading"):
 		loading_renderer.hide_loading()
@@ -413,7 +433,15 @@ func _finish_stage_transition_loading(owner: Object, registry: Object) -> void:
 	_stage_transition_round_dep_prewarm_index = 0
 	_tower_transition_encounter.clear()
 	_set_top_mini_scoreboard_visible(owner, registry, true)
-	_replay_ball_spawn_intro_for_stage_transition(owner, registry)
+	if not combat_resume:
+		_replay_ball_spawn_intro_for_stage_transition(owner, registry)
+	else:
+		var intro_flow: Object = _get_instance(registry, "battle_scene_flow_controller")
+		if intro_flow != null:
+			intro_flow.set("_stage_landing_intro_started", true)
+			intro_flow.set("_ball_spawn_intro_started", true)
+			intro_flow.set("_battle_bgm_started", true)
+		_play_stage_bgm(registry, int(owner.get("current_stage")))
 	_queue_redraw(owner)
 
 
@@ -550,11 +578,18 @@ func _configure_ball_physics(owner: Object, registry: Object, stage_id: int) -> 
 
 func _prepare_stage_start(owner: Object, registry: Object, stage_id: int) -> void:
 	var commando_weapon_controller: Object = _get_instance(registry, "commando_weapon_controller")
-	if commando_weapon_controller != null and commando_weapon_controller.has_method("prepare_stage_start"):
+	if not _has_combat_checkpoint_restore(registry) and commando_weapon_controller != null and commando_weapon_controller.has_method("prepare_stage_start"):
 		commando_weapon_controller.prepare_stage_start(stage_id, true)
 	var result_screen: Object = _get_instance(registry, "stage_clear_result_screen")
 	if result_screen != null and result_screen.has_method("prepare_stage_start"):
 		result_screen.prepare_stage_start(owner, registry, stage_id)
+
+
+func _has_combat_checkpoint_restore(registry: Object) -> bool:
+	if registry == null or not registry.has_method("get_cached_instance"): return false
+	var tower: Object = registry.get_cached_instance("tower_ascent_flow_owner")
+	var gate: RefCounted = tower.get("combat_checkpoint_gate") if tower != null else null
+	return gate != null and bool(gate.has_restore())
 
 
 func _reload_battle_textures(owner: Object, registry: Object, stage_id: int) -> bool:

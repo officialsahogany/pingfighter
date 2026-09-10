@@ -66,6 +66,10 @@ func install(selection: Object) -> bool:
 	selection.consume_character_prologue_entry_request()
 	selection.consume_skip_battle_logo_once()
 	_assign_session(selection, session)
+	if selection is Node and selection.is_inside_tree():
+		var service: Node = selection.get_tree().root.get_node_or_null("TowerRunSaveCoordinator")
+		if service != null:
+			service.adopt_loaded_snapshot(snapshot, int(_loaded.get("generation", 0)))
 	return true
 
 

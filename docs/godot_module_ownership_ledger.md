@@ -12236,6 +12236,25 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   failed I/O and retry, corruption/versions, tombstone, consumed-flag exclusion,
   non-vacuous negative legs and late-history diagnostic measurements.
 
+### 2026-09-10 — Tower autosave S5 combat checkpoints
+
+- `tower_combat_checkpoint_gate`: Flow-owned accepted-score capture, receipt
+  barrier, retry and post-loading restoration; no global combat autosave loop.
+- `tower_combat_checkpoint`: versioned combat attachment, base fingerprint and
+  run/node/attempt/generation validation. S1 codec retains its stable allowlist.
+- `tower_combat_score_checkpoint`: fixed entry goals, score injection, Ember
+  binding and scoreboard projection. No replay of accepted score events.
+- `tower_combat_owner_checkpoint`: explicit current-stage/character manifest,
+  once/charge/fusion/RNG preservation and remaining-time rebase.
+- `match_score_event_controller`: only the final accepted edge calls capture.
+  `scoreboard_state`: holds both serve and terminal result until durable.
+  `battle_scene_match_event_driver`: owner preparation inside loading, match-only
+  restore reset, no stage refill/recovery or duplicate entry intro.
+- Existing coordinator retains its last durable private image; S4 menu entry
+  adopts the decoded generation. Delete success replaces this cache with empty.
+- `tower_combat_checkpoint_smoke` and its private fixture: separate process
+  roundtrip, durable/failure/terminal reverse legs and owner consumption checks.
+
 ### 2026-09-10 — Tower autosave S4 resume entry
 
 - `tower_ascent_resume_entry`: disk inspection, session marker, preparation,
@@ -12357,3 +12376,33 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
 - `tests/tower_ascent_resume_entry_polish_smoke.gd` and its private fixture:
   logo consumer, named root player, destination player, retry/failure and latch
   contracts. `tower_ascent_resume_visual_fixture.gd`: real loading captures.
+### S5 rev2 finite combat-save wait (2026-09-10)
+
+- `tower_combat_checkpoint_gate`: 10-second monotonic deadline, observable state,
+  retry and explicit unsaved continue, once-only scoreboard release; exact Ember
+  history clock paths and scripted-event COMBAT exclusion.
+- `tower_combat_save_overlay`: stage-loading-only UI construction and prewarm,
+  D2 panel measured content bounds, UI-007 buttons and native input ownership.
+  `battle_ui_localization` owns all five Korean keys and six translations each.
+- `tower_combat_wait_fixture`: actual delayed worker, deadline/retry/skip dirty
+  proofs, missing owner/base, event exclusion, stage8 baseline observation,
+  history path isolation and seven-language visual fit. Existing S5 smoke remains
+  in CI/pre-push lockstep. `run_tower_combat_save_vulkan_qa.ps1` owns the guarded
+  private-user-data Vulkan child and PID/timestamp-unique capture logs.
+
+### S5 rev2 review section 2: input and failure pause (2026-09-11)
+
+- `tower_combat_save_overlay` owns state-dependent mouse/focus/unhandled input:
+  waiting passes input through; failed consumes it. Scene exit detaches the gate.
+- `tower_combat_checkpoint_gate` enters/leaves `tower_combat_save_modal_lifecycle`
+  at the actual failure state boundary. The lifecycle owns loop cleanup and a
+  dedicated skill/item/activation-clock pause lease plus resume safety.
+- `battle_scene_skill_tooltip_driver` owns the union of the existing default
+  pause and that failure lease; only the last close shifts/resumes live clocks.
+- `tower_ascent_flow_snapshot_progress` exposes the failure query and releases
+  the old gate before reset. `battle_physics_gate_coordinator` blocks before
+  intro/sibling modal advancement; `battle_scene_modal_gate_controller` exposes
+  the same state to mobile controls and modal consumers.
+- `tower_combat_save_input_fixture` extends the existing S5 private-process seal
+  with production input dispatch, an always-blocking RED control, real timer
+  effects, both overlap close orders, teardown/reset and resume-safety evidence.

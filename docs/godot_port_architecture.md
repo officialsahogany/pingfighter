@@ -5537,6 +5537,30 @@ perk capture or user-policy change belongs to S1. The focused disk seal is
 `tower_ascent_run_save_store_smoke.gd`; its production export fixtures inject
 private paths into both the new owner and the existing record owner.
 
+### Tower combat score checkpoint (S5, 2026-09-10)
+
+`tower_combat_checkpoint_gate.gd` belongs to the Tower Flow lifetime. The accepted
+score controller admits a checkpoint only after cancellation/revival guards and
+all score consumers. `scoreboard_state.gd` retains its existing input barrier
+until the S4 receipt is durable; failures retain the barrier and retry through
+the serial S2 writer. Neither admission nor scoreboard polling joins a running
+worker. Terminal results continue through the existing match result owner.
+
+`tower_combat_checkpoint.gd` versions the data-only attachment to a v11 stable
+base. It binds run/node/attempt/score sequence, actual disk generation and base
+hash, and validates the complete live image separately. Ordinary COMBAT and
+ROUTE_AIM exports remain unchanged. `tower_combat_owner_checkpoint.gd` owns the
+explicit boss/character/item/perk field manifest and relative-clock conversion;
+`tower_combat_score_checkpoint.gd` restores goals before scores and scoreboard.
+The existing transition loader prepares owners, chooses match-only reset for
+resume, reinstalls the image after stage setup and skips a second entry intro.
+Missing required owners fail closed. Stage 8's absent registry owner at the S4
+base remains a baseline limitation, not an implicit complete checkpoint.
+
+Seal: `tower_combat_checkpoint_smoke.gd`, with private fresh writer/reader
+processes and OFF/ON reverse injections. Candidate proof and limitations live in
+`docs/tower_run_autosave_s5_combat_checkpoint_codex_report.md`.
+
 ### Tower saved-run entry (S4, 2026-09-10)
 
 `tower_ascent_resume_entry.gd` owns validated disk inspection, the ten-field
@@ -5695,3 +5719,35 @@ missing playback or a departed scene cannot release the root menu player.
 The handoff never selects, starts or restarts music and does not alter the battle
 BGM latch. `tower_ascent_resume_entry_polish_smoke` owns the production-path seal;
 the existing private resume Vulkan fixture also captures the loading interval.
+## Combat checkpoint bounded save wait (S5 rev2, 2026-09-10)
+
+`tower_combat_checkpoint_gate` owns a monotonic 10-second budget from accepted
+score capture, explicit waiting/failure states, retry rearming and exactly-once
+result release. Continue without saving preserves the unresolved checkpoint,
+pending coordinator work and the truthful receipt. Unadmitted incomplete images
+remain dirty at the gate; admitted writes retain S2's existing dirty ownership.
+Scripted-event COMBAT is explicitly excluded and retains its S4 boundary.
+
+`tower_combat_save_overlay` is created and prewarmed during stage loading. It
+reuses the measured D2 panel and UI-007 drawer, native Control hover/press/focus,
+and seven-locale battle UI catalog. Only a visible wait polls the gate. No UI
+resource loading is added to the accepted-score path. `tower_combat_wait_fixture`
+extends the private-process checkpoint seal; its guarded Vulkan wrapper records
+actual waiting/failure surfaces, translated fit, hover and press.
+
+### S5 rev2 review section 2: save-wait input and failure lifecycle
+
+Normal save waiting is presentation only: the child Control ignores mouse
+events, takes no focus, and lets unhandled input reach the battle controller.
+Only the explicit failure choice owns input. Its gate state also participates
+in the mobile modal policy and blocks the physical frame before intro/modal
+updates; it does not rely on the scoreboard's soft hold to freeze gameplay.
+
+`tower_combat_save_modal_lifecycle` owns the failure entry/exit contract: loop
+audio cleanup, skill/item cooldowns, activation/command clocks and resume
+safety. `battle_scene_skill_tooltip_driver` accepts an optional pause lease ID;
+the default keeps existing callers' idempotent behavior, while the failure's
+separate lease prevents either overlapping modal from resuming the other's
+clocks. Retry, continue, actual late durability, flow reset and scene teardown
+release that lease. The private S5 seal drives real controller dispatch through
+Viewport input and tests both orders of overlapping modal closure.

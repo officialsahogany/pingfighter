@@ -1,5 +1,7 @@
 extends RefCounted
 
+var combat_checkpoint_gate: RefCounted
+
 const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
 const EmberScoreDisplay := preload("res://scripts/hud/ember_score_display.gd")
 
@@ -53,6 +55,7 @@ var _ember_projection: Object = null
 
 
 func reset() -> void:
+	combat_checkpoint_gate = null
 	_ember_projection = null
 	_score_rules.reset()
 	_reset_victory_margin_transform()
@@ -142,6 +145,12 @@ func update_scoreboard(delta: float) -> int:
 		return UPDATE_NONE
 
 	var result: int = UPDATE_RESET_GAME if pending_game_reset else UPDATE_START_SERVE
+	if combat_checkpoint_gate != null:
+		result = combat_checkpoint_gate.filter_result(result)
+		if result == UPDATE_NONE:
+			timer = get_total_duration()
+			animation_frame = int(floor(timer * 60.0))
+			return UPDATE_NONE
 	if (
 		result == UPDATE_RESET_GAME
 		and last_scoring_side == "player"

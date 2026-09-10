@@ -30,6 +30,13 @@ func should_block(
 		return true
 	_perf_end(perf_logger, "physics.frame.gate.boot_warmup", sample_start)
 
+	# Failure can outlive scoreboard/intro animation. Its entry owns the clock
+	# and audio hooks; block before any intro or sibling modal can advance.
+	if TowerAscentFeatureFlags.is_vertical_slice_enabled():
+		var tower := _get_cached_module(registry, module_getter, "tower_ascent_flow_owner")
+		if tower != null and tower.has_method("is_combat_save_failure_active") and bool(tower.is_combat_save_failure_active()):
+			return true
+
 	# The start-card deadline is authoritative gameplay state. Advance it exactly
 	# once per fixed physics tick, before the stage-landing-started gate that is
 	# intentionally still closed while this pre-intro modal is visible.

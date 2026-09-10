@@ -25,6 +25,7 @@ var _retry_after_msec := 0
 var _scene: WeakRef
 var _receipts: Dictionary = {}
 var _deleting_run_id := ""
+var _durable_snapshot: Dictionary = {}
 
 
 func _ready() -> void:
@@ -46,11 +47,23 @@ func set_save_path(path: String) -> bool:
 	_timeout_logged = false
 	_deleting_run_id = ""
 	_receipts.clear()
+	_durable_snapshot.clear()
 	return true
 
 
 func get_save_path() -> String:
 	return _save_path
+
+
+func get_durable_snapshot() -> Dictionary:
+	return {"snapshot": _durable_snapshot.duplicate(true), "generation": _generation}
+
+
+func adopt_loaded_snapshot(snapshot: Dictionary, generation: int) -> bool:
+	if is_dirty() or generation < 1: return false
+	_durable_snapshot = snapshot.duplicate(true)
+	_generation = generation
+	return true
 
 
 func request_snapshot(snapshot: Dictionary, session: Dictionary, source_scene: Node = null) -> Dictionary:
@@ -222,6 +235,11 @@ func _accept_completion(result: Dictionary) -> void:
 	var status: Dictionary = result.status
 	if bool(status.get("ok", false)):
 		_generation = int(status.generation)
+		# The worker has joined; take ownership of the already-private admission
+		# image. Public readers still receive a deep copy.
+		_durable_snapshot = _job.snapshot
+		if _durable_snapshot.has("combat_checkpoint"):
+			_durable_snapshot.combat_checkpoint.generation = _generation
 		_update_receipt(_job.request_id, "durable", str(status.get("reason", "saved")), _generation)
 		if not _job.delete_run_id.is_empty(): _deleting_run_id = ""
 		print("TOWER_SAVE_DURABLE request=%d generation=%d worker_usec=%d" % [_job.request_id, _generation, int(result.get("worker_usec", 0))])

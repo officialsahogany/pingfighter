@@ -1,0 +1,340 @@
+extends RefCounted
+
+const Gate := preload("res://scripts/tower_ascent/tower_combat_checkpoint_gate.gd")
+const Overlay := preload("res://scripts/tower_ascent/tower_combat_save_overlay.gd")
+const Store := preload("res://scripts/tower_ascent/tower_ascent_run_save_store.gd")
+const Resume := preload("res://scripts/tower_ascent/tower_ascent_resume_entry.gd")
+const Scores := preload("res://scripts/core/match_score_event_controller.gd")
+const Owners := preload("res://scripts/tower_ascent/tower_combat_owner_checkpoint.gd")
+const Bosses := preload("res://scripts/tower_ascent/tower_ascent_boss_registry.gd")
+const Language := preload("res://scripts/core/language_settings.gd")
+const Events := preload("res://scripts/tower_ascent/tower_event_encounter_catalog.gd")
+const AsyncFixture := preload("res://tests/support/tower_ascent_run_save_async_fixture.gd")
+const InputFixture := preload("res://tests/support/tower_combat_save_input_fixture.gd")
+
+class WaitLatch:
+	extends RefCounted
+	var _mutex := Mutex.new()
+	var _released := false
+	func release() -> void:
+		_mutex.lock()
+		_released = true
+		_mutex.unlock()
+	func is_released() -> bool:
+		_mutex.lock()
+		var result := _released
+		_mutex.unlock()
+		return result
+
+class HeldJob:
+	extends "res://scripts/tower_ascent/tower_ascent_run_save_async_job.gd"
+	var latch: RefCounted
+	func _before_save() -> int:
+		while not latch.is_released():
+			if cancellation.is_cancelled(): return ERR_TIMEOUT
+			OS.delay_msec(1)
+		return OK
+
+class WaitService:
+	extends AsyncFixture.Service
+	var latch: RefCounted
+	func _make_job() -> RefCounted:
+		if latch == null: return super._make_job()
+		var job := HeldJob.new()
+		job.latch = latch
+		return job
+
+class EventGuardRemoved:
+	extends "res://scripts/tower_ascent/tower_combat_checkpoint_gate.gd"
+	func _event_combat_is_excluded(_flow: Object) -> bool: return false
+
+var h: Object
+var ui: Control
+var gate: RefCounted
+var reverse := ""
+var capture := false
+var captures: Array[String] = []
+var _pointer := Vector2.ZERO
+var _input_seal := InputFixture.new()
+
+
+func run(harness: Object) -> void:
+	h = harness
+	h.root.remove_child(h._service)
+	h._service.free()
+	h._service = WaitService.new()
+	h._service.name = "TowerRunSaveCoordinator"
+	h._service.set_save_path(OS.get_user_data_dir().path_join("checkpoint.cfg"))
+	h.root.add_child(h._service)
+	reverse = OS.get_environment("S5_WAIT_REVERSE")
+	capture = "--s5-capture" in OS.get_cmdline_user_args()
+	Language.set_test_locale_override("ko")
+	var store := Store.new()
+	store.set_save_path(OS.get_user_data_dir().path_join("roundtrip.cfg"))
+	var loaded := store.load()
+	h._expect(bool(loaded.found), "wait seal uses writer's real combat disk image")
+	if not bool(loaded.found): return
+	h._session = loaded.session
+	var entry := Resume.new()
+	entry.inspect_slot(store.save_path)
+	h._expect(entry.install(h.root.get_node("GameSelectionState")), "wait seal installs production resume selection")
+	h._prepare_runtime(int(loaded.snapshot.combat_checkpoint.encounter.stage))
+	h._expect(h._flow.prepare_resume_snapshot(loaded.snapshot, h._owner, h._registry), "wait seal prepares production combat resume")
+	h._expect(h._flow.activate_prepared_resume(Callable(h, "_route"), Callable(), Callable()), "wait seal activates production combat resume")
+	gate = h._flow.combat_checkpoint_gate
+	h._expect(gate.finish_restore(h._flow, h._owner, h._registry), "wait seal restores owners and score before new point")
+	ui = Overlay.prepare(h._owner, gate)
+	_input_seal.prepare(h, self)
+	if capture:
+		h.root.size = Vector2i(760, 750)
+		h.root.content_scale_size = Vector2i(760, 750)
+		h.root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+		h._expect(DisplayServer.get_name() != "headless" and RenderingServer.get_rendering_device() != null, "capture is a real Vulkan window")
+	_test_history_paths()
+	await _normal()
+	await _timeout_retry()
+	await _skip()
+	await _missing_and_stage8()
+	await _missing_base()
+	_test_event_exclusion()
+	# Event exclusion uses a separate gate; retain the live flow gate for the
+	# new physical/input lifecycle proofs and run destructive reset last.
+	gate = h._flow.combat_checkpoint_gate
+	await _input_seal.modal_lifecycle()
+	h._expect(reverse in ["", "timeout", "retry_twice", "skip_success", "missing_owner", "normal_surface", "event", "history", "waiting_input", "failure_lifecycle"], "known wait reverse")
+	print("S5_WAIT_DONE reverse=%s captures=%s performance_accepted=false" % [reverse, JSON.stringify(captures)])
+	Language.set_test_locale_override("")
+
+
+func _new_score() -> void:
+	h._deps.score_state.force_score(0, 3)
+	gate.set_clock_for_tests(-1)
+	Scores.new().handle_score_event("boss", h._deps, {})
+
+
+func _normal() -> void:
+	h._service.delay_msec = 0
+	var latch := hold_new_score()
+	h._expect(ui.visible and ui.waiting_label.visible and not ui.retry_button.visible, "waiting surface appears before timeout")
+	await _input_seal.normal_input()
+	latch.release()
+	h._service.latch = null
+	await _drain()
+	gate.poll_wait()
+	if reverse == "normal_surface": gate.call("_set_wait_state", "failed")
+	h._expect(gate.wait_state != "failed" and not ui.title_label.visible, "normal durable path never shows failure surface")
+	h._expect(h._deps.scoreboard_state.update_scoreboard(100.0) == 1, "normal durable score opens serve")
+
+
+func hold_new_score() -> RefCounted:
+	var latch := WaitLatch.new()
+	h._service.latch = latch
+	_new_score()
+	h._service.poll()
+	return latch
+
+
+func _timeout_retry() -> void:
+	# Keep the real worker outstanding until the GUI action, independent of how
+	# long seven locale captures take. The first timeout still uses wall time.
+	var latch := WaitLatch.new()
+	h._service.latch = latch
+	var started := Time.get_ticks_usec()
+	_new_score()
+	h._service.poll()
+	await h.create_timer(0.1).timeout
+	await _capture("ko_waiting")
+	if reverse == "timeout": gate.set("_deadline_usec", Time.get_ticks_usec() + 60000000)
+	var until := Time.get_ticks_usec() + Gate.WAIT_BUDGET_USEC + 500000
+	while gate.wait_state != "failed" and Time.get_ticks_usec() < until:
+		gate.poll_wait()
+		await h.create_timer(0.02).timeout
+	h._expect(gate.wait_state == "failed" and ui.title_label.visible and ui.retry_button.visible, "real delayed worker reaches finite failure surface")
+	print("S5_WAIT_TIMEOUT elapsed_usec=%d worker_held=true" % (Time.get_ticks_usec() - started))
+	h._expect(h._deps.scoreboard_state.update_scoreboard(100.0) == 0, "timeout never silently starts serve")
+	# A broken cap must finish with an assertion, never hang the test runner.
+	if gate.wait_state != "failed": gate.call("_set_wait_state", "failed")
+	ui.retry_button.release_focus()
+	await _motion(Vector2(10, 10))
+	h._expect(not ui.retry_button.is_hovered(), "production GUI hover exits retry button")
+	for locale: String in Language.SUPPORTED_LANGUAGES:
+		Language.set_test_locale_override(locale)
+		ui.refresh_language()
+		await h.process_frame
+		await h.process_frame
+		# Headless has no platform CJK faces. The Vulkan leg checks all seven
+		# locales, including nonempty outlines (has_char alone misses blank CJK).
+		if capture or locale not in ["zh", "ja"]:
+			var missing: Array[String] = []
+			for label: Label in [ui.waiting_label, ui.title_label, ui.body_label, ui.retry_button.label, ui.continue_button.label]:
+				missing.append_array(_missing_glyphs(label.get_theme_font("font"), label.text))
+			h._expect(missing.is_empty(), "localized copy has visible glyph outlines " + locale + " missing=" + str(missing))
+		h._expect(ui.body_label.get_minimum_size().y <= 120, "failure body fits measured D2 window " + locale)
+		for button: Button in [ui.retry_button, ui.continue_button]:
+			h._expect(button.label.get_minimum_size().y <= 50, "localized action fits unified safe height " + locale)
+			h._expect(button.last_receipt.get("route") == "unified_nine_patch", "approved unified button chrome is used " + locale)
+		if locale != "ko": h._expect(ui.body_label.text != Overlay.COPY[4], "failure consequence is translated " + locale)
+		await _capture(locale + "_failure")
+	Language.set_test_locale_override("ko")
+	ui.refresh_language()
+	if capture:
+		h._expect(not _missing_glyphs(ui.get("_font"), "保存").is_empty(), "glyph seal detects shipped Korean face's blank CJK outlines")
+	await _capture("ko_failure_idle")
+	await _motion(ui.retry_button.get_global_rect().get_center())
+	h._expect(ui.retry_button.is_hovered(), "production GUI hover enters retry button")
+	await _capture("ko_retry_hover")
+	await _mouse(true)
+	h._expect(ui.retry_button.is_pressed(), "production GUI press enters retry button")
+	await _capture("ko_retry_pressed")
+	await _mouse(false)
+	h._expect(gate.wait_state == "waiting", "retry button rearms finite wait")
+	latch.release()
+	h._service.latch = null
+	await _drain()
+	var first: int = h._deps.scoreboard_state.update_scoreboard(100.0)
+	if reverse == "retry_twice": gate.set("_released", false)
+	var second: int = gate.filter_result(1)
+	h._expect(first == 1 and second == 0, "retry durable release occurs exactly once")
+
+
+func _skip() -> void:
+	h._service.delay_msec = 500
+	h._service.fail_next = true
+	_new_score()
+	h._service.poll()
+	var receipt: RefCounted = gate.get("_receipt")
+	gate.set_clock_for_tests(int(gate.get("_deadline_usec")) + 1)
+	gate.poll_wait()
+	h._expect(gate.wait_state == "failed", "skip starts at explicit failure surface")
+	ui.retry_button.release_focus()
+	await _motion(ui.continue_button.get_global_rect().get_center())
+	h._expect(ui.continue_button.is_hovered(), "production GUI hover enters continue button")
+	await _capture("ko_continue_hover")
+	await _mouse(true)
+	h._expect(ui.continue_button.is_pressed(), "production GUI press enters continue button")
+	await _capture("ko_continue_pressed")
+	await _mouse(false)
+	if reverse == "skip_success": receipt.update("durable", "injected_false_success")
+	h._expect(h._deps.scoreboard_state.update_scoreboard(100.0) == 1, "explicit continue opens round")
+	h._expect(h._service.is_dirty() and gate.is_dirty() and not receipt.is_durable(), "continue retains dirty work and never falsifies durable receipt")
+	h._expect(gate.filter_result(1) == 0, "continue choice cannot open round twice")
+	await h.create_timer(0.7).timeout
+	h._service.delay_msec = 0
+	h._service.retry()
+	await _drain()
+
+
+func _missing_and_stage8() -> void:
+	# The pinned candidate has no stage8 registration. The main working copy's
+	# uncommitted registration is deliberately not imported into this candidate.
+	var slot: Dictionary = Bosses.new().get_slot("floor_08_minotaur")
+	h._expect(slot.get("status") == Bosses.STATUS_PORTED, "production roster advertises ported floor 8")
+	var saved_stage: int = h._owner.current_stage
+	h._owner.current_stage = 8
+	var image := Owners.capture(h._owner, h._registry, 8, "smasher")
+	print("S5_STAGE8 capture_complete=%s registry_present=%s fields=%s" % [str(not image.is_empty()), str(h._registry.get_cached_instance("stage8_minotaur_state") != null), Owners.STAGES[8]])
+	h._expect(image.is_empty() and h._registry.get_cached_instance("stage8_minotaur_state") == null, "pinned candidate stage8 owner missing is measured, not imported from main WIP")
+	gate.begin_entry({"stage": 8})
+	h._expect(gate.accepted_score(h._flow, h._owner, h._registry), "incomplete owner still arms bounded gate")
+	h._expect(gate.is_dirty() and gate.get("_receipt") == null, "unadmitted checkpoint remains dirty at its owner")
+	gate.set_clock_for_tests(int(gate.get("_deadline_usec")) + (0 if reverse == "missing_owner" else 1))
+	if reverse == "missing_owner": gate.set("_deadline_usec", int(gate.get("_deadline_usec")) + 60000000)
+	gate.poll_wait()
+	h._expect(gate.wait_state == "failed" and ui.retry_button.visible, "incomplete owner reaches failure surface instead of infinite wait")
+	if gate.wait_state == "failed": gate.continue_without_save()
+	h._owner.current_stage = saved_stage
+	gate.begin_entry({"stage": saved_stage})
+	gate.set_clock_for_tests(-1)
+
+
+func _missing_base() -> void:
+	var base: Dictionary = h._service.get("_durable_snapshot")
+	h._service.set("_durable_snapshot", {})
+	_new_score()
+	gate.set_clock_for_tests(int(gate.get("_deadline_usec")) + 1)
+	gate.poll_wait()
+	h._expect(gate.wait_state == "failed" and gate.failure_reason == "combat_durable_base_missing", "missing durable base has a finite visible failure")
+	h._service.set("_durable_snapshot", base)
+	gate.retry_wait()
+	gate.poll_wait()
+	await _drain()
+	h._expect(h._deps.scoreboard_state.update_scoreboard(100.0) == 1, "base recovery retry opens exactly the pending serve")
+
+
+func _test_event_exclusion() -> void:
+	if reverse == "event": gate = EventGuardRemoved.new()
+	else: gate = Gate.new()
+	var node: Object = h._flow.get("_scripted_event_node")
+	var id: String = h._flow.get("_current_node_id")
+	var prior: Dictionary = node.get_combat_state(id)
+	var prior_durable: Dictionary = h._service.get("_durable_snapshot")
+	node.call("_store_combat", id, {"status": "in_combat", "encounter_id": Events.ENCOUNTERS.keys()[0], "node_resolution_id": "s5_event_rejection"})
+	h._expect(node.has_unresolved_combat(id), "event rejection fixture has real unresolved COMBAT owner")
+	var before: int = h._service.get_status().accepted_requests
+	# Keep the deliberate bypass leg data-only after it proves acceptance; an
+	# invalid event envelope must not create unrelated worker-error evidence.
+	if reverse == "event": h._service.set("_durable_snapshot", {})
+	var accepted: bool = gate.accepted_score(h._flow, h._owner, h._registry)
+	h._expect(not accepted and gate.failure_reason == "event_combat_checkpoint_out_of_scope" and h._service.get_status().accepted_requests == before, "unresolved event COMBAT explicitly refuses S5 checkpoint")
+	print("S5_EVENT_CHECKPOINT accepted=%s reason=%s" % [str(accepted), gate.failure_reason])
+	node.call("_store_combat", id, prior)
+	h._service.set("_durable_snapshot", prior_durable)
+
+
+func _test_history_paths() -> void:
+	var snapshot := {"ember_history": [{"msec": 71}], "run_state": {"ember_history": [{"msec": 72}]}, "future_gameplay": {"msec": 73}}
+	Gate._clear_history_clocks(snapshot)
+	if reverse == "history": snapshot.future_gameplay.msec = 0
+	h._expect(snapshot.ember_history[0].msec == 0 and snapshot.run_state.ember_history[0].msec == 0 and snapshot.future_gameplay.msec == 73, "clock normalization changes only explicit Ember history paths")
+
+
+func _drain() -> void:
+	var until := Time.get_ticks_msec() + 20000
+	while h._service.is_dirty() and Time.get_ticks_msec() < until: await h.create_timer(0.02).timeout
+	h._expect(not h._service.is_dirty(), "wait test actual async worker completes")
+
+
+func _motion(point: Vector2) -> void:
+	_pointer = point
+	var event := InputEventMouseMotion.new()
+	event.position = point
+	h.root.push_input(event, true)
+	await h.process_frame
+
+
+func _mouse(down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = down
+	event.position = _pointer
+	h.root.push_input(event, true)
+	await h.process_frame
+
+
+func _capture(label: String) -> void:
+	if not capture: return
+	await RenderingServer.frame_post_draw
+	var path := OS.get_environment("S5_CAPTURE_DIR")
+	if path.is_empty(): path = OS.get_user_data_dir().path_join("s5_rev2_captures")
+	DirAccess.make_dir_recursive_absolute(path)
+	var image: Image = h.root.get_texture().get_image()
+	var file := path.path_join(label + ".png")
+	h._expect(image != null and image.save_png(file) == OK, "Vulkan capture saved " + label)
+	captures.append(file)
+
+
+func _missing_glyphs(font: Font, caption: String) -> Array[String]:
+	var line := TextLine.new()
+	line.add_string(caption, font, 21)
+	var server := TextServerManager.get_primary_interface()
+	var missing: Array[String] = []
+	for glyph: Dictionary in server.shaped_text_get_glyphs(line.get_rid()):
+		var fragment := caption.substr(int(glyph.start), int(glyph.end) - int(glyph.start))
+		if fragment.strip_edges().is_empty(): continue
+		var rid: RID = glyph.font_rid
+		if not rid.is_valid() or int(glyph.index) == 0:
+			missing.append(fragment)
+			continue
+		var contours := server.font_get_glyph_contours(rid, 21, int(glyph.index))
+		if contours.get("points", PackedVector3Array()).is_empty(): missing.append(fragment)
+	return missing

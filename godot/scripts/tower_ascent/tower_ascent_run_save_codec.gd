@@ -8,6 +8,7 @@ const Settlement := preload("res://scripts/tower_ascent/tower_ascent_settlement_
 const Ending := preload("res://scripts/tower_ascent/tower_ascent_ending_state.gd")
 const Gauntlet := preload("res://scripts/tower_ascent/tower_ascent_gauntlet_state.gd")
 const EventNode := preload("res://scripts/tower_ascent/tower_ascent_scripted_event_node.gd")
+const CombatCheckpoint := preload("res://scripts/tower_ascent/tower_combat_checkpoint.gd")
 
 const DISK_FORMAT_VERSION := 1
 const CODEC_VERSION := 1
@@ -61,6 +62,7 @@ func encode(session: Dictionary, snapshot: Dictionary, generation: int, deleted_
 		if not _valid_session(session): return _error("session_fields")
 		# Reject cycles/depth/objects before var_to_bytes (which otherwise erases objects to IDs).
 		if not _safe_value(snapshot, 0, [0, 0]): return _error("snapshot_data_limits")
+		snapshot = CombatCheckpoint.bind_generation(snapshot, generation)
 		var semantic := validate_snapshot(snapshot, session)
 		if not semantic.is_empty(): return _error(semantic)
 		payload = var_to_bytes(snapshot)
@@ -129,6 +131,8 @@ func decode(bytes: PackedByteArray) -> Dictionary:
 		return _error("payload_meta_mismatch")
 	var semantic := validate_snapshot(snapshot, session)
 	if not semantic.is_empty(): return _error(semantic)
+	var combat_error := CombatCheckpoint.validate(snapshot, int(meta.generation))
+	if not combat_error.is_empty(): return _error(combat_error)
 	return {"ok": true, "meta": meta, "session": session, "snapshot": snapshot,
 		"payload_bytes": payload.size(), "depth": guard.depth}
 
@@ -148,10 +152,16 @@ static func envelope_hash(meta: Dictionary, session: Dictionary) -> String:
 	return sha256(var_to_bytes(fields))
 
 
-static func validate_snapshot(snapshot: Dictionary, session: Dictionary) -> String:
+static func validate_snapshot(snapshot: Dictionary, session: Dictionary, combat_live: bool = false) -> String:
+	if not combat_live:
+		var combat_error := CombatCheckpoint.validate(snapshot)
+		if not combat_error.is_empty(): return combat_error
+		if snapshot.has("combat_checkpoint"):
+			var live_error := validate_snapshot(snapshot.combat_checkpoint.live_snapshot, session, true)
+			if not live_error.is_empty(): return "combat_live_" + live_error
 	if not _fields_match(snapshot, SNAPSHOT_TYPES): return "snapshot_required_fields"
 	if RunState.snapshot_restore_policy(snapshot) != RunState.SNAPSHOT_POLICY_CURRENT: return "snapshot_version"
-	if not _identity(snapshot.run_id) or not snapshot.stable_boundary or not snapshot.pending_rewards.is_empty(): return "unstable_snapshot"
+	if not _identity(snapshot.run_id) or (not snapshot.stable_boundary and not combat_live) or not snapshot.pending_rewards.is_empty(): return "unstable_snapshot"
 	# Keep in lockstep with Flow.restore_snapshot; the seal compares both allowlists.
 	if snapshot.map_graph_storage != "full_graph" or snapshot.map_generator_version not in [MapGenerator.GENERATOR_VERSION, "tower_map_v19_question_event_pool"]:
 		return "map_version"
@@ -194,7 +204,7 @@ static func validate_snapshot(snapshot: Dictionary, session: Dictionary) -> Stri
 		var gauntlet := Gauntlet.new()
 		if not _fields_match(snapshot.gauntlet_state, {"encounter_index": TYPE_INT, "defeat_count": TYPE_INT, "sequence": TYPE_ARRAY}): return "gauntlet_types"
 		if not gauntlet.restore_state(snapshot.gauntlet_state) or not gauntlet.is_transition_pending(): return "gauntlet_state"
-	if snapshot.phase == 0:
+	if snapshot.phase == 0 and not combat_live:
 		var event_node := EventNode.new()
 		# Descriptor reconstruction belongs to Flow, not disk I/O. Validate the
 		# owner's combat record contract without assuming a catalog size or

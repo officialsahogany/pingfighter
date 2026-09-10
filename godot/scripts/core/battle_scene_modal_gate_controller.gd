@@ -22,6 +22,12 @@ func is_runtime_perk_choice_active(module_getter: Callable) -> bool:
 	return _module_bool(module_getter, "runtime_perk_state", "is_choice_active")
 
 
+func is_tower_combat_save_failure_active(module_getter: Callable) -> bool:
+	return TowerAscentFeatureFlags.is_vertical_slice_enabled() and _module_bool(
+		module_getter, "tower_ascent_flow_owner", "is_combat_save_failure_active"
+	)
+
+
 func is_angel_blessing_modal_active(module_getter: Callable) -> bool:
 	return _module_bool(module_getter, "runtime_perk_state", "is_angel_blessing_modal_active")
 
@@ -167,6 +173,8 @@ func is_tower_start_card_active(module_getter: Callable) -> bool:
 
 
 func _should_block_battle_physics(module_getter: Callable, perf_logger: Object = null) -> bool:
+	if is_tower_combat_save_failure_active(module_getter):
+		return true
 	if _timed_bool(perf_logger, "physics.modal_gate.tower_start_card", Callable(self, "is_tower_start_card_active").bind(module_getter)):
 		return true
 	if _timed_module_bool(perf_logger, "physics.modal_gate.stage1_han_miryang_prologue", module_getter, "stage1_han_miryang_prologue_presentation", "blocks_battle_physics"):

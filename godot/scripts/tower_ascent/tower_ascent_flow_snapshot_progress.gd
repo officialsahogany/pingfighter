@@ -1,13 +1,22 @@
 extends "res://scripts/tower_ascent/tower_ascent_flow_ending_progress.gd"
 
 const TowerAscentSnapshotRestoreRollback := preload("res://scripts/tower_ascent/tower_ascent_snapshot_restore_rollback.gd")
+const CombatCheckpoint := preload("res://scripts/tower_ascent/tower_combat_checkpoint.gd")
+const CombatGate := preload("res://scripts/tower_ascent/tower_combat_checkpoint_gate.gd")
 
 var _resume_activation: Dictionary = {}
+var combat_checkpoint_gate: RefCounted = CombatGate.new()
 
 
 func _reset_runtime_state(preserve_static_assets: bool = false) -> void:
 	_resume_activation.clear()
+	combat_checkpoint_gate.detach_scene()
+	combat_checkpoint_gate = CombatGate.new()
 	super._reset_runtime_state(preserve_static_assets)
+
+
+func is_combat_save_failure_active() -> bool:
+	return combat_checkpoint_gate.wait_state == "failed"
 
 
 func prepare_resume_snapshot(snapshot: Dictionary, owner: Object, registry: Object) -> bool:
@@ -66,6 +75,11 @@ func _restore_snapshot_without_save(
 	gauntlet_transition_callback: Callable,
 	defer_activation: bool = false
 ) -> bool:
+	var combat: Dictionary = {}
+	if snapshot.has("combat_checkpoint"):
+		if not CombatCheckpoint.validate(snapshot).is_empty(): return false
+		combat = snapshot.combat_checkpoint.duplicate(true)
+		snapshot = combat.live_snapshot.duplicate(true)
 	if not TowerAscentFeatureFlags.is_vertical_slice_enabled():
 		return false
 	if (
@@ -73,7 +87,7 @@ func _restore_snapshot_without_save(
 		!= TowerAscentRunState.SNAPSHOT_POLICY_CURRENT
 	):
 		return false
-	if not bool(snapshot.get("stable_boundary", false)):
+	if not bool(snapshot.get("stable_boundary", false)) and combat.is_empty():
 		return false
 	if not snapshot.has("phase") or typeof(snapshot["phase"]) != TYPE_INT:
 		return false
@@ -96,6 +110,7 @@ func _restore_snapshot_without_save(
 	if not snapshot.has("map_seed"):
 		return false
 	_reset_runtime_state()
+	if not combat.is_empty(): combat_checkpoint_gate.prepare_restore(combat)
 	if not _run_state.restore_snapshot(snapshot):
 		return false
 	var phases: Array[Dictionary] = _run_state.get_phases()
@@ -243,7 +258,7 @@ func _restore_snapshot_without_save(
 		"node_modal_kind",
 		"guardian_spring"
 	)))
-	if snapshot_phase == PHASE_COMBAT and not _scripted_event_node.has_unresolved_combat(_current_node_id):
+	if snapshot_phase == PHASE_COMBAT and combat.is_empty() and not _scripted_event_node.has_unresolved_combat(_current_node_id):
 		return _reject_snapshot_restore(rollback, owner, registry)
 	_phase = snapshot_phase
 	# A removed descriptor may have been the saved active modal. Its visit and
@@ -319,6 +334,13 @@ func _activate_restored_snapshot(
 	finish_callback: Callable, event_victory_dispatch: Callable = Callable()
 ) -> bool:
 	if _phase == PHASE_COMBAT:
+		if combat_checkpoint_gate.has_restore():
+			if not finish_callback.is_valid(): return _reject_snapshot_restore(rollback, owner, registry)
+			_active_owner = owner
+			_active_registry = registry
+			_active = false
+			_finish_vertical_slice(combat_checkpoint_gate.encounter)
+			return true
 		_active = false
 		_prepared = str(get_event_combat_state().get("status", "")) == "victory_pending"
 		_prepared_resolution_id = str(get_event_combat_state().get("node_resolution_id", "")) if _prepared else ""
