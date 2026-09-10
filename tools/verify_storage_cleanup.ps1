@@ -71,6 +71,14 @@ try { & $cleaner -ProjectPath $project -Manifest $manifest -Apply }
 catch { $rejected = $_.Exception.Message -match 'Reference revalidation failed' }
 if (-not $rejected -or -not (Test-Path $stale)) { throw 'New reference did not protect cache' }
 Set-Content -LiteralPath $sidecar -Value $importText -Encoding ASCII
+# 재검증 명령이 아예 실행되지 못한 경우에도 삭제가 막혀야 한다. 이전에는
+# $LASTEXITCODE 가 직전 성공값 0 을 유지해 관문이 조용히 통과했다.
+$env:STORAGE_CLEANUP_REVALIDATION_LAUNCH_FAILURE_FIXTURE = '1'
+$rejected = $false
+try { & $cleaner -ProjectPath $project -Manifest $manifest -Apply }
+catch { $rejected = $_.Exception.Message -match 'Reference revalidation did not run' }
+finally { Remove-Item Env:\STORAGE_CLEANUP_REVALIDATION_LAUNCH_FAILURE_FIXTURE }
+if (-not $rejected -or -not (Test-Path $stale)) { throw 'Unlaunched revalidation did not protect cache' }
 Set-Content -LiteralPath (Join-Path $donor "$base.ctex") -Value 'changed-donor' -Encoding ASCII
 $rejected = $false
 try { & $cleaner -ProjectPath $project -Manifest $manifest -Apply }
