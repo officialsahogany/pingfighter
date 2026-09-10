@@ -1,0 +1,27 @@
+﻿[
+    {
+        "Path":  "godot/tests/ember_run_life_rules_smoke.gd",
+        "BaseBlob":  "cc521ae1278e412969a0377fdec919fc6fc310d1",
+        "CurrentBlob":  "cc521ae1278e412969a0377fdec919fc6fc310d1"
+    },
+    {
+        "Path":  "godot/scripts/core/battle_scene_match_event_driver.gd",
+        "BaseBlob":  "6d4e396b3939310adefc2bcad84281cb85a2b43a",
+        "CurrentBlob":  "6d4e396b3939310adefc2bcad84281cb85a2b43a"
+    },
+    {
+        "Path":  "tools/verify_agent_harness.ps1",
+        "BaseBlob":  "54d76192bbf5f57b6d888eeec75921b1f712f2a2",
+        "CurrentBlob":  "54d76192bbf5f57b6d888eeec75921b1f712f2a2"
+    },
+    {
+        "Path":  "AGENTS.md",
+        "BaseBlob":  "46487a6de10628f83f26df2893e3f985b4b68205",
+        "CurrentBlob":  "46487a6de10628f83f26df2893e3f985b4b68205"
+    },
+    {
+        "Path":  "docs/agent_storage_lifecycle.md",
+        "BaseBlob":  "8c3c1c7bbbaccec80c3f2a057d66b55f6da42404",
+        "CurrentBlob":  "8c3c1c7bbbaccec80c3f2a057d66b55f6da42404"
+    }
+]

@@ -24,6 +24,7 @@ extends SceneTree
 const EmberPresentationTextureCache := preload(
 	"res://scripts/hud/ember_presentation_texture_cache.gd"
 )
+const EmberTopMiniRowRenderer := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
 const EmberRoundPresentation := preload("res://scripts/hud/ember_round_presentation.gd")
 const TowerAscentEmberMapHudRenderer := preload(
 	"res://scripts/tower_ascent/tower_ascent_ember_map_hud_renderer.gd"
@@ -83,6 +84,13 @@ class RecordingCanvas:
 	extends RefCounted
 
 	var calls: Array[Dictionary] = []
+	var item: RID = RenderingServer.canvas_item_create()
+	func get_canvas_item() -> RID:
+		calls.append({"name": "chrome_batch"})
+		return item
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE:
+			RenderingServer.free_rid(item)
 
 	func draw_primitive(
 		points: PackedVector2Array,
@@ -499,7 +507,7 @@ func _verify_battle_start_display() -> void:
 	state.battle_started_msec = BASE_MSEC
 	var deps := {"ember_run_life_state": state, "round_state": RoundStateStub.new()}
 	var canvas := RecordingCanvas.new()
-	var draws: int = EmberRoundPresentation.draw_overlay(
+	var draws: int = _draw_battle_row(
 		canvas,
 		VIEW_WIDTH,
 		VIEW_HEIGHT,
@@ -510,29 +518,29 @@ func _verify_battle_start_display() -> void:
 	# 아이콘 7 + 4, 숫자 2 + 2.
 	_expect(canvas.count("primitive") == 11, "the start display must draw one quad per slot (11)")
 	_expect(canvas.count("string") == 4, "each side needs a shadowed count text (2 + 2)")
-	_expect(draws == 15, "battle-start draw receipt should be 15, got %d" % draws)
+	_expect(draws == 17, "battle-start draw receipt includes two chrome batches, got %d" % draws)
 	_expect(
 		draws <= EmberRoundPresentation.DRAW_BUDGET,
 		"battle-start draws must stay inside the GRT-043 budget"
 	)
 	var found_texts: Array[String] = canvas.texts()
-	_expect(found_texts.has("7 / 7"), "the player count must render as 현재/최대")
-	_expect(found_texts.has("4 / 4"), "the boss count must render as 현재/최대")
+	_expect(found_texts.has("7"), "the player count must render as 현재/최대")
+	_expect(found_texts.has("4"), "the boss count must render as 현재/최대")
 	# 좌 플레이어 / 우 보스.
 	var player_x := 0.0
 	var boss_x := 0.0
 	for entry: Dictionary in canvas.calls:
 		if str(entry.get("name", "")) != "string":
 			continue
-		if str(entry.get("text", "")) == "7 / 7":
+		if str(entry.get("text", "")) == "7":
 			player_x = float((entry.get("position", Vector2.ZERO) as Vector2).x)
-		elif str(entry.get("text", "")) == "4 / 4":
+		elif str(entry.get("text", "")) == "4":
 			boss_x = float((entry.get("position", Vector2.ZERO) as Vector2).x)
 	_expect(player_x < VIEW_WIDTH * 0.5, "the player row belongs on the left")
 	_expect(boss_x > VIEW_WIDTH * 0.5, "the boss row belongs on the right")
-	# 1.2초 뒤 페이드가 끝나면 0 이다.
+	# 인트로 포락이 끝나도 정지 상시 줄은 남는다.
 	canvas.reset()
-	var faded: int = EmberRoundPresentation.draw_overlay(
+	var faded: int = _draw_battle_row(
 		canvas,
 		VIEW_WIDTH,
 		VIEW_HEIGHT,
@@ -540,7 +548,7 @@ func _verify_battle_start_display() -> void:
 		deps,
 		BASE_MSEC + 1600
 	)
-	_expect(faded == 0, "the start display must fade out after the hold window")
+	_expect(faded == 17, "the settled row and sockets remain after the intro hold window")
 
 
 func _verify_round_deduction_stages() -> void:
@@ -569,7 +577,7 @@ func _verify_round_deduction_stages() -> void:
 	var peak := 0
 	for key: String in ["shake", "extinguish", "smoke", "settled"]:
 		var canvas := RecordingCanvas.new()
-		var draws: int = EmberRoundPresentation.draw_overlay(
+		var draws: int = _draw_battle_row(
 			canvas,
 			VIEW_WIDTH,
 			VIEW_HEIGHT,
@@ -583,19 +591,19 @@ func _verify_round_deduction_stages() -> void:
 			"stage %s must stay inside the GRT-043 budget (%d)" % [key, draws]
 		)
 		_expect(draws > 0, "stage %s must draw the roster" % key)
-		# 12 + 7 아이콘 + 숫자 4 는 항상 있다.
+		# 꺼진 불꽃은 없고, 모든 자리의 받침이 독립된 채움 배치로 남는다.
 		_expect(
-			canvas.count("primitive") >= 19,
-			"stage %s must keep both rosters lit (%d quads)" % [key, canvas.count("primitive")]
+			canvas.count("primitive") >= 13 and canvas.count("chrome_batch") == 2,
+			"stage %s keeps live flames and both socket rosters (%d quads)" % [key, canvas.count("primitive")]
 		)
 		if key == "shake":
 			_expect(
-				canvas.texts().has("7 / 12"),
+				canvas.texts().has("7/12"),
 				"the number holds at `from` while the ember shakes"
 			)
 		if key == "settled":
 			_expect(
-				canvas.texts().has("6 / 12"),
+				canvas.texts().has("6/12"),
 				"the number must roll down to `to` after the extinguish"
 			)
 	_expect(
@@ -605,15 +613,15 @@ func _verify_round_deduction_stages() -> void:
 	# 1.2초가 지나면 연출은 끝난다.
 	var closing := RecordingCanvas.new()
 	_expect(
-		EmberRoundPresentation.draw_overlay(
+		_draw_battle_row(
 			closing,
 			VIEW_WIDTH,
 			VIEW_HEIGHT,
 			{},
 			deps,
 			event_msec + 1400
-		) == 0,
-		"the round presentation must close after 1.2s"
+		) == 20,
+		"the row remains settled after the 1.2s presentation window"
 	)
 
 
@@ -633,7 +641,7 @@ func _verify_serve_input_skip_commits_number() -> void:
 	var deps := {"ember_run_life_state": state, "round_state": round_state}
 	var canvas := RecordingCanvas.new()
 	# 흔들림 중(숫자는 아직 7)에 서브가 나간다.
-	EmberRoundPresentation.draw_overlay(
+	_draw_battle_row(
 		canvas,
 		VIEW_WIDTH,
 		VIEW_HEIGHT,
@@ -647,7 +655,7 @@ func _verify_serve_input_skip_commits_number() -> void:
 	)
 	round_state.waiting = false
 	canvas.reset()
-	var draws: int = EmberRoundPresentation.draw_overlay(
+	var draws: int = _draw_battle_row(
 		canvas,
 		VIEW_WIDTH,
 		VIEW_HEIGHT,
@@ -655,8 +663,8 @@ func _verify_serve_input_skip_commits_number() -> void:
 		deps,
 		BASE_MSEC + 8150
 	)
-	_expect(draws == 0, "a serve input closes the window immediately")
-	_expect(canvas.total() == 0, "nothing may be drawn after the window closes")
+	_expect(draws == 16, "a serve input settles the persistent row immediately")
+	_expect(not bool(EmberRoundPresentation.get_row_payload(state).get("envelope", {}).get("animating", true)), "serve input stops animation")
 	_expect(
 		int(EmberRoundPresentation.get_display_counts().get("player", -1)) == 6,
 		"the logical number stays committed at `to` even though the window closed"
@@ -722,7 +730,7 @@ func _verify_last_ember_banner_once() -> void:
 		not canvas.texts().has(banner_title),
 		"the banner fires once per rising edge, not every frame"
 	)
-	_expect(canvas.count("primitive") > 0, "the roster returns once the banner closes")
+	_expect(canvas.count("primitive") == 0, "the playfield overlay never draws the relocated roster")
 
 
 func _verify_final_extinguish_hold_window() -> void:
@@ -759,7 +767,7 @@ func _verify_final_extinguish_hold_window() -> void:
 	round_state.waiting = false
 	var deps := {"ember_run_life_state": state, "round_state": round_state}
 	var canvas := RecordingCanvas.new()
-	var draws: int = EmberRoundPresentation.draw_overlay(
+	var draws: int = _draw_battle_row(
 		canvas,
 		VIEW_WIDTH,
 		VIEW_HEIGHT,
@@ -805,7 +813,7 @@ func _verify_reduced_lod() -> void:
 
 	EmberRoundPresentation.clear()
 	var full := RecordingCanvas.new()
-	var full_draws: int = EmberRoundPresentation.draw_overlay(
+	var full_draws: int = _draw_battle_row(
 		full,
 		VIEW_WIDTH,
 		VIEW_HEIGHT,
@@ -817,7 +825,7 @@ func _verify_reduced_lod() -> void:
 	var reduced := RecordingCanvas.new()
 	# 실제 LOD 질의를 탄다: 상한 60 은 fps 캡 LOD 밴드(<=72)다.
 	Engine.max_fps = 60
-	var reduced_draws: int = EmberRoundPresentation.draw_overlay(
+	var reduced_draws: int = _draw_battle_row(
 		reduced,
 		VIEW_WIDTH,
 		VIEW_HEIGHT,
@@ -852,7 +860,7 @@ func _verify_reset_clears_and_reverse_leg() -> void:
 	var deps := {"ember_run_life_state": state, "round_state": RoundStateStub.new()}
 	EmberRoundPresentation.clear()
 	var canvas := RecordingCanvas.new()
-	EmberRoundPresentation.draw_overlay(
+	_draw_battle_row(
 		canvas,
 		VIEW_WIDTH,
 		VIEW_HEIGHT,
@@ -864,7 +872,7 @@ func _verify_reset_clears_and_reverse_leg() -> void:
 
 	# 역방향: 정리 훅을 건너뛰면 다음 랠리 프레임에 잔존이 그려진다.
 	canvas.reset()
-	var residue: int = EmberRoundPresentation.draw_overlay(
+	var residue: int = _draw_battle_row(
 		canvas,
 		VIEW_WIDTH,
 		VIEW_HEIGHT,
@@ -873,14 +881,14 @@ func _verify_reset_clears_and_reverse_leg() -> void:
 		BASE_MSEC + 20500
 	)
 	_expect(
-		residue > 0,
+		residue > 0 and bool(EmberRoundPresentation.get_row_payload(state).get("envelope", {}).get("animating", false)),
 		"without the cleanup hook the presentation keeps drawing into the next rally"
 	)
 
 	# 정방향: clear() 뒤에는 즉시 0 이고, 상태에 남은 오래된 이벤트도 되살아나지 않는다.
 	EmberRoundPresentation.clear(BASE_MSEC + 20400)
 	canvas.reset()
-	var after_reset: int = EmberRoundPresentation.draw_overlay(
+	var after_reset: int = _draw_battle_row(
 		canvas,
 		VIEW_WIDTH,
 		VIEW_HEIGHT,
@@ -888,8 +896,8 @@ func _verify_reset_clears_and_reverse_leg() -> void:
 		deps,
 		BASE_MSEC + 20500
 	)
-	_expect(after_reset == 0, "clear() must zero the presentation immediately (GRT-062)")
-	_expect(canvas.total() == 0, "nothing may reach the canvas after clear()")
+	_expect(after_reset == 16, "clear() retains the settled roster (GRT-062)")
+	_expect(not bool(EmberRoundPresentation.get_row_payload(state).get("envelope", {}).get("animating", true)), "clear() leaves no animation residue")
 	_expect(
 		int(EmberRoundPresentation.get_last_draw_count()) == 0,
 		"the draw receipt must reset with the state"
@@ -919,7 +927,7 @@ func _verify_presentation_only_rng() -> void:
 	EmberRoundPresentation.clear()
 	for frame in range(80):
 		canvas.reset()
-		EmberRoundPresentation.draw_overlay(
+		_draw_battle_row(
 			canvas,
 			VIEW_WIDTH,
 			VIEW_HEIGHT,
@@ -1193,6 +1201,7 @@ func _verify_cleanup_hook_wiring() -> void:
 func _start_probes() -> void:
 	EmberRoundPresentation.clear()
 	var state := EmberStateStub.new()
+	state.last_ember_both = true
 	state.player_current = 11
 	state.player_max = 12
 	state.boss_current = 7
@@ -1315,3 +1324,13 @@ func _expect(condition: bool, message: String) -> void:
 	_checks += 1
 	if not condition:
 		_failures.append(message)
+
+
+# 배너 오버레이와 분리된 생산 불씨 줄 드로어. 상시 픽셀의 redraw 예산은
+# ember_top_mini_row_smoke의 실제 scene drawer -> retained host 경로가 봉인한다.
+func _draw_battle_row(canvas: Object, _width: float, _height: float, context: Dictionary, deps: Dictionary, now_msec: int = -1) -> int:
+	EmberRoundPresentation.update_presentation(deps, now_msec)
+	return EmberTopMiniRowRenderer.draw(canvas, Rect2(306.5, 4.5, 147.0, 41.0), 1.0,
+		Vector2(0.0, 50.0), Vector2(760.0, 750.0),
+		EmberRoundPresentation.get_row_payload(deps.get("ember_run_life_state", null)),
+		preload("res://scripts/core/battle_render_quality.gd").effect_scale(context))

@@ -1,0 +1,50 @@
+[
+  {
+    "resolution": "760x750",
+    "changed_pixels": 4943,
+    "changed_bbox": [
+      161,
+      11,
+      524,
+      37
+    ],
+    "static_repeat_equal": true,
+    "sha256": {
+      "row_off_760x750.png": "de5cc6d0a701c3e56a096660190422b5bb06e5eeb0d437405473548bfaf98444",
+      "static_7_3_760x750.png": "2725b436bef3d2b119fc5f21a93d893a19439ac97f5ada3fff4ee172a6287c32",
+      "static_repeat_760x750.png": "2725b436bef3d2b119fc5f21a93d893a19439ac97f5ada3fff4ee172a6287c32"
+    }
+  },
+  {
+    "resolution": "2020x1246",
+    "changed_pixels": 13940,
+    "changed_bbox": [
+      641,
+      18,
+      1251,
+      62
+    ],
+    "static_repeat_equal": true,
+    "sha256": {
+      "row_off_2020x1246.png": "552da22119b5b8a58e1dfc31ea56341c76040bea436318377f015524b875a690",
+      "static_7_3_2020x1246.png": "643319c8f97b54f477b9b4043ef5e6dedbfe4928c63cc9b1108b7d5433c52d6a",
+      "static_repeat_2020x1246.png": "643319c8f97b54f477b9b4043ef5e6dedbfe4928c63cc9b1108b7d5433c52d6a"
+    }
+  },
+  {
+    "resolution": "760x400",
+    "changed_pixels": 2694,
+    "changed_bbox": [
+      218,
+      5,
+      487,
+      25
+    ],
+    "static_repeat_equal": true,
+    "sha256": {
+      "row_off_760x400.png": "194c37264e833c27802ea9a38f79ff7467777eb7017c4df832188bae92ee405e",
+      "static_7_3_760x400.png": "97ebfb0f789ba16acd4325571f612480485ae56c42fcc83be5d5ad6689cf1c7e",
+      "static_repeat_760x400.png": "97ebfb0f789ba16acd4325571f612480485ae56c42fcc83be5d5ad6689cf1c7e"
+    }
+  }
+]

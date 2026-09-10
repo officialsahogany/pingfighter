@@ -6,7 +6,11 @@ const ProjectResourceLoader := preload("res://scripts/resources/project_resource
 const ScoreboardTopMiniDeuceRenderer := preload("res://scripts/hud/scoreboard_top_mini_deuce_renderer.gd")
 const ScoreboardTopMiniNormalRenderer := preload("res://scripts/hud/scoreboard_top_mini_normal_renderer.gd")
 
+const EmberTopMiniRowRenderer := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
+
 const BOARD_ASPECT := 3.585
+
+var last_ember_row_draw_count := 0
 
 var deuce_renderer: Object = ScoreboardTopMiniDeuceRenderer.new()
 var normal_renderer: Object = ScoreboardTopMiniNormalRenderer.new()
@@ -49,6 +53,7 @@ func draw(
 	quality_scale: float = 1.0,
 	stakes: Dictionary = {}
 ) -> void:
+	last_ember_row_draw_count = 0
 	if canvas == null or game_offset.y < 20.0:
 		return
 
@@ -62,6 +67,12 @@ func draw(
 		box_width,
 		box_height
 	)
+
+	if bool(stakes.get("ember_mode", false)):
+		last_ember_row_draw_count = EmberTopMiniRowRenderer.draw(
+			canvas, box_rect, scale_factor, game_offset, game_size,
+			stakes.get("ember_row", {}), quality_scale
+		)
 
 	var sparkle_progress := 0.0
 	var sparkle_intensity := 0.0

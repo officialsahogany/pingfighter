@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
+const EmberRoundPresentation := preload("res://scripts/hud/ember_round_presentation.gd")
 const EmberScoreDisplay := preload("res://scripts/hud/ember_score_display.gd")
 
 
@@ -20,6 +21,12 @@ func draw(
 	var scoreboard_state: Object = states.get("scoreboard_state", null)
 	var score_snapshot: Dictionary = score_state.get_snapshot() if score_state != null and score_state.has_method("get_snapshot") else {}
 	var ember: Object = EmberScoreDisplay.cached_projection(registry, score_state)
+	# 두 표시 드라이버는 draw_overlay deps와 같은 원시 상태 객체를 읽는다.
+	# 투영/캐시 누락을 waiting=false로 소비하면 배너의 한 번뿐인 트리거를 잃는다.
+	EmberRoundPresentation.update_presentation({
+		"ember_run_life_state": registry.get_instance("ember_run_life_state"),
+		"round_state": registry.get_instance("round_flow_state"),
+	})
 	var stakes: Dictionary = _build_stakes(score_state, ember)
 	scoreboard_renderer.draw_top_mini(
 		canvas,
@@ -61,6 +68,7 @@ func _build_stakes(score_state: Object, ember: Object = null) -> Dictionary:
 	return {
 		"player_can_win": int(ember.boss_current) == 1 if ember != null else _would_score_finish(score_state, "player"),
 		"ember_mode": EmberScoreDisplay.is_ember_mode(score_state),
+		"ember_row": EmberRoundPresentation.get_row_payload(ember),
 		"boss_can_win": int(ember.player_current) == 1 if ember != null else _is_player_in_danger(score_state),
 	}
 

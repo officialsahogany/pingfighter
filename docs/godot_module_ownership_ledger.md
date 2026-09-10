@@ -8648,6 +8648,15 @@ This section is intentionally long; use search to find the nearest owner.
   Owns retained top-mini draw commands, state-key redraw gating, and the host
   presentation visibility guard so stale commands cannot survive a hidden
   modal or deferred attachment window.
+- `scripts/hud/ember_top_mini_row_renderer.gd`
+  Pure board-relative Ember row drawer beneath both normal and deuce chrome.
+  Uses existing cached flame/halo/smoke/spark pieces, ten-cell compression and
+  outer count labels. No event, state-machine, rules or economy ownership.
+- `scripts/hud/ember_round_presentation.gd`
+  Owns shared intro/deduction envelopes, event ingestion before the serve gate,
+  displayed row counts, zero-argument final-extinguish hook and playfield banner.
+  The stage mini drawer refreshes and reads this owner through `stakes.ember_row`;
+  the former central-height rows no longer belong to the playfield overlay.
 - `scripts/hud/serve_wait_indicator_renderer.gd`
   Owns the serve-wait playfield indicator port: Player / Boss Serve labels,
   accent lines, manual / auto-serve helper text, boss Preparing / Ready

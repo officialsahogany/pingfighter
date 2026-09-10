@@ -19,17 +19,13 @@ extends RefCounted
 # 창으로 들어가지 않고 바로 패배 흐름으로 가기 때문에, 게이트 뒤에서 수집하면
 # 0 도달 연출이 영영 시작되지 않는다(반쪽 랜딩, GRT-031).
 #
-# 예산(GRT-043): 연출 창(≤1.2초) draw ≤ 30, 비활성 0. 최악 로스터 12+7 기준
-# 아이콘 19 + 숫자 4 + 꺼짐 섬광 1 + 연기 1 + 불티 4 = 29. 배너는 18.
+# 예산(GRT-043): 배너 draw ≤ 30. 상시 줄은 top-mini 호스트가 정지 픽셀을 리테인.
+# ember_top_mini_row_smoke가 정지 redraw 불변 및 연출 창 draw ≤ 30을 봉인한다.
 # GRT-066: 새 조각은 전부 4점 텍스처 쿼드(draw_primitive)로 낸다.
 # GRT-063: 베이크 소유자는 battle_boot_resource_prewarm_controller 와
 #          tower_ascent_flow_renderer._init() 두 곳이다.
 # GRT-062: 득점·서브 대기·라운드 재시작·리셋·취소·전투 종료에서 clear() 로 즉시 0.
 
-const EmberPresentationTextureCache := preload(
-	"res://scripts/hud/ember_presentation_texture_cache.gd"
-)
-const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
 # 마지막 불씨 배너는 새 자산 없이 연장전 배너 크롬(프레임 텍스처·붓글씨 폰트)과
 # 미니 듀스 불꽃 렌더러를 그대로 재사용한다.
@@ -43,17 +39,6 @@ const ScoreboardTopMiniDeuceEmberRenderer := preload(
 const SIDE_PLAYER := "player"
 const SIDE_BOSS := "boss"
 const KIND_ROUND := "round"
-
-# 편색: 스코어보드 LED 좌 파랑·우 빨강과 같은 계열
-# (scoreboard_top_mini_normal_renderer PLAYER/BOSS BODY·GLOW).
-const PLAYER_CORE_COLOR := Color(0.93, 0.99, 1.0)
-const PLAYER_HALO_COLOR := Color(0.20, 0.62, 0.92)
-const BOSS_CORE_COLOR := Color(1.0, 0.67, 0.43)
-const BOSS_HALO_COLOR := Color(0.80, 0.17, 0.12)
-# 이미 꺼진 자리. 최대치를 읽히게 남기되 살아 있는 불씨와 확실히 갈린다.
-const SPENT_CORE_COLOR := Color(0.30, 0.31, 0.35)
-const SPENT_HALO_COLOR := Color(0.16, 0.16, 0.19)
-const SPENT_ALPHA := 0.34
 
 const INTRO_SCALE_IN_MSEC := 150.0
 const INTRO_HOLD_MSEC := 1200.0
@@ -89,19 +74,6 @@ const LAST_EMBER_BANNER_FADE_MSEC := 200.0
 const LAST_EMBER_TITLE_TEXT := "마지막 불씨!"
 const LAST_EMBER_SUBTITLE_TEXT := "한 번만 더 놓치면 꺼집니다"
 
-const ICON_HEIGHT := 26.0
-const ICON_PITCH := 24.0
-# 불꽃 조각은 셀 안에서 세로로 길다. 쿼드를 너무 좁히면 촛불 슬라이버로 읽힌다.
-const QUAD_ASPECT := 0.86
-# 그물선(화면 중앙) 위에 앉혀 숫자가 선과 겹치지 않게 한다.
-const ROW_CENTER_Y_RATIO := 0.400
-const ROW_MARGIN_X := 46.0
-const NUMBER_FONT_SIZE := 20
-const NUMBER_OFFSET_Y := 26.0
-const SHAKE_AMPLITUDE_PX := 2.6
-const SPARK_COUNT := 4
-const SPARK_TRAVEL_PX := 26.0
-
 # GRT-043 예산 씰이 읽는 상한. 연출 창 안에서 이 값을 넘으면 씰이 RED 다.
 const DRAW_BUDGET := 30
 
@@ -122,6 +94,7 @@ static var _banner_started_msec := -1
 static var _banner_seen_both := false
 static var _final_extinguish := false
 static var _last_draw_count := 0
+static var _row_envelope: Dictionary = {}
 static var _last_display_player := -1
 static var _last_display_boss := -1
 # 정리 시각 유예. 득점 경계에서는 clear() 와 배치 1 의 새 이벤트 게시가 같은 물리
@@ -184,6 +157,7 @@ static func clear(now_msec: int = -1) -> void:
 	_banner_seen_both = false
 	_final_extinguish = false
 	_last_draw_count = 0
+	_row_envelope = {}
 	_last_display_player = -1
 	_last_display_boss = -1
 
@@ -222,80 +196,67 @@ func draw(
 	draw_overlay(canvas, width, height, context, deps)
 
 
-# 반환값 = 이 프레임에 실제로 낸 draw 수(예산 씰의 영수증).
+# 배너 draw 영수증. 상시 줄의 영수증은 top-mini renderer가 소유한다.
 static func draw_overlay(
-	canvas: Object,
-	width: float,
-	height: float,
-	context: Dictionary,
-	deps: Dictionary,
-	now_msec: int = -1
+	canvas: Object, width: float, height: float, _context: Dictionary,
+	deps: Dictionary, now_msec: int = -1
 ) -> int:
 	_last_draw_count = 0
+	var now: int = now_msec if now_msec >= 0 else Time.get_ticks_msec()
+	update_presentation(deps, now)
+	if canvas != null and not _row_envelope.is_empty() and _banner_started_msec >= 0 and _is_waiting_for_serve(deps):
+		_last_draw_count = _draw_last_ember_banner(canvas, width, height, now)
+	return _last_draw_count
+
+
+# 미니판과 배너가 어느 순서로 그려져도 같은 상태 머신을 질의한다.
+# 이벤트 수집은 서브 대기 게이트 앞에 유지한다(0 도달은 대기 밖에서도 수집).
+static func update_presentation(deps: Dictionary, now_msec: int = -1) -> void:
+	var state: Object = _get_state(deps)
+	_row_envelope = {}
 	_last_display_player = -1
 	_last_display_boss = -1
-	if canvas == null:
-		return 0
-	var state: Object = _get_state(deps)
-	if state == null:
-		return 0
-	# 배치 1 착지 전(필드 부재) 또는 불씨 규칙이 안 걸린 전투 → 아무것도 그리지 않는다.
-	var rules_value: Variant = state.get(&"rules_active")
-	if rules_value == null or not bool(rules_value):
-		return 0
-
+	if state == null or not _get_bool(state, &"rules_active", false):
+		return
 	var now: int = now_msec if now_msec >= 0 else Time.get_ticks_msec()
-	# 수집은 서브 대기 게이트 앞이다(0 도달은 서브 대기 창으로 들어가지 않는다).
 	_ingest_intro(state)
 	_ingest_round(state, now)
-
 	var waiting: bool = _is_waiting_for_serve(deps)
 	_ingest_banner(state, now, waiting)
-	var final_running: bool = is_final_extinguish_running(now)
-	if not waiting and not final_running:
-		# 창이 닫혔다. 그리지는 않지만 숫자는 상태 값으로 확정해 둔다.
-		_last_display_player = _get_int(state, &"player_current", -1)
-		_last_display_boss = _get_int(state, &"boss_current", -1)
-		return 0
+	var strength: float = _resolve_envelope(now)
+	var animating: bool = strength > 0.0 and (waiting or is_final_extinguish_running(now))
+	var elapsed: float = float(now - _round_started_msec) if animating and _round_started_msec >= 0 else -1.0
+	var intro_elapsed: float = float(now - _intro_started_msec) if animating and _intro_started_msec >= 0 else -1.0
+	_last_display_player = _resolve_display_number(state, SIDE_PLAYER, elapsed)
+	_last_display_boss = _resolve_display_number(state, SIDE_BOSS, elapsed)
+	_row_envelope = {
+		"strength": strength if animating else 0.0,
+		"elapsed": elapsed, "intro_elapsed": intro_elapsed, "animating": animating,
+		"player_display": _last_display_player, "boss_display": _last_display_boss,
+	}
 
-	if _banner_started_msec >= 0:
-		# 연장전 배너와 같은 규칙: 배너가 뜬 동안은 배너만 그린다.
-		_last_display_player = _get_int(state, &"player_current", -1)
-		_last_display_boss = _get_int(state, &"boss_current", -1)
-		_last_draw_count = _draw_last_ember_banner(canvas, width, height, now)
-		return _last_draw_count
 
-	var envelope: float = _resolve_envelope(now)
-	if envelope <= 0.0:
-		_last_display_player = _get_int(state, &"player_current", -1)
-		_last_display_boss = _get_int(state, &"boss_current", -1)
-		return 0
+# 상태는 get()으로만 읽는다. 판정/차감/회복 또는 별도 타이머 소유권 없음.
+static func get_row_payload(state: Object) -> Dictionary:
+	if state == null or not _get_bool(state, &"rules_active", false):
+		return {}
+	return {
+		"rules_active": true,
+		"player_current": _get_int(state, &"player_current", 0),
+		"player_max": _get_int(state, &"player_max", 0),
+		"boss_current": _get_int(state, &"boss_current", 0),
+		"boss_max": _get_int(state, &"boss_max", 0),
+		"envelope": _row_envelope, "event": _round_event, "final": _final_extinguish,
+	}
 
-	var reduced_lod: bool = (
-		BattleRenderQuality.effect_scale(context) < 1.0
-		or BattleRenderQuality.is_high_refresh_lod_active()
-	)
-	var count := 0
-	count += _draw_side(
-		canvas,
-		state,
-		SIDE_PLAYER,
-		Vector2(ROW_MARGIN_X, height * ROW_CENTER_Y_RATIO),
-		envelope,
-		reduced_lod,
-		now
-	)
-	count += _draw_side(
-		canvas,
-		state,
-		SIDE_BOSS,
-		Vector2(width - ROW_MARGIN_X, height * ROW_CENTER_Y_RATIO),
-		envelope,
-		reduced_lod,
-		now
-	)
-	_last_draw_count = count
-	return count
+
+static func _resolve_display_number(state: Object, side: String, elapsed: float) -> int:
+	var current: int = _get_int(state, StringName(side + "_current"), 0)
+	var shake: float = FINAL_SHAKE_MSEC if _final_extinguish else ROUND_SHAKE_MSEC
+	if _is_event_side(side) and elapsed >= 0.0 and elapsed < shake + ROUND_ROLLDOWN_MSEC:
+		return _roll_number(int(_round_event.get("from", current)),
+			int(_round_event.get("to", current)), (elapsed - shake) / ROUND_ROLLDOWN_MSEC)
+	return current
 
 
 static func _get_state(deps: Dictionary) -> Object:
@@ -393,256 +354,6 @@ static func _resolve_envelope(now: int) -> float:
 			)
 		return 1.0
 	return 0.0
-
-
-static func _draw_side(
-	canvas: Object,
-	state: Object,
-	side: String,
-	anchor: Vector2,
-	envelope: float,
-	reduced_lod: bool,
-	now: int
-) -> int:
-	var player_side: bool = side == SIDE_PLAYER
-	var current_key := &"boss_current"
-	var max_key := &"boss_max"
-	if player_side:
-		current_key = &"player_current"
-		max_key = &"player_max"
-	var current: int = _get_int(state, current_key, 0)
-	var maximum: int = _get_int(state, max_key, 0)
-	if maximum <= 0:
-		return 0
-	var flame: Texture2D = EmberPresentationTextureCache.get_texture(
-		EmberPresentationTextureCache.PIECE_FLAME
-	)
-	if flame == null:
-		return 0
-
-	var losing_side: bool = _is_event_side(side)
-	var event_from: int = int(_round_event.get("from", current))
-	var event_to: int = int(_round_event.get("to", current))
-	var elapsed: float = float(now - _round_started_msec) if _round_started_msec >= 0 else -1.0
-	var shake_msec: float = FINAL_SHAKE_MSEC if _final_extinguish else ROUND_SHAKE_MSEC
-	var extinguish_msec: float = (
-		FINAL_EXTINGUISH_MSEC if _final_extinguish else ROUND_EXTINGUISH_MSEC
-	)
-
-	# 화면에 세우는 살아 있는 불씨 수. 차감 연출 중에는 꺼지는 한 개가 아직 서 있다.
-	var lit: int = current
-	if losing_side and elapsed >= 0.0 and elapsed < shake_msec + extinguish_msec:
-		lit = event_from
-	var display_number: int = current
-	if losing_side and elapsed >= 0.0 and elapsed < shake_msec + ROUND_ROLLDOWN_MSEC:
-		display_number = event_from
-		if elapsed >= shake_msec:
-			display_number = _roll_number(
-				event_from,
-				event_to,
-				(elapsed - shake_msec) / ROUND_ROLLDOWN_MSEC
-			)
-	if player_side:
-		_last_display_player = display_number
-	else:
-		_last_display_boss = display_number
-
-	# 이긴 쪽 밝아짐.
-	var winner_flash := 0.0
-	if not losing_side and elapsed >= 0.0 and elapsed < ROUND_WINNER_FLASH_MSEC:
-		winner_flash = sin(PI * clampf(elapsed / ROUND_WINNER_FLASH_MSEC, 0.0, 1.0))
-
-	var core_color: Color = PLAYER_CORE_COLOR if player_side else BOSS_CORE_COLOR
-	var halo_color: Color = PLAYER_HALO_COLOR if player_side else BOSS_HALO_COLOR
-	if winner_flash > 0.0:
-		core_color = core_color.lerp(Color.WHITE, 0.55 * winner_flash)
-		halo_color = halo_color.lerp(Color.WHITE, 0.35 * winner_flash)
-
-	var scale_in: float = 0.84 + 0.16 * envelope
-	var icon_height: float = ICON_HEIGHT * scale_in
-	var quad_height: float = icon_height / EmberPresentationTextureCache.FLAME_BODY_HEIGHT_RATIO
-	var quad_size := Vector2(quad_height * QUAD_ASPECT, quad_height)
-	var direction: float = 1.0 if player_side else -1.0
-	var count := 0
-	for slot in range(maximum):
-		var slot_center := Vector2(
-			anchor.x + direction * (float(slot) + 0.5) * ICON_PITCH,
-			anchor.y
-		)
-		var alive: bool = slot < lit
-		var slot_top: Color = core_color
-		var slot_bottom: Color = halo_color
-		var slot_alpha: float = envelope
-		var slot_size: Vector2 = quad_size
-		var slot_rotation := 0.0
-		var frame_index: int = _flicker_frame(now, slot)
-		if not alive:
-			slot_top = SPENT_CORE_COLOR
-			slot_bottom = SPENT_HALO_COLOR
-			slot_alpha = envelope * SPENT_ALPHA
-			frame_index = 0
-		elif losing_side and slot == event_to and elapsed >= 0.0:
-			# 진 쪽 마지막 불씨: 흔들리다 꺼진다.
-			if elapsed < shake_msec:
-				if not reduced_lod:
-					var shake_phase: float = elapsed * 0.055
-					slot_center.x += SHAKE_AMPLITUDE_PX * sin(shake_phase * TAU)
-					slot_rotation = 0.10 * sin(shake_phase * TAU * 0.5)
-				slot_top = slot_top.lerp(Color.WHITE, 0.25)
-			elif elapsed < shake_msec + extinguish_msec:
-				var dying: float = (elapsed - shake_msec) / extinguish_msec
-				slot_alpha = envelope * (1.0 - dying)
-				slot_size = quad_size * (1.0 - 0.35 * dying)
-			else:
-				slot_top = SPENT_CORE_COLOR
-				slot_bottom = SPENT_HALO_COLOR
-				slot_alpha = envelope * SPENT_ALPHA
-				frame_index = 0
-		if EmberPresentationTextureCache.draw_quad(
-			canvas,
-			flame,
-			slot_center,
-			slot_size,
-			slot_rotation,
-			Color(slot_top.r, slot_top.g, slot_top.b, slot_alpha),
-			Color(slot_bottom.r, slot_bottom.g, slot_bottom.b, slot_alpha),
-			EmberPresentationTextureCache.flame_frame_uv(frame_index)
-		):
-			count += 1
-
-	if losing_side and elapsed >= 0.0 and not reduced_lod:
-		count += _draw_extinguish_fx(
-			canvas,
-			Vector2(anchor.x + direction * (float(event_to) + 0.5) * ICON_PITCH, anchor.y),
-			icon_height,
-			elapsed,
-			shake_msec,
-			extinguish_msec,
-			halo_color,
-			envelope
-		)
-
-	count += _draw_count_text(
-		canvas,
-		Vector2(
-			anchor.x + direction * (float(maximum) * ICON_PITCH * 0.5),
-			anchor.y + NUMBER_OFFSET_Y + icon_height * 0.5
-		),
-		"%d / %d" % [display_number, maximum],
-		core_color,
-		envelope
-	)
-	return count
-
-
-# 꺼짐 섬광 1 + 연기 1 + 불티 4. 축소 LOD 에서는 통째로 생략한다(UI-004).
-static func _draw_extinguish_fx(
-	canvas: Object,
-	center: Vector2,
-	icon_height: float,
-	elapsed: float,
-	shake_msec: float,
-	extinguish_msec: float,
-	halo_color: Color,
-	envelope: float
-) -> int:
-	if elapsed < shake_msec:
-		return 0
-	var since: float = elapsed - shake_msec
-	var count := 0
-	var halo: Texture2D = EmberPresentationTextureCache.get_texture(
-		EmberPresentationTextureCache.PIECE_HALO
-	)
-	if halo != null and since < extinguish_msec:
-		var flash: float = sin(PI * clampf(since / extinguish_msec, 0.0, 1.0))
-		if EmberPresentationTextureCache.draw_quad(
-			canvas,
-			halo,
-			center,
-			Vector2.ONE * icon_height * (1.5 + 1.1 * flash),
-			0.0,
-			Color(1.0, 0.94, 0.86, 0.50 * flash * envelope),
-			Color(halo_color.r, halo_color.g, halo_color.b, 0.34 * flash * envelope)
-		):
-			count += 1
-	var smoke: Texture2D = EmberPresentationTextureCache.get_texture(
-		EmberPresentationTextureCache.PIECE_SMOKE
-	)
-	if smoke != null and since < ROUND_SMOKE_MSEC:
-		var rise: float = clampf(since / ROUND_SMOKE_MSEC, 0.0, 1.0)
-		var smoke_height: float = icon_height * (1.1 + 1.5 * rise)
-		if EmberPresentationTextureCache.draw_quad(
-			canvas,
-			smoke,
-			center - Vector2(0.0, smoke_height * 0.42),
-			Vector2(smoke_height * 0.66, smoke_height),
-			0.0,
-			Color(0.72, 0.72, 0.76, 0.30 * (1.0 - rise) * envelope),
-			Color(0.58, 0.58, 0.62, 0.42 * (1.0 - rise * 0.6) * envelope)
-		):
-			count += 1
-	var spark: Texture2D = EmberPresentationTextureCache.get_texture(
-		EmberPresentationTextureCache.PIECE_SPARK
-	)
-	if spark != null and since < ROUND_SPARK_MSEC:
-		var travel: float = clampf(since / ROUND_SPARK_MSEC, 0.0, 1.0)
-		var spark_alpha: float = (1.0 - travel) * envelope
-		for index in range(SPARK_COUNT):
-			# 흩어짐은 고정 각도 + 프레젠테이션 시간이다(게임플레이 RNG 0).
-			var angle: float = -PI * 0.5 + (float(index) - 1.5) * 0.42
-			var offset := Vector2(cos(angle), sin(angle)) * SPARK_TRAVEL_PX * travel
-			offset.y += 8.0 * travel * travel
-			if EmberPresentationTextureCache.draw_quad(
-				canvas,
-				spark,
-				center + offset,
-				Vector2.ONE * icon_height * 0.28 * (1.0 - 0.4 * travel),
-				0.0,
-				Color(1.0, 0.92, 0.74, spark_alpha),
-				Color(halo_color.r, halo_color.g, halo_color.b, spark_alpha * 0.8)
-			):
-				count += 1
-	return count
-
-
-static func _draw_count_text(
-	canvas: Object,
-	center: Vector2,
-	text: String,
-	color: Color,
-	envelope: float
-) -> int:
-	if not canvas.has_method("draw_string"):
-		return 0
-	var font: Font = ThemeDB.fallback_font
-	if font == null:
-		return 0
-	var size: Vector2 = font.get_string_size(
-		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1.0,
-		NUMBER_FONT_SIZE
-	)
-	var baseline := Vector2(center.x - size.x * 0.5, center.y + size.y * 0.35)
-	canvas.draw_string(
-		font,
-		baseline + Vector2(1.0, 1.0),
-		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1.0,
-		NUMBER_FONT_SIZE,
-		Color(0.0, 0.0, 0.0, 0.68 * envelope)
-	)
-	canvas.draw_string(
-		font,
-		baseline,
-		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1.0,
-		NUMBER_FONT_SIZE,
-		Color(color.r, color.g, color.b, envelope)
-	)
-	return 2
 
 
 # 마지막 불씨 배너: 새 자산 없이 연장전 배너 크롬과 미니 듀스 불꽃을 재사용한다.
@@ -793,12 +504,6 @@ static func _is_event_side(side: String) -> bool:
 # 롤다운은 정수 단계로 떨어진다(중간 프레임에서 숫자가 흔들리지 않게).
 static func _roll_number(from_value: int, to_value: int, progress: float) -> int:
 	return to_value if clampf(progress, 0.0, 1.0) >= 0.5 else from_value
-
-
-# 3프레임 아틀라스를 슬롯마다 위상을 어긋내며 순환한다. 난수 없이 시간만 쓴다.
-static func _flicker_frame(now: int, slot: int) -> int:
-	var phase: float = float(now) * 0.006 + float(slot) * 0.73
-	return int(phase) % EmberPresentationTextureCache.FLAME_FRAMES
 
 
 static func _ease(t: float) -> float:

@@ -1,5 +1,13 @@
 # Godot Port Architecture
 
+The persistent Ember rows live inside the top-mini retained scoreboard host.
+`ember_round_presentation.gd` owns event ingestion, envelopes, displayed roll-down
+counts and the playfield banner; `ember_top_mini_row_renderer.gd` only draws the
+board-relative rows from `stakes.ember_row`. The scene drawer refreshes the same
+presentation owner before building stakes. Maximums, rules, compression and the
+animation-window boundary invalidate the retained key; animation progress uses
+the existing redraw flag. The host delegation remains eleven arguments.
+
 Serin SW-C keeps approach and delayed hit authority in the existing shadow-step
 runtime. The jetpack owns height and natural landing; the ball-motion owner
 accelerates a pending hit before loss and returns position through the scene

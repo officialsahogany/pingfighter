@@ -1,5 +1,6 @@
 extends RefCounted
 
+const BattleRenderQuality := preload("res://scripts/core/battle_render_quality.gd")
 const MatchScoreState := preload("res://scripts/core/match_score_state.gd")
 const ScoreboardOverlayRenderer := preload("res://scripts/hud/scoreboard_overlay_renderer.gd")
 const ScoreboardTopMiniRenderer := preload("res://scripts/hud/scoreboard_top_mini_renderer.gd")
@@ -57,6 +58,9 @@ func draw_top_mini(
 			and top_mini_renderer.has_method("are_hwangyeok_textures_ready")
 			and bool(top_mini_renderer.are_hwangyeok_textures_ready())
 		)
+		var ember_row: Dictionary = stakes.get("ember_row", {})
+		var envelope: Dictionary = ember_row.get("envelope", {})
+		var ember_animating: bool = bool(stakes.get("ember_mode", false)) and bool(ember_row.get("rules_active", false)) and bool(envelope.get("animating", false))
 		host.update_state(
 			top_mini_renderer,
 			[
@@ -67,7 +71,7 @@ func draw_top_mini(
 				game_offset, game_size, gameplay_width, player_score, boss_score,
 				is_deuce, quality_scale, stakes, sparkle_timer, texture_ready
 			),
-			sparkle_timer > 0.0 or is_deuce
+			sparkle_timer > 0.0 or is_deuce or ember_animating
 		)
 		if host.is_inside_tree():
 			return
@@ -126,6 +130,8 @@ func _build_top_mini_state_key(
 	sparkle_timer: float,
 	texture_ready: bool = false
 ) -> Array:
+	var row: Dictionary = stakes.get("ember_row", {})
+	var envelope: Dictionary = row.get("envelope", {})
 	return [
 		game_offset,
 		game_size,
@@ -138,6 +144,13 @@ func _build_top_mini_state_key(
 		bool(stakes.get("boss_can_win", false)),
 		sparkle_timer > 0.0,
 		texture_ready,
+		bool(stakes.get("ember_mode", false)),
+		bool(row.get("rules_active", false)),
+		int(row.get("player_current", 0)), int(row.get("boss_current", 0)),
+		int(row.get("player_max", 0)), int(row.get("boss_max", 0)),
+		int(row.get("player_max", 0)) > 10, int(row.get("boss_max", 0)) > 10,
+		bool(envelope.get("animating", false)),
+		BattleRenderQuality.is_high_refresh_lod_active(),
 	]
 
 

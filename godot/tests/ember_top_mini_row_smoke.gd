@@ -1,0 +1,352 @@
+extends SceneTree
+
+const Row := preload("res://scripts/hud/ember_top_mini_row_renderer.gd")
+const Presentation := preload("res://scripts/hud/ember_round_presentation.gd")
+const Cache := preload("res://scripts/hud/ember_presentation_texture_cache.gd")
+const Ember := preload("res://scripts/core/ember_run_life_state.gd")
+const Score := preload("res://scripts/core/match_score_state.gd")
+const Board := preload("res://scripts/hud/scoreboard_renderer.gd")
+const Host := preload("res://scripts/hud/scoreboard_top_mini_retained_host.gd")
+const SceneDrawer := preload("res://scripts/stages/stage1/stage1_top_mini_scoreboard_scene_drawer.gd")
+const Layout := preload("res://scripts/core/battle_view_layout.gd")
+
+const BOX := Rect2(306.5, 4.5, 147.0, 41.0)
+const OFFSET := Vector2(0.0, 50.0)
+const SIZE := Vector2(760.0, 750.0)
+const BASE := 40000
+
+class Recorder:
+	extends RefCounted
+	var calls: Array[Dictionary] = []
+	var item: RID = RenderingServer.canvas_item_create()
+	func get_canvas_item() -> RID:
+		calls.append({"chrome_batch": true})
+		return item
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE:
+			RenderingServer.free_rid(item)
+	func draw_rect(rect: Rect2, color: Color, _filled: bool = true, _width: float = -1.0) -> void:
+		calls.append({"rect": rect, "color": color})
+	func draw_texture_rect(_texture: Texture2D, rect: Rect2, _tile: bool, _color: Color = Color.WHITE) -> void:
+		calls.append({"rect": rect})
+	func draw_primitive(points: PackedVector2Array, colors: PackedColorArray, uvs: PackedVector2Array, texture: Texture2D = null) -> void:
+		calls.append({"points": points.duplicate(), "colors": colors.duplicate(), "uvs": uvs.duplicate(), "texture": texture})
+	func draw_string(_font: Font, position: Vector2, text: String, _alignment: int = 0, _width: float = -1.0, font_size: int = 16, color: Color = Color.WHITE) -> void:
+		calls.append({"text": text, "position": position, "font_size": font_size, "color": color})
+
+class RoundStub:
+	extends RefCounted
+	var waiting := true
+	func is_waiting_for_serve() -> bool:
+		return waiting
+
+class FlowStub:
+	extends RefCounted
+	var phase := "COMBAT"
+	func is_active() -> bool:
+		return true
+	func get_phase_name() -> String:
+		return phase
+
+class Registry:
+	extends RefCounted
+	var entries: Dictionary = {}
+	var cached_null_keys: Array[String] = []
+	func get_instance(key: String) -> Object:
+		return entries.get(key, null)
+	func get_cached_instance(key: String) -> Object:
+		return null if key in cached_null_keys else entries.get(key, null)
+
+var failures: Array[String] = []
+var checks := 0
+
+
+func _init() -> void:
+	Engine.max_fps = 90
+	call_deferred("_run")
+
+
+func _run() -> void:
+	Cache.prewarm()
+	_verify_static_rows()
+	_verify_compression_and_geometry()
+	_verify_envelopes_lod_rng()
+	await _verify_production_retention()
+	_verify_dual_driver_banner()
+	if failures.is_empty():
+		print("ember_top_mini_row_smoke: ok checks=%d" % checks)
+		quit(0)
+	else:
+		for failure: String in failures:
+			push_error(failure)
+		print("ember_top_mini_row_smoke: FAILED checks=%d failures=%d" % [checks, failures.size()])
+		quit(1)
+
+
+func _state(current: int = 7, maximum: int = 7) -> Object:
+	var state := Ember.new()
+	state.rules_active = true
+	state.player_current = current
+	state.player_max = maximum
+	state.boss_current = 3
+	state.boss_max = 3
+	return state
+
+
+func _payload(state: Object, now: int = BASE, waiting: bool = false) -> Dictionary:
+	var round_state := RoundStub.new()
+	round_state.waiting = waiting
+	Presentation.update_presentation({"ember_run_life_state": state, "round_state": round_state}, now)
+	return Presentation.get_row_payload(state)
+
+
+func _draw(recorder: Object, payload: Dictionary, quality: float = 1.0) -> int:
+	return Row.draw(recorder, BOX, 1.0, OFFSET, SIZE, payload, quality)
+
+
+func _verify_static_rows() -> void:
+	Presentation.clear(0)
+	var state: Object = _state(4, 7)
+	var canvas := Recorder.new()
+	var payload: Dictionary = _payload(state)
+	var count: int = _draw(canvas, payload)
+	_expect(count == 13 and canvas.calls.size() == count, "static seven flames, two chrome batches and four text draws")
+	var lit := 0
+	var batches := 0
+	for call: Dictionary in canvas.calls:
+		if call.has("texture"):
+			lit += 1
+		if call.has("chrome_batch"):
+			batches += 1
+	_expect(lit == 7 and batches == 2, "current=4/7 vs3: lit7, no faded spent flame copies")
+	var layout: Dictionary = Row.build_side_layout(BOX, 1.0, OFFSET, SIZE, payload, "player")
+	var geometry: Dictionary = Row.build_socket_geometry(layout)
+	_expect(geometry.points.size() == (2 + 7 * 4) * 4, "two rail plates and four filled plates per socket")
+	_expect(geometry.indices.size() == (2 + 7 * 4) * 6, "every filled plate supplies two triangles")
+	var later := Recorder.new()
+	_draw(later, _payload(state, BASE + 9000))
+	_expect(canvas.calls == later.calls, "stationary pixels do not flicker with time")
+	state.rules_active = false
+	canvas.calls.clear()
+	_expect(_draw(canvas, _payload(state)) == 0 and canvas.calls.is_empty(), "rules inactive draws zero")
+	_expect(_draw(canvas, {}) == 0, "missing state draws zero")
+	print("ROW_STATIC draw=13 lit=7 empty=3 socket_layers=4 chrome_batches=2 pixels_time_invariant=true")
+
+
+func _verify_compression_and_geometry() -> void:
+	for maximum in [10, 11, 12]:
+		for current in [0, 8, 9, 10, 11, 12]:
+			if current > maximum:
+				continue
+			var state: Object = _state(current, maximum)
+			var payload: Dictionary = _payload(state)
+			var canvas := Recorder.new()
+			var count: int = _draw(canvas, payload)
+			var texts: Array[String] = []
+			for call: Dictionary in canvas.calls:
+				if call.has("text"):
+					texts.append(call.text)
+			var compressed: bool = maximum > 10
+			_expect(texts.has("%d/%d" % [current, maximum]) if compressed else texts.has(str(current)), "number contract %d/%d" % [current, maximum])
+			_expect(not texts.has("+%d" % (maximum - 9)), "compression chip never implies additive maximum")
+			if compressed:
+				_expect(texts.has(str(maximum - 9)), "compression cell contains its represented slot count")
+			_expect(count == mini(current, 9 if compressed else maximum) + 9 + (1 if compressed else 0), "only live flame quads plus fixed chrome/text %d/%d count=%d" % [current, maximum, count])
+			var layout: Dictionary = Row.build_side_layout(BOX, 1.0, OFFSET, SIZE, payload, "player")
+			_expect(layout.slots == 10, "10/11/12 all occupy exactly ten cells")
+			if compressed:
+				var chip: Dictionary = canvas.calls[mini(current, 9) + 1]
+				_expect((chip.color as Color) != Row.SOCKET_RIM if current > 9 else (chip.color as Color) == Row.SOCKET_RIM, "chip lit threshold current>9")
+	for resolution: Vector2 in [Vector2(760, 750), Vector2(2020, 1246), Vector2(760, 400)]:
+		var game: Dictionary = Layout.new().build_game_layout(resolution, 760.0, 750.0)
+		var offset: Vector2 = game.game_offset
+		var size: Vector2 = game.game_size
+		var scale: float = size.x / 760.0
+		var h: float = minf(maxf(30.0, floorf(41.0 * scale)), offset.y * 0.86)
+		var box := Rect2(offset.x + (size.x - h * 3.585) * 0.5, maxf(2.0, (offset.y - h) * 0.5), h * 3.585, h)
+		var payload: Dictionary = _payload(_state(12, 12))
+		var player: Dictionary = Row.build_side_layout(box, scale, offset, size, payload, "player")
+		var boss: Dictionary = Row.build_side_layout(box, scale, offset, size, payload, "boss")
+		_expect(player.anchor.x < box.position.x and boss.anchor.x > box.end.x, "rows grow outwards")
+		_expect(is_equal_approx(player.anchor.y, box.get_center().y) and is_equal_approx(boss.anchor.y, box.get_center().y), "row centers track board")
+		_expect(player.number_center.x >= offset.x and boss.number_center.x < offset.x + size.x, "outer numbers stay inside playfield width")
+		if resolution.x == 2020:
+			_expect(float(player.height) > 30.0, "large viewport actually grows icons")
+	var canvas := Recorder.new()
+	_expect(Row.draw(canvas, BOX, 1.0, Vector2(0, 19), SIZE, _payload(_state())) == 0, "thin upper margin exits before rows")
+	print("ROW_COMPRESSION boundaries=10,11,12 slots=10 number=current_or_current/max")
+
+
+func _verify_envelopes_lod_rng() -> void:
+	var state: Object = _state(6, 12)
+	state.boss_current = 7
+	state.boss_max = 7
+	state.last_event = {"side": "player", "from": 7, "to": 6, "msec": BASE, "kind": "round"}
+	Presentation.clear(0)
+	seed(20260911)
+	var expected: int = randi()
+	seed(20260911)
+	var before: int = Cache.get_bake_count()
+	for elapsed in [100, 400, 650, 950, 1400]:
+		var canvas := Recorder.new()
+		var payload: Dictionary = _payload(state, BASE + elapsed, true)
+		var count: int = _draw(canvas, payload)
+		_expect(count == canvas.calls.size() and count <= 30 and count > 0, "round draw budget maximum12 elapsed=%d count=%d" % [elapsed, count])
+		print("ROW_PHASE elapsed=%d draw=%d" % [elapsed, count])
+		if elapsed == 100:
+			_expect(Presentation.get_display_counts().player == 7, "roll holds from during shake")
+		if elapsed == 1400:
+			_expect(not bool(payload.envelope.animating) and Presentation.get_display_counts().player == 6, "expired event settles once")
+	_expect(randi() == expected, "authoritative RNG snapshot unchanged")
+	_expect(Cache.get_bake_count() == before, "draw never rebakes")
+	# Maximum live density plus the complete extinguish FX is the true budget peak.
+	for side: String in ["player", "boss"]:
+		Presentation.clear(0)
+		var dense: Object = _state(9 if side == "player" else 12, 12)
+		dense.boss_current = 7 if side == "player" else 6
+		dense.boss_max = 7
+		dense.last_event = {"side": side, "from": 10 if side == "player" else 7,
+			"to": 9 if side == "player" else 6, "msec": BASE, "kind": "round"}
+		var dense_canvas := Recorder.new()
+		var dense_count: int = _draw(dense_canvas, _payload(dense, BASE + 400, true))
+		_expect(dense_count == dense_canvas.calls.size() and dense_count <= 30, "dense maximum12 chrome+flames+FX budget side=" + side)
+		print("ROW_DENSE side=%s draw=%d budget=30" % [side, dense_count])
+	Presentation.clear(0)
+	var full := Recorder.new()
+	var payload: Dictionary = _payload(state, BASE + 400, true)
+	var full_draws: int = _draw(full, payload)
+	for cap in [60, 144]:
+		Engine.max_fps = cap
+		var reduced := Recorder.new()
+		var draws: int = _draw(reduced, payload, 0.58)
+		_expect(draws == 21 and draws < full_draws, "LOD keeps live bodies, all sockets and text cap=%d" % cap)
+	Engine.max_fps = 90
+	# Overflow losses animate the compressed cell through the same envelope.
+	for remaining in [9, 10, 11]:
+		Presentation.clear(0)
+		state.player_current = remaining
+		state.last_event = {"side": "player", "from": remaining + 1, "to": remaining, "msec": BASE, "kind": "round"}
+		var shaking := Recorder.new()
+		var still := Recorder.new()
+		# 100ms is exactly a zero crossing of the position shake; sample off it.
+		var overflow_payload: Dictionary = _payload(state, BASE + 113, true)
+		var overflow_draws: int = _draw(shaking, overflow_payload)
+		_draw(still, overflow_payload, 0.58)
+		_expect(overflow_draws <= 30 and shaking.calls[10].position != still.calls[10].position,
+			"overflow deduction shakes only the chip and honors LOD remaining=%d" % remaining)
+		var extinguishing := Recorder.new()
+		_expect(_draw(extinguishing, _payload(state, BASE + 400, true)) <= 30,
+			"overflow extinguish budget remaining=%d" % remaining)
+	Presentation.clear(0)
+	state.player_current = 0
+	# 0 event goes through the real Batch 1 duck-typed caller with no serve wait.
+	state.last_event = {"side": "player", "from": 1, "to": 0, "msec": Time.get_ticks_msec(), "kind": "round"}
+	_payload(state, Time.get_ticks_msec(), false)
+	_expect(state.should_hold_final(Presentation.new()), "Batch1 should_hold_final calls exact zero-argument hook")
+	_expect(not state.should_hold_final(Presentation.new(), Time.get_ticks_msec() + 901), "Batch1 900ms safety cap remains")
+	Presentation.clear()
+	_expect(not Presentation.is_final_extinguish_running(), "clear closes final hold")
+
+
+func _verify_production_retention() -> void:
+	Presentation.clear(0)
+	var state: Object = _state()
+	var score := Score.new()
+	score.configure_ember_goal(7, 3)
+	var board := Board.new()
+	var flow := FlowStub.new()
+	var round_state := RoundStub.new()
+	round_state.waiting = false
+	var registry := Registry.new()
+	registry.entries = {"scoreboard_renderer": board, "ember_run_life_state": state,
+		"match_score_state": score, "tower_ascent_flow_owner": flow, "round_flow_state": round_state}
+	var canvas := Node2D.new()
+	root.add_child(canvas)
+	var host := Host.new()
+	canvas.add_child(host)
+	var drawer := SceneDrawer.new()
+	drawer.draw(canvas, {"width": 760.0}, registry, {}, OFFSET, SIZE, 0.0)
+	for frame in range(120):
+		drawer.draw(canvas, {"width": 760.0}, registry, {}, OFFSET, SIZE, frame * 0.016)
+	_expect(host.redraw_request_count == 1, "static same-key production frames publish once")
+	print("ROW_RETAINED static_frames=121 redraw_request_count=%d" % host.redraw_request_count)
+	state.player_max = 8
+	drawer.draw(canvas, {"width": 760.0}, registry, {}, OFFSET, SIZE, 2.0)
+	_expect(host.redraw_request_count == 2, "maximum-only change must invalidate retained pixels")
+	var count: int = host.redraw_request_count
+	state.boss_max = 4
+	drawer.draw(canvas, {"width": 760.0}, registry, {}, OFFSET, SIZE, 2.1)
+	_expect(host.redraw_request_count == count + 1, "boss maximum invalidates too")
+	await process_frame
+	await process_frame
+	_expect(board.top_mini_renderer.last_ember_row_draw_count == 16, "retained render_to preserves all eleven args and row payload")
+	# A stable score and event within one animation window: key is unchanged.
+	state.player_current = 6
+	state.last_event = {"side": "player", "from": 7, "to": 6, "msec": Time.get_ticks_msec(), "kind": "round"}
+	round_state.waiting = true
+	drawer.draw(canvas, {"width": 760.0}, registry, {}, OFFSET, SIZE, 2.2)
+	count = host.redraw_request_count
+	drawer.draw(canvas, {"width": 760.0}, registry, {}, OFFSET, SIZE, 2.3)
+	_expect(host.redraw_request_count == count + 1, "animated extension keeps deduction advancing with unchanged state key")
+	print("ROW_RETAINED animation_redraw_delta=%d" % (host.redraw_request_count - count))
+	round_state.waiting = false
+	count = host.redraw_request_count
+	drawer.draw(canvas, {"width": 760.0}, registry, {}, OFFSET, SIZE, 2.4)
+	_expect(host.redraw_request_count == count + 1, "animation ending publishes one settled frame")
+	drawer.draw(canvas, {"width": 760.0}, registry, {}, OFFSET, SIZE, 2.5)
+	_expect(host.redraw_request_count == count + 1, "settled state stops redrawing")
+	flow.phase = "NODE_MODAL"
+	drawer.draw(canvas, {"width": 760.0}, registry, {}, OFFSET, SIZE, 3.0)
+	_expect(not host.visible and not host.is_presentation_visible(), "NODE_MODAL hides the entire retained host")
+	flow.phase = "COMBAT"
+	drawer.draw(canvas, {"width": 760.0}, registry, {}, Vector2(0, 19), SIZE, 3.1)
+	await process_frame
+	await process_frame
+	_expect(board.top_mini_renderer.last_ember_row_draw_count == 0, "production top-mini thin-margin gate draws zero")
+	score.reset()
+	drawer.draw(canvas, {"width": 760.0}, registry, {}, OFFSET, SIZE, 3.2)
+	await process_frame
+	await process_frame
+	_expect(board.top_mini_renderer.last_ember_row_draw_count == 0, "7-point mode suppresses row despite stale Ember state")
+	canvas.free()
+
+
+func _verify_dual_driver_banner() -> void:
+	for missing_keys: Array in [["round_flow_state"], ["round_flow_state", "ember_run_life_state"]]:
+		Presentation.clear(0)
+		var state: Object = _state(1, 7)
+		state.boss_current = 1
+		state.last_ember_both = true
+		var score := Score.new()
+		score.configure_ember_goal(7, 3)
+		var round_state := RoundStub.new()
+		var registry := Registry.new()
+		registry.cached_null_keys.assign(missing_keys)
+		registry.entries = {"scoreboard_renderer": Board.new(), "ember_run_life_state": state,
+			"match_score_state": score, "round_flow_state": round_state}
+		var canvas := Node2D.new()
+		root.add_child(canvas)
+		canvas.add_child(Host.new())
+		var drawer := SceneDrawer.new()
+		# Production order, same frame: mini first, overlay second. Only cached
+		# lookup is missing; raw instances are the exact same objects in both deps.
+		drawer.draw(canvas, {"width": 760.0}, registry, {}, OFFSET, SIZE, 0.0)
+		var overlay := Recorder.new()
+		var now: int = Time.get_ticks_msec()
+		var deps := {"ember_run_life_state": state, "round_state": round_state}
+		var draws: int = Presentation.draw_overlay(overlay, 760.0, 750.0, {}, deps, now)
+		var started: int = Presentation._banner_started_msec
+		_expect(draws > 0 and started >= 0, "dual driver cached-only null must not consume the banner")
+		Presentation.draw_overlay(overlay, 760.0, 750.0, {}, deps, now + 100)
+		_expect(Presentation._banner_started_msec == started, "two drivers start the banner exactly once")
+		var expired: int = Presentation.draw_overlay(overlay, 760.0, 750.0, {}, deps, now + 1600)
+		_expect(expired == 0 and Presentation._banner_seen_both, "same last-ember state expires without replay")
+		print("ROW_DUAL_DRIVER cached_null=%s first_draw=%d starts=%d expired_draw=%d" % [missing_keys, draws, 1 if started >= 0 else 0, expired])
+		canvas.free()
+	Presentation.clear(0)
+
+
+func _expect(condition: bool, message: String) -> void:
+	checks += 1
+	if not condition:
+		failures.append(message)

@@ -1,0 +1,71 @@
+{
+  "source": "Actual exec/write_stdin tool completion results; not inferred from shell LASTEXITCODE.",
+  "base_commit": "f6059bd3b52bb4c576460d385934d46036c60c70",
+  "checks": [
+    {
+      "name": "initial_smoke",
+      "session": 28275,
+      "exit_code": 1,
+      "summary": "PASS=1 FAIL=1 TOTAL=2; three obsolete draw count assertions"
+    },
+    {
+      "name": "final_smoke",
+      "session": 61819,
+      "exit_code": 0,
+      "summary": "PASS=4 FAIL=0 TOTAL=4; wrapper returned normally; interpolated LASTEXITCODE was unset"
+    },
+    {
+      "name": "warning_scan",
+      "session": 83880,
+      "exit_code": 0,
+      "summary": "5 scripts; no GDScript warnings"
+    },
+    {
+      "name": "headless_load",
+      "session": 7561,
+      "exit_code": 0
+    },
+    {
+      "name": "vulkan_760x750",
+      "session": 74231,
+      "exit_code": 0,
+      "captures": 13
+    },
+    {
+      "name": "vulkan_2020x1246",
+      "session": 60892,
+      "exit_code": 0,
+      "captures": 13
+    },
+    {
+      "name": "vulkan_760x400",
+      "session": 80175,
+      "exit_code": 0,
+      "captures": 13
+    },
+    {
+      "name": "red_cached_only_waiting",
+      "session": 41719,
+      "exit_code": 1,
+      "summary": "first_draw=0 starts=0 in both fixtures"
+    },
+    {
+      "name": "pixel_analysis",
+      "chunk": "41415a",
+      "exit_code": 0,
+      "summary": "3 resolutions; 6 partial states"
+    },
+    {
+      "name": "red_original_pixels",
+      "chunk": "16c8db",
+      "exit_code": 1,
+      "summary": "760x750 empty socket delta=13.15 below 45"
+    },
+    {
+      "name": "ci_inventory",
+      "chunk": "4ddc50",
+      "exit_code": 0,
+      "summary": "463 tests; missing=6 allowed=6 new=0 stale=0 errors=0"
+    }
+  ]
+}
