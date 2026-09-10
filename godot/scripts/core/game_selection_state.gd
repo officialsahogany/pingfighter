@@ -33,6 +33,9 @@ var tower_map_seed: int = 0
 var tower_map_seed_available := false
 var _pending_online_match_request: Dictionary = {}
 var _online_match_skip_logo_armed := false
+# Transient, deliberately absent from get_selection()/the save whitelist.
+var tower_resume_entry: RefCounted
+var tower_resume_failure_reason := ""
 
 
 func _ready() -> void:

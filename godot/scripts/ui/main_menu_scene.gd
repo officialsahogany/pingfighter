@@ -19,6 +19,9 @@ const PauseMenuOverlay := preload("res://scripts/hud/pause_menu_overlay.gd")
 const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
 const GamepadInput := preload("res://scripts/core/gamepad_input.gd")
 const LanguageSettings := preload("res://scripts/core/language_settings.gd")
+const TowerResumeEntry := preload("res://scripts/tower_ascent/tower_ascent_resume_entry.gd")
+const MainMenuRunControls := preload("res://scripts/ui/main_menu_run_controls.gd")
+const BattleSceneEntryTransition := preload("res://scripts/core/battle_scene_entry_transition.gd")
 
 const DEFAULT_CHARACTER_SELECT_SCENE_PATH := "res://scenes/character_select.tscn"
 const ONLINE_LOBBY_SCENE_PATH := "res://scenes/online_lobby.tscn"
@@ -62,6 +65,10 @@ var application_quit_callback: Callable = Callable()
 var character_select_prewarm: CharacterSelectPrewarm = null
 var character_select_prewarm_finished: bool = false
 var _start_transition_tweens: Array[Tween] = []
+var run_entry: RefCounted = TowerResumeEntry.new()
+var run_controls: RefCounted
+var _resume_selected := false
+var _pending_delete_receipt: RefCounted
 
 
 func _get(property: StringName) -> Variant:
@@ -91,6 +98,7 @@ func _ready() -> void:
 	_ensure_main_menu_background()
 	_restore_main_menu_bgm_muted()
 	_setup_touch_start_prompt()
+	_setup_run_controls()
 	_setup_settings_overlay()
 	_setup_start_transition_layer()
 	_setup_intro_reveal_gate()
@@ -174,6 +182,8 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	if run_controls != null:
+		run_controls.set_busy(transitioning or intro_reveal_active or _is_settings_overlay_active() or _is_quit_confirmation_open())
 	if touch_start_prompt != null:
 		touch_start_prompt.advance(delta, start_transition_state.active)
 	_update_character_select_background_prewarm()
@@ -190,6 +200,9 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if run_controls != null and run_controls.is_confirmation_open():
+		if run_controls.handle_confirmation_input(event): _mark_input_as_handled()
+		return
 	if _handle_bgm_toggle_input(event):
 		return
 	if _handle_online_shortcut_input(event):
@@ -237,6 +250,10 @@ func _handle_main_menu_gamepad_input(event: InputEvent) -> bool:
 			return true
 		return false
 	if GamepadInput.is_confirm_event(event):
+		if run_controls != null and get_viewport().gui_get_focus_owner() == run_controls.new_button:
+			run_controls.open_confirmation()
+			_mark_input_as_handled()
+			return true
 		_on_start_pressed()
 		_mark_input_as_handled()
 		return true
@@ -271,6 +288,9 @@ func _mark_input_as_handled() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if run_controls != null and run_controls.is_confirmation_open():
+		accept_event()
+		return
 	if transitioning:
 		return
 	if intro_reveal_active:
@@ -324,6 +344,12 @@ func _on_start_pressed() -> void:
 		return
 	if _is_settings_overlay_active():
 		return
+	if run_controls != null and run_controls.is_confirmation_open(): return
+	if run_entry.has_save():
+		if not run_entry.install(get_node_or_null("/root/GameSelectionState")):
+			run_controls.show_failure()
+			return
+		_resume_selected = true
 	transitioning = true
 	_start_character_select_entry_transition()
 
@@ -351,6 +377,9 @@ func _on_online_pressed() -> void:
 
 
 func _change_to_character_select() -> void:
+	if _resume_selected:
+		await _change_to_saved_run()
+		return
 	var tree := get_tree()
 	if tree == null:
 		transitioning = false
@@ -496,6 +525,8 @@ func refresh_language_texts() -> void:
 		"main_menu.start_prompt",
 		MainMenuTouchStartPrompt.PROMPT_TEXT
 	)
+	if run_entry.has_save(): localized_start_prompt = LanguageSettings.translate("main_menu.continue")
+	if run_controls != null: run_controls.refresh_language()
 	if touch_start_prompt != null:
 		touch_start_prompt.set_prompt_text(localized_start_prompt)
 	elif start_button != null:
@@ -562,7 +593,8 @@ func _setup_start_transition_layer() -> void:
 
 
 func _start_character_select_entry_transition() -> void:
-	_request_skip_battle_logo_once()
+	if not _resume_selected:
+		_request_skip_battle_logo_once()
 	start_transition_state.begin()
 	_set_menu_buttons_disabled(true)
 	_kill_start_transition_tweens()
@@ -917,10 +949,98 @@ func _is_focus_on_menu_button() -> bool:
 	var focused: Control = viewport.gui_get_focus_owner()
 	return (
 		focused == start_button
+		or (run_controls != null and focused == run_controls.new_button)
 		or focused == settings_button
 		or focused == quit_button
 		or focused == online_button
 	)
+
+
+func _setup_run_controls() -> void:
+	run_controls = MainMenuRunControls.new()
+	run_controls.configure(self, button_stack, quit_confirm_overlay, start_button.get_theme_font("font"))
+	run_controls.confirmed.connect(_on_new_journey_confirmed)
+	var selection := get_node_or_null("/root/GameSelectionState")
+	if selection != null:
+		var previous: Object = selection.get("tower_resume_entry")
+		if previous != null and str(previous.state) == "failed":
+			selection.set("tower_resume_entry", null)
+		if not str(selection.get("tower_resume_failure_reason")).is_empty():
+			run_controls.show_failure()
+			selection.set("tower_resume_failure_reason", "")
+	var service := get_node_or_null("/root/TowerRunSaveCoordinator")
+	if service == null: return
+	var inspected: Dictionary = run_entry.inspect_slot(service.get_save_path())
+	run_controls.set_available(run_entry.has_save())
+	if run_entry.has_save():
+		button_stack.offset_top = -178
+		button_stack.offset_bottom = -32
+		button_stack.add_theme_constant_override("separation", 10)
+		start_button.focus_mode = Control.FOCUS_ALL
+		start_button.mouse_filter = Control.MOUSE_FILTER_STOP
+		start_button.grab_focus()
+	elif str(inspected.get("reason", "missing")) not in ["missing", "deleted", "feature_disabled"]:
+		run_controls.show_failure()
+		print("TOWER_RESUME_FALLBACK reason=%s count=1 menu=true" % inspected.get("reason", "invalid_save"))
+
+
+func _on_new_journey_confirmed() -> void:
+	if transitioning or intro_reveal_active or not run_entry.has_save(): return
+	transitioning = true
+	var service := get_node_or_null("/root/TowerRunSaveCoordinator")
+	if service == null:
+		_finish_delete_failure()
+		return
+	if _pending_delete_receipt == null:
+		var admitted: Dictionary = service.request_delete(run_entry.get_run_id())
+		if not bool(admitted.get("accepted", false)):
+			_finish_delete_failure()
+			return
+		_pending_delete_receipt = admitted.completion
+		run_controls.deletion_pending = true
+	else:
+		service.retry()
+	while is_inside_tree():
+		var status: Dictionary = _pending_delete_receipt.get_status()
+		if bool(status.durable): break
+		if str(status.state) in ["retrying", "superseded", "cancelled"]:
+			_finish_delete_failure()
+			return
+		await get_tree().process_frame
+	if not is_inside_tree(): return
+	_pending_delete_receipt = null
+	run_controls.dialog.visible = false
+	run_entry = TowerResumeEntry.new()
+	run_controls.set_available(false)
+	_resume_selected = false
+	_start_character_select_entry_transition()
+
+
+func _finish_delete_failure() -> void:
+	transitioning = false
+	run_controls.set_busy(false)
+	run_controls.show_failure("main_menu.new_journey_failed")
+	# Once confirmed, a failed barrier remains retryable in the serial writer.
+	# Do not allow Continue to race that already-authorized deletion on scene exit.
+	if run_controls.deletion_pending:
+		run_controls.confirm_button.grab_focus()
+
+
+func _change_to_saved_run() -> void:
+	var tree := get_tree()
+	if tree == null: return
+	_stop_start_transition_sfx()
+	main_menu_audio_controller.persist_bgm_for_handoff(tree)
+	var session: Dictionary = run_entry.get_session()
+	var character := str(session.runtime_character_id)
+	var stage := int(session.stage_id)
+	var packed: PackedScene = await BattleSceneEntryTransition.prepare(
+		self, "res://scenes/main.tscn", character, stage, character_select_prewarm)
+	if not is_inside_tree(): return
+	if packed == null or BattleSceneEntryTransition.commit(tree, packed) != OK:
+		main_menu_audio_controller.cancel_bgm_handoff()
+		run_entry.fail("battle_entry_preparation_failed")
+		run_entry.fallback_once(tree)
 
 
 func _start_main_menu_bgm() -> void:

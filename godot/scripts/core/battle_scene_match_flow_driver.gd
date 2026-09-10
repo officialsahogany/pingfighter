@@ -580,7 +580,68 @@ func _prepare_tower_ascent_vertical_slice(registry: Object, owner: Object) -> bo
 	))
 
 
+func try_start_tower_resume(registry: Object, owner: Object) -> bool:
+	if owner == null or not owner.has_method("get_node_or_null"): return false
+	var selection: Object = owner.get_node_or_null("/root/GameSelectionState")
+	var entry: Object = selection.get("tower_resume_entry") if selection != null else null
+	if entry == null: return false
+	if str(entry.state) == "failed":
+		entry.fallback_once(owner.get_tree())
+		return true
+	if not entry.claim_activation(): return true
+	var tower: Object = _get_instance(registry, "tower_ascent_flow_owner")
+	var event_driver: Object = _get_instance(registry, "battle_scene_match_event_driver")
+	if tower == null or event_driver == null:
+		entry.fail("resume_callbacks_missing")
+		entry.fallback_once(owner.get_tree())
+		return true
+	var reset_callback := Callable(event_driver, "reset_after_stage_clear_result").bind(owner, registry)
+	var route_callback := Callable(self, "_finish_tower_boss_route").bind(registry, owner, reset_callback)
+	var finish_callback := route_callback
+	if tower.get_phase_name() in ["RUN_SETTLEMENT", "FAKE_ENDING_TEASER", "ENDING_CHOICE"]:
+		finish_callback = Callable(self, "_exit_to_main_menu").bind(owner)
+	var activated: bool = tower.activate_prepared_resume(
+		finish_callback,
+		Callable(self, "_resume_gauntlet_transition").bind(registry, owner),
+		Callable(self, "_start_restored_event_victory").bind(registry, owner, route_callback)
+	)
+	if activated:
+		entry.finish_activation()
+	else:
+		var loot: Object = _get_instance(registry, "victory_loot_phase_state")
+		if loot != null: loot.reset(owner)
+		entry.fail("restore_activation_failed")
+		entry.fallback_once(owner.get_tree())
+	return true
+
+
+func _start_restored_event_victory(registry: Object, owner: Object, route_callback: Callable) -> bool:
+	var loot: Object = _get_instance(registry, "victory_loot_phase_state")
+	if loot == null: return false
+	return bool(loot.start_restored_event_victory(owner, registry,
+		Callable(self, "_finish_restored_event_victory").bind(registry, owner, route_callback)))
+
+
+func _finish_restored_event_victory(registry: Object, owner: Object, route_callback: Callable) -> void:
+	var tower: Object = _get_instance(registry, "tower_ascent_flow_owner")
+	if tower != null and tower.begin_vertical_slice(owner, route_callback, _build_tower_flow_context(registry, owner)):
+		return
+	push_warning("[TowerAscent] restored event victory completion failed")
+	_change_to_scene(owner, "res://scenes/main_menu.tscn")
+
+
+func _resume_gauntlet_transition(plan: Dictionary, registry: Object, owner: Object) -> void:
+	var opponent: Dictionary = plan.get("opponent", {})
+	var encounter := TowerAscentBossRegistry.new().resolve_battle_encounter(str(opponent.get("slot_id", "")))
+	var event_driver: Object = _get_instance(registry, "battle_scene_match_event_driver")
+	if not encounter.is_empty() and event_driver != null and event_driver.begin_tower_boss_transition(owner, registry, encounter, plan):
+		return
+	push_warning("[TowerAscent] restored gauntlet opponent is unavailable")
+	_change_to_scene(owner, "res://scenes/main_menu.tscn")
+
+
 func try_start_tower_new_run_map(registry: Object, owner: Object) -> bool:
+	if try_start_tower_resume(registry, owner): return true
 	var tower: Object = _get_instance(registry, "tower_ascent_flow_owner")
 	if tower == null or not tower.has_method("has_pending_new_run_map") or not bool(tower.has_pending_new_run_map()):
 		return false

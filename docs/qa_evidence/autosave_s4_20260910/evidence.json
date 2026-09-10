@@ -1,0 +1,1129 @@
+{
+  "base": "0cb849ab27ef1da8a949c4aa8000b3d12ba112e7",
+  "branch": "codex/autosave-s4-resume-entry-20260910",
+  "worktree": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2",
+  "main_head_read_only": "03d23dc9d5c1e8c77f8b8ec7539ffe2d73af6d28",
+  "scope": "비전투 안정 경계까지 재개 완료, 전투 진행 재개는 미구현",
+  "status": "candidate; full Vulkan baseline RED; no integration or push",
+  "matrix_before_final_stale_command_and_gauntlet_probes": [
+    {
+      "ember": "0",
+      "case": "green",
+      "exit": 0,
+      "expected": 0,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_green_20260910025314150.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_green_20260910025314150.log",
+        "sha256": "de2b98e0e7ebd82aca02eb2905688b2e94c543366476783df7c6016e63e1bf59",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=54396 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=54396 private=C:/Users/woduq/AppData/Roaming/tower_s4_34180_836549",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=54396",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=54396",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=54396",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=54396",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=0 reverse=",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=44612 exit=0",
+          "S4_CHILD_BEGIN mode=read pid=44612 private=C:/Users/woduq/AppData/Roaming/tower_s4_34180_836549",
+          "S4_BOUNDARY phase=NODE_MODAL writer=54396 reader=44612 assertions=20 failures=0 continued=true",
+          "S4_BOUNDARY phase=MAP_TRANSITION writer=54396 reader=44612 assertions=19 failures=0 continued=true",
+          "S4_BOUNDARY phase=COMBAT writer=54396 reader=44612 assertions=15 failures=0 continued=true",
+          "S4_BOUNDARY phase=RUN_SETTLEMENT writer=54396 reader=44612 assertions=21 failures=0 continued=true",
+          "S4_BOUNDARY phase=INITIAL_MAP writer=54396 reader=44612 assertions=20 failures=0 continued=true",
+          "S4_BOUNDARY phase=GAUNTLET writer=54396 reader=44612 assertions=20 failures=0 continued=true",
+          "S4_EVENT_VICTORY assertions=10",
+          "S4_FAILURE partial_rollback=true assertions_total=137",
+          "S4_MENU cancel_unchanged=true permanent_unchanged=true single_fresh_entry=true",
+          "S4_DURABLE nonblocking=true specific_request=true superseded_not_durable=true",
+          "S4_CHILD_CHECKS mode=read assertions=182 failures=[] ember=0 reverse=",
+          "S4_CHILD_DONE mode=read failures=0",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[] ember=0",
+          "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "0",
+      "case": "disk",
+      "exit": 1,
+      "expected": 1,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_disk_20260910025416920.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_disk_20260910025416920.log",
+        "sha256": "74eea8b051a2a60c6f0cf61097f5d3533b0e9b936c21eb18d2184814b4ed0830",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=46960 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=46960 private=C:/Users/woduq/AppData/Roaming/tower_s4_53736_830704",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=46960",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=46960",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=46960",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=46960",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=0 reverse=disk",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=47588 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=47588 private=C:/Users/woduq/AppData/Roaming/tower_s4_53736_830704",
+          "S4_CHILD_CHECKS mode=read assertions=9 failures=[\"validated disk load: NODE_MODAL\",\"validated disk load: MAP_TRANSITION\",\"validated disk load: COMBAT\",\"validated disk load: RUN_SETTLEMENT\",\"validated disk load: INITIAL_MAP\",\"validated disk load: GAUNTLET\"] ember=0 reverse=disk",
+          "S4_CHILD_DONE mode=read failures=6",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=0",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "0",
+      "case": "seed",
+      "exit": 1,
+      "expected": 1,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_seed_20260910025447729.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_seed_20260910025447729.log",
+        "sha256": "ebc2d139ca0e05d706d2ea8f2b275a3c1ccf42fe120f32831d98c89615ed5a69",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=29464 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=29464 private=C:/Users/woduq/AppData/Roaming/tower_s4_56252_1015686",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=29464",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=29464",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=29464",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=29464",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=0 reverse=seed",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=35380 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=35380 private=C:/Users/woduq/AppData/Roaming/tower_s4_56252_1015686",
+          "S4_BOUNDARY phase=NODE_MODAL writer=29464 reader=35380 assertions=20 failures=2 continued=false",
+          "S4_BOUNDARY phase=MAP_TRANSITION writer=29464 reader=35380 assertions=19 failures=1 continued=false",
+          "S4_BOUNDARY phase=COMBAT writer=29464 reader=35380 assertions=15 failures=1 continued=false",
+          "S4_BOUNDARY phase=RUN_SETTLEMENT writer=29464 reader=35380 assertions=21 failures=1 continued=false",
+          "S4_BOUNDARY phase=INITIAL_MAP writer=29464 reader=35380 assertions=20 failures=1 continued=false",
+          "S4_BOUNDARY phase=GAUNTLET writer=29464 reader=35380 assertions=20 failures=1 continued=false",
+          "S4_CHILD_CHECKS mode=read assertions=118 failures=[\"resume never rerolls seed\",\"consumed flags not replayed\",\"resume never rerolls seed\",\"resume never rerolls seed\",\"resume never rerolls seed\",\"resume never rerolls seed\",\"resume never rerolls seed\"] ember=0 reverse=seed",
+          "S4_CHILD_DONE mode=read failures=7",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=0",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "0",
+      "case": "plaza",
+      "exit": 1,
+      "expected": 1,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_plaza_20260910025550659.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_plaza_20260910025550659.log",
+        "sha256": "a7c4a17c6d898c3cddf12ace1629af1ab8dce469a4b4a066f4fd945383f87a8a",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=9292 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=9292 private=C:/Users/woduq/AppData/Roaming/tower_s4_57276_1373259",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=9292",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=9292",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=9292",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=9292",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=0 reverse=plaza",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=56796 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=56796 private=C:/Users/woduq/AppData/Roaming/tower_s4_57276_1373259",
+          "S4_BOUNDARY phase=NODE_MODAL writer=9292 reader=56796 assertions=20 failures=1 continued=false",
+          "S4_BOUNDARY phase=MAP_TRANSITION writer=9292 reader=56796 assertions=19 failures=2 continued=false",
+          "S4_BOUNDARY phase=COMBAT writer=9292 reader=56796 assertions=15 failures=1 continued=false",
+          "S4_BOUNDARY phase=RUN_SETTLEMENT writer=9292 reader=56796 assertions=21 failures=2 continued=false",
+          "S4_BOUNDARY phase=INITIAL_MAP writer=9292 reader=56796 assertions=20 failures=2 continued=false",
+          "S4_BOUNDARY phase=GAUNTLET writer=9292 reader=56796 assertions=20 failures=2 continued=false",
+          "S4_CHILD_CHECKS mode=read assertions=118 failures=[\"stage-one resume preserves plaza gold and AP\",\"stage-one resume preserves plaza gold and AP\",\"saved boss variant preserved before warmup\",\"stage-one resume preserves plaza gold and AP\",\"stage-one resume preserves plaza gold and AP\",\"saved boss variant preserved before warmup\",\"stage-one resume preserves plaza gold and AP\",\"saved boss variant preserved before warmup\",\"stage-one resume preserves plaza gold and AP\",\"saved boss variant preserved before warmup\"] ember=0 reverse=plaza",
+          "S4_CHILD_DONE mode=read failures=10",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=0",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "0",
+      "case": "prewarm",
+      "exit": 1,
+      "expected": 1,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_prewarm_20260910025650453.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_prewarm_20260910025650453.log",
+        "sha256": "6a71643634888faab4e3374911ce56968f5a241a374b49e60ad034a429cb7699",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=49040 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=49040 private=C:/Users/woduq/AppData/Roaming/tower_s4_35004_1294502",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=49040",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=49040",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=49040",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=49040",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=0 reverse=prewarm",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=6704 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=6704 private=C:/Users/woduq/AppData/Roaming/tower_s4_35004_1294502",
+          "S4_BOUNDARY phase=NODE_MODAL writer=49040 reader=6704 assertions=20 failures=1 continued=false",
+          "S4_BOUNDARY phase=MAP_TRANSITION writer=49040 reader=6704 assertions=19 failures=1 continued=false",
+          "S4_BOUNDARY phase=COMBAT writer=49040 reader=6704 assertions=15 failures=1 continued=false",
+          "S4_BOUNDARY phase=RUN_SETTLEMENT writer=49040 reader=6704 assertions=21 failures=1 continued=false",
+          "S4_BOUNDARY phase=INITIAL_MAP writer=49040 reader=6704 assertions=20 failures=1 continued=false",
+          "S4_BOUNDARY phase=GAUNTLET writer=49040 reader=6704 assertions=20 failures=1 continued=false",
+          "S4_CHILD_CHECKS mode=read assertions=118 failures=[\"normal and resume prewarm keys match\",\"normal and resume prewarm keys match\",\"normal and resume prewarm keys match\",\"normal and resume prewarm keys match\",\"normal and resume prewarm keys match\",\"normal and resume prewarm keys match\"] ember=0 reverse=prewarm",
+          "S4_CHILD_DONE mode=read failures=6",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=0",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "0",
+      "case": "victory",
+      "exit": 1,
+      "expected": 1,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_victory_20260910025801305.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_victory_20260910025801305.log",
+        "sha256": "e03a0e73709c59639e59fd72a8235c47b083be8ab34066b43a547f4c3ed0e892",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=57300 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=57300 private=C:/Users/woduq/AppData/Roaming/tower_s4_44112_1173611",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=57300",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=57300",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=57300",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=57300",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=0 reverse=victory",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=19792 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=19792 private=C:/Users/woduq/AppData/Roaming/tower_s4_44112_1173611",
+          "S4_EVENT_VICTORY assertions=7",
+          "S4_CHILD_CHECKS mode=read assertions=10 failures=[\"event victory dispatch opens real reward cards before completion\",\"event completion waits for cards\",\"activation never fabricates scores or repeats event reward\"] ember=0 reverse=victory",
+          "S4_CHILD_DONE mode=read failures=3",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=0",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "0",
+      "case": "fallback",
+      "exit": 1,
+      "expected": 1,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_fallback_20260910025852494.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_fallback_20260910025852494.log",
+        "sha256": "5945299be536db6e07613bb9940b1e764eda1a164758c0828a7db821f9593b19",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=11248 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=11248 private=C:/Users/woduq/AppData/Roaming/tower_s4_45012_903717",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=11248",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=11248",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=11248",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=11248",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=0 reverse=fallback",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=21776 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=21776 private=C:/Users/woduq/AppData/Roaming/tower_s4_45012_903717",
+          "S4_FAILURE partial_rollback=true assertions_total=10",
+          "S4_CHILD_CHECKS mode=read assertions=11 failures=[\"failure schedules exactly one menu fallback\"] ember=0 reverse=fallback",
+          "S4_CHILD_DONE mode=read failures=1",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=0",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "0",
+      "case": "permanent",
+      "exit": 1,
+      "expected": 1,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_permanent_20260910025949529.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_permanent_20260910025949529.log",
+        "sha256": "034903f043bd3be9a82b2c2425e9783c2c043ee4e1ef7cf42412437506732929",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=43348 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=43348 private=C:/Users/woduq/AppData/Roaming/tower_s4_4564_1067720",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=43348",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=43348",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=43348",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=43348",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=0 reverse=permanent",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=14132 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=14132 private=C:/Users/woduq/AppData/Roaming/tower_s4_4564_1067720",
+          "S4_MENU cancel_unchanged=true permanent_unchanged=true single_fresh_entry=true",
+          "S4_CHILD_CHECKS mode=read assertions=22 failures=[\"new journey preserves permanent unlock codex and settings bytes\"] ember=0 reverse=permanent",
+          "S4_CHILD_DONE mode=read failures=1",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=0",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "0",
+      "case": "cancel",
+      "exit": 1,
+      "expected": 1,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_cancel_20260910030032828.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_cancel_20260910030032828.log",
+        "sha256": "67741746e63f8894cf970f6107661c30caf2b11d7b8ebcd33bb3e9e34fbb818d",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=21576 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=21576 private=C:/Users/woduq/AppData/Roaming/tower_s4_51756_858839",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=21576",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=21576",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=21576",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=21576",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=0 reverse=cancel",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=52316 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=52316 private=C:/Users/woduq/AppData/Roaming/tower_s4_51756_858839",
+          "S4_MENU cancel_unchanged=true permanent_unchanged=true single_fresh_entry=true",
+          "S4_CHILD_CHECKS mode=read assertions=22 failures=[\"cancel preserves disk session and pending resume\"] ember=0 reverse=cancel",
+          "S4_CHILD_DONE mode=read failures=1",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=0",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "0",
+      "case": "durable",
+      "exit": 1,
+      "expected": 1,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_durable_20260910030120704.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_0_durable_20260910030120704.log",
+        "sha256": "5c699163cd8748d7649d2211b647042005dc940ecc50e683ebd2eeaeae0cdc2b",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=52188 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=52188 private=C:/Users/woduq/AppData/Roaming/tower_s4_47412_1118037",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=52188",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=52188",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=52188",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=52188",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=0 reverse=durable",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=11816 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=11816 private=C:/Users/woduq/AppData/Roaming/tower_s4_47412_1118037",
+          "S4_DURABLE nonblocking=true specific_request=true superseded_not_durable=true",
+          "S4_CHILD_CHECKS mode=read assertions=22 failures=[\"admission never releases durable wait\"] ember=0 reverse=durable",
+          "S4_CHILD_DONE mode=read failures=1",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=0",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "1",
+      "case": "green",
+      "exit": 0,
+      "expected": 0,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_green_20260910025649878.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_green_20260910025649878.log",
+        "sha256": "712f9839cae7331ea310eec9515f9dd5c7640dfdb9d073b38b847400f4b3b781",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=14332 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=14332 private=C:/Users/woduq/AppData/Roaming/tower_s4_53276_1544080",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=14332",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=14332",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=14332",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=14332",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=1 reverse=",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=54852 exit=0",
+          "S4_CHILD_BEGIN mode=read pid=54852 private=C:/Users/woduq/AppData/Roaming/tower_s4_53276_1544080",
+          "S4_BOUNDARY phase=NODE_MODAL writer=14332 reader=54852 assertions=20 failures=0 continued=true",
+          "S4_BOUNDARY phase=MAP_TRANSITION writer=14332 reader=54852 assertions=19 failures=0 continued=true",
+          "S4_BOUNDARY phase=COMBAT writer=14332 reader=54852 assertions=15 failures=0 continued=true",
+          "S4_BOUNDARY phase=RUN_SETTLEMENT writer=14332 reader=54852 assertions=21 failures=0 continued=true",
+          "S4_BOUNDARY phase=INITIAL_MAP writer=14332 reader=54852 assertions=20 failures=0 continued=true",
+          "S4_BOUNDARY phase=GAUNTLET writer=14332 reader=54852 assertions=20 failures=0 continued=true",
+          "S4_EVENT_VICTORY assertions=10",
+          "S4_FAILURE partial_rollback=true assertions_total=137",
+          "S4_MENU cancel_unchanged=true permanent_unchanged=true single_fresh_entry=true",
+          "S4_DURABLE nonblocking=true specific_request=true superseded_not_durable=true",
+          "S4_CHILD_CHECKS mode=read assertions=182 failures=[] ember=1 reverse=",
+          "S4_CHILD_DONE mode=read failures=0",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[] ember=1",
+          "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "1",
+      "case": "disk",
+      "exit": 1,
+      "expected": 1,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_disk_20260910025814862.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_disk_20260910025814862.log",
+        "sha256": "9c3ed946224cb13fac008aa7a350709dfc7e3217aa1587e1abf02970a54356b5",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=52928 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=52928 private=C:/Users/woduq/AppData/Roaming/tower_s4_37152_910146",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=52928",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=52928",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=52928",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=52928",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=1 reverse=disk",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=56256 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=56256 private=C:/Users/woduq/AppData/Roaming/tower_s4_37152_910146",
+          "S4_CHILD_CHECKS mode=read assertions=9 failures=[\"validated disk load: NODE_MODAL\",\"validated disk load: MAP_TRANSITION\",\"validated disk load: COMBAT\",\"validated disk load: RUN_SETTLEMENT\",\"validated disk load: INITIAL_MAP\",\"validated disk load: GAUNTLET\"] ember=1 reverse=disk",
+          "S4_CHILD_DONE mode=read failures=6",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=1",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "1",
+      "case": "seed",
+      "exit": 1,
+      "expected": 1,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_seed_20260910025851572.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_seed_20260910025851572.log",
+        "sha256": "8a4b10de045ebf2b59189a40c8e00fe928c285349d65dedc0810eba167228a78",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=56392 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=56392 private=C:/Users/woduq/AppData/Roaming/tower_s4_57340_1817498",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=56392",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=56392",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=56392",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=56392",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=1 reverse=seed",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=34852 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=34852 private=C:/Users/woduq/AppData/Roaming/tower_s4_57340_1817498",
+          "S4_BOUNDARY phase=NODE_MODAL writer=56392 reader=34852 assertions=20 failures=2 continued=false",
+          "S4_BOUNDARY phase=MAP_TRANSITION writer=56392 reader=34852 assertions=19 failures=1 continued=false",
+          "S4_BOUNDARY phase=COMBAT writer=56392 reader=34852 assertions=15 failures=1 continued=false",
+          "S4_BOUNDARY phase=RUN_SETTLEMENT writer=56392 reader=34852 assertions=21 failures=1 continued=false",
+          "S4_BOUNDARY phase=INITIAL_MAP writer=56392 reader=34852 assertions=20 failures=1 continued=false",
+          "S4_BOUNDARY phase=GAUNTLET writer=56392 reader=34852 assertions=20 failures=1 continued=false",
+          "S4_CHILD_CHECKS mode=read assertions=118 failures=[\"resume never rerolls seed\",\"consumed flags not replayed\",\"resume never rerolls seed\",\"resume never rerolls seed\",\"resume never rerolls seed\",\"resume never rerolls seed\",\"resume never rerolls seed\"] ember=1 reverse=seed",
+          "S4_CHILD_DONE mode=read failures=7",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=1",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "1",
+      "case": "plaza",
+      "exit": 1,
+      "expected": 1,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_plaza_20260910030002450.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_plaza_20260910030002450.log",
+        "sha256": "2dd3acecc45d2d18fabd61456a8381fd370e66781a6807fab7ff0dd433434e06",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=40220 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=40220 private=C:/Users/woduq/AppData/Roaming/tower_s4_52604_895496",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=40220",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=40220",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=40220",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=40220",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=1 reverse=plaza",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=56452 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=56452 private=C:/Users/woduq/AppData/Roaming/tower_s4_52604_895496",
+          "S4_BOUNDARY phase=NODE_MODAL writer=40220 reader=56452 assertions=20 failures=1 continued=false",
+          "S4_BOUNDARY phase=MAP_TRANSITION writer=40220 reader=56452 assertions=19 failures=2 continued=false",
+          "S4_BOUNDARY phase=COMBAT writer=40220 reader=56452 assertions=15 failures=1 continued=false",
+          "S4_BOUNDARY phase=RUN_SETTLEMENT writer=40220 reader=56452 assertions=21 failures=2 continued=false",
+          "S4_BOUNDARY phase=INITIAL_MAP writer=40220 reader=56452 assertions=20 failures=2 continued=false",
+          "S4_BOUNDARY phase=GAUNTLET writer=40220 reader=56452 assertions=20 failures=2 continued=false",
+          "S4_CHILD_CHECKS mode=read assertions=118 failures=[\"stage-one resume preserves plaza gold and AP\",\"stage-one resume preserves plaza gold and AP\",\"saved boss variant preserved before warmup\",\"stage-one resume preserves plaza gold and AP\",\"stage-one resume preserves plaza gold and AP\",\"saved boss variant preserved before warmup\",\"stage-one resume preserves plaza gold and AP\",\"saved boss variant preserved before warmup\",\"stage-one resume preserves plaza gold and AP\",\"saved boss variant preserved before warmup\"] ember=1 reverse=plaza",
+          "S4_CHILD_DONE mode=read failures=10",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=1",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "1",
+      "case": "prewarm",
+      "exit": 1,
+      "expected": 1,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_prewarm_20260910030055077.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_prewarm_20260910030055077.log",
+        "sha256": "20da62aed42c9efcb29aa790a8a0b891050ea901dd4aeab0e58b09de1e638c16",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=29228 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=29228 private=C:/Users/woduq/AppData/Roaming/tower_s4_3820_888667",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=29228",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=29228",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=29228",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=29228",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=1 reverse=prewarm",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=46812 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=46812 private=C:/Users/woduq/AppData/Roaming/tower_s4_3820_888667",
+          "S4_BOUNDARY phase=NODE_MODAL writer=29228 reader=46812 assertions=20 failures=1 continued=false",
+          "S4_BOUNDARY phase=MAP_TRANSITION writer=29228 reader=46812 assertions=19 failures=1 continued=false",
+          "S4_BOUNDARY phase=COMBAT writer=29228 reader=46812 assertions=15 failures=1 continued=false",
+          "S4_BOUNDARY phase=RUN_SETTLEMENT writer=29228 reader=46812 assertions=21 failures=1 continued=false",
+          "S4_BOUNDARY phase=INITIAL_MAP writer=29228 reader=46812 assertions=20 failures=1 continued=false",
+          "S4_BOUNDARY phase=GAUNTLET writer=29228 reader=46812 assertions=21 failures=1 continued=false",
+          "S4_CHILD_CHECKS mode=read assertions=119 failures=[\"normal and resume prewarm keys match\",\"normal and resume prewarm keys match\",\"normal and resume prewarm keys match\",\"normal and resume prewarm keys match\",\"normal and resume prewarm keys match\",\"normal and resume prewarm keys match\"] ember=1 reverse=prewarm",
+          "S4_CHILD_DONE mode=read failures=6",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=1",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "1",
+      "case": "victory",
+      "exit": 1,
+      "expected": 1,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_victory_20260910030200421.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_victory_20260910030200421.log",
+        "sha256": "4f096554978341402dd1c41b961bccb24d90175957d39fc5eefd0916935395ac",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=47116 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=47116 private=C:/Users/woduq/AppData/Roaming/tower_s4_43996_909286",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=47116",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=47116",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=47116",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=47116",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=1 reverse=victory",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=6944 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=6944 private=C:/Users/woduq/AppData/Roaming/tower_s4_43996_909286",
+          "S4_EVENT_VICTORY assertions=7",
+          "S4_CHILD_CHECKS mode=read assertions=10 failures=[\"event victory dispatch opens real reward cards before completion\",\"event completion waits for cards\",\"activation never fabricates scores or repeats event reward\"] ember=1 reverse=victory",
+          "S4_CHILD_DONE mode=read failures=3",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=1",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "1",
+      "case": "fallback",
+      "exit": 1,
+      "expected": 1,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_fallback_20260910030243381.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_fallback_20260910030243381.log",
+        "sha256": "31208ef3e0fe9fb0294e4cab46de694e304ca356107eb6e33cd33d52f0965542",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=45048 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=45048 private=C:/Users/woduq/AppData/Roaming/tower_s4_37796_1027224",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=45048",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=45048",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=45048",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=45048",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=1 reverse=fallback",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=43532 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=43532 private=C:/Users/woduq/AppData/Roaming/tower_s4_37796_1027224",
+          "S4_FAILURE partial_rollback=true assertions_total=10",
+          "S4_CHILD_CHECKS mode=read assertions=11 failures=[\"failure schedules exactly one menu fallback\"] ember=1 reverse=fallback",
+          "S4_CHILD_DONE mode=read failures=1",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=1",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "1",
+      "case": "permanent",
+      "exit": 1,
+      "expected": 1,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_permanent_20260910030332391.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_permanent_20260910030332391.log",
+        "sha256": "21ca7a93b18a813a9233b28d0cbf3221ccfaf4d18d31ca5f203faaa81797ffc3",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=17652 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=17652 private=C:/Users/woduq/AppData/Roaming/tower_s4_27620_920841",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=17652",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=17652",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=17652",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=17652",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=1 reverse=permanent",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=45624 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=45624 private=C:/Users/woduq/AppData/Roaming/tower_s4_27620_920841",
+          "S4_MENU cancel_unchanged=true permanent_unchanged=true single_fresh_entry=true",
+          "S4_CHILD_CHECKS mode=read assertions=22 failures=[\"new journey preserves permanent unlock codex and settings bytes\"] ember=1 reverse=permanent",
+          "S4_CHILD_DONE mode=read failures=1",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=1",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "ember": "1",
+      "case": "cancel",
+      "exit": 1,
+      "expected": 1,
+      "valid": true,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_cancel_20260910030413731.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\matrix_1_cancel_20260910030413731.log",
+        "sha256": "e41d4f6607f0d38ab90912bed702874f1117b872e5def53146c12d6a5af5725c",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=56728 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=56728 private=C:/Users/woduq/AppData/Roaming/tower_s4_23700_1049933",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=56728",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=56728",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=56728",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=56728",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=1 reverse=cancel",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=49328 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=49328 private=C:/Users/woduq/AppData/Roaming/tower_s4_23700_1049933",
+          "S4_MENU cancel_unchanged=true permanent_unchanged=true single_fresh_entry=true",
+          "S4_CHILD_CHECKS mode=read assertions=22 failures=[\"cancel preserves disk session and pending resume\"] ember=1 reverse=cancel",
+          "S4_CHILD_DONE mode=read failures=1",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=1",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    }
+  ],
+  "final_validation": [
+    {
+      "name": "final_positive_off",
+      "kind": "smoke",
+      "ember": "0",
+      "reverse": null,
+      "exit": 0,
+      "blocked": false,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\final_positive_off_20260910032558079.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\final_positive_off_20260910032558079.log",
+        "sha256": "224eed13dfbf2fe3dc789e44e70658cbf0f70e4cd9923b189545cf4e3c09e653",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=56364 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=56364 private=C:/Users/woduq/AppData/Roaming/tower_s4_17228_2696313",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=56364",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=56364",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=56364",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=56364",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=0 reverse=",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=10120 exit=0",
+          "S4_CHILD_BEGIN mode=read pid=10120 private=C:/Users/woduq/AppData/Roaming/tower_s4_17228_2696313",
+          "S4_BOUNDARY phase=NODE_MODAL writer=56364 reader=10120 assertions=21 failures=0 continued=true",
+          "S4_BOUNDARY phase=MAP_TRANSITION writer=56364 reader=10120 assertions=20 failures=0 continued=true",
+          "S4_BOUNDARY phase=COMBAT writer=56364 reader=10120 assertions=16 failures=0 continued=true",
+          "S4_BOUNDARY phase=RUN_SETTLEMENT writer=56364 reader=10120 assertions=22 failures=0 continued=true",
+          "S4_BOUNDARY phase=INITIAL_MAP writer=56364 reader=10120 assertions=21 failures=0 continued=true",
+          "S4_BOUNDARY phase=GAUNTLET writer=56364 reader=10120 assertions=23 failures=0 continued=true",
+          "S4_EVENT_VICTORY assertions=10",
+          "S4_FAILURE partial_rollback=true assertions_total=145",
+          "S4_MENU cancel_unchanged=true permanent_unchanged=true single_fresh_entry=true",
+          "S4_DURABLE nonblocking=true specific_request=true superseded_not_durable=true",
+          "S4_CHILD_CHECKS mode=read assertions=190 failures=[] ember=0 reverse=",
+          "S4_CHILD_DONE mode=read failures=0",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[] ember=0",
+          "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "name": "final_positive_on",
+      "kind": "smoke",
+      "ember": "1",
+      "reverse": null,
+      "exit": 0,
+      "blocked": false,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\final_positive_on_20260910032724048.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\final_positive_on_20260910032724048.log",
+        "sha256": "123e204c98c06d5cc81b034e4cef64b541608bba62f9bba73f7f5e5a300dcd81",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=54956 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=54956 private=C:/Users/woduq/AppData/Roaming/tower_s4_51488_773605",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=54956",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=54956",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=54956",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=54956",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=1 reverse=",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=19024 exit=0",
+          "S4_CHILD_BEGIN mode=read pid=19024 private=C:/Users/woduq/AppData/Roaming/tower_s4_51488_773605",
+          "S4_BOUNDARY phase=NODE_MODAL writer=54956 reader=19024 assertions=21 failures=0 continued=true",
+          "S4_BOUNDARY phase=MAP_TRANSITION writer=54956 reader=19024 assertions=20 failures=0 continued=true",
+          "S4_BOUNDARY phase=COMBAT writer=54956 reader=19024 assertions=16 failures=0 continued=true",
+          "S4_BOUNDARY phase=RUN_SETTLEMENT writer=54956 reader=19024 assertions=22 failures=0 continued=true",
+          "S4_BOUNDARY phase=INITIAL_MAP writer=54956 reader=19024 assertions=21 failures=0 continued=true",
+          "S4_BOUNDARY phase=GAUNTLET writer=54956 reader=19024 assertions=23 failures=0 continued=true",
+          "S4_EVENT_VICTORY assertions=10",
+          "S4_FAILURE partial_rollback=true assertions_total=145",
+          "S4_MENU cancel_unchanged=true permanent_unchanged=true single_fresh_entry=true",
+          "S4_DURABLE nonblocking=true specific_request=true superseded_not_durable=true",
+          "S4_CHILD_CHECKS mode=read assertions=190 failures=[] ember=1 reverse=",
+          "S4_CHILD_DONE mode=read failures=0",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[] ember=1",
+          "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "name": "final_durable_red_on",
+      "kind": "smoke",
+      "ember": "1",
+      "reverse": "durable",
+      "exit": 1,
+      "blocked": false,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\final_durable_red_on_20260910032832206.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\final_durable_red_on_20260910032832206.log",
+        "sha256": "47ef6449604b403bb47e9db40643ee56fa3dd357cd07d594b41f9dc1254886ef",
+        "terminal_lines": [
+          "S4_CHILD_EXIT mode=write pid=53644 exit=0",
+          "S4_CHILD_BEGIN mode=write pid=53644 private=C:/Users/woduq/AppData/Roaming/tower_s4_12176_868806",
+          "S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=53644",
+          "S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=53644",
+          "S4_DISK_WRITE phase=COMBAT generation=1 pid=53644",
+          "S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=53644",
+          "S4_CHILD_CHECKS mode=write assertions=15 failures=[] ember=1 reverse=durable",
+          "S4_CHILD_DONE mode=write failures=0",
+          "S4_CHILD_EXIT mode=read pid=52768 exit=1",
+          "S4_CHILD_BEGIN mode=read pid=52768 private=C:/Users/woduq/AppData/Roaming/tower_s4_12176_868806",
+          "S4_DURABLE nonblocking=true specific_request=true superseded_not_durable=true",
+          "S4_CHILD_CHECKS mode=read assertions=22 failures=[\"admission never releases durable wait\"] ember=1 reverse=durable",
+          "S4_CHILD_DONE mode=read failures=1",
+          "S4_RESUME_SUPERVISOR assertions=9 failures=[\"real child exit code: read\",\"child terminal proof: read\"] ember=1",
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "name": "menu_quit",
+      "kind": "smoke",
+      "ember": "0",
+      "reverse": null,
+      "exit": 0,
+      "blocked": false,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\menu_quit_20260910032914918.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\menu_quit_20260910032914918.log",
+        "sha256": "5e1b9fc55fe6462edbfd54e8b106c6354dee82a6e80db3b3af5a385269b57087",
+        "terminal_lines": [
+          "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "name": "stage_intro",
+      "kind": "smoke",
+      "ember": "0",
+      "reverse": null,
+      "exit": 0,
+      "blocked": false,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\stage_intro_20260910032931770.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\stage_intro_20260910032931770.log",
+        "sha256": "6c4006153faf3115f659348d218b9c4c797450f388108ea18e5051e113392caa",
+        "terminal_lines": [
+          "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "name": "background_prewarm",
+      "kind": "smoke",
+      "ember": "0",
+      "reverse": null,
+      "exit": 0,
+      "blocked": false,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\background_prewarm_20260910032946885.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\background_prewarm_20260910032946885.log",
+        "sha256": "38084991daecb8ee0cdbfefafeb47e4f47416f9c6b01b0d6060cd8959c0ae9c4",
+        "terminal_lines": [
+          "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "name": "transition",
+      "kind": "smoke",
+      "ember": "0",
+      "reverse": null,
+      "exit": 1,
+      "blocked": false,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\transition_20260910033001249.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\transition_20260910033001249.log",
+        "sha256": "75d9e50759b2728972b144ed43b74314a123c8e832b5be019e87811c34302802",
+        "terminal_lines": [
+          "Smoke summary: PASS=0 FAIL=1 TOTAL=1"
+        ],
+        "engine_errors": [
+          "SCRIPT ERROR: Parse Error: Could not resolve script \"res://scripts/stages/stage7/stage7_akamu_afterimage_fx_host.gd\".",
+          "SCRIPT ERROR: Parse Error: Cannot infer the type of \"Stage7AkamuAfterimageFxHost\" constant because the value doesn't have a set type.",
+          "ERROR: Failed to load script \"res://scripts/core/battle_pso_prewarmer.gd\" with error \"Parse error\"."
+        ]
+      }
+    },
+    {
+      "name": "async_on",
+      "kind": "smoke",
+      "ember": "1",
+      "reverse": null,
+      "exit": 0,
+      "blocked": false,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\async_on_20260910033116191.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\async_on_20260910033116191.log",
+        "sha256": "b98e2f6bf6b61cb04221b13b576b7a69be60e6fbbfabf53c09ec4ed3fa79c2e4",
+        "terminal_lines": [
+          "S2_CHECKS assertions=214 failures=[] reverse= private_root=C:/Users/woduq/AppData/Local/tower_s2_31484_2480483",
+          "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "name": "fanout_on",
+      "kind": "smoke",
+      "ember": "1",
+      "reverse": null,
+      "exit": 0,
+      "blocked": false,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\fanout_on_20260910033140737.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\fanout_on_20260910033140737.log",
+        "sha256": "a4e907d515c83c5de29e5f747d300eb9939b80e593c1e571d47049dee930799f",
+        "terminal_lines": [
+          "S3_CHECKS assertions=1678 failures=[]",
+          "Smoke summary: PASS=1 FAIL=0 TOTAL=1"
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "name": "warning_final",
+      "kind": "warning",
+      "ember": null,
+      "reverse": null,
+      "exit": 0,
+      "blocked": false,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\warning_final_20260910033221984.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\warning_final_20260910033221984.log",
+        "sha256": "f84157baa0bf9e29bca5da8137f9b7597ffc59590654c3485303842ab05c57f6",
+        "terminal_lines": [
+          "gd_warning_scan: scanning 28 scripts",
+          "gd_warning_scan: checked 0/28",
+          "gd_warning_scan: checked 28/28",
+          "gd_warning_scan: done",
+          "Godot warning scan passed with no GDScript warnings."
+        ],
+        "engine_errors": []
+      }
+    },
+    {
+      "name": "headless_final",
+      "kind": "headless",
+      "ember": null,
+      "reverse": null,
+      "exit": 0,
+      "blocked": false,
+      "log": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\headless_final_20260910033252076.log",
+      "evidence": {
+        "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\headless_final_20260910033252076.log",
+        "sha256": "b147877b699fe517f8369bc5da3bf032b78202533dedd41b6417387a1ab275c1",
+        "terminal_lines": [
+          "[ApplicationQuitCoordinator] graceful headless shutdown complete",
+          "Godot headless load check passed."
+        ],
+        "engine_errors": []
+      }
+    }
+  ],
+  "neighbors_off_initial": {
+    "wrapper_exit": 1,
+    "reason": "7 passed, next 4 blocked by M3; remaining cases rerun separately",
+    "evidence": {
+      "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\neighbors_0.log",
+      "sha256": "4b10a4351c1fdc1fde87de0b9cfa08bed2971a1f07c206bb65f3b0cb395f8a59",
+      "terminal_lines": [],
+      "engine_errors": []
+    }
+  },
+  "visual_menu": {
+    "wrapper_exit": 0,
+    "evidence": {
+      "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\godot\\.godot\\codex_logs\\s4_visual_54016_20260910030146848.log",
+      "sha256": "d38b80c0747d245c5df1e562b0c2895a7cbd389ef94ee685aa7c8c41ba111fee",
+      "terminal_lines": [
+        "S4_VULKAN_CHILD pid=9584 token=tower_s4_visual_50588_938074",
+        "S4_VULKAN_CAPTURE C:/Users/woduq/AppData/Roaming/tower_s4_visual_50588_938074/continue_new_journey.png",
+        "S4_VULKAN_CAPTURE C:/Users/woduq/AppData/Roaming/tower_s4_visual_50588_938074/new_journey_confirmation.png",
+        "S4_VULKAN_CHECKS scope=menu_only assertions=8 failures=[] userdir=C:/Users/woduq/AppData/Roaming/tower_s4_visual_50588_938074",
+        "S4_VULKAN_CHILD: ok",
+        "S4_VULKAN_CHILD_EXIT=0 log=C:/Users/woduq/AppData/Local/tower_s4_visual_50588_938074/project/visual_50588.log"
+      ],
+      "engine_errors": []
+    }
+  },
+  "visual_full_resume": {
+    "wrapper_exit": 1,
+    "baseline_reason": "Base Stage 7 afterimage script extends missing battle_field_fx_host.gd; main has only an untracked parent",
+    "evidence": {
+      "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\godot\\.godot\\codex_logs\\s4_visual_21692_20260910025511024.log",
+      "sha256": "36227f890f27b8a5f3dd5aea83af91846128d614f95a963762a99fcc8f6d9027",
+      "terminal_lines": [
+        "S4_VULKAN_CHILD pid=54052 token=tower_s4_visual_35872_898059",
+        "S4_VULKAN_CAPTURE C:/Users/woduq/AppData/Roaming/tower_s4_visual_35872_898059/continue_new_journey.png",
+        "S4_VULKAN_CAPTURE C:/Users/woduq/AppData/Roaming/tower_s4_visual_35872_898059/new_journey_confirmation.png",
+        "S4_VULKAN_CAPTURE C:/Users/woduq/AppData/Roaming/tower_s4_visual_35872_898059/resumed_node_modal.png",
+        "S4_VULKAN_CHECKS assertions=14 failures=[] userdir=C:/Users/woduq/AppData/Roaming/tower_s4_visual_35872_898059",
+        "S4_VULKAN_CHILD: ok",
+        "S4_VULKAN_CHILD_EXIT=0 log=C:/Users/woduq/AppData/Local/tower_s4_visual_35872_898059/project/visual_35872.log"
+      ],
+      "engine_errors": [
+        "SCRIPT ERROR: Parse Error: Could not resolve script \"res://scripts/stages/stage7/stage7_akamu_afterimage_fx_host.gd\".",
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"Stage7AkamuAfterimageFxHost\" constant because the value doesn't have a set type.",
+        "ERROR: Failed to load script \"res://scripts/core/battle_pso_prewarmer.gd\" with error \"Parse error\".",
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'."
+      ]
+    }
+  },
+  "visual_full_resume_final": {
+    "ember": "1",
+    "wrapper_exit": 1,
+    "baseline_reason": "Same missing Stage 7 parent; touched dependency diff exit 0, base parent cat-file exit 128",
+    "evidence": {
+      "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\visual_full_final.log",
+      "sha256": "179e135eb1d729d66e136c002c21a8a8799fd7bcadf02d2fc61a8eafeee22775",
+      "terminal_lines": [],
+      "engine_errors": []
+    }
+  },
+  "cache": {
+    "ScannedImports": 2385,
+    "CompatibleImports": 2385,
+    "CopiedArtifacts": 2668,
+    "InvalidatedArtifacts": 0,
+    "ElapsedSec": 1217
+  },
+  "loading_budget": {
+    "wrapper_exit": 0,
+    "evidence": {
+      "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\loading_final.log",
+      "sha256": "6e65100f0a996c490e38e2859c852f684a800b0845b410792a98888987df54f6",
+      "terminal_lines": [],
+      "engine_errors": []
+    }
+  },
+  "inventory": {
+    "path": "E:\\codex_tmp\\bosspong_autosave_s4_0cb849ab2\\.tmp\\s4_validation\\inventory_initial.log",
+    "sha256": "fd4ca2bd68c1a80680eb5a1973055f445f6e955cf62eb9f09e841fbbc31315e0",
+    "terminal_lines": [],
+    "engine_errors": []
+  },
+  "touched_paths_without_this_manifest": [
+    {
+      "path": ".gitattributes",
+      "sha256": "2939173bd6c6a90afd93a450162f07e27b453973d984df205072f496367192f8"
+    },
+    {
+      "path": ".github/workflows/godot-ci.yml",
+      "sha256": "acab6023312c929b8dbc447f35d7ba2ffe01b43e59cd112c95cc23a239cf0abc"
+    },
+    {
+      "path": "docs/godot_module_ownership_ledger.md",
+      "sha256": "2522a032e6c546af5ca03b1ecd66da1abb0c9ca9e98a07f4a3da79c250ff1e1d"
+    },
+    {
+      "path": "docs/godot_port_architecture.md",
+      "sha256": "6633813ce36ad4eadc34e5fd94655828d576eefa3c544b7330543ea0c15270bb"
+    },
+    {
+      "path": "docs/qa_evidence/autosave_s4_20260910/continue_new_journey.png",
+      "sha256": "b7202e3f0363a9bbc44e6f5b83e5b7a077b7fe83b46d246d0eb4f26ae94f3bc0"
+    },
+    {
+      "path": "docs/qa_evidence/autosave_s4_20260910/new_journey_confirmation.png",
+      "sha256": "557b356120b42b980cded958e667d908177454955c3f91a8853c1ae90de80f4d"
+    },
+    {
+      "path": "docs/qa_evidence/autosave_s4_20260910/resumed_node_modal.png",
+      "sha256": "424495407f43096d116e8240af300fc7d9c32954ede99f1af4c1e935effe44fa"
+    },
+    {
+      "path": "docs/tower_run_autosave_s4_implementation_report.md",
+      "sha256": "38d58ce5137f15859b934fb37fd9f153206408a5d894ad23fe69f08a0abfb7b9"
+    },
+    {
+      "path": "godot/scripts/core/battle_boot_resource_prewarm_controller.gd",
+      "sha256": "6d7b73e9cb343a384f5c7e4c1c5415f17d3345216236c86ee3400e135e417806"
+    },
+    {
+      "path": "godot/scripts/core/battle_boot_warmup_controller.gd",
+      "sha256": "e366f5f4d80d72f5732b01e314d367e22a16305bf5694fb567cd525c2184d419"
+    },
+    {
+      "path": "godot/scripts/core/battle_scene_entry_transition.gd",
+      "sha256": "30ae4a10932ed31b1bc649eb905da00f05512d2bda9f7178ec14928b1a8822d4"
+    },
+    {
+      "path": "godot/scripts/core/battle_scene_match_event_driver.gd",
+      "sha256": "eccdee829efa13eb290cacd3cce17383dac54485258c202737201f8d162ae073"
+    },
+    {
+      "path": "godot/scripts/core/battle_scene_match_flow_driver.gd",
+      "sha256": "ffdfb28c7226840b7b1f0f29a48ad0251c0853543c4c9b16e898f3bcd7d38d9b"
+    },
+    {
+      "path": "godot/scripts/core/battle_scene_selection_startup_lifecycle.gd",
+      "sha256": "8084287a5c4988da14c697d05030f5a883806b147c34988533b8f673af990f33"
+    },
+    {
+      "path": "godot/scripts/core/battle_scene_stage_intro_flow_lifecycle.gd",
+      "sha256": "e97bfd1c4405bbddc5dc22945dc7204e9e4d93d30b086f3acca4b82cc1af060b"
+    },
+    {
+      "path": "godot/scripts/core/game_selection_state.gd",
+      "sha256": "ceda2e26c60bc10d5da5ea27e76ca20d5514d8d5033cc7acec35353c4b952029"
+    },
+    {
+      "path": "godot/scripts/core/language_settings_data.gd",
+      "sha256": "d1af85b0e52c4f60c8ff52d0ed8c5c5430c7c4a4dcbd5a9a0dffab6dc1d397af"
+    },
+    {
+      "path": "godot/scripts/core/victory_loot_phase_state.gd",
+      "sha256": "ebcfb32eeb3653632d56194251115113684d842165bea6419185e0311993cb14"
+    },
+    {
+      "path": "godot/scripts/tower_ascent/tower_ascent_flow_map_progress.gd",
+      "sha256": "b7bcd4dd45fc9684485a22e04ff3c9dff3ef0ab011ae4ba7da1e756d55639641"
+    },
+    {
+      "path": "godot/scripts/tower_ascent/tower_ascent_flow_runtime.gd",
+      "sha256": "d77c235f21e16db6640a6dda5f357382b9fa113ab6c76124a4a9a93e2c2d219d"
+    },
+    {
+      "path": "godot/scripts/tower_ascent/tower_ascent_flow_snapshot_progress.gd",
+      "sha256": "63e6a8361c16d0cf52b6df012c75ea093fe5d1c5c9dd16f9f901e1a4ccc84096"
+    },
+    {
+      "path": "godot/scripts/tower_ascent/tower_ascent_resume_entry.gd",
+      "sha256": "f6f9fd0ee4b3370fcf4f27f2b536e5bdf5566138ada4668a989a96d33f22bc94"
+    },
+    {
+      "path": "godot/scripts/tower_ascent/tower_ascent_run_save_async_job.gd",
+      "sha256": "6c2112aff7feb9995da49433faa996597028cfb5eb8d27b6255f496335f579bc"
+    },
+    {
+      "path": "godot/scripts/tower_ascent/tower_ascent_run_save_coordinator.gd",
+      "sha256": "9c4e64ba533c6bf4872666cc202c57c0a32b60a6378894aa47eb29f4e21fa79d"
+    },
+    {
+      "path": "godot/scripts/tower_ascent/tower_ascent_run_save_receipt.gd",
+      "sha256": "c18f9365686b12eb209df9ca28d39002b199b345ab8df0e7121682f28167e486"
+    },
+    {
+      "path": "godot/scripts/tower_ascent/tower_reward_pick_offer_builder.gd",
+      "sha256": "cd9f7eaf681abdeb00217d224cdd94299cef668df1257059f284586ecc763d08"
+    },
+    {
+      "path": "godot/scripts/tower_ascent/tower_reward_pick_state.gd",
+      "sha256": "20f83475e2761e063dd6fc8678d52a7292c5d94227a1caea97bb002a8311e894"
+    },
+    {
+      "path": "godot/scripts/ui/character_select_prewarm.gd",
+      "sha256": "348fe49efcf4f2bf0d957a9c78822fe4462b7cd303149bc5162f533c77dbfa8c"
+    },
+    {
+      "path": "godot/scripts/ui/character_select_screen.gd",
+      "sha256": "a88d3f5d4222a1d4d0967f3ab75a50b15dde56307a9ccbb5cb26b4f4c85c9188"
+    },
+    {
+      "path": "godot/scripts/ui/main_menu_run_controls.gd",
+      "sha256": "8dc8043339ba84929185b047af60e59775f4a1aca3a5c53047a695e33a019244"
+    },
+    {
+      "path": "godot/scripts/ui/main_menu_scene.gd",
+      "sha256": "498399bd5de983fa165843816e790d2daafc1a8af6b83316536f68da9d164c89"
+    },
+    {
+      "path": "godot/tests/support/tower_ascent_resume_entry_fixture.gd",
+      "sha256": "195f23aa83d7ca6297f9b99a58122c87f41c44c8ce385103e637016205a06997"
+    },
+    {
+      "path": "godot/tests/support/tower_ascent_resume_private_project.gd",
+      "sha256": "3e0d6e011c2f0272e939bc5ae6c27a8bbb4dc8c9f710915188ce15b812cb94dc"
+    },
+    {
+      "path": "godot/tests/support/tower_ascent_resume_visual_fixture.gd",
+      "sha256": "194c7c0f103a4033ab1954d8705bfe212127173a05c73fd0cffc688cea5e1313"
+    },
+    {
+      "path": "godot/tests/tower_ascent_resume_entry_smoke.gd",
+      "sha256": "ac1ebb3e7ef22fa5740a97e1a8357de72ab84547ac3ec6bf5e3ec4927a3a8a44"
+    },
+    {
+      "path": "godot/tools/run_pre_push_checks.ps1",
+      "sha256": "9a28a6ae158b776cc5105d6aaff6cc6d56bafb25947fbe0d0468ec7810570a0c"
+    },
+    {
+      "path": "godot/tools/run_tower_ascent_resume_entry_visual_qa.ps1",
+      "sha256": "98c93411614300a3563791f26832c78ee735f0358fb2c35cf3434dbdcfc52528"
+    },
+    {
+      "path": "godot/tools/tower_ascent_resume_entry_visual_qa.gd",
+      "sha256": "4cc852ba7485d5ec5deb1105444e7a8bf06c9dce59e76952b1136593426a9282"
+    }
+  ],
+  "proof_limits": [
+    "No uncontended performance claim",
+    "Full resume Vulkan assertion success does not override engine error and wrapper exit 1",
+    "Counterproofs require semantic failure arrays, not measurement-lane rejection",
+    "Raw logs retained locally; key terminal/failure arrays and hashes are embedded here",
+    "Manifest cannot hash itself; final SHA is the containing candidate commit"
+  ]
+}

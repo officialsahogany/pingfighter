@@ -2,8 +2,10 @@ extends Node
 
 const Job := preload("res://scripts/tower_ascent/tower_ascent_run_save_async_job.gd")
 const Codec := preload("res://scripts/tower_ascent/tower_ascent_run_save_codec.gd")
+const Receipt := preload("res://scripts/tower_ascent/tower_ascent_run_save_receipt.gd")
 const DEFAULT_SAVE_PATH := "user://tower_run_save.cfg"
 const DRAIN_TIMEOUT_MSEC := 4000
+const RECEIPT_HISTORY_LIMIT := 256
 
 var _save_path := DEFAULT_SAVE_PATH
 var _writer: RefCounted
@@ -21,6 +23,8 @@ var _drain_timed_out := false
 var _timeout_logged := false
 var _retry_after_msec := 0
 var _scene: WeakRef
+var _receipts: Dictionary = {}
+var _deleting_run_id := ""
 
 
 func _ready() -> void:
@@ -40,6 +44,8 @@ func set_save_path(path: String) -> bool:
 	_closing = false
 	_drain_timed_out = false
 	_timeout_logged = false
+	_deleting_run_id = ""
+	_receipts.clear()
 	return true
 
 
@@ -51,10 +57,12 @@ func request_snapshot(snapshot: Dictionary, session: Dictionary, source_scene: N
 	# Empty export is a strict no-op, including counters, scheduling and dirty.
 	if snapshot.is_empty(): return {"accepted": false, "reason": "empty_snapshot", "durable": false}
 	if _closing: return {"accepted": false, "reason": "shutting_down", "durable": false}
+	if not _deleting_run_id.is_empty(): return {"accepted": false, "reason": "delete_in_progress", "durable": false}
 	var saved_session := Codec.select_session(session)
 	if saved_session.is_empty() or _has_live_reference(snapshot):
 		return {"accepted": false, "reason": "invalid_handoff", "durable": false}
 	_next_request_id += 1
+	var receipt := _new_receipt("snapshot")
 	_replace_pending({"snapshot": _copy_snapshot(snapshot), "session": saved_session, "id": _next_request_id})
 	_pending_ready = true
 	_bind_scene(source_scene)
@@ -62,7 +70,49 @@ func request_snapshot(snapshot: Dictionary, session: Dictionary, source_scene: N
 	# Only data admission/copy occurs here; encoding, semantic validation, disk
 	# access and thread joins belong to execution/completion, never this call site.
 	set_process(true)
-	return {"accepted": true, "reason": "queued_latest", "durable": false, "request_id": _next_request_id}
+	return {"accepted": true, "reason": "queued_latest", "durable": false, "request_id": _next_request_id, "completion": receipt}
+
+
+func request_delete(run_id: String) -> Dictionary:
+	if _closing or not _deleting_run_id.is_empty():
+		return {"accepted": false, "reason": "writer_busy", "durable": false}
+	if run_id.strip_edges().is_empty() or run_id.length() > Codec.MAX_TEXT_FIELD:
+		return {"accepted": false, "reason": "delete_run_id", "durable": false}
+	_next_request_id += 1
+	var receipt := _new_receipt("delete")
+	_deleting_run_id = run_id
+	# An already-running write finishes first. The same serial S1 writer then
+	# commits its generation barrier; no primary/backup or pending job can revive it.
+	_replace_pending({"snapshot": {}, "session": {}, "id": _next_request_id, "delete_run_id": run_id})
+	_pending_ready = true
+	set_process(true)
+	return {"accepted": true, "reason": "delete_queued", "durable": false, "request_id": _next_request_id, "completion": receipt}
+
+
+func get_request_status(request_id: int) -> Dictionary:
+	var receipt: RefCounted = _receipts.get(request_id)
+	return receipt.get_status() if receipt != null else {
+		"request_id": request_id, "state": "unknown", "durable": false, "terminal": true,
+		"reason": "unknown_or_expired_keep_completion_receipt",
+	}
+
+
+func _new_receipt(operation: String) -> RefCounted:
+	var receipt := Receipt.new()
+	receipt.request_id = _next_request_id
+	receipt.operation = operation
+	_receipts[_next_request_id] = receipt
+	# Active/retry receipts remain queryable. Callers may retain the admission's
+	# completion object for arbitrarily long waits, without growing this history.
+	for id: int in _receipts.keys():
+		if _receipts.size() <= RECEIPT_HISTORY_LIMIT: break
+		if bool(_receipts[id].get_status().terminal): _receipts.erase(id)
+	return receipt
+
+
+func _update_receipt(id: int, state: String, reason: String = "", generation: int = 0) -> void:
+	var receipt: RefCounted = _receipts.get(id)
+	if receipt != null: receipt.update(state, reason, generation)
 
 
 func _copy_snapshot(snapshot: Dictionary) -> Dictionary:
@@ -85,6 +135,8 @@ static func _has_live_reference(value: Variant, depth: int = 0) -> bool:
 
 
 func _replace_pending(request: Dictionary) -> void:
+	if not _pending.is_empty():
+		_update_receipt(int(_pending.id), "superseded", "replaced_before_write")
 	_pending = request
 
 
@@ -113,6 +165,7 @@ func get_active_count() -> int:
 
 func retry() -> bool:
 	if _closing or _pending.is_empty(): return false
+	_update_receipt(int(_pending.id), "queued", "retry_requested")
 	_pending_ready = true
 	set_process(true)
 	return true
@@ -142,6 +195,8 @@ func _start_pending() -> void:
 	_job.snapshot = _pending.snapshot
 	_job.session = _pending.session
 	_job.request_id = int(_pending.id)
+	_job.delete_run_id = str(_pending.get("delete_run_id", ""))
+	_update_receipt(_job.request_id, "writing")
 	_pending = {}
 	_pending_ready = false
 	_thread = Thread.new()
@@ -167,11 +222,16 @@ func _accept_completion(result: Dictionary) -> void:
 	var status: Dictionary = result.status
 	if bool(status.get("ok", false)):
 		_generation = int(status.generation)
+		_update_receipt(_job.request_id, "durable", str(status.get("reason", "saved")), _generation)
+		if not _job.delete_run_id.is_empty(): _deleting_run_id = ""
 		print("TOWER_SAVE_DURABLE request=%d generation=%d worker_usec=%d" % [_job.request_id, _generation, int(result.get("worker_usec", 0))])
 	else:
 		if _pending.is_empty():
-			_pending = {"snapshot": _job.snapshot, "session": _job.session, "id": _job.request_id}
+			_pending = {"snapshot": _job.snapshot, "session": _job.session, "id": _job.request_id, "delete_run_id": _job.delete_run_id}
 			_pending_ready = false
+			_update_receipt(_job.request_id, "retrying", str(status.get("reason", "write_failed")))
+		else:
+			_update_receipt(_job.request_id, "superseded", "failed_write_replaced")
 		_retry_after_msec = Time.get_ticks_msec() + 100
 		print("TOWER_SAVE_ASYNC_FAILURE reason=%s error=%d generation=%d dirty=true" % [status.get("reason", "unknown"), int(status.get("error", FAILED)), _generation])
 	_job = null

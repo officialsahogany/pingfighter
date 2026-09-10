@@ -23,6 +23,7 @@ var loaded_character_select_scene: PackedScene = null
 var failed_paths: Array = []
 var active: bool = false
 var finished: bool = false
+var _stop_requested := false
 
 
 func begin(character_select_scene_path: String) -> void:
@@ -37,6 +38,7 @@ func begin(character_select_scene_path: String) -> void:
 	failed_paths.clear()
 	active = true
 	finished = false
+	_stop_requested = false
 
 	_add_job(character_select_scene_path, "PackedScene", "캐릭터 선택 화면")
 	_add_job(CHARACTER_SELECT_BGM_PATH, "AudioStream", "캐릭터 선택 BGM")
@@ -66,9 +68,35 @@ func cancel_and_drain_current_request() -> void:
 	failed_paths.clear()
 	active = false
 	finished = true
+	_stop_requested = false
+
+
+func request_stop() -> void:
+	# Stop submitting speculative jobs while the existing loading gate owns us.
+	_stop_requested = true
+	jobs.clear()
+
+
+func poll_stopped() -> bool:
+	if not _stop_requested: return false
+	if not current_path.is_empty():
+		var status := ResourceLoader.load_threaded_get_status(current_path)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return false
+		if status in [ResourceLoader.THREAD_LOAD_LOADED, ResourceLoader.THREAD_LOAD_FAILED]:
+			ResourceLoader.load_threaded_get(current_path)
+	current_job = {}
+	current_path = ""
+	current_progress = 1.0
+	completed_count = total_count
+	active = false
+	finished = true
+	return true
 
 
 func update() -> bool:
+	if _stop_requested:
+		return poll_stopped()
 	if finished:
 		return true
 	if current_path == "":

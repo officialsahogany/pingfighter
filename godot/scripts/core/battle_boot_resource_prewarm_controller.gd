@@ -769,6 +769,11 @@ func _prewarm_tower_new_run_map(owner: Object, module_getter: Callable) -> bool:
 	if owner == null or not owner.has_method("get_node_or_null"):
 		return true
 	var selection: Object = owner.get_node_or_null("/root/GameSelectionState")
+	var resume_entry: Object = selection.get("tower_resume_entry") if selection != null else null
+	if resume_entry != null:
+		# Step 17 precedes bootstrap's runtime resets at step 19. Preserve the
+		# saved graph here; its installation belongs to the same gate at step 20.
+		return true
 	if (
 		selection == null or not selection.has_method("peek_tower_start_card_entry_request")
 		or not bool(selection.peek_tower_start_card_entry_request())
@@ -787,6 +792,15 @@ func _prewarm_tower_new_run_map(owner: Object, module_getter: Callable) -> bool:
 	})):
 		return false
 	return bool(tower.prewarm_new_run_map_render_step(owner, registry))
+
+
+func prewarm_tower_resume_after_bootstrap(owner: Object, module_getter: Callable) -> bool:
+	if owner == null or not owner.has_method("get_node_or_null"): return true
+	var selection: Object = owner.get_node_or_null("/root/GameSelectionState")
+	var entry: Object = selection.get("tower_resume_entry") if selection != null else null
+	if entry == null: return true
+	var tower: Object = _get_module(module_getter, TOWER_ASCENT_FLOW_OWNER_MODULE_KEY)
+	return bool(entry.prepare_step(tower, owner, owner.get("gameplay_modules")))
 
 
 # Entry step 10 completes overflow art before input opens. Retain the existing
@@ -931,6 +945,10 @@ func _prewarm_lingpet_overflow_choice_assets_step(module_getter: Callable) -> bo
 func prewarm_tower_start_card_offer(owner: Object, module_getter: Callable) -> bool:
 	if not TowerAscentFeatureFlags.is_vertical_slice_enabled():
 		return true
+	if owner != null and owner.has_method("get_node_or_null"):
+		var selection: Object = owner.get_node_or_null("/root/GameSelectionState")
+		if selection != null and selection.get("tower_resume_entry") != null:
+			return true
 	var start_card: Object = _get_module(module_getter, "tower_start_card_state")
 	if start_card == null:
 		return true

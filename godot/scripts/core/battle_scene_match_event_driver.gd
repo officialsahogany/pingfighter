@@ -221,12 +221,19 @@ func _reset_current_match(owner: Object, registry: Object) -> void:
 
 
 func _reset_match_for_stage_transition(owner: Object, registry: Object) -> void:
-	_prepare_guardian_for_stage_transition(registry)
+	var resume_gauntlet: bool = not _tower_transition_encounter.get("resume_gauntlet_plan", {}).is_empty()
+	if not resume_gauntlet:
+		_prepare_guardian_for_stage_transition(registry)
 	var match_flow_driver: Object = _get_match_flow_driver(registry)
 	if match_flow_driver == null:
 		return
 	var reset_drive_input_callback := Callable(self, "_reset_drive_input_frames").bind(registry)
 	var reset_ball_callback := Callable(self, "_reset_ball").bind(owner, registry)
+	if resume_gauntlet:
+		# A restored intra-node opponent is not a newly cleared floor. Reuse the
+		# existing match-only reset: no mythic stage advance or recovery callback.
+		match_flow_driver.reset_for_continue(owner, registry, reset_drive_input_callback, reset_ball_callback)
+		return
 	var reset_applied := false
 	if match_flow_driver.has_method("reset_for_stage_transition"):
 		match_flow_driver.reset_for_stage_transition(
@@ -273,13 +280,16 @@ func _try_advance_demo_stage(owner: Object, registry: Object) -> bool:
 	return true
 
 
-func begin_tower_boss_transition(owner: Object, registry: Object, encounter: Dictionary) -> bool:
+func begin_tower_boss_transition(owner: Object, registry: Object, encounter: Dictionary, resume_gauntlet_plan: Dictionary = {}) -> bool:
 	if owner == null or _stage_transition_loading_active:
 		return false
 	var stage_id := int(encounter.get("stage", 0))
 	if stage_id < 1 or stage_id >= DEMO_STAGE_SEQUENCE_END + 1:
 		return false
 	var normalized := encounter.duplicate(true)
+	if not resume_gauntlet_plan.is_empty():
+		if str(resume_gauntlet_plan.get("reset_scope", "")) != "tower_node_match": return false
+		normalized["resume_gauntlet_plan"] = resume_gauntlet_plan.duplicate(true)
 	normalized["stage"] = stage_id
 	_tower_transition_encounter = normalized
 	_apply_tower_encounter_identity(owner, normalized)

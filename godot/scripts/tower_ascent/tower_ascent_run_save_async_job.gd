@@ -39,12 +39,22 @@ class WriterState:
 		var result := _store.save(session, snapshot)
 		_store.cancellation = null
 		return result
+	func delete_run(run_id: String, token: RefCounted) -> Dictionary:
+		if _store == null:
+			_store = CancellableStore.new()
+			if not _store.set_save_path(path):
+				return {"ok": false, "reason": "invalid_save_path", "error": ERR_INVALID_PARAMETER}
+		_store.cancellation = token
+		var result := _store.delete(run_id)
+		_store.cancellation = null
+		return result
 
 
 var writer: RefCounted
 var snapshot: Dictionary
 var session: Dictionary
 var request_id := 0
+var delete_run_id := ""
 var cancellation := Cancellation.new()
 
 
@@ -60,6 +70,8 @@ func run() -> Dictionary:
 		result = {"ok": false, "reason": "cancelled_before_write", "error": ERR_TIMEOUT}
 	elif prepared != OK:
 		result = {"ok": false, "reason": "prepare_worker", "error": prepared}
+	elif not delete_run_id.is_empty():
+		result = writer.delete_run(delete_run_id, cancellation)
 	else:
 		result = writer.save_snapshot(session, snapshot, cancellation)
 	return {"status": result, "request_id": request_id,

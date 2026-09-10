@@ -495,6 +495,9 @@ func get_reward_pick_context() -> Dictionary:
 	if not TowerAscentFeatureFlags.is_vertical_slice_enabled() or not _prepared:
 		return {}
 	var context := get_current_node_risk_context()
+	var event_combat: Dictionary = call("get_event_combat_state")
+	if str(event_combat.get("status", "")) == "victory_pending":
+		context["event_encounter_id"] = str(event_combat.get("encounter_id", ""))
 	context.merge({
 		"ember_card_available": _run_state.can_buy_ember_card(_prepared_resolution_id),
 		"run_id": _run_state.get_run_id(),

@@ -12192,6 +12192,33 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   failed I/O and retry, corruption/versions, tombstone, consumed-flag exclusion,
   non-vacuous negative legs and late-history diagnostic measurements.
 
+### 2026-09-10 — Tower autosave S4 resume entry
+
+- `tower_ascent_resume_entry`: disk inspection, session marker, preparation,
+  one-shot activation and failure compensation through S0a snapshot rollback.
+- `main_menu_run_controls` and `main_menu_scene`: localized Continue/New Journey,
+  confirmation/input latch and asynchronous current-run deletion orchestration.
+- `battle_scene_entry_transition`: shared confirmed character/resume loader;
+  serial script reservation and terminal-only background-prewarm handoff.
+- `battle_boot_resource_prewarm_controller` and `battle_boot_warmup_controller`:
+  prepare saved state after bootstrap reset, inside existing loading step 20.
+  `battle_scene_stage_intro_flow_lifecycle` and `battle_scene_match_flow_driver`
+  activate it before new-run checks, with route/settlement/gauntlet callbacks.
+- `battle_scene_match_event_driver` retains transition loading and encounter
+  identity; a restored gauntlet plan selects its existing match-only reset,
+  avoiding guardian recovery and mythic stage-advance effects.
+- `tower_ascent_flow_snapshot_progress` and `tower_ascent_flow_runtime`: split
+  installation from activation, reuse graph/NPC caches, restore initial map
+  presentation and retain S3 suppression. `tower_reward_pick_state`, its offer
+  builder and `victory_loot_phase_state` prepare/dispatch event victory cards
+  before existing event completion. Event identity supplies only the offer seed.
+- `tower_ascent_run_save_receipt` plus existing coordinator/job: per-request
+  nonblocking durable polling and serial S1 delete barriers. Battle consumption
+  and exhibition/F10 wiring remain outside S4.
+- Seals: `tower_ascent_resume_entry_smoke` uses separate writer/reader processes
+  and private user directories configured before autoload creation; the visual
+  wrapper launches a private Vulkan child through the real menu/bootstrap route.
+
 ### 2026-09-09 — Tower autosave S2 asynchronous execution
 
 - `scripts/tower_ascent/tower_ascent_run_save_coordinator.gd`: autoload and main

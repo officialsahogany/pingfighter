@@ -50,6 +50,7 @@ const PURCHASE_ABSORPTION_SKIP_POLICY := "no_manual_skip"
 const PURCHASE_ABSORPTION_FINISH_BLOCK_REASON := "purchase_absorption_active"
 
 var active := false
+var _resume_prepared := false
 var animation_time := 0.0
 var selected_index := 0
 var choices: Array[Dictionary] = []
@@ -169,7 +170,25 @@ func start(
 	return true
 
 
+func prepare_for_resume(owner: Object, registry: Object, roll_overrides: Dictionary = {}) -> bool:
+	if _resume_prepared: return true
+	if not start(owner, registry, Callable(), roll_overrides): return false
+	# All offer construction and asset preparation stay under the boot gate.
+	active = false
+	_resume_prepared = true
+	return true
+
+
+func activate_prepared_resume(finish_callback: Callable) -> bool:
+	if not _resume_prepared or active or not finish_callback.is_valid(): return false
+	_resume_prepared = false
+	_finish_callback = finish_callback
+	active = true
+	return true
+
+
 func reset() -> void:
+	_resume_prepared = false
 	if _runtime_state != null and _runtime_state.has_method("capture_stats_context"):
 		_runtime_state.call("capture_stats_context", null, null)
 	active = false

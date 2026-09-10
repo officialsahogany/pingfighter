@@ -6,6 +6,7 @@ var _new_run_asset_prewarm_key: Array = []
 var _new_run_icon_prewarm_index := 0
 var _new_run_floor_text_prewarm_index := 1
 var _new_run_prewarm_detail := ""
+var _resume_prepare_failure := ""
 
 
 func get_new_run_map_prewarm_detail() -> String:
@@ -13,6 +14,7 @@ func get_new_run_map_prewarm_detail() -> String:
 
 
 func _reset_runtime_state(preserve_static_assets: bool = false) -> void:
+	_resume_prepare_failure = ""
 	if not preserve_static_assets:
 		_new_run_asset_prewarm_jobs.clear()
 		_new_run_asset_prewarm_key.clear()
@@ -44,6 +46,39 @@ func prepare_new_run_map_step(owner: Object, context: Dictionary = {}) -> bool:
 		_new_run_asset_prewarm_index = 0
 		_new_run_icon_prewarm_index = 0
 		_new_run_floor_text_prewarm_index = 1
+	if not prewarm_entry_map_assets_step():
+		return false
+	_new_run_prewarm_detail = "publish_graph"
+	return prepare_new_run_map(owner, context)
+
+
+func prewarm_resume_render_step(owner: Object, registry: Object) -> bool:
+	# Same catalogs, ritual owner and graph render caches as new-run entry. Only
+	# graph generation/publication is omitted: prepare_resume_snapshot installed it.
+	if _resume_activation.is_empty(): return false
+	if not prewarm_entry_map_assets_step(): return false
+	if not prewarm_new_run_map_render_step(owner, registry): return false
+	if not bool(get_tower_node_bgm_debug_state().get("prepared", false)):
+		var bgm: Dictionary = _prepare_tower_node_bgm(registry)
+		if not bool(bgm.get("accepted", false)):
+			_resume_prepare_failure = "resume_bgm_unavailable"
+			return true
+	prewarm_rpg_dialogue_chrome_assets()
+	prewarm_scripted_event_currency_fx(owner)
+	if str(get_event_combat_state().get("status", "")) == "victory_pending":
+		var loot: Object = registry.get_instance("victory_loot_phase_state") if registry != null else null
+		if loot == null or not loot.prepare_restored_event_victory(owner, registry):
+			_resume_prepare_failure = "resume_victory_cards_unavailable"
+			return true
+	return true
+
+
+func get_resume_prepare_failure() -> String:
+	return _resume_prepare_failure
+
+
+func prewarm_entry_map_assets_step() -> bool:
+	if _new_run_asset_prewarm_jobs.is_empty():
 		for catalog: Object in [_map_scroll_asset_catalog, _guardian_spring_presentation_asset_catalog,
 			_campfire_presentation_asset_catalog, _rpg_dialogue_chrome_asset_catalog]:
 			for asset_key: String in catalog.ASSET_SPECS:
@@ -54,13 +89,8 @@ func prepare_new_run_map_step(owner: Object, context: Dictionary = {}) -> bool:
 		job.catalog.prewarm_asset(job.key)
 		_new_run_asset_prewarm_index += 1
 		return false
-	# Reuse the existing ritual owner's cooperative API; do not alter its art,
-	# bake algorithm, shader, particles or effect lifecycle.
 	_new_run_prewarm_detail = "guardian_spring.ritual_fx"
-	if not _node_modal_state.prewarm_guardian_spring_ritual_fx_step():
-		return false
-	_new_run_prewarm_detail = "publish_graph"
-	return prepare_new_run_map(owner, context)
+	return _node_modal_state.prewarm_guardian_spring_ritual_fx_step()
 
 
 func prepare_new_run_map(owner: Object, context: Dictionary = {}) -> bool:

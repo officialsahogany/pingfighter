@@ -394,6 +394,7 @@ func run_boot_warmup_step(
 			if initialize_battle.is_valid():
 				initialize_battle.call(false)
 		20:
+			should_advance = _call_resource_prewarm_bool(owner, module_getter, "prewarm_tower_resume_after_bootstrap")
 			if request_redraw.is_valid():
 				request_redraw.call()
 		_:

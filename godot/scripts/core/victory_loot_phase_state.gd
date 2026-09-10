@@ -217,6 +217,33 @@ func start(
 	return true
 
 
+func prepare_restored_event_victory(owner: Object, registry: Object) -> bool:
+	if active or registry == null: return false
+	var tower: Object = registry.get_instance("tower_ascent_flow_owner")
+	if tower == null or str(tower.get_event_combat_state().get("status", "")) != "victory_pending":
+		return false
+	_current_stage = int(_get_owner_value(owner, "current_stage", 1))
+	return _reward_pick_state.prepare_for_resume(owner, registry, _reward_pick_roll_overrides_for_tests)
+
+
+func start_restored_event_victory(owner: Object, registry: Object, new_finish_callback: Callable) -> bool:
+	if active or registry == null: return false
+	var tower: Object = registry.get_instance("tower_ascent_flow_owner")
+	if tower == null or str(tower.get_event_combat_state().get("status", "")) != "victory_pending":
+		return false
+	if not _reward_pick_state.activate_prepared_resume(Callable(self, "_finish_tower_reward_pick")):
+		return false
+	# No fabricated scoreboard and no replay of score-margin awards. W1 owns
+	# reward-session journaling; S4 dispatches the existing card phase first.
+	_owner = owner
+	_registry = registry
+	finish_callback = new_finish_callback
+	_finish_fired = false
+	active = true
+	_write_owner_state(owner)
+	return true
+
+
 func _apply_tower_victory_margin_reward(
 	registry: Object,
 	player_score: int,

@@ -33,7 +33,11 @@ func apply_selection_state(owner: Object) -> void:
 		selection.get("runtime_character_id", selection.get("character_id", "smasher"))
 	)
 	var entry_stage: int = max(1, int(selection.get("stage_id", 1)))
-	var stage1_boss_variant: String = resolve_stage1_boss_variant(selection, entry_stage)
+	var resuming: bool = selection_state.get("tower_resume_entry") != null
+	var stage1_boss_variant: String = (
+		normalize_stage1_boss_variant(str(selection.get("stage1_boss_variant", "dalji")))
+		if resuming else resolve_stage1_boss_variant(selection, entry_stage)
+	)
 	var stage_boss_variant: String = StageBossVariantCatalog.normalize_variant(
 		entry_stage,
 		selection.get("stage_boss_variant", "")
@@ -51,7 +55,8 @@ func apply_selection_state(owner: Object) -> void:
 	owner.set("selected_character_name", str(selection.get("character_name", "\uc2a4\ub9e4\uc154")))
 	owner.set("ai_mode", normalize_league_mode(str(selection.get("league_mode", DEFAULT_LEAGUE_MODE))))
 	var plaza_save_path := _default_plaza_save_path(owner)
-	reset_plaza_progress_if_new_game(entry_stage, plaza_save_path)
+	if not resuming:
+		reset_plaza_progress_if_new_game(entry_stage, plaza_save_path)
 	sync_chance_gems_from_plaza_store(owner, plaza_save_path)
 
 

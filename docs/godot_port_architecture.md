@@ -5490,6 +5490,36 @@ perk capture or user-policy change belongs to S1. The focused disk seal is
 `tower_ascent_run_save_store_smoke.gd`; its production export fixtures inject
 private paths into both the new owner and the existing record owner.
 
+### Tower saved-run entry (S4, 2026-09-10)
+
+`tower_ascent_resume_entry.gd` owns validated disk inspection, the ten-field
+session handoff, one-shot prepare/activation states and compensated failure.
+`main_menu_run_controls.gd` owns Continue/New Journey presentation, confirmation,
+focus and duplicate-input guards. The menu orchestrates S1 deletion through the
+serial coordinator and waits for its completed generation barrier before entry.
+Permanent unlock, codex and settings stores are not deletion consumers.
+
+`battle_scene_entry_transition.gd` is shared by character confirmation and menu
+resume. It preserves the serial transition-script reservation before the broad
+entry queue, and drains the outgoing character prewarm only at terminal status.
+The existing boot controller prepares the saved graph at step 20, after step 19's
+bootstrap/runtime resets. Stage landing activates it once before new-run checks.
+Snapshot progress retains S0a rollback and S3 restore-save suppression; modal
+pause/audio and initial fullscreen-map presentation reuse their existing owners.
+Event-victory cards use event identity when no roster slot exists, with no
+invented boss Vision or score-margin award. Card exit precedes event completion.
+Restored gauntlets pass their explicit plan through the existing event driver;
+its match-only reset preserves the distinction from a cleared-floor transition.
+The session marker also neutralizes stale online/start-card/prologue commands
+before bootstrap. Consumed commands are never copied from the save envelope.
+
+`tower_ascent_run_save_receipt.gd` is a retained per-request polling receipt.
+Admission/coalescing/failure are not durable; only completed S1 success publishes
+durability. The coordinator keeps 256 terminal-history entries plus outstanding
+work; callers retain a receipt for longer waits. Deletion shares the same serial
+writer, rejects later save admissions and commits after any active write.
+No battle round-release consumer, combat checkpoint or exhibition reset is added.
+
 ### Tower asynchronous save execution (S2, 2026-09-09)
 
 `TowerRunSaveCoordinator` is the process-lifetime Node autoload in

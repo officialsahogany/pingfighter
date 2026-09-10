@@ -5,9 +5,8 @@ signal character_confirmed(character_id: String, runtime_character_id: String)
 signal back_requested
 
 const CharacterSelectData := preload("res://scripts/ui/character_select_data.gd")
-const BattleEntryScriptPrewarm := preload("res://scripts/core/battle_entry_script_prewarm.gd")
+const BattleSceneEntryTransition := preload("res://scripts/core/battle_scene_entry_transition.gd")
 const BattleTransitionPrewarm := preload("res://scripts/resources/battle_transition_prewarm.gd")
-const LoadingDiagnostic := preload("res://scripts/core/stutter_g_loading_diagnostics.gd")
 const CharacterSelectLayout := preload("res://scripts/ui/character_select_layout.gd")
 const CharacterSelectConfirmIntroState := preload(
 	"res://scripts/ui/character_select_confirm_intro_state.gd"
@@ -969,7 +968,7 @@ func _confirm_selection() -> void:
 		# Give the visible confirm sheet its request before cold script compilers
 		# fill the worker window. Both requests still belong to this confirm frame.
 		var intro_started := _try_begin_confirm_intro(character, battle_scene_path)
-		BattleEntryScriptPrewarm.start(_selected_character_runtime_type(), _selected_entry_stage_id(), get_tree())
+		BattleSceneEntryTransition.start(_selected_character_runtime_type(), _selected_entry_stage_id(), get_tree(), battle_scene_path)
 		if intro_started:
 			return
 		_change_to_battle_scene(battle_scene_path)
@@ -1306,29 +1305,15 @@ func _change_to_battle_scene(scene_path: String) -> void:
 		return
 	_battle_scene_transition_started = true
 	var tree := get_tree()
-	var transition := BattleTransitionPrewarm.begin(tree, scene_path, _selected_character_runtime_type(), _selected_entry_stage_id())
-	if transition != null:
-		while not transition.is_ready(scene_path):
-			await tree.process_frame
-			if not is_inside_tree():
-				return
-	_audio_controller.play_battle_entry(tree)
-	var total_started := LoadingDiagnostic.begin()
-	var started := LoadingDiagnostic.begin()
-	var packed: PackedScene = transition.get_scene(scene_path) if transition != null else null
-	if packed == null:
-		packed = load(scene_path) as PackedScene
-	LoadingDiagnostic.finish(LoadingDiagnostic.Phase.PACKED_LOAD, started)
+	var packed: PackedScene = await BattleSceneEntryTransition.prepare(
+		self, scene_path, _selected_character_runtime_type(), _selected_entry_stage_id())
+	if not is_inside_tree(): return
 	if packed == null:
 		_battle_scene_transition_started = false
 		return
-	started = LoadingDiagnostic.begin()
-	var next_scene := packed.instantiate()
-	LoadingDiagnostic.finish(LoadingDiagnostic.Phase.INSTANTIATE, started)
-	started = LoadingDiagnostic.begin()
-	tree.change_scene_to_node(next_scene)
-	LoadingDiagnostic.finish(LoadingDiagnostic.Phase.COMMIT_SCENE, started)
-	LoadingDiagnostic.finish(LoadingDiagnostic.Phase.MENU_CHANGE, total_started)
+	_audio_controller.play_battle_entry(tree)
+	if BattleSceneEntryTransition.commit(tree, packed) != OK:
+		_battle_scene_transition_started = false
 
 
 func _prepare_click_motion_voice(character: Dictionary) -> void:

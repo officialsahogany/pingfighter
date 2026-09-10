@@ -2,6 +2,49 @@ extends "res://scripts/tower_ascent/tower_ascent_flow_ending_progress.gd"
 
 const TowerAscentSnapshotRestoreRollback := preload("res://scripts/tower_ascent/tower_ascent_snapshot_restore_rollback.gd")
 
+var _resume_activation: Dictionary = {}
+
+
+func _reset_runtime_state(preserve_static_assets: bool = false) -> void:
+	_resume_activation.clear()
+	super._reset_runtime_state(preserve_static_assets)
+
+
+func prepare_resume_snapshot(snapshot: Dictionary, owner: Object, registry: Object) -> bool:
+	if not _resume_activation.is_empty(): return false
+	return bool(_run_save_trigger.without_requests(Callable(self, "_restore_snapshot_without_save").bind(
+		snapshot, Callable(), owner, registry, Callable(), true
+	)))
+
+
+func cancel_prepared_resume() -> void:
+	if _resume_activation.is_empty(): return
+	var pending := _resume_activation.duplicate()
+	_resume_activation.clear()
+	var registry: Object = pending.registry
+	if registry != null and registry.has_method("get_cached_instance"):
+		var loot: Object = registry.get_cached_instance("victory_loot_phase_state")
+		if loot != null:
+			loot.reset(pending.owner)
+	_reject_snapshot_restore(pending.rollback, pending.owner, pending.registry)
+
+
+func activate_prepared_resume(
+	finish_callback: Callable, gauntlet_callback: Callable,
+	event_victory_dispatch: Callable
+) -> bool:
+	if _resume_activation.is_empty(): return false
+	var pending := _resume_activation.duplicate()
+	# Consume before calling any phase callback: event combat can synchronously
+	# start a transition and re-enter the match-flow driver.
+	_resume_activation.clear()
+	_finish_callback = finish_callback
+	_gauntlet_transition_callback = gauntlet_callback
+	return bool(_run_save_trigger.without_requests(Callable(self, "_activate_restored_snapshot").bind(
+		pending.snapshot, bool(pending.retired_event_modal), pending.rollback,
+		pending.owner, pending.registry, finish_callback, event_victory_dispatch
+	)))
+
 func restore_snapshot(
 	snapshot: Dictionary,
 	finish_callback: Callable = Callable(),
@@ -20,7 +63,8 @@ func _restore_snapshot_without_save(
 	finish_callback: Callable,
 	owner: Object,
 	registry: Object,
-	gauntlet_transition_callback: Callable
+	gauntlet_transition_callback: Callable,
+	defer_activation: bool = false
 ) -> bool:
 	if not TowerAscentFeatureFlags.is_vertical_slice_enabled():
 		return false
@@ -257,11 +301,36 @@ func _restore_snapshot_without_save(
 		return _reject_snapshot_restore(rollback, owner, registry)
 	if not _restore_active_item_build_state(owner, registry):
 		return _reject_snapshot_restore(rollback, owner, registry)
+	if defer_activation:
+		_prepared = _phase == PHASE_COMBAT and str(get_event_combat_state().get("status", "")) == "victory_pending"
+		_prepared_resolution_id = str(get_event_combat_state().get("node_resolution_id", "")) if _prepared else ""
+		_active_owner = owner
+		_active_registry = registry
+		_active = false
+		_resume_activation = {"snapshot": snapshot.duplicate(true), "retired_event_modal": retired_event_modal,
+			"rollback": rollback, "owner": owner, "registry": registry}
+		return true
+	return _activate_restored_snapshot(snapshot, retired_event_modal, rollback, owner, registry, finish_callback)
+
+
+func _activate_restored_snapshot(
+	snapshot: Dictionary, retired_event_modal: bool,
+	rollback: TowerAscentSnapshotRestoreRollback, owner: Object, registry: Object,
+	finish_callback: Callable, event_victory_dispatch: Callable = Callable()
+) -> bool:
 	if _phase == PHASE_COMBAT:
 		_active = false
 		_prepared = str(get_event_combat_state().get("status", "")) == "victory_pending"
 		_prepared_resolution_id = str(get_event_combat_state().get("node_resolution_id", "")) if _prepared else ""
 		if _prepared:
+			if event_victory_dispatch.is_valid():
+				var entered: Dictionary = _modal_lifecycle.enter(owner, registry)
+				if not bool(entered.get("accepted", false)):
+					return _reject_snapshot_restore(rollback, owner, registry)
+				_active_owner = owner
+				_active_registry = registry
+				_start_tower_node_bgm(registry)
+				return _finish_snapshot_restore(bool(event_victory_dispatch.call()), rollback, owner, registry)
 			return _finish_snapshot_restore(_begin_event_combat_victory(owner, finish_callback, {"registry": registry}), rollback, owner, registry)
 		if str(get_event_combat_state().get("status", "")) == "defeat_pending" and owner != null:
 			# The route callback resumes the saved encounter. Its empty encounter
@@ -327,6 +396,15 @@ func _restore_snapshot_without_save(
 		return _reject_snapshot_restore(rollback, owner, registry)
 	if _phase == PHASE_GAUNTLET_TRANSITION and not _gauntlet_state.is_transition_pending():
 		return _reject_snapshot_restore(rollback, owner, registry)
+	if _phase == PHASE_MAP_TRANSITION and _selected_target_id == _current_node_id:
+		# The initial saved-map boundary points at its own authored source node.
+		# Restore its fullscreen map explicitly; no schema/stable-boundary change
+		# and no replacement graph or start-card token is needed.
+		if not bool(call("open_map_overlay", owner, registry)):
+			return _reject_snapshot_restore(rollback, owner, registry)
+		_new_run_map_intro_active = true
+		_floor_reveal_state.begin_if_needed(maxi(1, int(_get_node(_current_node_id).get("floor", 1))), 0)
+	_start_tower_node_bgm(registry)
 	return true
 
 

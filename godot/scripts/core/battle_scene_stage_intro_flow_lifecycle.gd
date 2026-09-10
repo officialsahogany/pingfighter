@@ -23,6 +23,16 @@ func begin_stage_landing_intro(
 	if logo_intro != null and logo_intro.has_method("is_audio_playing") and bool(logo_intro.is_audio_playing()):
 		_queue_redraw(owner)
 		return
+	var selection: Object = owner.get_node_or_null("/root/GameSelectionState") if owner != null and owner.has_method("get_node_or_null") else null
+	var resume_entry: Object = selection.get("tower_resume_entry") if selection != null else null
+	if resume_entry != null:
+		var resume_driver: Object = _get_module(module_getter, "battle_scene_match_flow_driver")
+		if resume_driver != null:
+			resume_driver.try_start_tower_resume(registry, owner)
+		if int(resume_entry.activation_count) > 0 or str(resume_entry.state) == "failed":
+			flow.set("_stage_landing_intro_started", true)
+		_queue_redraw(owner)
+		return
 	if TowerAscentFeatureFlags.is_vertical_slice_enabled():
 		sample_start = _perf_begin(perf_logger)
 		var start_card: Object = _get_module(module_getter, "tower_start_card_state")

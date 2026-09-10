@@ -67,13 +67,19 @@ func build_offer(
 		return {"accepted": false, "reason": "missing_runtime_perk_contract"}
 	var resolution_id := str(context.get("node_resolution_id", "")).strip_edges()
 	var boss_slot_id := str(context.get("boss_slot_id", "")).strip_edges()
-	if resolution_id.is_empty() or boss_slot_id.is_empty():
+	# Scripted opponents have event identity, not a roster slot. They receive
+	# ordinary cards without impersonating their reused boss's Vision reward.
+	var reward_identity := boss_slot_id
+	var event_id := str(context.get("event_encounter_id", "")).strip_edges()
+	if reward_identity.is_empty() and not event_id.is_empty():
+		reward_identity = "event:" + event_id
+	if resolution_id.is_empty() or reward_identity.is_empty():
 		return {"accepted": false, "reason": "missing_reward_pick_context"}
 	var offer_generation := maxi(0, reroll_counter)
 	var runtime_levels := _runtime_levels(runtime_state)
 	var seed_key := "%s:%s:%d:%s" % [
 		resolution_id,
-		boss_slot_id,
+		reward_identity,
 		offer_generation,
 		OFFER_VERSION,
 	]
