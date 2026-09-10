@@ -75,12 +75,30 @@ class NodeFlowFixture:
 		return true
 
 
+class RewardFlowFixture:
+	extends RefCounted
+	var muhon := 100
+	var bag_grants := 0
+	func get_run_state_snapshot() -> Dictionary: return {"muhon": muhon}
+	func apply_reward_pick_purchase(
+		_index: int,
+		_choice: Dictionary,
+		_cost: int,
+		grant: Callable,
+		_rollback: Callable,
+		_reroll: int
+	) -> Dictionary:
+		var granted := bool(grant.call()) if grant.is_valid() else false
+		return {"accepted": granted, "applied": granted}
+
+
 class ChoiceFixture:
 	extends RefCounted
 	var current_choice_context: Dictionary = {}
 	var accepted := true
 	func apply_choice(_choice: Dictionary, _owner: Object, _registry: Object) -> bool: return accepted
 	func apply_choice_at_target_level(_choice: Dictionary, _level: int, _owner: Object, _registry: Object) -> bool: return accepted
+	func grant_tower_bag_expansion() -> bool: return accepted
 
 
 func _init() -> void:
@@ -289,6 +307,53 @@ func _verify_reward_commit() -> void:
 	runtime.accepted = false
 	reward._grant_upgrade_choice({"id": "common_bulk_up"}, 2)
 	_expect(audio.count("card") == 1, "rejected reward must be silent")
+
+	# The reward card click path is _purchase, not _grant_choice. Each reward
+	# kind returns from a different branch, so the cue has to sit on the shared
+	# pick gate or whole kinds go silent.
+	var kind_cues: Array[String] = []
+	for kind: String in ["", "bag_expansion"]:
+		var pick_audio := FakeAudio.new()
+		var pick_registry := Registry.new()
+		pick_registry.entries = {"game_audio": pick_audio}
+		var pick := RewardPick.new()
+		pick._registry = pick_registry
+		pick._runtime_state = ChoiceFixture.new()
+		pick._flow_owner = RewardFlowFixture.new()
+		pick.choices = [{"id": "pick_" + kind, "reward_pick_kind": kind, "reward_pick_cost": 10}]
+		pick.spent_flags = [false]
+		pick._purchase(0)
+		_expect(pick_audio.count("card") == 1, "affordable %s pick must play one card cue" % ("perk" if kind == "" else kind))
+		_expect(pick_audio.count("click") == 0, "reward pick must not use the button click cue")
+		kind_cues.append("%s=%d" % [("perk" if kind == "" else kind), pick_audio.count("card")])
+
+	var poor_audio := FakeAudio.new()
+	var poor_registry := Registry.new()
+	poor_registry.entries = {"game_audio": poor_audio}
+	var poor := RewardPick.new()
+	poor._registry = poor_registry
+	poor._runtime_state = ChoiceFixture.new()
+	var poor_flow := RewardFlowFixture.new()
+	poor_flow.muhon = 0
+	poor._flow_owner = poor_flow
+	poor.choices = [{"id": "too_dear", "reward_pick_kind": "", "reward_pick_cost": 10}]
+	poor.spent_flags = [false]
+	poor._purchase(0)
+	_expect(poor_audio.count("card") == 0, "unaffordable pick must stay silent")
+
+	var spent_audio := FakeAudio.new()
+	var spent_registry := Registry.new()
+	spent_registry.entries = {"game_audio": spent_audio}
+	var spent := RewardPick.new()
+	spent._registry = spent_registry
+	spent._runtime_state = ChoiceFixture.new()
+	spent._flow_owner = RewardFlowFixture.new()
+	spent.choices = [{"id": "already", "reward_pick_kind": "", "reward_pick_cost": 10}]
+	spent.spent_flags = [true]
+	spent._purchase(0)
+	_expect(spent_audio.count("card") == 0, "already-spent card must stay silent")
+	print("sound_work1: reward pick cue %s unaffordable=%d spent=%d" % [
+		" ".join(kind_cues), poor_audio.count("card"), spent_audio.count("card")])
 
 
 func _verify_hover_edges() -> void:

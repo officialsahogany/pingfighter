@@ -1390,6 +1390,10 @@ func _purchase(index: int, view_size: Vector2 = VIEW_SIZE) -> void:
 	if int(balances.get("muhon", 0)) < cost:
 		_status_text = TowerRewardPickLocalization.text("insufficient")
 		return
+	# The pick is affordable and the slot accepts it, so the card is chosen.
+	# Every reward kind branches below, so the cue belongs here rather than
+	# inside one grant path.
+	UiButtonAudioFeedback.play_registry(_registry, "play_ui_card_select")
 	var kind := str(choice.get("reward_pick_kind", ""))
 	if replacement_required:
 		_begin_mugong_replacement(index, choice, view_size)
@@ -1446,8 +1450,6 @@ func _grant_choice(choice: Dictionary) -> bool:
 	})
 	var accepted := bool(_runtime_state.call("apply_choice", choice, _owner, _registry))
 	_runtime_state.set("current_choice_context", previous_context)
-	if accepted:
-		UiButtonAudioFeedback.play_registry(_registry, "play_ui_card_select")
 	return accepted
 
 
