@@ -356,6 +356,18 @@ func get_debug_status() -> Dictionary:
 		"hologram_halo_visible": halo_visible,
 		"collapse_flash_visible": flash_visible,
 		"collapse_tween_running": _collapse_tween != null and _collapse_tween.is_valid(),
+		# ★틱 관측 지렛대. `is_valid()` 는 Tween 이 살아 있는지만 알려 주고 그것이
+		# **나아가는지**는 알려 주지 않는다. `create_tween()` 은 노드 바인드라
+		# 이 호스트의 process_mode 가 꺼지면 경과가 멈춘다 — 그래서 이 값 하나가
+		# "프로세스가 실제로 도는가"를 헤드리스에서 관측 가능하게 만든다.
+		# 방출 플래그(`wake_sparks_emitting`)나 가시 노드 수는 process_mode 와
+		# 무관하게 참이므로 그 축을 건드리지 못한다.
+		# per-frame 비용 0: 기존 객체 조회 한 번, 디버그 표면에서만 읽는다.
+		"collapse_tween_elapsed": (
+			_collapse_tween.get_total_elapsed_time()
+			if _collapse_tween != null and _collapse_tween.is_valid()
+			else 0.0
+		),
 		# 라운드 종료 잔여 검사용 단일 수치. 0 이어야 한다.
 		"residual_visual_count": (
 			visible_ghosts

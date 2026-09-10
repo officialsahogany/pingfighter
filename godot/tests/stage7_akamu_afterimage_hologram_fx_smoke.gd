@@ -303,6 +303,41 @@ func _run() -> void:
 		"the reactivated host must resume its wake spark emitter"
 	)
 
+	# ── 레그 4b: 재활성 뒤 프로세스가 **실제로 도는가**.
+	#
+	# 위 두 줄이 못 잡는 축을 여기서 잡는다. 붕괴 Tween 은 `create_tween()` 으로
+	# 만들어져 이 호스트에 바인드되므로 process_mode 가 꺼져 있으면 생성은 되지만
+	# 경과가 0 에 멈춘다. 홀로그램을 내려 붕괴를 유발한 뒤 경과가 늘어나는지 본다.
+	#
+	# 역레그 `process_mode`: 재활성 직후 프로세스를 도로 꺼서 이 단언이 실제로
+	# RED 가 되는 것을 보인다(단언이 공허하지 않다는 증명).
+	probe.context = _build_context(true, false, true)
+	await _draw_frames(probe, 2)
+	status = host.get_debug_status()
+	_expect(
+		bool(status.get("collapse_tween_running", false)),
+		"dropping the hologram after reactivation should start the collapse tween"
+	)
+	var elapsed_first: float = float(status.get("collapse_tween_elapsed", 0.0))
+	# ⚠ 여기서부터는 `sync_state` 를 더 돌리지 않는다(`_advance`, 드로우 없음).
+	# `sync_state` 는 활성 프레임마다 `set_active(true)` 로 process_mode 를
+	# 복원하므로, 계속 그리면서 프로세스를 끄면 다음 프레임에 즉시 되살아나
+	# 반증이 무효가 된다(1차 시도에서 실제로 그렇게 통과했다).
+	# 이 구간의 유일한 변수는 process_mode 이고, Tween 은 드로우와 무관하게
+	# 트리 틱으로 전진하므로 정상 레그는 그대로 늘어난다.
+	if _counterproof == "process_mode":
+		host.process_mode = Node.PROCESS_MODE_DISABLED
+	await _advance(4)
+	status = host.get_debug_status()
+	var elapsed_second: float = float(status.get("collapse_tween_elapsed", 0.0))
+	_expect(
+		elapsed_second > elapsed_first,
+		(
+			"the reactivated host must actually tick — collapse tween elapsed must advance"
+			+ " (%.4f -> %.4f)"
+		) % [elapsed_first, elapsed_second]
+	)
+
 	viewport.queue_free()
 	_finish()
 
