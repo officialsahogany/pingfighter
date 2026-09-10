@@ -10,7 +10,20 @@ func configure_button_audio(audio: Object) -> void:
 	_button_audio_feedback.reset()
 
 
+# Button click / hover is scoped to NPC dialogue choices (user decision 2026-09-10).
+# Commerce and training node modals keep their own cues and stay silent here.
+func is_npc_dialogue_node() -> bool:
+	return (
+		_node_kind in ["rest", "taiji_elder", "fallen_monk", "scripted_event", "guardian_spring"]
+		or has_taiji_elder_presentation()
+		or has_scripted_event_presentation()
+		or has_campfire_presentation()
+	)
+
+
 func is_button_action(action: Dictionary) -> bool:
+	if not is_npc_dialogue_node():
+		return false
 	if str(action.get("id", "")) == ACTION_END_WORK:
 		return true
 	var payload: Dictionary = action.get("payload", {})
@@ -29,11 +42,17 @@ func play_action_audio(action: Dictionary) -> void:
 	var payload: Dictionary = action.get("payload", {})
 	if str(payload.get("operation", "")) == "palm" or str(action.get("id", "")).begins_with("shop_sell"):
 		return
+	if _node_kind == "shop":
+		# The shop owns tower_shop_trade; no card/button cue is stacked on it.
+		return
 	UiButtonAudioFeedback.play(_button_audio, "play_ui_button_click" if is_button_action(action) else "play_ui_card_select")
 
 
 func handle_button_hover_audio(event: InputEvent, view_size: Vector2) -> void:
 	if not event is InputEventMouseMotion:
+		return
+	if not is_npc_dialogue_node():
+		_button_audio_feedback.reset()
 		return
 	var index := _action_index_at_position(event.position, view_size)
 	if has_taiji_elder_presentation():
@@ -41,9 +60,6 @@ func handle_button_hover_audio(event: InputEvent, view_size: Vector2) -> void:
 		index = _find_action_index_by_id(surface) if surface in ["taiji_elder:accept", "taiji_elder:decline"] else -1
 	if index >= 0 and (not is_button_action(_action_at_index(index)) or not bool(_action_at_index(index).get("enabled", true))):
 		index = -1
-	var page := _page_direction_at_position(event.position, view_size)
-	if page != 0:
-		index = 10000 + page
 	_button_audio_feedback.motion(event, _node_kind, index, _button_audio)
 
 signal closed
@@ -1508,7 +1524,6 @@ func change_visible_page(direction: int) -> bool:
 	_pressed_index = -1
 	_pressed_page_direction = 0
 	_select_first_action_on_visible_page()
-	UiButtonAudioFeedback.play(_button_audio, "play_ui_button_click")
 	return true
 
 

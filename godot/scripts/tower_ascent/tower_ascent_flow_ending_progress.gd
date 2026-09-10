@@ -1,7 +1,5 @@
 extends "res://scripts/tower_ascent/tower_ascent_event_combat_lifecycle.gd"
 
-var _ending_button_audio_feedback := preload("res://scripts/ui/ui_button_audio_feedback.gd").new()
-
 func resolve_defeat(
 	registry: Object,
 	owner: Object,
@@ -356,7 +354,6 @@ func choose_ending_route_scoped(choice: String) -> Dictionary:
 	var result: Dictionary = _ending_state.commit_choice(choice, _record_store)
 	if not bool(result.get("accepted", false)) or not bool(result.get("changed", false)):
 		return result
-	_ending_button_audio_feedback.play_registry(_active_registry, "play_ui_button_click")
 	if choice.strip_edges().to_lower() == TowerAscentEndingState.CHOICE_DESCEND:
 		var clear_floor: int = _ending_state.get_clear_floor()
 		return begin_run_settlement(
@@ -529,9 +526,6 @@ func _confirm_gauntlet_transition() -> void:
 		callback.call(result.get("transition_plan", {}))
 
 func _handle_ending_choice_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		_ending_button_audio_feedback.motion(event, "ending_choice", _ending_choice_index_at(event.position), _ending_button_audio_feedback.registry_audio(_active_registry))
-		return
 	if event is InputEventKey:
 		var key_event := event as InputEventKey
 		if not key_event.pressed or key_event.echo:

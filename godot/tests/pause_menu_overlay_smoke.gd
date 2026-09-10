@@ -44,7 +44,6 @@ class FakeAudio:
 	var bgm_volume := 0.4
 	var sfx_volume := 0.7
 	var ui_move_count := 0
-	var ui_hover_count := 0
 	var ui_confirm_count := 0
 	var ui_back_count := 0
 
@@ -67,12 +66,6 @@ class FakeAudio:
 
 	func play_ui_confirm() -> void:
 		ui_confirm_count += 1
-
-	func play_ui_button_click() -> void:
-		ui_confirm_count += 1
-
-	func play_ui_button_hover() -> void:
-		ui_hover_count += 1
 
 	func play_ui_back() -> void:
 		ui_back_count += 1
@@ -616,10 +609,10 @@ func _init() -> void:
 	_expect(str(options_feedback.get("scope", "")) == "options:sound", "sound options movement should use the sound feedback scope")
 	_expect(int(options_feedback.get("from_index", -1)) == 1 and int(options_feedback.get("to_index", -1)) == 2, "sound options movement should record from and to focus indices")
 	_expect(registry.audio.ui_move_count == move_count_before + 1, "sound options movement should play one UI move sound")
-	var options_back_confirm_before := registry.audio.ui_confirm_count
+	back_count_before = registry.audio.ui_back_count
 	_expect(_press(input, owner, KEY_ENTER), "back button should be handled")
 	_expect(registry.pause_menu.is_active() and not registry.pause_menu.is_options_open(), "back should return to the main pause menu")
-	_expect(registry.audio.ui_confirm_count == options_back_confirm_before + 1, "options back should use the button click cue")
+	_expect(registry.audio.ui_back_count == back_count_before + 1, "options back should play one UI back sound")
 
 	var no_op_options := PauseMenuOverlay.new()
 	no_op_options.open_options(owner, registry, true)
@@ -638,36 +631,36 @@ func _init() -> void:
 	mouse_hover_overlay.open()
 	var mouse_main_panel: Rect2 = mouse_hover_overlay._get_main_panel_rect(view_size)
 	var mouse_character_rect: Rect2 = mouse_hover_overlay._get_button_rect(mouse_main_panel, 1, mouse_hover_overlay._get_main_entries().size())
-	move_count_before = registry.audio.ui_hover_count
+	move_count_before = registry.audio.ui_move_count
 	_expect(_motion_overlay(mouse_hover_overlay, owner, mouse_character_rect.get_center()), "main menu hover should be handled")
 	_expect(mouse_hover_overlay.selected_index == 1, "main menu hover should select the hovered entry")
 	var hover_feedback := mouse_hover_overlay._selection_feedback_state.get_snapshot()
 	_expect(str(hover_feedback.get("scope", "")) == "main", "main menu hover should use main feedback scope")
 	_expect(int(hover_feedback.get("from_index", -1)) == 0 and int(hover_feedback.get("to_index", -1)) == 1, "main menu hover should record from and to indices")
 	_expect(float(hover_feedback.get("slide_time", -1.0)) == 0.0 and float(hover_feedback.get("pop_time", -1.0)) == 0.0, "main menu hover should reset selection feedback timers")
-	_expect(registry.audio.ui_hover_count == move_count_before + 1, "main menu hover entry should play one button hover sound")
-	move_count_before = registry.audio.ui_hover_count
+	_expect(registry.audio.ui_move_count == move_count_before + 1, "main menu hover entry should play one UI move sound")
+	move_count_before = registry.audio.ui_move_count
 	_expect(_motion_overlay(mouse_hover_overlay, owner, mouse_character_rect.get_center() + Vector2(1.0, 0.0)), "same-entry mouse jitter should be handled")
-	_expect(registry.audio.ui_hover_count == move_count_before, "same-entry mouse jitter should not replay button hover")
+	_expect(registry.audio.ui_move_count == move_count_before, "same-entry mouse jitter should not replay UI move")
 	_expect(mouse_hover_overlay._move_selection(1, registry), "keyboard movement should still work after mouse hover")
 	_expect(mouse_hover_overlay.selected_index == 2, "keyboard movement should advance beyond the hovered entry")
-	move_count_before = registry.audio.ui_hover_count
+	move_count_before = registry.audio.ui_move_count
 	_expect(_motion_overlay(mouse_hover_overlay, owner, mouse_character_rect.get_center() + Vector2(2.0, 0.0)), "stationary mouse jitter after keyboard movement should be handled")
 	_expect(mouse_hover_overlay.selected_index == 2, "stationary mouse jitter should not steal selection back from keyboard navigation")
-	_expect(registry.audio.ui_hover_count == move_count_before, "anti-fight mouse jitter should not replay button hover")
+	_expect(registry.audio.ui_move_count == move_count_before, "anti-fight mouse jitter should not replay UI move")
 	_expect(_motion_overlay(mouse_hover_overlay, owner, Vector2.ZERO), "moving into empty menu space should be handled")
-	move_count_before = registry.audio.ui_hover_count
+	move_count_before = registry.audio.ui_move_count
 	_expect(_motion_overlay(mouse_hover_overlay, owner, mouse_character_rect.get_center()), "re-entering a menu entry should be handled")
 	_expect(mouse_hover_overlay.selected_index == 1, "re-entering a menu entry should select it")
-	_expect(registry.audio.ui_hover_count == move_count_before + 1, "re-entering from empty space should replay button hover once")
+	_expect(registry.audio.ui_move_count == move_count_before + 1, "re-entering from empty space should replay UI move once")
 
 	var selected_hover_overlay := PauseMenuOverlay.new()
 	selected_hover_overlay.open()
 	var selected_main_panel: Rect2 = selected_hover_overlay._get_main_panel_rect(view_size)
 	var selected_main_rect: Rect2 = selected_hover_overlay._get_button_rect(selected_main_panel, 0, selected_hover_overlay._get_main_entries().size())
-	move_count_before = registry.audio.ui_hover_count
+	move_count_before = registry.audio.ui_move_count
 	_expect(_motion_overlay(selected_hover_overlay, owner, selected_main_rect.get_center()), "hovering the already selected entry should be handled")
-	_expect(registry.audio.ui_hover_count == move_count_before + 1, "entering the selected button still plays hover once")
+	_expect(registry.audio.ui_move_count == move_count_before, "hovering the already selected entry should not replay UI move")
 
 	var mouse_confirm_overlay := PauseMenuOverlay.new()
 	mouse_confirm_overlay.open()
@@ -679,20 +672,20 @@ func _init() -> void:
 
 	var mouse_back_overlay := PauseMenuOverlay.new()
 	mouse_back_overlay.open()
-	confirm_count_before = registry.audio.ui_confirm_count
+	back_count_before = registry.audio.ui_back_count
 	_expect(_right_click_overlay(mouse_back_overlay, owner, Vector2.ZERO), "main menu right click should be handled")
 	_expect(not mouse_back_overlay.is_active(), "main menu right click should close the pause menu")
-	_expect(registry.audio.ui_confirm_count == confirm_count_before + 1, "pointer cancel should use the button click cue")
+	_expect(registry.audio.ui_back_count == back_count_before + 1, "main menu right click should play one UI back sound")
 
 	var options_hover_overlay := PauseMenuOverlay.new()
 	options_hover_overlay.open_options(owner, registry, true)
 	var options_hover_panel: Rect2 = options_hover_overlay._get_options_panel_rect(view_size)
-	move_count_before = registry.audio.ui_hover_count
+	move_count_before = registry.audio.ui_move_count
 	_expect(_motion_overlay(options_hover_overlay, owner, options_hover_overlay._get_back_button_rect(options_hover_panel).get_center()), "options row hover should be handled")
 	_expect(options_hover_overlay.options_focus == 2, "options hover should select the hovered back row")
 	options_feedback = options_hover_overlay._selection_feedback_state.get_snapshot()
 	_expect(str(options_feedback.get("scope", "")) == "options:sound", "options hover should use the active tab feedback scope")
-	_expect(registry.audio.ui_hover_count == move_count_before + 1, "options hover entry should play one button hover sound")
+	_expect(registry.audio.ui_move_count == move_count_before + 1, "options hover entry should play one UI move sound")
 
 	var slider_mouse_overlay := PauseMenuOverlay.new()
 	slider_mouse_overlay.open_options(owner, registry, true)
@@ -717,17 +710,17 @@ func _init() -> void:
 	confirm_count_before = registry.audio.ui_confirm_count
 	_expect(_left_click_overlay(options_click_overlay, owner, options_click_overlay._get_display_fullscreen_rect(options_click_panel).get_center()), "display value click should be handled")
 	_expect(registry.audio.ui_confirm_count == confirm_count_before + 1, "display value click should play one UI confirm sound")
-	confirm_count_before = registry.audio.ui_confirm_count
+	back_count_before = registry.audio.ui_back_count
 	_expect(_left_click_overlay(options_click_overlay, owner, options_click_overlay._get_display_back_button_rect(options_click_panel).get_center()), "options back click should be handled")
 	_expect(not options_click_overlay.is_active(), "options-only back click should close the overlay")
-	_expect(registry.audio.ui_confirm_count == confirm_count_before + 1, "options back click should use the button click cue")
+	_expect(registry.audio.ui_back_count == back_count_before + 1, "options back click should play one UI back sound")
 
 	var options_right_click_overlay := PauseMenuOverlay.new()
 	options_right_click_overlay.open_options(owner, registry, true)
-	confirm_count_before = registry.audio.ui_confirm_count
+	back_count_before = registry.audio.ui_back_count
 	_expect(_right_click_overlay(options_right_click_overlay, owner, Vector2.ZERO), "options right click should be handled")
 	_expect(not options_right_click_overlay.is_active(), "options right click should close the options-only overlay")
-	_expect(registry.audio.ui_confirm_count == confirm_count_before + 1, "options right click should use the button click cue")
+	_expect(registry.audio.ui_back_count == back_count_before + 1, "options right click should play one UI back sound")
 
 	_expect(_click(input, owner, _main_button_center(registry.pause_menu, owner, 2)), "options button should reopen the pause options page")
 	var options_panel: Rect2 = registry.pause_menu._get_options_panel_rect(owner.get_viewport_rect().size)
@@ -942,9 +935,6 @@ func _main_button_center(overlay: Object, owner: Object, index: int) -> Vector2:
 
 
 func _motion_overlay(overlay: Object, owner: Object, position: Vector2) -> bool:
-	# This legacy navigation fixture models separated pointer events. The 60ms
-	# suppression window is exercised with an explicit clock in sound_work1.
-	overlay._button_audio_feedback._last_hover_msec = Time.get_ticks_msec() - 60
 	var event := InputEventMouseMotion.new()
 	event.position = position
 	var result: Dictionary = overlay.handle_input(event, owner, registry, owner.get_viewport_rect().size)

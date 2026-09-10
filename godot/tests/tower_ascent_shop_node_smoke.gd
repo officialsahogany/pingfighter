@@ -186,10 +186,6 @@ class FakeGameAudio:
 	extends RefCounted
 
 	var tower_shop_trade_calls := 0
-	var card_select_calls := 0
-
-	func play_ui_card_select() -> void:
-		card_select_calls += 1
 
 	func play_tower_shop_trade() -> void:
 		tower_shop_trade_calls += 1
@@ -934,8 +930,7 @@ func _verify_owned_active_item_sale_immediate_inputs_and_feedback() -> void:
 	_send_mouse_button(right_flow, purchase_rect.get_center(), MOUSE_BUTTON_LEFT, true)
 	_send_mouse_button(right_flow, purchase_rect.get_center(), MOUSE_BUTTON_LEFT, false)
 	_expect(int(right_flow.get_run_state_snapshot().get("gold", -1)) == expected_sale_gold - purchase_price, "pointer purchase must debit its exact card price once")
-	_expect(right_runtime.grant_calls == 1 and right_audio.tower_shop_trade_calls == 1 and right_audio.card_select_calls == 1, "purchase must grant and play one card cue, preserving the prior sale-only trade count")
-	print("sound_work1: shop pointer_purchase_card=1 purchase_trade=0 sale_trade=1")
+	_expect(right_runtime.grant_calls == 1 and right_audio.tower_shop_trade_calls == 2, "purchase must grant and play the same trade cue exactly once")
 	var purchase_floats: Array = right_flow.get_node_modal_view_model().get("shop_gold_float_visuals", [])
 	_expect(purchase_floats.size() == 1 and str((purchase_floats[0] as Dictionary).get("text", "")) == "-%d" % purchase_price, "purchase must create one locale-neutral signed negative float")
 	_expect(purchase_floats.size() == 1 and str((purchase_floats[0] as Dictionary).get("icon_texture_path", "")).ends_with("convert_to_gold_perk_icon.png"), "purchase float must request the same existing gold coin bitmap")

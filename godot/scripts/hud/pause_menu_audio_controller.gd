@@ -11,7 +11,7 @@ func play_move(registry: Object) -> void:
 
 
 func play_confirm(registry: Object) -> void:
-	play_feedback(registry, "play_ui_button_click")
+	play_feedback(registry, "play_ui_confirm")
 
 
 func play_back(registry: Object) -> void:

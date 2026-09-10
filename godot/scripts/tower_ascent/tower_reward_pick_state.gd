@@ -1,8 +1,6 @@
 extends RefCounted
 
 const UiButtonAudioFeedback := preload("res://scripts/ui/ui_button_audio_feedback.gd")
-var _button_audio_feedback := UiButtonAudioFeedback.new()
-
 const TowerRewardPickOfferBuilder := preload(
 	"res://scripts/tower_ascent/tower_reward_pick_offer_builder.gd"
 )
@@ -172,7 +170,6 @@ func start(
 
 
 func reset() -> void:
-	_button_audio_feedback.reset()
 	if _runtime_state != null and _runtime_state.has_method("capture_stats_context"):
 		_runtime_state.call("capture_stats_context", null, null)
 	active = false
@@ -261,8 +258,6 @@ func handle_input(event: InputEvent, view_size: Vector2 = VIEW_SIZE) -> bool:
 	if event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion
 		reward_hover_mouse_pos = motion.position
-		var continue_enabled := not _is_finish_blocked_by_purchase_absorption()
-		_button_audio_feedback.motion(event, "reward_pick", 0 if continue_enabled and get_continue_rect(view_size).has_point(motion.position) else -1, UiButtonAudioFeedback.registry_audio(_registry))
 		var hover_index := get_card_index_at(motion.position, view_size)
 		if hover_index >= 0:
 			selected_index = hover_index
@@ -281,7 +276,7 @@ func handle_input(event: InputEvent, view_size: Vector2 = VIEW_SIZE) -> bool:
 			_purchase(selected_index, view_size)
 			return true
 		if key.keycode in [KEY_SPACE, KEY_ESCAPE] or key.physical_keycode in [KEY_SPACE, KEY_ESCAPE]:
-			_finish(true)
+			_finish()
 			return true
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
@@ -297,7 +292,7 @@ func handle_input(event: InputEvent, view_size: Vector2 = VIEW_SIZE) -> bool:
 			_open_upgrade_modal(status_cell)
 			return true
 		if get_continue_rect(view_size).has_point(mouse.position):
-			_finish(true)
+			_finish()
 			return true
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
@@ -313,7 +308,7 @@ func handle_input(event: InputEvent, view_size: Vector2 = VIEW_SIZE) -> bool:
 			_open_upgrade_modal(status_cell)
 			return true
 		if get_continue_rect(view_size).has_point(touch.position):
-			_finish(true)
+			_finish()
 			return true
 	return false
 
@@ -542,7 +537,6 @@ func _handle_upgrade_input(event: InputEvent, view_size: Vector2) -> bool:
 		var key := event as InputEventKey
 		if key.pressed and not key.echo:
 			if key.keycode == KEY_ESCAPE or key.physical_keycode == KEY_ESCAPE:
-				UiButtonAudioFeedback.play_registry(_registry, "play_ui_back")
 				_clear_inline_modal()
 			elif key.keycode in [KEY_ENTER, KEY_KP_ENTER] or key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]:
 				_try_purchase_upgrade(view_size)
@@ -555,10 +549,6 @@ func _handle_upgrade_input(event: InputEvent, view_size: Vector2) -> bool:
 			view_size,
 			modal_model
 		)
-		var button_index := ["back_arrow", "back", "checkbox", "confirm"].find(_upgrade_hover_action)
-		if _upgrade_hover_action == "confirm" and not bool(modal_model.get("confirm_enabled", false)):
-			button_index = -1
-		_button_audio_feedback.motion(event, "reward_upgrade", button_index, UiButtonAudioFeedback.registry_audio(_registry))
 		return true
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
@@ -619,10 +609,8 @@ func _get_upgrade_action_at(
 func _handle_upgrade_action(action: String, view_size: Vector2 = VIEW_SIZE) -> void:
 	match action:
 		"back_arrow", "back":
-			UiButtonAudioFeedback.play_registry(_registry, "play_ui_button_click")
 			_clear_inline_modal()
 		"checkbox":
-			UiButtonAudioFeedback.play_registry(_registry, "play_ui_button_click")
 			_upgrade_show_all_levels = not _upgrade_show_all_levels
 		"confirm":
 			_try_purchase_upgrade(view_size)
@@ -1144,14 +1132,11 @@ func _handle_mugong_replace_input(event: InputEvent, view_size: Vector2) -> bool
 		)
 		if hover_index >= 0:
 			_replacement_selected_index = hover_index
-		var cancel_hover := _card_renderer != null and _card_renderer.has_method("is_tower_reward_mugong_swap_cancel_at") and bool(_card_renderer.call("is_tower_reward_mugong_swap_cancel_at", motion.position, view_size, modal_model))
-		_button_audio_feedback.motion(event, "reward_replace", 0 if cancel_hover else -1, UiButtonAudioFeedback.registry_audio(_registry))
 		return true
 	if event is InputEventKey:
 		var key := event as InputEventKey
 		if key.pressed and not key.echo:
 			if key.keycode == KEY_ESCAPE or key.physical_keycode == KEY_ESCAPE:
-				UiButtonAudioFeedback.play_registry(_registry, "play_ui_back")
 				_clear_inline_modal()
 			elif key.keycode in [KEY_LEFT, KEY_A] or key.physical_keycode in [KEY_LEFT, KEY_A]:
 				_move_replacement_selection(-1, 0, modal_model)
@@ -1192,7 +1177,6 @@ func _handle_mugong_replace_click(
 			modal_model
 		))
 	):
-		UiButtonAudioFeedback.play_registry(_registry, "play_ui_button_click")
 		_clear_inline_modal()
 		return
 	var option_index := _get_mugong_swap_option_index_at(position, view_size, modal_model)
@@ -1829,7 +1813,7 @@ func _select_next_available_slot(purchased_index: int) -> void:
 			return
 
 
-func _finish(from_input: bool = false) -> void:
+func _finish() -> void:
 	if not active or _mode != MODE_BOARD or is_external_modal_active():
 		return
 	if _is_finish_blocked_by_purchase_absorption():
@@ -1841,8 +1825,6 @@ func _finish(from_input: bool = false) -> void:
 	if not bool(result.get("accepted", false)):
 		_status_text = str(result.get("reason", "reward_pick_finish_failed"))
 		return
-	if from_input:
-		UiButtonAudioFeedback.play_registry(_registry, "play_ui_button_click")
 	var callback := _finish_callback
 	reset()
 	if callback.is_valid():
