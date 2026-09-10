@@ -9,7 +9,6 @@
 # Owner grouping and dependency evidence: K1 control-tower disposition and
 # docs/astra_harness_compatibility_audit_20260908.md section 7.
 
-godot/tests/battle_fx_map_boundary_smoke.gd|Z2R core detached FX map-boundary batch|Land BattleDetachedFxHostRegistry.find_host, suspend/resume, matching boundary/reset consumers and battle_fx_legacy_host_inventory.json; pass the production-path smoke and reverse cleanup leg, then land the smoke and remove this entry together.
 godot/tests/battle_fx_scope_contract_smoke.gd|FX scope and host lifecycle batch (K1-2 follow-up)|Land battle_field_fx_scope.gd, battle_field_fx_host.gd and battle_fx_legacy_host_inventory.json with every production consumer and preserve the reviewed type fix; pass the scope lifecycle smoke and reverse leg, then land the smoke and remove this entry together.
 godot/tests/mika_hanmiryang_fullmotion_runtime_smoke.gd|Han Miryang Live2D edge-stabilization batch|Land character_live2d_outer_haze_draw.gd, matching preview/screen consumers, v47 idle and accepted click/chest assets with 97-frame motion configuration; pass the fullmotion smoke and visual gates, then land the smoke and remove this entry together.
 godot/tests/mika_hanmiryang_max_idle_runtime_smoke.gd|Han Miryang Live2D edge-stabilization batch|Land character_live2d_outer_haze_draw.gd, v47 idle assets, preview consumers and 97-frame idle configuration; pass the max-idle smoke and visual gates, then land the smoke and remove this entry together.
