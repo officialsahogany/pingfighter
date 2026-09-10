@@ -1,18 +1,8 @@
 extends Control
 
-# Subtle ambient effects layered on top of the static main-menu background.
-# Rendered back-to-front in _draw():
-#   1. Color drift -- full-screen tint slowly drifting between midnight indigo
-#      and cyan-blue on a ~20 sec cycle.
-#   2. Sky twinkling -- 24 small point-lights in the upper ~33% of the screen
-#      blink at independent random periods (spirit embers in the storm clouds).
-#   3. Sky silhouettes -- occasional crows crossing the moonlit sky band.
-#   4. Spirit motes -- slow-rising white/gold motes in the gate fog.
-#   5. Logo glint -- slow prismatic highlight strokes clipped to the
-#      baked-in 환격전 title pixels plus a masked gate-seam breath.
-#   6. Vignette breathing -- soft radial corner darken that breathes +/-5% on
-#      a 6 sec cycle (cinematic focus).
-# All layers are intentionally low-alpha so the scene reads as "잔잔".
+# MI-D hanji ambient: faint neutral ink drift, 24 ink specks, existing crows,
+# lower ink mist and rising ink motes, unchanged title-alpha glints, and a
+# light sepia paper edge. The retired gate seam/orb defaults off in Projection.
 
 const MainMenuAmbientMaskData := preload("res://scripts/ui/main_menu_ambient_mask_data.gd")
 const MainMenuAmbientProjection := preload("res://scripts/ui/main_menu_ambient_projection.gd")
@@ -56,16 +46,17 @@ const LOGO_LETTER_SAMPLE_STEP_PX := 1.35
 const FALLBACK_VIEW_SIZE := Vector2(2020.0, 1246.0)
 
 const COLOR_DRIFT_PERIOD_SEC := 20.0
-const COLOR_DRIFT_TINT_COOL := Color(0.16, 0.30, 0.56, 1.0)
-const COLOR_DRIFT_TINT_WARM := Color(0.28, 0.55, 0.68, 1.0)
-const COLOR_DRIFT_ALPHA := 0.040
+const COLOR_DRIFT_TINT_COOL := Color(0.24, 0.26, 0.28, 1.0)
+const COLOR_DRIFT_TINT_WARM := Color(0.30, 0.31, 0.32, 1.0)
+const COLOR_DRIFT_ALPHA := 0.012
+const INK_MOTE_COLOR := Color(0.16, 0.17, 0.18)
 
 const VIGNETTE_BREATH_PERIOD_SEC := 6.0
-const VIGNETTE_BASE_STRENGTH := 0.22
+const VIGNETTE_BASE_STRENGTH := 0.055
 const VIGNETTE_BREATH_AMPLITUDE := 0.05
 const SKY_BAND_RATIO := MainMenuAmbientState.SKY_BAND_RATIO
 const SKY_LIGHT_COUNT := MainMenuAmbientState.SKY_LIGHT_COUNT
-const SKY_LIGHT_BASE_ALPHA := 0.55
+const SKY_LIGHT_BASE_ALPHA := 0.22
 
 var _ambient_state: MainMenuAmbientState = MainMenuAmbientState.new()
 var particles: Array[Dictionary]:
@@ -161,14 +152,10 @@ func _draw_particles(_particle_view_size: Vector2) -> void:
 			alpha = t / 0.18
 		elif t > 0.72:
 			alpha = (1.0 - t) / 0.28
-		alpha = clampf(alpha, 0.0, 1.0) * 0.58
+		alpha = clampf(alpha, 0.0, 1.0) * 0.24
 		if alpha < 0.02:
 			continue
-		var base_color: Color
-		if String(p["kind"]) == "white":
-			base_color = Color(0.94, 0.96, 1.0, alpha)
-		else:
-			base_color = Color(1.0, 0.74, 0.34, alpha)
+		var base_color := Color(INK_MOTE_COLOR, alpha)
 		var pos := Vector2(float(p["x"]), float(p["y"]))
 		var r: float = float(p["size"])
 		var halo_color := Color(base_color.r, base_color.g, base_color.b, base_color.a * 0.30)
@@ -352,6 +339,8 @@ func _draw_logo_letter_sparkles(
 
 
 func _draw_gate_light_breath(view_size: Vector2) -> void:
+	if not MainMenuAmbientProjection.is_gate_light_enabled():
+		return
 	if logo_orb_effect_mask.is_empty():
 		return
 	var gate_rect := _logo_orb_effect_rect(view_size)
@@ -396,6 +385,8 @@ func _draw_gate_light_gradient_line(
 
 
 func _draw_logo_orb_effects(view_size: Vector2, center_x: float, tilt_x: float, sweep_curve: float) -> void:
+	if not MainMenuAmbientProjection.is_gate_light_enabled():
+		return
 	if logo_orb_effect_mask.is_empty():
 		return
 	var orb_rect := _logo_orb_effect_rect(view_size)
@@ -586,7 +577,7 @@ func _has_logo_letter_mask() -> bool:
 
 
 func _has_logo_orb_effect_mask() -> bool:
-	return not logo_orb_effect_mask.is_empty()
+	return MainMenuAmbientProjection.is_gate_light_enabled() and not logo_orb_effect_mask.is_empty()
 
 
 func _max3(a: float, b: float, c: float) -> float:
@@ -628,19 +619,12 @@ func _draw_sky_lights(view_size: Vector2) -> void:
 		var phase: float = float(light["phase"])
 		var t: float = elapsed_time * TAU / period + phase
 		var raw_pulse: float = (sin(t) + 1.0) * 0.5
-		# Cubic shaping -- mostly dim, with occasional spirit-light peaks.
+		# Keep the existing cadence, now a sparse ink fleck on bright paper.
 		var pulse: float = raw_pulse * raw_pulse * raw_pulse
 		var alpha: float = SKY_LIGHT_BASE_ALPHA * pulse
 		if alpha < 0.02:
 			continue
-		var color: Color
-		var kind: int = int(light["color_kind"])
-		if kind == 0:
-			color = Color(1.0, 0.78, 0.42, alpha)  # warm spirit ember
-		elif kind == 1:
-			color = Color(0.62, 0.86, 1.0, alpha)  # blue-white spirit mote
-		else:
-			color = Color(0.96, 0.98, 1.0, alpha)  # white
+		var color := Color(INK_MOTE_COLOR, alpha)
 		var r: float = float(light["size"])
 		var halo := Color(color.r, color.g, color.b, color.a * 0.30)
 		var pos := Vector2(x, y)

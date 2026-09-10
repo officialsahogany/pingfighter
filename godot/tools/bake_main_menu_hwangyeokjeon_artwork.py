@@ -13,7 +13,7 @@ CANVAS_SIZE = (1920, 1080)
 TITLE_TEXT = "환격전"
 TITLE_SEAL_TEXT = "幻擊戰"
 SEED = 0x4857414E
-POLISH_ROUND = "R8.1"
+POLISH_ROUND = "MI-C+MI-D"
 TITLE_STYLE = "ink_gold_hybrid_v4"
 TITLE_SEAL_STYLE = "red_brown_plaque"
 TITLE_SCALE = 0.82
@@ -24,16 +24,19 @@ TITLE_FONT_SIZE = 200
 TITLE_POSITIONS = [(700, 34, -4.0), (878, 18, 1.6), (1054, 34, -2.6)]
 FOG_EDGE_MAX_ALPHA = 30
 FOG_LOWER_GATE_MAX_ALPHA = 26
-MOOD_REFERENCE = "docs/references/main_menu_hwangyeokjeon_gate_mockup_v2.png"
+MOOD_REFERENCE = "docs/art_candidates/main_menu_ink_plate/references/hwangyeokjeon_ink_cloud_user_source_2048.jpg"
+PLATE_PAPER_SOURCE = "docs/art_candidates/main_menu_ink_plate/candidate/mi_b_v3/plate_paper_1920x1080.png"
+PLATE_INK_SOURCE = "docs/art_candidates/main_menu_ink_plate/candidate/mi_b_v3/plate_distant_ink_1920x1080.png"
+INK_CLOUD_SOURCE = "docs/art_candidates/main_menu_ink_plate/candidate/ink_cloud_motif_alpha_2048.png"
+INK_CLOUD_SOURCE_BBOX = (343, 777, 1686, 1398)
+INK_CLOUD_TARGET_RECT = (460, 399, 1000, 462)
 TITLE_SOURCE = "docs/references/main_menu_hwangyeokjeon_lockup_hybrid_v4_alpha.png"
 TITLE_TARGET_BOX = (688, 58, 1232, 284)
 ENVIRONMENT_LAYERS = [
-    "lower_fog_sea",
-    "side_cloud_walls",
-    "behind_roof_cloud_wall",
-    "warm_lantern_light_pools",
-    "distant_temple_silhouettes",
-    "right_mountain_peak",
+    "hanji_paper_fibers",
+    "distant_ink_mountains",
+    "lower_ink_mist",
+    "authored_auspicious_ink_cloud",
 ]
 FRAME_INSET_PX = 18
 FRAME_LINE_WIDTH_PX = 2
@@ -241,14 +244,14 @@ def _build_fog_alpha(kind: str) -> Image.Image:
             x_norm = x / max(width - 1, 1)
             if kind == "left":
                 side = _smoothstep01((0.66 - x_norm) / 0.66)
-                vertical = _smoothstep01((y_norm - 0.24) / 0.46) * (1.0 - _smoothstep01((y_norm - 0.91) / 0.09))
+                vertical = _smoothstep01((y_norm - 0.62) / 0.26) * (1.0 - _smoothstep01((y_norm - 0.96) / 0.04))
                 shape = side * vertical
             elif kind == "right":
                 side = _smoothstep01((x_norm - 0.34) / 0.66)
-                vertical = _smoothstep01((y_norm - 0.27) / 0.43) * (1.0 - _smoothstep01((y_norm - 0.92) / 0.08))
+                vertical = _smoothstep01((y_norm - 0.64) / 0.24) * (1.0 - _smoothstep01((y_norm - 0.96) / 0.04))
                 shape = side * vertical
             else:
-                vertical = _smoothstep01((y_norm - 0.61) / 0.34)
+                vertical = _smoothstep01((y_norm - 0.76) / 0.24)
                 center_soften = 0.76 + 0.24 * abs(x_norm - 0.5) * 2.0
                 shape = vertical * center_soften
             spatial_pixels.append(round(255 * max(0.0, min(1.0, shape))))
@@ -263,9 +266,9 @@ def _build_fog_alpha(kind: str) -> Image.Image:
 
 def _build_moving_fog_layer(kind: str) -> Image.Image:
     color = {
-        "left": (139, 159, 174),
-        "right": (132, 154, 170),
-        "lower": (153, 170, 180),
+        "left": (46, 48, 50),
+        "right": (49, 51, 53),
+        "lower": (52, 53, 54),
     }[kind]
     layer = Image.new("RGBA", FOG_TEXTURE_SIZE, (*color, 0))
     layer.putalpha(_build_fog_alpha(kind))
@@ -323,11 +326,27 @@ def _prepare_plate(plate: Image.Image) -> Image.Image:
     return plate.convert("RGBA").resize(CANVAS_SIZE, Image.Resampling.LANCZOS)
 
 
-def _save_artwork(plate_path: Path, output_dir: Path) -> None:
-    plate = Image.open(plate_path).convert("RGBA")
+def _compose_ink_plate(paper_path: Path, distant_ink_path: Path, motif_path: Path) -> Image.Image:
+    paper = Image.open(paper_path).convert("RGBA")
+    distant_ink = Image.open(distant_ink_path).convert("RGBA")
+    motif = Image.open(motif_path).convert("RGBA")
+    if paper.size != CANVAS_SIZE or distant_ink.size != CANVAS_SIZE:
+        raise ValueError("Approved MI-B v3 layers must both be exactly 1920x1080")
+    if motif.size != (2048, 2048) or motif.getchannel("A").getbbox() != INK_CLOUD_SOURCE_BBOX:
+        raise ValueError("Authored cloud alpha/crop differs from the approved MI-A source")
+    x, y, width, height = INK_CLOUD_TARGET_RECT
+    fitted = motif.crop(INK_CLOUD_SOURCE_BBOX).resize((width, height), Image.Resampling.LANCZOS)
+    plate = Image.alpha_composite(paper, distant_ink)
+    plate.alpha_composite(fitted, (x, y))
+    # MI-C: the approved paper/ink recipe is the base. The legacy R6 additive
+    # fog pass must not touch it; MI-D moving ink mist is a separate layer.
+    return plate
+
+
+def _save_artwork(plate_path: Path, distant_ink_path: Path, motif_path: Path, output_dir: Path) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    base = _prepare_plate(plate)
+    base = _compose_ink_plate(plate_path, distant_ink_path, motif_path)
     title_layer, title_font = _build_title_layer()
     banner_layer = Image.new("RGBA", CANVAS_SIZE, (0, 0, 0, 0))
     frame_layer = _build_gold_frame_layer()
@@ -358,7 +377,7 @@ def _save_artwork(plate_path: Path, output_dir: Path) -> None:
         plate_source = str(plate_path)
 
     manifest = {
-        "schema_version": 7,
+        "schema_version": 8,
         "polish_round": POLISH_ROUND,
         "title_style": TITLE_STYLE,
         "title_seal_style": TITLE_SEAL_STYLE,
@@ -369,6 +388,7 @@ def _save_artwork(plate_path: Path, output_dir: Path) -> None:
         "title_source_sha256": _sha256(_repo_root() / TITLE_SOURCE),
         "title_target_box": list(TITLE_TARGET_BOX),
         "mood_reference": MOOD_REFERENCE,
+        "mood_reference_sha256": _sha256(_repo_root() / MOOD_REFERENCE),
         "environment_layers": ENVIRONMENT_LAYERS,
         "gold_frame": {
             "inset_px": FRAME_INSET_PX,
@@ -378,6 +398,20 @@ def _save_artwork(plate_path: Path, output_dir: Path) -> None:
         "canvas_size": list(CANVAS_SIZE),
         "plate_source": plate_source,
         "plate_sha256": _sha256(plate_path),
+        "plate_layers": [
+            {"id": "paper", "source": plate_source, "sha256": _sha256(plate_path)},
+            {"id": "distant_ink", "source": distant_ink_path.relative_to(_repo_root()).as_posix(), "sha256": _sha256(distant_ink_path)},
+        ],
+        "ink_cloud": {
+            "source": motif_path.relative_to(_repo_root()).as_posix(),
+            "sha256": _sha256(motif_path),
+            "source_bbox": list(INK_CLOUD_SOURCE_BBOX),
+            "target_rect": list(INK_CLOUD_TARGET_RECT),
+            "resample": "lanczos",
+        },
+        "composition_order": ["paper", "distant_ink", "ink_cloud", "gold_frame", "title"],
+        "static_fog_pass": "disabled_for_hanji",
+        "moving_fog_style": "lower_ink_wash",
         "banner_text_mode": "none",
         "runtime_banner_layer": False,
         "font_primary": title_font,
@@ -385,7 +419,7 @@ def _save_artwork(plate_path: Path, output_dir: Path) -> None:
         "title": TITLE_TEXT,
         "title_seal": TITLE_SEAL_TEXT,
         "banner_surface_integration": {
-            "method": "blank_original_plate",
+            "method": "approved_hanji_ink_composite",
             "lettering": False,
             "stamp": False,
         },
@@ -415,15 +449,17 @@ def main() -> None:
     parser.add_argument(
         "--plate",
         type=Path,
-        default=root / "docs" / "references" / "main_menu_hwangyeokjeon_gate_plate_r7_v3_imagegen_source_1672.png",
+        default=root / PLATE_PAPER_SOURCE,
     )
+    parser.add_argument("--distant-ink", type=Path, default=root / PLATE_INK_SOURCE)
+    parser.add_argument("--motif", type=Path, default=root / INK_CLOUD_SOURCE)
     parser.add_argument(
         "--output-dir",
         type=Path,
         default=root / "godot" / "assets" / "ui" / "main_menu",
     )
     args = parser.parse_args()
-    _save_artwork(args.plate.resolve(), args.output_dir.resolve())
+    _save_artwork(args.plate.resolve(), args.distant_ink.resolve(), args.motif.resolve(), args.output_dir.resolve())
 
 
 if __name__ == "__main__":

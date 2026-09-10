@@ -36,6 +36,10 @@ func _run() -> void:
 	_expect(ambient.vignette_texture != null, "ambient should prebuild its vignette before drawing")
 	_expect(not ambient.logo_letter_mask.is_empty(), "ambient should prebuild the logo-letter glint mask")
 	_expect(not ambient.logo_orb_effect_mask.is_empty(), "ambient should prebuild the logo-orb effect mask")
+	_expect(ambient.logo_orb_effect_mask.count(1) == 0, "hanji runtime must consume a disabled gate-seam mask")
+	_expect(MainMenuAmbient.COLOR_DRIFT_ALPHA <= 0.012, "ink drift must preserve the bright paper field")
+	_expect(is_equal_approx(MainMenuAmbient.VIGNETTE_BASE_STRENGTH, 0.055), "paper edge uses the accepted gentle sepia strength")
+	_expect(MainMenuAmbient.INK_MOTE_COLOR.r < 0.25 and MainMenuAmbient.INK_MOTE_COLOR.b < 0.25, "sky flecks and rising motes must use ink instead of white light")
 
 	var display_name := DisplayServer.get_name().to_lower()
 	if display_name.find("headless") >= 0:

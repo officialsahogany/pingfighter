@@ -1,0 +1,103 @@
+{
+  "status": "MI-B candidate pixel checks PASS; not a runtime render signoff",
+  "paper_source_size": [
+    1672,
+    941
+  ],
+  "ink_source_size": [
+    1672,
+    941
+  ],
+  "ink_source_crop_exclusive": [
+    0,
+    680,
+    1672,
+    941
+  ],
+  "ink_export_band_size": [
+    1920,
+    255
+  ],
+  "ink_export_band_origin": [
+    0,
+    825
+  ],
+  "paper_luma_input_range": [
+    217.0,
+    253.0
+  ],
+  "paper_rgb_min": [
+    242,
+    237,
+    225
+  ],
+  "paper_rgb_max": [
+    250,
+    246,
+    236
+  ],
+  "paper_title_rgb_std": [
+    0.4828,
+    0.4221,
+    0.6027
+  ],
+  "paper_central_rgb_std": [
+    0.4902,
+    0.4349,
+    0.6122
+  ],
+  "ink_rgb": [
+    50,
+    50,
+    50
+  ],
+  "ink_alpha_levels": 90,
+  "ink_max_alpha": 89,
+  "ink_max_opacity": 0.34901960784313724,
+  "ink_alpha_bbox_exclusive": [
+    0,
+    839,
+    1920,
+    1080
+  ],
+  "ink_title_nonzero_alpha": 0,
+  "ink_central_nonzero_alpha": 0,
+  "ink_above_y811_nonzero_alpha": 0,
+  "composite_matches_paper_in_reserved_regions": true,
+  "rejected_checkerboard_countercheck": [
+    "Requires actual RGBA; painted checkerboard/RGB is not transparency."
+  ],
+  "in_memory_central_intrusion_countercheck": [
+    "Ink enters reserved upper/title/central area"
+  ],
+  "assets": {
+    "plate_paper_1920x1080.png": {
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "sha256": "7ee9568f4a191ac68782b837856955026a626fdcec84bf29e7693faf7e6e057e"
+    },
+    "plate_distant_ink_1920x1080.png": {
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGBA",
+      "sha256": "8a246e163eaaa867aa8bda673fc02cd40931f59c4f15597413e0b52884eed42f"
+    },
+    "plate_composite_preview_1920x1080.png": {
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "sha256": "64db6ea1e7f36c886f6c8e6bf9aeb2d45f4ce1ee4d1de14b716e0cb3bcf3d627"
+    }
+  },
+  "source_sha256": {
+    "plate_paper_imagegen_v2_1672x941.png": "d19fc416ecd83c0f2135eb5a6dc1fddc7182608f9a939702c671b8b7200b9696",
+    "plate_distant_ink_imagegen_v1_1672x941.png": "19c08394ad340733baf7be3bade2f217b79defe7e5c5ffc85462babfa128cceb"
+  }
+}

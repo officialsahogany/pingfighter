@@ -40,6 +40,10 @@ func _run() -> void:
 	root.add_child(boot)
 	current_scene = boot
 	boot.set_process(false)
+	boot.set_process_input(false)
+	# This automatic recording observes boot and one full menu ambient cycle.
+	# Keep incidental desktop input from leaving the scene under observation.
+	root.gui_disable_input = true
 	root.mode = Window.MODE_WINDOWED
 	root.borderless = true
 	root.size = Vector2i(1920, 1080)
@@ -57,6 +61,7 @@ func _run() -> void:
 	recording_started_usec = Time.get_ticks_usec()
 	boot.set_process(true)
 	await scene_changed
+	current_scene.set_process_input(false)
 	var reveal := current_scene.get_node("RevealLayer")
 	after = reveal.first_frame_debug
 	_expect(not before.is_empty() and not after.is_empty(), "both sides of production seam must be observed")
@@ -70,7 +75,7 @@ func _run() -> void:
 	var duration := 4.0 if measure_only or OS.get_environment("MT_A_QUICK_CAPTURE") == "1" else 64.0
 	while float(Time.get_ticks_usec() - menu_started_usec) / 1000000.0 < duration:
 		await process_frame
-	_expect(not reveal.is_reveal_active(), "reveal must complete in live play")
+	_expect(is_instance_valid(reveal) and not reveal.is_reveal_active(), "observed menu reveal must remain valid and complete in live play")
 	_expect(_count_hosts(root) == 0, "live reveal completion must release host")
 	if not measure_only:
 		_capture("menu_ambient_cycle.png")

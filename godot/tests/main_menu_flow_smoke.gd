@@ -114,8 +114,8 @@ func _run() -> void:
 			)
 		if ambient.has_method("_has_logo_orb_effect_mask"):
 			_expect(
-				bool(ambient.call("_has_logo_orb_effect_mask")),
-				"main menu ambient should build a masked gate-seam light area"
+				not bool(ambient.call("_has_logo_orb_effect_mask")),
+				"hanji menu must keep the retired gate-seam effect disabled"
 			)
 		_expect(
 			ambient.get_node_or_null("LogoLetterGlint") == null,
@@ -132,12 +132,12 @@ func _run() -> void:
 			)
 		if ambient.has_method("_is_logo_orb_effect_source_pixel"):
 			_expect(
-				bool(ambient.call("_is_logo_orb_effect_source_pixel", Vector2(960.0, 650.0))),
-				"main menu ambient should include the gate's blue-white seam core"
+				not bool(ambient.call("_is_logo_orb_effect_source_pixel", Vector2(960.0, 650.0))),
+				"hanji menu must not emit the former blue-white seam core"
 			)
 			_expect(
-				bool(ambient.call("_is_logo_orb_effect_source_pixel", Vector2(940.0, 650.0))),
-				"main menu ambient should include the gate seam's surrounding cyan light"
+				not bool(ambient.call("_is_logo_orb_effect_source_pixel", Vector2(940.0, 650.0))),
+				"hanji menu must not emit the former cyan seam aura"
 			)
 	var bgm_player := menu.get("main_menu_bgm_player") as AudioStreamPlayer
 	_expect(bgm_player != null, "main menu should create a BGM player")

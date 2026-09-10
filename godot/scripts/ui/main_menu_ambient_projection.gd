@@ -2,8 +2,9 @@ extends RefCounted
 
 const BACKGROUND_SOURCE_SIZE := Vector2(1920.0, 1080.0)
 const LOGO_GLINT_SOURCE_RECT := Rect2(Vector2(670.0, 40.0), Vector2(580.0, 265.0))
-# Legacy "orb" API names remain as compatibility facades, but this region now
-# owns the gate's vertical blue-white spirit-light seam and gwimyeon pulse.
+# Legacy orb geometry remains a compatibility facade. The approved hanji plate
+# has no luminous gate seam: both classification and rendering default off.
+const GATE_LIGHT_ENABLED := false
 const LOGO_ORB_EFFECT_SOURCE_RECT := Rect2(Vector2(850.0, 300.0), Vector2(220.0, 780.0))
 const LOGO_ORB_SOURCE_CENTER := Vector2(960.0, 650.0)
 const LOGO_LETTER_MASK_RECT := Rect2i(670, 40, 580, 265)
@@ -163,6 +164,8 @@ static func is_logo_letter_color(logo_color: Color, base_color: Color) -> bool:
 
 
 static func is_logo_orb_effect_color(logo_color: Color, base_color: Color, source_pos: Vector2) -> bool:
+	if not is_gate_light_enabled():
+		return false
 	var source_color := base_color if base_color.a > 0.0 else logo_color
 	var luma := source_color.r * 0.2126 + source_color.g * 0.7152 + source_color.b * 0.0722
 	var chroma := _max3(source_color.r, source_color.g, source_color.b) - _min3(source_color.r, source_color.g, source_color.b)
@@ -178,6 +181,10 @@ static func is_logo_orb_effect_color(logo_color: Color, base_color: Color, sourc
 	var cyan_core := center_distance_x <= 32.0 and luma >= 0.24 and cyan_bias >= 0.035
 	var cyan_aura := center_distance_x <= 105.0 and luma >= 0.16 and cyan_bias >= 0.085
 	return bright_neutral_core or cyan_core or cyan_aura
+
+
+static func is_gate_light_enabled() -> bool:
+	return GATE_LIGHT_ENABLED
 
 
 static func gate_light_vertical_weight(source_y: float) -> float:

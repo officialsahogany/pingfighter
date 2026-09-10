@@ -1,0 +1,29 @@
+{
+  "tool": "built-in image_gen",
+  "items": [
+    {
+      "id": "paper_v1",
+      "prompt": "Create exactly ONE full-bleed landscape 16:9 raster background asset for the Korean fantasy game 환격전. Asset: plate_paper, pure traditional Korean hanji paper ONLY, with no objects or illustration. Final composition intended for 1920x1080. Flat orthographic close-up of one continuous sheet, filling the entire frame, no paper edge. Cream ivory paper exclusively within #F2EDE1 to #FAF6EC, extremely subtle organic mulberry fibers, fine handmade hanji texture, not canvas weave. Low contrast, soft even light, quiet, clean and luminous. Keep the title rectangle at x688..1232 y58..284 and the whole central horizontal band y480..810 visually empty, only faint paper texture. No mountains in this paper layer. No ink, no brushstrokes, no fake broad smooth brush marks, no cloud motif, no calligraphy, no writing, no text, no logo, no gold, no metallic foil, no border, no vignette, no stains, no figures, no frame, no checkerboard. The image must be an unadorned subtle ivory hanji texture with generous negative space everywhere. Generate at 1920x1080 if possible.",
+      "source": "plate_paper_imagegen_v1_1672x941.png",
+      "decision": "Superseded: fibers too contrasty."
+    },
+    {
+      "id": "distant_ink_v1",
+      "prompt": "Create exactly ONE landscape 16:9 transparent PNG illustration layer, intended for a 1920x1080 Korean fantasy game main menu. Asset name plate_distant_ink. ONLY distant faint traditional Korean ink-wash mountain silhouettes and a soft ink mist band at the very bottom, with actual transparent background alpha. No paper layer. Composition in target pixels: EVERY pixel from y=0 through y=810 is fully transparent, including title rectangle (688,58)-(1232,284), and the entire central band y480..810. All visible mountain silhouettes must sit below y820, within the bottom quarter of the image, blending down into an airy ink mist band at y1010..1079. Low rounded and softly irregular distant mountain ridges, subtle natural ink wash granulation, delicately bleeding edges, light atmospheric overlapping silhouettes, quiet and spacious. Faint diluted neutral charcoal ink ONLY, pigment #1A1A1A through #4A4A4A at 20-35% alpha opacity, feathering into 0% transparency at boundaries. This is an isolated softly translucent layer to composite over ivory hanji later. Truly transparent empty upper 75% and center; do not paint gray or white or checkerboard there. NO white paint, no opaque gray background, no paper texture, no calligraphy, no lettering, no logos, no text, no gold, no blue or colored ink, no bold brush strokes, no broad smooth fake brush swashes, no central spiral or cloud motif, no characters, no buildings, no trees, no birds, no sun, no borders. The center is reserved for a separately supplied user's authentic ink cloud drawing and must remain entirely empty. Generate at 1920x1080 if possible.",
+      "source": "plate_distant_ink_imagegen_v1_1672x941.png",
+      "decision": "Selected genuine RGBA source; exact palette, opacity, and layout export normalization is recorded in prepare_mi_b.py."
+    },
+    {
+      "id": "distant_ink_edit_v2",
+      "prompt": "Edit this exact isolated mountain layer. Preserve the same low mountain arrangement and wide 16:9 canvas. Change ONLY pigment and opacity: all visible pigment must be DARK NEUTRAL CHARCOAL (#323232), using actual low ALPHA to make it faint. Set the entire mountain artwork to 20-35% alpha, feathering to zero at its edges, with no pixel above 35% alpha. Do NOT imitate translucency with pale gray or white opaque paint. Remove all white/light gray/brown paint; the mist is also charcoal pigment at 5-15% alpha, NEVER white fog. Every mountain and mist pixel is translucent dark ink, allowing ivory paper beneath to show through. Leave the entire upper 76% absolutely empty transparent alpha 0, no stray dots, no painted background, no checkerboard. All art stays within the lowest 24% of the frame. No crop of canvas. No other additions, no text, no gold, no brush swashes. Genuine transparent PNG output. Intended 1920x1080.",
+      "source": "plate_distant_ink_imagegen_v2_rejected_checkerboard.png",
+      "decision": "REJECTED: RGB image contains painted checkerboard instead of alpha."
+    },
+    {
+      "id": "paper_edit_v2",
+      "prompt": "Edit this paper texture ONLY by reducing the texture contrast substantially and neutralizing any yellow/brown fibers. Preserve flat full-frame fine handmade Korean hanji texture and 16:9 canvas. Make it an almost-uniform luminous cream ivory paper, every tone confined to the narrow palette #F2EDE1 through #FAF6EC (RGB 242..250, 237..246, 225..236). The darkest fibers are only #F2EDE1, the lightest paper #FAF6EC. No darker brown or gold specks. Barely perceptible subtle fine fibers, very low contrast. Clean empty title and central area. No stains, no wrinkles, no vignette, no objects, no mountains, no ink, no brush marks, no lettering, no gold, no border. This is only the blank paper background plate. 1920x1080 target.",
+      "source": "plate_paper_imagegen_v2_1672x941.png",
+      "decision": "Selected lower contrast hanji source; exact constrained cream palette export recorded in prepare_mi_b.py."
+    }
+  ]
+}

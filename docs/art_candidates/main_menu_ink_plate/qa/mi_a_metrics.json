@@ -1,0 +1,26 @@
+{
+  "source_sha256": "f336dd800c3ae007bd731be3e7a41fc8dcc2e228b44e6bcbd52045f59d87b603",
+  "size": [
+    2048,
+    2048
+  ],
+  "mode": "RGBA",
+  "alpha_bbox_exclusive": [
+    343,
+    777,
+    1686,
+    1398
+  ],
+  "alpha_levels": 246,
+  "partially_transparent_pixels": 187157,
+  "confident_ink_components_8_connected": 42,
+  "confident_ink_pixels": 159248,
+  "lost_confident_ink_pixels": 0,
+  "nonzero_alpha_canvas_border": 0,
+  "rgb_everywhere": [
+    26,
+    26,
+    26
+  ],
+  "note": "Component count is a source-derived preservation check, not semantic proof for every faint mark; inspect detail board. No crop or connected-component size rejection."
+}

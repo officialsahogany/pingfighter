@@ -23,6 +23,7 @@ func _init() -> void:
 	data.source_image_size = logo_image.get_size()
 	data.letter_mask_rect = MainMenuAmbientProjection.LOGO_LETTER_MASK_RECT
 	data.orb_mask_rect = MainMenuAmbientProjection.LOGO_ORB_MASK_RECT
+	data.gate_light_enabled = MainMenuAmbientProjection.is_gate_light_enabled()
 	data.letter_mask = _build_letter_mask(title_image, data.letter_mask_rect)
 	data.orb_mask = _build_orb_mask(base_image, data.orb_mask_rect)
 	if not data.is_valid_for(data.letter_mask_rect, data.orb_mask_rect):

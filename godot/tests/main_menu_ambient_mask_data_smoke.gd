@@ -30,7 +30,44 @@ func _verify_baked_resource() -> void:
 	_expect(BakedMaskData.letter_mask.size() == 153700, "R7.1 title mask should retain its measured 580x265 pixels")
 	_expect(BakedMaskData.orb_mask.size() == 171600, "gate-seam mask should retain 220x780 pixels")
 	_expect(BakedMaskData.letter_mask.count(1) == 49623, "R7.1 title mask should preserve the accepted hybrid brush-gold alpha-pixel set")
-	_expect(BakedMaskData.orb_mask.count(1) == 30428, "R7 gate-seam mask should preserve the accepted v3-plate cyan-light pixel set")
+	_verify_no_orb_column()
+	_expect(not BakedMaskData.gate_light_enabled, "hanji mask must record the retired gate as disabled")
+	_expect(BakedMaskData.orb_mask.count(1) == 0, "hanji has no emissive seam: the baked orb mask must be entirely off")
+
+
+func _verify_no_orb_column() -> void:
+	# Measure vertical shape, not population. A bright paper regression can
+	# increase the pixel count while creating a 36px-wide luminous column.
+	var rect := BakedMaskData.orb_mask_rect
+	var min_x := rect.size.x
+	var max_x := -1
+	var min_y := rect.size.y
+	var max_y := -1
+	var longest_run := 0
+	for x in rect.size.x:
+		var run := 0
+		for y in rect.size.y:
+			if BakedMaskData.orb_mask[y * rect.size.x + x] != 0:
+				min_x = mini(min_x, x)
+				max_x = maxi(max_x, x)
+				min_y = mini(min_y, y)
+				max_y = maxi(max_y, y)
+				run += 1
+				longest_run = maxi(longest_run, run)
+			else:
+				run = 0
+	var extent := Vector2i(maxi(0, max_x - min_x + 1), maxi(0, max_y - min_y + 1))
+	print("MI-D orb shape: extent=%s longest_vertical_run=%d" % [extent, longest_run])
+	var preview_dir := OS.get_environment("MI_CD_MASK_QA_DIR")
+	if not preview_dir.is_empty():
+		DirAccess.make_dir_recursive_absolute(preview_dir)
+		var preview := Image.create(rect.size.x, rect.size.y, false, Image.FORMAT_RGB8)
+		for y in rect.size.y:
+			for x in rect.size.x:
+				preview.set_pixel(x, y, Color.WHITE if BakedMaskData.orb_mask[y * rect.size.x + x] != 0 else Color.BLACK)
+		_expect(preview.save_png(preview_dir.path_join("orb_mask.png")) == OK, "actual baked orb mask preview must save")
+	_expect(longest_run < 180, "orb shape must not contain a tall connected vertical column")
+	_expect(not (extent.y >= 390 and extent.x <= 64 and extent.x > 0), "orb shape must not span the paper as a narrow pillar")
 
 
 func _verify_runtime_has_no_image_scan() -> void:

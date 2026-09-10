@@ -30,6 +30,8 @@ func _verify_baked_texture() -> void:
 		return
 	var center_alpha := image.get_pixel(128, 128).a
 	var corner_alpha := image.get_pixel(0, 0).a
+	var corner_color := image.get_pixel(0, 0)
+	_expect(absf(corner_color.r - 0.55) < 0.005 and absf(corner_color.g - 0.47) < 0.005 and absf(corner_color.b - 0.35) < 0.005, "paper-edge vignette must bake the approved light sepia, never pure black")
 	_expect(center_alpha <= 1.0 / 255.0, "vignette center should remain transparent")
 	_expect(corner_alpha >= 0.98, "vignette corners should remain opaque before draw modulation")
 	_expect(is_equal_approx(image.get_pixel(0, 0).a, image.get_pixel(255, 255).a), "vignette should remain diagonally symmetric")

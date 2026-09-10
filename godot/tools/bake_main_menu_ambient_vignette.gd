@@ -3,6 +3,7 @@ extends SceneTree
 const OUTPUT_PATH := "res://assets/ui/main_menu/main_menu_ambient_vignette.res"
 const TEXTURE_SIZE := 256
 const FALLOFF_START := 0.45
+const PAPER_EDGE_TINT := Color(0.55, 0.47, 0.35)
 
 
 func _init() -> void:
@@ -30,7 +31,7 @@ func _build_vignette_image() -> Image:
 			var distance := sqrt(dx * dx + dy * dy) / max_dist
 			var amount := clampf((distance - FALLOFF_START) / (1.0 - FALLOFF_START), 0.0, 1.0)
 			amount = amount * amount * (3.0 - 2.0 * amount)
-			image.set_pixel(x, y, Color(0.0, 0.0, 0.0, amount))
+			image.set_pixel(x, y, Color(PAPER_EDGE_TINT, amount))
 	return image
 
 

@@ -68,7 +68,10 @@ func _verify_mask_classification() -> void:
 	_expect(not MainMenuAmbientProjection.is_logo_letter_color(Color(0.1, 0.1, 0.1), Color.BLACK), "dark changed pixel should fail the lettering luma gate")
 	_expect(not MainMenuAmbientProjection.is_logo_letter_color(Color(1.0, 1.0, 0.0), Color.BLACK), "high-chroma pixel should fail the lettering neutrality gate")
 	var spirit_cyan := Color(0.28, 0.52, 0.68, 1.0)
-	_expect(MainMenuAmbientProjection.is_logo_orb_effect_color(spirit_cyan, spirit_cyan, MainMenuAmbientProjection.LOGO_ORB_SOURCE_CENTER), "cyan gate-seam core pixel should classify")
+	_expect(not MainMenuAmbientProjection.is_gate_light_enabled(), "hanji has no gate seam: the production default must be off")
+	_expect(not MainMenuAmbientProjection.is_logo_orb_effect_color(spirit_cyan, spirit_cyan, MainMenuAmbientProjection.LOGO_ORB_SOURCE_CENTER), "retired cyan seam must not classify on the ink plate")
+	for y in range(300, 1080, 13):
+		_expect(not MainMenuAmbientProjection.is_logo_orb_effect_color(Color.WHITE, Color.WHITE, Vector2(960, y)), "white paper must never classify as a vertical orb column")
 	_expect(not MainMenuAmbientProjection.is_logo_orb_effect_color(spirit_cyan, spirit_cyan, Vector2(1200.0, 650.0)), "cyan pixel outside the gate-seam region should fail the position gate")
 
 
