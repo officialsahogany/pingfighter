@@ -1,5 +1,7 @@
 extends Control
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # 상승무공 「잔향」(reverb) 분리형 FX 호스트.
 #
 # 잔향은 초식이 남긴 소리의 여운이다. 한미량이 달릴 때 뒤에 남는 것은 선이

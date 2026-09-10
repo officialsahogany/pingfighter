@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # Particle layer (piece 3 of the Smasher Drive cut-in 3-piece modular VFX).
 # GPUParticles2D-only node, rendered IN FRONT of the immediate-mode portrait as a
 # rising cyan drive-energy sparkle. The backplate (piece 1) and arc (piece 2) are drawn

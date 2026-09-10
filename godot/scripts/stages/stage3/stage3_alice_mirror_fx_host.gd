@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # 옥토선자 경화수월(鏡花水月) 절차 FX 호스트.
 #
 # 피드백22 CC 재설계(2026-09-04). 절차 베이크 조각(ImageTexture) + 전용 .gdshader

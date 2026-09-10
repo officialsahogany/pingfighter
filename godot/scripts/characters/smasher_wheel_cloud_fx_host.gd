@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 
 const CLOUD_TEXTURE_PATH := "res://assets/sprites/skills/smasher_wheel_vfx/pungun_cloud_puff.png"

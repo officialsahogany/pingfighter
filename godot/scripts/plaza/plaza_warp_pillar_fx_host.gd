@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 const ImpactFlareTextureCache := preload("res://scripts/effects/impact_flare_texture_cache.gd")
 const ImpactShockwaveTextureCache := preload("res://scripts/effects/impact_shockwave_texture_cache.gd")
 const WritheEmberMaterial := preload("res://scripts/effects/writhe_ember_material.gd")

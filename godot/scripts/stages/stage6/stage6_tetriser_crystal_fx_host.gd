@@ -1,5 +1,7 @@
 extends Control
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # Stage 6 테트리서 크리스탈 실드 FX 호스트.
 #
 # 기존 즉시모드 경로는 블록 하나당 `draw_rect` 네 개(글로우/본체/하이라이트/

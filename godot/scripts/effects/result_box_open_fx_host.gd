@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # Modular VFX host for the stage-clear result screen's reward boxes.
 #
 # Mirrors the chaos-spear / meditation FX host pattern: each visible piece

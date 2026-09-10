@@ -1,6 +1,8 @@
 @tool
 extends Control
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const CharacterSelectVfxMaterial := preload("res://scripts/ui/character_select_vfx_material.gd")
 

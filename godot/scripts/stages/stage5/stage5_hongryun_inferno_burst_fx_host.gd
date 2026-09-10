@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
 
 # 홍련폭염 trail이 플레이어 또는 safety timeout에 도달했을 때 한 번 발동하는

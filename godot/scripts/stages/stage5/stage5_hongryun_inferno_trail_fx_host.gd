@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # 홍련폭염 trail phase(phase 2) head VFX 호스트.
 # Charge phase의 모듈러 VFX 패턴을 trail head에 적용 — head sprite + dragon
 # scale ring + inward ember particles의 3-layer(겹 수 유지)를 가장 최근 점에

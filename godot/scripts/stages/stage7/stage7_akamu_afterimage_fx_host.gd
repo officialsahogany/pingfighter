@@ -1,5 +1,7 @@
 extends "res://scripts/core/battle_field_fx_host.gd"
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # Stage 7 아카무 잔상 / 홀로그램 / 초고속 FX 호스트 (배치 V3).
 #
 # 이전 상태: `stage7_akamu_playfield_renderer.gd` 가 세 채널을 전부 절차

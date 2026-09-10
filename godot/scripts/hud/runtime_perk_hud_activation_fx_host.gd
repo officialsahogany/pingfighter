@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 const ACTIVATION_SHADER := preload(
 	"res://shaders/runtime_perk_hud_activation_aura.gdshader"
 )

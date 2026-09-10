@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const FLAME_SHADER := preload(
 	"res://shaders/tower_reward_upgrade_success_flame.gdshader"

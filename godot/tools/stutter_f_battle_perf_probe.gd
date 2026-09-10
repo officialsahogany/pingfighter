@@ -166,6 +166,10 @@ const DEBUG_PROBE_MODULE_KEYS := [
 ]
 
 var _mode := "item"
+var _m3_arm := ""
+var _m3_source_log := ""
+var _m3_source_row_sha256 := ""
+var _m3_fixture: Object = null
 var _ember_rules_fixture := false
 var _item := "grenade"
 var _pet := "maribo"
@@ -215,6 +219,12 @@ func _run() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--mode="):
 			_mode = argument.trim_prefix("--mode=")
+		elif argument.begins_with("--m3-arm="):
+			_m3_arm = argument.trim_prefix("--m3-arm=")
+		elif argument.begins_with("--m3-source-log="):
+			_m3_source_log = argument.trim_prefix("--m3-source-log=")
+		elif argument.begins_with("--m3-source-row-sha256="):
+			_m3_source_row_sha256 = argument.trim_prefix("--m3-source-row-sha256=")
 		elif argument == "--ember-rules":
 			_ember_rules_fixture = true
 		elif argument.begins_with("--item="):
@@ -409,6 +419,27 @@ func _run() -> void:
 		_result["ember_rules_fixture"] = true
 		_result["ember_entry_rules"] = _registry.get_instance("match_score_state").get_snapshot()
 		_result["ember_rearm_count"] = 0
+	if not _m3_arm.is_empty():
+		if _mode != "steady" or _stage != 7:
+			_finish("M3 requires the S7 steady production path", false)
+			return
+		_m3_fixture = preload("res://tools/stutter_m3_loadout_fixture.gd").new()
+		if not _m3_fixture.install(_scene, _registry, _m3_arm, _m3_source_log, _m3_source_row_sha256):
+			_finish("M3 loadout injection rejected", false)
+			return
+		# These polls are confined to entry preparation, never measured ticks.
+		while not bool(_m3_fixture.guardian.prewarm_current_companion_runtime_step(_scene)):
+			if _timed_out():
+				_finish("M3 guardian prewarm timed out", false)
+				return
+			await process_frame
+		await _observe_seconds(3.0)
+		if OS.get_environment("STUTTER_M3_REVERSE_STOWED") == "1":
+			_m3_fixture.guardian.call("_set_guardian_stowed", true, _scene, _registry, true)
+			_result["m3_reverse_stowed"] = true
+		print("[M3-Loadout] ", JSON.stringify(_m3_fixture.result))
+		_m3_fixture.begin_observation()
+		_logger.reset_content_window()
 	# Pin a bounded diagnostic ring at an explicit battle boundary. Normal games
 	# retain the production 2048/trigger/post-trigger defaults.
 	if (not _canonical and not _samples_only) or _canonical_ring:
@@ -975,12 +1006,19 @@ func _measure_steady() -> void:
 		await process_frame
 	_result["duration_sec"] = _seconds
 	_result["serve_pulses"] = serve_pulses
+	if _m3_fixture != null:
+		var verified: bool = bool(_m3_fixture.finish(_scene, _registry))
+		if not verified:
+			_finish("M3 production loadout stability or companion uptime verification failed", false)
+			return
 	if not OS.get_environment("STUTTER_M1_DISPLAY_PROFILE").is_empty():
 		_result["m1_loadout_after_entries"] = _logger.loadout_entry_count
 		if _logger.loadout_entry_count != int(_result["m1_loadout_before"]["entries"]):
 			_finish("M1 loadout serialization entered measured steady frames", false)
 			return
 	_result["fixture"] = "smasher default loadout repeated serve; score reset before match end"
+	if _m3_fixture != null:
+		_result["fixture"] = "M3 %s: one-time canonical production loadout; default repeated serve and score rearm" % _m3_arm
 	if _canonical:
 		_result["measurement_end_usec"] = Time.get_ticks_usec()
 		print("[StutterF-CanonicalEnd] stage=%d" % _stage)
@@ -1069,6 +1107,8 @@ func _save_capture(file_name: String) -> Dictionary:
 func _finish(reason: String, accepted: bool) -> void:
 	_release_boot_input_guard()
 	EventTrace.detach()
+	if _m3_fixture != null:
+		_result["m3_fixture"] = _m3_fixture.result
 	for keycode: int in _keys:
 		var released := InputEventKey.new()
 		released.keycode = keycode

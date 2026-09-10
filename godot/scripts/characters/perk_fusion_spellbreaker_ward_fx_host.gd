@@ -1,5 +1,7 @@
 extends Control
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # 파법호신결 결계 마법진 분리형 FX 호스트.
 #
 # 즉시모드(perk_fusion_spellbreaker_guard_state.draw)가 굽힌 조각으로 진법 원반·

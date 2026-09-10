@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # Commando firearm HUD acquired-weapon rainbow border FX host.
 #
 # Mirrors the dash_token_boost_fx_host pattern: one persistent Node2D attached

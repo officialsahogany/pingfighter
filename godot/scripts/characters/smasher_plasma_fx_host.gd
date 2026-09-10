@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # 플레이필드 클립 노드. **정본: Control.clip_contents=true가 Sprite2D(Node2D)
 # 자식도 rect로 클립한다**(비헤드리스 픽셀 증적: 클립 ON에서 레터박스 lit 0,
 # OFF에서 >0 — mystic_dice_paddle_fx_host 선례). Control 자식뿐 아니라 Node2D

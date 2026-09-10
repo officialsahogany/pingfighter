@@ -1,5 +1,7 @@
 extends Control
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # Stage 6 테트리서 초인 광선 FX 호스트 (stage6 최초의 fx_host 중 하나).
 #
 # 기존 즉시모드 경로는 `draw_line` 두 줄이었다. 여기서는 충전 예고 / 발사 /

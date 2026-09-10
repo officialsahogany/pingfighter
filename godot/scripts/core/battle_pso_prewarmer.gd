@@ -419,7 +419,7 @@ func _ready() -> void:
 	Stage7AkamuAfterimageFxHost.prewarm_assets()
 	_stage7_akamu_afterimage_fx_host = Stage7AkamuAfterimageFxHost.new()
 	_stage7_akamu_afterimage_fx_host.name = "Stage7AkamuAfterimageFxHost_pso"
-	add_child(_stage7_akamu_afterimage_fx_host)
+	_stage7_akamu_afterimage_fx_host.attach_to_canvas(self)
 	_stage7_akamu_afterimage_fx_host.prewarm_runtime_nodes()
 	_angel_blessing_fx_host = AngelBlessingRollOverlayHost.new()
 	_angel_blessing_fx_host.name = "AngelBlessingRollOverlayHost_pso"

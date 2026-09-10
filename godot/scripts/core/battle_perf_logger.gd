@@ -58,6 +58,8 @@ const BattlePerfProcessNodeReporter := preload("res://scripts/core/battle_perf_p
 const BattlePerfSpikeWindowReporter := preload("res://scripts/core/battle_perf_spike_window_reporter.gd")
 const BattleViewLayout := preload("res://scripts/core/battle_view_layout.gd")
 const BattlePerfLoadoutSnapshot := preload("res://scripts/core/battle_perf_loadout_snapshot.gd")
+const ContentCounts := preload("res://scripts/core/battle_perf_content_counters.gd")
+const GuardianCounts := preload("res://scripts/core/battle_perf_guardian_counters.gd")
 
 var log_checked := false
 var log_enabled := false
@@ -79,6 +81,9 @@ var spike_threshold_usec := DEFAULT_SPIKE_THRESHOLD_USEC
 var gap_threshold_checked := false
 var gap_threshold_msec := DEFAULT_GAP_THRESHOLD_MSEC
 var next_log_msec := 0
+var _content_previous: Dictionary = ContentCounts.snapshot()
+var _guardian_previous: Dictionary = GuardianCounts.snapshot()
+var _content_window := 0
 var samples := {}
 var counters := {}
 var scene_owner: Node = null
@@ -389,16 +394,43 @@ func maybe_log(context: Dictionary = {}) -> void:
 	if _is_detail_enabled() and _should_emit_spike_detail():
 		print("[BattlePerf-Detail] ", header, " | ", _build_spike_detail_summary())
 	if _is_sample_summary_enabled():
-		print("[BattlePerf-Samples] ", header, " | ", _build_sample_summary())
+		print("[BattlePerf-Samples] ", header, " | ", _build_sample_summary(), " | content=", JSON.stringify(_build_content_window()))
 	_trace_log_step(trace_ring, "diagnostic.logger.samples", trace_step)
 	samples.clear()
 	counters.clear()
 	_reset_jetpack_state_counts()
+	reset_content_window()
 	_display_flush_active = false
 	_display_flush_snapshot = ""
 	if trace_ring != null:
 		trace_ring.observe_sample("diagnostic.logger.total", Time.get_ticks_usec() - trace_start)
 		trace_ring.mark_event(BattlePerfFrameRing.EVENT_LOG_FLUSH)
+
+
+func reset_content_window() -> void:
+	_content_previous = ContentCounts.snapshot()
+	_guardian_previous = GuardianCounts.snapshot()
+	ContentCounts.begin_window()
+
+
+func _build_content_window() -> Dictionary:
+	var current := ContentCounts.snapshot()
+	var guardian := GuardianCounts.snapshot()
+	for key in ["update_calls", "summoned_calls", "visible_calls", "wrong_pet_calls"]:
+		guardian[key] = int(guardian[key]) - int(_guardian_previous[key])
+	_content_window += 1
+	return {
+		"schema": 1, "window": _content_window,
+		"guardian": guardian,
+		"boss_casts": current.boss_casts - _content_previous.boss_casts,
+		"vfx_spawns": current.vfx_spawns - _content_previous.vfx_spawns,
+		"paddle_contacts": current.paddle_contacts - _content_previous.paddle_contacts,
+		"particle_host_activations": current.particle_host_activations - _content_previous.particle_host_activations,
+		"particle_host_retirements": current.particle_host_retirements - _content_previous.particle_host_retirements,
+		"active_particle_hosts_start": _content_previous.active_particle_hosts,
+		"active_particle_hosts_end": current.active_particle_hosts,
+		"active_particle_hosts_max": ContentCounts.particle_host_peak,
+	}
 
 
 func _trace_log_step(trace_ring: Object, label: String, started: int) -> int:

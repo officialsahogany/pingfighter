@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # 수호의 샘터 의식 절차 FX 호스트 (FB7-A 손바닥 · FB7-E2 영혼소환술 수락).
 #
 # 사용자가 지정한 4종 조합을 전부 갖춘다.

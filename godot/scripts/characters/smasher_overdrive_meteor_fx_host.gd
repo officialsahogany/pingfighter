@@ -1,5 +1,7 @@
 extends Control
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # Controller-driven, screen-space host for the Byeokryeok Yuseong meteor that
 # slams into the ball's REVERSAL point. The skill state owns the clock, the
 # impact coordinate, and the approach direction; this host only projects the

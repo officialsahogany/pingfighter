@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # 홍련폭염 준비기간(phase 1) 화염 응축 VFX 호스트.
 #
 # 겹 구성(3겹, 유지). 0=화심 스프라이트, 1=용린 고리 스프라이트,

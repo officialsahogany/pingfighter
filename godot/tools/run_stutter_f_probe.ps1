@@ -8,6 +8,7 @@ param(
     [switch]$ItemPrewarmReverse,
     [switch]$RequireExclusive,
     [switch]$RequireQuiescentIo,
+    [switch]$ObserveIoContention,
     [switch]$PreflightOnly,
     [switch]$VerboseEngine,
     [switch]$Canonical,
@@ -24,6 +25,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if ($ObserveIoContention -and (-not $RequireQuiescentIo -or -not $Canonical -or $Probe -ne 'battle')) {
+    throw 'ObserveIoContention requires a canonical battle probe with unchanged IO sampling enabled'
+}
 . (Join-Path $PSScriptRoot "assert_no_interactive_godot_game.ps1")
 . (Join-Path $PSScriptRoot "resolve_godot_exe.ps1")
 . (Join-Path $PSScriptRoot "godot_output_classifier.ps1")
@@ -175,12 +179,14 @@ try {
         disk_samples=@(); disk_min_free_bytes=[long]::MaxValue
         disk_threshold_bytes=5000000000L; disk_environment_contaminated=$false
         require_quiescent_io=[bool]$RequireQuiescentIo
+        observe_io_contention=[bool]$ObserveIoContention
+        contended=[bool]$ObserveIoContention
         external_io_samples=@(); external_io_contaminated=$false
         external_io_guard_sha256=(Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'stutter_f_external_io_guard.ps1') -Algorithm SHA256).Hash
     }
     Add-FDiskSample -Phase 'before_launch'
     Add-FExternalIoSample -Phase 'before_launch'
-    if($metadata.external_io_contaminated){throw 'Bulk Git/LFS IO or unavailable counter before launch; leg blocked'}
+    if($metadata.external_io_contaminated -and -not $ObserveIoContention){throw 'Bulk Git/LFS IO or unavailable counter before launch; leg blocked'}
     $psi = New-Object Diagnostics.ProcessStartInfo
     $psi.FileName = $godot
     $psi.UseShellExecute = $false
@@ -245,7 +251,7 @@ try {
         if($RequireQuiescentIo -and ([DateTime]::UtcNow-$lastIoSample).TotalSeconds -ge 2){
             Add-FExternalIoSample -Phase 'during_probe'
             $lastIoSample=[DateTime]::UtcNow
-            if($metadata.external_io_contaminated){throw 'Bulk Git/LFS IO or unavailable counter during F measurement; leg invalid'}
+            if($metadata.external_io_contaminated -and -not $ObserveIoContention){throw 'Bulk Git/LFS IO or unavailable counter during F measurement; leg invalid'}
         }
         if ($MemoryTelemetry -and ([DateTime]::UtcNow - $lastMemorySample).TotalSeconds -ge 5) {
             $memoryWatch = [Diagnostics.Stopwatch]::StartNew()
@@ -275,7 +281,7 @@ try {
         }
     }
     Add-FExternalIoSample -Phase 'after_exit'
-    if($metadata.external_io_contaminated){throw 'Bulk Git/LFS IO or unavailable counter at F measurement exit; leg invalid'}
+    if($metadata.external_io_contaminated -and -not $ObserveIoContention){throw 'Bulk Git/LFS IO or unavailable counter at F measurement exit; leg invalid'}
     $exitCode = $child.ExitCode
     $combined = $stdout.Result + "`n" + $stderr.Result
     $combined | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $runRoot 'wrapper_output.log')

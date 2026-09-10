@@ -453,6 +453,9 @@ func update(delta: float, owner: Object, registry: Object = null) -> bool:
 			_vector_resolver.get_owner_player_paddle_center(owner, _item_egg_state.pos)
 		)
 	var guardian_summoned := _is_guardian_summoned()
+	preload("res://scripts/core/battle_perf_guardian_counters.gd").observe(
+		_pet_id, guardian_summoned, bool(_companion_motion_state.motion_visible)
+	)
 	if guardian_summoned:
 		_companion_body_hit_state.advance(delta)
 	# S2 permit 수신 면역 동기화: 장착 교체를 따라가도록 매 프레임 프로필 경유로

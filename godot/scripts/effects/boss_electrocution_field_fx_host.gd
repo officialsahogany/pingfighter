@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # Shared, source-agnostic boss electrocution FIELD (the "감전" symptom).
 #
 # Any electric stun — Ragnarok Hammer mythic, Lumion's thunder orb, or any

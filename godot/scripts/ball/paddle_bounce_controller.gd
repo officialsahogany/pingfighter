@@ -48,6 +48,7 @@ func bounce(
 	var paddle_bounce_state = deps.get("paddle_bounce_state", null)
 	if paddle_bounce_state == null:
 		return {}
+	preload("res://scripts/core/battle_perf_content_counters.gd").paddle_contact()
 
 	var outgoing_direction: float = -1.0 if is_player else 1.0
 	var speed: float = float(paddle_bounce_state.get_initial_speed(ball_vel))

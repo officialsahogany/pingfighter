@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # Screen-space cyan energy burst for the defeat chance-gem shatter.
 # The host is driven by the modal continue screen's elapsed shatter progress,
 # not by physics. It owns one WritheEmber quad plus a bounded cyan sparkle

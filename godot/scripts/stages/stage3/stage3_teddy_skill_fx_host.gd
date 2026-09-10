@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # 포웅귀(teddy_bear) 4종 스킬 FX 호스트 — 절차 텍스처 조각 + 셰이더 + GPUParticles2D + Tween.
 #
 # imagegen 아틀라스 없이 stage3_poungui_fx_texture_cache.gd가 프리웜에서 구운 조각을

@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # Detached particle/Tween lane for Void Phantom's three-piece modular VFX.
 # Textured MIX/ADD passes stay in the renderer so the writhe shader is applied
 # once and canvas.material is restored there. This host owns only the particle

@@ -1,5 +1,7 @@
 extends Node2D
 
+var _perf_content_host: RefCounted = preload("res://scripts/core/battle_perf_particle_host_counter.gd").new(self)
+
 # 화염병 한 개의 fire zone 전용 모듈러 VFX 호스트.
 #
 # 모듈러 VFX 레이어링 (텍스처 + 셰이더 + 파티클 + 트윈) 패턴을 기존의
