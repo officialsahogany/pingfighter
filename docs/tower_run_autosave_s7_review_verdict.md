@@ -114,3 +114,48 @@ SAME  godot/tests/support/tower_ascent_resume_visual_fixture.gd
 - 마스크 결손이 **S6·S7 둘 다**의 착지 선행 조건이다.
 - 착지 뒤 **실플레이 1판**으로 로고 생략과 BGM 단일을 사용자가 확인해야 완결이다. 후보가 스스로 미확인이라고 적었다.
 - S5 는 별개로 오버레이 입력 축 1건이 남아 있다.
+
+---
+
+## 9. 착지 검증 — `2148f3768` (2026-09-11)
+
+S6(`73f9d2c45`) 위에 얹었다. 선행 차단이던 메뉴 마스크는 `df6f5fbd9` 로 해소됐다.
+
+### 9.1 대조
+
+| 축 | 결과 |
+|---|---|
+| 경로 집합 | **62경로.** 후보 `18fbed237` 와 동일 |
+| **blob SHA 대조** | **58/62 동일.** 나머지 4는 공유 경로의 3-way 병합 |
+| 제외 대상 부재 | `godot/.godot/s7_*` 작업 산물 미포함 |
+| 3-way 시험 | 착지 **전에** 시험 병합. 문서 2건 CLEAN, **CI·pre-push 2건 충돌** |
+| 의존 폐포 | 신규 `resume_menu_bgm_handoff.gd` 포함, HEAD 헤드리스 로드 통과 |
+
+### 9.2 CI·pre-push 충돌 — 씰 등재 자리 겹침
+
+S6 과 S7 이 같은 목록 같은 자리에 자기 씰을 넣어 충돌했다. GRT-035 계열이다.
+
+**둘 다 남기고 양쪽 파일에서 순서를 맞췄다.**
+
+```
+res://tests/tower_ascent_run_end_discard_smoke.gd
+res://tests/tower_ascent_resume_entry_polish_smoke.gd
+```
+
+CI(`godot-ci.yml` 144-145)와 pre-push(`run_pre_push_checks.ps1` 147-148)가 락스텝이다.
+
+### 9.3 게이트
+
+| 게이트 | 결과 |
+|---|---|
+| warning scan (`res://` 8경로) | `checked 8/8` · 경고 0 · exit 0 |
+| 헤드리스 로드 | exit 0 |
+| `tower_ascent_resume_entry_polish_smoke` | ok (`S7_CHILD: ok`) |
+| 형제 5종 | 전부 ok |
+| `git diff --check` | 통과 |
+
+### 9.4 ★남은 것 — 실플레이 청감
+
+후보가 스스로 "실제 한 판 청감은 미확인"이라고 적었고 관제탑도 확인하지 못했다. 헤드리스 씰은 목적지 플레이어의 재생 상태와 root 메뉴 플레이어의 부재를 단언하지만, **귀로 듣는 것과 같지 않다.**
+
+**사용자가 한 판 돌려 로고 생략과 BGM 단일을 확인해야 완결이다.** 그 전까지 "해결"로 판정하지 않는다.

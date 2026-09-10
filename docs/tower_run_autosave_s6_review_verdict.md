@@ -133,3 +133,52 @@ godot/scripts/ui/main_menu_reveal_effect.gd:9
 - **§3 은 S6 보다 우선한다.** 클린 체크아웃에서 메인 메뉴가 뜨지 않는 상태다.
 - `tower_ascent_run_settlement_smoke` 의 통화 행 4건은 선재 번역 불일치다. 후보가 기준 비교로 전후 동일함을 보였다. S6 범위 밖.
 - 하네스 선재 RED 2건, 본 트리 Ponk 선재 RED 유지. 모두 S6 범위 밖.
+
+---
+
+## 9. 착지 검증 — `73f9d2c45` (2026-09-11)
+
+선행 차단이던 메뉴 마스크가 `df6f5fbd9` 로 착지해 해소됐다. 착지 전 `main_menu_reveal_effect.gd` 의 preload 폐포 4/4 가 HEAD 에서 해결되고 헤드리스 로드가 통과함을 확인했다.
+
+### 9.1 대조
+
+| 축 | 결과 |
+|---|---|
+| 경로 집합 | **86경로.** 후보 `ec3d5323d` 와 동일 |
+| **blob SHA 대조** | **84/86 동일.** 나머지 2는 공유 문서의 3-way 병합 |
+| 제외 대상 부재 | `.tmp/s6_validation/**`·`godot/.godot/codex_logs/**` 미포함 |
+| 3-way 시험 | 착지 **전에** 시험 병합. 문서 2건 모두 CLEAN, 줄 수가 `ours + (theirs - base)` 와 정확히 일치 |
+| 의존 폐포 | 신규 preload 없음. HEAD 헤드리스 로드 통과 |
+
+### 9.2 게이트
+
+| 게이트 | 결과 |
+|---|---|
+| warning scan (`res://` 8경로) | `checked 8/8` · 경고 0 · exit 0 |
+| 헤드리스 로드 | `graceful headless shutdown complete` · exit 0 |
+| `tower_ascent_run_end_discard_smoke` | ok |
+| 형제 5종 | 재개 진입·저장소(442단언/실패 0)·팬아웃·비동기·스냅샷 복구 전부 ok |
+| `git diff --check` | 통과 |
+
+### 9.3 사용자 보고 결함이 씰로 확인됐다
+
+```
+S6_FRESH_READ kind=defeat           confirmed_found=false unconfirmed_found=true
+S6_FRESH_READ kind=standard_clear   confirmed_found=false unconfirmed_found=true
+S6_FRESH_READ kind=true_ending      confirmed_found=false unconfirmed_found=true
+S6_FRESH_READ kind=standard_descend confirmed_found=false unconfirmed_found=true
+S6_ENTRY_WORKER kind=defeat actual_entry_autosave=true discarded=true
+S6_SEAL kind=defeat assertions=27 failures=0 records_before_discard=true
+```
+
+**새 프로세스에서, 확인한 런은 저장이 없고 확인 안 한 런은 남는다.** 정산 진입 자동저장이 실제로 워커에 떠 있는 상태에서 폐기해도 되살아나지 않는다.
+
+### 9.4 본 트리 WIP 보존
+
+더티 5파일 전부 보존. 3건은 3-way clean, `main_menu_scene.gd` 는 S4 때와 같은 자리에서 수동 해소(S7 의 로고 요청과 다국어 세션의 `character_select_change_pending` 둘 다 유지).
+
+**★`docs/godot_module_ownership_ledger.md` 작업본은 다국어 세션 소유이며 S4 착지 이전에서 갈라져 있다.** S4 절이 통째로 없다. 그 세션이 이 파일을 통짜로 커밋하면 **S4·S6·S7 원장 기록이 함께 사라진다.** 관제탑은 S6·S7 절만 덧붙였고 나머지는 손대지 않았다. **소유자에게 통보 대상이다.**
+
+### 9.5 남은 것
+
+**실플레이 확인이 남았다.** 패배 후 등정 종료를 확인하고 메뉴로 나갔을 때 이어하기가 사라지는지 사용자가 직접 봐야 완결이다.
