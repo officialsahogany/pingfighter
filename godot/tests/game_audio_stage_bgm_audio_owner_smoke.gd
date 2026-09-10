@@ -33,6 +33,8 @@ const TRACK_ORDER := [
 	"battle_drum_charge",
 ]
 const EXPECTED_GAIN_OVERRIDES := {
+	"battle_deep_jongsori_gyeongro": 0.9,
+	"battle_deep_muyong_rhythm": 0.9,
 	"battle_gutpan_drumbeat_v2": 1.0,
 	"battle_moonlight_chaser": 0.6,
 	"battle_mudang_drum_rotation": 0.95,
@@ -43,7 +45,16 @@ const REAL_STREAM_REPRESENTATIVES := [
 	"battle_gutpan_drumbeat_v2",
 	"battle_gutpan_drumbeat_v7",
 	"battle_moonlight_chaser",
+	"battle_deep_jongso_buk_dapdap",
+	"battle_deep_muyong_rhythm",
 ]
+const DEEP_TRACK_ORDER := [
+	"battle_deep_joseon_dalbuk_mv2",
+	"battle_deep_jongso_buk_dapdap",
+	"battle_deep_jongsori_gyeongro",
+	"battle_deep_muyong_rhythm",
+]
+const DEEP_STAGE_MIN := 8
 const RETIRED_TRACK_IDS := [
 	"battle_fleeing_footsteps",
 	"battle_gutpan_drumbeat_v4",
@@ -131,16 +142,21 @@ func _verify_owner_boundary() -> void:
 
 func _verify_catalog_and_cache() -> void:
 	var owner: Object = _new_owner()
-	_expect(owner.get_bgm_ids() == TRACK_ORDER, "combat BGM catalog order should remain stable at 23 tracks")
-	for stage_id: int in range(1, 9):
+	var full_catalog: Array = TRACK_ORDER.duplicate()
+	full_catalog.append_array(DEEP_TRACK_ORDER)
+	_expect(owner.get_bgm_ids() == full_catalog, "combat BGM catalog should expose 23 shared tracks then the stage 8+ set")
+	for stage_id: int in range(1, DEEP_STAGE_MIN):
 		_expect(owner.get_stage_pool(stage_id) == TRACK_ORDER, "Stage %d should expose the same shared pool" % stage_id)
+	for stage_id: int in range(DEEP_STAGE_MIN, DEEP_STAGE_MIN + 3):
+		_expect(owner.get_stage_pool(stage_id) == DEEP_TRACK_ORDER, "Stage %d should expose the stage 8+ pool" % stage_id)
+	_expect(owner.get_stage_pool(DEEP_STAGE_MIN - 1) != owner.get_stage_pool(DEEP_STAGE_MIN), "the stage 8 boundary must actually swap pools")
 	_expect(owner.get_stage_pool(0).is_empty(), "non-battle stages should expose no pool")
 	for bgm_id: String in RETIRED_TRACK_IDS:
 		_expect(not owner.get_bgm_ids().has(bgm_id), "%s should remain retired from random battle selection" % bgm_id)
 		_expect(owner.get_spec(bgm_id).is_empty(), "%s should remain absent from the lazy stream catalog" % bgm_id)
 		_expect(not FileAccess.file_exists(_expected_path(bgm_id)), "%s source asset should remain deleted" % bgm_id)
 	var player_names: Dictionary = {}
-	for bgm_id: String in TRACK_ORDER:
+	for bgm_id: String in full_catalog:
 		var spec: Dictionary = owner.get_spec(bgm_id)
 		var expected_path := _expected_path(bgm_id)
 		var expected_gain := float(EXPECTED_GAIN_OVERRIDES.get(bgm_id, 0.8))

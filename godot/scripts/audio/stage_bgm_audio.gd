@@ -1,7 +1,8 @@
 extends RefCounted
 
-## Owns the shared combat BGM catalog, ordered 23-track pool, and lazy player
-## cache. Selection and playback state remain in StageBgmPlaybackController.
+## Owns the shared combat BGM catalog, its ordered 23-track pool, the stage 8+
+## 4-track pool, and the lazy player cache. Selection and playback state remain
+## in StageBgmPlaybackController.
 
 const STAGE1_BGM_PATH := "res://assets/bgm/stage1_shamanic_bell_rite_bgm.ogg"
 const STAGE1_BGM_REVERSE_WAV_PATH := "res://assets/bgm/stage1_shamanic_bell_rite_bgm.wav"
@@ -35,7 +36,16 @@ const BATTLE_BGM_NAMES := [
 	"battle_drumbeat_rampage",
 	"battle_drum_charge",
 ]
-const BGM_IDS := BATTLE_BGM_NAMES
+
+# Stage 8 and above swap the shared 23-track pool for a dedicated late-floor
+# set. Battle-node entry draws one member of this list instead.
+const DEEP_STAGE_MIN := 8
+const DEEP_STAGE_BGM_NAMES := [
+	"battle_deep_joseon_dalbuk_mv2",
+	"battle_deep_jongso_buk_dapdap",
+	"battle_deep_jongsori_gyeongro",
+	"battle_deep_muyong_rhythm",
+]
 
 # General audio setup only restores shared mute state. The battle-loading path
 # selects and materializes exactly one pool member later.
@@ -67,18 +77,30 @@ const BGM_SPECS := {
 	"battle_mudang_drum_rotation": {"player_name": "BattleMudangDrumRotationBgm", "path": "res://assets/bgm/battle_mudang_drum_rotation.ogg", "gain": 0.95},
 	"battle_drumbeat_rampage": {"player_name": "BattleDrumbeatRampageBgm", "path": "res://assets/bgm/battle_drumbeat_rampage.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
 	"battle_drum_charge": {"player_name": "BattleDrumChargeBgm", "path": "res://assets/bgm/battle_drum_charge.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	# Stage 8+ set. Measured mean volume: mv2 -17.6, dapdap -16.3, gyeongro -18.4,
+	# rhythm -18.4 dB against the -15.6~-17.0 dB band the 0.8 pool sits in.
+	"battle_deep_joseon_dalbuk_mv2": {"player_name": "BattleDeepJoseonDalbukMv2Bgm", "path": "res://assets/bgm/battle_deep_joseon_dalbuk_mv2.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	"battle_deep_jongso_buk_dapdap": {"player_name": "BattleDeepJongsoBukDapdapBgm", "path": "res://assets/bgm/battle_deep_jongso_buk_dapdap.ogg", "gain": DEFAULT_BATTLE_BGM_GAIN},
+	# Quiet outliers with safe peak headroom (-2.9 dB / -4.4 dB).
+	"battle_deep_jongsori_gyeongro": {"player_name": "BattleDeepJongsoriGyeongroBgm", "path": "res://assets/bgm/battle_deep_jongsori_gyeongro.ogg", "gain": 0.9},
+	"battle_deep_muyong_rhythm": {"player_name": "BattleDeepMuyongRhythmBgm", "path": "res://assets/bgm/battle_deep_muyong_rhythm.ogg", "gain": 0.9},
 }
 
 var _players: Dictionary = {}
 
 
 func get_bgm_ids() -> Array[String]:
-	return _copy_ids(BGM_IDS)
+	# Full catalog: the shared pool followed by the stage 8+ set.
+	var ids := _copy_ids(BATTLE_BGM_NAMES)
+	ids.append_array(_copy_ids(DEEP_STAGE_BGM_NAMES))
+	return ids
 
 
 func get_stage_pool(stage: int) -> Array[String]:
-	if stage < 1 or stage > 8:
+	if stage < 1:
 		return []
+	if stage >= DEEP_STAGE_MIN:
+		return _copy_ids(DEEP_STAGE_BGM_NAMES)
 	return _copy_ids(BATTLE_BGM_NAMES)
 
 
@@ -99,7 +121,7 @@ func get_stream_path(bgm_id: String) -> String:
 
 func get_required_stream_paths(should_include: Callable) -> Array[String]:
 	var paths: Array[String] = []
-	for bgm_id: String in BGM_IDS:
+	for bgm_id: String in get_bgm_ids():
 		if should_include.is_valid() and not bool(should_include.call(bgm_id)):
 			continue
 		paths.append(get_stream_path(bgm_id))
@@ -133,7 +155,7 @@ func set_player(bgm_id: String, player: AudioStreamPlayer) -> void:
 
 func get_players() -> Array[AudioStreamPlayer]:
 	var result: Array[AudioStreamPlayer] = []
-	for bgm_id: String in BGM_IDS:
+	for bgm_id: String in get_bgm_ids():
 		var player := get_player(bgm_id)
 		if player != null:
 			result.append(player)

@@ -45,11 +45,13 @@ func _run() -> void:
 
 	var catalog: Object = audio.get("stage_bgm_audio")
 	var pool: Array[String] = catalog.get_stage_pool(1)
-	_expect(pool.size() == 24, "Stage 1 should use the shared 24-track combat pool")
-	_expect(catalog.get_stage_pool(8) == pool, "every classic and tower boss stage should share one ordered combat pool")
+	_expect(pool.size() == 23, "Stage 1 should use the shared 23-track combat pool")
+	_expect(catalog.get_stage_pool(7) == pool, "classic and tower boss stages below stage 8 should share one ordered combat pool")
+	_expect(catalog.get_stage_pool(8) != pool, "stage 8 should swap off the shared pool")
+	_expect(catalog.get_stage_pool(8) == StageBgmAudio.DEEP_STAGE_BGM_NAMES, "stage 8 and above should expose the declared late-floor pool")
 	_expect(catalog.get_stage_pool(0).is_empty(), "non-battle stage ids should expose no combat pool")
 	_expect(StageBgmAudio.ALLOW_IMMEDIATE_REPEAT, "the adopted pool policy should explicitly allow immediate repeats")
-	_expect(factory.calls.is_empty(), "general audio setup must not materialize all 24 combat tracks")
+	_expect(factory.calls.is_empty(), "general audio setup must not materialize all 23 combat tracks")
 
 	var seed_value := 240831
 	var expected_rng := RandomNumberGenerator.new()

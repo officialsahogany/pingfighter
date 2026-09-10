@@ -5,6 +5,10 @@ extends SceneTree
 const GameAudio := preload("res://scripts/audio/game_audio.gd")
 const BattleBootWarmupSampleLabels := preload("res://scripts/core/battle_boot_warmup_sample_labels.gd")
 const Stage4MapState := preload("res://scripts/stages/stage4/stage4_map_state.gd")
+const StageBgmAudio := preload("res://scripts/audio/stage_bgm_audio.gd")
+# The seal pins the boundary independently; reading DEEP_STAGE_MIN here would
+# make the branch follow the very constant under test.
+const EXPECTED_DEEP_STAGE_MIN := 8
 
 const REMOVED_STAGE_SPECIFIC_IDS := [
 	"stage2",
@@ -89,10 +93,10 @@ func _run() -> void:
 
 func _verify_catalog_and_warmup_contract(audio: Object, factory: RecordingFactory) -> void:
 	var catalog: Object = audio.get("stage_bgm_audio")
-	_expect(catalog.get_bgm_ids().size() == 24, "shared combat BGM catalog should register exactly 24 tracks")
+	_expect(catalog.get_bgm_ids().size() == 27, "combat BGM catalog should register 23 shared tracks plus the 4 late-floor tracks")
 	_expect(GameAudio.BGM_SETUP_STEP_COUNT == 1, "general BGM setup should only finalize mute state")
 	_expect(BattleBootWarmupSampleLabels.get_bgm_setup_sample_label(0) == "bgm_00_finalize", "general BGM setup label should not imply an eager track load")
-	_expect(audio._get_required_bgm_stream_paths().is_empty(), "general audio setup must not project all 24 combat paths")
+	_expect(audio._get_required_bgm_stream_paths().is_empty(), "general audio setup must not project any of the 27 combat paths")
 	audio._setup_bgm_players()
 	_expect(factory.calls.is_empty(), "general BGM setup must not create any combat player")
 	for bgm_id: String in REMOVED_STAGE_SPECIFIC_IDS:
@@ -103,13 +107,19 @@ func _verify_catalog_and_warmup_contract(audio: Object, factory: RecordingFactor
 func _verify_every_stage_uses_shared_pool(audio: Object, host: StageHost, factory: RecordingFactory) -> void:
 	var catalog: Object = audio.get("stage_bgm_audio")
 	var shared_pool: Array[String] = catalog.get_stage_pool(1)
+	_expect(StageBgmAudio.DEEP_STAGE_MIN == EXPECTED_DEEP_STAGE_MIN, "production must keep the late-floor boundary at stage %d" % EXPECTED_DEEP_STAGE_MIN)
 	for stage_id: int in range(1, 9):
 		host.current_stage = stage_id
 		audio.stop_bgm()
 		var calls_before := factory.calls.size()
 		_expect(audio.prime_stage_bgm(stage_id), "Stage %d should prepare a shared combat BGM" % stage_id)
 		var prepared_name: String = audio.get_prepared_bgm_name()
-		_expect(shared_pool.has(prepared_name), "Stage %d prepared choice should belong to the shared pool" % stage_id)
+		var stage_pool: Array[String] = catalog.get_stage_pool(stage_id)
+		_expect(stage_pool.has(prepared_name), "Stage %d prepared choice should belong to that stage's own pool" % stage_id)
+		if stage_id < EXPECTED_DEEP_STAGE_MIN:
+			_expect(stage_pool == shared_pool, "Stage %d should still draw from the shared pool" % stage_id)
+		else:
+			_expect(stage_pool != shared_pool, "Stage %d should draw from the late-floor pool instead" % stage_id)
 		_expect(factory.calls.size() <= calls_before + 1, "Stage %d should materialize at most one selected player" % stage_id)
 		_expect(audio.get_current_bgm_name().is_empty(), "Stage %d prewarm should not start playback" % stage_id)
 		_expect(audio.play_stage_bgm(stage_id), "Stage %d should play its prepared shared-pool choice" % stage_id)
