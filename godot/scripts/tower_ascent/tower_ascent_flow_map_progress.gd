@@ -62,7 +62,10 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 		push_warning("[TowerAscent] prepare rejected: flow_active")
 		return false
 	if not _scripted_event_node.get_combat_state(_current_node_id).is_empty():
-		return bool(call("_prepare_event_combat_victory", context))
+		var save_before: Dictionary = _scripted_event_node.get_combat_state(_current_node_id)
+		var accepted := bool(call("_prepare_event_combat_victory", context))
+		_request_run_autosave(_scripted_event_node.get_combat_state(_current_node_id) != save_before, {"accepted": accepted}, owner as Node)
+		return accepted
 	var reuse_existing_run: bool = bool(
 		_run_state.has_started() and not context.has("run_id")
 	)
@@ -310,6 +313,7 @@ func _restore_reentry_progress(progress: Dictionary) -> bool:
 	_add_history_resolution_ids(_fallen_monk_node.get_history())
 	_claimed_decoration_ids.assign(_string_array(progress.get("claimed_decoration_ids", [])))
 	_build_state = _dictionary_copy(progress.get("build_state", {}))
+	_add_history_resolution_ids(_dictionary_array(_build_state.get("shop_sale_history", [])))
 	_guardian_state = _dictionary_copy(progress.get("guardian_state", {}))
 	_guardian_spring_node.restore_state(_guardian_state)
 	_add_history_resolution_ids(_guardian_spring_node.get_history())
@@ -531,7 +535,10 @@ func get_run_id() -> String:
 func record_start_card_result(result: Dictionary) -> bool:
 	if not TowerAscentFeatureFlags.is_vertical_slice_enabled():
 		return false
-	return _run_state.record_start_card_result(result)
+	var save_before: Dictionary = _run_state.get_start_card_result()
+	var accepted: bool = _run_state.record_start_card_result(result)
+	_request_run_autosave(_run_state.get_start_card_result() != save_before, {"accepted": accepted})
+	return accepted
 
 
 func get_start_card_result() -> Dictionary:
@@ -909,6 +916,8 @@ func _play_route_currency_collect_sound() -> void:
 
 
 func _resolve_route_target(target_id: String) -> void:
+	if _phase == PHASE_MAP_TRANSITION and _selected_target_id == target_id:
+		return
 	if not get_route_target_ids().has(target_id):
 		return
 	_route_arrival_flash_state.reset()
@@ -950,6 +959,7 @@ func _resolve_route_target(target_id: String) -> void:
 	_transition_fade_state.begin_map_transition()
 	_selector_launched = false
 	_selector_velocity = Vector2.ZERO
+	_request_run_autosave(true, {"accepted": true})
 
 func _outgoing_target_ids(node_id: String) -> Array[String]:
 	var result: Array[String] = []

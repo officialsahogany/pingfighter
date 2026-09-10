@@ -9,6 +9,19 @@ func restore_snapshot(
 	registry: Object = null,
 	gauntlet_transition_callback: Callable = Callable()
 ) -> bool:
+	# Reused production transitions during restore are not new player commits.
+	return bool(_run_save_trigger.without_requests(Callable(self, "_restore_snapshot_without_save").bind(
+		snapshot, finish_callback, owner, registry, gauntlet_transition_callback
+	)))
+
+
+func _restore_snapshot_without_save(
+	snapshot: Dictionary,
+	finish_callback: Callable,
+	owner: Object,
+	registry: Object,
+	gauntlet_transition_callback: Callable
+) -> bool:
 	if not TowerAscentFeatureFlags.is_vertical_slice_enabled():
 		return false
 	if (
@@ -119,6 +132,7 @@ func restore_snapshot(
 		return _reject_snapshot_restore(rollback, owner, registry)
 	_claimed_decoration_ids.assign(_string_array(snapshot.get("claimed_decoration_ids", [])))
 	_build_state = _dictionary_copy(snapshot.get("build_state", {}))
+	_add_history_resolution_ids(_dictionary_array(_build_state.get("shop_sale_history", [])))
 	_guardian_state = _dictionary_copy(snapshot.get("guardian_state", {}))
 	_guardian_spring_node.restore_state(_guardian_state)
 	for guardian_record in _guardian_spring_node.get_history():

@@ -12199,11 +12199,22 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
   harvest, explicit retry, weak scene binding and bounded cooperative drain.
 - `scripts/tower_ascent/tower_ascent_run_save_async_job.gd`: detached plain-data
   job, cancellation token, serial worker-only S1 writer; no live gameplay reads.
-- `scripts/tower_ascent/tower_ascent_run_save_trigger.gd`: the single scripted
-  event commit adapter. `tower_ascent_flow_node_progress.gd` calls it after all
-  wrapper postprocessing; accepted-but-unchanged and empty exports are no-ops.
-  The production descriptor catalog stays empty; the seal injects a descriptor
-  into the real event path. This is machinery proof, not S3 trigger coverage.
+- `scripts/tower_ascent/tower_ascent_run_save_trigger.gd`: common accepted,
+  changed, live/current scene and nonempty-export guards; per-Flow synchronous
+  action scope coalesces nested semantic changes before snapshot construction.
+  Restore suppression belongs here. The S2 event adapter remains available.
+  Flow economy/node/map/runtime/event-combat/ending owners supply actual changes
+  after their domain postprocessing. Sale receipts are captured in build state
+  and restored into the existing resolution-ID projection. Stable-boundary
+  ownership and S1/S2 disk/worker ownership do not move.
+- S3 compatibility fixes stay with S1's binary guard/codec: finite Color shop
+  data and the exact unlocked floor-9 to floor-10 map bridge. All other cursor,
+  wire, type and stable-boundary constraints retain their existing owners.
+- S3 seal: `tests/tower_ascent_run_save_fanout_smoke.gd` and
+  `tests/support/tower_ascent_run_save_fanout_fixture.gd`; private autoload
+  endpoint, exact payload/generation checks, no-op bytes/mtime, nested export
+  counting, restored effects, removed-site/guard/rejection reverse faults.
+  R1 coverage and timing evidence: `docs/tower_run_autosave_s3_trigger_fanout_report.md`.
 - `scripts/core/application_quit_coordinator.gd`: closes save admission before
   releasing the current scene, then waits for save completion alongside its
   existing audio drain. Timeout is logged, work is cooperatively cancelled and

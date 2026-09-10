@@ -3,7 +3,6 @@ extends "res://scripts/tower_ascent/tower_ascent_flow_economy_progress.gd"
 const BattleRenderQuality := preload(
 	"res://scripts/core/battle_render_quality.gd"
 )
-const RunSaveTrigger := preload("res://scripts/tower_ascent/tower_ascent_run_save_trigger.gd")
 
 func has_soul_summoning() -> bool:
 	return (
@@ -20,6 +19,7 @@ func record_guardian_identity_reveal(pet_id: String, registry: Object = null) ->
 			"tower_sealed": false,
 			"reason": "tower_run_inactive",
 		}
+	var save_before := [_guardian_spring_node.export_state(), _run_state.export_economy(), _codex_discoveries.size()]
 	var result: Dictionary = _guardian_spring_node.record_identity_reveal(pet_id, registry)
 	# Prayer becomes unavailable on the acquisition event itself. Codex storage
 	# is a separate best-effort side effect and must not keep prayer unlocked.
@@ -43,6 +43,7 @@ func record_guardian_identity_reveal(pet_id: String, registry: Object = null) ->
 	_guardian_spring_node.sync_owner_projection(_active_owner, _run_state, _active_registry)
 	if _active and _phase == PHASE_NODE_MODAL and _node_modal_kind == "guardian_spring":
 		_refresh_guardian_spring_modal("")
+	_request_run_autosave(save_before != [_guardian_spring_node.export_state(), _run_state.export_economy(), _codex_discoveries.size()], result)
 	return result
 
 func get_node_modal_view_model(
@@ -301,6 +302,10 @@ func consume_next_battle_full_gauge(
 	return _rest_node.consume_next_battle_full_gauge(owner, registry)
 
 func execute_node_action(action_id: String, requested_resolution_id: String = "") -> Dictionary:
+	return _run_save_action(Callable(self, "execute_node_action_scoped").bind(action_id, requested_resolution_id)) as Dictionary
+
+
+func execute_node_action_scoped(action_id: String, requested_resolution_id: String = "") -> Dictionary:
 	if not _active or _phase != PHASE_NODE_MODAL:
 		return {"accepted": false, "reason": "node_modal_inactive"}
 	if _node_modal_kind == "shop" and action_id.begins_with("shop_purchase:"):
@@ -574,7 +579,7 @@ func _handle_campfire_owned_input(event: InputEvent, view_size: Vector2) -> bool
 				and not key_event.echo
 				and key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
 			):
-				_node_modal_state.advance_campfire_dialogue()
+				_advance_node_dialogue("rest")
 		elif event is InputEventMouseButton:
 			var mouse_event := event as InputEventMouseButton
 			if mouse_event.button_index == MOUSE_BUTTON_LEFT:
@@ -587,7 +592,7 @@ func _handle_campfire_owned_input(event: InputEvent, view_size: Vector2) -> bool
 					mouse_event.position,
 					view_size
 				):
-					_node_modal_state.advance_campfire_dialogue()
+					_advance_node_dialogue("rest")
 		elif event is InputEventScreenTouch:
 			var touch_event := event as InputEventScreenTouch
 			if touch_event.pressed:
@@ -599,7 +604,7 @@ func _handle_campfire_owned_input(event: InputEvent, view_size: Vector2) -> bool
 				touch_event.position,
 				view_size
 			):
-				_node_modal_state.advance_campfire_dialogue()
+				_advance_node_dialogue("rest")
 		return true
 	if _node_modal_state.has_campfire_sequence_input_lock():
 		# A defensive lock remains for transition-only sequence phases without copy.
@@ -623,7 +628,7 @@ func _handle_campfire_owned_input(event: InputEvent, view_size: Vector2) -> bool
 					view_size
 				)
 				if str(control.get("_modal_control", "")) == "campfire_ignite":
-					_node_modal_state.ignite_campfire()
+					_ignite_campfire_with_autosave()
 		return true
 	if event is InputEventScreenTouch:
 		var touch_event := event as InputEventScreenTouch
@@ -635,7 +640,7 @@ func _handle_campfire_owned_input(event: InputEvent, view_size: Vector2) -> bool
 				view_size
 			)
 			if str(control.get("_modal_control", "")) == "campfire_ignite":
-				_node_modal_state.ignite_campfire()
+				_ignite_campfire_with_autosave()
 		return true
 	return true
 
@@ -654,8 +659,7 @@ func _handle_taiji_elder_owned_input(event: InputEvent, view_size: Vector2) -> b
 				and not key_event.echo
 				and key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
 			):
-				_node_modal_state.advance_taiji_elder_interactive_dialogue()
-				_mark_taiji_elder_confirmation_ready_if_requested()
+				_advance_node_dialogue("taiji_elder")
 		elif event is InputEventMouseButton:
 			var mouse_event := event as InputEventMouseButton
 			if mouse_event.button_index == MOUSE_BUTTON_LEFT:
@@ -668,8 +672,7 @@ func _handle_taiji_elder_owned_input(event: InputEvent, view_size: Vector2) -> b
 					mouse_event.position,
 					view_size
 				):
-					_node_modal_state.advance_taiji_elder_interactive_dialogue()
-					_mark_taiji_elder_confirmation_ready_if_requested()
+					_advance_node_dialogue("taiji_elder")
 		elif event is InputEventScreenTouch:
 			var touch_event := event as InputEventScreenTouch
 			if touch_event.pressed:
@@ -681,8 +684,7 @@ func _handle_taiji_elder_owned_input(event: InputEvent, view_size: Vector2) -> b
 				touch_event.position,
 				view_size
 			):
-				_node_modal_state.advance_taiji_elder_interactive_dialogue()
-				_mark_taiji_elder_confirmation_ready_if_requested()
+				_advance_node_dialogue("taiji_elder")
 		return true
 	if not _node_modal_state.is_taiji_elder_decision_phase():
 		return true
@@ -749,7 +751,7 @@ func _handle_scripted_event_owned_input(event: InputEvent, view_size: Vector2) -
 				and not key_event.echo
 				and key_event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
 			):
-				_node_modal_state.advance_scripted_event_dialogue()
+				_advance_node_dialogue("scripted_event")
 		elif event is InputEventMouseButton:
 			var mouse_event := event as InputEventMouseButton
 			if mouse_event.button_index == MOUSE_BUTTON_LEFT:
@@ -762,7 +764,7 @@ func _handle_scripted_event_owned_input(event: InputEvent, view_size: Vector2) -
 					mouse_event.position,
 					view_size
 				):
-					_node_modal_state.advance_scripted_event_dialogue()
+					_advance_node_dialogue("scripted_event")
 		elif event is InputEventScreenTouch:
 			var touch_event := event as InputEventScreenTouch
 			if touch_event.pressed:
@@ -774,9 +776,45 @@ func _handle_scripted_event_owned_input(event: InputEvent, view_size: Vector2) -
 				touch_event.position,
 				view_size
 			):
-				_node_modal_state.advance_scripted_event_dialogue()
+				_advance_node_dialogue("scripted_event")
 		return true
 	return not _node_modal_state.is_scripted_event_decision_phase()
+
+
+func _advance_node_dialogue(kind: String) -> void:
+	_run_save_action(Callable(self, "_advance_node_dialogue_scoped").bind(kind))
+
+
+func _advance_node_dialogue_scoped(kind: String) -> void:
+	var before := _node_dialogue_save_progress(kind)
+	match kind:
+		"rest":
+			_node_modal_state.advance_campfire_dialogue()
+		"taiji_elder":
+			_node_modal_state.advance_taiji_elder_interactive_dialogue()
+			_mark_taiji_elder_confirmation_ready_if_requested()
+		"scripted_event":
+			_node_modal_state.advance_scripted_event_dialogue()
+	_request_run_autosave(_node_dialogue_save_progress(kind) != before, {"accepted": true})
+
+
+func _node_dialogue_save_progress(kind: String) -> Array:
+	var state: Dictionary = {}
+	match kind:
+		"rest": state = _node_modal_state.export_campfire_presentation_state()
+		"taiji_elder": state = _node_modal_state.export_taiji_elder_presentation_state()
+		"scripted_event": state = _node_modal_state.export_scripted_event_presentation_state()
+	var dialogue: Dictionary = state.get("rpg_dialogue_state", {})
+	# Ignore typing, pointer, selection and effect clocks. Only a completed line
+	# or presentation phase is a semantic dialogue checkpoint.
+	return [state.get("phase"), state.get("dialogue_scope", state.get("rpg_dialogue_scope")),
+		state.get("dialogue_index"), state.get("route_ready"),
+		dialogue.get("line_index"), dialogue.get("completed")]
+
+
+func _ignite_campfire_with_autosave() -> void:
+	var changed: bool = _node_modal_state.ignite_campfire()
+	_request_run_autosave(changed, {"accepted": changed})
 
 
 func _handle_training_timing_owned_input(event: InputEvent) -> void:
@@ -829,6 +867,10 @@ func _get_node_modal_view_size() -> Vector2:
 	return TowerAscentNodeModalState.BASE_VIEW_SIZE
 
 func _confirm_node_modal_action(pointer_action: Dictionary = {}) -> void:
+	_run_save_action(Callable(self, "_confirm_node_modal_action_scoped").bind(pointer_action))
+
+
+func _confirm_node_modal_action_scoped(pointer_action: Dictionary) -> void:
 	var action: Dictionary = (
 		pointer_action.duplicate(true)
 		if not pointer_action.is_empty()
@@ -1097,6 +1139,7 @@ func _mark_taiji_elder_confirmation_ready_if_requested() -> bool:
 		_current_node_id
 	)
 	_node_modal_state.set_actions(_build_taiji_elder_actions())
+	# The dialogue action publishes after this readiness and its presentation.
 	return bool(result.get("accepted", false))
 
 
@@ -1160,7 +1203,7 @@ func _execute_scripted_event_action(
 
 
 func _request_scripted_event_autosave(before: Dictionary, result: Dictionary) -> void:
-	RunSaveTrigger.after_scripted_event(self, before, result)
+	_request_run_autosave(_scripted_event_node.export_state() != before, result)
 
 
 func _build_taiji_elder_actions() -> Array[Dictionary]:
@@ -1176,6 +1219,7 @@ func _execute_taiji_elder_action(
 		TowerAscentTaijiElderNode.ACTION_DECLINE,
 	]:
 		return {"accepted": false, "applied": false, "reason": "unknown_taiji_elder_action"}
+	var save_before: Dictionary = _taiji_elder_node.build_save_snapshot()
 	var resolution_id := requested_resolution_id.strip_edges()
 	if resolution_id.is_empty():
 		resolution_id = _make_resolution_id(_current_node_id, action_id)
@@ -1197,6 +1241,7 @@ func _execute_taiji_elder_action(
 			bool(result.get("accepted_exchange", false))
 		)
 	_node_modal_state.set_status_text(_player_facing_node_status(result))
+	_request_run_autosave(_taiji_elder_node.build_save_snapshot() != save_before, result)
 	return result
 
 func _build_fallen_monk_actions() -> Array[Dictionary]:
@@ -1212,6 +1257,14 @@ func _execute_fallen_monk_action(
 	action_id: String,
 	requested_resolution_id: String = ""
 ) -> Dictionary:
+	return _run_save_action(Callable(self, "_execute_fallen_monk_action_scoped").bind(action_id, requested_resolution_id)) as Dictionary
+
+
+func _execute_fallen_monk_action_scoped(
+	action_id: String,
+	requested_resolution_id: String = ""
+) -> Dictionary:
+	var save_before: Array = _fallen_monk_node.get_history()
 	var resolution_id := requested_resolution_id.strip_edges()
 	if resolution_id.is_empty():
 		resolution_id = _make_resolution_id(_current_node_id, action_id)
@@ -1230,6 +1283,7 @@ func _execute_fallen_monk_action(
 		_build_state["chosik"] = _fallen_monk_node.get_history()
 		_build_state["runtime_perk_snapshot"] = _fallen_monk_node.get_runtime_snapshot()
 	_refresh_fallen_monk_modal(_player_facing_node_status(result))
+	_request_run_autosave(_fallen_monk_node.get_history() != save_before, result)
 	return result
 
 func _refresh_fallen_monk_modal(status_text: String) -> void:
@@ -1250,6 +1304,14 @@ func _execute_guardian_spring_action(
 	action_id: String,
 	requested_resolution_id: String = ""
 ) -> Dictionary:
+	return _run_save_action(Callable(self, "_execute_guardian_spring_action_scoped").bind(action_id, requested_resolution_id)) as Dictionary
+
+
+func _execute_guardian_spring_action_scoped(
+	action_id: String,
+	requested_resolution_id: String = ""
+) -> Dictionary:
+	var save_before: Dictionary = _guardian_spring_node.export_state()
 	var resolution_id := requested_resolution_id.strip_edges()
 	if resolution_id.is_empty():
 		resolution_id = _make_resolution_id(_current_node_id, action_id)
@@ -1268,6 +1330,7 @@ func _execute_guardian_spring_action(
 	_guardian_spring_node.sync_owner_projection(_active_owner, _run_state, _active_registry)
 	_refresh_guardian_spring_modal(_player_facing_node_status(result))
 	_arm_guardian_spring_auto_route(result)
+	_request_run_autosave(_guardian_state != save_before and not has_pending_guardian_spring_chosik_swap(), result)
 	return result
 
 func _refresh_guardian_spring_modal(status_text: String) -> void:
@@ -1282,6 +1345,10 @@ func _complete_guardian_spring_ritual_if_ready() -> bool:
 	var action: Dictionary = _node_modal_state.take_completed_guardian_spring_action()
 	if action.is_empty():
 		return false
+	return bool(_run_save_action(Callable(self, "_complete_guardian_spring_ritual_action").bind(action)))
+
+
+func _complete_guardian_spring_ritual_action(action: Dictionary) -> bool:
 	action["_feedback_index"] = _node_modal_state.get_action_index_by_id(
 		str(action.get("id", ""))
 	)
@@ -1316,6 +1383,7 @@ func has_pending_guardian_spring_chosik_swap() -> bool:
 
 
 func cancel_guardian_spring_chosik_swap() -> Dictionary:
+	var had_pending := has_pending_guardian_spring_chosik_swap()
 	if _node_modal_kind == "fallen_monk":
 		var monk_result: Dictionary = _fallen_monk_node.cancel_chosik_swap(
 			_active_owner,
@@ -1323,6 +1391,7 @@ func cancel_guardian_spring_chosik_swap() -> Dictionary:
 		)
 		if bool(monk_result.get("handled", false)):
 			_refresh_fallen_monk_modal("")
+		_request_run_autosave(had_pending, monk_result)
 		return monk_result
 	var result: Dictionary = _guardian_spring_node.cancel_chosik_swap(
 		_active_owner,
@@ -1332,10 +1401,17 @@ func cancel_guardian_spring_chosik_swap() -> Dictionary:
 	if bool(result.get("handled", false)):
 		_guardian_state = _guardian_spring_node.export_state()
 		_refresh_guardian_spring_modal("")
+	_request_run_autosave(had_pending, result)
 	return result
 
 
 func commit_guardian_spring_chosik_swap() -> Dictionary:
+	return _run_save_action(Callable(self, "commit_guardian_spring_chosik_swap_scoped")) as Dictionary
+
+
+func commit_guardian_spring_chosik_swap_scoped() -> Dictionary:
+	var save_before: Dictionary = _guardian_spring_node.export_state()
+	var monk_before: Array = _fallen_monk_node.get_history()
 	if _node_modal_kind == "fallen_monk":
 		var monk_result: Dictionary = _fallen_monk_node.commit_chosik_swap(
 			_run_state,
@@ -1350,6 +1426,7 @@ func commit_guardian_spring_chosik_swap() -> Dictionary:
 			_build_state["chosik"] = _fallen_monk_node.get_history()
 			_build_state["runtime_perk_snapshot"] = _fallen_monk_node.get_runtime_snapshot()
 		_refresh_fallen_monk_modal(_player_facing_node_status(monk_result))
+		_request_run_autosave(_fallen_monk_node.get_history() != monk_before, monk_result)
 		return monk_result
 	var pending_action_id := "guardian_spring:palm"
 	var result: Dictionary = _guardian_spring_node.commit_chosik_swap(
@@ -1371,6 +1448,7 @@ func commit_guardian_spring_chosik_swap() -> Dictionary:
 		}
 		_node_modal_state.record_action_feedback(feedback_action, result)
 	_arm_guardian_spring_auto_route(result)
+	_request_run_autosave(_guardian_state != save_before, result)
 	return result
 
 
@@ -1449,6 +1527,7 @@ func return_guardian_spring_browse() -> bool:
 		or not _guardian_spring_node.is_browse_view_active(_current_node_id, _map_seed)
 	):
 		return false
+	var save_before: Dictionary = _guardian_spring_node.export_state()
 	var result: Dictionary = _guardian_spring_node.return_from_browse(
 		_current_node_id,
 		_map_seed
@@ -1460,14 +1539,17 @@ func return_guardian_spring_browse() -> bool:
 		_refresh_guardian_spring_modal("")
 	else:
 		_node_modal_state.set_status_text(_player_facing_node_status(result))
+	_request_run_autosave(_guardian_spring_node.export_state() != save_before, result)
 	return true
 
 
 func cancel_guardian_spring_browse_compare() -> Dictionary:
+	var save_before: Dictionary = _guardian_spring_node.export_state()
 	var result: Dictionary = _guardian_spring_node.cancel_browse_compare()
 	if bool(result.get("handled", false)):
 		_guardian_state = _guardian_spring_node.export_state()
 		_refresh_guardian_spring_modal("")
+	_request_run_autosave(_guardian_spring_node.export_state() != save_before, result)
 	return result
 
 
@@ -1476,6 +1558,15 @@ func commit_guardian_spring_browse_purchase(
 	owner: Object = null,
 	registry: Object = null
 ) -> Dictionary:
+	return _run_save_action(Callable(self, "commit_guardian_spring_browse_purchase_scoped").bind(slot_index, owner, registry)) as Dictionary
+
+
+func commit_guardian_spring_browse_purchase_scoped(
+	slot_index: int,
+	owner: Object = null,
+	registry: Object = null
+) -> Dictionary:
+	var save_before: Dictionary = _guardian_spring_node.export_state()
 	var commit_owner: Object = owner if owner != null else _active_owner
 	var commit_registry: Object = registry if registry != null else _active_registry
 	var result: Dictionary = _guardian_spring_node.commit_browse_purchase(
@@ -1490,6 +1581,7 @@ func commit_guardian_spring_browse_purchase(
 		_guardian_state = _guardian_spring_node.export_state()
 		_guardian_spring_node.sync_owner_projection(commit_owner, _run_state, commit_registry)
 		_refresh_guardian_spring_modal(_player_facing_node_status(result))
+	_request_run_autosave(_guardian_spring_node.export_state() != save_before, result)
 	return result
 
 func _build_rest_actions() -> Array[Dictionary]:
@@ -1504,6 +1596,7 @@ func _execute_rest_action(
 	action_id: String,
 	requested_resolution_id: String = ""
 ) -> Dictionary:
+	var save_before: Array = _rest_node.get_history()
 	var resolution_id := requested_resolution_id.strip_edges()
 	if resolution_id.is_empty():
 		resolution_id = _make_resolution_id(_current_node_id, action_id)
@@ -1530,6 +1623,7 @@ func _execute_rest_action(
 			action_id,
 			result.get("presentation_lines", [])
 		)
+	_request_run_autosave(_rest_node.get_history() != save_before, result)
 	return result
 
 

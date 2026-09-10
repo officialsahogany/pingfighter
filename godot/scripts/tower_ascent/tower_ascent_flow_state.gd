@@ -1,5 +1,17 @@
 extends RefCounted
 
+const RunSaveTrigger := preload("res://scripts/tower_ascent/tower_ascent_run_save_trigger.gd")
+var _run_save_trigger: RefCounted = RunSaveTrigger.new()
+
+
+func _run_save_action(action: Callable, source: Node = null) -> Variant:
+	return _run_save_trigger.run(self, action, source)
+
+
+func _request_run_autosave(changed: bool, result: Dictionary, source: Node = null) -> void:
+	_run_save_trigger.request(self, changed, result, source)
+
+
 const TowerAscentRunIdentity := preload("res://scripts/tower_ascent/tower_ascent_run_identity.gd")
 const BootScripts := preload("res://scripts/resources/boot_script_request_queue.gd")
 

@@ -7,7 +7,7 @@ const MAX_PAYLOAD_BYTES := 1048576
 const MAX_DEPTH := 32
 const MAX_VALUES := 100000
 const DATA_TYPES := [TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING, TYPE_STRING_NAME,
-	TYPE_VECTOR2, TYPE_DICTIONARY, TYPE_ARRAY, TYPE_PACKED_STRING_ARRAY,
+	TYPE_VECTOR2, TYPE_COLOR, TYPE_DICTIONARY, TYPE_ARRAY, TYPE_PACKED_STRING_ARRAY,
 	TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT64_ARRAY,
 	TYPE_PACKED_FLOAT32_ARRAY, TYPE_PACKED_FLOAT64_ARRAY]
 
@@ -68,6 +68,9 @@ func _walk(depth: int) -> bool:
 	match kind:
 		TYPE_NIL: return true
 		TYPE_BOOL: return _word() in [0, 1]
+		# Existing shop stock stores Color. Godot 4.6 always writes four f32s,
+		# independent of real_t precision; flags and truncation still fail closed.
+		TYPE_COLOR: return _skip(16)
 		TYPE_STRING, TYPE_STRING_NAME: return _string()
 		TYPE_PACKED_STRING_ARRAY:
 			var count := _word()

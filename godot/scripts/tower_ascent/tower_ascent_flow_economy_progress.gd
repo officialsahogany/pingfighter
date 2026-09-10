@@ -763,6 +763,7 @@ func _execute_shop_purchase(stock_id: String, requested_resolution_id: String = 
 		"item_name": purchased_name,
 	}
 	transaction_result["message"] = success_message
+	_request_run_autosave(true, transaction_result)
 	return transaction_result
 
 func _get_or_create_shop_inventory() -> Dictionary:
@@ -939,6 +940,11 @@ func _execute_shop_sale(
 		"sell_price": sell_price,
 		"node_resolution_id": resolution_id,
 	}
+	# Rebuild the sale-id projection after load just like purchase/training ids.
+	# The existing extensible build payload carries the receipt through reentry.
+	var sale_history: Array = _build_state.get("shop_sale_history", [])
+	sale_history.append(transaction_result["sale"].duplicate(true))
+	_build_state["shop_sale_history"] = sale_history
 	transaction_result["shop_transaction_feedback"] = {
 		"event_id": resolution_id,
 		"kind": "sale",
@@ -947,6 +953,7 @@ func _execute_shop_sale(
 	}
 	transaction_result["message"] = success_message
 	_play_tower_shop_trade_sound()
+	_request_run_autosave(true, transaction_result)
 	return transaction_result
 
 
@@ -1212,6 +1219,9 @@ func _begin_training_timing_action(
 	_node_modal_state.set_status_text(TowerAscentNodeModalLocalization.text(
 		TowerAscentNodeModalLocalization.KEY_TRAINING_TIMING_PROMPT
 	))
+	# Preserve the consumed target roll. Restore uses the existing safe card
+	# screen; it never rewinds the roll counter or serializes a running timer.
+	_request_run_autosave(_training_timing_roll_count != roll_index, {"accepted": true})
 	return {
 		"accepted": true,
 		"prepared": true,
@@ -1478,9 +1488,14 @@ func _execute_training_action(
 	_refresh_training_modal("")
 	transaction_result["training"] = record.duplicate(true)
 	transaction_result["message"] = success_message
+	_request_run_autosave(true, transaction_result)
 	return transaction_result
 
 func _resolve_training_timing() -> Dictionary:
+	return _run_save_action(Callable(self, "_resolve_training_timing_scoped")) as Dictionary
+
+
+func _resolve_training_timing_scoped() -> Dictionary:
 	var stopped: Dictionary = _node_modal_state.stop_training_timing()
 	if not bool(stopped.get("accepted", false)):
 		return stopped
@@ -1531,6 +1546,7 @@ func _cancel_training_timing() -> Dictionary:
 		_node_modal_state.set_status_text(TowerAscentNodeModalLocalization.text(
 			TowerAscentNodeModalLocalization.KEY_TRAINING_TIMING_CANCELLED
 		))
+	_request_run_autosave(bool(result.get("accepted", false)), result)
 	return result
 
 

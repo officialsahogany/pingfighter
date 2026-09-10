@@ -5511,14 +5511,36 @@ checkpoints. A running OS filesystem call cannot be forcibly interrupted by
 Godot. Teardown must still join the thread and logs any cancellation cleanup
 tail; this is a cooperative budget, not a hard deadline for a wedged kernel.
 
-Exactly one production request site exists: `_execute_scripted_event_action`
-in `tower_ascent_flow_node_progress.gd`, after actions, balances, currency FX,
-result dialogue and status have been updated. `tower_ascent_run_save_trigger.gd`
-admits accepted actions with changed event state, including `phase_advanced`
-with `applied=false`, then exports the final persistable snapshot. Empty exports
-do nothing. This route currently needs an injected descriptor in tests because
-the production scripted catalog is empty; S2 does not add an event or claim
-general player autosave coverage. Other commit triggers belong to S3.
+`tower_ascent_run_save_trigger.gd` owns S3's common admission guards and a
+per-Flow synchronous action scope. Call sites report accepted semantic changes
+after their own postprocessing. Nested actions collect a changed bit; only the
+outer action exports the final snapshot, after feedback, balances, build capture
+and presentation are complete. `applied=false` phase advances remain eligible.
+Restore suppresses requests while reusing production transitions. Rejected or
+unchanged actions, empty persistable exports and non-current fixture scenes do
+nothing. The current-scene guard remains mandatory.
+
+Flow's economy, node, map, runtime, event-combat and ending modules retain their
+domain ownership. They publish shop/training/rest/spring/monk/elder/event commits,
+semantic dialogue advances, initial map/arrival/route commits and completed
+ending/settlement transitions. Sale receipts live in the extensible build payload
+and rebuild resolution IDs on restore and reentry. Existing stable boundaries
+are unchanged: ordinary COMBAT and ROUTE_AIM still cannot save; unresolved
+scripted-event combat retains its existing exception. W1 reward journaling, W2
+route persistence, S4 resume entry and S5 deletion are separate work.
+
+The S1 codec also accepts the existing shop stock's finite Color data using
+Godot 4.6's four-f32 wire format. Its graph validator recognizes only the
+production unlocked floor-9 to floor-10 cross-phase MAP_TRANSITION; other
+foreign graph cursors still fail. Neither compatibility repair adds a stable
+boundary or changes the schema/format version.
+
+`tower_ascent_run_save_fanout_smoke.gd` exercises these production paths against
+an isolated autoload endpoint, checks full disk payloads and generation/mtime
+no-ops, and counts snapshot creation before worker coalescing. Its injected
+event must be absent from the production catalog; catalog size is not fixed.
+Coverage, reverse seals and diagnostic timings are recorded in
+`docs/tower_run_autosave_s3_trigger_fanout_report.md`.
 
 `tower_ascent_run_save_async_smoke.gd` uses the real wrapper, disk owner and quit
 pipeline with isolated paths. Its support module supplies deterministic slow

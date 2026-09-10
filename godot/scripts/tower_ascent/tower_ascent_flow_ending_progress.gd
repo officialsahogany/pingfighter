@@ -9,6 +9,16 @@ func resolve_defeat(
 	exit_callback: Callable,
 	resume_recorded_event: bool = false
 ) -> bool:
+	return bool(_run_save_action(Callable(self, "resolve_defeat_scoped").bind(registry, owner, continue_callback, exit_callback, resume_recorded_event), owner as Node))
+
+
+func resolve_defeat_scoped(
+	registry: Object,
+	owner: Object,
+	continue_callback: Callable,
+	exit_callback: Callable,
+	resume_recorded_event: bool = false
+) -> bool:
 	if not TowerAscentFeatureFlags.is_vertical_slice_enabled():
 		return false
 	var restoring_event := resume_recorded_event and str(get_event_combat_state().get("status", "")) == "defeat_pending"
@@ -44,13 +54,15 @@ func resolve_defeat(
 			registry
 		)
 		return bool(settlement_result.get("accepted", false))
-	return _defeat_resolver.resolve_recorded_defeat(
+	var resolved: bool = _defeat_resolver.resolve_recorded_defeat(
 		registry,
 		owner,
 		_run_state,
 		Callable(self, "_resume_event_combat_after_defeat").bind(owner, registry, continue_callback) if not event_defeat.is_empty() else continue_callback,
 		exit_callback
 	)
+	_request_run_autosave(bool(event_defeat.get("changed", false)), {"accepted": resolved}, owner as Node)
+	return resolved
 
 func set_record_store_path_for_tests(path: String) -> void:
 	_record_store.set_save_path(path)
@@ -75,6 +87,7 @@ func begin_floor_nine_resolution(
 			"floor_%02d_standard_clear" % clear_floor,
 			"ending_judgment"
 		)
+	var save_before := [_ending_state.export_state(), _phase]
 	var result: Dictionary = _ending_state.resolve_floor_nine(
 		_run_state.get_run_id(),
 		normalized_resolution_id,
@@ -102,6 +115,7 @@ func begin_floor_nine_resolution(
 	_phase = target_phase
 	_node_modal_state.close()
 	_request_redraw(owner)
+	_request_run_autosave(save_before != [_ending_state.export_state(), _phase], result)
 	return result
 
 func get_ending_state_snapshot() -> Dictionary:
@@ -176,12 +190,23 @@ func begin_floor_eleven_gauntlet(node_resolution_id: String = "") -> Dictionary:
 			str(group_node.get("id", "floor_11_four_kings_group")),
 			"four_kings_gauntlet"
 		)
+	var save_before: Dictionary = _gauntlet_state.export_state()
 	var result: Dictionary = _gauntlet_state.start(normalized_id, sequence)
 	if bool(result.get("accepted", false)):
 		_set_floor_eleven_encounter_locked(false)
+	_request_run_autosave(_gauntlet_state.export_state() != save_before, result)
 	return result
 
 func resolve_gauntlet_victory(
+	transition_callback: Callable = Callable(),
+	owner: Object = null,
+	registry: Object = null,
+	event_id: String = ""
+) -> Dictionary:
+	return _run_save_action(Callable(self, "resolve_gauntlet_victory_scoped").bind(transition_callback, owner, registry, event_id), owner as Node) as Dictionary
+
+
+func resolve_gauntlet_victory_scoped(
 	transition_callback: Callable = Callable(),
 	owner: Object = null,
 	registry: Object = null,
@@ -217,9 +242,19 @@ func resolve_gauntlet_victory(
 	_phase = PHASE_GAUNTLET_TRANSITION
 	_node_modal_state.close()
 	_request_redraw(owner)
+	_request_run_autosave(bool(result.get("changed", false)), result)
 	return result
 
 func begin_floor_twelve_true_ending(
+	resolution_id: String = "",
+	finish_callback: Callable = Callable(),
+	owner: Object = null,
+	registry: Object = null
+) -> Dictionary:
+	return _run_save_action(Callable(self, "begin_floor_twelve_true_ending_scoped").bind(resolution_id, finish_callback, owner, registry), owner as Node) as Dictionary
+
+
+func begin_floor_twelve_true_ending_scoped(
 	resolution_id: String = "",
 	finish_callback: Callable = Callable(),
 	owner: Object = null,
@@ -283,6 +318,7 @@ func begin_run_settlement(
 		_record_store.get_snapshot(),
 		_codex_discoveries
 	)
+	var save_before := [_settlement_state.export_state(), _phase]
 	var open_result: Dictionary = _settlement_state.open(
 		result_kind,
 		resolution_id,
@@ -309,9 +345,14 @@ func begin_run_settlement(
 	_phase = PHASE_RUN_SETTLEMENT
 	_node_modal_state.close()
 	_request_redraw(owner)
+	_request_run_autosave(save_before != [_settlement_state.export_state(), _phase], open_result)
 	return open_result
 
 func choose_ending_route(choice: String) -> Dictionary:
+	return _run_save_action(Callable(self, "choose_ending_route_scoped").bind(choice)) as Dictionary
+
+
+func choose_ending_route_scoped(choice: String) -> Dictionary:
 	var result: Dictionary = _ending_state.commit_choice(choice, _record_store)
 	if not bool(result.get("accepted", false)) or not bool(result.get("changed", false)):
 		return result
@@ -329,6 +370,7 @@ func choose_ending_route(choice: String) -> Dictionary:
 	_unlock_true_ending_route()
 	_enter_true_route_transition()
 	_request_redraw(_active_owner)
+	_request_run_autosave(bool(result.get("changed", false)), result)
 	return result
 
 func _finish_vertical_slice(encounter: Dictionary = {}) -> void:
@@ -369,6 +411,14 @@ func _finish_vertical_slice(encounter: Dictionary = {}) -> void:
 			)
 
 func _complete_map_transition() -> void:
+	# Arrival consumes the target. Production/debug callers may confirm before
+	# the phase projection changes; only an already-consumed arrival is a no-op.
+	if _selected_target_id.is_empty():
+		return
+	_run_save_action(Callable(self, "_complete_map_transition_scoped"))
+
+
+func _complete_map_transition_scoped() -> void:
 	_floor_reveal_state.cancel()
 	_map_drag_state.reset_surface()
 	var arrived_node := _get_node(_selected_target_id)
@@ -415,6 +465,8 @@ func _complete_map_transition() -> void:
 		_phase = PHASE_NODE_MODAL
 		_open_node_modal()
 		_transition_fade_state.begin_node_modal_fade()
+		# Includes first-visit generation and floor Ember, after every arrival effect.
+		_request_run_autosave(true, {"accepted": true})
 		return
 	if bool(encounter.get("identity_corrected", false)):
 		push_warning(
@@ -437,6 +489,10 @@ func _complete_map_transition() -> void:
 	_finish_vertical_slice(encounter)
 
 func _dismiss_fake_ending_teaser() -> void:
+	_run_save_action(Callable(self, "_dismiss_fake_ending_teaser_scoped"))
+
+
+func _dismiss_fake_ending_teaser_scoped() -> void:
 	var result: Dictionary = _ending_state.mark_teaser_presented()
 	if not bool(result.get("accepted", false)) or not bool(result.get("changed", false)):
 		return

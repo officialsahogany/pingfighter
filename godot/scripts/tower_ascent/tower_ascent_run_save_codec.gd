@@ -171,7 +171,8 @@ static func validate_snapshot(snapshot: Dictionary, session: Dictionary) -> Stri
 			if not edge is Dictionary or not ids.has(edge.get("from")) or not ids.has(edge.get("to")): return "graph_edge"
 	var nodes := {}
 	for node: Dictionary in phases[active].nodes: nodes[node.id] = true
-	if not nodes.has(snapshot.current_node_id) or not nodes.has(snapshot.route_source_node_id): return "graph_cursor"
+	if not nodes.has(snapshot.current_node_id) or not nodes.has(snapshot.route_source_node_id):
+		if not _is_true_route_bridge(snapshot, phases, active, nodes): return "graph_cursor"
 	var targets: Array = snapshot.route_target_ids
 	if targets.size() > 2 or (snapshot.phase in [0, 1, 3, 7] and targets.is_empty()): return "route_targets"
 	var seen := {}
@@ -195,9 +196,9 @@ static func validate_snapshot(snapshot: Dictionary, session: Dictionary) -> Stri
 		if not gauntlet.restore_state(snapshot.gauntlet_state) or not gauntlet.is_transition_pending(): return "gauntlet_state"
 	if snapshot.phase == 0:
 		var event_node := EventNode.new()
-		# Descriptor installation belongs to S3, not disk I/O. The default catalog
-		# is empty until the production registry installs descriptors. Validate the
-		# owner's combat record contract without dropping unknown descriptors.
+		# Descriptor reconstruction belongs to Flow, not disk I/O. Validate the
+		# owner's combat record contract without assuming a catalog size or
+		# dropping descriptors unknown to this codec instance.
 		var visits: Variant = snapshot.scripted_event_state.get("visits")
 		if snapshot.scripted_event_state.get("version") != EventNode.STATE_VERSION or not visits is Array: return "event_state"
 		var unresolved := false
@@ -210,6 +211,21 @@ static func validate_snapshot(snapshot: Dictionary, session: Dictionary) -> Stri
 				if visit.node_id == snapshot.current_node_id and visit.combat.status != "resolved": unresolved = true
 		if not unresolved: return "event_combat_state"
 	return ""
+
+
+static func _is_true_route_bridge(snapshot: Dictionary, phases: Array, active: int, nodes: Dictionary) -> bool:
+	# Production _enter_true_route_transition keeps the floor-9 source while
+	# installing phase 1 and the floor-10 target. Admit only that exact bridge.
+	if active != 1 or snapshot.phase != 3 or not snapshot.ending_state.get("route_unlocked", false): return false
+	if snapshot.current_node_id != snapshot.route_source_node_id: return false
+	if snapshot.route_target_ids != [snapshot.selected_target_id] or not nodes.has(snapshot.selected_target_id): return false
+	var source_floor := 0
+	var target_floor := 0
+	for node: Dictionary in phases[0].nodes:
+		if node.id == snapshot.current_node_id: source_floor = int(node.get("floor", 0))
+	for node: Dictionary in phases[1].nodes:
+		if node.id == snapshot.selected_target_id: target_floor = int(node.get("floor", 0))
+	return source_floor == 9 and target_floor == 10
 
 
 static func _valid_session(session: Dictionary) -> bool:
@@ -242,6 +258,7 @@ static func _safe_value(value: Variant, depth: int, budget: Array) -> bool:
 	if depth > BinaryGuard.MAX_DEPTH or budget[0] > BinaryGuard.MAX_VALUES: return false
 	if typeof(value) not in BinaryGuard.DATA_TYPES: return false
 	if value is float and not is_finite(value): return false
+	if value is Color and not (is_finite(value.r) and is_finite(value.g) and is_finite(value.b) and is_finite(value.a)): return false
 	if value is String or value is StringName: budget[1] += str(value).to_utf8_buffer().size()
 	if value is PackedStringArray:
 		for entry in value:

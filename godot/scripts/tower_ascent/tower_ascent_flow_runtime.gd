@@ -143,6 +143,7 @@ func begin_new_run_map(owner: Object, finish_callback: Callable, context: Dictio
 	_floor_reveal_state.begin_if_needed(1, 0)
 	_start_tower_node_bgm(registry)
 	_request_redraw(owner)
+	_request_run_autosave(true, {"accepted": true})
 	return true
 
 
@@ -155,6 +156,14 @@ func _mark_new_run_map_visible() -> void:
 
 
 func begin_vertical_slice(
+	owner: Object,
+	finish_callback: Callable,
+	context: Dictionary = {}
+) -> bool:
+	return bool(_run_save_action(Callable(self, "begin_vertical_slice_scoped").bind(owner, finish_callback, context), owner as Node))
+
+
+func begin_vertical_slice_scoped(
 	owner: Object,
 	finish_callback: Callable,
 	context: Dictionary = {}
