@@ -1,0 +1,7 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/target_rect = Rect2(460, 399, 1000, 462)
+metadata/canvas_size = Vector2(1920, 1080)
+metadata/source_sha256 = "6947B6EB9580ECFE9037E953001AF017F6CFBB0725CAEDE3811F44D914023BD0"
+metadata/mask_path = "res://assets/ui/main_menu/main_menu_ink_cloud_mask.png"
