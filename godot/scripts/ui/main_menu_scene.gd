@@ -64,7 +64,6 @@ var intro_reveal_active: bool = false
 var application_quit_callback: Callable = Callable()
 var character_select_prewarm: CharacterSelectPrewarm = null
 var character_select_prewarm_finished: bool = false
-var character_select_change_pending: bool = false
 var _start_transition_tweens: Array[Tween] = []
 var run_entry: RefCounted = TowerResumeEntry.new()
 var run_controls: RefCounted
@@ -595,7 +594,6 @@ func _setup_start_transition_layer() -> void:
 func _start_character_select_entry_transition() -> void:
 	if not _resume_selected:
 		_request_skip_battle_logo_once()
-	character_select_change_pending = false
 	start_transition_state.begin()
 	_set_menu_buttons_disabled(true)
 	_kill_start_transition_tweens()
