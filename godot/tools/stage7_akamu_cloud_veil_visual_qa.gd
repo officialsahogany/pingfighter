@@ -31,8 +31,15 @@ const CLOUD_CENTER := Vector2(380.0, 300.0)
 # 아카무 무대의 어두운 바닥. 연막 판정은 이 위에서 한다.
 const DARK_STAGE := Color(0.031, 0.027, 0.055)
 const FIXED_ELAPSED := 2.75
+const LOGICAL_SIZE := Vector2(235.0, 56.0)
+# 지면선 바로 아래는 페더 구간이라 몇 px 여유를 두고 센다. 그 아래로는 0 이어야
+# 한다 — "바닥 아래로도 형성된다"는 사용자 실플레이 지적을 픽셀로 봉인한다.
+const GROUND_LEAK_MARGIN_PX := 2
 # 연막이 덮어야 할 보스 몸 영역(은신 계약 판정 창).
-const BOSS_RECT := Rect2(280.0, 250.0, 200.0, 100.0)
+# ⚠ 지면선(center.y + LOGICAL_SIZE.y*0.5 = 328) **위**에 둔다. 보스는 지면에
+# 서 있으므로 몸이 지면 아래로 내려가지 않는다. 1차 판본은 이 창이 지면선을
+# 걸치고 있어서, 지면 아래를 끊는 정상 동작이 "은신 실패"로 잡혔다.
+const BOSS_RECT := Rect2(280.0, 224.0, 200.0, 96.0)
 
 var _failures: Array[String] = []
 var _report: Array[String] = []
@@ -157,6 +164,7 @@ func _measure(image: Image) -> Dictionary:
 	var full := Vector2(235.0, 56.0) + Vector2(253.0 * 2.0, 253.0 * 2.0 + 138.0)
 	var radii := Vector2(full.x * 0.85, full.y * 0.65) * 0.5
 
+	var ground_line_y: float = center.y + LOGICAL_SIZE.y * 0.5
 	var boss_covered: int = 0
 	var boss_total: int = 0
 	var edge_partial: int = 0
@@ -182,7 +190,10 @@ func _measure(image: Image) -> Dictionary:
 			var r: float = sqrt(nx * nx + ny * ny)
 			# 경계 밴드. 하드 타원 채움은 여기서 0/1 로만 갈리고, 침식된
 			# 실루엣은 부분 알파가 넓게 퍼진다.
-			if r >= 0.82 and r <= 1.18:
+			# ⚠ 지면 접촉면은 침식 지표에서 뺀다. 착지한 연막의 바닥은 **하드
+			# 라인이 정답**이라 여기를 포함하면 올바른 지면 절단이 "덜 침식됨"
+			# 으로 잡힌다. 자유 실루엣(공중 자락)만 재는 것이 이 지표의 뜻이다.
+			if r >= 0.82 and r <= 1.18 and px.y < ground_line_y:
 				edge_total += 1
 				if delta > 0.015 and delta < 0.30:
 					edge_partial += 1
@@ -198,10 +209,23 @@ func _measure(image: Image) -> Dictionary:
 		var variance: float = maxf(0.0, interior_sq / float(interior_n) - mean * mean)
 		interior_std = sqrt(variance)
 
+	# 지면선 아래 누출. 착지한 연막이므로 지면 아래에는 아무것도 없어야 한다.
+	# 구조 단언으로는 안 잡힌다(GRT-045 계열) — 픽셀에서 직접 센다.
+	var ground_y: float = ground_line_y
+	var below_lit: int = 0
+	var below_total: int = 0
+	for y in range(int(ground_y) + GROUND_LEAK_MARGIN_PX, h, 2):
+		for x in range(0, w, 2):
+			below_total += 1
+			if _distance_from_backdrop(image.get_pixel(x, y)) > 0.02:
+				below_lit += 1
+
 	return {
 		"coverage": float(boss_covered) / maxf(1.0, float(boss_total)),
 		"edge_soft": float(edge_partial) / maxf(1.0, float(edge_total)),
 		"interior_std": interior_std,
+		"below_ground_lit": below_lit,
+		"below_ground_total": below_total,
 	}
 
 
@@ -239,6 +263,20 @@ func _compare_phases() -> void:
 		std_after > std_before * 0.9,
 		"veil interior must keep at least the fallback's structure (%.4f vs %.4f)"
 			% [std_after, std_before]
+	)
+
+	# 착지 계약. 지면선 아래에는 연막이 없어야 한다.
+	var leak_after: int = int(after.get("below_ground_lit", -1))
+	_expect(
+		leak_after == 0,
+		"landed veil must not form below the ground line (after leak=%d / %d px sampled)"
+			% [leak_after, int(after.get("below_ground_total", 0))]
+	)
+	# 폴백은 중심 대칭 타원이라 새는 것이 정상이다. 그 대비가 곧 이 단언이
+	# 실제로 무는 축이라는 증거다 — before 에서 0 이 나오면 표본이 잘못된 것이다.
+	_expect(
+		int(before.get("below_ground_lit", 0)) > 0,
+		"the symmetric fallback should leak below the ground line (sanity: the probe can see it)"
 	)
 
 

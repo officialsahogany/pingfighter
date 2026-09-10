@@ -137,7 +137,18 @@ func prewarm_assets() -> void:
 # 베이크 사다리가 선두다. AfterimageFxHost.prewarm_assets_step() 이 텍스처
 # 조각을 스텝당 1장씩 굽고, 전부 구워진 뒤에야 셰이더 2장을 스텝당 1장씩 올린다.
 func prewarm_assets_step() -> bool:
-	return AfterimageFxHost.prewarm_assets_step()
+	if not AfterimageFxHost.prewarm_assets_step():
+		return false
+	# ★GRT-063. 호출자들은 `prewarm_assets_step()` 이 있으면 그것만 부르고
+	# `prewarm_assets()` 의 elif 분기로 내려오지 않는다. 구름장막을 사다리에
+	# 올리지 않았더니 생산에서 파이프라인이 영영 준비되지 않아 셰이더가 한
+	# 번도 켜지지 않고 절차 폴백만 그려졌다(사용자 실플레이 스크린샷).
+	# 스모크가 `CloudVeilFxHost.prewarm_assets()` 를 직접 불러서 통과했다 —
+	# 생산 진입점을 지나지 않은 공허 GREEN 이었다.
+	if not CloudVeilFxHost.is_pipeline_ready():
+		CloudVeilFxHost.prewarm_assets()
+		return false
+	return true
 
 
 func get_pipeline_status() -> Dictionary:
@@ -399,6 +410,12 @@ func _sync_cloud_veil_fx_host(
 	_cloud_veil_fx_state["eased_expand"] = float(profile.get("eased_expand", 1.0))
 	_cloud_veil_fx_state["expanding"] = str(profile.get("mode", "sustained")) == "expanding"
 	_cloud_veil_fx_state["alpha"] = alpha
+	# 지면선 = 착지 논리 rect 의 아랫변. 원본 풋프린트의 138px 헤드룸은 위쪽
+	# 전용이라(파티클 헤드룸) 대칭 타원으로 그리면 바닥을 뚫는다.
+	var logical: Vector2 = _as_vector2(profile.get("logical_size", Vector2(235.0, 56.0)))
+	_cloud_veil_fx_state["ground_y"] = (
+		_as_vector2(profile.get("ellipse_center", Vector2.ZERO)).y + logical.y * 0.5
+	)
 	host.sync_state(_cloud_veil_fx_state, true)
 	return true
 
@@ -933,6 +950,8 @@ func _resolve_cloud_draw_profile(cloud: Dictionary) -> Dictionary:
 		"expand_progress": expand_progress,
 		"eased_expand": eased_expand,
 		"full_size": full_size,
+		# 착지 논리 rect. 셰이더 호스트가 지면선을 여기서 뽑는다.
+		"logical_size": logical_size,
 		"fill_color": CLOUD_FILL_COLOR,
 	}
 

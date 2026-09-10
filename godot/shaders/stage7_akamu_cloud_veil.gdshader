@@ -22,6 +22,13 @@ uniform float elapsed = 0.0;
 uniform float seed = 0.0;
 // 쿼드의 게임 px 반지름. 노이즈 주파수를 화면 크기에 고정한다.
 uniform vec2 radius_px = vec2(253.0, 322.0);
+// 지면선. 쿼드 정규화 좌표(-1 위 .. +1 아래) 기준이며 호스트가 착지 y 에서
+// 환산해 넣는다. 이 아래로는 연기가 형성되지 않는다.
+uniform float ground_v : hint_range(-1.5, 1.5) = 1.0;
+// 쿼드가 타원보다 얼마나 넓은가(호스트의 QUAD_MARGIN). 이걸 모르면 마스크
+// 임계가 쿼드 경계보다 커져서 자락이 0 에 닿기 전에 쿼드가 끝나고, 좌우가
+// 자로 그은 듯 잘린다 — 1차 실창 캡처에서 그 상태로 잡혔다.
+uniform float quad_margin : hint_range(1.0, 2.0) = 1.14;
 
 uniform vec3 body_color : source_color = vec3(0.176, 0.149, 0.275);
 uniform vec3 shadow_color : source_color = vec3(0.071, 0.055, 0.133);
@@ -88,7 +95,15 @@ void vertex() {
 void fragment() {
 	// -1..1 정규화 타원 좌표. 마스크가 곧 실루엣이다.
 	vec2 p = (UV - vec2(0.5)) * 2.0;
-	float radial = length(p);
+	// 밀도장을 **지면 위 공간에 맞춘다.** 착지 연막은 지면에서 위로 부푼다.
+	// 쿼드 중심 대칭으로 두면 밀도의 절반이 지면 아래에 배치됐다가 잘려서
+	// 얇은 띠만 남는다(2차 지면 수리 캡처에서 그 상태로 잡혔다).
+	// 쿼드 위끝 -> -1, 지면선 -> +1 로 다시 매핑한다.
+	float span = max(0.35, ground_v + 1.0);
+	float vy = 2.0 * (p.y + 1.0) / span - 1.0;
+	// 타원 정규화. 쿼드 경계는 radial = quad_margin 이므로 마스크는 1.0 부근에서
+	// 0 에 닿고 자락이 쿼드 안에서 끝난다.
+	float radial = length(vec2(p.x * quad_margin, vy));
 
 	// 노이즈는 게임 px 기준으로 돌린다. 쿼드가 커져도 결의 크기가 유지된다.
 	vec2 np = p * radius_px * 0.016;
@@ -107,7 +122,24 @@ void fragment() {
 	float front = smoothstep(front_r + 0.22, front_r - 0.06, radial);
 	front = mix(front, 1.0, sustain);
 
-	float density = clamp(d * mask * front, 0.0, 1.0);
+	// 착지한 연막이다. 지면 아래로는 형성되지 않는다.
+	//
+	// 원본 풋프린트는 `CLOUD_EXPAND_TOP`(138px)만큼 **위로만** 넓다(파티클
+	// 헤드룸). 타원을 중심 대칭으로 그리면 그 여유가 아래로도 퍼져 바닥을
+	// 뚫는다 — 사용자 실플레이에서 "바닥 아래로도 형성된다"로 잡힌 결함이다.
+	// 지면선에서 좁게 끊고, 바로 위는 눌려 퍼지는 층으로 둔다.
+	// 접촉면은 불규칙해야 한다. 자로 그은 직선은 연기가 아니라 잘린 사각형으로
+	// 읽힌다(1차 지면 수리 캡처). 다만 요철은 **위로만** 낸다 — 아래로 흔들면
+	// 그만큼 지면을 뚫어 원래 결함이 돌아온다.
+	float contact_wave = abs(fbm(vec2(np.x * 1.35, seed * 3.1)) - 0.5) * 0.14;
+	float gv = ground_v - contact_wave;
+	// 페더는 선 **위쪽으로만** 둔다. 아래로 흘리면 그만큼 지면을 뚫는다.
+	// (1차 수리에서 아래로 0.05 를 흘렸다가 실창 QA 가 478px 누출로 잡았다.)
+	float ground_cut = 1.0 - smoothstep(gv - 0.07, gv, p.y);
+	// 지면 바로 위 눌림. 착지 연기는 바닥을 따라 옆으로 퍼진다.
+	float hug = 1.0 + 0.55 * smoothstep(ground_v - 0.42, ground_v - 0.02, p.y);
+
+	float density = clamp(d * mask * front * ground_cut * hug, 0.0, 1.0);
 	if (density <= 0.002) {
 		discard;
 	}

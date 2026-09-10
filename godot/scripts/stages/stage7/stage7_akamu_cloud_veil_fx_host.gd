@@ -140,6 +140,17 @@ func sync_state(state: Dictionary, active: bool) -> void:
 		"expand", clampf(float(state.get("eased_expand", 1.0)), 0.0, 1.0)
 	)
 	_veil_material.set_shader_parameter("sustain", 0.0 if expanding else 1.0)
+	# 지면선을 쿼드 정규화 좌표로 환산한다. 쿼드 반높이는 radius*QUAD_MARGIN 이라
+	# 그 기준으로 나눠야 셰이더의 -1..1 공간과 맞는다. 착지 y 가 없으면 1.0
+	# (쿼드 바닥 = 지면)으로 두어 기존 동작을 유지한다.
+	var quad_half_h: float = maxf(1.0, radius_px.y * QUAD_MARGIN)
+	var ground_y: float = float(state.get("ground_y", center.y + quad_half_h))
+	_veil_material.set_shader_parameter(
+		"ground_v", clampf((ground_y - center.y) / quad_half_h, -1.5, 1.5)
+	)
+	# 셰이더가 쿼드 여유를 알아야 자락이 쿼드 안에서 0 에 닿는다. 안 넘기면
+	# 좌우가 하드 컷으로 잘린다.
+	_veil_material.set_shader_parameter("quad_margin", QUAD_MARGIN)
 
 
 func set_active(enabled: bool) -> void:

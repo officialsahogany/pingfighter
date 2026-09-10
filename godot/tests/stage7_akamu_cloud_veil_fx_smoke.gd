@@ -44,6 +44,7 @@ func _run() -> void:
 	_verify_shader_contract()
 	_verify_prewarm_owner()
 	_verify_renderer_fallback_contract()
+	_verify_production_prewarm_ladder()
 	await _verify_host_lifecycle()
 	_finish()
 
@@ -100,6 +101,32 @@ func _verify_renderer_fallback_contract() -> void:
 	_expect(
 		source.find("_draw_cloud_burst_rings(") >= 0,
 		"chakra burst rings must be shared by both the shader path and the fallback"
+	)
+
+
+# ★GRT-063 씰. 이 스모크가 처음에 없어서 셰이더가 라이브에서 한 번도 켜지지
+# 않은 채 통과했다(사용자 실플레이 스크린샷으로 발각).
+#
+# 원래 판본은 `CloudVeilFxHost.prewarm_assets()` 를 **직접** 불러서 파이프라인을
+# 준비시켰다. 그런데 생산 호출자들은 렌더러에 `prewarm_assets_step()` 이 있으면
+# 그것만 부르고 `prewarm_assets()` 로 내려오지 않는다. 구름장막을 step 사다리에
+# 올리지 않았으므로 라이브에서는 영영 준비되지 않았고, 그래도 스모크는 GREEN
+# 이었다 — 생산 진입점을 지나지 않은 공허 GREEN.
+#
+# 그래서 여기서는 **렌더러의 step 사다리만** 돌린다. 사다리에서 빠지면 RED 다.
+func _verify_production_prewarm_ladder() -> void:
+	CloudVeilFxHost.debug_reset_static_cache()
+	var renderer: Object = load(RENDERER_SOURCE_PATH).new()
+	var guard: int = 0
+	while not bool(renderer.prewarm_assets_step()):
+		guard += 1
+		if guard > 4096:
+			_expect(false, "renderer prewarm ladder must terminate")
+			return
+	_expect(
+		CloudVeilFxHost.is_pipeline_ready(),
+		"the production step ladder must leave the cloud veil pipeline ready"
+		+ " (prewarm_assets() alone is never called when prewarm_assets_step() exists)"
 	)
 
 
