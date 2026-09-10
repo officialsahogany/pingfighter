@@ -1,5 +1,6 @@
 extends RefCounted
 
+const UiButtonAudioFeedback := preload("res://scripts/ui/ui_button_audio_feedback.gd")
 const TowerAscentTuning := preload(
 	"res://scripts/tower_ascent/tower_ascent_tuning.gd"
 )
@@ -280,7 +281,7 @@ func update_physics(delta: float) -> void:
 		_finish_phase()
 
 
-func select_slot(index: int) -> bool:
+func select_slot(index: int, play_card_cue: bool = true) -> bool:
 	if (
 		not _active
 		or _picks_remaining <= 0
@@ -289,6 +290,10 @@ func select_slot(index: int) -> bool:
 		or not bool(_card_choices[index].get("enabled", false))
 	):
 		return false
+	# The card is chosen once the gate above passes. The grant paths below can
+	# still fail, so the cue sits here rather than on one accepted branch.
+	if play_card_cue:
+		UiButtonAudioFeedback.play_registry(_registry, "play_ui_card_select")
 	_picks_remaining = 0
 	for choice_index in range(_card_choices.size()):
 		var choice := _card_choices[choice_index]
@@ -594,7 +599,8 @@ func _auto_select_random_enabled_card() -> bool:
 	var random_offset := _failsafe_rng.randi_range(0, enabled_indices.size() - 1)
 	var selected_index := enabled_indices[random_offset]
 	_selected_index = selected_index
-	if not select_slot(selected_index):
+	# Nobody clicked a card here, so the failsafe pick stays silent.
+	if not select_slot(selected_index, false):
 		return false
 	_selection_result["reason"] = "start_card_failsafe_auto_selected"
 	_selection_result["auto_selected"] = true

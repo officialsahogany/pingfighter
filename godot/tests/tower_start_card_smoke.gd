@@ -218,6 +218,15 @@ class FakeRuntimeState:
 		return stats_context_active
 
 
+class FakeCardAudio:
+	extends RefCounted
+
+	var card_cues := 0
+
+	func play_ui_card_select() -> void:
+		card_cues += 1
+
+
 class FakeRegistry:
 	extends RefCounted
 
@@ -656,7 +665,9 @@ func _verify_apply_and_single_pick_contract() -> void:
 	_expect((mugong_fixture.runtime_state as FakeRuntimeState).apply_calls == 0, "Mugong two-star grant must not call the one-level entry twice")
 	_expect(str((mugong_fixture.runtime_state as FakeRuntimeState).seen_context.get("source", "")) == "tower_start_card", "grant must expose tower_start_card source")
 	_expect((mugong_fixture.runtime_state as FakeRuntimeState).current_choice_context == {"source": "before_start_card"}, "grant must restore the previous choice context")
+	_expect((mugong_fixture.card_audio as FakeCardAudio).card_cues == 1, "picking a start card must play one card cue")
 	_expect(not mugong_state.select_slot(mugong_index), "a second click after the one pick must be a no-op")
+	_expect((mugong_fixture.card_audio as FakeCardAudio).card_cues == 1, "the rejected second click must stay silent")
 	var frozen_cards := mugong_state.get_card_choices()
 	_expect(frozen_cards.size() == 3, "selection must preserve all three card slots")
 	for choice in frozen_cards:
@@ -1236,7 +1247,9 @@ func _build_fixture(
 	var runtime_state := FakeRuntimeState.new()
 	runtime_state.skill_config = skill_config
 	var registry := FakeRegistry.new()
+	var card_audio := FakeCardAudio.new()
 	registry.instances = {
+		"game_audio": card_audio,
 		"tower_ascent_flow_owner": flow_owner,
 		"tower_ascent_unlock_store": unlock_store,
 		"runtime_perk_state": runtime_state,
@@ -1252,6 +1265,7 @@ func _build_fixture(
 		"catalog": catalog,
 		"runtime_state": runtime_state,
 		"registry": registry,
+		"card_audio": card_audio,
 	}
 
 
