@@ -258,7 +258,10 @@ func _run() -> void:
 	var transition_timer := create_timer(1.12)
 	await transition_timer.timeout
 	transition_timer = null
-	for _i in range(360):
+	# The production handoff now waits for every background-prewarm job, not
+	# just the PackedScene. Headless frame count is not a disk-I/O deadline.
+	var scene_change_deadline := Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < scene_change_deadline:
 		if current_scene != menu:
 			break
 		await process_frame
@@ -300,6 +303,9 @@ func _run() -> void:
 		await process_frame
 	ProjectResourceLoader.clear_caches()
 	_clear_root_bgm_meta()
+	# Engine audio mix releases can outlive many unthrottled headless frames.
+	OS.delay_msec(250)
+	await process_frame
 	_finish()
 
 

@@ -4,6 +4,7 @@ const BattleBootWarmupController := preload("res://scripts/core/battle_boot_warm
 const BattleLoadingTips := preload("res://scripts/core/battle_loading_tips.gd")
 const LoadingCameoCatalog := preload("res://scripts/core/loading_cameo_catalog.gd")
 const LoadingCameoHost := preload("res://scripts/core/loading_cameo_host.gd")
+const LoadingInkHazeHost := preload("res://scripts/core/loading_ink_haze_host.gd")
 const BattleLoadingScreenRenderer := preload("res://scripts/core/battle_loading_screen_renderer.gd")
 const BattleSceneIntroFrameController := preload("res://scripts/core/battle_scene_intro_frame_controller.gd")
 
@@ -36,6 +37,19 @@ class FakeReadiness:
 		return warmup_finished
 
 
+class FakeGuardianRuntime:
+	extends RefCounted
+
+	var companion_active := true
+	var guardian_stowed := false
+
+	func is_companion_active(_pet_id: String = "") -> bool:
+		return companion_active
+
+	func is_guardian_stowed() -> bool:
+		return guardian_stowed
+
+
 class FakeAudio:
 	extends RefCounted
 
@@ -50,6 +64,7 @@ class FakeLoadingRenderer:
 
 	var draw_calls := 0
 	var hold_calls := 0
+	var prewarm_calls := 0
 	var hold_completion := false
 	var last_context: Dictionary = {}
 
@@ -66,6 +81,9 @@ class FakeLoadingRenderer:
 	func should_hold_completion(_owner: Object, _module_getter: Callable) -> bool:
 		hold_calls += 1
 		return hold_completion
+
+	func prewarm_assets() -> void:
+		prewarm_calls += 1
 
 
 class FakePerfLogger:
@@ -129,11 +147,14 @@ func _run() -> void:
 	_verify_completion_hold_does_not_block_started_intros()
 	_verify_loading_snapshot_uses_warmup_status()
 	_verify_warmup_progress_contract()
+	_verify_boot_warmup_step_zero_prewarms_loading_renderer()
 	_verify_boot_warmup_process_perf_batch_label()
 	await _verify_minimal_cameo_prewarm_and_session_lock()
+	await _verify_ink_haze_host_session_lifecycle()
 	_verify_cameo_uses_live_viewport_after_scene_transition()
 	_verify_cameo_host_disables_physics_interpolation()
 	_verify_tip_rotation_anchored_to_visible_start()
+	_verify_guardian_tip_priority_once()
 	await _verify_minimal_completion_hold_timing()
 	await _verify_hide_loading_resets_session()
 	await _verify_all_stage_numbers_share_minimal_loading()
@@ -332,6 +353,15 @@ func _verify_warmup_progress_contract() -> void:
 	_expect(str(warmup.get_status_text()) == "전투 준비 완료", "finished warmup should expose completion text")
 
 
+func _verify_boot_warmup_step_zero_prewarms_loading_renderer() -> void:
+	var warmup: Object = BattleBootWarmupController.new()
+	var loading := FakeLoadingRenderer.new()
+	_modules = {"battle_loading_screen_renderer": loading}
+	warmup.run_boot_warmup_step(FakeOwner.new(), Callable(self, "_get_module"), Callable())
+	_expect(loading.prewarm_calls == 1, "boot warmup step 0 should prewarm loading-screen assets before the first battle draw")
+	_expect(int(warmup.get("boot_warmup_step")) == 1, "loading-screen prewarm must not stall boot warmup step 0")
+
+
 func _verify_boot_warmup_process_perf_batch_label() -> void:
 	var controller: Object = BattleSceneIntroFrameController.new()
 	var warmup: Object = BattleBootWarmupController.new()
@@ -364,7 +394,7 @@ func _verify_boot_warmup_process_perf_batch_label() -> void:
 		"boot warmup should expose the budgeted batch start/end step in the perf label"
 	)
 	_expect(
-		perf_logger.labels.has("process.intro.boot_warmup_batch_detail.step_02_to_05.02_texture_resources.sub_00_battle_resources_script_wait"),
+		perf_logger.labels.has("process.intro.boot_warmup_batch_detail.step_02_to_05.02_texture_resources.sub_00_battle_resources_not_instantiated"),
 		"boot warmup should expose the starting warmup detail in a batch-detail perf label"
 	)
 	_expect(
@@ -406,6 +436,32 @@ func _verify_minimal_cameo_prewarm_and_session_lock() -> void:
 	canvas.queue_free()
 
 
+func _verify_ink_haze_host_session_lifecycle() -> void:
+	var renderer := BattleLoadingScreenRenderer.new()
+	var owner := FakeStageNode.new()
+	var canvas := _build_loading_draw_harness(renderer, owner)
+	get_root().add_child(canvas)
+	renderer.prewarm_assets()
+	renderer._visible_started_msec = 1
+	for _index in range(3):
+		canvas.queue_redraw()
+		await process_frame
+	var state: Dictionary = renderer.get_loading_ink_haze_debug_state()
+	_expect(bool(state.get("visible", false)), "loading draw should show the ink-haze host")
+	_expect(int(state.get("sprite_count", 0)) == 5, "battle loading should compose upper L1, lower source, two L2 instances, and L3")
+	_expect(bool(state.get("physics_interpolation_off", false)), "ink-haze host should disable physics interpolation")
+	_expect(
+		int(state.get("l2a_material_id", 0)) != int(state.get("l2b_material_id", 0)),
+		"the two tendril sprites should not share one elapsed uniform"
+	)
+	_expect(owner.find_children(LoadingInkHazeHost.HOST_NAME, "Node2D", true, false).size() == 1, "repeated loading draws should keep exactly one ink-haze host")
+	renderer.hide_loading()
+	_expect(int(renderer.get_loading_ink_haze_debug_state().get("sprite_count", -1)) == 0, "hide_loading should release the ink-haze host")
+	_expect(owner.find_children(LoadingInkHazeHost.HOST_NAME, "Node2D", true, false).is_empty(), "hide_loading should remove the detached ink-haze node")
+	owner.queue_free()
+	canvas.queue_free()
+
+
 func _verify_cameo_uses_live_viewport_after_scene_transition() -> void:
 	var host := LoadingCameoHost.new()
 	get_root().add_child(host)
@@ -423,6 +479,42 @@ func _verify_cameo_uses_live_viewport_after_scene_transition() -> void:
 	_expect(
 		cameo_center.is_equal_approx(LoadingCameoCatalog.get_cameo_center(live_view_size)),
 		"initial battle cameo must stay in the live viewport lower-right corner"
+	)
+	var cameo_sprite := host.get_node_or_null(NodePath("Cameo")) as Sprite2D
+	_expect(
+		cameo_sprite != null and is_equal_approx(cameo_sprite.self_modulate.a, LoadingCameoHost.CAMEO_PRESENCE_ALPHA),
+		"lower-right cameo should stay readable at the softened 76% presence"
+	)
+	_expect(
+		cameo_sprite != null and Vector3(
+			cameo_sprite.self_modulate.r,
+			cameo_sprite.self_modulate.g,
+			cameo_sprite.self_modulate.b
+		).is_equal_approx(Vector3(
+			LoadingCameoHost.CAMEO_TINT.r,
+			LoadingCameoHost.CAMEO_TINT.g,
+			LoadingCameoHost.CAMEO_TINT.b
+		)),
+		"lower-right cameo should inherit the same cool ink-gray family as the haze"
+	)
+	var cameo_material := cameo_sprite.material as ShaderMaterial if cameo_sprite != null else null
+	var silhouette_color: Color = cameo_material.get_shader_parameter("silhouette_color") if cameo_material != null else Color.TRANSPARENT
+	_expect(
+		cameo_material != null and silhouette_color.is_equal_approx(LoadingCameoCatalog.CAMEO_SILHOUETTE_COLOR),
+		"silhouette shader should own an explicit cool-gray uniform instead of leaking source RGB"
+	)
+	var loading_copy := host.get_node_or_null(NodePath("LoadingCopy")) as Label
+	_expect(
+		loading_copy != null and loading_copy.get_theme_color("font_color").is_equal_approx(LoadingCameoCatalog.LOADING_COPY_COLOR),
+		"loading copy should use the softened loading color without changing its layout"
+	)
+	_expect(
+		loading_copy != null and loading_copy.text == LoadingCameoHost.LOADING_COPY_TEXT,
+		"loading copy should read '전장으로 향하는 중...'"
+	)
+	_expect(
+		loading_copy != null and loading_copy.get_theme_font("font") is SystemFont,
+		"loading copy should use a traditional Batang-family system face instead of the modern loading fallback"
 	)
 	host.queue_free()
 
@@ -468,6 +560,29 @@ func _verify_tip_rotation_anchored_to_visible_start() -> void:
 	)
 	renderer.hide_loading()
 	_expect(int(renderer._tip_start_slot) == -1, "hide_loading should reroll the tip start slot for the next loading")
+
+
+func _verify_guardian_tip_priority_once() -> void:
+	var renderer := BattleLoadingScreenRenderer.new()
+	var owner := FakeOwner.new()
+	_modules = {"lingpet_egg_runtime": FakeGuardianRuntime.new()}
+	var expected_slot: int = BattleLoadingTips.get_tier_slot_for_tip_index(
+		BattleLoadingTips.TIER_BASIC,
+		BattleLoadingTips.GUARDIAN_BASIC_TIP_INDEX
+	)
+	var actual_slot: int = renderer._resolve_tip_start_slot(
+		BattleLoadingTips.TIER_BASIC,
+		"smasher",
+		owner,
+		Callable(self, "_get_module")
+	)
+	_expect(actual_slot == expected_slot, "the first loading after obtaining a guardian should prioritize its control tip")
+	_expect(bool(owner.get_meta(BattleLoadingScreenRenderer.GUARDIAN_TIP_SHOWN_META, false)), "guardian priority should record its one-time owner marker")
+	renderer.hide_loading()
+	_expect(
+		int(renderer._get_guardian_priority_slot(BattleLoadingTips.TIER_BASIC, owner, Callable(self, "_get_module"))) == -1,
+		"the guardian control tip should not stay pinned after its one-time priority display"
+	)
 
 
 func _verify_minimal_completion_hold_timing() -> void:
@@ -535,10 +650,12 @@ func _verify_all_stage_numbers_share_minimal_loading() -> void:
 func _verify_snapshot_keeps_tip_and_progress_contract() -> void:
 	var renderer := BattleLoadingScreenRenderer.new()
 	var owner := FakeStageNode.new()
+	owner.set_meta("tutorial_grip_style", "gamepad")
 	var snapshot: Dictionary = renderer.build_snapshot(owner, Callable(self, "_get_module"), {"loading_progress": 0.42})
 	_expect(is_equal_approx(float(snapshot.get("progress", 0.0)), 0.42), "minimal loading snapshot should preserve caller progress")
 	_expect(str(snapshot.get("tip_tier", "")) != "", "minimal loading snapshot should preserve tip tier")
 	_expect(str(snapshot.get("tip_character", "")) == "viper", "minimal loading snapshot should preserve tip character")
+	_expect(str(snapshot.get("tip_grip_style", "")) == "gamepad", "minimal loading snapshot should preserve the selected tutorial grip style")
 	owner.free()
 
 

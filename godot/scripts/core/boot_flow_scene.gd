@@ -6,6 +6,8 @@ const CharacterSelectPrewarm := preload("res://scripts/ui/character_select_prewa
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const LoadingCameoCatalog := preload("res://scripts/core/loading_cameo_catalog.gd")
 const LoadingCameoHost := preload("res://scripts/core/loading_cameo_host.gd")
+const LoadingInkHazeHost := preload("res://scripts/core/loading_ink_haze_host.gd")
+const MainMenuRevealEffect := preload("res://scripts/ui/main_menu_reveal_effect.gd")
 const BattleLoadingTips := preload("res://scripts/core/battle_loading_tips.gd")
 const MainMenuAudioController := preload(
 	"res://scripts/audio/main_menu_audio_controller.gd"
@@ -16,6 +18,9 @@ const PerkConversionFlags := preload("res://scripts/characters/perk_conversion_f
 
 const LOADING_PERCENT_RATE := 72.0
 const LOADING_FINISH_PERCENT_RATE := 96.0
+const MENU_INK_COVER_SECONDS := 0.40
+const LOADING_INK_ALPHA := 0.65
+const MAIN_MENU_SCENE_PATH := "res://scenes/main_menu.tscn"
 const BGM_TOGGLE_KEY := KEY_B
 const BGM_PRELOAD_LEAD_SECONDS := 5.0
 const BGM_PRELOAD_MIN_PROGRESS := 0.05
@@ -43,6 +48,14 @@ var bgm_preload_started: bool = false
 var loading_status_text: String = ""
 var loading_font: Font = null
 var loading_cameo_host: Node2D = null
+var loading_ink_haze_host: Node2D = null
+var loading_ink_haze_prewarm_cursor: int = 0
+var loading_ink_haze_prewarm_finished := false
+var loading_cameo_prewarm_finished := false
+var loading_cover_elapsed := 0.0
+var menu_change_pending := false
+var menu_reveal_prewarmed := false
+var prewarmed_menu_scene: PackedScene = null
 
 
 func _get(property: StringName) -> Variant:
@@ -52,6 +65,7 @@ func _get(property: StringName) -> Variant:
 
 
 func _ready() -> void:
+	LoadingInkHazeHost.clear_menu_handoff()
 	PerkConversionFlags.set_enabled(true)  # 패시브->퍽 전환 시스템 런타임 활성화 (앱 부팅 진입점)
 	LanguageSettings.apply_saved_language()
 	_configure_app_window()
@@ -61,6 +75,7 @@ func _ready() -> void:
 	_prepare_selection_state()
 	if logo_intro != null and logo_intro.has_method("prewarm_assets"):
 		logo_intro.prewarm_assets()
+	_advance_loading_visual_prewarm()
 	if logo_intro != null and logo_intro.has_method("begin") and bool(logo_intro.begin(self)):
 		queue_redraw()
 		return
@@ -71,6 +86,7 @@ func _exit_tree() -> void:
 	set_process(false)
 	if logo_intro != null and logo_intro.has_method("cleanup"):
 		logo_intro.cleanup()
+	_release_loading_ink_haze_host()
 	_release_loading_cameo_host()
 	if character_select_prewarm != null:
 		character_select_prewarm.cancel_and_drain_current_request()
@@ -82,10 +98,12 @@ func _exit_tree() -> void:
 	view_layout = null
 	character_select_prewarm = null
 	main_menu_audio_controller = null
+	prewarmed_menu_scene = null
 
 
 func _process(delta: float) -> void:
-	if transitioning:
+	_advance_loading_visual_prewarm()
+	if transitioning or menu_change_pending:
 		return
 	if loading_character_select:
 		loading_elapsed += max(delta, 0.0)
@@ -97,7 +115,14 @@ func _process(delta: float) -> void:
 		_consider_main_menu_bgm_preload(loading_finished)
 		queue_redraw()
 		if loading_finished and loading_display_percent >= 100:
-			_go_to_character_select()
+			if post_intro_scene_path == MAIN_MENU_SCENE_PATH:
+				if not menu_reveal_prewarmed:
+					_prewarm_main_menu()
+				loading_cover_elapsed += maxf(delta, 0.0)
+				if loading_cover_elapsed >= MENU_INK_COVER_SECONDS and loading_ink_haze_prewarm_finished:
+					_finish_menu_cover_after_draw()
+			else:
+				_go_to_character_select()
 		return
 	if logo_intro != null and logo_intro.has_method("is_active") and bool(logo_intro.is_active()):
 		if logo_intro.has_method("update"):
@@ -238,9 +263,10 @@ func _begin_character_select_loading() -> void:
 	loading_elapsed = 0.0
 	bgm_preload_started = false
 	loading_status_text = ""
+	_release_loading_ink_haze_host()
 	_release_loading_cameo_host()
 	_get_loading_font()
-	LoadingCameoHost.prewarm_assets()
+	_advance_loading_visual_prewarm()
 	if logo_intro != null and logo_intro.has_method("cleanup"):
 		logo_intro.cleanup()
 	if character_select_prewarm != null and character_select_prewarm.has_method("begin"):
@@ -254,6 +280,11 @@ func _go_to_character_select() -> void:
 		return
 	transitioning = true
 	loading_character_select = false
+	if post_intro_scene_path == MAIN_MENU_SCENE_PATH and is_instance_valid(loading_ink_haze_host):
+		loading_ink_haze_host.publish_menu_handoff(loading_elapsed)
+	else:
+		LoadingInkHazeHost.clear_menu_handoff()
+	_release_loading_ink_haze_host()
 	_release_loading_cameo_host()
 	var state := get_node_or_null("/root/GameSelectionState")
 	if state != null:
@@ -264,7 +295,12 @@ func _go_to_character_select() -> void:
 	if logo_intro != null and logo_intro.has_method("cleanup"):
 		logo_intro.cleanup()
 	if post_intro_scene_path != "":
-		get_tree().change_scene_to_file(post_intro_scene_path)
+		var change_error := get_tree().change_scene_to_file(post_intro_scene_path)
+		if change_error != OK:
+			LoadingInkHazeHost.clear_menu_handoff()
+			transitioning = false
+			menu_change_pending = false
+			loading_character_select = true
 	elif character_select_scene_path != "":
 		var loaded_scene: PackedScene = null
 		if character_select_prewarm != null and character_select_prewarm.has_method("get_loaded_scene"):
@@ -273,6 +309,27 @@ func _go_to_character_select() -> void:
 			get_tree().change_scene_to_packed(loaded_scene)
 		else:
 			get_tree().change_scene_to_file(character_select_scene_path)
+
+
+func _prewarm_main_menu() -> void:
+	MainMenuRevealEffect.prewarm_assets()
+	# Keep the PackedScene strongly referenced through change_scene_to_file's
+	# cache lookup. Parsing menu dependencies must happen under loading cover.
+	prewarmed_menu_scene = load(MAIN_MENU_SCENE_PATH) as PackedScene
+	menu_reveal_prewarmed = true
+
+
+func _finish_menu_cover_after_draw() -> void:
+	menu_change_pending = true
+	# Publish the frame actually shown at full alpha, not an undrawn process tick.
+	if DisplayServer.get_name() == "headless":
+		var host := _ensure_loading_ink_haze_host()
+		host.show_loading(size, loading_elapsed, false, true, 1.0, LoadingInkHazeHost.MENU_PREFER_LIVE_VIEWPORT)
+		await get_tree().process_frame
+	else:
+		await RenderingServer.frame_post_draw
+	if is_inside_tree():
+		_go_to_character_select()
 
 
 func _refresh_loading_snapshot(loading_finished: bool) -> void:
@@ -317,6 +374,11 @@ func _draw_character_select_loading(view_size: Vector2) -> void:
 		tick_seconds,
 		false
 	)
+	var ink_haze_host := _ensure_loading_ink_haze_host()
+	if ink_haze_host != null:
+		var cover_t := smoothstep(0.0, MENU_INK_COVER_SECONDS, loading_cover_elapsed)
+		var ink_alpha := lerpf(LOADING_INK_ALPHA, 1.0, cover_t)
+		ink_haze_host.show_loading(view_size, loading_elapsed, false, true, ink_alpha, LoadingInkHazeHost.MENU_PREFER_LIVE_VIEWPORT)
 	var host := _ensure_loading_cameo_host()
 	if host != null:
 		host.show_loading(view_size, tick_seconds, _get_loading_font())
@@ -376,6 +438,40 @@ func _ensure_loading_cameo_host() -> Node2D:
 	return loading_cameo_host
 
 
+func _ensure_loading_ink_haze_host() -> Node2D:
+	if loading_ink_haze_host != null and is_instance_valid(loading_ink_haze_host):
+		return loading_ink_haze_host
+	loading_ink_haze_host = LoadingInkHazeHost.new()
+	add_child(loading_ink_haze_host)
+	return loading_ink_haze_host
+
+
+func _advance_loading_visual_prewarm() -> void:
+	# The full-project headless check exits as soon as its load assertion is
+	# complete. Do not leave ResourceLoader workers racing ObjectDB teardown in
+	# that explicit test mode; normal boot/play never passes this argument.
+	if CharacterSelectPrewarm.is_synchronous_headless_prewarm_requested(OS.get_cmdline_user_args()):
+		if not loading_ink_haze_prewarm_finished:
+			LoadingInkHazeHost.prewarm_assets(true)
+			loading_ink_haze_prewarm_cursor = 1
+			loading_ink_haze_prewarm_finished = true
+		if not loading_cameo_prewarm_finished:
+			LoadingCameoHost.prewarm_assets()
+			loading_cameo_prewarm_finished = true
+		return
+	if not loading_ink_haze_prewarm_finished:
+		var ink_result := LoadingInkHazeHost.prewarm_assets_threaded_step(
+			loading_ink_haze_prewarm_cursor,
+			true
+		)
+		loading_ink_haze_prewarm_cursor = int(ink_result.get("cursor", loading_ink_haze_prewarm_cursor))
+		loading_ink_haze_prewarm_finished = bool(ink_result.get("done", false))
+		if not loading_ink_haze_prewarm_finished:
+			return
+	if not loading_cameo_prewarm_finished:
+		loading_cameo_prewarm_finished = LoadingCameoHost.prewarm_assets_threaded_step()
+
+
 func _release_loading_cameo_host() -> void:
 	if loading_cameo_host != null and is_instance_valid(loading_cameo_host):
 		loading_cameo_host.tear_down()
@@ -384,6 +480,16 @@ func _release_loading_cameo_host() -> void:
 			parent.remove_child(loading_cameo_host)
 		loading_cameo_host.free()
 	loading_cameo_host = null
+
+
+func _release_loading_ink_haze_host() -> void:
+	if loading_ink_haze_host != null and is_instance_valid(loading_ink_haze_host):
+		loading_ink_haze_host.tear_down()
+		var parent := loading_ink_haze_host.get_parent()
+		if parent != null:
+			parent.remove_child(loading_ink_haze_host)
+		loading_ink_haze_host.free()
+	loading_ink_haze_host = null
 
 
 func _draw_centered_text(font: Font, text: String, center: Vector2, font_size: int, color: Color) -> void:

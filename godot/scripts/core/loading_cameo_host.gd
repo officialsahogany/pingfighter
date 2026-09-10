@@ -6,6 +6,9 @@ const HOST_NAME := "LoadingCameoHost"
 const HOST_Z_INDEX := 3000
 const GLOW_SCALES := [1.30, 1.15, 1.0]
 const GLOW_ALPHAS := [0.05, 0.10, 1.0]
+const CAMEO_TINT := LoadingCameoCatalog.CAMEO_SILHOUETTE_COLOR
+const CAMEO_PRESENCE_ALPHA := 0.76
+const LOADING_COPY_TEXT := "전장으로 향하는 중..."
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _sprites: Array[Sprite2D] = []
@@ -78,7 +81,12 @@ func show_loading(
 		sprite.position = center
 		var layer_scale := base_scale * float(GLOW_SCALES[index])
 		sprite.scale = Vector2(layer_scale, layer_scale)
-		sprite.self_modulate = Color(1.0, 1.0, 1.0, float(GLOW_ALPHAS[index]))
+		sprite.self_modulate = Color(
+			CAMEO_TINT.r,
+			CAMEO_TINT.g,
+			CAMEO_TINT.b,
+			float(GLOW_ALPHAS[index]) * CAMEO_PRESENCE_ALPHA
+		)
 		sprite.material = cameo_material
 		sprite.visible = true
 	_sync_copy_label(view_size, font)
@@ -164,7 +172,7 @@ func _sync_copy_label(view_size: Vector2, font: Font) -> void:
 	if _copy_label == null:
 		_copy_label = Label.new()
 		_copy_label.name = "LoadingCopy"
-		_copy_label.text = "Now Loading..." # Intentional international literal; never localize.
+		_copy_label.text = LOADING_COPY_TEXT
 		_copy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_copy_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_copy_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -178,7 +186,7 @@ func _sync_copy_label(view_size: Vector2, font: Font) -> void:
 	)
 	_copy_label.position = label_center - label_size * 0.5
 	_copy_label.size = label_size
-	_copy_label.add_theme_font_override("font", font)
+	_copy_label.add_theme_font_override("font", LoadingCameoCatalog.get_loading_copy_font(font))
 	_copy_label.add_theme_font_size_override(
 		"font_size",
 		maxi(12, int(round(LoadingCameoCatalog.LOADING_COPY_FONT_SIZE * view_scale)))

@@ -104,9 +104,57 @@ void fragment() {
 	col += flow * 0.30 * brightness * vec3(1.0);
 
 	float breath = 1.0 - breath_amp + breath_amp * sin(elapsed * 2.1);
-	COLOR = vec4(col * intensity * COLOR.rgb, a * breath * COLOR.a);
+	float clip_fade = 1.0;
+	COLOR = vec4(col * intensity * COLOR.rgb, a * breath * COLOR.a * clip_fade);
 }
 """
+
+const SCREEN_CLIP_UNIFORMS := """
+uniform bool screen_clip_enabled = false;
+uniform vec2 screen_clip_min_px = vec2(-100000.0);
+uniform vec2 screen_clip_max_px = vec2(100000.0);
+uniform float screen_clip_feather_px = 0.0;
+uniform float screen_clip_bottom_wave_amp_px = 0.0;
+uniform float screen_clip_bottom_wave_period_px = 520.0;
+"""
+
+const SCREEN_CLIP_FRAGMENT_GUARD := """
+	vec2 screen_px = SCREEN_UV / SCREEN_PIXEL_SIZE;
+	float screen_clip_bottom_offset = 0.0;
+	if (screen_clip_bottom_wave_amp_px > 0.5) {
+		float screen_clip_wave_phase = screen_px.x / max(screen_clip_bottom_wave_period_px, 1.0) * 6.28318530718;
+		float screen_clip_wave_base = 0.5 + 0.5 * sin(
+			screen_clip_wave_phase + 0.55 * sin(screen_clip_wave_phase * 0.43 + 1.7)
+		);
+		float screen_clip_wave_detail = 0.5 + 0.5 * sin(screen_clip_wave_phase * 1.73 + 4.1);
+		float screen_clip_wave = clamp(screen_clip_wave_base * 0.78 + screen_clip_wave_detail * 0.22, 0.0, 1.0);
+		screen_clip_bottom_offset = screen_clip_bottom_wave_amp_px * screen_clip_wave;
+	}
+	vec2 screen_clip_effective_max = screen_clip_max_px;
+	screen_clip_effective_max.y -= screen_clip_bottom_offset;
+	if (screen_clip_enabled && (
+		screen_px.x < screen_clip_min_px.x
+		|| screen_px.y < screen_clip_min_px.y
+		|| screen_px.x >= screen_clip_effective_max.x
+		|| screen_px.y >= screen_clip_effective_max.y
+	)) {
+		discard;
+	}
+	float screen_clip_edge_fade = 1.0;
+	if (screen_clip_enabled && screen_clip_feather_px > 0.5) {
+		vec2 clip_lo = screen_px - screen_clip_min_px;
+		vec2 clip_hi = screen_clip_effective_max - screen_px;
+		float clip_edge = min(min(clip_lo.x, clip_lo.y), min(clip_hi.x, clip_hi.y));
+		float clip_t = clamp(clip_edge / screen_clip_feather_px, 0.0, 1.0);
+		screen_clip_edge_fade = clip_t * clip_t * (3.0 - 2.0 * clip_t);
+	}
+"""
+
+# 클립 변형에서 최종 알파에 feather를 곱하기 위한 앵커. SHADER_CODE 안의
+# `float clip_fade = 1.0;` 한 줄만 교체하면 되도록 base 셰이더가 그 변수를
+# 이미 들고 있다(base에서는 상수 1.0 → 컴파일러가 접는다).
+const SCREEN_CLIP_FADE_ANCHOR := "float clip_fade = 1.0;"
+const SCREEN_CLIP_FADE_BINDING := "float clip_fade = screen_clip_edge_fade;"
 
 const PRESETS := {
 	"chaos_cracks": {
@@ -132,6 +180,22 @@ const PRESETS := {
 		"hot_color": Color(1.0, 0.40, 0.78, 1.0),
 		"ember_color": Color(1.0, 0.74, 0.30, 1.0),
 		"amethyst_color": Color(0.84, 0.52, 1.00, 1.0),
+	},
+	# 로딩 화면 먹연(墨煙) 아지랑이. jitter를 거의 죽이고 distort를 열어
+	# 물속 잉크가 천천히 뒤틀리게 한다. 텍스처 RGB는 니어-화이트로 유지하고
+	# 최종 청회 먹색은 호스트의 modulate가 만든다. 어두운 원본을 쓰면
+	# brightness 게이트가 셰이더 기여를 조용히 없애므로 이 순서를 바꾸지 않는다.
+	"hwangyeok_ink_haze": {
+		"distort_strength": 0.075,
+		"lateral_strength": 0.055,
+		"jitter_strength": 0.004,
+		"bolt_flow_speed": 0.35,
+		"flicker_speed": 1.8,
+		"pulse_speed": 0.42,
+		"breath_amp": 0.20,
+		"hot_color": Color(0.86, 0.88, 0.94, 1.0),
+		"ember_color": Color(0.62, 0.66, 0.74, 1.0),
+		"amethyst_color": Color(0.30, 0.34, 0.42, 1.0),
 	},
 	# 스매셔 플라즈마 3-피스 모듈러 VFX(EM v2 크래클, WIP 파괴 후 재저작):
 	# 정체성=시안-백 전자기. 볼트 크리스프 유지를 위해 distort/breath는 낮게,
@@ -323,9 +387,9 @@ const PRESETS := {
 		"ember_color": Color(1.00, 0.82, 0.30, 1.0),
 		"amethyst_color": Color(0.92, 0.62, 1.00, 1.0),
 	},
-	# Defeat chance-gem shatter burst: cold cyan/blue only. High lateral
-	# distortion and fast flicker make the tendrils feel alive, while the
-	# host's intensity envelope keeps it from burying the gem core.
+	# Compatibility ID retained for the defeat chance-gem route. The visible
+	# palette is now Hwangyeokjeon jade ghost-light plus aged brass instead of
+	# the legacy cyan portal language.
 	"chance_gem_shatter_cyan": {
 		"distort_strength": 0.110,
 		"lateral_strength": 0.090,
@@ -550,14 +614,20 @@ const PRESETS := {
 }
 
 static var _shader: Shader = null
+static var _screen_clipped_shader: Shader = null
 
 
 static func prewarm() -> void:
 	get_shader()
 
 
+static func prewarm_screen_clipped() -> void:
+	_get_screen_clipped_shader()
+
+
 static func reset_for_test() -> void:
 	_shader = null
+	_screen_clipped_shader = null
 
 
 static func get_shader() -> Shader:
@@ -572,6 +642,13 @@ static func get_shader() -> Shader:
 static func build_material(preset_name: String = "chaos_cracks") -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = get_shader()
+	apply_preset(mat, preset_name)
+	return mat
+
+
+static func build_screen_clipped_material(preset_name: String = "chaos_cracks") -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = _get_screen_clipped_shader()
 	apply_preset(mat, preset_name)
 	return mat
 
@@ -592,4 +669,22 @@ static func has_preset(preset_name: String) -> bool:
 
 
 static func is_material_using_shader(mat: ShaderMaterial) -> bool:
-	return mat != null and mat.shader == get_shader()
+	return mat != null and (mat.shader == get_shader() or mat.shader == _get_screen_clipped_shader())
+
+
+static func _get_screen_clipped_shader() -> Shader:
+	if _screen_clipped_shader != null:
+		return _screen_clipped_shader
+	var shader := Shader.new()
+	var code := SHADER_CODE.replace(
+		"vec2 hash22(vec2 p)",
+		SCREEN_CLIP_UNIFORMS + "\nvec2 hash22(vec2 p)"
+	)
+	code = code.replace("void fragment() {", "void fragment() {\n" + SCREEN_CLIP_FRAGMENT_GUARD)
+	# feather 바인딩. 앵커가 사라지면 클립 페이드가 조용히 죽으므로 fail-loud.
+	if code.find(SCREEN_CLIP_FADE_ANCHOR) < 0:
+		push_error("WritheEmberMaterial: screen-clip fade anchor missing — feather binding lost")
+	code = code.replace(SCREEN_CLIP_FADE_ANCHOR, SCREEN_CLIP_FADE_BINDING)
+	shader.code = code
+	_screen_clipped_shader = shader
+	return _screen_clipped_shader

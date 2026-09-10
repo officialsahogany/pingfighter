@@ -19,19 +19,22 @@ const TIP_LABEL_GAP := 10.0
 const TIP_MIN_FONT_SIZE := 11
 const TIP_LABEL_COLOR := Color(0.92, 0.72, 0.34, 0.98)
 const TIP_COLOR := Color(0.93, 0.90, 0.84, 0.95)
-const LOADING_COPY_COLOR := Color(1.0, 1.0, 1.0, 0.92)
+const CAMEO_SILHOUETTE_COLOR := Color(0.94, 0.95, 0.98, 1.0)
+const LOADING_COPY_COLOR := Color(0.94, 0.95, 0.98, 0.72)
 # Calligraphy face for the tip line (환격전 rebrand tone). Resolved from the
 # OS because no brush-serif ships in the repo: Windows "Gungsuh"(궁서),
 # macOS "GungSeo", with Batang serif and the loading font as fallbacks.
 const TIP_SYSTEM_FONT_NAMES := ["Gungsuh", "궁서", "GungSeo", "Batang", "바탕"]
+const LOADING_COPY_SYSTEM_FONT_NAMES := ["Batang", "바탕", "GungSeo", "Gungsuh", "궁서"]
 
 const SILHOUETTE_SHADER := """
 shader_type canvas_item;
 render_mode unshaded;
+uniform vec4 silhouette_color : source_color = vec4(0.94, 0.95, 0.98, 1.0);
 
 void fragment() {
 	vec4 source = texture(TEXTURE, UV);
-	COLOR = vec4(1.0, 1.0, 1.0, source.a * COLOR.a);
+	COLOR = vec4(silhouette_color.rgb, source.a * COLOR.a * silhouette_color.a);
 }
 """
 
@@ -52,6 +55,7 @@ static var _textures_by_path: Dictionary = {}
 static var _silhouette_shader: Shader = null
 static var _silhouette_material: ShaderMaterial = null
 static var _tip_font: Font = null
+static var _loading_copy_font: Font = null
 
 
 static func prewarm_assets() -> void:
@@ -84,7 +88,8 @@ static func prewarm_assets_threaded_step() -> bool:
 			return false
 		var texture := result.get("texture", null) as Texture2D
 		_textures_by_path[path] = texture
-		# One resource handoff per frame, including future roster entries.
+		# One resource handoff per frame keeps the loading animation cadence
+		# independent of the number of future cameo entries.
 		return false
 	if LOADING_CAMEO_SILHOUETTE:
 		_get_silhouette_material()
@@ -142,6 +147,7 @@ static func draw_minimal_chrome(
 	tick_seconds: float,
 	show_tip: bool = true,
 	tip_start_slot: int = 0,
+	tip_grip_style: String = "",
 	tip_options: Dictionary = {}
 ) -> void:
 	if canvas == null or font == null:
@@ -157,7 +163,7 @@ static func draw_minimal_chrome(
 		tip_character,
 		tip_start_slot,
 		tick_seconds,
-		"",
+		tip_grip_style,
 		tip_options
 	)
 	if ember_mode and bool(tip_options.get("ember_intro", false)):
@@ -215,6 +221,18 @@ static func _get_tip_font(fallback: Font) -> Font:
 	return _tip_font
 
 
+static func get_loading_copy_font(fallback: Font) -> Font:
+	if _loading_copy_font != null:
+		return _loading_copy_font
+	var system_font := SystemFont.new()
+	system_font.font_names = PackedStringArray(LOADING_COPY_SYSTEM_FONT_NAMES)
+	system_font.font_weight = 550
+	if fallback != null:
+		system_font.fallbacks = [fallback]
+	_loading_copy_font = system_font
+	return _loading_copy_font
+
+
 static func _get_silhouette_material() -> ShaderMaterial:
 	if _silhouette_material != null:
 		return _silhouette_material
@@ -222,4 +240,5 @@ static func _get_silhouette_material() -> ShaderMaterial:
 	_silhouette_shader.code = SILHOUETTE_SHADER
 	_silhouette_material = ShaderMaterial.new()
 	_silhouette_material.shader = _silhouette_shader
+	_silhouette_material.set_shader_parameter("silhouette_color", CAMEO_SILHOUETTE_COLOR)
 	return _silhouette_material

@@ -26,6 +26,8 @@ func _start() -> void:
 	DirAccess.make_dir_recursive_absolute(_out_dir_abs)
 	var LoadingCameoHostScript := load("res://scripts/core/loading_cameo_host.gd")
 	LoadingCameoHostScript.prewarm_assets()
+	var LoadingInkHazeHostScript := load("res://scripts/core/loading_ink_haze_host.gd")
+	LoadingInkHazeHostScript.prewarm_assets()
 	var BattleViewLayoutScript := load("res://scripts/core/battle_view_layout.gd")
 	var view_layout: Object = BattleViewLayoutScript.new()
 	view_layout.configure_window(root)
@@ -92,6 +94,24 @@ func _dump_drawn_frame_state() -> void:
 				]
 		else:
 			line += " | host=none"
+		var ink_host := scene.find_child("LoadingInkHazeHost", true, false)
+		if ink_host != null and ink_host is Node2D:
+			var ink_children: Array[String] = []
+			for child in ink_host.get_children():
+				if child is Sprite2D:
+					var ink_sprite := child as Sprite2D
+					ink_children.append("%s:%s/%s" % [
+						str(ink_sprite.name),
+						str(ink_sprite.get_screen_transform().origin),
+						str(ink_sprite.visible),
+					])
+			line += " | ink_interp=%s ink_visible=%s ink_sprites=[%s]" % [
+				str(ink_host.physics_interpolation_mode),
+				str(ink_host.visible),
+				", ".join(ink_children),
+			]
+		else:
+			line += " | ink_host=none"
 		var cameras := scene.find_children("*", "Camera2D", true, false)
 		if not cameras.is_empty():
 			var camera := cameras[0] as Camera2D
@@ -106,7 +126,24 @@ func _save_shot(tag: String) -> void:
 	var image := texture.get_image()
 	if image == null:
 		return
+	_log("[pd=%02d] ink_pixels_center=%d ink_pixels_top=%d" % [
+		_battle_frame,
+		_count_ink_pixels(image, Rect2i(380, 180, 520, 300)),
+		_count_ink_pixels(image, Rect2i(80, 0, 920, 420)),
+	])
 	image.save_png(_out_dir_abs.path_join("%s.png" % tag))
+
+
+func _count_ink_pixels(image: Image, rect: Rect2i) -> int:
+	var clipped := rect.intersection(Rect2i(Vector2i.ZERO, image.get_size()))
+	var count := 0
+	for y in range(clipped.position.y, clipped.end.y, 2):
+		for x in range(clipped.position.x, clipped.end.x, 2):
+			var color := image.get_pixel(x, y)
+			var luminance := maxf(color.r, maxf(color.g, color.b))
+			if luminance >= 0.012 and luminance <= 0.38 and color.b >= color.r:
+				count += 1
+	return count
 
 
 func _log(line: String) -> void:
