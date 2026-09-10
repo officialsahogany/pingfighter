@@ -1,0 +1,10 @@
+{
+  "files": 636,
+  "edges": 1580,
+  "missing": [
+    {
+      "source": "scripts/ui/main_menu_reveal_effect.gd",
+      "target": "assets/ui/main_menu/main_menu_ink_cloud_mask.tres"
+    }
+  ]
+}

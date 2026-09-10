@@ -592,8 +592,9 @@ func _setup_start_transition_layer() -> void:
 
 
 func _start_character_select_entry_transition() -> void:
-	if not _resume_selected:
-		_request_skip_battle_logo_once()
+	# Resume install has already consumed stale entry commands. Arm this entry's
+	# token afterwards, just as the fresh-game/online routes do.
+	_request_skip_battle_logo_once()
 	start_transition_state.begin()
 	_set_menu_buttons_disabled(true)
 	_kill_start_transition_tweens()

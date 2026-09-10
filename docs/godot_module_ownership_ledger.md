@@ -12343,3 +12343,17 @@ active-item entry above. Design note: `docs/void_phantom_smasher_skill.md`.
 - Existing `tower_ascent_map_overlay_input_smoke` owns input, selection/history,
   result suspension, physics and lifecycle evidence; the Vulkan QA wrapper is
   `tools/run_victory_reward_result_map_preview_visual_qa.ps1` (both resolutions).
+
+## S7 Tower resume entry polish
+
+- `ui/main_menu_scene.gd`: arm this entry's logo skip after resume `install`.
+- `tower_ascent/tower_ascent_resume_entry.gd`: clear the skip on fail/fallback.
+- `core/battle_scene_match_flow_driver.gd`: arm, commit or cancel the resume
+  music handoff around the existing activation result; preserve route callbacks.
+- `audio/game_audio.gd`: report successful node/stage playback and explicit stop.
+- `audio/resume_menu_bgm_handoff.gd`: retain the pending handoff, join activation
+  and playback, and call the existing menu player release owner once. Owner
+  references are weak so a later scene cannot consume an abandoned handoff.
+- `tests/tower_ascent_resume_entry_polish_smoke.gd` and its private fixture:
+  logo consumer, named root player, destination player, retry/failure and latch
+  contracts. `tower_ascent_resume_visual_fixture.gd`: real loading captures.

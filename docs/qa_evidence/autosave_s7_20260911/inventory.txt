@@ -1,0 +1,5 @@
+Command: godot/tools/verify_focused_smoke_inventory.ps1 -Treeish 71d1b8faa67c6d64a0e5285f97be15ac0af4d1bb
+Executed wrapper exit: 0
+Focused smoke inventory summary: tree=71d1b8faa67c6d64a0e5285f97be15ac0af4d1bb tests=460 missing=6 allowed=6 new=0 stale=0 errors=0
+Focused smoke inventory: ok tree=71d1b8faa67c6d64a0e5285f97be15ac0af4d1bb tests=460 missing=6 allowed=6 new=0 stale=0
+Subsequent changes are this evidence record, evidence hashes and the implementation report. CI/pre-push lists and every test blob are unchanged.

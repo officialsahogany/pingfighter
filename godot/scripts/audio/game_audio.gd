@@ -1,6 +1,9 @@
 extends RefCounted
 
 const PerfEventTrace := preload("res://scripts/core/battle_perf_event_trace.gd")
+const ResumeMenuBgmHandoff := preload("res://scripts/audio/resume_menu_bgm_handoff.gd")
+
+var _resume_menu_bgm_handoff := ResumeMenuBgmHandoff.new()
 
 # Core match feedback must not advance gameplay's global RNG stream.
 var _core_match_feedback_rng := RandomNumberGenerator.new()
@@ -3779,12 +3782,15 @@ func play_stage4_phase2_bgm() -> bool:
 
 
 func play_stage_bgm(stage: int) -> bool:
-	return stage_bgm_playback_controller.play_stage_bgm(
+	var played: bool = stage_bgm_playback_controller.play_stage_bgm(
 		stage,
 		stage_bgm_audio,
 		Callable(self, "_ensure_bgm_player"),
 		Callable(self, "_get_bgm_player")
 	)
+	if played:
+		_resume_menu_bgm_handoff.playback_started()
+	return played
 
 
 func prime_stage_bgm(stage: int) -> bool:
@@ -3809,14 +3815,29 @@ func prewarm_bgm(bgm_name: String) -> bool:
 
 
 func play_bgm(bgm_name: String) -> bool:
-	return stage_bgm_playback_controller.play_bgm(
+	var played: bool = stage_bgm_playback_controller.play_bgm(
 		bgm_name,
 		Callable(self, "_ensure_bgm_player"),
 		Callable(self, "_get_bgm_player")
 	)
+	if played:
+		_resume_menu_bgm_handoff.playback_started()
+	return played
+
+
+func begin_resume_menu_bgm_handoff(owner: Object) -> void:
+	_resume_menu_bgm_handoff.begin(owner)
+
+
+func finish_resume_menu_bgm_handoff(activated: bool) -> void:
+	if activated:
+		_resume_menu_bgm_handoff.commit_activation()
+	else:
+		_resume_menu_bgm_handoff.cancel()
 
 
 func stop_bgm() -> void:
+	_resume_menu_bgm_handoff.playback_stopped()
 	stage_bgm_playback_controller.stop_bgm(Callable(self, "_get_bgm_player"))
 	clear_story_cinematic_bgm_gain()
 	set_character_info_bgm_muffled(false)

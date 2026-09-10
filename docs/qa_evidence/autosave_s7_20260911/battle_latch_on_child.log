@@ -1,0 +1,16 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+S4_DISK_WRITE phase=NODE_MODAL generation=1 pid=53660
+S4_DISK_WRITE phase=MAP_TRANSITION generation=1 pid=53660
+S4_DISK_WRITE phase=COMBAT generation=1 pid=53660
+S4_DISK_WRITE phase=RUN_SETTLEMENT generation=1 pid=53660
+TOWER_RESUME_FALLBACK reason=restore_activation_failed count=1
+SCRIPT ERROR: Parse Error: Preload file "res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres" does not exist.
+   at: GDScript::reload (res://scripts/ui/main_menu_reveal_effect.gd:9)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "InkCloudData" constant because the value doesn't have a set type.
+   at: GDScript::reload (res://scripts/ui/main_menu_reveal_effect.gd:9)
+ERROR: Failed to load script "res://scripts/ui/main_menu_reveal_effect.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript.cpp:2907)
+TOWER_RESUME_FALLBACK reason=restore_activation_failed count=1
+S7_LEG phase=failure_and_latch assertions=23 failures=["production battle BGM latch stays one-shot"]
+S7_CHECKS assertions=39 failures=["production battle BGM latch stays one-shot"] ember=on reverse=battle_latch

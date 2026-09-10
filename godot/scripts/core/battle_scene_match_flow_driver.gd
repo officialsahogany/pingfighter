@@ -600,11 +600,18 @@ func try_start_tower_resume(registry: Object, owner: Object) -> bool:
 	var finish_callback := route_callback
 	if tower.get_phase_name() in ["RUN_SETTLEMENT", "FAKE_ENDING_TEASER", "ENDING_CHOICE"]:
 		finish_callback = Callable(self, "_exit_to_main_menu").bind(owner)
+	# The map starts BGM inside activation; combat starts it later in the stage
+	# loader. GameAudio releases the menu only when both events have succeeded.
+	var audio: Object = _get_instance(registry, "game_audio")
+	if audio != null and audio.has_method("begin_resume_menu_bgm_handoff"):
+		audio.begin_resume_menu_bgm_handoff(owner)
 	var activated: bool = tower.activate_prepared_resume(
 		finish_callback,
 		Callable(self, "_resume_gauntlet_transition").bind(registry, owner),
 		Callable(self, "_start_restored_event_victory").bind(registry, owner, route_callback)
 	)
+	if audio != null and audio.has_method("finish_resume_menu_bgm_handoff"):
+		audio.finish_resume_menu_bgm_handoff(activated)
 	if activated:
 		entry.finish_activation()
 	else:

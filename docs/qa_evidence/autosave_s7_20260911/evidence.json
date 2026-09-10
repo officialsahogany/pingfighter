@@ -1,0 +1,804 @@
+{
+  "base": "5c1a2dc19611bf685ce0080fb95ebef7aba80e85",
+  "branch": "codex/autosave-s7-resume-entry-polish-20260911",
+  "worktree": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19",
+  "status": "review_pending_baseline_blocked",
+  "main_tree_edited": false,
+  "integrated": false,
+  "pushed": false,
+  "hearing_confirmed": false,
+  "resume_logo_pixel_acceptance": false,
+  "interpretation": "S7 semantic checks pass OFF/ON, but positive wrappers remain RED for a missing committed menu mask. Negative child exits and assertion failures are required independently of wrapper RED. Vulkan stopped before resume; no actual-play hearing proof. All reverse patches restored.",
+  "gates": [
+    {
+      "label": "s7_positive",
+      "ember": "off",
+      "wrapper_exit": 1,
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_final_20260910_171211800.log",
+      "child_exit": 0,
+      "assertions": 84,
+      "failures": [],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_53604_961187\\project\\s7_53604.log",
+      "reverse": "",
+      "engine_errors": [
+        "ERROR: Failed to load script \"res://scripts/ui/main_menu_reveal_effect.gd\" with error \"Parse error\".",
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"InkCloudData\" constant because the value doesn't have a set type.",
+        "SCRIPT ERROR: Parse Error: Preload file \"res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres\" does not exist."
+      ],
+      "wrapper_artifact": "smoke_off_final_20260910_171211800.log",
+      "child_artifact": "s7_positive_off_child.log"
+    },
+    {
+      "label": "s7_positive",
+      "ember": "on",
+      "wrapper_exit": 1,
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_final_20260910_171302151.log",
+      "child_exit": 0,
+      "assertions": 84,
+      "failures": [],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_33040_841653\\project\\s7_33040.log",
+      "reverse": "",
+      "engine_errors": [
+        "ERROR: Failed to load script \"res://scripts/ui/main_menu_reveal_effect.gd\" with error \"Parse error\".",
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"InkCloudData\" constant because the value doesn't have a set type.",
+        "SCRIPT ERROR: Parse Error: Preload file \"res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres\" does not exist."
+      ],
+      "wrapper_artifact": "smoke_on_final_20260910_171302151.log",
+      "child_artifact": "s7_positive_on_child.log"
+    },
+    {
+      "label": "warning",
+      "ember": "off",
+      "wrapper_exit": 0,
+      "checked": 8,
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\warning_off_final_20260910_171211799.log",
+      "wrapper_artifact": "warning_off_final_20260910_171211799.log"
+    },
+    {
+      "label": "load",
+      "ember": "off",
+      "wrapper_exit": 1,
+      "engine_exit": 0,
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\load_off_final_20260910_165725626.log",
+      "wrapper_artifact": "load_off_final_20260910_165725626.log"
+    },
+    {
+      "label": "regressions",
+      "ember": "off",
+      "wrapper_exit": 1,
+      "summary": {
+        "pass": 2,
+        "fail": 1,
+        "total": 3
+      },
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_regressions_final_20260910_171312328.log",
+      "wrapper_artifact": "smoke_off_regressions_final_20260910_171312328.log"
+    },
+    {
+      "label": "regressions",
+      "ember": "on",
+      "wrapper_exit": 1,
+      "summary": {
+        "pass": 2,
+        "fail": 1,
+        "total": 3
+      },
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_regressions_20260910_165725546.log",
+      "wrapper_artifact": "smoke_on_regressions_20260910_165725546.log"
+    },
+    {
+      "label": "vulkan",
+      "ember": "off",
+      "wrapper_exit": 1,
+      "child_exit": 1,
+      "assertions": 5,
+      "failures": [
+        "production menu reveal controller is available"
+      ],
+      "scope": "baseline_menu_reveal_unavailable",
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\visual_off_final_20260910_171211802.log",
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_visual_21676_936901\\project\\visual_21676.log",
+      "wrapper_artifact": "visual_off_final_20260910_171211802.log",
+      "child_artifact": "vulkan_off_child.log"
+    }
+  ],
+  "reverse": [
+    {
+      "label": "no_node_handoff",
+      "ember": "off",
+      "wrapper_exit": 1,
+      "valid": true,
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_red_no_node_handoff_20260910_170600503.log",
+      "child_exit": 1,
+      "assertions": 27,
+      "failures": [
+        "menu stopped at successful BGM handoff NODE_MODAL",
+        "named root player removed NODE_MODAL"
+      ],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_55076_1296387\\project\\s7_55076.log",
+      "reverse": "no_node_handoff",
+      "engine_errors": [],
+      "wrapper_artifact": "smoke_off_red_no_node_handoff_20260910_170600503.log",
+      "child_artifact": "no_node_handoff_off_child.log"
+    },
+    {
+      "label": "no_node_handoff",
+      "ember": "on",
+      "wrapper_exit": 1,
+      "valid": true,
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_red_no_node_handoff_20260910_170633950.log",
+      "child_exit": 1,
+      "assertions": 27,
+      "failures": [
+        "menu stopped at successful BGM handoff NODE_MODAL",
+        "named root player removed NODE_MODAL"
+      ],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_19904_860636\\project\\s7_19904.log",
+      "reverse": "no_node_handoff",
+      "engine_errors": [],
+      "wrapper_artifact": "smoke_on_red_no_node_handoff_20260910_170633950.log",
+      "child_artifact": "no_node_handoff_on_child.log"
+    },
+    {
+      "label": "no_combat_handoff",
+      "ember": "off",
+      "wrapper_exit": 1,
+      "valid": true,
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_red_no_combat_handoff_20260910_170650925.log",
+      "child_exit": 1,
+      "assertions": 29,
+      "failures": [
+        "menu stopped at successful BGM handoff COMBAT",
+        "named root player removed COMBAT"
+      ],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_37188_1052799\\project\\s7_37188.log",
+      "reverse": "no_combat_handoff",
+      "engine_errors": [],
+      "wrapper_artifact": "smoke_off_red_no_combat_handoff_20260910_170650925.log",
+      "child_artifact": "no_combat_handoff_off_child.log"
+    },
+    {
+      "label": "no_combat_handoff",
+      "ember": "on",
+      "wrapper_exit": 1,
+      "valid": true,
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_red_no_combat_handoff_20260910_170707722.log",
+      "child_exit": 1,
+      "assertions": 29,
+      "failures": [
+        "menu stopped at successful BGM handoff COMBAT",
+        "named root player removed COMBAT"
+      ],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_46420_1482592\\project\\s7_46420.log",
+      "reverse": "no_combat_handoff",
+      "engine_errors": [],
+      "wrapper_artifact": "smoke_on_red_no_combat_handoff_20260910_170707722.log",
+      "child_artifact": "no_combat_handoff_on_child.log"
+    },
+    {
+      "label": "logo_guard",
+      "ember": "off",
+      "wrapper_exit": 1,
+      "valid": true,
+      "normalized_source_sha256": "0fc7f544ff69c48e8e007e6d8268ee27801236f8fba09e073782511ec497eb85",
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_red_logo_guard_20260910_171433402.log",
+      "child_exit": 1,
+      "assertions": 26,
+      "failures": [
+        "resume transition requests a fresh logo skip after install",
+        "resume never calls penguin_logo_intro.begin"
+      ],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_22268_863619\\project\\s7_22268.log",
+      "reverse": "logo_guard",
+      "engine_errors": [
+        "ERROR: Failed to load script \"res://scripts/ui/main_menu_reveal_effect.gd\" with error \"Parse error\".",
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"InkCloudData\" constant because the value doesn't have a set type.",
+        "SCRIPT ERROR: Parse Error: Preload file \"res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres\" does not exist."
+      ],
+      "wrapper_artifact": "smoke_off_red_logo_guard_20260910_171433402.log",
+      "child_artifact": "logo_guard_off_child.log"
+    },
+    {
+      "label": "logo_guard",
+      "ember": "on",
+      "wrapper_exit": 1,
+      "valid": true,
+      "normalized_source_sha256": "0fc7f544ff69c48e8e007e6d8268ee27801236f8fba09e073782511ec497eb85",
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_red_logo_guard_20260910_171449973.log",
+      "child_exit": 1,
+      "assertions": 26,
+      "failures": [
+        "resume transition requests a fresh logo skip after install",
+        "resume never calls penguin_logo_intro.begin"
+      ],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_51888_823598\\project\\s7_51888.log",
+      "reverse": "logo_guard",
+      "engine_errors": [
+        "ERROR: Failed to load script \"res://scripts/ui/main_menu_reveal_effect.gd\" with error \"Parse error\".",
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"InkCloudData\" constant because the value doesn't have a set type.",
+        "SCRIPT ERROR: Parse Error: Preload file \"res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres\" does not exist."
+      ],
+      "wrapper_artifact": "smoke_on_red_logo_guard_20260910_171449973.log",
+      "child_artifact": "logo_guard_on_child.log"
+    },
+    {
+      "label": "fresh_logo",
+      "ember": "off",
+      "wrapper_exit": 1,
+      "valid": true,
+      "normalized_source_sha256": "0fc7f544ff69c48e8e007e6d8268ee27801236f8fba09e073782511ec497eb85",
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_red_fresh_logo_20260910_171507000.log",
+      "child_exit": 1,
+      "assertions": 26,
+      "failures": [
+        "fresh menu entry still skips logo"
+      ],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_51692_819337\\project\\s7_51692.log",
+      "reverse": "fresh_logo",
+      "engine_errors": [
+        "ERROR: Failed to load script \"res://scripts/ui/main_menu_reveal_effect.gd\" with error \"Parse error\".",
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"InkCloudData\" constant because the value doesn't have a set type.",
+        "SCRIPT ERROR: Parse Error: Preload file \"res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres\" does not exist."
+      ],
+      "wrapper_artifact": "smoke_off_red_fresh_logo_20260910_171507000.log",
+      "child_artifact": "fresh_logo_off_child.log"
+    },
+    {
+      "label": "fresh_logo",
+      "ember": "on",
+      "wrapper_exit": 1,
+      "valid": true,
+      "normalized_source_sha256": "0fc7f544ff69c48e8e007e6d8268ee27801236f8fba09e073782511ec497eb85",
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_red_fresh_logo_20260910_171523119.log",
+      "child_exit": 1,
+      "assertions": 26,
+      "failures": [
+        "fresh menu entry still skips logo"
+      ],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_47932_810021\\project\\s7_47932.log",
+      "reverse": "fresh_logo",
+      "engine_errors": [
+        "ERROR: Failed to load script \"res://scripts/ui/main_menu_reveal_effect.gd\" with error \"Parse error\".",
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"InkCloudData\" constant because the value doesn't have a set type.",
+        "SCRIPT ERROR: Parse Error: Preload file \"res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres\" does not exist."
+      ],
+      "wrapper_artifact": "smoke_on_red_fresh_logo_20260910_171523119.log",
+      "child_artifact": "fresh_logo_on_child.log"
+    },
+    {
+      "label": "early_release",
+      "ember": "off",
+      "wrapper_exit": 1,
+      "valid": true,
+      "normalized_source_sha256": "ba74a4583a1f59b9b367eccefff7e0e69a5a8f9439b9ded36736d5952e141db7",
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_red_early_release_20260910_171539871.log",
+      "child_exit": 1,
+      "assertions": 52,
+      "failures": [
+        "combat transition waits for its later BGM start",
+        "failed activation retains actual menu even after transient BGM start",
+        "failed subscription cannot consume a later unrelated BGM",
+        "activation without playback retains menu",
+        "departed owner cannot release a later menu"
+      ],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_52304_870780\\project\\s7_52304.log",
+      "reverse": "early_release",
+      "engine_errors": [
+        "ERROR: Failed to load script \"res://scripts/ui/main_menu_reveal_effect.gd\" with error \"Parse error\".",
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"InkCloudData\" constant because the value doesn't have a set type.",
+        "SCRIPT ERROR: Parse Error: Preload file \"res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres\" does not exist."
+      ],
+      "wrapper_artifact": "smoke_off_red_early_release_20260910_171539871.log",
+      "child_artifact": "early_release_off_child.log"
+    },
+    {
+      "label": "early_release",
+      "ember": "on",
+      "wrapper_exit": 1,
+      "valid": true,
+      "normalized_source_sha256": "ba74a4583a1f59b9b367eccefff7e0e69a5a8f9439b9ded36736d5952e141db7",
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_red_early_release_20260910_171558979.log",
+      "child_exit": 1,
+      "assertions": 52,
+      "failures": [
+        "combat transition waits for its later BGM start",
+        "failed activation retains actual menu even after transient BGM start",
+        "failed subscription cannot consume a later unrelated BGM",
+        "activation without playback retains menu",
+        "departed owner cannot release a later menu"
+      ],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_52480_850163\\project\\s7_52480.log",
+      "reverse": "early_release",
+      "engine_errors": [
+        "ERROR: Failed to load script \"res://scripts/ui/main_menu_reveal_effect.gd\" with error \"Parse error\".",
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"InkCloudData\" constant because the value doesn't have a set type.",
+        "SCRIPT ERROR: Parse Error: Preload file \"res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres\" does not exist."
+      ],
+      "wrapper_artifact": "smoke_on_red_early_release_20260910_171558979.log",
+      "child_artifact": "early_release_on_child.log"
+    },
+    {
+      "label": "battle_latch",
+      "ember": "off",
+      "wrapper_exit": 1,
+      "valid": true,
+      "normalized_source_sha256": "e97bfd1c4405bbddc5dc22945dc7204e9e4d93d30b086f3acca4b82cc1af060b",
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_red_battle_latch_20260910_171618653.log",
+      "child_exit": 1,
+      "assertions": 39,
+      "failures": [
+        "production battle BGM latch stays one-shot"
+      ],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_39456_797767\\project\\s7_39456.log",
+      "reverse": "battle_latch",
+      "engine_errors": [
+        "ERROR: Failed to load script \"res://scripts/ui/main_menu_reveal_effect.gd\" with error \"Parse error\".",
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"InkCloudData\" constant because the value doesn't have a set type.",
+        "SCRIPT ERROR: Parse Error: Preload file \"res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres\" does not exist."
+      ],
+      "wrapper_artifact": "smoke_off_red_battle_latch_20260910_171618653.log",
+      "child_artifact": "battle_latch_off_child.log"
+    },
+    {
+      "label": "battle_latch",
+      "ember": "on",
+      "wrapper_exit": 1,
+      "valid": true,
+      "normalized_source_sha256": "e97bfd1c4405bbddc5dc22945dc7204e9e4d93d30b086f3acca4b82cc1af060b",
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_red_battle_latch_20260910_171635168.log",
+      "child_exit": 1,
+      "assertions": 39,
+      "failures": [
+        "production battle BGM latch stays one-shot"
+      ],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_50700_819355\\project\\s7_50700.log",
+      "reverse": "battle_latch",
+      "engine_errors": [
+        "ERROR: Failed to load script \"res://scripts/ui/main_menu_reveal_effect.gd\" with error \"Parse error\".",
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"InkCloudData\" constant because the value doesn't have a set type.",
+        "SCRIPT ERROR: Parse Error: Preload file \"res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres\" does not exist."
+      ],
+      "wrapper_artifact": "smoke_on_red_battle_latch_20260910_171635168.log",
+      "child_artifact": "battle_latch_on_child.log"
+    },
+    {
+      "label": "stale_flags",
+      "ember": "off",
+      "wrapper_exit": 1,
+      "valid": true,
+      "normalized_source_sha256": "b2aae100bc635ff7b46440395ba17dcf82f62640a8aa12ef6d8a01376e7661b9",
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_red_stale_flags_20260910_171651325.log",
+      "child_exit": 1,
+      "assertions": 26,
+      "failures": [
+        "failure clears an unconsumed resume logo token",
+        "fallback also clears a late logo request",
+        "next direct entry after fallback retains its ordinary logo"
+      ],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_54004_845164\\project\\s7_54004.log",
+      "reverse": "stale_flags",
+      "engine_errors": [
+        "ERROR: Failed to load script \"res://scripts/ui/main_menu_reveal_effect.gd\" with error \"Parse error\".",
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"InkCloudData\" constant because the value doesn't have a set type.",
+        "SCRIPT ERROR: Parse Error: Preload file \"res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres\" does not exist."
+      ],
+      "wrapper_artifact": "smoke_off_red_stale_flags_20260910_171651325.log",
+      "child_artifact": "stale_flags_off_child.log"
+    },
+    {
+      "label": "stale_flags",
+      "ember": "on",
+      "wrapper_exit": 1,
+      "valid": true,
+      "normalized_source_sha256": "b2aae100bc635ff7b46440395ba17dcf82f62640a8aa12ef6d8a01376e7661b9",
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_red_stale_flags_20260910_171705321.log",
+      "child_exit": 1,
+      "assertions": 26,
+      "failures": [
+        "failure clears an unconsumed resume logo token",
+        "fallback also clears a late logo request",
+        "next direct entry after fallback retains its ordinary logo"
+      ],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_21472_869031\\project\\s7_21472.log",
+      "reverse": "stale_flags",
+      "engine_errors": [
+        "ERROR: Failed to load script \"res://scripts/ui/main_menu_reveal_effect.gd\" with error \"Parse error\".",
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"InkCloudData\" constant because the value doesn't have a set type.",
+        "SCRIPT ERROR: Parse Error: Preload file \"res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres\" does not exist."
+      ],
+      "wrapper_artifact": "smoke_on_red_stale_flags_20260910_171705321.log",
+      "child_artifact": "stale_flags_on_child.log"
+    },
+    {
+      "label": "online_logo",
+      "ember": "off",
+      "wrapper_exit": 1,
+      "valid": true,
+      "normalized_source_sha256": "ceda2e26c60bc10d5da5ea27e76ca20d5514d8d5033cc7acec35353c4b952029",
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_red_online_logo_20260910_171721462.log",
+      "child_exit": 1,
+      "assertions": 26,
+      "failures": [
+        "online entry still skips logo"
+      ],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_39528_904172\\project\\s7_39528.log",
+      "reverse": "online_logo",
+      "engine_errors": [
+        "ERROR: Failed to load script \"res://scripts/ui/main_menu_reveal_effect.gd\" with error \"Parse error\".",
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"InkCloudData\" constant because the value doesn't have a set type.",
+        "SCRIPT ERROR: Parse Error: Preload file \"res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres\" does not exist."
+      ],
+      "wrapper_artifact": "smoke_off_red_online_logo_20260910_171721462.log",
+      "child_artifact": "online_logo_off_child.log"
+    },
+    {
+      "label": "online_logo",
+      "ember": "on",
+      "wrapper_exit": 1,
+      "valid": true,
+      "normalized_source_sha256": "ceda2e26c60bc10d5da5ea27e76ca20d5514d8d5033cc7acec35353c4b952029",
+      "wrapper_log": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_red_online_logo_20260910_171737514.log",
+      "child_exit": 1,
+      "assertions": 26,
+      "failures": [
+        "online entry still skips logo"
+      ],
+      "child_log": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_26200_858316\\project\\s7_26200.log",
+      "reverse": "online_logo",
+      "engine_errors": [
+        "ERROR: Failed to load script \"res://scripts/ui/main_menu_reveal_effect.gd\" with error \"Parse error\".",
+        "SCRIPT ERROR: Parse Error: Cannot infer the type of \"InkCloudData\" constant because the value doesn't have a set type.",
+        "SCRIPT ERROR: Parse Error: Preload file \"res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres\" does not exist."
+      ],
+      "wrapper_artifact": "smoke_on_red_online_logo_20260910_171737514.log",
+      "child_artifact": "online_logo_on_child.log"
+    }
+  ],
+  "mutations": [
+    {
+      "label": "logo_guard",
+      "path": "godot/scripts/ui/main_menu_scene.gd",
+      "green": "\t# token afterwards, just as the fresh-game/online routes do.\n\t_request_skip_battle_logo_once()",
+      "red": "\t# token afterwards, just as the fresh-game/online routes do.\n\tif not _resume_selected:\n\t\t_request_skip_battle_logo_once()"
+    },
+    {
+      "label": "fresh_logo",
+      "path": "godot/scripts/ui/main_menu_scene.gd",
+      "green": "\t# token afterwards, just as the fresh-game/online routes do.\n\t_request_skip_battle_logo_once()",
+      "red": "\t# token afterwards, just as the fresh-game/online routes do.\n\tif _resume_selected:\n\t\t_request_skip_battle_logo_once()"
+    },
+    {
+      "label": "no_node_handoff",
+      "path": "godot/scripts/audio/game_audio.gd",
+      "green": "\tif played:\n\t\t_resume_menu_bgm_handoff.playback_started()\n\treturn played\n\n\nfunc begin_resume_menu_bgm_handoff(owner: Object) -> void:",
+      "red": "\tif played:\n\t\tpass # Intentional S7 node handoff reverse.\n\treturn played\n\n\nfunc begin_resume_menu_bgm_handoff(owner: Object) -> void:"
+    },
+    {
+      "label": "no_combat_handoff",
+      "path": "godot/scripts/audio/game_audio.gd",
+      "green": "\tif played:\n\t\t_resume_menu_bgm_handoff.playback_started()\n\treturn played\n\n\nfunc prime_stage_bgm(stage: int) -> bool:",
+      "red": "\tif played:\n\t\tpass # Intentional S7 combat handoff reverse.\n\treturn played\n\n\nfunc prime_stage_bgm(stage: int) -> bool:"
+    },
+    {
+      "label": "early_release",
+      "path": "godot/scripts/audio/resume_menu_bgm_handoff.gd",
+      "green": "func _release_if_ready() -> void:\n\tif not _activated or not _started or _owner == null: return",
+      "red": "func _release_if_ready() -> void:\n\tif _owner == null: return"
+    },
+    {
+      "label": "battle_latch",
+      "path": "godot/scripts/core/battle_scene_stage_intro_flow_lifecycle.gd",
+      "green": "func start_battle_bgm(flow: Object, owner: Object, module_getter: Callable) -> void:\n\tif flow == null or bool(flow.get(\"_battle_bgm_started\")):\n\t\treturn",
+      "red": "func start_battle_bgm(flow: Object, owner: Object, module_getter: Callable) -> void:\n\tif flow == null:\n\t\treturn"
+    },
+    {
+      "label": "stale_flags",
+      "path": "godot/scripts/tower_ascent/tower_ascent_resume_entry.gd",
+      "green": "\t\tselection.consume_skip_battle_logo_once()",
+      "red": "\t\tpass # Intentional S7 stale logo token reverse.",
+      "multiple": true
+    },
+    {
+      "label": "online_logo",
+      "path": "godot/scripts/core/game_selection_state.gd",
+      "green": "\trequest_skip_battle_logo_once()\n\t_online_match_skip_logo_armed = true",
+      "red": "\t# Intentional S7 online logo reverse.\n\t_online_match_skip_logo_armed = true"
+    }
+  ],
+  "cache": {
+    "planned_gib": 12,
+    "artifacts": 5017,
+    "bytes": 12285909654,
+    "receipt_sha256": "f4956f4835fa154434a880076d72251464a0cc2e9767e5369173ebe195ec5251",
+    "receipt_path": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_cache_receipt.jsonl",
+    "method": "source and import SHA256 match required before physical derived-artifact copy"
+  },
+  "files": [
+    {
+      "path": "inventory.txt",
+      "sha256": "734bd10f080b55d0acd0ba3be83e59dbe46591bfa386ef26b5cb931c90fe3a04",
+      "bytes": 526
+    },
+    {
+      "path": "scope_paths.txt",
+      "sha256": "6aa3d1cf557893d711318e849a8646bae1f77bf9aa8e4b863d33b199528d9d0a",
+      "bytes": 4195
+    },
+    {
+      "path": "baseline_menu_reveal_unavailable.png",
+      "sha256": "595309b3cb169668b01acecfe78f8d1f2c2ccd70a6d9749917a394554f517a8f",
+      "bytes": 1914631,
+      "source": "C:\\Users\\woduq\\AppData\\Roaming\\tower_s4_visual_21676_936901\\baseline_menu_reveal_unavailable.png"
+    },
+    {
+      "path": "baseline_proof.txt",
+      "sha256": "a4cb4ade3ac1a8b09c49fa7fe5db4caff204279a9220eb127c05e771de5e7c64",
+      "bytes": 418,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_baseline_proof.txt"
+    },
+    {
+      "path": "battle_latch_off_child.log",
+      "sha256": "815f7d835d47408835e6b1c270b16966264acb06bfd5414a168f672b8619b4b4",
+      "bytes": 1158,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_39456_797767\\project\\s7_39456.log"
+    },
+    {
+      "path": "battle_latch_on_child.log",
+      "sha256": "91916ac0d68d175c4eb6dfd76e4b29ca68027dd8f4d5c3af516a96b8cfb0c9a6",
+      "bytes": 1157,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_50700_819355\\project\\s7_50700.log"
+    },
+    {
+      "path": "dependency_audit.json",
+      "sha256": "3bdc255ba881a1d4c71e7abd07f9d76fbe4f33b5424d49275efe7fcc4168510c",
+      "bytes": 201,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_dependency_audit.json"
+    },
+    {
+      "path": "early_release_off_child.log",
+      "sha256": "785af0c2824ff2be6dcb34f88f4862ed9cd0a0fe61b392bf7dbbd44a1e8690b3",
+      "bytes": 1650,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_52304_870780\\project\\s7_52304.log"
+    },
+    {
+      "path": "early_release_on_child.log",
+      "sha256": "79cb84ea44a25ce483df2cbd68f217e7f896820937242bfc71b38570089e474e",
+      "bytes": 1649,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_52480_850163\\project\\s7_52480.log"
+    },
+    {
+      "path": "executed_gate_runner.ps1.txt",
+      "sha256": "c87d50642173c24d86cecf57d8c148ced053ca2cb015c8036ff0cfe57844b75b",
+      "bytes": 2628,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_run_gate.ps1"
+    },
+    {
+      "path": "fresh_logo_off_child.log",
+      "sha256": "1606a9af9b725158c1823a111f0226e69da70c1bf3f5820acae08f9e23e94735",
+      "bytes": 1727,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_51692_819337\\project\\s7_51692.log"
+    },
+    {
+      "path": "fresh_logo_on_child.log",
+      "sha256": "6139da56c921e5494cc384c09c41e90e9ce5101bd8f0fb84984b17135e91eb5c",
+      "bytes": 1726,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_47932_810021\\project\\s7_47932.log"
+    },
+    {
+      "path": "load_off_final_20260910_165725626.log",
+      "sha256": "9402cd456fdc50fb426efee2cd6f012d1152f2bd35c1f7a858825eeb17452663",
+      "bytes": 20440,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\load_off_final_20260910_165725626.log"
+    },
+    {
+      "path": "logo_guard_off_child.log",
+      "sha256": "76752ccfdda44b681e53edae9c7900ff4f72d08b516d227e8cab0918fa02edca",
+      "bytes": 1869,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_22268_863619\\project\\s7_22268.log"
+    },
+    {
+      "path": "logo_guard_on_child.log",
+      "sha256": "6e2bbc10a8587b70aa00a243571b1710642cf9f94ce2b2ebd09171bf570eace4",
+      "bytes": 1868,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_51888_823598\\project\\s7_51888.log"
+    },
+    {
+      "path": "no_combat_handoff_off_child.log",
+      "sha256": "ca14096c4bd7b9aab800c6bbf07213cf84f8616575f3f3c48e45aa2b6892c76a",
+      "bytes": 575,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_37188_1052799\\project\\s7_37188.log"
+    },
+    {
+      "path": "no_combat_handoff_on_child.log",
+      "sha256": "09380bb760cb00fca359fce5f688eef7c5f2db451ccb7b728f45984599196cd8",
+      "bytes": 574,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_46420_1482592\\project\\s7_46420.log"
+    },
+    {
+      "path": "no_node_handoff_off_child.log",
+      "sha256": "c729cfc175b0ba48c9988a7fc21e610a5a85d290818f7db062d798602a522e2f",
+      "bytes": 593,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_55076_1296387\\project\\s7_55076.log"
+    },
+    {
+      "path": "no_node_handoff_on_child.log",
+      "sha256": "58025b94a67e14241598f7985b90069815e18f82655e6791208b72598f9fe99d",
+      "bytes": 592,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_19904_860636\\project\\s7_19904.log"
+    },
+    {
+      "path": "online_logo_off_child.log",
+      "sha256": "08f93a6493886779d18beb4e30ad303acd8ace7f82d24790e316e8945323d29f",
+      "bytes": 1720,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_39528_904172\\project\\s7_39528.log"
+    },
+    {
+      "path": "online_logo_on_child.log",
+      "sha256": "301a5a4ec6ac80c6477934e79c7b15b82449cf20f444bdcd1462099cb03d2e9a",
+      "bytes": 1719,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_26200_858316\\project\\s7_26200.log"
+    },
+    {
+      "path": "s7_positive_off_child.log",
+      "sha256": "b9d049701895cee326f4a497a597cb6bca0bf9054c311d2e03eef3a5dae827e7",
+      "bytes": 1993,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_53604_961187\\project\\s7_53604.log"
+    },
+    {
+      "path": "s7_positive_on_child.log",
+      "sha256": "b60dc25f35504e31baf666c84896b1c2c79fb54e1e5f2d78910869cb66778668",
+      "bytes": 1992,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_33040_841653\\project\\s7_33040.log"
+    },
+    {
+      "path": "smoke_off_final_20260910_171211800.log",
+      "sha256": "b4a95786d03a6bb1a0e8a4364e01514c858ed2f3e80ca17b707a28b8b65aa31f",
+      "bytes": 6946,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_final_20260910_171211800.log"
+    },
+    {
+      "path": "smoke_off_red_battle_latch_20260910_171618653.log",
+      "sha256": "3b76e9480a84ed1141faaea90aee683d775b314888d8e8b7095cf9883f8967f1",
+      "bytes": 5290,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_red_battle_latch_20260910_171618653.log"
+    },
+    {
+      "path": "smoke_off_red_early_release_20260910_171539871.log",
+      "sha256": "adf70c6fcfd912d0a603b1fce28cd813fdcd50f3905e46af04c201e9b10c2fe1",
+      "bytes": 6296,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_red_early_release_20260910_171539871.log"
+    },
+    {
+      "path": "smoke_off_red_fresh_logo_20260910_171507000.log",
+      "sha256": "3123673526129c5eae4c2709cd27fb6bd2640a2a97501a75a3a462c2c7febdd5",
+      "bytes": 6436,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_red_fresh_logo_20260910_171507000.log"
+    },
+    {
+      "path": "smoke_off_red_logo_guard_20260910_171433402.log",
+      "sha256": "0c5af4f2de54743efc0c43944c41771328dd8c776048cf76396dca04f565f143",
+      "bytes": 6728,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_red_logo_guard_20260910_171433402.log"
+    },
+    {
+      "path": "smoke_off_red_no_combat_handoff_20260910_170650925.log",
+      "sha256": "77df7d6dddbef465b78bce2ddf2137fb87d8b15cf359d696d63308c733f41cf6",
+      "bytes": 3752,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_red_no_combat_handoff_20260910_170650925.log"
+    },
+    {
+      "path": "smoke_off_red_no_node_handoff_20260910_170600503.log",
+      "sha256": "8c38d54f501ba36bdea063d871967f487b3538edf615cf3bba4132e0745bce7a",
+      "bytes": 3788,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_red_no_node_handoff_20260910_170600503.log"
+    },
+    {
+      "path": "smoke_off_red_online_logo_20260910_171721462.log",
+      "sha256": "8801f7233155c6ab9c5a87427bf2cecb287e03a1a58a87be599b10e2dcecd9d4",
+      "bytes": 6426,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_red_online_logo_20260910_171721462.log"
+    },
+    {
+      "path": "smoke_off_red_stale_flags_20260910_171651325.log",
+      "sha256": "2e0a3814337e65d8a36393a4ca2d9a75c0e8171c450c4deb9b7f5ce46ef2c8a7",
+      "bytes": 6918,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_red_stale_flags_20260910_171651325.log"
+    },
+    {
+      "path": "smoke_off_regressions_final_20260910_171312328.log",
+      "sha256": "eab9038053dfb2ad9f7b74996dd98223e8de49fb2be1b4a57504f012dac8c8ad",
+      "bytes": 9536,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_off_regressions_final_20260910_171312328.log"
+    },
+    {
+      "path": "smoke_on_final_20260910_171302151.log",
+      "sha256": "c2019572657b1f766550c63518e6f614b7a3c7204796da36acb524d7183a93c3",
+      "bytes": 6940,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_final_20260910_171302151.log"
+    },
+    {
+      "path": "smoke_on_red_battle_latch_20260910_171635168.log",
+      "sha256": "1a2a11a3348508a748a552a3b400bc2089b1f9652b5aef9a5c0e8d525a0a6f73",
+      "bytes": 5284,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_red_battle_latch_20260910_171635168.log"
+    },
+    {
+      "path": "smoke_on_red_early_release_20260910_171558979.log",
+      "sha256": "baca53d4f613bde676e106f29659da610f63454027de3a63a85b5d2f0800198f",
+      "bytes": 6290,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_red_early_release_20260910_171558979.log"
+    },
+    {
+      "path": "smoke_on_red_fresh_logo_20260910_171523119.log",
+      "sha256": "abd5cce95cb2af3db993491c1e917b22e2d0bef0ae80c8978e4f3602a193db79",
+      "bytes": 6430,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_red_fresh_logo_20260910_171523119.log"
+    },
+    {
+      "path": "smoke_on_red_logo_guard_20260910_171449973.log",
+      "sha256": "e5b90702c42965de204c455d1dd433d258e1de172b1bc3a78fae471ec693d241",
+      "bytes": 6722,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_red_logo_guard_20260910_171449973.log"
+    },
+    {
+      "path": "smoke_on_red_no_combat_handoff_20260910_170707722.log",
+      "sha256": "5ef8acfadc638b708e6bdc5e96204c45040e8297605f5952e26d1cde3c77d89a",
+      "bytes": 3750,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_red_no_combat_handoff_20260910_170707722.log"
+    },
+    {
+      "path": "smoke_on_red_no_node_handoff_20260910_170633950.log",
+      "sha256": "8caee8f62ccaf1d15e6d6a3cb9f816c45aeb5b6a7ab09d8c2d1a8fb5c9cb50a1",
+      "bytes": 3784,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_red_no_node_handoff_20260910_170633950.log"
+    },
+    {
+      "path": "smoke_on_red_online_logo_20260910_171737514.log",
+      "sha256": "af1a9358616701efd82b0407b724d11b13148cbb8c861254a6a97fa6b7f6319b",
+      "bytes": 6420,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_red_online_logo_20260910_171737514.log"
+    },
+    {
+      "path": "smoke_on_red_stale_flags_20260910_171705321.log",
+      "sha256": "c89cee28b0f2ce913e578e10a11962a45bfc26d8c5b4052ba587bdfbef789f1f",
+      "bytes": 6912,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_red_stale_flags_20260910_171705321.log"
+    },
+    {
+      "path": "smoke_on_regressions_20260910_165725546.log",
+      "sha256": "7702e71105ba306ac7d1a6ab34b27957a14100e05b260ecd4a06ea51fc90c51e",
+      "bytes": 9164,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\smoke_on_regressions_20260910_165725546.log"
+    },
+    {
+      "path": "stale_flags_off_child.log",
+      "sha256": "47c9a8deb9a5f404c4b35e96a10c14ab315e7ac0513686ba86400e22632eba07",
+      "bytes": 1962,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_54004_845164\\project\\s7_54004.log"
+    },
+    {
+      "path": "stale_flags_on_child.log",
+      "sha256": "f81aadbc9ef0feeb7009e3aa0dffd303d0457b7bb59e947152098e0bdcd89efd",
+      "bytes": 1961,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_s7_21472_869031\\project\\s7_21472.log"
+    },
+    {
+      "path": "visual_off_final_20260910_171211802.log",
+      "sha256": "a2889693cffe82bd3d4a9f084a438a0801c7a7258cebb7383497c7c452ef1b84",
+      "bytes": 5022,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\visual_off_final_20260910_171211802.log"
+    },
+    {
+      "path": "vulkan_off_child.log",
+      "sha256": "5f41cdc507e6c775fa064a123ed02debb33c912508a001c8a4af387b2a02dfd8",
+      "bytes": 1377,
+      "source": "C:\\Users\\woduq\\AppData\\Local\\tower_s4_visual_21676_936901\\project\\visual_21676.log"
+    },
+    {
+      "path": "warning_off_final_20260910_171211799.log",
+      "sha256": "5e80a6ce4441fffe3dc0f09c979b6f58d1ea7fb58610d1c72ae8345c36155814",
+      "bytes": 1308,
+      "source": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot\\.godot\\s7_evidence\\warning_off_final_20260910_171211799.log"
+    }
+  ]
+}

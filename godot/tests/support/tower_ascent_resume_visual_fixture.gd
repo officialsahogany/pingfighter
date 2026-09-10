@@ -44,7 +44,16 @@ func _run() -> void:
 	root.add_child(menu)
 	current_scene = menu
 	await _frames(8)
-	menu.get_node("RevealLayer").call("_finish_reveal")
+	var reveal := menu.get_node("RevealLayer")
+	_expect(reveal.has_method("_finish_reveal"), "production menu reveal controller is available")
+	if not reveal.has_method("_finish_reveal"):
+		await _capture("baseline_menu_reveal_unavailable")
+		current_scene = null
+		menu.queue_free()
+		await _frames(4)
+		_finish("baseline_menu_reveal_unavailable")
+		return
+	reveal.call("_finish_reveal")
 	await _frames(12)
 	_expect(menu.run_controls.new_button.visible and menu.start_button.text == "이어하기", "Continue and New Journey visible")
 	await _capture("continue_new_journey")
@@ -64,8 +73,25 @@ func _run() -> void:
 	var entry: RefCounted = menu.run_entry
 	menu.call("_on_start_pressed")
 	var deadline := Time.get_ticks_msec() + 300000
+	var sampled_frames := 0
+	var logo_frames := 0
 	while entry.state not in ["active", "failed"] and Time.get_ticks_msec() < deadline:
 		await process_frame
+		if current_scene == null: continue
+		if is_instance_valid(menu) and current_scene == menu: continue
+		var live_registry: Object = current_scene.get("gameplay_modules")
+		if live_registry == null: continue
+		var logo: Object = live_registry.get_cached_instance("penguin_logo_intro")
+		if logo == null: continue
+		sampled_frames += 1
+		if logo.is_active(): logo_frames += 1
+		if sampled_frames in [1, 4, 12, 36]:
+			root.mode = Window.MODE_WINDOWED
+			root.size = VIEW
+			root.content_scale_size = VIEW
+			await _capture("s7_resume_loading_%03d" % sampled_frames)
+	_expect(sampled_frames > 0 and logo_frames == 0, "S7 resume has no logo across rendered loading frames")
+	print("S7_VULKAN_LOGO sampled_frames=%d logo_frames=%d" % [sampled_frames, logo_frames])
 	_expect(entry.state == "active" and entry.activation_count == 1, "real menu to battle bootstrap activates resume once: " + entry.failure_reason)
 	if entry.state == "active" and current_scene != null:
 		var battle := current_scene
@@ -82,6 +108,11 @@ func _run() -> void:
 		root.content_scale_size = VIEW
 		await _frames(25)
 		await _capture("resumed_node_modal")
+		var menu_audio := preload("res://scripts/audio/main_menu_audio_controller.gd")
+		_expect(root.get_node_or_null(menu_audio.PRELOADED_BGM_PLAYER_NAME) == null, "S7 actual root menu player released")
+		var audio: Object = registry.get_instance("game_audio")
+		var player: AudioStreamPlayer = audio.call("_get_bgm_player", audio.get_current_bgm_name())
+		_expect(player != null and player.playing, "S7 actual resumed destination BGM playing")
 		# Teardown the QA's modal while the tree is still mutable. Direct engine
 		# quit during guardian presentation otherwise hits its existing host
 		# destructor while the viewport is already removing children.

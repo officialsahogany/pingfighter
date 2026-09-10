@@ -5680,3 +5680,18 @@ its visibility/focus, keeping its active flag, reward state and scroll unchanged
 The result physics gate remains closed throughout. No map renderer or shell
 ownership moves. `tower_ascent_map_overlay_input_smoke` covers both input routes,
 unavailable shortcuts, pending-floor rejection, preservation and freeze boundaries.
+
+### Tower resume entry logo and menu music handoff (S7)
+
+`main_menu_scene._start_character_select_entry_transition` requests the one-shot
+logo skip after resume installation has consumed stale entry commands.
+`tower_ascent_resume_entry.fail/fallback_once` clear any unconsumed skip.
+`battle_scene_match_flow_driver.try_start_tower_resume` arms an audio handoff
+around the actual activation attempt, then commits or cancels it from the result.
+`game_audio` retains `resume_menu_bgm_handoff`, which joins activation success
+with successful `play_bgm`/`play_stage_bgm` playback. Node music can start inside
+activation; combat music can start later in the stage loader. A rejected attempt,
+missing playback or a departed scene cannot release the root menu player.
+The handoff never selects, starts or restarts music and does not alter the battle
+BGM latch. `tower_ascent_resume_entry_polish_smoke` owns the production-path seal;
+the existing private resume Vulkan fixture also captures the loading interval.

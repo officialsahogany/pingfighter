@@ -1,0 +1,7 @@
+5c1a2dc19611bf685ce0080fb95ebef7aba80e85
+codex/autosave-s7-resume-entry-polish-20260911
+fatal: path 'godot/assets/ui/main_menu/main_menu_ink_cloud_mask.tres' does not exist in '5c1a2dc19611bf685ce0080fb95ebef7aba80e85'
+S7_BASE_MASK_GIT_EXIT=128
+S7_BASELINE_OWNER_DIFF_EXIT=0
+Verified paths: godot/scripts/ui/main_menu_reveal_effect.gd; godot/scripts/stages/stage4/stage4_map_state.gd
+2026-09-11T02:15:57.8027236+09:00

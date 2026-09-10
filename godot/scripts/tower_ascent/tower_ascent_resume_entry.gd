@@ -122,6 +122,7 @@ func fail(reason: String) -> bool:
 		tower.cancel_prepared_resume()
 	var selection: Object = _selection.get_ref() if _selection != null else null
 	if selection != null:
+		selection.consume_skip_battle_logo_once()
 		_assign_session(selection, _previous_session)
 		selection.set("tower_resume_failure_reason", reason)
 	# Keep the failed marker until the menu takes it; no fresh-run bootstrap may
@@ -132,6 +133,9 @@ func fail(reason: String) -> bool:
 func fallback_once(tree: SceneTree) -> bool:
 	if state != "failed" or fallback_count != 0 or tree == null:
 		return false
+	var selection: Object = _selection.get_ref() if _selection != null else null
+	if selection != null:
+		selection.consume_skip_battle_logo_once()
 	fallback_count += 1
 	print("TOWER_RESUME_FALLBACK reason=%s count=%d" % [failure_reason, fallback_count])
 	tree.call_deferred("change_scene_to_file", "res://scenes/main_menu.tscn")

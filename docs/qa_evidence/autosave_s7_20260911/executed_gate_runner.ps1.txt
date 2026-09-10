@@ -1,0 +1,41 @@
+param([string]$Gate='smoke',[string]$Ember='off',[string]$Label='green',[string[]]$Tests=@('res://tests/tower_ascent_resume_entry_polish_smoke.gd'))
+$ErrorActionPreference='Stop'
+$project = Split-Path $PSScriptRoot -Parent
+$godot = 'C:\Users\woduq\Downloads\Godot_v4.6.2-stable_win64.exe\Godot_v4.6.2-stable_win64_console.exe'
+$logs = Join-Path $PSScriptRoot 's7_evidence'
+New-Item -ItemType Directory -Force -Path $logs | Out-Null
+$log = Join-Path $logs ($Gate+'_'+$Ember+'_'+$Label+'_'+[datetime]::UtcNow.ToString('yyyyMMdd_HHmmssfff')+'.log')
+$priority = [Diagnostics.Process]::GetCurrentProcess().PriorityClass
+$previousEmber = $env:TOWER_ASCENT_EMBER_RULES
+$code=0
+try {
+    if (Test-Path -LiteralPath 'D:\tmp\stutter_audit_0902\LANE_BUSY.flag') { throw 'S7_GATE_BLOCKED: measurement lane busy' }
+    [Diagnostics.Process]::GetCurrentProcess().PriorityClass='BelowNormal'
+    if ([Diagnostics.Process]::GetCurrentProcess().PriorityClass -ne 'BelowNormal') { throw 'BelowNormal required' }
+    $env:TOWER_ASCENT_EMBER_RULES=$Ember
+    & {
+        Write-Output 'S7_GATE_PRIORITY=BelowNormal'
+        switch ($Gate) {
+            'smoke' { & (Join-Path $project 'tools/run_smoke_tests.ps1') -GodotExe $godot -ProjectPath $project -Tests $Tests }
+            'warning' { & (Join-Path $project 'tools/run_warning_scan.ps1') -GodotExe $godot -ProjectPath $project -Paths @(
+                'res://scripts/audio/game_audio.gd','res://scripts/audio/resume_menu_bgm_handoff.gd',
+                'res://scripts/core/battle_scene_match_flow_driver.gd','res://scripts/tower_ascent/tower_ascent_resume_entry.gd',
+                'res://scripts/ui/main_menu_scene.gd','res://tests/tower_ascent_resume_entry_polish_smoke.gd',
+                'res://tests/support/tower_ascent_resume_entry_polish_fixture.gd','res://tests/support/tower_ascent_resume_visual_fixture.gd') }
+            'load' { & (Join-Path $project 'tools/run_headless_load_check.ps1') -GodotExe $godot -ProjectPath $project }
+            'visual' { & (Join-Path $project 'tools/run_tower_ascent_resume_entry_visual_qa.ps1') -GodotExe $godot -ProjectPath $project }
+            default { throw 'Unknown gate' }
+        }
+    } *> $log
+} catch {
+    $code=1
+    $_ | Out-String | Add-Content -Encoding Unicode -LiteralPath $log
+} finally {
+    $env:TOWER_ASCENT_EMBER_RULES=$previousEmber
+    [Diagnostics.Process]::GetCurrentProcess().PriorityClass=$priority
+}
+$terminal = "S7_GATE_EXIT=$code gate=$Gate ember=$Ember label=$Label log=$log"
+$terminal | Add-Content -Encoding Unicode -LiteralPath $log
+Write-Output $terminal
+Get-Content -LiteralPath $log -Tail 14
+exit $code
