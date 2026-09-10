@@ -3,6 +3,7 @@ extends SceneTree
 const BootScene := preload("res://scenes/boot_flow.tscn")
 const Ink := preload("res://scripts/core/loading_ink_haze_host.gd")
 const Loader := preload("res://scripts/resources/project_resource_loader.gd")
+const Reveal := preload("res://scripts/ui/main_menu_reveal_effect.gd")
 
 var failures := 0
 
@@ -43,6 +44,14 @@ func _run() -> void:
 	for key in ["last_source_elapsed_seconds", "pending_visual_seconds", "absorbed_stall_seconds", "resolved_view_size", "protection_y", "composition_scale", "composition_terminal_y", "clip_max_framebuffer_y", "canvas_to_framebuffer_scale", "boot_lightweight", "physics_interpolation_off", "fade_alpha", "stage"]:
 		_expect(after.get(key) == before.get(key), "first menu frame must preserve %s" % key)
 	_expect(Loader.get_cached_texture(Ink.INK_BODY_PATH) == body, "menu handoff must reuse prewarmed ink texture")
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/ui/main_menu/main_menu_hwangyeokjeon_artwork_manifest.json"))
+	var target: Array = manifest["ink_cloud"]["target_rect"]
+	var source_size := Vector2(manifest["canvas_size"][0], manifest["canvas_size"][1])
+	var source_rect := Rect2(target[0], target[1], target[2], target[3])
+	_expect(Reveal.mask_canvas_rect(source_size) == source_rect, "baker resource and runtime placement must derive from manifest target_rect")
+	var mask_path := str(Reveal.InkCloudData.get_meta("mask_path"))
+	_expect(reveal._mask_texture == Loader.get_cached_texture(mask_path), "mask must reuse boot prewarm, never decode at menu entry")
+	_expect(str(Reveal.InkCloudData.get_meta("source_sha256")) == manifest["ink_cloud"]["sha256"], "runtime mask must retain landed source identity")
 	for key in ["l1_scroll_y", "l1_source_scroll_y", "l1_shader_elapsed", "l1_source_shader_elapsed", "l1_alpha", "l1_source_alpha"]:
 		_expect(after.get(key) == before.get(key), "rendered layer must preserve %s" % key)
 	_expect(menu.intro_reveal_active, "ink reveal must retain menu input gate")
@@ -52,11 +61,21 @@ func _run() -> void:
 		var stalled: Dictionary = reveal.ink_haze_host.get_debug_state()
 		_expect(float(stalled["visual_elapsed_seconds"]) - phase_after <= Ink.MAX_VISUAL_STEP_SECONDS + 0.00001, "first menu stall must remain capped")
 		_expect(float(stalled["fade_alpha"]) > 0.99, "first stalled frame must not skip the fade")
+		while reveal.elapsed < Reveal.TOTAL_DURATION_SEC * Reveal.MASK_CROSSFADE_FRACTION:
+			reveal._process(1.0 / 60.0)
+		var middle: Dictionary = reveal.ink_haze_host.get_debug_state()
+		_expect(float(middle["menu_mask_outside_alpha"]) == 0.0, "outside smoke must clear before retained silhouette crossfade")
+		_expect(float(middle["menu_mask_inside_alpha"]) > 0.85, "inside smoke must survive the outside clear (uniform fade RED)")
+		_expect(menu.intro_reveal_active, "mask crossfade must retain the input gate")
+		var material: ShaderMaterial = reveal.ink_haze_host._l1_material
+		_expect(bool(material.get_shader_parameter("haze_mask_enabled")), "actual production clipped material must enable mask")
+		_expect(material.get_shader_parameter("haze_mask") == reveal._mask_texture, "actual shader must receive prewarmed alpha mask")
 		for _frame in range(180):
 			reveal._process(1.0 / 60.0)
 		_expect(not reveal.is_reveal_active(), "ink fade must finish")
 		_expect(not menu.intro_reveal_active, "finish signal must release input and ambient gate")
 		_expect(_count_hosts(root) == 0, "fade completion must free the ink host")
+		_expect(not reveal.visible and reveal._mask_texture == null, "completion must leave only the already baked plate, with no second motif")
 	change_scene_to_file("res://scenes/main_menu.tscn")
 	await scene_changed
 	_expect(not current_scene.get_node("RevealLayer").is_reveal_active(), "direct menu reentry must not replay stale handoff or cream reveal")

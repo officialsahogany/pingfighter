@@ -62,6 +62,11 @@ uniform float haze_rise_dissipation = 0.0;
 uniform float haze_rise_span_px = 720.0;
 uniform bool haze_origin_ramp_enabled = false;
 uniform vec2 haze_origin_ramp_px = vec2(0.0, 1.0);
+uniform bool haze_mask_enabled = false;
+uniform sampler2D haze_mask : filter_linear, repeat_disable;
+uniform vec4 haze_mask_rect_px = vec4(0.0, 0.0, 1.0, 1.0);
+uniform float haze_mask_outside_alpha = 1.0;
+uniform float haze_mask_inside_alpha = 1.0;
 """
 const PLAIN_CLIPPED_SHADER_FRAGMENT_TAIL := """
 	vec2 haze_uv = UV;
@@ -96,7 +101,17 @@ const PLAIN_CLIPPED_SHADER_FRAGMENT_TAIL := """
 		);
 		haze_shape_alpha *= haze_origin_t * haze_origin_t * (3.0 - 2.0 * haze_origin_t);
 	}
-	COLOR = vec4(tex.rgb * COLOR.rgb, tex.a * COLOR.a * screen_clip_edge_fade * haze_shape_alpha);
+	float haze_mask_alpha = 1.0;
+	if (haze_mask_enabled) {
+		vec2 mask_uv = (screen_px - haze_mask_rect_px.xy) / haze_mask_rect_px.zw;
+		float motif_alpha = 0.0;
+		if (all(greaterThanEqual(mask_uv, vec2(0.0))) && all(lessThan(mask_uv, vec2(1.0)))) {
+			// The authored RGB is flat 26; only alpha contains the brushwork.
+			motif_alpha = texture(haze_mask, mask_uv).a;
+		}
+		haze_mask_alpha = mix(haze_mask_outside_alpha, haze_mask_inside_alpha, motif_alpha);
+	}
+	COLOR = vec4(tex.rgb * COLOR.rgb, tex.a * COLOR.a * screen_clip_edge_fade * haze_shape_alpha * haze_mask_alpha);
 }
 """
 
@@ -130,6 +145,9 @@ var _absorbed_stall_seconds := 0.0
 var _pending_visual_seconds := 0.0
 var _fade_alpha := 0.0
 var _boot_lightweight := false
+var _menu_mask_rect := Rect2()
+var _menu_mask_outside_alpha := 1.0
+var _menu_mask_inside_alpha := 1.0
 
 
 # Single-use value handoff. No Node/material references survive scene teardown.
@@ -384,6 +402,7 @@ func show_loading(
 
 
 func hide_loading() -> void:
+	clear_menu_morph()
 	visible = false
 	_resolved_view_size = Vector2.ZERO
 	_protection_y = 0.0
@@ -420,6 +439,9 @@ func get_debug_state() -> Dictionary:
 		if sprite != null and is_instance_valid(sprite) and sprite.visible:
 			visible_count += 1
 	return {
+		"menu_mask_rect": _menu_mask_rect,
+		"menu_mask_outside_alpha": _menu_mask_outside_alpha,
+		"menu_mask_inside_alpha": _menu_mask_inside_alpha,
 		"visible": visible,
 		"fade_alpha": _fade_alpha,
 		"boot_lightweight": _boot_lightweight,
@@ -462,6 +484,37 @@ func get_debug_state() -> Dictionary:
 
 func get_visual_elapsed_seconds() -> float:
 	return _visual_elapsed_seconds
+
+
+# MT-B only uses the boot plain-clipped layers. No particle targets or motif
+# draw node: these uniforms retain moving smoke inside the authored silhouette.
+func sync_menu_morph(mask: Texture2D, canvas_rect: Rect2, outside_alpha: float, inside_alpha: float) -> void:
+	_menu_mask_rect = _canvas_to_framebuffer * canvas_rect
+	_menu_mask_outside_alpha = clampf(outside_alpha, 0.0, 1.0)
+	_menu_mask_inside_alpha = clampf(inside_alpha, 0.0, 1.0)
+	for shader_material in [_l1_material, _l1_source_material]:
+		if shader_material == null:
+			continue
+		shader_material.set_shader_parameter("haze_mask_enabled", mask != null)
+		shader_material.set_shader_parameter("haze_mask", mask)
+		shader_material.set_shader_parameter("haze_mask_rect_px", Vector4(_menu_mask_rect.position.x, _menu_mask_rect.position.y, _menu_mask_rect.size.x, _menu_mask_rect.size.y))
+		shader_material.set_shader_parameter("haze_mask_outside_alpha", _menu_mask_outside_alpha)
+		shader_material.set_shader_parameter("haze_mask_inside_alpha", _menu_mask_inside_alpha)
+		# Reveal the whole authored footprint as the outer smoke clears. Keep
+		# scroll/position/scale untouched; only extend the old clipping boundary.
+		var full_terminal := maxf(_composition_terminal_y, canvas_rect.end.y + _terminal_feather_px + _terminal_wave_amp_px)
+		var terminal := lerpf(_composition_terminal_y, full_terminal, 1.0 - _menu_mask_outside_alpha)
+		shader_material.set_shader_parameter("screen_clip_max_px", Vector2(100000.0, canvas_y_to_framebuffer(_canvas_to_framebuffer, terminal)))
+
+
+func clear_menu_morph() -> void:
+	_menu_mask_rect = Rect2()
+	_menu_mask_outside_alpha = 1.0
+	_menu_mask_inside_alpha = 1.0
+	for shader_material in [_l1_material, _l1_source_material]:
+		if shader_material != null:
+			shader_material.set_shader_parameter("haze_mask_enabled", false)
+			shader_material.set_shader_parameter("haze_mask", null)
 
 
 func _ensure_l1(texture: Texture2D) -> void:

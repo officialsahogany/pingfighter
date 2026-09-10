@@ -10,10 +10,11 @@ $caller = [Diagnostics.Process]::GetCurrentProcess()
 $originalPriority = $caller.PriorityClass
 $context = $null
 $assets = @('lingpia_main_menu_bg_logo.png', 'lingpia_main_menu_bg_no_logo.png',
-    'main_menu_fog_left.png', 'main_menu_fog_right.png', 'main_menu_fog_lower.png')
+    'main_menu_fog_left.png', 'main_menu_fog_right.png', 'main_menu_fog_lower.png', 'main_menu_ink_cloud_mask.png')
 function Test-PlateImportsCurrent {
     foreach ($name in $assets) {
         $source = Join-Path $ProjectPath "assets/ui/main_menu/$name"
+        if (-not (Test-Path -LiteralPath ($source + '.import'))) { return $false }
         $record = Get-Content -LiteralPath ($source + '.import') -Raw -Encoding UTF8
         $pathMatch = [regex]::Match($record, 'path="res://([^"]+)"')
         if (-not $pathMatch.Success) { return $false }
@@ -33,7 +34,7 @@ try {
         $_.CommandLine -match '(?:^|\s)(?:--editor|-e)(?:\s|$)'
     })
     if ($editors.Count -gt 0) {
-        Write-Host 'Editor owns reimport; polling the five materialized source hashes.'
+        Write-Host 'Editor owns reimport; polling the plate and mask source hashes.'
         $deadline = [DateTime]::UtcNow.AddMinutes(3)
         while (-not (Test-PlateImportsCurrent)) {
             if ([DateTime]::UtcNow -gt $deadline) { throw 'Editor-owned reimport has not materialized yet' }
@@ -54,8 +55,8 @@ try {
         $serious = @($output | Where-Object { Test-GodotSeriousErrorLine -Line $_.ToString() })
         if ($code -ne 0 -or $serious.Count -gt 0) { throw "MI-C+MI-D import failed: exit=$code serious=$($serious.Count) log=$log" }
     }
-    if (-not (Test-PlateImportsCurrent)) { throw 'Five texture imports do not match the newly baked sources' }
-    Write-Host 'main_menu_ink_plate_import: ok sources=5 priority=BelowNormal'
+    if (-not (Test-PlateImportsCurrent)) { throw 'Texture imports do not match the newly baked sources' }
+    Write-Host "main_menu_ink_plate_import: ok sources=$($assets.Count) priority=BelowNormal"
 } finally {
     Restore-GodotValidationPriority -Context $context
     if ($caller.PriorityClass -ne $originalPriority) { $caller.PriorityClass = $originalPriority }

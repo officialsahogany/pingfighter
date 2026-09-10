@@ -28,8 +28,6 @@ MOOD_REFERENCE = "docs/art_candidates/main_menu_ink_plate/references/hwangyeokje
 PLATE_PAPER_SOURCE = "docs/art_candidates/main_menu_ink_plate/candidate/mi_b_v3/plate_paper_1920x1080.png"
 PLATE_INK_SOURCE = "docs/art_candidates/main_menu_ink_plate/candidate/mi_b_v3/plate_distant_ink_1920x1080.png"
 INK_CLOUD_SOURCE = "docs/art_candidates/main_menu_ink_plate/candidate/ink_cloud_motif_alpha_2048.png"
-INK_CLOUD_SOURCE_BBOX = (343, 777, 1686, 1398)
-INK_CLOUD_TARGET_RECT = (460, 399, 1000, 462)
 TITLE_SOURCE = "docs/references/main_menu_hwangyeokjeon_lockup_hybrid_v4_alpha.png"
 TITLE_TARGET_BOX = (688, 58, 1232, 284)
 ENVIRONMENT_LAYERS = [
@@ -326,16 +324,48 @@ def _prepare_plate(plate: Image.Image) -> Image.Image:
     return plate.convert("RGBA").resize(CANVAS_SIZE, Image.Resampling.LANCZOS)
 
 
+def _ink_cloud_contract() -> dict:
+    # The landed manifest is the placement authority for plate, mask and seals.
+    path = _repo_root() / "godot/assets/ui/main_menu/main_menu_hwangyeokjeon_artwork_manifest.json"
+    return json.loads(path.read_text(encoding="utf-8"))["ink_cloud"]
+
+
+def _fit_ink_cloud(motif_path: Path, cloud: dict) -> Image.Image:
+    motif = Image.open(motif_path).convert("RGBA")
+    bbox = tuple(cloud["source_bbox"])
+    if motif.size != (2048, 2048) or motif.getchannel("A").getbbox() != bbox:
+        raise ValueError("Authored cloud alpha/crop differs from the approved MI-A source")
+    if cloud["resample"] != "lanczos" or _sha256(motif_path) != cloud["sha256"]:
+        raise ValueError("Cloud source/resampling differs from the landed manifest")
+    return motif.crop(bbox).resize(tuple(cloud["target_rect"][2:]), Image.Resampling.LANCZOS)
+
+
+def _save_ink_cloud_mask(motif_path: Path, output_dir: Path) -> None:
+    cloud = _ink_cloud_contract()
+    fitted = _fit_ink_cloud(motif_path, cloud)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    fitted.save(output_dir / "main_menu_ink_cloud_mask.png", optimize=True)
+    x, y, width, height = cloud["target_rect"]
+    # Exportable resource: no runtime dependency on docs/ or raw JSON inclusion.
+    data = (
+        '[gd_resource type="Resource" format=3]\n\n[resource]\n'
+        f'metadata/target_rect = Rect2({x}, {y}, {width}, {height})\n'
+        f'metadata/canvas_size = Vector2({CANVAS_SIZE[0]}, {CANVAS_SIZE[1]})\n'
+        f'metadata/source_sha256 = "{cloud["sha256"]}"\n'
+        'metadata/mask_path = "res://assets/ui/main_menu/main_menu_ink_cloud_mask.png"\n'
+    )
+    (output_dir / "main_menu_ink_cloud_mask.tres").write_text(data, encoding="utf-8")
+    print(f"ink_cloud_mask: ok target_rect={cloud['target_rect']} channel=alpha")
+
+
 def _compose_ink_plate(paper_path: Path, distant_ink_path: Path, motif_path: Path) -> Image.Image:
     paper = Image.open(paper_path).convert("RGBA")
     distant_ink = Image.open(distant_ink_path).convert("RGBA")
-    motif = Image.open(motif_path).convert("RGBA")
     if paper.size != CANVAS_SIZE or distant_ink.size != CANVAS_SIZE:
         raise ValueError("Approved MI-B v3 layers must both be exactly 1920x1080")
-    if motif.size != (2048, 2048) or motif.getchannel("A").getbbox() != INK_CLOUD_SOURCE_BBOX:
-        raise ValueError("Authored cloud alpha/crop differs from the approved MI-A source")
-    x, y, width, height = INK_CLOUD_TARGET_RECT
-    fitted = motif.crop(INK_CLOUD_SOURCE_BBOX).resize((width, height), Image.Resampling.LANCZOS)
+    cloud = _ink_cloud_contract()
+    x, y = cloud["target_rect"][:2]
+    fitted = _fit_ink_cloud(motif_path, cloud)
     plate = Image.alpha_composite(paper, distant_ink)
     plate.alpha_composite(fitted, (x, y))
     # MI-C: the approved paper/ink recipe is the base. The legacy R6 additive
@@ -405,8 +435,8 @@ def _save_artwork(plate_path: Path, distant_ink_path: Path, motif_path: Path, ou
         "ink_cloud": {
             "source": motif_path.relative_to(_repo_root()).as_posix(),
             "sha256": _sha256(motif_path),
-            "source_bbox": list(INK_CLOUD_SOURCE_BBOX),
-            "target_rect": list(INK_CLOUD_TARGET_RECT),
+            "source_bbox": _ink_cloud_contract()["source_bbox"],
+            "target_rect": _ink_cloud_contract()["target_rect"],
             "resample": "lanczos",
         },
         "composition_order": ["paper", "distant_ink", "ink_cloud", "gold_frame", "title"],
@@ -440,6 +470,7 @@ def _save_artwork(plate_path: Path, distant_ink_path: Path, motif_path: Path, ou
         "compatibility_layers": {"retired_banner_layer": banner_path.name},
     }
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _save_ink_cloud_mask(motif_path, output_dir)
     print(f"bake_main_menu_hwangyeokjeon_artwork: ok output={output_dir}")
 
 
@@ -458,7 +489,11 @@ def main() -> None:
         type=Path,
         default=root / "godot" / "assets" / "ui" / "main_menu",
     )
+    parser.add_argument("--ink-cloud-mask-only", action="store_true")
     args = parser.parse_args()
+    if args.ink_cloud_mask_only:
+        _save_ink_cloud_mask(args.motif.resolve(), args.output_dir.resolve())
+        return
     _save_artwork(args.plate.resolve(), args.distant_ink.resolve(), args.motif.resolve(), args.output_dir.resolve())
 
 

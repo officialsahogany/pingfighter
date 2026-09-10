@@ -5,7 +5,10 @@ signal reveal_finished
 const LoadingInkHazeHost := preload("res://scripts/core/loading_ink_haze_host.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const BACKGROUND_PATH := "res://assets/ui/main_menu/lingpia_main_menu_bg_logo.png"
+const InkCloudData := preload("res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres")
 const TOTAL_DURATION_SEC := 2.20
+const MASK_CLEAR_FRACTION := 0.62
+const MASK_CROSSFADE_FRACTION := 0.64
 
 var elapsed := 0.0
 var animation_done := false
@@ -14,12 +17,14 @@ var ink_haze_host: Node2D = null
 var first_frame_debug: Dictionary = {}
 var _handoff_view_size := Vector2.ZERO
 var _fade_alpha := 1.0
+var _mask_texture: Texture2D = null
 
 
 # Called in boot/loading, never on the first visible menu frame.
 static func prewarm_assets() -> void:
 	LoadingInkHazeHost.prewarm_assets(true)
 	ProjectResourceLoader.load_texture(BACKGROUND_PATH)
+	ProjectResourceLoader.load_imported_texture(str(InkCloudData.get_meta("mask_path")))
 
 
 func _ready() -> void:
@@ -30,6 +35,8 @@ func _ready() -> void:
 		return
 	loading_elapsed = float(handoff["loading_elapsed"])
 	_handoff_view_size = handoff["view_size"]
+	_mask_texture = ProjectResourceLoader.get_cached_texture(str(InkCloudData.get_meta("mask_path")))
+	assert(_mask_texture != null, "MT-B mask must be prewarmed by boot before menu entry")
 	ink_haze_host = LoadingInkHazeHost.new()
 	add_child(ink_haze_host)
 	ink_haze_host.seed_menu_visual_clock(handoff)
@@ -48,7 +55,7 @@ func _process(delta: float) -> void:
 	# The fade shares the stall-absorbing visual clock, so a long scene-change
 	# frame cannot skip a chunk of the reveal while the smoke barely moves.
 	elapsed += maxf(0.0, current_visual - previous_visual)
-	_fade_alpha = 1.0 - smoothstep(0.0, TOTAL_DURATION_SEC, elapsed)
+	_fade_alpha = 1.0 - smoothstep(0.0, TOTAL_DURATION_SEC * MASK_CLEAR_FRACTION, elapsed)
 	_sync_ink()
 	queue_redraw()
 	if elapsed >= TOTAL_DURATION_SEC:
@@ -57,16 +64,26 @@ func _process(delta: float) -> void:
 
 func _sync_ink() -> void:
 	ink_haze_host.show_loading(
-		_handoff_view_size, loading_elapsed, false, true, _fade_alpha,
+		_handoff_view_size, loading_elapsed, false, true, 1.0,
 		LoadingInkHazeHost.MENU_PREFER_LIVE_VIEWPORT
 	)
+	var inside_alpha := 1.0 - smoothstep(TOTAL_DURATION_SEC * MASK_CROSSFADE_FRACTION, TOTAL_DURATION_SEC, elapsed)
+	ink_haze_host.sync_menu_morph(_mask_texture, mask_canvas_rect(get_viewport_rect().size), _fade_alpha, inside_alpha)
+
+
+static func mask_canvas_rect(view_size: Vector2) -> Rect2:
+	var target: Rect2 = InkCloudData.get_meta("target_rect")
+	var source_size: Vector2 = InkCloudData.get_meta("canvas_size")
+	var projection_scale := view_size / source_size
+	return Rect2(target.position * projection_scale, target.size * projection_scale)
 
 
 func _draw() -> void:
 	if animation_done:
 		return
 	# Continue the loading screen's black backing underneath its additive ink.
-	# Its alpha uses the same envelope; no cream, image copy, zoom or light band.
+	# Only the outside envelope clears the backing. The retained smoke then
+	# crossfades to the motif ALREADY in Background; never draw a second motif.
 	draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0.0, 0.0, 0.0, _fade_alpha))
 
 
@@ -74,6 +91,8 @@ func _finish_reveal() -> void:
 	if animation_done:
 		return
 	animation_done = true
+	_fade_alpha = 0.0
+	_mask_texture = null
 	_release_ink_host()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false

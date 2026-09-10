@@ -22,6 +22,7 @@ var captured_settled := false
 var boot_image: Image
 var seam_pixel_mean := 0.0
 var recording_started_usec := 0
+var captured_morph_middle := false
 
 
 func _init() -> void:
@@ -95,6 +96,14 @@ func _run() -> void:
 	print("MT-A Vulkan: seam_ms=%.3f phase_before=%.6f phase_after=%.6f texture_reused=%s framebuffer=%s logical=%s" % [seam_msec, float(before.get("visual_elapsed_seconds", 0.0)), float(after.get("visual_elapsed_seconds", 0.0)), telemetry["texture_reused"], telemetry["framebuffer"], telemetry["logical_view_size"]])
 	current_scene.queue_free()
 	current_scene = null
+	RenderingServer.frame_post_draw.disconnect(_on_frame)
+	await process_frame
+	if not measure_only:
+		var probe := preload("res://tools/main_menu_ink_morph_pixel_probe.gd")
+		var morph: Dictionary = await probe.run(self, output_dir)
+		FileAccess.open(output_dir.path_join("morph_pixels.json"), FileAccess.WRITE).store_string(JSON.stringify(morph, "\t"))
+		failures += int(morph["failures"])
+		print("MT-B pixels: " + JSON.stringify(morph))
 	cached = null
 	Loader.clear_caches()
 	await process_frame
@@ -138,6 +147,12 @@ func _on_frame() -> void:
 			_capture("menu_second.png")
 	if captured_first and menu_frames.size() < 120 and last_frame_usec > 0:
 		menu_frames.append(float(now - last_frame_usec) / 1000.0)
+	if captured_first and not captured_morph_middle and is_instance_valid(current_scene):
+		var reveal := current_scene.get_node_or_null("RevealLayer")
+		if reveal != null and reveal.is_reveal_active() and reveal.elapsed >= reveal.TOTAL_DURATION_SEC * reveal.MASK_CLEAR_FRACTION:
+			captured_morph_middle = true
+			if not measure_only:
+				_capture("menu_morph_middle.png")
 	if menu_started_usec > 0 and now - menu_started_usec > 3000000 and not captured_settled:
 		captured_settled = true
 		if not measure_only:

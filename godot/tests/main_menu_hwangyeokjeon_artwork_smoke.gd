@@ -15,7 +15,6 @@ const PAPER_SOURCE_PATH := "res://../docs/art_candidates/main_menu_ink_plate/can
 const DISTANT_INK_SOURCE_PATH := "res://../docs/art_candidates/main_menu_ink_plate/candidate/mi_b_v3/plate_distant_ink_1920x1080.png"
 const CLOUD_SOURCE_PATH := "res://../docs/art_candidates/main_menu_ink_plate/candidate/ink_cloud_motif_alpha_2048.png"
 const CLOUD_SOURCE_RECT := Rect2i(343, 777, 1343, 621)
-const CLOUD_TARGET_RECT := Rect2i(460, 399, 1000, 462)
 const EXPECTED_SIZE := Vector2i(1920, 1080)
 
 var _failures: Array[String] = []
@@ -161,8 +160,11 @@ func _compose_approved_ink_plate() -> Image:
 	distant.convert(Image.FORMAT_RGBA8)
 	paper.blend_rect(distant, Rect2i(Vector2i.ZERO, EXPECTED_SIZE), Vector2i.ZERO)
 	var fitted := cloud.get_region(CLOUD_SOURCE_RECT)
-	fitted.resize(CLOUD_TARGET_RECT.size.x, CLOUD_TARGET_RECT.size.y, Image.INTERPOLATE_LANCZOS)
-	paper.blend_rect(fitted, Rect2i(Vector2i.ZERO, CLOUD_TARGET_RECT.size), CLOUD_TARGET_RECT.position)
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST_PATH))
+	var placement: Array = manifest["ink_cloud"]["target_rect"]
+	var target := Rect2i(placement[0], placement[1], placement[2], placement[3])
+	fitted.resize(target.size.x, target.size.y, Image.INTERPOLATE_LANCZOS)
+	paper.blend_rect(fitted, Rect2i(Vector2i.ZERO, target.size), target.position)
 	return paper
 
 
