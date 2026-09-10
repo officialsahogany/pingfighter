@@ -11458,6 +11458,15 @@ This section is intentionally long; use search to find the nearest owner.
   direct reentry has no cream reveal or stale handoff. Menu reveal assets prewarm
   during boot loading. Proof: `loading_ink_menu_handoff_smoke.gd` and
   `tools/run_loading_ink_menu_vulkan_qa.ps1` (recorded and measurement-only runs).
+- `scripts/ui/main_menu_title_layer.gd` / `shaders/main_menu_title_reveal.gdshader`
+  MT-C: owns the separate full-canvas title, gold-preserving alpha growth and
+  one-shot completion. Composites no_logo -> retained gold frame -> title using
+  the baker's per-texel rounding before filtering, so the settled render matches
+  the logo bake exactly. Reveal starts this owner only after the MT-B cloud
+  settles and forwards its completion to the existing input/ambient gate;
+  glints have no independent release timer. Boot prewarms all three sources.
+  Proof: `main_menu_title_reveal_smoke.gd` plus native Vulkan pixel comparisons
+  and gate-removal / 1px-offset RED fixtures in the matching QA wrapper.
 - `scripts/ui/main_menu_ambient_projection.gd`
   MI-D: owns `GATE_LIGHT_ENABLED`, defaulting off, which gates gate-seam
   classification and rendering together. The hanji plate satisfies the legacy

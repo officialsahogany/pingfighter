@@ -1,9 +1,10 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/main_menu_scene.gd" id="1_main_menu_script"]
 [ext_resource type="FontFile" path="res://assets/fonts/NanumSquareB.ttf" id="3_main_menu_font"]
 [ext_resource type="Script" path="res://scripts/ui/main_menu_ambient.gd" id="4_ambient_script"]
 [ext_resource type="Script" path="res://scripts/ui/main_menu_reveal_effect.gd" id="5_reveal_script"]
+[ext_resource type="Script" path="res://scripts/ui/main_menu_title_layer.gd" id="6_title_script"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_normal"]
 content_margin_left = 24.0
@@ -152,6 +153,18 @@ grow_vertical = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 0
+
+[node name="TitleLayer" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+script = ExtResource("6_title_script")
 
 [node name="AmbientLayer" type="Control" parent="."]
 layout_mode = 1

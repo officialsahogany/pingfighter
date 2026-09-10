@@ -4993,6 +4993,19 @@ zero with the boot lightweight profile and the same live-viewport policy. It
 retains the reveal-finished/input-gate contract and releases the host on completion
 or tree exit; direct menu reentry consumes no stale transition. Its prewarm entry
 runs during boot loading, including the menu background and boot ink texture.
+MT-C adds `main_menu_title_layer.gd` between Background and AmbientLayer. The
+reveal owner releases the settled MT-B smoke host, starts the title's 1.25-second
+alpha-growth clock, and forwards its one-shot completion through the existing
+`reveal_finished` signal. Input and ambient/glint gates therefore share the exact
+title endpoint. Direct reentry settles immediately; exit releases the material
+and clock with the scene. Boot prewarms the title, textless plate and gold frame.
+`main_menu_title_reveal.gdshader` preserves gold RGB and full-source coordinates,
+composites plate -> frame -> title with the baker's 8-bit rounding before
+filtering, and never samples the logo-baked plate. Both offline plates and the
+title-alpha letter-mask bake remain authoritative. Native Vulkan comparisons
+and deliberate glint-gate/one-pixel-offset failures live in
+`main_menu_title_reveal_smoke.gd` / `run_main_menu_title_vulkan_qa.ps1`.
+
 MI-C/MI-D replaced the night-gate plate with the approved hanji ink plate.
 `tools/bake_main_menu_hwangyeokjeon_artwork.py` remains the canonical producer:
 it composes the accepted MI-B v3 paper and distant-ink layers with the authored

@@ -81,7 +81,11 @@ func _verify_main_menu_exit() -> void:
 		"main-menu exit probe should close settings before terminal teardown"
 	)
 	var ambient := menu.get_node_or_null("AmbientLayer")
+	var title := menu.get_node("TitleLayer")
+	# Interrupt the new owner mid-animation, not only after its normal finish.
+	title.begin_reveal()
 	root.remove_child(menu)
+	_expect(not title.is_processing() and title.reveal_material == null and title.material == null and title.texture == null, "title exit must stop the alpha clock and release its material/textures")
 	_expect(
 		menu.character_select_prewarm == null,
 		"main-menu exit should drain and release its background prewarm"

@@ -23,6 +23,9 @@ var boot_image: Image
 var seam_pixel_mean := 0.0
 var recording_started_usec := 0
 var captured_morph_middle := false
+var captured_title_start := false
+var captured_title_middle := false
+var captured_title_complete := false
 
 
 func _init() -> void:
@@ -80,6 +83,7 @@ func _run() -> void:
 	_expect(_count_hosts(root) == 0, "live reveal completion must release host")
 	if not measure_only:
 		_capture("menu_ambient_cycle.png")
+		_expect(captured_title_start and captured_title_middle and captured_title_complete, "continuous boot recording must observe title start, middle and completion")
 	var telemetry := {
 		"framebuffer": root.size,
 		"logical_view_size": root.get_visible_rect().size,
@@ -153,7 +157,19 @@ func _on_frame() -> void:
 			captured_morph_middle = true
 			if not measure_only:
 				_capture("menu_morph_middle.png")
-	if menu_started_usec > 0 and now - menu_started_usec > 3000000 and not captured_settled:
+	if captured_first and is_instance_valid(current_scene) and not measure_only:
+		var title := current_scene.get_node_or_null("TitleLayer")
+		if title != null:
+			if title.is_processing() and not captured_title_start:
+				captured_title_start = true
+				_capture("menu_title_start.png")
+			if title.elapsed >= title.DURATION_SEC * 0.5 and not captured_title_middle:
+				captured_title_middle = true
+				_capture("menu_title_middle.png")
+			if title.animation_done and not captured_title_complete:
+				captured_title_complete = true
+				_capture("menu_title_complete.png")
+	if menu_started_usec > 0 and not captured_settled and is_instance_valid(current_scene) and not current_scene.intro_reveal_active:
 		captured_settled = true
 		if not measure_only:
 			_capture("menu_settled.png")

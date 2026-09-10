@@ -4,7 +4,8 @@ signal reveal_finished
 
 const LoadingInkHazeHost := preload("res://scripts/core/loading_ink_haze_host.gd")
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
-const BACKGROUND_PATH := "res://assets/ui/main_menu/lingpia_main_menu_bg_logo.png"
+const TitleLayer := preload("res://scripts/ui/main_menu_title_layer.gd")
+const BACKGROUND_PATH := TitleLayer.BACKGROUND_PATH
 const InkCloudData := preload("res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres")
 const TOTAL_DURATION_SEC := 2.20
 const MASK_CLEAR_FRACTION := 0.62
@@ -18,17 +19,23 @@ var first_frame_debug: Dictionary = {}
 var _handoff_view_size := Vector2.ZERO
 var _fade_alpha := 1.0
 var _mask_texture: Texture2D = null
+var _title_layer: TextureRect = null
+var _title_started := false
 
 
 # Called in boot/loading, never on the first visible menu frame.
 static func prewarm_assets() -> void:
 	LoadingInkHazeHost.prewarm_assets(true)
 	ProjectResourceLoader.load_texture(BACKGROUND_PATH)
+	TitleLayer.prewarm_assets()
 	ProjectResourceLoader.load_imported_texture(str(InkCloudData.get_meta("mask_path")))
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	_title_layer = get_node_or_null("../TitleLayer") as TextureRect
+	if _title_layer != null:
+		_title_layer.reveal_finished.connect(_finish_reveal)
 	var handoff := LoadingInkHazeHost.consume_menu_handoff()
 	if handoff.is_empty():
 		_finish_reveal()
@@ -59,6 +66,19 @@ func _process(delta: float) -> void:
 	_sync_ink()
 	queue_redraw()
 	if elapsed >= TOTAL_DURATION_SEC:
+		_finish_ink_morph()
+
+
+func _finish_ink_morph() -> void:
+	_fade_alpha = 0.0
+	_mask_texture = null
+	_release_ink_host()
+	set_process(false)
+	_title_started = true
+	queue_redraw()
+	if _title_layer != null:
+		_title_layer.begin_reveal()
+	else:
 		_finish_reveal()
 
 
@@ -79,7 +99,7 @@ static func mask_canvas_rect(view_size: Vector2) -> Rect2:
 
 
 func _draw() -> void:
-	if animation_done:
+	if animation_done or _title_started:
 		return
 	# Continue the loading screen's black backing underneath its additive ink.
 	# Only the outside envelope clears the backing. The retained smoke then
@@ -91,6 +111,8 @@ func _finish_reveal() -> void:
 	if animation_done:
 		return
 	animation_done = true
+	if _title_layer != null:
+		_title_layer.finish_reveal()
 	_fade_alpha = 0.0
 	_mask_texture = null
 	_release_ink_host()

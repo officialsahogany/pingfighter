@@ -72,8 +72,13 @@ func _run() -> void:
 		_expect(material.get_shader_parameter("haze_mask") == reveal._mask_texture, "actual shader must receive prewarmed alpha mask")
 		for _frame in range(180):
 			reveal._process(1.0 / 60.0)
-		_expect(not reveal.is_reveal_active(), "ink fade must finish")
-		_expect(not menu.intro_reveal_active, "finish signal must release input and ambient gate")
+		_expect(reveal._title_started and reveal.is_reveal_active(), "ink fade must hand off to the still-active title reveal")
+		_expect(menu.intro_reveal_active, "MT-C must retain input and glint gates after the cloud settles")
+		var title := menu.get_node("TitleLayer")
+		title.set_process(false)
+		for _frame in range(90):
+			title._process(1.0 / 60.0)
+		_expect(not menu.intro_reveal_active, "title finish signal must release input and ambient gate")
 		_expect(_count_hosts(root) == 0, "fade completion must free the ink host")
 		_expect(not reveal.visible and reveal._mask_texture == null, "completion must leave only the already baked plate, with no second motif")
 	change_scene_to_file("res://scenes/main_menu.tscn")

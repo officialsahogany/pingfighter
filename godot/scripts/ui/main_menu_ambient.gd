@@ -185,6 +185,10 @@ func _draw_moving_fog(view_size: Vector2) -> void:
 
 
 func _draw_glint(view_size: Vector2) -> void:
+	# The same reveal_finished chain releases input and this gate only after
+	# TitleLayer has reached its exact final alpha. No independent glint timer.
+	if intro_reveal_active:
+		return
 	if logo_letter_mask.is_empty() and logo_orb_effect_mask.is_empty():
 		return
 	var logo_rect := _logo_glint_rect(view_size)

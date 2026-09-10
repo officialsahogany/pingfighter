@@ -25,7 +25,7 @@ const BattleSceneEntryTransition := preload("res://scripts/core/battle_scene_ent
 
 const DEFAULT_CHARACTER_SELECT_SCENE_PATH := "res://scenes/character_select.tscn"
 const ONLINE_LOBBY_SCENE_PATH := "res://scenes/online_lobby.tscn"
-const MAIN_MENU_BACKGROUND_PATH := "res://assets/ui/main_menu/lingpia_main_menu_bg_logo.png"
+const MAIN_MENU_BACKGROUND_PATH := "res://assets/ui/main_menu/lingpia_main_menu_bg_no_logo.png"
 const BGM_TOGGLE_KEY := KEY_B
 const ONLINE_SHORTCUT_KEY := KEY_O
 const START_TRANSITION_DURATION_SEC := 1.0

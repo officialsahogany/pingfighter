@@ -2,7 +2,7 @@ extends SceneTree
 
 const MAIN_MENU_SCENE_PATH := "res://scenes/main_menu.tscn"
 const CHARACTER_SELECT_SCENE_PATH := "res://scenes/character_select.tscn"
-const LOGO_BAKED_BACKGROUND_PATH := "res://assets/ui/main_menu/lingpia_main_menu_bg_logo.png"
+const TITLELESS_BACKGROUND_PATH := "res://assets/ui/main_menu/lingpia_main_menu_bg_no_logo.png"
 const MainMenuAudioController := preload("res://scripts/audio/main_menu_audio_controller.gd")
 const MAIN_MENU_BGM_PATH := MainMenuAudioController.MAIN_MENU_BGM_PATH
 const MAIN_MENU_START_SFX_PATH := "res://assets/sounds/stagestart_godot_short.wav"
@@ -58,8 +58,8 @@ func _run() -> void:
 		_expect(background.texture != null, "main menu background texture should load")
 		if background.texture != null:
 			_expect(
-				background.texture.resource_path == LOGO_BAKED_BACKGROUND_PATH,
-				"main menu background should use the logo-baked art resource"
+				background.texture.resource_path == TITLELESS_BACKGROUND_PATH,
+				"main menu background should use the titleless art resource"
 			)
 	var reveal := menu.get_node_or_null("RevealLayer") as Control
 	_expect(reveal != null, "main menu should expose the intro reveal layer")
@@ -76,10 +76,12 @@ func _run() -> void:
 			Vector2(2020.0, 1246.0),
 			"main menu reveal small-window"
 		)
-	_expect(
-		menu.get_node_or_null("LogoReveal") == null,
-		"main menu should not have a logo reveal overlay (logo is baked into background)"
-	)
+	var title := menu.get_node_or_null("TitleLayer") as TextureRect
+	_expect(title != null and title.texture != null, "main menu must render the separate title lockup")
+	if title != null:
+		_expect(title.get_index() > background.get_index() and title.get_index() < menu.get_node("AmbientLayer").get_index(), "title must draw between Background and AmbientLayer")
+		_expect(title.position == background.position and title.size == background.size, "title must share the uncropped full-canvas plate projection")
+		_expect(bool(title.get("animation_done")), "direct reentry must show the completed title without replaying the intro")
 	_expect(
 		menu.get_node_or_null("VignetteBottom") == null,
 		"main menu should not darken the lower background with a vignette overlay"
