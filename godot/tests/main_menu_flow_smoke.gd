@@ -22,6 +22,11 @@ func _init() -> void:
 
 func _run() -> void:
 	LanguageSettings.set_test_locale_override("ko")
+	# This seal exercises new-game entry, independently of the user's resume slot.
+	var save_service := root.get_node_or_null("TowerRunSaveCoordinator")
+	if save_service != null:
+		var private_path := ProjectSettings.globalize_path("res://.godot/main_menu_flow_%d.cfg" % OS.get_process_id())
+		_expect(bool(save_service.call("set_save_path", private_path)), "flow smoke must use a private empty save slot")
 	ProjectResourceLoader.clear_caches()
 	var packed := load(MAIN_MENU_SCENE_PATH) as PackedScene
 	_expect(packed != null, "main menu scene should load")

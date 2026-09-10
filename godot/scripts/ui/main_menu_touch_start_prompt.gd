@@ -8,6 +8,7 @@ const PROMPT_FONT_SIZE := 40
 const PULSE_PERIOD_SEC := 2.0
 const RIBBON_HEIGHT := 40.0
 const RIBBON_BACKGROUND_ALPHA := 0.0
+const INK_COLOR := Color(0.16, 0.15, 0.135, 1.0)
 const HAIRLINE_WIDTH := 1.0
 const HAIRLINE_COLOR := Color(176.0 / 255.0, 141.0 / 255.0, 87.0 / 255.0, 1.0)
 const SIDE_DASH_OUTER_MARGIN := 84.0
@@ -60,7 +61,7 @@ func sync_visual(transition_active: bool) -> void:
 	if prompt_label != null:
 		prompt_label.add_theme_color_override(
 			"font_color",
-			Color(0.88, 0.82, 0.68, lerpf(0.92, 1.0, pulse))
+			Color(INK_COLOR.r, INK_COLOR.g, INK_COLOR.b, lerpf(0.92, 1.0, pulse))
 		)
 
 
@@ -86,8 +87,7 @@ func _build_label() -> void:
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	prompt_label.add_theme_font_size_override("font_size", PROMPT_FONT_SIZE)
-	prompt_label.add_theme_constant_override("outline_size", 4)
-	prompt_label.add_theme_color_override("font_outline_color", Color(0.01, 0.03, 0.08, 0.72))
+	prompt_label.add_theme_constant_override("outline_size", 0)
 	if host_button != null:
 		var font: Font = host_button.get_theme_font("font")
 		if font != null:
