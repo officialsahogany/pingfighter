@@ -5,8 +5,8 @@ const CharacterSelectPrewarm := preload("res://scripts/ui/character_select_prewa
 const MainMenuStartTransitionState := preload(
 	"res://scripts/ui/main_menu_start_transition_state.gd"
 )
-const MainMenuGateTransitionProjection := preload(
-	"res://scripts/ui/main_menu_gate_transition_projection.gd"
+const MainMenuCharacterInkTransition := preload(
+	"res://scripts/ui/main_menu_character_ink_transition.gd"
 )
 const MainMenuTouchStartPrompt := preload(
 	"res://scripts/ui/main_menu_touch_start_prompt.gd"
@@ -58,12 +58,13 @@ var touch_start_prompt: MainMenuTouchStartPrompt = null
 var main_menu_settings_overlay: Object = null
 var main_menu_settings_registry: MainMenuSettingsRegistry = null
 var main_menu_settings_layer: Control = null
-var start_transition_layer: Control = null
+var start_transition_layer: MainMenuCharacterInkTransition = null
 var settings_overlay_was_active := false
 var intro_reveal_active: bool = false
 var application_quit_callback: Callable = Callable()
 var character_select_prewarm: CharacterSelectPrewarm = null
 var character_select_prewarm_finished: bool = false
+var character_select_change_pending: bool = false
 var _start_transition_tweens: Array[Tween] = []
 var run_entry: RefCounted = TowerResumeEntry.new()
 var run_controls: RefCounted
@@ -396,12 +397,16 @@ func _change_to_character_select() -> void:
 	var prewarmed_scene: PackedScene = null
 	if character_select_prewarm != null and character_select_prewarm.has_method("get_loaded_scene"):
 		prewarmed_scene = character_select_prewarm.get_loaded_scene() as PackedScene
+	if start_transition_layer != null and next_scene_path == DEFAULT_CHARACTER_SELECT_SCENE_PATH:
+		start_transition_layer.publish_handoff()
 	var error: int = (
 		tree.change_scene_to_packed(prewarmed_scene)
 		if prewarmed_scene != null
 		else tree.change_scene_to_file(next_scene_path)
 	)
 	if error != OK:
+		MainMenuCharacterInkTransition.Ink.clear_menu_handoff()
+		start_transition_layer.cancel()
 		transitioning = false
 		main_menu_audio_controller.cancel_bgm_handoff()
 		push_warning("Failed to change scene to %s (error %d)" % [next_scene_path, error])
@@ -582,19 +587,15 @@ func _setup_touch_start_ribbon(localized_text: String) -> void:
 func _setup_start_transition_layer() -> void:
 	if start_transition_layer != null:
 		return
-	start_transition_layer = Control.new()
+	start_transition_layer = MainMenuCharacterInkTransition.new()
 	start_transition_layer.name = "StartTransitionLayer"
-	start_transition_layer.visible = false
-	start_transition_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	start_transition_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	start_transition_layer.z_index = 50
-	start_transition_layer.draw.connect(_draw_start_transition_layer)
 	add_child(start_transition_layer)
 
 
 func _start_character_select_entry_transition() -> void:
 	if not _resume_selected:
 		_request_skip_battle_logo_once()
+	character_select_change_pending = false
 	start_transition_state.begin()
 	_set_menu_buttons_disabled(true)
 	_kill_start_transition_tweens()
@@ -668,167 +669,6 @@ func _set_menu_buttons_disabled(disabled: bool) -> void:
 		settings_button.disabled = disabled
 	if quit_button != null:
 		quit_button.disabled = disabled
-
-
-func _draw_start_transition_layer() -> void:
-	if start_transition_layer == null or not start_transition_layer.visible:
-		return
-	var view_size: Vector2 = start_transition_layer.size
-	if view_size.x <= 1.0 or view_size.y <= 1.0:
-		view_size = get_viewport_rect().size
-	if view_size.x <= 1.0 or view_size.y <= 1.0:
-		return
-	var progress := start_transition_state.get_progress()
-	var frame := MainMenuGateTransitionProjection.build_frame(progress, view_size)
-	var door_shadow_alpha := float(frame.get("door_shadow_alpha", 0.0))
-	var left_panel: Rect2 = frame.get("left_panel_rect", Rect2())
-	var right_panel: Rect2 = frame.get("right_panel_rect", Rect2())
-	var edge_feather_px := float(frame.get("edge_feather_px", 36.0))
-	if left_panel.size.x > 0.0:
-		_draw_gate_shadow_panel(
-			left_panel,
-			Color(0.004, 0.008, 0.018, door_shadow_alpha),
-			edge_feather_px,
-			true
-		)
-	if right_panel.size.x > 0.0:
-		_draw_gate_shadow_panel(
-			right_panel,
-			Color(0.004, 0.008, 0.018, door_shadow_alpha),
-			edge_feather_px,
-			false
-		)
-	_draw_gate_spirit_light(frame)
-	var whitewash_alpha := float(frame.get("whitewash_alpha", 0.0))
-	if whitewash_alpha > 0.001:
-		start_transition_layer.draw_rect(
-			Rect2(Vector2.ZERO, view_size),
-			Color(0.90, 0.98, 1.0, whitewash_alpha)
-		)
-
-
-func _draw_gate_spirit_light(frame: Dictionary) -> void:
-	var beam_rect: Rect2 = frame.get("beam_rect", Rect2())
-	if beam_rect.size.x <= 0.0 or beam_rect.size.y <= 0.0:
-		return
-	var strip_count := clampi(int(ceil(beam_rect.size.x / 8.0)), 3, START_TRANSITION_BEAM_STRIP_MAX)
-	var strip_width := beam_rect.size.x / float(strip_count)
-	var start_light_scale := float(frame.get("start_light_scale", 1.0))
-	var beam_alpha := clampf(float(frame.get("beam_alpha", 0.0)) * start_light_scale, 0.0, 1.0)
-	var edge_feather_px := minf(float(frame.get("edge_feather_px", 36.0)), beam_rect.size.y)
-	var light_peak_y := float(frame.get("light_peak_y", beam_rect.get_center().y))
-	var light_top_weight := float(frame.get("light_top_weight", 0.28))
-	var light_bottom_weight := float(frame.get("light_bottom_weight", 0.55))
-	for strip_index in strip_count:
-		var normalized := (float(strip_index) + 0.5) / float(strip_count)
-		var center_fade := pow(1.0 - absf(normalized * 2.0 - 1.0), 1.55)
-		var strip_rect := Rect2(
-			Vector2(beam_rect.position.x + float(strip_index) * strip_width, beam_rect.position.y),
-			Vector2(strip_width + 1.0, beam_rect.size.y)
-		)
-		_draw_gate_light_vertical_gradient_rect(
-			strip_rect,
-			Color(0.22, 0.80, 1.0, beam_alpha * center_fade * 0.76),
-			edge_feather_px,
-			light_peak_y,
-			light_top_weight,
-			light_bottom_weight
-		)
-	var core_width := clampf(beam_rect.size.x * 0.020, 3.0, 14.0)
-	var core_rect := Rect2(
-		Vector2(beam_rect.get_center().x - core_width * 0.5, beam_rect.position.y),
-		Vector2(core_width, beam_rect.size.y)
-	)
-	_draw_gate_light_vertical_gradient_rect(
-		core_rect,
-		Color(0.92, 0.99, 1.0, clampf(float(frame.get("core_alpha", 0.0)) * start_light_scale, 0.0, 1.0)),
-		edge_feather_px,
-		light_peak_y,
-		light_top_weight,
-		light_bottom_weight
-	)
-
-
-func _draw_gate_shadow_panel(rect: Rect2, color: Color, feather_px: float, fade_at_right: bool) -> void:
-	var fade_width := clampf(feather_px, 1.0, rect.size.x)
-	var transparent := Color(color.r, color.g, color.b, 0.0)
-	if fade_at_right:
-		var fade_start_x := rect.end.x - fade_width
-		if fade_start_x > rect.position.x:
-			start_transition_layer.draw_rect(
-				Rect2(rect.position, Vector2(fade_start_x - rect.position.x, rect.size.y)),
-				color
-			)
-		start_transition_layer.draw_polygon(
-			PackedVector2Array([
-				Vector2(fade_start_x, rect.position.y),
-				Vector2(rect.end.x, rect.position.y),
-				Vector2(rect.end.x, rect.end.y),
-				Vector2(fade_start_x, rect.end.y),
-			]),
-			PackedColorArray([color, transparent, transparent, color])
-		)
-		return
-	var fade_end_x := rect.position.x + fade_width
-	start_transition_layer.draw_polygon(
-		PackedVector2Array([
-			rect.position,
-			Vector2(fade_end_x, rect.position.y),
-			Vector2(fade_end_x, rect.end.y),
-			Vector2(rect.position.x, rect.end.y),
-		]),
-		PackedColorArray([transparent, color, color, transparent])
-	)
-	if fade_end_x < rect.end.x:
-		start_transition_layer.draw_rect(
-			Rect2(Vector2(fade_end_x, rect.position.y), Vector2(rect.end.x - fade_end_x, rect.size.y)),
-			color
-		)
-
-
-func _draw_gate_light_vertical_gradient_rect(
-	rect: Rect2,
-	color: Color,
-	feather_px: float,
-	peak_y: float,
-	top_weight: float,
-	bottom_weight: float
-) -> void:
-	var fade_height := clampf(feather_px, 1.0, rect.size.y)
-	var fade_end_y := minf(rect.position.y + fade_height, rect.end.y)
-	var clamped_peak_y := clampf(peak_y, fade_end_y, rect.end.y)
-	var transparent := Color(color.r, color.g, color.b, 0.0)
-	var top_color := Color(color.r, color.g, color.b, color.a * clampf(top_weight, 0.0, 1.0))
-	var bottom_color := Color(color.r, color.g, color.b, color.a * clampf(bottom_weight, 0.0, 1.0))
-	start_transition_layer.draw_polygon(
-		PackedVector2Array([
-			rect.position,
-			Vector2(rect.end.x, rect.position.y),
-			Vector2(rect.end.x, fade_end_y),
-			Vector2(rect.position.x, fade_end_y),
-		]),
-		PackedColorArray([transparent, transparent, top_color, top_color])
-	)
-	if clamped_peak_y > fade_end_y:
-		start_transition_layer.draw_polygon(
-			PackedVector2Array([
-				Vector2(rect.position.x, fade_end_y),
-				Vector2(rect.end.x, fade_end_y),
-				Vector2(rect.end.x, clamped_peak_y),
-				Vector2(rect.position.x, clamped_peak_y),
-			]),
-			PackedColorArray([top_color, top_color, color, color])
-		)
-	if rect.end.y > clamped_peak_y:
-		start_transition_layer.draw_polygon(
-			PackedVector2Array([
-				Vector2(rect.position.x, clamped_peak_y),
-				Vector2(rect.end.x, clamped_peak_y),
-				rect.end,
-				Vector2(rect.position.x, rect.end.y),
-			]),
-			PackedColorArray([color, color, bottom_color, bottom_color])
-		)
 
 
 func _setup_intro_reveal_gate() -> void:

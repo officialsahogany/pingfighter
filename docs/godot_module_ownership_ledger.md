@@ -11484,9 +11484,21 @@ This section is intentionally long; use search to find the nearest owner.
 - `scripts/ui/main_menu_start_transition_state.gd`
   Owns the deterministic start-transition duration, elapsed clock, normalized
   progress, cancel/reset, and one-shot completion edge.
-- `scripts/ui/main_menu_gate_transition_projection.gd`
-  Owns draw-free gate-opening panel rectangles, expanding spirit-light beam,
-  shadow, and final whitewash envelopes. The scene retains CanvasItem drawing.
+- `scripts/ui/main_menu_character_ink_transition.gd` (MT-D, 2026-09-10)
+  Owns menu cover and character-select entry uncover, their separate alpha
+  curves, opaque seam backing, input gate and host lifetime. Reuses the existing
+  `LoadingInkHazeHost` single-consumption static handoff, complete visual clock,
+  lightweight profile and live viewport. The menu publishes only after its final
+  covered frame; the receiver consumes once and frees its host on finish/exit.
+  The character confirm intro and other-session prewarm-pending state are outside
+  this owner. Replaces `main_menu_gate_transition_projection.gd`, its `.uid`, and
+  `main_menu_gate_transition_projection_smoke.gd` / `.uid` (deleted): a consumer
+  scan found only the menu and the obsolete geometry/ownership smoke. Keeping
+  that smoke would require the removed doors, spirit beam and whitewash. New
+  production-route coverage: `main_menu_character_ink_handoff_smoke.gd`, with
+  phase-reset RED; real recording/brightness checks use
+  `run_main_menu_character_ink_vulkan_qa.ps1` and
+  `check_main_menu_character_ink_brightness.py`.
 - `scripts/ui/main_menu_touch_start_prompt.gd`
   Owns the runtime localized input-neutral start copy, label/control, pulse clock,
   full-rect anchor contract, faded-ribbon drawing, and visible pulse sync.

@@ -4970,9 +4970,14 @@ drawing, character-select prewarm polling, and the final scene change.
 
 - `main_menu_start_transition_state.gd` owns only the deterministic one-second
   transition clock, normalized progress, and one-shot completion edge.
-- `main_menu_gate_transition_projection.gd` owns draw-free gate-opening panel,
-  spirit-light beam, and whitewash geometry/envelopes. The scene remains the
-  drawing/audio/navigation owner.
+- `main_menu_character_ink_transition.gd` owns the menu's ink cover and the
+  character-select `EntryInkReveal`, including independent alpha curves, the
+  opaque seam backing, input interception and synchronous host cleanup. It uses
+  `LoadingInkHazeHost`'s existing single-use clock handoff and lightweight profile;
+  the scene waits for its covered render before changing scenes. MT-D removed
+  the former gate projection and its smoke: only this menu called the projection,
+  and that smoke required the superseded doors/beam/whitewash. Character confirm
+  intro owners and the start-transition state remain separate.
 - `main_menu_touch_start_prompt.gd` owns the prompt label/control, pulse clock,
   localized input-neutral copy, centered fill anchors, and faded-ribbon drawing.
 - `main_menu_audio_controller.gd` owns menu BGM/start-SFX players, boot-player
