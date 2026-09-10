@@ -102,3 +102,70 @@ ERROR count at main HEAD = 38
 - `performance_accepted=false` 유지. 관제탑도 승인하지 않는다.
 - Stage 8 registry 등록은 본 트리 WIP 의 별도 착지 대상이다. S5 는 가져오지 않았다.
 - S5 착지 뒤에도 **실플레이 확인이 남는다.** 전투 도중 강제종료 후 마지막 득점 경계에서 재개되는지, 정상 득점에서 입력이 먹히지 않는지 사용자가 봐야 한다.
+
+---
+
+## 5. 착지 검증 — `e7c1c724e` (2026-09-11)
+
+사용자 승인으로 착지했다. 착지 중 본 트리 HEAD 가 두 번 더 움직여(다른 세션의 사운드 커밋) 기준을 다시 잡고 시험 병합부터 재실행했다.
+
+### 5.1 대조
+
+| 축 | 결과 |
+|---|---|
+| 경로 집합 | **29경로.** 후보 `b65abc1e9` 와 동일 |
+| **blob SHA 대조** | **24/29 동일.** 나머지 5는 3-way 병합 |
+| 제외 대상 부재 | `.tmp/**`·`codex_logs` 유출 0 |
+| 3-way 시험 | 착지 **전에** 실행. `tower_ascent_resume_entry.gd` CLEAN(S5=`install()`, S7=`fail()`/`fallback_once()`), 나머지 4는 같은 자리 추가 충돌 |
+| CI·pre-push 락스텝 | S6·S7·S5 씰 셋을 **양쪽 파일 같은 순서**로 등재 |
+
+### 5.2 게이트
+
+| 게이트 | 결과 |
+|---|---|
+| warning scan (`res://` 12경로) | `checked 12/12` · 경고 0 · exit 0 |
+| 헤드리스 로드 | `graceful headless shutdown complete` · exit 0 |
+| `tower_combat_checkpoint_smoke` | **재실행에서 393단언 전부 `failures=[]` · exit 0.** §5.4 참조 |
+| S6·S7 씰 | 둘 다 ok |
+| 재개 진입·스냅샷 복구 씰 | 둘 다 ok |
+| 저장소·팬아웃·비동기 씰 | **판정 보류.** §5.3 |
+
+### 5.3 형제 씰 3종 — 실플레이 때문에 판정 불가
+
+```
+store:  live user save sentinel unchanged
+async:  live user slot unchanged
+fanout: real user primary backup and tombstone unchanged
+```
+
+셋 다 "씰이 도는 동안 실제 사용자 슬롯이 불변"을 요구한다. **사용자가 플레이 중이었고(PID 25352) 자동저장이 그 파일을 계속 썼다.**
+
+S3 착지 직후와 같은 상황이며 `reference_smoke_shared_user_dir_hazard` 가 기록한 그것이다. **결함이 아니라 판정 불가다.** 세 씰은 게임이 닫힌 뒤 재실행해 판정한다. 같은 셋이 S6·S7 착지 직후에는 통과했다.
+
+### 5.4 ★비결정적 단언 1건 — 통과로 덮지 않는다
+
+첫 실행에서 `tower_combat_checkpoint_smoke` 의 wait 레그 181단언 중 **1건**이 실패했다.
+
+```
+failures=["failure exit restores item cooldown anchor reset"]
+```
+
+**재실행은 통과했다**(181/181, supervisor 13/13). 같은 코드, 같은 트리다.
+
+- `S5_FAILURE_LIFECYCLE` 의 `paused_msec` 가 실행마다 **168~192** 로 흔들린다. 시간에서 파생된 단언이다.
+- 이 기계에는 실플레이 Godot 과 다른 세션이 함께 돈다.
+- **한 번의 통과로 결정적 GREEN 이라고 기록하지 않는다.** `reference_objectdb_leak_gate_nondeterministic` 의 규율을 따른다.
+
+**결론은 "양쪽 결과를 관측했고 원인 미확정"까지다.** 생산 결함 지목도, 환경 단정도 하지 않는다.
+
+**후속 요구:** 이 단언을 벽시계 경합에 견디게 다듬는 것이 S5 소유자 몫이다. 흔들리는 씰은 나이틀리를 간헐적으로 빨갛게 만들고, 그러면 진짜 회귀가 묻힌다.
+
+### 5.5 본 트리 WIP 보존
+
+더티 3파일 보존. `battle_scene_match_event_driver.gd` 는 3-way clean, 문서 2건은 다국어 세션 WIP 와 충돌해 **S5 절만 덧붙였다**(S6·S7 때와 동일). 원장 작업본이 S4 착지 이전에서 갈라진 문제는 그대로이며 소유자 통보 대상이다.
+
+### 5.6 남은 것
+
+**실플레이 확인이 남았다.** 전투 도중 강제종료 후 마지막 득점 경계에서 재개되는지, 정상 득점의 저장 대기 구간에서 입력이 먹히지 않는지 사용자가 봐야 한다.
+
+`performance_accepted=false` 유지.
