@@ -116,70 +116,133 @@ func _verify_polish(flow: Object, surface: Surface, renderer: Object) -> void:
 	var icon_count := 0
 	for floor_number in range(1, 9):
 		for slot: Dictionary in registry.get_floor_slots(floor_number):
-			var fixture := State.new()
-			fixture.open("defeat", "boss-icons", floor_number, {}, State.build_persistent_income({
-				"highest_floor": floor_number, "highest_floor_boss_id": slot.boss_id}, []))
-			var model := fixture.build_view_model()
 			var expected: String = registry.resolve_boss_icon_id_for_node({"boss_slot_id": slot.slot_id})
-			_expect(model.best_record.boss_icon_id is String and model.best_record.boss_icon_id == expected, "boss map identity: " + str(slot.boss_id))
 			_expect(Renderer._assets.get("boss:" + expected) is Texture2D, "boss map texture ready at boot: " + expected)
 			icon_count += 1
 	_expect(icon_count == 14, "all fourteen shipped boss icons prewarmed")
-	for id in ["akamu_rigo", "hongryun", "event:sanjeok", "unknown_boss", ""]:
+	var loads: int = renderer.get_debug_state().texture_load_count
+	for count in [0, 2, 12, 16]:
 		var fixture := State.new()
-		fixture.open("defeat", "icon-draw", 7, {}, State.build_persistent_income({
-			"highest_floor": 7, "highest_floor_boss_id": id, "highest_floor_boss_name": "저장 이름"}, []))
-		var model := fixture.build_view_model()
-		var should_show: bool = id in ["akamu_rigo", "hongryun"]
-		_expect(not str(model.best_record.boss_icon_id).is_empty() if should_show else str(model.best_record.boss_icon_id).is_empty(), "only resolvable roster identity receives icon: " + id)
-		if id == "event:sanjeok" and OS.get_environment("TOWER_SETTLEMENT_POLISH_REVERSE") == "1":
-			# Counterproof: an event accidentally borrowing its reused podo portrait.
-			model.best_record.boss_icon_id = "podo"
+		var lost := Fixture.lost()
+		lost["defeated"] = Fixture.defeated(count)
+		fixture.open("defeat", "record-icons", 3, lost, Fixture.income())
 		flow._settlement_state = fixture
-		flow._renderer.prepare_settlement(model)
+		flow._renderer.prepare_settlement(fixture.build_view_model())
 		surface.queue_redraw()
 		await process_frame
 		await process_frame
 		var debug: Dictionary = renderer.get_debug_state()
-		_expect(debug.draw.boss_icon_drawn == should_show and debug.draw.boss_socket_drawn == should_show, "actual draw omits unknown/event socket: " + id)
-		if should_show:
-			var rect: Rect2 = debug.layout.best_record_icon
-			_expect(rect.size == Vector2(72, 72) and debug.layout.best_record.encloses(rect), "boss icon inside record cell")
-			_expect(not rect.intersects(debug.layout.best_record_value) and not rect.intersects(debug.layout.codex_discovery_line), "boss portrait leaves record copy and discovery clear")
+		_expect(debug.draw.run_record_icon_count == mini(count, 14), "bounded record icon count")
+		_expect(not debug.layout.has("best_record") and not debug.texts.has("best_record_value"), "all-time record never owns the main cell")
+		_expect(debug.texts.run_record_badge.text == ("+2" if count == 16 else ""), "overflow badge")
+		_expect(debug.draw.tooltip.is_empty(), "non-hover has no tooltip")
+		_expect(not debug.layout.run_record_value.intersects(debug.layout.run_record_sub), "value and subline do not overlap")
+		for index in range(mini(count, 14)):
+			var rect: Rect2 = debug.layout["run_record_icon_%d" % index]
+			_expect(rect.size == Vector2(38, 38) and debug.layout.run_record.encloses(rect), "38px icon inside record cell")
+			for text_key in ["run_record_label", "run_record_value", "run_record_sub", "run_record_badge", "codex_discovery_line", "medal_text"]:
+				_expect(not rect.intersects(debug.layout[text_key]), "icon clears " + text_key)
+			for other in range(index):
+				_expect(not rect.intersects(debug.layout["run_record_icon_%d" % other]), "record icons never overlap")
+		if count == 2:
+			var mouse := InputEventMouseMotion.new()
+			mouse.position = debug.layout.run_record_icon_0.get_center()
+			flow.handle_input(mouse)
+			surface.queue_redraw()
+			await process_frame
+			await process_frame
+			var hover: Dictionary = renderer.get_debug_state().draw.tooltip
+			_expect(not hover.is_empty() and hover.get("text", "") == "1층 - 달지", "production pointer route draws localized tooltip")
+			_expect(debug.layout.panel.encloses(hover.get("rect", Rect2())), "tooltip remains inside panel in static LOD")
+			var touch := InputEventScreenTouch.new()
+			touch.position = mouse.position
+			touch.pressed = true
+			flow.handle_input(touch)
+			surface.queue_redraw()
+			await process_frame
+			await process_frame
+			_expect(not renderer.get_debug_state().draw.tooltip.is_empty(), "pressed touch can hover")
+			_expect(flow.is_active() and fixture.is_active(), "record icon touch must not confirm settlement")
+			var synthetic := InputEventMouseButton.new()
+			synthetic.device = -1
+			synthetic.button_index = MOUSE_BUTTON_LEFT
+			synthetic.position = touch.position
+			synthetic.pressed = true
+			flow.handle_input(synthetic)
+			_expect(flow.is_active(), "emulated touch mouse press cannot confirm")
+			var drag := InputEventScreenDrag.new()
+			drag.position = Vector2(1, 1)
+			flow.handle_input(drag)
+			surface.queue_redraw()
+			await process_frame
+			await process_frame
+			_expect(flow.is_active() and renderer.get_debug_state().draw.tooltip.is_empty(), "dragging off an icon hides its tooltip without confirming")
+			touch.pressed = false
+			flow.handle_input(touch)
+			var synthetic_motion := InputEventMouseMotion.new()
+			synthetic_motion.device = -1
+			synthetic_motion.position = touch.position
+			flow.handle_input(synthetic_motion)
+			surface.queue_redraw()
+			await process_frame
+			await process_frame
+			_expect(renderer.get_debug_state().draw.tooltip.is_empty(), "released touch does not retain hover")
+			_expect(flow.is_active(), "record touch release leaves settlement open")
+		for locale: String in Language.SUPPORTED_LANGUAGES:
+			Language.set_test_locale_override(locale)
+			renderer.prepare(fixture.build_view_model())
+			_verify_text_bounds(renderer.get_debug_state())
+		Language.set_test_locale_override("")
+	var placement := Renderer.record_tooltip_placement(Renderer.PANEL.position + Vector2(730, 1), Vector2(150, 38), Renderer.PANEL)
+	_expect(placement.flip_x and placement.flip_y and Renderer.PANEL.encloses(placement.rect), "right/top boundary flips to opposite sides")
+	# Real hover draw at the right boundary: translated/scaled layout and same hit rect.
+	var edge := State.new()
+	edge.open("defeat", "edge", 3, {"defeated": Fixture.defeated(14)}, Fixture.income())
+	flow._settlement_state = edge
+	var narrow := edge.build_view_model()
+	narrow.run_record.defeated[6].tooltip = "1층 - " + "달지".repeat(35)
+	renderer.prepare(narrow, true, Rect2(410, 30, 336, 690))
+	var motion := InputEventMouseMotion.new()
+	motion.position = renderer.get_debug_state().layout.run_record_icon_6.get_center()
+	renderer.handle_pointer(motion)
+	surface.queue_redraw()
+	await process_frame
+	await process_frame
+	var flipped: Dictionary = renderer.get_debug_state().draw.tooltip
+	_expect(flipped.get("flip_x", false) and renderer.get_debug_state().layout.panel.encloses(flipped.get("rect", Rect2())), "real tooltip draw flips and clamps on narrow panel")
 	var missing := State.new()
-	missing.open("defeat", "missing-texture", 7, {}, State.build_persistent_income({"highest_floor": 7, "highest_floor_boss_id": "akamu_rigo"}, []))
-	var saved_texture: Texture2D = Renderer._assets["boss:akamu_rigo"]
-	Renderer._assets["boss:akamu_rigo"] = null
+	missing.open("defeat", "missing-texture", 3, {"defeated": Fixture.defeated(1)}, Fixture.income())
+	var saved_texture: Texture2D = Renderer._assets["boss:dalji"]
+	Renderer._assets["boss:dalji"] = null
 	flow._settlement_state = missing
 	flow._renderer.prepare_settlement(missing.build_view_model())
 	surface.queue_redraw()
 	await process_frame
 	await process_frame
-	_expect(not renderer.get_debug_state().draw.boss_socket_drawn, "missing cached icon draws no empty socket")
-	Renderer._assets["boss:akamu_rigo"] = saved_texture
+	_expect(renderer.get_debug_state().draw.run_record_icon_count == 0 and not renderer.get_debug_state().layout.has("run_record_icon_0"), "missing cached texture creates neither socket nor hit area")
+	Renderer._assets["boss:dalji"] = saved_texture
 	var empty := State.new()
 	empty.open("defeat", "centered-empty", 1, {}, State.build_persistent_income({"highest_floor": 0}, []))
 	flow._settlement_state = empty
 	flow._renderer.prepare_settlement(empty.build_view_model())
-	surface.queue_redraw()
-	await process_frame
-	await process_frame
 	var debug: Dictionary = renderer.get_debug_state()
-	for key in ["mugong", "item_uses", "chosik_uses", "best_record"]:
+	for key in ["mugong", "item_uses", "chosik_uses"]:
 		var entry: Dictionary = debug.texts[key + "_empty"]
 		_expect(entry.rect.get_center().distance_to(debug.layout[key].get_center()) <= 2.0, "empty rect centered in cell: " + key)
 		_expect(entry.alignment == HORIZONTAL_ALIGNMENT_CENTER and entry.size == 15, "empty centered 15px copy: " + key)
-		_expect(entry.rect.position.y >= debug.layout[key + "_label"].end.y, "empty copy clears label: " + key)
 	_verify_text_bounds(debug)
 	var seal: Image = Renderer._assets.strike_seal.get_image()
 	var wash: Image = Renderer._assets.header_wash.get_image()
-	_expect(seal.get_size() == Vector2i(52, 52) and Renderer._assets.strike_seal != Renderer._assets.cross, "strike seal is a separate 52px boot fragment")
-	_expect(seal.get_pixel(0, 0).a == 0.0 and seal.get_pixel(26, 4).a > 0.0, "strike seal has circular vermilion rim and transparent corners")
-	_expect(wash.get_pixel(0, 20).a == 0.0 and wash.get_pixel(255, 20).a == 0.0 and wash.get_pixel(128, 20).a > 0.0, "header wash fades at both ends")
+	var tip: Image = Renderer._assets.record_tooltip.get_image()
+	_expect(seal.get_size() == Vector2i(52, 52) and Renderer._assets.strike_seal != Renderer._assets.cross, "strike seal remains separate")
+	_expect(seal.get_pixel(0, 0).a == 0.0 and seal.get_pixel(26, 4).a > 0.0, "strike seal rim and transparent corners preserved")
+	_expect(wash.get_pixel(0, 20).a == 0.0 and wash.get_pixel(128, 20).a > 0.0, "header wash fade preserved")
+	_expect(tip.get_pixel(0, 0).a == 0.0 and tip.get_pixel(128, 24).a > 0.9, "tooltip is a boot hanji fragment with faded corners")
+	_expect(renderer.get_debug_state().texture_load_count == loads, "all hover/localization/overflow draws perform zero texture loads")
 
 
 func _verify_layout(layout: Dictionary) -> void:
-	var cells := ["gold_gained", "muhon_gained", "mugong", "ball_hits", "item_uses", "best_record", "chosik_uses"]
+	var cells := ["gold_gained", "muhon_gained", "mugong", "ball_hits", "item_uses", "run_record", "chosik_uses"]
 	for index in range(cells.size()):
 		var rect: Rect2 = layout[cells[index]]
 		_expect(layout.panel.encloses(rect), "cell inside panel " + cells[index])

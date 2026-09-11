@@ -47,7 +47,7 @@ func held_mugong(build: Dictionary, start_card: Dictionary, history: Array) -> A
 	return result
 
 
-func build(lost: Dictionary, income: Dictionary) -> Dictionary:
+func build(lost: Dictionary, income: Dictionary, run_floor: int = 0) -> Dictionary:
 	var mugong: Array[Dictionary] = []
 	for entry: Variant in lost.get("mugong", []):
 		var id := str(entry.get("id", "")) if entry is Dictionary else str(entry)
@@ -82,6 +82,19 @@ func build(lost: Dictionary, income: Dictionary) -> Dictionary:
 	var best_text := ""
 	if floor_number > 0:
 		best_text = _text("best_record_format", {"floor": floor_number, "boss": boss_name}) if not boss_name.is_empty() else Loc.text(Loc.KEY_FLOOR, {"floor": floor_number})
+	var defeated: Array[Dictionary] = []
+	for entry: Dictionary in lost.get("defeated", []):
+		var presentation := _boss_presentation(str(entry.get("boss_id", "")), str(entry.get("display_name", "")))
+		var icon_id := str(entry.get("icon_id", ""))
+		if icon_id.is_empty():
+			continue
+		var reached := maxi(0, int(entry.get("floor", 0)))
+		defeated.append({"floor": reached, "boss_id": str(entry.get("boss_id", "")),
+			"display_name": str(presentation.name), "icon_id": icon_id,
+			"tooltip": _text("record_tooltip_format", {"floor": reached, "name": presentation.name})})
+	var all_time_text := _text("all_time_best_format", {"floor": floor_number})
+	if not boss_name.is_empty():
+		all_time_text += " ~ " + boss_name
 	var discovery_names: Array[String] = []
 	for discovery: Dictionary in income.get("codex_new_discoveries", []):
 		var name := str(discovery.get("display_name", discovery.get("pet_id", "")))
@@ -93,6 +106,10 @@ func build(lost: Dictionary, income: Dictionary) -> Dictionary:
 		"mugong": mugong, "item_uses": items, "chosik_uses": chosik, "character_type": character,
 		"best_record": {"floor": floor_number, "boss_id": boss_id, "boss_name": boss_name,
 			"boss_icon_id": str(boss.icon_id) if floor_number > 0 else "", "text": best_text},
+		"run_record": {"floor": run_floor, "text": Loc.text(Loc.KEY_FLOOR, {"floor": run_floor}),
+			"defeated": defeated, "new_best": bool(lost.get("new_best", run_floor >= floor_number)),
+			"all_time_floor": floor_number, "all_time_text": all_time_text},
+		"new_record_text": _text("new_record"),
 		"codex_discovery_line": "" if discovery_names.is_empty() else Loc.text(Loc.KEY_DISCOVERIES, {"count": discovery_names.size(), "names": ", ".join(discovery_names)}),
 		"undefeated_medal": bool(records.get("undefeated_true_ending_medal", false)),
 		"medal_text": Loc.text(Loc.KEY_UNDEFEATED_MEDAL),
@@ -100,7 +117,7 @@ func build(lost: Dictionary, income: Dictionary) -> Dictionary:
 		"empty_items_text": _text("items_used_empty"), "empty_chosik_text": _text("chosik_uses_empty"),
 		"empty_mugong_text": _text("mugong_empty"), "empty_record_text": _text("best_record_empty"),
 	}
-	for key in ["gold_gained", "muhon_gained", "mugong_gained", "ball_hits", "items_used", "best_record", "chosik_uses"]:
+	for key in ["gold_gained", "muhon_gained", "mugong_gained", "ball_hits", "items_used", "best_record", "run_record", "chosik_uses"]:
 		model[key + "_label"] = _text(key)
 	return model
 

@@ -9015,8 +9015,8 @@ func update_settlement(delta: float, model: Dictionary) -> void:
 	_settlement_renderer.update(delta)
 
 
-func handle_settlement_pointer(event: InputEvent) -> void:
-	_settlement_renderer.handle_pointer(event)
+func handle_settlement_pointer(event: InputEvent) -> bool:
+	return _settlement_renderer.handle_pointer(event)
 
 
 func get_settlement_renderer() -> Object:

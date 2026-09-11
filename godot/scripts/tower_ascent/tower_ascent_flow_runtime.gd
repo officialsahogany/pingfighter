@@ -380,7 +380,8 @@ func handle_input(event: InputEvent) -> bool:
 		_handle_ending_choice_input(event)
 		return true
 	if _phase == PHASE_RUN_SETTLEMENT:
-		_renderer.handle_settlement_pointer(event)
+		if _renderer.handle_settlement_pointer(event):
+			return true # A record-icon touch owns its press/drag/release sequence.
 		if _is_confirm_event(event):
 			_confirm_run_settlement()
 		return true

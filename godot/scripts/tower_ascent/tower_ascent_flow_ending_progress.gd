@@ -329,6 +329,9 @@ func begin_run_settlement(
 		_run_stats.build_summary()
 	)
 	var encounter := _resolve_settlement_encounter(result_kind)
+	# Capture before this entry's durable record update; keep the decision on resume.
+	lost_build["new_best"] = floor >= int(_record_store.get_snapshot().get("highest_floor", 0))
+	lost_build["defeated"] = _build_settlement_defeated()
 	var floor_result: Dictionary = _record_store.record_floor_reached(
 		floor,
 		"%s:floor_reached" % resolution_id.strip_edges(),
@@ -373,6 +376,61 @@ func begin_run_settlement(
 	_request_redraw(owner)
 	_request_run_autosave(save_before != [_settlement_state.export_state(), _phase], open_result)
 	return open_result
+
+
+func _build_settlement_defeated() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var seen: Dictionary = {}
+	for resolution: Dictionary in _completed_nodes:
+		if str(resolution.get("resolution_kind", "")) != "combat_victory":
+			continue
+		var node_id := str(resolution.get("node_id", ""))
+		if seen.has(node_id):
+			continue
+		seen[node_id] = true
+		var node := _get_node(node_id)
+		if node.is_empty():
+			node = _get_node_in_all_phases(node_id)
+		# The group is represented by its actually defeated members below.
+		if str(node.get("boss_slot_id", "")) == "floor_11_four_kings_group":
+			continue
+		_append_settlement_defeated(result, node, int(node.get("floor", 0)))
+	# Scripted victories use their own visit ledger, not normal combat resolutions.
+	# Resolve a node icon only if the event has an authored map boss identity.
+	var event_state: Dictionary = _scripted_event_node.export_state()
+	for visit: Dictionary in event_state.get("visits", []):
+		var combat: Dictionary = visit.get("combat", {})
+		var node_id := str(visit.get("node_id", ""))
+		if seen.has(node_id) or str(combat.get("status", "")) != "resolved" or str(combat.get("result", "")) != "victory":
+			continue
+		var node := _get_node(node_id)
+		if node.is_empty():
+			node = _get_node_in_all_phases(node_id)
+		var before := result.size()
+		_append_settlement_defeated(result, node, int(node.get("floor", 0)))
+		if result.size() > before:
+			var event: Dictionary = _scripted_event_node.resolve_encounter(str(combat.get("encounter_id", "")))
+			result[-1]["boss_id"] = "event:" + str(combat.get("encounter_id", ""))
+			result[-1]["display_name"] = str(event.get("display_name", ""))
+	var gauntlet: Dictionary = _gauntlet_state.export_state()
+	var sequence: Array = gauntlet.get("sequence", [])
+	var completed := sequence.size() if bool(gauntlet.get("completed", false)) else clampi(int(gauntlet.get("encounter_index", 0)), 0, sequence.size())
+	for index in range(completed):
+		var opponent: Dictionary = sequence[index]
+		_append_settlement_defeated(result, {"boss_slot_id": opponent.get("slot_id", ""),
+			"standin": opponent.get("standin", {})}, int(opponent.get("floor", TowerAscentGauntletState.FINAL_FLOOR)))
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.floor) < int(b.floor))
+	return result
+
+
+func _append_settlement_defeated(result: Array[Dictionary], node: Dictionary, floor: int) -> void:
+	var encounter := _settlement_boss_registry.resolve_battle_encounter_for_node(node)
+	var icon_id := _settlement_boss_registry.resolve_boss_icon_id_for_node(node)
+	# Noncombat/scripted nodes without their own map identity must not borrow a socket.
+	if floor <= 0 or encounter.is_empty() or icon_id.is_empty():
+		return
+	result.append({"floor": floor, "boss_id": str(encounter.get("boss_id", "")),
+		"display_name": str(encounter.get("display_name", "")), "icon_id": icon_id})
 
 
 func _resolve_settlement_encounter(result_kind: String) -> Dictionary:

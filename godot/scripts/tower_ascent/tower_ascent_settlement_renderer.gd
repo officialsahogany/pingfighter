@@ -24,6 +24,7 @@ const MapIcons := preload("res://scripts/tower_ascent/tower_ascent_map_iconograp
 const HEADER_LANDSCAPE_SOURCE := Rect2(48, 40, 1756, 330)
 const RECORD_LANDSCAPE_SOURCE := Rect2(48, 66, 510, 294)
 const LANDSCAPE_TINT := Color(1.0, 0.97, 0.90) # Warm ink matches the underlying hanji.
+const SHOW_RUN_RECORD_SUB := true # Optional all-time context: one rendering branch.
 const ART := {
 	"paper": "res://assets/ui/runtime_perk/runtime_perk_hanji_card_surface_imagegen_v2.png",
 	"landscape": "res://assets/ui/feedback23_d/d2_panel_imagegen_c01.png",
@@ -39,8 +40,10 @@ static var _boot_jobs: Array = []
 static var _boot_index := 0
 static var _boot_done := false
 static var _texture_load_count := 0
+static var _tooltip_plate: StyleBoxTexture
 var _pillar := PillarUi.new()
 var _model: Dictionary = {}
+var _source_model: Dictionary = {}
 var _layout: Dictionary = {}
 var _texts: Dictionary = {}
 var _numbers: Dictionary = {}
@@ -48,6 +51,8 @@ var _font: Font
 var _elapsed := 0.0
 var _pointer := Vector2(-1, -1)
 var _pressed := false
+var _touch_pointer := false
+var _record_touch_active := false
 var _static_hud_lod := false
 var _last_draw_receipt: Dictionary = {}
 
@@ -140,6 +145,27 @@ static func _bake_fragments() -> void:
 			_assets["fret_bl"] = ImageTexture.create_from_image(image)
 	_bake_header_wash()
 	_bake_strike_seal()
+	_bake_record_tooltip()
+
+
+static func _bake_record_tooltip() -> void:
+	# Small deterministic hanji fragment; softened corners and a one-pixel gold line.
+	var image := Image.create(256, 48, false, Image.FORMAT_RGBA8)
+	for y in range(48):
+		for x in range(256):
+			var edge := minf(minf(x, 255 - x), minf(y, 47 - y))
+			var corner := Vector2(maxf(0, 7 - minf(x, 255 - x)), maxf(0, 7 - minf(y, 47 - y))).length()
+			var fade := smoothstep(0.0, 3.0, edge) * (1.0 - smoothstep(6.0, 9.0, corner))
+			var grain := sin(x * 1.7 + y * 0.3) * sin(y * 2.3) * 0.018
+			var color := Color(0.95 + grain, 0.89 + grain, 0.76 + grain, fade)
+			if is_equal_approx(edge, 4.0):
+				color = Color(GOLD, fade * 0.8)
+			image.set_pixel(x, y, color)
+	_assets["record_tooltip"] = ImageTexture.create_from_image(image)
+	_tooltip_plate = StyleBoxTexture.new()
+	_tooltip_plate.texture = _assets.record_tooltip
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		_tooltip_plate.set_texture_margin(side, 8.0)
 
 
 static func _bake_header_wash() -> void:
@@ -201,7 +227,7 @@ static func build_layout(panel_rect: Rect2, model: Dictionary) -> Dictionary:
 		"summary_title": Rect2(38, 158, 206, 26),
 		"gold_gained": Rect2(26, 192, 196, 92), "muhon_gained": Rect2(234, 192, 196, 92),
 		"mugong": Rect2(442, 192, 268, 92), "ball_hits": Rect2(26, 296, 232, 98),
-		"item_uses": Rect2(270, 296, 440, 98), "best_record": Rect2(26, 406, 336, 158),
+		"item_uses": Rect2(270, 296, 440, 98), "run_record": Rect2(26, 406, 336, 158),
 		"chosik_uses": Rect2(374, 406, 336, 158),
 		"closing_line": Rect2(100, 584, 536, 46), "confirm": Rect2(280, 642, 176, 50),
 		"closing_left": Rect2(30, 604, 54, 1), "closing_right": Rect2(652, 604, 54, 1),
@@ -211,20 +237,22 @@ static func build_layout(panel_rect: Rect2, model: Dictionary) -> Dictionary:
 		boxes[key + "_icon"] = Rect2(cell.position + Vector2(14, (cell.size.y - 52) / 2), Vector2(52, 52))
 		boxes[key + "_label"] = Rect2(cell.position + Vector2(78, 12), Vector2(cell.size.x - 88, 24))
 		boxes[key + "_value"] = Rect2(cell.position + Vector2(76, 34), Vector2(cell.size.x - 86, 54))
-	for key: String in ["mugong", "item_uses", "best_record", "chosik_uses"]:
+	for key: String in ["mugong", "item_uses", "run_record", "chosik_uses"]:
 		var cell: Rect2 = boxes[key]
 		boxes[key + "_label"] = Rect2(cell.position + Vector2(12, 7), Vector2(cell.size.x - 24, 20))
 		# Symmetric label clearance keeps the empty copy at the actual cell center.
 		boxes[key + "_empty"] = Rect2(cell.position + Vector2(14, 29), cell.size - Vector2(28, 58))
 		boxes[key + "_badge"] = Rect2(cell.end - Vector2(48, cell.size.y - 6), Vector2(36, 20))
-	boxes["best_record_value"] = Rect2(42, 450, 302, 50)
-	var record_cell: Rect2 = boxes.best_record
-	boxes["best_record_landscape"] = Rect2(record_cell.position + Vector2(6, 34), Vector2(246, 118))
-	if not str(model.get("best_record", {}).get("boss_icon_id", "")).is_empty():
-		boxes["best_record_icon"] = Rect2(record_cell.position + Vector2(250, 30), Vector2(72, 72))
-		boxes["best_record_value"].size.x = 220
-	boxes["codex_discovery_line"] = Rect2(42, 510, 300, 22)
-	boxes["medal_text"] = Rect2(42, 535, 300, 20)
+	var record_cell: Rect2 = boxes.run_record
+	boxes["run_record_value"] = Rect2(record_cell.position + Vector2(12, 27), Vector2(248, 25))
+	boxes["run_record_sub"] = Rect2(record_cell.position + Vector2(12, 52), Vector2(312, 18))
+	boxes["run_record_seal"] = Rect2(record_cell.position + Vector2(9, 52), Vector2(110, 18))
+	boxes["run_record_badge"] = Rect2(record_cell.position + Vector2(272, 28), Vector2(50, 22))
+	boxes["run_record_landscape"] = Rect2(record_cell.position + Vector2(6, 4), Vector2(246, 66))
+	for index in range(mini(14, model.get("run_record", {}).get("defeated", []).size())):
+		boxes["run_record_icon_%d" % index] = Rect2(record_cell.position + Vector2(12 + (index % 7) * 44, 72 + floori(index / 7.0) * 44), Vector2(38, 38))
+	boxes["codex_discovery_line"] = Rect2(42, 565, 320, 18)
+	boxes["medal_text"] = Rect2(386, 565, 320, 18)
 	for index in range(mini(4, model.get("mugong", []).size())):
 		boxes["mugong_%d" % index] = Rect2(454 + index * 63, 222, 56, 56)
 	for index in range(mini(4, model.get("item_uses", []).size())):
@@ -255,16 +283,24 @@ static func build_layout(panel_rect: Rect2, model: Dictionary) -> Dictionary:
 
 
 func prepare(model: Dictionary, restart: bool = true, panel_rect: Rect2 = PANEL) -> void:
-	if not restart and _model == model and _layout.get("panel", Rect2()) == panel_rect:
+	if not restart and _source_model == model and _layout.get("panel", Rect2()) == panel_rect:
 		return
+	_source_model = model.duplicate(true)
 	_model = model.duplicate(true)
-	_layout = build_layout(panel_rect, model)
+	# Only cached, drawable icons receive layout/hits; never leave an empty socket.
+	var record: Dictionary = _model.get("run_record", {})
+	record["defeated"] = record.get("defeated", []).filter(func(entry: Dictionary) -> bool: return _assets.get("boss:" + str(entry.get("icon_id", ""))) is Texture2D)
+	_model["run_record"] = record
+	_layout = build_layout(panel_rect, _model)
 	_font = ThemeDB.fallback_font
 	_texts.clear()
 	_numbers.clear()
 	if restart:
 		_elapsed = 0.0
 		_pressed = false
+		_pointer = Vector2(-1, -1)
+		_touch_pointer = false
+		_record_touch_active = false
 	for key: String in ["title", "floor_text", "body", "summary_title", "closing_line"]:
 		var size := 36 if key == "title" else (26 if key == "floor_text" else (20 if key == "summary_title" else 16))
 		if key == "closing_line":
@@ -273,17 +309,25 @@ func prepare(model: Dictionary, restart: bool = true, panel_rect: Rect2 = PANEL)
 	_cache_text("confirm_label", str(model.get("confirm_label", "")), _layout.confirm.grow(-12), 18)
 	for key: String in ["gold_gained", "muhon_gained", "ball_hits"]:
 		_cache_text(key + "_label", str(model.get(key + "_label", "")), _layout[key + "_label"], 14)
-	for key: String in ["mugong", "item_uses", "best_record", "chosik_uses"]:
+	for key: String in ["mugong", "item_uses", "run_record", "chosik_uses"]:
 		var label_key := "mugong_gained_label" if key == "mugong" else ("items_used_label" if key == "item_uses" else key + "_label")
 		var label_rect: Rect2 = _layout[key + "_label"]
 		label_rect.size.x -= 38
 		_cache_text(key + "_label", str(model.get(label_key, "")), label_rect, 14)
-		var empty_key := {"mugong": "empty_mugong_text", "item_uses": "empty_items_text", "best_record": "empty_record_text", "chosik_uses": "empty_chosik_text"}
+		var empty_key := {"mugong": "empty_mugong_text", "item_uses": "empty_items_text", "run_record": "empty_record_text", "chosik_uses": "empty_chosik_text"}
 		_cache_text(key + "_empty", str(model.get(empty_key[key], "")), _layout[key + "_empty"], 15, true, HORIZONTAL_ALIGNMENT_CENTER)
 		if key in ["item_uses", "chosik_uses"]:
 			var overflow := maxi(0, model.get(key, []).size() - (4 if key == "item_uses" else 8))
 			_cache_text(key + "_badge", "+%d" % overflow if overflow > 0 else "", _layout[key + "_badge"], 13)
-	_cache_text("best_record_value", str(model.get("best_record", {}).get("text", "")), _layout.best_record_value, 24, true)
+	_cache_text("run_record_value", str(record.get("text", "")), _layout.run_record_value, 24)
+	_cache_text("run_record_sub", str(model.get("new_record_text", "")) if record.get("new_best", false) else str(record.get("all_time_text", "")), _layout.run_record_sub, 12)
+	var overflow := maxi(0, record.defeated.size() - 14)
+	_cache_text("run_record_badge", "+%d" % overflow if overflow > 0 else "", _layout.run_record_badge, 13)
+	for index in range(mini(14, record.defeated.size())):
+		var tip := str(record.defeated[index].get("tooltip", ""))
+		var size := _font.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
+		var rect := Rect2(12, 8, minf(size.x + 2, panel_rect.size.x - 48), maxf(size.y, _font.get_height(14)))
+		_cache_text("run_record_tooltip_%d" % index, tip, rect, 14)
 	_cache_text("codex_discovery_line", str(model.get("codex_discovery_line", "")), _layout.codex_discovery_line, 12)
 	_cache_text("medal_text", str(model.get("medal_text", "")) if model.get("undefeated_medal", false) else "", _layout.medal_text, 12)
 	for index in range(mini(4, model.get("item_uses", []).size())):
@@ -309,14 +353,40 @@ func update(delta: float) -> void:
 	_update_numbers()
 
 
-func handle_pointer(event: InputEvent) -> void:
+func handle_pointer(event: InputEvent) -> bool:
+	# Godot synthesizes mouse events with device -1 after touch. Do not turn a
+	# record touch into a confirmation or leave a mouse hover after release.
+	if event is InputEventMouse and event.device == -1 and _touch_pointer:
+		return true
 	if event is InputEventMouse:
 		_pointer = event.position
+		_touch_pointer = false
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_pressed = event.pressed
 	elif event is InputEventScreenTouch:
 		_pointer = event.position
 		_pressed = event.pressed
+		_touch_pointer = true
+		var consumed := _record_touch_active
+		if event.pressed:
+			_record_touch_active = _record_icon_at_pointer() >= 0
+			consumed = _record_touch_active
+		else:
+			_record_touch_active = false
+		return consumed
+	elif event is InputEventScreenDrag and _touch_pointer and _pressed:
+		_pointer = event.position
+		return _record_touch_active
+	return false
+
+
+func _record_icon_at_pointer() -> int:
+	if _layout.is_empty():
+		return -1
+	for index in range(mini(14, _model.get("run_record", {}).get("defeated", []).size())):
+		if _layout["run_record_icon_%d" % index].has_point(_pointer):
+			return index
+	return -1
 
 
 func is_confirm_hovered() -> bool:
@@ -417,7 +487,7 @@ func draw(canvas: CanvasItem) -> void:
 	_text(canvas, "title", INK, title_alpha, HORIZONTAL_ALIGNMENT_CENTER)
 	_text(canvas, "floor_text", RED, title_alpha, HORIZONTAL_ALIGNMENT_RIGHT)
 	_text(canvas, "body", MUTED, alpha, HORIZONTAL_ALIGNMENT_CENTER)
-	for key: String in ["gold_gained", "muhon_gained", "mugong", "ball_hits", "item_uses", "best_record", "chosik_uses"]:
+	for key: String in ["gold_gained", "muhon_gained", "mugong", "ball_hits", "item_uses", "run_record", "chosik_uses"]:
 		_cell(canvas, _layout[key], alpha)
 		_text(canvas, key + "_label", MUTED, alpha)
 	for key: String in ["gold_gained", "muhon_gained", "ball_hits"]:
@@ -431,12 +501,14 @@ func draw(canvas: CanvasItem) -> void:
 		_text(canvas, key + "_value", INK, alpha)
 	_draw_mugong(canvas, alpha, reduced)
 	_draw_usage(canvas, alpha)
-	_draw_landscape(canvas, _layout.best_record_landscape, RECORD_LANDSCAPE_SOURCE, 0.50 * alpha, true, 0.52)
-	var boss_icon_drawn := _draw_best_record_icon(canvas, alpha)
-	if str(_model.get("best_record", {}).get("text", "")).is_empty():
-		_text(canvas, "best_record_empty", MUTED, alpha, HORIZONTAL_ALIGNMENT_CENTER)
-	else:
-		_text(canvas, "best_record_value", INK, alpha)
+	_draw_landscape(canvas, _layout.run_record_landscape, RECORD_LANDSCAPE_SOURCE, 0.32 * alpha, true, 0.52)
+	_text(canvas, "run_record_value", INK, alpha)
+	if SHOW_RUN_RECORD_SUB:
+		if _model.run_record.get("new_best", false):
+			_texture(canvas, "brush", _layout.run_record_seal, alpha * 0.18)
+		_text(canvas, "run_record_sub", RED if _model.run_record.get("new_best", false) else MUTED, alpha)
+	_text(canvas, "run_record_badge", RED, alpha, HORIZONTAL_ALIGNMENT_RIGHT)
+	var hovered := _draw_run_record_icons(canvas, alpha)
 	_text(canvas, "codex_discovery_line", MUTED, alpha)
 	_text(canvas, "medal_text", RED, alpha)
 	canvas.draw_rect(_layout.closing_left, Color(GOLD, alpha))
@@ -447,9 +519,10 @@ func draw(canvas: CanvasItem) -> void:
 		is_confirm_hovered(), _pressed and is_confirm_hovered(), reduced)
 	var button_label_rect: Rect2 = receipt.get("label_rect", _layout.confirm)
 	_text(canvas, "confirm_label", Color("f8e6b6"), 1.0, HORIZONTAL_ALIGNMENT_CENTER, button_label_rect.get_center() - _layout.confirm.get_center())
+	var tooltip := _draw_record_tooltip(canvas, hovered, alpha)
 	_last_draw_receipt = {"panel": _layout.panel, "inner": _layout.inner, "confirm_hit": _layout.confirm_hit,
 		"button": receipt, "asset_jobs": _boot_index, "assets_ready": _boot_done, "reduced": reduced,
-		"boss_icon_drawn": boss_icon_drawn, "boss_socket_drawn": boss_icon_drawn,
+		"run_record_icon_count": mini(14, _model.run_record.defeated.size()), "tooltip": tooltip,
 		"elapsed": _elapsed, "numbers": _numbers.duplicate(), "mugong_count": _model.get("mugong", []).size()}
 
 
@@ -508,15 +581,45 @@ func _texture(canvas: CanvasItem, key: String, rect: Rect2, alpha: float) -> voi
 		canvas.draw_texture_rect(texture, rect, false, Color(1, 1, 1, alpha))
 
 
-func _draw_best_record_icon(canvas: CanvasItem, alpha: float) -> bool:
-	var id := str(_model.get("best_record", {}).get("boss_icon_id", ""))
-	var texture: Texture2D = _assets.get("boss:" + id)
-	if texture == null or not _layout.has("best_record_icon"):
-		return false
-	var rect: Rect2 = _layout.best_record_icon
-	canvas.draw_texture_rect(texture, rect.grow(-7), false, Color(1, 1, 1, alpha * 0.9))
-	_texture(canvas, "socket", rect, alpha * 0.9)
-	return true
+func _draw_run_record_icons(canvas: CanvasItem, alpha: float) -> int:
+	var hovered := -1
+	for index in range(mini(14, _model.run_record.defeated.size())):
+		var rect: Rect2 = _layout["run_record_icon_%d" % index]
+		var texture: Texture2D = _assets.get("boss:" + str(_model.run_record.defeated[index].icon_id))
+		if texture == null:
+			continue
+		var hover := rect.has_point(_pointer) and (not _touch_pointer or _pressed)
+		if hover:
+			hovered = index
+		canvas.draw_texture_rect(texture, rect.grow(-4), false, Color(1, 1, 1, alpha * (0.95 if hover else 0.80)))
+		_texture(canvas, "socket", rect, alpha * 0.9)
+	return hovered
+
+
+static func record_tooltip_placement(pointer: Vector2, size: Vector2, panel: Rect2) -> Dictionary:
+	var position := pointer + Vector2(12, -12 - size.y)
+	var flip_x := position.x + size.x > panel.end.x
+	var flip_y := position.y < panel.position.y
+	if flip_x:
+		position.x = pointer.x - 12 - size.x
+	if flip_y:
+		position.y = pointer.y + 12
+	position = position.clamp(panel.position, panel.end - size)
+	return {"rect": Rect2(position, size), "flip_x": flip_x, "flip_y": flip_y}
+
+
+func _draw_record_tooltip(canvas: CanvasItem, hovered: int, alpha: float) -> Dictionary:
+	if hovered < 0:
+		return {}
+	var key := "run_record_tooltip_%d" % hovered
+	var entry: Dictionary = _texts[key]
+	var placement := record_tooltip_placement(_pointer, entry.rect.size + Vector2(24, 16), _layout.panel)
+	_tooltip_plate.modulate_color = Color(1, 1, 1, alpha)
+	canvas.draw_style_box(_tooltip_plate, placement.rect)
+	_text(canvas, key, INK, alpha, HORIZONTAL_ALIGNMENT_LEFT, placement.rect.position)
+	placement["text"] = entry.text
+	placement["index"] = hovered
+	return placement
 
 
 func _draw_landscape(canvas: CanvasItem, rect: Rect2, source: Rect2, alpha: float, fade_right: bool, plateau: float = 0.0) -> void:

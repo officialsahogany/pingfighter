@@ -7,10 +7,15 @@
   owners at battle preparation; successful item effects use a cached flow peek.
 - `tower_ascent_run_state.gd`: cumulative earned gold/Muhon independent of balance.
 - `tower_ascent_settlement_dashboard_model.gd`: localized, serializable dashboard
-  data; latest held mugong, sorted usage and permanent best encounter metadata.
+  data; latest held mugong, sorted usage, current-run record and localized defeated
+  history. Permanent best encounter metadata remains a compatibility projection.
+- `tower_ascent_flow_ending_progress.gd`: captures actual defeated history and
+  the pre-update record comparison into the existing settlement payload.
 - `tower_ascent_settlement_renderer.gd`: boot assets/fragments, one layout and
-  hit rectangle, text fit caches and presentation-only time. Flow renderer delegates;
-  flow runtime advances presentation and retains any-click confirmation.
+  hit rectangles, record hover tooltips, text fit caches and presentation-only time. Flow renderer delegates;
+  flow runtime advances presentation and retains confirmation outside a record
+  icon touch. Icon touch/drag/release and its emulated mouse events are consumed
+  by the record tooltip; ordinary mouse clicks retain any-click confirmation.
 - `tower_ascent_record_store.gd`: optional best boss keys without a schema bump;
   idempotency compares the original event semantics, allowing old payloads.
 - New run-stats and settlement-renderer smokes cover production hooks, negative

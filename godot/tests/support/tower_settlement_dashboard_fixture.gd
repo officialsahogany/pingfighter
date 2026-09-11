@@ -23,6 +23,34 @@ static func income() -> Dictionary:
 	return State.build_persistent_income({"highest_floor": 7, "highest_floor_boss_name": "흑월검객"}, [])
 
 
+static func defeated(count: int) -> Array[Dictionary]:
+	var registry := preload("res://scripts/tower_ascent/tower_ascent_boss_registry.gd").new()
+	var result: Array[Dictionary] = []
+	for index in range(count):
+		var floor_number := index % 8 + 1
+		var slot: Dictionary = registry.get_floor_slots(floor_number)[0]
+		var node := {"boss_slot_id": slot.slot_id}
+		var encounter := registry.resolve_battle_encounter_for_node(node)
+		result.append({"floor": floor_number, "boss_id": encounter.boss_id,
+			"display_name": encounter.display_name, "icon_id": registry.resolve_boss_icon_id_for_node(node)})
+	return result
+
+
+static func seed_record_victories(flow: Object, count: int) -> void:
+	# Explicit historical fixture nodes. Production collector resolves these IDs;
+	# settlement resume uses the captured history, never the live graph cache.
+	# begin_vertical_slice is the post-victory entry; replace that fixture history.
+	flow._completed_nodes.clear()
+	var registry := preload("res://scripts/tower_ascent/tower_ascent_boss_registry.gd").new()
+	for index in range(count):
+		var floor_number := index + 1
+		var slot: Dictionary = registry.get_floor_slots(floor_number)[0]
+		var id := "qa_record_%d" % floor_number
+		flow._graph_all_phase_node_by_id[id] = {"id": id, "floor": floor_number,
+			"kind": "boss", "boss_slot_id": slot.slot_id}
+		flow.call("_commit_node_resolution", id, "combat_victory", {})
+
+
 static func seed_flow(flow: Object) -> void:
 	# Only QA fixtures supply these values. Settlement still assembles production data.
 	flow._run_state.apply_reward_bundle({"gold": 1957, "muhon": 8})

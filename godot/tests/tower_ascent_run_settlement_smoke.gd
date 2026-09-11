@@ -87,6 +87,7 @@ func _init() -> void:
 	_cleanup(save_path)
 	_verify_summary_assembly_contract()
 	_verify_dashboard_model()
+	_verify_run_record()
 	_verify_currency_summary_locales()
 	_verify_zero_gem_defeat_routes_to_shared_settlement(save_path)
 	_cleanup(save_path)
@@ -142,6 +143,99 @@ func _verify_dashboard_model() -> void:
 		var expected: Dictionary = preload("res://scripts/tower_ascent/tower_event_encounter_catalog.gd").resolve("sanjeok")
 		_expect(state.build_view_model().best_record.boss_name == expected.display_name, "event identity resolves current locale without reused boss name: " + locale)
 	LanguageSettings.set_test_locale_override("")
+
+
+func _verify_run_record() -> void:
+	var fixture := preload("res://tests/support/tower_settlement_dashboard_fixture.gd")
+	var record_type := preload("res://scripts/tower_ascent/tower_ascent_record_store.gd")
+	for prior in [0, 3, 7]:
+		var path := "user://run_record_%d_%d.cfg" % [Time.get_ticks_usec(), prior]
+		var store := record_type.new()
+		store.set_save_path(path)
+		if prior > 0:
+			store.record_floor_reached(prior, "prior", "akamu_rigo", "아카무 리고")
+		var flow := TowerAscentFlowOwner.new()
+		flow.set_record_store_path_for_tests(path)
+		var owner := FakeOwner.new()
+		owner.current_stage = 3
+		var registry := FakeRegistry.new()
+		_expect(flow.prepare_vertical_slice_combat(owner, {"run_id": "run-record", "map_seed": 4303, "current_stage": 3, "registry": registry}), "run record production preparation")
+		_expect(flow.begin_vertical_slice(owner, Callable(), {"registry": registry}), "run record flow entry")
+		fixture.seed_record_victories(flow, 2)
+		# Out-of-order and repeated history must not duplicate a defeated node.
+		flow._completed_nodes.reverse()
+		flow._completed_nodes.append(flow._completed_nodes[0].duplicate(true))
+		flow._graph_all_phase_node_by_id["qa_bypass"] = {"id": "qa_bypass", "floor": 2, "boss_slot_id": "floor_02_arachne"}
+		flow.call("_commit_node_resolution", "qa_bypass", "boss_skipped", {})
+		flow._graph_all_phase_node_by_id["qa_unfinished"] = {"id": "qa_unfinished", "floor": 3, "boss_slot_id": "floor_03_yeonmyo"}
+		flow._graph_all_phase_node_by_id["qa_event"] = {"id": "qa_event", "floor": 2, "kind": "scripted_event", "encounter_id": "sanjeok"}
+		flow.call("_commit_node_resolution", "qa_event", "combat_victory", {})
+		_expect(flow.resolve_defeat(registry, owner, Callable(), Callable()), "production defeat opens settlement")
+		var model: Dictionary = flow.get_settlement_view_model()
+		print("RUN_RECORD prior=%d record=%s" % [prior, JSON.stringify(model.run_record)])
+		if OS.get_environment("TOWER_SETTLEMENT_RECORD_REVERSE") == "1" and prior == 7:
+			# Counterproof: reintroduce the exact all-time/current-run regression.
+			model.run_record.floor = model.best_record.floor
+			model.run_record.new_best = model.run_record.all_time_floor >= 3
+		_expect(model.run_record.floor == 3 and model.run_record.text == "3층", "record must show this run's third floor, never all-time seventh")
+		_expect(model.run_record.new_best == (prior <= 3), "new/tied/below record decision uses reached >= previous best")
+		_expect(model.run_record.all_time_floor == maxi(prior, 3), "all-time retained only as context")
+		_expect(model.run_record.defeated.size() == 2, "only actual victories, no bypass, unfinished, unknown event or duplicate")
+		_expect(model.run_record.defeated[0].floor == 1 and model.run_record.defeated[1].floor == 2, "history sorted across streamed graph phases")
+		_expect(model.run_record.defeated[0].tooltip == "1층 - 달지", "tooltip uses ordinary hyphen and current boss name")
+		var snapshot: Dictionary = flow.export_persistable_snapshot()
+		_expect(not snapshot.is_empty(), "record is persistable at settlement boundary")
+		var restored := TowerAscentFlowOwner.new()
+		restored.set_record_store_path_for_tests(path)
+		_expect(restored.restore_snapshot(snapshot, Callable(), FakeOwner.new(), FakeRegistry.new()), "run record full flow restore")
+		_expect(restored.get_settlement_view_model().run_record == flow.get_settlement_view_model().run_record, "restored settlement retains record and defeated history")
+		var raw: Array = flow.get_settlement_state_snapshot().lost_build.defeated
+		for entry: Dictionary in raw:
+			for value: Variant in entry.values():
+				_expect(value is int or value is String, "saved defeated entries contain only strings and ints")
+		for locale: String in LanguageSettings.SUPPORTED_LANGUAGES:
+			LanguageSettings.set_test_locale_override(locale)
+			var localized: Dictionary = restored.get_settlement_view_model()
+			var name: String = preload("res://scripts/tower_ascent/tower_ascent_settlement_dashboard_model.gd").new()._boss_presentation("dalji", "stale").name
+			_expect(localized.run_record.defeated[0].display_name == name, "restored boss name follows locale " + locale)
+			for key in ["run_record", "new_record", "all_time_best_format", "record_tooltip_format"]:
+				_expect(TowerAscentSettlementLocalization.TEXT_BY_LOCALE[locale].has("tower_ascent.settlement." + key), "rev2 locale key " + locale + key)
+		LanguageSettings.set_test_locale_override("")
+		_cleanup(path)
+	var gauntlet_path := "user://run_record_gauntlet_%d.cfg" % Time.get_ticks_usec()
+	var gauntlet_flow := TowerAscentFlowOwner.new()
+	gauntlet_flow.set_record_store_path_for_tests(gauntlet_path)
+	gauntlet_flow.prepare_vertical_slice_combat(null, {"run_id": "record-gauntlet", "current_stage": 11, "map_seed": 81111})
+	gauntlet_flow.begin_vertical_slice(null, Callable())
+	gauntlet_flow._completed_nodes.clear()
+	_expect(bool(gauntlet_flow.call("_activate_graph_phase", 1)), "stream second map for gauntlet")
+	_expect(bool(gauntlet_flow.begin_floor_eleven_gauntlet().get("accepted", false)), "begin real four kings sequence")
+	gauntlet_flow._graph_all_phase_node_by_id["qa_floor10"] = {"id": "qa_floor10", "floor": 10, "boss_slot_id": "floor_10_shell_01"}
+	gauntlet_flow.call("_commit_node_resolution", "qa_floor10", "combat_victory", {})
+	gauntlet_flow._gauntlet_state.resolve_victory("king0")
+	gauntlet_flow._gauntlet_state.acknowledge_transition()
+	_expect(bool(gauntlet_flow.begin_run_settlement("defeat", 11, "gauntlet-defeat").accepted), "eleventh floor defeat settlement")
+	var partial: Dictionary = gauntlet_flow.get_settlement_view_model().run_record
+	print("RUN_RECORD_GAUNTLET %s" % JSON.stringify(partial))
+	_expect(partial.floor == 11 and partial.defeated.size() == 2, "floor10 plus defeated king only, not current/unfought kings")
+	_expect(partial.defeated[0].floor == 10 and partial.defeated[1].floor == 11, "gauntlet floor follows actual floor11 contract")
+	for index in range(1, 4):
+		gauntlet_flow._gauntlet_state.resolve_victory("king%d" % index)
+		if index < 3:
+			gauntlet_flow._gauntlet_state.acknowledge_transition()
+	var complete: Array = gauntlet_flow.call("_build_settlement_defeated")
+	_expect(complete.size() == 5, "completed gauntlet includes all four members including final index")
+	gauntlet_flow._graph_all_phase_node_by_id["qa_event_visit"] = {"id": "qa_event_visit", "floor": 2, "kind": "scripted_event"}
+	gauntlet_flow._scripted_event_node._visits_by_node_id["qa_event_visit"] = {"node_id": "qa_event_visit",
+		"combat": {"encounter_id": "sanjeok", "status": "resolved", "result": "victory"}}
+	_expect(gauntlet_flow.call("_build_settlement_defeated").size() == 5, "actual scripted victory ledger omits an event without its own map icon")
+	# Future authored event map identity: include it, retaining event display identity.
+	gauntlet_flow._graph_all_phase_node_by_id["qa_event_visit"]["boss_slot_id"] = "floor_01_dalji"
+	var with_event: Array = gauntlet_flow.call("_build_settlement_defeated")
+	_expect(with_event.size() == 6 and with_event[0].boss_id == "event:sanjeok" and with_event[0].icon_id == "dalji", "resolved scripted map icon uses event identity rather than reused battle identity")
+	gauntlet_flow._scripted_event_node._visits_by_node_id["qa_event_visit"].combat.status = "victory_pending"
+	_expect(gauntlet_flow.call("_build_settlement_defeated").size() == 5, "uncommitted scripted victory excluded")
+	_cleanup(gauntlet_path)
 
 
 func _verify_currency_summary_locales() -> void:

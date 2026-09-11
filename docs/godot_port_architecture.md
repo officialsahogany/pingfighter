@@ -30,6 +30,16 @@ clock. Flow renderer step 11 prewarms this owner; ending/restore prepares it and
 `update_selective` advances it. Draw delegates without loading or resolving
 catalogs. The existing confirmation and durable-discard owner remain unchanged.
 
+Rev2: ending progress captures actual combat victories (including completed
+gauntlet members and resolvable scripted-event map identities) into the existing
+settlement `lost_build.defeated` data. The dashboard's `run_record` reads the
+settlement floor; `best_record` remains a compatibility projection. The renderer
+uses prewarmed map icons and cached tooltip text, with the same layout rectangles
+for drawing and pointer hits. Record collection falls back to all-phase node
+lookups after a streamed graph switch; settlement resume reads the captured list.
+Record-icon touch sequences are consumed before the existing any-click confirm
+route, allowing a pressed tooltip. Other confirmation inputs retain their owner.
+
 ## M7 Viper physics projections (2026-09-11 candidate)
 
 `viper_skill_runtime.gd` owns observed revisions for the narrow jetpack-control

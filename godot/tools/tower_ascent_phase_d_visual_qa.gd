@@ -121,6 +121,8 @@ func _run() -> void:
 		{"name": "06_true_ending_settlement.png", "flow": _build_true_ending_flow()},
 		{"name": "07_zero_settlement.png", "flow": _build_defeat_settlement_flow(false)},
 		{"name": "08_static_settlement.png", "flow": _build_defeat_settlement_flow(), "static": true},
+		{"name": "09_record_hover.png", "flow": _build_defeat_settlement_flow(), "static": true, "hover": true},
+		{"name": "10_record_touch.png", "flow": _build_defeat_settlement_flow(), "static": true, "touch": true},
 	]
 	for fixture_variant in fixtures:
 		var fixture: Dictionary = fixture_variant
@@ -131,6 +133,18 @@ func _run() -> void:
 		if flow.get_phase_name() == "RUN_SETTLEMENT":
 			flow._renderer.get_settlement_renderer().set_static_hud_lod(bool(fixture.get("static", false)))
 			flow.update_selective(1.2)
+			if bool(fixture.get("hover", false)):
+				var mouse := InputEventMouseMotion.new()
+				mouse.position = flow._renderer.get_settlement_renderer().get_debug_state().layout.run_record_icon_0.get_center()
+				flow.handle_input(mouse)
+			if bool(fixture.get("touch", false)):
+				var touch := InputEventScreenTouch.new()
+				touch.position = flow._renderer.get_settlement_renderer().get_debug_state().layout.run_record_icon_0.get_center()
+				touch.pressed = true
+				flow.handle_input(touch)
+				if not flow.is_active():
+					_fail("record touch unexpectedly confirmed settlement")
+					return
 		if not await _capture(flow, str(fixture.get("name", "")), output_dir):
 			return
 	_cleanup_save_paths()
@@ -172,7 +186,7 @@ func _build_clear_settlement_flow() -> Object:
 func _build_defeat_settlement_flow(rich: bool = true) -> Object:
 	var path := _new_save_path("defeat")
 	var owner := CaptureOwner.new()
-	owner.current_stage = 4
+	owner.current_stage = 3
 	if rich:
 		var records := TowerAscentRecordStore.new()
 		records.set_save_path(path)
@@ -192,6 +206,7 @@ func _build_defeat_settlement_flow(rich: bool = true) -> Object:
 		return null
 	if rich:
 		DashboardFixture.seed_flow(flow)
+	DashboardFixture.seed_record_victories(flow, 2 if rich else 0)
 	if not flow.resolve_defeat(registry, owner, Callable(), Callable()):
 		return null
 	return flow
@@ -241,6 +256,8 @@ func _build_true_ending_flow() -> Object:
 			return null
 		if index < 3:
 			_confirm_flow(flow)
+	# The graph swap rebuilds lookup caches; insert historical fixtures afterwards.
+	DashboardFixture.seed_record_victories(flow, 8)
 	var ending: Dictionary = flow.begin_floor_twelve_true_ending("qa-true:floor12")
 	return flow if bool(ending.get("accepted", false)) else null
 
@@ -290,6 +307,15 @@ func _capture(flow: Object, output_name: String, output_dir: String) -> bool:
 		return false
 	print("[TowerAscentPhaseDVisualQA] %s" % output_path)
 	if flow.get_phase_name() == "RUN_SETTLEMENT":
+		var debug: Dictionary = flow._renderer.get_settlement_renderer().get_debug_state()
+		var expected_counts := {"04_defeat_settlement.png": 2, "06_true_ending_settlement.png": 12,
+			"07_zero_settlement.png": 0, "08_static_settlement.png": 2, "09_record_hover.png": 2, "10_record_touch.png": 2}
+		if expected_counts.has(output_name) and int(debug.draw.run_record_icon_count) != int(expected_counts[output_name]):
+			_fail("record capture icon count mismatch: %s" % output_name)
+			return false
+		if output_name in ["09_record_hover.png", "10_record_touch.png"] and str(debug.draw.tooltip.get("text", "")) != "1층 - 달지":
+			_fail("record capture missing hover tooltip")
+			return false
 		var saturation_sum := 0.0
 		for y in range(HEADER_VISIBILITY_ROI.position.y, HEADER_VISIBILITY_ROI.end.y):
 			for x in range(HEADER_VISIBILITY_ROI.position.x, HEADER_VISIBILITY_ROI.end.x):
@@ -300,7 +326,8 @@ func _capture(flow: Object, output_name: String, output_dir: String) -> bool:
 			_fail("header visibility receipt could not be written")
 			return false
 		metrics.store_string(JSON.stringify({"roi": [20, 30, 120, 90], "mean_hsv_saturation": mean_saturation,
-			"capture_sha256": FileAccess.get_sha256(output_path)}, "\t"))
+			"capture_sha256": FileAccess.get_sha256(output_path), "run_record": debug.model.run_record,
+			"icon_count": debug.draw.run_record_icon_count, "tooltip": debug.draw.tooltip}, "\t"))
 		metrics.close()
 		print("HEADER_VISIBILITY file=%s roi=20,30,120,90 mean_hsv_saturation=%.9f" % [output_name, mean_saturation])
 	get_root().remove_child(viewport)

@@ -138,7 +138,7 @@ func build_view_model() -> Dictionary:
 		),
 		"result_kind": result_kind,
 	}
-	model.merge(_dashboard.build(lost_build, persistent_income))
+	model.merge(_dashboard.build(lost_build, persistent_income, int(_state.get("floor", 0))))
 	_view_model_cache = model
 	return model.duplicate(true)
 
