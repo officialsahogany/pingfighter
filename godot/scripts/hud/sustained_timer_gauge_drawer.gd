@@ -110,7 +110,9 @@ static func draw(canvas: CanvasItem, row: int, ratio: float, icon: Variant,
 		while label_width > available_width and drawn_label.length() > 1:
 			drawn_label = drawn_label.left(drawn_label.length() - 2) + "…"
 			label_width = font.get_string_size(drawn_label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		canvas.draw_string(font, channel.position + Vector2(6.0, channel.size.y - 3.0),
+		# Hangul ink at size 10 spans ~9px above the baseline with almost no descender; a baseline
+		# at +9 pushed glyph tops onto the chrome's inner gold border. +10.5 centers the ink in the 12px channel.
+		canvas.draw_string(font, channel.position + Vector2(6.0, channel.size.y - 1.5),
 			drawn_label, HORIZONTAL_ALIGNMENT_LEFT, available_width, font_size, Color(1.0, 0.96, 0.85))
 		draw_ops += 1
 	if receipts_enabled:
