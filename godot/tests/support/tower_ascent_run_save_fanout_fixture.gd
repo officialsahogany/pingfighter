@@ -122,9 +122,9 @@ class Flow:
 	var reverse := ""
 	func _init() -> void:
 		_route_serve_runtime = RouteServe.new()
-	func export_snapshot() -> Dictionary:
+	func export_snapshot(sync_phases: bool = true, combat_graph: Dictionary = {}) -> Dictionary:
 		snapshot_exports += 1
-		return super.export_snapshot()
+		return super.export_snapshot(sync_phases, combat_graph)
 	func _request_run_autosave(changed: bool, result: Dictionary, source: Node = null) -> void:
 		var stack := get_stack()
 		var site := str(stack[1].get("function", "")) if stack.size() > 1 else ""
