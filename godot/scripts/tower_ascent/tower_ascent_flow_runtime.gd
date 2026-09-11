@@ -380,6 +380,7 @@ func handle_input(event: InputEvent) -> bool:
 		_handle_ending_choice_input(event)
 		return true
 	if _phase == PHASE_RUN_SETTLEMENT:
+		_renderer.handle_settlement_pointer(event)
 		if _is_confirm_event(event):
 			_confirm_run_settlement()
 		return true
@@ -432,6 +433,8 @@ func update_selective(delta: float, owner: Object = null) -> void:
 		return
 	if _phase == PHASE_ROUTE_AIM:
 		_update_route_serve(maxf(0.0, delta))
+	elif _phase == PHASE_RUN_SETTLEMENT:
+		_renderer.update_settlement(delta, get_settlement_view_model())
 	elif _phase == PHASE_MAP_TRANSITION:
 		_update_map_transition_with_floor_reveal(maxf(0.0, delta))
 	elif _phase == PHASE_NODE_MODAL:

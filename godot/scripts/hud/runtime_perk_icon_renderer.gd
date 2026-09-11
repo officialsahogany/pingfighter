@@ -16,7 +16,7 @@ func _init() -> void:
 		_circle_unit[index] = Vector2.from_angle(TAU * index / 48.0)
 
 
-func draw_icon_circular(canvas: CanvasItem, skill_id: String, rect: Rect2) -> bool:
+func draw_icon_circular(canvas: CanvasItem, skill_id: String, rect: Rect2, alpha: float = 1.0) -> bool:
 	# The boot source jobs populate this cache. A missing prewarm fails closed.
 	var source: Dictionary = _circular_skill_sources.get(_resolve_skill_icon_id(skill_id), {})
 	var texture: Texture2D = source.get("texture")
@@ -29,8 +29,14 @@ func draw_icon_circular(canvas: CanvasItem, skill_id: String, rect: Rect2) -> bo
 	for index in range(48):
 		_circle_points[index] = rect.get_center() + _circle_unit[index] * rect.size * 0.5
 		_circle_uvs[index] = (region.position + (_circle_unit[index] * 0.5 + Vector2.ONE * 0.5) * region.size) / texture_size
+	_circle_colors[0] = Color(1.0, 1.0, 1.0, alpha)
 	canvas.draw_polygon(_circle_points, _circle_colors, _circle_uvs, texture)
 	return true
+
+
+func prewarm_settlement_icon(skill_id: String) -> void:
+	# Loading-stage entry only. Reuse the source owner, including sheet regions.
+	_prewarm_circular_skill_source(skill_id)
 
 const ProjectResourceLoader := preload("res://scripts/resources/project_resource_loader.gd")
 const SkillOrbTextureNormalizer := preload("res://scripts/resources/skill_orb_texture_normalizer.gd")
@@ -835,16 +841,24 @@ func _run_prewarm_asset_job(job_value: Variant) -> bool:
 
 func _prewarm_circular_skill_source(skill_id: String) -> void:
 	var resolved := _resolve_skill_icon_id(skill_id)
-	if _circular_skill_sources.has(resolved) or not SKILL_ICON_PATHS.has(resolved):
+	if _circular_skill_sources.has(resolved):
 		return
-	var texture := _get_texture(str(SKILL_ICON_PATHS[resolved]))
+	var source: Dictionary = {}
+	if SKILL_ICON_PATHS.has(resolved):
+		# Preserve circular skill HUD identity even when an unlock alias has a
+		# different rectangular manual icon. Ordinary mugong use their source/atlas.
+		var skill_texture := _get_texture(str(SKILL_ICON_PATHS[resolved]))
+		if skill_texture != null:
+			source = {"texture": SkillOrbTextureNormalizer.normalize(resolved, skill_texture), "region": Rect2()}
+	else:
+		source = _get_icon_source(skill_id)
+	var texture: Texture2D = source.get("texture")
 	if texture == null:
 		return
-	texture = SkillOrbTextureNormalizer.normalize(resolved, texture)
 	var filtered := CanvasTexture.new()
 	filtered.diffuse_texture = texture
 	filtered.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_circular_skill_sources[resolved] = {"texture": filtered, "region": Rect2()}
+	_circular_skill_sources[resolved] = {"texture": filtered, "region": source.get("region", Rect2())}
 	_touch_texture(filtered)
 
 

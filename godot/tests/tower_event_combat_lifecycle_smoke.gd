@@ -165,6 +165,8 @@ func _verify_ember_event_restore() -> void:
 	for repeat in range(2):
 		_expect(loser.resolve_defeat(registry, owner, Callable(self, "_continued"), Callable(self, "_ember_exited")), "ember event defeat enters production settlement")
 	_expect(loser.get_phase_name() == "RUN_SETTLEMENT" and loser_run.get_chance_gems() == 3 and screen.calls == 0 and _continues == continues_before and _ember_exits == 0, "ember full flow bypasses continue without spending injected gems or exiting early")
+	var best: Dictionary = loser.get_settlement_view_model().best_record
+	_expect(best.boss_id == "event:" + FIXTURE_ID and best.boss_name == "fixture", "defeat_pending settlement keeps event display identity instead of reused podo boss")
 	var settled := _restore_ember_flow(loser.export_persistable_snapshot(), Callable(self, "_ember_exited"))
 	_expect(settled.get_phase_name() == "RUN_SETTLEMENT" and settled.get_run_state_snapshot().ember_current == 0, "ember RUN_SETTLEMENT restores zero life")
 	settled.call("_confirm_run_settlement")
@@ -345,7 +347,7 @@ func _verify_extension_contract() -> void:
 	for uid_path in ["res://scripts/tower_ascent/tower_ascent_event_combat_lifecycle.gd.uid", "res://tests/tower_event_combat_lifecycle_smoke.gd.uid"]:
 		var uid_text := FileAccess.get_file_as_string(uid_path).strip_edges()
 		_expect(ResourceUID.text_to_id(uid_text) > 0 and ResourceUID.id_to_text(ResourceUID.text_to_id(uid_text)) == uid_text, "new script UID must be canonical")
-	_expect(_snapshot_keys == 55, "SE-C top-level snapshot count must remain 55")
+	_expect(_snapshot_keys == 56, "SE-C 55 snapshot fields plus optional run_stats must remain 56")
 	_expect(Flow.REENTRY_PROGRESS_FIELDS.size() == 31, "SE-C reentry field count must remain 31")
 	var descriptor := _descriptor()
 	descriptor["id"] = "temporary_combat_descriptor"

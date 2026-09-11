@@ -1,5 +1,22 @@
 # Godot Port Architecture
 
+## Tower settlement dashboard (2026-09-12 candidate)
+
+The flow owns `tower_ascent_run_stats.gd` from construction. Battle preparation
+binds weak ball/skill listeners through `tower_ascent_run_stats_bindings.gd`;
+item success/refund paths only peek at the cached flow. Round resets retain the
+listeners, run resets detach them, and settlement closes collection. The optional
+`run_stats` payload joins the existing snapshot without changing codec types or
+the combat checkpoint's durable-base fingerprint. Earned gold/Muhon live in run
+economy; permanent best boss metadata lives in the existing record file.
+
+`tower_ascent_settlement_dashboard_model.gd` resolves held mugong and localized
+usage data before display. `tower_ascent_settlement_renderer.gd` owns the single
+panel layout, text caches, boot textures/fragments and independent animation
+clock. Flow renderer step 11 prewarms this owner; ending/restore prepares it and
+`update_selective` advances it. Draw delegates without loading or resolving
+catalogs. The existing confirmation and durable-discard owner remain unchanged.
+
 ## M7 Viper physics projections (2026-09-11 candidate)
 
 `viper_skill_runtime.gd` owns observed revisions for the narrow jetpack-control

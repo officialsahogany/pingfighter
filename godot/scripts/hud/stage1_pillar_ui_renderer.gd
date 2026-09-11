@@ -541,15 +541,19 @@ func _draw_muhon_hud(canvas: CanvasItem, game_offset: Vector2, game_size: Vector
 	canvas.draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color(1.0, 0.73, 0.34, 1.0))
 
 
-func _draw_gold_coin_icon(canvas: CanvasItem, center: Vector2, size: float, scale_factor: float) -> void:
+func draw_gold_coin_icon(canvas: CanvasItem, center: Vector2, size: float, scale_factor: float = 1.0, alpha: float = 1.0) -> void:
+	_draw_gold_coin_icon(canvas, center, size, scale_factor, alpha)
+
+
+func _draw_gold_coin_icon(canvas: CanvasItem, center: Vector2, size: float, scale_factor: float, alpha: float = 1.0) -> void:
 	# Clean flat coin: gold rim, gold face, one subtle inner edge ring and a
 	# single soft highlight. No drop shadow / busy crescent so it reads tidy at
 	# HUD scale.
 	var radius: float = max(4.0, size * 0.5)
-	canvas.draw_circle(center, radius, Color(0.78, 0.55, 0.14, 1.0))
-	canvas.draw_circle(center, max(1.0, radius - 1.8 * scale_factor), Color(1.0, 0.82, 0.26, 1.0))
-	canvas.draw_arc(center, max(1.0, radius - 3.0 * scale_factor), 0.0, TAU, 20, Color(0.80, 0.56, 0.16, 0.45), max(1.0, 1.0 * scale_factor), true)
-	canvas.draw_circle(center + Vector2(-radius * 0.26, -radius * 0.30), max(1.0, radius * 0.26), Color(1.0, 0.95, 0.66, 0.55))
+	canvas.draw_circle(center, radius, Color(0.78, 0.55, 0.14, alpha))
+	canvas.draw_circle(center, max(1.0, radius - 1.8 * scale_factor), Color(1.0, 0.82, 0.26, alpha))
+	canvas.draw_arc(center, max(1.0, radius - 3.0 * scale_factor), 0.0, TAU, 20, Color(0.80, 0.56, 0.16, 0.45 * alpha), max(1.0, 1.0 * scale_factor), true)
+	canvas.draw_circle(center + Vector2(-radius * 0.26, -radius * 0.30), max(1.0, radius * 0.26), Color(1.0, 0.95, 0.66, 0.55 * alpha))
 
 
 func _fit_top_bar_font(font: Font, text: String, base_size: int, max_width: float) -> int:

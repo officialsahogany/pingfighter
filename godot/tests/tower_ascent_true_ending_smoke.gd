@@ -81,6 +81,10 @@ func _verify_undefeated_true_ending(save_path: String) -> void:
 	if flow == null:
 		return
 	_expect(_complete_gauntlet(flow), "undefeated fixture should complete all four encounters")
+	var sequence: Array = flow.get_gauntlet_state_snapshot().sequence
+	var final_opponent: Dictionary = sequence.back()
+	var final_encounter: Dictionary = preload("res://scripts/tower_ascent/tower_ascent_boss_registry.gd").new().resolve_battle_encounter_for_node({
+		"boss_slot_id": final_opponent.slot_id, "standin": final_opponent.get("standin", {})})
 	var result: Dictionary = flow.begin_floor_twelve_true_ending(
 		"true-ending-medal:floor12",
 		Callable(self, "_record_finish")
@@ -91,6 +95,7 @@ func _verify_undefeated_true_ending(save_path: String) -> void:
 	_expect(bool(records.get("true_ending_cleared", false)), "true ending should persist immediately")
 	_expect(bool(records.get("undefeated_true_ending_medal", false)), "zero run defeats should award the medal")
 	_expect(int(records.get("highest_floor", 0)) == 12 and int(records.get("clear_count", 0)) == 2, "true ending should update floor and clear records once")
+	_expect(not str(final_encounter.get("boss_id", "")).is_empty() and records.get("highest_floor_boss_id") == final_encounter.boss_id, "completed gauntlet records final opponent rather than group placeholder")
 	var model: Dictionary = flow.get_settlement_view_model()
 	_expect(str(model.get("result_kind", "")) == "true_ending", "settlement should expose the true-ending variant")
 	_expect(str(model.get("title", "")) == "왕의 시련 완수", "true-ending title should be distinct")

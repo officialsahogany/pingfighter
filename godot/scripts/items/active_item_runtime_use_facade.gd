@@ -58,6 +58,9 @@ func restore_pending_throw_item_on_round_end(runtime: Object, owner: Object, reg
 		runtime.throw_controller
 	))
 	var detonated_count := 0
+	var restored_id := str(runtime.pending_throw_recovery.last_restored_item_id)
+	if not restored_id.is_empty():
+		_record_tower_use(registry, "refund_active_item_use", restored_id)
 	if runtime.throw_controller != null and runtime.throw_controller.has_method("detonate_placed_dynamites_on_round_end"):
 		detonated_count = int(runtime.throw_controller.detonate_placed_dynamites_on_round_end(owner, registry))
 	return restored_or_cancelled or detonated_count > 0
@@ -81,16 +84,25 @@ func is_dimension_gate_active(runtime: Object) -> bool:
 func apply_item_effect(runtime: Object, item_data: Dictionary, owner: Object, registry: Object) -> bool:
 	var item_name: String = _get_item_identity(item_data)
 	var effect_name: String = str(item_data.get("effect", item_name))
+	var applied := false
 	if item_name == "pandora_box" or effect_name == "pandora_box":
-		return activate_dimension_gate(runtime, registry)
+		applied = activate_dimension_gate(runtime, registry)
+	else:
+		applied = bool(runtime.effect_router.apply_item_effect(
+			item_data, owner, registry, runtime.effect_controller, runtime.throw_controller
+		))
+	if applied:
+		_record_tower_use(registry, "record_active_item_use", item_name)
+	return applied
 
-	return bool(runtime.effect_router.apply_item_effect(
-		item_data,
-		owner,
-		registry,
-		runtime.effect_controller,
-		runtime.throw_controller
-	))
+
+func _record_tower_use(registry: Object, method: String, item_id: String) -> void:
+	# Do not use the legacy helper's get_instance fallback for observational hooks.
+	if registry == null or not registry.has_method("get_cached_instance"):
+		return
+	var tower: Object = registry.get_cached_instance("tower_ascent_flow_owner")
+	if tower != null and tower.has_method(method):
+		tower.call(method, item_id)
 
 
 func backup_pending_throw_item(

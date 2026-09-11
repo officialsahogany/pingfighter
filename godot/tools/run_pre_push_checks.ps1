@@ -155,6 +155,8 @@ $focusedSmoke = @(
     "res://tests/tower_ascent_run_end_discard_smoke.gd",
     "res://tests/tower_ascent_resume_entry_polish_smoke.gd",
     "res://tests/tower_combat_checkpoint_smoke.gd",
+    "res://tests/tower_ascent_run_stats_smoke.gd",
+    "res://tests/tower_ascent_settlement_renderer_smoke.gd",
     "res://tests/tower_combat_capture_budget_smoke.gd",
     "res://tests/combat_capture_score_labels_smoke.gd",
     "res://tests/victory_highlight_promotion_budget_smoke.gd",

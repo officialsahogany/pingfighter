@@ -23,7 +23,8 @@ func get_run_state_snapshot() -> Dictionary:
 	return _run_state.export_economy()
 
 
-func configure_ember_battle(registry: Object) -> bool:
+func configure_ember_battle(registry: Object, owner: Object = null) -> bool:
+	bind_run_stats_battle(registry, owner)
 	if registry == null or not TowerAscentFeatureFlags.is_ember_rules_enabled() or not _run_state.has_started():
 		return false
 	var node: Dictionary = _get_node(_current_node_id)
@@ -50,6 +51,42 @@ func configure_ember_battle(registry: Object) -> bool:
 
 func get_ember_run_state() -> Object:
 	return _run_state
+
+
+func bind_run_stats_battle(registry: Object, owner: Object = null) -> void:
+	if not _run_state.has_started():
+		return
+	_run_stats_bindings.bind_battle(self, registry, owner if owner != null else _active_owner)
+	_build_state["stats_character_type"] = _run_stats_bindings.character_type
+
+
+func get_run_stats_snapshot() -> Dictionary:
+	return _run_stats.export_state()
+
+
+func record_player_ball_hit() -> void:
+	if _run_state.has_started() and not _run_stats_closed:
+		_run_stats.record_ball_hit()
+
+
+func record_active_item_use(item_id: String) -> void:
+	if _run_state.has_started() and not _run_stats_closed:
+		_run_stats.record_item_use(item_id)
+
+
+func refund_active_item_use(item_id: String) -> void:
+	if _run_state.has_started() and not _run_stats_closed:
+		_run_stats.refund_item_use(item_id)
+
+
+func record_chosik_use(skill_name: String) -> void:
+	if _run_state.has_started() and not _run_stats_closed:
+		_run_stats.record_chosik_use(skill_name)
+
+
+func refund_chosik_use(skill_name: String) -> void:
+	if _run_state.has_started() and not _run_stats_closed:
+		_run_stats.refund_chosik_use(skill_name)
 
 
 func collect_gold(amount: int) -> Dictionary:
@@ -1753,7 +1790,10 @@ func set_training_timing_roll_count_for_tests(value: int) -> void:
 	_training_timing_roll_count = maxi(0, value)
 
 func _capture_runtime_perk_build_state() -> void:
-	var runtime_state := _get_registry_instance(_active_registry, "runtime_perk_state")
+	var runtime_state: Object = (
+		_active_registry.get_cached_instance("runtime_perk_state")
+		if _active_registry != null and _active_registry.has_method("get_cached_instance") else null
+	)
 	if runtime_state == null or not runtime_state.has_method("build_unlock_save_snapshot"):
 		return
 	var snapshot_value: Variant = runtime_state.call("build_unlock_save_snapshot")

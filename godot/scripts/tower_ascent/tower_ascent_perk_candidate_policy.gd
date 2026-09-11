@@ -28,6 +28,23 @@ const RETIRED_FLAG_ON_MUGONG_IDS := {
 var _character_context: Object = RuntimePerkCharacterContext.new()
 
 
+static func is_mugong_kind(data: Dictionary, legacy_training: bool = false) -> bool:
+	var perk_id := str(data.get("id", data.get("perk_id", ""))).strip_edges()
+	if perk_id.is_empty() or str(data.get("rarity", "")).to_lower() == "mythic":
+		return false
+	if not str(data.get("unlocks_skill", "")).is_empty():
+		return false
+	if not legacy_training and (
+		RETIRED_FLAG_ON_MUGONG_IDS.has(perk_id)
+		or RuntimePerkCatalog.TRAINING_MIGRATED_PERK_IDS.has(perk_id)
+	):
+		return false
+	for flag in EXCLUDED_MUGONG_FLAGS:
+		if bool(data.get(flag, false)):
+			return false
+	return true
+
+
 func is_mugong_candidate(
 	data: Dictionary,
 	runtime_levels: Dictionary,
@@ -36,15 +53,9 @@ func is_mugong_candidate(
 	enforce_perk_slot_budget: bool = false
 ) -> bool:
 	var perk_id := str(data.get("id", data.get("perk_id", ""))).strip_edges()
-	if perk_id.is_empty() or str(data.get("rarity", "")).to_lower() == "mythic":
-		return false
-	if (
-		PerkConversionFlags.is_enabled()
-		and (
-			RETIRED_FLAG_ON_MUGONG_IDS.has(perk_id)
-			or RuntimePerkCatalog.TRAINING_MIGRATED_PERK_IDS.has(perk_id)
-		)
-	):
+	# Preserve the flag-OFF offer contract; owned settlement classification always
+	# excludes migrated training/retired IDs, even when reading a legacy snapshot.
+	if not is_mugong_kind(data, not PerkConversionFlags.is_enabled()):
 		return false
 	if not TowerAscentUnlockFilter.is_content_unlocked(
 		registry,
@@ -58,9 +69,6 @@ func is_mugong_candidate(
 		and _character_context.normalize_character_type(restriction) != character_type
 	):
 		return false
-	for excluded_flag in EXCLUDED_MUGONG_FLAGS:
-		if bool(data.get(excluded_flag, false)):
-			return false
 	var current_level := int(runtime_levels.get(perk_id, 0))
 	var max_level := maxi(1, int(data.get("max_level", 0)))
 	if current_level >= max_level:

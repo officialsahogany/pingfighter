@@ -1,5 +1,21 @@
 # Godot Module Ownership Ledger
 
+## Tower settlement dashboard (2026-09-12 candidate)
+
+- `tower_ascent_run_stats.gd`: flow-owned hit/use counters and optional typed
+  snapshot state. `tower_ascent_run_stats_bindings.gd` binds cached ball/character
+  owners at battle preparation; successful item effects use a cached flow peek.
+- `tower_ascent_run_state.gd`: cumulative earned gold/Muhon independent of balance.
+- `tower_ascent_settlement_dashboard_model.gd`: localized, serializable dashboard
+  data; latest held mugong, sorted usage and permanent best encounter metadata.
+- `tower_ascent_settlement_renderer.gd`: boot assets/fragments, one layout and
+  hit rectangle, text fit caches and presentation-only time. Flow renderer delegates;
+  flow runtime advances presentation and retains any-click confirmation.
+- `tower_ascent_record_store.gd`: optional best boss keys without a schema bump;
+  idempotency compares the original event semantics, allowing old payloads.
+- New run-stats and settlement-renderer smokes cover production hooks, negative
+  legs, snapshots and attached draw; the Phase-D QA tool owns Vulkan evidence.
+
 ## M7 Viper unchanged-state gates (2026-09-11 candidate)
 
 - `viper_skill_runtime.gd`: per-instance observed input revisions, narrow

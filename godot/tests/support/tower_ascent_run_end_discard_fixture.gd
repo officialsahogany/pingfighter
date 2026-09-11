@@ -245,6 +245,7 @@ func _write_kind(result_kind: String, label: String = "") -> void:
 	_expect(int(_service.get_status().accepted_requests) == requests_after, "duplicate confirmation admits no second delete")
 	_expect(_exits == exits_before, "confirmation never exits before durable barrier")
 	_expect(flow.get_settlement_state_snapshot().active, "settlement visible while delete pending")
+	_expect(flow.get_settlement_view_model().closing_line == Localization.text(Localization.KEY_DISCARD_PENDING), "dashboard footer shows pending durable discard")
 	_expect(str(pending.completion.get_status().state) == "superseded", "delete invalidates coalesced snapshot")
 	await _wait_clean()
 	await process_frame
@@ -329,6 +330,7 @@ func _verify_failure_and_timeout() -> void:
 		_expect(_exits == exits_before and flow.get_settlement_state_snapshot().active, label + " keeps settlement visible")
 		_expect(flow.get("_settlement_discard").failed and not flow.get("_settlement_discard").busy, label + " releases input for retry")
 		_expect(flow.get_settlement_view_model().prompt == Localization.text(Localization.KEY_DISCARD_FAILED), label + " shows failure rather than success")
+		_expect(flow.get_settlement_view_model().closing_line == Localization.text(Localization.KEY_DISCARD_FAILED), label + " dashboard footer replaces closing copy with retry failure")
 		if label == "failure":
 			_expect(bool(_load(label).found), "failed barrier leaves unread settlement recoverable")
 			_expect(not bool(_service.request_snapshot(flow.export_persistable_snapshot(), root.get_node("GameSelectionState").get_selection(), bundle.owner).accepted), "failed pending deletion blocks late saves")

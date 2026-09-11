@@ -15,6 +15,7 @@ const TowerAscentRecordStore := preload(
 )
 
 const GAME_SIZE := Vector2i(760, 750)
+const DashboardFixture := preload("res://tests/support/tower_settlement_dashboard_fixture.gd")
 const OUTPUT_DIR := "res://.godot/codex_captures/tower_ascent_phase_d"
 
 var _save_paths: Array[String] = []
@@ -110,6 +111,8 @@ func _run() -> void:
 		{"name": "04_defeat_settlement.png", "flow": _build_defeat_settlement_flow()},
 		{"name": "05_gauntlet_transition.png", "flow": _build_gauntlet_transition_flow()},
 		{"name": "06_true_ending_settlement.png", "flow": _build_true_ending_flow()},
+		{"name": "07_zero_settlement.png", "flow": _build_defeat_settlement_flow(false)},
+		{"name": "08_static_settlement.png", "flow": _build_defeat_settlement_flow(), "static": true},
 	]
 	for fixture_variant in fixtures:
 		var fixture: Dictionary = fixture_variant
@@ -117,12 +120,15 @@ func _run() -> void:
 		if flow == null or not flow.is_active():
 			_fail("visual fixture failed: %s" % str(fixture.get("name", "")))
 			return
+		if flow.get_phase_name() == "RUN_SETTLEMENT":
+			flow._renderer.get_settlement_renderer().set_static_hud_lod(bool(fixture.get("static", false)))
+			flow.update_selective(1.2)
 		if not await _capture(flow, str(fixture.get("name", "")), output_dir):
 			return
 	_cleanup_save_paths()
 	TowerAscentFeatureFlags.debug_clear_vertical_slice_override()
 	print("tower_ascent_phase_d_visual_qa: evidence=%s" % output_dir)
-	print("tower_ascent_phase_d_visual_qa: captures=6")
+	print("tower_ascent_phase_d_visual_qa: captures=%d" % fixtures.size())
 	print("tower_ascent_phase_d_visual_qa: ok")
 	quit(0)
 
@@ -149,15 +155,20 @@ func _build_clear_settlement_flow() -> Object:
 	var flow := _begin_flow(path, "qa-clear", 9)
 	if flow == null:
 		return null
+	DashboardFixture.seed_flow(flow)
 	flow.begin_floor_nine_resolution("qa-clear:floor09")
 	_confirm_flow(flow)
 	return flow
 
 
-func _build_defeat_settlement_flow() -> Object:
+func _build_defeat_settlement_flow(rich: bool = true) -> Object:
 	var path := _new_save_path("defeat")
 	var owner := CaptureOwner.new()
-	owner.current_stage = 8
+	owner.current_stage = 4
+	if rich:
+		var records := TowerAscentRecordStore.new()
+		records.set_save_path(path)
+		records.record_floor_reached(7, "qa-defeat:best", "akamu", "아카무 리고")
 	var flow := TowerAscentFlowOwner.new()
 	flow.set_record_store_path_for_tests(path)
 	var registry := CaptureRegistry.new()
@@ -171,6 +182,8 @@ func _build_defeat_settlement_flow() -> Object:
 		return null
 	if not flow.begin_vertical_slice(owner, Callable(), {"registry": registry}):
 		return null
+	if rich:
+		DashboardFixture.seed_flow(flow)
 	if not flow.resolve_defeat(registry, owner, Callable(), Callable()):
 		return null
 	return flow
@@ -179,7 +192,12 @@ func _build_defeat_settlement_flow() -> Object:
 func _build_gauntlet_transition_flow() -> Object:
 	var path := _new_save_path("gauntlet")
 	var flow := _begin_flow(path, "qa-gauntlet", 11)
-	if flow == null or not bool(flow.begin_floor_eleven_gauntlet().get("accepted", false)):
+	if flow == null:
+		return null
+	# The current map streams its second graph; floor 11 is not in phase 0.
+	if not bool(flow.call("_activate_graph_phase", 1)):
+		return null
+	if not bool(flow.begin_floor_eleven_gauntlet().get("accepted", false)):
 		return null
 	var victory: Dictionary = flow.resolve_gauntlet_victory(
 		Callable(),
@@ -196,8 +214,11 @@ func _build_true_ending_flow() -> Object:
 	var flow := _begin_flow(path, "qa-true", 9)
 	if flow == null:
 		return null
+	DashboardFixture.seed_flow(flow)
 	flow.begin_floor_nine_resolution("qa-true:floor09")
 	if not bool(flow.choose_ending_route("continue").get("accepted", false)):
+		return null
+	if not bool(flow.call("_activate_graph_phase", 1)):
 		return null
 	if not bool(flow.begin_floor_eleven_gauntlet().get("accepted", false)):
 		return null

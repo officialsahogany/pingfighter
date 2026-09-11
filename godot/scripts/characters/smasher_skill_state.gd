@@ -4,6 +4,16 @@ var cooldowns: Dictionary = {}
 var was_active: Dictionary = {}
 var activation_msec: Dictionary = {}
 var cooldown_pause_started_msec := -1
+var _use_listener := Callable()
+var _use_refund_listener := Callable()
+
+
+func set_use_listener(listener: Callable) -> void:
+	_use_listener = listener
+
+
+func set_use_refund_listener(listener: Callable) -> void:
+	_use_refund_listener = listener
 
 
 func reset() -> void:
@@ -23,6 +33,8 @@ func trigger_cooldown(skill_name: String, time_now: int, cooldown_seconds: float
 		"start_msec": time_now,
 		"cooldown_msec": int(max(0.0, cooldown_seconds) * 1000.0),
 	}
+	if _use_listener.is_valid():
+		_use_listener.call(skill_name)
 
 
 func trigger_configured_cooldown(skill_name: String, time_now: int, skill_config: Object) -> void:

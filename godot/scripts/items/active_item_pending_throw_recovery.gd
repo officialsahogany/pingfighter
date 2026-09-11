@@ -7,10 +7,12 @@ const ActiveItemThrowPolicy := preload("res://scripts/items/active_item_throw_po
 const BACKUP_MODAL_TIME_KEYS: Array[String] = ["last_item_use_msec"]
 
 var pending_throw_item_backup: Dictionary = {}
+var last_restored_item_id := ""
 
 
 func reset() -> void:
 	pending_throw_item_backup.clear()
+	last_restored_item_id = ""
 
 
 # 퍽 모달 동안 벽시계 앵커 동결. 던지기가 취소되면 이 백업의 쿨다운 앵커가 슬롯
@@ -27,6 +29,7 @@ func shift_runtime_perk_modal_time(pause_started_msec: int, resumed_msec: int) -
 
 
 func restore_on_round_end(owner: Object, registry: Object, slot_controller: Object, throw_controller: Object) -> bool:
+	last_restored_item_id = ""
 	var had_pending_windup: bool = _is_throw_windup_active(throw_controller)
 	if throw_controller != null and throw_controller.has_method("cancel_pending_throw_windups"):
 		throw_controller.cancel_pending_throw_windups()
@@ -47,6 +50,7 @@ func restore_on_round_end(owner: Object, registry: Object, slot_controller: Obje
 	restore_index = clampi(restore_index, 0, active_item_slots.size())
 	active_item_slots.insert(restore_index, restored_item)
 	owner.set("active_item_slots", active_item_slots)
+	last_restored_item_id = str(restored_item.get("name", restored_item.get("effect", "")))
 	_select_slot(registry, restore_index)
 	return true
 

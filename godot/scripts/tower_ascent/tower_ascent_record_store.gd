@@ -16,6 +16,8 @@ var last_save_summary := "not_saved"
 var _loaded := false
 var _load_blocked := false
 var _highest_floor := 0
+var _highest_floor_boss_id := ""
+var _highest_floor_boss_name := ""
 var _clear_count := 0
 var _fake_ending_cleared := false
 var _true_ending_cleared := false
@@ -50,6 +52,8 @@ func load() -> bool:
 		last_load_summary = "unsupported_schema_%d" % stored_version
 		return false
 	_highest_floor = maxi(0, int(config.get_value(RECORD_SECTION, "highest_floor", 0)))
+	_highest_floor_boss_id = str(config.get_value(RECORD_SECTION, "highest_floor_boss_id", ""))
+	_highest_floor_boss_name = str(config.get_value(RECORD_SECTION, "highest_floor_boss_name", ""))
 	_clear_count = maxi(0, int(config.get_value(RECORD_SECTION, "clear_count", 0)))
 	_fake_ending_cleared = bool(config.get_value(RECORD_SECTION, "fake_ending_cleared", false))
 	_true_ending_cleared = bool(config.get_value(RECORD_SECTION, "true_ending_cleared", false))
@@ -72,6 +76,8 @@ func save() -> bool:
 	var config := ConfigFile.new()
 	config.set_value(META_SECTION, "version", SAVE_SCHEMA_VERSION)
 	config.set_value(RECORD_SECTION, "highest_floor", _highest_floor)
+	config.set_value(RECORD_SECTION, "highest_floor_boss_id", _highest_floor_boss_id)
+	config.set_value(RECORD_SECTION, "highest_floor_boss_name", _highest_floor_boss_name)
 	config.set_value(RECORD_SECTION, "clear_count", _clear_count)
 	config.set_value(RECORD_SECTION, "fake_ending_cleared", _fake_ending_cleared)
 	config.set_value(RECORD_SECTION, "true_ending_cleared", _true_ending_cleared)
@@ -101,10 +107,12 @@ func clear() -> bool:
 	return result == OK
 
 
-func record_floor_reached(floor: int, event_id: String) -> Dictionary:
+func record_floor_reached(floor: int, event_id: String, boss_id: String = "", boss_display_name: String = "") -> Dictionary:
 	return _commit_event(event_id, {
 		"kind": "floor_reached",
 		"floor": maxi(0, floor),
+		"boss_id": boss_id.strip_edges(),
+		"boss_display_name": boss_display_name.strip_edges(),
 	})
 
 
@@ -140,6 +148,8 @@ func get_snapshot() -> Dictionary:
 	return {
 		"schema_version": SAVE_SCHEMA_VERSION,
 		"highest_floor": _highest_floor,
+		"highest_floor_boss_id": _highest_floor_boss_id,
+		"highest_floor_boss_name": _highest_floor_boss_name,
 		"clear_count": _clear_count,
 		"fake_ending_cleared": _fake_ending_cleared,
 		"true_ending_cleared": _true_ending_cleared,
@@ -163,7 +173,7 @@ func _commit_event(event_id: String, payload: Dictionary) -> Dictionary:
 		return _result(false, false, "invalid_floor", normalized_event_id)
 	var normalized_payload := payload.duplicate(true)
 	if _record_events.has(normalized_event_id):
-		if _record_events.get(normalized_event_id) != normalized_payload:
+		if not _same_event(_record_events.get(normalized_event_id), normalized_payload):
 			return _result(false, false, "event_id_conflict", normalized_event_id)
 		return _result(true, false, "already_committed", normalized_event_id)
 
@@ -177,7 +187,14 @@ func _commit_event(event_id: String, payload: Dictionary) -> Dictionary:
 
 
 func _apply_event(payload: Dictionary) -> void:
-	_highest_floor = maxi(_highest_floor, int(payload.get("floor", 0)))
+	var floor_number := int(payload.get("floor", 0))
+	if floor_number > _highest_floor:
+		_highest_floor = floor_number
+		_highest_floor_boss_id = str(payload.get("boss_id", ""))
+		_highest_floor_boss_name = str(payload.get("boss_display_name", ""))
+	elif floor_number == _highest_floor and _highest_floor_boss_name.is_empty():
+		_highest_floor_boss_id = str(payload.get("boss_id", _highest_floor_boss_id))
+		_highest_floor_boss_name = str(payload.get("boss_display_name", ""))
 	if str(payload.get("kind", "")) != "run_clear":
 		return
 	_clear_count += 1
@@ -193,6 +210,8 @@ func _apply_event(payload: Dictionary) -> void:
 func _capture_mutable_state() -> Dictionary:
 	return {
 		"highest_floor": _highest_floor,
+		"highest_floor_boss_id": _highest_floor_boss_id,
+		"highest_floor_boss_name": _highest_floor_boss_name,
 		"clear_count": _clear_count,
 		"fake_ending_cleared": _fake_ending_cleared,
 		"true_ending_cleared": _true_ending_cleared,
@@ -203,6 +222,8 @@ func _capture_mutable_state() -> Dictionary:
 
 func _restore_mutable_state(state: Dictionary) -> void:
 	_highest_floor = int(state.get("highest_floor", 0))
+	_highest_floor_boss_id = str(state.get("highest_floor_boss_id", ""))
+	_highest_floor_boss_name = str(state.get("highest_floor_boss_name", ""))
 	_clear_count = int(state.get("clear_count", 0))
 	_fake_ending_cleared = bool(state.get("fake_ending_cleared", false))
 	_true_ending_cleared = bool(state.get("true_ending_cleared", false))
@@ -213,6 +234,16 @@ func _restore_mutable_state(state: Dictionary) -> void:
 func _ensure_loaded() -> void:
 	if not _loaded:
 		self.load()
+
+
+func _same_event(stored: Variant, incoming: Dictionary) -> bool:
+	if not stored is Dictionary:
+		return false
+	# Optional presentation metadata did not exist in original schema-1 events.
+	for key in ["kind", "floor", "ending_kind", "undefeated"]:
+		if stored.get(key) != incoming.get(key):
+			return false
+	return true
 
 
 func _ensure_save_parent_dir() -> void:
@@ -229,6 +260,8 @@ func _reset_runtime_state() -> void:
 	_loaded = false
 	_load_blocked = false
 	_highest_floor = 0
+	_highest_floor_boss_id = ""
+	_highest_floor_boss_name = ""
 	_clear_count = 0
 	_fake_ending_cleared = false
 	_true_ending_cleared = false

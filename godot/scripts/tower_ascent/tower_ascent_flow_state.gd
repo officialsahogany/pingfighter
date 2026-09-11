@@ -186,6 +186,10 @@ var _reward_pick_history: Array[Dictionary] = []
 var _victory_margin_reward_history: Array[Dictionary] = []
 var _pending_rewards: Array[Dictionary] = []
 var _run_state: Object = TowerAscentRunState.new()
+var _run_stats := preload("res://scripts/tower_ascent/tower_ascent_run_stats.gd").new()
+var _run_stats_closed := false
+var _run_stats_bindings := preload("res://scripts/tower_ascent/tower_ascent_run_stats_bindings.gd").new()
+var _settlement_boss_registry := TowerAscentBossRegistry.new()
 var _resolution_transaction: Object = TowerAscentNodeResolutionTransaction.new()
 var _node_action_transaction: Object = TowerAscentNodeActionTransaction.new()
 var _defeat_resolver: Object = TowerAscentDefeatResolver.new()
@@ -428,6 +432,7 @@ func _reset_selector() -> void:
 	_aim_target_x = 220.0
 
 func _reset_runtime_state(preserve_static_assets: bool = false) -> void:
+	_run_stats_bindings.clear()
 	_release_scripted_event_currency_fx()
 	_tower_node_bgm_controller.reset(_tower_node_game_audio())
 	_route_serve_runtime.cancel()
@@ -451,6 +456,8 @@ func _reset_runtime_state(preserve_static_assets: bool = false) -> void:
 	_prepared_resolution_id = ""
 	_phase = PHASE_COMBAT
 	_run_state.reset()
+	_run_stats.reset()
+	_run_stats_closed = false
 	_header_subtitle = ""
 	_graph_phases.clear()
 	_active_graph_phase_index = 0

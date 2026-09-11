@@ -10,6 +10,7 @@ var _failures: Array[String] = []
 func _init() -> void:
 	var save_path := "user://tower_ascent_record_store_smoke_%d.cfg" % Time.get_ticks_usec()
 	_verify_missing_and_persistent_records(save_path)
+	_verify_boss_records(save_path)
 	_verify_corrupt_file_fail_safe(save_path)
 	_cleanup(save_path)
 	if _failures.is_empty():
@@ -60,6 +61,32 @@ func _verify_missing_and_persistent_records(save_path: String) -> void:
 	_expect(int(final_snapshot.get("clear_count", -1)) == 2, "clear count should include both run endings")
 	_expect(bool(final_snapshot.get("true_ending_cleared", false)), "true ending flag should persist")
 	_expect(bool(final_snapshot.get("undefeated_true_ending_medal", false)), "undefeated medal should persist")
+
+
+func _verify_boss_records(save_path: String) -> void:
+	_cleanup(save_path)
+	var old := ConfigFile.new()
+	old.set_value("meta", "version", 1)
+	old.set_value("records", "highest_floor", 5)
+	old.set_value("record_events", "old:floor", {"kind": "floor_reached", "floor": 5})
+	_expect(old.save(save_path) == OK, "legacy fixture")
+	var store := TowerAscentRecordStore.new()
+	store.set_save_path(save_path)
+	_expect(store.load(), "old record file loads without boss fields")
+	_expect(store.get_snapshot().highest_floor_boss_name == "", "old boss name defaults empty")
+	var repeat := store.record_floor_reached(5, "old:floor", "new_metadata", "새 이름")
+	_expect(repeat.reason == "already_committed", "legacy event metadata is not a conflict")
+	_expect(store.record_floor_reached(5, "fill:floor", "boss_a", "보스 가").accepted, "empty same-floor name filled")
+	store.record_floor_reached(4, "lower:floor", "boss_b", "보스 나")
+	store.record_floor_reached(5, "equal:floor", "boss_c", "보스 다")
+	_expect(store.get_snapshot().highest_floor_boss_name == "보스 가", "lower and equal floors retain original name")
+	store.record_floor_reached(7, "higher:floor", "boss_d", "보스 라")
+	var reloaded := TowerAscentRecordStore.new()
+	reloaded.set_save_path(save_path)
+	_expect(reloaded.load() and reloaded.get_snapshot().highest_floor_boss_id == "boss_d", "boss ID persists")
+	_expect(reloaded.get_snapshot().highest_floor_boss_name == "보스 라", "boss name persists after run end")
+	var conflict := reloaded.record_floor_reached(8, "higher:floor", "boss_d", "보스 라")
+	_expect(conflict.reason == "event_id_conflict", "semantic floor conflict still rejected")
 
 
 func _verify_corrupt_file_fail_safe(save_path: String) -> void:

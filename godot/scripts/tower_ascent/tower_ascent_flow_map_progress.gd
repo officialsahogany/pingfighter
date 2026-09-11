@@ -92,6 +92,7 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 	)
 	var existing_run_id: String = str(_run_state.get_run_id())
 	var existing_economy: Dictionary = _run_state.export_economy()
+	var existing_run_stats: Dictionary = _run_stats.export_state() if reuse_existing_run else {}
 	var existing_start_card: Dictionary = (
 		_run_state.get_start_card_result()
 		if reuse_existing_run
@@ -121,6 +122,7 @@ func prepare_vertical_slice_combat(owner: Object, context: Dictionary = {}) -> b
 		_last_prepare_status = {"accepted": false, "reason": "run_state_begin_failed"}
 		push_warning("[TowerAscent] prepare rejected: run_state_begin_failed")
 		return false
+	_run_stats.restore_state(existing_run_stats)
 	var current_stage := int(context.get("current_stage", _get_owner_int(owner, "current_stage", 1)))
 	_map_seed = requested_map_seed
 	_map_seed_available = true

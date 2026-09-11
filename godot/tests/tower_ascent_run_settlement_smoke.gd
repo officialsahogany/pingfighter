@@ -86,6 +86,7 @@ func _init() -> void:
 	var save_path := "user://tower_ascent_run_settlement_%d.cfg" % Time.get_ticks_usec()
 	_cleanup(save_path)
 	_verify_summary_assembly_contract()
+	_verify_dashboard_model()
 	_verify_currency_summary_locales()
 	_verify_zero_gem_defeat_routes_to_shared_settlement(save_path)
 	_cleanup(save_path)
@@ -97,6 +98,50 @@ func _init() -> void:
 	for failure in _failures:
 		push_error(failure)
 	quit(1)
+
+
+func _verify_dashboard_model() -> void:
+	var state := TowerAscentSettlementState.new()
+	var fixture := preload("res://tests/support/tower_settlement_dashboard_fixture.gd")
+	state.open("defeat", "overflow", 4, fixture.lost(7, 6, 9), fixture.income())
+	var overflow := state.build_view_model()
+	_expect(overflow.mugong.size() == 7 and overflow.item_uses.size() == 6 and overflow.chosik_uses.size() == 9, "overflow model retains every entry for bounded rendering")
+	state.reset()
+	var summary := TowerAscentSettlementState.build_lost_build_summary(
+		{"gold": 3, "muhon": 1, "gold_gained_total": 1957, "muhon_gained_total": 8},
+		{"mugong": ["dash_lightweight"], "stats_character_type": "smasher"}, {},
+		{"ball_hits": 128, "item_uses": [{"id": "speedboots", "count": 2}],
+		"chosik_uses": [{"id": "drive", "count": 6}, {"id": "recovery", "count": 0}]}
+	)
+	var income := TowerAscentSettlementState.build_persistent_income(
+		{"highest_floor": 7, "highest_floor_boss_name": "흑월검객", "undefeated_true_ending_medal": true},
+		[{"pet_id": "baekrin", "display_name": "백린"}])
+	state.open("defeat", "dashboard", 4, summary, income)
+	var model := state.build_view_model()
+	_expect(model.gold_gained == 1957 and model.muhon_gained == 8 and model.ball_hits == 128, "KPI uses earned totals and event counts")
+	_expect(model.mugong.size() == 1 and model.item_uses[0].count == 2 and model.chosik_uses.size() == 1, "icon rows include real use; zero forms hidden")
+	_expect(model.best_record.text == "7층 ~ 흑월검객" and model.undefeated_medal, "named permanent best and medal")
+	_expect(not str(model.codex_discovery_line).is_empty(), "only new discoveries have a line")
+	for key in ["summary_title", "closing_line", "confirm_label", "empty_items_text", "empty_chosik_text", "empty_mugong_text", "empty_record_text"]:
+		_expect(not str(model.get(key, "")).is_empty(), "dashboard string " + key)
+	var restored := TowerAscentSettlementState.new()
+	_expect(restored.restore_state(state.export_state()) and restored.build_view_model() == model, "settlement source data restores identical model")
+	for best_floor in [0, 7]:
+		state.reset()
+		state.open("standard_clear", "empty", 1, {}, TowerAscentSettlementState.build_persistent_income({"highest_floor": best_floor}, []))
+		var empty := state.build_view_model()
+		_expect(empty.mugong.is_empty() and empty.item_uses.is_empty() and empty.chosik_uses.is_empty(), "empty categories")
+		_expect(empty.best_record.text == ("" if best_floor == 0 else "7층"), "unnamed / zero best record")
+		_expect(empty.codex_discovery_line.is_empty() and not empty.undefeated_medal, "optional record decorations absent")
+	_expect(TowerAscentSettlementLocalization.get_missing_translation_locales().is_empty(), "all seven locale blocks complete")
+	state.reset()
+	state.open("defeat", "event-record", 1, {}, TowerAscentSettlementState.build_persistent_income(
+		{"highest_floor": 1, "highest_floor_boss_id": "event:sanjeok", "highest_floor_boss_name": "stale locale"}, []))
+	for locale in LanguageSettings.SUPPORTED_LANGUAGES:
+		LanguageSettings.set_test_locale_override(locale)
+		var expected: Dictionary = preload("res://scripts/tower_ascent/tower_event_encounter_catalog.gd").resolve("sanjeok")
+		_expect(state.build_view_model().best_record.boss_name == expected.display_name, "event identity resolves current locale without reused boss name: " + locale)
+	LanguageSettings.set_test_locale_override("")
 
 
 func _verify_currency_summary_locales() -> void:
@@ -192,12 +237,38 @@ func _verify_zero_gem_defeat_routes_to_shared_settlement(save_path: String) -> v
 	restored.set_record_store_path_for_tests(save_path)
 	_expect(restored.restore_snapshot(snapshot, Callable(self, "_record_exit"), restore_owner, restore_registry), "defeat settlement should restore after a crash")
 	_expect(restored.get_phase_name() == "RUN_SETTLEMENT", "restored settlement should remain open")
+	_expect(restored.get_settlement_view_model() == model, "full flow settlement resume retains dashboard")
+	var right_click := InputEventMouseButton.new()
+	right_click.button_index = MOUSE_BUTTON_RIGHT
+	right_click.pressed = true
+	restored.handle_input(right_click)
+	_expect(restored.is_active() and _exit_calls == 0, "non-confirm input does not close")
 	var confirm := InputEventKey.new()
 	confirm.pressed = true
 	confirm.keycode = KEY_SPACE
 	_expect(restored.handle_input(confirm), "settlement should consume confirm")
 	_expect(_exit_calls == 1 and not restored.is_active(), "settlement should invoke the exit callback once")
 	_expect(restore_registry.runtime.resume_calls == 1 and restore_registry.runtime.arm_calls == 1, "settlement close should restore modal lifecycle once")
+	var enter := InputEventKey.new()
+	enter.pressed = true
+	enter.keycode = KEY_ENTER
+	var keypad := InputEventKey.new()
+	keypad.pressed = true
+	keypad.keycode = KEY_KP_ENTER
+	var outside_click := InputEventMouseButton.new()
+	outside_click.pressed = true
+	outside_click.button_index = MOUSE_BUTTON_LEFT
+	outside_click.position = Vector2(1, 1)
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	touch.position = Vector2(1, 1)
+	for event: InputEvent in [enter, keypad, outside_click, touch]:
+		var next := TowerAscentFlowOwner.new()
+		next.set_record_store_path_for_tests(save_path)
+		_expect(next.restore_snapshot(snapshot, Callable(self, "_record_exit"), FakeOwner.new(), FakeRegistry.new()), "fresh first-frame confirmation fixture")
+		var calls_before := _exit_calls
+		next.handle_input(event)
+		_expect(not next.is_active() and _exit_calls == calls_before + 1, "Enter/keypad/any-left-click/touch confirm from first frame")
 
 
 func _record_exit() -> void:

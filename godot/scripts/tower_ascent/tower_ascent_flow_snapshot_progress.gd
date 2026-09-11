@@ -191,6 +191,8 @@ func _restore_snapshot_without_save(
 		return _reject_snapshot_restore(rollback, owner, registry)
 	_claimed_decoration_ids.assign(_string_array(snapshot.get("claimed_decoration_ids", [])))
 	_build_state = _dictionary_copy(snapshot.get("build_state", {}))
+	if not _run_stats.restore_state(snapshot.get("run_stats", {})):
+		return _reject_snapshot_restore(rollback, owner, registry)
 	_add_history_resolution_ids(_dictionary_array(_build_state.get("shop_sale_history", [])))
 	_guardian_state = _dictionary_copy(snapshot.get("guardian_state", {}))
 	_guardian_spring_node.restore_state(_guardian_state)
@@ -227,6 +229,7 @@ func _restore_snapshot_without_save(
 	if not _ending_state.restore_state(snapshot.get("ending_state", {})):
 		return _reject_snapshot_restore(rollback, owner, registry)
 	if snapshot_phase == PHASE_RUN_SETTLEMENT:
+		_run_stats_closed = true
 		var settlement_snapshot: Variant = snapshot.get("settlement_state", {})
 		if not _settlement_state.restore_state(settlement_snapshot):
 			return _reject_snapshot_restore(rollback, owner, registry)
@@ -427,6 +430,8 @@ func _activate_restored_snapshot(
 		_new_run_map_intro_active = true
 		_floor_reveal_state.begin_if_needed(maxi(1, int(_get_node(_current_node_id).get("floor", 1))), 0)
 	_start_tower_node_bgm(registry)
+	if _phase == PHASE_RUN_SETTLEMENT:
+		_renderer.prepare_settlement(get_settlement_view_model())
 	return true
 
 
@@ -588,6 +593,7 @@ func export_snapshot(sync_phases: bool = true, combat_graph: Dictionary = {}) ->
 		"fallen_monk_skill_config_snapshot": _fallen_monk_node.get_skill_config_snapshot(),
 		"claimed_decoration_ids": _claimed_decoration_ids.duplicate(),
 		"build_state": _build_state.duplicate(true),
+		"run_stats": _run_stats.export_state(),
 		"guardian_state": _guardian_state.duplicate(true),
 		"rest_state": _rest_node.export_state(),
 		"rest_history": _rest_node.get_history(),

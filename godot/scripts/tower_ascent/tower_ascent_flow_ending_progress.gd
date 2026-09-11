@@ -143,6 +143,7 @@ func get_settlement_view_model() -> Dictionary:
 	var prompt_key: String = _settlement_discard.prompt_key()
 	if not prompt_key.is_empty():
 		model["prompt"] = RunEndDiscard.Localization.text(prompt_key)
+		model["closing_line"] = model["prompt"]
 	return model
 
 func get_gauntlet_state_snapshot() -> Dictionary:
@@ -315,14 +316,24 @@ func begin_run_settlement(
 		return {"accepted": false, "reason": "feature_disabled"}
 	if not ensure_run_started(owner):
 		return {"accepted": false, "reason": "run_unavailable"}
+	if registry != null:
+		_active_registry = registry
+	_capture_runtime_perk_build_state()
+	_build_state["mugong"] = _settlement_state.build_held_mugong(
+		_build_state, _run_state.get_start_card_result(), _reward_pick_history
+	)
 	var lost_build := TowerAscentSettlementState.build_lost_build_summary(
 		_run_state.export_economy(),
 		_build_state,
-		_guardian_spring_node.export_state()
+		_guardian_spring_node.export_state(),
+		_run_stats.build_summary()
 	)
+	var encounter := _resolve_settlement_encounter(result_kind)
 	var floor_result: Dictionary = _record_store.record_floor_reached(
 		floor,
-		"%s:floor_reached" % resolution_id.strip_edges()
+		"%s:floor_reached" % resolution_id.strip_edges(),
+		str(encounter.get("boss_id", "")),
+		str(encounter.get("display_name", ""))
 	)
 	if not bool(floor_result.get("accepted", false)):
 		return floor_result
@@ -355,10 +366,33 @@ func begin_run_settlement(
 		_finish_callback = finish_callback
 	_active = true
 	_phase = PHASE_RUN_SETTLEMENT
+	_run_stats_closed = true
+	_run_stats_bindings.clear()
 	_node_modal_state.close()
+	_renderer.prepare_settlement(get_settlement_view_model())
 	_request_redraw(owner)
 	_request_run_autosave(save_before != [_settlement_state.export_state(), _phase], open_result)
 	return open_result
+
+
+func _resolve_settlement_encounter(result_kind: String) -> Dictionary:
+	# Event defeat is already defeat_pending here, after the in_combat boundary.
+	var combat := get_event_combat_state()
+	if not combat.is_empty():
+		var event: Dictionary = _scripted_event_node.resolve_encounter(str(combat.get("encounter_id", "")))
+		if not event.is_empty():
+			# Event display identity differs from the reused stage/variant boss.
+			event["boss_id"] = "event:" + str(event.encounter_id)
+			return event
+	var gauntlet: Dictionary = _gauntlet_state.export_state()
+	if _gauntlet_state.is_active() or (result_kind == TowerAscentSettlementState.RESULT_TRUE_ENDING and bool(gauntlet.get("completed", false))):
+		var opponent: Dictionary = _gauntlet_state.get_current_opponent()
+		if not opponent.is_empty():
+			return _settlement_boss_registry.resolve_battle_encounter_for_node({
+				"id": _current_node_id, "boss_slot_id": opponent.get("slot_id", ""),
+				"standin": opponent.get("standin", {})
+			})
+	return _settlement_boss_registry.resolve_battle_encounter_for_node(_get_node(_current_node_id))
 
 func choose_ending_route(choice: String) -> Dictionary:
 	return _run_save_action(Callable(self, "choose_ending_route_scoped").bind(choice)) as Dictionary

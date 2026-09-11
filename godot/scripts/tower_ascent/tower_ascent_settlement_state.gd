@@ -10,6 +10,9 @@ const RESULT_TRUE_ENDING := "true_ending"
 const VALID_RESULT_KINDS := [RESULT_STANDARD_CLEAR, RESULT_DEFEAT, RESULT_TRUE_ENDING]
 
 var _state: Dictionary = {}
+var _dashboard := preload("res://scripts/tower_ascent/tower_ascent_settlement_dashboard_model.gd").new()
+var _view_model_cache: Dictionary = {}
+var _view_model_locale := ""
 
 
 func _init() -> void:
@@ -17,6 +20,7 @@ func _init() -> void:
 
 
 func reset() -> void:
+	_view_model_cache.clear()
 	_state = {
 		"active": false,
 		"result_kind": "",
@@ -49,6 +53,7 @@ func open(
 		):
 			return _result(true, false, "already_committed")
 		return _result(false, false, "settlement_already_committed")
+	_view_model_cache.clear()
 	_state = {
 		"active": true,
 		"result_kind": normalized_kind,
@@ -105,12 +110,16 @@ func restore_state(value: Variant) -> bool:
 
 
 func build_view_model() -> Dictionary:
+	var locale := TowerAscentSettlementLocalization.LanguageSettings.get_language()
+	if not _view_model_cache.is_empty() and _view_model_locale == locale:
+		return _view_model_cache.duplicate(true)
+	_view_model_locale = locale
 	var result_kind := str(_state.get("result_kind", RESULT_DEFEAT))
 	var clear := result_kind == RESULT_STANDARD_CLEAR
 	var true_ending := result_kind == RESULT_TRUE_ENDING
 	var lost_build := _dictionary(_state.get("lost_build", {}))
 	var persistent_income := _dictionary(_state.get("persistent_income", {}))
-	return {
+	var model := {
 		"title": TowerAscentSettlementLocalization.text(_settlement_title_key(clear, true_ending)),
 		"body": TowerAscentSettlementLocalization.text(_settlement_body_key(clear, true_ending)),
 		"floor_text": TowerAscentSettlementLocalization.text(
@@ -129,12 +138,20 @@ func build_view_model() -> Dictionary:
 		),
 		"result_kind": result_kind,
 	}
+	model.merge(_dashboard.build(lost_build, persistent_income))
+	_view_model_cache = model
+	return model.duplicate(true)
+
+
+func build_held_mugong(build: Dictionary, start_card: Dictionary, history: Array) -> Array[String]:
+	return _dashboard.held_mugong(build, start_card, history)
 
 
 static func build_lost_build_summary(
 	run_economy: Dictionary,
 	build_state: Dictionary,
-	guardian_state: Dictionary
+	guardian_state: Dictionary,
+	run_stats_summary: Dictionary = {}
 ) -> Dictionary:
 	var rows: Array[String] = []
 	_append_count_row(rows, TowerAscentSettlementLocalization.KEY_MUGONG_COUNT, build_state.get("mugong", []))
@@ -168,6 +185,13 @@ static func build_lost_build_summary(
 		"active_item_count": _static_array(build_state.get("active_items", [])).size(),
 		"muhon": muhon,
 		"gold": gold,
+		"gold_gained": maxi(0, int(run_economy.get("gold_gained_total", 0))),
+		"muhon_gained": maxi(0, int(run_economy.get("muhon_gained_total", 0))),
+		"mugong": _static_array(build_state.get("mugong", [])),
+		"ball_hits": maxi(0, int(run_stats_summary.get("ball_hits", 0))),
+		"item_uses": _static_array(run_stats_summary.get("item_uses", [])),
+		"chosik_uses": _static_array(run_stats_summary.get("chosik_uses", [])),
+		"character_type": str(build_state.get("stats_character_type", "smasher")),
 	}
 
 
@@ -204,6 +228,8 @@ static func build_persistent_income(
 		"rows": rows,
 		"codex_new_discoveries": codex_discoveries.duplicate(true),
 		"record_snapshot": record_snapshot.duplicate(true),
+		"highest_floor_boss_id": str(record_snapshot.get("highest_floor_boss_id", "")),
+		"highest_floor_boss_name": str(record_snapshot.get("highest_floor_boss_name", "")),
 	}
 
 

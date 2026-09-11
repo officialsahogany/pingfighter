@@ -32,6 +32,11 @@ var current_display_colors: Array[Color] = [
 ]
 var current_glow_color := Color(60.0 / 255.0, 100.0 / 255.0, 180.0 / 255.0, 30.0 / 255.0)
 var palette: Object = BallIntensityPalette.new()
+var _player_contact_listener := Callable()
+
+
+func set_player_contact_listener(listener: Callable) -> void:
+	_player_contact_listener = listener
 
 
 func reset() -> void:
@@ -71,6 +76,8 @@ func register_contact(actor_id: String, side: String, tags: Dictionary = {}) -> 
 	last_hit_actor = normalized_actor
 	last_contact_tags = tags.duplicate(true)
 	rally_tier_advanced = get_rally_tier() > previous_tier
+	if normalized_side == "player" and _player_contact_listener.is_valid():
+		_player_contact_listener.call()
 
 
 func calculate(ball_velocity: Vector2) -> float:

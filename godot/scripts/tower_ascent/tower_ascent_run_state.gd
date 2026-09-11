@@ -28,6 +28,8 @@ const MAX_CHANCE_GEMS := 3
 var _run_id := ""
 var _gold := 0
 var _muhon := 0
+var _gold_gained_total := 0
+var _muhon_gained_total := 0
 var _chance_gems := 0
 var _prayer_count := 0
 var _prayer_locked := false
@@ -96,6 +98,8 @@ func reset() -> void:
 	_run_id = ""
 	_gold = 0
 	_muhon = 0
+	_gold_gained_total = 0
+	_muhon_gained_total = 0
 	_chance_gems = 0
 	_prayer_count = 0
 	_prayer_locked = false
@@ -225,6 +229,8 @@ func export_economy() -> Dictionary:
 		"ember_intro_seen": ember_intro_seen,
 		"gold": _gold,
 		"muhon": _muhon,
+		"gold_gained_total": _gold_gained_total,
+		"muhon_gained_total": _muhon_gained_total,
 		"chance_gems": _chance_gems,
 		"prayer_count": _prayer_count,
 		"prayer_locked": _prayer_locked,
@@ -233,6 +239,14 @@ func export_economy() -> Dictionary:
 
 func get_prayer_count() -> int:
 	return _prayer_count
+
+
+func get_gold_gained_total() -> int:
+	return _gold_gained_total
+
+
+func get_muhon_gained_total() -> int:
+	return _muhon_gained_total
 
 
 func is_guardian_prayer_locked() -> bool:
@@ -266,6 +280,8 @@ func apply_reward_bundle(reward_bundle: Dictionary) -> Dictionary:
 	}
 	_gold += int(applied.gold)
 	_muhon += int(applied.muhon)
+	_gold_gained_total += int(applied.gold)
+	_muhon_gained_total += int(applied.muhon)
 	_chance_gems = mini(MAX_CHANCE_GEMS, _chance_gems + int(applied.chance_gems))
 	return {
 		"applied": applied,
@@ -388,6 +404,8 @@ func _import_economy(economy: Dictionary) -> void:
 	restore_ember_state(economy)
 	_gold = maxi(0, int(economy.get("gold", 0)))
 	_muhon = maxi(0, int(economy.get("muhon", 0)))
+	_gold_gained_total = maxi(0, int(economy.get("gold_gained_total", 0)))
+	_muhon_gained_total = maxi(0, int(economy.get("muhon_gained_total", 0)))
 	_chance_gems = clampi(
 		0 if EmberFlags.is_ember_rules_enabled() else int(economy.get("chance_gems", DEFAULT_CHANCE_GEMS)),
 		0,

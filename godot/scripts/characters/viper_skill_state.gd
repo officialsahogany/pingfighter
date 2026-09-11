@@ -33,7 +33,9 @@ func restore_save_snapshot(snapshot: Dictionary) -> Dictionary:
 
 
 func refund_skill_cooldown(skill_name: String) -> void:
-	cooldowns.erase(skill_name)
+	# Only an unfinished, pre-hit cast is refunded by the round reset owner.
+	if cooldowns.erase(skill_name) and _use_refund_listener.is_valid():
+		_use_refund_listener.call(skill_name)
 
 
 func _restore_string_keyed_dictionary(value: Variant) -> Dictionary:

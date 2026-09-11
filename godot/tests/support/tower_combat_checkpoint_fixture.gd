@@ -217,6 +217,9 @@ func _write() -> void:
 	_expect(not gate.is_dirty(), "cancelled score has no queued capture")
 	_expect(int(_service.get_status().accepted_requests) == before, "cancelled score has no write request")
 	for point in range(3):
+		_flow.record_player_ball_hit()
+		_flow.record_active_item_use("speedboots")
+		_flow.record_chosik_use("drive")
 		_service.delay_msec = 200 if point == 2 else 0
 		_service.fail_next = point == 1
 		var score_started := Time.get_ticks_usec()
@@ -276,6 +279,9 @@ func _write() -> void:
 	if not bool(loaded.found) or not loaded.snapshot.has("combat_checkpoint"): return
 	_expect(loaded.snapshot.combat_checkpoint.score.boss == 3, "disk score is 0:3")
 	_expect(loaded.snapshot.combat_checkpoint.generation == loaded.generation, "writer binds actual envelope generation")
+	_expect(loaded.snapshot.combat_checkpoint.live_snapshot.run_stats.player_ball_hits == 3, "accepted score capture persists run hits")
+	_expect(loaded.snapshot.combat_checkpoint.live_snapshot.run_stats.active_item_uses.speedboots == 3, "accepted score capture persists item uses")
+	_expect(Checkpoint.validate(loaded.snapshot).is_empty(), "new live stats preserve durable base fingerprint")
 	_expect(not _has_absolute_history_clock(loaded.snapshot), "base and live economic histories carry no absolute process clock")
 	var manifest := ConfigFile.new()
 	manifest.set_value("writer", "pid", OS.get_process_id())
@@ -410,6 +416,7 @@ func _read() -> void:
 	retired_dice["revision"] = 9
 	for iteration in range(2):
 		_expect(_flow.prepare_resume_snapshot(snapshot, _owner, _registry), "production prepare checkpoint resume")
+		_expect(_flow.get_run_stats_snapshot() == checkpoint.live_snapshot.run_stats, "fresh process restores complete run stats")
 		if _reverse == "entry_max": return
 		_expect(_flow.activate_prepared_resume(Callable(self, "_route"), Callable(), Callable()), "production COMBAT activation dispatches encounter")
 		# Match loading resets scores/build before finalization; no score replay.

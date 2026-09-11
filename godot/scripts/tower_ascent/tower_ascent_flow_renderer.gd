@@ -307,6 +307,7 @@ var _route_collision_fx_renderer: Object = TowerAscentRouteCollisionFxRenderer.n
 var _ember_pickup_drawer: Script = null
 var _boot_asset_step := 0
 var _boot_assets_prewarmed := false
+var _settlement_renderer := preload("res://scripts/tower_ascent/tower_ascent_settlement_renderer.gd").new()
 
 
 func _init(prewarm_assets: bool = true) -> void:
@@ -352,12 +353,14 @@ func prewarm_boot_assets_step() -> bool:
 			phase_done = EmberPresentationTextureCache.prewarm_step()
 		10:
 			phase_done = prewarm_sanjeok_portrait_assets_step()
+		11:
+			phase_done = _settlement_renderer.prewarm_step()
 	if trace_start > 0:
 		FBootTrace.finish("boot.tower.renderer_step.%d" % phase, trace_start)
 	if not phase_done:
 		return false
 	_boot_asset_step += 1
-	_boot_assets_prewarmed = _boot_asset_step >= 11
+	_boot_assets_prewarmed = _boot_asset_step >= 12
 	return _boot_assets_prewarmed
 
 
@@ -9003,58 +9006,25 @@ func _draw_ending_choice(canvas: CanvasItem, flow: Object) -> void:
 	canvas.draw_string(font, Vector2(132.0, 548.0), str(model.get("prompt", "")), HORIZONTAL_ALIGNMENT_CENTER, 496.0, 14, CINNABAR_DARK)
 
 
-func _draw_run_settlement(canvas: CanvasItem, flow: Object) -> void:
-	var model: Dictionary = (
-		flow.get_settlement_view_model()
-		if flow.has_method("get_settlement_view_model")
-		else {}
-	)
-	canvas.draw_rect(Rect2(Vector2.ZERO, PLAYFIELD_SIZE), Color(0.018, 0.012, 0.01, 0.9), true)
-	var panel := Rect2(86.0, 76.0, 588.0, 598.0)
-	canvas.draw_rect(panel, Color("f2dfb7"), true)
-	canvas.draw_rect(panel, CINNABAR_DARK, false, 5.0)
-	canvas.draw_rect(panel.grow(-12.0), GOLD, false, 1.5)
-	var font := ThemeDB.fallback_font
-	var title := str(model.get("title", ""))
-	var title_size := _node_modal_fitted_font_size(font, title, 30, 508.0, 38.0)
-	canvas.draw_string(font, Vector2(126.0, 125.0), title, HORIZONTAL_ALIGNMENT_CENTER, 508.0, title_size, INK)
-	canvas.draw_string(font, Vector2(514.0, 150.0), str(model.get("floor_text", "")), HORIZONTAL_ALIGNMENT_RIGHT, 120.0, 15, CINNABAR_DARK)
-	canvas.draw_multiline_string(font, Vector2(116.0, 177.0), str(model.get("body", "")), HORIZONTAL_ALIGNMENT_CENTER, 528.0, 16, -1, INK_SOFT)
-	_draw_settlement_section(
-		canvas,
-		Rect2(116.0, 208.0, 528.0, 176.0),
-		str(model.get("lost_build_title", "")),
-		model.get("lost_build_rows", [])
-	)
-	_draw_settlement_section(
-		canvas,
-		Rect2(116.0, 402.0, 528.0, 176.0),
-		str(model.get("persistent_income_title", "")),
-		model.get("persistent_income_rows", [])
-	)
-	canvas.draw_string(font, Vector2(126.0, 632.0), str(model.get("prompt", "")), HORIZONTAL_ALIGNMENT_CENTER, 508.0, 15, CINNABAR_DARK)
+func prepare_settlement(model: Dictionary, restart: bool = true) -> void:
+	_settlement_renderer.prepare(model, restart)
 
 
-func _draw_settlement_section(
-	canvas: CanvasItem,
-	rect: Rect2,
-	title: String,
-	rows_value: Variant
-) -> void:
-	canvas.draw_rect(rect, Color(PAPER_DEEP, 0.42), true)
-	canvas.draw_rect(rect, GOLD, false, 1.5)
-	canvas.draw_string(ThemeDB.fallback_font, rect.position + Vector2(18.0, 30.0), title, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 18, INK)
-	var rows: Array = rows_value if rows_value is Array else []
-	for index in range(mini(rows.size(), 6)):
-		canvas.draw_string(
-			ThemeDB.fallback_font,
-			rect.position + Vector2(28.0, 60.0 + float(index) * 20.0),
-			"· %s" % str(rows[index]),
-			HORIZONTAL_ALIGNMENT_LEFT,
-			rect.size.x - 56.0,
-			13,
-			INK_SOFT
-		)
+func update_settlement(delta: float, model: Dictionary) -> void:
+	_settlement_renderer.prepare(model, false)
+	_settlement_renderer.update(delta)
+
+
+func handle_settlement_pointer(event: InputEvent) -> void:
+	_settlement_renderer.handle_pointer(event)
+
+
+func get_settlement_renderer() -> Object:
+	return _settlement_renderer
+
+
+func _draw_run_settlement(canvas: CanvasItem, _flow: Object) -> void:
+	_settlement_renderer.draw(canvas)
 
 
 func _draw_gauntlet_transition(canvas: CanvasItem, flow: Object) -> void:
