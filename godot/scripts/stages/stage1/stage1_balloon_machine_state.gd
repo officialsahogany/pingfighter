@@ -2,6 +2,11 @@ extends RefCounted
 
 const MIN_COOLDOWN_FRAMES := 1200.0
 const MAX_COOLDOWN_FRAMES := 2100.0
+# 스테이지 진입 첫 발사는 10~13초(600~780 프레임) 안에 문이 열리도록 짧은 초기 쿨다운을 쓴다
+# (사용자 요청 2026-09-12). 문 열림 1초 + 상승 대기 0.5초 + 상승 1.5초라 기계는 늦어도 ~16초에 완전히 올라온다.
+# 이후 재발사는 MIN/MAX_COOLDOWN_FRAMES(20~35초) 그대로.
+const INITIAL_MIN_COOLDOWN_FRAMES := 600.0
+const INITIAL_MAX_COOLDOWN_FRAMES := 780.0
 const DOOR_OPEN_TIME := 60.0
 const DOOR_OPEN_DELAY := 30.0
 const MACHINE_RISE_TIME := 90.0
@@ -40,7 +45,7 @@ var special_balloon_indices: Array[int] = []
 
 
 func _init() -> void:
-	set_next_cooldown()
+	set_initial_cooldown()
 
 
 func reset() -> void:
@@ -49,7 +54,7 @@ func reset() -> void:
 	timer_frames = 0.0
 	door_open_percent = 0.0
 	machine_scale = 0.0
-	set_next_cooldown()
+	set_initial_cooldown()
 
 
 func update(fps_scale: float, deps: Dictionary, host: Object) -> void:
@@ -151,6 +156,11 @@ func deactivate() -> void:
 
 func set_next_cooldown() -> void:
 	cooldown_timer = randf_range(MIN_COOLDOWN_FRAMES, MAX_COOLDOWN_FRAMES)
+
+
+func set_initial_cooldown() -> void:
+	# 생성·리셋(스테이지 진입) 전용. 전역 RNG 소비량은 set_next_cooldown 과 같은 1회.
+	cooldown_timer = randf_range(INITIAL_MIN_COOLDOWN_FRAMES, INITIAL_MAX_COOLDOWN_FRAMES)
 
 
 func _build_shuffled_indices(count: int) -> Array[int]:

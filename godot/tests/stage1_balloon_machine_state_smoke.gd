@@ -218,8 +218,17 @@ func _verify_reset_and_stage_exit_compatibility() -> void:
 	state.reset()
 	_expect(not state.active and state.phase == "idle", "reset should restore idle machine state")
 	_expect(is_zero_approx(state.timer_frames) and is_zero_approx(state.door_open_percent) and is_zero_approx(state.machine_scale), "reset should clear live phase presentation")
-	_expect(state.cooldown_timer >= Stage1BalloonMachineState.MIN_COOLDOWN_FRAMES, "reset should reroll the minimum cooldown")
-	_expect(state.cooldown_timer <= Stage1BalloonMachineState.MAX_COOLDOWN_FRAMES, "reset should reroll within the maximum cooldown")
+	_expect(state.cooldown_timer >= Stage1BalloonMachineState.INITIAL_MIN_COOLDOWN_FRAMES, "reset should reroll the short initial minimum cooldown")
+	_expect(state.cooldown_timer <= Stage1BalloonMachineState.INITIAL_MAX_COOLDOWN_FRAMES, "reset should reroll within the short initial maximum cooldown")
+	_expect(Stage1BalloonMachineState.INITIAL_MAX_COOLDOWN_FRAMES <= 15.0 * 60.0, "initial cooldown must open the door within 15 seconds of stage entry")
+	_expect(Stage1BalloonMachineState.INITIAL_MIN_COOLDOWN_FRAMES >= 10.0 * 60.0, "initial cooldown must not open the door before 10 seconds")
+	_expect(Stage1BalloonMachineState.INITIAL_MAX_COOLDOWN_FRAMES < Stage1BalloonMachineState.MIN_COOLDOWN_FRAMES, "initial cooldown range must sit strictly below the repeat cooldown range")
+	for sample in range(32):
+		var fresh := Stage1BalloonMachineState.new()
+		_expect(fresh.cooldown_timer >= Stage1BalloonMachineState.INITIAL_MIN_COOLDOWN_FRAMES and fresh.cooldown_timer <= Stage1BalloonMachineState.INITIAL_MAX_COOLDOWN_FRAMES, "construction should roll the short initial cooldown (sample %d)" % sample)
+		fresh.activate()
+		fresh.deactivate()
+		_expect(fresh.cooldown_timer >= Stage1BalloonMachineState.MIN_COOLDOWN_FRAMES and fresh.cooldown_timer <= Stage1BalloonMachineState.MAX_COOLDOWN_FRAMES, "deactivate should still reroll the long repeat cooldown (sample %d)" % sample)
 
 	var event := Stage1BalloonEvent.new()
 	event.active = true
