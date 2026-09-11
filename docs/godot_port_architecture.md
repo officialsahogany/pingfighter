@@ -1085,6 +1085,16 @@ shell, result bootstrap, and result-defer smokes.
 
 ### Battle result-texture prewarm boundary
 
+Boot warmup step 18 must complete `prewarm_round_result_textures_step` before
+deferring the settlement scene to the intro. The resource prewarm owner delegates
+the selected character/stage/boss-variant union of both scoring orders (including
+chance gems) to the existing keyed texture controller. A false result holds
+loading; initialization step 19 cannot overtake it. Intro and transition result
+prewarm reuse the completed key. BattlePerf (or
+`PINGFIGHTER_RESULT_TEXTURE_PREWARM_TRACE=1`) emits deferred
+`[ResultTexturePrewarm]` cache/CPU handoff receipts; OS cache and GPU residency are
+not inferred from a fast poll. See `docs/result_texture_p2_loading_prewarm.md`.
+
 `battle_result_texture_prewarm_controller.gd` owns the round-result texture
 job queue, one-or-more-frame deferred start, duplicate-path suppression,
 threaded request slot, status polling, completion handoff, and blocking drain

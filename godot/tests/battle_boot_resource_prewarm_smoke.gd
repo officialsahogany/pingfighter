@@ -236,6 +236,9 @@ class FakeGameAudio:
 
 
 class FakeBattleResources:
+	var result_texture_calls := 0
+	var result_texture_complete_after := 1
+	var result_texture_context: Dictionary = {}
 	var step_calls := 0
 	var load_all_calls := 0
 	var complete_after := 3
@@ -250,6 +253,11 @@ class FakeBattleResources:
 
 	func is_threaded_prewarm_in_flight() -> bool:
 		return threaded_in_flight
+
+	func prewarm_result_textures_before_first_score_step(character: String, stage: int, context: Dictionary) -> bool:
+		result_texture_calls += 1
+		result_texture_context = {"character": character, "stage": stage, "variant": context.get("stage1_boss_variant")}
+		return result_texture_calls >= result_texture_complete_after
 
 	func prewarm_transition_textures_step(context: Dictionary = {}) -> bool:
 		step_calls += 1
@@ -1549,12 +1557,20 @@ func _verify_boot_warmup_uses_staged_runtime_prewarm() -> void:
 
 func _verify_boot_warmup_result_step_uses_result_prewarm_signature() -> void:
 	_registry = FakeRegistry.new()
+	_registry.battle_resources.result_texture_complete_after = 3
 	var warmup := BattleBootWarmupController.new()
 	var owner := FakeOwner.new()
 	owner.selected_character_type = "soldier"
+	owner.stage1_boss_variant = "podo"
 	warmup.set("boot_warmup_step", 18)
+	for _i in range(2):
+		warmup.run_boot_warmup_step(owner, Callable(self, "_get_module"), Callable(), Callable())
+		_expect(int(warmup.get("boot_warmup_step")) == 18, "loading must hold while first-score texture handoff is incomplete")
+		_expect(_registry.result_screen.threaded_step_calls == 0, "texture barrier must not force settlement-scene preparation")
 	warmup.run_boot_warmup_step(owner, Callable(self, "_get_module"), Callable(), Callable())
-	_expect(int(warmup.get("boot_warmup_step")) == 19, "boot result warmup should hand off to intro without an extra loading frame")
+	_expect(int(warmup.get("boot_warmup_step")) == 19, "boot may hand off to intro after first-score textures complete")
+	_expect(_registry.battle_resources.result_texture_calls == 3, "boot must consume the staged texture owner until completion")
+	_expect(_registry.battle_resources.result_texture_context == {"character": "soldier", "stage": 1, "variant": "podo"}, "loading barrier must use the selected character and boss variant")
 	_expect(_registry.result_screen.threaded_step_calls == 0, "boot loading must not consume non-first-frame result assets serially")
 	var resource_prewarm: Object = _get_module("battle_boot_resource_prewarm_controller")
 	for _i in range(4):

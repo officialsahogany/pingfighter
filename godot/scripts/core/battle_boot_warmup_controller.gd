@@ -1144,6 +1144,11 @@ func _defer_stage_clear_result_resources_to_intro(
 	module_getter: Callable
 ) -> bool:
 	var resource_prewarm: Object = _get_resource_prewarm_controller(module_getter)
+	# Round-result sheets are first-score resources. Finish their texture handoff
+	# behind loading even when the much larger settlement scene is intro-deferred.
+	if resource_prewarm != null and resource_prewarm.has_method("prewarm_round_result_textures_step"):
+		if not bool(resource_prewarm.prewarm_round_result_textures_step(owner, module_getter)):
+			return false
 	if (
 		resource_prewarm != null
 		and resource_prewarm.has_method("is_intro_parallel_prewarm_enabled")

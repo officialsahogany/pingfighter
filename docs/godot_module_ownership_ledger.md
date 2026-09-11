@@ -8441,7 +8441,10 @@ This section is intentionally long; use search to find the nearest owner.
 - `scripts/resources/battle_result_texture_prewarm_controller.gd`
   Owns the round-result texture prewarm job queue, deferred-start frame count,
   duplicate-path suppression, threaded request/status/completion slot, and
-  replacement drain. Score-event handling therefore still yields the
+  replacement drain, plus opt-in cache-state and CPU handoff receipts.
+  Boot step 18 calls `battle_boot_resource_prewarm_controller.gd`'s
+  `prewarm_round_result_textures_step` before settlement-scene intro deferral;
+  incomplete texture work holds loading. Score-event handling still yields the
   configured frame before starting texture work, while `battle_resources.gd`
   supplies per-call spec/cache callbacks and retains no duplicated worker
   state.

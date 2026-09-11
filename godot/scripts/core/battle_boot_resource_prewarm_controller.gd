@@ -2205,7 +2205,16 @@ func prewarm_stage_clear_result_resources_step(module_getter: Callable, owner: O
 		sample_start = _perf_begin(perf_logger)
 		result_screen.prewarm_assets(owner)
 		_perf_end(perf_logger, "process.frame.stage_transition_loading.step.6.result_screen.full", sample_start)
-	sample_start = _perf_begin(perf_logger)
+	if not prewarm_round_result_textures_step(owner, module_getter):
+		return false
+	battle_stage_clear_result_prewarmed = true
+	battle_stage_clear_result_prewarmed_for = result_prewarm_key
+	return true
+
+
+func prewarm_round_result_textures_step(owner: Object, module_getter: Callable) -> bool:
+	var perf_logger: Object = _get_module(module_getter, "battle_perf_logger")
+	var sample_start := _perf_begin(perf_logger)
 	var resources: Object = _get_module(module_getter, "battle_resources")
 	_perf_end(perf_logger, "process.frame.stage_transition_loading.step.6.battle_resources.resolve", sample_start)
 	if resources != null and resources.has_method("prewarm_result_textures_before_first_score_step"):
@@ -2218,8 +2227,6 @@ func prewarm_stage_clear_result_resources_step(module_getter: Callable, owner: O
 		_perf_end(perf_logger, "process.frame.stage_transition_loading.step.6.result_textures", sample_start)
 		if not textures_done:
 			return false
-	battle_stage_clear_result_prewarmed = true
-	battle_stage_clear_result_prewarmed_for = result_prewarm_key
 	return true
 
 
