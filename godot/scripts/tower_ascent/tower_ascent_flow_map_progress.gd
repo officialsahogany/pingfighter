@@ -462,6 +462,22 @@ func peek_active_graph_phase() -> Dictionary:
 func get_map_render_revision() -> int:
 	return _map_render_revision
 
+
+func get_combat_graph_revision() -> Vector2i:
+	return Vector2i(_map_render_revision, _graph_sync_revision)
+
+
+func get_combat_graph_view() -> Dictionary:
+	# Borrowed only while the scoreboard holds the validated combat boundary.
+	# The gate copies this view with a budget before caching or publishing it.
+	var phases := _graph_phases.duplicate(false)
+	if _active_graph_phase_index >= 0 and _active_graph_phase_index < phases.size():
+		var phase: Dictionary = phases[_active_graph_phase_index].duplicate(false)
+		phase["nodes"] = _graph_nodes
+		phase["edges"] = _graph_edges
+		phases[_active_graph_phase_index] = phase
+	return {"phases": phases}
+
 func get_locked_phase_hints() -> Array:
 	return get_active_graph_phase().get("locked_phase_hints", [])
 
@@ -1152,6 +1168,7 @@ func _route_target_display_label(node: Dictionary) -> String:
 	return str(node.get("label", "행로"))
 
 func _sync_run_state_phases() -> void:
+	_graph_sync_revision += 1
 	if _graph_nodes.is_empty():
 		return
 	if _graph_phases.is_empty() or _active_graph_phase_index >= _graph_phases.size():

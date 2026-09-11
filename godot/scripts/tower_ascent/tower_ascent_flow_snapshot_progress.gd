@@ -559,16 +559,16 @@ func _convert_unresolved_snapshot_gatekeeper_to_npc(node: Dictionary) -> Diction
 	converted["boss_assignment_state"] = "snapshot_gatekeeper_npc_fallback"
 	return converted
 
-func export_snapshot(sync_phases: bool = true) -> Dictionary:
-	# Combat capture synchronizes the unchanged graph in the preceding wait
-	# frame and validates run/node/stage/score identity again before passing false.
+func export_snapshot(sync_phases: bool = true, combat_graph: Dictionary = {}) -> Dictionary:
+	# Combat capture supplies its budgeted graph image and revalidates the
+	# scoreboard boundary and graph revision before each subsequent stage.
 	# Active items remain owner-owned during the run. Refresh their versioned
 	# Tower projection on every export so a later stable save cannot replay the
 	# older campfire transaction image over unrelated inventory changes.
 	_capture_active_item_build_state()
 	if sync_phases: _sync_run_state_phases()
 	_guardian_state = _guardian_spring_node.export_state()
-	var snapshot: Dictionary = _run_state.export_snapshot_fields()
+	var snapshot: Dictionary = _run_state.export_snapshot_fields(combat_graph)
 	snapshot.merge({
 		"map_generator_version": MAP_GENERATOR_VERSION,
 		"map_graph_storage": MAP_GRAPH_STORAGE_FULL,

@@ -230,6 +230,7 @@ var _map_ambient_drift_sec := 0.0
 var _new_run_map_pending := false
 var _new_run_map_intro_active := false
 var _map_render_revision := 0
+var _graph_sync_revision := 0
 var _finish_callback := Callable()
 # The enabled Tower boot stage owns renderer readiness while loading.
 var _renderer: Object = TowerAscentFlowRenderer.new(

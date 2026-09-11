@@ -138,11 +138,11 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	)
 
 
-func export_snapshot_fields() -> Dictionary:
+func export_snapshot_fields(combat_graph: Dictionary = {}) -> Dictionary:
 	return {
 		"schema_version": SNAPSHOT_SCHEMA_VERSION,
 		"run_id": _run_id,
-		"map_graph": {"phases": _phases.duplicate(true)},
+		"map_graph": {"phases": _phases.duplicate(true)} if combat_graph.is_empty() else combat_graph,
 		"run_state": export_economy(),
 		"run_progress": {
 			"active_phase_index": _active_phase_index,

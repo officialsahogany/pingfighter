@@ -132,9 +132,20 @@ static func resolve(path: String, owner: Object, registry: Object) -> Object:
 	return target
 
 
-static func capture(owner: Object, registry: Object, stage: int, character: String) -> Dictionary:
+static func begin_capture(owner: Object, registry: Object, stage: int, character: String) -> Dictionary:
 	var fields := schema(stage, character)
 	if fields.is_empty() or owner == null or registry == null: return {}
+	return {"owner": owner, "registry": registry, "fields": fields, "paths": fields.keys(),
+		"index": -1, "field_index": 0, "result": {"version": VERSION, "stage": stage, "character": character, "state": {}}, "failed": false}
+
+
+static func capture(owner: Object, registry: Object, stage: int, character: String) -> Dictionary:
+	var cursor := begin_capture(owner, registry, stage, character)
+	advance_capture(cursor, 9223372036854775807)
+	return {} if cursor.is_empty() or cursor.failed else cursor.result
+
+
+static func _capture_guardian(registry: Object) -> Dictionary:
 	var guardian: Object = registry.get_cached_instance("lingpet_egg_runtime")
 	if guardian == null: return {}
 	var guardian_image: Dictionary = guardian.build_tower_spring_replace_rollback_snapshot()
@@ -144,27 +155,46 @@ static func capture(owner: Object, registry: Object, stage: int, character: Stri
 	var pet_id := str(guardian.get("_pet_id"))
 	if not pet_id.is_empty():
 		guardian_image.companion_skill_persistence.state_by_pet_id[pet_id] = persistence.build_persistent_snapshot(guardian.get("_companion_skill_states"), _guardian_skill_ids(guardian))
-	var result := {"version": VERSION, "stage": stage, "character": character, "state": {},
-		"guardian": _copy_data(guardian_image)}
-	for path: String in fields:
-		var target := resolve(path, owner, registry)
+	return _copy_data(guardian_image)
+
+
+static func advance_capture(cursor: Dictionary, deadline_usec: int) -> bool:
+	if cursor.is_empty() or cursor.failed: return true
+	if int(cursor.index) < 0:
+		cursor.result["guardian"] = _capture_guardian(cursor.registry)
+		cursor.index = 0
+		if cursor.result.guardian.is_empty():
+			cursor.failed = true
+			return true
+		if Time.get_ticks_usec() >= deadline_usec: return false
+	while int(cursor.index) < cursor.paths.size():
+		var path: String = cursor.paths[cursor.index]
+		var target := resolve(path, cursor.owner, cursor.registry)
 		if target == null:
 			print("TOWER_COMBAT_INCOMPLETE owner=%s" % path)
-			return {} # Missing required owner is never a complete save.
-		var saved := {}
-		for field: String in str(fields[path]).split(" "):
+			cursor.failed = true
+			return true
+		if not cursor.result.state.has(path): cursor.result.state[path] = {}
+		var saved: Dictionary = cursor.result.state[path]
+		var fields := str(cursor.fields[path]).split(" ")
+		while int(cursor.field_index) < fields.size():
+			var field: String = fields[cursor.field_index]
 			var value: Variant = target.get(field)
 			if value == null:
 				print("TOWER_COMBAT_INCOMPLETE field=%s.%s" % [path, field])
-				return {}
+				cursor.failed = true
+				return true
 			if value is RandomNumberGenerator:
 				saved[field] = {"rng_seed": value.seed, "rng_state": value.state}
 			elif field == "cooldowns":
-				saved[field] = _capture_cooldowns(target, registry.get_cached_instance(path.replace("_skill_state", "_skill_config")))
+				saved[field] = _capture_cooldowns(target, cursor.registry.get_cached_instance(path.replace("_skill_state", "_skill_config")))
 			else:
 				saved[field] = _copy_data(value)
-		result.state[path] = saved
-	return result
+			cursor.field_index += 1
+			if Time.get_ticks_usec() >= deadline_usec: return false
+		cursor.index += 1
+		cursor.field_index = 0
+	return true
 
 
 static func validate(data: Dictionary) -> bool:

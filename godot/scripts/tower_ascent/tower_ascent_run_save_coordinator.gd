@@ -114,6 +114,17 @@ func get_durable_combat_base() -> Dictionary:
 		"generation": int(_durable_snapshot.get("combat_checkpoint", {}).get("base_generation", _generation))}
 
 
+func begin_durable_combat_base_capture() -> Dictionary:
+	# Durable base fields are immutable after publication. The only in-place
+	# writer binding is combat_checkpoint.generation, excluded from this view.
+	var base := _durable_snapshot.duplicate(false)
+	base.erase("combat_checkpoint")
+	var image := CaptureBudget.new()
+	image.begin(base)
+	return {"image": image, "run_id": str(base.get("run_id", "")),
+		"generation": int(_durable_snapshot.get("combat_checkpoint", {}).get("base_generation", _generation))}
+
+
 func adopt_loaded_snapshot(snapshot: Dictionary, generation: int) -> bool:
 	if is_dirty() or generation < 1: return false
 	_durable_snapshot = snapshot.duplicate(true)

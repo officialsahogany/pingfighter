@@ -223,6 +223,7 @@ func _write() -> void:
 		var coordinator_before := int(_service.main_usec)
 		var requests_before: int = _service.get_status().accepted_requests
 		var retries_before: int = _service.dirty_retry_events
+		var graph_captures_before: int = gate.get("_graph_capture_count")
 		ScoreEvents.new().handle_score_event("boss", _deps, {})
 		var main_usec := Time.get_ticks_usec() - score_started
 		_expect(_service.get_status().accepted_requests == requests_before and gate.get("_capture_required"), "score edge records scalars without export or admission")
@@ -246,6 +247,8 @@ func _write() -> void:
 			print("S5_CAPTURE_PROFILE point=%d samples=%s" % [point, JSON.stringify(_deps.perf_logger.get("samples"))])
 		_expect(_service.get_status().accepted_requests == requests_before + 1, "budgeted capture admits exactly one real snapshot point=%d before=%d after=%d reason=%s" % [point, requests_before, int(_service.get_status().accepted_requests), gate.failure_reason])
 		_expect(_deps.score_state.boss_score == point + 1, "accepted production score increment")
+		if point > 0:
+			_expect(int(gate.get("_graph_capture_count")) == graph_captures_before, "unchanged graph revision skips recapture across accepted scores")
 		if point == 2 and _reverse == "durable": gate.get("_receipt").update("durable")
 		if point > 0:
 			_expect(_deps.scoreboard_state.update_scoreboard(100.0) == Scoreboard.UPDATE_NONE, "admission cannot open next serve before durable")
@@ -323,18 +326,25 @@ func _verify_capture_lifetime() -> void:
 	var stage: int = _owner.current_stage
 	var player: int = _deps.score_state.player_score
 	var boss: int = _deps.score_state.boss_score
-	for boundary: String in ["node", "stage", "score", "reset"]:
+	var boundary_steps := {"node": 2, "stage": 3, "score": 4, "graph": 5, "scoreboard": 6, "run": 7, "reset": 8}
+	var run_id: String = _flow.get_ember_run_state().get_run_id()
+	for boundary: String in boundary_steps:
 		gate.begin_entry(_encounter)
+		_deps.scoreboard_state.active = true # Model the production score-wait prerequisite.
 		var before: int = _service.get_status().accepted_requests
 		_expect(gate.accepted_score(_flow, _owner, _registry), "live capture queued before " + boundary)
 		_expect(gate.filter_result(1) == 0, "queued capture cannot reuse preceding durable receipt")
-		await process_frame
-		await process_frame
-		_service.poll()
-		_expect(_service.get_status().capture_pending and int(gate.get("_capture_step")) > 0, "partial capture exists before invalidating " + boundary)
+		for frame in range(180):
+			await process_frame
+			_service.poll()
+			if int(gate.get("_capture_step")) >= int(boundary_steps[boundary]): break
+		_expect(_service.get_status().capture_pending and int(gate.get("_capture_step")) == int(boundary_steps[boundary]), "partial capture exists at selected stage before invalidating " + boundary)
 		if boundary == "node": _flow.set("_current_node_id", node_id + "_changed")
 		elif boundary == "stage": _owner.current_stage = stage + 1
 		elif boundary == "score": _deps.score_state.force_score(player, boss + 1)
+		elif boundary == "graph": _flow.set("_graph_sync_revision", int(_flow.get("_graph_sync_revision")) + 1)
+		elif boundary == "scoreboard": _deps.scoreboard_state.active = false
+		elif boundary == "run": _flow.get_ember_run_state().set("_run_id", run_id + "_changed")
 		else: gate.detach_scene()
 		await process_frame
 		await process_frame
@@ -345,6 +355,8 @@ func _verify_capture_lifetime() -> void:
 		_flow.set("_current_node_id", node_id)
 		_owner.current_stage = stage
 		_deps.score_state.force_score(player, boss)
+		_deps.scoreboard_state.active = true
+		_flow.get_ember_run_state().set("_run_id", run_id)
 
 	gate.begin_entry(_encounter)
 	_expect(gate.accepted_score(_flow, _owner, _registry), "real live capture queued before immediate shutdown")

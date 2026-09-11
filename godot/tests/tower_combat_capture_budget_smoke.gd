@@ -1,6 +1,8 @@
 extends SceneTree
 
 const Budget := preload("res://scripts/tower_ascent/tower_combat_capture_budget.gd")
+const Fingerprint := preload("res://scripts/tower_ascent/tower_combat_fingerprint_budget.gd")
+const Checkpoint := preload("res://scripts/tower_ascent/tower_combat_checkpoint.gd")
 var _checks := 0
 var _failures: Array[String] = []
 
@@ -18,6 +20,14 @@ func _run() -> void:
 	var typed: Array[Dictionary] = [{"value": [1, 2, {"flag": true}]}]
 	var source := {"nested": typed, "packed": PackedInt32Array([1, 2]), "position": Vector2(3, 4)}
 	var expected := source.duplicate(true)
+	var typed_dict: Dictionary[String, int] = {"one": 1, "two": 2}
+	for base: Dictionary in [{}, source, {"typed": typed_dict, "nested": [null, -4, 5.25, true, "한글", Vector2(1, 2)], "combat_checkpoint": {"ignored": 1}}]:
+		var fingerprint := Fingerprint.new()
+		fingerprint.begin(base)
+		var hash_steps := 0
+		while not fingerprint.advance(0): hash_steps += 1
+		_expect(not fingerprint.failed and fingerprint.digest == Checkpoint.fingerprint(base), "budget fingerprint matches v1 native bytes including typed containers")
+		_expect(hash_steps > 0, "fingerprint yields at an expired deadline")
 	var cursor := Budget.new()
 	cursor.begin(source)
 	_expect(cursor.take_snapshot().is_empty(), "partial image cannot be admitted")
@@ -55,6 +65,11 @@ func _run() -> void:
 		worst_usec = maxi(worst_usec, Time.get_ticks_usec() - started)
 		slices += 1
 	_expect(slices > 1 and cursor.take_snapshot() == large, "large image spreads across budgeted slices without dropping data")
+	var large_hash := Fingerprint.new()
+	large_hash.begin(large)
+	var hash_slices := 0
+	while not large_hash.advance(Time.get_ticks_usec() + Budget.FRAME_BUDGET_USEC): hash_slices += 1
+	_expect(hash_slices > 1 and large_hash.digest == Checkpoint.fingerprint(large), "large fingerprint spans slices without changing the on-disk digest")
 	print("COMBAT_CAPTURE_BUDGET_DIAGNOSTIC slices=%d worst_usec=%d performance_accepted=false" % [slices, worst_usec])
 	print("COMBAT_CAPTURE_BUDGET_CHECKS assertions=%d failures=%s" % [_checks, JSON.stringify(_failures)])
 	print("COMBAT_CAPTURE_BUDGET_DONE failures=%d" % _failures.size())
