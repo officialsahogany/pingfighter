@@ -171,7 +171,7 @@ func _start_score_result_texture_prewarm(scoring_side: String, deps: Dictionary)
 	var resources: Object = _get_battle_resources(deps)
 	if resources == null:
 		return
-	var result_context: Dictionary = _build_score_result_texture_context(scoring_side)
+	var result_context: Dictionary = _build_score_result_texture_context(scoring_side, deps)
 	if result_context.is_empty():
 		return
 	if resources.has_method("queue_result_texture_prewarm"):
@@ -221,14 +221,19 @@ func _queue_perk_fusion_round_boundary(scoring_side: String, deps: Dictionary, s
 		runtime_perk_state.reset_perk_fusion_round_byproducts()
 
 
-func _build_score_result_texture_context(scoring_side: String) -> Dictionary:
+func _build_score_result_texture_context(scoring_side: String, deps: Dictionary = {}) -> Dictionary:
+	# Match the loading barrier's scene-owned variant. Otherwise the result
+	# resource facade defaults to Dalji and cold-loads two unrelated boss sheets.
+	var stage1_boss_variant := str(_get_owner_value(deps, "stage1_boss_variant", "dalji"))
 	if scoring_side == "player":
 		return {
+			"stage1_boss_variant": stage1_boss_variant,
 			"player_victory_active": true,
 			"boss_defeat_active": true,
 		}
 	if scoring_side == "boss":
 		return {
+			"stage1_boss_variant": stage1_boss_variant,
 			"player_defeat_active": true,
 			"boss_victory_active": true,
 		}

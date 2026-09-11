@@ -111,6 +111,7 @@ $focusedSmoke = @(
     "res://tests/loading_i_budget_tripwire_smoke.gd",
     "res://tests/stutter_l_live_gate_smoke.gd",
     "res://tests/battle_result_texture_prewarm_controller_owner_smoke.gd",
+    "res://tests/stage1_result_texture_variant_smoke.gd",
     "res://tests/battle_scene_ready_lifecycle_smoke.gd",
     "res://tests/frame_flow_deps_builder_smoke.gd",
     "res://tests/battle_frame_flow_perf_labels_smoke.gd",

@@ -114,6 +114,7 @@ class FakeCharacterOwner:
 	extends RefCounted
 
 	var selected_character_type := ""
+	var stage1_boss_variant := "dalji"
 
 	func _init(new_character_type: String) -> void:
 		selected_character_type = new_character_type
@@ -284,6 +285,7 @@ class FakeStage5HongryunActorRenderer:
 
 
 func _init() -> void:
+	_verify_result_texture_variant_uses_live_owner()
 	var controller: Object = MatchFlowController.new()
 	var score := FakeScoreState.new()
 	var round_state := FakeRoundState.new()
@@ -405,6 +407,24 @@ func _init() -> void:
 
 func _record_reset_ball() -> void:
 	_reset_ball_calls += 1
+
+
+func _verify_result_texture_variant_uses_live_owner() -> void:
+	var controller := MatchScoreEventController.new()
+	var owner := FakeCharacterOwner.new("smasher")
+	var resources := FakeBattleResources.new()
+	for variant in ["podo", "gaksi", "dalji"]:
+		owner.stage1_boss_variant = variant
+		for side in ["player", "boss"]:
+			controller.handle_score_event(side, {
+				"owner": owner, "current_stage": 1, "score_state": FakeScoreState.new(),
+				"battle_resources": resources, "scoreboard_state": FakeScoreboardState.new(),
+				"stage1_boss_variant": "stale_dependency_value",
+			}, {})
+			_expect(resources.result_context.get("stage1_boss_variant") == variant,
+				"accepted %s score must use the live owner variant %s" % [side, variant])
+	_expect(controller._build_score_result_texture_context("invalid", {"owner": owner}).is_empty(), "invalid scoring side must not queue a variant-only context")
+	_expect(controller._build_score_result_texture_context("boss").get("stage1_boss_variant") == "dalji", "ownerless compatibility calls retain the Dalji default")
 
 
 func _verify_selected_character_type_uses_runtime_normalization() -> void:
