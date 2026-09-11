@@ -83,6 +83,8 @@ func _init() -> void:
 	_verify_blacksmith_does_not_inherit_smasher_chosik_pool()
 	_verify_full_slot_miss_can_be_replaced_by_training()
 	_verify_swap_cancel_is_a_true_noop()
+	_verify_tower_reward_swap_cancel_ends_external_modal()
+	_verify_tower_reward_fusion_cancel_ends_external_modal()
 	if _failures.is_empty():
 		print("chosik_slot_full_swap_offer_smoke: ok")
 		quit(0)
@@ -363,6 +365,73 @@ func _verify_swap_cancel_is_a_true_noop() -> void:
 	_expect(state.runtime_skill_levels == before_levels, "cancel must leave runtime levels untouched")
 	_expect(config.equipped_skills == before_equipped, "cancel must leave equipped skills untouched")
 	_expect((owner.data.get("smasher_skills_unlocked", {}) as Dictionary) == before_unlock_flags, "cancel must leave unlock flags untouched")
+
+
+# 탑 보상판이 연 교체 모달의 ESC 취소는 되돌아갈 카드 화면이 없다. 취소 뒤에도
+# choice_active 가 남으면 물리 모달 게이트(is_choice_active)가 계속 닫혀 보상판
+# update 가 돌지 않고 마우스 입력이 퍽 선택 라우터에 갇힌다(2026-09-12 실사고).
+# 대조: 전투 퍽 선택 중 교체 취소는 카드 화면으로 복귀하므로 choice_active 유지.
+func _verify_tower_reward_swap_cancel_ends_external_modal() -> void:
+	var catalog := RuntimePerkCatalog.new()
+	var config := SmasherSkillConfig.new()
+	config.equipped_skills = ["drive", "power_smashing", "plasma", "recovery", "magnum_grip"]
+	var owner := FakeOwner.new()
+	var registry := FakeRegistry.new(config)
+	var choice := _choice(catalog, "unlock_cleanse")
+
+	var tower_state := RuntimePerkState.new()
+	tower_state.runtime_skill_levels = _full_smasher_unlock_levels()
+	_expect(tower_state.begin_tower_reward_unlock_swap(choice, owner, registry), "tower reward full-slot unlock must open the production swap modal")
+	_expect(tower_state.is_choice_active() and tower_state.has_pending_unlock_swap(), "tower reward swap modal must hold choice_active while the swap is pending")
+	_expect(tower_state.cancel_pending_unlock_swap(owner), "tower reward swap must be cancelable")
+	_expect(not tower_state.has_pending_unlock_swap(), "tower reward swap cancel must clear the pending swap")
+	_expect(not tower_state.is_choice_active(), "tower reward swap cancel must release the physics modal gate (choice_active)")
+	_expect(tower_state.current_choices.is_empty() and tower_state.current_choice_context.is_empty(), "tower reward swap cancel must clear the synthetic single choice and its context")
+
+	var battle_state := RuntimePerkState.new()
+	battle_state.runtime_skill_levels = _full_smasher_unlock_levels()
+	battle_state.current_choices = [choice.duplicate(true)]
+	battle_state.choice_active = true
+	battle_state.current_choice_context = {"source": "battle_starpoint"}
+	_expect(not battle_state.apply_choice(choice, owner, registry), "battle full-slot unlock must defer into the swap dialog")
+	_expect(battle_state.has_pending_unlock_swap(), "battle full-slot unlock must create a pending swap")
+	_expect(battle_state.cancel_pending_unlock_swap(owner), "battle swap must be cancelable")
+	_expect(battle_state.is_choice_active() and not battle_state.current_choices.is_empty(), "ordinary battle swap cancel must keep the choice cards open")
+
+
+# 융합 모달 S1 취소도 같은 결함 형태: 모달은 닫히는데 choice_active 가 남는다.
+func _verify_tower_reward_fusion_cancel_ends_external_modal() -> void:
+	var config := SmasherSkillConfig.new()
+	var owner := FakeOwner.new()
+	var registry := FakeRegistry.new(config)
+	var fusion_choice := {
+		"id": "perk_fusion",
+		"type": "fusion",
+		"eligible_sources": ["item_luck", "common_bulk_up"],
+	}
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.physical_keycode = KEY_ESCAPE
+	escape.pressed = true
+
+	var tower_state := RuntimePerkState.new()
+	tower_state.runtime_skill_levels = {"item_luck": 3, "common_bulk_up": 2}
+	_expect(tower_state.begin_tower_reward_fusion_modal(fusion_choice, registry), "tower reward fusion card must open the production fusion modal")
+	_expect(tower_state.is_choice_active() and tower_state.is_perk_fusion_modal_active(), "tower reward fusion modal must hold choice_active while open")
+	_expect(tower_state.handle_input(escape, owner, registry, Vector2(760.0, 750.0)), "fusion modal must consume the ESC cancel")
+	_expect(not tower_state.is_perk_fusion_modal_active(), "S1 ESC must close the fusion modal")
+	_expect(not tower_state.is_choice_active(), "tower reward fusion cancel must release the physics modal gate (choice_active)")
+	_expect(tower_state.current_choices.is_empty(), "tower reward fusion cancel must clear the synthetic single choice")
+
+	var battle_state := RuntimePerkState.new()
+	battle_state.runtime_skill_levels = {"item_luck": 3, "common_bulk_up": 2}
+	battle_state.current_choices = [fusion_choice.duplicate(true)]
+	battle_state.choice_active = true
+	battle_state.current_choice_context = {"source": "battle_starpoint"}
+	_expect(battle_state._begin_perk_fusion_modal(fusion_choice, registry), "battle fusion card must open the production fusion modal")
+	_expect(battle_state.handle_input(escape, owner, registry, Vector2(760.0, 750.0)), "battle fusion modal must consume the ESC cancel")
+	_expect(not battle_state.is_perk_fusion_modal_active(), "battle S1 ESC must close the fusion modal")
+	_expect(battle_state.is_choice_active() and not battle_state.current_choices.is_empty(), "ordinary battle fusion cancel must return to the choice cards")
 
 
 func _ordinary_unlock_choices(catalog: Object) -> Array:

@@ -1093,13 +1093,25 @@ func get_perk_fusion_modal_snapshot() -> Dictionary:
 
 
 func _handle_perk_fusion_modal_input(event: InputEvent, owner: Object, registry: Object, view_size: Vector2) -> bool:
-	return _fusion_runtime_state.handle_modal_input_from_runtime_state(
+	var tower_reward_modal := _is_tower_reward_external_modal_context()
+	var consumed := bool(_fusion_runtime_state.handle_modal_input_from_runtime_state(
 		self,
 		event,
 		owner,
 		registry,
 		view_size
-	)
+	))
+	# S1 취소는 원 오퍼 카드로 복귀하는 흐름이지만 탑 보상판이 연 모달에는
+	# 복귀할 카드가 없다. choice_active 가 남으면 unlock-swap 취소와 같은
+	# 물리 게이트 잠금이 생기므로 여기서 외부 모달을 닫는다.
+	if (
+		tower_reward_modal
+		and _is_tower_reward_external_modal_context()
+		and not is_perk_fusion_modal_active()
+		and not has_pending_unlock_swap()
+	):
+		end_tower_reward_external_modal(owner)
+	return consumed
 
 
 # S1 취소=frozen 오퍼 복원(완전 no-op) / S2 취소=S1 복귀 / S3·S4 취소=
@@ -2333,8 +2345,20 @@ func _apply_unlock_choice(choice: Dictionary, owner: Object, registry: Object, p
 
 
 func cancel_pending_unlock_swap(owner: Object = null) -> bool:
+	# 탑 보상판이 연 교체 모달은 되돌아갈 카드 화면이 없다. 일반 취소처럼
+	# choice_active 만 남기면 물리 모달 게이트가 계속 닫혀 보상판 update 가
+	# 돌지 않고, 외부 모달 복귀 훅이 영영 안 불려 마우스 입력이 퍽 선택
+	# 라우터에 갇힌다. 취소 갱신이 컨텍스트를 지우므로 먼저 읽어 둔다.
+	var tower_reward_modal := _is_tower_reward_external_modal_context()
 	var cancel_result: Dictionary = _unlock_swap_flow.cancel_pending_swap_from_runtime_state(self, owner)
-	return bool(cancel_result.get("accepted", false))
+	var accepted := bool(cancel_result.get("accepted", false))
+	if accepted and tower_reward_modal and not has_pending_unlock_swap():
+		end_tower_reward_external_modal(owner)
+	return accepted
+
+
+func _is_tower_reward_external_modal_context() -> bool:
+	return choice_active and str(current_choice_context.get("source", "")) == "tower_reward_pick"
 
 
 func confirm_pending_unlock_swap(owner: Object, registry: Object) -> bool:
