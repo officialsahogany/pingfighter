@@ -48,6 +48,9 @@ class QaFlow:
 
 	var modal_state: Object
 	var background_kind := "scripted_fixture_background"
+	var bitmap_resolution: Dictionary = {}
+	var chrome_bundle: Dictionary = {}
+	var omit_portrait_kind := false
 
 	func _init(modal_state_value: Object) -> void:
 		modal_state = modal_state_value
@@ -56,7 +59,11 @@ class QaFlow:
 		return "NODE_MODAL"
 
 	func get_node_modal_view_model(view_size: Vector2) -> Dictionary:
-		return modal_state.build_view_model(view_size)
+		var model: Dictionary = modal_state.build_view_model(view_size)
+		if omit_portrait_kind:
+			var presentation: Dictionary = model.get("scripted_event_presentation", {})
+			presentation.erase("portrait_kind")
+		return model
 
 	func get_node_modal_kind() -> String:
 		return "scripted_event"
@@ -65,9 +72,11 @@ class QaFlow:
 		return true
 
 	func get_node_modal_render_context() -> Dictionary:
-		return {"node_modal_static_hud_lod": true}
+		return {"node_modal_static_hud_lod": true, "rpg_dialogue_chrome_assets": chrome_bundle}
 
 	func get_retained_noncombat_node_background_resolution() -> Dictionary:
+		if not bitmap_resolution.is_empty():
+			return bitmap_resolution
 		return {
 			"kind": background_kind,
 			"source": "procedural",
@@ -222,11 +231,21 @@ func _run() -> void:
 
 func _capture_sanjeok() -> void:
 	_renderer = TowerAscentFlowRenderer.new(false)
+	while not _renderer.prewarm_sanjeok_portrait_assets_step():
+		pass
 	_scripted_node = TowerAscentScriptedEventNode.new()
 	_scripted_node.set_encounter_resolver(preload("res://scripts/tower_ascent/tower_event_encounter_catalog.gd").resolve)
 	_modal_state = TowerAscentNodeModalState.new()
 	_flow = QaFlow.new(_modal_state)
 	_flow.background_kind = "sanjeok"
+	var backgrounds := preload("res://scripts/tower_ascent/tower_noncombat_node_background_catalog.gd").new()
+	_flow.bitmap_resolution = backgrounds.prewarm_node_kind("sanjeok")
+	var chrome := preload("res://scripts/tower_ascent/tower_rpg_dialogue_chrome_asset_catalog.gd").new()
+	_flow.chrome_bundle = chrome.prewarm_all()
+	if not bool(_flow.chrome_bundle.get("ready", false)):
+		_fail("sanjeok production dialogue chrome must be prewarmed")
+	if _flow.bitmap_resolution.get("texture", null) == null:
+		_fail("sanjeok production bitmap must be prewarmed")
 	var run := preload("res://scripts/tower_ascent/tower_ascent_run_state.gd").new()
 	run.begin("sanjeok-visual", {"gold": 1000})
 	var snapshot: Dictionary = _scripted_node.begin_visit("sanjeok", NODE_ID, 90213)
@@ -242,7 +261,11 @@ func _capture_sanjeok() -> void:
 			_fail("sanjeok intro nameplate mismatch at line %d" % (index + 1))
 		var captured := await _capture(names[index])
 		images.append(captured)
-		if captured != null and index < 2: _verify_shadow_pixels(captured, "sanjeok_%d" % index)
+		if captured != null and index < 2:
+			var pixels := _count_color_near(captured, Rect2(44, 120, 216, 308), Color(20.0 / 255.0, 20.0 / 255.0, 20.0 / 255.0), 0.015)
+			if pixels < 10000:
+				_fail("approved shadow bitmap is not visible: %d" % pixels)
+			print("tower_sanjeok_visual: approved_shadow_pixels=%d" % pixels)
 		if captured != null and index == 1:
 			var dialogue := _dictionary(presentation.get("rpg_dialogue", {}))
 			if (dialogue.get("nameplate_rect", Rect2()) as Rect2).has_area():
@@ -253,6 +276,14 @@ func _capture_sanjeok() -> void:
 		var changed := _count_changed_pixels(images[0], images[2], Rect2(44, 120, 216, 308), 0.04)
 		if changed < 12000: _fail("sanjeok reveal did not visibly expose the shared portrait")
 		print("tower_sanjeok_visual: reveal_changed_pixels=%d" % changed)
+	_flow.omit_portrait_kind = true
+	var generic_image := await _capture("sanjeok_kind_removed_reverse.png")
+	_flow.omit_portrait_kind = false
+	if generic_image != null and images[2] != null:
+		var changed := _count_changed_pixels(images[2], generic_image, Rect2(44, 120, 216, 308), 0.04)
+		if changed < 5000:
+			_fail("removing portrait_kind did not restore procedural portrait")
+		print("tower_sanjeok_visual: kind_removed_procedural_reverse_pixels=%d" % changed)
 	_modal_state.advance_scripted_event_typing(20.0)
 	_modal_state.advance_scripted_event_dialogue()
 	var result: Dictionary = _scripted_node.execute_action("scripted_event:sanjeok:pay", "sanjeok-visual-pay", NODE_ID, run, {})

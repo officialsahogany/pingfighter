@@ -1,5 +1,10 @@
 # Godot Port Architecture
 
+FB24-C keeps Sanjeok portrait stills in `tower_sanjeok_portrait_art.gd`.
+The flow renderer's cooperative boot phase prewarms three 440x708 textures;
+portrait drawing consumes only that cache and contain-fits the existing frame.
+Background and Ember perk-icon prewarm stay with their existing catalog owners.
+
 The persistent Ember rows live inside the top-mini retained scoreboard host.
 `ember_round_presentation.gd` owns event ingestion, envelopes, displayed roll-down
 counts and the playfield banner; `ember_top_mini_row_renderer.gd` only draws the

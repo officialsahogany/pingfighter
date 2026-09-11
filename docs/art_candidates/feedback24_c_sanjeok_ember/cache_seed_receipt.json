@@ -1,0 +1,41 @@
+{
+  "donor": "E:\\codex_tmp\\bosspong_autosave_s7_5c1a2dc19\\godot",
+  "target": "E:\\codex_tmp\\bosspong_fb24_c_sanjeok_art_20260911\\godot",
+  "scope": "2 reference assets only; not full runtime hydration",
+  "files": [
+    {
+      "asset": "assets/sprites/perks/common_refresh_perk_icon_traditional_v2.png",
+      "artifact": "common_refresh_perk_icon_traditional_v2.png-39a11e2775b97a3001902b8ad591f28d.ctex",
+      "bytes": 1486730,
+      "sha256": "541737cda3bb50fa93dc51cc120bfb6980628c6df88cf1d3fd3a3693bb34e218",
+      "source_sha256": "90eca36b26e39fcfb1d2392c2c7aeaa1dbbf454f7ace6d377048cba4c246c24b",
+      "import_sha256": "af0e3251f78bee57811098a617649297d2fbb6d88fc7f1c91fee7558b1495148"
+    },
+    {
+      "asset": "assets/sprites/perks/common_refresh_perk_icon_traditional_v2.png",
+      "artifact": "common_refresh_perk_icon_traditional_v2.png-39a11e2775b97a3001902b8ad591f28d.md5",
+      "bytes": 91,
+      "sha256": "bd21cd66d337d42f5c1a56e8e33897e7a27ea4ebf69ed2b68d20c69edbe8ee42",
+      "source_sha256": "90eca36b26e39fcfb1d2392c2c7aeaa1dbbf454f7ace6d377048cba4c246c24b",
+      "import_sha256": "af0e3251f78bee57811098a617649297d2fbb6d88fc7f1c91fee7558b1495148"
+    },
+    {
+      "asset": "assets/sprites/tower/noncombat/shop_arena_background_imagegen_v1.png",
+      "artifact": "shop_arena_background_imagegen_v1.png-71e2c014028fb8ad97491ef6aeb544bd.ctex",
+      "bytes": 1896468,
+      "sha256": "08172333199f5e65a1d19c51540e8e7c27af2665b864724b4d125a89fb28a05f",
+      "source_sha256": "cc3b6ea8791d1b111ebcf92018b955eb344d56e4f920c9e8f60cde3d88e1c71e",
+      "import_sha256": "2be1f982a87f8a54ad83f4a10530400ed23f6875f10e4ae633ede0a47305f959"
+    },
+    {
+      "asset": "assets/sprites/tower/noncombat/shop_arena_background_imagegen_v1.png",
+      "artifact": "shop_arena_background_imagegen_v1.png-71e2c014028fb8ad97491ef6aeb544bd.md5",
+      "bytes": 91,
+      "sha256": "b34947a83f7864675d9ea58ec7d9fab8479e44c08e6183fe872005c9127df6f6",
+      "source_sha256": "cc3b6ea8791d1b111ebcf92018b955eb344d56e4f920c9e8f60cde3d88e1c71e",
+      "import_sha256": "2be1f982a87f8a54ad83f4a10530400ed23f6875f10e4ae633ede0a47305f959"
+    }
+  ],
+  "total_bytes": 3383380,
+  "status": "PASS"
+}

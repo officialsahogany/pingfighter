@@ -1,4 +1,5 @@
 param(
+    [switch]$EmberCapacity,
     [string]$GodotExe = "",
     [string]$ProjectPath = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 )
@@ -7,6 +8,9 @@ $ErrorActionPreference = "Stop"
 
 . (Join-Path $PSScriptRoot "assert_no_interactive_godot_game.ps1")
 $validationPriorityContext = $null
+$fb24PriorityMonitor = $null
+$fb24Caller = [Diagnostics.Process]::GetCurrentProcess()
+$fb24OriginalPriority = $fb24Caller.PriorityClass
 try {
     $validationPriorityContext = Assert-NoInteractiveGodotGame `
         -ProjectPath $ProjectPath `
@@ -20,8 +24,16 @@ try {
     $logDir = Join-Path $ProjectPath ".godot\codex_logs"
     New-Item -ItemType Directory -Force -Path $logDir | Out-Null
     $logPath = Join-Path $logDir ("tower_reward_pick_visual_qa_{0}_{1}.log" -f $PID, [DateTime]::UtcNow.ToString("yyyyMMddHHmmssfff"))
+    if ($EmberCapacity) {
+        $fb24Caller.PriorityClass = 'BelowNormal'
+        if ($fb24Caller.PriorityClass -ne 'BelowNormal') { throw 'FB24 QA priority demotion failed' }
+        . (Join-Path $PSScriptRoot 'short_hitstop_validation_priority.ps1')
+        $fb24PriorityMonitor = Start-ShortHitstopPriorityMonitor -ProjectPath $ProjectPath
+    }
 
     $previousErrorActionPreference = $ErrorActionPreference
+    $qaExtraArguments = @()
+    if ($EmberCapacity) { $qaExtraArguments = @('--', '--fb24-ember') }
     $ErrorActionPreference = "Continue"
     try {
         $output = & $godot `
@@ -30,7 +42,7 @@ try {
             --rendering-method mobile `
             --rendering-driver vulkan `
             --log-file $logPath `
-            -s $qaPath 2>&1
+            -s $qaPath @qaExtraArguments 2>&1
         $exitCode = $LASTEXITCODE
     }
     finally {
@@ -43,6 +55,13 @@ try {
         Test-GodotSeriousErrorLine -Line $_.ToString()
     })
     $okMarker = "tower_reward_pick_visual_qa: ok"
+    if ($EmberCapacity) {
+        if ($exitCode -ne 0 -or $seriousErrors.Count -gt 0 -or -not $outputText.Contains('feedback24_c_ember_visual: ok')) {
+            throw "FB24 ember Vulkan QA failed: exit=$exitCode serious_errors=$($seriousErrors.Count) log=$logPath"
+        }
+        Write-Host "FB24 ember Vulkan visual QA passed. Log: $logPath"
+        return
+    }
     $stableSlotMarker = "tower_reward_pick_visual_qa: stable_slot_captures=3"
     $legacyCaptureMarker = "tower_reward_pick_visual_qa: legacy_captures=10"
     $z16CaptureMarker = "tower_reward_pick_visual_qa: z16_captures=5"
@@ -76,5 +95,12 @@ try {
     Write-Host "Tower reward-pick Vulkan visual QA passed."
 }
 finally {
-    Restore-GodotValidationPriority -Context $validationPriorityContext
+    try {
+        if ($null -ne $fb24PriorityMonitor) {
+            Stop-ShortHitstopPriorityMonitor -Context $fb24PriorityMonitor -EvidencePath ($logPath + '.priority.json')
+        }
+    } finally {
+        Restore-GodotValidationPriority -Context $validationPriorityContext
+        $fb24Caller.PriorityClass = $fb24OriginalPriority
+    }
 }

@@ -75,6 +75,7 @@ const PERK_ICON_PATHS := {
 	"training_mastery": "res://assets/sprites/perks/training_mastery_perk_icon.png",
 	"common_training": "res://assets/sprites/perks/common_training_perk_icon.png",
 	"common_refresh": "res://assets/sprites/perks/common_refresh_perk_icon_traditional_v2.png",
+	"tower_ember_capacity": "res://assets/sprites/perks/tower_ember_capacity_perk_icon_traditional_v1.png",
 	"perk_boost_charge": "res://assets/sprites/perks/perk_boost_charge_perk_icon_v2.png",
 	"perk_laurel_shield": "res://assets/sprites/perks/perk_laurel_shield_perk_icon.png",
 	"downtown_treasure_map": "res://assets/sprites/perks/downtown_treasure_map_perk_icon.png",

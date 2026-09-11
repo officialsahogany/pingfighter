@@ -67,7 +67,7 @@ func _verify_catalog_copy_and_pool() -> void:
 	_expect(Text.get_missing_translation_locales().is_empty(), "seven locale completeness")
 	var background := Background.new()
 	var resolution := background.prewarm_node_kind("sanjeok")
-	_expect(resolution.ready and resolution.source == "procedural" and resolution.texture == null, "sanjeok has only a procedural background")
+	_expect(resolution.ready and resolution.source == "bitmap" and resolution.texture != null, "sanjeok uses the approved prewarmed forest bitmap")
 	var pool := Pool.new()
 	pool.begin_run(719)
 	_expect(pool.call("_get_exhausted_fallback_event_ids") == ["rest", "sanjeok"], "exhausted fallback set contains rest and sanjeok")

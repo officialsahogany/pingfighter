@@ -1,0 +1,37 @@
+[
+    {
+        "path":  "assets/sprites/tower/noncombat/sanjeok_forest_night_background_imagegen_v1.png",
+        "source_sha256":  "F08DBDF1AD01E28C0E8453FA2052082D6ECEAC1071B75D0948FD6EBB6E5647F0",
+        "import_sha256":  "6F1CA78E6E04F072B25AE059681E5C9D8D016BC7B16DA052EB6ED6FBF890E3FB",
+        "editor":  "windowed Vulkan 4.6.2 isolated import owner",
+        "headless_import":  false
+    },
+    {
+        "path":  "assets/sprites/perks/tower_ember_capacity_perk_icon_traditional_v1.png",
+        "source_sha256":  "11844F353FC80CF5245D6AAE825E4BD82E6D1A245EFEA54243633340931F932F",
+        "import_sha256":  "A67B46511D1A5846A400BF5B9625BD13BB646BA5685639498F54639BE318741A",
+        "editor":  "windowed Vulkan 4.6.2 isolated import owner",
+        "headless_import":  false
+    },
+    {
+        "path":  "assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_closed_sleeve_imagegen_v1.png",
+        "source_sha256":  "533B7FA35CE608F30A0A6C5C6DCFC6FA1D7B6A87FD3A00B9002DB5B00AB1B4E7",
+        "import_sha256":  "B1CB4F4DECB8C01502442F8232BBB0B26F539D069BAC205A54445C6148A5AC49",
+        "editor":  "windowed Vulkan 4.6.2 isolated import owner",
+        "headless_import":  false
+    },
+    {
+        "path":  "assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_shadow_imagegen_v1.png",
+        "source_sha256":  "ED987A35F2F3012D6B81AFA563A247943AEF64AD92B0A8387A7AA8B8774B8D5E",
+        "import_sha256":  "41E61F8AECBAE03126C39CD4071FC4157705C99E687C988A51228A08AA528280",
+        "editor":  "windowed Vulkan 4.6.2 isolated import owner",
+        "headless_import":  false
+    },
+    {
+        "path":  "assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_sleeve_raised_imagegen_v1.png",
+        "source_sha256":  "2E4830CBA39BD948F6AFC3F688A235947E2B07726AE0EF424DAC933EE27B0133",
+        "import_sha256":  "36F34206B96A87028EF035F67D6211A943795F5CA35923C43986863E208EF212",
+        "editor":  "windowed Vulkan 4.6.2 isolated import owner",
+        "headless_import":  false
+    }
+]

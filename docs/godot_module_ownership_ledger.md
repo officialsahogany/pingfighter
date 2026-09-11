@@ -212,6 +212,12 @@ This section is intentionally long; use search to find the nearest owner.
   Stage-5 pillar loading calls it after nominal-radius preparation, before the
   first visible overlay. It does not draw, change gameplay RNG, or advance HUD state.
 
+- `scripts/tower_ascent/tower_sanjeok_portrait_art.gd` (FB24-C)
+  Owns the three approved 440x708 Sanjeok portraits and contain fitting.
+  Renderer boot phase 10 prewarms one pose per step; draw only reads the cache
+  and retains generic procedural fallback. Backgrounds and Ember card icons
+  remain with their existing background catalog and perk icon owners.
+
 - `scripts/tower_ascent/tower_scripted_event_currency_fx_host.gd` (SE-C2)
   Owns the finite Tower currency presentation and warmed one-shot trade player.
   It consumes `plaza_coin_trade_fx_runtime_host.gd` and

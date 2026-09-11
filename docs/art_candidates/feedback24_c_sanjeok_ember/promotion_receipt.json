@@ -1,0 +1,52 @@
+[
+  {
+    "path": "assets/sprites/tower/noncombat/sanjeok_forest_night_background_imagegen_v1.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "f08dbdf1ad01e28c0e8453fa2052082d6eceac1071b75d0948fd6ebb6e5647f0",
+    "sha256": "f08dbdf1ad01e28c0e8453fa2052082d6eceac1071b75d0948fd6ebb6e5647f0",
+    "rgba8_vram_upper_bytes": 6290064
+  },
+  {
+    "path": "assets/sprites/perks/tower_ember_capacity_perk_icon_traditional_v1.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "11844f353fc80cf5245d6aae825e4bd82e6d1a245efea54243633340931f932f",
+    "sha256": "11844f353fc80cf5245d6aae825e4bd82e6d1a245efea54243633340931f932f",
+    "rgba8_vram_upper_bytes": 6290064
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_closed_sleeve_imagegen_v1.png",
+    "size": [
+      440,
+      708
+    ],
+    "source_sha256": "774c26de9bc9e745dcdb8b83d2cbc6e9d13d4c0a3e948a4480d2af31fde9a719",
+    "sha256": "533b7fa35ce608f30a0a6c5c6dcfc6fa1d7b6a87fd3a00b9002db5b00ab1b4e7",
+    "rgba8_vram_upper_bytes": 1246080
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_shadow_imagegen_v1.png",
+    "size": [
+      440,
+      708
+    ],
+    "source_sha256": "cab58cbbc0afe2ac43f633b3161393f0dfc6bf33fbfe766d52954c627f133d4f",
+    "sha256": "ed987a35f2f3012d6b81afa563a247943aef64ad92b0a8387a7aa8b8774b8d5e",
+    "rgba8_vram_upper_bytes": 1246080
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_sleeve_raised_imagegen_v1.png",
+    "size": [
+      440,
+      708
+    ],
+    "source_sha256": "184e7da548516503e45c54846c83ca689493f2932da22c2b83d3c3c44f0a3706",
+    "sha256": "2e4830cba39bd948f6afc3f688a235947e2b07726ae0ef424dac933ee27b0133",
+    "rgba8_vram_upper_bytes": 1246080
+  }
+]

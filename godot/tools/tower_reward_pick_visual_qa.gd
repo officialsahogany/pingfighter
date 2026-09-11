@@ -344,6 +344,9 @@ func _run() -> void:
 		quit(1)
 		return
 	LanguageSettings.set_test_locale_override("ko")
+	if OS.get_cmdline_user_args().has("--fb24-ember"):
+		await _capture_fb24_ember()
+		return
 	var feedback19_header_only := OS.get_cmdline_user_args().has(
 		"--feedback19-ca-header-only"
 	)
@@ -490,6 +493,38 @@ func _run() -> void:
 	print("tower_reward_pick_visual_qa: dowsing_static_lod_captures=2 production_route=true")
 	print("tower_reward_pick_visual_qa: captures=17")
 	print("tower_reward_pick_visual_qa: ok")
+	quit(0)
+
+
+func _capture_fb24_ember() -> void:
+	var registry := CaptureRegistry.new()
+	registry.instances = {
+		"runtime_perk_state": CaptureRuntimeState.new(),
+		"runtime_perk_catalog": RuntimePerkCatalog.new(),
+	}
+	var builder := preload("res://scripts/tower_ascent/tower_reward_pick_offer_builder.gd").new()
+	var offer: Dictionary = builder.build_offer(
+		{"node_resolution_id": "fb24-ember", "boss_slot_id": "floor_01_dalji", "ember_card_available": true},
+		CaptureOwner.new(), registry, {"ember": 0.0, "vision": 1.0, "supreme": 1.0, "refresh": 1.0}
+	)
+	var choices: Array[Dictionary] = []
+	var ember_index := -1
+	for value: Variant in offer.get("choices", []):
+		var choice: Dictionary = value
+		if str(choice.get("id", "")) == "tower_ember_capacity":
+			ember_index = choices.size()
+		choices.append(choice)
+	if ember_index < 0:
+		push_error("production offer builder did not include ember capacity")
+		quit(1)
+		return
+	var output_dir := ProjectSettings.globalize_path(OUTPUT_DIR)
+	DirAccess.make_dir_recursive_absolute(output_dir)
+	if not await _capture_offer("fb24_ember_capacity.png", choices, ember_index, output_dir, false, {}, -1, -1):
+		return
+	print("feedback24_c_ember_visual: production_offer=1 production_reward_state=1 production_overlay=1 size=2020x1246 icon=tower_ember_capacity name=%s" % str(choices[ember_index].get("name", "")))
+	print("feedback24_c_ember_visual: ok")
+	LanguageSettings.set_test_locale_override("")
 	quit(0)
 
 

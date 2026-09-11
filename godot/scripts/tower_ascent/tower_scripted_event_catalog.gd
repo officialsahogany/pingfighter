@@ -45,6 +45,7 @@ const DIALOGUE_LINE_KEYS: Array[String] = [
 ]
 const DIALOGUE_LINE_STYLES: Array[String] = ["normal", "monologue"]
 const PORTRAIT_POSES: Array[String] = ["neutral", "closed_sleeve", "sleeve_raised", "shadow"]
+const PORTRAIT_KINDS: Array[String] = ["generic_npc", "sanjeok"]
 const PRESENTATION_KEYS: Array[String] = [
 	"portrait_kind",
 	"portrait_pose",
@@ -104,6 +105,7 @@ const DESCRIPTORS: Dictionary = {
 			},
 		],
 		"presentation": {
+			"portrait_kind": "sanjeok",
 			"portrait_pose": "closed_sleeve",
 			"backdrop_top": "#0b1a14", "backdrop_bottom": "#14251b", "backdrop_accent": "#8fa38a",
 		},
@@ -449,6 +451,11 @@ static func _validate_dialogue_line(
 
 
 static func _validate_portrait_pose(value: Dictionary, scope: String, errors: Array[String]) -> void:
+	if value.has("portrait_kind") and (
+		typeof(value.get("portrait_kind", null)) != TYPE_STRING
+		or str(value.get("portrait_kind", "")) not in PORTRAIT_KINDS
+	):
+		errors.append("%s_invalid_portrait_kind" % scope)
 	if value.has("portrait_pose") and (
 		typeof(value.get("portrait_pose", null)) != TYPE_STRING
 		or str(value.get("portrait_pose", "")) not in PORTRAIT_POSES

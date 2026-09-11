@@ -21,8 +21,10 @@ const LEGACY_TRAINING_BACKGROUND_PATH := (
 const LOSSLESS_BACKGROUND_PIXEL_LIMIT := 1_600_000
 const NODE_BACKGROUND_SPECS := {
 	"sanjeok": {
-		"source": SOURCE_PROCEDURAL,
-		"path": "procedural://tower/noncombat/sanjeok",
+		"source": SOURCE_BITMAP,
+		"path": "res://assets/sprites/tower/noncombat/sanjeok_forest_night_background_imagegen_v1.png",
+		"fallback_source": SOURCE_PROCEDURAL,
+		"fallback_path": "procedural://tower/noncombat/sanjeok",
 	},
 	"shop": {
 		"source": SOURCE_BITMAP,

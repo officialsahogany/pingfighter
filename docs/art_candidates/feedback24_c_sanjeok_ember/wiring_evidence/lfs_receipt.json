@@ -1,0 +1,72 @@
+﻿[
+    {
+        "path":  "docs/art_candidates/feedback24_c_sanjeok_ember/wiring_evidence/fb24_ember_capacity.png",
+        "oid_sha256":  "8868d10251185d298396821610694c68023016ea30253d396f5e40201f22a876",
+        "size":  564496,
+        "pointer_matches_working_bytes":  true,
+        "local_payload_matches":  true
+    },
+    {
+        "path":  "docs/art_candidates/feedback24_c_sanjeok_ember/wiring_evidence/sanjeok_kind_removed_reverse.png",
+        "oid_sha256":  "f44d51f54029dbde9e72fa7155b1879e54a6cec26355bfe03e5d858158928fbe",
+        "size":  700898,
+        "pointer_matches_working_bytes":  true,
+        "local_payload_matches":  true
+    },
+    {
+        "path":  "docs/art_candidates/feedback24_c_sanjeok_ember/wiring_evidence/sanjeok_pay_currency.png",
+        "oid_sha256":  "5c83095780df3ae4c2724d6156a04f3371039b23d8cb3b2b69d65ff6802d640e",
+        "size":  805551,
+        "pointer_matches_working_bytes":  true,
+        "local_payload_matches":  true
+    },
+    {
+        "path":  "docs/art_candidates/feedback24_c_sanjeok_ember/wiring_evidence/sanjeok_revealed.png",
+        "oid_sha256":  "efe0bc7d8d3d1e615b1e6609d1b0b5c5a9ae0fa001b936d79af3a9133650681b",
+        "size":  803404,
+        "pointer_matches_working_bytes":  true,
+        "local_payload_matches":  true
+    },
+    {
+        "path":  "docs/art_candidates/feedback24_c_sanjeok_ember/wiring_evidence/sanjeok_shadow.png",
+        "oid_sha256":  "d5ab8bb1e3c025849c03bd65460b36e1f580f76d8b3f07a2d436440de9bc7596",
+        "size":  729193,
+        "pointer_matches_working_bytes":  true,
+        "local_payload_matches":  true
+    },
+    {
+        "path":  "godot/assets/sprites/perks/tower_ember_capacity_perk_icon_traditional_v1.png",
+        "oid_sha256":  "11844f353fc80cf5245d6aae825e4bd82e6d1a245efea54243633340931f932f",
+        "size":  2569774,
+        "pointer_matches_working_bytes":  true,
+        "local_payload_matches":  true
+    },
+    {
+        "path":  "godot/assets/sprites/tower/noncombat/sanjeok_forest_night_background_imagegen_v1.png",
+        "oid_sha256":  "f08dbdf1ad01e28c0e8453fa2052082d6eceac1071b75d0948fd6ebb6e5647f0",
+        "size":  2042039,
+        "pointer_matches_working_bytes":  true,
+        "local_payload_matches":  true
+    },
+    {
+        "path":  "godot/assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_closed_sleeve_imagegen_v1.png",
+        "oid_sha256":  "533b7fa35ce608f30a0a6c5c6dcfc6fa1d7b6a87fd3a00b9002db5b00ab1b4e7",
+        "size":  411258,
+        "pointer_matches_working_bytes":  true,
+        "local_payload_matches":  true
+    },
+    {
+        "path":  "godot/assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_shadow_imagegen_v1.png",
+        "oid_sha256":  "ed987a35f2f3012d6b81afa563a247943aef64ad92b0a8387a7aa8b8774b8d5e",
+        "size":  66731,
+        "pointer_matches_working_bytes":  true,
+        "local_payload_matches":  true
+    },
+    {
+        "path":  "godot/assets/sprites/tower/noncombat/sanjeok_npc/sanjeok_portrait_sleeve_raised_imagegen_v1.png",
+        "oid_sha256":  "2e4830cba39bd948f6afc3f688a235947e2b07726ae0ef424dac933ee27b0133",
+        "size":  420057,
+        "pointer_matches_working_bytes":  true,
+        "local_payload_matches":  true
+    }
+]

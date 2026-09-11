@@ -299,6 +299,8 @@ var _training_hanji_surface_texture: Texture2D = null
 var _training_ledger_frame_texture: Texture2D = null
 var _training_ui_art_catalog: Object = TowerTrainingUiArtCatalog.new()
 var _scripted_event_catalog: Object = TowerScriptedEventCatalog.new()
+const TowerSanjeokPortraitArt := preload("res://scripts/tower_ascent/tower_sanjeok_portrait_art.gd")
+var _sanjeok_portrait_art: Object = TowerSanjeokPortraitArt.new()
 var _training_ui_c01_last_draw_receipt: Dictionary = {}
 var _route_wind_effect_renderer: Object = WeatherEventRenderer.new()
 var _route_collision_fx_renderer: Object = TowerAscentRouteCollisionFxRenderer.new()
@@ -348,13 +350,19 @@ func prewarm_boot_assets_step() -> bool:
 			# Preserve the landed map-side Ember owner, sharing the battle cache.
 			_ember_pickup_drawer = EmberPresentationTextureCache
 			phase_done = EmberPresentationTextureCache.prewarm_step()
+		10:
+			phase_done = prewarm_sanjeok_portrait_assets_step()
 	if trace_start > 0:
 		FBootTrace.finish("boot.tower.renderer_step.%d" % phase, trace_start)
 	if not phase_done:
 		return false
 	_boot_asset_step += 1
-	_boot_assets_prewarmed = _boot_asset_step >= 10
+	_boot_assets_prewarmed = _boot_asset_step >= 11
 	return _boot_assets_prewarmed
+
+
+func prewarm_sanjeok_portrait_assets_step() -> bool:
+	return _sanjeok_portrait_art.prewarm_step()
 
 
 func prewarm_training_ui_art_assets() -> Dictionary:
@@ -5556,8 +5564,9 @@ func _draw_scripted_event_presentation(
 				false,
 				_rpg_dialogue_chrome_bundle(render_context),
 				dialogue_text_color,
-				# The shared fallback elder would expose a second face over the shadow.
+				# Sanjeok already owns its portrait, including the procedural fallback.
 				str(presentation.get("portrait_pose", "")) == "shadow"
+				or str(presentation.get("portrait_kind", "")) == "sanjeok"
 			)
 		return
 	if phase != "decision":
@@ -5656,45 +5665,56 @@ func _draw_scripted_event_portrait(
 		true
 	)
 	canvas.draw_rect(rect, Color("8f7e62"), false, 2.0 * content_scale)
-	var center := rect.get_center()
-	var head_center := Vector2(center.x, rect.position.y + rect.size.y * 0.27)
-	canvas.draw_circle(
-		head_center,
-		rect.size.x * 0.17,
-		SCRIPTED_EVENT_SHADOW_PORTRAIT_COLOR if shadow else Color("c2aa8a")
+	var portrait_texture: Texture2D = _sanjeok_portrait_art.get_cached_texture(
+		str(presentation.get("portrait_kind", "generic_npc")),
+		str(presentation.get("portrait_pose", "closed_sleeve"))
 	)
-	if not shadow:
-		canvas.draw_arc(
-			head_center - Vector2(0.0, rect.size.y * 0.035),
-			rect.size.x * 0.18,
-			PI,
-			TAU,
-			24,
-			Color("d8d0c2"),
-			12.0 * content_scale
+	if portrait_texture != null:
+		canvas.draw_texture_rect(
+			portrait_texture,
+			TowerSanjeokPortraitArt.contain_rect(rect, portrait_texture.get_size()),
+			false
 		)
-	canvas.draw_set_transform(rect.position, 0.0, rect.size / Vector2(220.0, 354.0))
-	canvas.draw_colored_polygon(
-		_scripted_event_shadow_body_points if shadow else _scripted_event_portrait_robe_points,
-		SCRIPTED_EVENT_SHADOW_PORTRAIT_COLOR if shadow else Color("554846")
-	)
-	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var sleeve_raised := str(presentation.get("portrait_pose", "")) == "sleeve_raised"
-	var arm_y := rect.position.y + rect.size.y * (0.48 if sleeve_raised else 0.62)
-	var arm_end_y := rect.position.y + rect.size.y * (0.39 if sleeve_raised else 0.70)
-	if not shadow:
-		canvas.draw_line(
-			Vector2(center.x - rect.size.x * 0.10, arm_y),
-			Vector2(rect.position.x + rect.size.x * 0.12, arm_end_y),
-			Color("6f5b56"),
-			18.0 * content_scale
+	else:
+		var center := rect.get_center()
+		var head_center := Vector2(center.x, rect.position.y + rect.size.y * 0.27)
+		canvas.draw_circle(
+			head_center,
+			rect.size.x * 0.17,
+			SCRIPTED_EVENT_SHADOW_PORTRAIT_COLOR if shadow else Color("c2aa8a")
 		)
-		canvas.draw_line(
-			Vector2(center.x + rect.size.x * 0.10, arm_y),
-			Vector2(rect.end.x - rect.size.x * 0.12, arm_end_y),
-			Color("6f5b56"),
-			18.0 * content_scale
+		if not shadow:
+			canvas.draw_arc(
+				head_center - Vector2(0.0, rect.size.y * 0.035),
+				rect.size.x * 0.18,
+				PI,
+				TAU,
+				24,
+				Color("d8d0c2"),
+				12.0 * content_scale
+			)
+		canvas.draw_set_transform(rect.position, 0.0, rect.size / Vector2(220.0, 354.0))
+		canvas.draw_colored_polygon(
+			_scripted_event_shadow_body_points if shadow else _scripted_event_portrait_robe_points,
+			SCRIPTED_EVENT_SHADOW_PORTRAIT_COLOR if shadow else Color("554846")
 		)
+		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var sleeve_raised := str(presentation.get("portrait_pose", "")) == "sleeve_raised"
+		var arm_y := rect.position.y + rect.size.y * (0.48 if sleeve_raised else 0.62)
+		var arm_end_y := rect.position.y + rect.size.y * (0.39 if sleeve_raised else 0.70)
+		if not shadow:
+			canvas.draw_line(
+				Vector2(center.x - rect.size.x * 0.10, arm_y),
+				Vector2(rect.position.x + rect.size.x * 0.12, arm_end_y),
+				Color("6f5b56"),
+				18.0 * content_scale
+			)
+			canvas.draw_line(
+				Vector2(center.x + rect.size.x * 0.10, arm_y),
+				Vector2(rect.end.x - rect.size.x * 0.12, arm_end_y),
+				Color("6f5b56"),
+				18.0 * content_scale
+			)
 	var speaker := str(presentation.get("speaker", "")).strip_edges()
 	if speaker.is_empty():
 		return

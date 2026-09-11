@@ -1,0 +1,110 @@
+{
+  "status": "CANDIDATE_ONLY_REVIEW_PENDING",
+  "checks": "PASS",
+  "shadow_rgb": 20,
+  "shadow_target_brightness": 0.08,
+  "shadow_alpha_equal": true,
+  "files": [
+    {
+      "path": "candidates/ember_capacity_v1.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "11844f353fc80cf5245d6aae825e4bd82e6d1a245efea54243633340931f932f",
+      "transparent_pixels": 693411,
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "magenta_pixels": 0
+    },
+    {
+      "path": "candidates/sanjeok_closed_sleeve_v1.png",
+      "size": [
+        880,
+        1416
+      ],
+      "sha256": "774c26de9bc9e745dcdb8b83d2cbc6e9d13d4c0a3e948a4480d2af31fde9a719",
+      "transparent_pixels": 591866,
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "magenta_pixels": 0
+    },
+    {
+      "path": "candidates/sanjeok_forest_v1.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "f08dbdf1ad01e28c0e8453fa2052082d6eceac1071b75d0948fd6ebb6e5647f0",
+      "transparent_pixels": 0,
+      "corners_alpha": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "magenta_pixels": 0
+    },
+    {
+      "path": "candidates/sanjeok_shadow_v1.png",
+      "size": [
+        880,
+        1416
+      ],
+      "sha256": "cab58cbbc0afe2ac43f633b3161393f0dfc6bf33fbfe766d52954c627f133d4f",
+      "transparent_pixels": 591866,
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "magenta_pixels": 0
+    },
+    {
+      "path": "candidates/sanjeok_sleeve_raised_v1.png",
+      "size": [
+        880,
+        1416
+      ],
+      "sha256": "184e7da548516503e45c54846c83ca689493f2932da22c2b83d3c3c44f0a3706",
+      "transparent_pixels": 585714,
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "magenta_pixels": 0
+    },
+    {
+      "path": "candidates/sleeve_raised_clean_alpha.png",
+      "size": [
+        989,
+        1591
+      ],
+      "sha256": "db37086a238f84764f0f65167f06dbc782bbbbf312bbfc2b105a8a8a56a93cb9",
+      "transparent_pixels": 662098,
+      "corners_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "magenta_pixels": 0
+    }
+  ],
+  "raised_chroma_islands_removed": 31,
+  "native_alpha_preserved": true,
+  "closed_magenta": "Derived composite; generator returned native alpha. Not an original chroma return.",
+  "runtime_wiring": false,
+  "runtime_checks": "UNRUN_APPROVAL_GATE"
+}

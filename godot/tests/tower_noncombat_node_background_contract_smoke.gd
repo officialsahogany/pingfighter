@@ -8,6 +8,7 @@ const TowerNoncombatNodeBackgroundCatalog := preload(
 )
 
 const BITMAP_NODE_KINDS := [
+	"sanjeok",
 	"shop",
 	"training",
 	"fallen_monk",
@@ -15,6 +16,7 @@ const BITMAP_NODE_KINDS := [
 	"taiji_elder",
 ]
 const BITMAP_GEOMETRY_BY_KIND := {
+	"sanjeok": Vector2i(1254, 1254),
 	"shop": Vector2i(1254, 1254),
 	"training": Vector2i(1254, 1254),
 	"fallen_monk": Vector2i(1254, 1254),
