@@ -148,7 +148,6 @@ func _build_top_mini_state_key(
 		bool(row.get("rules_active", false)),
 		int(row.get("player_current", 0)), int(row.get("boss_current", 0)),
 		int(row.get("player_max", 0)), int(row.get("boss_max", 0)),
-		int(row.get("player_max", 0)) > 10, int(row.get("boss_max", 0)) > 10,
 		bool(envelope.get("animating", false)),
 		BattleRenderQuality.is_high_refresh_lod_active(),
 	]

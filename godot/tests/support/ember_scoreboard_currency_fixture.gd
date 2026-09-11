@@ -56,5 +56,4 @@ func score_for(side: String) -> void:
 func hud_context() -> Dictionary:
 	var result: Dictionary = {"height": 750.0, "gold_hud_amount": pillar._build_gold_hud_amount({}, registry)}
 	result.merge(pillar._build_tower_muhon_hud_context(registry), true)
-	result.merge(pillar._build_ember_hud_context(registry), true)
 	return result

@@ -19,9 +19,10 @@
   lookup and display snapshot fields; no life arithmetic or rule ownership.
 - `scoreboard_state.gd`: run-life projection binding and live display getters.
   Existing cumulative getters remain the contract for result/loot decisions.
-- Stage 1 mini/pillar scene drawers: cached projection and current/max HUD input.
-  `stage1_pillar_ui_renderer.gd`: Ember-only third-cell sizing and cached icon
-  drawing, with the existing off-mode layout preserved.
+- Stage 1 mini scene drawer: cached projection and current/max row input.
+  Batch 4 removes the pillar Ember context and currency cell. The pillar UI
+  renderer retains gold/Muhon cells, fitting them inside when the left pillar
+  is too narrow. Ember values remain owned by the unchanged run-life projection.
 - Result runtime/show-state/scroll owners: display fields travel in the existing
   reward snapshot while rating inputs stay cumulative. Defeat settlement stores
   remaining life at show time. Batch 1 rules and Batch 2 animation owners retain
@@ -8650,11 +8651,13 @@ This section is intentionally long; use search to find the nearest owner.
   modal or deferred attachment window.
 - `scripts/hud/ember_top_mini_row_renderer.gd`
   Pure board-relative Ember row drawer beneath both normal and deuce chrome.
-  Uses existing cached flame/halo/smoke/spark pieces, ten-cell compression and
-  outer count labels. No event, state-machine, rules or economy ownership.
+  Uses existing cached flame/halo/smoke/spark pieces and all maximum slots.
+  Empty silhouettes sit behind sockets; rail caps share the triangle batch.
+  No outer numbers or chips, and no event, rules or economy ownership.
 - `scripts/hud/ember_round_presentation.gd`
   Owns shared intro/deduction envelopes, event ingestion before the serve gate,
-  displayed row counts, zero-argument final-extinguish hook and playfield banner.
+  logical display-count compatibility API, zero-argument final-extinguish hook
+  and playfield banner; Batch 4 no longer draws those counts outside the LED.
   The stage mini drawer refreshes and reads this owner through `stakes.ember_row`;
   the former central-height rows no longer belong to the playfield overlay.
 - `scripts/hud/serve_wait_indicator_renderer.gd`

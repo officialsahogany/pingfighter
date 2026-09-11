@@ -12,6 +12,16 @@ const Display := preload("res://scripts/hud/ember_score_display.gd")
 const ViewLayout := preload("res://scripts/core/battle_view_layout.gd")
 const Overlay := preload("res://scripts/hud/scoreboard_overlay_renderer.gd")
 const MiniRenderer := preload("res://scripts/hud/scoreboard_top_mini_renderer.gd")
+class CurrencySpy:
+	extends Hud
+	var calls: Array[String] = []
+	func _draw_gold_hud(_canvas: CanvasItem, _offset: Vector2, _size: Vector2, _context: Dictionary) -> void:
+		calls.append("gold")
+	func _draw_muhon_hud(_canvas: CanvasItem, _offset: Vector2, _size: Vector2, _context: Dictionary) -> void:
+		calls.append("muhon")
+	func _draw_ember_hud(_canvas: CanvasItem, _offset: Vector2, _size: Vector2, _context: Dictionary) -> void:
+		calls.append("ember")
+
 var failures: Array[String] = []
 var checks := 0
 
@@ -83,7 +93,7 @@ func _verify_values(fixture: Object, expected: Vector2i) -> void:
 		_expect(spy.scores == expected, "production mini projection %s" % expected)
 		_expect(spy.overtime == fixture.score.is_last_ember_both(), "last ember banner trigger retained")
 		var hud: Dictionary = fixture.hud_context()
-		_expect(hud.ember_hud_current == expected.x and hud.ember_hud_max == fixture.ember.player_max, "live HUD projection")
+		_expect(not hud.has("ember_hud_visible") and not hud.has("ember_hud_current"), "Ember mode has no currency HUD life projection")
 	print("EMBER_BATCH3_FORWARD values=%s" % expected)
 
 func _verify_layout(fixture: Object) -> void:
@@ -95,20 +105,24 @@ func _verify_layout(fixture: Object) -> void:
 			var gold: Rect2 = layout.gold_rect
 			var muhon: Rect2 = layout.muhon_rect
 			var ember: Rect2 = layout.get("ember_rect", Rect2())
-			_expect(ember.has_area() and layout.pair_fits, "three currency cells fit %s/%s" % [offset, width])
-			_expect(gold.end.x <= muhon.position.x and muhon.end.x <= ember.position.x and gold.position.x >= 0, "three currency cells do not overlap")
-	var cold: Dictionary = fixture.hud_context()
-	cold.ember_icon_cache = null
-	_expect(hud._ember_hud_text(cold) == "7/9", "missing icon retains numeric fallback")
-	fixture.registry.entries.erase("ember_run_life_state")
-	_expect(fixture.pillar._build_ember_hud_context(fixture.registry).ember_hud_current == 7, "missing projection reads cached run owner")
-	print("EMBER_BATCH3_FORWARD hud=three-cells narrow=fit cold-icon=numeric")
+			_expect(not ember.has_area() and not layout.has("ember_rect"), "Ember mode has no third currency cell %s/%s" % [offset, width])
+			_expect(gold.end.x <= muhon.position.x, "gold and muhon do not overlap")
+			_expect(layout.pair_fits and gold.position.x >= 0.0 and muhon.end.x <= offset.x + width, "both currency cells fit offset=%s width=%s gold=%s muhon=%s fits=%s" % [offset, width, gold, muhon, layout.pair_fits])
+	# Stale callers cannot restore the removed Ember rendering path.
+	var stale: Dictionary = fixture.hud_context()
+	stale.merge({"ember_hud_visible": true, "ember_hud_current": 7, "ember_hud_max": 9}, true)
+	var spy := CurrencySpy.new()
+	spy.draw_gold_hud(null, Vector2.ZERO, Vector2(760, 750), stale)
+	_expect(spy.calls == ["gold", "muhon"], "Ember mode currency dispatch excludes _draw_ember_hud")
+	_expect(not hud.has_method("_draw_ember_hud") and not fixture.pillar.has_method("_build_ember_hud_context"), "removed Ember presentation owners stay absent")
+	print("EMBER_BATCH4_FORWARD hud=two-cells ember_dispatch=0")
+
 
 func _verify_legacy() -> void:
 	var fixture := Fixture.new(7, 3, 9, false)
 	fixture.score_for("player")
 	_expect(fixture.board.get_player_display_points() == 1 and fixture.board.get_boss_display_points() == 0, "legacy cumulative display")
-	_expect(Display.cached_projection(fixture.registry) == null and not fixture.hud_context().has("ember_hud_visible"), "legacy has no ember cell")
+	_expect(Display.cached_projection(fixture.registry) == null and not fixture.hud_context().has("ember_hud_visible"), "all modes have no ember currency cell")
 	var hud := Hud.new()
 	var context: Dictionary = fixture.hud_context()
 	var legacy := hud.build_currency_hud_layout(Vector2(250, 40), Vector2(760, 750), context)

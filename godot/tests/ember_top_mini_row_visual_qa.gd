@@ -2,6 +2,7 @@ extends SceneTree
 
 # 실제 scene drawer -> retained host -> top-mini renderer의 Vulkan 픽셀 영수증.
 # 배경/패들 위치는 QA 기준물이며 전투 시뮬레이션은 실행하지 않는다.
+const Hud := preload("res://scripts/hud/stage1_pillar_ui_renderer.gd")
 const Fixture := preload("res://tests/support/ember_scoreboard_currency_fixture.gd")
 const Board := preload("res://scripts/hud/scoreboard_renderer.gd")
 const Mini := preload("res://scripts/stages/stage1/stage1_top_mini_scoreboard_scene_drawer.gd")
@@ -41,6 +42,8 @@ class QaCanvas:
 	var dash := Dash.new()
 	var orb_drawer := OrbDrawer.new()
 	var banner_draws := 0
+	var show_currency := false
+	var hud := Hud.new()
 	func _draw() -> void:
 		var offset: Vector2 = layout.game_offset
 		var size: Vector2 = layout.game_size
@@ -60,6 +63,8 @@ class QaCanvas:
 			{"ember_run_life_state": fixture.ember, "round_state": round_state})
 		draw_set_transform(Vector2.ZERO)
 		mini.draw(self, {"width": 760.0}, fixture.registry, {}, offset, size, 0.0)
+		if show_currency:
+			fixture.pillar._draw_gold_hud(self, {"height": 750.0}, fixture.registry, offset, size)
 
 
 func _init() -> void:
@@ -84,17 +89,21 @@ func _run() -> void:
 			push_error("Required mini-board texture missing: " + path)
 			quit(1)
 			return
-	var output: String = ProjectSettings.globalize_path("res://../docs/qa_evidence/ember_top_mini_row_20260911/rev1/captures")
+	var output: String = OS.get_environment("EMBER_HUD_QA_OUTPUT")
+	if output.is_empty():
+		output = ProjectSettings.globalize_path("res://../docs/qa_evidence/ember_top_hud_consolidation_20260911/after/captures")
 	DirAccess.make_dir_recursive_absolute(output)
 	var baseline: Image = null
 	var captured := 0
 	var measurements: Dictionary = {}
-	for case_name: String in ["row_off", "static_7_3", "static_repeat", "partial_4_7", "intro", "deduction", "zero_hold", "zero_settled", "compressed_12", "compressed_8", "last_banner", "thin_margin", "hidden_margin"]:
+	for case_name: String in ["row_off", "static_7_3", "static_repeat", "partial_4_7", "intro", "deduction", "zero_hold", "zero_settled", "compressed_12", "compressed_8", "last_banner", "thin_margin", "hidden_margin", "currency"]:
 		var fixture := Fixture.new(7, 3, 7)
 		fixture.ember.battle_started_msec = 0
 		fixture.ember.last_event = {}
 		var canvas := QaCanvas.new()
 		canvas.fixture = fixture
+		canvas.show_currency = case_name == "currency"
+		fixture.registry.entries.stage1_pillar_ui_renderer = canvas.hud
 		canvas.layout = Layout.new().build_game_layout(size, 760.0, 750.0)
 		canvas.view_size = size
 		if case_name == "row_off":
@@ -148,7 +157,7 @@ func _run() -> void:
 			return
 		var row_draws: int = canvas.board.top_mini_renderer.last_ember_row_draw_count
 		var should_show: bool = case_name not in ["row_off", "hidden_margin"]
-		if (row_draws > 0) != should_show or row_draws > 30:
+		if (row_draws > 0) != should_show or row_draws > 40:
 			push_error("Unexpected row receipt for " + case_name)
 			quit(1)
 			return
@@ -198,5 +207,5 @@ func _measurement_regions(game: Dictionary, payload: Dictionary) -> Dictionary:
 			cells.append([center.x - float(layout.pitch) * 0.42, center.y - float(layout.height) * 0.72,
 				center.x + float(layout.pitch) * 0.42, center.y + float(layout.height) * 0.75])
 		result[side] = {"cells": cells, "current": int(layout.current), "maximum": int(layout.maximum),
-			"number_center": [layout.number_center.x, layout.number_center.y], "font_size": layout.font_size}
+			"slots": int(layout.slots), "icon_slots": int(layout.icon_slots)}
 	return result

@@ -69,7 +69,7 @@ func _init() -> void:
 func _run() -> void:
 	Cache.prewarm()
 	_verify_static_rows()
-	_verify_compression_and_geometry()
+	_verify_slots_and_geometry()
 	_verify_envelopes_lod_rng()
 	await _verify_production_retention()
 	_verify_dual_driver_banner()
@@ -110,19 +110,22 @@ func _verify_static_rows() -> void:
 	var canvas := Recorder.new()
 	var payload: Dictionary = _payload(state)
 	var count: int = _draw(canvas, payload)
-	_expect(count == 13 and canvas.calls.size() == count, "static seven flames, two chrome batches and four text draws")
-	var lit := 0
+	_expect(count == 12 and canvas.calls.size() == count, "static ten slot quads and two chrome batches")
+	var flames := 0
+	var empty := 0
 	var batches := 0
 	for call: Dictionary in canvas.calls:
 		if call.has("texture"):
-			lit += 1
+			flames += 1
+			if call.colors[0] == Row.EMPTY_FLAME_COLOR:
+				empty += 1
 		if call.has("chrome_batch"):
 			batches += 1
-	_expect(lit == 7 and batches == 2, "current=4/7 vs3: lit7, no faded spent flame copies")
+	_expect(flames == 10 and empty == 3 and batches == 2, "current=4/7 vs3: seven lit, three silhouettes, two socket batches")
 	var layout: Dictionary = Row.build_side_layout(BOX, 1.0, OFFSET, SIZE, payload, "player")
 	var geometry: Dictionary = Row.build_socket_geometry(layout)
-	_expect(geometry.points.size() == (2 + 7 * 4) * 4, "two rail plates and four filled plates per socket")
-	_expect(geometry.indices.size() == (2 + 7 * 4) * 6, "every filled plate supplies two triangles")
+	_expect(geometry.points.size() == (4 + 7 * 4) * 4, "two rail plates, two cap plates and four filled plates per socket")
+	_expect(geometry.indices.size() == (4 + 7 * 4) * 6, "every filled plate supplies two triangles")
 	var later := Recorder.new()
 	_draw(later, _payload(state, BASE + 9000))
 	_expect(canvas.calls == later.calls, "stationary pixels do not flicker with time")
@@ -130,10 +133,10 @@ func _verify_static_rows() -> void:
 	canvas.calls.clear()
 	_expect(_draw(canvas, _payload(state)) == 0 and canvas.calls.is_empty(), "rules inactive draws zero")
 	_expect(_draw(canvas, {}) == 0, "missing state draws zero")
-	print("ROW_STATIC draw=13 lit=7 empty=3 socket_layers=4 chrome_batches=2 pixels_time_invariant=true")
+	print("ROW_STATIC draw=12 lit=7 empty=3 socket_layers=4 chrome_batches=2 pixels_time_invariant=true")
 
 
-func _verify_compression_and_geometry() -> void:
+func _verify_slots_and_geometry() -> void:
 	for maximum in [10, 11, 12]:
 		for current in [0, 8, 9, 10, 11, 12]:
 			if current > maximum:
@@ -146,17 +149,11 @@ func _verify_compression_and_geometry() -> void:
 			for call: Dictionary in canvas.calls:
 				if call.has("text"):
 					texts.append(call.text)
-			var compressed: bool = maximum > 10
-			_expect(texts.has("%d/%d" % [current, maximum]) if compressed else texts.has(str(current)), "number contract %d/%d" % [current, maximum])
-			_expect(not texts.has("+%d" % (maximum - 9)), "compression chip never implies additive maximum")
-			if compressed:
-				_expect(texts.has(str(maximum - 9)), "compression cell contains its represented slot count")
-			_expect(count == mini(current, 9 if compressed else maximum) + 9 + (1 if compressed else 0), "only live flame quads plus fixed chrome/text %d/%d count=%d" % [current, maximum, count])
+			_expect(texts.is_empty(), "no outer count or chip text %d/%d" % [current, maximum])
+			_expect(count == maximum + 5, "all maximum slots plus boss3 and two chrome batches %d/%d count=%d" % [current, maximum, count])
 			var layout: Dictionary = Row.build_side_layout(BOX, 1.0, OFFSET, SIZE, payload, "player")
-			_expect(layout.slots == 10, "10/11/12 all occupy exactly ten cells")
-			if compressed:
-				var chip: Dictionary = canvas.calls[mini(current, 9) + 1]
-				_expect((chip.color as Color) != Row.SOCKET_RIM if current > 9 else (chip.color as Color) == Row.SOCKET_RIM, "chip lit threshold current>9")
+			_expect(layout.slots == maximum and layout.icon_slots == maximum, "each maximum slot remains individually visible")
+			_expect(not layout.has("compressed") and not layout.has("number_center"), "layout reserves no count or chip")
 	for resolution: Vector2 in [Vector2(760, 750), Vector2(2020, 1246), Vector2(760, 400)]:
 		var game: Dictionary = Layout.new().build_game_layout(resolution, 760.0, 750.0)
 		var offset: Vector2 = game.game_offset
@@ -169,12 +166,15 @@ func _verify_compression_and_geometry() -> void:
 		var boss: Dictionary = Row.build_side_layout(box, scale, offset, size, payload, "boss")
 		_expect(player.anchor.x < box.position.x and boss.anchor.x > box.end.x, "rows grow outwards")
 		_expect(is_equal_approx(player.anchor.y, box.get_center().y) and is_equal_approx(boss.anchor.y, box.get_center().y), "row centers track board")
-		_expect(player.number_center.x >= offset.x and boss.number_center.x < offset.x + size.x, "outer numbers stay inside playfield width")
+		for side_layout: Dictionary in [player, boss]:
+			var geometry: Dictionary = Row.build_socket_geometry(side_layout)
+			for point: Vector2 in geometry.points:
+				_expect(point.x >= offset.x and point.x <= offset.x + size.x, "all slots and rail caps stay inside playfield width")
 		if resolution.x == 2020:
 			_expect(float(player.height) > 30.0, "large viewport actually grows icons")
 	var canvas := Recorder.new()
 	_expect(Row.draw(canvas, BOX, 1.0, Vector2(0, 19), SIZE, _payload(_state())) == 0, "thin upper margin exits before rows")
-	print("ROW_COMPRESSION boundaries=10,11,12 slots=10 number=current_or_current/max")
+	print("ROW_SLOTS boundaries=10,11,12 slots=maximum outer_text=0")
 
 
 func _verify_envelopes_lod_rng() -> void:
@@ -191,7 +191,7 @@ func _verify_envelopes_lod_rng() -> void:
 		var canvas := Recorder.new()
 		var payload: Dictionary = _payload(state, BASE + elapsed, true)
 		var count: int = _draw(canvas, payload)
-		_expect(count == canvas.calls.size() and count <= 30 and count > 0, "round draw budget maximum12 elapsed=%d count=%d" % [elapsed, count])
+		_expect(count == canvas.calls.size() and count <= 40 and count > 0, "round draw budget maximum12 elapsed=%d count=%d" % [elapsed, count])
 		print("ROW_PHASE elapsed=%d draw=%d" % [elapsed, count])
 		if elapsed == 100:
 			_expect(Presentation.get_display_counts().player == 7, "roll holds from during shake")
@@ -209,8 +209,18 @@ func _verify_envelopes_lod_rng() -> void:
 			"to": 9 if side == "player" else 6, "msec": BASE, "kind": "round"}
 		var dense_canvas := Recorder.new()
 		var dense_count: int = _draw(dense_canvas, _payload(dense, BASE + 400, true))
-		_expect(dense_count == dense_canvas.calls.size() and dense_count <= 30, "dense maximum12 chrome+flames+FX budget side=" + side)
-		print("ROW_DENSE side=%s draw=%d budget=30" % [side, dense_count])
+		_expect(dense_count == dense_canvas.calls.size() and dense_count <= 40, "dense maximum12 chrome+flames+FX budget side=" + side)
+		print("ROW_DENSE side=%s draw=%d budget=40" % [side, dense_count])
+	# 양쪽 모두 12칸인 상한 스트레스: 본체 24 + 배치 2 + 최대 FX 6 = 32.
+	Presentation.clear(0)
+	var maximum_pair: Object = _state(11, 12)
+	maximum_pair.boss_current = 12
+	maximum_pair.boss_max = 12
+	maximum_pair.last_event = {"side": "player", "from": 12, "to": 11, "msec": BASE, "kind": "round"}
+	var maximum_canvas := Recorder.new()
+	var maximum_count: int = _draw(maximum_canvas, _payload(maximum_pair, BASE + 400, true))
+	_expect(maximum_count == 32 and maximum_count == maximum_canvas.calls.size() and Row.DRAW_BUDGET == 40, "maximum pair uses 32 of the fixed 40 draw budget")
+	print("ROW_MAXIMUM_PAIR draw=%d budget=40 headroom=%d" % [maximum_count, Row.DRAW_BUDGET - maximum_count])
 	Presentation.clear(0)
 	var full := Recorder.new()
 	var payload: Dictionary = _payload(state, BASE + 400, true)
@@ -219,9 +229,9 @@ func _verify_envelopes_lod_rng() -> void:
 		Engine.max_fps = cap
 		var reduced := Recorder.new()
 		var draws: int = _draw(reduced, payload, 0.58)
-		_expect(draws == 21 and draws < full_draws, "LOD keeps live bodies, all sockets and text cap=%d" % cap)
+		_expect(draws == 21 and draws < full_draws, "LOD keeps every flame, silhouette and socket cap=%d" % cap)
 	Engine.max_fps = 90
-	# Overflow losses animate the compressed cell through the same envelope.
+	# High-index losses animate their individual slot through the same envelope.
 	for remaining in [9, 10, 11]:
 		Presentation.clear(0)
 		state.player_current = remaining
@@ -232,10 +242,14 @@ func _verify_envelopes_lod_rng() -> void:
 		var overflow_payload: Dictionary = _payload(state, BASE + 113, true)
 		var overflow_draws: int = _draw(shaking, overflow_payload)
 		_draw(still, overflow_payload, 0.58)
-		_expect(overflow_draws <= 30 and shaking.calls[10].position != still.calls[10].position,
-			"overflow deduction shakes only the chip and honors LOD remaining=%d" % remaining)
+		var moved := 0
+		for index in range(shaking.calls.size()):
+			if shaking.calls[index].has("points") and shaking.calls[index].points != still.calls[index].points:
+				moved += 1
+		_expect(overflow_draws <= 40 and moved == 1,
+			"high-index deduction shakes its individual flame and honors LOD remaining=%d" % remaining)
 		var extinguishing := Recorder.new()
-		_expect(_draw(extinguishing, _payload(state, BASE + 400, true)) <= 30,
+		_expect(_draw(extinguishing, _payload(state, BASE + 400, true)) <= 40,
 			"overflow extinguish budget remaining=%d" % remaining)
 	Presentation.clear(0)
 	state.player_current = 0
@@ -279,7 +293,7 @@ func _verify_production_retention() -> void:
 	_expect(host.redraw_request_count == count + 1, "boss maximum invalidates too")
 	await process_frame
 	await process_frame
-	_expect(board.top_mini_renderer.last_ember_row_draw_count == 16, "retained render_to preserves all eleven args and row payload")
+	_expect(board.top_mini_renderer.last_ember_row_draw_count == 14, "retained render_to preserves all eleven args and row payload")
 	# A stable score and event within one animation window: key is unchanged.
 	state.player_current = 6
 	state.last_event = {"side": "player", "from": 7, "to": 6, "msec": Time.get_ticks_msec(), "kind": "round"}

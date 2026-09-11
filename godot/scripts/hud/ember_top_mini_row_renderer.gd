@@ -16,12 +16,14 @@ const SOCKET_SHADOW := Color(0.16, 0.12, 0.075)
 const SOCKET_BODY := Color(0.29, 0.225, 0.13)
 const SOCKET_RIM := Color(0.43, 0.36, 0.24)
 const SOCKET_WELL := Color(0.10, 0.078, 0.05)
-const NUMBER_STRENGTH := 0.62
+# 배경 위에서 약한 빛으로 읽히되 받침보다 낮은 저채도 편색이다.
+const EMPTY_FLAME_COLOR := Color(0.24, 0.25, 0.27, 0.48)
+const BOSS_EMPTY_FLAME_COLOR := Color(0.27, 0.25, 0.24, 0.48)
 
 
 const QUAD_ASPECT := 0.86
 const SPARK_COUNT := 4
-const DRAW_BUDGET := 30
+const DRAW_BUDGET := 40
 
 
 static func draw(
@@ -42,41 +44,29 @@ static func draw(
 	return count
 
 
-# 줄 숫자를 포함한 폭을 실제 플레이필드 양옆 안에 맞춘다.
-# 최대 10칸(9 + 칩), 피치/아이콘/글자/간격 모두 미니판 높이에 비례한다.
+# 최대 슬롯 전체를 실제 플레이필드 양옆 안에 맞춘다.
+# 피치/아이콘/간격은 미니판 높이에 비례하며 숫자는 중앙 LED만 소유한다.
 static func build_side_layout(
 	box_rect: Rect2, scale_factor: float, game_offset: Vector2,
 	game_size: Vector2, payload: Dictionary, side: String
 ) -> Dictionary:
 	var maximum: int = maxi(0, int(payload.get(side + "_max", 0)))
 	var current: int = clampi(int(payload.get(side + "_current", 0)), 0, maximum)
-	var compressed: bool = maximum > 10
-	var slots: int = 10 if compressed else maximum
-	var envelope: Dictionary = payload.get("envelope", {})
-	var displayed: int = int(envelope.get(side + "_display", current))
-	var text: String = "%d/%d" % [displayed, maximum] if compressed else str(displayed)
+	var slots: int = maximum
 	var direction: float = -1.0 if side == "player" else 1.0
 	var anchor := Vector2(box_rect.position.x if direction < 0.0 else box_rect.end.x, box_rect.get_center().y)
-	var font: Font = ThemeDB.fallback_font
-	var font_size: int = maxi(1, roundi(box_rect.size.y * 0.34))
-	var number_width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x if font != null else 0.0
-	# 12 -> 11 같은 롤다운으로 폭이 흔들리지 않도록 최대 표기 폭을 예약한다.
-	if compressed and font != null:
-		number_width = maxf(number_width, font.get_string_size("%d/%d" % [maximum, maximum], HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x)
 	var gap: float = box_rect.size.y * 0.24
 	var pitch: float = box_rect.size.y * 0.54
 	var available: float = anchor.x - game_offset.x if direction < 0.0 else game_offset.x + game_size.x - anchor.x
 	var edge: float = maxf(1.0, scale_factor * 4.0)
-	var fit: float = minf(1.0, maxf(0.0, available - edge) / maxf(1.0, pitch * slots + number_width + gap * 2.0))
+	var fit: float = minf(1.0, maxf(0.0, available - edge) / maxf(1.0, pitch * slots + gap * 2.0))
 	pitch *= fit
 	gap *= fit
 	return {
-		"maximum": maximum, "current": current, "compressed": compressed, "slots": slots,
-		"icon_slots": 9 if compressed else maximum,
+		"maximum": maximum, "current": current, "slots": slots,
+		"icon_slots": maximum,
 		"anchor": anchor + Vector2(direction * gap, 0.0), "direction": direction,
 		"pitch": pitch, "height": box_rect.size.y * 0.62 * fit,
-		"font_size": maxi(1, roundi(font_size * fit)), "text": text,
-		"number_center": anchor + Vector2(direction * (gap * 2.0 + slots * pitch + number_width * fit * 0.5), 0.0),
 	}
 
 
@@ -114,12 +104,22 @@ static func _draw_side(
 	var anchor: Vector2 = layout.anchor
 	var direction: float = layout.direction
 	var pitch: float = layout.pitch
-	var count: int = _draw_socket_rail(canvas, layout)
+	var count := 0
+	# 흐린 실루엣은 받침 뒤에 둬 금속 입술의 가독성을 어둡게 덮지 않는다.
+	var empty_color: Color = EMPTY_FLAME_COLOR if side == "player" else BOSS_EMPTY_FLAME_COLOR
+	for slot in range(int(layout.icon_slots)):
+		if slot < lit:
+			continue
+		var center := anchor + Vector2(direction * (slot + 0.5) * pitch, 0.0)
+		if TextureCache.draw_quad(canvas, flame, center, quad_size, 0.0,
+			empty_color, empty_color, TextureCache.flame_frame_uv(0)):
+			count += 1
+	count += _draw_socket_rail(canvas, layout)
 	for slot in range(int(layout.icon_slots)):
 		var center := anchor + Vector2(direction * (slot + 0.5) * pitch, 0.0)
 		var alive: bool = slot < lit
 		if not alive:
-			continue # 받침은 남고 불꽃 자체가 없어져 색 없이도 손실을 읽는다.
+			continue
 		var top: Color = core
 		var bottom: Color = halo
 		var alpha := 1.0
@@ -140,30 +140,16 @@ static func _draw_side(
 		if TextureCache.draw_quad(canvas, flame, center, size, rotation,
 			Color(top, alpha), Color(bottom, alpha), TextureCache.flame_frame_uv(frame)):
 			count += 1
-	if bool(layout.compressed):
-		var chip_center := anchor + Vector2(direction * 9.5 * pitch, float(layout.height) * 0.10)
-		var chip_lit: bool = int(layout.current) > 9
-		var chip_color: Color = Color(core * 0.78, 1.0) if chip_lit else SOCKET_RIM
-		if losing and event_to >= 9 and elapsed < shake:
-			if not reduced:
-				chip_center.x += height * 0.10 * sin(elapsed * 0.055 * TAU)
-			chip_color = core.lerp(Color.WHITE, 0.25)
-		# 10 -> 9는 칩 꺼짐. 12 -> 11/11 -> 10은 켜짐 유지, 외곽 FX만 같은 자리.
-		if losing and event_to == 9 and elapsed < shake + extinguish:
-			var dying: float = clampf((elapsed - shake) / extinguish, 0.0, 1.0)
-			chip_color = core.lerp(SOCKET_RIM, dying)
-		count += _draw_text(canvas, chip_center, str(maximum - 9), int(layout.font_size), chip_color, false)
 	if losing and not reduced:
-		var dying_slot: int = mini(event_to, 9) if bool(layout.compressed) else event_to
+		var dying_slot: int = event_to
 		count += _draw_extinguish_fx(canvas,
 			anchor + Vector2(direction * (dying_slot + 0.5) * pitch, 0.0),
 			height, elapsed, shake, extinguish, halo, strength)
-	count += _draw_text(canvas, layout.number_center, str(layout.text), int(layout.font_size), Color(core * NUMBER_STRENGTH, 1.0))
 	return count
 
 
 # 레일과 소켓의 바닥/몸통/입술/속 홈을 채운 삼각형 한 묶음으로 낸다.
-# 닫힌 선 윤곽, 신규 베이크/메시 리소스/캐시는 없다. 최대 10자리의 작은 기하만
+# 닫힌 선 윤곽, 신규 베이크/메시 리소스/캐시는 없다. 최대 12자리의 작은 기하만
 # 리테인드 재발행 때 조립한다. 슬롯별 draw 폭증 없이 편당 명령 1회다.
 static func _draw_socket_rail(canvas: Object, layout: Dictionary) -> int:
 	var geometry: Dictionary = build_socket_geometry(layout)
@@ -189,6 +175,10 @@ static func build_socket_geometry(layout: Dictionary) -> Dictionary:
 	var rail_width: float = absf(finish - start)
 	_append_plate(geometry, rail_center, rail_width, rail_width, height * 0.18, SOCKET_SHADOW, SOCKET_BODY)
 	_append_plate(geometry, rail_center - Vector2(0, height * 0.025), rail_width, rail_width, height * 0.055, SOCKET_RIM, SOCKET_BODY)
+	# 바깥 레일 마감도 같은 삼각형 배치에 포함해 추가 draw 없이 연결한다.
+	var cap_center := Vector2(finish, rail_center.y - height * 0.025)
+	_append_plate(geometry, cap_center - Vector2(0, height * 0.06), 0.0, height * 0.22, height * 0.12, SOCKET_RIM, SOCKET_RIM)
+	_append_plate(geometry, cap_center + Vector2(0, height * 0.06), height * 0.22, 0.0, height * 0.12, SOCKET_RIM, SOCKET_BODY)
 	for slot in range(slots):
 		var center := anchor + Vector2(direction * (slot + 0.5) * pitch, height * 0.40)
 		_append_plate(geometry, center + Vector2(0, height * 0.10), pitch * 0.56, pitch * 0.70, height * 0.20, SOCKET_BODY, SOCKET_SHADOW)
@@ -206,18 +196,6 @@ static func _append_plate(geometry: Dictionary, center: Vector2, top_width: floa
 		center + Vector2(bottom_width, height) * 0.5, center + Vector2(-bottom_width, height) * 0.5]))
 	geometry.colors.append_array(PackedColorArray([top, top, bottom, bottom]))
 	geometry.indices.append_array(PackedInt32Array([index, index + 1, index + 2, index, index + 2, index + 3]))
-
-
-static func _draw_text(canvas: Object, center: Vector2, text: String, font_size: int, color: Color, shadow: bool = true) -> int:
-	var font: Font = ThemeDB.fallback_font
-	if font == null or not canvas.has_method("draw_string"):
-		return 0
-	var size: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
-	var baseline := Vector2(center.x - size.x * 0.5, center.y + (font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5)
-	if shadow:
-		canvas.draw_string(font, baseline + Vector2.ONE * maxf(1.0, font_size * 0.05), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color(0.0, 0.0, 0.0, 0.68))
-	canvas.draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, color)
-	return 2 if shadow else 1
 
 
 static func _draw_extinguish_fx(

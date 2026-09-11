@@ -515,29 +515,21 @@ func _verify_battle_start_display() -> void:
 		deps,
 		BASE_MSEC + 200
 	)
-	# 아이콘 7 + 4, 숫자 2 + 2.
+	# 아이콘 7 + 4와 레일/소켓 배치 2. 숫자는 중앙 LED 전용.
 	_expect(canvas.count("primitive") == 11, "the start display must draw one quad per slot (11)")
-	_expect(canvas.count("string") == 4, "each side needs a shadowed count text (2 + 2)")
-	_expect(draws == 17, "battle-start draw receipt includes two chrome batches, got %d" % draws)
+	_expect(canvas.count("string") == 0, "outer rows contain no numeric text")
+	_expect(draws == 13, "battle-start draw receipt includes two chrome batches, got %d" % draws)
 	_expect(
-		draws <= EmberRoundPresentation.DRAW_BUDGET,
+		draws <= EmberTopMiniRowRenderer.DRAW_BUDGET,
 		"battle-start draws must stay inside the GRT-043 budget"
 	)
-	var found_texts: Array[String] = canvas.texts()
-	_expect(found_texts.has("7"), "the player count must render as 현재/최대")
-	_expect(found_texts.has("4"), "the boss count must render as 현재/최대")
-	# 좌 플레이어 / 우 보스.
-	var player_x := 0.0
-	var boss_x := 0.0
+	_expect(canvas.texts().is_empty(), "both rows leave numbers to the central LED")
+	var flame_calls: Array[Dictionary] = []
 	for entry: Dictionary in canvas.calls:
-		if str(entry.get("name", "")) != "string":
-			continue
-		if str(entry.get("text", "")) == "7":
-			player_x = float((entry.get("position", Vector2.ZERO) as Vector2).x)
-		elif str(entry.get("text", "")) == "4":
-			boss_x = float((entry.get("position", Vector2.ZERO) as Vector2).x)
-	_expect(player_x < VIEW_WIDTH * 0.5, "the player row belongs on the left")
-	_expect(boss_x > VIEW_WIDTH * 0.5, "the boss row belongs on the right")
+		if str(entry.get("name", "")) == "primitive":
+			flame_calls.append(entry)
+	_expect((flame_calls[0].points[0] as Vector2).x < VIEW_WIDTH * 0.5, "player flames belong on the left")
+	_expect((flame_calls[7].points[0] as Vector2).x > VIEW_WIDTH * 0.5, "boss flames belong on the right")
 	# 인트로 포락이 끝나도 정지 상시 줄은 남는다.
 	canvas.reset()
 	var faded: int = _draw_battle_row(
@@ -548,7 +540,7 @@ func _verify_battle_start_display() -> void:
 		deps,
 		BASE_MSEC + 1600
 	)
-	_expect(faded == 17, "the settled row and sockets remain after the intro hold window")
+	_expect(faded == 13, "the settled row and sockets remain after the intro hold window")
 
 
 func _verify_round_deduction_stages() -> void:
@@ -587,27 +579,27 @@ func _verify_round_deduction_stages() -> void:
 		)
 		peak = maxi(peak, draws)
 		_expect(
-			draws <= EmberRoundPresentation.DRAW_BUDGET,
+			draws <= EmberTopMiniRowRenderer.DRAW_BUDGET,
 			"stage %s must stay inside the GRT-043 budget (%d)" % [key, draws]
 		)
 		_expect(draws > 0, "stage %s must draw the roster" % key)
-		# 꺼진 불꽃은 없고, 모든 자리의 받침이 독립된 채움 배치로 남는다.
+		# 모든 최대 슬롯에 불꽃 또는 실루엣이 있고, 받침은 두 배치로 남는다.
 		_expect(
-			canvas.count("primitive") >= 13 and canvas.count("chrome_batch") == 2,
+			canvas.count("primitive") >= 19 and canvas.count("chrome_batch") == 2,
 			"stage %s keeps live flames and both socket rosters (%d quads)" % [key, canvas.count("primitive")]
 		)
 		if key == "shake":
 			_expect(
-				canvas.texts().has("7/12"),
-				"the number holds at `from` while the ember shakes"
+				canvas.texts().is_empty() and EmberRoundPresentation.get_display_counts().player == 7,
+				"logical display count holds at from without outer row text"
 			)
 		if key == "settled":
 			_expect(
-				canvas.texts().has("6/12"),
-				"the number must roll down to `to` after the extinguish"
+				canvas.texts().is_empty() and EmberRoundPresentation.get_display_counts().player == 6,
+				"logical display count settles to to without outer row text"
 			)
 	_expect(
-		peak <= EmberRoundPresentation.DRAW_BUDGET,
+		peak <= EmberTopMiniRowRenderer.DRAW_BUDGET,
 		"peak round-deduction draws (%d) must stay inside the budget" % peak
 	)
 	# 1.2초가 지나면 연출은 끝난다.
@@ -620,7 +612,7 @@ func _verify_round_deduction_stages() -> void:
 			{},
 			deps,
 			event_msec + 1400
-		) == 20,
+		) == 21,
 		"the row remains settled after the 1.2s presentation window"
 	)
 
@@ -663,7 +655,7 @@ func _verify_serve_input_skip_commits_number() -> void:
 		deps,
 		BASE_MSEC + 8150
 	)
-	_expect(draws == 16, "a serve input settles the persistent row immediately")
+	_expect(draws == 13, "a serve input settles the persistent row immediately")
 	_expect(not bool(EmberRoundPresentation.get_row_payload(state).get("envelope", {}).get("animating", true)), "serve input stops animation")
 	_expect(
 		int(EmberRoundPresentation.get_display_counts().get("player", -1)) == 6,
@@ -838,12 +830,12 @@ func _verify_reduced_lod() -> void:
 		reduced_draws < full_draws,
 		"reduced LOD must drop the smoke/spark/flare (%d vs %d)" % [reduced_draws, full_draws]
 	)
-	# 본체와 숫자는 남는다: 7 + 4 아이콘 + 숫자 4.
+	# 모든 최대 슬롯은 남고 바깥 숫자는 그리지 않는다.
 	_expect(
 		reduced.count("primitive") == 11,
 		"reduced LOD keeps every ember body (%d)" % reduced.count("primitive")
 	)
-	_expect(reduced.count("string") == 4, "reduced LOD keeps both count texts")
+	_expect(reduced.count("string") == 0, "reduced LOD leaves all numeric text to the central LED")
 
 
 func _verify_reset_clears_and_reverse_leg() -> void:
@@ -896,7 +888,7 @@ func _verify_reset_clears_and_reverse_leg() -> void:
 		deps,
 		BASE_MSEC + 20500
 	)
-	_expect(after_reset == 16, "clear() retains the settled roster (GRT-062)")
+	_expect(after_reset == 13, "clear() retains the settled roster (GRT-062)")
 	_expect(not bool(EmberRoundPresentation.get_row_payload(state).get("envelope", {}).get("animating", true)), "clear() leaves no animation residue")
 	_expect(
 		int(EmberRoundPresentation.get_last_draw_count()) == 0,

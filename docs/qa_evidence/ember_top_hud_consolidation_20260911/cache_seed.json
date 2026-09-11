@@ -1,0 +1,14 @@
+{
+  "source_project": "D:/codex_tmp/bosspong_ember_top_mini_row_20260911/godot",
+  "target_project": "C:/codex_gate_trees/ember_top_hud_consolidation_20260911/godot",
+  "method": "Sync-NightlySnapshotImportedCache: source/import SHA256 match and copied artifact SHA256 verification",
+  "ScannedImports": 2388,
+  "CompatibleImports": 2387,
+  "CopiedArtifacts": 2658,
+  "CopiedBytes": 12272860258,
+  "SkippedArtifacts": 0,
+  "InvalidatedArtifacts": 0,
+  "ElapsedSec": 477,
+  "exit_code": 0,
+  "planned_cache_gib": 12
+}
