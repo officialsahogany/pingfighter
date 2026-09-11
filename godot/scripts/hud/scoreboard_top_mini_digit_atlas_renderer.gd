@@ -49,6 +49,8 @@ static func get_core_pass_color(alpha: float = 1.0) -> Color:
 
 
 func get_number_size(value: int, cap_height: float) -> Vector2:
+	if value < 0:
+		return Vector2.ZERO
 	var text := str(maxi(0, value))
 	var width := 0.0
 	for digit_index in range(text.length()):
@@ -63,7 +65,7 @@ func build_number_layout(
 	value: int,
 	center_offset: Vector2 = Vector2.ZERO
 ) -> Dictionary:
-	var text := str(maxi(0, value))
+	var text := "" if value < 0 else str(value)
 	var cap_height: float = panel_rect.size.y * DIGIT_CAP_TO_PANEL_HEIGHT
 	var number_size: Vector2 = get_number_size(value, cap_height)
 	var max_width: float = panel_rect.size.x * NUMBER_WIDTH_TO_PANEL_WIDTH
@@ -100,7 +102,7 @@ func build_number_layout(
 		cursor_x += content_width + digit_gap
 
 	return {
-		"value": maxi(0, value),
+		"value": value,
 		"cap_height": cap_height,
 		"total_width": number_size.x,
 		"max_width": max_width,
@@ -125,7 +127,7 @@ func draw_number(
 	quality_scale: float = 1.0,
 	center_offset: Vector2 = Vector2.ZERO
 ) -> bool:
-	if canvas == null or texture == null or panel_rect.size.x <= 0.0 or panel_rect.size.y <= 0.0:
+	if value < 0 or canvas == null or texture == null or panel_rect.size.x <= 0.0 or panel_rect.size.y <= 0.0:
 		return false
 	var layout: Dictionary = build_number_layout(panel_rect, value, center_offset)
 	var draw_rects: Array = layout.get("draw_rects", [])

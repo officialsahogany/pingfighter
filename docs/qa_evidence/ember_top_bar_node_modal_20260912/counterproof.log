@@ -1,0 +1,127 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+NODE_MODAL_PROJECTION size=(1920.0, 1080.0) ember_mode=false player=0 boss=0 row={  }
+NODE_MODAL_RETAINED size=(1920.0, 1080.0) heal=4->6 redraw_delta=0 host_currency=1 pillar_currency=0
+NODE_MODAL_PROJECTION size=(760.0, 750.0) ember_mode=false player=0 boss=0 row={  }
+NODE_MODAL_RETAINED size=(760.0, 750.0) heal=4->6 redraw_delta=0 host_currency=1 pillar_currency=0
+NODE_MODAL_PROJECTION size=(1920.0, 1080.0) ember_mode=false player=0 boss=0 row={  }
+NODE_MODAL_RETAINED size=(1920.0, 1080.0) heal=4->6 redraw_delta=0 host_currency=1 pillar_currency=0
+ERROR: run projection must choose c07, not legacy 0|0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: live run current/max
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: boss window blank sentinel
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: no boss outside battle
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: pillar immediate currency draw=0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: purification reissues exactly one retained publication
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: purification settles after one publication
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: run projection must choose c07, not legacy 0|0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: live run current/max
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: boss window blank sentinel
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: no boss outside battle
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: pillar immediate currency draw=0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: currency plaque/inside/collision route
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: purification reissues exactly one retained publication
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: purification settles after one publication
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: run projection must choose c07, not legacy 0|0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: live run current/max
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: boss window blank sentinel
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: no boss outside battle
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: pillar immediate currency draw=0
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: currency plaque/inside/collision route
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: purification reissues exactly one retained publication
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ERROR: purification settles after one publication
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/ember_top_bar_node_modal_smoke.gd:183)
+       [1] verify_blank_digits (res://tests/ember_top_bar_node_modal_smoke.gd:206)
+ember_top_bar_node_modal_smoke: FAILED checks=66 failures=23
+NODE_MODAL_ENGINE_EXIT=1 LOG=C:\codex_gate_trees\ember_top_bar_node_modal_20260912\godot\.godot\node_modal_qa\44172_202
+60911212458081.log
+NODE_MODAL_COUNTERPROOF intentional RED: disabled projection exposes legacy 0|0

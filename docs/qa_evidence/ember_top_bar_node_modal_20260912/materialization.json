@@ -1,0 +1,441 @@
+[
+  {
+    "path": "assets/fonts/NanumSquareB.ttf",
+    "sha256": "f737d58294faec9c632189af3a2a3e48e49c03c0256de09db61e879e2857bfbf",
+    "imports": [
+      ".godot/imported/NanumSquareB.ttf-ac5d5819e21627020288772ed7d99979.fontdata"
+    ]
+  },
+  {
+    "path": "assets/fonts/NeoDunggeunmoPro.ttf",
+    "sha256": "7462308eb606f7a9125cc8798088f3284fb8fb2b97626bf86b5f7b326d78d36a",
+    "imports": [
+      ".godot/imported/NeoDunggeunmoPro.ttf-54949569f4c9c143f532a06bc3661048.fontdata"
+    ]
+  },
+  {
+    "path": "shaders/ember_victory_light.gdshader",
+    "sha256": "daa7d16d27db07dd9cbb1b317bcbd06d266206a58bcbb710dbdf9560a01f5051",
+    "imports": []
+  },
+  {
+    "path": "assets/fonts/NanumSquareB.ttf",
+    "sha256": "f737d58294faec9c632189af3a2a3e48e49c03c0256de09db61e879e2857bfbf",
+    "imports": []
+  },
+  {
+    "path": "shaders/playfield/starpoint_drop.gdshader",
+    "sha256": "8ccfa6ada29a31828d831cb612150259ad4f7525ffb733bcecc42365a32bf4ce",
+    "imports": []
+  },
+  {
+    "path": "shaders/playfield/starpoint_soft_halo.gdshader",
+    "sha256": "ac75aa38b31ead20fc8a9dcc695af9e2cb2201fbbff4d7ac29bc0724d8dc8514",
+    "imports": []
+  },
+  {
+    "path": "shaders/playfield/tower_route_collision_fx.gdshader",
+    "sha256": "fdecbc48ad6d8b98f69b30bcebc7f50b1a99c45f14bac05794491838f6a7e8bf",
+    "imports": []
+  },
+  {
+    "path": "shaders/character_topdown_rim.gdshader",
+    "sha256": "1d9cd42c3f03739addb2a654847e4152c3deb2321b5c51eff6bda1a340e6f425",
+    "imports": []
+  },
+  {
+    "path": "shaders/viper_wall_leap_body_heat.gdshader",
+    "sha256": "b647355a581e1c7e38c4fb08c5bec2addefdff695f1f004cd5160550a5ff81c2",
+    "imports": []
+  },
+  {
+    "path": "assets/sprites/perks/convert_to_gold_perk_icon.png",
+    "sha256": "312b97d8f30205871462bc42efcf392187f6e8d837c190414f645a059ae78acf",
+    "imports": [
+      ".godot/imported/convert_to_gold_perk_icon.png-b3d0e90722ad77e5f51762c5a2073c3a.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/route_aim_gauge_fan_imagegen_v1.png",
+    "sha256": "bf3d0b2fb95a1f979ad1adcf5c4c42e7707faa65fd953d50f28a029f865f97d2",
+    "imports": [
+      ".godot/imported/route_aim_gauge_fan_imagegen_v1.png-50fe6af58fb621beaf833c1170613555.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/route_aim_gauge_arrow_imagegen_v1.png",
+    "sha256": "641c7ee222ae9ce9868129083ecf69ebb0f8f455c9034d1480da9a6c9a30da26",
+    "imports": [
+      ".godot/imported/route_aim_gauge_arrow_imagegen_v1.png-fb294846bcd061248aa9c8112dda044e.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/perks/item_bag_expansion_perk_icon.png",
+    "sha256": "796e6e7dcc72ff0505ab9d85286751773c5f61b7fd7970b14f55f3cb9ebd2739",
+    "imports": [
+      ".godot/imported/item_bag_expansion_perk_icon.png-87407031bd74f9251a2f69c90416f4db.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/stage1/dalji/dalji_boss_portrait_2x2.png",
+    "sha256": "e9666d6fda72f5a7211cac29e827ad276246ca32b83bd8aa46ce990fdd2be8d4",
+    "imports": [
+      ".godot/imported/dalji_boss_portrait_2x2.png-554ba7a872045a91ea94bf7bf8272da8.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/stage1/dalji/dalji_boss_portrait_2x2.png",
+    "sha256": "e9666d6fda72f5a7211cac29e827ad276246ca32b83bd8aa46ce990fdd2be8d4",
+    "imports": []
+  },
+  {
+    "path": "assets/sprites/stage1/dalji/dalji_boss_portrait_2x2.png",
+    "sha256": "e9666d6fda72f5a7211cac29e827ad276246ca32b83bd8aa46ce990fdd2be8d4",
+    "imports": []
+  },
+  {
+    "path": "assets/ui/plaza/interior/plaza_shop_strewn_coin_pile_autosprite_static_v1.png",
+    "sha256": "7b117daab6b5dd1d4f941b392de88727c3b075621cd6fd664240440ff5975b83",
+    "imports": [
+      ".godot/imported/plaza_shop_strewn_coin_pile_autosprite_static_v1.png-0f3c464cca887708be15fbaea4e9ebff.astc.ctex",
+      ".godot/imported/plaza_shop_strewn_coin_pile_autosprite_static_v1.png-0f3c464cca887708be15fbaea4e9ebff.bptc.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/perks/common_training_perk_icon.png",
+    "sha256": "1f2741b812dc950795d3628ec682d3a1f1bdd8fb9c7521fd1db71de9e4b7b8dd",
+    "imports": [
+      ".godot/imported/common_training_perk_icon.png-7ca8b1b6d9e4580f7e0d3de90a2f047c.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/perks/soul_summon_art_manual_icon.png",
+    "sha256": "14f2a0e0b5d23da965049f5b5f18e954d6189ce855deba0a4c73affa8cfc0901",
+    "imports": [
+      ".godot/imported/soul_summon_art_manual_icon.png-eeac9cbd4db659c898ac578ae0ca61bb.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/lingpet/guardian_spirit_egg_traditional_item_icon_v1.png",
+    "sha256": "7c7ba617f9dc6caaf9088113930ffd7c21a6578d44a6705bbbae20ecd3aa7d47",
+    "imports": [
+      ".godot/imported/guardian_spirit_egg_traditional_item_icon_v1.png-be2d5446b0cc53d03dc4564796ea4bd0.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/items/campfire_icon_hq_v1.png",
+    "sha256": "4c56811caa0036e8dc9cf206dc4c5fa548f8b3e60eb920a89df6d3d3bfd94185",
+    "imports": [
+      ".godot/imported/campfire_icon_hq_v1.png-a18c88067718edb617d1522bbe227462.ctex"
+    ]
+  },
+  {
+    "path": "shaders/hud/dash_token_boost_ring.gdshader",
+    "sha256": "274c478aaf166583dfdbc138d863a0f27ee47d8b048949a06825fcadfa6f0cfa",
+    "imports": []
+  },
+  {
+    "path": "shaders/hud/pillar_orb_liquid.gdshader",
+    "sha256": "4cb06f774f480924f60cc4f3335025222e9e5834c00bd4428d8567f8a188e082",
+    "imports": []
+  },
+  {
+    "path": "shaders/hud/commando_firearm_hud_rainbow_border.gdshader",
+    "sha256": "d4ec1c7508e0bddd8188c09fe14dcf87433bc80426ec085e62432e272b404d03",
+    "imports": []
+  },
+  {
+    "path": "assets/sprites/perks/sage_ring_mugong_icon.png",
+    "sha256": "c13f84bdd5ee1587e95088487db69f30a699d7d004fd3829d58d71a3633d8ae3",
+    "imports": [
+      ".godot/imported/sage_ring_mugong_icon.png-b662832e10fcd1aa521a66fdb514d726.ctex"
+    ]
+  },
+  {
+    "path": "shaders/boss_hit_flash.gdshader",
+    "sha256": "a1be523875115f837234464a0ef736ad8ed468b25586d0d3cbae6c9acc40ff11",
+    "imports": []
+  },
+  {
+    "path": "assets/fonts/NanumSquareB.ttf",
+    "sha256": "f737d58294faec9c632189af3a2a3e48e49c03c0256de09db61e879e2857bfbf",
+    "imports": []
+  },
+  {
+    "path": "assets/fonts/NanumSquareB.ttf",
+    "sha256": "f737d58294faec9c632189af3a2a3e48e49c03c0256de09db61e879e2857bfbf",
+    "imports": []
+  },
+  {
+    "path": "shaders/tower_reward_upgrade_success_flame.gdshader",
+    "sha256": "74dc2efa3891624fc697e81c3fc9eeff2ab7630359988a85da934f2d8ee059be",
+    "imports": []
+  },
+  {
+    "path": "assets/fonts/NanumSquareB.ttf",
+    "sha256": "f737d58294faec9c632189af3a2a3e48e49c03c0256de09db61e879e2857bfbf",
+    "imports": []
+  },
+  {
+    "path": "assets/fonts/NanumBrushScript-Regular.ttf",
+    "sha256": "27ceaf578c96f594cdf07fe0181b251790acbb746a164e45c1f6473f89911a31",
+    "imports": [
+      ".godot/imported/NanumBrushScript-Regular.ttf-c238a0b95dd90ee4cb352e2f5b6dd0cd.fontdata"
+    ]
+  },
+  {
+    "path": "assets/fonts/NanumSquareB.ttf",
+    "sha256": "f737d58294faec9c632189af3a2a3e48e49c03c0256de09db61e879e2857bfbf",
+    "imports": []
+  },
+  {
+    "path": "assets/fonts/NanumSquareB.ttf",
+    "sha256": "f737d58294faec9c632189af3a2a3e48e49c03c0256de09db61e879e2857bfbf",
+    "imports": []
+  },
+  {
+    "path": "assets/fonts/NanumBrushScript-Regular.ttf",
+    "sha256": "27ceaf578c96f594cdf07fe0181b251790acbb746a164e45c1f6473f89911a31",
+    "imports": []
+  },
+  {
+    "path": "assets/fonts/NanumSquareB.ttf",
+    "sha256": "f737d58294faec9c632189af3a2a3e48e49c03c0256de09db61e879e2857bfbf",
+    "imports": []
+  },
+  {
+    "path": "assets/sprites/hud/scoreboard_victory_ceremonial_bak_imagegen_v1.png",
+    "sha256": "727f1c5aa9c864a4dbd165b2365318c0556a02c2e9820d890c7ceeb47f390d20",
+    "imports": [
+      ".godot/imported/scoreboard_victory_ceremonial_bak_imagegen_v1.png-c4a8847928c0e6d7d2740ea7cd941547.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/hud/scoreboard_victory_ceremonial_bak_right_imagegen_v1.png",
+    "sha256": "b58a64a0542f0464154554b6ff296ae3e9fc7c25105db82d5304d3875c6d676d",
+    "imports": [
+      ".godot/imported/scoreboard_victory_ceremonial_bak_right_imagegen_v1.png-2300411088df51c52c176f0a5435ae0d.ctex"
+    ]
+  },
+  {
+    "path": "assets/ui/hud/top_bar_chrome_imagegen_v1.png",
+    "sha256": "165fc2fe412dc2018f3fb0dbbf5a1911cca24dcfc20a0706cb779c0ffd230bd6",
+    "imports": [
+      ".godot/imported/top_bar_chrome_imagegen_v1.png-0598fbdaf66c71b4be87c3bbd1ff8f22.astc.ctex",
+      ".godot/imported/top_bar_chrome_imagegen_v1.png-0598fbdaf66c71b4be87c3bbd1ff8f22.bptc.ctex"
+    ]
+  },
+  {
+    "path": "assets/ui/hud/scoreboard_top_mini_hwangyeok_frame_v1.png",
+    "sha256": "328a186efc52077f6c2990d27980848c18ee3ca90906550fe7bd38b40f3bf372",
+    "imports": [
+      ".godot/imported/scoreboard_top_mini_hwangyeok_frame_v1.png-e8694ab0e2e46698a5338703d5330c97.ctex"
+    ]
+  },
+  {
+    "path": "assets/ui/hud/scoreboard_top_mini_hwangyeok_glow_v1.png",
+    "sha256": "6c57bd4e59f5a022cfe83986a80ee4f0e05dab2dabfc7973f1ca097edb439899",
+    "imports": [
+      ".godot/imported/scoreboard_top_mini_hwangyeok_glow_v1.png-4b4ecb375ac6de9fbc4e9c20c533db90.ctex"
+    ]
+  },
+  {
+    "path": "assets/ui/hud/scoreboard_top_mini_hwangyeok_digits_v4.png",
+    "sha256": "8d4d065ee41f349ca937998da4f2ecb412f0667cf45e2e4007bf46488e37f7fa",
+    "imports": [
+      ".godot/imported/scoreboard_top_mini_hwangyeok_digits_v4.png-d73e7b4d2876d05403c546a6c976c574.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/map_icons/map_hint_imagegen_v1.png",
+    "sha256": "89f502e6226ef41165e677b29f779df8c4ec2503796d5c8b05b1414ebe9829c6",
+    "imports": [
+      ".godot/imported/map_hint_imagegen_v1.png-0ddfb3a51e1bd63829cf6060c00bf865.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/campfire_presentation/campfire_body_unlit_imagegen_v1.png",
+    "sha256": "463b5dc980640cf559cdab5c529b144979d70ba74fd95ce2bdcf9eafb274a579",
+    "imports": [
+      ".godot/imported/campfire_body_unlit_imagegen_v1.png-67947fb09a0fcf5c0449d44dfd0f97b7.astc.ctex",
+      ".godot/imported/campfire_body_unlit_imagegen_v1.png-67947fb09a0fcf5c0449d44dfd0f97b7.bptc.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/campfire_presentation/campfire_five_color_flame_loop_autosprite_v1_4x4_16f_256.png",
+    "sha256": "885c2d79b354f8df51712d59b9fd871943fdecac327c64010271164ce3d85999",
+    "imports": [
+      ".godot/imported/campfire_five_color_flame_loop_autosprite_v1_4x4_16f_256.png-93e623e63756f23a9136e53b560cb736.bptc.ctex",
+      ".godot/imported/campfire_five_color_flame_loop_autosprite_v1_4x4_16f_256.png-93e623e63756f23a9136e53b560cb736.astc.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/campfire_presentation/campfire_ignition_wisp_cyan_imagegen_v1.png",
+    "sha256": "46e124fa105984e28151d55e37c504b8b59480501ad7af05d54c9c1d5d1051ab",
+    "imports": [
+      ".godot/imported/campfire_ignition_wisp_cyan_imagegen_v1.png-01f39b89b88ff7be4df2feafe91bdd1b.bptc.ctex",
+      ".godot/imported/campfire_ignition_wisp_cyan_imagegen_v1.png-01f39b89b88ff7be4df2feafe91bdd1b.astc.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/campfire_presentation/campfire_ignition_wisp_jade_imagegen_v1.png",
+    "sha256": "c6098daf709c80c0d287105b65076a9bc88387928d11f3849d4428658cae2cca",
+    "imports": [
+      ".godot/imported/campfire_ignition_wisp_jade_imagegen_v1.png-89224a3ea33ca8a366d235ea967f423b.astc.ctex",
+      ".godot/imported/campfire_ignition_wisp_jade_imagegen_v1.png-89224a3ea33ca8a366d235ea967f423b.bptc.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/campfire_presentation/campfire_ignition_wisp_violet_imagegen_v1.png",
+    "sha256": "82fbac2b0eb624db91f843188eff0942ced8e4fab1fdb71c66f092cf224c5467",
+    "imports": [
+      ".godot/imported/campfire_ignition_wisp_violet_imagegen_v1.png-d16c6e34d37695aebd59c1554d4fb010.bptc.ctex",
+      ".godot/imported/campfire_ignition_wisp_violet_imagegen_v1.png-d16c6e34d37695aebd59c1554d4fb010.astc.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/campfire_presentation/campfire_scene_background_imagegen_v1.png",
+    "sha256": "18cb15c93ad441e1f67ac82e5eb1bb386463a829044860cc404c1e344535fcf7",
+    "imports": [
+      ".godot/imported/campfire_scene_background_imagegen_v1.png-0fd92ecc66300d81d4f4c24c6777b563.bptc.ctex",
+      ".godot/imported/campfire_scene_background_imagegen_v1.png-0fd92ecc66300d81d4f4c24c6777b563.astc.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/guardian_spring_presentation/guardian_spring_capsule_frame_jade_seed_imagegen_v1.png",
+    "sha256": "4e61d7efb256a37e477bd52a30ec57c26a116d3818444f48227c037438ec6303",
+    "imports": [
+      ".godot/imported/guardian_spring_capsule_frame_jade_seed_imagegen_v1.png-73bfe174a709b892987bcb1fa1b301da.bptc.ctex",
+      ".godot/imported/guardian_spring_capsule_frame_jade_seed_imagegen_v1.png-73bfe174a709b892987bcb1fa1b301da.astc.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/guardian_spring_presentation/guardian_spring_ritual_jade_backplate_imagegen_v1.png",
+    "sha256": "d8e0d9d360765ab35fd004322320c6c07bb45ac8b196efd21d60446d8d7e2ae1",
+    "imports": [
+      ".godot/imported/guardian_spring_ritual_jade_backplate_imagegen_v1.png-3c56b44e0eed3e35bd92d0b1e9ca3805.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/guardian_spring_presentation/guardian_spring_ritual_jade_ring_imagegen_v1.png",
+    "sha256": "54f7059ebaa4d205470892613aee74b9e647d824043efd7f9fb98394d51511ca",
+    "imports": [
+      ".godot/imported/guardian_spring_ritual_jade_ring_imagegen_v1.png-6ed1ef29120246a02f4a49e4f214b2ec.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/guardian_spring_presentation/guardian_spring_scene_background_imagegen_v1.png",
+    "sha256": "7b6a46700bccc5909dbec1674465b15ca2c6d65c42bfd5fece9e7cc822f601da",
+    "imports": [
+      ".godot/imported/guardian_spring_scene_background_imagegen_v1.png-f2da31c6f6b51e21d002dc942182d858.astc.ctex",
+      ".godot/imported/guardian_spring_scene_background_imagegen_v1.png-f2da31c6f6b51e21d002dc942182d858.bptc.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/guardian_spring_presentation/guardian_spring_soul_seal_shard_imagegen_v1.png",
+    "sha256": "29d39fabaaf27b4c8380faedc3e60ab9f071c1bd8020a703424cf87e874d2639",
+    "imports": [
+      ".godot/imported/guardian_spring_soul_seal_shard_imagegen_v1.png-1cbc8e028802158483e1640d06c31904.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/guardian_spring_presentation/guardian_spring_statue_glow_overlay_imagegen_v1.png",
+    "sha256": "a8610ef6c6783f1ab4eca1c15350c85056870e65456f8db803a1c2a9727c5f20",
+    "imports": [
+      ".godot/imported/guardian_spring_statue_glow_overlay_imagegen_v1.png-d52c741a0d8d0357d734be673192e5f5.astc.ctex",
+      ".godot/imported/guardian_spring_statue_glow_overlay_imagegen_v1.png-d52c741a0d8d0357d734be673192e5f5.bptc.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/guardian_spring_presentation/guardian_spring_statue_palm_stele_imagegen_v1.png",
+    "sha256": "db89e6368d68e66cf7509d7a3ccbf54c72c84c764864b49a92aac12590433919",
+    "imports": [
+      ".godot/imported/guardian_spring_statue_palm_stele_imagegen_v1.png-4ce052e3fb28a04252098403308fab3d.astc.ctex",
+      ".godot/imported/guardian_spring_statue_palm_stele_imagegen_v1.png-4ce052e3fb28a04252098403308fab3d.bptc.ctex"
+    ]
+  },
+  {
+    "path": "assets/ui/npc_dialogue_chrome/npc_dialogue_advance_marker_imagegen_v1.png",
+    "sha256": "b6ff0a23f7059e1e61791558271cf33e5d0e1b169f15500cf5660c5d0e64d7ce",
+    "imports": [
+      ".godot/imported/npc_dialogue_advance_marker_imagegen_v1.png-6dcf63fabbeda48dab6a7c9a598bce8f.astc.ctex",
+      ".godot/imported/npc_dialogue_advance_marker_imagegen_v1.png-6dcf63fabbeda48dab6a7c9a598bce8f.bptc.ctex"
+    ]
+  },
+  {
+    "path": "assets/ui/npc_dialogue_chrome/npc_dialogue_nameplate_imagegen_v1.png",
+    "sha256": "006465cb2643d3b57ed1c650829b6e566be796bb792eaa2ff715bbc66337962d",
+    "imports": [
+      ".godot/imported/npc_dialogue_nameplate_imagegen_v1.png-6df3167e7f712ba7a9c7111c318941ce.bptc.ctex",
+      ".godot/imported/npc_dialogue_nameplate_imagegen_v1.png-6df3167e7f712ba7a9c7111c318941ce.astc.ctex"
+    ]
+  },
+  {
+    "path": "assets/ui/npc_dialogue_chrome/npc_dialogue_panel_imagegen_v1.png",
+    "sha256": "7ecc5acad7234bb3823e1432285c2c2c7ad8254ffba3579b67713d1794ee53fe",
+    "imports": [
+      ".godot/imported/npc_dialogue_panel_imagegen_v1.png-1ca15ae236f9b2ab9245ef723ebdcfe5.astc.ctex",
+      ".godot/imported/npc_dialogue_panel_imagegen_v1.png-1ca15ae236f9b2ab9245ef723ebdcfe5.bptc.ctex"
+    ]
+  },
+  {
+    "path": "assets/ui/tower_training_screen/c01/tower_training_background_imagegen_c01.png",
+    "sha256": "9d0336b60edf1aa075db01266bf69d1532e5d91664969e8e485cebe85deabd74",
+    "imports": [
+      ".godot/imported/tower_training_background_imagegen_c01.png-e57a78879cc0f2965fe3ce87c4beb7ab.bptc.ctex",
+      ".godot/imported/tower_training_background_imagegen_c01.png-e57a78879cc0f2965fe3ce87c4beb7ab.astc.ctex"
+    ]
+  },
+  {
+    "path": "assets/ui/tower_training_screen/c01/tower_training_card_chrome_imagegen_c01.png",
+    "sha256": "73bf2e0b868c821165f194733f5587f728447150de226a04b0ac2f3cf0ddc1ab",
+    "imports": [
+      ".godot/imported/tower_training_card_chrome_imagegen_c01.png-f75a01be3c97ea5ad2e995ddbb30415f.astc.ctex",
+      ".godot/imported/tower_training_card_chrome_imagegen_c01.png-f75a01be3c97ea5ad2e995ddbb30415f.bptc.ctex"
+    ]
+  },
+  {
+    "path": "assets/ui/tower_training_screen/c01/tower_training_stage_panel_imagegen_c01.png",
+    "sha256": "f726e7b8b040e234a0656eae74ce6077a48ec77bdaf012e3a96d7a8d0549f94e",
+    "imports": [
+      ".godot/imported/tower_training_stage_panel_imagegen_c01.png-27f0827df1819a294971308d4ff0a9d0.bptc.ctex",
+      ".godot/imported/tower_training_stage_panel_imagegen_c01.png-27f0827df1819a294971308d4ff0a9d0.astc.ctex"
+    ]
+  },
+  {
+    "path": "assets/ui/tower_training_screen/c01/tower_training_stats_panel_imagegen_c01.png",
+    "sha256": "25450e7d85833a48d000ecc81f71d0308a1e0ccc273ef5e8a7f9845a8ffd2736",
+    "imports": [
+      ".godot/imported/tower_training_stats_panel_imagegen_c01.png-7fa7fdfba3e93a73334652ca7833d8ac.bptc.ctex",
+      ".godot/imported/tower_training_stats_panel_imagegen_c01.png-7fa7fdfba3e93a73334652ca7833d8ac.astc.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/shop_arena_background_imagegen_v1.png",
+    "sha256": "cc3b6ea8791d1b111ebcf92018b955eb344d56e4f920c9e8f60cde3d88e1c71e",
+    "imports": [
+      ".godot/imported/shop_arena_background_imagegen_v1.png-71e2c014028fb8ad97491ef6aeb544bd.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/fallen_monk_arena_background_imagegen_v1.png",
+    "sha256": "0930ae348ccd4a6693919b2047c2cd1a2d45da506e6505227de77356fe8dd9e3",
+    "imports": [
+      ".godot/imported/fallen_monk_arena_background_imagegen_v1.png-51c0035fd0d6040fe6d1600e059d6572.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/tower/noncombat/guardian_spring_arena_background_imagegen_v1.png",
+    "sha256": "17d42d5275792b3136ff9480f3c5860f9e417e5a9fc05db6af5621c9e8b759dd",
+    "imports": [
+      ".godot/imported/guardian_spring_arena_background_imagegen_v1.png-2eeddc8661dbb053cec947aadd349b75.ctex"
+    ]
+  },
+  {
+    "path": "assets/sprites/hud/round_result_hwangyeokjeon_scroll_imagegen_v1.png",
+    "sha256": "777be724d09351116468edb38776d88fe058004f1118d518b6af26af42f42220",
+    "imports": [
+      ".godot/imported/round_result_hwangyeokjeon_scroll_imagegen_v1.png-607f30a1d12c3eb8abe314285508721a.ctex"
+    ]
+  }
+]

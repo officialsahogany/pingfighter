@@ -349,6 +349,10 @@ const MODULES := {
 		"path": "res://scripts/core/ember_run_life_state.gd",
 		"label": "ember run life state",
 	},
+	"ember_run_hud_projection": {
+		"path": "res://scripts/hud/ember_run_hud_projection.gd",
+		"label": "ember node modal run HUD projection",
+	},
 	"match_flow_controller": {
 		"path": "res://scripts/core/match_flow_controller.gd",
 		"label": "match flow controller",

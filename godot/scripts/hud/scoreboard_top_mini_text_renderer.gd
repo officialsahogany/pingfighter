@@ -22,6 +22,8 @@ func get_text_size(text: String, font_size: int) -> Vector2:
 
 
 func get_segment_number_size(value: int, digit_height: float) -> Vector2:
+	if value < 0:
+		return Vector2.ZERO
 	var digit_count: int = max(1, str(value).length())
 	var digit_width: float = _get_segment_digit_width(digit_height)
 	var digit_gap: float = max(2.0, digit_height * 0.11)
@@ -41,6 +43,8 @@ func draw_segment_number(
 	intensity: float,
 	alpha: float
 ) -> void:
+	if value < 0:
+		return
 	var text := str(value)
 	var number_size: Vector2 = get_segment_number_size(value, digit_height)
 	var digit_width: float = _get_segment_digit_width(digit_height)

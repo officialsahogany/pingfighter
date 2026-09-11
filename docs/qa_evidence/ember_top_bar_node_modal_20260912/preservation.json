@@ -1,0 +1,42 @@
+[
+  {
+    "path": "godot/scripts/core/ember_run_life_state.gd",
+    "sha256": "42dac967223ee9d06f1508d5c32ff862ee10d22644b93c0db467bf5bfe9118cc",
+    "baseline_equal": true
+  },
+  {
+    "path": "godot/scripts/core/match_score_state.gd",
+    "sha256": "c613307d42cc7e736c499756b070f6e842a8c44b96170d81cf040f2bf3a1e7dc",
+    "baseline_equal": true
+  },
+  {
+    "path": "godot/scripts/tower_ascent/tower_ascent_run_state.gd",
+    "sha256": "a06a1655f06ab0036ac8d519920ffb72eff479389031acd395892f4c8e54bda6",
+    "baseline_equal": true
+  },
+  {
+    "path": "godot/scripts/tower_ascent/tower_ascent_rest_node.gd",
+    "sha256": "7885ceeb28fb8e1026a7e92d15058487991312546ee518a273eb1dbd6ee73fb3",
+    "baseline_equal": true
+  },
+  {
+    "path": "godot/scripts/tower_ascent/tower_ascent_flow_renderer.gd",
+    "sha256": "ced4725efacc053e2e5526e6e1d12687ab9c51f81a6d9dddd0d14d9de6ec93f2",
+    "baseline_equal": true
+  },
+  {
+    "path": "godot/scripts/tower_ascent/tower_ascent_node_modal_state.gd",
+    "sha256": "f97af6560c341178b9e1c0a337c97b3722c8830e4cf58ba16e458fa1fe354d95",
+    "baseline_equal": true
+  },
+  {
+    "path": "godot/assets/fonts/NanumSquareB.ttf",
+    "sha256": "f737d58294faec9c632189af3a2a3e48e49c03c0256de09db61e879e2857bfbf",
+    "baseline_equal": true
+  },
+  {
+    "path": "godot/assets/fonts/NeoDunggeunmoPro.ttf",
+    "sha256": "7462308eb606f7a9125cc8798088f3284fb8fb2b97626bf86b5f7b326d78d36a",
+    "baseline_equal": true
+  }
+]

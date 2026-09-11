@@ -1,5 +1,18 @@
 # Godot Port Architecture
 
+## Ember node modal top bar (2026-09-12 candidate)
+
+`ember_run_hud_projection.gd` is a prewarmed display adapter for the active
+Ember run during `NODE_MODAL`. The top-mini scene drawer uses it only when the
+battle projection is absent. Run current/max drive the player row; a blank
+boss digit and zero boss slots preserve the empty right window and closed rail.
+The retained child renders above the parent's fullscreen modal commands. It
+also owns the existing inside currency layout when the left plaque is absent,
+with duplicate pillar currency drawing suppressed. Reward/perk choice and
+external loading visibility remain composed by the existing owners.
+See `ember_top_bar_node_modal_smoke.gd` and the Vulkan/pixel receipts in
+`docs/qa_evidence/ember_top_bar_node_modal_20260912/`.
+
 ## Tower settlement dashboard (2026-09-12 candidate)
 
 The flow owns `tower_ascent_run_stats.gd` from construction. Battle preparation

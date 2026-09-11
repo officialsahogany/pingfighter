@@ -8861,6 +8861,14 @@ This section is intentionally long; use search to find the nearest owner.
   of the scoreboard-owned J1 production path and replacement seals. The V1
   path owned no dedicated bitmap asset, so no bitmap is retired; shared Muhon
   and scoreboard resources remain live.
+- `scripts/hud/ember_run_hud_projection.gd`
+  Owns the display-only live run projection for active Ember `NODE_MODAL` after
+  battle scores/life reset. Registered as `ember_run_hud_projection` and prewarmed
+  by the pillar HUD. Reads run current/max; boss current/max remain zero. The
+  scene drawer selects this fallback and passes a blank (-1) boss display value.
+  Battle life, rewards, economy, map and modal layout keep their existing owners.
+  Inside currency moves to the same retained top-mini host only in NODE_MODAL;
+  the pillar immediate pass then emits no duplicate currency commands.
 - `scripts/hud/scoreboard_top_mini_renderer.gd`
   Owns the top mini-scoreboard canvas entry point, geometry, sparkle
   timing normalization, deuce-mode selection, and delegation to normal /

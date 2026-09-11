@@ -326,7 +326,7 @@ func _verify_production_retention() -> void:
 	_expect(host.redraw_request_count == count + 1, "settled state stops redrawing")
 	flow.phase = "NODE_MODAL"
 	drawer.draw(canvas, {"width": 760.0}, registry, {}, OFFSET, SIZE, 3.0)
-	_expect(not host.visible and not host.is_presentation_visible(), "NODE_MODAL hides the entire retained host")
+	_expect(host.visible and host.is_presentation_visible(), "NODE_MODAL keeps the retained run HUD visible")
 	flow.phase = "COMBAT"
 	drawer.draw(canvas, {"width": 760.0}, registry, {}, Vector2(0, 19), SIZE, 3.1)
 	await process_frame

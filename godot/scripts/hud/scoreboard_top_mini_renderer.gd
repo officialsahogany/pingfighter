@@ -89,7 +89,8 @@ func draw(
 		stakes["top_bar_layout"] = chrome
 		last_top_bar_draw_count = TopBar.draw(canvas, chrome, TopBar.texture())
 		var currency_renderer: Object = stakes.get("top_bar_currency_renderer", null)
-		if bool(chrome.left_plaque_visible) and currency_renderer != null:
+		var currency_context: Dictionary = stakes.get("top_bar_currency_context", {})
+		if currency_renderer != null and (bool(chrome.left_plaque_visible) or bool(currency_context.get("top_bar_currency_inside", false))):
 			currency_renderer.draw_gold_hud(canvas, game_offset, game_size, stakes.get("top_bar_currency_context", {}))
 		# 금화·무혼 명판 왼쪽의 "지도 M" 힌트(명판이 보일 때만, 같은 띠 높이).
 		last_map_hint_draw_count = EmberTopBarMapHint.draw(

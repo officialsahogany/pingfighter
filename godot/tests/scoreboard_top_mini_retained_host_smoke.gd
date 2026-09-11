@@ -15,9 +15,8 @@ extends SceneTree
 #  (5) 위임 파이프라인: 호스트 render_to가 최신 인자를 그대로 전달
 #  (6) 스폰-글라이드 트랩 준수: physics_interpolation_mode == OFF
 #  (7) 전환 가시성: 지연 생성 중 숨김도 호스트 부착 뒤까지 유지
-#  (8) 수명 합성: external loading hide와 NODE_MODAL presentation hide가 서로
-#      먼저 풀려도 다른 이유가 남아 있으면 리테인드/즉시 경로 모두 계속 숨김
-#  (9) 범위: 활성 탑 NODE_MODAL만 숨기고 COMBAT 복귀와 비탑 캠페인은 표시
+#  (8) 수명 합성: external loading hide는 NODE_MODAL의 표시 요청보다 우선
+#  (9) 범위: 활성 탑 NODE_MODAL, COMBAT 복귀와 비탑 캠페인 모두 표시
 #  (10) deferred 부착 전 숨김도 새 호스트에 보존되어 stale 픽셀이 0프레임 노출
 #
 # 반증검증(수동, in-place 토글 — git reset 금지):
@@ -413,27 +412,31 @@ func _verify_tower_node_modal_visibility_lifecycle() -> void:
 	_draw_scene_once(drawer, registry, canvas)
 	_expect(host.visible, "inactive tower flow must not alter the shared campaign HUD")
 
-	# 다섯 생산 NPC 노드의 공용 수명 경계: 활성 NODE_MODAL에서만 숨긴다.
+	# Five production NPC nodes retain the same host through NODE_MODAL.
 	flow.active = true
 	flow.phase = "NODE_MODAL"
 	var forwarded_before_hide: int = fake_top.draw_calls
 	_draw_scene_once(drawer, registry, canvas)
-	_expect(not host.visible and not host.is_presentation_visible(), "active tower NODE_MODAL must hide the retained score host")
+	_expect(host.visible and host.is_presentation_visible(), "active tower NODE_MODAL must retain the visible score host")
 	var probe := Node2D.new()
 	host.render_to(probe)
-	_expect(fake_top.draw_calls == forwarded_before_hide, "hidden retained host must not forward stale draw commands")
+	_expect(fake_top.draw_calls == forwarded_before_hide + 1, "NODE_MODAL retained host forwards current draw commands")
 
-	# 로딩 hide가 겹친 뒤 external 이유만 풀어도 NODE_MODAL 이유가 남는다.
+	# External loading still suppresses a visible NODE_MODAL request.
 	renderer.set_top_mini_visible(canvas, false)
+	_draw_scene_once(drawer, registry, canvas)
+	_expect(not host.visible, "external loading hide survives a NODE_MODAL draw request")
+	host.render_to(probe)
+	_expect(fake_top.draw_calls == forwarded_before_hide + 1, "external-hidden NODE_MODAL must not draw")
 	renderer.set_top_mini_visible(canvas, true)
-	_expect(not host.visible, "releasing external hide must not override active NODE_MODAL hide")
+	_expect(host.visible, "releasing external hide restores the visible NODE_MODAL host")
 
 	# 전투 복귀: 같은 호스트를 다시 보이고 최신 7|2 상태를 위임한다.
 	flow.phase = "COMBAT"
 	_draw_scene_once(drawer, registry, canvas)
 	_expect(host.visible and host.is_presentation_visible(), "tower COMBAT return must restore the mini scoreboard")
 	host.render_to(probe)
-	_expect(fake_top.draw_calls == forwarded_before_hide + 1, "combat restore should resume retained drawing")
+	_expect(fake_top.draw_calls == forwarded_before_hide + 2, "combat restore should resume retained drawing")
 	_expect(fake_top.last_player_score == 7, "combat restore should forward the current player score")
 
 	# 역순 합성: COMBAT 중 external loading hide는 presentation draw가 덮지 못한다.

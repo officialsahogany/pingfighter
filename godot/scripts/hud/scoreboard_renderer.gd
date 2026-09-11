@@ -190,6 +190,7 @@ func _build_top_mini_state_key(
 		stakes.get("top_bar_currency_renderer", null),
 		currency.get("top_bar_currency_rect", Rect2()),
 		currency.get("top_bar_currency_divider_x", 0.0),
+		bool(currency.get("top_bar_currency_inside", false)),
 		int(currency.get("gold_hud_amount", 0)),
 		int(currency.get("tower_muhon_hud_amount", 0)),
 		bool(currency.get("tower_muhon_hud_visible", false)),

@@ -1,0 +1,75 @@
+{
+  "base": "f1b8c9a656943e4580d347a42b9d481ad99fee23",
+  "branch": "codex/ember-top-bar-node-modal-20260912",
+  "smoke": {
+    "passed": 10,
+    "failed": 2,
+    "total": 12,
+    "wrapper_exit": 1,
+    "new_smoke_checks": 66,
+    "environment_failures": [
+      "feedback24_b_bugfix_smoke: missing tower_spring_palm_touch.wav",
+      "ui007_node_modal_unified_button_smoke: missing approved button textures"
+    ]
+  },
+  "counterproof": {
+    "wrapper_exit": 1,
+    "engine_exit": 1,
+    "intentional_red": true,
+    "checks": 66,
+    "failures": 23,
+    "legacy_display": "0|0"
+  },
+  "warnings": {
+    "wrapper_exit": 0,
+    "scripts": 12,
+    "gdscript_warnings": 0
+  },
+  "vulkan": {
+    "wrapper_exit": 0,
+    "engine_exit": 0,
+    "cases": 20,
+    "heal_pairs": 4,
+    "renderer": "mobile/vulkan",
+    "qualification": "production flow/action/draw owners with fixture entry; exact-size SubViewport on windowed Vulkan device"
+  },
+  "pixels": {
+    "exit": 0,
+    "cases": 20,
+    "title_overlap_report_only": true
+  },
+  "headless": {
+    "wrapper_exit": 1,
+    "engine_exit": 0,
+    "environment_red": true,
+    "first_missing": "res://assets/ui/main_menu/main_menu_ink_cloud_mask.tres",
+    "baseline_tracks_resource": true
+  },
+  "protected_owners": {
+    "exit": 0
+  },
+  "diff_check": {
+    "exit": 0
+  },
+  "nightly": "unrun",
+  "focused_inventory": {
+    "exit": 0,
+    "tests": 488,
+    "missing": 5,
+    "allowed": 5,
+    "new": 0,
+    "stale": 0,
+    "errors": 0,
+    "reviewed_tree": "82bb16a5d18b11f4ee6188976908d5d5e45b8cc1"
+  },
+  "storage": {
+    "full_checkout_preflight_exit": 1,
+    "bounded_preflight_allowed": true,
+    "bounded_budget_bytes": 750000000,
+    "reserve_bytes": 85899345920,
+    "additional_asset_exception": "30 MiB requested; not granted, no dependent copying"
+  },
+  "main_edited": false,
+  "integrated": false,
+  "pushed": false
+}

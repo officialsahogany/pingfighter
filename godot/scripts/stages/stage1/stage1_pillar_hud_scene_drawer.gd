@@ -4,6 +4,7 @@ const Stage1ActiveItemHudSceneDrawer := preload("res://scripts/stages/stage1/sta
 const Stage1TopMiniScoreboardSceneDrawer := preload("res://scripts/stages/stage1/stage1_top_mini_scoreboard_scene_drawer.gd")
 const TopBarChrome := preload("res://scripts/hud/ember_top_bar_chrome.gd")
 const EmberScoreDisplay := preload("res://scripts/hud/ember_score_display.gd")
+const EmberRunHudProjection := preload("res://scripts/hud/ember_run_hud_projection.gd")
 const CommonSkillCatalog := preload("res://scripts/characters/common_skill_catalog.gd")
 const PlayerCharacterRuntime := preload("res://scripts/characters/player_character_runtime.gd")
 const LingpetRailCard := preload("res://scripts/stages/common/lingpet_rail_card.gd")
@@ -17,6 +18,7 @@ const VISION_STATE_KEYS := {
 }
 
 const BASE_PREWARM_MODULE_KEYS := [
+	"ember_run_hud_projection",
 	"scoreboard_renderer",
 	"match_score_state",
 	"scoreboard_state",
@@ -531,10 +533,10 @@ func _draw_gold_hud(
 	game_offset: Vector2,
 	game_size: Vector2
 ) -> void:
-	# The top-mini host owns plaque currency commands. The old immediate path
-	# remains the sole fallback when chrome, space or presentation is absent.
+	# The top-mini host owns plaque currency and NODE_MODAL inside currency.
+	# Other fallback layouts retain their existing immediate owner.
 	prepare_top_bar_currency(context, registry, game_offset, game_size)
-	if context.has("top_bar_currency_rect"):
+	if context.has("top_bar_currency_context"):
 		return
 	var renderer: Object = _get_cached_module(registry, "stage1_pillar_ui_renderer")
 	if renderer == null or not renderer.has_method("draw_gold_hud"):
@@ -560,7 +562,8 @@ func prepare_top_bar_currency(context: Dictionary, registry: Object, game_offset
 	if TopBarChrome.texture() == null or game_offset.y < 20.0:
 		return
 	var score: Object = _get_cached_module(registry, "match_score_state")
-	if not EmberScoreDisplay.is_ember_mode(score) or not top_mini_scoreboard_drawer._should_show_top_mini_scoreboard(registry):
+	var run_projection: Object = EmberRunHudProjection.cached_projection(registry)
+	if (not EmberScoreDisplay.is_ember_mode(score) and run_projection == null) or not top_mini_scoreboard_drawer._should_show_top_mini_scoreboard(registry):
 		return
 	var renderer: Object = _get_cached_module(registry, "stage1_pillar_ui_renderer")
 	if renderer == null:
@@ -581,6 +584,12 @@ func prepare_top_bar_currency(context: Dictionary, registry: Object, game_offset
 	var chrome: Dictionary = TopBarChrome.build_layout(game_offset, game_size, float(context.get("width", 760.0)), hud_rects)
 	context["top_bar_currency_inside"] = bool(chrome.get("left_plaque_blocked", false))
 	if not bool(chrome.get("left_plaque_visible", false)):
+		if EmberRunHudProjection.is_node_modal(registry):
+			# The parent draws the modal after the pillar. Its retained child owns
+			# the same inside layout here, so currency remains above the modal.
+			hud_context["top_bar_currency_inside"] = true
+			context["top_bar_currency_context"] = hud_context
+			context["top_bar_currency_renderer"] = renderer
 		return
 	hud_context["top_bar_currency_rect"] = chrome.currency_rect
 	hud_context["top_bar_currency_divider_x"] = chrome.currency_divider_x

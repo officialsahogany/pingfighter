@@ -1,0 +1,282 @@
+[
+	{
+		"boss": -1,
+		"currency_inside": false,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "rest",
+		"player": 4,
+		"prefix": "1920x1080_rest",
+		"size": [
+			1920,
+			1080
+		],
+		"title": "모닥불"
+	},
+	{
+		"boss": -1,
+		"currency_inside": false,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "shop",
+		"player": 4,
+		"prefix": "1920x1080_shop",
+		"size": [
+			1920,
+			1080
+		],
+		"title": "상점"
+	},
+	{
+		"boss": -1,
+		"currency_inside": false,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "training",
+		"player": 4,
+		"prefix": "1920x1080_training",
+		"size": [
+			1920,
+			1080
+		],
+		"title": "수련장"
+	},
+	{
+		"boss": -1,
+		"currency_inside": false,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "guardian_spring",
+		"player": 4,
+		"prefix": "1920x1080_guardian_spring",
+		"size": [
+			1920,
+			1080
+		],
+		"title": "수호의 샘터"
+	},
+	{
+		"boss": -1,
+		"currency_inside": false,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "fallen_monk",
+		"player": 4,
+		"prefix": "1920x1080_fallen_monk",
+		"size": [
+			1920,
+			1080
+		],
+		"title": "파계승"
+	},
+	{
+		"boss": -1,
+		"currency_inside": true,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "rest",
+		"player": 4,
+		"prefix": "760x750_rest",
+		"size": [
+			760,
+			750
+		],
+		"title": "모닥불"
+	},
+	{
+		"boss": -1,
+		"currency_inside": true,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "shop",
+		"player": 4,
+		"prefix": "760x750_shop",
+		"size": [
+			760,
+			750
+		],
+		"title": "상점"
+	},
+	{
+		"boss": -1,
+		"currency_inside": true,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "training",
+		"player": 4,
+		"prefix": "760x750_training",
+		"size": [
+			760,
+			750
+		],
+		"title": "수련장"
+	},
+	{
+		"boss": -1,
+		"currency_inside": true,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "guardian_spring",
+		"player": 4,
+		"prefix": "760x750_guardian_spring",
+		"size": [
+			760,
+			750
+		],
+		"title": "수호의 샘터"
+	},
+	{
+		"boss": -1,
+		"currency_inside": true,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "fallen_monk",
+		"player": 4,
+		"prefix": "760x750_fallen_monk",
+		"size": [
+			760,
+			750
+		],
+		"title": "파계승"
+	},
+	{
+		"boss": -1,
+		"currency_inside": false,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "rest",
+		"player": 4,
+		"prefix": "2560x1440_rest",
+		"size": [
+			2560,
+			1440
+		],
+		"title": "모닥불"
+	},
+	{
+		"boss": -1,
+		"currency_inside": false,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "shop",
+		"player": 4,
+		"prefix": "2560x1440_shop",
+		"size": [
+			2560,
+			1440
+		],
+		"title": "상점"
+	},
+	{
+		"boss": -1,
+		"currency_inside": false,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "training",
+		"player": 4,
+		"prefix": "2560x1440_training",
+		"size": [
+			2560,
+			1440
+		],
+		"title": "수련장"
+	},
+	{
+		"boss": -1,
+		"currency_inside": false,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "guardian_spring",
+		"player": 4,
+		"prefix": "2560x1440_guardian_spring",
+		"size": [
+			2560,
+			1440
+		],
+		"title": "수호의 샘터"
+	},
+	{
+		"boss": -1,
+		"currency_inside": false,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "fallen_monk",
+		"player": 4,
+		"prefix": "2560x1440_fallen_monk",
+		"size": [
+			2560,
+			1440
+		],
+		"title": "파계승"
+	},
+	{
+		"boss": -1,
+		"currency_inside": false,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "rest",
+		"player": 4,
+		"prefix": "3440x1440_rest",
+		"size": [
+			3440,
+			1440
+		],
+		"title": "모닥불"
+	},
+	{
+		"boss": -1,
+		"currency_inside": false,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "shop",
+		"player": 4,
+		"prefix": "3440x1440_shop",
+		"size": [
+			3440,
+			1440
+		],
+		"title": "상점"
+	},
+	{
+		"boss": -1,
+		"currency_inside": false,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "training",
+		"player": 4,
+		"prefix": "3440x1440_training",
+		"size": [
+			3440,
+			1440
+		],
+		"title": "수련장"
+	},
+	{
+		"boss": -1,
+		"currency_inside": false,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "guardian_spring",
+		"player": 4,
+		"prefix": "3440x1440_guardian_spring",
+		"size": [
+			3440,
+			1440
+		],
+		"title": "수호의 샘터"
+	},
+	{
+		"boss": -1,
+		"currency_inside": false,
+		"host_parent": "/root/@SubViewport@2/@Node2D@4",
+		"host_z_index": 0,
+		"kind": "fallen_monk",
+		"player": 4,
+		"prefix": "3440x1440_fallen_monk",
+		"size": [
+			3440,
+			1440
+		],
+		"title": "파계승"
+	}
+]
